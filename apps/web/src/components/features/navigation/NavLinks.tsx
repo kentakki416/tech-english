@@ -19,7 +19,7 @@ const LIST_CLASS: Record<NavLinksLayout, string> = defineClassNames({
  * transition は色と地だけにする。`transition-colors` は outline-color も含み、フォーカスの輪が文字の色から遅れて変わるため
  */
 const LINK_CLASS: Record<NavLinksLayout, string> = defineClassNames({
-  bottom: "relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition-[color] duration-[160ms] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+  bottom: "relative flex h-(--nav-bar-h) flex-col items-center justify-center gap-0.5 text-[11px] transition-[color] duration-[160ms] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
   side: "relative flex h-11 items-center justify-center gap-3 rounded-control px-3 text-[15px] transition-[color,background-color] duration-[160ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:justify-start",
 })
 

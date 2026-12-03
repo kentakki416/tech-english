@@ -15,11 +15,12 @@ const TOP_STATUS_PLACEHOLDER = <div aria-hidden className="h-11 w-28" />
 
 /**
  * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブ。
- * 枠は待たずに描き、API を待つのは連続学習日数とアバターだけにする（枠ごと待つと、本文の読み込み中の表示も出なくなる）
+ * 枠は待たずに描き、API を待つのは連続学習日数とアバターだけにする（枠ごと待つと、本文の読み込み中の表示も出なくなる）。
+ * 640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、上のバー・下のタブ（NavLinks）・本文の余白がこれを読む
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh sm:pl-[72px] lg:pl-60" data-app-shell>
+    <div className="min-h-dvh [--nav-bar-h:3.5rem] sm:pl-[72px] lg:pl-60">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-canvas/80 px-3 py-4 backdrop-blur-md sm:flex lg:w-60">
         <div className="flex h-11 shrink-0 items-center justify-center lg:justify-start lg:px-3">
           <Wordmark isTextHiddenBelowLg />
@@ -37,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Suspense>
         </div>
       </aside>
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas/70 px-4 backdrop-blur-md sm:hidden">
+      <header className="sticky top-0 z-30 flex h-(--nav-bar-h) items-center gap-3 border-b border-line bg-canvas/70 px-4 backdrop-blur-md sm:hidden">
         <Wordmark />
         <div className="ml-auto">
           <Suspense fallback={TOP_STATUS_PLACEHOLDER}>
@@ -45,7 +46,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Suspense>
         </div>
       </header>
-      <div className="pb-[calc(56px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
+      {/**
+        * 上下のバーは、Tab で移った要素を画面に入れるときの計算に入らないので、本文の要素にだけバーの高さの scroll-margin を付ける
+        * （輪の外側の 4px と、下のタブの上の線の 1px も足す）。html の scroll-padding にすると上のバーの中のアバターにも効き、
+        * フォーカスを戻すたびにページが上に飛ぶ
+        */}
+      <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
       <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
         <NavLinks layout="bottom" />
       </nav>
