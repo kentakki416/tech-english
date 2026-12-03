@@ -32,13 +32,7 @@ export const convertLearningPathToResponse = (view: LearningPathView): GetLearni
       kind: tileProgress.tile.kind,
       minutes: tileProgress.tile.minutes,
       state: tileProgress.state,
-      /**
-       * 読解の行き先の問題は完了したマスだけに付ける（まだのマスで解く問題は決まっていない）
-       */
-      target: convertTileTargetToResponse(
-        tileProgress.tile,
-        tileProgress.completedAt === null ? null : view.passageIdByTileKey.get(tileProgress.tile.key) ?? null,
-      ),
+      target: convertTileTargetToResponse(tileProgress.tile, view.passageIdByTileKey.get(tileProgress.tile.key) ?? null),
       title: tileProgress.tile.title,
     })),
     title: unitProgress.unit.title,
