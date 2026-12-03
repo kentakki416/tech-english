@@ -19,6 +19,7 @@ import { useReaderFontSize } from "@/components/features/passage/use-reader-font
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
+import { Button } from "@/components/ui/Button"
 import { Keycap } from "@/components/ui/Keycap"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
 import {
@@ -466,13 +467,9 @@ function SolvingSession({
                 <svg aria-hidden className="size-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
               )}
             </button>
-            <button
-              className={`hidden h-8 rounded-md bg-primary px-3.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas lg:block ${HEADER_BUTTON_FOCUS_CLASS}`}
-              onClick={openSubmitConfirm}
-              type="button"
-            >
-              提出する
-            </button>
+            <div className="hidden lg:block">
+              <Button size="sm" onClick={openSubmitConfirm}>提出する</Button>
+            </div>
           </div>
           <div aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-line">
             <div

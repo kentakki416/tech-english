@@ -1,10 +1,11 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTransition } from "react"
 
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
+
+import { Button, ButtonLink } from "@/components/ui/Button"
 
 import type { VocabularyCard } from "./PaperCard"
 
@@ -96,17 +97,10 @@ export function SessionReview({
       )}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <button
-          className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-bright disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={isSaving || isRefreshing}
-          onClick={() => startRefresh(() => router.refresh())}
-          type="button"
-        >
+        <Button isBusy={isSaving || isRefreshing} onClick={() => startRefresh(() => router.refresh())}>
           {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : "もう 1 回"}
-        </button>
-        <Link className="rounded-lg border border-line-strong px-5 py-2.5 text-sm text-fg hover:bg-raised" href="/vocabulary">
-          単語帳のトップへ
-        </Link>
+        </Button>
+        <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
       </div>
     </div>
   )

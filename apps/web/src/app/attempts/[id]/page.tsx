@@ -8,6 +8,7 @@ import { type ExpiredAttempt, getAttemptPathParamSchema, type GetAttemptResponse
 import { ClearAttemptProgress } from "@/components/features/attempt/ClearAttemptProgress"
 import { SolvingScreen } from "@/components/features/attempt/SolvingScreen"
 import { AppHeader } from "@/components/ui/AppHeader"
+import { ButtonLink } from "@/components/ui/Button"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { ApiClientError } from "@/libs/api-client"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -55,12 +56,7 @@ function ExpiredAttemptNotice({ attempt }: { attempt: ExpiredAttempt }) {
           <p className="mt-2 text-sm leading-relaxed text-fg-muted">
             開始から 24 時間が過ぎたため、この挑戦は提出できません。問題を開くと、新しく挑戦できます。
           </p>
-          <Link
-            className="mt-6 grid h-12 w-full place-items-center rounded-lg bg-primary text-base font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            href={`/passages/${attempt.passage.id}`}
-          >
-            問題を開く
-          </Link>
+          <ButtonLink isBlock className="mt-6" href={`/passages/${attempt.passage.id}`} size="lg">問題を開く</ButtonLink>
         </div>
       </main>
     </>

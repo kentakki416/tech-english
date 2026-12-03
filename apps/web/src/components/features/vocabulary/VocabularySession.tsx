@@ -6,6 +6,7 @@ import { useState, useTransition } from "react"
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
 import type { ReviewVocabularyCardActionResult } from "@/app/vocabulary/session/actions"
+import { ButtonLink } from "@/components/ui/Button"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
 import { formatDayLabel } from "@/libs/format"
 import { useSoundEffects } from "@/libs/sound-effects"
@@ -70,8 +71,8 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
         問題を解くと、新しい単語が増えます。
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-bright" href="/passages">問題を解く</Link>
-        <Link className="rounded-lg border border-line-strong px-5 py-2.5 text-sm text-fg hover:bg-raised" href="/vocabulary">単語帳のトップへ</Link>
+        <ButtonLink href="/passages">問題を解く</ButtonLink>
+        <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
       </div>
     </div>
   )

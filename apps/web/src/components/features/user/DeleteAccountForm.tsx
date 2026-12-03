@@ -1,11 +1,11 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState, useState } from "react"
 
 import { DELETE_ACCOUNT_CONFIRMATION_TEXT } from "@repo/api-schema"
 
 import type { DeleteAccountState } from "@/app/settings/delete-account/actions"
+import { Button, ButtonLink } from "@/components/ui/Button"
 
 type DeleteAccountAction = (prevState: DeleteAccountState, formData: FormData) => Promise<DeleteAccountState>
 
@@ -56,16 +56,10 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
           <p className="mt-4 text-sm text-wrong" role="alert">削除できませんでした。時間をおいてもう一度お試しください。</p>
         )}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Link className="grid h-10 place-items-center rounded-lg px-4 text-sm text-fg-muted hover:bg-raised hover:text-fg" href="/settings">
-            キャンセル
-          </Link>
-          <button
-            disabled={!isMatched || isPending}
-            className="h-10 rounded-lg bg-wrong px-4 text-sm font-semibold text-canvas outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-wrong/60 disabled:cursor-not-allowed disabled:bg-raised disabled:text-fg-faint"
-            type="submit"
-          >
+          <ButtonLink href="/settings" variant="ghost">キャンセル</ButtonLink>
+          <Button disabled={!isMatched} isBusy={isPending} type="submit" variant="danger">
             {isPending ? "削除しています…" : "アカウントを削除する"}
-          </button>
+          </Button>
         </div>
       </form>
     </>

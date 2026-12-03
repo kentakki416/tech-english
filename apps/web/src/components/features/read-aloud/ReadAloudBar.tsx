@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { AttemptBlock } from "@repo/api-schema"
 
+import { IconButton } from "@/components/ui/IconButton"
 import { Keycap } from "@/components/ui/Keycap"
 
 import type { ReadAloudAvailability, ReadAloudPlayback } from "./use-read-aloud"
@@ -129,19 +130,19 @@ export function ReadAloudBar({
 
   return (
     <div className="flex h-12 items-center gap-2 rounded-xl border border-line-strong bg-raised/95 px-2 shadow-[0_10px_30px_rgb(0_0_0/0.35)] backdrop-blur sm:gap-3">
-      <button
-        aria-label={isPlaying ? "読み上げを一時停止" : isActive ? "読み上げを再開" : "全文を読み上げ"}
-        className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-on-primary outline-none transition-colors hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-raised disabled:pointer-events-none disabled:opacity-50"
+      <IconButton
         disabled={availability === "loading"}
+        label={isPlaying ? "読み上げを一時停止" : isActive ? "読み上げを再開" : "全文を読み上げ"}
+        size="sm"
+        variant="primary"
         onClick={onToggle}
-        type="button"
       >
         {isPlaying ? (
           <svg aria-hidden className="size-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
         ) : (
           <svg aria-hidden className="size-3.5 translate-x-px" fill="currentColor" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" /></svg>
         )}
-      </button>
+      </IconButton>
 
       <div className="min-w-0 shrink-0">
         <p className="text-[13px] leading-tight text-fg">{label}</p>
