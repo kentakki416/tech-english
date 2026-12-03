@@ -42,7 +42,7 @@ fetch はグローバルではなく undici のもの（npm の undici の `Agen
 このパッケージは CommonJS でビルドするが、unified / remark / rehype は ESM 専用で配布されている。そのため:
 
 - `tsconfig.json` は `"module": "nodenext"` / `"moduleResolution": "nodenext"`（TypeScript 5.8 以降は CommonJS から ESM の import を許す）
-- 実行時は Node の `require(esm)` で読む。**使う側（worker・api）は Node 20.19 以上 / 22.12 以上が必要**
+- 実行時は Node の `require(esm)` で読む。**使う側（worker・api）は Node 20.19 以上 / 22.13 以上が必要**（22 系の `require(esm)` は 22.12 から使えるが、下の jsdom 29 の `engines` が 22.13 以上）
 - `jsdom` は v29 に固定している。v30 は Node `^22.22.2 || ^24.15.0 || >=26` を要求し、CI（Node 20）で動かないため
 - ビルド後に読めるかの確認: `pnpm build && node -e "require('./dist')"`
 

@@ -67,6 +67,10 @@ const eslintConfig = defineConfig([
       }],
 
       "tailwindcss/classnames-order": "off",
+      /**
+       * Tailwind v4 は定義の無いクラスを黙って捨て、ビルドも通るので、警告ではなく error にして CI で止める
+       */
+      "tailwindcss/no-custom-classname": "error",
     },
   },
   ...frontendBoundary,
