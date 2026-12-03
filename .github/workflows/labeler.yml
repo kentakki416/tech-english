@@ -1,7 +1,9 @@
 name: Labeler
 
 on:
-  pull_request_target:
+  # actions/labeler の README は pull_request_target を勧めるが、公開リポジトリでは GitHub が既定で止め、Actions の event policy で許可しないと動かない。
+  # リポジトリの設定なしで動くよう pull_request で起動する
+  pull_request:
     types:
       - opened
       - synchronize
@@ -12,13 +14,13 @@ permissions:
   pull-requests: write # ラベルの付与/削除に必要
 
 concurrency:
-  # pull_request_target の github.ref は PR ではなく既定のブランチを指すので、github.ref で分けると
-  # すべての PR が同じグループになり、別の PR の実行を取り消してしまう
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true # 同一グループのワークフローが実行中ならキャンセル
 
 jobs:
   label:
+    # fork からの PR では GITHUB_TOKEN が読み取り専用でラベルを付けられないので、ジョブを失敗させずに飛ばす
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

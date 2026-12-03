@@ -7,6 +7,7 @@ import type { ButtonSize, ButtonVariant } from "@/components/ui/button-class-nam
 import { Chip } from "@/components/ui/Chip"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { IconButton } from "@/components/ui/IconButton"
+import { Lumi } from "@/components/ui/Lumi"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
@@ -96,6 +97,35 @@ export function UiCatalog() {
           <ProgressBar label="進み具合（sm）" size="sm" value={0.3} />
           <ProgressBar label="進み具合（md）" value={0.6} />
           <ProgressBar label="進み具合（lg）" size="lg" value={1} />
+        </div>
+      </Panel>
+
+      <Panel>
+        <h2 className="text-base font-semibold text-fg">ルミ</h2>
+        <div className="mt-5 flex flex-wrap items-end gap-4">
+          <Lumi isFloating pose="idle" size={120} />
+          <Lumi pose="read" size={120} />
+          <Lumi pose="think" size={120} />
+          <Lumi pose="idle" size={96} />
+          <Lumi pose="read" size={64} />
+          <Lumi pose="think" size={64} />
+          <Lumi pose="idle" size={48} />
+          <Lumi pose="idle" size={32} />
+          <Lumi pose="read" size={32} />
+          <Lumi pose="think" size={32} />
+        </div>
+        <div className="mt-5 flex flex-wrap gap-6">
+          <div>
+            <p className="text-xs text-fg-muted">黄緑の上</p>
+            <div className="mt-2 flex gap-4">
+              <div className="rounded-card bg-primary p-3"><Lumi pose="idle" size={96} /></div>
+              <div className="rounded-card bg-primary p-3"><Lumi pose="think" size={96} /></div>
+            </div>
+          </div>
+          <div>
+            <p className="text-xs text-fg-muted">紙の上</p>
+            <div className="mt-2 rounded-card bg-paper p-3"><Lumi pose="read" size={96} /></div>
+          </div>
         </div>
       </Panel>
     </div>
