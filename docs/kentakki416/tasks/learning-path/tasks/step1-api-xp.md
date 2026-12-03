@@ -50,7 +50,7 @@
 | `packages/schema/src/api-schema/learning-record.ts` | `getUserStatsResponseSchema` に `xp` |
 | `packages/schema/src/api-schema/index.ts` | `export * from "./learning-activity"` |
 | `apps/api/src/repository/learning-record-repository.ts` | `countXpActivities`・`findReadingSubmissionFacts`・`findVocabularyReviewFacts`・`hasActivityBefore`、`findStudyDates` に `ReadOptions` |
-| `apps/api/src/repository/drizzle/learning-record-repository.ts` | 上の実装と `_resolveReader` |
+| `apps/api/src/repository/drizzle/learning-record-repository.ts` | 上の実装と `buildRankedSubmissions`・`_resolveReader` |
 | `apps/api/src/service/learning-activity-service.ts`（新規） | `LearningActivity`・`LearningActivityRewardsView`・`getLearningActivityRewards` |
 | `apps/api/src/service/learning-record-service.ts` | `getUserStats` に XP |
 | `apps/api/src/service/index.ts` | `export * as learningActivity from "./learning-activity-service"` |
@@ -61,6 +61,7 @@
 | `apps/api/src/controller/user/learning-record-mapper.ts` | `xp` |
 | `apps/api/src/index.ts` | 3 つの Controller に `learningRecordRepository`（と `userRepository`） |
 | `apps/api/test/**` | 下の [テスト](#テスト) |
+| `.github/workflows/test.yml` | 「Run tests」の env に `TZ: Asia/Tokyo` |
 
 ## リクエスト / レスポンス
 
@@ -170,8 +171,8 @@ sequenceDiagram
 ## 設計方針
 
 - **XP を保存しない**（D4。[未決 1](../README.md#未決事項)）。SQL は「初めての提出の数と正解の合計」「解き直しの数と正解の合計」「単語帳の答えの数」だけを返し、重みは domain の `XP_RULES` で掛ける。重みを SQL に書くと、値を変えるときに 2 か所になる
-- **「初めての提出」は `(submitted_at, id)` の順で一番早い提出済みの挑戦**。`row_number() over (partition by passage_id order by submitted_at, id)` で全期間で決め、今週の XP はその後で `study_date` を今週に絞る（今週に解き直した問題を「初めて」と数えないため）。`countXpActivities` は初めて・解き直しの数と正解の合計を `FILTER` で 1 行に返す（`GROUP BY` で行を分けると、行が無いときの分岐が要る）。`findReadingSubmissionFacts` も同じ順（`(submitted_at, id) <` で前の提出を数える）にする
-- **前の提出と比べる相手の `(submitted_at, id)` は副問い合わせで引き、提出の時刻を Date のパラメータで渡さない**。`sql` のテンプレートに入れた Date は列の型を通らないので、node-postgres がローカル時刻の文字列（`TZ=Asia/Tokyo` で `…T12:00:00.000+09:00`）にする。タイムゾーン無しの `submitted_at` カラムと比べると時差の分（9 時間）ずれ、同じ問題の 2 回目の提出を「初めて」と数えてしまう。`lt(column, date)` のように列と比べる演算子は列の型を通るので、`hasActivityBefore` はそのままでよい
+- **「初めての提出」は `(submitted_at, id)` の順で一番早い提出済みの挑戦**。`row_number() over (partition by passage_id order by submitted_at, id)` で全期間で決め、今週の XP はその後で `study_date` を今週に絞る（今週に解き直した問題を「初めて」と数えないため）。`countXpActivities` は初めて・解き直しの数と正解の合計を `FILTER` で 1 行に返す（`GROUP BY` で行を分けると、行が無いときの分岐が要る）
+- **番号を振る CTE（`buildRankedSubmissions`）を 1 つにし、`countXpActivities` と `findReadingSubmissionFacts` の両方が使う**。`findReadingSubmissionFacts` は CTE から `id` で 1 行引き、`submission_rank = 1` かを見る（クエリは 1 本）。stats の XP と結果の `rewards` の「初めて」が同じ規則で決まり、同じ時刻のときの決め方を変えても片方だけ直ることが無い。前の提出と比べる相手の時刻を Date で `sql` のパラメータに渡す形は採らない。列を通らない Date は node-postgres がローカル時刻の文字列（`TZ=Asia/Tokyo` で `…T12:00:00.000+09:00`）にするので、タイムゾーン無しの `submitted_at` カラムと比べると 9 時間ずれ、同じ問題の 2 回目の提出を「初めて」と数えてしまう。CI のテストは `TZ: Asia/Tokyo` で流し、この書き方に戻ったら落ちるようにする（UTC では落ちない）
 - **報酬は保存しない。読むたびに求める**。結果画面を開き直しても、提出が 2 回届いても（今の `submitAttempt` は 2 回目に保存済みの結果を返す）、同じ報酬を返す（E4）
 - **既存の service を変えず、Controller で報酬を足す**。`attempt-service.ts`・`vocabulary-service.ts` はこの後 step2・M5-1・M5-3 が触るので、この step では触らない。報酬は結果の表示のための付け足しで、提出・答えの成否に関わらない
 - **報酬の読み取りは primary から**。web は提出の後すぐに結果画面へ移って `GET /api/attempt/:id` を呼ぶので、read replica の遅れで提出が見えないと報酬が 404 になる。`LearningRecordRepository` に `_resolveReader` を足し、`findStudyDates` にも `ReadOptions` を受けさせる（今の呼び出しは引数を省くので変わらない）
@@ -239,12 +240,12 @@ export type XpSourceCounts = {
 import { XP_RULES } from "../const/xp"
 import type { XpAward, XpBreakdownItem, XpSourceCounts } from "../types/xp"
 
-const sumXpBreakdown = (breakdown: XpBreakdownItem[]): XpAward => ({
+const buildXpAward = (breakdown: XpBreakdownItem[]): XpAward => ({
   breakdown,
   earned: breakdown.reduce((sum, item) => sum + item.amount, 0),
 })
 
-export const createEmptyXpAward = (): XpAward => sumXpBreakdown([])
+export const createEmptyXpAward = (): XpAward => buildXpAward([])
 
 export const calculateReadingAttemptXp = ({
   correctCount,
@@ -264,17 +265,17 @@ export const calculateReadingAttemptXp = ({
   if (correctCount > 0) {
     breakdown.push({ amount: correctCount * rule.perCorrectAnswer, count: correctCount, kind: "reading_correct_answers" })
   }
-  return sumXpBreakdown(breakdown)
+  return buildXpAward(breakdown)
 }
 
 export const calculateVocabularyReviewXp = (): XpAward =>
-  sumXpBreakdown([{ amount: XP_RULES.vocabularyReview, count: 1, kind: "vocabulary_review" }])
+  buildXpAward([{ amount: XP_RULES.vocabularyReview, count: 1, kind: "vocabulary_review" }])
 
 export const calculateUnitCompletionXp = (): XpAward =>
-  sumXpBreakdown([{ amount: XP_RULES.unitCompleted, count: 1, kind: "unit_completed" }])
+  buildXpAward([{ amount: XP_RULES.unitCompleted, count: 1, kind: "unit_completed" }])
 
 export const mergeXpAwards = (awards: readonly XpAward[]): XpAward =>
-  sumXpBreakdown(awards.flatMap((award) => award.breakdown))
+  buildXpAward(awards.flatMap((award) => award.breakdown))
 
 export const calculateXpTotal = (counts: XpSourceCounts): number =>
   counts.readingFirstSubmissions.submissionCount * XP_RULES.readingFirstSubmission.base
@@ -452,6 +453,29 @@ import type {
 import type { ReadOptions } from "../read-options"
 ```
 
+`requireSubmittedValue` の後（クラスの前）に足す。
+
+```ts
+/**
+ * submission_rank が 1 の提出が、その問題の「初めて」の提出
+ */
+const buildRankedSubmissions = (reader: DrizzleClient["$primary"], userId: number) =>
+  reader.$with("ranked_submissions").as(
+    reader
+      .select({
+        id: readingAttempts.id,
+        correctCount: readingAttempts.correctCount,
+        studyDate: readingAttempts.studyDate,
+        submissionRank: sql<number>`row_number() over (partition by ${readingAttempts.passageId} order by ${readingAttempts.submittedAt}, ${readingAttempts.id})`
+          .mapWith(Number)
+          .as("submission_rank"),
+        submittedAt: readingAttempts.submittedAt,
+      })
+      .from(readingAttempts)
+      .where(buildSubmittedCondition(userId)),
+  )
+```
+
 クラスに足す（メソッドは名前の順）。
 
 ```ts
@@ -461,16 +485,7 @@ import type { ReadOptions } from "../read-options"
     options?: ReadOptions,
   ): Promise<XpActivityCounts> {
     const reader = this._resolveReader(options)
-    const ranked = reader.$with("ranked_submissions").as(
-      reader
-        .select({
-          correctCount: readingAttempts.correctCount,
-          studyDate: readingAttempts.studyDate,
-          submissionRank: sql<number>`row_number() over (partition by ${readingAttempts.passageId} order by ${readingAttempts.submittedAt}, ${readingAttempts.id})`.as("submission_rank"),
-        })
-        .from(readingAttempts)
-        .where(buildSubmittedCondition(userId)),
-    )
+    const ranked = buildRankedSubmissions(reader, userId)
     const isFirst = sql`${ranked.submissionRank} = 1`
     const isRepeat = sql`${ranked.submissionRank} > 1`
     const [[submissions], [reviews]] = await Promise.all([
@@ -502,40 +517,18 @@ import type { ReadOptions } from "../read-options"
     }
   }
 
-  /**
-   * 比べる相手の (submitted_at, id) は副問い合わせで引く。提出の時刻を Date のパラメータで渡すと、列を通らない Date を
-   * node-postgres がローカル時刻の文字列にし、タイムゾーン無しの列と比べたときに時差の分ずれるため
-   */
   public async findReadingSubmissionFacts(
     userId: number,
     attemptId: number,
     options?: ReadOptions,
   ): Promise<ReadingSubmissionFacts | null> {
     const reader = this._resolveReader(options)
-    const [attempt] = await reader
-      .select({
-        id: readingAttempts.id,
-        correctCount: readingAttempts.correctCount,
-        passageId: readingAttempts.passageId,
-        studyDate: readingAttempts.studyDate,
-        submittedAt: readingAttempts.submittedAt,
-      })
-      .from(readingAttempts)
-      .where(and(buildSubmittedCondition(userId), eq(readingAttempts.id, attemptId)))
+    const ranked = buildRankedSubmissions(reader, userId)
+    const [attempt] = await reader.with(ranked).select().from(ranked).where(eq(ranked.id, attemptId))
     if (!attempt) return null
-    const [earlier] = await reader
-      .select({ earlierCount: count() })
-      .from(readingAttempts)
-      .where(
-        and(
-          buildSubmittedCondition(userId),
-          eq(readingAttempts.passageId, attempt.passageId),
-          sql`(${readingAttempts.submittedAt}, ${readingAttempts.id}) < (SELECT target_attempt.submitted_at, target_attempt.id FROM reading_attempts AS target_attempt WHERE target_attempt.id = ${attempt.id})`,
-        ),
-      )
     return {
       correctCount: requireSubmittedValue(attempt.correctCount, "correct_count", attempt.id),
-      isFirstSubmission: earlier.earlierCount === 0,
+      isFirstSubmission: attempt.submissionRank === 1,
       studyDate: requireSubmittedValue(attempt.studyDate, "study_date", attempt.id),
       submittedAt: requireSubmittedValue(attempt.submittedAt, "submitted_at", attempt.id),
     }
@@ -627,7 +620,7 @@ import type { ReadOptions } from "../read-options"
   }
 ```
 
-`withReplicas` の client の `$with` / `.with()` は replica に、`$primary` のものは primary に流れる（drizzle-orm 1.0.0-rc.4 の `withReplicas` の実装で確かめた）。実行計画（`EXPLAIN ANALYZE`）を PR に載せる。
+`withReplicas` の client の `$with` / `.with()` は replica に、`$primary` のものは primary に流れる（drizzle-orm 1.0.0-rc.4 の `withReplicas` の実装で確かめた）。`findReadingSubmissionFacts` は、1 ユーザー分の提出に番号を振ってから 1 行に絞る。実行計画（`EXPLAIN ANALYZE`）を PR に載せる。
 
 ### `apps/api/src/service/learning-activity-service.ts`（新規）
 
