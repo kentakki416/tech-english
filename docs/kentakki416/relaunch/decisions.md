@@ -41,6 +41,7 @@
 | D13 | M1-1（#161）は対応表どおりに機械的に置き換え、名前と役割が合わない 5 か所は M1-2 で直す。根拠のハイライト `<mark>` の枠は `ring-primary`、入力欄のフォーカスの枠は `focus` の系統にする | M1-1 は「値を変えない・機械的」に保ち、レビューを差分の比較で済ませるため |
 | D14 | #161 のマージの後に、web だけ `tailwindcss/no-custom-classname` を error に上げる小さな PR を入れる | Tailwind v4 は未定義のクラスを黙って捨て、今の警告では CI が落ちないので、旧名（`bg-amber` など）の混入を止められない。web の今の警告は 0 件 |
 | D16 | 次の 2 つを、それぞれ小さな PR で直す。(1) ルートの `engines.node`・`CLAUDE.md`・`README.md` の Node の前提（「18 以上」）を、Vitest 4 と jsdom 29 が求める `^20.19.0 \|\| ^22.13.0 \|\| >=24.0.0` にそろえる。(2) `docs/deploy/prd.md` の web の Build Command が `@repo/domain` を build していないのを直す | #160 のレビューと作業で見つかった、#160 の範囲の外の食い違い |
+| D17 | M1 の残りの step の設計書（`docs/kentakki416/tasks/design-foundation/`）の未決事項 12 個は、設計書の推奨どおりにする。主なもの: M1-2 はモックの承認を待たずに D8 と `design-system.md` の値で始める／M1-6 の依存を「M1-5 の後」から外し、M1-5 より先に入れる／M1-8 は SVG だけにし、dotLottie の再生は M2-6 で作る／ルミの `read`・`think` の SVG はデザイナが M1-8 の着手までに描く／連続日数の印は明かりの点にする／`kenttaki-bot.lottie` は消す（Q2 は推奨で着手）、`celebration.lottie` は使わず消さない | 設計書の推奨はどれも方針・既存の判断から導け、オーナーの判断を要しない。Q2 は「回答が無いまま着手が必要になったものは推奨で進める」による |
 | D15 | 並行するエンジニアは、scratchpad の一時ファイルの名前の頭に step ID を付ける（`m1-1-pr-body.md` など） | M1-1 と M1-4 で同じ名前のファイルを上書きし合い、#160 のコメントに別の PR の文面が一時的に載ったため |
 
 ## オーナーに決めてもらうこと
@@ -51,7 +52,7 @@
 
 | # | 問い | 推奨 | 詳しく |
 |---|---|---|---|
-| Q2 | 未使用の `kenttaki-bot.lottie`（ロボット）を使うか消すか。`celebration.lottie`（作者欄が LottieFiles）のライセンスを確かめたか | ロボットは使わずに消す。紙吹雪はライセンスを確かめてから使う | `design/character.md` |
+| Q2 | 未使用の `kenttaki-bot.lottie`（ロボット）を使うか消すか。`celebration.lottie`（作者欄が LottieFiles）のライセンスを確かめたか | ロボットは使わずに消す（**推奨で着手**。M1-8 で消す）。紙吹雪はライセンスを確かめてから使う | `design/character.md` |
 
 ### M5（プラン）・M6（進捗と予定）までに要る
 

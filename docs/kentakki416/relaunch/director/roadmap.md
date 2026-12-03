@@ -244,7 +244,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：`/` を空け、進捗を 4 つめの機能として独立させる
 - 範囲：web。今のマイページの中身を `/progress`、学習履歴を `/progress/history` に移す。`/history` から `/progress/history` へ恒久的なリダイレクト。中身は変えない
 - 完了条件：`/progress` と `/progress/history` が今のマイページ・履歴と同じ中身で出る。`/history` を開くと `/progress/history` に移る
-- 依存：M1-5 ／ 並行：❌（M1-7 の前に入れる）
+- 依存：M1-1 ／ 並行：✅（M1-5 より先にマージし、ナビの「進捗」がはじめから `/progress` を指せるようにする。M1-7 の前に入れる）
 
 ### M1-7 新しいホームの器
 

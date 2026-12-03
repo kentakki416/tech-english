@@ -1,0 +1,474 @@
+# step9: 読み込み中の表示（M1-9）
+
+API を待つ間に反応が無い状態をなくす。ホーム・読解の一覧・開始確認・結果・単語帳のトップ・進捗の 6 画面に `loading.tsx`（画面と同じ形の骨組み）を置き、読み込み後にレイアウトがずれない（CLS 0.1 以下）ようにする。骨組みが別のページに漏れないように、`/passages/random` と `/progress/history` にも骨組みを置く（[README の「loading.tsx の置き方」](../README.md#loadingtsx-の置き方)）。
+
+ナビは step5 のグループのレイアウトにあり、ページを移っても描き直されないので、骨組みは本文の場所だけに出る。2 秒遅らせて確かめるために、開発のときだけ効く API の遅延（`DEV_API_DELAY_MS`）を足す。
+
+## 目次
+
+- [対象画面・ファイル](#対象画面ファイル)
+- [参考モック](#参考モック)
+- [依存](#依存)
+- [処理フロー](#処理フロー)
+  - [処理の流れ](#処理の流れ)
+- [設計方針](#設計方針)
+- [対応内容](#対応内容)
+  - [骨組みの部品と開発の遅延](#骨組みの部品と開発の遅延)
+  - [各画面の loading.tsx](#各画面の-loadingtsx)
+- [動作確認](#動作確認)
+  - [D3 のシナリオ](#d3-のシナリオ)
+- [完了条件](#完了条件)
+- [次の step での利用](#次の-step-での利用)
+
+## 対象画面・ファイル
+
+### 画面（Next.js Route）
+
+| Route | 置く場所 | 骨組みの形 |
+| --- | --- | --- |
+| `/` | `app/(with-nav)/(home)/loading.tsx` | 今日のパネル（見出し・主要ボタン・行 3 つ）とボードの場所 |
+| `/passages` | `app/(with-nav)/passages/loading.tsx` | 見出しとボタン・絞り込みの列・件数・行 6 つ |
+| `/passages/[id]` | `app/(with-nav)/passages/[id]/loading.tsx` | 戻るリンク・題のカード・4 つの数・開始のボタン |
+| `/passages/random` | `app/(with-nav)/passages/random/loading.tsx` | 開始確認と同じ（再び export する） |
+| `/attempts/[id]/result` | `app/attempts/[id]/result/loading.tsx` | 上部バー・本文の列・結果のパネル |
+| `/vocabulary` | `app/(with-nav)/vocabulary/loading.tsx` | 見出し・今日の分のパネル |
+| `/progress` | `app/(with-nav)/progress/loading.tsx` | 名前の行・カレンダー・右のパネル |
+| `/progress/history` | `app/(with-nav)/progress/history/loading.tsx` | 見出し・行 6 つ |
+
+### 呼び出す API
+
+なし（骨組みは API を呼ばない）。
+
+### 変えるファイル
+
+| ファイル | 内容 |
+| --- | --- |
+| `apps/web/src/components/ui/Skeleton.tsx`（新規） | `Skeleton`（灰色の箱。角丸は `radius` で選ぶ）・`LoadingStatus`（読み上げ） |
+| 上の 8 つの `loading.tsx`（新規） | 各画面の骨組み |
+| `apps/web/src/libs/dev-api-delay.ts`（新規） | `resolveDevApiDelayMs`・`waitForDevApiDelay` |
+| `apps/web/src/libs/api-client.ts` | API を呼ぶ前に開発の遅延を待つ |
+| `apps/web/src/env.ts` | `DEV_API_DELAY_MS`（既定 0） |
+| `apps/web/test/libs/dev-api-delay.test.ts`（新規） | テスト |
+| `docs/screenshots/web-loading-skeletons/` | 骨組みと読み込み後 |
+
+## 参考モック
+
+モックなし（骨組みは各画面の外枠をなぞる。正は各画面の実装）。
+
+## 依存
+
+| 依存先 | 何を使うか | 本 step での扱い |
+| --- | --- | --- |
+| step3（M1-3） | `Panel`（骨組みの外枠を画面と同じにする） | 前提 |
+| step5（M1-5） | `(with-nav)` のグループ | 前提（置く場所） |
+| step6（M1-6） | `/progress`・`/progress/history` | 前提 |
+| step7（M1-7） | ホームのレイアウトと `(with-nav)/(home)/` | 前提（ホームの骨組みはホームの形に合わせる）。ホーム以外の 7 つは step7 のマージを待たずに作り始めてよい |
+
+## 処理フロー
+
+```mermaid
+sequenceDiagram
+    actor U as ユーザー
+    participant L as (with-nav)/layout（ナビ）
+    participant S as loading.tsx（骨組み）
+    participant P as page.tsx
+    participant C as apiClient
+    participant API as Express API
+
+    U->>L: 「読解」を押す
+    L-->>U: ナビはそのまま
+    S-->>U: 一覧の骨組み（すぐ出す）と「読み込んでいます」
+    P->>C: passageApi.getList
+    C->>C: development で DEV_API_DELAY_MS を待つ
+    C->>API: GET /api/passage
+    API-->>P: 一覧
+    P-->>U: 骨組みと同じ場所に一覧（ずれない）
+```
+
+### 処理の流れ
+
+1. `Skeleton`（灰色の箱。reduced motion では明滅しない）と `LoadingStatus`（読み上げの「読み込んでいます」）を作る
+2. 各画面の `loading.tsx` を、その画面と同じ外枠（`main` の幅・余白・列）と、要素の高さで作る
+3. `/passages/random` は開始確認の骨組みを再び export する（「続きから」の行き先なので、一覧の骨組みを出さない）
+4. `env.ts` に `DEV_API_DELAY_MS` を足し、`apiClient` が API を呼ぶ前に、`NODE_ENV` が `development` のときだけ待つ
+5. `DEV_API_DELAY_MS=2000` で dev を起動し、8 つの画面で骨組みが出ること、読み込み後のずれ（CLS）が 0.1 以下であることを測る
+
+## 設計方針
+
+- **`loading.tsx` はページの場所ごとに置く**。`loading.tsx` はその場所の下のすべてのページの読み込みにも使われるので、ホームはグループ `(home)` の中に置き（step7）、一覧の骨組みが `/passages/random` に、進捗の骨組みが `/progress/history` に出ないように、その 2 つにも骨組みを置く。ロードマップの 6 画面に 2 つ足すのはこのため
+- **骨組みは画面と同じ外枠で作る**。`main` のクラス（幅・余白・grid の列）を画面からそのまま写し、カードは `Panel` を使う。要素の高さ（主要ボタン 54px と厚み 5px、行 44px など）を画面にそろえ、読み込み後にずれない。内容で高さが変わる所（ホームの「挑戦中の問題」の行など）は、出ないことが多い方に合わせ、CLS を測って 0.1 以下を確かめる
+- **読み上げには「読み込んでいます」を 1 回だけ伝える**（`role="status"` の `sr-only`）。灰色の箱は `aria-hidden`
+- **明滅は `motion-safe:animate-pulse`**。`prefers-reduced-motion` では止まり、灰色の箱だけを出す（C8）
+- **開発の遅延は web の `apiClient` で入れる**。データの取得は Server Component（サーバー）で行うので、ブラウザの開発ツールの通信の制限では遅らせられない。`NODE_ENV` が `development` のときだけ効き、既定は 0 なので、本番と普段の開発には影響しない。api の側に遅延を入れる案は、api と mobile の動きを変えるので採らない
+- **角丸は `radius` の props で選ぶ**。`className` に `rounded-*` を足すと、部品の既定の角丸と同じ性質を 2 つのクラスで決めることになり、どちらが効くか読めないため（step3 の「同じ CSS の性質を決めるクラスを 2 つ付けない」）
+- 骨組みに文言（見出しの文字など）は出さない。読み込み後と文字が入れ替わるときに、ちらつきとずれの元になるため
+
+## 対応内容
+
+### 骨組みの部品と開発の遅延
+
+#### `apps/web/src/components/ui/Skeleton.tsx`（新規）
+
+```tsx
+type SkeletonRadius = "card" | "control" | "full" | "lg" | "md" | "xl"
+
+const RADIUS_CLASS: Record<SkeletonRadius, string> = {
+  card: "rounded-card",
+  control: "rounded-control",
+  full: "rounded-full",
+  lg: "rounded-lg",
+  md: "rounded-md",
+  xl: "rounded-xl",
+}
+
+export function Skeleton({ className, radius = "md" }: { className: string, radius?: SkeletonRadius }) {
+  return <span aria-hidden className={`block bg-raised motion-safe:animate-pulse ${RADIUS_CLASS[radius]} ${className}`} />
+}
+
+export function LoadingStatus() {
+  return <p className="sr-only" role="status">読み込んでいます</p>
+}
+```
+
+#### `apps/web/src/libs/dev-api-delay.ts`（新規）
+
+```ts
+export const resolveDevApiDelayMs = (nodeEnv: string, delayMs: number): number => (nodeEnv === "development" ? delayMs : 0)
+
+export const waitForDevApiDelay = async (delayMs: number): Promise<void> => {
+  if (delayMs <= 0) return
+  await new Promise(resolve => setTimeout(resolve, delayMs))
+}
+```
+
+#### `apps/web/src/env.ts`
+
+`API_URL` の次に足す（コメントに「開発のときだけ、API を呼ぶ前に待つミリ秒。読み込み中の表示を確かめるため」と書く）。
+
+```ts
+  DEV_API_DELAY_MS: z.coerce.number().int().min(0).max(10000).default(0),
+```
+
+#### `apps/web/src/libs/api-client.ts`
+
+```ts
+import { env } from "@/env"
+
+import { getAccessToken } from "./auth"
+import { resolveDevApiDelayMs, waitForDevApiDelay } from "./dev-api-delay"
+
+const API_BASE_URL = env.API_URL
+
+const DEV_API_DELAY_MS = resolveDevApiDelayMs(env.NODE_ENV, env.DEV_API_DELAY_MS)
+```
+
+```ts
+const fetchWithAuth = async (input: string, init: RequestInit): Promise<Response> => {
+  await waitForDevApiDelay(DEV_API_DELAY_MS)
+  const headers = await buildHeaders(init.headers)
+  return fetch(`${API_BASE_URL}${input}`, { ...init, headers })
+}
+```
+
+### 各画面の loading.tsx
+
+#### `app/(with-nav)/(home)/loading.tsx`
+
+```tsx
+import { Panel } from "@/components/ui/Panel"
+import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
+
+export default function HomeLoading() {
+  return (
+    <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+      <LoadingStatus />
+      <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1">
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="mt-4 mb-[5px] h-[54px] w-full" radius="control" />
+        <Skeleton className="mx-auto h-4 w-40" />
+        <div className="mt-4 space-y-px">
+          {[0, 1, 2].map(row => (
+            <div key={row} className="flex min-h-11 items-center justify-between border-t border-line py-3">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-16" />
+            </div>
+          ))}
+        </div>
+      </Panel>
+      <Panel as="div" className="min-h-80 lg:col-start-1 lg:row-start-1">
+        <Skeleton className="mx-auto mt-16 size-24" radius="full" />
+        <Skeleton className="mx-auto mt-4 h-5 w-56" />
+      </Panel>
+    </main>
+  )
+}
+```
+
+#### `app/(with-nav)/passages/loading.tsx`
+
+```tsx
+import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
+
+export default function PassagesLoading() {
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <LoadingStatus />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Skeleton className="h-7 w-24" />
+          <Skeleton className="mt-2 h-4 w-72 max-w-full" />
+        </div>
+        <Skeleton className="mb-1 h-11 w-44" radius="control" />
+      </div>
+      <div className="mt-6 flex flex-wrap gap-2">
+        {[0, 1, 2, 3, 4].map(chip => <Skeleton key={chip} className="h-8 w-20" radius="full" />)}
+      </div>
+      <Skeleton className="mt-4 h-4 w-12" />
+      <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
+        {[0, 1, 2, 3, 4, 5].map(row => (
+          <li key={row} className="px-4 py-4">
+            <Skeleton className="h-5 w-3/5" />
+            <Skeleton className="mt-2 h-4 w-2/5" />
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+```
+
+#### `app/(with-nav)/passages/[id]/loading.tsx`
+
+```tsx
+import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
+
+export default function PassageStartLoading() {
+  return (
+    <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
+      <LoadingStatus />
+      <Skeleton className="h-5 w-28" />
+      <div className="mt-6 rounded-xl border border-line bg-surface">
+        <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="mt-3 h-9 w-4/5" />
+        </div>
+        <div className="grid grid-cols-2 border-y border-line sm:grid-cols-4">
+          {[0, 1, 2, 3].map(cell => (
+            <div key={cell} className="px-6 py-4 sm:px-5">
+              <Skeleton className="h-3 w-12" />
+              <Skeleton className="mt-2 h-6 w-16" />
+            </div>
+          ))}
+        </div>
+        <div className="px-6 py-6 sm:px-8">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="mt-2 h-4 w-5/6" />
+          <Skeleton className="mt-6 mb-[5px] h-[54px] w-full" radius="control" />
+        </div>
+      </div>
+    </main>
+  )
+}
+```
+
+#### `app/(with-nav)/passages/random/loading.tsx`
+
+```tsx
+export { default } from "../[id]/loading"
+```
+
+#### `app/attempts/[id]/result/loading.tsx`
+
+```tsx
+import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
+
+export default function ResultLoading() {
+  return (
+    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
+      <LoadingStatus />
+      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3 sm:px-4">
+        <Skeleton className="h-5 w-24" />
+      </div>
+      <div className="flex flex-1 flex-col-reverse lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_480px]">
+        <div className="px-4 py-8">
+          <div className="mx-auto max-w-3xl space-y-3">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map(line => <Skeleton key={line} className="h-5 w-full" />)}
+          </div>
+        </div>
+        <div className="border-b border-line p-6 lg:border-b-0 lg:border-l">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="mt-4 h-9 w-56" />
+          <Skeleton className="mt-6 h-24 w-full" />
+        </div>
+      </div>
+    </div>
+  )
+}
+```
+
+#### `app/(with-nav)/vocabulary/loading.tsx`
+
+```tsx
+import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
+
+export default function VocabularyLoading() {
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+      <LoadingStatus />
+      <Skeleton className="h-7 w-24" />
+      <Skeleton className="mt-2 h-4 w-72 max-w-full" />
+      <div className="mt-8 grid items-center gap-8 rounded-xl border border-line bg-surface px-6 py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,320px)] sm:px-8">
+        <div>
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="mt-3 h-8 w-40" />
+          <Skeleton className="mt-6 mb-1 h-11 w-36" radius="control" />
+        </div>
+        <Skeleton className="h-48 w-full" radius="card" />
+      </div>
+    </main>
+  )
+}
+```
+
+#### `app/(with-nav)/progress/loading.tsx`
+
+```tsx
+import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
+
+export default function ProgressLoading() {
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <LoadingStatus />
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-11" radius="full" />
+        <Skeleton className="h-6 w-32" />
+      </div>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Skeleton className="h-52 w-full" radius="xl" />
+        <Skeleton className="order-first h-80 w-full lg:order-none" radius="xl" />
+      </div>
+    </main>
+  )
+}
+```
+
+#### `app/(with-nav)/progress/history/loading.tsx`
+
+```tsx
+import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
+
+export default function HistoryLoading() {
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <LoadingStatus />
+      <Skeleton className="h-7 w-28" />
+      <Skeleton className="mt-2 h-4 w-64 max-w-full" />
+      <div className="mt-8 space-y-3">
+        {[0, 1, 2, 3, 4, 5].map(row => <Skeleton key={row} className="h-16 w-full" radius="lg" />)}
+      </div>
+    </main>
+  )
+}
+```
+
+骨組みの高さは、実装のときに各画面を 375px と 1280px で並べて見て合わせる（上の値は今の画面のクラスから読んだ初期値）。
+
+## 動作確認
+
+### テスト
+
+#### `apps/web/test/libs/dev-api-delay.test.ts`（新規）
+
+```ts
+import { resolveDevApiDelayMs, waitForDevApiDelay } from "@/libs/dev-api-delay"
+
+describe("resolveDevApiDelayMs", () => {
+  describe("正常系", () => {
+    it("development では設定の値を使う", () => {
+      expect(resolveDevApiDelayMs("development", 2000)).toBe(2000)
+    })
+  })
+
+  describe("異常系", () => {
+    it("production と test では遅らせない", () => {
+      expect(resolveDevApiDelayMs("production", 2000)).toBe(0)
+      expect(resolveDevApiDelayMs("test", 2000)).toBe(0)
+    })
+  })
+})
+
+describe("waitForDevApiDelay", () => {
+  describe("正常系", () => {
+    it("指定のミリ秒だけ待つ", async () => {
+      vi.useFakeTimers()
+      let isDone = false
+      const waiting = waitForDevApiDelay(2000).then(() => {
+        isDone = true
+      })
+
+      await vi.advanceTimersByTimeAsync(1999)
+      expect(isDone).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      await waiting
+      expect(isDone).toBe(true)
+      vi.useRealTimers()
+    })
+  })
+})
+```
+
+### コマンド
+
+```bash
+pnpm lint:fix
+pnpm --filter web typecheck
+pnpm --filter web test
+pnpm --filter web build
+DEV_API_DELAY_MS=2000 pnpm --filter web dev
+```
+
+CLS は、遅延を入れた dev で各画面を開き、読み込みが終わってから Playwright（`mcp__playwright__browser_evaluate`）で次を実行して測る。
+
+```js
+await new Promise(resolve => {
+  let total = 0
+  new PerformanceObserver(list => {
+    for (const entry of list.getEntries()) {
+      if (!entry.hadRecentInput) total += entry.value
+    }
+  }).observe({ buffered: true, type: "layout-shift" })
+  setTimeout(() => resolve(total), 500)
+})
+```
+
+骨組みと読み込み後を `docs/screenshots/web-loading-skeletons/{01-home,02-passages,03-passage-start,04-result,05-vocabulary,06-progress,07-history}-{skeleton,loaded}-{1280,375}.png` に撮る（新しい表示なので before は無い）。
+
+### D3 のシナリオ
+
+| シナリオ | ユーザーとデータ | 手順 | 期待する結果 |
+| --- | --- | --- | --- |
+| 正常 | alice、`DEV_API_DELAY_MS=2000` | ナビから 6 画面を順に開く。開始確認は一覧の行から、結果は学習履歴から | すぐに骨組みと「読み込んでいます」が出て、2 秒後に中身に替わる。ナビは出たまま |
+| 正常（続きから） | alice、同上 | ホームの主要ボタン（`/passages/random`） | 開始確認の骨組みが出る（一覧の骨組みではない） |
+| 正常（履歴） | alice、同上 | 進捗の「すべて見る」 | 履歴の骨組みが出る（進捗の骨組みではない） |
+| 空 | bob、同上 | ホーム・単語帳・進捗 | 骨組みの後、空の状態に替わり、ずれが 0.1 以下 |
+| reduced motion | alice、同上 | OS の「視差効果を減らす」をオンにする | 骨組みが明滅しない |
+| 境界（遅延なし） | alice、`DEV_API_DELAY_MS` を付けない | 同じ画面を開く | 今と同じ速さで開く（本番と普段の開発に影響しない） |
+| 境界（本番） | `pnpm --filter web build && DEV_API_DELAY_MS=2000 pnpm --filter web start` | 画面を開く | 遅れない（production では効かない） |
+| 設定に漏れない | alice、同上 | `/settings` を開く | ホームの骨組みが出ない（骨組みの無いページは今のまま） |
+
+## 完了条件
+
+| 完了条件 | 確かめ方 |
+| --- | --- |
+| API を 2 秒遅らせたとき（開発用に遅延を入れて確かめる）、6 画面で骨組みが出る | `DEV_API_DELAY_MS=2000` のスクリーンショット |
+| 読み込み後にレイアウトがずれない（CLS 0.1 以下） | 上の測り方で 6 画面（と `/progress/history`）の値を表にして PR に載せる |
+| ★ 骨組みが別のページに漏れない | D3 の「続きから」「履歴」「設定に漏れない」 |
+| ★ 本番では遅延が効かない | D3 の「境界（本番）」と `dev-api-delay.test.ts` |
+| ★ reduced motion で明滅しない（C8） | D3 の「reduced motion」 |
+
+## 次の step での利用
+
+- **M2-5（ホームのボード）**: ボードができたら `(home)/loading.tsx` のボードの場所の骨組みを、マスの並びの形に変える
+- **M3-3・M3-4（文法）**: 章の一覧・節の画面に同じ作り（`Skeleton`・`LoadingStatus`・画面と同じ外枠）で骨組みを置く
+- **M6-3（予定と実績）**: 進捗の画面を作り直したら `progress/loading.tsx` を合わせる
+- **意図的に省いたもの**: 解答・単語帳の 1 回分・設定の骨組み（ロードマップの 6 画面の外。解答は今のまま本文を待つ）、グループの `error.tsx`
