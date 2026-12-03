@@ -55,6 +55,7 @@
 | `apps/web/src/components/features/path/use-element-width.ts`（新規） | ボードの幅を測る hook |
 | `apps/web/src/components/features/home/BoardPlaceholder.tsx` | 消す |
 | `apps/web/src/components/ui/Lumi.tsx` | ポーズ `sleepy` と `isEager` を足す |
+| `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に `sleepy` を足す。ポーズの一覧は `satisfies Record<LumiPose, true>` で作ってあり、`LumiPose` にポーズを足すとこのテストに足すまで型エラーになる（足したポーズの SVG の `id` の頭と gzip 後の重さも同じテストが確かめる。M2-6・M2-7・M2-10 も同じ） |
 | `apps/web/public/characters/lumi/lumi-sleepy.svg`（新規） | 試作の `lumi-sleepy.svg`（`id` を直す） |
 | `apps/web/src/app/globals.css` | ユニットの帯・吹き出し・ルミの影の色とマスの影のトークンを足す |
 | `apps/web/src/app/(with-nav)/(home)/page.tsx` | パスと自分の取得を足し、ボードを置く |

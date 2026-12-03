@@ -44,6 +44,7 @@
 | `apps/web/src/features/result/result-reaction.ts`（新規） | ルミの反応・マスの完了の文・連続日数の文・主要ボタン |
 | `apps/web/src/features/vocabulary/session-rewards.ts` | 1 回分の中で埋まったマスと連続日数をまとめる関数を足す |
 | `apps/web/src/components/ui/Lumi.tsx` | ポーズ `celebrate`・`cheer`・`oops` を足す（SVG が届くまでは代わりのポーズの SVG） |
+| `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に、`Lumi.tsx` に足したポーズ（`celebrate`・`cheer`・`oops`）を足す |
 | `apps/web/public/characters/lumi/` | `lumi-jump.svg`（無ければ。代わりに使う） |
 | `apps/web/src/components/features/learning-reward/LumiReaction.tsx`（新規） | ルミと 1 行の文 |
 | `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規） | 「マスを 1 つ進めました」と「連続 N 日目」 |

@@ -481,7 +481,7 @@ M1-4 で入った vitest（`apps/web/test/**/*.test.ts(x)`）で、表示のた�
 | M1-7 | `determineHomeState`（3 状態と境目）、`resolveHomePrimaryAction`、`findResumableAttempt`、`buildPassageSearchParams` の `limit` |
 | M1-9 | `resolveDevApiDelayMs`（development 以外は 0） |
 
-M1-2・M1-6・M1-8・M1-10 は表示の計算を足さないので、テストは足さず画面で確かめる。
+M1-2・M1-6・M1-10 は表示の計算を足さないので、テストは足さず画面で確かめる。M1-8 は `Lumi` の部品のテスト（代替テキスト・飾りのときに読み上げから外れること・ポーズと SVG の対応・SVG の `id` と大きさ・reduced motion）を足す。
 
 ### 資料の食い違いと、この設計で採ったもの
 

@@ -50,6 +50,7 @@ step5 のボードは api の返す状態をそのまま描いている。この
 | `apps/web/src/components/features/path/PathLumi.tsx` | `isFloating` を足す（演出中は揺らさない） |
 | `apps/web/src/components/features/path/PathUnitHeader.tsx` | 完了の ✓ と、祝う間の縁の光 |
 | `apps/web/src/components/ui/Lumi.tsx` | ポーズ `jump`・`celebrate` と `resolveLumiSrc` |
+| `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に `jump`・`celebrate` を足す |
 | `apps/web/src/components/ui/DotLottiePlayer.tsx`（新規） | dotLottie の再生（遅れて読む・reduced motion と読み込みの失敗では何も出さない） |
 | `apps/web/src/libs/prefers-reduced-motion.ts` | step4 が作ったものを使う（変えない） |
 | `apps/web/src/libs/sound-effects.ts` | `playTileLight`・`playLanding`（Web Audio の合成） |

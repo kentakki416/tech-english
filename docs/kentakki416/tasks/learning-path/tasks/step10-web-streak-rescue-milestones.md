@@ -60,6 +60,7 @@
 | `apps/web/src/features/vocabulary/session-rewards.ts` | `summarizeSessionStreak` を `summarizeStreakRewards` に置き換える |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx`・`vocabulary/SessionReview.tsx`・`VocabularySession.tsx`・`apps/web/src/app/vocabulary/session/page.tsx` | 1 行とお祝い。ふりかえりに `today` を渡す |
 | `apps/web/src/components/ui/Lumi.tsx` | ポーズ `proud`（`lumi-proud.svg`） |
+| `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に `proud` を足す |
 | `apps/web/test/features/streak/streak-rescue.test.ts`・`streak-rewards.test.ts`（新規）・`apps/web/test/features/vocabulary/session-rewards.test.ts` | テスト |
 | `docs/screenshots/web-streak-rescue-milestones/` | before / after と動画 |
 
