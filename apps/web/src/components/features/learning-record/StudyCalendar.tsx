@@ -215,7 +215,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                       aria-pressed={day.date === selectedDate}
                       className={`size-[11px] rounded-[2px] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-focus/60 ${getLevelClass(day.level)} ${
                         day.date === selectedDate ? "ring-1 ring-fg ring-offset-1 ring-offset-canvas" : ""
-                      } ${day.date === today && day.level > 0 ? "shadow-[0_0_10px_rgb(243_178_76/0.7)] motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
+                      } ${day.date === today && day.level > 0 ? "shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
                       onClick={() => setSelectedDate(day.date)}
                       title={buildDayCellLabel(day.date, day, "：")}
                       type="button"

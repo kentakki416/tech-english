@@ -11,7 +11,7 @@ export function Wordmark({ href = "/mock/home" }: { href?: string }) {
     >
       <span
         aria-hidden
-        className="size-3 rounded-[3px] bg-primary shadow-[0_0_12px_rgb(243_178_76/0.55)] transition-shadow group-hover:shadow-[0_0_18px_rgb(243_178_76/0.8)]"
+        className="size-3 rounded-[3px] bg-primary shadow-glow-primary-sm transition-shadow group-hover:shadow-glow-primary-md"
       />
       <span className="font-code text-[15px] font-medium tracking-tight text-fg">tech-english</span>
     </Link>
