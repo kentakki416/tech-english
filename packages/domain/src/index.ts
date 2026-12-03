@@ -22,6 +22,7 @@ export {
   TIME_LIMIT_ROUNDING_SECONDS,
 } from "./const/passage"
 export { PASSAGE_SEGMENT_KINDS } from "./const/passage-segment"
+export { PLAN_LIMITS, PLAN_SOURCES, PLANS } from "./const/plan"
 export {
   MAX_QUESTIONS_PER_PASSAGE,
   MIN_QUESTIONS_PER_PASSAGE,
@@ -74,6 +75,7 @@ export {
   normalizePassageTitle,
 } from "./rules/passage"
 export { findSurfaceRange, findSurfaceRanges, hasQuote, isSurfaceAt, numberHeadings, numberParagraphs } from "./rules/passage-text"
+export { getEntitlements, isPlan, isPlanAtLeast, resolvePlan } from "./rules/plan"
 export { isQuestionType } from "./rules/question"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export { isTagColor, selectTagColor } from "./rules/tag"
@@ -104,6 +106,7 @@ export type { MembershipTier } from "./types/membership-tier"
 export type { Memo } from "./types/memo"
 export type { ChunkRejectReason, Passage, PassageBlock, PassageBlockType, PassageDifficulty, PassageStatus } from "./types/passage"
 export type { PassageSegmentKind } from "./types/passage-segment"
+export type { Entitlements, Plan, PlanSource, ResolvedPlan, UserSubscription } from "./types/plan"
 export type { GlossaryEntry, Question, QuestionType } from "./types/question"
 export type { ReminderSetting } from "./types/reminder"
 export type {

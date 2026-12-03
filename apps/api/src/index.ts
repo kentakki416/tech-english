@@ -76,6 +76,7 @@ import { UserCalendarController } from "./controller/user/calendar"
 import { UserDeleteController } from "./controller/user/delete"
 import { UserGetController } from "./controller/user/get"
 import { UserGetGoalController } from "./controller/user/get-goal"
+import { UserGetPlanController } from "./controller/user/get-plan"
 import { UserGetReminderController } from "./controller/user/get-reminder"
 import { UserPutGoalController } from "./controller/user/put-goal"
 import { UserPutReminderController } from "./controller/user/put-reminder"
@@ -110,6 +111,7 @@ import {
   DrizzleUrlImportRepository,
   DrizzleUserGoalRepository,
   DrizzleUserRepository,
+  DrizzleUserSubscriptionRepository,
   DrizzleVocabularyRepository,
   DrizzleWordAudioRepository,
 } from "./repository/drizzle"
@@ -153,6 +155,7 @@ const passageAudioRepository = new DrizzlePassageAudioRepository(db)
 const dictionaryRepository = new DrizzleDictionaryRepository(db)
 const learningRecordRepository = new DrizzleLearningRecordRepository(db)
 const userGoalRepository = new DrizzleUserGoalRepository(db)
+const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(db)
 const reminderSettingRepository = new DrizzleReminderSettingRepository(db)
 const vocabularyRepository = new DrizzleVocabularyRepository(db)
 const wordAudioRepository = new DrizzleWordAudioRepository(db)
@@ -212,6 +215,14 @@ const userStatsController = new UserStatsController(learningRecordRepository, us
 
 const userGetGoalController = new UserGetGoalController(userGoalRepository)
 const userPutGoalController = new UserPutGoalController(userGoalRepository, userRepository)
+
+const planPromoProUntil = env.PLAN_PROMO_PRO_UNTIL === undefined ? null : new Date(env.PLAN_PROMO_PRO_UNTIL)
+const userGetPlanController = new UserGetPlanController(
+  readingAttemptRepository,
+  userRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
+)
 
 const userGetReminderController = new UserGetReminderController(reminderSettingRepository)
 const userPutReminderController = new UserPutReminderController(reminderSettingRepository, userRepository)
@@ -478,6 +489,7 @@ app.use(
     delete: userDeleteController,
     get: userGetController,
     getGoal: userGetGoalController,
+    getPlan: userGetPlanController,
     getReminder: userGetReminderController,
     putGoal: userPutGoalController,
     putReminder: userPutReminderController,

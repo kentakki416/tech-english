@@ -1,0 +1,65 @@
+/**
+ * drizzle/ は vitest の対象（test/）の外なので、Node 標準の node:test で書く
+ */
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+
+import { parseSetUserPlanArgs } from "./set-user-plan-args"
+
+const NOW = new Date("2026-12-10T03:00:00.000Z")
+
+describe("parseSetUserPlanArgs", () => {
+  describe("正常系", () => {
+    it("--plan pro だけなら期限なし・メモなしで、email は小文字にそろえる", () => {
+      assert.deepEqual(parseSetUserPlanArgs(["--email", "Alice@Dev.Local", "--plan", "pro"], NOW), {
+        email: "alice@dev.local",
+        endsAt: null,
+        note: null,
+        plan: "pro",
+      })
+    })
+
+    it("--until の日付だけは UTC のその日の 0 時に終わる。--note はそのまま", () => {
+      assert.deepEqual(
+        parseSetUserPlanArgs(["--email", "alice@dev.local", "--plan", "pro", "--until", "2027-01-31", "--note", "テスター"], NOW),
+        { email: "alice@dev.local", endsAt: new Date("2027-01-31T00:00:00.000Z"), note: "テスター", plan: "pro" },
+      )
+    })
+
+    it("--until は今より 1 ミリ秒後なら受ける", () => {
+      const result = parseSetUserPlanArgs(["--email", "alice@dev.local", "--plan", "pro", "--until", "2026-12-10T03:00:00.001Z"], NOW)
+
+      assert.deepEqual(result?.endsAt, new Date("2026-12-10T03:00:00.001Z"))
+    })
+
+    it("--plan free は期限なし", () => {
+      assert.deepEqual(parseSetUserPlanArgs(["--email", "alice@dev.local", "--plan", "free"], NOW), {
+        email: "alice@dev.local",
+        endsAt: null,
+        note: null,
+        plan: "free",
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    const cases: [string, string[]][] = [
+      ["--email が無い", ["--plan", "pro"]],
+      ["--email の形が不正", ["--email", "alice", "--plan", "pro"]],
+      ["--plan が無い", ["--email", "alice@dev.local"]],
+      ["--plan が PLANS に無い", ["--email", "alice@dev.local", "--plan", "premium"]],
+      ["--until が過去", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2020-01-01"]],
+      ["--until が今ちょうど", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2026-12-10T03:00:00.000Z"]],
+      ["--until が日時として読めない", ["--email", "alice@dev.local", "--plan", "pro", "--until", "someday"]],
+      ["--plan free に --until を付けた", ["--email", "alice@dev.local", "--plan", "free", "--until", "2027-01-31"]],
+      ["知らないオプション", ["--email", "alice@dev.local", "--plan", "pro", "--force"]],
+      ["値の無いオプション", ["--email", "alice@dev.local", "--plan"]],
+    ]
+
+    for (const [title, args] of cases) {
+      it(`${title}なら null`, () => {
+        assert.equal(parseSetUserPlanArgs(args, NOW), null)
+      })
+    }
+  })
+})

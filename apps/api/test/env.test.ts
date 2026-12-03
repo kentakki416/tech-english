@@ -17,9 +17,27 @@ describe("apiEnvSchema", () => {
     it("JWT の鍵 4 つがすべて別の値なら通る", () => {
       expect(apiEnvSchema.safeParse(VALID_ENV).success).toBe(true)
     })
+
+    it.each(["2027-01-31T00:00:00+09:00", "2027-01-31T00:00:00.000Z"])("PLAN_PROMO_PRO_UNTIL は時差の付いた日時 %s を受ける", (value) => {
+      expect(apiEnvSchema.safeParse({ ...VALID_ENV, PLAN_PROMO_PRO_UNTIL: value }).data?.PLAN_PROMO_PRO_UNTIL).toBe(value)
+    })
+
+    it("PLAN_PROMO_PRO_UNTIL の空文字は未設定と同じ", () => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, PLAN_PROMO_PRO_UNTIL: "" })
+
+      expect(result.success).toBe(true)
+      expect(result.data?.PLAN_PROMO_PRO_UNTIL).toBeUndefined()
+    })
   })
 
   describe("異常系", () => {
+    it.each(["2027-01-31", "2027-01-31T00:00:00", "someday"])("PLAN_PROMO_PRO_UNTIL が時差の付いた日時でない %s なら失敗する", (value) => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, PLAN_PROMO_PRO_UNTIL: value })
+
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].path).toEqual(["PLAN_PROMO_PRO_UNTIL"])
+    })
+
     it.each([
       ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"],
       ["JWT_ACCESS_SECRET", "JWT_ADMIN_ACCESS_SECRET"],

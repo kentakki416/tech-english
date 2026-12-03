@@ -1,0 +1,164 @@
+import request from "supertest"
+
+import { userSubscriptions } from "@repo/db"
+import { PLAN_LIMITS } from "@repo/domain"
+
+import { UserGetPlanController } from "../../../src/controller/user/get-plan"
+import { generateAccessToken } from "../../../src/lib/jwt"
+import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
+import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { userRouter } from "../../../src/routes/user-router"
+import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
+
+const PROMO_PRO_UNTIL = new Date("2099-01-31T00:00:00.000Z")
+
+const buildApp = (promoProUntil: Date | null) => {
+  const app = createTestApp()
+  app.use(
+    "/api/user",
+    userRouter({
+      getPlan: new UserGetPlanController(
+        new DrizzleReadingAttemptRepository(testDb),
+        new DrizzleUserRepository(testDb),
+        new DrizzleUserSubscriptionRepository(testDb),
+        promoProUntil,
+      ),
+    }),
+  )
+  attachUnhandledExceptionHandler(app)
+  return app
+}
+
+const app = buildApp(null)
+
+/**
+ * 全員 Pro の期間の中で動いている api
+ */
+const promoApp = buildApp(PROMO_PRO_UNTIL)
+
+const FREE_ENTITLEMENTS = {
+  can_change_playback_rate: false,
+  can_see_detailed_analytics: false,
+  daily_new_passage_limit: PLAN_LIMITS.dailyNewPassages,
+  should_show_ads: true,
+  vocabulary_card_limit: PLAN_LIMITS.vocabularyCards,
+  vocabulary_daily_review_limit: PLAN_LIMITS.vocabularyDailyReviews,
+}
+
+const PRO_ENTITLEMENTS = {
+  can_change_playback_rate: true,
+  can_see_detailed_analytics: true,
+  daily_new_passage_limit: null,
+  should_show_ads: false,
+  vocabulary_card_limit: null,
+  vocabulary_daily_review_limit: null,
+}
+
+beforeEach(async () => {
+  await cleanupTestData()
+})
+
+afterAll(async () => {
+  await cleanupTestData()
+  await disconnectTestDb()
+  await disconnectTestRedis()
+})
+
+describe("GET /api/user/plan", () => {
+  describe("正常系", () => {
+    it("行が無いユーザーは Free で、上限と広告ありを返す", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({
+        ends_at: null,
+        entitlements: FREE_ENTITLEMENTS,
+        plan: "free",
+        usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
+      })
+    })
+
+    it("期限つきの Pro の行があるユーザーは Pro で、ends_at を ISO 8601 で返す（ほかのユーザーの行は見ない）", async () => {
+      const { token, user } = await createTestUser({ email: "pro@example.com" })
+      const { user: otherUser } = await createTestUser({ email: "other@example.com" })
+      await testDb.insert(userSubscriptions).values([
+        { endsAt: new Date("2099-01-31T00:00:00.000Z"), plan: "pro", source: "manual", startsAt: new Date("2026-12-01T00:00:00.000Z"), userId: user.id },
+        { plan: "pro", source: "manual", startsAt: new Date("2026-12-01T00:00:00.000Z"), userId: otherUser.id },
+      ])
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({
+        ends_at: "2099-01-31T00:00:00.000Z",
+        entitlements: PRO_ENTITLEMENTS,
+        plan: "pro",
+        usage: { daily_new_passages: { limit: null, used: 0 } },
+      })
+    })
+
+    it("今日始めた新しい問題を usage.daily_new_passages.used に入れる（前の日に始めた問題は入れない）", async () => {
+      const { token, user } = await createTestUser()
+      const fresh = await insertGeneratedPassage({ status: "published" })
+      const startedBefore = await insertGeneratedPassage({ status: "published" })
+      await insertReadingAttempt(fresh.passage.id, { userId: user.id })
+      await insertReadingAttempt(startedBefore.passage.id, { startedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), userId: user.id })
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.usage).toEqual({ daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } })
+    })
+
+    it("期限を過ぎた行は Free を返す", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({
+        endsAt: new Date("2026-11-30T00:00:00.000Z"),
+        plan: "pro",
+        source: "manual",
+        startsAt: new Date("2026-11-01T00:00:00.000Z"),
+        userId: user.id,
+      })
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ ends_at: null, entitlements: FREE_ENTITLEMENTS, plan: "free" })
+    })
+
+    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返す", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(promoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({
+        ends_at: PROMO_PRO_UNTIL.toISOString(),
+        entitlements: PRO_ENTITLEMENTS,
+        plan: "pro",
+        usage: { daily_new_passages: { limit: null, used: 0 } },
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    it("トークンがない場合、401 を返す", async () => {
+      const res = await request(app).get("/api/user/plan")
+
+      expect(res.status).toBe(401)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: 401 })
+    })
+
+    it("ユーザーが存在しない場合（削除済みユーザーの access token）、401 を返す", async () => {
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${generateAccessToken(999_999)}`)
+
+      expect(res.status).toBe(401)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: 401 })
+    })
+  })
+})

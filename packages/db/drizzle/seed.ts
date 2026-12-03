@@ -1,21 +1,50 @@
 /* eslint-disable no-console */
+import type { Plan } from "@repo/domain"
+
 import { createDrizzleClient } from "../src/drizzle/client"
-import { admins, authAccounts, users } from "../src/drizzle/schema"
+import { admins, authAccounts, userPlanChanges, users, userSubscriptions } from "../src/drizzle/schema"
 
 const db = createDrizzleClient()
 
 type DevUserSeed = {
   email: string
   name: string
+  plan: Plan
 }
 
 /**
- * dev-login（`/api/auth/dev-login`）でログインできる開発用ユーザー
+ * dev-login（`/api/auth/dev-login`）でログインできる開発用ユーザー。Free と Pro の両方を dev-login で試せるよう、プランを分ける
  */
 const devUsers: DevUserSeed[] = [
-  { email: "alice@dev.local", name: "Alice (dev)" },
-  { email: "bob@dev.local", name: "Bob (dev)" },
+  { email: "alice@dev.local", name: "Alice (dev)", plan: "free" },
+  { email: "bob@dev.local", name: "Bob (dev)", plan: "pro" },
 ]
+
+const SEED_PLAN_NOTE = "seed"
+
+/**
+ * 行があれば何もしない（何度流しても行が増えない。コマンドで切り替えたプランも上書きしない）
+ */
+const seedDevPlan = async (userId: number, plan: Plan) => {
+  if (plan === "free") return
+  await db.transaction(async (tx) => {
+    const now = new Date()
+    const [created] = await tx
+      .insert(userSubscriptions)
+      .values({ note: SEED_PLAN_NOTE, plan, source: "manual", startsAt: now, userId })
+      .onConflictDoNothing({ target: userSubscriptions.userId })
+      .returning({ id: userSubscriptions.id })
+    if (!created) return
+    await tx.insert(userPlanChanges).values({
+      changedAt: now,
+      fromPlan: "free",
+      reason: SEED_PLAN_NOTE,
+      source: "manual",
+      toPlan: plan,
+      userId,
+    })
+  })
+}
 
 const seedDevUsers = async () => {
   for (const devUser of devUsers) {
@@ -36,7 +65,8 @@ const seedDevUsers = async () => {
       .insert(authAccounts)
       .values({ provider: "dev", providerAccountId: devUser.email, userId: user.id })
       .onConflictDoNothing({ target: [authAccounts.provider, authAccounts.providerAccountId] })
-    console.log(`Seeded dev user: ${devUser.email} (id=${user.id})`)
+    await seedDevPlan(user.id, devUser.plan)
+    console.log(`Seeded dev user: ${devUser.email} (id=${user.id}, plan=${devUser.plan})`)
   }
 }
 

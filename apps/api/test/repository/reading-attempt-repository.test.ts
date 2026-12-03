@@ -102,6 +102,99 @@ afterAll(async () => {
 })
 
 describe("ReadingAttemptRepository", () => {
+  /**
+   * 同じ問題の挑戦中は 1 つまで（reading_attempts_user_id_passage_id_in_progress_key）なので、同じ問題の前の挑戦は expired で入れる
+   */
+  describe("countNewPassagesStartedOn", () => {
+    const TOKYO_DAY = { date: "2026-10-15", timeZone: "Asia/Tokyo" }
+
+    describe("正常系", () => {
+      it("その日に始めた、前の日までに挑戦の無い問題を数える", async () => {
+        const user = await insertAttemptUser()
+        const [fresh, solvedBefore] = await insertPublishedPassages(2)
+        await insertReadingAttempt(fresh.id, { startedAt: at("2026-10-15T01:00:00.000Z"), userId: user.id })
+        await insertReadingAttempt(solvedBefore.id, { startedAt: at("2026-10-14T01:00:00.000Z"), status: "expired", userId: user.id })
+        await insertReadingAttempt(solvedBefore.id, { startedAt: at("2026-10-15T02:00:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, TOKYO_DAY)).toBe(1)
+      })
+
+      it("同じ新しい問題をその日に 2 回始めても 1 問", async () => {
+        const user = await insertAttemptUser()
+        const [fresh] = await insertPublishedPassages(1)
+        await insertReadingAttempt(fresh.id, { startedAt: at("2026-10-15T01:00:00.000Z"), status: "expired", userId: user.id })
+        await insertReadingAttempt(fresh.id, { startedAt: at("2026-10-15T05:00:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, TOKYO_DAY)).toBe(1)
+      })
+
+      it("状態（挑戦中・提出済み・期限切れ）を問わず数える", async () => {
+        const user = await insertAttemptUser()
+        const [inProgress, submitted, expired] = await insertPublishedPassages(3)
+        await insertReadingAttempt(inProgress.id, { startedAt: at("2026-10-15T01:00:00.000Z"), userId: user.id })
+        await insertSubmittedAttempt(submitted.id, user.id, 2, {
+          startedAt: at("2026-10-15T02:00:00.000Z"),
+          studyDate: "2026-10-15",
+          submittedAt: at("2026-10-15T02:03:00.000Z"),
+        })
+        await insertReadingAttempt(expired.id, { startedAt: at("2026-10-15T03:00:00.000Z"), status: "expired", userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, TOKYO_DAY)).toBe(3)
+      })
+
+      it("日付はユーザーのタイムゾーンで決める（UTC の 10-14 15:30 は東京の 10-15 00:30）", async () => {
+        const user = await insertAttemptUser()
+        const [fresh] = await insertPublishedPassages(1)
+        await insertReadingAttempt(fresh.id, { startedAt: at("2026-10-14T15:30:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, TOKYO_DAY)).toBe(1)
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { date: "2026-10-14", timeZone: "UTC" })).toBe(1)
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { date: "2026-10-14", timeZone: "Asia/Tokyo" })).toBe(0)
+      })
+
+      it("東京の 0 時ちょうどに始めた挑戦はその日に入り、1 ミリ秒前は前の日に入る", async () => {
+        const user = await insertAttemptUser()
+        const [startOfDay, endOfPreviousDay] = await insertPublishedPassages(2)
+        await insertReadingAttempt(startOfDay.id, { startedAt: at("2026-10-14T15:00:00.000Z"), userId: user.id })
+        await insertReadingAttempt(endOfPreviousDay.id, { startedAt: at("2026-10-14T14:59:59.999Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, TOKYO_DAY)).toBe(1)
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { date: "2026-10-14", timeZone: "Asia/Tokyo" })).toBe(1)
+      })
+
+      it("夏時間の終わる日も、その地域の 1 日として数える（ロサンゼルスの 2026-11-01 は UTC の 07:00 から翌日の 08:00 まで）", async () => {
+        const user = await insertAttemptUser()
+        const [beforeShift, afterShift, nextDay] = await insertPublishedPassages(3)
+        await insertReadingAttempt(beforeShift.id, { startedAt: at("2026-11-01T07:30:00.000Z"), userId: user.id })
+        await insertReadingAttempt(afterShift.id, { startedAt: at("2026-11-02T07:30:00.000Z"), userId: user.id })
+        await insertReadingAttempt(nextDay.id, { startedAt: at("2026-11-02T08:30:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { date: "2026-11-01", timeZone: "America/Los_Angeles" })).toBe(2)
+      })
+    })
+
+    describe("異常系", () => {
+      it("ほかのユーザーの挑戦は数えない（ほかのユーザーの前の日の挑戦があっても新しい問題として数える）", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        const [fresh, othersOnly] = await insertPublishedPassages(2)
+        await insertReadingAttempt(fresh.id, { startedAt: at("2026-10-14T01:00:00.000Z"), userId: other.id })
+        await insertReadingAttempt(fresh.id, { startedAt: at("2026-10-15T01:00:00.000Z"), userId: user.id })
+        await insertReadingAttempt(othersOnly.id, { startedAt: at("2026-10-15T01:00:00.000Z"), userId: other.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, TOKYO_DAY)).toBe(1)
+      })
+
+      it("その日に始めた挑戦が無ければ 0", async () => {
+        const user = await insertAttemptUser()
+        const [passage] = await insertPublishedPassages(1)
+        await insertReadingAttempt(passage.id, { startedAt: at("2026-10-14T01:00:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, TOKYO_DAY)).toBe(0)
+      })
+    })
+  })
+
   describe("createInProgress", () => {
     describe("正常系", () => {
       it("挑戦中の挑戦を作って返す", async () => {
@@ -513,6 +606,7 @@ describe("ReadingAttemptRepository", () => {
         expect(await brokenReplicaRepository.findByIdForUser(attempt.id, user.id, primary)).toMatchObject({ id: attempt.id })
         expect(await brokenReplicaRepository.findAnswersByAttemptId(attempt.id, primary)).toHaveLength(1)
         expect(await brokenReplicaRepository.findWordLookupsWithMeaning(attempt.id, primary)).toHaveLength(1)
+        expect(await brokenReplicaRepository.countNewPassagesStartedOn(user.id, { date: "2026-10-13", timeZone: "Asia/Tokyo" }, primary)).toBe(1)
       })
     })
 
@@ -522,6 +616,7 @@ describe("ReadingAttemptRepository", () => {
 
         await expect(brokenReplicaRepository.findAliveInProgress(user.id, passage.id, ALIVE_SINCE)).rejects.toThrow()
         await expect(brokenReplicaRepository.findByIdForUser(attempt.id, user.id)).rejects.toThrow()
+        await expect(brokenReplicaRepository.countNewPassagesStartedOn(user.id, { date: "2026-10-13", timeZone: "Asia/Tokyo" })).rejects.toThrow()
       })
     })
   })

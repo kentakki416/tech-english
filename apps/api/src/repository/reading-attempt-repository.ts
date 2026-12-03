@@ -67,6 +67,11 @@ export type WordLookupWithMeaning = AttemptWordLookup & { meaningJa: string | nu
  */
 export interface ReadingAttemptRepository {
   /**
+   * その日（timeZone での日付。date は YYYY-MM-DD）に始めた挑戦のうち、その問題に前の日までの挑戦が無いものを、問題の数（重複なし）で数える。
+   * 状態（挑戦中・提出済み・期限切れ）は問わない
+   */
+  countNewPassagesStartedOn(userId: number, day: { date: string, timeZone: string }, options?: ReadOptions): Promise<number>
+  /**
    * 挑戦中の挑戦を作る。同じユーザー・同じ問題の in_progress が既にある（部分 unique index に当たる）ときは作らずに null
    */
   createInProgress(input: CreateReadingAttemptInput): Promise<ReadingAttempt | null>

@@ -3,15 +3,18 @@ import {
   asc,
   attemptAnswers,
   attemptWordLookups,
+  countDistinct,
   dictionaryEntries,
   DrizzleClient,
   eq,
   gt,
   inArray,
   lte,
+  notExists,
   or,
   passageGlossaryEntries,
   readingAttempts,
+  type SQL,
   sql,
 } from "@repo/db"
 import type { AttemptAnswer, AttemptWordLookup, ReadingAttempt } from "@repo/domain"
@@ -84,11 +87,41 @@ const convertAttemptWordLookupRowToDomain = (row: AttemptWordLookupRow): Attempt
 const buildAliveInProgressCondition = (aliveSince: Date) =>
   and(eq(readingAttempts.status, "in_progress"), gt(readingAttempts.startedAt, aliveSince))
 
+/**
+ * UTC で保存している timestamp の列を、timeZone の地域の日付にする。
+ * AT TIME ZONE は地域の規則で変換するので、夏時間のある地域でも日付の境目がずれない
+ */
+const convertToLocalDate = (column: SQL, timeZone: string): SQL =>
+  sql`((${column} AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date`
+
 export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository {
   private _db: DrizzleClient
 
   constructor(db: DrizzleClient) {
     this._db = db
+  }
+
+  public async countNewPassagesStartedOn(
+    userId: number,
+    day: { date: string, timeZone: string },
+    options?: ReadOptions,
+  ): Promise<number> {
+    const startedOn = convertToLocalDate(sql`${readingAttempts.startedAt}`, day.timeZone)
+    const previousStartedOn = convertToLocalDate(sql.raw("previous_attempts.started_at"), day.timeZone)
+    /**
+     * notExists は渡した SQL を括弧で包まないので、括弧を付ける
+     */
+    const previousAttemptQuery = sql`(
+      SELECT 1 FROM ${readingAttempts} AS previous_attempts
+      WHERE previous_attempts.user_id = ${readingAttempts.userId}
+        AND previous_attempts.passage_id = ${readingAttempts.passageId}
+        AND ${previousStartedOn} < ${day.date}
+    )`
+    const [row] = await this._resolveReader(options)
+      .select({ count: countDistinct(readingAttempts.passageId) })
+      .from(readingAttempts)
+      .where(and(eq(readingAttempts.userId, userId), sql`${startedOn} = ${day.date}`, notExists(previousAttemptQuery)))
+    return row?.count ?? 0
   }
 
   /**
