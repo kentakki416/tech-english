@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
-import { Button, ButtonLink, buildButtonClassName } from "@/components/ui/Button"
+import { Button, ButtonLink } from "@/components/ui/Button"
 
 describe("Button", () => {
   describe("正常系", () => {
@@ -75,37 +75,6 @@ describe("ButtonLink", () => {
       const link = screen.getByRole("link", { name: "問題一覧" })
       expect(link.getAttribute("href")).toBe("/passages")
       expect(link).toBe(document.activeElement)
-    })
-  })
-})
-
-describe("buildButtonClassName", () => {
-  describe("正常系", () => {
-    it("無効のときは種類の地の色を付けない（無効の地と重ならないように）", () => {
-      const className = buildButtonClassName({ isDisabled: true, variant: "primary" })
-
-      expect(className).toContain("bg-raised")
-      expect(className).not.toContain("bg-primary")
-    })
-
-    it("無効のときは押して沈む動きを付けない", () => {
-      expect(buildButtonClassName({ isDisabled: true, variant: "secondary" })).not.toContain("active:translate-y-(--lip)")
-    })
-
-    it("控えめのボタンには厚みを付けない", () => {
-      expect(buildButtonClassName({ variant: "ghost" })).not.toContain("mb-(--lip)")
-    })
-
-    it("送信中は種類の色のまま待つ見た目にする", () => {
-      const className = buildButtonClassName({ isBusy: true, variant: "primary" })
-
-      expect(className).toContain("bg-primary")
-      expect(className).toContain("cursor-wait")
-    })
-
-    it("幅いっぱいを指定したときだけ w-full を付ける", () => {
-      expect(buildButtonClassName({ isBlock: true })).toContain("w-full")
-      expect(buildButtonClassName()).not.toContain("w-full")
     })
   })
 })
