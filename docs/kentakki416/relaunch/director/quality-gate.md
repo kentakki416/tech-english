@@ -92,7 +92,7 @@ flowchart TD
 | C8 | web | 必須 | 動きは `prefers-reduced-motion` で止まる（色の変化だけ残す）。演出は 1.5 秒以内（ユニットの完了は 2 秒以内）で、押せば最後の状態まで飛ばせる | OS の「視差効果を減らす」をオンにして確かめる |
 | C9 | web | 必須 | 効果音は操作の結果としてだけ鳴り、「効果音」の設定で止まる | 設定を切り替えて確かめる |
 | C10 | web | 必須 | 読み込みでレイアウトがずれない（CLS 0.1 以下）。API を待つ画面に読み込み中の表示がある | Lighthouse・開発用の遅延 |
-| C11 | web | 必須（ホーム・読解の一覧・文法の節・ランディングを変える PR） | 本番ビルド（`pnpm build && pnpm start`）で、Lighthouse（モバイル）の Performance 80 以上・Accessibility 95 以上 | Lighthouse の結果を本文に載せる |
+| C11 | web | 必須（ホーム・読解の一覧・文法の節・ランディングを変える PR） | 本番ビルド（`pnpm build && pnpm start`）で、Lighthouse（モバイル）の Performance と Accessibility が main より下がっていない（同じ手元の環境で main と PR を 3 回ずつ測った中央値で比べ、2 点以内の揺れは同じとみなす）。Performance 80 以上・Accessibility 95 以上は M7-3（全画面の通しの確認）までに満たす目標で、それより前の PR では、届かない画面を本文に書けば不合格にしない | main と PR の Lighthouse の結果を本文に載せる |
 | C12 | web | 推奨 | キャラクターと画像の素材は 1 ファイル 150KB 以下。ファーストビューに無いものは遅れて読み込む | ネットワークの表示 |
 
 ### C-2 画面の種類ごと（参考のサービスとの比較の観点）
