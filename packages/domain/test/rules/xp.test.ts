@@ -1,0 +1,150 @@
+import {
+  calculateReadingAttemptXp,
+  calculateUnitCompletionXp,
+  calculateVocabularyReviewXp,
+  calculateXpTotal,
+  createEmptyXpAward,
+  mergeXpAwards,
+} from "../../src/rules/xp"
+
+describe("calculateReadingAttemptXp", () => {
+  describe("正常系", () => {
+    it("初めての問題は 10 + 正解 1 問につき 5", () => {
+      expect(calculateReadingAttemptXp({ correctCount: 3, isFirstSubmission: true })).toEqual({
+        breakdown: [
+          { amount: 10, count: 1, kind: "reading_first_submission" },
+          { amount: 15, count: 3, kind: "reading_correct_answers" },
+        ],
+        earned: 25,
+      })
+    })
+
+    it("解いたことのある問題は 5 + 正解 1 問につき 2", () => {
+      expect(calculateReadingAttemptXp({ correctCount: 4, isFirstSubmission: false })).toEqual({
+        breakdown: [
+          { amount: 5, count: 1, kind: "reading_repeat_submission" },
+          { amount: 8, count: 4, kind: "reading_correct_answers" },
+        ],
+        earned: 13,
+      })
+    })
+
+    it("正解が 1 問だけでも正解の内訳を出す（境界）", () => {
+      expect(calculateReadingAttemptXp({ correctCount: 1, isFirstSubmission: true })).toEqual({
+        breakdown: [
+          { amount: 10, count: 1, kind: "reading_first_submission" },
+          { amount: 5, count: 1, kind: "reading_correct_answers" },
+        ],
+        earned: 15,
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    it("初めての問題で正解が 0 問なら正解の内訳を出さず、提出の分だけ", () => {
+      expect(calculateReadingAttemptXp({ correctCount: 0, isFirstSubmission: true })).toEqual({
+        breakdown: [{ amount: 10, count: 1, kind: "reading_first_submission" }],
+        earned: 10,
+      })
+    })
+
+    it("解き直しで正解が 0 問なら提出の分だけ", () => {
+      expect(calculateReadingAttemptXp({ correctCount: 0, isFirstSubmission: false })).toEqual({
+        breakdown: [{ amount: 5, count: 1, kind: "reading_repeat_submission" }],
+        earned: 5,
+      })
+    })
+  })
+})
+
+describe("calculateVocabularyReviewXp", () => {
+  describe("正常系", () => {
+    it("単語帳の 1 枚は 1", () => {
+      expect(calculateVocabularyReviewXp()).toEqual({ breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 })
+    })
+  })
+})
+
+describe("calculateUnitCompletionXp", () => {
+  describe("正常系", () => {
+    it("ユニットの完了は 20", () => {
+      expect(calculateUnitCompletionXp()).toEqual({ breakdown: [{ amount: 20, count: 1, kind: "unit_completed" }], earned: 20 })
+    })
+  })
+})
+
+describe("createEmptyXpAward", () => {
+  describe("正常系", () => {
+    it("内訳が空で 0", () => {
+      expect(createEmptyXpAward()).toEqual({ breakdown: [], earned: 0 })
+    })
+  })
+})
+
+describe("mergeXpAwards", () => {
+  describe("正常系", () => {
+    it("内訳を渡した順につなぎ、合計を足す", () => {
+      const merged = mergeXpAwards([calculateReadingAttemptXp({ correctCount: 1, isFirstSubmission: false }), calculateUnitCompletionXp()])
+
+      expect(merged).toEqual({
+        breakdown: [
+          { amount: 5, count: 1, kind: "reading_repeat_submission" },
+          { amount: 2, count: 1, kind: "reading_correct_answers" },
+          { amount: 20, count: 1, kind: "unit_completed" },
+        ],
+        earned: 27,
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    it("何も無ければ 0", () => {
+      expect(mergeXpAwards([])).toEqual({ breakdown: [], earned: 0 })
+    })
+
+    it("空の報酬を混ぜても内訳と合計は変わらない", () => {
+      expect(mergeXpAwards([createEmptyXpAward(), calculateVocabularyReviewXp()])).toEqual(calculateVocabularyReviewXp())
+    })
+  })
+})
+
+describe("calculateXpTotal", () => {
+  describe("正常系", () => {
+    it("初めて・解き直し・単語帳・ユニットの数に重みを掛けて足す", () => {
+      expect(calculateXpTotal({
+        completedUnitCount: 1,
+        readingFirstSubmissions: { correctCount: 7, submissionCount: 2 },
+        readingRepeatSubmissions: { correctCount: 3, submissionCount: 1 },
+        vocabularyReviewCount: 12,
+      })).toBe(2 * 10 + 7 * 5 + 1 * 5 + 3 * 2 + 12 * 1 + 1 * 20)
+    })
+
+    it("1 回ずつの活動の XP を足したものと一致する", () => {
+      const perActivity = mergeXpAwards([
+        calculateReadingAttemptXp({ correctCount: 3, isFirstSubmission: true }),
+        calculateReadingAttemptXp({ correctCount: 2, isFirstSubmission: false }),
+        calculateVocabularyReviewXp(),
+        calculateVocabularyReviewXp(),
+        calculateUnitCompletionXp(),
+      ])
+
+      expect(calculateXpTotal({
+        completedUnitCount: 1,
+        readingFirstSubmissions: { correctCount: 3, submissionCount: 1 },
+        readingRepeatSubmissions: { correctCount: 2, submissionCount: 1 },
+        vocabularyReviewCount: 2,
+      })).toBe(perActivity.earned)
+    })
+  })
+
+  describe("異常系", () => {
+    it("何もしていなければ 0", () => {
+      expect(calculateXpTotal({
+        completedUnitCount: 0,
+        readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+        readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+        vocabularyReviewCount: 0,
+      })).toBe(0)
+    })
+  })
+})

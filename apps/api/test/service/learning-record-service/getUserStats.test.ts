@@ -171,6 +171,7 @@ describe("getUserStats", () => {
             { accuracyPercent: null, correctCount: 0, questionCount: 0, type: "purpose" },
           ],
           weakestQuestionType: "inference",
+          xp: { thisWeek: 0, total: 0 },
         },
       })
     })
@@ -189,6 +190,7 @@ describe("getUserStats", () => {
           streak: { current: 0, longest: 0 },
           totals: { accuracyPercent: null, attemptCount: 0, correctCount: 0, passageCount: 0, questionCount: 0, studySeconds: 0 },
           weakestQuestionType: null,
+          xp: { thisWeek: 0, total: 0 },
         })
         expect(result.value.streak.recentDays).toHaveLength(14)
         expect(result.value.streak.recentDays.every((day) => !day.hasStudied)).toBe(true)
@@ -225,6 +227,27 @@ describe("getUserStats", () => {
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.goal).toMatchObject({ isWeeklyAchieved: achieved, weeklyProgress: attemptCount })
+    })
+
+    it("XP の累計と今週の XP を、全期間と今週（月曜〜日曜）の活動の数から求める", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.countXpActivities.mockImplementation(async (_userId, range) => range
+        ? {
+          readingFirstSubmissions: { correctCount: 3, submissionCount: 1 },
+          readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+          vocabularyReviewCount: 4,
+        }
+        : {
+          readingFirstSubmissions: { correctCount: 9, submissionCount: 3 },
+          readingRepeatSubmissions: { correctCount: 2, submissionCount: 1 },
+          vocabularyReviewCount: 20,
+        })
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.xp).toEqual({ thisWeek: 10 + 15 + 4, total: 30 + 45 + 5 + 4 + 20 })
+      expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id)
+      expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id, { from: "2026-10-05", to: "2026-10-11" })
     })
 
     it("単語帳だけの日（挑戦 0・カード 12 枚）は、passages の進捗に数えず、minutes の進捗には秒を含める", async () => {

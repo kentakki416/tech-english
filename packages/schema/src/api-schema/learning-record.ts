@@ -104,6 +104,13 @@ export const getUserStatsResponseSchema = z.object({
    * 正答率が一番低い種類（設問のある種類だけで比べる。設問のある種類が 2 つ未満・すべて同率〈すべて 100% を含む〉なら null）
    */
   weakest_question_type: z.enum(QUESTION_TYPES).nullable(),
+  /**
+   * this_week は study_date が今週（月曜〜日曜）の活動の XP、total は全期間の XP
+   */
+  xp: z.object({
+    this_week: z.number().int(),
+    total: z.number().int(),
+  }),
 })
 
 export type GetUserStatsResponse = z.infer<typeof getUserStatsResponseSchema>
