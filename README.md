@@ -88,7 +88,7 @@ done
 
 ### 前提ツール
 
-- Node.js >= 18
+- Node.js `^20.19.4 || ^22.13.0 || >=24.0.0`
 - pnpm >= 9
 - Docker（Postgres / Redis / ClickHouse をローカルで起動するため）
 
