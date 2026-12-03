@@ -21,6 +21,8 @@ import type {
   InProgressAttemptView,
   SubmittedAttemptView,
 } from "../../service/attempt-service"
+import type { LearningActivityRewardsView } from "../../service/learning-activity-service"
+import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
 import { convertAttributionToResponse } from "../passage/mapper"
 
 const convertAttemptPassageToResponse = (passage: AttemptPassageView): AttemptPassage => ({
@@ -85,7 +87,10 @@ export const convertInProgressAttemptToResponse = (view: InProgressAttemptView):
   time_limit_seconds: view.timeLimitSeconds,
 })
 
-export const convertSubmittedAttemptToResponse = (view: SubmittedAttemptView): SubmittedAttempt => ({
+export const convertSubmittedAttemptToResponse = (
+  view: SubmittedAttemptView,
+  rewards: LearningActivityRewardsView,
+): SubmittedAttempt => ({
   id: view.id,
   attribution: convertAttributionToResponse(view.attribution),
   blocks: view.blocks.map(convertBlockToResponse),
@@ -112,6 +117,7 @@ export const convertSubmittedAttemptToResponse = (view: SubmittedAttemptView): S
     is_correct: question.isCorrect,
     selected_choice_index: question.selectedChoiceIndex,
   })),
+  rewards: convertLearningActivityRewardsToResponse(rewards),
   started_at: view.startedAt.toISOString(),
   status: view.status,
   study_date: view.studyDate,

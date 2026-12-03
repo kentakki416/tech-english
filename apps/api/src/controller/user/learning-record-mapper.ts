@@ -61,6 +61,10 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
   },
   type_accuracy: stats.typeAccuracy.map((accuracy) => ({ ...convertAccuracyToResponse(accuracy), type: accuracy.type })),
   weakest_question_type: stats.weakestQuestionType,
+  xp: {
+    this_week: stats.xp.thisWeek,
+    total: stats.xp.total,
+  },
 })
 
 export const convertUserCalendarToResponse = (calendar: UserCalendar): GetUserCalendarResponse => ({

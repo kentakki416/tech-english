@@ -5,22 +5,25 @@ import { getAttemptPathParamSchema, getAttemptResponseSchema } from "@repo/api-s
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { PassageRepository, ReadingAttemptRepository } from "../../repository"
+import { LearningRecordRepository, PassageRepository, ReadingAttemptRepository, UserRepository } from "../../repository"
 import * as service from "../../service"
 
 import { convertExpiredAttemptToResponse, convertInProgressAttemptToResponse, convertSubmittedAttemptToResponse } from "./mapper"
 
 export class AttemptDetailController {
   constructor(
+    private _learningRecordRepository: LearningRecordRepository,
     private _passageRepository: PassageRepository,
     private _readingAttemptRepository: ReadingAttemptRepository,
+    private _userRepository: UserRepository,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(getAttemptPathParamSchema, req.params)
+    const now = new Date()
 
     const result = await service.attempt.getAttempt(
-      { attemptId: id, now: new Date(), userId: req.userId! },
+      { attemptId: id, now, userId: req.userId! },
       { passageRepository: this._passageRepository, readingAttemptRepository: this._readingAttemptRepository },
     )
 
@@ -29,14 +32,25 @@ export class AttemptDetailController {
     }
 
     const view = result.value
-    const response = parseResponse(
-      getAttemptResponseSchema,
-      view.status === "in_progress"
-        ? convertInProgressAttemptToResponse(view)
-        : view.status === "submitted"
-          ? convertSubmittedAttemptToResponse(view)
-          : convertExpiredAttemptToResponse(view),
+    if (view.status !== "submitted") {
+      const response = parseResponse(
+        getAttemptResponseSchema,
+        view.status === "in_progress" ? convertInProgressAttemptToResponse(view) : convertExpiredAttemptToResponse(view),
+      )
+      return res.status(200).json(response)
+    }
+
+    const rewards = await service.learningActivity.getLearningActivityRewards(
+      req.userId!,
+      { attemptId: view.id, kind: "reading_submission" },
+      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      { now },
     )
+    if (!rewards.ok) {
+      return sendError(req, res, rewards.error)
+    }
+
+    const response = parseResponse(getAttemptResponseSchema, convertSubmittedAttemptToResponse(view, rewards.value))
     return res.status(200).json(response)
   }
 }
