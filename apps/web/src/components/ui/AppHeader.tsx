@@ -12,7 +12,7 @@ const NAV_ITEMS: { href: string, key: NavKey, label: string }[] = [
   { href: "/", key: "home", label: "マイページ" },
   { href: "/passages", key: "passages", label: "問題" },
   { href: "/vocabulary", key: "vocabulary", label: "単語帳" },
-  { href: "/history", key: "history", label: "履歴" },
+  { href: "/progress/history", key: "history", label: "履歴" },
   { href: "/settings", key: "settings", label: "設定" },
 ]
 

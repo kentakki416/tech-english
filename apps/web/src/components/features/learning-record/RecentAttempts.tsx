@@ -10,7 +10,7 @@ export function RecentAttempts({ attempts }: { attempts: LearningRecordAttemptRe
     <section className="p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm text-fg-muted">最近の挑戦</h2>
-        <Link className="text-xs text-fg-muted hover:text-fg" href="/history">すべて見る</Link>
+        <Link className="text-xs text-fg-muted hover:text-fg" href="/progress/history">すべて見る</Link>
       </div>
       <ul className="mt-2 divide-y divide-line">
         {attempts.map(attempt => (
