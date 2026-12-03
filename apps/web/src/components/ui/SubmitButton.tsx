@@ -3,27 +3,32 @@
 import type { ReactNode } from "react"
 import { useFormStatus } from "react-dom"
 
-const DEFAULT_CLASS_NAME = "rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+import { buildButtonClassName, type ButtonSize, type ButtonVariant } from "./Button"
 
 type SubmitButtonProps = {
   children: ReactNode
   /**
-   * 送信中は disabled になるので `disabled:` で表す
+   * Button の className と同じ（余白・幅・並びだけ）
    */
   className?: string
+  isBlock?: boolean
+  isDisabled?: boolean
   pendingLabel?: ReactNode
+  size?: ButtonSize
+  variant?: ButtonVariant
 }
 
 /**
  * <form> の子孫として描画する。form の外に置くと、useFormStatus の pending が常に false になる
  */
-export function SubmitButton({ children, className = DEFAULT_CLASS_NAME, pendingLabel = "送信中..." }: SubmitButtonProps) {
+export function SubmitButton({ children, className = "", isBlock, isDisabled = false, pendingLabel = "送信中...", size, variant }: SubmitButtonProps) {
   const { pending } = useFormStatus()
   return (
     <button
+      aria-busy={pending || undefined}
+      className={`${buildButtonClassName({ isBlock, isBusy: pending, isDisabled, size, variant })} ${className}`}
+      disabled={pending || isDisabled}
       type="submit"
-      disabled={pending}
-      className={className}
     >
       {pending ? pendingLabel : children}
     </button>
