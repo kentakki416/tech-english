@@ -19,7 +19,7 @@ const TOP_STATUS_PLACEHOLDER = <div aria-hidden className="h-11 w-28" />
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh sm:pl-[72px] lg:pl-60">
+    <div className="min-h-dvh sm:pl-[72px] lg:pl-60" data-app-shell>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-canvas/80 px-3 py-4 backdrop-blur-md sm:flex lg:w-60">
         <div className="flex h-11 shrink-0 items-center justify-center lg:justify-start lg:px-3">
           <Wordmark isTextHiddenBelowLg />

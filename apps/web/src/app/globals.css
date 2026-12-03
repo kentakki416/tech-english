@@ -310,3 +310,16 @@
     mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
   }
 }
+
+/**
+ * 640px 未満のナビ（上の細いバーと下に固定のタブ）は、スクロールの位置の計算に入らない。
+ * Tab で移った先や、スクロールで画面に入れた要素がバーの裏に隠れないよう、バーの高さの分を空ける
+ */
+@layer base {
+  @media (width < 40rem) {
+    html:has([data-app-shell]) {
+      scroll-padding-top: 3.5rem;
+      scroll-padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+    }
+  }
+}
