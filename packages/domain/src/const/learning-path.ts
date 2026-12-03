@@ -11,8 +11,9 @@ export const PATH_TILE_STATES = ["completed", "current", "locked", "stranded", "
 export const VOCABULARY_TILE_REVIEW_COUNT = VOCABULARY_SESSION_SIZE
 
 /**
- * 学習パスの定義（ユニットの並び、ユニットはマスの並び）。
- * マスのキーは一度使ったら変えない・消さない（埋まったマスの記録がキーで引くため）。並べ替え・ほかのユニットへの移動・名前の変更はよい
+ * 学習パスの定義（ユニットの並び、ユニットはマスの並び）。公開したユニットは消さず、そのマスのキーと並びも変えない。足すのは後ろのユニットだけにする。
+ * 埋まったマスの記録はキーで引き、ユニットの完了の XP はこの定義から毎回数えるので、ユニットを消したりマスを差し込んだりすると、
+ * 終えた人のユニットが終わっていないことになり XP が下がる。名前・説明・所要時間の変更はよい
  */
 export const LEARNING_PATH_UNITS = [
   {

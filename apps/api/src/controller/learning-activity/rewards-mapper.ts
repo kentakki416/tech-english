@@ -4,14 +4,12 @@ import type { LearningActivityRewardsView } from "../../service/learning-activit
 
 export const convertLearningActivityRewardsToResponse = (rewards: LearningActivityRewardsView): LearningActivityRewards => ({
   path: {
-    completed_tile: rewards.path.completedTile === null
-      ? null
-      : {
-        is_unit_completed: rewards.path.completedTile.isUnitCompleted,
-        key: rewards.path.completedTile.key,
-        title: rewards.path.completedTile.title,
-        unit_title: rewards.path.completedTile.unitTitle,
-      },
+    completed_tiles: rewards.path.completedTiles.map((tile) => ({
+      is_unit_completed: tile.isUnitCompleted,
+      key: tile.key,
+      title: tile.title,
+      unit_title: tile.unitTitle,
+    })),
   },
   streak: {
     current: rewards.streak.current,

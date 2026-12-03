@@ -11,6 +11,16 @@ import type { PathCompletion, PathTileDefinition, PathUnitDefinition } from "../
 
 const at = (iso: string): Date => new Date(iso)
 
+/**
+ * 公開したユニットのキーとマスのキーの並び。ユニットを公開したら（main にマージしたら）ここに足し、後から書き換えない
+ */
+const RELEASED_UNIT_TILE_KEYS = [
+  {
+    key: "warmup",
+    tileKeys: ["warmup.reading-1", "warmup.vocabulary-1", "warmup.reading-2", "warmup.vocabulary-2", "warmup.reading-3"],
+  },
+]
+
 const READING_1: PathTileDefinition = { key: "u1.reading-1", kind: "reading", minutes: 10, title: "R1" }
 const VOCABULARY_1: PathTileDefinition = { key: "u1.vocabulary-1", kind: "vocabulary", minutes: 4, title: "V1" }
 const GRAMMAR_SECTION: PathTileDefinition = { key: "s.basics", kind: "grammar_section", minutes: 5, sectionKey: "s.basics", title: "G" }
@@ -59,10 +69,10 @@ describe("LEARNING_PATH_UNITS", () => {
       expect(tiles[0]?.kind).toBe("reading")
     })
 
-    it("準備運動は読解・単語・読解・単語・読解の 5 マス", () => {
-      expect(LEARNING_PATH_UNITS.map((unit) => unit.tiles.map((tile) => tile.key))).toEqual([
-        ["warmup.reading-1", "warmup.vocabulary-1", "warmup.reading-2", "warmup.vocabulary-2", "warmup.reading-3"],
-      ])
+    it("公開したユニットとそのマスのキーの並びが変わっていない（ユニットを後ろに足すのだけ許す）", () => {
+      const releasedUnits = LEARNING_PATH_UNITS.slice(0, RELEASED_UNIT_TILE_KEYS.length)
+
+      expect(releasedUnits.map((unit) => ({ key: unit.key, tileKeys: unit.tiles.map((tile) => tile.key) }))).toEqual(RELEASED_UNIT_TILE_KEYS)
     })
   })
 })

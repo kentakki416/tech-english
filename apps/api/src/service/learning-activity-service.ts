@@ -4,11 +4,8 @@ import {
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
   createEmptyXpAward,
-  findPathTile,
   findUnitCompletedByTile,
-  LEARNING_PATH_UNITS,
   mergeXpAwards,
-  type PathProgress,
   type PathTileDefinition,
   shouldAutoCompleteTile,
   shouldCompleteTile,
@@ -44,13 +41,13 @@ export type CompletedTileView = {
 }
 
 export type LearningActivityRewardsView = {
-  path: { completedTile: CompletedTileView | null }
+  path: { completedTiles: CompletedTileView[] }
   streak: { current: number; isFirstOfDay: boolean }
   xp: XpAward
 }
 
 /**
- * completedTiles はこの活動で埋めたマスを埋めた順に並べる（活動のマスと、続けて自動で埋めた単語のマス）
+ * completedTiles はこの活動で埋めたマスを埋めた順に並べる（活動のマスと、その前後に活動なしで埋めた単語のマス）
  */
 export type RecordedLearningActivity = {
   completedTiles: LearningPathCompletion[]
@@ -79,10 +76,14 @@ type LearningActivityRewardsRepo = {
 
 type ActivityReference = { readingAttemptId: number } | { vocabularyReviewId: number }
 
+/**
+ * tileCompletedAt はこの活動で埋めたマスの completed_at。単語帳の答えはその時刻が記録に残らないので null
+ */
 type ActivityOccurrence = {
   occurredAt: Date
   reference: ActivityReference
   studyDate: string
+  tileCompletedAt: Date | null
   xp: XpAward
 }
 
@@ -91,9 +92,17 @@ type ActivityOccurrence = {
  */
 const PRIMARY_READ: ReadOptions = { fromPrimary: true }
 
-const countVocabularyRemaining = async (repo: LearningActivityRecordRepo, deps: LearningActivityRecordDeps): Promise<number> => {
-  const counts = await repo.vocabularyRepository.summarize(deps.userId, deps.today, deps.tx)
-  return counts.dueCount + counts.newCount
+/**
+ * 今日の復習と新しい単語の残りを、最初に呼ばれたときに 1 回だけ数える（1 回の活動の中ではマスを埋めても単語帳の行は変わらず、集計が重いため）
+ */
+const createVocabularyRemainingCounter = (repo: LearningActivityRecordRepo, deps: LearningActivityRecordDeps): () => Promise<number> => {
+  let remaining: Promise<number> | null = null
+  return async () => {
+    remaining ??= repo.vocabularyRepository
+      .summarize(deps.userId, deps.today, deps.tx)
+      .then((counts) => counts.dueCount + counts.newCount)
+    return remaining
+  }
 }
 
 /**
@@ -102,6 +111,7 @@ const countVocabularyRemaining = async (repo: LearningActivityRecordRepo, deps: 
 const buildActivityCompletion = async (
   activity: LearningActivity,
   current: { startedAt: Date | null; tile: PathTileDefinition },
+  countVocabularyRemaining: () => Promise<number>,
   repo: LearningActivityRecordRepo,
   deps: LearningActivityRecordDeps,
 ): Promise<InsertLearningPathCompletionInput | null> => {
@@ -123,29 +133,26 @@ const buildActivityCompletion = async (
     { since: current.startedAt, studyDate: deps.today },
     deps.tx,
   )
-  const remainingCount = await countVocabularyRemaining(repo, deps)
+  const remainingCount = await countVocabularyRemaining()
   if (!shouldCompleteTile({ activity: { answeredCount, kind: "vocabulary_review", remainingCount }, tile })) return null
   return { ...base, readingAttemptId: null, vocabularyReviewId: reviewId }
 }
 
-const completeEmptyVocabularyTile = async (
-  progress: PathProgress,
-  repo: LearningActivityRecordRepo,
+const buildEmptyVocabularyTileCompletion = async (
+  tile: PathTileDefinition,
+  countVocabularyRemaining: () => Promise<number>,
   deps: LearningActivityRecordDeps,
-): Promise<LearningPathCompletion | null> => {
-  const tile = progress.currentTile
-  if (tile?.kind !== "vocabulary") return null
-  if (!shouldAutoCompleteTile({ tile, vocabularyRemainingCount: await countVocabularyRemaining(repo, deps) })) return null
-  const [completed] = await repo.learningPathRepository.insertCompletions(
-    [{ completedAt: deps.now, readingAttemptId: null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId, vocabularyReviewId: null }],
-    deps.tx,
-  )
-  return completed ?? null
+): Promise<InsertLearningPathCompletionInput | null> => {
+  if (tile.kind !== "vocabulary") return null
+  if (!shouldAutoCompleteTile({ tile, vocabularyRemainingCount: await countVocabularyRemaining() })) return null
+  return { completedAt: deps.now, readingAttemptId: null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId, vocabularyReviewId: null }
 }
 
 /**
- * 現在地のマスの条件に合えば埋める。deps.tx は提出・答えの保存と同じトランザクションにする（マスを埋めるのは活動のときだけなので、
- * 提出だけが残ってマスの記録が落ちると、そのマスは二度と埋まらない）。失敗は throw してトランザクションごと巻き戻す
+ * 現在地から順に、活動が条件に合うマスを 1 つと、今日の分が 0 枚の単語のマスを活動なしで埋める（0 枚の単語のマスは、活動のマスの前でも後でも埋める）。
+ * 埋めたマスはすべて同じ completed_at（deps.now）にする。
+ * deps.tx は提出・答えの保存と同じトランザクションにする（マスを埋めるのは活動のときだけなので、提出だけが残ってマスの記録が落ちると、
+ * そのマスは二度と埋まらない）。失敗は throw してトランザクションごと巻き戻す
  */
 export const recordLearningActivity = async (
   activity: LearningActivity,
@@ -153,19 +160,33 @@ export const recordLearningActivity = async (
   deps: LearningActivityRecordDeps,
 ): Promise<RecordedLearningActivity> => {
   const completions = await repo.learningPathRepository.findCompletions(deps.userId, { tx: deps.tx })
-  const progress = resolveLearningPathProgress(completions)
-  if (!progress.currentTile) return { completedTiles: [] }
+  const countVocabularyRemaining = createVocabularyRemainingCounter(repo, deps)
+  const completedTiles: LearningPathCompletion[] = []
+  let isActivityCompletionRecorded = false
 
-  const input = await buildActivityCompletion(activity, { startedAt: progress.currentTileStartedAt, tile: progress.currentTile }, repo, deps)
-  if (!input) return { completedTiles: [] }
-  const [completed] = await repo.learningPathRepository.insertCompletions([input], deps.tx)
-  /**
-   * 同じマスを別の活動が同時に埋めた（一意の索引）。そちらが続きも埋める
-   */
-  if (!completed) return { completedTiles: [] }
-
-  const autoCompleted = await completeEmptyVocabularyTile(resolveLearningPathProgress([...completions, completed]), repo, deps)
-  return { completedTiles: autoCompleted ? [completed, autoCompleted] : [completed] }
+  while (true) {
+    const progress = resolveLearningPathProgress([...completions, ...completedTiles])
+    if (!progress.currentTile) break
+    const activityInput = isActivityCompletionRecorded
+      ? null
+      : await buildActivityCompletion(
+        activity,
+        { startedAt: progress.currentTileStartedAt, tile: progress.currentTile },
+        countVocabularyRemaining,
+        repo,
+        deps,
+      )
+    const input = activityInput ?? await buildEmptyVocabularyTileCompletion(progress.currentTile, countVocabularyRemaining, deps)
+    if (!input) break
+    const [completed] = await repo.learningPathRepository.insertCompletions([input], deps.tx)
+    /**
+     * 同じマスを別の活動が同時に埋めた（一意の索引）。そちらが続きも埋める
+     */
+    if (!completed) break
+    completedTiles.push(completed)
+    if (activityInput) isActivityCompletionRecorded = true
+  }
+  return { completedTiles }
 }
 
 const findActivityOccurrence = async (
@@ -180,6 +201,10 @@ const findActivityOccurrence = async (
       occurredAt: facts.submittedAt,
       reference: { readingAttemptId: activity.attemptId },
       studyDate: facts.studyDate,
+      /**
+       * 提出は submitted_at と同じ now でマスを埋める
+       */
+      tileCompletedAt: facts.submittedAt,
       xp: calculateReadingAttemptXp(facts),
     }
   }
@@ -189,6 +214,7 @@ const findActivityOccurrence = async (
     occurredAt: facts.createdAt,
     reference: { vocabularyReviewId: facts.reviewId },
     studyDate: facts.studyDate,
+    tileCompletedAt: null,
     xp: calculateVocabularyReviewXp(),
   }
 }
@@ -198,21 +224,38 @@ const isCompletedByActivity = (completion: LearningPathCompletion, reference: Ac
     ? completion.readingAttemptId === reference.readingAttemptId
     : completion.vocabularyReviewId === reference.vocabularyReviewId
 
+const isAutoCompletedVocabularyTile = (completion: LearningPathCompletion): boolean =>
+  completion.tileKind === "vocabulary" && completion.readingAttemptId === null && completion.vocabularyReviewId === null
+
 /**
- * 定義から消えたキーのマスは null
+ * この活動で埋めたマス（活動の ID を持つマスと、同じ completed_at に活動なしで埋めた単語のマス）を、定義の順に返す。定義から消えたキーのマスは返さない
  */
-const findCompletedTile = async (
+const findCompletedTiles = async (
   userId: number,
-  reference: ActivityReference,
+  occurrence: ActivityOccurrence,
   repo: LearningActivityRewardsRepo,
-): Promise<CompletedTileView | null> => {
+): Promise<CompletedTileView[]> => {
   const completions = await repo.learningPathRepository.findCompletions(userId, PRIMARY_READ)
-  const completion = completions.find((candidate) => isCompletedByActivity(candidate, reference))
-  if (!completion) return null
-  const located = findPathTile({ tileKey: completion.tileKey, units: LEARNING_PATH_UNITS })
-  if (!located) return null
-  const completedUnit = findUnitCompletedByTile({ progress: resolveLearningPathProgress(completions), tileKey: completion.tileKey })
-  return { isUnitCompleted: completedUnit !== null, key: located.tile.key, title: located.tile.title, unitTitle: located.unit.title }
+  const activityCompletion = completions.find((completion) => isCompletedByActivity(completion, occurrence.reference))
+  const completedAt = activityCompletion?.completedAt ?? occurrence.tileCompletedAt
+  if (!completedAt) return []
+  const completedKeys = new Set(
+    completions
+      .filter((completion) => completion === activityCompletion
+        || (isAutoCompletedVocabularyTile(completion) && completion.completedAt.getTime() === completedAt.getTime()))
+      .map((completion) => completion.tileKey),
+  )
+
+  const progress = resolveLearningPathProgress(completions)
+  return progress.units.flatMap((unitProgress) => {
+    const tiles = unitProgress.tiles.filter((tileProgress) => completedKeys.has(tileProgress.tile.key))
+    return tiles.map((tileProgress, index): CompletedTileView => ({
+      isUnitCompleted: index === tiles.length - 1 && findUnitCompletedByTile({ progress, tileKey: tileProgress.tile.key }) !== null,
+      key: tileProgress.tile.key,
+      title: tileProgress.tile.title,
+      unitTitle: unitProgress.unit.title,
+    }))
+  })
 }
 
 /**
@@ -237,11 +280,11 @@ export const getLearningActivityRewards = async (
 
   const streak = calculateStreak(studyDates, today)
   if (!occurrence) {
-    return ok({ path: { completedTile: null }, streak: { current: streak.current, isFirstOfDay: false }, xp: createEmptyXpAward() })
+    return ok({ path: { completedTiles: [] }, streak: { current: streak.current, isFirstOfDay: false }, xp: createEmptyXpAward() })
   }
 
   const isTodayActivity = occurrence.studyDate === today
-  const [hasEarlierActivity, completedTile] = await Promise.all([
+  const [hasEarlierActivity, completedTiles] = await Promise.all([
     isTodayActivity
       ? repo.learningRecordRepository.hasActivityBefore(
         userId,
@@ -249,11 +292,12 @@ export const getLearningActivityRewards = async (
         PRIMARY_READ,
       )
       : Promise.resolve(false),
-    findCompletedTile(userId, occurrence.reference, repo),
+    findCompletedTiles(userId, occurrence, repo),
   ])
+  const unitCompletionXps = completedTiles.filter((tile) => tile.isUnitCompleted).map(() => calculateUnitCompletionXp())
   return ok({
-    path: { completedTile },
+    path: { completedTiles },
     streak: { current: streak.current, isFirstOfDay: isTodayActivity && !hasEarlierActivity },
-    xp: completedTile?.isUnitCompleted ? mergeXpAwards([occurrence.xp, calculateUnitCompletionXp()]) : occurrence.xp,
+    xp: mergeXpAwards([occurrence.xp, ...unitCompletionXps]),
   })
 }

@@ -100,7 +100,7 @@ export const shouldCompleteTile = ({ activity, tile }: { activity: PathActivityF
 }
 
 /**
- * 現在地に来た単語のマスで今日の分が 0 枚なら、答える物が無く明日まで進めなくなるので、活動なしで埋める
+ * 現在地の単語のマスで今日の分が 0 枚なら、答える物が無く明日まで進めなくなるので、活動なしで埋める
  */
 export const shouldAutoCompleteTile = ({
   tile,

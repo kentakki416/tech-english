@@ -1,7 +1,7 @@
 import request from "supertest"
 
 import { SUBMIT_ATTEMPT_MAX_WORD_LENGTH, SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS } from "@repo/api-schema"
-import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, learningPathCompletions, readingAttempts, users } from "@repo/db"
+import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, learningPathCompletions, passages, readingAttempts, users } from "@repo/db"
 import { addDaysToDate, MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
@@ -121,6 +121,8 @@ const selectPathCompletions = async (userId: number) =>
  */
 const FIRST_TILE = { is_unit_completed: false, key: "warmup.reading-1", title: "読解を 1 問", unit_title: "準備運動" }
 
+const VOCABULARY_TILE = { is_unit_completed: false, key: "warmup.vocabulary-1", title: "単語帳を 1 回", unit_title: "準備運動" }
+
 beforeEach(async () => {
   await cleanupTestData()
   await testDb.insert(dictionaryEntries).values({ headword: "effect", meaningJa: "結果、効果" })
@@ -195,7 +197,7 @@ describe("POST /api/attempt/:id/submit", () => {
           type: QUESTION_ITEMS[index]?.type,
         })),
         rewards: {
-          path: { completed_tile: FIRST_TILE },
+          path: { completed_tiles: [FIRST_TILE] },
           streak: { current: 1, is_first_of_day: true },
           xp: {
             breakdown: [
@@ -420,7 +422,7 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(second.status).toBe(200)
       expect(second.body.rewards).toEqual(first.body.rewards)
       expect(first.body.rewards.xp.earned).toBe(15)
-      expect(first.body.rewards.path).toEqual({ completed_tile: FIRST_TILE })
+      expect(first.body.rewards.path).toEqual({ completed_tiles: [FIRST_TILE] })
       expect(before.body.xp).toEqual({ this_week: 0, total: 0 })
       expect(afterFirst.body.xp).toEqual({ this_week: 15, total: 15 })
       expect(afterSecond.body.xp).toEqual(afterFirst.body.xp)
@@ -447,7 +449,7 @@ describe("POST /api/attempt/:id/submit", () => {
       const res = await request(app).post(`/api/attempt/${secondAttempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(body)
 
       expect(res.status).toBe(200)
-      expect(res.body.rewards.path).toEqual({ completed_tile: null })
+      expect(res.body.rewards.path).toEqual({ completed_tiles: [] })
       expect((await selectPathCompletions(user.id)).map((row) => row.tileKey)).toEqual(["warmup.reading-1"])
     })
 
@@ -463,7 +465,7 @@ describe("POST /api/attempt/:id/submit", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.rewards.path).toEqual({
-        completed_tile: { is_unit_completed: true, key: "warmup.reading-3", title: "仕上げの 1 問", unit_title: "準備運動" },
+        completed_tiles: [{ is_unit_completed: true, key: "warmup.reading-3", title: "仕上げの 1 問", unit_title: "準備運動" }],
       })
       expect(res.body.rewards.xp).toEqual({
         breakdown: [
@@ -487,13 +489,40 @@ describe("POST /api/attempt/:id/submit", () => {
         .send({ active_seconds: 60, answers: [], translated_block_count: 0, word_lookups: [] })
 
       expect(res.status).toBe(200)
-      expect(res.body.rewards.path).toEqual({ completed_tile: FIRST_TILE })
+      expect(res.body.rewards.path).toEqual({ completed_tiles: [FIRST_TILE, VOCABULARY_TILE] })
       const completions = await selectPathCompletions(user.id)
       expect(completions).toMatchObject([
         { readingAttemptId: attempt.id, tileKey: "warmup.reading-1", vocabularyReviewId: null },
         { readingAttemptId: null, tileKey: "warmup.vocabulary-1", vocabularyReviewId: null },
       ])
       expect(completions[1]?.completedAt).toEqual(completions[0]?.completedAt)
+    })
+
+    it("単語のマスが現在地のときに問題が非公開にされて今日の分が 0 枚になったら、次の読解の提出で単語のマスを活動なしで埋め、提出で読解のマスを埋める", async () => {
+      const { attempt, passage, token, user } = await setupAttempt()
+      const emptyBody = { active_seconds: 60, answers: [], translated_block_count: 0, word_lookups: [] }
+      await request(app).post(`/api/attempt/${attempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(emptyBody)
+      await testDb.update(passages).set({ status: "draft" }).where(eq(passages.id, passage.id))
+      const draft = await insertGeneratedPassage({ status: "draft" })
+      const secondAttempt = await insertReadingAttempt(draft.passage.id, { startedAt: new Date(Date.now() - 60 * 1000), userId: user.id })
+
+      const res = await request(app).post(`/api/attempt/${secondAttempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(emptyBody)
+
+      expect(res.status).toBe(200)
+      /**
+       * 単語帳の今日の分は 0 枚のままなので、提出で埋めた読解のマスの次の単語のマスも続けて埋まる
+       */
+      expect(res.body.rewards.path.completed_tiles.map((tile: { key: string }) => tile.key)).toEqual([
+        "warmup.vocabulary-1",
+        "warmup.reading-2",
+        "warmup.vocabulary-2",
+      ])
+      expect(await selectPathCompletions(user.id)).toMatchObject([
+        { readingAttemptId: attempt.id, tileKey: "warmup.reading-1" },
+        { readingAttemptId: null, tileKey: "warmup.vocabulary-1", vocabularyReviewId: null },
+        { readingAttemptId: secondAttempt.id, tileKey: "warmup.reading-2" },
+        { readingAttemptId: null, tileKey: "warmup.vocabulary-2", vocabularyReviewId: null },
+      ])
     })
 
     it("解いたことのある問題を解き直すと解き直しの XP になり、前の日に学んでいれば連続日数が続く", async () => {
@@ -509,7 +538,7 @@ describe("POST /api/attempt/:id/submit", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.rewards).toEqual({
-        path: { completed_tile: FIRST_TILE },
+        path: { completed_tiles: [FIRST_TILE] },
         streak: { current: 2, is_first_of_day: true },
         xp: {
           breakdown: [

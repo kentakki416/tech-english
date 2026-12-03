@@ -25,6 +25,12 @@ const READING_FACTS = { correctCount: 1, isFirstSubmission: true, studyDate: TOD
 /**
  * 準備運動の 5 マスを埋めた記録。最後の読解のマスだけを lastReadingAttemptId の挑戦が埋めた
  */
+/**
+ * 活動なしで埋めた単語のマス（今日の分が 0 枚だった）
+ */
+const buildAutoCompletion = (overrides: Parameters<typeof buildPathCompletion>[0]) =>
+  buildPathCompletion({ passageId: null, readingAttemptId: null, tileKind: "vocabulary", vocabularyReviewId: null, ...overrides })
+
 const buildWarmupCompletions = ({ lastReadingAttemptId }: { lastReadingAttemptId: number }) =>
   ["warmup.reading-1", "warmup.vocabulary-1", "warmup.reading-2", "warmup.vocabulary-2", "warmup.reading-3"].map((tileKey, index) =>
     buildPathCompletion({
@@ -53,7 +59,7 @@ describe("getLearningActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
-          path: { completedTile: null },
+          path: { completedTiles: [] },
           streak: { current: 3, isFirstOfDay: true },
           xp: {
             breakdown: [
@@ -155,7 +161,7 @@ describe("getLearningActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
-          path: { completedTile: null },
+          path: { completedTiles: [] },
           streak: { current: 1, isFirstOfDay: true },
           xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
         },
@@ -171,6 +177,7 @@ describe("getLearningActivityRewards", () => {
         { fromPrimary: true },
       )
     })
+
     it("提出で埋まったマスがあれば、マスとユニットの名前を返す。ユニットの途中なら XP は変わらない", async () => {
       const repo = setup()
       repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue(READING_FACTS)
@@ -179,10 +186,51 @@ describe("getLearningActivityRewards", () => {
       const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.path).toEqual({
-        completedTile: { isUnitCompleted: false, key: "warmup.reading-1", title: "読解を 1 問", unitTitle: "準備運動" },
+        completedTiles: [{ isUnitCompleted: false, key: "warmup.reading-1", title: "読解を 1 問", unitTitle: "準備運動" }],
       })
       expect(result.ok && result.value.xp.earned).toBe(15)
       expect(repo.learningPathRepository.findCompletions).toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+    })
+
+    it("提出に続けて活動なしで埋めた単語のマス（同じ時刻）も、マスの順に返す", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue(READING_FACTS)
+      repo.learningPathRepository.findCompletions.mockResolvedValue([
+        buildPathCompletion({ id: 1, completedAt: SUBMITTED_AT, readingAttemptId: 11 }),
+        buildAutoCompletion({ id: 2, completedAt: SUBMITTED_AT, tileKey: "warmup.vocabulary-1" }),
+      ])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles.map((tile) => tile.key)).toEqual(["warmup.reading-1", "warmup.vocabulary-1"])
+      expect(result.ok && result.value.xp.earned).toBe(15)
+    })
+
+    it("提出の前に活動なしで埋めた単語のマス（今日の分が 0 枚で現在地にあった）も、提出で埋めたマスより前に返す", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue(READING_FACTS)
+      repo.learningPathRepository.findCompletions.mockResolvedValue([
+        buildPathCompletion({ id: 1, readingAttemptId: 10 }),
+        buildPathCompletion({ id: 3, completedAt: SUBMITTED_AT, readingAttemptId: 11, tileKey: "warmup.reading-2" }),
+        buildAutoCompletion({ id: 2, completedAt: SUBMITTED_AT, tileKey: "warmup.vocabulary-1" }),
+      ])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles.map((tile) => tile.key)).toEqual(["warmup.vocabulary-1", "warmup.reading-2"])
+    })
+
+    it("提出で埋めたマスが無くても、提出の時刻に活動なしで埋めた単語のマスを返す", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue(READING_FACTS)
+      repo.learningPathRepository.findCompletions.mockResolvedValue([
+        buildPathCompletion({ id: 1, readingAttemptId: 10 }),
+        buildAutoCompletion({ id: 2, completedAt: SUBMITTED_AT, tileKey: "warmup.vocabulary-1" }),
+      ])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles.map((tile) => tile.key)).toEqual(["warmup.vocabulary-1"])
     })
 
     it("ユニットの最後のマスを埋めた提出は、ユニットの完了と、XP の内訳の最後に unit_completed の 20 を返す", async () => {
@@ -192,12 +240,9 @@ describe("getLearningActivityRewards", () => {
 
       const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
-      expect(result.ok && result.value.path.completedTile).toEqual({
-        isUnitCompleted: true,
-        key: "warmup.reading-3",
-        title: "仕上げの 1 問",
-        unitTitle: "準備運動",
-      })
+      expect(result.ok && result.value.path.completedTiles).toEqual([
+        { isUnitCompleted: true, key: "warmup.reading-3", title: "仕上げの 1 問", unitTitle: "準備運動" },
+      ])
       expect(result.ok && result.value.xp).toEqual({
         breakdown: [
           { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -206,6 +251,28 @@ describe("getLearningActivityRewards", () => {
         ],
         earned: 35,
       })
+    })
+
+    it("同じ活動で埋めた 2 マスでユニットが終わったら、ユニットの完了は定義の順で最後のマスにだけ付け、XP の 20 は 1 回", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue(READING_FACTS)
+      repo.learningPathRepository.findCompletions.mockResolvedValue([
+        buildPathCompletion({ id: 1, completedAt: new Date("2026-12-03T01:00:00.000Z"), readingAttemptId: 8 }),
+        buildPathCompletion({ id: 2, completedAt: new Date("2026-12-03T02:00:00.000Z"), readingAttemptId: null, tileKey: "warmup.vocabulary-1", tileKind: "vocabulary", vocabularyReviewId: 400 }),
+        buildPathCompletion({ id: 3, completedAt: new Date("2026-12-03T03:00:00.000Z"), readingAttemptId: 9, tileKey: "warmup.reading-2" }),
+        buildAutoCompletion({ id: 4, completedAt: SUBMITTED_AT, tileKey: "warmup.vocabulary-2" }),
+        buildPathCompletion({ id: 5, completedAt: SUBMITTED_AT, passageId: null, readingAttemptId: 11, tileKey: "warmup.reading-3" }),
+      ])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles.map((tile) => [tile.key, tile.isUnitCompleted])).toEqual([
+        ["warmup.vocabulary-2", false],
+        ["warmup.reading-3", true],
+      ])
+      expect(result.ok && result.value.xp.breakdown.filter((item) => item.kind === "unit_completed")).toEqual([
+        { amount: 20, count: 1, kind: "unit_completed" },
+      ])
     })
 
     it("単語帳の答えで埋まったマスは、答えの ID で引く", async () => {
@@ -226,38 +293,51 @@ describe("getLearningActivityRewards", () => {
 
       const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
 
-      expect(result.ok && result.value.path.completedTile).toEqual({
-        isUnitCompleted: false,
-        key: "warmup.vocabulary-1",
-        title: "単語帳を 1 回",
-        unitTitle: "準備運動",
-      })
+      expect(result.ok && result.value.path.completedTiles).toEqual([
+        { isUnitCompleted: false, key: "warmup.vocabulary-1", title: "単語帳を 1 回", unitTitle: "準備運動" },
+      ])
       expect(result.ok && result.value.xp.earned).toBe(1)
     })
+  })
 
-    it("この活動で埋まったマスが無ければ（ほかの提出で埋まったマスだけなら）completedTile は null", async () => {
+  describe("異常系", () => {
+    it("ほかの提出で埋まったマス・ほかの時刻に活動なしで埋めたマスは返さない", async () => {
       const repo = setup()
       repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue(READING_FACTS)
-      repo.learningPathRepository.findCompletions.mockResolvedValue([buildPathCompletion({ readingAttemptId: 10 })])
+      repo.learningPathRepository.findCompletions.mockResolvedValue([
+        buildPathCompletion({ id: 1, readingAttemptId: 10 }),
+        buildAutoCompletion({ id: 2, completedAt: new Date(SUBMITTED_AT.getTime() - 1), tileKey: "warmup.vocabulary-1" }),
+      ])
 
       const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
-      expect(result.ok && result.value.path).toEqual({ completedTile: null })
+      expect(result.ok && result.value.path).toEqual({ completedTiles: [] })
     })
 
-    it("定義から消えたキーのマスは null（ユニットの完了も付けない）", async () => {
+    it("単語帳の答えで埋めたマスが無ければ、同じ時刻の活動なしのマスがあっても返さない（答えの時刻は記録に無い）", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({ reviewId: 501, studyDate: TODAY, createdAt: SUBMITTED_AT })
+      repo.learningPathRepository.findCompletions.mockResolvedValue([
+        buildPathCompletion({ id: 1, readingAttemptId: 10 }),
+        buildAutoCompletion({ id: 2, completedAt: SUBMITTED_AT, tileKey: "warmup.vocabulary-1" }),
+      ])
+
+      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path).toEqual({ completedTiles: [] })
+    })
+
+    it("定義から消えたキーのマスは返さない（ユニットの完了も付けない）", async () => {
       const repo = setup()
       repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue(READING_FACTS)
       repo.learningPathRepository.findCompletions.mockResolvedValue([buildPathCompletion({ readingAttemptId: 11, tileKey: "removed.reading-9" })])
 
       const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
-      expect(result.ok && result.value.path).toEqual({ completedTile: null })
+      expect(result.ok && result.value.path).toEqual({ completedTiles: [] })
       expect(result.ok && result.value.xp.earned).toBe(15)
     })
-  })
 
-  describe("異常系", () => {
     it("保存されなかった単語帳の答えは XP 0 で、その日の最初でもない。連続日数は記録から返す", async () => {
       const repo = setup()
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-03", TODAY])
@@ -266,7 +346,7 @@ describe("getLearningActivityRewards", () => {
 
       expect(result).toEqual({
         ok: true,
-        value: { path: { completedTile: null }, streak: { current: 2, isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } },
+        value: { path: { completedTiles: [] }, streak: { current: 2, isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } },
       })
       expect(repo.learningRecordRepository.hasActivityBefore).not.toHaveBeenCalled()
       expect(repo.learningPathRepository.findCompletions).not.toHaveBeenCalled()

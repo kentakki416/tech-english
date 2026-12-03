@@ -148,7 +148,7 @@ describe("GET /api/attempt/:id", () => {
       expect(res.body).toEqual(submitted.body)
       expect(res.body).toMatchObject({ correct_count: 1, listened_block_count: 2, status: "submitted", words_per_minute: null })
       expect(res.body.rewards).toEqual({
-        path: { completed_tile: { is_unit_completed: false, key: "warmup.reading-1", title: "読解を 1 問", unit_title: "準備運動" } },
+        path: { completed_tiles: [{ is_unit_completed: false, key: "warmup.reading-1", title: "読解を 1 問", unit_title: "準備運動" }] },
         streak: { current: 1, is_first_of_day: true },
         xp: {
           breakdown: [
@@ -216,7 +216,7 @@ describe("GET /api/attempt/:id", () => {
 
       expect(yesterdayRes.status).toBe(200)
       expect(yesterdayRes.body.rewards).toEqual({
-        path: { completed_tile: null },
+        path: { completed_tiles: [] },
         streak: { current: 2, is_first_of_day: false },
         xp: {
           breakdown: [
@@ -228,7 +228,7 @@ describe("GET /api/attempt/:id", () => {
       })
       expect(todayRes.status).toBe(200)
       expect(todayRes.body.rewards).toEqual({
-        path: { completed_tile: null },
+        path: { completed_tiles: [] },
         streak: { current: 2, is_first_of_day: true },
         xp: {
           breakdown: [

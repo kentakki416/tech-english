@@ -139,18 +139,54 @@ describe("recordLearningActivity", () => {
       expect(result.completedTiles).toEqual([expect.objectContaining({ readingAttemptId: 11, tileKey: "warmup.reading-3" })])
       expect(repo.vocabularyRepository.summarize).not.toHaveBeenCalled()
     })
+
+    it("現在地の単語のマスで今日の分が 0 枚なら（問題が非公開にされて単語が消えたなど）、読解の提出で単語のマスを活動なしで埋め、続く読解のマスを提出で埋め、その次の 0 枚の単語のマスも埋める", async () => {
+      const repo = setup()
+      setCurrentToVocabularyTile(repo)
+      setRemainingCount(repo, 0)
+
+      const result = await recordLearningActivity(READING_SUBMISSION, repo, DEPS)
+
+      expect(result.completedTiles).toEqual([
+        expect.objectContaining({ ...EMPTY_ACTIVITY_COLUMNS, completedAt: FIXED_NOW, tileKey: "warmup.vocabulary-1" }),
+        expect.objectContaining({ completedAt: FIXED_NOW, readingAttemptId: 11, tileKey: "warmup.reading-2", vocabularyReviewId: null }),
+        expect.objectContaining({ ...EMPTY_ACTIVITY_COLUMNS, completedAt: FIXED_NOW, tileKey: "warmup.vocabulary-2" }),
+      ])
+      expect(repo.learningPathRepository.insertCompletions.mock.calls.map(([inputs]) => inputs.map((input) => input.tileKey))).toEqual([
+        ["warmup.vocabulary-1"],
+        ["warmup.reading-2"],
+        ["warmup.vocabulary-2"],
+      ])
+      /**
+       * 1 回の活動の中では今日の分が変わらないので、数えるのは 1 回だけ
+       */
+      expect(repo.vocabularyRepository.summarize).toHaveBeenCalledTimes(1)
+    })
+
+    it("答えが単語のマスを埋めなかったとき、続けて今日の分が 0 枚かを見るのに数え直さない", async () => {
+      const repo = setup()
+      setCurrentToVocabularyTile(repo)
+      setRemainingCount(repo, 1)
+      repo.learningPathRepository.findVocabularyReviewId.mockResolvedValue(501)
+      repo.learningPathRepository.countVocabularyReviewsSince.mockResolvedValue(9)
+
+      await recordLearningActivity(VOCABULARY_REVIEW, repo, DEPS)
+
+      expect(repo.vocabularyRepository.summarize).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe("異常系", () => {
-    it("現在地が単語のマスなら、読解の提出では何も埋めず、今日の分も数えない", async () => {
+    it("現在地が今日の分の残っている単語のマスなら、読解の提出では何も埋めない（今日の分は同じ tx で数える）", async () => {
       const repo = setup()
       setCurrentToVocabularyTile(repo)
+      setRemainingCount(repo, 1)
 
       const result = await recordLearningActivity(READING_SUBMISSION, repo, DEPS)
 
       expect(result).toEqual({ completedTiles: [] })
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
-      expect(repo.vocabularyRepository.summarize).not.toHaveBeenCalled()
+      expect(repo.vocabularyRepository.summarize).toHaveBeenCalledWith(USER.id, TODAY, TX)
     })
 
     it("9 枚目の答えで今日の分が残っていれば埋めない（境界値）", async () => {
@@ -166,7 +202,7 @@ describe("recordLearningActivity", () => {
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
     })
 
-    it("保存されていない答え（client_review_id の行が無い）なら、数えも埋めもしない", async () => {
+    it("保存されていない答え（client_review_id の行が無い）は答えの数に入れず、今日の分が残っていれば何も埋めない", async () => {
       const repo = setup()
       setCurrentToVocabularyTile(repo)
 
@@ -174,7 +210,6 @@ describe("recordLearningActivity", () => {
 
       expect(result).toEqual({ completedTiles: [] })
       expect(repo.learningPathRepository.countVocabularyReviewsSince).not.toHaveBeenCalled()
-      expect(repo.vocabularyRepository.summarize).not.toHaveBeenCalled()
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
     })
 

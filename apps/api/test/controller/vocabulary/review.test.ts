@@ -71,7 +71,7 @@ attachUnhandledExceptionHandler(app)
  * 今日の最初の学習で保存された 1 枚の答えの報酬（insertReadPassage の挑戦は今日より前の日）
  */
 const FIRST_REVIEW_REWARDS = {
-  path: { completed_tile: null },
+  path: { completed_tiles: [] },
   streak: { current: 1, is_first_of_day: true },
   xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
 }
@@ -163,7 +163,7 @@ describe("POST /api/vocabulary/review", () => {
       expect(second.status).toBe(200)
       expect(second.body).toEqual({
         ...first.body,
-        rewards: { path: { completed_tile: null }, streak: { current: 1, is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
+        rewards: { path: { completed_tiles: [] }, streak: { current: 1, is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
       })
       expect(stats.body.xp).toMatchObject({ total: 25 + 1 })
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ stage: 1 }])
@@ -229,7 +229,7 @@ describe("POST /api/vocabulary/review", () => {
       }
 
       expect(responses.map((res) => res.status)).toEqual(Array(11).fill(200))
-      expect(responses.map((res) => res.body.rewards.path.completed_tile)).toEqual([...Array(9).fill(null), VOCABULARY_TILE, null])
+      expect(responses.map((res) => res.body.rewards.path.completed_tiles)).toEqual([...Array(9).fill([]), [VOCABULARY_TILE], []])
       const [tenthReview] = await testDb
         .select({ id: vocabularyReviews.id })
         .from(vocabularyReviews)
@@ -251,7 +251,7 @@ describe("POST /api/vocabulary/review", () => {
       }
       const resent = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(bodies[2])
 
-      expect(responses.map((res) => res.body.rewards.path.completed_tile)).toEqual([null, null, VOCABULARY_TILE])
+      expect(responses.map((res) => res.body.rewards.path.completed_tiles)).toEqual([[], [], [VOCABULARY_TILE]])
       expect(resent.status).toBe(200)
       expect(resent.body).toEqual(responses[2]?.body)
       expect((await selectPathCompletions(user.id)).map((row) => row.tileKey)).toEqual(["warmup.reading-1", "warmup.vocabulary-1"])
@@ -269,7 +269,7 @@ describe("POST /api/vocabulary/review", () => {
       const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
 
       expect(res.status).toBe(200)
-      expect(res.body.rewards.path).toEqual({ completed_tile: null })
+      expect(res.body.rewards.path).toEqual({ completed_tiles: [] })
       expect((await selectPathCompletions(user.id)).map((row) => row.tileKey)).toEqual(["warmup.reading-1"])
     })
 
