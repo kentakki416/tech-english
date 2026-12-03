@@ -7,6 +7,7 @@ import { useState, useTransition } from "react"
 import type { GetPassageListResponse, PassageListItemResponse } from "@repo/api-schema"
 
 import { Button } from "@/components/ui/Button"
+import { EmptyStateLumi } from "@/components/ui/Lumi"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { buildPassageSearchParams, isPassageFilterActive, type PassageFilterQuery } from "@/features/passage/passage-query"
 import { formatSeconds } from "@/libs/format"
@@ -69,13 +70,14 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
      */
     const isFiltered = isPassageFilterActive(query)
     return (
-      <div className={`mt-6 rounded-xl border border-dashed border-line-strong px-6 py-12 text-center transition-opacity ${isClearing ? "opacity-60" : ""}`}>
-        <p className="text-base font-medium text-fg">{isFiltered ? "条件に合う問題がありません" : "公開中の問題はまだありません"}</p>
+      <div className={`mt-3 rounded-xl border border-dashed border-line-strong px-6 pt-3 pb-8 text-center transition-opacity sm:mt-6 sm:py-12 ${isClearing ? "opacity-60" : ""}`}>
+        <EmptyStateLumi className="mx-auto" pose={isFiltered ? "think" : "read"} />
+        <p className="mt-2 text-base font-medium text-fg sm:mt-4">{isFiltered ? "条件に合う問題がありません" : "公開中の問題はまだありません"}</p>
         <p className="mt-2 text-sm text-fg-muted">
           {isFiltered ? "絞り込みの条件を減らすと、ほかの問題が表示されます。" : "問題が公開されると、ここに表示されます。"}
         </p>
         {isFiltered && (
-          <Button className="mt-5" isBusy={isClearing} variant="secondary" onClick={() => startClearing(() => router.replace("/passages", { scroll: false }))}>
+          <Button className="mt-3 sm:mt-5" isBusy={isClearing} variant="secondary" onClick={() => startClearing(() => router.replace("/passages", { scroll: false }))}>
             絞り込みを解除する
           </Button>
         )}
