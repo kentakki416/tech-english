@@ -62,6 +62,25 @@ const requireSubmittedValue = <T>(value: T | null, column: string, attemptId: nu
   return value
 }
 
+/**
+ * submission_rank が 1 の提出が、その問題の「初めて」の提出
+ */
+const buildRankedSubmissions = (reader: DrizzleClient["$primary"], userId: number) =>
+  reader.$with("ranked_submissions").as(
+    reader
+      .select({
+        id: readingAttempts.id,
+        correctCount: readingAttempts.correctCount,
+        studyDate: readingAttempts.studyDate,
+        submissionRank: sql<number>`row_number() over (partition by ${readingAttempts.passageId} order by ${readingAttempts.submittedAt}, ${readingAttempts.id})`
+          .mapWith(Number)
+          .as("submission_rank"),
+        submittedAt: readingAttempts.submittedAt,
+      })
+      .from(readingAttempts)
+      .where(buildSubmittedCondition(userId)),
+  )
+
 export class DrizzleLearningRecordRepository implements LearningRecordRepository {
   private _db: DrizzleClient
 
@@ -75,16 +94,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     options?: ReadOptions,
   ): Promise<XpActivityCounts> {
     const reader = this._resolveReader(options)
-    const ranked = reader.$with("ranked_submissions").as(
-      reader
-        .select({
-          correctCount: readingAttempts.correctCount,
-          studyDate: readingAttempts.studyDate,
-          submissionRank: sql<number>`row_number() over (partition by ${readingAttempts.passageId} order by ${readingAttempts.submittedAt}, ${readingAttempts.id})`.as("submission_rank"),
-        })
-        .from(readingAttempts)
-        .where(buildSubmittedCondition(userId)),
-    )
+    const ranked = buildRankedSubmissions(reader, userId)
     const isFirst = sql`${ranked.submissionRank} = 1`
     const isRepeat = sql`${ranked.submissionRank} > 1`
     const [[submissions], [reviews]] = await Promise.all([
@@ -116,40 +126,18 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     }
   }
 
-  /**
-   * 比べる相手の (submitted_at, id) は副問い合わせで引く。提出の時刻を Date のパラメータで渡すと、列を通らない Date を
-   * node-postgres がローカル時刻の文字列にし、タイムゾーン無しの列と比べたときに時差の分ずれるため
-   */
   public async findReadingSubmissionFacts(
     userId: number,
     attemptId: number,
     options?: ReadOptions,
   ): Promise<ReadingSubmissionFacts | null> {
     const reader = this._resolveReader(options)
-    const [attempt] = await reader
-      .select({
-        id: readingAttempts.id,
-        correctCount: readingAttempts.correctCount,
-        passageId: readingAttempts.passageId,
-        studyDate: readingAttempts.studyDate,
-        submittedAt: readingAttempts.submittedAt,
-      })
-      .from(readingAttempts)
-      .where(and(buildSubmittedCondition(userId), eq(readingAttempts.id, attemptId)))
+    const ranked = buildRankedSubmissions(reader, userId)
+    const [attempt] = await reader.with(ranked).select().from(ranked).where(eq(ranked.id, attemptId))
     if (!attempt) return null
-    const [earlier] = await reader
-      .select({ earlierCount: count() })
-      .from(readingAttempts)
-      .where(
-        and(
-          buildSubmittedCondition(userId),
-          eq(readingAttempts.passageId, attempt.passageId),
-          sql`(${readingAttempts.submittedAt}, ${readingAttempts.id}) < (SELECT target_attempt.submitted_at, target_attempt.id FROM reading_attempts AS target_attempt WHERE target_attempt.id = ${attempt.id})`,
-        ),
-      )
     return {
       correctCount: requireSubmittedValue(attempt.correctCount, "correct_count", attempt.id),
-      isFirstSubmission: earlier.earlierCount === 0,
+      isFirstSubmission: attempt.submissionRank === 1,
       studyDate: requireSubmittedValue(attempt.studyDate, "study_date", attempt.id),
       submittedAt: requireSubmittedValue(attempt.submittedAt, "submitted_at", attempt.id),
     }
