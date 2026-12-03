@@ -44,6 +44,7 @@
 | dev-login | 完了 | 開発環境専用ログイン。Google OAuth を介さず seed 済み dev ユーザー（alice/bob）として 1 クリックでログインできる | [./dev-login/README.md](./dev-login/README.md) |
 | design-foundation | 設計中 | relaunch の M1（M1-1・M1-4 を除く 8 step）。web のテーマを琥珀から黄緑にし、ボタンなどを `components/ui/` の部品にそろえ、左のサイドバー（スマホは下のタブ）のナビ・`/progress` への移動・新しいホームの器・キャラクター「ルミ」の部品・読み込み中の骨組みを作り、メモの画面を外す。step のファイル名の番号はロードマップの M1-N にそろえる | [./design-foundation/README.md](./design-foundation/README.md) |
 | learning-path | 設計中 | relaunch の M2（M2-1〜M2-8 と、D6 の救済で足す M2-9・M2-10）。XP を活動の記録から毎回数えて結果・単語帳・ナビに出し、ホームに学習パスのボード（M2 は読解と単語だけの準備運動のユニット 5 マス）を置き、提出・答えのトランザクションで現在地のマスを埋めて `learning_path_completions` テーブルに記録する。ホームに戻るとルミが跳び、終えたマスが黄緑になる。Free / Pro のプランの土台（`user_subscriptions` テーブル）と、連続日数の救済（`streak_rescues` テーブル、7 日ごとに 1 つ・最大 2 つ）も入れる。step のファイル名の番号はロードマップの M2-N にそろえる | [./learning-path/README.md](./learning-path/README.md) |
+| grammar | 設計中 | relaunch の M3（M3-1〜M3-8 と、この設計で足す M3-9 中身の API・M3-10 章末テストの API・M3-11 4 択の部品を読解に、教材の M3-C0・M3-C1〜C8）。文法の教材を新しい package `@repo/grammar-content`（Markdown + YAML、build で検査してカタログの JSON にする）に置き、api が中身を公開の API で返して（正解は返さない）、確認問題を採点する（`grammar_activities` テーブル・`grammar_section_progress` テーブル）。web は HTB Academy 風の解説書（`/grammar` 以下。左の目次・紙の頁・例文と出どころの札・構文図・節の末尾の確認問題・間違えた問題の解き直し・完了して次へ・章末テスト）をログインなしでも読めるように作り、中身はキャッシュしてレート制限を使わない。準備運動のユニットの後ろに文法の章のユニット（1 章 = 7 マス）を足す。教材は Claude の下書きをオーナーが確かめて章ごとに公開する。step のファイル名の番号はロードマップの M3-N にそろえる | [./grammar/README.md](./grammar/README.md) |
 
 ## ステータスの定義
 
