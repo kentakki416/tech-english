@@ -41,7 +41,7 @@ step1 の `getLearningActivityRewards` に、その活動で埋まったマス�
 | --- | --- |
 | `packages/domain/src/const/learning-path.ts`（新規） | `PATH_TILE_KINDS`・`PATH_TILE_STATES`・`VOCABULARY_TILE_REVIEW_COUNT`・`LEARNING_PATH_UNITS` |
 | `packages/domain/src/types/learning-path.ts`（新規） | `PathTileKind`・`PathTileState`・`PathTileDefinition`・`PathUnitDefinition`・`PathCompletion`・`PathActivityFacts`・`PathTileProgress`・`PathUnitProgress`・`PathProgress` |
-| `packages/domain/src/rules/learning-path.ts`（新規） | `resolvePathProgress`・`shouldCompleteTile`・`shouldAutoCompleteTile`・`findPathTile`・`findUnitCompletedByTile`・`listCompletedUnits` |
+| `packages/domain/src/rules/learning-path.ts`（新規） | `resolvePathProgress`・`shouldCompleteTile`・`shouldAutoCompleteTile`・`findUnitCompletedByTile`・`listCompletedUnits` |
 | `packages/domain/src/index.ts` | 上の export |
 | `packages/domain/test/rules/learning-path.test.ts`（新規） | 規則の全分岐とキーの一意 |
 | `packages/db/src/drizzle/schema/learning-path-completion.ts`（新規）・`schema/index.ts` | `learning_path_completions` テーブル |
@@ -496,20 +496,6 @@ export const shouldAutoCompleteTile = ({
   vocabularyRemainingCount: number
 }): boolean => tile.kind === "vocabulary" && vocabularyRemainingCount === 0
 
-export const findPathTile = ({
-  tileKey,
-  units,
-}: {
-  tileKey: string
-  units: readonly PathUnitDefinition[]
-}): { tile: PathTileDefinition; unit: PathUnitDefinition } | null => {
-  for (const unit of units) {
-    const tile = unit.tiles.find((candidate) => candidate.key === tileKey)
-    if (tile) return { tile, unit }
-  }
-  return null
-}
-
 export const findUnitCompletedByTile = ({ progress, tileKey }: { progress: PathProgress; tileKey: string }): PathUnitProgress | null => {
   for (const unit of progress.units) {
     const tile = unit.tiles.find((candidate) => candidate.tile.key === tileKey)
@@ -540,7 +526,6 @@ export {
 
 ```ts
 export {
-  findPathTile,
   findUnitCompletedByTile,
   listCompletedUnits,
   resolvePathProgress,
@@ -1152,9 +1137,6 @@ const findActivityOccurrence = async (
       occurredAt: facts.submittedAt,
       reference: { readingAttemptId: activity.attemptId },
       studyDate: facts.studyDate,
-      /**
-       * 提出は submitted_at と同じ now でマスを埋める
-       */
       tileCompletedAt: facts.submittedAt,
       xp: calculateReadingAttemptXp(facts),
     }
@@ -1284,6 +1266,9 @@ export const getLearningActivityRewards = async (
     if (!marked) return null
     await repo.readingAttemptRepository.insertAnswers(..., tx)
     await repo.readingAttemptRepository.insertWordLookups(..., tx)
+    /**
+     * 提出で読解のマスを埋めなかったときの報酬は、submitted_at と同じ completed_at の活動なしの単語のマスを探すので、markSubmitted の submittedAt と同じ now で埋める
+     */
     await recordLearningActivity(
       { attemptId: attempt.id, kind: "reading_submission" },
       { learningPathRepository: repo.learningPathRepository, vocabularyRepository: repo.vocabularyRepository },
@@ -1863,11 +1848,11 @@ migration は空の DB（`docker compose` の DB を作り直して `db:migrate`
 | 境界（ソースの削除） | bob。admin で解いた問題のソースを削除 | `GET /api/path` | 1 マス目は完了のまま、`target.passage_id` が null |
 | mobile | ― | `pnpm --filter mobile typecheck`、mobile の結果画面と単語帳 | 今のまま |
 
-SQL で埋めるとき：
+SQL で埋めるとき（`completed_at` カラムと `updated_at` カラムはタイムゾーンなしで UTC の時刻を入れる。`docker exec … psql` のセッションは Asia/Tokyo なので、`now()` のままだと 9 時間先の時刻になり、その後の単語帳の答えが `completed_at` より後にならず数えられない）：
 
 ```sql
-INSERT INTO learning_path_completions (user_id, tile_key, tile_kind, completed_at)
-SELECT id, k.tile_key, k.tile_kind, now() - interval '1 hour'
+INSERT INTO learning_path_completions (user_id, tile_key, tile_kind, completed_at, updated_at)
+SELECT id, k.tile_key, k.tile_kind, (now() AT TIME ZONE 'UTC') - interval '1 hour', now() AT TIME ZONE 'UTC'
 FROM users, (VALUES ('warmup.reading-1', 'reading'), ('warmup.vocabulary-1', 'vocabulary'), ('warmup.reading-2', 'reading'), ('warmup.vocabulary-2', 'vocabulary')) AS k(tile_key, tile_kind)
 WHERE email = 'bob@dev.local';
 ```

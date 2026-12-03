@@ -1368,7 +1368,7 @@ D5 の例：上の「正常（初めての問題）」のレスポンスの `rew
 
 ## 次の step での利用
 
-- **step2（M2-2）**：`learning-activity-service.ts` に `recordLearningActivity` を足し、`getLearningActivityRewards` に `path.completed_tile` とユニットの完了の XP（`calculateUnitCompletionXp` を `mergeXpAwards` で足す）を足す。`getUserStats` の `NO_COMPLETED_UNITS` をユニットの完了の数にする
+- **step2（M2-2）**：`learning-activity-service.ts` に `recordLearningActivity` を足し、`getLearningActivityRewards` に `path.completed_tiles` とユニットの完了の XP（`calculateUnitCompletionXp` を `mergeXpAwards` で足す）を足す。`getUserStats` の `NO_COMPLETED_UNITS` をユニットの完了の数にする
 - **step4（M2-4）**：web が `xp.total`（ナビ）と `rewards.xp`（結果・ふりかえり）を出す
 - **step7（M2-7）**：web が `rewards.streak.is_first_of_day` で「連続 N 日目」を出す
 - **step9（M2-9）**：`rewards.streak` に救済と節目を足し、`calculateStreak` に救済の日を渡す
