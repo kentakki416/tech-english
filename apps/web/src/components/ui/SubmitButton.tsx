@@ -1,31 +1,22 @@
 "use client"
 
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { useFormStatus } from "react-dom"
 
-const DEFAULT_CLASS_NAME = "rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+import { Button } from "./Button"
 
-type SubmitButtonProps = {
-  children: ReactNode
-  /**
-   * 送信中は disabled になるので `disabled:` で表す
-   */
-  className?: string
+type SubmitButtonProps = Omit<ComponentProps<typeof Button>, "isBusy" | "type"> & {
   pendingLabel?: ReactNode
 }
 
 /**
  * <form> の子孫として描画する。form の外に置くと、useFormStatus の pending が常に false になる
  */
-export function SubmitButton({ children, className = DEFAULT_CLASS_NAME, pendingLabel = "送信中..." }: SubmitButtonProps) {
+export function SubmitButton({ children, pendingLabel = "送信中...", ...props }: SubmitButtonProps) {
   const { pending } = useFormStatus()
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={className}
-    >
+    <Button {...props} isBusy={pending} type="submit">
       {pending ? pendingLabel : children}
-    </button>
+    </Button>
   )
 }

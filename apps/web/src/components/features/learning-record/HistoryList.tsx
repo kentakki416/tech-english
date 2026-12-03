@@ -5,6 +5,7 @@ import { useMemo, useState } from "react"
 
 import type { GetUserAttemptsResponse, LearningRecordAttemptResponse } from "@repo/api-schema"
 
+import { Button, ButtonLink } from "@/components/ui/Button"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { formatDateHeading, formatSeconds } from "@/libs/format"
 
@@ -59,12 +60,7 @@ export function HistoryList({
     return (
       <div className="mt-8 rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
         <p className="text-base font-medium text-fg">まだ提出した挑戦はありません。</p>
-        <Link
-          className="mt-5 inline-grid h-10 place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-          href="/passages"
-        >
-          問題一覧
-        </Link>
+        <ButtonLink className="mt-5" href="/passages">問題一覧</ButtonLink>
       </div>
     )
   }
@@ -105,14 +101,9 @@ export function HistoryList({
       </div>
       {nextCursor !== null && (
         <div className="mt-6 flex flex-col items-center gap-2">
-          <button
-            className="h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-60"
-            disabled={isLoadingMore}
-            onClick={loadMore}
-            type="button"
-          >
+          <Button isBusy={isLoadingMore} variant="secondary" onClick={loadMore}>
             {isLoadingMore ? "読み込み中…" : "さらに表示"}
-          </button>
+          </Button>
           {loadError && <p className="text-sm text-wrong" role="alert">{loadError}</p>}
         </div>
       )}

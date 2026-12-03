@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+
+import { ButtonLink } from "@/components/ui/Button"
 
 export const metadata: Metadata = {
   title: "アカウントを削除しました",
@@ -19,12 +20,7 @@ export default function DeleteAccountDonePage() {
         <p className="mt-3 text-sm leading-relaxed text-fg-muted">
           GitHub 側の連携は、GitHub の Settings → Applications から解除できます。
         </p>
-        <Link
-          className="mt-6 inline-grid h-10 place-items-center rounded-lg border border-line-strong px-4 text-sm text-fg hover:bg-raised"
-          href="/sign-in"
-        >
-          ログイン画面へ
-        </Link>
+        <ButtonLink className="mt-6" href="/sign-in" variant="secondary">ログイン画面へ</ButtonLink>
       </div>
     </main>
   )

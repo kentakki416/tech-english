@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/Button"
+
 export function QuestionSheet({
   answeredCount,
   children,
@@ -43,13 +45,7 @@ export function QuestionSheet({
         <div className="flex min-h-0 flex-1 flex-col" id="question-sheet-body">
           <div className="min-h-0 flex-1">{children}</div>
           <div className="border-t border-line p-3">
-            <button
-              className="h-11 w-full rounded-lg bg-primary text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60"
-              onClick={onOpenSubmitConfirm}
-              type="button"
-            >
-              提出する
-            </button>
+            <Button isBlock onClick={onOpenSubmitConfirm}>提出する</Button>
           </div>
         </div>
       )}

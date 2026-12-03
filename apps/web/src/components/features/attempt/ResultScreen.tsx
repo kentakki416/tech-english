@@ -13,6 +13,7 @@ import { useReaderFontSize } from "@/components/features/passage/use-reader-font
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
+import { ButtonLink } from "@/components/ui/Button"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { formatSeconds } from "@/libs/format"
 
@@ -270,19 +271,13 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
           問題一覧
         </Link>
         <span className="hidden truncate font-reading text-[15px] text-fg md:block">{result.passage.title}</span>
-        <div className="ml-auto hidden items-center gap-2 lg:flex">
-          <Link className={`h-8 rounded-md px-3 text-sm leading-8 text-fg-muted hover:bg-raised hover:text-fg ${HEADER_LINK_FOCUS_CLASS}`} href="/">
-            マイページへ
-          </Link>
-          <Link className={`h-8 rounded-md border border-line-strong px-3 text-sm leading-8 text-fg hover:bg-raised ${HEADER_LINK_FOCUS_CLASS}`} href={retryHref}>
-            もう一度解く
-          </Link>
-          <Link
-            className={`h-8 rounded-md bg-primary px-3.5 text-sm leading-8 font-semibold text-on-primary hover:bg-primary-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${HEADER_LINK_FOCUS_CLASS}`}
-            href="/passages/random"
-          >
-            次の問題を解く
-          </Link>
+        {/**
+          * 控えめのボタンには厚みが無いので、上端でそろえてボタンの面の高さを合わせる
+          */}
+        <div className="ml-auto hidden items-start gap-2 lg:flex">
+          <ButtonLink href="/" size="sm" variant="ghost">マイページへ</ButtonLink>
+          <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>
+          <ButtonLink href="/passages/random" size="sm">次の問題を解く</ButtonLink>
         </div>
       </header>
 
@@ -480,18 +475,8 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
         * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く
         */}
       <div className="sticky bottom-0 z-10 flex gap-2 border-t border-line bg-surface/95 p-3 backdrop-blur lg:hidden">
-        <Link
-          className="grid h-11 flex-1 place-items-center rounded-lg border border-line-strong text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
-          href={retryHref}
-        >
-          もう一度解く
-        </Link>
-        <Link
-          className="grid h-11 flex-1 place-items-center rounded-lg bg-primary text-sm font-semibold text-on-primary outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
-          href="/passages/random"
-        >
-          次の問題を解く
-        </Link>
+        <ButtonLink className="flex-1" href={retryHref} variant="secondary">もう一度解く</ButtonLink>
+        <ButtonLink className="flex-1" href="/passages/random">次の問題を解く</ButtonLink>
       </div>
     </div>
   )

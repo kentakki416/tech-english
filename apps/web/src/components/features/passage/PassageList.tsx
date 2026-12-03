@@ -6,6 +6,7 @@ import { useState, useTransition } from "react"
 
 import type { GetPassageListResponse, PassageListItemResponse } from "@repo/api-schema"
 
+import { Button } from "@/components/ui/Button"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { buildPassageSearchParams, isPassageFilterActive, type PassageFilterQuery } from "@/features/passage/passage-query"
 import { formatSeconds } from "@/libs/format"
@@ -74,13 +75,9 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
           {isFiltered ? "絞り込みの条件を減らすと、ほかの問題が表示されます。" : "問題が公開されると、ここに表示されます。"}
         </p>
         {isFiltered && (
-          <button
-            className="mt-5 h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60"
-            onClick={() => startClearing(() => router.replace("/passages", { scroll: false }))}
-            type="button"
-          >
+          <Button className="mt-5" isBusy={isClearing} variant="secondary" onClick={() => startClearing(() => router.replace("/passages", { scroll: false }))}>
             絞り込みを解除する
-          </button>
+          </Button>
         )}
       </div>
     )
@@ -118,14 +115,9 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
       </ul>
       {nextCursor !== null && (
         <div className="mt-6 flex flex-col items-center gap-2">
-          <button
-            className="h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-60"
-            disabled={isLoadingMore}
-            onClick={loadMore}
-            type="button"
-          >
+          <Button isBusy={isLoadingMore} variant="secondary" onClick={loadMore}>
             {isLoadingMore ? "読み込み中…" : "さらに表示"}
-          </button>
+          </Button>
           {loadError && <p className="text-sm text-wrong" role="alert">{loadError}</p>}
         </div>
       )}

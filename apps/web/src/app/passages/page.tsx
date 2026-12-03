@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 
 import { PassageFilters } from "@/components/features/passage/PassageFilters"
 import { PassageList } from "@/components/features/passage/PassageList"
 import { AppHeader } from "@/components/ui/AppHeader"
+import { Button, ButtonLink } from "@/components/ui/Button"
 import { buildPassageSearchParams, buildRandomPassagePath, parsePassageSearchParams } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -33,19 +33,9 @@ export default async function PassagesPage({ searchParams }: Props) {
             <p className="mt-1 text-sm text-fg-muted">GitHub と公式ドキュメントの英文から作った長文読解の問題です。</p>
           </div>
           {page.total_count === 0 ? (
-            <span
-              aria-disabled="true"
-              className="grid h-10 cursor-not-allowed place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary opacity-40"
-            >
-              ランダムに 1 問解く
-            </span>
+            <Button disabled>ランダムに 1 問解く</Button>
           ) : (
-            <Link
-              className="grid h-10 place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-              href={buildRandomPassagePath(filter)}
-            >
-              ランダムに 1 問解く
-            </Link>
+            <ButtonLink href={buildRandomPassagePath(filter)}>ランダムに 1 問解く</ButtonLink>
           )}
         </div>
         <PassageFilters filter={filter} tags={page.tags}>
