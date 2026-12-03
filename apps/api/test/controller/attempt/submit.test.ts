@@ -1,45 +1,51 @@
 import request from "supertest"
 
 import { SUBMIT_ATTEMPT_MAX_WORD_LENGTH, SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS } from "@repo/api-schema"
-import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, readingAttempts, users } from "@repo/db"
+import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, learningPathCompletions, readingAttempts, users } from "@repo/db"
 import { addDaysToDate, MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { UserStatsController } from "../../../src/controller/user/stats"
+import type { InsertLearningPathCompletionInput, LearningPathCompletion, TransactionContext } from "../../../src/repository"
+import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { userRouter } from "../../../src/routes/user-router"
+import { insertWarmupCompletions } from "../../fixture/learning-path"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+const learningPathRepository = new DrizzleLearningPathRepository(testDb)
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
+const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
+
+const buildSubmitController = (pathRepository = learningPathRepository) =>
+  new AttemptSubmitController(
+    pathRepository,
+    learningRecordRepository,
+    passageRepository,
+    readingAttemptRepository,
+    transactionRunner,
+    userRepository,
+    vocabularyRepository,
+  )
 
 const app = createTestApp()
 
-app.use(
-  "/api/attempt",
-  attemptRouter({
-    submit: new AttemptSubmitController(
-      learningRecordRepository,
-      passageRepository,
-      readingAttemptRepository,
-      transactionRunner,
-      userRepository,
-    ),
-  }),
-)
+app.use("/api/attempt", attemptRouter({ submit: buildSubmitController() }))
 /**
  * 提出を 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
  */
@@ -106,6 +112,14 @@ const selectAnswers = async (attemptId: number) =>
 
 const selectWordLookups = async (attemptId: number) =>
   testDb.select().from(attemptWordLookups).where(eq(attemptWordLookups.attemptId, attemptId)).orderBy(attemptWordLookups.id)
+
+const selectPathCompletions = async (userId: number) =>
+  testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, userId)).orderBy(learningPathCompletions.id)
+
+/**
+ * 新しいユーザーの最初の提出が埋めるマス
+ */
+const FIRST_TILE = { is_unit_completed: false, key: "warmup.reading-1", title: "読解を 1 問", unit_title: "準備運動" }
 
 beforeEach(async () => {
   await cleanupTestData()
@@ -181,6 +195,7 @@ describe("POST /api/attempt/:id/submit", () => {
           type: QUESTION_ITEMS[index]?.type,
         })),
         rewards: {
+          path: { completed_tile: FIRST_TILE },
           streak: { current: 1, is_first_of_day: true },
           xp: {
             breakdown: [
@@ -405,9 +420,80 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(second.status).toBe(200)
       expect(second.body.rewards).toEqual(first.body.rewards)
       expect(first.body.rewards.xp.earned).toBe(15)
+      expect(first.body.rewards.path).toEqual({ completed_tile: FIRST_TILE })
       expect(before.body.xp).toEqual({ this_week: 0, total: 0 })
       expect(afterFirst.body.xp).toEqual({ this_week: 15, total: 15 })
       expect(afterSecond.body.xp).toEqual(afterFirst.body.xp)
+    })
+
+    it("冪等: 同じ挑戦を 2 回提出しても、学習パスの埋まったマスは 1 行だけ", async () => {
+      const { attempt, glossary, questions, token, user } = await setupAttempt()
+      const body = buildRequestBody(questions.map((question) => question.id), glossary[0].id)
+
+      await request(app).post(`/api/attempt/${attempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(body)
+      await request(app).post(`/api/attempt/${attempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(body)
+
+      expect(await selectPathCompletions(user.id)).toMatchObject([
+        { celebratedAt: null, readingAttemptId: attempt.id, tileKey: "warmup.reading-1", tileKind: "reading", vocabularyReviewId: null },
+      ])
+    })
+
+    it("2 問目の提出は、現在地が単語のマスなので学習パスを進めない", async () => {
+      const { attempt, glossary, passage, questions, token, user } = await setupAttempt()
+      const body = buildRequestBody(questions.map((question) => question.id), glossary[0].id)
+      await request(app).post(`/api/attempt/${attempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(body)
+      const secondAttempt = await insertReadingAttempt(passage.id, { startedAt: new Date(Date.now() - 60 * 1000), userId: user.id })
+
+      const res = await request(app).post(`/api/attempt/${secondAttempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(body)
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.path).toEqual({ completed_tile: null })
+      expect((await selectPathCompletions(user.id)).map((row) => row.tileKey)).toEqual(["warmup.reading-1"])
+    })
+
+    it("ユニットの最後のマスを埋めた提出は、ユニットの完了と内訳の unit_completed の 20 を返し、XP の累計にも 20 が入る", async () => {
+      const { attempt, glossary, questions, token, user } = await setupAttempt()
+      await insertWarmupCompletions(user.id, 4, new Date(Date.now() - 5 * 60 * 60 * 1000))
+
+      const res = await request(app)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildRequestBody(questions.map((question) => question.id), glossary[0].id))
+      const stats = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.path).toEqual({
+        completed_tile: { is_unit_completed: true, key: "warmup.reading-3", title: "仕上げの 1 問", unit_title: "準備運動" },
+      })
+      expect(res.body.rewards.xp).toEqual({
+        breakdown: [
+          { amount: 10, count: 1, kind: "reading_first_submission" },
+          { amount: 5, count: 1, kind: "reading_correct_answers" },
+          { amount: 20, count: 1, kind: "unit_completed" },
+        ],
+        earned: 35,
+      })
+      expect(stats.body.xp).toEqual({ this_week: 35, total: 35 })
+    })
+
+    it("読解のマスを埋めた後、今日の単語帳の分が 0 枚なら単語のマスも同じ時刻で埋める（調べた単語も読んだ公開中の問題も無い）", async () => {
+      const generated = await insertGeneratedPassage({ status: "draft" })
+      const { token, user } = await createTestUser()
+      const attempt = await insertReadingAttempt(generated.passage.id, { startedAt: new Date(Date.now() - 10 * 60 * 1000), userId: user.id })
+
+      const res = await request(app)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ active_seconds: 60, answers: [], translated_block_count: 0, word_lookups: [] })
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.path).toEqual({ completed_tile: FIRST_TILE })
+      const completions = await selectPathCompletions(user.id)
+      expect(completions).toMatchObject([
+        { readingAttemptId: attempt.id, tileKey: "warmup.reading-1", vocabularyReviewId: null },
+        { readingAttemptId: null, tileKey: "warmup.vocabulary-1", vocabularyReviewId: null },
+      ])
+      expect(completions[1]?.completedAt).toEqual(completions[0]?.completedAt)
     })
 
     it("解いたことのある問題を解き直すと解き直しの XP になり、前の日に学んでいれば連続日数が続く", async () => {
@@ -423,6 +509,7 @@ describe("POST /api/attempt/:id/submit", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.rewards).toEqual({
+        path: { completed_tile: FIRST_TILE },
         streak: { current: 2, is_first_of_day: true },
         xp: {
           breakdown: [
@@ -434,8 +521,8 @@ describe("POST /api/attempt/:id/submit", () => {
       })
     })
 
-    it("同時に 2 回送っても両方 200 で同じ結果を返し、回答の行は 1 組だけ", async () => {
-      const { attempt, glossary, questions, token } = await setupAttempt()
+    it("同時に 2 回送っても両方 200 で同じ結果を返し、回答の行は 1 組・埋まったマスは 1 行だけ", async () => {
+      const { attempt, glossary, questions, token, user } = await setupAttempt()
       const body = buildRequestBody(questions.map((question) => question.id), glossary[0].id)
 
       const [first, second] = await Promise.all([
@@ -448,6 +535,7 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(second.body).toEqual(first.body)
       expect(await selectAnswers(attempt.id)).toHaveLength(3)
       expect(await selectWordLookups(attempt.id)).toHaveLength(3)
+      expect(await selectPathCompletions(user.id)).toHaveLength(1)
     })
   })
 
@@ -469,6 +557,35 @@ describe("POST /api/attempt/:id/submit", () => {
 
       expect(res.status).toBe(401)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 401 })
+    })
+
+    it("学習パスの記録に失敗したら 500 で、提出も巻き戻す（挑戦は挑戦中のまま、回答も残らない）", async () => {
+      /**
+       * マスの書き込みだけが落ちる Repository（DB の障害の代わり）
+       */
+      class FailingLearningPathRepository extends DrizzleLearningPathRepository {
+        public override async insertCompletions(
+          _inputs: InsertLearningPathCompletionInput[],
+          _tx: TransactionContext,
+        ): Promise<LearningPathCompletion[]> {
+          throw new Error("Database connection failed")
+        }
+      }
+      const failingApp = createTestApp()
+      failingApp.use("/api/attempt", attemptRouter({ submit: buildSubmitController(new FailingLearningPathRepository(testDb)) }))
+      attachUnhandledExceptionHandler(failingApp)
+      const { attempt, glossary, questions, token, user } = await setupAttempt()
+
+      const res = await request(failingApp)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildRequestBody(questions.map((question) => question.id), glossary[0].id))
+
+      expect(res.status).toBe(500)
+      expect(await selectAttempt(attempt.id)).toMatchObject({ status: "in_progress", submittedAt: null })
+      expect(await selectAnswers(attempt.id)).toEqual([])
+      expect(await selectWordLookups(attempt.id)).toEqual([])
+      expect(await selectPathCompletions(user.id)).toEqual([])
     })
 
     it("他人の挑戦なら 404 を返し、その挑戦を変えない", async () => {

@@ -16,9 +16,23 @@ export const xpBreakdownItemSchema = z.object({
 })
 
 /**
- * その活動で得たもの。保存されなかった単語帳の答え（今日の分でないカード）は xp.earned が 0・breakdown が空・is_first_of_day が false
+ * その活動で埋まった学習パスのマス。ユニットの最後のマスなら is_unit_completed が true で、XP の内訳に unit_completed が入る
+ */
+export const completedPathTileSchema = z.object({
+  is_unit_completed: z.boolean(),
+  key: z.string(),
+  title: z.string(),
+  unit_title: z.string(),
+})
+
+/**
+ * その活動で得たもの。保存されなかった単語帳の答え（今日の分でないカード）は xp.earned が 0・breakdown が空・is_first_of_day が false・
+ * path.completed_tile が null
  */
 export const learningActivityRewardsSchema = z.object({
+  path: z.object({
+    completed_tile: completedPathTileSchema.nullable(),
+  }),
   streak: z.object({
     current: z.number().int(),
     /**
@@ -32,5 +46,6 @@ export const learningActivityRewardsSchema = z.object({
   }),
 })
 
+export type CompletedPathTile = z.infer<typeof completedPathTileSchema>
 export type LearningActivityRewards = z.infer<typeof learningActivityRewardsSchema>
 export type XpBreakdownItemResponse = z.infer<typeof xpBreakdownItemSchema>

@@ -234,6 +234,23 @@ describe("VocabularyRepository", () => {
       })
     })
 
+    it("tx を渡すと、同じトランザクションで保存したばかりの答えを数えに入れる（新しい単語から外れる）", async () => {
+      const user = await insertAttemptUser()
+      await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      const counts: { inTransaction?: number; outside?: number } = {}
+
+      await expect(
+        transactionRunner.run(async (tx) => {
+          await vocabularyRepository.saveReview({ ...REVIEW_BASE, clientReviewId: crypto.randomUUID(), lemma: "opt out of", userId: user.id }, tx)
+          counts.inTransaction = (await vocabularyRepository.summarize(user.id, "2026-10-14", tx)).newCount
+          counts.outside = (await vocabularyRepository.summarize(user.id, "2026-10-14")).newCount
+          throw new Error("rollback")
+        }),
+      ).rejects.toThrow("rollback")
+
+      expect(counts).toEqual({ inTransaction: 2, outside: 3 })
+    })
+
     it("何も無いユーザーはすべて 0 で、次の復習の日は null", async () => {
       const user = await insertAttemptUser()
 
