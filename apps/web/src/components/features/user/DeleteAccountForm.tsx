@@ -4,7 +4,7 @@ import { useActionState, useState } from "react"
 
 import { DELETE_ACCOUNT_CONFIRMATION_TEXT } from "@repo/api-schema"
 
-import type { DeleteAccountState } from "@/app/settings/delete-account/actions"
+import type { DeleteAccountState } from "@/app/(with-nav)/settings/delete-account/actions"
 import { Button, ButtonLink } from "@/components/ui/Button"
 
 type DeleteAccountAction = (prevState: DeleteAccountState, formData: FormData) => Promise<DeleteAccountState>

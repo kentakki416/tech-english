@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import type { UpdateTimezoneResult } from "@/app/settings/actions"
+import type { UpdateTimezoneResult } from "@/app/(with-nav)/settings/actions"
 
 type UpdateTimezoneAction = (timezone: string) => Promise<UpdateTimezoneResult>
 

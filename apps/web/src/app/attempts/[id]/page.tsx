@@ -7,7 +7,7 @@ import { type ExpiredAttempt, getAttemptPathParamSchema, type GetAttemptResponse
 
 import { ClearAttemptProgress } from "@/components/features/attempt/ClearAttemptProgress"
 import { SolvingScreen } from "@/components/features/attempt/SolvingScreen"
-import { AppHeader } from "@/components/ui/AppHeader"
+import { AppShell } from "@/components/features/navigation/AppShell"
 import { ButtonLink } from "@/components/ui/Button"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { ApiClientError } from "@/libs/api-client"
@@ -45,9 +45,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 function ExpiredAttemptNotice({ attempt }: { attempt: ExpiredAttempt }) {
   return (
-    <>
+    <AppShell>
       <ClearAttemptProgress attemptId={attempt.id} />
-      <AppHeader current="passages" />
       <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
         <Link className="text-sm text-fg-muted hover:text-fg" href="/passages">問題一覧に戻る</Link>
         <div className="mt-6 rounded-xl border border-line bg-surface px-6 py-7 sm:px-8 sm:py-8">
@@ -59,7 +58,7 @@ function ExpiredAttemptNotice({ attempt }: { attempt: ExpiredAttempt }) {
           <ButtonLink isBlock className="mt-6" href={`/passages/${attempt.passage.id}`} size="lg">問題を開く</ButtonLink>
         </div>
       </main>
-    </>
+    </AppShell>
   )
 }
 
