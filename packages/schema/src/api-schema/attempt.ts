@@ -10,6 +10,7 @@ import {
   WORD_LOOKUP_SOURCES,
 } from "@repo/domain"
 
+import { learningActivityRewardsSchema } from "./learning-activity"
 import { passageAttributionSchema, passageDifficultySchema } from "./passage"
 
 // ========================================================
@@ -193,6 +194,7 @@ export const submittedAttemptSchema = z.object({
   passage: attemptPassageSchema,
   question_count: z.number().int(),
   questions: z.array(resultQuestionSchema),
+  rewards: learningActivityRewardsSchema,
   started_at: z.string(),
   status: z.literal("submitted"),
   /**

@@ -51,6 +51,7 @@ export {
   VOCABULARY_REVIEW_INTERVAL_DAYS,
   VOCABULARY_SESSION_SIZE,
 } from "./const/vocabulary"
+export { XP_BREAKDOWN_KINDS, XP_RULES } from "./const/xp"
 export { findMisleadingChoiceIndexes, isQuestionNeedingReview } from "./rules/admin-stats"
 export { isAttemptStatus, isWordLookupSource } from "./rules/attempt"
 export { isAudioStatus } from "./rules/audio"
@@ -77,6 +78,14 @@ export { isQuestionType } from "./rules/question"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export { isTagColor, selectTagColor } from "./rules/tag"
 export { isVocabularyCardDue, isVocabularyGrade, normalizeVocabularyLemma, scheduleVocabularyReview } from "./rules/vocabulary"
+export {
+  calculateReadingAttemptXp,
+  calculateUnitCompletionXp,
+  calculateVocabularyReviewXp,
+  calculateXpTotal,
+  createEmptyXpAward,
+  mergeXpAwards,
+} from "./rules/xp"
 export type { Admin } from "./types/admin"
 export type { AdminPassageStatsSort, AdminStatsPeriod } from "./types/admin-stats"
 export type { AdminUserSort } from "./types/admin-user"
@@ -115,3 +124,4 @@ export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"
 export type { VocabularyCard, VocabularyGrade, VocabularyReview, VocabularySchedule } from "./types/vocabulary"
+export type { ReadingSubmissionCounts, XpAward, XpBreakdownItem, XpBreakdownKind, XpSourceCounts } from "./types/xp"

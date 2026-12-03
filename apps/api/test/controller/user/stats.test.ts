@@ -143,6 +143,10 @@ describe("GET /api/user/stats", () => {
           { accuracy_percent: null, correct_count: 0, question_count: 0, type: "purpose" },
         ],
         weakest_question_type: "detail",
+        /**
+         * 昨日の挑戦が初めて（10 + 5 × 3）、今日の挑戦は解き直し（5 + 2 × 2）
+         */
+        xp: { this_week: 9 + (yesterday >= weekStart ? 25 : 0), total: 34 },
       })
     })
 
@@ -177,6 +181,37 @@ describe("GET /api/user/stats", () => {
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 90 })
     })
 
+    it("XP は、問題ごとに最初の提出を初めて・残りを解き直しに、単語帳の答えを 1 枚 1 として数え、今週（月曜〜日曜）の分は study_date で絞る（週の境目）", async () => {
+      const { token, user } = await createTestUser()
+      const today = formatToday("Asia/Tokyo")
+      const weekStart = getWeekRange(today).start
+      const lastSunday = addDaysToDate(weekStart, -1)
+      const first = await insertGeneratedPassage({ publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published", title: "Synchronizing with Effects" })
+      const second = await insertGeneratedPassage({ publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published", title: "Pod Lifecycle" })
+      const firstBase = { passageId: first.passage.id, questionIds: first.questions.map((question) => question.id), userId: user.id }
+      /**
+       * 先週の日曜に初めて（10 + 5 × 2 = 20。累計だけ）、今週の月曜に解き直し（5 + 2 × 3 = 11）、今日に別の問題を初めて（10 + 5 × 1 = 15）
+       */
+      await createSubmittedAttempt({ ...firstBase, correctness: [true, true, false], studyDate: lastSunday })
+      await createSubmittedAttempt({ ...firstBase, correctness: [true, true, true], studyDate: weekStart })
+      await createSubmittedAttempt({
+        correctness: [true, false, false],
+        passageId: second.passage.id,
+        questionIds: second.questions.map((question) => question.id),
+        studyDate: today,
+        userId: user.id,
+      })
+      const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+      for (const studyDate of [lastSunday, today, today]) {
+        await insertVocabularyReview(user.id, card.id, { studyDate })
+      }
+
+      const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.xp).toEqual({ this_week: 11 + 15 + 2, total: 20 + 11 + 15 + 1 + 2 })
+    })
+
     it("まだ 1 問も解いていなければ、累計 0・正答率 null・目標 null・最近の挑戦なしで 200", async () => {
       const { token } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
@@ -193,6 +228,7 @@ describe("GET /api/user/stats", () => {
         totals: { accuracy_percent: null, attempt_count: 0, correct_count: 0, passage_count: 0, question_count: 0, study_seconds: 0 },
         type_accuracy: expect.any(Array),
         weakest_question_type: null,
+        xp: { this_week: 0, total: 0 },
       })
       expect(res.body.streak.recent_days).toHaveLength(14)
       expect(res.body.type_accuracy).toHaveLength(5)

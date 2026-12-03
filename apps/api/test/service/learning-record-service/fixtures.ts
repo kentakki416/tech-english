@@ -31,8 +31,16 @@ export const createMockUserRepository = () => ({
  * 既定は挑戦が 0 件のときの値を返す
  */
 export const createMockLearningRecordRepository = () => ({
+  countXpActivities: vi.fn<LearningRecordRepository["countXpActivities"]>().mockResolvedValue({
+    readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+    readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+    vocabularyReviewCount: 0,
+  }),
+  findReadingSubmissionFacts: vi.fn<LearningRecordRepository["findReadingSubmissionFacts"]>().mockResolvedValue(null),
   findStudyDates: vi.fn<LearningRecordRepository["findStudyDates"]>().mockResolvedValue([]),
   findSubmittedAttempts: vi.fn<LearningRecordRepository["findSubmittedAttempts"]>().mockResolvedValue([]),
+  findVocabularyReviewFacts: vi.fn<LearningRecordRepository["findVocabularyReviewFacts"]>().mockResolvedValue(null),
+  hasActivityBefore: vi.fn<LearningRecordRepository["hasActivityBefore"]>().mockResolvedValue(false),
   summarizeAccuracyByQuestionType: vi.fn<LearningRecordRepository["summarizeAccuracyByQuestionType"]>().mockResolvedValue([]),
   summarizeByDate: vi.fn<LearningRecordRepository["summarizeByDate"]>().mockResolvedValue([]),
   summarizeNoAssistAccuracy: vi

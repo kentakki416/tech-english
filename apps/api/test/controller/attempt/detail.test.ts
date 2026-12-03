@@ -1,20 +1,24 @@
 import request from "supertest"
 
 import { eq, questions as questionsTable, readingAttempts } from "@repo/db"
+import { addDaysToDate } from "@repo/domain"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
+import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
+import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
@@ -29,13 +33,24 @@ app.use(
 app.use(
   "/api/attempt",
   attemptRouter({
-    detail: new AttemptDetailController(passageRepository, readingAttemptRepository),
-    submit: new AttemptSubmitController(passageRepository, readingAttemptRepository, transactionRunner, userRepository),
+    detail: new AttemptDetailController(learningRecordRepository, passageRepository, readingAttemptRepository, userRepository),
+    submit: new AttemptSubmitController(
+      learningRecordRepository,
+      passageRepository,
+      readingAttemptRepository,
+      transactionRunner,
+      userRepository,
+    ),
   }),
 )
 attachUnhandledExceptionHandler(app)
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * その時点のタイムゾーンでの日付（YYYY-MM-DD。sv-SE の日付の書式は ISO 8601 と同じ）
+ */
+const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
 const insertPublishedGeneratedPassage = async () =>
   insertGeneratedPassage({ publishedAt: new Date("2026-10-12T03:00:00.000Z"), status: "published" })
@@ -67,6 +82,7 @@ describe("GET /api/attempt/:id", () => {
       expect(started.status).toBe(201)
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ ...started.body, server_now: expect.any(String) })
+      expect(res.body).not.toHaveProperty("rewards")
     })
 
     it("開始から 24 時間たった挑戦中は expired に更新して期限切れの形を返す（境界値）", async () => {
@@ -120,6 +136,16 @@ describe("GET /api/attempt/:id", () => {
       expect(res.status).toBe(200)
       expect(res.body).toEqual(submitted.body)
       expect(res.body).toMatchObject({ correct_count: 1, listened_block_count: 2, status: "submitted", words_per_minute: null })
+      expect(res.body.rewards).toEqual({
+        streak: { current: 1, is_first_of_day: true },
+        xp: {
+          breakdown: [
+            { amount: 10, count: 1, kind: "reading_first_submission" },
+            { amount: 5, count: 1, kind: "reading_correct_answers" },
+          ],
+          earned: 15,
+        },
+      })
       expect(res.body.glossary.map((entry: { id: number }) => entry.id)).toEqual(glossary.map((entry) => entry.id))
       expect(started.body.glossary.map((entry: { id: number }) => entry.id)).not.toContain(glossary[1]?.id)
     })
@@ -162,6 +188,42 @@ describe("GET /api/attempt/:id", () => {
         { correct_choice_index: 2, is_answer_key_changed: false, is_correct: false, selected_choice_index: null },
         { correct_choice_index: 2, is_answer_key_changed: true, is_correct: true, selected_choice_index: 1 },
       ])
+    })
+
+    it("提出済みの挑戦の rewards は開いた日に関わらず記録から求める。前の日の初めての提出はその日の最初と言わず、今日の解き直しは解き直しの XP", async () => {
+      const { passage, questions } = await insertPublishedGeneratedPassage()
+      const { token, user } = await createTestUser()
+      const today = formatToday("Asia/Tokyo")
+      const yesterday = addDaysToDate(today, -1)
+      const base = { passageId: passage.id, questionIds: questions.map((question) => question.id), userId: user.id }
+      const yesterdayAttempt = await createSubmittedAttempt({ ...base, correctness: [true, true, false], studyDate: yesterday })
+      const todayAttempt = await createSubmittedAttempt({ ...base, correctness: [true, true, true], studyDate: today })
+
+      const yesterdayRes = await request(app).get(`/api/attempt/${yesterdayAttempt.id}`).set("Authorization", `Bearer ${token}`)
+      const todayRes = await request(app).get(`/api/attempt/${todayAttempt.id}`).set("Authorization", `Bearer ${token}`)
+
+      expect(yesterdayRes.status).toBe(200)
+      expect(yesterdayRes.body.rewards).toEqual({
+        streak: { current: 2, is_first_of_day: false },
+        xp: {
+          breakdown: [
+            { amount: 10, count: 1, kind: "reading_first_submission" },
+            { amount: 10, count: 2, kind: "reading_correct_answers" },
+          ],
+          earned: 20,
+        },
+      })
+      expect(todayRes.status).toBe(200)
+      expect(todayRes.body.rewards).toEqual({
+        streak: { current: 2, is_first_of_day: true },
+        xp: {
+          breakdown: [
+            { amount: 5, count: 1, kind: "reading_repeat_submission" },
+            { amount: 6, count: 3, kind: "reading_correct_answers" },
+          ],
+          earned: 11,
+        },
+      })
     })
 
     it("期限切れの挑戦は期限切れの形を返す", async () => {

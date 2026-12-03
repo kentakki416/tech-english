@@ -5,13 +5,20 @@ import { submitAttemptPathParamSchema, submitAttemptRequestSchema, submitAttempt
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { PassageRepository, ReadingAttemptRepository, TransactionRunner, UserRepository } from "../../repository"
+import {
+  LearningRecordRepository,
+  PassageRepository,
+  ReadingAttemptRepository,
+  TransactionRunner,
+  UserRepository,
+} from "../../repository"
 import * as service from "../../service"
 
 import { convertSubmittedAttemptToResponse } from "./mapper"
 
 export class AttemptSubmitController {
   constructor(
+    private _learningRecordRepository: LearningRecordRepository,
     private _passageRepository: PassageRepository,
     private _readingAttemptRepository: ReadingAttemptRepository,
     private _transactionRunner: TransactionRunner,
@@ -21,6 +28,7 @@ export class AttemptSubmitController {
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(submitAttemptPathParamSchema, req.params)
     const body = parseRequest(submitAttemptRequestSchema, req.body)
+    const now = new Date()
 
     const result = await service.attempt.submitAttempt(
       {
@@ -31,7 +39,7 @@ export class AttemptSubmitController {
         })),
         attemptId: id,
         listenedBlockCount: body.listened_block_count,
-        now: new Date(),
+        now,
         translatedBlockCount: body.translated_block_count,
         translatedQuestionCount: body.translated_question_count,
         userId: req.userId!,
@@ -54,7 +62,17 @@ export class AttemptSubmitController {
       return sendError(req, res, result.error)
     }
 
-    const response = parseResponse(submitAttemptResponseSchema, convertSubmittedAttemptToResponse(result.value))
+    const rewards = await service.learningActivity.getLearningActivityRewards(
+      req.userId!,
+      { attemptId: result.value.id, kind: "reading_submission" },
+      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      { now },
+    )
+    if (!rewards.ok) {
+      return sendError(req, res, rewards.error)
+    }
+
+    const response = parseResponse(submitAttemptResponseSchema, convertSubmittedAttemptToResponse(result.value, rewards.value))
     return res.status(200).json(response)
   }
 }

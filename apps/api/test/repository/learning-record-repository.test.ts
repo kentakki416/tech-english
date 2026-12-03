@@ -405,3 +405,248 @@ describe("LearningRecordRepository", () => {
     })
   })
 })
+
+describe("LearningRecordRepository の XP の元の数", () => {
+  const RANGE = { from: "2026-10-05", to: "2026-10-11" }
+
+  const ZERO_COUNTS = {
+    readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+    readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+    vocabularyReviewCount: 0,
+  }
+
+  describe("countXpActivities", () => {
+    describe("正常系", () => {
+      it("問題ごとに submitted_at が一番早い提出を初めて、残りを解き直しに数え、正解の合計を分ける。単語帳は答えの数", async () => {
+        const passage = await insertPassageWithQuestions()
+        const otherPassage = await insertPassageWithQuestions("Pod Lifecycle")
+        const user = await insertAttemptUser()
+        /**
+         * id の順と submitted_at の順を逆にして、id ではなく submitted_at で初めてを決めることを確かめる
+         */
+        await createSubmittedAttempt({ correctness: [false, false, false], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-08", userId: user.id })
+        await createSubmittedAttempt({ correctness: [true, true, true], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
+        await createSubmittedAttempt({ correctness: [true, false, true], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-06", userId: user.id })
+        await createSubmittedAttempt({ correctness: [true, true, false], passageId: otherPassage.id, questionIds: otherPassage.questionIds, studyDate: "2026-10-07", userId: user.id })
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        for (const studyDate of ["2026-10-06", "2026-10-07", "2026-10-07"]) {
+          await insertVocabularyReview(user.id, card.id, { studyDate })
+        }
+
+        expect(await learningRecordRepository.countXpActivities(user.id)).toEqual({
+          readingFirstSubmissions: { correctCount: 4, submissionCount: 2 },
+          readingRepeatSubmissions: { correctCount: 3, submissionCount: 2 },
+          vocabularyReviewCount: 3,
+        })
+      })
+
+      it("submitted_at が同じなら id の小さい方を初めてに数える", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        const submittedAt = at("2026-10-07T03:00:00.000Z")
+        await createSubmittedAttempt({ correctness: [true, true, true], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", submittedAt, userId: user.id })
+        await createSubmittedAttempt({ correctness: [true, false, false], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", submittedAt, userId: user.id })
+
+        expect(await learningRecordRepository.countXpActivities(user.id)).toEqual({
+          readingFirstSubmissions: { correctCount: 3, submissionCount: 1 },
+          readingRepeatSubmissions: { correctCount: 1, submissionCount: 1 },
+          vocabularyReviewCount: 0,
+        })
+      })
+
+      it("範囲を渡すと study_date で絞る。範囲の初日と最終日を含み、前日と翌日を含まない。範囲の前に初めて解いた問題の範囲の中の提出は解き直し（境界値）", async () => {
+        const passage = await insertPassageWithQuestions()
+        const otherPassage = await insertPassageWithQuestions("Pod Lifecycle")
+        const user = await insertAttemptUser()
+        for (const studyDate of ["2026-10-04", "2026-10-05", "2026-10-11", "2026-10-12"]) {
+          await createSubmittedAttempt({ correctness: [true, false, false], passageId: passage.id, questionIds: passage.questionIds, studyDate, userId: user.id })
+        }
+        await createSubmittedAttempt({ correctness: [true, true, false], passageId: otherPassage.id, questionIds: otherPassage.questionIds, studyDate: "2026-10-11", userId: user.id })
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        for (const studyDate of ["2026-10-04", "2026-10-05", "2026-10-11", "2026-10-12"]) {
+          await insertVocabularyReview(user.id, card.id, { studyDate })
+        }
+
+        expect(await learningRecordRepository.countXpActivities(user.id, RANGE)).toEqual({
+          readingFirstSubmissions: { correctCount: 2, submissionCount: 1 },
+          readingRepeatSubmissions: { correctCount: 2, submissionCount: 2 },
+          vocabularyReviewCount: 2,
+        })
+      })
+
+      it("primary から読んでも同じ結果", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
+
+        expect(await learningRecordRepository.countXpActivities(user.id, undefined, { fromPrimary: true })).toEqual({
+          ...ZERO_COUNTS,
+          readingFirstSubmissions: { correctCount: 3, submissionCount: 1 },
+        })
+      })
+    })
+
+    describe("異常系", () => {
+      it("挑戦中・期限切れの挑戦と、他のユーザーの挑戦・答えは数えない", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        const otherUser = await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-07")
+        const otherCard = await insertVocabularyCard(otherUser.id, { lemma: "opt out of" })
+        await insertVocabularyReview(otherUser.id, otherCard.id, { studyDate: "2026-10-07" })
+
+        expect(await learningRecordRepository.countXpActivities(user.id)).toEqual(ZERO_COUNTS)
+        expect(await learningRecordRepository.countXpActivities(user.id, RANGE)).toEqual(ZERO_COUNTS)
+      })
+
+      it("何も無ければ全部 0", async () => {
+        const user = await insertAttemptUser()
+
+        expect(await learningRecordRepository.countXpActivities(user.id)).toEqual(ZERO_COUNTS)
+      })
+    })
+  })
+
+  describe("findReadingSubmissionFacts", () => {
+    describe("正常系", () => {
+      it("問題の最初の提出は初めて、後の提出は初めてでない。正解の数・学習した日・提出の時刻を返す", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        const first = await createSubmittedAttempt({ correctness: [true, false, true], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-06", userId: user.id })
+        const second = await createSubmittedAttempt({ correctness: [true, true, true], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
+
+        expect(await learningRecordRepository.findReadingSubmissionFacts(user.id, first.id)).toEqual({
+          correctCount: 2,
+          isFirstSubmission: true,
+          studyDate: "2026-10-06",
+          submittedAt: at("2026-10-06T03:00:00.000Z"),
+        })
+        expect(await learningRecordRepository.findReadingSubmissionFacts(user.id, second.id, { fromPrimary: true })).toEqual({
+          correctCount: 3,
+          isFirstSubmission: false,
+          studyDate: "2026-10-07",
+          submittedAt: at("2026-10-07T03:00:00.000Z"),
+        })
+      })
+
+      it("submitted_at が同じなら id の小さい方が初めて（countXpActivities と同じ順）", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        const submittedAt = at("2026-10-07T03:00:00.000Z")
+        const first = await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", submittedAt, userId: user.id })
+        const second = await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", submittedAt, userId: user.id })
+
+        expect((await learningRecordRepository.findReadingSubmissionFacts(user.id, first.id))?.isFirstSubmission).toBe(true)
+        expect((await learningRecordRepository.findReadingSubmissionFacts(user.id, second.id))?.isFirstSubmission).toBe(false)
+      })
+
+      it("同じ問題の挑戦中・期限切れの挑戦と、他のユーザーの先の提出があっても初めて", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-06")
+        const attempt = await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
+
+        expect((await learningRecordRepository.findReadingSubmissionFacts(user.id, attempt.id))?.isFirstSubmission).toBe(true)
+      })
+    })
+
+    describe("異常系", () => {
+      it("挑戦中の挑戦・他のユーザーの挑戦・無い ID は null", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        const otherUser = await insertAttemptUser()
+        const inProgress = await insertReadingAttempt(passage.id, { userId: user.id })
+        const othersAttempt = await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: otherUser.id })
+
+        expect(await learningRecordRepository.findReadingSubmissionFacts(user.id, inProgress.id)).toBeNull()
+        expect(await learningRecordRepository.findReadingSubmissionFacts(user.id, othersAttempt.id)).toBeNull()
+        expect(await learningRecordRepository.findReadingSubmissionFacts(user.id, othersAttempt.id + 1000)).toBeNull()
+      })
+    })
+  })
+
+  describe("findVocabularyReviewFacts", () => {
+    describe("正常系", () => {
+      it("client_review_id で行の ID・学習した日・作った時刻を返す", async () => {
+        const user = await insertAttemptUser()
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        const review = await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-07", createdAt: at("2026-10-07T03:00:00.000Z") })
+
+        expect(await learningRecordRepository.findVocabularyReviewFacts(user.id, review.clientReviewId, { fromPrimary: true })).toEqual({
+          reviewId: review.id,
+          studyDate: "2026-10-07",
+          createdAt: at("2026-10-07T03:00:00.000Z"),
+        })
+      })
+    })
+
+    describe("異常系", () => {
+      it("他のユーザーの同じ client_review_id の答えは返さず、無ければ null", async () => {
+        const user = await insertAttemptUser()
+        const otherUser = await insertAttemptUser()
+        const otherCard = await insertVocabularyCard(otherUser.id, { lemma: "opt out of" })
+        const othersReview = await insertVocabularyReview(otherUser.id, otherCard.id)
+
+        expect(await learningRecordRepository.findVocabularyReviewFacts(user.id, othersReview.clientReviewId)).toBeNull()
+        expect(await learningRecordRepository.findVocabularyReviewFacts(user.id, crypto.randomUUID())).toBeNull()
+      })
+    })
+  })
+
+  describe("hasActivityBefore", () => {
+    const STUDY_DATE = "2026-10-07"
+    const BEFORE = at("2026-10-07T03:00:00.000Z")
+
+    describe("正常系", () => {
+      it("同じ日のより前の提出があれば true", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: STUDY_DATE, submittedAt: at("2026-10-07T02:59:59.999Z"), userId: user.id })
+
+        expect(await learningRecordRepository.hasActivityBefore(user.id, { before: BEFORE, studyDate: STUDY_DATE })).toBe(true)
+      })
+
+      it("同じ日のより前の単語帳の答えがあれば true", async () => {
+        const user = await insertAttemptUser()
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        await insertVocabularyReview(user.id, card.id, { studyDate: STUDY_DATE, createdAt: at("2026-10-07T02:59:59.999Z") })
+
+        expect(await learningRecordRepository.hasActivityBefore(user.id, { before: BEFORE, studyDate: STUDY_DATE }, { fromPrimary: true })).toBe(true)
+      })
+    })
+
+    describe("異常系", () => {
+      it("前日の活動・同じ時刻の活動（その活動自身）・同じ日の後の活動・他のユーザーの活動・挑戦中の挑戦だけなら false（境界値）", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        const otherUser = await insertAttemptUser()
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-06", submittedAt: at("2026-10-06T03:00:00.000Z"), userId: user.id })
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: STUDY_DATE, submittedAt: BEFORE, userId: user.id })
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: STUDY_DATE, submittedAt: at("2026-10-07T03:00:00.001Z"), userId: user.id })
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: STUDY_DATE, submittedAt: at("2026-10-07T01:00:00.000Z"), userId: otherUser.id })
+        await insertReadingAttempt(passage.id, { startedAt: at("2026-10-07T01:00:00.000Z"), userId: user.id })
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-06", createdAt: at("2026-10-06T03:00:00.000Z") })
+        await insertVocabularyReview(user.id, card.id, { studyDate: STUDY_DATE, createdAt: BEFORE })
+        await insertVocabularyReview(user.id, card.id, { studyDate: STUDY_DATE, createdAt: at("2026-10-07T04:00:00.000Z") })
+        const otherCard = await insertVocabularyCard(otherUser.id, { lemma: "opt out of" })
+        await insertVocabularyReview(otherUser.id, otherCard.id, { studyDate: STUDY_DATE, createdAt: at("2026-10-07T01:00:00.000Z") })
+
+        expect(await learningRecordRepository.hasActivityBefore(user.id, { before: BEFORE, studyDate: STUDY_DATE })).toBe(false)
+      })
+    })
+  })
+
+  describe("findStudyDates", () => {
+    describe("正常系", () => {
+      it("primary から読んでも同じ結果", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-06" })
+
+        expect(await learningRecordRepository.findStudyDates(user.id, { fromPrimary: true })).toEqual(["2026-10-06", "2026-10-07"])
+      })
+    })
+  })
+})
