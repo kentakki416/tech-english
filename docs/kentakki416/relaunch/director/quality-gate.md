@@ -66,7 +66,7 @@ flowchart TD
 
 | # | 対象 | 必須 / 推奨 | 合格の基準 | 確かめ方 |
 | --- | --- | --- | --- | --- |
-| B0 | 全部 | 必須 | step の設計書（`design-feature` / `design-step` skill で作った `docs/kentakki416/tasks/{feature}/tasks/step*.md`）があり、PR がその step を実装している。ルートの `CLAUDE.md` の「実装前に必ず設計書を作る」による。M1-1（#161）と M1-4（#160）は設計書の代わりに relaunch の文書と `decisions.md` で進めた例外で、M1-2 から先は設計書を求める。設定・lint・文書だけを直す PR（`decisions.md` の D14・D16 など）は対象外で、`decisions.md` の該当の行を本文に書けばよい | `kentakki416` ブランチの `docs/kentakki416/tasks/` |
+| B0 | 全部 | 必須 | step の設計書（`design-feature` / `design-step` skill で作った `docs/kentakki416/tasks/{feature}/tasks/step*.md`）があり、PR がその step を実装している。ルートの `CLAUDE.md` の「実装前に必ず設計書を作る」による。M1-1（#161）と M1-4（#160）は設計書の代わりに relaunch の文書と `decisions.md` で進めた例外で、M1-2 から先は設計書を求める。設定・lint・文書だけを直す PR（`decisions.md` の D14・D16 など）は対象外で、`decisions.md` の該当の行を本文に書けばよい。`decisions.md` で範囲と完了条件を決めた小さな UI の直し（1〜2 画面・数十行。D41 の M1-11・M1-12 など）も同じ扱いにする | `kentakki416` ブランチの `docs/kentakki416/tasks/` |
 | B1 | 全部 | 必須 | step の「完了条件」のすべてに、本文で ✅ と証跡（スクリーンショット・テストの名前・コマンドの出力）が付いている | 本文の「完了条件の確認」 |
 | B2 | 全部 | 必須 | [product-requirements.md](./product-requirements.md) の該当の要件（画面の区画・規則・判断の記録）と食い違いが無い | ディレクタが要件の表と画面を照らす |
 | B3 | 全部 | 必須 | step の設計書と実装が食い違うときは、設計書を先に直してある（`kentakki416` ブランチ） | 設計書の差分 |
