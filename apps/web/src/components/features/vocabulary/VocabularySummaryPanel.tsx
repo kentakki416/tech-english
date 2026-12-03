@@ -1,6 +1,7 @@
 import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
 import { ButtonLink } from "@/components/ui/Button"
+import { Lumi } from "@/components/ui/Lumi"
 import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
@@ -43,14 +44,17 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
 
   if (!hasAnyWord) {
     return (
-      <section className="mt-8 rounded-xl border border-line bg-surface px-6 py-6">
-        <h2 className="text-base font-semibold text-fg">まだ単語がありません</h2>
-        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-          問題を解くと、読んだ本文の単語と調べた単語がここに並びます。
-          <br />
-          解答中に単語をタップして意味を調べると、その単語から先に出ます。
-        </p>
-        <ButtonLink className="mt-5" href="/passages">問題一覧へ</ButtonLink>
+      <section className="mt-8 flex flex-col items-center gap-6 rounded-xl border border-primary/40 bg-primary-wash px-6 py-6 text-center sm:flex-row sm:text-left">
+        <Lumi pose="read" size={120} />
+        <div>
+          <h2 className="text-base font-semibold text-fg">まだ単語がありません</h2>
+          <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+            問題を解くと、読んだ本文の単語と調べた単語がここに並びます。
+            <br />
+            解答中に単語をタップして意味を調べると、その単語から先に出ます。
+          </p>
+          <ButtonLink className="mt-5" href="/passages">問題一覧へ</ButtonLink>
+        </div>
       </section>
     )
   }
