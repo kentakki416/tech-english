@@ -3,15 +3,17 @@ import userEvent from "@testing-library/user-event"
 
 import { AvatarMenu } from "@/components/features/navigation/AvatarMenu"
 
-const { logoutAction } = vi.hoisted(() => ({ logoutAction: vi.fn() }))
+const { logoutAction, pathname } = vi.hoisted(() => ({ logoutAction: vi.fn(), pathname: { current: "/vocabulary" } }))
 
 vi.mock("@/features/auth/auth.actions", () => ({ logoutAction }))
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }))
 
 const renderMenu = () => render(<AvatarMenu avatarUrl={null} name="Alice" placement="bottom" />)
 
 describe("AvatarMenu", () => {
   beforeEach(() => {
     logoutAction.mockReset()
+    pathname.current = "/vocabulary"
   })
 
   describe("正常系", () => {
@@ -115,6 +117,23 @@ describe("AvatarMenu", () => {
 
       expect(screen.queryByRole("menu")).toBeNull()
       expect(outside).toBe(document.activeElement)
+    })
+
+    it("開いたままページが移ると（ブラウザの戻るなど）閉じ、Tab はメニューの外へ移る", async () => {
+      const user = userEvent.setup()
+      const { rerender } = renderMenu()
+      const button = screen.getByRole("button", { name: "アカウントのメニュー" })
+      await user.click(button)
+      expect(screen.getByRole("menuitem", { name: "設定" })).toBe(document.activeElement)
+
+      pathname.current = "/passages"
+      rerender(<AvatarMenu avatarUrl={null} name="Alice" placement="bottom" />)
+
+      expect(screen.queryByRole("menu")).toBeNull()
+      expect(button.getAttribute("aria-expanded")).toBe("false")
+      expect(document.activeElement).toBe(document.body)
+      await user.tab()
+      expect(button).toBe(document.activeElement)
     })
 
     it("メニューの中の押せない所（名前）を押した後も、Tab で項目に戻り、Esc で閉じる", async () => {

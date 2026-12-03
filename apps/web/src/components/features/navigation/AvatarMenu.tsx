@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 
@@ -51,10 +52,20 @@ function LogoutMenuItem() {
  * 開くと最初の項目にフォーカスする。Esc で閉じたときはアバターにフォーカスを戻し、外を押して閉じたときはフォーカスを動かさない
  */
 export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string | null, name: string | null, placement: PopoverPlacement }) {
+  const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
+  const [previousPathname, setPreviousPathname] = useState(pathname)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
+
+  /**
+   * ブラウザの戻る・進むのようにメニューの外の操作でページが移ったときも閉じる。開いたままだと、移った先でも Tab がメニューの中を回り続ける
+   */
+  if (previousPathname !== pathname) {
+    setPreviousPathname(pathname)
+    setIsOpen(false)
+  }
 
   useEffect(() => {
     if (!isOpen) return

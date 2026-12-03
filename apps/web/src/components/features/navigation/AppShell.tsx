@@ -3,15 +3,7 @@ import { Suspense } from "react"
 import { Wordmark } from "@/components/ui/Wordmark"
 
 import { NavLinks } from "./NavLinks"
-import { NavStatus } from "./NavStatus"
-
-/**
- * 取得の間は、取得後と同じ大きさの空の場所を置き、ナビの中の物を動かさない。
- * サイドバーの高さは、1024px 未満は連続学習日数（24px）・間（12px）・アバター（44px）を縦に、1024px 以上は横に並べた高さ
- */
-const SIDE_STATUS_PLACEHOLDER = <div aria-hidden className="h-20 lg:h-11" />
-
-const TOP_STATUS_PLACEHOLDER = <div aria-hidden className="h-11 w-28" />
+import { NavStatus, NavStatusPlaceholder } from "./NavStatus"
 
 /**
  * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブ。
@@ -33,7 +25,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <NavLinks layout="side" />
         </nav>
         <div className="mt-3 shrink-0">
-          <Suspense fallback={SIDE_STATUS_PLACEHOLDER}>
+          <Suspense fallback={<NavStatusPlaceholder layout="side" />}>
             <NavStatus layout="side" />
           </Suspense>
         </div>
@@ -41,7 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 flex h-(--nav-bar-h) items-center gap-3 border-b border-line bg-canvas/70 px-4 backdrop-blur-md sm:hidden">
         <Wordmark />
         <div className="ml-auto">
-          <Suspense fallback={TOP_STATUS_PLACEHOLDER}>
+          <Suspense fallback={<NavStatusPlaceholder layout="top" />}>
             <NavStatus layout="top" />
           </Suspense>
         </div>
