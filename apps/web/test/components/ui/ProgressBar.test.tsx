@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react"
 
-import { convertProgressToPercent, ProgressBar } from "@/components/ui/ProgressBar"
+import { forTesting, ProgressBar } from "@/components/ui/ProgressBar"
+
+const { convertProgressToPercent } = forTesting
 
 describe("convertProgressToPercent", () => {
   describe("正常系", () => {

@@ -1,20 +1,22 @@
+import { defineClassNames } from "@/libs/class-names"
+
 type ProgressBarSize = "lg" | "md" | "sm"
 
-const TRACK_SIZE_CLASS: Record<ProgressBarSize, string> = {
+const TRACK_SIZE_CLASS: Record<ProgressBarSize, string> = defineClassNames({
   lg: "h-[18px]",
   md: "h-3.5",
   sm: "h-2",
-}
+})
 
 /**
  * md 以上は値の棒の上に光の筋を入れ、つやのある棒に見せる。sm は細すぎて筋が線にしか見えないので入れない
  */
-const SHINE_CLASS = "after:absolute after:inset-x-[7px] after:top-[3px] after:h-[3px] after:rounded-full after:bg-[rgb(255_255_255/0.45)]"
+const SHINE_CLASS = defineClassNames("after:absolute after:inset-x-[7px] after:top-[3px] after:h-[3px] after:rounded-full after:bg-[rgb(255_255_255/0.45)]")
 
 /**
  * 0〜1 の外の値は 0 か 100 に収める。数でない値（0 件で割った NaN など）と無限大は 0 にする
  */
-export const convertProgressToPercent = (value: number): number =>
+const convertProgressToPercent = (value: number): number =>
   Math.round(Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), 1) * 100)
 
 export function ProgressBar({
@@ -53,4 +55,8 @@ export function ProgressBar({
       />
     </div>
   )
+}
+
+export const forTesting = {
+  convertProgressToPercent,
 }

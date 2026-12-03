@@ -1,19 +1,21 @@
+import { defineClassNames } from "@/libs/class-names"
+
 export type DifficultyLevel = 1 | 2 | 3
 
 /**
  * 地は文字の色の 10%。15% では Hard の札が一覧の行のホバー（raised の地）で文字のコントラストが 4.5:1 を切る
  */
-const LEVEL_CLASS: Record<DifficultyLevel, string> = {
+const LEVEL_CLASS: Record<DifficultyLevel, string> = defineClassNames({
   1: "bg-level-easy/10 text-level-easy",
   2: "bg-level-normal/10 text-level-normal",
   3: "bg-level-hard/10 text-level-hard",
-}
+})
 
-const BAR_HEIGHT_CLASS: Record<DifficultyLevel, string> = {
+const BAR_HEIGHT_CLASS: Record<DifficultyLevel, string> = defineClassNames({
   1: "h-[5px]",
   2: "h-2",
   3: "h-[11px]",
-}
+})
 
 const LEVEL_STEPS = [1, 2, 3] as const satisfies readonly DifficultyLevel[]
 
