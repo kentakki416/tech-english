@@ -164,7 +164,7 @@ function SegmentList({
   return (
     <>
       {renderSegments(segments.slice(0, highlightStart), 0, reading)}
-      <mark className="rounded-sm bg-primary/20 px-0.5 text-fg ring-1 ring-focus/50">
+      <mark className="rounded-sm bg-primary/20 px-0.5 text-fg ring-1 ring-primary/50">
         {renderSegments(segments.slice(highlightStart, highlightEnd), highlightStart, reading)}
       </mark>
       {renderSegments(segments.slice(highlightEnd), highlightEnd, reading)}

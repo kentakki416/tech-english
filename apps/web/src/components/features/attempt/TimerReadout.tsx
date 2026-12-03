@@ -1,19 +1,22 @@
+import { useEffect, useRef } from "react"
+
 import { formatSeconds } from "@/libs/format"
 
-/**
- * 残り時間の状態。残りが制限時間の 20% 以下で warning、0 未満で overtime（0 になっても止めずに超過を数える）
- */
-export type TimerPhase = "normal" | "overtime" | "warning"
-
-const WARNING_RATIO = 0.2
-
-export const determineTimerPhase = (remainingSeconds: number, timeLimitSeconds: number): TimerPhase =>
-  remainingSeconds < 0 ? "overtime" : remainingSeconds <= timeLimitSeconds * WARNING_RATIO ? "warning" : "normal"
+import { determineTimerPhase, type TimerPhase } from "./timer-phase"
 
 const PHASE_TEXT_CLASS: Record<TimerPhase, string> = {
   normal: "text-fg",
   overtime: "text-wrong",
-  warning: "text-primary",
+  warning: "text-warning",
+}
+
+/**
+ * 色覚の型によっては段階の色を見分けにくいので、色だけで伝えず、数字の前の文字も段階ごとに変える
+ */
+const PHASE_LABEL: Record<TimerPhase, string> = {
+  normal: "残り",
+  overtime: "超過",
+  warning: "残りわずか",
 }
 
 /**
@@ -30,12 +33,28 @@ export function TimerReadout({
 }) {
   const phase = determineTimerPhase(remainingSeconds, timeLimitSeconds)
   const isOvertime = phase === "overtime"
+  const isWarning = phase === "warning"
+  const statusRef = useRef<HTMLSpanElement>(null)
+
+  /**
+   * 読み上げは、すでにある領域の中身が変わったときにだけ起きる。再開して最初から残りわずかのときも知らせるよう、領域を空で作ってから描いた後に文を入れる
+   */
+  useEffect(() => {
+    if (statusRef.current) statusRef.current.textContent = isWarning ? "残り時間がわずかです" : ""
+  }, [isWarning])
+
   return (
-    <div aria-live="off" className={`flex items-baseline gap-1.5 tabular-nums ${PHASE_TEXT_CLASS[phase]}`} role="timer">
-      <span className="text-[11px] text-fg-muted">{isOvertime ? "超過" : "残り"}</span>
-      <span className={`text-lg font-semibold tracking-tight ${isPending ? "invisible" : ""}`}>
-        {isOvertime ? `+${formatSeconds(-remainingSeconds)}` : formatSeconds(remainingSeconds)}
-      </span>
-    </div>
+    <>
+      <div aria-live="off" className={`flex items-baseline gap-1.5 tabular-nums ${PHASE_TEXT_CLASS[phase]}`} role="timer">
+        <span className="text-[11px] text-fg-muted">{PHASE_LABEL[phase]}</span>
+        <span className={`text-lg font-semibold tracking-tight ${isPending ? "invisible" : ""}`}>
+          {isOvertime ? `+${formatSeconds(-remainingSeconds)}` : formatSeconds(remainingSeconds)}
+        </span>
+      </div>
+      {/**
+        * タイマーは毎秒読み上げないよう aria-live を切っているので、残りわずかになったことだけを別に 1 回知らせる
+        */}
+      <span className="sr-only" ref={statusRef} role="status" />
+    </>
   )
 }

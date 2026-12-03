@@ -20,7 +20,7 @@ export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: Get
               <span
                 key={day.date}
                 className={`h-5 flex-1 rounded-[3px] ${day.has_studied ? "bg-primary" : "border border-line-strong"} ${
-                  day.has_studied && index === lastIndex ? "shadow-[0_0_10px_rgb(243_178_76/0.6)]" : ""
+                  day.has_studied && index === lastIndex ? "shadow-glow-primary-sm" : ""
                 }`}
               />
             ))}

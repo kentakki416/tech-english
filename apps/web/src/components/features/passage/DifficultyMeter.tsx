@@ -1,12 +1,18 @@
 import { DIFFICULTY_LABELS, DIFFICULTY_ORDER, type PassageDifficulty } from "./labels"
 
+const LEVEL_BAR_CLASS: Record<PassageDifficulty, string> = {
+  1: "bg-level-easy",
+  2: "bg-level-normal",
+  3: "bg-level-hard",
+}
+
 export function DifficultyMeter({ level, showLabel = true }: { level: PassageDifficulty, showLabel?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-fg-muted">
       <span aria-hidden className="flex items-end gap-0.5">
         {DIFFICULTY_ORDER.map(step => (
           <span
-            className={`w-1 rounded-sm ${step <= level ? "bg-primary" : "bg-line-strong"}`}
+            className={`w-1 rounded-sm ${step <= level ? LEVEL_BAR_CLASS[level] : "bg-line-strong"}`}
             key={step}
             style={{ height: `${6 + step * 3}px` }}
           />
