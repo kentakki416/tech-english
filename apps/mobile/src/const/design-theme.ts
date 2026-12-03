@@ -1,5 +1,5 @@
 /**
- * 本番の画面で使うデザイントークン（web の `globals.css` の @theme と同じ値）
+ * 本番の画面で使うデザイントークン（値は web の `globals.css` の @theme の琥珀のテーマのもの。web は黄緑のテーマで、mobile の作業を始めるときにそろえる）
  *
  * 日本語の UI は OS の標準書体を使い、英文（Literata）とコード（IBM Plex Mono）だけフォントを同梱する。
  */

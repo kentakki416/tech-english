@@ -86,7 +86,7 @@ export function PassageFilters({
             />
             <span
               aria-hidden
-              className="relative h-5 w-9 rounded-full bg-heat-0 ring-1 ring-line-strong transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-focus/60 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-fg after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-on-primary"
+              className="relative h-5 w-9 rounded-full bg-heat-0 ring-1 ring-line-control transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-focus/60 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-fg after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-on-primary"
             />
             未挑戦のみ
           </label>

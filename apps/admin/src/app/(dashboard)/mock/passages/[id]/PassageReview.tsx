@@ -243,9 +243,9 @@ export function PassageReview({ initialState }: { initialState: ReviewMockState 
             />
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-gray-100 px-6 py-3 text-theme-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
-            <span className="flex items-center gap-1.5"><span className="h-0.5 w-5 border-b-2 border-dotted border-[#f3b24c]" />用語集の語句</span>
-            <span className="flex items-center gap-1.5"><span className="h-0.5 w-5 border-b-2 border-dashed border-[#90c6f0]" />語義設問の対象（解答中は非表示）</span>
-            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm bg-[#f3b24c]/30 ring-1 ring-[#f3b24c]/60" />開いている設問の根拠</span>
+            <span className="flex items-center gap-1.5"><span className="flex rounded bg-[#111221] p-1"><span className="h-0.5 w-5 border-b-2 border-dotted border-[#cbe954]" /></span>用語集の語句</span>
+            <span className="flex items-center gap-1.5"><span className="flex rounded bg-[#111221] p-1"><span className="h-0.5 w-5 border-b-2 border-dashed border-[#90c6f0]" /></span>語義設問の対象（解答中は非表示）</span>
+            <span className="flex items-center gap-1.5"><span className="flex rounded bg-[#111221] p-1"><span className="h-3 w-5 rounded-sm bg-[#cbe954]/30 ring-1 ring-[#cbe954]/60" /></span>開いている設問の根拠</span>
           </div>
         </section>
 

@@ -44,7 +44,7 @@ export function SentenceText({
     <p className={`font-reading leading-relaxed ${className}`}>
       <InkText text={sentence.text.slice(0, sentence.highlight_start)} />
       <mark
-        className={`rounded-[2px] bg-transparent bg-[linear-gradient(transparent_52%,rgb(243_178_76/0.55)_52%)] px-0.5 text-ink ${
+        className={`rounded-[2px] bg-transparent bg-[linear-gradient(transparent_12%,var(--color-marker)_12%,var(--color-marker)_92%,transparent_92%)] px-0.5 text-ink ${
           isPlaying ? (isGlowInset ? "motion-safe:animate-highlight-glow-inset" : "motion-safe:animate-highlight-glow") : ""
         }`}
       >
