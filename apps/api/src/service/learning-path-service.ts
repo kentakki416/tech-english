@@ -10,9 +10,6 @@ export type LearningPathView = {
   progress: PathProgress
 }
 
-/**
- * 書き込まない
- */
 export const getLearningPath = async (
   userId: number,
   repo: { learningPathRepository: LearningPathRepository },

@@ -50,7 +50,7 @@ export type PathUnitProgress = {
 
 /**
  * currentTileStartedAt は定義の順で一番後ろの埋まったマスの完了の時刻。埋まったマスが無ければ null。
- * isCompleted は現在地が無い（鍵でないマスをすべて埋めた）
+ * isCompleted は現在地が無い（定義の順で一番後ろの埋まったマスより後に、鍵でないマスが無い。取り残しが残っていても true）
  */
 export type PathProgress = {
   currentTile: PathTileDefinition | null
