@@ -1,7 +1,8 @@
 name: Labeler
 
 on:
-  # actions/labeler の README は pull_request_target を勧めるが、公開リポジトリでは GitHub が既定で止める（Actions の event policy で許可が要る）ので使わない
+  # actions/labeler の README は pull_request_target を勧めるが、公開リポジトリでは GitHub が既定で止め、Actions の event policy で許可しないと動かない。
+  # リポジトリの設定なしで動くよう pull_request で起動する
   pull_request:
     types:
       - opened
