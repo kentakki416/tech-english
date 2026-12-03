@@ -49,12 +49,15 @@ Vitest。テストは DB・api・`.env.local` を使わない。分類（正常�
 | --- | --- | --- |
 | 純関数（表示のための計算・URL の組み立てなど） | `test/` の下に `src/` と同じ階層で `*.test.ts` | node |
 | コンポーネント | `test/` の下に `src/` と同じ階層で `*.test.tsx` | jsdom + Testing Library |
+| DOM（`window`・`localStorage`）を使うモジュールとフック | `src` が `.ts` でも `*.test.tsx` | jsdom + Testing Library |
 
 - **表示のための計算（ボードの並び・XP の内訳・予定の判定など）はコンポーネントに書かず、純関数に分けて `*.test.ts` でテストする**。コンポーネントのテストは、純関数では確かめられないこと（読み上げの名前・キーボードの操作など）だけにする
 - 表示の文字列を作る関数は、出力の文字列そのものを検証してよい（文言を assertion しない決まりは、エラーメッセージのためのもの）
 - コンポーネントは役割と名前（`getByRole` など）で探し、クラス名を assertion しない。色や見た目のクラスはトークンの置き換えで変わるため
 - `async` の Server Component は Vitest で描画できない。中の計算を純関数に分けてテストし、画面は `verify-web-page` skill で確かめる
 - `import "server-only"` を持つモジュールと `@/env` を読むモジュールも、そのままテストから読める（差し替えと env の値は `vitest.config.mts`）
+- `@repo/api-schema` は build した `dist` を読む。turbo を通さずに流す（`pnpm --filter web test`・`apps/web` で `pnpm test`）ときは、初めてと schema を変えた後に `pnpm --filter @repo/api-schema build` する（ルートの `pnpm test` は turbo が先に build する）
+- jsdom（`*.test.tsx`）は Node 20.19 以上で動く（20.18 以下は jsdom の依存の読み込みで `ERR_REQUIRE_ESM` になる）
 
 ## 動作確認（必須）
 

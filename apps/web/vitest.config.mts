@@ -37,6 +37,11 @@ export default defineConfig({
         extends: true,
         test: {
           environment: "jsdom",
+          /**
+           * Node 25 以降はグローバルに組み込みの localStorage を持ち、Vitest 4 はグローバルに既にある名前を jsdom から写さないので、
+           * `localStorage.setItem` が関数でなくなる。組み込みのものを切る。このフラグを知らない Node 20 には渡さない
+           */
+          execArgv: process.allowedNodeEnvironmentFlags.has("--no-experimental-webstorage") ? ["--no-experimental-webstorage"] : [],
           include: ["test/**/*.test.tsx"],
           name: "component",
         },
