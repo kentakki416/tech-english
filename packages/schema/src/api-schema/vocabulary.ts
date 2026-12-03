@@ -2,6 +2,8 @@ import { z } from "zod"
 
 import { VOCABULARY_GRADES, WORD_LOOKUP_SOURCES } from "@repo/domain"
 
+import { learningActivityRewardsSchema } from "./learning-activity"
+
 // ========================================================
 // GET /api/vocabulary/summary - 単語帳のトップの数
 // ========================================================
@@ -101,6 +103,7 @@ export type ReviewVocabularyCardRequest = z.infer<typeof reviewVocabularyCardReq
 export const reviewVocabularyCardResponseSchema = z.object({
   due_date: z.string().nullable(),
   lemma: z.string(),
+  rewards: learningActivityRewardsSchema,
   stage: z.number().int().min(0).max(4),
 })
 

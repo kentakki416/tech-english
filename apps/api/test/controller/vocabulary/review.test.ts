@@ -3,20 +3,25 @@ import request from "supertest"
 import { vocabularyCards, vocabularyReviews } from "@repo/db"
 import { addDaysToDate } from "@repo/domain"
 
+import { UserStatsController } from "../../../src/controller/user/stats"
 import { VocabularyReviewController } from "../../../src/controller/vocabulary/review"
 import { VocabularySessionController } from "../../../src/controller/vocabulary/session"
 import { VocabularySummaryController } from "../../../src/controller/vocabulary/summary"
 import { generateAccessToken } from "../../../src/lib/jwt"
+import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageAudioRepository } from "../../../src/repository/drizzle/passage-audio-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
+import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
+import { userRouter } from "../../../src/routes/user-router"
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
 const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
 
@@ -25,7 +30,7 @@ const app = createTestApp()
 app.use(
   "/api/vocabulary",
   vocabularyRouter({
-    review: new VocabularyReviewController(new DrizzleTransactionRunner(testDb), userRepository, vocabularyRepository),
+    review: new VocabularyReviewController(learningRecordRepository, new DrizzleTransactionRunner(testDb), userRepository, vocabularyRepository),
     /**
      * 発音の音声は使わない（AUDIO_PUBLIC_URL_BASE が無いのと同じ）
      */
@@ -39,7 +44,22 @@ app.use(
     summary: new VocabularySummaryController(userRepository, vocabularyRepository),
   }),
 )
+/**
+ * 答えを 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
+ */
+app.use(
+  "/api/user",
+  userRouter({ stats: new UserStatsController(learningRecordRepository, new DrizzleUserGoalRepository(testDb), userRepository) }),
+)
 attachUnhandledExceptionHandler(app)
+
+/**
+ * 今日の最初の学習で保存された 1 枚の答えの報酬（insertReadPassage の挑戦は今日より前の日）
+ */
+const FIRST_REVIEW_REWARDS = {
+  streak: { current: 1, is_first_of_day: true },
+  xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
+}
 
 const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
@@ -71,7 +91,7 @@ describe("POST /api/vocabulary/review", () => {
       const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ due_date: addDaysToDate(today, 3), lemma: "opt out of", stage: 1 })
+      expect(res.body).toEqual({ due_date: addDaysToDate(today, 3), lemma: "opt out of", rewards: FIRST_REVIEW_REWARDS, stage: 1 })
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ lemma: "opt out of", stage: 1, userId: user.id }])
       expect(await testDb.select().from(vocabularyReviews)).toMatchObject([{ activeSeconds: 8, stageBefore: null, studyDate: today, userId: user.id }])
     })
@@ -84,33 +104,42 @@ describe("POST /api/vocabulary/review", () => {
 
       const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ grade: "forgot" }))
 
-      expect(res.body).toEqual({ due_date: addDaysToDate(today, 1), lemma: "opt out of", stage: 0 })
+      expect(res.body).toEqual({ due_date: addDaysToDate(today, 1), lemma: "opt out of", rewards: FIRST_REVIEW_REWARDS, stage: 0 })
       expect(await testDb.select().from(vocabularyReviews)).toMatchObject([{ stageAfter: 0, stageBefore: 2 }])
     })
 
-    it("答えたカード（次に出す日が今日より後）に別の client_review_id でもう一度答えても、段階は変わらず答えは 1 行（戻るボタンで古い 1 回分を答え直したとき）", async () => {
+    it("答えたカード（次に出す日が今日より後）に別の client_review_id でもう一度答えても、段階は変わらず答えは 1 行で、XP は付かない（戻るボタンで古い 1 回分を答え直したとき）", async () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
       const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
 
       const second = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ grade: "forgot" }))
+      const stats = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(second.status).toBe(200)
-      expect(second.body).toEqual(first.body)
+      expect(second.body).toEqual({
+        ...first.body,
+        rewards: { streak: { current: 1, is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
+      })
+      expect(stats.body.xp).toMatchObject({ total: 25 + 1 })
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ stage: 1 }])
       expect(await testDb.$count(vocabularyReviews)).toBe(1)
     })
 
-    it("同じ client_review_id で 2 回送ると 2 回目も同じ状態が返り、段階は 1 つしか進まず答えは 1 行", async () => {
+    it("冪等: 同じ client_review_id で 2 回送ると 2 回目も同じ状態と報酬が返り、段階は 1 つしか進まず答えは 1 行で、XP の累計は 1 回分だけ増える", async () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
       const body = buildBody()
 
       const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body)
+      const afterFirst = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
       const second = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body)
+      const afterSecond = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(second.status).toBe(200)
       expect(second.body).toEqual(first.body)
+      expect(second.body.rewards).toEqual(FIRST_REVIEW_REWARDS)
+      expect(afterSecond.body.xp).toEqual(afterFirst.body.xp)
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ stage: 1 }])
       expect(await testDb.$count(vocabularyReviews)).toBe(1)
     })
@@ -128,6 +157,19 @@ describe("POST /api/vocabulary/review", () => {
       expect(responses.map((res) => res.status)).toEqual([200, 200])
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ stage: 1 }])
       expect(await testDb.$count(vocabularyReviews)).toBe(1)
+    })
+
+    it("同じ日の 2 枚目の答えはその日の最初ではない", async () => {
+      const { token, user } = await createTestUser()
+      await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      const today = formatToday(user.timezone)
+      await insertVocabularyCard(user.id, { dueDate: today, lemma: "escape hatch", stage: 1 })
+      await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ lemma: "escape hatch" }))
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards).toEqual({ ...FIRST_REVIEW_REWARDS, streak: { current: 1, is_first_of_day: false } })
     })
 
     it("見ていた秒数 999 は 200 で、60 秒で保存する", async () => {

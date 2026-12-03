@@ -8,6 +8,7 @@ import {
   DrizzleClient,
   eq,
   gte,
+  lt,
   lte,
   passages,
   questions,
@@ -22,9 +23,13 @@ import type {
   FindSubmittedAttemptsOptions,
   LearningRecordRepository,
   QuestionTypeAccuracyCount,
+  ReadingSubmissionFacts,
   StudyTotals,
   SubmittedAttempt,
+  VocabularyReviewFacts,
+  XpActivityCounts,
 } from "../learning-record-repository"
+import type { ReadOptions } from "../read-options"
 
 /**
  * そのユーザーの提出した挑戦だけに絞る条件（(user_id, study_date) の index が効く）
@@ -64,16 +69,103 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     this._db = db
   }
 
+  public async countXpActivities(
+    userId: number,
+    range?: { from: string; to: string },
+    options?: ReadOptions,
+  ): Promise<XpActivityCounts> {
+    const reader = this._resolveReader(options)
+    const ranked = reader.$with("ranked_submissions").as(
+      reader
+        .select({
+          correctCount: readingAttempts.correctCount,
+          studyDate: readingAttempts.studyDate,
+          submissionRank: sql<number>`row_number() over (partition by ${readingAttempts.passageId} order by ${readingAttempts.submittedAt}, ${readingAttempts.id})`.as("submission_rank"),
+        })
+        .from(readingAttempts)
+        .where(buildSubmittedCondition(userId)),
+    )
+    const isFirst = sql`${ranked.submissionRank} = 1`
+    const isRepeat = sql`${ranked.submissionRank} > 1`
+    const [[submissions], [reviews]] = await Promise.all([
+      reader
+        .with(ranked)
+        .select({
+          firstCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isFirst}), 0)`.mapWith(Number),
+          firstSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isFirst})`.mapWith(Number),
+          repeatCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isRepeat}), 0)`.mapWith(Number),
+          repeatSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isRepeat})`.mapWith(Number),
+        })
+        .from(ranked)
+        .where(range ? and(gte(ranked.studyDate, range.from), lte(ranked.studyDate, range.to)) : undefined),
+      reader
+        .select({ reviewCount: count() })
+        .from(vocabularyReviews)
+        .where(
+          and(
+            buildReviewCondition(userId),
+            range ? gte(vocabularyReviews.studyDate, range.from) : undefined,
+            range ? lte(vocabularyReviews.studyDate, range.to) : undefined,
+          ),
+        ),
+    ])
+    return {
+      readingFirstSubmissions: { correctCount: submissions.firstCorrectCount, submissionCount: submissions.firstSubmissionCount },
+      readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
+      vocabularyReviewCount: reviews.reviewCount,
+    }
+  }
+
+  /**
+   * 比べる相手の (submitted_at, id) は副問い合わせで引く。提出の時刻を Date のパラメータで渡すと、列を通らない Date を
+   * node-postgres がローカル時刻の文字列にし、タイムゾーン無しの列と比べたときに時差の分ずれるため
+   */
+  public async findReadingSubmissionFacts(
+    userId: number,
+    attemptId: number,
+    options?: ReadOptions,
+  ): Promise<ReadingSubmissionFacts | null> {
+    const reader = this._resolveReader(options)
+    const [attempt] = await reader
+      .select({
+        id: readingAttempts.id,
+        correctCount: readingAttempts.correctCount,
+        passageId: readingAttempts.passageId,
+        studyDate: readingAttempts.studyDate,
+        submittedAt: readingAttempts.submittedAt,
+      })
+      .from(readingAttempts)
+      .where(and(buildSubmittedCondition(userId), eq(readingAttempts.id, attemptId)))
+    if (!attempt) return null
+    const [earlier] = await reader
+      .select({ earlierCount: count() })
+      .from(readingAttempts)
+      .where(
+        and(
+          buildSubmittedCondition(userId),
+          eq(readingAttempts.passageId, attempt.passageId),
+          sql`(${readingAttempts.submittedAt}, ${readingAttempts.id}) < (SELECT target_attempt.submitted_at, target_attempt.id FROM reading_attempts AS target_attempt WHERE target_attempt.id = ${attempt.id})`,
+        ),
+      )
+    return {
+      correctCount: requireSubmittedValue(attempt.correctCount, "correct_count", attempt.id),
+      isFirstSubmission: earlier.earlierCount === 0,
+      studyDate: requireSubmittedValue(attempt.studyDate, "study_date", attempt.id),
+      submittedAt: requireSubmittedValue(attempt.submittedAt, "submitted_at", attempt.id),
+    }
+  }
+
   /**
    * 挑戦と単語帳の学習した日を別々に引き、和集合を日付の昇順にする
    */
-  public async findStudyDates(userId: number): Promise<string[]> {
+  public async findStudyDates(userId: number, options?: ReadOptions): Promise<string[]> {
+    const reader = this._resolveReader(options)
     const [attemptRows, reviewRows] = await Promise.all([
-      this._db
+      reader
         .selectDistinct({ studyDate: readingAttempts.studyDate })
         .from(readingAttempts)
         .where(buildSubmittedCondition(userId)),
-      this._db
+      reader
         .selectDistinct({ studyDate: vocabularyReviews.studyDate })
         .from(vocabularyReviews)
         .where(buildReviewCondition(userId)),
@@ -120,6 +212,55 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       translatedQuestionCount: attempt.translatedQuestionCount,
       wordLookupCount: attempt.wordLookupCount,
     }))
+  }
+
+  public async findVocabularyReviewFacts(
+    userId: number,
+    clientReviewId: string,
+    options?: ReadOptions,
+  ): Promise<VocabularyReviewFacts | null> {
+    const [row] = await this._resolveReader(options)
+      .select({
+        createdAt: vocabularyReviews.createdAt,
+        reviewId: vocabularyReviews.id,
+        studyDate: vocabularyReviews.studyDate,
+      })
+      .from(vocabularyReviews)
+      .where(and(buildReviewCondition(userId), eq(vocabularyReviews.clientReviewId, clientReviewId)))
+    return row ?? null
+  }
+
+  public async hasActivityBefore(
+    userId: number,
+    at: { before: Date; studyDate: string },
+    options?: ReadOptions,
+  ): Promise<boolean> {
+    const reader = this._resolveReader(options)
+    const [attempts, reviews] = await Promise.all([
+      reader
+        .select({ id: readingAttempts.id })
+        .from(readingAttempts)
+        .where(
+          and(
+            buildSubmittedCondition(userId),
+            eq(readingAttempts.studyDate, at.studyDate),
+            lt(readingAttempts.submittedAt, at.before),
+          ),
+        )
+        .limit(1),
+      reader
+        .select({ id: vocabularyReviews.id })
+        .from(vocabularyReviews)
+        .where(
+          and(
+            buildReviewCondition(userId),
+            eq(vocabularyReviews.studyDate, at.studyDate),
+            lt(vocabularyReviews.createdAt, at.before),
+          ),
+        )
+        .limit(1),
+    ])
+    return attempts.length > 0 || reviews.length > 0
   }
 
   public async summarizeAccuracyByQuestionType(userId: number): Promise<QuestionTypeAccuracyCount[]> {
@@ -235,5 +376,9 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       this._db.select({ studySeconds: sumReviewSeconds }).from(vocabularyReviews).where(buildReviewCondition(userId)),
     ])
     return { ...row, studySeconds: row.studySeconds + review.studySeconds }
+  }
+
+  private _resolveReader(options?: ReadOptions): DrizzleClient["$primary"] {
+    return options?.fromPrimary ? this._db.$primary : this._db
   }
 }

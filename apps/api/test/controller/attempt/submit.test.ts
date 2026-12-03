@@ -2,19 +2,25 @@ import request from "supertest"
 
 import { SUBMIT_ATTEMPT_MAX_WORD_LENGTH, SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS } from "@repo/api-schema"
 import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, readingAttempts, users } from "@repo/db"
-import { MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
+import { addDaysToDate, MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
+import { UserStatsController } from "../../../src/controller/user/stats"
+import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
+import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
+import { userRouter } from "../../../src/routes/user-router"
+import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
@@ -25,8 +31,21 @@ const app = createTestApp()
 app.use(
   "/api/attempt",
   attemptRouter({
-    submit: new AttemptSubmitController(passageRepository, readingAttemptRepository, transactionRunner, userRepository),
+    submit: new AttemptSubmitController(
+      learningRecordRepository,
+      passageRepository,
+      readingAttemptRepository,
+      transactionRunner,
+      userRepository,
+    ),
   }),
+)
+/**
+ * 提出を 2 回送ったときに XP の累計が 1 回分だけ増えることを、累計を返す API で確かめる
+ */
+app.use(
+  "/api/user",
+  userRouter({ stats: new UserStatsController(learningRecordRepository, new DrizzleUserGoalRepository(testDb), userRepository) }),
 )
 attachUnhandledExceptionHandler(app)
 
@@ -161,6 +180,16 @@ describe("POST /api/attempt/:id/submit", () => {
           selected_choice_index: [1, 0, null][index],
           type: QUESTION_ITEMS[index]?.type,
         })),
+        rewards: {
+          streak: { current: 1, is_first_of_day: true },
+          xp: {
+            breakdown: [
+              { amount: 10, count: 1, kind: "reading_first_submission" },
+              { amount: 5, count: 1, kind: "reading_correct_answers" },
+            ],
+            earned: 15,
+          },
+        },
         started_at: startedAt.toISOString(),
         status: "submitted",
         study_date: formatToday("Asia/Tokyo"),
@@ -361,6 +390,48 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(await selectAttempt(attempt.id)).toEqual(rowAfterFirst)
       expect(await selectAnswers(attempt.id)).toHaveLength(3)
       expect(await selectWordLookups(attempt.id)).toHaveLength(3)
+    })
+
+    it("冪等: 同じ挑戦を同じ内容で 2 回提出しても rewards は同じで、XP の累計は 1 回分だけ増える", async () => {
+      const { attempt, glossary, questions, token } = await setupAttempt()
+      const body = buildRequestBody(questions.map((question) => question.id), glossary[0].id)
+      const before = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+
+      const first = await request(app).post(`/api/attempt/${attempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(body)
+      const afterFirst = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+      const second = await request(app).post(`/api/attempt/${attempt.id}/submit`).set("Authorization", `Bearer ${token}`).send(body)
+      const afterSecond = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+
+      expect(second.status).toBe(200)
+      expect(second.body.rewards).toEqual(first.body.rewards)
+      expect(first.body.rewards.xp.earned).toBe(15)
+      expect(before.body.xp).toEqual({ this_week: 0, total: 0 })
+      expect(afterFirst.body.xp).toEqual({ this_week: 15, total: 15 })
+      expect(afterSecond.body.xp).toEqual(afterFirst.body.xp)
+    })
+
+    it("解いたことのある問題を解き直すと解き直しの XP になり、前の日に学んでいれば連続日数が続く", async () => {
+      const { attempt, glossary, passage, questions, token, user } = await setupAttempt()
+      const questionIds = questions.map((question) => question.id)
+      const yesterday = addDaysToDate(formatToday("Asia/Tokyo"), -1)
+      await createSubmittedAttempt({ passageId: passage.id, questionIds, studyDate: yesterday, userId: user.id })
+
+      const res = await request(app)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildRequestBody(questionIds, glossary[0].id))
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards).toEqual({
+        streak: { current: 2, is_first_of_day: true },
+        xp: {
+          breakdown: [
+            { amount: 5, count: 1, kind: "reading_repeat_submission" },
+            { amount: 2, count: 1, kind: "reading_correct_answers" },
+          ],
+          earned: 7,
+        },
+      })
     })
 
     it("同時に 2 回送っても両方 200 で同じ結果を返し、回答の行は 1 組だけ", async () => {

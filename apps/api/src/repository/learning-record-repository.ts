@@ -1,4 +1,6 @@
-import type { QuestionType } from "@repo/domain"
+import type { QuestionType, XpSourceCounts } from "@repo/domain"
+
+import type { ReadOptions } from "./read-options"
 
 /**
  * 1 日（学習した日）の集計。学習した日は挑戦を提出した日か、単語帳で答えた日
@@ -65,6 +67,24 @@ export type SubmittedAttempt = {
 export type FindSubmittedAttemptsOptions = { cursor?: number; date?: string; limit: number }
 
 /**
+ * ユニットの完了は学習パスの記録から数えるので、ここでは持たない
+ */
+export type XpActivityCounts = Omit<XpSourceCounts, "completedUnitCount">
+
+export type ReadingSubmissionFacts = {
+  correctCount: number
+  isFirstSubmission: boolean
+  studyDate: string
+  submittedAt: Date
+}
+
+export type VocabularyReviewFacts = {
+  createdAt: Date
+  reviewId: number
+  studyDate: string
+}
+
+/**
  * 学習記録の集計（読み取りのみ）のリポジトリ。数えるのは status = 'submitted' の挑戦と、単語帳の答え（vocabulary_reviews）だけで、
  * 他のユーザーの行は含めない。
  *
@@ -73,14 +93,29 @@ export type FindSubmittedAttemptsOptions = { cursor?: number; date?: string; lim
  */
 export interface LearningRecordRepository {
   /**
+   * 読解の「初めて」は問題ごとに (submitted_at, id) が一番早い提出で、全期間で決めてから range（study_date。from と to を含む）で絞る。
+   * そのため range の前に初めて解いた問題を range の中で解き直した提出は、解き直しに数える
+   */
+  countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
+  /**
+   * 同じ問題のそれより (submitted_at, id) が前の提出が無ければ初めて（countXpActivities と同じ順）。
+   * 提出済みでない・他のユーザーの挑戦なら null
+   */
+  findReadingSubmissionFacts(userId: number, attemptId: number, options?: ReadOptions): Promise<ReadingSubmissionFacts | null>
+  /**
    * 学習した日（挑戦を提出した日と単語帳で答えた日。重複なし。日付の昇順）
    */
-  findStudyDates(userId: number): Promise<string[]>
+  findStudyDates(userId: number, options?: ReadOptions): Promise<string[]>
   /**
    * 提出した挑戦を新しい順（submitted_at desc, id desc）に limit 件。date を指定するとその日（学習した日）だけ。
    * cursor が他のユーザーの挑戦・存在しない id なら 0 件
    */
   findSubmittedAttempts(userId: number, options: FindSubmittedAttemptsOptions): Promise<SubmittedAttempt[]>
+  findVocabularyReviewFacts(userId: number, clientReviewId: string, options?: ReadOptions): Promise<VocabularyReviewFacts | null>
+  /**
+   * study_date の日に、before より前の提出（submitted_at）か単語帳の答え（created_at）があるか。before ちょうどの活動は含めない
+   */
+  hasActivityBefore(userId: number, at: { before: Date; studyDate: string }, options?: ReadOptions): Promise<boolean>
   /**
    * attempt_answers を設問の種類でまとめる。設問の無い種類は返さない
    */
