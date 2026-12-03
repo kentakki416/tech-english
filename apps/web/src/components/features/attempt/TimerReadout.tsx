@@ -13,7 +13,7 @@ export const determineTimerPhase = (remainingSeconds: number, timeLimitSeconds: 
 const PHASE_TEXT_CLASS: Record<TimerPhase, string> = {
   normal: "text-fg",
   overtime: "text-wrong",
-  warning: "text-primary",
+  warning: "text-warning",
 }
 
 /**
