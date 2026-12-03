@@ -1,0 +1,115 @@
+key: modal-strength.test
+title: 章末テスト：助動詞で読む強さ
+minutes: 10
+status: draft
+exercises:
+  - key: can-return-form
+    type: choice
+    source: api_reference
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "This method can ____ `null` when the key does not exist."
+    choices: ["return", "returns", "returned", "returning"]
+    answer: 0
+    explanation_ja: "can は助動詞なので、後ろの動詞は原形の return。主語の This method が 1 つでも -s は付かない。returned（過去・過去分詞）と returning（-ing）は、can の後ろに来る形ではない。"
+    mistake_ja: "主語が 1 つなので returns にしやすい。助動詞の後ろでは、主語に関係なく原形にする。"
+  - key: must-not-commit-meaning
+    type: choice
+    source: docs
+    context_ja: 貢献の手引き
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "You must not commit generated files."
+    choices:
+      - "生成されたファイルをコミットしてはいけない"
+      - "生成されたファイルは、コミットしなくてもよい"
+      - "生成されたファイルを、コミットしなければならない"
+      - "生成されたファイルは、コミットできないかもしれない"
+    answer: 0
+    explanation_ja: "must not は「してはいけない」（禁止）。2 つめの「しなくてもよい」は do not have to の意味。3 つめは not を読み落としている。4 つめの「できないかもしれない」は might not be able to のような形の意味。"
+    mistake_ja: "must not と do not have to を取り違えて 2 つめを選びやすい。must not は禁止で、してしまうと決まりに反する。"
+  - key: tests-should-pass
+    type: choice
+    source: pull_request
+    context_ja: 不安定なテストを直した PR の説明
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The tests should pass on all platforms now."
+    choices:
+      - "これで、テストはすべての環境で通るはずだ"
+      - "テストは、まだ一部の環境で通らない"
+      - "テストを、すべての環境で通らないようにした"
+      - "すべての環境でテストを動かす必要はない"
+    answer: 0
+    explanation_ja: "直した後の PR の説明の should は「〜のはず」。now（これで）と合わせて、「これですべての環境で通るはず」という見込み。2 つめは見込みと反対、3 つめは書かれていない、4 つめは need not のような「不要」の意味。"
+    mistake_ja: "should を「〜すべき」とだけ覚えていると意味が取りにくい。結果を見込む場面の should は「〜のはず」。"
+  - key: may-close-window
+    type: choice
+    source: cli
+    context_ja: CLI からブラウザーでログインした後に出るメッセージ
+    prompt_ja: "この文の may の意味として、最も近いものはどれですか。"
+    sentence: "Login complete. You may now close this window."
+    choices:
+      - "このウィンドウを閉じてよい"
+      - "このウィンドウは、閉じてしまうかもしれない"
+      - "このウィンドウを閉じなければならない"
+      - "このウィンドウは閉じられない"
+    answer: 0
+    explanation_ja: "ログインが終わったので、読む人（you）が「このウィンドウを閉じてよい」という許可。閉じるのは読む人が選んでする行動なので「かもしれない」ではない。必須でも不可能でもない。"
+    mistake_ja: "may を「かもしれない」とだけ覚えていると、2 つめを選んでしまう。読む人が選べる行動に付いた may は「してよい」のことが多い。"
+  - key: could-you-review
+    type: choice
+    source: chat
+    context_ja: チームのチャット
+    prompt_ja: "PR のレビューを丁寧に頼む文にするとき、空所に入る最も適切なものを選んでください。"
+    sentence: "____ you review this PR when you have time?"
+    choices: ["Could", "Must", "Should", "May"]
+    answer: 0
+    explanation_ja: "Could you + 動詞の原形 ...? は「〜していただけますか」という丁寧な依頼。Must you ...? は「どうしても〜しなければならないのか」、Should you ...? は「〜すべきか」と尋ねる形で、依頼にはならない。May you ...? という依頼の形は使わない（May I ...? は「〜してもよいですか」）。"
+    mistake_ja: "May I ...?（〜してもよいですか）と混ざって May you ...? としやすい。相手に頼むときは Could you ...? / Can you ...?。"
+  - key: spec-should-meaning
+    type: choice
+    source: docs
+    context_ja: API の仕様書
+    prompt_ja: "この仕様書の文の意味として正しいものはどれですか。"
+    sentence: "The client SHOULD retry the request after a short delay."
+    choices:
+      - "クライアントは、少し待ってからやり直すことが強く勧められている（理由があれば外してもよい）"
+      - "クライアントは、少し待ってから必ずやり直さなければならない（外すと仕様に合わない）"
+      - "クライアントは、やり直してもやり直さなくても、どちらでもよい"
+      - "クライアントは、やり直してはいけない"
+    answer: 0
+    explanation_ja: "仕様書の大文字の SHOULD は強い推奨。従うのがふつうだが、影響をよく分かったうえでなら外してもよい。2 つめは MUST、3 つめは MAY、4 つめは MUST NOT の意味。"
+    mistake_ja: "大文字の SHOULD を MUST と同じ強さだと思いやすい。仕様書では、MUST・SHOULD・MAY がそれぞれ別の強さとして使い分けられている。"
+  - key: do-not-have-to-restart
+    type: reorder
+    source: docs
+    prompt_ja: "「アプリを再起動する必要はない。」という意味になるように並べ替えてください。"
+    tokens: ["have", "app", "not", "You", "restart", "to", "the", "do"]
+    answers:
+      - ["You", "do", "not", "have", "to", "restart", "the", "app"]
+    explanation_ja: "「〜する必要はない」は do not have to + 動詞の原形。not は do のすぐ後ろに置く。"
+    mistake_ja: "have to を 1 つの助動詞のように扱って You have not to ... としやすい。have to の否定は、do not を前に付けて do not have to にする。"
+  - key: method-can-return-empty
+    type: reorder
+    source: api_reference
+    prompt_ja: "「このメソッドは、空の配列を返すことがある。」という意味になるように並べ替えてください。"
+    tokens: ["return", "an", "This", "array", "can", "empty", "method"]
+    answers:
+      - ["This", "method", "can", "return", "an", "empty", "array"]
+    explanation_ja: "「〜することがある」の can を、主語 This method と動詞の原形 return の間に置く。何を an empty array（空の配列）。"
+    mistake_ja: "can を文の最後や return の後ろに置こうとしてしまうことがある。助動詞は、いつも動詞のすぐ前。"
+  - key: could-not-resolve
+    type: fill_blank
+    source: error_message
+    prompt_ja: "「エラー：ホスト api.example.com の名前を解決できなかった。」という意味になるように、空所に 1 語を入れてください。"
+    sentence: "Error: ____ not resolve host `api.example.com`."
+    accepted: ["could"]
+    explanation_ja: "「〜できなかった」は could not。エラーメッセージでは、主語（このプログラム）を書かずに Could not ... と始めることが多い。"
+    mistake_ja: "「できない」の can を入れて Can not resolve としやすい。can not は「（今）できない」で、起きた失敗を報告する「できなかった」は could not。"
+  - key: need-to-sign-in
+    type: fill_blank
+    source: error_message
+    context_ja: push が拒否されたときのメッセージ
+    prompt_ja: "「このリポジトリに push するには、先にサインインする必要がある。」という意味になるように、空所に 1 語を入れてください。"
+    sentence: "You ____ to sign in before you can push to this repository."
+    accepted: ["need", "have"]
+    explanation_ja: "「〜する必要がある」は need to または have to。どちらも後ろに動詞の原形（sign in）が来る。"
+    mistake_ja: "must を入れたくなるが、must の後ろに to は付かない（must sign in）。空所の後ろに to があるので、need か have が入る。"

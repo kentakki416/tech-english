@@ -1,0 +1,16 @@
+key: prepositions
+title: 前置詞の地図
+description: "`in` / `on` / `at` / `by` / `with` / `for` / `of` の技術文書での意味（`by default`、`on error`、`in production`）"
+required_plan: free
+goals_ja:
+  - in / on / at を「中・面（土台）・点」の絵で読み分けられる（in production / on Windows / at runtime）
+  - これから起きることに付いた in + 時間の長さ（Retrying in 5 seconds）を「〜後に」と読める
+  - by / with / for の、手段・期限・差・道具・目的・期間の意味を読み分けられる
+  - by（〜までに）と until（〜までずっと）の違いが分かる
+  - of のかたまりと、depend on / compatible with のような決まった組み合わせを読める
+  - on failure / in case of / out of memory / up to date のような決まった言い方を読める
+sections:
+  - prepositions.in-on-at
+  - prepositions.by-with-for
+  - prepositions.of-and-collocations
+  - prepositions.practice

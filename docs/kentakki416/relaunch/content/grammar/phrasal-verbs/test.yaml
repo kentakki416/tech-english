@@ -1,0 +1,89 @@
+key: phrasal-verbs.test
+title: 章末テスト：句動詞
+minutes: 10
+status: draft
+exercises:
+  - key: scale-down-cluster
+    type: choice
+    source: docs
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Traffic is low at night, so we ____ the cluster to two nodes."
+    choices: ["scale down", "scale up", "shut down", "back up"]
+    answer: 0
+    explanation_ja: "夜は利用が少ない（Traffic is low）ので、クラスターを 2 台まで「小さくする」の scale down。scale up は大きくする（理由と合わない）、shut down は止める（to two nodes と合わない）、back up は控えを取る。"
+    mistake_ja: "down を「止まる」とだけ覚えていると shut down を選びやすい。to two nodes（2 台まで）があるので、止めるのではなく減らす。"
+  - key: rolled-back-migration
+    type: choice
+    source: chat
+    context_ja: 障害のふりかえり
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "We had to roll back the migration because it locked the `orders` table."
+    choices:
+      - "マイグレーションが `orders` テーブルをロックしたので、マイグレーションを元に戻さなければならなかった"
+      - "マイグレーションを公開したので、`orders` テーブルがロックされた"
+      - "`orders` テーブルをロックするために、マイグレーションを元に戻した"
+      - "マイグレーションがロックしたので、`orders` テーブルを消した"
+    answer: 0
+    explanation_ja: "roll back は「元に戻す」、had to は「〜しなければならなかった」。because 以下が理由で、it（＝ the migration）が orders テーブルをロックした。2 つめは roll out と取り違えた読み、3 つめは理由と目的が逆、4 つめは書かれていない。"
+    mistake_ja: "because の後ろは「理由」。3 つめのように「〜するために（目的）」と読み違えやすい。"
+  - key: clean-them-up-test
+    type: choice
+    source: chat
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "The old logs take up a lot of space. Let's ____."
+    choices: ["clean them up", "clean up them", "them clean up", "cleaning up them"]
+    answer: 0
+    explanation_ja: "clean up（片付ける）の目的語が代名詞の them なので、clean と up の間に挟む。Let's の後ろは動詞の原形なので cleaning は置けない。前の文の take up（〈場所を〉取る）も句動詞。"
+    mistake_ja: "名詞のときの語順（clean up the logs）のまま、clean up them としやすい。it / them は間に挟む。"
+  - key: connection-timed-out
+    type: choice
+    source: error_message
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "The connection ____ because the server did not respond."
+    choices: ["timed out", "logged out", "opted out", "rolled out"]
+    answer: 0
+    explanation_ja: "サーバーが応答しなかった（did not respond）ので、接続が「時間切れになった」の timed out。logged out（ログアウトした）、opted out（参加をやめた）、rolled out（公開した）は、応答が無いことの結果として合わない。"
+    mistake_ja: "どれも out で終わるので、小さな語だけで選ぶと迷う。句動詞は動詞と小さな語の組で意味が決まる。"
+  - key: login-verb
+    type: choice
+    source: error_message
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "You need to ____ again after you change your password."
+    choices: ["log in", "login", "logging in", "logged in"]
+    answer: 0
+    explanation_ja: "need to の後ろには動詞の原形が来る。「ログインする」という動詞は 2 語の log in。login（1 語）は名詞・形容詞の形、logging in と logged in は to の後ろに置けない形。"
+    mistake_ja: "画面の文言で login を動詞のように使っている例を見かけるので、login を選びやすい。自分で書くときは、動詞は log in と書く。"
+  - key: fell-back-fill
+    type: fill_blank
+    source: log
+    prompt_ja: "「代わりに〜を使った」という意味になるように、空所に小さな語を 1 語入れてください。"
+    sentence: "The app could not reach the server, so it fell ____ to the cached data."
+    accepted: ["back"]
+    explanation_ja: "fall back to で「（うまくいかないときに）代わりに〜を使う」。fell は fall の過去形。サーバーにつながらなかったので、手元のキャッシュのデータを代わりに使った。"
+    mistake_ja: "fall（落ちる）から down を思い浮かべやすいが、fall down は「倒れる・落ちる」で、to the cached data とつながらない。"
+  - key: setup-guide-fill
+    type: fill_blank
+    source: docs
+    prompt_ja: "（set up）を、後ろの guide を説明する形にして、空所に入れてください。"
+    sentence: "Read the ____ guide before you install the plugin."
+    accepted: ["setup", "set-up"]
+    explanation_ja: "名詞の guide の前に置いて「セットアップの手引き」とするので、名詞・形容詞の形の setup にする。ハイフンつきの set-up と書く人もいる（とくにイギリス英語）が、技術文書では setup が多い。"
+    mistake_ja: "動詞の形のまま set up guide と 2 語で書きやすい。名詞の前に置くときは 1 語かハイフンつきにする。"
+  - key: falls-back-order
+    type: reorder
+    source: api_reference
+    prompt_ja: "「キャッシュが空なら、代わりにデータベースを使う。」という意味になるように並べ替えてください。"
+    tokens: ["falls", "the", "it", "to", "database", "empty,", "cache", "If", "the", "is", "back"]
+    answers:
+      - ["If", "the", "cache", "is", "empty,", "it", "falls", "back", "to", "the", "database"]
+    explanation_ja: "If the cache is empty,（キャッシュが空なら）が条件。カンマの後ろに本体の it falls back to the database（代わりにデータベースを使う）が続く。falls back to は 3 語で 1 つの意味なので離さない。"
+    mistake_ja: "the cache と the database を入れ替えると、英語として成り立っても「データベースが空なら、キャッシュを使う」という逆の意味になる。to の後ろが「代わりに使うもの」。"
+  - key: opt-in-meaning-test
+    type: choice
+    source: docs
+    prompt_ja: "この文の opt in の意味として正しいものはどれですか。"
+    sentence: "Users who signed up before May can opt in to the new plan."
+    choices: ["自分で選んで参加する", "自動的に参加させられる", "参加をやめる", "登録を消す"]
+    answer: 0
+    explanation_ja: "opt は「選ぶ」、in は「中へ」で、opt in は「自分で選んで参加する」。自動的に参加させられるなら opt in とは言わない。参加をやめるのは opt out。前半の signed up（登録した）も句動詞。"
+    mistake_ja: "signed up と opt in の 2 つの句動詞が並ぶので、どちらも「登録」と読んで 4 つめを選ぶ人がいる。opt in は「参加を選ぶ」、sign up は「登録する」で、消す意味はどちらにも無い。"

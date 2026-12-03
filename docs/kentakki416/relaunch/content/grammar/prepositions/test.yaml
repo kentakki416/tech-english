@@ -1,0 +1,106 @@
+key: prepositions.test
+title: 章末テスト：前置詞の地図
+minutes: 10
+status: draft
+exercises:
+  - key: in-plain-text
+    type: choice
+    source: docs
+    context_ja: セキュリティの注意書き
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Do not store passwords ____ plain text."
+    choices: ["in", "on", "at", "by"]
+    answer: 0
+    explanation_ja: "in plain text は「平文で（暗号化しない形で）」。書く・保存するときの形式は、その形式の「中」に入れると考えて in を使う（in JSON、in UTF-8 も同じ）。on・at・by は形式を表さない。"
+    mistake_ja: "「平文で」の「で」から by を選びやすい。by は手段やする側を表し、データの形式には in を使う。"
+  - key: at-build-time
+    type: choice
+    source: docs
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "The schema is validated ____ build time, not when the app starts."
+    choices: ["at", "in", "on", "with"]
+    answer: 0
+    explanation_ja: "build time（ビルド時）は、作業の流れの中の 1 点なので at。at runtime・at compile time と同じ形。in・on・with は build time と組まない。"
+    mistake_ja: "「ビルドの中で」と考えて in を選びやすい。〜 time（〜時）の形には at を使う。"
+  - key: one-of-levels
+    type: choice
+    source: error_message
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Error: `level` must be one ____ the following: debug, info, warn, error."
+    choices: ["of", "in", "from", "for"]
+    answer: 0
+    explanation_ja: "one of ~ は「〜のうちの 1 つ」。部分を表す of で、「次のうちのどれか 1 つ」という意味になる。one in・one from・one for はこの意味では使わない。"
+    mistake_ja: "「次の中から」の「から」につられて from を選びやすい。「〜のうちの 1 つ」は one of で覚える。"
+  - key: responsible-for-emails
+    type: choice
+    source: code_comment
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "This service is responsible ____ sending notification emails."
+    choices: ["for", "to", "of", "with"]
+    answer: 0
+    explanation_ja: "responsible for ~ は「〜を受け持つ・〜の担当である」。この組は決まっていて、後ろには名詞か -ing（sending）が来る。to・of・with は responsible と組んでこの意味にならない。"
+    mistake_ja: "「〜に責任がある」の「に」から to を選びやすい。responsible は for と組で覚える。"
+  - key: submit-by-friday
+    type: choice
+    source: issue
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Please submit your changes by Friday."
+    choices:
+      - "金曜までに変更を出してください（金曜より前でもよい）"
+      - "金曜までずっと、変更を出し続けてください"
+      - "金曜から、変更を出し始めてください"
+      - "金曜の日にだけ、変更を出してください"
+    answer: 0
+    explanation_ja: "by + 日時は「〜までに」という期限。金曜より前に出してもよい。2 つめは until（〜までずっと）の読み方、3 つめは from / starting（〜から）、4 つめは on Friday only（金曜だけ）の意味。"
+    mistake_ja: "by を until と同じ「まで」だと思って、2 つめを選びやすい。by は「いつまでに終えるか」、until は「いつまで続くか」。"
+  - key: expire-in-30
+    type: choice
+    source: docs
+    context_ja: ログインの画面の注意書き
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Your session will expire in 30 minutes."
+    choices:
+      - "セッションは 30 分後に切れる"
+      - "セッションは 30 分ごとに切れる"
+      - "セッションは 30 分前に切れた"
+      - "セッションは 30 分間だけ切れる"
+    answer: 0
+    explanation_ja: "will expire（これから切れる）のように、これから起きることに in + 時間の長さを付けると「今からその時間がたったら」、つまり「〜後に」。2 つめは every 30 minutes、3 つめは 30 minutes ago、4 つめは for 30 minutes の意味。"
+    mistake_ja: "in を「〜の間」と読んで 4 つめを選びやすい。期間を表すのは for。"
+  - key: runs-on-linux-macos
+    type: reorder
+    source: docs
+    context_ja: README の「動く環境」の節
+    prompt_ja: "「このツールは、Linux と macOS で動く。」という意味になるように並べ替えてください。"
+    tokens: ["Linux", "runs", "and", "This", "on", "macOS", "tool"]
+    answers:
+      - ["This", "tool", "runs", "on", "Linux", "and", "macOS"]
+      - ["This", "tool", "runs", "on", "macOS", "and", "Linux"]
+    explanation_ja: "OS はソフトウェアが乗って動く土台なので on を使い、on Linux and macOS とまとめる。Linux と macOS はどちらを先にしても意味は同じ。"
+    mistake_ja: "「Linux で」の「で」から in を入れたくなるが、OS の上で動くときは on。on は 1 つで、and でつないだ両方の OS にかかる。"
+  - key: sorted-by-date
+    type: reorder
+    source: api_reference
+    prompt_ja: "「結果は日付の順に並べられる。」という意味になるように並べ替えてください。"
+    tokens: ["by", "sorted", "The", "date", "results", "are"]
+    answers:
+      - ["The", "results", "are", "sorted", "by", "date"]
+    explanation_ja: "並べられる側の The results を主語にした受動態 are sorted に、何を基準にするかを by date（日付で）で足す。並べ替えの基準は by で表す。"
+    mistake_ja: "「日付の順に」から in date や with date としやすい。sort（並べ替える）の基準は by。"
+  - key: exits-with-code
+    type: fill_blank
+    source: docs
+    context_ja: CI での使い方の説明
+    prompt_ja: "空所に前置詞を 1 語入れてください。"
+    sentence: "The command exits ____ code 0 when all checks pass."
+    accepted: ["with"]
+    explanation_ja: "exit with code 0 は「コード 0 で終了する」。どんな結果で終わるかを with で表す。fail with an error（エラーで失敗する）と同じ形。"
+    mistake_ja: "「コード 0 で」の「で」から by や at を入れやすい。終了や失敗の結果を表すときは with。"
+  - key: rely-on-it
+    type: fill_blank
+    source: code_comment
+    prompt_ja: "空所に前置詞を 1 語入れてください。"
+    sentence: "This option is only for debugging. Do not rely ____ it in production code."
+    accepted: ["on", "upon"]
+    explanation_ja: "rely on ~ は「〜に頼る」。Do not rely on it は「それに頼らないこと」。rely upon も同じ意味で、少し硬い言い方。"
+    mistake_ja: "「〜に頼る」の「に」から to や in を入れやすい。rely は on と組で覚える。"

@@ -1,0 +1,94 @@
+key: sentence-core.test
+title: 章末テスト：文の骨組みを見つける
+minutes: 10
+status: draft
+exercises:
+  - key: response-subject
+    type: choice
+    source: changelog
+    prompt_ja: "次の文の主語はどれですか。"
+    sentence: "Since version 4, the response of the `/users` endpoint includes the total count."
+    choices: ["version 4", "the response", "the `/users` endpoint", "the total count"]
+    answer: 1
+    explanation_ja: "Since version 4,（バージョン 4 から）は文の頭の飾り。of the /users endpoint（/users エンドポイントの）は「何のレスポンスか」を説明する飾り。外すと the response includes the total count（レスポンスが総数を含む）が残る。"
+    mistake_ja: "動詞 includes のすぐ前の the /users endpoint を主語だと思いやすい。of のかたまりは前の名詞の説明なので、主語の中心は the response。"
+  - key: tool-updates
+    type: choice
+    source: docs
+    prompt_ja: "次の文の動詞（文の本体の、時制を持つ動詞）はどれですか。"
+    sentence: "The tool that you installed earlier updates itself automatically."
+    choices: ["installed", "updates", "itself", "automatically"]
+    answer: 1
+    explanation_ja: "that you installed earlier（あなたが前にインストールした）は The tool を説明する補足。その中の installed は補足の中の動詞。外すと The tool updates itself automatically（ツールは自分で自動的に更新される）が残り、文の本体の動詞は updates。"
+    mistake_ja: "最初に出てくる動詞 installed を文の動詞だと思いやすい。名詞の後ろの that や which で始まるかたまりは、名詞の説明。この形は第 2 部でくわしく扱う。"
+  - key: comments-role
+    type: choice
+    source: changelog
+    prompt_ja: "この文の comments は、どんな働きをしていますか。"
+    sentence: "The new parser handles comments correctly."
+    choices:
+      - "handles の「何を」に当たる（目的語）"
+      - "主語がどんなものかを説明している（主語 ＝ comments）"
+      - "この文の主語になっている"
+      - "correctly を説明している"
+    answer: 0
+    explanation_ja: "主語は The new parser（新しいパーサー）、動詞は handles（扱う）。何を扱うかが comments（コメント）なので目的語で、SVO の文。パーサー ＝ コメント ではないので補語ではない。correctly（正しく）は扱い方を足す飾り。"
+    mistake_ja: "動詞の後ろの名詞を、すぐ補語だと決めてしまうことがある。「＝」に置き換えて意味が通るかを確かめる。"
+  - key: no-need-restart
+    type: choice
+    source: docs
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "There is no need to restart the server after you change this setting."
+    choices:
+      - "この設定を変えた後に、サーバーを再起動する必要はない"
+      - "この設定を変えたら、必ずサーバーを再起動する"
+      - "サーバーを再起動しないと、この設定は変えられない"
+      - "この設定を変える前に、サーバーを止める必要がある"
+    answer: 0
+    explanation_ja: "There is の文で、何があるかは動詞の後ろの no need（必要が無いこと）。to restart the server（サーバーを再起動する）は need の中身、after you change this setting（この設定を変えた後）は時の飾り。つまり「再起動の必要は無い」。"
+    mistake_ja: "need（必要）と restart だけを拾うと、2 つめのように反対の意味に読んでしまう。no が need を打ち消していることを見落とさない。"
+  - key: requests-blocked
+    type: choice
+    source: docs
+    context_ja: セキュリティの設定の説明
+    prompt_ja: "次の文の主語はどれですか。"
+    sentence: "For security reasons, all requests from outside the VPN are blocked by default."
+    choices: ["security reasons", "all requests", "the VPN", "default"]
+    answer: 1
+    explanation_ja: "For security reasons,（セキュリティの理由で）、from outside the VPN（VPN の外からの）、by default（特に設定しなければ）が飾り。外すと all requests are blocked（すべてのリクエストが遮断される）が残る。are は複数の requests に合わせた形。"
+    mistake_ja: "are のすぐ前の the VPN を主語だと思いやすい。the VPN は from outside the VPN という飾りの中の名詞で、しかも単数なので are とは合わない。"
+  - key: there-are-steps
+    type: reorder
+    source: docs
+    prompt_ja: "「このガイドには 3 つの手順がある。」という意味になるように並べ替えてください。"
+    tokens: ["three", "There", "guide", "are", "in", "steps", "this"]
+    answers:
+      - ["There", "are", "three", "steps", "in", "this", "guide"]
+    explanation_ja: "There are の後ろに、何があるか（three steps）を置き、どこにあるか（in this guide）を最後に足す。are は three steps（複数）に合わせた形。"
+    mistake_ja: "日本語の「このガイドには」につられて in this guide を先に置きたくなるが、大文字の There が文の頭に来る。場所を表すかたまりは、文の最後に回す。"
+  - key: button-remains-disabled
+    type: reorder
+    source: docs
+    context_ja: フォームの部品の説明
+    prompt_ja: "「このボタンは、フォームの入力が正しくなるまで無効のままになる。」という意味になるように並べ替えてください。"
+    tokens: ["until", "remains", "is", "This", "form", "disabled", "valid", "button", "the"]
+    answers:
+      - ["This", "button", "remains", "disabled", "until", "the", "form", "is", "valid"]
+    explanation_ja: "本体は This button remains disabled（このボタンは無効のままである）の SVC。until the form is valid（フォームが正しくなるまで）は時を表すかたまりで、本体の後ろに置く。"
+    mistake_ja: "is と remains の 2 つの動詞を取り違えて、This button is disabled until the form remains valid としてしまうことがある。英語として成り立っても、「フォームが正しい状態のままでいる間は無効」という別の意味になる。"
+  - key: each-service-writes
+    type: fill_blank
+    source: docs
+    prompt_ja: "（ ）の動詞を現在形の正しい形にして、空所に入れてください（1 語）。"
+    sentence: "Each of the services ____ (write) its own log file."
+    accepted: ["writes"]
+    explanation_ja: "主語の中心は Each（それぞれ）。of the services は「どれのそれぞれか」を説明する飾り。each は 1 つずつを見る言い方なので単数として扱い、writes にする。後ろの its（単数の所有）も、主語が単数であることを示している。"
+    mistake_ja: "すぐ前の services（複数）につられて write にしやすい。Each of ... / One of ... の主語は、of の後ろが複数でも単数として扱う。"
+  - key: there-are-two-configs
+    type: fill_blank
+    source: docs
+    prompt_ja: "空所に入る be 動詞を、現在形で入れてください（1 語）。"
+    sentence: "There ____ two config files in this project: `app.yaml` and `db.yaml`."
+    accepted: ["are"]
+    explanation_ja: "There is / There are の文では、be 動詞を後ろの名詞に合わせる。何があるかは two config files（2 つの設定ファイル、複数）なので are。"
+    mistake_ja: "There を主語だと思って is にしやすい。be 動詞の後ろの名詞が単数か複数かを見て決める。"

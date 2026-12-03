@@ -1,0 +1,13 @@
+# 部と章の順。第 2 部以降は、章を書いたら部ごと足す。
+parts:
+  - key: basics
+    title: 基礎編：文の骨組みとドキュメントの決まった形
+    chapters:
+      - sentence-core
+      - noun-phrases
+      - present-simple-specs
+      - imperatives
+      - modal-strength
+      - passive-voice
+      - prepositions
+      - phrasal-verbs

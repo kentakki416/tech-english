@@ -1,0 +1,15 @@
+key: present-simple-specs
+title: 仕様を書く現在形
+description: "ドキュメントが動作を「Returns」「Accepts」と現在形で書く理由と、三単現の -s"
+required_plan: free
+goals_ja:
+  - ドキュメントの現在形を「いつもそうなる（仕様・決まった動き）」と読める
+  - API リファレンスの Returns / Accepts を、主語を省いた現在形の説明として読める
+  - runs（いつもの動き）と is running（今だけの状態）を読み分けられる
+  - 主語に合わせて三単現の -s を付け、does not / doesn't / Does ...? の形を正しく読み書きできる
+  - when / if / until の中の現在形が、これから起きることを表していると読める
+sections:
+  - present-simple-specs.why-present
+  - present-simple-specs.third-person-s
+  - present-simple-specs.negation-questions
+  - present-simple-specs.practice

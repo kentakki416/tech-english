@@ -1,0 +1,90 @@
+key: present-simple-specs.test
+title: 章末テスト：仕様を書く現在形
+minutes: 10
+status: draft
+exercises:
+  - key: returns-empty-array
+    type: choice
+    source: api_reference
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "This method ____ an empty array if no items match."
+    choices: ["returns", "return", "is returning", "returned"]
+    answer: 0
+    explanation_ja: "一致する要素が無いときに空の配列を返すのは、いつ呼んでも同じになる仕様なので現在形。主語 This method は 1 つなので returns。return は -s が足りず、is returning は今だけの動き、returned は過去の 1 回のこと。"
+    mistake_ja: "日本語の「返している」につられて is returning を選びやすい。仕様は現在形で書く。"
+  - key: reference-reading
+    type: choice
+    source: api_reference
+    prompt_ja: "この API リファレンスの説明の読み方として正しいものはどれですか。"
+    sentence: "Returns the current user, or null if no user is signed in."
+    choices:
+      - "（このメソッドは）今のユーザーを返す。サインインしている人がいなければ null を返す"
+      - "今のユーザーに戻れ。サインインしていなければ null にせよ"
+      - "今のユーザーを返した。サインインしていなかったので null だった"
+      - "今のユーザーを返している途中で、サインインが無ければ null になる"
+    answer: 0
+    explanation_ja: "Returns は主語（This method など）を省いた現在形で、「いつも〜を返す」という仕様の説明。命令なら -s の無い Return になる。過去のことなら returned、途中の動きなら is returning になる。"
+    mistake_ja: "動詞で始まる文をすべて命令だと思うと、2 つめのように読んでしまう。-s が付いていれば、主語が省かれた説明の文。"
+  - key: server-is-restarting
+    type: choice
+    source: chat
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "The server ____ right now. Please wait a moment."
+    choices: ["is restarting", "restarts", "restart", "is restart"]
+    answer: 0
+    explanation_ja: "right now（今まさに）とあり、「少し待って」と続くので、今だけ起きていて、いずれ終わること。進行形の is restarting が合う。restarts は決まって起きる動き、restart は -s が足りず、is restart は be 動詞の後ろに元の形を置いていて誤り。"
+    mistake_ja: "現在形 restarts を「今している」と考えて選びやすい。英語の現在形は「いつもそうなる」で、「今まさに」は進行形。"
+  - key: does-endpoint-require
+    type: choice
+    source: issue
+    context_ja: Issue の質問
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "____ this endpoint require authentication?"
+    choices: ["Does", "Is", "Do", "Are"]
+    answer: 0
+    explanation_ja: "後ろに動詞の元の形 require があり、主語 this endpoint は 1 つなので Does。Is と Are は be 動詞の疑問文で、後ろに一般の動詞の元の形は来ない。Do は主語が複数か I / you のとき。"
+    mistake_ja: "「必要ですか」という日本語から be 動詞を使いたくなり、Is this endpoint require ...? と書きやすい。"
+  - key: each-flag-changes
+    type: choice
+    source: docs
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Each of these flags ____ the default behavior."
+    choices: ["changes", "change", "changing", "are changing"]
+    answer: 0
+    explanation_ja: "主語の中心は Each（それぞれ）で、単数として扱う。ドキュメントの仕様の説明なので現在形の changes。change は複数の主語の形、changing は時制を持たない形、are changing は複数の主語の進行形。"
+    mistake_ja: "すぐ前の flags（複数）につられて change を選びやすい。Each of ... は、of の後ろが複数でも単数として扱う。"
+  - key: before-app-starts
+    type: fill_blank
+    source: docs
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "Before the app ____ (start), it checks the database connection."
+    accepted: ["starts"]
+    explanation_ja: "Before（〜の前に）のかたまりの中は、これからのことでも現在形。主語 the app は 1 つなので starts。本体の checks も現在形で、「起動の前に、いつも接続を確かめる」という仕様。"
+    mistake_ja: "「起動する前」を未来と考えて will start にしやすいが、時を表すかたまりの中では will を使わない。"
+  - key: setting-does-not-apply
+    type: fill_blank
+    source: docs
+    prompt_ja: "（ ）の語を使って、現在形の否定の形を空所に入れてください（縮約形でもよい）。"
+    sentence: "This setting ____ (not / apply) to existing users."
+    accepted: ["does not apply", "doesn't apply"]
+    explanation_ja: "主語 This setting は 1 つなので、否定は does not（doesn't）+ 動詞の元の形 apply。"
+    mistake_ja: "主語が 1 つだからと doesn't applies にしやすい。-s は does が持つので、apply は元の形のまま。"
+  - key: tool-does-not-support
+    type: reorder
+    source: docs
+    context_ja: README の「動く環境」の節
+    prompt_ja: "「このツールは Windows に対応していない。」という意味になるように並べ替えてください。"
+    tokens: ["support", "not", "This", "Windows", "does", "tool"]
+    answers:
+      - ["This", "tool", "does", "not", "support", "Windows"]
+    explanation_ja: "主語 This tool（1 つ）→ does not → 動詞の元の形 support → 何を Windows。否定の not は does のすぐ後ろに置く。"
+    mistake_ja: "not を動詞の後ろに置いて does support not としやすい。not は does / do のすぐ後ろ。"
+  - key: when-user-logs-out
+    type: reorder
+    source: docs
+    prompt_ja: "「ユーザーがログアウトすると、セッションは終わる。」という意味になるように並べ替えてください。"
+    tokens: ["session", "logs", "the", "When", "ends", "user", "out,", "the"]
+    answers:
+      - ["When", "the", "user", "logs", "out,", "the", "session", "ends"]
+    explanation_ja: "When the user logs out,（ユーザーがログアウトすると）が時のかたまりで、カンマの後ろが本体の the session ends（セッションが終わる）。どちらも現在形で、主語が 1 つなので logs と ends に -s が付く。"
+    mistake_ja: "user と session を入れ替えると、「セッションが終わると、ユーザーがログアウトする」という順の逆の意味になる。カンマの付いた out, が、時のかたまりの終わりのしるし。"

@@ -1,0 +1,103 @@
+key: imperatives.test
+title: 章末テスト：命令形と手順
+minutes: 10
+status: draft
+exercises:
+  - key: stop-container
+    type: choice
+    source: docs
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "____ the container before you change the volume settings."
+    choices: ["Stop", "Stops", "Stopped", "Stopping"]
+    answer: 0
+    explanation_ja: "主語の無い手順の文なので、動詞の原形 Stop で始める（命令形）。Stops は主語が 1 つのときの現在形、Stopped は過去の形で、どちらも主語の無い文の頭には来ない。Stopping は -ing の形で、単独では文の動詞にならない。"
+    mistake_ja: "空所の後ろの the container を主語だと思うと、-s の付いた Stops を選びやすい。主語は動詞の前に来るので、動詞の後ろの the container は「何を」に当たる。この文には主語が無いので、命令形。"
+  - key: never-put-key
+    type: choice
+    source: docs
+    context_ja: API キーの扱いの説明
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Never ____ your API key in client-side code."
+    choices: ["put", "puts", "putting", "to put"]
+    answer: 0
+    explanation_ja: "Never の後ろは、Do not と同じく動詞の原形。「API キーを、ブラウザーなどで動くコードに決して置かない」という禁止。puts・putting・to put は、どれも Never の後ろに来る形ではない。"
+    mistake_ja: "Avoid の後ろが -ing なので、Never の後ろも putting にしてしまうことがある。Never / Do not の後ろは原形、Avoid の後ろは -ing と分けて覚える。"
+  - key: debug-order
+    type: choice
+    source: docs
+    prompt_ja: "この文のとおりに作業するとき、正しい順番はどれですか。"
+    sentence: "To enable debug logs, set `DEBUG=true` before you start the server."
+    choices:
+      - "`DEBUG=true` を設定してから、サーバーを起動する"
+      - "サーバーを起動してから、`DEBUG=true` を設定する"
+      - "デバッグのログを有効にしてから、`DEBUG=true` を設定する"
+      - "サーバーを起動すると、`DEBUG=true` が自動で設定される"
+    answer: 0
+    explanation_ja: "To enable debug logs,（デバッグのログを有効にするには）は目的。やることは set DEBUG=true で、before you start the server（サーバーを起動する前に）なので、設定 → 起動の順。2 つめは順番が逆。3 つめは目的を手順だと読んでいる。4 つめは書かれていない。"
+    mistake_ja: "文に出てくる順（目的 → 設定 → 起動）をそのまま手順の順だと思うと、3 つめのように読む。To ..., は目的で、やることではない。"
+  - key: make-sure-dist
+    type: choice
+    source: docs
+    context_ja: デプロイの手順
+    prompt_ja: "この文が読む人に求めていることとして、最も適切なものはどれですか。"
+    sentence: "Make sure the `dist` folder exists before you deploy."
+    choices:
+      - "デプロイの前に `dist` フォルダーがあることを確かめ、無ければ用意しておく"
+      - "デプロイすると、`dist` フォルダーが自動で作られる"
+      - "`dist` フォルダーを消してから、デプロイする"
+      - "デプロイが終わった後に、`dist` フォルダーがあるかを確かめる"
+    answer: 0
+    explanation_ja: "Make sure ... は「〜であることを確かめる（そうなっているようにしておく）」。中身は the dist folder exists（dist フォルダーがある）、時は before you deploy（デプロイの前）。2 つめは書かれていない。3 つめは反対。4 つめは before を after と取り違えている。"
+    mistake_ja: "Make sure を「確かめるだけ」と読むと、無かったときにどうするかが抜ける。手順書の Make sure は、その状態にしてから次へ進む、という意味まで含む。"
+  - key: skip-if-no-typescript
+    type: choice
+    source: docs
+    context_ja: README のセットアップ
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "If you do not use TypeScript, skip this step."
+    choices:
+      - "TypeScript を使わないなら、この手順は飛ばす"
+      - "TypeScript を使わないなら、この手順を必ず行う"
+      - "TypeScript を使うなら、この手順は飛ばす"
+      - "この手順を飛ばすと、TypeScript が使えなくなる"
+    answer: 0
+    explanation_ja: "If you do not use TypeScript,（TypeScript を使わないなら）が条件で、やることは skip this step（この手順を飛ばす）。2 つめは skip を「行う」と取り違えている。3 つめは not を読み落としている。4 つめは書かれていない。"
+    mistake_ja: "条件の中の do not を読み落とすと、3 つめのように反対の人に向けた手順だと思ってしまう。前置きの否定も、やることと同じくらい大事。"
+  - key: once-installation
+    type: reorder
+    source: docs
+    prompt_ja: "「インストールが終わったら、ターミナルを再起動する。」という意味になるように並べ替えてください。"
+    tokens: ["terminal", "Once", "restart", "finishes,", "your", "the", "installation"]
+    answers:
+      - ["Once", "the", "installation", "finishes,", "restart", "your", "terminal"]
+    explanation_ja: "Once the installation finishes,（インストールが終わったら）を前置きにし、カンマの後ろに命令形の restart your terminal（ターミナルを再起動する）を置く。前置きの中の finishes には、主語 the installation に合わせた -s が付いている。"
+    mistake_ja: "前置きとやることの区切りが分からなくなりやすい。カンマの付いた finishes, が前置きの終わりで、その後ろが命令形。"
+  - key: do-not-print-secrets
+    type: reorder
+    source: code_review
+    context_ja: PR のレビューのコメント
+    prompt_ja: "「秘密の値をログに出力しないでください。」という意味になるように並べ替えてください。"
+    tokens: ["values", "the", "Do", "logs", "print", "not", "to", "secret"]
+    answers:
+      - ["Do", "not", "print", "secret", "values", "to", "the", "logs"]
+      - ["Do", "not", "print", "the", "secret", "values", "to", "logs"]
+    explanation_ja: "禁止は Do not + 動詞の原形。何を secret values（秘密の値）、どこへ to the logs（ログに）の順。the を secret values の前に置いた Do not print the secret values to logs も同じ意味で正解にする。"
+    mistake_ja: "not の位置を迷って Do print not としやすい。not は Do のすぐ後ろ、動詞の前に置く。"
+  - key: avoid-storing
+    type: fill_blank
+    source: docs
+    context_ja: セキュリティの手引き
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "Avoid ____ (store) passwords in plain text."
+    accepted: ["storing"]
+    explanation_ja: "Avoid の後ろは -ing の形なので storing。「パスワードを平文（暗号にしていない文字）のまま保存するのを避ける」。store は e で終わるので、e を取ってから -ing を付ける。"
+    mistake_ja: "Do not の感覚で store、または to store としやすい。Avoid の後ろは -ing。"
+  - key: lets-create
+    type: fill_blank
+    source: docs
+    context_ja: チュートリアル
+    prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "Let's ____ (create) a new component called `Header`."
+    accepted: ["create"]
+    explanation_ja: "Let's の後ろは動詞の原形なので create。「`Header` という新しい部品を作ってみよう」というチュートリアルの書き方。"
+    mistake_ja: "creates や to create にしやすい。Let's（Let us）の後ろは、命令形と同じく原形が来る。"

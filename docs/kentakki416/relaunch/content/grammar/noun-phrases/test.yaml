@@ -1,0 +1,90 @@
+key: noun-phrases.test
+title: 章末テスト：名詞のかたまりと冠詞
+minutes: 10
+status: draft
+exercises:
+  - key: cache-settings-head
+    type: choice
+    source: changelog
+    prompt_ja: "主語のかたまりの中心の名詞はどれですか。"
+    sentence: "The new cache settings for the API server take effect after a restart."
+    choices: ["cache", "settings", "server", "restart"]
+    answer: 1
+    explanation_ja: "主語のかたまりは The new cache settings で、中心は最後の名詞 settings（設定、複数）。cache は「何の設定か」の説明、for the API server（API サーバーの）は飾り。動詞が -s の無い take なのも、中心が複数の settings だから。"
+    mistake_ja: "名詞が並ぶと前の cache を中心に読みやすい。かたまりの中心は最後の名詞で、動詞の形もそれに合う。"
+  - key: a-unique-an-email
+    type: choice
+    source: docs
+    prompt_ja: "空所に入る組み合わせとして正しいものを選んでください。"
+    sentence: "Each user gets ____ unique ID and ____ email notification."
+    choices: ["a / an", "an / a", "an / an", "a / a"]
+    answer: 0
+    explanation_ja: "unique は「ユニーク」と y に近い子音の音で始まるので a。email は「イーメール」と母音の音で始まるので an。"
+    mistake_ja: "unique は u で始まるので an と書きやすい。a / an は綴りではなく、読んだときの最初の音で決める。"
+  - key: the-promise-refers
+    type: choice
+    source: api_reference
+    prompt_ja: "2 つめの文の the promise は、何を指していますか。"
+    sentence: "The function returns a promise. If the promise is rejected, the error is logged."
+    choices:
+      - "関数が返した Promise"
+      - "どれでもよい Promise 1 つ"
+      - "前から使っていた別の Promise"
+      - "エラーを記録するための Promise"
+    answer: 0
+    explanation_ja: "1 つめの文の a promise で初めて出てきた Promise を、2 つめの文で the promise と指している。だから「関数が返したその Promise が reject されたら、エラーを記録する」という意味。ほかの Promise の話は出てきていない。"
+    mistake_ja: "the を「ある」のように読み流すと、どの Promise の話かが分からなくなる。the を見たら、前の文から同じ名詞を探す。"
+  - key: its-a-known-issue
+    type: choice
+    source: issue
+    context_ja: Issue への返信
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "____ a known issue, and we are working on a fix."
+    choices: ["It's", "Its", "It", "It have"]
+    answer: 0
+    explanation_ja: "「それは既に知られている問題です」なので、It is を短くした It's が入る。Its は「その」という持ち主の形で、後ろに動詞が無いと文にならない。It だけでは動詞が無く、It have は主語が 1 つなのに -s の無い形なので誤り。"
+    mistake_ja: "its と it's を取り違えやすい。アポストロフィの付いた it's は「it is」と置き換えて意味が通るときに使う。"
+  - key: review-this-code
+    type: choice
+    source: code_review
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Please review ____ before we merge it."
+    choices: ["this code", "these codes", "a code", "this codes"]
+    answer: 0
+    explanation_ja: "ソースコードの意味の code は数えない名詞なので、-s も a も付けない。this code（このコード）が正しい。後ろの it（それ、単数）も、1 つのまとまりとして受けている。"
+    mistake_ja: "日本語で「コードを 2 つ直した」と言う感覚で codes と書きやすい。数える code は error code（エラーの番号）のような「番号・記号」の意味のとき。"
+  - key: useful-information-page
+    type: reorder
+    source: docs
+    prompt_ja: "「このページには、役に立つ情報がたくさんある。」という意味になるように並べ替えてください。"
+    tokens: ["useful", "There", "this", "of", "is", "page", "lot", "information", "a", "on"]
+    answers:
+      - ["There", "is", "a", "lot", "of", "useful", "information", "on", "this", "page"]
+    explanation_ja: "There is の後ろに、何があるか（a lot of useful information、たくさんの役に立つ情報）を置き、どこにあるか（on this page）を最後に足す。information は数えない名詞なので単数として扱い、be 動詞は is。"
+    mistake_ja: "a を information の前に置いて a useful information としやすいが、数えない名詞に a は付かない。a は lot と組む。"
+  - key: two-old-config-files
+    type: reorder
+    source: docs
+    prompt_ja: "「その 2 つの古い設定ファイルを消してください。」という意味になるように並べ替えてください。"
+    tokens: ["old", "files", "Delete", "two", "config", "the"]
+    answers:
+      - ["Delete", "the", "two", "old", "config", "files"]
+    explanation_ja: "名詞のかたまりは the（その）→ two（2 つの）→ old（古い）→ config（設定の）→ files（ファイル）の順に積む。数は形容詞より前に置く。"
+    mistake_ja: "the old two config files のように数を後ろに置きやすい。英語では「どの → いくつ → どんな → 何の → 中心」の順。"
+  - key: four-worker-processes
+    type: fill_blank
+    source: log
+    prompt_ja: "（ ）の名詞を正しい形にして、空所に入れてください（1 語）。"
+    sentence: "INFO Started four worker ____ (process)"
+    accepted: ["processes"]
+    explanation_ja: "four（4 つの）の後ろなので複数形。process は s で終わる語なので、-es を付けて processes にする。"
+    mistake_ja: "processs と s を重ねたり、process のままにしたりしやすい。s / x / ch / sh で終わる語は -es。"
+  - key: the-message-says
+    type: fill_blank
+    source: issue
+    context_ja: Issue の不具合の報告
+    prompt_ja: "空所に a / an / the のどれかを入れてください（文の頭なので大文字で始めてもよい）。"
+    sentence: "The command printed an error message. ____ message says that the port is already in use."
+    accepted: ["The"]
+    explanation_ja: "1 つめの文の an error message で初めて出てきたメッセージを、2 つめの文で「そのメッセージ」と指しているので The。"
+    mistake_ja: "message が初めて出てきたように見えて A にしやすい。前の文に同じ名詞があれば、それを指す the にする。"

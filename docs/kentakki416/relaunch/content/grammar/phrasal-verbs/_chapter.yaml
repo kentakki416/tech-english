@@ -1,0 +1,14 @@
+key: phrasal-verbs
+title: 句動詞
+description: "`set up` / `roll back` / `opt in` / `fall back to`。動詞と小さな語の組み合わせで意味が変わる"
+required_plan: free
+goals_ja:
+  - 動詞 + 小さな語（up / out / back など）のまとまりを、1 つの意味として読める
+  - 句動詞（2 語）と、そこからできた名詞・形容詞（setup / login / opt-in）を書き分けられる
+  - 目的語の位置（set up the server / set it up）を読み取れ、代名詞を正しい位置に置ける
+  - up / out / back / off / down の感覚から、初めて見る句動詞の意味の見当をつけられる
+sections:
+  - phrasal-verbs.basics
+  - phrasal-verbs.object-position
+  - phrasal-verbs.particles
+  - phrasal-verbs.practice

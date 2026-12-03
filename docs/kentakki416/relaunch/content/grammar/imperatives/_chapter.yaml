@@ -1,0 +1,14 @@
+key: imperatives
+title: 命令形と手順
+description: インストール手順・チュートリアルの `Run` / `Make sure` / `Do not` を、手順として正確に読む
+required_plan: free
+goals_ja:
+  - 動詞の原形で始まる文を、読む人がやること（手順）として読める
+  - Do not / Never / Avoid の禁止と、Make sure / Ensure の確認を読み分けられる
+  - To ..., / If ..., / Once ..., で始まる手順の文で、目的・条件と、実際にやることを分けて読める
+  - コミットメッセージの 1 行目を命令形（Add / Fix / Remove）で書ける
+sections:
+  - imperatives.basics
+  - imperatives.do-not-and-make-sure
+  - imperatives.steps-and-conditions
+  - imperatives.practice

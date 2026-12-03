@@ -1,0 +1,121 @@
+---
+key: prepositions.practice
+title: 練習：技術文書の決まった前置詞
+summary: on failure（失敗したときに）、in case of（〜の場合は）、out of memory（メモリが足りない）、up to date（最新の）、up to（最大〜まで）のように、前置詞を含む決まった言い方をまとめて練習する。
+kind: practice
+minutes: 10
+status: draft
+examples:
+  - id: retried-on-failure
+    source: api_reference
+    en: "If `retry` is true, the job is retried [[on failure]]."
+    ja: "`retry` が true なら、ジョブは失敗したときにやり直される。"
+  - id: called-on-success
+    source: api_reference
+    en: "This callback is called [[on success]] with the parsed response."
+    ja: "このコールバックは成功したときに、解析済みのレスポンスを受け取って呼ばれる。"
+  - id: ran-out-of-memory
+    source: error_message
+    en: "Error: The worker ran [[out of memory]] while processing the image."
+    ja: "エラー：画像を処理している間に、ワーカーのメモリが足りなくなった。"
+  - id: lockfile-up-to-date
+    source: cli
+    context_ja: インストールのコマンドの出力
+    en: "Lock file is [[up to date]]. Nothing to install."
+    ja: "ロックファイルは最新です。インストールするものはありません。"
+  - id: returns-up-to
+    source: api_reference
+    en: "Each page contains [[up to]] 100 items."
+    ja: "1 ページには最大 100 件が入る。"
+  - id: instead-of-null
+    source: code_review
+    context_ja: PR のレビューのコメント
+    en: "Could we return an empty array [[instead of]] `null` here?"
+    ja: "ここでは `null` の代わりに、空の配列を返せませんか。"
+exercises:
+  - key: up-to-50
+    type: choice
+    source: api_reference
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "The API returns up to 50 results per request."
+    choices:
+      - "1 回のリクエストで、最大 50 件を返す"
+      - "1 回のリクエストで、ちょうど 50 件を返す"
+      - "1 回のリクエストで、少なくとも 50 件を返す"
+      - "50 回リクエストした後に、結果を返す"
+    answer: 0
+    explanation_ja: "up to + 数は「最大〜まで」。50 件より少ないこともある。2 つめは exactly 50、3 つめは at least 50 の意味。per request は「1 回のリクエストごとに」。"
+    mistake_ja: "up to を「〜まで達する」と考えて、いつも 50 件返ると読みやすい。up to は上限を表すだけで、それより少ない場合も含む。"
+  - key: job-on-failure
+    type: choice
+    source: docs
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "The job is retried automatically ____ failure."
+    choices: ["on", "at", "in", "by"]
+    answer: 0
+    explanation_ja: "on + 出来事を表す名詞で「〜のとき（〜が起きたら）」。on failure は「失敗したときに」。onClick・onError のような、イベントの処理の名前と同じ考え方。at failure・in failure・by failure とは言わない。"
+    mistake_ja: "「失敗のときに」の「とき」を時の 1 点と考えて at を選びやすい。出来事が起きたときの「〜のとき」は on。"
+  - key: out-of-date
+    type: choice
+    source: cli
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "Your local copy is ____ date. Run `git pull` to get the latest changes."
+    choices: ["out of", "up to", "in case of", "instead of"]
+    answer: 0
+    explanation_ja: "後ろの文で「最新の変更を取ってくるために git pull を実行する」と言っているので、手元のコピーは古い。out of date は「古くなった・最新でない」。up to date は反対の「最新の」で、後ろの文と合わない。in case of・instead of は date の前に置いても意味を成さない。"
+    mistake_ja: "date の前の言い方として up to date の方をよく見るので、そちらを選びやすい。前後の文から、最新か古いかを決める。"
+  - key: in-case-of-error
+    type: reorder
+    source: docs
+    prompt_ja: "「エラーの場合は、ジョブをやり直してください。」という意味になるように並べ替えてください。"
+    tokens: ["retry", "case", "error,", "In", "the", "of", "an", "job"]
+    answers:
+      - ["In", "case", "of", "an", "error,", "retry", "the", "job"]
+    explanation_ja: "in case of ~ は「〜の場合は」。In case of an error, で条件を先に言い、カンマの後ろに命令の文 retry the job（ジョブをやり直す）を続ける。"
+    mistake_ja: "in case of の of を落としたり、case と of の順を崩したりしやすい。in case of は 3 語で 1 つのかたまり。"
+  - key: return-instead-of
+    type: fill_blank
+    source: code_review
+    prompt_ja: "「結果が無いときは、`null` の代わりに空のリストを返す」という意味になるように、空所に 1 語入れてください。"
+    sentence: "Return an empty list ____ of `null` when there are no results."
+    accepted: ["instead"]
+    explanation_ja: "instead of ~ は「〜の代わりに」。instead of null は「null の代わりに」。空所の後ろに of があるので、入るのは instead。"
+    mistake_ja: "日本語の「代わりに」から rather を入れたくなるが、rather of とは言わない。「〜の代わりに」は instead of で覚える。"
+---
+
+## 「〜のとき」の on
+
+`on` + 出来事を表す名詞で「〜のとき（〜が起きたら）」を表す。イベントの処理の名前（`onClick`、`onError`）と同じ考え方。
+
+| 言い方 | 意味 |
+| --- | --- |
+| `on error` / `on failure` | エラーのとき・失敗したとき |
+| `on success` | 成功したとき |
+| `on exit` | 終了するとき |
+
+::example{#retried-on-failure}
+
+::example{#called-on-success}
+
+## そのほかの決まった言い方
+
+| 言い方 | 意味 | 例 |
+| --- | --- | --- |
+| `in case of ~` | 〜の場合は | `in case of an error` |
+| `out of ~` | 〜が尽きて | `out of memory`、`out of disk space` |
+| `out of date` | 古くなった | `The docs are out of date.` |
+| `up to date` | 最新の | `Keep your dependencies up to date.` |
+| `up to ~` | 最大〜まで | `up to 100 items` |
+| `instead of ~` | 〜の代わりに | `instead of null` |
+
+::example{#ran-out-of-memory}
+
+::example{#lockfile-up-to-date}
+
+::example{#returns-up-to}
+
+::example{#instead-of-null}
+
+:::note{tone="pitfall"}
+`up to date`（最新の）と `up to 100`（最大 100 まで）は、同じ `up to` でも意味が違う。後ろが `date` なら「最新」、数なら「上限」と読む。`up to date` が名詞の前に来るときは、`an up-to-date list` のようにハイフンでつなぐことが多い。
+:::
