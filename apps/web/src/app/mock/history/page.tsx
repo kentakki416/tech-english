@@ -30,11 +30,11 @@ export default function MockHistoryPage() {
                 {MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === date).map(attempt => (
                   <li key={attempt.id}>
                     <Link
-                      className="group grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-amber/60 sm:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem]"
+                      className="group grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60 sm:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem]"
                       href="/mock/attempts/42/result"
                     >
                       <span className="text-xs text-fg-faint tabular-nums">{attempt.submittedTime}</span>
-                      <span className="truncate font-reading text-[16px] text-fg group-hover:text-amber-bright">{attempt.title}</span>
+                      <span className="truncate font-reading text-[16px] text-fg group-hover:text-primary-bright">{attempt.title}</span>
                       <span className="flex items-center gap-2 text-sm text-fg tabular-nums">
                         <ScoreSquares results={Array.from({ length: attempt.questionCount }, (_, index) => index < attempt.correctCount)} size="sm" />
                         {attempt.correctCount}/{attempt.questionCount}

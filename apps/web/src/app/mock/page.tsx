@@ -89,7 +89,7 @@ export default function MockIndexPage() {
         {SCREENS.map(screen => (
           <li key={screen.href} className="grid gap-2 py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
             <div>
-              <Link className="text-[15px] font-medium text-fg hover:text-amber-bright" href={screen.href}>{screen.title}</Link>
+              <Link className="text-[15px] font-medium text-fg hover:text-primary-bright" href={screen.href}>{screen.title}</Link>
               <p className="mt-0.5 font-code text-[11px] text-fg-faint">{screen.spec}</p>
             </div>
             <div>

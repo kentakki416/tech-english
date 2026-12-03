@@ -56,7 +56,7 @@ function ExpiredAttemptNotice({ attempt }: { attempt: ExpiredAttempt }) {
             開始から 24 時間が過ぎたため、この挑戦は提出できません。問題を開くと、新しく挑戦できます。
           </p>
           <Link
-            className="mt-6 grid h-12 w-full place-items-center rounded-lg bg-amber text-base font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            className="mt-6 grid h-12 w-full place-items-center rounded-lg bg-primary text-base font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             href={`/passages/${attempt.passage.id}`}
           >
             問題を開く

@@ -30,7 +30,7 @@ export function ProgressSquares({ answers, total }: { answers: Grade[], total: n
             key={index}
             className={`size-2.5 rounded-[2px] ${
               grade === "remembered"
-                ? "bg-amber shadow-[0_0_8px_rgb(243_178_76/0.6)] motion-safe:animate-lamp-on"
+                ? "bg-primary shadow-[0_0_8px_rgb(243_178_76/0.6)] motion-safe:animate-lamp-on"
                 : grade === "forgot"
                   ? "border border-wrong/70 bg-wrong-wash"
                   : index === answers.length
@@ -103,11 +103,11 @@ export function AnswerButtons({ onAnswer }: { onAnswer: (grade: Grade) => void }
         <Keycap>←</Keycap>まだ
       </button>
       <button
-        className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-amber px-5 py-3 text-sm font-semibold text-amber-ink hover:bg-amber-bright"
+        className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary hover:bg-primary-bright"
         onClick={() => onAnswer("remembered")}
         type="button"
       >
-        覚えた<kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-b-2 border-amber-ink/30 px-1 font-code text-[11px] leading-none">→</kbd>
+        覚えた<kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-b-2 border-on-primary/30 px-1 font-code text-[11px] leading-none">→</kbd>
       </button>
     </>
   )
@@ -137,7 +137,7 @@ export function SessionReview({ answers, cards, hasSaveFailure }: { answers: Gra
       <h1 className="text-center text-sm text-fg-muted">ふりかえり</h1>
       <p className="mt-3 text-center text-fg">
         <span className="text-sm text-fg-muted">覚えた</span>
-        <span className="mx-2 text-4xl font-semibold text-amber tabular-nums">{rememberedCount}</span>
+        <span className="mx-2 text-4xl font-semibold text-primary tabular-nums">{rememberedCount}</span>
         <span className="text-fg-faint">/</span>
         <span className="mx-2 text-4xl font-semibold text-fg tabular-nums">{answers.length - rememberedCount}</span>
         <span className="text-sm text-fg-muted">まだ</span>
@@ -167,7 +167,7 @@ export function SessionReview({ answers, cards, hasSaveFailure }: { answers: Gra
       )}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link className="rounded-lg bg-amber px-5 py-2.5 text-sm font-semibold text-amber-ink hover:bg-amber-bright" href="/mock/vocabulary/session">
+        <Link className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-bright" href="/mock/vocabulary/session">
           もう 1 回
         </Link>
         <Link className="rounded-lg border border-line-strong px-5 py-2.5 text-sm text-fg hover:bg-raised" href="/mock/vocabulary">
@@ -192,7 +192,7 @@ export function SessionDone() {
         次の復習は <span className="text-fg">{formatDayLabel(MOCK_VOCABULARY_SUMMARY.nextDueDate)}</span> です。問題を解くと、新しい単語が増えます。
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link className="rounded-lg bg-amber px-5 py-2.5 text-sm font-semibold text-amber-ink hover:bg-amber-bright" href="/mock/passages">問題を解く</Link>
+        <Link className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-bright" href="/mock/passages">問題を解く</Link>
         <Link className="rounded-lg border border-line-strong px-5 py-2.5 text-sm text-fg hover:bg-raised" href="/mock/vocabulary">単語帳のトップへ</Link>
       </div>
     </div>

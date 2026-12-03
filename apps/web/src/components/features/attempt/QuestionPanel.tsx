@@ -6,7 +6,7 @@ import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
-const MOVE_BUTTON_CLASS = "inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60 disabled:pointer-events-none disabled:opacity-40"
+const MOVE_BUTTON_CLASS = "inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:pointer-events-none disabled:opacity-40"
 
 export function QuestionPanel({
   answers,
@@ -45,14 +45,14 @@ export function QuestionPanel({
               key={item.id}
               aria-current={index === currentIndex ? "step" : undefined}
               aria-label={`Q${index + 1}${isAnswered ? "（回答済み）" : ""}`}
-              className={`relative grid h-8 w-9 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
+              className={`relative grid h-8 w-9 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
                 index === currentIndex ? "bg-raised text-fg ring-1 ring-line-strong" : "text-fg-muted hover:bg-raised hover:text-fg"
               }`}
               onClick={() => onMove(index)}
               type="button"
             >
               {index + 1}
-              <span aria-hidden className={`absolute bottom-1 size-1 rounded-full ${isAnswered ? "bg-amber" : "bg-transparent"}`} />
+              <span aria-hidden className={`absolute bottom-1 size-1 rounded-full ${isAnswered ? "bg-primary" : "bg-transparent"}`} />
             </button>
           )
         })}
@@ -77,15 +77,15 @@ export function QuestionPanel({
               <li key={choiceIndex}>
                 <button
                   aria-pressed={isSelected}
-                  className={`flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
-                    isSelected ? "border-amber/70 bg-amber-wash" : "border-line hover:border-line-strong hover:bg-raised"
+                  className={`flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+                    isSelected ? "border-primary/70 bg-primary-wash" : "border-line hover:border-line-strong hover:bg-raised"
                   }`}
                   onClick={() => onChoose(question.id, choiceIndex)}
                   type="button"
                 >
                   <span
                     className={`grid size-6 shrink-0 place-items-center rounded-md border font-code text-xs ${
-                      isSelected ? "border-amber bg-amber text-amber-ink" : "border-line-strong text-fg-muted"
+                      isSelected ? "border-primary bg-primary text-on-primary" : "border-line-strong text-fg-muted"
                     }`}
                   >
                     {CHOICE_LETTERS[choiceIndex]}

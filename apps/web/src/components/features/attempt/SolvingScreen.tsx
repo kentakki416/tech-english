@@ -60,12 +60,12 @@ const EXPIRY_CHECK_INTERVAL_MS = 60 * 1000
 const SUBMIT_FAILED_MESSAGE = "提出できませんでした。時間をおいて再度お試しください。"
 
 const PROGRESS_LINE_CLASS: Record<TimerPhase, string> = {
-  normal: "bg-amber/70",
+  normal: "bg-primary/70",
   overtime: "w-full bg-wrong",
-  warning: "bg-amber-bright",
+  warning: "bg-primary-bright",
 }
 
-const HEADER_BUTTON_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-amber/60"
+const HEADER_BUTTON_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
 
 const isValidWordText = (text: unknown): boolean => typeof text === "string" && text.trim().length > 0 && text.trim().length <= SUBMIT_ATTEMPT_MAX_WORD_LENGTH
 
@@ -444,7 +444,7 @@ function SolvingSession({
             <button
               aria-pressed={showAllTranslations}
               className={`h-8 rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-40 ${HEADER_BUTTON_FOCUS_CLASS} ${
-                showAllTranslations ? "border-amber/60 bg-amber-wash text-amber" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
+                showAllTranslations ? "border-primary/60 bg-primary-wash text-primary" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
               }`}
               disabled={isPaused}
               onClick={toggleAllTranslations}
@@ -467,7 +467,7 @@ function SolvingSession({
               )}
             </button>
             <button
-              className={`hidden h-8 rounded-md bg-amber px-3.5 text-sm font-semibold text-amber-ink transition-colors hover:bg-amber-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas lg:block ${HEADER_BUTTON_FOCUS_CLASS}`}
+              className={`hidden h-8 rounded-md bg-primary px-3.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas lg:block ${HEADER_BUTTON_FOCUS_CLASS}`}
               onClick={openSubmitConfirm}
               type="button"
             >
@@ -562,7 +562,7 @@ function SolvingSession({
 
         <footer className="hidden h-8 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[12px] text-fg-muted lg:flex">
           <span className="flex items-center gap-1.5">
-            <span aria-hidden className={`size-1.5 rounded-full ${isPaused || isExpired ? "bg-fg-faint" : isOvertime ? "bg-wrong" : "bg-amber"}`} />
+            <span aria-hidden className={`size-1.5 rounded-full ${isPaused || isExpired ? "bg-fg-faint" : isOvertime ? "bg-wrong" : "bg-primary"}`} />
             {statusLabel}
           </span>
           <span aria-hidden className="h-3 w-px bg-line-strong" />
@@ -579,7 +579,7 @@ function SolvingSession({
             <span className="flex items-center gap-1.5"><Keycap>R</Keycap>読み上げ</span>
             <span className="flex items-center gap-1.5"><Keycap>J</Keycap><Keycap>K</Keycap>設問</span>
             <span className="flex items-center gap-1.5"><Keycap>⌘</Keycap><Keycap>↵</Keycap>提出</span>
-            <button className="flex items-center gap-1.5 rounded hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60 outline-none" onClick={() => setIsShortcutsOpen(true)} type="button">
+            <button className="flex items-center gap-1.5 rounded hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 outline-none" onClick={() => setIsShortcutsOpen(true)} type="button">
               <Keycap>?</Keycap>ショートカット
             </button>
           </div>

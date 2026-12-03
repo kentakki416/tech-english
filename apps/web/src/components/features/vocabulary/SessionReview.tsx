@@ -29,7 +29,7 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
             key={index}
             className={`size-2.5 rounded-[2px] ${
               grade === "remembered"
-                ? "bg-amber shadow-[0_0_8px_rgb(243_178_76/0.6)] motion-safe:animate-lamp-on"
+                ? "bg-primary shadow-[0_0_8px_rgb(243_178_76/0.6)] motion-safe:animate-lamp-on"
                 : grade === "forgot"
                   ? "border border-wrong/70 bg-wrong-wash"
                   : index === answers.length
@@ -64,7 +64,7 @@ export function SessionReview({
       <h1 className="text-center text-sm text-fg-muted">ふりかえり</h1>
       <p className="mt-3 text-center text-fg">
         <span className="text-sm text-fg-muted">覚えた</span>
-        <span className="mx-2 text-4xl font-semibold text-amber tabular-nums">{rememberedCount}</span>
+        <span className="mx-2 text-4xl font-semibold text-primary tabular-nums">{rememberedCount}</span>
         <span className="text-fg-faint">/</span>
         <span className="mx-2 text-4xl font-semibold text-fg tabular-nums">{answers.length - rememberedCount}</span>
         <span className="text-sm text-fg-muted">まだ</span>
@@ -97,7 +97,7 @@ export function SessionReview({
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <button
-          className="rounded-lg bg-amber px-5 py-2.5 text-sm font-semibold text-amber-ink hover:bg-amber-bright disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-bright disabled:cursor-not-allowed disabled:opacity-60"
           disabled={isSaving || isRefreshing}
           onClick={() => startRefresh(() => router.refresh())}
           type="button"

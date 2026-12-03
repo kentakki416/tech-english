@@ -23,7 +23,7 @@ export default async function MockPassagesPage({ searchParams }: { searchParams:
             <p className="mt-1 text-sm text-fg-muted">GitHub と公式ドキュメントの英文から作った長文読解の問題です。</p>
           </div>
           <Link
-            className="grid h-10 place-items-center rounded-lg bg-amber px-4 text-sm font-semibold text-amber-ink hover:bg-amber-bright"
+            className="grid h-10 place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-bright"
             href="/mock/passages/57"
           >
             ランダムに 1 問解く

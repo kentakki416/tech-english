@@ -105,7 +105,7 @@ export function StudyCalendar({ days, isEmpty = false }: { days: MockCalendarDay
             <button
               key={option}
               aria-pressed={view === option}
-              className={`rounded px-2.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-amber/60 ${
+              className={`rounded px-2.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
                 view === option ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
               }`}
               onClick={() => setView(option)}
@@ -137,7 +137,7 @@ export function StudyCalendar({ days, isEmpty = false }: { days: MockCalendarDay
                       key={day.date}
                       aria-label={`${formatDayLabel(day.date)} ${formatDaySummary(day)}`.trim()}
                       aria-pressed={day.date === selectedDate}
-                      className={`size-[11px] rounded-[2px] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-amber/60 ${LEVEL_CLASS[day.level]} ${
+                      className={`size-[11px] rounded-[2px] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-focus/60 ${LEVEL_CLASS[day.level]} ${
                         day.date === selectedDate ? "ring-1 ring-fg ring-offset-1 ring-offset-canvas" : ""
                       } ${day.date === MOCK_TODAY && day.level > 0 ? "shadow-[0_0_10px_rgb(243_178_76/0.7)] motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
                       onClick={() => setSelectedDate(day.date)}
@@ -167,7 +167,7 @@ export function StudyCalendar({ days, isEmpty = false }: { days: MockCalendarDay
                   aria-label={day ? `${formatDayLabel(day.date)} ${formatDaySummary(day)}`.trim() : undefined}
                   disabled={isFuture}
                   aria-pressed={day?.date === selectedDate}
-                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-amber/60 sm:aspect-[4/3] ${
+                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60 sm:aspect-[4/3] ${
                     day?.date === selectedDate ? "border-fg/60" : "border-line"
                   } ${isFuture ? "opacity-35" : "hover:border-line-strong"}`}
                   onClick={() => day && setSelectedDate(day.date)}
@@ -209,7 +209,7 @@ export function StudyCalendar({ days, isEmpty = false }: { days: MockCalendarDay
           <ul className="mt-2 divide-y divide-line">
             {selectedAttempts.map(attempt => (
               <li key={`${attempt.id}-${attempt.submittedTime}`}>
-                <Link className="flex items-center gap-3 py-2 text-sm hover:text-amber-bright" href="/mock/attempts/42/result">
+                <Link className="flex items-center gap-3 py-2 text-sm hover:text-primary-bright" href="/mock/attempts/42/result">
                   <span className="w-11 shrink-0 text-xs text-fg-faint tabular-nums">{attempt.submittedTime}</span>
                   <span className="min-w-0 flex-1 truncate font-reading text-[15px] text-fg">{attempt.title}</span>
                   <span className="shrink-0 text-xs text-fg-muted tabular-nums">{attempt.correctCount} / {attempt.questionCount}</span>
@@ -223,7 +223,7 @@ export function StudyCalendar({ days, isEmpty = false }: { days: MockCalendarDay
                   <span aria-hidden className="grid w-11 shrink-0 place-items-start">
                     <span className="block h-3 w-4 rounded-[2px] bg-[#efe4cf] shadow-[2px_2px_0_rgb(239_228_207/0.35)]" />
                   </span>
-                  <span className="min-w-0 flex-1 text-fg group-hover:text-amber-bright">単語帳</span>
+                  <span className="min-w-0 flex-1 text-fg group-hover:text-primary-bright">単語帳</span>
                   <span className="shrink-0 text-xs text-fg-muted tabular-nums">
                     {selectedDay.cardCount} 枚（覚えた {selectedDay.rememberedCount}）
                   </span>

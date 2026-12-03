@@ -20,7 +20,7 @@ function SubmitButton() {
   const { pending } = useFormStatus()
   return (
     <button
-      className="inline-flex h-12 items-center gap-3 rounded-lg bg-fg px-5 text-[15px] font-semibold text-canvas outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-amber/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-70"
+      className="inline-flex h-12 items-center gap-3 rounded-lg bg-fg px-5 text-[15px] font-semibold text-canvas outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-70"
       disabled={pending}
       type="submit"
     >

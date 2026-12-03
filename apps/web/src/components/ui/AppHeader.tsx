@@ -39,7 +39,7 @@ export async function AppHeader({ current }: { current: NavKey }) {
               key={item.key}
               aria-current={item.key === current ? "page" : undefined}
               className={`flex shrink-0 items-center border-b-2 px-3 pt-0.5 text-sm outline-none transition-colors focus-visible:bg-raised ${
-                item.key === current ? "border-amber text-fg" : "border-transparent text-fg-muted hover:text-fg"
+                item.key === current ? "border-primary text-fg" : "border-transparent text-fg-muted hover:text-fg"
               }`}
               href={item.href}
             >

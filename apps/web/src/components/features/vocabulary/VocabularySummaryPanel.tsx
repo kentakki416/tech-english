@@ -44,14 +44,14 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
 
   if (!hasAnyWord) {
     return (
-      <section className="mt-8 rounded-xl border border-amber/40 bg-amber-wash px-6 py-6">
+      <section className="mt-8 rounded-xl border border-primary/40 bg-primary-wash px-6 py-6">
         <h2 className="text-base font-semibold text-fg">まだ単語がありません</h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">
           問題を解くと、読んだ本文の単語と調べた単語がここに並びます。
           <br />
           解答中に単語をタップして意味を調べると、その単語から先に出ます。
         </p>
-        <Link className="mt-5 inline-flex rounded-lg bg-amber px-5 py-2.5 text-sm font-semibold text-amber-ink hover:bg-amber-bright" href="/passages">
+        <Link className="mt-5 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-bright" href="/passages">
           問題一覧へ
         </Link>
       </section>
@@ -70,7 +70,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 <CountStat label="新しい単語" unit="語" value={summary.new_count} />
               </div>
               <Link
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-amber px-6 py-3 text-sm font-semibold text-amber-ink shadow-[0_0_24px_-6px_rgb(243_178_76/0.7)] hover:bg-amber-bright"
+                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-[0_0_24px_-6px_rgb(243_178_76/0.7)] hover:bg-primary-bright"
                 href="/vocabulary/session"
               >
                 はじめる
@@ -111,7 +111,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
               </span>
             ))}
             <span aria-hidden className="text-fg-faint">→</span>
-            <span className="text-amber">覚えた単語</span>
+            <span className="text-primary">覚えた単語</span>
           </p>
           <p className="mt-1 text-xs text-fg-faint">「まだ」を付けたカードは翌日にもう一度出ます。</p>
         </div>

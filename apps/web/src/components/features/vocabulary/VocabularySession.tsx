@@ -70,7 +70,7 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
         問題を解くと、新しい単語が増えます。
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link className="rounded-lg bg-amber px-5 py-2.5 text-sm font-semibold text-amber-ink hover:bg-amber-bright" href="/passages">問題を解く</Link>
+        <Link className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-bright" href="/passages">問題を解く</Link>
         <Link className="rounded-lg border border-line-strong px-5 py-2.5 text-sm text-fg hover:bg-raised" href="/vocabulary">単語帳のトップへ</Link>
       </div>
     </div>

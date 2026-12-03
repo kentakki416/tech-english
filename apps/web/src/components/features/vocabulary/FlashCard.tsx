@@ -138,7 +138,7 @@ export function FlashCard({
             <div
               ref={cardRef}
               aria-roledescription="単語カード"
-              className="cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-amber/70 focus-visible:ring-offset-4 focus-visible:ring-offset-canvas"
+              className="cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus/70 focus-visible:ring-offset-4 focus-visible:ring-offset-canvas"
               onClick={flip}
               role="group"
               tabIndex={-1}
@@ -166,11 +166,11 @@ export function FlashCard({
               <Keycap>←</Keycap>まだ
             </button>
             <button
-              className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-amber px-5 py-3 text-sm font-semibold text-amber-ink hover:bg-amber-bright"
+              className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary hover:bg-primary-bright"
               onClick={() => answer("remembered")}
               type="button"
             >
-              覚えた<kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-b-2 border-amber-ink/30 px-1 font-code text-[11px] leading-none">→</kbd>
+              覚えた<kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-b-2 border-on-primary/30 px-1 font-code text-[11px] leading-none">→</kbd>
             </button>
           </>
         ) : (

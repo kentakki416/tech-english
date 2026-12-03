@@ -19,7 +19,7 @@ export default function MockSignInPage() {
             GitHub の README や公式ドキュメントの実際の英文を読んで、4 択の設問に答える長文読解です。わからない単語はその場で意味を確かめられます。
           </p>
           <a
-            className="mt-8 inline-flex h-12 items-center gap-3 rounded-lg bg-fg px-5 text-[15px] font-semibold text-canvas outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-amber/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="mt-8 inline-flex h-12 items-center gap-3 rounded-lg bg-fg px-5 text-[15px] font-semibold text-canvas outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
             href="/mock/home"
           >
             <svg aria-hidden className="size-5" fill="currentColor" viewBox="0 0 16 16">

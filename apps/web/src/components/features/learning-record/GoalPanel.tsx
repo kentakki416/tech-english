@@ -33,15 +33,15 @@ function WeeklyProgress({ goal }: { goal: GoalProgress }) {
       {isSegmented ? (
         <div aria-hidden className="mt-2 flex gap-1">
           {Array.from({ length: target }, (_, index) => (
-            <span key={index} className={`h-1.5 flex-1 rounded-full ${index < progress ? "bg-amber" : "bg-heat-0"}`} />
+            <span key={index} className={`h-1.5 flex-1 rounded-full ${index < progress ? "bg-primary" : "bg-heat-0"}`} />
           ))}
         </div>
       ) : (
         <div aria-hidden className="mt-2 h-1.5 rounded-full bg-heat-0">
-          <span className="block h-full rounded-full bg-amber" style={{ width: `${Math.min(progress / target, 1) * 100}%` }} />
+          <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(progress / target, 1) * 100}%` }} />
         </div>
       )}
-      <p className={`mt-2 text-xs ${isAchieved ? "text-amber" : "text-fg-faint"}`}>
+      <p className={`mt-2 text-xs ${isAchieved ? "text-primary" : "text-fg-faint"}`}>
         {isAchieved ? "今週の目標を達成しました。" : `あと ${target - progress} ${unit}で今週の目標を達成します。`}
       </p>
     </div>
@@ -58,7 +58,7 @@ export function GoalPanel({ goal }: { goal: GetUserStatsResponse["goal"] }) {
       {goal === null || !hasGoalContent(goal) ? (
         <div className="mt-2">
           <p className="text-sm text-fg-faint">目標はまだありません。</p>
-          <Link className="mt-3 inline-block text-sm text-amber hover:text-amber-bright" href="/settings">目標を設定する</Link>
+          <Link className="mt-3 inline-block text-sm text-primary hover:text-primary-bright" href="/settings">目標を設定する</Link>
         </div>
       ) : (
         <>

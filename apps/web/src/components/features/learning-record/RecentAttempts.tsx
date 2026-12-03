@@ -15,7 +15,7 @@ export function RecentAttempts({ attempts }: { attempts: LearningRecordAttemptRe
       <ul className="mt-2 divide-y divide-line">
         {attempts.map(attempt => (
           <li key={attempt.id}>
-            <Link className="block py-2.5 hover:text-amber-bright" href={`/attempts/${attempt.id}/result`}>
+            <Link className="block py-2.5 hover:text-primary-bright" href={`/attempts/${attempt.id}/result`}>
               <span className="block truncate font-reading text-[15px] text-fg">{attempt.title}</span>
               <span className="mt-1 flex items-center gap-2 text-xs text-fg-muted tabular-nums">
                 <ScoreSquares

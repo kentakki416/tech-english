@@ -176,7 +176,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             <button
               key={option}
               aria-pressed={view === option}
-              className={`rounded px-2.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-amber/60 ${
+              className={`rounded px-2.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
                 view === option ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
               }`}
               onClick={() => {
@@ -213,7 +213,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                       key={day.date}
                       aria-label={buildDayCellLabel(day.date, day, " ")}
                       aria-pressed={day.date === selectedDate}
-                      className={`size-[11px] rounded-[2px] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-amber/60 ${getLevelClass(day.level)} ${
+                      className={`size-[11px] rounded-[2px] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-focus/60 ${getLevelClass(day.level)} ${
                         day.date === selectedDate ? "ring-1 ring-fg ring-offset-1 ring-offset-canvas" : ""
                       } ${day.date === today && day.level > 0 ? "shadow-[0_0_10px_rgb(243_178_76/0.7)] motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
                       onClick={() => setSelectedDate(day.date)}
@@ -231,7 +231,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
           <div className="flex items-center gap-1">
             <button
               aria-label="前の月"
-              className="grid size-7 place-items-center rounded-md text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+              className="grid size-7 place-items-center rounded-md text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
               onClick={() => showMonth(shiftMonth(month, -1))}
               type="button"
             >
@@ -240,7 +240,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             <p aria-live="polite" className="min-w-14 text-center text-sm text-fg-muted">{monthLabel}</p>
             <button
               aria-label="次の月"
-              className="grid size-7 place-items-center rounded-md text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60 disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted"
+              className="grid size-7 place-items-center rounded-md text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted"
               disabled={month >= currentMonth}
               onClick={() => showMonth(shiftMonth(month, 1))}
               type="button"
@@ -269,7 +269,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                   key={date}
                   aria-label={buildDayCellLabel(date, day, " ")}
                   aria-pressed={date === selectedDate}
-                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-amber/60 sm:aspect-[4/3] ${
+                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60 sm:aspect-[4/3] ${
                     date === selectedDate ? "border-fg/60" : "border-line"
                   } ${isFuture ? "opacity-35" : "hover:border-line-strong"}`}
                   disabled={isFuture}
@@ -320,7 +320,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             )}
             {(selectedAttempts ?? []).map(attempt => (
               <li key={attempt.id}>
-                <Link className="flex items-center gap-3 py-2 text-sm hover:text-amber-bright" href={`/attempts/${attempt.id}/result`}>
+                <Link className="flex items-center gap-3 py-2 text-sm hover:text-primary-bright" href={`/attempts/${attempt.id}/result`}>
                   <span className="w-11 shrink-0 text-xs text-fg-faint tabular-nums">{attempt.submitted_time}</span>
                   <span className="min-w-0 flex-1 truncate font-reading text-[15px] text-fg">{attempt.title}</span>
                   <span className="shrink-0 text-xs text-fg-muted tabular-nums">{attempt.correct_count} / {attempt.question_count}</span>
@@ -334,7 +334,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                   <span aria-hidden className="grid w-11 shrink-0 place-items-start">
                     <span className="block h-3 w-4 rounded-[2px] bg-paper shadow-[2px_2px_0_rgb(242_232_213/0.35)]" />
                   </span>
-                  <span className="min-w-0 flex-1 text-fg group-hover:text-amber-bright">単語帳</span>
+                  <span className="min-w-0 flex-1 text-fg group-hover:text-primary-bright">単語帳</span>
                   <span className="shrink-0 text-xs text-fg-muted tabular-nums">
                     {selectedCardCount} 枚（覚えた {selectedDay.remembered_count}）
                   </span>
