@@ -16,11 +16,6 @@ const DEV_ONLY_PUBLIC_PATHS = process.env.NODE_ENV !== "production"
  */
 const PUBLIC_PATHS = [
   /**
-   * memo はユーザー非依存で、Express 側も `/api/memo` を公開にしている
-   */
-  "/memos",
-  "/api/memos",
-  /**
    * リダイレクトすると sendBeacon がサインインページの HTML を受け取ってしまう
    */
   "/api/events",
