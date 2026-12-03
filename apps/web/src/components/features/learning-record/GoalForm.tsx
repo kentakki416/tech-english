@@ -137,12 +137,7 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
         </div>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-        <SubmitButton
-          className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 disabled:cursor-wait disabled:opacity-70"
-          pendingLabel="保存しています…"
-        >
-          目標を保存
-        </SubmitButton>
+        <SubmitButton pendingLabel="保存しています…">目標を保存</SubmitButton>
         {state.status === "saved" && !isEditedAfterSubmit && <p className="text-sm text-correct" role="status">目標を保存しました</p>}
         {state.status === "error" && <p className="text-sm text-wrong" role="alert">{state.message}</p>}
       </div>

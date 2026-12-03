@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
+import { Button } from "@/components/ui/Button"
 import { Keycap } from "@/components/ui/Keycap"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 
@@ -158,30 +159,21 @@ export function FlashCard({
       <div className="mt-14 flex h-24 items-start justify-center gap-3">
         {isFlipped ? (
           <>
-            <button
-              className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg border border-wrong/60 px-5 py-3 text-sm text-fg hover:bg-wrong-wash"
-              onClick={() => answer("forgot")}
-              type="button"
-            >
-              <Keycap>←</Keycap>まだ
-            </button>
-            <button
-              className="inline-flex min-w-36 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary hover:bg-primary-bright"
-              onClick={() => answer("remembered")}
-              type="button"
-            >
-              覚えた<kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-b-2 border-on-primary/30 px-1 font-code text-[11px] leading-none">→</kbd>
-            </button>
+            {/**
+              * 覚えていないのは誤りではないので、不正解の朱を使わず副ボタンにする
+              */}
+            <Button className="min-w-36" variant="secondary" onClick={() => answer("forgot")}>
+              <Keycap isInButton>←</Keycap>まだ
+            </Button>
+            <Button className="min-w-36" onClick={() => answer("remembered")}>
+              覚えた<Keycap isInButton>→</Keycap>
+            </Button>
           </>
         ) : (
           <div className="text-center">
-            <button
-              className="inline-flex min-w-44 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-5 py-3 text-sm text-fg hover:bg-raised"
-              onClick={flip}
-              type="button"
-            >
-              めくる<Keycap>Space</Keycap>
-            </button>
+            <Button className="min-w-44" variant="secondary" onClick={flip}>
+              めくる<Keycap isInButton>Space</Keycap>
+            </Button>
             <p className="mt-3 text-xs text-fg-faint">意味を思い出してから、めくりましょう。</p>
           </div>
         )}

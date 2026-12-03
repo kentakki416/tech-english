@@ -52,12 +52,7 @@ export default async function SettingsPage() {
           <section aria-labelledby="account-heading">
             <h2 className="text-base font-semibold text-fg" id="account-heading">アカウント</h2>
             <form action={logoutAction}>
-              <SubmitButton
-                className="mt-4 h-10 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60 disabled:cursor-wait disabled:opacity-70"
-                pendingLabel="ログアウトしています…"
-              >
-                ログアウト
-              </SubmitButton>
+              <SubmitButton className="mt-4" pendingLabel="ログアウトしています…" variant="secondary">ログアウト</SubmitButton>
             </form>
           </section>
 

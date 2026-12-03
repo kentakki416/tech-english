@@ -1,7 +1,6 @@
-import Link from "next/link"
-
 import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
+import { ButtonLink } from "@/components/ui/Button"
 import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
@@ -51,9 +50,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
           <br />
           解答中に単語をタップして意味を調べると、その単語から先に出ます。
         </p>
-        <Link className="mt-5 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-bright" href="/passages">
-          問題一覧へ
-        </Link>
+        <ButtonLink className="mt-5" href="/passages">問題一覧へ</ButtonLink>
       </section>
     )
   }
@@ -69,13 +66,10 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
                 <CountStat label="新しい単語" unit="語" value={summary.new_count} />
               </div>
-              <Link
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-bright"
-                href="/vocabulary/session"
-              >
+              <ButtonLink className="mt-6" href="/vocabulary/session">
                 はじめる
                 <span className="font-normal opacity-80">（{todayCount} 枚）</span>
-              </Link>
+              </ButtonLink>
               <p className="mt-3 text-xs text-fg-faint">1〜2 分で終わります。途中でやめても、答えた分は残ります。</p>
             </>
           ) : (
@@ -86,9 +80,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                   次の復習は <span className="text-fg">{formatDayLabel(summary.next_due_date)}</span> です。
                 </p>
               )}
-              <Link className="mt-5 inline-flex rounded-lg border border-line-strong px-5 py-2.5 text-sm text-fg hover:bg-raised" href="/passages">
-                問題を解いて単語を増やす
-              </Link>
+              <ButtonLink className="mt-5" href="/passages" variant="secondary">問題を解いて単語を増やす</ButtonLink>
             </>
           )}
         </div>

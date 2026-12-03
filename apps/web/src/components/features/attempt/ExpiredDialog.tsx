@@ -1,5 +1,4 @@
-import Link from "next/link"
-
+import { ButtonLink } from "@/components/ui/Button"
 import { Dialog } from "@/components/ui/Dialog"
 
 /**
@@ -13,19 +12,8 @@ export function ExpiredDialog({ passageId }: { passageId: number }) {
         開始から 24 時間が過ぎたため、この挑戦は提出できません。問題を開くと、新しく挑戦できます。
       </p>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Link
-          className="grid h-10 place-items-center rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60"
-          href="/passages"
-        >
-          問題一覧に戻る
-        </Link>
-        <Link
-          autoFocus
-          className="grid h-10 place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60"
-          href={`/passages/${passageId}`}
-        >
-          問題を開く
-        </Link>
+        <ButtonLink href="/passages" variant="secondary">問題一覧に戻る</ButtonLink>
+        <ButtonLink autoFocus href={`/passages/${passageId}`}>問題を開く</ButtonLink>
       </div>
     </Dialog>
   )

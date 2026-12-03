@@ -21,6 +21,11 @@ const eslintConfig = defineConfig([
   {
     settings: {
       tailwindcss: {
+        /**
+         * 書くと既定を置き換えるので、既定の 5 つも並べてから `defineClassNames` を足す。
+         * クラスを組み合わせる `buildButtonClassName` は足さない。引数の `variant: "primary"` までクラスとして調べ、error にするため
+         */
+        callees: ["classnames", "clsx", "ctl", "cva", "tv", "defineClassNames"],
         config: path.resolve(__dirname, "src/app/globals.css"),
         cssFiles: ["src/app/globals.css"],
       },
