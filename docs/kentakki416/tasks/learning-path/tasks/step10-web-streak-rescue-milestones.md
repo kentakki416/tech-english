@@ -587,15 +587,15 @@ import { describeStreakRewardLines, type StreakRewardSummary } from "@/features/
 
 ```tsx
 export function PathProgressNote({
-  completedTile,
+  completedTiles,
   streak,
 }: {
-  completedTile: CompletedTile | null
+  completedTiles: readonly CompletedTile[]
   streak: StreakRewardSummary | null
 }) {
   const streakDay = streak?.isFirstOfDay ? streak : null
-  if (completedTile === null && streakDay === null) return null
-  const tileNote = completedTile ? describeCompletedTile(completedTile) : null
+  const tileNote = describeCompletedTiles(completedTiles)
+  if (tileNote === null && streakDay === null) return null
 ```
 
 連続日数の行（step7 の `<p>`）の下に足す。
@@ -637,9 +637,9 @@ step7 の `streakDays` を置き換える。
 ```
 
 ```tsx
-          {(path.completed_tile !== null || hasStreakDay) && (
+          {(path.completed_tiles.length > 0 || hasStreakDay) && (
             <section aria-label="パスと連続学習日数" className="border-b border-line px-5 py-5 sm:px-6">
-              <PathProgressNote completedTile={path.completed_tile} streak={streakSummary} />
+              <PathProgressNote completedTiles={path.completed_tiles} streak={streakSummary} />
             </section>
           )}
 ```
@@ -664,10 +664,10 @@ step7 の `streakDays` を置き換える。
 ```
 
 ```tsx
-          <PathProgressNote completedTile={completedTile} streak={streak} />
+          <PathProgressNote completedTiles={completedTiles} streak={streak} />
 ```
 
-（`PathProgressNote` を出す条件は `completedTile !== null || streak?.isFirstOfDay === true`）
+（`PathProgressNote` を出す条件は `completedTiles.length > 0 || streak?.isFirstOfDay === true`）
 
 ```tsx
       {shouldCelebrateMilestone(streak) && (

@@ -25,7 +25,7 @@ XP が増えたことが分かるようにする。ナビ（`NavStatus`）の連
 
 | Route | コンポーネント | 変わること |
 | --- | --- | --- |
-| ナビのあるページ全部（`app/(with-nav)/**`） | `NavStatus`（Server・async） | 連続学習日数の右に XP の累計 |
+| ナビのあるページ全部（`app/(with-nav)/**`） | `AppShell`・`NavStatus`（Server・async） | 連続学習日数の右に XP の累計。1024px 以上では、連続学習日数と XP をまとめてサイドバーの上（ロゴの下）に上げる（D37 (1)） |
 | `/attempts/[id]/result` | `page.tsx`（Server）→ `ResultScreen`（Client） | 点数の下に「得た XP」と内訳と累計 |
 | `/vocabulary/session` | `page.tsx`（Server）→ `VocabularySession`（Client）→ `SessionReview` | ふりかえりに「得た XP」と内訳と累計 |
 
@@ -48,7 +48,8 @@ XP が増えたことが分かるようにする。ナビ（`NavStatus`）の連
 | `apps/web/src/components/features/xp/use-count-up.ts`（新規） | 数が増える動きのフック |
 | `apps/web/src/components/features/xp/XpReward.tsx`（新規） | 「得た XP」・内訳・累計 |
 | `apps/web/src/components/features/navigation/XpIndicator.tsx`（新規） | ナビの XP の累計 |
-| `apps/web/src/components/features/navigation/NavStatus.tsx` | `XpIndicator` を足す |
+| `apps/web/src/components/features/navigation/NavStatus.tsx` | `XpIndicator` を足す。同じファイルの取得中の空の場所（`NavStatusPlaceholder` の `PLACEHOLDER_SIZE_CLASS`）の寸法を、XP を足した後の大きさに合わせる |
+| `apps/web/src/components/features/navigation/AppShell.tsx` | 1024px 以上で、連続学習日数と XP の場所をサイドバーの左下からロゴの下に移す（D37 (1)） |
 | `apps/web/src/app/attempts/[id]/result/page.tsx` | `getUserStats` を並べて取得し、累計を渡す |
 | `apps/web/src/app/attempts/[id]/result/loading.tsx` | 骨組みに XP の区画の箱を足す（読み込み後にずれないように） |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx` | 点数の区画の下に `XpReward` |
@@ -165,6 +166,8 @@ sequenceDiagram
 - **数が増える動きは 600ms、最初は速く最後はゆっくり**（`ease-out-soft` と同じ考え方の 3 次の減速）。途中の値は純関数 `calculateCountUpValue` にしてテストする
 - **reduced motion は `useSyncExternalStore` で `matchMedia` を読む**。effect の中で同期に `setState` しない（`eslint-plugin-react-hooks` 7 の規則）。サーバーの描画では 0 から始め、reduced motion の人にはハイドレーションのときに最後の値に変わる（動きではなく値の切り替え）。読み上げには最初から最後の値を `sr-only` で渡す
 - **+XP を出すのは完了の画面だけ**（B8）。解答中・カードをめくっている間は出さない。ナビの累計は B8 の対象外とする（README の未決 9。ディレクタが B8 の文を直してから PR を出す）
+- **1024px 以上では、連続学習日数と XP をまとめてサイドバーの上（ロゴの下）に出す**（D37 (1)）。M1-5 ではサイドバーの左下に 16px で出していて、Duolingo の web（右の列の上）や HTB（上の帯の右）より目に入りにくかった（#171 の相互レビュー）。M1-5 の `NavStatus` は連続学習日数とアバターを 1 つの塊で描くので、1024px 以上でアバター（メニューの入口）を一緒に上げるか、左下に残すかは D37 に無い。作る前にデザイナに確かめる。640〜1023px のアイコンだけのサイドバーと 640px 未満の上のバーは今の場所のまま
+- **取得中の空の場所の寸法も一緒に直す**。M1-5 は取得の間に、取得後と同じ大きさの空の場所（`NavStatus.tsx` の `NavStatusPlaceholder`）を置き、読み込み後にナビの中の物が動かないようにしている（C10）。XP を足すと中身の高さ・幅が変わるので、同じファイルの `PLACEHOLDER_SIZE_CLASS` を合わせないと、640〜1023px のサイドバーで読み込み後に連続学習日数とアバターの位置が動く
 - 結果画面の XP の区画は、点数の区画のすぐ下に置く（分析の提言の「結果 → 得た XP → 連続日数 → ボードへ」の順。連続日数とマスは step7）
 - 結果画面の骨組み（M1-9 の `loading.tsx`）に XP の区画と同じ高さの箱を足す。区画が増えた分だけ読み込み後に下がずれるため（C10）
 
@@ -409,6 +412,10 @@ import { XpIndicator } from "./XpIndicator"
 ```
 
 640〜1023px のアイコンだけのサイドバー（幅 72px）では縦に並ぶ。5 桁（「12,340」）でも 72px に収まることをスクリーンショットで確かめる。
+
+同じファイルの `PLACEHOLDER_SIZE_CLASS`（取得中の空の場所）を、XP を足した後の大きさに合わせる。`side` は 640〜1023px で縦に XP の 1 行分だけ高くなり、`top`（640px 未満の上のバー）の `w-28` は XP の幅だけ広がる。取得の前後で連続学習日数とアバターの位置が動かないことを、375px と 768px で DOM の位置を比べて確かめる。
+
+1024px 以上では、連続学習日数と XP を `AppShell` のサイドバーのロゴの下に出す（D37 (1)。設計方針）。
 
 ### `apps/web/src/app/attempts/[id]/result/page.tsx`
 
@@ -702,7 +709,7 @@ import type { LearningActivityRewards } from "@repo/api-schema"
 import { summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 
 const buildRewards = (xp: LearningActivityRewards["xp"]): LearningActivityRewards => ({
-  path: { completed_tile: null },
+  path: { completed_tiles: [] },
   streak: { current: 3, is_first_of_day: false },
   xp,
 })
@@ -819,6 +826,8 @@ RETURNING id;
 | 提出・ふりかえりの後に、得た XP と累計が api の値と一致して出る | D3 の「正常」3 つ。`GET /api/attempt/:id` の `rewards.xp` と `GET /api/user/stats` の `xp.total` を本文に並べる |
 | 数が増える動きは reduced motion で止まる | D3 の「境界（reduced motion）」と動画 2 本（D4） |
 | ★ ナビに XP の累計が出て、375px・768px・1280px ではみ出さない（C5） | スクリーンショット 01・06 |
+| 1024px 以上で、連続学習日数と XP がサイドバーの上（ロゴの下）に出る（D37 (1)） | スクリーンショット 01（1280px） |
+| 取得中の空の場所と取得後の大きさが同じで、読み込み後にナビの中の物が動かない（C10） | 375px・768px で、取得の前後の連続学習日数とアバターの位置を DOM で比べる |
 | ★ 解答中・カードをめくっている間に「+XP」を出していない（B8） | 解答画面と 1 回分の途中のスクリーンショット |
 | ★ XP の重みを web に書いていない（R5・F6） | 差分に 10・5・2 などの XP の値が無い |
 | ★ 表示の計算の純関数の全部の分岐にテストがある（E6） | `xp-labels.test.ts`・`count-up.test.ts`・`session-rewards.test.ts` |

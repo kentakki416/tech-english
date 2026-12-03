@@ -34,8 +34,8 @@
 
 | メソッド / パス | 使う値 | 経路 |
 | --- | --- | --- |
-| `GET /api/attempt/:id` | `rewards.path.completed_tile`・`rewards.streak`・`correct_count`・`question_count` | Server Component（`attemptApi.getDetail`） |
-| `POST /api/vocabulary/review` | 1 枚ごとの `rewards.path.completed_tile`・`rewards.streak` | Server Action（`reviewVocabularyCardAction`。step4 で `rewards` を返す） |
+| `GET /api/attempt/:id` | `rewards.path.completed_tiles`・`rewards.streak`・`correct_count`・`question_count` | Server Component（`attemptApi.getDetail`） |
+| `POST /api/vocabulary/review` | 1 枚ごとの `rewards.path.completed_tiles`・`rewards.streak` | Server Action（`reviewVocabularyCardAction`。step4 で `rewards` を返す） |
 
 ### 変えるファイル
 
@@ -69,7 +69,7 @@
 | --- | --- | --- |
 | step4（M2-4） | `XpReward`、`CardAnswer.rewards`、`session-rewards.ts`、`ResultScreen` の `xpTotal` | 前提 |
 | step5（M2-5） | ホームのボード（「ボードに戻る」の行き先 `/` にボードがある） | 前提 |
-| step2（M2-2） | `rewards.path.completed_tile`（提出・答えでマスが埋まる） | 前提 |
+| step2（M2-2） | `rewards.path.completed_tiles`（提出・答えで埋まったマスの配列。今日の分が 0 枚の単語のマスを続けて埋めると 2 つ以上になる。D34） | 前提 |
 | step1（M2-1） | `rewards.streak`（`current`・`is_first_of_day`） | 前提 |
 | step6（M2-6） | ジャンプの演出 | 無くてもよい（並行）。無いときは「ボードに戻る」でボードに戻り、マスの色が変わっているだけ |
 | デザイナの素材 | `lumi-cheer.svg`・`lumi-oops.svg`・`lumi-celebrate.svg`（README の未決 8） | 試作にそろった（試作の `docs/kentakki416/relaunch/design/prototypes/character/` から写す。M1-8 と同じ手順）。`public/` に無いものだけ、この step で置く |
@@ -78,8 +78,8 @@
 
 ```mermaid
 flowchart TB
-    rewards["rewards（api）"] --> tile{"path.completed_tile<br/>が null でない"}
-    tile -- はい --> note["PathProgressNote：マスを 1 つ進めました<br/>（ユニットの最後ならユニットを完了しました）"]
+    rewards["rewards（api）"] --> tile{"path.completed_tiles<br/>が空でない"}
+    tile -- はい --> note["PathProgressNote：マスを N つ進めました<br/>（ユニットを終えたらユニットを完了しました）"]
     tile -- はい --> board["主要ボタン：ボードに戻る（/）"]
     tile -- いいえ --> keep["主要ボタン：今のまま<br/>結果は「次の問題を解く」、ふりかえりは「もう 1 回」"]
     rewards --> first{"streak.is_first_of_day"}
@@ -91,9 +91,9 @@ flowchart TB
 ### 処理の流れ
 
 1. 結果画面：`resolveResultReaction` で正答からルミのポーズと文を決め、点数の横に出す
-2. step4 の `XpReward` の下に、`PathProgressNote` を置く。`rewards.path.completed_tile` があれば `describeCompletedTile` の文、`rewards.streak.is_first_of_day` なら `describeStreakDay` の文を出す。どちらも無ければ区画ごと出さない
+2. step4 の `XpReward` の下に、`PathProgressNote` を置く。`rewards.path.completed_tiles` が空でなければ `describeCompletedTiles` の文、`rewards.streak.is_first_of_day` なら `describeStreakDay` の文を出す。どちらも無ければ区画ごと出さない
 3. `resolveResultActions` で主要ボタンと副ボタンを決め、上部バー（PC）と下に固定のバー（スマホ）に並べる
-4. ふりかえり：`findSessionCompletedTile` で 1 回分の中で最初に埋まったマス、`summarizeSessionStreak` で連続日数（最後の答えの値と、どれかの答えがその日の最初だったか）を求める
+4. ふりかえり：`findSessionCompletedTiles` で 1 回分の答えで埋まったマスをすべて（答えの順）、`summarizeSessionStreak` で連続日数（最後の答えの値と、どれかの答えがその日の最初だったか）を求める
 5. ルミは `cheer` と「今日の単語を進めました」。マスが埋まっていれば主要ボタンを「ボードに戻る」、そうでなければ今の「もう 1 回」
 
 ## 画面の状態
@@ -106,6 +106,7 @@ flowchart TB
 | 半分以上・マスを埋めない（現在地が単語のマス）・その日 2 回目 | `cheer`「よく読めました」 | 出さない | 次の問題を解く | もう一度解く（PC は「ホームへ」も） |
 | 半分未満・マスを埋めた | `oops`「根拠の文を見直してみましょう」 | 「マスを 1 つ進めました」 | ボードに戻る | もう一度解く・次の問題を解く |
 | ユニットの最後のマスを埋めた | 正答どおり | 「ユニットを完了しました」「準備運動のマスをすべて終えました。ボードに戻ると、お祝いが始まります」 | ボードに戻る | もう一度解く・次の問題を解く |
+| マスを 2 つ埋めた（次の単語のマスの今日の分が 0 枚で続けて埋まった） | 正答どおり | 「マスを 2 つ進めました」「準備運動の『単語帳を 1 回』まで終えました。ボードに戻ると、次のマスへ進みます」 | ボードに戻る | もう一度解く・次の問題を解く |
 
 ### 単語帳のふりかえり
 
@@ -117,13 +118,14 @@ flowchart TB
 
 ## 設計方針
 
-- **判定は api の値だけで行う**。マスが埋まったかは `rewards.path.completed_tile`、その日の最初かは `rewards.streak.is_first_of_day`。web で現在地やマスの条件を判定しない（R5）。結果画面を開き直しても api が同じ値を返す（README の「報酬のレスポンス」）ので、表示も変わらない
+- **判定は api の値だけで行う**。マスが埋まったかは `rewards.path.completed_tiles` が空でないか、その日の最初かは `rewards.streak.is_first_of_day`。web で現在地やマスの条件を判定しない（R5）。結果画面を開き直しても api が同じ値を返す（README の「報酬のレスポンス」）ので、表示も変わらない
 - **主要ボタンは 1 画面に 1 つ**（C1）。マスを埋めたときだけ「ボードに戻る」を主要にし、「次の問題を解く」は副ボタンに下げる。マスを埋めたのにボードに戻らないと、ジャンプの演出（ホームに戻ったときだけ出る）を見る機会が遅れるため。埋めなかったときは今の主要ボタンのまま（M1-3 の形）
 - **PC の上部バーの「ホームへ」**（M1-7 で「マイページへ」から変えた控えめのボタン）は、「ボードに戻る」と行き先が同じなので、マスを埋めたときは出さない
 - **ルミの反応は正答の割合で決める**（character.md）。全問正解 `celebrate`、半分以上 `cheer`、半分未満 `oops`。文は責めない言葉にする（「不正解」「WRONG」を使わない）。表情に意味があるので `alt` を付ける（M1-8 の「飾りのときは空」の例外）
 - **ポーズの SVG は試作にそろっている**（README の未決 8）。`Lumi` のポーズ `celebrate`・`cheer`・`oops` を足し、`lumi-celebrate.svg`・`lumi-cheer.svg`・`lumi-oops.svg` を試作から `public/characters/lumi/` に置く。`lumi-jump.svg` が `public/` に無ければ（step6 より先にマージするとき）、M1-8 と同じ手順で試作から置く
 - **連続日数はその日の最初の学習だけ**出す（分析の提言の「1 日 1 回は中くらい、毎回は小さく」）。2 回目以降の完了で毎回出すと、すぐに飛ばされる表示になる。明かりの点は `motion-safe:animate-lamp-on` で灯り、reduced motion では最初から灯った状態
-- **ふりかえりのマスは「最初に埋まったマス」**。1 回分（最大 10 枚）で埋まる単語のマスは 1 つ（10 枚目か今日の分の最後の 1 枚）。どの答えで埋まったかは答えの保存の順で変わるので、答えの並びの中で最初に見つかったものを使う
+- **ふりかえりのマスは「1 回分の答えで埋まったマスのすべて」**。1 回分（最大 10 枚）で答えが埋める単語のマスは 1 つ（10 枚目か今日の分の最後の 1 枚）だが、続けて今日の分が 0 枚の単語のマスも埋まることがある（D34）。答えの並びの順につなぎ、同じキーは 1 つにする
+- **何マス進んだかは配列の長さで出す**。1 つなら「マスを 1 つ進めました」とマスの名前、2 つ以上なら「マスを N つ進めました」と最後のマスの名前。どれかがユニットを終えたら「ユニットを完了しました」を優先する（ホームのジャンプと数が食い違わないように。D34）
 - **ふりかえりのボタンを、まだの単語の一覧の上に移す**。ルミ・XP・マスの区画が増えて、今の位置（一覧の下）では 375×667 のファーストビューに主要ボタンが入らない（C1）。保存に失敗したときの「もう一度送る」の帯は、ボタンの上に残す
 - ルミは完了の画面だけに出し、解答中・カードをめくっている間には出さない（B8）
 - 結果画面の骨組み（M1-9 の `loading.tsx`）に、ルミの場所（点数の行の高さを 120px に）と、マスの区画の箱を足す（C10）
@@ -143,7 +145,7 @@ export type LumiReactionContent = {
   pose: LumiPose
 }
 
-export type CompletedTile = NonNullable<LearningActivityRewards["path"]["completed_tile"]>
+export type CompletedTile = LearningActivityRewards["path"]["completed_tiles"][number]
 
 export type PathNoteContent = {
   detail: string
@@ -187,16 +189,26 @@ export const resolveResultReaction = ({
   return { alt: "頭に手を当てて考えるルミ", message: "根拠の文を見直してみましょう", pose: "oops" }
 }
 
-export const describeCompletedTile = (tile: CompletedTile): PathNoteContent =>
-  tile.is_unit_completed
-    ? {
-      detail: `${tile.unit_title}のマスをすべて終えました。ボードに戻ると、お祝いが始まります`,
+/**
+ * tiles はマスの順（api の completed_tiles の順）。空なら null
+ */
+export const describeCompletedTiles = (tiles: readonly CompletedTile[]): PathNoteContent | null => {
+  const unitCompletedTile = tiles.find(tile => tile.is_unit_completed)
+  if (unitCompletedTile) {
+    return {
+      detail: `${unitCompletedTile.unit_title}のマスをすべて終えました。ボードに戻ると、お祝いが始まります`,
       heading: "ユニットを完了しました",
     }
-    : {
-      detail: `${tile.unit_title}の「${tile.title}」を終えました。ボードに戻ると、次のマスへ進みます`,
-      heading: "マスを 1 つ進めました",
-    }
+  }
+  const lastTile = tiles.at(-1)
+  if (!lastTile) return null
+  return {
+    detail: tiles.length === 1
+      ? `${lastTile.unit_title}の「${lastTile.title}」を終えました。ボードに戻ると、次のマスへ進みます`
+      : `${lastTile.unit_title}の「${lastTile.title}」まで終えました。ボードに戻ると、次のマスへ進みます`,
+    heading: `マスを ${tiles.length} つ進めました`,
+  }
+}
 
 export const describeStreakDay = (current: number): string => `連続 ${current} 日目`
 
@@ -232,8 +244,10 @@ export type SessionStreak = {
   isFirstOfDay: boolean
 }
 
-export const findSessionCompletedTile = (answers: readonly SessionAnswerRewards[]): CompletedTile | null =>
-  answers.find(answer => answer.rewards?.path.completed_tile)?.rewards?.path.completed_tile ?? null
+export const findSessionCompletedTiles = (answers: readonly SessionAnswerRewards[]): CompletedTile[] => {
+  const tiles = answers.flatMap(answer => answer.rewards?.path.completed_tiles ?? [])
+  return tiles.filter((tile, index) => tiles.findIndex(candidate => candidate.key === tile.key) === index)
+}
 
 export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[]): SessionStreak | null => {
   const streaks = answers.flatMap(answer => (answer.rewards ? [answer.rewards.streak] : []))
@@ -286,17 +300,17 @@ export function LumiReaction({ className = "", reaction, size }: { className?: s
 ### `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規）
 
 ```tsx
-import { type CompletedTile, describeCompletedTile, describeStreakDay } from "@/features/result/result-reaction"
+import { type CompletedTile, describeCompletedTiles, describeStreakDay } from "@/features/result/result-reaction"
 
 export function PathProgressNote({
-  completedTile,
+  completedTiles,
   streakDays,
 }: {
-  completedTile: CompletedTile | null
+  completedTiles: readonly CompletedTile[]
   streakDays: number | null
 }) {
-  if (completedTile === null && streakDays === null) return null
-  const tileNote = completedTile ? describeCompletedTile(completedTile) : null
+  const tileNote = describeCompletedTiles(completedTiles)
+  if (tileNote === null && streakDays === null) return null
 
   return (
     <div className="space-y-4">
@@ -332,7 +346,7 @@ import { resolveResultActions, resolveResultReaction } from "@/features/result/r
 ```tsx
   const { path, streak } = result.rewards
   const reaction = resolveResultReaction({ correctCount: result.correct_count, questionCount: result.question_count })
-  const actions = resolveResultActions({ hasCompletedTile: path.completed_tile !== null, retryHref })
+  const actions = resolveResultActions({ hasCompletedTile: path.completed_tiles.length > 0, retryHref })
   const streakDays = streak.is_first_of_day ? streak.current : null
   const mobileSecondary = actions.secondary.at(-1)
 ```
@@ -369,9 +383,9 @@ import { resolveResultActions, resolveResultReaction } from "@/features/result/r
 step4 の XP の区画の直後に足す（`PathProgressNote` は何も無ければ `null` を返すので、区画の枠も出さないよう条件を外に書く）。
 
 ```tsx
-          {(path.completed_tile !== null || streakDays !== null) && (
+          {(path.completed_tiles.length > 0 || streakDays !== null) && (
             <section aria-label="パスと連続学習日数" className="border-b border-line px-5 py-5 sm:px-6">
-              <PathProgressNote completedTile={path.completed_tile} streakDays={streakDays} />
+              <PathProgressNote completedTiles={path.completed_tiles} streakDays={streakDays} />
             </section>
           )}
 ```
@@ -390,11 +404,11 @@ import { LumiReaction } from "@/components/features/learning-reward/LumiReaction
 import { PathProgressNote } from "@/components/features/learning-reward/PathProgressNote"
 import { Button, ButtonLink } from "@/components/ui/Button"
 import { SESSION_REACTION } from "@/features/result/result-reaction"
-import { findSessionCompletedTile, summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
+import { findSessionCompletedTiles, summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 ```
 
 ```tsx
-  const completedTile = isSaving ? null : findSessionCompletedTile(answers)
+  const completedTiles = isSaving ? [] : findSessionCompletedTiles(answers)
   const streak = isSaving ? null : summarizeSessionStreak(answers)
   const streakDays = streak?.isFirstOfDay ? streak.current : null
 ```
@@ -408,9 +422,9 @@ import { findSessionCompletedTile, summarizeSessionStreak, summarizeSessionXp } 
 step4 の `XpReward` の `Panel` の中、`XpReward` の下に足す。
 
 ```tsx
-        {(completedTile !== null || streakDays !== null) && (
+        {(completedTiles.length > 0 || streakDays !== null) && (
           <div className="mt-5 border-t border-line pt-5">
-            <PathProgressNote completedTile={completedTile} streakDays={streakDays} />
+            <PathProgressNote completedTiles={completedTiles} streakDays={streakDays} />
           </div>
         )}
 ```
@@ -419,10 +433,10 @@ step4 の `XpReward` の `Panel` の中、`XpReward` の下に足す。
 
 ```tsx
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        {completedTile && <ButtonLink href="/">ボードに戻る</ButtonLink>}
+        {completedTiles.length > 0 && <ButtonLink href="/">ボードに戻る</ButtonLink>}
         <Button
           isBusy={isSaving || isRefreshing}
-          variant={completedTile ? "secondary" : "primary"}
+          variant={completedTiles.length > 0 ? "secondary" : "primary"}
           onClick={() => startRefresh(() => router.refresh())}
         >
           {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : "もう 1 回"}
@@ -462,7 +476,7 @@ M1-9 の骨組みの点数の箱を、右にルミの場所（`size-24` と 1 �
 
 ```ts
 import {
-  describeCompletedTile,
+  describeCompletedTiles,
   describeStreakDay,
   resolveResultActions,
   resolveResultReaction,
@@ -506,17 +520,30 @@ describe("resolveResultReaction", () => {
   })
 })
 
-describe("describeCompletedTile", () => {
+describe("describeCompletedTiles", () => {
   describe("正常系", () => {
-    it("ユニットの途中のマスはマスの名前を出す", () => {
-      expect(describeCompletedTile(TILE)).toEqual({
+    it("ユニットの途中のマス 1 つはマスの名前を出す", () => {
+      expect(describeCompletedTiles([TILE])).toEqual({
         detail: "準備運動の「読解を 1 問」を終えました。ボードに戻ると、次のマスへ進みます",
         heading: "マスを 1 つ進めました",
       })
     })
 
-    it("ユニットの最後のマスはユニットの完了", () => {
-      expect(describeCompletedTile({ ...TILE, is_unit_completed: true, key: "warmup.reading-3", title: "仕上げの 1 問" }).heading).toBe("ユニットを完了しました")
+    it("2 つ進んだら数と最後のマスの名前を出す（今日の分が 0 枚の単語のマスを続けて埋めたとき）", () => {
+      expect(describeCompletedTiles([TILE, { ...TILE, key: "warmup.vocabulary-1", title: "単語帳を 1 回" }])).toEqual({
+        detail: "準備運動の「単語帳を 1 回」まで終えました。ボードに戻ると、次のマスへ進みます",
+        heading: "マスを 2 つ進めました",
+      })
+    })
+
+    it("どれかがユニットを終えたらユニットの完了", () => {
+      expect(describeCompletedTiles([{ ...TILE, is_unit_completed: true, key: "warmup.reading-3", title: "仕上げの 1 問" }])?.heading).toBe("ユニットを完了しました")
+    })
+  })
+
+  describe("異常系", () => {
+    it("埋まったマスが無ければ null", () => {
+      expect(describeCompletedTiles([])).toBeNull()
     })
   })
 })
@@ -556,16 +583,16 @@ step4 の `buildRewards` を、`path` と `streak` も受けるように直し�
 
 ```ts
 const buildAnswer = ({
-  completedTile = null,
+  completedTiles = [],
   isFirstOfDay = false,
   streak = 3,
 }: {
-  completedTile?: LearningActivityRewards["path"]["completed_tile"]
+  completedTiles?: LearningActivityRewards["path"]["completed_tiles"]
   isFirstOfDay?: boolean
   streak?: number
 }) => ({
   rewards: {
-    path: { completed_tile: completedTile },
+    path: { completed_tiles: completedTiles },
     streak: { current: streak, is_first_of_day: isFirstOfDay },
     xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" as const }], earned: 1 },
   },
@@ -573,17 +600,22 @@ const buildAnswer = ({
 
 const VOCABULARY_TILE = { is_unit_completed: false, key: "warmup.vocabulary-1", title: "単語帳を 1 回", unit_title: "準備運動" }
 
-describe("findSessionCompletedTile", () => {
+describe("findSessionCompletedTiles", () => {
   describe("正常系", () => {
-    it("1 回分の中で埋まったマスを返す", () => {
-      expect(findSessionCompletedTile([buildAnswer({}), buildAnswer({ completedTile: VOCABULARY_TILE }), buildAnswer({})])).toEqual(VOCABULARY_TILE)
+    it("1 回分の答えで埋まったマスを答えの順につなぐ", () => {
+      const nextTile = { ...VOCABULARY_TILE, key: "warmup.vocabulary-2", title: "単語帳を 1 回" }
+      expect(findSessionCompletedTiles([buildAnswer({}), buildAnswer({ completedTiles: [VOCABULARY_TILE, nextTile] }), buildAnswer({})])).toEqual([VOCABULARY_TILE, nextTile])
+    })
+
+    it("同じマスが 2 つの答えに出たら 1 つにする（同じ client_review_id の再送は同じ報酬を返す）", () => {
+      expect(findSessionCompletedTiles([buildAnswer({ completedTiles: [VOCABULARY_TILE] }), buildAnswer({ completedTiles: [VOCABULARY_TILE] })])).toEqual([VOCABULARY_TILE])
     })
   })
 
   describe("異常系", () => {
-    it("埋まったマスが無い・保存できていない答えだけなら null", () => {
-      expect(findSessionCompletedTile([buildAnswer({}), { rewards: null }])).toBeNull()
-      expect(findSessionCompletedTile([])).toBeNull()
+    it("埋まったマスが無い・保存できていない答えだけなら空", () => {
+      expect(findSessionCompletedTiles([buildAnswer({}), { rewards: null }])).toEqual([])
+      expect(findSessionCompletedTiles([])).toEqual([])
     })
   })
 })

@@ -72,7 +72,7 @@ ClickHouse の events テーブルは `event_name` が文字列（`LowCardinalit
 
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
-| step2（M2-2） | `recordLearningActivity`（`RecordedLearningActivity`）、`learning-path-service.ts` の `resolveLearningPathProgress`・`acknowledgePathCelebrations`（`markCelebrated` が更新した行を返す）、domain の `findUnitCompletedByTile`、`POST /api/path/celebrations` の controller | 前提 |
+| step2（M2-2） | `recordLearningActivity`（`RecordedLearningActivity`）、`apps/api/src/lib/learning-path.ts` の `resolveLearningPathProgress`、`learning-path-service.ts` の `acknowledgePathCelebrations`（`markCelebrated` が更新した行を返す）、domain の `findUnitCompletedByTile`、`POST /api/path/celebrations` の controller | 前提 |
 | 既存の `@repo/events` | `EventTracker`・`FakeEventTracker`・`TrackEventInput` | 前提 |
 | step9（M2-9） | なし | step9 が先にマージされていても後でも、救済のイベントは step9 が `events` に足す（下の [次の step での利用](#次の-step-での利用)） |
 
@@ -217,7 +217,7 @@ const buildPathEvents = ({
   }
 ```
 
-- `resolveLearningPathProgress` は step2 が `learning-path-service.ts` に置く関数（`resolvePathProgress` に `LEARNING_PATH_UNITS` と鍵の集合を渡す）。変数の名前（`inputs`・`completions`）は step2 の `recordLearningActivity` の実装に合わせる。step2 で入れた後の進み具合をもう求めていれば、それを使う（2 回求めない）
+- `resolveLearningPathProgress` は step2 が `apps/api/src/lib/learning-path.ts` に置いた関数（`resolvePathProgress` に `LEARNING_PATH_UNITS` と鍵の集合を渡す）。変数の名前（`inputs`・`completions`）は step2 の `recordLearningActivity` の実装に合わせる。step2 で入れた後の進み具合をもう求めていれば、それを使う（2 回求めない）
 - `findUnitCompletedByTile` の戻り値（完了したユニットか null）の形は step2 の domain の関数に合わせる
 - 何も埋まらないで早く返す分岐（現在地のマスが条件に合わない・全部完了など）は `{ completedTiles: [], events: [] }` を返す
 

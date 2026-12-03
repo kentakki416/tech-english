@@ -145,12 +145,14 @@ alice が準備運動の 1 マス目を終え、ホームでまだ演出を見�
 {
   "rewards": {
     "path": {
-      "completed_tile": {
-        "is_unit_completed": false,
-        "key": "warmup.reading-1",
-        "title": "読解を 1 問",
-        "unit_title": "準備運動"
-      }
+      "completed_tiles": [
+        {
+          "is_unit_completed": false,
+          "key": "warmup.reading-1",
+          "title": "読解を 1 問",
+          "unit_title": "準備運動"
+        }
+      ]
     },
     "streak": { "current": 1, "is_first_of_day": true },
     "xp": { "breakdown": [{ "amount": 10, "count": 1, "kind": "reading_first_submission" }], "earned": 10 }
@@ -158,7 +160,7 @@ alice が準備運動の 1 マス目を終え、ホームでまだ演出を見�
 }
 ```
 
-この活動でマスが埋まらなかったら `completed_tile` は null。ユニットの最後のマスを埋めたら `is_unit_completed` が true で、`xp.breakdown` の最後に `{ "amount": 20, "count": 1, "kind": "unit_completed" }` が入る。
+`completed_tiles` は、この活動で埋まったマスをマスの順に並べた配列（D34 (3)）。活動が条件を満たして埋めたマスと、その前後に今日の分が 0 枚で活動なしで埋めた単語のマスが入る（読解の提出に続けて単語のマスを自動で埋めたら 2 つ）。何も埋まらなかったら空。ユニットを終えたマスは `is_unit_completed` が true（同じユニットで複数あれば定義の順で最後のマスだけ）で、`xp.breakdown` の最後に終えたユニットごとの `{ "amount": 20, "count": 1, "kind": "unit_completed" }` が入る。
 
 ## DB
 
@@ -229,19 +231,24 @@ sequenceDiagram
     S->>L: recordLearningActivity(activity, repo, { now, today, tx, userId })
     L->>P: findCompletions（tx）
     L->>D: resolvePathProgress（現在地と、現在地が始まった時刻）
-    alt 現在地が無い（全部完了）
-        L-->>S: 何も埋めない
-    else 読解の提出
-        L->>D: shouldCompleteTile（現在地が読解か）
-    else 単語の答え
-        L->>P: findVocabularyReviewId（保存された答えか）
-        L->>P: countVocabularyReviewsSince（現在地が始まった後の答えの数）
-        L->>V: summarize（今日の分の残り）
-        L->>D: shouldCompleteTile（10 枚か残り 0）
+    loop 現在地があり、埋めるマスがある間
+        alt まだ活動でマスを埋めていない
+            alt 読解の提出
+                L->>D: shouldCompleteTile（現在地が読解か）
+            else 単語の答え（現在地が単語のマスのときだけ）
+                L->>P: findVocabularyReviewId（保存された答えか）
+                L->>P: countVocabularyReviewsSince（現在地が始まった後の答えの数）
+                L->>V: summarize（今日の分の残り。1 回の活動で 1 回だけ）
+                L->>D: shouldCompleteTile（10 枚か残り 0）
+            end
+        end
+        opt 活動で埋めない
+            L->>V: summarize（同上）
+            L->>D: shouldAutoCompleteTile（現在地が単語のマスで今日の分が 0 枚か）
+        end
+        L->>P: insertCompletions（ON CONFLICT DO NOTHING。入らなければ終わり）
+        L->>D: resolvePathProgress（埋めたマスを足して次の現在地）
     end
-    L->>P: insertCompletions（ON CONFLICT DO NOTHING）
-    L->>D: 次の現在地が単語のマスで今日の分が 0 枚か（shouldAutoCompleteTile）
-    L->>P: 自動で埋める（あれば）
     L-->>S: 埋めたマス
     S->>S: COMMIT
 ```
@@ -270,14 +277,14 @@ sequenceDiagram
 ### 処理の流れ
 
 1. `submitAttempt` は `insertWordLookups` の後、`reviewVocabularyCard` は `saveReview` の後に、同じトランザクションの中で `recordLearningActivity` を呼ぶ。提出が二重に届いたとき（保存済みの結果を返す分岐）と、今日の分でないカードへの答え（保存しない分岐）では呼ばない
-2. 埋まったマスを `tx` で読み、`resolvePathProgress` で現在地と「現在地が始まった時刻」（直前に埋まったマスの `completed_at`）を求める。現在地が無ければ終わり
+2. 埋まったマスを `tx` で読み、`resolvePathProgress` で現在地と「現在地が始まった時刻」（直前に埋まったマスの `completed_at`）を求める。現在地が無ければ終わり。3〜6 を、埋めるマスが無くなるまで現在地を進めながら繰り返す
 3. 読解の提出は、現在地が読解のマスなら埋める（`reading_attempt_id` を付ける）
 4. 単語の答えは、`(user_id, client_review_id)` の行を引き、現在地が始まった後の答えの数（直前のマスが無ければ今日の答えの数）と今日の分の残り（今日の復習 + 新しい単語）を数え、10 枚以上か残り 0 なら埋める（`vocabulary_review_id` を付ける）
 5. `insertCompletions` は一意の索引にぶつかったら何も入れない（同じマス・同じ活動で 2 つ埋めない）
-6. 埋めた後の現在地が単語のマスで、今日の分が 0 枚なら、そのマスも同じ時刻で埋める（活動の ID なし）
+6. 活動でマスを埋めない（現在地が活動の条件に合わない・もう活動でマスを埋めた）とき、現在地が単語のマスで今日の分が 0 枚なら、そのマスを同じ時刻で埋める（活動の ID なし。D34 (2)）。活動の前でも後でも埋めるので、読解の提出で「0 枚の単語のマス → 読解のマス → 次の 0 枚の単語のマス」と続けて埋まることがある。今日の分は 1 回の活動の中で 1 回だけ数える
 7. `GET /api/path` は埋まったマスを primary から読み、`resolveLearningPathProgress` で状態を決め、演出待ち（`celebrated_at` が NULL で、定義にあるキー）を `completed_at`, `id` の順に返す
 8. `POST /api/path/celebrations` は、そのユーザーの `celebrated_at` が NULL の行のうちキーが合うものだけに今の時刻を入れる
-9. 報酬は、活動の ID（`reading_attempt_id` / `vocabulary_review_id`）で埋まったマスを引き、そのマスでユニットが終わったら `unit_completed` の XP を足す
+9. 報酬は、活動の ID（`reading_attempt_id` / `vocabulary_review_id`）で埋まったマスを引き、同じ `completed_at` に活動なしで埋めた単語のマスも合わせて、マスの順に返す。活動の ID を持つマスが無いとき、読解の提出は `submitted_at`（マスを埋めた now と同じ）を時刻に使う。ユニットを終えたマスがあれば、ユニットごとに `unit_completed` の XP を足す
 10. `GET /api/user/stats` の XP は、終わったユニットの数（全期間）と、終わった時刻がユーザーのタイムゾーンで今週のユニットの数を足す
 
 ## 設計方針
@@ -289,7 +296,9 @@ sequenceDiagram
 - **単語の答えの数は `created_at` で比べる**。`vocabulary_reviews` テーブルには答えた時刻のカラムが無い。`completed_at`（アプリの時刻）との時計のずれは、人が操作する間隔に比べて小さいので許す。直前に埋まったマスが無い（最初のマスが単語）ときは今日の `study_date` の答えだけを数える（過去の答えで埋めない）。M2 の定義では最初のマスは読解
 - **鍵は引数で受ける**。`resolvePathProgress` は鍵のユニットのキーの集合を受け、M2 は空の集合を渡す（`apps/api/src/lib/learning-path.ts` の `resolveLearningPathProgress` の 1 か所）。M5-4 でプランから作って渡す。M2-3 のプランに依存しない
 - **`reading_attempt_id`・`vocabulary_review_id` に外部キーを張らない**。ソースの削除で挑戦が消えてもマスは埋まったまま残す。`ON DELETE SET NULL` の外部キーは `user-delete-cascade.test.ts`（users とその子孫への外部キーはすべて CASCADE）に落とされる。消えた挑戦は LEFT JOIN で `passage_id` が null になる
-- **定義から消えたキーの記録は消さず、表示と演出で無視する**。キーを戻せば完了も戻る
+- **公開したユニットとマスのキーの並びは変えない**（D34 (1)）。ユニットの完了の XP は定義から毎回数えるので、ユニットを消したりマスを差し込んだりすると終えた人の XP が下がる。domain のテストで公開したユニットとマスのキーの並びを固定する（後ろにユニットを足すのは通る）。もし定義から消えたキーの記録があっても消さず、表示と演出で無視する
+- **今日の分が 0 枚の単語のマスは、どの活動のときにも埋める**（D34 (2)）。admin が問題を非公開にしたりソースを消したりすると、単語のマスが現在地のまま今日の分が 0 枚になることがあり、マスを埋めた直後だけ見ると止まる。今日の分の集計（`summarize`）は重く、1 回の活動の中では変わらない（マスを埋めても単語帳の行は変わらない）ので 1 回だけ数える
+- **報酬のマスは配列にする**（D34 (3)）。活動なしで埋めた単語のマスは活動の ID を持たないので、同じ `completed_at`（1 回の活動で埋めたマスはすべて `deps.now`）でまとめる。読解の提出は `submitted_at` も同じ `now` なので、活動の ID を持つマスが無くても引ける。単語帳の答えは答えた時刻（アプリの `now`）が記録に残らないが、答えで埋めたマスが無いのに活動なしのマスだけを埋めることは無い（現在地が単語のマスで 0 枚なら、その答えで埋まる）
 - **`GET /api/path` は書き込まない・primary から読む**。提出の直後にホームへ戻ったとき、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
 - **全部のマスを 1 回で読む**。1 ユーザーの行は多くて数百（27 章で約 200 マス）。ページングしない
 - **演出を見たことは冪等**。`celebrated_at IS NULL` の行だけを更新し、実際に更新した行を返す（step8 がイベントを送るのに使う）
@@ -329,7 +338,7 @@ export const LEARNING_PATH_UNITS = [
 ] as const
 ```
 
-`LEARNING_PATH_UNITS` の上の `/** */` に「キーは一度使ったら変えない・消さない（埋まったマスの記録がキーで引く）。並べ替え・ユニットの移動・名前の変更はよい」を書く（コードを読んでも分からない約束なので、ここだけはコメントを書く）。
+`LEARNING_PATH_UNITS` の上の `/** */` に「公開したユニットは消さず、そのマスのキーと並びも変えない。足すのは後ろのユニットだけ。埋まったマスの記録はキーで引き、ユニットの完了の XP はこの定義から毎回数えるので、ユニットを消したりマスを差し込んだりすると、終えた人の XP が下がる。名前・説明・所要時間の変更はよい」を書く（D34 (1)。コードを読んでも分からない約束なので、ここだけはコメントを書く。理由はここだけに書き、テストの名前には書かない）。
 
 ### `packages/domain/src/types/learning-path.ts`（新規）
 
@@ -681,7 +690,11 @@ export const completedPathTileSchema = z.object({
 
 export const learningActivityRewardsSchema = z.object({
   path: z.object({
-    completed_tile: completedPathTileSchema.nullable(),
+    /**
+     * 活動で埋めたマスと、その前後に今日の分が 0 枚で活動なしで埋めた単語のマスを、マスの順に並べる。
+     * 同じユニットを終えたマスが複数あれば、最後のマスだけが is_unit_completed
+     */
+    completed_tiles: z.array(completedPathTileSchema),
   }),
   streak: z.object({
     current: z.number().int(),
@@ -933,7 +946,7 @@ export const acknowledgePathCelebrations = async (
 
 ### `apps/api/src/service/learning-activity-service.ts`（足す）
 
-ファイル全体（M2-1 の分を含む）。`recordLearningActivity` を足し、報酬に `path` を足す（`findActivityOccurrence` が活動の ID を `reference` で返し、`findCompletedTile` が埋まったマスを引く）。
+ファイル全体（M2-1 の分を含む）。`recordLearningActivity` を足し、報酬に `path` を足す（`findActivityOccurrence` が活動の ID を `reference` で、読解の提出のマスの時刻を `tileCompletedAt` で返し、`findCompletedTiles` が埋まったマスを引く）。
 
 ```ts
 import {
@@ -942,11 +955,8 @@ import {
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
   createEmptyXpAward,
-  findPathTile,
   findUnitCompletedByTile,
-  LEARNING_PATH_UNITS,
   mergeXpAwards,
-  type PathProgress,
   type PathTileDefinition,
   shouldAutoCompleteTile,
   shouldCompleteTile,
@@ -982,13 +992,13 @@ export type CompletedTileView = {
 }
 
 export type LearningActivityRewardsView = {
-  path: { completedTile: CompletedTileView | null }
+  path: { completedTiles: CompletedTileView[] }
   streak: { current: number; isFirstOfDay: boolean }
   xp: XpAward
 }
 
 /**
- * completedTiles はこの活動で埋めたマスを埋めた順に並べる（活動のマスと、続けて自動で埋めた単語のマス）
+ * completedTiles はこの活動で埋めたマスを埋めた順に並べる（活動のマスと、その前後に活動なしで埋めた単語のマス）
  */
 export type RecordedLearningActivity = {
   completedTiles: LearningPathCompletion[]
@@ -1017,10 +1027,14 @@ type LearningActivityRewardsRepo = {
 
 type ActivityReference = { readingAttemptId: number } | { vocabularyReviewId: number }
 
+/**
+ * tileCompletedAt はこの活動で埋めたマスの completed_at。単語帳の答えはその時刻が記録に残らないので null
+ */
 type ActivityOccurrence = {
   occurredAt: Date
   reference: ActivityReference
   studyDate: string
+  tileCompletedAt: Date | null
   xp: XpAward
 }
 
@@ -1029,9 +1043,17 @@ type ActivityOccurrence = {
  */
 const PRIMARY_READ: ReadOptions = { fromPrimary: true }
 
-const countVocabularyRemaining = async (repo: LearningActivityRecordRepo, deps: LearningActivityRecordDeps): Promise<number> => {
-  const counts = await repo.vocabularyRepository.summarize(deps.userId, deps.today, deps.tx)
-  return counts.dueCount + counts.newCount
+/**
+ * 今日の復習と新しい単語の残りを、最初に呼ばれたときに 1 回だけ数える（1 回の活動の中ではマスを埋めても単語帳の行は変わらず、集計が重いため）
+ */
+const createVocabularyRemainingCounter = (repo: LearningActivityRecordRepo, deps: LearningActivityRecordDeps): () => Promise<number> => {
+  let remaining: Promise<number> | null = null
+  return async () => {
+    remaining ??= repo.vocabularyRepository
+      .summarize(deps.userId, deps.today, deps.tx)
+      .then((counts) => counts.dueCount + counts.newCount)
+    return remaining
+  }
 }
 
 /**
@@ -1040,6 +1062,7 @@ const countVocabularyRemaining = async (repo: LearningActivityRecordRepo, deps: 
 const buildActivityCompletion = async (
   activity: LearningActivity,
   current: { startedAt: Date | null; tile: PathTileDefinition },
+  countVocabularyRemaining: () => Promise<number>,
   repo: LearningActivityRecordRepo,
   deps: LearningActivityRecordDeps,
 ): Promise<InsertLearningPathCompletionInput | null> => {
@@ -1061,29 +1084,26 @@ const buildActivityCompletion = async (
     { since: current.startedAt, studyDate: deps.today },
     deps.tx,
   )
-  const remainingCount = await countVocabularyRemaining(repo, deps)
+  const remainingCount = await countVocabularyRemaining()
   if (!shouldCompleteTile({ activity: { answeredCount, kind: "vocabulary_review", remainingCount }, tile })) return null
   return { ...base, readingAttemptId: null, vocabularyReviewId: reviewId }
 }
 
-const completeEmptyVocabularyTile = async (
-  progress: PathProgress,
-  repo: LearningActivityRecordRepo,
+const buildEmptyVocabularyTileCompletion = async (
+  tile: PathTileDefinition,
+  countVocabularyRemaining: () => Promise<number>,
   deps: LearningActivityRecordDeps,
-): Promise<LearningPathCompletion | null> => {
-  const tile = progress.currentTile
-  if (tile?.kind !== "vocabulary") return null
-  if (!shouldAutoCompleteTile({ tile, vocabularyRemainingCount: await countVocabularyRemaining(repo, deps) })) return null
-  const [completed] = await repo.learningPathRepository.insertCompletions(
-    [{ completedAt: deps.now, readingAttemptId: null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId, vocabularyReviewId: null }],
-    deps.tx,
-  )
-  return completed ?? null
+): Promise<InsertLearningPathCompletionInput | null> => {
+  if (tile.kind !== "vocabulary") return null
+  if (!shouldAutoCompleteTile({ tile, vocabularyRemainingCount: await countVocabularyRemaining() })) return null
+  return { completedAt: deps.now, readingAttemptId: null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId, vocabularyReviewId: null }
 }
 
 /**
- * 現在地のマスの条件に合えば埋める。deps.tx は提出・答えの保存と同じトランザクションにする（マスを埋めるのは活動のときだけなので、
- * 提出だけが残ってマスの記録が落ちると、そのマスは二度と埋まらない）。失敗は throw してトランザクションごと巻き戻す
+ * 現在地から順に、活動が条件に合うマスを 1 つと、今日の分が 0 枚の単語のマスを活動なしで埋める（0 枚の単語のマスは、活動のマスの前でも後でも埋める）。
+ * 埋めたマスはすべて同じ completed_at（deps.now）にする。
+ * deps.tx は提出・答えの保存と同じトランザクションにする（マスを埋めるのは活動のときだけなので、提出だけが残ってマスの記録が落ちると、
+ * そのマスは二度と埋まらない）。失敗は throw してトランザクションごと巻き戻す
  */
 export const recordLearningActivity = async (
   activity: LearningActivity,
@@ -1091,19 +1111,33 @@ export const recordLearningActivity = async (
   deps: LearningActivityRecordDeps,
 ): Promise<RecordedLearningActivity> => {
   const completions = await repo.learningPathRepository.findCompletions(deps.userId, { tx: deps.tx })
-  const progress = resolveLearningPathProgress(completions)
-  if (!progress.currentTile) return { completedTiles: [] }
+  const countVocabularyRemaining = createVocabularyRemainingCounter(repo, deps)
+  const completedTiles: LearningPathCompletion[] = []
+  let isActivityCompletionRecorded = false
 
-  const input = await buildActivityCompletion(activity, { startedAt: progress.currentTileStartedAt, tile: progress.currentTile }, repo, deps)
-  if (!input) return { completedTiles: [] }
-  const [completed] = await repo.learningPathRepository.insertCompletions([input], deps.tx)
-  /**
-   * 同じマスを別の活動が同時に埋めた（一意の索引）。そちらが続きも埋める
-   */
-  if (!completed) return { completedTiles: [] }
-
-  const autoCompleted = await completeEmptyVocabularyTile(resolveLearningPathProgress([...completions, completed]), repo, deps)
-  return { completedTiles: autoCompleted ? [completed, autoCompleted] : [completed] }
+  while (true) {
+    const progress = resolveLearningPathProgress([...completions, ...completedTiles])
+    if (!progress.currentTile) break
+    const activityInput = isActivityCompletionRecorded
+      ? null
+      : await buildActivityCompletion(
+        activity,
+        { startedAt: progress.currentTileStartedAt, tile: progress.currentTile },
+        countVocabularyRemaining,
+        repo,
+        deps,
+      )
+    const input = activityInput ?? await buildEmptyVocabularyTileCompletion(progress.currentTile, countVocabularyRemaining, deps)
+    if (!input) break
+    const [completed] = await repo.learningPathRepository.insertCompletions([input], deps.tx)
+    /**
+     * 同じマスを別の活動が同時に埋めた（一意の索引）。そちらが続きも埋める
+     */
+    if (!completed) break
+    completedTiles.push(completed)
+    if (activityInput) isActivityCompletionRecorded = true
+  }
+  return { completedTiles }
 }
 
 const findActivityOccurrence = async (
@@ -1118,6 +1152,10 @@ const findActivityOccurrence = async (
       occurredAt: facts.submittedAt,
       reference: { readingAttemptId: activity.attemptId },
       studyDate: facts.studyDate,
+      /**
+       * 提出は submitted_at と同じ now でマスを埋める
+       */
+      tileCompletedAt: facts.submittedAt,
       xp: calculateReadingAttemptXp(facts),
     }
   }
@@ -1127,6 +1165,7 @@ const findActivityOccurrence = async (
     occurredAt: facts.createdAt,
     reference: { vocabularyReviewId: facts.reviewId },
     studyDate: facts.studyDate,
+    tileCompletedAt: null,
     xp: calculateVocabularyReviewXp(),
   }
 }
@@ -1136,21 +1175,38 @@ const isCompletedByActivity = (completion: LearningPathCompletion, reference: Ac
     ? completion.readingAttemptId === reference.readingAttemptId
     : completion.vocabularyReviewId === reference.vocabularyReviewId
 
+const isAutoCompletedVocabularyTile = (completion: LearningPathCompletion): boolean =>
+  completion.tileKind === "vocabulary" && completion.readingAttemptId === null && completion.vocabularyReviewId === null
+
 /**
- * 定義から消えたキーのマスは null
+ * この活動で埋めたマス（活動の ID を持つマスと、同じ completed_at に活動なしで埋めた単語のマス）を、定義の順に返す。定義から消えたキーのマスは返さない
  */
-const findCompletedTile = async (
+const findCompletedTiles = async (
   userId: number,
-  reference: ActivityReference,
+  occurrence: ActivityOccurrence,
   repo: LearningActivityRewardsRepo,
-): Promise<CompletedTileView | null> => {
+): Promise<CompletedTileView[]> => {
   const completions = await repo.learningPathRepository.findCompletions(userId, PRIMARY_READ)
-  const completion = completions.find((candidate) => isCompletedByActivity(candidate, reference))
-  if (!completion) return null
-  const located = findPathTile({ tileKey: completion.tileKey, units: LEARNING_PATH_UNITS })
-  if (!located) return null
-  const completedUnit = findUnitCompletedByTile({ progress: resolveLearningPathProgress(completions), tileKey: completion.tileKey })
-  return { isUnitCompleted: completedUnit !== null, key: located.tile.key, title: located.tile.title, unitTitle: located.unit.title }
+  const activityCompletion = completions.find((completion) => isCompletedByActivity(completion, occurrence.reference))
+  const completedAt = activityCompletion?.completedAt ?? occurrence.tileCompletedAt
+  if (!completedAt) return []
+  const completedKeys = new Set(
+    completions
+      .filter((completion) => completion === activityCompletion
+        || (isAutoCompletedVocabularyTile(completion) && completion.completedAt.getTime() === completedAt.getTime()))
+      .map((completion) => completion.tileKey),
+  )
+
+  const progress = resolveLearningPathProgress(completions)
+  return progress.units.flatMap((unitProgress) => {
+    const tiles = unitProgress.tiles.filter((tileProgress) => completedKeys.has(tileProgress.tile.key))
+    return tiles.map((tileProgress, index): CompletedTileView => ({
+      isUnitCompleted: index === tiles.length - 1 && findUnitCompletedByTile({ progress, tileKey: tileProgress.tile.key }) !== null,
+      key: tileProgress.tile.key,
+      title: tileProgress.tile.title,
+      unitTitle: unitProgress.unit.title,
+    }))
+  })
 }
 
 /**
@@ -1175,11 +1231,11 @@ export const getLearningActivityRewards = async (
 
   const streak = calculateStreak(studyDates, today)
   if (!occurrence) {
-    return ok({ path: { completedTile: null }, streak: { current: streak.current, isFirstOfDay: false }, xp: createEmptyXpAward() })
+    return ok({ path: { completedTiles: [] }, streak: { current: streak.current, isFirstOfDay: false }, xp: createEmptyXpAward() })
   }
 
   const isTodayActivity = occurrence.studyDate === today
-  const [hasEarlierActivity, completedTile] = await Promise.all([
+  const [hasEarlierActivity, completedTiles] = await Promise.all([
     isTodayActivity
       ? repo.learningRecordRepository.hasActivityBefore(
         userId,
@@ -1187,17 +1243,18 @@ export const getLearningActivityRewards = async (
         PRIMARY_READ,
       )
       : Promise.resolve(false),
-    findCompletedTile(userId, occurrence.reference, repo),
+    findCompletedTiles(userId, occurrence, repo),
   ])
+  const unitCompletionXps = completedTiles.filter((tile) => tile.isUnitCompleted).map(() => calculateUnitCompletionXp())
   return ok({
-    path: { completedTile },
+    path: { completedTiles },
     streak: { current: streak.current, isFirstOfDay: isTodayActivity && !hasEarlierActivity },
-    xp: completedTile?.isUnitCompleted ? mergeXpAwards([occurrence.xp, calculateUnitCompletionXp()]) : occurrence.xp,
+    xp: mergeXpAwards([occurrence.xp, ...unitCompletionXps]),
   })
 }
 ```
 
-- `recordLearningActivity` は単語の答えのとき、現在地が単語のマスでなければ答えを引かず、今日の分も数えない（`summarize` の集計が重いため）
+- `recordLearningActivity` は単語の答えのとき、現在地が単語のマスでなければ答えを引かず、今日の分も数えない（`summarize` の集計が重いため）。今日の分は 1 回の活動の中で 1 回だけ数える（`createVocabularyRemainingCounter`）
 - 埋めた後の進み具合は、読んだ行に入った行を足して求め直す（DB を読み直さない）
 - 報酬の `isFirstOfDay` は、今日の活動でなければ前の活動を調べずに false（M2-1 と同じ）
 
@@ -1416,19 +1473,27 @@ export const pathRouter = (controllers: PathRouterControllers): Router => {
 ### `apps/api/src/controller/learning-activity/rewards-mapper.ts`
 
 ```ts
+import type { LearningActivityRewards } from "@repo/api-schema"
+
+import type { LearningActivityRewardsView } from "../../service/learning-activity-service"
+
 export const convertLearningActivityRewardsToResponse = (rewards: LearningActivityRewardsView): LearningActivityRewards => ({
   path: {
-    completed_tile: rewards.path.completedTile === null
-      ? null
-      : {
-          is_unit_completed: rewards.path.completedTile.isUnitCompleted,
-          key: rewards.path.completedTile.key,
-          title: rewards.path.completedTile.title,
-          unit_title: rewards.path.completedTile.unitTitle,
-        },
+    completed_tiles: rewards.path.completedTiles.map((tile) => ({
+      is_unit_completed: tile.isUnitCompleted,
+      key: tile.key,
+      title: tile.title,
+      unit_title: tile.unitTitle,
+    })),
   },
-  streak: { ... },
-  xp: { ... },
+  streak: {
+    current: rewards.streak.current,
+    is_first_of_day: rewards.streak.isFirstOfDay,
+  },
+  xp: {
+    breakdown: rewards.xp.breakdown.map((item) => ({ amount: item.amount, count: item.count, kind: item.kind })),
+    earned: rewards.xp.earned,
+  },
 })
 ```
 
@@ -1500,6 +1565,16 @@ const NONE: ReadonlySet<string> = new Set()
 const statesOf = (units = UNITS, completions: { completedAt: Date; tileKey: string }[] = [], locked = NONE) =>
   resolvePathProgress({ completions, lockedUnitKeys: locked, units }).units.flatMap((unit) => unit.tiles.map((tile) => tile.state))
 
+/**
+ * 公開したユニットのキーとマスのキーの並び。ユニットを公開したら（main にマージしたら）ここに足し、後から書き換えない
+ */
+const RELEASED_UNIT_TILE_KEYS = [
+  {
+    key: "warmup",
+    tileKeys: ["warmup.reading-1", "warmup.vocabulary-1", "warmup.reading-2", "warmup.vocabulary-2", "warmup.reading-3"],
+  },
+]
+
 describe("LEARNING_PATH_UNITS", () => {
   describe("正常系", () => {
     it("マスのキーがすべて一意で、ユニットのキーで始まる", () => {
@@ -1508,6 +1583,12 @@ describe("LEARNING_PATH_UNITS", () => {
       for (const unit of LEARNING_PATH_UNITS) {
         for (const tile of unit.tiles) expect(tile.key.startsWith(`${unit.key}.`)).toBe(true)
       }
+    })
+
+    it("公開したユニットとそのマスのキーの並びが変わっていない（ユニットを後ろに足すのだけ許す）", () => {
+      const releasedUnits = LEARNING_PATH_UNITS.slice(0, RELEASED_UNIT_TILE_KEYS.length)
+
+      expect(releasedUnits.map((unit) => ({ key: unit.key, tileKeys: unit.tiles.map((tile) => tile.key) }))).toEqual(RELEASED_UNIT_TILE_KEYS)
     })
   })
 })
@@ -1682,9 +1763,11 @@ describe("findUnitCompletedByTile / listCompletedUnits", () => {
 | | 現在地が単語で 10 枚目の答え → `vocabularyReviewId` 付きで入れる。`countVocabularyReviewsSince` に直前のマスの完了の時刻を渡す |
 | | 現在地が単語で 3 枚目、今日の分の残りが 0 → 埋める |
 | | 読解を埋めた後、次の単語のマスで今日の分が 0 枚 → 単語のマスも同じ時刻で自動で埋め、2 行を返す |
-| 異常系 | 現在地が単語なのに読解の提出 → 何も入れない |
+| | 現在地の単語のマスで今日の分が 0 枚（問題が非公開にされたなど）→ 読解の提出で単語のマスを活動なしで埋め、続く読解のマスを提出で埋め、その次の 0 枚の単語のマスも埋める。今日の分は 1 回だけ数える（D34 (2)） |
+| | 答えが単語のマスを埋めなかったとき、続けて 0 枚かを見るのに数え直さない |
+| 異常系 | 現在地が今日の分の残っている単語のマスで読解の提出 → 何も入れない（今日の分は同じ `tx` で数える） |
 | | 9 枚目で残りあり → 何も入れない |
-| | 保存されなかった答え（`findVocabularyReviewId` が null） → 何も入れず、数えもしない |
+| | 保存されなかった答え（`findVocabularyReviewId` が null） → 答えの数に入れず、今日の分が残っていれば何も入れない |
 | | 全部完了 → 何も読まず（`findCompletions` の後）入れない |
 | | `insertCompletions` が空（一意の索引にぶつかった） → 自動で埋めることもしない |
 | | 現在地が読解のとき、単語の答えは `summarize` を呼ばない（無駄な集計をしない） |
@@ -1695,12 +1778,14 @@ describe("findUnitCompletedByTile / listCompletedUnits", () => {
 
 | テスト |
 | --- |
-| 提出で埋まったマスがあれば `path.completedTile` にマスとユニットの名前、ユニットの途中なら `isUnitCompleted` が false で XP は変わらない |
+| 提出で埋まったマスがあれば `path.completedTiles` にマスとユニットの名前、ユニットの途中なら `isUnitCompleted` が false で XP は変わらない |
+| 提出に続けて活動なしで埋めた単語のマス（同じ時刻）も、マスの順に返す |
+| 提出の前に活動なしで埋めた単語のマスも、提出で埋めたマスより前に返す |
+| 提出で埋めたマスが無くても、提出の時刻に活動なしで埋めた単語のマスを返す |
 | ユニットの最後のマスを埋めた提出は `isUnitCompleted` が true で、XP の内訳の最後に `unit_completed` の 20 |
-| 埋まったマスが無ければ `completedTile` が null |
-| 定義から消えたキーのマスは null |
+| 同じ活動で埋めた 2 マスでユニットが終わったら、ユニットの完了は最後のマスにだけ付け、XP の 20 は 1 回 |
 | 単語帳の答えで埋まったマスは答えの ID で引く |
-| 保存されなかった単語帳の答えは `findCompletions` を呼ばずに null |
+| 異常系：ほかの提出で埋まったマス・ほかの時刻に活動なしで埋めたマスは返さない／単語帳の答えで埋めたマスが無ければ、同じ時刻の活動なしのマスも返さない／定義から消えたキーのマスは返さない／保存されなかった単語帳の答えは `findCompletions` を呼ばずに空 |
 
 #### `apps/api/test/service/learning-path-service/`（新規）
 
@@ -1736,8 +1821,8 @@ describe("findUnitCompletedByTile / listCompletedUnits", () => {
 | --- | --- |
 | `path/get.test.ts`（新規） | 新しいユーザー → 準備運動の 5 マス、最初が現在地、演出待ちなし。読解を提出した後 → 1 マス目が完了・演出待ち・`target.passage_id` が解いた問題。全部完了。過去の提出（fixture で入れた提出済みの挑戦）では埋まらない。挑戦を消すと `passage_id` が null で完了のまま。定義に無いキーは出さない。トークンなし → 401 |
 | `path/celebrate.test.ts`（新規） | 204 で `celebrated_at` が入り、`GET` の演出待ちから消える。**同じキーを 2 回送っても 204 で、`celebrated_at` が 1 回目の時刻のまま（E4）**。知らないキー → 204。空の配列・51 個 → 400 |
-| `attempt/submit.test.ts` | 提出で `warmup.reading-1` が埋まり、`rewards.path.completed_tile` が出る。**同じ挑戦を 2 回提出しても完了の行は 1 つ（E4。同時の 2 回も）**。2 問目の提出（現在地が単語のマス）ではマスが埋まらない。最後のマスの提出で `unit_completed` の 20 と stats の累計。今日の分が 0 枚（下書きの問題で調べた単語なし）なら単語のマスも同じ時刻で埋まる。マスの書き込みだけが落ちる Repository を渡すと 500 で、挑戦は挑戦中のまま・回答も残らない（巻き戻し） |
-| `vocabulary/review.test.ts` | 現在地が単語のマスで 10 枚答えると 10 枚目のレスポンスにだけ `completed_tile`。今日の分（3 語）を全部答えた 3 枚目で埋まる。**同じ `client_review_id` の再送で 2 つ目が埋まらない（E4）**。単語のマスが現在地になる前の答えは数えない |
+| `attempt/submit.test.ts` | 提出で `warmup.reading-1` が埋まり、`rewards.path.completed_tiles` に出る。**同じ挑戦を 2 回提出しても完了の行は 1 つ（E4。同時の 2 回も）**。2 問目の提出（現在地が単語のマス）ではマスが埋まらない。最後のマスの提出で `unit_completed` の 20 と stats の累計。今日の分が 0 枚（下書きの問題で調べた単語なし）なら単語のマスも同じ時刻で埋まり、`completed_tiles` に 2 つ返る。単語のマスが現在地のときに問題を非公開にして今日の分が 0 枚にすると、次の読解の提出で単語のマス・読解のマス・次の単語のマスが続けて埋まる（D34 (2)）。マスの書き込みだけが落ちる Repository を渡すと 500 で、挑戦は挑戦中のまま・回答も残らない（巻き戻し） |
+| `vocabulary/review.test.ts` | 現在地が単語のマスで 10 枚答えると 10 枚目のレスポンスにだけ `completed_tiles` が入る。今日の分（3 語）を全部答えた 3 枚目で埋まる。**同じ `client_review_id` の再送で 2 つ目が埋まらない（E4）**。単語のマスが現在地になる前の答えは数えない |
 | `attempt/detail.test.ts` | 提出済みの結果の `rewards.path`（API で提出したものは `warmup.reading-1`、fixture で入れた過去の提出は null） |
 | `user/stats.test.ts` | 準備運動の 5 マスを埋めた（行を入れた）ユーザーの `xp.total` に 20 が入る |
 
@@ -1767,12 +1852,14 @@ migration は空の DB（`docker compose` の DB を作り直して `db:migrate`
 | シナリオ | ユーザーとデータ | 手順 | 期待する結果 |
 | --- | --- | --- | --- |
 | 正常（最初） | bob。何もしない | `GET /api/path` | 5 マス、`current_tile_key` が `warmup.reading-1`、演出待ちなし |
-| 正常（読解で 1 マス） | bob | web で問題を解いて提出し、`GET /api/attempt/{id}` と `GET /api/path` | 結果の `rewards.path.completed_tile.key` が `warmup.reading-1`。パスの演出待ちが `["warmup.reading-1"]`、現在地が `warmup.vocabulary-1` |
+| 正常（読解で 1 マス） | bob | web で問題を解いて提出し、`GET /api/attempt/{id}` と `GET /api/path` | 結果の `rewards.path.completed_tiles` が `warmup.reading-1` の 1 つ。パスの演出待ちが `["warmup.reading-1"]`、現在地が `warmup.vocabulary-1` |
 | 正常（単語で 1 マス） | bob。続けて単語帳の 1 回分を最後まで | `GET /api/path` | 10 枚目か今日の分の最後の答えで `warmup.vocabulary-1` が埋まる |
 | 正常（演出を見た） | bob | `POST /api/path/celebrations` に演出待ちのキー | 204。`GET` の演出待ちが空 |
 | 境界（二重の提出） | bob | 同じ挑戦の submit を 2 回 | `learning_path_completions` テーブルの bob の行が増えない |
 | 境界（過去の記録） | alice。dev の DB の alice に提出済みの挑戦が無ければ、昨日の提出済みの挑戦を SQL で入れる | `GET /api/path` | 何も埋まっていない（過去の提出で埋めない） |
 | 境界（ユニットの完了） | bob。5 マスを全部埋める（SQL で 4 行入れて最後を web で解く） | 最後の提出の結果と stats | `is_unit_completed` が true、内訳に `unit_completed` の 20、`xp.total` に 20 が入る。パスは `is_completed` が true |
+| 境界（今日の分が 0 枚の単語のマス） | 新しいユーザー（dev-login で作れないときは SQL で 1 人足す）。下書きにした問題の挑戦を SQL で入れる（公開中の問題の用語集が新しい単語にならないように、調べた単語なしで提出する） | 提出し、結果と `GET /api/path` | `completed_tiles` が `warmup.reading-1` と `warmup.vocabulary-1` の 2 つ。パスの現在地が `warmup.reading-2`（D34 (2)・(3)） |
+| 境界（現在地のまま 0 枚になった単語のマス） | 上の続きでなく、`warmup.reading-1` だけを埋めて現在地が単語のマスのユーザー。その問題を SQL で下書きにする | 下書きの問題の挑戦をもう 1 つ提出 | `completed_tiles` が `warmup.vocabulary-1`・`warmup.reading-2`・`warmup.vocabulary-2`（今日の分が 0 枚のまま） |
 | 境界（ソースの削除） | bob。admin で解いた問題のソースを削除 | `GET /api/path` | 1 マス目は完了のまま、`target.passage_id` が null |
 | mobile | ― | `pnpm --filter mobile typecheck`、mobile の結果画面と単語帳 | 今のまま |
 
@@ -1800,13 +1887,16 @@ D5 の例：`GET /api/path` の 3 つの状態（最初・1 マス・全部完�
 | ★ 過去の記録でマスが埋まらない（要件 #14） | D3 の「過去の記録」 |
 | ★ mobile の型チェックが通る（B7） | `pnpm typecheck` |
 | ★ アカウントの削除で `learning_path_completions` テーブルの行も消える | cascade のテストと `delete.test.ts` |
+| ★ 公開したユニットとマスのキーの並びをテストで固定する（D34 (1)） | `learning-path.test.ts` の「公開したユニットとそのマスのキーの並びが変わっていない」 |
+| ★ 今日の分が 0 枚の単語のマスを、どの活動のときにも埋める（D34 (2)） | `recordLearningActivity.test.ts`・`attempt/submit.test.ts` の問題を非公開にした後の提出 |
+| ★ `rewards.path.completed_tiles` に、続けて埋めたマスも含めてマスの順に返す（D34 (3)） | `getLearningActivityRewards.test.ts`・`attempt/submit.test.ts`（2 つ返る） |
 
 ## 次の step での利用
 
 - **step3（M2-3）**：migration を作るので、この step のマージの後に PR を開く
 - **step5（M2-5）**：web が `GET /api/path` でボードを描き、`current_tile_key` で主要ボタンの行き先を決める
 - **step6（M2-6）**：web が `pending_celebration_tile_keys` で演出し、`POST /api/path/celebrations` を送る
-- **step7（M2-7）**：web が `rewards.path.completed_tile` で「マスを 1 つ進めました」を出す
+- **step7（M2-7）**：web が `rewards.path.completed_tiles` で「マスを N つ進めました」を出す
 - **step8（M2-8）**：`recordLearningActivity` が埋めたマス（`completedTiles`）と `acknowledgePathCelebrations` が更新した行から、イベントを送る
 - **step9（M2-9）**：`recordLearningActivity` に救済を使う・増やす処理を足す
 - **M3-7**：`LEARNING_PATH_UNITS` を文法の章から作る関数に替え、文法の活動で取り残しの節のマスを埋める（README の [未決 6](../README.md#未決事項)）
