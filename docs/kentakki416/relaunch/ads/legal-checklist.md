@@ -217,7 +217,7 @@ ETS の商標のガイドライン（確かめた）：
 | 総額表示 | 消費者に価格を表示するときは税込で表示する（消費税法の総額表示。ホームページの表示も対象。確かめた） |
 | 消費税・インボイス・開業の届け | 売上の規模で消費税の納税義務やインボイスの登録の要否が変わる。**税理士に確かめる** |
 | 前払いのポイント | cube のような前払いのポイントは資金決済法の前払式支払手段に当たりうる。2 枠のサブスクだけにする方針なら関係しない（推測） |
-| Canva の素材 | Canva の素材を含むデザインは、素材だけの販売はできない。**商標登録するロゴやキャラクターには Canva の素材を使わない**のが無難（二次情報。キャラクターを商標にするかはデザイナとオーナーで決める） |
+| Canva の素材 | Canva の素材を含むデザインは、素材だけの販売はできない。**商標の一部に Canva の素材を使うことは禁止**で、商標にできるロゴは書体・単純な線と図形・自分の作品だけ（2026-12-04 に規約とヘルプで確かめた）。ロゴやキャラクターには Canva の素材を使わない。ほかの道具（LottieFiles・Spline・Blender・画像生成 AI・Remotion・書体）の商用利用は [tool-licenses.md](./tool-licenses.md) |
 | Instagram の音楽 | ライブラリの楽曲は個人の非商用の利用が前提で、ビジネスのアカウントでは使えないことがある。代わりに Meta Sound Collection（ロイヤリティフリー）を使う（確かめた。Meta のヘルプ） |
 | Stripe | Stripe の日本のアカウントの審査で、特商法の表記のページを求められる可能性がある（推測。つなぐときに確かめる） |
 
@@ -236,6 +236,13 @@ ETS の商標のガイドライン（確かめた）：
 | 9 | 各ライセンス（MIT / Apache-2.0 / PSF-2.0 / CC-BY-4.0）で、今の出典表示が足りるか。和訳・設問の扱い | 弁護士（著作権） |
 | 10 | 消費税・インボイス・開業の届け | 税理士 |
 | 11 | アカウントを削除した利用者の、プランの変更と支払いの記録をどこまで残すか（帳簿の保存の義務。決済の記録は Stripe に残る前提で、tech-english の DB の履歴は削除と一緒に消してよいか） | 税理士・弁護士（個人情報） |
+| 12 | LottieFiles：商用利用の案内の「Starter」は無料プランか、Team の最低席数（料金の表は「2+」）、無料のときに Creator で作った・直したものを Team に上げた後に商用で使えるか、Team をやめた後も使えるか、Creator MCP の出力が Lottie AI の規約（どのプランでも商用可）に当たるか、公開の無料素材を Creator で直したものの扱い（[tool-licenses.md](./tool-licenses.md#lottiefiles)） | LottieFiles のサポート（[lottiefiles-inquiry-draft.md](./lottiefiles-inquiry-draft.md)。オーナーが送る） |
+| 13 | 画像生成 AI の出力をキャラクター・ロゴの元にしたとき、どこまで人が手を入れれば著作権で守られるか（文化庁「AI と著作権に関する考え方について」の当てはめ）。既存のキャラクターに似ていないかの確かめ方 | 弁護士（著作権） |
+| 14 | ルミの名前と姿、ロゴの商標の調査と出願（区分、ホタルのご当地キャラクターとの重なり）。Canva の素材と AI の出力を含まない形にしてから出す | 弁理士 |
+| 15 | ルミの 3D モデルや演出を外に頼むときの契約（著作権の譲渡〈27 条・28 条の権利を特に書く〉、著作者人格権を行使しないこと、第三者の素材や AI の出力を使ったかの申告と保証） | 弁護士（著作権） |
+| 16 | Spline のランタイム（OSS のライセンスが無い Spline の専有のソフト）でシーンをアプリに組み込んで配るときの条件と、Spline のサーバーからシーンを読む形が外部送信に当たるか（#5 と一緒に） | Spline のサポート、弁護士（個人情報・電気通信） |
+
+#12〜#16 は、道具ごとの商用利用の調査（[tool-licenses.md](./tool-licenses.md)、2026-12-04）から足した。
 
 ## 出典
 
@@ -255,5 +262,7 @@ ETS の商標のガイドライン（確かめた）：
 | 総額表示 | https://www.nta.go.jp/law/tsutatsu/kihon/shohi/18/01.htm 、https://www.gov-online.go.jp/article/202104/entry-10238.html | 公式 |
 | CC BY 4.0 の表示の条件 | https://creativecommons.org/licenses/by/4.0/legalcode.en | 公式 |
 | Canva のコンテンツ使用許諾 | https://www.canva.com/ja_jp/policies/content-license-agreement 、https://aismiley.co.jp/ai_news/canva-web-commercial-use/ | 公式 / 二次情報 |
+| Canva のロゴと商標 | https://www.canva.com/help/trademarks-logo/ | 公式 |
+| 道具ごとの商用利用（LottieFiles・Spline・Blender・Three.js・Canva・画像生成 AI・Remotion・書体） | [tool-licenses.md](./tool-licenses.md#出典) の出典 | このリポジトリ |
 | Instagram の音楽のライブラリと Sound Collection | https://help.instagram.com/ipad-app/402084904469945 | 公式（Meta のヘルプ） |
 | 英文の権利の扱い（既存の設計書） | `docs/kentakki416/tasks/content-collection/README.md` の「使える英文の条件」「出典表示」、`docs/kentakki416/tasks/github-only-collection/README.md` の「個人の学習用のライセンス」 | このリポジトリ |
