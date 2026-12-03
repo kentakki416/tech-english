@@ -21,6 +21,7 @@
 | **Controller** | 統合テスト | `apps/api/test/controller/` | 自前インフラ（Postgres / Redis）は**本物**、`supertest` で HTTP から検証 |
 | **Repository**（DB） | 統合テスト | `apps/api/test/repository/` | Postgres は**本物**。SQL・型変換・制約違反を実 DB で検証 |
 | cron / worker | ユニットテスト | 各 `test/` | DB client / Redis を mock（DB / Redis 不要） |
+| web | 純関数のユニットテスト・コンポーネントのテスト | `apps/web/test/` | DB / api 不要。純関数は `*.test.ts`（node）、コンポーネントと DOM を使うモジュール・フックは `*.test.tsx`（jsdom） |
 
 - **Service ユニットテスト**は「何が起きたか（呼び出し・戻り値）」を検証する責務。
 - **Controller 統合テスト**は「実際に永続層が意図通り変化したか」を検証する責務。
@@ -154,4 +155,5 @@ const { isTerminalJobFailure } = forTesting
 | ドキュメント | 内容 |
 |---|---|
 | [`../../apps/api/CLAUDE.md`](../../apps/api/CLAUDE.md) | テスト戦略・耐久性・モック方針・境界値テストの詳細（正典） |
+| [`../../apps/web/CLAUDE.md`](../../apps/web/CLAUDE.md) | web のテストの置き場所と書き方（正典） |
 | [error-handling.md](./error-handling.md) | 検証対象となる `Result<T>` の構造 |
