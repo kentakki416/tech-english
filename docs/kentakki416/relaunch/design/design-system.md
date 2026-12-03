@@ -82,7 +82,7 @@ flowchart LR
 | 地の明るさ（解説書） | 暗い地に白い文字 | **解説書の本文は生成りの紙（`paper`）に墨色の文字**。教科書の頁に見せる（[screens.md](screens.md)） | HTB Academy と最も似やすい画面で、明暗を逆にする |
 | 2 番目の色 | 無い（ライム 1 色 + 状態色） | 藤色 `#9ca1f8`（ルミの体、選択中、ユニットの見出しの帯） | 黄緑の補色に近い色を常に一緒に出す |
 | 難易度の札 | Fundamental / Easy = 黄緑、Medium = 橙、Hard = 赤 | Easy = 空色、Normal = 琥珀、Hard = 朱。**黄緑は使わない** | 一覧で最も目立つ札の色が違う |
-| 札の作り | 文字色 + 同じ色の 10% の地 | 文字色 + 14% の地 + 棒の本数 | 作りは借りてよい（よくある形）。棒で形を足す |
+| 札の作り | 文字色 + 同じ色の 10% の地 | 文字色 + 10% の地 + 棒の本数 | 作りは借りてよい（よくある形）。棒で形を足す |
 | 角丸・立体 | ボタン 4px で平ら、カード 8px | ボタン 12px に下 4px の厚み、カード 16px、マス 24px | 触れる物が「押せるキーキャップ」に見える |
 | 書体 | Neue Haas Unica + Roboto Mono（数字は等幅） | Literata（英文）+ IBM Plex Sans JP + 数字は Rubik | 英文が明朝系（セリフ）なのが最大の違い。本を読む見た目 |
 | 挿絵の画風 | 濃紺の地に 3D の立方体・回路の模様（黄緑） | ルミのいる夜の世界（藍の夜空、ホタルの光、紙と本）。**立方体と回路の模様は描かない** | 挿絵の主役をキャラクターにする |
@@ -110,7 +110,7 @@ flowchart LR
 | `overlay` | `#2b2d41` | 0.305 0.036 280 | ポップオーバー、ダイアログ、選んだタブ |
 | `line` | `#2d2f3f` | 0.31 0.030 280 | 区切り線、カードの枠（飾り） |
 | `line-strong` | `#44465b` | 0.40 0.035 280 | 2 次ボタンの枠と厚み、選択肢の枠 |
-| `line-control` | `#6a6d83` | 0.54 0.035 280 | 入力欄・トグルの枠。部品の境目として 3:1 を満たす |
+| `line-control` | `#6a6d83` | 0.54 0.035 280 | 入力欄の枠（2px）・トグルの枠。部品の境目として canvas / surface / raised の上で 3:1 を満たす（overlay の上では満たさない） |
 | `fg` | `#e8e9f2` | 0.935 0.012 280 | 本文 |
 | `fg-muted` | `#adb0c3` | 0.76 0.028 280 | 補足 |
 | `fg-faint` | `#8b8da3` | 0.65 0.032 280 | 日時、注記。`overlay` の上では 4.5:1 を切るので使わない |
@@ -125,10 +125,11 @@ flowchart LR
 | `primary-shade` | `#516f05` | 黄緑の上の濃い線（区切り、ストライプ） |
 | `primary-wash` | `rgb(203 233 84 / 0.14)` | 黄緑の薄い地（蛍光ペンの印、選んだフィルタ） |
 | `on-primary` | `#1c2605` | 黄緑の上の文字とアイコン |
-| `focus` | `#e3f887` | キーボードのフォーカスの輪（`primary-bright` と同じ値。役割を分けるために名前を分ける） |
+| `focus` | `#e3f887` | キーボードのフォーカスの輪、入力欄のフォーカスの枠（`primary-bright` と同じ値。役割を分けるために名前を分ける） |
 | `select` / `select-deep` / `select-wash` | `#9ca1f8` / `#5b5cb7` / 14% | 選んだ選択肢（提出前）、XP |
 | `correct` / `correct-deep` / `correct-wash` | `#5addc7` / `#148d7f` / 14% | 正解 |
 | `wrong` / `wrong-deep` / `wrong-wash` | `#f17264` / `#a43b36` / 14% | 不正解、エラー |
+| `on-select` / `on-correct` / `on-wrong` | `#15163a` / `#062a24` / `#2a0b08` | `select` / `correct` / `wrong` で塗った上の文字。選んだ選択肢の記号（A〜D）、結果の正誤の記号、危険のボタンの文字 |
 | `warning` | `#f9bb51` | 残り時間が少ない、注意 |
 
 ## コントラスト比
@@ -147,7 +148,13 @@ WCAG 2.x の式で計算した（[計算に使った値](#色のトークン)）
 | `select` | `surface` / `raised` | 7.25 / 6.51 | AAA / AA |
 | `correct` | `surface` / `raised` | 10.31 / 9.25 | AAA |
 | `wrong` | `surface` / `raised` | 6.00 / 5.38 | AA |
+| `on-select` | `select` | 7.34 | AAA |
+| `on-correct` | `correct` | 9.24 | AAA |
+| `on-wrong` | `wrong`（ホバーの `brightness-110` の後） | 6.38（7.31） | AA |
+| `warning` | `canvas` / `surface` / `raised` | 10.82 / 10.02 / 9.00 | AAA |
 | `level-easy` / `level-normal` / `level-hard` | `surface` | 9.08 / 10.02 / 6.00 | AA 以上 |
+| `level-easy` / `level-normal` / `level-hard` | それぞれの色の 15% の地（`surface` の上） | 6.67 / 7.27 / 4.85 | AA |
+| `level-easy` / `level-normal` / `level-hard` | それぞれの色の 15% の地（`raised` の上。一覧の行のホバー） | 5.90 / 6.46 / **4.32** | 15% では Hard が不可だったので、札の地を 10% にした（`decisions.md` の D19。Hard 4.67 で AA） |
 | `primary` | `primary-wash`（`surface` の上） | 8.88 | AAA |
 | `correct` | `correct-wash`（`surface` の上） | 7.63 | AAA |
 | `wrong` | `wrong-wash`（`surface` の上 / `raised` の上） | 4.93 / 4.40 | `raised` の上の wash では文字を `fg` にする |
@@ -157,7 +164,10 @@ WCAG 2.x の式で計算した（[計算に使った値](#色のトークン)）
 
 | 部品の境目（非テキスト） | 地 | 比 | 判定 |
 |---|---|---|---|
-| `line-control` | `canvas` / `surface` / `raised` | 3.65 / 3.38 / 3.03 | 3:1 を満たす |
+| `line-control`（入力欄の枠 2px・トグルの枠） | `canvas`（入力欄の地）/ `surface` / `raised` | 3.65 / 3.38 / 3.03 | 3:1 を満たす |
+| `line-control` | `overlay` | 2.66 | 満たさない。ダイアログ（`overlay`）の中に入力欄を置くときは、枠を `fg-faint`（4.14）にする |
+| `focus`（フォーカスの輪・入力欄のフォーカスの枠） | `canvas` / `surface` / `raised` | 15.93 / 14.76 / 13.25 | 満たす |
+| `wrong`（危険の操作の入力欄のフォーカスの枠） | `canvas` / `surface` | 6.47 / 6.00 | 満たす |
 | `primary-deep`（主ボタンの厚み） | `canvas` | 5.94 | 満たす |
 | `line` / `line-strong` | `surface` | 1.30 / 1.86 | 飾りの線だけに使う（入力欄の枠にしない） |
 
@@ -270,7 +280,11 @@ Tailwind の既定の `rounded-lg`（8px）などは今 55 か所で使ってい
 | `shadow-lip-neutral` | `0 4px 0 var(--color-line-strong)` | 2 次ボタンの厚み |
 | `shadow-card` | `inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8)` | カード（上の縁の光と、下にだけ落ちる影） |
 | `shadow-float` | `0 24px 48px -16px rgb(0 0 0 / 0.7)` | ポップオーバー、ダイアログ |
-| `shadow-glow-primary` | `0 0 30px 2px rgb(203 233 84 / 0.28)` | 完了したマス、ルミのしっぽの光 |
+| `shadow-glow-primary` | `0 0 30px 2px color-mix(in srgb, var(--color-primary) 28%, transparent)` | 完了したマス、ルミのしっぽの光 |
+| `shadow-glow-primary-sm` | `0 0 10px color-mix(in srgb, var(--color-primary) 60%, transparent)` | 灯った小さなマス（カレンダーの今日・連続日数・単語帳のふりかえり）、ロゴ、ナビの連続日数の明かりの点 |
+| `shadow-glow-primary-md` | `0 0 18px color-mix(in srgb, var(--color-primary) 80%, transparent)` | ロゴのホバー |
+
+光（`shadow-glow-primary*` と `highlight-glow` のキーフレーム）は `color-mix` で `--color-primary` から作る。主色を変えるときに `--color-primary` の 1 か所で済むようにするため。不透明度は初期値で、画面で強すぎれば下げる。
 
 ### 間隔
 
@@ -302,7 +316,7 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 | primary | `primary` | `on-primary` 700 | 4px `primary-deep` | 地が `primary-bright` | 4px 沈み、厚みが 0 |
 | secondary | `raised` + 内側 2px の `line-strong` | `fg` | 4px `line-strong` | 地が `overlay` | 同上 |
 | ghost | なし | `fg-muted` | なし | 地が `raised`、文字が `fg` | なし |
-| danger | `wrong` | `#2a0b08` | 4px `wrong-deep` | - | 同上 |
+| danger | `wrong` | `on-wrong` | 4px `wrong-deep` | - | 同上 |
 | disabled | `raised` | `fg-faint` | 4px `line` | なし | 沈まない |
 
 - 高さ：sm 34px（厚み 3px）、md 44px（4px）、lg 54px（5px）。角丸は `rounded-control`（sm だけ 10px）。
@@ -320,9 +334,9 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 | 状態 | 枠（2px） | 地 | 厚み（3px） | 記号の箱（A〜D） |
 |---|---|---|---|---|
 | 既定 | `line-strong` | `raised` | `line-strong` | 枠だけ |
-| 選択中 | `select` | `select-wash` | `select-deep` | `select` で塗る |
-| 正解 | `correct` | `correct-wash` | `correct-deep` | `correct` で塗り、右に ✓「正解」 |
-| 不正解 | `wrong` | `wrong-wash` | `wrong-deep` | `wrong` で塗り、右に ✕「あなたの回答」 |
+| 選択中 | `select` | `select-wash` | `select-deep` | `select` で塗り、文字は `on-select` |
+| 正解 | `correct` | `correct-wash` | `correct-deep` | `correct` で塗り、文字は `on-correct`。右に ✓「正解」 |
+| 不正解 | `wrong` | `wrong-wash` | `wrong-deep` | `wrong` で塗り、文字は `on-wrong`。右に ✕「あなたの回答」 |
 
 選択肢の本文は Literata（英文なので）。高さは 56px 以上。
 
@@ -332,7 +346,7 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 
 | 種類 | 見た目 |
 |---|---|
-| 難易度 | 色の 14% の地 + 色の文字 + 棒 3 本（該当の本数だけ濃く） |
+| 難易度 | 色の 10% の地 + 色の文字 + 棒 3 本（該当の本数だけ濃く） |
 | タグ | 地なし、1px `line-strong` の枠、Plex Mono、`fg-muted` |
 | 出典（Docs / GitHub） | 高さ 20px、角丸 6px、黄緑の 45% の枠と黄緑の文字 |
 | 完了 | `primary` で塗り、`on-primary` の文字と ✓ |
@@ -355,7 +369,8 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 ### 入力
 
 - 高さ 44px、角丸 `rounded-control`、地 `canvas`、枠 2px `line-control`。
-- フォーカス：枠が `primary`、外に 4px の `primary-wash`。
+- フォーカス：枠が `focus`、外に 4px の `focus` の 15%（D13。キーボードのフォーカスの輪と同じ系統にする）。
+- 危険の操作の確認（アカウント削除で文字を打つ欄）：フォーカスの枠が `wrong`、外に 4px の `wrong` の 15%。
 - エラー：枠が `wrong`、外に 4px の `wrong-wash`、下に ✕ と文（12px `wrong`）。
 - トグル：38×22px。オンは地が `primary`、つまみが `on-primary`。
 
@@ -366,6 +381,8 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 ## @theme に貼る CSS
 
 `apps/web/src/app/globals.css` の先頭から `@theme { ... }` の終わりまでを、次に置き換える。`--font-rubik` はルートレイアウトの next/font で定義する（Rubik を足す）。`.app-backdrop` は後ろの「背景」の CSS に置き換える。
+
+表に足した `on-select`・`on-correct`・`on-wrong`・`shadow-glow-primary-sm`・`shadow-glow-primary-md` と、光を `color-mix` で書く形は、このブロックには入れていない。M1-2 は「このブロックを貼ってから足す」手順で、完了条件もこのブロックとの差分（足した 3 つの色だけが出る）で確かめるので、ここに入れると二重になる。
 
 ```css
 @import "tailwindcss";
@@ -700,7 +717,7 @@ flowchart TD
 
 | ファイル | 今 | 直し方 |
 |---|---|---|
-| `components/features/attempt/QuestionPanel.tsx` | 選んだ選択肢が `border-amber/70 bg-amber-wash`、記号が `bg-amber text-amber-ink` | `border-select bg-select-wash`、記号は `bg-select text-[#15163a]`。厚み `shadow-[0_3px_0_var(--color-select-deep)]` を足す |
+| `components/features/attempt/QuestionPanel.tsx` | 選んだ選択肢が `border-amber/70 bg-amber-wash`、記号が `bg-amber text-amber-ink` | `border-select bg-select-wash`、記号は `bg-select text-on-select`。厚み `shadow-[0_3px_0_var(--color-select-deep)]` を足す |
 | `components/features/attempt/TimerReadout.tsx` | 残り時間が少ないとき `text-amber` | `text-warning`（黄緑にすると「よい状態」に見えてしまう） |
 | `components/features/passage/DifficultyMeter.tsx` | 棒がすべて `bg-amber` | 難易度ごとに `bg-level-easy` / `bg-level-normal` / `bg-level-hard` |
 | `components/ui/ScoreSquares.tsx` | 正解 `bg-correct`、不正解は wash | 正解は塗り、不正解は朱の枠だけ（形でも分ける）。値は新しい色に変わるだけ |

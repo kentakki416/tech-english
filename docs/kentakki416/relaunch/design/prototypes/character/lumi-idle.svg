@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="title">
-  <title id="title">ルミ（待機）</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="lumi-idle-title">
+  <title id="lumi-idle-title">ルミ（待機）</title>
   <defs>
     <radialGradient id="lumi-idle-head" cx="0.34" cy="0.28" r="0.8">
       <stop offset="0" stop-color="#d3d6ff"/>

@@ -390,9 +390,9 @@ export function Panel({
 export type DifficultyLevel = 1 | 2 | 3
 
 const LEVEL_CLASS: Record<DifficultyLevel, string> = {
-  1: "bg-level-easy/15 text-level-easy",
-  2: "bg-level-normal/15 text-level-normal",
-  3: "bg-level-hard/15 text-level-hard",
+  1: "bg-level-easy/10 text-level-easy",
+  2: "bg-level-normal/10 text-level-normal",
+  3: "bg-level-hard/10 text-level-hard",
 }
 
 const LEVEL_STEPS = [1, 2, 3] as const satisfies readonly DifficultyLevel[]

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="title">
-  <title id="title">ルミ（眠い：今日の学習がまだ）</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="lumi-sleepy-title">
+  <title id="lumi-sleepy-title">ルミ（眠い：今日の学習がまだ）</title>
   <defs>
     <radialGradient id="lumi-sleepy-head" cx="0.34" cy="0.28" r="0.8">
       <stop offset="0" stop-color="#c3c6f2"/>
@@ -43,8 +43,8 @@
   <path d="M144 176 Q166 168 188 176" fill="none" stroke="#4a5232" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
   <path d="M141 191 Q166 183 191 191" fill="none" stroke="#4a5232" stroke-opacity="0.3" stroke-width="2.5" stroke-linecap="round"/>
 
-  <ellipse cx="103" cy="207" rx="12.5" ry="7.5" fill="#302d7c"/>
-  <ellipse cx="134" cy="208" rx="12.5" ry="7.5" fill="#302d7c"/>
+  <ellipse cx="103" cy="206" rx="12.5" ry="7.5" fill="#302d7c"/>
+  <ellipse cx="134" cy="207" rx="12.5" ry="7.5" fill="#302d7c"/>
 
   <ellipse cx="118" cy="174" rx="37" ry="33" fill="url(#lumi-sleepy-body)"/>
   <ellipse cx="114" cy="182" rx="21" ry="18" fill="url(#lumi-sleepy-belly)" opacity="0.95"/>

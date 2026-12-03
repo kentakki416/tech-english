@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="title">
-  <title id="title">ルミ（ジャンプ）</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="lumi-jump-title">
+  <title id="lumi-jump-title">ルミ（ジャンプ）</title>
   <defs>
     <radialGradient id="lumi-jump-head" cx="0.34" cy="0.28" r="0.8">
       <stop offset="0" stop-color="#d3d6ff"/>
@@ -78,12 +78,12 @@
     <ellipse cx="78" cy="146" rx="8.5" ry="15" fill="url(#lumi-jump-body)" transform="rotate(-42 78 146)"/>
     <ellipse cx="160" cy="144" rx="8.5" ry="15" fill="url(#lumi-jump-body)" transform="rotate(42 160 144)"/>
 
-    <path d="M103 58 C97 40 86 30 74 25" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/>
-    <path d="M139 56 C147 38 158 30 171 25" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/>
-    <circle cx="73" cy="24" r="12" fill="#cbe954" opacity="0.35" filter="url(#lumi-jump-blur3)"/>
-    <circle cx="172" cy="24" r="12" fill="#cbe954" opacity="0.35" filter="url(#lumi-jump-blur3)"/>
-    <circle cx="73" cy="24" r="6.5" fill="url(#lumi-jump-tip)"/>
-    <circle cx="172" cy="24" r="6.5" fill="url(#lumi-jump-tip)"/>
+    <path d="M103 58 C97 42 86 33 74 29" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M139 56 C147 40 158 33 171 29" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="73" cy="28" r="12" fill="#cbe954" opacity="0.35" filter="url(#lumi-jump-blur3)"/>
+    <circle cx="172" cy="28" r="12" fill="#cbe954" opacity="0.35" filter="url(#lumi-jump-blur3)"/>
+    <circle cx="73" cy="28" r="6.5" fill="url(#lumi-jump-tip)"/>
+    <circle cx="172" cy="28" r="6.5" fill="url(#lumi-jump-tip)"/>
 
     <ellipse cx="120" cy="102" rx="64" ry="56" fill="url(#lumi-jump-head)"/>
     <path d="M182 112 A64 56 0 0 1 150 152" fill="none" stroke="#eaff9e" stroke-width="3.5" stroke-opacity="0.55" filter="url(#lumi-jump-blur1)"/>
