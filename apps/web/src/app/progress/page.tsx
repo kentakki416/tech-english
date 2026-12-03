@@ -1,3 +1,5 @@
+import type { Metadata } from "next"
+
 import { FirstStepGuide } from "@/components/features/learning-record/FirstStepGuide"
 import { GoalPanel } from "@/components/features/learning-record/GoalPanel"
 import { PrimaryActions } from "@/components/features/learning-record/PrimaryActions"
@@ -12,7 +14,11 @@ import { learningRecordApi } from "@/features/learning-record/learning-record.ap
 import { getUser } from "@/features/user/get-user"
 import { redirectIfSessionRejected } from "@/libs/session"
 
-export default async function HomePage() {
+export const metadata: Metadata = {
+  title: "進捗",
+}
+
+export default async function ProgressPage() {
   /**
    * 削除済みユーザーの access token では stats / calendar も 401 になる。getUser より先に返っても、ログイン画面へ移す
    */
