@@ -562,7 +562,7 @@ function SolvingSession({
 
         <footer className="hidden h-8 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[12px] text-fg-muted lg:flex">
           <span className="flex items-center gap-1.5">
-            <span aria-hidden className={`size-1.5 rounded-full ${isPaused || isExpired ? "bg-fg-faint" : isOvertime ? "bg-wrong" : "bg-primary"}`} />
+            <span aria-hidden className={`size-1.5 rounded-full ${isPaused || isExpired ? "bg-fg-faint" : isOvertime ? "bg-wrong" : timerPhase === "warning" ? "bg-warning" : "bg-primary"}`} />
             {statusLabel}
           </span>
           <span aria-hidden className="h-3 w-px bg-line-strong" />
