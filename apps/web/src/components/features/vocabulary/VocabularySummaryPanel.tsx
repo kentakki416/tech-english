@@ -44,7 +44,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
 
   if (!hasAnyWord) {
     return (
-      <section className="mt-8 flex flex-col items-center gap-6 rounded-xl border border-primary/40 bg-primary-wash px-6 py-6 text-center sm:flex-row sm:text-left">
+      <section className="mt-8 flex flex-col items-center gap-6 rounded-xl border border-line bg-surface px-6 py-6 text-center sm:flex-row sm:text-left">
         <Lumi pose="read" size={120} />
         <div>
           <h2 className="text-base font-semibold text-fg">まだ単語がありません</h2>
