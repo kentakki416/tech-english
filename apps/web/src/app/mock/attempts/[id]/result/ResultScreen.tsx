@@ -121,7 +121,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas/95 px-3 backdrop-blur sm:px-4">
         <Link
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
           href="/mock/passages"
         >
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -137,7 +137,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
           <Link className="h-8 rounded-md border border-line-strong px-3 text-sm leading-8 text-fg hover:bg-raised" href="/mock/attempts/42">
             もう一度解く
           </Link>
-          <Link className="h-8 rounded-md bg-amber px-3.5 text-sm leading-8 font-semibold text-amber-ink hover:bg-amber-bright" href="/mock/passages/57">
+          <Link className="h-8 rounded-md bg-primary px-3.5 text-sm leading-8 font-semibold text-on-primary hover:bg-primary-bright" href="/mock/passages/57">
             次の問題を解く
           </Link>
         </div>
@@ -212,7 +212,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
                 </dd>
                 <div aria-hidden className="relative mt-2 h-1.5 rounded-full bg-heat-0">
                   <div
-                    className={`h-full rounded-full ${isOvertime ? "bg-wrong" : "bg-amber"}`}
+                    className={`h-full rounded-full ${isOvertime ? "bg-wrong" : "bg-primary"}`}
                     style={{ width: `${(timeRatio / 1.25) * 100}%` }}
                   />
                   <span className="absolute -top-1 h-3.5 w-px bg-fg-muted" style={{ left: `${(1 / 1.25) * 100}%` }} />
@@ -247,7 +247,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
                 <article key={question.id} className="px-5 py-4 sm:px-6">
                   <button
                     aria-expanded={isOpen}
-                    className="flex w-full items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-amber/60"
+                    className="flex w-full items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
                     onClick={() => toggleQuestion(question.id)}
                     type="button"
                   >
@@ -264,8 +264,8 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
                         <button
                           aria-label={isTranslated ? "設問の和訳を隠す" : "設問の和訳を表示"}
                           aria-pressed={isTranslated}
-                          className={`shrink-0 rounded border px-1.5 py-0.5 font-ui text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
-                            isTranslated ? "border-amber/50 bg-amber-wash text-amber" : "border-line-strong text-fg-muted hover:text-fg"
+                          className={`shrink-0 rounded border px-1.5 py-0.5 font-ui text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+                            isTranslated ? "border-primary/50 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
                           }`}
                           onClick={() => setTranslatedQuestionIds((current) => {
                             const next = new Set(current)
@@ -293,9 +293,9 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
                       </ul>
                       <p className="mt-4 text-[14px] leading-[1.85] text-fg">{question.explanationJa}</p>
                       <button
-                        className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-amber/60 ${
+                        className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
                           highlightQuestionId === question.id
-                            ? "border-amber/60 bg-amber-wash text-amber"
+                            ? "border-primary/60 bg-primary-wash text-primary"
                             : "border-line-strong text-fg-muted hover:text-fg"
                         }`}
                         onClick={() => showEvidence(question.id, question.evidence.blockIndex)}
@@ -314,7 +314,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
           <section className="border-b border-line px-5 py-5 sm:px-6">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-sm font-semibold text-fg">調べた単語</h2>
-              <Link className="text-xs text-amber underline decoration-amber/40 underline-offset-2 hover:text-amber-bright hover:decoration-amber-bright" href="/mock/vocabulary">
+              <Link className="text-xs text-primary underline decoration-primary/40 underline-offset-2 hover:text-primary-bright hover:decoration-primary-bright" href="/mock/vocabulary">
                 単語帳で復習する
               </Link>
             </div>
@@ -323,7 +323,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
                 <li key={lookup.surface} className="flex items-baseline gap-3 py-2.5">
                   <span className="w-28 shrink-0 font-reading text-[15px] text-fg">{lookup.surface}</span>
                   <span className="flex-1 text-[13px] leading-relaxed text-fg-muted">{lookup.meaningJa}</span>
-                  <span className={`shrink-0 text-[11px] ${lookup.source === "glossary" ? "text-amber" : "text-fg-faint"}`}>
+                  <span className={`shrink-0 text-[11px] ${lookup.source === "glossary" ? "text-primary" : "text-fg-faint"}`}>
                     {lookup.source === "glossary" ? "文脈" : "辞書"}
                   </span>
                 </li>
@@ -337,11 +337,11 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
             <dl className="mt-3 space-y-1.5">
               <div className="flex gap-3">
                 <dt className="w-20 shrink-0 text-fg-faint">ページ</dt>
-                <dd className="min-w-0 truncate"><a className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-amber" href={MOCK_PASSAGE.sourceUrl}>{MOCK_PASSAGE.sourceUrl.replace("https://", "")}</a></dd>
+                <dd className="min-w-0 truncate"><a className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary" href={MOCK_PASSAGE.sourceUrl}>{MOCK_PASSAGE.sourceUrl.replace("https://", "")}</a></dd>
               </div>
               <div className="flex gap-3">
                 <dt className="w-20 shrink-0 text-fg-faint">取得時点</dt>
-                <dd className="min-w-0 truncate"><a className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-amber" href={MOCK_PASSAGE.permalink}>コミット 3f9c2a1</a></dd>
+                <dd className="min-w-0 truncate"><a className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary" href={MOCK_PASSAGE.permalink}>コミット 3f9c2a1</a></dd>
               </div>
               <div className="flex gap-3">
                 <dt className="w-20 shrink-0 text-fg-faint">ライセンス</dt>
@@ -355,7 +355,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
             <Link className="grid h-11 flex-1 place-items-center rounded-lg border border-line-strong text-sm text-fg" href="/mock/attempts/42">
               もう一度解く
             </Link>
-            <Link className="grid h-11 flex-1 place-items-center rounded-lg bg-amber text-sm font-semibold text-amber-ink" href="/mock/passages/57">
+            <Link className="grid h-11 flex-1 place-items-center rounded-lg bg-primary text-sm font-semibold text-on-primary" href="/mock/passages/57">
               次の問題を解く
             </Link>
           </div>

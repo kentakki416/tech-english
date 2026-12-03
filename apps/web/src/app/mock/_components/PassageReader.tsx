@@ -48,9 +48,9 @@ function HighlightedCode({ code }: { code: string }) {
 }
 
 /**
- * 読み上げ中の単語の印：琥珀の下線と淡い背景（単語のカードを開いた単語の表示とは別にする）
+ * 単語のカードを開いた単語の表示とは別の見た目にする
  */
-const READING_WORD_CLASS = "bg-amber/15 shadow-[inset_0_-2px_0_var(--color-amber)]"
+const READING_WORD_CLASS = "bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]"
 
 function SegmentList({
   interactive,
@@ -90,7 +90,7 @@ function SegmentList({
         }
         return (
           <span
-            className={`cursor-pointer rounded-[3px] transition-colors hover:bg-amber-wash hover:text-amber-bright data-[active=true]:bg-amber/25 data-[active=true]:text-amber-bright ${
+            className={`cursor-pointer rounded-[3px] transition-colors hover:bg-primary-wash hover:text-primary-bright data-[active=true]:bg-primary/25 data-[active=true]:text-primary-bright ${
               isReading ? READING_WORD_CLASS : ""
             }`}
             data-glossary-id={segment.glossaryId}
@@ -141,7 +141,7 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
         </div>
         <button
           aria-label="閉じる"
-          className="-m-1 rounded p-1 text-fg-faint outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="-m-1 rounded p-1 text-fg-faint outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
           onClick={onClose}
           type="button"
         >
@@ -158,8 +158,8 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
           {card.noteJa && <p className="mt-2 text-[13px] leading-relaxed text-fg-muted">{card.noteJa}</p>}
         </>
       )}
-      <p className={`mt-3 flex items-center gap-1.5 text-[11px] ${card.source === "glossary" ? "text-amber" : "text-fg-faint"}`}>
-        <span aria-hidden className={`size-1.5 rounded-full ${card.source === "glossary" ? "bg-amber" : "bg-fg-faint"}`} />
+      <p className={`mt-3 flex items-center gap-1.5 text-[11px] ${card.source === "glossary" ? "text-primary" : "text-fg-faint"}`}>
+        <span aria-hidden className={`size-1.5 rounded-full ${card.source === "glossary" ? "bg-primary" : "bg-fg-faint"}`} />
         {card.source === "glossary" ? "この文での意味" : "英和辞書（一般的な意味）"}
       </p>
     </div>
@@ -189,7 +189,7 @@ function HighlightedParagraph({
   return (
     <>
       <SegmentList interactive readingWordIndex={readingWordIndex} segments={before} />
-      <mark className="rounded-sm bg-amber/20 px-0.5 text-fg ring-1 ring-amber/50">
+      <mark className="rounded-sm bg-primary/20 px-0.5 text-fg ring-1 ring-focus/50">
         <SegmentList interactive readingWordIndex={readingWordIndex} segments={middle} wordOffset={countWords(before)} />
       </mark>
       <SegmentList interactive readingWordIndex={readingWordIndex} segments={after} wordOffset={countWords(before) + countWords(middle)} />
@@ -316,9 +316,9 @@ export function PassageReader({
                   <button
                     aria-label={isTranslated ? "英文に戻す" : "この段落を和訳で表示"}
                     aria-pressed={isTranslated}
-                    className={`rounded border px-1 py-0.5 font-ui text-[11px] outline-none transition focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-amber/60 ${
+                    className={`rounded border px-1 py-0.5 font-ui text-[11px] outline-none transition focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus/60 ${
                       isTranslated
-                        ? "border-amber/50 bg-amber-wash text-amber opacity-100"
+                        ? "border-primary/50 bg-primary-wash text-primary opacity-100"
                         : "border-line-strong text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 [@media(hover:none)]:opacity-60"
                     }`}
                     onClick={(event) => {
@@ -334,9 +334,9 @@ export function PassageReader({
                   <button
                     aria-label={isPlayingBlock ? "この段落の読み上げを一時停止" : "この段落を読み上げ"}
                     aria-pressed={isPlayingBlock}
-                    className={`grid h-[22px] w-[22px] place-items-center rounded border outline-none transition focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-amber/60 disabled:pointer-events-none ${
+                    className={`grid h-[22px] w-[22px] place-items-center rounded border outline-none transition focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus/60 disabled:pointer-events-none ${
                       isReadingBlock
-                        ? "border-amber/50 bg-amber-wash text-amber opacity-100"
+                        ? "border-primary/50 bg-primary-wash text-primary opacity-100"
                         : "border-line-strong text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 disabled:group-hover:opacity-40 [@media(hover:none)]:opacity-60"
                     }`}
                     disabled={!isReadAloudAvailable}
@@ -362,7 +362,7 @@ export function PassageReader({
                   </pre>
                 ) : isTranslated ? (
                   <p
-                    className={`border-l-2 border-amber/50 pl-4 font-ui text-[0.92em] leading-[1.95] text-fg ${isHeading ? "mt-1 mb-5 font-semibold" : "mb-[1.15em]"}`}
+                    className={`border-l-2 border-primary/50 pl-4 font-ui text-[0.92em] leading-[1.95] text-fg ${isHeading ? "mt-1 mb-5 font-semibold" : "mb-[1.15em]"}`}
                     lang="ja"
                   >
                     <SegmentList interactive={false} segments={segmentText(block.translationJa ?? "", [])} />

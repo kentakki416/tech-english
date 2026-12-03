@@ -17,7 +17,7 @@ const TIMEZONES = ["Asia/Tokyo", "Asia/Seoul", "Asia/Singapore", "Europe/London"
 
 const GOAL_TEXT_MAX = 200
 
-const inputClass = "rounded-lg border border-line-strong bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-amber/70 focus:ring-2 focus:ring-amber/30"
+const inputClass = "rounded-lg border border-line-strong bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-primary/70 focus:ring-2 focus:ring-focus/30"
 
 export function SettingsForm() {
   const [goalText, setGoalText] = useState(MOCK_STATS.goal.goalText)
@@ -67,7 +67,7 @@ export function SettingsForm() {
                   <button
                     key={option.key}
                     aria-checked={metric === option.key}
-                    className={`rounded px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-amber/60 ${
+                    className={`rounded px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
                       metric === option.key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
                     }`}
                     onClick={() => {
@@ -99,7 +99,7 @@ export function SettingsForm() {
           </fieldset>
           <div className="flex items-center gap-3 border-t border-line pt-5">
             <button
-              className="h-10 rounded-lg bg-amber px-4 text-sm font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60"
+              className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60"
               type="submit"
             >
               目標を保存
@@ -125,7 +125,7 @@ export function SettingsForm() {
       <section aria-labelledby="account-heading">
         <h2 className="text-base font-semibold text-fg" id="account-heading">アカウント</h2>
         <button
-          className="mt-4 h-10 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="mt-4 h-10 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60"
           type="button"
         >
           ログアウト

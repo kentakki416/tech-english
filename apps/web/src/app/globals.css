@@ -13,7 +13,7 @@
  * tech-english のデザイントークン（ダークテーマ）
  *
  * 背景は真っ黒にせず青みのある暗いグレーにし、長文でのハレーションを抑える。
- * 差し色は琥珀（amber）1 色に絞り、正誤だけ別の色を使う。
+ * 差し色は primary の 1 色に絞り、正誤だけ別の色を使う。
  */
 @theme {
   --color-canvas: #12161f;
@@ -24,10 +24,14 @@
   --color-fg: #dde2ea;
   --color-fg-muted: #949db1;
   --color-fg-faint: #647086;
-  --color-amber: #f3b24c;
-  --color-amber-bright: #ffca72;
-  --color-amber-ink: #2a1c05;
-  --color-amber-wash: rgb(243 178 76 / 0.12);
+  --color-primary: #f3b24c;
+  --color-primary-bright: #ffca72;
+  --color-on-primary: #2a1c05;
+  --color-primary-wash: rgb(243 178 76 / 0.12);
+  /**
+   * primary と同じ値でも名前を分けておき、フォーカスの輪の色を primary と別に変えられるようにする
+   */
+  --color-focus: #f3b24c;
   --color-correct: #6fcaa3;
   --color-correct-wash: rgb(111 202 163 / 0.12);
   --color-wrong: #f08c8c;
@@ -51,7 +55,7 @@
   --color-ink: #2b261f;
   --color-ink-muted: #6b6152;
   --color-ink-faint: #998c76;
-  --color-ink-amber: #94600f;
+  --color-ink-primary: #94600f;
 
   --animate-lamp-on: lamp-on 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-card-rise: card-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -156,7 +160,7 @@
  *
  * 1. 星：上半分に散らした小さな光の点
  * 2. ドットのグリッド：エディタの方眼。マスクで中央は薄く、下は消す
- * 3. 読書灯：上の中央から落ちる琥珀の光と、白のスポットライト
+ * 3. 読書灯：上の中央から落ちる primary の光と、白のスポットライト
  * 4. 夜の色：右下に青、左下に紫のにじみ
  * 5. 周辺減光：四隅を暗くして中央を浮かせる
  * 6. 下地：上ほど明るい縦のグラデーション
@@ -177,7 +181,7 @@
 
   .app-backdrop::before {
     background-image:
-      radial-gradient(ellipse 1200px 520px at 50% -8%, color-mix(in srgb, var(--color-amber) 18%, transparent), transparent 62%),
+      radial-gradient(ellipse 1200px 520px at 50% -8%, color-mix(in srgb, var(--color-primary) 18%, transparent), transparent 62%),
       radial-gradient(ellipse 900px 560px at 50% 0%, rgb(255 255 255 / 0.05), transparent 65%),
       radial-gradient(ellipse 900px 720px at 100% 100%, rgb(76 112 214 / 0.2), transparent 60%),
       radial-gradient(ellipse 820px 660px at 0% 100%, rgb(154 112 232 / 0.12), transparent 60%),

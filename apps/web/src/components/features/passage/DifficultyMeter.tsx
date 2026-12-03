@@ -6,7 +6,7 @@ export function DifficultyMeter({ level, showLabel = true }: { level: PassageDif
       <span aria-hidden className="flex items-end gap-0.5">
         {DIFFICULTY_ORDER.map(step => (
           <span
-            className={`w-1 rounded-sm ${step <= level ? "bg-amber" : "bg-line-strong"}`}
+            className={`w-1 rounded-sm ${step <= level ? "bg-primary" : "bg-line-strong"}`}
             key={step}
             style={{ height: `${6 + step * 3}px` }}
           />

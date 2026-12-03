@@ -3,7 +3,7 @@ import type { GetUserStatsResponse } from "@repo/api-schema"
 import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
 
 /**
- * この正答率未満の種類は淡い琥珀にする（苦手の目安）
+ * この正答率未満の種類は棒を淡くする（苦手の目安）
  */
 const WEAK_ACCURACY_PERCENT = 70
 
@@ -24,7 +24,7 @@ export function TypeAccuracy({
             <span aria-hidden className="h-2 rounded-full bg-heat-0">
               {item.accuracy_percent !== null && (
                 <span
-                  className={`block h-full rounded-full ${item.accuracy_percent < WEAK_ACCURACY_PERCENT ? "bg-amber/50" : "bg-amber"}`}
+                  className={`block h-full rounded-full ${item.accuracy_percent < WEAK_ACCURACY_PERCENT ? "bg-primary/50" : "bg-primary"}`}
                   style={{ width: `${item.accuracy_percent}%` }}
                 />
               )}

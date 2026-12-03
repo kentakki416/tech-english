@@ -16,7 +16,7 @@ import { SourceMeta } from "./SourceMeta"
 function MyStatus({ passage }: { passage: PassageListItemResponse }) {
   const { attempt_count: attemptCount, best_correct_count: bestCorrectCount, in_progress_attempt_id: inProgressAttemptId } = passage.my_status
   if (inProgressAttemptId !== null) {
-    return <span className="rounded border border-amber/50 px-1.5 py-px text-xs text-amber">挑戦中</span>
+    return <span className="rounded border border-primary/50 px-1.5 py-px text-xs text-primary">挑戦中</span>
   }
   if (attemptCount === 0) {
     return <span className="text-xs text-fg-faint">未挑戦</span>
@@ -75,7 +75,7 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
         </p>
         {isFiltered && (
           <button
-            className="mt-5 h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-amber/60"
+            className="mt-5 h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60"
             onClick={() => startClearing(() => router.replace("/passages", { scroll: false }))}
             type="button"
           >
@@ -92,11 +92,11 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
         {passages.map(passage => (
           <li key={passage.id}>
             <Link
-              className="group -mx-3 grid gap-x-6 gap-y-2 rounded-lg px-3 py-4 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-amber/60 md:grid-cols-[minmax(0,1fr)_auto]"
+              className="group -mx-3 grid gap-x-6 gap-y-2 rounded-lg px-3 py-4 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60 md:grid-cols-[minmax(0,1fr)_auto]"
               href={`/passages/${passage.id}`}
             >
               <div className="min-w-0">
-                <p className="truncate font-reading text-[19px] leading-snug text-fg group-hover:text-amber-bright">{passage.title}</p>
+                <p className="truncate font-reading text-[19px] leading-snug text-fg group-hover:text-primary-bright">{passage.title}</p>
                 <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                   <SourceMeta name={passage.source.name} />
                   <span className="flex gap-1.5">
@@ -119,7 +119,7 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
       {nextCursor !== null && (
         <div className="mt-6 flex flex-col items-center gap-2">
           <button
-            className="h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-amber/60 disabled:opacity-60"
+            className="h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-60"
             disabled={isLoadingMore}
             onClick={loadMore}
             type="button"

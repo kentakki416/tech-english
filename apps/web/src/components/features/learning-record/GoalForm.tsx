@@ -34,7 +34,7 @@ const DEFAULT_WEEKLY_TARGETS: Record<GoalMetric, number> = {
  */
 const GOAL_TEXT_MAX = 200
 
-const inputClass = "rounded-lg border border-line-strong bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-amber/70 focus:ring-2 focus:ring-amber/30"
+const inputClass = "rounded-lg border border-line-strong bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-primary/70 focus:ring-2 focus:ring-focus/30"
 
 const resolveWeeklyTarget = (goal: Goal, metric: GoalMetric): string =>
   String(goal?.weekly_metric === metric && goal.weekly_target !== null ? goal.weekly_target : DEFAULT_WEEKLY_TARGETS[metric])
@@ -101,7 +101,7 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
               <button
                 key={option.key}
                 aria-checked={metric === option.key}
-                className={`rounded px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-amber/60 ${
+                className={`rounded px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
                   metric === option.key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
                 }`}
                 onClick={() => {
@@ -138,7 +138,7 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
       </fieldset>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <SubmitButton
-          className="h-10 rounded-lg bg-amber px-4 text-sm font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60 disabled:cursor-wait disabled:opacity-70"
+          className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 disabled:cursor-wait disabled:opacity-70"
           pendingLabel="保存しています…"
         >
           目標を保存

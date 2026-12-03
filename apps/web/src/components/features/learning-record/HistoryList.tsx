@@ -60,7 +60,7 @@ export function HistoryList({
       <div className="mt-8 rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
         <p className="text-base font-medium text-fg">まだ提出した挑戦はありません。</p>
         <Link
-          className="mt-5 inline-grid h-10 place-items-center rounded-lg bg-amber px-4 text-sm font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          className="mt-5 inline-grid h-10 place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
           href="/passages"
         >
           問題一覧
@@ -79,11 +79,11 @@ export function HistoryList({
               {group.attempts.map(attempt => (
                 <li key={attempt.id}>
                   <Link
-                    className="group grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-amber/60 sm:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem]"
+                    className="group grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60 sm:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem]"
                     href={`/attempts/${attempt.id}/result`}
                   >
                     <span className="text-xs text-fg-faint tabular-nums">{attempt.submitted_time}</span>
-                    <span className="truncate font-reading text-[16px] text-fg group-hover:text-amber-bright">{attempt.title}</span>
+                    <span className="truncate font-reading text-[16px] text-fg group-hover:text-primary-bright">{attempt.title}</span>
                     <span className="flex items-center gap-2 text-sm text-fg tabular-nums">
                       <ScoreSquares
                         results={Array.from({ length: attempt.question_count }, (_, index) => index < attempt.correct_count)}
@@ -106,7 +106,7 @@ export function HistoryList({
       {nextCursor !== null && (
         <div className="mt-6 flex flex-col items-center gap-2">
           <button
-            className="h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-amber/60 disabled:opacity-60"
+            className="h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-60"
             disabled={isLoadingMore}
             onClick={loadMore}
             type="button"

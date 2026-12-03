@@ -32,7 +32,7 @@ function PrimaryActions() {
       <Link className="grid h-10 place-items-center rounded-lg border border-line-strong px-4 text-sm text-fg hover:bg-raised" href="/mock/passages">
         問題一覧
       </Link>
-      <Link className="grid h-10 place-items-center rounded-lg bg-amber px-4 text-sm font-semibold text-amber-ink hover:bg-amber-bright" href="/mock/passages/57">
+      <Link className="grid h-10 place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-bright" href="/mock/passages/57">
         ランダムに 1 問解く
       </Link>
     </div>
@@ -59,7 +59,7 @@ export default async function MockHomePage({ searchParams }: { searchParams: Pro
         </div>
 
         {isEmpty && (
-          <section className="mt-8 rounded-xl border border-amber/30 bg-amber-wash px-6 py-8 sm:px-8">
+          <section className="mt-8 rounded-xl border border-primary/30 bg-primary-wash px-6 py-8 sm:px-8">
             <h2 className="text-lg font-semibold text-fg">最初の 1 問を解いてみましょう</h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-muted">
               公式ドキュメントや GitHub の英文を読んで、4 択の設問に答えます。1 問 5〜10 分ほどです。解くと、今日のマスに色が付きます。
@@ -105,7 +105,7 @@ export default async function MockHomePage({ searchParams }: { searchParams: Pro
                       <li key={item.type} className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
                         <span className="text-fg-muted">{QUESTION_TYPE_LABELS[item.type]}</span>
                         <span aria-hidden className="h-2 rounded-full bg-heat-0">
-                          <span className={`block h-full rounded-full ${item.rate < 70 ? "bg-amber/50" : "bg-amber"}`} style={{ width: `${item.rate}%` }} />
+                          <span className={`block h-full rounded-full ${item.rate < 70 ? "bg-primary/50" : "bg-primary"}`} style={{ width: `${item.rate}%` }} />
                         </span>
                         <span className="text-right text-fg tabular-nums">{item.rate}%</span>
                       </li>
@@ -133,7 +133,7 @@ export default async function MockHomePage({ searchParams }: { searchParams: Pro
                     {RECENT_DAYS.map(day => (
                       <span
                         key={day.date}
-                        className={`h-5 flex-1 rounded-[3px] ${day.level > 0 ? "bg-amber" : "border border-line-strong"} ${
+                        className={`h-5 flex-1 rounded-[3px] ${day.level > 0 ? "bg-primary" : "border border-line-strong"} ${
                           day.level > 0 && day.date === RECENT_DAYS[RECENT_DAYS.length - 1].date ? "shadow-[0_0_10px_rgb(243_178_76/0.6)]" : ""
                         }`}
                       />
@@ -152,7 +152,7 @@ export default async function MockHomePage({ searchParams }: { searchParams: Pro
               {isEmpty ? (
                 <div className="mt-2">
                   <p className="text-sm text-fg-faint">目標はまだありません。</p>
-                  <Link className="mt-3 inline-block text-sm text-amber hover:text-amber-bright" href="/mock/settings">目標を設定する</Link>
+                  <Link className="mt-3 inline-block text-sm text-primary hover:text-primary-bright" href="/mock/settings">目標を設定する</Link>
                 </div>
               ) : (
                 <>
@@ -169,7 +169,7 @@ export default async function MockHomePage({ searchParams }: { searchParams: Pro
                     </p>
                     <div aria-hidden className="mt-2 flex gap-1">
                       {Array.from({ length: goal.weeklyTarget }, (_, index) => (
-                        <span key={index} className={`h-1.5 flex-1 rounded-full ${index < goal.weeklyValue ? "bg-amber" : "bg-heat-0"}`} />
+                        <span key={index} className={`h-1.5 flex-1 rounded-full ${index < goal.weeklyValue ? "bg-primary" : "bg-heat-0"}`} />
                       ))}
                     </div>
                     <p className="mt-2 text-xs text-fg-faint">あと {goal.weeklyTarget - goal.weeklyValue} 問で今週の目標を達成します。</p>
@@ -187,7 +187,7 @@ export default async function MockHomePage({ searchParams }: { searchParams: Pro
                 <ul className="mt-2 divide-y divide-line">
                   {MOCK_ATTEMPT_HISTORY.slice(0, 5).map(attempt => (
                     <li key={attempt.id}>
-                      <Link className="block py-2.5 hover:text-amber-bright" href="/mock/attempts/42/result">
+                      <Link className="block py-2.5 hover:text-primary-bright" href="/mock/attempts/42/result">
                         <span className="block truncate font-reading text-[15px] text-fg">{attempt.title}</span>
                         <span className="mt-1 flex items-center gap-2 text-xs text-fg-muted tabular-nums">
                           <ScoreSquares results={Array.from({ length: attempt.questionCount }, (_, index) => index < attempt.correctCount)} size="sm" />
