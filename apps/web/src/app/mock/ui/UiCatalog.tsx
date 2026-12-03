@@ -102,11 +102,13 @@ export function UiCatalog() {
 
       <Panel>
         <h2 className="text-base font-semibold text-fg">ルミ</h2>
-        <div className="mt-5 flex flex-wrap items-end gap-6">
+        <div className="mt-5 flex flex-wrap items-end gap-4">
           <Lumi isFloating pose="idle" size={120} />
           <Lumi pose="read" size={120} />
           <Lumi pose="think" size={120} />
           <Lumi pose="idle" size={96} />
+          <Lumi pose="read" size={64} />
+          <Lumi pose="think" size={64} />
           <Lumi pose="idle" size={48} />
           <Lumi pose="idle" size={32} />
           <Lumi pose="read" size={32} />

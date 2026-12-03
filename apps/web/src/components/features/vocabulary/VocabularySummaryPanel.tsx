@@ -1,7 +1,7 @@
 import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
 import { ButtonLink } from "@/components/ui/Button"
-import { Lumi } from "@/components/ui/Lumi"
+import { EmptyStateLumi } from "@/components/ui/Lumi"
 import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
@@ -45,7 +45,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
   if (!hasAnyWord) {
     return (
       <section className="mt-8 flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-6 py-6 text-center sm:flex-row sm:gap-6 sm:text-left">
-        <Lumi className="size-16 sm:size-30" pose="read" size={120} />
+        <EmptyStateLumi pose="read" />
         <div>
           <h2 className="text-base font-semibold text-fg">まだ単語がありません</h2>
           <p className="mt-2 text-sm leading-relaxed text-fg-muted">
