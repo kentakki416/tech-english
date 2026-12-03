@@ -44,6 +44,7 @@
   --color-primary-wash: rgb(203 233 84 / 0.14);
   --color-on-primary: #1c2605;
   --color-focus: #e3f887;
+  --color-shine: rgb(255 255 255 / 0.45);
 
   /**
    * 提出前に選んだ状態。正解の青緑と、進捗の黄緑のどちらとも紛れないように藤色にする
