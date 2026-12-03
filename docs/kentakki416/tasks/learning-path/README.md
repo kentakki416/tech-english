@@ -391,7 +391,7 @@ flowchart LR
 | 関数 | いつ呼ぶか | 中身 | 足す step |
 | --- | --- | --- | --- |
 | `recordLearningActivity(activity, repo, deps)` | 提出・答えの **トランザクションの中**（`markSubmitted` / `saveReview` の後） | パスのマスを埋める | M2-2 が作る。M2-9 が救済、M2-8 がイベントを足す |
-| `getLearningActivityRewards(activity, repo, deps)` | 結果の取得（`GET /api/attempt/:id` の提出済み）と、答えのレスポンス | 得た XP と内訳・連続日数・この活動で埋まったマス | M2-1 が作る。M2-2 がマス、M2-9 が救済と節目を足す |
+| `getLearningActivityRewards(userId, activity, repo, deps)` | 結果の取得（`GET /api/attempt/:id` の提出済み）と、答えのレスポンス | 得た XP と内訳・連続日数・この活動で埋まったマス | M2-1 が作る。M2-2 がマス、M2-9 が救済と節目を足す |
 
 ```mermaid
 flowchart TB
@@ -419,7 +419,7 @@ flowchart TB
 
 | 元 | 数えるもの |
 | --- | --- |
-| `reading_attempts` テーブル（`status = 'submitted'`） | 初めての提出の数とその正解の合計、解き直しの提出の数とその正解の合計。「初めて」は `(user_id, passage_id)` で `submitted_at` が一番早いもの（`ROW_NUMBER()`。索引 `reading_attempts_user_id_passage_id_idx`） |
+| `reading_attempts` テーブル（`status = 'submitted'`） | 初めての提出の数とその正解の合計、解き直しの提出の数とその正解の合計。「初めて」は `(user_id, passage_id)` で `(submitted_at, id)` が一番早いもの（`ROW_NUMBER()`。索引 `reading_attempts_user_id_passage_id_idx`） |
 | `vocabulary_reviews` テーブル | 行の数 |
 | `learning_path_completions` テーブル + パスの定義 | 全部のマスが埋まったユニットの数（M2-2） |
 
@@ -427,7 +427,7 @@ flowchart TB
 - 今週の XP は、今週（`getWeekRange(today)`。月曜始まり）の `study_date` の活動だけを同じように数える。「初めて」の判定は全期間で行ってから今週に絞る。ユニットの完了は最後のマスの `completed_at` をユーザーのタイムゾーンの日付にして今週か見る
 - 重みを変えると過去の XP も変わる。公開の前に決め、公開の後は変えない（リスク D2）。ソースの削除で挑戦が消えると XP も減る（学習時間も同じく減るので食い違わない。リスク D1）
 - XP のためだけの索引は足さない。`summarizeTotals` と同じく 1 ユーザー分を数えるだけ（実装のときに実行計画を PR に載せる）
-- `GET /api/user/stats` に `xp: { this_week, total }` を足す。`getUserStats` は admin のユーザーの詳細（`getAdminUser`）も使うので、admin の Repository・Controller・DI も直す
+- `GET /api/user/stats` に `xp: { this_week, total }` を足す。`getUserStats` は admin のユーザーの詳細（`getAdminUser`）も使うので、admin のレスポンスにも `xp` が載る。足すのは `learningRecordRepository` のメソッドだけなので、admin の Repository の型と DI は変わらない
 
 ### 学習パスの定義の持ち方
 

@@ -170,7 +170,8 @@ sequenceDiagram
 ## 設計方針
 
 - **XP を保存しない**（D4。[未決 1](../README.md#未決事項)）。SQL は「初めての提出の数と正解の合計」「解き直しの数と正解の合計」「単語帳の答えの数」だけを返し、重みは domain の `XP_RULES` で掛ける。重みを SQL に書くと、値を変えるときに 2 か所になる
-- **「初めての提出」は `(submitted_at, id)` の順で一番早い提出済みの挑戦**。`row_number() over (partition by passage_id order by submitted_at, id)` で全期間で決め、今週の XP はその後で `study_date` を今週に絞る（今週に解き直した問題を「初めて」と数えないため）。`findReadingSubmissionFacts` も同じ順（`(submitted_at, id) <` で前の提出を数える）にする
+- **「初めての提出」は `(submitted_at, id)` の順で一番早い提出済みの挑戦**。`row_number() over (partition by passage_id order by submitted_at, id)` で全期間で決め、今週の XP はその後で `study_date` を今週に絞る（今週に解き直した問題を「初めて」と数えないため）。`countXpActivities` は初めて・解き直しの数と正解の合計を `FILTER` で 1 行に返す（`GROUP BY` で行を分けると、行が無いときの分岐が要る）。`findReadingSubmissionFacts` も同じ順（`(submitted_at, id) <` で前の提出を数える）にする
+- **前の提出と比べる相手の `(submitted_at, id)` は副問い合わせで引き、提出の時刻を Date のパラメータで渡さない**。`sql` のテンプレートに入れた Date は列の型を通らないので、node-postgres がローカル時刻の文字列（`TZ=Asia/Tokyo` で `…T12:00:00.000+09:00`）にする。タイムゾーン無しの `submitted_at` カラムと比べると時差の分（9 時間）ずれ、同じ問題の 2 回目の提出を「初めて」と数えてしまう。`lt(column, date)` のように列と比べる演算子は列の型を通るので、`hasActivityBefore` はそのままでよい
 - **報酬は保存しない。読むたびに求める**。結果画面を開き直しても、提出が 2 回届いても（今の `submitAttempt` は 2 回目に保存済みの結果を返す）、同じ報酬を返す（E4）
 - **既存の service を変えず、Controller で報酬を足す**。`attempt-service.ts`・`vocabulary-service.ts` はこの後 step2・M5-1・M5-3 が触るので、この step では触らない。報酬は結果の表示のための付け足しで、提出・答えの成否に関わらない
 - **報酬の読み取りは primary から**。web は提出の後すぐに結果画面へ移って `GET /api/attempt/:id` を呼ぶので、read replica の遅れで提出が見えないと報酬が 404 になる。`LearningRecordRepository` に `_resolveReader` を足し、`findStudyDates` にも `ReadOptions` を受けさせる（今の呼び出しは引数を省くので変わらない）
@@ -387,7 +388,14 @@ export * from "./learning-record"
 import type { QuestionType, XpSourceCounts } from "@repo/domain"
 
 import type { ReadOptions } from "./read-options"
+```
 
+`FindSubmittedAttemptsOptions` の後に足す。
+
+```ts
+/**
+ * ユニットの完了は学習パスの記録から数えるので、ここでは持たない
+ */
 export type XpActivityCounts = Omit<XpSourceCounts, "completedUnitCount">
 
 export type ReadingSubmissionFacts = {
@@ -398,38 +406,53 @@ export type ReadingSubmissionFacts = {
 }
 
 export type VocabularyReviewFacts = {
-  createdAt: Date
   reviewId: number
   studyDate: string
+  createdAt: Date
 }
 ```
 
-interface の中（名前の順）。
+interface の中（名前の順。`findStudyDates` は `options` を足すだけ）。
 
 ```ts
+  /**
+   * 読解の「初めて」は問題ごとに (submitted_at, id) が一番早い提出で、全期間で決めてから range（study_date。from と to を含む）で絞る。
+   * そのため range の前に初めて解いた問題を range の中で解き直した提出は、解き直しに数える
+   */
   countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
+  /**
+   * 同じ問題のそれより (submitted_at, id) が前の提出が無ければ初めて（countXpActivities と同じ順）。
+   * 提出済みでない・他のユーザーの挑戦なら null
+   */
   findReadingSubmissionFacts(userId: number, attemptId: number, options?: ReadOptions): Promise<ReadingSubmissionFacts | null>
+  /**
+   * 学習した日（挑戦を提出した日と単語帳で答えた日。重複なし。日付の昇順）
+   */
   findStudyDates(userId: number, options?: ReadOptions): Promise<string[]>
   findVocabularyReviewFacts(userId: number, clientReviewId: string, options?: ReadOptions): Promise<VocabularyReviewFacts | null>
+  /**
+   * study_date の日に、before より前の提出（submitted_at）か単語帳の答え（created_at）があるか。before ちょうどの活動は含めない
+   */
   hasActivityBefore(userId: number, at: { before: Date; studyDate: string }, options?: ReadOptions): Promise<boolean>
 ```
 
-各メソッドの上の説明（数えるもの・「初めて」の決め方・`created_at` で比べること）は、既存の interface と同じく `/** */` で書く。
-
 ### `apps/api/src/repository/drizzle/learning-record-repository.ts`
 
-import に `lt` と型を足す。
+`@repo/db` の import に `lt` を、型の import に次を足す。
 
 ```ts
-import type { ReadOptions } from "../read-options"
 import type {
+  ...
   ReadingSubmissionFacts,
+  StudyTotals,
+  SubmittedAttempt,
   VocabularyReviewFacts,
   XpActivityCounts,
 } from "../learning-record-repository"
+import type { ReadOptions } from "../read-options"
 ```
 
-クラスに足す。`findStudyDates` は今の `this._db` を `this._resolveReader(options)` に替える。
+クラスに足す（メソッドは名前の順）。
 
 ```ts
   public async countXpActivities(
@@ -442,42 +465,47 @@ import type {
       reader
         .select({
           correctCount: readingAttempts.correctCount,
-          rank: sql<number>`row_number() over (partition by ${readingAttempts.passageId} order by ${readingAttempts.submittedAt}, ${readingAttempts.id})`.as("rank"),
           studyDate: readingAttempts.studyDate,
+          submissionRank: sql<number>`row_number() over (partition by ${readingAttempts.passageId} order by ${readingAttempts.submittedAt}, ${readingAttempts.id})`.as("submission_rank"),
         })
         .from(readingAttempts)
         .where(buildSubmittedCondition(userId)),
     )
-    const isFirstSubmission = sql<boolean>`${ranked.rank} = 1`
-    const [submissions, [review]] = await Promise.all([
+    const isFirst = sql`${ranked.submissionRank} = 1`
+    const isRepeat = sql`${ranked.submissionRank} > 1`
+    const [[submissions], [reviews]] = await Promise.all([
       reader
         .with(ranked)
         .select({
-          correctCount: sql<number>`coalesce(sum(${ranked.correctCount}), 0)`.mapWith(Number),
-          isFirstSubmission: isFirstSubmission.as("is_first_submission"),
-          submissionCount: count(),
+          firstCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isFirst}), 0)`.mapWith(Number),
+          firstSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isFirst})`.mapWith(Number),
+          repeatCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isRepeat}), 0)`.mapWith(Number),
+          repeatSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isRepeat})`.mapWith(Number),
         })
         .from(ranked)
-        .where(range ? and(gte(ranked.studyDate, range.from), lte(ranked.studyDate, range.to)) : undefined)
-        .groupBy(isFirstSubmission),
+        .where(range ? and(gte(ranked.studyDate, range.from), lte(ranked.studyDate, range.to)) : undefined),
       reader
         .select({ reviewCount: count() })
         .from(vocabularyReviews)
         .where(
-          range
-            ? and(buildReviewCondition(userId), gte(vocabularyReviews.studyDate, range.from), lte(vocabularyReviews.studyDate, range.to))
-            : buildReviewCondition(userId),
+          and(
+            buildReviewCondition(userId),
+            range ? gte(vocabularyReviews.studyDate, range.from) : undefined,
+            range ? lte(vocabularyReviews.studyDate, range.to) : undefined,
+          ),
         ),
     ])
-    const first = submissions.find((row) => row.isFirstSubmission)
-    const repeat = submissions.find((row) => !row.isFirstSubmission)
     return {
-      readingFirstSubmissions: { correctCount: first?.correctCount ?? 0, submissionCount: first?.submissionCount ?? 0 },
-      readingRepeatSubmissions: { correctCount: repeat?.correctCount ?? 0, submissionCount: repeat?.submissionCount ?? 0 },
-      vocabularyReviewCount: review.reviewCount,
+      readingFirstSubmissions: { correctCount: submissions.firstCorrectCount, submissionCount: submissions.firstSubmissionCount },
+      readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
+      vocabularyReviewCount: reviews.reviewCount,
     }
   }
 
+  /**
+   * 比べる相手の (submitted_at, id) は副問い合わせで引く。提出の時刻を Date のパラメータで渡すと、列を通らない Date を
+   * node-postgres がローカル時刻の文字列にし、タイムゾーン無しの列と比べたときに時差の分ずれるため
+   */
   public async findReadingSubmissionFacts(
     userId: number,
     attemptId: number,
@@ -495,7 +523,6 @@ import type {
       .from(readingAttempts)
       .where(and(buildSubmittedCondition(userId), eq(readingAttempts.id, attemptId)))
     if (!attempt) return null
-    const submittedAt = requireSubmittedValue(attempt.submittedAt, "submitted_at", attempt.id)
     const [earlier] = await reader
       .select({ earlierCount: count() })
       .from(readingAttempts)
@@ -503,17 +530,45 @@ import type {
         and(
           buildSubmittedCondition(userId),
           eq(readingAttempts.passageId, attempt.passageId),
-          sql`(${readingAttempts.submittedAt}, ${readingAttempts.id}) < (${submittedAt}, ${attempt.id})`,
+          sql`(${readingAttempts.submittedAt}, ${readingAttempts.id}) < (SELECT target_attempt.submitted_at, target_attempt.id FROM reading_attempts AS target_attempt WHERE target_attempt.id = ${attempt.id})`,
         ),
       )
     return {
       correctCount: requireSubmittedValue(attempt.correctCount, "correct_count", attempt.id),
       isFirstSubmission: earlier.earlierCount === 0,
       studyDate: requireSubmittedValue(attempt.studyDate, "study_date", attempt.id),
-      submittedAt,
+      submittedAt: requireSubmittedValue(attempt.submittedAt, "submitted_at", attempt.id),
     }
   }
+```
 
+`findStudyDates` は `options` を受け、`this._db` を `reader` に替える。
+
+```ts
+  /**
+   * 挑戦と単語帳の学習した日を別々に引き、和集合を日付の昇順にする
+   */
+  public async findStudyDates(userId: number, options?: ReadOptions): Promise<string[]> {
+    const reader = this._resolveReader(options)
+    const [attemptRows, reviewRows] = await Promise.all([
+      reader
+        .selectDistinct({ studyDate: readingAttempts.studyDate })
+        .from(readingAttempts)
+        .where(buildSubmittedCondition(userId)),
+      reader
+        .selectDistinct({ studyDate: vocabularyReviews.studyDate })
+        .from(vocabularyReviews)
+        .where(buildReviewCondition(userId)),
+    ])
+    const dates = new Set([
+      ...attemptRows.flatMap((row) => (row.studyDate === null ? [] : [row.studyDate])),
+      ...reviewRows.map((row) => row.studyDate),
+    ])
+    return [...dates].sort()
+  }
+```
+
+```ts
   public async findVocabularyReviewFacts(
     userId: number,
     clientReviewId: string,
@@ -521,9 +576,9 @@ import type {
   ): Promise<VocabularyReviewFacts | null> {
     const [row] = await this._resolveReader(options)
       .select({
-        createdAt: vocabularyReviews.createdAt,
         reviewId: vocabularyReviews.id,
         studyDate: vocabularyReviews.studyDate,
+        createdAt: vocabularyReviews.createdAt,
       })
       .from(vocabularyReviews)
       .where(and(buildReviewCondition(userId), eq(vocabularyReviews.clientReviewId, clientReviewId)))
@@ -536,27 +591,43 @@ import type {
     options?: ReadOptions,
   ): Promise<boolean> {
     const reader = this._resolveReader(options)
-    const [[attempt], [review]] = await Promise.all([
+    const [attempts, reviews] = await Promise.all([
       reader
         .select({ id: readingAttempts.id })
         .from(readingAttempts)
-        .where(and(buildSubmittedCondition(userId), eq(readingAttempts.studyDate, at.studyDate), lt(readingAttempts.submittedAt, at.before)))
+        .where(
+          and(
+            buildSubmittedCondition(userId),
+            eq(readingAttempts.studyDate, at.studyDate),
+            lt(readingAttempts.submittedAt, at.before),
+          ),
+        )
         .limit(1),
       reader
         .select({ id: vocabularyReviews.id })
         .from(vocabularyReviews)
-        .where(and(buildReviewCondition(userId), eq(vocabularyReviews.studyDate, at.studyDate), lt(vocabularyReviews.createdAt, at.before)))
+        .where(
+          and(
+            buildReviewCondition(userId),
+            eq(vocabularyReviews.studyDate, at.studyDate),
+            lt(vocabularyReviews.createdAt, at.before),
+          ),
+        )
         .limit(1),
     ])
-    return attempt !== undefined || review !== undefined
+    return attempts.length > 0 || reviews.length > 0
   }
+```
 
-  private _resolveReader(options?: ReadOptions) {
+クラスの最後に足す。
+
+```ts
+  private _resolveReader(options?: ReadOptions): DrizzleClient["$primary"] {
     return options?.fromPrimary ? this._db.$primary : this._db
   }
 ```
 
-`$with` / `.with()` の書き方は Drizzle 1.0 rc の API に合わせる（型が合わなければ、同じ SQL をサブクエリ `reader.select(...).from(readingAttempts).where(...).as("ranked_submissions")` で書く）。実行計画（`EXPLAIN ANALYZE`）を PR に載せる。
+`withReplicas` の client の `$with` / `.with()` は replica に、`$primary` のものは primary に流れる（drizzle-orm 1.0.0-rc.4 の `withReplicas` の実装で確かめた）。実行計画（`EXPLAIN ANALYZE`）を PR に載せる。
 
 ### `apps/api/src/service/learning-activity-service.ts`（新規）
 
@@ -573,6 +644,9 @@ import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type { LearningRecordRepository, ReadOptions, UserRepository } from "../repository"
 
+/**
+ * 単語帳の答えは client_review_id で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）
+ */
 export type LearningActivity =
   | { attemptId: number; kind: "reading_submission" }
   | { clientReviewId: string; kind: "vocabulary_review" }
@@ -593,6 +667,9 @@ type ActivityOccurrence = {
   xp: XpAward
 }
 
+/**
+ * 提出・答えの直後に読まれるので、replica から読むと記録がまだ見えず、404 や XP 0 になる
+ */
 const PRIMARY_READ: ReadOptions = { fromPrimary: true }
 
 const findActivityOccurrence = async (
@@ -610,6 +687,10 @@ const findActivityOccurrence = async (
   return { occurredAt: facts.createdAt, studyDate: facts.studyDate, xp: calculateVocabularyReviewXp() }
 }
 
+/**
+ * XP は保存せず記録から求めるので、同じ活動について何度呼んでも同じ値を返す。
+ * 連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる
+ */
 export const getLearningActivityRewards = async (
   userId: number,
   activity: LearningActivity,
@@ -641,8 +722,6 @@ export const getLearningActivityRewards = async (
 }
 ```
 
-関数の上の説明（`/** */`）には、「報酬は保存せず記録から求める（2 回呼んでも同じ）」「今日の活動でなければ `isFirstOfDay` は false」だけを書く。
-
 ### `apps/api/src/service/learning-record-service.ts`
 
 `import` に `calculateXpTotal` と `type XpActivityCounts` を足す。`UserStats` に足す（キーの順で `weakestQuestionType` の次）。
@@ -652,6 +731,9 @@ export const getLearningActivityRewards = async (
 ```
 
 ```ts
+/**
+ * ユニットの完了を数える元（学習パスの記録）がまだ無い
+ */
 const NO_COMPLETED_UNITS = 0
 
 const calculateXpFromActivities = (counts: XpActivityCounts): number =>
@@ -986,47 +1068,20 @@ describe("calculateXpTotal", () => {
 
 #### `apps/api/test/service/learning-activity-service/fixtures.ts`（新規）
 
+admin のユーザーの Service のテストの fixtures と同じ形。`learning-record-service/fixtures.ts` の `createMockLearningRecordRepository` に足すメソッド（下の `apps/api/test/service/learning-record-service/`）が、このテストのモックにもなる。
+
 ```ts
-import type { User } from "@repo/domain"
+/**
+ * Repository のモックはマイページの Service のものを使い回す
+ */
+export { createMockLearningRecordRepository, createMockUserRepository, USER } from "../learning-record-service/fixtures"
 
-import type { LearningRecordRepository, UserRepository } from "../../../src/repository"
-
+/**
+ * Asia/Tokyo では 2026-12-04（金曜）の 12:00
+ */
 export const FIXED_NOW = new Date("2026-12-04T03:00:00.000Z")
 
 export const TODAY = "2026-12-04"
-
-export const USER: User = {
-  id: 7,
-  avatarUrl: null,
-  email: "learner@example.com",
-  name: "Learner",
-  timezone: "Asia/Tokyo",
-  createdAt: new Date("2026-09-01T00:00:00.000Z"),
-  updatedAt: new Date("2026-09-01T00:00:00.000Z"),
-}
-
-export const createMockUserRepository = () => ({
-  create: vi.fn<UserRepository["create"]>(),
-  deleteById: vi.fn<UserRepository["deleteById"]>(),
-  findByEmail: vi.fn<UserRepository["findByEmail"]>(),
-  findById: vi.fn<UserRepository["findById"]>().mockResolvedValue(USER),
-  findForAdmin: vi.fn<UserRepository["findForAdmin"]>(),
-  updateProfile: vi.fn<UserRepository["updateProfile"]>(),
-  updateTimezone: vi.fn<UserRepository["updateTimezone"]>(),
-})
-
-export const createMockLearningRecordRepository = () => ({
-  countXpActivities: vi.fn<LearningRecordRepository["countXpActivities"]>(),
-  findReadingSubmissionFacts: vi.fn<LearningRecordRepository["findReadingSubmissionFacts"]>().mockResolvedValue(null),
-  findStudyDates: vi.fn<LearningRecordRepository["findStudyDates"]>().mockResolvedValue([]),
-  findSubmittedAttempts: vi.fn<LearningRecordRepository["findSubmittedAttempts"]>(),
-  findVocabularyReviewFacts: vi.fn<LearningRecordRepository["findVocabularyReviewFacts"]>().mockResolvedValue(null),
-  hasActivityBefore: vi.fn<LearningRecordRepository["hasActivityBefore"]>().mockResolvedValue(false),
-  summarizeAccuracyByQuestionType: vi.fn<LearningRecordRepository["summarizeAccuracyByQuestionType"]>(),
-  summarizeByDate: vi.fn<LearningRecordRepository["summarizeByDate"]>(),
-  summarizeNoAssistAccuracy: vi.fn<LearningRecordRepository["summarizeNoAssistAccuracy"]>(),
-  summarizeTotals: vi.fn<LearningRecordRepository["summarizeTotals"]>(),
-})
 ```
 
 #### `apps/api/test/service/learning-activity-service/getLearningActivityRewards.test.ts`（新規）
@@ -1036,16 +1091,22 @@ import { getLearningActivityRewards } from "../../../src/service/learning-activi
 
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
 
-const setup = () => ({
-  learningRecordRepository: createMockLearningRecordRepository(),
-  userRepository: createMockUserRepository(),
-})
+const setup = () => {
+  const learningRecordRepository = createMockLearningRecordRepository()
+  const userRepository = createMockUserRepository()
+  userRepository.findById.mockResolvedValue(USER)
+  return { learningRecordRepository, userRepository }
+}
+
+const READING_SUBMISSION = { attemptId: 11, kind: "reading_submission" } as const
+
+const VOCABULARY_REVIEW = { clientReviewId: "8b7c4b55-5a1a-4c1f-9d0c-8a8f4c3f2e11", kind: "vocabulary_review" } as const
 
 const SUBMITTED_AT = new Date("2026-12-04T02:00:00.000Z")
 
 describe("getLearningActivityRewards", () => {
   describe("正常系", () => {
-    it("初めての問題の提出に XP と内訳、連続日数を返し、primary から読む", async () => {
+    it("初めての問題の提出に XP と内訳、連続日数を返し、記録を primary から読む", async () => {
       const repo = setup()
       repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue({
         correctCount: 3,
@@ -1055,7 +1116,7 @@ describe("getLearningActivityRewards", () => {
       })
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-02", "2026-12-03", TODAY])
 
-      const result = await getLearningActivityRewards(USER.id, { attemptId: 11, kind: "reading_submission" }, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
       expect(result).toEqual({
         ok: true,
@@ -1071,7 +1132,32 @@ describe("getLearningActivityRewards", () => {
         },
       })
       expect(repo.learningRecordRepository.findReadingSubmissionFacts).toHaveBeenCalledWith(USER.id, 11, { fromPrimary: true })
-      expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(USER.id, { before: SUBMITTED_AT, studyDate: TODAY }, { fromPrimary: true })
+      expect(repo.learningRecordRepository.findStudyDates).toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+      expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(
+        USER.id,
+        { before: SUBMITTED_AT, studyDate: TODAY },
+        { fromPrimary: true },
+      )
+    })
+
+    it("解いたことのある問題の提出は解き直しの XP", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue({
+        correctCount: 2,
+        isFirstSubmission: false,
+        studyDate: TODAY,
+        submittedAt: SUBMITTED_AT,
+      })
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.xp).toEqual({
+        breakdown: [
+          { amount: 5, count: 1, kind: "reading_repeat_submission" },
+          { amount: 4, count: 2, kind: "reading_correct_answers" },
+        ],
+        earned: 9,
+      })
     })
 
     it("同じ日にそれより前の活動があれば、その日の最初ではない", async () => {
@@ -1084,7 +1170,7 @@ describe("getLearningActivityRewards", () => {
       })
       repo.learningRecordRepository.hasActivityBefore.mockResolvedValue(true)
 
-      const result = await getLearningActivityRewards(USER.id, { attemptId: 11, kind: "reading_submission" }, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.streak.isFirstOfDay).toBe(false)
     })
@@ -1098,72 +1184,112 @@ describe("getLearningActivityRewards", () => {
         submittedAt: new Date("2026-12-03T02:00:00.000Z"),
       })
 
-      const result = await getLearningActivityRewards(USER.id, { attemptId: 11, kind: "reading_submission" }, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
       expect(result.ok && result.value.streak.isFirstOfDay).toBe(false)
       expect(repo.learningRecordRepository.hasActivityBefore).not.toHaveBeenCalled()
     })
 
-    it("保存された単語帳の答えは 1 XP", async () => {
+    it.each([
+      ["Asia/Tokyo では今日（2026-12-04）の活動なので、その日の最初", "Asia/Tokyo", true],
+      ["UTC ではまだ 2026-12-03 なので、今日の活動ではない", "UTC", false],
+    ])("今日はユーザーのタイムゾーンで決める（日付の境目。now = 2026-12-03T15:30Z）: %s", async (_label, timezone, expected) => {
       const repo = setup()
-      repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({
-        createdAt: SUBMITTED_AT,
-        reviewId: 501,
+      repo.userRepository.findById.mockResolvedValue({ ...USER, timezone })
+      repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue({
+        correctCount: 0,
+        isFirstSubmission: true,
         studyDate: TODAY,
+        submittedAt: new Date("2026-12-03T15:10:00.000Z"),
       })
 
-      const result = await getLearningActivityRewards(
-        USER.id,
-        { clientReviewId: "8b7c4b55-5a1a-4c1f-9d0c-8a8f4c3f2e11", kind: "vocabulary_review" },
-        repo,
-        { now: FIXED_NOW },
-      )
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: new Date("2026-12-03T15:30:00.000Z") })
 
-      expect(result.ok && result.value.xp).toEqual({ breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 })
+      expect(result.ok && result.value.streak.isFirstOfDay).toBe(expected)
+    })
+
+    it("保存された単語帳の答えは 1 XP で、答えを client_review_id で primary から引く", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({
+        reviewId: 501,
+        studyDate: TODAY,
+        createdAt: SUBMITTED_AT,
+      })
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue([TODAY])
+
+      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
+
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          streak: { current: 1, isFirstOfDay: true },
+          xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
+        },
+      })
+      expect(repo.learningRecordRepository.findVocabularyReviewFacts).toHaveBeenCalledWith(
+        USER.id,
+        VOCABULARY_REVIEW.clientReviewId,
+        { fromPrimary: true },
+      )
+      expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(
+        USER.id,
+        { before: SUBMITTED_AT, studyDate: TODAY },
+        { fromPrimary: true },
+      )
     })
   })
 
   describe("異常系", () => {
-    it("保存されなかった単語帳の答えは XP 0 で、その日の最初でもない", async () => {
+    it("保存されなかった単語帳の答えは XP 0 で、その日の最初でもない。連続日数は記録から返す", async () => {
       const repo = setup()
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-03", TODAY])
 
-      const result = await getLearningActivityRewards(
-        USER.id,
-        { clientReviewId: "8b7c4b55-5a1a-4c1f-9d0c-8a8f4c3f2e11", kind: "vocabulary_review" },
-        repo,
-        { now: FIXED_NOW },
-      )
+      const result = await getLearningActivityRewards(USER.id, VOCABULARY_REVIEW, repo, { now: FIXED_NOW })
 
-      expect(result).toEqual({ ok: true, value: { streak: { current: 0, isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } } })
+      expect(result).toEqual({ ok: true, value: { streak: { current: 2, isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } } })
+      expect(repo.learningRecordRepository.hasActivityBefore).not.toHaveBeenCalled()
     })
 
-    it("提出済みの挑戦が見つからなければ 404", async () => {
+    it("提出済みの挑戦が見つからなければ NOT_FOUND（404）", async () => {
       const repo = setup()
 
-      const result = await getLearningActivityRewards(USER.id, { attemptId: 11, kind: "reading_submission" }, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(false)
-      if (!result.ok) expect(result.error.statusCode).toBe(404)
+      if (!result.ok) {
+        expect(result.error.statusCode).toBe(404)
+        expect(result.error.type).toBe("NOT_FOUND")
+      }
     })
 
-    it("ユーザーが削除されていれば 401", async () => {
+    it("ユーザーが削除されていれば UNAUTHORIZED（401）で、記録を読まない", async () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await getLearningActivityRewards(USER.id, { attemptId: 11, kind: "reading_submission" }, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
 
       expect(result.ok).toBe(false)
-      if (!result.ok) expect(result.error.statusCode).toBe(401)
+      if (!result.ok) {
+        expect(result.error.statusCode).toBe(401)
+        expect(result.error.type).toBe("UNAUTHORIZED")
+      }
+      expect(repo.learningRecordRepository.findReadingSubmissionFacts).not.toHaveBeenCalled()
+      expect(repo.learningRecordRepository.findStudyDates).not.toHaveBeenCalled()
+    })
+
+    it("データベースエラー時に例外が伝播する", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findStudyDates.mockRejectedValue(new Error("Database connection failed"))
+
+      await expect(getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })).rejects.toThrow()
     })
   })
 })
 ```
 
-`ApiError` のステータスのプロパティ名は `@repo/errors` の定義に合わせる。
-
 #### `apps/api/test/service/learning-record-service/`
 
-- `fixtures.ts` の `createMockLearningRecordRepository` に、`countXpActivities`（既定は全部 0）・`findReadingSubmissionFacts`・`findVocabularyReviewFacts`・`hasActivityBefore` を足す
+- `fixtures.ts` の `createMockLearningRecordRepository` に、`countXpActivities`（既定は全部 0）・`findReadingSubmissionFacts`（既定は null）・`findVocabularyReviewFacts`（既定は null）・`hasActivityBefore`（既定は false）を足す
 - `getUserStats.test.ts` の「正常系」に足す
 
 ```ts
@@ -1191,7 +1317,7 @@ describe("getLearningActivityRewards", () => {
 | `findReadingSubmissionFacts` | 初めての提出なら `isFirstSubmission` が true、2 回目は false。`submitted_at` が同じなら `id` の小さい方が初めて |
 | | 挑戦中・他のユーザーの挑戦は null |
 | `findVocabularyReviewFacts` | `client_review_id` で行の ID・`study_date`・`created_at` を返す。他のユーザーの同じ `client_review_id` は返さない |
-| `hasActivityBefore` | 同じ日の前の提出・前の答えがあれば true。前日の活動・同じ日の後の活動・他のユーザーの活動だけなら false |
+| `hasActivityBefore` | 同じ日の前の提出・前の答えがあれば true。前日の活動・`before` と同じ時刻の活動（その活動自身）・同じ日の後の活動・他のユーザーの活動だけなら false |
 | `findStudyDates` | `{ fromPrimary: true }` を渡しても同じ結果（replica の無いテストの DB では `$primary` も同じ接続） |
 
 #### `apps/api/test/controller/`（足す）
