@@ -39,6 +39,7 @@ export const saveGoalAction = async (_prev: GoalFormState, formData: FormData): 
     return { message: "保存に失敗しました。時間をおいて再度お試しください。", status: "error" }
   }
   revalidatePath("/")
+  revalidatePath("/progress")
   revalidatePath("/settings")
   return { status: "saved" }
 }
@@ -59,6 +60,7 @@ export const updateTimezoneAction = async (timezone: string): Promise<UpdateTime
     return { status: "error" }
   }
   revalidatePath("/")
+  revalidatePath("/progress")
   revalidatePath("/settings")
   return { status: "saved" }
 }
