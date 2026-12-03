@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tech-english 黄緑テーマ試作</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Rubik:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/*
+ * design-system.md の @theme と同じ値。Tailwind を使わない試作なので CSS 変数で並べる
+ */
+:root {
+  --color-canvas: #111221;
+  --color-surface: #191a2a;
+  --color-raised: #222336;
+  --color-overlay: #2b2d41;
+  --color-line: #2d2f3f;
+  --color-line-strong: #44465b;
+  --color-line-control: #6a6d83;
+  --color-fg: #e8e9f2;
+  --color-fg-muted: #adb0c3;
+  --color-fg-faint: #8b8da3;
+
+  --color-primary: #cbe954;
+  --color-primary-bright: #e3f887;
+  --color-primary-deep: #7d9d28;
+  --color-primary-shade: #516f05;
+  --color-primary-wash: rgb(203 233 84 / 0.14);
+  --color-on-primary: #1c2605;
+  --color-focus: #e3f887;
+
+  --color-select: #9ca1f8;
+  --color-select-deep: #5b5cb7;
+  --color-select-wash: rgb(156 161 248 / 0.14);
+  --color-correct: #5addc7;
+  --color-correct-deep: #148d7f;
+  --color-correct-wash: rgb(90 221 199 / 0.14);
+  --color-wrong: #f17264;
+  --color-wrong-deep: #a43b36;
+  --color-wrong-wash: rgb(241 114 100 / 0.14);
+
+  --color-level-easy: #6ac7f5;
+  --color-level-normal: #f9bb51;
+  --color-level-hard: #f17264;
+
+  --color-heat-0: #222336;
+  --color-heat-1: #384d19;
+  --color-heat-2: #5c771b;
+  --color-heat-3: #8fad29;
+  --color-heat-4: #cbe954;
+
+  --color-paper: #f2e8d5;
+  --color-paper-deep: #e9dcc3;
+  --color-paper-edge: #d8c9ac;
+  --color-ink: #2b261f;
+  --color-ink-muted: #6b6152;
+  --color-ink-primary: #4b660a;
+  --color-marker: rgb(203 233 84 / 0.45);
+
+  --tile-locked-top: #2a2c44;
+  --tile-locked-wall: #1a1b2b;
+  --tile-current-top: #34375a;
+  --tile-current-wall: #202238;
+
+  --font-display: "Rubik", "IBM Plex Sans JP", system-ui, sans-serif;
+  --font-ui: "IBM Plex Sans JP", system-ui, sans-serif;
+  --font-reading: "Literata", Georgia, serif;
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-press: 80ms;
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 1100px 480px at 50% -10%, rgb(203 233 84 / 0.09), transparent 62%),
+    radial-gradient(ellipse 900px 700px at 100% 100%, rgb(130 133 235 / 0.16), transparent 60%),
+    radial-gradient(ellipse 800px 640px at 0% 100%, rgb(187 138 239 / 0.08), transparent 60%),
+    linear-gradient(180deg, #16172a 0%, var(--color-canvas) 55%, #0c0d18 100%);
+}
+
+.page { max-width: 1120px; margin: 0 auto; padding: 0 24px 96px; }
+
+.app-header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 28px;
+  height: 60px; padding: 0 24px; margin: 0 -24px 32px;
+  background: rgb(17 18 33 / 0.82); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-line);
+}
+.wordmark { display: flex; align-items: center; gap: 8px; font-family: var(--font-code); font-weight: 500; font-size: 15px; }
+.wordmark i { width: 12px; height: 12px; border-radius: 4px; background: var(--color-primary); box-shadow: 0 0 12px rgb(203 233 84 / 0.7); }
+.nav { display: flex; gap: 4px; height: 100%; }
+.nav a { position: relative; display: grid; place-items: center; padding: 0 12px; color: var(--color-fg-muted); text-decoration: none; font-size: 14px; }
+.nav a[aria-current="page"] { color: var(--color-fg); font-weight: 700; }
+.nav a[aria-current="page"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--color-primary); }
+.header-stats { margin-left: auto; display: flex; gap: 16px; align-items: center; font-family: var(--font-display); font-weight: 800; }
+.stat-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--color-fg); }
+.stat-chip .glow-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 10px 2px rgb(203 233 84 / 0.6); }
+.stat-chip.is-xp { color: var(--color-select); }
+
+h1 { font-size: 28px; line-height: 1.3; margin: 0 0 6px; letter-spacing: 0.01em; }
+h2 { font-size: 20px; margin: 56px 0 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+h2 small { font-size: 13px; font-weight: 400; color: var(--color-fg-faint); }
+h3 { font-size: 15px; margin: 0 0 12px; color: var(--color-fg-muted); font-weight: 500; }
+.lead { color: var(--color-fg-muted); margin: 0; }
+
+.grid { display: grid; gap: 16px; }
+.grid > * { min-width: 0; }
+.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 860px) { .cols-2, .cols-3, .cols-4 { grid-template-columns: 1fr; } }
+
+/* 面 */
+.card {
+  align-content: start;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  padding: 20px;
+}
+
+/* 色見本 */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.swatch { border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-line); background: var(--color-surface); }
+.swatch b { display: block; height: 56px; }
+.swatch div { padding: 8px 10px; font-size: 12px; line-height: 1.45; }
+.swatch code { font-family: var(--font-code); color: var(--color-fg-muted); }
+.swatch em { font-style: normal; color: var(--color-fg-faint); }
+
+/* ボタン：下側の厚み（lip）で押せる物に見せる。押すと厚みの分だけ沈む */
+.btn {
+  --lip: 4px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 20px; margin-bottom: var(--lip);
+  border: 0; border-radius: var(--radius-md);
+  font: 700 15px/1 var(--font-ui); letter-spacing: 0.02em;
+  cursor: pointer; user-select: none;
+  transition: transform var(--duration-press) ease-out, box-shadow var(--duration-press) ease-out, background-color var(--duration-fast) ease-out;
+}
+.btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.btn:active { transform: translateY(var(--lip)); }
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); box-shadow: 0 var(--lip) 0 var(--color-primary-deep), 0 10px 24px -10px rgb(203 233 84 / 0.55); }
+.btn-primary:hover { background: var(--color-primary-bright); }
+.btn-primary:active { box-shadow: 0 0 0 var(--color-primary-deep), 0 4px 12px -8px rgb(203 233 84 / 0.4); }
+.btn-secondary { background: var(--color-raised); color: var(--color-fg); box-shadow: inset 0 0 0 2px var(--color-line-strong), 0 var(--lip) 0 var(--color-line-strong); }
+.btn-secondary:hover { background: var(--color-overlay); }
+.btn-secondary:active { box-shadow: inset 0 0 0 2px var(--color-line-strong), 0 0 0 var(--color-line-strong); }
+.btn-ghost { --lip: 0px; background: transparent; color: var(--color-fg-muted); }
+.btn-ghost:hover { background: var(--color-raised); color: var(--color-fg); }
+.btn-danger { background: var(--color-wrong); color: #2a0b08; box-shadow: 0 var(--lip) 0 var(--color-wrong-deep); }
+.btn-danger:active { box-shadow: 0 0 0 var(--color-wrong-deep); }
+.btn:disabled { cursor: not-allowed; background: var(--color-raised); color: var(--color-fg-faint); box-shadow: 0 var(--lip) 0 var(--color-line); transform: none; }
+.btn-sm { --lip: 3px; height: 34px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
+.btn-lg { --lip: 5px; height: 54px; padding: 0 28px; font-size: 17px; border-radius: 14px; }
+.btn-block { width: 100%; }
+.row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; font: 500 11px/1 var(--font-code); color: inherit; opacity: 0.75; box-shadow: inset 0 0 0 1px currentColor; }
+
+/* バッジ */
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font: 700 12px/1 var(--font-ui); }
+.level { --c: var(--color-fg-muted); color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.level-easy { --c: var(--color-level-easy); }
+.level-normal { --c: var(--color-level-normal); }
+.level-hard { --c: var(--color-level-hard); }
+.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 11px; }
+.bars i { width: 3px; border-radius: 1px; background: currentColor; opacity: 0.3; }
+.bars i:nth-child(1) { height: 5px; } .bars i:nth-child(2) { height: 8px; } .bars i:nth-child(3) { height: 11px; }
+.level-easy .bars i:nth-child(-n+1), .level-normal .bars i:nth-child(-n+2), .level-hard .bars i { opacity: 1; }
+.tag { color: var(--color-fg-muted); box-shadow: inset 0 0 0 1px var(--color-line-strong); font-weight: 500; font-family: var(--font-code); }
+.source { height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; color: var(--color-primary); box-shadow: inset 0 0 0 1px rgb(203 233 84 / 0.45); }
+.status-done { color: var(--color-on-primary); background: var(--color-primary); }
+.status-new { color: var(--color-fg-faint); box-shadow: inset 0 0 0 1px var(--color-line); }
+
+/* 進捗バー：太く丸く、上に光の筋を入れる */
+.progress { position: relative; height: 14px; border-radius: 999px; background: var(--color-raised); box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.35); overflow: hidden; }
+.progress > span { position: absolute; inset: 0 auto 0 0; width: var(--value, 0%); border-radius: inherit; background: var(--color-primary); transition: width 600ms var(--ease-out); }
+.progress > span::after { content: ""; position: absolute; left: 7px; right: 7px; top: 3px; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.45); }
+.progress-sm { height: 8px; } .progress-sm > span::after { display: none; }
+
+/* タブ */
+.segmented { justify-self: start; display: inline-flex; padding: 4px; gap: 4px; border-radius: var(--radius-md); background: var(--color-canvas); box-shadow: inset 0 0 0 1px var(--color-line); }
+.segmented button { height: 32px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--color-fg-muted); font: 500 13px/1 var(--font-ui); cursor: pointer; }
+.segmented button[aria-selected="true"] { background: var(--color-overlay); color: var(--color-fg); font-weight: 700; box-shadow: 0 2px 0 var(--color-line-strong); }
+.tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--color-line); }
+.tabs button { position: relative; height: 40px; padding: 0 2px; border: 0; background: none; color: var(--color-fg-muted); font: 500 14px/1 var(--font-ui); cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--color-fg); font-weight: 700; }
+.tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--color-primary); }
+
+/* 入力 */
+.field { display: grid; gap: 6px; }
+.field label { font-size: 13px; color: var(--color-fg-muted); }
+.input { height: 44px; padding: 0 14px; border-radius: var(--radius-md); border: 2px solid var(--color-line-control); background: var(--color-canvas); color: var(--color-fg); font: 400 15px var(--font-ui); outline: none; transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
+.input::placeholder { color: var(--color-fg-faint); }
+.input:focus, .input.is-focus { border-color: var(--color-primary); box-shadow: 0 0 0 4px var(--color-primary-wash); }
+.input.is-error { border-color: var(--color-wrong); box-shadow: 0 0 0 4px var(--color-wrong-wash); }
+.field-error { font-size: 12px; color: var(--color-wrong); display: flex; gap: 6px; align-items: center; }
+
+/* 選択肢：Duolingo のタイルの「下の厚み」を薄く（2px）入れて押せる物に見せる */
+.choice {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 56px; padding: 10px 14px; margin-bottom: 3px;
+  border-radius: var(--radius-md); border: 2px solid var(--color-line-strong);
+  background: var(--color-raised); color: var(--color-fg);
+  box-shadow: 0 3px 0 var(--color-line-strong);
+  font: 400 15px/1.45 var(--font-reading); text-align: left;
+}
+.choice .key { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; font: 700 13px/1 var(--font-code); color: var(--color-fg-muted); box-shadow: inset 0 0 0 2px var(--color-line-strong); }
+.choice .verdict { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; font: 700 12px/1 var(--font-ui); }
+.choice.is-selected { border-color: var(--color-select); background: var(--color-select-wash); box-shadow: 0 3px 0 var(--color-select-deep); }
+.choice.is-selected .key { background: var(--color-select); color: #15163a; box-shadow: none; }
+.choice.is-correct { border-color: var(--color-correct); background: var(--color-correct-wash); box-shadow: 0 3px 0 var(--color-correct-deep); }
+.choice.is-correct .key { background: var(--color-correct); color: #062a24; box-shadow: none; }
+.choice.is-correct .verdict { color: var(--color-correct); }
+.choice.is-wrong { border-color: var(--color-wrong); background: var(--color-wrong-wash); box-shadow: 0 3px 0 var(--color-wrong-deep); }
+.choice.is-wrong .key { background: var(--color-wrong); color: #2a0b08; box-shadow: none; }
+.choice.is-wrong .verdict { color: var(--color-wrong); }
+
+/* 問題の一覧（HTB の表の密度 + 丸みのある行） */
+.problem-list { padding: 6px; }
+.problem-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 72px 64px 96px; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); position: relative; }
+.problem-row + .problem-row { border-top: 1px solid var(--color-line); }
+.problem-row:hover { background: var(--color-raised); }
+.problem-row:hover::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--color-primary); }
+.problem-title { font: 600 16px/1.35 var(--font-reading); }
+.problem-meta { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 12px; color: var(--color-fg-faint); }
+.num { font-family: var(--font-display); font-weight: 800; color: var(--color-fg-muted); font-size: 14px; }
+.list-head { display: grid; grid-template-columns: minmax(0, 1fr) 112px 72px 64px 96px; gap: 12px; padding: 4px 14px 8px; font-size: 11px; letter-spacing: 0.08em; color: var(--color-fg-faint); }
+
+/* 数字の大きい統計 */
+.big-number { font: 900 40px/1 var(--font-display); letter-spacing: -0.01em; }
+.big-number small { font: 700 14px var(--font-ui); color: var(--color-fg-muted); margin-left: 4px; }
+
+/* ヒートマップ */
+.heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); gap: 3px; justify-content: start; overflow-x: auto; padding-bottom: 4px; }
+.heatmap i { width: 12px; height: 12px; border-radius: 3px; }
+
+/* 紙のカード */
+.paper { background: linear-gradient(180deg, var(--color-paper) 0%, var(--color-paper-deep) 100%); color: var(--color-ink); border-radius: var(--radius-lg); padding: 28px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 14px 28px -14px rgb(0 0 0 / 0.85), 0 2px 0 var(--color-paper-edge); text-align: center; }
+.paper .word { font: 700 32px/1.1 var(--font-reading); }
+.paper .pos { display: inline-block; margin: 8px 0 14px; padding: 2px 10px; border-radius: 999px; font-size: 11px; color: var(--color-ink-primary); box-shadow: inset 0 0 0 1px var(--color-ink-primary); }
+.paper p { font: 400 16px/1.7 var(--font-reading); color: var(--color-ink); margin: 0; }
+.paper mark { background: linear-gradient(transparent 12%, var(--color-marker) 12%, var(--color-marker) 92%, transparent 92%); color: inherit; padding: 0 2px; border-radius: 3px; }
+
+/* ===== 学習パス ===== */
+.path-layout { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .path-layout { grid-template-columns: 1fr; } }
+.unit-banner { border-radius: var(--radius-lg); padding: 16px 18px; background: linear-gradient(135deg, #2b2d5c 0%, #22244a 100%); box-shadow: inset 0 0 0 1px rgb(156 161 248 / 0.25), 0 4px 0 #17183a; display: grid; gap: 10px; }
+.unit-banner .eyebrow { font: 800 12px/1 var(--font-display); letter-spacing: 0.12em; color: var(--color-select); }
+.unit-banner .title { font-weight: 700; font-size: 17px; }
+.unit-banner .meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--color-fg-muted); }
+.unit-banner .meta .progress { flex: 1; height: 10px; }
+
+.board { position: relative; height: 760px; margin-top: 8px; user-select: none; }
+.board svg.links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.link { fill: none; stroke-linecap: round; stroke-dasharray: 0 13; }
+.link-base { stroke: var(--color-line-strong); stroke-width: 5; }
+.link-lit { stroke: var(--color-primary); stroke-width: 7; filter: drop-shadow(0 0 4px rgb(203 233 84 / 0.85)); }
+.link-reveal { fill: none; stroke: #fff; stroke-width: 16; stroke-linecap: round; }
+
+.tile {
+  --top: var(--tile-locked-top);
+  --wall: var(--tile-locked-wall);
+  position: absolute; width: 78px; height: 66px; margin: -33px 0 0 -39px;
+  display: grid; place-items: center;
+  border: 0; border-radius: 24px; padding: 0;
+  background: var(--top); color: var(--color-fg-faint);
+  box-shadow: 0 9px 0 var(--wall), 0 18px 22px -10px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07);
+  cursor: pointer;
+  transition: transform var(--duration-press) ease-out, box-shadow var(--duration-press) ease-out;
+}
+.tile svg { width: 30px; height: 30px; position: relative; z-index: 1; }
+.tile:active { transform: translateY(5px); box-shadow: 0 4px 0 var(--wall), 0 10px 14px -8px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07); }
+.tile:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 6px; }
+.tile.is-current { --top: var(--tile-current-top); --wall: var(--tile-current-wall); color: var(--color-primary); }
+.tile.is-current::before {
+  content: ""; position: absolute; inset: -9px; border-radius: 30px;
+  box-shadow: 0 0 0 3px var(--color-primary);
+  animation: ring-pulse 1.8s ease-in-out infinite;
+}
+.tile.is-done {
+  --top: var(--color-primary); --wall: var(--color-primary-deep);
+  color: var(--color-on-primary);
+  background: linear-gradient(180deg, var(--color-primary-bright) 0%, var(--color-primary) 55%);
+  box-shadow: 0 9px 0 var(--wall), 0 0 30px 2px rgb(203 233 84 / 0.28), 0 18px 22px -10px rgb(0 0 0 / 0.6), inset 0 2px 0 rgb(255 255 255 / 0.5);
+}
+.tile.is-lighting { color: var(--color-on-primary); }
+/* 現在地のマスの中の段階（レッスン内の何問目か）は、キーボードのインジケータのような点で示す */
+.pips { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); display: none; gap: 5px; z-index: 1; }
+.pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--color-line-strong); }
+.pips i.is-on { background: var(--color-primary); box-shadow: 0 0 6px 1px rgb(203 233 84 / 0.7); }
+.tile.is-current .pips { display: flex; }
+.tile.is-lighting .pips { display: none; }
+.tile.is-current svg { translate: 0 -4px; }
+/* 灰色から黄緑へ：足元から円が広がって塗り替わる */
+.tile .light { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, var(--color-primary-bright) 0%, var(--color-primary) 55%); clip-path: circle(0% at 50% 62%); pointer-events: none; }
+.burst { position: absolute; width: 78px; height: 66px; margin: -33px 0 0 -39px; border-radius: 24px; box-shadow: 0 0 0 4px var(--color-primary-bright); pointer-events: none; opacity: 0; }
+.spark { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--color-primary-bright); box-shadow: 0 0 8px 2px rgb(203 233 84 / 0.8); pointer-events: none; opacity: 0; }
+@keyframes ring-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.06); }
+}
+.start-bubble { position: absolute; transform: translate(0, -50%); padding: 6px 12px; border-radius: 10px; background: var(--color-fg); color: #15163a; font: 900 13px/1 var(--font-display); letter-spacing: 0.06em; box-shadow: 0 3px 0 #b9bbd0; white-space: nowrap; animation: bob 1.6s ease-in-out infinite; pointer-events: none; }
+.start-bubble::after { content: ""; position: absolute; left: -6px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 0; border-right-color: var(--color-fg); }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+
+.lumi-shadow { position: absolute; width: 40px; height: 9px; margin: -4.5px 0 0 -20px; border-radius: 50%; background: rgb(5 6 15 / 0.38); filter: blur(2.5px); pointer-events: none; }
+.lumi-mover { position: absolute; width: 84px; height: 84px; margin: -77px 0 0 -42px; pointer-events: none; }
+.lumi-hop, .lumi-squash { width: 100%; height: 100%; }
+.lumi-squash { transform-origin: 50% 86%; }
+.lumi-squash img { width: 100%; height: 100%; display: block; }
+.lumi-idle-bob { animation: idle-bob 2.4s ease-in-out infinite; }
+@keyframes idle-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-fg-muted); cursor: pointer; }
+.toggle input { appearance: none; width: 38px; height: 22px; border-radius: 999px; background: var(--color-raised); box-shadow: inset 0 0 0 2px var(--color-line-control); position: relative; cursor: pointer; transition: background var(--duration-fast); margin: 0; }
+.toggle input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--color-fg-muted); transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast); }
+.toggle input:checked { background: var(--color-primary); box-shadow: none; }
+.toggle input:checked::after { transform: translateX(16px); background: var(--color-on-primary); }
+.toggle input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.legend { display: grid; gap: 28px; }
+.legend-item { display: flex; align-items: center; gap: 22px; }
+.legend-item .tile { position: relative; margin: 0; flex: none; cursor: default; }
+.legend-item p { margin: 0; font-size: 13px; color: var(--color-fg-muted); }
+.legend-item strong { display: block; color: var(--color-fg); font-size: 14px; }
+
+/* キャラクター */
+.stage { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; }
+.stage figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+.stage figcaption { font-size: 12px; color: var(--color-fg-faint); }
+.pedestal { position: relative; display: grid; place-items: end center; padding: 12px 16px 18px; border-radius: var(--radius-lg); background: radial-gradient(ellipse 60% 22% at 50% 88%, rgb(5 6 15 / 0.55), transparent 70%), var(--color-surface); border: 1px solid var(--color-line); }
+.pedestal.on-lime { background: radial-gradient(ellipse 60% 22% at 50% 88%, rgb(28 38 5 / 0.45), transparent 70%), var(--color-primary); border-color: transparent; }
+.pedestal.on-paper { background: radial-gradient(ellipse 60% 22% at 50% 88%, rgb(43 38 31 / 0.3), transparent 70%), var(--color-paper); border-color: transparent; }
+
+.note { font-size: 12px; color: var(--color-fg-faint); margin-top: 10px; }
+.icon { width: 16px; height: 16px; flex: none; }
+
+.start-bubble.is-left { transform: translate(-100%, -50%); }
+.start-bubble.is-left::after { left: auto; right: -6px; border-right: 0; border-left: 6px solid var(--color-fg); }
+
+/* スマホ幅：ナビは下のタブバーに移す想定で隠し、一覧の行は 2 段にする */
+@media (max-width: 640px) {
+  .page { padding: 0 16px 64px; }
+  .app-header { margin: 0 -16px 24px; padding: 0 16px; gap: 12px; }
+  .nav { display: none; }
+  .list-head { display: none; }
+  .problem-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .problem-row .num { display: none; }
+  .problem-row > .badge.level { grid-row: 2; justify-self: start; }
+  .problem-row > .badge:last-child { grid-row: 2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile.is-current::before, .start-bubble, .lumi-idle-bob { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="app-header">
+    <div class="wordmark"><i></i>tech-english</div>
+    <nav class="nav" aria-label="メイン">
+      <a href="#path" aria-current="page">学ぶ</a>
+      <a href="#cards">問題</a>
+      <a href="#cards">単語帳</a>
+      <a href="#cards">文法</a>
+      <a href="#parts">進捗</a>
+    </nav>
+    <div class="header-stats">
+      <span class="stat-chip" title="連続学習日数"><i class="glow-dot"></i>12</span>
+      <span class="stat-chip is-xp" title="経験値">1,240 XP</span>
+    </div>
+  </header>
+
+  <h1>黄緑テーマの試作</h1>
+  <p class="lead">design-system.md のトークン・部品と、学習パスの 3 状態・キャラクター「ルミ」のジャンプを並べた 1 枚です。ボタンとマスは押せます。</p>
+
+  <h2 id="colors">色 <small>数字は canvas に対するコントラスト比（WCAG）。on-primary・ink-primary・paper は組む相手に対する比</small></h2>
+  <div class="swatches" id="swatches"></div>
+
+  <h2 id="path">学習パス <small>「1 マス進む」で、ルミがジャンプしてマスが灰色から黄緑に変わる</small></h2>
+  <div class="path-layout">
+    <div>
+      <div class="unit-banner">
+        <span class="eyebrow">UNIT 1</span>
+        <span class="title">公式ドキュメントの文の形に慣れる</span>
+        <div class="meta"><span id="unit-count">2 / 6</span><div class="progress"><span id="unit-progress" style="--value: 33%"></span></div><button class="btn btn-sm btn-secondary" type="button">文法ガイド</button></div>
+      </div>
+      <div class="board" id="board" aria-label="学習パス">
+        <svg class="links" id="links" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>操作</h3>
+        <div class="controls">
+          <button class="btn btn-primary" type="button" id="advance">1 マス進む</button>
+          <button class="btn btn-secondary" type="button" id="reset">はじめに戻す</button>
+        </div>
+        <div class="controls" style="margin-top: 8px">
+          <label class="toggle"><input type="checkbox" id="reduce"> 動きを減らす（prefers-reduced-motion と同じ）</label>
+          <label class="toggle"><input type="checkbox" id="sound"> 効果音</label>
+        </div>
+        <p class="note">演出の途中でパスを押すと最後まで飛ばします。動きを減らすときは、ジャンプせずにルミが消えて次のマスに現れ、マスの色は 200ms で切り替わります。</p>
+      </div>
+      <div class="card legend">
+        <h3>マスの 3 状態</h3>
+        <div class="legend-item">
+          <span class="tile" aria-hidden="true">__ICON_BOOK__</span>
+          <p><strong>未到達</strong>灰色のキーキャップ。アイコンも薄くし、押すと「前のマスを終えると開きます」と出す</p>
+        </div>
+        <div class="legend-item">
+          <span class="tile is-current" aria-hidden="true">__ICON_BOOK__<span class="pips"><i class="is-on"></i><i class="is-on"></i><i></i></span></span>
+          <p><strong>現在地</strong>黄緑の輪がゆっくり脈打つ。上にルミが立ち「START」の吹き出しを出す。下の点はマスの中の段階（3 回中 2 回）</p>
+        </div>
+        <div class="legend-item">
+          <span class="tile is-done" aria-hidden="true">__ICON_CHECK__</span>
+          <p><strong>完了</strong>黄緑に光るマス。上面に光の反射、周りにぼんやりした光</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="character">キャラクター「ルミ」 <small>手書きの SVG。立体感はグラデーションと反射光で出す</small></h2>
+  <div class="stage">
+    <figure><div class="pedestal"><img src="character/lumi-idle.svg" width="180" height="180" alt="ルミ（待機）"></div><figcaption>待機 idle</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-jump.svg" width="180" height="180" alt="ルミ（ジャンプ）"></div><figcaption>ジャンプ jump</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-sleepy.svg" width="180" height="180" alt="ルミ（眠い）"></div><figcaption>眠い sleepy（今日の学習がまだ）</figcaption></figure>
+    <figure><div class="pedestal on-lime"><img src="character/lumi-idle.svg" width="96" height="96" alt=""></div><figcaption>完了マスの上 96px</figcaption></figure>
+    <figure><div class="pedestal on-paper"><img src="character/lumi-jump.svg" width="96" height="96" alt=""></div><figcaption>紙のカードの上</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-idle.svg" width="48" height="48" alt=""></div><figcaption>48px</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-idle.svg" width="32" height="32" alt=""></div><figcaption>32px</figcaption></figure>
+  </div>
+
+  <h2>ボタン <small>下側の厚み（lip）で押せる物に見せ、押すと厚みの分だけ沈む</small></h2>
+  <div class="card">
+    <div class="row">
+      <button class="btn btn-primary btn-lg" type="button">続きから学ぶ</button>
+      <button class="btn btn-primary" type="button">ランダムに 1 問解く</button>
+      <button class="btn btn-secondary" type="button">問題一覧</button>
+      <button class="btn btn-ghost" type="button">あとで</button>
+      <button class="btn btn-danger" type="button">退会する</button>
+      <button class="btn btn-primary" type="button" disabled>提出する</button>
+      <button class="btn btn-primary btn-sm" type="button">提出する <span class="kbd">⌘↵</span></button>
+      <button class="btn btn-secondary btn-sm" type="button">全文訳 <span class="kbd">T</span></button>
+    </div>
+  </div>
+
+  <h2 id="cards">カード <small>問題の一覧（HTB の密度）・選択肢の 4 状態・統計</small></h2>
+  <div class="card problem-list">
+    <div class="list-head"><span>タイトル</span><span>難しさ</span><span>語数</span><span>目安</span><span>状態</span></div>
+    <div class="problem-row">
+      <div><div class="problem-title">Synchronizing with Effects</div><div class="problem-meta"><span class="badge source">Docs</span>react.dev<span class="badge tag">#react</span></div></div>
+      <span class="badge level level-normal"><span class="bars"><i></i><i></i><i></i></span>Normal</span>
+      <span class="num">330</span><span class="num">5:30</span>
+      <span class="badge status-done">✓ 完了 4/4</span>
+    </div>
+    <div class="problem-row">
+      <div><div class="problem-title">Working with errors in Go</div><div class="problem-meta"><span class="badge source">Docs</span>go.dev<span class="badge tag">#go</span></div></div>
+      <span class="badge level level-easy"><span class="bars"><i></i><i></i><i></i></span>Easy</span>
+      <span class="num">280</span><span class="num">4:40</span>
+      <span class="badge status-new">未挑戦</span>
+    </div>
+    <div class="problem-row">
+      <div><div class="problem-title">Pod Lifecycle</div><div class="problem-meta"><span class="badge source">Docs</span>kubernetes.io<span class="badge tag">#k8s</span></div></div>
+      <span class="badge level level-hard"><span class="bars"><i></i><i></i><i></i></span>Hard</span>
+      <span class="num">520</span><span class="num">8:10</span>
+      <span class="badge status-new">未挑戦</span>
+    </div>
+  </div>
+
+  <div class="grid cols-2" style="margin-top: 16px">
+    <div class="card">
+      <h3>選択肢の 4 状態（既定 / 選択中 / 正解 / 不正解）</h3>
+      <div class="grid" style="gap: 10px">
+        <div class="choice"><span class="key">A</span>a security vulnerability</div>
+        <div class="choice is-selected"><span class="key">B</span>a way to leave the usual system when it is needed</div>
+        <div class="choice is-correct"><span class="key">B</span>a way to leave the usual system<span class="verdict"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.2 3L13 4.5"/></svg>正解</span></div>
+        <div class="choice is-wrong"><span class="key">C</span>a shortcut that improves performance<span class="verdict"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>あなたの回答</span></div>
+      </div>
+      <p class="note">選択中は「藤色（select）」、正解は「青緑（correct）」、黄緑は進捗だけに使う。正誤は必ずアイコンと文字を添える。</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>連続学習</h3>
+        <div style="display: flex; align-items: center; gap: 16px">
+          <img src="character/lumi-idle.svg" width="72" height="72" alt="">
+          <div style="flex: 1">
+            <div class="big-number">12<small>日</small></div>
+            <div class="progress" style="--value: 70%; margin-top: 10px"><span style="--value: 70%"></span></div>
+            <div class="note" style="margin-top: 6px">今日の目標まであと 1 問</div>
+          </div>
+        </div>
+      </div>
+      <div class="paper">
+        <div class="word">propagate</div>
+        <span class="pos">動詞</span>
+        <p>…the caller decides whether to handle it or <mark>propagate</mark> it.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="parts">部品 <small>タブ・入力・バッジ・進捗バー・ヒートマップ</small></h2>
+  <div class="grid cols-2">
+    <div class="card grid" style="gap: 20px">
+      <div class="segmented" role="tablist"><button role="tab" aria-selected="true">すべて</button><button role="tab" aria-selected="false">GitHub</button><button role="tab" aria-selected="false">Docs</button></div>
+      <div class="tabs" role="tablist"><button role="tab" aria-selected="true">概要</button><button role="tab" aria-selected="false">セクション</button><button role="tab" aria-selected="false">設問</button></div>
+      <div class="row">
+        <span class="badge level level-easy"><span class="bars"><i></i><i></i><i></i></span>Easy</span>
+        <span class="badge level level-normal"><span class="bars"><i></i><i></i><i></i></span>Normal</span>
+        <span class="badge level level-hard"><span class="bars"><i></i><i></i><i></i></span>Hard</span>
+        <span class="badge tag">#frontend</span>
+        <span class="badge source">Docs</span>
+        <span class="badge status-done">✓ 完了</span>
+      </div>
+      <div class="grid" style="gap: 10px">
+        <div class="progress progress-sm"><span style="--value: 40%"></span></div>
+        <div class="progress"><span style="--value: 66%"></span></div>
+        <div class="progress" style="height: 18px"><span style="--value: 88%"></span></div>
+      </div>
+    </div>
+    <div class="card grid" style="gap: 16px">
+      <div class="field"><label for="a1">答え</label><input class="input" id="a1" placeholder="英単語を 1 語で入力"></div>
+      <div class="field"><label for="a2">答え（入力中）</label><input class="input is-focus" id="a2" value="propagate"></div>
+      <div class="field"><label for="a3">答え（不正解）</label><input class="input is-error" id="a3" value="propagete" aria-describedby="a3e"><span class="field-error" id="a3e"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>つづりが違います（propagate）</span></div>
+      <div>
+        <div class="heatmap" id="heatmap" aria-label="学習カレンダー"></div>
+        <div class="note" style="display: flex; gap: 6px; align-items: center">少 <i style="width:12px;height:12px;border-radius:3px;background:var(--color-heat-0)"></i><i style="width:12px;height:12px;border-radius:3px;background:var(--color-heat-1)"></i><i style="width:12px;height:12px;border-radius:3px;background:var(--color-heat-2)"></i><i style="width:12px;height:12px;border-radius:3px;background:var(--color-heat-3)"></i><i style="width:12px;height:12px;border-radius:3px;background:var(--color-heat-4)"></i> 多</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ICONS = {
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg>',
+  cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="13" height="16" rx="2.5"/><path d="M3.5 7.5v11A2.5 2.5 0 0 0 6 21h9"/></svg>',
+  grammar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 19 5-14 5 14M5 14h6"/><path d="M15 12.5a3 3 0 1 1 6 0V19M21 15.5h-3.5a2 2 0 1 0 0 4H21"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+};
+document.querySelectorAll(".legend .tile").forEach((el) => {
+  el.innerHTML = el.innerHTML.replace("__ICON_BOOK__", ICONS.book).replace("__ICON_CHECK__", ICONS.check);
+});
+
+/* 色見本とコントラスト比 */
+const SWATCHES = [
+  ["canvas", "--color-canvas"], ["surface", "--color-surface"], ["raised", "--color-raised"], ["overlay", "--color-overlay"],
+  ["line-strong", "--color-line-strong"], ["line-control", "--color-line-control"],
+  ["fg", "--color-fg"], ["fg-muted", "--color-fg-muted"], ["fg-faint", "--color-fg-faint"],
+  ["primary", "--color-primary"], ["primary-bright", "--color-primary-bright"], ["primary-deep", "--color-primary-deep"], ["on-primary", "--color-on-primary"],
+  ["select", "--color-select"], ["correct", "--color-correct"], ["wrong", "--color-wrong"],
+  ["level-easy", "--color-level-easy"], ["level-normal", "--color-level-normal"], ["level-hard", "--color-level-hard"],
+  ["paper", "--color-paper"], ["ink-primary", "--color-ink-primary"],
+];
+/* 文字色として使う相手（既定は canvas） */
+const AGAINST = { "on-primary": "--color-primary", "ink-primary": "--color-paper", paper: "--color-ink" };
+const css = getComputedStyle(document.documentElement);
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const lum = (hex) => {
+  const [r, g, b] = toRgb(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a, b) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const canvasHex = css.getPropertyValue("--color-canvas").trim();
+document.getElementById("swatches").innerHTML = SWATCHES.map(([name, v]) => {
+  const hex = css.getPropertyValue(v).trim();
+  const against = AGAINST[name] ? css.getPropertyValue(AGAINST[name]).trim() : canvasHex;
+  const label = AGAINST[name] ? ` / ${AGAINST[name].replace("--color-", "")}` : "";
+  return `<div class="swatch"><b style="background:${hex}"></b><div>${name}<br><code>${hex}</code> <em>${ratio(hex, against).toFixed(2)}${label}</em></div></div>`;
+}).join("");
+
+/* ヒートマップ（見本用の固定パターン） */
+const heat = document.getElementById("heatmap");
+let seed = 7;
+const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+heat.innerHTML = Array.from({ length: 7 * 22 }, (_, i) => {
+  const level = i > 140 ? 0 : Math.min(4, Math.floor(rand() * 5.4));
+  return `<i style="background:var(--color-heat-${level})"></i>`;
+}).join("");
+
+/* ===== 学習パス ===== */
+const board = document.getElementById("board");
+const links = document.getElementById("links");
+/* dx はボードの中央からのずれ。蛇行は Duolingo と同じく左右に振るが、振れ幅は画面幅に合わせて縮める */
+const NODE_LAYOUT = [
+  { icon: "book", dx: -30, y: 60 },
+  { icon: "cards", dx: 40, y: 185 },
+  { icon: "grammar", dx: 68, y: 310 },
+  { icon: "book", dx: 10, y: 435 },
+  { icon: "star", dx: -70, y: 560 },
+  { icon: "trophy", dx: -104, y: 685 },
+];
+let NODES = [];
+const layoutNodes = () => {
+  const center = board.clientWidth / 2;
+  const swing = Math.min(1, (board.clientWidth - 100) / 260);
+  NODES = NODE_LAYOUT.map((n) => ({ ...n, x: Math.round(center + n.dx * swing) }));
+};
+const INITIAL_CURRENT = 2;
+let current = INITIAL_CURRENT;
+let busy = false;
+const tiles = [];
+const litLinks = [];
+
+/* マスどうしは、ホタルが飛んだ跡のような点線の弧でつなぐ（回路の模様に見える直線の折れ線は HTB の挿絵に近いので使わない） */
+const linkPath = (a, b) => {
+  const mx = (a.x + b.x) / 2 + (b.x > a.x ? 26 : -26);
+  const my = (a.y + b.y) / 2;
+  return `M${a.x} ${a.y + 34} Q${mx} ${my} ${b.x} ${b.y - 36}`;
+};
+const reveals = [];
+
+const setLink = (i, isLit) => {
+  const len = reveals[i].getTotalLength();
+  reveals[i].style.strokeDasharray = `${len} ${len}`;
+  reveals[i].style.strokeDashoffset = isLit ? "0" : `${len}`;
+};
+
+function buildBoard() {
+  layoutNodes();
+  links.innerHTML = "";
+  reveals.length = 0;
+  board.querySelectorAll(".tile, .burst, .spark, .lumi-mover, .lumi-shadow, .start-bubble").forEach((el) => el.remove());
+  tiles.length = 0;
+  litLinks.length = 0;
+  NODES.forEach((n, i) => {
+    if (i === 0) return;
+    const prev = NODES[i - 1];
+    const d = linkPath(prev, n);
+    /* 光った点線は、太い線をマスクにして手前から順に見せる（点線のまま伸びていくように） */
+    links.insertAdjacentHTML("beforeend", `<mask id="reveal-${i - 1}" maskUnits="userSpaceOnUse"><path class="link-reveal" d="${d}"/></mask><path class="link link-base" d="${d}"/><path class="link link-lit" d="${d}" mask="url(#reveal-${i - 1})"/>`);
+    litLinks[i - 1] = links.lastElementChild;
+    reveals[i - 1] = links.querySelector(`#reveal-${i - 1} path`);
+  });
+  NODES.forEach((n, i) => {
+    const t = document.createElement("button");
+    t.type = "button";
+    t.className = "tile";
+    t.style.left = `${n.x}px`;
+    t.style.top = `${n.y}px`;
+    t.innerHTML = `<span class="light"></span>${ICONS[n.icon]}<span class="pips" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span>`;
+    board.appendChild(t);
+    tiles.push(t);
+  });
+  current = INITIAL_CURRENT;
+  applyStates();
+  litLinks.forEach((_, i) => setLink(i, i < current));
+
+  const shadow = document.createElement("div");
+  shadow.className = "lumi-shadow";
+  board.appendChild(shadow);
+  const mover = document.createElement("div");
+  mover.className = "lumi-mover";
+  mover.innerHTML = '<div class="lumi-hop"><div class="lumi-squash lumi-idle-bob"><img src="character/lumi-idle.svg" alt="ルミ"></div></div>';
+  board.appendChild(mover);
+  const bubble = document.createElement("div");
+  bubble.className = "start-bubble";
+  bubble.textContent = "START";
+  board.appendChild(bubble);
+  placeLumi(current);
+}
+
+function applyStates() {
+  tiles.forEach((t, i) => {
+    t.classList.toggle("is-done", i < current);
+    t.classList.toggle("is-current", i === current);
+    t.setAttribute("aria-label", `${i + 1} 番目のレッスン：${i < current ? "完了" : i === current ? "現在地" : "未到達"}`);
+    const icon = t.querySelector("svg");
+    if (i < current) icon.outerHTML = ICONS.check;
+  });
+  document.getElementById("unit-count").textContent = `${current} / ${NODES.length}`;
+  document.getElementById("unit-progress").style.setProperty("--value", `${(current / NODES.length) * 100}%`);
+}
+
+/* ルミの足（スプライトの下から 14%）をマスの上面の奥側に乗せ、マスのアイコンが足の下に見えるようにする */
+const lumiAnchor = (i) => ({ x: NODES[i].x, y: NODES[i].y - 20 });
+
+function placeLumi(i) {
+  const p = lumiAnchor(i);
+  const mover = board.querySelector(".lumi-mover");
+  const shadow = board.querySelector(".lumi-shadow");
+  const bubble = board.querySelector(".start-bubble");
+  mover.style.left = `${p.x}px`;
+  mover.style.top = `${p.y}px`;
+  shadow.style.left = `${p.x}px`;
+  shadow.style.top = `${p.y + 2}px`;
+  const isLeft = i < NODES.length && NODE_LAYOUT[i].dx > 20;
+  bubble.classList.toggle("is-left", isLeft);
+  bubble.style.left = `${p.x + (isLeft ? -40 : 40)}px`;
+  bubble.style.top = `${p.y - 44}px`;
+  bubble.hidden = i >= NODES.length;
+}
+
+/* 効果音：WebAudio で合成（実装では apps/web の効果音と同じく短い WAV を用意する） */
+let audio;
+const tone = (freq, start, dur, type = "sine", gain = 0.12) => {
+  audio ??= new AudioContext();
+  const t0 = audio.currentTime + start;
+  const osc = audio.createOscillator();
+  const g = audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(audio.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+};
+const playLightUp = () => { if (document.getElementById("sound").checked) { tone(988, 0, 0.16); tone(1319, 0.08, 0.28); } };
+const playLand = () => { if (document.getElementById("sound").checked) tone(330, 0, 0.09, "triangle", 0.1); };
+
+/* ?slow=8 のように付けると演出を遅くできる（途中のコマを確かめるため） */
+const SLOW = Number(new URLSearchParams(location.search).get("slow")) || 1;
+const ms = (n) => n * SLOW;
+const isReduced = () => document.getElementById("reduce").checked || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (anim) => anim.finished.catch(() => {});
+
+async function advance() {
+  if (busy || current >= NODES.length) return;
+  busy = true;
+  const from = current;
+  const to = current + 1;
+  const tile = tiles[from];
+  const mover = board.querySelector(".lumi-mover");
+  const hop = mover.querySelector(".lumi-hop");
+  const squash = mover.querySelector(".lumi-squash");
+  const img = squash.querySelector("img");
+  const shadow = board.querySelector(".lumi-shadow");
+  const bubble = board.querySelector(".start-bubble");
+  bubble.hidden = true;
+  squash.classList.remove("lumi-idle-bob");
+
+  if (isReduced()) {
+    await wait(mover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(120), fill: "forwards" }));
+    shadow.style.opacity = "0";
+    playLightUp();
+    await wait(tile.querySelector(".light").animate([{ clipPath: "circle(0% at 50% 62%)", opacity: 0 }, { clipPath: "circle(100% at 50% 62%)", opacity: 1 }], { duration: ms(200), fill: "forwards" }));
+    finishStep(from, to);
+    placeLumi(to);
+    shadow.style.opacity = "";
+    await wait(mover.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(120), fill: "forwards" }));
+    mover.getAnimations().forEach((a) => a.cancel());
+    squash.classList.add("lumi-idle-bob");
+    busy = false;
+    return;
+  }
+
+  /* 1. ため（160ms）：縦につぶれる */
+  await wait(squash.animate(
+    [{ transform: "scale(1, 1)" }, { transform: "scale(1.12, 0.84)" }],
+    { duration: ms(160), easing: "cubic-bezier(0.3, 0, 0.6, 1)", fill: "forwards" },
+  ));
+
+  /* 2. 踏み切り：足元から光が広がり、マスが黄緑に変わる */
+  playLightUp();
+  tile.classList.add("is-lighting");
+  tile.querySelector(".light").animate(
+    [{ clipPath: "circle(0% at 50% 62%)" }, { clipPath: "circle(100% at 50% 62%)" }],
+    { duration: ms(360), easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" },
+  );
+  emitBurst(NODES[from]);
+  img.src = "character/lumi-jump.svg";
+
+  /* 3. 飛ぶ（520ms）：横は一定、縦は放物線。影はマスに残して小さくする */
+  const a = lumiAnchor(from);
+  const b = lumiAnchor(to);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  /* 頂点は「高いほうのマス」より 40px 上。下のマスへ跳ぶときに、いったん前のマスの方へ戻って見えないようにする */
+  const height = Math.max(0, -dy) + 40;
+  const FLIGHT = ms(520);
+  squash.animate(
+    [{ transform: "scale(1.12, 0.84)" }, { transform: "scale(0.92, 1.1)", offset: 0.25 }, { transform: "scale(1, 1)", offset: 0.6 }, { transform: "scale(0.96, 1.05)" }],
+    { duration: FLIGHT, fill: "forwards" },
+  );
+  const move = mover.animate(
+    [{ transform: "translate(0, 0)" }, { transform: `translate(${dx}px, ${dy}px)` }],
+    { duration: FLIGHT, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" },
+  );
+  hop.animate(
+    [
+      { transform: "translateY(0)", easing: "cubic-bezier(0.2, 0.6, 0.35, 1)" },
+      { transform: `translateY(${-height}px)`, offset: 0.48, easing: "cubic-bezier(0.6, 0, 0.8, 0.4)" },
+      { transform: "translateY(0)" },
+    ],
+    { duration: FLIGHT, fill: "forwards" },
+  );
+  shadow.animate(
+    [{ transform: "translate(0, 0) scale(1)", opacity: 1 }, { transform: `translate(${dx / 2}px, ${dy / 2}px) scale(0.45)`, opacity: 0.35 }, { transform: `translate(${dx}px, ${dy}px) scale(1)`, opacity: 1 }],
+    { duration: FLIGHT, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" },
+  );
+  const reveal = reveals[from];
+  const len = reveal.getTotalLength();
+  reveal.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: FLIGHT, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
+  await wait(move);
+
+  /* 4. 着地：つぶれて戻る。次のマスが現在地になる */
+  img.src = "character/lumi-idle.svg";
+  playLand();
+  finishStep(from, to);
+  emitSparks(NODES[to]);
+  tiles[to]?.animate([{ transform: "translateY(0)" }, { transform: "translateY(4px)", offset: 0.35 }, { transform: "translateY(0)" }], { duration: ms(260), easing: "ease-out" });
+  await wait(squash.animate(
+    [{ transform: "scale(1.12, 0.86)" }, { transform: "scale(0.97, 1.04)", offset: 0.55 }, { transform: "scale(1, 1)" }],
+    { duration: ms(280), easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+  ));
+
+  [mover, hop, squash, shadow].forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
+  placeLumi(to);
+  squash.classList.add("lumi-idle-bob");
+  busy = false;
+}
+
+function finishStep(from, to) {
+  current = to;
+  applyStates();
+  tiles[from].classList.remove("is-lighting");
+  tiles[from].querySelector(".light").getAnimations().forEach((x) => x.cancel());
+  setLink(from, true);
+  reveals[from].getAnimations().forEach((x) => x.cancel());
+  const bubble = board.querySelector(".start-bubble");
+  bubble.hidden = to >= NODES.length;
+}
+
+function emitBurst(n) {
+  const el = document.createElement("div");
+  el.className = "burst";
+  el.style.left = `${n.x}px`;
+  el.style.top = `${n.y}px`;
+  board.appendChild(el);
+  el.animate([{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.55)" }], { duration: ms(420), easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }).finished.then(() => el.remove());
+}
+
+function emitSparks(n) {
+  for (let k = 0; k < 6; k += 1) {
+    const el = document.createElement("div");
+    el.className = "spark";
+    el.style.left = `${n.x}px`;
+    el.style.top = `${n.y - 10}px`;
+    board.appendChild(el);
+    const angle = (-90 + (k - 2.5) * 30) * (Math.PI / 180);
+    const r = 34 + (k % 2) * 12;
+    el.animate(
+      [{ opacity: 1, transform: "translate(0, 0) scale(1)" }, { opacity: 0, transform: `translate(${Math.cos(angle) * r}px, ${Math.sin(angle) * r}px) scale(0.4)` }],
+      { duration: ms(480), easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    ).finished.then(() => el.remove());
+  }
+}
+
+/* 演出の途中で押されたら最後まで飛ばす */
+board.addEventListener("click", () => {
+  if (!busy) return;
+  board.getAnimations({ subtree: true }).forEach((x) => { if (x.effect?.getComputedTiming().iterations !== Infinity) x.finish(); });
+});
+document.getElementById("advance").addEventListener("click", advance);
+document.getElementById("reset").addEventListener("click", () => { if (!busy) buildBoard(); });
+buildBoard();
+</script>
+</body>
+</html>

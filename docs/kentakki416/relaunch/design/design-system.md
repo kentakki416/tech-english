@@ -1,0 +1,709 @@
+# デザインシステム（黄緑）
+
+テーマカラーを琥珀（amber）から黄緑に変えるための、色・書体・尺度・部品の仕様と、`apps/web/src/app/globals.css` の `@theme` にそのまま貼れる CSS。試作は [`prototypes/index.html`](prototypes/index.html)（スクリーンショットは [`prototypes/screenshots/`](prototypes/screenshots/)）。
+
+## 目次
+
+- [決めたこと](#決めたこと)
+- [主色の値と理由](#主色の値と理由)
+- [HTB との距離の取り方](#htb-との距離の取り方)
+- [色のトークン](#色のトークン)
+- [コントラスト比](#コントラスト比)
+- [正解の緑と主色の黄緑を紛れさせない](#正解の緑と主色の黄緑を紛れさせない)
+- [難易度・ヒートマップ・紙のカード](#難易度ヒートマップ紙のカード)
+- [書体](#書体)
+- [角丸・影・間隔・動きの尺度](#角丸影間隔動きの尺度)
+- [部品の見た目](#部品の見た目)
+- [@theme に貼る CSS](#theme-に貼る-css)
+- [今の amber の置き換え](#今の-amber-の置き換え)
+
+## 決めたこと
+
+| 項目 | 決めたこと |
+|---|---|
+| 主色 | 黄緑 `#cbe954`（oklch 0.885 0.175 120）。ホタルの光と蛍光ペンの色。HTB の `#9FEF00` から離すため、ネオンのライムより黄色寄り・低彩度にした |
+| 面 | 青みのグレーを、少し紫に寄せた「夜の藍」に変える（hue 266 → 280）。HTB / THM の紺（hue 258〜265）と離す |
+| 2 番目の色 | 藤色 `#9ca1f8`。キャラクター「ルミ」の体の色で、UI では「選択中」に使う |
+| 黄緑を使う場所 | 主ボタン、進捗（バー・完了したマス・ヒートマップ）、フォーカス、蛍光ペンの印。正誤には使わない |
+| 正誤 | 正解は青緑 `#5addc7`、不正解は朱 `#f17264`。必ずアイコンと文字を添える |
+| 立体感 | 押せる物（ボタン・選択肢・パスのマス）にだけ下側の厚み（lip）を付ける。面の階層は明るさで作り、影に頼らない |
+| 名前 | `amber` を役割名 `primary` に変える。色の名前ではなく役割の名前にして、次に色を変えるときに名前を変えなくて済むようにする |
+
+```mermaid
+flowchart LR
+  subgraph roles["役割"]
+    P[primary 黄緑]
+    S[select 藤色]
+    C[correct 青緑]
+    W[wrong 朱]
+    N[warning 琥珀]
+  end
+  P --> P1[主ボタン]
+  P --> P2[進捗バー・完了したマス・ヒートマップ]
+  P --> P3[フォーカスの輪・蛍光ペンの印]
+  S --> S1[選んだ選択肢]
+  S --> S2[ルミの体・XP]
+  C --> C1[正解の表示]
+  W --> W1[不正解・エラー]
+  N --> N1[時間切れが近い・難易度 Normal]
+```
+
+## 主色の値と理由
+
+**`#cbe954`（oklch(0.885 0.175 120)）** にする。
+
+1. **キャラクターと物語がつながる**。推すキャラクターはホタルの「ルミ」（[character.md](character.md)）。ホタルの光は黄緑で、「蛍雪の功」は苦学して学ぶことのたとえ。学習パスのマスが灰色から黄緑に変わるのを「ルミが明かりをともす」と説明できる。
+2. **蛍光ペンの色である**。英文の単語を引く・根拠をハイライトするのが tech-english の中心の操作で、黄緑の蛍光ペンで印を付ける見た目と合う（紙のカードの上でも印として読める。[紙のカード](#難易度ヒートマップ紙のカード)）。
+3. **日本語の「黄緑」（黄と緑の間）に置いた**。JIS 慣用色名の黄緑（`#b8d200`）は oklch の色相 118。HTB（`#9fef00`）と THM（`#a3ea2a`）は色相 130 のライム。色相を 120 にし、彩度をライムより落として（0.233 → 0.175）、明るさを少し上げた（0.867 → 0.885）。ネオンではなく「やわらかい光」に見せる。
+4. **暗い面の上で文字にも塗りにも使える**。canvas の上で 13.5:1、上に濃い文字（`#1c2605`）を載せて 11.5:1。
+
+参考の 3 サービスとの距離（OKLab の色差。0.02 前後が「並べると違いが分かる」目安）。
+
+| 色 | 値 | oklch の色相 | 黄緑 `#cbe954` との差 |
+|---|---|---|---|
+| HTB Green | `#9fef00` | 129.9 | 0.070 |
+| THM の現行の緑 | `#a3ea2a` | 129.1 | 0.059 |
+| THM の旧色（Hacker Green） | `#88cc14` | 129.9 | 0.122 |
+| Duolingo Feather Green | `#58cc02` | 137.6 | 0.160 |
+| （参考）黄色 | `#ffd84a` | - | 0.079 |
+| （参考）旧テーマの琥珀 | `#f3b24c` | 75.5 | 0.146 |
+
+黄緑 `#cbe954` は、HTB のライム（0.070）と黄色（0.079）のほぼ中間にある。最初の案 `#c0e73f` は HTB との差が 0.052、THM とは 0.038 で、HTB 寄りだったので変えた（[HTB との距離の取り方](#htb-との距離の取り方)）。
+
+## HTB との距離の取り方
+
+分析チームが HTB Academy の実画面で確かめたところ、主ボタン・帯・Easy の札・挿絵の立方体がすべて `#9FEF00` で、地は濃紺だった（`analysis/hack-the-box.md`）。オーナーの指定は「黄緑のテーマ」と「一覧と解説書は HTB を参考」なので、両方をそのまま形にすると HTB とほぼ同じ見た目になる。**HTB から借りるのは構造（札の作り、目次、設問の欄、情報の密度）だけにして、見た目の要素は次の表のとおり別にする。**
+
+| 要素 | HTB（実画面・CSS） | tech-english | 離れ方 |
+|---|---|---|---|
+| 主色 | `#9FEF00`（oklch 0.867 / 0.233 / 色相 130）のネオンのライム | `#cbe954`（0.885 / 0.175 / 120）のやわらかい黄緑 | 色差 0.070。色相を黄色側へ 10°、彩度を 25% 落とす |
+| 主色を使う面積 | 主ボタン・帯・Easy の札・挿絵・チェック・タブの下線・進捗 | 主ボタン・進捗・完了したマス・フォーカスだけ。**帯・見出しの帯・札・挿絵の地には使わない** | 1 画面の中で黄緑の面積を小さくする |
+| 地の色 | 濃紺（`#121C2B`、色相 258） | 紫に寄せた藍（`#111221`、色相 280） | 色相は 22° 違うが、暗いので色差は 0.037 しかない。並べれば分かる程度で、地だけで離れたことにはしない |
+| 地の明るさ（解説書） | 暗い地に白い文字 | **解説書の本文は生成りの紙（`paper`）に墨色の文字**。教科書の頁に見せる（[screens.md](screens.md)） | HTB Academy と最も似やすい画面で、明暗を逆にする |
+| 2 番目の色 | 無い（ライム 1 色 + 状態色） | 藤色 `#9ca1f8`（ルミの体、選択中、ユニットの見出しの帯） | 黄緑の補色に近い色を常に一緒に出す |
+| 難易度の札 | Fundamental / Easy = 黄緑、Medium = 橙、Hard = 赤 | Easy = 空色、Normal = 琥珀、Hard = 朱。**黄緑は使わない** | 一覧で最も目立つ札の色が違う |
+| 札の作り | 文字色 + 同じ色の 10% の地 | 文字色 + 14% の地 + 棒の本数 | 作りは借りてよい（よくある形）。棒で形を足す |
+| 角丸・立体 | ボタン 4px で平ら、カード 8px | ボタン 12px に下 4px の厚み、カード 16px、マス 24px | 触れる物が「押せるキーキャップ」に見える |
+| 書体 | Neue Haas Unica + Roboto Mono（数字は等幅） | Literata（英文）+ IBM Plex Sans JP + 数字は Rubik | 英文が明朝系（セリフ）なのが最大の違い。本を読む見た目 |
+| 挿絵の画風 | 濃紺の地に 3D の立方体・回路の模様（黄緑） | ルミのいる夜の世界（藍の夜空、ホタルの光、紙と本）。**立方体と回路の模様は描かない** | 挿絵の主役をキャラクターにする |
+| マスどうしの線 | （パスの図は無い） | ホタルが飛んだ跡のような点線。光ると黄緑の点が灯る | 回路の模様に見える直線と 45° の折れ線は使わない |
+| キャラクター | 無い | ルミ | - |
+
+### 判断
+
+- **最初の案 `#c0e73f` では足りないと判断した**。HTB との色差は 0.052、THM とは 0.038 で、黄緑の面積が大きい画面（主ボタンと進捗が並ぶホーム）では HTB と同じ色に見えるおそれがある。HTB の実画面と並べて見比べてはいない（数値での判断）。
+- **`#cbe954` に変えた**。HTB との差は 0.070 で、黄色との差（0.079）とほぼ同じ。これ以上黄色に寄せると「黄色から黄緑に変える」というオーナーの意図から外れるので、色の値はここで止め、残りは上の表の「面積・地・2 番目の色・難易度の札・挿絵」で離す。
+- 色の差だけでは同じ系統に見えることは変わらない。**黄緑を「塗る色」ではなく「光る色」として使う**（完了したマスの光、ルミのしっぽ、進捗の光の筋）ことで、HTB の平らなネオンと見え方を変える。
+- 確かめ方：実装後に、HTB Academy の一覧・モジュールの画面と、tech-english の一覧・解説書の画面を同じ大きさで並べたスクリーンショットをディレクタに見せ、「同じサービスに見えないか」を判断してもらう（色の数値だけで決めない）。
+
+## 色のトークン
+
+値は試作で使ったもので、[コントラスト比](#コントラスト比) はすべて計算で確かめた。oklch は値を作るときの元にした数字。
+
+### 面と文字
+
+| トークン | 値 | oklch | 使う場所 |
+|---|---|---|---|
+| `canvas` | `#111221` | 0.19 0.030 280 | ページの地 |
+| `surface` | `#191a2a` | 0.225 0.032 280 | カード、パネル |
+| `raised` | `#222336` | 0.265 0.034 280 | カードの中の一段上、ホバー、選択肢 |
+| `overlay` | `#2b2d41` | 0.305 0.036 280 | ポップオーバー、ダイアログ、選んだタブ |
+| `line` | `#2d2f3f` | 0.31 0.030 280 | 区切り線、カードの枠（飾り） |
+| `line-strong` | `#44465b` | 0.40 0.035 280 | 2 次ボタンの枠と厚み、選択肢の枠 |
+| `line-control` | `#6a6d83` | 0.54 0.035 280 | 入力欄・トグルの枠。部品の境目として 3:1 を満たす |
+| `fg` | `#e8e9f2` | 0.935 0.012 280 | 本文 |
+| `fg-muted` | `#adb0c3` | 0.76 0.028 280 | 補足 |
+| `fg-faint` | `#8b8da3` | 0.65 0.032 280 | 日時、注記。`overlay` の上では 4.5:1 を切るので使わない |
+
+### 主色と状態
+
+| トークン | 値 | 使う場所 |
+|---|---|---|
+| `primary` | `#cbe954` | 主ボタン、進捗、完了したマス、選択中のタブの下線 |
+| `primary-bright` | `#e3f887` | 主ボタンのホバー、光の芯 |
+| `primary-deep` | `#7d9d28` | 主ボタン・完了したマスの厚み（lip） |
+| `primary-shade` | `#516f05` | 黄緑の上の濃い線（区切り、ストライプ） |
+| `primary-wash` | `rgb(203 233 84 / 0.14)` | 黄緑の薄い地（蛍光ペンの印、選んだフィルタ） |
+| `on-primary` | `#1c2605` | 黄緑の上の文字とアイコン |
+| `focus` | `#e3f887` | キーボードのフォーカスの輪（`primary-bright` と同じ値。役割を分けるために名前を分ける） |
+| `select` / `select-deep` / `select-wash` | `#9ca1f8` / `#5b5cb7` / 14% | 選んだ選択肢（提出前）、XP |
+| `correct` / `correct-deep` / `correct-wash` | `#5addc7` / `#148d7f` / 14% | 正解 |
+| `wrong` / `wrong-deep` / `wrong-wash` | `#f17264` / `#a43b36` / 14% | 不正解、エラー |
+| `warning` | `#f9bb51` | 残り時間が少ない、注意 |
+
+## コントラスト比
+
+WCAG 2.x の式で計算した（[計算に使った値](#色のトークン)）。AA の基準は、普通の文字 4.5:1、大きい文字と部品の境目 3:1。
+
+| 文字（前景） | 地 | 比 | 判定 |
+|---|---|---|---|
+| `fg` | `canvas` / `surface` / `raised` | 15.34 / 14.21 / 12.76 | AAA |
+| `fg-muted` | `canvas` / `surface` / `raised` | 8.63 / 8.00 / 7.18 | AAA |
+| `fg-faint` | `canvas` / `surface` / `raised` | 5.68 / 5.27 / 4.73 | AA |
+| `fg-faint` | `overlay` | 4.14 | 普通の文字は不可（大きい文字だけ） |
+| `primary` | `canvas` / `surface` / `raised` | 13.53 / 12.53 / 11.25 | AAA |
+| `on-primary` | `primary` / `primary-bright` | 11.53 / 13.58 | AAA |
+| `on-primary` | `primary-deep` | 5.06 | AA（厚みの部分に文字は置かないが念のため） |
+| `select` | `surface` / `raised` | 7.25 / 6.51 | AAA / AA |
+| `correct` | `surface` / `raised` | 10.31 / 9.25 | AAA |
+| `wrong` | `surface` / `raised` | 6.00 / 5.38 | AA |
+| `level-easy` / `level-normal` / `level-hard` | `surface` | 9.08 / 10.02 / 6.00 | AA 以上 |
+| `primary` | `primary-wash`（`surface` の上） | 8.88 | AAA |
+| `correct` | `correct-wash`（`surface` の上） | 7.63 | AAA |
+| `wrong` | `wrong-wash`（`surface` の上 / `raised` の上） | 4.93 / 4.40 | `raised` の上の wash では文字を `fg` にする |
+| `select` | `select-wash`（`surface` の上） | 5.65 | AA |
+| `ink-primary` | `paper` / `paper-deep` | 5.39 / 4.83 | AA |
+| `ink` | 蛍光ペンの印（`paper` に黄緑 45%） | 11.56 | AAA |
+
+| 部品の境目（非テキスト） | 地 | 比 | 判定 |
+|---|---|---|---|
+| `line-control` | `canvas` / `surface` / `raised` | 3.65 / 3.38 / 3.03 | 3:1 を満たす |
+| `primary-deep`（主ボタンの厚み） | `canvas` | 5.94 | 満たす |
+| `line` / `line-strong` | `surface` | 1.30 / 1.86 | 飾りの線だけに使う（入力欄の枠にしない） |
+
+今の `fg-faint`（`#647086`）は canvas の上で 3.62:1 しかなく、AA を満たしていなかった。新しい値で直る。
+
+## 正解の緑と主色の黄緑を紛れさせない
+
+黄緑は「進んだ」、青緑は「正しい」、藤色は「選んだ」と意味を分ける。今の画面では選んだ選択肢が琥珀なので、そのまま黄緑にすると「選んだ」と「正解」が同じ緑の仲間になってしまう。
+
+| 手当て | 内容 |
+|---|---|
+| 色相を離す | 正解は oklch の色相 180（青緑）。黄緑（120）と 60° 離す。明るさも 0.82 と 0.885 で変える |
+| 選んだ状態を緑にしない | 提出前に選んだ選択肢は藤色（`select`）。Duolingo も選んだ選択肢は青で、正解の緑と分けている |
+| アイコンと文字 | 正解は ✓ と「正解」、不正解は ✕ と「あなたの回答」。色だけで伝えない |
+| 塗り分け | 正解・不正解は、枠・地（wash）・記号の 3 か所を同時に変える |
+| 結果のマス | 結果画面の正誤のマス（`ScoreSquares`）は、正解を青緑で塗り、不正解は朱の枠だけにする（形でも区別する） |
+
+色覚のシミュレーション（Machado 2009、強さ 1.0）で、色の差（OKLab）を確かめた。
+
+| 組 | 一般 | 1 型（P） | 2 型（D） | 3 型（T） |
+|---|---|---|---|---|
+| 黄緑 と 青緑（正解） | 0.169 | 0.155 | 0.174 | 0.149 |
+| 青緑（正解） と 朱（不正解） | 0.27 前後 | 0.24 | 0.14 | 0.32 前後 |
+| 黄緑 と 琥珀（Normal） | 0.129 | 0.100 | **0.051** | 0.128 |
+
+- 2 型では、正解と不正解の差が 0.14 まで縮む。最初の案（朱 `#f5807a`）では 0.077 しかなかったので、朱を暗く・赤寄りにして明るさの差（1.43:1）を付けた。それでも色だけには頼らず、アイコンと文字を必ず添える。
+- 2 型では、黄緑と琥珀がほぼ同じに見える（0.051）。難易度 Normal のバッジは必ずラベルと棒の本数を出す。完了したマスを「金色（極めた）」で塗る段階を作るなら、冠などのアイコンで区別する。
+
+## 難易度・ヒートマップ・紙のカード
+
+### 難易度
+
+緑の系統は「進捗（黄緑）」と「正解（青緑）」で使っているので、難易度には使わない。HTB / THM は Easy を緑にしているが、そこは真似しない。
+
+| 難易度 | 色 | 棒の本数 | 備考 |
+|---|---|---|---|
+| Easy | `level-easy` `#6ac7f5`（空色） | 1 | |
+| Normal | `level-normal` `#f9bb51`（琥珀） | 2 | 旧テーマの琥珀をここに残す |
+| Hard | `level-hard` `#f17264`（朱） | 3 | 不正解と同じ色。出る画面（一覧と解答中）が違うので許す |
+| Expert（予備） | `level-expert` `#bb8aef`（紫） | 4 | 今は使わない。4 段目を作るとき用 |
+
+バッジは「棒の本数 + 色 + ラベル」の 3 つで示す（今の `DifficultyMeter` の棒を残す）。THM も電波の棒の本数と色の両方で示している。
+
+### ヒートマップ
+
+| 段 | 値 | 1 つ下の段とのコントラスト比 |
+|---|---|---|
+| `heat-0`（記録なし） | `#222336` | - |
+| `heat-1` | `#384d19` | 1.65 |
+| `heat-2` | `#5c771b` | 1.83 |
+| `heat-3` | `#8fad29` | 1.99 |
+| `heat-4` | `#cbe954` | 1.87 |
+
+明るさが段ごとにほぼ同じ比で上がるように oklch の L を 0.39 / 0.53 / 0.70 / 0.885 にした。今の琥珀の段（茶色を通る）と同じく、途中の段は暗い黄緑になる。マスどうしの差は 3:1 に届かないので、今と同じく凡例・ツールチップ・その日の内訳で数字も出す。
+
+### 紙のカード
+
+単語帳の紙（`paper` `#f2e8d5` と `ink` `#2b261f`）はそのまま残す。生成りの紙と黄緑は相性がよい（黄緑の蛍光ペンで紙に印を付けた見た目になる）。
+
+| トークン | 値 | 使う場所 |
+|---|---|---|
+| `ink-primary`（旧 `ink-amber`） | `#4b660a` | 紙の上の強調（品詞の枠、出典の強調）。`paper` の上で 5.38:1 |
+| `marker` | `rgb(203 233 84 / 0.45)` | 紙の上の単語の印。`linear-gradient` で文字の高さの 12〜92% だけ塗り、蛍光ペンで引いた形にする |
+
+## 書体
+
+| 役割 | 書体 | 変更 |
+|---|---|---|
+| 本文（英文） | Literata | 今のまま |
+| UI（日本語） | IBM Plex Sans JP 400 / 500 / 700 | 今のまま |
+| コード・キー | IBM Plex Mono 400 / 500 | 今のまま |
+| 数字・見出しの英字（新） | **Rubik 700 / 800 / 900** | 足す。連続日数・XP・% などの大きい数字、パスの「UNIT 1」「START」、祝う画面の英字 |
+
+- Rubik は角を少し丸めた幾何学的な書体で、角丸のキーキャップ（マス）とそろい、丸すぎず技術系の固さも残る。
+- 最初は Nunito を考えたが、Duolingo のブランドガイドが自社書体の代わりとして Nunito を挙げている（[visual-analysis.md](visual-analysis.md)）。使うと Duolingo の代替表示と同じ見た目に寄るのでやめた。
+- 日本語のグリフは Rubik に無いので、`--font-display` は Rubik → Plex Sans JP の順に並べる。日本語は Plex Sans JP で出る。
+- next/font/google の `Rubik` を latin だけ読み込む（日本語のフォントより小さい）。Rubik に表の数字をそろえる `tnum` があるかは確かめていない。無ければ表の数字は今の `tabular-nums` を Plex Sans JP / Plex Mono で使う。
+
+| 段 | 大きさ / 行の高さ | 書体 | 例 |
+|---|---|---|---|
+| display | 40px / 1.0、900 | Rubik | 連続日数「12」 |
+| h1 | 28px / 1.3、700 | Plex Sans JP | ページの見出し |
+| h2 | 20px / 1.4、700 | Plex Sans JP | 節の見出し |
+| body | 15px / 1.6、400 | Plex Sans JP | UI の文 |
+| reading | 18px / 1.75、400（大きさは読者が変えられる） | Literata | 英文 |
+| caption | 12〜13px / 1.5、400 | Plex Sans JP | 注記 |
+| eyebrow | 12px、800、字間 0.12em | Rubik | 「UNIT 1」 |
+
+## 角丸・影・間隔・動きの尺度
+
+### 角丸
+
+Tailwind の既定の `rounded-lg`（8px）などは今 55 か所で使っているので、値を上書きせず、役割名のトークンを足す。
+
+| トークン | 値 | 使う場所 |
+|---|---|---|
+| `rounded-control` | 12px | ボタン、入力欄、選択肢 |
+| `rounded-card` | 16px | カード、紙のカード |
+| `rounded-tile` | 24px | 学習パスのマス |
+| `rounded-full` | 999px | バッジ、進捗バー、トグル |
+| `rounded-md`（既定 6px） | 6px | キー表示（kbd）、小さいチップ |
+
+### 立体と影
+
+暗い画面では影が見えにくいので、面の階層は明るさ（canvas → surface → raised → overlay）で作る。HTB / THM も同じで、影はほぼ使っていない（[visual-analysis.md](visual-analysis.md)）。影を使うのは次の 3 つだけ。
+
+| トークン | 値 | 使う場所 |
+|---|---|---|
+| `shadow-lip-primary` | `0 4px 0 var(--color-primary-deep)` | 主ボタンの厚み |
+| `shadow-lip-neutral` | `0 4px 0 var(--color-line-strong)` | 2 次ボタンの厚み |
+| `shadow-card` | `inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8)` | カード（上の縁の光と、下にだけ落ちる影） |
+| `shadow-float` | `0 24px 48px -16px rgb(0 0 0 / 0.7)` | ポップオーバー、ダイアログ |
+| `shadow-glow-primary` | `0 0 30px 2px rgb(203 233 84 / 0.28)` | 完了したマス、ルミのしっぽの光 |
+
+### 間隔
+
+Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 16 / 20 / 24 / 32 / 48 / 64px。カードの内側は 20px、カードどうしは 16px、節どうしは 48〜56px。
+
+### 動き
+
+| トークン | 値 | 使う場所 |
+|---|---|---|
+| 押す | 80ms ease-out | ボタン・マスが沈む |
+| 速い | 160ms | ホバー、色の切り替え |
+| 基本 | 240ms | パネルの開閉 |
+| ゆっくり | 420ms | ルミの登場、カードの出現 |
+| 進捗の伸び | 600ms | 進捗バー |
+| `ease-out-soft` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 出てくる動き（今の `lamp-on` などと同じ） |
+| `ease-back` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | はねて止まる動き（着地、ポップ） |
+| `ease-travel` | `cubic-bezier(0.45, 0, 0.55, 1)` | 場所の移動（ジャンプの横の動き） |
+
+学習パスの演出の時間は [learning-path-motion.md](learning-path-motion.md) に書く。`prefers-reduced-motion: reduce` のときは、移動・拡大・ループする動きを止め、200ms 以下の色と不透明度の切り替えだけにする。
+
+## 部品の見た目
+
+試作（[`prototypes/index.html`](prototypes/index.html)）にすべて並べてある。
+
+### ボタン
+
+| 種類 | 地 | 文字 | 厚み（lip） | ホバー | 押したとき |
+|---|---|---|---|---|---|
+| primary | `primary` | `on-primary` 700 | 4px `primary-deep` | 地が `primary-bright` | 4px 沈み、厚みが 0 |
+| secondary | `raised` + 内側 2px の `line-strong` | `fg` | 4px `line-strong` | 地が `overlay` | 同上 |
+| ghost | なし | `fg-muted` | なし | 地が `raised`、文字が `fg` | なし |
+| danger | `wrong` | `#2a0b08` | 4px `wrong-deep` | - | 同上 |
+| disabled | `raised` | `fg-faint` | 4px `line` | なし | 沈まない |
+
+- 高さ：sm 34px（厚み 3px）、md 44px（4px）、lg 54px（5px）。角丸は `rounded-control`（sm だけ 10px）。
+- 厚みの分だけ下に余白（`margin-bottom`）を取り、押して沈んでも周りが動かないようにする。
+- フォーカスは `outline: 2px solid var(--color-focus); outline-offset: 3px`。黄緑のボタンでも 3px の隙間で輪が見える。
+- キーの表示（`⌘↵` など）はボタンの文字色の枠線で描き、ボタンの中に入れる。
+
+### カード
+
+- 地 `surface`、枠 1px `line`、角丸 `rounded-card`、`shadow-card`、内側の余白 20px。
+- 一覧の行（問題の一覧）は、ホバーで地を `raised` にし、左端に 3px の黄緑の縦線を出す。
+
+### 選択肢（4 択）
+
+| 状態 | 枠（2px） | 地 | 厚み（3px） | 記号の箱（A〜D） |
+|---|---|---|---|---|
+| 既定 | `line-strong` | `raised` | `line-strong` | 枠だけ |
+| 選択中 | `select` | `select-wash` | `select-deep` | `select` で塗る |
+| 正解 | `correct` | `correct-wash` | `correct-deep` | `correct` で塗り、右に ✓「正解」 |
+| 不正解 | `wrong` | `wrong-wash` | `wrong-deep` | `wrong` で塗り、右に ✕「あなたの回答」 |
+
+選択肢の本文は Literata（英文なので）。高さは 56px 以上。
+
+### バッジ
+
+高さ 24px、角丸 `rounded-full`、12px 700。
+
+| 種類 | 見た目 |
+|---|---|
+| 難易度 | 色の 14% の地 + 色の文字 + 棒 3 本（該当の本数だけ濃く） |
+| タグ | 地なし、1px `line-strong` の枠、Plex Mono、`fg-muted` |
+| 出典（Docs / GitHub） | 高さ 20px、角丸 6px、黄緑の 45% の枠と黄緑の文字 |
+| 完了 | `primary` で塗り、`on-primary` の文字と ✓ |
+| 未挑戦 | 1px `line` の枠と `fg-faint` |
+
+### 進捗バー
+
+- 高さ：sm 8px、md 14px、lg 18px。角丸 `rounded-full`。
+- 溝：`raised` に内側の影 `inset 0 2px 3px rgb(0 0 0 / 0.35)`。
+- 値：`primary`。md 以上は上に光の筋（左右 7px あけた高さ 3px の白 45%）を入れ、つやのある棒に見せる（Duolingo の棒の作り）。
+- 伸びるときは 600ms `ease-out-soft`。
+
+### タブ
+
+| 種類 | 見た目 | 使う場所 |
+|---|---|---|
+| 下線のタブ | 選択中は `fg` 700 と、下に高さ 3px・上だけ角丸の黄緑の線 | ページの中の切り替え、ヘッダーのナビ |
+| 分割ボタン（segmented） | 溝 `canvas` + 1px `line`、選択中は `overlay` の地と下 2px の `line-strong` の厚み | 絞り込み（すべて / GitHub / Docs）、1 年 / 今月 |
+
+### 入力
+
+- 高さ 44px、角丸 `rounded-control`、地 `canvas`、枠 2px `line-control`。
+- フォーカス：枠が `primary`、外に 4px の `primary-wash`。
+- エラー：枠が `wrong`、外に 4px の `wrong-wash`、下に ✕ と文（12px `wrong`）。
+- トグル：38×22px。オンは地が `primary`、つまみが `on-primary`。
+
+### 学習パスのマス
+
+[learning-path-motion.md](learning-path-motion.md) に書く。
+
+## @theme に貼る CSS
+
+`apps/web/src/app/globals.css` の先頭から `@theme { ... }` の終わりまでを、次に置き換える。`--font-rubik` はルートレイアウトの next/font で定義する（Rubik を足す）。`.app-backdrop` は後ろの「背景」の CSS に置き換える。
+
+```css
+@import "tailwindcss";
+
+/**
+ * 書体の変数（`--font-literata` 等）はルートレイアウトの next/font が定義する
+ */
+@theme inline {
+  --font-reading: var(--font-literata), Georgia, serif;
+  --font-ui: var(--font-plex-sans-jp), system-ui, sans-serif;
+  --font-code: var(--font-plex-mono), ui-monospace, monospace;
+  /**
+   * Rubik は latin だけ読み込むので、日本語は Plex Sans JP で出す
+   */
+  --font-display: var(--font-rubik), var(--font-plex-sans-jp), system-ui, sans-serif;
+}
+
+/**
+ * tech-english のデザイントークン（ダークテーマ）
+ *
+ * 面は紫に寄せた「夜の藍」にし、HTB / THM の紺と離す。
+ * 差し色は黄緑（ホタルの光）で、進捗と主ボタンだけに使う。正誤・選択中は別の色にする。
+ */
+@theme {
+  --color-canvas: #111221;
+  --color-surface: #191a2a;
+  --color-raised: #222336;
+  --color-overlay: #2b2d41;
+  --color-line: #2d2f3f;
+  --color-line-strong: #44465b;
+  /**
+   * 入力欄・トグルの枠。部品の境目として canvas / surface / raised の上で 3:1 を満たす
+   */
+  --color-line-control: #6a6d83;
+  --color-fg: #e8e9f2;
+  --color-fg-muted: #adb0c3;
+  /**
+   * overlay の上では 4.5:1 を切るので、overlay の上の小さい文字には使わない
+   */
+  --color-fg-faint: #8b8da3;
+
+  --color-primary: #cbe954;
+  --color-primary-bright: #e3f887;
+  --color-primary-deep: #7d9d28;
+  --color-primary-shade: #516f05;
+  --color-primary-wash: rgb(203 233 84 / 0.14);
+  --color-on-primary: #1c2605;
+  --color-focus: #e3f887;
+
+  /**
+   * 提出前に選んだ状態。正解の青緑と、進捗の黄緑のどちらとも紛れないように藤色にする
+   */
+  --color-select: #9ca1f8;
+  --color-select-deep: #5b5cb7;
+  --color-select-wash: rgb(156 161 248 / 0.14);
+
+  --color-correct: #5addc7;
+  --color-correct-deep: #148d7f;
+  --color-correct-wash: rgb(90 221 199 / 0.14);
+  --color-wrong: #f17264;
+  --color-wrong-deep: #a43b36;
+  --color-wrong-wash: rgb(241 114 100 / 0.14);
+  --color-warning: #f9bb51;
+
+  /**
+   * 難易度。緑の系統は進捗と正解に使っているので Easy を緑にしない
+   */
+  --color-level-easy: #6ac7f5;
+  --color-level-normal: #f9bb51;
+  --color-level-hard: #f17264;
+  --color-level-expert: #bb8aef;
+
+  --color-heat-0: #222336;
+  --color-heat-1: #384d19;
+  --color-heat-2: #5c771b;
+  --color-heat-3: #8fad29;
+  --color-heat-4: #cbe954;
+
+  --color-code-keyword: #d3a8f2;
+  --color-code-string: #a9d5a1;
+  --color-code-fn: #90c6f0;
+  --color-code-comment: #6d778d;
+
+  /**
+   * 単語帳の紙のカード（読書灯に照らされた生成りの紙と墨色の文字）。暗い画面の中でカードだけを明るくする
+   */
+  --color-paper: #f2e8d5;
+  --color-paper-deep: #e9dcc3;
+  --color-paper-edge: #d8c9ac;
+  --color-ink: #2b261f;
+  --color-ink-muted: #6b6152;
+  --color-ink-faint: #998c76;
+  --color-ink-primary: #4b660a;
+  --color-marker: rgb(203 233 84 / 0.45);
+
+  /**
+   * 学習パスのマス（キーキャップ）。上面と、下に見える側面の色
+   */
+  --color-tile-locked-top: #2a2c44;
+  --color-tile-locked-wall: #1a1b2b;
+  --color-tile-current-top: #34375a;
+  --color-tile-current-wall: #202238;
+
+  /**
+   * Tailwind 既定の rounded-lg などは今の画面で使っているので上書きせず、役割名で足す
+   */
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-tile: 24px;
+
+  --shadow-lip-primary: 0 4px 0 var(--color-primary-deep);
+  --shadow-lip-neutral: 0 4px 0 var(--color-line-strong);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  --shadow-float: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+  --shadow-glow-primary: 0 0 30px 2px rgb(203 233 84 / 0.28);
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-travel: cubic-bezier(0.45, 0, 0.55, 1);
+
+  --animate-lamp-on: lamp-on 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-card-rise: card-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /**
+   * カードを横に裏返す。真横（90deg）で面を差し替え、反対側から戻ってくる。終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため、
+   * fill-mode は backwards にして最後のキーフレームを残さない）
+   */
+  --animate-card-flip: card-flip 440ms cubic-bezier(0.45, 0, 0.25, 1) backwards;
+  /**
+   * 発音を再生している間、スピーカーの音の波を順に明滅させる（波ごとに animation-delay をずらす）
+   */
+  --animate-sound-wave: sound-wave 900ms ease-in-out infinite;
+  /**
+   * 1 文を再生している間、単語の強調の線をゆっくり光らせる
+   */
+  --animate-highlight-glow: highlight-glow 1.6s ease-in-out infinite;
+  /**
+   * 行数で切る 1 文（カードの裏）では外側の光が切れるので、内側に光らせる
+   */
+  --animate-highlight-glow-inset: highlight-glow-inset 1.6s ease-in-out infinite;
+  /**
+   * 学習パスの現在地の輪。目で追える速さ（1.8s）にして、急かさない
+   */
+  --animate-ring-pulse: ring-pulse 1.8s ease-in-out infinite;
+  /**
+   * 完了したマスが足元から円を広げて黄緑に変わる。マスの中の塗りの層に付ける
+   */
+  --animate-tile-light: tile-light 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-bob: bob 2.4s ease-in-out infinite;
+
+  @keyframes card-flip {
+    0% {
+      transform: perspective(1600px) rotateY(0deg);
+    }
+    50% {
+      transform: perspective(1600px) rotateY(90deg);
+    }
+    50.01% {
+      transform: perspective(1600px) rotateY(-90deg);
+    }
+    100% {
+      transform: perspective(1600px) rotateY(0deg);
+    }
+  }
+
+  @keyframes card-rise {
+    0% {
+      opacity: 0.6;
+      transform: translateY(10px) scale(0.97);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  /**
+   * 押す前の見た目（不透明度 1）から始めて薄くし、また戻す（始まりで波が飛ばないように）
+   */
+  @keyframes sound-wave {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  @keyframes highlight-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(203 233 84 / 0);
+    }
+    50% {
+      box-shadow: 0 0 12px 2px rgb(203 233 84 / 0.55);
+    }
+  }
+
+  @keyframes highlight-glow-inset {
+    0%,
+    100% {
+      box-shadow: inset 0 0 0 0 rgb(203 233 84 / 0);
+    }
+    50% {
+      box-shadow: inset 0 0 6px 2px rgb(203 233 84 / 0.75);
+    }
+  }
+
+  @keyframes lamp-on {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes ring-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(1.06);
+    }
+  }
+
+  @keyframes tile-light {
+    0% {
+      clip-path: circle(0% at 50% 62%);
+    }
+    100% {
+      clip-path: circle(100% at 50% 62%);
+    }
+  }
+
+  @keyframes bob {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -3px;
+    }
+  }
+}
+```
+
+背景（`.app-backdrop::before`）は、琥珀の読書灯を黄緑の淡い光に、青と紫のにじみを藍と藤色に変える。星とドットのグリッド（`::after`）はそのまま使える。
+
+```css
+  .app-backdrop::before {
+    background-image:
+      radial-gradient(ellipse 1100px 480px at 50% -10%, color-mix(in srgb, var(--color-primary) 9%, transparent), transparent 62%),
+      radial-gradient(ellipse 900px 560px at 50% 0%, rgb(255 255 255 / 0.04), transparent 65%),
+      radial-gradient(ellipse 900px 700px at 100% 100%, rgb(130 133 235 / 0.16), transparent 60%),
+      radial-gradient(ellipse 800px 640px at 0% 100%, rgb(187 138 239 / 0.08), transparent 60%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, transparent 40%, rgb(0 0 0 / 0.22) 78%, rgb(0 0 0 / 0.38) 100%),
+      linear-gradient(180deg, #16172a 0%, var(--color-canvas) 55%, #0c0d18 100%);
+  }
+```
+
+黄緑の光は、琥珀（18%）より明るく見えるので 9% に下げた。
+
+## 今の amber の置き換え
+
+### 数（2026-12-03 に `apps/web/src` を grep）
+
+| 対象 | ファイル数 | 出現数 |
+|---|---|---|
+| 全体（`.tsx` / `.ts` / `.css`） | 64 | 397 |
+| うち `app/mock/`（デザインモック） | 22 | 189 |
+| うち本番の画面と部品 | 41 | 201 |
+| うち `globals.css` | 1 | 7 |
+
+クラス別（`/60` などの透明度を除いて数えた）。
+
+| クラス | 数 | 置き換え先 |
+|---|---|---|
+| `ring-amber`（うち `focus-visible:ring-amber/60` が 96） | 101 | `ring-focus` |
+| `bg-amber` | 81 | `bg-primary`（選んだ状態は `bg-select`。下の「手で直す所」） |
+| `text-amber-ink` | 38 | `text-on-primary` |
+| `border-amber` | 38 | `border-primary`（選んだ状態は `border-select`） |
+| `text-amber` | 35 | `text-primary`（警告は `text-warning`） |
+| `bg-amber-bright` | 35 | `bg-primary-bright` |
+| `bg-amber-wash` | 23 | `bg-primary-wash` |
+| `text-amber-bright` | 18 | `text-primary-bright` |
+| `text-ink-amber` / `border-ink-amber` | 6 / 4 | `text-ink-primary` / `border-ink-primary` |
+| `decoration-amber` / `decoration-amber-bright` | 4 / 1 | `decoration-primary` / `decoration-primary-bright` |
+| `border-amber-ink` / `bg-amber-ink` | 2 / 2 | `border-on-primary` / `bg-on-primary` |
+| `var(--color-amber)`（`globals.css` の背景、`ResultScreen` などの任意値） | 3 | `var(--color-primary)` |
+
+### 名前の付け方
+
+`primary` などの役割名にする。理由は 2 つ。
+
+1. 色の名前（`amber`、`lime`）だと、色を変えるたびに 400 か所の名前を直すことになる。今回がまさにそれ。
+2. 「選んだ状態」と「主ボタン」が同じ `amber` だったため、色を変えるときに意味で分けられなかった。役割で名前を分ければ（`primary` / `select` / `warning`）、次は値を変えるだけで済む。
+
+### 手順
+
+```mermaid
+flowchart TD
+  A["手順 1：globals.css の @theme を置き換える"] --> B["手順 2：機械的な置き換え"]
+  B --> C["手順 3：意味が違う所を手で直す"]
+  C --> D["手順 4：app/mock を同じ置き換えで直すか、使っていなければ消すかを決める"]
+  D --> E["手順 5：Playwright で主な画面の before / after を撮って確かめる"]
+```
+
+2 の機械的な置き換えは、長い名前から順に置き換える（`amber` を先に置き換えると `amber-ink` が `primary-ink` になってしまう）。
+
+| 順 | 置き換え前 | 置き換え後 |
+|---|---|---|
+| 1 | `ring-amber` | `ring-focus` |
+| 2 | `ink-amber` | `ink-primary` |
+| 3 | `amber-ink` | `on-primary` |
+| 4 | `amber-bright` | `primary-bright` |
+| 5 | `amber-wash` | `primary-wash` |
+| 6 | `--color-amber` | `--color-primary` |
+| 7 | 残りの `-amber`（`bg-amber` `text-amber` `border-amber` `decoration-amber` `selection:bg-amber` など） | `-primary` |
+| 8 | 任意値に書いた琥珀の RGB `243 178 76`（`globals.css` の光のキーフレーム） | `203 233 84` |
+
+3 の手で直す所（置き換えると意味がずれる所。grep で見つけたもの）。
+
+| ファイル | 今 | 直し方 |
+|---|---|---|
+| `components/features/attempt/QuestionPanel.tsx` | 選んだ選択肢が `border-amber/70 bg-amber-wash`、記号が `bg-amber text-amber-ink` | `border-select bg-select-wash`、記号は `bg-select text-[#15163a]`。厚み `shadow-[0_3px_0_var(--color-select-deep)]` を足す |
+| `components/features/attempt/TimerReadout.tsx` | 残り時間が少ないとき `text-amber` | `text-warning`（黄緑にすると「よい状態」に見えてしまう） |
+| `components/features/passage/DifficultyMeter.tsx` | 棒がすべて `bg-amber` | 難易度ごとに `bg-level-easy` / `bg-level-normal` / `bg-level-hard` |
+| `components/ui/ScoreSquares.tsx` | 正解 `bg-correct`、不正解は wash | 正解は塗り、不正解は朱の枠だけ（形でも分ける）。値は新しい色に変わるだけ |
+| `components/features/attempt/ResultScreen.tsx` の「文脈」のラベル（`text-amber`） | 用語集から引いた印 | `text-primary` のままでよい（進捗ではないが「蛍光ペンの印」の意味で黄緑） |
+
+4 の `app/mock/` は 189 か所あり、本番の画面より多い。デザインモックを今後も見るなら同じ置き換えをかけ、使っていないなら消す。どちらにするかはエンジニアとディレクタで決める。
