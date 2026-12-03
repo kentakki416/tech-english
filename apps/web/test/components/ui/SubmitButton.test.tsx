@@ -26,6 +26,22 @@ describe("SubmitButton", () => {
       finishSubmit?.()
       expect(await screen.findByRole("button", { name: "目標を保存" })).toBeTruthy()
     })
+
+    it("formAction を渡すと、form の action ではなくそちらを呼ぶ（1 つの form に送信のボタンを 2 つ置ける）", async () => {
+      const user = userEvent.setup()
+      const formAction = vi.fn()
+      const saveAction = vi.fn()
+      render(
+        <form action={formAction}>
+          <SubmitButton formAction={saveAction} name="intent" value="draft">下書きを保存</SubmitButton>
+        </form>,
+      )
+
+      await user.click(screen.getByRole("button", { name: "下書きを保存" }))
+
+      expect(formAction).not.toHaveBeenCalled()
+      expect(saveAction).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe("異常系", () => {
@@ -34,7 +50,7 @@ describe("SubmitButton", () => {
       const action = vi.fn()
       render(
         <form action={action}>
-          <SubmitButton isDisabled>目標を保存</SubmitButton>
+          <SubmitButton disabled>目標を保存</SubmitButton>
         </form>,
       )
 

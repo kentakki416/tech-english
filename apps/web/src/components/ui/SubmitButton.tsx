@@ -1,36 +1,22 @@
 "use client"
 
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { useFormStatus } from "react-dom"
 
-import { buildButtonClassName, type ButtonSize, type ButtonVariant } from "./button-class-name"
+import { Button } from "./Button"
 
-type SubmitButtonProps = {
-  children: ReactNode
-  /**
-   * Button の className と同じ（余白・幅・並びだけ）
-   */
-  className?: string
-  isBlock?: boolean
-  isDisabled?: boolean
+type SubmitButtonProps = Omit<ComponentProps<typeof Button>, "isBusy" | "type"> & {
   pendingLabel?: ReactNode
-  size?: ButtonSize
-  variant?: ButtonVariant
 }
 
 /**
  * <form> の子孫として描画する。form の外に置くと、useFormStatus の pending が常に false になる
  */
-export function SubmitButton({ children, className = "", isBlock, isDisabled = false, pendingLabel = "送信中...", size, variant }: SubmitButtonProps) {
+export function SubmitButton({ children, pendingLabel = "送信中...", ...props }: SubmitButtonProps) {
   const { pending } = useFormStatus()
   return (
-    <button
-      aria-busy={pending || undefined}
-      className={`${buildButtonClassName({ isBlock, isBusy: pending, isDisabled, size, variant })} ${className}`}
-      disabled={pending || isDisabled}
-      type="submit"
-    >
+    <Button {...props} isBusy={pending} type="submit">
       {pending ? pendingLabel : children}
-    </button>
+    </Button>
   )
 }
