@@ -6,7 +6,7 @@ import type { UpdateTimezoneResult } from "@/app/settings/actions"
 
 type UpdateTimezoneAction = (timezone: string) => Promise<UpdateTimezoneResult>
 
-const inputClass = "rounded-lg border border-line-strong bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-primary/70 focus:ring-2 focus:ring-focus/30 disabled:opacity-70"
+const inputClass = "rounded-lg border-2 border-line-control bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-focus focus:ring-4 focus:ring-focus/15 disabled:opacity-70"
 
 /**
  * 変えたらその場で保存し、失敗したら元の値に戻す

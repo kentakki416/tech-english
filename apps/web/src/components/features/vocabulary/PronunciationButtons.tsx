@@ -49,7 +49,7 @@ export function WordSoundButton({
         size === "lg" ? "size-9" : "size-7"
       } ${
         isPlaying
-          ? "bg-primary/20 text-ink-primary shadow-[inset_0_0_0_1px_rgb(148_96_15/0.35)]"
+          ? "bg-primary/20 text-ink-primary inset-ring inset-ring-ink-primary/35"
           : isReady
             ? "text-ink-muted hover:bg-paper-edge/60 hover:text-ink"
             : "cursor-not-allowed text-ink-faint/60"

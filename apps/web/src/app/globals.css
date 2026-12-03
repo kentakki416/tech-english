@@ -7,40 +7,76 @@
   --font-reading: var(--font-literata), Georgia, serif;
   --font-ui: var(--font-plex-sans-jp), system-ui, sans-serif;
   --font-code: var(--font-plex-mono), ui-monospace, monospace;
+  /**
+   * Rubik は latin だけ読み込むので、日本語は Plex Sans JP で出す
+   */
+  --font-display: var(--font-rubik), var(--font-plex-sans-jp), system-ui, sans-serif;
 }
 
 /**
  * tech-english のデザイントークン（ダークテーマ）
  *
- * 背景は真っ黒にせず青みのある暗いグレーにし、長文でのハレーションを抑える。
- * 差し色は primary の 1 色に絞り、正誤だけ別の色を使う。
+ * 面は紫に寄せた「夜の藍」にし、HTB / THM の紺と離す。
+ * 差し色は黄緑（ホタルの光）で、進捗と主ボタンだけに使う。正誤・選択中は別の色にする。
  */
 @theme {
-  --color-canvas: #12161f;
-  --color-surface: #181d28;
-  --color-raised: #202736;
-  --color-line: #29303f;
-  --color-line-strong: #3a4356;
-  --color-fg: #dde2ea;
-  --color-fg-muted: #949db1;
-  --color-fg-faint: #647086;
-  --color-primary: #f3b24c;
-  --color-primary-bright: #ffca72;
-  --color-on-primary: #2a1c05;
-  --color-primary-wash: rgb(243 178 76 / 0.12);
+  --color-canvas: #111221;
+  --color-surface: #191a2a;
+  --color-raised: #222336;
+  --color-overlay: #2b2d41;
+  --color-line: #2d2f3f;
+  --color-line-strong: #44465b;
   /**
-   * primary と同じ値でも名前を分けておき、フォーカスの輪の色を primary と別に変えられるようにする
+   * 入力欄・トグルの枠。部品の境目として canvas / surface / raised の上で 3:1 を満たす
    */
-  --color-focus: #f3b24c;
-  --color-correct: #6fcaa3;
-  --color-correct-wash: rgb(111 202 163 / 0.12);
-  --color-wrong: #f08c8c;
-  --color-wrong-wash: rgb(240 140 140 / 0.12);
-  --color-heat-0: #1d2331;
-  --color-heat-1: #3b3122;
-  --color-heat-2: #67502a;
-  --color-heat-3: #a57a32;
-  --color-heat-4: #f3b24c;
+  --color-line-control: #6a6d83;
+  --color-fg: #e8e9f2;
+  --color-fg-muted: #adb0c3;
+  /**
+   * overlay の上では 4.5:1 を切るので、overlay の上の小さい文字には使わない
+   */
+  --color-fg-faint: #8b8da3;
+
+  --color-primary: #cbe954;
+  --color-primary-bright: #e3f887;
+  --color-primary-deep: #7d9d28;
+  --color-primary-shade: #516f05;
+  --color-primary-wash: rgb(203 233 84 / 0.14);
+  --color-on-primary: #1c2605;
+  --color-focus: #e3f887;
+
+  /**
+   * 提出前に選んだ状態。正解の青緑と、進捗の黄緑のどちらとも紛れないように藤色にする
+   */
+  --color-select: #9ca1f8;
+  --color-select-deep: #5b5cb7;
+  --color-select-wash: rgb(156 161 248 / 0.14);
+  --color-on-select: #15163a;
+
+  --color-correct: #5addc7;
+  --color-correct-deep: #148d7f;
+  --color-correct-wash: rgb(90 221 199 / 0.14);
+  --color-on-correct: #062a24;
+  --color-wrong: #f17264;
+  --color-wrong-deep: #a43b36;
+  --color-wrong-wash: rgb(241 114 100 / 0.14);
+  --color-on-wrong: #2a0b08;
+  --color-warning: #f9bb51;
+
+  /**
+   * 難易度。緑の系統は進捗と正解に使っているので Easy を緑にしない
+   */
+  --color-level-easy: #6ac7f5;
+  --color-level-normal: #f9bb51;
+  --color-level-hard: #f17264;
+  --color-level-expert: #bb8aef;
+
+  --color-heat-0: #222336;
+  --color-heat-1: #384d19;
+  --color-heat-2: #5c771b;
+  --color-heat-3: #8fad29;
+  --color-heat-4: #cbe954;
+
   --color-code-keyword: #d3a8f2;
   --color-code-string: #a9d5a1;
   --color-code-fn: #90c6f0;
@@ -55,7 +91,35 @@
   --color-ink: #2b261f;
   --color-ink-muted: #6b6152;
   --color-ink-faint: #998c76;
-  --color-ink-primary: #94600f;
+  --color-ink-primary: #4b660a;
+  --color-marker: rgb(203 233 84 / 0.45);
+
+  /**
+   * 学習パスのマス（キーキャップ）。上面と、下に見える側面の色
+   */
+  --color-tile-locked-top: #2a2c44;
+  --color-tile-locked-wall: #1a1b2b;
+  --color-tile-current-top: #34375a;
+  --color-tile-current-wall: #202238;
+
+  /**
+   * Tailwind 既定の rounded-lg などは今の画面で使っているので上書きせず、役割名で足す
+   */
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-tile: 24px;
+
+  --shadow-lip-primary: 0 4px 0 var(--color-primary-deep);
+  --shadow-lip-neutral: 0 4px 0 var(--color-line-strong);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  --shadow-float: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+  --shadow-glow-primary: 0 0 30px 2px color-mix(in srgb, var(--color-primary) 28%, transparent);
+  --shadow-glow-primary-sm: 0 0 10px color-mix(in srgb, var(--color-primary) 60%, transparent);
+  --shadow-glow-primary-md: 0 0 18px color-mix(in srgb, var(--color-primary) 80%, transparent);
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-travel: cubic-bezier(0.45, 0, 0.55, 1);
 
   --animate-lamp-on: lamp-on 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-card-rise: card-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -76,6 +140,15 @@
    * 行数で切る 1 文（カードの裏）では外側の光が切れるので、内側に光らせる
    */
   --animate-highlight-glow-inset: highlight-glow-inset 1.6s ease-in-out infinite;
+  /**
+   * 学習パスの現在地の輪。目で追える速さ（1.8s）にして、急かさない
+   */
+  --animate-ring-pulse: ring-pulse 1.8s ease-in-out infinite;
+  /**
+   * 完了したマスが足元から円を広げて黄緑に変わる。マスの中の塗りの層に付ける
+   */
+  --animate-tile-light: tile-light 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-bob: bob 2.4s ease-in-out infinite;
 
   @keyframes card-flip {
     0% {
@@ -119,20 +192,20 @@
   @keyframes highlight-glow {
     0%,
     100% {
-      box-shadow: 0 0 0 0 rgb(243 178 76 / 0);
+      box-shadow: 0 0 0 0 transparent;
     }
     50% {
-      box-shadow: 0 0 12px 2px rgb(243 178 76 / 0.55);
+      box-shadow: 0 0 12px 2px color-mix(in srgb, var(--color-primary) 55%, transparent);
     }
   }
 
   @keyframes highlight-glow-inset {
     0%,
     100% {
-      box-shadow: inset 0 0 0 0 rgb(243 178 76 / 0);
+      box-shadow: inset 0 0 0 0 transparent;
     }
     50% {
-      box-shadow: inset 0 0 6px 2px rgb(243 178 76 / 0.75);
+      box-shadow: inset 0 0 6px 2px color-mix(in srgb, var(--color-primary) 75%, transparent);
     }
   }
 
@@ -150,6 +223,37 @@
       transform: scale(1);
     }
   }
+
+  @keyframes ring-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(1.06);
+    }
+  }
+
+  @keyframes tile-light {
+    0% {
+      clip-path: circle(0% at 50% 62%);
+    }
+    100% {
+      clip-path: circle(100% at 50% 62%);
+    }
+  }
+
+  @keyframes bob {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -3px;
+    }
+  }
 }
 
 /**
@@ -160,8 +264,8 @@
  *
  * 1. 星：上半分に散らした小さな光の点
  * 2. ドットのグリッド：エディタの方眼。マスクで中央は薄く、下は消す
- * 3. 読書灯：上の中央から落ちる primary の光と、白のスポットライト
- * 4. 夜の色：右下に青、左下に紫のにじみ
+ * 3. ホタルの光：上の中央から落ちる primary の淡い光と、白のスポットライト
+ * 4. 夜の色：右下に藍、左下に藤色のにじみ
  * 5. 周辺減光：四隅を暗くして中央を浮かせる
  * 6. 下地：上ほど明るい縦のグラデーション
  */
@@ -181,12 +285,12 @@
 
   .app-backdrop::before {
     background-image:
-      radial-gradient(ellipse 1200px 520px at 50% -8%, color-mix(in srgb, var(--color-primary) 18%, transparent), transparent 62%),
-      radial-gradient(ellipse 900px 560px at 50% 0%, rgb(255 255 255 / 0.05), transparent 65%),
-      radial-gradient(ellipse 900px 720px at 100% 100%, rgb(76 112 214 / 0.2), transparent 60%),
-      radial-gradient(ellipse 820px 660px at 0% 100%, rgb(154 112 232 / 0.12), transparent 60%),
+      radial-gradient(ellipse 1100px 480px at 50% -10%, color-mix(in srgb, var(--color-primary) 9%, transparent), transparent 62%),
+      radial-gradient(ellipse 900px 560px at 50% 0%, rgb(255 255 255 / 0.04), transparent 65%),
+      radial-gradient(ellipse 900px 700px at 100% 100%, rgb(130 133 235 / 0.16), transparent 60%),
+      radial-gradient(ellipse 800px 640px at 0% 100%, rgb(187 138 239 / 0.08), transparent 60%),
       radial-gradient(ellipse 100% 100% at 50% 50%, transparent 40%, rgb(0 0 0 / 0.22) 78%, rgb(0 0 0 / 0.38) 100%),
-      linear-gradient(180deg, #171c28 0%, var(--color-canvas) 55%, #0e1118 100%);
+      linear-gradient(180deg, #16172a 0%, var(--color-canvas) 55%, #0c0d18 100%);
   }
 
   .app-backdrop::after {

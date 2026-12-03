@@ -134,7 +134,7 @@ export default async function MockHomePage({ searchParams }: { searchParams: Pro
                       <span
                         key={day.date}
                         className={`h-5 flex-1 rounded-[3px] ${day.level > 0 ? "bg-primary" : "border border-line-strong"} ${
-                          day.level > 0 && day.date === RECENT_DAYS[RECENT_DAYS.length - 1].date ? "shadow-[0_0_10px_rgb(243_178_76/0.6)]" : ""
+                          day.level > 0 && day.date === RECENT_DAYS[RECENT_DAYS.length - 1].date ? "shadow-glow-primary-sm" : ""
                         }`}
                       />
                     ))}

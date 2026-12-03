@@ -39,7 +39,8 @@ import { QuestionPanel } from "./QuestionPanel"
 import { QuestionSheet } from "./QuestionSheet"
 import { ShortcutsDialog } from "./ShortcutsDialog"
 import { SubmitConfirmDialog } from "./SubmitConfirmDialog"
-import { determineTimerPhase, type TimerPhase, TimerReadout } from "./TimerReadout"
+import { determineTimerPhase, type TimerPhase } from "./timer-phase"
+import { TimerReadout } from "./TimerReadout"
 import { useAttemptShortcuts } from "./use-attempt-shortcuts"
 
 /**
@@ -62,7 +63,19 @@ const SUBMIT_FAILED_MESSAGE = "提出できませんでした。時間をおい�
 const PROGRESS_LINE_CLASS: Record<TimerPhase, string> = {
   normal: "bg-primary/70",
   overtime: "w-full bg-wrong",
-  warning: "bg-primary-bright",
+  warning: "bg-warning",
+}
+
+const STATUS_DOT_CLASS: Record<TimerPhase, string> = {
+  normal: "bg-primary",
+  overtime: "bg-wrong",
+  warning: "bg-warning",
+}
+
+const STATUS_LABEL: Record<TimerPhase, string> = {
+  normal: "読解中",
+  overtime: "時間超過",
+  warning: "残りわずか",
 }
 
 const HEADER_BUTTON_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
@@ -397,7 +410,7 @@ function SolvingSession({
     onPlayBlock: playBlock,
   }
 
-  const statusLabel = isExpired ? "期限切れ" : isPaused ? "一時停止中" : isOvertime ? "時間超過" : "読解中"
+  const statusLabel = isExpired ? "期限切れ" : isPaused ? "一時停止中" : STATUS_LABEL[timerPhase]
 
   return (
     <>
@@ -562,7 +575,7 @@ function SolvingSession({
 
         <footer className="hidden h-8 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[12px] text-fg-muted lg:flex">
           <span className="flex items-center gap-1.5">
-            <span aria-hidden className={`size-1.5 rounded-full ${isPaused || isExpired ? "bg-fg-faint" : isOvertime ? "bg-wrong" : "bg-primary"}`} />
+            <span aria-hidden className={`size-1.5 rounded-full ${isPaused || isExpired ? "bg-fg-faint" : STATUS_DOT_CLASS[timerPhase]}`} />
             {statusLabel}
           </span>
           <span aria-hidden className="h-3 w-px bg-line-strong" />

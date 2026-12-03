@@ -17,7 +17,7 @@ export function ScoreSquares({
         <span
           aria-label={`Q${index + 1} ${result === null ? "未挑戦" : result ? "正解" : "不正解"}`}
           className={`${sizeClass} ${
-            result === null ? "bg-heat-0" : result ? "bg-correct" : "border border-wrong/70 bg-wrong-wash"
+            result === null ? "bg-heat-0" : result ? "bg-correct" : "border-[1.5px] border-wrong"
           } ${animate ? "motion-safe:animate-lamp-on" : ""}`}
           key={index}
           role="img"

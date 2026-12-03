@@ -52,7 +52,7 @@ export function QuestionPanel({
               type="button"
             >
               {index + 1}
-              <span aria-hidden className={`absolute bottom-1 size-1 rounded-full ${isAnswered ? "bg-primary" : "bg-transparent"}`} />
+              <span aria-hidden className={`absolute bottom-1 size-1 rounded-full ${isAnswered ? "bg-select" : "bg-transparent"}`} />
             </button>
           )
         })}
@@ -78,14 +78,14 @@ export function QuestionPanel({
                 <button
                   aria-pressed={isSelected}
                   className={`flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
-                    isSelected ? "border-primary/70 bg-primary-wash" : "border-line hover:border-line-strong hover:bg-raised"
+                    isSelected ? "border-select bg-select-wash shadow-[0_3px_0_var(--color-select-deep)]" : "border-line hover:border-line-strong hover:bg-raised"
                   }`}
                   onClick={() => onChoose(question.id, choiceIndex)}
                   type="button"
                 >
                   <span
                     className={`grid size-6 shrink-0 place-items-center rounded-md border font-code text-xs ${
-                      isSelected ? "border-primary bg-primary text-on-primary" : "border-line-strong text-fg-muted"
+                      isSelected ? "border-select bg-select text-on-select" : "border-line-strong text-fg-muted"
                     }`}
                   >
                     {CHOICE_LETTERS[choiceIndex]}
