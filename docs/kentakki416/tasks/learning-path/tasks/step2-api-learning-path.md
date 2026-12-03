@@ -51,7 +51,8 @@ step1 の `getLearningActivityRewards` に、その活動で埋まったマス�
 | `apps/api/src/repository/learning-path-repository.ts`（新規）・`drizzle/learning-path-repository.ts`（新規）・両方の `index.ts` | `LearningPathRepository` |
 | `apps/api/src/repository/vocabulary-repository.ts`・`drizzle/vocabulary-repository.ts` | `summarize` に `tx` を受けさせる |
 | `apps/api/src/repository/learning-record-repository.ts`・`drizzle/learning-record-repository.ts` | `findPathCompletions` |
-| `apps/api/src/service/learning-path-service.ts`（新規）・`service/index.ts` | `resolveLearningPathProgress`・`getLearningPath`・`acknowledgePathCelebrations` |
+| `apps/api/src/lib/learning-path.ts`（新規） | `resolveLearningPathProgress`（今の定義と鍵なしで `resolvePathProgress` を呼ぶ）・`isDefinedPathTileKey`。Result を返さない純関数なので service に置かない（service の関数は `Promise<Result<T>>` を返す決まり） |
+| `apps/api/src/service/learning-path-service.ts`（新規）・`service/index.ts` | `getLearningPath`・`acknowledgePathCelebrations` |
 | `apps/api/src/service/learning-activity-service.ts` | `recordLearningActivity`、報酬の `path` とユニットの完了の XP |
 | `apps/api/src/service/attempt-service.ts` | 提出のトランザクションに `recordLearningActivity` を 1 回 |
 | `apps/api/src/service/vocabulary-service.ts` | 答えのトランザクションに `recordLearningActivity` を 1 回 |
@@ -286,7 +287,7 @@ sequenceDiagram
 - **単語帳の答えは users の行のロックで直列**（今の `lockUserForReview`）なので、同じユーザーの答えが同時に届いても数え間違えない。提出は `markSubmitted` の条件つきの UPDATE で同時の提出のどちらか 1 つだけが進むので、同じ挑戦で 2 回呼ばれない。異なる 2 つの提出が同時に来て同じマスを埋めようとしたときは `(user_id, tile_key)` の一意の索引で 1 つだけ入る
 - **トランザクションの中の読み取りは `tx` で行う**。保存したばかりの答え・提出（新しい単語の候補）が見えないと数え間違える。`VocabularyRepository.summarize` に `tx` を受けさせる（省けば今と同じ）
 - **単語の答えの数は `created_at` で比べる**。`vocabulary_reviews` テーブルには答えた時刻のカラムが無い。`completed_at`（アプリの時刻）との時計のずれは、人が操作する間隔に比べて小さいので許す。直前に埋まったマスが無い（最初のマスが単語）ときは今日の `study_date` の答えだけを数える（過去の答えで埋めない）。M2 の定義では最初のマスは読解
-- **鍵は引数で受ける**。`resolvePathProgress` は鍵のユニットのキーの集合を受け、M2 は空の集合を渡す（`resolveLearningPathProgress` の 1 か所）。M5-4 でプランから作って渡す。M2-3 のプランに依存しない
+- **鍵は引数で受ける**。`resolvePathProgress` は鍵のユニットのキーの集合を受け、M2 は空の集合を渡す（`apps/api/src/lib/learning-path.ts` の `resolveLearningPathProgress` の 1 か所）。M5-4 でプランから作って渡す。M2-3 のプランに依存しない
 - **`reading_attempt_id`・`vocabulary_review_id` に外部キーを張らない**。ソースの削除で挑戦が消えてもマスは埋まったまま残す。`ON DELETE SET NULL` の外部キーは `user-delete-cascade.test.ts`（users とその子孫への外部キーはすべて CASCADE）に落とされる。消えた挑戦は LEFT JOIN で `passage_id` が null になる
 - **定義から消えたキーの記録は消さず、表示と演出で無視する**。キーを戻せば完了も戻る
 - **`GET /api/path` は書き込まない・primary から読む**。提出の直後にホームへ戻ったとき、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
@@ -300,11 +301,17 @@ sequenceDiagram
 ### `packages/domain/src/const/learning-path.ts`（新規）
 
 ```ts
+import { VOCABULARY_SESSION_SIZE } from "./vocabulary"
+
 export const PATH_TILE_KINDS = ["grammar_section", "grammar_test", "reading", "vocabulary"] as const
 
+/**
+ * locked（Pro だけのマス）と stranded（定義の変更で現在地より前に差し込まれたまだのマス）は、鍵のユニットと定義の変更ができるまで現れない。
+ * 値を後から足すと配布済みの mobile が知らない値を受け取るので、最初から入れる
+ */
 export const PATH_TILE_STATES = ["completed", "current", "locked", "stranded", "upcoming"] as const
 
-export const VOCABULARY_TILE_REVIEW_COUNT = 10
+export const VOCABULARY_TILE_REVIEW_COUNT = VOCABULARY_SESSION_SIZE
 
 export const LEARNING_PATH_UNITS = [
   {
@@ -410,12 +417,15 @@ const resolveTileState = ({
   lastCompletedIndex,
 }: {
   completedAt: Date | null
-  currentIndex: number
+  currentIndex: number | null
   entry: IndexedTile
   lastCompletedIndex: number
 }): PathTileState => {
   if (completedAt !== null) return "completed"
   if (entry.index === currentIndex) return "current"
+  /**
+   * 取り残しより先に見る（鍵のユニットのまだのマスは、現在地より前でも鍵のまま）
+   */
   if (entry.isLocked) return "locked"
   if (entry.index < lastCompletedIndex) return "stranded"
   return "upcoming"
@@ -446,7 +456,7 @@ export const resolvePathProgress = ({
         const completedAt = completedAtByKey.get(entry.tile.key) ?? null
         return {
           completedAt,
-          state: resolveTileState({ completedAt, currentIndex: current?.index ?? -1, entry, lastCompletedIndex }),
+          state: resolveTileState({ completedAt, currentIndex: current?.index ?? null, entry, lastCompletedIndex }),
           tile: entry.tile,
         }
       })
@@ -492,10 +502,13 @@ export const findPathTile = ({
 }
 
 export const findUnitCompletedByTile = ({ progress, tileKey }: { progress: PathProgress; tileKey: string }): PathUnitProgress | null => {
-  const unit = progress.units.find((candidate) => candidate.tiles.some((tile) => tile.tile.key === tileKey))
-  if (!unit?.isCompleted || unit.completedAt === null) return null
-  const tile = unit.tiles.find((candidate) => candidate.tile.key === tileKey)
-  return tile?.completedAt?.getTime() === unit.completedAt.getTime() ? unit : null
+  for (const unit of progress.units) {
+    const tile = unit.tiles.find((candidate) => candidate.tile.key === tileKey)
+    if (!tile) continue
+    if (unit.completedAt === null || tile.completedAt === null) return null
+    return tile.completedAt.getTime() === unit.completedAt.getTime() ? unit : null
+  }
+  return null
 }
 
 export const listCompletedUnits = ({ progress }: { progress: PathProgress }): PathUnitProgress[] =>
@@ -503,7 +516,7 @@ export const listCompletedUnits = ({ progress }: { progress: PathProgress }): Pa
 ```
 
 - 共有の tsconfig の `lib` が ES2020 なので `Array.prototype.findLast` は使わない
-- 関数の上の `/** */` には、`resolvePathProgress` の「現在地は一番後ろの埋まったマスの次（取り残しに引き戻さない）」と、`findUnitCompletedByTile` の「そのマスがユニットの中で最後に埋まったときだけユニットの完了とする（取り残しを後から埋めた場合も、最後に埋めたマスで終わる）」を書く
+- 関数の上の `/** */` には、`resolvePathProgress` の「現在地は一番後ろの埋まったマスの次（取り残しに引き戻さない）」と、`findUnitCompletedByTile` の「そのマスがユニットの中で最後に埋まったときだけユニットの完了とする（取り残しを後から埋めた場合も、最後に埋めたマスで終わる。同じ時刻に埋まったマス〈活動と、続けて自動で埋めた単語のマス〉はどれも最後とみなす）」を書く
 
 ### `packages/domain/src/index.ts`（足す行）
 
@@ -748,6 +761,16 @@ import { resolveDrizzleClient } from "./transaction-runner"
 
 type LearningPathCompletionRow = typeof learningPathCompletions.$inferSelect
 
+const convertCompletionRowToDomain = (row: LearningPathCompletionRow): LearningPathCompletion => ({
+  id: row.id,
+  celebratedAt: row.celebratedAt,
+  completedAt: row.completedAt,
+  readingAttemptId: row.readingAttemptId,
+  tileKey: row.tileKey,
+  tileKind: row.tileKind,
+  vocabularyReviewId: row.vocabularyReviewId,
+})
+
 export class DrizzleLearningPathRepository implements LearningPathRepository {
   private _db: DrizzleClient
 
@@ -779,7 +802,7 @@ export class DrizzleLearningPathRepository implements LearningPathRepository {
       .leftJoin(readingAttempts, eq(readingAttempts.id, learningPathCompletions.readingAttemptId))
       .where(eq(learningPathCompletions.userId, userId))
       .orderBy(asc(learningPathCompletions.completedAt), asc(learningPathCompletions.id))
-    return rows.map((row) => ({ ...this._toCompletion(row.completion), passageId: row.passageId }))
+    return rows.map((row) => ({ ...convertCompletionRowToDomain(row.completion), passageId: row.passageId }))
   }
 
   public async findVocabularyReviewId(userId: number, clientReviewId: string, tx: TransactionContext): Promise<number | null> {
@@ -797,7 +820,7 @@ export class DrizzleLearningPathRepository implements LearningPathRepository {
       .values(inputs)
       .onConflictDoNothing()
       .returning()
-    return rows.map((row) => this._toCompletion(row))
+    return rows.map(convertCompletionRowToDomain)
   }
 
   public async markCelebrated(userId: number, tileKeys: string[], celebratedAt: Date): Promise<LearningPathCompletion[]> {
@@ -813,29 +836,17 @@ export class DrizzleLearningPathRepository implements LearningPathRepository {
         ),
       )
       .returning()
-    return rows.map((row) => this._toCompletion(row))
+    return rows.map(convertCompletionRowToDomain)
   }
 
   private _resolveReader(options?: LearningPathReadOptions) {
     if (options?.tx) return resolveDrizzleClient(this._db, options.tx)
     return options?.fromPrimary ? this._db.$primary : this._db
   }
-
-  private _toCompletion(row: LearningPathCompletionRow): LearningPathCompletion {
-    return {
-      id: row.id,
-      celebratedAt: row.celebratedAt,
-      completedAt: row.completedAt,
-      readingAttemptId: row.readingAttemptId,
-      tileKey: row.tileKey,
-      tileKind: row.tileKind,
-      vocabularyReviewId: row.vocabularyReviewId,
-    }
-  }
 }
 ```
 
-`drizzle/index.ts` に export を足す。`@repo/db` が `gt`・`inArray`・`isNull` を re-export していなければ足す。
+`drizzle/index.ts` に export を足す。`@repo/db` は `gt`・`inArray`・`isNull` を re-export 済み。
 
 ### `apps/api/src/repository/vocabulary-repository.ts`・`drizzle/vocabulary-repository.ts`
 
@@ -860,20 +871,14 @@ export class DrizzleLearningPathRepository implements LearningPathRepository {
   }
 ```
 
-### `apps/api/src/service/learning-path-service.ts`（新規）
+### `apps/api/src/lib/learning-path.ts`（新規）
 
 ```ts
 import { LEARNING_PATH_UNITS, type PathCompletion, type PathProgress, resolvePathProgress } from "@repo/domain"
-import { ok, Result } from "@repo/errors"
 
-import type { LearningPathCompletion, LearningPathCompletionWithPassage, LearningPathRepository } from "../repository"
-
-export type LearningPathView = {
-  passageIdByTileKey: Map<string, number | null>
-  pendingCelebrationTileKeys: string[]
-  progress: PathProgress
-}
-
+/**
+ * 鍵のユニットを作るプランの判定がまだ無いので、誰にも鍵をかけない
+ */
 const NO_LOCKED_UNITS: ReadonlySet<string> = new Set()
 
 const DEFINED_TILE_KEYS: ReadonlySet<string> = new Set(LEARNING_PATH_UNITS.flatMap((unit) => unit.tiles.map((tile) => tile.key)))
@@ -881,10 +886,25 @@ const DEFINED_TILE_KEYS: ReadonlySet<string> = new Set(LEARNING_PATH_UNITS.flatM
 export const resolveLearningPathProgress = (completions: readonly PathCompletion[]): PathProgress =>
   resolvePathProgress({ completions, lockedUnitKeys: NO_LOCKED_UNITS, units: LEARNING_PATH_UNITS })
 
-const listPendingCelebrationTileKeys = (completions: readonly LearningPathCompletionWithPassage[]): string[] =>
-  completions
-    .filter((completion) => completion.celebratedAt === null && DEFINED_TILE_KEYS.has(completion.tileKey))
-    .map((completion) => completion.tileKey)
+export const isDefinedPathTileKey = (tileKey: string): boolean => DEFINED_TILE_KEYS.has(tileKey)
+```
+
+`learning-activity-service.ts`・`learning-path-service.ts`・`learning-record-service.ts` がここから import する（service の関数は `Promise<Result<T>>` を返す決まりなので、Result を返さない純関数を service に置かない）。
+
+### `apps/api/src/service/learning-path-service.ts`（新規）
+
+```ts
+import type { PathProgress } from "@repo/domain"
+import { ok, Result } from "@repo/errors"
+
+import { isDefinedPathTileKey, resolveLearningPathProgress } from "../lib/learning-path"
+import type { LearningPathCompletion, LearningPathRepository } from "../repository"
+
+export type LearningPathView = {
+  passageIdByTileKey: ReadonlyMap<string, number | null>
+  pendingCelebrationTileKeys: string[]
+  progress: PathProgress
+}
 
 export const getLearningPath = async (
   userId: number,
@@ -893,7 +913,9 @@ export const getLearningPath = async (
   const completions = await repo.learningPathRepository.findCompletions(userId, { fromPrimary: true })
   return ok({
     passageIdByTileKey: new Map(completions.map((completion) => [completion.tileKey, completion.passageId])),
-    pendingCelebrationTileKeys: listPendingCelebrationTileKeys(completions),
+    pendingCelebrationTileKeys: completions
+      .filter((completion) => completion.celebratedAt === null && isDefinedPathTileKey(completion.tileKey))
+      .map((completion) => completion.tileKey),
     progress: resolveLearningPathProgress(completions),
   })
 }
@@ -911,6 +933,8 @@ export const acknowledgePathCelebrations = async (
 
 ### `apps/api/src/service/learning-activity-service.ts`（足す）
 
+ファイル全体（M2-1 の分を含む）。`recordLearningActivity` を足し、報酬に `path` を足す（`findActivityOccurrence` が活動の ID を `reference` で返し、`findCompletedTile` が埋まったマスを引く）。
+
 ```ts
 import {
   calculateReadingAttemptXp,
@@ -922,14 +946,16 @@ import {
   findUnitCompletedByTile,
   LEARNING_PATH_UNITS,
   mergeXpAwards,
-  type PathActivityFacts,
-  type PathTileDefinition,
   type PathProgress,
+  type PathTileDefinition,
   shouldAutoCompleteTile,
   shouldCompleteTile,
   type XpAward,
 } from "@repo/domain"
+import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 
+import { resolveLearningPathProgress } from "../lib/learning-path"
+import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
   InsertLearningPathCompletionInput,
   LearningPathCompletion,
@@ -940,7 +966,13 @@ import type {
   UserRepository,
   VocabularyRepository,
 } from "../repository"
-import { resolveLearningPathProgress } from "./learning-path-service"
+
+/**
+ * 単語帳の答えは client_review_id で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）
+ */
+export type LearningActivity =
+  | { attemptId: number; kind: "reading_submission" }
+  | { clientReviewId: string; kind: "vocabulary_review" }
 
 export type CompletedTileView = {
   isUnitCompleted: boolean
@@ -955,6 +987,9 @@ export type LearningActivityRewardsView = {
   xp: XpAward
 }
 
+/**
+ * completedTiles はこの活動で埋めたマスを埋めた順に並べる（活動のマスと、続けて自動で埋めた単語のマス）
+ */
 export type RecordedLearningActivity = {
   completedTiles: LearningPathCompletion[]
 }
@@ -964,6 +999,9 @@ type LearningActivityRecordRepo = {
   vocabularyRepository: VocabularyRepository
 }
 
+/**
+ * today は活動の日（users.timezone での日付）
+ */
 type LearningActivityRecordDeps = {
   now: Date
   today: string
@@ -977,33 +1015,54 @@ type LearningActivityRewardsRepo = {
   userRepository: UserRepository
 }
 
+type ActivityReference = { readingAttemptId: number } | { vocabularyReviewId: number }
+
+type ActivityOccurrence = {
+  occurredAt: Date
+  reference: ActivityReference
+  studyDate: string
+  xp: XpAward
+}
+
+/**
+ * 提出・答えの直後に読まれるので、replica から読むと記録がまだ見えず、404 や XP 0 になる
+ */
+const PRIMARY_READ: ReadOptions = { fromPrimary: true }
+
 const countVocabularyRemaining = async (repo: LearningActivityRecordRepo, deps: LearningActivityRecordDeps): Promise<number> => {
   const counts = await repo.vocabularyRepository.summarize(deps.userId, deps.today, deps.tx)
   return counts.dueCount + counts.newCount
 }
 
+/**
+ * 活動が現在地のマスの条件に合えば、埋める行を返す
+ */
 const buildActivityCompletion = async (
   activity: LearningActivity,
-  tile: PathTileDefinition,
-  progress: PathProgress,
+  current: { startedAt: Date | null; tile: PathTileDefinition },
   repo: LearningActivityRecordRepo,
   deps: LearningActivityRecordDeps,
 ): Promise<InsertLearningPathCompletionInput | null> => {
+  const { tile } = current
   const base = { completedAt: deps.now, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId }
   if (activity.kind === "reading_submission") {
     if (!shouldCompleteTile({ activity: { kind: "reading_submission" }, tile })) return null
     return { ...base, readingAttemptId: activity.attemptId, vocabularyReviewId: null }
   }
+
+  /**
+   * 単語帳の今日の分の集計が重いので、現在地が単語のマスのときだけ数える
+   */
   if (tile.kind !== "vocabulary") return null
   const reviewId = await repo.learningPathRepository.findVocabularyReviewId(deps.userId, activity.clientReviewId, deps.tx)
   if (reviewId === null) return null
   const answeredCount = await repo.learningPathRepository.countVocabularyReviewsSince(
     deps.userId,
-    { since: progress.currentTileStartedAt, studyDate: deps.today },
+    { since: current.startedAt, studyDate: deps.today },
     deps.tx,
   )
-  const facts: PathActivityFacts = { answeredCount, kind: "vocabulary_review", remainingCount: await countVocabularyRemaining(repo, deps) }
-  if (!shouldCompleteTile({ activity: facts, tile })) return null
+  const remainingCount = await countVocabularyRemaining(repo, deps)
+  if (!shouldCompleteTile({ activity: { answeredCount, kind: "vocabulary_review", remainingCount }, tile })) return null
   return { ...base, readingAttemptId: null, vocabularyReviewId: reviewId }
 }
 
@@ -1022,6 +1081,10 @@ const completeEmptyVocabularyTile = async (
   return completed ?? null
 }
 
+/**
+ * 現在地のマスの条件に合えば埋める。deps.tx は提出・答えの保存と同じトランザクションにする（マスを埋めるのは活動のときだけなので、
+ * 提出だけが残ってマスの記録が落ちると、そのマスは二度と埋まらない）。失敗は throw してトランザクションごと巻き戻す
+ */
 export const recordLearningActivity = async (
   activity: LearningActivity,
   repo: LearningActivityRecordRepo,
@@ -1031,83 +1094,112 @@ export const recordLearningActivity = async (
   const progress = resolveLearningPathProgress(completions)
   if (!progress.currentTile) return { completedTiles: [] }
 
-  const input = await buildActivityCompletion(activity, progress.currentTile, progress, repo, deps)
+  const input = await buildActivityCompletion(activity, { startedAt: progress.currentTileStartedAt, tile: progress.currentTile }, repo, deps)
   if (!input) return { completedTiles: [] }
   const [completed] = await repo.learningPathRepository.insertCompletions([input], deps.tx)
+  /**
+   * 同じマスを別の活動が同時に埋めた（一意の索引）。そちらが続きも埋める
+   */
   if (!completed) return { completedTiles: [] }
 
   const autoCompleted = await completeEmptyVocabularyTile(resolveLearningPathProgress([...completions, completed]), repo, deps)
   return { completedTiles: autoCompleted ? [completed, autoCompleted] : [completed] }
 }
-```
 
-`recordLearningActivity` の上の `/** */` には「提出・答えのトランザクションの中で呼ぶ。失敗は throw してトランザクションごと巻き戻す」を書く。
-
-報酬に `path` を足す。`findActivityOccurrence` が活動の ID を返すようにし、埋まったマスを引く。
-
-```ts
-type ActivityOccurrence = {
-  occurredAt: Date
-  reference: { readingAttemptId: number } | { vocabularyReviewId: number }
-  studyDate: string
-  xp: XpAward
-}
-```
-
-```ts
+const findActivityOccurrence = async (
+  userId: number,
+  activity: LearningActivity,
+  repo: LearningActivityRewardsRepo,
+): Promise<ActivityOccurrence | null> => {
+  if (activity.kind === "reading_submission") {
+    const facts = await repo.learningRecordRepository.findReadingSubmissionFacts(userId, activity.attemptId, PRIMARY_READ)
+    if (!facts) return null
     return {
       occurredAt: facts.submittedAt,
       reference: { readingAttemptId: activity.attemptId },
       studyDate: facts.studyDate,
       xp: calculateReadingAttemptXp(facts),
     }
-```
+  }
+  const facts = await repo.learningRecordRepository.findVocabularyReviewFacts(userId, activity.clientReviewId, PRIMARY_READ)
+  if (!facts) return null
+  return {
+    occurredAt: facts.createdAt,
+    reference: { vocabularyReviewId: facts.reviewId },
+    studyDate: facts.studyDate,
+    xp: calculateVocabularyReviewXp(),
+  }
+}
 
-```ts
-    return {
-      occurredAt: facts.createdAt,
-      reference: { vocabularyReviewId: facts.reviewId },
-      studyDate: facts.studyDate,
-      xp: calculateVocabularyReviewXp(),
-    }
-```
+const isCompletedByActivity = (completion: LearningPathCompletion, reference: ActivityReference): boolean =>
+  "readingAttemptId" in reference
+    ? completion.readingAttemptId === reference.readingAttemptId
+    : completion.vocabularyReviewId === reference.vocabularyReviewId
 
-```ts
+/**
+ * 定義から消えたキーのマスは null
+ */
 const findCompletedTile = async (
   userId: number,
-  reference: ActivityOccurrence["reference"],
+  reference: ActivityReference,
   repo: LearningActivityRewardsRepo,
-): Promise<{ completedTile: CompletedTileView; isUnitCompleted: boolean } | null> => {
+): Promise<CompletedTileView | null> => {
   const completions = await repo.learningPathRepository.findCompletions(userId, PRIMARY_READ)
-  const completion = completions.find((candidate) => ("readingAttemptId" in reference
-    ? candidate.readingAttemptId === reference.readingAttemptId
-    : candidate.vocabularyReviewId === reference.vocabularyReviewId))
+  const completion = completions.find((candidate) => isCompletedByActivity(candidate, reference))
   if (!completion) return null
   const located = findPathTile({ tileKey: completion.tileKey, units: LEARNING_PATH_UNITS })
   if (!located) return null
-  const isUnitCompleted = findUnitCompletedByTile({ progress: resolveLearningPathProgress(completions), tileKey: completion.tileKey }) !== null
-  return {
-    completedTile: { isUnitCompleted, key: located.tile.key, title: located.tile.title, unitTitle: located.unit.title },
-    isUnitCompleted,
-  }
+  const completedUnit = findUnitCompletedByTile({ progress: resolveLearningPathProgress(completions), tileKey: completion.tileKey })
+  return { isUnitCompleted: completedUnit !== null, key: located.tile.key, title: located.tile.title, unitTitle: located.unit.title }
 }
-```
 
-`getLearningActivityRewards` の最後を次にする（保存されなかった単語帳の答えは `path: { completedTile: null }`）。
+/**
+ * XP とマスは保存せず記録から求めるので、同じ活動について何度呼んでも同じ値を返す。
+ * 連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる
+ */
+export const getLearningActivityRewards = async (
+  userId: number,
+  activity: LearningActivity,
+  repo: LearningActivityRewardsRepo,
+  deps: { now: Date },
+): Promise<Result<LearningActivityRewardsView>> => {
+  const user = await repo.userRepository.findById(userId)
+  if (!user) return err(unauthorizedError("User not found"))
+  const today = formatDateInTimeZone(deps.now, user.timezone)
 
-```ts
-  const [isEarlierActivity, completed] = await Promise.all([
-    occurrence.studyDate === today
-      ? repo.learningRecordRepository.hasActivityBefore(userId, { before: occurrence.occurredAt, studyDate: occurrence.studyDate }, PRIMARY_READ)
-      : Promise.resolve(true),
+  const [occurrence, studyDates] = await Promise.all([
+    findActivityOccurrence(userId, activity, repo),
+    repo.learningRecordRepository.findStudyDates(userId, PRIMARY_READ),
+  ])
+  if (!occurrence && activity.kind === "reading_submission") return err(notFoundError("Submitted attempt not found"))
+
+  const streak = calculateStreak(studyDates, today)
+  if (!occurrence) {
+    return ok({ path: { completedTile: null }, streak: { current: streak.current, isFirstOfDay: false }, xp: createEmptyXpAward() })
+  }
+
+  const isTodayActivity = occurrence.studyDate === today
+  const [hasEarlierActivity, completedTile] = await Promise.all([
+    isTodayActivity
+      ? repo.learningRecordRepository.hasActivityBefore(
+        userId,
+        { before: occurrence.occurredAt, studyDate: occurrence.studyDate },
+        PRIMARY_READ,
+      )
+      : Promise.resolve(false),
     findCompletedTile(userId, occurrence.reference, repo),
   ])
   return ok({
-    path: { completedTile: completed?.completedTile ?? null },
-    streak: { current: streak.current, isFirstOfDay: !isEarlierActivity },
-    xp: completed?.isUnitCompleted ? mergeXpAwards([occurrence.xp, calculateUnitCompletionXp()]) : occurrence.xp,
+    path: { completedTile },
+    streak: { current: streak.current, isFirstOfDay: isTodayActivity && !hasEarlierActivity },
+    xp: completedTile?.isUnitCompleted ? mergeXpAwards([occurrence.xp, calculateUnitCompletionXp()]) : occurrence.xp,
   })
+}
 ```
+
+- `recordLearningActivity` は単語の答えのとき、現在地が単語のマスでなければ答えを引かず、今日の分も数えない（`summarize` の集計が重いため）
+- 埋めた後の進み具合は、読んだ行に入った行を足して求め直す（DB を読み直さない）
+- 報酬の `isFirstOfDay` は、今日の活動でなければ前の活動を調べずに false（M2-1 と同じ）
 
 ### `apps/api/src/service/attempt-service.ts`
 
@@ -1162,23 +1254,30 @@ const findCompletedTile = async (
 
 ### `apps/api/src/service/learning-record-service.ts`
 
-step1 の `NO_COMPLETED_UNITS` を消し、ユニットの数を求める。
+step1 の `NO_COMPLETED_UNITS` と `calculateXpFromActivities` を消し、ユニットの数を求める。
 
 ```ts
-const countCompletedUnits = (completions: PathCompletion[], timeZone: string, week?: WeekRange): number =>
-  listCompletedUnits({ progress: resolveLearningPathProgress(completions) }).filter((unit) => {
-    if (!week || unit.completedAt === null) return true
-    const date = formatDateInTimeZone(unit.completedAt, timeZone)
-    return date >= week.start && date <= week.end
+/**
+ * ユニットが終わった日は、最後のマスが埋まった時刻の users.timezone での日付
+ */
+const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone: string, week: WeekRange): number =>
+  units.filter((unit) => {
+    if (unit.completedAt === null) return false
+    const completedDate = formatDateInTimeZone(unit.completedAt, timeZone)
+    return completedDate >= week.start && completedDate <= week.end
   }).length
 ```
 
 `Promise.all` に `repo.learningRecordRepository.findPathCompletions(userId)` を足し、XP を次にする。
 
 ```ts
+  const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress(pathCompletions) })
+```
+
+```ts
     xp: {
-      thisWeek: calculateXpTotal({ ...weekXpActivities, completedUnitCount: countCompletedUnits(pathCompletions, user.timezone, week) }),
-      total: calculateXpTotal({ ...xpActivities, completedUnitCount: countCompletedUnits(pathCompletions, user.timezone) }),
+      thisWeek: calculateXpTotal({ ...weekXpActivities, completedUnitCount: countUnitsCompletedInWeek(completedUnits, user.timezone, week) }),
+      total: calculateXpTotal({ ...xpActivities, completedUnitCount: completedUnits.length }),
     },
 ```
 
@@ -1219,10 +1318,7 @@ export const convertLearningPathToResponse = (view: LearningPathView): GetLearni
       kind: tileProgress.tile.kind,
       minutes: tileProgress.tile.minutes,
       state: tileProgress.state,
-      target: convertTileTargetToResponse(
-        tileProgress.tile,
-        tileProgress.completedAt === null ? null : view.passageIdByTileKey.get(tileProgress.tile.key) ?? null,
-      ),
+      target: convertTileTargetToResponse(tileProgress.tile, view.passageIdByTileKey.get(tileProgress.tile.key) ?? null),
       title: tileProgress.tile.title,
     })),
     title: unitProgress.unit.title,
@@ -1578,7 +1674,7 @@ describe("findUnitCompletedByTile / listCompletedUnits", () => {
 
 #### `apps/api/test/service/learning-activity-service/recordLearningActivity.test.ts`（新規）
 
-`fixtures.ts` に `createMockLearningPathRepository`（`findCompletions` は既定で `[]`、`insertCompletions` は渡された行に `id`・`celebratedAt: null` を付けて返す）と `createMockVocabularyRepository`（`summarize` は既定で `dueCount: 5, newCount: 5`）を足す。`TX` は `{} as TransactionContext`。
+`apps/api/test/fixture/learning-path-repository-mock.ts`（新規。attempt・vocabulary・learning-path の Service のテストで共有）に `createMockLearningPathRepository`（`findCompletions` は既定で `[]`、`insertCompletions` は渡された行に `id`・`celebratedAt: null` を付けて返す）と `buildPathCompletion`（埋まったマスの 1 行）を置く。単語帳の Repository のモックは `vocabulary-service/fixtures.ts` の `createMockVocabularyRepository` を使い、テストの `setup` で `summarize` を今日の分 10 枚にする。`TX` は目印のトークン（`{ fake: "tx" } as unknown as TransactionContext`）。DB に埋まったマスを入れる `insertPathCompletion`・`insertWarmupCompletions` は `apps/api/test/fixture/learning-path.ts`（新規）。
 
 | describe | テスト |
 | --- | --- |
@@ -1592,6 +1688,8 @@ describe("findUnitCompletedByTile / listCompletedUnits", () => {
 | | 全部完了 → 何も読まず（`findCompletions` の後）入れない |
 | | `insertCompletions` が空（一意の索引にぶつかった） → 自動で埋めることもしない |
 | | 現在地が読解のとき、単語の答えは `summarize` を呼ばない（無駄な集計をしない） |
+| | 最後のマスを埋めたら、次の現在地が無いので今日の分を数えない |
+| | `insertCompletions` が throw したら throw が伝わる |
 
 #### `apps/api/test/service/learning-activity-service/getLearningActivityRewards.test.ts`（足す）
 
@@ -1601,6 +1699,8 @@ describe("findUnitCompletedByTile / listCompletedUnits", () => {
 | ユニットの最後のマスを埋めた提出は `isUnitCompleted` が true で、XP の内訳の最後に `unit_completed` の 20 |
 | 埋まったマスが無ければ `completedTile` が null |
 | 定義から消えたキーのマスは null |
+| 単語帳の答えで埋まったマスは答えの ID で引く |
+| 保存されなかった単語帳の答えは `findCompletions` を呼ばずに null |
 
 #### `apps/api/test/service/learning-path-service/`（新規）
 
@@ -1613,7 +1713,8 @@ describe("findUnitCompletedByTile / listCompletedUnits", () => {
 
 - `fixtures.ts` の repo に `learningPathRepository`・`vocabularyRepository` のモックを足す
 - 提出・保存した答えのときだけ `recordLearningActivity` の分（`findCompletions` が `tx` 付きで呼ばれる）が動く。提出済みの再送・期限切れ・今日の分でないカード・同じ `client_review_id` の再送では呼ばれない
-- `insertCompletions` が throw したら、`transactionRunner.run` の中で throw が伝わる（巻き戻しは実 DB のテストで確かめる）
+- `insertCompletions` が throw したら、`transactionRunner.run` の中で throw が伝わる（巻き戻しは実 DB のテストで確かめる。下の `attempt/submit.test.ts`）
+- `getUserStats.test.ts`：ユニットの完了の 20 が、最後のマスが埋まった時刻の users.timezone の日付で今週に入るか（月曜 00:00 と前の日曜 23:59:59.999 の境目）、マスが 1 つでも欠けていれば（定義に無いキーの完了も）足さない
 
 #### `apps/api/test/repository/learning-path-repository.test.ts`（新規、実 DB）
 
@@ -1626,15 +1727,18 @@ describe("findUnitCompletedByTile / listCompletedUnits", () => {
 | `markCelebrated` は `celebrated_at` が NULL でキーが合う行だけを更新して返す。2 回目は空 |
 | `countVocabularyReviewsSince` は `since` より後の `created_at` を数え、`since` が null なら `studyDate` の日の行を数える。他のユーザーは数えない |
 | `findVocabularyReviewId` は `(user_id, client_review_id)` で引き、無ければ null |
+| `vocabulary-repository.test.ts` の `summarize`：`tx` を渡すと、同じトランザクションで保存した答えのカードが新しい単語から外れる |
+| `learning-record-repository.test.ts` の `findPathCompletions`：そのユーザーの埋まったマスのキーと時刻だけを返す |
 
 #### `apps/api/test/controller/`（足す）
 
 | ファイル | テスト |
 | --- | --- |
-| `path/get.test.ts`（新規） | 新しいユーザー → 準備運動の 5 マス、最初が現在地、演出待ちなし。読解を提出した後 → 1 マス目が完了・演出待ち・`target.passage_id` が解いた問題。トークンなし → 401 |
+| `path/get.test.ts`（新規） | 新しいユーザー → 準備運動の 5 マス、最初が現在地、演出待ちなし。読解を提出した後 → 1 マス目が完了・演出待ち・`target.passage_id` が解いた問題。全部完了。過去の提出（fixture で入れた提出済みの挑戦）では埋まらない。挑戦を消すと `passage_id` が null で完了のまま。定義に無いキーは出さない。トークンなし → 401 |
 | `path/celebrate.test.ts`（新規） | 204 で `celebrated_at` が入り、`GET` の演出待ちから消える。**同じキーを 2 回送っても 204 で、`celebrated_at` が 1 回目の時刻のまま（E4）**。知らないキー → 204。空の配列・51 個 → 400 |
-| `attempt/submit.test.ts` | 提出で `warmup.reading-1` が埋まり、`rewards.path.completed_tile` が出る。**同じ挑戦を 2 回提出しても完了の行は 1 つ（E4）**。2 問目の提出（現在地が単語のマス）ではマスが埋まらない |
-| `vocabulary/review.test.ts` | 現在地が単語のマスで 10 枚答えると 10 枚目のレスポンスにだけ `completed_tile`。**同じ `client_review_id` の再送で 2 つ目が埋まらない（E4）** |
+| `attempt/submit.test.ts` | 提出で `warmup.reading-1` が埋まり、`rewards.path.completed_tile` が出る。**同じ挑戦を 2 回提出しても完了の行は 1 つ（E4。同時の 2 回も）**。2 問目の提出（現在地が単語のマス）ではマスが埋まらない。最後のマスの提出で `unit_completed` の 20 と stats の累計。今日の分が 0 枚（下書きの問題で調べた単語なし）なら単語のマスも同じ時刻で埋まる。マスの書き込みだけが落ちる Repository を渡すと 500 で、挑戦は挑戦中のまま・回答も残らない（巻き戻し） |
+| `vocabulary/review.test.ts` | 現在地が単語のマスで 10 枚答えると 10 枚目のレスポンスにだけ `completed_tile`。今日の分（3 語）を全部答えた 3 枚目で埋まる。**同じ `client_review_id` の再送で 2 つ目が埋まらない（E4）**。単語のマスが現在地になる前の答えは数えない |
+| `attempt/detail.test.ts` | 提出済みの結果の `rewards.path`（API で提出したものは `warmup.reading-1`、fixture で入れた過去の提出は null） |
 | `user/stats.test.ts` | 準備運動の 5 マスを埋めた（行を入れた）ユーザーの `xp.total` に 20 が入る |
 
 #### cascade とアカウントの削除
@@ -1667,7 +1771,7 @@ migration は空の DB（`docker compose` の DB を作り直して `db:migrate`
 | 正常（単語で 1 マス） | bob。続けて単語帳の 1 回分を最後まで | `GET /api/path` | 10 枚目か今日の分の最後の答えで `warmup.vocabulary-1` が埋まる |
 | 正常（演出を見た） | bob | `POST /api/path/celebrations` に演出待ちのキー | 204。`GET` の演出待ちが空 |
 | 境界（二重の提出） | bob | 同じ挑戦の submit を 2 回 | `learning_path_completions` テーブルの bob の行が増えない |
-| 境界（過去の記録） | alice（seed で提出済みの挑戦がある） | `GET /api/path` | 何も埋まっていない（過去の提出で埋めない） |
+| 境界（過去の記録） | alice。dev の DB の alice に提出済みの挑戦が無ければ、昨日の提出済みの挑戦を SQL で入れる | `GET /api/path` | 何も埋まっていない（過去の提出で埋めない） |
 | 境界（ユニットの完了） | bob。5 マスを全部埋める（SQL で 4 行入れて最後を web で解く） | 最後の提出の結果と stats | `is_unit_completed` が true、内訳に `unit_completed` の 20、`xp.total` に 20 が入る。パスは `is_completed` が true |
 | 境界（ソースの削除） | bob。admin で解いた問題のソースを削除 | `GET /api/path` | 1 マス目は完了のまま、`target.passage_id` が null |
 | mobile | ― | `pnpm --filter mobile typecheck`、mobile の結果画面と単語帳 | 今のまま |

@@ -438,7 +438,7 @@ flowchart TB
 | `PATH_TILE_KINDS` | `packages/domain/src/const/learning-path.ts` | `["grammar_section", "grammar_test", "reading", "vocabulary"]`。文法の 2 つは M3-7 で使う。DB の CHECK と `z.enum` の元 |
 | `PATH_TILE_STATES` | 同上 | `["completed", "current", "locked", "stranded", "upcoming"]`。`locked`・`stranded` は M2 では返さないが、後で enum を変えないように最初から入れる |
 | `LEARNING_PATH_UNITS` | 同上 | ユニットの定義の配列。M2 は準備運動の 1 つ |
-| `VOCABULARY_TILE_REVIEW_COUNT` | 同上 | 単語のマスを埋める枚数（10） |
+| `VOCABULARY_TILE_REVIEW_COUNT` | 同上 | 単語のマスを埋める枚数（単語帳の 1 回分の `VOCABULARY_SESSION_SIZE` と同じ 10） |
 | `PathUnitDefinition` / `PathTileDefinition` | `packages/domain/src/types/learning-path.ts` | ユニット：`key`・`title`・`description`・`tiles`。マス：`key`・`kind`・`title`・`minutes`・（文法のマスは `sectionKey` / `chapterKey`）。ユニットの求めるプラン（`requiredPlan`）は M5-4 で足す（M2-2 を M2-3 のプランに依存させないため） |
 
 - `LEARNING_PATH_UNITS` は `const/` に `as const` の値として置き、型（`types/`）は構造で合わせる。domain の依存の向き（`rules → types → const`）で、`const` から `types` を import できないため
