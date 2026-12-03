@@ -78,7 +78,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 
 ### ESM 専用の依存（require(esm)）
 
-`@repo/content-extractor` が使う unified / remark / rehype は ESM 専用で配布されていて、実行時は Node の `require(esm)` で読む。**Node 20.19 以上が必要**（Dockerfile は `node:20-slim`。詳細は [`packages/content-extractor`](../../packages/content-extractor/README.md#esm-専用の依存requireesm)）。
+`@repo/content-extractor` が使う unified / remark / rehype は ESM 専用で配布されていて、実行時は Node の `require(esm)` で読む。**Node 20.19 以上 / 22.13 以上が必要**（Dockerfile は `node:20-slim`。詳細は [`packages/content-extractor`](../../packages/content-extractor/README.md#esm-専用の依存requireesm)）。
 
 - ビルド後に読めるかの確認: `pnpm build && node -e "require('./dist/service/collection/collect-source-by-id')"`
 
