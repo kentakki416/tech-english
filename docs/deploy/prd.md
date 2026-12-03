@@ -301,6 +301,7 @@ Vercel → Add New → Project → リポジトリを import し、以下を設�
 
 > ⚠️ **dotenvx の罠**: web の `build` スクリプトが `dotenvx run -f .env.local -- next build` 形式の場合、`.env.local` は gitignore で Vercel に無いため**そのままだとビルドが落ちる**。さらに `next build` は依存パッケージ（`@repo/*`）を自前でビルドしない。
 > → Build Command を上書きして **dotenvx を回避しつつ依存パッケージを先にビルド**する。`--filter="web^..."` は web 自身を除いた依存（`@repo/api-schema` と、それが読む `@repo/domain` など）を選び、turbo.json の `dependsOn: ["^build"]` で依存の順にビルドする（[落とし穴 5](#落とし穴-5-dockerfile-の-build-は-turbo-run-build-を使う) と同じ理由）。web の依存が増えても Build Command は変えなくてよい。
+> → Vercel のビルドログに turbo の「the following environment variables are missing from "turbo.json"」の警告が出るが、無視してよい。依存のビルド（`tsc`）は環境変数を読まず、`next build` は turbo の外で Vercel の環境変数をそのまま受け取るため。警告を止めるなら Vercel の環境変数に `TURBO_PLATFORM_ENV_DISABLED=true` を足す。
 
 ### 9-2. 環境変数（Production スコープ）
 
