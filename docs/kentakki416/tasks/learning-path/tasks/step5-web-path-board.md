@@ -54,7 +54,7 @@
 | `apps/web/src/components/features/path/PathBoardUnavailable.tsx`（新規） | ボードを読み込めなかったとき |
 | `apps/web/src/components/features/path/use-element-width.ts`（新規） | ボードの幅を測る hook |
 | `apps/web/src/components/features/home/BoardPlaceholder.tsx` | 消す |
-| `apps/web/src/components/ui/Lumi.tsx` | ポーズ `sleepy` と `isEager` を足す |
+| `apps/web/src/components/ui/Lumi.tsx` | ポーズ `sleepy` を足す（`isEager` は M1-8 で足してある） |
 | `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に `sleepy` を足す。ポーズの一覧は `satisfies Record<LumiPose, true>` で作ってあり、`LumiPose` にポーズを足すとこのテストに足すまで型エラーになる（足したポーズの SVG の `id` の頭と gzip 後の重さも同じテストが確かめる。M2-6・M2-7・M2-10 も同じ） |
 | `apps/web/public/characters/lumi/lumi-sleepy.svg`（新規） | 試作の `lumi-sleepy.svg`（`id` を直す） |
 | `apps/web/src/app/globals.css` | ユニットの帯・吹き出し・ルミの影の色とマスの影のトークンを足す |
@@ -435,6 +435,8 @@ export const shouldLumiSleep = ({ hasStudiedToday, hour }: { hasStudiedToday: bo
 
 ### `apps/web/src/components/ui/Lumi.tsx`
 
+ポーズの名前と URL に `sleepy` を足す。`isEager`（遅らせずに読む）は M1-8 で足してあり、現在地のルミは `isEager` で置く（ボードの現在地はファーストビューにあるため）。
+
 ```tsx
 export type LumiPose = "idle" | "read" | "sleepy" | "think"
 
@@ -443,35 +445,6 @@ const LUMI_SRC: Record<LumiPose, string> = {
   read: "/characters/lumi/lumi-read.svg",
   sleepy: "/characters/lumi/lumi-sleepy.svg",
   think: "/characters/lumi/lumi-think.svg",
-}
-
-export function Lumi({
-  alt = "",
-  className = "",
-  isEager = false,
-  isFloating = false,
-  pose,
-  size,
-}: {
-  alt?: string
-  className?: string
-  isEager?: boolean
-  isFloating?: boolean
-  pose: LumiPose
-  size: number
-}) {
-  return (
-    <Image
-      unoptimized
-      alt={alt}
-      className={`shrink-0 select-none ${isFloating ? "motion-safe:animate-bob" : ""} ${className}`}
-      draggable={false}
-      height={size}
-      loading={isEager ? "eager" : "lazy"}
-      src={LUMI_SRC[pose]}
-      width={size}
-    />
-  )
 }
 ```
 
