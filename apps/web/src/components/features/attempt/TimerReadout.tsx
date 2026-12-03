@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react"
+
 import { formatSeconds } from "@/libs/format"
 
 import { determineTimerPhase, type TimerPhase } from "./timer-phase"
@@ -31,6 +33,16 @@ export function TimerReadout({
 }) {
   const phase = determineTimerPhase(remainingSeconds, timeLimitSeconds)
   const isOvertime = phase === "overtime"
+  const isWarning = phase === "warning"
+  const statusRef = useRef<HTMLSpanElement>(null)
+
+  /**
+   * 読み上げは、すでにある領域の中身が変わったときにだけ起きる。再開して最初から残りわずかのときも知らせるよう、領域を空で作ってから描いた後に文を入れる
+   */
+  useEffect(() => {
+    if (statusRef.current) statusRef.current.textContent = isWarning ? "残り時間がわずかです" : ""
+  }, [isWarning])
+
   return (
     <>
       <div aria-live="off" className={`flex items-baseline gap-1.5 tabular-nums ${PHASE_TEXT_CLASS[phase]}`} role="timer">
@@ -42,7 +54,7 @@ export function TimerReadout({
       {/**
         * タイマーは毎秒読み上げないよう aria-live を切っているので、残りわずかになったことだけを別に 1 回知らせる
         */}
-      <span className="sr-only" role="status">{phase === "warning" ? "残り時間がわずかです" : ""}</span>
+      <span className="sr-only" ref={statusRef} role="status" />
     </>
   )
 }

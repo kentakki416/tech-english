@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import { renderToStaticMarkup } from "react-dom/server"
 
 import { TimerReadout } from "@/components/features/attempt/TimerReadout"
 
@@ -15,6 +16,21 @@ describe("TimerReadout", () => {
       render(<TimerReadout isPending={false} remainingSeconds={39} timeLimitSeconds={360} />)
 
       expect(screen.getByRole("timer").textContent).toBe("残りわずか0:39")
+      expect(screen.getByRole("status").textContent).toBe("残り時間がわずかです")
+    })
+
+    it("最初から残りわずかで描くときも、知らせの領域は空で作り、描いた後に文を入れる", () => {
+      const html = renderToStaticMarkup(<TimerReadout isPending={false} remainingSeconds={39} timeLimitSeconds={360} />)
+
+      expect(html).toContain("<span class=\"sr-only\" role=\"status\"></span>")
+    })
+
+    it("通常から残りわずかに変わったら、知らせの領域に文を入れる", () => {
+      const { rerender } = render(<TimerReadout isPending={false} remainingSeconds={73} timeLimitSeconds={360} />)
+      expect(screen.getByRole("status").textContent).toBe("")
+
+      rerender(<TimerReadout isPending={false} remainingSeconds={72} timeLimitSeconds={360} />)
+
       expect(screen.getByRole("status").textContent).toBe("残り時間がわずかです")
     })
 
