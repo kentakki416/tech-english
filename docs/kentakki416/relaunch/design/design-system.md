@@ -230,7 +230,7 @@ WCAG 2.x の式で計算した（[計算に使った値](#色のトークン)）
 
 | トークン | 値 | 使う場所 |
 |---|---|---|
-| `ink-primary`（旧 `ink-amber`） | `#4b660a` | 紙の上の強調（品詞の枠、出典の強調）。`paper` の上で 5.38:1 |
+| `ink-primary`（旧 `ink-amber`） | `#4b660a` | 紙の上の強調（品詞の枠、出典の強調）。`paper` の上で 5.39:1 |
 | `marker` | `rgb(203 233 84 / 0.45)` | 紙の上の単語の印。`linear-gradient` で文字の高さの 12〜92% だけ塗り、蛍光ペンで引いた形にする |
 
 ## 書体
@@ -381,9 +381,9 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 
 ## @theme に貼る CSS
 
-`apps/web/src/app/globals.css` の先頭から `@theme { ... }` の終わりまでを、次に置き換える。`--font-rubik` はルートレイアウトの next/font で定義する（Rubik を足す）。`.app-backdrop` は後ろの「背景」の CSS に置き換える。
+`apps/web/src/app/globals.css` の先頭から `@theme { ... }` の終わりまでの写し。2026-12-04 の main と 1 行ずつ突き合わせ、まだ main に入っていない `--color-shine`（#165。D26 (2)）も足してある。`--font-rubik` はルートレイアウトの next/font で定義する。`.app-backdrop` は後ろの「背景」の CSS。
 
-表に足した `on-select`・`on-correct`・`on-wrong`・`shadow-glow-primary-sm`・`shadow-glow-primary-md` と、光を `color-mix` で書く形は、このブロックには入れていない。M1-2 は「このブロックを貼ってから足す」手順で、完了条件もこのブロックとの差分（足した 3 つの色だけが出る）で確かめるので、ここに入れると二重になる。
+`globals.css` のトークンを足す・値を変える PR がマージされたら、上の表とこのブロックも直す。ずれていたら `globals.css` を正にする。
 
 ```css
 @import "tailwindcss";
@@ -432,6 +432,7 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
   --color-primary-wash: rgb(203 233 84 / 0.14);
   --color-on-primary: #1c2605;
   --color-focus: #e3f887;
+  --color-shine: rgb(255 255 255 / 0.45);
 
   /**
    * 提出前に選んだ状態。正解の青緑と、進捗の黄緑のどちらとも紛れないように藤色にする
@@ -439,13 +440,16 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
   --color-select: #9ca1f8;
   --color-select-deep: #5b5cb7;
   --color-select-wash: rgb(156 161 248 / 0.14);
+  --color-on-select: #15163a;
 
   --color-correct: #5addc7;
   --color-correct-deep: #148d7f;
   --color-correct-wash: rgb(90 221 199 / 0.14);
+  --color-on-correct: #062a24;
   --color-wrong: #f17264;
   --color-wrong-deep: #a43b36;
   --color-wrong-wash: rgb(241 114 100 / 0.14);
+  --color-on-wrong: #2a0b08;
   --color-warning: #f9bb51;
 
   /**
@@ -498,7 +502,9 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
   --shadow-lip-neutral: 0 4px 0 var(--color-line-strong);
   --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
   --shadow-float: 0 24px 48px -16px rgb(0 0 0 / 0.7);
-  --shadow-glow-primary: 0 0 30px 2px rgb(203 233 84 / 0.28);
+  --shadow-glow-primary: 0 0 30px 2px color-mix(in srgb, var(--color-primary) 28%, transparent);
+  --shadow-glow-primary-sm: 0 0 10px color-mix(in srgb, var(--color-primary) 60%, transparent);
+  --shadow-glow-primary-md: 0 0 18px color-mix(in srgb, var(--color-primary) 80%, transparent);
 
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -575,20 +581,20 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
   @keyframes highlight-glow {
     0%,
     100% {
-      box-shadow: 0 0 0 0 rgb(203 233 84 / 0);
+      box-shadow: 0 0 0 0 transparent;
     }
     50% {
-      box-shadow: 0 0 12px 2px rgb(203 233 84 / 0.55);
+      box-shadow: 0 0 12px 2px color-mix(in srgb, var(--color-primary) 55%, transparent);
     }
   }
 
   @keyframes highlight-glow-inset {
     0%,
     100% {
-      box-shadow: inset 0 0 0 0 rgb(203 233 84 / 0);
+      box-shadow: inset 0 0 0 0 transparent;
     }
     50% {
-      box-shadow: inset 0 0 6px 2px rgb(203 233 84 / 0.75);
+      box-shadow: inset 0 0 6px 2px color-mix(in srgb, var(--color-primary) 75%, transparent);
     }
   }
 

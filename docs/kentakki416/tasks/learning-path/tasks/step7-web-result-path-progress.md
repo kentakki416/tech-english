@@ -71,7 +71,7 @@
 | step2（M2-2） | `rewards.path.completed_tile`（提出・答えでマスが埋まる） | 前提 |
 | step1（M2-1） | `rewards.streak`（`current`・`is_first_of_day`） | 前提 |
 | step6（M2-6） | ジャンプの演出 | 無くてもよい（並行）。無いときは「ボードに戻る」でボードに戻り、マスの色が変わっているだけ |
-| デザイナの素材 | `lumi-cheer.svg`・`lumi-oops.svg`・`lumi-celebrate.svg`（README の未決 8） | 届くまでは代わりのポーズ（下の表）。届いたら `Lumi.tsx` の対応を変えるだけの PR |
+| デザイナの素材 | `lumi-cheer.svg`・`lumi-oops.svg`・`lumi-celebrate.svg`（README の未決 8） | 試作にそろった（試作の `docs/kentakki416/relaunch/design/prototypes/character/` から写す。M1-8 と同じ手順）。`public/` に無いものだけ、この step で置く |
 
 ## 処理フロー
 
@@ -120,7 +120,7 @@ flowchart TB
 - **主要ボタンは 1 画面に 1 つ**（C1）。マスを埋めたときだけ「ボードに戻る」を主要にし、「次の問題を解く」は副ボタンに下げる。マスを埋めたのにボードに戻らないと、ジャンプの演出（ホームに戻ったときだけ出る）を見る機会が遅れるため。埋めなかったときは今の主要ボタンのまま（M1-3 の形）
 - **PC の上部バーの「ホームへ」**（M1-7 で「マイページへ」から変えた控えめのボタン）は、「ボードに戻る」と行き先が同じなので、マスを埋めたときは出さない
 - **ルミの反応は正答の割合で決める**（character.md）。全問正解 `celebrate`、半分以上 `cheer`、半分未満 `oops`。文は責めない言葉にする（「不正解」「WRONG」を使わない）。表情に意味があるので `alt` を付ける（M1-8 の「飾りのときは空」の例外）
-- **ポーズの SVG が届くまでは代わりの SVG を出す**（README の未決 8）。`Lumi` のポーズの名前（`celebrate`・`cheer`・`oops`）は先に入れ、ファイルだけを `celebrate` → `lumi-jump.svg`、`cheer` → `lumi-idle.svg`、`oops` → `lumi-think.svg` にしておく。届いたら `LUMI_SRC` の 3 行を変える PR だけで済む。`lumi-jump.svg` が `public/` に無ければ（step6 より先にマージするとき）、M1-8 と同じ手順で試作から置く
+- **ポーズの SVG は試作にそろっている**（README の未決 8）。`Lumi` のポーズ `celebrate`・`cheer`・`oops` を足し、`lumi-celebrate.svg`・`lumi-cheer.svg`・`lumi-oops.svg` を試作から `public/characters/lumi/` に置く。`lumi-jump.svg` が `public/` に無ければ（step6 より先にマージするとき）、M1-8 と同じ手順で試作から置く
 - **連続日数はその日の最初の学習だけ**出す（分析の提言の「1 日 1 回は中くらい、毎回は小さく」）。2 回目以降の完了で毎回出すと、すぐに飛ばされる表示になる。明かりの点は `motion-safe:animate-lamp-on` で灯り、reduced motion では最初から灯った状態
 - **ふりかえりのマスは「最初に埋まったマス」**。1 回分（最大 10 枚）で埋まる単語のマスは 1 つ（10 枚目か今日の分の最後の 1 枚）。どの答えで埋まったかは答えの保存の順で変わるので、答えの並びの中で最初に見つかったものを使う
 - **ふりかえりのボタンを、まだの単語の一覧の上に移す**。ルミ・XP・マスの区画が増えて、今の位置（一覧の下）では 375×667 のファーストビューに主要ボタンが入らない（C1）。保存に失敗したときの「もう一度送る」の帯は、ボタンの上に残す
@@ -250,10 +250,10 @@ export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[])
 export type LumiPose = "celebrate" | "cheer" | "idle" | "oops" | "read" | "think"
 
 const LUMI_SRC: Record<LumiPose, string> = {
-  celebrate: "/characters/lumi/lumi-jump.svg",
-  cheer: "/characters/lumi/lumi-idle.svg",
+  celebrate: "/characters/lumi/lumi-celebrate.svg",
+  cheer: "/characters/lumi/lumi-cheer.svg",
   idle: "/characters/lumi/lumi-idle.svg",
-  oops: "/characters/lumi/lumi-think.svg",
+  oops: "/characters/lumi/lumi-oops.svg",
   read: "/characters/lumi/lumi-read.svg",
   think: "/characters/lumi/lumi-think.svg",
 }
@@ -688,5 +688,5 @@ WHERE email = 'alice@dev.local';
 
 - **step6（M2-6 ジャンプ）**: 「ボードに戻る」で `/` を開くと、`GET /api/path` の演出待ちにこのマスが入っていてジャンプが出る（この step は何も渡さない。演出待ちはサーバーが覚える）
 - **step10（M2-10 救済と節目）**: `PathProgressNote` の連続日数の行に、救済が効いた日・救済が増えたことの 1 行を足す。`summarizeSessionStreak` に救済と節目の値を足す。結果とふりかえりに節目のお祝いを重ねる
-- **デザイナの素材が届いたとき**: `Lumi.tsx` の `celebrate`・`cheer`・`oops` を `lumi-celebrate.svg`・`lumi-cheer.svg`・`lumi-oops.svg` にする PR（README の未決 8）
+- **ポーズの素材**: 試作にそろったので、差し替えの PR は要らない（README の未決 8）
 - **M3-5（文法の節の完了）**: 節の完了の画面で `LumiReaction`・`PathProgressNote`・`resolveResultReaction` を使い回す（character.md の「節・章末テストの完了：正答率で `cheer` / `oops`」）

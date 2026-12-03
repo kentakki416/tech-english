@@ -59,7 +59,7 @@
 | `apps/web/src/components/features/learning-reward/PathProgressNote.tsx` | 連続日数の行に救済・節目の 1 行 |
 | `apps/web/src/features/vocabulary/session-rewards.ts` | `summarizeSessionStreak` を `summarizeStreakRewards` に置き換える |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx`・`vocabulary/SessionReview.tsx`・`VocabularySession.tsx`・`apps/web/src/app/vocabulary/session/page.tsx` | 1 行とお祝い。ふりかえりに `today` を渡す |
-| `apps/web/src/components/ui/Lumi.tsx` | ポーズ `proud`（SVG が届くまでは `lumi-jump.svg`） |
+| `apps/web/src/components/ui/Lumi.tsx` | ポーズ `proud`（`lumi-proud.svg`） |
 | `apps/web/test/features/streak/streak-rescue.test.ts`・`streak-rewards.test.ts`（新規）・`apps/web/test/features/vocabulary/session-rewards.test.ts` | テスト |
 | `docs/screenshots/web-streak-rescue-milestones/` | before / after と動画 |
 
@@ -80,7 +80,7 @@
 | step7（M2-7） | `PathProgressNote`、`session-rewards.ts` の `summarizeSessionStreak` | 前提。この step で置き換える |
 | step6（M2-6） | `components/ui/DotLottiePlayer.tsx`（`src`・`className` を受け、遅れて読み込み、reduced motion と読み込めないときは何も描かない）と紙吹雪の素材 | 前提。`isPlaying` は必須（出している間は true）。紙吹雪の素材のパスは step6 の `PathUnitCelebration.tsx` の `UNIT_CONFETTI_SRC` を import する（同じ値を 2 か所に書かない） |
 | M1-5・M1-7 | `StreakIndicator`・`NavStatus`・`TodayPanel` | 前提 |
-| デザイナの素材 | `lumi-proud.svg`（README の未決 8）、紙吹雪（未決 7） | 届くまでは `proud` を `lumi-jump.svg`。紙吹雪は step6 の代わりの光の粒をそのまま使う |
+| デザイナの素材 | `lumi-proud.svg`（README の未決 8）、紙吹雪（未決 7） | `lumi-proud.svg` は試作にそろった（試作の `docs/kentakki416/relaunch/design/prototypes/character/` から写す。M1-8 と同じ手順）。紙吹雪は step6 の光の粒（`lumi-burst`）をそのまま使う |
 
 ## 処理フロー
 
@@ -451,10 +451,10 @@ export function StreakMilestoneCelebration({ celebrationKey, milestone }: { cele
 
 ### `apps/web/src/components/ui/Lumi.tsx`
 
-`proud` を足す（アルファベット順。SVG が届いたら `lumi-proud.svg` にする）。
+`proud` を足す（アルファベット順）。
 
 ```tsx
-  proud: "/characters/lumi/lumi-jump.svg",
+  proud: "/characters/lumi/lumi-proud.svg",
 ```
 
 `LumiPose` にも `"proud"` を足す。
@@ -949,4 +949,4 @@ RETURNING id;
 - **M6-1（予定の保存）**: 予定の休む日を `recent_days` に出すなら、`StreakPanel` の印に「予定の休み」を足す（藤色の輪。screens.md の週の 7 つの点）。救済の日と見分けられる形にする
 - **M6-3（今週の予定と実績）**: 学習カレンダー（1 年）に救済の日の印を足す。`describeRecentDays` と同じ数え方の読み上げを使う
 - **M6 の週のミッション（README の未決 3）**: ミッションの達成で救済が増えるようにしたら、`describeStreakRewardLines` の「増えた」の文をミッションの文にも対応させる
-- **デザイナの素材が届いたとき**: `Lumi.tsx` の `proud` を `lumi-proud.svg` にする。紙吹雪は step6 の素材の差し替えでこの step も変わる
+- **紙吹雪の素材**: step6 で Lottie の紙吹雪に差し替えたら、この step の節目の重ね画面も同じ部品で変わる

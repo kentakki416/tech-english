@@ -367,6 +367,26 @@ h3 { font-size: 15px; margin: 0 0 12px; color: var(--color-fg-muted); font-weigh
 .empty-state h3 { margin: 0 0 6px; color: var(--color-fg); font-weight: 700; }
 .empty-state .btn { margin-top: 14px; }
 .empty-state.is-dashed { border-style: dashed; border-color: var(--color-line-strong); }
+.reaction { display: grid; justify-items: center; align-content: start; gap: 6px; text-align: center; }
+.reaction h3 { margin: 0; color: var(--color-fg); font-weight: 700; }
+.reaction .note { margin-top: 0; }
+/*
+ * ユニットの完了の紙吹雪の代わりの光の粒（learning-path-motion.md の「紙吹雪の素材が無いあいだ」）。
+ * 粒ごとの行き先・回転・遅れ・大きさ・色を CSS 変数で渡し、キーフレームは 1 つにする
+ */
+.confetti-demo { display: flex; align-items: center; gap: 24px; margin-top: 16px; }
+.confetti-stage { position: relative; flex: none; width: 160px; height: 160px; }
+.confetti-stage img { display: block; }
+.light-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.light-burst i { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); border-radius: 50%; background: var(--color); box-shadow: 0 0 8px 1px var(--color); opacity: 0; animation: lumi-burst 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay) both; }
+.light-burst i.is-strip { width: 4px; height: 11px; margin: -5.5px 0 0 -2px; border-radius: 2px; box-shadow: none; }
+@keyframes lumi-burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.4); }
+  12% { opacity: 1; }
+  55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--turn) * 0.6)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 28px)) rotate(var(--turn)) scale(0.7); }
+}
+@media (max-width: 640px) { .confetti-demo { flex-direction: column; text-align: center; } }
 @media (max-width: 640px) {
   .empty-state { flex-direction: column; text-align: center; }
 }
@@ -467,14 +487,58 @@ h3 { font-size: 15px; margin: 0 0 12px; color: var(--color-fg-muted); font-weigh
     <figure><div class="pedestal"><img src="character/lumi-sleepy.svg" width="180" height="180" alt="ルミ（眠い）"></div><figcaption>眠い sleepy（今日の学習がまだ）</figcaption></figure>
     <figure><div class="pedestal"><img src="character/lumi-read.svg" width="180" height="180" alt="ルミ（本を読む）"></div><figcaption>読む read（空の状態）</figcaption></figure>
     <figure><div class="pedestal"><img src="character/lumi-think.svg" width="180" height="180" alt="ルミ（考える）"></div><figcaption>考える think（絞り込みの結果が 0 件）</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-cheer.svg" width="180" height="180" alt="ルミ（喜ぶ）"></div><figcaption>喜ぶ cheer（結果が半分以上・単語帳の終わり）</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-oops.svg" width="180" height="180" alt="ルミ（惜しい）"></div><figcaption>惜しい oops（結果が半分未満）</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-celebrate.svg" width="180" height="180" alt="ルミ（祝う）"></div><figcaption>祝う celebrate（全問正解・ユニットの完了）</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-proud.svg" width="180" height="180" alt="ルミ（胸を張る）"></div><figcaption>胸を張る proud（連続日数の節目）</figcaption></figure>
     <figure><div class="pedestal on-lime"><img src="character/lumi-idle.svg" width="96" height="96" alt=""></div><figcaption>完了マスの上 96px</figcaption></figure>
     <figure><div class="pedestal on-lime"><img src="character/lumi-think.svg" width="96" height="96" alt=""></div><figcaption>黄緑の上の think</figcaption></figure>
+    <figure><div class="pedestal on-lime"><img src="character/lumi-celebrate.svg" width="96" height="96" alt=""></div><figcaption>黄緑の上の celebrate</figcaption></figure>
+    <figure><div class="pedestal on-lime"><img src="character/lumi-oops.svg" width="96" height="96" alt=""></div><figcaption>黄緑の上の oops</figcaption></figure>
     <figure><div class="pedestal on-paper"><img src="character/lumi-jump.svg" width="96" height="96" alt=""></div><figcaption>紙のカードの上</figcaption></figure>
     <figure><div class="pedestal on-paper"><img src="character/lumi-read.svg" width="96" height="96" alt=""></div><figcaption>紙の上の read</figcaption></figure>
+    <figure><div class="pedestal on-paper"><img src="character/lumi-cheer.svg" width="96" height="96" alt=""></div><figcaption>紙の上の cheer</figcaption></figure>
+    <figure><div class="pedestal on-paper"><img src="character/lumi-proud.svg" width="96" height="96" alt=""></div><figcaption>紙の上の proud</figcaption></figure>
     <figure><div class="pedestal"><img src="character/lumi-idle.svg" width="48" height="48" alt=""></div><figcaption>48px</figcaption></figure>
     <figure><div class="pedestal"><img src="character/lumi-idle.svg" width="32" height="32" alt=""></div><figcaption>32px</figcaption></figure>
     <figure><div class="pedestal"><img src="character/lumi-read.svg" width="32" height="32" alt=""></div><figcaption>read 32px</figcaption></figure>
     <figure><div class="pedestal"><img src="character/lumi-think.svg" width="32" height="32" alt=""></div><figcaption>think 32px</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-cheer.svg" width="32" height="32" alt=""></div><figcaption>cheer 32px</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-oops.svg" width="32" height="32" alt=""></div><figcaption>oops 32px</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-celebrate.svg" width="32" height="32" alt=""></div><figcaption>celebrate 32px</figcaption></figure>
+    <figure><div class="pedestal"><img src="character/lumi-proud.svg" width="32" height="32" alt=""></div><figcaption>proud 32px</figcaption></figure>
+  </div>
+
+  <div class="grid cols-4" style="margin-top: 16px">
+    <div class="card reaction">
+      <img src="character/lumi-celebrate.svg" width="120" height="120" alt="全問正解して跳ねて喜ぶルミ">
+      <h3>全問正解です</h3>
+      <p class="note">結果画面：全問正解</p>
+    </div>
+    <div class="card reaction">
+      <img src="character/lumi-cheer.svg" width="120" height="120" alt="よく読めて両腕を上げて喜ぶルミ">
+      <h3>よく読めました</h3>
+      <p class="note">結果画面：半分以上。単語帳の終わりも同じポーズ</p>
+    </div>
+    <div class="card reaction">
+      <img src="character/lumi-oops.svg" width="120" height="120" alt="頭に手を当てて考えるルミ">
+      <h3>根拠の文を見直してみましょう</h3>
+      <p class="note">結果画面：半分未満。責めない文と組む</p>
+    </div>
+    <div class="card reaction">
+      <img src="character/lumi-proud.svg" width="120" height="120" alt="連続日数の節目に胸を張るルミ">
+      <h3><span class="big-number">7</span> 日連続で学習しました</h3>
+      <p class="note">連続日数の節目（7・30・100・365 日）</p>
+    </div>
+  </div>
+
+  <div class="card confetti-demo">
+    <div class="confetti-stage" id="confetti-stage"><img src="character/lumi-celebrate.svg" width="160" height="160" alt="ユニットを終えて祝うルミ"></div>
+    <div>
+      <h3>紙吹雪の素材が無いあいだの光の粒</h3>
+      <p class="note">黄緑の光 9・白の光 3・藤色の紙片 6 の 18 粒を、ルミの中心から 1 秒で広げる。「動きを減らす」がオンなら出さない</p>
+      <button class="btn btn-secondary btn-sm" type="button" id="confetti-replay">光の粒を出す</button>
+    </div>
   </div>
 
   <div class="grid cols-2" style="margin-top: 16px">
@@ -922,6 +986,29 @@ board.addEventListener("click", () => {
   if (!busy) return;
   board.getAnimations({ subtree: true }).forEach((x) => { if (x.effect?.getComputedTiming().iterations !== Infinity) x.finish(); });
 });
+function playLightBurst(stage) {
+  stage.querySelector(".light-burst")?.remove();
+  if (isReduced()) return;
+  const burst = document.createElement("div");
+  burst.className = "light-burst";
+  for (let i = 0; i < 18; i += 1) {
+    const angle = (10 + 20 * i) * (Math.PI / 180);
+    const r = [84, 108, 96][i % 3];
+    const isStrip = i % 3 === 2;
+    const p = document.createElement("i");
+    if (isStrip) p.className = "is-strip";
+    p.style.setProperty("--x", `${(Math.sin(angle) * r).toFixed(1)}px`);
+    p.style.setProperty("--y", `${(-Math.cos(angle) * r).toFixed(1)}px`);
+    p.style.setProperty("--turn", `${i % 2 === 0 ? 180 : -180}deg`);
+    p.style.setProperty("--delay", `${(i % 3) * 40}ms`);
+    p.style.setProperty("--size", `${i % 2 === 0 ? 8 : 6}px`);
+    p.style.setProperty("--color", isStrip ? "var(--color-select)" : i % 6 === 4 ? "#ffffff" : "var(--color-primary)");
+    burst.appendChild(p);
+  }
+  stage.appendChild(burst);
+}
+
+document.getElementById("confetti-replay").addEventListener("click", () => playLightBurst(document.getElementById("confetti-stage")));
 document.getElementById("advance").addEventListener("click", advance);
 document.getElementById("reset").addEventListener("click", () => { if (!busy) buildBoard(); });
 buildBoard();

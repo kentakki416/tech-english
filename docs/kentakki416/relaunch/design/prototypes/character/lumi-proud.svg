@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="lumi-proud-title">
+  <title id="lumi-proud-title">ルミ（胸を張る）</title>
+  <defs>
+    <radialGradient id="lumi-proud-head" cx="0.34" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#d3d6ff"/>
+      <stop offset="0.38" stop-color="#9da1f7"/>
+      <stop offset="0.78" stop-color="#6b6ee0"/>
+      <stop offset="1" stop-color="#4845a5"/>
+    </radialGradient>
+    <radialGradient id="lumi-proud-body" cx="0.36" cy="0.22" r="0.85">
+      <stop offset="0" stop-color="#b9bdfd"/>
+      <stop offset="0.5" stop-color="#7a7ee6"/>
+      <stop offset="1" stop-color="#3d3a94"/>
+    </radialGradient>
+    <radialGradient id="lumi-proud-belly" cx="0.4" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9ccf7"/>
+    </radialGradient>
+    <!-- 節目の明かり：芯を白に近づけ、光を大きくする -->
+    <radialGradient id="lumi-proud-lantern" cx="0.38" cy="0.32" r="0.72">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.4" stop-color="#f1ffc0"/>
+      <stop offset="0.76" stop-color="#d6f56a"/>
+      <stop offset="1" stop-color="#94b52c"/>
+    </radialGradient>
+    <radialGradient id="lumi-proud-halo">
+      <stop offset="0" stop-color="#e3f887" stop-opacity="0.85"/>
+      <stop offset="0.45" stop-color="#cbe954" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#cbe954" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lumi-proud-tip">
+      <stop offset="0" stop-color="#fbffe6"/>
+      <stop offset="0.6" stop-color="#e3f887"/>
+      <stop offset="1" stop-color="#9cc22a"/>
+    </radialGradient>
+    <linearGradient id="lumi-proud-wing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#b1b7fd" stop-opacity="0.25"/>
+    </linearGradient>
+    <filter id="lumi-proud-blur3" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <filter id="lumi-proud-blur1" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.2"/>
+    </filter>
+  </defs>
+
+  <circle cx="167" cy="180" r="70" fill="url(#lumi-proud-halo)"/>
+
+  <!-- 明かりから出る光の筋。連続日数を炎で表さないので、炎に見えない短い直線にする -->
+  <g fill="none" stroke="#e3f887" stroke-width="3.5" stroke-linecap="round" opacity="0.85">
+    <path d="M173 143 l2 -10"/>
+    <path d="M193 154 l8 -6"/>
+    <path d="M204 177 l10 0"/>
+    <path d="M199 201 l8 5"/>
+  </g>
+
+  <g stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.5">
+    <ellipse cx="78" cy="134" rx="20" ry="34" fill="url(#lumi-proud-wing)" transform="rotate(-38 78 134)"/>
+    <path d="M85 122 Q76 136 66 146" fill="none" stroke-opacity="0.45"/>
+    <ellipse cx="160" cy="130" rx="20" ry="34" fill="url(#lumi-proud-wing)" transform="rotate(36 160 130)"/>
+    <path d="M154 118 Q163 132 172 142" fill="none" stroke-opacity="0.45"/>
+  </g>
+
+  <circle cx="166" cy="182" r="31" fill="url(#lumi-proud-lantern)"/>
+  <path d="M142 171 Q166 163 190 171" fill="none" stroke="#94b52c" stroke-opacity="0.3" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M139 187 Q166 179 193 187" fill="none" stroke="#94b52c" stroke-opacity="0.25" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="158" cy="166" rx="10" ry="5.5" fill="#ffffff" opacity="0.85" transform="rotate(-20 158 166)"/>
+
+  <ellipse cx="101" cy="206" rx="12.5" ry="7.5" fill="#35328a"/>
+  <ellipse cx="136" cy="207" rx="12.5" ry="7.5" fill="#35328a"/>
+  <ellipse cx="98" cy="203" rx="5" ry="2.2" fill="#ffffff" opacity="0.25"/>
+  <ellipse cx="133" cy="204" rx="5" ry="2.2" fill="#ffffff" opacity="0.25"/>
+
+  <!-- 胸を張る：体とお腹を少し大きくする -->
+  <ellipse cx="118" cy="170" rx="38" ry="35" fill="url(#lumi-proud-body)"/>
+  <ellipse cx="115" cy="177" rx="23" ry="21" fill="url(#lumi-proud-belly)" opacity="0.95"/>
+  <path d="M151 166 A38 35 0 0 1 139 198" fill="none" stroke="#f1ffc0" stroke-width="3" stroke-opacity="0.65" filter="url(#lumi-proud-blur1)"/>
+
+  <!-- 腰に手を当てる：ひじを外に張り、手先を体の脇に付ける -->
+  <ellipse cx="80" cy="177" rx="8.5" ry="13.5" fill="url(#lumi-proud-body)" transform="rotate(-38 80 177)"/>
+  <ellipse cx="156" cy="177" rx="8.5" ry="13.5" fill="url(#lumi-proud-body)" transform="rotate(38 156 177)"/>
+
+  <path d="M104 58 C101 40 93 29 82 23" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M138 56 C141 38 149 29 160 23" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="81" cy="22" r="12" fill="#cbe954" opacity="0.4" filter="url(#lumi-proud-blur3)"/>
+  <circle cx="161" cy="22" r="12" fill="#cbe954" opacity="0.4" filter="url(#lumi-proud-blur3)"/>
+  <circle cx="81" cy="22" r="6.5" fill="url(#lumi-proud-tip)"/>
+  <circle cx="161" cy="22" r="6.5" fill="url(#lumi-proud-tip)"/>
+
+  <ellipse cx="120" cy="100" rx="64" ry="56" fill="url(#lumi-proud-head)"/>
+  <path d="M182 110 A64 56 0 0 1 150 150" fill="none" stroke="#f1ffc0" stroke-width="3.5" stroke-opacity="0.6" filter="url(#lumi-proud-blur1)"/>
+  <ellipse cx="90" cy="68" rx="19" ry="9" fill="#ffffff" opacity="0.5" transform="rotate(-24 90 68)"/>
+  <ellipse cx="113" cy="55" rx="5" ry="3" fill="#ffffff" opacity="0.45"/>
+
+  <ellipse cx="82" cy="122" rx="10" ry="6" fill="#ff8fb0" opacity="0.65"/>
+  <ellipse cx="158" cy="122" rx="10" ry="6" fill="#ff8fb0" opacity="0.65"/>
+
+  <!-- 得意な顔：目を細めて閉じ、口を結んで口角を上げる。顔を少し上に寄せてあごを上げて見せる -->
+  <path d="M86 104 Q98 93 110 103" fill="none" stroke="#1d1a45" stroke-width="5" stroke-linecap="round"/>
+  <path d="M130 103 Q142 93 154 104" fill="none" stroke="#1d1a45" stroke-width="5" stroke-linecap="round"/>
+  <path d="M106 121 Q120 133 134 121" fill="none" stroke="#1d1a45" stroke-width="3.8" stroke-linecap="round"/>
+
+  <g fill="#e3f887">
+    <path d="M40 58 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3 z"/>
+    <path d="M204 48 l2.2 6.5 6.5 2.2 -6.5 2.2 -2.2 6.5 -2.2 -6.5 -6.5 -2.2 6.5 -2.2 z"/>
+  </g>
+</svg>

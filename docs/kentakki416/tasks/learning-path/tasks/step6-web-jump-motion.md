@@ -85,7 +85,7 @@ step5 のボードは api の返す状態をそのまま描いている。この
 | --- | --- | --- |
 | step5（M2-5） | `PathBoard`・`PathTile`・`PathConnectors`・`PathLumi`・`PathUnitHeader`・`path-layout.ts`・`path-labels.ts`・`pathApi` | 前提 |
 | step2（M2-2） | `pending_celebration_tile_keys`、`POST /api/path/celebrations`、`acknowledgePathCelebrationsRequestSchema` | 前提 |
-| デザイナの素材 | `lumi-celebrate.svg`（README の未決 8）、`lumi-confetti.lottie`（未決 7） | 間に合わなければ、`celebrate` は `lumi-jump.svg` を指し、紙吹雪はファイルを置かずに光の粒だけで出す。届いたらファイルを置く小さな PR |
+| デザイナの素材 | `lumi-celebrate.svg`（README の未決 8）、`lumi-confetti.lottie`（未決 7） | `lumi-celebrate.svg` は試作にそろった（試作の `docs/kentakki416/relaunch/design/prototypes/character/` から写す。M1-8 と同じ手順）。`lumi-confetti.lottie` は LottieFiles Creator がつながるまで作れないので、それまでは CSS の光の粒（`docs/kentakki416/relaunch/design/learning-path-motion.md` の「紙吹雪の素材が無いあいだ」の `lumi-burst`）を大きく出す。届いたら `.lottie` を置いて差し替える小さな PR |
 | M1-2 | `ease-*`・`animate-tile-light` などのトークン | 前提（演出は JS で動かすので、`globals.css` は触らない） |
 
 ## 処理フロー
@@ -173,7 +173,7 @@ sequenceDiagram
 - **ルミのスプライト**：`idle` と `jump` は足の位置（y = 208）がそろっているので、`src` を差し替えるだけでずれない。差し替えで待たないよう、演出があるときは `react-dom` の `preload` で `jump`（とユニットの完了があれば `celebrate`）を先に読む。演出中は待機の揺れ（`animate-bob`）を止める
 - **dotLottie は紙吹雪だけ**（D10・D17）。`components/ui/DotLottiePlayer.tsx` を `next/dynamic` の `ssr: false` で読み、演出にユニットの完了があるときだけ（再生の前から）置いて WASM と `.lottie` を先に読み始め、祝うときに `play()` する。reduced motion と読み込みの失敗（`loadError`）では何も描かない
 - **WASM は自分で配信する**（リスク L1）。`setWasmUrl("/vendor/dotlottie/dotlottie-player.wasm")` で CDN（jsDelivr / unpkg）に行かないようにする。WASM は `@lottiefiles/dotlottie-react` が使う版の `@lottiefiles/dotlottie-web` から `postinstall` で写す（版を上げたときに写し忘れると描けなくなるので、手で写さない）。生成物なので git に入れない（`.gitignore`）。`proxy.ts` の matcher の除外に `wasm` を足さないと、ログインしていないページで WASM が `/sign-in` へリダイレクトされる
-- **紙吹雪の素材**：`celebration.lottie` はライセンスを確かめていないので使わない（Q2、README の未決 7）。デザイナが作る `lumi-confetti.lottie`（黄緑・藤色・白、240 四方、30KB 以下）を置く。無いうちは `.lottie` の読み込みが失敗して何も出ず、光の粒と帯の光だけになる
+- **紙吹雪の素材**：`celebration.lottie` はライセンスを確かめていないので使わない（Q2、README の未決 7）。デザイナが作る `lumi-confetti.lottie`（黄緑・藤色・白、240 四方、30KB 以下）を置く。無いうちは `.lottie` を読み込まず、CSS の光の粒 `lumi-burst`（18 粒・約 1.08 秒・`transform` と `opacity` だけ・動きを減らす設定では出さない）を紙吹雪の代わりに出す（README の未決 7）
 - **読み上げ**：演出は飾り。演出が終わったら `aria-live="polite"` の領域で「『〜』を完了しました。次は『〜』です。」（ユニットの完了は「ユニット 1『準備運動』を終えました。」を足す）。演出中にフォーカスを動かさない
 
 ## 対応内容
@@ -795,15 +795,17 @@ const LUMI_SRC: Record<LumiPose, string> = {
 export const resolveLumiSrc = (pose: LumiPose): string => LUMI_SRC[pose]
 ```
 
-`Lumi` の `src` は `resolveLumiSrc(pose)` にする。デザイナの `lumi-celebrate.svg` が届くまでは `celebrate` を `/characters/lumi/lumi-jump.svg` にしておき、届いたら値を直す（README の未決 8）。
+`Lumi` の `src` は `resolveLumiSrc(pose)` にする。`lumi-celebrate.svg` は試作にそろっているので、`lumi-jump.svg` と一緒に `public/` に置く（README の未決 8）。
 
 ```bash
 git fetch origin kentakki416
-git show origin/kentakki416:docs/kentakki416/relaunch/design/prototypes/character/lumi-jump.svg > apps/web/public/characters/lumi/lumi-jump.svg
-grep -o 'id="[^"]*"' apps/web/public/characters/lumi/lumi-jump.svg
+for pose in jump celebrate; do
+  git show origin/kentakki416:docs/kentakki416/relaunch/design/prototypes/character/lumi-$pose.svg > apps/web/public/characters/lumi/lumi-$pose.svg
+  grep -o 'id="[^"]*"' apps/web/public/characters/lumi/lumi-$pose.svg
+done
 ```
 
-`id` がすべて `lumi-jump-` で始まることを確かめる（試作は直してある。直っていなければ step5 の `lumi-sleepy.svg` と同じ perl で直す）。
+`id` がすべて `lumi-jump-`・`lumi-celebrate-` で始まることを確かめる（試作は直してある。直っていなければ step5 の `lumi-sleepy.svg` と同じ perl で直す）。
 
 ### `apps/web/src/components/ui/DotLottiePlayer.tsx`（新規）
 
@@ -1559,7 +1561,7 @@ WHERE u.email = 'alice@dev.local' AND t.ord <= :completed_count;
 | 途中で離れる | 01 と同じ | 演出の途中でブラウザの再読み込みのボタンを押す | 再読み込みの後にもう一度演出する |
 | reduced motion | OS の設定をオン | 01 と同じ | ルミが消えて次のマスに現れ、マスは 200ms で黄緑に。紙吹雪・光の粒・揺れが無い |
 | 効果音オフ | 単語帳か解答画面で効果音をオフ | 01 と同じ | 音が鳴らない（C9） |
-| 紙吹雪の素材が無い | `lumi-confetti.lottie` を置かない | ユニットの完了 | 紙吹雪は出ず、コンソールに error が出ない。光の粒と帯は出る |
+| 紙吹雪の素材が無い | `lumi-confetti.lottie` を置かない | ユニットの完了 | `.lottie` を読み込まず、CSS の光の粒 `lumi-burst` が紙吹雪の代わりに出る。コンソールに error が出ない |
 | 読み上げ | VoiceOver | 01 と同じ | 演出の後に「『読解を 1 問』を完了しました。次は『単語帳を 1 回』です。」。演出中にフォーカスが動かない |
 | エラー（記録の失敗） | api を止めてから演出を最後まで見る | 演出の後に api を起こしてホームを開き直す | 画面は崩れず、開き直すともう一度演出する（記録できていないため） |
 

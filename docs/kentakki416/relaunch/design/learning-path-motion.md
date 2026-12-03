@@ -122,9 +122,80 @@ Duolingo の出現の動き（拡大 0.01 → 1.1 → 1 を 300ms）と、ジェ
 
 最後のマス（トロフィー）に着地したら、続けて次を出す。
 
-1. ルミが `celebrate` に変わり、紙吹雪の dotLottie を画面に重ねる（1.2s。位置の決まった動きなので Lottie を使う）。紙吹雪の色は黄緑・藤色・白に絞る。
+1. ルミが `celebrate` に変わり、紙吹雪の dotLottie を画面に重ねる（1.2s。位置の決まった動きなので Lottie を使う）。紙吹雪の色は黄緑・藤色・白に絞る。素材が届くまでは、下の「紙吹雪の素材が無いあいだ」の光の粒を出す。
 2. ユニットの見出しの帯の進捗バーが 100% まで伸び（600ms）、帯の縁が黄緑に光り、「UNIT 1」の横に ✓ が付く。帯の地は藍のまま（黄緑で塗らない。[HTB との距離の取り方](design-system.md#htb-との距離の取り方)）。
 3. 次のユニットの見出しまでスクロールする。
+
+#### 紙吹雪の素材が無いあいだ
+
+自作の紙吹雪（`lumi-confetti.lottie`）は LottieFiles Creator がつながるまで作れない（2026-12-04 にも `mcp__lottie-creator__list_scenes` が「No Creator tab is connected」で止まった）。届くまでは、紙吹雪の代わりに CSS の光の粒を出す。着地の光の粒（6 個・480ms）と同じ作りで、数・距離・時間を大きくしたもの。連続日数の節目（M2-10）の重ね画面でも、同じ部品を `proud` のルミの中心から出す。試作は [`prototypes/index.html`](prototypes/index.html) のキャラクターの節の「光の粒を出す」。
+
+![光の粒の 3 コマ（0.1 秒・0.45 秒・0.8 秒）](prototypes/screenshots/unit-light-burst.png)
+
+| 項目 | 値 |
+|---|---|
+| 数 | 18 粒（光の点 12・紙片 6）。粒に 0〜17 の番号 i を振り、下の値を i から決める（毎回同じ形に広がる） |
+| 出る場所 | ルミのスプライトの中心 |
+| 方向 | 真上から時計回りに 10° + 20° × i。全周に均等に散らす |
+| 距離 | ルミを 160px で出すとき、i mod 3 が 0 / 1 / 2 で 84 / 108 / 96px。ほかの大きさではルミの大きさに比例させる |
+| 形 | i mod 3 = 2 は紙片（4 × 11px、角丸 2px、光らない）。ほかは光の点（i が偶数で直径 8px、奇数で 6px。同じ色の `box-shadow: 0 0 8px 1px` で光らせる） |
+| 色 | 光の点は `primary`（9 粒）、i mod 6 = 4 の 3 粒だけ白。紙片は `select`（藤色、6 粒）。紙吹雪と同じく黄緑・藤色・白に絞る |
+| 回転 | i が偶数で 180°、奇数で -180°（形で回って見えるのは紙片だけ） |
+| 時間 | 1 粒 1000ms、`ease-out-soft`。遅れは i mod 3 × 40ms（0 / 40 / 80ms）。最後の粒が 1080ms で消え、ユニットの完了の 1.2s に収まる |
+| 動かすもの | `transform` と `opacity` だけ |
+| はみ出し | 中心から最大 136px（距離 108px + 落ちる 28px）まで出る。粒の層は親で切らない（`overflow: visible`）。画面の端で切れるのは構わない（飾り） |
+| 動きを減らす設定 | 出さない（ルミの `celebrate` だけ） |
+
+```css
+/**
+ * 粒の行き先（--x / --y）・回転（--turn）・遅れ（--delay）・大きさ（--size）・色（--color）は、粒ごとに style で渡す。
+ * 行き先は、方向 θ と距離 r から --x = r × sin θ、--y = -r × cos θ
+ */
+.light-burst > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 8px 1px var(--color);
+  opacity: 0;
+  animation: lumi-burst 1000ms var(--ease-out-soft) var(--delay) both;
+}
+
+.light-burst > i.is-strip {
+  width: 4px;
+  height: 11px;
+  margin: -5.5px 0 0 -2px;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/**
+ * 広がりきる（55%）までに光り、最後は少し落ちながら消える
+ */
+@keyframes lumi-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+  }
+  12% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translate(var(--x), var(--y)) rotate(calc(var(--turn) * 0.6)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 28px)) rotate(var(--turn)) scale(0.7);
+  }
+}
+```
+
+素材の `lumi-confetti.lottie` が届いたら、光の粒を dotLottie に置き換える。
 
 ## 音
 
@@ -173,7 +244,7 @@ flowchart LR
 | CSS の `@keyframes` | マスの点灯（`animate-tile-light`）、現在地の輪の脈打ち（`animate-ring-pulse`）、待機の揺れ（`animate-bob`）のように、位置に依らない動き | 採る |
 | Web Animations API（`element.animate`） | ルミのジャンプ。始点と終点がマスの並び（画面幅）で変わるので、座標を JS で計算して渡す。終わりを `finished` で待って順に並べられ、`finish()` で飛ばせる | 採る |
 | SVG のスプライトの差し替え | `idle` と `jump` の 2 枚を差し替える。足の位置（y = 208）をそろえてあるので、差し替えてもずれない | 採る |
-| dotLottie | 位置の決まった演出（ユニット完了の紙吹雪、連続日数の節目）。`@lottiefiles/dotlottie-react` は既に依存にある | 一部で採る |
+| dotLottie | 位置の決まった演出（ユニット完了の紙吹雪、連続日数の節目）。`@lottiefiles/dotlottie-react` は既に依存にある。素材が届くまでは CSS の光の粒で代える（[紙吹雪の素材が無いあいだ](#紙吹雪の素材が無いあいだ)） | 一部で採る |
 | Lottie でジャンプ全体を作る | 座標が固定なので、マスの組み合わせ・画面幅ごとにファイルが要る | 採らない |
 | アニメーションのライブラリ（Framer Motion など） | 今の依存に無い。Web Animations API で足りる | 採らない |
 
