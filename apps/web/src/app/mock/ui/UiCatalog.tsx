@@ -108,6 +108,7 @@ export function UiCatalog() {
           <Lumi pose="think" size={120} />
           <Lumi pose="idle" size={96} />
           <Lumi pose="idle" size={48} />
+          <Lumi pose="idle" size={32} />
           <Lumi pose="read" size={32} />
           <Lumi pose="think" size={32} />
         </div>
