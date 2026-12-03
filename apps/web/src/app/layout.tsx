@@ -36,10 +36,11 @@ const plexMono = IBM_Plex_Mono({
 })
 
 /**
- * 数字と見出しの英字の書体
+ * 数字と見出しの英字の書体。本文の書体と帯域を取り合って最初の描画を遅らせないよう preload しない
  */
 const rubik = Rubik({
   display: "swap",
+  preload: false,
   subsets: ["latin"],
   variable: "--font-rubik",
   weight: ["700", "800", "900"],
