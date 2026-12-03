@@ -1,7 +1,7 @@
 # ==============================================================================
 # Stage 1: base - pnpm をインストールしたベースイメージ
 # ==============================================================================
-# Node 20.19 以上: CommonJS でビルドした dist から、@repo/content-extractor が使う ESM 専用の
+# Node 20.19 以上 / 22.13 以上: CommonJS でビルドした dist から、@repo/content-extractor が使う ESM 専用の
 # unified / remark / rehype を require(esm) で読む。runner も同じバージョンにそろえる。
 FROM node:20-slim AS base
 
