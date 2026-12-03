@@ -29,7 +29,7 @@ function InkText({ text }: { text: string }) {
 }
 
 /**
- * 本文の 1 文。単語に蛍光ペンのような琥珀の線を引く。1 文を再生している間は線をゆっくり光らせる（行数で切るところは isGlowInset で内側に）
+ * 本文の 1 文。単語に蛍光ペンのような線を引く。1 文を再生している間は線をゆっくり光らせる（行数で切るところは isGlowInset で内側に）
  */
 export function SentenceText({
   className = "",
@@ -125,7 +125,7 @@ export function PaperCardFront({ card, pronunciation }: { card: MockVocabularyCa
   return (
     <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10 sm:pt-12">
       {card.stage === null && (
-        <span className="absolute top-4 right-4 rotate-2 rounded border border-ink-amber/50 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-ink-amber sm:top-5 sm:right-5">
+        <span className="absolute top-4 right-4 rotate-2 rounded border border-ink-primary/50 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-ink-primary sm:top-5 sm:right-5">
           新しい単語
         </span>
       )}
@@ -168,10 +168,10 @@ export function PaperCardBack({ card, pronunciation }: { card: MockVocabularyCar
             <p key={sense} className="text-[19px] leading-snug font-semibold text-ink [word-break:auto-phrase] sm:text-[22px]">{sense}</p>
           ))}
         </div>
-        {card.noteJa && <p className="mt-3 border-l-2 border-ink-amber/40 pl-3 text-[13px] leading-relaxed text-ink-muted">{card.noteJa}</p>}
+        {card.noteJa && <p className="mt-3 border-l-2 border-ink-primary/40 pl-3 text-[13px] leading-relaxed text-ink-muted">{card.noteJa}</p>}
       </div>
       <p className="mt-4 flex items-center gap-1.5 text-[11px] text-ink-muted">
-        <span className={`size-1.5 rounded-full ${card.meaningSource === "glossary" ? "bg-amber" : "bg-ink-faint"}`} />
+        <span className={`size-1.5 rounded-full ${card.meaningSource === "glossary" ? "bg-primary" : "bg-ink-faint"}`} />
         {card.meaningSource === "glossary" ? "この文での意味" : "英和辞書（一般的な意味）"}
       </p>
     </div>

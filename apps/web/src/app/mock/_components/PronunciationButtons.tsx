@@ -40,11 +40,11 @@ export function WordSoundButton({ lemma, pronunciation, size }: { lemma: string,
     <button
       aria-label={label}
       aria-pressed={isPlaying}
-      className={`inline-grid shrink-0 place-items-center rounded-full align-middle transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber/70 ${
+      className={`inline-grid shrink-0 place-items-center rounded-full align-middle transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus/70 ${
         size === "lg" ? "size-9" : "size-7"
       } ${
         isPlaying
-          ? "bg-amber/20 text-ink-amber shadow-[inset_0_0_0_1px_rgb(148_96_15/0.35)]"
+          ? "bg-primary/20 text-ink-primary shadow-[inset_0_0_0_1px_rgb(148_96_15/0.35)]"
           : pronunciation.isWordReady
             ? "text-ink-muted hover:bg-paper-edge/60 hover:text-ink"
             : "cursor-not-allowed text-ink-faint/60"
@@ -76,8 +76,8 @@ export function SentenceSoundButton({ align, pronunciation }: { align: "center" 
     <div className={align === "center" ? "flex justify-center" : "flex"}>
       <button
         aria-pressed={isPlaying}
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-amber/70 ${
-          isPlaying ? "bg-amber/20 text-ink-amber" : "text-ink-muted hover:bg-paper-edge/60 hover:text-ink"
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus/70 ${
+          isPlaying ? "bg-primary/20 text-ink-primary" : "text-ink-muted hover:bg-paper-edge/60 hover:text-ink"
         }`}
         onClick={(event) => {
           event.stopPropagation()

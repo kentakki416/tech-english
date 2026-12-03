@@ -13,7 +13,7 @@ export function SourceMeta({ kind, name }: { kind: MockSourceKind, name: string 
     <span className="inline-flex min-w-0 items-center gap-2 text-sm text-fg-muted">
       <span
         className={`shrink-0 rounded border px-1.5 py-px text-[11px] font-medium ${
-          kind === "github" ? "border-line-strong text-fg" : "border-amber/40 text-amber"
+          kind === "github" ? "border-line-strong text-fg" : "border-primary/40 text-primary"
         }`}
       >
         {SOURCE_KIND_LABELS[kind]}
@@ -29,7 +29,7 @@ export function DifficultyMeter({ level, showLabel = true }: { level: MockDiffic
       <span aria-hidden className="flex items-end gap-0.5">
         {[1, 2, 3].map(step => (
           <span
-            className={`w-1 rounded-sm ${step <= level ? "bg-amber" : "bg-line-strong"}`}
+            className={`w-1 rounded-sm ${step <= level ? "bg-primary" : "bg-line-strong"}`}
             key={step}
             style={{ height: `${6 + step * 3}px` }}
           />

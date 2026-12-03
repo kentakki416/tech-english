@@ -138,7 +138,7 @@ function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: R
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={`再生速度 ${rate} 倍`}
-        className="flex h-8 items-center gap-1 rounded-md px-2 font-code text-[12px] text-fg-muted tabular-nums outline-none hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+        className="flex h-8 items-center gap-1 rounded-md px-2 font-code text-[12px] text-fg-muted tabular-nums outline-none hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
         onClick={() => setIsOpen(value => !value)}
         type="button"
       >
@@ -152,7 +152,7 @@ function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: R
             <button
               aria-checked={rate === option}
               className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left font-code text-[13px] tabular-nums outline-none hover:bg-surface focus-visible:bg-surface ${
-                rate === option ? "text-amber" : "text-fg"
+                rate === option ? "text-primary" : "text-fg"
               }`}
               key={option}
               onClick={() => {
@@ -218,7 +218,7 @@ export function ReadAloudBar({
     <div className="flex h-12 items-center gap-2 rounded-xl border border-line-strong bg-raised/95 px-2 shadow-[0_10px_30px_rgb(0_0_0/0.35)] backdrop-blur sm:gap-3">
       <button
         aria-label={state.isPlaying ? "読み上げを一時停止" : isActive ? "読み上げを再開" : "全文を読み上げ"}
-        className="grid size-8 shrink-0 place-items-center rounded-full bg-amber text-amber-ink outline-none transition-colors hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60 focus-visible:ring-offset-2 focus-visible:ring-offset-raised"
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-on-primary outline-none transition-colors hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-raised"
         onClick={onToggle}
         type="button"
       >
@@ -237,13 +237,13 @@ export function ReadAloudBar({
       </div>
 
       <div aria-hidden className="h-1 min-w-8 flex-1 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full bg-amber/80 transition-[width] duration-300 ease-out" style={{ width: `${progress * 100}%` }} />
+        <div className="h-full rounded-full bg-primary/80 transition-[width] duration-300 ease-out" style={{ width: `${progress * 100}%` }} />
       </div>
 
       {isActive && (
         <button
           aria-label="読み上げを停止"
-          className="grid size-8 shrink-0 place-items-center rounded-md text-fg-muted outline-none hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="grid size-8 shrink-0 place-items-center rounded-md text-fg-muted outline-none hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
           onClick={onStop}
           type="button"
         >
@@ -259,7 +259,7 @@ export function ReadAloudBar({
 export function ReturnToReadingButton({ onClick }: { onClick: () => void }) {
   return (
     <button
-      className="mx-auto mb-2 flex items-center gap-1.5 rounded-full border border-amber/40 bg-raised/95 px-3 py-1.5 text-[12px] text-amber shadow-[0_6px_20px_rgb(0_0_0/0.35)] outline-none backdrop-blur hover:border-amber/70 focus-visible:ring-2 focus-visible:ring-amber/60"
+      className="mx-auto mb-2 flex items-center gap-1.5 rounded-full border border-primary/40 bg-raised/95 px-3 py-1.5 text-[12px] text-primary shadow-[0_6px_20px_rgb(0_0_0/0.35)] outline-none backdrop-blur hover:border-primary/70 focus-visible:ring-2 focus-visible:ring-focus/60"
       onClick={onClick}
       type="button"
     >

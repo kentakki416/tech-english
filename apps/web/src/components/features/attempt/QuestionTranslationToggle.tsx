@@ -12,8 +12,8 @@ export function QuestionTranslationToggle({
     <button
       aria-label={isTranslated ? "設問の和訳を隠す" : "設問の和訳を表示"}
       aria-pressed={isTranslated}
-      className={`shrink-0 rounded border px-1.5 py-0.5 font-ui text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
-        isTranslated ? "border-amber/50 bg-amber-wash text-amber" : "border-line-strong text-fg-muted hover:text-fg"
+      className={`shrink-0 rounded border px-1.5 py-0.5 font-ui text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+        isTranslated ? "border-primary/50 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
       }`}
       onClick={onToggle}
       type="button"

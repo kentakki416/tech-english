@@ -50,7 +50,7 @@ export function ResumeNotice({
   const expiryRemainingMs = Date.parse(expiresAt) - Date.parse(serverNow)
 
   return (
-    <div className="rounded-lg border border-amber/40 bg-amber-wash px-4 py-3 text-sm leading-relaxed">
+    <div className="rounded-lg border border-primary/40 bg-primary-wash px-4 py-3 text-sm leading-relaxed">
       <p className="text-fg">前回の続きから再開できます。</p>
       <p className="mt-1 min-h-[1lh] text-fg-muted tabular-nums">
         {isClient

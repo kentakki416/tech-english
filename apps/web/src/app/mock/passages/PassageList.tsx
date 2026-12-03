@@ -27,8 +27,8 @@ function FilterChip({ children, isActive, onClick }: { children: React.ReactNode
   return (
     <button
       aria-pressed={isActive}
-      className={`shrink-0 rounded-full border px-3 py-1 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
-        isActive ? "border-amber/60 bg-amber-wash text-amber" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
+      className={`shrink-0 rounded-full border px-3 py-1 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+        isActive ? "border-primary/60 bg-primary-wash text-primary" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
       }`}
       onClick={onClick}
       type="button"
@@ -74,7 +74,7 @@ export function PassageList({ initialNoResults }: { initialNoResults: boolean })
               <button
                 key={option.key}
                 aria-pressed={kind === option.key}
-                className={`rounded px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-amber/60 ${
+                className={`rounded px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
                   kind === option.key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
                 }`}
                 onClick={() => setKind(option.key)}
@@ -100,7 +100,7 @@ export function PassageList({ initialNoResults }: { initialNoResults: boolean })
             />
             <span
               aria-hidden
-              className="relative h-5 w-9 rounded-full bg-heat-0 ring-1 ring-line-strong transition-colors peer-checked:bg-amber peer-focus-visible:ring-2 peer-focus-visible:ring-amber/60 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-fg after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-amber-ink"
+              className="relative h-5 w-9 rounded-full bg-heat-0 ring-1 ring-line-strong transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-focus/60 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-fg after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-on-primary"
             />
             未挑戦のみ
           </label>
@@ -121,7 +121,7 @@ export function PassageList({ initialNoResults }: { initialNoResults: boolean })
           <p className="text-base font-medium text-fg">条件に合う問題がありません</p>
           <p className="mt-2 text-sm text-fg-muted">絞り込みの条件を減らすと、ほかの問題が表示されます。</p>
           <button
-            className="mt-5 h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-amber/60"
+            className="mt-5 h-9 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-focus/60"
             onClick={clearFilters}
             type="button"
           >
@@ -133,11 +133,11 @@ export function PassageList({ initialNoResults }: { initialNoResults: boolean })
           {passages.map(passage => (
             <li key={passage.id}>
               <Link
-                className="group -mx-3 grid gap-x-6 gap-y-2 rounded-lg px-3 py-4 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-amber/60 md:grid-cols-[minmax(0,1fr)_auto]"
+                className="group -mx-3 grid gap-x-6 gap-y-2 rounded-lg px-3 py-4 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60 md:grid-cols-[minmax(0,1fr)_auto]"
                 href={passage.inProgress ? `/mock/passages/${passage.id}?state=resume` : `/mock/passages/${passage.id}`}
               >
                 <div className="min-w-0">
-                  <p className="truncate font-reading text-[19px] leading-snug text-fg group-hover:text-amber-bright">{passage.title}</p>
+                  <p className="truncate font-reading text-[19px] leading-snug text-fg group-hover:text-primary-bright">{passage.title}</p>
                   <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                     <SourceMeta kind={passage.kind} name={passage.sourceName} />
                     <span className="flex gap-1.5">
@@ -151,7 +151,7 @@ export function PassageList({ initialNoResults }: { initialNoResults: boolean })
                   <span className="w-12 text-right">{formatSeconds(passage.timeLimitSeconds)}</span>
                   <span className="flex w-24 items-center justify-end gap-2">
                     {passage.inProgress ? (
-                      <span className="rounded border border-amber/50 px-1.5 py-px text-xs text-amber">挑戦中</span>
+                      <span className="rounded border border-primary/50 px-1.5 py-px text-xs text-primary">挑戦中</span>
                     ) : passage.bestCorrect === null ? (
                       <span className="text-xs text-fg-faint">未挑戦</span>
                     ) : (

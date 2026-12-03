@@ -11,7 +11,7 @@ export function PauseOverlay({ onResume }: { onResume: () => void }) {
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">本文と設問を隠しています。再開するとタイマーが動きます。</p>
         <button
           autoFocus
-          className="mt-6 h-10 rounded-lg bg-amber px-5 text-sm font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="mt-6 h-10 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60"
           onClick={onResume}
           type="button"
         >

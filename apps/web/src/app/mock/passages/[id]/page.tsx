@@ -52,7 +52,7 @@ export default async function MockPassageStartPage({ searchParams }: { searchPar
 
           <div className="px-6 py-6 sm:px-8">
             {isResume ? (
-              <div className="rounded-lg border border-amber/40 bg-amber-wash px-4 py-3 text-sm leading-relaxed">
+              <div className="rounded-lg border border-primary/40 bg-primary-wash px-4 py-3 text-sm leading-relaxed">
                 <p className="text-fg">前回の続きから再開できます。</p>
                 <p className="mt-1 text-fg-muted tabular-nums">残り 3:12、回答 2 / 4。あと 18 時間で期限切れになります。</p>
               </div>
@@ -64,7 +64,7 @@ export default async function MockPassageStartPage({ searchParams }: { searchPar
               </ul>
             )}
             <Link
-              className="mt-6 grid h-12 w-full place-items-center rounded-lg bg-amber text-base font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="mt-6 grid h-12 w-full place-items-center rounded-lg bg-primary text-base font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               href="/mock/attempts/42"
             >
               {isResume ? "再開する" : "開始する"}

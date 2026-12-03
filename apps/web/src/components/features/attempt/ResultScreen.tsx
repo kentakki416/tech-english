@@ -30,9 +30,9 @@ const TIME_BAR_MAX_RATIO = 1.25
  */
 const SHORT_SHA_LENGTH = 7
 
-const LINK_CLASS = "text-fg underline decoration-line-strong underline-offset-2 outline-none hover:decoration-amber focus-visible:ring-2 focus-visible:ring-amber/60"
+const LINK_CLASS = "text-fg underline decoration-line-strong underline-offset-2 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-focus/60"
 
-const HEADER_LINK_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-amber/60"
+const HEADER_LINK_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
 
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
 
@@ -252,7 +252,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
             もう一度解く
           </Link>
           <Link
-            className={`h-8 rounded-md bg-amber px-3.5 text-sm leading-8 font-semibold text-amber-ink hover:bg-amber-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${HEADER_LINK_FOCUS_CLASS}`}
+            className={`h-8 rounded-md bg-primary px-3.5 text-sm leading-8 font-semibold text-on-primary hover:bg-primary-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${HEADER_LINK_FOCUS_CLASS}`}
             href="/passages/random"
           >
             次の問題を解く
@@ -328,7 +328,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                 </dd>
                 <div aria-hidden className="relative mt-2 h-1.5 rounded-full bg-heat-0">
                   <div
-                    className={`h-full rounded-full ${result.is_overtime ? "bg-wrong" : "bg-amber"}`}
+                    className={`h-full rounded-full ${result.is_overtime ? "bg-wrong" : "bg-primary"}`}
                     style={{ width: `${(timeRatio / TIME_BAR_MAX_RATIO) * 100}%` }}
                   />
                   <span className="absolute -top-1 h-3.5 w-px bg-fg-muted" style={{ left: `${(1 / TIME_BAR_MAX_RATIO) * 100}%` }} />
@@ -362,7 +362,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                 <article key={question.id} className="px-5 py-4 sm:px-6">
                   <button
                     aria-expanded={isOpen}
-                    className="flex w-full items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-amber/60"
+                    className="flex w-full items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
                     onClick={() => toggleQuestion(question.id)}
                     type="button"
                   >
@@ -405,8 +405,8 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                       {question.evidence !== null && (
                         <button
                           aria-pressed={isHighlighted}
-                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-amber/60 ${
-                            isHighlighted ? "border-amber/60 bg-amber-wash text-amber" : "border-line-strong text-fg-muted hover:text-fg"
+                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
+                            isHighlighted ? "border-primary/60 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
                           }`}
                           onClick={() => showEvidence(question)}
                           type="button"
@@ -437,7 +437,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                   <li key={`${lookup.source}-${lookup.lemma}-${index}`} className="flex items-baseline gap-3 py-2.5">
                     <span className="w-28 shrink-0 font-reading text-[15px] break-words text-fg">{lookup.surface}</span>
                     <span className="min-w-0 flex-1 text-[13px] leading-relaxed text-fg-muted">{lookup.meaning_ja ?? "―"}</span>
-                    <span className={`shrink-0 text-[11px] ${lookup.source === "glossary" ? "text-amber" : "text-fg-faint"}`}>
+                    <span className={`shrink-0 text-[11px] ${lookup.source === "glossary" ? "text-primary" : "text-fg-faint"}`}>
                       {lookup.source === "glossary" ? "文脈" : "辞書"}
                     </span>
                   </li>
@@ -455,13 +455,13 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
         */}
       <div className="sticky bottom-0 z-10 flex gap-2 border-t border-line bg-surface/95 p-3 backdrop-blur lg:hidden">
         <Link
-          className="grid h-11 flex-1 place-items-center rounded-lg border border-line-strong text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="grid h-11 flex-1 place-items-center rounded-lg border border-line-strong text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
           href={retryHref}
         >
           もう一度解く
         </Link>
         <Link
-          className="grid h-11 flex-1 place-items-center rounded-lg bg-amber text-sm font-semibold text-amber-ink outline-none focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="grid h-11 flex-1 place-items-center rounded-lg bg-primary text-sm font-semibold text-on-primary outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
           href="/passages/random"
         >
           次の問題を解く

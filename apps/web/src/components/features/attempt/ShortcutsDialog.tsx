@@ -19,7 +19,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         <h2 className="text-lg font-semibold text-fg" id="shortcuts-title">キーボードショートカット</h2>
         <button
           autoFocus
-          className="-mr-1.5 rounded px-1.5 py-0.5 text-sm text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="-mr-1.5 rounded px-1.5 py-0.5 text-sm text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
           onClick={onClose}
           type="button"
         >

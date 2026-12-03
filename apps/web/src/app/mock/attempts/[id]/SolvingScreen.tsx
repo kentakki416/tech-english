@@ -63,7 +63,7 @@ function TimerReadout({ remaining }: { remaining: number }) {
   return (
     <div
       aria-live="off"
-      className={`flex items-baseline gap-1.5 tabular-nums ${isOvertime ? "text-wrong" : isWarning ? "text-amber" : "text-fg"}`}
+      className={`flex items-baseline gap-1.5 tabular-nums ${isOvertime ? "text-wrong" : isWarning ? "text-primary" : "text-fg"}`}
     >
       <span className="text-[11px] text-fg-muted">{isOvertime ? "超過" : "残り"}</span>
       <span className="text-lg font-semibold tracking-tight">
@@ -102,7 +102,7 @@ function QuestionPanel({
             <button
               aria-current={index === currentIndex ? "step" : undefined}
               aria-label={`Q${index + 1}${isAnswered ? "（回答済み）" : ""}`}
-              className={`relative grid h-8 w-9 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
+              className={`relative grid h-8 w-9 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
                 index === currentIndex ? "bg-raised text-fg ring-1 ring-line-strong" : "text-fg-muted hover:bg-raised hover:text-fg"
               }`}
               key={item.id}
@@ -112,7 +112,7 @@ function QuestionPanel({
               {index + 1}
               <span
                 aria-hidden
-                className={`absolute bottom-1 size-1 rounded-full ${isAnswered ? "bg-amber" : "bg-transparent"}`}
+                className={`absolute bottom-1 size-1 rounded-full ${isAnswered ? "bg-primary" : "bg-transparent"}`}
               />
             </button>
           )
@@ -125,8 +125,8 @@ function QuestionPanel({
           <button
             aria-label={isTranslated ? "設問の和訳を隠す" : "設問の和訳を表示"}
             aria-pressed={isTranslated}
-            className={`shrink-0 rounded border px-1.5 py-0.5 font-ui text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
-              isTranslated ? "border-amber/50 bg-amber-wash text-amber" : "border-line-strong text-fg-muted hover:text-fg"
+            className={`shrink-0 rounded border px-1.5 py-0.5 font-ui text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+              isTranslated ? "border-primary/50 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
             }`}
             onClick={() => onToggleTranslation(question.id)}
             type="button"
@@ -143,9 +143,9 @@ function QuestionPanel({
               <li key={choiceIndex}>
                 <button
                   aria-pressed={isSelected}
-                  className={`flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
+                  className={`flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
                     isSelected
-                      ? "border-amber/70 bg-amber-wash"
+                      ? "border-primary/70 bg-primary-wash"
                       : "border-line hover:border-line-strong hover:bg-raised"
                   }`}
                   onClick={() => onChoose(question.id, choiceIndex)}
@@ -153,7 +153,7 @@ function QuestionPanel({
                 >
                   <span
                     className={`grid size-6 shrink-0 place-items-center rounded-md border font-code text-xs ${
-                      isSelected ? "border-amber bg-amber text-amber-ink" : "border-line-strong text-fg-muted"
+                      isSelected ? "border-primary bg-primary text-on-primary" : "border-line-strong text-fg-muted"
                     }`}
                   >
                     {CHOICE_LETTERS[choiceIndex]}
@@ -174,7 +174,7 @@ function QuestionPanel({
       <div className="flex items-center justify-between gap-2 border-t border-line px-4 py-3">
         <button
           disabled={currentIndex === 0}
-          className="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:pointer-events-none disabled:opacity-40"
           onClick={() => onMove(currentIndex - 1)}
           type="button"
         >
@@ -183,7 +183,7 @@ function QuestionPanel({
         </button>
         <button
           disabled={currentIndex === MOCK_QUESTIONS.length - 1}
-          className="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60 disabled:pointer-events-none disabled:opacity-40"
+          className="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:pointer-events-none disabled:opacity-40"
           onClick={() => onMove(currentIndex + 1)}
           type="button"
         >
@@ -340,7 +340,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
     <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
       <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-3 sm:px-4">
         <Link
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
           href="/mock/passages"
         >
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -359,7 +359,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
               <button
                 aria-label={`文字サイズ ${option.label}`}
                 aria-pressed={fontSize === option.key}
-                className={`grid h-7 w-7 place-items-center rounded font-reading outline-none focus-visible:ring-2 focus-visible:ring-amber/60 ${option.sizeClass} ${
+                className={`grid h-7 w-7 place-items-center rounded font-reading outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${option.sizeClass} ${
                   fontSize === option.key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
                 }`}
                 key={option.key}
@@ -373,7 +373,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
           <button
             aria-label="効果音"
             aria-pressed={isSoundEnabled}
-            className="inline-flex h-8 items-center rounded-md px-2 text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+            className="inline-flex h-8 items-center rounded-md px-2 text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
             onClick={() => setIsSoundEnabled(value => !value)}
             title={isSoundEnabled ? "効果音をオフにする" : "効果音をオンにする"}
             type="button"
@@ -385,8 +385,8 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
           </button>
           <button
             aria-pressed={showAllTranslations}
-            className={`h-8 rounded-md border px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-amber/60 ${
-              showAllTranslations ? "border-amber/60 bg-amber-wash text-amber" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
+            className={`h-8 rounded-md border px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+              showAllTranslations ? "border-primary/60 bg-primary-wash text-primary" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
             }`}
             onClick={toggleAllTranslations}
             type="button"
@@ -395,7 +395,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
           </button>
           <button
             aria-label={isPaused ? "再開する" : "一時停止"}
-            className="grid size-8 place-items-center rounded-md border border-line text-fg-muted outline-none hover:border-line-strong hover:text-fg focus-visible:ring-2 focus-visible:ring-amber/60"
+            className="grid size-8 place-items-center rounded-md border border-line text-fg-muted outline-none hover:border-line-strong hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
             onClick={togglePause}
             type="button"
           >
@@ -406,7 +406,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
             )}
           </button>
           <button
-            className="hidden h-8 rounded-md bg-amber px-3.5 text-sm font-semibold text-amber-ink outline-none transition-colors hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas lg:block"
+            className="hidden h-8 rounded-md bg-primary px-3.5 text-sm font-semibold text-on-primary outline-none transition-colors hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas lg:block"
             onClick={() => setIsConfirmOpen(true)}
             type="button"
           >
@@ -415,7 +415,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
         </div>
         <div aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-line">
           <div
-            className={`h-full transition-[width] duration-1000 ease-linear ${isOvertime ? "w-full bg-wrong" : isWarning ? "bg-amber-bright" : "bg-amber/70"}`}
+            className={`h-full transition-[width] duration-1000 ease-linear ${isOvertime ? "w-full bg-wrong" : isWarning ? "bg-primary-bright" : "bg-primary/70"}`}
             style={isOvertime ? undefined : { width: `${progress * 100}%` }}
           />
         </div>
@@ -505,7 +505,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
               </div>
               <div className="border-t border-line p-3">
                 <button
-                  className="h-11 w-full rounded-lg bg-amber text-sm font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60"
+                  className="h-11 w-full rounded-lg bg-primary text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60"
                   onClick={() => setIsConfirmOpen(true)}
                   type="button"
                 >
@@ -525,7 +525,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
                 本文と設問を隠しています。再開するとタイマーが動きます。
               </p>
               <button
-                className="mt-6 h-10 rounded-lg bg-amber px-5 text-sm font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60"
+                className="mt-6 h-10 rounded-lg bg-primary px-5 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60"
                 onClick={() => setIsPaused(false)}
                 type="button"
               >
@@ -538,7 +538,7 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
 
       <footer className="hidden h-8 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-[12px] text-fg-muted lg:flex">
         <span className="flex items-center gap-1.5">
-          <span aria-hidden className={`size-1.5 rounded-full ${isPaused ? "bg-fg-faint" : isOvertime ? "bg-wrong" : "bg-amber"}`} />
+          <span aria-hidden className={`size-1.5 rounded-full ${isPaused ? "bg-fg-faint" : isOvertime ? "bg-wrong" : "bg-primary"}`} />
           {statusLabel}
         </span>
         <span className="h-3 w-px bg-line-strong" />
@@ -571,14 +571,14 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
           </p>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
-              className="h-10 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-amber/60"
+              className="h-10 rounded-lg border border-line-strong px-4 text-sm text-fg outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60"
               onClick={() => setIsConfirmOpen(false)}
               type="button"
             >
               {unansweredCount > 0 ? "戻って回答する" : "戻る"}
             </button>
             <Link
-              className="grid h-10 place-items-center rounded-lg bg-amber px-4 text-sm font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60"
+              className="grid h-10 place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60"
               href={`/mock/attempts/${MOCK_PASSAGE.id}/result`}
             >
               提出する

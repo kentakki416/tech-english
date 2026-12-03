@@ -35,13 +35,13 @@ export default async function PassagesPage({ searchParams }: Props) {
           {page.total_count === 0 ? (
             <span
               aria-disabled="true"
-              className="grid h-10 cursor-not-allowed place-items-center rounded-lg bg-amber px-4 text-sm font-semibold text-amber-ink opacity-40"
+              className="grid h-10 cursor-not-allowed place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary opacity-40"
             >
               ランダムに 1 問解く
             </span>
           ) : (
             <Link
-              className="grid h-10 place-items-center rounded-lg bg-amber px-4 text-sm font-semibold text-amber-ink outline-none hover:bg-amber-bright focus-visible:ring-2 focus-visible:ring-amber/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              className="grid h-10 place-items-center rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary outline-none hover:bg-primary-bright focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               href={buildRandomPassagePath(filter)}
             >
               ランダムに 1 問解く
