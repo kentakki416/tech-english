@@ -17,6 +17,15 @@ const PHASE_TEXT_CLASS: Record<TimerPhase, string> = {
 }
 
 /**
+ * 色覚の型によっては段階の色を見分けにくいので、色だけで伝えず、数字の前の文字も段階ごとに変える
+ */
+const PHASE_LABEL: Record<TimerPhase, string> = {
+  normal: "残り",
+  overtime: "超過",
+  warning: "残りわずか",
+}
+
+/**
  * isPending の間（端末の経過を戻す前）は数字を出さない（保存していた値に飛ぶのを見せない）
  */
 export function TimerReadout({
@@ -31,11 +40,17 @@ export function TimerReadout({
   const phase = determineTimerPhase(remainingSeconds, timeLimitSeconds)
   const isOvertime = phase === "overtime"
   return (
-    <div aria-live="off" className={`flex items-baseline gap-1.5 tabular-nums ${PHASE_TEXT_CLASS[phase]}`} role="timer">
-      <span className="text-[11px] text-fg-muted">{isOvertime ? "超過" : "残り"}</span>
-      <span className={`text-lg font-semibold tracking-tight ${isPending ? "invisible" : ""}`}>
-        {isOvertime ? `+${formatSeconds(-remainingSeconds)}` : formatSeconds(remainingSeconds)}
-      </span>
-    </div>
+    <>
+      <div aria-live="off" className={`flex items-baseline gap-1.5 tabular-nums ${PHASE_TEXT_CLASS[phase]}`} role="timer">
+        <span className="text-[11px] text-fg-muted">{PHASE_LABEL[phase]}</span>
+        <span className={`text-lg font-semibold tracking-tight ${isPending ? "invisible" : ""}`}>
+          {isOvertime ? `+${formatSeconds(-remainingSeconds)}` : formatSeconds(remainingSeconds)}
+        </span>
+      </div>
+      {/**
+        * タイマーは毎秒読み上げないよう aria-live を切っているので、残りわずかになったことだけを別に 1 回知らせる
+        */}
+      <span className="sr-only" role="status">{phase === "warning" ? "残り時間がわずかです" : ""}</span>
+    </>
   )
 }

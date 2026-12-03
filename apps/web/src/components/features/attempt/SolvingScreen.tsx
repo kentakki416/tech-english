@@ -71,6 +71,12 @@ const STATUS_DOT_CLASS: Record<TimerPhase, string> = {
   warning: "bg-warning",
 }
 
+const STATUS_LABEL: Record<TimerPhase, string> = {
+  normal: "読解中",
+  overtime: "時間超過",
+  warning: "残りわずか",
+}
+
 const HEADER_BUTTON_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
 
 const isValidWordText = (text: unknown): boolean => typeof text === "string" && text.trim().length > 0 && text.trim().length <= SUBMIT_ATTEMPT_MAX_WORD_LENGTH
@@ -403,7 +409,7 @@ function SolvingSession({
     onPlayBlock: playBlock,
   }
 
-  const statusLabel = isExpired ? "期限切れ" : isPaused ? "一時停止中" : isOvertime ? "時間超過" : "読解中"
+  const statusLabel = isExpired ? "期限切れ" : isPaused ? "一時停止中" : STATUS_LABEL[timerPhase]
 
   return (
     <>
