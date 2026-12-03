@@ -5,6 +5,7 @@ import { getUser } from "@/features/user/get-user"
 import { defineClassNames } from "@/libs/class-names"
 
 import { AvatarMenu } from "./AvatarMenu"
+import { hasStudiedToday } from "./streak-status"
 import { StreakIndicator } from "./StreakIndicator"
 
 type NavStatusLayout = "side" | "top"
@@ -32,11 +33,10 @@ export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
 
 export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   const [user, stats] = await Promise.all([getUser().catch(ignoreUnlessNavigation), getUserStats().catch(ignoreUnlessNavigation)])
-  const hasStudiedToday = stats?.streak.recent_days.at(-1)?.has_studied ?? false
 
   return (
     <div className={layout === "side" ? "flex flex-col items-center gap-3 lg:flex-row lg:justify-between lg:px-2" : "flex items-center gap-3"}>
-      {stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday} />}
+      {stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />}
       <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement={layout === "side" ? "top" : "bottom"} />
     </div>
   )
