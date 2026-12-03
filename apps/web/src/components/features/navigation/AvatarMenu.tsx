@@ -68,7 +68,7 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer)
   }, [isOpen])
 
-  const moveFocusInMenu = (event: KeyboardEvent<HTMLDivElement>) => {
+  const moveFocusOrCloseMenu = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault()
       setIsOpen(false)
@@ -95,10 +95,14 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
         <UserAvatar avatarUrl={avatarUrl} className="size-8 text-sm" name={name} size={32} />
       </IconButton>
       {isOpen && (
+        /**
+         * tabIndex は、中の押せない所（名前・余白）を押したときにフォーカスを body に逃がさず、ここで Esc と Tab を受け続けるため
+         */
         <div
           ref={popoverRef}
-          className={`absolute z-40 w-52 rounded-control border border-line-strong bg-overlay p-1 shadow-float ${POPOVER_PLACEMENT_CLASS[placement]}`}
-          onKeyDown={moveFocusInMenu}
+          className={`absolute z-40 w-52 rounded-control border border-line-strong bg-overlay p-1 shadow-float outline-none ${POPOVER_PLACEMENT_CLASS[placement]}`}
+          tabIndex={-1}
+          onKeyDown={moveFocusOrCloseMenu}
         >
           {name && <p className="truncate px-3 pt-2 pb-1.5 text-xs text-fg-muted">{name}</p>}
           <div aria-label="アカウント" id={menuId} role="menu">

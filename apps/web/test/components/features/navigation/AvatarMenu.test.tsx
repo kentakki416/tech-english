@@ -117,6 +117,22 @@ describe("AvatarMenu", () => {
       expect(outside).toBe(document.activeElement)
     })
 
+    it("メニューの中の押せない所（名前）を押した後も、Tab で項目に戻り、Esc で閉じる", async () => {
+      const user = userEvent.setup()
+      renderMenu()
+      const button = screen.getByRole("button", { name: "アカウントのメニュー" })
+      await user.click(button)
+
+      await user.click(screen.getByText("Alice"))
+      await user.tab()
+      expect(screen.getByRole("menuitem", { name: "設定" })).toBe(document.activeElement)
+
+      await user.click(screen.getByText("Alice"))
+      await user.keyboard("{Escape}")
+      expect(screen.queryByRole("menu")).toBeNull()
+      expect(button).toBe(document.activeElement)
+    })
+
     it("名前が取れなかったときも、アバターのボタンとメニューは使える", async () => {
       const user = userEvent.setup()
       render(<AvatarMenu avatarUrl={null} name={null} placement="top" />)

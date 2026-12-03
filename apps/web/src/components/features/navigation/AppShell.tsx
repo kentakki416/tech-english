@@ -21,13 +21,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh sm:pl-[72px] lg:pl-60">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-canvas/80 px-3 py-4 backdrop-blur-md sm:flex lg:w-60">
-        <div className="flex h-11 items-center justify-center lg:justify-start lg:px-3">
+        <div className="flex h-11 shrink-0 items-center justify-center lg:justify-start lg:px-3">
           <Wordmark isTextHiddenBelowLg />
         </div>
-        <nav aria-label="メイン" className="mt-6">
+        {/**
+          * 高さの低い画面（スマホの横向き）でもアバター（設定とログアウトの入口）を隠さないよう、項目の場所だけをスクロールさせる。
+          * スクロールの枠でフォーカスの輪が切れないよう、内側に余白を取る
+          */}
+        <nav aria-label="メイン" className="-mx-1 mt-5 min-h-0 flex-1 overflow-y-auto p-1">
           <NavLinks layout="side" />
         </nav>
-        <div className="mt-auto">
+        <div className="mt-3 shrink-0">
           <Suspense fallback={SIDE_STATUS_PLACEHOLDER}>
             <NavStatus layout="side" />
           </Suspense>
