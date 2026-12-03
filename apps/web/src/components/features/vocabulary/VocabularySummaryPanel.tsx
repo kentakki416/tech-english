@@ -44,7 +44,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
 
   if (!hasAnyWord) {
     return (
-      <section className="mt-8 rounded-xl border border-primary/40 bg-primary-wash px-6 py-6">
+      <section className="mt-8 rounded-xl border border-line bg-surface px-6 py-6">
         <h2 className="text-base font-semibold text-fg">まだ単語がありません</h2>
         <p className="mt-2 text-sm leading-relaxed text-fg-muted">
           問題を解くと、読んだ本文の単語と調べた単語がここに並びます。
