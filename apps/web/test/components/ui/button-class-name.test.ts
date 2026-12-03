@@ -1,4 +1,4 @@
-import { buildButtonClassName, type ButtonStyle, type ButtonVariant } from "@/components/ui/Button"
+import { buildButtonClassName, type ButtonStyle, type ButtonVariant } from "@/components/ui/button-class-name"
 
 const VARIANTS: ButtonVariant[] = ["danger", "ghost", "primary", "secondary"]
 
@@ -9,7 +9,7 @@ const FILLED_VARIANTS: ButtonVariant[] = ["danger", "primary"]
 const STATES: Pick<ButtonStyle, "isBusy" | "isDisabled">[] = [{}, { isBusy: true }, { isDisabled: true }]
 
 /**
- * 変種（`hover:` など）の付かないクラスのうち、接頭辞が同じもの。トークンの名前は見ず、同じ性質のクラスの数と組だけを比べる
+ * 接頭辞（`bg-`・`active:` など）が同じクラスを取り出す。トークンの名前は見ず、同じ性質のクラスの数と組だけを比べるため
  */
 const pickClasses = (className: string, prefix: string): string[] => className.split(" ").filter(token => token.startsWith(prefix))
 

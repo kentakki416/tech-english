@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import { useFormStatus } from "react-dom"
 
-import { buildButtonClassName, type ButtonSize, type ButtonVariant } from "./Button"
+import { buildButtonClassName, type ButtonSize, type ButtonVariant } from "./button-class-name"
 
 type SubmitButtonProps = {
   children: ReactNode

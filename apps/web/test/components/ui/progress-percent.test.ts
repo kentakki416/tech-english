@@ -1,6 +1,4 @@
-import { forTesting } from "@/components/ui/ProgressBar"
-
-const { convertProgressToPercent } = forTesting
+import { convertProgressToPercent } from "@/components/ui/progress-percent"
 
 describe("convertProgressToPercent", () => {
   describe("正常系", () => {

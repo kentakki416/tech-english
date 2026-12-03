@@ -1,10 +1,11 @@
 "use client"
 
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
 import { Button } from "@/components/ui/Button"
+import { Keycap } from "@/components/ui/Keycap"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 
 import { CardStackBehind, PaperCardBack, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
@@ -31,13 +32,6 @@ const LEAVE_DURATION_MS = 300
 const INPUT_GUARD_MS = 250
 
 const isReducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
-/**
- * ボタンの中のキーの表示。地を持たず、ボタンの文字の色の枠で描く（地のある Keycap は、副ボタンの地 raised に溶けて見えないため）
- */
-function ButtonKey({ children }: { children: ReactNode }) {
-  return <kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-b-2 border-current/50 px-1 font-code text-[11px] leading-none">{children}</kbd>
-}
 
 /**
  * 1 枚分（key でカードごとに作り直す）。めくる・答える・見ていた秒数・キーボードを持つ。
@@ -169,16 +163,16 @@ export function FlashCard({
               * 覚えていないのは誤りではないので、不正解の朱を使わず副ボタンにする
               */}
             <Button className="min-w-36" variant="secondary" onClick={() => answer("forgot")}>
-              <ButtonKey>←</ButtonKey>まだ
+              <Keycap isInButton>←</Keycap>まだ
             </Button>
             <Button className="min-w-36" onClick={() => answer("remembered")}>
-              覚えた<ButtonKey>→</ButtonKey>
+              覚えた<Keycap isInButton>→</Keycap>
             </Button>
           </>
         ) : (
           <div className="text-center">
             <Button className="min-w-44" variant="secondary" onClick={flip}>
-              めくる<ButtonKey>Space</ButtonKey>
+              めくる<Keycap isInButton>Space</Keycap>
             </Button>
             <p className="mt-3 text-xs text-fg-faint">意味を思い出してから、めくりましょう。</p>
           </div>

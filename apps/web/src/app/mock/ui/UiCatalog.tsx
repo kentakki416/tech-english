@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 
-import { Button, ButtonLink, type ButtonSize, type ButtonVariant } from "@/components/ui/Button"
+import { Button, ButtonLink } from "@/components/ui/Button"
+import type { ButtonSize, ButtonVariant } from "@/components/ui/button-class-name"
 import { Chip } from "@/components/ui/Chip"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { IconButton } from "@/components/ui/IconButton"
