@@ -569,12 +569,12 @@ describe("LearningRecordRepository の XP の元の数", () => {
       it("client_review_id で行の ID・学習した日・作った時刻を返す", async () => {
         const user = await insertAttemptUser()
         const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
-        const review = await insertVocabularyReview(user.id, card.id, { createdAt: at("2026-10-07T03:00:00.000Z"), studyDate: "2026-10-07" })
+        const review = await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-07", createdAt: at("2026-10-07T03:00:00.000Z") })
 
         expect(await learningRecordRepository.findVocabularyReviewFacts(user.id, review.clientReviewId, { fromPrimary: true })).toEqual({
-          createdAt: at("2026-10-07T03:00:00.000Z"),
           reviewId: review.id,
           studyDate: "2026-10-07",
+          createdAt: at("2026-10-07T03:00:00.000Z"),
         })
       })
     })
@@ -608,7 +608,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
       it("同じ日のより前の単語帳の答えがあれば true", async () => {
         const user = await insertAttemptUser()
         const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
-        await insertVocabularyReview(user.id, card.id, { createdAt: at("2026-10-07T02:59:59.999Z"), studyDate: STUDY_DATE })
+        await insertVocabularyReview(user.id, card.id, { studyDate: STUDY_DATE, createdAt: at("2026-10-07T02:59:59.999Z") })
 
         expect(await learningRecordRepository.hasActivityBefore(user.id, { before: BEFORE, studyDate: STUDY_DATE }, { fromPrimary: true })).toBe(true)
       })
@@ -625,11 +625,11 @@ describe("LearningRecordRepository の XP の元の数", () => {
         await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: STUDY_DATE, submittedAt: at("2026-10-07T01:00:00.000Z"), userId: otherUser.id })
         await insertReadingAttempt(passage.id, { startedAt: at("2026-10-07T01:00:00.000Z"), userId: user.id })
         const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
-        await insertVocabularyReview(user.id, card.id, { createdAt: at("2026-10-06T03:00:00.000Z"), studyDate: "2026-10-06" })
-        await insertVocabularyReview(user.id, card.id, { createdAt: BEFORE, studyDate: STUDY_DATE })
-        await insertVocabularyReview(user.id, card.id, { createdAt: at("2026-10-07T04:00:00.000Z"), studyDate: STUDY_DATE })
+        await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-06", createdAt: at("2026-10-06T03:00:00.000Z") })
+        await insertVocabularyReview(user.id, card.id, { studyDate: STUDY_DATE, createdAt: BEFORE })
+        await insertVocabularyReview(user.id, card.id, { studyDate: STUDY_DATE, createdAt: at("2026-10-07T04:00:00.000Z") })
         const otherCard = await insertVocabularyCard(otherUser.id, { lemma: "opt out of" })
-        await insertVocabularyReview(otherUser.id, otherCard.id, { createdAt: at("2026-10-07T01:00:00.000Z"), studyDate: STUDY_DATE })
+        await insertVocabularyReview(otherUser.id, otherCard.id, { studyDate: STUDY_DATE, createdAt: at("2026-10-07T01:00:00.000Z") })
 
         expect(await learningRecordRepository.hasActivityBefore(user.id, { before: BEFORE, studyDate: STUDY_DATE })).toBe(false)
       })

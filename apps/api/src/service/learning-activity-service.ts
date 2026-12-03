@@ -54,7 +54,8 @@ const findActivityOccurrence = async (
 }
 
 /**
- * 報酬は保存せず記録から求めるので、同じ活動について何度呼んでも同じ値を返す
+ * XP は保存せず記録から求めるので、同じ活動について何度呼んでも同じ値を返す。
+ * 連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる
  */
 export const getLearningActivityRewards = async (
   userId: number,

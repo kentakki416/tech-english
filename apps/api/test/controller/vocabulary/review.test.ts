@@ -130,6 +130,7 @@ describe("POST /api/vocabulary/review", () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
       const body = buildBody()
+      const before = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body)
       const afterFirst = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
@@ -139,6 +140,7 @@ describe("POST /api/vocabulary/review", () => {
       expect(second.status).toBe(200)
       expect(second.body).toEqual(first.body)
       expect(second.body.rewards).toEqual(FIRST_REVIEW_REWARDS)
+      expect(afterFirst.body.xp.total).toBe(before.body.xp.total + 1)
       expect(afterSecond.body.xp).toEqual(afterFirst.body.xp)
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ stage: 1 }])
       expect(await testDb.$count(vocabularyReviews)).toBe(1)

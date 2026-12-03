@@ -79,9 +79,9 @@ export type ReadingSubmissionFacts = {
 }
 
 export type VocabularyReviewFacts = {
-  createdAt: Date
   reviewId: number
   studyDate: string
+  createdAt: Date
 }
 
 /**
