@@ -29,7 +29,7 @@
   --color-on-primary: #2a1c05;
   --color-primary-wash: rgb(243 178 76 / 0.12);
   /**
-   * primary と同じ値でも名前を分けておき、フォーカスの輪の色だけを変えられるようにする
+   * primary と同じ値でも名前を分けておき、フォーカスの輪の色を primary と別に変えられるようにする
    */
   --color-focus: #f3b24c;
   --color-correct: #6fcaa3;
