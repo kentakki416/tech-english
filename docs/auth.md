@@ -90,7 +90,7 @@ sequenceDiagram
     - web を複数台にしたとき（web のプロセス内で同じ token の更新をまとめる仕組みは台をまたがない）
 - **web がログアウトさせる条件**: refresh API が 401 / 400（token が使えない）を返したときだけ cookie を消す。429（api のレート制限。一時的なもので token が使えないわけではない。数え方は[セキュリティ設計のまとめ](#セキュリティ設計のまとめ)）・5xx・timeout では cookie を残し、次のリクエストで再試行する
 - **public なパスでも更新する**: `/api/events` などログイン不要のパスでも、refresh cookie があって access token が使えなければ proxy が更新だけ行う（token が使えなければ cookie を消すだけで、リダイレクトしない）
-- **期限内の access token が拒まれたとき**: 別の端末でアカウントを削除した・JWT の secret を差し替えたなどで、api が期限内の access token を 401 で拒むと、web の Server Component（共通ヘッダーのユーザー取得など）が `/api/auth/session-expired` へ redirect し、その Route Handler が cookie を消してからログイン画面へ移す（Server Component は cookie を書き換えられないため）
+- **期限内の access token が拒まれたとき**: 別の端末でアカウントを削除した・JWT の secret を差し替えたなどで、api が期限内の access token を 401 で拒むと、web の Server Component（ナビのユーザー取得など）が `/api/auth/session-expired` へ redirect し、その Route Handler が cookie を消してからログイン画面へ移す（Server Component は cookie を書き換えられないため）
 
 ## URL の整理
 

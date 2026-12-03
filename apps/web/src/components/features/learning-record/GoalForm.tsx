@@ -4,7 +4,7 @@ import { useActionState, useState } from "react"
 
 import type { GetUserGoalResponse } from "@repo/api-schema"
 
-import type { GoalFormState } from "@/app/settings/actions"
+import type { GoalFormState } from "@/app/(with-nav)/settings/actions"
 import { SubmitButton } from "@/components/ui/SubmitButton"
 
 type Goal = GetUserGoalResponse["goal"]

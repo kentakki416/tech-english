@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * cookie を消した後に開くので、データを取得せず共通ヘッダーも出さない
+ * cookie を消した後に開くので、データを取得せずナビも出さない
  */
 export default function DeleteAccountDonePage() {
   return (
