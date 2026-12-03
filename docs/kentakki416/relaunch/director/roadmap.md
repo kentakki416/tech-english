@@ -202,7 +202,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
   - 難易度の棒を難易度ごとの色（`level-*`）にする（`DifficultyMeter.tsx`）
   - 名前と役割が合わない所を直す：根拠のハイライト `<mark>` の枠は `ring-primary`、入力欄のフォーカスの枠は `focus` の系統
   - トークンを通らない琥珀の RGB の直書き（`.ts` / `.tsx` の 14 ファイル 16 か所（本番 7 ファイル 8 か所、`/mock` 7 ファイル 8 か所）、`globals.css` の `highlight-glow` のキーフレームの 4 か所、`--color-primary-wash` の値の 1 か所）をトークンに置き換える
-  - admin の問題の確認画面のプレビューに直書きされた `#f3b24c`（ユーザーの画面とずれないように同じ PR で変える）
+  - admin の問題の確認画面がユーザーの画面をまねて直書きしている `#f3b24c`（`PassagePreview.tsx`・`PassageReview.tsx` と admin の `/mock` の 2 ファイル、計 4 ファイル 18 か所。ユーザーの画面とずれないように同じ PR で変える）
 - 完了条件：
   - トークンの値が M0-2 の表と一致する
   - `grep -rnE "243[_ ,]+178[_ ,]+76|148[_ ,]+96[_ ,]+15|#f3b24c|#ffca72" apps/web/src apps/admin/src` が何も返さない（品質ゲートの C3 は `#` の直書きしか見ないので、RGB の直書きはここで確かめる）
