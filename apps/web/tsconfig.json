@@ -35,7 +35,9 @@
     // パスエイリアス: @/でルートディレクトリを参照可能
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+    // Vitest のグローバル型（describe / it / expect / vi 等）を認識させる。types を書くと @types の自動の読み込みが止まるので node も並べる
+    "types": ["node", "vitest/globals"]
   },
   // コンパイル対象のファイル
   "include": [

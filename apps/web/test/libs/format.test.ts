@@ -1,0 +1,99 @@
+import {
+  formatDateHeading,
+  formatDayLabel,
+  formatSeconds,
+  formatStudyDaySummary,
+  formatStudyMinutes,
+  formatStudyTime,
+} from "@/libs/format"
+
+describe("formatSeconds", () => {
+  describe("正常系", () => {
+    it.each([
+      [0, "0:00"],
+      [9, "0:09"],
+      [59, "0:59"],
+      [60, "1:00"],
+      [605, "10:05"],
+      [-1, "-0:01"],
+      [-75, "-1:15"],
+    ])("%d 秒は %s", (seconds, expected) => {
+      expect(formatSeconds(seconds)).toBe(expected)
+    })
+  })
+})
+
+describe("formatStudyMinutes", () => {
+  describe("正常系", () => {
+    it.each([
+      [0, "0 分"],
+      [1, "1 分未満"],
+      [59, "1 分未満"],
+      [60, "1 分"],
+      [119, "1 分"],
+      [720, "12 分"],
+    ])("%d 秒は %s", (seconds, expected) => {
+      expect(formatStudyMinutes(seconds)).toBe(expected)
+    })
+  })
+})
+
+describe("formatStudyDaySummary", () => {
+  describe("正常系", () => {
+    it("問題と単語と時間を読点でつなぐ", () => {
+      expect(formatStudyDaySummary({ attempt_count: 1, card_count: 12, study_seconds: 420 })).toBe("1 問、単語 12 枚、7 分")
+    })
+
+    it("0 の項目は出さない", () => {
+      expect(formatStudyDaySummary({ attempt_count: 0, card_count: 3, study_seconds: 120 })).toBe("単語 3 枚、2 分")
+    })
+
+    it("学習した日の秒数が 0 でも 0 分にせず 1 分未満と出す", () => {
+      expect(formatStudyDaySummary({ attempt_count: 0, card_count: 2, study_seconds: 0 })).toBe("単語 2 枚、1 分未満")
+    })
+
+    it("学習していない日は空文字", () => {
+      expect(formatStudyDaySummary({ attempt_count: 0, card_count: 0, study_seconds: 0 })).toBe("")
+    })
+  })
+})
+
+describe("formatStudyTime", () => {
+  describe("正常系", () => {
+    it.each([
+      [0, "0分"],
+      [30, "1分未満"],
+      [60, "1分"],
+      [3599, "59分"],
+      [3600, "1時間0分"],
+      [33_120, "9時間12分"],
+    ])("%d 秒は %s", (seconds, expected) => {
+      expect(formatStudyTime(seconds)).toBe(expected)
+    })
+  })
+})
+
+describe("formatDayLabel", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  describe("正常系", () => {
+    it("月日と曜日にする", () => {
+      expect(formatDayLabel("2026-10-10")).toBe("10月10日（土）")
+    })
+
+    it("端末のタイムゾーンが UTC より遅れていても、前の日にならない", () => {
+      vi.stubEnv("TZ", "America/Los_Angeles")
+      expect(formatDayLabel("2027-01-01")).toBe("1月1日（金）")
+    })
+  })
+})
+
+describe("formatDateHeading", () => {
+  describe("正常系", () => {
+    it("年と月日と曜日にする", () => {
+      expect(formatDateHeading("2026-10-10")).toBe("2026年10月10日（土）")
+    })
+  })
+})

@@ -8,6 +8,8 @@ Next.js 16 (App Router) の web アプリケーション（port 3000）。Tailwi
 pnpm dev          # http://localhost:3000 で起動
 pnpm build        # 本番ビルド
 pnpm start        # 本番サーバー起動
+pnpm test         # テスト（vitest run）。pnpm test test/libs/format のように引数で絞り込める
+pnpm test:watch   # 変更したファイルだけ再実行
 ```
 
 ## アーキテクチャ
@@ -38,6 +40,21 @@ pnpm start        # 本番サーバー起動
 - 対応するページと同じディレクトリに `actions.ts` として配置する（例: `app/(dashboard)/categories/actions.ts`）。中身は 検証 → `features/*.api.ts` に委譲 → revalidate/redirect のみの薄いグルーに保つ
 - **グローバルな共通 actions ディレクトリ（`src/actions/` / `app/actions/`）は作らない**。理由: 再利用したいロジックは `features/*.api.ts` にあり、action は revalidate/redirect が route 固有の薄いグルーなので、共通化しても feature 単位の凝集を横断で割るだけでメリットが無い
 - 複数ページで完全に同一の action のみ `features/{feature}/{feature}.actions.ts` に置いて import する
+
+## テスト
+
+Vitest。テストは DB・api・`.env.local` を使わない。分類（正常系 / 異常系）と `forTesting` は api と同じ（`docs/onboarding/testing.md`）。
+
+| 対象 | 置き場所 | 環境 |
+| --- | --- | --- |
+| 純関数（表示のための計算・URL の組み立てなど） | `test/` の下に `src/` と同じ階層で `*.test.ts` | node |
+| コンポーネント | `test/` の下に `src/` と同じ階層で `*.test.tsx` | jsdom + Testing Library |
+
+- **表示のための計算（ボードの並び・XP の内訳・予定の判定など）はコンポーネントに書かず、純関数に分けて `*.test.ts` でテストする**。コンポーネントのテストは、純関数では確かめられないこと（読み上げの名前・キーボードの操作など）だけにする
+- 表示の文字列を作る関数は、出力の文字列そのものを検証してよい（文言を assertion しない決まりは、エラーメッセージのためのもの）
+- コンポーネントは役割と名前（`getByRole` など）で探し、クラス名を assertion しない。色や見た目のクラスはトークンの置き換えで変わるため
+- `async` の Server Component は Vitest で描画できない。中の計算を純関数に分けてテストし、画面は `verify-web-page` skill で確かめる
+- `import "server-only"` を持つモジュールと `@/env` を読むモジュールも、そのままテストから読める（差し替えと env の値は `vitest.config.mts`）
 
 ## 動作確認（必須）
 
