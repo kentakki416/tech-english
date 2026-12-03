@@ -56,8 +56,8 @@ Vitest。テストは DB・api・`.env.local` を使わない。分類（正常�
 - コンポーネントは役割と名前（`getByRole` など）で探し、クラス名を assertion しない。色や見た目のクラスはトークンの置き換えで変わるため
 - `async` の Server Component は Vitest で描画できない。中の計算を純関数に分けてテストし、画面は `verify-web-page` skill で確かめる
 - `import "server-only"` を持つモジュールと `@/env` を読むモジュールも、そのままテストから読める（差し替えと env の値は `vitest.config.mts`）
-- `@repo/api-schema` は build した `dist` を読む。turbo を通さずに流す（`pnpm --filter web test`・`apps/web` で `pnpm test`）ときは、初めてと schema を変えた後に `pnpm --filter @repo/api-schema build` する（ルートの `pnpm test` は turbo が先に build する）
-- jsdom（`*.test.tsx`）は Node 20.19 以上で動く（20.18 以下は jsdom の依存の読み込みで `ERR_REQUIRE_ESM` になる）
+- `@repo/api-schema`（と、それが読む `@repo/domain`）は build した `dist` を読む。turbo を通さずに流す（`pnpm --filter web test`・`apps/web` で `pnpm test`）ときは、初めてとパッケージを変えた後に `pnpm --filter "web^..." build` で web の依存を順に build する（ルートの `pnpm test` は turbo が先に build する）
+- jsdom（`*.test.tsx`）は jsdom 29 の `engines` の Node（20 系は 20.19 以上、22 系は 22.13 以上、24 以上）で動く。満たさないと jsdom の依存の読み込みが `ERR_REQUIRE_ESM` で落ちる
 
 ## 動作確認（必須）
 
