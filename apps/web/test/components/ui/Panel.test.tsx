@@ -13,5 +13,15 @@ describe("Panel", () => {
 
       expect(screen.getByRole("complementary").textContent).toBe("今日の分")
     })
+
+    it("aria-labelledby を渡すと、見出しを名前にした区画になる", () => {
+      render(
+        <Panel aria-labelledby="account-heading">
+          <h2 id="account-heading">アカウント</h2>
+        </Panel>,
+      )
+
+      expect(screen.getByRole("region", { name: "アカウント" })).toBeTruthy()
+    })
   })
 })
