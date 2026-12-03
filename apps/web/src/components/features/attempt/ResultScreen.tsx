@@ -61,7 +61,7 @@ function ChoiceRow({
     <li className={`flex items-start gap-3 rounded-lg border px-3 py-2 ${tone}`}>
       <span
         className={`grid size-5 shrink-0 place-items-center rounded font-code text-[11px] ${
-          isCorrectChoice ? "bg-correct text-canvas" : isUserChoice ? "bg-wrong text-canvas" : "border border-line-strong text-fg-faint"
+          isCorrectChoice ? "bg-correct text-on-correct" : isUserChoice ? "bg-wrong text-on-wrong" : "border border-line-strong text-fg-faint"
         }`}
       >
         {CHOICE_LETTERS[index]}
@@ -366,7 +366,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                     onClick={() => toggleQuestion(question.id)}
                     type="button"
                   >
-                    <span className={`size-2.5 shrink-0 rounded-[2px] ${question.is_correct ? "bg-correct" : "border border-wrong bg-wrong-wash"}`} />
+                    <span className={`size-2.5 shrink-0 rounded-[2px] ${question.is_correct ? "bg-correct" : "border border-wrong"}`} />
                     <span className="text-sm font-semibold text-fg">Q{index + 1}</span>
                     <span className="rounded border border-line-strong px-1.5 text-[11px] text-fg-muted">{QUESTION_TYPE_LABELS[question.type]}</span>
                     <span className={`text-sm ${question.is_correct ? "text-correct" : "text-wrong"}`}>

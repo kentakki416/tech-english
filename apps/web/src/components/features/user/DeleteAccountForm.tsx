@@ -45,7 +45,7 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
         </label>
         <input
           autoComplete="off"
-          className="mt-3 w-full rounded-lg border border-line-strong bg-canvas px-3 py-2.5 font-code text-sm text-fg outline-none focus:border-wrong/70 focus:ring-2 focus:ring-wrong/30"
+          className="mt-3 w-full rounded-lg border-2 border-line-control bg-canvas px-3 py-2.5 font-code text-sm text-fg outline-none focus:border-wrong focus:ring-4 focus:ring-wrong/15"
           id="confirmation"
           name="confirmation"
           onChange={event => setConfirmation(event.target.value)}

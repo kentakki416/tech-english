@@ -62,7 +62,7 @@ const SUBMIT_FAILED_MESSAGE = "提出できませんでした。時間をおい�
 const PROGRESS_LINE_CLASS: Record<TimerPhase, string> = {
   normal: "bg-primary/70",
   overtime: "w-full bg-wrong",
-  warning: "bg-primary-bright",
+  warning: "bg-warning",
 }
 
 const HEADER_BUTTON_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-focus/60"

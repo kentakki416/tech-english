@@ -70,7 +70,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 <CountStat label="新しい単語" unit="語" value={summary.new_count} />
               </div>
               <Link
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-on-primary shadow-[0_0_24px_-6px_rgb(243_178_76/0.7)] hover:bg-primary-bright"
+                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-on-primary hover:bg-primary-bright"
                 href="/vocabulary/session"
               >
                 はじめる

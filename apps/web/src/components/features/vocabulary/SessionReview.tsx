@@ -29,7 +29,7 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
             key={index}
             className={`size-2.5 rounded-[2px] ${
               grade === "remembered"
-                ? "bg-primary shadow-[0_0_8px_rgb(243_178_76/0.6)] motion-safe:animate-lamp-on"
+                ? "bg-primary shadow-glow-primary-sm motion-safe:animate-lamp-on"
                 : grade === "forgot"
                   ? "border border-wrong/70 bg-wrong-wash"
                   : index === answers.length

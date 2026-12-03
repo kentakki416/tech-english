@@ -1,7 +1,7 @@
 import "./globals.css"
 
 import type { Metadata } from "next"
-import { IBM_Plex_Mono, IBM_Plex_Sans_JP, Literata } from "next/font/google"
+import { IBM_Plex_Mono, IBM_Plex_Sans_JP, Literata, Rubik } from "next/font/google"
 
 import { EventFlushOnHide } from "@/components/ui/EventFlushOnHide"
 
@@ -35,6 +35,16 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500"],
 })
 
+/**
+ * 数字と見出しの英字の書体
+ */
+const rubik = Rubik({
+  display: "swap",
+  subsets: ["latin"],
+  variable: "--font-rubik",
+  weight: ["700", "800", "900"],
+})
+
 export const metadata: Metadata = {
   title: "tech-english",
 }
@@ -47,7 +57,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body
-        className={`${literata.variable} ${plexSansJp.variable} ${plexMono.variable} app-backdrop min-h-dvh bg-canvas font-ui text-fg antialiased [color-scheme:dark] selection:bg-primary/30`}
+        className={`${literata.variable} ${plexSansJp.variable} ${plexMono.variable} ${rubik.variable} app-backdrop min-h-dvh bg-canvas font-ui text-fg antialiased [color-scheme:dark] selection:bg-primary/30`}
       >
         <EventFlushOnHide />
         {children}
