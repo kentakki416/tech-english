@@ -70,14 +70,14 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
      */
     const isFiltered = isPassageFilterActive(query)
     return (
-      <div className={`mt-6 rounded-xl border border-dashed border-line-strong px-6 py-12 text-center transition-opacity ${isClearing ? "opacity-60" : ""}`}>
-        <Lumi className="mx-auto" pose={isFiltered ? "think" : "read"} size={120} />
-        <p className="mt-4 text-base font-medium text-fg">{isFiltered ? "条件に合う問題がありません" : "公開中の問題はまだありません"}</p>
+      <div className={`mt-4 rounded-xl border border-dashed border-line-strong px-6 pt-5 pb-8 text-center transition-opacity sm:mt-6 sm:py-12 ${isClearing ? "opacity-60" : ""}`}>
+        <Lumi className="mx-auto size-16 sm:size-30" pose={isFiltered ? "think" : "read"} size={120} />
+        <p className="mt-2 text-base font-medium text-fg sm:mt-4">{isFiltered ? "条件に合う問題がありません" : "公開中の問題はまだありません"}</p>
         <p className="mt-2 text-sm text-fg-muted">
           {isFiltered ? "絞り込みの条件を減らすと、ほかの問題が表示されます。" : "問題が公開されると、ここに表示されます。"}
         </p>
         {isFiltered && (
-          <Button className="mt-5" isBusy={isClearing} variant="secondary" onClick={() => startClearing(() => router.replace("/passages", { scroll: false }))}>
+          <Button className="mt-4 sm:mt-5" isBusy={isClearing} variant="secondary" onClick={() => startClearing(() => router.replace("/passages", { scroll: false }))}>
             絞り込みを解除する
           </Button>
         )}
