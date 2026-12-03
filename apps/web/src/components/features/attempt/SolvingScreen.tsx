@@ -39,7 +39,8 @@ import { QuestionPanel } from "./QuestionPanel"
 import { QuestionSheet } from "./QuestionSheet"
 import { ShortcutsDialog } from "./ShortcutsDialog"
 import { SubmitConfirmDialog } from "./SubmitConfirmDialog"
-import { determineTimerPhase, type TimerPhase, TimerReadout } from "./TimerReadout"
+import { determineTimerPhase, type TimerPhase } from "./timer-phase"
+import { TimerReadout } from "./TimerReadout"
 import { useAttemptShortcuts } from "./use-attempt-shortcuts"
 
 /**

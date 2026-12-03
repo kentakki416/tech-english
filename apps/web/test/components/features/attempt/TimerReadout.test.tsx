@@ -1,19 +1,6 @@
 import { render, screen } from "@testing-library/react"
 
-import { determineTimerPhase, TimerReadout } from "@/components/features/attempt/TimerReadout"
-
-describe("determineTimerPhase", () => {
-  describe("正常系", () => {
-    it.each([
-      { expected: "normal", remainingSeconds: 73 },
-      { expected: "warning", remainingSeconds: 72 },
-      { expected: "warning", remainingSeconds: 0 },
-      { expected: "overtime", remainingSeconds: -1 },
-    ])("制限時間 360 秒で残り $remainingSeconds 秒なら $expected", ({ expected, remainingSeconds }) => {
-      expect(determineTimerPhase(remainingSeconds, 360)).toBe(expected)
-    })
-  })
-})
+import { TimerReadout } from "@/components/features/attempt/TimerReadout"
 
 describe("TimerReadout", () => {
   describe("正常系", () => {
