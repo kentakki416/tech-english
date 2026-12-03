@@ -1,0 +1,130 @@
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+
+import { AvatarMenu } from "@/components/features/navigation/AvatarMenu"
+
+const { logoutAction } = vi.hoisted(() => ({ logoutAction: vi.fn() }))
+
+vi.mock("@/features/auth/auth.actions", () => ({ logoutAction }))
+
+const renderMenu = () => render(<AvatarMenu avatarUrl={null} name="Alice" placement="bottom" />)
+
+describe("AvatarMenu", () => {
+  beforeEach(() => {
+    logoutAction.mockReset()
+  })
+
+  describe("正常系", () => {
+    it("Tab でアバターに移り、Enter で開くと最初の項目にフォーカスする。Esc で閉じてアバターに戻す", async () => {
+      const user = userEvent.setup()
+      renderMenu()
+      const button = screen.getByRole("button", { name: "アカウントのメニュー" })
+      expect(button.getAttribute("aria-expanded")).toBe("false")
+
+      await user.tab()
+      await user.keyboard("{Enter}")
+
+      expect(button.getAttribute("aria-expanded")).toBe("true")
+      expect(screen.getByRole("menu", { name: "アカウント" })).toBeTruthy()
+      expect(screen.getByRole("menuitem", { name: "設定" })).toBe(document.activeElement)
+
+      await user.keyboard("{Escape}")
+
+      expect(screen.queryByRole("menu")).toBeNull()
+      expect(button.getAttribute("aria-expanded")).toBe("false")
+      expect(button).toBe(document.activeElement)
+    })
+
+    it("Space でも開ける", async () => {
+      const user = userEvent.setup()
+      renderMenu()
+
+      await user.tab()
+      await user.keyboard(" ")
+
+      expect(screen.getByRole("menuitem", { name: "設定" })).toBe(document.activeElement)
+    })
+
+    it("Tab と上下のキーで項目の間を回り、メニューの外に出ない", async () => {
+      const user = userEvent.setup()
+      renderMenu()
+      await user.click(screen.getByRole("button", { name: "アカウントのメニュー" }))
+      const settings = screen.getByRole("menuitem", { name: "設定" })
+      const logout = screen.getByRole("menuitem", { name: "ログアウト" })
+
+      await user.tab()
+      expect(logout).toBe(document.activeElement)
+
+      await user.tab()
+      expect(settings).toBe(document.activeElement)
+
+      await user.tab({ shift: true })
+      expect(logout).toBe(document.activeElement)
+
+      await user.keyboard("{ArrowDown}")
+      expect(settings).toBe(document.activeElement)
+
+      await user.keyboard("{ArrowUp}")
+      expect(logout).toBe(document.activeElement)
+    })
+
+    it("設定を押すとメニューを閉じる", async () => {
+      const user = userEvent.setup()
+      renderMenu()
+      await user.click(screen.getByRole("button", { name: "アカウントのメニュー" }))
+
+      const settings = screen.getByRole("menuitem", { name: "設定" })
+      expect(settings.getAttribute("href")).toBe("/settings")
+      await user.click(settings)
+
+      expect(screen.queryByRole("menu")).toBeNull()
+    })
+
+    it("ログアウトは送信中の文言にし、もう一度押しても送らない", async () => {
+      const user = userEvent.setup()
+      let finishLogout: (() => void) | undefined
+      logoutAction.mockImplementation(async () => new Promise<void>((resolve) => { finishLogout = resolve }))
+      renderMenu()
+      await user.click(screen.getByRole("button", { name: "アカウントのメニュー" }))
+
+      await user.click(screen.getByRole("menuitem", { name: "ログアウト" }))
+      const pendingItem = await screen.findByRole("menuitem", { name: "ログアウトしています…" })
+      await user.click(pendingItem)
+
+      expect(pendingItem.getAttribute("aria-busy")).toBe("true")
+      expect(logoutAction).toHaveBeenCalledTimes(1)
+
+      finishLogout?.()
+      expect(await screen.findByRole("menuitem", { name: "ログアウト" })).toBeTruthy()
+    })
+  })
+
+  describe("異常系", () => {
+    it("メニューの外を押すと閉じ、フォーカスは押した所のまま動かさない", async () => {
+      const user = userEvent.setup()
+      render(
+        <>
+          <AvatarMenu avatarUrl={null} name="Alice" placement="bottom" />
+          <button type="button">外のボタン</button>
+        </>,
+      )
+      await user.click(screen.getByRole("button", { name: "アカウントのメニュー" }))
+
+      const outside = screen.getByRole("button", { name: "外のボタン" })
+      await user.click(outside)
+
+      expect(screen.queryByRole("menu")).toBeNull()
+      expect(outside).toBe(document.activeElement)
+    })
+
+    it("名前が取れなかったときも、アバターのボタンとメニューは使える", async () => {
+      const user = userEvent.setup()
+      render(<AvatarMenu avatarUrl={null} name={null} placement="top" />)
+
+      await user.click(screen.getByRole("button", { name: "アカウントのメニュー" }))
+
+      expect(screen.getByRole("menuitem", { name: "設定" })).toBeTruthy()
+      expect(screen.getByRole("menuitem", { name: "ログアウト" })).toBeTruthy()
+    })
+  })
+})

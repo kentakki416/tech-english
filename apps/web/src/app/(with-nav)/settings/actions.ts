@@ -1,14 +1,11 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 
 import { updateUserGoalRequestSchema, updateUserRequestSchema } from "@repo/api-schema"
 
-import { authApi } from "@/features/auth/auth.api"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
 import { userApi } from "@/features/user/user.api"
-import { clearAuthCookies, getRefreshToken } from "@/libs/auth"
 
 export type GoalFormState = { message?: string, status: "error" | "idle" | "saved" }
 
@@ -63,19 +60,4 @@ export const updateTimezoneAction = async (timezone: string): Promise<UpdateTime
   revalidatePath("/progress")
   revalidatePath("/settings")
   return { status: "saved" }
-}
-
-export const logoutAction = async () => {
-  const refreshToken = await getRefreshToken()
-  if (refreshToken) {
-    try {
-      await authApi.logout(refreshToken)
-    } catch {
-      /**
-       * API 失敗時も Cookie はクリアする
-       */
-    }
-  }
-  await clearAuthCookies()
-  redirect("/sign-in")
 }
