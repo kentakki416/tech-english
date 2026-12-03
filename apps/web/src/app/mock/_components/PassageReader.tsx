@@ -189,7 +189,7 @@ function HighlightedParagraph({
   return (
     <>
       <SegmentList interactive readingWordIndex={readingWordIndex} segments={before} />
-      <mark className="rounded-sm bg-primary/20 px-0.5 text-fg ring-1 ring-primary/50">
+      <mark className="rounded-sm bg-primary/20 px-0.5 text-fg ring-1 ring-focus/50">
         <SegmentList interactive readingWordIndex={readingWordIndex} segments={middle} wordOffset={countWords(before)} />
       </mark>
       <SegmentList interactive readingWordIndex={readingWordIndex} segments={after} wordOffset={countWords(before) + countWords(middle)} />
