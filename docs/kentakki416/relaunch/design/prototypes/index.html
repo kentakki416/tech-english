@@ -394,6 +394,43 @@ h3 { font-size: 15px; margin: 0 0 12px; color: var(--color-fg-muted); font-weigh
 .note { font-size: 12px; color: var(--color-fg-faint); margin-top: 10px; }
 .icon { width: 16px; height: 16px; flex: none; }
 
+/* ナビのアイコン（icons/nav-*.svg と同じ d）。線画だけで、今いる項目も塗らない */
+.nav-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.icon-specs { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; }
+.icon-spec { display: grid; gap: 12px; }
+.icon-spec h3 { margin: 0; color: var(--color-fg); font-weight: 700; }
+.icon-spec h3 code { display: block; font: 500 12px var(--font-code); color: var(--color-fg-faint); }
+.icon-spec p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-fg-muted); }
+.keyline { width: 144px; height: 144px; border-radius: 8px; background: var(--color-canvas); color: var(--color-fg); }
+.keyline .pad { fill: rgb(156 161 248 / 0.22); stroke: none; }
+.keyline .grid-line { fill: none; stroke: rgb(255 255 255 / 0.12); stroke-width: 0.06; }
+.icon-sizes { display: flex; align-items: center; gap: 14px; color: var(--color-fg-muted); }
+.icon-sizes .is-active { position: relative; display: inline-flex; padding: 6px; border-radius: 8px; background: var(--color-raised); color: var(--color-fg); }
+.icon-sizes .is-active::before { content: ""; position: absolute; left: -5px; top: 6px; bottom: 6px; width: 3px; border-radius: 999px; background: var(--color-primary); }
+.nav-demos { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; margin-top: 16px; }
+.nav-demos figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; max-width: 100%; }
+.nav-demos figcaption { font-size: 12px; color: var(--color-fg-faint); }
+.side-demo { display: flex; flex-direction: column; width: 72px; height: 420px; padding: 16px 12px; border: 1px solid var(--color-line); border-radius: 12px; background: rgb(17 18 33 / 0.8); }
+.side-demo.is-wide { width: 240px; }
+.side-demo .mark { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; font: 500 15px var(--font-code); }
+.side-demo.is-wide .mark { justify-content: flex-start; padding: 0 12px; }
+.side-demo .mark i { width: 12px; height: 12px; border-radius: 3px; background: var(--color-primary); box-shadow: 0 0 10px rgb(203 233 84 / 0.6); }
+.side-demo ul { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.side-demo a { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: var(--radius-md); color: var(--color-fg-muted); text-decoration: none; }
+.side-demo.is-wide a { justify-content: flex-start; }
+.side-demo a[aria-current="page"] { background: var(--color-raised); color: var(--color-fg); font-weight: 700; }
+.side-demo a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 999px; background: var(--color-primary); }
+.side-demo .status { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.side-demo.is-wide .status { flex-direction: row; justify-content: space-between; padding: 0 8px; }
+.streak-chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.streak-chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 10px rgb(203 233 84 / 0.6); }
+.streak-chip small { font-size: 12px; font-weight: 400; color: var(--color-fg-muted); }
+.avatar-chip { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--tile-current-top); font-weight: 700; }
+.tab-demo { width: 375px; max-width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--color-line); border-radius: 0 0 12px 12px; background: rgb(25 26 42 / 0.95); }
+.tab-demo a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 56px; font-size: 11px; color: var(--color-fg-muted); text-decoration: none; }
+.tab-demo a[aria-current="page"] { color: var(--color-fg); font-weight: 700; }
+.tab-demo a[aria-current="page"]::before { content: ""; position: absolute; left: 20px; right: 20px; top: 0; height: 3px; border-radius: 0 0 999px 999px; background: var(--color-primary); }
+
 .start-bubble.is-left { transform: translate(-100%, -50%); }
 .start-bubble.is-left::after { left: auto; right: -6px; border-right: 0; border-left: 6px solid var(--color-fg); }
 
@@ -657,6 +694,15 @@ h3 { font-size: 15px; margin: 0 0 12px; color: var(--color-fg-muted); font-weigh
       </div>
     </div>
   </div>
+
+  <h2 id="nav-icons">ナビのアイコン <small>24 の格子・線 2・角の丸み 2。名前が出ないアイコンだけの幅（640〜1023px）でも、形だけで見分ける</small></h2>
+  <div class="icon-specs" id="icon-specs"></div>
+  <div class="nav-demos">
+    <figure><nav class="side-demo" aria-label="72px のサイドバーの見本" data-nav-demo="side" data-active="passages"></nav><figcaption>640〜1023px（今いる：読解）</figcaption></figure>
+    <figure><nav class="side-demo is-wide" aria-label="240px のサイドバーの見本" data-nav-demo="side" data-active="vocabulary"></nav><figcaption>1024px 以上（今いる：単語）</figcaption></figure>
+    <figure><nav class="tab-demo" aria-label="下のタブの見本" data-nav-demo="tab" data-active="grammar"></nav><figcaption>640px 未満の下のタブ（今いる：文法）</figcaption></figure>
+  </div>
+  <p class="note">左の格子の藤色の帯は、線の外側を入れない余白（2）。今いる項目もアイコンは塗らず、色を fg に変え、地と 3px の黄緑の線で示す。黄緑はアイコンに使わない。</p>
 </div>
 
 <script>
@@ -1007,6 +1053,31 @@ function playLightBurst(stage) {
   }
   stage.appendChild(burst);
 }
+
+/* ナビのアイコン。d は icons/nav-*.svg と同じ値（React の NavIcon にはこの d を写す） */
+const NAV_ICONS = [
+  { d: "M4 10.5 12 4l8 6.5v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 20.5V16a2 2 0 0 1 4 0v4.5", key: "home", label: "ホーム", meaning: "学習パスのある最初の画面。どのアプリでも通じる家にし、戸口を弓形にして角の丸みをそろえる", shape: "家と弓形の戸口" },
+  { d: "M7.5 3.5 3.5 7.5l4 4M12.5 3.5l4 4-4 4M3.5 15.5h17M3.5 20h11", key: "passages", label: "読解", meaning: "公式ドキュメントの英文を読んで解く。コードの括弧と地の文の行で「技術文書」を表す。外形が紙にならないので単語と紛れない", shape: "上に < >、下に長さの違う 2 行" },
+  { d: "M7.33 6.5 7.72 4.66A2 2 0 0 1 10.09 3.12l9.29 1.97a2 2 0 0 1 1.54 2.37l-.42 2M3 11.5a2 2 0 0 1 2-2h10.5a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7.75 17.75l2.5-5 2.5 5M8.85 16h2.8", key: "vocabulary", label: "単語", meaning: "単語帳のカードをめくって覚える。横長のカードに英字、後ろに傾いた 2 枚目。傾けるのはコピーのアイコン（重ねた 2 枚の四角）と分けるため", shape: "傾いたカードの前に A のカード" },
+  { d: "M12 6.5c-2-1.5-5-2-9-1.5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zm0 0v13", key: "grammar", label: "文法", meaning: "章と節で読み進める解説書（教科書の頁）。開いた本は文法だけに使い、読解には使わない", shape: "開いた本" },
+  { d: "M4 4v14a2 2 0 0 0 2 2h14M7.5 16l3-3.5 2.5 2 2.75-4M16.5 6a2.25 2.25 0 1 0 4.5 0 2.25 2.25 0 1 0-4.5 0", key: "progress", label: "進捗", meaning: "記録と予定。右上がりの線の先に明かりの輪を置き、進んだ先が灯る（ルミの明かり）。炎は使わない（D7）", shape: "軸と右上がりの折れ線、先に輪" },
+];
+const navIcon = (d, size) => `<svg class="nav-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const KEYLINE_GRID = Array.from({ length: 23 }, (_, i) => `M${i + 1} 0v24M0 ${i + 1}h24`).join("");
+document.getElementById("icon-specs").innerHTML = NAV_ICONS.map((it) => `<div class="card icon-spec">
+  <svg class="keyline" viewBox="0 0 24 24" aria-hidden="true"><path class="pad" fill-rule="evenodd" d="M0 0h24v24H0zM2 2v20h20V2z"/><path class="grid-line" d="${KEYLINE_GRID}"/><path class="nav-icon" d="${it.d}"/></svg>
+  <div class="icon-sizes">${navIcon(it.d, 20)}${navIcon(it.d, 24)}${navIcon(it.d, 32)}<span class="is-active">${navIcon(it.d, 24)}</span></div>
+  <h3>${it.label}<code>nav-${it.key}.svg</code></h3>
+  <p><strong>${it.shape}</strong>。${it.meaning}</p>
+</div>`).join("");
+document.querySelectorAll("[data-nav-demo]").forEach((nav) => {
+  const { active, navDemo } = nav.dataset;
+  const isWide = nav.classList.contains("is-wide");
+  const links = NAV_ICONS.map((it) => `<a href="#nav-icons"${it.key === active ? ' aria-current="page"' : ""} title="${it.label}">${navIcon(it.d, 24)}${navDemo === "tab" || isWide ? `<span>${it.label}</span>` : ""}</a>`).join("");
+  nav.innerHTML = navDemo === "tab"
+    ? links
+    : `<div class="mark"><i></i>${isWide ? "tech-english" : ""}</div><ul>${links.replace(/<a /g, "<li><a ").replace(/<\/a>/g, "</a></li>")}</ul><div class="status"><span class="streak-chip"><i></i>12<small>日</small></span><span class="avatar-chip">K</span></div>`;
+});
 
 document.getElementById("confetti-replay").addEventListener("click", () => playLightBurst(document.getElementById("confetti-stage")));
 document.getElementById("advance").addEventListener("click", advance);
