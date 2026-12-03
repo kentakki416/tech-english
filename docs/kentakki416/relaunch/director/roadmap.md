@@ -548,7 +548,8 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 
 ### M7-2 テンプレートの後片付け
 
-- 範囲：api の `/api/memo`、`memos` テーブル、mobile の `apps/mobile/src/app/memo/`、`@repo/domain` の `MEMBERSHIP_TIERS`・`canShareMemo`
+- 範囲：api の `/api/memo`（controller・service・repository・テスト）、`memos` テーブル、mobile の `apps/mobile/src/app/memo/`、`@repo/domain` の `MEMBERSHIP_TIERS`・`canShareMemo`、`@repo/api-schema` のメモのスキーマ。#167 のレビューで見つかった次も含める：cron の `cleanup-old-memos`（Terraform の dev / prd の既定の CMD）、worker と `@repo/queue` の `process-memo`、ClickHouse の `cdc-tables.json` の `memos` と `views/memos.sql`、行動イベントの名前 `memo_*`（`@repo/api-schema` と `@repo/events` の `event.ts`）、memo のコードを例に書いている `apps/api/CLAUDE.md`・`apps/api/README.md`・`packages/schema/README.md`
+- 順番：`memos` テーブルを消すのは、cron・worker・ClickHouse の取り込みと Terraform の既定の CMD を外した後（先に消すと本番の cron と CDC が落ちる）。api の `/api/memo` はログインなしで作成・更新・削除ができるので、本番にデプロイする前に必ず消す（mobile のメモが Authorization ヘッダを付けずに呼んでいるので、api だけ先に認証を求めると mobile が壊れる。mobile のメモと同時に消す）
 - 完了条件：`memo` を含む本番のコードが無く、mobile の型チェックとテストが通る
 - 依存：M1-10
 

@@ -105,14 +105,14 @@ pnpm --filter web remove zustand
 ## 動作確認
 
 ```bash
-grep -rniE "memo" apps/web/src | grep -viE "usememo|memoize|react\.memo|\bmemo\(|memo した"
+grep -rniE "memo" apps/web/src | grep -viE "usememo|memoize|react\.memo|\bmemo\(|memo し[たて]"
 pnpm lint:fix
 pnpm --filter web typecheck
 pnpm --filter web test
 pnpm --filter web build
 ```
 
-1 行目が何も返さないこと（`PassageReader.tsx` などの「memo したブロック」は React の `memo` のことなので除く）。
+1 行目が何も返さないこと（`PassageReader.tsx` などの「memo したブロック」「memo して」は React の `memo` のことなので除く）。
 
 `verify-web-page` skill で `/memos` を開き、404 の画面を `docs/screenshots/web-remove-memos/after-01-memos-404-{1280,375}.png` に撮る（「UI 変更なし」ではないが、消すだけなので before は要らない）。
 
@@ -121,7 +121,7 @@ pnpm --filter web build
 | シナリオ | ユーザーとデータ | 手順 | 期待する結果 |
 | --- | --- | --- | --- |
 | 正常 | alice | `/memos`・`/memos/new`・`/memos/1` を開く | 404 の画面 |
-| ログインなし | ログアウト | `/memos` を開く | 公開パスではなくなったので `/sign-in?redirect=/memos` に案内され、ログインの後に 404 |
+| ログインなし | ログアウト | `/memos` を開く | 公開パスではなくなったので `/sign-in?redirect=/memos` に案内される。`/sign-in` は `redirect` を使わずログインの後は `/` に移るので、ログインした後に `/memos` を開き直すと 404 |
 | API | alice | `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/memos`（cookie 付き） | 404 |
 | 境界（ほかの画面） | alice | マイページ・問題一覧・解答・結果・単語帳・設定を開く | 今のまま動く。コンソールの error が 0 件 |
 | mobile | ― | `pnpm --filter mobile typecheck` | 通る（mobile のメモは api を直接呼ぶので影響しない） |
