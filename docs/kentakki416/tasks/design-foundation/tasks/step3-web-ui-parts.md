@@ -117,11 +117,11 @@ flowchart TD
 | `Button` | `button` の props（`className` を除く）、`variant`（既定 `primary`）、`size`（既定 `md`）、`isBlock`、`isBusy`、`disabled`、`type`（既定 `button`） | `<button>` |
 | `ButtonLink` | `Link` の props、`variant`、`size`、`isBlock` | `<a>`（`next/link`） |
 | `buildButtonClassName` | `{ isBlock, isBusy, isDisabled, size, variant }` | クラスの文字列 |
-| `SubmitButton` | `children`・`className`・`pendingLabel`・`variant`・`size`・`isBlock`・`isDisabled` | `<button type="submit">`。`useFormStatus` の pending を `isBusy` にする |
+| `SubmitButton` | `Button` の props（`type`・`isBusy` を除く）と `pendingLabel` | `Button` に `type="submit"` を渡す。`useFormStatus` の pending を `isBusy` にする |
 | `IconButton` | `button` の props、`label`（必須。`aria-label` と `title`）、`variant`（`ghost` / `primary`、既定 `ghost`）、`size`（`sm` 32px / `md` 44px、既定 `md`） | `<button>` |
 | `Chip` | `button` の props、`isSelected` | `<button aria-pressed>`。選んだときは ✓ を出す |
 | `SegmentedControl` | `label`・`options`（`{ label, value }[]`）・`value`・`onChange` | `role="group"` の中の `<button aria-pressed>` |
-| `Panel` | `as`（`section` / `div` / `aside`、既定 `section`）・`className`・`children` | 指定の要素 |
+| `Panel` | `section` の props（`className`・`ref` を除く。`aria-labelledby`・`id` など）、`as`（`section` / `div` / `aside`、既定 `section`）・`className` | 指定の要素 |
 | `DifficultyBadge` | `level`（1〜3）・`label` | `<span>` |
 | `ProgressBar` | `label`（読み上げ）・`value`（0〜1）・`size`（既定 `md`）・`className`（余白だけ） | `role="progressbar"` |
 | `Keycap` | `children`・`isInButton`（既定 `false`） | `<kbd>` |
@@ -131,7 +131,7 @@ flowchart TD
 
 - **ボタンの厚みは CSS 変数 `--lip`（大きさで 3 / 4 / 5px）と `--lip-color`（種類で色）の 2 つで作る**。`shadow-[0_var(--lip)_0_var(--lip-color)]`・`mb-(--lip)`・`active:translate-y-(--lip)` の 1 組で、全部の組み合わせを書ける。厚みの分だけ下に余白を取り、押して沈んでも周りが動かない（design-system の「ボタン」）。デザインシステムの `shadow-lip-primary`（4px 固定）を大きさごとに増やすと、トークンが 6 つになるので使わない
 - **同じ CSS の性質を決めるクラスを 2 つ付けない**。Tailwind は後に書いたクラスではなく、生成した CSS の中の順で勝つ。そこで種類・大きさ・無効・送信中の組から、重ならないクラスを `buildButtonClassName` の 1 か所で選ぶ。呼び出し側の `className` には余白・幅・並びのクラスだけを渡し、`display`・色・高さを渡さない（例：PC だけ出すボタンは、`hidden lg:inline-flex` を渡さずに外側の要素で隠す）
-- **無効は `disabled:` の変種ではなく、描くときに決める**。`<a>` には `:disabled` が効かないので、押せないリンクは `<Button disabled>` にする。送信中は「使えない」ではなく「待っている」なので、`isBusy` で種類の色のまま `cursor-wait opacity-70` にし、`disabled` と `aria-busy` を付ける（今の画面の `disabled:cursor-wait disabled:opacity-70` と同じ見え方）
+- **無効は `disabled:` の変種ではなく、描くときに決める**。`<a>` には `:disabled` が効かないので、押せないリンクは `<Button disabled>` にする。送信中は「使えない」ではなく「待っている」なので、`isBusy` で種類の色のまま `cursor-wait` にし、`disabled` と `aria-busy` を付け、文言を送信中の文言にする。地は薄くしない。送信中で `disabled` の付いたボタンの文字にも C6 を当て（D28）、薄くすると文字が後ろの地と混ざって 4.5:1 を切る（危険の朱は opacity 0.7 で 3.3:1）。`SubmitButton` は `Button` に `isBusy={pending}` と `type="submit"` を渡して組み立て、送信中・無効の扱いを `Button` の 1 か所に持つ（`formAction`・`name`・`value`・`aria-*` もそのまま渡る）
 - **押せる部品には `cursor-pointer` を付ける**。Tailwind v4 の preflight は v3 と違ってボタンに `cursor: pointer` を付けず、ブラウザの既定の矢印になる（試作は pointer）。無効は `cursor-not-allowed`、送信中は `cursor-wait`
 - **押せる範囲は 44px 四方**（C5）。見た目が小さい sm は、`before:` の透明な広がりで押せる範囲を広げる。ボタン sm（34px）は上下 5px、アイコンのボタン sm（32px）は四方 6px、セグメントの項目（32px）は上下 6px。チップ（32px）は `before` が枠（1px）の内側から測られるので、枠の分も足して上下 7px・左右 1px にし、幅の下限を `min-w-11` にする。sm は PC の詰まったバー（解答・結果の上部バー）だけに使い、375px で出す所は md 以上にする
 - **フォーカスは `outline` で出し、`outline-none` と一緒に使わない**。輪は `focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus`（アイコン・チップ・セグメントは隙間 2px）。design-system のとおりで、黄緑のボタンの上でも隙間で輪が見える。今の `focus-visible:ring-focus/60` は置き換えた要素からだけ消える
@@ -201,13 +201,14 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = defineClassNames({
 })
 
 /**
- * 送信中は「使えない」ではなく「待っている」なので、種類の色のまま薄くする
+ * 送信中は「使えない」ではなく「待っている」なので、種類の色のまま出す。送信中の文言を読めるように薄くしない。
+ * 薄くすると文字が後ろの地と混ざり、危険の朱は opacity 0.7 で 3.3:1 と、4.5:1 を切るため
  */
 const BUSY_VARIANT_CLASS: Record<ButtonVariant, string> = defineClassNames({
-  danger: `${LIP_CLASS} cursor-wait bg-wrong text-on-wrong opacity-70 [--lip-color:var(--color-wrong-deep)]`,
-  ghost: "cursor-wait bg-transparent text-fg-muted opacity-70",
-  primary: `${LIP_CLASS} cursor-wait bg-primary text-on-primary opacity-70 [--lip-color:var(--color-primary-deep)]`,
-  secondary: `${LIP_CLASS} cursor-wait bg-raised text-fg opacity-70 inset-ring-2 inset-ring-line-strong [--lip-color:var(--color-line-strong)]`,
+  danger: `${LIP_CLASS} cursor-wait bg-wrong text-on-wrong [--lip-color:var(--color-wrong-deep)]`,
+  ghost: "cursor-wait bg-transparent text-fg-muted",
+  primary: `${LIP_CLASS} cursor-wait bg-primary text-on-primary [--lip-color:var(--color-primary-deep)]`,
+  secondary: `${LIP_CLASS} cursor-wait bg-raised text-fg inset-ring-2 inset-ring-line-strong [--lip-color:var(--color-line-strong)]`,
 })
 
 const DISABLED_LIPPED_CLASS = defineClassNames(`${LIP_CLASS} cursor-not-allowed bg-raised text-fg-faint [--lip-color:var(--color-line)]`)
@@ -282,43 +283,29 @@ export function ButtonLink({ className = "", isBlock, size, variant, ...props }:
 
 #### `apps/web/src/components/ui/SubmitButton.tsx`
 
-今のコメント（form の外に置くと pending が常に false）は残し、見た目を部品にそろえる。既定の `className`（`bg-blue-600` など）は消し、`className` は余白・幅・並びだけを受ける。
+今のコメント（form の外に置くと pending が常に false）は残し、`Button` で組み立てる。既定の `className`（`bg-blue-600` など）は消し、`type`・`isBusy` 以外の `Button` の props を受ける（無効は `Button` と同じ `disabled`）。
 
 ```tsx
 "use client"
 
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { useFormStatus } from "react-dom"
 
-import { buildButtonClassName, type ButtonSize, type ButtonVariant } from "./button-class-name"
+import { Button } from "./Button"
 
-type SubmitButtonProps = {
-  children: ReactNode
-  /**
-   * Button の className と同じ（余白・幅・並びだけ）
-   */
-  className?: string
-  isBlock?: boolean
-  isDisabled?: boolean
+type SubmitButtonProps = Omit<ComponentProps<typeof Button>, "isBusy" | "type"> & {
   pendingLabel?: ReactNode
-  size?: ButtonSize
-  variant?: ButtonVariant
 }
 
 /**
  * <form> の子孫として描画する。form の外に置くと、useFormStatus の pending が常に false になる
  */
-export function SubmitButton({ children, className = "", isBlock, isDisabled = false, pendingLabel = "送信中...", size, variant }: SubmitButtonProps) {
+export function SubmitButton({ children, pendingLabel = "送信中...", ...props }: SubmitButtonProps) {
   const { pending } = useFormStatus()
   return (
-    <button
-      aria-busy={pending || undefined}
-      className={`${buildButtonClassName({ isBlock, isBusy: pending, isDisabled, size, variant })} ${className}`}
-      disabled={pending || isDisabled}
-      type="submit"
-    >
+    <Button {...props} isBusy={pending} type="submit">
       {pending ? pendingLabel : children}
-    </button>
+    </Button>
   )
 }
 ```
@@ -467,21 +454,21 @@ export function SegmentedControl<T extends string>({
 #### `apps/web/src/components/ui/Panel.tsx`（新規）
 
 ```tsx
-import type { ReactNode } from "react"
+import type { ComponentPropsWithoutRef } from "react"
 
-export function Panel({
-  as: Element = "section",
-  children,
-  className = "",
-}: {
+/**
+ * ref は受けない。section の ref の型（HTMLElement）が、as で選べる div の ref の型（HTMLDivElement）と合わず、型が通らないため
+ */
+type PanelProps = Omit<ComponentPropsWithoutRef<"section">, "className"> & {
   as?: "aside" | "div" | "section"
-  children: ReactNode
   /**
    * 外側の余白（margin）・幅・並びのクラスだけを渡す。内側の余白・地・枠・角丸はパネルのクラスと同じ性質になり、どちらが勝つか読めない
    */
   className?: string
-}) {
-  return <Element className={`rounded-card border border-line bg-surface p-5 shadow-card ${className}`}>{children}</Element>
+}
+
+export function Panel({ as: Element = "section", className = "", ...props }: PanelProps) {
+  return <Element {...props} className={`rounded-card border border-line bg-surface p-5 shadow-card ${className}`} />
 }
 ```
 
@@ -1038,12 +1025,12 @@ export function PrimaryActions() {
 | `progress-percent.test.ts` | 下のコード |
 | `Button.test.tsx` | 下のコード |
 | `ProgressBar.test.tsx` | 下のコード |
-| `SubmitButton.test.tsx` | 送信中は送信中の文言にし、押せなくして二重に送らない（`<form action>` の action が 1 回だけ呼ばれる）。無効のときは押しても送信しない |
+| `SubmitButton.test.tsx` | 送信中は送信中の文言にし、押せなくして二重に送らない（`<form action>` の action が 1 回だけ呼ばれる）。`formAction` を渡すと、form の action ではなくそちらを呼ぶ。無効のときは押しても送信しない |
 | `IconButton.test.tsx` | アイコンだけでも、ラベルを読み上げの名前とツールチップにする。Tab でフォーカスが移り、Enter で押せる。無効のときは押しても何も起きない |
 | `Chip.test.tsx` | 選んだ状態を `aria-pressed` で読み上げ、見た目でも ✓ の印を出す。Tab でフォーカスが移り、Space で切り替えられる。無効のときは押しても何も起きない |
 | `SegmentedControl.test.tsx` | 何を切り替えるかを group の名前にし、選んだ項目を `aria-pressed` で読み上げる。押した項目の値を `onChange` に渡す。Tab で項目を移り、Enter で選べる |
 | `DifficultyBadge.test.tsx` | 難易度をラベルの文字で出し、棒は飾りとして読み上げない |
-| `Panel.test.tsx` | `as` で渡した要素で描き、ランドマークの役割を変えられる |
+| `Panel.test.tsx` | `as` で渡した要素で描き、ランドマークの役割を変えられる。`aria-labelledby` を渡すと、見出しを名前にした区画（`region`）になる |
 
 #### `apps/web/test/components/ui/button-class-name.test.ts`（新規）
 
@@ -1076,6 +1063,10 @@ describe("buildButtonClassName", () => {
 
     it.each(VARIANTS)("%s の送信中は、通常と同じ地の色のまま", (variant) => {
       expect(pickClasses(buildButtonClassName({ isBusy: true, variant }), "bg-")).toEqual(pickClasses(buildButtonClassName({ variant }), "bg-"))
+    })
+
+    it.each(VARIANTS)("%s の送信中は薄くしない（送信中の文言を読めるコントラストのまま出す）", (variant) => {
+      expect(pickClasses(buildButtonClassName({ isBusy: true, variant }), "opacity-")).toEqual([])
     })
 
     it.each(FILLED_VARIANTS)("%s の無効は、種類の色の塗りを使わない", (variant) => {
@@ -1273,6 +1264,8 @@ before / after を `docs/screenshots/web-ui-parts/{before,after}-{番号}-{画�
 | 10 | `/mock/ui` | 部品の一覧（after だけ） |
 | 11〜13 | `/mock/ui`・結果 | 種類ごとのホバー・押下、部品ごとの Tab のフォーカス（after だけ） |
 | 14 | `/vocabulary`・`/vocabulary/session` | 単語帳のボタンに Tab で移った状態（1280px） |
+| 15 | `/mock/ui` | 進み具合のバーの拡大（after だけ） |
+| 16 | `/settings/delete-account`・`/settings`・`/attempts/[id]` | 送信中（「削除しています…」「保存しています…」「提出しています…」）。Server Action を止めて撮る（after だけ） |
 
 ### D3 のシナリオ
 

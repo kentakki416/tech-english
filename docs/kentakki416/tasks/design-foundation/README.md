@@ -377,7 +377,7 @@ admin のプレビュー（`apps/admin/src/components/features/passage/PassagePr
 
 - **ボタンの厚み（lip）は CSS 変数 2 つ（`--lip` と `--lip-color`）で作る**。大きさで厚み（3 / 4 / 5px）が、種類で色が変わるので、`shadow-[0_var(--lip)_0_var(--lip-color)]`・`mb-(--lip)`・`active:translate-y-(--lip)` の 1 組で全部の組み合わせを書ける。デザインシステムの `shadow-lip-primary`（4px 固定）を大きさごとに増やす案は、トークンが 6 つになるので採らない
 - **同じ CSS の性質を 2 つのクラスで決めない**。Tailwind は後に書いたクラスではなく CSS の中の順で勝つので、例えば無効の地 `bg-raised` と主要の地 `bg-primary` を両方付けると結果が読めない。クラスは `buildButtonClassName` の 1 か所で、種類・大きさ・無効から重ならない組を選ぶ
-- **無効は `disabled:` の変種ではなく、描くときに決める**。`<a>` には `:disabled` が効かないので、無効のリンクは `<Button disabled>` にする。送信中（`SubmitButton` の pending）は「使えない」ではなく「待っている」なので、種類の色のまま `cursor-wait opacity-70` にする
+- **無効は `disabled:` の変種ではなく、描くときに決める**。`<a>` には `:disabled` が効かないので、無効のリンクは `<Button disabled>` にする。送信中（`SubmitButton` の pending）は「使えない」ではなく「待っている」なので、種類の色のまま地を薄くせず、送信中の文言・`cursor-wait`・`aria-busy`・押しても沈まないことで示す（文字のコントラストを保つため。D28）
 - **押せる範囲**：見た目が 44px より小さい sm（ボタン 34px・アイコンのボタン 32px・チップ 32px）は、`before:` の透明な広がりで押せる範囲を 44px にする（C5）。sm は PC の詰まったバー（解答・結果の上部バー）だけに使う
 - **フォーカス**：新しい部品は design-system のとおり `outline-2 outline-offset-3 outline-focus`。既存の `focus-visible:ring-focus/60` は置き換えた要素からだけ消える
 - **部品は Server Component でも使える**ようにする。`Button`・`ButtonLink`・`Panel`・`DifficultyBadge`・`ProgressBar`・`IconButton` は `"use client"` を付けない（イベントは呼び出し側の Client Component から渡す）。状態を持つ `Chip` と `SegmentedControl` も状態は呼び出し側が持ち、部品は `aria-pressed` と `onClick` だけを持つ
