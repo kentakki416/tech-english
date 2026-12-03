@@ -82,7 +82,7 @@
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
 | step2（M1-2） | `font-display`（Rubik）・`shadow-glow-primary-sm`・`overlay`・`shadow-float` | 前提 |
-| step3（M1-3） | 押せる範囲とフォーカスの作り（部品は使わないが同じ作法） | 前提 |
+| step3（M1-3） | `IconButton`（アバターのボタン）・`defineClassNames`。ナビの項目は部品を使わないが、押せる範囲とフォーカスの作りをそろえる | 前提 |
 | step6（M1-6） | `/progress`・`/progress/history` | 前提（ナビの「進捗」の行き先） |
 
 ## 処理フロー
@@ -259,35 +259,37 @@ export function NavIcon({ name }: { name: NavItemKey }) {
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { defineClassNames } from "@/libs/class-names"
+
 import { NavIcon } from "./NavIcon"
 import { isNavItemActive, NAV_ITEMS } from "./nav-items"
 
 type NavLinksLayout = "bottom" | "side"
 
-const LIST_CLASS: Record<NavLinksLayout, string> = {
+const LIST_CLASS: Record<NavLinksLayout, string> = defineClassNames({
   bottom: "grid grid-cols-4",
   side: "flex flex-col gap-1",
-}
+})
 
-const LINK_CLASS: Record<NavLinksLayout, string> = {
-  bottom: "relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
-  side: "relative flex h-11 items-center justify-center gap-3 rounded-control px-3 text-[15px] outline-none transition-colors duration-[160ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:justify-start",
-}
+const LINK_CLASS: Record<NavLinksLayout, string> = defineClassNames({
+  bottom: "relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+  side: "relative flex h-11 items-center justify-center gap-3 rounded-control px-3 text-[15px] transition-[color,background-color] duration-[160ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:justify-start",
+})
 
-const ACTIVE_CLASS: Record<NavLinksLayout, string> = {
+const ACTIVE_CLASS: Record<NavLinksLayout, string> = defineClassNames({
   bottom: "font-bold text-fg before:absolute before:inset-x-5 before:top-0 before:h-[3px] before:rounded-b-full before:bg-primary",
   side: "bg-raised font-bold text-fg before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary",
-}
+})
 
-const IDLE_CLASS: Record<NavLinksLayout, string> = {
+const IDLE_CLASS: Record<NavLinksLayout, string> = defineClassNames({
   bottom: "text-fg-muted",
   side: "text-fg-muted hover:bg-raised/60 hover:text-fg",
-}
+})
 
-const LABEL_CLASS: Record<NavLinksLayout, string> = {
+const LABEL_CLASS: Record<NavLinksLayout, string> = defineClassNames({
   bottom: "",
   side: "sr-only lg:not-sr-only",
-}
+})
 
 export function NavLinks({ layout }: { layout: NavLinksLayout }) {
   const pathname = usePathname()
@@ -337,12 +339,14 @@ export function StreakIndicator({ current, hasStudiedToday }: { current: number,
 import Link from "next/link"
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react"
 
+import { IconButton } from "@/components/ui/IconButton"
 import { UserAvatar } from "@/components/ui/UserAvatar"
 import { logoutAction } from "@/features/auth/auth.actions"
+import { defineClassNames } from "@/libs/class-names"
 
 import { moveMenuFocusIndex } from "./menu-focus"
 
-const MENU_ITEM_CLASS = "flex h-11 w-full items-center rounded-[9px] px-3 text-left text-sm text-fg outline-none hover:bg-raised focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-focus"
+const MENU_ITEM_CLASS = defineClassNames("flex h-11 w-full items-center rounded-[9px] px-3 text-left text-sm text-fg hover:bg-raised focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-focus")
 
 const listMenuItems = (menu: HTMLElement | null): HTMLElement[] =>
   Array.from(menu?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])
@@ -381,18 +385,16 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
 
   return (
     <div className="relative">
-      <button
+      <IconButton
         ref={buttonRef}
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        aria-label="アカウントのメニュー"
-        className="relative grid size-11 place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        type="button"
+        label="アカウントのメニュー"
         onClick={() => setIsOpen(current => !current)}
       >
         <UserAvatar avatarUrl={avatarUrl} className="size-8 text-sm" name={name} size={32} />
-      </button>
+      </IconButton>
       {isOpen && (
         <div
           ref={menuRef}
@@ -515,7 +517,7 @@ export const getUserStats = cache(async (): Promise<GetUserStatsResponse> => lea
 export function Wordmark({ href = "/", isTextHiddenBelowLg = false }: { href?: string, isTextHiddenBelowLg?: boolean }) {
   return (
     <Link
-      className="group inline-flex items-center gap-2 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="group inline-flex items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       href={href}
     >
       <span

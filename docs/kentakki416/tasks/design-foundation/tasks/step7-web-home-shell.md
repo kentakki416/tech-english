@@ -243,10 +243,11 @@ import { ButtonLink } from "@/components/ui/Button"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import type { HomePrimaryAction, ResumableAttempt, WeeklyGoalSummary } from "@/features/home/home-state"
+import { defineClassNames } from "@/libs/class-names"
 
-const ROW_CLASS = "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line py-3 text-sm"
+const ROW_CLASS = defineClassNames("flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line py-3 text-sm")
 
-const ROW_LINK_CLASS = "inline-flex min-h-11 items-center rounded-md px-2 font-medium text-fg underline decoration-line-strong underline-offset-4 outline-none hover:decoration-fg focus-visible:outline-2 focus-visible:outline-focus"
+const ROW_LINK_CLASS = defineClassNames("inline-flex min-h-11 items-center rounded-md px-2 font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-focus")
 
 type TodayPanelProps = {
   className?: string

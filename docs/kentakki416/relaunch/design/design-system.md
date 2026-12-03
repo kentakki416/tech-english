@@ -126,6 +126,7 @@ flowchart LR
 | `primary-wash` | `rgb(203 233 84 / 0.14)` | 黄緑の薄い地（蛍光ペンの印、選んだフィルタ） |
 | `on-primary` | `#1c2605` | 黄緑の上の文字とアイコン |
 | `focus` | `#e3f887` | キーボードのフォーカスの輪、入力欄のフォーカスの枠（`primary-bright` と同じ値。役割を分けるために名前を分ける） |
+| `shine` | `rgb(255 255 255 / 0.45)`（白 45%） | 進み具合のバーの光の筋（md 以上の黄緑の棒の上） |
 | `select` / `select-deep` / `select-wash` | `#9ca1f8` / `#5b5cb7` / 14% | 選んだ選択肢（提出前）、XP |
 | `correct` / `correct-deep` / `correct-wash` | `#5addc7` / `#148d7f` / 14% | 正解 |
 | `wrong` / `wrong-deep` / `wrong-wash` | `#f17264` / `#a43b36` / 14% | 不正解、エラー |
