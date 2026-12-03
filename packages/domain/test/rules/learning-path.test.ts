@@ -1,6 +1,5 @@
 import { LEARNING_PATH_UNITS, PATH_TILE_KINDS, VOCABULARY_TILE_REVIEW_COUNT } from "../../src/const/learning-path"
 import {
-  findPathTile,
   findUnitCompletedByTile,
   listCompletedUnits,
   resolvePathProgress,
@@ -264,20 +263,6 @@ describe("shouldAutoCompleteTile", () => {
     it("単語のマスでなければ埋めない", () => {
       expect(shouldAutoCompleteTile({ tile: READING_1, vocabularyRemainingCount: 0 })).toBe(false)
       expect(shouldAutoCompleteTile({ tile: GRAMMAR_SECTION, vocabularyRemainingCount: 0 })).toBe(false)
-    })
-  })
-})
-
-describe("findPathTile", () => {
-  describe("正常系", () => {
-    it("キーのマスとそのユニットを返す", () => {
-      expect(findPathTile({ tileKey: "u2.reading-2", units: UNITS })).toEqual({ tile: UNITS[1]?.tiles[1], unit: UNITS[1] })
-    })
-  })
-
-  describe("異常系", () => {
-    it("定義に無いキーなら null", () => {
-      expect(findPathTile({ tileKey: "removed.reading-9", units: UNITS })).toBeNull()
     })
   })
 })

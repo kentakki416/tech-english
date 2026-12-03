@@ -201,9 +201,6 @@ const findActivityOccurrence = async (
       occurredAt: facts.submittedAt,
       reference: { readingAttemptId: activity.attemptId },
       studyDate: facts.studyDate,
-      /**
-       * 提出は submitted_at と同じ now でマスを埋める
-       */
       tileCompletedAt: facts.submittedAt,
       xp: calculateReadingAttemptXp(facts),
     }

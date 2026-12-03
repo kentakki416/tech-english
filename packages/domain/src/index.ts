@@ -64,7 +64,6 @@ export { isAudioStatus } from "./rules/audio"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
 export {
-  findPathTile,
   findUnitCompletedByTile,
   listCompletedUnits,
   resolvePathProgress,

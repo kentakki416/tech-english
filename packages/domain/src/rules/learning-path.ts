@@ -110,20 +110,6 @@ export const shouldAutoCompleteTile = ({
   vocabularyRemainingCount: number
 }): boolean => tile.kind === "vocabulary" && vocabularyRemainingCount === 0
 
-export const findPathTile = ({
-  tileKey,
-  units,
-}: {
-  tileKey: string
-  units: readonly PathUnitDefinition[]
-}): { tile: PathTileDefinition; unit: PathUnitDefinition } | null => {
-  for (const unit of units) {
-    const tile = unit.tiles.find((candidate) => candidate.key === tileKey)
-    if (tile) return { tile, unit }
-  }
-  return null
-}
-
 /**
  * そのマスがユニットの中で最後に埋まったときだけ、そのユニットを返す（取り残しを後から埋めてユニットが終わったときは、その取り残しのマスで終わる）。
  * 同じ時刻に埋まったマス（活動と、それに続けて自動で埋めた単語のマス）はどれも最後とみなす

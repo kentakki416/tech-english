@@ -632,6 +632,9 @@ export const submitAttempt = async (
       })),
       tx,
     )
+    /**
+     * 提出で読解のマスを埋めなかったときの報酬は、submitted_at と同じ completed_at の活動なしの単語のマスを探すので、markSubmitted の submittedAt と同じ now で埋める
+     */
     await recordLearningActivity(
       { attemptId: attempt.id, kind: "reading_submission" },
       { learningPathRepository: repo.learningPathRepository, vocabularyRepository: repo.vocabularyRepository },
