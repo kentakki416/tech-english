@@ -42,13 +42,14 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = defineClassNames({
 })
 
 /**
- * 送信中は「使えない」ではなく「待っている」なので、種類の色のまま薄くする
+ * 送信中は「使えない」ではなく「待っている」なので、種類の色のまま出す。送信中の文言を読めるように薄くしない。
+ * 薄くすると文字が後ろの地と混ざり、危険の朱は opacity 0.7 で 3.3:1 と、4.5:1 を切るため
  */
 const BUSY_VARIANT_CLASS: Record<ButtonVariant, string> = defineClassNames({
-  danger: `${LIP_CLASS} cursor-wait bg-wrong text-on-wrong opacity-70 [--lip-color:var(--color-wrong-deep)]`,
-  ghost: "cursor-wait bg-transparent text-fg-muted opacity-70",
-  primary: `${LIP_CLASS} cursor-wait bg-primary text-on-primary opacity-70 [--lip-color:var(--color-primary-deep)]`,
-  secondary: `${LIP_CLASS} cursor-wait bg-raised text-fg opacity-70 inset-ring-2 inset-ring-line-strong [--lip-color:var(--color-line-strong)]`,
+  danger: `${LIP_CLASS} cursor-wait bg-wrong text-on-wrong [--lip-color:var(--color-wrong-deep)]`,
+  ghost: "cursor-wait bg-transparent text-fg-muted",
+  primary: `${LIP_CLASS} cursor-wait bg-primary text-on-primary [--lip-color:var(--color-primary-deep)]`,
+  secondary: `${LIP_CLASS} cursor-wait bg-raised text-fg inset-ring-2 inset-ring-line-strong [--lip-color:var(--color-line-strong)]`,
 })
 
 const DISABLED_LIPPED_CLASS = defineClassNames(`${LIP_CLASS} cursor-not-allowed bg-raised text-fg-faint [--lip-color:var(--color-line)]`)

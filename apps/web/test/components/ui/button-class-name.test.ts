@@ -28,6 +28,10 @@ describe("buildButtonClassName", () => {
       expect(pickClasses(buildButtonClassName({ isBusy: true, variant }), "bg-")).toEqual(pickClasses(buildButtonClassName({ variant }), "bg-"))
     })
 
+    it.each(VARIANTS)("%s の送信中は薄くしない（送信中の文言を読めるコントラストのまま出す）", (variant) => {
+      expect(pickClasses(buildButtonClassName({ isBusy: true, variant }), "opacity-")).toEqual([])
+    })
+
     it.each(FILLED_VARIANTS)("%s の無効は、種類の色の塗りを使わない", (variant) => {
       expect(pickClasses(buildButtonClassName({ isDisabled: true, variant }), "bg-")).not.toEqual(pickClasses(buildButtonClassName({ variant }), "bg-"))
     })
