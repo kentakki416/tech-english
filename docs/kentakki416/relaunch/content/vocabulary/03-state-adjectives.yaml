@@ -1,0 +1,454 @@
+category: state-adjectives
+title_ja: 状態の形容詞と副詞
+description_ja: 仕様・API の説明・レビューで、値やシステムの状態・性質を表す形容詞と副詞。必須か省略できるか、一時的か、壊れているか、などを読み取るのに要る語を集めた。
+status: draft
+entries:
+  - lemma: applicable
+    part_of_speech: 形容詞
+    meaning_ja: "当てはまる、該当する"
+    note_ja: "if applicable は「該当する場合は」。"
+    difficulty: 2
+    surface: applicable
+    sentence: "Skip this step if it is not applicable to your setup."
+    sentence_ja: "あなたの環境に当てはまらなければ、この手順は飛ばしてください。"
+    source: docs
+
+  - lemma: compatible
+    part_of_speech: 形容詞
+    meaning_ja: "互換性がある（そのまま一緒に使える）"
+    note_ja: "backward compatible は「古い版向けのものもそのまま使える（後方互換）」。名詞は compatibility。"
+    difficulty: 2
+    surface: compatible
+    sentence: "Version 3 is not backward compatible with configs written for version 2."
+    sentence_ja: "バージョン 3 は、バージョン 2 向けに書いた設定と後方互換がありません。"
+    source: changelog
+
+  - lemma: consistent
+    part_of_speech: 形容詞
+    meaning_ja: "一貫した、そろっている"
+    note_ja: "データの話では「矛盾がない（整合している）」。"
+    difficulty: 2
+    surface: consistent
+    sentence: "Use a consistent naming style across all files."
+    sentence_ja: "すべてのファイルで、名前の付け方をそろえてください。"
+    source: code_review
+
+  - lemma: explicit
+    part_of_speech: 形容詞
+    meaning_ja: "明示的な（はっきり書いた）"
+    note_ja: "反対は implicit（暗黙の）。"
+    difficulty: 2
+    surface: explicit
+    sentence: "Prefer explicit return types on exported functions."
+    sentence_ja: "外に公開する関数には、戻り値の型をはっきり書く方を選んでください。"
+    source: code_review
+
+  - lemma: implicit
+    part_of_speech: 形容詞
+    meaning_ja: "暗黙の（書かなくても自動で行われる）"
+    note_ja: null
+    difficulty: 2
+    surface: implicit
+    sentence: "The conversion from number to string is implicit, which can hide bugs."
+    sentence_ja: "数値から文字列への変換は暗黙に行われるので、バグを隠すことがあります。"
+    source: code_review
+
+  - lemma: optional
+    part_of_speech: 形容詞
+    meaning_ja: "省略できる、任意の"
+    note_ja: "日本語の「オプション（追加の付属品）」とは違い、「書かなくてもよい」という意味。"
+    difficulty: 1
+    surface: optional
+    sentence: "The `description` field is optional and defaults to an empty string."
+    sentence_ja: "`description` フィールドは省略でき、省略すると空の文字列になります。"
+    source: api_reference
+
+  - lemma: mandatory
+    part_of_speech: 形容詞
+    meaning_ja: "必須の"
+    note_ja: "required とほぼ同じ意味。"
+    difficulty: 2
+    surface: mandatory
+    sentence: "The `id` parameter is mandatory for update requests."
+    sentence_ja: "更新のリクエストでは、`id` パラメータは必須です。"
+    source: api_reference
+
+  - lemma: redundant
+    part_of_speech: 形容詞
+    meaning_ja: "余分な、なくてもよい（重複している）"
+    note_ja: "インフラでは redundant power supply のように「予備があって冗長化された」という良い意味でも使う。"
+    difficulty: 2
+    surface: redundant
+    sentence: "This null check is redundant because the value is validated above."
+    sentence_ja: "値は上で検証済みなので、この null チェックは不要です。"
+    source: code_review
+
+  - lemma: obsolete
+    part_of_speech: 形容詞
+    meaning_ja: "廃れた、もう使われない"
+    note_ja: "deprecated（非推奨）より進んだ状態で、もう使えないか、意味が無いことを表すことが多い。"
+    difficulty: 2
+    surface: obsolete
+    sentence: "This guide is obsolete; see the new installation page instead."
+    sentence_ja: "このガイドは内容が古くなっています。代わりに新しいインストールのページを見てください。"
+    source: docs
+
+  - lemma: malformed
+    part_of_speech: 形容詞
+    meaning_ja: "形式が壊れた、正しい形になっていない"
+    note_ja: null
+    difficulty: 3
+    surface: malformed
+    sentence: "Could not read the request: the body is malformed JSON."
+    sentence_ja: "リクエストを読めませんでした。ボディが壊れた JSON です。"
+    source: error_message
+
+  - lemma: corrupt
+    part_of_speech: 形容詞
+    meaning_ja: "（データが）壊れた"
+    note_ja: "corrupted ともいう。一般の英語では「不正な（汚職の）」の意味が多い。"
+    difficulty: 2
+    surface: corrupt
+    sentence: "If the cache file is corrupt, delete it and run the command again."
+    sentence_ja: "キャッシュのファイルが壊れていたら、削除してもう一度コマンドを実行してください。"
+    source: docs
+
+  - lemma: deterministic
+    part_of_speech: 形容詞
+    meaning_ja: "決定的な（同じ入力なら毎回同じ結果になる）"
+    note_ja: "反対は nondeterministic（実行のたびに結果が変わりうる）。"
+    difficulty: 3
+    surface: deterministic
+    sentence: "The build is deterministic, so the same source always produces the same output."
+    sentence_ja: "ビルドは決定的なので、同じソースからは必ず同じ出力ができます。"
+    source: docs
+
+  - lemma: idempotent
+    part_of_speech: 形容詞
+    meaning_ja: "冪等な（何回実行しても結果が同じ）"
+    note_ja: "数学の用語から来た語。「やり直しても二重に処理されない」という意味でよく出る。"
+    difficulty: 3
+    surface: idempotent
+    sentence: "The endpoint is idempotent, so it is safe to retry a request that timed out."
+    sentence_ja: "このエンドポイントは冪等なので、タイムアウトしたリクエストをやり直しても安全です。"
+    source: api_reference
+
+  - lemma: immutable
+    part_of_speech: 形容詞
+    meaning_ja: "変更できない（作った後は変わらない）"
+    note_ja: "反対は mutable（変更できる）。"
+    difficulty: 2
+    surface: immutable
+    sentence: "In JavaScript, strings are immutable, so methods like `replace()` return a new string instead of changing the original."
+    sentence_ja: "JavaScript の文字列は変更できないので、`replace()` などのメソッドは元の文字列を変えずに新しい文字列を返します。"
+    source: docs
+
+  - lemma: concurrent
+    part_of_speech: 形容詞
+    meaning_ja: "同時に起きる、並行の"
+    note_ja: "名詞は concurrency（並行性）。"
+    difficulty: 2
+    surface: concurrent
+    sentence: "The server can handle up to 500 concurrent connections."
+    sentence_ja: "サーバーは、同時に 500 本までの接続を扱えます。"
+    source: docs
+
+  - lemma: transient
+    part_of_speech: 形容詞
+    meaning_ja: "一時的な（しばらくすると直る）"
+    note_ja: null
+    difficulty: 3
+    surface: Transient
+    sentence: "Transient network errors are retried automatically."
+    sentence_ja: "一時的なネットワークのエラーは、自動でやり直します。"
+    source: docs
+
+  - lemma: intermittent
+    part_of_speech: 形容詞
+    meaning_ja: "断続的な、ときどき起きる"
+    note_ja: "毎回は起きないので再現しにくい、という不具合の報告によく出る。"
+    difficulty: 3
+    surface: intermittent
+    sentence: "Users report intermittent timeouts when uploading large files."
+    sentence_ja: "大きなファイルをアップロードするときに、ときどきタイムアウトするという報告があります。"
+    source: issue
+
+  - lemma: ephemeral
+    part_of_speech: 形容詞
+    meaning_ja: "一時的な（使い終わると消える）"
+    note_ja: "transient は「一時的に起きる（エラーなど）」、ephemeral は「短い間だけ存在する（環境・データなど）」に使うことが多い。"
+    difficulty: 3
+    surface: ephemeral
+    sentence: "Each job runs in an ephemeral container that is deleted when the job ends."
+    sentence_ja: "各ジョブは、ジョブが終わると消される使い捨てのコンテナで動きます。"
+    source: docs
+
+  - lemma: fine-grained
+    part_of_speech: 形容詞
+    meaning_ja: "きめ細かい、細かい単位の"
+    note_ja: "反対は coarse-grained（大まかな単位の）。"
+    difficulty: 3
+    surface: fine-grained
+    sentence: "Roles give you fine-grained control over who can edit each page."
+    sentence_ja: "ロールを使うと、各ページを誰が編集できるかを細かく制御できます。"
+    source: docs
+
+  - lemma: exhaustive
+    part_of_speech: 形容詞
+    meaning_ja: "網羅的な（漏れなくすべて挙げた）"
+    note_ja: "is not exhaustive は「ここに無いものもある」という断り書き。"
+    difficulty: 3
+    surface: exhaustive
+    sentence: "This list is not exhaustive; other options may work as well."
+    sentence_ja: "この一覧はすべてを挙げたものではありません。ほかのオプションでも動くことがあります。"
+    source: docs
+
+  - lemma: sufficient
+    part_of_speech: 形容詞
+    meaning_ja: "十分な"
+    note_ja: "insufficient は「足りない」。insufficient permissions は「権限が足りない」。"
+    difficulty: 2
+    surface: sufficient
+    sentence: "Read access is sufficient for running the report."
+    sentence_ja: "レポートを実行するには、読み取りの権限で足ります。"
+    source: docs
+
+  - lemma: negligible
+    part_of_speech: 形容詞
+    meaning_ja: "無視できるほど小さい"
+    note_ja: null
+    difficulty: 3
+    surface: negligible
+    sentence: "The performance cost of the extra check is negligible."
+    sentence_ja: "追加のチェックによる性能への負担は、無視できるほど小さいです。"
+    source: code_review
+
+  - lemma: error-prone
+    part_of_speech: 形容詞
+    meaning_ja: "間違いが起きやすい"
+    note_ja: "〜-prone で「〜が起きやすい」。"
+    difficulty: 3
+    surface: error-prone
+    sentence: "Copying the values by hand is error-prone, so this script generates them."
+    sentence_ja: "手で値を写すと間違いやすいので、このスクリプトで生成しています。"
+    source: code_comment
+
+  - lemma: robust
+    part_of_speech: 形容詞
+    meaning_ja: "頑丈な（想定外の入力でも壊れにくい）"
+    note_ja: null
+    difficulty: 2
+    surface: robust
+    sentence: "We need a more robust way to detect the file encoding."
+    sentence_ja: "ファイルの文字コードを、もっと確実に判定する方法が要ります。"
+    source: issue
+
+  - lemma: resilient
+    part_of_speech: 形容詞
+    meaning_ja: "障害に強い（止まってもすぐ立ち直れる）"
+    note_ja: "robust は「壊れにくい」、resilient は「壊れても元に戻れる」に重きがある。"
+    difficulty: 3
+    surface: resilient
+    sentence: "The client is resilient to short network drops and reconnects automatically."
+    sentence_ja: "クライアントは短いネットワークの切断に強く、自動で再接続します。"
+    source: docs
+
+  - lemma: fragile
+    part_of_speech: 形容詞
+    meaning_ja: "壊れやすい（少しの変更で動かなくなる）"
+    note_ja: "brittle ともいう。"
+    difficulty: 2
+    surface: fragile
+    sentence: "These tests are fragile because they depend on the exact wording of error messages."
+    sentence_ja: "これらのテストはエラーメッセージの言い回しに依存しているので、壊れやすいです。"
+    source: code_review
+
+  - lemma: straightforward
+    part_of_speech: 形容詞
+    meaning_ja: "分かりやすい、手間のかからない"
+    note_ja: "「まっすぐな」から「込み入っていない」の意味。"
+    difficulty: 2
+    surface: straightforward
+    sentence: "Migrating from v1 is straightforward if you follow the steps below."
+    sentence_ja: "下の手順に従えば、v1 からの移行は簡単です。"
+    source: docs
+
+  - lemma: cumbersome
+    part_of_speech: 形容詞
+    meaning_ja: "面倒な、扱いにくい"
+    note_ja: null
+    difficulty: 3
+    surface: cumbersome
+    sentence: "Passing the config object through every function is cumbersome."
+    sentence_ja: "すべての関数に設定のオブジェクトを渡していくのは面倒です。"
+    source: code_review
+
+  - lemma: feasible
+    part_of_speech: 形容詞
+    meaning_ja: "実現できる、やれる"
+    note_ja: null
+    difficulty: 3
+    surface: feasible
+    sentence: "Supporting both formats is technically feasible, but it doubles the testing work."
+    sentence_ja: "両方の形式に対応することは技術的にはできますが、テストの手間が倍になります。"
+    source: issue
+
+  - lemma: subsequent
+    part_of_speech: 形容詞
+    meaning_ja: "その後の、それに続く"
+    note_ja: null
+    difficulty: 2
+    surface: subsequent
+    sentence: "The first request is slow, but subsequent requests use the cache."
+    sentence_ja: "最初のリクエストは遅いですが、その後のリクエストはキャッシュを使います。"
+    source: docs
+
+  - lemma: pending
+    part_of_speech: 形容詞
+    meaning_ja: "保留中の、処理待ちの"
+    note_ja: "Promise の pending は「まだ結果が出ていない」状態。"
+    difficulty: 1
+    surface: pending
+    sentence: "The order stays pending until the payment is confirmed."
+    sentence_ja: "支払いが確認されるまで、注文は保留中のままです。"
+    source: docs
+
+  - lemma: idle
+    part_of_speech: 形容詞
+    meaning_ja: "何もしていない、待機中の"
+    note_ja: "カタカナの「アイドル（idol）」とは別の語。一般の英語では「怠けている」。"
+    difficulty: 2
+    surface: idle
+    sentence: "Connections that stay idle for more than 60 seconds are closed."
+    sentence_ja: "60 秒を超えて何もしていない接続は閉じられます。"
+    source: docs
+
+  - lemma: eligible
+    part_of_speech: 形容詞
+    meaning_ja: "対象になる、資格がある"
+    note_ja: "be eligible for 〜 で「〜の対象になる」。"
+    difficulty: 3
+    surface: eligible
+    sentence: "Only accounts older than 30 days are eligible for the beta."
+    sentence_ja: "ベータ版の対象は、作ってから 30 日を超えたアカウントだけです。"
+    source: docs
+
+  - lemma: mutually exclusive
+    part_of_speech: 熟語
+    meaning_ja: "同時には成り立たない（一緒に指定できない）"
+    note_ja: null
+    difficulty: 3
+    surface: mutually exclusive
+    sentence: "The `--quiet` and `--verbose` flags are mutually exclusive."
+    sentence_ja: "`--quiet` と `--verbose` のフラグは、同時には指定できません。"
+    source: cli
+
+  - lemma: interchangeable
+    part_of_speech: 形容詞
+    meaning_ja: "入れ替えても同じように使える"
+    note_ja: null
+    difficulty: 3
+    surface: interchangeable
+    sentence: "In most cases, the two functions are interchangeable."
+    sentence_ja: "ほとんどの場合、この 2 つの関数はどちらを使っても同じです。"
+    source: docs
+
+  - lemma: distinct
+    part_of_speech: 形容詞
+    meaning_ja: "（重ならない）別々の、異なる"
+    note_ja: "SQL の DISTINCT は「重複を除く」。一般の英語では「はっきりした」の意味もある。"
+    difficulty: 2
+    surface: distinct
+    sentence: "The report shows the number of distinct users who logged in today."
+    sentence_ja: "レポートには、今日ログインしたユーザーの数が重複を除いて出ます。"
+    source: docs
+
+  - lemma: ambiguous
+    part_of_speech: 形容詞
+    meaning_ja: "あいまいな（どれを指すか決まらない）"
+    note_ja: null
+    difficulty: 2
+    surface: ambiguous
+    sentence: "The column name is ambiguous because both tables have an `id` column."
+    sentence_ja: "両方のテーブルに `id` 列があるので、列の名前がどちらを指すか決まりません。"
+    source: error_message
+
+  - lemma: tentative
+    part_of_speech: 形容詞
+    meaning_ja: "仮の、まだ確定していない"
+    note_ja: null
+    difficulty: 3
+    surface: tentative
+    sentence: "The release date is tentative and may change."
+    sentence_ja: "リリース日は仮のもので、変わることがあります。"
+    source: issue
+
+  - lemma: underlying
+    part_of_speech: 形容詞
+    meaning_ja: "根底にある、（表に見えない）下の層の"
+    note_ja: "the underlying connection は「（ラッパーの下で）実際に使われている接続」。"
+    difficulty: 2
+    surface: underlying
+    sentence: "If the request fails, the error message includes the underlying cause."
+    sentence_ja: "リクエストが失敗すると、エラーメッセージに根本の原因も含まれます。"
+    source: api_reference
+
+  - lemma: inherent
+    part_of_speech: 形容詞
+    meaning_ja: "本来備わっている、避けられない"
+    note_ja: null
+    difficulty: 3
+    surface: inherent
+    sentence: "Some delay is inherent in any system that sends email."
+    sentence_ja: "メールを送るシステムには、ある程度の遅れがどうしても付きものです。"
+    source: docs
+
+  - lemma: manually
+    part_of_speech: 副詞
+    meaning_ja: "手動で"
+    note_ja: "日本語の「マニュアル（説明書）」ではなく、manual は「手動の」の意味でよく使う。"
+    difficulty: 1
+    surface: manually
+    sentence: "You can also run the migration manually with the `migrate` command."
+    sentence_ja: "`migrate` コマンドで、移行を手動で実行することもできます。"
+    source: docs
+
+  - lemma: intentionally
+    part_of_speech: 副詞
+    meaning_ja: "意図的に、わざと"
+    note_ja: "コードのコメントでは「バグではなく、わざとそうしている」と伝えるために使う。"
+    difficulty: 2
+    surface: intentionally
+    sentence: "This function intentionally ignores unknown fields."
+    sentence_ja: "この関数は、知らないフィールドをわざと無視しています。"
+    source: code_comment
+
+  - lemma: inadvertently
+    part_of_speech: 副詞
+    meaning_ja: "うっかり、意図せずに"
+    note_ja: null
+    difficulty: 3
+    surface: inadvertently
+    sentence: "The refactor inadvertently changed the order of the menu items."
+    sentence_ja: "リファクタリングで、うっかりメニューの項目の順番が変わってしまいました。"
+    source: issue
+
+  - lemma: unexpected
+    part_of_speech: 形容詞
+    meaning_ja: "予期しない、想定外の"
+    note_ja: "エラーメッセージの Unexpected 〜 は「ここに来るはずのない〜が来た」。"
+    difficulty: 1
+    surface: unexpected
+    sentence: "Syntax error: unexpected character on line 3."
+    sentence_ja: "構文のエラー：3 行目に想定外の文字があります。"
+    source: error_message
+
+  - lemma: malicious
+    part_of_speech: 形容詞
+    meaning_ja: "悪意のある"
+    note_ja: "malware（マルウェア）の mal- と同じく「悪い」の意味。"
+    difficulty: 2
+    surface: malicious
+    sentence: "Uploaded files are scanned for malicious code."
+    sentence_ja: "アップロードされたファイルは、悪意のあるコードが含まれていないか検査されます。"
+    source: docs

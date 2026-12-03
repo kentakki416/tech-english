@@ -1,0 +1,434 @@
+category: phrasal-verbs
+title_ja: 句動詞
+description_ja: 動詞と小さな語（up / out / back / on など）が組んで 1 つの意味になるもの。手順・障害対応・レビューの会話でよく出る句動詞を集めた。set up / look into のようなごく基本の語は外し、文法の解説書の第 8 章（句動詞）の例文と重なる語（fall back / roll back など 7 語）は、単語帳でも覚え直せるように残した。
+status: draft
+entries:
+  - lemma: fall back
+    part_of_speech: 句動詞
+    meaning_ja: "（うまくいかないとき）代わりに〜を使う"
+    note_ja: "fall back to 〜 の形で使う。名詞・形容詞は fallback（1 語）。一般の英語では「後退する」。"
+    difficulty: 2
+    surface: falls back
+    sentence: "If the config file is missing, the CLI falls back to the default settings."
+    sentence_ja: "設定ファイルが無ければ、CLI は代わりに既定の設定を使います。"
+    source: docs
+
+  - lemma: spin up
+    part_of_speech: 句動詞
+    meaning_ja: "（サーバー・環境を）立ち上げる"
+    note_ja: "すぐに作ってすぐに捨てる環境によく使う。"
+    difficulty: 2
+    surface: spins up
+    sentence: "The test suite spins up a temporary database container before it runs."
+    sentence_ja: "テストは、実行の前に一時的なデータベースのコンテナを立ち上げます。"
+    source: docs
+
+  - lemma: tear down
+    part_of_speech: 句動詞
+    meaning_ja: "（環境を）片付ける、破棄する"
+    note_ja: "一般の英語では「（建物を）取り壊す」。テストの setUp / tearDown の対で使う。"
+    difficulty: 2
+    surface: tears down
+    sentence: "The fixture tears down the test server after each test."
+    sentence_ja: "このフィクスチャは、各テストの後にテスト用のサーバーを片付けます。"
+    source: docs
+
+  - lemma: roll back
+    part_of_speech: 句動詞
+    meaning_ja: "（前の状態に）元に戻す"
+    note_ja: "名詞は rollback（1 語）。"
+    difficulty: 1
+    surface: rolled back
+    sentence: "If the health check fails, the deploy is rolled back automatically."
+    sentence_ja: "ヘルスチェックに失敗すると、デプロイは自動で元に戻されます。"
+    source: docs
+
+  - lemma: roll out
+    part_of_speech: 句動詞
+    meaning_ja: "（段階的に）公開する、展開する"
+    note_ja: "名詞は rollout（1 語）。全員に一度に出さず、少しずつ広げることが多い。"
+    difficulty: 2
+    surface: rolling out
+    sentence: "We are rolling out the new dashboard to 10% of users this week."
+    sentence_ja: "今週、新しいダッシュボードを 10% のユーザーに公開していきます。"
+    source: chat
+
+  - lemma: phase out
+    part_of_speech: 句動詞
+    meaning_ja: "段階的に廃止する"
+    note_ja: "反対は phase in（段階的に導入する）。"
+    difficulty: 3
+    surface: phased out
+    sentence: "Support for Python 3.8 will be phased out over the next two releases."
+    sentence_ja: "Python 3.8 のサポートは、次の 2 つのリリースをかけて段階的に終えます。"
+    source: changelog
+
+  - lemma: opt in
+    part_of_speech: 句動詞
+    meaning_ja: "（自分で選んで）有効にする、参加する"
+    note_ja: "opt in to 〜 の形で「〜を有効にする」。反対は opt out。"
+    difficulty: 2
+    surface: opt in
+    sentence: "Telemetry is off by default, but you can opt in from the settings page."
+    sentence_ja: "テレメトリは既定では無効ですが、設定のページから有効にできます。"
+    source: docs
+
+  - lemma: opt out
+    part_of_speech: 句動詞
+    meaning_ja: "（自分で選んで）無効にする、抜ける"
+    note_ja: "opt out of 〜 の形で「〜をやめる」。"
+    difficulty: 2
+    surface: opt out
+    sentence: "Users can opt out of email notifications at any time."
+    sentence_ja: "ユーザーはいつでも、メールの通知を受け取らないようにできます。"
+    source: docs
+
+  - lemma: figure out
+    part_of_speech: 句動詞
+    meaning_ja: "（考えて）突き止める、分かる"
+    note_ja: null
+    difficulty: 1
+    surface: figure out
+    sentence: "I couldn't figure out why the build only fails on CI."
+    sentence_ja: "なぜ CI でだけビルドが失敗するのか、突き止められませんでした。"
+    source: issue
+
+  - lemma: point out
+    part_of_speech: 句動詞
+    meaning_ja: "指摘する"
+    note_ja: null
+    difficulty: 1
+    surface: pointing out
+    sentence: "Thanks for pointing out the typo in the README."
+    sentence_ja: "README の打ち間違いを指摘してくれてありがとうございます。"
+    source: code_review
+
+  - lemma: carry out
+    part_of_speech: 句動詞
+    meaning_ja: "実行する、行う"
+    note_ja: "do より改まった言い方。"
+    difficulty: 2
+    surface: carried out
+    sentence: "The migration is carried out in three steps to avoid downtime."
+    sentence_ja: "停止時間を出さないよう、移行は 3 段階で行います。"
+    source: docs
+
+  - lemma: leave out
+    part_of_speech: 句動詞
+    meaning_ja: "省く、入れずにおく"
+    note_ja: "omit とほぼ同じ意味の、くだけた言い方。"
+    difficulty: 2
+    surface: leave out
+    sentence: "You can leave out the protocol, in which case `https` is used."
+    sentence_ja: "プロトコルは省けます。省いた場合は `https` が使われます。"
+    source: docs
+
+  - lemma: rule out
+    part_of_speech: 句動詞
+    meaning_ja: "（候補から）外す、可能性を消す"
+    note_ja: "原因を探すとき、違うと分かったものを消していく流れでよく使う。"
+    difficulty: 2
+    surface: ruled out
+    sentence: "We ruled out a network problem because the same request works with curl."
+    sentence_ja: "同じリクエストが curl では動くので、ネットワークの問題ではないと判断しました。"
+    source: issue
+
+  - lemma: narrow down
+    part_of_speech: 句動詞
+    meaning_ja: "絞り込む"
+    note_ja: "不具合の原因を絞り込むときにも使う。"
+    difficulty: 2
+    surface: narrow down
+    sentence: "Use filters to narrow down the list of results."
+    sentence_ja: "フィルタを使って、結果の一覧を絞り込んでください。"
+    source: docs
+
+  - lemma: break down
+    part_of_speech: 句動詞
+    meaning_ja: "（細かく）分ける、分解する"
+    note_ja: "「故障する」の意味もある。名詞の breakdown は「内訳」。"
+    difficulty: 2
+    surface: break down
+    sentence: "Let's break down the task into smaller pull requests."
+    sentence_ja: "このタスクを、もっと小さいプルリクエストに分けましょう。"
+    source: code_review
+
+  - lemma: boil down to
+    part_of_speech: 句動詞
+    meaning_ja: "要するに〜ということになる"
+    note_ja: "「煮詰めると〜になる」から。"
+    difficulty: 3
+    surface: boil down to
+    sentence: "Most of these errors boil down to a missing environment variable."
+    sentence_ja: "これらのエラーのほとんどは、要するに環境変数が足りないことが原因です。"
+    source: issue
+
+  - lemma: end up
+    part_of_speech: 句動詞
+    meaning_ja: "（意図せず）結局〜になる"
+    note_ja: "望まない結果になるときによく使う。"
+    difficulty: 2
+    surface: end up
+    sentence: "If you skip this step, you may end up with two copies of every record."
+    sentence_ja: "この手順を飛ばすと、すべてのレコードが 2 つずつできてしまうことがあります。"
+    source: docs
+
+  - lemma: run into
+    part_of_speech: 句動詞
+    meaning_ja: "（問題に）出くわす、ぶつかる"
+    note_ja: "一般の英語では「（人に）ばったり会う」。"
+    difficulty: 1
+    surface: run into
+    sentence: "If you run into problems, open an issue with the full error message."
+    sentence_ja: "問題にぶつかったら、エラーメッセージ全体を添えて Issue を作ってください。"
+    source: docs
+
+  - lemma: run out of
+    part_of_speech: 句動詞
+    meaning_ja: "〜を使い果たす、〜が足りなくなる"
+    note_ja: "out of memory は「メモリ不足」。"
+    difficulty: 2
+    surface: ran out of
+    sentence: "The worker crashed because it ran out of memory."
+    sentence_ja: "メモリが足りなくなったので、ワーカーが落ちました。"
+    source: issue
+
+  - lemma: go through
+    part_of_speech: 句動詞
+    meaning_ja: "（一つずつ）目を通す、調べる"
+    note_ja: "「（手続き・審査を）経る」の意味もある。"
+    difficulty: 2
+    surface: went through
+    sentence: "I went through the logs but found nothing unusual."
+    sentence_ja: "ログに一通り目を通しましたが、変わったところはありませんでした。"
+    source: chat
+
+  - lemma: walk through
+    part_of_speech: 句動詞
+    meaning_ja: "（順を追って）説明する"
+    note_ja: "walk 人 through 〜 で「人に〜を一つずつ説明する」。名詞の walkthrough は「手順を追った解説」。"
+    difficulty: 2
+    surface: walk through
+    sentence: "Let me walk through the main changes in this PR."
+    sentence_ja: "この PR の主な変更を、順に説明します。"
+    source: pull_request
+
+  - lemma: back off
+    part_of_speech: 句動詞
+    meaning_ja: "（いったん引いて）待つ時間を延ばす"
+    note_ja: "一般の英語では「引き下がる」。exponential backoff は「失敗するたびに待つ時間を倍々に延ばすやり方」。"
+    difficulty: 3
+    surface: backs off
+    sentence: "After a failed request, the client backs off and waits longer before each retry."
+    sentence_ja: "リクエストに失敗すると、クライアントは間を置き、やり直すたびに待つ時間を延ばします。"
+    source: docs
+
+  - lemma: hold off
+    part_of_speech: 句動詞
+    meaning_ja: "見合わせる、待つ"
+    note_ja: "hold off on 〜 の形で「〜を見合わせる」。"
+    difficulty: 2
+    surface: hold off
+    sentence: "Please hold off on merging until the security review is done."
+    sentence_ja: "セキュリティのレビューが終わるまで、マージは見合わせてください。"
+    source: code_review
+
+  - lemma: follow up
+    part_of_speech: 句動詞
+    meaning_ja: "追って対応する"
+    note_ja: "名詞・形容詞は follow-up（ハイフン付き）。a follow-up PR は「続きの PR」。"
+    difficulty: 2
+    surface: follow up
+    sentence: "I'll follow up with a separate PR for the documentation."
+    sentence_ja: "ドキュメントは、別の PR で追って対応します。"
+    source: code_review
+
+  - lemma: pick up
+    part_of_speech: 句動詞
+    meaning_ja: "（変更を）読み込む、拾う"
+    note_ja: "一般の英語では「拾い上げる」「（人を）迎えに行く」。"
+    difficulty: 2
+    surface: picked up
+    sentence: "The new setting is picked up automatically without a restart."
+    sentence_ja: "新しい設定は、再起動しなくても自動で読み込まれます。"
+    source: docs
+
+  - lemma: kick off
+    part_of_speech: 句動詞
+    meaning_ja: "始める、開始させる"
+    note_ja: "サッカーのキックオフから。"
+    difficulty: 2
+    surface: kicks off
+    sentence: "Pushing a tag kicks off the release workflow."
+    sentence_ja: "タグを push すると、リリースのワークフローが始まります。"
+    source: docs
+
+  - lemma: pull in
+    part_of_speech: 句動詞
+    meaning_ja: "（一緒に）取り込む、引き込む"
+    note_ja: null
+    difficulty: 2
+    surface: pulls in
+    sentence: "Adding this package pulls in more than 50 other dependencies."
+    sentence_ja: "このパッケージを足すと、ほかの依存も 50 個以上一緒に入ってきます。"
+    source: code_review
+
+  - lemma: bubble up
+    part_of_speech: 句動詞
+    meaning_ja: "（下の層から上へ）伝わっていく"
+    note_ja: "泡が水面に上がっていく様子から。DOM のイベントの bubbling も同じ考え方。"
+    difficulty: 3
+    surface: bubble up
+    sentence: "Errors from the database layer bubble up to the HTTP handler."
+    sentence_ja: "データベースの層のエラーは、HTTP のハンドラーまで伝わっていきます。"
+    source: docs
+
+  - lemma: time out
+    part_of_speech: 句動詞
+    meaning_ja: "時間切れになる"
+    note_ja: "名詞は timeout（1 語）。"
+    difficulty: 1
+    surface: timed out
+    sentence: "The health check timed out because the database took too long to respond."
+    sentence_ja: "データベースの応答が遅すぎたため、ヘルスチェックが時間切れになりました。"
+    source: log
+
+  - lemma: rely on
+    part_of_speech: 句動詞
+    meaning_ja: "〜に頼る、〜を当てにする"
+    note_ja: "depend on とほぼ同じ意味。"
+    difficulty: 1
+    surface: rely on
+    sentence: "Don't rely on the current date in tests; pass a fixed date instead."
+    sentence_ja: "テストでは今日の日付を当てにせず、代わりに固定の日付を渡してください。"
+    source: code_review
+
+  - lemma: consist of
+    part_of_speech: 句動詞
+    meaning_ja: "〜から成る"
+    note_ja: "受け身にしない（is consisted of とは言わない）。"
+    difficulty: 1
+    surface: consists of
+    sentence: "Each event consists of a name, a timestamp, and a payload."
+    sentence_ja: "各イベントは、名前・時刻・中身のデータから成ります。"
+    source: api_reference
+
+  - lemma: account for
+    part_of_speech: 句動詞
+    meaning_ja: "〜を考慮に入れる"
+    note_ja: "「〜の理由になる」「（割合を）占める」の意味もある。"
+    difficulty: 3
+    surface: account for
+    sentence: "The estimate does not account for network latency."
+    sentence_ja: "この見積もりは、ネットワークの遅延を考慮に入れていません。"
+    source: code_review
+
+  - lemma: stick to
+    part_of_speech: 句動詞
+    meaning_ja: "（決めたことを）守る、使い続ける"
+    note_ja: null
+    difficulty: 2
+    surface: stick to
+    sentence: "Let's stick to the existing naming style for now."
+    sentence_ja: "今のところは、今ある名前の付け方に合わせましょう。"
+    source: code_review
+
+  - lemma: turn out
+    part_of_speech: 句動詞
+    meaning_ja: "（結果として）〜だと分かる"
+    note_ja: "turn out to be 〜 / It turns out that 〜 の形で使う。"
+    difficulty: 2
+    surface: turned out
+    sentence: "The cause of the slow query turned out to be a missing index."
+    sentence_ja: "クエリが遅い原因は、インデックスが無いことだと分かりました。"
+    source: issue
+
+  - lemma: iron out
+    part_of_speech: 句動詞
+    meaning_ja: "（細かい問題を）解消する"
+    note_ja: "アイロンでしわを伸ばすことから。"
+    difficulty: 3
+    surface: iron out
+    sentence: "We still need to iron out a few details before the release."
+    sentence_ja: "リリースの前に、まだいくつか細かい点を詰める必要があります。"
+    source: chat
+
+  - lemma: flesh out
+    part_of_speech: 句動詞
+    meaning_ja: "肉付けする、詳しく書き足す"
+    note_ja: null
+    difficulty: 3
+    surface: flesh out
+    sentence: "This proposal is still rough; I'll flesh out the API section tomorrow."
+    sentence_ja: "この提案はまだ大まかです。API の節は明日肉付けします。"
+    source: issue
+
+  - lemma: spell out
+    part_of_speech: 句動詞
+    meaning_ja: "はっきり説明する、詳しく書く"
+    note_ja: "「つづりを一字ずつ言う」「略さずに書く」の意味もある。"
+    difficulty: 3
+    surface: spell out
+    sentence: "The docs should spell out what happens when the token expires."
+    sentence_ja: "トークンの期限が切れたときにどうなるかを、ドキュメントにはっきり書くべきです。"
+    source: code_review
+
+  - lemma: weigh in
+    part_of_speech: 句動詞
+    meaning_ja: "（議論に加わって）意見を言う"
+    note_ja: "weigh in on 〜 で「〜について意見を言う」。"
+    difficulty: 3
+    surface: weigh in
+    sentence: "It would be great if someone from the security team could weigh in."
+    sentence_ja: "セキュリティのチームの誰かに意見をもらえるとありがたいです。"
+    source: code_review
+
+  - lemma: sign off
+    part_of_speech: 句動詞
+    meaning_ja: "承認する"
+    note_ja: "sign off on 〜 で「〜を承認する」。「（放送・メールを）締めくくる」の意味もある。"
+    difficulty: 3
+    surface: signed off
+    sentence: "The design needs to be signed off by the product owner before we start."
+    sentence_ja: "作業を始める前に、プロダクトオーナーに設計を承認してもらう必要があります。"
+    source: chat
+
+  - lemma: push back
+    part_of_speech: 句動詞
+    meaning_ja: "反対する、異を唱える"
+    note_ja: "push back on 〜 で「〜に反対する」。「（予定を）後ろにずらす」の意味もある。git push とは関係ない。"
+    difficulty: 3
+    surface: push back
+    sentence: "I'd push back on adding another config option; the default works for most users."
+    sentence_ja: "設定のオプションをもう 1 つ増やすことには反対です。ほとんどのユーザーには既定の値で足ります。"
+    source: code_review
+
+  - lemma: fall through
+    part_of_speech: 句動詞
+    meaning_ja: "（次の case へ）そのまま進む"
+    note_ja: "一般の英語では「（計画が）だめになる」。"
+    difficulty: 3
+    surface: falls through
+    sentence: "Without a `break`, execution falls through to the next case."
+    sentence_ja: "`break` が無いと、処理はそのまま次の case に進みます。"
+    source: docs
+
+  - lemma: default to
+    part_of_speech: 句動詞
+    meaning_ja: "（指定しなければ）〜になる"
+    note_ja: "名詞の default は「既定の値」。"
+    difficulty: 2
+    surface: defaults to
+    sentence: "The `limit` parameter defaults to 20."
+    sentence_ja: "`limit` パラメータは、指定しなければ 20 になります。"
+    source: api_reference
+
+  - lemma: listen for
+    part_of_speech: 句動詞
+    meaning_ja: "〜を待ち受ける"
+    note_ja: "listen on 〜 は「（ポート）で待ち受ける」。"
+    difficulty: 2
+    surface: listens for
+    sentence: "The server listens for connections on port 8080."
+    sentence_ja: "サーバーは、8080 番ポートで接続を待ち受けます。"
+    source: docs

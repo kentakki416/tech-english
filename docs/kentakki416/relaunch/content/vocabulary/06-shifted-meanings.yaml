@@ -1,0 +1,684 @@
+category: shifted-meanings
+title_ja: 技術の文脈で意味がずれる語
+description_ja: 一般の英語（辞書の最初の意味・学校で習う意味）のまま読むと、技術文書では意味を取り違える語。どの語も note_ja に一般の意味とのずれを書いた。この束の中心で、カードの裏の補足にずれを出すことを想定している。
+status: draft
+entries:
+  - lemma: deprecate
+    part_of_speech: 動詞
+    meaning_ja: "非推奨にする（いずれ消すので使わないでほしい）"
+    note_ja: "一般の英語では「強く反対する・非難する」。技術文書では「まだ使えるが、将来なくす予定」という印。"
+    difficulty: 2
+    surface: deprecated
+    sentence: "The `createClient()` function is deprecated; use `Client.connect()` instead."
+    sentence_ja: "`createClient()` 関数は非推奨です。代わりに `Client.connect()` を使ってください。"
+    source: changelog
+
+  - lemma: resolve
+    part_of_speech: 動詞
+    meaning_ja: "（名前などから実体を）求める、解決する"
+    note_ja: "一般の英語では「（問題を）解決する」「決心する」。技術文書では、名前から IP アドレスを求める・依存のバージョンを決める・Promise の結果が決まる（ふつうは成功で終わる）、の意味でも使う。"
+    difficulty: 2
+    surface: resolved
+    sentence: "If the hostname cannot be resolved, the client gives up after three attempts."
+    sentence_ja: "ホスト名から IP アドレスを求められないと、クライアントは 3 回試した後にあきらめます。"
+    source: docs
+
+  - lemma: propagate
+    part_of_speech: 動詞
+    meaning_ja: "（エラー・変更が）伝わる、伝える"
+    note_ja: "一般の英語では「（植物を）増やす」「（考えを）広める」。DNS の変更が行き渡ることにも使う。"
+    difficulty: 3
+    surface: propagates
+    sentence: "If the callback throws, the error propagates to the caller."
+    sentence_ja: "コールバックが例外を投げると、そのエラーは呼び出し元に伝わります。"
+    source: docs
+
+  - lemma: yield
+    part_of_speech: 動詞
+    meaning_ja: "（値を 1 つずつ）生み出して返す"
+    note_ja: "一般の英語では「（作物を）産出する」「（道を）譲る・屈する」。ジェネレーターの yield は「値を 1 つ返して、いったん止まる」。「（処理の順番を）譲る」の意味でも使う。"
+    difficulty: 3
+    surface: yields
+    sentence: "The generator yields one row at a time, so the whole table is never loaded into memory."
+    sentence_ja: "ジェネレーターは 1 行ずつ返すので、テーブル全体がメモリに読み込まれることはありません。"
+    source: docs
+
+  - lemma: trailing
+    part_of_speech: 形容詞
+    meaning_ja: "末尾の、後ろに付いた"
+    note_ja: "一般の英語では「引きずっている・後をついていく」。trailing slash は末尾の /、trailing comma は最後の要素の後ろのカンマ。"
+    difficulty: 2
+    surface: trailing
+    sentence: "Remove the trailing slash from the base URL."
+    sentence_ja: "ベース URL の末尾のスラッシュを取ってください。"
+    source: code_review
+
+  - lemma: leading
+    part_of_speech: 形容詞
+    meaning_ja: "先頭の、前に付いた"
+    note_ja: "一般の英語では「主要な・一流の」（a leading company）。leading zeros は数字の前に付いた 0。"
+    difficulty: 2
+    surface: Leading
+    sentence: "Leading zeros are removed when the value is converted to a number."
+    sentence_ja: "値を数値に変換すると、先頭の 0 は消えます。"
+    source: docs
+
+  - lemma: arbitrary
+    part_of_speech: 形容詞
+    meaning_ja: "任意の（どんなものでもよい）"
+    note_ja: "一般の英語では「気まぐれな・独断的な」と悪い意味が多い。arbitrary code execution は「攻撃者が好きなコードを実行できてしまうこと」。"
+    difficulty: 2
+    surface: arbitrary
+    sentence: "The `metadata` field can hold arbitrary key-value pairs."
+    sentence_ja: "`metadata` フィールドには、任意のキーと値の組を入れられます。"
+    source: api_reference
+
+  - lemma: assume
+    part_of_speech: 動詞
+    meaning_ja: "前提とする"
+    note_ja: "「思い込む」の悪い意味とは限らない。This guide assumes 〜 は「このガイドは〜ができる人向け」という前置き。"
+    difficulty: 1
+    surface: assumes
+    sentence: "This guide assumes that you are familiar with the command line."
+    sentence_ja: "このガイドは、コマンドラインに慣れていることを前提にしています。"
+    source: docs
+
+  - lemma: argument
+    part_of_speech: 名詞
+    meaning_ja: "引数"
+    note_ja: "一般の英語では「議論・口論」。関数に渡す値を指す。"
+    difficulty: 1
+    surface: arguments
+    sentence: "The function takes two arguments: a path and an options object."
+    sentence_ja: "この関数は、パスとオプションのオブジェクトの 2 つの引数を取ります。"
+    source: api_reference
+
+  - lemma: expression
+    part_of_speech: 名詞
+    meaning_ja: "式（計算すると値になるもの）"
+    note_ja: "一般の英語では「表現・表情」。regular expression は「正規表現」。"
+    difficulty: 2
+    surface: expression
+    sentence: "The condition can be any expression that evaluates to a boolean."
+    sentence_ja: "条件には、真偽値になる式なら何でも書けます。"
+    source: docs
+
+  - lemma: issue
+    part_of_speech: 動詞
+    meaning_ja: "（リクエスト・命令を）出す、発行する"
+    note_ja: "名詞の issue（問題・GitHub の Issue）と同じつづり。一般の英語では「（証明書・切手を）発行する」。"
+    difficulty: 2
+    surface: issues
+    sentence: "The client issues a new request every time the user types a character."
+    sentence_ja: "クライアントは、ユーザーが 1 文字入力するたびに新しいリクエストを出します。"
+    source: docs
+
+  - lemma: raise
+    part_of_speech: 動詞
+    meaning_ja: "（例外を）発生させる"
+    note_ja: "一般の英語では「上げる・育てる・（お金を）集める」。Python などは例外を raise し、JavaScript などは throw する。raise an issue は「問題を提起する」。"
+    difficulty: 2
+    surface: raises
+    sentence: "The function raises a `ValueError` if the list is empty."
+    sentence_ja: "リストが空なら、この関数は `ValueError` を発生させます。"
+    source: api_reference
+
+  - lemma: expose
+    part_of_speech: 動詞
+    meaning_ja: "（外から使えるように）公開する"
+    note_ja: "一般の英語では「（危険に）さらす」「暴露する」。技術文書では、機能を外に出す良い意味にも、秘密が見えてしまう悪い意味にも使う。"
+    difficulty: 2
+    surface: exposes
+    sentence: "The library exposes a single `parse()` function; everything else is internal."
+    sentence_ja: "このライブラリが外に公開しているのは `parse()` 関数 1 つだけで、ほかは内部用です。"
+    source: docs
+
+  - lemma: surface
+    part_of_speech: 動詞
+    meaning_ja: "（隠れていたものを）表に出す"
+    note_ja: "名詞の surface（表面）から。surface an error は「エラーを（ユーザーに）見えるようにする」。"
+    difficulty: 3
+    surface: surfaces
+    sentence: "This change surfaces validation errors next to each form field."
+    sentence_ja: "この変更で、検証のエラーがフォームの各項目の横に出るようになります。"
+    source: pull_request
+
+  - lemma: land
+    part_of_speech: 動詞
+    meaning_ja: "（変更が）取り込まれる、入る"
+    note_ja: "一般の英語では「着陸する」。PR や修正が main やリリースに入ることを言う。"
+    difficulty: 3
+    surface: landed
+    sentence: "The fix landed in version 2.3.1."
+    sentence_ja: "修正はバージョン 2.3.1 に入りました。"
+    source: issue
+
+  - lemma: ship
+    part_of_speech: 動詞
+    meaning_ja: "（製品・機能を）リリースする、出す"
+    note_ja: "一般の英語では「（船・荷物で）送る」。ship with 〜 は「〜を同梱している」。"
+    difficulty: 2
+    surface: shipped
+    sentence: "We shipped the new editor to all users last week."
+    sentence_ja: "先週、新しいエディタを全ユーザーにリリースしました。"
+    source: chat
+
+  - lemma: bump
+    part_of_speech: 動詞
+    meaning_ja: "（バージョンを）上げる"
+    note_ja: "一般の英語では「ぶつかる・ぶつける」。bump the version は「バージョン番号を 1 つ上げる」。"
+    difficulty: 2
+    surface: bump
+    sentence: "Remember to bump the version number before you tag the release."
+    sentence_ja: "リリースのタグを付ける前に、バージョン番号を上げるのを忘れないでください。"
+    source: docs
+
+  - lemma: pin
+    part_of_speech: 動詞
+    meaning_ja: "（バージョンを）固定する"
+    note_ja: "一般の英語では「ピンで留める」。pinned dependency は「バージョンを 1 つに固定した依存」。"
+    difficulty: 2
+    surface: Pin
+    sentence: "Pin the Node.js version in `.nvmrc` so that everyone uses the same one."
+    sentence_ja: "全員が同じものを使うように、`.nvmrc` で Node.js のバージョンを固定してください。"
+    source: docs
+
+  - lemma: stale
+    part_of_speech: 形容詞
+    meaning_ja: "古くなった（最新ではない）"
+    note_ja: "一般の英語では「（パンが）古くなった」「（空気が）よどんだ」。stale cache は「中身が古いキャッシュ」、stale issue は「しばらく動きの無い Issue」。"
+    difficulty: 2
+    surface: stale
+    sentence: "The cache may return stale data for up to 60 seconds."
+    sentence_ja: "キャッシュは、最大 60 秒間、古いデータを返すことがあります。"
+    source: docs
+
+  - lemma: dirty
+    part_of_speech: 形容詞
+    meaning_ja: "（保存・コミットしていない）変更がある"
+    note_ja: "一般の英語では「汚い」。dirty working tree は「コミットしていない変更がある作業ツリー」。"
+    difficulty: 2
+    surface: dirty
+    sentence: "The release script stops if the working tree is dirty."
+    sentence_ja: "コミットしていない変更が作業ツリーにあると、リリースのスクリプトは止まります。"
+    source: code_comment
+
+  - lemma: flaky
+    part_of_speech: 形容詞
+    meaning_ja: "（テストが）不安定な、たまに失敗する"
+    note_ja: "一般の英語では「はがれやすい」「（人が）当てにならない」。コードを変えていないのに、通ったり落ちたりするテストを指す。"
+    difficulty: 2
+    surface: flaky
+    sentence: "This test is flaky; it fails about once in every twenty runs."
+    sentence_ja: "このテストは不安定で、20 回に 1 回くらい失敗します。"
+    source: issue
+
+  - lemma: lazy
+    part_of_speech: 形容詞
+    meaning_ja: "（必要になるまで）後回しにする、遅延の"
+    note_ja: "一般の英語では「怠けた」。lazy loading は「使うときに初めて読み込むこと」。反対は eager（先に読み込む）。"
+    difficulty: 2
+    surface: lazy
+    sentence: "Images further down the page use lazy loading, so they are not fetched until the user scrolls to them."
+    sentence_ja: "ページの下の方の画像は遅延読み込みなので、ユーザーがそこまでスクロールするまで取得されません。"
+    source: docs
+
+  - lemma: hang
+    part_of_speech: 動詞
+    meaning_ja: "（処理が）固まる、止まったまま返ってこない"
+    note_ja: "一般の英語では「掛ける・ぶら下がる」。エラーも出さずに止まったままになること。"
+    difficulty: 2
+    surface: hangs
+    sentence: "The CLI hangs if the server never responds."
+    sentence_ja: "サーバーが応答しないと、CLI は止まったまま返ってきません。"
+    source: issue
+
+  - lemma: spawn
+    part_of_speech: 動詞
+    meaning_ja: "（プロセスを）生成する、起動する"
+    note_ja: "一般の英語では「（魚などが）卵を産む」「生み出す」。子プロセスを作って動かすこと。"
+    difficulty: 3
+    surface: spawns
+    sentence: "The test runner spawns a separate process for each test file."
+    sentence_ja: "テストランナーは、テストファイルごとに別のプロセスを起動します。"
+    source: docs
+
+  - lemma: emit
+    part_of_speech: 動詞
+    meaning_ja: "（イベント・ファイルを）出す、発行する"
+    note_ja: "一般の英語では「（光・ガスを）放出する」。イベントを発生させる、コンパイラが出力ファイルを書き出す、の意味で使う。"
+    difficulty: 2
+    surface: emits
+    sentence: "The server emits a `ready` event once it starts listening."
+    sentence_ja: "サーバーは、接続の待ち受けを始めると `ready` イベントを出します。"
+    source: api_reference
+
+  - lemma: invoke
+    part_of_speech: 動詞
+    meaning_ja: "（関数・コマンドを）呼び出す"
+    note_ja: "一般の英語では「（神に）祈る」「（法律を）発動する」。call より改まった言い方。"
+    difficulty: 2
+    surface: invoked
+    sentence: "The handler is invoked once for each incoming message."
+    sentence_ja: "ハンドラーは、届いたメッセージ 1 件ごとに 1 回呼び出されます。"
+    source: api_reference
+
+  - lemma: evaluate
+    part_of_speech: 動詞
+    meaning_ja: "（式を）計算して値を出す"
+    note_ja: "一般の英語では「評価する（良し悪しを判断する）」。evaluates to false は「計算すると false になる」。"
+    difficulty: 2
+    surface: evaluates
+    sentence: "If the condition evaluates to false, the block is skipped."
+    sentence_ja: "条件が false になれば、そのブロックは飛ばされます。"
+    source: docs
+
+  - lemma: flush
+    part_of_speech: 動詞
+    meaning_ja: "（ためた中身を）書き出す"
+    note_ja: "一般の英語では「（トイレの水を）流す」「顔が赤くなる」。バッファにためたデータを、ファイルやネットワークに送り出すこと。"
+    difficulty: 3
+    surface: flushes
+    sentence: "The logger flushes its buffer to disk every second."
+    sentence_ja: "ロガーは、1 秒ごとにバッファの中身をディスクに書き出します。"
+    source: docs
+
+  - lemma: throttle
+    part_of_speech: 動詞
+    meaning_ja: "（回数・速さを）絞る、抑える"
+    note_ja: "一般の英語では「首を絞める」、名詞で「（エンジンの）絞り弁」。一定時間に処理する回数を制限すること。"
+    difficulty: 3
+    surface: throttled
+    sentence: "Requests from the same IP address are throttled once they exceed 100 per minute."
+    sentence_ja: "同じ IP アドレスからのリクエストは、1 分に 100 回を超えると抑えられます。"
+    source: docs
+
+  - lemma: sanitize
+    part_of_speech: 動詞
+    meaning_ja: "（入力を）無害にする"
+    note_ja: "一般の英語では「消毒する」。危険な文字やタグを取り除いたり、置き換えたりすること。"
+    difficulty: 2
+    surface: sanitize
+    sentence: "Always sanitize user-submitted HTML before rendering it on the page."
+    sentence_ja: "ユーザーが送ってきた HTML は、ページに表示する前に必ず無害にしてください。"
+    source: docs
+
+  - lemma: consume
+    part_of_speech: 動詞
+    meaning_ja: "（API・メッセージを）利用する、受け取って処理する"
+    note_ja: "一般の英語では「消費する・食べる」。consume an API は「API を使う側になる」、consume a message は「キューからメッセージを取り出して処理する」。"
+    difficulty: 2
+    surface: consume
+    sentence: "Any HTTP client can consume this API."
+    sentence_ja: "どんな HTTP クライアントでも、この API を利用できます。"
+    source: docs
+
+  - lemma: signature
+    part_of_speech: 名詞
+    meaning_ja: "（関数の）名前と引数の型などの形"
+    note_ja: "一般の英語では「署名」。戻り値の型を含めるかは言語による。暗号の「電子署名」の意味でも使うので、文脈で見分ける。"
+    difficulty: 2
+    surface: signature
+    sentence: "Changing the signature of a public function can break existing callers."
+    sentence_ja: "公開している関数の引数や型の形を変えると、今ある呼び出し元が壊れることがあります。"
+    source: code_review
+
+  - lemma: side effect
+    part_of_speech: 名詞
+    meaning_ja: "副作用（戻り値のほかに外へ与える影響）"
+    note_ja: "一般の英語では「（薬の）副作用」で悪い意味。プログラムでは、ファイルへの書き込みやグローバルな状態の変更などを指し、悪いとは限らない。"
+    difficulty: 2
+    surface: side effect
+    sentence: "Importing this module has a side effect: it registers a global error handler."
+    sentence_ja: "このモジュールを import すると、グローバルなエラーハンドラーを登録するという副作用があります。"
+    source: docs
+
+  - lemma: verbose
+    part_of_speech: 形容詞
+    meaning_ja: "（出力が）詳しい"
+    note_ja: "一般の英語では「くどい・冗長な」と悪い意味。--verbose オプションは「詳しいログを出す」。"
+    difficulty: 2
+    surface: verbose
+    sentence: "Turn on verbose logging to see every request the CLI makes."
+    sentence_ja: "詳しいログを有効にすると、CLI が送るリクエストがすべて見られます。"
+    source: docs
+
+  - lemma: expensive
+    part_of_speech: 形容詞
+    meaning_ja: "（処理が）重い、コストが高い"
+    note_ja: "一般の英語では「値段が高い」。時間・メモリ・計算が多くかかることを指す。反対は cheap（軽い）。"
+    difficulty: 1
+    surface: expensive
+    sentence: "Avoid calling this function in a loop, because it is expensive."
+    sentence_ja: "この関数は処理が重いので、ループの中で呼ぶのは避けてください。"
+    source: code_review
+
+  - lemma: serve
+    part_of_speech: 動詞
+    meaning_ja: "（ファイル・リクエストに）応える、配信する"
+    note_ja: "一般の英語では「（食事を）出す」「仕える」。serve static files は「静的なファイルを返す」。"
+    difficulty: 2
+    surface: served
+    sentence: "In production, the static files are served by the CDN."
+    sentence_ja: "本番では、静的なファイルは CDN から配信されます。"
+    source: docs
+
+  - lemma: own
+    part_of_speech: 動詞
+    meaning_ja: "（担当として）責任を持つ"
+    note_ja: "一般の英語では「所有する」。CODEOWNERS の owner も「担当者」の意味。"
+    difficulty: 2
+    surface: owns
+    sentence: "The platform team owns the CI configuration, so ask them before changing it."
+    sentence_ja: "CI の設定はプラットフォームのチームの担当なので、変える前に相談してください。"
+    source: chat
+
+  - lemma: block
+    part_of_speech: 動詞
+    meaning_ja: "（処理を）止めて待たせる"
+    note_ja: "一般の英語では「ふさぐ・妨げる」。blocking call は「終わるまで次に進めない呼び出し」。PR の話では「マージを止める」。"
+    difficulty: 2
+    surface: blocks
+    sentence: "Reading a large file synchronously blocks the event loop."
+    sentence_ja: "大きなファイルを同期で読むと、イベントループが止まってしまいます。"
+    source: docs
+
+  - lemma: wrap
+    part_of_speech: 動詞
+    meaning_ja: "（別のもので）包む"
+    note_ja: "一般の英語では「（紙で）包む」。wrapper は「中身を包んで使いやすくしたもの」。テキストでは「（長い行を）折り返す」の意味になる。"
+    difficulty: 2
+    surface: Wrap
+    sentence: "Wrap the call in a `try` block to handle the error."
+    sentence_ja: "エラーを処理するために、呼び出しを `try` ブロックで包んでください。"
+    source: code_review
+
+  - lemma: flag
+    part_of_speech: 動詞
+    meaning_ja: "（問題として）印を付ける、指摘する"
+    note_ja: "名詞の flag は「旗」、またはコマンドの「フラグ（オプション）」。動詞では「目印を付けて知らせる」。"
+    difficulty: 2
+    surface: flags
+    sentence: "The linter flags unused variables as warnings."
+    sentence_ja: "リンターは、使われていない変数に警告の印を付けます。"
+    source: docs
+
+  - lemma: honor
+    part_of_speech: 動詞
+    meaning_ja: "（設定・指示に）従う"
+    note_ja: "一般の英語では「称える・名誉を与える」。英国式のつづりは honour。"
+    difficulty: 3
+    surface: honors
+    sentence: "The client honors the `Retry-After` header and waits before retrying."
+    sentence_ja: "クライアントは `Retry-After` ヘッダーに従い、待ってからやり直します。"
+    source: docs
+
+  - lemma: swallow
+    part_of_speech: 動詞
+    meaning_ja: "（エラーを）握りつぶす"
+    note_ja: "一般の英語では「飲み込む」。エラーを捕まえて何もせず、誰にも知らせないこと。"
+    difficulty: 3
+    surface: swallows
+    sentence: "This `catch` block swallows the error, so failures go unnoticed."
+    sentence_ja: "この `catch` ブロックはエラーを握りつぶすので、失敗に誰も気づきません。"
+    source: code_review
+
+  - lemma: degraded
+    part_of_speech: 形容詞
+    meaning_ja: "（一部が不調で）性能・機能が落ちた"
+    note_ja: "一般の英語では「地位を下げられた・品位を落とした」。止まってはいないが、遅い・一部が使えない状態を指す。"
+    difficulty: 2
+    surface: degraded
+    sentence: "The API is in a degraded state, and some requests may fail."
+    sentence_ja: "API は一部が不調な状態で、失敗するリクエストがあるかもしれません。"
+    source: chat
+
+  - lemma: naive
+    part_of_speech: 形容詞
+    meaning_ja: "（工夫の無い）単純な、素朴な"
+    note_ja: "日本語の「ナイーブ（繊細な）」とは違う。一般の英語では「世間知らずな」。a naive implementation は「最初に思いつく素直な（遅いことが多い）実装」。"
+    difficulty: 3
+    surface: naive
+    sentence: "A naive implementation would compare every pair of items."
+    sentence_ja: "単純に実装すると、すべての要素の組を比べることになります。"
+    source: docs
+
+  - lemma: trivial
+    part_of_speech: 形容詞
+    meaning_ja: "簡単な、手間のかからない"
+    note_ja: "一般の英語では「ささいな・つまらない」。non-trivial は「簡単ではない（手間がかかる）」。"
+    difficulty: 2
+    surface: trivial
+    sentence: "Adding a new field is trivial, but changing an existing one is not."
+    sentence_ja: "新しいフィールドを足すのは簡単ですが、今あるものを変えるのはそうではありません。"
+    source: code_review
+
+  - lemma: graceful
+    part_of_speech: 形容詞
+    meaning_ja: "（止まり方・失敗のしかたが）安全で穏やかな"
+    note_ja: "一般の英語では「優雅な・上品な」。graceful shutdown は「処理中の仕事を終えてから止まること」。副詞の gracefully もよく出る。"
+    difficulty: 2
+    surface: graceful
+    sentence: "On SIGTERM, the server performs a graceful shutdown and finishes in-flight requests."
+    sentence_ja: "SIGTERM を受けると、サーバーは処理中のリクエストを終えてから安全に停止します。"
+    source: docs
+
+  - lemma: canonical
+    part_of_speech: 形容詞
+    meaning_ja: "正式な、正とする"
+    note_ja: "一般の英語では「教会法の」「正典の」。canonical URL は「同じページを指す URL のうち、正とする 1 つ」。"
+    difficulty: 3
+    surface: canonical
+    sentence: "Set a canonical URL so that search engines treat the duplicate pages as one."
+    sentence_ja: "検索エンジンが重複したページを 1 つとして扱うように、正規の URL を設定してください。"
+    source: docs
+
+  - lemma: upstream
+    part_of_speech: 副詞
+    meaning_ja: "上流で（元のプロジェクトの側で）"
+    note_ja: "一般の英語では「川上へ」。フォーク元のリポジトリや、依存しているライブラリの側を指す。形容詞・名詞（the upstream repository）でも使う。反対は downstream（使う側）。"
+    difficulty: 2
+    surface: upstream
+    sentence: "The bug is in the parser library, so it needs to be fixed upstream."
+    sentence_ja: "バグはパーサーのライブラリにあるので、元のプロジェクトの側で直す必要があります。"
+    source: issue
+
+  - lemma: footprint
+    part_of_speech: 名詞
+    meaning_ja: "（メモリ・ディスクの）使用量"
+    note_ja: "一般の英語では「足跡」。memory footprint は「動かしたときに使うメモリの量」。"
+    difficulty: 2
+    surface: footprint
+    sentence: "The new version has a smaller memory footprint."
+    sentence_ja: "新しいバージョンは、使うメモリの量が少なくなっています。"
+    source: changelog
+
+  - lemma: regression
+    part_of_speech: 名詞
+    meaning_ja: "（以前は動いていたものが）壊れること、デグレ"
+    note_ja: "一般の英語では「後退・逆戻り」、統計では「回帰」。日本の現場では「デグレ」と呼ぶことが多い。"
+    difficulty: 2
+    surface: regression
+    sentence: "This is a regression: the export worked correctly in version 1.4."
+    sentence_ja: "これはデグレです。エクスポートはバージョン 1.4 では正しく動いていました。"
+    source: issue
+
+  - lemma: artifact
+    part_of_speech: 名詞
+    meaning_ja: "（ビルドの）成果物"
+    note_ja: "一般の英語では「工芸品・遺物」。ビルドやテストが出力したファイル（バイナリ・レポートなど）を指す。英国式のつづりは artefact。"
+    difficulty: 2
+    surface: artifacts
+    sentence: "The build job uploads the compiled binaries as artifacts."
+    sentence_ja: "ビルドのジョブは、コンパイルしたバイナリを成果物としてアップロードします。"
+    source: docs
+
+  - lemma: breaking change
+    part_of_speech: 名詞
+    meaning_ja: "互換性を壊す変更"
+    note_ja: "breaking は「壊れている」ではなく「（今使っている人のコードを）壊す」。メジャーバージョンを上げる理由になる。"
+    difficulty: 2
+    surface: breaking change
+    sentence: "Renaming a public method is a breaking change."
+    sentence_ja: "公開しているメソッドの名前を変えるのは、互換性を壊す変更です。"
+    source: code_review
+
+  - lemma: dry run
+    part_of_speech: 名詞
+    meaning_ja: "試しの実行（実際には何も変えない）"
+    note_ja: "一般の英語では「予行演習」。--dry-run オプションは「何が起きるかを表示するだけで、実際には変えない」。"
+    difficulty: 2
+    surface: dry run
+    sentence: "Do a dry run first to see which files would be deleted."
+    sentence_ja: "どのファイルが消されるかを見るために、まず試しに実行してください。"
+    source: cli
+
+  - lemma: provision
+    part_of_speech: 動詞
+    meaning_ja: "（サーバー・資源を）用意する"
+    note_ja: "一般の英語では「供給する」、名詞で「（法律の）条項」「備え」。インフラでは、サーバーやデータベースを作って使える状態にすること。"
+    difficulty: 3
+    surface: provisions
+    sentence: "Terraform provisions the database and the network in a single run."
+    sentence_ja: "Terraform は、1 回の実行でデータベースとネットワークを用意します。"
+    source: docs
+
+  - lemma: capture
+    part_of_speech: 動詞
+    meaning_ja: "（値・出力を）取り込む"
+    note_ja: "一般の英語では「捕まえる」。クロージャが外側の変数を取り込む、正規表現の capture group、コマンドの出力を変数に受け取る、などで使う。"
+    difficulty: 2
+    surface: captures
+    sentence: "The inner function captures the `count` variable from the outer scope."
+    sentence_ja: "内側の関数は、外側のスコープの `count` 変数を取り込みます。"
+    source: docs
+
+  - lemma: nit
+    part_of_speech: 名詞
+    meaning_ja: "（レビューの）細かい指摘"
+    note_ja: "nitpick（重箱の隅をつつく）の略。「直さなくてもよい好みの問題」という前置きとして、コメントの頭に nit: と書く。"
+    difficulty: 2
+    surface: Nit
+    sentence: "Nit: this variable name could be more descriptive."
+    sentence_ja: "細かい点ですが、この変数の名前はもっと中身が分かるものにできそうです。"
+    source: code_review
+
+  - lemma: assign
+    part_of_speech: 動詞
+    meaning_ja: "（値を）代入する"
+    note_ja: "一般の英語では「割り当てる・任命する」。Issue を人に assign するのは「担当にする」。"
+    difficulty: 1
+    surface: assigned
+    sentence: "The result is assigned to a variable named `total`."
+    sentence_ja: "結果は、`total` という名前の変数に代入されます。"
+    source: docs
+
+  - lemma: persist
+    part_of_speech: 動詞
+    meaning_ja: "（データを）保存して残す、永続化する"
+    note_ja: "一般の英語では「固執する」「（問題が）しつこく続く」。メモリの中だけでなく、ディスクや DB に残すこと。"
+    difficulty: 2
+    surface: persisted
+    sentence: "User preferences are persisted to local storage."
+    sentence_ja: "ユーザーの設定は、ローカルストレージに保存されます。"
+    source: docs
+
+  - lemma: poll
+    part_of_speech: 動詞
+    meaning_ja: "（状態を）定期的に問い合わせる"
+    note_ja: "一般の英語では「世論調査をする」、名詞で「投票」。終わったかどうかを、一定の間隔で何度も確かめること。"
+    difficulty: 2
+    surface: polls
+    sentence: "The client polls the job status every two seconds until it completes."
+    sentence_ja: "クライアントは、ジョブが終わるまで 2 秒ごとに状態を問い合わせます。"
+    source: docs
+
+  - lemma: reproduce
+    part_of_speech: 動詞
+    meaning_ja: "（不具合を）再現する"
+    note_ja: "一般の英語では「複製する・繁殖する」。Issue の Steps to reproduce は「再現の手順」。"
+    difficulty: 1
+    surface: reproduce
+    sentence: "I can't reproduce this on macOS; does it only happen on Linux?"
+    sentence_ja: "macOS ではこれを再現できません。Linux でだけ起きますか。"
+    source: issue
+
+  - lemma: address
+    part_of_speech: 動詞
+    meaning_ja: "（問題・指摘に）対処する"
+    note_ja: "名詞の address（住所・アドレス）と同じつづり。address the review comments は「レビューの指摘に対応する」。"
+    difficulty: 2
+    surface: addressed
+    sentence: "I've addressed all the review comments; please take another look."
+    sentence_ja: "レビューの指摘にはすべて対応しました。もう一度見てください。"
+    source: code_review
+
+  - lemma: populate
+    part_of_speech: 動詞
+    meaning_ja: "（データで）埋める、値を入れる"
+    note_ja: "一般の英語では「（人が）住む」。populate the table は「テーブルにデータを入れる」。"
+    difficulty: 2
+    surface: populates
+    sentence: "The seed script populates the database with sample users."
+    sentence_ja: "シードのスクリプトは、データベースにサンプルのユーザーを入れます。"
+    source: docs
+
+  - lemma: satisfy
+    part_of_speech: 動詞
+    meaning_ja: "（条件・型に）合う、満たす"
+    note_ja: "一般の英語では「満足させる」。satisfy the interface は「インターフェースが求める形に合っている」。"
+    difficulty: 2
+    surface: satisfy
+    sentence: "The object must satisfy the `Config` interface."
+    sentence_ja: "このオブジェクトは、`Config` インターフェースが求める形に合っていなければなりません。"
+    source: docs
+
+  - lemma: meet
+    part_of_speech: 動詞
+    meaning_ja: "（条件・基準を）満たす"
+    note_ja: "一般の英語では「会う」。meet the requirements は「要件を満たす」。"
+    difficulty: 1
+    surface: meet
+    sentence: "Passwords must meet the following requirements."
+    sentence_ja: "パスワードは、次の条件を満たさなければなりません。"
+    source: docs
+
+  - lemma: apply
+    part_of_speech: 動詞
+    meaning_ja: "（変更・設定を）適用する"
+    note_ja: "一般の英語では「申し込む・応募する」（apply for a job）。apply a patch は「パッチを当てる」。"
+    difficulty: 1
+    surface: applied
+    sentence: "The new settings are applied after the next deploy."
+    sentence_ja: "新しい設定は、次のデプロイの後に適用されます。"
+    source: docs
+
+  - lemma: sensitive
+    part_of_speech: 形容詞
+    meaning_ja: "（情報が）機密の、扱いに注意が要る"
+    note_ja: "一般の英語では「敏感な・傷つきやすい」。case-sensitive は「大文字と小文字を区別する」。"
+    difficulty: 2
+    surface: sensitive
+    sentence: "Do not write sensitive data such as passwords to the logs."
+    sentence_ja: "パスワードのような機密のデータを、ログに書かないでください。"
+    source: code_review
+
+  - lemma: silently
+    part_of_speech: 副詞
+    meaning_ja: "（エラーを出さずに）黙って"
+    note_ja: "一般の英語では「静かに」。fails silently は「失敗したのに何も知らせない」で、悪い意味で使うことが多い。"
+    difficulty: 2
+    surface: silently
+    sentence: "Invalid options are silently ignored."
+    sentence_ja: "正しくないオプションは、何も知らせずに無視されます。"
+    source: docs
+
+  - lemma: against
+    part_of_speech: 前置詞
+    meaning_ja: "〜と照らし合わせて、〜を相手に"
+    note_ja: "一般の英語では「〜に反対して」「〜にもたれて」。validate against a schema は「スキーマと照らして検証する」、run tests against the staging DB は「ステージングの DB を相手にテストを走らせる」。"
+    difficulty: 2
+    surface: against
+    sentence: "The request body is validated against the JSON schema."
+    sentence_ja: "リクエストのボディは、JSON スキーマと照らし合わせて検証されます。"
+    source: api_reference
