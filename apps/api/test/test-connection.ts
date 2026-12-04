@@ -41,14 +41,17 @@ const resolveTestRedisDb = (testRedisDb: string | undefined): number => {
 
 export const resolveTestConnection = (env: NodeJS.ProcessEnv): TestConnection => {
   const dbName = resolveTestDbName(env.TEST_DB_NAME)
+  const redisDb = resolveTestRedisDb(env.TEST_REDIS_DB)
   /**
-   * DB だけ分けて Redis の番号を付け忘れると、Redis は既定の 1 をほかの worktree と共有したままになり、
+   * DB だけ分けて Redis の番号を既定の 1 のまま（未設定か 1）にすると、既定で流す worktree と Redis の DB 1 を共有し、
    * 互いの FLUSHDB で Redis を使うテストが落ちる
    */
-  if (dbName !== DEFAULT_TEST_DB_NAME && !env.TEST_REDIS_DB) {
-    throw new Error(`TEST_REDIS_DB is required when TEST_DB_NAME is set to a non-default name (got TEST_DB_NAME "${dbName}")`)
+  if (dbName !== DEFAULT_TEST_DB_NAME && redisDb === DEFAULT_TEST_REDIS_DB) {
+    throw new Error(
+      `TEST_REDIS_DB must be set to a number other than ${DEFAULT_TEST_REDIS_DB} when TEST_DB_NAME is set to a non-default name (got TEST_DB_NAME "${dbName}", TEST_REDIS_DB "${env.TEST_REDIS_DB ?? ""}")`,
+    )
   }
-  return { dbName, redisDb: resolveTestRedisDb(env.TEST_REDIS_DB) }
+  return { dbName, redisDb }
 }
 
 /**

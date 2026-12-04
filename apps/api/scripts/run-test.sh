@@ -2,7 +2,8 @@
 # テスト用の DB に migration を流してから vitest を流す。引数は vitest run に渡す
 set -eu
 
-# DB 名は vitest（test/vitest.setup.ts）と同じ関数で決め、テスト用でない名前なら migration の前に止める。
+# 接続先（DB 名と Redis の番号）を vitest（test/vitest.setup.ts）と同じ関数で決め、どちらかがテスト用でなければ migration の前に止める。
+# 出力は DB 名だけだが、Redis の番号もここで確かめているので、DB 名だけを決める処理に置き換えない。
 # export と同じ行に書くと、tsx が失敗しても export の終了コード（0）で進んでしまうので、行を分ける
 DB_NAME=$(tsx scripts/print-test-db-name.ts)
 export DB_NAME

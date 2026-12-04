@@ -63,16 +63,21 @@ describe("resolveTestConnection", () => {
     it.each([
       [{}, { dbName: "tech-english_test", redisDb: 1 }],
       [{ TEST_DB_NAME: "tech-english_test" }, { dbName: "tech-english_test", redisDb: 1 }],
+      [{ TEST_DB_NAME: "tech-english_test", TEST_REDIS_DB: "1" }, { dbName: "tech-english_test", redisDb: 1 }],
       [{ TEST_REDIS_DB: "3" }, { dbName: "tech-english_test", redisDb: 3 }],
-      [{ TEST_DB_NAME: "tech-english_grammar_test", TEST_REDIS_DB: "3" }, { dbName: "tech-english_grammar_test", redisDb: 3 }],
+      [{ TEST_DB_NAME: "tech-english_grammar_test", TEST_REDIS_DB: "2" }, { dbName: "tech-english_grammar_test", redisDb: 2 }],
     ])("%j なら %j を返す", (env, expected) => {
       expect(resolveTestConnection(env)).toEqual(expected)
     })
   })
 
   describe("異常系", () => {
-    it.each([{ TEST_DB_NAME: "tech-english_grammar_test" }, { TEST_DB_NAME: "tech-english_grammar_test", TEST_REDIS_DB: "" }])(
-      "TEST_DB_NAME が既定以外で TEST_REDIS_DB が無い %j なら throw する",
+    it.each([
+      { TEST_DB_NAME: "tech-english_grammar_test" },
+      { TEST_DB_NAME: "tech-english_grammar_test", TEST_REDIS_DB: "" },
+      { TEST_DB_NAME: "tech-english_grammar_test", TEST_REDIS_DB: "1" },
+    ])(
+      "TEST_DB_NAME が既定以外で TEST_REDIS_DB が無いか既定の 1 の %j なら throw する",
       (env) => {
         expect(() => resolveTestConnection(env)).toThrow()
       },
