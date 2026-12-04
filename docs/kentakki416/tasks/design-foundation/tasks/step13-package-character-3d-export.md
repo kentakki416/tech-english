@@ -4,7 +4,7 @@
 
 web のコードは変えない。書き出したファイルを使うのは M1-15（`Lumi.tsx` が 48px を超える表示で WebP を選ぶ）と M2-6（ジャンプのシートとコマの表）。この step の後に M1-14（残りのポーズ）と M2-11（蛍籠）が同じ package に足す。
 
-この設計書のコードは、デザイナが scratchpad で同じ構成の package を組んで実際に流したもの（tsc・vitest が通り、同じ機械で 2 回書き出して全ファイルのバイト列が一致した）。モデルと見た目の値はデザイナが決めた値で、試作から変えた値は [試作から変えた値](#試作から変えた値) に理由と並べた画像を残した。
+この設計書のコードは、デザイナが scratchpad で同じ構成の package を組んで実際に流したものを、M1-13 の実装でリポジトリの規約（テストのためだけの export を `forTesting` にまとめる・中だけで使うものを export しない・コメントは理由だけ・lint）に合わせて直したもの。どちらも同じ機械で 2 回書き出して全ファイルのバイト列が一致し、直した後の出力はデザイナの出力とバイト列まで同じだった。モデルと見た目の値はデザイナが決めた値で、試作から変えた値は [試作から変えた値](#試作から変えた値) に理由と並べた画像を残した。
 
 ## 目次
 
@@ -106,7 +106,7 @@ sequenceDiagram
 
 ### 処理の流れ
 
-1. `process.argv` の `--only` を読み、`buildExportTargets` で書き出すファイル（静止画のポーズ × 240・480px と、ジャンプのシート）を決める（一致するものが無ければ止める）
+1. `process.argv` の `--only` を読み、`buildExportTargets` で書き出すファイル（静止画のポーズ × 240・480px と、ジャンプのシート）を決める（書き出し先に無い名前があれば止める）
 2. esbuild で `src/page/export-page.ts` を 1 つの IIFE に束ね、HTML に埋める（ファイルの配信や開発サーバーを使わない）
 3. Playwright の Chromium を `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` で起動し、`deviceScaleFactor: 1` のページに HTML を入れる
 4. ページの中で、舞台（`createStage`：WebGL の描画・環境・光）とルミのモデル（`createLumi`）と、静止画用・シート用の 2 つの正射影のカメラ（`createExportCamera`）を作る
@@ -249,7 +249,7 @@ sequenceDiagram
 ## 設計方針
 
 - **`packages/` に置き、`build` の script を持たない**：`pnpm-workspace.yaml` は `apps/*` と `packages/*` だけを持つので、`tools/` を作ると workspace と turbo の設定を足すことになる（D47 (2)）。turbo の `build` と CI の `pnpm --filter "./packages/*" build` は script の無い package を飛ばすので、書き出しは走らない。`test` は純粋な関数と書き出したファイルの検査だけで、ブラウザを起動しない。`package-boundary.test.ts` で「`build` が無い」「`test` が `vitest run`」を確かめ、後から誰かが `build` に書き出しをつなぐのを止める
-- **依存は devDependencies だけ、`apps/web` に入れない**：アプリで WebGL を動かさない（O12）。`package-boundary.test.ts` で web の `package.json` に `three`・`@types/three`・`playwright`・`@repo/character-3d` が無いことを確かめる。`playwright` の npm package は install でブラウザを落とさないので、CI の `pnpm install` は重くならない。書き出す人だけが `install-browser` で入れる
+- **依存は devDependencies だけ、`apps/web` に入れない**：アプリで WebGL を動かさない（O12）。`package-boundary.test.ts` で web の `package.json` に `three`・`@types/three`・`playwright`・`esbuild`・`@repo/character-3d` が無いことを確かめる。`playwright` の npm package は install でブラウザを落とさないので、CI の `pnpm install` は重くならない。書き出す人だけが `install-browser` で入れる
 - **SwiftShader に固定し、版を固定する**：GPU で描くと機械や GPU のドライバで画素が変わり、書き出すたびにファイルが変わる。ソフトウェア描画なら同じ機械で 2 回流して同じバイト列になる（デザイナが確かめた）。`three`・`playwright`（Chromium の版が決まる）・`esbuild` は `^` を付けずに固定する。描画の名前に `SwiftShader` が無ければ止める
 - **決定的な出力の作り方**：時刻・乱数・瞬き・揺れを描画に入れない（ポーズとコマの値だけで絵が決まる）。`deviceScaleFactor: 1`・`renderer.setPixelRatio(1)`・`preserveDrawingBuffer: true` にし、2D の canvas に写してから `toBlob` する。コマの表の JSON はキーの順を固定し、時刻は整数に丸める
 - **別の機械では少し変わりうる**：SwiftShader は CPU の命令で丸めが変わることがあり、Intel と Apple silicon で同じバイト列になるとは確かめていない。そこで PR では変えたポーズだけを `--only` で書き出す（同じポーズを 2 つの PR で書き出さない約束とも合う）。[未決 2](#未決事項)
@@ -336,7 +336,7 @@ export default defineConfig({
 
 ### `packages/character-3d/README.md`（新規）
 
-```markdown
+````markdown
 # @repo/character-3d
 
 ルミ（キャラクター）の 3D のモデルと、それを透明の WebP に書き出す道具。アプリからは読まない（`apps/web` は書き出したファイルを `public/` から読むだけで、Three.js を同梱しない）。
@@ -353,15 +353,16 @@ pnpm --filter @repo/character-3d preview           # http://127.0.0.1:3990/ で�
 - 書き出しは手で流し、書き出したファイルをコミットする。`build` の script は持たない（turbo の `build`・`test` で書き出しが走らない）
 - 描画は SwiftShader（ソフトウェア）に固定する。GPU の違いで画素が変わらず、同じ機械で 2 回流すと同じバイト列になる。別の機械では少し変わることがあるので、PR では変えたポーズだけを `--only` で書き出す
 - ポーズの値を変えたら、変えたポーズを書き出し直し、`pnpm --filter @repo/character-3d test` で大きさの上限とコマの表を確かめる
+- 見本のページのポートは `CHARACTER_3D_PREVIEW_PORT` で変える（worktree ごとに別の値にする）。見本のページは GPU で描いてよく、出力を作らない
 - 48px 以下で使う SVG（`apps/web/public/characters/lumi/*.svg`）は手で描いたもので、この道具は書かない。モデルの形や色を変えたら SVG も合わせて直す
-```
+````
 
 ### `packages/character-3d/src/frame.ts`（新規）
 
 ```typescript
 export const SVG_FRAME_PX = 240
-export const SVG_FOOT_Y_PX = 208
-export const UNITS_PER_SVG_PX = 0.01
+const SVG_FOOT_Y_PX = 208
+const UNITS_PER_SVG_PX = 0.01
 
 export type ExportFrame = {
   bottom: number
@@ -373,6 +374,9 @@ export const STILL_FRAME: ExportFrame = {
   size: SVG_FRAME_PX * UNITS_PER_SVG_PX,
 }
 
+/**
+ * ジャンプで縦に伸びたコマでも触角の先が枠の上で切れないよう、静止画の枠より広げる
+ */
 export const SHEET_FRAME_SCALE = 1.0833
 
 export const SHEET_FRAME: ExportFrame = {
@@ -383,6 +387,10 @@ export const SHEET_FRAME: ExportFrame = {
 export const CAMERA_ANGLE = { pitch: 0.16, yaw: 0.14 } as const
 
 export const calculateFootRatio = (frame: ExportFrame) => (frame.size + frame.bottom) / frame.size
+
+export const forTesting = {
+  SVG_FOOT_Y_PX,
+}
 ```
 
 ### `packages/character-3d/src/camera.ts`（新規）
@@ -392,6 +400,10 @@ import { OrthographicCamera } from "three"
 
 import { CAMERA_ANGLE, type ExportFrame } from "./frame"
 
+/**
+ * 原点（足の裏）を見て、上下の幅を原点からの距離で決める。
+ * 枠の中心を見ると、斜め上から見下ろす角度の分だけ足の裏の高さがずれるため
+ */
 export const createExportCamera = (frame: ExportFrame) => {
   const half = frame.size / 2
   const camera = new OrthographicCamera(-half, half, frame.size + frame.bottom, frame.bottom, 0.1, 50)
@@ -408,7 +420,10 @@ export const createExportCamera = (frame: ExportFrame) => {
 ```typescript
 export type Easing = (x: number) => number
 
-export const createCubicBezier = (x1: number, y1: number, x2: number, y2: number): Easing => {
+/**
+ * CSS の `cubic-bezier()` と同じ曲線
+ */
+const createCubicBezier = (x1: number, y1: number, x2: number, y2: number): Easing => {
   const cx = 3 * x1
   const bx = 3 * (x2 - x1) - cx
   const ax = 1 - cx - bx
@@ -435,7 +450,6 @@ export const createCubicBezier = (x1: number, y1: number, x2: number, y2: number
 }
 
 export const EASINGS = {
-  back: createCubicBezier(0.34, 1.56, 0.64, 1),
   crouch: createCubicBezier(0.3, 0, 0.6, 1),
   inOut: createCubicBezier(0.42, 0, 0.58, 1),
   outSoft: createCubicBezier(0.2, 0.8, 0.2, 1),
@@ -443,7 +457,7 @@ export const EASINGS = {
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
-export const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 
 export const interpolateKeyframes = (p: number, frames: ReadonlyArray<readonly [number, readonly [number, number]]>, ease: Easing = EASINGS.inOut): [number, number] => {
   const first = frames[0]
@@ -471,6 +485,9 @@ export type LumiMouth = "open" | "smile"
 export type LumiProp = "cheer-lines"
 
 export type LumiPoseValues = {
+  /**
+   * 肩は z（`armL`・`armR`）で上げてから x で回すので、上げた腕では正の値が頭の後ろに倒れる
+   */
   armFwdL: number
   armFwdR: number
   armL: number
@@ -523,6 +540,9 @@ export const LUMI_POSES = {
 export type LumiPoseName = keyof typeof LUMI_POSES
 
 export const mixLumiPoses = (from: LumiPoseValues, to: LumiPoseValues, k: number): LumiPoseValues => {
+  /**
+   * 目・口・小物は間の形が無いので、半分を過ぎたら to に替える
+   */
   const picked = k >= 0.5 ? to : from
   const mix = (a: number, b: number) => a + (b - a) * k
   return {
@@ -553,7 +573,7 @@ export const mixLumiPoses = (from: LumiPoseValues, to: LumiPoseValues, k: number
 import { clamp01, EASINGS, interpolateKeyframes } from "./easing"
 import { LUMI_POSES, type LumiPoseValues, mixLumiPoses } from "./poses"
 
-export const JUMP_PHASES = [
+const JUMP_PHASES = [
   { durationMs: 160, frameCount: 3, name: "crouch" },
   { durationMs: 520, frameCount: 8, name: "fly" },
   { durationMs: 280, frameCount: 4, name: "land" },
@@ -573,6 +593,9 @@ export const JUMP_TAKEOFF_FRAME = 3
 export const JUMP_LANDING_FRAME = 11
 export const JUMP_DURATION_MS = JUMP_PHASES.reduce((sum, phase) => sum + phase.durationMs, 0)
 
+/**
+ * 踏み切りで 90ms かけて混ぜると、コマ 3 を描く時刻（192.5ms）でまだ待機の顔になるので短くする
+ */
 const POSE_BLEND_MS = { land: 90, takeoff: 60 } as const
 const WING_FLAP = 0.38
 
@@ -608,6 +631,9 @@ export const resolveJumpFrameState = (frame: JumpFrame): LumiFrameState => {
     return {
       pose: mixLumiPoses(LUMI_POSES.idle, LUMI_POSES.jump, clamp01((e - crouch.durationMs) / POSE_BLEND_MS.takeoff)),
       squash: interpolateKeyframes(p, [[0, [1.12, 0.84]], [0.25, [0.92, 1.1]], [0.6, [1, 1]], [1, [0.96, 1.05]]]),
+      /**
+       * 15 コマ / 秒で連続の羽ばたきを時刻で拾うと上げ下げが揃わないので、コマごとに交互にする
+       */
       wingFlap: (frame.index - JUMP_TAKEOFF_FRAME) % 2 === 0 ? WING_FLAP : -WING_FLAP,
     }
   }
@@ -625,7 +651,7 @@ export const resolveJumpFrameState = (frame: JumpFrame): LumiFrameState => {
 ```typescript
 import type { LumiProp } from "./poses"
 
-export type SymbolPath = {
+type SymbolPath = {
   d: string
   fill?: string
   opacity?: number
@@ -633,6 +659,9 @@ export type SymbolPath = {
   width?: number
 }
 
+/**
+ * 座標は SVG と同じ 240 四方。SVG を直したときに `d` をそのまま写せるよう、3D の形にせず SVG の線の形で持つ
+ */
 export const LUMI_SYMBOLS: Partial<Record<LumiProp, readonly SymbolPath[]>> = {
   "cheer-lines": [
     { d: "M34 124 l-9 -2", stroke: "#e3f887", width: 3 },
@@ -650,21 +679,24 @@ export const LUMI_SYMBOLS: Partial<Record<LumiProp, readonly SymbolPath[]>> = {
 ```typescript
 import type { LumiPoseName } from "./poses"
 
+/**
+ * 0.85 では `cheer` の 240px が 12KB を超えた。0.8 と並べて 2 倍に拡大しても違いは見えなかった
+ */
 export const WEBP_QUALITY = 0.8
-export const STILL_SIZES_PX = [240, 480] as const
+const STILL_SIZES_PX = [240, 480] as const
 export const SHEET_FRAME_PX = 208
 
 export const LUMI_OUTPUT_DIR = "apps/web/public/characters/lumi"
 
-export const STILL_POSES: readonly LumiPoseName[] = ["cheer", "idle", "jump"]
+const STILL_POSES: readonly LumiPoseName[] = ["cheer", "idle", "jump"]
 
-export const MAX_BYTES = {
+const MAX_BYTES = {
   sheet: 130 * 1024,
   still240: 12 * 1024,
   still480: 32 * 1024,
 } as const
 
-export type StillTarget = {
+type StillTarget = {
   file: string
   kind: "still"
   maxBytes: number
@@ -672,7 +704,7 @@ export type StillTarget = {
   sizePx: (typeof STILL_SIZES_PX)[number]
 }
 
-export type SheetTarget = {
+type SheetTarget = {
   file: string
   framePx: number
   kind: "jump-sheet"
@@ -681,7 +713,7 @@ export type SheetTarget = {
 
 export type ExportTarget = SheetTarget | StillTarget
 
-export const buildStillTargets = (poses: readonly LumiPoseName[]): StillTarget[] => poses.flatMap((pose) => STILL_SIZES_PX.map((sizePx) => ({
+const buildStillTargets = (poses: readonly LumiPoseName[]): StillTarget[] => poses.flatMap((pose) => STILL_SIZES_PX.map((sizePx) => ({
   file: `lumi-${pose}-${sizePx}.webp`,
   kind: "still" as const,
   maxBytes: sizePx === 240 ? MAX_BYTES.still240 : MAX_BYTES.still480,
@@ -689,8 +721,10 @@ export const buildStillTargets = (poses: readonly LumiPoseName[]): StillTarget[]
   sizePx,
 })))
 
-export const JUMP_SHEET_TARGET: SheetTarget = {
-  file: "motion/lumi-jump-sheet.webp",
+export const JUMP_SHEET_NAME = "lumi-jump-sheet.webp"
+
+const JUMP_SHEET_TARGET: SheetTarget = {
+  file: `motion/${JUMP_SHEET_NAME}`,
   framePx: SHEET_FRAME_PX,
   kind: "jump-sheet",
   maxBytes: MAX_BYTES.sheet,
@@ -699,6 +733,8 @@ export const JUMP_SHEET_TARGET: SheetTarget = {
 export const JUMP_TABLE_FILE = "motion/lumi-jump.json"
 
 export const buildExportTargets = (only: readonly string[] = []): ExportTarget[] => {
+  const unknownNames = only.filter((name) => name !== "jump-sheet" && !(STILL_POSES as readonly string[]).includes(name))
+  if (unknownNames.length > 0) throw new Error(`--only に書き出し先に無い名前がある: ${unknownNames.join(", ")}`)
   const poses = only.length === 0 ? STILL_POSES : STILL_POSES.filter((pose) => only.includes(pose))
   const sheet = only.length === 0 || only.includes("jump-sheet") ? [JUMP_SHEET_TARGET] : []
   return [...buildStillTargets(poses), ...sheet]
@@ -710,7 +746,7 @@ export const buildExportTargets = (only: readonly string[] = []): ExportTarget[]
 ```typescript
 import { calculateFootRatio, SHEET_FRAME, SHEET_FRAME_SCALE } from "./frame"
 import { buildJumpFrames, JUMP_DURATION_MS, JUMP_LANDING_FRAME, JUMP_TAKEOFF_FRAME, type JumpPhaseName } from "./jump-frames"
-import { SHEET_FRAME_PX } from "./targets"
+import { JUMP_SHEET_NAME, SHEET_FRAME_PX } from "./targets"
 
 export type JumpTable = {
   durationMs: number
@@ -734,7 +770,7 @@ export const buildJumpTable = (): JumpTable => {
     frameScale: SHEET_FRAME_SCALE,
     frames: frames.map((frame) => ({ index: frame.index, phase: frame.phase, startMs: Math.round(frame.startMs) })),
     landingFrame: JUMP_LANDING_FRAME,
-    sheet: "lumi-jump-sheet.webp",
+    sheet: JUMP_SHEET_NAME,
     takeoffFrame: JUMP_TAKEOFF_FRAME,
   }
 }
@@ -778,7 +814,7 @@ export type GlowUniforms = {
   direction: { value: THREE.Vector3 }
 }
 
-export type BellyPatch = {
+type BellyPatch = {
   color: number
   direction: THREE.Vector3
   edge: number
@@ -799,6 +835,9 @@ export const createRadialTexture = (stops: ReadonlyArray<readonly [number, strin
   return texture
 }
 
+/**
+ * 標準の質感に、お腹の塗り分け（`patch` の向きの側だけ色を替える）・縁の光・提灯の側の照り返し（`glow`）をシェーダーで足す
+ */
 export const createSoftMaterial = (color: number, glow: GlowUniforms, { clearcoat = 0.5, patch, rim = 0.28, roughness = 0.45 }: { clearcoat?: number, patch?: BellyPatch, rim?: number, roughness?: number } = {}) => {
   const material = new THREE.MeshPhysicalMaterial({
     clearcoat,
@@ -839,6 +878,9 @@ totalEmissiveRadiance += uGlowColor * pow(fres, 0.7) * uGlow * smoothstep(0.05, 
   return material
 }
 
+/**
+ * 正面から見る所ほど透かし、縁を濃くして薄い膜に見せる
+ */
 export const createWingMaterial = () => {
   const material = new THREE.MeshPhysicalMaterial({ clearcoat: 1, color: LUMI_COLORS.wing, depthWrite: false, opacity: 1, roughness: 0.15, side: THREE.DoubleSide, transparent: true })
   material.onBeforeCompile = (shader) => {
@@ -862,13 +904,16 @@ import type { LumiPoseValues } from "../poses"
 import { createRadialTexture, createSoftMaterial, createWingMaterial, type GlowUniforms } from "./materials"
 import { LUMI_COLORS as C } from "./palette"
 
-export type LumiApplyInput = {
+type LumiApplyInput = {
   camera: THREE.Camera
   pose: LumiPoseValues
   squash: readonly [number, number]
   wingFlap: number
 }
 
+/**
+ * 原点は足の裏、1 単位 = SVG の 100px
+ */
 export const createLumi = () => {
   const sphere = new THREE.SphereGeometry(1, 48, 32)
   const glowTexture = createRadialTexture([[0, "rgba(214,240,106,0.85)"], [0.22, "rgba(203,233,84,0.42)"], [0.55, "rgba(203,233,84,0.1)"], [1, "rgba(203,233,84,0)"]])
@@ -1062,6 +1107,9 @@ export const createLumi = () => {
     root.updateMatrixWorld(true)
     lantern.getWorldPosition(lanternWorld)
     head.getWorldPosition(headWorld)
+    /**
+     * シェーダーは照り返しの向きをビュー空間の法線と比べるので、頭から提灯への向きをビュー空間に直して渡す
+     */
     viewInverse.copy(camera.matrixWorld).invert()
     glow.direction.value.copy(lanternWorld.sub(headWorld).normalize().transformDirection(viewInverse))
   }
@@ -1176,10 +1224,16 @@ export type EncodedImage = {
   opaqueBottomPx: number
 }
 
-export type LumiExporter = {
+type LumiExporter = {
   exportJumpSheet: (framePx: number, quality: number) => Promise<EncodedImage>
   exportStill: (pose: LumiPoseName, sizePx: number, quality: number) => Promise<EncodedImage>
   readRendererName: () => string
+}
+
+declare global {
+  interface Window {
+    lumiExporter: LumiExporter
+  }
 }
 
 const canvas = document.createElement("canvas")
@@ -1198,6 +1252,9 @@ const createCanvas2d = (width: number, height: number) => {
   return { g, out }
 }
 
+/**
+ * アルファが半分を超える画素がある一番下の行の、下端の y（px）
+ */
 const measureOpaqueBottom = (g: CanvasRenderingContext2D, width: number, height: number) => {
   const data = g.getImageData(0, 0, width, height).data
   for (let y = height - 1; y >= 0; y--) {
@@ -1241,13 +1298,11 @@ const exportJumpSheet = async (framePx: number, quality: number): Promise<Encode
   return { base64: await encodeWebp(out, quality), opaqueBottomPx: measureOpaqueBottom(g, framePx, framePx) }
 }
 
-const exporter: LumiExporter = {
+window.lumiExporter = {
   exportJumpSheet,
   exportStill,
   readRendererName: () => readRendererName(renderer),
 }
-
-Object.assign(window, { lumiExporter: exporter })
 ```
 
 ### `packages/character-3d/src/page/preview-page.ts`（新規）
@@ -1259,13 +1314,14 @@ import { buildJumpFrames, JUMP_DURATION_MS, resolveJumpFrameState } from "../jum
 import type { JumpTable } from "../jump-table"
 import { createLumi } from "../model/lumi"
 import { LUMI_POSES, type LumiPoseName } from "../poses"
+import { JUMP_TABLE_FILE } from "../targets"
 
 import { createStage } from "./stage"
 
 const VIEW_PX = 360
 const SPIN_PERIOD_MS = 6000
 
-const setup = async () => {
+const startPreview = async () => {
   const canvas = document.querySelector<HTMLCanvasElement>("#model")
   const select = document.querySelector<HTMLSelectElement>("#pose")
   const spinToggle = document.querySelector<HTMLInputElement>("#spin")
@@ -1278,8 +1334,8 @@ const setup = async () => {
   const lumi = createLumi()
   scene.add(lumi.root)
   const camera = createExportCamera(STILL_FRAME)
-  for (const name of Object.keys(LUMI_POSES)) select.add(new Option(name, name))
-  const table = await fetch("/characters/lumi/motion/lumi-jump.json").then(async (res) => res.json() as Promise<JumpTable>)
+  for (const name of Object.keys(LUMI_POSES)) select.add(new Option(name, name, false, name === "idle"))
+  const table = await fetch(`/characters/lumi/${JUMP_TABLE_FILE}`).then(async (res) => res.json() as Promise<JumpTable>)
   sprite.style.backgroundImage = `url(/characters/lumi/motion/${table.sheet})`
   sprite.style.backgroundSize = `${table.frameCount * 100}% 100%`
   const frames = buildJumpFrames()
@@ -1306,7 +1362,7 @@ const setup = async () => {
   requestAnimationFrame(draw)
 }
 
-setup().catch((error: unknown) => console.error(error))
+startPreview().catch((error: unknown) => console.error(error))
 ```
 
 ### `packages/character-3d/scripts/bundle-page.ts`（新規）
@@ -1329,12 +1385,13 @@ export const bundlePage = async (entry: "export-page" | "preview-page") => {
   return result.outputFiles[0].text
 }
 
-export const buildHtml = (script: string, body = "") => `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>character-3d</title></head><body>${body}<script>${script.replace(/<\/script/gi, "<\\/script")}</script></body></html>`
+export const buildHtml = (script: string, body = "") => `<!doctype html><html lang="ja"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>character-3d</title></head><body>${body}<script>${script.replace(/<\/script/gi, "<\\/script")}</script></body></html>`
 ```
 
 ### `packages/character-3d/scripts/export.ts`（新規）
 
 ```typescript
+/* eslint-disable no-console */
 import { createHash } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -1342,30 +1399,32 @@ import path from "node:path"
 import { chromium, type Page } from "playwright"
 
 import { buildJumpTable } from "../src/jump-table"
-import type { EncodedImage, LumiExporter } from "../src/page/export-page"
+import type { EncodedImage } from "../src/page/export-page"
 import { buildExportTargets, type ExportTarget, JUMP_TABLE_FILE, LUMI_OUTPUT_DIR, WEBP_QUALITY } from "../src/targets"
 
 import { buildHtml, bundlePage } from "./bundle-page"
 
+/**
+ * GPU で描くと機械やドライバで画素が変わり、書き出すたびにファイルが変わるので、ソフトウェア描画に固定する
+ */
 const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 
-const parseOnly = (argv: string[]) => {
+const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
+
+const parseOnlyOption = (argv: string[]) => {
   const index = argv.indexOf("--only")
   return index < 0 ? [] : (argv[index + 1] ?? "").split(",").filter(Boolean)
 }
 
-const outputDir = process.env.CHARACTER_3D_OUT_DIR ?? path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
-
 const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedImage> => {
   if (target.kind === "still") {
-    return page.evaluate(async ([pose, sizePx, quality]) => (window as unknown as { lumiExporter: LumiExporter }).lumiExporter.exportStill(pose, sizePx, quality), [target.pose, target.sizePx, WEBP_QUALITY] as const)
+    return page.evaluate(async ([pose, sizePx, quality]) => window.lumiExporter.exportStill(pose, sizePx, quality), [target.pose, target.sizePx, WEBP_QUALITY] as const)
   }
-  return page.evaluate(async ([framePx, quality]) => (window as unknown as { lumiExporter: LumiExporter }).lumiExporter.exportJumpSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
+  return page.evaluate(async ([framePx, quality]) => window.lumiExporter.exportJumpSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
 }
 
 const main = async () => {
-  const targets = buildExportTargets(parseOnly(process.argv))
-  if (targets.length === 0) throw new Error("--only に一致する書き出し先が無い")
+  const targets = buildExportTargets(parseOnlyOption(process.argv))
   const html = buildHtml(await bundlePage("export-page"))
   const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
@@ -1373,7 +1432,7 @@ const main = async () => {
     const page = await browser.newPage({ deviceScaleFactor: 1 })
     page.on("pageerror", (error) => console.error(error))
     await page.setContent(html)
-    const rendererName = await page.evaluate(() => (window as unknown as { lumiExporter: LumiExporter }).lumiExporter.readRendererName())
+    const rendererName = await page.evaluate(() => window.lumiExporter.readRendererName())
     if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
     await mkdir(path.join(outputDir, "motion"), { recursive: true })
     for (const target of targets) {
@@ -1388,7 +1447,7 @@ const main = async () => {
   } finally {
     await browser.close()
   }
-  results.forEach((r) => console.warn(`${r.file}\t${(r.bytes / 1024).toFixed(1)}KB / ${(r.maxBytes / 1024).toFixed(0)}KB\tbottom=${r.opaqueBottomPx}\tsha256=${r.sha256}`))
+  console.table(results.map((r) => ({ bottom: r.opaqueBottomPx, file: r.file, kb: (r.bytes / 1024).toFixed(1), max: (r.maxBytes / 1024).toFixed(0), sha256: r.sha256 })))
   const over = results.filter((r) => r.bytes > r.maxBytes)
   if (over.length > 0) throw new Error(`大きさの上限を超えた: ${over.map((r) => r.file).join(", ")}`)
 }
@@ -1404,6 +1463,7 @@ main().catch((error: unknown) => {
 ポートは `CHARACTER_3D_PREVIEW_PORT`（既定 3990）。worktree ごとに変える（手引きの「dev サーバのポートと DB の分け方」と重ならない値にする）。
 
 ```typescript
+/* eslint-disable no-console */
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import path from "node:path"
@@ -1432,7 +1492,7 @@ const main = async () => {
       return
     }
     const file = path.resolve(charactersDir, `.${url.pathname.replace(/^\/characters/, "")}`)
-    if (!url.pathname.startsWith("/characters/") || !file.startsWith(charactersDir)) {
+    if (!url.pathname.startsWith("/characters/") || !file.startsWith(`${charactersDir}${path.sep}`)) {
       res.writeHead(404).end()
       return
     }
@@ -1440,7 +1500,7 @@ const main = async () => {
       res.writeHead(200, { "content-type": file.endsWith(".json") ? "application/json" : "image/webp" }).end(body)
     }, () => res.writeHead(404).end())
   })
-  server.listen(PORT, "127.0.0.1", () => console.warn(`http://127.0.0.1:${PORT}/`))
+  server.listen(PORT, "127.0.0.1", () => console.log(`http://127.0.0.1:${PORT}/`))
 }
 
 main().catch((error: unknown) => {
@@ -1514,7 +1574,9 @@ describe("resolveJumpFrameState", () => {
 import { Vector3 } from "three"
 
 import { createExportCamera } from "../src/camera"
-import { calculateFootRatio, SHEET_FRAME, STILL_FRAME, SVG_FOOT_Y_PX, SVG_FRAME_PX } from "../src/frame"
+import { calculateFootRatio, forTesting, SHEET_FRAME, STILL_FRAME, SVG_FRAME_PX } from "../src/frame"
+
+const { SVG_FOOT_Y_PX } = forTesting
 
 const projectToPixelY = (camera: ReturnType<typeof createExportCamera>, point: Vector3, sizePx: number) => ((1 - point.clone().project(camera).y) / 2) * sizePx
 
@@ -1557,6 +1619,10 @@ describe("buildExportTargets", () => {
   it("--only で指定したポーズだけを書き出す", () => {
     expect(buildExportTargets(["idle"]).map((target) => target.file)).toEqual(["lumi-idle-240.webp", "lumi-idle-480.webp"])
     expect(buildExportTargets(["jump-sheet"]).map((target) => target.file)).toEqual(["motion/lumi-jump-sheet.webp"])
+  })
+
+  it("--only に書き出し先に無い名前があれば止める", () => {
+    expect(() => buildExportTargets(["idle", "idel"])).toThrow("idel")
   })
 
   it("240px の静止画は 12KB、シートは 130KB を上限にする", () => {
@@ -1613,9 +1679,18 @@ describe("書き出しの道具の境界", () => {
     expect(names).not.toContain("three")
     expect(names).not.toContain("@types/three")
     expect(names).not.toContain("playwright")
+    expect(names).not.toContain("esbuild")
     expect(names).not.toContain("@repo/character-3d")
   })
 })
+```
+
+### `CLAUDE.md`（ルート）
+
+「Packages」の一覧に 1 行足す（新しい package を一覧に載せ、アプリから読まないことと書き出しを手で流すことを、ここを読む人に伝える）。
+
+```markdown
+- **packages/character-3d**: ルミ（キャラクター）の 3D のモデルと、透明の WebP への書き出しの道具 (`@repo/character-3d`)。依存は devDependencies だけで、アプリからは読まない（web は書き出した `apps/web/public/characters/lumi/` のファイルを読むだけ）。書き出しは手で流してファイルをコミットし、`build` の script を持たない（`packages/character-3d/README.md` 参照）
 ```
 
 ### `apps/web/public/characters/lumi/`（書き出したファイル）
@@ -1630,7 +1705,7 @@ describe("書き出しの道具の境界", () => {
 
 | 区分 | 内容 |
 | --- | --- |
-| 単体テスト | `pnpm --filter @repo/character-3d test`。コマの表（15 コマ・160ms・680ms・960ms・始まりの時刻・真ん中の時刻・顔の切り替え・羽の交互）、カメラ（原点が y = 208、シートは 87.7%）、書き出し先の一覧と `--only`、コミットしたファイルの大きさと JSON、package の境界 |
+| 単体テスト | `pnpm --filter @repo/character-3d test`。コマの表（15 コマ・160ms・680ms・960ms・始まりの時刻・真ん中の時刻・顔の切り替え・羽の交互）、カメラ（原点が y = 208、シートは 87.7%）、書き出し先の一覧と `--only`（知らない名前で止まる）、コミットしたファイルの大きさと JSON、package の境界 |
 | 型と lint | `pnpm --filter @repo/character-3d typecheck`・`lint`。ルートの `pnpm typecheck --force` と `pnpm lint --force` でも、この package が対象に入っていること（turbo のキャッシュに頼らない） |
 | 書き出し | `pnpm --filter @repo/character-3d install-browser` の後、`export` を 2 回流し、2 回目の後に `git status --porcelain apps/web/public/characters/lumi` が空（= 1 回目と同じバイト列）。表の `bottom`（不透明な一番下の行）が、240px の `idle`・`jump`・`cheer` で 211 前後 |
 | 境界 | `pnpm --filter web why three` が何も返さない。`apps/web/package.json` の差分が無い。`pnpm build --force` で書き出しが走らない（`apps/web/public/characters/lumi` に変更が出ない） |
@@ -1669,7 +1744,7 @@ it("web の依存に three・playwright・esbuild・この package が無い", (
 ロードマップの M1-13 の完了条件を、この設計で確かめる形に直したもの。
 
 - `pnpm --filter @repo/character-3d export` で [書き出すファイル](#書き出すファイル) が作り直され、2 回流して `git status` に差が出ない
-- 静止画が SVG と同じ枠で、足の裏が y = 208（`camera.test.ts` と、SVG と重ねた画像）。240px の静止画が 1 枚 12KB 以下、シートが 130KB 以下（`exported-files.test.ts`）
+- 静止画が SVG と同じ枠で、足の裏が y = 208（`camera.test.ts` と、SVG と重ねた画像）。240px の静止画が 1 枚 12KB 以下、480px が 1 枚 32KB 以下（未決 1 で入れた）、シートが 130KB 以下（`exported-files.test.ts`）
 - コマの表（15 コマ、踏み切り = コマ 3 = 160ms、着地 = コマ 11 = 680ms、960ms で終わる）にテストがある（`jump-frames.test.ts`）
 - `apps/web/package.json` に `three` が無く、`pnpm --filter web why three` が何も返さない（`package-boundary.test.ts` と手で 1 回）
 - turbo の `build` と `test` で書き出しが走らない（`package-boundary.test.ts`、`pnpm build --force` の後に書き出し先に差が無い）
@@ -1691,8 +1766,8 @@ it("web の依存に three・playwright・esbuild・この package が無い", (
 
 | # | 問い | 推奨 | 決める人 |
 | --- | --- | --- | --- |
-| 1 | 480px の静止画の上限（32KB）を完了条件に入れるか。ロードマップは 240px とシートだけ | 入れる（試しの値は 25〜26KB）。M1-15 で 120px を超える表示（結果画面の 160〜200px）に使うので、重くなったら気付けるように | ディレクタ |
-| 2 | 別の機械で書き出すとバイト列が変わるか。デザイナは Apple silicon の mac で 2 回流して一致を確かめただけ | PR では変えたポーズだけを `--only` で書き出す。M1-13 の作者が自分の機械で 2 回流して一致すればよく、機械をまたいだ一致は求めない。変わったファイルが意図しないものなら、そのファイルはコミットしない | ディレクタ |
+| 1 | 480px の静止画の上限（32KB）を完了条件に入れるか。ロードマップは 240px とシートだけ | 入れる（試しの値は 25〜26KB）。M1-15 で 120px を超える表示（結果画面の 160〜200px）に使うので、重くなったら気付けるように | ディレクタ。**推奨どおりに決めた（統括、2026-12-04）** |
+| 2 | 別の機械で書き出すとバイト列が変わるか。デザイナは Apple silicon の mac で 2 回流して一致を確かめただけ | PR では変えたポーズだけを `--only` で書き出す。M1-13 の作者が自分の機械で 2 回流して一致すればよく、機械をまたいだ一致は求めない。変わったファイルが意図しないものなら、そのファイルはコミットしない | ディレクタ。**推奨どおりに決めた（統括、2026-12-04）** |
 | 3 | シートの最初のコマ（コマ 0）は、ためが始まって 27ms のつぶれ（横 1.03・縦 0.96 ほど）で描く。静止画の `idle` からシートに替えた瞬間に少しつぶれる | このままにする。ためは 0ms から始まるので、つぶれ始めの絵で正しい。気になれば M2-6 の録画で判断する | デザイナ（M2-6 の録画で） |
 
 ## 次の step での利用
