@@ -1,0 +1,196 @@
+import type { List, PhrasingContent, RootContent, Table } from "mdast"
+import type { ContainerDirective, LeafDirective } from "mdast-util-directive"
+import remarkDirective from "remark-directive"
+import remarkGfm from "remark-gfm"
+import remarkParse from "remark-parse"
+import { unified } from "unified"
+
+import { GRAMMAR_NOTE_TONES, type GrammarNoteTone } from "@repo/domain"
+
+import { type ContentIssue, createContentError } from "../builder/content-issue"
+import type { GrammarCatalogBlock, GrammarCatalogExample, GrammarCatalogFigure, GrammarCatalogInlineBlock, GrammarCatalogRun } from "../types"
+
+/**
+ * 変換の間に見つけたエラーと、使った例文・図の ID を集める（関数の戻り値に出さないため）
+ */
+type ConvertContext = {
+  examples: ReadonlyMap<string, GrammarCatalogExample>
+  figures: ReadonlyMap<string, GrammarCatalogFigure>
+  headingCount: number
+  issues: ContentIssue[]
+  usedExampleIds: Set<string>
+  usedFigureIds: Set<string>
+  where: string
+}
+
+const reportUnsupported = (context: ConvertContext, node: { position?: { start: { line: number } } }, label: string): void => {
+  context.issues.push(createContentError("unsupported_syntax", `${context.where}:本文${node.position?.start.line ?? "?"}行`, `使えない記法: ${label}`))
+}
+
+const mergeRuns = (runs: GrammarCatalogRun[]): GrammarCatalogRun[] =>
+  runs.reduce<GrammarCatalogRun[]>((merged, run) => {
+    const last = merged[merged.length - 1]
+    if (last && last.bold === run.bold && last.code === run.code) {
+      return [...merged.slice(0, -1), { ...last, text: last.text + run.text }]
+    }
+    return [...merged, run]
+  }, [])
+
+const convertPhrasing = (nodes: PhrasingContent[], context: ConvertContext, bold = false): GrammarCatalogRun[] =>
+  mergeRuns(
+    nodes.flatMap((node): GrammarCatalogRun[] => {
+      switch (node.type) {
+      case "text":
+        if (node.value.includes("[[")) {
+          context.issues.push(createContentError("highlight_in_body", context.where, "本文に [[ ]] は使えない（例文の en だけ）"))
+        }
+        return [{ bold, code: false, text: node.value }]
+      case "inlineCode":
+        return [{ bold, code: true, text: node.value }]
+      case "strong":
+        return convertPhrasing(node.children, context, true)
+      case "emphasis":
+        reportUnsupported(context, node, "斜体")
+        return []
+      case "link":
+      case "linkReference":
+        reportUnsupported(context, node, "リンク")
+        return []
+      default:
+        reportUnsupported(context, node, node.type)
+        return []
+      }
+    }),
+  )
+
+const convertRunsToText = (runs: GrammarCatalogRun[]): string => runs.map((run) => run.text).join("")
+
+const convertList = (node: List, context: ConvertContext): GrammarCatalogInlineBlock => ({
+  items: node.children.map((item) => {
+    const [paragraph, ...rest] = item.children
+    if (paragraph?.type !== "paragraph" || rest.length > 0) {
+      reportUnsupported(context, item, "箇条書きの入れ子か、2 段落以上の項目")
+      return []
+    }
+    return convertPhrasing(paragraph.children, context)
+  }),
+  ordered: node.ordered === true,
+  type: "list",
+})
+
+const convertTable = (node: Table, context: ConvertContext): GrammarCatalogBlock => {
+  const [headerRow, ...bodyRows] = node.children
+  return {
+    header: headerRow.children.map((cell) => convertPhrasing(cell.children, context)),
+    rows: bodyRows.map((row) => row.children.map((cell) => convertPhrasing(cell.children, context))),
+    type: "table",
+  }
+}
+
+const findDirectiveId = (node: ContainerDirective | LeafDirective): string | null => node.attributes?.id ?? null
+
+const convertReference = (node: LeafDirective, context: ConvertContext): GrammarCatalogBlock[] => {
+  const id = findDirectiveId(node)
+  if (node.name === "example") {
+    const example = id ? context.examples.get(id) : undefined
+    if (!example || !id) {
+      context.issues.push(createContentError("reference_not_found", context.where, `例文 ${id ?? "(id なし)"} が frontmatter に無い`))
+      return []
+    }
+    context.usedExampleIds.add(id)
+    return [{ example, type: "example" }]
+  }
+  if (node.name === "figure") {
+    const figure = id ? context.figures.get(id) : undefined
+    if (!figure || !id) {
+      context.issues.push(createContentError("reference_not_found", context.where, `図 ${id ?? "(id なし)"} が frontmatter に無い`))
+      return []
+    }
+    context.usedFigureIds.add(id)
+    return [{ figure, type: "figure" }]
+  }
+  reportUnsupported(context, node, `::${node.name}`)
+  return []
+}
+
+const isNoteTone = (value: string | null | undefined): value is GrammarNoteTone =>
+  (GRAMMAR_NOTE_TONES as readonly (string | null | undefined)[]).includes(value)
+
+const convertNote = (node: ContainerDirective, context: ConvertContext): GrammarCatalogBlock[] => {
+  const tone = node.attributes?.tone
+  if (node.name !== "note" || !isNoteTone(tone)) {
+    reportUnsupported(context, node, `:::${node.name}`)
+    return []
+  }
+  const blocks = node.children.flatMap((child): GrammarCatalogInlineBlock[] => {
+    if (child.type === "paragraph") return [{ runs: convertPhrasing(child.children, context), type: "paragraph" }]
+    if (child.type === "list") return [convertList(child, context)]
+    reportUnsupported(context, child, `:::note の中の ${child.type}`)
+    return []
+  })
+  return [{ blocks, tone, type: "note" }]
+}
+
+const convertNode = (node: RootContent, context: ConvertContext): GrammarCatalogBlock[] => {
+  switch (node.type) {
+  case "heading": {
+    if (node.depth !== 2 && node.depth !== 3) {
+      reportUnsupported(context, node, "見出しは ## と ### だけ")
+      return []
+    }
+    context.headingCount += 1
+    return [{ anchor: `heading-${context.headingCount}`, level: node.depth, text: convertRunsToText(convertPhrasing(node.children, context)), type: "heading" }]
+  }
+  case "paragraph":
+    return [{ runs: convertPhrasing(node.children, context), type: "paragraph" }]
+  case "list":
+    return [convertList(node, context)]
+  case "table":
+    return [convertTable(node, context)]
+  case "code":
+    return [{ lang: node.lang ?? null, text: node.value, type: "code" }]
+  case "leafDirective":
+    return convertReference(node, context)
+  case "containerDirective":
+    return convertNote(node, context)
+  case "blockquote":
+    reportUnsupported(context, node, "引用（>）")
+    return []
+  default:
+    reportUnsupported(context, node, node.type)
+    return []
+  }
+}
+
+export const convertMarkdownToBlocks = ({
+  body,
+  examples,
+  figures,
+  where,
+}: {
+  body: string
+  examples: ReadonlyMap<string, GrammarCatalogExample>
+  figures: ReadonlyMap<string, GrammarCatalogFigure>
+  where: string
+}): { blocks: GrammarCatalogBlock[], issues: ContentIssue[] } => {
+  const context: ConvertContext = {
+    examples,
+    figures,
+    headingCount: 0,
+    issues: [],
+    usedExampleIds: new Set(),
+    usedFigureIds: new Set(),
+    where,
+  }
+  const root = unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(body)
+  const blocks = root.children.flatMap((node) => convertNode(node, context))
+  const unusedIssues = [
+    ...[...examples.keys()]
+      .filter((id) => !context.usedExampleIds.has(id))
+      .map((id) => createContentError("reference_unused", where, `例文 ${id} が本文で使われていない`)),
+    ...[...figures.keys()]
+      .filter((id) => !context.usedFigureIds.has(id))
+      .map((id) => createContentError("reference_unused", where, `図 ${id} が本文で使われていない`)),
+  ]
+  return { blocks, issues: [...context.issues, ...unusedIssues] }
+}
