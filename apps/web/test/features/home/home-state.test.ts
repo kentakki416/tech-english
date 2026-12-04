@@ -99,8 +99,13 @@ describe("summarizeWeeklyGoal", () => {
 
 describe("findResumableAttempt", () => {
   describe("正常系", () => {
-    it("挑戦中の挑戦がある最初の問題を返す", () => {
-      expect(findResumableAttempt([buildPassage(1, null), buildPassage(2, 42), buildPassage(3, 43)])).toEqual({ attemptId: 42, title: "Passage 2" })
+    it("挑戦中の問題が 1 つなら、その挑戦を返す", () => {
+      expect(findResumableAttempt([buildPassage(1, null), buildPassage(2, 42)])).toEqual({ attemptId: 42, title: "Passage 2" })
+    })
+
+    it("挑戦中の問題が 2 つ以上なら、一覧の並びにかかわらず最後に始めた（id が一番大きい）挑戦を返す", () => {
+      expect(findResumableAttempt([buildPassage(1, 42), buildPassage(2, null), buildPassage(3, 43)])).toEqual({ attemptId: 43, title: "Passage 3" })
+      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, 42)])).toEqual({ attemptId: 43, title: "Passage 1" })
     })
   })
 

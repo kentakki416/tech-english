@@ -73,7 +73,7 @@ export function TodayPanel({
                 <Link className={ROW_LINK_CLASS} href="/vocabulary">復習する</Link>
               </dd>
             ) : (
-              <dd className="ml-auto text-fg-muted">今日の復習はありません</dd>
+              <dd className="ml-auto text-fg-muted">ありません</dd>
             )}
           </div>
         )}

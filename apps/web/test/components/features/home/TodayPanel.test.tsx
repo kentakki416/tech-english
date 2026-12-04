@@ -68,7 +68,7 @@ describe("TodayPanel", () => {
     it("今日の復習が 0 枚なら、リンクを出さずに無いことを伝える", () => {
       renderPanel({ vocabularyDueCount: 0 })
 
-      expect(findRowValue("今日の単語の復習").textContent).toBe("今日の復習はありません")
+      expect(findRowValue("今日の単語の復習").textContent).toBe("ありません")
       expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
     })
 

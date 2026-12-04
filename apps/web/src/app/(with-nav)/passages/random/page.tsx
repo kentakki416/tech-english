@@ -10,7 +10,7 @@ type Props = {
 }
 
 /**
- * GET 相当なので Server Action にしない（マイページ・リマインダーの通知の入口にもなる）
+ * GET 相当で、リンクや通知の URL から開くので Server Action にしない
  */
 export default async function RandomPassagePage({ searchParams }: Props) {
   const filter = parsePassageSearchParams(await searchParams)

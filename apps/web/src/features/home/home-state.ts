@@ -21,7 +21,8 @@ export type ResumableAttempt = {
 }
 
 /**
- * 挑戦中の挑戦を返す API が無いので、一覧の 1 ページ目（API の上限の 50 件）から探す。公開中の問題が 50 件を超えると、古い問題の挑戦は見つからない
+ * 挑戦中の挑戦を返す API が無いので、一覧の 1 ページ目（API の上限の 50 件）から探す。一覧は公開中の問題だけを返すので、
+ * 公開中の問題が 50 件を超えたときの古い問題と、非公開に戻された問題の挑戦は見つからない
  */
 export const RESUMABLE_SCAN_LIMIT = 50
 
@@ -80,10 +81,15 @@ export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyG
   }
 }
 
+/**
+ * 挑戦を始めるときは同じ問題の挑戦中しか確かめないので、挑戦中は問題ごとに 1 つずつ、合わせて 2 つ以上ありうる。
+ * 挑戦の id は連番なので、一番大きいもの（最後に始めた挑戦）を返す
+ */
 export const findResumableAttempt = (passages: PassageListItemResponse[]): ResumableAttempt | null => {
+  let latest: ResumableAttempt | null = null
   for (const passage of passages) {
     const attemptId = passage.my_status.in_progress_attempt_id
-    if (attemptId !== null) return { attemptId, title: passage.title }
+    if (attemptId !== null && (latest === null || attemptId > latest.attemptId)) latest = { attemptId, title: passage.title }
   }
-  return null
+  return latest
 }
