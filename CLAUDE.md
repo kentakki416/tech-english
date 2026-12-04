@@ -32,14 +32,14 @@ Turborepo + pnpm モノレポ。
 
 **共通パッケージの方針**: `db` / `logger` / `errors` / `redis` / `storage` は server-side app 横断で使う共通基盤。client は **factory のみを export** し、各 app の `src/index.ts` で 1 回生成して Repository に DI する。新規 server-side app (cron / worker / batch) も同じ流儀に従う。
 
-**置き場所の決め方**: server-side の app（api・cron・worker）で、新しいコードをどこに書くかは次の順で決める。web・admin・mobile は lint（`packages/eslint-config/frontend-boundary.js`）で `@repo/api-schema` 以外の `@repo/*` を import できないので、この決め方の外にある。
+**置き場所の決め方**: server-side の app（api・cron・worker）で、新しいコードをどこに書くかは次の順で決める。web・admin・mobile は lint（`packages/eslint-config/frontend-boundary.js`）で `@repo/api-schema` 以外の `@repo/*` を import できないので、1〜5 の外にある（6 は app を問わない）。
 
-1. 依存ゼロの、業務の値・型・規則（enum 的な値の集合・型・純粋関数）→ `packages/domain`。API の request / response の形 → `packages/schema`
+1. 依存ゼロの、業務の値・型・規則（enum 的な値の集合・型・純粋関数）のうち、2 つ以上の app（`db`・`schema` の package を含む）が使うもの、または値の集合の正本 → `packages/domain`。API の request / response の形 → `packages/schema`
 2. 今ある共通基盤（`db`・`redis`・`queue`・`storage`・`logger`・`errors`・`data-warehouse`・`events`）と同じ種類の、永続化・メッセージング・ログ・エラー・分析など app をまたぐ関心の基盤 → `packages/{名前}`。client を作るものは factory だけを export する（上の「共通パッケージの方針」）。lint と tsconfig の共有の設定（`eslint-config`・`typescript-config`）も `packages/` に置く
-3. 外部ライブラリや I/O を持つ処理のうち、2 つ以上の app で共通するもの、または入口（API・ジョブ）の処理の流れに依らずに単体で成り立つ機能（本文の抽出・教材とその検査など）→ `packages/features/{名前}`。`domain` に入れないのは、依存を持つと `domain` の依存ゼロが崩れるため。機能ごとに別の package にし（まとめて 1 つにしない）、使わない app に依存を持ち込まない
-4. 各 app の controller / service / job のハンドラは、その入口の処理の流れを表すものにし、その app の中（`apps/{app}/src`）に置く。ほかの app と共通する処理を書きたくなったら、依存の有無で 1 か 3 に移す
-5. repository と、外部サービスを呼ぶ client（`apps/api/src/client/` など）は、最初はその app の中に置き、ほかの app と共通にしたくなったら 3 の `packages/features/{名前}` に移す。DB などの client は今までどおり各 app の `src/index.ts` で作って渡す
-6. app が実行時に読まない道具のうち、依存を持つ workspace の package にするもの（書き出し・生成など）→ `tools/{名前}`（最初の 1 つを置くときに `pnpm-workspace.yaml` に `tools/*` を足す）。依存を持たないシェルのスクリプトは `scripts/`（`scripts/README.md`）
+3. 外部ライブラリや I/O を持つ処理のうち、2 つ以上の app で共通するもの、または入口（API・ジョブ）の処理の流れに依らずに単体で成り立つ機能（本文の抽出・教材とその検査など）→ `packages/features/{名前}`。web などの `src/features/`（画面の機能ごとの API の呼び出し）とは別のもの。`domain` に入れないのは、依存を持つと `domain` の依存ゼロが崩れるため。機能ごとに別の package にし（まとめて 1 つにしない）、使わない app に依存を持ち込まない
+4. 各 app の controller / service / job のハンドラは、その入口の処理の流れを表すものにし、その app の中（`apps/{app}/src`）に置く。その app だけが使う補助の処理（`src/lib` など）もその app の中に置く。ほかの app と共通する処理を書きたくなったら、依存の有無で 1 か 3 に移す
+5. repository と、外部サービスを呼ぶ client（`apps/api/src/client/` など）は app ごとに置く（repository の interface は app ごとに要る操作が違い、共有すると使わないメソッドが漏れるため）。同じ操作を 2 つ以上の app で共通にしたくなったら、その操作だけを 3 の `packages/features/{名前}` に移し、その package の `eslint.config.js` にも app と同じ `db-boundary` の lint を入れる。DB などの client は今までどおり各 app の `src/index.ts` で作って渡す
+6. app が実行時に読まない道具のうち、依存を持つ workspace の package にするもの（書き出し・生成など。対象の app を問わない）→ `tools/{名前}`（最初の 1 つを置くときに `pnpm-workspace.yaml` に `tools/*` を足す）。依存を持たないシェルのスクリプトは `scripts/`（`scripts/README.md`）
 
 package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
 
