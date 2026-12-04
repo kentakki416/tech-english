@@ -110,7 +110,7 @@ sequenceDiagram
 4. `findResumableAttempt` で再開できる挑戦（期限内で、先に期限が切れるもの＝一番先に始めたもの。D52 (1)）を求める
 5. `resolveHomePrimaryAction` で見出し・主要ボタンの文言・行き先・補足を決める。挑戦中の問題があれば、状態にかかわらずその挑戦に戻す（`/attempts/{id}`）。無ければ状態ごとの文言で `/passages/random`
 6. `summarizeWeeklyGoal` で週の目標の進みを求める
-7. 今日のパネル（PC は右列、スマホは上）とボードの場所を描く。挑戦中の問題の題は、主要ボタン（`resolveHomePrimaryAction` の戻り値の `resumingTitle`）から出し、主要ボタンと食い違わないようにする
+7. 今日のパネル（PC は右列、スマホは上）とボードの場所を描く。挑戦中の問題の題は、主要ボタンの下の文（`resolveHomePrimaryAction` の戻り値の `caption`）にだけ出す（D53 (1)）
 
 ## 画面の状態
 
@@ -126,11 +126,10 @@ sequenceDiagram
 | 連続学習日数 | `StreakIndicator`（明かりの点と日数） |
 | 週の目標 | 目標あり：`ProgressBar`（sm）と `{進み} / {目標} 問`（または 分）を名前と同じ行に。目標なし：「まだありません」と「目標を決める」（`/settings`） |
 | 今日の単語の復習 | 1 枚以上：「{N} 枚」と「復習する」（`/vocabulary`）。0 枚：「ありません」。取得の失敗：行を出さない |
-| 再開できる挑戦（行の名前は「挑戦中の問題」） | あれば：2 行目の幅いっぱいに問題の題（英文の書体）。挑戦に戻るのは主要ボタンなので、リンクは置かない。無い・取得の失敗：行を出さない |
 
 ## 設計方針
 
-- **主要ボタンは 1 つ。期限のある挑戦中の問題があれば、状態にかかわらずその挑戦に戻す（「挑戦を続ける」）。無ければ行き先はどの状態も `/passages/random`**（D46 (2)。ロードマップ：M2 までは「おすすめの 1 問」）。始めた挑戦を置いて新しい問題を勧めると、次にやることが 2 つになり、「続きから」の文言と行き先も食い違うため。3 つの状態で行き先を変えないのは、M2-5 で「現在地のマス」に置き換えるときに分岐が残らないようにするため。「挑戦中の問題」の行は題だけにし、同じ行き先のリンクを 2 つ置かない
+- **主要ボタンは 1 つ。期限のある挑戦中の問題があれば、状態にかかわらずその挑戦に戻す（「挑戦を続ける」）。無ければ行き先はどの状態も `/passages/random`**（D46 (2)。ロードマップ：M2 までは「おすすめの 1 問」）。始めた挑戦を置いて新しい問題を勧めると、次にやることが 2 つになり、「続きから」の文言と行き先も食い違うため。3 つの状態で行き先を変えないのは、M2-5 で「現在地のマス」に置き換えるときに分岐が残らないようにするため。挑戦中の問題の題は主要ボタンの下の文にだけ出し、パネルに「挑戦中の問題」の行は置かない（同じ題を 2 か所に出さない。1280px では行の方が題を途中で切っていた。D53 (1)）
 - **「今日の分を終えた」は「今日学習した かつ 今日の単語の復習が 0 枚」**（[未決 9](../README.md#未決事項)）。M1 には予定（1 日の分数）が無いので、今日の分を「1 回以上学んだ・復習を残していない」で表す。M6-3 で予定の分数に置き換える。復習の枚数が取れなかったときは、終えたと言えないので「学習中」にする
 - **今日学習したかは、ナビと同じ `hasStudiedToday`（`streak.recent_days` の最後。API の説明で「今日が末尾」）を使う**。同じ判定を 2 つ作らず、ナビの明かりの点とパネルの表示が食い違わないようにする
 - **再開できる挑戦が 2 つ以上なら、先に期限が切れるもの（期限が切れていない中で一番先に始めたもの。挑戦の id が一番小さいもの）を出す**（D52 (1)）。挑戦を始めるときは同じ問題の挑戦中しか確かめないので、問題ごとに 1 つずつ挑戦中を持てる。最後に始めたものを出すと、先に始めた挑戦が案内されないまま黙って切れるため。一覧は公開中の問題だけを返すので、非公開に戻された問題の挑戦は出ない
@@ -158,7 +157,6 @@ export type HomePrimaryAction = {
   heading: string
   href: string
   label: string
-  resumingTitle: string | null
 }
 
 export type WeeklyGoalSummary = {
@@ -189,21 +187,18 @@ const HOME_PRIMARY_ACTIONS: Record<HomeState, HomePrimaryAction> = {
     heading: "今日の分は終わりました",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "もう 1 問解く",
-    resumingTitle: null,
   },
   first_time: {
     caption: "おすすめの 1 問を開きます",
     heading: "最初の 1 問から始めましょう",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "最初の 1 問を解く",
-    resumingTitle: null,
   },
   studying: {
     caption: "おすすめの 1 問を開きます",
     heading: "今日の 1 問を解きましょう",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "続きから",
-    resumingTitle: null,
   },
 }
 
@@ -235,7 +230,6 @@ export const resolveHomePrimaryAction = ({ resumable, state }: { resumable: Resu
     heading: "挑戦中の問題を仕上げましょう",
     href: `/attempts/${resumable.attemptId}`,
     label: "挑戦を続ける",
-    resumingTitle: resumable.title,
   }
 }
 
@@ -353,19 +347,6 @@ export function TodayPanel({
             ) : (
               <dd className="ml-auto text-fg-muted">ありません</dd>
             )}
-          </div>
-        )}
-
-        {/**
-          * 挑戦に戻るのは主要ボタンなので、ここは何の続きかを示す題だけにし、同じ行き先のリンクを 2 つ置かない
-          */}
-        {primaryAction.resumingTitle !== null && (
-          <div className={ROW_CLASS}>
-            <dt className="text-fg-muted">挑戦中の問題</dt>
-            {/**
-              * 英文の題は長いので名前と同じ行に並べず、次の行の幅いっぱいに置いて題の切れる所を少なくする
-              */}
-            <dd className="w-full min-w-0 truncate font-reading text-fg">{primaryAction.resumingTitle}</dd>
           </div>
         )}
       </dl>
@@ -562,7 +543,7 @@ describe("resolveHomePrimaryAction", () => {
       ["studying", "今日の 1 問を解きましょう", "続きから"],
       ["finished_today", "今日の分は終わりました", "もう 1 問解く"],
     ] as const)("挑戦中の問題が無ければ、%s は見出しと文言を状態ごとに変え、行き先はおすすめの 1 問にする", (state, heading, label) => {
-      expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label, resumingTitle: null }))
+      expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label }))
     })
 
     it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻し、何の続きかを題で示す", (state) => {
@@ -571,7 +552,6 @@ describe("resolveHomePrimaryAction", () => {
         heading: "挑戦中の問題を仕上げましょう",
         href: "/attempts/42",
         label: "挑戦を続ける",
-        resumingTitle: "Passage 2",
       }))
     })
   })
@@ -720,12 +700,12 @@ describe("TodayPanel", () => {
       expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
     })
 
-    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、下の文と行で題を示す（同じ行き先のリンクを 2 つ置かない）", () => {
+    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、題は主要ボタンの下の文の 1 か所にだけ出す", () => {
       renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Responding to events" }, state: "studying" }) })
 
       expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
       expect(screen.getByText("「Responding to events」の続きに戻ります")).toBeTruthy()
-      expect(findRowValue("挑戦中の問題").textContent).toBe("Responding to events")
+      expect(screen.getAllByText(/Responding to events/)).toHaveLength(1)
       expect(screen.getAllByRole("link").filter(link => link.getAttribute("href") === "/attempts/42")).toHaveLength(1)
     })
   })
@@ -735,12 +715,6 @@ describe("TodayPanel", () => {
       renderPanel({ vocabularyDueCount: null })
 
       expect(screen.queryByText("今日の単語の復習", { selector: "dt" })).toBeNull()
-    })
-
-    it("挑戦中の問題が無い（または一覧を取れなかった）ときは、その行を出さない", () => {
-      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
-
-      expect(screen.queryByText("挑戦中の問題", { selector: "dt" })).toBeNull()
     })
   })
 })
@@ -812,7 +786,7 @@ before（今の `/` のマイページ。bob と alice）/ after を `docs/scree
 | 正常（学習中） | alice。`UPDATE reading_attempts SET study_date = study_date - 1 WHERE user_id = 40 AND study_date = CURRENT_DATE` と、`vocabulary_reviews` テーブルにも同じ UPDATE | `/` を開く | 「今日の 1 問を解きましょう」「続きから」。明かりの点が暗い |
 | 正常（終えた） | alice。今日 1 問解き、`/vocabulary/session` で今日の分を終える | `/` を開く | 「今日の分は終わりました」「もう 1 問解く」、今日の単語の復習の行は「ありません」 |
 | 空（目標なし） | alice。設定で週の目標を「設定しない」 | `/` | 週の目標の行に「まだありません」と「目標を決める」（押すと `/settings`） |
-| 再開 | alice。問題を開始し、解答の画面を閉じる | `/` を開き、主要ボタンを押す | 見出し「挑戦中の問題を仕上げましょう」、主要ボタン「挑戦を続ける」、「挑戦中の問題」の行に題（リンクなし）。押すと解答の画面に戻る |
+| 再開 | alice。問題を開始し、解答の画面を閉じる | `/` を開き、主要ボタンを押す | 見出し「挑戦中の問題を仕上げましょう」、主要ボタン「挑戦を続ける」、下の文「「{題}」の続きに戻ります」（題はここにだけ出る）。押すと解答の画面に戻る |
 | 再開（期限切れ） | alice。挑戦の開始から 24 時間を過ぎる（確かめるときは `started_at` を 25 時間前にずらす） | `/` | 挑戦中の問題の行が出ず、主要ボタンは状態ごとの文言で `/passages/random` |
 | 再開（2 つ以上） | alice。問題 A を開始し、続けて別の問題 B を開始する（公開中の問題が 1 つなら、別の問題を一時的に公開する） | `/` を開き、主要ボタンを押す | 一覧の並びにかかわらず先に始めた A の挑戦に戻る。A の期限が切れると B に移る |
 | エラー（一部） | alice。開発ツールで止められないので、`apps/web` の dev で `vocabularyApi.getSummary` と `passageApi.getList` を一時的に throw させて確かめ、確かめたら戻す | `/` | 単語帳と挑戦中の問題の行が出ないだけで、ほかは出る |
