@@ -36,6 +36,7 @@ export const createMockLearningRecordRepository = () => ({
     readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
     vocabularyReviewCount: 0,
   }),
+  findPathCompletions: vi.fn<LearningRecordRepository["findPathCompletions"]>().mockResolvedValue([]),
   findReadingSubmissionFacts: vi.fn<LearningRecordRepository["findReadingSubmissionFacts"]>().mockResolvedValue(null),
   findStudyDates: vi.fn<LearningRecordRepository["findStudyDates"]>().mockResolvedValue([]),
   findSubmittedAttempts: vi.fn<LearningRecordRepository["findSubmittedAttempts"]>().mockResolvedValue([]),

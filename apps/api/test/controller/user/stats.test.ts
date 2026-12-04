@@ -8,6 +8,7 @@ import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { userRouter } from "../../../src/routes/user-router"
+import { insertWarmupCompletions } from "../../fixture/learning-path"
 import { createSubmittedAttempt, insertUserGoal } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
@@ -210,6 +211,21 @@ describe("GET /api/user/stats", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.xp).toEqual({ this_week: 11 + 15 + 2, total: 20 + 11 + 15 + 1 + 2 })
+    })
+
+    it.each([
+      ["今週の月曜 00:00（Asia/Tokyo）に最後のマスを埋めたユニットは今週にも 20", 0, 20],
+      ["先週の日曜 23:59:59.999（Asia/Tokyo）に最後のマスを埋めたユニットは累計だけに 20", -1, 0],
+    ])("準備運動の 5 マスを埋めたら XP に 20 が入る（週の境目）: %s", async (_label, offsetMs, thisWeek) => {
+      const { token, user } = await createTestUser()
+      const weekStart = getWeekRange(formatToday("Asia/Tokyo")).start
+      const lastCompletedAt = new Date(new Date(`${weekStart}T00:00:00.000+09:00`).getTime() + offsetMs)
+      await insertWarmupCompletions(user.id, 5, new Date(lastCompletedAt.getTime() - 4 * 60 * 60 * 1000))
+
+      const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.xp).toEqual({ this_week: thisWeek, total: 20 })
     })
 
     it("まだ 1 問も解いていなければ、累計 0・正答率 null・目標 null・最近の挑戦なしで 200", async () => {
