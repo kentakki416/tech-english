@@ -25,6 +25,7 @@ export const createMockPassageRepository = () => ({
 })
 
 export const createMockReadingAttemptRepository = () => ({
+  countNewPassagesStartedOn: vi.fn<ReadingAttemptRepository["countNewPassagesStartedOn"]>(),
   createInProgress: vi.fn<ReadingAttemptRepository["createInProgress"]>(),
   expireStale: vi.fn<ReadingAttemptRepository["expireStale"]>(),
   findAliveInProgress: vi.fn<ReadingAttemptRepository["findAliveInProgress"]>(),

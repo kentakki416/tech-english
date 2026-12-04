@@ -13,6 +13,8 @@ import {
   sourceDocuments,
   sources,
   userGoals,
+  userPlanChanges,
+  userSubscriptions,
   vocabularyCards,
   vocabularyReviews,
 } from "@repo/db"
@@ -238,6 +240,33 @@ export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
       })
     },
     tableName: "learning_path_completions",
+  },
+  {
+    countRows: async (userId) => testDb.$count(userSubscriptions, eq(userSubscriptions.userId, userId)),
+    seed: async (userId) => {
+      await testDb.insert(userSubscriptions).values({
+        note: "テスター",
+        plan: "pro",
+        source: "manual",
+        startsAt: new Date("2026-12-01T00:00:00.000Z"),
+        userId,
+      })
+    },
+    tableName: "user_subscriptions",
+  },
+  {
+    countRows: async (userId) => testDb.$count(userPlanChanges, eq(userPlanChanges.userId, userId)),
+    seed: async (userId) => {
+      await testDb.insert(userPlanChanges).values({
+        changedAt: new Date("2026-12-01T00:00:00.000Z"),
+        fromPlan: "free",
+        reason: "テスター",
+        source: "manual",
+        toPlan: "pro",
+        userId,
+      })
+    },
+    tableName: "user_plan_changes",
   },
 ]
 
