@@ -43,6 +43,7 @@
 | --- | --- |
 | `GET /api/passage`（一覧）・`GET /api/passage/:id`（開始確認）・`GET /api/passage/random` | 公開中なのに公開日時・難易度・制限時間のどれかが NULL の行を、公開中として扱わない（500 にしない）。一覧は除いた行の id を warn に出す |
 | `POST /api/passage/:id/attempt`・`GET /api/attempt/:id`・`POST /api/attempt/:id/submit` | `passage` に `is_published`（一覧・開始確認と同じ条件で公開中か）を足す。項目を足すだけ |
+| `POST /api/passage/:id/attempt`（挑戦の開始） | 新しく始めるときの条件を `status` だけから一覧・開始確認と同じ「公開中」（`is_published`）にそろえ、公開中なのに公開日時・難易度・制限時間のどれかが NULL の行では挑戦を作らずに 404 を返す（今は挑戦の行を作ってから 500 になる・公開日時だけが NULL なら 201 で作る）。期限内の挑戦中の再開は今のまま受け付ける |
 
 | 画面 | 変わること |
 | --- | --- |
@@ -151,6 +152,7 @@ sequenceDiagram
 - **問題の一覧の壊れた行は、SQL の条件で公開中から外す**（`buildPublishedPassageCondition`）。変換の段で 1 行ずつ捨てる案は、`limit + 1` 件で次のページを決める今の作りでは、壊れた行が並ぶとページの区切りと件数がずれ、続きの行を見失うので採らない。一覧・件数・タグ・詳細・ランダムの 5 か所で同じ条件を使い、結果をそろえる
 - **ログは一覧の service で出す**（Repository はログを持たない決まり）。除いた行は SQL で見えなくなるので、別の小さなクエリ（`findIncompletePublishedIds`）で id を 10 件まで集めて warn に出す。直す人が当たりを付けられれば足りる
 - **DB の CHECK 制約（公開中なら公開日時などが NOT NULL）は足さない**。migration を伴い、壊れた行が残っている環境では適用に失敗する。並行の migration の順番の決まりにも当たるので、この step では読む側で守る
+- **挑戦の開始は、一覧・開始確認と同じ条件の問題でだけ新しく作る**（`content.isPublished`。D56 (3) の「公開中なのに必須の列が NULL の行は公開中として扱わない」を開始にもそろえる。#183 の統括の判断）。今は `status` だけを見るので、難易度が NULL の公開中の行に API を直接呼ぶと挑戦の行を作った後に 500 になり、開けない挑戦中が残る。画面からは開始確認が 404・ランダムが選ばないので通らないが、条件を 1 か所（`buildPublishedPassageCondition`）にそろえる。再開の判定（期限内の挑戦中があればそれを返す）は状態を見る前のまま
 - **結果の画面の「もう一度解く」は、挑戦の API の `passage.is_published` で出し分ける**。開始確認は公開中の問題しか開けないので、公開中でない問題で出すと 404 に誘う。判定は `findAttemptContentById` の SELECT で一覧と同じ `buildPublishedPassageCondition` を式として読み、条件を 2 か所に書かない。web で開始確認の API を呼んで確かめる案は、結果の画面の取得が 1 往復増えるので採らない
 - **ホームの期限の文は、開始確認の `ResumeNotice` と同じ文を共有の純関数 `describeAttemptExpiry` に出して使う**。残りは端末の時計ではなく API の `server_now` から測る（Server Component で描くので、サーバーの時刻とそろえる）
 
@@ -393,7 +395,16 @@ app.use(
       .select({ isPublished: sql<boolean>`${buildPublishedPassageCondition()}`, passage: passages, source: PASSAGE_SOURCE_COLUMNS })
 ```
 
-`apps/api/src/service/attempt-service.ts` の `AttemptPassageView` に `isPublished: boolean` を足し、`buildPassageView` は `AttemptContent` を受けて `isPublished` を写す。`apps/api/src/controller/attempt/mapper.ts` は `is_published: passage.isPublished` を足す。
+`apps/api/src/service/attempt-service.ts` の `AttemptPassageView` に `isPublished: boolean` を足し、`buildPassageView` は `AttemptContent` を受けて `isPublished` を写す。`startAttempt` の新しく作る前の確認も、`status` ではなく `isPublished` で見る（挑戦中の再開の後）。
+
+```typescript
+  if (!content.isPublished) {
+    logger.debug("AttemptService: Passage is not published", { passageId: input.passageId, status: content.passage.status })
+    return err(notFoundError("Passage not found"))
+  }
+```
+
+`apps/api/src/controller/attempt/mapper.ts` は `is_published: passage.isPublished` を足す。
 
 `apps/web/src/features/attempt/attempt-retry.ts`（新規）。
 
@@ -491,6 +502,7 @@ export default async function HomePage() {
 | Controller | `apps/api/test/controller/passage/list.test.ts` | 壊れた行があっても 200 で、ページの区切りと件数がそろう |
 | Repository | `apps/api/test/repository/passage-repository.test.ts` の `findAttemptContentById` | 下書きは `isPublished: false`。公開中なら必ずある列が NULL の公開中の行も false、そろった公開中の行は true |
 | Controller | `apps/api/test/controller/attempt/start.test.ts`・`detail.test.ts`・`submit.test.ts`・`in-progress.test.ts` | 公開中の問題の `passage` に `is_published: true`。非公開に戻された問題の挑戦の取得と提出は `is_published: false` |
+| Controller・Service | `apps/api/test/controller/attempt/start.test.ts`・`apps/api/test/service/attempt-service/startAttempt.test.ts` | 公開中なのに公開日時・難易度・制限時間のどれかが NULL の問題では、挑戦を作らずに 404（`reading_attempts` テーブルに行が増えない）。直す前は 201 か 500 で落ちる（E7） |
 | web | `apps/web/test/features/attempt/attempt-retry.test.ts` | 公開中なら開始確認、公開中でなければ null |
 | web | `apps/web/test/features/home/home-state.test.ts`・`apps/web/test/features/attempt/attempt-expiry.test.ts`・`apps/web/test/components/features/home/TodayPanel.test.tsx` | 先頭の挑戦と残り、下の文の期限、時間の切り上げと 1 時間未満 |
 
@@ -711,6 +723,7 @@ api のテストは worktree ごとのテストの DB で流す（`TEST_DB_NAME=
 | レスポンスのスキーマ（`@repo/api-schema`） | `getInProgressAttemptsResponseSchema`。Controller が `parseResponse` で検証する |
 | ホームの挑戦中の画面を撮り直す | スクリーンショット |
 | 公開中でない問題の結果の画面で「もう一度解く」を出さない | `attempt-retry.test.ts` と D3 の「非公開の問題の結果の画面」 |
+| 公開中なのに必須の列が NULL の問題で、挑戦の開始が挑戦を作らずに 404 を返す | Controller と Service のテスト（直す前に落ちることを確かめる） |
 
 ## 次の step での利用
 
