@@ -4,7 +4,7 @@
 
 この step では、`BottomActionBar` の 1 か所を直して開始確認と設定の 2 画面に効かせる。区画が張り付いている間は上の線を消し、区画の上に淡い地を重ねて後ろの本文を溶かす。開始確認の再開のときは、残り時間・回答数・期限をボタンの上に 1 行で出し、ファーストビューで読めるようにする。フォーカスした要素が区画やタブの裏にあるときは、区画の上まで送る。見た目の値はデザイナが決めた（[design-system.md の「張り付く主要ボタンの区画」](../../../relaunch/design/design-system.md#張り付く主要ボタンの区画640px-未満)）。品質ゲートの C13（固定・張り付く区画が文字を切らない、低い画面でもフォーカスを隠さない）に当たる。
 
-実装は #181。この設計書は実装に合わせて直した（フォーカスの送り方・動きを減らす設定・期限を近くする SQL。下の「設計方針」の最後の 4 つ）。
+実装は #181。この設計書は実装に合わせて直した（フォーカスの送り方・動きを減らす設定・期限を近くする SQL・張り付いた見た目を既定にする `data-resting`・親の要素の高さの変化で測り直す・再開の数字の数え方を `useResumeProgress` にまとめる。下の「設計方針」の「（実装で直した）」「（実装で足した）」の項目）。
 
 api と DB は変えない。開始確認が今使っている `GET /api/passages/:id` の `in_progress_attempt` と `server_now` をそのまま使う。
 
@@ -46,12 +46,13 @@ api と DB は変えない。開始確認が今使っている `GET /api/passage
 | ファイル | 内容 |
 | --- | --- |
 | `apps/web/src/components/features/navigation/sticky-bar-geometry.ts`（新規） | 張り付いているか・フォーカスした要素を隠す線・送る量の純関数 |
-| `apps/web/src/components/features/navigation/BottomActionBar.tsx` | 張り付いている間の `data-stuck`、淡い地、上の線を消す、フォーカスした要素を区画の上まで送る |
+| `apps/web/src/components/features/navigation/BottomActionBar.tsx` | 張り付いた見た目（上の線なし・淡い地）を既定にし、本来の位置のときだけ `data-resting` で線を出す。フォーカスした要素を区画の上まで送る |
 | `apps/web/src/components/features/passage/resume-text.ts`（新規） | 残り時間・期限の文の純関数（`ResumeNotice` から移し、区画の 1 行と共有する） |
+| `apps/web/src/components/features/passage/use-resume-progress.ts`（新規） | 再開の残り時間・回答数・期限までの時間を出す hook（`ResumeNotice` から移し、区画の 1 行と共有する） |
 | `apps/web/src/components/features/passage/ResumeSummary.tsx`（新規） | 区画の中の「残り 4:12、回答 2 / 4」「期限まで 23 時間」の 1 行（640px 未満だけ） |
-| `apps/web/src/components/features/passage/ResumeNotice.tsx` | 文の関数を `resume-text.ts` から読む。数字の行を 640px 未満で出さない |
+| `apps/web/src/components/features/passage/ResumeNotice.tsx` | 文の関数を `resume-text.ts` から、数字を `useResumeProgress` から読む。数字の行を 640px 未満で出さない |
 | `apps/web/src/app/(with-nav)/passages/[id]/page.tsx` | 再開のとき、区画の中に `ResumeSummary` を置き、区画の上の余白を 10px にする |
-| `apps/web/test/components/features/navigation/sticky-bar-geometry.test.ts`（新規）・`apps/web/test/components/features/passage/resume-text.test.ts`（新規） | テスト |
+| `apps/web/test/components/features/navigation/sticky-bar-geometry.test.ts`（新規）・`apps/web/test/components/features/passage/resume-text.test.ts`（新規）・`apps/web/test/components/features/passage/use-resume-progress.test.tsx`（新規） | テスト |
 | `docs/screenshots/web-sticky-action-bar-edge/` | before / after（375×667・375×380・1280×800）と画面録画（375×667・1280×560、通常と reduced motion） |
 
 `GoalForm.tsx` は変えない（区画の線は `BottomActionBar` の側で消す）。
@@ -81,17 +82,18 @@ api と DB は変えない。開始確認が今使っている `GET /api/passage
 | --- | --- | --- |
 | M1-12（#178、マージ済み） | `BottomActionBar`（`max-sm:sticky`・`--bottom-action-bar-h`）、AppShell の `scroll-margin` | 前提 |
 | M1-3 | `Button` の `lg`（54px と厚み 5px） | 前提。大きさは変えない |
-| 開始確認の今の作り | `ResumeNotice`・`readAttemptProgress`・`useIsClient`・`formatSeconds` | 前提。文の関数を `resume-text.ts` に移す |
+| 開始確認の今の作り | `ResumeNotice`・`readAttemptProgress`・`useIsClient`・`formatSeconds` | 前提。文の関数を `resume-text.ts` に、途中経過と期限から数字を出す処理を `useResumeProgress` に移す |
 
 ## 処理フロー
 
 ```mermaid
 flowchart TD
-    A["スクロール・画面の大きさが変わる"] --> B["requestAnimationFrame で 1 回にまとめる"]
+    S["サーバーで描いた HTML（hydration の前）<br/>data-resting なし = 張り付いた見た目"] --> A
+    A["スクロール・画面の大きさ・区画や親の要素の高さが変わる"] --> B["requestAnimationFrame で 1 回にまとめる"]
     B --> C["区画の下端と、親の要素の下端から出した本来の位置を比べる"]
     C --> D{"本来の位置より 1px 以上上にあり<br/>position が sticky か"}
-    D -- はい --> E["data-stuck を付ける<br/>淡い地を出し、上の線を消す"]
-    D -- いいえ --> F["data-stuck を外す<br/>淡い地を消し、上の線を戻す"]
+    D -- はい --> E["data-resting を外す<br/>淡い地を出し、上の線を消す"]
+    D -- いいえ --> F["data-resting を付ける<br/>淡い地を消し、上の線を戻す"]
     G["Tab などでフォーカスが移る（focusin）"] --> H{"区画の外で、固定の層（下のタブ）の外の要素で<br/>区画が sticky か"}
     H -- いいえ --> I["何もしない"]
     H -- はい --> J["隠す線を決める（resolveCoverTop）<br/>区画が下のタブに重なっていれば、張り付いた位置での区画の上端、<br/>いなければ下のタブの上端"]
@@ -102,20 +104,21 @@ flowchart TD
 
 1. `BottomActionBar` が描かれたら、`scroll` と `resize` を受ける（`passive`）。受けたら `requestAnimationFrame` で次の描画の前に 1 回だけ測る
 2. 区画の `getBoundingClientRect().bottom` と、親の要素の下端から下の枠と下の余白を引いた位置（区画が本来いる下端）を `isStuckToBottom` で比べる
-3. 区画が本来の位置より 1px 以上上にあり、`getComputedStyle(bar).position` が `sticky`（640px 未満）なら、区画に `data-stuck` を付ける。そうでなければ外す（React の状態にしない）
-4. `data-stuck` の間は、CSS で淡い地（`group-data-stuck:opacity-100`）を出し、上の線を透明にする（`data-stuck:border-transparent`）。切り替えは 160ms の不透明度（動きを減らす設定では切り替えだけ）
-5. 区画の高さが変わったとき（今の `--bottom-action-bar-h` を測り直す ResizeObserver）も、同じ effect の中で 2〜3 をやり直す
+3. 区画が本来の位置より 1px 以上上にあり、`getComputedStyle(bar).position` が `sticky`（640px 未満）なら張り付いている。張り付いていなければ区画に `data-resting` を付け、張り付いていれば外す（React の状態にしない）。effect の中で最初に 1 回すぐ測る
+4. CSS の既定は張り付いた見た目（上の線は `border-transparent`、淡い地は `opacity-100`）。`data-resting` の間だけ、上の線を `line` にし（`data-resting:border-line`）、淡い地を消す（`group-data-resting:opacity-0`）。切り替えは 160ms（動きを減らす設定では切り替えだけ）。サーバーで描いた HTML には `data-resting` が無いので、hydration の前も張り付いた見た目になる
+5. 区画の高さ・親の要素の高さが変わったとき（今の `--bottom-action-bar-h` を測り直す ResizeObserver に、親の要素も見させる）も、同じ effect の中で 2〜3 をやり直す。設定で週の目標を「問題数」にすると目標値の欄が出てフォームが高くなり、スクロールしなくても区画の本来の位置が下へずれる
 6. `focusin` を受けたら、区画の中の要素・下のタブなど `position: fixed` の層の中の要素と、区画が `sticky` でないとき（640px 以上）は何もしない
-7. 区画の今の位置と下のタブの上端（画面の高さ − 区画の `bottom` の値）から「隠す線」を決める（`resolveCoverTop`）。区画が下のタブに重なっていれば、張り付いた位置での区画の上端（下のタブの上端 − 区画の高さ）、重なっていなければ下のタブの上端。`data-stuck` は読まない
+7. 区画の今の位置と下のタブの上端（画面の高さ − 区画の `bottom` の値）から「隠す線」を決める（`resolveCoverTop`）。区画が下のタブに重なっていれば、張り付いた位置での区画の上端（下のタブの上端 − 区画の高さ）、重なっていなければ下のタブの上端。`data-resting` は読まない
 8. フォーカスした要素の下端 + 8px が隠す線より下なら、その差（`calculateFocusScroll`）だけ `window.scrollBy` で送る（動きを減らす設定では `instant`、ふだんは `smooth`）。focusin の中ですぐ測る（Chrome は Tab でも `focus()` でも、画面の外の要素を画面に入れるスクロールを focusin より前に済ませている。確かめた）
-9. 開始確認の再開のときは、区画の中のボタンの上に `ResumeSummary` を描く。期限はサーバーの値（`expires_at − server_now`）で最初から出し、残り時間と回答数はハイドレーションの後に端末の途中経過から出す
+9. 開始確認の再開のときは、区画の中のボタンの上に `ResumeSummary` を描く。数字はカードの中の `ResumeNotice` と同じ `useResumeProgress` から出す。期限はサーバーの値（`expires_at − server_now`）で最初から出し、残り時間と回答数はハイドレーションの後に端末の途中経過から出す
 
 ## 画面の状態
 
 | 状態 | 条件 | 区画の上端 | 区画の中 |
 | --- | --- | --- | --- |
-| 張り付いている（640px 未満） | 区画の本来の位置が下のタブより下（ふつうの開いた直後） | 上の線なし、24px の淡い地 | 主要ボタン（再開のときはボタンの上に 1 行） |
-| 張り付いていない（640px 未満） | 一番下までスクロールして、区画が本来の位置に戻った | 今の線（`line`）、淡い地なし | 同上 |
+| 張り付いている（640px 未満） | 区画の本来の位置が下のタブより下（ふつうの開いた直後）。`data-resting` なし | 上の線なし、24px の淡い地 | 主要ボタン（再開のときはボタンの上に 1 行） |
+| 張り付いていない（640px 未満） | 一番下までスクロールして、区画が本来の位置に戻った。`data-resting` あり | 今の線（`line`）、淡い地なし | 同上 |
+| JS が動く前（640px 未満） | サーバーで描いた HTML。`data-resting` なし | 張り付いている時と同じ（上の線なし、淡い地） | 同上 |
 | 640px 以上 | 区画は張り付かない（`position: static`） | 今のまま（`GoalForm` の区切りの線は残る） | 1 行は出さない。再開の数字はカードの中の知らせに出る（今と同じ） |
 | 再開・期限が 1 時間未満 | `expires_at − server_now` が 1 時間未満 | 同上 | 右側が「期限まで 1 時間以内」で `warning` の色 |
 | 再開・時間を過ぎた | 端末の途中経過の経過時間が制限時間より長い | 同上 | 左側が「超過 +1:05、回答 2 / 4」 |
@@ -129,17 +132,19 @@ flowchart TD
 - **淡い地の高さは 24px**。ロードマップの目安は 16px だが、本文の `text-sm` の 1 行の高さ（22.75px）に足りず、文字の上の部分がくっきり残ったまま途中で消える。24px なら 1 行が丸ごと淡くなる
 - **淡い地の色は `surface` から作り、新しいトークンを足さない**。区画は `surface` の地（開始確認のカード・設定の目標のパネル）の中に置く前提で、区画の地（`surface` の 95%）とつながるように `from-surface/0 to-surface/95` にする。`from-transparent` にすると、地の色を変えたときに淡い地だけ取り残される
 - **張り付いているかは、区画と親の要素の位置を比べて決める**。`position: sticky` の要素が今張り付いているかを CSS だけで見分ける方法は無い（`:stuck` のような擬似クラスが無い）。IntersectionObserver は区画の `bottom` の値（下のタブの高さ・端末の下の安全域）を `rootMargin` に毎回入れ直す必要があり、1px の印の要素を足すと `GoalForm` の `space-y-6` で区画の下に余白が増えるので、親の要素の下端から区画の本来の位置を出す
-- **`data-stuck` は DOM に直接付け、React の状態にしない**。スクロールのたびに状態を変えると、区画の中身（Server Action のフォーム）まで描き直す。見た目は CSS の `data-stuck` の変種だけで変える
+- **`data-resting` は DOM に直接付け、React の状態にしない**。スクロールのたびに状態を変えると、区画の中身（Server Action のフォーム）まで描き直す。見た目は CSS の `data-resting` の変種だけで変える
 - **フォーカスした要素は区画の上 8px まで送る**。要素が画面の中にあるときは、ブラウザは Tab で移ってもスクロールしないので、今の `scroll-margin`（M1-12）は効かない（375×380 で設定の目標の欄が区画の裏に隠れた）。8px は M1-12 の完了条件（D31 (4)）と同じ間。区画が張り付いていないときは下のタブの上端を線にする（下のタブの裏も同じく隠れるため）
 - **再開の 1 行は区画の中に置き、640px 未満だけに出す**。375×667 のファーストビューでは、カードの中の再開の知らせが区画の裏に入る。同じ数字を 2 か所で読ませないよう、640px 未満では知らせの数字の行を出さず（`max-sm:hidden`）、640px 以上では区画の 1 行を出さない（`sm:hidden`）。どちらかは `display: none` なので、読み上げでも 1 回だけ読まれる
 - **ボタンの大きさは変えない**。区画は 1 行と間の分（区画の上の余白を 12px から 10px にして約 26px）高くなるが、主要ボタンの大きさを状態で変えない（押せる大きさを保つ）。高くなった分は ResizeObserver が `--bottom-action-bar-h` に入れ直す
 - **期限は最初から、残り時間と回答数はハイドレーションの後に出す**。期限はサーバーの値（`expires_at` と `server_now`）だけで決まるので、サーバーとブラウザで同じ文になる。残り時間と回答数は端末の途中経過（localStorage）から出すので、今の `ResumeNotice` と同じく `useIsClient` の後に出し、行の高さは最初から取っておく（C10）
-- **文の関数は `resume-text.ts` にまとめる**。区画の 1 行と知らせの文で、残り時間の「残り / 超過」と、期限の時間の切り上げを同じ関数で出す（2 か所で数え方がずれないように）
+- **文の関数は `resume-text.ts` に、数字は `useResumeProgress` にまとめる**。区画の 1 行と知らせの文で、残り時間の「残り / 超過」と期限の時間の切り上げを同じ関数で、途中経過からの残り秒数・回答数と `expires_at − server_now` を同じ hook で出す（2 か所で数え方がずれないように。hook は実装で足した）
 - 中黒で並べない（B5）。左右に分け、左の中は「、」でつなぐ
 - **隠す線は、張り付いた位置での区画の上端にする（区画の今の上端を使わない）**（実装で直した）。375×380 のように低い画面では、区画は親の要素（目標のフォーム）の上端に押され、張り付く位置より 7px 下（下のタブに重なる位置）にある。今の上端で送る量を出すと、送るうちに区画も上がり、送った後の目標の欄と区画の間が 1px しか空かなかった。下のタブの上端 − 区画の高さを線にすると 8px 空く
-- **隠す線を決めるのに `data-stuck` を読まない**（実装で直した）。Tab で区画の外（タイムゾーンなど）へ移ると、ブラウザが要素を画面に入れるスクロールの後、`data-stuck` の測り直し（次のフレーム）より先に focusin が来る。古い `data-stuck`（張り付いている）と、画面の上へ流れた区画の上端（負の値）で送る量を出し、タイムゾーンの欄を画面の上の外まで送ってしまった。区画の今の位置と下のタブの上端から、その場で決める（`resolveCoverTop`）
+- **隠す線を決めるのに `data-resting` を読まない**（実装で直した）。Tab で区画の外（タイムゾーンなど）へ移ると、ブラウザが要素を画面に入れるスクロールの後、`data-resting` の測り直し（次のフレーム）より先に focusin が来る。古い値（張り付いている）と、画面の上へ流れた区画の上端（負の値）で送る量を出し、タイムゾーンの欄を画面の上の外まで送ってしまった。区画の今の位置と下のタブの上端から、その場で決める（`resolveCoverTop`）
 - **下のタブなど `position: fixed` の層の中の要素は送らない**（実装で足した）。下のタブの項目に Tab で移ると、項目の下端は区画の線より下にあるので、送る量が出てページだけが動いた（項目は固定なので動かない）
 - **動きは `motion-safe:` の変種だけに付ける**（実装で直した）。`max-sm:transition-[border-color]` と `motion-reduce:transition-none` は同じ強さの規則で、生成される CSS の順で `max-sm:` の方が勝ち、動きを減らす設定でも線が 160ms で変わっていた（計算済みのスタイルで確かめた）。`max-sm:motion-safe:transition-[border-color]`・`motion-safe:transition-opacity` にして、動きを減らす設定では `transition` を付けない
+- **張り付いた見た目を既定にし、本来の位置のときだけ `data-resting` で線を出す**（実装で直した）。張り付いている間に `data-stuck` を付ける形では、サーバーで描いた HTML とハイドレーションの前は線が出ていて、開くたびに線が文字を横切ってから 160ms で消えた。開いた直後はたいてい張り付いているので、既定を張り付いた見た目にし、本来の位置にあると測れたときだけ線を戻す。開いた直後から本来の位置にある画面（短いページ）では、ハイドレーションの後に線が出て淡い地が消える動きが 1 回見えるが、線が文字を横切ることは無い
+- **親の要素の高さが変わったときも測り直す**（実装で足した）。区画の高さだけを見ていると、設定で週の目標を「問題数」にしてフォームが高くなっても、次にスクロールするまで線が残った（区画は張り付き直しているのに線が文字を横切る）。ResizeObserver に親の要素も見させる
 
 ## 対応内容
 
@@ -148,9 +153,9 @@ flowchart TD
 ```ts
 /**
  * フォーカスした要素の下端と、それを隠す線（張り付いた区画の上端・下のタブの上端）の間に空ける幅。
- * 下のタブと主要ボタンの間に空けている 8px にそろえる
+ * 主要ボタンと下のタブの間に最低限空ける 8px にそろえる
  */
-export const FOCUS_CLEARANCE = 8
+const FOCUS_CLEARANCE = 8
 
 /**
  * ずれが 1px 以下なら、小数の丸めのずれとみなして張り付いていない扱いにする
@@ -187,11 +192,13 @@ export const resolveCoverTop = ({
  */
 export const calculateFocusScroll = ({ coverTop, targetBottom }: { coverTop: number, targetBottom: number }): number =>
   Math.max(0, Math.ceil(targetBottom + FOCUS_CLEARANCE - coverTop))
+
+export const forTesting = { FOCUS_CLEARANCE }
 ```
 
 ### `apps/web/src/components/features/navigation/BottomActionBar.tsx`
 
-`BAR_CLASS` に、`group`・張り付いている間に上の線を透明にするクラス・線の切り替えの動き（`motion-safe:` だけ）を足し、淡い地の `FADE_CLASS` を足す。今の `useEffect`（区画の高さを測る）を、張り付いているかも測る effect に置き換え、フォーカスした要素を区画の上まで送る effect を足す。区画の高さが変わる（エラーの文が出るなど）と区画の本来の位置も変わるので、高さを測る ResizeObserver から張り付きの測り直しも呼ぶ。
+`BAR_CLASS` に、`group`・上の線を既定で透明にし本来の位置（`data-resting`）のときだけ `line` にするクラス・線の切り替えの動き（`motion-safe:` だけ）を足し、淡い地の `FADE_CLASS`（既定で出し、`data-resting` のときだけ消す）を足す。今の `useEffect`（区画の高さを測る）を、張り付いているかも測る effect に置き換え、フォーカスした要素を区画の上まで送る effect を足す。区画や親の要素の高さが変わる（エラーの文が出る・週の目標の欄が出るなど）と区画の本来の位置も変わるので、高さを測る ResizeObserver に親の要素も見させ、張り付きの測り直しも呼ぶ。
 
 ```tsx
 "use client"
@@ -204,15 +211,16 @@ import { defineClassNames } from "@/libs/class-names"
 /**
  * 止まる位置には、下のタブの上の線の 1px も足す。
  * 区画の中では `--bottom-action-bar-h` を 0 に戻し、中のボタンに Tab で移ったときに余計にスクロールさせない。
- * 張り付いている間（`data-stuck`）は上の線を消す。線が後ろの本文を文字の途中から横切り、壊れたように見えるため
+ * 上の線は、区画が本来の位置にあるとき（`data-resting`）だけ出す。張り付いている間に出すと、後ろの本文を文字の途中から横切り、壊れたように見えるため。
+ * JS が動く前（hydration の前）は張り付いた見た目にしておく。開いた直後はたいてい張り付いているので、線が出てから消える動きを開くたびに見せない
  */
-const BAR_CLASS = defineClassNames("group max-sm:sticky max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:rounded-b-xl max-sm:border-t max-sm:border-line max-sm:bg-surface/95 max-sm:py-3 max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-stuck:border-transparent max-sm:motion-safe:transition-[border-color] max-sm:motion-safe:duration-[160ms] max-sm:motion-safe:ease-out")
+const BAR_CLASS = defineClassNames("group max-sm:sticky max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:rounded-b-xl max-sm:border-t max-sm:border-transparent max-sm:bg-surface/95 max-sm:py-3 max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-resting:border-line max-sm:motion-safe:transition-[border-color] max-sm:motion-safe:duration-[160ms] max-sm:motion-safe:ease-out")
 
 /**
- * 張り付いている間だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ。
+ * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ。
  * 区画の地と同じ `surface` から作り、地の色を変えたときに取り残されないようにする
  */
-const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b from-surface/0 to-surface/95 opacity-0 group-data-stuck:opacity-100 motion-safe:transition-opacity motion-safe:duration-[160ms] motion-safe:ease-out sm:hidden")
+const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b from-surface/0 to-surface/95 opacity-100 group-data-resting:opacity-0 motion-safe:transition-opacity motion-safe:duration-[160ms] motion-safe:ease-out sm:hidden")
 
 /**
  * 下のタブなど固定の層の中の要素は、ページを送っても動かない
@@ -232,7 +240,7 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
   const barRef = useRef<HTMLDivElement>(null)
 
   /**
-   * 張り付いているかを、区画と、親の要素の下端から出した区画の本来の位置とで比べ、`data-stuck` を付け外しする。
+   * 張り付いているかを、区画と、親の要素の下端から出した区画の本来の位置とで比べ、張り付いていなければ `data-resting` を付ける。
    * CSS だけでは sticky の要素が今張り付いているかを見分けられない。スクロールのたびに描き直さないよう、React の状態にしない
    */
   useEffect(() => {
@@ -240,7 +248,7 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
     const parent = bar?.parentElement
     if (!bar || !parent) return
     let frame = 0
-    const updateStuckAttribute = () => {
+    const updateRestingAttribute = () => {
       frame = 0
       const parentStyle = getComputedStyle(parent)
       const naturalBottom = parent.getBoundingClientRect().bottom
@@ -251,34 +259,35 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
         isSticky: getComputedStyle(bar).position === "sticky",
         naturalBottom,
       })
-      bar.toggleAttribute("data-stuck", isStuck)
+      bar.toggleAttribute("data-resting", !isStuck)
     }
     /**
      * 次の描画の前に 1 回だけ測る（同じフレームの中で何度呼んでも 1 回）
      */
-    const scheduleStuckUpdate = () => {
-      if (frame === 0) frame = requestAnimationFrame(updateStuckAttribute)
+    const scheduleRestingUpdate = () => {
+      if (frame === 0) frame = requestAnimationFrame(updateRestingAttribute)
     }
     /**
      * 区画の高さを `--bottom-action-bar-h` で親の要素に渡す。中身（エラーの文など）が折り返すと区画の高さが変わるので、固定の値にせず測り直す。
-     * 区画の高さが変わると本来の位置も変わるので、張り付いているかも測り直す
+     * 区画や親の要素の高さが変わると（週の目標の欄が折り返すなど）本来の位置も変わるので、張り付いているかも測り直す
      */
     const updateBarHeight = () => {
       parent.style.setProperty("--bottom-action-bar-h", `${bar.offsetHeight}px`)
-      scheduleStuckUpdate()
+      scheduleRestingUpdate()
     }
-    updateStuckAttribute()
-    window.addEventListener("scroll", scheduleStuckUpdate, { passive: true })
-    window.addEventListener("resize", scheduleStuckUpdate)
+    updateRestingAttribute()
+    window.addEventListener("scroll", scheduleRestingUpdate, { passive: true })
+    window.addEventListener("resize", scheduleRestingUpdate)
     /**
      * ResizeObserver の無い環境（テストの jsdom など）では測らず、変数は既定の 0 のままにする
      */
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateBarHeight)
     observer?.observe(bar)
+    observer?.observe(parent)
     return () => {
       if (frame !== 0) cancelAnimationFrame(frame)
-      window.removeEventListener("scroll", scheduleStuckUpdate)
-      window.removeEventListener("resize", scheduleStuckUpdate)
+      window.removeEventListener("scroll", scheduleRestingUpdate)
+      window.removeEventListener("resize", scheduleRestingUpdate)
       observer?.disconnect()
       parent.style.removeProperty("--bottom-action-bar-h")
     }
@@ -298,7 +307,7 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
       if (barStyle.position !== "sticky") return
       const barRect = bar.getBoundingClientRect()
       /**
-       * `data-stuck` は読まない。ブラウザが要素を画面に入れたスクロールの後、まだ測り直していないことがあるため
+       * `data-resting` は読まない。ブラウザが要素を画面に入れたスクロールの後、まだ測り直していないことがあるため
        */
       const coverTop = resolveCoverTop({
         barBottom: barRect.bottom,
@@ -335,10 +344,7 @@ export type RemainingParts = {
   value: string
 }
 
-export type ExpirySummary = {
-  hours: number | null
-  isSoon: boolean
-}
+export type ExpirySummary = { hours: number, isSoon: false } | { isSoon: true }
 
 export const describeRemaining = (remainingSeconds: number): RemainingParts =>
   remainingSeconds < 0
@@ -350,12 +356,15 @@ export const buildRemainingText = (remainingSeconds: number): string => {
   return `${label} ${value}`
 }
 
+/**
+ * 時間は切り上げる。1 時間未満は時間を出さず、期限が近いことにする
+ */
 export const summarizeExpiry = (remainingMs: number): ExpirySummary =>
-  remainingMs < HOUR_MS ? { hours: null, isSoon: true } : { hours: Math.ceil(remainingMs / HOUR_MS), isSoon: false }
+  remainingMs < HOUR_MS ? { isSoon: true } : { hours: Math.ceil(remainingMs / HOUR_MS), isSoon: false }
 
 export const buildExpiryText = (remainingMs: number): string => {
-  const { hours } = summarizeExpiry(remainingMs)
-  return hours === null ? "あと 1 時間以内に期限切れになります。" : `あと ${hours} 時間で期限切れになります。`
+  const expiry = summarizeExpiry(remainingMs)
+  return expiry.isSoon ? "あと 1 時間以内に期限切れになります。" : `あと ${expiry.hours} 時間で期限切れになります。`
 }
 ```
 
@@ -365,11 +374,15 @@ export const buildExpiryText = (remainingMs: number): string => {
 "use client"
 
 import { describeRemaining, summarizeExpiry } from "@/components/features/passage/resume-text"
-import { readAttemptProgress } from "@/features/attempt/attempt-progress"
-import { useIsClient } from "@/libs/use-is-client"
+import { useResumeProgress } from "@/components/features/passage/use-resume-progress"
+import { defineClassNames } from "@/libs/class-names"
 
-const NUMBER_CLASS = "font-semibold text-fg"
+const NUMBER_CLASS = defineClassNames("font-semibold text-fg")
 
+/**
+ * 640px 未満で、張り付いた区画の中のボタンの上に出す再開の 1 行。375×667 のファーストビューでは、カードの中の再開の知らせが区画の裏に入るため。
+ * 期限はサーバーの値だけで決まるので hydration の前から出す。残り時間と回答数は hydration の後に出すので、行の高さを最初から取る
+ */
 export function ResumeSummary({
   attemptId,
   expiresAt,
@@ -383,11 +396,9 @@ export function ResumeSummary({
   serverNow: string
   timeLimitSeconds: number
 }) {
-  const isClient = useIsClient()
-  const progress = isClient ? readAttemptProgress(attemptId) : null
-  const remaining = describeRemaining(timeLimitSeconds - (progress?.elapsedSeconds ?? 0))
-  const answeredCount = progress ? Object.keys(progress.answers).length : 0
-  const expiry = summarizeExpiry(Date.parse(expiresAt) - Date.parse(serverNow))
+  const { answeredCount, expiryRemainingMs, isClient, remainingSeconds } = useResumeProgress({ attemptId, expiresAt, serverNow, timeLimitSeconds })
+  const remaining = describeRemaining(remainingSeconds)
+  const expiry = summarizeExpiry(expiryRemainingMs)
 
   return (
     <p className="mb-2 flex flex-wrap justify-between gap-x-3 text-[13px] leading-normal whitespace-nowrap text-fg-muted tabular-nums sm:hidden">
@@ -403,36 +414,86 @@ export function ResumeSummary({
           </>
         )}
       </span>
-      {expiry.hours === null
+      {expiry.isSoon
         ? <span className="text-warning">期限まで 1 時間以内</span>
         : (
-            <span>
-              期限まで
-              {" "}
-              <span className={NUMBER_CLASS}>{expiry.hours}</span>
-              {" "}
-              時間
-            </span>
-          )}
+          <span>
+            期限まで
+            {" "}
+            <span className={NUMBER_CLASS}>{expiry.hours}</span>
+            {" "}
+            時間
+          </span>
+        )}
     </p>
   )
 }
 ```
 
+### `apps/web/src/components/features/passage/use-resume-progress.ts`（新規）
+
+今の `ResumeNotice` の中の、途中経過から残り秒数と回答数を出す処理と、期限までの時間を出す処理を移す（区画の 1 行と知らせで数え方を 1 か所にする）。
+
+```ts
+import { readAttemptProgress } from "@/features/attempt/attempt-progress"
+import { useIsClient } from "@/libs/use-is-client"
+
+export type ResumeProgress = {
+  answeredCount: number
+  expiryRemainingMs: number
+  isClient: boolean
+  remainingSeconds: number
+}
+
+/**
+ * 残り時間と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので経過 0・回答 0）。
+ * localStorage はサーバーで読めないので、hydration の前（`isClient` が false）は途中経過を読まず、経過 0・回答 0 として返す（サーバーの HTML とのずれを防ぐ）。
+ * 期限までの時間は、端末の時計のずれを補正した現在時刻 `Date.now() + (server_now − 描画時の Date.now())` が描画時点では
+ * server_now そのものになるので、`expires_at − server_now` で出す（端末の時計に依存しない）
+ */
+export const useResumeProgress = ({
+  attemptId,
+  expiresAt,
+  serverNow,
+  timeLimitSeconds,
+}: {
+  attemptId: number
+  expiresAt: string
+  serverNow: string
+  timeLimitSeconds: number
+}): ResumeProgress => {
+  const isClient = useIsClient()
+  const progress = isClient ? readAttemptProgress(attemptId) : null
+  return {
+    answeredCount: progress ? Object.keys(progress.answers).length : 0,
+    expiryRemainingMs: Date.parse(expiresAt) - Date.parse(serverNow),
+    isClient,
+    remainingSeconds: timeLimitSeconds - (progress?.elapsedSeconds ?? 0),
+  }
+}
+```
+
 ### `apps/web/src/components/features/passage/ResumeNotice.tsx`
 
-ファイルの中の `HOUR_MS`・`buildExpiryText`・`buildRemainingText` を消し、`resume-text.ts` から読む。`formatSeconds` の import も消す。
+ファイルの中の `HOUR_MS`・`buildExpiryText`・`buildRemainingText` を消し、`resume-text.ts` から読む。途中経過を読む処理（`readAttemptProgress`・`useIsClient`）と期限までの時間の計算を消し、`useResumeProgress` から読む。`formatSeconds` の import も消す。
 
 ```tsx
 import { buildExpiryText, buildRemainingText } from "@/components/features/passage/resume-text"
-import { readAttemptProgress } from "@/features/attempt/attempt-progress"
-import { useIsClient } from "@/libs/use-is-client"
+import { useResumeProgress } from "@/components/features/passage/use-resume-progress"
+```
+
+```tsx
+  const { answeredCount, expiryRemainingMs, isClient, remainingSeconds } = useResumeProgress({ attemptId, expiresAt, serverNow, timeLimitSeconds })
 ```
 
 数字の行を 640px 未満で出さない（区画の中の `ResumeSummary` が出すため）。
 
 ```tsx
       <p className="mt-1 min-h-[1lh] text-fg-muted tabular-nums max-sm:hidden">
+        {isClient
+          ? `${buildRemainingText(remainingSeconds)}、回答 ${answeredCount} / ${questionCount}。${buildExpiryText(expiryRemainingMs)}`
+          : null}
+      </p>
 ```
 
 ### `apps/web/src/app/(with-nav)/passages/[id]/page.tsx`
@@ -471,7 +532,9 @@ import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 #### `apps/web/test/components/features/navigation/sticky-bar-geometry.test.ts`（新規）
 
 ```ts
-import { calculateFocusScroll, FOCUS_CLEARANCE, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
+import { calculateFocusScroll, forTesting, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
+
+const { FOCUS_CLEARANCE } = forTesting
 
 describe("isStuckToBottom", () => {
   describe("正常系", () => {
@@ -591,7 +654,7 @@ describe("summarizeExpiry", () => {
 
   describe("境界値", () => {
     it("1 時間未満は「1 時間以内」で、期限が近い", () => {
-      expect(summarizeExpiry(HOUR_MS - 1)).toEqual({ hours: null, isSoon: true })
+      expect(summarizeExpiry(HOUR_MS - 1)).toEqual({ isSoon: true })
       expect(buildExpiryText(HOUR_MS - 1)).toBe("あと 1 時間以内に期限切れになります。")
     })
 
@@ -602,7 +665,55 @@ describe("summarizeExpiry", () => {
 })
 ```
 
-`formatSeconds(252)` が `4:12` を返す前提（今の `ResumeNotice` の表示と同じ）。`BottomActionBar` の張り付きとフォーカスの送り方は DOM の位置とスクロールなので単体テストを書かず（隠す線と送る量の計算は純関数にしてテストする）、下の画面と画面録画で確かめる。今の `BottomActionBar.test.tsx`（jsdom で描ける）はそのまま通ること（jsdom では区画が sticky にならず位置もどれも 0 なので `data-stuck` は付かない。`requestAnimationFrame` はスクロールの事が起きたときだけ呼び、片付けでは呼んでいたときだけ取り消す。ResizeObserver が無いので `--bottom-action-bar-h` も書かない）。
+#### `apps/web/test/components/features/passage/use-resume-progress.test.tsx`（新規）
+
+```tsx
+import { renderHook } from "@testing-library/react"
+
+import { useResumeProgress } from "@/components/features/passage/use-resume-progress"
+import { ATTEMPT_PROGRESS_KEY_PREFIX } from "@/features/attempt/attempt-progress"
+
+const HOUR_MS = 60 * 60 * 1000
+
+const ATTEMPT = {
+  attemptId: 159,
+  expiresAt: "2026-12-05T03:00:00.000Z",
+  serverNow: "2026-12-04T04:00:00.000Z",
+  timeLimitSeconds: 360,
+}
+
+describe("useResumeProgress", () => {
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  describe("正常系", () => {
+    it("残り時間と回答数は端末の途中経過から、期限までの時間はサーバーの時刻から出す", () => {
+      localStorage.setItem(`${ATTEMPT_PROGRESS_KEY_PREFIX}159`, JSON.stringify({
+        answers: { 239: 0, 240: 1 },
+        elapsedSeconds: 108,
+        translatedBlockIndexes: [],
+        version: 1,
+        wordLookups: [],
+      }))
+
+      const { result } = renderHook(() => useResumeProgress(ATTEMPT))
+
+      expect(result.current).toEqual({ answeredCount: 2, expiryRemainingMs: 23 * HOUR_MS, isClient: true, remainingSeconds: 252 })
+    })
+  })
+
+  describe("異常系", () => {
+    it("端末に途中経過が無い（別の端末で始めた挑戦）ときは、経過 0・回答 0 として出す", () => {
+      const { result } = renderHook(() => useResumeProgress(ATTEMPT))
+
+      expect(result.current).toEqual({ answeredCount: 0, expiryRemainingMs: 23 * HOUR_MS, isClient: true, remainingSeconds: 360 })
+    })
+  })
+})
+```
+
+`formatSeconds(252)` が `4:12` を返す前提（今の `ResumeNotice` の表示と同じ）。`BottomActionBar` の張り付きとフォーカスの送り方は DOM の位置とスクロールなので単体テストを書かず（隠す線と送る量の計算は純関数にしてテストする）、下の画面と画面録画で確かめる。今の `BottomActionBar.test.tsx`（jsdom で描ける）はそのまま通ること（jsdom では区画が sticky にならないので、張り付いていない扱いで `data-resting` が付く。`requestAnimationFrame` はスクロールの事が起きたときだけ呼び、片付けでは呼んでいたときだけ取り消す。ResizeObserver が無いので `--bottom-action-bar-h` も書かない）。
 
 ### コマンド
 
@@ -616,7 +727,7 @@ git -C "$(git rev-parse --show-toplevel)" diff main -- apps/web/src | grep -E '^
 
 - 最後のコマンドが何も返さない（C3）
 - `verify-web-page` skill で `/passages/{id}`（ふつう・再開）と `/settings` を開き、`/sign-in` に飛ばされていない・コンソールの error が 0 件・主要ボタンが出ていること（D1）
-- 開発ツールで、375×667 の開いた直後に区画に `data-stuck` が付き、一番下までスクロールすると外れる。1280×800 では付かない
+- 開発ツールで、375×667 の開いた直後は区画に `data-resting` が無く（張り付いている）、一番下までスクロールすると付く。1280×800 では最初から付く（張り付かない）。JS を切って開くと、`data-resting` が無く張り付いた見た目のまま
 
 before / after を `docs/screenshots/web-sticky-action-bar-edge/{before,after}-{番号}-{状態}-{幅}.png` に撮る（本番ビルドか dev サーバでアプリを起動し、実際のデータで）。
 
@@ -631,6 +742,8 @@ before / after を `docs/screenshots/web-sticky-action-bar-edge/{before,after}-{
 | 07 | 設定・エラー | 375×667 | 目標に 201 文字を入れて「目標を保存」 |
 | 08 | 設定・低い画面で Tab | 375×380 | `/settings` で Tab を押して目標の欄・目標日・週の目標へ順に移る（移るたびに撮る） |
 | 09 | 開始確認・再開・640px 以上 | 1280×800 | 02 と同じ（今と変わらないこと） |
+| 12a・12b | 設定・フォームが高くなって張り付き直す（after だけ） | 375×667 | 目標なし・週の目標「設定しない」で、区画の本来の位置が下のタブの少し上に来るまでスクロールする（線が出る）→ スクロールせずに週の目標を「問題数」にする（目標値の欄が出てフォームが高くなり、張り付き直して線が消える） |
+| 13 | 開始確認・JS が動く前（after だけ） | 375×667 | bob で JS を切って `/passages/{id}`（サーバーで描いた HTML のまま、張り付いた見た目） |
 
 期限を近くする SQL（dev の DB。控えた `started_at` で戻す）。`reading_attempts` テーブルに `expires_at` カラムは無く、期限は api が `started_at` カラム + 24 時間（`ATTEMPT_EXPIRY_SECONDS`）で出すので、`started_at` を 23 時間 30 分前にする（`started_at` は UTC の時刻）：
 
@@ -653,6 +766,8 @@ RETURNING id, started_at;
 | 境界（期限が近い） | alice、SQL で `started_at` を 23 時間 30 分前 | 375×667 で開く | 右側が「期限まで 1 時間以内」で、色は `warning` |
 | 境界（時間を過ぎた） | alice、開発ツールで localStorage の途中経過の経過時間を制限時間より長くする | 375×667 で開く | 左側が「超過 +1:05、回答 2 / 4」 |
 | 境界（一番下） | 01 と同じ | 一番下までスクロールする | 区画が本来の位置に戻り、上の線が戻り、淡い地が消える。上に戻すとまた淡くなる |
+| 境界（JS が動く前） | bob | JS を切って 375×667 で `/passages/{id}` を開く | 上の線が無く、区画の上 24px が淡い（張り付いた見た目）。JS を入れて開いても、開いた直後に線が出てから消える動きが無い |
+| 境界（フォームが高くなる） | alice、目標なし | 375×667 の `/settings` で区画が本来の位置（線あり）に来るまでスクロールし、スクロールせずに週の目標を「問題数」にする | 目標値の欄が出てフォームが高くなると、区画が張り付き直し、線が消えて淡い地が出る |
 | 正常（設定） | alice | 375×667 で `/settings` を開く（目標なし・週の目標あり） | 週の目標の選択（設定しない・問題数・学習時間）が線で途中から切れない |
 | 境界（設定のエラー） | alice | 目標に 201 文字を入れて保存する | エラーの文で区画が高くなっても、後ろの欄が線で切れない |
 | 境界（低い画面） | alice | 375×380 で `/settings` を開き、Tab で目標の欄に移る | 目標の欄の下端が区画の上端より 8px 以上上に見える（区画・下のタブの裏に隠れない）。移るたびに送られる |
