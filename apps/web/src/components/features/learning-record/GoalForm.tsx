@@ -5,6 +5,7 @@ import { useActionState, useState } from "react"
 import type { GetUserGoalResponse } from "@repo/api-schema"
 
 import type { GoalFormState } from "@/app/(with-nav)/settings/actions"
+import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { SubmitButton } from "@/components/ui/SubmitButton"
 
 type Goal = GetUserGoalResponse["goal"]
@@ -55,7 +56,7 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
   return (
     <form
       action={formAction}
-      className="mt-5 space-y-6 rounded-xl border border-line bg-surface p-5 sm:p-6"
+      className="mt-5 space-y-6 rounded-xl border border-line bg-surface p-5 max-sm:pb-0 sm:p-6"
       onSubmit={() => setIsEditedAfterSubmit(false)}
     >
       <div>
@@ -136,11 +137,11 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
           )}
         </div>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
+      <BottomActionBar className="flex flex-wrap items-center gap-3 border-t border-line pt-5 max-sm:-mx-5 max-sm:px-5">
         <SubmitButton pendingLabel="保存しています…">目標を保存</SubmitButton>
         {state.status === "saved" && !isEditedAfterSubmit && <p className="text-sm text-correct" role="status">目標を保存しました</p>}
         {state.status === "error" && <p className="text-sm text-wrong" role="alert">{state.message}</p>}
-      </div>
+      </BottomActionBar>
     </form>
   )
 }
