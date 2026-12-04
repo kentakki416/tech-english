@@ -154,7 +154,7 @@ sequenceDiagram
 - **DB の CHECK 制約（公開中なら公開日時などが NOT NULL）は足さない**。migration を伴い、壊れた行が残っている環境では適用に失敗する。並行の migration の順番の決まりにも当たるので、この step では読む側で守る
 - **挑戦の開始は、一覧・開始確認と同じ条件の問題でだけ新しく作る**（`content.isPublished`。D56 (3) の「公開中なのに必須の列が NULL の行は公開中として扱わない」を開始にもそろえる。#183 の統括の判断）。今は `status` だけを見るので、難易度が NULL の公開中の行に API を直接呼ぶと挑戦の行を作った後に 500 になり、開けない挑戦中が残る。画面からは開始確認が 404・ランダムが選ばないので通らないが、条件を 1 か所（`buildPublishedPassageCondition`）にそろえる。再開の判定（期限内の挑戦中があればそれを返す）は状態を見る前のまま
 - **結果の画面の「もう一度解く」は、挑戦の API の `passage.is_published` で出し分ける**。開始確認は公開中の問題しか開けないので、公開中でない問題で出すと 404 に誘う。判定は `findAttemptContentById` の SELECT で一覧と同じ `buildPublishedPassageCondition` を式として読み、条件を 2 か所に書かない。web で開始確認の API を呼んで確かめる案は、結果の画面の取得が 1 往復増えるので採らない
-- **ホームの期限の文は、開始確認の `ResumeNotice` と同じ文を共有の純関数 `describeAttemptExpiry` に出して使う**。残りは端末の時計ではなく API の `server_now` から測る（Server Component で描くので、サーバーの時刻とそろえる）
+- **ホームの期限の文は、開始確認の `ResumeNotice` と同じ文を共有の純関数 `describeAttemptExpiry` に出して使う**（`features/attempt/attempt-expiry.ts`。開始確認の区画の 1 行が使う `summarizeExpiry` も同じファイルに置き、期限の時間の数え方を 1 か所にする。D60）。残りは端末の時計ではなく API の `server_now` から測る（Server Component で描くので、サーバーの時刻とそろえる）
 
 ## 対応内容
 
@@ -419,15 +419,23 @@ export const buildRetryHref = (passage: Pick<AttemptPassage, "id" | "is_publishe
 
 ### `apps/web/src/features/attempt/attempt-expiry.ts`（新規）
 
-`ResumeNotice.tsx` の `buildExpiryText` をここに移し、`ResumeNotice` はこれを import する。
+#181（M1-12a）が `components/features/passage/resume-text.ts` に置いた期限の関数（`summarizeExpiry`・`buildExpiryText`）をここに移し、`buildExpiryText` は `describeAttemptExpiry` と 1 つにする（D60。#181 が先にマージされたので、この PR の main の merge でまとめた）。`ResumeNotice`（文）・`ResumeSummary`（区画の 1 行の時間と期限が近いか）・ホームの `home-state.ts` は、ここから import する。残り時間の `describeRemaining`・`buildRemainingText` は `resume-text.ts` に残す。`summarizeExpiry` のテストは `resume-text.test.ts` から `attempt-expiry.test.ts` に移す。
 
 ```typescript
 const HOUR_MS = 60 * 60 * 1000
 
-export const describeAttemptExpiry = (remainingMs: number): string =>
-  remainingMs < HOUR_MS
-    ? "あと 1 時間以内に期限切れになります。"
-    : `あと ${Math.ceil(remainingMs / HOUR_MS)} 時間で期限切れになります。`
+export type ExpirySummary = { hours: number, isSoon: false } | { isSoon: true }
+
+/**
+ * 時間は切り上げる。1 時間未満は時間を出さず、期限が近いことにする
+ */
+export const summarizeExpiry = (remainingMs: number): ExpirySummary =>
+  remainingMs < HOUR_MS ? { isSoon: true } : { hours: Math.ceil(remainingMs / HOUR_MS), isSoon: false }
+
+export const describeAttemptExpiry = (remainingMs: number): string => {
+  const expiry = summarizeExpiry(remainingMs)
+  return expiry.isSoon ? "あと 1 時間以内に期限切れになります。" : `あと ${expiry.hours} 時間で期限切れになります。`
+}
 ```
 
 ### `apps/web/src/features/attempt/attempt.api.ts`（足す）

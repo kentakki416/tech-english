@@ -6,6 +6,8 @@
 
 実装は #181。この設計書は実装に合わせて直した（フォーカスの送り方・動きを減らす設定・期限を近くする SQL・張り付いた見た目を既定にする `data-resting`・親の要素の高さの変化で測り直す・再開の数字の数え方を `useResumeProgress` にまとめる。下の「設計方針」の「（実装で直した）」「（実装で足した）」の項目）。
 
+マージの後、期限の関数（`summarizeExpiry`・`buildExpiryText`）は #183（M2-5a）で `features/attempt/attempt-expiry.ts` に移し、`buildExpiryText` は `describeAttemptExpiry` と 1 つにした（D60）。下の `resume-text.ts` のコードとテストは #181 の時点のもので、今の `resume-text.ts` には残り時間の `describeRemaining`・`buildRemainingText` だけがある。
+
 api と DB は変えない。開始確認が今使っている `GET /api/passages/:id` の `in_progress_attempt` と `server_now` をそのまま使う。
 
 ## 目次
