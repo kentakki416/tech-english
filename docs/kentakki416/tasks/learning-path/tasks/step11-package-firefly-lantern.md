@@ -974,58 +974,62 @@ const { LANTERN_FRAME_COUNT, LANTERN_PEAK } = forTesting
 describe("buildLanternFrames", () => {
   const frames = buildLanternFrames()
 
-  it("18 コマ・15 コマ / 秒で、1200ms で開き切る", () => {
-    expect(LANTERN_FRAME_COUNT).toBe(18)
-    expect(LANTERN_OPEN_DURATION_MS).toBe(1200)
-    expect(frames).toHaveLength(18)
-    frames.forEach((frame) => expect(frame.durationMs).toBeCloseTo(1000 / 15))
-  })
+  describe("正常系", () => {
+    it("18 コマ・15 コマ / 秒で、1200ms で開き切る", () => {
+      expect(LANTERN_FRAME_COUNT).toBe(18)
+      expect(LANTERN_OPEN_DURATION_MS).toBe(1200)
+      expect(frames).toHaveLength(18)
+      frames.forEach((frame) => expect(frame.durationMs).toBeCloseTo(1000 / 15))
+    })
 
-  it("各コマを区間の真ん中の時刻で描く", () => {
-    expect(frames[0].sampleMs).toBeCloseTo(33.3, 1)
-    expect(frames[17].sampleMs).toBeCloseTo(1166.7, 1)
+    it("各コマを区間の真ん中の時刻で描く", () => {
+      expect(frames[0].sampleMs).toBeCloseTo(33.3, 1)
+      expect(frames[17].sampleMs).toBeCloseTo(1166.7, 1)
+    })
   })
 })
 
 describe("resolveLanternState", () => {
-  it("始まる前は閉じた形、1200ms 以降は開いた形（静止画と同じ）", () => {
-    expect(resolveLanternState(0)).toEqual(LANTERN_CLOSED)
-    expect(resolveLanternState(1200)).toEqual(LANTERN_OPENED)
-  })
+  describe("正常系", () => {
+    it("始まる前は閉じた形、1200ms 以降は開いた形（静止画と同じ）", () => {
+      expect(resolveLanternState(0)).toEqual(LANTERN_CLOSED)
+      expect(resolveLanternState(1200)).toEqual(LANTERN_OPENED)
+    })
 
-  it("ため（0〜180ms）の間は屋根が外れず、本体が縦につぶれる", () => {
-    const state = resolveLanternState(150)
-    expect(state.roofY).toBe(0)
-    expect(state.bodyScaleY).toBeLessThan(1)
-  })
+    it("ため（0〜180ms）の間は屋根が外れず、本体が縦につぶれる", () => {
+      const state = resolveLanternState(150)
+      expect(state.roofY).toBe(0)
+      expect(state.bodyScaleY).toBeLessThan(1)
+    })
 
-  it("屋根は 560ms に一番上まで外れ、光の柱が出ている", () => {
-    const state = resolveLanternState(560)
-    expect(state.roofY).toBeCloseTo(LANTERN_PEAK.roofY)
-    expect(state.beamOpacity).toBeCloseTo(LANTERN_PEAK.beamOpacity)
-  })
+    it("屋根は 560ms に一番上まで外れ、光の柱が出ている", () => {
+      const state = resolveLanternState(560)
+      expect(state.roofY).toBeCloseTo(LANTERN_PEAK.roofY)
+      expect(state.beamOpacity).toBeCloseTo(LANTERN_PEAK.beamOpacity)
+    })
 
-  it("骨は 620ms、中の光は 700ms までに開いた形になる", () => {
-    expect(resolveLanternState(620).ribAngle).toBeCloseTo(LANTERN_OPENED.ribAngle)
-    expect(resolveLanternState(700).coreY).toBeCloseTo(LANTERN_OPENED.coreY)
-  })
+    it("骨は 620ms、中の光は 700ms までに開いた形になる", () => {
+      expect(resolveLanternState(620).ribAngle).toBeCloseTo(LANTERN_OPENED.ribAngle)
+      expect(resolveLanternState(700).coreY).toBeCloseTo(LANTERN_OPENED.coreY)
+    })
 
-  it("屋根は光の柱の中を上がりながら 960ms までに縮んで消える", () => {
-    expect(resolveLanternState(600).roofScale).toBe(1)
-    expect(resolveLanternState(960).roofScale).toBe(0)
-  })
+    it("屋根は光の柱の中を上がりながら 960ms までに縮んで消える", () => {
+      expect(resolveLanternState(600).roofScale).toBe(1)
+      expect(resolveLanternState(960).roofScale).toBe(0)
+    })
 
-  it("最後のコマは開いた形の静止画とほぼ同じ（シートから静止画に替えても跳ばない）", () => {
-    const last = resolveLanternState(buildLanternFrames()[17].sampleMs)
-    expect(last.roofScale).toBe(0)
-    expect(last.beamOpacity).toBeCloseTo(0, 2)
-    expect(last.coreY).toBeCloseTo(LANTERN_OPENED.coreY)
-  })
+    it("最後のコマは開いた形の静止画とほぼ同じ（シートから静止画に替えても跳ばない）", () => {
+      const last = resolveLanternState(buildLanternFrames()[17].sampleMs)
+      expect(last.roofScale).toBe(0)
+      expect(last.beamOpacity).toBeCloseTo(0, 2)
+      expect(last.coreY).toBeCloseTo(LANTERN_OPENED.coreY)
+    })
 
-  it("屋根は上と奥へ外れ、左右には動かない（籠が左右どちらのマスでも同じシートを使う）", () => {
-    expect(LANTERN_PEAK.roofY).toBeGreaterThan(0)
-    expect(LANTERN_PEAK.roofZ).toBeLessThan(0)
-    expect(Object.keys(LANTERN_OPENED)).not.toContain("roofX")
+    it("屋根は上と奥へ外れ、左右には動かない（籠が左右どちらのマスでも同じシートを使う）", () => {
+      expect(LANTERN_PEAK.roofY).toBeGreaterThan(0)
+      expect(LANTERN_PEAK.roofZ).toBeLessThan(0)
+      expect(Object.keys(LANTERN_OPENED)).not.toContain("roofX")
+    })
   })
 })
 ```
@@ -1036,44 +1040,48 @@ describe("resolveLanternState", () => {
 import { buildLanternTable, buildLanternTargets, LANTERN_SHEET_FRAME, LANTERN_STILL_FRAME } from "../src/lantern/lantern-targets"
 
 describe("buildLanternTargets", () => {
-  it("閉じた籠と開いた籠の 240px・480px と、開くシートを書き出す", () => {
-    expect(buildLanternTargets().map((target) => target.file)).toEqual([
-      "firefly-cage-closed-240.webp",
-      "firefly-cage-closed-480.webp",
-      "firefly-cage-opened-240.webp",
-      "firefly-cage-opened-480.webp",
-      "firefly-cage-open-sheet.webp",
-    ])
-  })
+  describe("正常系", () => {
+    it("閉じた籠と開いた籠の 240px・480px と、開くシートを書き出す", () => {
+      expect(buildLanternTargets().map((target) => target.file)).toEqual([
+        "firefly-cage-closed-240.webp",
+        "firefly-cage-closed-480.webp",
+        "firefly-cage-opened-240.webp",
+        "firefly-cage-opened-480.webp",
+        "firefly-cage-open-sheet.webp",
+      ])
+    })
 
-  it("--only に firefly-cage が無ければ書き出さない", () => {
-    expect(buildLanternTargets(["idle"])).toEqual([])
-    expect(buildLanternTargets(["firefly-cage"])).toHaveLength(5)
-  })
+    it("--only に firefly-cage が無ければ書き出さない", () => {
+      expect(buildLanternTargets(["idle"])).toEqual([])
+      expect(buildLanternTargets(["firefly-cage"])).toHaveLength(5)
+    })
 
-  it("240px の静止画は 12KB、480px は 32KB、シートは 200KB を上限にする", () => {
-    const targets = buildLanternTargets()
-    expect(targets.find((target) => target.file === "firefly-cage-opened-240.webp")?.maxBytes).toBe(12 * 1024)
-    expect(targets.find((target) => target.file === "firefly-cage-opened-480.webp")?.maxBytes).toBe(32 * 1024)
-    expect(targets.find((target) => target.kind === "lantern-sheet")?.maxBytes).toBe(200 * 1024)
+    it("240px の静止画は 12KB、480px は 32KB、シートは 200KB を上限にする", () => {
+      const targets = buildLanternTargets()
+      expect(targets.find((target) => target.file === "firefly-cage-opened-240.webp")?.maxBytes).toBe(12 * 1024)
+      expect(targets.find((target) => target.file === "firefly-cage-opened-480.webp")?.maxBytes).toBe(32 * 1024)
+      expect(targets.find((target) => target.kind === "lantern-sheet")?.maxBytes).toBe(200 * 1024)
+    })
   })
 })
 
 describe("buildLanternTable", () => {
   const table = buildLanternTable()
 
-  it("シートの枠と静止画の枠は下端（台）がそろい、倍率を boxScale で渡す", () => {
-    expect(LANTERN_SHEET_FRAME.bottom).toBe(LANTERN_STILL_FRAME.bottom)
-    expect(table.boxScale).toBeCloseTo(LANTERN_SHEET_FRAME.size / LANTERN_STILL_FRAME.size, 3)
-  })
+  describe("正常系", () => {
+    it("シートの枠と静止画の枠は下端（台）がそろい、倍率を boxScale で渡す", () => {
+      expect(LANTERN_SHEET_FRAME.bottom).toBe(LANTERN_STILL_FRAME.bottom)
+      expect(table.boxScale).toBeCloseTo(LANTERN_SHEET_FRAME.size / LANTERN_STILL_FRAME.size, 3)
+    })
 
-  it("籠の口の高さを、静止画とシートの枠の上からの割合で渡す", () => {
-    expect(table.mouthRatio).toBe(0.358)
-    expect(table.sheetMouthRatio).toBe(0.642)
-  })
+    it("籠の口の高さを、静止画とシートの枠の上からの割合で渡す", () => {
+      expect(table.mouthRatio).toBe(0.358)
+      expect(table.sheetMouthRatio).toBe(0.642)
+    })
 
-  it("M2-6 が読むキーがある", () => {
-    expect(Object.keys(table)).toEqual(expect.arrayContaining(["boxScale", "durationMs", "frameCount", "frameSize", "mouthRatio", "sheetMouthRatio"]))
+    it("M2-6 が読むキーがある", () => {
+      expect(Object.keys(table)).toEqual(expect.arrayContaining(["boxScale", "durationMs", "frameCount", "frameSize", "mouthRatio", "sheetMouthRatio"]))
+    })
   })
 })
 ```
@@ -1089,15 +1097,17 @@ import { buildLanternTable, buildLanternTargets, LANTERN_OUTPUT_DIR, LANTERN_TAB
 const outputDir = path.resolve(__dirname, "../../..", LANTERN_OUTPUT_DIR)
 
 describe("リポジトリに入れた蛍籠のファイル", () => {
-  it.each(buildLanternTargets())("$file があり、上限を超えない", (target) => {
-    const { size } = statSync(path.join(outputDir, target.file))
-    expect(size).toBeGreaterThan(0)
-    expect(size).toBeLessThanOrEqual(target.maxBytes)
-  })
+  describe("正常系", () => {
+    it.each(buildLanternTargets())("$file があり、上限を超えない", (target) => {
+      const { size } = statSync(path.join(outputDir, target.file))
+      expect(size).toBeGreaterThan(0)
+      expect(size).toBeLessThanOrEqual(target.maxBytes)
+    })
 
-  it("コマの表がコードの表と一致する（書き出し直し忘れを止める）", () => {
-    const written = JSON.parse(readFileSync(path.join(outputDir, LANTERN_TABLE_FILE), "utf8"))
-    expect(written).toEqual(buildLanternTable())
+    it("コマの表がコードの表と一致する（書き出し直し忘れを止める）", () => {
+      const written = JSON.parse(readFileSync(path.join(outputDir, LANTERN_TABLE_FILE), "utf8"))
+      expect(written).toEqual(buildLanternTable())
+    })
   })
 })
 ```
