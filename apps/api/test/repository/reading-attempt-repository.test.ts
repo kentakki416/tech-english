@@ -42,6 +42,14 @@ const brokenReplicaRepository = new DrizzleReadingAttemptRepository(brokenReplic
 
 const at = (iso: string): Date => new Date(iso)
 
+const isOffsetTimeZoneSupported = (() => {
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: "+0900" }).resolvedOptions().timeZone === "+09:00"
+  } catch {
+    return false
+  }
+})()
+
 /**
  * 期限内の境目（これより後に開始した in_progress だけが期限内）
  */
@@ -186,6 +194,14 @@ describe("ReadingAttemptRepository", () => {
         expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2026-11-01T20:00:00.000Z"), timeZone: "America/Los_Angeles" })).toBe(2)
       })
 
+      it("0 時が 2 回ある日は最初の 0 時から数える（America/Havana の 2025-11-02 は UTC の 04:00 から）", async () => {
+        const user = await insertAttemptUser()
+        const [fresh] = await insertPublishedPassages(1)
+        await insertReadingAttempt(fresh.id, { startedAt: at("2025-11-02T04:30:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2025-11-02T06:30:00.000Z"), timeZone: "America/Havana" })).toBe(1)
+      })
+
       it("オフセットの名前（+09:00）は東が正として読む（UTC の 12-04 15:30 は 12-05 00:30、10:00 は 12-04 19:00）", async () => {
         const user = await insertAttemptUser()
         const [today, yesterday] = await insertPublishedPassages(2)
@@ -193,6 +209,18 @@ describe("ReadingAttemptRepository", () => {
         await insertReadingAttempt(yesterday.id, { startedAt: at("2026-12-04T10:00:00.000Z"), userId: user.id })
 
         expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2026-12-04T16:00:00.000Z"), timeZone: "+09:00" })).toBe(1)
+      })
+
+      /**
+       * Node 20 の Intl は +0900 を受けない（timezoneSchema も通さないので保存されない）
+       */
+      it.runIf(isOffsetTimeZoneSupported)("Intl が +09:00 に直す形（+0900）も東が正として読む", async () => {
+        const user = await insertAttemptUser()
+        const [today, yesterday] = await insertPublishedPassages(2)
+        await insertReadingAttempt(today.id, { startedAt: at("2026-12-04T15:30:00.000Z"), userId: user.id })
+        await insertReadingAttempt(yesterday.id, { startedAt: at("2026-12-04T10:00:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2026-12-04T16:00:00.000Z"), timeZone: "+0900" })).toBe(1)
       })
 
       it("Intl が受ける別名は Intl の正規の名前として読む（AET は Australia/Sydney。Postgres は AET を知らない）", async () => {

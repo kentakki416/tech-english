@@ -97,10 +97,20 @@ const UTC_OFFSET_PATTERN = /^[+-]\d{2}:\d{2}$/
  * Postgres は Intl の別名を知らない（AET）か別の地域として読み（IST はイスラエル）、`+09:00` の文字列は POSIX の符号（西が正）で読むので、
  * 名前は Intl の正規の名前に、オフセットは interval（東が正）にして、Intl と同じ地域・向きにそろえる
  */
-const toPostgresTimeZone = (timeZone: string): SQL =>
-  UTC_OFFSET_PATTERN.test(timeZone)
-    ? sql`${timeZone}::interval`
-    : sql`${new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone}`
+const toPostgresTimeZone = (timeZone: string): SQL => {
+  /**
+   * Intl は +0900・+09 も受けて +09:00 にするので、正規の名前にしてからオフセットかを見る。Node 20 の Intl はオフセットを受けないので、オフセットの形はそのまま使う
+   */
+  const resolved = UTC_OFFSET_PATTERN.test(timeZone) ? timeZone : new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone
+  return UTC_OFFSET_PATTERN.test(resolved) ? sql`${resolved}::interval` : sql`${resolved}`
+}
+
+/**
+ * その地域の date の始まり（最初の 0 時）を UTC の timestamp without time zone にする。
+ * 0 時が 2 回ある日（America/Havana の 2025-11-02）は Postgres が 0 時を後の方で読むので、前の日の 23 時の 1 時間後にする
+ */
+const convertLocalStartOfDayToUtc = (date: SQL, zone: SQL): SQL =>
+  sql`((((${date})::timestamp - interval '1 hour') AT TIME ZONE ${zone}) + interval '1 hour') AT TIME ZONE 'UTC'`
 
 /**
  * now を timeZone の地域で見た日の始まりと次の日の始まりを、started_at と同じ UTC の timestamp without time zone で返す。
@@ -110,8 +120,8 @@ const buildLocalDayRange = (now: Date, timeZone: string): { end: SQL, start: SQL
   const zone = toPostgresTimeZone(timeZone)
   const localDate = sql`((${convertInstantToUtcTimestamp(now)} AT TIME ZONE 'UTC') AT TIME ZONE ${zone})::date`
   return {
-    end: sql`(((${localDate} + 1)::timestamp AT TIME ZONE ${zone}) AT TIME ZONE 'UTC')`,
-    start: sql`((${localDate}::timestamp AT TIME ZONE ${zone}) AT TIME ZONE 'UTC')`,
+    end: convertLocalStartOfDayToUtc(sql`${localDate} + 1`, zone),
+    start: convertLocalStartOfDayToUtc(localDate, zone),
   }
 }
 

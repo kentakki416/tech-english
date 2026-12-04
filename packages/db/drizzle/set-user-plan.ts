@@ -36,9 +36,15 @@ const main = async () => {
     const outcome = await db.transaction(async (tx): Promise<SetUserPlanOutcome> => {
       /**
        * users.email は Google・GitHub が返した値のまま（大文字を含みうる）なので、小文字にそろえて比べる。
-       * 大文字小文字だけが違うユーザーが 2 人いれば、どちらか決められないので止める
+       * 大文字小文字だけが違うユーザーが 2 人いれば、どちらか決められないので止める。
+       * users の行をロックするのは、行の無いユーザーに同時に流したとき、後の方が前の方の書いた行を読んでから from_plan を決めるため
+       * （user_subscriptions の FOR UPDATE は、まだ無い行をロックできない）
        */
-      const matchedUsers = await tx.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${args.email}`)
+      const matchedUsers = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(sql`lower(${users.email}) = ${args.email}`)
+        .for("update")
       if (matchedUsers.length > 1) return { status: "users_ambiguous" }
       const [user] = matchedUsers
       if (!user) return { status: "user_not_found" }

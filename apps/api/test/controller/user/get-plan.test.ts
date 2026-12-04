@@ -61,6 +61,10 @@ beforeEach(async () => {
   await cleanupTestData()
 })
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 afterAll(async () => {
   await cleanupTestData()
   await disconnectTestDb()
@@ -103,16 +107,25 @@ describe("GET /api/user/plan", () => {
     })
 
     it("今日始めた新しい問題を usage.daily_new_passages.used に入れる（前の日に始めた問題は入れない）", async () => {
+      /**
+       * 挑戦を入れてからリクエストまでの間に日付が変わらないよう、今の時刻を東京の 2026-12-04 12:00 に止める（Date だけを止め、タイマーは動かす）
+       */
+      vi.useFakeTimers({ now: new Date("2026-12-04T03:00:00.000Z"), toFake: ["Date"] })
       const { token, user } = await createTestUser()
       const fresh = await insertGeneratedPassage({ status: "published" })
       const startedBefore = await insertGeneratedPassage({ status: "published" })
-      await insertReadingAttempt(fresh.passage.id, { userId: user.id })
-      await insertReadingAttempt(startedBefore.passage.id, { startedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), userId: user.id })
+      await insertReadingAttempt(fresh.passage.id, { startedAt: new Date("2026-12-04T01:00:00.000Z"), userId: user.id })
+      await insertReadingAttempt(startedBefore.passage.id, { startedAt: new Date("2026-12-03T14:59:59.999Z"), userId: user.id })
 
       const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body.usage).toEqual({ daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } })
+      expect(res.body).toEqual({
+        ends_at: null,
+        entitlements: FREE_ENTITLEMENTS,
+        plan: "free",
+        usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
+      })
     })
 
     it("期限を過ぎた行は Free を返す", async () => {
@@ -128,7 +141,12 @@ describe("GET /api/user/plan", () => {
       const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toMatchObject({ ends_at: null, entitlements: FREE_ENTITLEMENTS, plan: "free" })
+      expect(res.body).toEqual({
+        ends_at: null,
+        entitlements: FREE_ENTITLEMENTS,
+        plan: "free",
+        usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
+      })
     })
 
     it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返す", async () => {
