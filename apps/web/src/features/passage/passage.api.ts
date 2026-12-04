@@ -19,7 +19,7 @@ export const passageApi = {
     return getPassageResponseSchema.parse(raw)
   },
   /**
-   * limit は API の既定（20）
+   * limit を渡さなければ API の既定（20）
    */
   getList: async (query: PassageListQuery): Promise<GetPassageListResponse> => {
     const raw = await apiClient.get<unknown>(`/api/passage?${buildPassageSearchParams(query)}`)

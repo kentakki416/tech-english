@@ -13,7 +13,7 @@ export type PassageFilterQuery = {
   unattemptedOnly: GetPassageListQueryString["unattempted_only"]
 }
 
-export type PassageListQuery = PassageFilterQuery & { cursor?: string }
+export type PassageListQuery = PassageFilterQuery & { cursor?: string, limit?: number }
 
 export const EMPTY_PASSAGE_FILTER: PassageFilterQuery = {
   difficulty: [],
@@ -45,7 +45,7 @@ export const parsePassageSearchParams = (
 }
 
 /**
- * 絞り込みの条件を API と同じ名前のクエリ（tag / difficulty / unattempted_only / cursor）にする。
+ * 絞り込みの条件を API と同じ名前のクエリ（tag / difficulty / unattempted_only / cursor / limit）にする。
  * 空の条件は付けない。複数選択は並べ替えて、同じ条件が同じ文字列になるようにする
  */
 export const buildPassageSearchParams = (query: PassageListQuery): URLSearchParams => {
@@ -54,6 +54,7 @@ export const buildPassageSearchParams = (query: PassageListQuery): URLSearchPara
   if (query.difficulty.length > 0) params.set("difficulty", [...query.difficulty].sort().join(","))
   if (query.unattemptedOnly) params.set("unattempted_only", "true")
   if (query.cursor) params.set("cursor", query.cursor)
+  if (query.limit !== undefined) params.set("limit", String(query.limit))
   return params
 }
 

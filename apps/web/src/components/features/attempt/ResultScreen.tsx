@@ -275,7 +275,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
           * 控えめのボタンには厚みが無いので、上端でそろえてボタンの面の高さを合わせる
           */}
         <div className="ml-auto hidden items-start gap-2 lg:flex">
-          <ButtonLink href="/" size="sm" variant="ghost">マイページへ</ButtonLink>
+          <ButtonLink href="/" size="sm" variant="ghost">ホームへ</ButtonLink>
           <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>
           <ButtonLink href="/passages/random" size="sm">次の問題を解く</ButtonLink>
         </div>
