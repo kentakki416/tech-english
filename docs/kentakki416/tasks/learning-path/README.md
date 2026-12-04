@@ -293,6 +293,7 @@ step のファイル名の番号は、ロードマップの `M2-N` の `N` に�
 | M2-8 | [step8-api-path-events](./tasks/step8-api-path-events.md) | 学習の行動イベント | api |
 | M2-9 | [step9-api-streak-rescue](./tasks/step9-api-streak-rescue.md) | 連続日数の救済（**ロードマップに足す案**） | api / DB |
 | M2-10 | [step10-web-streak-rescue-milestones](./tasks/step10-web-streak-rescue-milestones.md) | 救済と節目の表示（**ロードマップに足す案**） | web |
+| M2-11 | [step11-package-firefly-lantern](./tasks/step11-package-firefly-lantern.md) | 蛍籠（報酬の箱）の素材 | package（`packages/character-3d`） |
 
 ### 依存と並行
 
@@ -830,11 +831,12 @@ sequenceDiagram
 | [step2-api-learning-path](./tasks/step2-api-learning-path.md)（M2-2） | domain のパスの定義と規則、`learning_path_completions` テーブル、`recordLearningActivity`（提出・答えのトランザクションの中）、`GET /api/path`・`POST /api/path/celebrations`、`rewards.path` とユニットの完了の XP |
 | [step3-api-plan-foundation](./tasks/step3-api-plan-foundation.md)（M2-3） | domain の `PLANS`・`resolvePlan`・`getEntitlements`、`user_subscriptions`・`user_plan_changes` テーブル、`GET /api/user/plan`、`user:set-plan`、seed |
 | [step4-web-xp-display](./tasks/step4-web-xp-display.md)（M2-4） | ナビの XP、結果画面とふりかえりの +XP と内訳 |
-| [step5-web-path-board](./tasks/step5-web-path-board.md)（M2-5） | ホームのボード（ユニットの帯・マス・点線・現在地のルミ）、主要ボタンを現在地へ |
+| [step5-web-path-board](./tasks/step5-web-path-board.md)（M2-5） | ホームのボード（ユニットの帯・マス・点線・現在地のルミ）、主要ボタンを現在地のマスの隣の「次の 1 マス」のカードに（D55 (1)） |
 | [step6-web-jump-motion](./tasks/step6-web-jump-motion.md)（M2-6） | ジャンプ（3D のスプライトシート）・点灯・着地・ユニットの完了（蛍籠と光の粒）、効果音、演出を見たことの記録 |
 | [step7-web-result-path-progress](./tasks/step7-web-result-path-progress.md)（M2-7） | 結果とふりかえりの「マスを 1 つ進めました」、ルミの反応、連続 N 日目、「ボードに戻る」 |
 | [step8-api-path-events](./tasks/step8-api-path-events.md)（M2-8） | `path_tile_completed`・`path_unit_completed`・`path_celebration_viewed` |
 | [step9-api-streak-rescue](./tasks/step9-api-streak-rescue.md)（M2-9） | `streak_rescues` テーブル、救済の規則、`recordLearningActivity` での使う・増やす、stats の連続日数、`rewards.streak` の救済と節目、イベント |
 | [step10-web-streak-rescue-milestones](./tasks/step10-web-streak-rescue-milestones.md)（M2-10） | ナビ・ホームの救済の残りと知らせ、結果・ふりかえりの節目のお祝い |
+| [step11-package-firefly-lantern](./tasks/step11-package-firefly-lantern.md)（M2-11） | `packages/character-3d` に蛍籠のモデル（試作の `createLantern`）と開く動きの純関数を足し、閉じた籠・開いた籠の静止画と開く 18 コマのシート・コマの表を `apps/web/public/characters/firefly-cage/` に書き出す |
 
 各 step の PR は [品質ゲート](../../relaunch/director/quality-gate.md) の PR 本文のテンプレートで出す。本文の最初に step の ID（`M2-1` など）を書く（A1）。
