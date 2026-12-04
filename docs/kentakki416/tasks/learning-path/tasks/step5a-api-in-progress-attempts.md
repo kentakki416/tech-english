@@ -372,8 +372,10 @@ app.use(
 
 ### `apps/api/test/fixture/passage-repository-mock.ts`（足す）
 
+既定の戻り値は付けない（ほかの mock と同じ形）。`findIncompletePublishedIds` を呼ぶ `getPassageList.test.ts` は `beforeEach` で `mockResolvedValue([])` を決める。
+
 ```typescript
-  findIncompletePublishedIds: vi.fn<PassageRepository["findIncompletePublishedIds"]>().mockResolvedValue([]),
+  findIncompletePublishedIds: vi.fn<PassageRepository["findIncompletePublishedIds"]>(),
   findAliveInProgressByUser: vi.fn<ReadingAttemptRepository["findAliveInProgressByUser"]>(),
 ```
 
@@ -653,9 +655,10 @@ Repository のテスト（抜粋）。
 ```typescript
     it("公開中なのに公開日時・難易度・制限時間が NULL の行があっても 500 にせず、その行を除いてページと件数を返す", async () => {
       const { go, react, rust } = await insertPublishedSet()
-      const document = await insertPassageDocument((await insertPassageSource()).id)
+      const document = await insertPassageDocument((await insertPassageSource({ tags: ["incomplete-only"] })).id)
       await insertPassage(document.id, { publishedAt: null, status: "published" })
       await insertPublishedPassage(document.id, { difficulty: null, publishedAt: at("2026-10-11T12:00:00.000Z") })
+      await insertPublishedPassage(document.id, { publishedAt: at("2026-10-10T12:00:00.000Z"), timeLimitSeconds: null })
       const { token } = await createTestUser()
 
       const page1 = await request(app).get("/api/passage?limit=2").set("Authorization", `Bearer ${token}`)
@@ -665,11 +668,19 @@ Repository のテスト（抜粋）。
         .set("Authorization", `Bearer ${token}`)
 
       expect(page1.status).toBe(200)
-      expect(pickIds(page1.body)).toEqual([go.id, rust.id])
-      expect(page1.body).toMatchObject({ next_cursor: expect.any(String), total_count: 3 })
+      expect(page1.body).toEqual({
+        next_cursor: expect.any(String),
+        passages: [expect.objectContaining({ id: go.id }), expect.objectContaining({ id: rust.id })],
+        tags: ["frontend", "go", "react", "rust"],
+        total_count: 3,
+      })
       expect(page2.status).toBe(200)
-      expect(pickIds(page2.body)).toEqual([react.id])
-      expect(page2.body).toMatchObject({ next_cursor: null, total_count: 3 })
+      expect(page2.body).toEqual({
+        next_cursor: null,
+        passages: [expect.objectContaining({ id: react.id })],
+        tags: ["frontend", "go", "react", "rust"],
+        total_count: 3,
+      })
     })
 ```
 
