@@ -18,8 +18,6 @@ const MAX_TEST_REDIS_DB = 15
 
 const INVALID_REDIS_URL_MESSAGE = "REDIS_URL must be a redis:// or rediss:// URL so that tests can switch to the test DB number"
 
-const UNPARSABLE_REDIS_URL_MESSAGE = "REDIS_URL is not a valid URL (percent-encode characters such as \"#\" in the password)"
-
 type TestConnection = {
   dbName: string
   redisDb: number
@@ -53,19 +51,20 @@ const resolveTestRedisDb = (testRedisDb: string | undefined): number => {
   return db
 }
 
-const parseRedisUrl = (redisUrl: string): URL => {
+export const parseConnectionUrl = (connectionUrl: string, envName: string): URL => {
   try {
-    return new URL(redisUrl)
+    return new URL(connectionUrl)
   } catch {
     /**
-     * new URL の TypeError は input に値（password を含みうる）をそのまま持ち、vitest はそれもログに出すので、値も cause も付けずに投げ直す
+     * new URL の TypeError は input に値（password を含みうる）をそのまま持ち、vitest はそれもログに出すので、値も cause も付けずに、
+     * どの env が悪いかだけを出して投げ直す
      */
-    throw new Error(UNPARSABLE_REDIS_URL_MESSAGE)
+    throw new Error(`${envName} is not a valid URL (percent-encode characters such as "#" in the password)`)
   }
 }
 
 const buildTestRedisUrl = (redisUrl: string | undefined, redisDb: number): string => {
-  const testRedisUrl = parseRedisUrl(redisUrl || DEFAULT_REDIS_URL)
+  const testRedisUrl = parseConnectionUrl(redisUrl || DEFAULT_REDIS_URL, "REDIS_URL")
   testRedisUrl.pathname = `/${redisDb}`
   /**
    * スキームの無い値（localhost:6380 など）は、new URL が localhost: をスキームとして読んで pathname の代入を無視し、

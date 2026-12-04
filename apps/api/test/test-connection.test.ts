@@ -1,4 +1,4 @@
-import { forTesting, isTestDatabaseName, overrideTestConnectionEnv, resolveTestConnection } from "./test-connection"
+import { forTesting, isTestDatabaseName, overrideTestConnectionEnv, parseConnectionUrl, resolveTestConnection } from "./test-connection"
 
 const { resolveTestDbName, resolveTestRedisDb } = forTesting
 
@@ -10,6 +10,33 @@ const captureThrown = (run: () => void): unknown => {
   }
   return undefined
 }
+
+/**
+ * vitest はエラーの message・stack と独自のプロパティ（new URL の TypeError なら input）をログに出すので、それらを 1 つの文字列にする
+ */
+const collectPrintedText = (thrown: unknown): string =>
+  Object.getOwnPropertyNames(thrown).map((key) => String(Reflect.get(thrown as object, key))).join("\n")
+
+describe("parseConnectionUrl", () => {
+  describe("正常系", () => {
+    it("URL として読める値なら URL を返す", () => {
+      expect(parseConnectionUrl("postgresql://postgres:password@localhost:5433/tech-english_test", "DATABASE_URL").pathname).toBe("/tech-english_test")
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([
+      { connectionUrl: "postgresql://postgres:pa#ss@localhost:5433/tech-english_test", secret: "pa#ss" },
+      { connectionUrl: "127.0.0.1:5433/tech-english_test", secret: "127.0.0.1:5433" },
+    ])("URL として読めない $connectionUrl なら、値も cause も含めずに throw する", ({ connectionUrl, secret }) => {
+      const thrown = captureThrown(() => parseConnectionUrl(connectionUrl, "DATABASE_URL"))
+
+      expect(thrown).toBeInstanceOf(Error)
+      expect(collectPrintedText(thrown)).not.toContain(secret)
+      expect(Reflect.has(thrown as object, "cause")).toBe(false)
+    })
+  })
+})
 
 describe("isTestDatabaseName", () => {
   describe("正常系", () => {
@@ -203,11 +230,7 @@ describe("overrideTestConnectionEnv", () => {
       const thrown = captureThrown(() => overrideTestConnectionEnv({ REDIS_URL: redisUrl }))
 
       expect(thrown).toBeInstanceOf(Error)
-      /**
-       * vitest はエラーの message・stack と独自のプロパティ（new URL の TypeError なら input）をログに出すので、そのどれにも値が無いことを見る
-       */
-      const printed = Object.getOwnPropertyNames(thrown).map((key) => String(Reflect.get(thrown as object, key)))
-      expect(printed.join("\n")).not.toContain(secret)
+      expect(collectPrintedText(thrown)).not.toContain(secret)
       expect(Reflect.has(thrown as object, "cause")).toBe(false)
     })
   })
