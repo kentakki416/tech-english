@@ -1,5 +1,5 @@
 import { PLAN_LIMITS, PLANS } from "../../src/const/plan"
-import { getEntitlements, isPlan, isPlanAtLeast, resolvePlan } from "../../src/rules/plan"
+import { getEntitlements, isPlan, isPlanAtLeast, isSamePlanPeriod, resolvePlan } from "../../src/rules/plan"
 import type { UserSubscription } from "../../src/types/plan"
 
 const NOW = new Date("2026-12-10T03:00:00.000Z")
@@ -115,6 +115,8 @@ describe("getEntitlements", () => {
     it("Free は上限があり広告を出す", () => {
       expect(getEntitlements("free")).toEqual({
         canChangePlaybackRate: false,
+        canFollowHighlight: false,
+        canPlayByParagraph: false,
         canSeeDetailedAnalytics: false,
         dailyNewPassageLimit: PLAN_LIMITS.dailyNewPassages,
         shouldShowAds: true,
@@ -126,6 +128,8 @@ describe("getEntitlements", () => {
     it("Pro は上限が無く広告を出さない", () => {
       expect(getEntitlements("pro")).toEqual({
         canChangePlaybackRate: true,
+        canFollowHighlight: true,
+        canPlayByParagraph: true,
         canSeeDetailedAnalytics: true,
         dailyNewPassageLimit: null,
         shouldShowAds: false,
@@ -139,6 +143,36 @@ describe("getEntitlements", () => {
       entitlements.dailyNewPassageLimit = 999
 
       expect(getEntitlements("free").dailyNewPassageLimit).toBe(PLAN_LIMITS.dailyNewPassages)
+    })
+  })
+})
+
+describe("isSamePlanPeriod", () => {
+  const ENDS_AT = new Date("2027-01-31T00:00:00.000Z")
+
+  describe("正常系", () => {
+    it("プランが同じで、どちらも期限なしなら同じ", () => {
+      expect(isSamePlanPeriod({ endsAt: null, plan: "free" }, { endsAt: null, plan: "free" })).toBe(true)
+      expect(isSamePlanPeriod({ endsAt: null, plan: "pro" }, { endsAt: null, plan: "pro" })).toBe(true)
+    })
+
+    it("プランが同じで、期限が同じ時刻なら同じ（別の Date でも）", () => {
+      expect(isSamePlanPeriod({ endsAt: ENDS_AT, plan: "pro" }, { endsAt: new Date(ENDS_AT.getTime()), plan: "pro" })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("プランが違えば違う", () => {
+      expect(isSamePlanPeriod({ endsAt: null, plan: "free" }, { endsAt: null, plan: "pro" })).toBe(false)
+    })
+
+    it("同じプランでも期限が 1 ミリ秒でも違えば違う（延長）", () => {
+      expect(isSamePlanPeriod({ endsAt: ENDS_AT, plan: "pro" }, { endsAt: new Date(ENDS_AT.getTime() + 1), plan: "pro" })).toBe(false)
+    })
+
+    it("同じプランでも、期限なしと期限つきは違う", () => {
+      expect(isSamePlanPeriod({ endsAt: null, plan: "pro" }, { endsAt: ENDS_AT, plan: "pro" })).toBe(false)
+      expect(isSamePlanPeriod({ endsAt: ENDS_AT, plan: "pro" }, { endsAt: null, plan: "pro" })).toBe(false)
     })
   })
 })

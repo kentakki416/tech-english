@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "848dde8f-afc4-49c1-a8e0-0beace03f8f7",
+  "id": "1a3d213c-2231-4114-88a4-267a471b767f",
   "prevIds": [
     "e62c70c7-2f47-4dda-b1e0-68d274c891a3"
   ],
@@ -2953,6 +2953,19 @@
       "generated": null,
       "identity": null,
       "name": "changed_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "user_plan_changes"
+    },
+    {
+      "type": "timestamp(3)",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "ends_at",
       "entityType": "columns",
       "schema": "public",
       "table": "user_plan_changes"

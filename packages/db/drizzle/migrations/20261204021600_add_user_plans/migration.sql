@@ -1,6 +1,7 @@
 CREATE TABLE "user_plan_changes" (
 	"id" serial PRIMARY KEY,
 	"changed_at" timestamp(3) NOT NULL,
+	"ends_at" timestamp(3),
 	"from_plan" text NOT NULL,
 	"reason" text,
 	"source" text NOT NULL,

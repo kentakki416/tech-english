@@ -88,7 +88,7 @@ export {
   normalizePassageTitle,
 } from "./rules/passage"
 export { findSurfaceRange, findSurfaceRanges, hasQuote, isSurfaceAt, numberHeadings, numberParagraphs } from "./rules/passage-text"
-export { getEntitlements, isPlan, isPlanAtLeast, resolvePlan } from "./rules/plan"
+export { getEntitlements, isPlan, isPlanAtLeast, isSamePlanPeriod, resolvePlan } from "./rules/plan"
 export { isQuestionType } from "./rules/question"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export { isTagColor, selectTagColor } from "./rules/tag"

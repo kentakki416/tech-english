@@ -41,6 +41,8 @@ const promoApp = buildApp(PROMO_PRO_UNTIL)
 
 const FREE_ENTITLEMENTS = {
   can_change_playback_rate: false,
+  can_follow_highlight: false,
+  can_play_by_paragraph: false,
   can_see_detailed_analytics: false,
   daily_new_passage_limit: PLAN_LIMITS.dailyNewPassages,
   should_show_ads: true,
@@ -50,6 +52,8 @@ const FREE_ENTITLEMENTS = {
 
 const PRO_ENTITLEMENTS = {
   can_change_playback_rate: true,
+  can_follow_highlight: true,
+  can_play_by_paragraph: true,
   can_see_detailed_analytics: true,
   daily_new_passage_limit: null,
   should_show_ads: false,

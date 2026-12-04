@@ -18,6 +18,10 @@ export const userPlanChanges = pgTable(
     id: serial("id").primaryKey(),
     changedAt: timestamp("changed_at", { mode: "date", precision: 3 }).notNull(),
     /**
+     * 変えた後の期限。NULL は期限なし（Free も NULL）。同じプランで期限だけ変えたときも 1 行足すので、いつからいつまで何だったかを追える
+     */
+    endsAt: timestamp("ends_at", { mode: "date", precision: 3 }),
+    /**
      * 変える前の時刻での実際のプラン（期限切れの行なら free）
      */
     fromPlan: text("from_plan", { enum: PLANS }).notNull(),

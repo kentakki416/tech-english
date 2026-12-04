@@ -3,6 +3,8 @@ import type { Entitlements, Plan, ResolvedPlan, UserSubscription } from "../type
 
 const FREE_ENTITLEMENTS: Entitlements = {
   canChangePlaybackRate: false,
+  canFollowHighlight: false,
+  canPlayByParagraph: false,
   canSeeDetailedAnalytics: false,
   dailyNewPassageLimit: PLAN_LIMITS.dailyNewPassages,
   shouldShowAds: true,
@@ -12,6 +14,8 @@ const FREE_ENTITLEMENTS: Entitlements = {
 
 const PRO_ENTITLEMENTS: Entitlements = {
   canChangePlaybackRate: true,
+  canFollowHighlight: true,
+  canPlayByParagraph: true,
   canSeeDetailedAnalytics: true,
   dailyNewPassageLimit: null,
   shouldShowAds: false,
@@ -50,6 +54,12 @@ export const resolvePlan = ({
   const endTimes = proEnds.flatMap((endsAt) => (endsAt === null ? [] : [endsAt.getTime()]))
   return { endsAt: new Date(Math.max(...endTimes)), plan: "pro" }
 }
+
+/**
+ * 期限は時刻で比べる（別の Date でも同じ時刻なら同じ）
+ */
+export const isSamePlanPeriod = (a: ResolvedPlan, b: ResolvedPlan): boolean =>
+  a.plan === b.plan && (a.endsAt === null || b.endsAt === null ? a.endsAt === b.endsAt : a.endsAt.getTime() === b.endsAt.getTime())
 
 /**
  * 呼び出し側が書き換えても定数に響かないよう、毎回写しを返す

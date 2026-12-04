@@ -36,6 +36,8 @@ export class UserGetPlanController {
       ends_at: plan.endsAt === null ? null : plan.endsAt.toISOString(),
       entitlements: {
         can_change_playback_rate: plan.entitlements.canChangePlaybackRate,
+        can_follow_highlight: plan.entitlements.canFollowHighlight,
+        can_play_by_paragraph: plan.entitlements.canPlayByParagraph,
         can_see_detailed_analytics: plan.entitlements.canSeeDetailedAnalytics,
         daily_new_passage_limit: plan.entitlements.dailyNewPassageLimit,
         should_show_ads: plan.entitlements.shouldShowAds,
