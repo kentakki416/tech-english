@@ -40,6 +40,10 @@
     "test": {
       "dependsOn": [
         "^build"
+      ],
+      "passThroughEnv": [
+        "TEST_DB_NAME",
+        "TEST_REDIS_DB"
       ]
     },
     "@repo/data-warehouse#test": {

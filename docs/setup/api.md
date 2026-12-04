@@ -104,12 +104,12 @@ curl http://localhost:8080/api/health
 
 ```bash
 cd apps/api
-pnpm test                   # 全テスト (DB_NAME=tech-english_test に対して db:migrate 後に実行)
+pnpm test                   # 全テスト (TEST_DB_NAME の DB、未設定なら tech-english_test に対して db:migrate 後に実行)
 pnpm test test/service      # パスで絞り込む (引数は vitest run に渡る。先に db:migrate が走るので Postgres は要る)
 pnpm test:watch             # watch モード
 pnpm test:coverage          # カバレッジ計測 (coverage/ に出力)
 ```
 
-> インテグレーションテストはテスト用 DB (`tech-english_test`) を使う。DB は Postgres コンテナの初回起動時に `infra/postgres/init/` が作り、`pnpm test` が毎回 `db:migrate` を流す。
+> インテグレーションテストはテスト用 DB (`tech-english_test`) を使う。DB は Postgres コンテナの初回起動時に `infra/postgres/init/` が作り、`pnpm test` が毎回 `db:migrate` を流す。worktree ごとに DB を分けて並行で流すときは [testing.md](../onboarding/testing.md#worktree-ごとに分けて流す) の手順で `TEST_DB_NAME`・`TEST_REDIS_DB` を付ける。
 
 テストの設計方針（mock の使い分け、describe の分類ルール、最終状態アサーション等）は [`apps/api/README.md`](../../apps/api/README.md) の「テスト戦略」を参照。

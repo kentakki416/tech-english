@@ -7,6 +7,7 @@
 - [レイヤー別のテスト種別](#レイヤー別のテスト種別)
 - [正常系 / 異常系で分類する](#正常系--異常系で分類する)
 - [Controller 統合テストのモック方針](#controller-統合テストのモック方針)
+- [テストの DB と Redis](#テストの-db-と-redis)
 - [アサーションの書き方](#アサーションの書き方)
 - [テストの耐久性（文言に依存しない）](#テストの耐久性文言に依存しない)
 - [境界値テスト](#境界値テスト)
@@ -63,6 +64,38 @@ describe("getMemoById", () => {
 - 自前 Redis を `vi.fn()` で差し替えるのは Controller 統合テストでは**禁止**。`new IoRedisRefreshTokenRepository(testRedis)` で実 Redis を注入し、`beforeEach` で `cleanupTestRedis()` を呼んで分離する。
 - モックは **デフォルト `vi.fn()`**。`vi.mock()` は import パスに結合しリファクタリング耐性が低いため非推奨。
 - モック関数の引数型は `vi.fn<(_0: ArgType) => ReturnType>()` の形で明示する。
+
+## テストの DB と Redis
+
+api のテストは、接続先の DB の全テーブルを TRUNCATE し、Redis の DB を FLUSHDB する。開発用のデータを消さないよう、接続先は次の env で決まり、`.env.local` の `DB_NAME`・`REDIS_URL`（開発用）は設定されていても置き換わる。
+
+| 接続先 | env | 未設定のとき | 止まる条件 |
+|---|---|---|---|
+| Postgres の DB | `TEST_DB_NAME` | `tech-english_test` | 英数字・`_`・`-` 以外を含む、63 文字を超える（Postgres が切り詰める）、`_test` で終わらない、のどれか。`pnpm test` は migration の前に止まる |
+| Redis の DB の番号 | `TEST_REDIS_DB` | `1`（`TEST_DB_NAME` が未設定か `tech-english_test` のとき） | 1〜15 の整数でない（0 は開発用）か、`TEST_DB_NAME` を `tech-english_test` 以外にしたのに無いか 1。`pnpm test` は migration の前に止まる |
+
+さらに TRUNCATE の直前に、実際の接続先の DB 名が `_test` で終わるかを確かめる（`apps/api/test/controller/setup.ts` の `cleanupTestData`）。CI はどちらの env も設定せず、既定のまま流す。
+
+### worktree ごとに分けて流す
+
+Postgres と Redis は全員で 1 つのコンテナを使う。既定のまま 2 つの worktree が同時にテストを流すと、互いの TRUNCATE と FLUSHDB でテストのデータを消し合って、関係の無いテストが落ちる。branch ごとに migration が違うと、ほかの branch が足したテーブルも DB に残る。並行で作業する（AI のエージェントを含む）ときは、worktree ごとに DB 名と Redis の DB の番号を分ける。
+
+```bash
+# 1. 初回だけ、自分のテストの DB を作る（Postgres のコンテナが作るのは tech-english_test だけ。migration は pnpm test が毎回流す）
+docker exec tech-english-postgres psql -U postgres -c 'CREATE DATABASE "tech-english_<名前>_test"'
+
+# 2. env を前に付けて流す。Redis の番号は 2〜15 から、ほかの worktree と重ならないものを選ぶ
+cd apps/api
+TEST_DB_NAME=tech-english_<名前>_test TEST_REDIS_DB=<番号> pnpm test
+
+# 3. worktree を消すときに、DB も消す。migration を作り直したときや、同じ worktree で別の branch に移ったときは、消してから 1 で作り直す
+docker exec tech-english-postgres psql -U postgres -c 'DROP DATABASE IF EXISTS "tech-english_<名前>_test" WITH (FORCE)'
+```
+
+- 3 で作り直すのは、DB に前の migration の適用履歴とテーブルが残るため。Drizzle は適用済みかを migration の名前で照合するので、作り直した migration が `already exists` で止まったり、残ったテーブルでテーブルの一覧を見るテスト（`user-delete-cascade.test.ts` など）が落ちたりする
+- DB を作らずに流すと、migration が `database "tech-english_<名前>_test" does not exist` で止まる
+- `TEST_REDIS_DB` は付け忘れたり 1 にしたりすると止まる。DB だけを分けると、Redis は既定で流す worktree と DB 1 を共有したまま、互いの FLUSHDB で refresh token などを使うテストが落ちるため
+- ルートの `pnpm test`（turbo）から流しても、2 つの env は api のテストに渡る（`turbo.json` の `passThroughEnv`）
 
 ## アサーションの書き方
 
