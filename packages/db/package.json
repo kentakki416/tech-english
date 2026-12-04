@@ -18,9 +18,10 @@
     "db:studio": "drizzle-kit studio --config=drizzle/drizzle.config.ts",
     "lint": "eslint 'src/**/*.ts' 'migrate/**/*.ts'",
     "lint:fix": "eslint 'src/**/*.ts' 'migrate/**/*.ts' --fix",
-    "test": "tsx --test drizzle/ejdict.test.ts && vitest run",
-    "test:ci": "tsx --test drizzle/ejdict.test.ts && vitest run",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p migrate/tsconfig.json"
+    "test": "tsx --test drizzle/ejdict.test.ts drizzle/plan-change.test.ts drizzle/set-user-plan-args.test.ts && vitest run",
+    "test:ci": "tsx --test drizzle/ejdict.test.ts drizzle/plan-change.test.ts drizzle/set-user-plan-args.test.ts && vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p migrate/tsconfig.json",
+    "user:set-plan": "tsx drizzle/set-user-plan.ts"
   },
   "dependencies": {
     "@repo/domain": "workspace:^",

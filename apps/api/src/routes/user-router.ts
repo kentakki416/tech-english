@@ -5,6 +5,7 @@ import { UserCalendarController } from "../controller/user/calendar"
 import { UserDeleteController } from "../controller/user/delete"
 import { UserGetController } from "../controller/user/get"
 import { UserGetGoalController } from "../controller/user/get-goal"
+import { UserGetPlanController } from "../controller/user/get-plan"
 import { UserGetReminderController } from "../controller/user/get-reminder"
 import { UserPutGoalController } from "../controller/user/put-goal"
 import { UserPutReminderController } from "../controller/user/put-reminder"
@@ -17,6 +18,7 @@ type UserRouterControllers = {
   delete?: UserDeleteController
   get?: UserGetController
   getGoal?: UserGetGoalController
+  getPlan?: UserGetPlanController
   getReminder?: UserGetReminderController
   putGoal?: UserPutGoalController
   putReminder?: UserPutReminderController
@@ -65,6 +67,11 @@ export const userRouter = (controllers: UserRouterControllers): Router => {
   if (controllers.putGoal) {
     const controller = controllers.putGoal
     router.put("/goal", async (req, res) => controller.execute(req, res))
+  }
+
+  if (controllers.getPlan) {
+    const controller = controllers.getPlan
+    router.get("/plan", async (req, res) => controller.execute(req, res))
   }
 
   if (controllers.getReminder) {

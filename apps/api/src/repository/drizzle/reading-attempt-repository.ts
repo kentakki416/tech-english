@@ -3,17 +3,22 @@ import {
   asc,
   attemptAnswers,
   attemptWordLookups,
+  countDistinct,
   dictionaryEntries,
   DrizzleClient,
   eq,
   gt,
+  gte,
   inArray,
   isNotNull,
+  lt,
   lte,
+  notExists,
   or,
   passageGlossaryEntries,
   passages,
   readingAttempts,
+  type SQL,
   sql,
 } from "@repo/db"
 import type { AttemptAnswer, AttemptWordLookup, ReadingAttempt } from "@repo/domain"
@@ -32,6 +37,7 @@ import type {
 import type { TransactionContext } from "../transaction"
 
 import { resolveDrizzleClient } from "./transaction-runner"
+import { convertInstantToUtcTimestamp } from "./utc-timestamp"
 
 type ReadingAttemptRow = typeof readingAttempts.$inferSelect
 type AttemptAnswerRow = typeof attemptAnswers.$inferSelect
@@ -87,11 +93,75 @@ const convertAttemptWordLookupRowToDomain = (row: AttemptWordLookupRow): Attempt
 const buildAliveInProgressCondition = (aliveSince: Date) =>
   and(eq(readingAttempts.status, "in_progress"), gt(readingAttempts.startedAt, aliveSince))
 
+const UTC_OFFSET_PATTERN = /^[+-]\d{2}:\d{2}$/
+
+/**
+ * AT TIME ZONE に渡すタイムゾーン。ユーザーのタイムゾーンは Intl が受ける名前で保存していて、ほかの機能は今日を Intl で求める。
+ * Postgres は Intl の別名を知らない（AET）か別の地域として読み（IST はイスラエル）、`+09:00` の文字列は POSIX の符号（西が正）で読むので、
+ * 名前は Intl の正規の名前に、オフセットは interval（東が正）にして、Intl と同じ地域・向きにそろえる
+ */
+const toPostgresTimeZone = (timeZone: string): SQL => {
+  /**
+   * Intl は +0900・+09 も受けて +09:00 にするので、正規の名前にしてからオフセットかを見る。Node 20 の Intl はオフセットを受けないので、オフセットの形はそのまま使う
+   */
+  const resolved = UTC_OFFSET_PATTERN.test(timeZone) ? timeZone : new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone
+  return UTC_OFFSET_PATTERN.test(resolved) ? sql`${resolved}::interval` : sql`${resolved}`
+}
+
+/**
+ * その地域の date の始まり（最初の 0 時）を UTC の timestamp without time zone にする。
+ * 0 時が 2 回ある日（America/Havana の 2025-11-02）は Postgres が 0 時を後の方で読むので、前の日の 23 時の 1 時間後にする
+ */
+const convertLocalStartOfDayToUtc = (date: SQL, zone: SQL): SQL =>
+  sql`((((${date})::timestamp - interval '1 hour') AT TIME ZONE ${zone}) + interval '1 hour') AT TIME ZONE 'UTC'`
+
+/**
+ * now を timeZone の地域で見た日の始まりと次の日の始まりを、started_at と同じ UTC の timestamp without time zone で返す。
+ * 境目は Postgres の AT TIME ZONE で求める（夏時間の日も 1 日の長さがずれない）
+ */
+const buildLocalDayRange = (now: Date, timeZone: string): { end: SQL, start: SQL } => {
+  const zone = toPostgresTimeZone(timeZone)
+  const localDate = sql`((${convertInstantToUtcTimestamp(now)} AT TIME ZONE 'UTC') AT TIME ZONE ${zone})::date`
+  return {
+    end: convertLocalStartOfDayToUtc(sql`${localDate} + 1`, zone),
+    start: convertLocalStartOfDayToUtc(localDate, zone),
+  }
+}
+
 export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository {
   private _db: DrizzleClient
 
   constructor(db: DrizzleClient) {
     this._db = db
+  }
+
+  public async countNewPassagesStartedOn(
+    userId: number,
+    today: { now: Date, timeZone: string },
+    options?: ReadOptions,
+  ): Promise<number> {
+    const day = buildLocalDayRange(today.now, today.timeZone)
+    /**
+     * notExists は渡した SQL を括弧で包まないので、括弧を付ける
+     */
+    const previousAttemptQuery = sql`(
+      SELECT 1 FROM ${readingAttempts} AS previous_attempts
+      WHERE previous_attempts.user_id = ${readingAttempts.userId}
+        AND previous_attempts.passage_id = ${readingAttempts.passageId}
+        AND previous_attempts.started_at < ${day.start}
+    )`
+    const [row] = await this._resolveReader(options)
+      .select({ count: countDistinct(readingAttempts.passageId) })
+      .from(readingAttempts)
+      .where(
+        and(
+          eq(readingAttempts.userId, userId),
+          gte(readingAttempts.startedAt, day.start),
+          lt(readingAttempts.startedAt, day.end),
+          notExists(previousAttemptQuery),
+        ),
+      )
+    return row?.count ?? 0
   }
 
   /**
