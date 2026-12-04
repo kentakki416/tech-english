@@ -7,6 +7,12 @@ import { LUMI_OUTPUT_DIR } from "../src/targets"
 
 import { buildHtml, bundlePage } from "./bundle-page"
 
+const CONTENT_TYPES: Record<string, string | undefined> = {
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+}
+
 const PORT = Number(process.env.CHARACTER_3D_PREVIEW_PORT ?? 3990)
 const charactersDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR, "..")
 
@@ -31,8 +37,13 @@ const main = async () => {
       res.writeHead(404).end()
       return
     }
+    const contentType = CONTENT_TYPES[path.extname(file)]
+    if (!contentType) {
+      res.writeHead(404).end()
+      return
+    }
     readFile(file).then((body) => {
-      res.writeHead(200, { "content-type": file.endsWith(".json") ? "application/json" : "image/webp" }).end(body)
+      res.writeHead(200, { "content-type": contentType }).end(body)
     }, () => res.writeHead(404).end())
   })
   server.listen(PORT, "127.0.0.1", () => console.log(`http://127.0.0.1:${PORT}/`))
