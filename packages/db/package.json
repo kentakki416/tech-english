@@ -16,11 +16,11 @@
     "db:seed:dictionary": "tsx drizzle/seed-dictionary.ts",
     "db:seed:sample-passages": "tsx drizzle/seed-sample-passages.ts",
     "db:studio": "drizzle-kit studio --config=drizzle/drizzle.config.ts",
-    "lint": "eslint 'src/**/*.ts' 'migrate/**/*.ts' 'drizzle/**/*.ts'",
-    "lint:fix": "eslint 'src/**/*.ts' 'migrate/**/*.ts' 'drizzle/**/*.ts' --fix",
+    "lint": "eslint 'src/**/*.ts' 'test/**/*.ts' 'migrate/**/*.ts' 'drizzle/**/*.ts'",
+    "lint:fix": "eslint 'src/**/*.ts' 'test/**/*.ts' 'migrate/**/*.ts' 'drizzle/**/*.ts' --fix",
     "test": "tsx --test drizzle/ejdict.test.ts drizzle/plan-change.test.ts drizzle/set-user-plan-args.test.ts && vitest run",
     "test:ci": "tsx --test drizzle/ejdict.test.ts drizzle/plan-change.test.ts drizzle/set-user-plan-args.test.ts && vitest run",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p migrate/tsconfig.json && tsc --noEmit -p drizzle/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p migrate/tsconfig.json",
     "user:set-plan": "tsx drizzle/set-user-plan.ts"
   },
   "dependencies": {

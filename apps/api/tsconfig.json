@@ -31,7 +31,7 @@
     // Vitest のグローバル型（describe / it / expect / vi 等）を認識させる
     "types": ["node", "vitest/globals"]
   },
-  // コンパイル対象のファイル（ESLintとIDEがsrc・test・scriptsを認識。buildはtsconfig.build.jsonでsrcだけ）
+  // 型を見る対象（typecheck・ESLint・IDE が src・test・scripts を見る。build は tsconfig.build.json で src だけ）
   "include": ["src/**/*", "test/**/*", "scripts/**/*"],
   // コンパイル対象から除外するディレクトリ
   "exclude": ["node_modules", "dist"]
