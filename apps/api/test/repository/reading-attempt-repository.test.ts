@@ -21,12 +21,13 @@ import {
   insertReadingAttempt,
   insertSubmittedAttempt,
 } from "../fixture/passage"
+import { parseConnectionUrl } from "../test-connection"
 
 /**
  * read replica の接続先として、同じサーバーの存在しない DB を指す（replica を通った読み取りは必ず失敗する）
  */
 const buildMissingReplicaUrl = (): string => {
-  const url = new URL(process.env.DATABASE_URL ?? "postgresql://postgres:password@localhost:5433/tech-english_test")
+  const url = parseConnectionUrl(process.env.DATABASE_URL ?? "postgresql://postgres:password@localhost:5433/tech-english_test", "DATABASE_URL")
   url.pathname = "/tech-english_missing_replica"
   return url.toString()
 }
