@@ -8,7 +8,7 @@ import { NavStatus, NavStatusPlaceholder } from "./NavStatus"
 /**
  * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブ。
  * 枠は待たずに描き、API を待つのは連続学習日数とアバターだけにする（枠ごと待つと、本文の読み込み中の表示も出なくなる）。
- * 640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、上のバー・下のタブ（NavLinks）・本文の余白がこれを読む
+ * 640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、バーの高さに合わせる部品と余白はどれもこの変数を読む
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
