@@ -38,7 +38,7 @@ API と画面は無い。
 | `packages/grammar-content/src/index.ts`・`src/catalog.ts`・`src/types.ts`（新規） | 実行時に使うもの：`loadGrammarCatalog()` とカタログの型 |
 | `packages/grammar-content/src/schema/`（新規） | `exercise.ts`・`example.ts`・`figure.ts`・`section.ts`・`chapter.ts`（章・章末テスト・部の順） |
 | `packages/grammar-content/src/markdown/`（新規） | `convert-markdown-to-blocks.ts`・`split-highlighted-text.ts`・`split-section-source.ts` |
-| `packages/grammar-content/src/build/`（新規） | `content-issue.ts`（検査の結果の型と文言）・`build-grammar-catalog.ts`（横断の検査とカタログ）・`read-content-files.ts`（ディスクを読む） |
+| `packages/grammar-content/src/builder/`（新規） | `content-issue.ts`（検査の結果の型と文言）・`build-grammar-catalog.ts`（横断の検査とカタログ）・`read-content-files.ts`（ディスクを読む）・`summarize-grammar-catalog.ts`（build の要約）。ディレクトリの名前を `build` にしないのは、ルートの `.gitignore` の `build/` と `.dockerignore` の `**/build/` に当たり、コミットにも api のイメージにも入らないため |
 | `packages/grammar-content/scripts/build-catalog.ts`（新規） | build と `check` の入口。`dist/catalog.json` を書く |
 | `packages/grammar-content/content/_book.yaml`・`content/passive-voice/`（新規） | 見本の章（下書きの `docs/kentakki416/relaunch/content/grammar/passive-voice/` の 6 ファイルをそのまま写す） |
 | `packages/grammar-content/test/`（新規） | `content.test.ts`・`build-grammar-catalog.test.ts`・`convert-markdown-to-blocks.test.ts`・`split-highlighted-text.test.ts`・`helpers/content-files.ts`・`fixtures/sample/`（見本の章の写し。凍結） |
@@ -100,6 +100,7 @@ flowchart LR
 - **ヒント（`hint_ja`）は任意の項目にする**（README の未決 8）。下書きには無い
 - **挿絵（`kind: illustration`）は `src` が `/grammar/illustrations/{名前}.{svg|webp|png}` で、ファイルがあり 150KB 以下か（G7）を見る。** M3 の教材には挿絵が無いので、検査の仕組みとテストだけを入れる
 - **入力のならし（選択肢と `accepted` の重複の判定）は package の中の関数にする。** 採点のならし（`normalizeGrammarAnswerText`）は M3-2 で domain に作るので、そのときに置き換える
+- 型・スキーマ・オブジェクトのキーは `id` を先頭にし、残りをアルファベット順にする（ルートの CLAUDE.md の規約。下のコード例は `id` もアルファベットの位置に書いてあるが、実装は `id` を先頭にした）
 - 共有の tsconfig の `lib` は ES2020 なので、`String.prototype.replaceAll`・`Array.prototype.at`・`findLast` を使わない
 - **`scripts/`・`test/`・`vitest.config.ts` も typecheck と lint の対象に入れる。** 既存の package では `scripts/` と `vitest.config.ts` が対象の外に残り、型の誤りを CI で拾えていない（decisions.md の D49 (11)(12)、#182）。新しい package は最初から入れる。`vitest.config.ts` が型か lint で通らない理由があれば、`@repo/content-extractor` と同じく eslint の `ignores` に入れて PR に理由を書き、D49 (12) の全体の PR に回す
 - **挿絵は package の外（`apps/web/public/grammar/illustrations/`）を読むので、turbo のキャッシュの inputs に入らない。** 挿絵のファイルだけを差し替えると、手元の `turbo run build` がキャッシュを返して大きさの検査（G7）を飛ばす。CI の「Build shared packages」は turbo を通さない `pnpm --filter "./packages/*" build` なので毎回検査が走る。M3 の教材には挿絵が無いのでこの step では `turbo.json` を変えず、挿絵を入れる最初の教材の PR で `@repo/grammar-content#build` と `#test` の `inputs` に `$TURBO_ROOT$/apps/web/public/grammar/illustrations/**` を足す（`@repo/data-warehouse#test` と同じ形）
@@ -314,9 +315,8 @@ export type {
     "@types/mdast": "^4.0.4",
     "@types/node": "^24.10.1",
     "eslint": "^9.39.1",
-    "mdast-util-directive": "^3.1.0",
+    "mdast-util-directive": "^3.2.1",
     "remark-directive": "^4.0.0",
-    "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "tsx": "^4.21.0",
@@ -556,7 +556,7 @@ export type {
 
 `loadGrammarCatalog` の上の `/** */` に「build（`scripts/build-catalog.ts`）が検査を通した JSON を読むので、ここでは検査しない。呼ぶたびにファイルを読むので、呼ぶ側が起動時に 1 回だけ呼ぶ」を書く。
 
-### `packages/grammar-content/src/build/content-issue.ts`（新規）
+### `packages/grammar-content/src/builder/content-issue.ts`（新規）
 
 ```ts
 export const CONTENT_ISSUE_CODES = [
@@ -625,7 +625,7 @@ Zod の基本の検査のほかに `superRefine` で足すエラーは `ctx.addI
 import { GRAMMAR_EXAMPLE_SOURCES } from "@repo/domain"
 import { z } from "zod"
 
-import type { ContentIssueCode } from "../build/content-issue"
+import type { ContentIssueCode } from "../builder/content-issue"
 
 export const LOCAL_ID_PATTERN = /^[a-z0-9-]+$/
 
@@ -712,7 +712,7 @@ export const exerciseSchema = z
 export type ExerciseInput = z.infer<typeof exerciseSchema>
 ```
 
-- `normalizeForComparison` の上の `/** */` に「選択肢と正解の候補の重複を見るためのならし。採点のならしと同じにする（M3-2 で domain の関数に置き換える）」を書く
+- `normalizeForComparison` の上の `/** */` に「選択肢と正解の候補の重複を見るためのならし。採点で同じ答えとみなす候補を重複として止めるため、採点のならしができたらそれに置き換える」を書く（main のコードから、main に無い文書や step の名前を指さない）
 - 4 択の `sentence` に空所が無いのはエラーにしない（F1）
 
 `example.ts`：
@@ -849,7 +849,7 @@ export const sectionFrontmatterSchema = z
 export type SectionFrontmatterInput = z.infer<typeof sectionFrontmatterSchema>
 ```
 
-- `SECTION_EXERCISE_RANGE` の上の `/** */` に「品質ゲートの G6（1 節に 3〜5 問）。解く節は 4 問以上」を書く
+- `SECTION_EXERCISE_RANGE` と `PRACTICE_MIN_EXERCISES` にはコメントを付けない（名前と値で読める。品質ゲートの番号は main に無い文書を指すので書かない）
 - 例文の `code` に英文が入っていない（注意）は、エラーではないので Zod ではなく `build-grammar-catalog.ts` で見る
 
 `chapter.ts`（章・章末テスト・部の順）：
@@ -958,7 +958,7 @@ import remarkGfm from "remark-gfm"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
 
-import { type ContentIssue, createContentError } from "../build/content-issue"
+import { type ContentIssue, createContentError } from "../builder/content-issue"
 import type { GrammarCatalogBlock, GrammarCatalogExample, GrammarCatalogFigure, GrammarCatalogInlineBlock, GrammarCatalogRun } from "../types"
 
 type ConvertContext = {
@@ -1147,7 +1147,7 @@ export const convertMarkdownToBlocks = ({
 - `ConvertContext` の上の `/** */` に「変換の間に見つけたエラーと、使った例文・図の ID を集める（関数の戻り値に出さないため）」を書く
 - セミコロンで始まる行（`;[...]`）は lint の規則に合わせ、`const unusedExampleIds = ...` のように変数に入れて書いてもよい
 
-### `packages/grammar-content/src/build/build-grammar-catalog.ts`（新規）
+### `packages/grammar-content/src/builder/build-grammar-catalog.ts`（新規）
 
 ```ts
 import { buildGrammarTestKey, GRAMMAR_EXERCISE_TYPES, GRAMMAR_TEST_SECTION_NAME } from "@repo/domain"
@@ -1179,6 +1179,9 @@ export type IllustrationSizes = ReadonlyMap<string, number>
 
 const SECTION_FILE_PATTERN = /^(\d{2})-([a-z0-9-]+)\.md$/
 
+/**
+ * 画面の読み込みを重くしないための、挿絵 1 枚の上限
+ */
 const ILLUSTRATION_MAX_BYTES = 150 * 1024
 ```
 
@@ -1186,7 +1189,7 @@ const ILLUSTRATION_MAX_BYTES = 150 * 1024
 
 | 関数 | 中身 |
 | --- | --- |
-| `parseYaml(text, where, issues)` | `parseDocument` でエラーがあれば `yaml_invalid` を積んで `null`、無ければ `toJS()` |
+| `parseYaml(text, where, issues)` | `parseDocument` でエラーがあれば `yaml_invalid` を積んで `null`、無ければ `{ value: toJS() }`。`parseWithSchema` は `null` を受けたらスキーマを通さずに `null` を返す（YAML が壊れたときに `yaml_invalid` と `schema_invalid` を重ねて出さない） |
 | `parseWithSchema(schema, value, where, issues)` | `safeParse`。失敗なら `convertZodIssues` で積んで `null` |
 | `convertZodIssues(error, where)` | Zod の issue ごとに、`code === "custom"` で `params.code` があればそのコード、無ければ `schema_invalid`。`where` に path の最初の配列の要素の `key` / `id` があれば `#key` を付ける（`passive-voice/01-basics.md#error-thrown`）。文言は `${path.join(".")}: ${message}` |
 | `convertExample(input)` | `ExampleInput` → `GrammarCatalogExample`（`code`・`context_ja` は無ければ null、`enSegments` は `splitHighlightedText`） |
@@ -1195,7 +1198,7 @@ const ILLUSTRATION_MAX_BYTES = 150 * 1024
 | `listSectionFiles(files, chapterKey)` | `${chapterKey}/` の直下で `SECTION_FILE_PATTERN` に合うファイルを名前の順に |
 | `buildSection({ chapterKey, file, files, illustrationSizes, issues, number })` | frontmatter の分割（`frontmatter_missing`）・`countNoteBalance`（`note_unbalanced`）・YAML・スキーマ・キーとファイル名（`section_key_mismatch`）・名前が `test`（`section_name_reserved`）・本文の変換・例文の `code` に英文が無い（`code_without_sentence` の注意）・挿絵（`illustration_missing`・`illustration_too_large`） |
 | `buildTest({ chapterKey, files, issues })` | `test.yaml` の YAML・スキーマ・キー（`test_key_mismatch`）・3 形式（`test_exercise_types`） |
-| `buildChapter({ chapterKey, files, illustrationSizes, issues, number })` | `_chapter.yaml`・キー（`chapter_key_mismatch`）・ディレクトリが無い（`chapter_missing`）・節のファイルの順と `sections`（`section_order_mismatch`）・章の確認問題の 3 形式（`chapter_exercise_types`）・`status` がそろう（`chapter_status_mixed`） |
+| `buildChapter({ chapterKey, files, illustrationSizes, issues, number })` | `_chapter.yaml`・キー（`chapter_key_mismatch`）・ディレクトリか `test.yaml` が無い（`chapter_missing`）・`sections` の中の節のキーの重複（`duplicate_key`）・節のファイルの順と `sections`（`section_order_mismatch`）・章の確認問題の 3 形式（`chapter_exercise_types`）・`status` がそろう（`chapter_status_mixed`） |
 | `buildGrammarCatalog({ files, illustrationSizes })` | 公開する関数。`_book.yaml` を読み、章の重複（`duplicate_key`）を見て、部の順・章の順に `buildChapter` を呼ぶ。エラーがあれば `catalog: null` |
 
 中心の 2 つの関数：
@@ -1296,7 +1299,7 @@ export const buildGrammarCatalog = ({
 - `book` の三項演算子の中の `issues.push` は、lint（`no-sequences`）に当たるなら `if` で書く
 - 1 つのファイルが長くなるので、`buildSection` と `buildTest` を `build-section.ts` に分けてよい（どちらも `buildGrammarCatalog` からだけ使う）
 
-### `packages/grammar-content/src/build/read-content-files.ts`（新規）
+### `packages/grammar-content/src/builder/read-content-files.ts`（新規）
 
 ```ts
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
@@ -1329,10 +1332,10 @@ export const readIllustrationSizes = (webPublicDir: string): IllustrationSizes =
 import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
-import { buildGrammarCatalog } from "../src/build/build-grammar-catalog"
-import { formatContentIssue } from "../src/build/content-issue"
-import { readContentFiles, readIllustrationSizes } from "../src/build/read-content-files"
-import { summarizeGrammarCatalog } from "../src/build/summarize-grammar-catalog"
+import { buildGrammarCatalog } from "../src/builder/build-grammar-catalog"
+import { formatContentIssue } from "../src/builder/content-issue"
+import { readContentFiles, readIllustrationSizes } from "../src/builder/read-content-files"
+import { summarizeGrammarCatalog } from "../src/builder/summarize-grammar-catalog"
 
 const PACKAGE_DIR = path.join(__dirname, "..")
 
@@ -1358,8 +1361,8 @@ const runBuild = (): void => {
 runBuild()
 ```
 
-- `summarizeGrammarCatalog`（`src/build/summarize-grammar-catalog.ts`）は validate.py の最後の数（章・節〈読む / 解く〉・例文・図・確認問題〈形式ごと〉・章末テストの問題・4 択の空所なし・章ごとの節の合計の分）を 1 つの文字列にする純粋な関数
-- `WEB_PUBLIC_DIR` の上の `/** */` に「挿絵は web が配信するので、ファイルの有無と大きさ（品質ゲートの G7）は web の public で見る」を書く
+- `summarizeGrammarCatalog`（`src/builder/summarize-grammar-catalog.ts`）は validate.py の最後の数（章・節〈読む / 解く〉・例文・図・確認問題〈形式ごと〉・章末テストの問題・4 択の空所なし・章ごとの節の合計の分）を 1 つの文字列にする純粋な関数
+- `WEB_PUBLIC_DIR` の上の `/** */` に「挿絵は web が配信するので、ファイルの有無と大きさは web の public で見る」を書く
 
 ### `packages/grammar-content/content/`（見本の章）
 
@@ -1383,7 +1386,7 @@ parts:
 ```ts
 import path from "node:path"
 
-import { readContentFiles } from "../../src/build/read-content-files"
+import { readContentFiles } from "../../src/builder/read-content-files"
 
 export const readSampleFiles = (): Map<string, string> =>
   new Map(readContentFiles(path.join(__dirname, "../fixtures/sample")))
@@ -1400,7 +1403,7 @@ export const replaceInFile = (files: Map<string, string>, file: string, from: st
 `build-grammar-catalog.test.ts`（壊した教材。1 つ置き換えて 1 つのコードが出る）：
 
 ```ts
-import { buildGrammarCatalog } from "../src/build/build-grammar-catalog"
+import { buildGrammarCatalog } from "../src/builder/build-grammar-catalog"
 import { readSampleFiles, replaceInFile } from "./helpers/content-files"
 
 const NO_ILLUSTRATIONS = new Map<string, number>()
@@ -1455,12 +1458,12 @@ describe("buildGrammarCatalog", () => {
 
 | テスト | 作り方 | 期待 |
 | --- | --- | --- |
-| 章末テストが 7 問 | `test.yaml` の最後の設問を消す | `schema_invalid` |
+| 章末テストが 7 問 | `test.yaml` の設問を先頭の 7 問だけにする（見本の章は 9 問なので、1 問消すだけでは 8 問で通る） | `schema_invalid` |
 | 章の確認問題に穴埋めが無い | 4 節の `fill_blank` の設問を全部 `choice` に置き換えたファイルを Map に入れる | `chapter_exercise_types` |
 | 節の名前が `test` | `05-test.md` を足し、`_chapter.yaml` の `sections` に `passive-voice.test` を足す | `section_name_reserved` |
 | `_book.yaml` に同じ章が 2 回 | `chapters` に `passive-voice` を 2 回 | `duplicate_key` |
 | `_book.yaml` に無いディレクトリの章 | `chapters` に `no-such-chapter` を足す | `chapter_missing` |
-| 挿絵のファイルが無い・大きすぎる | `figures` に `kind: illustration` の図を足し、本文で `::figure` を使う。`illustrationSizes` を空 / 200KB にする | `illustration_missing` / `illustration_too_large` |
+| 挿絵のファイルが無い・大きすぎる | `figures` に `kind: illustration` の図を足し、本文で `::figure` を使う。`illustrationSizes` を空 / 150KB ちょうど（通る）と 150KB + 1 バイト（落ちる）にする | `illustration_missing` / `illustration_too_large` |
 | 例文の `code` に英文が無い | `tokens-cleared` の `code` の英文を変える | `code_without_sentence` が注意（level `warning`）で、カタログは作られる |
 | `hint_ja` を足しても通る | 1 問に `hint_ja` を足す | エラーなし。カタログの `hintJa` に入る |
 
@@ -1469,8 +1472,8 @@ describe("buildGrammarCatalog", () => {
 ```ts
 import path from "node:path"
 
-import { buildGrammarCatalog } from "../src/build/build-grammar-catalog"
-import { readContentFiles, readIllustrationSizes } from "../src/build/read-content-files"
+import { buildGrammarCatalog } from "../src/builder/build-grammar-catalog"
+import { readContentFiles, readIllustrationSizes } from "../src/builder/read-content-files"
 
 describe("content/", () => {
   it("すべての教材が検査を通る", () => {
@@ -1486,7 +1489,7 @@ describe("content/", () => {
 
 `convert-markdown-to-blocks.test.ts`：見出し（anchor が順に `heading-1`・`heading-2`、`####` はエラー）、段落の runs（`**強調**`・`` `コード` ``・強調の中のコード・隣り合う同じ印の run がまとまる）、番号付きの箇条書き（`ordered: true`）、入れ子の箇条書きはエラー、表（見出しの行と本文の行）、コードブロック（`lang` が無ければ null）、`::example` と `::figure` がブロックの中に入る、`:::note{tone="tip"}`（中の段落と箇条書き）、`tone` が一覧に無い `:::note` はエラー、`:abc` の text directive はエラー、`---`（区切り線）・HTML・画像はエラー。
 
-`split-highlighted-text.test.ts`：先頭・途中・末尾の `[[...]]`、2 つの `[[...]]`、`[[Is]] this variable [[used]] anywhere else?` が 5 つの区切りになる。
+`split-highlighted-text.test.ts`：先頭・途中・末尾の `[[...]]`、2 つの `[[...]]`、`[[Is]] this variable [[used]] anywhere else?` が 4 つの区切りになる。
 
 ### `packages/domain/test/rules/grammar.test.ts`（新規）
 
