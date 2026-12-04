@@ -34,7 +34,7 @@
 
 | 担当 | step | PR / branch | worktree | 状態と次にやること |
 | --- | --- | --- | --- | --- |
-| ディレクタ | M1-13 の判定 | #184 | `review-director-184`（d36cb93）、`docs-director` | 差分と P の記録を読んだところで停止。マージしていない。途中のメモは下の「途中のメモ」。次：#184 を main（#183 の後）に追従させて CI を待ち、自分で再現（書き出し 2 回・テスト・見本のページと画像）して判定。合格なら統括が CodeRabbit の CHANGES_REQUESTED を dismiss してからマージ。D65（`turbo-scope.test.sh` の detached HEAD の不具合を chore の PR に）と D66（M1-14 と M2-11 は `export.ts` で重なり、後からマージする方がルミを全部書き出し直して `export-manifest.json` を更新）を decisions.md に書く |
+| ディレクタ | M1-13 の判定 | #184 | `review-director-184`（d36cb93）、`docs-director` | 差分と P の記録を読んだところで停止。マージしていない。途中のメモは下の「途中のメモ」。次：#184 を main（#183 の後）に追従させて CI を待ち、自分で再現（書き出し 2 回・テスト・見本のページと画像）して判定。合格なら統括が CodeRabbit の CHANGES_REQUESTED を dismiss してからマージ。D66（`turbo-scope.test.sh` の detached HEAD の不具合を chore の PR に）と D67（M1-14 と M2-11 は `export.ts` で重なり、後からマージする方がルミを全部書き出し直して `export-manifest.json` を更新）を decisions.md に書く |
 | エンジニア P | #185 の相互レビュー | #185（M1-9a、作者 N） | `review-p-185`（clean、依存と build 済み）、DB `tech-english_dev_p` | 途中。ここまで must 0・nits 1（iPhone の下の安全域の分だけスクロールしうる）。確かめたのは、CSS の値の変わった規則が 0・既定のパレットのクラスが lint で落ちる・パレットの grep が 0・テスト 6 件・main のコードでテストが落ちる（E7）。次：api を落としての回復の再現、404 の画面、375px / 1280px。途中のメモ `handoff/review-p-185.md` |
 | エンジニア K | M1-9 読み込み中の表示 | `feat/web-loading-skeletons`（WIP `a08cd311`、未 push・PR 未作成） | `m1-9-loading`、DB `tech-english_dev_m19` | 実装の途中。`Skeleton`・`LoadingStatus`・loading.tsx 8 つ・`DEV_API_DELAY_MS` とテストを作り、7 画面で主要ボタンと最初の見出しの上端の差は 0〜2px。設計書との違い：`passages/loading.tsx` だと本番で `/passages/119` を直接開いたときに一覧の骨組みが 350〜570ms 出るので、一覧と進捗のページを `(list)`・`(overview)` のグループに移した。次：設計書（step9 と design-foundation の README の「loading.tsx の置き方」）をグループの形に直す（B3）→ progress → history の測り直し → D4 の録画（ホームと開始確認、375・1280、通常と reduced motion）→ C11（ホームと一覧、main と PR を 3 回ずつ）→ 全体の test・lint・typecheck → PR → セルフレビュー |
 | エンジニア L | M3-1 文法の教材の package | **#186**（head `6a86e9ae`、CI 成功。手元に未 push の main の merge `1382a8dc` がある） | `m3-1-grammar-content`、DB `tech-english_l_test` | セルフレビュー 2 回目の指摘 2 件が残っている（設計書は `c394e823` で先に直した）。must：見出しやディレクティブの書き損じ（`##形`・`:::note {…}` など）がエラーにならずに通る → validate.py と同じ行ごとの検査とテスト 4 件・README を足す。nits：ルートの CLAUDE.md の Packages の一覧に 1 行足す。その後 `1382a8dc` と一緒に push → 3 回目のセルフレビュー → 本文（指摘の表・テストの件数・チェック欄）。L が統括に判断を仰いだ点：挿絵の有無と大きさを `apps/web/public/grammar/illustrations/` から読むので、M3-9 で api が依存した後に挿絵のある教材が入ると、api の Docker の build（`turbo prune api` に web が入らない）で `illustration_missing` になる見込み。M3 の教材に挿絵は無いので #186 では変えない。次：上を済ませて CI → 相互レビュー（web の列）→ ディレクタの判定。挿絵の件は統括が判断して decisions.md へ |
@@ -47,6 +47,14 @@ PR #185（M1-9a、作者 N）：P の相互レビューの途中。統括が認�
 ### 途中のメモ
 
 レビューと判定の途中のメモは scratchpad（再起動で消える）から `handoff/` に写した。
+
+## package の置き場所の変更（D65、2026-12-04 の最後に決まった）
+
+- **#187**（tech-english、統括が作成）：`content-extractor` を `packages/features/content-extractor` に移し、ルートの `CLAUDE.md` に「置き場所の決め方」を足した。worktree `packages-features`。相互レビューとディレクタの判定がまだ
+- **project-template #146**（統括が作成）：同じ「置き場所の決め方」を `CLAUDE.md` に足した。worktree は project-template の `.claude/worktrees/package-placement`
+- 2 本とも、統括がセルフレビュー（`pr-review`）をサブエージェントに頼んだところで止まった。再開したら `~/pr-reviews/kentakki416/{tech-english/pr-187,project-template/pr-146}/` の最新の `pr-review.md` を読み、指摘を直して本文のセルフレビューのチェックを入れる
+- **#186（L）**：`grammar-content` を `packages/features/grammar-content` に置き直す（#187 のマージの後に main を取り込み、`pnpm-lock.yaml` を作り直す）
+- **#184（M）**：`character-3d` を `tools/character-3d` に置き直し、`pnpm-workspace.yaml` に `tools/*` を足す。ディレクタの判定は置き直した後にやり直す。M2-11（`feat/firefly-lantern-export`）も追従する
 
 ## 担当と順番
 
@@ -74,7 +82,7 @@ PR #185（M1-9a、作者 N）：P の相互レビューの途中。統括が認�
 
 ## 統括が持っている次の手
 
-- `scripts/ci/turbo-scope.test.sh` の detached HEAD の不具合の chore の PR（担当未定。D65 に書いてから）
+- `scripts/ci/turbo-scope.test.sh` の detached HEAD の不具合の chore の PR（担当未定。D66 に書いてから）
 - #185 の follow-up：取り直しにまた失敗したときの伝え方（デザイナが文言を決めてから、ディレクタが step を起こす）。白と黒を同じ値のトークンにするかもデザイナに回す
 - M1-12b（ふりかえりの主要ボタン）は #181 の後なので着手できる。M2-4 が先に入ったら M2-4 が同じ直しを含める（D62 (2)）
 - マージ済みの worktree の片付け（`m2-5a-in-progress`・`d49-11-scripts` が残っているかもしれない。プロセスが 0 で clean なら `git worktree remove`。dev DB の `tech-english_dev_m112a`・`tech-english_dev_m25a` を DROP）
