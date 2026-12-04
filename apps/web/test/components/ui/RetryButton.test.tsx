@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { Suspense, use, useState } from "react"
+import { startTransition, Suspense, use, useState } from "react"
 
 import { RetryButton } from "@/components/ui/RetryButton"
 
@@ -14,8 +14,10 @@ function PendingContent({ promise }: { promise: Promise<string> }) {
 function RetryHarness({ onRetry, promise }: { onRetry: () => void, promise: Promise<string> }) {
   const [isRetried, setIsRetried] = useState(false)
   const retry = () => {
-    onRetry()
-    setIsRetried(true)
+    startTransition(() => {
+      onRetry()
+      setIsRetried(true)
+    })
   }
   return (
     <>
