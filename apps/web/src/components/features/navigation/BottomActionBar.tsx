@@ -24,6 +24,10 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
     const bar = barRef.current
     const parent = bar?.parentElement
     if (!bar || !parent) return
+    /**
+     * ResizeObserver の無い環境（テストの jsdom など）では測らず、変数は既定の 0 のままにする
+     */
+    if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(() => parent.style.setProperty("--bottom-action-bar-h", `${bar.offsetHeight}px`))
     observer.observe(bar)
     return () => {
