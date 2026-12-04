@@ -39,7 +39,7 @@ export function TodayPanel({
     <Panel aria-labelledby="today-panel-heading" className={`self-start ${className}`}>
       <h2 className="text-lg font-bold text-fg" id="today-panel-heading">{primaryAction.heading}</h2>
       <ButtonLink isBlock className="mt-4" href={primaryAction.href} size="lg">{primaryAction.label}</ButtonLink>
-      <p className="mt-2 text-center text-xs text-fg-muted">{primaryAction.caption}</p>
+      <p className="mt-2 text-center text-xs text-balance text-fg-muted [word-break:auto-phrase]">{primaryAction.caption}</p>
 
       <dl className="mt-4">
         <div className={ROW_CLASS}>
