@@ -1,4 +1,4 @@
-# packages/content-extractor（`@repo/content-extractor`）
+# packages/features/content-extractor（`@repo/content-extractor`）
 
 Markdown / MDX / HTML から本文を抽出して本文候補に切り分ける処理と、サイトのページを礼儀正しく安全に取得する処理。本文の抽出は worker の収集（`collect-source`。admin の今すぐ収集。GitHub の Markdown）と api の URL からの取り込み（サイトの HTML）で共有し、サイトの取得は api の URL からの取り込みだけが使う（サイトは収集しない）。env も DB も知らない（設定はコンストラクタ・引数で受け取る）。
 
