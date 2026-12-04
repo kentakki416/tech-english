@@ -63,11 +63,9 @@ PR #185（M1-9a、作者 N）：P の相互レビューの途中。統括が認�
 
 ## package の置き場所の変更（D65、2026-12-04 の最後に決まった）
 
-- **#187**（tech-english、統括が作成）：`content-extractor` を `packages/features/content-extractor` に移し、ルートの `CLAUDE.md` に「置き場所の決め方」を足した。worktree `packages-features`。相互レビューとディレクタの判定がまだ
-- **project-template #146**（統括が作成）：同じ「置き場所の決め方」を `CLAUDE.md` に足した。worktree は project-template の `.claude/worktrees/package-placement`
-- 2 本とも、統括がセルフレビュー（`pr-review`）をサブエージェントに頼んだところで止まった。再開したら `~/pr-reviews/kentakki416/{tech-english/pr-187,project-template/pr-146}/` の最新の `pr-review.md` を読み、指摘を直して本文のセルフレビューのチェックを入れる
-- **#186（L）**：`grammar-content` を `packages/features/grammar-content` に置き直す（#187 のマージの後に main を取り込み、`pnpm-lock.yaml` を作り直す）
-- **#184（M）**：`character-3d` を `tools/character-3d` に置き直し、`pnpm-workspace.yaml` に `tools/*` を足す。ディレクタの判定は置き直した後にやり直す。M2-11（`feat/firefly-lantern-export`）も追従する
+- **マージ済み**：tech-english #187（17:13、bf5d01cb。`content-extractor` を `packages/features/content-extractor` に移し、ルートの `CLAUDE.md` に「置き場所の決め方」6 段を足した）と project-template #146（17:11、8b224868。同じ決め方）。どちらもオーナーの指示で、相互レビューとディレクタの判定を経ずにマージした。#146 の 3 回目のセルフレビューで直した must（1 つの app の service だけが使う小さな補助は `src/lib`）はレビューを通っていないので、次の相互レビューのついでに見てもらう
+- **#186（L）**：main を取り込み、`grammar-content` を `packages/features/grammar-content` に置き直す。`pnpm-lock.yaml` は `pnpm install` で作り直す
+- **#184（M）**：O15 でルミの作り方が決まってから。3D を続けるなら、`character-3d` を `tools/character-3d` に置き直し、`pnpm-workspace.yaml` に `tools/*` を足し、api の Dockerfile の `turbo prune` が通るかを確かめる
 
 ## 担当と順番
 
