@@ -5,6 +5,7 @@ import { cache } from "react"
 
 import { getPassagePathParamSchema, type GetPassageResponse } from "@repo/api-schema"
 
+import { BOTTOM_ACTION_BAR_CLASS } from "@/components/features/navigation/bottom-action-bar"
 import { DifficultyMeter } from "@/components/features/passage/DifficultyMeter"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
@@ -96,10 +97,15 @@ export default async function PassageStartPage({ params }: Props) {
               <li>時間が過ぎても解き続けられます（超過時間が記録されます）。</li>
             </ul>
           )}
-          {(canStart || inProgressAttempt !== null) && (
-            <StartAttemptForm action={startAttemptAction.bind(null, passage.id)} isResume={inProgressAttempt !== null} />
-          )}
         </div>
+        {/**
+          * 640px 未満で張り付く範囲をカード全体にするため、カードの直下に置く（説明の div の中に置くと、題名が長いときに区画が下のタブの上まで上がらない）
+          */}
+        {(canStart || inProgressAttempt !== null) && (
+          <div className={`px-6 pb-6 sm:px-8 max-sm:rounded-b-xl max-sm:border-t max-sm:border-line max-sm:py-3 ${BOTTOM_ACTION_BAR_CLASS}`}>
+            <StartAttemptForm action={startAttemptAction.bind(null, passage.id)} isResume={inProgressAttempt !== null} />
+          </div>
+        )}
       </div>
 
       <p className="mt-4 text-xs leading-relaxed text-fg-faint">

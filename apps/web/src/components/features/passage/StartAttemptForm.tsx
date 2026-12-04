@@ -11,7 +11,7 @@ export function StartAttemptForm({ action, isResume }: { action: StartAttemptAct
   const [state, formAction] = useActionState(action, {})
 
   return (
-    <form action={formAction} className="mt-6">
+    <form action={formAction}>
       <SubmitButton isBlock pendingLabel={isResume ? "再開しています…" : "開始しています…"} size="lg">
         {isResume ? "再開する" : "開始する"}
       </SubmitButton>

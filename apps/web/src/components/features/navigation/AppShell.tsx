@@ -41,9 +41,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/**
         * 上下のバーは、Tab で移った要素を画面に入れるときの計算に入らないので、本文の要素にだけバーの高さの scroll-margin を付ける
         * （輪の外側の 4px と、下のタブの上の線の 1px も足す）。html の scroll-padding にすると上のバーの中のアバターにも効き、
-        * フォーカスを戻すたびにページが上に飛ぶ
+        * フォーカスを戻すたびにページが上に飛ぶ。
+        * 下のタブの上に張り付いた主要ボタンの区画も同じく計算に入らないので、その区画の高さ（`--bottom-action-bar-h`。既定 0）も下の scroll-margin に足す
         */}
-      <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
+      <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
       <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
         <NavLinks layout="bottom" />
       </nav>

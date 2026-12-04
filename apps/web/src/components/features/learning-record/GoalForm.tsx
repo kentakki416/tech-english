@@ -5,7 +5,9 @@ import { useActionState, useState } from "react"
 import type { GetUserGoalResponse } from "@repo/api-schema"
 
 import type { GoalFormState } from "@/app/(with-nav)/settings/actions"
+import { BOTTOM_ACTION_BAR_CLASS } from "@/components/features/navigation/bottom-action-bar"
 import { SubmitButton } from "@/components/ui/SubmitButton"
+import { defineClassNames } from "@/libs/class-names"
 
 type Goal = GetUserGoalResponse["goal"]
 
@@ -34,6 +36,11 @@ const DEFAULT_WEEKLY_TARGETS: Record<GoalMetric, number> = {
  */
 const GOAL_TEXT_MAX = 200
 
+/**
+ * 640px 未満で下のタブの上に張り付く保存の区画の高さ（上の線 1px・上下の余白 12px ずつ・ボタン 44px とその厚み 4px）
+ */
+const SAVE_BAR_HEIGHT_CLASS = defineClassNames("max-sm:[--bottom-action-bar-h:73px]")
+
 const inputClass = "rounded-lg border-2 border-line-control bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-focus focus:ring-4 focus:ring-focus/15"
 
 const resolveWeeklyTarget = (goal: Goal, metric: GoalMetric): string =>
@@ -55,7 +62,7 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
   return (
     <form
       action={formAction}
-      className="mt-5 space-y-6 rounded-xl border border-line bg-surface p-5 sm:p-6"
+      className={`mt-5 space-y-6 rounded-xl border border-line bg-surface p-5 max-sm:pb-0 sm:p-6 ${SAVE_BAR_HEIGHT_CLASS}`}
       onSubmit={() => setIsEditedAfterSubmit(false)}
     >
       <div>
@@ -136,7 +143,7 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
           )}
         </div>
       </fieldset>
-      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
+      <div className={`flex flex-wrap items-center gap-3 border-t border-line pt-5 max-sm:-mx-5 max-sm:rounded-b-xl max-sm:px-5 max-sm:py-3 ${BOTTOM_ACTION_BAR_CLASS}`}>
         <SubmitButton pendingLabel="保存しています…">目標を保存</SubmitButton>
         {state.status === "saved" && !isEditedAfterSubmit && <p className="text-sm text-correct" role="status">目標を保存しました</p>}
         {state.status === "error" && <p className="text-sm text-wrong" role="alert">{state.message}</p>}
