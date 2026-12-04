@@ -4,6 +4,8 @@ API を待つ間に反応が無い状態をなくす。ホーム・読解の一�
 
 ナビは step5 のグループのレイアウトにあり、ページを移っても描き直されないので、骨組みは本文の場所だけに出る。2 秒遅らせて確かめるために、開発のときだけ効く API の遅延（`DEV_API_DELAY_MS`）を足す。
 
+品質ゲートの B4 の 3 つの状態のうち、この step は「読み込み中」だけを作る。「エラー」（root の `error.tsx` の「再読み込み」がデータを取り直さない件と、既定のパレットの残り。D18 (3)・D50 (2)・D55 (3)）は M1-9a で直す（decisions.md の D57）。この step では `error.tsx` を触らない。
+
 ## 目次
 
 - [対象画面・ファイル](#対象画面ファイル)
@@ -26,9 +28,9 @@ API を待つ間に反応が無い状態をなくす。ホーム・読解の一�
 
 | Route | 置く場所 | 骨組みの形 |
 | --- | --- | --- |
-| `/` | `app/(with-nav)/(home)/loading.tsx` | 今日のパネル（見出し・主要ボタン・行 3 つ）とボードの場所 |
+| `/` | `app/(with-nav)/(home)/loading.tsx` | 今日のパネル（見出し・主要ボタン・下の文 1 行・行 3 つ〈連続学習日数・週の目標・今日の単語の復習〉）とボードの場所 |
 | `/passages` | `app/(with-nav)/passages/loading.tsx` | 見出しとボタン・絞り込みの列・件数・行 6 つ |
-| `/passages/[id]` | `app/(with-nav)/passages/[id]/loading.tsx` | 戻るリンク・題のカード・4 つの数・開始のボタン |
+| `/passages/[id]` | `app/(with-nav)/passages/[id]/loading.tsx` | 戻るリンク・題のカード・4 つの数・説明・開始のボタン（640px 未満は張り付いた区画 `BottomActionBar` の中） |
 | `/passages/random` | `app/(with-nav)/passages/random/loading.tsx` | 開始確認と同じ（再び export する） |
 | `/attempts/[id]/result` | `app/attempts/[id]/result/loading.tsx` | 上部バー・本文の列・結果のパネル |
 | `/vocabulary` | `app/(with-nav)/vocabulary/loading.tsx` | 見出し・今日の分のパネル |
@@ -62,7 +64,9 @@ API を待つ間に反応が無い状態をなくす。ホーム・読解の一�
 | step3（M1-3） | `Panel`（骨組みの外枠を画面と同じにする） | 前提 |
 | step5（M1-5） | `(with-nav)` のグループ | 前提（置く場所） |
 | step6（M1-6） | `/progress`・`/progress/history` | 前提 |
-| step7（M1-7） | ホームのレイアウトと `(with-nav)/(home)/` | 前提（ホームの骨組みはホームの形に合わせる）。ホーム以外の 7 つは step7 のマージを待たずに作り始めてよい |
+| step7（M1-7、#179 でマージ済み） | ホームのレイアウトと `(with-nav)/(home)/`、`TodayPanel`・`BoardPlaceholder` | 前提（ホームの骨組みはホームの形に合わせる）。#179 の 3 回目で今日のパネルの「挑戦中の問題」の行を外した（D53 (1)）ので、行は 3 つ |
+| step12a（M1-12a、#181） | 開始確認の `BottomActionBar`（張り付いている間の淡い地・再開の 1 行 `ResumeSummary`・Tab で区画の上まで送る） | 前提。開始確認の骨組みは #181 のマージの後の形に合わせる（#181 の前に作った骨組みは、#181 の後に 375px で並べて見直す） |
+| learning-path の step5a（M2-5a、#183） | ホームの「挑戦を続ける」の下の文（題と期限までの残り） | 触るファイルは重ならない。下の文は挑戦中があると 2 行以上に伸びるので、骨組みは挑戦中が無いとき（1 行）に合わせる |
 
 ## 処理フロー
 
@@ -96,7 +100,9 @@ sequenceDiagram
 ## 設計方針
 
 - **`loading.tsx` はページの場所ごとに置く**。`loading.tsx` はその場所の下のすべてのページの読み込みにも使われるので、ホームはグループ `(home)` の中に置き（step7）、一覧の骨組みが `/passages/random` に、進捗の骨組みが `/progress/history` に出ないように、その 2 つにも骨組みを置く。ロードマップの 6 画面に 2 つ足すのはこのため
-- **骨組みは画面と同じ外枠で作る**。`main` のクラス（幅・余白・grid の列）を画面からそのまま写し、カードは `Panel` を使う。要素の高さ（主要ボタン 54px と厚み 5px、行 44px など）を画面にそろえ、読み込み後にずれない。内容で高さが変わる所（ホームの「挑戦中の問題」の行など）は、出ないことが多い方に合わせ、CLS を測って 0.1 以下を確かめる
+- **骨組みは画面と同じ外枠で作る**。`main` のクラス（幅・余白・grid の列）を画面からそのまま写し、カードは `Panel` を使う。要素の高さ（主要ボタン 54px と厚み 5px、今日のパネルの行 56px〈`min-h-14`〉など）を画面にそろえ、読み込み後にずれない。内容で高さが変わる所（ホームの主要ボタンの下の文は挑戦中があると題と期限が入って 2 行以上になる、単語帳の取得に失敗すると「今日の単語の復習」の行が出ない、など）は、出ないことが多い方（挑戦中が無い・行が出る）に合わせる
+- **640px 未満の開始確認では、開始のボタンの骨組みも `BottomActionBar` で包む**。読み込み後の主要ボタンは下のタブの上に張り付く（M1-12・M1-12a）ので、骨組みのボタンがカードの下端（ファーストビューの外）にあると、読み込みの瞬間にボタンが画面の下から飛んでくる。`BottomActionBar` は Client Component だが、`loading.tsx` から使ってよい
+- **骨組みが画面と合っているかは、CLS だけでなく位置で確かめる**。Suspense が骨組みを中身に差し替えるときに入る要素は新しい要素なので、レイアウトシフトとして数えられない（形が合っていなくても CLS は 0 に近い）。CLS は読み込み後のずれ（フォント・画像・hydration）を見るのに使い、骨組みの形は、同じ幅で骨組みと読み込み後を並べた画像と、主要ボタン（ホーム・開始確認）と見出しの上端の位置の差で確かめる
 - **読み上げには「読み込んでいます」を 1 回だけ伝える**（`role="status"` の `sr-only`）。灰色の箱は `aria-hidden`
 - **明滅は `motion-safe:animate-pulse`**。`prefers-reduced-motion` では止まり、灰色の箱だけを出す（C8）
 - **開発の遅延は web の `apiClient` で入れる**。データの取得は Server Component（サーバー）で行うので、ブラウザの開発ツールの通信の制限では遅らせられない。`NODE_ENV` が `development` のときだけ効き、既定は 0 なので、本番と普段の開発には影響しない。api の側に遅延を入れる案は、api と mobile の動きを変えるので採らない
@@ -185,19 +191,20 @@ export default function HomeLoading() {
       <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1">
         <Skeleton className="h-7 w-48" />
         <Skeleton className="mt-4 mb-[5px] h-[54px] w-full" radius="control" />
-        <Skeleton className="mx-auto h-4 w-40" />
-        <div className="mt-4 space-y-px">
+        <Skeleton className="mx-auto mt-2 h-4 w-40" />
+        <div className="mt-4">
           {[0, 1, 2].map(row => (
-            <div key={row} className="flex min-h-11 items-center justify-between border-t border-line py-3">
+            <div key={row} className="flex min-h-14 items-center justify-between border-t border-line py-1.5">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-16" />
             </div>
           ))}
         </div>
       </Panel>
-      <Panel as="div" className="min-h-80 lg:col-start-1 lg:row-start-1">
-        <Skeleton className="mx-auto mt-16 size-24" radius="full" />
-        <Skeleton className="mx-auto mt-4 h-5 w-56" />
+      <Panel as="div" className="flex min-h-80 flex-col items-center justify-center gap-4 lg:col-start-1 lg:row-start-1">
+        <Skeleton className="size-24" radius="full" />
+        <Skeleton className="h-5 w-56" />
+        <Skeleton className="h-4 w-64 max-w-full" />
       </Panel>
     </main>
   )
@@ -240,6 +247,7 @@ export default function PassagesLoading() {
 #### `app/(with-nav)/passages/[id]/loading.tsx`
 
 ```tsx
+import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 export default function PassageStartLoading() {
@@ -263,8 +271,14 @@ export default function PassageStartLoading() {
         <div className="px-6 py-6 sm:px-8">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="mt-2 h-4 w-5/6" />
-          <Skeleton className="mt-6 mb-[5px] h-[54px] w-full" radius="control" />
+          <Skeleton className="mt-2 h-4 w-4/6" />
         </div>
+        {/**
+          * 640px 未満で、読み込みの瞬間に主要ボタンが画面の下から飛んでこないよう、読み込み後と同じ張り付く区画に置く
+          */}
+        <BottomActionBar className="px-6 pb-6 sm:px-8">
+          <Skeleton className="mb-[5px] h-[54px] w-full" radius="control" />
+        </BottomActionBar>
       </div>
     </main>
   )
@@ -427,7 +441,7 @@ pnpm --filter web build
 DEV_API_DELAY_MS=2000 pnpm --filter web dev
 ```
 
-CLS は、遅延を入れた dev で各画面を開き、読み込みが終わってから Playwright（`mcp__playwright__browser_evaluate`）で次を実行して測る。
+CLS は、遅延を入れた dev で各画面を開き、読み込みが終わってから Playwright（共有の Playwright MCP のブラウザを取り合うときは、自分で書いた Playwright のスクリプト。品質ゲートの D1）で次を実行して測る。骨組みから中身への差し替えはこの値に入らない（[設計方針](#設計方針)）ので、この値は読み込み後のずれだけを見る。
 
 ```js
 await new Promise(resolve => {
@@ -443,6 +457,10 @@ await new Promise(resolve => {
 
 骨組みと読み込み後を `docs/screenshots/web-loading-skeletons/{01-home,02-passages,03-passage-start,04-result,05-vocabulary,06-progress,07-history}-{skeleton,loaded}-{1280,375}.png` に撮る（新しい表示なので before は無い）。
 
+骨組みの形は、同じ幅・同じスクロール位置で、骨組みの間と読み込み後に、主要ボタン（ホームと開始確認。骨組みはそれに当たる箱）と各画面の最初の見出し（骨組みはそれに当たる箱）の `getBoundingClientRect().top` を測り、差を表にして PR に載せる。差は 8px 以内を目安にし、超えるものは理由を書く。
+
+明滅（`animate-pulse`）は動きなので品質ゲートの D4 の対象になる。`DEV_API_DELAY_MS=2000` の dev で、ナビから画面を移って骨組みが出て中身に替わるまでを、通常と reduced motion、375px と 1280px で録画（Playwright の `recordVideo` でよい）し、`docs/screenshots/web-loading-skeletons/` に置く。ホームと開始確認（375px では張り付いた区画のボタン）の 2 画面が入っていればよい。
+
 ### D3 のシナリオ
 
 | シナリオ | ユーザーとデータ | 手順 | 期待する結果 |
@@ -450,6 +468,8 @@ await new Promise(resolve => {
 | 正常 | alice、`DEV_API_DELAY_MS=2000` | ナビから 6 画面を順に開く。開始確認は一覧の行から、結果は学習履歴から | すぐに骨組みと「読み込んでいます」が出て、2 秒後に中身に替わる。ナビは出たまま |
 | 正常（続きから） | alice、同上 | ホームの主要ボタン（`/passages/random`） | 開始確認の骨組みが出る（一覧の骨組みではない） |
 | 正常（履歴） | alice、同上 | 進捗の「すべて見る」 | 履歴の骨組みが出る（進捗の骨組みではない） |
+| 正常（開始確認・375px） | alice、同上、375×667 | 一覧の行から開始確認を開く | 骨組みの開始のボタンが下のタブの上に張り付いて出て、読み込み後の「開始する」と同じ位置にある |
+| 正常（ホームを直接開く） | alice、同上 | アドレス欄に `/` を入れて開き直す（グループの外からの最初の表示） | ナビの枠と骨組みがすぐ出る（ナビの連続学習日数とアバターだけが後から入る） |
 | 空 | bob、同上 | ホーム・単語帳・進捗 | 骨組みの後、空の状態に替わり、ずれが 0.1 以下 |
 | reduced motion | alice、同上 | OS の「視差効果を減らす」をオンにする | 骨組みが明滅しない |
 | 境界（遅延なし） | alice、`DEV_API_DELAY_MS` を付けない | 同じ画面を開く | 今と同じ速さで開く（本番と普段の開発に影響しない） |
@@ -462,13 +482,18 @@ await new Promise(resolve => {
 | --- | --- |
 | API を 2 秒遅らせたとき（開発用に遅延を入れて確かめる）、6 画面で骨組みが出る | `DEV_API_DELAY_MS=2000` のスクリーンショット |
 | 読み込み後にレイアウトがずれない（CLS 0.1 以下） | 上の測り方で 6 画面（と `/progress/history`）の値を表にして PR に載せる |
+| 骨組みの形が読み込み後と合う | 主要ボタンと最初の見出しの上端の差の表（目安 8px 以内）と、骨組みと読み込み後を並べたスクリーンショット（375px・1280px） |
 | ★ 骨組みが別のページに漏れない | D3 の「続きから」「履歴」「設定に漏れない」 |
 | ★ 本番では遅延が効かない | D3 の「境界（本番）」と `dev-api-delay.test.ts` |
 | ★ reduced motion で明滅しない（C8） | D3 の「reduced motion」 |
+| 動きの録画（D4） | 上の録画（通常と reduced motion、375px と 1280px） |
+| Lighthouse が main より下がらない（C11。ホームと読解の一覧を変えるため） | 本番ビルドで main と PR を 3 回ずつ測った中央値（モバイル）を PR に載せる。`DEV_API_DELAY_MS` は本番で効かないので付けずに測る |
 
 ## 次の step での利用
 
-- **M2-5（ホームのボード）**: ボードができたら `(home)/loading.tsx` のボードの場所の骨組みを、マスの並びの形に変える
+- **M1-9a（エラーの表示、D57）**: B4 のエラーの状態。グループ `(with-nav)` に `error.tsx` を置いてナビを残し、「再読み込み」でデータを取り直す
+- **M2-4（XP の表示）**: 結果の画面に XP の区画を足すので、`attempts/[id]/result/loading.tsx` に同じ高さの箱を足す。ナビの連続学習日数と XP をサイドバーの上に上げる（D37 (1)）ので、`NavStatusPlaceholder` の大きさも合わせる
+- **M2-5（ホームのボード）**: ボードができたら `(home)/loading.tsx` のボードの場所の骨組みを、マスの並びの形に変える。640px 未満で今日のパネルを畳む（D46 (4)）ので、今日のパネルの骨組みも畳んだ形にする
 - **M3-3・M3-4（文法）**: 章の一覧・節の画面に同じ作り（`Skeleton`・`LoadingStatus`・画面と同じ外枠）で骨組みを置く
 - **M6-3（予定と実績）**: 進捗の画面を作り直したら `progress/loading.tsx` を合わせる
-- **意図的に省いたもの**: 解答・単語帳の 1 回分・設定の骨組み（ロードマップの 6 画面の外。解答は今のまま本文を待つ）、グループの `error.tsx`
+- **意図的に省いたもの**: 解答・単語帳の 1 回分・設定の骨組み（ロードマップの 6 画面の外。解答は今のまま本文を待つ）。エラーの表示は M1-9a
