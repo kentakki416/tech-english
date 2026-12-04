@@ -7,10 +7,7 @@ export type RemainingParts = {
   value: string
 }
 
-export type ExpirySummary = {
-  hours: number | null
-  isSoon: boolean
-}
+export type ExpirySummary = { hours: number, isSoon: false } | { isSoon: true }
 
 export const describeRemaining = (remainingSeconds: number): RemainingParts =>
   remainingSeconds < 0
@@ -23,12 +20,12 @@ export const buildRemainingText = (remainingSeconds: number): string => {
 }
 
 /**
- * 時間は切り上げる。1 時間未満は時間を出さず（`hours` が null）、期限が近いことにする
+ * 時間は切り上げる。1 時間未満は時間を出さず、期限が近いことにする
  */
 export const summarizeExpiry = (remainingMs: number): ExpirySummary =>
-  remainingMs < HOUR_MS ? { hours: null, isSoon: true } : { hours: Math.ceil(remainingMs / HOUR_MS), isSoon: false }
+  remainingMs < HOUR_MS ? { isSoon: true } : { hours: Math.ceil(remainingMs / HOUR_MS), isSoon: false }
 
 export const buildExpiryText = (remainingMs: number): string => {
-  const { hours } = summarizeExpiry(remainingMs)
-  return hours === null ? "あと 1 時間以内に期限切れになります。" : `あと ${hours} 時間で期限切れになります。`
+  const expiry = summarizeExpiry(remainingMs)
+  return expiry.isSoon ? "あと 1 時間以内に期限切れになります。" : `あと ${expiry.hours} 時間で期限切れになります。`
 }

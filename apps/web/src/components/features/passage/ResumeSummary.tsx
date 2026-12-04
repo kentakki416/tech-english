@@ -1,15 +1,14 @@
 "use client"
 
 import { describeRemaining, summarizeExpiry } from "@/components/features/passage/resume-text"
-import { readAttemptProgress } from "@/features/attempt/attempt-progress"
+import { useResumeProgress } from "@/components/features/passage/use-resume-progress"
 import { defineClassNames } from "@/libs/class-names"
-import { useIsClient } from "@/libs/use-is-client"
 
 const NUMBER_CLASS = defineClassNames("font-semibold text-fg")
 
 /**
  * 640px 未満で、張り付いた区画の中のボタンの上に出す再開の 1 行。375×667 のファーストビューでは、カードの中の再開の知らせが区画の裏に入るため。
- * 期限はサーバーの値だけで決まるので最初から出し、残り時間と回答数は端末の途中経過から出すので hydration の後に出す（行の高さは最初から取る）
+ * 期限はサーバーの値だけで決まるので hydration の前から出す。残り時間と回答数は hydration の後に出すので、行の高さを最初から取る
  */
 export function ResumeSummary({
   attemptId,
@@ -24,11 +23,9 @@ export function ResumeSummary({
   serverNow: string
   timeLimitSeconds: number
 }) {
-  const isClient = useIsClient()
-  const progress = isClient ? readAttemptProgress(attemptId) : null
-  const remaining = describeRemaining(timeLimitSeconds - (progress?.elapsedSeconds ?? 0))
-  const answeredCount = progress ? Object.keys(progress.answers).length : 0
-  const expiry = summarizeExpiry(Date.parse(expiresAt) - Date.parse(serverNow))
+  const { answeredCount, expiryRemainingMs, isClient, remainingSeconds } = useResumeProgress({ attemptId, expiresAt, serverNow, timeLimitSeconds })
+  const remaining = describeRemaining(remainingSeconds)
+  const expiry = summarizeExpiry(expiryRemainingMs)
 
   return (
     <p className="mb-2 flex flex-wrap justify-between gap-x-3 text-[13px] leading-normal whitespace-nowrap text-fg-muted tabular-nums sm:hidden">
@@ -44,7 +41,7 @@ export function ResumeSummary({
           </>
         )}
       </span>
-      {expiry.hours === null
+      {expiry.isSoon
         ? <span className="text-warning">期限まで 1 時間以内</span>
         : (
           <span>

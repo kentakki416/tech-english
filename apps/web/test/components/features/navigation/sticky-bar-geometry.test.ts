@@ -1,4 +1,6 @@
-import { calculateFocusScroll, FOCUS_CLEARANCE, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
+import { calculateFocusScroll, forTesting, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
+
+const { FOCUS_CLEARANCE } = forTesting
 
 describe("isStuckToBottom", () => {
   describe("正常系", () => {

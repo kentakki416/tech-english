@@ -1,8 +1,8 @@
 /**
  * フォーカスした要素の下端と、それを隠す線（張り付いた区画の上端・下のタブの上端）の間に空ける幅。
- * 下のタブと主要ボタンの間に空けている 8px にそろえる
+ * 主要ボタンと下のタブの間に最低限空ける 8px にそろえる
  */
-export const FOCUS_CLEARANCE = 8
+const FOCUS_CLEARANCE = 8
 
 /**
  * ずれが 1px 以下なら、小数の丸めのずれとみなして張り付いていない扱いにする
@@ -39,3 +39,5 @@ export const resolveCoverTop = ({
  */
 export const calculateFocusScroll = ({ coverTop, targetBottom }: { coverTop: number, targetBottom: number }): number =>
   Math.max(0, Math.ceil(targetBottom + FOCUS_CLEARANCE - coverTop))
+
+export const forTesting = { FOCUS_CLEARANCE }

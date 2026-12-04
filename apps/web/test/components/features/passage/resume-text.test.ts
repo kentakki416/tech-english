@@ -37,7 +37,7 @@ describe("summarizeExpiry", () => {
 
   describe("境界値", () => {
     it("1 時間未満は「1 時間以内」で、期限が近い", () => {
-      expect(summarizeExpiry(HOUR_MS - 1)).toEqual({ hours: null, isSoon: true })
+      expect(summarizeExpiry(HOUR_MS - 1)).toEqual({ isSoon: true })
       expect(buildExpiryText(HOUR_MS - 1)).toBe("あと 1 時間以内に期限切れになります。")
     })
 
