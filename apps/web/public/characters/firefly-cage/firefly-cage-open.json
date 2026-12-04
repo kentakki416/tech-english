@@ -1,0 +1,83 @@
+{
+  "boxScale": 1.792,
+  "durationMs": 1200,
+  "frameCount": 18,
+  "frameSize": 192,
+  "frames": [
+    {
+      "index": 0,
+      "startMs": 0
+    },
+    {
+      "index": 1,
+      "startMs": 67
+    },
+    {
+      "index": 2,
+      "startMs": 133
+    },
+    {
+      "index": 3,
+      "startMs": 200
+    },
+    {
+      "index": 4,
+      "startMs": 267
+    },
+    {
+      "index": 5,
+      "startMs": 333
+    },
+    {
+      "index": 6,
+      "startMs": 400
+    },
+    {
+      "index": 7,
+      "startMs": 467
+    },
+    {
+      "index": 8,
+      "startMs": 533
+    },
+    {
+      "index": 9,
+      "startMs": 600
+    },
+    {
+      "index": 10,
+      "startMs": 667
+    },
+    {
+      "index": 11,
+      "startMs": 733
+    },
+    {
+      "index": 12,
+      "startMs": 800
+    },
+    {
+      "index": 13,
+      "startMs": 867
+    },
+    {
+      "index": 14,
+      "startMs": 933
+    },
+    {
+      "index": 15,
+      "startMs": 1000
+    },
+    {
+      "index": 16,
+      "startMs": 1067
+    },
+    {
+      "index": 17,
+      "startMs": 1133
+    }
+  ],
+  "mouthRatio": 0.358,
+  "sheet": "firefly-cage-open-sheet.webp",
+  "sheetMouthRatio": 0.642
+}
