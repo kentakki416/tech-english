@@ -297,6 +297,16 @@ describe("startAttempt", () => {
       expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
     })
 
+    it("状態は公開中でも、公開中なら必ずある列が欠けて isPublished が false の問題で挑戦中が無ければ 404 を返し、挑戦中を作らない", async () => {
+      passageRepository.findAttemptContentById.mockResolvedValue({ ...buildAttemptContent({ publishedAt: null }), isPublished: false })
+      readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
+
+      const result = await startAttempt(INPUT, repo)
+
+      expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
+      expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
+    })
+
     it("createInProgress が null なのに挑戦中も見つからなければ throw する", async () => {
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent())
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
