@@ -62,7 +62,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/apps/web/package.json",
-        "$TURBO_ROOT$/apps/web/public/characters/lumi/**"
+        "$TURBO_ROOT$/apps/web/public/characters/**"
       ]
     },
     "test:ci": {

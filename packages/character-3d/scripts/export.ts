@@ -7,6 +7,7 @@ import { parseArgs } from "node:util"
 import { chromium, type Page } from "playwright"
 
 import { buildJumpTable } from "../src/jump-table"
+import { buildLanternTable, buildLanternTargets, LANTERN_ONLY_KEY, LANTERN_OUTPUT_DIR, LANTERN_TABLE_FILE, type LanternTarget } from "../src/lantern/lantern-targets"
 import type { EncodedImage } from "../src/page/export-page"
 import { buildExportTargets, type ExportTarget, JUMP_TABLE_FILE, LUMI_OUTPUT_DIR, WEBP_QUALITY } from "../src/targets"
 
@@ -17,7 +18,8 @@ import { buildHtml, bundlePage } from "./bundle-page"
  */
 const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 
-const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
+const lumiOutputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
+const lanternOutputDir = path.resolve(__dirname, "../../..", LANTERN_OUTPUT_DIR)
 
 /**
  * 知らないオプション・値の無い `--only` は止める。打ち間違いのまま全部を書き出さないように
@@ -40,8 +42,32 @@ const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedIm
   return page.evaluate(async ([framePx, quality]) => window.lumiExporter.exportJumpSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
 }
 
+const renderLanternTarget = async (page: Page, target: LanternTarget): Promise<EncodedImage> => {
+  if (target.kind === "lantern-still") {
+    return page.evaluate(async ([shape, sizePx, quality]) => window.lumiExporter.exportLanternStill(shape, sizePx, quality), [target.shape, target.sizePx, WEBP_QUALITY] as const)
+  }
+  return page.evaluate(async ([framePx, quality]) => window.lumiExporter.exportLanternSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
+}
+
+type RenderJob = {
+  dir: string
+  file: string
+  maxBytes: number
+  render: (page: Page) => Promise<EncodedImage>
+}
+
 const main = async () => {
-  const targets = buildExportTargets(parseOnlyOption(process.argv.slice(2)))
+  const only = parseOnlyOption(process.argv.slice(2))
+  const lumiOnly = only.filter((name) => name !== LANTERN_ONLY_KEY)
+  /**
+   * `buildExportTargets` は空の一覧をルミの全部とみなすので、`--only` が蛍籠だけのときはルミを呼ばない
+   */
+  const targets = only.length > 0 && lumiOnly.length === 0 ? [] : buildExportTargets(lumiOnly)
+  const lanternTargets = buildLanternTargets(only)
+  const jobs: RenderJob[] = [
+    ...targets.map((target) => ({ dir: lumiOutputDir, file: target.file, maxBytes: target.maxBytes, render: async (page: Page) => renderTarget(page, target) })),
+    ...lanternTargets.map((target) => ({ dir: lanternOutputDir, file: target.file, maxBytes: target.maxBytes, render: async (page: Page) => renderLanternTarget(page, target) })),
+  ]
   const html = buildHtml(await bundlePage("export-page"))
   const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
@@ -62,16 +88,20 @@ const main = async () => {
     assertNoPageErrors()
     const rendererName = await page.evaluate(() => window.lumiExporter.readRendererName())
     if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
-    await mkdir(path.join(outputDir, "motion"), { recursive: true })
-    for (const target of targets) {
-      const { base64, opaqueBottomPx } = await renderTarget(page, target)
+    for (const job of jobs) {
+      const { base64, opaqueBottomPx } = await job.render(page)
       assertNoPageErrors()
       const buffer = Buffer.from(base64, "base64")
-      await writeFile(path.join(outputDir, target.file), buffer)
-      results.push({ bytes: buffer.length, file: target.file, maxBytes: target.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
+      const file = path.join(job.dir, job.file)
+      await mkdir(path.dirname(file), { recursive: true })
+      await writeFile(file, buffer)
+      results.push({ bytes: buffer.length, file: job.file, maxBytes: job.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
     }
     if (targets.some((target) => target.kind === "jump-sheet")) {
-      await writeFile(path.join(outputDir, JUMP_TABLE_FILE), `${JSON.stringify(buildJumpTable(), null, 2)}\n`)
+      await writeFile(path.join(lumiOutputDir, JUMP_TABLE_FILE), `${JSON.stringify(buildJumpTable(), null, 2)}\n`)
+    }
+    if (lanternTargets.some((target) => target.kind === "lantern-sheet")) {
+      await writeFile(path.join(lanternOutputDir, LANTERN_TABLE_FILE), `${JSON.stringify(buildLanternTable(), null, 2)}\n`)
     }
   } finally {
     await browser.close()

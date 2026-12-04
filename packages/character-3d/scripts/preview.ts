@@ -16,7 +16,9 @@ body { background: #161728; color: #c8cae0; font: 14px system-ui; margin: 24px; 
 #sprite { background-repeat: no-repeat; height: 195px; width: 195px; }
 </style>
 <div class="row"><canvas id="model"></canvas><div id="sprite" title="書き出したシート"></div></div>
-<p><select id="pose"></select> <label><input id="spin" type="checkbox"> 回す</label> <button id="jump" type="button">ジャンプ（3D と書き出したシート）</button></p>`
+<p><select id="pose"></select> <label><input id="spin" type="checkbox"> 回す</label> <button id="jump" type="button">ジャンプ（3D と書き出したシート）</button></p>
+<div class="row"><canvas id="lantern"></canvas><div id="lantern-sprite" style="background-repeat:no-repeat;height:240px;width:240px" title="書き出したシート"></div></div>
+<p><button id="open" type="button">蛍籠を開く（3D と書き出したシート）</button></p>`
 
 const main = async () => {
   const html = buildHtml(await bundlePage("preview-page"), BODY)

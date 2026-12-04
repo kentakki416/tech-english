@@ -30,6 +30,7 @@ const createCubicBezier = (x1: number, y1: number, x2: number, y2: number): Easi
 }
 
 export const EASINGS = {
+  back: createCubicBezier(0.34, 1.56, 0.64, 1),
   crouch: createCubicBezier(0.3, 0, 0.6, 1),
   inOut: createCubicBezier(0.42, 0, 0.58, 1),
   outSoft: createCubicBezier(0.2, 0.8, 0.2, 1),
@@ -37,7 +38,7 @@ export const EASINGS = {
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 
 export const interpolateKeyframes = (p: number, frames: ReadonlyArray<readonly [number, readonly [number, number]]>, ease: Easing = EASINGS.inOut): [number, number] => {
   const first = frames[0]

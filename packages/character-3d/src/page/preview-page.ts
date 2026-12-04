@@ -6,6 +6,7 @@ import { createLumi } from "../model/lumi"
 import { LUMI_POSES, type LumiPoseName, type LumiPoseValues } from "../poses"
 import { JUMP_TABLE_FILE } from "../targets"
 
+import { startLanternPreview } from "./lantern-preview"
 import { createStage } from "./stage"
 
 const VIEW_PX = 360
@@ -52,3 +53,4 @@ const startPreview = async () => {
 }
 
 startPreview().catch((error: unknown) => console.error(error))
+startLanternPreview().catch((error: unknown) => console.error(error))
