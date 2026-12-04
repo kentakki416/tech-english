@@ -29,6 +29,14 @@ export const createRadialTexture = (stops: ReadonlyArray<readonly [number, strin
 }
 
 /**
+ * three の版で目印の名前が変わると、置き換えが何もせずに絵だけが変わるので、目印が無ければ止める
+ */
+const replaceShaderChunks = (source: string, replacements: ReadonlyArray<readonly [string, string]>) => replacements.reduce((out, [chunk, replacement]) => {
+  if (!out.includes(chunk)) throw new Error(`シェーダーに ${chunk} が無い`)
+  return out.replace(chunk, replacement)
+}, source)
+
+/**
  * 標準の質感に、お腹の塗り分け（`patch` の向きの側だけ色を替える）・縁の光・提灯の側の照り返し（`glow`）をシェーダーで足す
  */
 export const createSoftMaterial = (color: number, glow: GlowUniforms, { clearcoat = 0.5, patch, rim = 0.28, roughness = 0.45 }: { clearcoat?: number, patch?: BellyPatch, rim?: number, roughness?: number } = {}) => {
@@ -52,21 +60,23 @@ export const createSoftMaterial = (color: number, glow: GlowUniforms, { clearcoa
     shader.uniforms.uGlowDir = glow.direction
     shader.uniforms.uGlowColor = { value: new THREE.Color(LUMI_COLORS.primaryBright) }
     shader.uniforms.uGlow = glow.amount
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vLocalPos;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocalPos = position;")
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>
+    shader.vertexShader = replaceShaderChunks(shader.vertexShader, [
+      ["#include <common>", "#include <common>\nvarying vec3 vLocalPos;"],
+      ["#include <begin_vertex>", "#include <begin_vertex>\nvLocalPos = position;"],
+    ])
+    shader.fragmentShader = replaceShaderChunks(shader.fragmentShader, [
+      ["#include <common>", `#include <common>
 varying vec3 vLocalPos;
 uniform vec3 uPatchDir; uniform vec3 uPatchColor; uniform float uPatchAmt; uniform vec2 uPatchEdge;
-uniform vec3 uRimColor; uniform float uRim; uniform vec3 uGlowDir; uniform vec3 uGlowColor; uniform float uGlow;`)
-      .replace("#include <color_fragment>", `#include <color_fragment>
+uniform vec3 uRimColor; uniform float uRim; uniform vec3 uGlowDir; uniform vec3 uGlowColor; uniform float uGlow;`],
+      ["#include <color_fragment>", `#include <color_fragment>
 float patchM = uPatchAmt * smoothstep(uPatchEdge.x, uPatchEdge.y, dot(normalize(vLocalPos), uPatchDir));
-diffuseColor.rgb = mix(diffuseColor.rgb, uPatchColor, patchM);`)
-      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, uPatchColor, patchM);`],
+      ["#include <emissivemap_fragment>", `#include <emissivemap_fragment>
 float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.2);
 totalEmissiveRadiance += uRimColor * fres * uRim;
-totalEmissiveRadiance += uGlowColor * pow(fres, 0.7) * uGlow * smoothstep(0.05, 0.75, dot(normal, uGlowDir));`)
+totalEmissiveRadiance += uGlowColor * pow(fres, 0.7) * uGlow * smoothstep(0.05, 0.75, dot(normal, uGlowDir));`],
+    ])
   }
   return material
 }
@@ -77,9 +87,11 @@ totalEmissiveRadiance += uGlowColor * pow(fres, 0.7) * uGlow * smoothstep(0.05, 
 export const createWingMaterial = () => {
   const material = new THREE.MeshPhysicalMaterial({ clearcoat: 1, color: LUMI_COLORS.wing, depthWrite: false, opacity: 1, roughness: 0.15, side: THREE.DoubleSide, transparent: true })
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `float wingF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 1.4);
+    shader.fragmentShader = replaceShaderChunks(shader.fragmentShader, [
+      ["#include <opaque_fragment>", `float wingF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 1.4);
 diffuseColor.a *= mix(0.32, 0.9, wingF);
-#include <opaque_fragment>`)
+#include <opaque_fragment>`],
+    ])
   }
   return material
 }

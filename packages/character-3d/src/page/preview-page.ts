@@ -3,7 +3,7 @@ import { STILL_FRAME } from "../frame"
 import { buildJumpFrames, JUMP_DURATION_MS, resolveJumpFrameState } from "../jump-frames"
 import type { JumpTable } from "../jump-table"
 import { createLumi } from "../model/lumi"
-import { LUMI_POSES, type LumiPoseName } from "../poses"
+import { LUMI_POSES, type LumiPoseName, type LumiPoseValues } from "../poses"
 import { JUMP_TABLE_FILE } from "../targets"
 
 import { createStage } from "./stage"
@@ -33,17 +33,16 @@ const startPreview = async () => {
   jumpButton.addEventListener("click", () => {
     jumpStartedAt = performance.now()
   })
+  const resolveSpinningPose = (pose: LumiPoseValues, now: number): LumiPoseValues => (spinToggle.checked ? { ...pose, bodyYaw: ((now % SPIN_PERIOD_MS) / SPIN_PERIOD_MS) * Math.PI * 2 } : pose)
   const draw = (now: number) => {
     const elapsed = jumpStartedAt === null ? null : now - jumpStartedAt
     if (elapsed !== null && elapsed < JUMP_DURATION_MS) {
       const frame = [...frames].reverse().find((f) => f.startMs <= elapsed) ?? frames[0]
       const state = resolveJumpFrameState(frame)
-      lumi.apply({ camera, pose: state.pose, squash: state.squash, wingFlap: state.wingFlap })
+      lumi.apply({ camera, pose: resolveSpinningPose(state.pose, now), squash: state.squash, wingFlap: state.wingFlap })
       sprite.style.backgroundPosition = `${(frame.index / (table.frameCount - 1)) * 100}% 0`
     } else {
-      const pose = LUMI_POSES[select.value as LumiPoseName]
-      const yaw = spinToggle.checked ? ((now % SPIN_PERIOD_MS) / SPIN_PERIOD_MS) * Math.PI * 2 : pose.bodyYaw
-      lumi.apply({ camera, pose: { ...pose, bodyYaw: yaw }, squash: [1, 1], wingFlap: 0 })
+      lumi.apply({ camera, pose: resolveSpinningPose(LUMI_POSES[select.value as LumiPoseName], now), squash: [1, 1], wingFlap: 0 })
       sprite.style.backgroundPosition = "0 0"
     }
     renderer.render(scene, camera)

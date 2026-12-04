@@ -26,9 +26,9 @@ const parseOnlyOption = (args: string[]) => {
   /**
    * `pnpm --filter … export -- --only …` では pnpm が `--` もそのまま渡す
    */
-  const { values } = parseArgs({ args: args.filter((arg) => arg !== "--"), options: { only: { type: "string" } }, strict: true })
+  const { values } = parseArgs({ args: args.filter((arg) => arg !== "--"), options: { only: { multiple: true, type: "string" } }, strict: true })
   if (values.only === undefined) return []
-  const names = values.only.split(",").filter(Boolean)
+  const names = values.only.flatMap((value) => value.split(",")).filter(Boolean)
   if (names.length === 0) throw new Error("--only に書き出す名前が無い")
   return names
 }
@@ -47,13 +47,25 @@ const main = async () => {
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 })
-    page.on("pageerror", (error) => console.error(error))
+    /**
+     * three はシェーダーのコンパイルの失敗を例外にせず console.error に出して部品を描かないだけなので、console の error も失敗として扱う
+     */
+    const pageErrors: string[] = []
+    page.on("pageerror", (error) => pageErrors.push(String(error)))
+    page.on("console", (message) => {
+      if (message.type() === "error") pageErrors.push(message.text())
+    })
+    const assertNoPageErrors = () => {
+      if (pageErrors.length > 0) throw new Error(`書き出しのページでエラーが出た: ${pageErrors.join("\n")}`)
+    }
     await page.setContent(html)
+    assertNoPageErrors()
     const rendererName = await page.evaluate(() => window.lumiExporter.readRendererName())
     if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
     await mkdir(path.join(outputDir, "motion"), { recursive: true })
     for (const target of targets) {
       const { base64, opaqueBottomPx } = await renderTarget(page, target)
+      assertNoPageErrors()
       const buffer = Buffer.from(base64, "base64")
       await writeFile(path.join(outputDir, target.file), buffer)
       results.push({ bytes: buffer.length, file: target.file, maxBytes: target.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
