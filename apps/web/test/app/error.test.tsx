@@ -12,7 +12,7 @@ const renderRootError = () => {
 
 describe("RootError", () => {
   describe("正常系", () => {
-    it("「もう一度読み込む」を押すと、描き直すだけの reset ではなく、データを取り直す unstable_retry を呼ぶ", async () => {
+    it("「もう一度読み込む」を押すと、reset ではなく unstable_retry を呼ぶ", async () => {
       const user = userEvent.setup()
       const { reset, retry } = renderRootError()
 
@@ -22,7 +22,7 @@ describe("RootError", () => {
       expect(reset).not.toHaveBeenCalled()
     })
 
-    it("ボタンの文言は押すと何が起きるかを書き、ナビの無い画面なのでホームへのリンクも出す", () => {
+    it("見出しと「もう一度読み込む」のボタンに加えて、ホームへのリンクを出す", () => {
       renderRootError()
 
       expect(screen.getByRole("heading", { level: 1, name: "ページを読み込めませんでした" })).toBeTruthy()

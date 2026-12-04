@@ -12,7 +12,7 @@ const renderWithNavError = () => {
 
 describe("WithNavError", () => {
   describe("正常系", () => {
-    it("「もう一度読み込む」を押すと、データを取り直す unstable_retry を呼ぶ", async () => {
+    it("「もう一度読み込む」を押すと、reset ではなく unstable_retry を呼ぶ", async () => {
       const user = userEvent.setup()
       const { reset, retry } = renderWithNavError()
 
@@ -22,7 +22,7 @@ describe("WithNavError", () => {
       expect(reset).not.toHaveBeenCalled()
     })
 
-    it("ナビからほかの画面へ移れるので「ホームへ戻る」を置かない（ホームでは押しても同じ URL で何も起きない）", () => {
+    it("ホームへのリンクを出さない", () => {
       renderWithNavError()
 
       expect(screen.getByRole("heading", { level: 1, name: "ページを読み込めませんでした" })).toBeTruthy()
