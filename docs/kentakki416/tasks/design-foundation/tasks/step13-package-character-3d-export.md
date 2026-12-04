@@ -1388,7 +1388,7 @@ const main = async () => {
   } finally {
     await browser.close()
   }
-  console.table(results.map((r) => ({ bottom: r.opaqueBottomPx, file: r.file, kb: (r.bytes / 1024).toFixed(1), max: (r.maxBytes / 1024).toFixed(0), sha256: r.sha256 })))
+  results.forEach((r) => console.warn(`${r.file}\t${(r.bytes / 1024).toFixed(1)}KB / ${(r.maxBytes / 1024).toFixed(0)}KB\tbottom=${r.opaqueBottomPx}\tsha256=${r.sha256}`))
   const over = results.filter((r) => r.bytes > r.maxBytes)
   if (over.length > 0) throw new Error(`大きさの上限を超えた: ${over.map((r) => r.file).join(", ")}`)
 }
