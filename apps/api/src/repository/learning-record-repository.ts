@@ -1,4 +1,4 @@
-import type { QuestionType, XpSourceCounts } from "@repo/domain"
+import type { PathCompletion, QuestionType, XpSourceCounts } from "@repo/domain"
 
 import type { ReadOptions } from "./read-options"
 
@@ -97,6 +97,10 @@ export interface LearningRecordRepository {
    * そのため range の前に初めて解いた問題を range の中で解き直した提出は、解き直しに数える
    */
   countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
+  /**
+   * 順は決めない
+   */
+  findPathCompletions(userId: number): Promise<PathCompletion[]>
   /**
    * 同じ問題のそれより (submitted_at, id) が前の提出が無ければ初めて（countXpActivities と同じ順）。
    * 提出済みでない・他のユーザーの挑戦なら null

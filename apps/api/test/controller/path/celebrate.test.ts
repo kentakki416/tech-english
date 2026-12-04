@@ -1,0 +1,112 @@
+import request from "supertest"
+
+import { ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES } from "@repo/api-schema"
+import { eq, learningPathCompletions } from "@repo/db"
+
+import { PathCelebrateController } from "../../../src/controller/path/celebrate"
+import { PathGetController } from "../../../src/controller/path/get"
+import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
+import { pathRouter } from "../../../src/routes/path-router"
+import { insertWarmupCompletions } from "../../fixture/learning-path"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
+
+const learningPathRepository = new DrizzleLearningPathRepository(testDb)
+
+const app = createTestApp()
+
+app.use(
+  "/api/path",
+  pathRouter({ celebrate: new PathCelebrateController(learningPathRepository), get: new PathGetController(learningPathRepository) }),
+)
+attachUnhandledExceptionHandler(app)
+
+const selectCelebratedAt = async (userId: number) => {
+  const rows = await testDb
+    .select({ celebratedAt: learningPathCompletions.celebratedAt, tileKey: learningPathCompletions.tileKey })
+    .from(learningPathCompletions)
+    .where(eq(learningPathCompletions.userId, userId))
+    .orderBy(learningPathCompletions.id)
+  return Object.fromEntries(rows.map((row) => [row.tileKey, row.celebratedAt]))
+}
+
+beforeEach(async () => {
+  await cleanupTestData()
+})
+
+afterAll(async () => {
+  await cleanupTestData()
+  await disconnectTestDb()
+  await disconnectTestRedis()
+})
+
+describe("POST /api/path/celebrations", () => {
+  describe("正常系", () => {
+    it("204 で送ったマスに演出を見せた時刻が入り、ボードの演出待ちから消える", async () => {
+      const { token, user } = await createTestUser()
+      await insertWarmupCompletions(user.id, 2, new Date("2026-12-04T01:00:00.000Z"))
+
+      const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["warmup.reading-1"] })
+      const board = await request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(204)
+      expect(res.body).toEqual({})
+      expect(await selectCelebratedAt(user.id)).toEqual({ "warmup.reading-1": expect.any(Date), "warmup.vocabulary-1": null })
+      expect(board.body.pending_celebration_tile_keys).toEqual(["warmup.vocabulary-1"])
+    })
+
+    it("冪等: 同じキーを 2 回送っても 204 で、時刻は 1 回目のまま", async () => {
+      const { token, user } = await createTestUser()
+      await insertWarmupCompletions(user.id, 1, new Date("2026-12-04T01:00:00.000Z"))
+      await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["warmup.reading-1"] })
+      const first = await selectCelebratedAt(user.id)
+
+      const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["warmup.reading-1"] })
+
+      expect(res.status).toBe(204)
+      expect(await selectCelebratedAt(user.id)).toEqual(first)
+    })
+
+    it(`知らないキー・埋まっていないキーが混じっていても 204 で、ほかのユーザーのマスは変えない（キーは ${ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES} 個まで。境界値）`, async () => {
+      const { token, user } = await createTestUser()
+      const other = await createTestUser()
+      await insertWarmupCompletions(user.id, 1, new Date("2026-12-04T01:00:00.000Z"))
+      await insertWarmupCompletions(other.user.id, 1, new Date("2026-12-04T01:00:00.000Z"))
+      const tileKeys = [
+        "warmup.reading-1",
+        "warmup.reading-2",
+        ...Array.from({ length: ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES - 2 }, (_, index) => `unknown.tile-${index}`),
+      ]
+
+      const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: tileKeys })
+
+      expect(res.status).toBe(204)
+      expect(await selectCelebratedAt(user.id)).toEqual({ "warmup.reading-1": expect.any(Date) })
+      expect(await selectCelebratedAt(other.user.id)).toEqual({ "warmup.reading-1": null })
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([
+      ["空の配列", { tile_keys: [] }],
+      [`${ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES + 1} 個`, { tile_keys: Array.from({ length: ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES + 1 }, (_, index) => `k-${index}`) }],
+      ["文字列でない", { tile_keys: [1] }],
+      ["空文字", { tile_keys: [""] }],
+      ["tile_keys の欠落", {}],
+    ])("%s は 400 で、何も変えない", async (_label, body) => {
+      const { token, user } = await createTestUser()
+      await insertWarmupCompletions(user.id, 1, new Date("2026-12-04T01:00:00.000Z"))
+
+      const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send(body)
+
+      expect(res.status).toBe(400)
+      expect(await selectCelebratedAt(user.id)).toEqual({ "warmup.reading-1": null })
+    })
+
+    it("トークンが無ければ 401", async () => {
+      const res = await request(app).post("/api/path/celebrations").send({ tile_keys: ["warmup.reading-1"] })
+
+      expect(res.status).toBe(401)
+    })
+  })
+})

@@ -4,6 +4,7 @@ import {
   authAccounts,
   eq,
   inArray,
+  learningPathCompletions,
   passageGlossaryEntries,
   passages,
   questions,
@@ -225,6 +226,20 @@ export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
       })
     },
     tableName: "vocabulary_reviews",
+  },
+  {
+    countRows: async (userId) => testDb.$count(learningPathCompletions, eq(learningPathCompletions.userId, userId)),
+    seed: async (userId) => {
+      const { attemptId } = await findSeededAttempt(userId)
+      await testDb.insert(learningPathCompletions).values({
+        completedAt: new Date("2026-10-14T03:00:00.000Z"),
+        readingAttemptId: attemptId,
+        tileKey: "warmup.reading-1",
+        tileKind: "reading",
+        userId,
+      })
+    },
+    tableName: "learning_path_completions",
   },
   {
     countRows: async (userId) => testDb.$count(userSubscriptions, eq(userSubscriptions.userId, userId)),

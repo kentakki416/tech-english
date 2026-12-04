@@ -10,6 +10,12 @@ export { ATTEMPT_EXPIRY_SECONDS, ATTEMPT_STATUSES, WORD_LOOKUP_SOURCES } from ".
 export { AUDIO_STATUSES } from "./const/audio"
 export { GOAL_METRICS, GOAL_TEXT_MAX_LENGTH } from "./const/goal"
 export { MAX_SERIAL_ID } from "./const/id"
+export {
+  LEARNING_PATH_UNITS,
+  PATH_TILE_KINDS,
+  PATH_TILE_STATES,
+  VOCABULARY_TILE_REVIEW_COUNT,
+} from "./const/learning-path"
 export { MEMBERSHIP_TIERS } from "./const/membership-tier"
 export {
   CHUNK_REJECT_REASONS,
@@ -59,6 +65,13 @@ export { isAudioStatus } from "./rules/audio"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
 export {
+  findUnitCompletedByTile,
+  listCompletedUnits,
+  resolvePathProgress,
+  shouldAutoCompleteTile,
+  shouldCompleteTile,
+} from "./rules/learning-path"
+export {
   addDaysToDate,
   calculateStreak,
   convertStudySecondsToLevel,
@@ -102,6 +115,17 @@ export type {
 export type { AudioStatus, AudioWordTiming, PassageAudio, PassageAudioManifest, PassageAudioPart, WordAudio } from "./types/audio"
 export type { AuthAccount, AuthAccountWithUser } from "./types/auth-account"
 export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
+export type {
+  PathActivityFacts,
+  PathCompletion,
+  PathProgress,
+  PathTileDefinition,
+  PathTileKind,
+  PathTileProgress,
+  PathTileState,
+  PathUnitDefinition,
+  PathUnitProgress,
+} from "./types/learning-path"
 export type { MembershipTier } from "./types/membership-tier"
 export type { Memo } from "./types/memo"
 export type { ChunkRejectReason, Passage, PassageBlock, PassageBlockType, PassageDifficulty, PassageStatus } from "./types/passage"

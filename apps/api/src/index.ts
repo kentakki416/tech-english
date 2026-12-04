@@ -71,6 +71,8 @@ import { MemoUpdateController } from "./controller/memo/update"
 import { PassageDetailController } from "./controller/passage/detail"
 import { PassageListController } from "./controller/passage/list"
 import { PassageRandomController } from "./controller/passage/random"
+import { PathCelebrateController } from "./controller/path/celebrate"
+import { PathGetController } from "./controller/path/get"
 import { UserAttemptsController } from "./controller/user/attempts"
 import { UserCalendarController } from "./controller/user/calendar"
 import { UserDeleteController } from "./controller/user/delete"
@@ -98,6 +100,7 @@ import {
   DrizzleAuthAccountRepository,
   DrizzleDatabaseHealthRepository,
   DrizzleDictionaryRepository,
+  DrizzleLearningPathRepository,
   DrizzleLearningRecordRepository,
   DrizzleMemoRepository,
   DrizzlePassageAudioRepository,
@@ -125,6 +128,7 @@ import { healthRouter } from "./routes/health-router"
 import { mediaRouter } from "./routes/media-router"
 import { memoRouter } from "./routes/memo-router"
 import { passageRouter } from "./routes/passage-router"
+import { pathRouter } from "./routes/path-router"
 import { userRouter } from "./routes/user-router"
 import { vocabularyRouter } from "./routes/vocabulary-router"
 
@@ -154,6 +158,7 @@ const readingAttemptRepository = new DrizzleReadingAttemptRepository(db)
 const passageAudioRepository = new DrizzlePassageAudioRepository(db)
 const dictionaryRepository = new DrizzleDictionaryRepository(db)
 const learningRecordRepository = new DrizzleLearningRecordRepository(db)
+const learningPathRepository = new DrizzleLearningPathRepository(db)
 const userGoalRepository = new DrizzleUserGoalRepository(db)
 const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(db)
 const reminderSettingRepository = new DrizzleReminderSettingRepository(db)
@@ -333,6 +338,7 @@ const passageRandomController = new PassageRandomController(passageRepository, r
 
 const attemptAudioController = new AttemptAudioController(passageAudioRepository, readingAttemptRepository, audioPublicUrlBase)
 const attemptDetailController = new AttemptDetailController(
+  learningPathRepository,
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,
@@ -340,16 +346,22 @@ const attemptDetailController = new AttemptDetailController(
 )
 const attemptStartController = new AttemptStartController(passageRepository, readingAttemptRepository, userRepository)
 const attemptSubmitController = new AttemptSubmitController(
+  learningPathRepository,
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,
   transactionRunner,
   userRepository,
+  vocabularyRepository,
 )
+
+const pathCelebrateController = new PathCelebrateController(learningPathRepository)
+const pathGetController = new PathGetController(learningPathRepository)
 
 const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
 
 const vocabularyReviewController = new VocabularyReviewController(
+  learningPathRepository,
   learningRecordRepository,
   transactionRunner,
   userRepository,
@@ -528,6 +540,13 @@ app.use(
     audio: attemptAudioController,
     detail: attemptDetailController,
     submit: attemptSubmitController,
+  })
+)
+app.use(
+  "/api/path",
+  pathRouter({
+    celebrate: pathCelebrateController,
+    get: pathGetController,
   })
 )
 app.use(
