@@ -8,6 +8,7 @@ import { getPassagePathParamSchema, type GetPassageResponse } from "@repo/api-sc
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { DifficultyMeter } from "@/components/features/passage/DifficultyMeter"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
+import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { StartAttemptForm } from "@/components/features/passage/StartAttemptForm"
 import { passageApi } from "@/features/passage/passage.api"
@@ -102,7 +103,16 @@ export default async function PassageStartPage({ params }: Props) {
           * 題名が長いと説明の div が画面の下の方から始まるので、説明の div の中ではなくカードの直下に置き、張り付く範囲をカード全体にする
           */}
         {(canStart || inProgressAttempt !== null) && (
-          <BottomActionBar className="px-6 pb-6 sm:px-8">
+          <BottomActionBar className={`px-6 pb-6 sm:px-8 ${inProgressAttempt ? "max-sm:pt-2.5" : ""}`}>
+            {inProgressAttempt && (
+              <ResumeSummary
+                attemptId={inProgressAttempt.id}
+                expiresAt={inProgressAttempt.expires_at}
+                questionCount={passage.question_count}
+                serverNow={passage.server_now}
+                timeLimitSeconds={passage.time_limit_seconds}
+              />
+            )}
             <StartAttemptForm action={startAttemptAction.bind(null, passage.id)} isResume={inProgressAttempt !== null} />
           </BottomActionBar>
         )}
