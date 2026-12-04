@@ -1,4 +1,4 @@
-import type { GetUserStatsResponse, PassageListItemResponse } from "@repo/api-schema"
+import type { GetInProgressAttemptsResponse, GetUserStatsResponse } from "@repo/api-schema"
 
 import {
   determineHomeState,
@@ -7,15 +7,13 @@ import {
   summarizeWeeklyGoal,
 } from "@/features/home/home-state"
 
-const buildPassage = (id: number, inProgressAttemptId: number | null): PassageListItemResponse => ({
+const SERVER_NOW = "2026-12-04T03:00:00.000Z"
+
+const buildInProgressAttempt = (id: number, expiresAt: string): GetInProgressAttemptsResponse["attempts"][number] => ({
   id,
-  difficulty: 1,
-  my_status: { attempt_count: 0, best_correct_count: null, in_progress_attempt_id: inProgressAttemptId },
-  question_count: 4,
-  source: { kind: "github", name: "React", tags: ["react"] },
-  time_limit_seconds: 600,
-  title: `Passage ${id}`,
-  word_count: 300,
+  expires_at: expiresAt,
+  passage: { id: id + 100, title: `Passage ${id}` },
+  started_at: new Date(Date.parse(expiresAt) - 24 * 60 * 60 * 1000).toISOString(),
 })
 
 const buildGoal = (overrides: Partial<NonNullable<GetUserStatsResponse["goal"]>>): GetUserStatsResponse["goal"] => ({
@@ -66,9 +64,9 @@ describe("resolveHomePrimaryAction", () => {
       expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label }))
     })
 
-    it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻し、何の続きかを題で示す", (state) => {
-      expect(resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Passage 2" }, state })).toEqual(expect.objectContaining({
-        caption: "「Passage 2」の続きに戻ります",
+    it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻し、何の続きかと期限までの残りを示す", (state) => {
+      expect(resolveHomePrimaryAction({ resumable: { attemptId: 42, remainingMs: 5 * 60 * 60 * 1000, title: "Passage 2" }, state })).toEqual(expect.objectContaining({
+        caption: "「Passage 2」の続きに戻ります。あと 5 時間で期限切れになります。",
         heading: "挑戦中の問題を仕上げましょう",
         href: "/attempts/42",
         label: "挑戦を続ける",
@@ -77,8 +75,8 @@ describe("resolveHomePrimaryAction", () => {
   })
 
   describe("異常系", () => {
-    it("期限の切れた挑戦は一覧の in_progress_attempt_id が null なので、戻さずにおすすめの 1 問にする", () => {
-      const resumable = findResumableAttempt([buildPassage(1, null)])
+    it("期限の切れた挑戦は API が返さないので、挑戦中が無ければおすすめの 1 問にする", () => {
+      const resumable = findResumableAttempt({ attempts: [], server_now: SERVER_NOW })
 
       expect(resolveHomePrimaryAction({ resumable, state: "studying" })).toEqual(expect.objectContaining({ href: "/passages/random", label: "続きから" }))
     })
@@ -116,24 +114,17 @@ describe("summarizeWeeklyGoal", () => {
 
 describe("findResumableAttempt", () => {
   describe("正常系", () => {
-    it("挑戦中の問題が 1 つなら、その挑戦を返す", () => {
-      expect(findResumableAttempt([buildPassage(1, null), buildPassage(2, 42)])).toEqual({ attemptId: 42, title: "Passage 2" })
-    })
-
-    it("挑戦中の問題が 2 つ以上なら、一覧の並びにかかわらず先に期限が切れる（先に始めた・id が一番小さい）挑戦を返す", () => {
-      expect(findResumableAttempt([buildPassage(1, 42), buildPassage(2, null), buildPassage(3, 43)])).toEqual({ attemptId: 42, title: "Passage 1" })
-      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, 42)])).toEqual({ attemptId: 42, title: "Passage 2" })
-    })
-
-    it("先に始めた挑戦の期限が切れる（一覧の in_progress_attempt_id が null になる）と、次に始めた挑戦に移る", () => {
-      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, null)])).toEqual({ attemptId: 43, title: "Passage 1" })
+    it("API が先に期限が切れる順に返す先頭の挑戦を、server_now から測った期限までの残りと一緒に返す", () => {
+      expect(findResumableAttempt({
+        attempts: [buildInProgressAttempt(42, "2026-12-04T05:30:00.000Z"), buildInProgressAttempt(43, "2026-12-04T20:00:00.000Z")],
+        server_now: SERVER_NOW,
+      })).toEqual({ attemptId: 42, remainingMs: 2.5 * 60 * 60 * 1000, title: "Passage 42" })
     })
   })
 
   describe("異常系", () => {
-    it("挑戦中が無い・一覧が空なら null", () => {
-      expect(findResumableAttempt([buildPassage(1, null)])).toBeNull()
-      expect(findResumableAttempt([])).toBeNull()
+    it("挑戦中が無ければ null", () => {
+      expect(findResumableAttempt({ attempts: [], server_now: SERVER_NOW })).toBeNull()
     })
   })
 })

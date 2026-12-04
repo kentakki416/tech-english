@@ -71,7 +71,7 @@ describe("startAttempt", () => {
                 surface: "opt out of",
               },
             ],
-            passage: { id: 1, difficulty: 2, title: "Synchronizing with Effects", wordCount: 60 },
+            passage: { id: 1, difficulty: 2, isPublished: true, title: "Synchronizing with Effects", wordCount: 60 },
             questions: EXPECTED_QUESTIONS,
             serverNow: FIXED_NOW,
             startedAt: FIXED_NOW,
@@ -289,6 +289,16 @@ describe("startAttempt", () => {
       ["rejected"],
     ] as const)("%s の問題で挑戦中が無ければ 404 を返し、挑戦中を作らない", async (status) => {
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent({ status }))
+      readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
+
+      const result = await startAttempt(INPUT, repo)
+
+      expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
+      expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
+    })
+
+    it("状態は公開中でも、公開中なら必ずある列が欠けて isPublished が false の問題で挑戦中が無ければ 404 を返し、挑戦中を作らない", async () => {
+      passageRepository.findAttemptContentById.mockResolvedValue({ ...buildAttemptContent({ publishedAt: null }), isPublished: false })
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
 
       const result = await startAttempt(INPUT, repo)

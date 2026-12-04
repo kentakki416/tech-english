@@ -107,7 +107,7 @@ describe("GET /api/attempt/:id", () => {
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
         id: attempt.id,
-        passage: { id: passage.id, difficulty: 2, title: "Synchronizing with Effects", word_count: 60 },
+        passage: { id: passage.id, difficulty: 2, is_published: true, title: "Synchronizing with Effects", word_count: 60 },
         started_at: startedAt.toISOString(),
         status: "expired",
       })
@@ -254,7 +254,7 @@ describe("GET /api/attempt/:id", () => {
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
         id: attempt.id,
-        passage: { id: passage.id, difficulty: 2, title: "Synchronizing with Effects", word_count: 60 },
+        passage: { id: passage.id, difficulty: 2, is_published: true, title: "Synchronizing with Effects", word_count: 60 },
         started_at: "2026-10-01T00:00:00.000Z",
         status: "expired",
       })

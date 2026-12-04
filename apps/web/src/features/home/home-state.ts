@@ -1,4 +1,6 @@
-import type { GetUserStatsResponse, PassageListItemResponse } from "@repo/api-schema"
+import type { GetInProgressAttemptsResponse, GetUserStatsResponse } from "@repo/api-schema"
+
+import { describeAttemptExpiry } from "@/features/attempt/attempt-expiry"
 
 export type HomeState = "finished_today" | "first_time" | "studying"
 
@@ -17,14 +19,9 @@ export type WeeklyGoalSummary = {
 
 export type ResumableAttempt = {
   attemptId: number
+  remainingMs: number
   title: string
 }
-
-/**
- * 挑戦中の挑戦を返す API が無いので、一覧の 1 ページ目（API の上限の 50 件）から探す。一覧は公開中の問題だけを返すので、
- * 公開中の問題が 50 件を超えたときの古い問題と、非公開に戻された問題の挑戦は見つからない
- */
-export const RESUMABLE_SCAN_LIMIT = 50
 
 /**
  * 3 つの状態では行き先を変えない。状態で変えると、学習パスの現在地のマスに置き換えるときに分岐が残るため
@@ -76,7 +73,7 @@ export const determineHomeState = ({
 export const resolveHomePrimaryAction = ({ resumable, state }: { resumable: ResumableAttempt | null, state: HomeState }): HomePrimaryAction => {
   if (resumable === null) return HOME_PRIMARY_ACTIONS[state]
   return {
-    caption: `「${resumable.title}」の続きに戻ります`,
+    caption: `「${resumable.title}」の続きに戻ります。${describeAttemptExpiry(resumable.remainingMs)}`,
     heading: "挑戦中の問題を仕上げましょう",
     href: `/attempts/${resumable.attemptId}`,
     label: "挑戦を続ける",
@@ -93,15 +90,15 @@ export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyG
 }
 
 /**
- * 挑戦を始めるときは同じ問題の挑戦中しか確かめないので、挑戦中は問題ごとに 1 つずつ、合わせて 2 つ以上ありうる。
- * そのときは先に期限が切れるものを返し、案内されないまま黙って切れる挑戦を作らない。期限は始めてから 24 時間で、
- * 挑戦の id は始めた順の連番なので、期限内の挑戦中（`in_progress_attempt_id`）のうち id が一番小さいものになる
+ * 挑戦中は問題ごとに 1 つずつ、合わせて 2 つ以上ありうる。案内されないまま黙って切れる挑戦を作らないよう、先に期限が切れるものを返す。
+ * API が先に期限が切れる順に返すので先頭になる。残りは端末の時計ではなく API の server_now から測る
  */
-export const findResumableAttempt = (passages: PassageListItemResponse[]): ResumableAttempt | null => {
-  let earliest: ResumableAttempt | null = null
-  for (const passage of passages) {
-    const attemptId = passage.my_status.in_progress_attempt_id
-    if (attemptId !== null && (earliest === null || attemptId < earliest.attemptId)) earliest = { attemptId, title: passage.title }
+export const findResumableAttempt = (response: GetInProgressAttemptsResponse): ResumableAttempt | null => {
+  const [first] = response.attempts
+  if (!first) return null
+  return {
+    attemptId: first.id,
+    remainingMs: Date.parse(first.expires_at) - Date.parse(response.server_now),
+    title: first.passage.title,
   }
-  return earliest
 }

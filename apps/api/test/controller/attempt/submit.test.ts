@@ -179,7 +179,7 @@ describe("POST /api/attempt/:id/submit", () => {
         })),
         is_overtime: false,
         listened_block_count: 3,
-        passage: { id: passage.id, difficulty: 2, title: "Synchronizing with Effects", word_count: 60 },
+        passage: { id: passage.id, difficulty: 2, is_published: true, title: "Synchronizing with Effects", word_count: 60 },
         question_count: 3,
         questions: questions.map((question, index) => ({
           id: question.id,

@@ -10,11 +10,13 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   lt,
   lte,
   notExists,
   or,
   passageGlossaryEntries,
+  passages,
   readingAttempts,
   type SQL,
   sql,
@@ -23,6 +25,7 @@ import type { AttemptAnswer, AttemptWordLookup, ReadingAttempt } from "@repo/dom
 
 import type { ReadOptions } from "../read-options"
 import type {
+  AliveInProgressAttempt,
   CreateReadingAttemptInput,
   InsertAttemptAnswerInput,
   InsertAttemptWordLookupInput,
@@ -211,6 +214,29 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         ),
       )
     return row ? convertReadingAttemptRowToDomain(row) : null
+  }
+
+  public async findAliveInProgressByUser(userId: number, aliveSince: Date): Promise<AliveInProgressAttempt[]> {
+    return this._db
+      .select({
+        id: readingAttempts.id,
+        passageId: readingAttempts.passageId,
+        passageTitle: passages.title,
+        startedAt: readingAttempts.startedAt,
+      })
+      .from(readingAttempts)
+      .innerJoin(passages, eq(passages.id, readingAttempts.passageId))
+      .where(
+        and(
+          eq(readingAttempts.userId, userId),
+          buildAliveInProgressCondition(aliveSince),
+          /**
+           * 挑戦の取得は難易度の無い問題で throw するので、再開しても解答の画面を開けない挑戦は返さない
+           */
+          isNotNull(passages.difficulty),
+        ),
+      )
+      .orderBy(asc(readingAttempts.startedAt), asc(readingAttempts.id))
   }
 
   public async findAnswersByAttemptId(attemptId: number, options?: ReadOptions): Promise<AttemptAnswer[]> {

@@ -55,7 +55,7 @@ const PRIMARY_READ: ReadOptions = { fromPrimary: true }
  */
 export type WordLookupInput = Pick<AttemptWordLookup, "glossaryEntryId" | "lemma" | "source" | "surface">
 
-export type AttemptPassageView = Pick<Passage, "id" | "title" | "wordCount"> & { difficulty: PassageDifficulty }
+export type AttemptPassageView = Pick<Passage, "id" | "title" | "wordCount"> & { difficulty: PassageDifficulty; isPublished: boolean }
 
 /**
  * paragraphNumber は heading と code が null、segments は code のブロックが空
@@ -178,12 +178,12 @@ export type AttemptAudioView =
   | { status: "failed" | "pending" }
   | { blocks: { blockIndex: number; parts: AttemptAudioPartView[] }[]; status: "ready" }
 
-const buildPassageView = (passage: Passage): AttemptPassageView => {
+const buildPassageView = ({ isPublished, passage }: AttemptContent): AttemptPassageView => {
   /**
    * 挑戦がある問題は一度公開されているので難易度を必ず持つ（公開の条件。非公開に戻しても消えない）
    */
   if (passage.difficulty === null) throw new Error(`Passage with an attempt has no difficulty: id=${passage.id}`)
-  return { id: passage.id, difficulty: passage.difficulty, title: passage.title, wordCount: passage.wordCount }
+  return { id: passage.id, difficulty: passage.difficulty, isPublished, title: passage.title, wordCount: passage.wordCount }
 }
 
 /**
@@ -252,7 +252,7 @@ const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, n
     blocks: buildBlockViews(blocks, segmentPassage(blocks, glossary)),
     expiresAt: calculateExpiresAt(attempt.startedAt),
     glossary: buildGlossaryViews(glossary),
-    passage: buildPassageView(content.passage),
+    passage: buildPassageView(content),
     questions: content.questions.map(buildQuestionView),
     serverNow: now,
     startedAt: attempt.startedAt,
@@ -322,7 +322,7 @@ const buildSubmittedView = (
     glossary: buildGlossaryViews(content.glossary),
     isOvertime,
     listenedBlockCount: attempt.listenedBlockCount,
-    passage: buildPassageView(content.passage),
+    passage: buildPassageView(content),
     questionCount,
     questions: content.questions.map((question) => {
       const answer = answerByQuestionId.get(question.id)
@@ -368,10 +368,34 @@ const loadSubmittedView = async (
 
 const buildExpiredView = (attempt: ReadingAttempt, content: AttemptContent): ExpiredAttemptView => ({
   id: attempt.id,
-  passage: buildPassageView(content.passage),
+  passage: buildPassageView(content),
   startedAt: attempt.startedAt,
   status: "expired",
 })
+
+export type InProgressAttemptListView = {
+  attempts: { id: number; expiresAt: Date; passage: { id: number; title: string }; startedAt: Date }[]
+  serverNow: Date
+}
+
+/**
+ * 期限内かは started_at で判定するので、期限の過ぎた行を expired に書き換えなくても結果は変わらない。読むだけにする
+ */
+export const listInProgressAttempts = async (
+  input: { now: Date; userId: number },
+  repo: { readingAttemptRepository: ReadingAttemptRepository },
+): Promise<Result<InProgressAttemptListView>> => {
+  const attempts = await repo.readingAttemptRepository.findAliveInProgressByUser(input.userId, calculateAliveSince(input.now))
+  return ok({
+    attempts: attempts.map((attempt) => ({
+      id: attempt.id,
+      expiresAt: calculateExpiresAt(attempt.startedAt),
+      passage: { id: attempt.passageId, title: attempt.passageTitle },
+      startedAt: attempt.startedAt,
+    })),
+    serverNow: input.now,
+  })
+}
 
 /**
  * そのユーザーの期限切れの挑戦中を expired にしてから、期限内の挑戦中があればそれを返し（isCreated: false）、
@@ -406,7 +430,7 @@ export const startAttempt = async (
   if (existing) return ok({ isCreated: false, view: buildInProgressView(existing, content, input.now) })
 
   const { passage } = content
-  if (passage.status !== "published") {
+  if (!content.isPublished) {
     logger.debug("AttemptService: Passage is not published", { passageId: input.passageId, status: passage.status })
     return err(notFoundError("Passage not found"))
   }
