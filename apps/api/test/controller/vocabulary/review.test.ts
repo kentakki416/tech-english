@@ -1,6 +1,6 @@
 import request from "supertest"
 
-import { vocabularyCards, vocabularyReviews } from "@repo/db"
+import { eq, learningPathCompletions, vocabularyCards, vocabularyReviews } from "@repo/db"
 import { addDaysToDate } from "@repo/domain"
 
 import { UserStatsController } from "../../../src/controller/user/stats"
@@ -8,6 +8,7 @@ import { VocabularyReviewController } from "../../../src/controller/vocabulary/r
 import { VocabularySessionController } from "../../../src/controller/vocabulary/session"
 import { VocabularySummaryController } from "../../../src/controller/vocabulary/summary"
 import { generateAccessToken } from "../../../src/lib/jwt"
+import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageAudioRepository } from "../../../src/repository/drizzle/passage-audio-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
@@ -17,7 +18,14 @@ import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/voc
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
 import { userRouter } from "../../../src/routes/user-router"
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
-import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
+import { insertPathCompletion } from "../../fixture/learning-path"
+import {
+  insertDictionaryEntry,
+  insertReadPassage,
+  insertVocabularyCard,
+  insertVocabularyReview,
+  insertWordLookup,
+} from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -30,7 +38,13 @@ const app = createTestApp()
 app.use(
   "/api/vocabulary",
   vocabularyRouter({
-    review: new VocabularyReviewController(learningRecordRepository, new DrizzleTransactionRunner(testDb), userRepository, vocabularyRepository),
+    review: new VocabularyReviewController(
+      new DrizzleLearningPathRepository(testDb),
+      learningRecordRepository,
+      new DrizzleTransactionRunner(testDb),
+      userRepository,
+      vocabularyRepository,
+    ),
     /**
      * 発音の音声は使わない（AUDIO_PUBLIC_URL_BASE が無いのと同じ）
      */
@@ -57,11 +71,41 @@ attachUnhandledExceptionHandler(app)
  * 今日の最初の学習で保存された 1 枚の答えの報酬（insertReadPassage の挑戦は今日より前の日）
  */
 const FIRST_REVIEW_REWARDS = {
+  path: { completed_tiles: [] },
   streak: { current: 1, is_first_of_day: true },
   xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
 }
 
 const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
+
+const VOCABULARY_TILE = { is_unit_completed: false, key: "warmup.vocabulary-1", title: "単語帳を 1 回", unit_title: "準備運動" }
+
+/**
+ * 読んだ問題（用語集の 3 語が新しい単語になる）と、1 時間前に埋めた準備運動の 1 マス目（現在地が単語のマス）を入れる。
+ * extraLemmas の分だけ、意味のある調べた単語を新しい単語に足す
+ */
+const setupVocabularyTile = async (userId: number, extraLemmas: string[] = []) => {
+  const read = await insertReadPassage(userId, "2026-10-10T03:00:00.000Z")
+  for (const lemma of extraLemmas) {
+    await insertDictionaryEntry(lemma, `${lemma} の意味`)
+    await insertWordLookup(read.attempt, { lemma, source: "dictionary", surface: lemma })
+  }
+  const readingCompletedAt = new Date(Date.now() - 60 * 60 * 1000)
+  await insertPathCompletion(userId, {
+    completedAt: readingCompletedAt,
+    readingAttemptId: read.attempt.id,
+    tileKey: "warmup.reading-1",
+    tileKind: "reading",
+  })
+  return { read, readingCompletedAt }
+}
+
+const selectPathCompletions = async (userId: number) =>
+  testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, userId)).orderBy(learningPathCompletions.id)
+
+const GLOSSARY_LEMMAS = ["stay in sync with", "escape hatch", "opt out of"]
+
+const DICTIONARY_LEMMAS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india"]
 
 const buildBody = (overrides: Record<string, unknown> = {}) => ({
   active_seconds: 8,
@@ -119,7 +163,7 @@ describe("POST /api/vocabulary/review", () => {
       expect(second.status).toBe(200)
       expect(second.body).toEqual({
         ...first.body,
-        rewards: { streak: { current: 1, is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
+        rewards: { path: { completed_tiles: [] }, streak: { current: 1, is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
       })
       expect(stats.body.xp).toMatchObject({ total: 25 + 1 })
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ stage: 1 }])
@@ -172,6 +216,61 @@ describe("POST /api/vocabulary/review", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.rewards).toEqual({ ...FIRST_REVIEW_REWARDS, streak: { current: 1, is_first_of_day: false } })
+    })
+
+    it("現在地が単語のマスで 10 枚答えると、10 枚目のレスポンスにだけ埋まったマスが出て、11 枚目では出ない", async () => {
+      const { token, user } = await createTestUser()
+      await setupVocabularyTile(user.id, DICTIONARY_LEMMAS)
+      const bodies = [...GLOSSARY_LEMMAS, ...DICTIONARY_LEMMAS].slice(0, 11).map((lemma) => buildBody({ lemma }))
+
+      const responses = []
+      for (const body of bodies) {
+        responses.push(await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body))
+      }
+
+      expect(responses.map((res) => res.status)).toEqual(Array(11).fill(200))
+      expect(responses.map((res) => res.body.rewards.path.completed_tiles)).toEqual([...Array(9).fill([]), [VOCABULARY_TILE], []])
+      const [tenthReview] = await testDb
+        .select({ id: vocabularyReviews.id })
+        .from(vocabularyReviews)
+        .where(eq(vocabularyReviews.clientReviewId, bodies[9]?.client_review_id ?? ""))
+      expect(await selectPathCompletions(user.id)).toMatchObject([
+        { tileKey: "warmup.reading-1" },
+        { readingAttemptId: null, tileKey: "warmup.vocabulary-1", tileKind: "vocabulary", vocabularyReviewId: tenthReview?.id },
+      ])
+    })
+
+    it("10 枚に届かなくても、今日の分（新しい単語 3 語）を全部答えた答えで単語のマスを埋める。その答えを再送しても 2 つ目のマスは埋まらない", async () => {
+      const { token, user } = await createTestUser()
+      await setupVocabularyTile(user.id)
+      const bodies = GLOSSARY_LEMMAS.map((lemma) => buildBody({ lemma }))
+
+      const responses = []
+      for (const body of bodies) {
+        responses.push(await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body))
+      }
+      const resent = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(bodies[2])
+
+      expect(responses.map((res) => res.body.rewards.path.completed_tiles)).toEqual([[], [], [VOCABULARY_TILE]])
+      expect(resent.status).toBe(200)
+      expect(resent.body).toEqual(responses[2]?.body)
+      expect((await selectPathCompletions(user.id)).map((row) => row.tileKey)).toEqual(["warmup.reading-1", "warmup.vocabulary-1"])
+    })
+
+    it("単語のマスが現在地になる前に答えた分は数えない（過去の答えでマスを埋めない）", async () => {
+      const { token, user } = await createTestUser()
+      const { readingCompletedAt } = await setupVocabularyTile(user.id, DICTIONARY_LEMMAS)
+      const today = formatToday(user.timezone)
+      for (const lemma of ["kilo", "lima", "mike", "november", "oscar", "papa", "quebec", "romeo", "sierra", "tango"]) {
+        const card = await insertVocabularyCard(user.id, { dueDate: addDaysToDate(today, 3), lemma })
+        await insertVocabularyReview(user.id, card.id, { createdAt: new Date(readingCompletedAt.getTime() - 1000), studyDate: today })
+      }
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards.path).toEqual({ completed_tiles: [] })
+      expect((await selectPathCompletions(user.id)).map((row) => row.tileKey)).toEqual(["warmup.reading-1"])
     })
 
     it("見ていた秒数 999 は 200 で、60 秒で保存する", async () => {

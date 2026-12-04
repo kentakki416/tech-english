@@ -6,11 +6,13 @@ import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
 import {
+  LearningPathRepository,
   LearningRecordRepository,
   PassageRepository,
   ReadingAttemptRepository,
   TransactionRunner,
   UserRepository,
+  VocabularyRepository,
 } from "../../repository"
 import * as service from "../../service"
 
@@ -18,11 +20,13 @@ import { convertSubmittedAttemptToResponse } from "./mapper"
 
 export class AttemptSubmitController {
   constructor(
+    private _learningPathRepository: LearningPathRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _passageRepository: PassageRepository,
     private _readingAttemptRepository: ReadingAttemptRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _vocabularyRepository: VocabularyRepository,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
@@ -51,10 +55,12 @@ export class AttemptSubmitController {
         })),
       },
       {
+        learningPathRepository: this._learningPathRepository,
         passageRepository: this._passageRepository,
         readingAttemptRepository: this._readingAttemptRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
+        vocabularyRepository: this._vocabularyRepository,
       },
     )
 
@@ -65,7 +71,11 @@ export class AttemptSubmitController {
     const rewards = await service.learningActivity.getLearningActivityRewards(
       req.userId!,
       { attemptId: result.value.id, kind: "reading_submission" },
-      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      {
+        learningPathRepository: this._learningPathRepository,
+        learningRecordRepository: this._learningRecordRepository,
+        userRepository: this._userRepository,
+      },
       { now },
     )
     if (!rewards.ok) {

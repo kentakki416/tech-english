@@ -15,6 +15,7 @@ import { buildVocabularyCard, type VocabularyCardView } from "../lib/build-vocab
 import { buildAudioUrl, resolveAudioStatus } from "../lib/passage-audio"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
+  LearningPathRepository,
   PassageAudioRepository,
   PassageAudioWithPassage,
   TransactionRunner,
@@ -23,6 +24,8 @@ import type {
   VocabularyRepository,
   WordAudioRepository,
 } from "../repository"
+
+import { recordLearningActivity } from "./learning-activity-service"
 
 /**
  * wordUrl は見出し語の mp3、sentence は元の問題の読み上げの音声の 1 文の区間。
@@ -144,7 +147,12 @@ const convertCardToReviewResult = (card: VocabularyCard): VocabularyReviewResult
 export const reviewVocabularyCard = async (
   userId: number,
   input: { activeSeconds: number; clientReviewId: string; grade: VocabularyGrade; lemma: string },
-  repo: { transactionRunner: TransactionRunner; userRepository: UserRepository; vocabularyRepository: VocabularyRepository },
+  repo: {
+    learningPathRepository: LearningPathRepository
+    transactionRunner: TransactionRunner
+    userRepository: UserRepository
+    vocabularyRepository: VocabularyRepository
+  },
   deps: { now: Date },
 ): Promise<Result<VocabularyReviewResult>> => {
   const userResult = await findUser(userId, repo)
@@ -186,6 +194,11 @@ export const reviewVocabularyCard = async (
         userId,
       },
       tx,
+    )
+    await recordLearningActivity(
+      { clientReviewId: input.clientReviewId, kind: "vocabulary_review" },
+      { learningPathRepository: repo.learningPathRepository, vocabularyRepository: repo.vocabularyRepository },
+      { now: deps.now, today, tx, userId },
     )
     return ok(convertCardToReviewResult(saved))
   })
