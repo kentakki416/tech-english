@@ -72,12 +72,12 @@ describe("TodayPanel", () => {
       expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
     })
 
-    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、下の文と行で題を示す（同じ行き先のリンクを 2 つ置かない）", () => {
+    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、題は主要ボタンの下の文の 1 か所にだけ出す", () => {
       renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Responding to events" }, state: "studying" }) })
 
       expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
       expect(screen.getByText("「Responding to events」の続きに戻ります")).toBeTruthy()
-      expect(findRowValue("挑戦中の問題").textContent).toBe("Responding to events")
+      expect(screen.getAllByText(/Responding to events/)).toHaveLength(1)
       expect(screen.getAllByRole("link").filter(link => link.getAttribute("href") === "/attempts/42")).toHaveLength(1)
     })
   })
@@ -87,12 +87,6 @@ describe("TodayPanel", () => {
       renderPanel({ vocabularyDueCount: null })
 
       expect(screen.queryByText("今日の単語の復習", { selector: "dt" })).toBeNull()
-    })
-
-    it("挑戦中の問題が無い（または一覧を取れなかった）ときは、その行を出さない", () => {
-      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
-
-      expect(screen.queryByText("挑戦中の問題", { selector: "dt" })).toBeNull()
     })
   })
 })

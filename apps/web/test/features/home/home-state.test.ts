@@ -63,7 +63,7 @@ describe("resolveHomePrimaryAction", () => {
       ["studying", "今日の 1 問を解きましょう", "続きから"],
       ["finished_today", "今日の分は終わりました", "もう 1 問解く"],
     ] as const)("挑戦中の問題が無ければ、%s は見出しと文言を状態ごとに変え、行き先はおすすめの 1 問にする", (state, heading, label) => {
-      expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label, resumingTitle: null }))
+      expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label }))
     })
 
     it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻し、何の続きかを題で示す", (state) => {
@@ -72,7 +72,6 @@ describe("resolveHomePrimaryAction", () => {
         heading: "挑戦中の問題を仕上げましょう",
         href: "/attempts/42",
         label: "挑戦を続ける",
-        resumingTitle: "Passage 2",
       }))
     })
   })
