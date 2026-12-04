@@ -8,6 +8,8 @@ import {
   exists,
   gt,
   inArray,
+  isNotNull,
+  isNull,
   lt,
   notExists,
   notInArray,
@@ -200,6 +202,17 @@ const convertQuestionRowToDomain = (row: QuestionRow): Question => ({
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 })
+
+/**
+ * 状態が公開中でも、公開中なら必ずある列（公開日時・難易度・制限時間）が NULL の行は除く。
+ * DB に CHECK 制約が無く、状態だけを公開中に変えた行が 1 つあると、変換で throw してその行を含む一覧の全体が 500 になるため
+ */
+const buildPublishedPassageCondition = () => and(
+  eq(passages.status, "published"),
+  isNotNull(passages.publishedAt),
+  isNotNull(passages.difficulty),
+  isNotNull(passages.timeLimitSeconds),
+)
 
 /**
  * 公開中なら必ずある列が NULL なら throw する
@@ -400,7 +413,7 @@ export class DrizzlePassageRepository implements PassageRepository {
       .from(passages)
       .innerJoin(sourceDocuments, eq(passages.sourceDocumentId, sourceDocuments.id))
       .innerJoin(sources, eq(sourceDocuments.sourceId, sources.id))
-      .where(and(eq(passages.id, id), eq(passages.status, "published")))
+      .where(and(eq(passages.id, id), buildPublishedPassageCondition()))
     return row ? convertPublishedSummaryRowToDomain(row) : null
   }
 
@@ -430,6 +443,21 @@ export class DrizzlePassageRepository implements PassageRepository {
     return rows.map(convertPublishedSummaryRowToDomain)
   }
 
+  public async findIncompletePublishedIds(limit: number): Promise<number[]> {
+    const rows = await this._db
+      .select({ id: passages.id })
+      .from(passages)
+      .where(
+        and(
+          eq(passages.status, "published"),
+          or(isNull(passages.publishedAt), isNull(passages.difficulty), isNull(passages.timeLimitSeconds)),
+        ),
+      )
+      .orderBy(asc(passages.id))
+      .limit(limit)
+    return rows.map((row) => row.id)
+  }
+
   public async findPublishedTags(): Promise<string[]> {
     /**
      * tags を FROM にするので、タグ 1 行につき 1 回しか出ない（DISTINCT は要らない）
@@ -444,7 +472,7 @@ export class DrizzlePassageRepository implements PassageRepository {
             .from(passages)
             .innerJoin(sourceDocuments, eq(passages.sourceDocumentId, sourceDocuments.id))
             .innerJoin(sourceTags, eq(sourceTags.sourceId, sourceDocuments.sourceId))
-            .where(and(eq(sourceTags.tagId, tags.id), eq(passages.status, "published"))),
+            .where(and(eq(sourceTags.tagId, tags.id), buildPublishedPassageCondition())),
         ),
       )
       .orderBy(sql`lower(${tags.name})`, asc(tags.id))
@@ -609,7 +637,7 @@ export class DrizzlePassageRepository implements PassageRepository {
   private _buildPublishedCondition(filter: PublishedPassageFilter) {
     const { unattemptedByUserId } = filter
     return and(
-      eq(passages.status, "published"),
+      buildPublishedPassageCondition(),
       filter.difficulties.length === 0 ? undefined : inArray(passages.difficulty, filter.difficulties),
       /**
        * ソースにどれかのタグ（名前の完全一致）が付いていれば当てはまる

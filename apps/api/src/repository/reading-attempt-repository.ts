@@ -61,6 +61,8 @@ export type InsertAttemptWordLookupInput = Omit<AttemptWordLookup, "createdAt" |
  */
 export type WordLookupWithMeaning = AttemptWordLookup & { meaningJa: string | null }
 
+export type AliveInProgressAttempt = Pick<ReadingAttempt, "id" | "passageId" | "startedAt"> & { passageTitle: string }
+
 /**
  * 挑戦（reading_attempts）のリポジトリ。期限切れ（開始から 24 時間）の判定は aliveSince で受け取り、
  * 「started_at > aliveSince の in_progress」だけを期限内として扱う（expired への更新は書き込み API の前に expireStale で行う）
@@ -75,6 +77,10 @@ export interface ReadingAttemptRepository {
    */
   expireStale(userId: number, aliveSince: Date): Promise<number>
   findAliveInProgress(userId: number, passageId: number, aliveSince: Date, options?: ReadOptions): Promise<ReadingAttempt | null>
+  /**
+   * そのユーザーの期限内の挑戦中を、問題の状態を問わず started_at → id の昇順（先に期限が切れる順）で返す。難易度の無い問題の挑戦は除く
+   */
+  findAliveInProgressByUser(userId: number, aliveSince: Date): Promise<AliveInProgressAttempt[]>
   /**
    * 挑戦の回答を id の昇順で返す
    */

@@ -253,6 +253,35 @@ export type StartAttemptPathParam = z.infer<typeof startAttemptPathParamSchema>
 export type StartAttemptResponse = z.infer<typeof startAttemptResponseSchema>
 
 // ========================================================
+// GET /api/attempt/in-progress - 自分の期限内の挑戦中の一覧
+// ========================================================
+
+/**
+ * 問題は状態を問わない（非公開に戻された問題の挑戦中も再開できるため）
+ */
+export const inProgressAttemptListItemSchema = z.object({
+  id: z.number().int(),
+  expires_at: z.string(),
+  passage: z.object({
+    id: z.number().int(),
+    title: z.string(),
+  }),
+  started_at: z.string(),
+})
+
+/**
+ * 自分の期限内の挑戦中の一覧のレスポンススキーマ。先に期限が切れる順（started_at → id の昇順）。
+ * 提出前の回答はサーバーが持たないので、回答数は返さない
+ */
+export const getInProgressAttemptsResponseSchema = z.object({
+  attempts: z.array(inProgressAttemptListItemSchema),
+  server_now: z.string(),
+})
+
+export type InProgressAttemptListItem = z.infer<typeof inProgressAttemptListItemSchema>
+export type GetInProgressAttemptsResponse = z.infer<typeof getInProgressAttemptsResponseSchema>
+
+// ========================================================
 // GET /api/attempt/:id - 自分の挑戦の取得
 // ========================================================
 

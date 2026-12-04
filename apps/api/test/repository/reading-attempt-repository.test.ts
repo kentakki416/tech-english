@@ -15,6 +15,7 @@ import {
   insertAttemptUser,
   insertGeneratedPassage,
   insertPassageDocument,
+  insertPassage,
   insertPassageSource,
   insertPublishedPassage,
   insertReadingAttempt,
@@ -310,6 +311,45 @@ describe("ReadingAttemptRepository", () => {
         await insertReadingAttempt(otherPassage.id, { startedAt: at("2026-10-12T10:00:00.000Z"), userId: user.id })
 
         expect(await readingAttemptRepository.findAliveInProgress(user.id, passage.id, ALIVE_SINCE)).toBeNull()
+      })
+    })
+  })
+
+  describe("findAliveInProgressByUser", () => {
+    describe("正常系", () => {
+      it("そのユーザーの期限内の挑戦中を、問題の状態を問わず started_at → id の昇順（先に期限が切れる順）に、問題の題と一緒に返す", async () => {
+        const source = await insertPassageSource()
+        const document = await insertPassageDocument(source.id)
+        const published = await insertPublishedPassage(document.id, { title: "Published passage" })
+        const unpublished = await insertPassage(document.id, { status: "draft", title: "Unpublished passage" })
+        const incomplete = await insertPassage(document.id, { publishedAt: null, status: "published", title: "Incomplete passage" })
+        const user = await insertAttemptUser()
+        const later = await insertReadingAttempt(published.id, { startedAt: at("2026-10-12T10:00:00.000Z"), userId: user.id })
+        const earlier = await insertReadingAttempt(unpublished.id, { startedAt: at("2026-10-12T00:00:00.001Z"), userId: user.id })
+        const sameStart = await insertReadingAttempt(incomplete.id, { startedAt: at("2026-10-12T10:00:00.000Z"), userId: user.id })
+
+        const found = await readingAttemptRepository.findAliveInProgressByUser(user.id, ALIVE_SINCE)
+
+        expect(found).toEqual([
+          { id: earlier.id, passageId: unpublished.id, passageTitle: "Unpublished passage", startedAt: at("2026-10-12T00:00:00.001Z") },
+          { id: later.id, passageId: published.id, passageTitle: "Published passage", startedAt: at("2026-10-12T10:00:00.000Z") },
+          { id: sameStart.id, passageId: incomplete.id, passageTitle: "Incomplete passage", startedAt: at("2026-10-12T10:00:00.000Z") },
+        ])
+      })
+    })
+
+    describe("異常系", () => {
+      it("ちょうど aliveSince に開始した挑戦中・提出済み・期限切れの状態・他人の挑戦中・難易度の無い問題の挑戦中は返さない（境界値）", async () => {
+        const [passage, otherPassage, thirdPassage, fourthPassage] = await insertPublishedPassages(4)
+        const noDifficulty = await insertPassage(passage.sourceDocumentId, { difficulty: null, status: "published" })
+        const user = await insertAttemptUser()
+        await insertReadingAttempt(passage.id, { startedAt: ALIVE_SINCE, userId: user.id })
+        await insertSubmittedAttempt(otherPassage.id, user.id, 3, { startedAt: at("2026-10-12T10:00:00.000Z") })
+        await insertReadingAttempt(thirdPassage.id, { startedAt: at("2026-10-12T10:00:00.000Z"), status: "expired", userId: user.id })
+        await insertReadingAttempt(fourthPassage.id, { startedAt: at("2026-10-12T10:00:00.000Z") })
+        await insertReadingAttempt(noDifficulty.id, { startedAt: at("2026-10-12T10:00:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.findAliveInProgressByUser(user.id, ALIVE_SINCE)).toEqual([])
       })
     })
   })

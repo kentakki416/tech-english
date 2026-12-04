@@ -685,6 +685,51 @@ describe("PassageRepository", () => {
     })
   })
 
+  describe("findIncompletePublishedIds", () => {
+    describe("正常系", () => {
+      it("状態は公開中なのに公開日時・難易度・制限時間のどれかが NULL の問題の id を、id の昇順に limit 件まで返す", async () => {
+        await insertPublishedSet()
+        const source = await insertPassageSource()
+        const document = await insertPassageDocument(source.id)
+        const noPublishedAt = await insertPassage(document.id, { publishedAt: null, status: "published" })
+        const noDifficulty = await insertPublishedPassage(document.id, { difficulty: null })
+        const noTimeLimit = await insertPublishedPassage(document.id, { timeLimitSeconds: null })
+        await insertPassage(document.id, { difficulty: null, status: "draft" })
+
+        expect(await passageRepository.findIncompletePublishedIds(10)).toEqual([noPublishedAt.id, noDifficulty.id, noTimeLimit.id])
+        expect(await passageRepository.findIncompletePublishedIds(2)).toEqual([noPublishedAt.id, noDifficulty.id])
+      })
+    })
+
+    describe("異常系", () => {
+      it("公開中の問題がそろっていれば空配列を返す", async () => {
+        await insertPublishedSet()
+
+        expect(await passageRepository.findIncompletePublishedIds(10)).toEqual([])
+      })
+    })
+  })
+
+  describe("公開中なら必ずある列が NULL の公開中の行", () => {
+    describe("異常系", () => {
+      it("一覧・件数・タグ・詳細・ランダムのどれでも公開中として扱わず、throw しない", async () => {
+        const { go, react, rust } = await insertPublishedSet()
+        const source = await insertPassageSource({ tags: ["incomplete-only"] })
+        const document = await insertPassageDocument(source.id)
+        const incomplete = await insertPassage(document.id, { publishedAt: null, status: "published" })
+        await insertPublishedPassage(document.id, { difficulty: null })
+
+        const page = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 10 })
+
+        expect(page.map((row) => row.passage.id)).toEqual([go.id, rust.id, react.id])
+        expect(await passageRepository.countPublished(NO_FILTER)).toBe(3)
+        expect(await passageRepository.findPublishedTags()).not.toContain("incomplete-only")
+        expect(await passageRepository.findPublishedById(incomplete.id)).toBeNull()
+        expect(await passageRepository.findRandomPublishedId({ ...NO_FILTER, tags: ["incomplete-only"] })).toBeNull()
+      })
+    })
+  })
+
   describe("findPublishedById", () => {
     describe("正常系", () => {
       it("公開中の問題の概要を返す", async () => {

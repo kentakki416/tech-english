@@ -5,6 +5,7 @@ import type {
   AttemptQuestion,
   ExpiredAttempt,
   GetAttemptAudioResponse,
+  GetInProgressAttemptsResponse,
   InProgressAttempt,
   PassageSegmentResponse,
   SubmittedAttempt,
@@ -18,6 +19,7 @@ import type {
   AttemptPassageView,
   AttemptQuestionView,
   ExpiredAttemptView,
+  InProgressAttemptListView,
   InProgressAttemptView,
   SubmittedAttemptView,
 } from "../../service/attempt-service"
@@ -140,6 +142,16 @@ export const convertExpiredAttemptToResponse = (view: ExpiredAttemptView): Expir
   passage: convertAttemptPassageToResponse(view.passage),
   started_at: view.startedAt.toISOString(),
   status: view.status,
+})
+
+export const convertInProgressAttemptListToResponse = (view: InProgressAttemptListView): GetInProgressAttemptsResponse => ({
+  attempts: view.attempts.map((attempt) => ({
+    id: attempt.id,
+    expires_at: attempt.expiresAt.toISOString(),
+    passage: { id: attempt.passage.id, title: attempt.passage.title },
+    started_at: attempt.startedAt.toISOString(),
+  })),
+  server_now: view.serverNow.toISOString(),
 })
 
 export const convertAttemptAudioToResponse = (view: AttemptAudioView): GetAttemptAudioResponse =>

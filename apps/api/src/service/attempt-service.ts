@@ -373,6 +373,30 @@ const buildExpiredView = (attempt: ReadingAttempt, content: AttemptContent): Exp
   status: "expired",
 })
 
+export type InProgressAttemptListView = {
+  attempts: { id: number; expiresAt: Date; passage: { id: number; title: string }; startedAt: Date }[]
+  serverNow: Date
+}
+
+/**
+ * 期限内かは started_at で判定するので、期限の過ぎた行を expired に書き換えなくても結果は変わらない。読むだけにする
+ */
+export const listInProgressAttempts = async (
+  input: { now: Date; userId: number },
+  repo: { readingAttemptRepository: ReadingAttemptRepository },
+): Promise<Result<InProgressAttemptListView>> => {
+  const attempts = await repo.readingAttemptRepository.findAliveInProgressByUser(input.userId, calculateAliveSince(input.now))
+  return ok({
+    attempts: attempts.map((attempt) => ({
+      id: attempt.id,
+      expiresAt: calculateExpiresAt(attempt.startedAt),
+      passage: { id: attempt.passageId, title: attempt.passageTitle },
+      startedAt: attempt.startedAt,
+    })),
+    serverNow: input.now,
+  })
+}
+
 /**
  * そのユーザーの期限切れの挑戦中を expired にしてから、期限内の挑戦中があればそれを返し（isCreated: false）、
  * 無ければ新しく作る（isCreated: true）。新しく始められるのは公開中の問題だけで、非公開に戻された問題でも挑戦中なら再開できる

@@ -187,6 +187,11 @@ export interface PassageRepository {
    */
   findAttemptContentById(passageId: number): Promise<AttemptContent | null>
   /**
+   * 状態は公開中なのに、公開中なら必ずある列（公開日時・難易度・制限時間）のどれかが NULL の問題（公開中として扱わない行）の id を、
+   * id の昇順に limit 件まで返す
+   */
+  findIncompletePublishedIds(limit: number): Promise<number[]>
+  /**
    * 公開中でなければ null
    */
   findPublishedById(id: number): Promise<PublishedPassageSummary | null>
