@@ -4,9 +4,12 @@
 
 調査日は 2026-12-03。「確かめた」は出典のページを開いて読んだもの、「推測」は筆者の見立て。
 
+サイトに載せる文書（利用規約・プライバシーポリシー・特定商取引法に基づく表記・最終確認画面の文面・外部送信の公表）と、広告とステマ規制の運用の決まりの下書きは [legal-drafts/](./legal-drafts/README.md)（2026-12-04）。
+
 ## 目次
 
 - [結論](#結論)
+- [下書きで分かったこと](#下書きで分かったこと)
 - [時期ごとにやること](#時期ごとにやること)
 - [特定商取引法の表記と最終確認画面](#特定商取引法の表記と最終確認画面)
 - [利用規約](#利用規約)
@@ -30,6 +33,24 @@
 | 体験談 | 「TOEIC 270 点 → 800 点」は事実でも、誰でもそうなると受け取られる出し方は優良誤認のおそれ。期間・ほかの教材の併用などの条件を添え、Instagram（事業者のアカウント）での使い方は専門家に確かめる |
 | TOEIC の商標 | 「TOEIC® Listening & Reading Test」のように形容詞として使い、「TOEIC is a registered trademark of ETS. This product is not endorsed or approved by ETS.」の趣旨の表示を出す。**アカウント名・ドメイン・広告のキーワードに TOEIC を使わない**。ETS のロゴは使わない |
 | 英文のライセンス | 今の設計（許可リスト・出典表示・改変の表示・NonCommercial を除く）は収益化を見込んだ作りで、そのまま使える。**「個人の学習用」（`LicenseRef-personal-use`）の英文は公開の環境にも Instagram の素材にも出さない** |
+
+## 下書きで分かったこと
+
+[legal-drafts/](./legal-drafts/README.md) を書くときに調べ直して分かったこと（2026-12-04）。条文は e-Gov の API で取得して読んだ。
+
+| 点 | 中身 | 確かさ | 下書きでの扱い |
+| --- | --- | --- | --- |
+| 外部の決済画面と最終確認画面 | 外部の決済画面へ移るときは、移る前の申し込みの内容の確認画面が「最終確認画面」に当たる | 二次情報（ガイドラインの解説） | tech-english の確認画面で 6 つの事項を全部出す（[checkout-confirmation.md](./legal-drafts/checkout-confirmation.md)）。#2 は引き続き確かめる |
+| サブスクの無料体験の表示 | 無料の期間の後に有料に移る時期と移った後の金額を示す。「無料」「お試し」をことさらに強調しない | 二次情報（同上） | 年額の確認画面の料金の行を「いつ・いくら請求するか」から書く |
+| 返品の制度と役務 | 特商法 15 条の 3（通信販売の申込みの撤回など）は「商品又は特定権利」の売買が対象で、役務は含まない | 条文で確かめた | 「一切返金しない」とせず、返金する場合を並べる |
+| 責任の一部の免除 | 消費者契約法 8 条 3 項：軽過失のときにだけ適用されることを明らかにしていない一部免除の条項は無効 | 条文で確かめた | 利用規約の責任の制限に「故意または重大な過失がないとき（軽過失のとき）」と書く |
+| CC BY と利用規約 | CC BY 4.0 は、受け取る人の利用を制限する追加の条件を付けることを禁じる（2(a)(5)(B)） | 原文で確かめた | 利用規約の転載禁止を英文に掛けない |
+| 個人情報保護法の令和 8 年改正 | 2026-07-17 公布。16 歳未満の本人の同意などを法定代理人に読み替える規定、課徴金。本体の施行は 2028 年の春〜7 月の見込み | 経緯は公式、中身は二次情報 | #17 を足した |
+| 特商法の改正の動き | 2026-09 の中間取りまとめ。2027 年の通常国会に改正案の見込み。最終確認画面の表示の方法、注文完了後のメール、解約のダークパターンの規制 | 二次情報 | 解約を申し込みと同じくらい簡単にし、完了画面と領収書のメールを出す |
+| Stripe の特商法の表記 | 個人事業主は氏名・所在地・電話番号を「請求があったら遅滞なく開示します」で省略できるとしている。題に「特定商取引法に基づく表記」、1 ページにまとめ、トップと決済のページから行けるように | Stripe のサポートのページで確かめた | 住所と電話番号は請求で開示の形。氏名は載せる案 |
+| Stripe Checkout の同意 | `consent_collection.terms_of_service=required` で同意のチェックボックスが出る。文は `custom_text` で 1,200 文字まで | Stripe のドキュメントで確かめた | Checkout でも同意と要点を出す |
+| 外国の事業者のクラウド | 事業者が個人データを取り扱わない契約なら提供に当たらないが、外的環境の把握（事業者の国・サーバーの国・その国の制度を把握して講じた措置）を公表する | 個人情報保護委員会の Q&A 10-25 で確かめた | プライバシーポリシーの安全管理措置に書く |
+| アカウントの削除と Stripe | 今のアカウントの削除は `users` テーブルの行を消すだけ。Stripe をつないだ後にこのままだと、アカウントが消えても請求が続く | コードで確かめた | 決済の step の完了条件に「削除で Stripe のサブスクを即時に解約」を入れる |
 
 ## 時期ごとにやること
 
@@ -80,7 +101,7 @@ flowchart LR
 5. 申し込みの期間（あれば）
 6. 申し込みの撤回・解除（解約の方法と、いつから請求が止まるか）
 
-**Stripe Checkout との関係（専門家に確かめる）**：Checkout の決済の画面は Stripe が作るので、6 つを全部は表示できない可能性が高い（推測）。tech-english の側で Checkout へ移る直前に確認の画面を出し、Checkout にも利用規約への同意と短い説明を入れる案を [engineering-requirements.md](./engineering-requirements.md#stripe-をつなぐときに足すもの) に書いた。この形で法 12 条の 6 を満たすかは確かめる。
+**Stripe Checkout との関係（専門家に確かめる）**：Checkout の決済の画面は Stripe が作るので、6 つを全部は表示できない可能性が高い（推測）。tech-english の側で Checkout へ移る直前に確認の画面を出し、Checkout にも利用規約への同意と短い説明を入れる案を [engineering-requirements.md](./engineering-requirements.md#stripe-をつなぐときに足すもの) に書いた。この形で法 12 条の 6 を満たすかは確かめる。ガイドラインの解説（二次情報）では、外部の決済画面へ移る場合は移る前の確認画面が最終確認画面に当たるとされており、この案と合う（[下書きで分かったこと](#下書きで分かったこと)）。文面の下書きは [checkout-confirmation.md](./legal-drafts/checkout-confirmation.md)。
 
 ## 利用規約
 
@@ -241,8 +262,10 @@ ETS の商標のガイドライン（確かめた）：
 | 14 | ルミの名前と姿、ロゴの商標の調査と出願（区分、ホタルのご当地キャラクターとの重なり）。Canva の素材と AI の出力を含まない形にしてから出す | 弁理士 |
 | 15 | ルミの 3D モデルや演出を外に頼むときの契約（著作権の譲渡〈27 条・28 条の権利を特に書く〉、著作者人格権を行使しないこと、第三者の素材や AI の出力を使ったかの申告と保証） | 弁護士（著作権） |
 | 16 | Spline のランタイム（OSS のライセンスが無い Spline の専有のソフト）でシーンをアプリに組み込んで配るときの条件と、Spline のサーバーからシーンを読む形が外部送信に当たるか（#5 と一緒に） | Spline のサポート、弁護士（個人情報・電気通信） |
+| 17 | 未成年の利用者：13〜17 歳の有料の申し込み（民法 5 条の取り消し）と、令和 8 年改正の個人情報保護法の 16 歳未満の扱い（法定代理人への読み替え。施行の前に、利用規約とプライバシーポリシーの書き方を決める） | 弁護士（個人情報・消費者法） |
+| 18 | 公開記念の期間（全員 Pro 相当。O9）の告知と終わる日の延長、「期間限定」の表示が有利誤認にならないか | 弁護士（景品表示法） |
 
-#12〜#16 は、道具ごとの商用利用の調査（[tool-licenses.md](./tool-licenses.md)、2026-12-04）から足した。
+#12〜#16 は、道具ごとの商用利用の調査（[tool-licenses.md](./tool-licenses.md)、2026-12-04）から足した。#17・#18 は、法務の文書の下書き（[legal-drafts/](./legal-drafts/README.md)、2026-12-04）から足した。下書きの本文には、どの番号に当たるかを〔確認 #N〕で印してある。
 
 ## 出典
 
@@ -265,4 +288,11 @@ ETS の商標のガイドライン（確かめた）：
 | Canva のロゴと商標 | https://www.canva.com/help/trademarks-logo/ | 公式 |
 | 道具ごとの商用利用（LottieFiles・Spline・Blender・Three.js・Canva・画像生成 AI・Remotion・書体） | [tool-licenses.md](./tool-licenses.md#出典) の出典 | このリポジトリ |
 | Instagram の音楽のライブラリと Sound Collection | https://help.instagram.com/ipad-app/402084904469945 | 公式（Meta のヘルプ） |
+| 法令の条文（民法・消費者契約法・特定商取引法・個人情報保護法・電気通信事業法） | https://laws.e-gov.go.jp/law/129AC0000000089 、https://laws.e-gov.go.jp/law/412AC0000000061 、https://laws.e-gov.go.jp/law/351AC0000000057 、https://laws.e-gov.go.jp/law/415AC0000000057 、https://laws.e-gov.go.jp/law/359AC0000000086 | 公式（e-Gov の API で取得して確かめた。2026-12-04） |
+| 最終確認画面のガイドラインの解説 | https://www.businesslawyers.jp/articles/1133 | 二次情報 |
+| 2027 年の特商法の改正の方向 | https://www.businesslawyers.jp/articles/1586 | 二次情報 |
+| 令和 8 年改正個人情報保護法 | https://www.ppc.go.jp/personalinfo/legal/r8kaiseihogohou 、https://www.freee.co.jp/kb/kb-trend/personal-information-kaisei-2026/ | 公式（経緯） / 二次情報（中身） |
+| 外国の事業者のクラウドと外的環境の把握 | https://www.ppc.go.jp/all_faq_index/faq1-q10-25/ 、https://www.ppc.go.jp/all_faq_index/faq1-q12-4/ | 公式 |
+| Stripe の「特定商取引法に基づく表記」の作り方 | https://support.stripe.com/questions/how-to-create-and-display-a-commerce-disclosure-page?locale=ja-JP | 公式 |
+| Stripe Checkout の規約への同意とカスタムテキスト | https://docs.stripe.com/payments/checkout/custom-components?ui=full-page | 公式 |
 | 英文の権利の扱い（既存の設計書） | `docs/kentakki416/tasks/content-collection/README.md` の「使える英文の条件」「出典表示」、`docs/kentakki416/tasks/github-only-collection/README.md` の「個人の学習用のライセンス」 | このリポジトリ |
