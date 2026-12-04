@@ -147,6 +147,18 @@ describe("convertMarkdownToBlocks", () => {
       expect(findErrorCodes(body)).toContain("unsupported_syntax")
     })
 
+    it.each([
+      ["::example のラベル", "::example[ラベル]{#handler-called}"],
+      ["::example の id 以外の属性", "::example{#handler-called .wide}"],
+      ["::figure の id 以外の属性", "::figure{#passive-structure size=\"large\"}"],
+      [":::note のラベル", ":::note[題]{tone=\"tip\"}\n段落\n:::"],
+      [":::note の tone 以外の属性", ":::note{tone=\"tip\" title=\"注意\"}\n段落\n:::"],
+    ])("%s は使えない記法のエラーになる", (_label, body) => {
+      const { issues } = convertBody(body, { examples: [EXAMPLE], figures: [FIGURE] })
+
+      expect(issues.map((issue) => issue.code)).toContain("unsupported_syntax")
+    })
+
     it("使えない記法のエラーの場所に本文の行を付ける", () => {
       expect(convertBody("段落\n\n> 引用").issues).toEqual([
         expect.objectContaining({ code: "unsupported_syntax", where: "passive-voice/01-basics.md:本文3行" }),

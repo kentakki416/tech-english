@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { GRAMMAR_EXAMPLE_SOURCES } from "@repo/domain"
+import { GRAMMAR_EXAMPLE_SOURCES, type GrammarExerciseType } from "@repo/domain"
 
 import type { ContentIssueCode } from "../builder/content-issue"
 
@@ -40,56 +40,71 @@ const hasDuplicates = (values: readonly string[]): boolean => new Set(values).si
 export const findDuplicates = (values: readonly string[]): string[] =>
   values.filter((value, index) => values.indexOf(value) !== index)
 
-export const exerciseSchema = z
-  .discriminatedUnion("type", [
-    z.object({
-      ...exerciseBaseShape,
-      answer: z.number().int().min(0).max(3),
-      choices: z.array(requiredText).length(4),
-      sentence: requiredText,
-      type: z.literal("choice"),
-    }).strict(),
-    z.object({
-      ...exerciseBaseShape,
-      answers: z.array(z.array(z.string().min(1))).min(1),
-      tokens: z.array(z.string().min(1)).min(3),
-      type: z.literal("reorder"),
-    }).strict(),
-    z.object({
-      ...exerciseBaseShape,
-      accepted: z.array(requiredText).min(1),
-      sentence: requiredText,
-      type: z.literal("fill_blank"),
-    }).strict(),
-  ])
-  .superRefine((exercise, ctx) => {
-    switch (exercise.type) {
-    case "choice":
-      if (hasDuplicates(exercise.choices.map(normalizeForComparison))) {
-        addContentIssue(ctx, "choices_duplicated", "choices に重複がある", ["choices"])
-      }
-      return
-    case "reorder":
-      exercise.answers.forEach((answer, index) => {
-        if (!isPermutation(exercise.tokens, answer)) {
-          addContentIssue(ctx, "reorder_answer_not_permutation", `answers[${index}] が tokens の並べ替えになっていない`, ["answers", index])
-        }
-      })
-      if (hasDuplicates(exercise.answers.map((answer) => answer.join(" ")))) {
-        addContentIssue(ctx, "reorder_answers_duplicated", "answers に重複がある", ["answers"])
-      }
-      if (exercise.answers.some((answer) => answer.join(" ") === exercise.tokens.join(" "))) {
-        addContentIssue(ctx, "reorder_tokens_solved", "tokens の並びが最初から正解になっている", ["tokens"])
-      }
-      return
-    case "fill_blank":
-      if (countBlanks(exercise.sentence) !== 1) {
-        addContentIssue(ctx, "fill_blank_blank_count", "sentence の空所 ____ は 1 つ", ["sentence"])
-      }
-      if (hasDuplicates(exercise.accepted.map(normalizeForComparison))) {
-        addContentIssue(ctx, "accepted_duplicated", "accepted がならすと重複する", ["accepted"])
-      }
-    }
-  })
+const choiceExerciseSchema = z.object({
+  ...exerciseBaseShape,
+  answer: z.number().int().min(0).max(3),
+  choices: z.array(requiredText).length(4),
+  sentence: requiredText,
+  type: z.literal("choice" satisfies GrammarExerciseType),
+}).strict()
 
-export type ExerciseInput = z.infer<typeof exerciseSchema>
+const reorderExerciseSchema = z.object({
+  ...exerciseBaseShape,
+  answers: z.array(z.array(z.string().min(1))).min(1),
+  tokens: z.array(z.string().min(1)).min(3),
+  type: z.literal("reorder" satisfies GrammarExerciseType),
+}).strict()
+
+const fillBlankExerciseSchema = z.object({
+  ...exerciseBaseShape,
+  accepted: z.array(requiredText).min(1),
+  sentence: requiredText,
+  type: z.literal("fill_blank" satisfies GrammarExerciseType),
+}).strict()
+
+const exerciseUnionSchema = z.discriminatedUnion("type", [choiceExerciseSchema, reorderExerciseSchema, fillBlankExerciseSchema])
+
+export type ExerciseInput = z.infer<typeof exerciseUnionSchema>
+
+const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => {
+  switch (exercise.type) {
+  case "choice":
+    if (hasDuplicates(exercise.choices.map(normalizeForComparison))) {
+      addContentIssue(ctx, "choices_duplicated", "choices に重複がある", ["choices"])
+    }
+    return
+  case "reorder":
+    exercise.answers.forEach((answer, index) => {
+      if (!isPermutation(exercise.tokens, answer)) {
+        addContentIssue(ctx, "reorder_answer_not_permutation", `answers[${index}] が tokens の並べ替えになっていない`, ["answers", index])
+      }
+    })
+    if (hasDuplicates(exercise.answers.map((answer) => answer.join(" ")))) {
+      addContentIssue(ctx, "reorder_answers_duplicated", "answers に重複がある", ["answers"])
+    }
+    if (exercise.answers.some((answer) => answer.join(" ") === exercise.tokens.join(" "))) {
+      addContentIssue(ctx, "reorder_tokens_solved", "tokens の並びが最初から正解になっている", ["tokens"])
+    }
+    return
+  case "fill_blank":
+    if (countBlanks(exercise.sentence) !== 1) {
+      addContentIssue(ctx, "fill_blank_blank_count", "sentence の空所 ____ は 1 つ", ["sentence"])
+    }
+    if (hasDuplicates(exercise.accepted.map(normalizeForComparison))) {
+      addContentIssue(ctx, "accepted_duplicated", "accepted がならすと重複する", ["accepted"])
+    }
+  }
+}
+
+export const exerciseSchema = exerciseUnionSchema.superRefine(refineExercise)
+
+/**
+ * 章末テストは力を測るので、ヒント（hint_ja）を書けない。書くと知らない項目と同じエラーになる
+ */
+export const testExerciseSchema = z
+  .discriminatedUnion("type", [
+    choiceExerciseSchema.omit({ hint_ja: true }),
+    reorderExerciseSchema.omit({ hint_ja: true }),
+    fillBlankExerciseSchema.omit({ hint_ja: true }),
+  ])
+  .superRefine(refineExercise)

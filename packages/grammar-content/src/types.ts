@@ -1,6 +1,8 @@
 import type {
   GrammarContentStatus,
   GrammarExampleSource,
+  GrammarExerciseType,
+  GrammarFigureKind,
   GrammarFigureRole,
   GrammarLevel,
   GrammarNoteTone,
@@ -27,7 +29,7 @@ export type GrammarCatalogExample = {
 export type GrammarCatalogSentenceDiagram = {
   id: string
   captionJa: string
-  kind: "sentence_diagram"
+  kind: Extract<GrammarFigureKind, "sentence_diagram">
   segments: { labelJa: string, role: GrammarFigureRole, text: string }[]
   sentence: string
 }
@@ -37,7 +39,7 @@ export type GrammarCatalogIllustration = {
   alt: string
   captionJa: string | null
   height: number
-  kind: "illustration"
+  kind: Extract<GrammarFigureKind, "illustration">
   src: string
   width: number
 }
@@ -71,19 +73,19 @@ export type GrammarCatalogChoiceExercise = GrammarCatalogExerciseBase & {
   answer: number
   choices: string[]
   sentence: string
-  type: "choice"
+  type: Extract<GrammarExerciseType, "choice">
 }
 
 export type GrammarCatalogReorderExercise = GrammarCatalogExerciseBase & {
   answers: string[][]
   tokens: string[]
-  type: "reorder"
+  type: Extract<GrammarExerciseType, "reorder">
 }
 
 export type GrammarCatalogFillBlankExercise = GrammarCatalogExerciseBase & {
   accepted: string[]
   sentence: string
-  type: "fill_blank"
+  type: Extract<GrammarExerciseType, "fill_blank">
 }
 
 export type GrammarCatalogExercise = GrammarCatalogChoiceExercise | GrammarCatalogFillBlankExercise | GrammarCatalogReorderExercise

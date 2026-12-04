@@ -44,7 +44,7 @@ export type ContentIssue = {
 export const isContentIssueCode = (value: unknown): value is ContentIssueCode =>
   (CONTENT_ISSUE_CODES as readonly unknown[]).includes(value)
 
-export const createContentError =(code: ContentIssueCode, where: string, message: string): ContentIssue =>
+export const createContentError = (code: ContentIssueCode, where: string, message: string): ContentIssue =>
   ({ code, level: "error", message, where })
 
 export const createContentWarning = (code: ContentIssueCode, where: string, message: string): ContentIssue =>

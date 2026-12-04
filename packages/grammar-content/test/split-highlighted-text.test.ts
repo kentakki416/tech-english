@@ -32,5 +32,9 @@ describe("splitHighlightedText", () => {
         { highlight: false, text: " anywhere else?" },
       ])
     })
+
+    it("[ か ] を含む [[...]] は強調にしない", () => {
+      expect(splitHighlightedText("[[items[0]]] is undefined.")).toEqual([{ highlight: false, text: "[[items[0]]] is undefined." }])
+    })
   })
 })

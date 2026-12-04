@@ -179,6 +179,9 @@ describe("buildGrammarCatalog", () => {
       ["本文で使っていない例文", BASICS, "::example{#variable-used}", "", "reference_unused"],
       ["閉じていない :::note", BASICS, "の意味を取り違える。\n:::", "の意味を取り違える。", "note_unbalanced"],
       ["例文に [[...]] が無い", BASICS, "This callback [[is called]] after", "This callback is called after", "highlight_invalid"],
+      ["例文の [[...]] の中に [ と ] がある", BASICS, "This callback [[is called]] after", "This callback [[is called[0]]] after", "highlight_invalid"],
+      ["例文の ]] と [[ が逆向き", BASICS, "This callback [[is called]] after", "This callback ]]is called[[ after", "highlight_invalid"],
+      ["例文の先頭の [[ が閉じていない", BASICS, "\"[[Is]] this variable", "\"[[Is this variable", "highlight_invalid"],
       ["構文図の区切りが文と合わない", BASICS, "{ text: \"was\", role: be", "{ text: \"is\", role: be", "figure_segments_mismatch"],
       ["構文図の role が一覧に無い", BASICS, "role: agent", "role: actor", "schema_invalid"],
       ["sections の順とファイルの順", CHAPTER, "  - passive-voice.basics\n  - passive-voice.tenses-and-modals\n", "  - passive-voice.tenses-and-modals\n  - passive-voice.basics\n", "section_order_mismatch"],
@@ -251,6 +254,15 @@ describe("buildGrammarCatalog", () => {
       expect(findErrorCodes(files)).toContain("test_exercise_types")
     })
 
+    it("章末テストの設問に hint_ja があればエラーになる", () => {
+      const files = rewriteYaml<TestInput>(readSampleFiles(), TEST, (test) => ({
+        ...test,
+        exercises: test.exercises.map((exercise, index) => (index === 0 ? { ...exercise, hint_ja: "本文の表を見る" } : exercise)),
+      }))
+
+      expect(findErrorCodes(files)).toEqual(["schema_invalid"])
+    })
+
     it("章末テストが 7 問ならエラーになる（境界値）", () => {
       const files = rewriteYaml<TestInput>(readSampleFiles(), TEST, (test) => ({ ...test, exercises: test.exercises.slice(0, 7) }))
 
@@ -274,6 +286,12 @@ describe("buildGrammarCatalog", () => {
       )
 
       expect(findErrorCodes(files)).toContain("section_name_reserved")
+    })
+
+    it.each(["5-extra.md", "05-Extra.md", "05_extra.md", "extra.md"])("章のディレクトリに名前の形が違う %s があればエラーになる", (fileName) => {
+      const files = readSampleFiles().set(`passive-voice/${fileName}`, readSampleFiles().get(PRACTICE) ?? "")
+
+      expect(findErrorCodes(files)).toEqual(["section_order_mismatch"])
     })
 
     it("同じ名前の節のファイルが 2 つあればエラーになる", () => {

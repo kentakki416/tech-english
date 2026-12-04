@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { GRAMMAR_FIGURE_ROLES } from "@repo/domain"
+import { GRAMMAR_FIGURE_ROLES, type GrammarFigureKind } from "@repo/domain"
 
 import { addContentIssue, LOCAL_ID_PATTERN, requiredText } from "./exercise"
 
@@ -13,7 +13,7 @@ export const figureSchema = z
     z.object({
       id: z.string().regex(LOCAL_ID_PATTERN),
       caption_ja: requiredText,
-      kind: z.literal("sentence_diagram"),
+      kind: z.literal("sentence_diagram" satisfies GrammarFigureKind),
       segments: z
         .array(z.object({ label_ja: requiredText, role: z.enum(GRAMMAR_FIGURE_ROLES), text: requiredText }).strict())
         .min(2),
@@ -24,7 +24,7 @@ export const figureSchema = z
       alt: requiredText,
       caption_ja: requiredText.optional(),
       height: z.number().int().positive(),
-      kind: z.literal("illustration"),
+      kind: z.literal("illustration" satisfies GrammarFigureKind),
       src: z.string().regex(ILLUSTRATION_SRC_PATTERN),
       width: z.number().int().positive(),
     }).strict(),

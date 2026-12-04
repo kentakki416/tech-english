@@ -148,14 +148,18 @@ const convertExercise = (input: ExerciseInput): GrammarCatalogExercise => {
 const hasAllExerciseTypes = (exercises: readonly GrammarCatalogExercise[]): boolean =>
   GRAMMAR_EXERCISE_TYPES.every((type) => exercises.some((exercise) => exercise.type === type))
 
-const listSectionFiles = (files: ContentFiles, chapterKey: string): SectionFile[] =>
-  [...files.keys()]
-    .filter((filePath) => filePath.startsWith(`${chapterKey}/`))
-    .flatMap((filePath) => {
+const listSectionFiles = (files: ContentFiles, chapterKey: string): { misnamedPaths: string[], sectionFiles: SectionFile[] } => {
+  const markdownPaths = [...files.keys()]
+    .filter((filePath) => filePath.startsWith(`${chapterKey}/`) && filePath.endsWith(".md") && !filePath.slice(chapterKey.length + 1).includes("/"))
+    .sort((a, b) => (a < b ? -1 : 1))
+  return {
+    misnamedPaths: markdownPaths.filter((filePath) => !SECTION_FILE_PATTERN.test(filePath.slice(chapterKey.length + 1))),
+    sectionFiles: markdownPaths.flatMap((filePath) => {
       const match = SECTION_FILE_PATTERN.exec(filePath.slice(chapterKey.length + 1))
       return match ? [{ name: match[2], path: filePath }] : []
-    })
-    .sort((a, b) => (a.path < b.path ? -1 : 1))
+    }),
+  }
+}
 
 const findCodeWithoutSentenceIssues = (examples: readonly ExampleInput[], where: string): ContentIssue[] =>
   examples
@@ -296,7 +300,10 @@ const buildChapter = ({
   if (!chapter) return null
   if (chapter.key !== chapterKey) issues.push(createContentError("chapter_key_mismatch", where, "key がディレクトリ名と合わない"))
 
-  const sectionFiles = listSectionFiles(files, chapterKey)
+  const { misnamedPaths, sectionFiles } = listSectionFiles(files, chapterKey)
+  misnamedPaths.forEach((filePath) => {
+    issues.push(createContentError("section_order_mismatch", filePath, "節のファイル名が {2 桁の番号}-{英小文字・数字・-}.md の形でなく、sections と照らせない"))
+  })
   const fileKeys = sectionFiles.map((file) => `${chapterKey}.${file.name}`)
   findDuplicates(fileKeys).forEach((key) => issues.push(createContentError("duplicate_key", where, `節のキーが重複: ${key}`)))
   if (fileKeys.join(",") !== chapter.sections.join(",")) {

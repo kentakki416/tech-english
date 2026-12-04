@@ -2,15 +2,19 @@ import { z } from "zod"
 
 import { GRAMMAR_EXAMPLE_SOURCES } from "@repo/domain"
 
+import { splitHighlightedText } from "../markdown/split-highlighted-text"
+
 import { addContentIssue, LOCAL_ID_PATTERN, requiredText } from "./exercise"
 
+const BRACKET_PAIR_PATTERN = /\[\[|\]\]/
+
 const findHighlightProblem = (en: string): string | null => {
-  const openCount = en.split("[[").length - 1
-  const closeCount = en.split("]]").length - 1
-  if (openCount === 0) return "英文に [[...]] が無い"
-  if (openCount !== closeCount) return "[[ と ]] の数が合わない"
-  if (/\[\[[^\]]*\[\[/.test(en)) return "[[ が入れ子になっている"
-  if (/\[\[\s*\]\]/.test(en)) return "[[ ]] の中が空"
+  const segments = splitHighlightedText(en)
+  if (segments.some((segment) => !segment.highlight && BRACKET_PAIR_PATTERN.test(segment.text))) {
+    return "[[ と ]] の対応が取れていない（[[...]] の中に [ と ] は書けない）"
+  }
+  if (!segments.some((segment) => segment.highlight)) return "英文に [[...]] が無い"
+  if (segments.some((segment) => segment.highlight && segment.text.trim() === "")) return "[[ ]] の中が空"
   return null
 }
 

@@ -9,7 +9,7 @@ import {
   PLANS,
 } from "@repo/domain"
 
-import { addContentIssue, exerciseSchema, findDuplicates, requiredText } from "./exercise"
+import { addContentIssue, findDuplicates, requiredText, testExerciseSchema } from "./exercise"
 
 const chapterKeySchema = z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_CHAPTER_KEY_PATTERN)
 
@@ -26,7 +26,7 @@ export const chapterSchema = z
 
 export const testSchema = z
   .object({
-    exercises: z.array(exerciseSchema).min(8).max(10),
+    exercises: z.array(testExerciseSchema).min(8).max(10),
     key: z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_SECTION_KEY_PATTERN),
     minutes: z.number().int().min(5).max(20),
     status: z.enum(GRAMMAR_CONTENT_STATUSES),

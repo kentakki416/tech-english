@@ -89,7 +89,17 @@ const convertTable = (node: Table, context: ConvertContext): GrammarCatalogBlock
 
 const findDirectiveId = (node: ContainerDirective | LeafDirective): string | null => node.attributes?.id ?? null
 
+const hasOnlyAttribute = (node: ContainerDirective | LeafDirective, key: string): boolean =>
+  Object.keys(node.attributes ?? {}).every((attributeKey) => attributeKey === key)
+
 const convertReference = (node: LeafDirective, context: ConvertContext): GrammarCatalogBlock[] => {
+  if (node.name !== "example" && node.name !== "figure") {
+    reportUnsupported(context, node, `::${node.name}`)
+    return []
+  }
+  if (node.children.length > 0 || !hasOnlyAttribute(node, "id")) {
+    reportUnsupported(context, node, `::${node.name} のラベル（[...]）か id 以外の属性`)
+  }
   const id = findDirectiveId(node)
   if (node.name === "example") {
     const example = id ? context.examples.get(id) : undefined
@@ -100,17 +110,13 @@ const convertReference = (node: LeafDirective, context: ConvertContext): Grammar
     context.usedExampleIds.add(id)
     return [{ example, type: "example" }]
   }
-  if (node.name === "figure") {
-    const figure = id ? context.figures.get(id) : undefined
-    if (!figure || !id) {
-      context.issues.push(createContentError("reference_not_found", context.where, `図 ${id ?? "(id なし)"} が frontmatter に無い`))
-      return []
-    }
-    context.usedFigureIds.add(id)
-    return [{ figure, type: "figure" }]
+  const figure = id ? context.figures.get(id) : undefined
+  if (!figure || !id) {
+    context.issues.push(createContentError("reference_not_found", context.where, `図 ${id ?? "(id なし)"} が frontmatter に無い`))
+    return []
   }
-  reportUnsupported(context, node, `::${node.name}`)
-  return []
+  context.usedFigureIds.add(id)
+  return [{ figure, type: "figure" }]
 }
 
 const isNoteTone = (value: string | null | undefined): value is GrammarNoteTone =>
@@ -121,6 +127,14 @@ const convertNote = (node: ContainerDirective, context: ConvertContext): Grammar
   if (node.name !== "note" || !isNoteTone(tone)) {
     reportUnsupported(context, node, `:::${node.name}`)
     return []
+  }
+  const [firstChild] = node.children
+  /**
+   * remark-directive は `:::note[題]` のラベルを、data.directiveLabel の付いた先頭の段落にする
+   */
+  const hasLabel = firstChild?.type === "paragraph" && firstChild.data?.directiveLabel === true
+  if (hasLabel || !hasOnlyAttribute(node, "tone")) {
+    reportUnsupported(context, node, ":::note のラベル（[...]）か tone 以外の属性")
   }
   const blocks = node.children.flatMap((child): GrammarCatalogInlineBlock[] => {
     if (child.type === "paragraph") return [{ runs: convertPhrasing(child.children, context), type: "paragraph" }]
