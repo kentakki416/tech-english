@@ -55,6 +55,16 @@
         "$TURBO_ROOT$/infra/clickhouse/cdc-tables.json"
       ]
     },
+    "@repo/character-3d#test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/web/package.json",
+        "$TURBO_ROOT$/apps/web/public/characters/lumi/**"
+      ]
+    },
     "test:ci": {
       "cache": false,
       "dependsOn": [
