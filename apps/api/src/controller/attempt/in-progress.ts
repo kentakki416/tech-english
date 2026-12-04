@@ -1,0 +1,29 @@
+import { Response } from "express"
+
+import { getInProgressAttemptsResponseSchema } from "@repo/api-schema"
+
+import { parseResponse } from "../../lib/parse-schema"
+import { sendError } from "../../lib/send-error"
+import { AuthRequest } from "../../middleware/auth"
+import { ReadingAttemptRepository } from "../../repository"
+import * as service from "../../service"
+
+import { convertInProgressAttemptListToResponse } from "./mapper"
+
+export class AttemptInProgressListController {
+  constructor(private _readingAttemptRepository: ReadingAttemptRepository) {}
+
+  public async execute(req: AuthRequest, res: Response) {
+    const result = await service.attempt.listInProgressAttempts(
+      { now: new Date(), userId: req.userId! },
+      { readingAttemptRepository: this._readingAttemptRepository },
+    )
+
+    if (!result.ok) {
+      return sendError(req, res, result.error)
+    }
+
+    const response = parseResponse(getInProgressAttemptsResponseSchema, convertInProgressAttemptListToResponse(result.value))
+    return res.status(200).json(response)
+  }
+}

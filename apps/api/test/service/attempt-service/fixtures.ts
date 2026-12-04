@@ -35,14 +35,16 @@ export const createMockUserRepository = () => ({
  */
 export const buildAttemptContent = (overrides: Partial<Passage> = {}): AttemptContent => {
   const glossary = buildGlossaryEntries()
+  const passage = buildPassage({
+    publishedAt: new Date("2026-10-12T03:00:00.000Z"),
+    reviewedAt: new Date("2026-10-12T03:00:00.000Z"),
+    status: "published",
+    ...overrides,
+  })
   return {
     glossary,
-    passage: buildPassage({
-      publishedAt: new Date("2026-10-12T03:00:00.000Z"),
-      reviewedAt: new Date("2026-10-12T03:00:00.000Z"),
-      status: "published",
-      ...overrides,
-    }),
+    isPublished: passage.status === "published",
+    passage,
     questions: buildQuestions(glossary),
     source: {
       branch: "main",
@@ -199,7 +201,7 @@ export const buildExpectedSubmittedView = () => ({
   glossary: EXPECTED_FULL_GLOSSARY,
   isOvertime: false,
   listenedBlockCount: 1,
-  passage: { id: 1, difficulty: 2, title: "Synchronizing with Effects", wordCount: 60 },
+  passage: { id: 1, difficulty: 2, isPublished: true, title: "Synchronizing with Effects", wordCount: 60 },
   questionCount: 3,
   questions: QUESTION_ITEMS.map((item, index) => ({
     ...EXPECTED_QUESTIONS[index],

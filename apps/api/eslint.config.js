@@ -10,7 +10,7 @@ const testOnlyExports = require("@repo/eslint-config/test-only-exports")
 
 module.exports = defineConfig([
   {
-    files: ["src/**/*.ts", "test/**/*.ts"],
+    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
     languageOptions: {
       parser: typescriptParser,
       parserOptions: {

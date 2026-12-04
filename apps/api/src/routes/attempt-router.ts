@@ -2,11 +2,13 @@ import { Router } from "express"
 
 import { AttemptAudioController } from "../controller/attempt/audio"
 import { AttemptDetailController } from "../controller/attempt/detail"
+import { AttemptInProgressListController } from "../controller/attempt/in-progress"
 import { AttemptSubmitController } from "../controller/attempt/submit"
 
 type AttemptRouterControllers = {
   audio?: AttemptAudioController
   detail?: AttemptDetailController
+  inProgress?: AttemptInProgressListController
   submit?: AttemptSubmitController
 }
 
@@ -15,6 +17,14 @@ type AttemptRouterControllers = {
  */
 export const attemptRouter = (controllers: AttemptRouterControllers): Router => {
   const router = Router()
+
+  /**
+   * /:id より前に登録する。後に置くと /:id に一致し、id の検証で 400 になる
+   */
+  if (controllers.inProgress) {
+    const controller = controllers.inProgress
+    router.get("/in-progress", async (req, res) => controller.execute(req, res))
+  }
 
   if (controllers.detail) {
     const controller = controllers.detail

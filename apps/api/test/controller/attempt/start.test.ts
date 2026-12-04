@@ -149,7 +149,7 @@ describe("POST /api/passage/:id/attempt", () => {
             surface: "opt out of",
           },
         ],
-        passage: { id: passage.id, difficulty: 2, title: "Synchronizing with Effects", word_count: 60 },
+        passage: { id: passage.id, difficulty: 2, is_published: true, title: "Synchronizing with Effects", word_count: 60 },
         questions: questionRows.map((question, index) => ({
           id: question.id,
           choices: QUESTION_ITEMS[index]?.choices,
@@ -290,6 +290,21 @@ describe("POST /api/passage/:id/attempt", () => {
       ["rejected"],
     ] as const)("%s の問題で挑戦中が無ければ 404 を返し、挑戦を作らない", async (status) => {
       const { passage } = await insertGeneratedPassage({ status })
+      const { token } = await createTestUser()
+
+      const res = await request(app).post(`/api/passage/${passage.id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(404)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: 404 })
+      expect(await testDb.select().from(readingAttempts)).toEqual([])
+    })
+
+    it.each([
+      ["公開日時", { publishedAt: null }],
+      ["難易度", { difficulty: null }],
+      ["制限時間", { timeLimitSeconds: null }],
+    ] as const)("状態は公開中でも%sが NULL の問題なら、一覧・開始確認と同じく 404 を返し、挑戦を作らない", async (_label, missing) => {
+      const { passage } = await insertGeneratedPassage({ publishedAt: new Date("2026-10-12T03:00:00.000Z"), status: "published", ...missing })
       const { token } = await createTestUser()
 
       const res = await request(app).post(`/api/passage/${passage.id}/attempt`).set("Authorization", `Bearer ${token}`)
