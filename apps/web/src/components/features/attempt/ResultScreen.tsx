@@ -15,6 +15,7 @@ import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
 import { ButtonLink } from "@/components/ui/Button"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
+import { buildRetryHref } from "@/features/attempt/attempt-retry"
 import { formatSeconds } from "@/libs/format"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
@@ -196,7 +197,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   const elapsedSeconds = result.elapsed_seconds
   const timeLimitSeconds = result.time_limit_seconds
   const timeRatio = timeLimitSeconds > 0 ? Math.min(elapsedSeconds / timeLimitSeconds, TIME_BAR_MAX_RATIO) : TIME_BAR_MAX_RATIO
-  const retryHref = `/passages/${result.passage.id}`
+  const retryHref = buildRetryHref(result.passage)
 
   /**
    * PC 幅では本文の列の中で、スマホ幅ではページ全体で、根拠の段落を中央に合わせる（どちらも同じ呼び出しでよい）
@@ -276,7 +277,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
           */}
         <div className="ml-auto hidden items-start gap-2 lg:flex">
           <ButtonLink href="/" size="sm" variant="ghost">ホームへ</ButtonLink>
-          <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>
+          {retryHref !== null && <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>}
           <ButtonLink href="/passages/random" size="sm">次の問題を解く</ButtonLink>
         </div>
       </header>
@@ -305,7 +306,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
             />
           </div>
           {/**
-            * スマホ幅はページの末尾に固定した「もう一度解く」「次の問題を解く」（高さ 69px）の上に 12px あけて止める
+            * スマホ幅はページの末尾に固定したボタンの区画（高さ 69px）の上に 12px あけて止める
             */}
           <div className="pointer-events-none sticky bottom-[81px] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0">
             <div className="pointer-events-auto">
@@ -475,7 +476,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
         * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く
         */}
       <div className="sticky bottom-0 z-10 flex gap-2 border-t border-line bg-surface/95 p-3 backdrop-blur lg:hidden">
-        <ButtonLink className="flex-1" href={retryHref} variant="secondary">もう一度解く</ButtonLink>
+        {retryHref !== null && <ButtonLink className="flex-1" href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
         <ButtonLink className="flex-1" href="/passages/random">次の問題を解く</ButtonLink>
       </div>
     </div>

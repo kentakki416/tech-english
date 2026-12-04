@@ -384,7 +384,7 @@ export class DrizzlePassageRepository implements PassageRepository {
 
   public async findAttemptContentById(passageId: number): Promise<AttemptContent | null> {
     const [row] = await this._db
-      .select({ passage: passages, source: PASSAGE_SOURCE_COLUMNS })
+      .select({ isPublished: sql<boolean>`${buildPublishedPassageCondition()}`, passage: passages, source: PASSAGE_SOURCE_COLUMNS })
       .from(passages)
       .innerJoin(sourceDocuments, eq(passages.sourceDocumentId, sourceDocuments.id))
       .innerJoin(sources, eq(sourceDocuments.sourceId, sources.id))
@@ -401,6 +401,7 @@ export class DrizzlePassageRepository implements PassageRepository {
     ])
     return {
       glossary: glossaryRows.map(convertGlossaryEntryRowToDomain),
+      isPublished: row.isPublished,
       passage: convertPassageRowToDomain(row.passage),
       questions: questionRows.map(convertQuestionRowToDomain),
       source: convertPassageSourceRowToDomain(row.source),

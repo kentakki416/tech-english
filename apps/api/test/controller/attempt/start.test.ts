@@ -149,7 +149,7 @@ describe("POST /api/passage/:id/attempt", () => {
             surface: "opt out of",
           },
         ],
-        passage: { id: passage.id, difficulty: 2, title: "Synchronizing with Effects", word_count: 60 },
+        passage: { id: passage.id, difficulty: 2, is_published: true, title: "Synchronizing with Effects", word_count: 60 },
         questions: questionRows.map((question, index) => ({
           id: question.id,
           choices: QUESTION_ITEMS[index]?.choices,

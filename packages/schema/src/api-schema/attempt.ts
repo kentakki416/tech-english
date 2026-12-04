@@ -93,6 +93,10 @@ export const attemptQuestionSchema = z.object({
 export const attemptPassageSchema = z.object({
   id: z.number().int(),
   difficulty: passageDifficultySchema,
+  /**
+   * 一覧・開始確認で公開中として扱う問題か（非公開に戻された問題と、公開中なら必ずある列が欠けた問題は false）
+   */
+  is_published: z.boolean(),
   title: z.string(),
   word_count: z.number().int(),
 })

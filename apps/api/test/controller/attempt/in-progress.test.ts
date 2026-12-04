@@ -140,9 +140,9 @@ describe("GET /api/attempt/in-progress", () => {
       expect(started.status).toBe(201)
       expect(listed.body.attempts).toEqual([expect.objectContaining({ id: started.body.id, passage: { id: passage.id, title: passage.title } })])
       expect(detail.status).toBe(200)
-      expect(detail.body).toMatchObject({ id: started.body.id, status: "in_progress" })
+      expect(detail.body).toMatchObject({ id: started.body.id, passage: { is_published: false }, status: "in_progress" })
       expect(submitted.status).toBe(200)
-      expect(submitted.body).toMatchObject({ id: started.body.id, status: "submitted" })
+      expect(submitted.body).toMatchObject({ id: started.body.id, passage: { is_published: false }, status: "submitted" })
       expect(afterSubmit.body.attempts).toEqual([])
     })
 

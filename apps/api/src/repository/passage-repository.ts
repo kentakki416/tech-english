@@ -162,7 +162,7 @@ export type PublishedPassageSummary = { passage: PassageOverview; questionCount:
 /**
  * 用語集は blockIndex → startOffset → id の順、設問は orderIndex の順
  */
-export type AttemptContent = { glossary: GlossaryEntry[]; passage: Passage; questions: Question[]; source: PassageSource }
+export type AttemptContent = { glossary: GlossaryEntry[]; isPublished: boolean; passage: Passage; questions: Question[]; source: PassageSource }
 
 export interface PassageRepository {
   /**

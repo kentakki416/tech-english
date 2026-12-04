@@ -30,6 +30,7 @@ import { convertAttributionToResponse } from "../passage/mapper"
 const convertAttemptPassageToResponse = (passage: AttemptPassageView): AttemptPassage => ({
   id: passage.id,
   difficulty: passage.difficulty,
+  is_published: passage.isPublished,
   title: passage.title,
   word_count: passage.wordCount,
 })

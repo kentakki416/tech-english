@@ -716,15 +716,18 @@ describe("PassageRepository", () => {
         const { go, react, rust } = await insertPublishedSet()
         const source = await insertPassageSource({ tags: ["incomplete-only"] })
         const document = await insertPassageDocument(source.id)
-        const incomplete = await insertPassage(document.id, { publishedAt: null, status: "published" })
-        await insertPublishedPassage(document.id, { difficulty: null })
+        const noPublishedAt = await insertPassage(document.id, { publishedAt: null, status: "published" })
+        const noDifficulty = await insertPublishedPassage(document.id, { difficulty: null })
+        const noTimeLimit = await insertPublishedPassage(document.id, { timeLimitSeconds: null })
 
         const page = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 10 })
 
         expect(page.map((row) => row.passage.id)).toEqual([go.id, rust.id, react.id])
         expect(await passageRepository.countPublished(NO_FILTER)).toBe(3)
         expect(await passageRepository.findPublishedTags()).not.toContain("incomplete-only")
-        expect(await passageRepository.findPublishedById(incomplete.id)).toBeNull()
+        expect(await passageRepository.findPublishedById(noPublishedAt.id)).toBeNull()
+        expect(await passageRepository.findPublishedById(noDifficulty.id)).toBeNull()
+        expect(await passageRepository.findPublishedById(noTimeLimit.id)).toBeNull()
         expect(await passageRepository.findRandomPublishedId({ ...NO_FILTER, tags: ["incomplete-only"] })).toBeNull()
       })
     })
@@ -786,7 +789,7 @@ describe("PassageRepository", () => {
 
   describe("findAttemptContentById", () => {
     describe("正常系", () => {
-      it("状態を問わず（下書きでも）問題・出典に使うソースの列・用語集（block_index, start_offset の順）・設問（order_index の順）を返す", async () => {
+      it("状態を問わず（下書きでも）問題・公開中でないこと・出典に使うソースの列・用語集（block_index, start_offset の順）・設問（order_index の順）を返す", async () => {
         const { glossary, passage, questions: questionRows, source } = await insertGeneratedPassage()
         /**
          * id は大きいが位置は前にある用語集と、order_index を最後にした設問で、並びが id の順でないことを確かめる
@@ -810,6 +813,7 @@ describe("PassageRepository", () => {
 
         expect(content).toEqual({
           glossary: await selectGlossary(passage.id),
+          isPublished: false,
           passage: { ...passage, attentionReasons: [], blocks: PASSAGE_BLOCKS },
           questions: await selectQuestions(passage.id),
           source: {
@@ -835,6 +839,18 @@ describe("PassageRepository", () => {
     })
 
     describe("異常系", () => {
+      it.each([
+        ["公開日時", { publishedAt: null }],
+        ["難易度", { difficulty: null }],
+        ["制限時間", { timeLimitSeconds: null }],
+      ] as const)("%sが NULL の公開中の行は、一覧・開始確認と同じく公開中にしない（そろった公開中の行と比べる）", async (_label, missing) => {
+        const { passage: published } = await insertGeneratedPassage({ publishedAt: at("2026-10-12T03:00:00.000Z"), status: "published" })
+        const { passage: incomplete } = await insertGeneratedPassage({ publishedAt: at("2026-10-12T03:00:00.000Z"), status: "published", ...missing })
+
+        expect((await passageRepository.findAttemptContentById(published.id))?.isPublished).toBe(true)
+        expect((await passageRepository.findAttemptContentById(incomplete.id))?.isPublished).toBe(false)
+      })
+
       it("存在しなければ null を返す", async () => {
         expect(await passageRepository.findAttemptContentById(999999)).toBeNull()
       })

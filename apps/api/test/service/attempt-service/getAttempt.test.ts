@@ -21,7 +21,7 @@ const INPUT = { attemptId: 301, now: FIXED_NOW, userId: 7 }
 
 const PRIMARY = { fromPrimary: true }
 
-const EXPECTED_PASSAGE = { id: 1, difficulty: 2, title: "Synchronizing with Effects", wordCount: 60 }
+const EXPECTED_PASSAGE = { id: 1, difficulty: 2, isPublished: true, title: "Synchronizing with Effects", wordCount: 60 }
 
 describe("getAttempt", () => {
   beforeEach(() => {

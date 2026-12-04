@@ -55,7 +55,7 @@ const PRIMARY_READ: ReadOptions = { fromPrimary: true }
  */
 export type WordLookupInput = Pick<AttemptWordLookup, "glossaryEntryId" | "lemma" | "source" | "surface">
 
-export type AttemptPassageView = Pick<Passage, "id" | "title" | "wordCount"> & { difficulty: PassageDifficulty }
+export type AttemptPassageView = Pick<Passage, "id" | "title" | "wordCount"> & { difficulty: PassageDifficulty; isPublished: boolean }
 
 /**
  * paragraphNumber は heading と code が null、segments は code のブロックが空
@@ -178,12 +178,12 @@ export type AttemptAudioView =
   | { status: "failed" | "pending" }
   | { blocks: { blockIndex: number; parts: AttemptAudioPartView[] }[]; status: "ready" }
 
-const buildPassageView = (passage: Passage): AttemptPassageView => {
+const buildPassageView = ({ isPublished, passage }: AttemptContent): AttemptPassageView => {
   /**
    * 挑戦がある問題は一度公開されているので難易度を必ず持つ（公開の条件。非公開に戻しても消えない）
    */
   if (passage.difficulty === null) throw new Error(`Passage with an attempt has no difficulty: id=${passage.id}`)
-  return { id: passage.id, difficulty: passage.difficulty, title: passage.title, wordCount: passage.wordCount }
+  return { id: passage.id, difficulty: passage.difficulty, isPublished, title: passage.title, wordCount: passage.wordCount }
 }
 
 /**
@@ -252,7 +252,7 @@ const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, n
     blocks: buildBlockViews(blocks, segmentPassage(blocks, glossary)),
     expiresAt: calculateExpiresAt(attempt.startedAt),
     glossary: buildGlossaryViews(glossary),
-    passage: buildPassageView(content.passage),
+    passage: buildPassageView(content),
     questions: content.questions.map(buildQuestionView),
     serverNow: now,
     startedAt: attempt.startedAt,
@@ -322,7 +322,7 @@ const buildSubmittedView = (
     glossary: buildGlossaryViews(content.glossary),
     isOvertime,
     listenedBlockCount: attempt.listenedBlockCount,
-    passage: buildPassageView(content.passage),
+    passage: buildPassageView(content),
     questionCount,
     questions: content.questions.map((question) => {
       const answer = answerByQuestionId.get(question.id)
@@ -368,7 +368,7 @@ const loadSubmittedView = async (
 
 const buildExpiredView = (attempt: ReadingAttempt, content: AttemptContent): ExpiredAttemptView => ({
   id: attempt.id,
-  passage: buildPassageView(content.passage),
+  passage: buildPassageView(content),
   startedAt: attempt.startedAt,
   status: "expired",
 })
