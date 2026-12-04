@@ -13,7 +13,7 @@ export type ReviewVocabularyCardActionResult =
 
 /**
  * revalidatePath は呼ばない（1 枚ごとに 1 回分の画面を描き直さないため。
- * トップとマイページは cookie を読む動的な画面なので、開き直せば新しい数になる）
+ * 単語帳のトップとホームは cookie を読む動的な画面なので、開き直せば新しい数になる）
  */
 export const reviewVocabularyCardAction = async (input: ReviewVocabularyCardRequest): Promise<ReviewVocabularyCardActionResult> => {
   const parsed = reviewVocabularyCardRequestSchema.safeParse(input)

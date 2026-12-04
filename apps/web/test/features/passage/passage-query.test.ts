@@ -53,6 +53,11 @@ describe("buildPassageSearchParams", () => {
     it("空の条件は付けない", () => {
       expect(buildPassageSearchParams(EMPTY_PASSAGE_FILTER).toString()).toBe("")
     })
+
+    it("limit は渡したときだけ付ける", () => {
+      expect(buildPassageSearchParams({ ...EMPTY_PASSAGE_FILTER, limit: 50 }).toString()).toBe("limit=50")
+      expect(buildPassageSearchParams({ ...EMPTY_PASSAGE_FILTER, cursor: "abc", limit: 50 }).toString()).toBe("cursor=abc&limit=50")
+    })
   })
 })
 
