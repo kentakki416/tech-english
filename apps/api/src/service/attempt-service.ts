@@ -430,7 +430,7 @@ export const startAttempt = async (
   if (existing) return ok({ isCreated: false, view: buildInProgressView(existing, content, input.now) })
 
   const { passage } = content
-  if (passage.status !== "published") {
+  if (!content.isPublished) {
     logger.debug("AttemptService: Passage is not published", { passageId: input.passageId, status: passage.status })
     return err(notFoundError("Passage not found"))
   }
