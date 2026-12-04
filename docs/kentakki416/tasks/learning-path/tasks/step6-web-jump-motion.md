@@ -1031,7 +1031,7 @@ export function LightBurst({ isPlaying, scale }: { isPlaying: boolean, scale: nu
 
 ### `apps/web/src/components/features/path/FireflyCage.tsx`
 
-step5 の閉じた籠（`closed`）・開いた籠（`opened`）に、開くコマ送り（`opening`）を足す。コマの表は M2-11 が書き出す `firefly-cage-open.json`（`frameCount`・`durationMs`・`frameSize`・`boxScale`・`mouthRatio`）を import する。
+step5 の閉じた籠（`closed`）・開いた籠（`opened`）に、開くコマ送り（`opening`）を足す。コマの表は M2-11 が書き出す `firefly-cage-open.json`（`frameCount`・`durationMs`・`frameSize`・`boxScale`・`mouthRatio`・`sheetMouthRatio`）を import する。光の粒を置く口の高さは、静止画を出しているときは静止画の枠が基準の `mouthRatio`、コマ送りの間はシートの 1 コマの枠が基準の `sheetMouthRatio` を使う（コマ送りの枠は静止画の 1.792 倍なので、`mouthRatio` のままでは口より下に出る。M2-11 の設計書の未決 1、D64 (2)）。
 
 ```tsx
 "use client"
@@ -1118,7 +1118,7 @@ export function FireflyCage({ state }: { state: FireflyCageState }) {
           />
         </div>
       </div>
-      <span className="absolute left-1/2" style={{ top: boxSize * cageOpen.mouthRatio }}>
+      <span className="absolute left-1/2" style={{ top: boxSize * cageOpen.sheetMouthRatio }}>
         <LightBurst isPlaying={isBursting} scale={CAGE_BURST_SCALE} />
       </span>
     </div>
@@ -1869,6 +1869,8 @@ WHERE u.email = 'alice@dev.local' AND t.ord <= :completed_count;
 | **相互レビューのエンジニアとディレクタが、自分でアプリを起動して録画して確かめた**（作者の録画を見るだけでは不可） | PR 本文の「相互レビューの記録」とディレクタの判定 |
 | 終えたマスの塗り替えが、スプライトのコマ 3（160ms）と同時に始まる | 録画 01 のコマ送りの画像 |
 | ユニットの完了で蛍籠が開き、ルミと籠が重ならず、375px でもボードの枠に収まる | 録画 02（375px と 1280px） |
+| 籠の屋根が「外れる」と読める（M2-11 で、屋根は真上に外れて光の中で縮んで消える形にした。ディレクタが判定の録画で見る。読めなければ M2-11 の素材を直す。D64 (5)） | 録画 02 のコマ送りの画像（屋根が台から離れるコマ・消えるコマ） |
+| 光の粒が、コマ送りの間も籠の口から出る（`sheetMouthRatio`。D64 (2)） | 録画 02 のコマ送りの画像 |
 | 1.5 秒以内に終わる（ユニットの完了は 2 秒以内）。押すと最後の状態まで飛ぶ | 録画の長さ（1 マスの跳び）と D3 の「飛ばす」。2〜3 マスをまとめて進んだときは 1 マスずつ跳ぶ（README の仕様）ことを PR に書く |
 | ページを開き直しても、別のブラウザで開いても 2 回目は出ない | D3 の「一度だけ」 |
 | 演出中にフレームが大きく落ちない（50ms を超える長いタスクが無い） | Performance の記録 06（D7） |
