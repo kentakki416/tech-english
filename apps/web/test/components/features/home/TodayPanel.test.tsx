@@ -73,10 +73,10 @@ describe("TodayPanel", () => {
     })
 
     it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、題は主要ボタンの下の文の 1 か所にだけ出す", () => {
-      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Responding to events" }, state: "studying" }) })
+      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, remainingMs: 30 * 60 * 1000, title: "Responding to events" }, state: "studying" }) })
 
       expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
-      expect(screen.getByText("「Responding to events」の続きに戻ります")).toBeTruthy()
+      expect(screen.getByText("「Responding to events」の続きに戻ります。あと 1 時間以内に期限切れになります。")).toBeTruthy()
       expect(screen.getAllByText(/Responding to events/)).toHaveLength(1)
       expect(screen.getAllByRole("link").filter(link => link.getAttribute("href") === "/attempts/42")).toHaveLength(1)
     })

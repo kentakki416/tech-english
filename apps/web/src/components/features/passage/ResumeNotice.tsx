@@ -1,18 +1,9 @@
 "use client"
 
+import { describeAttemptExpiry } from "@/features/attempt/attempt-expiry"
 import { readAttemptProgress } from "@/features/attempt/attempt-progress"
 import { formatSeconds } from "@/libs/format"
 import { useIsClient } from "@/libs/use-is-client"
-
-const HOUR_MS = 60 * 60 * 1000
-
-/**
- * 期限までの残りを時間に切り上げた文。1 時間未満は「1 時間以内」
- */
-const buildExpiryText = (remainingMs: number): string =>
-  remainingMs < HOUR_MS
-    ? "あと 1 時間以内に期限切れになります。"
-    : `あと ${Math.ceil(remainingMs / HOUR_MS)} 時間で期限切れになります。`
 
 const UNPUBLISHED_TEXT = "この問題は公開を終了しています。この挑戦は再開して提出できますが、新しく始めることはできません。"
 
@@ -54,7 +45,7 @@ export function ResumeNotice({
       <p className="text-fg">前回の続きから再開できます。</p>
       <p className="mt-1 min-h-[1lh] text-fg-muted tabular-nums">
         {isClient
-          ? `${buildRemainingText(timeLimitSeconds - elapsedSeconds)}、回答 ${answeredCount} / ${questionCount}。${buildExpiryText(expiryRemainingMs)}`
+          ? `${buildRemainingText(timeLimitSeconds - elapsedSeconds)}、回答 ${answeredCount} / ${questionCount}。${describeAttemptExpiry(expiryRemainingMs)}`
           : null}
       </p>
       {!canStart && <p className="mt-1 text-fg-muted">{UNPUBLISHED_TEXT}</p>}

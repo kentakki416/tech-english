@@ -3,16 +3,14 @@ import type { Metadata } from "next"
 import { BoardPlaceholder } from "@/components/features/home/BoardPlaceholder"
 import { TodayPanel } from "@/components/features/home/TodayPanel"
 import { hasStudiedToday } from "@/components/features/navigation/streak-status"
+import { attemptApi } from "@/features/attempt/attempt.api"
 import {
   determineHomeState,
   findResumableAttempt,
   resolveHomePrimaryAction,
-  RESUMABLE_SCAN_LIMIT,
   summarizeWeeklyGoal,
 } from "@/features/home/home-state"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
-import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
-import { passageApi } from "@/features/passage/passage.api"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { redirectIfSessionRejected } from "@/libs/session"
 
@@ -22,12 +20,12 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   /**
-   * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳と一覧は、失敗してもその行を出さないだけにする
+   * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳と挑戦中の取得は、失敗しても単語の復習の行と挑戦への案内を出さないだけにする
    */
-  const [stats, vocabularySummary, passagePage] = await Promise.all([
+  const [stats, vocabularySummary, inProgress] = await Promise.all([
     getUserStats(),
     vocabularyApi.getSummary().catch(() => null),
-    passageApi.getList({ ...EMPTY_PASSAGE_FILTER, limit: RESUMABLE_SCAN_LIMIT }).catch(() => null),
+    attemptApi.getInProgressList().catch(() => null),
   ]).catch(redirectIfSessionRejected)
 
   /**
@@ -49,7 +47,7 @@ export default async function HomePage() {
       <TodayPanel
         className="lg:col-start-2 lg:row-start-1"
         hasStudiedToday={isTodayStudied}
-        primaryAction={resolveHomePrimaryAction({ resumable: passagePage ? findResumableAttempt(passagePage.passages) : null, state })}
+        primaryAction={resolveHomePrimaryAction({ resumable: inProgress ? findResumableAttempt(inProgress) : null, state })}
         streakDays={stats.streak.current}
         vocabularyDueCount={vocabularyDueCount}
         weeklyGoal={summarizeWeeklyGoal(stats.goal)}

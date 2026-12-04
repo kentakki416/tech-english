@@ -5,6 +5,8 @@ import {
   getAttemptAudioResponseSchema,
   type GetAttemptResponse,
   getAttemptResponseSchema,
+  type GetInProgressAttemptsResponse,
+  getInProgressAttemptsResponseSchema,
   type StartAttemptResponse,
   startAttemptResponseSchema,
   type SubmitAttemptRequest,
@@ -28,6 +30,10 @@ export const attemptApi = {
   getDetail: async (id: number): Promise<GetAttemptResponse> => {
     const raw = await apiClient.get<unknown>(`/api/attempt/${id}`)
     return getAttemptResponseSchema.parse(raw)
+  },
+  getInProgressList: async (): Promise<GetInProgressAttemptsResponse> => {
+    const raw = await apiClient.get<unknown>("/api/attempt/in-progress")
+    return getInProgressAttemptsResponseSchema.parse(raw)
   },
   /**
    * 期限内の挑戦中があれば API は新しく作らずにそれを返す
