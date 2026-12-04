@@ -20,16 +20,10 @@ export type UserSubscription = {
 }
 
 export type ResolvedPlan = {
-  /**
-   * Pro が終わる時刻。Free と期限なしの Pro は null
-   */
   endsAt: Date | null
   plan: Plan
 }
 
-/**
- * プランでできることと上限。上限の null は無制限
- */
 export type Entitlements = {
   canChangePlaybackRate: boolean
   canFollowHighlight: boolean

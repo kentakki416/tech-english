@@ -50,8 +50,8 @@ packages/db/
 | `db:seed:dictionary` | `tsx drizzle/seed-dictionary.ts` | 英和辞書（EJDict-hand、コミット固定）を取得して `dictionary_entries` に upsert する（約 4.6 万件）。何度流してもよい。`NODE_ENV=production` でもスキップしない（本番は migration イメージを command override で one-shot 起動して流す。初回と辞書の版を上げるときだけ） |
 | `db:seed:sample-passages` | `tsx drizzle/seed-sample-passages.ts` | 開発用のサンプル問題（ソース 1 件・公開 1 件・下書き 2 件。本文・設問・用語集・和訳は web のモックのもの）を投入する。admin の問題の確認・公開と reading-practice の画面をローカルで確かめる用。何度流してもよく、流すと問題の状態と内容が初期値に戻る（挑戦の記録は消さない）。`NODE_ENV=production` では実行できない |
 | `db:studio` | `drizzle-kit studio` | Drizzle Studio を起動する。画面は `https://local.drizzle.studio` から読み込まれるが、DB への接続はローカルのまま |
-| `user:set-plan` | `tsx drizzle/set-user-plan.ts` | ユーザーのプランを切り替え、`user_plan_changes` テーブルに履歴を 1 行足す（`--email <email> --plan <free\|pro> [--until <日時>] [--note <メモ>]`） |
-| `test` | `tsx --test drizzle/ejdict.test.ts drizzle/set-user-plan-args.test.ts && vitest run` | seed とコマンドの引数の純関数のテスト（Node 標準の `node:test`）と、`migrate/` のテスト（vitest）。DB は不要 |
+| `user:set-plan` | `tsx drizzle/set-user-plan.ts` | ユーザーのプランか期限を切り替え、`user_plan_changes` テーブルに履歴を 1 行足す（`--email <email> --plan <free\|pro> [--until <日時>] [--note <メモ>]`）。同じプランで期限だけを変えても 1 行足し、プランも期限も変わらなければ何もしない |
+| `test` | `tsx --test drizzle/ejdict.test.ts drizzle/plan-change.test.ts drizzle/set-user-plan-args.test.ts && vitest run` | seed とコマンドの引数の純関数のテスト（Node 標準の `node:test`）と、`migrate/` のテスト（vitest）。DB は不要 |
 
 `DB_NAME=tech-english_test` を付けると、接続先の DB 名だけをテスト用に差し替えられる（client / drizzle-kit とも同じ規則）。
 

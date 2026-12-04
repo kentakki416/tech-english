@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "1a3d213c-2231-4114-88a4-267a471b767f",
+  "id": "11b14aa2-b1bb-4cd2-988c-85f19ead6d81",
   "prevIds": [
     "e62c70c7-2f47-4dda-b1e0-68d274c891a3"
   ],
@@ -5612,6 +5612,13 @@
       "entityType": "checks",
       "schema": "public",
       "table": "user_goals"
+    },
+    {
+      "value": "\"to_plan\" <> 'free' OR \"ends_at\" IS NULL",
+      "name": "user_plan_changes_ends_at_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "user_plan_changes"
     },
     {
       "value": "\"from_plan\" IN ('free', 'pro')",

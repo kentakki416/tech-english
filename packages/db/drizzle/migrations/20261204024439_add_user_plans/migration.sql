@@ -9,6 +9,7 @@ CREATE TABLE "user_plan_changes" (
 	"user_id" integer NOT NULL,
 	"created_at" timestamp(3) DEFAULT now() NOT NULL,
 	"updated_at" timestamp(3) NOT NULL,
+	CONSTRAINT "user_plan_changes_ends_at_check" CHECK ("to_plan" <> 'free' OR "ends_at" IS NULL),
 	CONSTRAINT "user_plan_changes_from_plan_check" CHECK ("from_plan" IN ('free', 'pro')),
 	CONSTRAINT "user_plan_changes_source_check" CHECK ("source" IN ('manual', 'stripe')),
 	CONSTRAINT "user_plan_changes_to_plan_check" CHECK ("to_plan" IN ('free', 'pro'))

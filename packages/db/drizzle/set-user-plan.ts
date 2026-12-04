@@ -1,25 +1,25 @@
 /* eslint-disable no-console */
 /**
- * ユーザーのプランを切り替え、user_plan_changes に履歴を 1 行足す（1 つのトランザクション）。
- * --plan pro は行を上書き（無ければ作る）、--plan free は行を消す。今のプランと期限が変わらなければ（もともと Free を含む）何もせず、履歴も足さない
+ * ユーザーのプランか期限を切り替え、user_plan_changes に履歴を 1 行足す（1 つのトランザクション）。何をするかは decideUserPlanChange が決める
  *
  * 成功しても失敗しても、出力に email を出さない
  */
 import { eq, sql } from "drizzle-orm"
 
-import { isSamePlanPeriod, resolvePlan, type ResolvedPlan } from "@repo/domain"
+import type { Plan, ResolvedPlan } from "@repo/domain"
 
 import { createDrizzleClient } from "../src/drizzle/client"
 import { userPlanChanges, users, userSubscriptions } from "../src/drizzle/schema"
 
 import { formatCommandFailure } from "./command-failure"
+import { decideUserPlanChange } from "./plan-change"
 import { parseSetUserPlanArgs } from "./set-user-plan-args"
 
 const USAGE = "Usage: user:set-plan --email <email> --plan <free|pro> [--until <YYYY-MM-DD | datetime with offset>] [--note <text>]"
 
 type SetUserPlanOutcome =
-  | { from: ResolvedPlan, status: "changed", to: ResolvedPlan, userId: number }
-  | { status: "unchanged", userId: number }
+  | { fromPlan: Plan, status: "changed", to: ResolvedPlan, userId: number }
+  | { hasRemovedInactiveRow: boolean, status: "unchanged", userId: number }
   | { status: "user_not_found" }
   | { status: "users_ambiguous" }
 
@@ -53,33 +53,30 @@ const main = async () => {
       if (!user) return { status: "user_not_found" }
 
       const [current] = await tx.select().from(userSubscriptions).where(eq(userSubscriptions.userId, user.id)).for("update")
-      /**
-       * 変える前のプランは行で決まるものにする（全員 Pro の期間は api の env にしかないので含めない）
-       */
-      const from = resolvePlan({ now, promoProUntil: null, subscription: current ?? null })
       const to: ResolvedPlan = { endsAt: args.endsAt, plan: args.plan }
-      if (isSamePlanPeriod(from, to)) return { status: "unchanged", userId: user.id }
+      const decision = decideUserPlanChange({ current: current ?? null, now, to })
 
-      if (args.plan === "free") {
+      if (decision.subscription === "delete") {
         await tx.delete(userSubscriptions).where(eq(userSubscriptions.userId, user.id))
-      } else {
-        const subscription = { endsAt: args.endsAt, note: args.note, plan: args.plan, source: "manual" as const, startsAt: now }
+      } else if (decision.subscription === "upsert") {
+        const subscription = { endsAt: to.endsAt, note: args.note, plan: to.plan, source: "manual" as const, startsAt: now }
         await tx
           .insert(userSubscriptions)
           .values({ ...subscription, userId: user.id })
           .onConflictDoUpdate({ set: { ...subscription, updatedAt: now }, target: userSubscriptions.userId })
       }
 
+      if (decision.history === null) {
+        return { hasRemovedInactiveRow: decision.subscription === "delete", status: "unchanged", userId: user.id }
+      }
       await tx.insert(userPlanChanges).values({
         changedAt: now,
-        endsAt: to.endsAt,
-        fromPlan: from.plan,
+        ...decision.history,
         reason: args.note,
         source: "manual",
-        toPlan: to.plan,
         userId: user.id,
       })
-      return { from, status: "changed", to, userId: user.id }
+      return { fromPlan: decision.history.fromPlan, status: "changed", to, userId: user.id }
     })
 
     if (outcome.status === "user_not_found" || outcome.status === "users_ambiguous") {
@@ -87,8 +84,12 @@ const main = async () => {
       process.exitCode = 1
       return
     }
-    console.log(outcome.status === "changed"
-      ? `Changed plan (userId=${outcome.userId}, ${formatPlanPeriod(outcome.from)} -> ${formatPlanPeriod(outcome.to)})`
+    if (outcome.status === "changed") {
+      console.log(`Changed plan (userId=${outcome.userId}, ${outcome.fromPlan} -> ${formatPlanPeriod(outcome.to)})`)
+      return
+    }
+    console.log(outcome.hasRemovedInactiveRow
+      ? `Plan unchanged; removed an inactive subscription row (userId=${outcome.userId})`
       : `Plan unchanged (userId=${outcome.userId})`)
   } finally {
     await db.$disconnect()
