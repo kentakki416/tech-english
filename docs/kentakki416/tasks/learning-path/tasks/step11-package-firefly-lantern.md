@@ -4,7 +4,7 @@
 
 web のコードは変えない。使うのは step5（M2-5。報酬のマスの閉じた籠と開いた籠）と step6（M2-6。開くコマ送り）。M1-14（ルミのポーズ）とは同時に進められるよう、M1-14 が触るファイル（`poses.ts`・`symbols.ts`・`targets.ts`・`model/palette.ts`・`model/lumi.ts`）を触らず、蛍籠のものは `src/lantern/` に分けた。
 
-この設計書のコードは、M1-13 の実装（#184 の時点の `packages/character-3d`）にこの step の変更を足し、本物の workspace で流したもの（lint・typecheck 0 件、vitest 46 件。ルミの出力のバイト列が変わらないことを sha256 で確かめた。#184 の c7d03260〈`--only` を `parseArgs` で読む・書き出しのページの error で止める〉の上）。#184 がマージまでに変わったら、この設計書の差分（蛍籠の部分）だけを写す。モデルと動きの値はデザイナが決めた値で、試作から変えた値は [試作から変えた値](#試作から変えた値) に理由と画像を残した。
+この設計書のコードは、M1-13 の実装（#184 の時点の `packages/character-3d`）にこの step の変更を足し、本物の workspace で流したもの（lint・typecheck 0 件、vitest 46 件。ルミの出力のバイト列が変わらないことを sha256 で確かめた。#184 の c7d03260〈`--only` を `parseArgs` で読む・書き出しのページの error で止める〉の上）。#184 がマージまでに変わったら、この設計書の差分（蛍籠の部分）だけを写す。M2-11 の実装で、#184 の最後の形（`--only` を `parseArgs` で読む・ページの error で止める・テストのためだけの export を `forTesting` にまとめる）に合わせて写し直し、コードの塊を実装と同じにした。モデルと動きの値はデザイナが決めた値で、試作から変えた値は [試作から変えた値](#試作から変えた値) に理由と画像を残した。
 
 ## 目次
 
@@ -192,9 +192,9 @@ sequenceDiagram
 import { clamp01, EASINGS, lerp } from "../easing"
 
 export const LANTERN_OPEN_DURATION_MS = 1200
-export const LANTERN_FRAME_COUNT = 18
+const LANTERN_FRAME_COUNT = 18
 
-export type LanternFrame = {
+type LanternFrame = {
   durationMs: number
   index: number
   sampleMs: number
@@ -242,13 +242,16 @@ export const LANTERN_CLOSED: LanternState = {
   sparkOpacity: 0.75,
 }
 
-export const LANTERN_PEAK: Pick<LanternState, "beamOpacity" | "roofRx" | "roofY" | "roofZ"> = {
+const LANTERN_PEAK: Pick<LanternState, "beamOpacity" | "roofRx" | "roofY" | "roofZ"> = {
   beamOpacity: 0.26,
   roofRx: -0.35,
   roofY: 0.8,
   roofZ: -0.25,
 }
 
+/**
+ * 開いた籠は完了したマスに残り続けるので、浮いた屋根と光の柱を残さない
+ */
 export const LANTERN_OPENED: LanternState = {
   beamOpacity: 0,
   bodyRoll: 0,
@@ -278,31 +281,34 @@ export const buildLanternFrames = (): LanternFrame[] => {
   }))
 }
 
-const progress = (e: number, start: number, duration: number) => clamp01((e - start) / duration)
+const calculateProgress = (elapsedMs: number, startMs: number, durationMs: number) => clamp01((elapsedMs - startMs) / durationMs)
 
-export const resolveLanternState = (e: number): LanternState => {
-  if (e <= 0) return LANTERN_CLOSED
-  if (e >= LANTERN_OPEN_DURATION_MS) return LANTERN_OPENED
-  const anticipation = progress(e, 0, 180)
+/**
+ * 開き始めからの経過時間での籠の形
+ */
+export const resolveLanternState = (elapsedMs: number): LanternState => {
+  if (elapsedMs <= 0) return LANTERN_CLOSED
+  if (elapsedMs >= LANTERN_OPEN_DURATION_MS) return LANTERN_OPENED
+  const anticipation = calculateProgress(elapsedMs, 0, 180)
   const crouch = EASINGS.crouch(anticipation)
-  const recover = EASINGS.back(progress(e, 180, 280))
-  const squashed = e < 180
-  const roofUp = EASINGS.outSoft(progress(e, 180, 380))
-  const roofAway = EASINGS.inOut(progress(e, 600, 360))
-  const ribK = EASINGS.back(progress(e, 200, 420))
-  const coreK = EASINGS.back(progress(e, 220, 480))
-  const lightK = EASINGS.outSoft(progress(e, 220, 480))
-  const settleK = EASINGS.inOut(progress(e, 700, 400))
-  const beamUp = EASINGS.outSoft(progress(e, 240, 280))
-  const beamDown = EASINGS.inOut(progress(e, 700, 400))
-  const sparkK = EASINGS.outSoft(progress(e, 300, 400))
+  const recover = EASINGS.back(calculateProgress(elapsedMs, 180, 280))
+  const isSquashed = elapsedMs < 180
+  const roofUp = EASINGS.outSoft(calculateProgress(elapsedMs, 180, 380))
+  const roofAway = EASINGS.inOut(calculateProgress(elapsedMs, 600, 360))
+  const ribK = EASINGS.back(calculateProgress(elapsedMs, 200, 420))
+  const coreK = EASINGS.back(calculateProgress(elapsedMs, 220, 480))
+  const lightK = EASINGS.outSoft(calculateProgress(elapsedMs, 220, 480))
+  const settleK = EASINGS.inOut(calculateProgress(elapsedMs, 700, 400))
+  const beamUp = EASINGS.outSoft(calculateProgress(elapsedMs, 240, 280))
+  const beamDown = EASINGS.inOut(calculateProgress(elapsedMs, 700, 400))
+  const sparkK = EASINGS.outSoft(calculateProgress(elapsedMs, 300, 400))
   const peakCoreEmissive = 2.2
   const peakLight = 1.2
   return {
     beamOpacity: LANTERN_PEAK.beamOpacity * beamUp * (1 - beamDown),
-    bodyRoll: squashed ? Math.sin(anticipation * Math.PI * 3) * 0.05 * (1 - anticipation * 0.5) : 0,
-    bodyScaleXZ: squashed ? lerp(1, 1.05, crouch) : lerp(1.05, 1, recover),
-    bodyScaleY: squashed ? lerp(1, 0.92, crouch) : lerp(0.92, 1, recover),
+    bodyRoll: isSquashed ? Math.sin(anticipation * Math.PI * 3) * 0.05 * (1 - anticipation * 0.5) : 0,
+    bodyScaleXZ: isSquashed ? lerp(1, 1.05, crouch) : lerp(1.05, 1, recover),
+    bodyScaleY: isSquashed ? lerp(1, 0.92, crouch) : lerp(0.92, 1, recover),
     coreEmissive: lerp(lerp(lerp(0.6, 1.2, anticipation), peakCoreEmissive, lightK), LANTERN_OPENED.coreEmissive, settleK),
     coreScale: lerp(1, LANTERN_OPENED.coreScale, coreK),
     coreY: lerp(LANTERN_CLOSED.coreY, LANTERN_OPENED.coreY, coreK),
@@ -317,6 +323,11 @@ export const resolveLanternState = (e: number): LanternState => {
     sparkOpacity: lerp(LANTERN_CLOSED.sparkOpacity, 0, sparkK),
   }
 }
+
+export const forTesting = {
+  LANTERN_FRAME_COUNT,
+  LANTERN_PEAK,
+}
 ```
 
 ### `packages/character-3d/src/lantern/lantern-model.ts`（新規）
@@ -330,7 +341,7 @@ import { createRadialTexture, createSoftMaterial, type GlowUniforms } from "../m
 
 import { LANTERN_BASE_TOP, LANTERN_BODY_HEIGHT, type LanternState } from "./lantern-frames"
 
-export const LANTERN_COLORS = {
+const LANTERN_COLORS = {
   base: 0x45469f,
   primary: 0xcbe954,
   primaryBright: 0xe3f887,
@@ -358,6 +369,9 @@ const createBeamTexture = () => {
   return texture
 }
 
+/**
+ * 台の底が原点、1 単位はルミと同じ尺度
+ */
 export const createLantern = () => {
   const C = LANTERN_COLORS
   const glowTexture = createRadialTexture([[0, "rgba(214,240,106,0.85)"], [0.22, "rgba(203,233,84,0.42)"], [0.55, "rgba(203,233,84,0.1)"], [1, "rgba(203,233,84,0)"]])
@@ -377,26 +391,32 @@ export const createLantern = () => {
     sprite.renderOrder = 5
     return sprite
   }
-  const toPoints = (points: ReadonlyArray<readonly [number, number]>) => points.map(([x, y]) => new THREE.Vector2(x, y))
-  const radiusAt = (k: number) => 0.5 + 0.12 * Math.sin(Math.PI * k)
+  const createProfile = (points: ReadonlyArray<readonly [number, number]>) => points.map(([x, y]) => new THREE.Vector2(x, y))
+  /**
+   * 胴の高さの割合 k（0 が台、1 が口）での半径。真ん中が膨らむ
+   */
+  const calculateShellRadius = (k: number) => 0.5 + 0.12 * Math.sin(Math.PI * k)
 
   const root = new THREE.Group()
   const body = new THREE.Group()
   root.add(body)
-  body.add(new THREE.Mesh(new THREE.LatheGeometry(toPoints([[0, 0], [0.62, 0], [0.7, 0.03], [0.74, 0.1], [0.72, 0.17], [0.64, 0.21], [0.56, 0.22], [0, 0.22]]), 48), M.base))
+  body.add(new THREE.Mesh(new THREE.LatheGeometry(createProfile([[0, 0], [0.62, 0], [0.7, 0.03], [0.74, 0.1], [0.72, 0.17], [0.64, 0.21], [0.56, 0.22], [0, 0.22]]), 48), M.base))
   const shellPoints: [number, number][] = []
-  for (let i = 0; i <= 16; i++) shellPoints.push([radiusAt(i / 16) - 0.035, LANTERN_BASE_TOP + (i / 16) * LANTERN_BODY_HEIGHT])
-  const shell = new THREE.Mesh(new THREE.LatheGeometry(toPoints(shellPoints), 40), M.shell)
+  for (let i = 0; i <= 16; i++) shellPoints.push([calculateShellRadius(i / 16) - 0.035, LANTERN_BASE_TOP + (i / 16) * LANTERN_BODY_HEIGHT])
+  const shell = new THREE.Mesh(new THREE.LatheGeometry(createProfile(shellPoints), 40), M.shell)
   shell.renderOrder = 3
   body.add(shell)
   const ribs = Array.from({ length: RIB_COUNT }, (_, i) => {
     const a = (i / RIB_COUNT) * Math.PI * 2
     const pivot = new THREE.Group()
+    /**
+     * x の傾きを y の向きより先に当てる（YXZ）ので、どの骨も自分の向きのまま籠の外側へ開く
+     */
     pivot.rotation.order = "YXZ"
-    pivot.position.set(Math.sin(a) * radiusAt(0), LANTERN_BASE_TOP, Math.cos(a) * radiusAt(0))
+    pivot.position.set(Math.sin(a) * calculateShellRadius(0), LANTERN_BASE_TOP, Math.cos(a) * calculateShellRadius(0))
     pivot.rotation.y = a
     const points: THREE.Vector3[] = []
-    for (let j = 0; j <= 12; j++) points.push(new THREE.Vector3(0, (j / 12) * LANTERN_BODY_HEIGHT, radiusAt(j / 12) - radiusAt(0)))
+    for (let j = 0; j <= 12; j++) points.push(new THREE.Vector3(0, (j / 12) * LANTERN_BODY_HEIGHT, calculateShellRadius(j / 12) - calculateShellRadius(0)))
     pivot.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 24, 0.032, 6, false), M.rib))
     body.add(pivot)
     return pivot
@@ -407,7 +427,7 @@ export const createLantern = () => {
   body.add(band)
   const roof = new THREE.Group()
   body.add(roof)
-  roof.add(new THREE.Mesh(new THREE.LatheGeometry(toPoints([[0, -0.03], [0.48, -0.03], [0.6, -0.03], [0.67, 0.02], [0.64, 0.07], [0.52, 0.18], [0.34, 0.32], [0.16, 0.4], [0, 0.42]]), 48), M.roof))
+  roof.add(new THREE.Mesh(new THREE.LatheGeometry(createProfile([[0, -0.03], [0.48, -0.03], [0.6, -0.03], [0.67, 0.02], [0.64, 0.07], [0.52, 0.18], [0.34, 0.32], [0.16, 0.4], [0, 0.42]]), 48), M.roof))
   const roofBand = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 10, 48), M.rib)
   roofBand.rotation.x = Math.PI / 2
   roof.add(roofBand)
@@ -446,7 +466,9 @@ export const createLantern = () => {
     roof.rotation.set(state.roofRx, 0, 0)
     roof.scale.setScalar(Math.max(state.roofScale, 0.0001))
     roof.visible = state.roofScale > 0
-    ribs.forEach((pivot) => { pivot.rotation.x = state.ribAngle })
+    ribs.forEach((pivot) => {
+      pivot.rotation.x = state.ribAngle
+    })
     core.position.y = state.coreY
     core.scale.setScalar(state.coreScale)
     M.core.emissiveIntensity = state.coreEmissive
@@ -476,21 +498,33 @@ import { buildLanternFrames, LANTERN_BASE_TOP, LANTERN_BODY_HEIGHT, LANTERN_OPEN
 
 export const LANTERN_OUTPUT_DIR = "apps/web/public/characters/firefly-cage"
 
+/**
+ * 閉じた籠が枠いっぱいに入る大きさ。下端を原点より下にするのは、斜め上から見た台の手前の縁を切らないため
+ */
 export const LANTERN_STILL_FRAME: ExportFrame = { bottom: -0.14, size: 2.12 }
 
+/**
+ * 開く途中は屋根と光の柱が籠の上に出るので、静止画の枠より高くし、下端（台）は静止画とそろえる
+ */
 export const LANTERN_SHEET_FRAME: ExportFrame = { bottom: LANTERN_STILL_FRAME.bottom, size: 3.8 }
 
-export const LANTERN_MOUTH_Y = LANTERN_BASE_TOP + LANTERN_BODY_HEIGHT
+const LANTERN_MOUTH_Y = LANTERN_BASE_TOP + LANTERN_BODY_HEIGHT
 
-export const LANTERN_STILL_SIZES_PX = [240, 480] as const
+const LANTERN_STILL_SIZES_PX = [240, 480] as const
 
-export const LANTERN_SHEET_FRAME_PX = 192
+const LANTERN_SHEET_FRAME_PX = 192
+
+const LANTERN_MAX_BYTES = {
+  sheet: 200 * 1024,
+  still240: 12 * 1024,
+  still480: 32 * 1024,
+} as const
 
 export const LANTERN_ONLY_KEY = "firefly-cage"
 
 export type LanternShape = "closed" | "opened"
 
-export type LanternStillTarget = {
+type LanternStillTarget = {
   file: string
   kind: "lantern-still"
   maxBytes: number
@@ -498,7 +532,7 @@ export type LanternStillTarget = {
   sizePx: (typeof LANTERN_STILL_SIZES_PX)[number]
 }
 
-export type LanternSheetTarget = {
+type LanternSheetTarget = {
   file: string
   framePx: number
   kind: "lantern-sheet"
@@ -507,6 +541,8 @@ export type LanternSheetTarget = {
 
 export type LanternTarget = LanternSheetTarget | LanternStillTarget
 
+const LANTERN_SHEET_NAME = "firefly-cage-open-sheet.webp"
+
 export const LANTERN_TABLE_FILE = "firefly-cage-open.json"
 
 export const buildLanternTargets = (only: readonly string[] = []): LanternTarget[] => {
@@ -514,11 +550,11 @@ export const buildLanternTargets = (only: readonly string[] = []): LanternTarget
   const stills: LanternStillTarget[] = (["closed", "opened"] as const).flatMap((shape) => LANTERN_STILL_SIZES_PX.map((sizePx) => ({
     file: `firefly-cage-${shape}-${sizePx}.webp`,
     kind: "lantern-still" as const,
-    maxBytes: (sizePx === 240 ? 12 : 32) * 1024,
+    maxBytes: sizePx === 240 ? LANTERN_MAX_BYTES.still240 : LANTERN_MAX_BYTES.still480,
     shape,
     sizePx,
   })))
-  return [...stills, { file: "firefly-cage-open-sheet.webp", framePx: LANTERN_SHEET_FRAME_PX, kind: "lantern-sheet", maxBytes: 200 * 1024 }]
+  return [...stills, { file: LANTERN_SHEET_NAME, framePx: LANTERN_SHEET_FRAME_PX, kind: "lantern-sheet", maxBytes: LANTERN_MAX_BYTES.sheet }]
 }
 
 export type LanternTable = {
@@ -532,21 +568,21 @@ export type LanternTable = {
   sheetMouthRatio: number
 }
 
-const round3 = (value: number) => Math.round(value * 1000) / 1000
+const roundToThousandths = (value: number) => Math.round(value * 1000) / 1000
 
 const calculateRatioFromTop = (frame: ExportFrame, y: number) => (frame.size + frame.bottom - y) / frame.size
 
 export const buildLanternTable = (): LanternTable => {
   const frames = buildLanternFrames()
   return {
-    boxScale: round3(LANTERN_SHEET_FRAME.size / LANTERN_STILL_FRAME.size),
+    boxScale: roundToThousandths(LANTERN_SHEET_FRAME.size / LANTERN_STILL_FRAME.size),
     durationMs: LANTERN_OPEN_DURATION_MS,
     frameCount: frames.length,
     frameSize: LANTERN_SHEET_FRAME_PX,
     frames: frames.map((frame) => ({ index: frame.index, startMs: Math.round(frame.startMs) })),
-    mouthRatio: round3(calculateRatioFromTop(LANTERN_STILL_FRAME, LANTERN_MOUTH_Y)),
-    sheet: "firefly-cage-open-sheet.webp",
-    sheetMouthRatio: round3(calculateRatioFromTop(LANTERN_SHEET_FRAME, LANTERN_MOUTH_Y)),
+    mouthRatio: roundToThousandths(calculateRatioFromTop(LANTERN_STILL_FRAME, LANTERN_MOUTH_Y)),
+    sheet: LANTERN_SHEET_NAME,
+    sheetMouthRatio: roundToThousandths(calculateRatioFromTop(LANTERN_SHEET_FRAME, LANTERN_MOUTH_Y)),
   }
 }
 ```
@@ -616,7 +652,7 @@ const lanternStillCamera = createExportCamera(LANTERN_STILL_FRAME)
 const lanternSheetCamera = createExportCamera(LANTERN_SHEET_FRAME)
 
 /**
- * ルミと籠を同じ舞台に置き、描く方だけを見せる（もう片方の影や光が絵に入らないように）
+ * ルミと籠を同じ舞台に置くので、描く方だけを見せる（もう片方の光や光の輪が絵に入らないように）
  */
 const showOnly = (target: "lantern" | "lumi") => {
   lumi.root.visible = target === "lumi"
@@ -737,7 +773,7 @@ import { buildHtml, bundlePage } from "./bundle-page"
  */
 const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 
-const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
+const lumiOutputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
 const lanternOutputDir = path.resolve(__dirname, "../../..", LANTERN_OUTPUT_DIR)
 
 /**
@@ -768,14 +804,25 @@ const renderLanternTarget = async (page: Page, target: LanternTarget): Promise<E
   return page.evaluate(async ([framePx, quality]) => window.lumiExporter.exportLanternSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
 }
 
+type RenderJob = {
+  dir: string
+  file: string
+  maxBytes: number
+  render: (page: Page) => Promise<EncodedImage>
+}
+
 const main = async () => {
   const only = parseOnlyOption(process.argv.slice(2))
   const lumiOnly = only.filter((name) => name !== LANTERN_ONLY_KEY)
   /**
-   * `--only` が蛍籠だけのときは、ルミを書き出さない（空の一覧はルミの全部を意味するため）
+   * `buildExportTargets` は空の一覧をルミの全部とみなすので、`--only` が蛍籠だけのときはルミを呼ばない
    */
   const targets = only.length > 0 && lumiOnly.length === 0 ? [] : buildExportTargets(lumiOnly)
   const lanternTargets = buildLanternTargets(only)
+  const jobs: RenderJob[] = [
+    ...targets.map((target) => ({ dir: lumiOutputDir, file: target.file, maxBytes: target.maxBytes, render: async (page: Page) => renderTarget(page, target) })),
+    ...lanternTargets.map((target) => ({ dir: lanternOutputDir, file: target.file, maxBytes: target.maxBytes, render: async (page: Page) => renderLanternTarget(page, target) })),
+  ]
   const html = buildHtml(await bundlePage("export-page"))
   const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
@@ -796,24 +843,17 @@ const main = async () => {
     assertNoPageErrors()
     const rendererName = await page.evaluate(() => window.lumiExporter.readRendererName())
     if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
-    await mkdir(path.join(outputDir, "motion"), { recursive: true })
-    for (const target of targets) {
-      const { base64, opaqueBottomPx } = await renderTarget(page, target)
+    for (const job of jobs) {
+      const { base64, opaqueBottomPx } = await job.render(page)
       assertNoPageErrors()
       const buffer = Buffer.from(base64, "base64")
-      await writeFile(path.join(outputDir, target.file), buffer)
-      results.push({ bytes: buffer.length, file: target.file, maxBytes: target.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
+      const file = path.join(job.dir, job.file)
+      await mkdir(path.dirname(file), { recursive: true })
+      await writeFile(file, buffer)
+      results.push({ bytes: buffer.length, file: job.file, maxBytes: job.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
     }
     if (targets.some((target) => target.kind === "jump-sheet")) {
-      await writeFile(path.join(outputDir, JUMP_TABLE_FILE), `${JSON.stringify(buildJumpTable(), null, 2)}\n`)
-    }
-    if (lanternTargets.length > 0) await mkdir(lanternOutputDir, { recursive: true })
-    for (const target of lanternTargets) {
-      const { base64, opaqueBottomPx } = await renderLanternTarget(page, target)
-      assertNoPageErrors()
-      const buffer = Buffer.from(base64, "base64")
-      await writeFile(path.join(lanternOutputDir, target.file), buffer)
-      results.push({ bytes: buffer.length, file: target.file, maxBytes: target.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
+      await writeFile(path.join(lumiOutputDir, JUMP_TABLE_FILE), `${JSON.stringify(buildJumpTable(), null, 2)}\n`)
     }
     if (lanternTargets.some((target) => target.kind === "lantern-sheet")) {
       await writeFile(path.join(lanternOutputDir, LANTERN_TABLE_FILE), `${JSON.stringify(buildLanternTable(), null, 2)}\n`)
@@ -840,7 +880,7 @@ main().catch((error: unknown) => {
 import { createExportCamera } from "../camera"
 import { buildLanternFrames, LANTERN_CLOSED, LANTERN_OPEN_DURATION_MS, resolveLanternState } from "../lantern/lantern-frames"
 import { createLantern } from "../lantern/lantern-model"
-import { LANTERN_SHEET_FRAME, type LanternTable } from "../lantern/lantern-targets"
+import { LANTERN_SHEET_FRAME, LANTERN_TABLE_FILE, type LanternTable } from "../lantern/lantern-targets"
 
 import { createStage } from "./stage"
 
@@ -857,7 +897,7 @@ export const startLanternPreview = async () => {
   const lantern = createLantern()
   scene.add(lantern.root)
   const camera = createExportCamera(LANTERN_SHEET_FRAME)
-  const table = await fetch("/characters/firefly-cage/firefly-cage-open.json").then(async (res) => res.json() as Promise<LanternTable>)
+  const table = await fetch(`/characters/firefly-cage/${LANTERN_TABLE_FILE}`).then(async (res) => res.json() as Promise<LanternTable>)
   sprite.style.backgroundImage = `url(/characters/firefly-cage/${table.sheet})`
   sprite.style.backgroundSize = `${table.frameCount * 100}% 100%`
   const frames = buildLanternFrames()
@@ -902,7 +942,7 @@ startLanternPreview().catch((error: unknown) => console.error(error))
 
 ### `packages/character-3d/README.md`
 
-```markdown
+````markdown
 # @repo/character-3d
 
 ルミ（キャラクター）と蛍籠（報酬の箱）の 3D のモデルと、それを透明の WebP に書き出す道具。アプリからは読まない（`apps/web` は書き出したファイルを `public/` から読むだけで、Three.js を同梱しない）。
@@ -922,12 +962,14 @@ pnpm --filter @repo/character-3d preview           # http://127.0.0.1:3990/ で�
 - 見本のページのポートは `CHARACTER_3D_PREVIEW_PORT` で変える（worktree ごとに別の値にする）。見本のページは GPU で描いてよく、出力を作らない
 - Playwright の Chromium は、ほかの版の Playwright の `install` が古い版として消すことがある。書き出しが「Executable doesn't exist」で止まったら `install-browser` を流し直す
 - 48px 以下で使う SVG（`apps/web/public/characters/lumi/*.svg`）は手で描いたもので、この道具は書かない。モデルの形や色を変えたら SVG も合わせて直す
-```
+````
 
 ### `packages/character-3d/test/lantern-frames.test.ts`（新規）
 
 ```typescript
-import { buildLanternFrames, LANTERN_CLOSED, LANTERN_FRAME_COUNT, LANTERN_OPEN_DURATION_MS, LANTERN_OPENED, LANTERN_PEAK, resolveLanternState } from "../src/lantern/lantern-frames"
+import { buildLanternFrames, forTesting, LANTERN_CLOSED, LANTERN_OPEN_DURATION_MS, LANTERN_OPENED, resolveLanternState } from "../src/lantern/lantern-frames"
+
+const { LANTERN_FRAME_COUNT, LANTERN_PEAK } = forTesting
 
 describe("buildLanternFrames", () => {
   const frames = buildLanternFrames()
@@ -1009,8 +1051,11 @@ describe("buildLanternTargets", () => {
     expect(buildLanternTargets(["firefly-cage"])).toHaveLength(5)
   })
 
-  it("シートは 200KB を上限にする", () => {
-    expect(buildLanternTargets().find((target) => target.kind === "lantern-sheet")?.maxBytes).toBe(200 * 1024)
+  it("240px の静止画は 12KB、480px は 32KB、シートは 200KB を上限にする", () => {
+    const targets = buildLanternTargets()
+    expect(targets.find((target) => target.file === "firefly-cage-opened-240.webp")?.maxBytes).toBe(12 * 1024)
+    expect(targets.find((target) => target.file === "firefly-cage-opened-480.webp")?.maxBytes).toBe(32 * 1024)
+    expect(targets.find((target) => target.kind === "lantern-sheet")?.maxBytes).toBe(200 * 1024)
   })
 })
 
@@ -1028,7 +1073,7 @@ describe("buildLanternTable", () => {
   })
 
   it("M2-6 が読むキーがある", () => {
-    expect(Object.keys(table)).toEqual(expect.arrayContaining(["boxScale", "durationMs", "frameCount", "frameSize", "mouthRatio"]))
+    expect(Object.keys(table)).toEqual(expect.arrayContaining(["boxScale", "durationMs", "frameCount", "frameSize", "mouthRatio", "sheetMouthRatio"]))
   })
 })
 ```
@@ -1055,6 +1100,18 @@ describe("リポジトリに入れた蛍籠のファイル", () => {
     expect(written).toEqual(buildLanternTable())
   })
 })
+```
+
+### `turbo.json`
+
+`@repo/character-3d#test` の inputs を、ルミだけ（`characters/lumi/**`）から `characters/**` に広げる。蛍籠の書き出したファイルを見る `lantern-exported-files.test.ts` が、手元の `pnpm test` で turbo のキャッシュを返して流れないことが無いように（CI の `test.yml` は `apps/web/public/characters/` の変更で全部を流すので、そのままでよい）。
+
+```json
+"inputs": [
+  "$TURBO_DEFAULT$",
+  "$TURBO_ROOT$/apps/web/package.json",
+  "$TURBO_ROOT$/apps/web/public/characters/**"
+]
 ```
 
 ### `apps/web/public/characters/firefly-cage/`（書き出したファイル）
