@@ -689,6 +689,10 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
     const bar = barRef.current
     const parent = bar?.parentElement
     if (!bar || !parent) return
+    /**
+     * ResizeObserver の無い環境（テストの jsdom など）では測らず、変数は既定の 0 のままにする
+     */
+    if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(() => parent.style.setProperty("--bottom-action-bar-h", `${bar.offsetHeight}px`))
     observer.observe(bar)
     return () => {
@@ -707,6 +711,7 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
 
 - 親の要素（`div`・`form`）の `style` に変数を直接書く。親は `style` の props を持たないので React の描画と食い違わない。親に `style` を足すときは、この変数を消さないようにする
 - 375×667 で、2 つのボタンの下端（厚みを含む）と下のタブの上端の間は 12px（D31 (4) と同じ測り方）。768px 以上の見た目は変わらない
+- テストは `test/components/features/navigation/BottomActionBar.test.tsx`（`ResizeObserver` の無い jsdom でも描けて、親の要素に変数を書かない。#178 の相互レビューの指摘）。区画の位置と高さは jsdom では測れないので、Playwright で測る（D45 (1)）
 
 ### そのほかの変更
 
