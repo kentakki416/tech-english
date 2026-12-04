@@ -529,7 +529,7 @@ rewards: {
 | 置き場所 | 名前 | 中身 |
 | --- | --- | --- |
 | `packages/domain/src/const/plan.ts` | `PLANS` / `PLAN_SOURCES` / `PLAN_LIMITS` | `["free", "pro"]` / `["manual", "stripe"]` / Free の上限（O7・D48 (2)） |
-| `packages/domain/src/rules/plan.ts` | `resolvePlan` / `getEntitlements` / `isPlanAtLeast` | 行・現在時刻・全員 Pro の期間 → プラン。プラン → できること。プランが求めるプラン以上か |
+| `packages/domain/src/rules/plan.ts` | `resolvePlan` / `getEntitlements` / `isPlanAtLeast` / `isSamePlanPeriod` | 行・現在時刻・全員 Pro の期間 → プラン。プラン → できること。プランが求めるプラン以上か。プランと期限が同じか（同じなら履歴を足さない。D48） |
 | `packages/db` | `user_subscriptions` テーブル・`user_plan_changes` テーブル、`user:set-plan` のコマンド、seed の bob を Pro | |
 | api | `UserSubscriptionRepository`・`plan-service.ts`・`GET /api/user/plan` | プラン・期限・できること・今日の新しい問題の使った数と上限 |
 | api の env | `PLAN_PROMO_PRO_UNTIL`（任意） | 全員 Pro の期間の終わり（Q9） |
@@ -736,6 +736,7 @@ erDiagram
         text to_plan "PLANS"
         text source "PLAN_SOURCES"
         text reason "NULL 可"
+        timestamp ends_at "変えた後の期限。NULL は期限なし（D48）"
         timestamp changed_at
         timestamp created_at
         timestamp updated_at
@@ -754,7 +755,7 @@ erDiagram
 | --- | --- | --- |
 | `learning_path_completions` | M2-2 | `learning_path_completions_user_id_tile_key_key`（一意）、`learning_path_completions_reading_attempt_id_key`（一意、`reading_attempt_id IS NOT NULL`）、`learning_path_completions_vocabulary_review_id_key`（一意、`vocabulary_review_id IS NOT NULL`）、`learning_path_completions_tile_kind_check`（`PATH_TILE_KINDS`）、`learning_path_completions_activity_check`（`reading_attempt_id` は読解のマスだけ、`vocabulary_review_id` は単語のマスだけ） |
 | `user_subscriptions` | M2-3 | `user_subscriptions_user_id_key`（一意）、`user_subscriptions_plan_check`（`PLANS`）、`user_subscriptions_source_check`（`PLAN_SOURCES`）、`user_subscriptions_period_check`（`ends_at IS NULL OR ends_at > starts_at`） |
-| `user_plan_changes` | M2-3 | `user_plan_changes_user_id_changed_at_idx`、`user_plan_changes_from_plan_check`・`to_plan_check`・`source_check` |
+| `user_plan_changes` | M2-3 | `user_plan_changes_user_id_changed_at_idx`、`user_plan_changes_from_plan_check`・`to_plan_check`・`source_check`、`user_plan_changes_ends_at_check`（`to_plan <> 'free' OR ends_at IS NULL`） |
 | `streak_rescues` | M2-9 | `streak_rescues_user_id_earned_on_key`（一意）、`streak_rescues_user_id_used_on_key`（一意、`used_on IS NOT NULL`）、`streak_rescues_used_on_check`（`used_on IS NULL OR used_on > earned_on`） |
 
 - どれも新しいテーブルで、既存のテーブルにカラムを足さない（E5 の NOT NULL の移し替えは無い）
