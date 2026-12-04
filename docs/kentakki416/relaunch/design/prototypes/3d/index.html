@@ -1,0 +1,2149 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ルミの 3D 検証</title>
+<!--
+  D40 の検証用の試作。Three.js（MIT）を CDN から読むだけで、モデル・テクスチャ・画像は自前で組んだ形と canvas で描いたものだけを使う。
+  URL の引数: ?reduced=1（動きを減らす）/ ?bloom=0 / ?toon=1 / ?slow=10 / ?nowebgl=1（WebGL が無い想定）/ ?only=lumi|board|reward / ?autoplay=1 / ?manual=1（撮影用。時刻を __lab.seek で進める）
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root {
+  --canvas: #111221;
+  --surface: #191a2a;
+  --raised: #222336;
+  --overlay: #2b2d41;
+  --line: #2d2f3f;
+  --line-strong: #44465b;
+  --fg: #e8e9f2;
+  --fg-muted: #adb0c3;
+  --fg-faint: #8b8da3;
+  --primary: #cbe954;
+  --primary-bright: #e3f887;
+  --primary-deep: #7d9d28;
+  --on-primary: #1c2605;
+  --focus: #e3f887;
+  --select: #9ca1f8;
+  --select-deep: #5b5cb7;
+  --tile-locked-top: #2a2c44;
+  --tile-locked-wall: #1a1b2b;
+  --tile-current-top: #34375a;
+  --tile-current-wall: #202238;
+  --stage-bg: #161728;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--fg);
+  font: 15px/1.6 "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+}
+.wrap { max-width: 1160px; margin: 0 auto; padding: 20px 16px 80px; }
+header.top {
+  display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between;
+  padding: 4px 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 32px;
+}
+h1 { font-size: 22px; line-height: 1.3; margin: 0 0 4px; }
+h2 { font-size: 20px; line-height: 1.4; margin: 0 0 4px; }
+h3 { font-size: 16px; margin: 24px 0 6px; }
+.lead { color: var(--fg-muted); margin: 0 0 16px; font-size: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; color: var(--fg-muted); }
+.controls label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.controls select { font: inherit; background: var(--raised); color: var(--fg); border: 1px solid var(--line-strong); border-radius: 6px; }
+.stat { width: 100%; font: 12px/1.5 ui-monospace, "IBM Plex Mono", monospace; color: var(--fg-faint); }
+section { margin: 0 0 56px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+}
+.grid2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+figure { margin: 0; }
+figcaption { padding: 10px 14px 12px; font-size: 13px; color: var(--fg-muted); }
+.stage { position: relative; overflow: hidden; border-radius: 16px; background: var(--stage-bg); }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.stage--lumi { height: 360px; border-radius: 16px 16px 0 0; }
+.svg-stage img {
+  position: absolute; left: 50%; top: 10.3%; height: 85%; width: auto;
+  transform: translateX(-50%); transform-origin: 50% 86.67%;
+}
+.svg-shadow, .dom-shadow {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.25) 55%, transparent);
+}
+.svg-shadow { left: 50%; top: 84%; width: 34%; height: 9%; transform: translate(-50%, -50%); }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 0; }
+button {
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--fg);
+  background: var(--raised); border: 1px solid var(--line-strong); border-radius: 12px;
+  padding: 8px 14px; box-shadow: 0 4px 0 var(--line-strong); cursor: pointer;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+}
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line-strong); }
+button.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); box-shadow: 0 4px 0 var(--primary-deep); }
+button.primary:active { box-shadow: 0 1px 0 var(--primary-deep); }
+button[aria-pressed="true"] { border-color: var(--select); color: var(--select); }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button:disabled { opacity: 0.5; cursor: default; }
+.split { display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 900px) { .split { grid-template-columns: 520px 1fr; } }
+.stage--board { height: 640px; }
+.stage--reward { height: 420px; }
+@media (max-width: 520px) { .stage--board { height: 560px; } .stage--reward { height: 360px; } }
+.notes { font-size: 14px; color: var(--fg-muted); }
+.notes ul, .notes ol { padding-left: 1.2em; margin: 10px 0; }
+.notes li { margin: 2px 0; }
+.notes strong { color: var(--fg); }
+.bubble {
+  position: absolute; left: 0; top: 0; pointer-events: none;
+  background: #fff; color: #15163a; font: 900 13px/1 system-ui, sans-serif; letter-spacing: 0.06em;
+  padding: 7px 10px; border-radius: 8px; box-shadow: 0 3px 0 #c9ccf7; white-space: nowrap; opacity: 0;
+}
+.xp {
+  position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0;
+  color: var(--select); font: 900 28px/1 system-ui, sans-serif; letter-spacing: 0.02em;
+  text-shadow: 0 0 18px rgb(156 161 248 / 0.6);
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.export-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 14px; }
+.export-item { padding: 10px; border-radius: 12px; background: var(--raised); font-size: 12px; color: var(--fg-muted); }
+.export-item .checker { height: 120px; margin-bottom: 8px; }
+.export-item img { max-width: 100%; max-height: 110px; }
+.checker {
+  display: grid; place-items: center; border-radius: 8px; overflow: hidden;
+  background: conic-gradient(#2a2c44 25%, #1f2033 0 50%, #2a2c44 0 75%, #1f2033 0) 0 0 / 16px 16px;
+}
+.dom-path { position: relative; height: 500px; background: var(--canvas); border-radius: 16px; overflow: hidden; }
+.dtile {
+  position: absolute; width: 78px; height: 66px; margin: -33px 0 0 -39px; border-radius: 24px; overflow: hidden;
+  background: var(--tile-locked-top);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.07), 0 9px 0 var(--tile-locked-wall), 0 18px 22px -10px rgb(0 0 0 / 0.7);
+  color: var(--fg-faint); display: grid; place-items: center; font: 700 22px system-ui, sans-serif;
+}
+.dtile.is-current {
+  background: var(--tile-current-top); color: var(--primary);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.07), 0 9px 0 var(--tile-current-wall), 0 18px 22px -10px rgb(0 0 0 / 0.7);
+  outline: 3px solid var(--primary); outline-offset: 9px;
+}
+.dtile.is-done {
+  background: linear-gradient(var(--primary-bright), var(--primary)); color: var(--on-primary);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.5), 0 9px 0 var(--primary-deep), 0 0 30px 2px rgb(203 233 84 / 0.28);
+}
+.dtile .fill { position: absolute; inset: 0; background: linear-gradient(var(--primary-bright), var(--primary)); clip-path: circle(0% at 50% 30%); }
+.dtile span { position: relative; }
+.dlumi { position: absolute; left: 0; top: 0; width: 104px; height: 104px; pointer-events: none; }
+.dlumi-lift, .dlumi-sprite { position: absolute; inset: 0; }
+.dlumi-sprite { background-repeat: no-repeat; }
+.dom-shadow { width: 62px; height: 16px; margin: -8px 0 0 -31px; }
+.fallback-img { display: block; height: 70%; margin: 6% auto 0; }
+.fallback-note { margin: 8px 16px; font-size: 13px; color: var(--fg-muted); text-align: center; }
+html.no-webgl .needs-webgl { display: none; }
+code { font: 13px ui-monospace, "IBM Plex Mono", monospace; color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>ルミと学習パスを 3D で作れるか</h1>
+      <p class="lead" style="margin:0">D40 の検証。Three.js r186（CDN から読むだけ）と、自前で組んだ形（球・管・トーラス・押し出し）だけで作った。</p>
+    </div>
+    <div class="controls">
+      <label><input type="checkbox" id="opt-reduced"> 動きを減らす</label>
+      <label><input type="checkbox" id="opt-bloom"> 光のにじみ（bloom）</label>
+      <label><input type="checkbox" id="opt-toon"> トゥーン（読み直す）</label>
+      <label>速さ <select id="opt-slow"><option value="1">×1</option><option value="4">1/4</option><option value="10">1/10</option></select></label>
+      <span class="stat" id="stat">読み込み中…</span>
+    </div>
+  </header>
+
+  <section id="lumi">
+    <h2>1. 3D のルミと SVG のルミ</h2>
+    <p class="lead">寸法と色は <code>character.md</code> の造形の決まりから写した。3D はドラッグで回せる。どちらも同じ時計で動かしている。</p>
+    <div class="grid2">
+      <figure class="card">
+        <div class="stage stage--lumi" data-3d="lumi"><canvas id="cv-lumi" aria-label="3D のルミ"></canvas></div>
+        <figcaption>3D（Three.js）。しっぽの明かりは点光源で、体と頭の右下を実際に照らす</figcaption>
+      </figure>
+      <figure class="card">
+        <div class="stage stage--lumi svg-stage" id="svg-stage">
+          <div class="svg-shadow" id="svg-shadow"></div>
+          <img id="svg-lumi" src="../character/lumi-idle.svg" alt="SVG のルミ" width="240" height="240">
+        </div>
+        <figcaption>今の SVG（<code>../character/</code>）。ジャンプは <code>idle</code> と <code>jump</code> の差し替え</figcaption>
+      </figure>
+    </div>
+    <div class="btns" role="group" aria-label="ルミの動き">
+      <button type="button" data-mode="idle" aria-pressed="true">待機</button>
+      <button type="button" data-mode="jump" aria-pressed="false">ジャンプ</button>
+      <button type="button" data-mode="cheer" aria-pressed="false">喜ぶ</button>
+      <button type="button" id="btn-turn" aria-pressed="false" class="needs-webgl">回す（3D だけ）</button>
+    </div>
+  </section>
+
+  <section id="board">
+    <h2>2. 学習パスのマス（ボックス）</h2>
+    <p class="lead">マスを角の丸い 3D の箱にし、斜め上から見下ろす。未到達・現在地・完了の 3 状態と、1 マスのジャンプ（<code>learning-path-motion.md</code> の時間とイージング）。</p>
+    <div class="split">
+      <div class="card stage stage--board" data-3d="board">
+        <canvas id="cv-board" aria-label="3D の学習パス"></canvas>
+        <div class="bubble" id="bubble">START</div>
+      </div>
+      <div class="notes">
+        <div class="btns needs-webgl" style="margin-top:0">
+          <button type="button" class="primary" id="btn-advance">1 マス進む</button>
+          <button type="button" id="btn-reset">最初に戻す</button>
+        </div>
+        <ol>
+          <li>0〜160ms：ため（横 1.12・縦 0.84、<code>cubic-bezier(0.3, 0, 0.6, 1)</code>）</li>
+          <li>160ms：<code>jump</code> のポーズ。終えたマスが<strong>足元から円で黄緑に塗り替わる</strong>（360ms）。輪が 1→1.55 に広がって消える（420ms）（D9：踏み切りで終えたマスが光る）</li>
+          <li>160〜680ms：飛ぶ（横は <code>ease-travel</code>、弧の頂点は 48% で 40px 相当上）。点線が手前から順に光る。床の影は頂点で 45%・不透明度 0.35</li>
+          <li>680ms：<code>idle</code> に戻る。次のマスが現在地（輪・段階の点）になり 4px 相当沈む。光の粒 6 個</li>
+          <li>680〜960ms：着地のつぶれ（横 1.12・縦 0.86 → 縦 1.04 → 1）</li>
+          <li>960ms〜：待機の揺れ。「START」の吹き出し（DOM を 3D の座標に重ねている）</li>
+        </ol>
+        <p>最後のマスは報酬の箱（蛍籠）。そこへ着地すると箱が開く。動きを減らす設定では、ルミは消えて現れ、マスは 200ms で色だけ変わり、描画は変化のあるときだけにする。</p>
+        <p id="live" class="sr" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="reward">
+    <h2>3. 報酬の箱（蛍籠）</h2>
+    <p class="lead">ユニットを終えたときに開く。宝箱ではなく、ホタルを入れる籠（蛍籠）。屋根が外れ、骨が開き、中の光とホタルが出る。1.2 秒で開き切る。</p>
+    <div class="split">
+      <div class="card stage stage--reward" data-3d="reward">
+        <canvas id="cv-reward" aria-label="報酬の箱"></canvas>
+        <div class="xp" id="xp">+30 XP</div>
+      </div>
+      <div class="notes">
+        <div class="btns needs-webgl" style="margin-top:0">
+          <button type="button" class="primary" id="btn-open">箱を開ける</button>
+          <button type="button" id="btn-close">閉じる</button>
+        </div>
+        <ol>
+          <li>0〜180ms：ため（縦につぶれて小さく揺れる。中の光が強まる）</li>
+          <li>180〜560ms：屋根が外れて浮く（<code>ease-out-soft</code>）。本体は戻りすぎて止まる（<code>ease-back</code>）</li>
+          <li>200〜620ms：骨（10 本）が外へ開く</li>
+          <li>220〜700ms：中の光の玉が上がり、明るくなる。光の柱が出る</li>
+          <li>260〜1180ms：ホタル 16 匹が渦を巻いて上がって消える</li>
+          <li>700ms：「+30 XP」（XP は藤色の <code>select</code>）。1200ms で開き切る</li>
+        </ol>
+        <p>Duolingo の宝箱（木と金具、ふたが蝶番で開く）と、HTB の挿絵の立方体を避け、丸い籠の形にした。動きを減らす設定では、200ms で開いた形に切り替えて光だけ強める。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="export" class="needs-webgl">
+    <h2>4. (b) 3D から画像に書き出して使う</h2>
+    <p class="lead">同じモデルを透明の背景で描き、PNG とスプライトシートにする（ブラウザの中で書き出す）。下の「DOM のマス」は、書き出したコマを今の 2D のマスの上で動かしたもの。移動と弧は DOM 側（今の Web Animations と同じ計算）、つぶれ・伸び・ポーズはコマに焼き込んである。</p>
+    <div class="btns"><button type="button" id="btn-export">書き出す（PNG・スプライトシート）</button></div>
+    <div class="export-grid" id="export-out"></div>
+    <h3>書き出したコマを DOM のマスで動かす</h3>
+    <div class="split">
+      <div class="dom-path card" id="dom-path"></div>
+      <div class="notes">
+        <div class="btns" style="margin-top:0">
+          <button type="button" class="primary" id="btn-dom-advance" disabled>1 マス進む（書き出したコマ）</button>
+          <button type="button" id="btn-dom-reset" disabled>最初に戻す</button>
+        </div>
+        <p>マスの色が変わる 160ms と、ポーズが戻る 680ms は、スプライトのコマ番号（30fps で 5 コマ目と 20 コマ目）と同じ時計で決める。動画（WebM）にすると再生の開始が数フレームずれることがあるので、コマ番号で合わせられるスプライトシートの方が合わせやすい。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="fallback-info">
+    <h2>5. WebGL が使えないとき</h2>
+    <p class="lead">WebGL2 が無い（古い端末・ブロックリスト・設定で無効）ときは 3D の JS を読まず、今の SVG のルミと 2D のマスを出す。<a href="?nowebgl=1" style="color:var(--select)">WebGL が無い想定で開く</a>。動きを減らす設定は OS の設定（<code>prefers-reduced-motion</code>）に従い、上の切り替えでも試せる。</p>
+  </section>
+</div>
+
+<script type="module">
+const params = new URLSearchParams(location.search)
+const mqReduced = matchMedia('(prefers-reduced-motion: reduce)')
+const opts = {
+  reduced: params.has('reduced') ? params.get('reduced') === '1' : mqReduced.matches,
+  bloom: params.get('bloom') !== '0',
+  toon: params.get('toon') === '1',
+  slow: Number(params.get('slow') || 1),
+  manual: params.get('manual') === '1',
+  only: params.get('only'),
+  autoplay: params.get('autoplay') === '1',
+  dpr: Math.min(Number(params.get('dpr') || devicePixelRatio), Number(params.get('maxdpr') || 2)),
+  noWebGL: params.get('nowebgl') === '1',
+}
+const lab = (window.__lab = { opts, timings: { scriptStart: performance.now() } })
+const $ = (s) => document.querySelector(s)
+
+const clock = { t: 1000, last: performance.now() }
+
+$('#opt-reduced').checked = opts.reduced
+$('#opt-bloom').checked = opts.bloom
+$('#opt-toon').checked = opts.toon
+$('#opt-slow').value = String(opts.slow)
+$('#opt-slow').addEventListener('change', (e) => { opts.slow = Number(e.target.value) })
+$('#opt-toon').addEventListener('change', (e) => {
+  if (e.target.checked) params.set('toon', '1')
+  else params.delete('toon')
+  location.search = params.toString()
+})
+
+const hasWebGL2 = () => {
+  if (opts.noWebGL) return false
+  try {
+    return !!document.createElement('canvas').getContext('webgl2')
+  } catch {
+    return false
+  }
+}
+
+const showFallback = () => {
+  document.documentElement.classList.add('no-webgl')
+  document.querySelectorAll('[data-3d]').forEach((el) => {
+    el.querySelector('canvas')?.remove()
+    const img = document.createElement('img')
+    img.src = '../character/lumi-idle.svg'
+    img.alt = 'ルミ'
+    img.className = 'fallback-img'
+    const p = document.createElement('p')
+    p.className = 'fallback-note'
+    p.textContent = 'WebGL2 が使えないので、今の SVG のルミを出しています（3D の JS は読み込んでいません）'
+    el.append(img, p)
+  })
+  $('#stat').textContent = 'WebGL2: 使えない → SVG を表示（three.js は読み込んでいない）'
+  lab.ready = Promise.resolve()
+}
+
+/**
+ * SVG 側の動きは 3D と同じ時計・同じ関数から作る（比べるときに時間の差が出ないように）
+ */
+const setupSvgSide = () => {
+  const img = $('#svg-lumi')
+  const shadow = $('#svg-shadow')
+  const srcs = { idle: '../character/lumi-idle.svg', jump: '../character/lumi-jump.svg', cheer: '../character/lumi-cheer.svg' }
+  Object.values(srcs).forEach((s) => { new Image().src = s })
+  let current = 'idle'
+  return ({ pose, liftY, sq }) => {
+    if (pose !== current) {
+      img.src = srcs[pose]
+      current = pose
+    }
+    const px = img.clientHeight / 2.4
+    img.style.transform = `translateX(-50%) translateY(${(-liftY * px).toFixed(2)}px) scale(${sq[0].toFixed(4)}, ${sq[1].toFixed(4)})`
+    const s = 1 - Math.min(0.55, liftY * 0.9)
+    shadow.style.transform = `translate(-50%, -50%) scale(${s.toFixed(3)})`
+    shadow.style.opacity = String(1 - Math.min(0.6, liftY))
+  }
+}
+
+const main = async () => {
+  const tImport = performance.now()
+  const [THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([
+    import('three'),
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/OutputPass.js'),
+  ])
+  lab.timings.importMs = performance.now() - tImport
+  lab.timings.imported = performance.now()
+  const V3 = THREE.Vector3
+
+  /* ---------- イージング ---------- */
+  const cubicBezier = (x1, y1, x2, y2) => {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by
+    const sampleX = (t) => ((ax * t + bx) * t + cx) * t
+    const sampleY = (t) => ((ay * t + by) * t + cy) * t
+    const slopeX = (t) => (3 * ax * t + 2 * bx) * t + cx
+    return (x) => {
+      if (x <= 0) return 0
+      if (x >= 1) return 1
+      let t = x
+      for (let i = 0; i < 8; i++) {
+        const d = sampleX(t) - x
+        if (Math.abs(d) < 1e-5) return sampleY(t)
+        const s = slopeX(t)
+        if (Math.abs(s) < 1e-6) break
+        t -= d / s
+      }
+      let lo = 0, hi = 1
+      t = x
+      for (let i = 0; i < 40; i++) {
+        const v = sampleX(t)
+        if (Math.abs(v - x) < 1e-5) break
+        if (v < x) lo = t
+        else hi = t
+        t = (lo + hi) / 2
+      }
+      return sampleY(t)
+    }
+  }
+  const E = {
+    back: cubicBezier(0.34, 1.56, 0.64, 1),
+    crouch: cubicBezier(0.3, 0, 0.6, 1),
+    down: cubicBezier(0.6, 0, 0.8, 0.4),
+    inOut: cubicBezier(0.42, 0, 0.58, 1),
+    outSoft: cubicBezier(0.2, 0.8, 0.2, 1),
+    travel: cubicBezier(0.45, 0, 0.55, 1),
+    up: cubicBezier(0.2, 0.6, 0.35, 1),
+  }
+  const clamp01 = (v) => Math.min(1, Math.max(0, v))
+  const lerp = (a, b, k) => a + (b - a) * k
+  const prog = (t, start, dur) => clamp01((t - start) / dur)
+  const keyframes = (p, frames, ease = E.inOut) => {
+    if (p <= frames[0][0]) return frames[0][1]
+    for (let i = 1; i < frames.length; i++) {
+      const [p1, v1] = frames[i]
+      const [p0, v0] = frames[i - 1]
+      if (p <= p1) {
+        const k = ease((p - p0) / (p1 - p0))
+        return v0.map((v, j) => lerp(v, v1[j], k))
+      }
+    }
+    return frames[frames.length - 1][1]
+  }
+  const rng = (seed) => () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+
+  /* ---------- 色（design-system.md のトークン） ---------- */
+  const C = {
+    currentTop: 0x34375a,
+    currentWall: 0x202238,
+    lineStrong: 0x44465b,
+    lockedTop: 0x2a2c44,
+    lockedWall: 0x1a1b2b,
+    primary: 0xcbe954,
+    primaryBright: 0xe3f887,
+    primaryDeep: 0x7d9d28,
+  }
+
+  /* ---------- canvas で描くテクスチャ（外部の画像は使わない） ---------- */
+  const radialTexture = (stops, size = 128) => {
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    const g = c.getContext('2d')
+    const gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
+    stops.forEach(([o, col]) => gr.addColorStop(o, col))
+    g.fillStyle = gr
+    g.fillRect(0, 0, size, size)
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    return tex
+  }
+  const glowTex = radialTexture([[0, 'rgba(214,240,106,0.85)'], [0.22, 'rgba(203,233,84,0.42)'], [0.55, 'rgba(203,233,84,0.1)'], [1, 'rgba(203,233,84,0)']])
+  const softGlowTex = radialTexture([[0, 'rgba(203,233,84,0.26)'], [0.45, 'rgba(203,233,84,0.08)'], [1, 'rgba(203,233,84,0)']])
+  const sparkTex = radialTexture([[0, 'rgba(255,255,240,1)'], [0.25, 'rgba(227,248,135,0.75)'], [0.6, 'rgba(203,233,84,0.15)'], [1, 'rgba(203,233,84,0)']])
+  const shadowTex = radialTexture([[0, 'rgba(0,0,0,0.6)'], [0.55, 'rgba(0,0,0,0.28)'], [1, 'rgba(0,0,0,0)']])
+  const beamTex = (() => {
+    const c = document.createElement('canvas')
+    c.width = 4
+    c.height = 128
+    const g = c.getContext('2d')
+    const gr = g.createLinearGradient(0, 0, 0, 128)
+    gr.addColorStop(0, 'rgba(203,233,84,0)')
+    gr.addColorStop(0.7, 'rgba(203,233,84,0.25)')
+    gr.addColorStop(1, 'rgba(227,248,135,0.7)')
+    g.fillStyle = gr
+    g.fillRect(0, 0, 4, 128)
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    return tex
+  })()
+  const toonGradient = (() => {
+    const tex = new THREE.DataTexture(new Uint8Array([90, 150, 205, 255]), 4, 1, THREE.RedFormat)
+    tex.minFilter = tex.magFilter = THREE.NearestFilter
+    tex.needsUpdate = true
+    return tex
+  })()
+  const iconCache = new Map()
+  const iconTexture = (kind, color) => {
+    const key = `${kind}:${color}`
+    if (iconCache.has(key)) return iconCache.get(key)
+    const c = document.createElement('canvas')
+    c.width = c.height = 128
+    const g = c.getContext('2d')
+    g.strokeStyle = g.fillStyle = color
+    g.lineWidth = 9
+    g.lineCap = g.lineJoin = 'round'
+    g.beginPath()
+    if (kind === 'check') {
+      g.moveTo(30, 66)
+      g.lineTo(54, 90)
+      g.lineTo(98, 40)
+      g.stroke()
+    } else if (kind === 'read') {
+      g.moveTo(64, 42)
+      g.quadraticCurveTo(46, 32, 24, 36)
+      g.lineTo(24, 92)
+      g.quadraticCurveTo(46, 88, 64, 98)
+      g.quadraticCurveTo(82, 88, 104, 92)
+      g.lineTo(104, 36)
+      g.quadraticCurveTo(82, 32, 64, 42)
+      g.lineTo(64, 98)
+      g.stroke()
+    } else if (kind === 'vocab') {
+      g.font = '700 64px system-ui, sans-serif'
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.fillText('Aa', 64, 70)
+    } else if (kind === 'review') {
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 19 : 44
+        const a = -Math.PI / 2 + (i * Math.PI) / 5
+        g.lineTo(64 + r * Math.cos(a), 68 + r * Math.sin(a))
+      }
+      g.closePath()
+      g.stroke()
+    }
+    const tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.anisotropy = 8
+    iconCache.set(key, tex)
+    return tex
+  }
+
+  /* ---------- 質感 ---------- */
+  /**
+   * やわらかい PBR（またはトゥーン）に、縁の光（fresnel）と、しっぽの明かりの側だけに乗る黄緑の照り返しを足す。
+   * patch は体の白いお腹で、別の形を貼らずに球の表面の向きで塗り分ける（継ぎ目が出ない）
+   */
+  const makeSoft = (color, { glowU, patch, rim = 0.28, roughness = 0.45, clearcoat = 0.5 } = {}) => {
+    const mat = opts.toon
+      ? new THREE.MeshToonMaterial({ color, gradientMap: toonGradient })
+      : new THREE.MeshPhysicalMaterial({
+        clearcoat,
+        clearcoatRoughness: 0.3,
+        color,
+        metalness: 0,
+        roughness,
+        sheen: 0.5,
+        sheenColor: new THREE.Color(0xd9dcff),
+        sheenRoughness: 0.6,
+      })
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uPatchDir = { value: patch ? patch.dir.clone().normalize() : new V3(0, 0, 1) }
+      shader.uniforms.uPatchColor = { value: new THREE.Color(patch ? patch.color : 0xffffff) }
+      shader.uniforms.uPatchAmt = { value: patch ? 1 : 0 }
+      shader.uniforms.uPatchEdge = { value: new THREE.Vector2(patch ? patch.edge : 0.8, patch ? patch.edge + 0.05 : 0.85) }
+      shader.uniforms.uRimColor = { value: new THREE.Color(0xc9ccff) }
+      shader.uniforms.uRim = { value: rim }
+      shader.uniforms.uGlowDir = glowU.dir
+      shader.uniforms.uGlowColor = { value: new THREE.Color(C.primaryBright) }
+      shader.uniforms.uGlow = glowU.amt
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLocalPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocalPos = position;')
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+varying vec3 vLocalPos;
+uniform vec3 uPatchDir; uniform vec3 uPatchColor; uniform float uPatchAmt; uniform vec2 uPatchEdge;
+uniform vec3 uRimColor; uniform float uRim; uniform vec3 uGlowDir; uniform vec3 uGlowColor; uniform float uGlow;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+float patchM = uPatchAmt * smoothstep(uPatchEdge.x, uPatchEdge.y, dot(normalize(vLocalPos), uPatchDir));
+diffuseColor.rgb = mix(diffuseColor.rgb, uPatchColor, patchM);`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.2);
+totalEmissiveRadiance += uRimColor * fres * uRim;
+totalEmissiveRadiance += uGlowColor * pow(fres, 0.7) * uGlow * smoothstep(0.05, 0.75, dot(normal, uGlowDir));`)
+    }
+    return mat
+  }
+  const makeWingMaterial = () => {
+    const mat = new THREE.MeshPhysicalMaterial({ clearcoat: 1, color: 0xeef0ff, depthWrite: false, opacity: 1, roughness: 0.15, side: THREE.DoubleSide, transparent: true })
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `float wingF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 1.4);
+diffuseColor.a *= mix(0.32, 0.9, wingF);
+#include <opaque_fragment>`)
+    }
+    return mat
+  }
+  /**
+   * HDR の描画先（bloom のとき）では半透明の重ねが線形の色で混ざり、同じ不透明度でも光の輪が canvas に直接描くときの倍ほど強く見える
+   */
+  const glowGain = () => (opts.bloom ? 0.6 : 1)
+  const makeHalo = (size, opacity, tex = glowTex) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, map: tex, opacity, toneMapped: false, transparent: true }))
+    s.scale.setScalar(size)
+    s.renderOrder = 5
+    s.userData.base = opacity
+    s.userData.size = size
+    return s
+  }
+  const makeShadow = () => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ depthWrite: false, map: shadowTex, toneMapped: false, transparent: true }))
+    m.rotation.x = -Math.PI / 2
+    m.scale.set(1.15, 0.62, 1)
+    m.position.y = 0.004
+    m.renderOrder = 1
+    return m
+  }
+
+  /* ---------- ルミ ---------- */
+  const POSES = {
+    cheer: { armFwd: 0.3, armL: -1.95, armR: 1.95, glow: 1.6, happy: 1, tilt: 0.07, tuck: 0, wing: 0.7 },
+    idle: { armFwd: 0, armL: -0.5, armR: 0.46, glow: 1, happy: 0, tilt: 0, tuck: 0, wing: 0 },
+    jump: { armFwd: 0.2, armL: -1.85, armR: 1.85, glow: 1.4, happy: 1, tilt: 0, tuck: 1, wing: 1 },
+  }
+  const mixPose = (a, b, k) => {
+    const o = {}
+    for (const key in a) o[key] = lerp(a[key], b[key], k)
+    return o
+  }
+  const sphere = new THREE.SphereGeometry(1, 48, 32)
+
+  /**
+   * 原点は足の裏。1 単位 = SVG の 100px（240 四方の枠で頭の中心 (120, 102) → (0, 1.06)）
+   */
+  const createLumi = () => {
+    const glowU = { amt: { value: 0.85 }, dir: { value: new V3(0.8, -0.5, -0.3).normalize() } }
+    const M = {
+      body: makeSoft(0x7d81ea, { glowU, patch: { color: 0xf3f3ff, dir: new V3(-0.12, -0.3, 0.95), edge: 0.8 } }),
+      cheek: new THREE.MeshBasicMaterial({ color: 0xff8fb0, depthWrite: false, opacity: 0.5, transparent: true }),
+      dark: makeSoft(0x37348e, { glowU, rim: 0.18, roughness: 0.5 }),
+      eye: new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.2, color: 0xffffff, roughness: 0.3 }),
+      head: makeSoft(0x8b8ff3, { glowU }),
+      lantern: new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.15, color: 0xd6f06a, emissive: C.primary, emissiveIntensity: 1.5, roughness: 0.35 }),
+      limb: makeSoft(0x7276e2, { glowU, rim: 0.22 }),
+      line: new THREE.MeshBasicMaterial({ color: 0x1d1a45 }),
+      mouth: new THREE.MeshBasicMaterial({ color: 0x2a1238, side: THREE.DoubleSide }),
+      pupil: new THREE.MeshBasicMaterial({ color: 0x1d1a45 }),
+      shine: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+      stripe: new THREE.MeshBasicMaterial({ color: 0x7f9f16, opacity: 0.45, transparent: true }),
+      tip: new THREE.MeshStandardMaterial({ color: C.primaryBright, emissive: C.primaryBright, emissiveIntensity: 1.6 }),
+      tongue: new THREE.MeshBasicMaterial({ color: 0xff7fa3, side: THREE.DoubleSide }),
+      wing: makeWingMaterial(),
+    }
+    const ell = (mat, sx, sy, sz, x = 0, y = 0, z = 0) => {
+      const m = new THREE.Mesh(sphere, mat)
+      m.scale.set(sx, sy, sz)
+      m.position.set(x, y, z)
+      return m
+    }
+    const root = new THREE.Group()
+    const lift = new THREE.Group()
+    const squash = new THREE.Group()
+    const spin = new THREE.Group()
+    root.add(lift)
+    lift.add(squash)
+    squash.add(spin)
+
+    const feet = [ell(M.dark, 0.13, 0.075, 0.16, -0.16, 0.075, 0.07), ell(M.dark, 0.13, 0.075, 0.16, 0.15, 0.072, 0.07)]
+    spin.add(...feet)
+
+    const torso = new THREE.Group()
+    torso.position.set(-0.02, 0.37, 0)
+    spin.add(torso)
+    torso.add(ell(M.body, 0.37, 0.34, 0.34))
+
+    const lantern = new THREE.Group()
+    lantern.position.set(0.4, -0.12, -0.17)
+    torso.add(lantern)
+    lantern.add(ell(M.lantern, 0.29, 0.29, 0.29))
+    const stripeAxis = new THREE.Group()
+    stripeAxis.quaternion.setFromUnitVectors(new V3(0, 0, 1), new V3(-0.35, 1, 0.5).normalize())
+    lantern.add(stripeAxis)
+    for (const d of [-0.05, 0.1]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.sqrt(0.29 ** 2 - d ** 2) + 0.004, 0.012, 6, 48), M.stripe)
+      ring.position.z = d
+      stripeAxis.add(ring)
+    }
+    /**
+     * 点光源を体の内側や表面の近くに置くと、近くの面が HDR で極端に明るくなり、bloom が画面全体を白くかすませる。
+     * 体の外（明かりの表面の手前上）に置き、減衰は物理どおりの 2 にする
+     */
+    const lanternLight = new THREE.PointLight(C.primary, 0.35, 2.2, 2)
+    lanternLight.position.set(0, 0.18, 0.3)
+    lantern.add(lanternLight)
+    const lanternHalo = makeHalo(1.15, 0.42)
+    lantern.add(lanternHalo)
+
+    const wings = [-1, 1].map((s) => {
+      const pivot = new THREE.Group()
+      pivot.position.set(s * 0.14, 0.22, -0.2)
+      torso.add(pivot)
+      const mesh = ell(M.wing, 0.22, 0.36, 0.022)
+      mesh.renderOrder = 2
+      pivot.add(mesh)
+      return { mesh, pivot, s }
+    })
+
+    const arms = [-1, 1].map((s) => {
+      const pivot = new THREE.Group()
+      pivot.position.set(s * 0.29, 0.07, 0.07)
+      torso.add(pivot)
+      pivot.add(ell(M.limb, 0.09, 0.145, 0.09, 0, -0.11, 0))
+      return { pivot, s }
+    })
+    const sparkles = [-1, 1].map((s) => {
+      const h = makeHalo(0.3, 0, sparkTex)
+      h.position.set(s * 0.68, 0.62, 0.15)
+      torso.add(h)
+      return h
+    })
+
+    const neck = new THREE.Group()
+    neck.position.set(0, 0.6, 0)
+    spin.add(neck)
+    const head = new THREE.Group()
+    head.position.set(0, 0.46, 0)
+    neck.add(head)
+    head.add(ell(M.head, 0.64, 0.56, 0.54))
+
+    const eyesOpen = new THREE.Group()
+    head.add(eyesOpen)
+    const eyeballs = [-1, 1].map((s) => {
+      const g = new THREE.Group()
+      g.position.set(s * 0.225, -0.04, 0.445)
+      g.rotation.set(0.04, s * 0.27, 0)
+      g.add(ell(M.eye, 0.15, 0.18, 0.075))
+      g.add(ell(M.pupil, 0.106, 0.132, 0.06, 0.02, -0.03, 0.035))
+      g.add(ell(M.shine, 0.045, 0.045, 0.02, -0.022, 0.034, 0.095))
+      g.add(ell(M.shine, 0.02, 0.02, 0.01, 0.048, -0.09, 0.09))
+      eyesOpen.add(g)
+      return g
+    })
+    const eyesHappy = new THREE.Group()
+    head.add(eyesHappy)
+    const arc = new THREE.TorusGeometry(0.08, 0.024, 10, 28, Math.PI)
+    for (const s of [-1, 1]) {
+      const m = new THREE.Mesh(arc, M.line)
+      m.position.set(s * 0.22, -0.07, 0.49)
+      m.rotation.set(0.05, s * 0.32, 0)
+      eyesHappy.add(m)
+    }
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.019, 10, 28, Math.PI), M.line)
+    smile.rotation.set(0.5, 0, Math.PI)
+    smile.position.set(0, -0.255, 0.475)
+    head.add(smile)
+    const mouthOpen = new THREE.Group()
+    mouthOpen.position.set(0, -0.255, 0.49)
+    mouthOpen.rotation.x = 0.48
+    head.add(mouthOpen)
+    const dShape = new THREE.Shape()
+    dShape.moveTo(-0.085, 0)
+    dShape.absellipse(0, 0, 0.085, 0.072, Math.PI, Math.PI * 2, false)
+    mouthOpen.add(new THREE.Mesh(new THREE.ShapeGeometry(dShape, 16), M.mouth))
+    const tShape = new THREE.Shape()
+    tShape.absellipse(0, -0.05, 0.045, 0.022, 0, Math.PI * 2, false)
+    const tongue = new THREE.Mesh(new THREE.ShapeGeometry(tShape, 16), M.tongue)
+    tongue.position.z = 0.002
+    mouthOpen.add(tongue)
+    for (const s of [-1, 1]) {
+      const c = ell(M.cheek, 0.1, 0.056, 0.02, s * 0.37, -0.235, 0.38)
+      c.rotation.set(0.4, s * 0.62, 0)
+      head.add(c)
+    }
+
+    const antennae = [-1, 1].map((s) => {
+      const g = new THREE.Group()
+      g.position.set(s * 0.17, 0.44, 0.03)
+      head.add(g)
+      const pts = [new V3(0, 0, 0), new V3(s * 0.025, 0.17, 0.02), new V3(s * 0.1, 0.31, 0.04), new V3(s * 0.24, 0.38, 0.05)]
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.023, 8, false), M.dark))
+      g.add(ell(M.tip, 0.066, 0.066, 0.066, pts[3].x, pts[3].y, pts[3].z))
+      const h = makeHalo(0.38, 0.6)
+      h.position.copy(pts[3])
+      g.add(h)
+      return { g, h, s }
+    })
+
+    const halos = [lanternHalo, ...antennae.map((a) => a.h)]
+    const allMats = Object.values(M)
+    const baseMat = new Map(allMats.map((m) => [m, { o: m.opacity, t: m.transparent }]))
+    let fade = 1
+    const setOpacity = (v) => {
+      if (v === fade) return
+      fade = v
+      root.visible = v > 0.001
+      for (const m of allMats) {
+        const b = baseMat.get(m)
+        m.transparent = b.t || v < 1
+        m.opacity = b.o * v
+      }
+    }
+
+    const tmpA = new V3()
+    const tmpB = new V3()
+    const tmpM = new THREE.Matrix4()
+    /**
+     * pose・つぶれ・浮き上がり・向きを 1 フレーム分まとめて当てる。t は瞬き・羽ばたき・明滅の位相にだけ使う
+     */
+    const apply = ({ pose, sq = [1, 1], liftY = 0, yaw = 0, t = 0, live = true, blink = true, camera, lookAround = false, gain = glowGain() }) => {
+      lift.position.y = liftY
+      squash.scale.set(sq[0], sq[1], sq[0])
+      spin.rotation.y = yaw
+      const flying = pose.wing > 0.5
+      const flap = live ? Math.sin(t * (flying ? 0.05 : 0.006)) * (flying ? 0.38 : 0.07) : 0
+      for (const { mesh, pivot, s } of wings) {
+        pivot.rotation.set(0, s * (0.5 + flap), 0)
+        mesh.position.set(s * lerp(0.27, 0.34, pose.wing), lerp(0.24, 0.36, pose.wing), 0)
+        mesh.rotation.z = -s * lerp(0.62, 1.05, pose.wing)
+      }
+      for (const { pivot, s } of arms) {
+        pivot.rotation.set(-pose.armFwd, 0, s < 0 ? pose.armL : pose.armR)
+      }
+      feet.forEach((f, i) => {
+        f.position.y = 0.075 + pose.tuck * 0.07
+        f.position.z = 0.07 + pose.tuck * 0.03
+        f.rotation.x = pose.tuck * 0.6
+        f.rotation.z = (i ? 1 : -1) * pose.tuck * 0.25
+      })
+      const happy = pose.happy >= 0.5
+      eyesOpen.visible = !happy
+      eyesHappy.visible = happy
+      smile.visible = !happy
+      mouthOpen.visible = happy
+      const closing = live && blink && t % 3800 < 120
+      eyeballs.forEach((g) => { g.scale.y = closing ? 0.12 : 1 })
+      neck.rotation.set(0, lookAround && live ? 0.14 * Math.sin(t / 2300) : 0, pose.tilt * (live ? Math.sin(t * 0.006) : 1))
+      antennae.forEach(({ g, s }) => { g.rotation.z = live ? s * 0.06 * Math.sin(t * 0.0021 + s) : 0 })
+      const k = pose.glow * (live ? 1 + 0.12 * Math.sin((2 * Math.PI * t) / 2400) : 1)
+      M.lantern.emissiveIntensity = 1.0 * k
+      lanternLight.intensity = 0.35 * k
+      lanternHalo.material.opacity = Math.min(0.75, 0.42 * k) * fade * gain
+      lanternHalo.scale.setScalar(1.15 * (0.9 + 0.1 * k))
+      antennae.forEach(({ h }) => { h.material.opacity = h.userData.base * fade * gain })
+      sparkles.forEach((h, i) => {
+        const on = pose.armL < -1.8 && pose.happy >= 0.5 && pose.tuck < 0.5
+        h.material.opacity = on ? (live ? 0.5 + 0.5 * Math.abs(Math.sin(t * 0.008 + i)) : 0.9) * fade * gain : 0
+      })
+      if (camera) {
+        lantern.getWorldPosition(tmpA)
+        head.getWorldPosition(tmpB)
+        tmpM.copy(camera.matrixWorld).invert()
+        glowU.dir.value.copy(tmpA.sub(tmpB).normalize().transformDirection(tmpM))
+      }
+    }
+    return { apply, halos, head, lift, root, setOpacity, spin }
+  }
+
+  /* ---------- ルミの動き（3D・SVG・書き出しで共有） ---------- */
+  const JUMP = { crouch: 160, fly: 520, land: 280 }
+  const JUMP_END = JUMP.crouch + JUMP.fly + JUMP.land
+  const jumpAt = (e, apex) => {
+    const { crouch, fly, land } = JUMP
+    if (e < 0) return { h: 0, lift: 0, phase: 'before', pose: POSES.idle, sq: [1, 1], up: 0 }
+    if (e < crouch) {
+      const k = E.crouch(e / crouch)
+      return { h: 0, lift: 0, phase: 'crouch', pose: POSES.idle, sq: [lerp(1, 1.12, k), lerp(1, 0.84, k)], up: 0 }
+    }
+    if (e < crouch + fly) {
+      const p = (e - crouch) / fly
+      const up = p < 0.48 ? E.up(p / 0.48) : 1 - E.down((p - 0.48) / 0.52)
+      return {
+        h: E.travel(p),
+        lift: apex * up,
+        phase: 'fly',
+        pose: mixPose(POSES.idle, POSES.jump, clamp01((e - crouch) / 90)),
+        sq: keyframes(p, [[0, [1.12, 0.84]], [0.25, [0.92, 1.1]], [0.6, [1, 1]], [1, [0.96, 1.05]]]),
+        up,
+      }
+    }
+    if (e < JUMP_END) {
+      const k = (e - crouch - fly) / land
+      return {
+        h: 1,
+        lift: 0,
+        phase: 'land',
+        pose: mixPose(POSES.jump, POSES.idle, clamp01((e - crouch - fly) / 90)),
+        sq: keyframes(k, [[0, [0.96, 1.05]], [0.25, [1.12, 0.86]], [0.62, [0.98, 1.04]], [1, [1, 1]]], E.outSoft),
+        up: 0,
+      }
+    }
+    return { h: 1, lift: 0, phase: 'after', pose: POSES.idle, sq: [1, 1], up: 0 }
+  }
+  const CHEER_PERIOD = 600
+  const cheerAt = (e) => {
+    const ph = (e % CHEER_PERIOD) / CHEER_PERIOD
+    let sq = [1, 1]
+    let liftY = 0
+    if (ph < 0.18) {
+      const k = E.crouch(ph / 0.18)
+      sq = [lerp(1, 1.08, k), lerp(1, 0.9, k)]
+    } else if (ph < 0.78) {
+      const k = (ph - 0.18) / 0.6
+      liftY = 0.16 * Math.sin(Math.PI * k)
+      sq = keyframes(k, [[0, [1.08, 0.9]], [0.35, [0.95, 1.07]], [1, [1, 1]]])
+    } else {
+      sq = keyframes((ph - 0.78) / 0.22, [[0, [1, 1]], [0.35, [1.07, 0.92]], [1, [1, 1]]])
+    }
+    const pose = mixPose(POSES.idle, POSES.cheer, clamp01(e / 120))
+    const wave = Math.sin((e / 1000) * 2 * Math.PI * 2.5) * 0.22
+    pose.armL += wave
+    pose.armR -= wave
+    return { liftY, pose, sq }
+  }
+  const idleAt = (t, live) => live
+    ? { liftY: 0.03 * (1 - Math.cos((2 * Math.PI * t) / 2400)), pose: POSES.idle, sq: [1 + 0.008 * Math.sin((2 * Math.PI * t) / 2400), 1 - 0.008 * Math.sin((2 * Math.PI * t) / 2400)] }
+    : { liftY: 0, pose: POSES.idle, sq: [1, 1] }
+
+  /* ---------- 舞台 ---------- */
+  const addLights = (scene) => {
+    scene.add(new THREE.HemisphereLight(0xdfe1ff, 0x262650, 1.25))
+    const key = new THREE.DirectionalLight(0xfff8f0, 2.3)
+    key.position.set(-3, 5, 4)
+    scene.add(key)
+    const fill = new THREE.DirectionalLight(0x9ca1f8, 0.5)
+    fill.position.set(4, 1.5, 2)
+    scene.add(fill)
+  }
+  /**
+   * 映り込み用の環境。three の RoomEnvironment は照明の板が強さ 50〜100 の HDR で、クリアコートに映った点が bloom で画面全体をかすませたので、
+   * 上が藤色・下が藍の空と、左上の弱い板 1 枚だけの環境を自前で作る
+   */
+  const makeEnvScene = () => {
+    const s = new THREE.Scene()
+    s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({
+      fragmentShader: `varying vec3 vDir;
+void main() {
+  float h = normalize(vDir).y;
+  vec3 top = vec3(0.85, 0.87, 1.0);
+  vec3 mid = vec3(0.22, 0.22, 0.42);
+  vec3 bot = vec3(0.03, 0.03, 0.07);
+  vec3 c = h > 0.0 ? mix(mid, top, smoothstep(0.0, 0.9, h)) : mix(mid, bot, smoothstep(0.0, 0.5, -h));
+  gl_FragColor = vec4(c, 1.0);
+}`,
+      side: THREE.BackSide,
+      vertexShader: `varying vec3 vDir;
+void main() {
+  vDir = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,
+    })))
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2.4) }))
+    panel.position.set(-5, 6, 5)
+    panel.lookAt(0, 0, 0)
+    s.add(panel)
+    return s
+  }
+  /**
+   * bloom のときは地の色も OutputPass で Neutral のトーンマップを通り、暗い色ほど沈む（#161728 が #01031f 前後になる）。
+   * Neutral は暗部で x - 6.25x² を引くので、通した後に元の色へ戻る値を逆算して地にする
+   */
+  const neutralSafeBackground = (hex) => {
+    const t = new THREE.Color(hex)
+    const m = Math.min(t.r, t.g, t.b)
+    if (m >= 0.08) return t
+    const off = Math.sqrt(m / 6.25) - m
+    return new THREE.Color(t.r + off, t.g + off, t.b + off)
+  }
+  const createStage = (canvas, { bg = 0x161728, fov = 28, alpha = false } = {}) => {
+    const renderer = new THREE.WebGLRenderer({ alpha, antialias: true, canvas, powerPreference: 'high-performance', preserveDrawingBuffer: opts.manual || alpha })
+    renderer.setPixelRatio(alpha ? 1 : opts.dpr)
+    renderer.toneMapping = THREE.NeutralToneMapping
+    renderer.setClearColor(bg, alpha ? 0 : 1)
+    const scene = new THREE.Scene()
+    /**
+     * setClearColor だけだと、EffectComposer の RenderPass が canvas 用（sRGB）に変換した値で HDR の描画先を消すため、地が明るく浮く（r186 で確認）。
+     * scene.background にすると描画先に合わせて消し直される
+     */
+    const bgDirect = new THREE.Color(bg)
+    const bgComposer = neutralSafeBackground(bg)
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    scene.environment = pmrem.fromScene(makeEnvScene(), 0.04).texture
+    scene.environmentIntensity = 0.6
+    pmrem.dispose()
+    addLights(scene)
+    const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 200)
+    let composer = null
+    if (!alpha) {
+      composer = new EffectComposer(renderer)
+      composer.addPass(new RenderPass(scene, camera))
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.35, 1.0))
+      composer.addPass(new OutputPass())
+    }
+    const stage = {
+      camera,
+      canvas,
+      composer,
+      dirty: true,
+      h: 0,
+      onResize: null,
+      render() {
+        const useComposer = composer && opts.bloom
+        if (!alpha) scene.background = useComposer ? bgComposer : bgDirect
+        if (useComposer) composer.render()
+        else renderer.render(scene, stage.camera)
+      },
+      renderer,
+      resize() {
+        const w = canvas.clientWidth
+        const h = canvas.clientHeight
+        if (!w || !h || (w === stage.w && h === stage.h)) return
+        stage.w = w
+        stage.h = h
+        renderer.setSize(w, h, false)
+        composer?.setSize(w, h)
+        camera.aspect = w / h
+        camera.updateProjectionMatrix()
+        stage.onResize?.(w, h)
+        stage.dirty = true
+      },
+      scene,
+      visible: true,
+      w: 0,
+    }
+    if (!alpha) {
+      new ResizeObserver(() => stage.resize()).observe(canvas)
+      new IntersectionObserver(([e]) => { stage.visible = e.isIntersecting }, { rootMargin: '120px' }).observe(canvas)
+    }
+    return stage
+  }
+  const toScreen = (stage, v) => {
+    const p = v.clone().project(stage.camera)
+    return { x: (p.x * 0.5 + 0.5) * stage.w, y: (-p.y * 0.5 + 0.5) * stage.h }
+  }
+
+  /* ---------- 1. ルミの節 ---------- */
+  const setupLumiSection = () => {
+    const stage = createStage($('#cv-lumi'), { fov: 26 })
+    stage.camera.position.set(0.6, 1.65, 6.6)
+    stage.camera.lookAt(0.08, 1.1, 0)
+    stage.camera.updateMatrixWorld()
+    const lumi = createLumi()
+    stage.scene.add(lumi.root)
+    const shadow = makeShadow()
+    stage.scene.add(shadow)
+    const svgApply = setupSvgSide()
+    const S = { drag: null, mode: 'idle', t0: 0, turn: false, turnT0: 0, yaw: 0 }
+    const buttons = [...document.querySelectorAll('#lumi [data-mode]')]
+    const setMode = (mode) => {
+      S.mode = mode
+      S.t0 = clock.t
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
+      stage.dirty = true
+    }
+    buttons.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)))
+    $('#btn-turn').addEventListener('click', (e) => {
+      S.turn = !S.turn
+      S.turnT0 = clock.t
+      e.currentTarget.setAttribute('aria-pressed', String(S.turn))
+      stage.dirty = true
+    })
+    const cv = $('#cv-lumi')
+    cv.addEventListener('pointerdown', (e) => { S.drag = { x: e.clientX, yaw: S.yaw }; cv.setPointerCapture(e.pointerId) })
+    cv.addEventListener('pointermove', (e) => {
+      if (!S.drag) return
+      S.yaw = S.drag.yaw + (e.clientX - S.drag.x) * 0.012
+      stage.dirty = true
+    })
+    cv.addEventListener('pointerup', () => { S.drag = null })
+    cv.addEventListener('dblclick', () => { S.yaw = 0; stage.dirty = true })
+
+    const update = (t) => {
+      const live = !opts.reduced
+      const e = t - S.t0
+      let st = idleAt(t, live)
+      let svgPose = 'idle'
+      if (S.mode === 'jump') {
+        const loopE = live ? e % 1700 : 400
+        const j = jumpAt(loopE, 0.42)
+        st = j.phase === 'after' ? idleAt(t, live) : { liftY: j.lift, pose: j.pose, sq: j.sq }
+        if (!live) st = { liftY: 0, pose: POSES.jump, sq: [1, 1] }
+        svgPose = j.phase === 'fly' || !live ? 'jump' : 'idle'
+      } else if (S.mode === 'cheer') {
+        st = live ? cheerAt(e) : { liftY: 0, pose: POSES.cheer, sq: [1, 1] }
+        svgPose = 'cheer'
+      }
+      const yaw = S.turn && live ? S.yaw + (t - S.turnT0) * 0.0009 : S.yaw
+      lumi.apply({ ...st, camera: stage.camera, live, lookAround: live && !S.turn, t, yaw })
+      const s = 1 - Math.min(0.55, st.liftY * 0.9)
+      shadow.scale.set(1.15 * s, 0.62 * s, 1)
+      shadow.material.opacity = 1 - Math.min(0.6, st.liftY)
+      svgApply({ liftY: st.liftY, pose: svgPose, sq: st.sq })
+    }
+    return { isAnimating: () => false, lumi, S, setMode, setYaw: (v) => { S.yaw = v; stage.dirty = true }, stage, update }
+  }
+
+  /* ---------- 2. マス ---------- */
+  const TILE = { d: 1.32, r: 0.44, top: 0.39, w: 1.56 }
+  const OFFSETS = [-0.6, 0.8, 1.36, 0.2, -1.4, -2.08]
+  const GAP = 2.5
+  const LESSONS = [
+    { kind: 'vocab', name: '単語 1' },
+    { kind: 'read', name: '読解 1' },
+    { kind: 'vocab', name: '単語 2' },
+    { kind: 'read', name: '読解 2' },
+    { kind: 'review', name: '復習' },
+    { kind: 'reward', name: 'ユニットの報酬' },
+  ]
+  const roundedRect = (w, d, r) => {
+    const s = new THREE.Shape()
+    const x0 = -w / 2, y0 = -d / 2, x1 = w / 2, y1 = d / 2
+    s.moveTo(x0 + r, y0)
+    s.lineTo(x1 - r, y0)
+    s.absarc(x1 - r, y0 + r, r, -Math.PI / 2, 0)
+    s.lineTo(x1, y1 - r)
+    s.absarc(x1 - r, y1 - r, r, 0, Math.PI / 2)
+    s.lineTo(x0 + r, y1)
+    s.absarc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI)
+    s.lineTo(x0, y0 + r)
+    s.absarc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5)
+    return s
+  }
+  const slab = (w, d, r, depth, bevel) => {
+    const g = new THREE.ExtrudeGeometry(roundedRect(w - bevel * 2, d - bevel * 2, r - bevel), {
+      bevelEnabled: true,
+      bevelSegments: 5,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      curveSegments: 12,
+      depth,
+    })
+    g.rotateX(-Math.PI / 2)
+    g.translate(0, bevel, 0)
+    return g
+  }
+  const ringGeometry = (w, d, r, gap, width) => {
+    const s = roundedRect(w + (gap + width) * 2, d + (gap + width) * 2, r + gap + width)
+    s.holes.push(roundedRect(w + gap * 2, d + gap * 2, r + gap))
+    const g = new THREE.ShapeGeometry(s, 12)
+    g.rotateX(-Math.PI / 2)
+    return g
+  }
+  /**
+   * 上面は足元から円で塗り替える（uFill）か、色だけ重ねる（uFade、動きを減らす設定）
+   */
+  const makeTileTop = () => {
+    const mat = new THREE.MeshPhysicalMaterial({ clearcoat: 0.5, clearcoatRoughness: 0.3, color: C.lockedTop, roughness: 0.42 })
+    const u = {
+      uFade: { value: 0 },
+      uFill: { value: 0 },
+      uFillCenter: { value: new THREE.Vector2(0, -0.3) },
+      uFillColor: { value: new THREE.Color(C.primary) },
+      uFillEmissive: { value: new THREE.Color(C.primary).multiplyScalar(0.12) },
+    }
+    mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, u)
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vTileLocal;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTileLocal = position;')
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vTileLocal;\nuniform float uFill; uniform float uFade; uniform vec2 uFillCenter; uniform vec3 uFillColor; uniform vec3 uFillEmissive;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+float fillM = max(uFade, 1.0 - smoothstep(uFill - 0.05, uFill, distance(vTileLocal.xz, uFillCenter)));
+diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = mix(totalEmissiveRadiance, uFillEmissive, fillM);')
+    }
+    return { mat, u }
+  }
+  const dotGeo = new THREE.SphereGeometry(1, 12, 8)
+  const dotOff = new THREE.MeshStandardMaterial({ color: C.lineStrong, roughness: 0.8 })
+  const dotLit = new THREE.MeshStandardMaterial({ color: C.primary, emissive: C.primary, emissiveIntensity: 1.3 })
+  const iconPlane = new THREE.PlaneGeometry(0.62, 0.62)
+  const COLOR_ICON = { current: '#cbe954', done: '#1c2605', locked: '#8b8da3' }
+
+  const createTile = (lesson) => {
+    const isReward = lesson.kind === 'reward'
+    const w = isReward ? 2.0 : TILE.w
+    const d = isReward ? 1.7 : TILE.d
+    const r = isReward ? 0.56 : TILE.r
+    const group = new THREE.Group()
+    const wallMat = new THREE.MeshPhysicalMaterial({ clearcoat: 0.3, clearcoatRoughness: 0.4, color: C.lockedWall, roughness: 0.55 })
+    const top = makeTileTop()
+    const wall = new THREE.Mesh(slab(w, d, r, 0.17, 0.05), wallMat)
+    const cap = new THREE.Mesh(slab(w - 0.1, d - 0.1, r - 0.05, 0.02, 0.07), top.mat)
+    cap.position.y = 0.23
+    group.add(wall, cap)
+    const icon = new THREE.Mesh(iconPlane, new THREE.MeshBasicMaterial({ depthWrite: false, map: iconTexture(lesson.kind === 'reward' ? 'review' : lesson.kind, COLOR_ICON.locked), toneMapped: false, transparent: true }))
+    icon.rotation.x = -Math.PI / 2
+    icon.position.y = TILE.top + 0.004
+    if (!isReward) group.add(icon)
+    const ringGeo = ringGeometry(w, d, r, 0.16, 0.07)
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: C.primary, depthWrite: false, toneMapped: false, transparent: true }))
+    ring.position.y = TILE.top - 0.04
+    group.add(ring)
+    const burst = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: C.primaryBright, depthWrite: false, toneMapped: false, transparent: true }))
+    burst.position.y = TILE.top - 0.04
+    burst.visible = false
+    group.add(burst)
+    const stepDots = [-0.16, 0, 0.16].map((x) => {
+      const m = new THREE.Mesh(dotGeo, dotOff)
+      m.scale.setScalar(0.045)
+      m.position.set(x, TILE.top + 0.01, d / 2 - 0.2)
+      group.add(m)
+      return m
+    })
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ depthWrite: false, map: softGlowTex, toneMapped: false, transparent: true }))
+    glow.rotation.x = -Math.PI / 2
+    glow.scale.set(w + 2.2, d + 2.2, 1)
+    glow.position.y = 0.006
+    glow.renderOrder = 0
+    group.add(glow)
+
+    const deep = new THREE.Color(C.primaryDeep)
+    const T = { burstT0: null, d, fadeT0: null, fillT0: null, group, isReward, lesson, sinkT0: null, state: 'locked', top: TILE.top, wallFrom: new THREE.Color(), w }
+    T.setState = (s) => {
+      T.state = s
+      const [topC, wallC] = { current: [C.currentTop, C.currentWall], done: [C.primary, C.primaryDeep], locked: [C.lockedTop, C.lockedWall] }[s]
+      top.mat.color.set(topC)
+      top.mat.emissive.set(s === 'done' ? C.primary : 0x000000)
+      top.mat.emissiveIntensity = 0.12
+      wallMat.color.set(wallC)
+      top.u.uFill.value = 0
+      top.u.uFade.value = 0
+      ring.visible = s === 'current'
+      ring.scale.set(1, 1, 1)
+      ring.material.opacity = 1
+      stepDots.forEach((m, i) => {
+        m.visible = s === 'current' && !isReward
+        m.material = i === 0 ? dotLit : dotOff
+      })
+      glow.visible = s === 'done'
+      glow.material.opacity = glowGain()
+      icon.material.map = iconTexture(s === 'done' ? 'check' : lesson.kind, COLOR_ICON[s])
+      icon.position.z = s === 'current' ? 0.14 : 0
+      T.fillT0 = T.fadeT0 = null
+    }
+    T.startFill = (t0) => {
+      T.fillT0 = t0
+      T.wallFrom.copy(wallMat.color)
+      icon.material.map = iconTexture(lesson.kind, COLOR_ICON.done)
+    }
+    T.startFade = (t0) => {
+      T.fadeT0 = t0
+      T.wallFrom.copy(wallMat.color)
+    }
+    T.startBurst = (t0) => { T.burstT0 = t0 }
+    T.startSink = (t0) => { T.sinkT0 = t0 }
+    T.clear = () => {
+      T.burstT0 = T.sinkT0 = null
+      burst.visible = false
+      group.position.y = 0
+    }
+    T.update = (t, reduced) => {
+      if (T.fillT0 !== null) {
+        const k = E.outSoft(prog(t, T.fillT0, 360))
+        top.u.uFill.value = k * Math.hypot(w, d) * 0.62
+        wallMat.color.copy(T.wallFrom).lerp(deep, k)
+        glow.visible = true
+        glow.material.opacity = k * glowGain()
+      }
+      if (T.fadeT0 !== null) {
+        const k = prog(t, T.fadeT0, 200)
+        top.u.uFade.value = k
+        wallMat.color.copy(T.wallFrom).lerp(deep, k)
+        glow.visible = true
+        glow.material.opacity = k * glowGain()
+      }
+      if (ring.visible) {
+        if (reduced) {
+          ring.scale.set(1, 1, 1)
+          ring.material.opacity = 1
+        } else {
+          const tri = 0.5 - 0.5 * Math.cos((2 * Math.PI * (t % 1800)) / 1800)
+          ring.scale.set(1 + 0.06 * tri, 1, 1 + 0.06 * tri)
+          ring.material.opacity = 1 - 0.55 * tri
+        }
+      }
+      if (T.burstT0 !== null) {
+        const k = prog(t, T.burstT0, 420)
+        burst.visible = k < 1 && t >= T.burstT0 && !reduced
+        const s = lerp(1, 1.55, E.outSoft(k))
+        burst.scale.set(s, 1, s)
+        burst.material.opacity = 0.9 * (1 - k)
+      }
+      if (T.sinkT0 !== null) {
+        const k = prog(t, T.sinkT0, 260)
+        group.position.y = reduced ? 0 : -0.08 * Math.sin(Math.PI * k)
+      }
+    }
+    return T
+  }
+
+  const makePathDots = (A, B, bend) => {
+    const p0 = new V3(A.x, 0.04, A.z)
+    const p2 = new V3(B.x, 0.04, B.z)
+    const dir = p2.clone().sub(p0)
+    const p1 = p0.clone().lerp(p2, 0.5).add(new V3(-dir.z, 0, dir.x).normalize().multiplyScalar(bend))
+    const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2)
+    const n = Math.floor(curve.getLength() / 0.26)
+    const lenSq = dir.lengthSq()
+    const dots = []
+    for (let i = 1; i < n; i++) {
+      const p = curve.getPointAt(i / n)
+      if (p.distanceTo(p0) < 1.0 || p.distanceTo(p2) < 1.0) continue
+      const mesh = new THREE.Mesh(dotGeo, dotOff)
+      mesh.position.copy(p)
+      mesh.scale.setScalar(0.05)
+      dots.push({ mesh, u: p.clone().sub(p0).dot(dir) / lenSq })
+    }
+    return {
+      dots,
+      light(h) {
+        for (const d of dots) {
+          const lit = d.u <= h
+          d.mesh.material = lit ? dotLit : dotOff
+          d.mesh.scale.setScalar(lit ? 0.07 : 0.05)
+        }
+      },
+    }
+  }
+
+  /* ---------- 3. 報酬の箱（蛍籠） ---------- */
+  const OPEN_END = 1200
+  const createLantern = () => {
+    const root = new THREE.Group()
+    const body = new THREE.Group()
+    root.add(body)
+    const glowU = { amt: { value: 0 }, dir: { value: new V3(0, 1, 0) } }
+    const M = {
+      base: makeSoft(0x45469f, { glowU, rim: 0.25 }),
+      core: new THREE.MeshStandardMaterial({ color: C.primaryBright, emissive: C.primary, emissiveIntensity: 0.6 }),
+      gem: new THREE.MeshStandardMaterial({ color: C.primaryBright, emissive: C.primary, emissiveIntensity: 1.4 }),
+      rib: makeSoft(0xb4b8fb, { glowU, rim: 0.35, roughness: 0.35 }),
+      roof: makeSoft(0x5b5cb7, { glowU, rim: 0.3 }),
+      shell: new THREE.MeshPhysicalMaterial({ color: 0xc9ccf7, depthWrite: false, emissive: C.primary, emissiveIntensity: 0.05, opacity: 0.16, roughness: 0.5, side: THREE.DoubleSide, transparent: true }),
+    }
+    const H0 = 0.22
+    const H = 1.0
+    const rAt = (y) => 0.5 + 0.12 * Math.sin(Math.PI * y)
+    const v2 = (pts) => pts.map(([x, y]) => new THREE.Vector2(x, y))
+    body.add(new THREE.Mesh(new THREE.LatheGeometry(v2([[0, 0], [0.62, 0], [0.7, 0.03], [0.74, 0.1], [0.72, 0.17], [0.64, 0.21], [0.56, 0.22], [0, 0.22]]), 48), M.base))
+    const shellPts = []
+    for (let i = 0; i <= 16; i++) shellPts.push([rAt(i / 16) - 0.035, H0 + (i / 16) * H])
+    const shell = new THREE.Mesh(new THREE.LatheGeometry(v2(shellPts), 40), M.shell)
+    shell.renderOrder = 3
+    body.add(shell)
+    const ribs = []
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2
+      const pivot = new THREE.Group()
+      pivot.rotation.order = 'YXZ'
+      pivot.position.set(Math.sin(a) * rAt(0), H0, Math.cos(a) * rAt(0))
+      pivot.rotation.y = a
+      const pts = []
+      for (let j = 0; j <= 12; j++) pts.push(new V3(0, (j / 12) * H, rAt(j / 12) - rAt(0)))
+      pivot.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.032, 6, false), M.rib))
+      body.add(pivot)
+      ribs.push(pivot)
+    }
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.045, 10, 48), M.base)
+    band.rotation.x = Math.PI / 2
+    band.position.y = H0 + 0.02
+    body.add(band)
+    const roof = new THREE.Group()
+    roof.position.y = H0 + H
+    body.add(roof)
+    roof.add(new THREE.Mesh(new THREE.LatheGeometry(v2([[0, -0.03], [0.48, -0.03], [0.6, -0.03], [0.67, 0.02], [0.64, 0.07], [0.52, 0.18], [0.34, 0.32], [0.16, 0.4], [0, 0.42]]), 48), M.roof))
+    const roofBand = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 10, 48), M.rib)
+    roofBand.rotation.x = Math.PI / 2
+    roof.add(roofBand)
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.032, 10, 32), M.rib)
+    handle.position.y = 0.56
+    roof.add(handle)
+    const gem = new THREE.Mesh(sphere, M.gem)
+    gem.scale.setScalar(0.06)
+    gem.position.y = 0.43
+    roof.add(gem)
+    const gemHalo = makeHalo(0.4, 0.5)
+    gemHalo.position.y = 0.43
+    roof.add(gemHalo)
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 20), M.core)
+    core.position.y = H0 + 0.48
+    body.add(core)
+    const coreHalo = makeHalo(1.1, 0.35)
+    core.add(coreHalo)
+    const light = new THREE.PointLight(C.primary, 0.25, 4, 2)
+    core.add(light)
+    const inner = [0, 1, 2].map(() => {
+      const h = makeHalo(0.16, 0.8, sparkTex)
+      body.add(h)
+      return h
+    })
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.42, 2.4, 40, 1, true),
+      new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, map: beamTex, opacity: 0, side: THREE.DoubleSide, toneMapped: false, transparent: true }),
+    )
+    beam.position.y = H0 + H + 1.15
+    beam.renderOrder = 6
+    body.add(beam)
+    const motes = Array.from({ length: 16 }, () => {
+      const s = makeHalo(0.22, 0, sparkTex)
+      s.visible = false
+      body.add(s)
+      return s
+    })
+    const shadow = makeShadow()
+    shadow.scale.set(1.9, 1.2, 1)
+    root.add(shadow)
+
+    const S = { openT0: null, reduced: false }
+    const setOpenShape = ({ coreE, coreS, coreY, lightI, ribA, roofRx, roofRz, roofX, roofY, beamO, shellE }) => {
+      roof.position.set(roofX, H0 + H + roofY, 0)
+      roof.rotation.set(roofRx, 0, roofRz)
+      ribs.forEach((p) => { p.rotation.x = ribA })
+      core.position.y = coreY
+      core.scale.setScalar(coreS)
+      M.core.emissiveIntensity = coreE
+      light.intensity = lightI
+      coreHalo.material.opacity = Math.min(0.9, 0.2 + coreE * 0.22) * glowGain()
+      beam.material.opacity = beamO
+      M.shell.emissiveIntensity = shellE
+      glowU.amt.value = Math.min(1, lightI / 4)
+    }
+    const CLOSED = { beamO: 0, coreE: 0.6, coreS: 1, coreY: H0 + 0.48, lightI: 0.25, ribA: 0, roofRx: 0, roofRz: 0, roofX: 0, roofY: 0, shellE: 0.05 }
+    const OPENED = { beamO: 0.26, coreE: 2.2, coreS: 1.3, coreY: H0 + 1.12, lightI: 1.2, ribA: 0.3, roofRx: -0.35, roofRz: -0.28, roofX: 0.34, roofY: 0.8, shellE: 0.35 }
+    const update = (t, reduced) => {
+      const live = !reduced
+      motes.forEach((m) => { m.visible = false })
+      body.scale.set(1, 1, 1)
+      body.rotation.z = 0
+      if (S.openT0 === null || t < S.openT0) {
+        const k = live ? 0.5 + 0.5 * Math.sin((2 * Math.PI * t) / 2400) : 0.5
+        setOpenShape({ ...CLOSED, coreE: 0.45 + 0.3 * k })
+        inner.forEach((h, i) => {
+          const a = (live ? t * 0.0011 : 0) + (i * Math.PI * 2) / 3
+          h.position.set(Math.sin(a) * 0.28, H0 + 0.45 + 0.18 * Math.sin(a * 1.7 + i), Math.cos(a) * 0.28)
+          h.material.opacity = 0.75
+        })
+        return
+      }
+      const e = t - S.openT0
+      if (S.reduced) {
+        const k = prog(e, 0, 200)
+        setOpenShape({ ...OPENED, beamO: 0.3 * k, coreE: lerp(0.6, 3, k), lightI: lerp(0.8, 3.6, k), shellE: lerp(0.05, 0.5, k) })
+        inner.forEach((h, i) => {
+          const a = (i * Math.PI * 2) / 3
+          h.position.set(Math.sin(a) * 0.7, H0 + H + 0.7, Math.cos(a) * 0.7)
+        })
+        return
+      }
+      const ant = prog(e, 0, 180)
+      if (e < 180) {
+        const k = E.crouch(ant)
+        body.scale.set(lerp(1, 1.05, k), lerp(1, 0.92, k), lerp(1, 1.05, k))
+        body.rotation.z = Math.sin(ant * Math.PI * 3) * 0.05 * (1 - ant * 0.5)
+      } else {
+        const k = E.back(prog(e, 180, 280))
+        body.scale.set(lerp(1.05, 1, k), lerp(0.92, 1, k), lerp(1.05, 1, k))
+      }
+      const roofK = E.outSoft(prog(e, 180, 380))
+      const ribK = E.back(prog(e, 200, 420))
+      const coreK = E.back(prog(e, 220, 480))
+      const lightK = E.outSoft(prog(e, 220, 480))
+      const beamK = E.outSoft(prog(e, 240, 520))
+      const settle = live && e > OPEN_END ? Math.sin((2 * Math.PI * (e - OPEN_END)) / 2400) : 0
+      setOpenShape({
+        beamO: lerp(0, OPENED.beamO, beamK) * (1 + 0.08 * settle),
+        coreE: lerp(lerp(0.6, 1.2, ant), OPENED.coreE, lightK) * (1 + 0.1 * settle),
+        coreS: lerp(1, OPENED.coreS, coreK),
+        coreY: lerp(CLOSED.coreY, OPENED.coreY, coreK) + 0.05 * settle,
+        lightI: lerp(lerp(0.8, 1.6, ant), OPENED.lightI, lightK),
+        ribA: lerp(0, OPENED.ribA, ribK),
+        roofRx: lerp(0, OPENED.roofRx, roofK),
+        roofRz: lerp(0, OPENED.roofRz, roofK),
+        roofX: lerp(0, OPENED.roofX, roofK),
+        roofY: lerp(0, OPENED.roofY, roofK) + 0.04 * settle,
+        shellE: lerp(0.05, OPENED.shellE, lightK),
+      })
+      motes.forEach((m, i) => {
+        const start = 260 + i * 18
+        const k = prog(e, start, 640)
+        if (e < start || k >= 1) return
+        m.visible = true
+        const a0 = i * 2.39996
+        const kk = E.outSoft(k)
+        const a = a0 + 2.4 * kk
+        const r = 0.18 + (0.75 + (i % 3) * 0.18) * kk
+        m.position.set(Math.sin(a) * r, H0 + 0.7 + (1.1 + (i % 4) * 0.22) * kk, Math.cos(a) * r)
+        m.material.opacity = k < 0.2 ? k / 0.2 : k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1
+        m.scale.setScalar(0.16 + (i % 3) * 0.05)
+      })
+      inner.forEach((h, i) => {
+        const a = (live ? t * 0.0011 : 0) + (i * Math.PI * 2) / 3
+        const out = E.outSoft(prog(e, 300, 700))
+        const rr = lerp(0.28, 0.75, out)
+        h.position.set(Math.sin(a) * rr, lerp(H0 + 0.45, H0 + H + 0.55, out) + 0.12 * Math.sin(a * 1.7 + i), Math.cos(a) * rr)
+      })
+    }
+    return {
+      isOpening: (t) => S.openT0 !== null && t - S.openT0 < OPEN_END + 50,
+      open(t0, reduced) {
+        S.openT0 = t0
+        S.reduced = reduced
+      },
+      reset() { S.openT0 = null },
+      root,
+      S,
+      update,
+    }
+  }
+
+  /* ---------- 2. ボード ---------- */
+  const setupBoard = () => {
+    const stage = createStage($('#cv-board'), { bg: 0x111221, fov: 24 })
+    const { scene } = stage
+    const tiles = LESSONS.map((lesson, i) => {
+      const T = createTile(lesson)
+      T.group.position.set(OFFSETS[i], 0, i * GAP)
+      scene.add(T.group)
+      return T
+    })
+    const paths = tiles.slice(0, -1).map((T, i) => {
+      const p = makePathDots(T.group.position, tiles[i + 1].group.position, i % 2 ? 0.5 : -0.5)
+      p.dots.forEach((d) => scene.add(d.mesh))
+      return p
+    })
+    const R = tiles[tiles.length - 1]
+    const lantern = createLantern()
+    lantern.root.scale.setScalar(0.6)
+    lantern.root.position.set(0.5, R.top, -0.32)
+    R.group.add(lantern.root)
+    const BOARD_SCALE = 1.1
+    const lumi = createLumi()
+    lumi.root.scale.setScalar(BOARD_SCALE)
+    scene.add(lumi.root)
+    const shadow = makeShadow()
+    scene.add(shadow)
+    const particles = Array.from({ length: 6 }, () => {
+      const s = makeHalo(0.22, 0, sparkTex)
+      s.visible = false
+      scene.add(s)
+      return s
+    })
+    const rand = rng(7)
+    const fireflies = Array.from({ length: 14 }, (_, i) => {
+      const s = makeHalo(0.1 + rand() * 0.12, 0.25 + rand() * 0.3, sparkTex)
+      s.userData.home = new V3(-3.6 + rand() * 7.2, 0.6 + rand() * 2.2, -1.5 + rand() * 15)
+      s.userData.phase = rand() * 10 + i
+      scene.add(s)
+      return s
+    })
+    const standPos = (i, out = new V3()) => {
+      const T = tiles[i]
+      const p = T.group.position
+      return T.isReward ? out.set(p.x - 0.6, T.top, p.z + 0.3) : out.set(p.x, T.top, p.z - 0.3)
+    }
+    const B = { anim: null, cheerT0: null, cur: 2, landT: -1e9, particlesT0: null, particlesPos: new V3() }
+    const applyStates = () => {
+      tiles.forEach((T, i) => T.setState(i < B.cur ? 'done' : i === B.cur ? 'current' : 'locked'))
+      paths.forEach((p, i) => p.light(i < B.cur ? 1 : -1))
+    }
+    applyStates()
+
+    const EL = (42 * Math.PI) / 180
+    stage.onResize = () => {
+      const xs = OFFSETS
+      const minX = Math.min(...xs) - 1.15
+      const maxX = Math.max(...xs) + 1.15
+      const minZ = -0.9
+      const maxZ = (OFFSETS.length - 1) * GAP + 1.0
+      const center = new V3((minX + maxX) / 2, 0.6, (minZ + maxZ) / 2)
+      const dir = new V3(0, Math.sin(EL), Math.cos(EL))
+      const corners = []
+      for (const x of [minX, maxX]) for (const y of [0, 2.3]) for (const z of [minZ, maxZ]) corners.push(new V3(x, y, z))
+      const cam = stage.camera
+      for (let dist = 6; dist < 90; dist += 0.2) {
+        cam.position.copy(center).addScaledVector(dir, dist)
+        cam.lookAt(center)
+        cam.updateMatrixWorld()
+        if (corners.every((c) => { const v = c.clone().project(cam); return Math.abs(v.x) < 0.97 && Math.abs(v.y) < 0.95 })) break
+      }
+    }
+    stage.resize()
+
+    const live = $('#live')
+    const announce = (from, to) => {
+      live.textContent = `「${LESSONS[from].name}」を完了しました。次は「${LESSONS[to].name}」です`
+    }
+    const advance = () => {
+      if (B.anim) {
+        B.anim.t0 = -1e9
+        update(clock.t)
+      }
+      if (B.cur >= tiles.length - 1) return
+      B.anim = { f: {}, from: B.cur, reduced: opts.reduced, t0: clock.t, to: B.cur + 1 }
+      stage.dirty = true
+    }
+    const reset = () => {
+      B.anim = null
+      B.cur = 2
+      B.cheerT0 = null
+      B.particlesT0 = null
+      B.landT = -1e9
+      lantern.reset()
+      tiles.forEach((T) => T.clear())
+      applyStates()
+      stage.dirty = true
+    }
+    $('#btn-advance').addEventListener('click', advance)
+    $('#btn-reset').addEventListener('click', reset)
+
+    const bubble = $('#bubble')
+    const P0 = new V3()
+    const P1 = new V3()
+    const pos = new V3()
+    const update = (t) => {
+      const reduced = opts.reduced
+      let st = null
+      let shadowK = 0
+      let fade = 1
+      let yaw = 0
+      const a = B.anim
+      if (a) {
+        const e = t - a.t0
+        const A = tiles[a.from]
+        const T1 = tiles[a.to]
+        standPos(a.from, P0)
+        standPos(a.to, P1)
+        if (a.reduced) {
+          if (e >= 120 && !a.f.fade) {
+            a.f.fade = true
+            A.startFade(a.t0 + 120)
+            paths[a.from].light(1)
+          }
+          if (e >= 320 && !a.f.swap) {
+            a.f.swap = true
+            A.setState('done')
+            T1.setState('current')
+            B.cur = a.to
+            B.landT = a.t0 + 320
+            if (T1.isReward) lantern.open(a.t0 + 320, true)
+            announce(a.from, a.to)
+          }
+          if (e >= 440) B.anim = null
+          else {
+            pos.copy(e < 320 ? P0 : P1)
+            fade = e < 120 ? 1 - e / 120 : e < 320 ? 0 : (e - 320) / 120
+            st = { liftY: 0, pose: POSES.idle, sq: [1, 1] }
+          }
+        } else {
+          if (e >= JUMP.crouch && !a.f.takeoff) {
+            a.f.takeoff = true
+            A.startFill(a.t0 + JUMP.crouch)
+            A.startBurst(a.t0 + JUMP.crouch)
+          }
+          if (e >= JUMP.crouch + JUMP.fly && !a.f.land) {
+            a.f.land = true
+            const tl = a.t0 + JUMP.crouch + JUMP.fly
+            A.setState('done')
+            T1.setState('current')
+            T1.startSink(tl)
+            paths[a.from].light(1)
+            B.cur = a.to
+            B.landT = tl
+            B.particlesT0 = tl
+            B.particlesPos.copy(P1)
+            if (T1.isReward) {
+              lantern.open(tl + 120, false)
+              B.cheerT0 = tl + JUMP.land
+            }
+            announce(a.from, a.to)
+          }
+          if (e >= JUMP_END) B.anim = null
+          else {
+            const j = jumpAt(e, 0.8 / BOARD_SCALE)
+            st = { liftY: j.lift, pose: j.pose, sq: j.sq }
+            if (j.phase === 'fly') {
+              pos.copy(P0).lerp(P1, j.h)
+              paths[a.from].light(j.h)
+              shadowK = j.up
+              yaw = Math.sign(P1.x - P0.x) * 0.35 * Math.sin(Math.PI * ((e - JUMP.crouch) / JUMP.fly))
+            } else pos.copy(j.phase === 'land' ? P1 : P0)
+          }
+        }
+      }
+      if (!st) {
+        standPos(B.cur, pos)
+        st = idleAt(t, !reduced)
+        if (B.cheerT0 !== null && t >= B.cheerT0 && t < B.cheerT0 + 1800) {
+          st = reduced ? { liftY: 0, pose: POSES.cheer, sq: [1, 1] } : cheerAt(t - B.cheerT0)
+        }
+        shadowK = Math.min(1, st.liftY / 0.4)
+      }
+      lumi.root.position.copy(pos)
+      lumi.setOpacity(fade)
+      lumi.apply({ ...st, camera: stage.camera, live: !reduced, t, yaw })
+      const s = lerp(1, 0.45, shadowK) * BOARD_SCALE
+      shadow.position.set(pos.x, pos.y + 0.004, pos.z)
+      shadow.scale.set(1.1 * s, 0.6 * s, 1)
+      shadow.material.opacity = lerp(1, 0.35, shadowK) * fade
+      tiles.forEach((T) => T.update(t, reduced))
+      lantern.update(t, reduced)
+      particles.forEach((p, i) => {
+        if (B.particlesT0 === null || reduced) {
+          p.visible = false
+          return
+        }
+        const k = prog(t, B.particlesT0, 480)
+        p.visible = k > 0 && k < 1
+        const ang = ((-50 + i * 20) * Math.PI) / 180
+        const r = (0.68 + (i % 3) * 0.12) * E.outSoft(k)
+        p.position.set(B.particlesPos.x + Math.sin(ang) * r, B.particlesPos.y + 0.08 + Math.cos(ang) * r, B.particlesPos.z + 0.2)
+        p.material.opacity = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4
+      })
+      fireflies.forEach((f) => {
+        const ph = f.userData.phase
+        const h = f.userData.home
+        const tt = reduced ? 0 : t
+        f.position.set(h.x + 0.3 * Math.sin(tt * 0.0004 + ph), h.y + 0.2 * Math.sin(tt * 0.0007 + ph * 2), h.z + 0.3 * Math.cos(tt * 0.0003 + ph))
+        f.material.opacity = f.userData.base * glowGain() * (reduced ? 1 : 0.6 + 0.4 * Math.sin(tt * 0.002 + ph * 3))
+      })
+      const showAt = B.landT + (reduced ? 120 : JUMP.land)
+      const T = tiles[B.cur]
+      if (!B.anim && T.state === 'current' && !T.isReward && t >= showAt) {
+        const anchor = toScreen(stage, new V3(pos.x, pos.y + 0.9, pos.z))
+        const onRight = T.group.position.x > 0.1
+        const pop = reduced ? 1 : keyframes(prog(t, showAt, 240), [[0, [0.6]], [0.6, [1.08]], [1, [1]]], E.outSoft)[0]
+        const bob = reduced ? 0 : -2 * Math.sin((2 * Math.PI * (t - showAt)) / 1600) - 2
+        const bw = bubble.offsetWidth
+        const x = onRight ? anchor.x - 44 - bw : anchor.x + 44
+        bubble.style.opacity = '1'
+        bubble.style.transformOrigin = onRight ? '100% 50%' : '0% 50%'
+        bubble.style.transform = `translate(${x.toFixed(1)}px, ${(anchor.y - 14 + bob).toFixed(1)}px) scale(${pop.toFixed(3)})`
+      } else bubble.style.opacity = '0'
+    }
+    const isAnimating = (t) => !!B.anim || lantern.isOpening(t) || (B.particlesT0 !== null && t - B.particlesT0 < 500) || (B.cheerT0 !== null && t - B.cheerT0 < 1800 && !opts.reduced)
+    return { advance, B, isAnimating, reset, stage, update }
+  }
+
+  /* ---------- 3. 報酬の節 ---------- */
+  const setupReward = () => {
+    const stage = createStage($('#cv-reward'), { fov: 26 })
+    stage.camera.position.set(0.1, 3.0, 8.6)
+    stage.camera.lookAt(-0.1, 1.45, 0)
+    stage.camera.updateMatrixWorld()
+    const lantern = createLantern()
+    lantern.root.position.set(0.55, 0, 0)
+    stage.scene.add(lantern.root)
+    const lumi = createLumi()
+    lumi.root.scale.setScalar(0.72)
+    lumi.root.position.set(-1.25, 0, 0.35)
+    stage.scene.add(lumi.root)
+    const shadow = makeShadow()
+    shadow.position.set(-1.25, 0.004, 0.35)
+    shadow.scale.set(0.85, 0.46, 1)
+    stage.scene.add(shadow)
+    const xp = $('#xp')
+    const S = { openT0: null }
+    const open = () => {
+      S.openT0 = clock.t
+      lantern.open(clock.t, opts.reduced)
+      stage.dirty = true
+    }
+    const close = () => {
+      S.openT0 = null
+      lantern.reset()
+      stage.dirty = true
+    }
+    $('#btn-open').addEventListener('click', open)
+    $('#btn-close').addEventListener('click', close)
+    const update = (t) => {
+      const reduced = opts.reduced
+      lantern.update(t, reduced)
+      let st = idleAt(t, !reduced)
+      if (S.openT0 !== null && t - S.openT0 > 500) st = reduced ? { liftY: 0, pose: POSES.cheer, sq: [1, 1] } : cheerAt(t - S.openT0 - 500)
+      lumi.apply({ ...st, camera: stage.camera, live: !reduced, t, yaw: 0.35 })
+      if (S.openT0 !== null && t - S.openT0 >= (reduced ? 0 : 700)) {
+        const k = reduced ? 1 : prog(t, S.openT0 + 700, 240)
+        const pop = reduced ? 1 : keyframes(k, [[0, [0.6]], [0.6, [1.08]], [1, [1]]], E.outSoft)[0]
+        const at = toScreen(stage, new V3(-0.2, 2.75, 0.3))
+        xp.style.opacity = String(Math.min(1, k * 2))
+        xp.style.transform = `translate(${(at.x - xp.offsetWidth / 2).toFixed(1)}px, ${(at.y - 14).toFixed(1)}px) scale(${pop.toFixed(3)})`
+      } else xp.style.opacity = '0'
+    }
+    return { close, isAnimating: (t) => S.openT0 !== null && t - S.openT0 < OPEN_END + 300, open, stage, update }
+  }
+
+  /* ---------- 4. (b) 書き出し ---------- */
+  /**
+   * 書き出しの枠は SVG の 240 四方の 1.08 倍（伸びたときに触角が切れないように）。足の裏は上から 87.7%
+   */
+  const EXPORT_FRAME = { bottom: -0.32, size: 2.6 }
+  let exporter = null
+  const getExporter = () => {
+    if (exporter) return exporter
+    const canvas = document.createElement('canvas')
+    const stage = createStage(canvas, { alpha: true })
+    const half = EXPORT_FRAME.size / 2
+    const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.1, 50)
+    const cy = EXPORT_FRAME.bottom + half
+    const pitch = 0.16
+    const yaw = 0.14
+    cam.position.set(Math.sin(yaw) * Math.cos(pitch) * 10, cy + Math.sin(pitch) * 10, Math.cos(yaw) * Math.cos(pitch) * 10)
+    cam.lookAt(0, cy, 0)
+    cam.updateMatrixWorld()
+    stage.camera = cam
+    const lumi = createLumi()
+    stage.scene.add(lumi.root)
+    exporter = {
+      canvas,
+      render(size, st) {
+        stage.renderer.setSize(size, size, false)
+        lumi.apply({ ...st, blink: false, camera: cam, gain: 1, live: true })
+        stage.renderer.render(stage.scene, cam)
+        return canvas
+      },
+    }
+    return exporter
+  }
+  const ANIMS = {
+    cheer: { at: (e) => cheerAt(e + 120), dur: CHEER_PERIOD },
+    idle: { at: (e) => idleAt(e, true), dur: 2400 },
+    jump: { at: (e) => { const j = jumpAt(e, 0); return { liftY: 0, pose: j.pose, sq: j.sq } }, dur: JUMP_END, inclusive: true },
+  }
+  const exportFrames = ({ anim, size = 192, fps = 30, type = 'image/png', quality }) => {
+    const ex = getExporter()
+    const A = ANIMS[anim]
+    const n = Math.round((A.dur / 1000) * fps) + (A.inclusive ? 1 : 0)
+    const frames = []
+    for (let i = 0; i < n; i++) {
+      const e = (i * 1000) / fps
+      ex.render(size, { ...A.at(e), t: e })
+      frames.push(ex.canvas.toDataURL(type, quality))
+    }
+    return frames
+  }
+  const exportStill = ({ pose, size = 192, type = 'image/png', quality }) => {
+    const ex = getExporter()
+    ex.render(size, { liftY: 0, pose: POSES[pose], sq: [1, 1], t: 0 })
+    return ex.canvas.toDataURL(type, quality)
+  }
+  const dataUrlBytes = (u) => Math.round(((u.length - u.indexOf(',') - 1) * 3) / 4)
+  const buildSheet = (frames, size) => new Promise((resolve) => {
+    const sheet = document.createElement('canvas')
+    sheet.width = size * frames.length
+    sheet.height = size
+    const g = sheet.getContext('2d')
+    let left = frames.length
+    frames.forEach((src, i) => {
+      const img = new Image()
+      img.onload = () => {
+        g.drawImage(img, i * size, 0)
+        if (--left === 0) resolve(sheet)
+      }
+      img.src = src
+    })
+  })
+
+  const setupExport = () => {
+    const out = $('#export-out')
+    const dom = setupDomDemo()
+    const run = async () => {
+      out.textContent = ''
+      const add = (label, src, bytes) => {
+        const div = document.createElement('div')
+        div.className = 'export-item'
+        div.innerHTML = `<div class="checker"><img alt=""></div><div>${label}<br><strong style="color:var(--fg)">${(bytes / 1024).toFixed(1)} KB</strong></div>`
+        div.querySelector('img').src = src
+        out.append(div)
+      }
+      for (const pose of ['idle', 'jump', 'cheer']) {
+        const png = exportStill({ pose, size: 192 })
+        add(`${pose}・192px・PNG`, png, dataUrlBytes(png))
+        const webp = exportStill({ pose, quality: 0.85, size: 192, type: 'image/webp' })
+        add(`${pose}・192px・WebP`, webp, dataUrlBytes(webp))
+      }
+      const frames = exportFrames({ anim: 'jump', size: 208 })
+      const sheet = await buildSheet(frames, 208)
+      const sheetPng = sheet.toDataURL('image/png')
+      const sheetWebp = sheet.toDataURL('image/webp', 0.85)
+      add(`ジャンプ ${frames.length} コマ・PNG のシート`, frames[8], dataUrlBytes(sheetPng))
+      add(`ジャンプ ${frames.length} コマ・WebP のシート`, frames[14], dataUrlBytes(sheetWebp))
+      dom.setSheet(sheetWebp, frames.length)
+      lab.exported = { sheetPng: dataUrlBytes(sheetPng), sheetWebp: dataUrlBytes(sheetWebp) }
+    }
+    $('#btn-export').addEventListener('click', run)
+    return { dom, run }
+  }
+
+  /**
+   * (b) の再現。DOM のマス（今の 2D の試作と同じ値）の上で、書き出したコマを動かす
+   */
+  const setupDomDemo = () => {
+    const wrap = $('#dom-path')
+    const xs = [-30, 40, 68]
+    const ys = [150, 275, 400]
+    const labels = ['Aa', '📖', '★']
+    const tiles = xs.map((x, i) => {
+      const el = document.createElement('div')
+      el.className = 'dtile'
+      el.innerHTML = `<div class="fill"></div><span>${labels[i]}</span>`
+      wrap.append(el)
+      return { el, fill: el.firstChild, x, y: ys[i] }
+    })
+    const shadowEl = document.createElement('div')
+    shadowEl.className = 'dom-shadow'
+    const lumiEl = document.createElement('div')
+    lumiEl.className = 'dlumi'
+    lumiEl.innerHTML = '<div class="dlumi-lift"><div class="dlumi-sprite"></div></div>'
+    wrap.append(shadowEl, lumiEl)
+    const liftEl = lumiEl.firstChild
+    const sprite = liftEl.firstChild
+    const D = { anim: null, cur: 0, frames: 0, ready: false }
+    const BOX = 104
+    const FOOT = 0.877
+    const center = () => wrap.clientWidth / 2
+    const standXY = (i) => ({ x: center() + tiles[i].x, y: tiles[i].y - 33 + 26 })
+    const layout = () => tiles.forEach((T) => {
+      T.el.style.left = `${center() + T.x}px`
+      T.el.style.top = `${T.y}px`
+    })
+    layout()
+    new ResizeObserver(layout).observe(wrap)
+    const setStates = () => tiles.forEach((T, i) => {
+      T.el.className = `dtile${i < D.cur ? ' is-done' : i === D.cur ? ' is-current' : ''}`
+      T.fill.style.clipPath = 'circle(0% at 50% 30%)'
+      T.el.querySelector('span').textContent = i < D.cur ? '✓' : labels[i]
+    })
+    setStates()
+    const setFrame = (i) => { sprite.style.backgroundPosition = `${-i * BOX}px 0` }
+    const place = (x, y, lift) => {
+      lumiEl.style.transform = `translate(${(x - BOX / 2).toFixed(1)}px, ${(y - BOX * FOOT).toFixed(1)}px)`
+      liftEl.style.transform = `translateY(${(-lift).toFixed(1)}px)`
+    }
+    const update = (t) => {
+      if (!D.ready) return
+      const a = D.anim
+      const live = !opts.reduced
+      if (!a) {
+        const p = standXY(D.cur)
+        setFrame(0)
+        place(p.x, p.y, live ? 3 * 0.5 * (1 - Math.cos((2 * Math.PI * t) / 2400)) : 0)
+        shadowEl.style.transform = `translate(${p.x}px, ${p.y}px)`
+        shadowEl.style.opacity = '1'
+        return
+      }
+      const e = t - a.t0
+      const p0 = standXY(a.from)
+      const p1 = standXY(a.to)
+      setFrame(Math.min(D.frames - 1, Math.floor((e * 30) / 1000)))
+      if (e >= JUMP.crouch) {
+        const k = E.outSoft(prog(e, JUMP.crouch, 360))
+        tiles[a.from].fill.style.clipPath = `circle(${(k * 110).toFixed(1)}% at 50% 30%)`
+        tiles[a.from].el.style.color = 'var(--on-primary)'
+      }
+      if (e >= JUMP.crouch + JUMP.fly && !a.landed) {
+        a.landed = true
+        D.cur = a.to
+        setStates()
+        tiles[a.from].el.style.color = ''
+      }
+      let x = p0.x
+      let y = p0.y
+      let lift = 0
+      let up = 0
+      if (e >= JUMP.crouch && e < JUMP.crouch + JUMP.fly) {
+        const p = (e - JUMP.crouch) / JUMP.fly
+        const h = E.travel(p)
+        up = p < 0.48 ? E.up(p / 0.48) : 1 - E.down((p - 0.48) / 0.52)
+        x = lerp(p0.x, p1.x, h)
+        y = lerp(p0.y, p1.y, p)
+        const apexAbove = Math.min(p0.y, p1.y) - 40
+        lift = (lerp(p0.y, p1.y, 0.48) - apexAbove) * up
+      } else if (e >= JUMP.crouch + JUMP.fly) {
+        x = p1.x
+        y = p1.y
+      }
+      place(x, y, lift)
+      shadowEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${lerp(1, 0.45, up).toFixed(3)})`
+      shadowEl.style.opacity = String(lerp(1, 0.35, up))
+      if (e >= JUMP_END) D.anim = null
+    }
+    const advance = () => {
+      if (D.anim) D.anim.t0 = -1e9
+      update(clock.t)
+      if (D.cur >= tiles.length - 1) return
+      D.anim = { from: D.cur, t0: clock.t, to: D.cur + 1 }
+    }
+    $('#btn-dom-advance').addEventListener('click', advance)
+    $('#btn-dom-reset').addEventListener('click', () => {
+      D.anim = null
+      D.cur = 0
+      setStates()
+    })
+    return {
+      advance,
+      D,
+      setSheet(url, frames) {
+        sprite.style.backgroundImage = `url(${url})`
+        sprite.style.backgroundSize = `${frames * BOX}px ${BOX}px`
+        D.frames = frames
+        D.ready = true
+        $('#btn-dom-advance').disabled = false
+        $('#btn-dom-reset').disabled = false
+      },
+      update,
+    }
+  }
+
+  /* ---------- 組み立て ---------- */
+  const want = (name) => !opts.only || opts.only === name
+  const lumiSection = want('lumi') ? setupLumiSection() : null
+  const board = want('board') ? setupBoard() : null
+  const reward = want('reward') ? setupReward() : null
+  const sections = [lumiSection, board, reward].filter(Boolean)
+  const exportUi = opts.only ? null : setupExport()
+  lab.timings.setupDone = performance.now()
+  sections.forEach((s) => s.stage.resize())
+
+  $('#opt-reduced').addEventListener('change', (e) => {
+    opts.reduced = e.target.checked
+    sections.forEach((s) => { s.stage.dirty = true })
+  })
+  $('#opt-bloom').addEventListener('change', (e) => {
+    opts.bloom = e.target.checked
+    sections.forEach((s) => { s.stage.dirty = true })
+  })
+  mqReduced.addEventListener('change', (e) => {
+    if (params.has('reduced')) return
+    opts.reduced = e.matches
+    $('#opt-reduced').checked = e.matches
+    sections.forEach((s) => { s.stage.dirty = true })
+  })
+
+  const glInfo = (() => {
+    const gl = sections[0]?.stage.renderer.getContext()
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info')
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown'
+  })()
+  const stats = { frames: 0, js: [], rafDeltas: [], since: performance.now() }
+  const resetStats = () => {
+    stats.frames = 0
+    stats.js = []
+    stats.rafDeltas = []
+    stats.since = performance.now()
+  }
+  const readStats = () => {
+    const js = [...stats.js].sort((x, y) => x - y)
+    const elapsed = performance.now() - stats.since
+    return {
+      avgJsMs: js.reduce((s, v) => s + v, 0) / Math.max(1, js.length),
+      fps: (stats.frames * 1000) / elapsed,
+      frames: stats.frames,
+      maxFrameGapMs: Math.max(0, ...stats.rafDeltas),
+      p95JsMs: js[Math.floor(js.length * 0.95)] ?? 0,
+      renderer: glInfo,
+    }
+  }
+  const jsBytes = () => performance.getEntriesByType('resource')
+    .filter((r) => r.name.includes('cdn.jsdelivr.net/npm/three'))
+    .reduce((acc, r) => ({ decoded: acc.decoded + r.decodedBodySize, transfer: acc.transfer + r.transferSize }), { decoded: 0, transfer: 0 })
+
+  let autoplayNext = clock.t + 1200
+  let statTimer = 0
+  let first = true
+  const loop = () => {
+    requestAnimationFrame(loop)
+    const now = performance.now()
+    const dt = now - clock.last
+    clock.last = now
+    if (opts.manual) return
+    clock.t += dt / opts.slow
+    const t = clock.t
+    if (opts.autoplay && board && t >= autoplayNext) {
+      if (board.B.cur >= LESSONS.length - 1) board.reset()
+      else board.advance()
+      autoplayNext = t + 1600
+    }
+    const s0 = performance.now()
+    let rendered = 0
+    for (const s of sections) {
+      if (!s.stage.visible) continue
+      if (opts.reduced && !s.stage.dirty && !s.isAnimating(t)) continue
+      s.update(t)
+      s.stage.render()
+      s.stage.dirty = false
+      rendered++
+    }
+    exportUi?.dom.update(t)
+    if (rendered) {
+      stats.frames++
+      stats.js.push(performance.now() - s0)
+      stats.rafDeltas.push(dt)
+      if (stats.js.length > 3000) stats.js.shift()
+      if (stats.rafDeltas.length > 3000) stats.rafDeltas.shift()
+    }
+    if (first && rendered) {
+      first = false
+      lab.timings.firstFrame = performance.now()
+      lab._resolveReady()
+    }
+    if (now - statTimer > 600) {
+      statTimer = now
+      const r = readStats()
+      const b = jsBytes()
+      $('#stat').textContent = `${glInfo} ・ ${r.fps.toFixed(0)} fps ・ 1 フレームの JS ${r.avgJsMs.toFixed(2)}ms ・ three.js の転送 ${(b.transfer / 1024).toFixed(0)}KB（展開後 ${(b.decoded / 1024).toFixed(0)}KB）`
+      if (stats.js.length > 600) resetStats()
+    }
+  }
+  lab.ready = new Promise((resolve) => { lab._resolveReady = resolve })
+  Object.assign(lab, {
+    stages: sections.map((s) => s.stage),
+    board: board && { advance: board.advance, reset: board.reset, state: () => board.B },
+    dom: exportUi?.dom,
+    exportFrames,
+    exportStill,
+    jsBytes,
+    lumi: lumiSection && { setMode: lumiSection.setMode, setTurn: (v) => { lumiSection.S.turn = v }, setYaw: lumiSection.setYaw },
+    now: () => clock.t,
+    readStats,
+    resetStats,
+    reward: reward && { close: reward.close, open: reward.open },
+    runExport: () => exportUi?.run(),
+    seek(ms) {
+      clock.t = ms
+      for (const s of sections) {
+        s.update(ms)
+        s.stage.render()
+        s.stage.dirty = false
+      }
+      exportUi?.dom.update(ms)
+    },
+    setOpt(key, value) {
+      opts[key] = value
+      sections.forEach((s) => { s.stage.dirty = true })
+    },
+  })
+  if (opts.manual) {
+    lab.seek(clock.t)
+    lab.timings.firstFrame = performance.now()
+    lab._resolveReady()
+  }
+  requestAnimationFrame(loop)
+}
+
+if (hasWebGL2()) {
+  main().catch((err) => {
+    console.error(err)
+    $('#stat').textContent = `エラー: ${err.message}`
+  })
+} else {
+  const svgApply = setupSvgSide()
+  const S = { mode: 'idle', t0: 0 }
+  document.querySelectorAll('#lumi [data-mode]').forEach((b) => b.addEventListener('click', () => {
+    S.mode = b.dataset.mode
+    S.t0 = clock.t
+    document.querySelectorAll('#lumi [data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+  }))
+  showFallback()
+  const tick = () => {
+    requestAnimationFrame(tick)
+    const now = performance.now()
+    clock.t += (now - clock.last) / opts.slow
+    clock.last = now
+    const bob = opts.reduced ? 0 : 0.03 * (1 - Math.cos((2 * Math.PI * clock.t) / 2400))
+    svgApply({ liftY: bob, pose: S.mode === 'idle' ? 'idle' : S.mode, sq: [1, 1] })
+  }
+  tick()
+}
+</script>
+</body>
+</html>
