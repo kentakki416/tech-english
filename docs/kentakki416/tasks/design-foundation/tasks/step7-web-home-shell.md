@@ -107,7 +107,7 @@ sequenceDiagram
 1. `getUserStats`・`vocabularyApi.getSummary`・`passageApi.getList({ limit: 50 })` を並べて取得する（統計の失敗はページのエラー、401 はログインへ。単語帳と一覧の失敗は null）
 2. ナビと同じ `hasStudiedToday` で、`streak.recent_days` の最後（今日）を学習したかを求める
 3. `determineHomeState` で 3 つの状態を決める（提出が 0 件なら初めて、今日学習して復習が 0 枚なら今日の分を終えた、ほかは学習中）
-4. `findResumableAttempt` で再開できる挑戦（期限内で、最後に始めたもの）を求める
+4. `findResumableAttempt` で再開できる挑戦（期限内で、先に期限が切れるもの＝一番先に始めたもの。D52 (1)）を求める
 5. `resolveHomePrimaryAction` で見出し・主要ボタンの文言・行き先・補足を決める。挑戦中の問題があれば、状態にかかわらずその挑戦に戻す（`/attempts/{id}`）。無ければ状態ごとの文言で `/passages/random`
 6. `summarizeWeeklyGoal` で週の目標の進みを求める
 7. 今日のパネル（PC は右列、スマホは上）とボードの場所を描く。挑戦中の問題の題は、主要ボタン（`resolveHomePrimaryAction` の戻り値の `resumingTitle`）から出し、主要ボタンと食い違わないようにする
@@ -119,7 +119,7 @@ sequenceDiagram
 | 初めて（`first_time`） | 最初の 1 問から始めましょう | 最初の 1 問を解く | おすすめの 1 問を開きます |
 | 学習中（`studying`） | 今日の 1 問を解きましょう | 続きから | おすすめの 1 問を開きます |
 | 今日の分を終えた（`finished_today`） | 今日の分は終わりました | もう 1 問解く | 明日も続けると、連続学習日数が伸びます |
-| 挑戦中の問題がある（上の 3 つより先に見る。D46 (2)） | 挑戦中の問題を仕上げましょう | 挑戦を続ける（`/attempts/{id}`） | 解きかけの解答の画面に戻ります |
+| 挑戦中の問題がある（上の 3 つより先に見る。D46 (2)） | 挑戦中の問題を仕上げましょう | 挑戦を続ける（`/attempts/{id}`） | 「{題}」の続きに戻ります（D52 (2)） |
 
 | 行 | 出す内容 |
 | --- | --- |
@@ -133,12 +133,13 @@ sequenceDiagram
 - **主要ボタンは 1 つ。期限のある挑戦中の問題があれば、状態にかかわらずその挑戦に戻す（「挑戦を続ける」）。無ければ行き先はどの状態も `/passages/random`**（D46 (2)。ロードマップ：M2 までは「おすすめの 1 問」）。始めた挑戦を置いて新しい問題を勧めると、次にやることが 2 つになり、「続きから」の文言と行き先も食い違うため。3 つの状態で行き先を変えないのは、M2-5 で「現在地のマス」に置き換えるときに分岐が残らないようにするため。「挑戦中の問題」の行は題だけにし、同じ行き先のリンクを 2 つ置かない
 - **「今日の分を終えた」は「今日学習した かつ 今日の単語の復習が 0 枚」**（[未決 9](../README.md#未決事項)）。M1 には予定（1 日の分数）が無いので、今日の分を「1 回以上学んだ・復習を残していない」で表す。M6-3 で予定の分数に置き換える。復習の枚数が取れなかったときは、終えたと言えないので「学習中」にする
 - **今日学習したかは、ナビと同じ `hasStudiedToday`（`streak.recent_days` の最後。API の説明で「今日が末尾」）を使う**。同じ判定を 2 つ作らず、ナビの明かりの点とパネルの表示が食い違わないようにする
-- **再開できる挑戦が 2 つ以上なら、最後に始めた挑戦（挑戦の id が一番大きいもの）を出す**。挑戦を始めるときは同じ問題の挑戦中しか確かめないので、問題ごとに 1 つずつ挑戦中を持てるため。一覧は公開中の問題だけを返すので、非公開に戻された問題の挑戦は出ない
+- **再開できる挑戦が 2 つ以上なら、先に期限が切れるもの（期限が切れていない中で一番先に始めたもの。挑戦の id が一番小さいもの）を出す**（D52 (1)）。挑戦を始めるときは同じ問題の挑戦中しか確かめないので、問題ごとに 1 つずつ挑戦中を持てる。最後に始めたものを出すと、先に始めた挑戦が案内されないまま黙って切れるため。一覧は公開中の問題だけを返すので、非公開に戻された問題の挑戦は出ない
 - **再開できる挑戦は、問題一覧の 1 ページ目（50 件）から探す**（[未決 5](../README.md#未決事項)）。挑戦中の挑戦を返す API が無く、M1 では API を作らない。公開中の問題は今 1 件で、完成の目安は 30 問なので、当面は全部を見られる。web の `PassageListQuery` に `limit` を足す（API の上限は 50）
 - **単語帳と一覧の取得の失敗では、ホームを落とさない**。その行を出さないだけにする（今の単語帳のトップの「1 回分」と同じ）。統計はホームの中心（状態の判定と連続日数）なので、失敗はページのエラーにする
 - **判定は純関数にしてテストする**（E6）。`determineHomeState`・`resolveHomePrimaryAction`・`summarizeWeeklyGoal`・`findResumableAttempt` を `features/home/home-state.ts` に置く。部品（`TodayPanel`・`BoardPlaceholder`）は、役割と名前・リンクの行き先・行を出さない場合をテストする
 - **ホームは `(with-nav)/(home)/` に置く**。`loading.tsx` はその場所の下のすべてのページの読み込みに使われるので、ホームを `(with-nav)/page.tsx` に置いて隣に骨組みを置くと、設定などにもホームの骨組みが出る。step9 がホームの骨組みを `(home)/loading.tsx` に置けるように、ここでグループを作る
 - **ページの見出し（`h1`）は「ホーム」を読み上げだけに出し**、今日のパネルの見出しを `h2` にする。見た目の一番上は状態の見出しにしたいが、ページの見出しはページの名前にするため
+- **今日のパネルは `aside` ではなく `section` にし、状態の見出しと `aria-labelledby` でつなぐ**（D52 (3)）。主要ボタンを持つホームの主役なので、読み上げで「補足」の目印の中にあるように伝えないため
 - **補足のリンク（目標を決める・復習する）は文字のリンク**にし、主要ボタンの色を使わない（C1：主要ボタンは 1 つ）。押せる範囲は 44px の高さにし、左右の余白の分だけ外へ出して、文字の右端をほかの行の値とそろえる
 - **行は高さ 56px（`min-h-14`）にそろえ、値（dd）が名前と同じ行に入りきらないときは次の行の右に寄せる**（`ml-auto`）。週の目標が無いときは、行の名前「週の目標」の値として「まだありません」と書く（今日の復習が 0 枚のときも同じく「ありません」）。「週の目標はまだありません」だと幅 320px のパネルで 2 行に折れ、「週の目標」が上下に 2 回続くため。挑戦中の問題は英文の題が長いので、2 行目の幅いっぱいに題を置く
 - 今日のパネルに広告枠（`home_aside`）は置かない（M5-6）。ボードより上に広告を置かない決まりは M5-6 で守る
@@ -230,7 +231,7 @@ export const determineHomeState = ({
 export const resolveHomePrimaryAction = ({ resumable, state }: { resumable: ResumableAttempt | null, state: HomeState }): HomePrimaryAction => {
   if (resumable === null) return HOME_PRIMARY_ACTIONS[state]
   return {
-    caption: "解きかけの解答の画面に戻ります",
+    caption: `「${resumable.title}」の続きに戻ります`,
     heading: "挑戦中の問題を仕上げましょう",
     href: `/attempts/${resumable.attemptId}`,
     label: "挑戦を続ける",
@@ -249,15 +250,16 @@ export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyG
 
 /**
  * 挑戦を始めるときは同じ問題の挑戦中しか確かめないので、挑戦中は問題ごとに 1 つずつ、合わせて 2 つ以上ありうる。
- * 挑戦の id は連番なので、一番大きいもの（最後に始めた挑戦）を返す
+ * そのときは先に期限が切れるものを返し、案内されないまま黙って切れる挑戦を作らない。期限は始めてから 24 時間で、
+ * 挑戦の id は始めた順の連番なので、期限内の挑戦中（`in_progress_attempt_id`）のうち id が一番小さいものになる
  */
 export const findResumableAttempt = (passages: PassageListItemResponse[]): ResumableAttempt | null => {
-  let latest: ResumableAttempt | null = null
+  let earliest: ResumableAttempt | null = null
   for (const passage of passages) {
     const attemptId = passage.my_status.in_progress_attempt_id
-    if (attemptId !== null && (latest === null || attemptId > latest.attemptId)) latest = { attemptId, title: passage.title }
+    if (attemptId !== null && (earliest === null || attemptId < earliest.attemptId)) earliest = { attemptId, title: passage.title }
   }
-  return latest
+  return earliest
 }
 ```
 
@@ -314,10 +316,10 @@ export function TodayPanel({
   weeklyGoal,
 }: TodayPanelProps) {
   return (
-    <Panel as="aside" className={`self-start ${className}`}>
-      <h2 className="text-lg font-bold text-fg">{primaryAction.heading}</h2>
+    <Panel aria-labelledby="today-panel-heading" className={`self-start ${className}`}>
+      <h2 className="text-lg font-bold text-fg" id="today-panel-heading">{primaryAction.heading}</h2>
       <ButtonLink isBlock className="mt-4" href={primaryAction.href} size="lg">{primaryAction.label}</ButtonLink>
-      <p className="mt-2 text-center text-xs text-fg-muted">{primaryAction.caption}</p>
+      <p className="mt-2 text-center text-xs text-balance text-fg-muted [word-break:auto-phrase]">{primaryAction.caption}</p>
 
       <dl className="mt-4">
         <div className={ROW_CLASS}>
@@ -563,8 +565,9 @@ describe("resolveHomePrimaryAction", () => {
       expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label, resumingTitle: null }))
     })
 
-    it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻す", (state) => {
+    it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻し、何の続きかを題で示す", (state) => {
       expect(resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Passage 2" }, state })).toEqual(expect.objectContaining({
+        caption: "「Passage 2」の続きに戻ります",
         heading: "挑戦中の問題を仕上げましょう",
         href: "/attempts/42",
         label: "挑戦を続ける",
@@ -617,9 +620,13 @@ describe("findResumableAttempt", () => {
       expect(findResumableAttempt([buildPassage(1, null), buildPassage(2, 42)])).toEqual({ attemptId: 42, title: "Passage 2" })
     })
 
-    it("挑戦中の問題が 2 つ以上なら、一覧の並びにかかわらず最後に始めた（id が一番大きい）挑戦を返す", () => {
-      expect(findResumableAttempt([buildPassage(1, 42), buildPassage(2, null), buildPassage(3, 43)])).toEqual({ attemptId: 43, title: "Passage 3" })
-      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, 42)])).toEqual({ attemptId: 43, title: "Passage 1" })
+    it("挑戦中の問題が 2 つ以上なら、一覧の並びにかかわらず先に期限が切れる（先に始めた・id が一番小さい）挑戦を返す", () => {
+      expect(findResumableAttempt([buildPassage(1, 42), buildPassage(2, null), buildPassage(3, 43)])).toEqual({ attemptId: 42, title: "Passage 1" })
+      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, 42)])).toEqual({ attemptId: 42, title: "Passage 2" })
+    })
+
+    it("先に始めた挑戦の期限が切れる（一覧の in_progress_attempt_id が null になる）と、次に始めた挑戦に移る", () => {
+      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, null)])).toEqual({ attemptId: 43, title: "Passage 1" })
     })
   })
 
@@ -667,10 +674,11 @@ const findRowValue = (term: string): HTMLElement => {
 
 describe("TodayPanel", () => {
   describe("正常系", () => {
-    it("状態の見出しと、行き先が 1 つの主要ボタンを出す", () => {
+    it("状態の見出しを名前にした区画に、行き先が 1 つの主要ボタンを出す", () => {
       renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
 
       expect(screen.getByRole("heading", { level: 2, name: "今日の 1 問を解きましょう" })).toBeTruthy()
+      expect(within(screen.getByRole("region", { name: "今日の 1 問を解きましょう" })).getByRole("link", { name: "続きから" })).toBeTruthy()
       expect(screen.getByRole("link", { name: "続きから" }).getAttribute("href")).toBe("/passages/random")
       expect(screen.getByText("おすすめの 1 問を開きます")).toBeTruthy()
     })
@@ -712,10 +720,11 @@ describe("TodayPanel", () => {
       expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
     })
 
-    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、行には題だけを出す（同じ行き先のリンクを 2 つ置かない）", () => {
+    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、下の文と行で題を示す（同じ行き先のリンクを 2 つ置かない）", () => {
       renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Responding to events" }, state: "studying" }) })
 
       expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
+      expect(screen.getByText("「Responding to events」の続きに戻ります")).toBeTruthy()
       expect(findRowValue("挑戦中の問題").textContent).toBe("Responding to events")
       expect(screen.getAllByRole("link").filter(link => link.getAttribute("href") === "/attempts/42")).toHaveLength(1)
     })
@@ -792,6 +801,8 @@ before（今の `/` のマイページ。bob と alice）/ after を `docs/scree
 | 06 | ルミの揺れ（GIF） | 実際のアプリ（dev サーバ・alice）で、375 と 1280 のそれぞれ通常と reduced motion（品質ゲートの D4） |
 | 07 | 設定（before / after） | alice。目標の説明が「マイページに表示します。」から「週の目標はホームと進捗に、目標と目標日は進捗に表示します。」に変わる |
 | 08 | 挑戦の期限が切れた後 | alice。04 の挑戦の `started_at` を 25 時間前にずらす。主要ボタンが状態ごとの文言（`/passages/random`）に戻る |
+| 09 | 挑戦中が 2 つ | alice。問題 A の挑戦に続けて、別の問題 B の挑戦を始める（公開中の問題が 1 つなら、別の問題を一時的に公開する）。一覧の並びにかかわらず先に始めた A に戻る |
+| 10 | 先に始めた挑戦が切れた後 | alice。09 の A の `started_at` を 25 時間前にずらす。B に移る |
 
 ### D3 のシナリオ
 
@@ -803,6 +814,7 @@ before（今の `/` のマイページ。bob と alice）/ after を `docs/scree
 | 空（目標なし） | alice。設定で週の目標を「設定しない」 | `/` | 週の目標の行に「まだありません」と「目標を決める」（押すと `/settings`） |
 | 再開 | alice。問題を開始し、解答の画面を閉じる | `/` を開き、主要ボタンを押す | 見出し「挑戦中の問題を仕上げましょう」、主要ボタン「挑戦を続ける」、「挑戦中の問題」の行に題（リンクなし）。押すと解答の画面に戻る |
 | 再開（期限切れ） | alice。挑戦の開始から 24 時間を過ぎる（確かめるときは `started_at` を 25 時間前にずらす） | `/` | 挑戦中の問題の行が出ず、主要ボタンは状態ごとの文言で `/passages/random` |
+| 再開（2 つ以上） | alice。問題 A を開始し、続けて別の問題 B を開始する（公開中の問題が 1 つなら、別の問題を一時的に公開する） | `/` を開き、主要ボタンを押す | 一覧の並びにかかわらず先に始めた A の挑戦に戻る。A の期限が切れると B に移る |
 | エラー（一部） | alice。開発ツールで止められないので、`apps/web` の dev で `vocabularyApi.getSummary` と `passageApi.getList` を一時的に throw させて確かめ、確かめたら戻す | `/` | 単語帳と挑戦中の問題の行が出ないだけで、ほかは出る |
 | 境界（ファーストビュー） | alice | 375×667 と 1280×800 で開く | 主要ボタンがスクロールせずに見える（C1） |
 
