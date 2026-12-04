@@ -24,13 +24,23 @@ Turborepo + pnpm モノレポ。
 - **packages/redis**: `createRedisClient` factory（BullMQ / Pub/Sub 対応）(`@repo/redis`)
 - **packages/queue**: Queue 抽象 (`JobQueue<T>` / `JobProcessor<T>` / `JobConsumer`) + BullMQ 実装 (`@repo/queue`)。ハンドラ側は実装を知らないため、SQS / Cloud Tasks 等への差し替えが可能
 - **packages/domain**: api / cron / worker が共有するドメイン型 (`@repo/domain`)。型・定数・純粋関数のみ・依存ゼロ。**Repository interface と Drizzle の型は置かない**。enum 的な値の集合はここが SSOT で、api-schema は `z.enum` をここの定数から作り、DB は Drizzle のスキーマでここの定数から `CHECK` 制約を作る（`packages/domain/README.md` 参照）
-- **packages/content-extractor**: Markdown / MDX / HTML の本文の抽出と本文候補への切り分け、サイトのページの取得（robots.txt・SSRF 対策）(`@repo/content-extractor`)。本文の抽出は worker の収集（admin の今すぐ収集）と api の URL からの取り込みで共有し、サイトの取得は api の URL からの取り込みだけが使う。env も DB も知らない（`packages/content-extractor/README.md` 参照）
 - **packages/data-warehouse**: `DataWarehouse` 抽象 + ClickHouse 実装 + `createDataWarehouse` factory (`@repo/data-warehouse`)。分析イベントの書き込み先。ClickHouse の DDL（版管理する migration / CDC の view）と migration コマンドは `clickhouse/` に置き、ライブラリの build には含めない（採用理由・CDC・migration の書き方は `docs/tech-stack/clickhouse/`）
 - **packages/events**: 行動イベントの型定義 + `EventTracker` 抽象 + Queue 実装 (`@repo/events`)。送出は fire-and-forget で、失敗を呼び出し元に伝播させない
 - **packages/storage**: `createStorage` factory + local / S3 実装 (`@repo/storage`)
 - **packages/eslint-config** / **packages/typescript-config**: 共有 lint / tsconfig
+- **packages/features/content-extractor**: Markdown / MDX / HTML の本文の抽出と本文候補への切り分け、サイトのページの取得（robots.txt・SSRF 対策）(`@repo/content-extractor`)。本文の抽出は worker の収集（admin の今すぐ収集）と api の URL からの取り込みで共有し、サイトの取得は api の URL からの取り込みだけが使う。env も DB も知らない（`packages/features/content-extractor/README.md` 参照）
 
 **共通パッケージの方針**: `db` / `logger` / `errors` / `redis` / `storage` は server-side app 横断で使う共通基盤。client は **factory のみを export** し、各 app の `src/index.ts` で 1 回生成して Repository に DI する。新規 server-side app (cron / worker / batch) も同じ流儀に従う。
+
+**置き場所の決め方**: 新しいコードをどの package に書くかは、次の順で決める。
+
+1. 依存ゼロの、業務の値・型・規則（enum 的な値の集合・型・純粋関数）→ `packages/domain`。API の request / response の形 → `packages/schema`
+2. server-side の app が横断で使う基盤（DB・Redis・Queue・ログ・エラー・保存先など、client を factory で作るもの）→ `packages/{名前}`（上の「共通パッケージの方針」）
+3. 外部ライブラリや I/O を持ち、app の層の外で単体で成り立つ機能（本文の抽出・教材とその検査など）→ `packages/features/{名前}`。使う app が 1 つでもここに置く。`domain` に入れないのは、依存を持つと `domain` の依存ゼロが崩れるため。機能ごとに別の package にし（まとめて 1 つにしない）、使わない app に依存を持ち込まない
+4. app の層に属するロジック（api の controller / service / repository、web の画面と `features/` など）→ その app の中（`apps/{app}/src`）
+5. app が実行時に読まない道具（書き出し・生成のスクリプトなど）→ `tools/{名前}`（`pnpm-workspace.yaml` に `tools/*` を足して置く）
+
+package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
 
 **env の検証は各 app の `src/env.ts` にインラインで定義する**（Zod スキーマ + `safeParse → process.exit(1)`）。共通の env 検証パッケージは持たず、`apps/{app}/src/env.ts` 単独で env 仕様が完結するようにする。`apps/web` / `apps/admin` は `server-only` でガードして client component からの import を防ぐ。`apps/mobile` は RN に server が無く `process.exit` も使えないため、`EXPO_PUBLIC_*` を静的に列挙して検証し、不正なら throw する（詳細は `apps/mobile/CLAUDE.md`）。
 
