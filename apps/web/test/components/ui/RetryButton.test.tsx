@@ -30,10 +30,10 @@ describe("RetryButton", () => {
     it("取り直している間は待っている文言にし、押せなくして二重に取り直さない", async () => {
       const user = userEvent.setup()
       const onRetry = vi.fn()
-      const { promise } = Promise.withResolvers<string>()
+      const unsettledPromise = new Promise<string>(() => undefined)
       render(
         <Suspense fallback={null}>
-          <RetryHarness promise={promise} onRetry={onRetry} />
+          <RetryHarness promise={unsettledPromise} onRetry={onRetry} />
         </Suspense>,
       )
 
