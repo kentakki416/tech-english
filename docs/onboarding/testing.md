@@ -88,10 +88,11 @@ docker exec tech-english-postgres psql -U postgres -c 'CREATE DATABASE "tech-eng
 cd apps/api
 TEST_DB_NAME=tech-english_<名前>_test TEST_REDIS_DB=<番号> pnpm test
 
-# 3. worktree を消すときに、DB も消す
+# 3. worktree を消すときに、DB も消す。migration を作り直したときや、同じ worktree で別の branch に移ったときは、消してから 1 で作り直す
 docker exec tech-english-postgres psql -U postgres -c 'DROP DATABASE IF EXISTS "tech-english_<名前>_test" WITH (FORCE)'
 ```
 
+- 3 で作り直すのは、DB に前の migration の適用履歴とテーブルが残るため。Drizzle は適用済みかを migration の名前で照合するので、作り直した migration が `already exists` で止まったり、残ったテーブルでテーブルの一覧を見るテスト（`user-delete-cascade.test.ts` など）が落ちたりする
 - DB を作らずに流すと、migration が `database "tech-english_<名前>_test" does not exist` で止まる
 - `TEST_REDIS_DB` を付け忘れると、Redis だけほかの worktree（既定の 1）と共有になり、refresh token などを使うテストが落ちうる
 - ルートの `pnpm test`（turbo）から流しても、2 つの env は api のテストに渡る（`turbo.json` の `passThroughEnv`）

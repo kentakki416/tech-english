@@ -1,4 +1,4 @@
-import { resolveTestDbName, resolveTestRedisDb } from "./test-connection"
+import { overrideTestConnectionEnv, resolveTestDbName, resolveTestRedisDb } from "./test-connection"
 
 describe("resolveTestDbName", () => {
   describe("正常系", () => {
@@ -42,6 +42,52 @@ describe("resolveTestRedisDb", () => {
   describe("異常系", () => {
     it.each(["0", "16", "-1", "1.5", "2 ", "two"])("%j なら throw する", (testRedisDb) => {
       expect(() => resolveTestRedisDb(testRedisDb)).toThrow()
+    })
+  })
+})
+
+describe("overrideTestConnectionEnv", () => {
+  describe("正常系", () => {
+    it("TEST_DB_NAME・TEST_REDIS_DB が無ければ、開発用の DB_NAME と REDIS_URL を tech-english_test と DB 1 に書き換える", () => {
+      const env: NodeJS.ProcessEnv = { DB_NAME: "tech-english_dev", REDIS_URL: "redis://localhost:6380" }
+
+      overrideTestConnectionEnv(env)
+
+      expect(env).toEqual({ DB_NAME: "tech-english_test", REDIS_URL: "redis://localhost:6380/1" })
+    })
+
+    it("TEST_DB_NAME・TEST_REDIS_DB があれば、DB_NAME と REDIS_URL の DB の番号をその値に書き換える", () => {
+      const env: NodeJS.ProcessEnv = {
+        DB_NAME: "tech-english_dev",
+        REDIS_URL: "redis://localhost:6380/0",
+        TEST_DB_NAME: "tech-english_grammar_test",
+        TEST_REDIS_DB: "3",
+      }
+
+      overrideTestConnectionEnv(env)
+
+      expect(env).toEqual({
+        DB_NAME: "tech-english_grammar_test",
+        REDIS_URL: "redis://localhost:6380/3",
+        TEST_DB_NAME: "tech-english_grammar_test",
+        TEST_REDIS_DB: "3",
+      })
+    })
+
+    it("REDIS_URL が無ければ localhost:6380 の DB 1 にする", () => {
+      const env: NodeJS.ProcessEnv = {}
+
+      overrideTestConnectionEnv(env)
+
+      expect(env.REDIS_URL).toBe("redis://localhost:6380/1")
+    })
+  })
+
+  describe("異常系", () => {
+    it("DB_NAME が開発用でも、TEST_DB_NAME が _test で終わらなければ throw する", () => {
+      const env: NodeJS.ProcessEnv = { DB_NAME: "tech-english_dev", TEST_DB_NAME: "tech-english_dev" }
+
+      expect(() => overrideTestConnectionEnv(env)).toThrow()
     })
   })
 })

@@ -32,3 +32,22 @@ export const resolveTestRedisDb = (testRedisDb: string | undefined): number => {
   }
   return db
 }
+
+/**
+ * env の DB_NAME と REDIS_URL の DB の番号を、設定されていてもテスト用の接続先に書き換える
+ */
+export const overrideTestConnectionEnv = (env: NodeJS.ProcessEnv): void => {
+  /**
+   * test/controller/setup.ts が全テーブルを TRUNCATE する。.env.local の DB_NAME は開発用の tech-english_dev なので、
+   * 未設定のときだけ補う形だと、`pnpm test` を通さずに .env.local を読ませて vitest を流したときに開発用の DB を空にしてしまう
+   */
+  env.DB_NAME = resolveTestDbName(env.TEST_DB_NAME)
+
+  /**
+   * test/controller/setup.ts が flushdb する。`pnpm test` は dotenvx で .env.local の REDIS_URL（DB の番号なし＝開発用の DB 0）を入れるので、
+   * 未設定のときだけ補う形だと、テストのたびに開発用の Redis（refresh token など）を空にしてしまう
+   */
+  const testRedisUrl = new URL(env.REDIS_URL || "redis://localhost:6380")
+  testRedisUrl.pathname = `/${resolveTestRedisDb(env.TEST_REDIS_DB)}`
+  env.REDIS_URL = testRedisUrl.toString()
+}
