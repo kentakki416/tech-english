@@ -1,7 +1,7 @@
 const baseConfig = require("@repo/eslint-config")
 
 /**
- * migrate/ のコマンドはライブラリの build（src/ → dist/）に含めないため、型情報は migrate/tsconfig.json から取る
+ * migrate/ は build でも migrate/tsconfig.json で型を確かめるので、ESLint の型情報も同じ tsconfig から取る
  */
 module.exports = [
   ...baseConfig,
