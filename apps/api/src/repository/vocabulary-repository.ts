@@ -98,7 +98,8 @@ export interface VocabularyRepository {
    */
   saveReview(input: SaveVocabularyReviewInput, tx: TransactionContext): Promise<VocabularyCard>
   /**
-   * 今日の復習と新しい単語は、意味が用意できる見出し語だけを数える
+   * 今日の復習と新しい単語は、意味が用意できる見出し語だけを数える。
+   * tx を渡すと、そのトランザクションで保存したばかりの答え・提出（新しい単語の候補）も数える
    */
-  summarize(userId: number, today: string): Promise<VocabularyCounts>
+  summarize(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyCounts>
 }

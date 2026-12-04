@@ -6,11 +6,13 @@ import { addDaysToDate } from "@repo/domain"
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
+import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
@@ -18,6 +20,7 @@ import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/pass
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+const learningPathRepository = new DrizzleLearningPathRepository(testDb)
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
@@ -33,13 +36,21 @@ app.use(
 app.use(
   "/api/attempt",
   attemptRouter({
-    detail: new AttemptDetailController(learningRecordRepository, passageRepository, readingAttemptRepository, userRepository),
+    detail: new AttemptDetailController(
+      learningPathRepository,
+      learningRecordRepository,
+      passageRepository,
+      readingAttemptRepository,
+      userRepository,
+    ),
     submit: new AttemptSubmitController(
+      learningPathRepository,
       learningRecordRepository,
       passageRepository,
       readingAttemptRepository,
       transactionRunner,
       userRepository,
+      new DrizzleVocabularyRepository(testDb),
     ),
   }),
 )
@@ -137,6 +148,7 @@ describe("GET /api/attempt/:id", () => {
       expect(res.body).toEqual(submitted.body)
       expect(res.body).toMatchObject({ correct_count: 1, listened_block_count: 2, status: "submitted", words_per_minute: null })
       expect(res.body.rewards).toEqual({
+        path: { completed_tiles: [{ is_unit_completed: false, key: "warmup.reading-1", title: "読解を 1 問", unit_title: "準備運動" }] },
         streak: { current: 1, is_first_of_day: true },
         xp: {
           breakdown: [
@@ -204,6 +216,7 @@ describe("GET /api/attempt/:id", () => {
 
       expect(yesterdayRes.status).toBe(200)
       expect(yesterdayRes.body.rewards).toEqual({
+        path: { completed_tiles: [] },
         streak: { current: 2, is_first_of_day: false },
         xp: {
           breakdown: [
@@ -215,6 +228,7 @@ describe("GET /api/attempt/:id", () => {
       })
       expect(todayRes.status).toBe(200)
       expect(todayRes.body.rewards).toEqual({
+        path: { completed_tiles: [] },
         streak: { current: 2, is_first_of_day: true },
         xp: {
           breakdown: [

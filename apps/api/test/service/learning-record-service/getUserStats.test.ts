@@ -250,6 +250,40 @@ describe("getUserStats", () => {
       expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id, { from: "2026-10-05", to: "2026-10-11" })
     })
 
+    it.each([
+      ["今週の月曜 00:00（Asia/Tokyo）に終わったユニットは今週にも数える", "2026-10-04T15:00:00.000Z", 20],
+      ["先週の日曜 23:59:59.999（Asia/Tokyo）に終わったユニットは累計だけに数える", "2026-10-04T14:59:59.999Z", 0],
+    ])("学習パスのユニットを終えたら XP に 20 を足す（週の境目）: %s", async (_label, lastCompletedAt, thisWeek) => {
+      const repo = setup()
+      repo.learningRecordRepository.findPathCompletions.mockResolvedValue([
+        { completedAt: new Date("2026-10-01T03:00:00.000Z"), tileKey: "warmup.reading-1" },
+        { completedAt: new Date("2026-10-01T04:00:00.000Z"), tileKey: "warmup.vocabulary-1" },
+        { completedAt: new Date("2026-10-02T03:00:00.000Z"), tileKey: "warmup.reading-2" },
+        { completedAt: new Date("2026-10-02T04:00:00.000Z"), tileKey: "warmup.vocabulary-2" },
+        { completedAt: new Date(lastCompletedAt), tileKey: "warmup.reading-3" },
+      ])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.xp).toEqual({ thisWeek, total: 20 })
+      expect(repo.learningRecordRepository.findPathCompletions).toHaveBeenCalledWith(USER.id)
+    })
+
+    it("ユニットのマスが 1 つでも埋まっていなければ（定義に無いキーの完了も）XP を足さない", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findPathCompletions.mockResolvedValue([
+        { completedAt: new Date("2026-10-06T03:00:00.000Z"), tileKey: "warmup.reading-1" },
+        { completedAt: new Date("2026-10-06T04:00:00.000Z"), tileKey: "warmup.vocabulary-1" },
+        { completedAt: new Date("2026-10-07T03:00:00.000Z"), tileKey: "warmup.reading-2" },
+        { completedAt: new Date("2026-10-07T04:00:00.000Z"), tileKey: "warmup.vocabulary-2" },
+        { completedAt: new Date("2026-10-08T03:00:00.000Z"), tileKey: "removed.reading-9" },
+      ])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.xp).toEqual({ thisWeek: 0, total: 0 })
+    })
+
     it("単語帳だけの日（挑戦 0・カード 12 枚）は、passages の進捗に数えず、minutes の進捗には秒を含める", async () => {
       const repo = setup()
       repo.learningRecordRepository.summarizeByDate.mockResolvedValue([buildWeekDay("2026-10-06", 1, 600), buildWeekDay("2026-10-07", 0, 180, 12)])
