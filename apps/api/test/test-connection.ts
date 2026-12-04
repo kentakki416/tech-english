@@ -18,6 +18,8 @@ const MAX_TEST_REDIS_DB = 15
 
 const INVALID_REDIS_URL_MESSAGE = "REDIS_URL must be a redis:// or rediss:// URL so that tests can switch to the test DB number"
 
+const UNPARSABLE_REDIS_URL_MESSAGE = "REDIS_URL is not a valid URL (percent-encode characters such as \"#\" in the password)"
+
 type TestConnection = {
   dbName: string
   redisDb: number
@@ -58,7 +60,7 @@ const parseRedisUrl = (redisUrl: string): URL => {
     /**
      * new URL の TypeError は input に値（password を含みうる）をそのまま持ち、vitest はそれもログに出すので、値も cause も付けずに投げ直す
      */
-    throw new Error(INVALID_REDIS_URL_MESSAGE)
+    throw new Error(UNPARSABLE_REDIS_URL_MESSAGE)
   }
 }
 

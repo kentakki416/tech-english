@@ -75,7 +75,7 @@ api のテストは、接続先の DB の全テーブルを TRUNCATE し、Redis
 | Redis の DB の番号 | `TEST_REDIS_DB` | `1`（`TEST_DB_NAME` が未設定か `tech-english_test` のとき） | 1〜15 の整数でない（0 は開発用）か、`TEST_DB_NAME` を `tech-english_test` 以外にしたのに無いか 1。`pnpm test` は migration の前に止まる |
 | Redis の接続先 | `REDIS_URL`（`.env.local`） | `redis://localhost:6380` | `redis://` か `rediss://` で始まらない（`localhost:6380` のようにスキームが無いと DB の番号を置き換えられず、開発用の DB 0 に繋がるため）か、URL として読めない。`pnpm test` は migration の前に止まる。エラーに値は出さない（password を含みうるため） |
 
-さらに TRUNCATE の直前に、実際の接続先の DB 名が `_test` で終わり `_dev` を含まないかを確かめる（`apps/api/test/controller/setup.ts` の `cleanupTestData`）。CI はどちらの env も設定せず、既定のまま流す。
+さらに TRUNCATE の直前に、実際の接続先の DB 名が `_test` で終わり `_dev` を含まないかを確かめる（`apps/api/test/controller/setup.ts` の `cleanupTestData`）。CI は `TEST_DB_NAME`・`TEST_REDIS_DB` を設定せず、既定のまま流す。
 
 ### worktree ごとに分けて流す
 

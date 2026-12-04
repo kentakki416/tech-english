@@ -116,6 +116,13 @@ describe("resolveTestConnection", () => {
         expect(() => resolveTestConnection(env)).toThrow()
       },
     )
+
+    it.each(["localhost:6380", "redis:6380", "http://localhost:6380/0", "127.0.0.1:6380", "redis://:pa#ss@localhost:6380/0"])(
+      "REDIS_URL が DB の番号を置き換えられない %s なら throw する",
+      (redisUrl) => {
+        expect(() => resolveTestConnection({ REDIS_URL: redisUrl })).toThrow()
+      },
+    )
   })
 })
 
@@ -179,8 +186,8 @@ describe("overrideTestConnectionEnv", () => {
       expect(env).toEqual({ REDIS_URL: "redis://localhost:6380", TEST_DB_NAME: "tech-english_grammar_test" })
     })
 
-    it.each(["localhost:6380", "http://localhost:6380/0"])(
-      "REDIS_URL が redis:// でも rediss:// でもない %s なら、DB の番号を置き換えられないので throw し、REDIS_URL を書き換えない",
+    it.each(["localhost:6380", "redis:6380", "http://localhost:6380/0"])(
+      "REDIS_URL が DB の番号を置き換えられない %s なら throw し、REDIS_URL を書き換えない",
       (redisUrl) => {
         const env: NodeJS.ProcessEnv = { DB_NAME: "tech-english_dev", REDIS_URL: redisUrl }
 
