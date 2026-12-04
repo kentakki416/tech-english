@@ -1,23 +1,10 @@
 "use client"
 
+import { buildExpiryText, buildRemainingText } from "@/components/features/passage/resume-text"
 import { readAttemptProgress } from "@/features/attempt/attempt-progress"
-import { formatSeconds } from "@/libs/format"
 import { useIsClient } from "@/libs/use-is-client"
 
-const HOUR_MS = 60 * 60 * 1000
-
-/**
- * 期限までの残りを時間に切り上げた文。1 時間未満は「1 時間以内」
- */
-const buildExpiryText = (remainingMs: number): string =>
-  remainingMs < HOUR_MS
-    ? "あと 1 時間以内に期限切れになります。"
-    : `あと ${Math.ceil(remainingMs / HOUR_MS)} 時間で期限切れになります。`
-
 const UNPUBLISHED_TEXT = "この問題は公開を終了しています。この挑戦は再開して提出できますが、新しく始めることはできません。"
-
-const buildRemainingText = (remainingSeconds: number): string =>
-  remainingSeconds < 0 ? `超過 +${formatSeconds(-remainingSeconds)}` : `残り ${formatSeconds(remainingSeconds)}`
 
 /**
  * 残り時間と回答数は端末に保存した途中経過から出す
@@ -52,7 +39,10 @@ export function ResumeNotice({
   return (
     <div className="rounded-lg border border-primary/40 bg-primary-wash px-4 py-3 text-sm leading-relaxed">
       <p className="text-fg">前回の続きから再開できます。</p>
-      <p className="mt-1 min-h-[1lh] text-fg-muted tabular-nums">
+      {/**
+        * 640px 未満では、張り付いた区画の中の 1 行（ResumeSummary）が同じ数字を出すので出さない（読み上げでも 1 回だけにする）
+        */}
+      <p className="mt-1 min-h-[1lh] text-fg-muted tabular-nums max-sm:hidden">
         {isClient
           ? `${buildRemainingText(timeLimitSeconds - elapsedSeconds)}、回答 ${answeredCount} / ${questionCount}。${buildExpiryText(expiryRemainingMs)}`
           : null}
