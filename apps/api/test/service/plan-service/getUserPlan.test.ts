@@ -37,25 +37,25 @@ describe("getUserPlan", () => {
       expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id)
     })
 
-    it("今日はユーザーのタイムゾーンの日付で数える（UTC の 10-10 15:30 は東京の 10-11）", async () => {
+    it("今の時刻とユーザーのタイムゾーンを渡して、その日の新しい問題を数える", async () => {
       const repo = setup()
 
       await getUserPlan(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(repo.readingAttemptRepository.countNewPassagesStartedOn).toHaveBeenCalledWith(USER.id, {
-        date: "2026-10-11",
+        now: FIXED_NOW,
         timeZone: "Asia/Tokyo",
       })
     })
 
-    it("ほかのタイムゾーンのユーザーは、そのタイムゾーンの日付で数える", async () => {
+    it("ほかのタイムゾーンのユーザーは、そのタイムゾーンを渡す", async () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue({ ...USER, timezone: "America/Los_Angeles" })
 
       await getUserPlan(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(repo.readingAttemptRepository.countNewPassagesStartedOn).toHaveBeenCalledWith(USER.id, {
-        date: "2026-10-10",
+        now: FIXED_NOW,
         timeZone: "America/Los_Angeles",
       })
     })

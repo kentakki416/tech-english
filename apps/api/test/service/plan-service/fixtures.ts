@@ -3,9 +3,6 @@ import type { User, UserSubscription } from "@repo/domain"
 import type { UserRepository, UserSubscriptionRepository } from "../../../src/repository"
 import { createMockReadingAttemptRepository as createBaseMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
 
-/**
- * Asia/Tokyo では 2026-10-11（日曜）の 00:30
- */
 export const FIXED_NOW = new Date("2026-10-10T15:30:00.000Z")
 
 export const USER: User = {

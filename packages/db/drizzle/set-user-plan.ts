@@ -5,7 +5,7 @@
  *
  * 成功しても失敗しても、出力に email を出さない
  */
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 
 import { type Plan, resolvePlan } from "@repo/domain"
 
@@ -15,12 +15,13 @@ import { userPlanChanges, users, userSubscriptions } from "../src/drizzle/schema
 import { formatCommandFailure } from "./command-failure"
 import { parseSetUserPlanArgs } from "./set-user-plan-args"
 
-const USAGE = "Usage: user:set-plan --email <email> --plan <free|pro> [--until <datetime>] [--note <text>]"
+const USAGE = "Usage: user:set-plan --email <email> --plan <free|pro> [--until <YYYY-MM-DD | datetime with offset>] [--note <text>]"
 
 type SetUserPlanOutcome =
   | { fromPlan: Plan, status: "changed", toPlan: Plan, userId: number }
   | { status: "unchanged", userId: number }
   | { status: "user_not_found" }
+  | { status: "users_ambiguous" }
 
 const main = async () => {
   const now = new Date()
@@ -33,7 +34,13 @@ const main = async () => {
   const db = createDrizzleClient()
   try {
     const outcome = await db.transaction(async (tx): Promise<SetUserPlanOutcome> => {
-      const [user] = await tx.select({ id: users.id }).from(users).where(eq(users.email, args.email))
+      /**
+       * users.email は Google・GitHub が返した値のまま（大文字を含みうる）なので、小文字にそろえて比べる。
+       * 大文字小文字だけが違うユーザーが 2 人いれば、どちらか決められないので止める
+       */
+      const matchedUsers = await tx.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${args.email}`)
+      if (matchedUsers.length > 1) return { status: "users_ambiguous" }
+      const [user] = matchedUsers
       if (!user) return { status: "user_not_found" }
 
       const [current] = await tx.select().from(userSubscriptions).where(eq(userSubscriptions.userId, user.id)).for("update")
@@ -64,8 +71,8 @@ const main = async () => {
       return { fromPlan, status: "changed", toPlan: args.plan, userId: user.id }
     })
 
-    if (outcome.status === "user_not_found") {
-      console.error("User not found")
+    if (outcome.status === "user_not_found" || outcome.status === "users_ambiguous") {
+      console.error(outcome.status === "user_not_found" ? "User not found" : "Multiple users match the email")
       process.exitCode = 1
       return
     }

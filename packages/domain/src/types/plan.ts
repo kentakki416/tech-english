@@ -31,6 +31,9 @@ export type ResolvedPlan = {
  * プランでできることと上限。上限の null は無制限
  */
 export type Entitlements = {
+  /**
+   * 読み上げの拡張（速度・段落ごとの再生・ハイライト）をまとめて使えるか
+   */
   canChangePlaybackRate: boolean
   canSeeDetailedAnalytics: boolean
   dailyNewPassageLimit: number | null

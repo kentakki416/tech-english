@@ -1,7 +1,6 @@
 import { type Entitlements, getEntitlements, type Plan, resolvePlan } from "@repo/domain"
 import { err, ok, Result, unauthorizedError } from "@repo/errors"
 
-import { formatDateInTimeZone } from "../lib/time-zone"
 import type { ReadingAttemptRepository, UserRepository, UserSubscriptionRepository } from "../repository"
 
 export type UserPlanView = {
@@ -34,10 +33,9 @@ export const getUserPlan = async (
   const user = await repo.userRepository.findById(userId)
   if (!user) return err(unauthorizedError("User not found"))
 
-  const today = formatDateInTimeZone(deps.now, user.timezone)
   const [subscription, usedToday] = await Promise.all([
     repo.userSubscriptionRepository.findByUserId(userId),
-    repo.readingAttemptRepository.countNewPassagesStartedOn(userId, { date: today, timeZone: user.timezone }),
+    repo.readingAttemptRepository.countNewPassagesStartedOn(userId, { now: deps.now, timeZone: user.timezone }),
   ])
 
   const resolved = resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription })

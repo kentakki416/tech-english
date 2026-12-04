@@ -23,7 +23,7 @@ const devUsers: DevUserSeed[] = [
 const SEED_PLAN_NOTE = "seed"
 
 /**
- * 行があれば何もしない（何度流しても行が増えない。コマンドで切り替えたプランも上書きしない）
+ * 行があれば何もしない（何度流しても行が増えない）。コマンドで Free に戻した（行を消した）後に流すと Pro に戻る
  */
 const seedDevPlan = async (userId: number, plan: Plan) => {
   if (plan === "free") return

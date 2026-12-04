@@ -26,6 +26,12 @@ describe("parseSetUserPlanArgs", () => {
       )
     })
 
+    it("--until の時差の付いた日時はその時刻に終わる", () => {
+      const result = parseSetUserPlanArgs(["--email", "alice@dev.local", "--plan", "pro", "--until", "2027-01-31T00:00:00+09:00"], NOW)
+
+      assert.deepEqual(result?.endsAt, new Date("2027-01-30T15:00:00.000Z"))
+    })
+
     it("--until は今より 1 ミリ秒後なら受ける", () => {
       const result = parseSetUserPlanArgs(["--email", "alice@dev.local", "--plan", "pro", "--until", "2026-12-10T03:00:00.001Z"], NOW)
 
@@ -51,6 +57,8 @@ describe("parseSetUserPlanArgs", () => {
       ["--until が過去", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2020-01-01"]],
       ["--until が今ちょうど", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2026-12-10T03:00:00.000Z"]],
       ["--until が日時として読めない", ["--email", "alice@dev.local", "--plan", "pro", "--until", "someday"]],
+      ["--until が時差の無い日時（動かしたマシンのタイムゾーンで読まれる）", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2027-01-31T23:59"]],
+      ["--until が存在しない日付", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2027-02-30"]],
       ["--plan free に --until を付けた", ["--email", "alice@dev.local", "--plan", "free", "--until", "2027-01-31"]],
       ["知らないオプション", ["--email", "alice@dev.local", "--plan", "pro", "--force"]],
       ["値の無いオプション", ["--email", "alice@dev.local", "--plan"]],

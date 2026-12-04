@@ -1,5 +1,5 @@
 /**
- * 後ろほど上位のプラン（isPlanAtLeast がこの並びで比べる）
+ * 後ろほど上位のプラン（並びがプランの上下を決める）
  */
 export const PLANS = ["free", "pro"] as const
 
@@ -10,7 +10,7 @@ export const PLANS = ["free", "pro"] as const
 export const PLAN_SOURCES = ["manual", "stripe"] as const
 
 /**
- * Free の上限（Pro は無制限）。値は仮で、決まったらここだけを変える（api の上限と web の表示はこの値から作る）
+ * Free の上限（Pro は無制限）
  */
 export const PLAN_LIMITS = {
   dailyNewPassages: 2,

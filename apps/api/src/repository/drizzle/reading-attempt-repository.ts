@@ -8,7 +8,9 @@ import {
   DrizzleClient,
   eq,
   gt,
+  gte,
   inArray,
+  lt,
   lte,
   notExists,
   or,
@@ -32,6 +34,7 @@ import type {
 import type { TransactionContext } from "../transaction"
 
 import { resolveDrizzleClient } from "./transaction-runner"
+import { convertInstantToUtcTimestamp } from "./utc-timestamp"
 
 type ReadingAttemptRow = typeof readingAttempts.$inferSelect
 type AttemptAnswerRow = typeof attemptAnswers.$inferSelect
@@ -88,11 +91,17 @@ const buildAliveInProgressCondition = (aliveSince: Date) =>
   and(eq(readingAttempts.status, "in_progress"), gt(readingAttempts.startedAt, aliveSince))
 
 /**
- * UTC で保存している timestamp の列を、timeZone の地域の日付にする。
- * AT TIME ZONE は地域の規則で変換するので、夏時間のある地域でも日付の境目がずれない
+ * now を timeZone の地域で見た日の始まりと次の日の始まりを、started_at と同じ UTC の timestamp without time zone で返す。
+ * 日付も境目も Postgres の AT TIME ZONE で求める（夏時間の日も長さがずれない）。日付だけを Intl で求めて渡すと、
+ * `+12:00` のようなオフセットの名前で Intl と Postgres の符号の向きが逆になり、今日の挑戦が別の日に入る
  */
-const convertToLocalDate = (column: SQL, timeZone: string): SQL =>
-  sql`((${column} AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date`
+const buildLocalDayRange = (now: Date, timeZone: string): { end: SQL, start: SQL } => {
+  const localDate = sql`((${convertInstantToUtcTimestamp(now)} AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date`
+  return {
+    end: sql`(((${localDate} + 1)::timestamp AT TIME ZONE ${timeZone}) AT TIME ZONE 'UTC')`,
+    start: sql`((${localDate}::timestamp AT TIME ZONE ${timeZone}) AT TIME ZONE 'UTC')`,
+  }
+}
 
 export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository {
   private _db: DrizzleClient
@@ -103,11 +112,10 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
 
   public async countNewPassagesStartedOn(
     userId: number,
-    day: { date: string, timeZone: string },
+    today: { now: Date, timeZone: string },
     options?: ReadOptions,
   ): Promise<number> {
-    const startedOn = convertToLocalDate(sql`${readingAttempts.startedAt}`, day.timeZone)
-    const previousStartedOn = convertToLocalDate(sql.raw("previous_attempts.started_at"), day.timeZone)
+    const day = buildLocalDayRange(today.now, today.timeZone)
     /**
      * notExists は渡した SQL を括弧で包まないので、括弧を付ける
      */
@@ -115,12 +123,19 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
       SELECT 1 FROM ${readingAttempts} AS previous_attempts
       WHERE previous_attempts.user_id = ${readingAttempts.userId}
         AND previous_attempts.passage_id = ${readingAttempts.passageId}
-        AND ${previousStartedOn} < ${day.date}
+        AND previous_attempts.started_at < ${day.start}
     )`
     const [row] = await this._resolveReader(options)
       .select({ count: countDistinct(readingAttempts.passageId) })
       .from(readingAttempts)
-      .where(and(eq(readingAttempts.userId, userId), sql`${startedOn} = ${day.date}`, notExists(previousAttemptQuery)))
+      .where(
+        and(
+          eq(readingAttempts.userId, userId),
+          gte(readingAttempts.startedAt, day.start),
+          lt(readingAttempts.startedAt, day.end),
+          notExists(previousAttemptQuery),
+        ),
+      )
     return row?.count ?? 0
   }
 
