@@ -113,7 +113,7 @@ sequenceDiagram
 5. `readRendererName` で描画の名前を読み、`SwiftShader` を含まなければ止める（GPU で描くとファイルが機械ごとに変わるため）
 6. 静止画は、ポーズ（`LUMI_POSES`）を当てて描き、2D の canvas に写してから記号（`cheer` の手の先の線）を SVG の座標で重ね、`canvas.toBlob("image/webp", 0.8)` で書き出す
 7. シートは、`buildJumpFrames` の 15 コマを `resolveJumpFrameState` で 1 コマずつ描いて横に並べ、同じく WebP にする
-8. 書いたファイルの大きさを上限（`MAX_BYTES`）と比べ、表を出す。超えていたら終了コード 1 で止める
+8. 書いたファイルの大きさを上限（`MAX_BYTES`）と比べ、表を出す。超えていたら終了コード 1 で止める。ページの `pageerror` と console の error（three はシェーダーのコンパイルの失敗を console.error に出すだけ）が 1 つでもあれば、そのファイルを書く前に止める
 9. シートを書き出したときは、`buildJumpTable` のコマの表を `motion/lumi-jump.json` に書く
 
 ## コマの表
@@ -352,7 +352,7 @@ pnpm --filter @repo/character-3d preview           # http://127.0.0.1:3990/ で�
 
 - 書き出しは手で流し、書き出したファイルをコミットする。`build` の script は持たない（turbo の `build`・`test` で書き出しが走らない）
 - 描画は SwiftShader（ソフトウェア）に固定する。GPU の違いで画素が変わらず、同じ機械で 2 回流すと同じバイト列になる。別の機械では少し変わることがあるので、PR では変えたポーズだけを `--only` で書き出す
-- ポーズの値を変えたら、変えたポーズを書き出し直し、`pnpm --filter @repo/character-3d test` で大きさの上限とコマの表を確かめる
+- ポーズの値を変えたら、変えたポーズを書き出し直し、`pnpm --filter @repo/character-3d test` で大きさの上限とコマの表を確かめる。ジャンプのシートは `idle` と `jump` から描くので、どちらかを変えたら `jump-sheet` も書き出す（`--only jump,jump-sheet`）。test は画像が古いままかを見ない
 - 見本のページのポートは `CHARACTER_3D_PREVIEW_PORT` で変える（worktree ごとに別の値にする）。見本のページは GPU で描いてよく、出力を作らない
 - 48px 以下で使う SVG（`apps/web/public/characters/lumi/*.svg`）は手で描いたもので、この道具は書かない。モデルの形や色を変えたら SVG も合わせて直す
 ````
@@ -802,7 +802,7 @@ export const LUMI_COLORS = {
 
 ### `packages/character-3d/src/model/materials.ts`（新規）
 
-`onBeforeCompile` の GLSL は試作の `makeSoft` と同じ（お腹の塗り分け・縁の光・明かりの側の照り返し）。
+`onBeforeCompile` の GLSL は試作の `makeSoft` と同じ（お腹の塗り分け・縁の光・明かりの側の照り返し）。置き換える目印（`#include <color_fragment>` など）が無ければ止める（three の版で目印の名前が変わると、置き換えが何もせずに絵だけが変わるため）。
 
 ```typescript
 import * as THREE from "three"
@@ -836,6 +836,14 @@ export const createRadialTexture = (stops: ReadonlyArray<readonly [number, strin
 }
 
 /**
+ * three の版で目印の名前が変わると、置き換えが何もせずに絵だけが変わるので、目印が無ければ止める
+ */
+const replaceShaderChunks = (source: string, replacements: ReadonlyArray<readonly [string, string]>) => replacements.reduce((out, [chunk, replacement]) => {
+  if (!out.includes(chunk)) throw new Error(`シェーダーに ${chunk} が無い`)
+  return out.replace(chunk, replacement)
+}, source)
+
+/**
  * 標準の質感に、お腹の塗り分け（`patch` の向きの側だけ色を替える）・縁の光・提灯の側の照り返し（`glow`）をシェーダーで足す
  */
 export const createSoftMaterial = (color: number, glow: GlowUniforms, { clearcoat = 0.5, patch, rim = 0.28, roughness = 0.45 }: { clearcoat?: number, patch?: BellyPatch, rim?: number, roughness?: number } = {}) => {
@@ -859,21 +867,23 @@ export const createSoftMaterial = (color: number, glow: GlowUniforms, { clearcoa
     shader.uniforms.uGlowDir = glow.direction
     shader.uniforms.uGlowColor = { value: new THREE.Color(LUMI_COLORS.primaryBright) }
     shader.uniforms.uGlow = glow.amount
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vLocalPos;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocalPos = position;")
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>
+    shader.vertexShader = replaceShaderChunks(shader.vertexShader, [
+      ["#include <common>", "#include <common>\nvarying vec3 vLocalPos;"],
+      ["#include <begin_vertex>", "#include <begin_vertex>\nvLocalPos = position;"],
+    ])
+    shader.fragmentShader = replaceShaderChunks(shader.fragmentShader, [
+      ["#include <common>", `#include <common>
 varying vec3 vLocalPos;
 uniform vec3 uPatchDir; uniform vec3 uPatchColor; uniform float uPatchAmt; uniform vec2 uPatchEdge;
-uniform vec3 uRimColor; uniform float uRim; uniform vec3 uGlowDir; uniform vec3 uGlowColor; uniform float uGlow;`)
-      .replace("#include <color_fragment>", `#include <color_fragment>
+uniform vec3 uRimColor; uniform float uRim; uniform vec3 uGlowDir; uniform vec3 uGlowColor; uniform float uGlow;`],
+      ["#include <color_fragment>", `#include <color_fragment>
 float patchM = uPatchAmt * smoothstep(uPatchEdge.x, uPatchEdge.y, dot(normalize(vLocalPos), uPatchDir));
-diffuseColor.rgb = mix(diffuseColor.rgb, uPatchColor, patchM);`)
-      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+diffuseColor.rgb = mix(diffuseColor.rgb, uPatchColor, patchM);`],
+      ["#include <emissivemap_fragment>", `#include <emissivemap_fragment>
 float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.2);
 totalEmissiveRadiance += uRimColor * fres * uRim;
-totalEmissiveRadiance += uGlowColor * pow(fres, 0.7) * uGlow * smoothstep(0.05, 0.75, dot(normal, uGlowDir));`)
+totalEmissiveRadiance += uGlowColor * pow(fres, 0.7) * uGlow * smoothstep(0.05, 0.75, dot(normal, uGlowDir));`],
+    ])
   }
   return material
 }
@@ -884,9 +894,11 @@ totalEmissiveRadiance += uGlowColor * pow(fres, 0.7) * uGlow * smoothstep(0.05, 
 export const createWingMaterial = () => {
   const material = new THREE.MeshPhysicalMaterial({ clearcoat: 1, color: LUMI_COLORS.wing, depthWrite: false, opacity: 1, roughness: 0.15, side: THREE.DoubleSide, transparent: true })
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `float wingF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 1.4);
+    shader.fragmentShader = replaceShaderChunks(shader.fragmentShader, [
+      ["#include <opaque_fragment>", `float wingF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 1.4);
 diffuseColor.a *= mix(0.32, 0.9, wingF);
-#include <opaque_fragment>`)
+#include <opaque_fragment>`],
+    ])
   }
   return material
 }
@@ -1313,7 +1325,7 @@ import { STILL_FRAME } from "../frame"
 import { buildJumpFrames, JUMP_DURATION_MS, resolveJumpFrameState } from "../jump-frames"
 import type { JumpTable } from "../jump-table"
 import { createLumi } from "../model/lumi"
-import { LUMI_POSES, type LumiPoseName } from "../poses"
+import { LUMI_POSES, type LumiPoseName, type LumiPoseValues } from "../poses"
 import { JUMP_TABLE_FILE } from "../targets"
 
 import { createStage } from "./stage"
@@ -1343,17 +1355,16 @@ const startPreview = async () => {
   jumpButton.addEventListener("click", () => {
     jumpStartedAt = performance.now()
   })
+  const resolveSpinningPose = (pose: LumiPoseValues, now: number): LumiPoseValues => (spinToggle.checked ? { ...pose, bodyYaw: ((now % SPIN_PERIOD_MS) / SPIN_PERIOD_MS) * Math.PI * 2 } : pose)
   const draw = (now: number) => {
     const elapsed = jumpStartedAt === null ? null : now - jumpStartedAt
     if (elapsed !== null && elapsed < JUMP_DURATION_MS) {
       const frame = [...frames].reverse().find((f) => f.startMs <= elapsed) ?? frames[0]
       const state = resolveJumpFrameState(frame)
-      lumi.apply({ camera, pose: state.pose, squash: state.squash, wingFlap: state.wingFlap })
+      lumi.apply({ camera, pose: resolveSpinningPose(state.pose, now), squash: state.squash, wingFlap: state.wingFlap })
       sprite.style.backgroundPosition = `${(frame.index / (table.frameCount - 1)) * 100}% 0`
     } else {
-      const pose = LUMI_POSES[select.value as LumiPoseName]
-      const yaw = spinToggle.checked ? ((now % SPIN_PERIOD_MS) / SPIN_PERIOD_MS) * Math.PI * 2 : pose.bodyYaw
-      lumi.apply({ camera, pose: { ...pose, bodyYaw: yaw }, squash: [1, 1], wingFlap: 0 })
+      lumi.apply({ camera, pose: resolveSpinningPose(LUMI_POSES[select.value as LumiPoseName], now), squash: [1, 1], wingFlap: 0 })
       sprite.style.backgroundPosition = "0 0"
     }
     renderer.render(scene, camera)
@@ -1419,9 +1430,9 @@ const parseOnlyOption = (args: string[]) => {
   /**
    * `pnpm --filter … export -- --only …` では pnpm が `--` もそのまま渡す
    */
-  const { values } = parseArgs({ args: args.filter((arg) => arg !== "--"), options: { only: { type: "string" } }, strict: true })
+  const { values } = parseArgs({ args: args.filter((arg) => arg !== "--"), options: { only: { multiple: true, type: "string" } }, strict: true })
   if (values.only === undefined) return []
-  const names = values.only.split(",").filter(Boolean)
+  const names = values.only.flatMap((value) => value.split(",")).filter(Boolean)
   if (names.length === 0) throw new Error("--only に書き出す名前が無い")
   return names
 }
@@ -1440,13 +1451,25 @@ const main = async () => {
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 })
-    page.on("pageerror", (error) => console.error(error))
+    /**
+     * three はシェーダーのコンパイルの失敗を例外にせず console.error に出して部品を描かないだけなので、console の error も失敗として扱う
+     */
+    const pageErrors: string[] = []
+    page.on("pageerror", (error) => pageErrors.push(String(error)))
+    page.on("console", (message) => {
+      if (message.type() === "error") pageErrors.push(message.text())
+    })
+    const assertNoPageErrors = () => {
+      if (pageErrors.length > 0) throw new Error(`書き出しのページでエラーが出た: ${pageErrors.join("\n")}`)
+    }
     await page.setContent(html)
+    assertNoPageErrors()
     const rendererName = await page.evaluate(() => window.lumiExporter.readRendererName())
     if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
     await mkdir(path.join(outputDir, "motion"), { recursive: true })
     for (const target of targets) {
       const { base64, opaqueBottomPx } = await renderTarget(page, target)
+      assertNoPageErrors()
       const buffer = Buffer.from(base64, "base64")
       await writeFile(path.join(outputDir, target.file), buffer)
       results.push({ bytes: buffer.length, file: target.file, maxBytes: target.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
