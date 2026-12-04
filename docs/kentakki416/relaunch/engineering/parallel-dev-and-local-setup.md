@@ -237,6 +237,7 @@ API_URL=http://localhost:8180 PORT_ADMIN=3130 pnpm --filter admin dev     # 要�
 - Redis の DB 0（refresh token・URL の取り込みのキャッシュ・行動イベントの Queue）は全員で共有してよい（キーが token の ID ごとに分かれるため）。worker を動かしていなければ、イベントの Queue に溜まるだけ
 - api の `AUDIO_PUBLIC_URL_BASE` の既定は `http://localhost:${PORT}/media` なので、ポートを変えても音声の URL は自分の api を指す
 - api の `.env.local` には `FRONTEND_URL`（既定 `http://localhost:3000`）があり、GitHub / Google のログインの戻り先などに使う。worktree では dev ログインだけを使う（OAuth は main の 3000 で確かめる）
+- **止めるときはプロセスの木ごと止め、ポートだけで確かめない。** api の dev は `pnpm` → `dotenvx` → `tsx watch` → `node` の木になり、子を止めても `tsx watch` が残って作り直したり、ポートを持たないまま残ったりする（2026-12-04 に、消した worktree の `tsx watch` が 5 時間残っていた）。止めた後は `lsof -nP -iTCP:<ポート> -sTCP:LISTEN` に加えて、`ps -axo pid,command | grep '.claude/worktrees/<名前>'` で自分の worktree のプロセスが 0 であることを確かめてから worktree を消す
 
 ## テストの DB（全部 TRUNCATE される）
 
