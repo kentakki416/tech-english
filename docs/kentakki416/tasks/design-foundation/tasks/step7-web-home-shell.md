@@ -49,7 +49,7 @@
 | `apps/web/src/components/features/attempt/ResultScreen.tsx` | 上部バーの「マイページへ」を「ホームへ」 |
 | `apps/web/src/app/vocabulary/session/actions.ts` | コメントの「トップとマイページ」を「単語帳のトップとホーム」に（ホームが今日の復習の枚数を出すため） |
 | `apps/web/src/app/(with-nav)/passages/random/page.tsx` | Server Action にしない理由のコメントから「マイページ」と呼び出し元の列挙を外す |
-| `apps/web/src/app/(with-nav)/settings/page.tsx` | 目標の説明の「マイページに表示します。」を「ホームに表示します。」（D46 (1)） |
+| `apps/web/src/app/(with-nav)/settings/page.tsx` | 目標の説明の「マイページに表示します。」を「週の目標はホームと進捗に、目標と目標日は進捗に表示します。」（D46 (1)・D50 (1)） |
 | `apps/web/test/features/home/home-state.test.ts`（新規）・`apps/web/test/components/features/home/TodayPanel.test.tsx`（新規）・`apps/web/test/components/features/home/BoardPlaceholder.test.tsx`（新規）・`apps/web/test/features/passage/passage-query.test.ts` | テスト |
 | `docs/screenshots/web-home-shell/` | before / after |
 
@@ -485,7 +485,7 @@ git rm "apps/web/src/app/(with-nav)/page.tsx"
 `(with-nav)/settings/page.tsx` の目標の説明（D46 (1)。並行の M1-12 は `settings/page.tsx` を触らない）：
 
 ```tsx
-          <p className="mt-1 text-sm text-fg-muted">ホームに表示します。どれも空欄にできます。</p>
+          <p className="mt-1 text-sm text-fg-muted">週の目標はホームと進捗に、目標と目標日は進捗に表示します。どれも空欄にできます。</p>
 ```
 
 ## 動作確認
@@ -790,7 +790,7 @@ before（今の `/` のマイページ。bob と alice）/ after を `docs/scree
 | 04 | 挑戦中あり・週の目標なし | alice。問題を開始して解答の画面を閉じる。設定で週の目標を「設定しない」。主要ボタンが「挑戦を続ける」になる |
 | 05 | 単語帳と一覧の取得の失敗 | alice。dev で `vocabularyApi.getSummary` と `passageApi.getList` を一時的に throw させる（確かめたら戻す） |
 | 06 | ルミの揺れ（GIF） | 実際のアプリ（dev サーバ・alice）で、375 と 1280 のそれぞれ通常と reduced motion（品質ゲートの D4） |
-| 07 | 設定（before / after） | alice。目標の説明が「マイページに表示します。」から「ホームに表示します。」に変わる |
+| 07 | 設定（before / after） | alice。目標の説明が「マイページに表示します。」から「週の目標はホームと進捗に、目標と目標日は進捗に表示します。」に変わる |
 | 08 | 挑戦の期限が切れた後 | alice。04 の挑戦の `started_at` を 25 時間前にずらす。主要ボタンが状態ごとの文言（`/passages/random`）に戻る |
 
 ### D3 のシナリオ
