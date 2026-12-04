@@ -12,18 +12,8 @@ import { normalizeEmail } from "@repo/domain"
 import { createDrizzleClient } from "../src/drizzle/client"
 import { admins } from "../src/drizzle/schema"
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+$/
-
-/**
- * エラーの code（Postgres の SQLSTATE や ECONNREFUSED など）を、cause をたどって最初に見つかったものを返す。
- * Drizzle のクエリのエラー（DrizzleQueryError）は code を持たず、cause に pg のエラーを持つ
- */
-const findErrorCode = (error: unknown): string | undefined => {
-  if (!(error instanceof Error)) return undefined
-  if ("code" in error && typeof error.code === "string") return error.code
-  if ("cause" in error) return findErrorCode(error.cause)
-  return undefined
-}
+import { formatCommandFailure } from "./command-failure"
+import { EMAIL_PATTERN } from "./email-pattern"
 
 const main = async () => {
   const { values } = parseArgs({ options: { email: { type: "string" } } })
@@ -47,10 +37,6 @@ const main = async () => {
 }
 
 main().catch((e: unknown) => {
-  /**
-   * e の message は出さない。DrizzleQueryError は message に params（= email）を含み、pg のエラーの message も入力の値を含むことがある
-   */
-  const code = findErrorCode(e)
-  console.error(code ? `Failed to create admin (code=${code})` : "Failed to create admin")
+  console.error(formatCommandFailure("Failed to create admin", e))
   process.exit(1)
 })
