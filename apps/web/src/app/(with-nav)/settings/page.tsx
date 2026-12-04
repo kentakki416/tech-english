@@ -32,7 +32,7 @@ export default async function SettingsPage() {
       <div className="mt-8 space-y-10">
         <section aria-labelledby="goal-heading">
           <h2 className="text-base font-semibold text-fg" id="goal-heading">目標</h2>
-          <p className="mt-1 text-sm text-fg-muted">ホームに表示します。どれも空欄にできます。</p>
+          <p className="mt-1 text-sm text-fg-muted">週の目標はホームと進捗に、目標と目標日は進捗に表示します。どれも空欄にできます。</p>
           <GoalForm action={saveGoalAction} goal={goal} />
         </section>
 
