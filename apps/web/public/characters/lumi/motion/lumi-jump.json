@@ -1,0 +1,87 @@
+{
+  "durationMs": 960,
+  "footRatio": 0.877,
+  "frameCount": 15,
+  "framePx": 208,
+  "frameScale": 1.0833,
+  "frames": [
+    {
+      "index": 0,
+      "phase": "crouch",
+      "startMs": 0
+    },
+    {
+      "index": 1,
+      "phase": "crouch",
+      "startMs": 53
+    },
+    {
+      "index": 2,
+      "phase": "crouch",
+      "startMs": 107
+    },
+    {
+      "index": 3,
+      "phase": "fly",
+      "startMs": 160
+    },
+    {
+      "index": 4,
+      "phase": "fly",
+      "startMs": 225
+    },
+    {
+      "index": 5,
+      "phase": "fly",
+      "startMs": 290
+    },
+    {
+      "index": 6,
+      "phase": "fly",
+      "startMs": 355
+    },
+    {
+      "index": 7,
+      "phase": "fly",
+      "startMs": 420
+    },
+    {
+      "index": 8,
+      "phase": "fly",
+      "startMs": 485
+    },
+    {
+      "index": 9,
+      "phase": "fly",
+      "startMs": 550
+    },
+    {
+      "index": 10,
+      "phase": "fly",
+      "startMs": 615
+    },
+    {
+      "index": 11,
+      "phase": "land",
+      "startMs": 680
+    },
+    {
+      "index": 12,
+      "phase": "land",
+      "startMs": 750
+    },
+    {
+      "index": 13,
+      "phase": "land",
+      "startMs": 820
+    },
+    {
+      "index": 14,
+      "phase": "land",
+      "startMs": 890
+    }
+  ],
+  "landingFrame": 11,
+  "sheet": "lumi-jump-sheet.webp",
+  "takeoffFrame": 3
+}
