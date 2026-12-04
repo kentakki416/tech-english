@@ -31,7 +31,7 @@ Free / Pro のプランを `user_subscriptions` テーブル（行が無けれ�
 
 | コマンド | 概要 |
 | --- | --- |
-| `pnpm --filter @repo/db user:set-plan --email <email> --plan <free\|pro> [--until <日時>] [--note <メモ>]` | プランか期限を切り替え、履歴を 1 行足す（どちらも変わらなければ何もしない） |
+| `pnpm --filter @repo/db user:set-plan --email <email> --plan <free\|pro> [--until <時差の付いた日時>] [--note <メモ>]` | プランか期限を切り替え、履歴を 1 行足す（どちらも変わらなければ何もしない） |
 
 ### 変えるファイル
 
@@ -224,7 +224,7 @@ sequenceDiagram
 - **「今日の新しい問題」は広告チームの要求の [上限の数え方](../../../relaunch/ads/engineering-requirements.md#上限の数え方) のとおり**：`started_at` カラムをユーザーのタイムゾーンの日付にして今日の挑戦のうち、その問題に今日より前の挑戦が無いものを、問題の数（重複なし）で数える。`study_date` カラムは提出のときにしか入らないので使わない。同じ新しい問題を今日 2 回始めても 1 問。M2-3 は数えて返すだけで、止めるのは M5-1（同じメソッドを使う）
 - **今日の日付と境目は、Repository が Postgres の `AT TIME ZONE` で求める**。service は今の時刻（`now`）とユーザーのタイムゾーンを渡し、Repository が `now` をその地域の日付にし、その日の 0 時と次の日の 0 時を UTC の時刻（`started_at` カラムと同じタイムゾーン無しの UTC）にして、`started_at >= 始まり AND started_at < 次の始まり` で比べる。夏時間のある地域でも 1 日の長さがずれない（`convertDateToStartInstant` は固定のずれしか扱えない）。Postgres に渡すタイムゾーンは、Intl の正規の名前（`resolvedOptions().timeZone`）にそろえ、`+09:00` のようなオフセット（Node 22 以上の Intl が受け、`timezoneSchema` を通る）は `interval` にする。`timezoneSchema` は Intl が受ける名前を通すが、Postgres は Intl の別名を知らない（`AET`）か別の地域として読み（`IST` はイスラエル）、オフセットの文字列は POSIX の符号（西が正）で読むため
 - **履歴は Postgres に必ず残す**（R9。イベントは取りこぼしうる）。コマンドは `user_subscriptions` テーブルの更新と `user_plan_changes` テーブルの追記を 1 つのトランザクションで行う。`from_plan` は変える前の時刻での実際のプラン（期限切れの行なら `free`）、`ends_at` は変えた後の期限（D48。同じプランでも期限が変わったとき（延長・更新）は 1 行足し、プランも期限も変わらないときは足さない。いつからいつまで何だったかを履歴だけで追えるようにする）。判定は `@repo/domain` の `isSamePlanPeriod`（決済をつなぐときの webhook も同じ規則を使う）
-- **コマンドは `admin:create` と同じ形**（`packages/db/drizzle/` の tsx、`parseArgs`、`createDrizzleClient`、出力に email を出さない）。`--plan free` は行を消す（今のプランに効いていない期限切れ・まだ始まっていない行も消す）。今のプランと期限が変わらなければ履歴は足さない（もともと行が無ければ何もしない）。`--until` は日付だけ（UTC のその日の 0 時に終わる）か時差の付いた日時だけを受け（時差の無い日時は動かしたマシンのタイムゾーンで読まれるため）、今より後でなければ使い方を出して止める。`users` テーブルの `email` カラムは Google・GitHub が返した値のまま（大文字を含みうる）なので、`lower(email)` と小文字にそろえた引数を比べ、2 人当たれば止める
+- **コマンドは `admin:create` と同じ形**（`packages/db/drizzle/` の tsx、`parseArgs`、`createDrizzleClient`、出力に email を出さない）。`--plan free` は行を消す（今のプランに効いていない期限切れ・まだ始まっていない行も消す）。今のプランと期限が変わらなければ履歴は足さない（もともと行が無ければ何もしない）。`--until` は時差の付いた日時だけを受け（例 `2027-01-31T23:59:59+09:00`。D54。日付だけは UTC の 0 時に終わって日本時間では 9 時に切れ、時差の無い日時は動かしたマシンのタイムゾーンで読まれるため）、今より後でなければ使い方を出して止める。`users` テーブルの `email` カラムは Google・GitHub が返した値のまま（大文字を含みうる）なので、`lower(email)` と小文字にそろえた引数を比べ、2 人当たれば止める
 - **seed は bob を Pro（期限なし、`note` は `seed`）にし、`user_plan_changes` テーブルにも free → pro の行を足す**。alice は Free のまま（dev ログインで両方を試せる）。何度流しても行が増えない（`user_subscriptions` テーブルに行があれば何もしない）
 - **admin のユーザーの詳細にプランを出すのは M5-5**（ロードマップの M2-3 の範囲に無い）。`getUserStats` には足さない（admin とも共有のスキーマなので、M2-3 で変える理由が無い）
 - **`UserSubscriptionRepository` は読むだけ**。書くのはコマンドと seed（`packages/db`）だけで、api に書く API は作らない（決済をつなぐ M5 以降で webhook から書く）
@@ -527,9 +527,10 @@ export type SetUserPlanArgs = {
 }
 
 /**
- * 日付だけ（UTC のその日の 0 時）か、時差の付いた日時だけを受ける。時差の無い日時は、new Date() が動かしたマシンのタイムゾーンで読む
+ * 時差の付いた日時だけを受ける。日付だけは new Date() が UTC の 0 時と読み（日本時間では 9 時に切れる）、
+ * 時差の無い日時は動かしたマシンのタイムゾーンで読むので、どちらも期限を取り違えやすい
  */
-const UNTIL_PATTERN = /^(\d{4}-\d{2}-\d{2})(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d))?$/
+const UNTIL_PATTERN = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/
 
 /**
  * new Date() は 2027-02-30 を 03-02 に繰り上げて読むので、書いた日付のまま読めるかを確かめる
@@ -664,7 +665,7 @@ import { formatCommandFailure } from "./command-failure"
 import { decideUserPlanChange } from "./plan-change"
 import { parseSetUserPlanArgs } from "./set-user-plan-args"
 
-const USAGE = "Usage: user:set-plan --email <email> --plan <free|pro> [--until <YYYY-MM-DD | datetime with offset>] [--note <text>]"
+const USAGE = "Usage: user:set-plan --email <email> --plan <free|pro> [--until <datetime with offset, e.g. 2027-01-31T23:59:59+09:00>] [--note <text>]"
 
 type SetUserPlanOutcome =
   | { fromPlan: Plan, status: "changed", to: ResolvedPlan, userId: number }
@@ -1903,7 +1904,7 @@ cascade のテストの期待の一覧に `"user_plan_changes"`・`"user_subscri
 
 #### `packages/db/drizzle/set-user-plan-args.test.ts`（新規）
 
-`parseSetUserPlanArgs` の正常系（email を小文字にそろえる・`--until` の日付だけは UTC の 0 時・時差の付いた日時はその時刻・今より 1 ミリ秒後は受ける・`--plan free`）と異常系（`--email` が無い・形が不正、`--plan` が無い・`premium`、`--until` が過去・今ちょうど・読めない・時差の無い日時・存在しない日付・時差が範囲の外（`+24:00`）、`--plan free` に `--until`、知らないオプション、値の無いオプション → null）。DB を使う部分（行の上書き・削除と履歴）は D3 のシナリオで確かめる。
+`parseSetUserPlanArgs` の正常系（email を小文字にそろえる・`--until` の時差の付いた日時（`+09:00`・`Z`）はその時刻・今より 1 ミリ秒後は受ける・`--plan free`）と異常系（`--email` が無い・形が不正、`--plan` が無い・`premium`、`--until` が過去・今ちょうど・読めない・日付だけ・時差の無い日時・存在しない日付・時差が範囲の外（`+24:00`）、`--plan free` に `--until`、知らないオプション、値の無いオプション → null）。DB を使う部分（行の上書き・削除と履歴）は D3 のシナリオで確かめる。
 
 ### コマンド
 
@@ -1928,16 +1929,16 @@ migration は空の DB（`pnpm --filter api db:migrate` を新しい DB に）�
 | 正常（Pro の seed） | bob（seed のまま） | 同上 | `plan: "pro"`、上限がすべて null、`ends_at: null` |
 | 正常（コマンドで Pro） | alice | `pnpm --filter @repo/db user:set-plan --email alice@dev.local --plan pro --note テスター` → GET | `plan: "pro"`。`user_plan_changes` テーブルに free → pro の 1 行 |
 | 正常（Free に戻す） | alice（上の続き） | `user:set-plan --email alice@dev.local --plan free` → GET | `plan: "free"`。`SELECT count(*) FROM user_plan_changes WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local')` が 2 |
-| 境界（期限つき） | alice | `user:set-plan --email alice@dev.local --plan pro --until 2027-01-31` → GET | `plan: "pro"`、`ends_at: "2027-01-31T00:00:00.000Z"` |
-| 境界（期限の延長） | alice（期限つきの Pro） | `user:set-plan --email alice@dev.local --plan pro --until 2027-03-31` → GET | `plan: "pro"`、`ends_at` が延びる。`user_plan_changes` テーブルに pro → pro・`ends_at` カラムが新しい期限の 1 行 |
-| 境界（同じ期限の流し直し） | alice（上の続き） | 同じ `--until 2027-03-31` でもう一度 | `Plan unchanged`。履歴の行は増えない |
+| 境界（期限つき） | alice | `user:set-plan --email alice@dev.local --plan pro --until 2027-01-31T23:59:59+09:00` → GET | `plan: "pro"`、`ends_at: "2027-01-31T14:59:59.000Z"` |
+| 境界（期限の延長） | alice（期限つきの Pro） | `user:set-plan --email alice@dev.local --plan pro --until 2027-03-31T23:59:59+09:00` → GET | `plan: "pro"`、`ends_at` が延びる。`user_plan_changes` テーブルに pro → pro・`ends_at` カラムが新しい期限の 1 行 |
+| 境界（同じ期限の流し直し） | alice（上の続き） | 同じ `--until 2027-03-31T23:59:59+09:00` でもう一度 | `Plan unchanged`。履歴の行は増えない |
 | 境界（期限切れ） | alice（上の続き） | `UPDATE user_subscriptions SET starts_at = now() - interval '2 day', ends_at = now() - interval '1 day' WHERE user_id = ...` → GET | `plan: "free"`（行は残っている） |
 | 境界（まだ始まっていない行を Free に） | alice（`UPDATE user_subscriptions SET starts_at = now() + interval '1 day'` で始まる前にする） | `user:set-plan --email alice@dev.local --plan free` | `Plan unchanged; removed an inactive subscription row`。`user_subscriptions` テーブルの行は消え、履歴は増えない |
 | 境界（全員 Pro の期間） | alice（行を消した後） | api を `PLAN_PROMO_PRO_UNTIL=2027-01-31T00:00:00+09:00 pnpm --filter api dev` で起動 → GET | `plan: "pro"`、`ends_at` が期間の終わり |
 | 境界（今日の新しい問題） | alice | 新しい問題を 1 問開始 → GET。同じ問題をもう一度開いて再開 → GET | どちらも `used: 1` |
 | 境界（日付の境目） | alice（`timezone` を `Asia/Tokyo`） | 東京の 0 時をまたぐ前後で新しい問題を開始（または `started_at` を UPDATE で前日の 23:59 にする）→ GET | 前日の挑戦は今日の `used` に入らない |
 | エラー | トークン無し | `curl localhost:8080/api/user/plan` | 401 |
-| エラー（コマンド） | ― | `user:set-plan --email nobody@dev.local --plan pro`・`--plan premium`・`--until 2020-01-01` | 「User not found」で終了コード 1、使い方を出して終了コード 1 |
+| エラー（コマンド） | ― | `user:set-plan --email nobody@dev.local --plan pro`・`--plan premium`・`--until 2020-01-01T00:00:00+09:00`・`--until 2027-01-31`（日付だけ） | 「User not found」で終了コード 1、使い方を出して終了コード 1 |
 
 データの戻し方：`pnpm --filter @repo/db user:set-plan --email alice@dev.local --plan free` でプランを戻す。履歴の行は残してよい（追記だけのテーブル）。消すなら `DELETE FROM user_plan_changes WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local')`。`started_at` を動かした挑戦は、動かす前に `id` と値を控えて戻す。bob の Pro は `pnpm --filter @repo/db db:seed` で何度流しても 1 行のまま。
 
