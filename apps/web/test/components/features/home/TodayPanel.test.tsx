@@ -26,10 +26,11 @@ const findRowValue = (term: string): HTMLElement => {
 
 describe("TodayPanel", () => {
   describe("正常系", () => {
-    it("状態の見出しと、行き先が 1 つの主要ボタンを出す", () => {
+    it("状態の見出しを名前にした区画に、行き先が 1 つの主要ボタンを出す", () => {
       renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
 
       expect(screen.getByRole("heading", { level: 2, name: "今日の 1 問を解きましょう" })).toBeTruthy()
+      expect(within(screen.getByRole("region", { name: "今日の 1 問を解きましょう" })).getByRole("link", { name: "続きから" })).toBeTruthy()
       expect(screen.getByRole("link", { name: "続きから" }).getAttribute("href")).toBe("/passages/random")
       expect(screen.getByText("おすすめの 1 問を開きます")).toBeTruthy()
     })
@@ -71,10 +72,11 @@ describe("TodayPanel", () => {
       expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
     })
 
-    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、行には題だけを出す（同じ行き先のリンクを 2 つ置かない）", () => {
+    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、下の文と行で題を示す（同じ行き先のリンクを 2 つ置かない）", () => {
       renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Responding to events" }, state: "studying" }) })
 
       expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
+      expect(screen.getByText("「Responding to events」の続きに戻ります")).toBeTruthy()
       expect(findRowValue("挑戦中の問題").textContent).toBe("Responding to events")
       expect(screen.getAllByRole("link").filter(link => link.getAttribute("href") === "/attempts/42")).toHaveLength(1)
     })

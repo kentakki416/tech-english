@@ -66,8 +66,9 @@ describe("resolveHomePrimaryAction", () => {
       expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label, resumingTitle: null }))
     })
 
-    it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻す", (state) => {
+    it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻し、何の続きかを題で示す", (state) => {
       expect(resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Passage 2" }, state })).toEqual(expect.objectContaining({
+        caption: "「Passage 2」の続きに戻ります",
         heading: "挑戦中の問題を仕上げましょう",
         href: "/attempts/42",
         label: "挑戦を続ける",
@@ -120,9 +121,13 @@ describe("findResumableAttempt", () => {
       expect(findResumableAttempt([buildPassage(1, null), buildPassage(2, 42)])).toEqual({ attemptId: 42, title: "Passage 2" })
     })
 
-    it("挑戦中の問題が 2 つ以上なら、一覧の並びにかかわらず最後に始めた（id が一番大きい）挑戦を返す", () => {
-      expect(findResumableAttempt([buildPassage(1, 42), buildPassage(2, null), buildPassage(3, 43)])).toEqual({ attemptId: 43, title: "Passage 3" })
-      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, 42)])).toEqual({ attemptId: 43, title: "Passage 1" })
+    it("挑戦中の問題が 2 つ以上なら、一覧の並びにかかわらず先に期限が切れる（先に始めた・id が一番小さい）挑戦を返す", () => {
+      expect(findResumableAttempt([buildPassage(1, 42), buildPassage(2, null), buildPassage(3, 43)])).toEqual({ attemptId: 42, title: "Passage 1" })
+      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, 42)])).toEqual({ attemptId: 42, title: "Passage 2" })
+    })
+
+    it("先に始めた挑戦の期限が切れる（一覧の in_progress_attempt_id が null になる）と、次に始めた挑戦に移る", () => {
+      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, null)])).toEqual({ attemptId: 43, title: "Passage 1" })
     })
   })
 

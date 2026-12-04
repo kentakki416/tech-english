@@ -80,7 +80,7 @@ export const determineHomeState = ({
 export const resolveHomePrimaryAction = ({ resumable, state }: { resumable: ResumableAttempt | null, state: HomeState }): HomePrimaryAction => {
   if (resumable === null) return HOME_PRIMARY_ACTIONS[state]
   return {
-    caption: "解きかけの解答の画面に戻ります",
+    caption: `「${resumable.title}」の続きに戻ります`,
     heading: "挑戦中の問題を仕上げましょう",
     href: `/attempts/${resumable.attemptId}`,
     label: "挑戦を続ける",
@@ -99,13 +99,14 @@ export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyG
 
 /**
  * 挑戦を始めるときは同じ問題の挑戦中しか確かめないので、挑戦中は問題ごとに 1 つずつ、合わせて 2 つ以上ありうる。
- * 挑戦の id は連番なので、一番大きいもの（最後に始めた挑戦）を返す
+ * そのときは先に期限が切れるものを返し、案内されないまま黙って切れる挑戦を作らない。期限は始めてから 24 時間で、
+ * 挑戦の id は始めた順の連番なので、期限内の挑戦中（`in_progress_attempt_id`）のうち id が一番小さいものになる
  */
 export const findResumableAttempt = (passages: PassageListItemResponse[]): ResumableAttempt | null => {
-  let latest: ResumableAttempt | null = null
+  let earliest: ResumableAttempt | null = null
   for (const passage of passages) {
     const attemptId = passage.my_status.in_progress_attempt_id
-    if (attemptId !== null && (latest === null || attemptId > latest.attemptId)) latest = { attemptId, title: passage.title }
+    if (attemptId !== null && (earliest === null || attemptId < earliest.attemptId)) earliest = { attemptId, title: passage.title }
   }
-  return latest
+  return earliest
 }
