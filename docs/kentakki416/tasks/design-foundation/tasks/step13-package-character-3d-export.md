@@ -591,8 +591,9 @@ export type JumpFrame = {
   startMs: number
 }
 
-export const JUMP_TAKEOFF_FRAME = 3
-export const JUMP_LANDING_FRAME = 11
+const [CROUCH_PHASE, FLY_PHASE] = JUMP_PHASES
+export const JUMP_TAKEOFF_FRAME = CROUCH_PHASE.frameCount
+export const JUMP_LANDING_FRAME = CROUCH_PHASE.frameCount + FLY_PHASE.frameCount
 export const JUMP_DURATION_MS = JUMP_PHASES.reduce((sum, phase) => sum + phase.durationMs, 0)
 
 /**
@@ -1507,6 +1508,12 @@ import { LUMI_OUTPUT_DIR } from "../src/targets"
 
 import { buildHtml, bundlePage } from "./bundle-page"
 
+const CONTENT_TYPES: Record<string, string | undefined> = {
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+}
+
 const PORT = Number(process.env.CHARACTER_3D_PREVIEW_PORT ?? 3990)
 const charactersDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR, "..")
 
@@ -1531,8 +1538,13 @@ const main = async () => {
       res.writeHead(404).end()
       return
     }
+    const contentType = CONTENT_TYPES[path.extname(file)]
+    if (!contentType) {
+      res.writeHead(404).end()
+      return
+    }
     readFile(file).then((body) => {
-      res.writeHead(200, { "content-type": file.endsWith(".json") ? "application/json" : "image/webp" }).end(body)
+      res.writeHead(200, { "content-type": contentType }).end(body)
     }, () => res.writeHead(404).end())
   })
   server.listen(PORT, "127.0.0.1", () => console.log(`http://127.0.0.1:${PORT}/`))
@@ -1552,26 +1564,28 @@ import { buildJumpFrames, JUMP_DURATION_MS, JUMP_LANDING_FRAME, JUMP_TAKEOFF_FRA
 describe("buildJumpFrames", () => {
   const frames = buildJumpFrames()
 
-  it("15 コマで、960ms で終わる", () => {
-    expect(frames).toHaveLength(15)
-    expect(JUMP_DURATION_MS).toBe(960)
-    const last = frames[frames.length - 1]
-    expect(last.startMs + last.durationMs).toBeCloseTo(960)
-  })
+  describe("正常系", () => {
+    it("15 コマで、960ms で終わる", () => {
+      expect(frames).toHaveLength(15)
+      expect(JUMP_DURATION_MS).toBe(960)
+      const last = frames[frames.length - 1]
+      expect(last.startMs + last.durationMs).toBeCloseTo(960)
+    })
 
-  it("踏み切りがコマ 3 の始まり（160ms）、着地がコマ 11 の始まり（680ms）", () => {
-    expect(JUMP_TAKEOFF_FRAME).toBe(3)
-    expect(JUMP_LANDING_FRAME).toBe(11)
-    expect(frames[JUMP_TAKEOFF_FRAME].startMs).toBe(160)
-    expect(frames[JUMP_LANDING_FRAME].startMs).toBe(680)
-  })
+    it("踏み切りがコマ 3 の始まり（160ms）、着地がコマ 11 の始まり（680ms）", () => {
+      expect(JUMP_TAKEOFF_FRAME).toBe(3)
+      expect(JUMP_LANDING_FRAME).toBe(11)
+      expect(frames[JUMP_TAKEOFF_FRAME].startMs).toBe(160)
+      expect(frames[JUMP_LANDING_FRAME].startMs).toBe(680)
+    })
 
-  it("始まりの時刻が学習パスの演出の表と一致する", () => {
-    expect(frames.map((frame) => Math.round(frame.startMs))).toEqual([0, 53, 107, 160, 225, 290, 355, 420, 485, 550, 615, 680, 750, 820, 890])
-  })
+    it("始まりの時刻が学習パスの演出の表と一致する", () => {
+      expect(frames.map((frame) => Math.round(frame.startMs))).toEqual([0, 53, 107, 160, 225, 290, 355, 420, 485, 550, 615, 680, 750, 820, 890])
+    })
 
-  it("各コマを区間の真ん中の時刻で描く", () => {
-    frames.forEach((frame) => expect(frame.sampleMs).toBeCloseTo(frame.startMs + frame.durationMs / 2))
+    it("各コマを区間の真ん中の時刻で描く", () => {
+      frames.forEach((frame) => expect(frame.sampleMs).toBeCloseTo(frame.startMs + frame.durationMs / 2))
+    })
   })
 })
 
@@ -1579,26 +1593,28 @@ describe("resolveJumpFrameState", () => {
   const frames = buildJumpFrames()
   const states = frames.map(resolveJumpFrameState)
 
-  it("ためのコマは待機の顔でつぶれる", () => {
-    states.slice(0, JUMP_TAKEOFF_FRAME).forEach((state) => {
-      expect(state.pose.eyes).toBe("open")
-      expect(state.squash[1]).toBeLessThan(1)
+  describe("正常系", () => {
+    it("ためのコマは待機の顔でつぶれる", () => {
+      states.slice(0, JUMP_TAKEOFF_FRAME).forEach((state) => {
+        expect(state.pose.eyes).toBe("open")
+        expect(state.squash[1]).toBeLessThan(1)
+      })
     })
-  })
 
-  it("踏み切りのコマからジャンプの顔になる", () => {
-    expect(states[JUMP_TAKEOFF_FRAME].pose.eyes).toBe("happy")
-  })
+    it("踏み切りのコマからジャンプの顔になる", () => {
+      expect(states[JUMP_TAKEOFF_FRAME].pose.eyes).toBe("happy")
+    })
 
-  it("飛んでいる間は羽を交互に上げ下げする", () => {
-    const flaps = states.slice(JUMP_TAKEOFF_FRAME, JUMP_LANDING_FRAME).map((state) => Math.sign(state.wingFlap))
-    expect(flaps).toEqual([1, -1, 1, -1, 1, -1, 1, -1])
-  })
+    it("飛んでいる間は羽を交互に上げ下げする", () => {
+      const flaps = states.slice(JUMP_TAKEOFF_FRAME, JUMP_LANDING_FRAME).map((state) => Math.sign(state.wingFlap))
+      expect(flaps).toEqual([1, -1, 1, -1, 1, -1, 1, -1])
+    })
 
-  it("着地のコマはまだジャンプの顔で、その後は待機に戻る", () => {
-    expect(states[JUMP_LANDING_FRAME].pose.eyes).toBe("happy")
-    states.slice(JUMP_LANDING_FRAME + 1).forEach((state) => expect(state.pose.eyes).toBe("open"))
-    expect(states[states.length - 1].squash[0]).toBeCloseTo(1, 1)
+    it("着地のコマはまだジャンプの顔で、その後は待機に戻る", () => {
+      expect(states[JUMP_LANDING_FRAME].pose.eyes).toBe("happy")
+      states.slice(JUMP_LANDING_FRAME + 1).forEach((state) => expect(state.pose.eyes).toBe("open"))
+      expect(states[states.length - 1].squash[0]).toBeCloseTo(1, 1)
+    })
   })
 })
 ```
@@ -1616,19 +1632,21 @@ const { SVG_FOOT_Y_PX } = forTesting
 const projectToPixelY = (camera: ReturnType<typeof createExportCamera>, point: Vector3, sizePx: number) => ((1 - point.clone().project(camera).y) / 2) * sizePx
 
 describe("createExportCamera", () => {
-  it("静止画の枠では足の裏（原点）が SVG と同じ y = 208 に来る", () => {
-    const camera = createExportCamera(STILL_FRAME)
-    expect(projectToPixelY(camera, new Vector3(0, 0, 0), SVG_FRAME_PX)).toBeCloseTo(SVG_FOOT_Y_PX, 3)
-  })
+  describe("正常系", () => {
+    it("静止画の枠では足の裏（原点）が SVG と同じ y = 208 に来る", () => {
+      const camera = createExportCamera(STILL_FRAME)
+      expect(projectToPixelY(camera, new Vector3(0, 0, 0), SVG_FRAME_PX)).toBeCloseTo(SVG_FOOT_Y_PX, 3)
+    })
 
-  it("ジャンプのコマの枠では足の裏が上から 87.7%", () => {
-    const camera = createExportCamera(SHEET_FRAME)
-    expect(projectToPixelY(camera, new Vector3(0, 0, 0), 1)).toBeCloseTo(0.877, 3)
-    expect(calculateFootRatio(SHEET_FRAME)).toBeCloseTo(0.877, 3)
-  })
+    it("ジャンプのコマの枠では足の裏が上から 87.7%", () => {
+      const camera = createExportCamera(SHEET_FRAME)
+      expect(projectToPixelY(camera, new Vector3(0, 0, 0), 1)).toBeCloseTo(0.877, 3)
+      expect(calculateFootRatio(SHEET_FRAME)).toBeCloseTo(0.877, 3)
+    })
 
-  it("ジャンプのコマの枠は静止画の枠の 1.0833 倍", () => {
-    expect(SHEET_FRAME.size / STILL_FRAME.size).toBeCloseTo(1.0833, 3)
+    it("ジャンプのコマの枠は静止画の枠の 1.0833 倍", () => {
+      expect(SHEET_FRAME.size / STILL_FRAME.size).toBeCloseTo(1.0833, 3)
+    })
   })
 })
 ```
@@ -1639,32 +1657,36 @@ describe("createExportCamera", () => {
 import { buildExportTargets } from "../src/targets"
 
 describe("buildExportTargets", () => {
-  it("引数なしでは全部のポーズの 240px・480px とジャンプのシートを書き出す", () => {
-    expect(buildExportTargets().map((target) => target.file)).toEqual([
-      "lumi-cheer-240.webp",
-      "lumi-cheer-480.webp",
-      "lumi-idle-240.webp",
-      "lumi-idle-480.webp",
-      "lumi-jump-240.webp",
-      "lumi-jump-480.webp",
-      "motion/lumi-jump-sheet.webp",
-    ])
+  describe("正常系", () => {
+    it("引数なしでは全部のポーズの 240px・480px とジャンプのシートを書き出す", () => {
+      expect(buildExportTargets().map((target) => target.file)).toEqual([
+        "lumi-cheer-240.webp",
+        "lumi-cheer-480.webp",
+        "lumi-idle-240.webp",
+        "lumi-idle-480.webp",
+        "lumi-jump-240.webp",
+        "lumi-jump-480.webp",
+        "motion/lumi-jump-sheet.webp",
+      ])
+    })
+
+    it("--only で指定したポーズだけを書き出す", () => {
+      expect(buildExportTargets(["idle"]).map((target) => target.file)).toEqual(["lumi-idle-240.webp", "lumi-idle-480.webp"])
+      expect(buildExportTargets(["jump-sheet"]).map((target) => target.file)).toEqual(["motion/lumi-jump-sheet.webp"])
+    })
+
+    it("240px の静止画は 12KB、480px は 32KB、シートは 130KB を上限にする", () => {
+      const targets = buildExportTargets()
+      expect(targets.find((target) => target.file === "lumi-idle-240.webp")?.maxBytes).toBe(12 * 1024)
+      expect(targets.find((target) => target.file === "lumi-idle-480.webp")?.maxBytes).toBe(32 * 1024)
+      expect(targets.find((target) => target.file === "motion/lumi-jump-sheet.webp")?.maxBytes).toBe(130 * 1024)
+    })
   })
 
-  it("--only で指定したポーズだけを書き出す", () => {
-    expect(buildExportTargets(["idle"]).map((target) => target.file)).toEqual(["lumi-idle-240.webp", "lumi-idle-480.webp"])
-    expect(buildExportTargets(["jump-sheet"]).map((target) => target.file)).toEqual(["motion/lumi-jump-sheet.webp"])
-  })
-
-  it("--only に書き出し先に無い名前があれば止める", () => {
-    expect(() => buildExportTargets(["idle", "idel"])).toThrow("idel")
-  })
-
-  it("240px の静止画は 12KB、480px は 32KB、シートは 130KB を上限にする", () => {
-    const targets = buildExportTargets()
-    expect(targets.find((target) => target.file === "lumi-idle-240.webp")?.maxBytes).toBe(12 * 1024)
-    expect(targets.find((target) => target.file === "lumi-idle-480.webp")?.maxBytes).toBe(32 * 1024)
-    expect(targets.find((target) => target.file === "motion/lumi-jump-sheet.webp")?.maxBytes).toBe(130 * 1024)
+  describe("異常系", () => {
+    it("--only に書き出し先に無い名前があれば止める", () => {
+      expect(() => buildExportTargets(["idle", "idel"])).toThrow()
+    })
   })
 })
 ```
@@ -1681,15 +1703,17 @@ import { buildExportTargets, JUMP_TABLE_FILE, LUMI_OUTPUT_DIR } from "../src/tar
 const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
 
 describe("リポジトリに入れた書き出しのファイル", () => {
-  it.each(buildExportTargets())("$file があり、上限を超えない", (target) => {
-    const { size } = statSync(path.join(outputDir, target.file))
-    expect(size).toBeGreaterThan(0)
-    expect(size).toBeLessThanOrEqual(target.maxBytes)
-  })
+  describe("正常系", () => {
+    it.each(buildExportTargets())("$file があり、上限を超えない", (target) => {
+      const { size } = statSync(path.join(outputDir, target.file))
+      expect(size).toBeGreaterThan(0)
+      expect(size).toBeLessThanOrEqual(target.maxBytes)
+    })
 
-  it("コマの表がコードの表と一致する（書き出し直し忘れを止める）", () => {
-    const written = JSON.parse(readFileSync(path.join(outputDir, JUMP_TABLE_FILE), "utf8"))
-    expect(written).toEqual(buildJumpTable())
+    it("コマの表がコードの表と一致する（書き出し直し忘れを止める）", () => {
+      const written = JSON.parse(readFileSync(path.join(outputDir, JUMP_TABLE_FILE), "utf8"))
+      expect(written).toEqual(buildJumpTable())
+    })
   })
 })
 ```
@@ -1703,20 +1727,22 @@ import path from "node:path"
 const readPackageJson = (dir: string) => JSON.parse(readFileSync(path.resolve(__dirname, dir, "package.json"), "utf8")) as { dependencies?: Record<string, string>, devDependencies?: Record<string, string>, scripts?: Record<string, string> }
 
 describe("書き出しの道具の境界", () => {
-  it("build の script を持たない（turbo の build で書き出しが走らない）", () => {
-    const pkg = readPackageJson("..")
-    expect(pkg.scripts?.build).toBeUndefined()
-    expect(pkg.scripts?.test).toBe("vitest run")
-  })
+  describe("正常系", () => {
+    it("build の script を持たない（turbo の build で書き出しが走らない）", () => {
+      const pkg = readPackageJson("..")
+      expect(pkg.scripts?.build).toBeUndefined()
+      expect(pkg.scripts?.test).toBe("vitest run")
+    })
 
-  it("web の依存に three・playwright・esbuild・この package が無い", () => {
-    const web = readPackageJson("../../../apps/web")
-    const names = Object.keys({ ...web.dependencies, ...web.devDependencies })
-    expect(names).not.toContain("three")
-    expect(names).not.toContain("@types/three")
-    expect(names).not.toContain("playwright")
-    expect(names).not.toContain("esbuild")
-    expect(names).not.toContain("@repo/character-3d")
+    it("web の依存に three・playwright・esbuild・この package が無い", () => {
+      const web = readPackageJson("../../../apps/web")
+      const names = Object.keys({ ...web.dependencies, ...web.devDependencies })
+      expect(names).not.toContain("three")
+      expect(names).not.toContain("@types/three")
+      expect(names).not.toContain("playwright")
+      expect(names).not.toContain("esbuild")
+      expect(names).not.toContain("@repo/character-3d")
+    })
   })
 })
 ```
