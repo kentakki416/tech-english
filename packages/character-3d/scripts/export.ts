@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { parseArgs } from "node:util"
 
 import { chromium, type Page } from "playwright"
 
@@ -18,9 +19,18 @@ const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable
 
 const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
 
-const parseOnlyOption = (argv: string[]) => {
-  const index = argv.indexOf("--only")
-  return index < 0 ? [] : (argv[index + 1] ?? "").split(",").filter(Boolean)
+/**
+ * 知らないオプション・値の無い `--only` は止める。打ち間違いのまま全部を書き出さないように
+ */
+const parseOnlyOption = (args: string[]) => {
+  /**
+   * `pnpm --filter … export -- --only …` では pnpm が `--` もそのまま渡す
+   */
+  const { values } = parseArgs({ args: args.filter((arg) => arg !== "--"), options: { only: { type: "string" } }, strict: true })
+  if (values.only === undefined) return []
+  const names = values.only.split(",").filter(Boolean)
+  if (names.length === 0) throw new Error("--only に書き出す名前が無い")
+  return names
 }
 
 const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedImage> => {
@@ -31,7 +41,7 @@ const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedIm
 }
 
 const main = async () => {
-  const targets = buildExportTargets(parseOnlyOption(process.argv))
+  const targets = buildExportTargets(parseOnlyOption(process.argv.slice(2)))
   const html = buildHtml(await bundlePage("export-page"))
   const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []

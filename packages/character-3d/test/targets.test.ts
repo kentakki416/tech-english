@@ -22,9 +22,10 @@ describe("buildExportTargets", () => {
     expect(() => buildExportTargets(["idle", "idel"])).toThrow("idel")
   })
 
-  it("240px の静止画は 12KB、シートは 130KB を上限にする", () => {
+  it("240px の静止画は 12KB、480px は 32KB、シートは 130KB を上限にする", () => {
     const targets = buildExportTargets()
     expect(targets.find((target) => target.file === "lumi-idle-240.webp")?.maxBytes).toBe(12 * 1024)
+    expect(targets.find((target) => target.file === "lumi-idle-480.webp")?.maxBytes).toBe(32 * 1024)
     expect(targets.find((target) => target.file === "motion/lumi-jump-sheet.webp")?.maxBytes).toBe(130 * 1024)
   })
 })

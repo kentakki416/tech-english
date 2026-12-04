@@ -85,8 +85,10 @@ jobs:
 
       # api だけ `test` が dotenvx で .env.local を復号する（CI に復号鍵は無い）ため
       # test:ci に分けている。判定ロジックは scripts/ci/turbo-scope.sh 参照。
+      # apps/web/public/characters/ は @repo/character-3d の test が読むが、web だけの変更では
+      # 影響範囲に @repo/character-3d が入らないので、変わったら全部を流す。
       - name: Run tests
-        run: scripts/ci/turbo-scope.sh test:ci 'docker-compose\.yaml' 'infra/'
+        run: scripts/ci/turbo-scope.sh test:ci 'docker-compose\.yaml' 'infra/' 'apps/web/public/characters/'
         env:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           DATABASE_URL: postgresql://postgres:password@localhost:5432/tech-english_test

@@ -99,6 +99,10 @@ assert_full_run "infra/ は test:ci では全実行" "infra/clickhouse/cdc-table
 assert_scoped_run "infra/ は lint では影響範囲のみ" "infra/clickhouse/cdc-tables.json" lint
 assert_full_run "docker-compose は test:ci では全実行" "docker-compose.yaml" \
   "test:ci" 'docker-compose\.yaml' 'infra/'
+assert_full_run "書き出したキャラクターの画像は test:ci では全実行" "apps/web/public/characters/lumi/motion/lumi-jump.json" \
+  "test:ci" 'docker-compose\.yaml' 'infra/' 'apps/web/public/characters/'
+assert_scoped_run "web の画面のコードは test:ci でも影響範囲のみ" "apps/web/src/app/page.tsx" \
+  "test:ci" 'docker-compose\.yaml' 'infra/' 'apps/web/public/characters/'
 
 echo
 echo "== 大きな差分（SIGPIPE 回帰） =="
