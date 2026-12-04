@@ -17,8 +17,9 @@ export type JumpFrame = {
   startMs: number
 }
 
-export const JUMP_TAKEOFF_FRAME = 3
-export const JUMP_LANDING_FRAME = 11
+const [CROUCH_PHASE, FLY_PHASE] = JUMP_PHASES
+export const JUMP_TAKEOFF_FRAME = CROUCH_PHASE.frameCount
+export const JUMP_LANDING_FRAME = CROUCH_PHASE.frameCount + FLY_PHASE.frameCount
 export const JUMP_DURATION_MS = JUMP_PHASES.reduce((sum, phase) => sum + phase.durationMs, 0)
 
 /**
