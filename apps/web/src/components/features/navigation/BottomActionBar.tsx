@@ -66,9 +66,9 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
     }
     /**
      * 区画の高さを `--bottom-action-bar-h` で親の要素に渡す。中身（エラーの文など）が折り返すと区画の高さが変わるので、固定の値にせず測り直す。
-     * 区画や親の要素の高さが変わると（週の目標の欄が折り返すなど）本来の位置も変わるので、張り付いているかも測り直す
+     * 区画や親の要素の高さが変わると本来の位置も変わるので、張り付いているかも測り直す
      */
-    const updateBarHeight = () => {
+    const remeasureAfterResize = () => {
       parent.style.setProperty("--bottom-action-bar-h", `${bar.offsetHeight}px`)
       scheduleRestingUpdate()
     }
@@ -78,7 +78,7 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
     /**
      * ResizeObserver の無い環境（テストの jsdom など）では測らず、変数は既定の 0 のままにする
      */
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateBarHeight)
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(remeasureAfterResize)
     observer?.observe(bar)
     observer?.observe(parent)
     return () => {
