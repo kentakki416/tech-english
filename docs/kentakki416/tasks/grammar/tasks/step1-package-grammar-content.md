@@ -100,6 +100,8 @@ flowchart LR
 - **ヒント（`hint_ja`）は任意の項目にする**（README の未決 8）。下書きには無い
 - **挿絵（`kind: illustration`）は `src` が `/grammar/illustrations/{名前}.{svg|webp|png}` で、ファイルがあり 150KB 以下か（G7）を見る。** M3 の教材には挿絵が無いので、検査の仕組みとテストだけを入れる
 - **入力のならし（選択肢と `accepted` の重複の判定）は package の中の関数にする。** 採点のならし（`normalizeGrammarAnswerText`）は M3-2 で domain に作るので、そのときに置き換える
+- 設問のスキーマは、3 形式を strict な object スキーマに分け、`superRefine` を共通の関数にまとめ、節用（`exerciseSchema`）と章末テスト用（`testExerciseSchema`。3 つから `hint_ja` を外す）を作る。`testSchema` は章末テスト用を使う（下の `exercise.ts`・`chapter.ts` のコード例は、この形に読み替える）
+- 図の種類と設問の形式の literal は、型は `Extract<GrammarFigureKind, "sentence_diagram">`・`Extract<GrammarExerciseType, "choice">`、スキーマは `z.literal("choice" satisfies GrammarExerciseType)` の形にし、domain の値とつなぐ（domain から値が消えたら型エラーになる）
 - 型・スキーマ・オブジェクトのキーは `id` を先頭にし、残りをアルファベット順にする（ルートの CLAUDE.md の規約。下のコード例は `id` もアルファベットの位置に書いてあるが、実装は `id` を先頭にした）
 - 共有の tsconfig の `lib` は ES2020 なので、`String.prototype.replaceAll`・`Array.prototype.at`・`findLast` を使わない
 - **`scripts/`・`test/`・`vitest.config.ts` も typecheck と lint の対象に入れる。** 既存の package では `scripts/` と `vitest.config.ts` が対象の外に残り、型の誤りを CI で拾えていない（decisions.md の D49 (11)(12)、#182）。新しい package は最初から入れる。`vitest.config.ts` が型か lint で通らない理由があれば、`@repo/content-extractor` と同じく eslint の `ignores` に入れて PR に理由を書き、D49 (12) の全体の PR に回す
@@ -117,7 +119,7 @@ flowchart LR
 | 節のキーの形・100 文字・ファイル名と合う・重複 | `GRAMMAR_SECTION_KEY_PATTERN`・`max`・横断の検査 | `schema_invalid`・`section_key_mismatch`・`duplicate_key` |
 | `title`・`summary`・`kind`・`status`・`minutes`（3〜15） | `sectionFrontmatterSchema` | `schema_invalid` |
 | 例文 4〜6 個・`source`・`en`・`ja`・id の重複 | `exampleSchema`・`superRefine` | `schema_invalid`・`duplicate_key` |
-| 英文の `[[...]]` が無い・数が合わない・入れ子 | `exampleSchema` の `superRefine` | `highlight_invalid` |
+| 英文の `[[...]]` が無い・数が合わない・入れ子（実装では、中の `[`・`]`、逆向きの `]] … [[`、閉じていない `[[` も止める。`splitHighlightedText` でほどいて、地の文に `[[`・`]]` が残るかで見る） | `exampleSchema` の `superRefine` | `highlight_invalid` |
 | `code` に英文がそのまま入っていない（注意） | 横断の検査 | `code_without_sentence`（注意） |
 | 図の `kind`・`sentence`・`caption_ja`・`segments` 2 つ以上・`role` | `figureSchema` | `schema_invalid` |
 | `segments` をつないだ文が `sentence` と合わない | `figureSchema` の `superRefine` | `figure_segments_mismatch` |
@@ -126,11 +128,11 @@ flowchart LR
 | 4 択：選択肢 4 つ・重複・`answer` 0〜3 | `exerciseSchema` | `schema_invalid`・`choices_duplicated` |
 | 並べ替え：語 3 つ以上・正解が語の並べ替え・正解の重複・最初から正解の並び | `exerciseSchema` の `superRefine` | `schema_invalid`・`reorder_answer_not_permutation`・`reorder_answers_duplicated`・`reorder_tokens_solved` |
 | 穴埋め：空所 `____` が 1 つ・`accepted` の重複 | `exerciseSchema` の `superRefine` | `fill_blank_blank_count`・`accepted_duplicated` |
-| 本文の記法（見出しは ## / ###・引用・リンク・HTML・斜体・本文の `[[`・使えないディレクティブ） | `convertMarkdownToBlocks` | `unsupported_syntax`・`highlight_in_body` |
+| 本文の記法（見出しは ## / ###・引用・リンク・HTML・斜体・本文の `[[`・使えないディレクティブ。実装では `::example`・`::figure`・`:::note` のラベルと、`id`〈note は `tone`〉以外の属性も止める） | `convertMarkdownToBlocks` | `unsupported_syntax`・`highlight_in_body` |
 | `:::note` と `:::` の対応 | `splitSectionSource` の行の数え | `note_unbalanced` |
 | 例文・図が frontmatter に無い・本文で使われていない | `convertMarkdownToBlocks` | `reference_not_found`・`reference_unused` |
 | 章：知らない項目・`key` がディレクトリ名・`required_plan`・`goals_ja` 3〜6・節 3〜5 | `chapterSchema`・横断の検査 | `schema_invalid`・`chapter_key_mismatch` |
-| 章：`sections` の順とファイルの順 | 横断の検査 | `section_order_mismatch` |
+| 章：`sections` の順とファイルの順。章のディレクトリ直下の `NN-名前.md` の形でない `.md`（`5-extra.md`・`extra.md` など）も、validate.py と同じく止める | 横断の検査（`listSectionFiles` が形の違うファイルを返し、`buildChapter` がエラーにする） | `section_order_mismatch` |
 | 章：確認問題に 3 形式がそろう | 横断の検査 | `chapter_exercise_types` |
 | 章末テスト：`key` が `{章}.test`・`title`・`status`・`minutes`・8〜10 問・3 形式 | `testSchema`・横断の検査 | `schema_invalid`・`test_key_mismatch`・`test_exercise_types` |
 | `_book.yaml`：章の重複・章のディレクトリが無い | `bookSchema`・横断の検査 | `duplicate_key`・`chapter_missing` |
@@ -139,6 +141,7 @@ flowchart LR
 | （足した）節の名前に `test` を使わない | 横断の検査 | `section_name_reserved` |
 | （足した）挿絵のファイルがある・150KB 以下 | 横断の検査 | `illustration_missing`・`illustration_too_large` |
 | （足した）図の id の重複 | `sectionFrontmatterSchema` の `superRefine` | `duplicate_key` |
+| （足した）章末テストの設問に `hint_ja` を書かない（未決 8。章末テストは力を測るので付けない） | `testExerciseSchema`（節の設問の 3 形式から `hint_ja` を外したスキーマ） | `schema_invalid` |
 
 ## 対応内容
 
@@ -1195,7 +1198,7 @@ const ILLUSTRATION_MAX_BYTES = 150 * 1024
 | `convertExample(input)` | `ExampleInput` → `GrammarCatalogExample`（`code`・`context_ja` は無ければ null、`enSegments` は `splitHighlightedText`） |
 | `convertFigure(input)` | `FigureInput` → `GrammarCatalogFigure`（スネークケース → キャメルケース） |
 | `convertExercise(input)` | `ExerciseInput` → `GrammarCatalogExercise`（`context_ja`・`hint_ja` は無ければ null） |
-| `listSectionFiles(files, chapterKey)` | `${chapterKey}/` の直下で `SECTION_FILE_PATTERN` に合うファイルを名前の順に |
+| `listSectionFiles(files, chapterKey)` | `${chapterKey}/` の直下の `.md` を、`SECTION_FILE_PATTERN` に合うもの（名前の順）と合わないもの（`misnamedPaths`。`buildChapter` が `section_order_mismatch` にする）に分ける |
 | `buildSection({ chapterKey, file, files, illustrationSizes, issues, number })` | frontmatter の分割（`frontmatter_missing`）・`countNoteBalance`（`note_unbalanced`）・YAML・スキーマ・キーとファイル名（`section_key_mismatch`）・名前が `test`（`section_name_reserved`）・本文の変換・例文の `code` に英文が無い（`code_without_sentence` の注意）・挿絵（`illustration_missing`・`illustration_too_large`） |
 | `buildTest({ chapterKey, files, issues })` | `test.yaml` の YAML・スキーマ・キー（`test_key_mismatch`）・3 形式（`test_exercise_types`） |
 | `buildChapter({ chapterKey, files, illustrationSizes, issues, number })` | `_chapter.yaml`・キー（`chapter_key_mismatch`）・ディレクトリか `test.yaml` が無い（`chapter_missing`）・`sections` の中の節のキーの重複（`duplicate_key`）・節のファイルの順と `sections`（`section_order_mismatch`）・章の確認問題の 3 形式（`chapter_exercise_types`）・`status` がそろう（`chapter_status_mixed`） |
@@ -1522,7 +1525,7 @@ main に置く文書なので、設計書（`docs/kentakki416/...`）へのリ�
 | --- | --- |
 | `packages/domain/test/rules/grammar.test.ts` | キーの規則と正規表現の境界、役割の数 |
 | `packages/grammar-content/test/content.test.ts` | 本物の教材（見本の章）がエラーなし |
-| `packages/grammar-content/test/build-grammar-catalog.test.ts` | 見本の章のカタログの形、壊した教材 26 通りで決まったコード、注意ではカタログが作られる、`hint_ja` |
+| `packages/grammar-content/test/build-grammar-catalog.test.ts` | 見本の章のカタログの形、壊した教材 26 通り以上で決まったコード（実装は 56 通り。形の違う節のファイル 4 通り・章末テストの `hint_ja`・`[[...]]` の括弧 3 通りを含む）、注意ではカタログが作られる、`hint_ja` |
 | `packages/grammar-content/test/convert-markdown-to-blocks.test.ts` | 記法ごとのブロック、使えない記法のエラー |
 | `packages/grammar-content/test/split-highlighted-text.test.ts` | `[[...]]` のほどき |
 
