@@ -27,7 +27,7 @@ const run = async (fake: ReturnType<typeof createFakeSqlExecutor>, folders: Migr
   }
   const appliedFolderNames = await runMigrations(executor, {
     folders,
-    log: () => {},
+    log: () => undefined,
     migrateThrough: async (lastFolderName) => {
       steps.push(`migrate through ${lastFolderName ?? "the last folder"}`)
     },
@@ -126,7 +126,7 @@ describe("runMigrations", () => {
       }
 
       await expect(
-        runMigrations(executor, { folders: [buildFolder("0002_add", [CREATE_OWNER_INDEX])], log: () => {}, migrateThrough: async () => {} }),
+        runMigrations(executor, { folders: [buildFolder("0002_add", [CREATE_OWNER_INDEX])], log: () => undefined, migrateThrough: async () => undefined }),
       ).rejects.toThrow("is not valid after")
       expect([...fake.appliedFolderNames]).toEqual([])
     })
@@ -137,7 +137,7 @@ describe("runMigrations", () => {
       await expect(
         runMigrations(fake.executor, {
           folders: [buildFolder("0002_add", [CREATE_OWNER_INDEX])],
-          log: () => {},
+          log: () => undefined,
           migrateThrough: async () => {
             throw new Error("drizzle-kit migrate exited with code 1")
           },
