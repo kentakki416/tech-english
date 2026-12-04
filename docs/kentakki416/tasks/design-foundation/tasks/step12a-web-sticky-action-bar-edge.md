@@ -109,7 +109,7 @@ flowchart TD
 5. 区画の高さ・親の要素の高さが変わったとき（今の `--bottom-action-bar-h` を測り直す ResizeObserver に、親の要素も見させる）も、同じ effect の中で 2〜3 をやり直す。設定で週の目標を「問題数」にすると目標値の欄が出てフォームが高くなり、スクロールしなくても区画の本来の位置が下へずれる
 6. `focusin` を受けたら、区画の中の要素・下のタブなど `position: fixed` の層の中の要素と、区画が `sticky` でないとき（640px 以上）は何もしない
 7. 区画の今の位置と下のタブの上端（画面の高さ − 区画の `bottom` の値）から「隠す線」を決める（`resolveCoverTop`）。区画が下のタブに重なっていれば、張り付いた位置での区画の上端（下のタブの上端 − 区画の高さ）、重なっていなければ下のタブの上端。`data-resting` は読まない
-8. フォーカスした要素の下端 + 8px が隠す線より下なら、その差（`calculateFocusScroll`）だけ `window.scrollBy` で送る（動きを減らす設定では `instant`、ふだんは `smooth`）。focusin の中ですぐ測る（Chrome は Tab でも `focus()` でも、画面の外の要素を画面に入れるスクロールを focusin より前に済ませている。確かめた）
+8. フォーカスした要素の下端 + 8px が隠す線より下なら、その差（`calculateFocusScroll`）だけ `window.scrollBy` で送る（動きを減らす設定では `instant`、ふだんは `smooth`）。focusin の中ですぐ測る（Chrome は Tab でも `focus()` でも、画面の外の要素を画面に入れるスクロールを focusin より前に済ませている。確かめた）。WebKit（Playwright の webkit）では、375×380 の設定で目標日に Tab で移っても focusin が来ず（ブラウザが `scroll-margin` で画面に入れた位置のまま、区画との間 4px）、最後から先頭の目標の欄に戻ったときはブラウザのスクロールが次の描画より後に来る（間 1px）。区画の裏には隠れないが 8px にならない。`requestAnimationFrame` で測っても変わらなかったので、iPhone の Safari での確認は M7-3 に回す（#181 の相互レビュー）
 9. 開始確認の再開のときは、区画の中のボタンの上に `ResumeSummary` を描く。数字はカードの中の `ResumeNotice` と同じ `useResumeProgress` から出す。期限はサーバーの値（`expires_at − server_now`）で最初から出し、残り時間と回答数はハイドレーションの後に端末の途中経過から出す
 
 ## 画面の状態
@@ -545,10 +545,8 @@ describe("isStuckToBottom", () => {
     it("本来の位置にあれば張り付いていない", () => {
       expect(isStuckToBottom({ barBottom: 553, isSticky: true, naturalBottom: 553 })).toBe(false)
     })
-  })
 
-  describe("境界値", () => {
-    it("ずれがちょうど 1px なら張り付いていない（小数の丸めのずれ）", () => {
+    it("ずれがちょうど 1px なら張り付いていない（小数の丸めのずれ。境界値）", () => {
       expect(isStuckToBottom({ barBottom: 553, isSticky: true, naturalBottom: 554 })).toBe(false)
     })
   })
@@ -569,10 +567,8 @@ describe("calculateFocusScroll", () => {
     it("線の裏に入っていれば、要素の下端が線の 8px 上に来るまで送る", () => {
       expect(calculateFocusScroll({ coverTop: 300, targetBottom: 340 })).toBe(48)
     })
-  })
 
-  describe("境界値", () => {
-    it("小数は切り上げる（1px 足りずに線に触れないように）", () => {
+    it("小数は切り上げる（1px 足りずに線に触れないように。境界値）", () => {
       expect(calculateFocusScroll({ coverTop: 300, targetBottom: 292.2 })).toBe(1)
     })
   })
@@ -587,19 +583,17 @@ describe("resolveCoverTop", () => {
     it("低い画面で区画が張り付く位置より下に押されていても、張り付く位置での上端（送った後に区画が上がる分を見込む）", () => {
       expect(resolveCoverTop({ barBottom: 330, barHeight: 73, barTop: 257, tabTop: 323 })).toBe(250)
     })
-  })
 
-  describe("境界値", () => {
-    it("区画の下端が下のタブの上端から 1px 上でも、重なっているとみなす（小数の丸めのずれ）", () => {
+    it("区画の下端が下のタブの上端から 1px 上でも、重なっているとみなす（小数の丸めのずれ。境界値）", () => {
       expect(resolveCoverTop({ barBottom: 609, barHeight: 73, barTop: 536, tabTop: 610 })).toBe(537)
-    })
-
-    it("区画の下端が下のタブの上端から 2px 以上上なら、下のタブの上端", () => {
-      expect(resolveCoverTop({ barBottom: 608, barHeight: 73, barTop: 535, tabTop: 610 })).toBe(610)
     })
   })
 
   describe("異常系", () => {
+    it("区画の下端が下のタブの上端から 2px 以上上なら、下のタブの上端（境界値）", () => {
+      expect(resolveCoverTop({ barBottom: 608, barHeight: 73, barTop: 535, tabTop: 610 })).toBe(610)
+    })
+
     it("区画が本来の位置で画面の中にあれば（一番下までスクロールした）、下のタブの上端", () => {
       expect(resolveCoverTop({ barBottom: 473, barHeight: 73, barTop: 400, tabTop: 610 })).toBe(610)
     })
@@ -630,10 +624,8 @@ describe("describeRemaining", () => {
       expect(describeRemaining(252)).toEqual({ label: "残り", value: "4:12" })
       expect(buildRemainingText(252)).toBe("残り 4:12")
     })
-  })
 
-  describe("境界値", () => {
-    it("ちょうど 0 秒は残り 0:00", () => {
+    it("ちょうど 0 秒は残り 0:00（境界値）", () => {
       expect(describeRemaining(0)).toEqual({ label: "残り", value: "0:00" })
     })
 
@@ -650,15 +642,13 @@ describe("summarizeExpiry", () => {
       expect(summarizeExpiry(22 * HOUR_MS + 1)).toEqual({ hours: 23, isSoon: false })
       expect(buildExpiryText(22 * HOUR_MS + 1)).toBe("あと 23 時間で期限切れになります。")
     })
-  })
 
-  describe("境界値", () => {
-    it("1 時間未満は「1 時間以内」で、期限が近い", () => {
+    it("1 時間未満は「1 時間以内」で、期限が近い（境界値）", () => {
       expect(summarizeExpiry(HOUR_MS - 1)).toEqual({ isSoon: true })
       expect(buildExpiryText(HOUR_MS - 1)).toBe("あと 1 時間以内に期限切れになります。")
     })
 
-    it("ちょうど 1 時間は 1 時間（期限が近い扱いにしない）", () => {
+    it("ちょうど 1 時間は 1 時間（期限が近い扱いにしない。境界値）", () => {
       expect(summarizeExpiry(HOUR_MS)).toEqual({ hours: 1, isSoon: false })
     })
   })
