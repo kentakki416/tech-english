@@ -4,7 +4,7 @@
 
 web のコードは変えない。使うのは step5（M2-5。報酬のマスの閉じた籠と開いた籠）と step6（M2-6。開くコマ送り）。M1-14（ルミのポーズ）とは同時に進められるよう、M1-14 が触るファイル（`poses.ts`・`symbols.ts`・`targets.ts`・`model/palette.ts`・`model/lumi.ts`）を触らず、蛍籠のものは `src/lantern/` に分けた。
 
-この設計書のコードは、デザイナが step13 の package に足して流したもの（本物の workspace で lint・typecheck が 0 件、vitest 45 件が通り、step13 の出力のバイト列が変わらないことを確かめた）。モデルと動きの値はデザイナが決めた値で、試作から変えた値は [試作から変えた値](#試作から変えた値) に理由と画像を残した。
+この設計書のコードは、M1-13 の実装（#184 の時点の `packages/character-3d`）にこの step の変更を足し、本物の workspace で流したもの（lint・typecheck 0 件、vitest 46 件。ルミの出力のバイト列が変わらないことを sha256 で確かめた）。#184 がマージまでに変わったら、この設計書の差分（蛍籠の部分）だけを写す。モデルと動きの値はデザイナが決めた値で、試作から変えた値は [試作から変えた値](#試作から変えた値) に理由と画像を残した。
 
 ## 目次
 
@@ -63,7 +63,7 @@ web の画面は変えないので `docs/mocks/` のモックは無い。見た�
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
 | M1-13（design-foundation step13） | `packages/character-3d`（`createStage`・`createExportCamera`・`createSoftMaterial`・`createRadialTexture`・`easing.ts`・書き出しと見本のスクリプト） | 必須。step13 のマージの後に main から切る |
-| M1-14（design-foundation step14） | ― | 触るファイルが重ならないので同時に進めてよい（`export-page.ts`・`export.ts`・`preview-page.ts`・`preview.ts` は M1-14 が触らない） |
+| M1-14（design-foundation step14） | ― | 触るファイルが重ならないので同時に進めてよい（`easing.ts`・`export-page.ts`・`export.ts`・`preview-page.ts`・`preview.ts` は M1-14 が触らない） |
 
 ## 処理フロー
 
@@ -175,7 +175,7 @@ sequenceDiagram
 
 ## 設計方針
 
-- **蛍籠のものは `src/lantern/` に分ける**：M1-14 が全文を置き換える `targets.ts`・`poses.ts`・`model/palette.ts` を触らず、書き出し先・コマの表・モデルを別のファイルに置く。触る共有のファイルは `export-page.ts`・`export.ts`・`preview-page.ts`・`preview.ts` だけで、どれも M1-14 は触らない。M1-14 と同時に進めても、ぶつかるのは `pnpm-lock.yaml` ぐらい（依存を足さないのでぶつからない見込み）
+- **蛍籠のものは `src/lantern/` に分ける**：M1-14 が全文を置き換える `targets.ts`・`poses.ts`・`model/palette.ts` を触らず、書き出し先・コマの表・モデルを別のファイルに置く。触る共有のファイルは `easing.ts`・`export-page.ts`・`export.ts`・`preview-page.ts`・`preview.ts` だけで、どれも M1-14 は触らない。M1-14 と同時に進めても、ぶつかるのは `pnpm-lock.yaml` ぐらい（依存を足さないのでぶつからない見込み）
 - **同じ舞台・同じ描き方**：籠も step13 の `createStage`（環境・光）と `createExportCamera`（原点を枠の決まった高さに置く正射影）で描き、SwiftShader・`toBlob`・WebP 0.8 で書き出す。決定的に書き出せる仕組みは step13 のまま
 - **ルミと籠は描くときに片方を隠す**：同じ scene に置き、`showOnly` で `visible` を切り替える。ルミの出力のバイト列が step13 から変わらないことを、sha256 で確かめた
 - **形は時刻の純関数**：`resolveLanternState(e)` は Three.js に依存しない純関数で、開き始めからの時刻 `e` から籠の形（屋根の位置・骨の角度・光の玉・光の柱など）を返す。モデルはこの形を当てるだけ。テストで時刻の決まり（ため・屋根・骨・光の玉・最後の形）を確かめる
@@ -551,9 +551,26 @@ export const buildLanternTable = (): LanternTable => {
 }
 ```
 
+### `packages/character-3d/src/easing.ts`
+
+籠の動きで使う 2 つを足す：`EASINGS` に `back`（`cubic-bezier(0.34, 1.56, 0.64, 1)`。戻りすぎて止まる）、`lerp` を export する（`interpolateKeyframes` の中だけで使っていたもの）。
+
+```typescript
+export const EASINGS = {
+  back: createCubicBezier(0.34, 1.56, 0.64, 1),
+  crouch: createCubicBezier(0.3, 0, 0.6, 1),
+  inOut: createCubicBezier(0.42, 0, 0.58, 1),
+  outSoft: createCubicBezier(0.2, 0.8, 0.2, 1),
+} as const
+```
+
+```typescript
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+```
+
 ### `packages/character-3d/src/page/export-page.ts`（全文を置き換える）
 
-step13 からの差分は、籠のモデルとカメラを足す、`showOnly` でルミと籠を切り替える、`exportLanternStill`・`exportLanternSheet` を足す、の 3 つ。
+M1-13 からの差分は、籠のモデルとカメラを足す、`showOnly` でルミと籠を切り替える、`exportLanternStill`・`exportLanternSheet` を足す、の 3 つ。
 
 ```typescript
 import { createExportCamera } from "../camera"
@@ -573,12 +590,18 @@ export type EncodedImage = {
   opaqueBottomPx: number
 }
 
-export type LumiExporter = {
+type LumiExporter = {
   exportJumpSheet: (framePx: number, quality: number) => Promise<EncodedImage>
   exportLanternSheet: (framePx: number, quality: number) => Promise<EncodedImage>
   exportLanternStill: (shape: LanternShape, sizePx: number, quality: number) => Promise<EncodedImage>
   exportStill: (pose: LumiPoseName, sizePx: number, quality: number) => Promise<EncodedImage>
   readRendererName: () => string
+}
+
+declare global {
+  interface Window {
+    lumiExporter: LumiExporter
+  }
 }
 
 const canvas = document.createElement("canvas")
@@ -592,6 +615,9 @@ const sheetCamera = createExportCamera(SHEET_FRAME)
 const lanternStillCamera = createExportCamera(LANTERN_STILL_FRAME)
 const lanternSheetCamera = createExportCamera(LANTERN_SHEET_FRAME)
 
+/**
+ * ルミと籠を同じ舞台に置き、描く方だけを見せる（もう片方の影や光が絵に入らないように）
+ */
 const showOnly = (target: "lantern" | "lumi") => {
   lumi.root.visible = target === "lumi"
   lantern.root.visible = target === "lantern"
@@ -606,6 +632,9 @@ const createCanvas2d = (width: number, height: number) => {
   return { g, out }
 }
 
+/**
+ * アルファが半分を超える画素がある一番下の行の、下端の y（px）
+ */
 const measureOpaqueBottom = (g: CanvasRenderingContext2D, width: number, height: number) => {
   const data = g.getImageData(0, 0, width, height).data
   for (let y = height - 1; y >= 0; y--) {
@@ -674,22 +703,21 @@ const exportLanternSheet = async (framePx: number, quality: number): Promise<Enc
   return { base64: await encodeWebp(out, quality), opaqueBottomPx: measureOpaqueBottom(g, framePx, framePx) }
 }
 
-const exporter: LumiExporter = {
+window.lumiExporter = {
   exportJumpSheet,
   exportLanternSheet,
   exportLanternStill,
   exportStill,
   readRendererName: () => readRendererName(renderer),
 }
-
-Object.assign(window, { lumiExporter: exporter })
 ```
 
 ### `packages/character-3d/scripts/export.ts`（全文を置き換える）
 
-step13 からの差分は、`buildLanternTargets` の書き出し先を足し、`firefly-cage-open.json` を書くこと。書き出し先は `CHARACTER_3D_LANTERN_OUT_DIR` で変えられる（試しに流すとき用）。
+M1-13 からの差分は、`buildLanternTargets` の書き出し先を足し、`firefly-cage-open.json` を書くこと。`--only` の `firefly-cage` はルミの書き出し先の判定（`buildExportTargets` の知らない名前で止める判定）に渡さない。`targets.ts` は M1-14 が全文を置き換えるので、この step では触らない。
 
 ```typescript
+/* eslint-disable no-console */
 import { createHash } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -697,41 +725,47 @@ import path from "node:path"
 import { chromium, type Page } from "playwright"
 
 import { buildJumpTable } from "../src/jump-table"
-import { buildLanternTable, buildLanternTargets, LANTERN_OUTPUT_DIR, LANTERN_TABLE_FILE, type LanternTarget } from "../src/lantern/lantern-targets"
-import type { EncodedImage, LumiExporter } from "../src/page/export-page"
+import { buildLanternTable, buildLanternTargets, LANTERN_ONLY_KEY, LANTERN_OUTPUT_DIR, LANTERN_TABLE_FILE, type LanternTarget } from "../src/lantern/lantern-targets"
+import type { EncodedImage } from "../src/page/export-page"
 import { buildExportTargets, type ExportTarget, JUMP_TABLE_FILE, LUMI_OUTPUT_DIR, WEBP_QUALITY } from "../src/targets"
 
 import { buildHtml, bundlePage } from "./bundle-page"
 
+/**
+ * GPU で描くと機械やドライバで画素が変わり、書き出すたびにファイルが変わるので、ソフトウェア描画に固定する
+ */
 const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 
-const parseOnly = (argv: string[]) => {
+const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
+const lanternOutputDir = path.resolve(__dirname, "../../..", LANTERN_OUTPUT_DIR)
+
+const parseOnlyOption = (argv: string[]) => {
   const index = argv.indexOf("--only")
   return index < 0 ? [] : (argv[index + 1] ?? "").split(",").filter(Boolean)
 }
 
-const outputDir = process.env.CHARACTER_3D_OUT_DIR ?? path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
-const lanternOutputDir = process.env.CHARACTER_3D_LANTERN_OUT_DIR ?? path.resolve(__dirname, "../../..", LANTERN_OUTPUT_DIR)
-
 const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedImage> => {
   if (target.kind === "still") {
-    return page.evaluate(async ([pose, sizePx, quality]) => (window as unknown as { lumiExporter: LumiExporter }).lumiExporter.exportStill(pose, sizePx, quality), [target.pose, target.sizePx, WEBP_QUALITY] as const)
+    return page.evaluate(async ([pose, sizePx, quality]) => window.lumiExporter.exportStill(pose, sizePx, quality), [target.pose, target.sizePx, WEBP_QUALITY] as const)
   }
-  return page.evaluate(async ([framePx, quality]) => (window as unknown as { lumiExporter: LumiExporter }).lumiExporter.exportJumpSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
+  return page.evaluate(async ([framePx, quality]) => window.lumiExporter.exportJumpSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
 }
 
 const renderLanternTarget = async (page: Page, target: LanternTarget): Promise<EncodedImage> => {
   if (target.kind === "lantern-still") {
-    return page.evaluate(async ([shape, sizePx, quality]) => (window as unknown as { lumiExporter: LumiExporter }).lumiExporter.exportLanternStill(shape, sizePx, quality), [target.shape, target.sizePx, WEBP_QUALITY] as const)
+    return page.evaluate(async ([shape, sizePx, quality]) => window.lumiExporter.exportLanternStill(shape, sizePx, quality), [target.shape, target.sizePx, WEBP_QUALITY] as const)
   }
-  return page.evaluate(async ([framePx, quality]) => (window as unknown as { lumiExporter: LumiExporter }).lumiExporter.exportLanternSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
+  return page.evaluate(async ([framePx, quality]) => window.lumiExporter.exportLanternSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
 }
 
 const main = async () => {
-  const only = parseOnly(process.argv)
-  const targets = buildExportTargets(only)
+  const only = parseOnlyOption(process.argv)
+  const lumiOnly = only.filter((name) => name !== LANTERN_ONLY_KEY)
+  /**
+   * `--only` が蛍籠だけのときは、ルミを書き出さない（空の一覧はルミの全部を意味するため）
+   */
+  const targets = only.length > 0 && lumiOnly.length === 0 ? [] : buildExportTargets(lumiOnly)
   const lanternTargets = buildLanternTargets(only)
-  if (targets.length === 0 && lanternTargets.length === 0) throw new Error("--only に一致する書き出し先が無い")
   const html = buildHtml(await bundlePage("export-page"))
   const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
@@ -739,7 +773,7 @@ const main = async () => {
     const page = await browser.newPage({ deviceScaleFactor: 1 })
     page.on("pageerror", (error) => console.error(error))
     await page.setContent(html)
-    const rendererName = await page.evaluate(() => (window as unknown as { lumiExporter: LumiExporter }).lumiExporter.readRendererName())
+    const rendererName = await page.evaluate(() => window.lumiExporter.readRendererName())
     if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
     await mkdir(path.join(outputDir, "motion"), { recursive: true })
     for (const target of targets) {
@@ -764,7 +798,7 @@ const main = async () => {
   } finally {
     await browser.close()
   }
-  results.forEach((r) => console.warn(`${r.file}\t${(r.bytes / 1024).toFixed(1)}KB / ${(r.maxBytes / 1024).toFixed(0)}KB\tbottom=${r.opaqueBottomPx}\tsha256=${r.sha256}`))
+  console.table(results.map((r) => ({ bottom: r.opaqueBottomPx, file: r.file, kb: (r.bytes / 1024).toFixed(1), max: (r.maxBytes / 1024).toFixed(0), sha256: r.sha256 })))
   const over = results.filter((r) => r.bytes > r.maxBytes)
   if (over.length > 0) throw new Error(`大きさの上限を超えた: ${over.map((r) => r.file).join(", ")}`)
 }
@@ -789,7 +823,7 @@ import { createStage } from "./stage"
 
 const VIEW_PX = 240
 
-export const setupLanternPreview = async () => {
+export const startLanternPreview = async () => {
   const canvas = document.querySelector<HTMLCanvasElement>("#lantern")
   const sprite = document.querySelector<HTMLDivElement>("#lantern-sprite")
   const openButton = document.querySelector<HTMLButtonElement>("#open")
@@ -823,15 +857,15 @@ export const setupLanternPreview = async () => {
 
 ### `packages/character-3d/src/page/preview-page.ts`
 
-`setupLanternPreview` を呼ぶ 2 行を足す。
+`startLanternPreview` を呼ぶ 2 行を足す。
 
 ```typescript
-import { setupLanternPreview } from "./lantern-preview"
+import { startLanternPreview } from "./lantern-preview"
 ```
 
 ```typescript
-setup().catch((error: unknown) => console.error(error))
-setupLanternPreview().catch((error: unknown) => console.error(error))
+startPreview().catch((error: unknown) => console.error(error))
+startLanternPreview().catch((error: unknown) => console.error(error))
 ```
 
 ### `packages/character-3d/scripts/preview.ts`
@@ -862,6 +896,8 @@ pnpm --filter @repo/character-3d preview           # http://127.0.0.1:3990/ で�
 - 書き出しは手で流し、書き出したファイルをコミットする。`build` の script は持たない（turbo の `build`・`test` で書き出しが走らない）
 - 描画は SwiftShader（ソフトウェア）に固定する。GPU の違いで画素が変わらず、同じ機械で 2 回流すと同じバイト列になる。別の機械では少し変わることがあるので、PR では変えたポーズだけを `--only` で書き出す
 - ポーズの値を変えたら、変えたポーズを書き出し直し、`pnpm --filter @repo/character-3d test` で大きさの上限とコマの表を確かめる
+- 見本のページのポートは `CHARACTER_3D_PREVIEW_PORT` で変える（worktree ごとに別の値にする）。見本のページは GPU で描いてよく、出力を作らない
+- Playwright の Chromium は、ほかの版の Playwright の `install` が古い版として消すことがある。書き出しが「Executable doesn't exist」で止まったら `install-browser` を流し直す
 - 48px 以下で使う SVG（`apps/web/public/characters/lumi/*.svg`）は手で描いたもので、この道具は書かない。モデルの形や色を変えたら SVG も合わせて直す
 ```
 

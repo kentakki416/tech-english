@@ -4,7 +4,7 @@ M1-13（step13）で作った `packages/character-3d` に、M1〜M2 で使う残
 
 小物は 3D の形で作り（本・汗・帽子・困った眉）、記号は step13 の仕組みで SVG の座標の線として重ねる（`?`・`z`・光の筋・紙吹雪・回る線・きらめき。文字を使わない）。表情は顔の部品を足して作る（得意の細い目・眠い閉じた目・わくわくの大きな目、横にずれた口・小さな o の口・波線の口）。web のコードは変えない（M1-15 が使う）。
 
-この設計書のポーズの値と小物の形はデザイナが決めたもの。デザイナが step13 と同じ構成の package に足して流し（tsc・vitest 52 件・lint が通った）、SVG と並べた画像を残した。**step13 で書き出した `idle`・`jump`・`cheer` とジャンプのシートは、この step の後もバイト列が変わらない**（同じ sha256 になることを確かめた）。
+この設計書のポーズの値と小物の形はデザイナが決めたもの。コードは、M1-13 の実装（#184 の時点の `packages/character-3d`）にこの step の変更を足し、本物の workspace で流したもの（lint・typecheck 0 件、vitest 53 件）。#184 がマージまでに変わったら、この設計書の差分（ポーズ・表情・小物・記号・書き出し先）だけを写す。**step13 で書き出した `idle`・`jump`・`cheer` とジャンプのシートは、この step の後もバイト列が変わらない**（同じ sha256 になることを確かめた）。
 
 ## 目次
 
@@ -151,6 +151,8 @@ flowchart TD
 
 ### `packages/character-3d/src/poses.ts`（全文を置き換える）
 
+`LUMI_3D_PROPS` はテストだけが使うので `forTesting` に入れる（#184 の規約）。
+
 ```typescript
 export type LumiEyes = "excited" | "happy" | "open" | "pleased" | "sleepy"
 export type LumiMouth = "o" | "open" | "side" | "smile" | "wavy"
@@ -159,6 +161,9 @@ export type LumiProp = "book" | "cheer-lines" | "confetti" | "hat" | "question" 
 
 export type LumiPoseValues = {
   antennaDroop: number
+  /**
+   * 肩は z（`armL`・`armR`）で上げてから x で回すので、上げた腕では正の値が頭の後ろに倒れる
+   */
   armFwdL: number
   armFwdR: number
   armL: number
@@ -221,9 +226,12 @@ export const LUMI_POSES = {
 
 export type LumiPoseName = keyof typeof LUMI_POSES
 
-export const LUMI_3D_PROPS: readonly LumiProp[] = ["book", "hat", "sweat", "worried-brows"]
+const LUMI_3D_PROPS: readonly LumiProp[] = ["book", "hat", "sweat", "worried-brows"]
 
 export const mixLumiPoses = (from: LumiPoseValues, to: LumiPoseValues, k: number): LumiPoseValues => {
+  /**
+   * 目・口・小物は間の形が無いので、半分を過ぎたら to に替える
+   */
   const picked = k >= 0.5 ? to : from
   const mix = (a: number, b: number) => a + (b - a) * k
   return {
@@ -247,6 +255,10 @@ export const mixLumiPoses = (from: LumiPoseValues, to: LumiPoseValues, k: number
     wing: mix(from.wing, to.wing),
   }
 }
+
+export const forTesting = {
+  LUMI_3D_PROPS,
+}
 ```
 
 ### `packages/character-3d/src/symbols.ts`（全文を置き換える）
@@ -256,7 +268,7 @@ export const mixLumiPoses = (from: LumiPoseValues, to: LumiPoseValues, k: number
 ```typescript
 import type { LumiProp } from "./poses"
 
-export type SymbolPath = {
+type SymbolPath = {
   d: string
   fill?: string
   opacity?: number
@@ -264,6 +276,9 @@ export type SymbolPath = {
   width?: number
 }
 
+/**
+ * 座標は SVG と同じ 240 四方。SVG を直したときに `d` をそのまま写せるよう、3D の形にせず SVG の線の形で持つ
+ */
 export const LUMI_SYMBOLS: Partial<Record<LumiProp, readonly SymbolPath[]>> = {
   "cheer-lines": [
     { d: "M34 124 l-9 -2", stroke: "#e3f887", width: 3 },
@@ -536,13 +551,16 @@ import { createRadialTexture, createSoftMaterial, createWingMaterial, type GlowU
 import { LUMI_COLORS as C } from "./palette"
 import { createProps } from "./props"
 
-export type LumiApplyInput = {
+type LumiApplyInput = {
   camera: THREE.Camera
   pose: LumiPoseValues
   squash: readonly [number, number]
   wingFlap: number
 }
 
+/**
+ * 原点は足の裏、1 単位 = SVG の 100px
+ */
 export const createLumi = () => {
   const sphere = new THREE.SphereGeometry(1, 48, 32)
   const glowTexture = createRadialTexture([[0, "rgba(214,240,106,0.85)"], [0.22, "rgba(203,233,84,0.42)"], [0.55, "rgba(203,233,84,0.1)"], [1, "rgba(203,233,84,0)"]])
@@ -760,6 +778,9 @@ export const createLumi = () => {
     root.updateMatrixWorld(true)
     lantern.getWorldPosition(lanternWorld)
     head.getWorldPosition(headWorld)
+    /**
+     * シェーダーは照り返しの向きをビュー空間の法線と比べるので、頭から提灯への向きをビュー空間に直して渡す
+     */
     viewInverse.copy(camera.matrixWorld).invert()
     glow.direction.value.copy(lanternWorld.sub(headWorld).normalize().transformDirection(viewInverse))
   }
@@ -770,18 +791,26 @@ export const createLumi = () => {
 
 ### `packages/character-3d/src/targets.ts`（全文を置き換える）
 
+`STILL_POSES` はテスト（`poses.test.ts`）が使うので `forTesting` に入れる。`--only` の知らない名前で止める判定（#184）はそのまま。
+
 ```typescript
 import { LUMI_POSES, type LumiPoseName } from "./poses"
 
+/**
+ * 0.85 では `cheer` の 240px が 12KB を超えた。0.8 と並べて 2 倍に拡大しても違いは見えなかった
+ */
 export const WEBP_QUALITY = 0.8
-export const STILL_SIZES_PX = [240, 480] as const
+const STILL_SIZES_PX = [240, 480] as const
 export const SHEET_FRAME_PX = 208
 
 export const LUMI_OUTPUT_DIR = "apps/web/public/characters/lumi"
 
-export const STILL_POSES: readonly LumiPoseName[] = ["celebrate", "cheer", "idle", "jump", "look-up-left", "look-up-right", "oops", "proud", "read", "sleepy", "think"]
+const STILL_POSES: readonly LumiPoseName[] = ["celebrate", "cheer", "idle", "jump", "look-up-left", "look-up-right", "oops", "proud", "read", "sleepy", "think"]
 
-export const MAX_BYTES = {
+/**
+ * 紙吹雪のあるポーズは細かい画素が増えるので、上限を別にする
+ */
+const MAX_BYTES = {
   sheet: 130 * 1024,
   still240: 12 * 1024,
   still240WithConfetti: 14 * 1024,
@@ -791,7 +820,7 @@ export const MAX_BYTES = {
 
 const hasConfetti = (pose: LumiPoseName) => LUMI_POSES[pose].props.some((prop) => prop === "confetti")
 
-export type StillTarget = {
+type StillTarget = {
   file: string
   kind: "still"
   maxBytes: number
@@ -799,7 +828,7 @@ export type StillTarget = {
   sizePx: (typeof STILL_SIZES_PX)[number]
 }
 
-export type SheetTarget = {
+type SheetTarget = {
   file: string
   framePx: number
   kind: "jump-sheet"
@@ -808,7 +837,7 @@ export type SheetTarget = {
 
 export type ExportTarget = SheetTarget | StillTarget
 
-export const buildStillTargets = (poses: readonly LumiPoseName[]): StillTarget[] => poses.flatMap((pose) => STILL_SIZES_PX.map((sizePx) => ({
+const buildStillTargets = (poses: readonly LumiPoseName[]): StillTarget[] => poses.flatMap((pose) => STILL_SIZES_PX.map((sizePx) => ({
   file: `lumi-${pose}-${sizePx}.webp`,
   kind: "still" as const,
   maxBytes: sizePx === 240
@@ -818,8 +847,10 @@ export const buildStillTargets = (poses: readonly LumiPoseName[]): StillTarget[]
   sizePx,
 })))
 
-export const JUMP_SHEET_TARGET: SheetTarget = {
-  file: "motion/lumi-jump-sheet.webp",
+export const JUMP_SHEET_NAME = "lumi-jump-sheet.webp"
+
+const JUMP_SHEET_TARGET: SheetTarget = {
+  file: `motion/${JUMP_SHEET_NAME}`,
   framePx: SHEET_FRAME_PX,
   kind: "jump-sheet",
   maxBytes: MAX_BYTES.sheet,
@@ -828,18 +859,27 @@ export const JUMP_SHEET_TARGET: SheetTarget = {
 export const JUMP_TABLE_FILE = "motion/lumi-jump.json"
 
 export const buildExportTargets = (only: readonly string[] = []): ExportTarget[] => {
+  const unknownNames = only.filter((name) => name !== "jump-sheet" && !(STILL_POSES as readonly string[]).includes(name))
+  if (unknownNames.length > 0) throw new Error(`--only に書き出し先に無い名前がある: ${unknownNames.join(", ")}`)
   const poses = only.length === 0 ? STILL_POSES : STILL_POSES.filter((pose) => only.includes(pose))
   const sheet = only.length === 0 || only.includes("jump-sheet") ? [JUMP_SHEET_TARGET] : []
   return [...buildStillTargets(poses), ...sheet]
+}
+
+export const forTesting = {
+  STILL_POSES,
 }
 ```
 
 ### `packages/character-3d/test/poses.test.ts`（新規）
 
 ```typescript
-import { LUMI_3D_PROPS, LUMI_POSES, type LumiPoseName } from "../src/poses"
+import { forTesting as posesForTesting, LUMI_POSES, type LumiPoseName } from "../src/poses"
 import { LUMI_SYMBOLS } from "../src/symbols"
-import { STILL_POSES } from "../src/targets"
+import { forTesting as targetsForTesting } from "../src/targets"
+
+const { LUMI_3D_PROPS } = posesForTesting
+const { STILL_POSES } = targetsForTesting
 
 const TUCKED_POSES: readonly LumiPoseName[] = ["celebrate", "jump"]
 
@@ -889,6 +929,10 @@ describe("buildExportTargets", () => {
   it("--only で指定したポーズだけを書き出す", () => {
     expect(buildExportTargets(["idle"]).map((target) => target.file)).toEqual(["lumi-idle-240.webp", "lumi-idle-480.webp"])
     expect(buildExportTargets(["jump-sheet"]).map((target) => target.file)).toEqual(["motion/lumi-jump-sheet.webp"])
+  })
+
+  it("--only に書き出し先に無い名前があれば止める", () => {
+    expect(() => buildExportTargets(["idle", "idel"])).toThrow("idel")
   })
 
   it("240px の静止画は 12KB（紙吹雪のある celebrate は 14KB）、シートは 130KB を上限にする", () => {
