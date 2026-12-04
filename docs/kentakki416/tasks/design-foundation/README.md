@@ -230,6 +230,7 @@ step のファイル名の番号は、ロードマップの `M1-N` の `N` に�
 | M1-10 | [step10-web-remove-memos](./tasks/step10-web-remove-memos.md) | テンプレートのメモの画面を web から外す |
 | M1-13 | [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md) | 3D のルミの書き出しの仕組み（`packages/character-3d`） |
 | M1-14 | [step14-package-character-3d-poses](./tasks/step14-package-character-3d-poses.md) | ルミのポーズを 3D でそろえる |
+| M1-15 | [step15-web-lumi-3d-images](./tasks/step15-web-lumi-3d-images.md) | ルミの画像を 3D の WebP に差し替える |
 
 ### 依存と並行
 
@@ -610,5 +611,6 @@ sequenceDiagram
 | [step10-web-remove-memos](./tasks/step10-web-remove-memos.md)（M1-10） | `/memos` の画面・部品・API の呼び出し・Route Handler、`proxy.ts` の公開パス、`zustand` |
 | [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md)（M1-13） | `packages/character-3d`（3D のモデル・ポーズの値・ジャンプの 15 コマの表・SwiftShader で WebP に書き出すスクリプト・見本のページ）、`idle`・`jump`・`cheer` の静止画とジャンプのシートとコマの表を `apps/web/public/characters/lumi/` に書き出す |
 | [step14-package-character-3d-poses](./tasks/step14-package-character-3d-poses.md)（M1-14） | `read`・`think`・`sleepy`・`oops`・`celebrate`・`proud`・`look-up-left`・`look-up-right` のポーズの値、表情（目と口）と 3D の小物（本・汗・帽子・困った眉）、記号（`?`・`z`・光の筋・紙吹雪）、16 枚の静止画 |
+| [step15-web-lumi-3d-images](./tasks/step15-web-lumi-3d-images.md)（M1-15） | `lumi-src.ts`（`LUMI_POSES`・`resolveLumiSrc`）、`Lumi.tsx` が `size` で SVG と 240・480 の WebP を選ぶ、`Lumi.test.tsx` の WebP の有無と大きさ |
 
 各 step の PR は [品質ゲート](../../relaunch/director/quality-gate.md) の PR 本文のテンプレートで出す。本文の最初に step の ID（`M1-2` など）を書く（A1）。
