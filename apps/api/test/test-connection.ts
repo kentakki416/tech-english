@@ -14,7 +14,12 @@ const TEST_DB_NAME_PATTERN = /^[A-Za-z0-9_-]{1,58}_test$/
  */
 const MAX_TEST_REDIS_DB = 15
 
-export const resolveTestDbName = (testDbName: string | undefined): string => {
+type TestConnection = {
+  dbName: string
+  redisDb: number
+}
+
+const resolveTestDbName = (testDbName: string | undefined): string => {
   if (!testDbName) return DEFAULT_TEST_DB_NAME
   if (!TEST_DB_NAME_PATTERN.test(testDbName)) {
     throw new Error(`TEST_DB_NAME must be at most 63 letters, digits, "_" or "-" and end with "_test" (got "${testDbName}")`)
@@ -22,7 +27,7 @@ export const resolveTestDbName = (testDbName: string | undefined): string => {
   return testDbName
 }
 
-export const resolveTestRedisDb = (testRedisDb: string | undefined): number => {
+const resolveTestRedisDb = (testRedisDb: string | undefined): number => {
   if (!testRedisDb) return DEFAULT_TEST_REDIS_DB
   const db = Number(testRedisDb)
   /**
@@ -34,21 +39,37 @@ export const resolveTestRedisDb = (testRedisDb: string | undefined): number => {
   return db
 }
 
+export const resolveTestConnection = (env: NodeJS.ProcessEnv): TestConnection => {
+  const dbName = resolveTestDbName(env.TEST_DB_NAME)
+  /**
+   * DB だけ分けて Redis の番号を付け忘れると、Redis は既定の 1 をほかの worktree と共有したままになり、
+   * 互いの FLUSHDB で Redis を使うテストが落ちる
+   */
+  if (dbName !== DEFAULT_TEST_DB_NAME && !env.TEST_REDIS_DB) {
+    throw new Error(`TEST_REDIS_DB is required when TEST_DB_NAME is set to a non-default name (got TEST_DB_NAME "${dbName}")`)
+  }
+  return { dbName, redisDb: resolveTestRedisDb(env.TEST_REDIS_DB) }
+}
+
 /**
  * env の DB_NAME と REDIS_URL の DB の番号を、設定されていてもテスト用の接続先に書き換える
  */
 export const overrideTestConnectionEnv = (env: NodeJS.ProcessEnv): void => {
+  const { dbName, redisDb } = resolveTestConnection(env)
+
   /**
    * test/controller/setup.ts が全テーブルを TRUNCATE する。.env.local の DB_NAME は開発用の tech-english_dev なので、
    * 未設定のときだけ補う形だと、`pnpm test` を通さずに .env.local を読ませて vitest を流したときに開発用の DB を空にしてしまう
    */
-  env.DB_NAME = resolveTestDbName(env.TEST_DB_NAME)
+  env.DB_NAME = dbName
 
   /**
    * test/controller/setup.ts が flushdb する。`pnpm test` は dotenvx で .env.local の REDIS_URL（DB の番号なし＝開発用の DB 0）を入れるので、
    * 未設定のときだけ補う形だと、テストのたびに開発用の Redis（refresh token など）を空にしてしまう
    */
   const testRedisUrl = new URL(env.REDIS_URL || "redis://localhost:6380")
-  testRedisUrl.pathname = `/${resolveTestRedisDb(env.TEST_REDIS_DB)}`
+  testRedisUrl.pathname = `/${redisDb}`
   env.REDIS_URL = testRedisUrl.toString()
 }
+
+export const forTesting = { resolveTestDbName, resolveTestRedisDb }

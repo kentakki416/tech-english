@@ -1,4 +1,6 @@
-import { overrideTestConnectionEnv, resolveTestDbName, resolveTestRedisDb } from "./test-connection"
+import { forTesting, overrideTestConnectionEnv, resolveTestConnection } from "./test-connection"
+
+const { resolveTestDbName, resolveTestRedisDb } = forTesting
 
 describe("resolveTestDbName", () => {
   describe("正常系", () => {
@@ -56,6 +58,28 @@ describe("resolveTestRedisDb", () => {
   })
 })
 
+describe("resolveTestConnection", () => {
+  describe("正常系", () => {
+    it.each([
+      [{}, { dbName: "tech-english_test", redisDb: 1 }],
+      [{ TEST_DB_NAME: "tech-english_test" }, { dbName: "tech-english_test", redisDb: 1 }],
+      [{ TEST_REDIS_DB: "3" }, { dbName: "tech-english_test", redisDb: 3 }],
+      [{ TEST_DB_NAME: "tech-english_grammar_test", TEST_REDIS_DB: "3" }, { dbName: "tech-english_grammar_test", redisDb: 3 }],
+    ])("%j なら %j を返す", (env, expected) => {
+      expect(resolveTestConnection(env)).toEqual(expected)
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([{ TEST_DB_NAME: "tech-english_grammar_test" }, { TEST_DB_NAME: "tech-english_grammar_test", TEST_REDIS_DB: "" }])(
+      "TEST_DB_NAME が既定以外で TEST_REDIS_DB が無い %j なら throw する",
+      (env) => {
+        expect(() => resolveTestConnection(env)).toThrow()
+      },
+    )
+  })
+})
+
 describe("overrideTestConnectionEnv", () => {
   describe("正常系", () => {
     it("TEST_DB_NAME・TEST_REDIS_DB が無ければ、開発用の DB_NAME と REDIS_URL を tech-english_test と DB 1 に書き換える", () => {
@@ -98,6 +122,13 @@ describe("overrideTestConnectionEnv", () => {
       const env: NodeJS.ProcessEnv = { DB_NAME: "tech-english_dev", TEST_DB_NAME: "tech-english_dev" }
 
       expect(() => overrideTestConnectionEnv(env)).toThrow()
+    })
+
+    it("TEST_DB_NAME を既定以外にして TEST_REDIS_DB が無ければ throw し、REDIS_URL を書き換えない", () => {
+      const env: NodeJS.ProcessEnv = { REDIS_URL: "redis://localhost:6380", TEST_DB_NAME: "tech-english_grammar_test" }
+
+      expect(() => overrideTestConnectionEnv(env)).toThrow()
+      expect(env).toEqual({ REDIS_URL: "redis://localhost:6380", TEST_DB_NAME: "tech-english_grammar_test" })
     })
   })
 })

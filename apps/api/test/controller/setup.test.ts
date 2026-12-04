@@ -1,6 +1,6 @@
 import { createDrizzleClient, sql } from "@repo/db"
 
-import { resolveTestDbName, resolveTestRedisDb } from "../test-connection"
+import { resolveTestConnection } from "../test-connection"
 
 import { disconnectTestDb, disconnectTestRedis, forTesting, testDb, testRedis } from "./setup"
 
@@ -25,7 +25,7 @@ describe("testDb", () => {
     it("TEST_DB_NAME から決めた DB に繋がる", async () => {
       const result = await testDb.execute<{ name: string }>(sql`SELECT current_database() AS name`)
 
-      expect(result.rows[0]?.name).toBe(resolveTestDbName(process.env.TEST_DB_NAME))
+      expect(result.rows[0]?.name).toBe(resolveTestConnection(process.env).dbName)
     })
   })
 })
@@ -35,7 +35,7 @@ describe("testRedis", () => {
     it("TEST_REDIS_DB から決めた DB の番号に繋がる", async () => {
       const clientInfo = await testRedis.client("INFO")
 
-      expect(clientInfo).toContain(` db=${resolveTestRedisDb(process.env.TEST_REDIS_DB)} `)
+      expect(clientInfo).toContain(` db=${resolveTestConnection(process.env).redisDb} `)
     })
   })
 })

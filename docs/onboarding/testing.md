@@ -72,7 +72,7 @@ api のテストは、接続先の DB の全テーブルを TRUNCATE し、Redis
 | 接続先 | env | 未設定のとき | 止まる条件 |
 |---|---|---|---|
 | Postgres の DB | `TEST_DB_NAME` | `tech-english_test` | 英数字・`_`・`-` 以外を含む、63 文字を超える（Postgres が切り詰める）、`_test` で終わらない、のどれか。`pnpm test` は migration の前に止まる |
-| Redis の DB の番号 | `TEST_REDIS_DB` | `1` | 1〜15 の整数でない（0 は開発用） |
+| Redis の DB の番号 | `TEST_REDIS_DB` | `1`（`TEST_DB_NAME` が未設定か `tech-english_test` のとき） | 1〜15 の整数でない（0 は開発用）か、`TEST_DB_NAME` を `tech-english_test` 以外にしたのに無い。`pnpm test` は migration の前に止まる |
 
 さらに TRUNCATE の直前に、実際の接続先の DB 名が `_test` で終わるかを確かめる（`apps/api/test/controller/setup.ts` の `cleanupTestData`）。CI はどちらの env も設定せず、既定のまま流す。
 
@@ -94,7 +94,7 @@ docker exec tech-english-postgres psql -U postgres -c 'DROP DATABASE IF EXISTS "
 
 - 3 で作り直すのは、DB に前の migration の適用履歴とテーブルが残るため。Drizzle は適用済みかを migration の名前で照合するので、作り直した migration が `already exists` で止まったり、残ったテーブルでテーブルの一覧を見るテスト（`user-delete-cascade.test.ts` など）が落ちたりする
 - DB を作らずに流すと、migration が `database "tech-english_<名前>_test" does not exist` で止まる
-- `TEST_REDIS_DB` を付け忘れると、Redis だけほかの worktree（既定の 1）と共有になり、refresh token などを使うテストが落ちうる
+- `TEST_REDIS_DB` は付け忘れると止まる。DB だけを分けると、Redis はほかの worktree と既定の 1 を共有したまま、互いの FLUSHDB で refresh token などを使うテストが落ちるため
 - ルートの `pnpm test`（turbo）から流しても、2 つの env は api のテストに渡る（`turbo.json` の `passThroughEnv`）
 
 ## アサーションの書き方

@@ -1,3 +1,3 @@
-import { resolveTestDbName } from "../test/test-connection"
+import { resolveTestConnection } from "../test/test-connection"
 
-process.stdout.write(resolveTestDbName(process.env.TEST_DB_NAME))
+process.stdout.write(resolveTestConnection(process.env).dbName)
