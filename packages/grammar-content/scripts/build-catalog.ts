@@ -9,7 +9,7 @@ import { summarizeGrammarCatalog } from "../src/builder/summarize-grammar-catalo
 const PACKAGE_DIR = path.join(__dirname, "..")
 
 /**
- * 挿絵は web が配信するので、ファイルの有無と大きさ（品質ゲートの G7）は web の public で見る
+ * 挿絵は web が配信するので、ファイルの有無と大きさは web の public で見る
  */
 const WEB_PUBLIC_DIR = path.join(PACKAGE_DIR, "../../apps/web/public")
 

@@ -31,7 +31,6 @@
     "eslint": "^9.39.1",
     "mdast-util-directive": "^3.2.1",
     "remark-directive": "^4.0.0",
-    "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "tsx": "^4.21.0",

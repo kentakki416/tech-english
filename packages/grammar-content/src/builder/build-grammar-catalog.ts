@@ -41,7 +41,7 @@ type SectionFile = {
 const SECTION_FILE_PATTERN = /^(\d{2})-([a-z0-9-]+)\.md$/
 
 /**
- * 品質ゲートの G7（挿絵は 1 枚 150KB まで）
+ * 画面の読み込みを重くしないための、挿絵 1 枚の上限
  */
 const ILLUSTRATION_MAX_BYTES = 150 * 1024
 

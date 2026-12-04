@@ -11,7 +11,7 @@ export const BLANK = "____"
 export const requiredText = z.string().trim().min(1)
 
 /**
- * 選択肢と正解の候補の重複を見るためのならし。採点のならしと同じにする（M3-2 で domain の関数に置き換える）
+ * 選択肢と正解の候補の重複を見るためのならし。採点で同じ答えとみなす候補を重複として止めるため、採点のならしができたらそれに置き換える
  */
 export const normalizeForComparison = (value: string): string =>
   value.replace(/[’‘]/g, "'").replace(/　/g, " ").trim().toLowerCase().replace(/\s+/g, " ")

@@ -11,9 +11,6 @@ import { exampleSchema } from "./example"
 import { addContentIssue, exerciseSchema, findDuplicates, requiredText } from "./exercise"
 import { figureSchema } from "./figure"
 
-/**
- * 品質ゲートの G6（1 節に 3〜5 問）。解く節は 4 問以上
- */
 const SECTION_EXERCISE_RANGE = { max: 5, min: 3 } as const
 
 const PRACTICE_MIN_EXERCISES = 4
