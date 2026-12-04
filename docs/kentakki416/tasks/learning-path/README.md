@@ -259,7 +259,7 @@ M2 ではユーザーに見えない土台だけを作る。出し分け（上�
 | 切り替え | 当面は決済をつながず、開発者がコマンドで切り替える。期限つきの Pro もできる |
 | 履歴 | プランの変更は必ず履歴に残す |
 | 判定 | 「何ができるか」と上限の数は `@repo/domain` の 1 か所で決め、api が web に返す。web は自分で判定しない |
-| 上限の値 | オーナーの Q7 で決まる。それまでは広告チームの推奨の値を仮に置く |
+| 上限の値 | O7（推奨どおり）と D48 (2)：新しい問題 1 日 2 問・単語帳 200 枚・単語の復習 1 日 20 枚 |
 | 全員 Pro の期間 | オーナーの Q9 で決まる。期間を env で渡せるようにだけしておく |
 | 開発用のユーザー | alice は Free、bob は Pro（seed） |
 
@@ -528,7 +528,7 @@ rewards: {
 
 | 置き場所 | 名前 | 中身 |
 | --- | --- | --- |
-| `packages/domain/src/const/plan.ts` | `PLANS` / `PLAN_SOURCES` / `PLAN_LIMITS` | `["free", "pro"]` / `["manual", "stripe"]` / Free の上限（仮の値。Q7） |
+| `packages/domain/src/const/plan.ts` | `PLANS` / `PLAN_SOURCES` / `PLAN_LIMITS` | `["free", "pro"]` / `["manual", "stripe"]` / Free の上限（O7・D48 (2)） |
 | `packages/domain/src/rules/plan.ts` | `resolvePlan` / `getEntitlements` / `isPlanAtLeast` | 行・現在時刻・全員 Pro の期間 → プラン。プラン → できること。プランが求めるプラン以上か |
 | `packages/db` | `user_subscriptions` テーブル・`user_plan_changes` テーブル、`user:set-plan` のコマンド、seed の bob を Pro | |
 | api | `UserSubscriptionRepository`・`plan-service.ts`・`GET /api/user/plan` | プラン・期限・できること・今日の新しい問題の使った数と上限 |
