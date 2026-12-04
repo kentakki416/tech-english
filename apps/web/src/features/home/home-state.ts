@@ -27,7 +27,7 @@ export type ResumableAttempt = {
 export const RESUMABLE_SCAN_LIMIT = 50
 
 /**
- * どの状態も行き先は同じにする。状態で行き先を変えると、学習パスの現在地のマスに置き換えるときに分岐が残るため
+ * 3 つの状態では行き先を変えない。状態で変えると、学習パスの現在地のマスに置き換えるときに分岐が残るため
  */
 const RECOMMENDED_PASSAGE_PATH = "/passages/random"
 
@@ -70,7 +70,18 @@ export const determineHomeState = ({
   return "studying"
 }
 
-export const resolveHomePrimaryAction = (state: HomeState): HomePrimaryAction => HOME_PRIMARY_ACTIONS[state]
+/**
+ * 挑戦中の問題があれば、状態にかかわらずその挑戦に戻す。期限のある始めた挑戦を置いて新しい問題を勧めると、次にやることが 2 つになるため
+ */
+export const resolveHomePrimaryAction = ({ resumable, state }: { resumable: ResumableAttempt | null, state: HomeState }): HomePrimaryAction => {
+  if (resumable === null) return HOME_PRIMARY_ACTIONS[state]
+  return {
+    caption: "解きかけの解答の画面に戻ります",
+    heading: "挑戦中の問題を仕上げましょう",
+    href: `/attempts/${resumable.attemptId}`,
+    label: "挑戦を続ける",
+  }
+}
 
 export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyGoalSummary | null => {
   if (!goal || goal.weekly_metric === null || goal.weekly_target === null || goal.weekly_progress === null) return null

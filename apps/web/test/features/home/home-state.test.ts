@@ -62,8 +62,24 @@ describe("resolveHomePrimaryAction", () => {
       ["first_time", "最初の 1 問から始めましょう", "最初の 1 問を解く"],
       ["studying", "今日の 1 問を解きましょう", "続きから"],
       ["finished_today", "今日の分は終わりました", "もう 1 問解く"],
-    ] as const)("%s は見出しと文言を状態ごとに変え、行き先はおすすめの 1 問にする", (state, heading, label) => {
-      expect(resolveHomePrimaryAction(state)).toEqual(expect.objectContaining({ heading, href: "/passages/random", label }))
+    ] as const)("挑戦中の問題が無ければ、%s は見出しと文言を状態ごとに変え、行き先はおすすめの 1 問にする", (state, heading, label) => {
+      expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label }))
+    })
+
+    it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻す", (state) => {
+      expect(resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Passage 2" }, state })).toEqual(expect.objectContaining({
+        heading: "挑戦中の問題を仕上げましょう",
+        href: "/attempts/42",
+        label: "挑戦を続ける",
+      }))
+    })
+  })
+
+  describe("異常系", () => {
+    it("期限の切れた挑戦は一覧の in_progress_attempt_id が null なので、戻さずにおすすめの 1 問にする", () => {
+      const resumable = findResumableAttempt([buildPassage(1, null)])
+
+      expect(resolveHomePrimaryAction({ resumable, state: "studying" })).toEqual(expect.objectContaining({ href: "/passages/random", label: "続きから" }))
     })
   })
 })

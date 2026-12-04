@@ -7,8 +7,8 @@ import { resolveHomePrimaryAction } from "@/features/home/home-state"
 const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {}) => render(
   <TodayPanel
     hasStudiedToday={false}
-    primaryAction={resolveHomePrimaryAction("studying")}
-    resumable={null}
+    primaryAction={resolveHomePrimaryAction({ resumable: null, state: "studying" })}
+    resumableTitle={null}
     streakDays={3}
     vocabularyDueCount={0}
     weeklyGoal={null}
@@ -28,7 +28,7 @@ const findRowValue = (term: string): HTMLElement => {
 describe("TodayPanel", () => {
   describe("正常系", () => {
     it("状態の見出しと、行き先が 1 つの主要ボタンを出す", () => {
-      renderPanel({ primaryAction: resolveHomePrimaryAction("studying") })
+      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
 
       expect(screen.getByRole("heading", { level: 2, name: "今日の 1 問を解きましょう" })).toBeTruthy()
       expect(screen.getByRole("link", { name: "続きから" }).getAttribute("href")).toBe("/passages/random")
@@ -72,12 +72,13 @@ describe("TodayPanel", () => {
       expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
     })
 
-    it("挑戦中の問題があれば、題と解答の画面に戻るリンクを出す", () => {
-      renderPanel({ resumable: { attemptId: 42, title: "Responding to events" } })
+    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、行には題だけを出す（同じ行き先のリンクを 2 つ置かない）", () => {
+      const resumable = { attemptId: 42, title: "Responding to events" }
+      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable, state: "studying" }), resumableTitle: resumable.title })
 
-      const value = findRowValue("挑戦中の問題")
-      expect(value.textContent).toContain("Responding to events")
-      expect(within(value).getByRole("link", { name: "再開する" }).getAttribute("href")).toBe("/attempts/42")
+      expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
+      expect(findRowValue("挑戦中の問題").textContent).toBe("Responding to events")
+      expect(screen.getAllByRole("link").filter(link => link.getAttribute("href") === "/attempts/42")).toHaveLength(1)
     })
   })
 
@@ -89,7 +90,7 @@ describe("TodayPanel", () => {
     })
 
     it("挑戦中の問題が無い（または一覧を取れなかった）ときは、その行を出さない", () => {
-      renderPanel({ resumable: null })
+      renderPanel({ resumableTitle: null })
 
       expect(screen.queryByText("挑戦中の問題", { selector: "dt" })).toBeNull()
     })

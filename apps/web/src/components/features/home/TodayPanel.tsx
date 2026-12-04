@@ -4,7 +4,7 @@ import { StreakIndicator } from "@/components/features/navigation/StreakIndicato
 import { ButtonLink } from "@/components/ui/Button"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
-import type { HomePrimaryAction, ResumableAttempt, WeeklyGoalSummary } from "@/features/home/home-state"
+import type { HomePrimaryAction, WeeklyGoalSummary } from "@/features/home/home-state"
 import { defineClassNames } from "@/libs/class-names"
 
 /**
@@ -22,7 +22,7 @@ type TodayPanelProps = {
   className?: string
   hasStudiedToday: boolean
   primaryAction: HomePrimaryAction
-  resumable: ResumableAttempt | null
+  resumableTitle: string | null
   streakDays: number
   vocabularyDueCount: number | null
   weeklyGoal: WeeklyGoalSummary | null
@@ -32,7 +32,7 @@ export function TodayPanel({
   className = "",
   hasStudiedToday,
   primaryAction,
-  resumable,
+  resumableTitle,
   streakDays,
   vocabularyDueCount,
   weeklyGoal,
@@ -78,16 +78,16 @@ export function TodayPanel({
           </div>
         )}
 
-        {resumable && (
+        {/**
+          * 挑戦に戻るのは主要ボタンなので、ここは何の続きかを示す題だけにし、同じ行き先のリンクを 2 つ置かない
+          */}
+        {resumableTitle !== null && (
           <div className={ROW_CLASS}>
             <dt className="text-fg-muted">挑戦中の問題</dt>
             {/**
               * 英文の題は長いので名前と同じ行に並べず、次の行の幅いっぱいに置いて題の切れる所を少なくする
               */}
-            <dd className="flex w-full min-w-0 items-center justify-between gap-2">
-              <span className="truncate font-reading text-fg">{resumable.title}</span>
-              <Link className={ROW_LINK_CLASS} href={`/attempts/${resumable.attemptId}`}>再開する</Link>
-            </dd>
+            <dd className="w-full min-w-0 truncate font-reading text-fg">{resumableTitle}</dd>
           </div>
         )}
       </dl>
