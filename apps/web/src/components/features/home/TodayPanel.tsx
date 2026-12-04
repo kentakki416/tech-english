@@ -22,7 +22,6 @@ type TodayPanelProps = {
   className?: string
   hasStudiedToday: boolean
   primaryAction: HomePrimaryAction
-  resumableTitle: string | null
   streakDays: number
   vocabularyDueCount: number | null
   weeklyGoal: WeeklyGoalSummary | null
@@ -32,7 +31,6 @@ export function TodayPanel({
   className = "",
   hasStudiedToday,
   primaryAction,
-  resumableTitle,
   streakDays,
   vocabularyDueCount,
   weeklyGoal,
@@ -81,13 +79,13 @@ export function TodayPanel({
         {/**
           * 挑戦に戻るのは主要ボタンなので、ここは何の続きかを示す題だけにし、同じ行き先のリンクを 2 つ置かない
           */}
-        {resumableTitle !== null && (
+        {primaryAction.resumingTitle !== null && (
           <div className={ROW_CLASS}>
             <dt className="text-fg-muted">挑戦中の問題</dt>
             {/**
               * 英文の題は長いので名前と同じ行に並べず、次の行の幅いっぱいに置いて題の切れる所を少なくする
               */}
-            <dd className="w-full min-w-0 truncate font-reading text-fg">{resumableTitle}</dd>
+            <dd className="w-full min-w-0 truncate font-reading text-fg">{primaryAction.resumingTitle}</dd>
           </div>
         )}
       </dl>

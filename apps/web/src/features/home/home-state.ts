@@ -7,6 +7,7 @@ export type HomePrimaryAction = {
   heading: string
   href: string
   label: string
+  resumingTitle: string | null
 }
 
 export type WeeklyGoalSummary = {
@@ -37,18 +38,21 @@ const HOME_PRIMARY_ACTIONS: Record<HomeState, HomePrimaryAction> = {
     heading: "今日の分は終わりました",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "もう 1 問解く",
+    resumingTitle: null,
   },
   first_time: {
     caption: "おすすめの 1 問を開きます",
     heading: "最初の 1 問から始めましょう",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "最初の 1 問を解く",
+    resumingTitle: null,
   },
   studying: {
     caption: "おすすめの 1 問を開きます",
     heading: "今日の 1 問を解きましょう",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "続きから",
+    resumingTitle: null,
   },
 }
 
@@ -80,6 +84,7 @@ export const resolveHomePrimaryAction = ({ resumable, state }: { resumable: Resu
     heading: "挑戦中の問題を仕上げましょう",
     href: `/attempts/${resumable.attemptId}`,
     label: "挑戦を続ける",
+    resumingTitle: resumable.title,
   }
 }
 

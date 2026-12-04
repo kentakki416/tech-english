@@ -8,7 +8,6 @@ const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {})
   <TodayPanel
     hasStudiedToday={false}
     primaryAction={resolveHomePrimaryAction({ resumable: null, state: "studying" })}
-    resumableTitle={null}
     streakDays={3}
     vocabularyDueCount={0}
     weeklyGoal={null}
@@ -73,8 +72,7 @@ describe("TodayPanel", () => {
     })
 
     it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、行には題だけを出す（同じ行き先のリンクを 2 つ置かない）", () => {
-      const resumable = { attemptId: 42, title: "Responding to events" }
-      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable, state: "studying" }), resumableTitle: resumable.title })
+      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Responding to events" }, state: "studying" }) })
 
       expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
       expect(findRowValue("挑戦中の問題").textContent).toBe("Responding to events")
@@ -90,7 +88,7 @@ describe("TodayPanel", () => {
     })
 
     it("挑戦中の問題が無い（または一覧を取れなかった）ときは、その行を出さない", () => {
-      renderPanel({ resumableTitle: null })
+      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
 
       expect(screen.queryByText("挑戦中の問題", { selector: "dt" })).toBeNull()
     })

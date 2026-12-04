@@ -36,7 +36,6 @@ export default async function HomePage() {
   const isTodayStudied = hasStudiedToday(stats.streak)
   const vocabularyDueCount = vocabularySummary?.due_count ?? null
   const state = determineHomeState({ attemptCount: stats.totals.attempt_count, hasStudiedToday: isTodayStudied, vocabularyDueCount })
-  const resumable = passagePage ? findResumableAttempt(passagePage.passages) : null
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
@@ -50,8 +49,7 @@ export default async function HomePage() {
       <TodayPanel
         className="lg:col-start-2 lg:row-start-1"
         hasStudiedToday={isTodayStudied}
-        primaryAction={resolveHomePrimaryAction({ resumable, state })}
-        resumableTitle={resumable?.title ?? null}
+        primaryAction={resolveHomePrimaryAction({ resumable: passagePage ? findResumableAttempt(passagePage.passages) : null, state })}
         streakDays={stats.streak.current}
         vocabularyDueCount={vocabularyDueCount}
         weeklyGoal={summarizeWeeklyGoal(stats.goal)}
