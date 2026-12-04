@@ -4,7 +4,9 @@ M1-13（step13）で作った `packages/character-3d` に、M1〜M2 で使う残
 
 小物は 3D の形で作り（本・汗・帽子・困った眉）、記号は step13 の仕組みで SVG の座標の線として重ねる（`?`・`z`・光の筋・紙吹雪・回る線・きらめき。文字を使わない）。表情は顔の部品を足して作る（得意の細い目・眠い閉じた目・わくわくの大きな目、横にずれた口・小さな o の口・波線の口）。web のコードは変えない（M1-15 が使う）。
 
-この設計書のポーズの値と小物の形はデザイナが決めたもの。コードは、M1-13 の実装（#184 の時点の `packages/character-3d`）にこの step の変更を足し、本物の workspace で流したもの（lint・typecheck 0 件、vitest 53 件）。#184 がマージまでに変わったら、この設計書の差分（ポーズ・表情・小物・記号・書き出し先）だけを写す。**step13 で書き出した `idle`・`jump`・`cheer` とジャンプのシートは、この step の後もバイト列が変わらない**（同じ sha256 になることを確かめた）。
+この設計書のポーズの値と小物の形はデザイナが決めたもの。コードは、M1-13 の実装（#184 の c7d03260 の `packages/character-3d`）にこの step の変更を足し、本物の workspace で流したもの（lint・typecheck 0 件、vitest 99 件）。#184 がマージまでに変わったら、この設計書の差分（ポーズ・表情・小物・記号・書き出し先・書き出しの記録）だけを写す。**step13 で書き出した `idle`・`jump` とジャンプのシートは、この step の後もバイト列が変わらない**（同じ sha256 になることを確かめた）。`cheer` は手の先の線を 3D の手の先に合わせて動かすので書き出し直す（#184 で出た指摘。[`cheer` の手の先の線](#cheer-の手の先の線)）。
+
+あわせて、書き出し直しを忘れたことを test で見つけられるよう、書き出したときのポーズの値と描くコードのハッシュを `export-manifest.json` に残して比べる（#184 の M の推奨。[書き出しの記録](#書き出しの記録export-manifestjson)）。
 
 ## 目次
 
@@ -15,6 +17,8 @@ M1-13（step13）で作った `packages/character-3d` に、M1〜M2 で使う残
   - [処理の流れ](#処理の流れ)
 - [ポーズの値](#ポーズの値)
 - [小物と記号](#小物と記号)
+- [`cheer` の手の先の線](#cheer-の手の先の線)
+- [書き出しの記録（export-manifest.json）](#書き出しの記録export-manifestjson)
 - [設計方針](#設計方針)
 - [対応内容](#対応内容)
 - [動作確認](#動作確認)
@@ -25,7 +29,7 @@ M1-13（step13）で作った `packages/character-3d` に、M1〜M2 で使う残
 
 ## 対象 package と書き出すファイル
 
-触るのは `packages/character-3d` と、`apps/web/public/characters/lumi/` に足す 16 のファイルだけ。
+触るのは `packages/character-3d` と、`apps/web/public/characters/lumi/` に足す 16 のファイルと書き出し直す `cheer` の 2 つだけ。
 
 | ファイル | 中身 | 上限（240 / 480） | 試しに流した値（240 / 480） |
 | --- | --- | --- | --- |
@@ -37,6 +41,8 @@ M1-13（step13）で作った `packages/character-3d` に、M1〜M2 で使う残
 | `lumi-proud-{240,480}.webp` | 腕を腰に・胸を張る・得意の細い目・あごを上げる・明るい明かりと光の筋・きらめき 2 つ | 12KB / 32KB | 11.6KB / 27.7KB |
 | `lumi-look-up-left-{240,480}.webp` | 体を左へ向けて見上げる（明かりは右のまま） | 12KB / 32KB | 10.1KB / 24.8KB |
 | `lumi-look-up-right-{240,480}.webp` | 体を右へ向けて見上げる（明かりは右のまま。体の後ろに少し隠れる） | 12KB / 32KB | 10.1KB / 25.0KB |
+| `lumi-cheer-{240,480}.webp`（書き出し直す） | 手の先の線を 3D の手の先に合わせて動かした `cheer` | 12KB / 32KB | 10.7KB / 25.9KB |
+| `packages/character-3d/export-manifest.json`（新規） | 書き出しの記録（ファイルごとの `input`・`output` のハッシュ） | ― | ― |
 
 - 枠・足の裏（y = 208）・透明・影を描かない、は step13 と同じ。不透明な一番下の行は、足を縮めない 6 つのポーズで 210〜211（`idle` は 211）。`look-up-left` と `celebrate` は体を回す・傾けるので 214
 - `celebrate` だけ上限を 14KB / 38KB にする（紙吹雪と帽子で細かい画素が増える。[未決 1](#未決事項)）
@@ -95,6 +101,7 @@ flowchart TD
 5. `pose.props` に入っている 3D の小物（本・汗・帽子・困った眉）だけを表示する
 6. 描いた絵を 2D の canvas に写し、`pose.props` のうち記号のもの（`LUMI_SYMBOLS` にあるもの）を SVG の座標で重ねる（step13 の `drawSymbols` のまま）
 7. WebP にして書き、上限を超えたら終了コード 1 で止める（`celebrate` は 14KB）
+8. 書いたファイルごとに、ポーズの値・記号・描くコードのハッシュ（`input`）とファイルのハッシュ（`output`）を `export-manifest.json` に書く（`--only` で書かなかったファイルの行は残す）
 
 ## ポーズの値
 
@@ -137,6 +144,27 @@ flowchart TD
 | `confetti` | 記号。`lumi-celebrate.svg` の紙吹雪（黄緑・藤色・白）ときらめき | 同上 |
 | `cheer-lines` | 記号（step13） | 同上 |
 
+## `cheer` の手の先の線
+
+step13 は `cheer` の手の先の線を SVG の座標のまま重ねたので、3D の手の先（SVG より低く内側。腕の長さと角度が SVG と違うため）から上に離れて見えた（#184 の指摘）。線の形（3 本を扇に開く・長さ・太さ・色）は SVG のまま、3D の手の先（左 (63, 147)・右 (179, 149)。240 四方の座標）から腕の向きに沿って外へ出るように動かした。頭の輪郭から 5px 以上離し、提灯にもかからない。
+
+![cheer の手の先の線（左：SVG の座標のまま、右：手の先に合わせた）](../../../relaunch/design/prototypes/3d/screenshots/character-3d/m1-14-cheer-lines.png)
+
+M1-13 の PR では直さず、この step で直す。M1-13 は相互レビュー中で、`cheer` を web で使うのは M1-15（この step の後）なので、M1-13 の範囲と確認をやり直さずに済む。
+
+## 書き出しの記録（export-manifest.json）
+
+step13 の test は、コマの表と大きさしか見ないので、ポーズの値や描くコードを変えて書き出し直すのを忘れても通る（#184 の「直さなかったこと」）。この step で、書き出しのたびに次の記録を残し、test で今のコードと比べる。
+
+| 記録 | 中身 | test が落ちるとき |
+| --- | --- | --- |
+| `input` | 書き出し先ごとに、そのポーズの値（`LUMI_POSES[pose]`）・重ねる記号・大きさと、描くコード（`RENDER_SOURCE_FILES` のソースの本文、品質、`three` と `playwright` の版）のハッシュ。ジャンプのシートは 15 コマの形（`resolveJumpFrameState` の結果）のハッシュ | ポーズの値・記号・描くコードを変えたのに、そのファイルを書き出し直していない |
+| `output` | 書き出したファイルの sha256 | 書き出したファイルを手で書き換えた、別のファイルで上書きした |
+
+- ポーズの値だけを変えたときは、そのポーズの `input` だけが変わるので、`--only` でそのポーズだけを書き出せばよい
+- 描くコード（`src/model/`・`src/page/`・`camera.ts`・`frame.ts`）を変えたときは、全部の `input` が変わるので全部を書き出し直す。コメントだけの変更でも同じ（絵は同じバイト列になり、`input` だけが変わる）。手間はあるが、コードの意味が変わったかを機械で見分けられないので、こちらを取る
+- 記録は package の中（`packages/character-3d/export-manifest.json`）に置き、`apps/web/public/` には置かない（アプリに配らない）
+
 ## 設計方針
 
 - **小物は 3D、記号は SVG の座標の線**：ロードマップの「小物は 3D の形、記号（z・?）は線の形（文字を使わない）」のとおり。本・汗・帽子は光と陰が付くと 3D の絵になじむ。`?`・`z`・光の筋のような記号は平らな方が読みやすく、SVG の `d` をそのまま使えば 48px 以下の SVG と同じ形・同じ位置になる
@@ -144,7 +172,8 @@ flowchart TD
 - **腕は 1 つの楕円のまま長さだけ変える**：あごや頭に手を当てるポーズは、肘の関節を足さずに `armReach` で腕を長くした。肘を足すとモデルの骨組みが変わり、step13 の書き出しも変わるため。小さい表示では腕の長さより手の位置が読めることを優先した（[未決 2](#未決事項)）
 - **見上げる 2 枚は体の向きだけを変える**：左右反転で作ると明かりが左に移り、別のキャラクターに見える（`character.md`）。`poses.test.ts` で、向き以外の値が同じことを確かめる
 - **足の位置を `idle` と同じにする**：足を縮めるポーズ（`jump`・`celebrate`）以外は、`tuck` と `bodyRoll` を 0 にする（ロードマップの完了条件）。`poses.test.ts` で確かめる
-- **step13 の出力を変えない**：`idle`・`jump`・`cheer` とシートの値には触らない。`lumi.ts` の変更は、新しいキーが `BASE` の値のときに今までと同じ絵になるように足す（デザイナが sha256 の一致を確かめた）。PR の差分に step13 のファイルが出たら、何かを変えてしまっている
+- **step13 の出力を `cheer` のほかは変えない**：`idle`・`jump` とシートの値には触らない。`lumi.ts` の変更は、新しいキーが `BASE` の値のときに今までと同じ絵になるように足す（デザイナが sha256 の一致を確かめた）。PR の差分に `cheer` 以外の step13 のファイルが出たら、何かを変えてしまっている
+- **書き出し直し忘れを test で止める**：上の「書き出しの記録」。ポーズの値だけでなく描くコードも記録に入れるのは、`lumi.ts` や `materials.ts` を直して書き出し直さないことも同じく起きるため
 - **上限はポーズごとに 1 つの規則で**：紙吹雪のあるポーズ（今は `celebrate` だけ）を 14KB / 38KB、ほかを 12KB / 32KB にする。ポーズ名で例外を書かず、`props` に `confetti` があるかで決める
 
 ## 対応内容
@@ -263,7 +292,7 @@ export const forTesting = {
 
 ### `packages/character-3d/src/symbols.ts`（全文を置き換える）
 
-`cheer-lines` は step13 のまま。足すのは `confetti`・`question`・`spin-lines`・`stars`・`streaks`・`zzz`。円は `Path2D` に渡せるよう、SVG の `<circle>` を弧 2 つの `d` に直した。
+`cheer-lines` は 3D の手の先に合わせて動かした（上の「`cheer` の手の先の線」）。足すのは `confetti`・`question`・`spin-lines`・`stars`・`streaks`・`zzz`。円は `Path2D` に渡せるよう、SVG の `<circle>` を弧 2 つの `d` に直した。
 
 ```typescript
 import type { LumiProp } from "./poses"
@@ -277,16 +306,17 @@ type SymbolPath = {
 }
 
 /**
- * 座標は SVG と同じ 240 四方。SVG を直したときに `d` をそのまま写せるよう、3D の形にせず SVG の線の形で持つ
+ * 座標は SVG と同じ 240 四方。SVG を直したときに `d` をそのまま写せるよう、3D の形にせず SVG の線の形で持つ。
+ * `cheer-lines` だけは 3D の手の先（SVG より低く内側）から出るように SVG から動かした
  */
 export const LUMI_SYMBOLS: Partial<Record<LumiProp, readonly SymbolPath[]>> = {
   "cheer-lines": [
-    { d: "M34 124 l-9 -2", stroke: "#e3f887", width: 3 },
-    { d: "M38 112 l-7 -7", stroke: "#e3f887", width: 3 },
-    { d: "M48 104 l-2 -9", stroke: "#e3f887", width: 3 },
-    { d: "M206 120 l9 -2", stroke: "#e3f887", width: 3 },
-    { d: "M202 108 l7 -7", stroke: "#e3f887", width: 3 },
-    { d: "M192 100 l2 -9", stroke: "#e3f887", width: 3 },
+    { d: "M52 144 l-10 -3", stroke: "#e3f887", width: 3 },
+    { d: "M55 140 l-7 -7", stroke: "#e3f887", width: 3 },
+    { d: "M59 137 l-3 -9", stroke: "#e3f887", width: 3 },
+    { d: "M190 146 l10 -3", stroke: "#e3f887", width: 3 },
+    { d: "M187 142 l7 -7", stroke: "#e3f887", width: 3 },
+    { d: "M183 139 l3 -9", stroke: "#e3f887", width: 3 },
   ],
   "confetti": [
     { d: "M30 70 l7 -5", stroke: "#cbe954", width: 4 },
@@ -935,18 +965,233 @@ describe("buildExportTargets", () => {
     expect(() => buildExportTargets(["idle", "idel"])).toThrow("idel")
   })
 
-  it("240px の静止画は 12KB（紙吹雪のある celebrate は 14KB）、シートは 130KB を上限にする", () => {
+  it("240px の静止画は 12KB（紙吹雪のある celebrate は 14KB）、480px は 32KB、シートは 130KB を上限にする", () => {
     const targets = buildExportTargets()
     expect(targets.find((target) => target.file === "lumi-idle-240.webp")?.maxBytes).toBe(12 * 1024)
+    expect(targets.find((target) => target.file === "lumi-idle-480.webp")?.maxBytes).toBe(32 * 1024)
     expect(targets.find((target) => target.file === "lumi-celebrate-240.webp")?.maxBytes).toBe(14 * 1024)
     expect(targets.find((target) => target.file === "motion/lumi-jump-sheet.webp")?.maxBytes).toBe(130 * 1024)
   })
 })
 ```
 
-### `apps/web/public/characters/lumi/`（書き出したファイル）
+### `packages/character-3d/src/export-manifest.ts`（新規）
 
-`pnpm --filter @repo/character-3d export -- --only read,think,sleepy,oops,celebrate,proud,look-up-left,look-up-right` で 16 枚を作ってコミットする。全部を書き出し直してもよいが、step13 のファイルに差分が出ないこと（出たら直す）。
+```typescript
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
+import path from "node:path"
+
+import { buildJumpFrames, resolveJumpFrameState } from "./jump-frames"
+import { LUMI_POSES } from "./poses"
+import { LUMI_SYMBOLS } from "./symbols"
+import { type ExportTarget, WEBP_QUALITY } from "./targets"
+
+/**
+ * 絵を変えうるコード。ポーズの値とコマの値は、書き出し先ごとの値として別に入れる
+ */
+const RENDER_SOURCE_FILES = [
+  "camera.ts",
+  "frame.ts",
+  "model/expressions.ts",
+  "model/lumi.ts",
+  "model/materials.ts",
+  "model/palette.ts",
+  "model/props.ts",
+  "page/draw-symbols.ts",
+  "page/export-page.ts",
+  "page/stage.ts",
+] as const
+
+const PINNED_PACKAGES = ["playwright", "three"] as const
+
+export const EXPORT_MANIFEST_FILE = "export-manifest.json"
+
+export type ExportManifest = Record<string, { input: string, output: string }>
+
+export const hashBytes = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex")
+
+export const buildRenderDigest = (packageDir: string) => {
+  const sources = RENDER_SOURCE_FILES.map((file) => readFileSync(path.join(packageDir, "src", file), "utf8"))
+  const pkg = JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8")) as { devDependencies: Record<string, string> }
+  const versions = PINNED_PACKAGES.map((name) => `${name}@${pkg.devDependencies[name]}`)
+  return hashBytes(JSON.stringify({ quality: WEBP_QUALITY, sources, versions }))
+}
+
+export const buildInputDigest = (target: ExportTarget, renderDigest: string) => {
+  if (target.kind === "still") {
+    const pose = LUMI_POSES[target.pose]
+    const symbols = pose.props.map((prop) => LUMI_SYMBOLS[prop] ?? null)
+    return hashBytes(JSON.stringify({ pose, renderDigest, sizePx: target.sizePx, symbols }))
+  }
+  const frames = buildJumpFrames().map(resolveJumpFrameState)
+  return hashBytes(JSON.stringify({ framePx: target.framePx, frames, renderDigest }))
+}
+```
+
+### `packages/character-3d/scripts/export.ts`（全文を置き換える）
+
+M1-13 からの差分は、`export-manifest.json` を読んで、書き出したファイルの行を書き換えて書き戻すこと。
+
+```typescript
+/* eslint-disable no-console */
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import path from "node:path"
+import { parseArgs } from "node:util"
+
+import { chromium, type Page } from "playwright"
+
+import { buildInputDigest, buildRenderDigest, EXPORT_MANIFEST_FILE, type ExportManifest, hashBytes } from "../src/export-manifest"
+import { buildJumpTable } from "../src/jump-table"
+import type { EncodedImage } from "../src/page/export-page"
+import { buildExportTargets, type ExportTarget, JUMP_TABLE_FILE, LUMI_OUTPUT_DIR, WEBP_QUALITY } from "../src/targets"
+
+import { buildHtml, bundlePage } from "./bundle-page"
+
+/**
+ * GPU で描くと機械やドライバで画素が変わり、書き出すたびにファイルが変わるので、ソフトウェア描画に固定する
+ */
+const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+
+const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
+const packageDir = path.resolve(__dirname, "..")
+const manifestPath = path.join(packageDir, EXPORT_MANIFEST_FILE)
+
+/**
+ * `--only` で一部だけを書き出したときも、ほかのファイルの行を残す
+ */
+const readManifest = async (): Promise<ExportManifest> => readFile(manifestPath, "utf8").then((text) => JSON.parse(text) as ExportManifest, () => ({}))
+
+const writeManifest = async (manifest: ExportManifest) => {
+  const sorted = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b)))
+  await writeFile(manifestPath, `${JSON.stringify(sorted, null, 2)}\n`)
+}
+
+/**
+ * 知らないオプション・値の無い `--only` は止める。打ち間違いのまま全部を書き出さないように
+ */
+const parseOnlyOption = (args: string[]) => {
+  /**
+   * `pnpm --filter … export -- --only …` では pnpm が `--` もそのまま渡す
+   */
+  const { values } = parseArgs({ args: args.filter((arg) => arg !== "--"), options: { only: { multiple: true, type: "string" } }, strict: true })
+  if (values.only === undefined) return []
+  const names = values.only.flatMap((value) => value.split(",")).filter(Boolean)
+  if (names.length === 0) throw new Error("--only に書き出す名前が無い")
+  return names
+}
+
+const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedImage> => {
+  if (target.kind === "still") {
+    return page.evaluate(async ([pose, sizePx, quality]) => window.lumiExporter.exportStill(pose, sizePx, quality), [target.pose, target.sizePx, WEBP_QUALITY] as const)
+  }
+  return page.evaluate(async ([framePx, quality]) => window.lumiExporter.exportJumpSheet(framePx, quality), [target.framePx, WEBP_QUALITY] as const)
+}
+
+const main = async () => {
+  const targets = buildExportTargets(parseOnlyOption(process.argv.slice(2)))
+  const html = buildHtml(await bundlePage("export-page"))
+  const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
+  const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
+  const manifest = await readManifest()
+  const renderDigest = buildRenderDigest(packageDir)
+  try {
+    const page = await browser.newPage({ deviceScaleFactor: 1 })
+    /**
+     * three はシェーダーのコンパイルの失敗を例外にせず console.error に出して部品を描かないだけなので、console の error も失敗として扱う
+     */
+    const pageErrors: string[] = []
+    page.on("pageerror", (error) => pageErrors.push(String(error)))
+    page.on("console", (message) => {
+      if (message.type() === "error") pageErrors.push(message.text())
+    })
+    const assertNoPageErrors = () => {
+      if (pageErrors.length > 0) throw new Error(`書き出しのページでエラーが出た: ${pageErrors.join("\n")}`)
+    }
+    await page.setContent(html)
+    assertNoPageErrors()
+    const rendererName = await page.evaluate(() => window.lumiExporter.readRendererName())
+    if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
+    await mkdir(path.join(outputDir, "motion"), { recursive: true })
+    for (const target of targets) {
+      const { base64, opaqueBottomPx } = await renderTarget(page, target)
+      assertNoPageErrors()
+      const buffer = Buffer.from(base64, "base64")
+      await writeFile(path.join(outputDir, target.file), buffer)
+      const output = hashBytes(buffer)
+      manifest[target.file] = { input: buildInputDigest(target, renderDigest), output }
+      results.push({ bytes: buffer.length, file: target.file, maxBytes: target.maxBytes, opaqueBottomPx, sha256: output.slice(0, 12) })
+    }
+    await writeManifest(manifest)
+    if (targets.some((target) => target.kind === "jump-sheet")) {
+      await writeFile(path.join(outputDir, JUMP_TABLE_FILE), `${JSON.stringify(buildJumpTable(), null, 2)}\n`)
+    }
+  } finally {
+    await browser.close()
+  }
+  console.table(results.map((r) => ({ bottom: r.opaqueBottomPx, file: r.file, kb: (r.bytes / 1024).toFixed(1), max: (r.maxBytes / 1024).toFixed(0), sha256: r.sha256 })))
+  const over = results.filter((r) => r.bytes > r.maxBytes)
+  if (over.length > 0) throw new Error(`大きさの上限を超えた: ${over.map((r) => r.file).join(", ")}`)
+}
+
+main().catch((error: unknown) => {
+  console.error(error)
+  process.exit(1)
+})
+```
+
+### `packages/character-3d/test/export-manifest.test.ts`（新規）
+
+```typescript
+import { readFileSync } from "node:fs"
+import path from "node:path"
+
+import { buildInputDigest, buildRenderDigest, EXPORT_MANIFEST_FILE, type ExportManifest, hashBytes } from "../src/export-manifest"
+import { buildExportTargets, LUMI_OUTPUT_DIR } from "../src/targets"
+
+const packageDir = path.resolve(__dirname, "..")
+const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
+const manifest = JSON.parse(readFileSync(path.join(packageDir, EXPORT_MANIFEST_FILE), "utf8")) as ExportManifest
+const renderDigest = buildRenderDigest(packageDir)
+
+describe("書き出しの記録（export-manifest.json）", () => {
+  it.each(buildExportTargets())("$file を今のポーズの値と描くコードで書き出してある（変えたら書き出し直す）", (target) => {
+    expect(manifest[target.file]?.input).toBe(buildInputDigest(target, renderDigest))
+  })
+
+  it.each(buildExportTargets())("$file は書き出したときのまま（手で書き換えていない）", (target) => {
+    expect(hashBytes(readFileSync(path.join(outputDir, target.file)))).toBe(manifest[target.file]?.output)
+  })
+})
+```
+
+### `packages/character-3d/README.md`（全文を置き換える）
+
+````markdown
+# @repo/character-3d
+
+ルミ（キャラクター）の 3D のモデルと、それを透明の WebP に書き出す道具。アプリからは読まない（`apps/web` は書き出したファイルを `public/` から読むだけで、Three.js を同梱しない）。
+
+## 使い方
+
+```bash
+pnpm --filter @repo/character-3d install-browser   # 初回だけ。Playwright の Chromium を入れる
+pnpm --filter @repo/character-3d export            # 全部を apps/web/public/characters/lumi/ に書き出す
+pnpm --filter @repo/character-3d export -- --only idle,jump-sheet   # 一部だけ
+pnpm --filter @repo/character-3d preview           # http://127.0.0.1:3990/ でモデルを回して見る
+```
+
+- 書き出しは手で流し、書き出したファイルをコミットする。`build` の script は持たない（turbo の `build`・`test` で書き出しが走らない）
+- 描画は SwiftShader（ソフトウェア）に固定する。GPU の違いで画素が変わらず、同じ機械で 2 回流すと同じバイト列になる。別の機械では少し変わることがあるので、PR では変えたポーズだけを `--only` で書き出す
+- ポーズの値を変えたら、変えたポーズを書き出し直し、`pnpm --filter @repo/character-3d test` で大きさの上限とコマの表を確かめる。ジャンプのシートは `idle` と `jump` から描くので、どちらかを変えたら `jump-sheet` も書き出す（`--only jump,jump-sheet`）
+- 見本のページのポートは `CHARACTER_3D_PREVIEW_PORT` で変える（worktree ごとに別の値にする）。見本のページは GPU で描いてよく、出力を作らない
+- 書き出すと `export-manifest.json` に、書き出したときのポーズの値と描くコードのハッシュ（`input`）と、ファイルのハッシュ（`output`）が残る。test は今のコードと比べ、書き出し直しを忘れたファイルと手で書き換えたファイルで落ちる。描くコード（`src/model/`・`src/page/` など）を変えたときは、コメントだけでも全部を書き出し直す（絵は同じバイト列になり、`input` だけが変わる）
+- 48px 以下で使う SVG（`apps/web/public/characters/lumi/*.svg`）は手で描いたもので、この道具は書かない。モデルの形や色を変えたら SVG も合わせて直す
+````
+
+### `apps/web/public/characters/lumi/` と `export-manifest.json`（書き出したファイル）
+
+記録はこの step で初めて作るので、**全部を書き出す**（`pnpm --filter @repo/character-3d export`）。`idle`・`jump`・シート・コマの表に差分が出ないこと（出たら直す）。`cheer` の 2 枚と、8 つのポーズの 16 枚と、`export-manifest.json` をコミットする。
 
 ## 動作確認
 
@@ -955,7 +1200,8 @@ describe("buildExportTargets", () => {
 | 単体テスト | `pnpm --filter @repo/character-3d test`。小物が 3D か記号のどちらかで描けること、足の位置が `idle` と同じ（縮めるポーズを除く）、見上げる 2 枚は向きだけが逆、眠いときだけ明かりが暗い、書き出し先の 23 件、上限（`celebrate` は 14KB）、コミットしたファイルが上限以内 |
 | 型と lint | `pnpm --filter @repo/character-3d typecheck`・`lint`（デザイナの試しでは 0 件） |
 | 書き出し | 2 回流して `git status` に差が出ない。表の `bottom` が、足を縮めない 6 つのポーズで 210〜211（`look-up-left` は体を回すので 214） |
-| step13 の出力 | `git diff --stat main -- apps/web/public/characters/lumi/lumi-idle-* lumi-jump-* lumi-cheer-* motion/` が空 |
+| step13 の出力 | `git diff --stat main -- apps/web/public/characters/lumi/lumi-idle-* lumi-jump-* motion/` が空（`cheer` だけが変わる） |
+| 書き出しの記録 | どれか 1 つのポーズの値を変えて test を流すと、そのポーズの 2 つの「書き出してある」だけが落ちる（デザイナが `oops` で確かめた）。戻すと通る |
 | 見た目 | 下の [PR に載せるもの](#pr-に載せるもの) の比較の画像で、デザイナとディレクタが「同じキャラクターに見える」「表情が読める」を確かめる。見本のページ（`preview`）でポーズを選び、「回す」で 1 周させ、小物が体に埋まっていないか見る |
 
 テストの抜粋（全文は対応内容）：
@@ -980,7 +1226,8 @@ it("見上げる 2 枚は体の向きだけが逆で、左右を反転しない"
 - 各ポーズを今の SVG と並べた比較の画像（暗い地・黄緑の地・紙の地 × 64 / 96 / 160px）を PR に載せ、デザイナとディレクタが「同じキャラクターに見える」「表情が読める」を確かめる（ロードマップ）
 - 足の位置が `idle` と同じ（足を縮めるポーズを除く。`poses.test.ts` と書き出しの表の `bottom`）
 - 240px の静止画が 1 枚 12KB 以下（`celebrate` は [未決 1](#未決事項) の決定に従う）
-- step13 の出力（`idle`・`jump`・`cheer`・シート・コマの表）に差分が無い
+- step13 の出力（`idle`・`jump`・シート・コマの表）に差分が無い。`cheer` は手の先の線を動かした絵になる
+- 書き出し直しを忘れたファイルと手で書き換えたファイルで、`export-manifest.test.ts` が落ちる
 - web のコードと `apps/web/package.json` に差分が無い
 
 ## PR に載せるもの
@@ -992,14 +1239,15 @@ it("見上げる 2 枚は体の向きだけが逆で、左右を反転しない"
 | SVG と並べた比較の画像 | 8 つのポーズ × 暗い地（`#161728`）・黄緑の地（`#cbe954`）・紙の地（`#f4ebdc`）× 64 / 96 / 160px。左に SVG（`prototypes/character/` か `apps/web/public/characters/lumi/` にあるもの。見上げる 2 枚は SVG が無いので空ける）、右に 480px の WebP を縮めたもの。[参考モック](#参考モック) の画像と同じ形 |
 | 書き出しの表 | `export` の出力（ファイル・大きさ・上限・`bottom`・sha256）を 2 回分 |
 | 見本のページの画面録画 | `preview` でポーズを順に選び、「回す」で 1 周させる（小物が体に埋まらないこと、帽子と本が回しても破綻しないこと） |
-| step13 の出力に差が無いこと | `git diff --stat` の結果 |
+| step13 の出力に差が無いこと | `git diff --stat` の結果（`cheer` の 2 枚だけが変わる） |
+| `cheer` の手の先の線 | 動かす前と後を 2 倍で並べた画像（[`cheer` の手の先の線](#cheer-の手の先の線) と同じ形） |
 
 ## 未決事項
 
 | # | 問い | 推奨 | 決める人 |
 | --- | --- | --- | --- |
 | 1 | `celebrate` の 240px の上限を 14KB にしてよいか（ロードマップは全ポーズ 12KB）。紙吹雪・帽子・回る線で 12.8KB になる。品質 0.75 なら 11.7KB に収まるが、全ポーズの品質を下げることになる | 14KB にする（紙吹雪のあるポーズだけ）。重さの差は 1 枚 1〜2KB で、結果画面に 1 枚出すだけ。紙吹雪を減らすと「動きを減らす設定でも祝って見せる」（`character.md`）が弱まる | ディレクタ |
-| 2 | `think`・`oops` の手の位置は、腕を長くして届かせた。64px では手が読みにくい | このまま進め、PR の比較の画像でディレクタが読めないと判断したら、肘の関節（腕を上腕と前腕の 2 つにする）を別の step で足す。そのときは step13 の出力も変わるので、全ポーズを書き出し直す | デザイナ・ディレクタ |
+| 2 | `think`・`oops` の手の位置は、腕を長くして届かせた。64px では手が読みにくい | このまま進め、PR の比較の画像でディレクタが読めないと判断したら、肘の関節（腕を上腕と前腕の 2 つにする）を別の step で足す。そのときは描くコードが変わるので、全ポーズを書き出し直す（`export-manifest.json` の記録で漏れが分かる） | デザイナ・ディレクタ |
 | 3 | `character.md` で P0 の `wave`（手を振る。ホームでその日はじめて開いたとき・サインイン）が、ロードマップの M1-14 の一覧に無い | M1-14 には入れない。使う画面（ホームの「その日はじめて」・サインイン）の step で、そのポーズだけを足す（`--only wave`） | ディレクタ |
 
 ## 次の step での利用

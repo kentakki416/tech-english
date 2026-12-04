@@ -4,7 +4,7 @@
 
 web のコードは変えない。使うのは step5（M2-5。報酬のマスの閉じた籠と開いた籠）と step6（M2-6。開くコマ送り）。M1-14（ルミのポーズ）とは同時に進められるよう、M1-14 が触るファイル（`poses.ts`・`symbols.ts`・`targets.ts`・`model/palette.ts`・`model/lumi.ts`）を触らず、蛍籠のものは `src/lantern/` に分けた。
 
-この設計書のコードは、M1-13 の実装（#184 の時点の `packages/character-3d`）にこの step の変更を足し、本物の workspace で流したもの（lint・typecheck 0 件、vitest 46 件。ルミの出力のバイト列が変わらないことを sha256 で確かめた）。#184 がマージまでに変わったら、この設計書の差分（蛍籠の部分）だけを写す。モデルと動きの値はデザイナが決めた値で、試作から変えた値は [試作から変えた値](#試作から変えた値) に理由と画像を残した。
+この設計書のコードは、M1-13 の実装（#184 の時点の `packages/character-3d`）にこの step の変更を足し、本物の workspace で流したもの（lint・typecheck 0 件、vitest 46 件。ルミの出力のバイト列が変わらないことを sha256 で確かめた。#184 の c7d03260〈`--only` を `parseArgs` で読む・書き出しのページの error で止める〉の上）。#184 がマージまでに変わったら、この設計書の差分（蛍籠の部分）だけを写す。モデルと動きの値はデザイナが決めた値で、試作から変えた値は [試作から変えた値](#試作から変えた値) に理由と画像を残した。
 
 ## 目次
 
@@ -63,7 +63,7 @@ web の画面は変えないので `docs/mocks/` のモックは無い。見た�
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
 | M1-13（design-foundation step13） | `packages/character-3d`（`createStage`・`createExportCamera`・`createSoftMaterial`・`createRadialTexture`・`easing.ts`・書き出しと見本のスクリプト） | 必須。step13 のマージの後に main から切る |
-| M1-14（design-foundation step14） | ― | 触るファイルが重ならないので同時に進めてよい（`easing.ts`・`export-page.ts`・`export.ts`・`preview-page.ts`・`preview.ts` は M1-14 が触らない） |
+| M1-14（design-foundation step14） | ― | 同時に進めてよい。ぶつかるのは `scripts/export.ts`（M1-14 は書き出しの記録 `export-manifest.json` を足す）だけ。M1-14 が先にマージされたら、(1) `export.ts` は両方の差分を足す、(2) M1-14 の記録は `page/export-page.ts` を「描くコード」に入れているので、この step の変更でルミの全部の `input` が変わる。全部を書き出し直して記録を更新する（ルミの絵は同じバイト列になる）。蛍籠のファイルは記録に入れない（入れるなら別の step） |
 
 ## 処理フロー
 
@@ -175,7 +175,7 @@ sequenceDiagram
 
 ## 設計方針
 
-- **蛍籠のものは `src/lantern/` に分ける**：M1-14 が全文を置き換える `targets.ts`・`poses.ts`・`model/palette.ts` を触らず、書き出し先・コマの表・モデルを別のファイルに置く。触る共有のファイルは `easing.ts`・`export-page.ts`・`export.ts`・`preview-page.ts`・`preview.ts` だけで、どれも M1-14 は触らない。M1-14 と同時に進めても、ぶつかるのは `pnpm-lock.yaml` ぐらい（依存を足さないのでぶつからない見込み）
+- **蛍籠のものは `src/lantern/` に分ける**：M1-14 が全文を置き換える `targets.ts`・`poses.ts`・`model/palette.ts` を触らず、書き出し先・コマの表・モデルを別のファイルに置く。触る共有のファイルは `easing.ts`・`export-page.ts`・`export.ts`・`preview-page.ts`・`preview.ts` だけで、M1-14 も触るのは `export.ts` だけ。M1-14 と同時に進めても、ぶつかるのは `scripts/export.ts` の書き出しの記録の所だけ（上の「依存」）
 - **同じ舞台・同じ描き方**：籠も step13 の `createStage`（環境・光）と `createExportCamera`（原点を枠の決まった高さに置く正射影）で描き、SwiftShader・`toBlob`・WebP 0.8 で書き出す。決定的に書き出せる仕組みは step13 のまま
 - **ルミと籠は描くときに片方を隠す**：同じ scene に置き、`showOnly` で `visible` を切り替える。ルミの出力のバイト列が step13 から変わらないことを、sha256 で確かめた
 - **形は時刻の純関数**：`resolveLanternState(e)` は Three.js に依存しない純関数で、開き始めからの時刻 `e` から籠の形（屋根の位置・骨の角度・光の玉・光の柱など）を返す。モデルはこの形を当てるだけ。テストで時刻の決まり（ため・屋根・骨・光の玉・最後の形）を確かめる
@@ -721,6 +721,7 @@ M1-13 からの差分は、`buildLanternTargets` の書き出し先を足し、`
 import { createHash } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { parseArgs } from "node:util"
 
 import { chromium, type Page } from "playwright"
 
@@ -739,9 +740,18 @@ const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable
 const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
 const lanternOutputDir = path.resolve(__dirname, "../../..", LANTERN_OUTPUT_DIR)
 
-const parseOnlyOption = (argv: string[]) => {
-  const index = argv.indexOf("--only")
-  return index < 0 ? [] : (argv[index + 1] ?? "").split(",").filter(Boolean)
+/**
+ * 知らないオプション・値の無い `--only` は止める。打ち間違いのまま全部を書き出さないように
+ */
+const parseOnlyOption = (args: string[]) => {
+  /**
+   * `pnpm --filter … export -- --only …` では pnpm が `--` もそのまま渡す
+   */
+  const { values } = parseArgs({ args: args.filter((arg) => arg !== "--"), options: { only: { multiple: true, type: "string" } }, strict: true })
+  if (values.only === undefined) return []
+  const names = values.only.flatMap((value) => value.split(",")).filter(Boolean)
+  if (names.length === 0) throw new Error("--only に書き出す名前が無い")
+  return names
 }
 
 const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedImage> => {
@@ -759,7 +769,7 @@ const renderLanternTarget = async (page: Page, target: LanternTarget): Promise<E
 }
 
 const main = async () => {
-  const only = parseOnlyOption(process.argv)
+  const only = parseOnlyOption(process.argv.slice(2))
   const lumiOnly = only.filter((name) => name !== LANTERN_ONLY_KEY)
   /**
    * `--only` が蛍籠だけのときは、ルミを書き出さない（空の一覧はルミの全部を意味するため）
@@ -771,13 +781,25 @@ const main = async () => {
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 })
-    page.on("pageerror", (error) => console.error(error))
+    /**
+     * three はシェーダーのコンパイルの失敗を例外にせず console.error に出して部品を描かないだけなので、console の error も失敗として扱う
+     */
+    const pageErrors: string[] = []
+    page.on("pageerror", (error) => pageErrors.push(String(error)))
+    page.on("console", (message) => {
+      if (message.type() === "error") pageErrors.push(message.text())
+    })
+    const assertNoPageErrors = () => {
+      if (pageErrors.length > 0) throw new Error(`書き出しのページでエラーが出た: ${pageErrors.join("\n")}`)
+    }
     await page.setContent(html)
+    assertNoPageErrors()
     const rendererName = await page.evaluate(() => window.lumiExporter.readRendererName())
     if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
     await mkdir(path.join(outputDir, "motion"), { recursive: true })
     for (const target of targets) {
       const { base64, opaqueBottomPx } = await renderTarget(page, target)
+      assertNoPageErrors()
       const buffer = Buffer.from(base64, "base64")
       await writeFile(path.join(outputDir, target.file), buffer)
       results.push({ bytes: buffer.length, file: target.file, maxBytes: target.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
@@ -788,6 +810,7 @@ const main = async () => {
     if (lanternTargets.length > 0) await mkdir(lanternOutputDir, { recursive: true })
     for (const target of lanternTargets) {
       const { base64, opaqueBottomPx } = await renderLanternTarget(page, target)
+      assertNoPageErrors()
       const buffer = Buffer.from(base64, "base64")
       await writeFile(path.join(lanternOutputDir, target.file), buffer)
       results.push({ bytes: buffer.length, file: target.file, maxBytes: target.maxBytes, opaqueBottomPx, sha256: createHash("sha256").update(buffer).digest("hex").slice(0, 12) })
@@ -895,7 +918,7 @@ pnpm --filter @repo/character-3d preview           # http://127.0.0.1:3990/ で�
 
 - 書き出しは手で流し、書き出したファイルをコミットする。`build` の script は持たない（turbo の `build`・`test` で書き出しが走らない）
 - 描画は SwiftShader（ソフトウェア）に固定する。GPU の違いで画素が変わらず、同じ機械で 2 回流すと同じバイト列になる。別の機械では少し変わることがあるので、PR では変えたポーズだけを `--only` で書き出す
-- ポーズの値を変えたら、変えたポーズを書き出し直し、`pnpm --filter @repo/character-3d test` で大きさの上限とコマの表を確かめる
+- ポーズの値を変えたら、変えたポーズを書き出し直し、`pnpm --filter @repo/character-3d test` で大きさの上限とコマの表を確かめる。ジャンプのシートは `idle` と `jump` から描くので、どちらかを変えたら `jump-sheet` も書き出す（`--only jump,jump-sheet`）。test は画像が古いままかを見ない
 - 見本のページのポートは `CHARACTER_3D_PREVIEW_PORT` で変える（worktree ごとに別の値にする）。見本のページは GPU で描いてよく、出力を作らない
 - Playwright の Chromium は、ほかの版の Playwright の `install` が古い版として消すことがある。書き出しが「Executable doesn't exist」で止まったら `install-browser` を流し直す
 - 48px 以下で使う SVG（`apps/web/public/characters/lumi/*.svg`）は手で描いたもので、この道具は書かない。モデルの形や色を変えたら SVG も合わせて直す
