@@ -25,7 +25,7 @@ XP が増えたことが分かるようにする。ナビ（`NavStatus`）の連
 
 | Route | コンポーネント | 変わること |
 | --- | --- | --- |
-| ナビのあるページ全部（`app/(with-nav)/**`） | `AppShell`・`NavStatus`（Server・async） | 連続学習日数の右に XP の累計。1024px 以上では、連続学習日数と XP をまとめてサイドバーの上（ロゴの下）に上げる（D37 (1)） |
+| ナビのあるページ全部（`app/(with-nav)/**`） | `AppShell`・`NavStatus`（Server・async） | 連続学習日数の右に XP の累計。1024px 以上では、連続学習日数と XP をまとめてサイドバーの上（ロゴの下）に上げ、アバターは左下に残す（D37 (1)・D59） |
 | `/attempts/[id]/result` | `page.tsx`（Server）→ `ResultScreen`（Client） | 点数の下に「得た XP」と内訳と累計 |
 | `/vocabulary/session` | `page.tsx`（Server）→ `VocabularySession`（Client）→ `SessionReview` | ふりかえりに「得た XP」と内訳と累計 |
 
@@ -41,15 +41,15 @@ XP が増えたことが分かるようにする。ナビ（`NavStatus`）の連
 
 | ファイル | 内容 |
 | --- | --- |
-| `apps/web/src/features/xp/xp-labels.ts`（新規） | XP の数の書き方、内訳の行の名前 |
+| `apps/web/src/features/xp/xp-labels.ts`（新規） | XP の数の書き方、内訳の行の名前。内訳の 1 行の型は `@repo/api-schema` の `XpBreakdownItemResponse` を使う（F6） |
 | `apps/web/src/features/xp/count-up.ts`（新規） | 数が増える動きの途中の値 |
 | `apps/web/src/features/vocabulary/session-rewards.ts`（新規） | 1 回分の答えの報酬を足し合わせる |
-| `apps/web/src/libs/prefers-reduced-motion.ts`（新規） | `prefers-reduced-motion` を読む（`usePrefersReducedMotion`・`readPrefersReducedMotion`。step6・step10 も使う） |
+| `apps/web/src/libs/prefers-reduced-motion.ts`（新規） | `prefers-reduced-motion` を読む（`usePrefersReducedMotion`・`readPrefersReducedMotion`。step6・step10 も使う）。main の `use-card-tilt.ts`・`FlashCard.tsx` と #181 の `BottomActionBar.tsx` にも同じ `matchMedia` の 1 行があるが、置き換えはこの step の範囲の外（A1）。新しく書く部品だけがこれを使う |
 | `apps/web/src/components/features/xp/use-count-up.ts`（新規） | 数が増える動きのフック |
 | `apps/web/src/components/features/xp/XpReward.tsx`（新規） | 「得た XP」・内訳・累計 |
 | `apps/web/src/components/features/navigation/XpIndicator.tsx`（新規） | ナビの XP の累計 |
 | `apps/web/src/components/features/navigation/NavStatus.tsx` | `XpIndicator` を足す。同じファイルの取得中の空の場所（`NavStatusPlaceholder` の `PLACEHOLDER_SIZE_CLASS`）の寸法を、XP を足した後の大きさに合わせる |
-| `apps/web/src/components/features/navigation/AppShell.tsx` | 1024px 以上で、連続学習日数と XP の場所をサイドバーの左下からロゴの下に移す（D37 (1)） |
+| `apps/web/src/components/features/navigation/AppShell.tsx` | 1024px 以上で、連続学習日数と XP の場所をサイドバーの左下からロゴの下に移す。アバターは左下に残す（D37 (1)・D59） |
 | `apps/web/src/app/attempts/[id]/result/page.tsx` | `getUserStats` を並べて取得し、累計を渡す |
 | `apps/web/src/app/attempts/[id]/result/loading.tsx` | 骨組みに XP の区画の箱を足す（読み込み後にずれないように） |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx` | 点数の区画の下に `XpReward` |
@@ -66,7 +66,7 @@ XP が増えたことが分かるようにする。ナビ（`NavStatus`）の連
 | --- | --- | --- |
 | ナビ | [screens.md の「全画面に共通すること」](../../../relaunch/design/screens.md#全画面に共通すること) | XP は藤色（`select`）。黄緑は進捗、藤色は XP と分ける |
 | 文法の確認問題の見出し | screens.md の「節のページ」 | 「+15 XP」を藤色で出す作り（数字は Rubik）。結果画面の「+XP」も同じ色と書体にそろえる |
-| 試作 | `relaunch/design/prototypes/index.html` | 数字は Rubik 800〜900、`tabular-nums` |
+| 試作 | `relaunch/design/prototypes/index.html` | 数字は Rubik 800〜900、`tabular-nums`。ただしナビの数字は Rubik にしない（D33 (1)。下の設計方針） |
 
 モックとの違い：screens.md の進捗の「今週の XP」のカードは M6-4 で作る。この step はナビの累計と完了の画面だけ。
 
@@ -77,7 +77,7 @@ XP が増えたことが分かるようにする。ナビ（`NavStatus`）の連
 | step1（M2-1） | `rewards.xp`（`earned`・`breakdown`）、`GET /api/user/stats` の `xp` | 前提 |
 | M1-5（design-foundation の step5） | `NavStatus`・`getUserStats`（`cache`） | 前提 |
 | M1-3（design-foundation の step3） | ボタンの部品（`ResultScreen`・`SessionReview` のボタンは M1-3 で置き換え済み） | 前提 |
-| M1-9（design-foundation の step9） | `app/attempts/[id]/result/loading.tsx` | 骨組みに XP の箱を足す |
+| M1-9（design-foundation の step9） | `app/attempts/[id]/result/loading.tsx` | 前提（M1-9 のマージの後に着手する。結果の画面の骨組みは M1-9 が作る）。骨組みに XP の箱を足す |
 
 ## 処理フロー
 
@@ -159,14 +159,16 @@ sequenceDiagram
 
 ## 設計方針
 
-- **XP の色は藤色（`select`）、数字は Rubik（`font-display`）**。黄緑は進捗とボタンの色なので、XP に使うと主要ボタンと紛れる（screens.md）
+- **XP の色は藤色（`select`）**。黄緑は進捗とボタンの色なので、XP に使うと主要ボタンと紛れる（screens.md）
+- **数字の書体は、結果画面とふりかえりの「得た XP」だけ Rubik（`font-display`）にし、ナビの累計は UI の書体（Plex Sans JP 700、`font-bold`）にする**（D33 (1)）。ナビは全ページに出るので、ナビで Rubik を使うと Rubik を使わないホームでも字形（35KB）を読み、`/` の Lighthouse が下がる（M1-5 で連続学習日数の数字を Rubik から戻したのと同じ理由。`StreakIndicator.tsx` のコメント）。結果画面とふりかえりは C11 の対象の画面ではない
 - **値は api の値をそのまま描く**。内訳の行は api の `breakdown` の順に並べ、名前だけを web で付ける（`xp-labels.ts`）。重み（初めて 10・正解 5 など）を web に書かない（R5・F6）
 - **累計は統計（`GET /api/user/stats`）の値**。結果画面とふりかえりはナビの外の画面（解答・結果・1 回分はナビを出さない）なので、そこでも累計を出してロードマップの完了条件「得た XP と累計が api の値と一致」を満たす。結果画面は提出の後に取るので、この提出の分が入った累計になる。ふりかえりは 1 回分の前に取った累計に、この回で得た XP を足す（別の端末で同時に学んだときだけずれるが、ナビに戻れば正しい値になる）
 - **ふりかえりの XP は保存できた答えだけ**を足す。保存に失敗した答えは api に届いていないので XP も無い。送り直して保存できれば足される
 - **数が増える動きは 600ms、最初は速く最後はゆっくり**（`ease-out-soft` と同じ考え方の 3 次の減速）。途中の値は純関数 `calculateCountUpValue` にしてテストする
 - **reduced motion は `useSyncExternalStore` で `matchMedia` を読む**。effect の中で同期に `setState` しない（`eslint-plugin-react-hooks` 7 の規則）。サーバーの描画では 0 から始め、reduced motion の人にはハイドレーションのときに最後の値に変わる（動きではなく値の切り替え）。読み上げには最初から最後の値を `sr-only` で渡す
-- **+XP を出すのは完了の画面だけ**（B8）。解答中・カードをめくっている間は出さない。ナビの累計は B8 の対象外とする（README の未決 9。ディレクタが B8 の文を直してから PR を出す）
-- **1024px 以上では、連続学習日数と XP をまとめてサイドバーの上（ロゴの下）に出す**（D37 (1)）。M1-5 ではサイドバーの左下に 16px で出していて、Duolingo の web（右の列の上）や HTB（上の帯の右）より目に入りにくかった（#171 の相互レビュー）。M1-5 の `NavStatus` は連続学習日数とアバターを 1 つの塊で描くので、1024px 以上でアバター（メニューの入口）を一緒に上げるか、左下に残すかは D37 に無い。作る前にデザイナに確かめる。640〜1023px のアイコンだけのサイドバーと 640px 未満の上のバーは今の場所のまま
+- **+XP を出すのは完了の画面だけ**（B8）。解答中・カードをめくっている間は出さない。ナビの累計は B8 の対象外（品質ゲートの B8 に D27 として書き足し済み）
+- **1024px 以上では、連続学習日数と XP をまとめてサイドバーの上（ロゴの下）に出す**（D37 (1)）。M1-5 ではサイドバーの左下に 16px で出していて、Duolingo の web（右の列の上）や HTB（上の帯の右）より目に入りにくかった（#171 の相互レビュー）。M1-5 の `NavStatus` は連続学習日数とアバターを 1 つの塊で描くので、1024px 以上では連続学習日数と XP の塊とアバターを分け、アバター（設定とログアウトの入口）は左下に残す（D59。サイドバーの左下に自分のメニューを置く形は Slack・Discord など広く使われ、M1-5 から位置を変えないので慣れた人を迷わせない。上を学習の数字だけにする）。640〜1023px のアイコンだけのサイドバーと 640px 未満の上のバーは今の場所のまま。同じ値を幅ごとに 2 か所に描くときは、出さない方を `hidden`（`display: none`）にして読み上げで 2 回読ませない。`getUserStats` は `cache` で包んであるので、2 か所で呼んでも取得は 1 回
+- **サイドバーの高さが低い画面でも項目とアバターを隠さない**（C13）。1024px 以上でロゴの下に数字の塊を足すと項目の場所が狭くなる。今の `AppShell` と同じく項目の場所（`nav`）だけをスクロールさせ、数字の塊とアバターは `shrink-0` にする。1280×600 で項目の場所がスクロールし、アバターが画面に残ることを確かめる
 - **取得中の空の場所の寸法も一緒に直す**。M1-5 は取得の間に、取得後と同じ大きさの空の場所（`NavStatus.tsx` の `NavStatusPlaceholder`）を置き、読み込み後にナビの中の物が動かないようにしている（C10）。XP を足すと中身の高さ・幅が変わるので、同じファイルの `PLACEHOLDER_SIZE_CLASS` を合わせないと、640〜1023px のサイドバーで読み込み後に連続学習日数とアバターの位置が動く
 - 結果画面の XP の区画は、点数の区画のすぐ下に置く（分析の提言の「結果 → 得た XP → 連続日数 → ボードへ」の順。連続日数とマスは step7）
 - 結果画面の骨組み（M1-9 の `loading.tsx`）に XP の区画と同じ高さの箱を足す。区画が増えた分だけ読み込み後に下がずれるため（C10）
@@ -176,13 +178,11 @@ sequenceDiagram
 ### `apps/web/src/features/xp/xp-labels.ts`（新規）
 
 ```ts
-import type { LearningActivityRewards } from "@repo/api-schema"
-
-export type XpBreakdownItem = LearningActivityRewards["xp"]["breakdown"][number]
+import type { XpBreakdownItemResponse } from "@repo/api-schema"
 
 export type XpBreakdownLine = {
   amount: number
-  kind: XpBreakdownItem["kind"]
+  kind: XpBreakdownItemResponse["kind"]
   label: string
 }
 
@@ -190,7 +190,7 @@ const XP_AMOUNT_FORMAT = new Intl.NumberFormat("ja-JP")
 
 export const formatXpAmount = (amount: number): string => XP_AMOUNT_FORMAT.format(amount)
 
-const describeXpBreakdownItem = (item: XpBreakdownItem): string => {
+const describeXpBreakdownItem = (item: XpBreakdownItemResponse): string => {
   switch (item.kind) {
   case "reading_correct_answers":
     return `正解 ${item.count} 問`
@@ -205,7 +205,7 @@ const describeXpBreakdownItem = (item: XpBreakdownItem): string => {
   }
 }
 
-export const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItem[]): XpBreakdownLine[] =>
+export const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] =>
   breakdown
     .filter(item => item.amount > 0)
     .map(item => ({ amount: item.amount, kind: item.kind, label: describeXpBreakdownItem(item) }))
@@ -235,21 +235,19 @@ export const calculateCountUpValue = ({
 ### `apps/web/src/features/vocabulary/session-rewards.ts`（新規）
 
 ```ts
-import type { LearningActivityRewards } from "@repo/api-schema"
-
-import type { XpBreakdownItem } from "@/features/xp/xp-labels"
+import type { LearningActivityRewards, XpBreakdownItemResponse } from "@repo/api-schema"
 
 export type SessionAnswerRewards = {
   rewards: LearningActivityRewards | null
 }
 
 export type SessionXpSummary = {
-  breakdown: XpBreakdownItem[]
+  breakdown: XpBreakdownItemResponse[]
   earned: number
 }
 
-const mergeXpBreakdowns = (lists: readonly (readonly XpBreakdownItem[])[]): XpBreakdownItem[] => {
-  const merged = new Map<XpBreakdownItem["kind"], XpBreakdownItem>()
+const mergeXpBreakdowns = (lists: readonly (readonly XpBreakdownItemResponse[])[]): XpBreakdownItemResponse[] => {
+  const merged = new Map<XpBreakdownItemResponse["kind"], XpBreakdownItemResponse>()
   for (const item of lists.flat()) {
     const current = merged.get(item.kind)
     merged.set(item.kind, current
@@ -326,7 +324,9 @@ export function useCountUp(target: number): number {
 ```tsx
 "use client"
 
-import { buildXpBreakdownLines, formatXpAmount, type XpBreakdownItem } from "@/features/xp/xp-labels"
+import type { XpBreakdownItemResponse } from "@repo/api-schema"
+
+import { buildXpBreakdownLines, formatXpAmount } from "@/features/xp/xp-labels"
 
 import { useCountUp } from "./use-count-up"
 
@@ -336,7 +336,7 @@ export function XpReward({
   isPending = false,
   total,
 }: {
-  breakdown: readonly XpBreakdownItem[]
+  breakdown: readonly XpBreakdownItemResponse[]
   earned: number
   isPending?: boolean
   total: number | null
@@ -390,7 +390,7 @@ import { formatXpAmount } from "@/features/xp/xp-labels"
 export function XpIndicator({ total }: { total: number }) {
   return (
     <span className="inline-flex items-baseline gap-1">
-      <span aria-hidden className="font-display text-base font-extrabold text-select tabular-nums">{formatXpAmount(total)}</span>
+      <span aria-hidden className="text-base font-bold text-select tabular-nums">{formatXpAmount(total)}</span>
       <span aria-hidden className="text-xs text-fg-muted">XP</span>
       <span className="sr-only">累計 {total} XP</span>
     </span>
@@ -780,9 +780,10 @@ before / after を `docs/screenshots/web-xp-display/{before,after}-{番号}-{場
 | 03 | 結果画面（解き直し） | alice が 02 と同じ問題をもう一度 |
 | 04 | ふりかえり | alice が単語帳の 1 回分を終える |
 | 05 | ふりかえり（保存中） | 開発ツールの通信を「Slow 3G」にして最後のカードに答えた直後 |
-| 06 | ナビ（768px・5 桁） | `GET /api/user/stats` の XP が 10,000 を超える alice（下の SQL で挑戦を足す） |
+| 06 | ナビ（375px・768px・1280px、5 桁） | `GET /api/user/stats` の XP が 10,000 を超える alice（下の SQL で挑戦を足す）。375px は上のバー（ロゴ・連続学習日数・XP・アバター）が 1 行に収まるか、1280px はロゴの下の塊 |
+| 07 | サイドバー（1280×600） | 高さの低い画面で、項目の場所だけがスクロールし、アバターが画面に残る（C13） |
 
-動きの動画（D4）：結果画面で数が増える様子を、通常と reduced motion（OS の「視差効果を減らす」）の 2 本。
+動きの動画（D4・D44）：dev サーバか本番ビルドでアプリを起動し、実際に問題を解いて提出した結果画面で数が増える様子を、通常と reduced motion（OS の「視差効果を減らす」）、375px と 1280px の 4 本（Playwright の `recordVideo` でよい）。ふりかえりも 1280px の通常で 1 本。相互レビューのエンジニアとディレクタも自分の環境で起動して録画する（作者の録画を見るだけでは不可）。
 
 ### D3 のシナリオ
 
@@ -824,9 +825,11 @@ RETURNING id;
 | 完了条件 | 確かめ方 |
 | --- | --- |
 | 提出・ふりかえりの後に、得た XP と累計が api の値と一致して出る | D3 の「正常」3 つ。`GET /api/attempt/:id` の `rewards.xp` と `GET /api/user/stats` の `xp.total` を本文に並べる |
-| 数が増える動きは reduced motion で止まる | D3 の「境界（reduced motion）」と動画 2 本（D4） |
+| 数が増える動きは reduced motion で止まる | D3 の「境界（reduced motion）」と動画（D4。通常と reduced motion、375px と 1280px） |
 | ★ ナビに XP の累計が出て、375px・768px・1280px ではみ出さない（C5） | スクリーンショット 01・06 |
-| 1024px 以上で、連続学習日数と XP がサイドバーの上（ロゴの下）に出る（D37 (1)） | スクリーンショット 01（1280px） |
+| 1024px 以上で、連続学習日数と XP がサイドバーの上（ロゴの下）に出て、アバターは左下に残る（D37 (1)・D59） | スクリーンショット 01（1280px） |
+| サイドバーの高さが低い画面でも項目とアバターが隠れない（C13） | スクリーンショット 07（1280×600） |
+| ナビの XP の数字が Rubik でない（D33 (1)） | 差分（`XpIndicator` に `font-display` が無い）と、`/` を開いたときに Rubik の字形を読んでいない通信の記録 |
 | 取得中の空の場所と取得後の大きさが同じで、読み込み後にナビの中の物が動かない（C10） | 375px・768px で、取得の前後の連続学習日数とアバターの位置を DOM で比べる |
 | ★ 解答中・カードをめくっている間に「+XP」を出していない（B8） | 解答画面と 1 回分の途中のスクリーンショット |
 | ★ XP の重みを web に書いていない（R5・F6） | 差分に 10・5・2 などの XP の値が無い |

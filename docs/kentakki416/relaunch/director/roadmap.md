@@ -144,7 +144,7 @@ flowchart LR
 | --- | --- | --- |
 | `apps/web/src` の全体（色のクラス） | M1-1 とほかの全部の web の step | M1-1 は単独で先にマージする。マージの日はほかの web の PR を作らない。M1-1 より前に切ったブランチは、M1-1 の後に rebase してから PR にする |
 | `apps/web/src/app/globals.css` | M1-2・M1-8・M2-6 | M1-2 の後に足す。動きのトークン（`--animate-*`）は名前の順に並べる |
-| `AppHeader.tsx`・ルートレイアウト | M1-5・M2-4・M5-5 | ナビの構造は M1-5 だけが変える。後の step は表示の中身だけ |
+| `AppShell.tsx`・`NavStatus.tsx`・ルートレイアウト | M1-5・M2-4・M5-5 | ナビの構造は M1-5 が作った。M2-4 は 1024px 以上の連続学習日数と XP の場所をロゴの下に移す（D37 (1)・D59。構造を変えるのはこれだけ）。M5-5 はアバターのメニューに「プラン」を足すだけ |
 | 読解の提出・単語帳の回答の処理（`apps/api/src/service/attempt-service.ts`・`vocabulary-service.ts`） | M2-1・M2-2・M3-2・M5-1・M5-3 | M2-1 で「学習を 1 つ終えた」ときの処理を 1 か所にまとめ、後の step はそこに足す。この列は B が順番に進める |
 | DB の migration（`packages/db/drizzle/migrations/` の `snapshot.json`） | M2-1・M2-2・M2-3・M3-2・M6-1 ほか | migration を作る PR を同時に 2 つ開かない。後からマージする方は rebase して migration を作り直す |
 | `packages/domain/src/index.ts`・`packages/schema` の barrel | 多数 | ファイル名の順を守る。ぶつかったら順に並べ直すだけ |
@@ -376,9 +376,9 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 ### M2-4 XP の表示
 
 - 目的：XP が増えたことが分かるようにする
-- 範囲：web。ナビの外の XP、結果画面と単語帳のふりかえりの「+XP」の内訳
-- 完了条件：提出・ふりかえりの後に、得た XP と累計が api の値と一致して出る。数が増える動きは reduced motion で止まる
-- 依存：M2-1、M1-5 ／ 並行：✅
+- 範囲：web。ナビの XP の累計（1024px 以上は連続学習日数と XP をサイドバーのロゴの下に上げ、アバターは左下に残す。D37 (1)・D59）、結果画面と単語帳のふりかえりの「+XP」の内訳
+- 完了条件：提出・ふりかえりの後に、得た XP と累計が api の値と一致して出る。数が増える動きは reduced motion で止まり、D4 の録画（通常と reduced motion、375px と 1280px）がある。ナビの数字は Rubik にしない（D33 (1)）。`/` の C11
+- 依存：M2-1、M1-5、M1-9（結果の画面の骨組みに XP の箱を足すので、M1-9 のマージの後） ／ 並行：✅（M2-5a〈#183〉・M3-1 と触るファイルが重ならない。M1-9a とは `AppShell.tsx` を触らないので重ならない）
 
 ### M2-5a 挑戦中の挑戦を返す API（D53）
 
