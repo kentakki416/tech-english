@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>張り付く区画の切れ目（M1-12a）</title>
+<!--
+  M1-12a の見本。640px 未満で下のタブの上に張り付く主要ボタンの区画（BottomActionBar）が、後ろの文字を線で途中から切って見える件の直し方。
+  左が今（#178）、右が直した後。375×667 の画面を 4 つ並べる（開始確認の再開・設定の週の目標）。中の画面はスクロールできる。
+-->
+<style>
+:root {
+  --canvas: #111221;
+  --surface: #191a2a;
+  --raised: #222336;
+  --line: #2d2f3f;
+  --line-strong: #44465b;
+  --fg: #e8e9f2;
+  --fg-muted: #adb0c3;
+  --fg-faint: #8b8da3;
+  --primary: #cbe954;
+  --primary-deep: #7d9d28;
+  --primary-wash: rgb(203 233 84 / 0.14);
+  --on-primary: #1c2605;
+  --warning: #f9bb51;
+  --nav-bar-h: 56px;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: #0b0c16; color: var(--fg); font: 15px/1.6 "IBM Plex Sans JP", "Hiragino Sans", system-ui, sans-serif; }
+.sheet { padding: 24px; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+.lead { margin: 0 0 18px; color: var(--fg-muted); font-size: 13px; }
+.row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+.col { display: grid; gap: 8px; }
+.col > p { margin: 0; font-size: 13px; color: var(--fg-muted); }
+.col > p b { color: var(--fg); }
+.phone { position: relative; width: 375px; height: 667px; border-radius: 28px; overflow: hidden; border: 1px solid #2b2d41; background: var(--canvas); }
+.phone.short { height: 380px; }
+.scroller { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; }
+.scroller > .pad { height: calc(var(--nav-bar-h) + 1px); }
+.topbar { position: sticky; top: 0; z-index: 30; height: var(--nav-bar-h); display: flex; align-items: center; gap: 10px; padding: 0 16px; background: rgb(17 18 33 / 0.7); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); font: 600 15px ui-monospace, monospace; }
+.topbar i { width: 10px; height: 10px; border-radius: 3px; background: var(--primary); box-shadow: 0 0 10px rgb(203 233 84 / 0.6); }
+.tabbar { position: absolute; inset: auto 0 0 0; z-index: 30; height: calc(var(--nav-bar-h) + 1px); border-top: 1px solid var(--line); background: rgb(25 26 42 / 0.95); display: grid; grid-template-columns: repeat(4, 1fr); font-size: 11px; color: var(--fg-muted); text-align: center; align-items: center; }
+main { padding: 24px 16px 40px; }
+.back { font-size: 14px; color: var(--fg-muted); }
+.card { margin-top: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.card .head { padding: 24px 24px 20px; }
+.src { font-size: 12px; color: var(--fg-muted); }
+.title { margin: 12px 0 0; font: 600 28px/1.25 Georgia, "Hiragino Mincho ProN", serif; }
+dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+dl > div { padding: 16px 24px; }
+dl > div:nth-child(odd) { border-right: 1px solid var(--line); }
+dl > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+dt { font-size: 12px; color: var(--fg-muted); }
+dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+dd small { font-size: 14px; font-weight: 400; color: var(--fg-muted); margin-left: 4px; }
+.body { padding: 24px; }
+.notice { border: 1px solid rgb(203 233 84 / 0.4); background: var(--primary-wash); border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.625; }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 4px; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.btn { display: flex; align-items: center; justify-content: center; height: 54px; margin-bottom: 5px; border-radius: 12px; background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: 17px; box-shadow: 0 5px 0 var(--primary-deep); }
+.btn.md { display: inline-flex; height: 44px; padding: 0 20px; font-size: 15px; margin-bottom: 4px; box-shadow: 0 4px 0 var(--primary-deep); }
+
+/* 張り付く区画 */
+.bar { position: sticky; bottom: calc(var(--nav-bar-h) + 1px); z-index: 10; border-radius: 0 0 12px 12px; background: rgb(25 26 42 / 0.95); backdrop-filter: blur(8px); padding: 12px 24px; }
+.bar.before { border-top: 1px solid var(--line); }
+.bar.after { border-top: 1px solid var(--line); transition: border-color 160ms ease-out; }
+.bar.after::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; pointer-events: none; background: linear-gradient(to bottom, rgb(25 26 42 / 0), rgb(25 26 42 / 0.95)); opacity: 0; transition: opacity 160ms ease-out; }
+.bar.after[data-stuck] { border-top-color: transparent; }
+.bar.after[data-stuck]::before { opacity: 1; }
+.bar.resume { padding-top: 10px; }
+.summary { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--fg-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.summary b { color: var(--fg); font-weight: 600; }
+.summary .soon { color: var(--warning); }
+.summary .soon b { color: var(--warning); }
+
+/* 設定 */
+.form { margin: 20px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 20px 20px 0; display: grid; gap: 24px; }
+.label { display: flex; justify-content: space-between; font-size: 14px; }
+.label span { color: var(--fg-faint); font-size: 12px; }
+.input { margin-top: 8px; height: 76px; border-radius: 12px; border: 2px solid #6a6d83; background: var(--canvas); padding: 10px 12px; font-size: 14px; color: var(--fg-faint); }
+.input.one { height: 44px; }
+.hint { margin: 4px 0 0; font-size: 12px; color: var(--fg-muted); }
+.seg { margin-top: 12px; display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; padding: 2px; font-size: 14px; }
+.seg span { padding: 4px 12px; color: var(--fg-muted); border-radius: 4px; }
+.seg span.on { background: var(--raised); color: var(--fg); }
+.form .bar { margin: 0 -20px; padding: 12px 20px; }
+h2 { font-size: 20px; margin: 0; }
+.sub { margin: 18px 0 0; font-size: 16px; font-weight: 700; }
+.sub + p { margin: 4px 0 0; font-size: 12px; color: var(--fg-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .bar.after, .bar.after::before { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>張り付く主要ボタンの区画の切れ目（M1-12a）</h1>
+  <p class="lead">左が今（#178）、右が直した後。区画が張り付いている間は上の線を消し、区画の上に 24px の淡い地（surface の 0% → 95%）を重ねる。再開のときは、ボタンの上に残り時間・回答数と期限を 1 行出す。</p>
+  <div class="row">
+    <div class="col">
+      <div class="phone" data-phone="resume-before"></div>
+      <p><b>今</b>：再開の行が線で切れる</p>
+    </div>
+    <div class="col">
+      <div class="phone" data-phone="resume-after"></div>
+      <p><b>直した後</b>：淡い地に溶け、残りと期限は区画の中</p>
+    </div>
+    <div class="col">
+      <div class="phone" data-phone="settings-before"></div>
+      <p><b>今</b>：週の目標の選択が線で切れる</p>
+    </div>
+    <div class="col">
+      <div class="phone" data-phone="settings-after"></div>
+      <p><b>直した後</b>：淡い地に溶ける</p>
+    </div>
+  </div>
+</div>
+
+<template id="tpl-resume">
+  <div class="scroller">
+    <div class="topbar"><i></i>tech-english</div>
+    <main>
+      <div class="back">問題一覧に戻る</div>
+      <div class="card">
+        <div class="head">
+          <div class="src">React 公式ドキュメント</div>
+          <h3 class="title">Responding to events</h3>
+        </div>
+        <dl>
+          <div><dt>難易度</dt><dd>Easy</dd></div>
+          <div><dt>英単語数</dt><dd>325<small>語</small></dd></div>
+          <div><dt>制限時間</dt><dd>6:00</dd></div>
+          <div><dt>設問</dt><dd>4<small>問</small></dd></div>
+        </dl>
+        <div class="body">
+          <div class="notice">
+            <p>前回の続きから再開できます。</p>
+            <p class="notice-numbers">残り 4:12、回答 2 / 4。あと 23 時間で期限切れになります。</p>
+          </div>
+        </div>
+        <div class="bar">
+          <p class="summary"><span>残り <b>4:12</b>、回答 <b>2 / 4</b></span><span>期限まで <b>23</b> 時間</span></p>
+          <div class="btn">再開する</div>
+        </div>
+      </div>
+    </main>
+    <div class="pad"></div>
+  </div>
+  <div class="tabbar"><span>ホーム</span><span>読解</span><span>単語</span><span>進捗</span></div>
+</template>
+
+<template id="tpl-settings">
+  <div class="scroller">
+    <div class="topbar"><i></i>tech-english</div>
+    <main>
+      <h2>設定</h2>
+      <p class="sub">目標</p>
+      <p>マイページに表示します。どれも空欄にできます。</p>
+      <div class="form">
+        <div><div class="label">目標<span>0 / 200</span></div><div class="input">例：英語の公式ドキュメントを辞書なしで読めるようになる</div></div>
+        <div><div class="label">目標日</div><div class="input one">年 /月/日</div></div>
+        <div>
+          <div class="label">週の目標</div>
+          <p class="hint">週は月曜日から始まります。</p>
+          <div class="seg"><span>設定しない</span><span class="on">問題数</span><span>学習時間</span></div>
+        </div>
+        <div class="bar"><div class="btn md">目標を保存</div></div>
+      </div>
+    </main>
+    <div class="pad"></div>
+  </div>
+  <div class="tabbar"><span>ホーム</span><span>読解</span><span>単語</span><span>進捗</span></div>
+</template>
+
+<script>
+/**
+ * 区画が張り付いているかは、区画のすぐ後ろに置いた 1px の印が、下のタブより下に隠れているかで決める（本番の IntersectionObserver と同じ考え方）
+ */
+const watchStuck = (phone, bar) => {
+  const scroller = phone.querySelector(".scroller")
+  const sentinel = document.createElement("div")
+  sentinel.style.height = "1px"
+  bar.after(sentinel)
+  const update = () => {
+    const limit = phone.getBoundingClientRect().bottom - (56 + 1)
+    const isStuck = sentinel.getBoundingClientRect().top > limit
+    bar.toggleAttribute("data-stuck", isStuck)
+  }
+  scroller.addEventListener("scroll", update, { passive: true })
+  update()
+}
+
+/**
+ * 今の区画の上の線が、後ろの 1 行の真ん中を通る位置までスクロールする（ディレクタの画面と同じ切れ方）。直した後の画面も同じ位置にそろえる
+ */
+const alignCut = (before, after, selector) => {
+  const scroller = before.querySelector(".scroller")
+  const bar = before.querySelector(".bar")
+  const target = before.querySelector(selector)
+  const targetRect = target.getBoundingClientRect()
+  const delta = targetRect.top + targetRect.height / 2 - bar.getBoundingClientRect().top
+  scroller.scrollTop += Math.max(0, delta)
+  after.querySelector(".scroller").scrollTop = scroller.scrollTop
+  for (const phone of [before, after]) phone.querySelector(".scroller").dispatchEvent(new Event("scroll"))
+}
+
+for (const phone of document.querySelectorAll("[data-phone]")) {
+  const [screen, version] = phone.dataset.phone.split("-")
+  phone.append(document.querySelector(`#tpl-${screen}`).content.cloneNode(true))
+  const bar = phone.querySelector(".bar")
+  bar.classList.add(version)
+  if (screen === "resume") {
+    const summary = phone.querySelector(".summary")
+    const numbers = phone.querySelector(".notice-numbers")
+    if (version === "before") summary.remove()
+    else {
+      bar.classList.add("resume")
+      numbers.remove()
+    }
+  }
+  watchStuck(phone, bar)
+}
+const phoneOf = name => document.querySelector(`[data-phone="${name}"]`)
+alignCut(phoneOf("resume-before"), phoneOf("resume-after"), ".notice-numbers")
+alignCut(phoneOf("settings-before"), phoneOf("settings-after"), ".seg")
+</script>
+</body>
+</html>
