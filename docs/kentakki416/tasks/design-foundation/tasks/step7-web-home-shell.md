@@ -45,9 +45,12 @@
 | `apps/web/src/components/features/home/TodayPanel.tsx`（新規） | 今日のパネル |
 | `apps/web/src/components/features/home/BoardPlaceholder.tsx`（新規） | ボードの場所 |
 | `apps/web/src/features/passage/passage-query.ts` | `PassageListQuery` に `limit` |
+| `apps/web/src/features/passage/passage.api.ts` | `getList` のコメントを「limit を渡さなければ API の既定（20）」に |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx` | 上部バーの「マイページへ」を「ホームへ」 |
-| `apps/web/src/app/(with-nav)/settings/page.tsx` | 目標の説明の「マイページに表示します。」を「ホームと進捗に表示します。」 |
-| `apps/web/test/features/home/home-state.test.ts`（新規）・`apps/web/test/features/passage/passage-query.test.ts` | テスト |
+| `apps/web/src/app/vocabulary/session/actions.ts` | コメントの「トップとマイページ」を「単語帳のトップとホーム」に（ホームが今日の復習の枚数を出すため） |
+| `apps/web/src/app/(with-nav)/passages/random/page.tsx` | Server Action にしない理由のコメントから「マイページ」と呼び出し元の列挙を外す |
+| `apps/web/src/app/(with-nav)/settings/page.tsx` | 目標の説明の「マイページに表示します。」を「ホームに表示します。」（D46 (1)） |
+| `apps/web/test/features/home/home-state.test.ts`（新規）・`apps/web/test/components/features/home/TodayPanel.test.tsx`（新規）・`apps/web/test/components/features/home/BoardPlaceholder.test.tsx`（新規）・`apps/web/test/features/passage/passage-query.test.ts` | テスト |
 | `docs/screenshots/web-home-shell/` | before / after |
 
 ## 参考モック
@@ -63,10 +66,10 @@
 
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
-| step5（M1-5） | `(with-nav)` のグループ、`getUserStats`、`StreakIndicator` | 前提 |
+| step5（M1-5） | `(with-nav)` のグループ、`getUserStats`、`StreakIndicator`、`hasStudiedToday`（`components/features/navigation/streak-status.ts`） | 前提 |
 | step6（M1-6） | `/progress`（`/` の今の中身の移り先） | 前提 |
 | step3（M1-3） | `ButtonLink`・`Panel`・`ProgressBar` | 前提 |
-| step8（M1-8） | `Lumi` | マージ済みならボードの場所に置く。まだなら空けておき step8 が置く |
+| step8（M1-8） | `Lumi` | 先にマージされたので、この step でボードの場所に置く |
 
 ## 処理フロー
 
@@ -88,21 +91,26 @@ sequenceDiagram
     API-->>P: stats・summary・passages
     P->>F: determineHomeState(提出数, 今日学習したか, 今日の復習の枚数)
     F-->>P: first_time / studying / finished_today
-    P->>F: resolveHomePrimaryAction・summarizeWeeklyGoal・findResumableAttempt
-    F-->>P: 主要ボタン・週の目標・再開できる挑戦
+    P->>F: findResumableAttempt・resolveHomePrimaryAction(状態, 挑戦中の問題)・summarizeWeeklyGoal
+    F-->>P: 再開できる挑戦・主要ボタン・週の目標
     P-->>U: 今日のパネルとボードの場所
     U->>P: 主要ボタン
-    P->>U: /passages/random（おすすめの 1 問の開始確認）
+    alt 挑戦中の問題がある
+        P->>U: /attempts/{id}（解答の画面に戻る）
+    else 無い
+        P->>U: /passages/random（おすすめの 1 問の開始確認）
+    end
 ```
 
 ### 処理の流れ
 
 1. `getUserStats`・`vocabularyApi.getSummary`・`passageApi.getList({ limit: 50 })` を並べて取得する（統計の失敗はページのエラー、401 はログインへ。単語帳と一覧の失敗は null）
-2. `isStudiedToday` で、`streak.recent_days` の最後（今日）を学習したかを求める
+2. ナビと同じ `hasStudiedToday` で、`streak.recent_days` の最後（今日）を学習したかを求める
 3. `determineHomeState` で 3 つの状態を決める（提出が 0 件なら初めて、今日学習して復習が 0 枚なら今日の分を終えた、ほかは学習中）
-4. `resolveHomePrimaryAction` で、状態ごとの見出し・主要ボタンの文言・補足を決める（行き先はどれも `/passages/random`）
-5. `summarizeWeeklyGoal` で週の目標の進みを、`findResumableAttempt` で再開できる挑戦を求める
-6. 今日のパネル（PC は右列、スマホは上）とボードの場所を描く
+4. `findResumableAttempt` で再開できる挑戦（期限内で、最後に始めたもの）を求める
+5. `resolveHomePrimaryAction` で見出し・主要ボタンの文言・行き先・補足を決める。挑戦中の問題があれば、状態にかかわらずその挑戦に戻す（`/attempts/{id}`）。無ければ状態ごとの文言で `/passages/random`
+6. `summarizeWeeklyGoal` で週の目標の進みを求める
+7. 今日のパネル（PC は右列、スマホは上）とボードの場所を描く。挑戦中の問題の題は、主要ボタン（`resolveHomePrimaryAction` の戻り値の `resumingTitle`）から出し、主要ボタンと食い違わないようにする
 
 ## 画面の状態
 
@@ -111,25 +119,28 @@ sequenceDiagram
 | 初めて（`first_time`） | 最初の 1 問から始めましょう | 最初の 1 問を解く | おすすめの 1 問を開きます |
 | 学習中（`studying`） | 今日の 1 問を解きましょう | 続きから | おすすめの 1 問を開きます |
 | 今日の分を終えた（`finished_today`） | 今日の分は終わりました | もう 1 問解く | 明日も続けると、連続学習日数が伸びます |
+| 挑戦中の問題がある（上の 3 つより先に見る。D46 (2)） | 挑戦中の問題を仕上げましょう | 挑戦を続ける（`/attempts/{id}`） | 解きかけの解答の画面に戻ります |
 
 | 行 | 出す内容 |
 | --- | --- |
 | 連続学習日数 | `StreakIndicator`（明かりの点と日数） |
-| 週の目標 | 目標あり：`{進み} / {目標} 問`（または 分）と `ProgressBar`（sm）。目標なし：「週の目標はまだありません」と「目標を決める」（`/settings`） |
-| 今日の単語の復習 | 1 枚以上：「{N} 枚」と「復習する」（`/vocabulary`）。0 枚：「今日の復習はありません」。取得の失敗：行を出さない |
-| 再開できる挑戦 | あれば：問題の題と「再開する」（`/attempts/{id}`）。無い・取得の失敗：行を出さない |
+| 週の目標 | 目標あり：`ProgressBar`（sm）と `{進み} / {目標} 問`（または 分）を名前と同じ行に。目標なし：「まだありません」と「目標を決める」（`/settings`） |
+| 今日の単語の復習 | 1 枚以上：「{N} 枚」と「復習する」（`/vocabulary`）。0 枚：「ありません」。取得の失敗：行を出さない |
+| 再開できる挑戦（行の名前は「挑戦中の問題」） | あれば：2 行目の幅いっぱいに問題の題（英文の書体）。挑戦に戻るのは主要ボタンなので、リンクは置かない。無い・取得の失敗：行を出さない |
 
 ## 設計方針
 
-- **主要ボタンは 1 つで、行き先はどの状態も `/passages/random`**（ロードマップ：M2 までは「おすすめの 1 問」）。再開できる挑戦があっても主要ボタンは変えず、行の「再開する」で示す。主要ボタンの行き先を状態で変えると、M2-5 で「現在地のマス」に置き換えるときに分岐が残るため
+- **主要ボタンは 1 つ。期限のある挑戦中の問題があれば、状態にかかわらずその挑戦に戻す（「挑戦を続ける」）。無ければ行き先はどの状態も `/passages/random`**（D46 (2)。ロードマップ：M2 までは「おすすめの 1 問」）。始めた挑戦を置いて新しい問題を勧めると、次にやることが 2 つになり、「続きから」の文言と行き先も食い違うため。3 つの状態で行き先を変えないのは、M2-5 で「現在地のマス」に置き換えるときに分岐が残らないようにするため。「挑戦中の問題」の行は題だけにし、同じ行き先のリンクを 2 つ置かない
 - **「今日の分を終えた」は「今日学習した かつ 今日の単語の復習が 0 枚」**（[未決 9](../README.md#未決事項)）。M1 には予定（1 日の分数）が無いので、今日の分を「1 回以上学んだ・復習を残していない」で表す。M6-3 で予定の分数に置き換える。復習の枚数が取れなかったときは、終えたと言えないので「学習中」にする
-- **今日学習したかは `streak.recent_days` の最後**（API の説明で「今日が末尾」）。ナビの明かりの点と同じ値を使い、表示が食い違わないようにする
+- **今日学習したかは、ナビと同じ `hasStudiedToday`（`streak.recent_days` の最後。API の説明で「今日が末尾」）を使う**。同じ判定を 2 つ作らず、ナビの明かりの点とパネルの表示が食い違わないようにする
+- **再開できる挑戦が 2 つ以上なら、最後に始めた挑戦（挑戦の id が一番大きいもの）を出す**。挑戦を始めるときは同じ問題の挑戦中しか確かめないので、問題ごとに 1 つずつ挑戦中を持てるため。一覧は公開中の問題だけを返すので、非公開に戻された問題の挑戦は出ない
 - **再開できる挑戦は、問題一覧の 1 ページ目（50 件）から探す**（[未決 5](../README.md#未決事項)）。挑戦中の挑戦を返す API が無く、M1 では API を作らない。公開中の問題は今 1 件で、完成の目安は 30 問なので、当面は全部を見られる。web の `PassageListQuery` に `limit` を足す（API の上限は 50）
 - **単語帳と一覧の取得の失敗では、ホームを落とさない**。その行を出さないだけにする（今の単語帳のトップの「1 回分」と同じ）。統計はホームの中心（状態の判定と連続日数）なので、失敗はページのエラーにする
-- **判定は純関数にしてテストする**（E6）。`determineHomeState`・`resolveHomePrimaryAction`・`summarizeWeeklyGoal`・`findResumableAttempt`・`isStudiedToday` を `features/home/home-state.ts` に置く
+- **判定は純関数にしてテストする**（E6）。`determineHomeState`・`resolveHomePrimaryAction`・`summarizeWeeklyGoal`・`findResumableAttempt` を `features/home/home-state.ts` に置く。部品（`TodayPanel`・`BoardPlaceholder`）は、役割と名前・リンクの行き先・行を出さない場合をテストする
 - **ホームは `(with-nav)/(home)/` に置く**。`loading.tsx` はその場所の下のすべてのページの読み込みに使われるので、ホームを `(with-nav)/page.tsx` に置いて隣に骨組みを置くと、設定などにもホームの骨組みが出る。step9 がホームの骨組みを `(home)/loading.tsx` に置けるように、ここでグループを作る
 - **ページの見出し（`h1`）は「ホーム」を読み上げだけに出し**、今日のパネルの見出しを `h2` にする。見た目の一番上は状態の見出しにしたいが、ページの見出しはページの名前にするため
-- **補足のリンク（目標を決める・復習する・再開する）は文字のリンク**にし、主要ボタンの色を使わない（C1：主要ボタンは 1 つ）。押せる範囲は 44px の高さにする
+- **補足のリンク（目標を決める・復習する）は文字のリンク**にし、主要ボタンの色を使わない（C1：主要ボタンは 1 つ）。押せる範囲は 44px の高さにし、左右の余白の分だけ外へ出して、文字の右端をほかの行の値とそろえる
+- **行は高さ 56px（`min-h-14`）にそろえ、値（dd）が名前と同じ行に入りきらないときは次の行の右に寄せる**（`ml-auto`）。週の目標が無いときは、行の名前「週の目標」の値として「まだありません」と書く（今日の復習が 0 枚のときも同じく「ありません」）。「週の目標はまだありません」だと幅 320px のパネルで 2 行に折れ、「週の目標」が上下に 2 回続くため。挑戦中の問題は英文の題が長いので、2 行目の幅いっぱいに題を置く
 - 今日のパネルに広告枠（`home_aside`）は置かない（M5-6）。ボードより上に広告を置かない決まりは M5-6 で守る
 
 ## 対応内容
@@ -146,6 +157,7 @@ export type HomePrimaryAction = {
   heading: string
   href: string
   label: string
+  resumingTitle: string | null
 }
 
 export type WeeklyGoalSummary = {
@@ -159,9 +171,16 @@ export type ResumableAttempt = {
   title: string
 }
 
-export const RECOMMENDED_PASSAGE_PATH = "/passages/random"
-
+/**
+ * 挑戦中の挑戦を返す API が無いので、一覧の 1 ページ目（API の上限の 50 件）から探す。一覧は公開中の問題だけを返すので、
+ * 公開中の問題が 50 件を超えたときの古い問題と、非公開に戻された問題の挑戦は見つからない
+ */
 export const RESUMABLE_SCAN_LIMIT = 50
+
+/**
+ * 3 つの状態では行き先を変えない。状態で変えると、学習パスの現在地のマスに置き換えるときに分岐が残るため
+ */
+const RECOMMENDED_PASSAGE_PATH = "/passages/random"
 
 const HOME_PRIMARY_ACTIONS: Record<HomeState, HomePrimaryAction> = {
   finished_today: {
@@ -169,24 +188,28 @@ const HOME_PRIMARY_ACTIONS: Record<HomeState, HomePrimaryAction> = {
     heading: "今日の分は終わりました",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "もう 1 問解く",
+    resumingTitle: null,
   },
   first_time: {
     caption: "おすすめの 1 問を開きます",
     heading: "最初の 1 問から始めましょう",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "最初の 1 問を解く",
+    resumingTitle: null,
   },
   studying: {
     caption: "おすすめの 1 問を開きます",
     heading: "今日の 1 問を解きましょう",
     href: RECOMMENDED_PASSAGE_PATH,
     label: "続きから",
+    resumingTitle: null,
   },
 }
 
-export const isStudiedToday = (recentDays: GetUserStatsResponse["streak"]["recent_days"]): boolean =>
-  recentDays.at(-1)?.has_studied ?? false
-
+/**
+ * 1 日の予定（分数）がまだ無いので、「今日の分を終えた」は「今日学習した かつ 今日の単語の復習を残していない」で表す。
+ * 復習の枚数が取れなかったときは終えたと言えないので、学習中にする
+ */
 export const determineHomeState = ({
   attemptCount,
   hasStudiedToday,
@@ -201,23 +224,40 @@ export const determineHomeState = ({
   return "studying"
 }
 
-export const resolveHomePrimaryAction = (state: HomeState): HomePrimaryAction => HOME_PRIMARY_ACTIONS[state]
+/**
+ * 挑戦中の問題があれば、状態にかかわらずその挑戦に戻す。期限のある始めた挑戦を置いて新しい問題を勧めると、次にやることが 2 つになるため
+ */
+export const resolveHomePrimaryAction = ({ resumable, state }: { resumable: ResumableAttempt | null, state: HomeState }): HomePrimaryAction => {
+  if (resumable === null) return HOME_PRIMARY_ACTIONS[state]
+  return {
+    caption: "解きかけの解答の画面に戻ります",
+    heading: "挑戦中の問題を仕上げましょう",
+    href: `/attempts/${resumable.attemptId}`,
+    label: "挑戦を続ける",
+    resumingTitle: resumable.title,
+  }
+}
 
 export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyGoalSummary | null => {
   if (!goal || goal.weekly_metric === null || goal.weekly_target === null || goal.weekly_progress === null) return null
   return {
     progress: goal.weekly_progress,
     target: goal.weekly_target,
-    unit: goal.weekly_metric === "minutes" ? "分" : "問",
+    unit: goal.weekly_metric === "passages" ? "問" : "分",
   }
 }
 
+/**
+ * 挑戦を始めるときは同じ問題の挑戦中しか確かめないので、挑戦中は問題ごとに 1 つずつ、合わせて 2 つ以上ありうる。
+ * 挑戦の id は連番なので、一番大きいもの（最後に始めた挑戦）を返す
+ */
 export const findResumableAttempt = (passages: PassageListItemResponse[]): ResumableAttempt | null => {
+  let latest: ResumableAttempt | null = null
   for (const passage of passages) {
     const attemptId = passage.my_status.in_progress_attempt_id
-    if (attemptId !== null) return { attemptId, title: passage.title }
+    if (attemptId !== null && (latest === null || attemptId > latest.attemptId)) latest = { attemptId, title: passage.title }
   }
-  return null
+  return latest
 }
 ```
 
@@ -242,18 +282,24 @@ import { StreakIndicator } from "@/components/features/navigation/StreakIndicato
 import { ButtonLink } from "@/components/ui/Button"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
-import type { HomePrimaryAction, ResumableAttempt, WeeklyGoalSummary } from "@/features/home/home-state"
+import type { HomePrimaryAction, WeeklyGoalSummary } from "@/features/home/home-state"
 import { defineClassNames } from "@/libs/class-names"
 
-const ROW_CLASS = defineClassNames("flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line py-3 text-sm")
+/**
+ * 値（dd）が名前と同じ行に入りきらないときは次の行へ回す。dd には ml-auto を付け、回った後も右に寄せる
+ */
+const ROW_CLASS = defineClassNames("flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line py-1.5 text-sm")
 
-const ROW_LINK_CLASS = defineClassNames("inline-flex min-h-11 items-center rounded-md px-2 font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-focus")
+/**
+ * 主要ボタンは 1 つにするので、補足の行き先は主要ボタンの色を使わず文字のリンクにする。押せる範囲は 44px の高さにし、
+ * 左右の余白の分だけ外へ出して、文字の右端をほかの行の値とそろえる
+ */
+const ROW_LINK_CLASS = defineClassNames("-mr-2 inline-flex min-h-11 shrink-0 items-center rounded-md px-2 font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")
 
 type TodayPanelProps = {
   className?: string
   hasStudiedToday: boolean
   primaryAction: HomePrimaryAction
-  resumable: ResumableAttempt | null
   streakDays: number
   vocabularyDueCount: number | null
   weeklyGoal: WeeklyGoalSummary | null
@@ -263,7 +309,6 @@ export function TodayPanel({
   className = "",
   hasStudiedToday,
   primaryAction,
-  resumable,
   streakDays,
   vocabularyDueCount,
   weeklyGoal,
@@ -272,24 +317,24 @@ export function TodayPanel({
     <Panel as="aside" className={`self-start ${className}`}>
       <h2 className="text-lg font-bold text-fg">{primaryAction.heading}</h2>
       <ButtonLink isBlock className="mt-4" href={primaryAction.href} size="lg">{primaryAction.label}</ButtonLink>
-      <p className="text-center text-xs text-fg-muted">{primaryAction.caption}</p>
+      <p className="mt-2 text-center text-xs text-fg-muted">{primaryAction.caption}</p>
 
       <dl className="mt-4">
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">連続学習日数</dt>
-          <dd><StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} /></dd>
+          <dd className="ml-auto"><StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} /></dd>
         </div>
 
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">週の目標</dt>
           {weeklyGoal ? (
-            <dd className="w-full">
-              <p className="text-right text-fg tabular-nums">{weeklyGoal.progress} / {weeklyGoal.target} {weeklyGoal.unit}</p>
-              <ProgressBar className="mt-2" label="週の目標の進み" size="sm" value={weeklyGoal.progress / Math.max(weeklyGoal.target, 1)} />
+            <dd className="ml-auto flex min-w-36 flex-1 items-center gap-3">
+              <ProgressBar className="flex-1" label="週の目標の進み" size="sm" value={weeklyGoal.progress / Math.max(weeklyGoal.target, 1)} />
+              <span className="shrink-0 text-fg tabular-nums">{weeklyGoal.progress} / {weeklyGoal.target} {weeklyGoal.unit}</span>
             </dd>
           ) : (
-            <dd className="flex items-center gap-2">
-              <span className="text-fg-muted">週の目標はまだありません</span>
+            <dd className="ml-auto flex items-center gap-2">
+              <span className="text-fg-muted">まだありません</span>
               <Link className={ROW_LINK_CLASS} href="/settings">目標を決める</Link>
             </dd>
           )}
@@ -299,23 +344,26 @@ export function TodayPanel({
           <div className={ROW_CLASS}>
             <dt className="text-fg-muted">今日の単語の復習</dt>
             {vocabularyDueCount > 0 ? (
-              <dd className="flex items-center gap-2">
+              <dd className="ml-auto flex items-center gap-2">
                 <span className="text-fg tabular-nums">{vocabularyDueCount} 枚</span>
                 <Link className={ROW_LINK_CLASS} href="/vocabulary">復習する</Link>
               </dd>
             ) : (
-              <dd className="text-fg-muted">今日の復習はありません</dd>
+              <dd className="ml-auto text-fg-muted">ありません</dd>
             )}
           </div>
         )}
 
-        {resumable && (
+        {/**
+          * 挑戦に戻るのは主要ボタンなので、ここは何の続きかを示す題だけにし、同じ行き先のリンクを 2 つ置かない
+          */}
+        {primaryAction.resumingTitle !== null && (
           <div className={ROW_CLASS}>
             <dt className="text-fg-muted">挑戦中の問題</dt>
-            <dd className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-reading text-fg">{resumable.title}</span>
-              <Link className={ROW_LINK_CLASS} href={`/attempts/${resumable.attemptId}`}>再開する</Link>
-            </dd>
+            {/**
+              * 英文の題は長いので名前と同じ行に並べず、次の行の幅いっぱいに置いて題の切れる所を少なくする
+              */}
+            <dd className="w-full min-w-0 truncate font-reading text-fg">{primaryAction.resumingTitle}</dd>
           </div>
         )}
       </dl>
@@ -326,8 +374,6 @@ export function TodayPanel({
 
 ### `apps/web/src/components/features/home/BoardPlaceholder.tsx`（新規）
 
-step8（ルミ）がマージ済みのとき。
-
 ```tsx
 import { Lumi } from "@/components/ui/Lumi"
 import { Panel } from "@/components/ui/Panel"
@@ -335,15 +381,17 @@ import { Panel } from "@/components/ui/Panel"
 export function BoardPlaceholder({ className = "" }: { className?: string }) {
   return (
     <Panel className={`flex min-h-80 flex-col items-center justify-center gap-4 text-center ${className}`}>
-      <Lumi isFloating pose="idle" size={96} />
+      {/**
+        * ボードの場所はファーストビューに入り、ルミがその中で一番大きい要素（LCP）になるので、遅らせずに読む
+        */}
+      <Lumi isEager isFloating pose="idle" size={96} />
       <h2 className="text-base font-semibold text-fg">ここに学習パスのボードが出ます</h2>
-      <p className="max-w-sm text-sm leading-relaxed text-fg-muted">ボードができるまでは、今日のパネルのボタンから、おすすめの 1 問を解いて進めましょう。</p>
+      <p className="max-w-sm text-sm leading-relaxed text-balance text-fg-muted [word-break:auto-phrase]">ボードができるまでは、1 問ずつ解いて進めましょう。</p>
     </Panel>
   )
 }
 ```
 
-step8 がまだマージされていないときは、`<Lumi ... />` の代わりに `<div aria-hidden className="size-24" />` を置き、`Lumi` の import を外す（step8 が置き換える）。
 
 ### `apps/web/src/app/(with-nav)/(home)/page.tsx`（新規）
 
@@ -352,10 +400,10 @@ import type { Metadata } from "next"
 
 import { BoardPlaceholder } from "@/components/features/home/BoardPlaceholder"
 import { TodayPanel } from "@/components/features/home/TodayPanel"
+import { hasStudiedToday } from "@/components/features/navigation/streak-status"
 import {
   determineHomeState,
   findResumableAttempt,
-  isStudiedToday,
   resolveHomePrimaryAction,
   RESUMABLE_SCAN_LIMIT,
   summarizeWeeklyGoal,
@@ -371,24 +419,35 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
+  /**
+   * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳と一覧は、失敗してもその行を出さないだけにする
+   */
   const [stats, vocabularySummary, passagePage] = await Promise.all([
     getUserStats(),
     vocabularyApi.getSummary().catch(() => null),
     passageApi.getList({ ...EMPTY_PASSAGE_FILTER, limit: RESUMABLE_SCAN_LIMIT }).catch(() => null),
   ]).catch(redirectIfSessionRejected)
 
-  const hasStudiedToday = isStudiedToday(stats.streak.recent_days)
+  /**
+   * ナビの明かりの点と同じ判定を使い、ナビとパネルで「今日学習したか」が食い違わないようにする
+   */
+  const isTodayStudied = hasStudiedToday(stats.streak)
   const vocabularyDueCount = vocabularySummary?.due_count ?? null
-  const state = determineHomeState({ attemptCount: stats.totals.attempt_count, hasStudiedToday, vocabularyDueCount })
+  const state = determineHomeState({ attemptCount: stats.totals.attempt_count, hasStudiedToday: isTodayStudied, vocabularyDueCount })
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+      {/**
+        * 見た目の一番上は状態の見出しにし、ページの名前は読み上げだけに出す
+        */}
       <h1 className="sr-only">ホーム</h1>
+      {/**
+        * 375px で主要ボタンをファーストビューに入れるため、今日のパネルをボードの場所より先に置く
+        */}
       <TodayPanel
         className="lg:col-start-2 lg:row-start-1"
-        hasStudiedToday={hasStudiedToday}
-        primaryAction={resolveHomePrimaryAction(state)}
-        resumable={passagePage ? findResumableAttempt(passagePage.passages) : null}
+        hasStudiedToday={isTodayStudied}
+        primaryAction={resolveHomePrimaryAction({ resumable: passagePage ? findResumableAttempt(passagePage.passages) : null, state })}
         streakDays={stats.streak.current}
         vocabularyDueCount={vocabularyDueCount}
         weeklyGoal={summarizeWeeklyGoal(stats.goal)}
@@ -411,10 +470,22 @@ git rm "apps/web/src/app/(with-nav)/page.tsx"
           <ButtonLink href="/" size="sm" variant="ghost">ホームへ</ButtonLink>
 ```
 
-`(with-nav)/settings/page.tsx` の目標の説明：
+`vocabulary/session/actions.ts` のコメント：
+
+```ts
+ * 単語帳のトップとホームは cookie を読む動的な画面なので、開き直せば新しい数になる）
+```
+
+`(with-nav)/passages/random/page.tsx` の関数の上のコメント：
 
 ```tsx
-            <p className="mt-1 text-sm text-fg-muted">ホームと進捗に表示します。どれも空欄にできます。</p>
+ * GET 相当で、リンクや通知の URL から開くので Server Action にしない
+```
+
+`(with-nav)/settings/page.tsx` の目標の説明（D46 (1)。並行の M1-12 は `settings/page.tsx` を触らない）：
+
+```tsx
+          <p className="mt-1 text-sm text-fg-muted">ホームに表示します。どれも空欄にできます。</p>
 ```
 
 ## 動作確認
@@ -424,12 +495,11 @@ git rm "apps/web/src/app/(with-nav)/page.tsx"
 #### `apps/web/test/features/home/home-state.test.ts`（新規）
 
 ```ts
-import type { PassageListItemResponse } from "@repo/api-schema"
+import type { GetUserStatsResponse, PassageListItemResponse } from "@repo/api-schema"
 
 import {
   determineHomeState,
   findResumableAttempt,
-  isStudiedToday,
   resolveHomePrimaryAction,
   summarizeWeeklyGoal,
 } from "@/features/home/home-state"
@@ -445,10 +515,22 @@ const buildPassage = (id: number, inProgressAttemptId: number | null): PassageLi
   word_count: 300,
 })
 
+const buildGoal = (overrides: Partial<NonNullable<GetUserStatsResponse["goal"]>>): GetUserStatsResponse["goal"] => ({
+  days_left: null,
+  goal_text: null,
+  is_weekly_achieved: false,
+  target_date: null,
+  weekly_metric: "passages",
+  weekly_progress: 2,
+  weekly_target: 5,
+  ...overrides,
+})
+
 describe("determineHomeState", () => {
   describe("正常系", () => {
-    it("提出が 0 件なら初めての人", () => {
+    it("提出が 0 件なら、今日の学習や復習の枚数にかかわらず初めての人", () => {
       expect(determineHomeState({ attemptCount: 0, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("first_time")
+      expect(determineHomeState({ attemptCount: 0, hasStudiedToday: true, vocabularyDueCount: 0 })).toBe("first_time")
     })
 
     it("今日学習し、今日の復習が 0 枚なら今日の分を終えた人", () => {
@@ -459,7 +541,7 @@ describe("determineHomeState", () => {
       expect(determineHomeState({ attemptCount: 3, hasStudiedToday: true, vocabularyDueCount: 2 })).toBe("studying")
     })
 
-    it("今日まだ学習していなければ学習中", () => {
+    it("今日まだ学習していなければ、復習が 0 枚でも学習中", () => {
       expect(determineHomeState({ attemptCount: 3, hasStudiedToday: false, vocabularyDueCount: 0 })).toBe("studying")
     })
   })
@@ -473,69 +555,76 @@ describe("determineHomeState", () => {
 
 describe("resolveHomePrimaryAction", () => {
   describe("正常系", () => {
-    it("どの状態も行き先はおすすめの 1 問で、文言は状態ごとに変える", () => {
-      expect(resolveHomePrimaryAction("first_time")).toEqual(expect.objectContaining({ href: "/passages/random", label: "最初の 1 問を解く" }))
-      expect(resolveHomePrimaryAction("studying")).toEqual(expect.objectContaining({ href: "/passages/random", label: "続きから" }))
-      expect(resolveHomePrimaryAction("finished_today")).toEqual(expect.objectContaining({ href: "/passages/random", label: "もう 1 問解く" }))
+    it.each([
+      ["first_time", "最初の 1 問から始めましょう", "最初の 1 問を解く"],
+      ["studying", "今日の 1 問を解きましょう", "続きから"],
+      ["finished_today", "今日の分は終わりました", "もう 1 問解く"],
+    ] as const)("挑戦中の問題が無ければ、%s は見出しと文言を状態ごとに変え、行き先はおすすめの 1 問にする", (state, heading, label) => {
+      expect(resolveHomePrimaryAction({ resumable: null, state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label, resumingTitle: null }))
     })
-  })
-})
 
-describe("isStudiedToday", () => {
-  describe("正常系", () => {
-    it("直近 14 日の最後（今日）を見る", () => {
-      expect(isStudiedToday([{ date: "2026-12-03", has_studied: false }, { date: "2026-12-04", has_studied: true }])).toBe(true)
-      expect(isStudiedToday([{ date: "2026-12-03", has_studied: true }, { date: "2026-12-04", has_studied: false }])).toBe(false)
+    it.each(["first_time", "studying", "finished_today"] as const)("挑戦中の問題があれば、%s でもその挑戦の解答の画面に戻す", (state) => {
+      expect(resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Passage 2" }, state })).toEqual(expect.objectContaining({
+        heading: "挑戦中の問題を仕上げましょう",
+        href: "/attempts/42",
+        label: "挑戦を続ける",
+        resumingTitle: "Passage 2",
+      }))
     })
   })
 
   describe("異常系", () => {
-    it("日が無ければ学習していない", () => {
-      expect(isStudiedToday([])).toBe(false)
+    it("期限の切れた挑戦は一覧の in_progress_attempt_id が null なので、戻さずにおすすめの 1 問にする", () => {
+      const resumable = findResumableAttempt([buildPassage(1, null)])
+
+      expect(resolveHomePrimaryAction({ resumable, state: "studying" })).toEqual(expect.objectContaining({ href: "/passages/random", label: "続きから" }))
     })
   })
 })
 
 describe("summarizeWeeklyGoal", () => {
   describe("正常系", () => {
-    it("分の目標は単位を分にする", () => {
-      expect(summarizeWeeklyGoal({
-        days_left: null,
-        goal_text: null,
-        is_weekly_achieved: false,
-        target_date: null,
-        weekly_metric: "minutes",
-        weekly_progress: 30,
-        weekly_target: 60,
-      })).toEqual({ progress: 30, target: 60, unit: "分" })
+    it("問題数の目標は単位を問にする", () => {
+      expect(summarizeWeeklyGoal(buildGoal({ weekly_metric: "passages", weekly_progress: 2, weekly_target: 5 }))).toEqual({ progress: 2, target: 5, unit: "問" })
+    })
+
+    it("学習時間の目標は単位を分にする", () => {
+      expect(summarizeWeeklyGoal(buildGoal({ weekly_metric: "minutes", weekly_progress: 30, weekly_target: 60 }))).toEqual({ progress: 30, target: 60, unit: "分" })
     })
   })
 
   describe("異常系", () => {
-    it("目標が無い・週の目標が無いときは null", () => {
+    it("目標が無いときは null", () => {
       expect(summarizeWeeklyGoal(null)).toBeNull()
-      expect(summarizeWeeklyGoal({
+    })
+
+    it("目標の文や日付はあっても、週の目標が空欄なら null", () => {
+      expect(summarizeWeeklyGoal(buildGoal({
         days_left: 10,
         goal_text: "README を辞書なしで読む",
-        is_weekly_achieved: false,
         target_date: "2027-03-31",
         weekly_metric: null,
         weekly_progress: null,
         weekly_target: null,
-      })).toBeNull()
+      }))).toBeNull()
     })
   })
 })
 
 describe("findResumableAttempt", () => {
   describe("正常系", () => {
-    it("挑戦中の挑戦がある最初の問題を返す", () => {
-      expect(findResumableAttempt([buildPassage(1, null), buildPassage(2, 42), buildPassage(3, 43)])).toEqual({ attemptId: 42, title: "Passage 2" })
+    it("挑戦中の問題が 1 つなら、その挑戦を返す", () => {
+      expect(findResumableAttempt([buildPassage(1, null), buildPassage(2, 42)])).toEqual({ attemptId: 42, title: "Passage 2" })
+    })
+
+    it("挑戦中の問題が 2 つ以上なら、一覧の並びにかかわらず最後に始めた（id が一番大きい）挑戦を返す", () => {
+      expect(findResumableAttempt([buildPassage(1, 42), buildPassage(2, null), buildPassage(3, 43)])).toEqual({ attemptId: 43, title: "Passage 3" })
+      expect(findResumableAttempt([buildPassage(1, 43), buildPassage(2, 42)])).toEqual({ attemptId: 43, title: "Passage 1" })
     })
   })
 
   describe("異常系", () => {
-    it("挑戦中が無ければ null", () => {
+    it("挑戦中が無い・一覧が空なら null", () => {
       expect(findResumableAttempt([buildPassage(1, null)])).toBeNull()
       expect(findResumableAttempt([])).toBeNull()
     })
@@ -545,14 +634,137 @@ describe("findResumableAttempt", () => {
 
 `source.kind` の値は `@repo/domain` の `SOURCE_KINDS` に合わせる（型チェックで分かる）。
 
+#### `apps/web/test/components/features/home/TodayPanel.test.tsx`（新規）
+
+役割と名前（見出し・主要ボタン・リンク）と行き先、連続学習日数の読み上げ、週の目標のバーの値、空の状態（目標なし・復習 0 枚）、取得の失敗で行を出さないことを確かめる。
+
+```tsx
+import { render, screen, within } from "@testing-library/react"
+import type { ComponentProps } from "react"
+
+import { TodayPanel } from "@/components/features/home/TodayPanel"
+import { resolveHomePrimaryAction } from "@/features/home/home-state"
+
+const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {}) => render(
+  <TodayPanel
+    hasStudiedToday={false}
+    primaryAction={resolveHomePrimaryAction({ resumable: null, state: "studying" })}
+    streakDays={3}
+    vocabularyDueCount={0}
+    weeklyGoal={null}
+    {...overrides}
+  />,
+)
+
+/**
+ * 行の名前（dt）から、その行の値（dd）を引く
+ */
+const findRowValue = (term: string): HTMLElement => {
+  const value = screen.getByText(term, { selector: "dt" }).nextElementSibling
+  if (!(value instanceof HTMLElement)) throw new Error(`${term} の値がありません`)
+  return value
+}
+
+describe("TodayPanel", () => {
+  describe("正常系", () => {
+    it("状態の見出しと、行き先が 1 つの主要ボタンを出す", () => {
+      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
+
+      expect(screen.getByRole("heading", { level: 2, name: "今日の 1 問を解きましょう" })).toBeTruthy()
+      expect(screen.getByRole("link", { name: "続きから" }).getAttribute("href")).toBe("/passages/random")
+      expect(screen.getByText("おすすめの 1 問を開きます")).toBeTruthy()
+    })
+
+    it("連続学習日数を、今日学習したかと合わせて読み上げる", () => {
+      renderPanel({ hasStudiedToday: true, streakDays: 12 })
+
+      expect(within(findRowValue("連続学習日数")).getByText("連続学習 12 日。今日は学習済み")).toBeTruthy()
+    })
+
+    it("週の目標があれば、進みのバーと数を出す", () => {
+      renderPanel({ weeklyGoal: { progress: 2, target: 5, unit: "問" } })
+
+      const value = findRowValue("週の目標")
+      expect(within(value).getByRole("progressbar", { name: "週の目標の進み" }).getAttribute("aria-valuenow")).toBe("40")
+      expect(value.textContent).toContain("2 / 5 問")
+    })
+
+    it("週の目標が無ければ、目標を決めるリンクで設定へ案内する", () => {
+      renderPanel({ weeklyGoal: null })
+
+      const value = findRowValue("週の目標")
+      expect(value.textContent).toContain("まだありません")
+      expect(within(value).getByRole("link", { name: "目標を決める" }).getAttribute("href")).toBe("/settings")
+    })
+
+    it("今日の復習が 1 枚以上なら、枚数と単語帳へのリンクを出す", () => {
+      renderPanel({ vocabularyDueCount: 3 })
+
+      const value = findRowValue("今日の単語の復習")
+      expect(value.textContent).toContain("3 枚")
+      expect(within(value).getByRole("link", { name: "復習する" }).getAttribute("href")).toBe("/vocabulary")
+    })
+
+    it("今日の復習が 0 枚なら、リンクを出さずに無いことを伝える", () => {
+      renderPanel({ vocabularyDueCount: 0 })
+
+      expect(findRowValue("今日の単語の復習").textContent).toBe("ありません")
+      expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
+    })
+
+    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、行には題だけを出す（同じ行き先のリンクを 2 つ置かない）", () => {
+      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, title: "Responding to events" }, state: "studying" }) })
+
+      expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
+      expect(findRowValue("挑戦中の問題").textContent).toBe("Responding to events")
+      expect(screen.getAllByRole("link").filter(link => link.getAttribute("href") === "/attempts/42")).toHaveLength(1)
+    })
+  })
+
+  describe("異常系", () => {
+    it("復習の枚数が取れなかったときは、単語の復習の行を出さない", () => {
+      renderPanel({ vocabularyDueCount: null })
+
+      expect(screen.queryByText("今日の単語の復習", { selector: "dt" })).toBeNull()
+    })
+
+    it("挑戦中の問題が無い（または一覧を取れなかった）ときは、その行を出さない", () => {
+      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
+
+      expect(screen.queryByText("挑戦中の問題", { selector: "dt" })).toBeNull()
+    })
+  })
+})
+```
+
+#### `apps/web/test/components/features/home/BoardPlaceholder.test.tsx`（新規）
+
+```tsx
+import { render, screen } from "@testing-library/react"
+
+import { BoardPlaceholder } from "@/components/features/home/BoardPlaceholder"
+
+describe("BoardPlaceholder", () => {
+  describe("正常系", () => {
+    it("ボードの場所であることを見出しで伝え、ルミは飾りとして読み上げない", () => {
+      render(<BoardPlaceholder />)
+
+      expect(screen.getByRole("heading", { level: 2, name: "ここに学習パスのボードが出ます" })).toBeTruthy()
+      expect(screen.queryByRole("img")).toBeNull()
+      expect(screen.getByRole("presentation")).toBeTruthy()
+    })
+  })
+})
+```
+
 #### `apps/web/test/features/passage/passage-query.test.ts`（足す）
 
 `buildPassageSearchParams` の `describe` の「正常系」に足す。
 
 ```ts
-    it("limit を渡したときだけ limit を付ける", () => {
+    it("limit は渡したときだけ付ける", () => {
       expect(buildPassageSearchParams({ ...EMPTY_PASSAGE_FILTER, limit: 50 }).toString()).toBe("limit=50")
-      expect(buildPassageSearchParams(EMPTY_PASSAGE_FILTER).toString()).toBe("")
+      expect(buildPassageSearchParams({ ...EMPTY_PASSAGE_FILTER, cursor: "abc", limit: 50 }).toString()).toBe("cursor=abc&limit=50")
     })
 ```
 
@@ -565,17 +777,21 @@ pnpm --filter web test
 pnpm --filter web build
 ```
 
-- Lighthouse（モバイル、本番ビルド）で `/` の Performance 80 以上・Accessibility 95 以上（C11）
+- Lighthouse（モバイル、本番ビルド）で `/` が main より下がっていない（C11。D21 で Performance 80 以上・Accessibility 95 以上は M7-3 までの目標になった）
 - `verify-web-page` skill で 3 つの状態の `/` を開き、`/sign-in` に飛ばされていない・コンソールの error が 0 件・見出しと主要ボタンが出ていること（D1）
 
-before（今の `/` のマイページ）/ after を `docs/screenshots/web-home-shell/{before,after}-{番号}-{状態}-{1280,375}.png` に撮る。
+before（今の `/` のマイページ。bob と alice）/ after を `docs/screenshots/web-home-shell/{before,after}-{番号}-{状態}-{1280,768,375}.png` に撮る（375 は `-full` でページ全体も）。
 
 | 番号 | 状態 | 作り方 |
 | --- | --- | --- |
 | 01 | 初めて | bob（何もしない） |
-| 02 | 学習中 | alice。今日の分の記録を昨日に動かす（下の SQL） |
+| 02 | 学習中 | alice。1 問解き、単語帳で答えた後、今日の分の記録を昨日に動かす（下の SQL）。復習の行を出すため、カード数枚の `due_date` を今日にする |
 | 03 | 今日の分を終えた | alice。今日 1 問解き、単語帳の今日の分を終える |
-| 04 | 学習中・挑戦中あり・週の目標なし | alice。問題を開始して解答の画面を閉じる。設定で週の目標を「設定しない」 |
+| 04 | 挑戦中あり・週の目標なし | alice。問題を開始して解答の画面を閉じる。設定で週の目標を「設定しない」。主要ボタンが「挑戦を続ける」になる |
+| 05 | 単語帳と一覧の取得の失敗 | alice。dev で `vocabularyApi.getSummary` と `passageApi.getList` を一時的に throw させる（確かめたら戻す） |
+| 06 | ルミの揺れ（GIF） | 実際のアプリ（dev サーバ・alice）で、375 と 1280 のそれぞれ通常と reduced motion（品質ゲートの D4） |
+| 07 | 設定（before / after） | alice。目標の説明が「マイページに表示します。」から「ホームに表示します。」に変わる |
+| 08 | 挑戦の期限が切れた後 | alice。04 の挑戦の `started_at` を 25 時間前にずらす。主要ボタンが状態ごとの文言（`/passages/random`）に戻る |
 
 ### D3 のシナリオ
 
@@ -583,10 +799,11 @@ before（今の `/` のマイページ）/ after を `docs/screenshots/web-home-
 | --- | --- | --- | --- |
 | 正常（初めて） | bob、何もしない | `/` を開き、主要ボタンを押す | 「最初の 1 問から始めましょう」「最初の 1 問を解く」。押すと開始確認 |
 | 正常（学習中） | alice。`UPDATE reading_attempts SET study_date = study_date - 1 WHERE user_id = 40 AND study_date = CURRENT_DATE` と、`vocabulary_reviews` テーブルにも同じ UPDATE | `/` を開く | 「今日の 1 問を解きましょう」「続きから」。明かりの点が暗い |
-| 正常（終えた） | alice。今日 1 問解き、`/vocabulary/session` で今日の分を終える | `/` を開く | 「今日の分は終わりました」「もう 1 問解く」「今日の復習はありません」 |
-| 空（目標なし） | alice。設定で週の目標を「設定しない」 | `/` | 「週の目標はまだありません」と「目標を決める」（押すと `/settings`） |
-| 再開 | alice。問題を開始し、解答の画面を閉じる | `/` | 「挑戦中の問題」に題と「再開する」。押すと解答の画面に戻る |
-| エラー（一部） | alice。開発ツールで止められないので、`apps/web` の dev で `vocabularyApi.getSummary` を一時的に throw させて確かめ、確かめたら戻す | `/` | 単語帳の行が出ないだけで、ほかは出る |
+| 正常（終えた） | alice。今日 1 問解き、`/vocabulary/session` で今日の分を終える | `/` を開く | 「今日の分は終わりました」「もう 1 問解く」、今日の単語の復習の行は「ありません」 |
+| 空（目標なし） | alice。設定で週の目標を「設定しない」 | `/` | 週の目標の行に「まだありません」と「目標を決める」（押すと `/settings`） |
+| 再開 | alice。問題を開始し、解答の画面を閉じる | `/` を開き、主要ボタンを押す | 見出し「挑戦中の問題を仕上げましょう」、主要ボタン「挑戦を続ける」、「挑戦中の問題」の行に題（リンクなし）。押すと解答の画面に戻る |
+| 再開（期限切れ） | alice。挑戦の開始から 24 時間を過ぎる（確かめるときは `started_at` を 25 時間前にずらす） | `/` | 挑戦中の問題の行が出ず、主要ボタンは状態ごとの文言で `/passages/random` |
+| エラー（一部） | alice。開発ツールで止められないので、`apps/web` の dev で `vocabularyApi.getSummary` と `passageApi.getList` を一時的に throw させて確かめ、確かめたら戻す | `/` | 単語帳と挑戦中の問題の行が出ないだけで、ほかは出る |
 | 境界（ファーストビュー） | alice | 375×667 と 1280×800 で開く | 主要ボタンがスクロールせずに見える（C1） |
 
 データの戻し方：昨日に動かした記録は `SET study_date = study_date + 1` で戻す（同じ条件で、動かした行だけに当てるため、動かす前に `id` を控える）。挑戦中の挑戦は解答の画面で提出するか、24 時間で期限切れになる。
@@ -608,15 +825,14 @@ before（今の `/` のマイページ）/ after を `docs/screenshots/web-home-
 | 主要ボタンが 1 つで、ファーストビューに入っている（375px と 1280px） | スクリーンショットと D3 の「境界」 |
 | Duolingo のホームとの比較表 | 上の表を PR に載せる |
 | ★ 新しい API を作っていない | `apps/api`・`packages/schema` に差分が無い |
-| ★ Lighthouse（モバイル）で `/` が Performance 80 以上・Accessibility 95 以上（C11） | 結果を PR に載せる |
+| ★ Lighthouse（モバイル）で `/` が main より下がっていない（C11。D21） | main と PR を同じ環境で 3 回ずつ測った結果を PR に載せる |
 | ★ 状態の判定の純関数の全部の分岐にテストがある（E6） | `home-state.test.ts` |
 
 ## 次の step での利用
 
-- **step8（M1-8 ルミ）**: この step が先にマージされたら、`BoardPlaceholder` の空の `div` を `<Lumi isFloating pose="idle" size={96} />` にする
 - **step9（M1-9 読み込み中）**: `(with-nav)/(home)/loading.tsx` に、この画面と同じ外枠（`main` の grid・今日のパネル・ボードの場所の高さ）の骨組みを置く
 - **M2-4**: 今日のパネルか結果の画面に XP を足す（ナビの XP は `NavStatus`）
-- **M2-5（ホームのボード）**: `BoardPlaceholder` をボードに置き換え、主要ボタンの行き先を `/passages/random` から現在地のマスにする（`resolveHomePrimaryAction` を、現在地を受ける形に変える）
+- **M2-5（ホームのボード）**: `BoardPlaceholder` をボードに置き換え、主要ボタンの行き先を `/passages/random` から現在地のマスにする（`resolveHomePrimaryAction` を、現在地を受ける形に変える。挑戦中の問題があるときにその挑戦に戻すのは残す）。640px 未満で今日のパネルを畳むのも M2-5（D46 (4)）
 - **M5-6（広告枠）**: 今日のパネルの下に `home_aside`（Free だけ）
 - **M6-3（今週の予定と実績）**: 「今日の分を終えた」を予定の 1 日の分数で決め、今日の目安の輪を足す
 - **api の列（[未決 5](../README.md#未決事項)）**: 挑戦中の挑戦を返す項目ができたら、`findResumableAttempt` と一覧の取得をそれに置き換える
