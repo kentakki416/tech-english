@@ -106,7 +106,7 @@ sequenceDiagram
 
 ### 処理の流れ
 
-1. `process.argv` の `--only` を読み、`buildExportTargets` で書き出すファイル（静止画のポーズ × 240・480px と、ジャンプのシート）を決める（書き出し先に無い名前があれば止める）
+1. `process.argv` の `--only` を `parseArgs`（`strict`）で読み（知らないオプション・値の無い `--only` は止める）、`buildExportTargets` で書き出すファイル（静止画のポーズ × 240・480px と、ジャンプのシート）を決める（書き出し先に無い名前があれば止める）
 2. esbuild で `src/page/export-page.ts` を 1 つの IIFE に束ね、HTML に埋める（ファイルの配信や開発サーバーを使わない）
 3. Playwright の Chromium を `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` で起動し、`deviceScaleFactor: 1` のページに HTML を入れる
 4. ページの中で、舞台（`createStage`：WebGL の描画・環境・光）とルミのモデル（`createLumi`）と、静止画用・シート用の 2 つの正射影のカメラ（`createExportCamera`）を作る
@@ -1395,6 +1395,7 @@ export const buildHtml = (script: string, body = "") => `<!doctype html><html la
 import { createHash } from "node:crypto"
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { parseArgs } from "node:util"
 
 import { chromium, type Page } from "playwright"
 
@@ -1411,9 +1412,18 @@ const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable
 
 const outputDir = path.resolve(__dirname, "../../..", LUMI_OUTPUT_DIR)
 
-const parseOnlyOption = (argv: string[]) => {
-  const index = argv.indexOf("--only")
-  return index < 0 ? [] : (argv[index + 1] ?? "").split(",").filter(Boolean)
+/**
+ * 知らないオプション・値の無い `--only` は止める。打ち間違いのまま全部を書き出さないように
+ */
+const parseOnlyOption = (args: string[]) => {
+  /**
+   * `pnpm --filter … export -- --only …` では pnpm が `--` もそのまま渡す
+   */
+  const { values } = parseArgs({ args: args.filter((arg) => arg !== "--"), options: { only: { type: "string" } }, strict: true })
+  if (values.only === undefined) return []
+  const names = values.only.split(",").filter(Boolean)
+  if (names.length === 0) throw new Error("--only に書き出す名前が無い")
+  return names
 }
 
 const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedImage> => {
@@ -1424,7 +1434,7 @@ const renderTarget = async (page: Page, target: ExportTarget): Promise<EncodedIm
 }
 
 const main = async () => {
-  const targets = buildExportTargets(parseOnlyOption(process.argv))
+  const targets = buildExportTargets(parseOnlyOption(process.argv.slice(2)))
   const html = buildHtml(await bundlePage("export-page"))
   const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
   const results: { bytes: number, file: string, maxBytes: number, opaqueBottomPx: number, sha256: string }[] = []
@@ -1625,9 +1635,10 @@ describe("buildExportTargets", () => {
     expect(() => buildExportTargets(["idle", "idel"])).toThrow("idel")
   })
 
-  it("240px の静止画は 12KB、シートは 130KB を上限にする", () => {
+  it("240px の静止画は 12KB、480px は 32KB、シートは 130KB を上限にする", () => {
     const targets = buildExportTargets()
     expect(targets.find((target) => target.file === "lumi-idle-240.webp")?.maxBytes).toBe(12 * 1024)
+    expect(targets.find((target) => target.file === "lumi-idle-480.webp")?.maxBytes).toBe(32 * 1024)
     expect(targets.find((target) => target.file === "motion/lumi-jump-sheet.webp")?.maxBytes).toBe(130 * 1024)
   })
 })
@@ -1685,9 +1696,18 @@ describe("書き出しの道具の境界", () => {
 })
 ```
 
+### `.github/workflows/test.yml`・`scripts/ci/turbo-scope.test.sh`
+
+CI の test は、`turbo-scope.sh` が影響範囲（`--filter=...[base]`）だけを流す。`apps/web/public/characters/` だけを変えた web の PR では影響範囲に `@repo/character-3d` が入らず、書き出したファイルを見る `exported-files.test.ts` が流れないので、そのパスを test:ci の全部を流すパスに足す。`turbo-scope.test.sh` に、そのパスでは全部を流し、web の画面のコードでは影響範囲のままであることのケースを足す。
+
+```yaml
+      - name: Run tests
+        run: scripts/ci/turbo-scope.sh test:ci 'docker-compose\.yaml' 'infra/' 'apps/web/public/characters/'
+```
+
 ### `turbo.json`
 
-`@repo/character-3d#test` の inputs に、package の外で test が読むファイル（web の `package.json` と書き出したファイル）を足す。足さないと、package を変えずに web に `three` を足したときや、書き出したファイルだけを手で変えたときに、手元の `pnpm test` が turbo のキャッシュを返して `package-boundary.test.ts`・`exported-files.test.ts` を流さない（CI の `test:ci` はキャッシュしないので流れる）。`@repo/data-warehouse#test` と同じ形。
+`@repo/character-3d#test` の inputs に、package の外で test が読むファイル（web の `package.json` と書き出したファイル）を足す。足さないと、package を変えずに web に `three` を足したときや、書き出したファイルだけを手で変えたときに、手元の `pnpm test` が turbo のキャッシュを返して `package-boundary.test.ts`・`exported-files.test.ts` を流さない（CI の `test:ci` はキャッシュしない。影響範囲の絞り込みで流れないことは上の `test.yml` で扱う）。`@repo/data-warehouse#test` と同じ形。
 
 ```json
 "@repo/character-3d#test": {
@@ -1722,7 +1742,7 @@ describe("書き出しの道具の境界", () => {
 
 | 区分 | 内容 |
 | --- | --- |
-| 単体テスト | `pnpm --filter @repo/character-3d test`。コマの表（15 コマ・160ms・680ms・960ms・始まりの時刻・真ん中の時刻・顔の切り替え・羽の交互）、カメラ（原点が y = 208、シートは 87.7%）、書き出し先の一覧と `--only`（知らない名前で止まる）、コミットしたファイルの大きさと JSON、package の境界 |
+| 単体テスト | `pnpm --filter @repo/character-3d test`。コマの表（15 コマ・160ms・680ms・960ms・始まりの時刻・真ん中の時刻・顔の切り替え・羽の交互）、カメラ（原点が y = 208、シートは 87.7%）、書き出し先の一覧と `--only`（知らない名前で止まる）・大きさの上限（240px・480px・シート）、コミットしたファイルの大きさと JSON、package の境界 |
 | 型と lint | `pnpm --filter @repo/character-3d typecheck`・`lint`。ルートの `pnpm typecheck --force` と `pnpm lint --force` でも、この package が対象に入っていること（turbo のキャッシュに頼らない） |
 | 書き出し | `pnpm --filter @repo/character-3d install-browser` の後、`export` を 2 回流し、2 回目の後に `git status --porcelain apps/web/public/characters/lumi` が空（= 1 回目と同じバイト列）。表の `bottom`（不透明な一番下の行）が、240px の `idle`・`jump`・`cheer` で 211 前後 |
 | 境界 | `pnpm --filter web why three` が何も返さない。`apps/web/package.json` の差分が無い。`pnpm build --force` で書き出しが走らない（`apps/web/public/characters/lumi` に変更が出ない） |
