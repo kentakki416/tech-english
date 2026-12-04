@@ -1,5 +1,6 @@
 import { DrizzleLearningRecordRepository } from "../../src/repository/drizzle/learning-record-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
+import { insertPathCompletion } from "../fixture/learning-path"
 import { createSubmittedAttempt } from "../fixture/learning-record"
 import { insertAttemptUser, insertGeneratedPassage, insertReadingAttempt } from "../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../fixture/vocabulary"
@@ -560,6 +561,39 @@ describe("LearningRecordRepository の XP の元の数", () => {
         expect(await learningRecordRepository.findReadingSubmissionFacts(user.id, inProgress.id)).toBeNull()
         expect(await learningRecordRepository.findReadingSubmissionFacts(user.id, othersAttempt.id)).toBeNull()
         expect(await learningRecordRepository.findReadingSubmissionFacts(user.id, othersAttempt.id + 1000)).toBeNull()
+      })
+    })
+  })
+
+  describe("findPathCompletions", () => {
+    describe("正常系", () => {
+      it("そのユーザーの埋まったマスのキーと完了の時刻を返す", async () => {
+        const user = await insertAttemptUser()
+        await insertPathCompletion(user.id, { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "warmup.reading-1", tileKind: "reading" })
+        await insertPathCompletion(user.id, {
+          celebratedAt: at("2026-10-07T03:10:00.000Z"),
+          completedAt: at("2026-10-07T04:00:00.000Z"),
+          tileKey: "warmup.vocabulary-1",
+          tileKind: "vocabulary",
+        })
+
+        const completions = await learningRecordRepository.findPathCompletions(user.id)
+
+        expect(completions).toHaveLength(2)
+        expect(completions).toEqual(expect.arrayContaining([
+          { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "warmup.reading-1" },
+          { completedAt: at("2026-10-07T04:00:00.000Z"), tileKey: "warmup.vocabulary-1" },
+        ]))
+      })
+    })
+
+    describe("異常系", () => {
+      it("他のユーザーの埋まったマスは返さない", async () => {
+        const user = await insertAttemptUser()
+        const otherUser = await insertAttemptUser()
+        await insertPathCompletion(otherUser.id, { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "warmup.reading-1", tileKind: "reading" })
+
+        expect(await learningRecordRepository.findPathCompletions(user.id)).toEqual([])
       })
     })
   })

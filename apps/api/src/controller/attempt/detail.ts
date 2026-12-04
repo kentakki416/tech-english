@@ -5,13 +5,20 @@ import { getAttemptPathParamSchema, getAttemptResponseSchema } from "@repo/api-s
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { LearningRecordRepository, PassageRepository, ReadingAttemptRepository, UserRepository } from "../../repository"
+import {
+  LearningPathRepository,
+  LearningRecordRepository,
+  PassageRepository,
+  ReadingAttemptRepository,
+  UserRepository,
+} from "../../repository"
 import * as service from "../../service"
 
 import { convertExpiredAttemptToResponse, convertInProgressAttemptToResponse, convertSubmittedAttemptToResponse } from "./mapper"
 
 export class AttemptDetailController {
   constructor(
+    private _learningPathRepository: LearningPathRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _passageRepository: PassageRepository,
     private _readingAttemptRepository: ReadingAttemptRepository,
@@ -43,7 +50,11 @@ export class AttemptDetailController {
     const rewards = await service.learningActivity.getLearningActivityRewards(
       req.userId!,
       { attemptId: view.id, kind: "reading_submission" },
-      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      {
+        learningPathRepository: this._learningPathRepository,
+        learningRecordRepository: this._learningRecordRepository,
+        userRepository: this._userRepository,
+      },
       { now },
     )
     if (!rewards.ok) {

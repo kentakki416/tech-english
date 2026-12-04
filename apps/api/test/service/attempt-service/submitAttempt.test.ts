@@ -1,6 +1,8 @@
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { submitAttempt, type SubmittedAttemptView } from "../../../src/service/attempt-service"
+import { createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
+import { createMockVocabularyRepository } from "../vocabulary-service/fixtures"
 
 import {
   ALIVE_SINCE,
@@ -15,9 +17,11 @@ import {
   USER,
 } from "./fixtures"
 
+const learningPathRepository = createMockLearningPathRepository()
 const passageRepository = createMockPassageRepository()
 const readingAttemptRepository = createMockReadingAttemptRepository()
 const userRepository = createMockUserRepository()
+const vocabularyRepository = createMockVocabularyRepository()
 
 /**
  * Fake TransactionRunner: 目印のトークンを tx として callback を実行する（書き込みが同じ tx に乗っているかを確かめるため）
@@ -25,7 +29,7 @@ const userRepository = createMockUserRepository()
 const TX = { fake: "tx" } as unknown as TransactionContext
 const transactionRunner: TransactionRunner = { run: vi.fn(async (fn) => fn(TX)) }
 
-const repo = { passageRepository, readingAttemptRepository, transactionRunner, userRepository }
+const repo = { learningPathRepository, passageRepository, readingAttemptRepository, transactionRunner, userRepository, vocabularyRepository }
 
 const PRIMARY = { fromPrimary: true }
 
@@ -73,6 +77,10 @@ describe("submitAttempt", () => {
     readingAttemptRepository.insertWordLookups.mockResolvedValue()
     readingAttemptRepository.findAnswersByAttemptId.mockResolvedValue(buildStoredAnswers())
     readingAttemptRepository.findWordLookupsWithMeaning.mockResolvedValue(buildStoredWordLookups())
+    learningPathRepository.findCompletions.mockResolvedValue([])
+    learningPathRepository.insertCompletions.mockImplementation(async (inputs) =>
+      inputs.map((input, index) => ({ id: index + 1, celebratedAt: null, ...input })))
+    vocabularyRepository.summarize.mockResolvedValue({ dueCount: 0, learningCount: 0, masteredCount: 0, newCount: 3, nextDueDate: null })
   })
 
   describe("正常系", () => {
@@ -117,6 +125,17 @@ describe("submitAttempt", () => {
       expect(readingAttemptRepository.findAnswersByAttemptId).toHaveBeenCalledWith(301, PRIMARY)
       expect(readingAttemptRepository.findWordLookupsWithMeaning).toHaveBeenCalledWith(301, PRIMARY)
       expect(readingAttemptRepository.expireStale).not.toHaveBeenCalled()
+    })
+
+    it("同じトランザクションの中で学習パスを読み、現在地の読解のマスをこの挑戦で埋める（今日は提出の study_date）", async () => {
+      await submitAttempt(INPUT, repo)
+
+      expect(learningPathRepository.findCompletions).toHaveBeenCalledWith(7, { tx: TX })
+      expect(learningPathRepository.insertCompletions).toHaveBeenCalledWith(
+        [{ completedAt: FIXED_NOW, readingAttemptId: 301, tileKey: "warmup.reading-1", tileKind: "reading", userId: 7, vocabularyReviewId: null }],
+        TX,
+      )
+      expect(vocabularyRepository.summarize).toHaveBeenCalledWith(7, "2026-10-13", TX)
     })
 
     it("結果の形は語義設問の対象語句（escape hatch）も用語集とセグメントに含み、正解・解説・根拠の範囲を持つ", async () => {
@@ -261,6 +280,7 @@ describe("submitAttempt", () => {
       expect(transactionRunner.run).not.toHaveBeenCalled()
       expect(readingAttemptRepository.markSubmitted).not.toHaveBeenCalled()
       expect(readingAttemptRepository.findAnswersByAttemptId).toHaveBeenCalledWith(301, PRIMARY)
+      expect(learningPathRepository.findCompletions).not.toHaveBeenCalled()
     })
 
     it("提出済みなら開始から 24 時間たっていても保存済みの結果を返す", async () => {
@@ -283,6 +303,7 @@ describe("submitAttempt", () => {
       expect(result).toEqual({ ok: true, value: buildExpectedSubmittedView() })
       expect(readingAttemptRepository.insertAnswers).not.toHaveBeenCalled()
       expect(readingAttemptRepository.insertWordLookups).not.toHaveBeenCalled()
+      expect(learningPathRepository.findCompletions).not.toHaveBeenCalled()
       expect(readingAttemptRepository.findByIdForUser.mock.calls).toEqual([
         [301, 7, PRIMARY],
         [301, 7, PRIMARY],
@@ -368,6 +389,13 @@ describe("submitAttempt", () => {
       const result = await submitAttempt(INPUT, repo)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
+    })
+
+    it("学習パスの記録に失敗したら throw する（提出のトランザクションごと巻き戻す）", async () => {
+      learningPathRepository.insertCompletions.mockRejectedValue(new Error("Database connection failed"))
+
+      await expect(submitAttempt(INPUT, repo)).rejects.toThrow()
+      expect(transactionRunner.run).toHaveBeenCalledTimes(1)
     })
 
     it("挑戦の問題が見つからなければ throw する", async () => {

@@ -29,14 +29,18 @@ import { findEvidenceSegmentRange, type PassageSegment, segmentPassage, type Seg
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
   AttemptContent,
+  LearningPathRepository,
   PassageAudioRepository,
   PassageRepository,
   ReadingAttemptRepository,
   ReadOptions,
   TransactionRunner,
   UserRepository,
+  VocabularyRepository,
   WordLookupWithMeaning,
 } from "../repository"
+
+import { recordLearningActivity } from "./learning-activity-service"
 
 type AttemptRepo = {
   passageRepository: PassageRepository
@@ -521,7 +525,11 @@ export const submitAttempt = async (
     userId: number
     wordLookups: WordLookupInput[]
   },
-  repo: AttemptRepo & { transactionRunner: TransactionRunner },
+  repo: AttemptRepo & {
+    learningPathRepository: LearningPathRepository
+    transactionRunner: TransactionRunner
+    vocabularyRepository: VocabularyRepository
+  },
 ): Promise<Result<SubmittedAttemptView>> => {
   /**
    * 削除済みユーザーの access token が残っている場合
@@ -577,6 +585,7 @@ export const submitAttempt = async (
    */
   const nonCodeBlockCount = content.passage.blocks.filter((block) => block.type !== "code").length
   const wordLookups = resolveWordLookups(input.wordLookups, content.glossary, attempt.id)
+  const studyDate = formatDateInTimeZone(input.now, user.timezone)
 
   const submitted = await repo.transactionRunner.run(async (tx) => {
     const marked = await repo.readingAttemptRepository.markSubmitted(
@@ -590,7 +599,7 @@ export const submitAttempt = async (
         isOvertime: isOvertime(elapsedSeconds, attempt.timeLimitSeconds),
         listenedBlockCount: Math.min(input.listenedBlockCount, nonCodeBlockCount),
         questionCount: content.questions.length,
-        studyDate: formatDateInTimeZone(input.now, user.timezone),
+        studyDate,
         submittedAt: input.now,
         translatedBlockCount: Math.min(input.translatedBlockCount, nonCodeBlockCount),
         translatedQuestionCount: Math.min(input.translatedQuestionCount, content.questions.length),
@@ -622,6 +631,14 @@ export const submitAttempt = async (
         userId: input.userId,
       })),
       tx,
+    )
+    /**
+     * 提出で読解のマスを埋めなかったときの報酬は、submitted_at と同じ completed_at の活動なしの単語のマスを探すので、markSubmitted の submittedAt と同じ now で埋める
+     */
+    await recordLearningActivity(
+      { attemptId: attempt.id, kind: "reading_submission" },
+      { learningPathRepository: repo.learningPathRepository, vocabularyRepository: repo.vocabularyRepository },
+      { now: input.now, today: studyDate, tx, userId: input.userId },
     )
     return marked
   })

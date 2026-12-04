@@ -7,13 +7,17 @@ import {
   countDaysBetween,
   getWeekRange,
   type GoalMetric,
+  listCompletedUnits,
+  type PathUnitProgress,
   QUESTION_TYPES,
   type QuestionType,
   type User,
   type UserGoal,
+  type WeekRange,
 } from "@repo/domain"
 import { badRequestError, err, ok, Result, unauthorizedError } from "@repo/errors"
 
+import { resolveLearningPathProgress } from "../lib/learning-path"
 import { formatDateInTimeZone, formatTimeInTimeZone } from "../lib/time-zone"
 import type {
   AccuracyCount,
@@ -22,7 +26,6 @@ import type {
   SubmittedAttempt,
   UserGoalRepository,
   UserRepository,
-  XpActivityCounts,
 } from "../repository"
 
 const CALENDAR_MAX_DAYS = 366
@@ -36,11 +39,6 @@ const CALENDAR_YEAR_WEEK_COUNT = 53
  * 一番苦手な種類を決めるのに要る、設問のある種類の数（1 種類だけでは他と比べられない）
  */
 const MIN_COMPARED_QUESTION_TYPE_COUNT = 2
-
-/**
- * ユニットの完了を数える元（学習パスの記録）がまだ無い
- */
-const NO_COMPLETED_UNITS = 0
 
 const RECENT_ATTEMPT_LIMIT = 5
 
@@ -210,8 +208,15 @@ const findWeakestQuestionType = (counts: (AccuracyCount & { type: QuestionType }
   return answered.find((entry) => entry.ratio === lowest)?.type ?? null
 }
 
-const calculateXpFromActivities = (counts: XpActivityCounts): number =>
-  calculateXpTotal({ ...counts, completedUnitCount: NO_COMPLETED_UNITS })
+/**
+ * ユニットが終わった日は、最後のマスが埋まった時刻の users.timezone での日付
+ */
+const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone: string, week: WeekRange): number =>
+  units.filter((unit) => {
+    if (unit.completedAt === null) return false
+    const completedDate = formatDateInTimeZone(unit.completedAt, timeZone)
+    return completedDate >= week.start && completedDate <= week.end
+  }).length
 
 /**
  * 「今日」「今週」はリクエスト時点の users.timezone で求める。集計そのものは study_date だけで決まり、タイムゾーン変換はしない
@@ -227,7 +232,7 @@ export const getUserStats = async (
 
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const week = getWeekRange(today)
-  const [studyDates, weekDays, totals, noAssist, byType, recent, goal, xpActivities, weekXpActivities] = await Promise.all([
+  const [studyDates, weekDays, totals, noAssist, byType, recent, goal, xpActivities, weekXpActivities, pathCompletions] = await Promise.all([
     repo.learningRecordRepository.findStudyDates(userId),
     repo.learningRecordRepository.summarizeByDate(userId, { from: week.start, to: week.end }),
     repo.learningRecordRepository.summarizeTotals(userId),
@@ -237,7 +242,9 @@ export const getUserStats = async (
     repo.userGoalRepository.findByUserId(userId),
     repo.learningRecordRepository.countXpActivities(userId),
     repo.learningRecordRepository.countXpActivities(userId, { from: week.start, to: week.end }),
+    repo.learningRecordRepository.findPathCompletions(userId),
   ])
+  const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress(pathCompletions) })
 
   const streak = calculateStreak(studyDates, today)
   const studyDateSet = new Set(studyDates)
@@ -268,8 +275,8 @@ export const getUserStats = async (
     typeAccuracy: typeCounts.map((count) => ({ ...calculateAccuracy(count), type: count.type })),
     weakestQuestionType: findWeakestQuestionType(typeCounts),
     xp: {
-      thisWeek: calculateXpFromActivities(weekXpActivities),
-      total: calculateXpFromActivities(xpActivities),
+      thisWeek: calculateXpTotal({ ...weekXpActivities, completedUnitCount: countUnitsCompletedInWeek(completedUnits, user.timezone, week) }),
+      total: calculateXpTotal({ ...xpActivities, completedUnitCount: completedUnits.length }),
     },
   })
 }
