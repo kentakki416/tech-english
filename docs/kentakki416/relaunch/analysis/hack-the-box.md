@@ -16,6 +16,7 @@
 - [8. 無料 / 有料の境界と広告](#8-無料--有料の境界と広告)
 - [デザイナへの注意：HTB の色との距離](#デザイナへの注意htb-の色との距離)
 - [tech-english への示唆](#tech-english-への示唆)
+- [スクリーンショット](#スクリーンショット)
 - [出典](#出典)
 
 ## 確かさの表記
@@ -297,6 +298,24 @@ HTB の演出は 3 つの中で最も控えめ。**キャラクターは出ず�
 9. 紹介ページ（何が身に付くか・目次・最初の節）は誰でも読めるようにする
 
 真似しないもの：HTB のロゴ（立方体）、濃紺 + `#9FEF00` の組み合わせ、3D の立方体・回路の模様の挿絵、「Mark Complete & Next」「Cubes」「Tier」などの固有の名前。
+
+## スクリーンショット
+
+2026-12-04 に、ログインせずに見られるページと公式ヘルプの画像から撮った（`screenshots/references/`）。チームの中で比べるためだけに使う。Instagram・ランディング・公開の資料に載せない。使い方と、tech-english の画面との比較は [m1-gap-audit.md](./m1-gap-audit.md)。
+
+| ファイル | 中身 | 出典 |
+| --- | --- | --- |
+| [htb-academy-catalogue-1280](./screenshots/references/htb-academy-catalogue-1280.jpg)・[-375](./screenshots/references/htb-academy-catalogue-375.jpg) | モジュールの一覧のカード（絵・名前・説明・難易度と分野の札・セクション数） | [H2] |
+| [htb-academy-module-1280](./screenshots/references/htb-academy-module-1280.jpg) | モジュールの紹介の見出し（評価・作者・「Start Module」・札） | [H1] |
+| [htb-academy-module-sections-1280](./screenshots/references/htb-academy-module-sections-1280.jpg) | 「You will learn」と節の目次（読む節は本、演習は立方体の印、最初の節に PREVIEW） | [H1] |
+| [htb-academy-section-preview-1280](./screenshots/references/htb-academy-section-preview-1280.jpg)・[-375](./screenshots/references/htb-academy-section-preview-375.jpg) | PREVIEW の節の本文と右の節の目次。本文は 16px・行の高さ 24px、1280px で 1 行およそ 77 字 | [H1]（節の名前を押すと同じページに本文が出る） |
+| [htb-academy-help-module-header](./screenshots/references/htb-academy-help-module-header.jpg) | ログイン後のモジュールの見出し（難易度・Tier・目安の時間・節と演習の数） | [H4] の画像 |
+| [htb-academy-help-section-page](./screenshots/references/htb-academy-help-section-page.jpg) | ログイン後の節の画面（本文と右のメモ） | [H4] の画像 |
+| [htb-academy-help-toc-in-progress](./screenshots/references/htb-academy-help-toc-in-progress.jpg)・[htb-academy-help-toc-completed](./screenshots/references/htb-academy-help-toc-completed.jpg) | 目次（章 → 節、「In progress」、完了の ✓） | [H4] の画像 |
+| [htb-academy-help-question-hint](./screenshots/references/htb-academy-help-question-hint.jpg) | 設問・解答欄・Submit・Show Solution・Hint | [H4] の画像 |
+| [htb-academy-help-dashboard](./screenshots/references/htb-academy-help-dashboard.jpg) | パスの中のモジュールの進み（ダッシュボード） | [H4] の画像 |
+
+ヘルプの画像は Academy 2.0 の試験公開（2025-11）の版で、今の画面と細部が違うことがある。
 
 ## 出典
 

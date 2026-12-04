@@ -15,6 +15,7 @@
 - [7. 進捗の可視化とスケジュール](#7-進捗の可視化とスケジュール)
 - [8. 無料 / 有料の境界と広告](#8-無料--有料の境界と広告)
 - [tech-english への示唆](#tech-english-への示唆)
+- [スクリーンショット](#スクリーンショット)
 - [出典](#出典)
 
 ## 確かさの表記
@@ -267,6 +268,20 @@ Duolingo にはコンテンツの一覧（カタログ）が無い。パスが�
 8. XP の配り方は学習に効く行動に厚くする（演出のための点にしない）
 
 真似しないもの：フクロウのような既存キャラクターに寄せた造形、炎のアイコンと「streak」の見せ方の写し、パスの小石の形と配色の写し。原理（1 本道・状態の色の変化・キャラクターの現在地）だけを使う。
+
+## スクリーンショット
+
+2026-12-04 に、公式ブログの画像から撮った（`screenshots/references/`）。アプリと web の学習画面はログインが要るので撮っていない。チームの中で比べるためだけに使う。Instagram・ランディング・公開の資料に載せない。使い方と、tech-english の画面との比較は [m1-gap-audit.md](./m1-gap-audit.md)。
+
+| ファイル | 中身 | 出典 |
+| --- | --- | --- |
+| [duolingo-path-start](./screenshots/references/duolingo-path-start.jpg) | mobile のパス。ユニットの帯とガイドブック、完了のノード、現在地の吹き出し（「Lesson 1 of 6」「START +35 XP」）、下のタブ | [D3]（2025-12） |
+| [duolingo-path-review](./screenshots/references/duolingo-path-review.jpg) | 完了したノードを押したときの吹き出し（見直し） | [D3] |
+| [duolingo-tabs-2026](./screenshots/references/duolingo-tabs-2026.jpg) | 2026-01 の 6 つのタブ。パス（✓ のノード・「START」・宝箱・キャラクター）、クエスト、リーグ、プロフィール（連続・XP の概要）など | [D15] |
+| [duolingo-tree-to-path](./screenshots/references/duolingo-tree-to-path.jpg) | 2022 の木からパスへの作り替えの前と後 | [D1] |
+| [duolingo-levels-in-path](./screenshots/references/duolingo-levels-in-path.jpg) | パスの小石の形のノードの並び | [D1] |
+
+web 版のパス（1280px）と、レッスンの完了・ノードを終えたときの動きは、公開の画像が見つからなかった。
 
 ## 出典
 
