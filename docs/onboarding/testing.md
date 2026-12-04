@@ -71,7 +71,7 @@ api のテストは、接続先の DB の全テーブルを TRUNCATE し、Redis
 
 | 接続先 | env | 未設定のとき | 止まる条件 |
 |---|---|---|---|
-| Postgres の DB | `TEST_DB_NAME` | `tech-english_test` | 英数字・`_`・`-` 以外を含むか、`_test` で終わらない。`pnpm test` は migration の前に止まる |
+| Postgres の DB | `TEST_DB_NAME` | `tech-english_test` | 英数字・`_`・`-` 以外を含む、63 文字を超える（Postgres が切り詰める）、`_test` で終わらない、のどれか。`pnpm test` は migration の前に止まる |
 | Redis の DB の番号 | `TEST_REDIS_DB` | `1` | 1〜15 の整数でない（0 は開発用） |
 
 さらに TRUNCATE の直前に、実際の接続先の DB 名が `_test` で終わるかを確かめる（`apps/api/test/controller/setup.ts` の `cleanupTestData`）。CI はどちらの env も設定せず、既定のまま流す。

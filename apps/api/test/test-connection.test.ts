@@ -9,6 +9,12 @@ describe("resolveTestDbName", () => {
     it("_test で終わる名前ならそのまま返す", () => {
       expect(resolveTestDbName("tech-english_grammar_test")).toBe("tech-english_grammar_test")
     })
+
+    it("63 文字ちょうどの名前はそのまま返す", () => {
+      const testDbName = `${"a".repeat(58)}_test`
+
+      expect(resolveTestDbName(testDbName)).toBe(testDbName)
+    })
   })
 
   describe("異常系", () => {
@@ -21,6 +27,10 @@ describe("resolveTestDbName", () => {
       "postgresql://postgres:password@localhost:5433/tech-english_x_test",
     ])("%s なら throw する", (testDbName) => {
       expect(() => resolveTestDbName(testDbName)).toThrow()
+    })
+
+    it("64 文字の名前は、_test で終わっていても throw する", () => {
+      expect(() => resolveTestDbName(`${"a".repeat(59)}_test`)).toThrow()
     })
   })
 })

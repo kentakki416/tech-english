@@ -3,10 +3,11 @@ const DEFAULT_TEST_DB_NAME = "tech-english_test"
 const DEFAULT_TEST_REDIS_DB = 1
 
 /**
- * `_test` で終わるだけでなく、使える文字も絞る。DB 名は DATABASE_URL の DB 名の部分に差し込まれる
- * （packages/db の buildConnectionString）ので、`?` や `/` を含む名前は、`_test` で終わっていても別の DB に繋がりうる
+ * `_test` で終わるだけでなく、使える文字と長さも絞る。DB 名は DATABASE_URL の DB 名の部分に差し込まれる
+ * （packages/db の buildConnectionString）ので、`?` や `/` を含む名前は、`_test` で終わっていても別の DB に繋がりうる。
+ * Postgres は 63 バイトを超える DB 名を切り詰めるので、それより長い名前は末尾の `_test` が落ちた DB に繋がる
  */
-const TEST_DB_NAME_PATTERN = /^[A-Za-z0-9_-]+_test$/
+const TEST_DB_NAME_PATTERN = /^[A-Za-z0-9_-]{1,58}_test$/
 
 /**
  * Redis の既定の設定（databases 16）で使える最後の番号
@@ -16,7 +17,7 @@ const MAX_TEST_REDIS_DB = 15
 export const resolveTestDbName = (testDbName: string | undefined): string => {
   if (!testDbName) return DEFAULT_TEST_DB_NAME
   if (!TEST_DB_NAME_PATTERN.test(testDbName)) {
-    throw new Error(`TEST_DB_NAME must consist of letters, digits, "_" or "-" and end with "_test" (got "${testDbName}")`)
+    throw new Error(`TEST_DB_NAME must be at most 63 letters, digits, "_" or "-" and end with "_test" (got "${testDbName}")`)
   }
   return testDbName
 }
