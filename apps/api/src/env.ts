@@ -95,6 +95,22 @@ const apiEnvSchema = z.object({
 
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
+  /**
+   * 全員を Pro 相当にする期間の終わり（時差の付いた ISO 8601。例 2027-01-31T00:00:00+09:00）。未設定なら全員 Pro の期間は無い。
+   * ユーザーごとの行は作らない（期間が終わったときに行を消して回らずに済むため）。空文字は未設定と同じ
+   */
+  PLAN_PROMO_PRO_UNTIL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .datetime({ offset: true })
+      /**
+       * datetime() は時差の範囲を見ないので、+24:00 のような new Date() で読めない値を通してしまい、全員 Pro の期間が黙って無くなる
+       */
+      .refine((value) => !Number.isNaN(Date.parse(value)), { message: "Invalid date" })
+      .optional(),
+  ),
+
   PORT: z.coerce.number().int().positive().default(8080),
 
   /**
