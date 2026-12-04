@@ -137,13 +137,27 @@ describe("GET /api/attempt/in-progress", () => {
         .send({ active_seconds: 60, answers: [], translated_block_count: 0, word_lookups: [] })
       const afterSubmit = await request(app).get("/api/attempt/in-progress").set("Authorization", `Bearer ${token}`)
 
+      const expectedPassage = { id: passage.id, difficulty: passage.difficulty, title: passage.title, word_count: passage.wordCount }
       expect(started.status).toBe(201)
-      expect(listed.body.attempts).toEqual([expect.objectContaining({ id: started.body.id, passage: { id: passage.id, title: passage.title } })])
+      expect(started.body.passage).toEqual({ ...expectedPassage, is_published: true })
+      expect(listed.body).toEqual({
+        attempts: [
+          {
+            id: started.body.id,
+            expires_at: started.body.expires_at,
+            passage: { id: passage.id, title: passage.title },
+            started_at: started.body.started_at,
+          },
+        ],
+        server_now: expect.any(String),
+      })
       expect(detail.status).toBe(200)
-      expect(detail.body).toMatchObject({ id: started.body.id, passage: { is_published: false }, status: "in_progress" })
+      expect(detail.body).toMatchObject({ id: started.body.id, status: "in_progress" })
+      expect(detail.body.passage).toEqual({ ...expectedPassage, is_published: false })
       expect(submitted.status).toBe(200)
-      expect(submitted.body).toMatchObject({ id: started.body.id, passage: { is_published: false }, status: "submitted" })
-      expect(afterSubmit.body.attempts).toEqual([])
+      expect(submitted.body).toMatchObject({ id: started.body.id, status: "submitted" })
+      expect(submitted.body.passage).toEqual({ ...expectedPassage, is_published: false })
+      expect(afterSubmit.body).toEqual({ attempts: [], server_now: expect.any(String) })
     })
 
     it("/:id と同じ router でも in-progress を挑戦の id として読まない（400 にしない）", async () => {

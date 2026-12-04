@@ -203,15 +203,15 @@ const convertQuestionRowToDomain = (row: QuestionRow): Question => ({
   updatedAt: row.updatedAt,
 })
 
+const PUBLISHED_REQUIRED_COLUMNS = [passages.publishedAt, passages.difficulty, passages.timeLimitSeconds] as const
+
 /**
- * 状態が公開中でも、公開中なら必ずある列（公開日時・難易度・制限時間）が NULL の行は除く。
+ * 状態が公開中でも、公開中なら必ずある列が NULL の行は除く。
  * DB に CHECK 制約が無く、状態だけを公開中に変えた行が 1 つあると、変換で throw してその行を含む一覧の全体が 500 になるため
  */
 const buildPublishedPassageCondition = () => and(
   eq(passages.status, "published"),
-  isNotNull(passages.publishedAt),
-  isNotNull(passages.difficulty),
-  isNotNull(passages.timeLimitSeconds),
+  ...PUBLISHED_REQUIRED_COLUMNS.map((column) => isNotNull(column)),
 )
 
 /**
@@ -451,7 +451,7 @@ export class DrizzlePassageRepository implements PassageRepository {
       .where(
         and(
           eq(passages.status, "published"),
-          or(isNull(passages.publishedAt), isNull(passages.difficulty), isNull(passages.timeLimitSeconds)),
+          or(...PUBLISHED_REQUIRED_COLUMNS.map((column) => isNull(column))),
         ),
       )
       .orderBy(asc(passages.id))

@@ -14,8 +14,8 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 import {
   insertAttemptUser,
   insertGeneratedPassage,
-  insertPassageDocument,
   insertPassage,
+  insertPassageDocument,
   insertPassageSource,
   insertPublishedPassage,
   insertReadingAttempt,
