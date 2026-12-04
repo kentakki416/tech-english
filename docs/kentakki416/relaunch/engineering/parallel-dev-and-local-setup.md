@@ -249,17 +249,27 @@ API_URL=http://localhost:8180 PORT_ADMIN=3130 pnpm --filter admin dev     # 要�
 | TRUNCATE の前の確認 | `apps/api/test/controller/setup.ts` の `cleanupTestData` | 実際の接続先の DB 名が `_test` で終わらなければ止まる。そのうえで `public` スキーマの全テーブルを TRUNCATE |
 | スクリプト | `apps/api/package.json` の `test` | `DB_NAME=tech-english_test` で migration を流してから vitest |
 
-**開発用の DB（`tech-english_dev`）とは分かれている。** ただし、テストの DB と Redis の DB 1 は **全員で 1 つ** なので、2 つの worktree が同時に `pnpm --filter api test` を流すと、片方の TRUNCATE と FLUSHDB がもう片方のテストのデータを消して、両方がでたらめに落ちる。branch ごとに migration が違うと、テストの DB に片方のテーブルが残る問題もある。
+**開発用の DB（`tech-english_dev`）とは分かれている。** 2026-12-04 に #175 がマージされ、worktree ごとにテストの DB と Redis の番号を選べるようになった（使い方の正本は main の `docs/onboarding/testing.md`）。
 
-対策（推奨：最初の波で入れる小さな PR）：
+- 何も付けなければ、今までどおり `tech-english_test` と Redis の DB 1 を使う。**同時に流すと互いの TRUNCATE・FLUSHDB で落ちる**ので、並行で作業するエンジニアは必ず自分専用の DB と番号で流す
+- 自分専用で流す：`docker exec tech-english-postgres psql -U postgres -c 'CREATE DATABASE "tech-english_<名前>_test"'` で空の DB を作り、`TEST_DB_NAME=tech-english_<名前>_test TEST_REDIS_DB=<番号> pnpm --filter api test`。終わったら DB を DROP し、Redis の番号を空にする
+- 名前は `_test` で終わり、英数字・`_`・`-` で 63 文字まで。番号は 2〜15（`TEST_DB_NAME` を既定以外にしたら 1 は止まる。0 は開発用なので常に止まる）。名前に `_dev` を入れない（D49 (8)）
+- 番号の割り当て（統括が依頼の文に書く。重ならないように）：
 
-1. `apps/api/package.json` の `test` / `test:coverage` を `DB_NAME=${TEST_DB_NAME:-tech-english_test}` にする
-2. `apps/api/test/vitest.setup.ts` で、`TEST_DB_NAME` があればそれを使い、**`_test` で終わらなければ throw する**。Redis の DB 番号も `TEST_REDIS_DB`（1〜15。0 は拒否）で変えられるようにする
-3. `cleanupTestData` の `_test` の確認はそのまま残す
-4. worktree ごとにテストの DB を作る：`docker exec tech-english-postgres psql -U postgres -c 'CREATE DATABASE "tech-english_grammar_test"'`
-5. 流し方：`TEST_DB_NAME=tech-english_grammar_test TEST_REDIS_DB=2 pnpm --filter api test`
-
-この PR がマージされるまでは、**api のテストを同時に流さない**（流す前にチャットで声をかける、など）。`@repo/domain` と `@repo/db` のテスト・web の lint と型チェックは DB を使わないので、同時に流してよい。
+| 番号 | 使う人 |
+| --- | --- |
+| 1 | 既定（env を付けないとき。並行のときは使わない） |
+| 2 | エンジニア A |
+| 3 | エンジニア C |
+| 4 | エンジニア B |
+| 5 | エンジニア E |
+| 6 | エンジニア G |
+| 7 | エンジニア F |
+| 8〜11 | 新しいエンジニア（統括が割り当てる） |
+| 12 | エンジニア D |
+| 13 | エンジニア J |
+| 14 | ディレクタ |
+| 15 | 統括の確認 |
 
 **turbo のキャッシュは worktree の間で共有される**（#175 の相互レビューで分かった）。ルートの `pnpm test`・`pnpm lint`・`pnpm typecheck` は、ほかの worktree が同じ commit で流した結果をキャッシュから返し、実際には流さないことがある。レビューや確認で「流して確かめた」と書くときは、`--force` を付けるか、`apps/api` などの app のディレクトリで直接流す。
 
