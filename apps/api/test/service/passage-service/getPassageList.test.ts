@@ -1,3 +1,5 @@
+import { LoggerFactory } from "@repo/logger"
+
 import { decodePassageCursor, encodePassageCursor } from "../../../src/lib/passage-cursor"
 import { getPassageList } from "../../../src/service/passage-service"
 import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
@@ -18,6 +20,7 @@ describe("getPassageList", () => {
     passageRepository.findPublishedPage.mockResolvedValue([])
     passageRepository.countPublished.mockResolvedValue(0)
     passageRepository.findPublishedTags.mockResolvedValue(["go", "react"])
+    passageRepository.findIncompletePublishedIds.mockResolvedValue([])
     readingAttemptRepository.summarizeByPassageIds.mockResolvedValue([])
   })
 
@@ -114,6 +117,26 @@ describe("getPassageList", () => {
   })
 
   describe("異常系", () => {
+    it("公開中なら必ずある列が NULL の行が DB にあっても一覧を返し、除いた行の id を warn に出す", async () => {
+      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+      passageRepository.findPublishedPage.mockResolvedValue([buildPublishedSummary(3)])
+      passageRepository.countPublished.mockResolvedValue(1)
+      passageRepository.findIncompletePublishedIds.mockResolvedValue([9, 12])
+
+      const result = await getPassageList(
+        { cursor: undefined, filter: NO_FILTER, limit: 20, now: FIXED_NOW, unattemptedOnly: false, userId: 7 },
+        repo,
+      )
+
+      expect(result).toEqual({
+        ok: true,
+        value: { items: [{ ...buildPublishedSummary(3), myStatus: UNATTEMPTED }], nextCursor: null, tags: ["go", "react"], totalCount: 1 },
+      })
+      expect(passageRepository.findIncompletePublishedIds).toHaveBeenCalledWith(10)
+      expect(warn).toHaveBeenCalledWith(expect.any(String), { passageIds: [9, 12] })
+      warn.mockRestore()
+    })
+
     it("壊れた cursor なら 400 を返し、Repository を呼ばない", async () => {
       const result = await getPassageList(
         { cursor: "broken", filter: NO_FILTER, limit: 20, now: FIXED_NOW, unattemptedOnly: false, userId: 7 },

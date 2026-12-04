@@ -52,6 +52,7 @@ import { AdminUserDetailController } from "./controller/admin/user/detail"
 import { AdminUserListController } from "./controller/admin/user/list"
 import { AttemptAudioController } from "./controller/attempt/audio"
 import { AttemptDetailController } from "./controller/attempt/detail"
+import { AttemptInProgressListController } from "./controller/attempt/in-progress"
 import { AttemptStartController } from "./controller/attempt/start"
 import { AttemptSubmitController } from "./controller/attempt/submit"
 import { AuthDevLoginController } from "./controller/auth/dev-login"
@@ -344,6 +345,7 @@ const attemptDetailController = new AttemptDetailController(
   readingAttemptRepository,
   userRepository,
 )
+const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
 const attemptStartController = new AttemptStartController(passageRepository, readingAttemptRepository, userRepository)
 const attemptSubmitController = new AttemptSubmitController(
   learningPathRepository,
@@ -539,6 +541,7 @@ app.use(
   attemptRouter({
     audio: attemptAudioController,
     detail: attemptDetailController,
+    inProgress: attemptInProgressListController,
     submit: attemptSubmitController,
   })
 )

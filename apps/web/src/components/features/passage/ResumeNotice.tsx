@@ -1,7 +1,8 @@
 "use client"
 
-import { buildExpiryText, buildRemainingText } from "@/components/features/passage/resume-text"
+import { buildRemainingText } from "@/components/features/passage/resume-text"
 import { useResumeProgress } from "@/components/features/passage/use-resume-progress"
+import { describeAttemptExpiry } from "@/features/attempt/attempt-expiry"
 
 const UNPUBLISHED_TEXT = "この問題は公開を終了しています。この挑戦は再開して提出できますが、新しく始めることはできません。"
 
@@ -30,7 +31,7 @@ export function ResumeNotice({
         */}
       <p className="mt-1 min-h-[1lh] text-fg-muted tabular-nums max-sm:hidden">
         {isClient
-          ? `${buildRemainingText(remainingSeconds)}、回答 ${answeredCount} / ${questionCount}。${buildExpiryText(expiryRemainingMs)}`
+          ? `${buildRemainingText(remainingSeconds)}、回答 ${answeredCount} / ${questionCount}。${describeAttemptExpiry(expiryRemainingMs)}`
           : null}
       </p>
       {!canStart && <p className="mt-1 text-fg-muted">{UNPUBLISHED_TEXT}</p>}

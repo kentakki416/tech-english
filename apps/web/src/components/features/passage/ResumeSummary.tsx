@@ -1,7 +1,8 @@
 "use client"
 
-import { describeRemaining, summarizeExpiry } from "@/components/features/passage/resume-text"
+import { describeRemaining } from "@/components/features/passage/resume-text"
 import { useResumeProgress } from "@/components/features/passage/use-resume-progress"
+import { summarizeExpiry } from "@/features/attempt/attempt-expiry"
 import { defineClassNames } from "@/libs/class-names"
 
 const NUMBER_CLASS = defineClassNames("font-semibold text-fg")

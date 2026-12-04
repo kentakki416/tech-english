@@ -54,6 +54,11 @@ export type PassageOverviewView = {
 
 const UNATTEMPTED_STATUS: PassageMyStatus = { attemptCount: 0, bestCorrectCount: null, inProgressAttemptId: null }
 
+/**
+ * 直す人が当たりを付けられれば足りるので、除いた行の id はログに全件を出さない
+ */
+const INCOMPLETE_PUBLISHED_LOG_LIMIT = 10
+
 export const getPassageList = async (
   input: {
     cursor: string | undefined
@@ -69,11 +74,15 @@ export const getPassageList = async (
   if (input.cursor !== undefined && !cursor) return err(badRequestError("Invalid cursor"))
 
   const filter: PublishedPassageFilter = { ...input.filter, unattemptedByUserId: input.unattemptedOnly ? input.userId : null }
-  const [rows, totalCount, tags] = await Promise.all([
+  const [rows, totalCount, tags, incompleteIds] = await Promise.all([
     repo.passageRepository.findPublishedPage(filter, { cursor, limit: input.limit + 1 }),
     repo.passageRepository.countPublished(filter),
     repo.passageRepository.findPublishedTags(),
+    repo.passageRepository.findIncompletePublishedIds(INCOMPLETE_PUBLISHED_LOG_LIMIT),
   ])
+  if (incompleteIds.length > 0) {
+    logger.warn("PassageService: Published passages missing required columns are excluded from the list", { passageIds: incompleteIds })
+  }
   /**
    * limit + 1 件を頼み、余った 1 件があれば次のページがある
    */

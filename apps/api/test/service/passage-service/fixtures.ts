@@ -48,6 +48,7 @@ export const buildUnpublishedAttemptContent = (overrides: Partial<Passage> = {})
   const glossary = buildGlossaryEntries()
   return {
     glossary,
+    isPublished: false,
     passage: buildPassage({
       publishedAt: new Date("2026-10-12T03:00:00.000Z"),
       reviewedAt: new Date("2026-10-12T03:00:00.000Z"),
