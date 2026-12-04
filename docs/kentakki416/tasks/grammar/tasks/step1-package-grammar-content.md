@@ -50,7 +50,7 @@ API と画面は無い。
 
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
-| M2-3 | `@repo/domain` の `PLANS`・`Plan`（章の `required_plan`） | 前提。M2-3 のマージの後に着手する |
+| M2-3（#177 でマージ済み） | `@repo/domain` の `PLANS`・`Plan`（章の `required_plan`） | 前提 |
 | 下書き（`docs/kentakki416/relaunch/content/grammar/`） | `passive-voice/` の 6 ファイル、`validate.py` の決まり、`README.md` の「下書きの決まり」「設計書の形に足した項目」、`review-notes.md` の F1〜F4 | 見本の章として写し、決まりをスキーマとテストに移す |
 | M3-9・M3-2・M3-C0 | ― | この package を使う。この step はそれらを待たない |
 
@@ -101,6 +101,8 @@ flowchart LR
 - **挿絵（`kind: illustration`）は `src` が `/grammar/illustrations/{名前}.{svg|webp|png}` で、ファイルがあり 150KB 以下か（G7）を見る。** M3 の教材には挿絵が無いので、検査の仕組みとテストだけを入れる
 - **入力のならし（選択肢と `accepted` の重複の判定）は package の中の関数にする。** 採点のならし（`normalizeGrammarAnswerText`）は M3-2 で domain に作るので、そのときに置き換える
 - 共有の tsconfig の `lib` は ES2020 なので、`String.prototype.replaceAll`・`Array.prototype.at`・`findLast` を使わない
+- **`scripts/`・`test/`・`vitest.config.ts` も typecheck と lint の対象に入れる。** 既存の package では `scripts/` と `vitest.config.ts` が対象の外に残り、型の誤りを CI で拾えていない（decisions.md の D49 (11)(12)、#182）。新しい package は最初から入れる。`vitest.config.ts` が型か lint で通らない理由があれば、`@repo/content-extractor` と同じく eslint の `ignores` に入れて PR に理由を書き、D49 (12) の全体の PR に回す
+- **挿絵は package の外（`apps/web/public/grammar/illustrations/`）を読むので、turbo のキャッシュの inputs に入らない。** 挿絵のファイルだけを差し替えると、手元の `turbo run build` がキャッシュを返して大きさの検査（G7）を飛ばす。CI の「Build shared packages」は turbo を通さない `pnpm --filter "./packages/*" build` なので毎回検査が走る。M3 の教材には挿絵が無いのでこの step では `turbo.json` を変えず、挿絵を入れる最初の教材の PR で `@repo/grammar-content#build` と `#test` の `inputs` に `$TURBO_ROOT$/apps/web/public/grammar/illustrations/**` を足す（`@repo/data-warehouse#test` と同じ形）
 
 ## validate.py の決まりとの対応
 
@@ -250,7 +252,7 @@ export const splitGrammarSectionKey = (key: string): { chapterKey: string; name:
 
 ### `packages/domain/src/index.ts`（足す行）
 
-ファイル名の順の位置（`./const/goal` の後・`./const/id` の前、`./rules/goal` の後・`./rules/learning-record` の前、`./types/goal` の後）に足す。
+ファイル名の順の位置（`./const/goal` の後・`./const/id` の前、`./rules/goal` の後・`./rules/learning-path` の前、`./types/goal` の後・`./types/learning-path` の前）に足す。M2-1・M2-2 で `learning-path`・`xp` が入っているので、main の今の `index.ts` を見て位置を決める。
 
 ```ts
 export {
@@ -296,8 +298,8 @@ export type {
     "check": "tsx scripts/build-catalog.ts --check",
     "clean": "rm -rf dist",
     "dev": "tsc --project tsconfig.build.json && tsx watch --include \"content/**/*\" scripts/build-catalog.ts",
-    "lint": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts'",
-    "lint:fix": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts' --fix",
+    "lint": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts' vitest.config.ts",
+    "lint:fix": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts' vitest.config.ts --fix",
     "test": "vitest run",
     "test:ci": "vitest run",
     "test:watch": "vitest",
@@ -340,7 +342,7 @@ export type {
     "moduleResolution": "nodenext",
     "types": ["node", "vitest/globals"]
   },
-  "include": ["${configDir}/src/**/*", "${configDir}/test/**/*", "${configDir}/scripts/**/*"]
+  "include": ["${configDir}/src/**/*", "${configDir}/test/**/*", "${configDir}/scripts/**/*", "${configDir}/vitest.config.ts"]
 }
 ```
 
@@ -533,12 +535,9 @@ export const loadGrammarCatalog = (): GrammarCatalog =>
 ```ts
 export { loadGrammarCatalog } from "./catalog"
 export type {
-  GrammarCatalogBlock,
   GrammarCatalog,
+  GrammarCatalogBlock,
   GrammarCatalogChapter,
-  GrammarCatalogPart,
-  GrammarCatalogSection,
-  GrammarCatalogTest,
   GrammarCatalogChoiceExercise,
   GrammarCatalogExample,
   GrammarCatalogExercise,
@@ -546,9 +545,12 @@ export type {
   GrammarCatalogFillBlankExercise,
   GrammarCatalogIllustration,
   GrammarCatalogInlineBlock,
+  GrammarCatalogPart,
   GrammarCatalogReorderExercise,
   GrammarCatalogRun,
+  GrammarCatalogSection,
   GrammarCatalogSentenceDiagram,
+  GrammarCatalogTest,
 } from "./types"
 ```
 
@@ -1307,16 +1309,16 @@ const listFiles = (dir: string): string[] =>
     entry.isDirectory() ? listFiles(path.join(dir, entry.name)) : [path.join(dir, entry.name)],
   )
 
-const toPosixPath = (value: string): string => value.split(path.sep).join("/")
+const convertToPosixPath = (value: string): string => value.split(path.sep).join("/")
 
 export const readContentFiles = (contentDir: string): ContentFiles =>
-  new Map(listFiles(contentDir).map((file) => [toPosixPath(path.relative(contentDir, file)), readFileSync(file, "utf8")]))
+  new Map(listFiles(contentDir).map((file) => [convertToPosixPath(path.relative(contentDir, file)), readFileSync(file, "utf8")]))
 
 export const readIllustrationSizes = (webPublicDir: string): IllustrationSizes => {
   const illustrationDir = path.join(webPublicDir, "grammar/illustrations")
   if (!existsSync(illustrationDir)) return new Map()
   return new Map(
-    listFiles(illustrationDir).map((file) => [`/${toPosixPath(path.relative(webPublicDir, file))}`, statSync(file).size]),
+    listFiles(illustrationDir).map((file) => [`/${convertToPosixPath(path.relative(webPublicDir, file))}`, statSync(file).size]),
   )
 }
 ```
@@ -1534,10 +1536,10 @@ pnpm --filter @repo/domain test
 pnpm lint:fix
 pnpm typecheck
 pnpm test
-python3 docs/kentakki416/relaunch/content/grammar/validate.py docs/kentakki416/relaunch/content/grammar passive-voice
+uv run --no-project --with pyyaml python docs/kentakki416/relaunch/content/grammar/validate.py docs/kentakki416/relaunch/content/grammar passive-voice
 ```
 
-最後のコマンドは `kentakki416` の作業ツリーで流し、下書きの検査でも同じ章が errors 0 であることを確かめる（package に写した章と下書きが同じ決まりで通ること）。
+最後のコマンドは `kentakki416` の作業ツリーで流し、下書きの検査でも同じ章が errors 0 であることを確かめる（package に写した章と下書きが同じ決まりで通ること）。`validate.py` は PyYAML を使い、手元の `python3` には入っていないので、`uv run --with pyyaml` で流す（2026-12-04 にディレクタが流して `sections: 4`・`section_exercises: 16`・`test_exercises: 9`・`errors: 0, warnings: 0` を確かめた）。
 
 ### D3 のシナリオ
 
