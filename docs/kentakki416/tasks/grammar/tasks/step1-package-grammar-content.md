@@ -43,6 +43,7 @@ API と画面は無い。
 | `packages/grammar-content/content/_book.yaml`・`content/passive-voice/`（新規） | 見本の章（下書きの `docs/kentakki416/relaunch/content/grammar/passive-voice/` の 6 ファイルをそのまま写す） |
 | `packages/grammar-content/test/`（新規） | `content.test.ts`・`build-grammar-catalog.test.ts`・`convert-markdown-to-blocks.test.ts`・`split-highlighted-text.test.ts`・`helpers/content-files.ts`・`fixtures/sample/`（見本の章の写し。凍結） |
 | `pnpm-lock.yaml` | 依存の追加 |
+| ルートの `CLAUDE.md` | Packages の一覧に `packages/grammar-content`（`@repo/grammar-content`）の 1 行を足す（`@repo/content-extractor` を足したときと同じ） |
 
 `pnpm-workspace.yaml`（`packages/*`）と `turbo.json`（`build` の `outputs` に `dist/**`）は変えない。`content/**` は package の中にあるので、turbo の既定の inputs で教材を変えると build とテストのキャッシュが外れる。
 
@@ -128,7 +129,7 @@ flowchart LR
 | 4 択：選択肢 4 つ・重複・`answer` 0〜3 | `exerciseSchema` | `schema_invalid`・`choices_duplicated` |
 | 並べ替え：語 3 つ以上・正解が語の並べ替え・正解の重複・最初から正解の並び | `exerciseSchema` の `superRefine` | `schema_invalid`・`reorder_answer_not_permutation`・`reorder_answers_duplicated`・`reorder_tokens_solved` |
 | 穴埋め：空所 `____` が 1 つ・`accepted` の重複 | `exerciseSchema` の `superRefine` | `fill_blank_blank_count`・`accepted_duplicated` |
-| 本文の記法（見出しは ## / ###・引用・リンク・HTML・斜体・本文の `[[`・使えないディレクティブ。実装では `::example`・`::figure`・`:::note` のラベルと、`id`〈note は `tone`〉以外の属性も止める） | `convertMarkdownToBlocks` | `unsupported_syntax`・`highlight_in_body` |
+| 本文の記法（見出しは ## / ###・引用・リンク・HTML・斜体・本文の `[[`・使えないディレクティブ。実装では `::example`・`::figure`・`:::note` のラベルと、`id`〈note は `tone`〉以外の属性も止める。remark が見出しやディレクティブと読まない書き損じ〈`##形`・全角空白の `##　形`・`##` だけの行・`{` の前に空白のある `:::note {…}`〉も、validate.py と同じくコードブロックの外の行を 1 行ずつ見て止める。`#` で始まる行は `^#{2,3} \S`、`:` で始まる行は決まった形だけ） | `convertMarkdownToBlocks` | `unsupported_syntax`・`highlight_in_body` |
 | `:::note` と `:::` の対応 | `splitSectionSource` の行の数え | `note_unbalanced` |
 | 例文・図が frontmatter に無い・本文で使われていない | `convertMarkdownToBlocks` | `reference_not_found`・`reference_unused` |
 | 章：知らない項目・`key` がディレクトリ名・`required_plan`・`goals_ja` 3〜6・節 3〜5 | `chapterSchema`・横断の検査 | `schema_invalid`・`chapter_key_mismatch` |
