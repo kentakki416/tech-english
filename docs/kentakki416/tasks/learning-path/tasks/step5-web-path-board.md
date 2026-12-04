@@ -1,6 +1,6 @@
 # step5: ホームのボード（M2-5）
 
-ホームのボードの場所（M1-7 の `BoardPlaceholder`）を学習パスのボードに置き換える。ユニットの見出しの帯、キーキャップの形のマス、マスどうしをつなぐ点線の弧、現在地のマスに立つルミと「スタート」の吹き出しを描き、ホームの主要ボタン「続きから」を現在地のマスへ向ける。仕様は [README の「学習パスの形」「マスの状態」](../README.md#学習パスの形)、見た目の値は [learning-path-motion.md](../../../relaunch/design/learning-path-motion.md) が正本。
+ホームのボードの場所（M1-7 の `BoardPlaceholder`）を学習パスのボードに置き換える。ユニットの見出しの帯、キーキャップの形のマス、ユニットの最後の報酬のマス（閉じた蛍籠。O13）、マスどうしをつなぐ点線の弧、現在地のマスに立つルミと「スタート」の吹き出しを描き、ホームの主要ボタン「続きから」を現在地のマスへ向ける。仕様は [README の「学習パスの形」「マスの状態」](../README.md#学習パスの形)、見た目の値は [learning-path-motion.md](../../../relaunch/design/learning-path-motion.md) が正本。
 
 この step では演出をしない。演出待ちのマス（`pending_celebration_tile_keys`）も、api の返す状態（完了）のまま描く。ジャンプは step6（M2-6）が足す。そのため `PathBoard` は「api が返した状態」をそのまま描く作りにし、step6 が「演出の前の状態に巻き戻して描き、順に進める」層を被せられるように、マス・ルミ・点線を状態を受けて描く小さな部品に分けておく。
 
@@ -48,20 +48,24 @@
 | `apps/web/src/components/features/path/PathBoard.tsx`（新規） | ボード（Client） |
 | `apps/web/src/components/features/path/PathUnitHeader.tsx`（新規） | ユニットの見出しの帯 |
 | `apps/web/src/components/features/path/PathTile.tsx`（新規） | マス（キーキャップ） |
-| `apps/web/src/components/features/path/PathTileIcon.tsx`（新規） | マスのアイコン（SVG） |
+| `apps/web/src/components/features/path/PathTileIcon.tsx`（新規） | マスのアイコン（SVG）。読解・単語・文法の形は `NAV_ICON_PATHS` から読む |
+| `apps/web/src/components/features/navigation/nav-icon-paths.ts`（新規） | ナビ・マス・文法で共有するアイコンの形 `NAV_ICON_PATHS`（`NavIcon.tsx` から移し、`grammar` を足す） |
+| `apps/web/src/components/features/navigation/NavIcon.tsx` | `ICON_PATHS` を消し、`NAV_ICON_PATHS` を読む（見た目は変わらない） |
 | `apps/web/src/components/features/path/PathConnectors.tsx`（新規） | マスどうしの点線の弧（SVG） |
-| `apps/web/src/components/features/path/PathLumi.tsx`（新規） | 現在地のルミ・影・吹き出し |
+| `apps/web/src/components/features/path/PathLumi.tsx`（新規） | 現在地のルミ・影・吹き出し。報酬のマスでは籠の内側の手前に立つ |
+| `apps/web/src/components/features/path/PathRewardCage.tsx`（新規） | 報酬のマスの外側の奥に蛍籠を置く |
+| `apps/web/src/components/features/path/FireflyCage.tsx`（新規） | 閉じた籠・開いた籠の絵（M2-11 の WebP。開く動きは step6 が足す） |
 | `apps/web/src/components/features/path/PathBoardUnavailable.tsx`（新規） | ボードを読み込めなかったとき |
 | `apps/web/src/components/features/path/use-element-width.ts`（新規） | ボードの幅を測る hook |
 | `apps/web/src/components/features/home/BoardPlaceholder.tsx` | 消す |
-| `apps/web/src/components/ui/Lumi.tsx` | ポーズ `sleepy` を足す（`isEager` は M1-8 で足してある） |
+| `apps/web/src/components/ui/Lumi.tsx` | M1-15 がマージ済みなら変えない（`sleepy` の WebP と SVG、`resolveLumiSrc(pose, size)` が入っている）。M1-15 より先なら、ポーズ `sleepy` を今の形（SVG）で足し、M1-15 が WebP に替える（`isEager` は M1-8 で足してある） |
 | `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に `sleepy` を足す。ポーズの一覧は `satisfies Record<LumiPose, true>` で作ってあり、`LumiPose` にポーズを足すとこのテストに足すまで型エラーになる（足したポーズの SVG の `id` の頭と gzip 後の重さも同じテストが確かめる。M2-6・M2-7・M2-10 も同じ） |
-| `apps/web/public/characters/lumi/lumi-sleepy.svg`（新規） | 試作の `lumi-sleepy.svg`（`id` を直す） |
+| `apps/web/public/characters/lumi/lumi-sleepy.svg`（新規） | 試作の `lumi-sleepy.svg`（`id` を直す）。48px 以下で使う |
 | `apps/web/src/app/globals.css` | ユニットの帯・吹き出し・ルミの影の色とマスの影のトークンを足す |
 | `apps/web/src/app/(with-nav)/(home)/page.tsx` | パスと自分の取得を足し、ボードを置く |
 | `apps/web/src/app/(with-nav)/(home)/loading.tsx` | ボードの場所の骨組みを帯とマスの形にする |
 | `apps/web/test/features/path/path-layout.test.ts`（新規）・`path-labels.test.ts`（新規）・`test/features/home/home-state.test.ts` | テスト |
-| `docs/screenshots/web-path-board/` | before / after |
+| `docs/screenshots/web-path-board/` | before / after と画面録画（D4） |
 
 ## 参考モック
 
@@ -69,13 +73,15 @@
 | --- | --- | --- |
 | ボード | `relaunch/design/prototypes/index.html` の「学習パス」（`buildBoard`・`placeLumi`・`linkPath`、CSS の `.tile`・`.unit-banner`・`.lumi-*`・`.start-bubble`） | マスの大きさ・厚み・影、3 状態の色、点線の弧、ルミの足の位置、吹き出しの左右 |
 | ホーム | `relaunch/design/screens.md` の「ホーム（学習パス）」 | 中央のパス（最大 480px）と右の今日のパネル、スマホはパスの上に今日のパネル |
-| ルミ | `relaunch/design/prototypes/character/lumi-idle.svg`・`lumi-sleepy.svg` | 待機と眠い |
+| ルミ | M1-15 の WebP（48px 以下は `relaunch/design/prototypes/character/lumi-idle.svg`・`lumi-sleepy.svg`） | 待機と眠い |
+| 報酬のマス | `relaunch/design/learning-path-motion.md` の「報酬のマス」と `relaunch/design/prototypes/3d/screenshots/board-last-tile-sequence.png` | 籠は外側の奥、ルミは内側の手前。重ならず、375px でもボードの枠に収まる |
 
 モックとの違い：
 
 - 「UNIT 1」「START」の英字は、品質ゲートの B5（英語の表示名を増やさない）に合わせて「ユニット 1」「スタート」にする。書体（Rubik の太字・字間）はモックのまま
 - 見出しの帯の「文法ガイド」のボタンは、文法の章が無いので置かない（M3-7）
 - 現在地のマスの中の段階の点（`.pips`）は、マスの「途中」を出さないので置かない（README の「M2 で作らないもの」）
+- マスのアイコンは試作の本・カード・Aa ではなく、ナビと同じ形（読解は `< >` と 2 行、単語は傾いたカードと A、文法は開いた本）にする。1 つの意味に 1 つの形にするため（`design-system.md` の「アイコン」、D45 (5)）
 
 ## 依存
 
@@ -86,6 +92,8 @@
 | M1-8（design-foundation step8） | `Lumi` | 前提。`sleepy` を足す |
 | M1-9（design-foundation step9） | `(home)/loading.tsx`・`Skeleton` | 前提。ボードの場所の骨組みを変える |
 | M1-3（design-foundation step3） | `Panel`・`ButtonLink`・`ProgressBar` | 前提 |
+| M1-11（#176） | ナビのアイコンの線画（`NavIcon.tsx` の `ICON_PATHS`） | 前提。形を `nav-icon-paths.ts` に移してマスと共有する |
+| M2-11 | 蛍籠の静止画 `firefly-cage-closed-240.webp`・`firefly-cage-opened-240.webp` | 前提 |
 | M1-2（design-foundation step2） | 学習パスのトークン（`tile-*-top`・`tile-*-wall`・`rounded-tile`・`animate-ring-pulse`・`animate-bob`・`shadow-glow-primary`・`on-select`・`font-display`） | 前提。無いものだけ足す |
 
 ## 処理フロー
@@ -137,7 +145,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | 0 マス | 埋まったマスが無い | 最初のマスにルミと「スタート」。ほかは灰色 | 見出し「最初のマスから始めましょう」、「始める」、補足「読解を 1 問（約 10 分）」 |
 | 途中 | 一部が埋まっている | 埋まったマスは黄緑、点線も黄緑。現在地にルミ | 「今日の 1 マスを進めましょう」「続きから」（今日の分を終えた人は「今日の分は終わりました」「もう 1 マス進める」） |
-| ユニットの最後 | 現在地がユニットの最後のマス（トロフィー） | 最後のマスにルミ。帯のバーが 4 / 5 | 同上。補足「仕上げの 1 問（約 10 分）」 |
+| ユニットの最後 | 現在地がユニットの最後のマス（報酬のマス） | 最後のマスの外側の奥に閉じた蛍籠、内側の手前にルミ。帯のバーが 4 / 5 | 同上。補足「仕上げの 1 問（約 10 分）」 |
 | 全部完了 | `is_completed` が true | 全部のマスが黄緑。ルミは最後のマスに立ち、吹き出しは出さない。ボードの下に「次のユニットは文法の章ができたら出ます」 | 「すべてのマスを終えました」「おすすめの 1 問を解く」（`/passages/random`） |
 | 夜 | ユーザーのタイムゾーンで 18 時以降、今日まだ学んでいない | 現在地のルミが `sleepy` | 変わらない |
 | 読み込み中 | ― | 帯と 5 つのマスの形の骨組み（`(home)/loading.tsx`） | 骨組み |
@@ -155,17 +163,20 @@ sequenceDiagram
 - **マスの横の位置は CSS で決める**。`left: calc(50% + {ずれ} * min(1px, (100cqw - 100px) / 260))` にし、ボードを `@container` にする。motion の「振れ幅は画面幅に合わせて縮める（`min(1, (幅 - 100) / 260)`）」を CSS で書いたもの。JS で幅を測ってから並べると、サーバーで描いた HTML の位置が違って読み込みの後にずれる（CLS）ので採らない
 - **点線の弧だけは幅を測ってから描く**。SVG の道の座標は `cqw` で書けないので、`ResizeObserver` でボードの幅を測り、`calculateTilePoints` で CSS と同じ式から座標を出す。弧は飾りで、後から重ねても場所を取らない（`absolute`）のでずれない。CSS の式と JS の式が食い違わないことは `calculateSwing` のテストで見る
 - **縦は 125px 間隔**、最初のマスは区画の上から 100px（ルミの頭が見出しの帯に重ならないように。試作の 60px から下げた）、最後のマスの下に 72px。ユニットごとに左右を反転する（motion）。ずれの値 `-30 / +40 / +68 / +10 / -70 / -104` は 6 つで繰り返す
-- **ルミは現在地のマスと同じ CSS の位置に置く**。足をマスの上面の奥（中心から 20px 上）に合わせる。全部完了のときは最後のマスに立たせ、吹き出しを出さない。ルミは飾り（`alt=""`）で、情報はマスの読み上げのラベルで伝える。ルミの要素は「影・動かす箱・跳ねる箱・つぶれる箱」の入れ子にしておく（step6 が別々に動かす）
+- **ルミは現在地のマスと同じ CSS の位置に置く**。足をマスの上面の奥（中心から 20px 上）に合わせる。報酬のマスだけは、籠に重ならないよう籠の内側の手前（中心から横に ±24px・下に 6px）に立たせる（`resolveLumiStand`）。全部完了のときは最後のマスに立たせ、吹き出しを出さない。ルミは飾り（`alt=""`）で、情報はマスの読み上げのラベルで伝える。ルミの要素は「影・動かす箱・跳ねる箱・つぶれる箱」の入れ子にしておく（step6 が別々に動かす）
 - **吹き出しは、マスが中央より右（ずれが 20px より大きい）なら左に、そうでなければ右に出す**（motion。画面の端で切れないように）
+- **報酬のマス（ユニットの最後）**：上面を 96 × 80px にし、アイコンの代わりに閉じた蛍籠（M2-11 の WebP、高さ 52px）を置く（O13。learning-path-motion.md の「報酬のマス」）。籠はマスの外側（画面の端の側）の奥、ルミは内側（中央の側）の手前。外側の判定は吹き出しと同じ境目（ずれが 20px より大きければ籠が右）にし、吹き出しがいつも籠と反対側に出るようにする。完了したら籠は開いた形の静止画にし、上面の右上に小さな ✓（直径 18px）を出す。ルミの足のずれと籠の側は、step6 が跳ぶ距離を測れるようにマスの `data-lumi-stand-x`・`data-lumi-stand-y`・`data-cage-side` に書く
 - **完了・現在地のマスはリンク（`next/link`）、未到達はボタン**。押せないマスもフォーカスでき、押すと理由を出す（何も起きないボタンにしない）。案内は `role="status"` で読み上げ、2.5 秒で消す
 - **読み上げのラベル**は「ユニット 1 マス 3 読解 現在地 約 10 分」（ロードマップの完了条件の形）。ルミと吹き出しは `aria-hidden`
 - **マスの行き先は api の `target` から web で URL にするだけ**（`resolveTileHref`）。どのマスが押せるか・現在地はどこかは api が決めた `state` を使い、web で判定しない（R5）
-- **主要ボタンは現在地のマス**（M1-7 の「M2-5 で現在地のマスに置き換える」）。見出しと文言は M1-7 の 3 つの状態（初めて・学習中・今日の分を終えた）で変え、行き先と補足は現在地のマスで決める。補足は「読解を 1 問（約 10 分）」（B5 の中黒を使わない）
+- **主要ボタンは現在地のマス**（M1-7 の「M2-5 で現在地のマスに置き換える」）。見出しと文言は M1-7 の 3 つの状態（初めて・学習中・今日の分を終えた）で変え、行き先と補足は現在地のマスで決める。補足は「読解を 1 問（約 10 分）」（B5 の中黒を使わない）。ただし期限のある挑戦中の問題があるときは、M1-7 と同じく現在地のマスより先にその挑戦に戻す（「挑戦を続ける」。D46 (2)）
+- **640px 未満では今日のパネルを畳む**（D46 (4)。`screens.md` の案）。見出し・主要ボタン・連続学習日数だけを出し、残りの行（週の目標・今日の単語の復習・挑戦中の問題）は開閉にする。全部の行を出したままだと、375×667 でボードの場所の上端が約 540px まで下がり（M1-7 の実測。下のタブの上端は 610px）、現在地のマスがスクロールせずに見えなくなるため
 - **現在地へのスクロール**：開いたときに現在地のマスが画面の上から 40% に来るようにする（screens.md）。すでにその位置より上に見えていれば動かさない。スマホでは今日のパネルがボードの上にあるので、現在地が 3 マス目より後だとパネルの主要ボタンが画面の上に隠れる。そのときは現在地のマスの「スタート」の吹き出しが同じ行き先の入口になる（C1 の判定はスクロールの後の画面でも主要な入口が 1 つで見えていること、として PR に書く）
 - **夜のルミ**：ユーザーのタイムゾーンで 18 時以降、今日まだ学んでいなければ `sleepy`（README の未決 12）。時刻はサーバーで `Intl.DateTimeFormat` から求める（ブラウザの時計ではなく、学習記録と同じユーザーのタイムゾーン）
 - **パスの取得の失敗ではホームを落とさない**。ボードの場所に理由と「開き直す」を出し、主要ボタンは M1-7 の「おすすめの 1 問」に戻す（B4 のエラーの状態）
 - **色はトークンだけ**（C3）。デザインシステムの表に無い色（ユニットの帯の藍のグラデーション・帯の厚み・吹き出しの厚み・ルミの影）とマスの影を `globals.css` の `@theme` に足す。マスの影は側面の色（`--wall`）をマスごとに変えるので、影のトークンの中で `var(--wall)` を使い、マスの状態のクラスで `--wall` を決める
 - **ボードは Client Component**（幅の測定・スクロール・案内の表示）。マス・帯・アイコンは `"use client"` を付けない部品にし、`PathBoard` の中で使う
+- **マスの読解・単語・文法のアイコンはナビと同じ形を使い、形の `d` はナビのアイコンの置き場所の 1 か所（`navigation/nav-icon-paths.ts` の `NAV_ICON_PATHS`）にまとめる**（D45 (5)）。マスとナビで別に写すと、どちらかを直したときに形がずれ、「1 つの意味に 1 つの形」が崩れる。マスにしか出ない ✓・星は `PathTileIcon` に置く（ユニットの最後は蛍籠の絵にする）。アイコンの名前もナビの項目にそろえる（`passages`・`vocabulary`・`grammar`）
 
 ## 対応内容
 
@@ -250,6 +261,27 @@ export const buildConnectorPath = (from: TilePoint, to: TilePoint): string => {
 
 export const isBubbleOnLeft = (offset: number): boolean => offset > BUBBLE_LEFT_THRESHOLD
 
+export type CageSide = "left" | "right"
+
+const REWARD_LUMI_STAND = { x: 24, y: 6 }
+
+const REWARD_CAGE_POINT = { x: 22, y: -12 }
+
+/**
+ * 籠は外側（画面の端の側）に置く。境目を吹き出しと同じにして、吹き出しがいつも籠と反対側に出るようにする
+ */
+export const resolveCageSide = (offset: number): CageSide => (isBubbleOnLeft(offset) ? "right" : "left")
+
+export const resolveLumiStand = ({ isReward, offset }: { isReward: boolean, offset: number }): TilePoint => {
+  if (!isReward) return { x: 0, y: -LUMI_LIFT }
+  return { x: resolveCageSide(offset) === "left" ? REWARD_LUMI_STAND.x : -REWARD_LUMI_STAND.x, y: REWARD_LUMI_STAND.y }
+}
+
+export const resolveCagePoint = (offset: number): TilePoint => ({
+  x: resolveCageSide(offset) === "left" ? -REWARD_CAGE_POINT.x : REWARD_CAGE_POINT.x,
+  y: REWARD_CAGE_POINT.y,
+})
+
 export const calculateScrollTarget = ({
   elementTop,
   scrollY,
@@ -273,7 +305,7 @@ export type LearningPathUnit = GetLearningPathResponse["units"][number]
 
 export type LearningPathTile = LearningPathUnit["tiles"][number]
 
-export type PathTileIconName = "book" | "cards" | "check" | "grammar" | "star" | "trophy"
+export type PathTileIconName = "check" | "grammar" | "passages" | "reward" | "star" | "vocabulary"
 
 const TILE_KIND_LABEL: Record<LearningPathTile["kind"], string> = {
   grammar_section: "文法",
@@ -290,11 +322,14 @@ const TILE_STATE_LABEL: Record<LearningPathTile["state"], string> = {
   upcoming: "未到達",
 }
 
+/**
+ * 読解・単語・文法はナビの項目と同じ名前にし、同じ形を使う
+ */
 const TILE_KIND_ICON: Record<LearningPathTile["kind"], PathTileIconName> = {
   grammar_section: "grammar",
   grammar_test: "star",
-  reading: "book",
-  vocabulary: "cards",
+  reading: "passages",
+  vocabulary: "vocabulary",
 }
 
 export const buildTileAriaLabel = ({
@@ -320,8 +355,8 @@ export const resolveTileIcon = ({
   isLastOfUnit: boolean
   tile: LearningPathTile
 }): PathTileIconName => {
+  if (isLastOfUnit) return "reward"
   if (tile.state === "completed") return "check"
-  if (isLastOfUnit) return "trophy"
   return TILE_KIND_ICON[tile.kind]
 }
 
@@ -482,19 +517,22 @@ export function useElementWidth(ref: RefObject<HTMLElement | null>): number | nu
 
 ### `apps/web/src/components/features/path/PathTileIcon.tsx`（新規）
 
+読解・単語・文法の形は、ナビのアイコンと同じ `NAV_ICON_PATHS` から読む（下の「ナビのアイコンの形を 1 か所にまとめる」）。✓・星はマスにしか出ないので、この部品に置く。ユニットの最後（`reward`）はアイコンを描かず、閉じた蛍籠の絵（`PathRewardCage`）を置く（O13）。
+
 ```tsx
+import { NAV_ICON_PATHS } from "@/components/features/navigation/nav-icon-paths"
 import type { PathTileIconName } from "@/features/path/path-labels"
 
-const ICON_PATHS: Record<PathTileIconName, string[]> = {
-  book: ["M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z", "M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5", "M9 8h7M9 12h5"],
-  cards: ["M6 3h13v16H6z", "M3.5 7.5v11A2.5 2.5 0 0 0 6 21h9"],
+const ICON_PATHS: Record<Exclude<PathTileIconName, "reward">, string[]> = {
   check: ["m5 12.5 4.5 4.5L19 7.5"],
-  grammar: ["m3 19 5-14 5 14M5 14h6", "M15 12.5a3 3 0 1 1 6 0V19M21 15.5h-3.5a2 2 0 1 0 0 4H21"],
+  grammar: [NAV_ICON_PATHS.grammar],
+  passages: [NAV_ICON_PATHS.passages],
   star: ["m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"],
-  trophy: ["M7 4h10v5a5 5 0 0 1-10 0z", "M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"],
+  vocabulary: [NAV_ICON_PATHS.vocabulary],
 }
 
 export function PathTileIcon({ className = "", name }: { className?: string, name: PathTileIconName }) {
+  if (name === "reward") return null
   return (
     <svg
       aria-hidden
@@ -503,7 +541,7 @@ export function PathTileIcon({ className = "", name }: { className?: string, nam
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth={name === "check" ? 3 : 2.2}
+      strokeWidth={name === "check" ? 3 : 2}
       viewBox="0 0 24 24"
     >
       {ICON_PATHS[name].map(d => <path key={d} d={d} />)}
@@ -512,7 +550,46 @@ export function PathTileIcon({ className = "", name }: { className?: string, nam
 }
 ```
 
-`cards` は試作の `rect`（角丸 2.5）を path にしたもの。見た目が試作とずれたら `rect` の要素に戻してよい。
+- 線の太さは、ナビのアイコンと同じデザインの決まり（`viewBox` 24 で線 2。30px で 2.5px）にする。試作の 2.2 にすると、同じ形がナビとマスで違う太さに見える。✓ だけは試作どおり 3
+- 試作のマスのアイコン（本・カード・Aa）は使わない。本は文法だけの形で、読解に使うとナビの読解（`< >` と 2 行）と食い違う（D45 (5)）
+
+### ナビのアイコンの形を 1 か所にまとめる（`apps/web/src/components/features/navigation/nav-icon-paths.ts`（新規）・`NavIcon.tsx`）
+
+ナビ・マス・文法の画面で 1 つの意味に 1 つの形を使う（`design-system.md` の「アイコン」、D45 (5)）ため、M1-11（#176）で `NavIcon.tsx` の `ICON_PATHS` に置いた線画の `d` を、同じ置き場所（`components/features/navigation/`）の `nav-icon-paths.ts` に移す。マスに文法のマスがあるので、この step で `grammar`（`nav-grammar.svg` の `d`）も足す。`d` はデザインの SVG から丸めずに写す（M1-11 と同じく、文字列の一致を確かめる）。
+
+```ts
+/**
+ * 1 つの意味に 1 つの形にするため、線画の形（d）はここにだけ置き、ほかの部品もここから読む。
+ * 丸めると、20〜32px で見分けを確かめた形からずれるので、デザインの SVG からそのまま写す
+ */
+export type NavIconName = "grammar" | "home" | "passages" | "progress" | "vocabulary"
+
+export const NAV_ICON_PATHS: Record<NavIconName, string> = {
+  grammar: "M12 6.5c-2-1.5-5-2-9-1.5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zm0 0v13",
+  home: "M4 10.5 12 4l8 6.5v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 20.5V16a2 2 0 0 1 4 0v4.5",
+  passages: "M7.5 3.5 3.5 7.5l4 4M12.5 3.5l4 4-4 4M3.5 15.5h17M3.5 20h11",
+  progress: "M4 4v14a2 2 0 0 0 2 2h14M7.5 16l3-3.5 2.5 2 2.75-4M16.5 6a2.25 2.25 0 1 0 4.5 0 2.25 2.25 0 1 0-4.5 0",
+  vocabulary: "M7.33 6.5 7.72 4.66A2 2 0 0 1 10.09 3.12l9.29 1.97a2 2 0 0 1 1.54 2.37l-.42 2M3 11.5a2 2 0 0 1 2-2h10.5a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7.75 17.75l2.5-5 2.5 5M8.85 16h2.8",
+}
+```
+
+`NavIcon.tsx` は `ICON_PATHS` を消し、`NAV_ICON_PATHS` を読む（見た目は変わらない）。`name` は `NavItemKey` のまま（ナビの項目は M3-3 で `grammar` が足されるまで 4 つ）。
+
+```tsx
+import { NAV_ICON_PATHS } from "./nav-icon-paths"
+import type { NavItemKey } from "./nav-items"
+
+export function NavIcon({ name }: { name: NavItemKey }) {
+  return (
+    <svg aria-hidden className="size-6 shrink-0" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
+      <path d={NAV_ICON_PATHS[name]} />
+    </svg>
+  )
+}
+```
+
+- import の形：同じ置き場所の `NavIcon.tsx` は `./nav-icon-paths`、ほかの置き場所（`components/features/path/`・M3-3 の文法の画面）は `@/components/features/navigation/nav-icon-paths`。`d` をほかのファイルに写さない
+- 文法のアイコンを使う画面（M3-3 のナビの「文法」など）は、ここの `grammar` を使い、`d` を足し直さない
 
 ### `apps/web/src/components/features/path/PathTile.tsx`（新規）
 
@@ -520,10 +597,16 @@ export function PathTileIcon({ className = "", name }: { className?: string, nam
 import Link from "next/link"
 
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
-import { buildTileLeft } from "@/features/path/path-layout"
+import { buildTileLeft, resolveCageSide, resolveLumiStand } from "@/features/path/path-layout"
 import type { LearningPathTile, PathTileIconName } from "@/features/path/path-labels"
 
-const TILE_BASE_CLASS = "absolute -mt-[33px] -ml-[39px] grid h-[66px] w-[78px] place-items-center rounded-tile outline-none transition-[translate,box-shadow] duration-[80ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus active:translate-y-[5px] active:shadow-tile-pressed"
+const TILE_SIZE_CLASS = "-mt-[33px] -ml-[39px] h-[66px] w-[78px]"
+
+const REWARD_TILE_SIZE_CLASS = "-mt-10 -ml-12 h-20 w-24"
+
+const REWARD_DONE_BADGE_CLASS = "absolute -top-1.5 -right-1.5 grid size-[18px] place-items-center rounded-full bg-primary text-[11px] font-black text-on-primary ring-2 ring-on-primary"
+
+const TILE_BASE_CLASS = "absolute grid place-items-center rounded-tile outline-none transition-[translate,box-shadow] duration-[80ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus active:translate-y-[5px] active:shadow-tile-pressed"
 
 const TILE_STATE_CLASS: Record<LearningPathTile["state"], string> = {
   completed: "bg-linear-to-b from-primary-bright from-0% to-primary to-55% text-on-primary shadow-tile-done [--wall:var(--color-primary-deep)]",
@@ -537,6 +620,7 @@ type PathTileProps = {
   ariaLabel: string
   href: string | null
   icon: PathTileIconName
+  isReward: boolean
   offset: number
   state: LearningPathTile["state"]
   tileKey: string
@@ -544,21 +628,33 @@ type PathTileProps = {
   onUnavailablePress: () => void
 }
 
-export function PathTile({ ariaLabel, href, icon, offset, state, tileKey, top, onUnavailablePress }: PathTileProps) {
-  const className = `${TILE_BASE_CLASS} ${TILE_STATE_CLASS[state]}`
+export function PathTile({ ariaLabel, href, icon, isReward, offset, state, tileKey, top, onUnavailablePress }: PathTileProps) {
+  const className = `${TILE_BASE_CLASS} ${isReward ? REWARD_TILE_SIZE_CLASS : TILE_SIZE_CLASS} ${TILE_STATE_CLASS[state]}`
   const style = { left: buildTileLeft(offset), top }
-  const content = <PathTileIcon className={state === "current" ? "-translate-y-1" : ""} name={icon} />
+  const stand = resolveLumiStand({ isReward, offset })
+  const dataProps = {
+    "data-cage-side": isReward ? resolveCageSide(offset) : undefined,
+    "data-lumi-stand-x": stand.x,
+    "data-lumi-stand-y": stand.y,
+    "data-tile-key": tileKey,
+  }
+  const content = (
+    <>
+      <PathTileIcon className={state === "current" ? "-translate-y-1" : ""} name={icon} />
+      {isReward && state === "completed" && <span aria-hidden className={REWARD_DONE_BADGE_CLASS}>✓</span>}
+    </>
+  )
 
   if (href === null) {
     return (
-      <button aria-label={ariaLabel} className={className} data-tile-key={tileKey} style={style} type="button" onClick={onUnavailablePress}>
+      <button aria-label={ariaLabel} className={className} style={style} type="button" onClick={onUnavailablePress} {...dataProps}>
         {content}
       </button>
     )
   }
 
   return (
-    <Link aria-label={ariaLabel} className={className} data-tile-key={tileKey} href={href} style={style}>
+    <Link aria-label={ariaLabel} className={className} href={href} style={style} {...dataProps}>
       {content}
     </Link>
   )
@@ -604,23 +700,25 @@ export function PathConnectors({
 
 ```tsx
 import { Lumi, type LumiPose } from "@/components/ui/Lumi"
-import { buildTileLeft, isBubbleOnLeft, LUMI_LIFT } from "@/features/path/path-layout"
+import { buildTileLeft, isBubbleOnLeft, type TilePoint } from "@/features/path/path-layout"
 
 export function PathLumi({
   offset,
   pose,
   showsBubble,
+  stand,
   top,
 }: {
   offset: number
   pose: LumiPose
   showsBubble: boolean
+  stand: TilePoint
   top: number
 }) {
   const isLeft = isBubbleOnLeft(offset)
 
   return (
-    <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: buildTileLeft(offset), top: top - LUMI_LIFT }}>
+    <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: `calc(${buildTileLeft(offset)} + ${stand.x}px)`, top: top + stand.y }}>
       <span className="absolute top-0.5 -mt-[4.5px] -ml-5 h-[9px] w-10 rounded-full bg-lumi-shadow blur-[2.5px]" data-lumi-part="shadow" />
       <div className="absolute -mt-[77px] -ml-[42px] size-[84px]" data-lumi-part="mover">
         <div className="size-full" data-lumi-part="hop">
@@ -642,12 +740,66 @@ export function PathLumi({
 }
 ```
 
-`BUBBLE_LEFT_CLASS`・`BUBBLE_RIGHT_CLASS` は部品の上に置く。
+`BUBBLE_LEFT_CLASS`・`BUBBLE_RIGHT_CLASS` は部品の上に置く。`stand` はルミの足のずれ（`resolveLumiStand`。ふつうのマスは (0, -20)、報酬のマスは籠の内側の手前）。報酬のマスでも、吹き出しは籠と反対側（内側）に出る（`resolveCageSide` と `isBubbleOnLeft` の境目が同じ）。
 
 ```tsx
 const BUBBLE_LEFT_CLASS = "right-10 after:-right-1.5 after:border-l-6 after:border-l-fg"
 
 const BUBBLE_RIGHT_CLASS = "left-10 after:-left-1.5 after:border-r-6 after:border-r-fg"
+```
+
+### `apps/web/src/components/features/path/FireflyCage.tsx`（新規）
+
+報酬の箱の蛍籠の絵（M2-11 が 3D から書き出した透明の WebP）。この step では閉じた籠と開いた籠だけを出す（開く動きは step6 が `opening` として足す）。
+
+```tsx
+import Image from "next/image"
+
+export type FireflyCageState = "closed" | "opened"
+
+const CAGE_HEIGHT = 52
+
+const CAGE_SRC: Record<FireflyCageState, string> = {
+  closed: "/characters/firefly-cage/firefly-cage-closed-240.webp",
+  opened: "/characters/firefly-cage/firefly-cage-opened-240.webp",
+}
+
+export function FireflyCage({ state }: { state: FireflyCageState }) {
+  return (
+    <Image
+      unoptimized
+      alt=""
+      className="block w-auto transition-opacity duration-200"
+      draggable={false}
+      height={CAGE_HEIGHT}
+      src={CAGE_SRC[state]}
+      width={CAGE_HEIGHT}
+    />
+  )
+}
+```
+
+### `apps/web/src/components/features/path/PathRewardCage.tsx`（新規）
+
+籠の台の中心を、報酬のマスの上面の中心から外側の奥（`resolveCagePoint`）に置く。ルミ（`z-10`）より奥に描く。
+
+```tsx
+import { FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
+import { buildTileLeft, resolveCagePoint } from "@/features/path/path-layout"
+
+export function PathRewardCage({ offset, state, top }: { offset: number, state: FireflyCageState, top: number }) {
+  const point = resolveCagePoint(offset)
+
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute z-[5] -translate-x-1/2 -translate-y-full"
+      style={{ left: `calc(${buildTileLeft(offset)} + ${point.x}px)`, top: top + point.y }}
+    >
+      <FireflyCage state={state} />
+    </div>
+  )
+}
 ```
 
 ### `apps/web/src/components/features/path/PathUnitHeader.tsx`（新規）
@@ -688,11 +840,12 @@ import { useEffect, useRef, useState } from "react"
 
 import { PathConnectors } from "@/components/features/path/PathConnectors"
 import { PathLumi } from "@/components/features/path/PathLumi"
+import { PathRewardCage } from "@/components/features/path/PathRewardCage"
 import { PathTile } from "@/components/features/path/PathTile"
 import { PathUnitHeader } from "@/components/features/path/PathUnitHeader"
 import { useElementWidth } from "@/components/features/path/use-element-width"
 import type { LumiPose } from "@/components/ui/Lumi"
-import { calculateScrollTarget, calculateTileTop, calculateTrackHeight, resolveTileOffset } from "@/features/path/path-layout"
+import { calculateScrollTarget, calculateTileTop, calculateTrackHeight, resolveLumiStand, resolveTileOffset } from "@/features/path/path-layout"
 import {
   buildTileAriaLabel,
   buildUnavailableTileHint,
@@ -750,6 +903,7 @@ export function PathBoard({ currentTileKey, isCompleted, lumiPose, units }: Path
                   ariaLabel={buildTileAriaLabel({ tile, tileIndex, unitOrder: unit.order })}
                   href={resolveTileHref(tile)}
                   icon={resolveTileIcon({ isLastOfUnit: tileIndex === unit.tiles.length - 1, tile })}
+                  isReward={tileIndex === unit.tiles.length - 1}
                   offset={resolveTileOffset(tileIndex, unitIndex)}
                   state={tile.state}
                   tileKey={tile.key}
@@ -763,9 +917,15 @@ export function PathBoard({ currentTileKey, isCompleted, lumiPose, units }: Path
                   offset={resolveTileOffset(tileIndex, unitIndex)}
                   pose={lumiPose}
                   showsBubble={tile.key === currentTileKey}
+                  stand={resolveLumiStand({ isReward: tileIndex === unit.tiles.length - 1, offset: resolveTileOffset(tileIndex, unitIndex) })}
                   top={calculateTileTop(tileIndex)}
                 />
               ))}
+              <PathRewardCage
+                offset={resolveTileOffset(unit.tiles.length - 1, unitIndex)}
+                state={unit.is_completed ? "opened" : "closed"}
+                top={calculateTileTop(unit.tiles.length - 1)}
+              />
               {unit.tiles.map((tile, tileIndex) => hint?.tileKey === tile.key && (
                 <p
                   key={tile.key}
@@ -945,6 +1105,9 @@ import {
   calculateTilePoints,
   calculateTrackHeight,
   isBubbleOnLeft,
+  resolveCagePoint,
+  resolveCageSide,
+  resolveLumiStand,
   resolveTileOffset,
 } from "@/features/path/path-layout"
 
@@ -1022,6 +1185,33 @@ describe("buildConnectorPath", () => {
 
     it("左へ進むときは左に膨らませる", () => {
       expect(buildConnectorPath({ x: 308, y: 350 }, { x: 250, y: 475 })).toBe("M308 384 Q253 412.5 250 439")
+    })
+  })
+})
+
+describe("resolveLumiStand・resolveCagePoint", () => {
+  describe("正常系", () => {
+    it("ふつうのマスは中心から 20px 上", () => {
+      expect(resolveLumiStand({ isReward: false, offset: -70 })).toEqual({ x: 0, y: -20 })
+    })
+
+    it("左の報酬のマスは籠が左奥、ルミが右手前", () => {
+      expect(resolveCagePoint(-70)).toEqual({ x: -22, y: -12 })
+      expect(resolveLumiStand({ isReward: true, offset: -70 })).toEqual({ x: 24, y: 6 })
+    })
+
+    it("右の報酬のマスは籠が右奥、ルミが左手前", () => {
+      expect(resolveCagePoint(70)).toEqual({ x: 22, y: -12 })
+      expect(resolveLumiStand({ isReward: true, offset: 70 })).toEqual({ x: -24, y: 6 })
+    })
+  })
+
+  describe("境界値", () => {
+    it("籠の側の境目は吹き出しと同じ（ずれ 20px までは籠が左、吹き出しは右）", () => {
+      expect(resolveCageSide(20)).toBe("left")
+      expect(isBubbleOnLeft(20)).toBe(false)
+      expect(resolveCageSide(21)).toBe("right")
+      expect(isBubbleOnLeft(21)).toBe(true)
     })
   })
 })
@@ -1128,10 +1318,13 @@ describe("resolveTileHref", () => {
 
 describe("resolveTileIcon", () => {
   describe("正常系", () => {
-    it("完了は ✓、ユニットの最後はトロフィー、ほかは種類のアイコン", () => {
-      expect(resolveTileIcon({ isLastOfUnit: true, tile: buildTile({ state: "completed" }) })).toBe("check")
-      expect(resolveTileIcon({ isLastOfUnit: true, tile: buildTile() })).toBe("trophy")
-      expect(resolveTileIcon({ isLastOfUnit: false, tile: buildTile({ kind: "vocabulary" }) })).toBe("cards")
+    it("完了は ✓、ユニットの最後は完了でも reward（籠の絵を置く）、ほかは種類のアイコン（読解・単語・文法はナビの項目と同じ名前）", () => {
+      expect(resolveTileIcon({ isLastOfUnit: false, tile: buildTile({ state: "completed" }) })).toBe("check")
+      expect(resolveTileIcon({ isLastOfUnit: true, tile: buildTile() })).toBe("reward")
+      expect(resolveTileIcon({ isLastOfUnit: true, tile: buildTile({ state: "completed" }) })).toBe("reward")
+      expect(resolveTileIcon({ isLastOfUnit: false, tile: buildTile() })).toBe("passages")
+      expect(resolveTileIcon({ isLastOfUnit: false, tile: buildTile({ kind: "vocabulary" }) })).toBe("vocabulary")
+      expect(resolveTileIcon({ isLastOfUnit: false, tile: buildTile({ kind: "grammar_section" }) })).toBe("grammar")
     })
   })
 })
@@ -1263,6 +1456,8 @@ git -C "$(git rev-parse --show-toplevel)" diff main -- apps/web/src ':!apps/web/
 
 before（M1-7 のボードの場所）/ after を `docs/screenshots/web-path-board/{before,after}-{番号}-{状態}-{1280,375}.png` に撮る。
 
+画面録画（品質ゲートの D4・D44）：**本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で**、02（途中）と 03（ユニットの最後）を、通常と reduced motion（OS の「視差効果を減らす」）の両方、375px と 1280px で録画し（mp4 / webm / GIF）、`docs/screenshots/web-path-board/` に置く。この step の動きは現在地の輪の脈打ちとルミの待機の揺れで、reduced motion では止まっていることを録画で見せる。**相互レビューのエンジニアとディレクタも、自分でアプリを起動して録画して確かめる**（作者の録画を見るだけでは不可）。
+
 | 番号 | 状態 | 作り方 |
 | --- | --- | --- |
 | 01 | 0 マス | bob（`learning_path_completions` テーブルに行が無い） |
@@ -1296,15 +1491,15 @@ WHERE u.email = 'alice@dev.local';
 | 正常（0 マス） | bob、何もしない | `/` を開き、主要ボタンを押す | 最初のマスにルミと「スタート」。主要ボタン「始める」、補足「読解を 1 問（約 10 分）」。押すと `/passages/random` の開始確認 |
 | 正常（途中） | alice、2 マス | `/` を開き、現在地のマスを押す | 2 マスが黄緑、点線も 2 本黄緑。現在地（単語）にルミ。押すと `/vocabulary/session` |
 | 正常（完了したマス） | alice、2 マス | 完了した読解のマスを押す | 解いた問題の開始確認（問題が無いときは `/passages`） |
-| 境界（ユニットの最後） | alice、4 マス | `/` | 最後のマスがトロフィーで、そこにルミ。帯のバーが 4 / 5 |
-| 境界（全部完了） | alice、5 マス | `/` | 全部が黄緑で、ルミは最後のマスに立ち吹き出しが無い。「次のユニットは文法の章ができたら出ます」。主要ボタン「おすすめの 1 問を解く」 |
+| 境界（ユニットの最後） | alice、4 マス | `/` | 最後のマスが報酬のマス（96 × 80px）で、外側の奥に閉じた蛍籠、内側の手前にルミと「スタート」の吹き出し。ルミと籠が重ならず、375px でもボードの枠に収まる。帯のバーが 4 / 5 |
+| 境界（全部完了） | alice、5 マス | `/` | 全部が黄緑で、報酬のマスの籠は開いた形、右上に ✓。ルミは籠の内側の手前に立ち吹き出しが無い。「次のユニットは文法の章ができたら出ます」。主要ボタン「おすすめの 1 問を解く」 |
 | 未到達を押す | alice、2 マス | 未到達のマスを押す | マスの下に「『単語帳を 1 回』は前のマスを終えると開きます」が出て、2.5 秒で消える。画面は移らない |
 | キーボード | alice、2 マス | Tab でマスに移り、Enter | フォーカスの輪が見える。現在地で Enter を押すと開く。スクリーンリーダで「ユニット 1 マス 3 読解 現在地 約 10 分」 |
 | スクロール | alice、4 マス | 375×667 で `/` を開く | 現在地のマス（ルミと吹き出し）が画面の上から 40% あたりに見える。横スクロールが出ない |
 | 夜 | alice、05 の状態 | `/` | 現在地のルミが眠っている。学んだ後に開くと待機に戻る |
 | 読み込み中 | alice、`DEV_API_DELAY_MS=2000` | `/` | 帯とマスの骨組みが出て、読み込み後にずれない（CLS 0.1 以下） |
 | エラー | alice、`pathApi.get` を throw | `/` | ボードの場所に「学習パスを読み込めませんでした」「開き直す」。今日のパネルは出て、主要ボタンは「続きから」（おすすめの 1 問） |
-| reduced motion | alice | OS の「視差効果を減らす」をオン | 現在地の輪が脈打たず、ルミと吹き出しが揺れない |
+| reduced motion | alice | OS の「視差効果を減らす」をオン | 現在地の輪が脈打たず、ルミと吹き出しが揺れない（画面録画） |
 
 データの戻し方：`DELETE FROM learning_path_completions WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local');`（M2 の前の状態に戻る）。タイムゾーンは設定で元に戻す。昨日に動かした記録は M1-7 の D3 のとおり戻す。
 
@@ -1330,12 +1525,15 @@ WHERE u.email = 'alice@dev.local';
 | ★ 表示の計算の純関数（並べ方・ラベル・行き先・主要ボタン・夜）の全部の分岐にテストがある（E6） | `path-layout.test.ts`・`path-labels.test.ts`・`home-state.test.ts` |
 | ★ 読み込み中とエラーの状態がある（B4）。読み込みでずれない（C10） | スクリーンショット 06・07 と Lighthouse の CLS |
 | ★ 色の直書きが無い（C3）。Lighthouse が main より下がっていない（C11） | 上のコマンドと Lighthouse の結果 |
+| ユニットの最後で、ルミと蛍籠が重ならず、375px と 1280px でボードの枠に収まる | スクリーンショット 03・04 |
+| **本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で、通常と reduced motion の両方・375px と 1280px の画面録画を PR に載せる**（D4・D44）。相互レビューのエンジニアとディレクタも自分で起動して録画して確かめた | 画面録画と、PR 本文の「相互レビューの記録」・ディレクタの判定 |
 
 ## 次の step での利用
 
-- **step6（M2-6 ジャンプ）**: `PathBoard` に `pendingCelebrationTileKeys` を足し、演出待ちのマスを「まだ」に巻き戻して描いてから順に進める。`PathTile` に塗りの層（`data-tile-part="light"`）、`PathConnectors` に光る点線の層、`PathLumi` の入れ子の箱（`data-lumi-part`）を動かし、`PathUnitHeader` の `completedTileCount` を演出に合わせて変える。`Lumi` に `jump`・`celebrate` を足す
+- **step6（M2-6 ジャンプ）**: `PathBoard` に `pendingCelebrationTileKeys` を足し、演出待ちのマスを「まだ」に巻き戻して描いてから順に進める。`PathTile` に塗りの層（`data-tile-part="light"`）、`PathConnectors` に光る点線の層、`PathLumi` の入れ子の箱（`data-lumi-part`）を動かし、`PathUnitHeader` の `completedTileCount` を演出に合わせて変える。`PathLumi` のいちばん内側の箱にスプライトシートの枠を足し、`FireflyCage` に開く動き（`opening`）を足す。跳ぶ距離はマスの `data-lumi-stand-x`・`data-lumi-stand-y` から測る
 - **step7（M2-7 結果）**: 「ボードに戻る」は `/` へ。ここでボードが演出待ちのマスを受け取る
 - **step10（M2-10）**: 今日のパネルに救済の残りと知らせを足す（ボードは触らない）
+- **M3-3（文法の章の一覧）**: ナビに「文法」を足すときは、この step で `NAV_ICON_PATHS` に足した `grammar` を使う（`d` を足し直さない）
 - **M3-7（文法のユニット）**: 文法のマスの行き先（`resolveTileHref` の文法の分岐）を、M3 の URL と合わせて確かめる。見出しの帯に「文法ガイド」を足す
 - **M4-1（おすすめの 1 問）**: api が現在地の読解のマスに `passage_id` を入れたら、`resolveTileHref` がそのまま `/passages/{id}` を返す（web の変更は無い）
 - **M5-4（鍵のマス）**: 鍵のマスを押したときの「Pro のプランで開きます」を、Pro の案内と「飛ばして先へ」のダイアログに変える

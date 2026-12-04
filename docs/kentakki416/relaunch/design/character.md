@@ -1,6 +1,6 @@
 # キャラクター
 
-tech-english オリジナルのマスコットの案、推す案の造形の決まり、ポーズと表情の一覧、画面との対応、書き出しの仕様、「3D アバターのような」質感を何で作るかの比較と、実際に試して分かったこと。試作の SVG は [`prototypes/character/`](prototypes/character/)、並べた画面は [`prototypes/index.html`](prototypes/index.html)。
+tech-english オリジナルのマスコットの案、推す案の造形の決まり、ポーズと表情の一覧、画面との対応、書き出しの仕様、「3D アバターのような」質感を何で作るかの比較と、実際に試して分かったこと。ルミの正本は 3D のモデル（O12）で、試作は [`prototypes/3d/index.html`](prototypes/3d/index.html)、検証の結果は [3d-feasibility.md](3d-feasibility.md)。48px 以下で使う手書きの SVG は [`prototypes/character/`](prototypes/character/)、並べた画面は [`prototypes/index.html`](prototypes/index.html)。
 
 ## 目次
 
@@ -22,8 +22,8 @@ tech-english オリジナルのマスコットの案、推す案の造形の決�
 |---|---|
 | 推す案 | ホタルの「ルミ（Lumi）」。藍色の丸い体と、黄緑に光るしっぽの明かり |
 | 物語 | ルミが学習パスのマスに降りるたびに明かりをともす。黄緑（テーマの色）＝ルミの光 |
-| 制作の正本 | **手書きの SVG（パーツ方式）**。体・頭・目・口・腕・羽・明かりを部品にし、組み替えてポーズを作る |
-| 動き | 学習パスのジャンプは SVG のスプライトの差し替え + CSS / Web Animations。祝う演出など位置の決まった動きだけ dotLottie |
+| 制作の正本 | **3D のモデル**（Three.js のコードで自前で作ったもの。球・管・トーラスなどの部品とポーズの数値）。48px を超える表示は、ポーズごとの透明の WebP に書き出して使う。48px 以下は手書きの SVG（パーツ方式）を残す（`decisions.md` の O12。D10 の「正本は手書きの SVG」を改めた） |
+| 動き | 学習パスのジャンプは、3D から書き出した 15 コマのスプライトシート（羽ばたきと伸び縮みを焼き込む）+ Web Animations（O14）。報酬の箱（蛍籠）が開くところも書き出したコマ送り（O13）。アプリでは Three.js（WebGL）と Lottie を使わない（O12・D38） |
 | Canva | キャラクター本体は作らない。SNS（Instagram）の画像を組むときに、書き出した PNG を素材として使う |
 
 ## 3 つの案
@@ -65,7 +65,7 @@ tech-english オリジナルのマスコットの案、推す案の造形の決�
 
 ## 造形の決まり
 
-試作の [`lumi-idle.svg`](prototypes/character/lumi-idle.svg) が基準。
+寸法と色は、下の表のとおり 3D のモデル（[`prototypes/3d/index.html`](prototypes/3d/index.html) の `createLumi`）に写してある。3D のモデルが正本で、[`lumi-idle.svg`](prototypes/character/lumi-idle.svg) は同じ寸法で描いた 48px 以下用の版。3D では 1 単位 = SVG の 100px、原点は足の裏。
 
 ### 形
 
@@ -130,6 +130,7 @@ tech-english オリジナルのマスコットの案、推す案の造形の決�
 | `listen` | 聞く | ヘッドホンを着ける（発音・読み上げ） | P1 | |
 | `surprised` | 驚く | 体をのけぞらせ、触角が立つ | P1 | |
 | `proud` | 胸を張る | 腕を腰に（ひじを外に張る）。体とお腹を少し大きくして胸を張る。明かりの芯が白に近く、光の筋が 4 本（炎の形にしない。D7） | P0 | あり |
+| `look-up-left` / `look-up-right` | 見上げる | 報酬のマスで、蛍籠が開くのを籠の方へ顔を向けて見上げる（左右 2 枚。明かりは右のまま。左右反転で作らない）。3D から書き出すだけで SVG は作らない | P0 | 3D の試作 |
 | `fly` | 飛ぶ | 羽ばたいて浮く（読み込み中・画面の移動） | P1 | |
 | `sleep` | 寝る | 丸くなって寝る。明かりが消えている | P2 | |
 | `lost` | 迷子 | 地図を持ってきょろきょろ（404） | P2 | |
@@ -175,7 +176,7 @@ flowchart LR
 | ホーム | 学習を終えて戻ったとき | `jump` / `happy` → `idle` | 同上 | [learning-path-motion.md](learning-path-motion.md) |
 | ホーム | 今日まだ学んでいない（ユーザーのタイムゾーンで 18 時以降） | `sleepy` / `sleepy` | 同上 | 明かりが暗い。学ぶと明るくなる。夜の版は別に描かず `sleepy` を使う |
 | ホーム | その日はじめて開いた | `wave` / `happy` | 同上 | 1 日 1 回だけ |
-| ホーム | ユニットを終えた | `celebrate` / `excited` | 160px | 紙吹雪（dotLottie。素材が届くまでは CSS の光の粒。[learning-path-motion.md](learning-path-motion.md#紙吹雪の素材が無いあいだ)） |
+| ホーム | ユニットを終えた | 次のマスで `celebrate` / `excited`。パスの最後のマスでは籠の横で `look-up-*` → `celebrate` | 84〜96px | 報酬のマスの蛍籠が開き、籠からホタル（CSS の光の粒。[learning-path-motion.md](learning-path-motion.md#ユニットを終えたとき)） |
 | 問題を解く画面 | 読んでいる間 | 出さない | - | 長文を読む邪魔をしない |
 | 問題の結果 | 全問正解 | `celebrate` / `excited` | 160〜200px | |
 | 問題の結果 | 半分以上 | `cheer` / `happy` | 同上 | |
@@ -188,7 +189,7 @@ flowchart LR
 | 文法の解説書 | 節・章末テストの完了 | 正答率で `cheer` / `oops` | 120px | 完了の画面に出す |
 | 進捗 | 連続日数のカード | `idle`（学んだ日）/ `sleepy`（まだ） | 72px | 炎は使わない |
 | 進捗 | 記録の更新・節目 | `proud` / `pleased` | 120px | |
-| 結果画面・単語帳のふりかえり | 連続日数の節目（7・30・100・365 日）の最初の学習 | `proud` / `pleased` | 160px | 画面に重ねる。紙吹雪と同じ光の粒 |
+| 結果画面・単語帳のふりかえり | 連続日数の節目（7・30・100・365 日）の最初の学習 | `proud` / `pleased` | 160px | 画面に重ねる。蛍籠のホタルと同じ光の粒（ルミの中心から） |
 | 空の状態（問題も履歴も無い） | | `read` / `neutral` | 120〜160px | |
 | 絞り込みの結果が 0 件 | | `think` / `thinking` | 120px | 条件を外すボタンと組む |
 | サインイン | | `wave` / `happy` | 160px | |
@@ -198,19 +199,37 @@ flowchart LR
 
 ## 書き出しの仕様
 
+正本は 3D のモデル（O12）。書き出しの道具（モデルのコードと、ヘッドレスのブラウザで描いて書き出すスクリプト）は `packages/character-3d` に置き（ロードマップの M1-13）、書き出したファイルはリポジトリに入れる。Three.js はこの道具の開発用の依存だけに入れ、`apps/web` の依存には入れない。
+
+### 3D から書き出す（48px を超える表示）
+
 | 項目 | 仕様 |
 |---|---|
-| 正本 | SVG。`viewBox="0 0 240 240"`。キャラクターの中心は x = 120、**足の裏は y = 208 にそろえる**（ポーズを差し替えても足の位置がずれない） |
+| 静止画の枠 | SVG と同じ。`240 × 240` の枠でキャラクターの中心は x = 120、**足の裏は y = 208**（SVG と差し替えてもずれない）。正射影で、少し上（9°）・右（8°）から見る |
+| ジャンプのコマの枠 | 静止画の枠の 1.0833 倍（伸びたときに触角が切れないように）。足の裏は上から 87.7% |
+| 形式 | 透明の WebP（品質 0.85、透明の品質 0.9）。ヘッドレスの Chromium の `canvas.toBlob` で書き出す。GPU の違いで画素が変わらないように、描画はソフトウェア（SwiftShader）で行う |
+| 大きさ | 静止画は 240px と 480px（2 倍の画素で 120px と 240px の表示まで）。ジャンプのスプライトシートは 1 コマ 208px × 15 コマ |
+| 重さの目安 | 静止画 240px で 1 枚 12KB 以下（試作は 7.5〜8.7KB）。ジャンプのスプライトシートで 130KB 以下（試作は 15 コマで 109KB） |
+| 光の輪 | bloom（にじみ）は透明の背景では使えないので、しっぽと触角の光は半透明の光の輪として焼き込む |
+| 背景・影 | 透明。床の影は描かない（置く側で描く） |
+| ファイル名 | 静止画 `lumi-{ポーズ}-{240,480}.webp`、ジャンプ `motion/lumi-jump-sheet.webp` とコマの表 `motion/lumi-jump.json`（コマの数・始まりの時刻・枠の大きさ。web はこれを import する）。蛍籠は `firefly-cage-closed-{240,480}.webp`・`firefly-cage-opened-{240,480}.webp`・`firefly-cage-open-sheet.webp`・`firefly-cage-open.json` |
+| 置き場所 | `apps/web/public/characters/lumi/`（ルミ）、`apps/web/public/characters/firefly-cage/`（蛍籠） |
+| SNS・メール用 | 1024px の透明 PNG を書き出す（Web では使わない。リポジトリに置かず、Canva / Drive で持つ） |
+| 代替テキスト | 飾りのときは `alt=""`。意味を持つとき（結果画面の表情など）は「全問正解して喜ぶルミ」のように書く |
+
+### 手書きの SVG（48px 以下の表示）
+
+| 項目 | 仕様 |
+|---|---|
+| 枠 | `viewBox="0 0 240 240"`。キャラクターの中心は x = 120、**足の裏は y = 208 にそろえる** |
 | 余白 | 触角の光の外側と上端の間を 10 以上あける。羽・腕を枠の外に出さない |
 | 背景 | 透明。床の影も描かない |
 | 識別子 | `<title>` を含むすべての `id` を `lumi-{ポーズ}-` で始める（`<title id="lumi-idle-title">`、`aria-labelledby` も同じ名前）。同じページに複数のスプライトをインラインで置いたときに衝突させない |
 | 文字 | SVG に文字を入れない（`<img>` で読むと Web フォントが使えない）。z などの記号は線で描く |
 | 重さ | 1 枚 gzip 後 3KB 以下（試作は 1.4〜2.1KB） |
-| ラスター | メールと SNS 用に PNG（32bit、透明）を 512px と 1024px の正方形で書き出す。Web では使わない |
-| 動き | dotLottie（`.lottie`）。240 四方の同じ座標で作る。30fps、1 ファイル 30KB 以下を目安 |
-| ファイル名 | 全身 `lumi-{ポーズ}.svg`（例 `lumi-jump.svg`）、表情を変えた版は `lumi-{ポーズ}-{表情}.svg`（例 `lumi-cheer-excited.svg`）、顔だけ `lumi-face-{表情}.svg`、動き `lumi-{動き}.lottie`（例 `lumi-celebrate.lottie`）。すべて英小文字のケバブケース |
-| 置き場所 | `apps/web/public/characters/lumi/`（SVG）、`apps/web/public/characters/lumi/motion/`（dotLottie）。SNS 用の PNG はリポジトリに置かず、Canva / Drive で持つ |
-| 代替テキスト | 飾りのときは `alt=""`。意味を持つとき（結果画面の表情など）は「全問正解して喜ぶルミ」のように書く |
+| 造形 | 3D のモデルと同じ寸法・色。3D のモデルを直したら、48px 以下で使うポーズの SVG も合わせて直す |
+| ファイル名 | 全身 `lumi-{ポーズ}.svg`、顔だけ `lumi-face-{表情}.svg`。すべて英小文字のケバブケース |
+| 置き場所 | `apps/web/public/characters/lumi/` |
 
 ## 制作の手段の比較
 
@@ -224,13 +243,13 @@ flowchart LR
 | (d) 画像生成 AI | 高い（映画のような 3D の絵が出る） | 低〜中。同じキャラクターで 30 枚以上そろえるのが難しい。背景の透過は後処理 | PNG / WebP で 1 枚 30〜150KB | 日本では、人の創作的な関与が無い生成物は著作物にならない可能性がある（他社に真似されても守りにくい）。学習データの問題も残る。商標登録は別にできる |
 | (e) 実 3D（Blender → glTF、Three.js / Spline） | 最も高い。どの角度・ポーズでも同じキャラクター | 作り始め（モデル・骨組み）は重いが、作れば静止画は何枚でも書き出せる | 実行時に描くと 3D ランタイム（数百 KB）+ モデル（数百 KB〜）。静止画に書き出せば (c) と同じ | 自作なら問題なし。3D を作れる人が要る |
 
-### 推奨：(a) SVG のパーツ方式を正本にする
+### 決めたこと：(e) の 3D のモデルを正本にし、書き出して使う（O12）
 
-- 量産できて（部品の組み替え）、軽く（1 枚 2KB）、権利がきれい（自作）で、今のチームだけで作れる。「3D アバターのような」質感は、試作のとおり照り返しとグラデーションで「やわらかい 3D」までは出せる。
-- 動きが要る数か所（ユニット完了の祝い、連続日数の節目、読み込み中）だけ、(a) の部品を LottieFiles Creator に読み込んで dotLottie にする（(b) は書き出し先の形式として使う）。
-- 学習パスのジャンプは位置がマスの並びで変わるので、Lottie ではなく、SVG のスプライトの差し替えと CSS / Web Animations で動かす（[learning-path-motion.md](learning-path-motion.md)）。
-- Canva は SNS の画像（Instagram の動画のサムネイル、告知の画像）を組むときに、書き出した PNG を貼って使う。
-- **映画のような 3D の質感がどうしても要る**とオーナーが判断したら、(e) で 1 体モデルを作り、静止画を書き出して (a) の代わりに使うのが次の手。そのときも、マスの上の小さい表示（32〜96px）は (a) の方が読みやすい。
+- 3D のモデルは Three.js のコードで自前で作る（Blender などのソフトは使わない。形は球・管・トーラス・押し出し・回転体、テクスチャは canvas に描いたもの）。ポーズは腕・羽・足・顔の数値の組なので、造形を直すと全ポーズを書き出し直してそろえられる。
+- アプリでは Three.js を動かさず、48px を超える表示はポーズごとの透明の WebP、ジャンプと蛍籠が開くところはスプライトシートに書き出して使う（O13・O14）。ブラウザで 3D を動かす形（約 150KB の JS と初期化の長いタスク）と比べた結果は [3d-feasibility.md](3d-feasibility.md)。
+- 48px 以下は手書きの SVG を残す。3D の陰影は小さい表示で顔がぼやけるため（[比べた画像](prototypes/3d/screenshots/lumi-small-sizes.png)）。
+- 学習パスのジャンプは位置がマスの並びで変わるので、移動と弧は Web Animations で動かし、羽ばたき・伸び縮み・ポーズだけをコマに焼き込む（[learning-path-motion.md の「コマ送り」](learning-path-motion.md#コマ送りo14)）。
+- Canva は SNS の画像を組むときに、3D から書き出した 1024px の PNG を貼って使う。
 
 ## 実際に試したこと
 
@@ -244,15 +263,16 @@ flowchart LR
 | 手書きの SVG でルミを作った | `idle`・`jump`・`sleepy` の 3 ポーズ（各 4.6〜6.3KB、gzip 後 1.4〜1.9KB）。暗い地・黄緑のマス・紙の上・32px で読めることを Playwright のスクリーンショットで確かめた（[試作](prototypes/index.html)） |
 | M1-8 で使う `read`・`think` を足した | `idle` と同じ部品・光・足の位置で描いた（各 6.8〜7.9KB、gzip 後 1.8〜2.0KB）。canvas・surface・黄緑・紙の地の上で 240 / 120 / 96 / 48 / 32px を、1 倍と 2 倍の画素で確かめた。32px でも本の白い面と疑問符が残り、`idle` と見分けられる。最初の版は疑問符が藤色だけで黄緑・紙の地の上で薄く、口がへの字に見えたので、藍の下地を付け、口を横にずれた小さな線にした（[スクリーンショット](prototypes/screenshots/character-poses.png)） |
 | M2 で使う `cheer`・`oops`・`celebrate`・`proud` を足した | `idle` と同じ部品・光・`id` の決まりで描いた（各 5.9〜8.3KB、gzip 後 1.6〜2.1KB）。足を地面に付けるポーズ（`cheer`・`oops`・`proud`）は足の一番下の画素が `idle` と同じ 213、`celebrate` は `jump` と同じく足を縮めて 210。形のある部分は上端から 14px 以上あけた。canvas・surface・黄緑・紙の地の上で 240 / 120 / 96 / 48 / 32px を、1 倍と 2 倍の画素で確かめた。32px でも、腕と線（`cheer`）・汗（`oops`）・帽子（`celebrate`）・光の筋（`proud`）で見分けられる。直したこと：`cheer` と `celebrate` の腕が頭の下に隠れて上げて見えなかったので、腕を長くして先を頭の輪郭の外に出した。`oops` の手が頭の横の塊に見えたので、ひじと手の 2 つの楕円にし、手の下に薄い影を足した。`celebrate` の帽子が小さく潰れて見えたので大きくした（[スクリーンショット](prototypes/screenshots/character-poses.png)） |
-| 紙吹雪を LottieFiles Creator で作ろうとした（2026-12-04） | `mcp__lottie-creator__list_scenes` が前回と同じ「No Creator tab is connected」で止まった。代わりに CSS の光の粒の仕様を [learning-path-motion.md](learning-path-motion.md#紙吹雪の素材が無いあいだ) に書き、試作で動きを確かめた（[スクリーンショット](prototypes/screenshots/unit-light-burst.png)） |
+| 紙吹雪を LottieFiles Creator で作ろうとした（2026-12-04） | `mcp__lottie-creator__list_scenes` が前回と同じ「No Creator tab is connected」で止まった。代わりに CSS の光の粒の仕様を [learning-path-motion.md](learning-path-motion.md#光の粒ホタル) に書き、試作で動きを確かめた（[スクリーンショット](prototypes/screenshots/unit-light-burst.png)） |
 | 書き出しの決まりに合わせて既存の 3 枚を直した | `<title>` の `id` を `lumi-{ポーズ}-title` に、`jump` の触角の先を 4 下げて上端との間を 10 にし（縦に 1.06 倍した後で 6 しかなかった）、`sleepy` の足を `idle` と同じ高さにした（1 低かった） |
 | SVG の弱いところ | `<img>` で読むと Web フォントが使えない（`sleepy` の z を文字から線に描き直した）。ぼかし（`feGaussianBlur`）は小さい表示では効きが弱い。本物の 3D の陰影（布や毛の質感、細かい反射）は出せない |
+| Three.js でルミ・マス・蛍籠を 3D で作った（2026-12-04、D40） | SVG と同じ寸法・色で、球・管・トーラスだけで作れた。待機・ジャンプ・喜ぶの動き、透明の WebP とスプライトシートへの書き出しまで確かめた。96px 以上では 3D の方が 3D アバターらしく、48px 以下では SVG の方が読みやすい。結果は [3d-feasibility.md](3d-feasibility.md)。オーナーが正本を 3D のモデルにすると決めた（O12〜O14） |
 
 ## オーナーに用意してもらうもの
 
-1. **LottieFiles Creator の接続**：ブラウザで https://creator.lottiefiles.com を開いてサインインし、MCP を有効にする（手順は https://lottie.link/mcp-guide とエラーに出た。中身は確かめていない）。これで `mcp__lottie-creator__*` からシーンを作れるようになる。サインインはオーナーが行う。
+1. **LottieFiles Creator の接続**：本番では使わないことになった（D38・O13。紙吹雪は蛍籠と CSS の光の粒に替えた）。動きの案を見比べる試作に使うときだけ、ブラウザで https://creator.lottiefiles.com を開いてサインインし、MCP を有効にする。
 2. **Canva の接続を使うかの判断**：このセッションには Canva のツールが無い。Canva を Claude から操作したいなら Canva の connector（MCP）の接続が要る。キャラクター本体は SVG で作る案なので、Canva は SNS の画像を組む用途だけで足りる。そのとき、Canva の素材と生成画像をブランドの資産（マスコット・ロゴ）に使ってよいか、規約を確かめてほしい。
 3. **キャラクターの案と名前の承認**：ルミ（ホタル）でよいか。名前を決める前に商標の調査（J-PlatPat の 9 類・41 類など）。
 4. **`kenttaki-bot.lottie` の扱い**：ヘッドセットのロボットはオーナーのキャラクターか。使うならルミとの関係を決める。使わないなら消してよいか。
 5. **`celebration.lottie` のライセンス**：作者欄が LottieFiles なので、LottieFiles の無料素材と思われる。使う条件を確かめる（確かめていない）。
-6. **映画のような 3D の質感が要るかの判断**：要るなら 3D を作れる人（外注を含む）の手配。
+6. **3D の質感が要るかの判断**：決まった（O12）。3D のモデルは Three.js のコードで自前で作るので、外注は要らない。

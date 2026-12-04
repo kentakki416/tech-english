@@ -43,22 +43,22 @@
 | --- | --- |
 | `apps/web/src/features/result/result-reaction.ts`（新規） | ルミの反応・マスの完了の文・連続日数の文・主要ボタン |
 | `apps/web/src/features/vocabulary/session-rewards.ts` | 1 回分の中で埋まったマスと連続日数をまとめる関数を足す |
-| `apps/web/src/components/ui/Lumi.tsx` | ポーズ `celebrate`・`cheer`・`oops` を足す（SVG が届くまでは代わりのポーズの SVG） |
+| `apps/web/src/components/ui/Lumi.tsx` | M1-15 がマージ済みなら変えない（`celebrate`・`cheer`・`oops` の 3D の WebP と、48px 以下の SVG が入っている）。M1-15 より先なら、ポーズ `celebrate`・`cheer`・`oops` を今の形（SVG）で足し、M1-15 が WebP に替える |
 | `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に、`Lumi.tsx` に足したポーズ（`celebrate`・`cheer`・`oops`）を足す |
-| `apps/web/public/characters/lumi/` | `lumi-jump.svg`（無ければ。代わりに使う） |
+| `apps/web/public/characters/lumi/` | M1-15 より先にこの step を出すときだけ、試作の SVG（`celebrate`・`cheer`・`oops`）を置く |
 | `apps/web/src/components/features/learning-reward/LumiReaction.tsx`（新規） | ルミと 1 行の文 |
 | `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規） | 「マスを 1 つ進めました」と「連続 N 日目」 |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx` | ルミ・マスと連続日数の区画・主要ボタン |
 | `apps/web/src/components/features/vocabulary/SessionReview.tsx` | ルミ・マスと連続日数・主要ボタン・ボタンの位置 |
 | `apps/web/src/app/attempts/[id]/result/loading.tsx` | 骨組みにルミの場所とマスの区画の箱を足す |
 | `apps/web/test/features/result/result-reaction.test.ts`（新規）・`apps/web/test/features/vocabulary/session-rewards.test.ts` | テスト |
-| `docs/screenshots/web-result-path-progress/` | before / after |
+| `docs/screenshots/web-result-path-progress/` | before / after と画面録画（D4） |
 
 ## 参考モック
 
 | 画面 | モック | 反映すべき要素 |
 | --- | --- | --- |
-| 結果画面のルミ | [character.md の「画面と場面の対応」](../../../relaunch/design/character.md#画面と場面の対応) | 全問正解 `celebrate`、半分以上 `cheer`、半分未満 `oops`（責めない文と組む）。単語帳の終わり `cheer` |
+| 結果画面のルミ | [character.md の「画面と場面の対応」](../../../relaunch/design/character.md#画面と場面の対応) | 全問正解 `celebrate`、半分以上 `cheer`、半分未満 `oops`（責めない文と組む）。単語帳の終わり `cheer`。絵は 3D のモデルから書き出した WebP（O12。160〜200px） |
 | 完了の後の流れ | [recommendations.md の「完了からジャンプまでの流れ」](../../../relaunch/analysis/recommendations.md#完了からジャンプまでの流れ) | 結果 → XP → 連続日数（その日の最初の 1 回だけ、短く）→「ボードに戻る」 |
 | 連続日数の印 | [screens.md の「全画面に共通すること」](../../../relaunch/design/screens.md#全画面に共通すること) | 炎を使わず、黄緑の明かりの点（D7） |
 | マス | [learning-path-motion.md の「マスの形」](../../../relaunch/design/learning-path-motion.md#マスの形) | 完了したマスの小さな印（黄緑のキーキャップ + ✓）を「マスを 1 つ進めました」の頭に置く |
@@ -72,7 +72,7 @@
 | step2（M2-2） | `rewards.path.completed_tiles`（提出・答えで埋まったマスの配列。今日の分が 0 枚の単語のマスを続けて埋めると 2 つ以上になる。D34） | 前提 |
 | step1（M2-1） | `rewards.streak`（`current`・`is_first_of_day`） | 前提 |
 | step6（M2-6） | ジャンプの演出 | 無くてもよい（並行）。無いときは「ボードに戻る」でボードに戻り、マスの色が変わっているだけ |
-| デザイナの素材 | `lumi-cheer.svg`・`lumi-oops.svg`・`lumi-celebrate.svg`（README の未決 8） | 試作にそろった（試作の `docs/kentakki416/relaunch/design/prototypes/character/` から写す。M1-8 と同じ手順）。`public/` に無いものだけ、この step で置く |
+| M1-14・M1-15 | `celebrate`・`cheer`・`oops` の 3D の WebP と `resolveLumiSrc(pose, size)` | M1-15 の後が望ましい。先なら試作の SVG で出し、M1-15 で 3D の絵に替わる（`Lumi` の中だけの変更で、この step のコードは変わらない） |
 
 ## 処理フロー
 
@@ -122,7 +122,8 @@ flowchart TB
 - **主要ボタンは 1 画面に 1 つ**（C1）。マスを埋めたときだけ「ボードに戻る」を主要にし、「次の問題を解く」は副ボタンに下げる。マスを埋めたのにボードに戻らないと、ジャンプの演出（ホームに戻ったときだけ出る）を見る機会が遅れるため。埋めなかったときは今の主要ボタンのまま（M1-3 の形）
 - **PC の上部バーの「ホームへ」**（M1-7 で「マイページへ」から変えた控えめのボタン）は、「ボードに戻る」と行き先が同じなので、マスを埋めたときは出さない
 - **ルミの反応は正答の割合で決める**（character.md）。全問正解 `celebrate`、半分以上 `cheer`、半分未満 `oops`。文は責めない言葉にする（「不正解」「WRONG」を使わない）。表情に意味があるので `alt` を付ける（M1-8 の「飾りのときは空」の例外）
-- **ポーズの SVG は試作にそろっている**（README の未決 8）。`Lumi` のポーズ `celebrate`・`cheer`・`oops` を足し、`lumi-celebrate.svg`・`lumi-cheer.svg`・`lumi-oops.svg` を試作から `public/characters/lumi/` に置く。`lumi-jump.svg` が `public/` に無ければ（step6 より先にマージするとき）、M1-8 と同じ手順で試作から置く
+- **ルミの絵は 3D のモデルから書き出した WebP**（O12。M1-14・M1-15）。結果画面のルミは 160〜200px なので WebP（`-480.webp`）になる。M1-15 より先にこの step を出すときだけ、`Lumi` のポーズ `celebrate`・`cheer`・`oops` を足して試作の SVG を `public/characters/lumi/` に置く（M1-15 が WebP に替える）
+- **動きは必須**（D44）：ルミの反応は、出るときに下から小さく浮き上がって止まる（`motion-safe:animate-card-rise`、M1-2 のトークン）。連続日数の明かりの点は灯る（`motion-safe:animate-lamp-on`）。静止画だけでは完了にしない。reduced motion では最初から止まった状態で出す
 - **連続日数はその日の最初の学習だけ**出す（分析の提言の「1 日 1 回は中くらい、毎回は小さく」）。2 回目以降の完了で毎回出すと、すぐに飛ばされる表示になる。明かりの点は `motion-safe:animate-lamp-on` で灯り、reduced motion では最初から灯った状態
 - **ふりかえりのマスは「1 回分の答えで埋まったマスのすべて」**。1 回分（最大 10 枚）で答えが埋める単語のマスは 1 つ（10 枚目か今日の分の最後の 1 枚）だが、続けて今日の分が 0 枚の単語のマスも埋まることがある（D34）。答えの並びの順につなぎ、同じキーは 1 つにする
 - **何マス進んだかは配列の長さで出す**。1 つなら「マスを 1 つ進めました」とマスの名前、2 つ以上なら「マスを N つ進めました」と最後のマスの名前。どれかがユニットを終えたら「ユニットを完了しました」を優先する（ホームのジャンプと数が食い違わないように。D34）
@@ -259,7 +260,7 @@ export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[])
 
 ### `apps/web/src/components/ui/Lumi.tsx`
 
-ポーズを足す（キーはアルファベット順。step5・step6 が `jump`・`sleepy` を足していれば、後からマージする方が並べ直す）。
+M1-15 がマージ済みなら変えない（3D の WebP の `celebrate`・`cheer`・`oops` と、表示の大きさで SVG と WebP を選ぶ `resolveLumiSrc(pose, size)` が入っている）。M1-15 より先にこの step を出すときだけ、次のとおり今の形（SVG）でポーズを足す（キーはアルファベット順。step5 が `sleepy` を足していれば、後からマージする方が並べ直す）。
 
 ```tsx
 export type LumiPose = "celebrate" | "cheer" | "idle" | "oops" | "read" | "think"
@@ -274,7 +275,7 @@ const LUMI_SRC: Record<LumiPose, string> = {
 }
 ```
 
-`public/characters/lumi/lumi-jump.svg` が無いとき：
+`public/characters/lumi/lumi-jump.svg` が無いとき（M1-15 より先のときだけ）：
 
 ```bash
 git show origin/kentakki416:docs/kentakki416/relaunch/design/prototypes/character/lumi-jump.svg > apps/web/public/characters/lumi/lumi-jump.svg
@@ -290,7 +291,7 @@ import type { LumiReactionContent } from "@/features/result/result-reaction"
 export function LumiReaction({ className = "", reaction, size }: { className?: string, reaction: LumiReactionContent, size: number }) {
   return (
     <div className={`flex flex-col items-center gap-2 text-center ${className}`}>
-      <Lumi alt={reaction.alt} pose={reaction.pose} size={size} />
+      <Lumi alt={reaction.alt} className="motion-safe:animate-card-rise" pose={reaction.pose} size={size} />
       <p className="text-sm font-semibold text-fg">{reaction.message}</p>
     </div>
   )
@@ -653,6 +654,8 @@ pnpm --filter web build
 
 before / after を `docs/screenshots/web-result-path-progress/{before,after}-{番号}-{状態}-{1280,375}.png` に撮る。
 
+画面録画（品質ゲートの D4・D44）：**本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で**、01（全問正解・その日の最初）と 05（ふりかえり）を、通常と reduced motion（OS の「視差効果を減らす」）の両方、375px と 1280px で録画し（mp4 / webm / GIF）、`docs/screenshots/web-result-path-progress/` に置く。ルミ（3D の絵）が浮き上がって出るところと、連続日数の明かりの点が灯るところ、「ボードに戻る」を押してホームのジャンプ（step6 がマージ済みなら）が始まるところまでを 1 本に入れる。**相互レビューのエンジニアとディレクタも、自分でアプリを起動して録画して確かめる**（作者の録画を見るだけでは不可）。
+
 | 番号 | 状態 | 作り方 |
 | --- | --- | --- |
 | 01 | 結果・マスを埋めた・全問正解・その日の最初 | alice（下の「準備」）。現在地 `warmup.reading-1` で全問正解で提出 |
@@ -683,7 +686,7 @@ UPDATE vocabulary_reviews SET study_date = study_date - 1 WHERE user_id = (SELEC
 | 境界（開き直し） | 正常の 1 つめの結果画面 | 再読み込み | 同じ表示（マスの行・連続日数・主要ボタン）。api が同じ報酬を返す |
 | 境界（ファーストビュー） | 05 の状態、まだの単語が 10 個 | 375×667 で開く | 「ボードに戻る」がスクロールせずに見える（C1） |
 | エラー（保存の失敗） | 現在地 `warmup.vocabulary-1`。開発ツールで最後のカードの Server Action を止める | ふりかえり | 「保存できなかったカードが 1 枚あります」の帯。マスの行は出ない。「もう一度送る」で保存できると、マスの行と「ボードに戻る」が出る |
-| 境界（reduced motion） | 01 の状態 | OS の「視差効果を減らす」をオン | 明かりの点が最初から灯った状態（動かない） |
+| 境界（reduced motion） | 01 の状態 | OS の「視差効果を減らす」をオン | ルミは浮き上がらずに出て、明かりの点が最初から灯った状態（動かない）。画面録画 |
 
 ユニットの最後を現在地にする SQL：
 
@@ -716,10 +719,11 @@ WHERE email = 'alice@dev.local';
 | ★ ルミ・XP を解答中・カードをめくっている間に出していない（B8） | 解答画面と 1 回分の途中のスクリーンショット |
 | ★ 表示の計算の純関数の全部の分岐にテストがある（E6） | `result-reaction.test.ts`・`session-rewards.test.ts` |
 | ★ 読み込み後にレイアウトがずれない（C10） | 結果画面の Lighthouse の CLS 0.1 以下 |
+| **ルミの出方と明かりの点の灯り方は必須の動きで、静止画だけでは完了にしない**（D44）。**本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で、通常と reduced motion の両方・375px と 1280px の画面録画を PR に載せる**（D4）。相互レビューのエンジニアとディレクタも自分で起動して録画して確かめた | 画面録画と、PR 本文の「相互レビューの記録」・ディレクタの判定 |
 
 ## 次の step での利用
 
 - **step6（M2-6 ジャンプ）**: 「ボードに戻る」で `/` を開くと、`GET /api/path` の演出待ちにこのマスが入っていてジャンプが出る（この step は何も渡さない。演出待ちはサーバーが覚える）
 - **step10（M2-10 救済と節目）**: `PathProgressNote` の連続日数の行に、救済が効いた日・救済が増えたことの 1 行を足す。`summarizeSessionStreak` に救済と節目の値を足す。結果とふりかえりに節目のお祝いを重ねる
-- **ポーズの素材**: 試作にそろったので、差し替えの PR は要らない（README の未決 8）
+- **ポーズの素材**: 3D のモデルから M1-14 で書き出す。M1-15 で `Lumi` が WebP に替わると、この step の画面も 3D の絵になる（この step のコードは変わらない）
 - **M3-5（文法の節の完了）**: 節の完了の画面で `LumiReaction`・`PathProgressNote`・`resolveResultReaction` を使い回す（character.md の「節・章末テストの完了：正答率で `cheer` / `oops`」）

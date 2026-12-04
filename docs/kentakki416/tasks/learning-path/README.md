@@ -13,7 +13,7 @@
 
 - [`../../relaunch/director/roadmap.md`](../../relaunch/director/roadmap.md) — M2 の各 step の目的・範囲・完了条件の正本。この spec の step はここの ID（M2-N）に対応する。M2-9・M2-10 はこの spec で足す案（[未決 3](#未決事項)）
 - [`../../relaunch/director/product-requirements.md`](../../relaunch/director/product-requirements.md) — 学習パス・ジャンプ・XP の付け方・キャラクター・無料 / 有料の境界の要件の正本
-- [`../../relaunch/decisions.md`](../../relaunch/decisions.md) — D4（案 B と `learning_path_completions` テーブル、XP は毎回計算）・D6（連続日数の救済）・D7（炎・ランキング・ハート・通貨を入れない）・D9（マスが黄緑に変わるのは踏み切ったとき）・D10（ルミは SVG、dotLottie は紙吹雪だけ）・D17（dotLottie の再生は M2-6 で作る）・D3（プランのテーブル）。オーナーの Q7・Q9 はこの spec では番号で参照するだけ
+- [`../../relaunch/decisions.md`](../../relaunch/decisions.md) — D4（案 B と `learning_path_completions` テーブル、XP は毎回計算）・D6（連続日数の救済）・D7（炎・ランキング・ハート・通貨を入れない）・D9（マスが黄緑に変わるのは踏み切ったとき）・O12〜O14（D10 を改めた。ルミの正本は 3D のモデルで、48px を超える表示は書き出した WebP、ジャンプは書き出した 15 コマのスプライトシート、報酬の箱は蛍籠）・D38（本番で Lottie を使わない）・D44（演出は実際のアプリの画面録画で確かめる）・D3（プランのテーブル）。オーナーの Q7・Q9 はこの spec では番号で参照するだけ
 - [`../../relaunch/engineering/learning-path-design.md`](../../relaunch/engineering/learning-path-design.md) — 案 B の技術設計。この spec で変えたところは [資料の食い違いと採ったもの](#資料の食い違いと採ったもの)
 - [`../../relaunch/design/learning-path-motion.md`](../../relaunch/design/learning-path-motion.md) — **マスの形・3 状態の見た目・並べ方・ジャンプの時間とイージング・音・動きを減らす設定の正本**。この spec は値を写さず、ここを参照する
 - [`../../relaunch/design/character.md`](../../relaunch/design/character.md) — ルミのポーズと画面の対応の正本
@@ -83,7 +83,7 @@
 | M2-3 | 見た目は変わらない。開発者がコマンドでユーザーを Pro にでき、api がプランと今日の残りの数を返す |
 | M2-4 | ナビに XP の累計が出る。結果画面と単語帳のふりかえりに「+XP」と内訳が出る |
 | M2-5 | ホームのボードの場所に学習パスが出る。現在地にルミが立ち、「続きから」が現在地のマスを開く |
-| M2-6 | マスを終えてホームに戻ると、ルミが跳び、終えたマスが黄緑になる。ユニットを終えると紙吹雪 |
+| M2-6 | マスを終えてホームに戻ると、ルミが跳び、終えたマスが黄緑になる。ユニットを終えると報酬のマスの蛍籠が開く |
 | M2-7 | 結果画面とふりかえりに「マスを 1 つ進めました」とルミの反応、その日の最初の学習なら「連続 N 日目」。マスを進めたときの主要ボタンが「ボードに戻る」になる |
 | M2-8 | 見た目は変わらない。マスの完了・ユニットの完了・演出を見たことが行動イベントとして記録される |
 | M2-9 | 学習しなかった日があっても、救済が残っていれば連続日数が切れない。連続 7 日ごとに救済が 1 つ増える（最大 2 つ） |
@@ -176,7 +176,7 @@ stateDiagram-v2
 | 2 | 単語 | 単語帳を 1 回 | 4 分 |
 | 3 | 読解 | 読解を 1 問 | 10 分 |
 | 4 | 単語 | 単語帳を 1 回 | 4 分 |
-| 5 | 読解（ユニットの最後。トロフィー） | 仕上げの 1 問 | 10 分 |
+| 5 | 読解（ユニットの最後。報酬のマスで、閉じた蛍籠が置いてある） | 仕上げの 1 問 | 10 分 |
 
 - ユニットの名前は「準備運動」、説明は「技術文書の英文に慣れる」（文言はディレクタが直してよい）
 - 最初のマスは読解にする。単語帳のカードは問題を解いて初めてできる（新しいユーザーは最初の問題を解くまで単語帳が空）
@@ -191,7 +191,7 @@ stateDiagram-v2
 | いつ | マスを完了した後、**ホームに戻ったとき** に 1 回だけ。完了の画面では「+XP」とルミの反応だけを出す |
 | 動き | [learning-path-motion.md の「ジャンプの動き」](../../relaunch/design/learning-path-motion.md#ジャンプの動き)。ルミが踏み切った瞬間に終えたマスが黄緑になる（D9）。約 1 秒 |
 | 何マスも進んだとき | 1 マスずつ順に跳ぶ。3 マスを超える分は、最後の 1 マスだけ跳び、それより前はまとめて色を変える（長さと C8 の関係は [未決 13](#未決事項)） |
-| ユニットの完了 | 最後のマスに着地したら、ルミが喜び、紙吹雪（dotLottie）、見出しの帯のバーが 100% になり ✓。2 秒以内 |
+| ユニットの完了 | 最後のマス（報酬のマス）を終えたら、跳んだ着地から蛍籠が開き（1.2 秒の書き出したコマ送り）、籠からホタル（CSS の光の粒）が出て、ルミが喜び、見出しの帯のバーが 100% になり ✓。パスの最後のマスでは、ルミはその場で跳び、籠の横で見上げてから喜ぶ。2 秒以内（[learning-path-motion.md の「ユニットを終えたとき」](../../relaunch/design/learning-path-motion.md#ユニットを終えたとき)） |
 | 音 | 点灯と着地の 2 つ。効果音のオン / オフに従う |
 | 止め方 | 演出の途中で画面を押す・キーを押すと最後の状態まで飛ぶ。`prefers-reduced-motion` では跳ばず、色だけ変える |
 | 一度だけ | 同じ完了で 2 回演出しない。別のブラウザ・端末でも出ない（サーバーで覚える） |
@@ -242,11 +242,11 @@ stateDiagram-v2
 
 | 節目 | 出す場所 | 大きさ |
 | --- | --- | --- |
-| 連続 7・30・100・365 日に達した日の最初の学習 | 結果画面・単語帳のふりかえり（M2-10） | 大：画面に重ねる、ルミの `proud`、紙吹雪、2 秒以内、押せば閉じる |
-| ユニットの完了 | ホームのボード（M2-6） | 大：紙吹雪とルミの `celebrate` |
+| 連続 7・30・100・365 日に達した日の最初の学習 | 結果画面・単語帳のふりかえり（M2-10） | 大：画面に重ねる、ルミの `proud`（3D の絵）、光の粒、2 秒以内、押せば閉じる |
+| ユニットの完了 | ホームのボード（M2-6） | 大：蛍籠が開き、ホタル（光の粒）とルミの `celebrate` |
 
 - 普段の完了（毎回）は小さく、1 日 1 回の連続日数は中くらい、節目だけ大きく（分析の提言の原則 6）
-- `prefers-reduced-motion` では紙吹雪を出さず、ルミの表情と文だけにする
+- `prefers-reduced-motion` では光の粒を出さず、蛍籠は開いた形の静止画、ルミは表情と文だけにする
 - 節目をバッジとして残すかは後で（P2）
 
 ### プラン
@@ -345,7 +345,7 @@ flowchart LR
 | M2-7 | M2-4、M2-5（M2-2 の `rewards.path`） | ✅ M2-6 | A |
 | M2-8 | M2-2 | ✅ すべて（migration なし）。ロードマップの順（B の 9 番目）より前に入れてよい | B |
 | M2-9 | M2-2（`recordLearningActivity`） | △ migration（M2-3 のマージの後） | B |
-| M2-10 | M2-9、M2-6（dotLottie の部品）、M2-7（連続日数の行） | ✅ M3 の web の step | A |
+| M2-10 | M2-9、M2-6（光の粒の部品）、M2-7（連続日数の行）、M1-15（3D の絵） | ✅ M3 の web の step | A |
 
 - ロードマップの M2-5 の依存（M2-2・M1-7・M1-8）と M2-7 の依存（M2-4・M2-5）はそのまま
 - M2-3 は M2-1・M2-2 に依存しない（プランはパスの鍵に使うが、鍵を描くのは M5-4）。M2-2 の規則は「鍵のユニットのキーの集合」を引数で受け、M2 では空の集合を渡す
@@ -580,8 +580,8 @@ flowchart TD
     board["PathBoard（Client）<br/>並べ方・現在地へのスクロール・演出の順番"]
     unit["PathUnitHeader"]
     tile["PathTile<br/>完了・現在地はリンク、未到達はボタン"]
-    lumi["PathLumi<br/>idle / jump / sleepy の SVG"]
-    confetti["DotLottiePlayer（Client。next/dynamic）<br/>紙吹雪（M2-6）"]
+    lumi["PathLumi<br/>3D から書き出した WebP の静止画と<br/>ジャンプのスプライトシート（M2-6）"]
+    confetti["PathRewardCage・FireflyCage<br/>報酬のマスの蛍籠（M2-5）と<br/>開くコマ送り・光の粒（M2-6）"]
     action["(home)/actions.ts<br/>acknowledgePathCelebrationsAction"]
     api[("api<br/>GET /api/path<br/>POST /api/path/celebrations")]
 
@@ -601,15 +601,15 @@ flowchart TD
 | `features/path/jump-sequence.ts` | 演出待ちのキーから、跳ぶマス・色だけ変えるマス・ユニットの完了の順を決める。純関数 | M2-6 |
 | `features/xp/xp-labels.ts` | 内訳の `kind` の日本語の名前（「初めての問題」「正解 3 問」）。純関数 | M2-4 |
 | `features/result/result-reaction.ts` | 正答からルミのポーズと文、主要ボタンを決める。純関数 | M2-7 |
-| `components/features/path/` | `PathBoard`・`PathUnitHeader`・`PathTile`・`PathTileIcon`・`PathConnectors`・`PathLumi`・`PathBoardUnavailable`（M2-5）、`jump-animation.ts`・`use-jump-celebration.ts`・`PathUnitCelebration`（M2-6） | M2-5 / M2-6 |
-| `libs/prefers-reduced-motion.ts` | `usePrefersReducedMotion`・`readPrefersReducedMotion`（数が増える動き・ジャンプ・紙吹雪で共通） | M2-4（M2-6・M2-10 が使う） |
-| `components/ui/DotLottiePlayer.tsx` | 遅れて読み込む・reduced motion で出さない・読み込めないときは出さない。WASM は `postinstall` で `public/vendor/dotlottie/` に写す（`.gitignore`） | M2-6 |
+| `components/features/path/` | `PathBoard`・`PathUnitHeader`・`PathTile`・`PathTileIcon`・`PathConnectors`・`PathLumi`・`PathRewardCage`・`FireflyCage`・`PathBoardUnavailable`（M2-5）、`jump-animation.ts`・`use-jump-celebration.ts`・`LightBurst`・`FireflyCage` の開く動き（M2-6） | M2-5 / M2-6 |
+| `libs/prefers-reduced-motion.ts` | `usePrefersReducedMotion`・`readPrefersReducedMotion`（数が増える動き・ジャンプ・蛍籠・光の粒で共通） | M2-4（M2-6・M2-10 が使う） |
+| `components/features/path/LightBurst.tsx` | CSS の光の粒（ホタル）。reduced motion では出さない（M2-10 の節目でも使う） | M2-6 |
 | `libs/sound-effects.ts` | `playTileLight`・`playLanding` を足す。音声ファイルは持たず Web Audio で合成する（今の選択肢の音と同じ） | M2-6 |
 
 - 取得は Server Component（`apps/web/CLAUDE.md`）。マスの状態・現在地・鍵は api が決めた値を描くだけにする（R5・F6）。web は `@repo/api-schema` 以外の package を import できない
 - **ボードは Client Component**。画面の幅に合わせた並べ方、現在地へのスクロール（上から 40% あたり）、演出の順番の制御が要る
-- ジャンプは Web Animations API（`transform`・`opacity` だけ）、ルミは SVG のスプライトの差し替え（`idle` → `jump` → `idle`）。Lottie でジャンプを作らない（位置が画面幅で変わる。D10）
-- dotLottie は紙吹雪だけ（D10・D17）。WASM は CDN から読まず `public/` から配信し（`setWasmUrl`）、`proxy.ts` の matcher の除外に `wasm` を足す（リスク L1）。`@lottiefiles/dotlottie-react` は `^0.22.3` に上げる
+- ジャンプの移動と弧は Web Animations API（`transform`・`opacity` だけ）。ルミの体は 3D から書き出したスプライトシート（15 コマ）を `transform: translateX` で送り、マスの色が変わる時刻をコマの番号で合わせる（O14）。読めないときは静止画の差し替え（`idle` → `jump` → `idle`）
+- アプリで Three.js（WebGL）と Lottie を使わない（O12・D38）。紙吹雪は蛍籠と CSS の光の粒に替えた（O13）ので、dotLottie の部品・WASM の配信は作らない
 - 夜（ユーザーのタイムゾーンで 18 時以降）で今日まだ学んでいなければ、現在地のルミを `sleepy` にする（要件のホーム、character.md）
 
 ### イベント
@@ -646,7 +646,7 @@ flowchart TD
 | パスの置き場所 | 技術設計は `/path` を新しく作り、マイページに小さく出す。要件・ロードマップはホーム（`/`）の中心 | ロードマップ（ホームのボード。M1-7 の器に置く） |
 | 連続日数の救済 | 要件の「採らないもの」は「最初は入れない」。D6 は「学習パスと同じ時期に入れる」 | D6（統括の決定）。[未決 2・3](#未決事項) |
 | 連続日数の印・XP の色 | 要件は「炎などの印」 | D7・screens.md（明かりの点、XP は藤色） |
-| ジャンプのキャラクターの動き | 技術設計は「体の動きは dotLottie」 | D10（SVG のスプライトの差し替え。dotLottie は紙吹雪だけ） |
+| ジャンプのキャラクターの動き | 技術設計は「体の動きは dotLottie」 | O14（3D から書き出したスプライトシート。dotLottie は使わない） |
 | 帯と吹き出しの英語 | learning-path-motion.md・screens.md は「UNIT 1」「START」 | 品質ゲートの B5（英語の表示名を増やさない）に合わせて「ユニット 1」「スタート」。書体（Rubik）は変えない |
 | 効果音 | learning-path-motion.md は「短い音声ファイルにする」 | 今の web は音声ファイルを持たず Web Audio で合成している。点灯・着地の音も合成にする（mobile の WAV は mobile の番で書き出す） |
 
@@ -808,12 +808,12 @@ sequenceDiagram
 | --- | --- | --- | --- | --- |
 | 1 | XP を保存するか。ロードマップの M2-1 は「XP の記録のテーブル（活動ごとに 1 行）」と「付け直しのスクリプト」、D4 は「既存の記録から毎回計算」 | **D4 のとおり保存しない**。M2-1 は migration を作らない（M2 で migration を作る PR が M2-2・M2-3・M2-9 の 3 つで済み、同時に開けない PR が減る）。付け直しのスクリプトは要らない（過去の記録が自動で入る）。ロードマップの完了条件は「提出を 2 回送っても XP が 1 回分だけ増える」「alice の累計が手計算と一致する」を API の値で確かめるに読み替える。保存すると決めたら、`xp_events` テーブル（活動ごとに 1 行、`(activity_kind, activity_id)` で一意）を M2-1 で作り、`recordLearningActivity` で書く | 統括・ディレクタ（ロードマップを直す） | M2-1 |
 | 2 | 救済をどうやって増やすか。D6 は「最大 2 つ・自動で効く」だけを決め、分析の提言は「週のミッションを達成すると 1 つ」。週のミッションは予定（M6）から作るので M2 には無い | **連続 7 日ごとに 1 つ**。目標や予定に依らず、M6 で予定に置き換わっても変えなくてよい。代わりの案は「週の目標（`user_goals` テーブル）を達成した週に 1 つ」だが、目標を決めていない人は増えず、週の目標は Q10 で予定に置き換わる見込み。週のミッション（M6）ができたら、達成でも増えるようにするかを M6 で決める | ディレクタ | M2-9 |
-| 3 | 救済と節目の表示をロードマップのどこに入れるか。週のミッションと節目のお祝いを M2 に入れるか | 救済を **M2-9（api / DB）と M2-10（web）としてロードマップに足す**。連続日数の節目（7・30・100・365 日）のお祝いは M2-10 に入れる（作る量が小さく、M2-6 の紙吹雪の部品を使い回せる）。ユニットの完了のお祝いは M2-6（ロードマップどおり）。**週のミッションは M6 に step を足す**（予定から作るので M6-1 の後。救済を増やす条件にするかも M6 で決める） | ディレクタ（ロードマップを直す） | M2-9・M2-10・M6 |
+| 3 | 救済と節目の表示をロードマップのどこに入れるか。週のミッションと節目のお祝いを M2 に入れるか | 救済を **M2-9（api / DB）と M2-10（web）としてロードマップに足す**。連続日数の節目（7・30・100・365 日）のお祝いは M2-10 に入れる（作る量が小さく、M2-6 の光の粒の部品を使い回せる）。ユニットの完了のお祝いは M2-6（ロードマップどおり）。**週のミッションは M6 に step を足す**（予定から作るので M6-1 の後。救済を増やす条件にするかも M6 で決める） | ディレクタ（ロードマップを直す） | M2-9・M2-10・M6 |
 | 4 | 単語のマスの完了の条件。要件は「1 回分（10 枚まで）を最後まで答える」だが、api は 1 回分の終わりを知らない | **現在地になった後に 10 枚答える、または今日の分を全部答える**（1 回分の終わりと同じになる）。現在地にあって今日の分が 0 枚なら、どの活動のときにも自動で埋める（D34）。1 回分の ID か完了の API を足す案は、web の単語帳の作りを変えるので採らない | ディレクタ | M2-2 |
 | 5 | 準備運動のユニットの中身と数 | **1 ユニット・5 マス（読解・単語・読解・単語・読解）**、難易度の条件なし（公開中の問題が少なく、条件を付けると行き止まる）。全部終えた人には全部完了の表示 | ディレクタ | M2-2 |
 | 6 | M3-7 で文法のユニットを足すとき、準備運動のマスをどこに置くか。ロードマップの M3-7 は「新しいユーザーは文法 1-1 から始まる」「既存のユーザーの完了済みのマスが残り、差し込んだマスが取り残しとして出る」 | **決定（D34 (1)）：準備運動のユニットは消さずに残し、文法のユニットはその後ろに足す。公開したユニットとマスのキーの並びは変えない**。ユニットの完了の XP は定義から毎回数えるので、準備運動を消したりマスを差し込んだりすると、終えた人の XP が 20 減り「XP は下がらない」に反するため（前の推奨「準備運動の 5 マスを文法のユニットに移し、準備運動を消す」を改めた）。新しいユーザーが文法 1-1 から始まるようにするか（準備運動を飛ばす扱い）は M3-7 の設計で決める | 統括（D34） | M3-7 |
-| 7 | ユニットの完了の紙吹雪の素材。`celebration.lottie` は作者欄が LottieFiles でライセンスを確かめていない（Q2） | **`celebration.lottie` は使わない**。デザイナが LottieFiles Creator で自作の `lumi-confetti.lottie`（黄緑・藤色・白）を作る（オーナーに Creator の接続を頼む。decisions.md の「用意してもらうもの」）。M2-6 の着手までに無ければ、M2-6 は dotLottie の部品と配信の仕組みを作り、紙吹雪の代わりに CSS の光の粒（着地の粒と同じ作り）を大きく出し、素材が届いたらファイルを置く PR を出す | デザイナ・オーナー（Q2） | M2-6・M2-10 |
-| 8 | ルミの足りないポーズ。M2 で使う `cheer`・`oops`・`celebrate`・`proud` の SVG が無い（試作は `idle`・`jump`・`sleepy`・`read`・`think`） | デザイナが M2-7 の着手までに `cheer`・`oops`、M2-6 までに `celebrate`、M2-10 までに `proud` を、試作と同じ作り（240 四方・足の裏 y=208・`id` の頭に `lumi-{ポーズ}-`・gzip 後 3KB 以下）で描く。間に合わなければ `celebrate` と `proud` は `jump`、`cheer` は `idle`、`oops` は `think` で出し、届いたら名前を変えるだけの PR | デザイナ | M2-6・M2-7・M2-10 |
+| 7 | ユニットの完了の紙吹雪の素材 | **決まった（O13・D38）**。紙吹雪は使わず、報酬のマスの蛍籠が開き（M2-11 で 3D から書き出す）、籠から CSS の光の粒（ホタル）が出る。`celebration.lottie` は使わない | ― | M2-6・M2-10・M2-11 |
+| 8 | ルミの足りないポーズ | **決まった（O12）**。48px を超える表示のポーズは 3D から書き出す（M1-13・M1-14、`look-up-left`・`look-up-right` を含む）。SVG は試作にそろっていて、48px 以下でだけ使う | ― | M1-14・M2-6・M2-7・M2-10 |
 | 9 | 品質ゲートの B8 の「XP を出さない画面」に、ナビの XP の累計が入るか（design-foundation の未決 8） | 入らない（B8 の XP は「+XP」の表示のこと）。M2-4 の前に B8 の文を直す | ディレクタ | M2-4 |
 | 10 | M2-3（プランの土台）をこの機能に入れるか。ロードマップの M0-3 は `plans-and-ads` を別の機能の設計書にする想定 | **この機能に入れる**（ロードマップの M2 の step なので、M2 の依存・migration の順を 1 か所で見られる）。M5 の `plans-and-ads` の設計書を作るときは、プランのテーブルと domain の正本としてこの spec の step3 にリンクする | ディレクタ | M2-3・M5 |
 | 11 | パスのマスを進めたときの XP の上乗せ。分析の提言は「パスのマスを完了したら小さな上乗せ（例 +5）で、棚からより得にする」 | **入れない**（要件の XP の表のまま。ユニットの完了の 20 だけ）。上乗せは公開の後に XP の分布を見てから | ディレクタ | M2-1・M2-2 |
@@ -830,7 +830,7 @@ sequenceDiagram
 | [step3-api-plan-foundation](./tasks/step3-api-plan-foundation.md)（M2-3） | domain の `PLANS`・`resolvePlan`・`getEntitlements`、`user_subscriptions`・`user_plan_changes` テーブル、`GET /api/user/plan`、`user:set-plan`、seed |
 | [step4-web-xp-display](./tasks/step4-web-xp-display.md)（M2-4） | ナビの XP、結果画面とふりかえりの +XP と内訳 |
 | [step5-web-path-board](./tasks/step5-web-path-board.md)（M2-5） | ホームのボード（ユニットの帯・マス・点線・現在地のルミ）、主要ボタンを現在地へ |
-| [step6-web-jump-motion](./tasks/step6-web-jump-motion.md)（M2-6） | ジャンプ・点灯・着地・ユニットの完了、効果音、`DotLottiePlayer` と WASM の配信、演出を見たことの記録 |
+| [step6-web-jump-motion](./tasks/step6-web-jump-motion.md)（M2-6） | ジャンプ（3D のスプライトシート）・点灯・着地・ユニットの完了（蛍籠と光の粒）、効果音、演出を見たことの記録 |
 | [step7-web-result-path-progress](./tasks/step7-web-result-path-progress.md)（M2-7） | 結果とふりかえりの「マスを 1 つ進めました」、ルミの反応、連続 N 日目、「ボードに戻る」 |
 | [step8-api-path-events](./tasks/step8-api-path-events.md)（M2-8） | `path_tile_completed`・`path_unit_completed`・`path_celebration_viewed` |
 | [step9-api-streak-rescue](./tasks/step9-api-streak-rescue.md)（M2-9） | `streak_rescues` テーブル、救済の規則、`recordLearningActivity` での使う・増やす、stats の連続日数、`rewards.streak` の救済と節目、イベント |

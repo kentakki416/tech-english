@@ -213,7 +213,7 @@ code { font: 13px ui-monospace, "IBM Plex Mono", monospace; color: var(--fg); }
           <li>680〜960ms：着地のつぶれ（横 1.12・縦 0.86 → 縦 1.04 → 1）</li>
           <li>960ms〜：待機の揺れ。「START」の吹き出し（DOM を 3D の座標に重ねている）</li>
         </ol>
-        <p>最後のマスは報酬の箱（蛍籠）。そこへ着地すると箱が開く。動きを減らす設定では、ルミは消えて現れ、マスは 200ms で色だけ変わり、描画は変化のあるときだけにする。</p>
+        <p>最後のマスは報酬の箱（蛍籠）。籠はマスの左奥に置き、ルミは籠の右手前に着地して、籠の方へ向いて開くのを見上げ、開き切るころに喜ぶ。動きを減らす設定では、ルミは消えて現れ、マスは 200ms で色だけ変わり、描画は変化のあるときだけにする。</p>
         <p id="live" class="sr" aria-live="polite"></p>
       </div>
     </div>
@@ -784,7 +784,7 @@ diffuseColor.a *= mix(0.32, 0.9, wingF);
     /**
      * pose・つぶれ・浮き上がり・向きを 1 フレーム分まとめて当てる。t は瞬き・羽ばたき・明滅の位相にだけ使う
      */
-    const apply = ({ pose, sq = [1, 1], liftY = 0, yaw = 0, t = 0, live = true, blink = true, camera, lookAround = false, gain = glowGain() }) => {
+    const apply = ({ pose, sq = [1, 1], liftY = 0, yaw = 0, t = 0, live = true, blink = true, camera, lookAround = false, lookUp = 0, gain = glowGain() }) => {
       lift.position.y = liftY
       squash.scale.set(sq[0], sq[1], sq[0])
       spin.rotation.y = yaw
@@ -811,7 +811,7 @@ diffuseColor.a *= mix(0.32, 0.9, wingF);
       mouthOpen.visible = happy
       const closing = live && blink && t % 3800 < 120
       eyeballs.forEach((g) => { g.scale.y = closing ? 0.12 : 1 })
-      neck.rotation.set(0, lookAround && live ? 0.14 * Math.sin(t / 2300) : 0, pose.tilt * (live ? Math.sin(t * 0.006) : 1))
+      neck.rotation.set(-lookUp, lookAround && live ? 0.14 * Math.sin(t / 2300) : 0, pose.tilt * (live ? Math.sin(t * 0.006) : 1))
       antennae.forEach(({ g, s }) => { g.rotation.z = live ? s * 0.06 * Math.sin(t * 0.0021 + s) : 0 })
       const k = pose.glow * (live ? 1 + 0.12 * Math.sin((2 * Math.PI * t) / 2400) : 1)
       M.lantern.emissiveIntensity = 1.0 * k
@@ -1151,9 +1151,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
 
   const createTile = (lesson) => {
     const isReward = lesson.kind === 'reward'
-    const w = isReward ? 2.0 : TILE.w
-    const d = isReward ? 1.7 : TILE.d
-    const r = isReward ? 0.56 : TILE.r
+    const w = isReward ? 2.4 : TILE.w
+    const d = isReward ? 1.8 : TILE.d
+    const r = isReward ? 0.6 : TILE.r
     const group = new THREE.Group()
     const wallMat = new THREE.MeshPhysicalMaterial({ clearcoat: 0.3, clearcoatRoughness: 0.4, color: C.lockedWall, roughness: 0.55 })
     const top = makeTileTop()
@@ -1298,7 +1298,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
 
   /* ---------- 3. 報酬の箱（蛍籠） ---------- */
   const OPEN_END = 1200
-  const createLantern = () => {
+  /**
+   * roof は開いたときに屋根が飛ぶ向き。ボードでは籠の右手前にルミが立つので、屋根を上と奥へ逃がしてルミに重ねない
+   */
+  const createLantern = ({ roof: roofAway = { rx: -0.35, rz: -0.28, x: 0.34, z: 0 } } = {}) => {
     const root = new THREE.Group()
     const body = new THREE.Group()
     root.add(body)
@@ -1385,8 +1388,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
     root.add(shadow)
 
     const S = { openT0: null, reduced: false }
-    const setOpenShape = ({ coreE, coreS, coreY, lightI, ribA, roofRx, roofRz, roofX, roofY, beamO, shellE }) => {
-      roof.position.set(roofX, H0 + H + roofY, 0)
+    const setOpenShape = ({ coreE, coreS, coreY, lightI, ribA, roofRx, roofRz, roofX, roofY, roofZ, beamO, shellE }) => {
+      roof.position.set(roofX, H0 + H + roofY, roofZ)
       roof.rotation.set(roofRx, 0, roofRz)
       ribs.forEach((p) => { p.rotation.x = ribA })
       core.position.y = coreY
@@ -1398,8 +1401,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
       M.shell.emissiveIntensity = shellE
       glowU.amt.value = Math.min(1, lightI / 4)
     }
-    const CLOSED = { beamO: 0, coreE: 0.6, coreS: 1, coreY: H0 + 0.48, lightI: 0.25, ribA: 0, roofRx: 0, roofRz: 0, roofX: 0, roofY: 0, shellE: 0.05 }
-    const OPENED = { beamO: 0.26, coreE: 2.2, coreS: 1.3, coreY: H0 + 1.12, lightI: 1.2, ribA: 0.3, roofRx: -0.35, roofRz: -0.28, roofX: 0.34, roofY: 0.8, shellE: 0.35 }
+    const CLOSED = { beamO: 0, coreE: 0.6, coreS: 1, coreY: H0 + 0.48, lightI: 0.25, ribA: 0, roofRx: 0, roofRz: 0, roofX: 0, roofY: 0, roofZ: 0, shellE: 0.05 }
+    const OPENED = { beamO: 0.26, coreE: 2.2, coreS: 1.3, coreY: H0 + 1.12, lightI: 1.2, ribA: 0.3, roofRx: roofAway.rx, roofRz: roofAway.rz, roofX: roofAway.x, roofY: 0.8, roofZ: roofAway.z, shellE: 0.35 }
     const update = (t, reduced) => {
       const live = !reduced
       motes.forEach((m) => { m.visible = false })
@@ -1450,6 +1453,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
         roofRx: lerp(0, OPENED.roofRx, roofK),
         roofRz: lerp(0, OPENED.roofRz, roofK),
         roofX: lerp(0, OPENED.roofX, roofK),
+        roofZ: lerp(0, OPENED.roofZ, roofK),
         roofY: lerp(0, OPENED.roofY, roofK) + 0.04 * settle,
         shellE: lerp(0.05, OPENED.shellE, lightK),
       })
@@ -1502,9 +1506,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
       return p
     })
     const R = tiles[tiles.length - 1]
-    const lantern = createLantern()
-    lantern.root.scale.setScalar(0.6)
-    lantern.root.position.set(0.5, R.top, -0.32)
+    const lantern = createLantern({ roof: { rx: -0.5, rz: 0.12, x: -0.1, z: -0.45 } })
+    lantern.root.scale.setScalar(0.74)
+    lantern.root.position.set(-0.62, R.top, -0.32)
     R.group.add(lantern.root)
     const BOARD_SCALE = 1.1
     const lumi = createLumi()
@@ -1529,7 +1533,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
     const standPos = (i, out = new V3()) => {
       const T = tiles[i]
       const p = T.group.position
-      return T.isReward ? out.set(p.x - 0.6, T.top, p.z + 0.3) : out.set(p.x, T.top, p.z - 0.3)
+      return T.isReward ? out.set(p.x + 0.68, T.top, p.z + 0.3) : out.set(p.x, T.top, p.z - 0.3)
     }
     const B = { anim: null, cheerT0: null, cur: 2, landT: -1e9, particlesT0: null, particlesPos: new V3() }
     const applyStates = () => {
@@ -1541,10 +1545,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
     const EL = (42 * Math.PI) / 180
     stage.onResize = () => {
       const xs = OFFSETS
-      const minX = Math.min(...xs) - 1.15
-      const maxX = Math.max(...xs) + 1.15
+      const minX = Math.min(...xs) - 1.45
+      const maxX = Math.max(...xs) + 1.25
       const minZ = -0.9
-      const maxZ = (OFFSETS.length - 1) * GAP + 1.0
+      const maxZ = (OFFSETS.length - 1) * GAP + 1.5
       const center = new V3((minX + maxX) / 2, 0.6, (minZ + maxZ) / 2)
       const dir = new V3(0, Math.sin(EL), Math.cos(EL))
       const corners = []
@@ -1596,6 +1600,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
       let shadowK = 0
       let fade = 1
       let yaw = 0
+      let lookUp = 0
       const a = B.anim
       if (a) {
         const e = t - a.t0
@@ -1643,7 +1648,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
             B.particlesPos.copy(P1)
             if (T1.isReward) {
               lantern.open(tl + 120, false)
-              B.cheerT0 = tl + JUMP.land
+              B.cheerT0 = tl + 120 + 900
             }
             announce(a.from, a.to)
           }
@@ -1668,9 +1673,15 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uFillColor, fillM);`)
         }
         shadowK = Math.min(1, st.liftY / 0.4)
       }
+      const openT0 = lantern.S.openT0
+      if (tiles[B.cur].isReward && openT0 !== null && (!B.anim || B.anim.f.land || B.anim.f.swap)) {
+        const k = reduced ? 1 : E.outSoft(prog(t, openT0 - 120, 300))
+        yaw = -0.55 * k
+        lookUp = 0.22 * k
+      }
       lumi.root.position.copy(pos)
       lumi.setOpacity(fade)
-      lumi.apply({ ...st, camera: stage.camera, live: !reduced, t, yaw })
+      lumi.apply({ ...st, camera: stage.camera, live: !reduced, lookUp, t, yaw })
       const s = lerp(1, 0.45, shadowK) * BOARD_SCALE
       shadow.position.set(pos.x, pos.y + 0.004, pos.z)
       shadow.scale.set(1.1 * s, 0.6 * s, 1)
