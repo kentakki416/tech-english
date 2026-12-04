@@ -46,7 +46,7 @@
 | `apps/web/src/components/features/grammar/GrammarTestCard.tsx`（新規） | 章のトップの章末テストのカード |
 | `apps/web/src/components/features/grammar/GrammarStateBadge.tsx`（新規） | 未着手・途中・完了の札（文字と印） |
 | `apps/web/src/components/features/grammar/GrammarSectionHeader.tsx`・`GrammarToc.tsx` | パンくずと目次の章の名前を、章の一覧・章のトップへのリンクにする |
-| `apps/web/src/components/features/navigation/nav-items.ts`・`NavIcon.tsx`・`NavLinks.tsx` | 4 番目に「文法」（`/grammar`、前方一致）、文法のアイコン、下のタブを 5 列 |
+| `apps/web/src/components/features/navigation/nav-items.ts`・`NavLinks.tsx` | 4 番目に「文法」（`/grammar`、前方一致）、下のタブを 5 列。文法のアイコンは M2-5 の `NAV_ICON_PATHS` の `grammar`（`nav-grammar.svg` の開いた本）を使い、`NavIcon.tsx` は変えない |
 | `apps/web/src/app/(with-nav)/grammar/page.tsx`・`loading.tsx`（新規） | 章の一覧 |
 | `apps/web/src/app/(with-nav)/grammar/[chapterKey]/page.tsx`・`loading.tsx`（新規） | 章のトップ |
 | `apps/web/src/app/mock/grammar-chapters/page.tsx`（新規） | カードの 4 つの状態の見本 |
@@ -107,6 +107,7 @@
 | step2（M3-2） | `GET /api/grammar-progress`、`@repo/api-schema` の `grammar-progress.ts` | 前提 |
 | step9（M3-9） | 章のキーのパスの検証のスキーマ | 前提 |
 | M1-5 | `NAV_ITEMS`・`NavIcon`・`NavLinks`（M1-5 の設計書の申し送り「4 番目に文法、下のタブは 5 列」） | 前提 |
+| M2-5 | `components/features/navigation/nav-icon-paths.ts` の `NAV_ICON_PATHS`（ナビ・マス・文法で共有するアイコンの形。`grammar` を含む） | 前提。M2-5 より先に着手したときは、M2-5 の設計書の「ナビのアイコンの形を 1 か所にまとめる」をこの step で行う |
 | M1-8 | `Lumi`（`read`・`think`） | 前提 |
 | M1-3 | `ButtonLink`・`Panel`・`ProgressBar`・`SegmentedControl`・`DifficultyBadge` | 前提 |
 | M2-5 | ユニットの見出しの帯の藍のトークン（章のカードの扉に使う） | 入っていれば使う。無ければ `raised` の地 |
@@ -611,7 +612,7 @@ export function GrammarChapterCover({ chapter, level }: { chapter: GrammarChapte
 - `GrammarChapterSections`：`<ol>` の行。`GrammarToc` と同じ番号・アイコン・名前に、要約（`line-clamp-1`）・分・状態（`buildGrammarSectionStateMap(progress)` の `get(key) ?? "not_started"`。完了は「✓ 完了」、途中は「途中」）を足す。行全体が節へのリンク。M3-5 も同じ関数で目次に印を付ける
 - `GrammarTestCard`：`Panel` の中に「章末テスト」、「{n} 問」「約 {m} 分」、`test` があれば「最高 {best} / {n}」と `is_passed` なら「合格」、無ければ「未受験」、`ButtonLink`（secondary）「章末テストへ」（`buildGrammarTestHref`）
 
-### `apps/web/src/components/features/navigation/nav-items.ts`・`NavIcon.tsx`・`NavLinks.tsx`
+### `apps/web/src/components/features/navigation/nav-items.ts`・`NavLinks.tsx`
 
 ```ts
 export type NavItemKey = "grammar" | "home" | "passages" | "progress" | "vocabulary"
@@ -625,7 +626,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ]
 ```
 
-- `NavIcon` の `ICON_PATHS` に `grammar`（開いた本に「A」の線画。仮。M2-5 の `PathTileIcon` の `grammar` の線画があれば同じにする）
+- 文法のアイコンは、M2-5 が `nav-icon-paths.ts` の `NAV_ICON_PATHS` に足した `grammar`（`nav-grammar.svg` の開いた本の線画）を使う。`NavItemKey` に `grammar` を足せば、`NavIcon` は `NAV_ICON_PATHS[name]` でそのまま描くので、`NavIcon.tsx` は変えない。ナビとマスで 1 つの意味に 1 つの形を使うため、`d` をほかのファイルに写さない（`design-system.md` の「アイコン」、D45 (5)）。M2-5 より先に着手したときは、M2-5 の設計書の「ナビのアイコンの形を 1 か所にまとめる」のとおり `nav-icon-paths.ts` を作り、`nav-grammar.svg` の `d` を丸めずに足す（M1-11 と同じく、デザインの SVG と文字列が一致することを確かめる）
 - `NavLinks` の `LIST_CLASS.bottom` を `grid grid-cols-5`。375px で 5 つの項目が 44px 四方以上（375 ÷ 5 = 75px）であることを測る
 - M1-8 の空の状態（D31 (4)）：下のタブの高さは変わらないので測り直しは要らないが、5 つにしてラベルが折り返さないかを 360px で確かめる
 

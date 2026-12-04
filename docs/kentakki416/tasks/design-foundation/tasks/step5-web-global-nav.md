@@ -59,12 +59,13 @@
 | `apps/web/src/components/features/navigation/nav-items.ts`（新規） | `NAV_ITEMS`・`isNavItemActive` |
 | `apps/web/src/components/features/navigation/menu-focus.ts`（新規） | `moveMenuFocusIndex` |
 | `apps/web/src/components/features/navigation/streak-status.ts`（新規） | `hasStudiedToday`（今日学習したか） |
-| `apps/web/src/components/features/navigation/NavIcon.tsx`（新規） | 項目のアイコン（仮の線画） |
+| `apps/web/src/components/features/navigation/NavIcon.tsx`（新規） | 項目のアイコン（#171 は仮の線画。M1-11〈#176〉でデザインの線画に差し替えた） |
 | `apps/web/src/components/features/navigation/NavLinks.tsx`（新規・Client） | 項目のリンクと今いる印 |
 | `apps/web/src/components/features/navigation/StreakIndicator.tsx`（新規） | 連続学習日数 |
 | `apps/web/src/components/features/navigation/AvatarMenu.tsx`（新規・Client） | アバターのメニュー（名前・設定・ログアウト） |
 | `apps/web/src/components/features/navigation/NavStatus.tsx`（新規・async） | 連続学習日数とアバターの取得、取得中の空の場所（`NavStatusPlaceholder`）とその寸法 |
-| `apps/web/src/components/features/navigation/AppShell.tsx`（新規） | サイドバー・上のバー・下のタブの枠、バーの高さ `--nav-bar-h`、本文の `scroll-margin` |
+| `apps/web/src/components/features/navigation/AppShell.tsx`（新規） | サイドバー・上のバー・下のタブの枠、バーの高さ `--nav-bar-h`、本文の `scroll-margin`（張り付いた区画の高さ `--bottom-action-bar-h` も足す。M1-12） |
+| `apps/web/src/components/features/navigation/BottomActionBar.tsx`（M1-12〈#178〉で新規・Client） | 640px 未満で主要ボタンの区画を下のタブの上に張り付かせ、区画の高さを `--bottom-action-bar-h` で親の要素に渡す |
 | `apps/web/src/features/auth/auth.actions.ts`（新規） | `logoutAction`（`app/settings/actions.ts` から移す） |
 | `apps/web/src/features/learning-record/get-user-stats.ts`（新規） | `getUserStats`（`cache`） |
 | `apps/web/src/features/user/get-user.ts` | JSDoc の「共通ヘッダー（AppHeader）」を外す |
@@ -171,8 +172,9 @@ sequenceDiagram
 - **連続学習日数は明かりの点と日数**（炎を使わない。D7）。ルミの顔は使わない（[未決 7](../README.md#未決事項)）。読み上げは「連続学習 12 日。今日は学習済み」を `sr-only` の文で伝え、点と数字は `aria-hidden` にする（`aria-label` を `span` に付けない）
 - **ナビの数字は Rubik にしない**（D33 (1)）。ナビは全ページに出るので、Rubik を使わない画面（今のホームなど）でも Rubik の字形（35KB）を読み込むことになり、`/` の Lighthouse の Performance が main の 79 から 76 に下がった（Rubik の URL を止めると 80 に戻った）。UI の書体（Plex Sans JP 700）と `tabular-nums` で出す
 - **サイドバーは項目の場所だけをスクロールさせる**。スマホの横向き（800×360 など）では 640〜1023px の形のサイドバーが縦に 368px 要り、画面に入らない。アバターは設定とログアウトの唯一の入口なので隠せない。`<nav>` を `min-h-0 flex-1 overflow-y-auto` にし、フォーカスの輪がスクロールの枠で切れないよう内側に 4px の余白（`-mx-1 p-1`）を取る。aside 全体をスクロールにすると、横にはみ出すメニューが切れるので採らない
-- **640px 未満のバーの高さは `AppShell` の CSS 変数 `--nav-bar-h`（3.5rem）の 1 か所で決める**。上のバー・下のタブ（`NavLinks`）・本文の下の余白・`scroll-margin` がこれを読む。M1-3 のボタンの `--lip` と同じく部品の中の変数にし、`@theme` には足さない
+- **640px 未満のバーの高さは `AppShell` の CSS 変数 `--nav-bar-h`（3.5rem）の 1 か所で決める**。上のバー・下のタブ（`NavLinks`）・本文の下の余白・`scroll-margin`・張り付く主要ボタンの区画（`BottomActionBar`。M1-12）がこれを読む。M1-3 のボタンの `--lip` と同じく部品の中の変数にし、`@theme` には足さない
 - **640px 未満では、本文の要素にだけバーの高さの `scroll-margin` を付ける**。上のバー（`sticky`）と下のタブ（`fixed`）は、ブラウザが Tab で移った要素を画面に入れるときの計算に入らず、移った先がバーの裏に隠れることがある（C7 のフォーカスが見える）。輪の外側の 4px と、下のタブの上の線の 1px も足す。`html` の `scroll-padding` は採らない（上のバーの中のアバターやロゴにも効き、メニューを Esc で閉じてアバターにフォーカスを戻すたびにページが上に飛ぶ）。`textarea` に Shift+Tab で戻ったときは、Chrome がキャレットの位置へスクロールして `scroll-margin` を見ないので、上の部分が上のバーに隠れる（375×667 の `/settings` の目標の欄。キャレットの行と輪の下端は見える）。直しにくいので直さない（#171 の相互レビューの指摘）
+- **主要ボタンを下のタブの上に出すときは `BottomActionBar` で包む**（M1-12〈#178〉で足した。D41・D45 (4)）。375×667 で、開始確認（`/passages/[id]`）の「開始する」と設定の「目標を保存」が、下のタブの裏や画面の外に出たため。640px 未満だけ `position: sticky` で下のタブ（上の線の 1px と端末の下の余白を含む）の上に止め、640px 以上は何もしない。sticky の区画は親の要素の外に出ないので、主要ボタンを含むカードやフォームの直下に置く（開始確認は、題名が長いと説明の `div` が画面の下の方から始まるので、カードの直下に置く）。張り付いた区画も、上下のバーと同じく Tab で移った要素を画面に入れるときの計算に入らない。そこで `BottomActionBar` が自分の高さを `ResizeObserver` で測って `--bottom-action-bar-h` で親の要素に渡し、`AppShell` が本文の要素の下の `scroll-margin` に足す（既定 0。足さないと、設定の週の目標の選択が 14px、目標値の欄が 40px 区画の裏に隠れた）。エラーの文が折り返すと区画が 73px から 105〜125px に伸びるので、固定の値にしない（最初の 73px の固定は #178 の CodeRabbit とセルフレビューの指摘で直した）。区画の中では 0 に戻し、中のボタンに Tab で移ったときに余計にスクロールさせない。ファーストビューで区画が隠す部分（開始確認の説明の 2 行目以降、設定の週の目標の選択）はスクロールすれば読めるので仮に認め、元の位置に戻ったときの上の線はそのままにする（D45 (2)・(3)）
 - **ロゴは透明な広がり（`before`）で押せる範囲を 44px 以上にする**（C5）。文字を隠すと 12px 四方、文字があっても高さ 23px しかない。`min-h-11` で箱を大きくすると `/sign-in` のヘッダーの高さも変わるので採らない
 - **端末の下の余白は `env(safe-area-inset-bottom)` で書いておく**が、root の `layout.tsx` に `viewport-fit=cover` が無いので、iOS Safari では今は 0 になる見込み。`viewport-fit=cover` と safe area の扱いは全画面にかかるので別の PR にする（D33 (5)。M7-3 より前）
 - **XP の場所**：`NavStatus` の中、連続学習日数の右に M2-4 が `XpIndicator` を足す。この step では何も出さない（値が無い表示を出さない）。1024px 以上の連続学習日数はこの step ではサイドバーの左下に置き、M2-4 で XP とまとめてサイドバーの上（ロゴの下）に上げる（D37 (1)）
@@ -611,7 +613,7 @@ import { NavStatus, NavStatusPlaceholder } from "./NavStatus"
 /**
  * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブ。
  * 枠は待たずに描き、API を待つのは連続学習日数とアバターだけにする（枠ごと待つと、本文の読み込み中の表示も出なくなる）。
- * 640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、上のバー・下のタブ（NavLinks）・本文の余白がこれを読む
+ * 640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、バーの高さに合わせる部品と余白はどれもこの変数を読む
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -644,9 +646,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/**
         * 上下のバーは、Tab で移った要素を画面に入れるときの計算に入らないので、本文の要素にだけバーの高さの scroll-margin を付ける
         * （輪の外側の 4px と、下のタブの上の線の 1px も足す）。html の scroll-padding にすると上のバーの中のアバターにも効き、
-        * フォーカスを戻すたびにページが上に飛ぶ
+        * フォーカスを戻すたびにページが上に飛ぶ。
+        * 下のタブの上に張り付いた主要ボタンの区画も同じく計算に入らないので、その区画の高さ（`--bottom-action-bar-h`。既定 0）も下の scroll-margin に足す
         */}
-      <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
+      <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
       <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
         <NavLinks layout="bottom" />
       </nav>
@@ -654,6 +657,56 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   )
 }
 ```
+
+#### `components/features/navigation/BottomActionBar.tsx`（M1-12〈#178〉で新規）
+
+開始確認（`(with-nav)/passages/[id]/page.tsx`。カードの直下）と設定の目標のフォーム（`GoalForm.tsx`。保存の行）が使う。
+
+```tsx
+"use client"
+
+import { type ReactNode, useEffect, useRef } from "react"
+
+import { defineClassNames } from "@/libs/class-names"
+
+/**
+ * 止まる位置には、下のタブの上の線の 1px も足す。
+ * 区画の中では `--bottom-action-bar-h` を 0 に戻し、中のボタンに Tab で移ったときに余計にスクロールさせない
+ */
+const BAR_CLASS = defineClassNames("max-sm:sticky max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:rounded-b-xl max-sm:border-t max-sm:border-line max-sm:bg-surface/95 max-sm:py-3 max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px]")
+
+/**
+ * 640px 未満で、主要ボタンの区画を下のタブの上に張り付かせる。
+ * sticky の区画は親の要素の外に出ないので、親の要素が低いと下のタブの上まで上がらない
+ */
+export function BottomActionBar({ children, className = "" }: { children: ReactNode, className?: string }) {
+  const barRef = useRef<HTMLDivElement>(null)
+
+  /**
+   * 区画の高さを `--bottom-action-bar-h` で親の要素に渡す。中身（エラーの文など）が折り返すと区画の高さが変わるので、固定の値にせず測り直す
+   */
+  useEffect(() => {
+    const bar = barRef.current
+    const parent = bar?.parentElement
+    if (!bar || !parent) return
+    const observer = new ResizeObserver(() => parent.style.setProperty("--bottom-action-bar-h", `${bar.offsetHeight}px`))
+    observer.observe(bar)
+    return () => {
+      observer.disconnect()
+      parent.style.removeProperty("--bottom-action-bar-h")
+    }
+  }, [])
+
+  return (
+    <div ref={barRef} className={`${BAR_CLASS} ${className}`}>
+      {children}
+    </div>
+  )
+}
+```
+
+- 親の要素（`div`・`form`）の `style` に変数を直接書く。親は `style` の props を持たないので React の描画と食い違わない。親に `style` を足すときは、この変数を消さないようにする
+- 375×667 で、2 つのボタンの下端（厚みを含む）と下のタブの上端の間は 12px（D31 (4) と同じ測り方）。768px 以上の見た目は変わらない
 
 ### そのほかの変更
 
@@ -1243,11 +1296,13 @@ before / after を `docs/screenshots/web-global-nav/{before,after}-{番号}-{画
 - **step7（M1-7 ホームの器）**: `(with-nav)/page.tsx` を消し、`(with-nav)/(home)/page.tsx` にホームを置く。`getUserStats` をホームでも使う（ナビと 1 回の取得）。ナビのラベルとずれた「マイページ」の文言を直す（D33 (6)）
 - **step9（M1-9 読み込み中）**: `(with-nav)/**/loading.tsx` の骨組みは、ナビの内側（本文の場所）だけに出る
 - **M2-4（XP の表示）**: `NavStatus` の連続学習日数の右に `XpIndicator` を足す（[未決 8](../README.md#未決事項)）。XP の数字も、ナビでは Rubik にせず UI の書体にする（D33 (1)）。1024px 以上では、連続学習日数と XP をまとめてサイドバーの上（ロゴの下）に上げる（左下では目に入りにくいため。D37 (1)）。中身を変えたら、同じ `NavStatus.tsx` の `NavStatusPlaceholder` の寸法も合わせる
-- **M3-3（文法の章の一覧）**: `NAV_ITEMS` の 4 番目に「文法」（`/grammar`、前方一致）を足し、`NavIcon` にアイコンを足す。下のタブは `grid-cols-5` にする
+- **M2-5（ボード）**: ナビのアイコンの形（`d`）を `navigation/nav-icon-paths.ts` の `NAV_ICON_PATHS` に移し、`grammar`（`nav-grammar.svg`）を足す。マスの読解・単語・文法のアイコンは、ここから同じ形を使う（1 つの意味に 1 つの形。D45 (5)）
+- **M3-3（文法の章の一覧）**: `NAV_ITEMS` の 4 番目に「文法」（`/grammar`、前方一致）を足す。アイコンの形は M2-5 が `NAV_ICON_PATHS` に足した `grammar` を使う。下のタブは `grid-cols-5` にする
+- **主要ボタンが下のタブに隠れる画面**: `BottomActionBar` で包み、主要ボタンを含むカードやフォームの直下に置く（M1-12）
 - **M3-4（節の解説）**: 節を読むときにサイドバーをアイコンだけに畳む（`AppShell` に畳む状態を足す）
 - **M3-8（ログインなしで解説を読む）**: ログインしていないときの `NavStatus`（アバターの代わりに「ログイン」）
 - **M4-2（一覧を作り直す）**: 問題一覧の見出し「問題」をナビのラベル「読解」とそろえる（D33 (6)）
 - **M5-5（プランの画面）**: アバターのメニューに「プラン」を足す
 - **M7-0（表示の速さ）**: ナビのある画面を開くたびに `GET /api/user/stats` を 1 回呼ぶことを前提に、stats の応答時間を測る（D33 (4)）
 - **safe area の PR（M7-3 より前）**: root の `layout.tsx` に `viewport-fit=cover` を足すときに、下のタブの `env(safe-area-inset-bottom)` が効くことと、横向きの左右・上の余白を確かめる（D33 (5)）
-- **意図的に省いたもの**: グループの `error.tsx`（エラーでもナビを残す）、ナビのアイコンの正式なデザイン、ルミの顔の連続日数の印、本文へ飛ぶスキップリンク
+- **意図的に省いたもの**: グループの `error.tsx`（エラーでもナビを残す）、ナビのアイコンの正式なデザイン（M1-11〈#176〉で差し替えた）、ルミの顔の連続日数の印、本文へ飛ぶスキップリンク
