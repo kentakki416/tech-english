@@ -1,6 +1,22 @@
-import { describeAttemptExpiry } from "@/features/attempt/attempt-expiry"
+import { describeAttemptExpiry, summarizeExpiry } from "@/features/attempt/attempt-expiry"
 
 const HOUR_MS = 60 * 60 * 1000
+
+describe("summarizeExpiry", () => {
+  describe("正常系", () => {
+    it("時間は切り上げる", () => {
+      expect(summarizeExpiry(22 * HOUR_MS + 1)).toEqual({ hours: 23, isSoon: false })
+    })
+
+    it("1 時間未満は時間を出さず、期限が近い（境界値）", () => {
+      expect(summarizeExpiry(HOUR_MS - 1)).toEqual({ isSoon: true })
+    })
+
+    it("ちょうど 1 時間は 1 時間（期限が近い扱いにしない。境界値）", () => {
+      expect(summarizeExpiry(HOUR_MS)).toEqual({ hours: 1, isSoon: false })
+    })
+  })
+})
 
 describe("describeAttemptExpiry", () => {
   describe("正常系", () => {

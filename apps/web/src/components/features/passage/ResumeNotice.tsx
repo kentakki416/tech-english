@@ -1,20 +1,11 @@
 "use client"
 
+import { buildRemainingText } from "@/components/features/passage/resume-text"
+import { useResumeProgress } from "@/components/features/passage/use-resume-progress"
 import { describeAttemptExpiry } from "@/features/attempt/attempt-expiry"
-import { readAttemptProgress } from "@/features/attempt/attempt-progress"
-import { formatSeconds } from "@/libs/format"
-import { useIsClient } from "@/libs/use-is-client"
 
 const UNPUBLISHED_TEXT = "この問題は公開を終了しています。この挑戦は再開して提出できますが、新しく始めることはできません。"
 
-const buildRemainingText = (remainingSeconds: number): string =>
-  remainingSeconds < 0 ? `超過 +${formatSeconds(-remainingSeconds)}` : `残り ${formatSeconds(remainingSeconds)}`
-
-/**
- * 残り時間と回答数は端末に保存した途中経過から出す
- * （別の端末で始めた挑戦は保存が無いので経過 0・回答 0）。localStorage はサーバーで読めないので、
- * hydration が終わってから数字を出す（サーバーの HTML とのずれを防ぐ）
- */
 export function ResumeNotice({
   attemptId,
   canStart,
@@ -30,22 +21,17 @@ export function ResumeNotice({
   serverNow: string
   timeLimitSeconds: number
 }) {
-  const isClient = useIsClient()
-  const progress = isClient ? readAttemptProgress(attemptId) : null
-  const elapsedSeconds = progress?.elapsedSeconds ?? 0
-  const answeredCount = progress ? Object.keys(progress.answers).length : 0
-  /**
-   * 端末の時計のずれを補正した現在時刻は `Date.now() + (server_now − 描画時の Date.now())` で、
-   * 描画時点では server_now そのものになる（端末の時計に依存しない）
-   */
-  const expiryRemainingMs = Date.parse(expiresAt) - Date.parse(serverNow)
+  const { answeredCount, expiryRemainingMs, isClient, remainingSeconds } = useResumeProgress({ attemptId, expiresAt, serverNow, timeLimitSeconds })
 
   return (
     <div className="rounded-lg border border-primary/40 bg-primary-wash px-4 py-3 text-sm leading-relaxed">
       <p className="text-fg">前回の続きから再開できます。</p>
-      <p className="mt-1 min-h-[1lh] text-fg-muted tabular-nums">
+      {/**
+        * 640px 未満では、張り付いた区画の中の 1 行（ResumeSummary）が同じ数字を出すので出さない（読み上げでも 1 回だけにする）
+        */}
+      <p className="mt-1 min-h-[1lh] text-fg-muted tabular-nums max-sm:hidden">
         {isClient
-          ? `${buildRemainingText(timeLimitSeconds - elapsedSeconds)}、回答 ${answeredCount} / ${questionCount}。${describeAttemptExpiry(expiryRemainingMs)}`
+          ? `${buildRemainingText(remainingSeconds)}、回答 ${answeredCount} / ${questionCount}。${describeAttemptExpiry(expiryRemainingMs)}`
           : null}
       </p>
       {!canStart && <p className="mt-1 text-fg-muted">{UNPUBLISHED_TEXT}</p>}
