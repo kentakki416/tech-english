@@ -101,7 +101,14 @@ const apiEnvSchema = z.object({
    */
   PLAN_PROMO_PRO_UNTIL: z.preprocess(
     (value) => (value === "" ? undefined : value),
-    z.string().datetime({ offset: true }).optional(),
+    z
+      .string()
+      .datetime({ offset: true })
+      /**
+       * datetime() は時差の範囲を見ないので、+24:00 のような new Date() で読めない値を通してしまい、全員 Pro の期間が黙って無くなる
+       */
+      .refine((value) => !Number.isNaN(Date.parse(value)), { message: "Invalid date" })
+      .optional(),
   ),
 
   PORT: z.coerce.number().int().positive().default(8080),

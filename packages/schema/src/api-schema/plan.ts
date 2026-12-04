@@ -25,9 +25,6 @@ export type PlanResponse = z.infer<typeof planSchema>
 export const getUserPlanResponseSchema = z.object({
   ends_at: z.string().nullable(),
   entitlements: z.object({
-    /**
-     * 読み上げの拡張（速度・段落ごとの再生・ハイライト）をまとめて使えるか
-     */
     can_change_playback_rate: z.boolean(),
     can_see_detailed_analytics: z.boolean(),
     daily_new_passage_limit: z.number().int().nullable(),

@@ -14,7 +14,7 @@ export type SetUserPlanArgs = {
 /**
  * 日付だけ（UTC のその日の 0 時）か、時差の付いた日時だけを受ける。時差の無い日時は、new Date() が動かしたマシンのタイムゾーンで読む
  */
-const UNTIL_PATTERN = /^(\d{4}-\d{2}-\d{2})(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2}))?$/
+const UNTIL_PATTERN = /^(\d{4}-\d{2}-\d{2})(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d))?$/
 
 /**
  * new Date() は 2027-02-30 を 03-02 に繰り上げて読むので、書いた日付のまま読めるかを確かめる
@@ -27,7 +27,8 @@ const isExistingDate = (date: string): boolean => {
 const parseUntil = (value: string): Date | null => {
   const match = UNTIL_PATTERN.exec(value)
   if (!match || !isExistingDate(match[1])) return null
-  return new Date(value)
+  const until = new Date(value)
+  return Number.isNaN(until.getTime()) ? null : until
 }
 
 const readOptions = (args: string[]) => {

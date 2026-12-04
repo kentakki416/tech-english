@@ -31,7 +31,7 @@ describe("apiEnvSchema", () => {
   })
 
   describe("異常系", () => {
-    it.each(["2027-01-31", "2027-01-31T00:00:00", "someday"])("PLAN_PROMO_PRO_UNTIL が時差の付いた日時でない %s なら失敗する", (value) => {
+    it.each(["2027-01-31", "2027-01-31T00:00:00", "someday", "2027-01-31T00:00:00+24:00"])("PLAN_PROMO_PRO_UNTIL が読める時差の付いた日時でない %s なら失敗する", (value) => {
       const result = apiEnvSchema.safeParse({ ...VALID_ENV, PLAN_PROMO_PRO_UNTIL: value })
 
       expect(result.success).toBe(false)

@@ -59,6 +59,7 @@ describe("parseSetUserPlanArgs", () => {
       ["--until が日時として読めない", ["--email", "alice@dev.local", "--plan", "pro", "--until", "someday"]],
       ["--until が時差の無い日時（動かしたマシンのタイムゾーンで読まれる）", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2027-01-31T23:59"]],
       ["--until が存在しない日付", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2027-02-30"]],
+      ["--until の時差が範囲の外（+24:00）", ["--email", "alice@dev.local", "--plan", "pro", "--until", "2027-01-31T00:00:00+24:00"]],
       ["--plan free に --until を付けた", ["--email", "alice@dev.local", "--plan", "free", "--until", "2027-01-31"]],
       ["知らないオプション", ["--email", "alice@dev.local", "--plan", "pro", "--force"]],
       ["値の無いオプション", ["--email", "alice@dev.local", "--plan"]],

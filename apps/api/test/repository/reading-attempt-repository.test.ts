@@ -186,12 +186,29 @@ describe("ReadingAttemptRepository", () => {
         expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2026-11-01T20:00:00.000Z"), timeZone: "America/Los_Angeles" })).toBe(2)
       })
 
-      it("オフセットの名前（+12:00）でも、今と挑戦の日を同じ向きで決める", async () => {
+      it("オフセットの名前（+09:00）は東が正として読む（UTC の 12-04 15:30 は 12-05 00:30、10:00 は 12-04 19:00）", async () => {
+        const user = await insertAttemptUser()
+        const [today, yesterday] = await insertPublishedPassages(2)
+        await insertReadingAttempt(today.id, { startedAt: at("2026-12-04T15:30:00.000Z"), userId: user.id })
+        await insertReadingAttempt(yesterday.id, { startedAt: at("2026-12-04T10:00:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2026-12-04T16:00:00.000Z"), timeZone: "+09:00" })).toBe(1)
+      })
+
+      it("Intl が受ける別名は Intl の正規の名前として読む（AET は Australia/Sydney。Postgres は AET を知らない）", async () => {
         const user = await insertAttemptUser()
         const [fresh] = await insertPublishedPassages(1)
-        await insertReadingAttempt(fresh.id, { startedAt: at("2026-12-04T12:00:00.000Z"), userId: user.id })
+        await insertReadingAttempt(fresh.id, { startedAt: at("2026-12-04T13:30:00.000Z"), userId: user.id })
 
-        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2026-12-04T13:00:00.000Z"), timeZone: "+12:00" })).toBe(1)
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2026-12-04T14:00:00.000Z"), timeZone: "AET" })).toBe(1)
+      })
+
+      it("Intl と Postgres で別の地域になる別名も Intl のとおりに読む（IST は Intl では Asia/Calcutta、Postgres ではイスラエル）", async () => {
+        const user = await insertAttemptUser()
+        const [fresh] = await insertPublishedPassages(1)
+        await insertReadingAttempt(fresh.id, { startedAt: at("2026-12-04T19:00:00.000Z"), userId: user.id })
+
+        expect(await readingAttemptRepository.countNewPassagesStartedOn(user.id, { now: at("2026-12-04T22:30:00.000Z"), timeZone: "IST" })).toBe(1)
       })
     })
 

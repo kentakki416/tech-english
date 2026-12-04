@@ -90,16 +90,28 @@ const convertAttemptWordLookupRowToDomain = (row: AttemptWordLookupRow): Attempt
 const buildAliveInProgressCondition = (aliveSince: Date) =>
   and(eq(readingAttempts.status, "in_progress"), gt(readingAttempts.startedAt, aliveSince))
 
+const UTC_OFFSET_PATTERN = /^[+-]\d{2}:\d{2}$/
+
+/**
+ * AT TIME ZONE に渡すタイムゾーン。ユーザーのタイムゾーンは Intl が受ける名前で保存していて、ほかの機能は今日を Intl で求める。
+ * Postgres は Intl の別名を知らない（AET）か別の地域として読み（IST はイスラエル）、`+09:00` の文字列は POSIX の符号（西が正）で読むので、
+ * 名前は Intl の正規の名前に、オフセットは interval（東が正）にして、Intl と同じ地域・向きにそろえる
+ */
+const toPostgresTimeZone = (timeZone: string): SQL =>
+  UTC_OFFSET_PATTERN.test(timeZone)
+    ? sql`${timeZone}::interval`
+    : sql`${new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone}`
+
 /**
  * now を timeZone の地域で見た日の始まりと次の日の始まりを、started_at と同じ UTC の timestamp without time zone で返す。
- * 日付も境目も Postgres の AT TIME ZONE で求める（夏時間の日も長さがずれない）。日付だけを Intl で求めて渡すと、
- * `+12:00` のようなオフセットの名前で Intl と Postgres の符号の向きが逆になり、今日の挑戦が別の日に入る
+ * 境目は Postgres の AT TIME ZONE で求める（夏時間の日も 1 日の長さがずれない）
  */
 const buildLocalDayRange = (now: Date, timeZone: string): { end: SQL, start: SQL } => {
-  const localDate = sql`((${convertInstantToUtcTimestamp(now)} AT TIME ZONE 'UTC') AT TIME ZONE ${timeZone})::date`
+  const zone = toPostgresTimeZone(timeZone)
+  const localDate = sql`((${convertInstantToUtcTimestamp(now)} AT TIME ZONE 'UTC') AT TIME ZONE ${zone})::date`
   return {
-    end: sql`(((${localDate} + 1)::timestamp AT TIME ZONE ${timeZone}) AT TIME ZONE 'UTC')`,
-    start: sql`((${localDate}::timestamp AT TIME ZONE ${timeZone}) AT TIME ZONE 'UTC')`,
+    end: sql`(((${localDate} + 1)::timestamp AT TIME ZONE ${zone}) AT TIME ZONE 'UTC')`,
+    start: sql`((${localDate}::timestamp AT TIME ZONE ${zone}) AT TIME ZONE 'UTC')`,
   }
 }
 
