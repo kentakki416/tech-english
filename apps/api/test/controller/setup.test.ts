@@ -1,6 +1,8 @@
-import { createDrizzleClient } from "@repo/db"
+import { createDrizzleClient, sql } from "@repo/db"
 
-import { disconnectTestDb, disconnectTestRedis, forTesting, testDb } from "./setup"
+import { resolveTestConnection } from "../test-connection"
+
+import { disconnectTestDb, disconnectTestRedis, forTesting, testDb, testRedis } from "./setup"
 
 const { assertConnectedToTestDatabase } = forTesting
 
@@ -16,6 +18,26 @@ const createMaintenanceDatabaseClient = () => {
 afterAll(async () => {
   await disconnectTestDb()
   await disconnectTestRedis()
+})
+
+describe("testDb", () => {
+  describe("正常系", () => {
+    it("TEST_DB_NAME から決めた DB に繋がる", async () => {
+      const result = await testDb.execute<{ name: string }>(sql`SELECT current_database() AS name`)
+
+      expect(result.rows[0]?.name).toBe(resolveTestConnection(process.env).dbName)
+    })
+  })
+})
+
+describe("testRedis", () => {
+  describe("正常系", () => {
+    it("TEST_REDIS_DB から決めた DB の番号に繋がる", async () => {
+      const clientInfo = await testRedis.client("INFO")
+
+      expect(clientInfo).toContain(` db=${resolveTestConnection(process.env).redisDb} `)
+    })
+  })
 })
 
 describe("assertConnectedToTestDatabase", () => {
