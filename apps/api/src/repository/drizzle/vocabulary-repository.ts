@@ -184,8 +184,8 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
     return convertVocabularyCardRowToDomain(card)
   }
 
-  public async summarize(userId: number, today: string): Promise<VocabularyCounts> {
-    const result = await this._db.execute<SummaryRow>(sql`
+  public async summarize(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyCounts> {
+    const result = await resolveDrizzleClient(this._db, tx).execute<SummaryRow>(sql`
       ${this._buildEncountersCte(userId)}
       SELECT
         (SELECT count(*)::int FROM vocabulary_cards c JOIN encounters e ON e.lemma = c.lemma

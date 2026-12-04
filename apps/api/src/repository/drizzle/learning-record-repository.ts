@@ -8,6 +8,7 @@ import {
   DrizzleClient,
   eq,
   gte,
+  learningPathCompletions,
   lt,
   lte,
   passages,
@@ -16,6 +17,7 @@ import {
   sql,
   vocabularyReviews,
 } from "@repo/db"
+import type { PathCompletion } from "@repo/domain"
 
 import type {
   AccuracyCount,
@@ -124,6 +126,13 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
       vocabularyReviewCount: reviews.reviewCount,
     }
+  }
+
+  public async findPathCompletions(userId: number): Promise<PathCompletion[]> {
+    return this._db
+      .select({ completedAt: learningPathCompletions.completedAt, tileKey: learningPathCompletions.tileKey })
+      .from(learningPathCompletions)
+      .where(eq(learningPathCompletions.userId, userId))
   }
 
   public async findReadingSubmissionFacts(

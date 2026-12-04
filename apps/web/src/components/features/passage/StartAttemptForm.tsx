@@ -2,7 +2,7 @@
 
 import { useActionState } from "react"
 
-import type { StartAttemptState } from "@/app/passages/[id]/actions"
+import type { StartAttemptState } from "@/app/(with-nav)/passages/[id]/actions"
 import { SubmitButton } from "@/components/ui/SubmitButton"
 
 type StartAttemptAction = (prev: StartAttemptState, formData: FormData) => Promise<StartAttemptState>

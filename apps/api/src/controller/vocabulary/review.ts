@@ -5,12 +5,19 @@ import { reviewVocabularyCardRequestSchema, reviewVocabularyCardResponseSchema }
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { LearningRecordRepository, TransactionRunner, UserRepository, VocabularyRepository } from "../../repository"
+import {
+  LearningPathRepository,
+  LearningRecordRepository,
+  TransactionRunner,
+  UserRepository,
+  VocabularyRepository,
+} from "../../repository"
 import * as service from "../../service"
 import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
 
 export class VocabularyReviewController {
   constructor(
+    private _learningPathRepository: LearningPathRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
@@ -25,6 +32,7 @@ export class VocabularyReviewController {
       req.userId!,
       { activeSeconds: data.active_seconds, clientReviewId: data.client_review_id, grade: data.grade, lemma: data.lemma },
       {
+        learningPathRepository: this._learningPathRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
         vocabularyRepository: this._vocabularyRepository,
@@ -38,7 +46,11 @@ export class VocabularyReviewController {
     const rewards = await service.learningActivity.getLearningActivityRewards(
       req.userId!,
       { clientReviewId: data.client_review_id, kind: "vocabulary_review" },
-      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      {
+        learningPathRepository: this._learningPathRepository,
+        learningRecordRepository: this._learningRecordRepository,
+        userRepository: this._userRepository,
+      },
       { now },
     )
     if (!rewards.ok) {
