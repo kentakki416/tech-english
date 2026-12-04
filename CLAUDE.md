@@ -28,6 +28,7 @@ Turborepo + pnpm モノレポ。
 - **packages/data-warehouse**: `DataWarehouse` 抽象 + ClickHouse 実装 + `createDataWarehouse` factory (`@repo/data-warehouse`)。分析イベントの書き込み先。ClickHouse の DDL（版管理する migration / CDC の view）と migration コマンドは `clickhouse/` に置き、ライブラリの build には含めない（採用理由・CDC・migration の書き方は `docs/tech-stack/clickhouse/`）
 - **packages/events**: 行動イベントの型定義 + `EventTracker` 抽象 + Queue 実装 (`@repo/events`)。送出は fire-and-forget で、失敗を呼び出し元に伝播させない
 - **packages/storage**: `createStorage` factory + local / S3 実装 (`@repo/storage`)
+- **packages/character-3d**: ルミ（キャラクター）の 3D のモデルと、透明の WebP への書き出しの道具 (`@repo/character-3d`)。依存は devDependencies だけで、アプリからは読まない（web は書き出した `apps/web/public/characters/lumi/` のファイルを読むだけ）。書き出しは手で流してファイルをコミットし、`build` の script を持たない（`packages/character-3d/README.md` 参照）
 - **packages/eslint-config** / **packages/typescript-config**: 共有 lint / tsconfig
 
 **共通パッケージの方針**: `db` / `logger` / `errors` / `redis` / `storage` は server-side app 横断で使う共通基盤。client は **factory のみを export** し、各 app の `src/index.ts` で 1 回生成して Repository に DI する。新規 server-side app (cron / worker / batch) も同じ流儀に従う。

@@ -1,0 +1,29 @@
+{
+  "name": "@repo/character-3d",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "export": "tsx scripts/export.ts",
+    "install-browser": "playwright install chromium",
+    "lint": "eslint 'src/**/*.ts' 'scripts/**/*.ts' 'test/**/*.ts' vitest.config.ts",
+    "lint:fix": "eslint 'src/**/*.ts' 'scripts/**/*.ts' 'test/**/*.ts' vitest.config.ts --fix",
+    "preview": "tsx scripts/preview.ts",
+    "test": "vitest run",
+    "test:ci": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:^",
+    "@repo/typescript-config": "workspace:^",
+    "@types/node": "^24.10.1",
+    "@types/three": "0.186.0",
+    "esbuild": "0.28.2",
+    "eslint": "^9.39.1",
+    "playwright": "1.60.0",
+    "three": "0.186.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.5"
+  }
+}
