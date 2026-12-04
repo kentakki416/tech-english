@@ -15,7 +15,7 @@ import { formatCommandFailure } from "./command-failure"
 import { decideUserPlanChange } from "./plan-change"
 import { parseSetUserPlanArgs } from "./set-user-plan-args"
 
-const USAGE = "Usage: user:set-plan --email <email> --plan <free|pro> [--until <YYYY-MM-DD | datetime with offset>] [--note <text>]"
+const USAGE = "Usage: user:set-plan --email <email> --plan <free|pro> [--until <datetime with offset, e.g. 2027-01-31T23:59:59+09:00>] [--note <text>]"
 
 type SetUserPlanOutcome =
   | { fromPlan: Plan, status: "changed", to: ResolvedPlan, userId: number }
