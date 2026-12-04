@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームのボードの配置（M2-5）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;700&family=Rubik:wght@700;800;900&display=swap" rel="stylesheet">
+<!--
+  M2-5（ホームのボード）の 1280px と 375px の配置の比較の見本。D55 (1)。
+  ?option=a（推奨：主要ボタンを現在地のマスの横に付ける）・b（右の列に残し、同じ行き先の印を付ける）・c（ボードの上に今日の帯）
+  ?current=0〜4（現在地のマス）、?resume=1（期限のある挑戦中の問題がある）、?done=1（今日の分を終えた）
+  寸法と色は learning-path-motion.md・design-system.md・M2-5 の設計書の値。ルミは M1-13 の書き出し（lumi-idle-240.webp）。
+-->
+<style>
+:root {
+  --canvas: #111221; --surface: #191a2a; --raised: #222336; --overlay: #2b2d41;
+  --line: #2d2f3f; --line-strong: #44465b; --fg: #e8e9f2; --fg-muted: #adb0c3; --fg-faint: #8b8da3;
+  --primary: #cbe954; --primary-bright: #e3f887; --primary-deep: #7d9d28; --on-primary: #1c2605;
+  --select: #9ca1f8; --warning: #f9bb51;
+  --tile-locked-top: #2a2c44; --tile-locked-wall: #1a1b2b; --tile-current-top: #34375a; --tile-current-wall: #202238;
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  --shadow-float: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+  --font-ui: "IBM Plex Sans JP", system-ui, sans-serif;
+  --font-display: "Rubik", "IBM Plex Sans JP", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--canvas); color: var(--fg); font: 400 14px/1.6 var(--font-ui); }
+a { color: inherit; text-decoration: none; }
+
+/* ナビ（M1-5。1024px 以上は左のサイドバー、未満は上のバーと下のタブ。D59：連続日数と XP はロゴの下） */
+.sidebar { display: none; }
+.topbar { position: sticky; top: 0; z-index: 30; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: rgb(17 18 33 / 0.92); border-bottom: 1px solid var(--line); }
+.logo { display: flex; align-items: center; gap: 10px; font: 500 16px/1 "IBM Plex Mono", ui-monospace, monospace; }
+.logo i { width: 12px; height: 12px; border-radius: 3px; background: var(--primary); box-shadow: 0 0 10px rgb(203 233 84 / 0.6); }
+.status { display: flex; align-items: center; gap: 14px; font: 800 15px/1 var(--font-display); }
+.status .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 8px var(--primary); margin-right: 6px; }
+.status .xp { color: var(--select); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); background: var(--raised); font-weight: 700; font-size: 13px; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: 56px; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); font-size: 11px; color: var(--fg-muted); }
+.tabs span { display: grid; place-items: center; }
+.tabs span:first-child { color: var(--fg); box-shadow: inset 0 3px 0 var(--primary); }
+
+main { padding: 24px 16px 96px; }
+.layout { display: grid; gap: 16px; max-width: 1040px; margin: 0 auto; }
+
+.card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-card); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 12px; background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: 16px; box-shadow: 0 4px 0 var(--primary-deep); }
+.btn-sub { margin-top: 8px; font-size: 12px; color: var(--fg-muted); text-align: center; }
+
+/* 今日のパネル（記録だけ・主要ボタンあり） */
+.today { padding: 18px; display: grid; gap: 12px; align-self: start; }
+.today h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--fg-muted); }
+.row b { color: var(--fg); font: 800 15px/1 var(--font-display); }
+.week { display: flex; gap: 6px; }
+.week i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); }
+.week i.on { background: var(--primary); box-shadow: 0 0 6px var(--primary); }
+.bar { height: 8px; border-radius: 99px; background: var(--line-strong); overflow: hidden; flex: 1; max-width: 120px; }
+.bar i { display: block; height: 100%; background: var(--primary); }
+.link-sub { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; font-size: 13px; }
+.chips { display: none; }
+
+/* ボード */
+.board-col { min-width: 0; }
+.unit { border-radius: 16px; padding: 16px 18px; background: linear-gradient(135deg, #2b2d5c 0%, #22244a 100%); box-shadow: inset 0 0 0 1px rgb(156 161 248 / 0.25), 0 4px 0 #17183a; display: grid; gap: 8px; }
+.unit .eyebrow { font: 800 12px/1 var(--font-display); letter-spacing: 0.12em; color: var(--select); }
+.unit .title { font-weight: 700; font-size: 17px; }
+.unit .meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--fg-muted); }
+.unit .meta .bar { max-width: none; height: 10px; }
+.track { position: relative; container-type: inline-size; margin-top: 8px; }
+.track > svg.links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tile { position: absolute; width: 78px; height: 66px; margin: -33px 0 0 -39px; border-radius: 24px; display: grid; place-items: center; background: var(--tile-locked-top); color: var(--fg-faint); box-shadow: 0 9px 0 var(--tile-locked-wall), 0 18px 22px -10px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07); }
+.tile svg { position: static; width: 30px; height: 30px; }
+.tile.done { background: linear-gradient(180deg, var(--primary-bright), var(--primary)); color: var(--on-primary); box-shadow: 0 9px 0 var(--primary-deep), 0 0 30px 2px rgb(203 233 84 / 0.28), inset 0 2px 0 rgb(255 255 255 / 0.5); }
+.tile.current { background: var(--tile-current-top); color: var(--primary); box-shadow: 0 9px 0 var(--tile-current-wall), 0 18px 22px -10px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07); }
+.tile.current::before { content: ""; position: absolute; inset: -9px; border-radius: 30px; box-shadow: 0 0 0 3px var(--primary); }
+.tile.reward { width: 96px; height: 80px; margin: -40px 0 0 -48px; }
+.cage { position: absolute; width: 46px; height: 52px; margin: -52px 0 0 -23px; }
+.lumi { position: absolute; width: 84px; height: 84px; margin-left: -42px; pointer-events: none; }
+.lumi img { width: 84px; height: 84px; display: block; }
+.shadow { position: absolute; width: 46px; height: 12px; margin: -6px 0 0 -23px; border-radius: 50%; background: radial-gradient(rgb(0 0 0 / 0.55), transparent 70%); }
+.bubble { position: absolute; padding: 6px 10px; border-radius: 10px; background: #fff; color: #1d1a45; font: 900 13px/1 var(--font-display); box-shadow: 0 3px 0 #c9ccf7; white-space: nowrap; }
+.bubble.go { background: var(--primary); color: var(--on-primary); box-shadow: 0 3px 0 var(--primary-deep); }
+.after { margin-top: 8px; text-align: center; font-size: 13px; color: var(--fg-muted); }
+
+/* A：現在地のマスの吹き出しを「次の 1 マス」のカードにし、主要ボタンを入れる */
+.next-card { position: absolute; z-index: 10; width: 240px; padding: 14px; border-radius: 16px; background: var(--overlay); border: 1px solid var(--line-strong); box-shadow: var(--shadow-float); }
+.next-card .eyebrow { font: 800 11px/1 var(--font-display); letter-spacing: 0.08em; color: var(--select); }
+.next-card h3 { margin: 6px 0 2px; font-size: 16px; }
+.next-card p { margin: 0 0 12px; font-size: 12px; color: var(--fg-muted); }
+.next-card .btn { height: 48px; }
+.next-card::after { content: ""; position: absolute; width: 14px; height: 14px; background: var(--overlay); border: 1px solid var(--line-strong); transform: rotate(45deg); }
+.next-card.to-left::after { right: -8px; top: 40px; border-left: 0; border-bottom: 0; }
+.next-card.to-right::after { left: -8px; top: 40px; border-right: 0; border-top: 0; }
+.next-card.below::after { left: var(--arrow-x, 50%); top: -8px; margin-left: -7px; border-right: 0; border-bottom: 0; }
+
+/* B：右の列に残す。ボタンに現在地のマスの小さな印 */
+.mini-tile { width: 30px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--tile-current-top); color: var(--primary); box-shadow: 0 3px 0 var(--tile-current-wall), 0 0 0 2px var(--primary); }
+.mini-tile svg { width: 16px; height: 16px; }
+
+/* C：ボードの上に今日の帯 */
+.today-strip { padding: 16px 18px; display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.today-strip .text { flex: 1; }
+.today-strip h2 { margin: 0; font-size: 16px; }
+.today-strip p { margin: 2px 0 0; font-size: 12px; color: var(--fg-muted); }
+.today-strip .btn { width: 200px; }
+
+.label { position: fixed; right: 8px; bottom: 64px; z-index: 50; padding: 4px 8px; border-radius: 6px; background: #000c; color: #fff; font-size: 11px; }
+
+@media (min-width: 1024px) {
+  .topbar, .tabs { display: none; }
+  .sidebar { display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; width: 240px; padding: 24px 12px; border-right: 1px solid var(--line); background: rgb(17 18 33 / 0.6); }
+  .sidebar .status { margin: 18px 12px 24px; gap: 18px; }
+  .sidebar nav { display: grid; gap: 4px; }
+  .sidebar nav span { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border-radius: 12px; color: var(--fg-muted); font-size: 15px; }
+  .sidebar nav span:first-child { background: var(--raised); color: var(--fg); font-weight: 700; box-shadow: inset 3px 0 0 var(--primary); }
+  .sidebar .avatar { margin: auto 0 0 8px; }
+  main { margin-left: 240px; padding: 40px 24px; }
+  .layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; }
+  .side { position: sticky; top: 40px; align-self: start; display: grid; gap: 16px; }
+}
+@media (max-width: 1023px) {
+  .opt-a .today .rows-extra { display: none; }
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo"><i></i>tech-english</div>
+  <div class="status"><span><span class="dot"></span>3 日</span><span class="xp">120 XP</span></div>
+  <nav><span>ホーム</span><span>読解</span><span>単語</span><span>進捗</span></nav>
+  <div class="avatar">A</div>
+</aside>
+<header class="topbar">
+  <div class="logo"><i></i>tech-english</div>
+  <div class="status"><span><span class="dot"></span>3</span><span class="avatar">A</span></div>
+</header>
+<main>
+  <div class="layout" id="layout"></div>
+</main>
+<nav class="tabs"><span>ホーム</span><span>読解</span><span>単語</span><span>進捗</span></nav>
+<div class="label" id="label"></div>
+
+<template id="icon-passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 4 8l4 4M16 4l4 4-4 4M5 17h14M5 21h9"/></svg></template>
+<template id="icon-vocabulary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="3"/><path d="m7 18 3-7 3 7M8.2 15.5h3.6M8 3.5l11 2 .5 11"/></svg></template>
+<template id="icon-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></template>
+
+<script>
+const params = new URLSearchParams(location.search)
+const OPTION = params.get("option") ?? "a"
+const CURRENT = Number(params.get("current") ?? 2)
+const RESUME = params.get("resume") === "1"
+const DONE_TODAY = params.get("done") === "1"
+const OFFSETS = [-30, 40, 68, 10, -70]
+const KINDS = ["passages", "vocabulary", "passages", "vocabulary", "reward"]
+const KIND_LABEL = { passages: "読解を 1 問", reward: "仕上げの 1 問", vocabulary: "単語帳を 1 回" }
+const FIRST_TOP = 100
+const GAP = 125
+const BOTTOM = 72
+const CARD_BESIDE_MIN_WIDTH = 624
+const icon = (name) => document.getElementById(`icon-${name}`).innerHTML
+const isWide = () => innerWidth >= 1024
+
+const primaryText = () => (RESUME ? "挑戦を続ける" : CURRENT === 0 ? "始める" : DONE_TODAY ? "もう 1 マス進める" : "続きから")
+const primarySub = () => (RESUME ? "「Dependencies with yield」の続き・残り 21 時間" : `${KIND_LABEL[KINDS[CURRENT]]}（約 ${KINDS[CURRENT] === "vocabulary" ? 5 : 10} 分）`)
+const heading = () => (CURRENT === 0 ? "最初のマスから始めましょう" : DONE_TODAY ? "今日の分は終わりました" : "今日の 1 マスを進めましょう")
+
+const todayRows = () => `
+  <div class="row"><span>連続学習日数</span><span style="display:flex;align-items:center;gap:10px"><span class="week">${[1, 1, 1, 0, 0, 0, 0].map((on) => `<i class="${on ? "on" : ""}"></i>`).join("")}</span><b>3</b>日</span></div>
+  <div class="rows-extra" style="display:grid;gap:12px">
+    <div class="row"><span>週の目標</span><span style="display:flex;align-items:center;gap:10px;flex:1;justify-content:flex-end"><span class="bar"><i style="width:40%"></i></span><b>2</b>/ 5 問</span></div>
+    <div class="row"><span>今日の単語の復習</span><span style="display:flex;align-items:center;gap:12px"><b>12</b>枚<a class="link-sub" href="#">復習する</a></span></div>
+  </div>`
+
+const buildToday = () => {
+  if (OPTION === "a") {
+    return `<section class="card today"><h2>今日の記録</h2>${todayRows()}</section>`
+  }
+  if (OPTION === "b") {
+    return `<section class="card today"><h2>${heading()}</h2>
+      <a class="btn" href="#">${RESUME ? "" : `<span class="mini-tile">${icon(KINDS[CURRENT] === "reward" ? "passages" : KINDS[CURRENT])}</span>`}${primaryText()}</a>
+      <div class="btn-sub">${RESUME ? primarySub() : `${CURRENT + 1} マス目・${primarySub()}`}</div>${todayRows()}</section>`
+  }
+  return `<section class="card today"><h2>今日の記録</h2>${todayRows()}</section>`
+}
+
+const buildStrip = () => `<section class="card today-strip"><div class="text"><h2>${heading()}</h2><p>${RESUME ? primarySub() : `${CURRENT + 1} マス目・${primarySub()}`}</p></div><a class="btn" href="#">${primaryText()}</a></section>`
+
+const buildBoard = () => `
+  <section class="board-col" id="board">
+    ${OPTION === "c" && isWide() ? buildStrip() : ""}
+    <div class="unit"><div class="eyebrow">ユニット 1</div><div class="title">準備運動</div><div class="meta"><span class="bar"><i style="width:${(CURRENT / 5) * 100}%"></i></span>${CURRENT} / 5</div></div>
+    <div class="track" id="track" style="height:${FIRST_TOP + GAP * 4 + BOTTOM}px"></div>
+    <p class="after">次のユニットは文法の章ができたら出ます。</p>
+  </section>`
+
+const render = () => {
+  const layout = document.getElementById("layout")
+  layout.className = `layout opt-${OPTION}`
+  const narrowToday = !isWide()
+  const today = buildToday()
+  if (narrowToday) {
+    const top = OPTION === "a"
+      ? `<section class="card today"><h2 style="font-size:15px">${heading()}</h2>${todayRows()}</section>`
+      : `<section class="card today"><h2>${heading()}</h2><a class="btn" href="#">${OPTION === "b" && !RESUME ? `<span class="mini-tile">${icon(KINDS[CURRENT] === "reward" ? "passages" : KINDS[CURRENT])}</span>` : ""}${primaryText()}</a><div class="btn-sub">${primarySub()}</div>${todayRows().replace('class="rows-extra"', 'class="rows-extra" hidden')}</section>`
+    layout.innerHTML = top + buildBoard()
+  } else {
+    layout.innerHTML = buildBoard() + `<div class="side">${today}</div>`
+  }
+  drawTrack()
+  document.getElementById("label").textContent = `案 ${OPTION.toUpperCase()}・${innerWidth}×${innerHeight}`
+}
+
+const drawTrack = () => {
+  const track = document.getElementById("track")
+  const width = track.clientWidth
+  const scale = Math.min(1, (width - 100) / 260)
+  const xs = OFFSETS.map((o) => width / 2 + o * scale)
+  const ys = OFFSETS.map((_, i) => FIRST_TOP + GAP * i)
+  let html = `<svg class="links" viewBox="0 0 ${width} ${track.clientHeight}">`
+  for (let i = 0; i < 4; i++) {
+    const lit = i < CURRENT
+    const mx = (xs[i] + xs[i + 1]) / 2 + (xs[i + 1] > xs[i] ? -24 : 24)
+    html += `<path d="M${xs[i]} ${ys[i] + 40} Q${mx} ${(ys[i] + ys[i + 1]) / 2 + 10} ${xs[i + 1]} ${ys[i + 1] - 40}" fill="none" stroke="${lit ? "#cbe954" : "#44465b"}" stroke-width="${lit ? 7 : 5}" stroke-linecap="round" stroke-dasharray="0 13" ${lit ? 'style="filter:drop-shadow(0 0 4px rgb(203 233 84 / .85))"' : ""}/>`
+  }
+  html += "</svg>"
+  OFFSETS.forEach((_, i) => {
+    const state = i < CURRENT ? "done" : i === CURRENT ? "current" : ""
+    const isReward = KINDS[i] === "reward"
+    const inner = isReward ? "" : i < CURRENT ? icon("check") : icon(KINDS[i])
+    html += `<div class="tile ${state} ${isReward ? "reward" : ""}" style="left:${xs[i]}px;top:${ys[i]}px">${inner}</div>`
+    if (isReward) {
+      const side = OFFSETS[i] > 20 ? 1 : -1
+      html += `<svg class="cage" style="left:${xs[i] + side * 22}px;top:${ys[i] - 12}px" viewBox="0 0 46 52"><ellipse cx="23" cy="48" rx="18" ry="4" fill="#26285a"/><path d="M8 46V20a15 13 0 0 1 30 0v26" fill="rgb(156 161 248 / .18)" stroke="#9ca1f8" stroke-width="2"/><path d="M15 46V14M23 46V9M31 46V14" stroke="#9ca1f8" stroke-width="1.6"/><path d="M4 20 23 6l19 14" fill="none" stroke="#5b5cb7" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="32" r="6" fill="#cbe954" opacity=".55"/></svg>`
+    }
+  })
+  const cx = xs[CURRENT]
+  const cy = ys[CURRENT]
+  const isRewardCurrent = KINDS[CURRENT] === "reward"
+  const standX = isRewardCurrent ? cx - (OFFSETS[CURRENT] > 20 ? 1 : -1) * 24 : cx
+  const footY = isRewardCurrent ? cy + 6 : cy - 20
+  html += `<div class="shadow" style="left:${standX}px;top:${footY}px"></div>`
+  html += `<div class="lumi" style="left:${standX}px;top:${footY - 84 * 0.867}px"><img src="assets/lumi-idle-240.webp" alt=""></div>`
+  const bubbleToLeft = OFFSETS[CURRENT] > 20
+  if (OPTION === "a") {
+    if (width >= CARD_BESIDE_MIN_WIDTH) {
+      const cardX = bubbleToLeft ? cx - 39 - 18 - 240 : cx + 39 + 18
+      html += `<a class="next-card ${bubbleToLeft ? "to-left" : "to-right"}" href="#" style="left:${cardX}px;top:${cy - 56}px">${nextCardInner()}</a>`
+    } else {
+      const cardW = Math.min(width - 8, 300)
+      const cardX = Math.max(4, Math.min(width - cardW - 4, cx - cardW / 2))
+      html += `<a class="next-card below" href="#" style="width:${cardW}px;left:${cardX}px;top:${cy + 52}px;--arrow-x:${cx - cardX}px">${nextCardInner()}</a>`
+    }
+  } else {
+    const bx = bubbleToLeft ? standX - 42 - 8 : standX + 42 + 8
+    html += `<div class="bubble ${OPTION === "b" ? "go" : ""}" style="${bubbleToLeft ? `right:${width - bx}px` : `left:${bx}px`};top:${footY - 70}px">${OPTION === "b" ? `${primaryText()} ›` : "スタート"}</div>`
+  }
+  track.innerHTML = html
+  const card = track.querySelector(".next-card.below")
+  if (card) {
+    const needed = card.offsetTop + card.offsetHeight + 24
+    if (needed > track.clientHeight) track.style.height = `${needed}px`
+  }
+}
+
+const nextCardInner = () => `<div class="eyebrow">${RESUME ? "挑戦中" : `${CURRENT + 1} / 5 マス目`}</div><h3>${RESUME ? "読解の挑戦を続ける" : KIND_LABEL[KINDS[CURRENT]]}</h3><p>${RESUME ? "「Dependencies with yield」・残り 21 時間" : DONE_TODAY ? "今日の分は終わりました。もう 1 マス進めますか" : `約 ${KINDS[CURRENT] === "vocabulary" ? 5 : 10} 分`}</p><span class="btn">${primaryText()}</span>`
+
+const scrollToCurrent = () => {
+  const tile = document.querySelector(".tile.current") ?? document.querySelectorAll(".tile")[4]
+  const top = tile.getBoundingClientRect().top + scrollY - innerHeight * 0.4
+  if (top > 0 && tile.getBoundingClientRect().top > innerHeight * 0.4) scrollTo({ behavior: "instant", top })
+}
+
+render()
+addEventListener("resize", render)
+if (params.get("scroll") !== "0") document.fonts.ready.then(scrollToCurrent)
+</script>
+</body>
+</html>

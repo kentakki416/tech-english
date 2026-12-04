@@ -1,6 +1,6 @@
 # step5: ホームのボード（M2-5）
 
-ホームのボードの場所（M1-7 の `BoardPlaceholder`）を学習パスのボードに置き換える。ユニットの見出しの帯、キーキャップの形のマス、ユニットの最後の報酬のマス（閉じた蛍籠。O13）、マスどうしをつなぐ点線の弧、現在地のマスに立つルミと「スタート」の吹き出しを描き、ホームの主要ボタン「続きから」を現在地のマスへ向ける。仕様は [README の「学習パスの形」「マスの状態」](../README.md#学習パスの形)、見た目の値は [learning-path-motion.md](../../../relaunch/design/learning-path-motion.md) が正本。
+ホームのボードの場所（M1-7 の `BoardPlaceholder`）を学習パスのボードに置き換える。ユニットの見出しの帯、キーキャップの形のマス、ユニットの最後の報酬のマス（閉じた蛍籠。O13）、マスどうしをつなぐ点線の弧、現在地のマスに立つルミを描き、ホームの主要ボタン「続きから」を現在地のマスの隣の「次の 1 マス」のカードに置く（D55 (1)。主要ボタンとボードを離さない）。仕様は [README の「学習パスの形」「マスの状態」](../README.md#学習パスの形)、見た目の値は [learning-path-motion.md](../../../relaunch/design/learning-path-motion.md) が正本。
 
 この step では演出をしない。演出待ちのマス（`pending_celebration_tile_keys`）も、api の返す状態（完了）のまま描く。ジャンプは step6（M2-6）が足す。そのため `PathBoard` は「api が返した状態」をそのまま描く作りにし、step6 が「演出の前の状態に巻き戻して描き、順に進める」層を被せられるように、マス・ルミ・点線を状態を受けて描く小さな部品に分けておく。
 
@@ -52,16 +52,18 @@
 | `apps/web/src/components/features/navigation/nav-icon-paths.ts`（新規） | ナビ・マス・文法で共有するアイコンの形 `NAV_ICON_PATHS`（`NavIcon.tsx` から移し、`grammar` を足す） |
 | `apps/web/src/components/features/navigation/NavIcon.tsx` | `ICON_PATHS` を消し、`NAV_ICON_PATHS` を読む（見た目は変わらない） |
 | `apps/web/src/components/features/path/PathConnectors.tsx`（新規） | マスどうしの点線の弧（SVG） |
-| `apps/web/src/components/features/path/PathLumi.tsx`（新規） | 現在地のルミ・影・吹き出し。報酬のマスでは籠の内側の手前に立つ |
+| `apps/web/src/components/features/path/PathLumi.tsx`（新規） | 現在地のルミと影。報酬のマスでは籠の内側の手前に立つ |
+| `apps/web/src/components/features/path/PathNextCard.tsx`（新規） | 「次の 1 マス」のカード。ホームの主要ボタンを現在地のマスの横（ボードの列が 624px 未満ならマスの下）に置く。「スタート」の吹き出しの代わり（D55 (1)） |
 | `apps/web/src/components/features/path/PathRewardCage.tsx`（新規） | 報酬のマスの外側の奥に蛍籠を置く |
 | `apps/web/src/components/features/path/FireflyCage.tsx`（新規） | 閉じた籠・開いた籠の絵（M2-11 の WebP。開く動きは step6 が足す） |
-| `apps/web/src/components/features/path/PathBoardUnavailable.tsx`（新規） | ボードを読み込めなかったとき |
+| `apps/web/src/components/features/path/PathBoardUnavailable.tsx`（新規） | ボードを読み込めなかったとき。主要ボタン（おすすめの 1 問など）を持つ |
 | `apps/web/src/components/features/path/use-element-width.ts`（新規） | ボードの幅を測る hook |
 | `apps/web/src/components/features/home/BoardPlaceholder.tsx` | 消す |
+| `apps/web/src/components/features/home/TodayPanel.tsx` | 主要ボタンを外し、見出しを「今日の記録」にする。1024px 以上は sticky、1024px 未満は週の目標と単語の復習を開閉にする（D55 (1)・D46 (4)） |
 | `apps/web/src/components/ui/Lumi.tsx` | M1-15 がマージ済みなら変えない（`sleepy` の WebP と SVG、`resolveLumiSrc(pose, size)` が入っている）。M1-15 より先なら、ポーズ `sleepy` を今の形（SVG）で足し、M1-15 が WebP に替える（`isEager` は M1-8 で足してある） |
 | `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に `sleepy` を足す。ポーズの一覧は `satisfies Record<LumiPose, true>` で作ってあり、`LumiPose` にポーズを足すとこのテストに足すまで型エラーになる（足したポーズの SVG の `id` の頭と gzip 後の重さも同じテストが確かめる。M2-6・M2-7・M2-10 も同じ） |
 | `apps/web/public/characters/lumi/lumi-sleepy.svg`（新規） | 試作の `lumi-sleepy.svg`（`id` を直す）。48px 以下で使う |
-| `apps/web/src/app/globals.css` | ユニットの帯・吹き出し・ルミの影の色とマスの影のトークンを足す |
+| `apps/web/src/app/globals.css` | ユニットの帯・ルミの影の色とマスの影のトークンを足す |
 | `apps/web/src/app/(with-nav)/(home)/page.tsx` | パスと自分の取得を足し、ボードを置く |
 | `apps/web/src/app/(with-nav)/(home)/loading.tsx` | ボードの場所の骨組みを帯とマスの形にする |
 | `apps/web/test/features/path/path-layout.test.ts`（新規）・`path-labels.test.ts`（新規）・`test/features/home/home-state.test.ts` | テスト |
@@ -71,14 +73,16 @@
 
 | 画面 | モック | 反映すべき要素 |
 | --- | --- | --- |
-| ボード | `relaunch/design/prototypes/index.html` の「学習パス」（`buildBoard`・`placeLumi`・`linkPath`、CSS の `.tile`・`.unit-banner`・`.lumi-*`・`.start-bubble`） | マスの大きさ・厚み・影、3 状態の色、点線の弧、ルミの足の位置、吹き出しの左右 |
+| ボード | `relaunch/design/prototypes/index.html` の「学習パス」（`buildBoard`・`placeLumi`・`linkPath`、CSS の `.tile`・`.unit-banner`・`.lumi-*`） | マスの大きさ・厚み・影、3 状態の色、点線の弧、ルミの足の位置 |
 | ホーム | `relaunch/design/screens.md` の「ホーム（学習パス）」 | 中央のパス（最大 480px）と右の今日のパネル、スマホはパスの上に今日のパネル |
+| ホームの配置（主要ボタンの置き場所） | `relaunch/design/prototypes/home-board-layout/index.html?option=a` と `relaunch/design/learning-path-motion.md` の「ホームでの置き方（次の 1 マスのカード）」 | 主要ボタンを現在地のマスの隣のカードに置く。ボードの列が 624px 以上（1280px の画面）はマスの内側の横、未満はマスの下。今日のパネルは記録だけ（右の列で sticky）。デザイナが 1280×800・1024×768・375×667 で 3 案を比べた画像とその理由も同じ節にある |
 | ルミ | M1-15 の WebP（48px 以下は `relaunch/design/prototypes/character/lumi-idle.svg`・`lumi-sleepy.svg`） | 待機と眠い |
 | 報酬のマス | `relaunch/design/learning-path-motion.md` の「報酬のマス」と `relaunch/design/prototypes/3d/screenshots/board-last-tile-sequence.png` | 籠は外側の奥、ルミは内側の手前。重ならず、375px でもボードの枠に収まる |
 
 モックとの違い：
 
-- 「UNIT 1」「START」の英字は、品質ゲートの B5（英語の表示名を増やさない）に合わせて「ユニット 1」「スタート」にする。書体（Rubik の太字・字間）はモックのまま
+- 「UNIT 1」の英字は、品質ゲートの B5（英語の表示名を増やさない）に合わせて「ユニット 1」にする。書体（Rubik の太字・字間）はモックのまま
+- モックの「START」の吹き出しは置かず、次の 1 マスのカードに替える（D55 (1)。主要ボタンが 2 つに見えないように）
 - 見出しの帯の「文法ガイド」のボタンは、文法の章が無いので置かない（M3-7）
 - 現在地のマスの中の段階の点（`.pips`）は、マスの「途中」を出さないので置かない（README の「M2 で作らないもの」）
 - マスのアイコンは試作の本・カード・Aa ではなく、ナビと同じ形（読解は `< >` と 2 行、単語は傾いたカードと A、文法は開いた本）にする。1 つの意味に 1 つの形にするため（`design-system.md` の「アイコン」、D45 (5)）
@@ -121,7 +125,7 @@ sequenceDiagram
     H-->>P: ルミのポーズ（idle / sleepy）
     P-->>U: 今日のパネルとボード（Server で描いた HTML）
     B->>B: ボードの幅を測り、点線の弧を描く
-    B->>B: 現在地のマスが上から 40% に来るようにスクロール
+    B->>B: 現在地のマスが上から 40% に来て、次の 1 マスのカードも画面に入るようにスクロール
     U->>B: マスを押す
     alt 完了・現在地
         B->>U: マスの行き先へ（読解・単語帳）
@@ -136,20 +140,20 @@ sequenceDiagram
 2. `findCurrentTile` で現在地のマスを引き、`resolveHomePrimaryAction` で主要ボタンを決める（現在地のマスの行き先。全部完了なら「おすすめの 1 問を解く」。パスが取れなければ M1-7 のまま）
 3. `getHourInTimeZone(new Date(), user.timezone)` と、今日学んだか（`isStudiedToday`）から `shouldLumiSleep` でルミのポーズを決める
 4. `PathBoard` を描く。マスの横の位置は CSS（コンテナの幅の単位 `cqw`）で決めるので、サーバーで描いた HTML の時点で正しい位置に出る
-5. ブラウザで、ボードの幅を測ってから点線の弧を描き、現在地のマスが画面の上から 40% あたりに来るようにスクロールする（もう見えていれば動かさない）
+5. ブラウザで、ボードの幅を測ってから点線の弧を描き、現在地のマスが画面の上から 40% あたりに来て、次の 1 マスのカード（主要ボタン）の下端も画面に入るようにスクロールする（もう見えていれば動かさない）
 6. 完了・現在地のマスはリンク、未到達のマスはボタンにし、押すと小さな案内を出す
 
 ## 画面の状態
 
-| 状態 | 条件 | ボード | 主要ボタン（今日のパネル） |
+| 状態 | 条件 | ボード | 主要ボタン（次の 1 マスのカード） |
 | --- | --- | --- | --- |
-| 0 マス | 埋まったマスが無い | 最初のマスにルミと「スタート」。ほかは灰色 | 見出し「最初のマスから始めましょう」、「始める」、補足「読解を 1 問（約 10 分）」 |
+| 0 マス | 埋まったマスが無い | 最初のマスにルミと次の 1 マスのカード。ほかは灰色 | 見出し「最初のマスから始めましょう」、「始める」、補足「読解を 1 問（約 10 分）」 |
 | 途中 | 一部が埋まっている | 埋まったマスは黄緑、点線も黄緑。現在地にルミ | 「今日の 1 マスを進めましょう」「続きから」（今日の分を終えた人は「今日の分は終わりました」「もう 1 マス進める」） |
 | ユニットの最後 | 現在地がユニットの最後のマス（報酬のマス） | 最後のマスの外側の奥に閉じた蛍籠、内側の手前にルミ。帯のバーが 4 / 5 | 同上。補足「仕上げの 1 問（約 10 分）」 |
-| 全部完了 | `is_completed` が true | 全部のマスが黄緑。ルミは最後のマスに立ち、吹き出しは出さない。ボードの下に「次のユニットは文法の章ができたら出ます」 | 「すべてのマスを終えました」「おすすめの 1 問を解く」（`/passages/random`） |
+| 全部完了 | `is_completed` が true | 全部のマスが黄緑。ルミは最後のマスに立ち、カードも最後のマスに付ける。ボードの下に「次のユニットは文法の章ができたら出ます」 | 「すべてのマスを終えました」「おすすめの 1 問を解く」（`/passages/random`） |
 | 夜 | ユーザーのタイムゾーンで 18 時以降、今日まだ学んでいない | 現在地のルミが `sleepy` | 変わらない |
 | 読み込み中 | ― | 帯と 5 つのマスの形の骨組み（`(home)/loading.tsx`） | 骨組み |
-| エラー | `GET /api/path` の失敗 | ボードの場所に考えるルミと「ボードを読み込めませんでした」「開き直す」 | M1-7 のまま（おすすめの 1 問） |
+| エラー | `GET /api/path` の失敗 | ボードの場所に考えるルミと「ボードを読み込めませんでした」「開き直す」（文字のリンク） | ボードの場所のカードの中に M1-7 のまま（おすすめの 1 問。挑戦中なら挑戦を続ける） |
 
 | マスの状態 | 見た目 | 要素 | 押したとき |
 | --- | --- | --- | --- |
@@ -163,18 +167,20 @@ sequenceDiagram
 - **マスの横の位置は CSS で決める**。`left: calc(50% + {ずれ} * min(1px, (100cqw - 100px) / 260))` にし、ボードを `@container` にする。motion の「振れ幅は画面幅に合わせて縮める（`min(1, (幅 - 100) / 260)`）」を CSS で書いたもの。JS で幅を測ってから並べると、サーバーで描いた HTML の位置が違って読み込みの後にずれる（CLS）ので採らない
 - **点線の弧だけは幅を測ってから描く**。SVG の道の座標は `cqw` で書けないので、`ResizeObserver` でボードの幅を測り、`calculateTilePoints` で CSS と同じ式から座標を出す。弧は飾りで、後から重ねても場所を取らない（`absolute`）のでずれない。CSS の式と JS の式が食い違わないことは `calculateSwing` のテストで見る
 - **縦は 125px 間隔**、最初のマスは区画の上から 100px（ルミの頭が見出しの帯に重ならないように。試作の 60px から下げた）、最後のマスの下に 72px。ユニットごとに左右を反転する（motion）。ずれの値 `-30 / +40 / +68 / +10 / -70 / -104` は 6 つで繰り返す
-- **ルミは現在地のマスと同じ CSS の位置に置く**。足をマスの上面の奥（中心から 20px 上）に合わせる。報酬のマスだけは、籠に重ならないよう籠の内側の手前（中心から横に ±24px・下に 6px）に立たせる（`resolveLumiStand`）。全部完了のときは最後のマスに立たせ、吹き出しを出さない。ルミは飾り（`alt=""`）で、情報はマスの読み上げのラベルで伝える。ルミの要素は「影・動かす箱・跳ねる箱・つぶれる箱」の入れ子にしておく（step6 が別々に動かす）
-- **吹き出しは、マスが中央より右（ずれが 20px より大きい）なら左に、そうでなければ右に出す**（motion。画面の端で切れないように）
-- **報酬のマス（ユニットの最後）**：上面を 96 × 80px にし、アイコンの代わりに閉じた蛍籠（M2-11 の WebP、高さ 52px）を置く（O13。learning-path-motion.md の「報酬のマス」）。籠はマスの外側（画面の端の側）の奥、ルミは内側（中央の側）の手前。外側の判定は吹き出しと同じ境目（ずれが 20px より大きければ籠が右）にし、吹き出しがいつも籠と反対側に出るようにする。完了したら籠は開いた形の静止画にし、上面の右上に小さな ✓（直径 18px）を出す。ルミの足のずれと籠の側は、step6 が跳ぶ距離を測れるようにマスの `data-lumi-stand-x`・`data-lumi-stand-y`・`data-cage-side` に書く
+- **ルミは現在地のマスと同じ CSS の位置に置く**。足をマスの上面の奥（中心から 20px 上）に合わせる。報酬のマスだけは、籠に重ならないよう籠の内側の手前（中心から横に ±24px・下に 6px）に立たせる（`resolveLumiStand`）。全部完了のときは最後のマスに立たせる。ルミは飾り（`alt=""`）で、情報はマスの読み上げのラベルで伝える。ルミの要素は「影・動かす箱・跳ねる箱・つぶれる箱」の入れ子にしておく（step6 が別々に動かす）
+- **主要ボタンは「次の 1 マス」のカードに入れ、現在地のマスに付ける**（D55 (1)。#179 のディレクタの判定：1280px でボードと右の列の主要ボタンが離れていた）。デザイナが 3 案（カードを付ける・右の列に残して印を付ける・ボードの上に帯）を 1280×800・375×667 で比べ、ボタンと現在地のマスが隣り合い、現在地へ送った後も必ず見えるこの案にした（比べた画像と数値は `learning-path-motion.md` の「ホームでの置き方」）。カードは上に「3 / 5 マス目」（挑戦中は「挑戦中」）、主要ボタンの見出し・補足・ボタン（`HomePrimaryAction` をそのまま使う）。今日のパネルは記録だけにし、主要ボタンを持たない。「スタート」の吹き出しは置かない（同じ行き先の入口が 2 つに見えるため）
+- **カードの置き場所は CSS で決める**（マスと同じく、読み込みの後にずれないように）。ボードの列（`page.tsx` の列の要素）を `@container/board-column` にし、列が 624px 以上ならマスの内側の横（マスが中央より右＝ずれが 20px より大きいなら左、そうでなければ右。マスの端から 18px、上端はマスの中心より 56px 上、幅 240px）、624px 未満ならマスの下（上端はマスの中心から 52px 下、幅 `min(ボードの幅 − 8px, 300px)`、マスの中心に合わせてボードの 4px 内側に収める）。624px は、ボード（最大 480px）の外にカードがはみ出す分（最大 67px）を列が持てる幅。横に出すときはボードの外にはみ出してよい（`overflow` を切らない）。マスの下に出すときは、後ろのマス（未到達）の上に重ねる（`z-20`）
+- **現在地が最後のマスで、カードをマスの下に出すときは、トラックの下に 176px の余白（`margin-bottom`）を足す**（カードの高さの分。足さないと送ってもカードが下のタブの裏に残る。トラックは高さを `style` で決めているので `padding` では伸びない）
+- **報酬のマス（ユニットの最後）**：上面を 96 × 80px にし、アイコンの代わりに閉じた蛍籠（M2-11 の WebP、高さ 52px）を置く（O13。learning-path-motion.md の「報酬のマス」）。籠はマスの外側（画面の端の側）の奥、ルミは内側（中央の側）の手前。外側の判定はカードと同じ境目（ずれが 20px より大きければ籠が右）にし、カードがいつも籠と反対側に出るようにする。完了したら籠は開いた形の静止画にし、上面の右上に小さな ✓（直径 18px）を出す。ルミの足のずれと籠の側は、step6 が跳ぶ距離を測れるようにマスの `data-lumi-stand-x`・`data-lumi-stand-y`・`data-cage-side` に書く
 - **完了・現在地のマスはリンク（`next/link`）、未到達はボタン**。押せないマスもフォーカスでき、押すと理由を出す（何も起きないボタンにしない）。案内は `role="status"` で読み上げ、2.5 秒で消す
-- **読み上げのラベル**は「ユニット 1 マス 3 読解 現在地 約 10 分」（ロードマップの完了条件の形）。ルミと吹き出しは `aria-hidden`
+- **読み上げのラベル**は「ユニット 1 マス 3 読解 現在地 約 10 分」（ロードマップの完了条件の形）。ルミは `aria-hidden`。カードは見出しを持つ `section` にし、主要ボタンはマスのリンクより後（読み上げの順で、マスの説明の後にボタン）に置く
 - **マスの行き先は api の `target` から web で URL にするだけ**（`resolveTileHref`）。どのマスが押せるか・現在地はどこかは api が決めた `state` を使い、web で判定しない（R5）
-- **主要ボタンは現在地のマス**（M1-7 の「M2-5 で現在地のマスに置き換える」）。見出しと文言は M1-7 の 3 つの状態（初めて・学習中・今日の分を終えた）で変え、行き先と補足は現在地のマスで決める。補足は「読解を 1 問（約 10 分）」（B5 の中黒を使わない）。ただし期限のある挑戦中の問題があるときは、M1-7 と同じく現在地のマスより先にその挑戦に戻す（「挑戦を続ける」。D46 (2)）
-- **640px 未満では今日のパネルを畳む**（D46 (4)。`screens.md` の案）。見出し・主要ボタン・連続学習日数だけを出し、残りの行（週の目標・今日の単語の復習・挑戦中の問題）は開閉にする。全部の行を出したままだと、375×667 でボードの場所の上端が約 540px まで下がり（M1-7 の実測。下のタブの上端は 610px）、現在地のマスがスクロールせずに見えなくなるため
-- **現在地へのスクロール**：開いたときに現在地のマスが画面の上から 40% に来るようにする（screens.md）。すでにその位置より上に見えていれば動かさない。スマホでは今日のパネルがボードの上にあるので、現在地が 3 マス目より後だとパネルの主要ボタンが画面の上に隠れる。そのときは現在地のマスの「スタート」の吹き出しが同じ行き先の入口になる（C1 の判定はスクロールの後の画面でも主要な入口が 1 つで見えていること、として PR に書く）
+- **主要ボタンの行き先は現在地のマス**（M1-7 の「M2-5 で現在地のマスに置き換える」）。見出しと文言は M1-7 の 3 つの状態（初めて・学習中・今日の分を終えた）で変え、行き先と補足は現在地のマスで決める。補足は「読解を 1 問（約 10 分）」（B5 の中黒を使わない）。ただし期限のある挑戦中の問題があるときは、M1-7 と同じく現在地のマスより先にその挑戦に戻す（「挑戦を続ける」。D46 (2)）
+- **今日のパネルは「今日の記録」にし、1024px 未満では畳む**（D46 (4) から主要ボタンを抜いた形）。見出し「今日の記録」と連続学習日数の行だけを出し、週の目標と今日の単語の復習は開閉（`details`）にする。1024px 以上は右の列で全部の行を出し、`sticky`（`top-10`）にしてボードを送っても見えるようにする。主要ボタンはカードにあるので、パネルを畳んでもファーストビューの主要ボタンは減らない
+- **現在地へのスクロール**：開いたときに現在地のマスが画面の上から 40% に来るようにし、あわせて**カードの下端が画面（1024px 未満は下のタブの上端から 16px 上）に入る**ようにする。両方を満たせないときはカードを優先する。すでにその位置より上に見えていれば動かさない。主要ボタンはカードにあるので、送った後もファーストビューに入る（C1。デザイナが見本で、1280×800・1024×768・375×667 × 1 マス目・3 マス目・最後のマス・挑戦中・今日の分を終えた、の全部で確かめた）
 - **夜のルミ**：ユーザーのタイムゾーンで 18 時以降、今日まだ学んでいなければ `sleepy`（README の未決 12）。時刻はサーバーで `Intl.DateTimeFormat` から求める（ブラウザの時計ではなく、学習記録と同じユーザーのタイムゾーン）
-- **パスの取得の失敗ではホームを落とさない**。ボードの場所に理由と「開き直す」を出し、主要ボタンは M1-7 の「おすすめの 1 問」に戻す（B4 のエラーの状態）
-- **色はトークンだけ**（C3）。デザインシステムの表に無い色（ユニットの帯の藍のグラデーション・帯の厚み・吹き出しの厚み・ルミの影）とマスの影を `globals.css` の `@theme` に足す。マスの影は側面の色（`--wall`）をマスごとに変えるので、影のトークンの中で `var(--wall)` を使い、マスの状態のクラスで `--wall` を決める
+- **パスの取得の失敗ではホームを落とさない**。ボードの場所に理由と「開き直す」（文字のリンク）を出し、同じカードに主要ボタン（M1-7 の「おすすめの 1 問」。挑戦中なら「挑戦を続ける」）を置く（B4 のエラーの状態）
+- **色はトークンだけ**（C3）。デザインシステムの表に無い色（ユニットの帯の藍のグラデーション・帯の厚み・ルミの影）とマスの影を `globals.css` の `@theme` に足す。マスの影は側面の色（`--wall`）をマスごとに変えるので、影のトークンの中で `var(--wall)` を使い、マスの状態のクラスで `--wall` を決める
 - **ボードは Client Component**（幅の測定・スクロール・案内の表示）。マス・帯・アイコンは `"use client"` を付けない部品にし、`PathBoard` の中で使う
 - **マスの読解・単語・文法のアイコンはナビと同じ形を使い、形の `d` はナビのアイコンの置き場所の 1 か所（`navigation/nav-icon-paths.ts` の `NAV_ICON_PATHS`）にまとめる**（D45 (5)）。マスとナビで別に写すと、どちらかを直したときに形がずれ、「1 つの意味に 1 つの形」が崩れる。マスにしか出ない ✓・星は `PathTileIcon` に置く（ユニットの最後は蛍籠の絵にする）。アイコンの名前もナビの項目にそろえる（`passages`・`vocabulary`・`grammar`）
 
@@ -219,7 +225,7 @@ const SWING_MIN_WIDTH = 100
 
 const SWING_RANGE = 260
 
-const BUBBLE_LEFT_THRESHOLD = 20
+const NEXT_CARD_LEFT_THRESHOLD = 20
 
 const SCROLL_ANCHOR_RATIO = 0.4
 
@@ -259,7 +265,7 @@ export const buildConnectorPath = (from: TilePoint, to: TilePoint): string => {
   return `M${from.x} ${from.y + 34} Q${controlX} ${controlY} ${to.x} ${to.y - 36}`
 }
 
-export const isBubbleOnLeft = (offset: number): boolean => offset > BUBBLE_LEFT_THRESHOLD
+export const isNextCardOnLeft = (offset: number): boolean => offset > NEXT_CARD_LEFT_THRESHOLD
 
 export type CageSide = "left" | "right"
 
@@ -268,9 +274,9 @@ const REWARD_LUMI_STAND = { x: 24, y: 6 }
 const REWARD_CAGE_POINT = { x: 22, y: -12 }
 
 /**
- * 籠は外側（画面の端の側）に置く。境目を吹き出しと同じにして、吹き出しがいつも籠と反対側に出るようにする
+ * 籠は外側（画面の端の側）に置く。境目を次の 1 マスのカードと同じにして、カードがいつも籠と反対側に出るようにする
  */
-export const resolveCageSide = (offset: number): CageSide => (isBubbleOnLeft(offset) ? "right" : "left")
+export const resolveCageSide = (offset: number): CageSide => (isNextCardOnLeft(offset) ? "right" : "left")
 
 export const resolveLumiStand = ({ isReward, offset }: { isReward: boolean, offset: number }): TilePoint => {
   if (!isReward) return { x: 0, y: -LUMI_LIFT }
@@ -282,16 +288,24 @@ export const resolveCagePoint = (offset: number): TilePoint => ({
   y: REWARD_CAGE_POINT.y,
 })
 
+export const NEXT_CARD_BELOW_SPACE = 176
+
 export const calculateScrollTarget = ({
+  bottomInset,
+  cardBottom,
   elementTop,
   scrollY,
   viewportHeight,
 }: {
+  bottomInset: number
+  cardBottom: number
   elementTop: number
   scrollY: number
   viewportHeight: number
 }): number | null => {
-  const target = Math.round(scrollY + elementTop - viewportHeight * SCROLL_ANCHOR_RATIO)
+  const tileTarget = scrollY + elementTop - viewportHeight * SCROLL_ANCHOR_RATIO
+  const cardTarget = scrollY + cardBottom - (viewportHeight - bottomInset)
+  const target = Math.round(Math.max(tileTarget, cardTarget))
   return target > scrollY ? target : null
 }
 ```
@@ -700,23 +714,19 @@ export function PathConnectors({
 
 ```tsx
 import { Lumi, type LumiPose } from "@/components/ui/Lumi"
-import { buildTileLeft, isBubbleOnLeft, type TilePoint } from "@/features/path/path-layout"
+import { buildTileLeft, type TilePoint } from "@/features/path/path-layout"
 
 export function PathLumi({
   offset,
   pose,
-  showsBubble,
   stand,
   top,
 }: {
   offset: number
   pose: LumiPose
-  showsBubble: boolean
   stand: TilePoint
   top: number
 }) {
-  const isLeft = isBubbleOnLeft(offset)
-
   return (
     <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: `calc(${buildTileLeft(offset)} + ${stand.x}px)`, top: top + stand.y }}>
       <span className="absolute top-0.5 -mt-[4.5px] -ml-5 h-[9px] w-10 rounded-full bg-lumi-shadow blur-[2.5px]" data-lumi-part="shadow" />
@@ -727,25 +737,69 @@ export function PathLumi({
           </div>
         </div>
       </div>
-      {showsBubble && (
-        <span
-          className={`absolute -top-11 -translate-y-1/2 rounded-[10px] bg-fg px-3 py-1.5 font-display text-[13px] leading-none font-black tracking-[0.06em] whitespace-nowrap text-on-select shadow-[0_3px_0_var(--color-bubble-lip)] after:absolute after:top-1/2 after:-mt-1.5 after:border-y-6 after:border-y-transparent motion-safe:animate-bob ${isLeft ? BUBBLE_LEFT_CLASS : BUBBLE_RIGHT_CLASS}`}
-          data-lumi-part="bubble"
-        >
-          スタート
-        </span>
-      )}
     </div>
   )
 }
 ```
 
-`BUBBLE_LEFT_CLASS`・`BUBBLE_RIGHT_CLASS` は部品の上に置く。`stand` はルミの足のずれ（`resolveLumiStand`。ふつうのマスは (0, -20)、報酬のマスは籠の内側の手前）。報酬のマスでも、吹き出しは籠と反対側（内側）に出る（`resolveCageSide` と `isBubbleOnLeft` の境目が同じ）。
+`stand` はルミの足のずれ（`resolveLumiStand`。ふつうのマスは (0, -20)、報酬のマスは籠の内側の手前）。「スタート」の吹き出しは置かない（次の 1 マスのカードに替えた）。
+
+### `apps/web/src/components/features/path/PathNextCard.tsx`（新規）
+
+マスの位置（`--tile-x`）・上端（`--tile-top`）・マスの幅の半分（`--tile-half`。ふつうのマス 39px、報酬のマス 48px）を `style` で渡し、置き場所は CSS で決める。`--tile-x` は `buildTileLeft` と同じ式を `50%` ではなく `50cqw` で書いたもの（`::before` の三角の中でも同じ値になるように。`%` は三角の中ではカードの幅になる）。任意値の中の数式の空白は Tailwind が補うが、効かなければ `_` で書く。
 
 ```tsx
-const BUBBLE_LEFT_CLASS = "right-10 after:-right-1.5 after:border-l-6 after:border-l-fg"
+import type { CSSProperties } from "react"
 
-const BUBBLE_RIGHT_CLASS = "left-10 after:-left-1.5 after:border-r-6 after:border-r-fg"
+import { ButtonLink } from "@/components/ui/Button"
+import type { HomePrimaryAction } from "@/features/home/home-state"
+import { buildTileX, isNextCardOnLeft } from "@/features/path/path-layout"
+
+const BASE_CLASS = [
+  "absolute z-20 rounded-card border border-line-strong bg-overlay p-3.5 shadow-float",
+  "[--card-w:min(100cqw-8px,300px)] [--card-left:clamp(4px,calc(var(--tile-x)-var(--card-w)/2),calc(100cqw-4px-var(--card-w)))]",
+  "left-(--card-left) top-[calc(var(--tile-top)+52px)] w-(--card-w)",
+  "before:absolute before:-top-1.5 before:left-[calc(var(--tile-x)-var(--card-left)-7px)] before:size-3.5 before:rotate-45 before:bg-overlay before:content-['']",
+  "@min-[624px]/board-column:top-[calc(var(--tile-top)-56px)] @min-[624px]/board-column:w-60 @min-[624px]/board-column:before:top-10",
+].join(" ")
+
+const SIDE_CLASS = {
+  left: "@min-[624px]/board-column:left-[calc(var(--tile-x)-var(--tile-half)-258px)] @min-[624px]/board-column:before:left-auto @min-[624px]/board-column:before:-right-1.5",
+  right: "@min-[624px]/board-column:left-[calc(var(--tile-x)+var(--tile-half)+18px)] @min-[624px]/board-column:before:-left-1.5",
+} as const
+
+export function PathNextCard({
+  action,
+  eyebrow,
+  isReward,
+  offset,
+  top,
+}: {
+  action: HomePrimaryAction
+  eyebrow: string
+  isReward: boolean
+  offset: number
+  top: number
+}) {
+  const side = isNextCardOnLeft(offset) ? "left" : "right"
+  const style = { "--tile-half": isReward ? "48px" : "39px", "--tile-top": `${top}px`, "--tile-x": buildTileX(offset) } as CSSProperties
+
+  return (
+    <section aria-labelledby="next-tile-heading" className={`${BASE_CLASS} ${SIDE_CLASS[side]}`} data-next-card-side={side} style={style}>
+      <p className="font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">{eyebrow}</p>
+      <h2 className="mt-1.5 text-base font-bold text-fg" id="next-tile-heading">{action.heading}</h2>
+      <p className="mt-0.5 mb-3 text-xs text-balance text-fg-muted [word-break:auto-phrase]">{action.caption}</p>
+      <ButtonLink isBlock href={action.href} size="lg">{action.label}</ButtonLink>
+    </section>
+  )
+}
+```
+
+`path-layout.ts` に `buildTileX` を足す（`buildTileLeft` の `50%` を `50cqw` にしたもの）。
+
+```ts
+export const buildTileX = (offset: number): string =>
+  `calc(50cqw + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
 ```
 
 ### `apps/web/src/components/features/path/FireflyCage.tsx`（新規）
@@ -836,16 +890,25 @@ export function PathUnitHeader({
 ```tsx
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { type CSSProperties, useEffect, useRef, useState } from "react"
 
 import { PathConnectors } from "@/components/features/path/PathConnectors"
 import { PathLumi } from "@/components/features/path/PathLumi"
+import { PathNextCard } from "@/components/features/path/PathNextCard"
 import { PathRewardCage } from "@/components/features/path/PathRewardCage"
 import { PathTile } from "@/components/features/path/PathTile"
 import { PathUnitHeader } from "@/components/features/path/PathUnitHeader"
 import { useElementWidth } from "@/components/features/path/use-element-width"
 import type { LumiPose } from "@/components/ui/Lumi"
-import { calculateScrollTarget, calculateTileTop, calculateTrackHeight, resolveLumiStand, resolveTileOffset } from "@/features/path/path-layout"
+import type { HomePrimaryAction } from "@/features/home/home-state"
+import {
+  calculateScrollTarget,
+  calculateTileTop,
+  calculateTrackHeight,
+  NEXT_CARD_BELOW_SPACE,
+  resolveLumiStand,
+  resolveTileOffset,
+} from "@/features/path/path-layout"
 import {
   buildTileAriaLabel,
   buildUnavailableTileHint,
@@ -857,14 +920,20 @@ import {
 
 const HINT_DURATION_MS = 2500
 
+const BOTTOM_TABS_INSET = 72
+
+const WIDE_MIN_WIDTH = 1024
+
 type PathBoardProps = {
   currentTileKey: string | null
   isCompleted: boolean
+  isResuming: boolean
   lumiPose: LumiPose
+  primaryAction: HomePrimaryAction
   units: LearningPathUnit[]
 }
 
-export function PathBoard({ currentTileKey, isCompleted, lumiPose, units }: PathBoardProps) {
+export function PathBoard({ currentTileKey, isCompleted, isResuming, lumiPose, primaryAction, units }: PathBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
   const boardWidth = useElementWidth(boardRef)
   const [hint, setHint] = useState<{ message: string, tileKey: string } | null>(null)
@@ -872,10 +941,13 @@ export function PathBoard({ currentTileKey, isCompleted, lumiPose, units }: Path
 
   useEffect(() => {
     if (lumiTileKey === null) return
-    const element = boardRef.current?.querySelector<HTMLElement>(`[data-tile-key="${lumiTileKey}"]`)
-    if (!element) return
+    const tile = boardRef.current?.querySelector<HTMLElement>(`[data-tile-key="${lumiTileKey}"]`)
+    const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]")
+    if (!tile) return
     const top = calculateScrollTarget({
-      elementTop: element.getBoundingClientRect().top,
+      bottomInset: window.innerWidth < WIDE_MIN_WIDTH ? BOTTOM_TABS_INSET : 16,
+      cardBottom: card?.getBoundingClientRect().bottom ?? tile.getBoundingClientRect().bottom,
+      elementTop: tile.getBoundingClientRect().top,
       scrollY: window.scrollY,
       viewportHeight: window.innerHeight,
     })
@@ -892,53 +964,69 @@ export function PathBoard({ currentTileKey, isCompleted, lumiPose, units }: Path
     <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px]">
       <h2 className="sr-only" id="path-heading">学習パス</h2>
       <div ref={boardRef} className="@container relative">
-        {units.map((unit, unitIndex) => (
-          <div key={unit.key} className="mt-10 first:mt-0">
-            <PathUnitHeader completedTileCount={unit.completed_tile_count} unit={unit} />
-            <div className="relative select-none" style={{ height: calculateTrackHeight(unit.tiles.length) }}>
-              {boardWidth !== null && <PathConnectors boardWidth={boardWidth} tiles={unit.tiles} unitIndex={unitIndex} />}
-              {unit.tiles.map((tile, tileIndex) => (
-                <PathTile
-                  key={tile.key}
-                  ariaLabel={buildTileAriaLabel({ tile, tileIndex, unitOrder: unit.order })}
-                  href={resolveTileHref(tile)}
-                  icon={resolveTileIcon({ isLastOfUnit: tileIndex === unit.tiles.length - 1, tile })}
-                  isReward={tileIndex === unit.tiles.length - 1}
-                  offset={resolveTileOffset(tileIndex, unitIndex)}
-                  state={tile.state}
-                  tileKey={tile.key}
-                  top={calculateTileTop(tileIndex)}
-                  onUnavailablePress={() => setHint({ message: buildUnavailableTileHint(tile), tileKey: tile.key })}
+        {units.map((unit, unitIndex) => {
+          const lastIndex = unit.tiles.length - 1
+          const hasCardOnLast = unit.tiles[lastIndex]?.key === lumiTileKey
+          return (
+            <div key={unit.key} className="mt-10 first:mt-0">
+              <PathUnitHeader completedTileCount={unit.completed_tile_count} unit={unit} />
+              <div
+                className={`relative select-none ${hasCardOnLast ? "@max-[623px]/board-column:mb-(--next-card-space)" : ""}`}
+                style={{ "--next-card-space": `${NEXT_CARD_BELOW_SPACE}px`, "height": calculateTrackHeight(unit.tiles.length) } as CSSProperties}
+              >
+                {boardWidth !== null && <PathConnectors boardWidth={boardWidth} tiles={unit.tiles} unitIndex={unitIndex} />}
+                {unit.tiles.map((tile, tileIndex) => (
+                  <PathTile
+                    key={tile.key}
+                    ariaLabel={buildTileAriaLabel({ tile, tileIndex, unitOrder: unit.order })}
+                    href={resolveTileHref(tile)}
+                    icon={resolveTileIcon({ isLastOfUnit: tileIndex === lastIndex, tile })}
+                    isReward={tileIndex === lastIndex}
+                    offset={resolveTileOffset(tileIndex, unitIndex)}
+                    state={tile.state}
+                    tileKey={tile.key}
+                    top={calculateTileTop(tileIndex)}
+                    onUnavailablePress={() => setHint({ message: buildUnavailableTileHint(tile), tileKey: tile.key })}
+                  />
+                ))}
+                {unit.tiles.map((tile, tileIndex) => tile.key === lumiTileKey && (
+                  <PathLumi
+                    key={tile.key}
+                    offset={resolveTileOffset(tileIndex, unitIndex)}
+                    pose={lumiPose}
+                    stand={resolveLumiStand({ isReward: tileIndex === lastIndex, offset: resolveTileOffset(tileIndex, unitIndex) })}
+                    top={calculateTileTop(tileIndex)}
+                  />
+                ))}
+                <PathRewardCage
+                  offset={resolveTileOffset(lastIndex, unitIndex)}
+                  state={unit.is_completed ? "opened" : "closed"}
+                  top={calculateTileTop(lastIndex)}
                 />
-              ))}
-              {unit.tiles.map((tile, tileIndex) => tile.key === lumiTileKey && (
-                <PathLumi
-                  key={tile.key}
-                  offset={resolveTileOffset(tileIndex, unitIndex)}
-                  pose={lumiPose}
-                  showsBubble={tile.key === currentTileKey}
-                  stand={resolveLumiStand({ isReward: tileIndex === unit.tiles.length - 1, offset: resolveTileOffset(tileIndex, unitIndex) })}
-                  top={calculateTileTop(tileIndex)}
-                />
-              ))}
-              <PathRewardCage
-                offset={resolveTileOffset(unit.tiles.length - 1, unitIndex)}
-                state={unit.is_completed ? "opened" : "closed"}
-                top={calculateTileTop(unit.tiles.length - 1)}
-              />
-              {unit.tiles.map((tile, tileIndex) => hint?.tileKey === tile.key && (
-                <p
-                  key={tile.key}
-                  className="absolute z-20 -translate-x-1/2 rounded-control bg-overlay px-3 py-2 text-xs whitespace-nowrap text-fg shadow-float"
-                  role="status"
-                  style={{ left: `calc(50% + ${resolveTileOffset(tileIndex, unitIndex)}px)`, top: calculateTileTop(tileIndex) + 52 }}
-                >
-                  {hint.message}
-                </p>
-              ))}
+                {unit.tiles.map((tile, tileIndex) => tile.key === lumiTileKey && (
+                  <PathNextCard
+                    key={tile.key}
+                    action={primaryAction}
+                    eyebrow={isResuming ? "挑戦中" : `${tileIndex + 1} / ${unit.tiles.length} マス目`}
+                    isReward={tileIndex === lastIndex}
+                    offset={resolveTileOffset(tileIndex, unitIndex)}
+                    top={calculateTileTop(tileIndex)}
+                  />
+                ))}
+                {unit.tiles.map((tile, tileIndex) => hint?.tileKey === tile.key && (
+                  <p
+                    key={tile.key}
+                    className="absolute z-30 -translate-x-1/2 rounded-control bg-overlay px-3 py-2 text-xs whitespace-nowrap text-fg shadow-float"
+                    role="status"
+                    style={{ left: `calc(50% + ${resolveTileOffset(tileIndex, unitIndex)}px)`, top: calculateTileTop(tileIndex) + 52 }}
+                  >
+                    {hint.message}
+                  </p>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
       {isCompleted && (
         <p className="mt-4 text-center text-sm text-fg-muted">次のユニットは文法の章ができたら出ます。</p>
@@ -948,22 +1036,28 @@ export function PathBoard({ currentTileKey, isCompleted, lumiPose, units }: Path
 }
 ```
 
-案内の横の位置は、マスの位置に近ければよいので振れ幅の縮小を掛けない（375px でもはみ出さないことは画面で確かめる。はみ出すときは `buildTileLeft` を使う）。
+案内の横の位置は、マスの位置に近ければよいので振れ幅の縮小を掛けない（375px でもはみ出さないことは画面で確かめる。はみ出すときは `buildTileLeft` を使う）。カードの下に未到達のマスがあり、押したときの案内はカードより上（`z-30`）に出す。
 
 ### `apps/web/src/components/features/path/PathBoardUnavailable.tsx`（新規）
 
 ```tsx
+import Link from "next/link"
+
 import { ButtonLink } from "@/components/ui/Button"
 import { Lumi } from "@/components/ui/Lumi"
 import { Panel } from "@/components/ui/Panel"
+import type { HomePrimaryAction } from "@/features/home/home-state"
 
-export function PathBoardUnavailable({ className = "" }: { className?: string }) {
+export function PathBoardUnavailable({ className = "", primaryAction }: { className?: string, primaryAction: HomePrimaryAction }) {
   return (
     <Panel className={`flex min-h-80 flex-col items-center justify-center gap-4 text-center ${className}`}>
       <Lumi pose="think" size={96} />
       <h2 className="text-base font-semibold text-fg">学習パスを読み込めませんでした</h2>
-      <p className="max-w-sm text-sm leading-relaxed text-fg-muted">時間をおいて開き直してください。今日のパネルのボタンから、おすすめの 1 問を解いて学習は続けられます。</p>
-      <ButtonLink href="/" variant="secondary">開き直す</ButtonLink>
+      <p className="max-w-sm text-sm leading-relaxed text-fg-muted">時間をおいて<Link className="font-medium text-fg underline decoration-line-strong underline-offset-4" href="/">開き直して</Link>ください。下のボタンから学習は続けられます。</p>
+      <div className="w-full max-w-xs">
+        <ButtonLink isBlock href={primaryAction.href} size="lg">{primaryAction.label}</ButtonLink>
+        <p className="mt-2 text-xs text-fg-muted">{primaryAction.caption}</p>
+      </div>
     </Panel>
   )
 }
@@ -971,17 +1065,19 @@ export function PathBoardUnavailable({ className = "" }: { className?: string })
 
 ### `apps/web/src/app/(with-nav)/(home)/page.tsx`
 
+#179（M1-7）の後の形に、パス・自分・次の 1 マスのカードを足したもの。主要ボタン（`primaryAction`）は今日のパネルではなくボード（カード）に渡す。挑戦中の取り方は、M2-5a（`GET /api/attempt/in-progress`）がマージ済みならそちらに替える。`resolveHomePrimaryAction` は #179 の `resumable` と、この step の `currentTile`・`isPathCompleted` の両方を受ける（挑戦中が先。D46 (2)。D50 (4) のとおり、着手時に上の `home-state.ts` の節も #179 に合わせる）。
+
 ```tsx
 import type { Metadata } from "next"
 
 import { TodayPanel } from "@/components/features/home/TodayPanel"
+import { hasStudiedToday } from "@/components/features/navigation/streak-status"
 import { PathBoard } from "@/components/features/path/PathBoard"
 import { PathBoardUnavailable } from "@/components/features/path/PathBoardUnavailable"
 import {
   determineHomeState,
   findResumableAttempt,
   getHourInTimeZone,
-  isStudiedToday,
   resolveHomePrimaryAction,
   RESUMABLE_SCAN_LIMIT,
   shouldLumiSleep,
@@ -1009,30 +1105,125 @@ export default async function HomePage() {
     getUser(),
   ]).catch(redirectIfSessionRejected)
 
-  const hasStudiedToday = isStudiedToday(stats.streak.recent_days)
+  const isTodayStudied = hasStudiedToday(stats.streak)
   const vocabularyDueCount = vocabularySummary?.due_count ?? null
-  const state = determineHomeState({ attemptCount: stats.totals.attempt_count, hasStudiedToday, vocabularyDueCount })
+  const state = determineHomeState({ attemptCount: stats.totals.attempt_count, hasStudiedToday: isTodayStudied, vocabularyDueCount })
+  const resumable = passagePage ? findResumableAttempt(passagePage.passages) : null
   const currentTile = path ? findCurrentTile(path.units, path.current_tile_key) : null
-  const lumiPose = shouldLumiSleep({ hasStudiedToday, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
+  const primaryAction = resolveHomePrimaryAction({ currentTile, isPathCompleted: path?.is_completed ?? false, resumable, state })
+  const lumiPose = shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
       <h1 className="sr-only">ホーム</h1>
       <TodayPanel
         className="lg:col-start-2 lg:row-start-1"
-        hasStudiedToday={hasStudiedToday}
-        primaryAction={resolveHomePrimaryAction({ currentTile, isPathCompleted: path?.is_completed ?? false, state })}
-        resumable={passagePage ? findResumableAttempt(passagePage.passages) : null}
+        hasStudiedToday={isTodayStudied}
         streakDays={stats.streak.current}
         vocabularyDueCount={vocabularyDueCount}
         weeklyGoal={summarizeWeeklyGoal(stats.goal)}
       />
-      <div className="lg:col-start-1 lg:row-start-1">
+      <div className="@container/board-column lg:col-start-1 lg:row-start-1">
         {path
-          ? <PathBoard currentTileKey={path.current_tile_key} isCompleted={path.is_completed} lumiPose={lumiPose} units={path.units} />
-          : <PathBoardUnavailable />}
+          ? (
+            <PathBoard
+              currentTileKey={path.current_tile_key}
+              isCompleted={path.is_completed}
+              isResuming={resumable !== null}
+              lumiPose={lumiPose}
+              primaryAction={primaryAction}
+              units={path.units}
+            />
+          )
+          : <PathBoardUnavailable primaryAction={primaryAction} />}
       </div>
     </main>
+  )
+}
+```
+
+### `apps/web/src/components/features/home/TodayPanel.tsx`
+
+#179 の部品から主要ボタン（`primaryAction`）を外し、見出しを「今日の記録」にする。行の見た目（`ROW_CLASS`・`ROW_LINK_CLASS`）は #179 のまま。1024px 以上は全部の行を出して `sticky`、1024px 未満は連続学習日数だけを出し、週の目標と今日の単語の復習を開閉にする（同じ行の部品を 2 か所で使い、見えない方は `display: none` で読み上げからも外れる）。
+
+```tsx
+import Link from "next/link"
+
+import { StreakIndicator } from "@/components/features/navigation/StreakIndicator"
+import { Panel } from "@/components/ui/Panel"
+import { ProgressBar } from "@/components/ui/ProgressBar"
+import type { WeeklyGoalSummary } from "@/features/home/home-state"
+import { defineClassNames } from "@/libs/class-names"
+
+const ROW_CLASS = defineClassNames("flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line py-1.5 text-sm")
+
+const ROW_LINK_CLASS = defineClassNames("-mr-2 inline-flex min-h-11 shrink-0 items-center rounded-md px-2 font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")
+
+type TodayPanelProps = {
+  className?: string
+  hasStudiedToday: boolean
+  streakDays: number
+  vocabularyDueCount: number | null
+  weeklyGoal: WeeklyGoalSummary | null
+}
+
+function TodayDetailRows({ vocabularyDueCount, weeklyGoal }: Pick<TodayPanelProps, "vocabularyDueCount" | "weeklyGoal">) {
+  return (
+    <>
+      <div className={ROW_CLASS}>
+        <dt className="text-fg-muted">週の目標</dt>
+        {weeklyGoal ? (
+          <dd className="ml-auto flex min-w-36 flex-1 items-center gap-3">
+            <ProgressBar className="flex-1" label="週の目標の進み" size="sm" value={weeklyGoal.progress / Math.max(weeklyGoal.target, 1)} />
+            <span className="shrink-0 text-fg tabular-nums">{weeklyGoal.progress} / {weeklyGoal.target} {weeklyGoal.unit}</span>
+          </dd>
+        ) : (
+          <dd className="ml-auto flex items-center gap-2">
+            <span className="text-fg-muted">まだありません</span>
+            <Link className={ROW_LINK_CLASS} href="/settings">目標を決める</Link>
+          </dd>
+        )}
+      </div>
+      {vocabularyDueCount !== null && (
+        <div className={ROW_CLASS}>
+          <dt className="text-fg-muted">今日の単語の復習</dt>
+          {vocabularyDueCount > 0 ? (
+            <dd className="ml-auto flex items-center gap-2">
+              <span className="text-fg tabular-nums">{vocabularyDueCount} 枚</span>
+              <Link className={ROW_LINK_CLASS} href="/vocabulary">復習する</Link>
+            </dd>
+          ) : (
+            <dd className="ml-auto text-fg-muted">ありません</dd>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+export function TodayPanel({ className = "", hasStudiedToday, streakDays, vocabularyDueCount, weeklyGoal }: TodayPanelProps) {
+  return (
+    <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 ${className}`}>
+      <h2 className="text-base font-bold text-fg" id="today-panel-heading">今日の記録</h2>
+      <dl className="mt-3">
+        <div className={ROW_CLASS}>
+          <dt className="text-fg-muted">連続学習日数</dt>
+          <dd className="ml-auto"><StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} /></dd>
+        </div>
+      </dl>
+      <dl className="hidden lg:block">
+        <TodayDetailRows vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} />
+      </dl>
+      <details className="group border-t border-line lg:hidden">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm text-fg-muted marker:content-none">
+          週の目標と単語の復習
+          <span aria-hidden className="transition-transform group-open:rotate-180">⌄</span>
+        </summary>
+        <dl>
+          <TodayDetailRows vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} />
+        </dl>
+      </details>
+    </Panel>
   )
 }
 ```
@@ -1104,7 +1295,7 @@ import {
   calculateSwing,
   calculateTilePoints,
   calculateTrackHeight,
-  isBubbleOnLeft,
+  isNextCardOnLeft,
   resolveCagePoint,
   resolveCageSide,
   resolveLumiStand,
@@ -1207,21 +1398,21 @@ describe("resolveLumiStand・resolveCagePoint", () => {
   })
 
   describe("境界値", () => {
-    it("籠の側の境目は吹き出しと同じ（ずれ 20px までは籠が左、吹き出しは右）", () => {
+    it("籠の側の境目はカードと同じ（ずれ 20px までは籠が左、カードは右）", () => {
       expect(resolveCageSide(20)).toBe("left")
-      expect(isBubbleOnLeft(20)).toBe(false)
+      expect(isNextCardOnLeft(20)).toBe(false)
       expect(resolveCageSide(21)).toBe("right")
-      expect(isBubbleOnLeft(21)).toBe(true)
+      expect(isNextCardOnLeft(21)).toBe(true)
     })
   })
 })
 
-describe("isBubbleOnLeft", () => {
+describe("isNextCardOnLeft", () => {
   describe("正常系", () => {
-    it("中央より 20px を超えて右のマスは吹き出しを左に出す", () => {
-      expect(isBubbleOnLeft(40)).toBe(true)
-      expect(isBubbleOnLeft(20)).toBe(false)
-      expect(isBubbleOnLeft(-104)).toBe(false)
+    it("中央より 20px を超えて右のマスはカードを左に出す", () => {
+      expect(isNextCardOnLeft(40)).toBe(true)
+      expect(isNextCardOnLeft(20)).toBe(false)
+      expect(isNextCardOnLeft(-104)).toBe(false)
     })
   })
 })
@@ -1229,13 +1420,17 @@ describe("isBubbleOnLeft", () => {
 describe("calculateScrollTarget", () => {
   describe("正常系", () => {
     it("マスが画面の上から 40% に来るスクロールの位置を返す", () => {
-      expect(calculateScrollTarget({ elementTop: 900, scrollY: 0, viewportHeight: 800 })).toBe(580)
+      expect(calculateScrollTarget({ bottomInset: 0, cardBottom: 1000, elementTop: 900, scrollY: 0, viewportHeight: 800 })).toBe(580)
+    })
+
+    it("40% に送ってもカードの下端が画面に入らないときは、カードが入るまで送る", () => {
+      expect(calculateScrollTarget({ bottomInset: 72, cardBottom: 1300, elementTop: 900, scrollY: 0, viewportHeight: 667 })).toBe(705)
     })
   })
 
   describe("異常系", () => {
-    it("すでに 40% より上に見えていれば動かさない", () => {
-      expect(calculateScrollTarget({ elementTop: 200, scrollY: 0, viewportHeight: 800 })).toBeNull()
+    it("マスもカードも見えていれば動かさない", () => {
+      expect(calculateScrollTarget({ bottomInset: 0, cardBottom: 420, elementTop: 200, scrollY: 0, viewportHeight: 800 })).toBeNull()
     })
   })
 })
@@ -1488,18 +1683,19 @@ WHERE u.email = 'alice@dev.local';
 
 | シナリオ | ユーザーとデータ | 手順 | 期待する結果 |
 | --- | --- | --- | --- |
-| 正常（0 マス） | bob、何もしない | `/` を開き、主要ボタンを押す | 最初のマスにルミと「スタート」。主要ボタン「始める」、補足「読解を 1 問（約 10 分）」。押すと `/passages/random` の開始確認 |
+| 正常（0 マス） | bob、何もしない | `/` を開き、主要ボタンを押す | 最初のマスにルミ、マスの右に次の 1 マスのカード（「1 / 5 マス目」「最初のマスから始めましょう」「読解を 1 問（約 10 分）」「始める」）。押すと `/passages/random` の開始確認 |
 | 正常（途中） | alice、2 マス | `/` を開き、現在地のマスを押す | 2 マスが黄緑、点線も 2 本黄緑。現在地（単語）にルミ。押すと `/vocabulary/session` |
 | 正常（完了したマス） | alice、2 マス | 完了した読解のマスを押す | 解いた問題の開始確認（問題が無いときは `/passages`） |
-| 境界（ユニットの最後） | alice、4 マス | `/` | 最後のマスが報酬のマス（96 × 80px）で、外側の奥に閉じた蛍籠、内側の手前にルミと「スタート」の吹き出し。ルミと籠が重ならず、375px でもボードの枠に収まる。帯のバーが 4 / 5 |
-| 境界（全部完了） | alice、5 マス | `/` | 全部が黄緑で、報酬のマスの籠は開いた形、右上に ✓。ルミは籠の内側の手前に立ち吹き出しが無い。「次のユニットは文法の章ができたら出ます」。主要ボタン「おすすめの 1 問を解く」 |
+| 境界（ユニットの最後） | alice、4 マス | `/` | 最後のマスが報酬のマス（96 × 80px）で、外側の奥に閉じた蛍籠、内側の手前にルミ、内側に次の 1 マスのカード（「5 / 5 マス目」）。ルミと籠が重ならず、375px でもボードの枠に収まる。帯のバーが 4 / 5 |
+| 境界（全部完了） | alice、5 マス | `/` | 全部が黄緑で、報酬のマスの籠は開いた形、右上に ✓。ルミは籠の内側の手前に立ち、同じマスのカードに「すべてのマスを終えました」「おすすめの 1 問を解く」。「次のユニットは文法の章ができたら出ます」 |
 | 未到達を押す | alice、2 マス | 未到達のマスを押す | マスの下に「『単語帳を 1 回』は前のマスを終えると開きます」が出て、2.5 秒で消える。画面は移らない |
 | キーボード | alice、2 マス | Tab でマスに移り、Enter | フォーカスの輪が見える。現在地で Enter を押すと開く。スクリーンリーダで「ユニット 1 マス 3 読解 現在地 約 10 分」 |
-| スクロール | alice、4 マス | 375×667 で `/` を開く | 現在地のマス（ルミと吹き出し）が画面の上から 40% あたりに見える。横スクロールが出ない |
+| スクロール | alice、4 マス | 375×667 で `/` を開く | 現在地のマス（ルミ）が画面の上から 40% あたりに見え、カード（主要ボタン）が下のタブの上まで全部見える。横スクロールが出ない |
+| 配置（D55 (1)） | alice、0・2・4 マスと挑戦中 | 1280×800・1024×768・375×667 で `/` を開く | 主要ボタンは 1 つで、現在地のマスの隣のカードにある。1280px はマスの内側の横、1024px と 375px はマスの下。開いた直後にマスとボタンがファーストビューに入る。カードがボードの列からはみ出さない。右の列（1280px）は「今日の記録」で、ボードを送っても見えている |
 | 夜 | alice、05 の状態 | `/` | 現在地のルミが眠っている。学んだ後に開くと待機に戻る |
 | 読み込み中 | alice、`DEV_API_DELAY_MS=2000` | `/` | 帯とマスの骨組みが出て、読み込み後にずれない（CLS 0.1 以下） |
-| エラー | alice、`pathApi.get` を throw | `/` | ボードの場所に「学習パスを読み込めませんでした」「開き直す」。今日のパネルは出て、主要ボタンは「続きから」（おすすめの 1 問） |
-| reduced motion | alice | OS の「視差効果を減らす」をオン | 現在地の輪が脈打たず、ルミと吹き出しが揺れない（画面録画） |
+| エラー | alice、`pathApi.get` を throw | `/` | ボードの場所に「学習パスを読み込めませんでした」と「開き直して」の文字のリンク、同じカードに主要ボタン（おすすめの 1 問）。今日のパネル（今日の記録）は出る |
+| reduced motion | alice | OS の「視差効果を減らす」をオン | 現在地の輪が脈打たず、ルミが揺れない（画面録画） |
 
 データの戻し方：`DELETE FROM learning_path_completions WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local');`（M2 の前の状態に戻る）。タイムゾーンは設定で元に戻す。昨日に動かした記録は M1-7 の D3 のとおり戻す。
 
@@ -1507,8 +1703,8 @@ WHERE u.email = 'alice@dev.local';
 
 | 観点 | 参考 | この step での判定の目安 |
 | --- | --- | --- |
-| ★ 開いた瞬間に「次にやること」が 1 つに決まっている | Duolingo の学習パス、TryHackMe のダッシュボード | 主要ボタンと現在地のマスの吹き出しが同じ行き先 |
-| ★ 現在地がスクロールせずに見える | 同上 | 開いたときに現在地へスクロールする（自分でスクロールしなくてよい） |
+| ★ 開いた瞬間に「次にやること」が 1 つに決まっている | Duolingo の学習パス、TryHackMe のダッシュボード | 主要ボタンは現在地のマスの隣のカードの 1 つだけ（Duolingo の現在地のノードの吹き出しの「始める」と同じ置き方） |
+| ★ 現在地がスクロールせずに見える | 同上 | 開いたときに現在地へスクロールする（自分でスクロールしなくてよい）。カードも一緒に見える |
 | ★ マスの完了が演出で分かる | 同上 | 「該当なし（M2-6）」 |
 | 連続日数と XP が常に見える | Duolingo | ナビ（M1-5・M2-4） |
 | 鍵のマスで止まらない | TryHackMe | 「該当なし（M5-4）」 |
@@ -1521,6 +1717,7 @@ WHERE u.email = 'alice@dev.local';
 | 0 マス・途中・ユニットの最後・全部完了の 4 つの状態の画面（SQL で作る） | スクリーンショット 01〜04 |
 | 375px でボードが横にはみ出さず、現在地が最初から見える位置にスクロールしている | スクリーンショットと D3 の「スクロール」。DOM の実測（`document.documentElement.scrollWidth <= innerWidth`） |
 | マスをキーボードで選んで開ける。各マスに読み上げ用のラベル | D3 の「キーボード」 |
+| 主要ボタンが現在地のマスの隣のカードにあり、1280×800・1024×768・375×667 の開いた直後のファーストビューに、マスと一緒に入る（D55 (1)・C1） | D3 の「配置」のスクリーンショット（0・2・4 マスと挑戦中） |
 | Duolingo の学習パスとの比較表 | 上の表を PR に載せる |
 | ★ 表示の計算の純関数（並べ方・ラベル・行き先・主要ボタン・夜）の全部の分岐にテストがある（E6） | `path-layout.test.ts`・`path-labels.test.ts`・`home-state.test.ts` |
 | ★ 読み込み中とエラーの状態がある（B4）。読み込みでずれない（C10） | スクリーンショット 06・07 と Lighthouse の CLS |
@@ -1530,7 +1727,7 @@ WHERE u.email = 'alice@dev.local';
 
 ## 次の step での利用
 
-- **step6（M2-6 ジャンプ）**: `PathBoard` に `pendingCelebrationTileKeys` を足し、演出待ちのマスを「まだ」に巻き戻して描いてから順に進める。`PathTile` に塗りの層（`data-tile-part="light"`）、`PathConnectors` に光る点線の層、`PathLumi` の入れ子の箱（`data-lumi-part`）を動かし、`PathUnitHeader` の `completedTileCount` を演出に合わせて変える。`PathLumi` のいちばん内側の箱にスプライトシートの枠を足し、`FireflyCage` に開く動き（`opening`）を足す。跳ぶ距離はマスの `data-lumi-stand-x`・`data-lumi-stand-y` から測る
+- **step6（M2-6 ジャンプ）**: `PathBoard` に `pendingCelebrationTileKeys` を足し、演出待ちのマスを「まだ」に巻き戻して描いてから順に進める。`PathTile` に塗りの層（`data-tile-part="light"`）、`PathConnectors` に光る点線の層、`PathLumi` の入れ子の箱（`data-lumi-part`）を動かし、`PathUnitHeader` の `completedTileCount` を演出に合わせて変える。`PathNextCard` を踏み切り（160ms）で 120ms かけて消し、着地の後（960ms）に着いたマスの横に出す（`learning-path-motion.md` の「時間の流れ」）。`PathLumi` のいちばん内側の箱にスプライトシートの枠を足し、`FireflyCage` に開く動き（`opening`）を足す。跳ぶ距離はマスの `data-lumi-stand-x`・`data-lumi-stand-y` から測る
 - **step7（M2-7 結果）**: 「ボードに戻る」は `/` へ。ここでボードが演出待ちのマスを受け取る
 - **step10（M2-10）**: 今日のパネルに救済の残りと知らせを足す（ボードは触らない）
 - **M3-3（文法の章の一覧）**: ナビに「文法」を足すときは、この step で `NAV_ICON_PATHS` に足した `grammar` を使う（`d` を足し直さない）
