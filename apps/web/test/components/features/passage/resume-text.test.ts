@@ -13,10 +13,8 @@ describe("describeRemaining", () => {
       expect(describeRemaining(252)).toEqual({ label: "残り", value: "4:12" })
       expect(buildRemainingText(252)).toBe("残り 4:12")
     })
-  })
 
-  describe("境界値", () => {
-    it("ちょうど 0 秒は残り 0:00", () => {
+    it("ちょうど 0 秒は残り 0:00（境界値）", () => {
       expect(describeRemaining(0)).toEqual({ label: "残り", value: "0:00" })
     })
 
@@ -33,15 +31,13 @@ describe("summarizeExpiry", () => {
       expect(summarizeExpiry(22 * HOUR_MS + 1)).toEqual({ hours: 23, isSoon: false })
       expect(buildExpiryText(22 * HOUR_MS + 1)).toBe("あと 23 時間で期限切れになります。")
     })
-  })
 
-  describe("境界値", () => {
-    it("1 時間未満は「1 時間以内」で、期限が近い", () => {
+    it("1 時間未満は「1 時間以内」で、期限が近い（境界値）", () => {
       expect(summarizeExpiry(HOUR_MS - 1)).toEqual({ isSoon: true })
       expect(buildExpiryText(HOUR_MS - 1)).toBe("あと 1 時間以内に期限切れになります。")
     })
 
-    it("ちょうど 1 時間は 1 時間（期限が近い扱いにしない）", () => {
+    it("ちょうど 1 時間は 1 時間（期限が近い扱いにしない。境界値）", () => {
       expect(summarizeExpiry(HOUR_MS)).toEqual({ hours: 1, isSoon: false })
     })
   })

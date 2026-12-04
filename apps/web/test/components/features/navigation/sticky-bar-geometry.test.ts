@@ -11,10 +11,8 @@ describe("isStuckToBottom", () => {
     it("本来の位置にあれば張り付いていない", () => {
       expect(isStuckToBottom({ barBottom: 553, isSticky: true, naturalBottom: 553 })).toBe(false)
     })
-  })
 
-  describe("境界値", () => {
-    it("ずれがちょうど 1px なら張り付いていない（小数の丸めのずれ）", () => {
+    it("ずれがちょうど 1px なら張り付いていない（小数の丸めのずれ。境界値）", () => {
       expect(isStuckToBottom({ barBottom: 553, isSticky: true, naturalBottom: 554 })).toBe(false)
     })
   })
@@ -35,10 +33,8 @@ describe("calculateFocusScroll", () => {
     it("線の裏に入っていれば、要素の下端が線の 8px 上に来るまで送る", () => {
       expect(calculateFocusScroll({ coverTop: 300, targetBottom: 340 })).toBe(48)
     })
-  })
 
-  describe("境界値", () => {
-    it("小数は切り上げる（1px 足りずに線に触れないように）", () => {
+    it("小数は切り上げる（1px 足りずに線に触れないように。境界値）", () => {
       expect(calculateFocusScroll({ coverTop: 300, targetBottom: 292.2 })).toBe(1)
     })
   })
@@ -53,19 +49,17 @@ describe("resolveCoverTop", () => {
     it("低い画面で区画が張り付く位置より下に押されていても、張り付く位置での上端（送った後に区画が上がる分を見込む）", () => {
       expect(resolveCoverTop({ barBottom: 330, barHeight: 73, barTop: 257, tabTop: 323 })).toBe(250)
     })
-  })
 
-  describe("境界値", () => {
-    it("区画の下端が下のタブの上端から 1px 上でも、重なっているとみなす（小数の丸めのずれ）", () => {
+    it("区画の下端が下のタブの上端から 1px 上でも、重なっているとみなす（小数の丸めのずれ。境界値）", () => {
       expect(resolveCoverTop({ barBottom: 609, barHeight: 73, barTop: 536, tabTop: 610 })).toBe(537)
-    })
-
-    it("区画の下端が下のタブの上端から 2px 以上上なら、下のタブの上端", () => {
-      expect(resolveCoverTop({ barBottom: 608, barHeight: 73, barTop: 535, tabTop: 610 })).toBe(610)
     })
   })
 
   describe("異常系", () => {
+    it("区画の下端が下のタブの上端から 2px 以上上なら、下のタブの上端（境界値）", () => {
+      expect(resolveCoverTop({ barBottom: 608, barHeight: 73, barTop: 535, tabTop: 610 })).toBe(610)
+    })
+
     it("区画が本来の位置で画面の中にあれば（一番下までスクロールした）、下のタブの上端", () => {
       expect(resolveCoverTop({ barBottom: 473, barHeight: 73, barTop: 400, tabTop: 610 })).toBe(610)
     })
