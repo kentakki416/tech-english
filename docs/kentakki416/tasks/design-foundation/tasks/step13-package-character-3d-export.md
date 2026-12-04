@@ -1685,6 +1685,23 @@ describe("書き出しの道具の境界", () => {
 })
 ```
 
+### `turbo.json`
+
+`@repo/character-3d#test` の inputs に、package の外で test が読むファイル（web の `package.json` と書き出したファイル）を足す。足さないと、package を変えずに web に `three` を足したときや、書き出したファイルだけを手で変えたときに、手元の `pnpm test` が turbo のキャッシュを返して `package-boundary.test.ts`・`exported-files.test.ts` を流さない（CI の `test:ci` はキャッシュしないので流れる）。`@repo/data-warehouse#test` と同じ形。
+
+```json
+"@repo/character-3d#test": {
+  "dependsOn": [
+    "^build"
+  ],
+  "inputs": [
+    "$TURBO_DEFAULT$",
+    "$TURBO_ROOT$/apps/web/package.json",
+    "$TURBO_ROOT$/apps/web/public/characters/lumi/**"
+  ]
+},
+```
+
 ### `CLAUDE.md`（ルート）
 
 「Packages」の一覧に 1 行足す（新しい package を一覧に載せ、アプリから読まないことと書き出しを手で流すことを、ここを読む人に伝える）。
