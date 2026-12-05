@@ -1,4 +1,5 @@
 import type {
+  GRAMMAR_ACTIVITY_KINDS,
   GRAMMAR_CONTENT_STATUSES,
   GRAMMAR_EXAMPLE_SOURCES,
   GRAMMAR_EXERCISE_TYPES,
@@ -8,6 +9,8 @@ import type {
   GRAMMAR_NOTE_TONES,
   GRAMMAR_SECTION_KINDS,
 } from "../const/grammar"
+
+export type GrammarActivityKind = (typeof GRAMMAR_ACTIVITY_KINDS)[number]
 
 export type GrammarContentStatus = (typeof GRAMMAR_CONTENT_STATUSES)[number]
 
@@ -24,3 +27,43 @@ export type GrammarLevel = (typeof GRAMMAR_LEVELS)[number]
 export type GrammarNoteTone = (typeof GRAMMAR_NOTE_TONES)[number]
 
 export type GrammarSectionKind = (typeof GRAMMAR_SECTION_KINDS)[number]
+
+export type GrammarAnswer =
+  | { choiceIndex: number; type: "choice" }
+  | { text: string; type: "fill_blank" }
+  | { tokens: string[]; type: "reorder" }
+
+/**
+ * @repo/grammar-content の設問（answer・answers・accepted を持つ）に構造で合う。domain は package に依存しないので、採点に要る項目だけを持つ
+ */
+export type GradableGrammarExercise =
+  | { answer: number; choices: readonly string[]; type: "choice" }
+  | { accepted: readonly string[]; type: "fill_blank" }
+  | { answers: readonly (readonly string[])[]; tokens: readonly string[]; type: "reorder" }
+
+export type GrammarGradeResult =
+  | { isCorrect: boolean; kind: "graded" }
+  | { kind: "invalid"; reason: "choice_out_of_range" | "not_permutation" | "type_mismatch" }
+
+export type GrammarAnswerRecord = {
+  exerciseKey: string
+  isCorrect: boolean
+}
+
+export type GrammarSectionCompletion = {
+  canComplete: boolean
+  firstCorrectCount: number
+  retryExerciseKeys: string[]
+  unansweredExerciseKeys: string[]
+}
+
+export type GrammarTestAnswerItem = {
+  answer: GrammarAnswer
+  exerciseKey: string
+  isCorrect: boolean
+}
+
+/**
+ * grammar_activities テーブルの answer カラムの中身。答えは 1 問の答え、章末テストの採点は設問ごとの答えの並び
+ */
+export type GrammarActivityAnswerValue = GrammarAnswer | { items: GrammarTestAnswerItem[] }

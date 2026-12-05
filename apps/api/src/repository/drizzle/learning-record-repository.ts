@@ -7,22 +7,28 @@ import {
   desc,
   DrizzleClient,
   eq,
+  grammarActivities,
+  grammarSectionProgress,
   gte,
+  inArray,
+  isNotNull,
   learningPathCompletions,
   lt,
   lte,
+  notLike,
   passages,
   questions,
   readingAttempts,
   sql,
   vocabularyReviews,
 } from "@repo/db"
-import type { PathCompletion } from "@repo/domain"
+import { GRAMMAR_TEST_SECTION_NAME, type PathCompletion } from "@repo/domain"
 
 import type {
   AccuracyCount,
   DailyStudySummary,
   FindSubmittedAttemptsOptions,
+  GrammarActivityFacts,
   LearningRecordRepository,
   QuestionTypeAccuracyCount,
   ReadingSubmissionFacts,
@@ -48,6 +54,28 @@ const buildReviewCondition = (userId: number) => eq(vocabularyReviews.userId, us
  * 単語帳でカードを見ていた秒数の合計（行が無ければ 0）
  */
 const sumReviewSeconds = sql<number>`coalesce(sum(${vocabularyReviews.activeSeconds}), 0)`.mapWith(Number)
+
+/**
+ * 文法の活動の時間の合計（行が無ければ 0）
+ */
+const sumGrammarSeconds = sql<number>`coalesce(sum(${grammarActivities.activeSeconds}), 0)`.mapWith(Number)
+
+/**
+ * 章末テストの行（{章のキー}.test）を外す条件。節の名前に test は使えない（教材の検査が止める）
+ */
+const excludeGrammarTestKey = (column: typeof grammarSectionProgress.sectionKey) => notLike(column, `%.${GRAMMAR_TEST_SECTION_NAME}`)
+
+/**
+ * 完了した節だけに絞る条件。range は完了した日（completed_study_date）の文字列で比べる（completed_at を SQL でタイムゾーンの日付にしない）
+ */
+const buildCompletedGrammarSectionCondition = (userId: number, range?: { from: string; to: string }) =>
+  and(
+    eq(grammarSectionProgress.userId, userId),
+    isNotNull(grammarSectionProgress.completedAt),
+    excludeGrammarTestKey(grammarSectionProgress.sectionKey),
+    range ? gte(grammarSectionProgress.completedStudyDate, range.from) : undefined,
+    range ? lte(grammarSectionProgress.completedStudyDate, range.to) : undefined,
+  )
 
 /**
  * 列の合計。pg の sum は bigint（文字列）で返り、行が無ければ NULL なので、0 に寄せて数値にする
@@ -99,7 +127,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     const ranked = buildRankedSubmissions(reader, userId)
     const isFirst = sql`${ranked.submissionRank} = 1`
     const isRepeat = sql`${ranked.submissionRank} > 1`
-    const [[submissions], [reviews]] = await Promise.all([
+    const [[submissions], [reviews], [grammarSections]] = await Promise.all([
       reader
         .with(ranked)
         .select({
@@ -120,12 +148,53 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
             range ? lte(vocabularyReviews.studyDate, range.to) : undefined,
           ),
         ),
+      reader
+        .select({
+          completedCount: count(),
+          firstCorrectCount: sql<number>`coalesce(sum(${grammarSectionProgress.correctCount}), 0)`.mapWith(Number),
+        })
+        .from(grammarSectionProgress)
+        .where(buildCompletedGrammarSectionCondition(userId, range)),
     ])
     return {
+      grammarSections: { completedCount: grammarSections.completedCount, firstCorrectCount: grammarSections.firstCorrectCount },
       readingFirstSubmissions: { correctCount: submissions.firstCorrectCount, submissionCount: submissions.firstSubmissionCount },
       readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
       vocabularyReviewCount: reviews.reviewCount,
     }
+  }
+
+  /**
+   * 結ぶ条件に user_id と section_key を入れ、一意の索引（grammar_section_progress_user_id_section_key_key）で 1 行を引く
+   * （completed_activity_id だけで結ぶと索引が無く全件を読む）。
+   * 章末テストの行は外す（その correct_count は最高点で、節の 1 回目の正解の数と意味が違う）
+   */
+  public async findGrammarActivityFacts(
+    userId: number,
+    clientActivityId: string,
+    options?: ReadOptions,
+  ): Promise<GrammarActivityFacts | null> {
+    const [row] = await this._resolveReader(options)
+      .select({
+        activityId: grammarActivities.id,
+        completedCorrectCount: grammarSectionProgress.correctCount,
+        kind: grammarActivities.kind,
+        sectionKey: grammarActivities.sectionKey,
+        studyDate: grammarActivities.studyDate,
+        createdAt: grammarActivities.createdAt,
+      })
+      .from(grammarActivities)
+      .leftJoin(
+        grammarSectionProgress,
+        and(
+          eq(grammarSectionProgress.userId, grammarActivities.userId),
+          eq(grammarSectionProgress.sectionKey, grammarActivities.sectionKey),
+          eq(grammarSectionProgress.completedActivityId, grammarActivities.id),
+          excludeGrammarTestKey(grammarSectionProgress.sectionKey),
+        ),
+      )
+      .where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.clientActivityId, clientActivityId)))
+    return row ?? null
   }
 
   public async findPathCompletions(userId: number): Promise<PathCompletion[]> {
@@ -153,11 +222,11 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   }
 
   /**
-   * 挑戦と単語帳の学習した日を別々に引き、和集合を日付の昇順にする
+   * 挑戦・単語帳・文法の学習した日を別々に引き、和集合を日付の昇順にする
    */
   public async findStudyDates(userId: number, options?: ReadOptions): Promise<string[]> {
     const reader = this._resolveReader(options)
-    const [attemptRows, reviewRows] = await Promise.all([
+    const [attemptRows, reviewRows, grammarRows] = await Promise.all([
       reader
         .selectDistinct({ studyDate: readingAttempts.studyDate })
         .from(readingAttempts)
@@ -166,10 +235,15 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
         .selectDistinct({ studyDate: vocabularyReviews.studyDate })
         .from(vocabularyReviews)
         .where(buildReviewCondition(userId)),
+      reader
+        .selectDistinct({ studyDate: grammarActivities.studyDate })
+        .from(grammarActivities)
+        .where(eq(grammarActivities.userId, userId)),
     ])
     const dates = new Set([
       ...attemptRows.flatMap((row) => (row.studyDate === null ? [] : [row.studyDate])),
       ...reviewRows.map((row) => row.studyDate),
+      ...grammarRows.map((row) => row.studyDate),
     ])
     return [...dates].sort()
   }
@@ -232,7 +306,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     options?: ReadOptions,
   ): Promise<boolean> {
     const reader = this._resolveReader(options)
-    const [attempts, reviews] = await Promise.all([
+    const [attempts, reviews, grammarActivityRows] = await Promise.all([
       reader
         .select({ id: readingAttempts.id })
         .from(readingAttempts)
@@ -255,8 +329,23 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
           ),
         )
         .limit(1),
+      /**
+       * 文法の答えは比べない。答えの返事には報酬を出さないので、答えをその日の最初にすると、節の完了の画面で連続日数の知らせが出なくなる
+       */
+      reader
+        .select({ id: grammarActivities.id })
+        .from(grammarActivities)
+        .where(
+          and(
+            eq(grammarActivities.userId, userId),
+            eq(grammarActivities.studyDate, at.studyDate),
+            inArray(grammarActivities.kind, ["complete", "test"]),
+            lt(grammarActivities.createdAt, at.before),
+          ),
+        )
+        .limit(1),
     ])
-    return attempts.length > 0 || reviews.length > 0
+    return attempts.length > 0 || reviews.length > 0 || grammarActivityRows.length > 0
   }
 
   public async summarizeAccuracyByQuestionType(userId: number): Promise<QuestionTypeAccuracyCount[]> {
@@ -275,10 +364,10 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   }
 
   /**
-   * 挑戦と単語帳を別々に日ごとに集計し、日付で合わせる（1 本の UNION ALL にすると、両方の列を NULL で埋め合わせる形になり読みにくいため）
+   * 挑戦・単語帳・文法を別々に日ごとに集計し、日付で合わせる（1 本の UNION ALL にすると、全部の列を NULL で埋め合わせる形になり読みにくいため）
    */
   public async summarizeByDate(userId: number, range: { from: string; to: string }): Promise<DailyStudySummary[]> {
-    const [attemptRows, reviewRows] = await Promise.all([
+    const [attemptRows, reviewRows, grammarRows] = await Promise.all([
       this._db
         .select({
           attemptCount: count(),
@@ -312,6 +401,17 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
           ),
         )
         .groupBy(vocabularyReviews.studyDate),
+      this._db
+        .select({ date: grammarActivities.studyDate, studySeconds: sumGrammarSeconds })
+        .from(grammarActivities)
+        .where(
+          and(
+            eq(grammarActivities.userId, userId),
+            gte(grammarActivities.studyDate, range.from),
+            lte(grammarActivities.studyDate, range.to),
+          ),
+        )
+        .groupBy(grammarActivities.studyDate),
     ])
 
     const byDate = new Map<string, DailyStudySummary>()
@@ -334,6 +434,9 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       day.cardCount = row.cardCount
       day.rememberedCount = row.rememberedCount
       day.studySeconds += row.studySeconds
+    }
+    for (const row of grammarRows) {
+      findOrCreate(row.date).studySeconds += row.studySeconds
     }
     return [...byDate.values()].sort((left, right) => left.date.localeCompare(right.date))
   }
@@ -358,7 +461,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   }
 
   public async summarizeTotals(userId: number): Promise<StudyTotals> {
-    const [[row], [review]] = await Promise.all([
+    const [[row], [review], [grammar]] = await Promise.all([
       this._db
         .select({
           attemptCount: count(),
@@ -370,8 +473,9 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
         .from(readingAttempts)
         .where(buildSubmittedCondition(userId)),
       this._db.select({ studySeconds: sumReviewSeconds }).from(vocabularyReviews).where(buildReviewCondition(userId)),
+      this._db.select({ studySeconds: sumGrammarSeconds }).from(grammarActivities).where(eq(grammarActivities.userId, userId)),
     ])
-    return { ...row, studySeconds: row.studySeconds + review.studySeconds }
+    return { ...row, studySeconds: row.studySeconds + review.studySeconds + grammar.studySeconds }
   }
 
   private _resolveReader(options?: ReadOptions): DrizzleClient["$primary"] {

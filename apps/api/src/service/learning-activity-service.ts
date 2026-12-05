@@ -1,4 +1,5 @@
 import {
+  calculateGrammarSectionXp,
   calculateReadingAttemptXp,
   calculateStreak,
   calculateVocabularyReviewXp,
@@ -11,10 +12,11 @@ import { formatDateInTimeZone } from "../lib/time-zone"
 import type { LearningRecordRepository, ReadOptions, UserRepository } from "../repository"
 
 /**
- * 単語帳の答えは client_review_id で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）
+ * 単語帳の答えと文法の節の完了はクライアントが作る ID で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）
  */
 export type LearningActivity =
   | { attemptId: number; kind: "reading_submission" }
+  | { clientActivityId: string; kind: "grammar_section_completion" }
   | { clientReviewId: string; kind: "vocabulary_review" }
 
 export type CompletedTileView = {
@@ -46,11 +48,33 @@ type ActivityOccurrence = {
  */
 const PRIMARY_READ: ReadOptions = { fromPrimary: true }
 
+/**
+ * XP はこの活動が節を完了させたときだけ（完了済みの節をもう一度完了した活動は 0）
+ */
+const findGrammarActivityOccurrence = async (
+  userId: number,
+  clientActivityId: string,
+  repo: LearningActivityRewardsRepo,
+): Promise<ActivityOccurrence | null> => {
+  const facts = await repo.learningRecordRepository.findGrammarActivityFacts(userId, clientActivityId, PRIMARY_READ)
+  if (!facts) return null
+  return {
+    occurredAt: facts.createdAt,
+    studyDate: facts.studyDate,
+    xp: facts.completedCorrectCount === null
+      ? createEmptyXpAward()
+      : calculateGrammarSectionXp({ firstCorrectCount: facts.completedCorrectCount }),
+  }
+}
+
 const findActivityOccurrence = async (
   userId: number,
   activity: LearningActivity,
   repo: LearningActivityRewardsRepo,
 ): Promise<ActivityOccurrence | null> => {
+  if (activity.kind === "grammar_section_completion") {
+    return findGrammarActivityOccurrence(userId, activity.clientActivityId, repo)
+  }
   if (activity.kind === "reading_submission") {
     const facts = await repo.learningRecordRepository.findReadingSubmissionFacts(userId, activity.attemptId, PRIMARY_READ)
     if (!facts) return null
@@ -64,7 +88,7 @@ const findActivityOccurrence = async (
 /**
  * XP は保存せず記録から求めるので、同じ活動について何度呼んでも同じ値を返す。
  * 連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる。
- * 読解の提出と単語帳の答えは学習パスのマスを埋めないので、path.completedTiles はいつも空
+ * 読解の提出・単語帳の答え・文法の活動は学習パスのマスを埋めないので、path.completedTiles はいつも空
  */
 export const getLearningActivityRewards = async (
   userId: number,
@@ -81,6 +105,7 @@ export const getLearningActivityRewards = async (
     repo.learningRecordRepository.findStudyDates(userId, PRIMARY_READ),
   ])
   if (!occurrence && activity.kind === "reading_submission") return err(notFoundError("Submitted attempt not found"))
+  if (!occurrence && activity.kind === "grammar_section_completion") return err(notFoundError("Grammar activity not found"))
 
   const streak = calculateStreak(studyDates, today)
   if (!occurrence) {
