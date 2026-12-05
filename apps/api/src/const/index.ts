@@ -9,6 +9,7 @@ export const PUBLIC_PATHS: readonly string[] = [
   "/api/auth/github",
   "/api/auth/google",
   "/api/auth/refresh",
+  "/api/grammar",
   "/api/health",
   "/api/memo",
   ...DEV_ONLY_PUBLIC_PATHS,
