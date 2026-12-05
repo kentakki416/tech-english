@@ -40,7 +40,7 @@ export function Lumi({
   return (
     <picture className="contents">
       {/**
-        * 動く版は SVG の中の CSS で動き、img で読むと SVG の中の prefers-reduced-motion が効かないので、動きを減らす設定では静止画に替える。
+        * 動く版は SVG の中の CSS で動く。img で読んだ SVG の中の prefers-reduced-motion はブラウザやテストの道具によって効かないことがあるので、動きを減らす設定では静止画に替えて確かに止める。
         * source は既定で display: block なので、picture が contents だと親の flex の子になって gap を 1 つ増やす。hidden で外す
         */}
       <source className="hidden" media={REDUCED_MOTION_MEDIA} srcSet={buildLumiStillSrc(pose)} />
