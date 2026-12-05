@@ -1,4 +1,5 @@
 import { getUserStats } from "../../../src/service/learning-record-service"
+import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 
 import {
   buildSubmittedAttempt,
@@ -15,7 +16,7 @@ const setup = () => {
   const userGoalRepository = createMockUserGoalRepository()
   const userRepository = createMockUserRepository()
   userRepository.findById.mockResolvedValue(USER)
-  return { learningRecordRepository, userGoalRepository, userRepository }
+  return { grammarContentRepository: createMockGrammarContentRepository(), learningRecordRepository, userGoalRepository, userRepository }
 }
 
 /**
@@ -250,17 +251,22 @@ describe("getUserStats", () => {
       expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id, { from: "2026-10-05", to: "2026-10-11" })
     })
 
-    it("埋まったマスの記録があっても、文法のユニットが無い間はユニットの完了の XP を足さない", async () => {
+    it.each([
+      ["今週の月曜 00:00（Asia/Tokyo）に終わったユニットは今週にも数える", "2026-10-04T15:00:00.000Z", 20],
+      ["先週の日曜 23:59:59.999（Asia/Tokyo）に終わったユニットは累計だけに数える", "2026-10-04T14:59:59.999Z", 0],
+    ])("カタログから組んだ文法のユニットを終えたら XP に 20 を足す（週の境目）: %s", async (_label, lastCompletedAt, thisWeek) => {
       const repo = setup()
       repo.learningRecordRepository.findPathCompletions.mockResolvedValue([
-        { completedAt: new Date("2026-10-06T03:00:00.000Z"), tileKey: "passive-voice.basics" },
-        { completedAt: new Date("2026-10-06T04:00:00.000Z"), tileKey: "passive-voice.test" },
+        { completedAt: new Date("2026-10-01T03:00:00.000Z"), tileKey: "alpha.one" },
+        { completedAt: new Date("2026-10-02T03:00:00.000Z"), tileKey: "alpha.two" },
+        { completedAt: new Date(lastCompletedAt), tileKey: "alpha.test" },
       ])
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
 
-      expect(result.ok && result.value.xp).toEqual({ thisWeek: 0, total: 0 })
+      expect(result.ok && result.value.xp).toEqual({ thisWeek, total: 20 })
       expect(repo.learningRecordRepository.findPathCompletions).toHaveBeenCalledWith(USER.id)
+      expect(repo.grammarContentRepository.getCatalog).toHaveBeenCalledTimes(1)
     })
 
     it("単語帳だけの日（挑戦 0・カード 12 枚）は、passages の進捗に数えず、minutes の進捗には秒を含める", async () => {
@@ -367,6 +373,33 @@ describe("getUserStats", () => {
   })
 
   describe("異常系", () => {
+    it("ユニットのマスが 1 つでも埋まっていなければ（今のユニットに無いキーの完了があっても）XP を足さない", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findPathCompletions.mockResolvedValue([
+        { completedAt: new Date("2026-10-06T03:00:00.000Z"), tileKey: "alpha.one" },
+        { completedAt: new Date("2026-10-06T04:00:00.000Z"), tileKey: "alpha.two" },
+        { completedAt: new Date("2026-10-07T03:00:00.000Z"), tileKey: "removed.test" },
+      ])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.xp).toEqual({ thisWeek: 0, total: 0 })
+    })
+
+    it("見える章が無ければ（本番で全部の章が下書き）、マスの記録があってもユニットの完了の XP を足さない", async () => {
+      const repo = setup()
+      repo.grammarContentRepository.getCatalog.mockResolvedValue({ parts: [] })
+      repo.learningRecordRepository.findPathCompletions.mockResolvedValue([
+        { completedAt: new Date("2026-10-06T03:00:00.000Z"), tileKey: "alpha.one" },
+        { completedAt: new Date("2026-10-06T04:00:00.000Z"), tileKey: "alpha.two" },
+        { completedAt: new Date("2026-10-07T03:00:00.000Z"), tileKey: "alpha.test" },
+      ])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.xp).toEqual({ thisWeek: 0, total: 0 })
+    })
+
     it("ユーザーが存在しなければ UNAUTHORIZED（401）で、集計を読まない", async () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)

@@ -235,7 +235,7 @@ const userUpdateController = new UserUpdateController(userRepository)
 
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
 const userCalendarController = new UserCalendarController(learningRecordRepository, userRepository)
-const userStatsController = new UserStatsController(learningRecordRepository, userGoalRepository, userRepository)
+const userStatsController = new UserStatsController(grammarContentRepository, learningRecordRepository, userGoalRepository, userRepository)
 
 const userGetGoalController = new UserGetGoalController(userGoalRepository)
 const userPutGoalController = new UserPutGoalController(userGoalRepository, userRepository)
@@ -343,6 +343,7 @@ const adminPassageStatsDetailController = new AdminPassageStatsDetailController(
 const adminUserListController = new AdminUserListController(userRepository)
 const adminUserDetailController = new AdminUserDetailController(
   authAccountRepository,
+  grammarContentRepository,
   learningRecordRepository,
   userGoalRepository,
   userRepository,
@@ -373,7 +374,7 @@ const attemptSubmitController = new AttemptSubmitController(
 )
 
 const pathCelebrateController = new PathCelebrateController(learningPathRepository)
-const pathGetController = new PathGetController(learningPathRepository)
+const pathGetController = new PathGetController(grammarContentRepository, learningPathRepository)
 
 const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
 

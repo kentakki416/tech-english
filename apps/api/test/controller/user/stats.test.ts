@@ -4,10 +4,12 @@ import { addDaysToDate, getWeekRange } from "@repo/domain"
 
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { generateAccessToken } from "../../../src/lib/jwt"
+import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { userRouter } from "../../../src/routes/user-router"
+import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertPathCompletion } from "../../fixture/learning-path"
 import { createSubmittedAttempt, insertUserGoal } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
@@ -21,6 +23,7 @@ app.use(
   "/api/user",
   userRouter({
     stats: new UserStatsController(
+      new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
       new DrizzleLearningRecordRepository(testDb),
       new DrizzleUserGoalRepository(testDb),
       new DrizzleUserRepository(testDb),
@@ -213,10 +216,29 @@ describe("GET /api/user/stats", () => {
       expect(res.body.xp).toEqual({ this_week: 11 + 15 + 2, total: 20 + 11 + 15 + 1 + 2 })
     })
 
-    it("埋まったマスの行があっても、文法のユニットが無い間はユニットの完了の XP が入らない", async () => {
+    it.each([
+      ["今週の月曜 00:00（Asia/Tokyo）に最後のマスを埋めたユニットは今週にも 20", 0, 20],
+      ["先週の日曜 23:59:59.999（Asia/Tokyo）に最後のマスを埋めたユニットは累計だけに 20", -1, 0],
+    ])("第 1 章（alpha）の 3 マスを埋めたら XP に 20 が入る（週の境目）: %s", async (_label, offsetMs, thisWeek) => {
       const { token, user } = await createTestUser()
-      await insertPathCompletion(user.id, { completedAt: new Date("2026-12-01T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
-      await insertPathCompletion(user.id, { completedAt: new Date("2026-12-01T02:00:00.000Z"), tileKey: "passive-voice.test", tileKind: "grammar_test" })
+      const weekStart = getWeekRange(formatToday("Asia/Tokyo")).start
+      const lastCompletedAt = new Date(new Date(`${weekStart}T00:00:00.000+09:00`).getTime() + offsetMs)
+      const hourMs = 60 * 60 * 1000
+      await insertPathCompletion(user.id, { completedAt: new Date(lastCompletedAt.getTime() - 2 * hourMs), tileKey: "alpha.one", tileKind: "grammar_section" })
+      await insertPathCompletion(user.id, { completedAt: new Date(lastCompletedAt.getTime() - hourMs), tileKey: "alpha.two", tileKind: "grammar_section" })
+      await insertPathCompletion(user.id, { completedAt: lastCompletedAt, tileKey: "alpha.test", tileKind: "grammar_test" })
+
+      const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.xp).toEqual({ this_week: thisWeek, total: 20 })
+    })
+
+    it("ユニットのマスが 1 つでも埋まっていなければ（今のユニットに無いキーの行があっても）ユニットの完了の XP が入らない", async () => {
+      const { token, user } = await createTestUser()
+      await insertPathCompletion(user.id, { completedAt: new Date("2026-12-01T01:00:00.000Z"), tileKey: "alpha.one", tileKind: "grammar_section" })
+      await insertPathCompletion(user.id, { completedAt: new Date("2026-12-01T02:00:00.000Z"), tileKey: "alpha.two", tileKind: "grammar_section" })
+      await insertPathCompletion(user.id, { completedAt: new Date("2026-12-01T03:00:00.000Z"), tileKey: "passive-voice.test", tileKind: "grammar_test" })
 
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
