@@ -47,17 +47,20 @@ O16 で、ボードは文法の章の 1 本道になり、読解と単語はボ�
 | ファイル | 内容 |
 | --- | --- |
 | `packages/schema/src/api-schema/vocabulary.ts` | `getVocabularySessionResponseSchema` に `remaining_count` を足す（項目を足すだけ。mobile は使わなくてよい。E1） |
-| `apps/api/src/service/vocabulary-service.ts`（と Repository） | 1 回分を選んだ後の、今日まだ出せる枚数を返す |
-| `apps/api/test/…/vocabulary-session.test.ts` | 残りの枚数のテスト（今日の分が 1 回分より多い・ちょうど・少ない） |
+| `apps/api/src/service/vocabulary-service.ts`・`controller/vocabulary/session.ts` | 1 回分を選んだ後の、今日まだ出せる枚数を返す（Repository は変えない。今ある `summarize` の今日の復習と新しい単語の数から、選んだ数を引く） |
+| `apps/api/test/service/vocabulary-service/getVocabularySession.test.ts`・`apps/api/test/controller/vocabulary/session.test.ts` | 残りの枚数のテスト（今日の分が 1 回分より多い・ちょうど・少ない、入らなかった復習を数える、0 より小さくならない） |
 | `apps/web/src/features/learning-reward/completion-reaction.ts`（新規） | ルミの反応（`celebrate`・`cheer`・`encourage`）・見出し・一言、連続日数と「間違えた N 問」の文 |
+| `apps/web/src/features/learning-reward/completion-stats.ts` | 時間の札を数えない（`shouldCountUpStat`） |
+| `apps/web/src/features/attempt/attempt-result-href.ts`（新規） | 提出の直後の結果の URL（`?from=submit`）を作る・読む |
 | `apps/web/src/features/vocabulary/session-rewards.ts` | 1 回分の連続日数をまとめる関数を足す |
 | `apps/web/src/components/ui/Lumi.tsx` | `LUMI_POSES` に `encourage` を足す（D80 (10)） |
 | `apps/web/public/characters/lumi/lumi-encourage.svg`・`lumi-encourage-motion.svg`（新規） | デザイナ（キャラクター）の `relaunch/design/prototypes/lumi-2d/lumi-encourage.svg` を静止画として置き、動く版は M1-14 の生成のスクリプトで作る |
-| `apps/web/src/app/globals.css` | 完了の区画の動き（出る・跳ねる・励ます・表情の切り替え・文が浮かぶ・光の粒）と、飛ばしたときに最後の状態にする `completion-still` |
+| `apps/web/src/app/globals.css` | 完了の区画の動き（出る・跳ねる・励ます・表情の切り替え・文が浮かぶ・光の粒）と、飛ばしたときに最後の状態にする `[data-completion-still]` |
 | `apps/web/src/libs/sound-effects.ts` | 全問正解の短い 1 音（`playChime`）を足す |
 | `apps/web/src/components/features/learning-reward/completion-motion.ts`（新規） | 区画の中の動きを出すか（`CompletionMotionContext`） |
 | `apps/web/src/components/features/learning-reward/use-count-up.ts` | 遅らせる時間と、動かさないとき（開き直し・飛ばした後）に最後の値を返す引数を足す |
-| `apps/web/src/components/features/learning-reward/CompletionStats.tsx` | 札ごとに数え始めをずらす（`order`）。内訳の行を遅れて出す |
+| `apps/web/src/components/features/learning-reward/CompletionStats.tsx` | 札ごとに出る時刻と数え始めをずらす（`order`）。時間の札は数えない。内訳の行を遅れて出す |
+| `apps/web/src/components/features/navigation/BottomActionBar.tsx` | `page-bottom` を 1024px 未満で張り付かせる `stickyBelow="lg"` を足す |
 | `apps/web/src/components/features/learning-reward/LumiReaction.tsx`（新規） | ルミの反応（足元の楕円・出る・跳ねる・励ます・光の粒） |
 | `apps/web/src/components/features/learning-reward/StreakNote.tsx`（新規） | 「連続 N 日目」と明かりの点 |
 | `apps/web/src/components/features/learning-reward/CompletionHero.tsx`（新規） | 完了の区画（ルミ → 見出し → 一言 → 札 → 連続日数 → 足すもの）。出る順・飛ばす・見出しへのフォーカス・効果音 |
@@ -67,7 +70,7 @@ O16 で、ボードは文法の章の 1 本道になり、読解と単語はボ�
 | `apps/web/src/app/attempts/[id]/result/loading.tsx` | 骨組みにルミの丸・見出し・一言の箱を足す |
 | `apps/web/src/app/vocabulary/session/page.tsx`・`VocabularySession.tsx` | `remaining_count` を `SessionReview` まで渡す |
 | `apps/web/src/components/features/vocabulary/SessionReview.tsx` | `CompletionHero`、今日の残り、残り 0 枚のときのボタン、1280×800 で主要ボタンをファーストビューに入れる |
-| `apps/web/test/features/learning-reward/completion-reaction.test.ts`（新規）・`apps/web/test/features/vocabulary/session-rewards.test.ts`（足す）・`apps/web/test/components/features/learning-reward/CompletionHero.test.tsx`（新規） | テスト |
+| `apps/web/test/features/learning-reward/completion-reaction.test.ts`（新規）・`apps/web/test/features/attempt/attempt-result-href.test.ts`（新規）・`apps/web/test/features/learning-reward/completion-stats.test.ts`・`apps/web/test/features/vocabulary/session-rewards.test.ts`（足す）・`apps/web/test/components/features/learning-reward/CompletionHero.test.tsx`（新規）・`CompletionStats.test.tsx`・`BottomActionBar.test.tsx`（足す） | テスト |
 | `docs/screenshots/web-completion-hero/` | before / after と画面録画（D4） |
 
 ## 参考モック
@@ -110,11 +113,11 @@ flowchart TB
 ### 処理の流れ
 
 1. 提出：`submitAttemptAction` が `/attempts/{id}/result?from=submit` へ redirect する
-2. 結果の `page.tsx` は `searchParams.from === "submit"` を `isJustSubmitted` として `ResultScreen` に渡す。`ResultScreen` は最初の描画の値を state に取り（動きの途中で変わらないように）、mount の後に `window.history.replaceState` で印を消す。再読み込み・履歴からは印が無いので動かない
+2. 結果の `page.tsx` は `searchParams.from === "submit"`（`isJustSubmittedResult`）を `isJustSubmitted` として `ResultScreen` に渡す。`ResultScreen` は最初の描画の値を state に取り（動きの途中で変わらないように）、mount の後に `window.history.replaceState` で印を消す。再読み込み・履歴からは印が無いので動かない
 3. `resolveReadingReaction` が正答の割合からルミの動き（`celebrate`・`cheer`・`encourage`）と見出し・一言を決める
 4. `CompletionHero` が、ルミ → 見出し → 一言 → step4 の札と内訳の行 →（その日の最初なら）`StreakNote` →（半分未満なら）「間違えた N 問の解説を見る」の順に出す。見出しにフォーカスを移す。動くときは出る順の時刻で出し、`pointerdown`・`keydown` で最後の状態まで飛ばす。全問正解なら 420ms で 1 音鳴らす（効果音の設定で止まる）
 5. ふりかえり：`resolveSessionReaction` が覚えた割合で決める。`summarizeSessionStreak` で 1 回分の連続日数を求める。区画はいつも動かす（ふりかえりは答え終えた直後にしか出ない）。保存中は連続日数を出さず、保存の後に出す
-6. ふりかえりの主要ボタンは、`remaining_count` が 1 以上なら「次の N 枚へ」（N は次の 1 回分の枚数）、0 なら「ホームへ」（副はどちらも「単語帳のトップへ」）。区画の下に「今日の残り N 枚」
+6. ふりかえりの主要ボタンは、`remaining_count` が 1 以上なら「次の N 枚へ」（N は次の 1 回分の枚数）、0 なら「ホームへ」（副はどちらも「単語帳のトップへ」）。区画の下に「今日の残り N 枚」。ボタンは 640px 以上では区画のすぐ下、640px 未満では「まだの単語」の一覧の下の張り付く区画に置く
 
 ## 画面の状態
 
@@ -128,7 +131,7 @@ flowchart TB
 | その日の最初の提出 | 上のどれか | 上のどれか | 上のどれか | 札の下に「連続 5 日目」「今日の学習を記録しました」 |
 | 学習履歴から開いた・再読み込み | 反応の最後の絵（静止） | 同じ | 同じ | 動かさず最初から最後の状態。音も鳴らさない |
 
-- 札（step4）：「正解」3 / 4・「得た XP」+25・「時間」6:12。読む速さとアシストの使用は区画の下に小さく（step4 のまま）
+- 札（step4）：「正解」3 / 4・「得た XP」+25・「時間」6:12。読む速さとアシストの使用は区画の下に小さく（step4 のまま）。時間の札は数えず、出る時刻（480ms）から最後の値で出す（D81 (1) (g)。設計方針）
 - 主要ボタンは今のまま「次の問題を解く」（M4-2 で「次の記事を選ぶ」。D69 (5)）、副は「もう一度解く」（1024px 以上は「ホームへ」も）。区画の中にボタンを置かない（上のバーと下の張り付く区画にあり、増やすと主要ボタンが 2 つに見える）
 
 ### 単語帳のふりかえり
@@ -151,17 +154,18 @@ flowchart TB
 - **`encourage` のポーズはこの step で足す**（D80 (10)。M1-14 の 11 ポーズに入っていない）。`<img>` で読む SVG の中の表情は外から替えられないので、`oops` と `encourage` の 2 枚を重ねて、同じ 1260ms の時計で表示を切り替える（character.md の「表情を替える（励ます）」）。2 枚は同じ枠・同じ足の位置なので、替えても足がずれない
 - **動きはルミの外側の要素にかけ、絵の中の動き（まばたき・触角など）とぶつけない**。出る動き（拡大と不透明度）は外の要素、反応（跳ねる・かしげる・うなずく）は内の要素と、別の要素にかけて `transform` を重ねる
 - **出る順は 1.5 秒以内**（C8。completion-screen.md の「出る順と時間」）。ルミ 0〜1260ms、見出し 120ms〜、一言 200ms〜、札の数え上げは 240ms・360ms・480ms から 600ms ずつ、内訳の行 760ms〜、連続日数 1000ms〜。主要ボタンは最初から出ていて押せる（演出を待たせない）
-- **要素の静的なスタイルを最後の状態にし、動きは `animation-fill-mode: both` で最初の状態から始める**。こうすると、動きを止める 3 つの場合（動きを減らす設定・開き直し・押して飛ばす）を、どれも `animation: none`（`motion-safe:` が付かない、または `completion-still` の中）で最後の状態にできる。表情の切り替えも、静的には `oops` を不透明度 0、`encourage` を 1 にしておく
+- **要素の静的なスタイルを最後の状態にし、動きは `animation-fill-mode: both` で最初の状態から始める**。こうすると、動きを止める 3 つの場合（動きを減らす設定・開き直し・押して飛ばす）を、どれも `animation: none`（`motion-safe:` が付かない、または `[data-completion-still]` の中）で最後の状態にできる。表情の切り替えも、静的には `oops` を不透明度 0、`encourage` を 1 にしておく。止めた印はクラスでなく `data-completion-still` の属性にする（コンポーネントのテストで、クラス名を見ずに止まったかを確かめられる）。札は 240ms から 120ms ずつずらして浮かんで出て、出た所から数える。「間違えた N 問」は連続日数と同じ 1000ms に出す。光の粒は待つ間（420ms まで）見えないよう、keyframes の最初を不透明度 0 にする。出る時刻は `style` の `animationDelay` で渡す
+- **時間の札は 0:00 から数えない**（D81 (1) (g)。#198 の H4）。時間は得たものではなく測った値で、0:00 から進むとタイマーが動いているように見える（6 分台では秒が早回しになる）。ほかの 2 つの札と同じ時刻に浮かんで出し、数は最初から最後の値（`shouldCountUpStat`）。デザイナ（画面）が不在だったので作者が決め、PR 本文に書く
 - **押せば飛ぶ**：区画が動いている間、画面のどこかを押す（`pointerdown`）かキーを押すと、その時点で最後の状態まで飛ぶ。主要ボタンを押した場合は飛ばしたうえでそのまま進む（2 回押させない）。札の数は `CompletionMotionContext` で動かすかを受け、飛ばしたら最後の値を返す
-- **動かすのは提出・完了の直後だけ**（D80 (7)）。読解の提出の redirect に `?from=submit` を付け、結果の画面は印があれば動かす。印は `window.history.replaceState` で消す。`router.replace` は使わない（ページを取り直して `searchParams` が変わり、動きの途中で `isJustSubmitted` が false になって区画が最後の状態に飛ぶため）。ふりかえりは答え終えた直後にしか出ないので、いつも動かす
+- **動かすのは提出・完了の直後だけ**（D80 (7)）。読解の提出の redirect に `?from=submit` を付け、結果の画面は印があれば動かす。印は `window.history.replaceState(null, "", pathname)` で消す（Next.js の文書の形。Next.js の router に同期される）。`router.replace` は使わない（ページを取り直して `searchParams` が変わり、動きの途中で `isJustSubmitted` が false になって区画が最後の状態に飛ぶため）。ふりかえりは答え終えた直後にしか出ないので、いつも動かす。開き直した結果は、ルミも静止画（絵の中のまばたきも止める）にする
 - **全問正解（単語帳は全部覚えた）のときだけ短い 1 音を鳴らす**（D80 (6)）。`libs/sound-effects.ts` の今の効果音の設定（単語帳と解答画面で共通の「効果音」の切り替え）で止まる（C9）。ルミが出終わる 420ms で鳴らす。開き直した画面では鳴らさない。`AudioContext` を始められないとき（ブラウザが音を止めている）は何もしない
 - **見出しにフォーカスを移す**（`tabIndex={-1}`、輪は出さない）。読み上げで区画の見出しから読まれ、Tab で区画の下の物へ進める。スクロールはしない（`preventScroll`。区画は画面の一番上にある）
 - **連続日数はその日の最初の学習だけ**出す（分析の提言の「1 日 1 回は中くらい、毎回は小さく」）。2 回目以降の完了で毎回出すと、すぐに飛ばされる表示になる
 - **`StreakNote` と `CompletionHero` は M3-5・M3-6 と M2-10 も使う**部品にする。文法の節の完了と章末テストは、札（1 回目の正解・得た XP・時間）を `children` に、マスの進みと「次は」を `extra` に渡す。救済と節目（M2-10）は `StreakNote` に行を足す
-- **主要ボタンは 375×667 と 1280×800 のファーストビューに入れる**（C1。D80 (11) (a)）。#192 の後の 640px 未満は、ふりかえりのボタンが画面の下端に張り付く。640px 以上は張り付かないので、「まだ」が 10 枚（辞書の長い意味の語を含む）だと 1280×800 でボタンが一覧の下に押し出される（#192 の測りで下端 874〜1191px）。直し方は、640px 以上でも張り付かせる（`page-bottom` の張り付かせる幅を広げる）か、640px 以上ではボタンを区画のすぐ下に置くかを、着手のときにデザイナ（画面）に確かめて決め、PR 本文に書く（design-system.md の「張り付かせる幅」を変える場合はデザイナが直す）
+- **主要ボタンは 375×667 と 1280×800 のファーストビューに入れる**（C1。D80 (11) (a)）。#192 の後の 640px 未満は、ふりかえりのボタンが画面の下端に張り付く。640px 以上は張り付かないので、「まだ」が 10 枚（辞書の長い意味の語を含む）だと 1280×800 でボタンが一覧の下に押し出される（#192 の測りで下端 874〜1191px）。**640px 以上ではボタンを区画のすぐ下（今日の残りの下）に置く**（completion-screen.md の「次の行動」の「640px 以上は区画の下」のとおり。design-system.md の「張り付かせる幅」は変えない）。640px 未満は今のまま一覧の下の張り付く区画に置く（一覧を読む間もボタンが見える）。同じボタンを 2 か所に描き、幅で片方を `display: none` にする（`order` で並びだけ替えると、Tab の順と見た目の順が食い違うため）
 - **主要ボタンの言葉を、押した結果に合わせる**（D80 (11) (b)(e)。B5）。今の「もう 1 回」は、押すと「まだ」の語をやり直すように読めるが、実際は次の新しいカード（今日の復習の残りと新しい単語）が始まる（#192 の P の利用者の視点）。残りが 1 枚以上なら「次の 8 枚へ」（次の 1 回分の枚数。`VOCABULARY_SESSION_SIZE` と残りの少ない方）、0 枚なら押しても「今日の分は終わりました」の画面になるだけなので「ホームへ」（ボードの文法の次のマスと今日の記録がある）にする。残りの枚数は区画の下に出す
 - **送信中・読み込み中の文言に替わっても、ボタンの並びを崩さない**（D80 (11) (e)。#192 の判定のディレクタの H）。今は「もう 1 回」を押すと「読み込んでいます…」に替わって幅が広がり、375px で 2 つのボタンが 1 コマだけ縦に並ぶ（main からある）。`page-bottom` の「2 つのときは等分（間 8px）」にして、文言で幅が変わらないようにする
-- **読解の結果の下の張り付く区画を `page-bottom` にそろえる**（D80 (11) (c)。design-system.md）。今の区画は上の線がいつも出て、張り付いている間に本文を文字の途中で横切り、下の安全域も覆わない。張り付かせる幅は 1024px 未満（1024px 以上は上のバーにボタンがある）
+- **読解の結果の下の張り付く区画を `page-bottom` にそろえる**（D80 (11) (c)。design-system.md）。今の区画は上の線がいつも出て、張り付いている間に本文を文字の途中で横切り、下の安全域も覆わない。張り付かせる幅は 1024px 未満（1024px 以上は上のバーにボタンがある）。`BottomActionBar` に `stickyBelow="lg"`（`page-bottom` だけで選べる）を足す。読み上げのバーは、区画が測って親に渡す `--bottom-action-bar-h` の上に 12px あけて止める
 - ルミは完了の画面だけに出し、解答中・カードをめくっている間には出さない（B8）
 - **結果画面の骨組み**（step4 の札の形）に、ルミの丸（112px、640px 以上 128px）・見出し・一言の箱を足す（C10）。連続日数の行は出ない日もあるので骨組みに箱を置かない（1 行で、出る日は札の下に入り、下を 32px 押し下げる。その日の最初の提出だけなので受け入れる）。1 秒を超えたら丸の場所でルミが待つ形は M1-9d が足す
 
@@ -181,12 +185,22 @@ export const getVocabularySessionResponseSchema = z.object({
 })
 ```
 
-api は、1 回分のカードを選ぶ処理と同じ取得の中で、選ばなかった今日の分の枚数を数えて返す（Repository の数え方は着手する人が今の `vocabulary-service` の選び方に合わせて書く）。テストは今日の分が 1 回分（10 枚）より多い・ちょうど 10 枚・少ないの 3 つ。直す前（数えない実装）でテストが落ちることを確かめる（E8）。
+api は、1 回分のカードを選ぶ処理と同じ取得の中で、選ばなかった今日の分の枚数を数えて返す。Repository は変えず、今ある `summarize`（単語帳のトップの数。今日の復習と新しい単語を、1 回分を選ぶのと同じ候補〈意味が用意できる見出し語〉で数える）を `findDueCards` と並べて呼び、`dueCount + newCount` から選んだ数を引く（数えた後に候補が増えても 0 より小さくしない）。テストは今日の分が 1 回分（10 枚）より多い・ちょうど 10 枚・少ないの 3 つと、入らなかった復習を残りに数えること。実装を壊してテストが落ちることを確かめる（E8）。
+
+```ts
+  const [dueCards, counts] = await Promise.all([
+    repo.vocabularyRepository.findDueCards(userId, today, VOCABULARY_SESSION_SIZE),
+    repo.vocabularyRepository.summarize(userId, today),
+  ])
+  const restCount = VOCABULARY_SESSION_SIZE - dueCards.length
+  const newEncounters = restCount > 0 ? await repo.vocabularyRepository.findNewEncounters(userId, restCount) : []
+  const remainingCount = Math.max(0, counts.dueCount + counts.newCount - dueCards.length - newEncounters.length)
+```
 
 ### `apps/web/src/features/learning-reward/completion-reaction.ts`（新規）
 
 ```ts
-import { VOCABULARY_SESSION_SIZE } from "@repo/domain"
+import { VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 
 export type CompletionMotion = "celebrate" | "cheer" | "encourage"
 
@@ -318,16 +332,20 @@ export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[])
   @keyframes completion-rise {
     from { opacity: 0; translate: 0 6px; }
   }
+  /**
+   * 待つ間（420ms まで）も見えないよう、最初の形を不透明度 0 にする
+   */
   @keyframes completion-spark {
-    from { opacity: 1; translate: 0 0; scale: 1; }
-    to { opacity: 0; translate: var(--spark-x) var(--spark-y); scale: 0.4; }
+    0% { opacity: 0; scale: 0.4; translate: 0 0; }
+    25% { opacity: 1; }
+    100% { opacity: 0; scale: 1; translate: var(--spark-x) var(--spark-y); }
   }
 }
 
 /**
  * 開き直したとき・押して飛ばした後は、区画の中の動きを止めて最後の状態で出す
  */
-.completion-still * {
+[data-completion-still] * {
   animation: none !important;
 }
 ```
@@ -388,20 +406,34 @@ export function useCountUp(target: number, { delayMs = 0, isAnimated = true }: {
 
 ### `apps/web/src/components/features/learning-reward/CompletionStats.tsx`
 
-札に `order`（0〜2）を足し、数え始めを 240ms から 120ms ずつずらす。内訳の行は 760ms から出す。
+札に `order`（0〜2）を足し、出る時刻と数え始めを 240ms から 120ms ずつずらす。時間の札は数えない。内訳の行は 760ms から出す。
 
 ```tsx
-const FIRST_COUNT_DELAY_MS = 240
-const COUNT_STAGGER_MS = 120
+const FIRST_CARD_DELAY_MS = 240
+const CARD_STAGGER_MS = 120
+const FOOTNOTE_DELAY_MS = 760
 ```
 
 ```tsx
   const isAnimated = useIsCompletionAnimated()
-  const shownValue = useCountUp(isPending ? 0 : value, { delayMs: FIRST_COUNT_DELAY_MS + order * COUNT_STAGGER_MS, isAnimated })
+  const delayMs = FIRST_CARD_DELAY_MS + order * CARD_STAGGER_MS
+  const shownValue = useCountUp(isPending ? 0 : value, { delayMs, isAnimated: isAnimated && shouldCountUpStat(format) })
+
+  return (
+    <div className="… motion-safe:animate-completion-rise" style={{ animationDelay: `${delayMs}ms` }}>
 ```
 
 ```tsx
-      <p className="mt-3 min-h-[1lh] text-center text-xs text-fg-muted motion-safe:animate-completion-rise [animation-delay:760ms]">{footnote}</p>
+      <p className={`mt-3 text-center text-xs text-fg-muted motion-safe:animate-completion-rise ${RESERVED_LINE_CLASS}`} style={{ animationDelay: `${FOOTNOTE_DELAY_MS}ms` }}>{footnote}</p>
+```
+
+`completion-stats.ts` に足す：
+
+```ts
+/**
+ * 時間は 0:00 から数えるとタイマーが動いているように見えるので、数えずに最後の値で出す
+ */
+export const shouldCountUpStat = (format: CompletionStatFormat): boolean => format !== "duration"
 ```
 
 step4 の呼び出し（`ResultScreen`・`SessionReview`）に `order={0}`・`order={1}`・`order={2}` を足す。
@@ -434,18 +466,20 @@ const SPARKS = [
 /**
  * 出る動きは外の要素、反応（跳ねる・かしげる・うなずく）は内の要素にかけて重ねる
  */
-export function LumiReaction({ reaction }: { reaction: LumiReactionContent }) {
+export function LumiReaction({ isAnimated, reaction }: { isAnimated: boolean, reaction: LumiReactionContent }) {
   return (
     <div className="relative mx-auto size-28 motion-safe:animate-completion-pop sm:size-32">
       <span aria-hidden className="absolute inset-x-[18%] bottom-0 h-[12%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_22%,transparent),transparent)]" />
-      <div className={`relative size-full origin-bottom ${REACTION_CLASS[reaction.motion]}`}>
+      {/* 足元（240 の枠の y = 208）を支点にかしげる */}
+      <div className={`relative size-full origin-[50%_86.67%] ${REACTION_CLASS[reaction.motion]}`}>
+        {/* 困った顔は 810ms しか見えないので静止画にし、動くルミを 1 体にする（M1-15 の決まり） */}
         {reaction.motion === "encourage" ? (
           <>
-            <Lumi alt="" className="absolute inset-0 size-full opacity-0 motion-safe:animate-completion-swap-out" pose="oops" size={128} />
-            <Lumi alt={reaction.alt} className="absolute inset-0 size-full motion-safe:animate-completion-swap-in" pose="encourage" size={128} />
+            <Lumi isEager alt="" className="absolute inset-0 size-full opacity-0 motion-safe:animate-completion-swap-out" isAnimated={false} pose="oops" size={128} />
+            <Lumi isEager alt={reaction.alt} className="absolute inset-0 size-full motion-safe:animate-completion-swap-in" isAnimated={isAnimated} pose="encourage" size={128} />
           </>
         ) : (
-          <Lumi alt={reaction.alt} className="size-full" pose={reaction.motion} size={128} />
+          <Lumi isEager alt={reaction.alt} className="size-full" isAnimated={isAnimated} pose={reaction.motion} size={128} />
         )}
       </div>
       {reaction.motion === "celebrate" && SPARKS.map(spark => (
@@ -461,7 +495,7 @@ export function LumiReaction({ reaction }: { reaction: LumiReactionContent }) {
 }
 ```
 
-M1-15 の `Lumi` は `isAnimated`（既定は動かす）なので、ここでは渡さない。完了の区画は長い文を読む画面ではない（B9 の対象外）。
+`isAnimated` は区画の `isAnimated`（開き直した結果は false で静止画）。完了の区画は長い文を読む画面ではない（B9 の対象外）。区画はファーストビューにあるので `isEager` で読む。
 
 ### `apps/web/src/components/features/learning-reward/StreakNote.tsx`（新規）
 
@@ -473,7 +507,7 @@ import { describeStreakDay } from "@/features/learning-reward/completion-reactio
 export function StreakNote({ days }: { days: number }) {
   return (
     <p className="flex items-center gap-2 text-sm text-fg">
-      <span aria-hidden className="size-2.5 rounded-full bg-primary shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:var(--completion-delay,0ms)]" />
+      <span aria-hidden className="size-2.5 rounded-full bg-primary shadow-glow-primary-sm motion-safe:animate-lamp-on" style={{ animationDelay: "var(--completion-delay, 0ms)" }} />
       <span className="font-display text-base font-extrabold tabular-nums">{describeStreakDay(days)}</span>
       <span className="text-xs text-fg-muted">今日の学習を記録しました</span>
     </p>
@@ -562,8 +596,8 @@ export function CompletionHero({
 
   return (
     <CompletionMotionContext value={isMoving}>
-      <section aria-labelledby={headingId} className={`text-center ${isMoving ? "" : "completion-still"}`}>
-        <LumiReaction reaction={reaction} />
+      <section aria-labelledby={headingId} className="text-center" data-completion-still={isMoving ? undefined : ""}>
+        <LumiReaction isAnimated={isAnimated} reaction={reaction} />
         <h2
           ref={headingRef}
           className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none motion-safe:animate-completion-rise [animation-delay:120ms]"
@@ -579,9 +613,10 @@ export function CompletionHero({
             <StreakNote days={streakDays} />
           </div>
         )}
+        {/* 「間違えた N 問」は連続日数と同じ 1000ms に浮かんで出す（style の animationDelay） */}
         {wrongAnswers !== null && (
           <button
-            className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             onClick={wrongAnswers.onShow}
             type="button"
           >
@@ -646,22 +681,25 @@ export function ResultScreen({ isJustSubmitted, result, xpTotal }: { isJustSubmi
    */
   useEffect(() => {
     if (!isJustSubmitted) return
-    window.history.replaceState(window.history.state, "", window.location.pathname)
+    window.history.replaceState(null, "", window.location.pathname)
   }, [isJustSubmitted])
 
+  /**
+   * フォーカスを先に移す。後にすると、下の張り付く区画がフォーカスした要素を区画の上へ送るスクロールで、設問へ送るスクロールが止まるため
+   */
   const showWrongAnswers = () => {
     setOpenQuestionIds(current => new Set([...current, ...wrongQuestions.map(question => question.id)]))
-    const first = wrongQuestions[0]
+    const [first] = wrongQuestions
     if (!first) return
     window.requestAnimationFrame(() => {
       const target = document.getElementById(`question-${first.id}`)
-      target?.scrollIntoView({ behavior: "smooth", block: "start" })
       target?.querySelector("button")?.focus({ preventScroll: true })
+      target?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "instant" : "smooth", block: "start" })
     })
   }
 ```
 
-step4 の結果の区画の `CompletionStats` を `CompletionHero` で包む。設問ごとの `<article>` に `id={`question-${question.id}`}` と `scroll-mt-4`（1024px 未満は上の張り付くバーの高さ分を足す）を足す。
+step4 の結果の区画の `CompletionStats` を `CompletionHero` で包む。設問ごとの `<article>` に `id={`question-${question.id}`}` と `scroll-mt-14 lg:scroll-mt-0`（1024px 未満は上の張り付くバー〈56px〉の分。1024px 以上は右の列の中でスクロールする）を足す。
 
 ```tsx
             <CompletionHero
@@ -674,13 +712,22 @@ step4 の結果の区画の `CompletionStats` を `CompletionHero` で包む。�
               {/**
                 * 学習履歴から開いた古い結果では、今の累計が「この提出の後の累計」と読めるので出さない
                 */}
-              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isJustSubmitted ? xpTotal : null })}>
+              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isAnimated ? xpTotal : null })}>
                 {/* step4 の 3 つの札に order={0}・{1}・{2} を足す */}
               </CompletionStats>
             </CompletionHero>
 ```
 
-640px〜1023px の下の張り付く区画（今の `sticky bottom-0 z-10 flex gap-2 border-t border-line bg-surface/95 p-3 lg:hidden`）を、#192 の `BottomActionBar` の `placement="page-bottom"` に替える（上の線なし・`canvas` の地・下の安全域を覆う・張り付いている間だけ淡い地）。張り付かせる幅は 1024px 未満。ボタンは等分で、主要ボタン「次の問題を解く」を右、副「もう一度解く」を左にする（今の並び）。`BottomActionBar` が 640px 未満だけを前提にしているなら、幅を受ける形にする（#192 の作り。開始確認・設定・ふりかえりの見た目を変えない）。
+1024px 未満の下の張り付く区画（今の `sticky bottom-0 z-10 flex gap-2 border-t border-line bg-surface/95 p-3 lg:hidden`）を、#192 の `BottomActionBar` の `placement="page-bottom"` に替える（上の線なし・`canvas` の地・下の安全域を覆う・張り付いている間だけ淡い地）。張り付かせる幅は 1024px 未満（`stickyBelow="lg"`）。ボタンは等分（`grid auto-cols-[minmax(0,1fr)] grid-flow-col`）で、主要ボタン「次の問題を解く」を右、副「もう一度解く」を左にする（今の並び）。開始確認・設定・ふりかえりの見た目は変えない。
+
+```tsx
+      <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-3 lg:hidden" placement="page-bottom" stickyBelow="lg">
+        {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
+        <ButtonLink isBlock href="/passages/random">次の問題を解く</ButtonLink>
+      </BottomActionBar>
+```
+
+`BottomActionBar` の props は、`card-above-tab` のときは `stickyBelow` に `"sm"` だけを選べる形（`{ placement?: "card-above-tab", stickyBelow?: "sm" } | { placement: "page-bottom", stickyBelow?: "lg" | "sm" }`）にする（`card-above-tab` が止まる下のタブは 640px 未満にしか無い）。読み上げのバーは `bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] lg:bottom-0` にする。
 
 ### `apps/web/src/app/attempts/[id]/result/loading.tsx`
 
@@ -698,7 +745,7 @@ M1-9d は、この丸を 1 秒でルミ（`fly`）に替える（D80 (1)）。
 
 ### `apps/web/src/app/vocabulary/session/page.tsx`・`VocabularySession.tsx`
 
-`session.remaining_count` を `VocabularySession` の `remainingCount` に渡し、そのまま `SessionReview` に渡す。
+`session.remaining_count` を `VocabularySession` の `todayRemainingCount` に渡し、そのまま `SessionReview` に渡す（`FlashCard` の `remainingCount`〈この 1 回分の残りのカード〉と取り違えない名前にする）。
 
 ### `apps/web/src/components/features/vocabulary/SessionReview.tsx`
 
@@ -731,28 +778,23 @@ import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabular
         </CompletionHero>
       </div>
       <div className="mt-3 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
-      <p className="mt-2 text-center text-xs text-fg-muted">{describeRemainingCards(remainingCount)}</p>
+      <p className="mt-2 text-center text-xs text-fg-muted">{describeRemainingCards(todayRemainingCount)}</p>
 ```
 
-ボタン（#192 の `BottomActionBar` の `page-bottom`）：
+ボタン（`SessionReviewActions`）：
 
 ```tsx
-        {remainingCount === 0 ? (
-          <>
-            <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
-            <ButtonLink href="/">ホームへ</ButtonLink>
-          </>
-        ) : (
-          <>
-            <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
-            <Button isBusy={isSaving || isRefreshing} onClick={() => startRefresh(() => router.refresh())}>
-              {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : describeNextSessionLabel(remainingCount)}
-            </Button>
-          </>
-        )}
+      <ButtonLink isBlock href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
+      {todayRemainingCount === 0 ? (
+        <ButtonLink isBlock href="/">ホームへ</ButtonLink>
+      ) : (
+        <Button isBlock isBusy={isSaving || isRefreshing} onClick={onNext}>
+          {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : describeNextSessionLabel(todayRemainingCount)}
+        </Button>
+      )}
 ```
 
-ボタンは等分で、主要ボタンを右、副を左に置く（`page-bottom` の並び）。1280×800 で「まだ」が 10 枚のときに主要ボタンをファーストビューに入れる直し方は、設計方針のとおり着手のときに決める。
+ボタンは等分（`grid grid-cols-2 gap-2`）で、主要ボタンを右、副を左に置く（`page-bottom` の並び）。640px 以上は今日の残りのすぐ下（`<div className="mt-6 grid grid-cols-2 gap-2 max-sm:hidden">`）、640px 未満は今の `BottomActionBar`（`page-bottom`、`sm:hidden`）に同じボタンを置く（設計方針）。375px で「読み込んでいます…」に替わっても、ボタンの幅は 167.5px のままで文字が収まる。
 
 ## 動作確認
 
@@ -887,9 +929,9 @@ describe("summarizeSessionStreak", () => {
 
 | テスト | 確かめること |
 | --- | --- |
-| 動かさないとき | `isAnimated={false}` で区画に `completion-still` が付き、札の数が最初から最後の値。音を鳴らさない |
-| 押して飛ばす | `isAnimated` で出し、`pointerdown` を送ると `completion-still` が付き、札の数が最後の値になる。キーを押しても同じ |
-| 1.5 秒で止まる | 1500ms 進めると `completion-still` が付く（待ちの listener を外す） |
+| 動かさないとき | `isAnimated={false}` で区画に `data-completion-still` が付き、札の数が最初から最後の値。音を鳴らさない |
+| 押して飛ばす | `isAnimated` で出し、`pointerdown` を送ると `data-completion-still` が付き、札の数が最後の値になる。キーを押しても同じ |
+| 1.5 秒で止まる | 1500ms 進めると `data-completion-still` が付く（待ちの listener を外す） |
 | 音 | `hasChime` と `isAnimated` のときだけ、420ms 後に `playChime` を 1 回呼ぶ |
 | フォーカス | 出した直後に見出しにフォーカスがある |
 | 「間違えた N 問」 | `wrongAnswers` があるときだけ出て、押すと `onShow` を呼ぶ |
@@ -982,7 +1024,7 @@ UPDATE vocabulary_reviews SET study_date = study_date - 1 WHERE user_id = (SELEC
 | ふりかえりに今日の残りの枚数が出て、主要ボタンの言葉が押した結果に合う（残りがあれば「次の N 枚へ」、0 枚なら「ホームへ」。B5。D80 (11) (b)(e)） | スクリーンショット 05・07、api の `remaining_count` のテスト（直す前に落ちることを確かめた。E8）、`completion-reaction.test.ts` |
 | 送信中・読み込み中の文言に替わっても、375px で 2 つのボタンが縦に並ばない（等分。D80 (11) (e)） | 「次の N 枚へ」を押した直後の録画をコマ送りで見る |
 | 学習履歴から古い結果を開いたときは、内訳の行に累計を出さない（`?from=submit` があるときだけ。今の累計が「この提出の後の累計」と読めるため。D81 (1) (c)） | D3 の「境界（開き直し）」で、累計の括弧が出ないこと |
-| 結果の「時間」の札が、0:00 から数え上がってタイマーに見えない（数え上げ方か見せ方は着手のときにデザイナ〈画面〉と決める。#198 の H4。D81 (1) (g)） | 提出の直後の録画 |
+| 結果の「時間」の札が、0:00 から数え上がってタイマーに見えない（時間の札は数えず、出る時刻から最後の値で出す。#198 の H4。D81 (1) (g)） | 提出の直後の録画、`completion-stats.test.ts`・`CompletionStats.test.tsx` |
 | 読解の結果の 640〜1023px の下の区画が `page-bottom` の形（上の線なし・下の安全域を覆う）（D80 (11) (c)） | スクリーンショット 09 |
 | ★ ルミの反応に代替テキストがある。責める文言が無い（B5） | スクリーンショット 01〜06、`completion-reaction.test.ts` |
 | ★ ルミ・XP を解答中・カードをめくっている間に出していない（B8） | 解答画面と 1 回分の途中のスクリーンショット |
