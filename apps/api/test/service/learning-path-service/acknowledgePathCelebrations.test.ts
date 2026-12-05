@@ -16,13 +16,13 @@ describe("acknowledgePathCelebrations", () => {
 
       const result = await acknowledgePathCelebrations(
         USER_ID,
-        ["warmup.reading-1", "warmup.vocabulary-1", "warmup.reading-1"],
+        ["passive-voice.basics", "passive-voice.test", "passive-voice.basics"],
         repo,
         { now: NOW },
       )
 
       expect(result).toEqual({ ok: true, value: marked })
-      expect(repo.learningPathRepository.markCelebrated).toHaveBeenCalledWith(USER_ID, ["warmup.reading-1", "warmup.vocabulary-1"], NOW)
+      expect(repo.learningPathRepository.markCelebrated).toHaveBeenCalledWith(USER_ID, ["passive-voice.basics", "passive-voice.test"], NOW)
     })
   })
 
@@ -30,7 +30,7 @@ describe("acknowledgePathCelebrations", () => {
     it("演出済み・知らないキーだけなら、記録した行が無いまま成功する", async () => {
       const repo = setup()
 
-      const result = await acknowledgePathCelebrations(USER_ID, ["removed.reading-9"], repo, { now: NOW })
+      const result = await acknowledgePathCelebrations(USER_ID, ["removed.basics"], repo, { now: NOW })
 
       expect(result).toEqual({ ok: true, value: [] })
     })
@@ -39,7 +39,7 @@ describe("acknowledgePathCelebrations", () => {
       const repo = setup()
       repo.learningPathRepository.markCelebrated.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(acknowledgePathCelebrations(USER_ID, ["warmup.reading-1"], repo, { now: NOW })).rejects.toThrow()
+      await expect(acknowledgePathCelebrations(USER_ID, ["passive-voice.basics"], repo, { now: NOW })).rejects.toThrow()
     })
   })
 })

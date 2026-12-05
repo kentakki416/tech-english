@@ -1,6 +1,4 @@
-import { VOCABULARY_TILE_REVIEW_COUNT } from "../const/learning-path"
 import type {
-  PathActivityFacts,
   PathCompletion,
   PathProgress,
   PathTileDefinition,
@@ -88,31 +86,14 @@ export const resolvePathProgress = ({
   return {
     currentTile: current?.tile ?? null,
     currentTileStartedAt: lastCompleted ? completedAtByKey.get(lastCompleted.tile.key) ?? null : null,
-    isCompleted: current === null,
+    isCompleted: entries.length > 0 && current === null,
     units: unitProgresses,
   }
 }
 
-export const shouldCompleteTile = ({ activity, tile }: { activity: PathActivityFacts; tile: PathTileDefinition }): boolean => {
-  if (activity.kind === "reading_submission") return tile.kind === "reading"
-  return tile.kind === "vocabulary"
-    && (activity.answeredCount >= VOCABULARY_TILE_REVIEW_COUNT || activity.remainingCount === 0)
-}
-
-/**
- * 現在地の単語のマスで今日の分が 0 枚なら、答える物が無く明日まで進めなくなるので、活動なしで埋める
- */
-export const shouldAutoCompleteTile = ({
-  tile,
-  vocabularyRemainingCount,
-}: {
-  tile: PathTileDefinition
-  vocabularyRemainingCount: number
-}): boolean => tile.kind === "vocabulary" && vocabularyRemainingCount === 0
-
 /**
  * そのマスがユニットの中で最後に埋まったときだけ、そのユニットを返す（取り残しを後から埋めてユニットが終わったときは、その取り残しのマスで終わる）。
- * 同じ時刻に埋まったマス（活動と、それに続けて自動で埋めた単語のマス）はどれも最後とみなす
+ * 同じ時刻に埋まったマス（1 つの活動で続けて埋めたマス）はどれも最後とみなす
  */
 export const findUnitCompletedByTile = ({ progress, tileKey }: { progress: PathProgress; tileKey: string }): PathUnitProgress | null => {
   for (const unit of progress.units) {

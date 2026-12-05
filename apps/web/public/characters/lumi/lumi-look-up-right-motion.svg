@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="lumi-look-up-right-title" class="lumi lumi--look-up-right">
+<title id="lumi-look-up-right-title">ルミ（見上げる（右））</title>
+<style>
+.lumi-breath { transform-box: view-box; transform-origin: 120px 208px; animation: lumi-breath 2.4s ease-in-out infinite; }
+.lumi-head { transform-box: view-box; transform-origin: 120px 150px; animation: lumi-tilt 6.2s ease-in-out infinite; }
+.lumi-antenna-l { transform-box: fill-box; transform-origin: 100% 100%; animation: lumi-antenna 3s ease-in-out infinite; }
+.lumi-antenna-r { transform-box: fill-box; transform-origin: 0% 100%; animation: lumi-antenna 3s ease-in-out -0.35s infinite; }
+.lumi-wing-l { transform-box: fill-box; transform-origin: 85% 85%; animation: lumi-wing-l 1.7s ease-in-out infinite; }
+.lumi-wing-r { transform-box: fill-box; transform-origin: 15% 85%; animation: lumi-wing-r 1.7s ease-in-out -0.2s infinite; }
+.lumi-halo { transform-box: fill-box; transform-origin: 50% 50%; animation: lumi-glow 3.4s ease-in-out infinite; }
+.lumi-lantern-core { opacity: 0; animation: lumi-core 3.4s ease-in-out infinite; }
+.lumi-lid { transform: translateY(-44px); animation: lumi-blink 7.3s linear infinite; }
+.lumi-pupil { animation: lumi-glance 9.1s ease-in-out infinite; }
+@keyframes lumi-breath { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(0.988, 1.018); } }
+@keyframes lumi-tilt { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
+@keyframes lumi-antenna { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes lumi-wing-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-6deg); } }
+@keyframes lumi-wing-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(6deg); } }
+@keyframes lumi-glow { 0%, 100% { opacity: 0.8; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes lumi-core { 0%, 100% { opacity: 0; } 50% { opacity: 0.4; } }
+@keyframes lumi-blink {
+0%, 16.438% { transform: translateY(-44px); animation-timing-function: ease-in; }
+17.123% { transform: translateY(0); }
+18.082% { transform: translateY(0); animation-timing-function: ease-out; }
+19.041% { transform: translateY(-44px); }
+63.014% { transform: translateY(-44px); animation-timing-function: ease-in; }
+63.699% { transform: translateY(0); }
+64.658% { transform: translateY(0); animation-timing-function: ease-out; }
+65.616% { transform: translateY(-44px); }
+66.438% { transform: translateY(-44px); animation-timing-function: ease-in; }
+67.123% { transform: translateY(0); }
+68.082% { transform: translateY(0); animation-timing-function: ease-out; }
+69.041% { transform: translateY(-44px); }
+100% { transform: translateY(-44px); }
+}
+@keyframes lumi-glance {
+0%, 21.978% { transform: translate(0, 0); }
+23.077%, 31.868% { transform: translate(3.2px, 0.4px); }
+32.967%, 69.231% { transform: translate(0, 0); }
+70.330%, 76.923% { transform: translate(-3px, 0.4px); }
+78.022%, 100% { transform: translate(0, 0); }
+}
+.lumi--jump .lumi-breath, .lumi--jump .lumi-head { animation: none; }
+.lumi--jump .lumi-wing-l { animation: lumi-flap-l 0.16s ease-in-out infinite; }
+.lumi--jump .lumi-wing-r { animation: lumi-flap-r 0.16s ease-in-out infinite; }
+.lumi--jump .lumi-antenna-l, .lumi--jump .lumi-antenna-r { animation-duration: 0.32s; }
+@keyframes lumi-flap-l { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(-18deg); } }
+@keyframes lumi-flap-r { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(18deg); } }
+.lumi--sleepy .lumi-breath { animation-duration: 4s; }
+.lumi--sleepy .lumi-head { animation: lumi-nod 4s ease-in-out infinite; }
+.lumi--sleepy .lumi-antenna-l, .lumi--sleepy .lumi-antenna-r { animation-duration: 4s; }
+.lumi--sleepy .lumi-wing-l, .lumi--sleepy .lumi-wing-r, .lumi--sleepy .lumi-halo { animation: none; }
+.lumi-z { opacity: 0; animation: lumi-z 3s ease-out infinite; }
+.lumi-z:nth-child(2) { animation-delay: 1s; }
+.lumi-z:nth-child(3) { animation-delay: 2s; }
+@keyframes lumi-nod { 0%, 100% { transform: rotate(0deg) translateY(0); } 50% { transform: rotate(-2deg) translateY(2px); } }
+@keyframes lumi-z { 0% { opacity: 0; transform: translate(-6px, 8px); } 25% { opacity: 1; } 80% { opacity: 0.6; } 100% { opacity: 0; transform: translate(4px, -6px); } }
+.lumi--read .lumi-pupil { animation: lumi-read 3.2s ease-in-out infinite; }
+@keyframes lumi-read { 0%, 100% { transform: translate(-2.5px, 0); } 70%, 80% { transform: translate(2.5px, 0.8px); } }
+.lumi--think .lumi-pupil, .lumi--look-up-left .lumi-pupil, .lumi--look-up-right .lumi-pupil, .lumi--encourage .lumi-pupil { animation: none; }
+.lumi--fly .lumi-breath { animation: none; }
+.lumi--fly .lumi-wing-l { animation: lumi-flap-l 0.24s ease-in-out infinite; }
+.lumi--fly .lumi-wing-r { animation: lumi-flap-r 0.24s ease-in-out infinite; }
+.lumi--fly .lumi-antenna-l, .lumi--fly .lumi-antenna-r { animation-duration: 0.48s; }
+.lumi-fx-question { animation: lumi-bob 1.6s ease-in-out infinite; }
+@keyframes lumi-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.lumi-fx-drop { animation: lumi-drop 2.6s ease-in infinite; }
+@keyframes lumi-drop { 0% { opacity: 0; transform: translateY(-4px); } 15%, 60% { opacity: 1; } 80%, 100% { opacity: 0; transform: translateY(6px); } }
+.lumi-fx-lines { transform-box: fill-box; transform-origin: 50% 50%; animation: lumi-twinkle 0.8s ease-in-out infinite; }
+.lumi--cheer .lumi-arm-l { transform-box: fill-box; transform-origin: 100% 100%; animation: lumi-wave-l 0.8s ease-in-out infinite; }
+.lumi--cheer .lumi-arm-r { transform-box: fill-box; transform-origin: 0% 100%; animation: lumi-wave-r 0.8s ease-in-out infinite; }
+@keyframes lumi-twinkle { 0%, 100% { opacity: 0.45; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes lumi-wave-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-10deg); } }
+@keyframes lumi-wave-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(10deg); } }
+.lumi--celebrate .lumi-breath { animation: lumi-hop 0.9s cubic-bezier(0.3, 0, 0.4, 1) infinite; }
+.lumi-fx-confetti { animation: lumi-twinkle 1.1s ease-in-out infinite; }
+@keyframes lumi-hop { 0%, 100% { transform: translateY(0) scale(1.03, 0.97); } 45% { transform: translateY(-6px) scale(0.98, 1.03); } }
+.lumi-fx-rays { animation: lumi-rays 1.6s ease-in-out infinite; }
+@keyframes lumi-rays { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+.lumi *, .lumi { animation: none !important; }
+}
+</style>
+<defs>
+<radialGradient id="lumi-look-up-right-head" cx="0.34" cy="0.28" r="0.8"><stop offset="0" stop-color="#d3d6ff"/><stop offset="0.38" stop-color="#9da1f7"/><stop offset="0.78" stop-color="#6b6ee0"/><stop offset="1" stop-color="#4845a5"/></radialGradient>
+<radialGradient id="lumi-look-up-right-body" cx="0.36" cy="0.22" r="0.85"><stop offset="0" stop-color="#b9bdfd"/><stop offset="0.5" stop-color="#7a7ee6"/><stop offset="1" stop-color="#3d3a94"/></radialGradient>
+<radialGradient id="lumi-look-up-right-belly" cx="0.4" cy="0.3" r="0.75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9ccf7"/></radialGradient>
+<radialGradient id="lumi-look-up-right-lantern" cx="0.38" cy="0.32" r="0.72"><stop offset="0" stop-color="#fbffe6"/><stop offset="0.32" stop-color="#e3f887"/><stop offset="0.74" stop-color="#cbe954"/><stop offset="1" stop-color="#7f9f16"/></radialGradient>
+<radialGradient id="lumi-look-up-right-halo"><stop offset="0" stop-color="#cbe954" stop-opacity="0.55"/><stop offset="0.45" stop-color="#cbe954" stop-opacity="0.16"/><stop offset="1" stop-color="#cbe954" stop-opacity="0"/></radialGradient>
+<radialGradient id="lumi-look-up-right-tip"><stop offset="0" stop-color="#fbffe6"/><stop offset="0.6" stop-color="#e3f887"/><stop offset="1" stop-color="#9cc22a"/></radialGradient>
+<linearGradient id="lumi-look-up-right-wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.8"/><stop offset="1" stop-color="#b1b7fd" stop-opacity="0.22"/></linearGradient>
+<filter id="lumi-look-up-right-blur3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="lumi-look-up-right-blur1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter>
+<radialGradient id="lumi-look-up-right-eye" cx="0.45" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffffff"/><stop offset="0.8" stop-color="#f1f1fb"/><stop offset="1" stop-color="#cfd2ee"/></radialGradient>
+<radialGradient id="lumi-look-up-right-lid" gradientUnits="userSpaceOnUse" cx="99.52" cy="77.36" r="102.4" gradientTransform="translate(99.52 77.36) scale(1 0.8750) translate(-99.52 -77.36)"><stop offset="0" stop-color="#d3d6ff"/><stop offset="0.38" stop-color="#9da1f7"/><stop offset="0.78" stop-color="#6b6ee0"/><stop offset="1" stop-color="#4845a5"/></radialGradient>
+</defs>
+<g class="lumi-halo"><circle cx="168" cy="180" r="62" fill="url(#lumi-look-up-right-halo)"/></g><g class="lumi-feet"><ellipse cx="103" cy="206" rx="12.5" ry="7.5" fill="#35328a"/><ellipse cx="134" cy="207" rx="12.5" ry="7.5" fill="#35328a"/><ellipse cx="100" cy="203" rx="5" ry="2.2" fill="#ffffff" opacity="0.25"/><ellipse cx="131" cy="204" rx="5" ry="2.2" fill="#ffffff" opacity="0.25"/></g><g class="lumi-breath"><g class="lumi-wing-l" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.5"><ellipse cx="80" cy="138" rx="20" ry="33" fill="url(#lumi-look-up-right-wing)" transform="rotate(-32 80 138)"/><path d="M86 124 Q78 140 70 152" fill="none" stroke-opacity="0.45"/></g><g class="lumi-wing-r" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.5"><ellipse cx="158" cy="134" rx="20" ry="33" fill="url(#lumi-look-up-right-wing)" transform="rotate(30 158 134)"/><path d="M152 120 Q160 136 168 148" fill="none" stroke-opacity="0.45"/></g><g class="lumi-lantern"><circle cx="166" cy="182" r="29" fill="url(#lumi-look-up-right-lantern)" stroke="#5f7a10" stroke-width="2.2" stroke-opacity="0.6"/><path d="M143 171 Q166 163 189 171" fill="none" stroke="#7f9f16" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/><path d="M140 187 Q166 179 192 187" fill="none" stroke="#7f9f16" stroke-opacity="0.3" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="158" cy="168" rx="9" ry="5" fill="#ffffff" opacity="0.7" transform="rotate(-20 158 168)"/><circle class="lumi-lantern-core" cx="164" cy="178" r="20" fill="#fbffe6" filter="url(#lumi-look-up-right-blur3)"/>
+</g><g class="lumi-body"><ellipse cx="118" cy="171" rx="37" ry="34" fill="url(#lumi-look-up-right-body)"/><ellipse cx="114" cy="180" rx="21" ry="19" fill="url(#lumi-look-up-right-belly)" opacity="0.95"/><path d="M150 168 A37 34 0 0 1 138 198" fill="none" stroke="#e3f887" stroke-width="3" stroke-opacity="0.55" filter="url(#lumi-look-up-right-blur1)"/></g><g class="lumi-arm-l"><ellipse cx="84" cy="168" rx="9" ry="14" fill="url(#lumi-look-up-right-body)" transform="rotate(28 84 168)"/></g><g class="lumi-arm-r"><ellipse cx="152" cy="168" rx="9" ry="14" fill="url(#lumi-look-up-right-body)" transform="rotate(-40 152 168)"/></g><g class="lumi-head"><g class="lumi-antenna-l"><path d="M103 58 C99 38 90 28 79 23" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/><circle cx="78" cy="22" r="11" fill="#cbe954" opacity="0.25" filter="url(#lumi-look-up-right-blur3)"/><circle cx="78" cy="22" r="6.5" fill="url(#lumi-look-up-right-tip)"/></g><g class="lumi-antenna-r"><path d="M139 56 C145 36 155 28 166 23" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/><circle cx="167" cy="22" r="11" fill="#cbe954" opacity="0.25" filter="url(#lumi-look-up-right-blur3)"/><circle cx="167" cy="22" r="6.5" fill="url(#lumi-look-up-right-tip)"/></g><g transform="rotate(6 120 150) translate(0 -3)"><ellipse cx="120" cy="102" rx="64" ry="56" fill="url(#lumi-look-up-right-head)"/><path d="M182 112 A64 56 0 0 1 150 152" fill="none" stroke="#e3f887" stroke-width="3.5" stroke-opacity="0.5" filter="url(#lumi-look-up-right-blur1)"/><ellipse cx="90" cy="70" rx="19" ry="9" fill="#ffffff" opacity="0.5" transform="rotate(-24 90 70)"/><ellipse cx="113" cy="57" rx="5" ry="3" fill="#ffffff" opacity="0.45"/><ellipse cx="83" cy="128" rx="9.5" ry="5.5" fill="#ff8fb0" opacity="0.5"/><ellipse cx="157" cy="128" rx="9.5" ry="5.5" fill="#ff8fb0" opacity="0.5"/><g class="lumi-eye lumi-eye-l"><ellipse cx="98" cy="106" rx="14" ry="17" fill="url(#lumi-look-up-right-eye)"/><g class="lumi-pupil"><ellipse cx="103.5" cy="103" rx="9.5" ry="12" fill="#1d1a45"/><circle cx="99.5" cy="97" r="4.2" fill="#ffffff"/><circle cx="107.5" cy="109" r="1.8" fill="#ffffff" opacity="0.85"/></g><clipPath id="lumi-look-up-right-eyeclip-l"><ellipse cx="98" cy="106" rx="15.5" ry="18.5"/></clipPath>
+<g clip-path="url(#lumi-look-up-right-eyeclip-l)"><g class="lumi-lid">
+<path d="M78 65.2 H118 V114 Q98 132 78 114 Z" fill="url(#lumi-look-up-right-lid)"/>
+<path d="M82 113 Q98 127.1 114 113" fill="none" stroke="#1d1a45" stroke-width="3.2" stroke-linecap="round"/>
+</g></g>
+</g><g class="lumi-eye lumi-eye-r"><ellipse cx="142" cy="106" rx="14" ry="17" fill="url(#lumi-look-up-right-eye)"/><g class="lumi-pupil"><ellipse cx="147.5" cy="103" rx="9.5" ry="12" fill="#1d1a45"/><circle cx="143.5" cy="97" r="4.2" fill="#ffffff"/><circle cx="151.5" cy="109" r="1.8" fill="#ffffff" opacity="0.85"/></g><clipPath id="lumi-look-up-right-eyeclip-r"><ellipse cx="142" cy="106" rx="15.5" ry="18.5"/></clipPath>
+<g clip-path="url(#lumi-look-up-right-eyeclip-r)"><g class="lumi-lid">
+<path d="M122 65.2 H162 V114 Q142 132 122 114 Z" fill="url(#lumi-look-up-right-lid)"/>
+<path d="M126 113 Q142 127.1 158 113" fill="none" stroke="#1d1a45" stroke-width="3.2" stroke-linecap="round"/>
+</g></g>
+</g><g class="lumi-mouth"><ellipse cx="122" cy="131" rx="5.5" ry="6.5" fill="#2a1f55"/><ellipse cx="122" cy="134" rx="3.2" ry="2" fill="#ff8fa8"/></g></g></g></g>
+
+</svg>

@@ -3,16 +3,12 @@ import type { PathTileDefinition } from "@repo/domain"
 
 import type { LearningPathView } from "../../service/learning-path-service"
 
-const convertTileTargetToResponse = (tile: PathTileDefinition, passageId: number | null): PathTileTarget => {
+const convertTileTargetToResponse = (tile: PathTileDefinition): PathTileTarget => {
   switch (tile.kind) {
   case "grammar_section":
     return { section_key: tile.sectionKey, type: "grammar_section" }
   case "grammar_test":
     return { chapter_key: tile.chapterKey, type: "grammar_test" }
-  case "reading":
-    return { passage_id: passageId, type: "reading" }
-  case "vocabulary":
-    return { type: "vocabulary" }
   }
 }
 
@@ -32,7 +28,7 @@ export const convertLearningPathToResponse = (view: LearningPathView): GetLearni
       kind: tileProgress.tile.kind,
       minutes: tileProgress.tile.minutes,
       state: tileProgress.state,
-      target: convertTileTargetToResponse(tileProgress.tile, view.passageIdByTileKey.get(tileProgress.tile.key) ?? null),
+      target: convertTileTargetToResponse(tileProgress.tile),
       title: tileProgress.tile.title,
     })),
     title: unitProgress.unit.title,
