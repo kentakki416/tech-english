@@ -78,7 +78,7 @@ domain の純粋関数や定数がフロントで必要になった場合も、d
 | ドメインエラー | ❌ logger / env / I/O / 外部通信 |
 | 値の集合を表す定数（例: `MEMBERSHIP_TIERS`） | ❌ Node 専用 API（`fs` / `Buffer` など） |
 
-**Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（api は CRUD 5 メソッド / cron は `deleteOlderThan` のみ / worker は `findById` のみ）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す。
+**Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（api は CRUD 5 メソッド / cron は `deleteOlderThan` のみ / worker は `findById` のみ）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す（同じ操作を 2 つ以上の app で共通にするときは、その操作だけを `packages/features` の package の `src/repository/` に移す。ルートの `CLAUDE.md` の「置き場所の決め方」）。
 
 **依存ゼロを保つ。** `dependencies` は空のまま維持する。型・定数・純粋関数だけなので runtime 依存は不要で、これが「api / cron / worker のどこからでも安全に import できる」根拠になる。
 

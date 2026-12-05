@@ -24,13 +24,24 @@ Turborepo + pnpm モノレポ。
 - **packages/redis**: `createRedisClient` factory（BullMQ / Pub/Sub 対応）(`@repo/redis`)
 - **packages/queue**: Queue 抽象 (`JobQueue<T>` / `JobProcessor<T>` / `JobConsumer`) + BullMQ 実装 (`@repo/queue`)。ハンドラ側は実装を知らないため、SQS / Cloud Tasks 等への差し替えが可能
 - **packages/domain**: api / cron / worker が共有するドメイン型 (`@repo/domain`)。型・定数・純粋関数のみ・依存ゼロ。**Repository interface と Drizzle の型は置かない**。enum 的な値の集合はここが SSOT で、api-schema は `z.enum` をここの定数から作り、DB は Drizzle のスキーマでここの定数から `CHECK` 制約を作る（`packages/domain/README.md` 参照）
-- **packages/content-extractor**: Markdown / MDX / HTML の本文の抽出と本文候補への切り分け、サイトのページの取得（robots.txt・SSRF 対策）(`@repo/content-extractor`)。本文の抽出は worker の収集（admin の今すぐ収集）と api の URL からの取り込みで共有し、サイトの取得は api の URL からの取り込みだけが使う。env も DB も知らない（`packages/content-extractor/README.md` 参照）
 - **packages/data-warehouse**: `DataWarehouse` 抽象 + ClickHouse 実装 + `createDataWarehouse` factory (`@repo/data-warehouse`)。分析イベントの書き込み先。ClickHouse の DDL（版管理する migration / CDC の view）と migration コマンドは `clickhouse/` に置き、ライブラリの build には含めない（採用理由・CDC・migration の書き方は `docs/tech-stack/clickhouse/`）
 - **packages/events**: 行動イベントの型定義 + `EventTracker` 抽象 + Queue 実装 (`@repo/events`)。送出は fire-and-forget で、失敗を呼び出し元に伝播させない
 - **packages/storage**: `createStorage` factory + local / S3 実装 (`@repo/storage`)
 - **packages/eslint-config** / **packages/typescript-config**: 共有 lint / tsconfig
+- **packages/features/content-extractor**: Markdown / MDX / HTML の本文の抽出と本文候補への切り分け、サイトのページの取得（robots.txt・SSRF 対策）(`@repo/content-extractor`)。本文の抽出は worker の収集（admin の今すぐ収集）と api の URL からの取り込みで共有し、サイトの取得は api の URL からの取り込みだけが使う。env も DB も知らない（`packages/features/content-extractor/README.md` 参照）
 
 **共通パッケージの方針**: `db` / `logger` / `errors` / `redis` / `storage` は server-side app 横断で使う共通基盤。client は **factory のみを export** し、各 app の `src/index.ts` で 1 回生成して Repository に DI する。新規 server-side app (cron / worker / batch) も同じ流儀に従う。
+
+**置き場所の決め方**: server-side の app（api・cron・worker）で新しいコードを書くときは、次の 1 から順に当てはめ、最初に当たったところに置く。web・admin・mobile は lint（`packages/eslint-config/frontend-boundary.js`）で `@repo/api-schema` 以外の `@repo/*` を import できないので、5 を除いてこの決め方の外にある。
+
+1. 依存ゼロの、業務の定義・定数・規則（enum 的な値の集合・型・定数・純粋関数）→ `packages/domain`。使う app が 1 つでも、定義と定数はここに集める。Repository の interface・Drizzle の型・Node 専用の API は置かない（`packages/domain/README.md`）。API の request / response の形 → `packages/schema`
+2. 共通基盤（上の「共通パッケージの方針」の 5 つに `queue`・`data-warehouse`・`events` を加えた、永続化・メッセージング・ログ・エラー・分析など app をまたぐ関心の基盤）と同じ種類のもの → `packages/{名前}`。client を作るものは factory だけを export する。基盤が持つ定数（Queue の名前など）もその package に置く。lint と tsconfig の共有の設定（`eslint-config`・`typescript-config`）も `packages/` に置く
+3. 各 app の controller / service / job のハンドラ（その入口の処理の流れ）、入口の都合だけの処理（request の値の読み取り・レスポンスへの変換など）、その app の実行の設定だけの定数（認証を求めないパス・スケジュール・閾値など）、その app の service だけが使う小さな補助（`src/lib`）→ その app の中（`apps/{app}/src`）。ほかの処理を書きたくなったら、1 か 6 に移す
+4. repository と、外部サービスを呼ぶ client（`apps/api/src/client/` など）→ その app の中。repository の interface は app ごとに要る操作が違い、共有すると使わないメソッドが漏れるため。同じ操作を 2 つ以上の app で共通にしたくなったら、その操作だけを 6 の `packages/features/{名前}` に移す。repository は移した先でも `src/repository/` に置き、その package の `eslint.config.js` に app と同じ `db-boundary` の lint を入れる（テーブル定義を import してよいのは `src/repository/**` だけ）。client は移した先の package にそのまま置く。DB などの client は今までどおり各 app の `src/index.ts` で作って渡す
+5. app が実行時に読まない道具のうち、依存を持つ workspace の package にするもの（書き出し・生成など。対象の app を問わない）→ `tools/{名前}`（最初の 1 つを置くときに `pnpm-workspace.yaml` に `tools/*` を足す）。依存を持たないシェルのスクリプトは `scripts/`（`scripts/README.md`）
+6. 1〜5 に当たらない処理（外部ライブラリや I/O を持つもの、業務に依らない汎用の処理）のうち、2 つ以上の app で共通するもの、または名前で呼べるひとまとまりの機能（本文の抽出・教材とその検査など）→ `packages/features/{名前}`。ひとまとまりの機能は、使う app が 1 つでもここに置く。web などの `src/features/`（画面の機能ごとの API の呼び出し）とは別のもの。`domain` に入れないのは、依存を持つと `domain` の依存ゼロが崩れ、業務に依らない処理が業務の定義に混ざるため。機能ごとに別の package にし（まとめて 1 つにしない）、使わない app に依存を持ち込まない
+
+package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
 
 **env の検証は各 app の `src/env.ts` にインラインで定義する**（Zod スキーマ + `safeParse → process.exit(1)`）。共通の env 検証パッケージは持たず、`apps/{app}/src/env.ts` 単独で env 仕様が完結するようにする。`apps/web` / `apps/admin` は `server-only` でガードして client component からの import を防ぐ。`apps/mobile` は RN に server が無く `process.exit` も使えないため、`EXPO_PUBLIC_*` を静的に列挙して検証し、不正なら throw する（詳細は `apps/mobile/CLAUDE.md`）。
 
