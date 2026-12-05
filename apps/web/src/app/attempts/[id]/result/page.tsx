@@ -6,7 +6,7 @@ import { getAttemptPathParamSchema, type GetAttemptResponse } from "@repo/api-sc
 
 import { ClearAttemptProgress } from "@/components/features/attempt/ClearAttemptProgress"
 import { ResultScreen } from "@/components/features/attempt/ResultScreen"
-import { buildExpiredAttemptRedirectHref } from "@/features/attempt/attempt-retry"
+import { buildExpiredResultRedirectHref } from "@/features/attempt/attempt-retry"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { ApiClientError } from "@/libs/api-client"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -50,6 +50,6 @@ export default async function AttemptResultPage({ params }: Props) {
   case "in_progress":
     redirect(`/attempts/${attempt.id}`)
   case "expired":
-    redirect(buildExpiredAttemptRedirectHref(attempt))
+    redirect(buildExpiredResultRedirectHref(attempt))
   }
 }

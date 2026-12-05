@@ -25,5 +25,5 @@ export const buildExpiredAttemptGuide = (passage: Pick<AttemptPassage, "id" | "i
 /**
  * 公開を終了した問題は、問題一覧へ直接送らず、期限切れと公開の終了を伝える解答の URL（知らせ）へ送る。一覧に着くだけでは結果が見られない理由が分からないため
  */
-export const buildExpiredAttemptRedirectHref = (attempt: Pick<ExpiredAttempt, "id" | "passage">): string =>
+export const buildExpiredResultRedirectHref = (attempt: Pick<ExpiredAttempt, "id" | "passage">): string =>
   buildRetryHref(attempt.passage) ?? `/attempts/${attempt.id}`
