@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { gzipSync } from "node:zlib"
 
-import { LUMI_POSES } from "@/components/ui/lumi-poses"
+import { buildLumiMotionSrc, buildLumiStillSrc, LUMI_POSES } from "@/components/ui/lumi-poses"
 
 import { buildLumiMotionSvg } from "../../../scripts/lumi-motion/build-lumi-motion-svg"
 import { buildLumiMotionFileName, forTesting, listLumiStillFileNames, LUMI_DIR, LUMI_MOTION_CSS_PATH } from "../../../scripts/lumi-motion/lumi-files"
@@ -23,30 +23,13 @@ const REQUIRED_PARTS = [
   "lumi-mouth",
 ]
 
-/**
- * CSS のアニメーションの transform が g の transform 属性を上書きし、静止の形が崩れる部品
- */
-const ANIMATED_PARTS = [
-  "lumi-halo",
-  "lumi-breath",
-  "lumi-wing-l",
-  "lumi-wing-r",
-  "lumi-lantern",
-  "lumi-head",
-  "lumi-antenna-l",
-  "lumi-antenna-r",
-  "lumi-eye-l",
-  "lumi-eye-r",
-  "lumi-pupil",
-  "lumi-arm-l",
-  "lumi-arm-r",
-]
-
 const TUCKED_FEET_POSES = ["celebrate", "jump"]
 
 const STILL_MAX_GZIP_BYTES = 2048
 
 const MOTION_MAX_GZIP_BYTES = 4096
+
+const PUBLIC_DIR = join(LUMI_DIR, "..", "..")
 
 const css = readFileSync(LUMI_MOTION_CSS_PATH, "utf8")
 
@@ -57,11 +40,35 @@ const extractPose = (stillFileName: string): string => stillFileName.replace(/^l
 const listGroupClasses = (svg: string): string[] =>
   [...svg.matchAll(/<g\b[^>]*\bclass="([^"]*)"/g)].flatMap(match => match[1].split(/\s+/))
 
-const listTransformedGroupClasses = (svg: string): string[] =>
-  [...svg.matchAll(/<g\b[^>]*>/g)]
+const KEYFRAMES_PATTERN = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g
+
+/**
+ * CSS の transform（keyframes の中を含む）は要素の transform 属性を上書きし、静止の形が崩れるので、
+ * transform を動かす規則が当たる class を CSS から集める。規則の最後の単純セレクタの class を取る
+ */
+const listTransformAnimatedClasses = (motionCss: string): string[] => {
+  const cssWithoutComments = motionCss.replace(/\/\*[\s\S]*?\*\//g, "")
+  const transformKeyframes = new Set(
+    [...cssWithoutComments.matchAll(KEYFRAMES_PATTERN)]
+      .filter(match => match[2].includes("transform"))
+      .map(match => match[1]),
+  )
+  const classes = [...cssWithoutComments.replace(KEYFRAMES_PATTERN, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, , body]) =>
+      /(^|;)\s*transform\s*:/.test(body)
+      || [...body.matchAll(/animation(?:-name)?\s*:\s*([\w-]+)/g)].some(match => transformKeyframes.has(match[1])))
+    .flatMap(([, selectors]) => selectors.split(",").map(selector => selector.trim().split(/\s+/).at(-1) ?? ""))
+    .flatMap(compound => [...compound.matchAll(/\.([a-zA-Z][\w-]*)/g)].map(match => match[1]))
+  return [...new Set(classes)].sort()
+}
+
+const listTransformedClasses = (svg: string): string[] =>
+  [...svg.matchAll(/<[a-zA-Z][^>]*>/g)]
     .map(match => match[0])
     .filter(tag => /\stransform="/.test(tag))
-    .flatMap(tag => tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) ?? [])
+    .flatMap(tag => tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [])
+
+const transformAnimatedClasses = listTransformAnimatedClasses(css)
 
 const listIds = (svg: string): string[] => [...svg.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])
 
@@ -88,6 +95,32 @@ describe("public/characters/lumi のルミの SVG", () => {
     it("静止画ごとに動く版があり、静止画の無い動く版が無い", () => {
       expect(listLumiMotionFileNames()).toEqual(stillFileNames.map(buildLumiMotionFileName).sort())
     })
+
+    it.each(LUMI_POSES)("%s の静止画と動く版の src が public のファイルを指す", (pose) => {
+      expect(existsSync(join(PUBLIC_DIR, buildLumiStillSrc(pose)))).toBe(true)
+      expect(existsSync(join(PUBLIC_DIR, buildLumiMotionSrc(pose)))).toBe(true)
+    })
+
+    it("CSS から集めた transform を動かす class に、呼吸・首・触角・羽・腕・黒目・まぶた・小物が入る", () => {
+      expect(transformAnimatedClasses).toEqual(expect.arrayContaining([
+        "lumi-antenna-l",
+        "lumi-antenna-r",
+        "lumi-arm-l",
+        "lumi-arm-r",
+        "lumi-breath",
+        "lumi-fx-confetti",
+        "lumi-fx-drop",
+        "lumi-fx-lines",
+        "lumi-fx-question",
+        "lumi-halo",
+        "lumi-head",
+        "lumi-lid",
+        "lumi-pupil",
+        "lumi-wing-l",
+        "lumi-wing-r",
+        "lumi-z",
+      ]))
+    })
   })
 
   describe.each(stillFileNames)("%s", (stillFileName) => {
@@ -113,8 +146,8 @@ describe("public/characters/lumi のルミの SVG", () => {
       expect(listIds(still)).toContain(`lumi-${pose}-blur3`)
     })
 
-    it("動く部品の g に transform 属性が無い", () => {
-      expect(listTransformedGroupClasses(still).filter(part => ANIMATED_PARTS.includes(part))).toEqual([])
+    it("CSS が transform を動かす要素に transform 属性が無い（動く版）", () => {
+      expect(listTransformedClasses(motion).filter(part => transformAnimatedClasses.includes(part))).toEqual([])
     })
 
     it.each([["静止画", still], ["動く版", motion]])("%s の id はすべて lumi-{ポーズ}- で始まり、参照は同じファイルの id を指す", (_, svg) => {

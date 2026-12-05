@@ -6,12 +6,14 @@ type EyeSide = "l" | "r"
 
 const LASH_COLOR = "#1d1a45"
 
-const formatToOneDecimal = (value: number): string => String(Math.round(value * 10) / 10)
+const formatRoundedToTenth = (value: number): string => String(Math.round(value * 10) / 10)
 
 const readNumberAttribute = (tag: string, name: string): number => {
   const match = tag.match(new RegExp(`\\s${name}="([^"]*)"`))
   if (!match) throw new Error(`${name} の属性が無い：${tag}`)
-  return Number(match[1])
+  const value = Number(match[1])
+  if (!Number.isFinite(value)) throw new Error(`${name} が数でない：${tag}`)
+  return value
 }
 
 /**
@@ -44,7 +46,7 @@ const buildLanternCore = (lanternCircle: string, pose: string): string => {
   const cx = readNumberAttribute(lanternCircle, "cx")
   const cy = readNumberAttribute(lanternCircle, "cy")
   const r = readNumberAttribute(lanternCircle, "r")
-  return `<circle class="lumi-lantern-core" cx="${formatToOneDecimal(cx - 2)}" cy="${formatToOneDecimal(cy - 4)}" r="${formatToOneDecimal(r - 9)}" fill="#fbffe6" filter="url(#lumi-${pose}-blur3)"/>\n`
+  return `<circle class="lumi-lantern-core" cx="${formatRoundedToTenth(cx - 2)}" cy="${formatRoundedToTenth(cy - 4)}" r="${formatRoundedToTenth(r - 9)}" fill="#fbffe6" filter="url(#lumi-${pose}-blur3)"/>\n`
 }
 
 const buildEyeLid = (eyeWhite: string, pose: string, side: EyeSide): string => {
@@ -52,18 +54,18 @@ const buildEyeLid = (eyeWhite: string, pose: string, side: EyeSide): string => {
   const cy = readNumberAttribute(eyeWhite, "cy")
   const rx = readNumberAttribute(eyeWhite, "rx")
   const ry = readNumberAttribute(eyeWhite, "ry")
-  const left = formatToOneDecimal(cx - rx - 6)
-  const right = formatToOneDecimal(cx + rx + 6)
-  const edge = formatToOneDecimal(cy + 0.47 * ry)
-  const lash = formatToOneDecimal(cy + 0.41 * ry)
+  const left = formatRoundedToTenth(cx - rx - 6)
+  const right = formatRoundedToTenth(cx + rx + 6)
+  const edge = formatRoundedToTenth(cy + 0.47 * ry)
+  const lash = formatRoundedToTenth(cy + 0.41 * ry)
   return [
     /**
      * 切り抜きを白目ちょうどにすると、白目の縁の画素が輪になって見えるので、1.5 広げる
      */
-    `<clipPath id="lumi-${pose}-eyeclip-${side}"><ellipse cx="${formatToOneDecimal(cx)}" cy="${formatToOneDecimal(cy)}" rx="${formatToOneDecimal(rx + 1.5)}" ry="${formatToOneDecimal(ry + 1.5)}"/></clipPath>`,
+    `<clipPath id="lumi-${pose}-eyeclip-${side}"><ellipse cx="${formatRoundedToTenth(cx)}" cy="${formatRoundedToTenth(cy)}" rx="${formatRoundedToTenth(rx + 1.5)}" ry="${formatRoundedToTenth(ry + 1.5)}"/></clipPath>`,
     `<g clip-path="url(#lumi-${pose}-eyeclip-${side})"><g class="lumi-lid">`,
-    `<path d="M${left} ${formatToOneDecimal(cy - 2.4 * ry)} H${right} V${edge} Q${formatToOneDecimal(cx)} ${formatToOneDecimal(cy + 1.53 * ry)} ${left} ${edge} Z" fill="url(#lumi-${pose}-lid)"/>`,
-    `<path d="M${formatToOneDecimal(cx - rx - 2)} ${lash} Q${formatToOneDecimal(cx)} ${formatToOneDecimal(cy + 1.24 * ry)} ${formatToOneDecimal(cx + rx + 2)} ${lash}" fill="none" stroke="${LASH_COLOR}" stroke-width="3.2" stroke-linecap="round"/>`,
+    `<path d="M${left} ${formatRoundedToTenth(cy - 2.4 * ry)} H${right} V${edge} Q${formatRoundedToTenth(cx)} ${formatRoundedToTenth(cy + 1.53 * ry)} ${left} ${edge} Z" fill="url(#lumi-${pose}-lid)"/>`,
+    `<path d="M${formatRoundedToTenth(cx - rx - 2)} ${lash} Q${formatRoundedToTenth(cx)} ${formatRoundedToTenth(cy + 1.24 * ry)} ${formatRoundedToTenth(cx + rx + 2)} ${lash}" fill="none" stroke="${LASH_COLOR}" stroke-width="3.2" stroke-linecap="round"/>`,
     "</g></g>\n",
   ].join("\n")
 }

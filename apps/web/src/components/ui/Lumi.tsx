@@ -2,8 +2,6 @@ import Image from "next/image"
 
 import { buildLumiStillSrc, type LumiPose } from "./lumi-poses"
 
-export type { LumiPose } from "./lumi-poses"
-
 export function Lumi({
   alt = "",
   className = "",

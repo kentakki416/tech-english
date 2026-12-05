@@ -81,5 +81,11 @@ describe("buildLumiMotionSvg", () => {
 
       expect(() => buildLumiMotionSvg(still, CSS)).toThrow("rx の属性が無い")
     })
+
+    it("白目の楕円の cx が数でないと throw する", () => {
+      const still = STILL_WITH_EYE.replace("<ellipse cx=\"98\"", "<ellipse cx=\"98px\"")
+
+      expect(() => buildLumiMotionSvg(still, CSS)).toThrow("cx が数でない")
+    })
   })
 })
