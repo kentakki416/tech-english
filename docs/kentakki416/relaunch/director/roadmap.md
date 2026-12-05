@@ -230,7 +230,8 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
   - **デザイナ（キャラクター）が先に**：2D のルミの見た目の仕様（部品の名前と class、まばたき・視線・触角・羽・明かり・首の周期、表情の差し替え方、足すポーズ〈見上げる・飛ぶ〉、動きを減らす設定の静止画）を `design/character.md` に、ジャンプの 2D の形（つぶれと伸び・羽ばたき）と 2D の蛍籠の部品と動きを `design/learning-path-motion.md` に書く。出発点は `design/character-3d-vs-2d.md` の試作
   - **その後にエンジニア M**：`design-step` skill で、design-foundation の step14（M1-14「SVG を部品に分ける」）・step15（M1-15「動く SVG に差し替える」）、learning-path の step11（M2-11「蛍籠を 2D で作る」）を書き直し、learning-path の step6（M2-6）のルミのジャンプと蛍籠の動きの部分を 2D に直す（移動と弧・マスの色・演出待ちの部分は今のまま）
   - ディレクタ：product-requirements のキャラクターの節（済み、2026-12-05）。書き直した設計書を D68〜D71・O17 と照らす
-- 完了条件：各設計書から 3D の書き出し（WebP・スプライトシート・`packages/character-3d`・48px の境目）の記述が消え、O17 と食い違わない
+- 完了条件：各設計書から 3D の書き出し（WebP・スプライトシート・`packages/character-3d`・48px の境目）の記述が消え、O17 と食い違わない。エンジニア M の step は D74（動く版の作り方・蛍籠の `useId`・`Lumi.tsx` の `isAnimated`・B9）を前提に書く
+- 進み：デザイナの見た目の仕様は済んだ（`kentakki416` の 7ef03ec7、2026-12-05）。次はエンジニア M の step
 - 依存：O17 ／ 担当：デザイナ（キャラクター）→ エンジニア M
 
 ## M1 デザイン基盤と新しいナビ・ホームの器
@@ -372,10 +373,11 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 ### M1-14 ルミの SVG を部品に分ける（O17）
 
 - 目的：まばたき・視線・触角・羽・明かり・首を別々に動かせるよう、ルミの SVG を部品に分け、動きの CSS を全部のポーズで共通にする（Duolingo のように表情と動きで感情を伝える。O15）
-- 範囲：`apps/web/public/characters/lumi/` の今のポーズの SVG（`idle`・`read`・`think`・`sleepy`・`oops`・`celebrate`・`cheer`・`proud`・`jump` など）を、デザイナの仕様（M0-7）の部品の名前と class（まぶた・黒目・触角・羽・明かり・頭）にそろえる。まばたき（6 秒の周期の中で 2〜3 回）・視線・触角・羽・明かり・首の傾きの CSS を 1 か所にまとめ、どのポーズにも同じ class で効かせる。見上げるポーズ（`look-up-left`・`look-up-right`。報酬のマスで籠を見上げる）と、読み込み中の飛ぶポーズ（`fly`。デザイナの試作 `lumi-2d-fly.svg`）を足す。動きを減らす設定の静止画（`<picture>` で替える）も各ポーズに用意する。出発点はデザイナの試作（`design/prototypes/character-compare/assets/lumi-2d-idle.svg`）
+- 範囲：`apps/web/public/characters/lumi/` の今のポーズの SVG（`idle`・`read`・`think`・`sleepy`・`oops`・`celebrate`・`cheer`・`proud`・`jump` など）を、デザイナの仕様（M0-7）の部品の名前と class（まぶた・黒目・触角・羽・明かり・頭）にそろえる。まばたき（6 秒の周期の中で 2〜3 回）・視線・触角・羽・明かり・首の傾きの CSS を 1 か所にまとめ、どのポーズにも同じ class で効かせる。見上げるポーズ（`look-up-left`・`look-up-right`。報酬のマスで籠を見上げる）と、読み込み中の飛ぶポーズ（`fly`。デザイナの試作 `lumi-2d-fly.svg`）を足す。動きを減らす設定の静止画（`<picture>` で替える）も各ポーズに用意する。出発点はデザイナの見本（`design/prototypes/lumi-2d/`）。静止画を正本にコミットし、小さな TypeScript のスクリプトでまぶた・明かりの芯・`lumi-motion.css` を埋め込んで動く版を作る（動く版もコミットし、手で直さない。D74 (a)）
 - 完了条件：
   - 各ポーズを今の SVG と並べた比較の画像（暗い地・黄緑の地・紙の地 × 48 / 96 / 160px）を PR に載せ、デザイナとディレクタが「同じキャラクターに見える」「表情が読める」を確かめる
-  - 1 ポーズが gzip 後 4KB 以下（試作の待機は 2.2KB）。部品の名前と class が全部のポーズでそろっていることをテストで確かめる（必要な部品の要素があるか）
+  - 静止画 1 枚が gzip 後 2KB 以下、動く版が 4KB 以下（`character.md` の「ファイルの仕様」）。部品の名前と class が全部のポーズでそろっていることをテストで確かめる（必要な部品の要素があるか）
+  - 作り直し忘れをテストで見つける：web のテストが静止画から動く版をその場で作り、コミットした動く版と一致する（わざと静止画だけを直すと落ちる。D74 (a)）
   - 足の位置が `idle` と同じ（足を縮めるポーズを除く）
   - 見本のページ（`/mock` の下）で全ポーズを動かした画面録画（通常と reduced motion）。アプリの画面への差し替えは M1-15
 - 設計書：design-foundation の step14 を 2D に書き直す（エンジニア M。デザイナの見た目の仕様の後。M0-7）
@@ -384,7 +386,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 ### M1-15 `Lumi.tsx` を動く SVG に差し替える（O17）
 
 - 目的：画面に出るルミを、まばたきと待機の揺れで動く SVG にする
-- 範囲：web。`components/ui/Lumi.tsx` を、M1-14 の部品に分けた SVG を出す形にする（`<img>` で読むと SVG の中の `@media (prefers-reduced-motion)` が効かないので、`<picture>` の `<source media="(prefers-reduced-motion: reduce)">` で静止画に替える。状態に合わせて表情を変える場所では、SVG をページに直接置く形も選べるようにする）。大きさで SVG と WebP を切り替える 48px の境目は作らない。体の呼吸（足元を支点に縦に 2% 伸びる）は画像の外の CSS。`Lumi.test.tsx` を、ポーズごとに動く SVG と静止画があることを確かめる形に変える
+- 範囲：web。`components/ui/Lumi.tsx` を、M1-14 の部品に分けた SVG を出す形にする（`<img>` で読むと SVG の中の `@media (prefers-reduced-motion)` が効かないので、`<picture>` の `<source media="(prefers-reduced-motion: reduce)">` で静止画に替える。状態に合わせて表情を変える場所では、SVG をページに直接置く形も選べるようにする）。大きさで SVG と WebP を切り替える 48px の境目は作らない。動かすかは prop（`isAnimated`。既定は動かす。48px 以下と品質ゲートの B9 の画面では静止画）にし、体の呼吸（足元を支点に縦に 2% 伸びる）は `isAnimated` のときだけ画像の外の CSS で付け、今の `isFloating` は無くす（D74 (c)）。`Lumi.test.tsx` を、ポーズごとに動く SVG と静止画があることを確かめる形に変える
 - 完了条件：
   - 今ルミが出る全部の場所（一覧の表）で、ルミがまばたき・待機の揺れで動く。reduced motion では止まる
   - 空の状態の LCP が main より悪くならない（Lighthouse を 3 回ずつ。試作では待機を静止画にした形と同じだった）
@@ -524,7 +526,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 ### M2-11 蛍籠（報酬の箱）を 2D で作る（O13・O17）
 
 - 目的：ユニットを終えたときに開く蛍籠を、ルミとそろえて 2D の SVG の部品で作る
-- 範囲：`apps/web/public/characters/firefly-cage/` に、デザイナの仕様（M0-7）の蛍籠の SVG（屋根・骨・土台・中の光の部品に分ける）と、閉じた形・開いた形の静止画。web の `components/features/path/FireflyCage.tsx` に、部品を CSS / Web Animations で 1.2 秒で開く動き（屋根が真上に外れて光の中で縮んで消える・骨が外へ開く・中の光が上がる。O13 の動きの中身は変えない）と、動きを減らす設定では開いた形の静止画にする出し分けを作る。ホタル（光の粒）は M2-6 の CSS で出す
+- 範囲：デザイナの仕様（M0-7。`learning-path-motion.md` の「ユニットを終えたとき」と `prototypes/lumi-2d/firefly-cage.svg`）の蛍籠の SVG（屋根・骨・土台・中の光の部品に分ける）を、ページに直接置くコンポーネント `components/features/path/FireflyCage.tsx` に書く。SVG の `id`（グラデーション・クリップ）は React の `useId` を頭に付け、同じ画面に 2 つ以上出てもぶつからないようにする（D74 (b)）。部品を CSS / Web Animations で 1.2 秒で開く動き（屋根が真上に外れて光の中で縮んで消える・骨が外へ開く・中の光が上がる。O13 の動きの中身は変えない）と、動きを減らす設定では開いた形の静止画にする出し分けを作る。ホタル（光の粒）は M2-6 の CSS で出す
 - 完了条件：
   - 報酬のマスの上面（96 × 80px）の外側の奥に閉じた籠（高さ 52px）を置き、内側の手前にルミ（84px）を立たせた画面（左のマス・右のマス、375px と 1280px の幅）で、籠とルミが重ならない（D47 (4)）
   - 宝箱（木・金具・蝶番）と HTB の立方体に見えないことをディレクタが確かめる
@@ -799,7 +801,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 
 - 目的：品質ゲートの C11 の目標（Lighthouse モバイルの Performance 80 以上）を、公開の前に全画面で満たす
 - 範囲：web。M1-2（#166）の時点で、main も `/passages` 77・`/` 79・`/sign-in` 77 と 80 に届いていない。書体の読み込み・画像・JS の量・Server Component の切り分けを測って直す
-- 完了条件：ホーム・読解の一覧・文法の節・ランディングで、本番ビルドの Lighthouse（モバイル）の Performance 80 以上・Accessibility 95 以上
+- 完了条件：ホーム・読解の一覧・文法の節・ランディングで、本番ビルドの Lighthouse（モバイル）の Performance 80 以上・Accessibility 95 以上。ルミが複数出る画面（ホームのボード・結果）を CPU 4 倍遅くした Chrome の Performance で記録し、`<img>` の中の SVG の動きが画面の外でも描画の負荷になっていないかを見る。大きければ、画面の外のルミを静止画に替える step を起こす（D74 (d)）
 - 依存：M7-1 ／ 並行：✅
 
 ### M7-4 法務のページと導線（D61）
