@@ -671,7 +671,10 @@ step4 の結果の区画の `CompletionStats` を `CompletionHero` で包む。�
               streakDays={streakDays}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
             >
-              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: xpTotal })}>
+              {/**
+                * 学習履歴から開いた古い結果では、今の累計が「この提出の後の累計」と読めるので出さない
+                */}
+              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isJustSubmitted ? xpTotal : null })}>
                 {/* step4 の 3 つの札に order={0}・{1}・{2} を足す */}
               </CompletionStats>
             </CompletionHero>
@@ -978,6 +981,8 @@ UPDATE vocabulary_reviews SET study_date = study_date - 1 WHERE user_id = (SELEC
 | ★ 主要ボタンが 1 つで、375×667 と 1280×800 のファーストビューに入る。ふりかえりで「まだ」が 10 枚（辞書の長い意味の語を含む）のときも（C1。D80 (11) (a)） | スクリーンショット 08 と D3 の「境界（ファーストビュー）」 |
 | ふりかえりに今日の残りの枚数が出て、主要ボタンの言葉が押した結果に合う（残りがあれば「次の N 枚へ」、0 枚なら「ホームへ」。B5。D80 (11) (b)(e)） | スクリーンショット 05・07、api の `remaining_count` のテスト（直す前に落ちることを確かめた。E8）、`completion-reaction.test.ts` |
 | 送信中・読み込み中の文言に替わっても、375px で 2 つのボタンが縦に並ばない（等分。D80 (11) (e)） | 「次の N 枚へ」を押した直後の録画をコマ送りで見る |
+| 学習履歴から古い結果を開いたときは、内訳の行に累計を出さない（`?from=submit` があるときだけ。今の累計が「この提出の後の累計」と読めるため。D81 (1) (c)） | D3 の「境界（開き直し）」で、累計の括弧が出ないこと |
+| 結果の「時間」の札が、0:00 から数え上がってタイマーに見えない（数え上げ方か見せ方は着手のときにデザイナ〈画面〉と決める。#198 の H4。D81 (1) (g)） | 提出の直後の録画 |
 | 読解の結果の 640〜1023px の下の区画が `page-bottom` の形（上の線なし・下の安全域を覆う）（D80 (11) (c)） | スクリーンショット 09 |
 | ★ ルミの反応に代替テキストがある。責める文言が無い（B5） | スクリーンショット 01〜06、`completion-reaction.test.ts` |
 | ★ ルミ・XP を解答中・カードをめくっている間に出していない（B8） | 解答画面と 1 回分の途中のスクリーンショット |
