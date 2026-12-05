@@ -1,6 +1,13 @@
 import { grammarExampleSchema, grammarFigureSchema } from "@repo/api-schema"
 
-import { GRAMMAR_ROLE_DISPLAY, GRAMMAR_SOURCE_LABELS, isMonospaceSource } from "@/features/grammar/grammar-labels"
+import {
+  GRAMMAR_CHAPTER_STATE_FILTER_OPTIONS,
+  GRAMMAR_CHAPTER_STATE_LABELS,
+  GRAMMAR_LEVEL_DISPLAY,
+  GRAMMAR_ROLE_DISPLAY,
+  GRAMMAR_SOURCE_LABELS,
+  isMonospaceSource,
+} from "@/features/grammar/grammar-labels"
 
 const SOURCES = grammarExampleSchema.shape.source.options
 
@@ -21,6 +28,15 @@ describe("grammar-labels", () => {
 
     it("コマンド・エラーメッセージ・ログは等幅の書体で出す", () => {
       expect(SOURCES.filter(isMonospaceSource).sort()).toEqual(["cli", "error_message", "log"])
+    })
+
+    it("レベルは基礎が難易度の札の 1 段目、中級が 2 段目", () => {
+      expect(GRAMMAR_LEVEL_DISPLAY).toEqual({ basic: { label: "基礎", level: 1 }, intermediate: { label: "中級", level: 2 } })
+    })
+
+    it("章の状態の名前と、絞り込みの選択肢（「すべて」が先頭の 4 つ）", () => {
+      expect(GRAMMAR_CHAPTER_STATE_LABELS).toEqual({ completed: "完了", in_progress: "途中", not_started: "未着手" })
+      expect(GRAMMAR_CHAPTER_STATE_FILTER_OPTIONS.map(option => option.label)).toEqual(["すべて", "未着手", "途中", "完了"])
     })
   })
 })

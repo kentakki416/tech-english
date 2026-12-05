@@ -5,7 +5,7 @@ import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import {
-  buildGrammarChapterEntryHref,
+  buildGrammarChapterHref,
   buildGrammarSectionHref,
   buildGrammarTestHref,
   formatGrammarSectionNumber,
@@ -62,14 +62,13 @@ export function GrammarToc({
   currentKey: string
   sectionStates?: ReadonlyMap<string, GrammarSectionState>
 }) {
-  const otherChapters = listGrammarChapters(catalog).flatMap(candidate => {
-    const href = buildGrammarChapterEntryHref(candidate)
-    return candidate.key !== chapter.key && href ? [{ chapter: candidate, href }] : []
-  })
+  const otherChapters = listGrammarChapters(catalog).filter(candidate => candidate.key !== chapter.key)
   return (
     <nav aria-label={`第 ${chapter.number} 章の目次`} className="px-3 py-5">
-      <p className="px-2.5 text-xs font-bold text-fg-faint">第 {chapter.number} 章</p>
-      <p className="mt-1 px-2.5 text-[15px] leading-normal font-bold text-fg">{chapter.title}</p>
+      <Link className={`block rounded-control px-2.5 py-1 hover:bg-raised/60 ${FOCUS_RING_CLASS}`} href={buildGrammarChapterHref(chapter.key)}>
+        <span className="block text-xs font-bold text-fg-faint">第 {chapter.number} 章</span>
+        <span className="mt-1 block text-[15px] leading-normal font-bold text-fg">{chapter.title}</span>
+      </Link>
       <ol className="mt-4 space-y-1">
         {chapter.sections.map(section => {
           const isCurrent = section.key === currentKey
@@ -106,10 +105,10 @@ export function GrammarToc({
           <summary className="flex min-h-11 cursor-pointer items-center text-sm text-fg-muted hover:text-fg">ほかの章</summary>
           <ol className="mt-1 space-y-1">
             {otherChapters.map(other => (
-              <li key={other.chapter.key}>
-                <Link className={`flex min-h-11 items-center gap-2 rounded-control text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`} href={other.href}>
-                  <span className="w-6 shrink-0 font-display text-xs tabular-nums">{other.chapter.number}</span>
-                  {other.chapter.title}
+              <li key={other.key}>
+                <Link className={`flex min-h-11 items-center gap-2 rounded-control text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`} href={buildGrammarChapterHref(other.key)}>
+                  <span className="w-6 shrink-0 font-display text-xs tabular-nums">{other.number}</span>
+                  {other.title}
                 </Link>
               </li>
             ))}

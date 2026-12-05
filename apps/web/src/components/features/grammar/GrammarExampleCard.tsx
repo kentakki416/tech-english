@@ -6,7 +6,8 @@ import { buildExampleCodeLines, buildExampleTextSegments, isExampleTextInCode } 
 import { GRAMMAR_SOURCE_LABELS, isMonospaceSource } from "@/features/grammar/grammar-labels"
 import { defineClassNames } from "@/libs/class-names"
 
-import { GrammarInlineText, InkCode } from "./GrammarRuns"
+import { GrammarInlineText } from "./GrammarInlineText"
+import { InkCode } from "./GrammarRuns"
 
 /**
  * 蛍光ペン（文字の高さの 12〜92% だけ塗る）と太字。色の見分けに頼らないよう太さでも区別する
@@ -80,7 +81,7 @@ export function GrammarExampleCard({ example }: { example: GrammarExample }) {
       <p className="mt-2 flex gap-2 text-[15px] leading-[1.8] text-ink-muted group-data-[translation-hidden=true]/translation:hidden">
         <span aria-hidden className="mt-[5px] h-fit shrink-0 rounded-sm border border-ink-faint px-1 text-[11px] leading-4">訳</span>
         <span className="sr-only">和訳：</span>
-        <span><GrammarInlineText text={example.ja} /></span>
+        <span><GrammarInlineText isOnPaper text={example.ja} /></span>
       </p>
     </div>
   )
