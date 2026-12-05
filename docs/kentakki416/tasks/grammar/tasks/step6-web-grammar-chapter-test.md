@@ -63,7 +63,8 @@ web だけの step。api（M3-10）の契約を使うだけ。ログインして
 | `apps/web/src/components/features/grammar/GrammarTestTopBar.tsx`（新規） | 専用の上部バー（やめる・章の名前・n / N・効果音・採点する・進みの線） |
 | `apps/web/src/components/features/grammar/GrammarTestIntro.tsx`（新規） | 始める前のカード |
 | `apps/web/src/components/features/grammar/GrammarTestAnswering.tsx`（新規） | 答えている画面（番号のタブ・問題のカード・前後と採点のボタン・採点できない理由・ショートカット） |
-| `apps/web/src/components/features/grammar/GrammarTestResult.tsx`（新規） | 結果（点数・合格の印・XP・ルミ・マス・主要ボタン・問題ごとの結果） |
+| `apps/web/src/components/features/grammar/GrammarTestResult.tsx`（新規） | 結果（M2-7 の `CompletionHero` に札 3 つ〈正解・得た XP・時間〉・合格の印・マスの進み・「次は」を渡し、主要ボタンと問題ごとの結果を続ける） |
+| `apps/web/src/features/learning-reward/path-progress.ts`・`PathProgressNote.tsx`（M3-5 のファイルに足す） | 合格の印がまだでユニットのマスが埋まったときの文（`isTestPassed`。D80 (5)） |
 | `apps/web/src/components/features/grammar/GrammarTestResultList.tsx`・`GrammarTestResultItem.tsx`（新規） | 問題ごとの結果の一覧と 1 問。結果と、始める前の「前回の結果を見る」の両方で使う |
 | `apps/web/src/components/features/grammar/ExerciseResultDetails.tsx`（新規） | 正誤・正しい答え・解説・よくある間違い。M3-5 の `ExerciseFeedback` から切り出し、帯と結果の一覧で共有する |
 | `apps/web/src/components/features/grammar/ExerciseFeedback.tsx` | 中身を `ExerciseResultDetails` に置き換える（見た目は変えない） |
@@ -161,7 +162,7 @@ M3-7b の後は、現在地のマスがこの章末テストなら `rewards.path
 | M3-9 | `GET /api/grammar/tests/:chapterKey` と `getGrammarTestResponseSchema` | 前提 |
 | M3-5 | `ChoiceExercise`・`ReorderExercise`・`FillBlankExercise`・`ExercisePrompt`・`InlineCodeText`・`ExerciseFeedback`・`exercise-text.ts`・`ChoiceOption`・`playCorrect` / `playWrong` は使わない（テストの間は正誤を出さない） | 前提 |
 | M3-4・M3-3 | `grammar-toc.ts`（`buildGrammarChapterHref`・`buildGrammarTestHref`・次の章）・`grammar-content.api.ts` | 前提 |
-| M2-4・M2-7 | `XpReward`・`LumiReaction`・`StreakNote`・`result-reaction.ts` の `LumiReactionContent` | 前提。M2-7 の props の名前が違えばそれに合わせる |
+| M2-4・M2-7 | `CompletionStats`・`CompletionStatCard`・`describeXpBreakdownSummary`（M2-4）、`CompletionHero`・`completion-reaction.ts` の `LumiReactionContent`・`describeWrongAnswersLink`・`playChime`（M2-7） | 前提。M2-7 の props の名前が違えばそれに合わせる |
 | M3-5 | `PathProgressNote`（D34 (3) で埋まったマスの配列 `completedTiles` を受ける形）・`features/learning-reward/path-progress.ts`（`ResultLink`・`BOARD_HREF`） | 前提（O16 で M2-7 から M3-5 に移した。D71 (3)） |
 | M1-3 | `Button`・`ButtonLink`・`ProgressBar`・`Keycap`・`SoundEffectToggle` | 前提 |
 
@@ -215,17 +216,24 @@ flowchart TB
 
 ### 結果（`GrammarTestResult`）
 
+問題を解いた後の画面の完了の区画（[relaunch/design/completion-screen.md](../../../relaunch/design/completion-screen.md) の「章末テストの結果」。D80 (4)）。1〜6 を M2-7 の `CompletionHero` で作り、読解の結果・節の完了と同じ形にする。
+
 | 順 | 中身 |
 | --- | --- |
-| 1 | 見出し「8 / 9 問 正解」（Rubik 900 の数）と正答率「89%」、合格の印（`is_passed`：`primary` で塗った「✓ 合格」の札 / 「合格の印はまだです」の枠だけの札と「もう一度受けると最高点を更新できます」）。最高点を更新したら「最高点を更新しました」 |
-| 2 | ルミ（96px）と 1 行（`resolveGrammarTestReaction`：全問正解 `celebrate`「全問正解です」、合格 `cheer`「合格です」、不合格 `oops`「解説を読んで、もう一度挑戦しましょう」） |
-| 3 | `XpReward`（得た XP・内訳・累計。0 なら M2-4 の「この回で得た XP はありません」） |
-| 4 | `PathProgressNote`（マスの進み・連続 N 日目） |
-| 5 | 主要ボタン 1 つ（`resolveTestResultActions`：マスが埋まったら「ボードに戻る」、埋まらなければ次の章があれば「次の章へ」、無ければ「章のトップへ」）と secondary「もう一度受ける」 |
-| 6 | 「問題ごとの結果」：問題ごとに `<details>`。間違えた問題は開いた状態、正解した問題はたたむ。`summary` は「問 3 ✕」と問いの 1 行。中身は答えの部品の押せない表示（M3-5 の部品に `feedback` を渡す）と `ExerciseResultDetails` |
+| 1 | ルミの反応（`resolveGrammarTestReaction`：全問正解 `celebrate`、合格 `cheer`、合格の印がまだは `oops` からうなずいて `encourage`） |
+| 2 | 見出しと一言：全問正解「全問正解」「6 章 命令文をすべて身に付けました」、合格「合格です」「6 章 命令文の章末テストに合格しました」、合格の印がまだ「おつかれさまでした」「解説を読んで、もう一度挑戦しましょう」 |
+| 3 | 札 3 つ：「正解」8 / 9（補足に正答率「89%」と合格の札「✓ 合格」。まだなら「56%」だけ）・「得た XP」+46（ユニットを終えたら補足「ユニット +20」）・「時間」9:44（補足「目安 10 分」）。下に内訳の 1 行（0 なら M2-4 の「この回で得た XP はありません」）。点数・正答率・合格の札は札の中に入れ、別の見出しにしない |
+| 4 | 最高点を更新したら「最高点を更新しました」。合格の印がまだなら、札の下に「合格の印はまだです」の枠の札と「間違えた 4 問の解説を見る」（押すと問題ごとの結果の最初の間違いへ送る） |
+| 5 | その日の最初の学習なら「連続 N 日目」（`CompletionHero`） |
+| 6 | `PathProgressNote`（マスの進みだけ）。ユニットの最後で合格していれば「ユニットを完了しました」。**合格の印がまだでマスが埋まったときは「6 章のマスをすべて終えました」「合格の印は、もう一度受けるといつでも付けられます。ボードに戻ると、次の章へ進みます」**（「ユニットを完了しました」と「合格の印はまだです」を並べない。D80 (5)） |
+| 7 | 「次は 7 章 受動態 の 7-1 から」（次の章が無ければ出さない）→ 主要ボタン 1 つ（`resolveTestResultActions`：マスが埋まったら「ボードに戻る」、埋まらなければ次の章があれば「次の章へ」、無ければ「章のトップへ」）と secondary「もう一度受ける」 |
+| 8 | 「問題ごとの結果」：問題ごとに `<details>`。間違えた問題は開いた状態、正解した問題はたたむ。`summary` は「問 3 ✕」と問いの 1 行。中身は答えの部品の押せない表示（M3-5 の部品に `feedback` を渡す）と `ExerciseResultDetails` |
 
-- 結果を出したら画面の一番上にスクロールし、見出し（`tabIndex={-1}`）にフォーカスを移す
-- 前回の結果を見るとき（始める前の「前回の結果を見る」）は、1・6 だけを出す
+- 採点の直後だけ動かす（同じ画面の中で出すので URL の印は要らない。D80 (7)）。1.5 秒以内に出終わり、押せば最後の状態まで飛ぶ（M2-7）
+- 全問正解と合格のときに短い 1 音（M2-7 の `playChime`。効果音の設定で止まる。D80 (6)）
+- 結果を出したら画面の一番上にスクロールする。見出しへのフォーカスは `CompletionHero` が移す
+- 前回の結果を見るとき（始める前の「前回の結果を見る」）は、点数と 8 だけを出す（区画は出さない）
+- 合格の印がまだでもマスが埋まりユニットの完了になる決まり（先へ進めなくしない）はそのまま（D80 (5)）。ボードの蛍籠のお祝いも同じにするかは、M2-6 の判定で録画を見て決める
 
 ### 幅ごと
 
@@ -309,7 +317,7 @@ sequenceDiagram
 - **途中の答えは端末に 24 時間保存する**。M3 では api に途中を記録しない（README の記録の持ち方は採点だけ）。読解の解答の途中経過（`features/attempt/attempt-progress.ts`）と同じく localStorage に保存し、閉じても続きから受けられる。キーにユーザーの ID と章のキーを入れ、同じ端末でほかの人の答えを出さない。問題のキーが今の問題とそろわない（教材が直った）保存は捨てる
 - **二重に採点しない**。`client_activity_id` はテストを始めたときに 1 つ作り、送り直しでも同じ値を送る（api が 1 回目と同じ返事を返す）。送信中は「採点する」を `isBusy` にし（C2・D28）、答えの部品も押せなくする
 - **合格の判定を web でしない**。合格は api の `is_passed`。始める前の「正答 70% 以上で合格」は仕様の説明の文で、判定には使わない（R5・F6。「あと何問で合格」は出さない。出すなら api に合格に要る正解の数を返してもらう）
-- **XP の重みを web に書かない**。結果の XP は `rewards.xp` をそのまま描く（M2-4 の `XpReward`）。累計はページを開いたときの累計に得た XP を足す
+- **XP の重みを web に書かない**。結果の XP は `rewards.xp` をそのまま描く（M2-4 の札と内訳の行）。「ユニット +20」も内訳の `unit_completed` の `amount` をそのまま出す。累計はページを開いたときの累計に得た XP を足す
 - **ナビを出さない**（README の未決 11）。テストは問題を解くだけの画面で、読解の解答と同じく専用の上部バーにする。やめると章のトップへ戻る（答えは端末に残る）
 - **前に戻れる**（Duolingo と違い、テストなので見直しを許す）。番号のタブで移り、答えを変えられる
 - **結果の問題ごとの表示は、M3-5 の部品の押せない表示を使う**。正誤・正しい答え・解説・よくある間違いは `ExerciseResultDetails` にまとめ、節の帯と同じ文と見た目にする
@@ -323,7 +331,7 @@ sequenceDiagram
 import type { GrammarAnswer, LearningActivityRewards } from "@repo/api-schema"
 
 import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
-import type { LumiReactionContent } from "@/features/result/result-reaction"
+import type { LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 
 export const GRAMMAR_TEST_PROGRESS_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -368,20 +376,30 @@ export const formatTestRate = ({ correctCount, exerciseCount }: { correctCount: 
   exerciseCount === 0 ? "0%" : `${Math.round((correctCount / exerciseCount) * 100)}%`
 
 export const resolveGrammarTestReaction = ({
+  chapterLabel,
   correctCount,
   exerciseCount,
   isPassed,
 }: {
+  /**
+   * 「6 章 命令文」
+   */
+  chapterLabel: string
   correctCount: number
   exerciseCount: number
   isPassed: boolean
 }): LumiReactionContent => {
   if (exerciseCount > 0 && correctCount === exerciseCount) {
-    return { alt: "全問正解して跳ねて喜ぶルミ", message: "全問正解です", pose: "celebrate" }
+    return { alt: "全問正解して跳ねて喜ぶルミ", heading: "全問正解", message: `${chapterLabel}をすべて身に付けました`, motion: "celebrate" }
   }
-  if (isPassed) return { alt: "両腕を上げて喜ぶルミ", message: "合格です", pose: "cheer" }
-  return { alt: "頭に手を当てて考えるルミ", message: "解説を読んで、もう一度挑戦しましょう", pose: "oops" }
+  if (isPassed) {
+    return { alt: "合格して跳ねて喜ぶルミ", heading: "合格です", message: `${chapterLabel}の章末テストに合格しました`, motion: "cheer" }
+  }
+  return { alt: "うなずいて手を握り、励ますルミ", heading: "おつかれさまでした", message: "解説を読んで、もう一度挑戦しましょう", motion: "encourage" }
 }
+
+export const describeNextChapterUp = (nextChapter: { number: number, title: string } | null): string | null =>
+  nextChapter === null ? null : `次は ${nextChapter.number} 章 ${nextChapter.title} の ${nextChapter.number}-1 から`
 
 export const resolveTestResultActions = ({
   chapterHref,
@@ -690,6 +708,7 @@ export function GrammarTestRunner({
   chapterHref,
   chapterLabel,
   nextChapter,
+  nextChapterUp,
   progress,
   test,
   userId,
@@ -698,6 +717,7 @@ export function GrammarTestRunner({
   chapterHref: string
   chapterLabel: string
   nextChapter: ResultLink | null
+  nextChapterUp: { number: number, title: string } | null
   progress: GetGrammarTestProgressResponse
   test: GetGrammarTestResponse
   userId: number
@@ -799,8 +819,11 @@ export function GrammarTestRunner({
         )}
         {phase === "result" && result && (
           <GrammarTestResult
+            activeSeconds={activeSeconds}
             chapterHref={chapterHref}
+            chapterLabel={chapterLabel}
             nextChapter={nextChapter}
+            nextChapterUp={nextChapterUp}
             previousBestCorrectCount={bestBeforeSubmit}
             result={result}
             test={test}
@@ -824,81 +847,116 @@ export function GrammarTestRunner({
 ```tsx
 "use client"
 
-import { useEffect, useRef } from "react"
-
 import type { GetGrammarTestResponse, SubmitGrammarTestResponse } from "@repo/api-schema"
 
-import { LumiReaction } from "@/components/features/learning-reward/LumiReaction"
+import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
+import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { PathProgressNote } from "@/components/features/learning-reward/PathProgressNote"
-import { XpReward } from "@/components/features/xp/XpReward"
 import { Button, ButtonLink } from "@/components/ui/Button"
 import {
+  describeNextChapterUp,
   formatTestRate,
-  formatTestScore,
   isNewGrammarTestBest,
   resolveGrammarTestReaction,
   resolveTestResultActions,
 } from "@/features/grammar/test-flow"
 import type { ResultLink } from "@/features/learning-reward/path-progress"
+import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 
 import { GrammarTestResultList } from "./GrammarTestResultList"
 
 export function GrammarTestResult({
+  activeSeconds,
   chapterHref,
+  chapterLabel,
   nextChapter,
+  nextChapterUp,
   previousBestCorrectCount,
   result,
   test,
   xpTotal,
   onRetake,
 }: {
+  activeSeconds: number
   chapterHref: string
+  chapterLabel: string
   nextChapter: ResultLink | null
+  nextChapterUp: { number: number, title: string } | null
   previousBestCorrectCount: number | null
   result: SubmitGrammarTestResponse
   test: GetGrammarTestResponse
   xpTotal: number | null
   onRetake: () => void
 }) {
-  const headingRef = useRef<HTMLHeadingElement>(null)
   const score = { correctCount: result.correct_count, exerciseCount: result.exercise_count }
-  const reaction = resolveGrammarTestReaction({ ...score, isPassed: result.is_passed })
+  const reaction = resolveGrammarTestReaction({ ...score, chapterLabel, isPassed: result.is_passed })
   const actions = resolveTestResultActions({ chapterHref, nextChapter, rewards: result.rewards })
   const isNewBest = isNewGrammarTestBest({ correctCount: result.correct_count, previousBestCorrectCount })
+  const unitXp = result.rewards.xp.breakdown.find(item => item.kind === "unit_completed")
+  const wrongItems = result.results.filter(item => !item.result.is_correct)
+  const nextUp = describeNextChapterUp(nextChapterUp)
 
-  useEffect(() => {
-    headingRef.current?.focus()
-  }, [])
+  const showWrongAnswers = () => {
+    const first = wrongItems[0]
+    if (!first) return
+    const target = document.getElementById(`test-result-${first.exercise_key}`)
+    target?.scrollIntoView({ behavior: "smooth", block: "start" })
+    target?.querySelector("summary")?.focus({ preventScroll: true })
+  }
 
   return (
-    <section aria-labelledby="grammar-test-result-heading">
-      <h1 ref={headingRef} className="flex items-baseline gap-2 text-fg" id="grammar-test-result-heading" tabIndex={-1}>
-        <span className="font-display text-[40px] leading-none font-black tabular-nums">{formatTestScore(score)}</span>
-        <span className="text-lg font-bold">問 正解</span>
-        <span className="ml-2 font-display text-xl font-extrabold text-fg-muted tabular-nums">{formatTestRate(score)}</span>
-      </h1>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {result.is_passed ? (
-          <span className="inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-xs font-bold text-on-primary">✓ 合格</span>
-        ) : (
-          <>
-            <span className="inline-flex h-6 items-center rounded-full border border-line-strong px-2.5 text-xs font-bold text-fg-muted">合格の印はまだです</span>
-            <span className="text-[13px] text-fg-muted">もう一度受けると最高点を更新できます</span>
-          </>
+    <div>
+      <CompletionHero
+        extra={(
+          <div className="mt-5 space-y-4 text-left">
+            {isNewBest && <p className="text-center text-[13px] font-bold text-fg">最高点を更新しました</p>}
+            {!result.is_passed && (
+              <p className="text-center">
+                <span className="inline-flex h-6 items-center rounded-full border border-line-strong px-2.5 text-xs font-bold text-fg-muted">合格の印はまだです</span>
+              </p>
+            )}
+            <PathProgressNote completedTiles={result.rewards.path.completed_tiles} isTestPassed={result.is_passed} />
+            {nextUp !== null && <p className="text-center text-[13px] text-fg-muted">{nextUp}</p>}
+          </div>
         )}
-        {isNewBest && <span className="text-[13px] font-bold text-fg">最高点を更新しました</span>}
-      </div>
-      <LumiReaction className="mt-8" reaction={reaction} size={96} />
-      <div className="mt-8">
-        <XpReward breakdown={result.rewards.xp.breakdown} earned={result.rewards.xp.earned} total={xpTotal === null ? null : xpTotal + result.rewards.xp.earned} />
-      </div>
-      <div className="mt-6">
-        <PathProgressNote
-          completedTiles={result.rewards.path.completed_tiles}
-          streakDays={result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null}
-        />
-      </div>
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+        hasChime={result.is_passed}
+        isAnimated
+        reaction={reaction}
+        streakDays={result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null}
+        wrongAnswers={result.is_passed ? null : { count: wrongItems.length, onShow: showWrongAnswers }}
+      >
+        <CompletionStats
+          footnote={describeXpBreakdownSummary({
+            breakdown: result.rewards.xp.breakdown,
+            total: xpTotal === null ? null : xpTotal + result.rewards.xp.earned,
+          })}
+        >
+          <CompletionStatCard
+            format="count"
+            label="正解"
+            note={(
+              <span className="inline-flex items-center gap-1.5">
+                {formatTestRate(score)}
+                {result.is_passed && <span className="rounded-full bg-primary px-1.5 font-bold text-on-primary">✓ 合格</span>}
+              </span>
+            )}
+            order={0}
+            suffix={` / ${result.exercise_count}`}
+            tone="correct"
+            value={result.correct_count}
+          />
+          <CompletionStatCard
+            format="xp"
+            label="得た XP"
+            note={unitXp ? `ユニット +${unitXp.amount}` : undefined}
+            order={1}
+            tone="xp"
+            value={result.rewards.xp.earned}
+          />
+          <CompletionStatCard format="duration" label="時間" note={`目安 ${test.minutes} 分`} order={2} tone="muted" value={activeSeconds} />
+        </CompletionStats>
+      </CompletionHero>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <ButtonLink href={actions.primary.href} size="lg" variant="primary">{actions.primary.label}</ButtonLink>
         <Button size="md" variant="secondary" onClick={onRetake}>もう一度受ける</Button>
         {actions.secondary.map(link => (
@@ -906,15 +964,37 @@ export function GrammarTestResult({
         ))}
       </div>
       <GrammarTestResultList className="mt-12" results={result.results} test={test} />
-    </section>
+    </div>
   )
 }
 ```
+
+- `activeSeconds` は `GrammarTestRunner` が採点に送った秒数（`active_seconds`）。`chapterLabel`（「6 章 命令文」）と `nextChapterUp`（次の章の番号と題。無ければ null）は page.tsx がカタログから渡す
+- `test.minutes` は章末テストの目安の分（教材の `test.yaml` の `minutes`。M3-9 のレスポンスに無ければ、page.tsx がカタログから渡す）
+- 「問題ごとの結果」の `GrammarTestResultItem` に `id={`test-result-${exercise_key}`}` と `scroll-mt-4` を足す（「間違えた N 問の解説を見る」の送り先）
 
 - `previousBestCorrectCount` は、`GrammarTestRunner` が持つ受ける前の最高点（ページを開いたときの `progress.best_correct_count`。結果を出した後は `result.best_correct_count` に置き換えて、続けて受け直したときの比べる相手にする）
 - `GrammarTestResultList`（同じフォルダ）は見出し「問題ごとの結果」と `<ol>` で、`GrammarTestResultItem` を並べる
 - `GrammarTestResultItem` は `<details open={!item.result.is_correct}>`。`summary` は「問 3」と ✓ / ✕（`sr-only` で「正解」/「不正解」）と問いの 1 行。中身は M3-5 の部品に `feedback={{ answer: item.answer, exerciseKey: item.exercise_key, phase: "review", result: item.result }}` を渡した押せない表示と、`ExerciseResultDetails`。中身に無い問題（教材が直った）は問いを出さず、答えと結果だけ
 - 前回の結果（始める前の「前回の結果を見る」）は、`last_submission.results` で `GrammarTestResultItem` の一覧と点数だけを出す（XP・ルミ・マス・主要ボタンは出さない）。`GrammarTestResult` に `isReviewOnly` を足すか、一覧の部分を `GrammarTestResultList` に切り出して両方から使う（切り出す方にする）
+
+### `apps/web/src/features/learning-reward/path-progress.ts`・`PathProgressNote.tsx`（M3-5 のファイルに足す）
+
+合格の印がまだでユニットのマスが埋まったときに、「ユニットを完了しました」と「合格の印はまだです」を並べない（D80 (5)）。`describeCompletedTiles` に `isTestPassed`（既定は true）を足し、`PathProgressNote` も同じ名前の prop をそのまま渡す。
+
+```ts
+export const describeCompletedTiles = (tiles: readonly CompletedTile[], { isTestPassed = true }: { isTestPassed?: boolean } = {}): PathNoteContent | null => {
+  const unitCompletedTile = tiles.find(tile => tile.is_unit_completed)
+  if (unitCompletedTile && !isTestPassed) {
+    return {
+      detail: "合格の印は、もう一度受けるといつでも付けられます。ボードに戻ると、次の章へ進みます",
+      heading: `${unitCompletedTile.unit_title}のマスをすべて終えました`,
+    }
+  }
+  // ここから下は M3-5 のまま
+```
+
+`path-progress.test.ts` に「合格の印がまだでユニットを終えたら、ユニットの完了と書かない」を足す。
 
 ### `apps/web/src/components/features/grammar/ExerciseResultDetails.tsx`（新規）
 
@@ -945,6 +1025,7 @@ import { describe, expect, it } from "vitest"
 import {
   buildTestSubmitAnswers,
   canSubmitGrammarTest,
+  describeNextChapterUp,
   describeTestSubmitBlocker,
   formatTestRate,
   GRAMMAR_TEST_PROGRESS_TTL_MS,
@@ -973,10 +1054,16 @@ describe("test-flow", () => {
       expect(buildTestSubmitAnswers(KEYS, { b: choice(1), a: choice(0), c: choice(2) }).map(item => item.exercise_key)).toEqual(KEYS)
     })
 
-    it("全問正解は celebrate、合格は cheer、不合格は oops", () => {
-      expect(resolveGrammarTestReaction({ correctCount: 9, exerciseCount: 9, isPassed: true }).pose).toBe("celebrate")
-      expect(resolveGrammarTestReaction({ correctCount: 7, exerciseCount: 9, isPassed: true }).pose).toBe("cheer")
-      expect(resolveGrammarTestReaction({ correctCount: 6, exerciseCount: 9, isPassed: false }).pose).toBe("oops")
+    it("全問正解は celebrate、合格は cheer、合格の印がまだは encourage で、見出しが替わる", () => {
+      const chapterLabel = "6 章 命令文"
+      expect(resolveGrammarTestReaction({ chapterLabel, correctCount: 9, exerciseCount: 9, isPassed: true })).toEqual(expect.objectContaining({ heading: "全問正解", message: "6 章 命令文をすべて身に付けました", motion: "celebrate" }))
+      expect(resolveGrammarTestReaction({ chapterLabel, correctCount: 7, exerciseCount: 9, isPassed: true })).toEqual(expect.objectContaining({ heading: "合格です", motion: "cheer" }))
+      expect(resolveGrammarTestReaction({ chapterLabel, correctCount: 6, exerciseCount: 9, isPassed: false })).toEqual(expect.objectContaining({ heading: "おつかれさまでした", motion: "encourage" }))
+    })
+
+    it("次の章があれば「次は」の文、無ければ null", () => {
+      expect(describeNextChapterUp({ number: 7, title: "受動態" })).toBe("次は 7 章 受動態 の 7-1 から")
+      expect(describeNextChapterUp(null)).toBeNull()
     })
 
     it("マスが埋まったら主要ボタンはボードに戻る、補助に次の章", () => {
@@ -1093,10 +1180,10 @@ WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local')
 | ★ キーボードだけで最後まで終えられる | Duolingo の web | `1`〜`4`・`J` / `K`・`Enter` | 同等 |
 | 正誤は色と印の両方 | 緑 / 赤と記号 | ✓ / ✕ と「正解」「あなたの回答」、`sr-only` の「正解」/「不正解」 | 同等 |
 | 途中でやめても答えた分が残る | TryHackMe は答えた問題が残る、Duolingo は最初から | 端末に 24 時間保存し、続きから | 同等 |
-| ★ 得たもの（スコア・XP・時間）が最初に分かる | Duolingo の完了の XP・正答率・時間 | 見出しに点数と正答率、続けて合格の印と XP | 同等 |
+| ★ 得たもの（スコア・XP・時間）が最初に分かる | Duolingo の完了の XP・正答率・時間 | ルミ・見出しの下に正解（正答率と合格の札）・得た XP・時間の 3 つの札（M2-7 の完了の区画） | 同等 |
 | ★ 次の行動が 1 つに決まっている | 「続ける」 | 主要ボタン 1 つ（ボードに戻る / 次の章へ / 章のトップへ） | 同等 |
 | 解説・間違いに戻れる | Duolingo は間違いの見直し | 問題ごとの結果（間違いは開いた状態）、前回の結果を見る | 上回る |
-| キャラクターの反応が結果に合っている | 結果に応じたキャラクター | 全問・合格・不合格でルミの 3 つのポーズ | 同等 |
+| キャラクターの反応が結果に合っている | 結果に応じたキャラクター | 全問・合格・合格の印がまだで、ルミの動き（跳ねる・励ます）と見出しが替わる | 同等以上 |
 
 ## 完了条件
 
@@ -1109,6 +1196,7 @@ WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local')
 | ★ 途中でやめても答えた分が残る（C-2「練習」） | D3 の「途中でやめて続きから」 |
 | ★ 送り直しで採点が 2 回にならない | D3 の「送れない」と DB の行の数 |
 | ★ テストの間にナビ・ルミ・XP・正誤を出さない（B8・README の未決 11） | スクリーンショット |
+| ★ 結果が読解の結果と同じ完了の区画の形で、1.5 秒以内に出終わり押せば飛ぶ。合格の印がまだでマスが埋まったとき、「ユニットを完了しました」と「合格の印はまだです」を並べない。全問正解と合格のときだけ 1 音（D80 (4)〜(6)。C8・C9） | 合格・全問正解・合格の印がまだ（ユニットの最後）のスクリーンショットと録画（D4。通常と reduced motion、375px と 1280px） |
 | ★ C-2「練習」「結果・完了」の比較表に「劣る」が無い | 上の表を PR に |
 | ★ mobile の型チェックが通る | `pnpm typecheck` |
 
