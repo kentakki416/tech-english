@@ -1,4 +1,4 @@
-# packages/grammar-content（`@repo/grammar-content`）
+# packages/features/grammar-content（`@repo/grammar-content`）
 
 文法の解説書の教材の正本と、教材の書き方の手引き。
 

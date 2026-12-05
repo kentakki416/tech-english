@@ -10,6 +10,11 @@ const listFiles = (dir: string): string[] =>
 
 const convertToPosixPath = (value: string): string => value.split(path.sep).join("/")
 
+/**
+ * 挿絵は web が配信するので、ファイルの有無と大きさは web の public で見る
+ */
+export const WEB_PUBLIC_DIR = path.join(__dirname, "../../../../../apps/web/public")
+
 export const readContentFiles = (contentDir: string): ContentFiles =>
   new Map(listFiles(contentDir).map((file) => [convertToPosixPath(path.relative(contentDir, file)), readFileSync(file, "utf8")]))
 

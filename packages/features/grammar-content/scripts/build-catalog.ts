@@ -3,15 +3,10 @@ import path from "node:path"
 
 import { buildGrammarCatalog } from "../src/builder/build-grammar-catalog"
 import { formatContentIssue } from "../src/builder/content-issue"
-import { readContentFiles, readIllustrationSizes } from "../src/builder/read-content-files"
+import { readContentFiles, readIllustrationSizes, WEB_PUBLIC_DIR } from "../src/builder/read-content-files"
 import { summarizeGrammarCatalog } from "../src/builder/summarize-grammar-catalog"
 
 const PACKAGE_DIR = path.join(__dirname, "..")
-
-/**
- * 挿絵は web が配信するので、ファイルの有無と大きさは web の public で見る
- */
-const WEB_PUBLIC_DIR = path.join(PACKAGE_DIR, "../../apps/web/public")
 
 const runBuild = (): void => {
   const isCheckOnly = process.argv.includes("--check")
