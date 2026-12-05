@@ -1,9 +1,11 @@
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 export default function HistoryLoading() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+    <main className="relative mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
+      <LoadingWait placement="card" position="upper" variant="lumi" />
       <Skeleton className="h-7 w-24" />
       <Skeleton className="mt-1 h-5 w-72 max-w-full" />
       <div className="mt-8 space-y-8">

@@ -42,6 +42,21 @@ describe("Button", () => {
 
       expect(screen.getByRole("button", { name: "提出する" }).hasAttribute("aria-busy")).toBe(false)
     })
+
+    it("送信中は文字の左に、読み上げない明かりの点を置く（1 秒たってから幅を開いて出す）", () => {
+      render(<Button isBusy>開始しています…</Button>)
+
+      const dots = screen.getByRole("button", { name: "開始しています…" }).firstElementChild
+      expect(dots?.getAttribute("aria-hidden")).toBe("true")
+      expect(dots?.className).toContain("loading-wait-inline")
+      expect(dots?.children).toHaveLength(3)
+    })
+
+    it("送信中でなければ明かりの点を置かない", () => {
+      render(<Button>開始する</Button>)
+
+      expect(screen.getByRole("button", { name: "開始する" }).querySelector("[aria-hidden]")).toBeNull()
+    })
   })
 
   describe("異常系", () => {

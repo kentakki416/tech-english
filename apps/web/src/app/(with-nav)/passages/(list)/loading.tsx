@@ -1,9 +1,11 @@
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 export default function PassagesLoading() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <main className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
+      <LoadingWait placement="card" position="upper" variant="lumi" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         {/**
           * 説明の文とボタンの箱は読み込み後と同じ幅（1 行の説明の文は 426px、ボタンは 179px）にする。

@@ -16,6 +16,7 @@ const convertCompletionRowToDomain = (row: LearningPathCompletionRow): LearningP
   id: row.id,
   celebratedAt: row.celebratedAt,
   completedAt: row.completedAt,
+  grammarActivityId: row.grammarActivityId,
   tileKey: row.tileKey,
   tileKind: row.tileKind,
 })

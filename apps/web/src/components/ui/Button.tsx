@@ -2,6 +2,7 @@ import Link from "next/link"
 import type { ComponentProps } from "react"
 
 import { buildButtonClassName, type ButtonStyle } from "./button-class-name"
+import { LightDots } from "./LightDots"
 
 type ButtonProps = Omit<ComponentProps<"button">, "className" | "disabled"> & Omit<ButtonStyle, "isDisabled"> & {
   /**
@@ -12,9 +13,10 @@ type ButtonProps = Omit<ComponentProps<"button">, "className" | "disabled"> & Om
 }
 
 /**
- * type の既定は button（form の中に置いても、押しただけで送信しない）
+ * type の既定は button（form の中に置いても、押しただけで送信しない）。
+ * 送信中は、1 秒を超えたら文字の左に明かりの点を灯し、押した場所で止まっていないことを伝える
  */
-export function Button({ className = "", disabled = false, isBlock, isBusy = false, size, type = "button", variant, ...props }: ButtonProps) {
+export function Button({ children, className = "", disabled = false, isBlock, isBusy = false, size, type = "button", variant, ...props }: ButtonProps) {
   return (
     <button
       {...props}
@@ -22,7 +24,10 @@ export function Button({ className = "", disabled = false, isBlock, isBusy = fal
       className={`${buildButtonClassName({ isBlock, isBusy, isDisabled: disabled, size, variant })} ${className}`}
       disabled={disabled || isBusy}
       type={type}
-    />
+    >
+      {isBusy && <LightDots className="loading-wait-inline" />}
+      {children}
+    </button>
   )
 }
 

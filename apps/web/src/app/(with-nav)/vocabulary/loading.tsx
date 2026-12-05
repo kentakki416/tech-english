@@ -1,3 +1,4 @@
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 function CountStatSkeleton() {
@@ -11,8 +12,9 @@ function CountStatSkeleton() {
 
 export default function VocabularyLoading() {
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+    <main className="relative mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
+      <LoadingWait placement="card" position="upper" variant="lumi" />
       <Skeleton className="h-7 w-20" />
       <Skeleton className="mt-1 h-5 w-80 max-w-full" />
       <div className="mt-8 grid items-center gap-8 rounded-xl border border-line bg-surface px-6 py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,320px)] sm:px-8">
