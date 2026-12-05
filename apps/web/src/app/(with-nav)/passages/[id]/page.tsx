@@ -54,7 +54,7 @@ export default async function PassageStartPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
-      <Link className="text-sm text-fg-muted hover:text-fg" href="/passages">問題一覧に戻る</Link>
+      <Link className="text-sm text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" href="/passages">問題一覧に戻る</Link>
 
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">

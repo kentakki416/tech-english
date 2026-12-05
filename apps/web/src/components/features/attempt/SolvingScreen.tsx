@@ -80,7 +80,7 @@ const STATUS_LABEL: Record<TimerPhase, string> = {
   warning: "残りわずか",
 }
 
-const HEADER_BUTTON_FOCUS_CLASS = defineClassNames("outline-none focus-visible:ring-2 focus-visible:ring-focus/60")
+const HEADER_BUTTON_FOCUS_CLASS = defineClassNames("focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")
 
 const isValidWordText = (text: unknown): boolean => typeof text === "string" && text.trim().length > 0 && text.trim().length <= SUBMIT_ATTEMPT_MAX_WORD_LENGTH
 
@@ -455,7 +455,7 @@ function SolvingSession({
                 </button>
               ))}
             </div>
-            <SoundEffectToggle className={`h-8 ${HEADER_BUTTON_FOCUS_CLASS}`} isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggle} />
+            <SoundEffectToggle className="h-8" isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggle} />
             <button
               aria-pressed={showAllTranslations}
               className={`h-8 rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-40 ${HEADER_BUTTON_FOCUS_CLASS} ${
@@ -590,7 +590,7 @@ function SolvingSession({
             <span className="flex items-center gap-1.5"><Keycap>R</Keycap>読み上げ</span>
             <span className="flex items-center gap-1.5"><Keycap>J</Keycap><Keycap>K</Keycap>設問</span>
             <span className="flex items-center gap-1.5"><Keycap>⌘</Keycap><Keycap>↵</Keycap>提出</span>
-            <button className="flex items-center gap-1.5 rounded hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 outline-none" onClick={() => setIsShortcutsOpen(true)} type="button">
+            <button className="flex items-center gap-1.5 rounded hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onClick={() => setIsShortcutsOpen(true)} type="button">
               <Keycap>?</Keycap>ショートカット
             </button>
           </div>

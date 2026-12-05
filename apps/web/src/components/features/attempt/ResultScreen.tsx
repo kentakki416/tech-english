@@ -33,9 +33,7 @@ const TIME_BAR_MAX_RATIO = 1.25
  */
 const SHORT_SHA_LENGTH = 7
 
-const LINK_CLASS = defineClassNames("text-fg underline decoration-line-strong underline-offset-2 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-focus/60")
-
-const HEADER_LINK_FOCUS_CLASS = defineClassNames("outline-none focus-visible:ring-2 focus-visible:ring-focus/60")
+const LINK_CLASS = defineClassNames("text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")
 
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
 
@@ -264,7 +262,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas/95 px-3 backdrop-blur sm:px-4">
         <Link
-          className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${HEADER_LINK_FOCUS_CLASS}`}
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           href="/passages"
         >
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -385,7 +383,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                 <article key={question.id} className="px-5 py-4 sm:px-6">
                   <button
                     aria-expanded={isOpen}
-                    className="flex w-full items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+                    className="flex w-full items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     onClick={() => toggleQuestion(question.id)}
                     type="button"
                   >
@@ -428,7 +426,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                       {question.evidence !== null && (
                         <button
                           aria-pressed={isHighlighted}
-                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
+                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                             isHighlighted ? "border-primary/60 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
                           }`}
                           onClick={() => showEvidence(question)}

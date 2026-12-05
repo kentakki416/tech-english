@@ -48,7 +48,7 @@ function ExpiredAttemptNotice({ attempt }: { attempt: ExpiredAttempt }) {
     <AppShell>
       <ClearAttemptProgress attemptId={attempt.id} />
       <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
-        <Link className="text-sm text-fg-muted hover:text-fg" href="/passages">問題一覧に戻る</Link>
+        <Link className="text-sm text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" href="/passages">問題一覧に戻る</Link>
         <div className="mt-6 rounded-xl border border-line bg-surface px-6 py-7 sm:px-8 sm:py-8">
           <p className="font-reading text-[17px] leading-snug text-fg-muted">{attempt.passage.title}</p>
           <h1 className="mt-3 text-xl font-semibold text-fg">この挑戦は期限切れです</h1>

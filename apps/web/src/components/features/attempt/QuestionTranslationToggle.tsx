@@ -12,7 +12,7 @@ export function QuestionTranslationToggle({
     <button
       aria-label={isTranslated ? "設問の和訳を隠す" : "設問の和訳を表示"}
       aria-pressed={isTranslated}
-      className={`shrink-0 rounded border px-1.5 py-0.5 font-ui text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+      className={`shrink-0 rounded border px-1.5 py-0.5 font-ui text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
         isTranslated ? "border-primary/50 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
       }`}
       onClick={onToggle}
