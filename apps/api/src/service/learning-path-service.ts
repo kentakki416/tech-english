@@ -5,7 +5,6 @@ import { isDefinedPathTileKey, resolveLearningPathProgress } from "../lib/learni
 import type { LearningPathCompletion, LearningPathRepository } from "../repository"
 
 export type LearningPathView = {
-  passageIdByTileKey: ReadonlyMap<string, number | null>
   pendingCelebrationTileKeys: string[]
   progress: PathProgress
 }
@@ -15,11 +14,10 @@ export const getLearningPath = async (
   repo: { learningPathRepository: LearningPathRepository },
 ): Promise<Result<LearningPathView>> => {
   /**
-   * 提出の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
+   * マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
    */
   const completions = await repo.learningPathRepository.findCompletions(userId, { fromPrimary: true })
   return ok({
-    passageIdByTileKey: new Map(completions.map((completion) => [completion.tileKey, completion.passageId])),
     pendingCelebrationTileKeys: completions
       .filter((completion) => completion.celebratedAt === null && isDefinedPathTileKey(completion.tileKey))
       .map((completion) => completion.tileKey),

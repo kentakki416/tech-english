@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
-import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -238,7 +238,7 @@ function ReaderBlock({
           <button
             aria-label={isTranslated ? "英文に戻す" : "この段落を和訳で表示"}
             aria-pressed={isTranslated}
-            className={`grid size-[22px] place-items-center rounded border font-ui text-[11px] transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${
+            className={`rounded border px-1 py-0.5 font-ui text-[11px] transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus pointer-coarse:grid pointer-coarse:size-[22px] pointer-coarse:place-items-center pointer-coarse:p-0 ${HOVER_REVEALED_TAP_TARGET_CLASS} ${
               isTranslated
                 ? "border-primary/50 bg-primary-wash text-primary opacity-100"
                 : "border-line-strong text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 [@media(hover:none)]:opacity-60"
@@ -256,8 +256,8 @@ function ReaderBlock({
           <button
             aria-label={isPlayingBlock ? "この段落の読み上げを一時停止" : "この段落を読み上げ"}
             aria-pressed={isPlayingBlock}
-            className={`grid size-[22px] place-items-center rounded border transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none ${TAP_TARGET_CLASS} ${
-              hasTranslationToggle ? "mt-4" : ""
+            className={`grid size-[22px] place-items-center rounded border transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none ${HOVER_REVEALED_TAP_TARGET_CLASS} ${
+              hasTranslationToggle ? "pointer-coarse:mt-4" : ""
             } ${
               isReadingBlock
                 ? "border-primary/50 bg-primary-wash text-primary opacity-100"
@@ -364,7 +364,7 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
         </div>
         <button
           aria-label="閉じる"
-          className="-m-1 rounded p-1 text-fg-faint outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
+          className={`-m-1 rounded p-1 text-fg-faint hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`}
           onClick={onClose}
           type="button"
         >

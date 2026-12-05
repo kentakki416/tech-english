@@ -4,22 +4,26 @@ import { ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES } from "@repo/api-schema"
 import { eq, learningPathCompletions } from "@repo/db"
 
 import { PathCelebrateController } from "../../../src/controller/path/celebrate"
-import { PathGetController } from "../../../src/controller/path/get"
 import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
 import { pathRouter } from "../../../src/routes/path-router"
-import { insertWarmupCompletions } from "../../fixture/learning-path"
+import { insertPathCompletion } from "../../fixture/learning-path"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
-const learningPathRepository = new DrizzleLearningPathRepository(testDb)
-
 const app = createTestApp()
 
-app.use(
-  "/api/path",
-  pathRouter({ celebrate: new PathCelebrateController(learningPathRepository), get: new PathGetController(learningPathRepository) }),
-)
+app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb)) }))
 attachUnhandledExceptionHandler(app)
+
+/**
+ * 演出待ちの文法のマスを入れる（count が 2 なら章末テストのマスも）
+ */
+const insertGrammarTileCompletions = async (userId: number, count: 1 | 2) => {
+  await insertPathCompletion(userId, { completedAt: new Date("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
+  if (count === 2) {
+    await insertPathCompletion(userId, { completedAt: new Date("2026-12-04T02:00:00.000Z"), tileKey: "passive-voice.test", tileKind: "grammar_test" })
+  }
+}
 
 const selectCelebratedAt = async (userId: number) => {
   const rows = await testDb
@@ -42,26 +46,24 @@ afterAll(async () => {
 
 describe("POST /api/path/celebrations", () => {
   describe("正常系", () => {
-    it("204 で送ったマスに演出を見せた時刻が入り、ボードの演出待ちから消える", async () => {
+    it("204 で送ったマスにだけ演出を見せた時刻が入る", async () => {
       const { token, user } = await createTestUser()
-      await insertWarmupCompletions(user.id, 2, new Date("2026-12-04T01:00:00.000Z"))
+      await insertGrammarTileCompletions(user.id, 2)
 
-      const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["warmup.reading-1"] })
-      const board = await request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
+      const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["passive-voice.basics"] })
 
       expect(res.status).toBe(204)
       expect(res.body).toEqual({})
-      expect(await selectCelebratedAt(user.id)).toEqual({ "warmup.reading-1": expect.any(Date), "warmup.vocabulary-1": null })
-      expect(board.body.pending_celebration_tile_keys).toEqual(["warmup.vocabulary-1"])
+      expect(await selectCelebratedAt(user.id)).toEqual({ "passive-voice.basics": expect.any(Date), "passive-voice.test": null })
     })
 
     it("冪等: 同じキーを 2 回送っても 204 で、時刻は 1 回目のまま", async () => {
       const { token, user } = await createTestUser()
-      await insertWarmupCompletions(user.id, 1, new Date("2026-12-04T01:00:00.000Z"))
-      await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["warmup.reading-1"] })
+      await insertGrammarTileCompletions(user.id, 1)
+      await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["passive-voice.basics"] })
       const first = await selectCelebratedAt(user.id)
 
-      const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["warmup.reading-1"] })
+      const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: ["passive-voice.basics"] })
 
       expect(res.status).toBe(204)
       expect(await selectCelebratedAt(user.id)).toEqual(first)
@@ -70,19 +72,19 @@ describe("POST /api/path/celebrations", () => {
     it(`知らないキー・埋まっていないキーが混じっていても 204 で、ほかのユーザーのマスは変えない（キーは ${ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES} 個まで。境界値）`, async () => {
       const { token, user } = await createTestUser()
       const other = await createTestUser()
-      await insertWarmupCompletions(user.id, 1, new Date("2026-12-04T01:00:00.000Z"))
-      await insertWarmupCompletions(other.user.id, 1, new Date("2026-12-04T01:00:00.000Z"))
+      await insertGrammarTileCompletions(user.id, 1)
+      await insertGrammarTileCompletions(other.user.id, 1)
       const tileKeys = [
-        "warmup.reading-1",
-        "warmup.reading-2",
+        "passive-voice.basics",
+        "passive-voice.practice",
         ...Array.from({ length: ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES - 2 }, (_, index) => `unknown.tile-${index}`),
       ]
 
       const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: tileKeys })
 
       expect(res.status).toBe(204)
-      expect(await selectCelebratedAt(user.id)).toEqual({ "warmup.reading-1": expect.any(Date) })
-      expect(await selectCelebratedAt(other.user.id)).toEqual({ "warmup.reading-1": null })
+      expect(await selectCelebratedAt(user.id)).toEqual({ "passive-voice.basics": expect.any(Date) })
+      expect(await selectCelebratedAt(other.user.id)).toEqual({ "passive-voice.basics": null })
     })
   })
 
@@ -95,16 +97,16 @@ describe("POST /api/path/celebrations", () => {
       ["tile_keys の欠落", {}],
     ])("%s は 400 で、何も変えない", async (_label, body) => {
       const { token, user } = await createTestUser()
-      await insertWarmupCompletions(user.id, 1, new Date("2026-12-04T01:00:00.000Z"))
+      await insertGrammarTileCompletions(user.id, 1)
 
       const res = await request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send(body)
 
       expect(res.status).toBe(400)
-      expect(await selectCelebratedAt(user.id)).toEqual({ "warmup.reading-1": null })
+      expect(await selectCelebratedAt(user.id)).toEqual({ "passive-voice.basics": null })
     })
 
     it("トークンが無ければ 401", async () => {
-      const res = await request(app).post("/api/path/celebrations").send({ tile_keys: ["warmup.reading-1"] })
+      const res = await request(app).post("/api/path/celebrations").send({ tile_keys: ["passive-voice.basics"] })
 
       expect(res.status).toBe(401)
     })
