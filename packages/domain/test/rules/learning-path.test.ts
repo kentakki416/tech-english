@@ -2,6 +2,8 @@ import {
   findUnitCompletedByTile,
   listCompletedUnits,
   resolvePathProgress,
+  shouldAutoCompleteGrammarTile,
+  shouldCompleteTile,
 } from "../../src/rules/learning-path"
 import type { PathCompletion, PathTileDefinition, PathUnitDefinition } from "../../src/types/learning-path"
 
@@ -252,6 +254,53 @@ describe("listCompletedUnits", () => {
   describe("異常系", () => {
     it("何も埋まっていなければ空", () => {
       expect(listCompletedUnits({ progress: resolve() })).toEqual([])
+    })
+  })
+})
+
+describe("shouldCompleteTile", () => {
+  const SECTION_COMPLETION = { kind: "grammar_section_completion", sectionKey: "c1.basics" } as const
+  const TEST_SUBMISSION = { chapterKey: "c1", kind: "grammar_test_submission" } as const
+
+  describe("正常系", () => {
+    it("節の完了は同じ節のマスを埋める", () => {
+      expect(shouldCompleteTile({ activity: SECTION_COMPLETION, tile: SECTION_1 })).toBe(true)
+    })
+
+    it("章末テストの採点は同じ章の章末テストのマスを埋める", () => {
+      expect(shouldCompleteTile({ activity: TEST_SUBMISSION, tile: TEST_1 })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([
+      ["節の完了と別の節のマス", SECTION_COMPLETION, INSERTED_SECTION],
+      ["節の完了と章末テストのマス", SECTION_COMPLETION, TEST_1],
+      ["章末テストの採点と別の章の章末テストのマス", TEST_SUBMISSION, { chapterKey: "c2", key: "c2.test", kind: "grammar_test", minutes: 10, title: "T2" } as const],
+      ["章末テストの採点と節のマス", TEST_SUBMISSION, SECTION_1],
+    ])("%s なら埋めない", (_label, activity, tile) => {
+      expect(shouldCompleteTile({ activity, tile })).toBe(false)
+    })
+  })
+})
+
+describe("shouldAutoCompleteGrammarTile", () => {
+  describe("正常系", () => {
+    it("完了した節のマスは続けて埋める", () => {
+      expect(shouldAutoCompleteGrammarTile({ completedGrammarKeys: new Set(["c1.basics"]), tile: SECTION_1 })).toBe(true)
+    })
+
+    it("採点した章末テスト（{章のキー}.test）のマスは続けて埋める", () => {
+      expect(shouldAutoCompleteGrammarTile({ completedGrammarKeys: new Set(["c1.test"]), tile: TEST_1 })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("まだの節・まだの章末テストのマスは埋めない", () => {
+      const completedGrammarKeys = new Set(["c1.inserted", "c2.test"])
+
+      expect(shouldAutoCompleteGrammarTile({ completedGrammarKeys, tile: SECTION_1 })).toBe(false)
+      expect(shouldAutoCompleteGrammarTile({ completedGrammarKeys, tile: TEST_1 })).toBe(false)
     })
   })
 })

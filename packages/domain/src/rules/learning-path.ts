@@ -1,4 +1,5 @@
 import type {
+  PathActivityFacts,
   PathCompletion,
   PathProgress,
   PathTileDefinition,
@@ -6,6 +7,8 @@ import type {
   PathUnitDefinition,
   PathUnitProgress,
 } from "../types/learning-path"
+
+import { buildGrammarTestKey } from "./grammar"
 
 /**
  * パス全体での定義の順（index）と、属するユニット
@@ -107,3 +110,22 @@ export const findUnitCompletedByTile = ({ progress, tileKey }: { progress: PathP
 
 export const listCompletedUnits = ({ progress }: { progress: PathProgress }): PathUnitProgress[] =>
   progress.units.filter((unit) => unit.isCompleted)
+
+export const shouldCompleteTile = ({ activity, tile }: { activity: PathActivityFacts; tile: PathTileDefinition }): boolean => {
+  if (activity.kind === "grammar_section_completion") return tile.kind === "grammar_section" && tile.sectionKey === activity.sectionKey
+  return tile.kind === "grammar_test" && tile.chapterKey === activity.chapterKey
+}
+
+/**
+ * completedGrammarKeys は完了した節のキーと、採点した章末テストのキー（{章のキー}.test）
+ */
+export const shouldAutoCompleteGrammarTile = ({
+  completedGrammarKeys,
+  tile,
+}: {
+  completedGrammarKeys: ReadonlySet<string>
+  tile: PathTileDefinition
+}): boolean =>
+  tile.kind === "grammar_section"
+    ? completedGrammarKeys.has(tile.sectionKey)
+    : completedGrammarKeys.has(buildGrammarTestKey(tile.chapterKey))

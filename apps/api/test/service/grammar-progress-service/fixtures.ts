@@ -8,6 +8,7 @@ import type {
 } from "../../../src/repository"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
+import { createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 import { createMockUserRepository, USER } from "../learning-record-service/fixtures"
 
 export { USER }
@@ -88,5 +89,11 @@ export const createGrammarProgressRepo = () => {
   const userRepository = createMockUserRepository()
   userRepository.findById.mockResolvedValue(USER)
   const transactionRunner: TransactionRunner = { run: vi.fn(async (fn) => fn(TX)) }
-  return { grammarContentRepository, grammarProgressRepository: createMockGrammarProgressRepository(), transactionRunner, userRepository }
+  return {
+    grammarContentRepository,
+    grammarProgressRepository: createMockGrammarProgressRepository(),
+    learningPathRepository: createMockLearningPathRepository(),
+    transactionRunner,
+    userRepository,
+  }
 }
