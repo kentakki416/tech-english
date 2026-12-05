@@ -306,4 +306,196 @@
       24px 24px;
     mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
   }
+
+  /**
+   * 蛍籠（報酬の箱）。is-opening で 1.2 秒で開き、is-open は開き切った形
+   */
+  .firefly-cage {
+    --cage-indigo-400: #7a7ee6;
+    --cage-indigo-500: #6b6ee0;
+    --cage-indigo-700: #4845a5;
+    --cage-indigo-800: #3d3a94;
+    --cage-indigo-900: #2a2770;
+    --cage-lavender-100: #d3d6ff;
+    --cage-lavender-300: #b9bdfd;
+    --cage-lavender-500: #9da1f7;
+    --cage-light-50: #fbffe6;
+    --cage-light-100: #f1ffc0;
+    --cage-light-300: var(--color-primary-bright);
+    --cage-light-500: var(--color-primary);
+    --cage-light-800: #7f9f16;
+    --cage-light-900: #5f7a10;
+    --cage-white: var(--color-white);
+
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .firefly-cage .cage-column {
+    opacity: 0;
+    transform-box: view-box;
+    transform-origin: 60px 100px;
+  }
+
+  .firefly-cage .cage-whole {
+    transform-box: view-box;
+    transform-origin: 60px 134px;
+  }
+
+  .firefly-cage .cage-roof {
+    transform-box: view-box;
+    transform-origin: 60px 52px;
+  }
+
+  .firefly-cage .cage-light {
+    transform-box: view-box;
+    transform-origin: 60px 100px;
+  }
+
+  .firefly-cage .cage-bar {
+    transform-box: view-box;
+  }
+
+  .firefly-cage.is-opening .cage-whole {
+    animation: cage-crouch 560ms cubic-bezier(0.3, 0, 0.4, 1) both;
+  }
+
+  .firefly-cage.is-opening .cage-roof {
+    animation: cage-roof 780ms 180ms both;
+  }
+
+  .firefly-cage.is-opening .cage-bar {
+    animation: cage-bar 420ms 200ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .firefly-cage.is-opening .cage-light {
+    animation: cage-light 880ms 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .firefly-cage.is-opening .cage-column {
+    animation: cage-column 880ms 220ms ease-out both;
+  }
+
+  .firefly-cage.is-opening .cage-glass,
+  .firefly-cage.is-opening .cage-glass-shine {
+    animation: cage-fade 300ms 200ms both;
+  }
+
+  .firefly-cage.is-open .cage-roof,
+  .firefly-cage.is-open .cage-glass,
+  .firefly-cage.is-open .cage-glass-shine {
+    opacity: 0;
+  }
+
+  .firefly-cage.is-open .cage-bar {
+    transform: rotate(var(--open));
+  }
+
+  .firefly-cage.is-open .cage-light {
+    transform: translateY(-12px) scale(1.25);
+  }
+
+  /**
+   * ため（0〜180ms）に縦につぶれ、屋根が外れると戻りすぎて止まる（〜560ms）
+   */
+  @keyframes cage-crouch {
+    0% {
+      transform: scale(1, 1);
+    }
+    32% {
+      transform: scale(1.05, 0.92);
+    }
+    62% {
+      transform: scale(0.98, 1.04);
+    }
+    100% {
+      transform: scale(1, 1);
+    }
+  }
+
+  /**
+   * 屋根は 180〜560ms で外れて浮き、600〜960ms で光の柱の中を上がりながら縮んで消える
+   */
+  @keyframes cage-roof {
+    0% {
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1.2);
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    48.7% {
+      transform: translateY(-18px) scale(1);
+    }
+    53.8% {
+      animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.4);
+      opacity: 1;
+      transform: translateY(-16px) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-64px) scale(0.2);
+    }
+  }
+
+  @keyframes cage-bar {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(var(--open));
+    }
+  }
+
+  /**
+   * 中の光は 220〜700ms で上がって大きくなり、700〜1100ms で口に落ち着く
+   */
+  @keyframes cage-light {
+    0% {
+      transform: translateY(0) scale(1);
+    }
+    54.5% {
+      transform: translateY(-18px) scale(1.45);
+    }
+    100% {
+      transform: translateY(-12px) scale(1.25);
+    }
+  }
+
+  /**
+   * 光の柱は 220〜700ms で伸びて明るくなり、700〜1100ms で消える
+   */
+  @keyframes cage-column {
+    0% {
+      opacity: 0;
+      transform: scaleY(0.2);
+    }
+    54.5% {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scaleY(1.1);
+    }
+  }
+
+  @keyframes cage-fade {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /**
+   * 動きを減らす設定では開く動きを止め、is-open に替わったときに屋根と胴だけを 200ms で消す（骨と光は動かさない）
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .firefly-cage.is-opening * {
+      animation: none !important;
+    }
+
+    .firefly-cage .cage-roof,
+    .firefly-cage .cage-glass,
+    .firefly-cage .cage-glass-shine {
+      transition: opacity 200ms;
+    }
+  }
 }
