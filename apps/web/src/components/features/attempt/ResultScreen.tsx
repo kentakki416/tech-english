@@ -17,6 +17,7 @@ import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
 import { ButtonLink } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
@@ -36,7 +37,7 @@ const CHOICE_LETTERS = ["A", "B", "C", "D"]
  */
 const SHORT_SHA_LENGTH = 7
 
-const LINK_CLASS = defineClassNames("text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")
+const LINK_CLASS = defineClassNames(`text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary ${FOCUS_RING_CLASS}`)
 
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
 
@@ -294,7 +295,7 @@ export function ResultScreen({
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas/95 px-3 backdrop-blur sm:px-4">
         <Link
-          className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}
           href="/passages"
         >
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -434,7 +435,7 @@ export function ResultScreen({
                     */}
                   <button
                     aria-expanded={isOpen}
-                    className={`relative flex w-full items-center gap-3 text-left before:absolute before:inset-x-0 before:-top-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${isOpen ? "before:-bottom-1" : "before:-bottom-4"}`}
+                    className={`relative flex w-full items-center gap-3 text-left before:absolute before:inset-x-0 before:-top-4 ${FOCUS_RING_CLASS} ${isOpen ? "before:-bottom-1" : "before:-bottom-4"}`}
                     onClick={() => toggleQuestion(question.id)}
                     type="button"
                   >
@@ -477,7 +478,7 @@ export function ResultScreen({
                       {question.evidence !== null && (
                         <button
                           aria-pressed={isHighlighted}
-                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${
+                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS} ${
                             isHighlighted ? "border-primary/60 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
                           }`}
                           onClick={() => showEvidence(question)}
