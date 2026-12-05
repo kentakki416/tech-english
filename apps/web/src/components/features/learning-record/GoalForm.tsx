@@ -7,6 +7,7 @@ import type { GetUserGoalResponse } from "@repo/api-schema"
 import type { GoalFormState } from "@/app/(with-nav)/settings/actions"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { SubmitButton } from "@/components/ui/SubmitButton"
+import { defineClassNames } from "@/libs/class-names"
 
 type Goal = GetUserGoalResponse["goal"]
 
@@ -35,7 +36,7 @@ const DEFAULT_WEEKLY_TARGETS: Record<GoalMetric, number> = {
  */
 const GOAL_TEXT_MAX = 200
 
-const inputClass = "rounded-lg border-2 border-line-control bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-focus focus:ring-4 focus:ring-focus/15"
+const inputClass = defineClassNames("rounded-lg border-2 border-line-control bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-focus focus:ring-4 focus:ring-focus/15")
 
 const resolveWeeklyTarget = (goal: Goal, metric: GoalMetric): string =>
   String(goal?.weekly_metric === metric && goal.weekly_target !== null ? goal.weekly_target : DEFAULT_WEEKLY_TARGETS[metric])

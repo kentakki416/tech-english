@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
 
+import { defineClassNames } from "@/libs/class-names"
 import {
   formatSeconds,
   MOCK_ATTEMPT_HISTORY,
@@ -12,13 +13,13 @@ import {
   type MockCalendarLevel,
 } from "@/libs/mock-data"
 
-const LEVEL_CLASS: Record<MockCalendarLevel, string> = {
+const LEVEL_CLASS: Record<MockCalendarLevel, string> = defineClassNames({
   0: "bg-heat-0",
   1: "bg-heat-1",
   2: "bg-heat-2",
   3: "bg-heat-3",
   4: "bg-heat-4",
-}
+})
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"]
 

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
+import { defineClassNames } from "@/libs/class-names"
 import { MOCK_STATS } from "@/libs/mock-data"
 
 type WeeklyMetric = "minutes" | "none" | "passages"
@@ -17,7 +18,7 @@ const TIMEZONES = ["Asia/Tokyo", "Asia/Seoul", "Asia/Singapore", "Europe/London"
 
 const GOAL_TEXT_MAX = 200
 
-const inputClass = "rounded-lg border border-line-strong bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-primary/70 focus:ring-2 focus:ring-focus/30"
+const inputClass = defineClassNames("rounded-lg border border-line-strong bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-primary/70 focus:ring-2 focus:ring-focus/30")
 
 export function SettingsForm() {
   const [goalText, setGoalText] = useState(MOCK_STATS.goal.goalText)
