@@ -52,6 +52,7 @@ export class VocabularySessionController {
         stage: card.stage,
         surface: card.surface,
       })),
+      remaining_count: result.value.remainingCount,
       today: result.value.today,
     })
     return res.status(200).json(response)

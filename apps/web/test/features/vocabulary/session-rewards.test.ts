@@ -1,6 +1,6 @@
 import type { LearningActivityRewards } from "@repo/api-schema"
 
-import { summarizeSessionXp } from "@/features/vocabulary/session-rewards"
+import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 
 const buildRewards = (xp: LearningActivityRewards["xp"]): LearningActivityRewards => ({
   path: { completed_tiles: [] },
@@ -46,6 +46,43 @@ describe("summarizeSessionXp", () => {
 
     it("答えが無ければ 0", () => {
       expect(summarizeSessionXp([])).toEqual({ breakdown: [], earned: 0 })
+    })
+  })
+})
+
+const buildStreakRewards = ({ current, isFirstOfDay }: { current: number, isFirstOfDay: boolean }): LearningActivityRewards => ({
+  ...ONE_CARD,
+  streak: { current, is_first_of_day: isFirstOfDay },
+})
+
+describe("summarizeSessionStreak", () => {
+  describe("正常系", () => {
+    it("連続日数は最後に保存できた答えの値で、どれか 1 枚がその日の最初ならこの 1 回分も最初", () => {
+      expect(summarizeSessionStreak([
+        { rewards: buildStreakRewards({ current: 5, isFirstOfDay: true }) },
+        { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
+      ])).toEqual({ current: 5, isFirstOfDay: true })
+    })
+
+    it("その日 2 回目の 1 回分なら isFirstOfDay は false", () => {
+      expect(summarizeSessionStreak([
+        { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
+        { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
+      ])).toEqual({ current: 5, isFirstOfDay: false })
+    })
+  })
+
+  describe("異常系", () => {
+    it("保存できていない答えは飛ばす", () => {
+      expect(summarizeSessionStreak([
+        { rewards: buildStreakRewards({ current: 1, isFirstOfDay: true }) },
+        { rewards: null },
+      ])).toEqual({ current: 1, isFirstOfDay: true })
+    })
+
+    it("保存できた答えが無ければ null", () => {
+      expect(summarizeSessionStreak([{ rewards: null }])).toBeNull()
+      expect(summarizeSessionStreak([])).toBeNull()
     })
   })
 })

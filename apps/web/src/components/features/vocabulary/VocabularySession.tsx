@@ -90,6 +90,7 @@ export function VocabularySession({
   initialXpTotal,
   nextDueDate,
   reviewAction,
+  todayRemainingCount,
 }: {
   cards: VocabularyCard[]
   /**
@@ -98,6 +99,7 @@ export function VocabularySession({
   initialXpTotal: number | null
   nextDueDate: string | null
   reviewAction: ReviewAction
+  todayRemainingCount: number
 }) {
   const [answers, setAnswers] = useState<CardAnswer[]>([])
   const [, startSaving] = useTransition()
@@ -151,7 +153,7 @@ export function VocabularySession({
             onFlip={sound.playFlip}
           />
         ) : (
-          <SessionReview answers={answers} cards={cards} initialXpTotal={initialXpTotal} onRetrySave={retryFailed} />
+          <SessionReview answers={answers} cards={cards} initialXpTotal={initialXpTotal} todayRemainingCount={todayRemainingCount} onRetrySave={retryFailed} />
         )}
       </main>
     </div>

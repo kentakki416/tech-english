@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 
 import { type SubmitAttemptRequest, submitAttemptPathParamSchema, submitAttemptRequestSchema } from "@repo/api-schema"
 
+import { buildJustSubmittedResultHref } from "@/features/attempt/attempt-result-href"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { ApiClientError } from "@/libs/api-client"
 
@@ -38,5 +39,5 @@ export const submitAttemptAction = async (attemptId: number, input: SubmitAttemp
   /**
    * redirect は NEXT_REDIRECT という例外で実現されるので try / catch の外で呼ぶ
    */
-  redirect(`/attempts/${parsedId.data.id}/result`)
+  redirect(buildJustSubmittedResultHref(parsedId.data.id))
 }
