@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
-import { buildGrammarCatalog } from "../src/builder/build-grammar-catalog"
-import { formatContentIssue } from "../src/builder/content-issue"
+import { buildGrammarCatalog, findGrammarIllustrationIssues } from "../src/builder/build-grammar-catalog"
+import { formatContentIssue, hasContentError } from "../src/builder/content-issue"
 import { readContentFiles, readIllustrationSizes, WEB_PUBLIC_DIR } from "../src/builder/read-content-files"
 import { summarizeGrammarCatalog } from "../src/builder/summarize-grammar-catalog"
 
@@ -10,12 +10,16 @@ const PACKAGE_DIR = path.join(__dirname, "..")
 
 const runBuild = (): void => {
   const isCheckOnly = process.argv.includes("--check")
-  const { catalog, issues } = buildGrammarCatalog({
-    files: readContentFiles(path.join(PACKAGE_DIR, "content")),
-    illustrationSizes: readIllustrationSizes(WEB_PUBLIC_DIR),
-  })
-  issues.forEach((issue) => (issue.level === "error" ? console.error : console.warn)(formatContentIssue(issue)))
-  if (!catalog) {
+  const { catalog, issues } = buildGrammarCatalog({ files: readContentFiles(path.join(PACKAGE_DIR, "content")) })
+  /**
+   * api の Docker の build（turbo prune api の出力）には web の public が無いので、build では挿絵を読まない
+   */
+  const illustrationIssues = catalog && isCheckOnly
+    ? findGrammarIllustrationIssues({ catalog, illustrationSizes: readIllustrationSizes(WEB_PUBLIC_DIR) })
+    : []
+  const allIssues = [...issues, ...illustrationIssues]
+  allIssues.forEach((issue) => (issue.level === "error" ? console.error : console.warn)(formatContentIssue(issue)))
+  if (!catalog || hasContentError(illustrationIssues)) {
     process.exitCode = 1
     return
   }
