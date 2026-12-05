@@ -31,18 +31,17 @@ describe("EffectGallery", () => {
       }
     })
 
-    it("「もう一度」を押すと、その部品だけを作り直す", async () => {
+    it.each(EFFECT_SAMPLES.map(sample => sample.title))("「もう一度：%s」を押すと、その部品だけを作り直す", async (title) => {
       const user = userEvent.setup()
       render(<EffectGallery />)
-      const [first, second] = EFFECT_SAMPLES
-      const firstHeading = screen.getByRole("heading", { name: first.title })
-      const firstSample = firstHeading.closest("li")?.querySelector("dl")
-      const secondSample = screen.getByRole("heading", { name: second.title }).closest("li")?.querySelector("dl")
+      const samplesBefore = EFFECT_SAMPLES.map(sample => screen.getByRole("group", { name: sample.title }))
 
-      await user.click(screen.getByRole("button", { name: `もう一度：${first.title}` }))
+      await user.click(screen.getByRole("button", { name: `もう一度：${title}` }))
 
-      expect(firstHeading.closest("li")?.querySelector("dl")).not.toBe(firstSample)
-      expect(screen.getByRole("heading", { name: second.title }).closest("li")?.querySelector("dl")).toBe(secondSample)
+      for (const [index, sample] of EFFECT_SAMPLES.entries()) {
+        const isRebuilt = screen.getByRole("group", { name: sample.title }) !== samplesBefore[index]
+        expect(isRebuilt).toBe(sample.title === title)
+      }
     })
   })
 })

@@ -11,7 +11,7 @@ import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 export type EffectSample = {
   id: string
   description: string
-  reducedMotion: string
+  reducedMotionAppearance: string
   render: () => ReactNode
   title: string
 }
@@ -53,7 +53,7 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
   {
     id: "completion-stats-attempt",
     description: "読解の結果。数が 0 から増え、正解の札の下で問題ごとのランプが順に点く",
-    reducedMotion: "数えずに最後の数を出し、ランプは最初から点いている",
+    reducedMotionAppearance: "数えずに最後の数を出し、ランプは最初から点いている",
     render: () => (
       <CompletionStats
         footnote={describeXpBreakdownSummary({
@@ -81,7 +81,7 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
   {
     id: "completion-stats-vocabulary",
     description: "単語のふりかえり。数が 0 から増える",
-    reducedMotion: "数えずに最後の数を出す",
+    reducedMotionAppearance: "数えずに最後の数を出す",
     render: () => (
       <CompletionStats
         footnote={describeXpBreakdownSummary({ breakdown: [{ amount: 16, count: 10, kind: "vocabulary_review" }], total: 1256 })}
@@ -96,14 +96,14 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
   {
     id: "score-squares",
     description: "問題ごとの正誤のランプ（大）。左から順に点く",
-    reducedMotion: "最初から点いている",
+    reducedMotionAppearance: "最初から点いている",
     render: () => <ScoreSquares animate results={[...SAMPLE_RESULTS, null]} size="lg" />,
     title: "正誤のランプ",
   },
   {
     id: "firefly-cage",
     description: "ユニットを終えたときの報酬の蛍籠（ボードの 52px と、拡大の 156px）。1.2 秒で開く",
-    reducedMotion: "開く動きなしで、屋根と胴が消えて開いた形になる",
+    reducedMotionAppearance: "開く動きなしで、屋根と胴が消えて開いた形になる",
     render: () => <OpeningFireflyCages />,
     title: "蛍籠",
   },

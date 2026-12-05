@@ -21,7 +21,10 @@
         "build"
       ],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "SHOW_DESIGN_MENU"
+      ]
     },
     "dev": {
       "cache": false,

@@ -40,8 +40,8 @@ function EffectSampleCard({ sample }: { sample: EffectSample }) {
       {/**
         * 数え上げと CSS のアニメーションは描いたときに 1 回だけ動くので、key を変えて作り直す
         */}
-      <div key={replayCount} className="mt-4">{sample.render()}</div>
-      <p className="mt-4 text-xs text-fg-faint">動きを減らす設定では：{sample.reducedMotion}</p>
+      <div key={replayCount} aria-label={sample.title} className="mt-4" role="group">{sample.render()}</div>
+      <p className="mt-4 text-xs text-fg-faint">動きを減らす設定では：{sample.reducedMotionAppearance}</p>
     </Panel>
   )
 }
