@@ -96,7 +96,7 @@ flowchart TD
 
 ## 設計方針
 
-- **出し分けは `<picture>` の `media` で行う**（D74 (c)）。SVG を `<img>` で読むと SVG の中の `@media (prefers-reduced-motion)` が効かず、動き続けた（デザイナの確かめ）。JS で `matchMedia` を読む形は、Server Component のまま描けず、最初の表示で一瞬動く。`<picture>` ならブラウザが読み込む前に選び、設定を変えたときもその場で替わる
+- **出し分けは `<picture>` の `media` で行う**（D74 (c)）。SVG を `<img>` で読むと、SVG の中の `@media (prefers-reduced-motion)` は Playwright の `reducedMotion` では効かず動き続け、録画で確かめられない。Chrome の実際の設定（`--force-prefers-reduced-motion`）では止まる。Safari・Firefox は確かめていない（#194 の相互レビュー）。どのブラウザでも確かに止めるため、静止画に替える。JS で `matchMedia` を読む形は、Server Component のまま描けず、最初の表示で一瞬動く。`<picture>` ならブラウザが読み込む前に選び、設定を変えたときもその場で替わる
 - **`<picture>` は `display: contents`、`<source>` は `hidden`**。`className`（`size-16 sm:size-30` など）は `<img>` に付けるので、今の並べ方（flex の子・`mx-auto`）がそのまま効く。`<source>` は UA の既定で `display: block` なので、`picture` を `contents` にすると親の flex の子になり、`gap` が 1 つ増えて、ルミが単語帳の空の状態で 1280px のとき 24px 右、375px のとき 12px 下、ホームで 8px 下にずれた（実装で測った）。`hidden` でも `<source>` の選択は DOM で決まるので効く
 - **`alt` は `<Image>` と `<img>` に直接渡す**。`imageProps` に入れて広げると `jsx-a11y/alt-text` が警告する
 - **動く版の `<img>` の属性は `next/image` の `getImageProps` で作る**。`unoptimized` の静止画の `<Image>` と同じ width・height・loading・decoding になり、`<picture>` の子の `<img>` は `@next/next/no-img-element` の対象外（`@next/eslint-plugin-next` 16.2.6 の実装で確かめた）
@@ -153,7 +153,7 @@ export function Lumi({
   return (
     <picture className="contents">
       {/**
-        * 動く版は SVG の中の CSS で動き、img で読むと SVG の中の prefers-reduced-motion が効かないので、動きを減らす設定では静止画に替える。
+        * 動く版は SVG の中の CSS で動く。img で読んだ SVG の中の prefers-reduced-motion はブラウザやテストの道具によって効かないことがあるので、動きを減らす設定では静止画に替えて確かに止める。
         * source は既定で display: block なので、picture が contents だと親の flex の子になって gap を 1 つ増やす。hidden で外す
         */}
       <source className="hidden" media={REDUCED_MOTION_MEDIA} srcSet={buildLumiStillSrc(pose)} />
