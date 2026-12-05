@@ -68,12 +68,13 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
           format="count"
           label="正解"
           note={<ScoreSquares animate results={SAMPLE_RESULTS} size="sm" />}
+          order={0}
           suffix=" / 5"
           tone="correct"
           value={4}
         />
-        <CompletionStatCard format="xp" label="得た XP" tone="xp" value={30} />
-        <CompletionStatCard format="duration" label="時間" note="制限 5:00" tone="muted" value={192} />
+        <CompletionStatCard format="xp" label="得た XP" order={1} tone="xp" value={30} />
+        <CompletionStatCard format="duration" label="時間" note="制限 5:00" order={2} tone="muted" value={192} />
       </CompletionStats>
     ),
     title: "完了の区画の札（読解）",
@@ -86,9 +87,9 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
       <CompletionStats
         footnote={describeXpBreakdownSummary({ breakdown: [{ amount: 16, count: 10, kind: "vocabulary_review" }], total: 1256 })}
       >
-        <CompletionStatCard format="count" label="覚えた" tone="primary" value={8} />
-        <CompletionStatCard format="count" label="まだ" tone="muted" value={2} />
-        <CompletionStatCard format="xp" label="得た XP" tone="xp" value={16} />
+        <CompletionStatCard format="count" label="覚えた" order={0} tone="primary" value={8} />
+        <CompletionStatCard format="count" label="まだ" order={1} tone="muted" value={2} />
+        <CompletionStatCard format="xp" label="得た XP" order={2} tone="xp" value={16} />
       </CompletionStats>
     ),
     title: "完了の区画の札（単語）",
