@@ -7,9 +7,10 @@ import { defineClassNames } from "@/libs/class-names"
 
 /**
  * 区画の中では `--bottom-action-bar-h` を 0 に戻し、中のボタンに Tab で移ったときに余計にスクロールさせない。
- * JS が動く前（hydration の前）は張り付いた見た目にしておく。開いた直後はたいてい張り付いているので、線が出てから消える動きを開くたびに見せない
+ * JS が動く前（hydration の前・描いた直後）は張り付いた見た目にしておく。開いた直後はたいてい張り付いているので、線が出てから消える動きを開くたびに見せない。
+ * 動きは最初の判定の後（`data-ready`）から付ける。最初から付けると、本来の位置にある区画が、開くたびに張り付いた見た目から 160ms かけて変わるため
  */
-const BAR_CLASS = defineClassNames("group max-sm:sticky max-sm:z-10 max-sm:border-t max-sm:border-transparent max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:motion-safe:transition-[border-color,background-color] max-sm:motion-safe:duration-[160ms] max-sm:motion-safe:ease-out")
+const BAR_CLASS = defineClassNames("group max-sm:sticky max-sm:z-10 max-sm:border-t max-sm:border-transparent max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-ready:motion-safe:transition-[border-color,background-color] max-sm:data-ready:motion-safe:duration-[160ms] max-sm:data-ready:motion-safe:ease-out")
 
 type BottomActionBarPlacement = "card-above-tab" | "page-bottom"
 
@@ -28,7 +29,7 @@ const PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineClassNam
 /**
  * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ
  */
-const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b opacity-100 group-data-resting:opacity-0 motion-safe:transition-opacity motion-safe:duration-[160ms] motion-safe:ease-out sm:hidden")
+const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b opacity-100 group-data-resting:opacity-0 group-data-ready:motion-safe:transition-opacity group-data-ready:motion-safe:duration-[160ms] group-data-ready:motion-safe:ease-out sm:hidden")
 
 /**
  * 区画の地と同じ色から作り、地の色を変えたときに取り残されないようにする
@@ -100,6 +101,12 @@ export function BottomActionBar({
       scheduleRestingUpdate()
     }
     updateRestingAttribute()
+    /**
+     * 最初の判定の見た目を、動きを付ける前に確定させる（レイアウトを読むと確定する）。確定させずに `data-ready` を付けると、
+     * 同じスタイルの計算の中で動きが付き、張り付いた見た目から本来の位置の見た目へ動いてしまう
+     */
+    bar.getBoundingClientRect()
+    bar.toggleAttribute("data-ready", true)
     window.addEventListener("scroll", scheduleRestingUpdate, { passive: true })
     window.addEventListener("resize", scheduleRestingUpdate)
     /**
