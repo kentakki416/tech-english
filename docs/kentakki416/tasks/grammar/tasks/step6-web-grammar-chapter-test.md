@@ -1,7 +1,5 @@
 # step6: 章末テスト（M3-6）
 
-> **O16 による変更（2026-12-05）**：`PathProgressNote` と `BOARD_HREF` は M3-5 が作る（M2-7 ではない。`relaunch/decisions.md` の D71 (3)）。章末テストのマスはユニットの最後（報酬のマス）。M0-6 で書き直すまで D71 を正とする。
-
 `/grammar/[chapterKey]/test` に章末テストの画面を作る。始める前（問題の数・所要時間・最高点・前回の結果）→ 答えている（1 問ずつ、正誤は出さない、番号のタブで前の問題に戻れる）→ 採点（全問そろったら `POST /api/grammar-progress/tests/:chapterKey`）→ 結果（正答数・正答率・合格の印・得た XP・ルミ・マスの進み・問題ごとの ✓ / ✕ と解説）。テストの画面はナビを出さず、読解の解答と同じ専用の上部バーにする（README の未決 11）。
 
 仕様は README の [章末テスト](../README.md#章末テスト) と [必要な画面の「章末テスト」](../README.md#章末テスト-1)、判断は未決 6（全問に答えて採点したら完了、70% 以上は合格の印）・11（ナビを出さない）の推奨で書く。問題の部品（4 択・並べ替え・穴埋め）は M3-5 のものを使う。
@@ -150,7 +148,7 @@ web だけの step。api（M3-10）の契約を使うだけ。ログインして
 | テストが無い（下書きで隠れた） | 404 | `{ status: "invalid" }` | 同上 |
 | api に届かない | ― | `{ status: "failed" }` | 「採点できませんでした」と「もう一度送る」（同じ `client_activity_id`） |
 
-M3-7 の後は、現在地のマスがこの章末テストなら `rewards.path.completed_tiles`（埋まったマスの配列。D34 (3)）に章末テストのマスが入る（全問に答えて採点したら、正誤を問わず埋まる。README の未決 6）。
+M3-7b の後は、現在地のマスがこの章末テストなら `rewards.path.completed_tiles`（埋まったマスの配列。D34 (3)）に章末テストのマスが入る（全問に答えて採点したら、正誤を問わず埋まる。README の未決 6）。O16 でボードは文法の章の 1 本道になり（`relaunch/decisions.md` の D68）、章末テストのマスはユニットの最後（報酬のマス。蛍籠）なので、ここで埋まるとユニットの完了になる。
 
 ## 依存
 
@@ -160,7 +158,8 @@ M3-7 の後は、現在地のマスがこの章末テストなら `rewards.path.
 | M3-9 | `GET /api/grammar/tests/:chapterKey` と `getGrammarTestResponseSchema` | 前提 |
 | M3-5 | `ChoiceExercise`・`ReorderExercise`・`FillBlankExercise`・`ExercisePrompt`・`InlineCodeText`・`ExerciseFeedback`・`exercise-text.ts`・`ChoiceOption`・`playCorrect` / `playWrong` は使わない（テストの間は正誤を出さない） | 前提 |
 | M3-4・M3-3 | `grammar-toc.ts`（`buildGrammarChapterHref`・`buildGrammarTestHref`・次の章）・`grammar-content.api.ts` | 前提 |
-| M2-4・M2-7 | `XpReward`・`LumiReaction`・`PathProgressNote`（D34 (3) で埋まったマスの配列 `completedTiles` を受ける形）・`result-reaction.ts`（`ResultLink`・`BOARD_HREF`・`LumiReactionContent`） | 前提。M2-7 の props の名前が違えばそれに合わせる |
+| M2-4・M2-7 | `XpReward`・`LumiReaction`・`StreakNote`・`result-reaction.ts` の `LumiReactionContent` | 前提。M2-7 の props の名前が違えばそれに合わせる |
+| M3-5 | `PathProgressNote`（D34 (3) で埋まったマスの配列 `completedTiles` を受ける形）・`features/learning-reward/path-progress.ts`（`ResultLink`・`BOARD_HREF`） | 前提（O16 で M2-7 から M3-5 に移した。D71 (3)） |
 | M1-3 | `Button`・`ButtonLink`・`ProgressBar`・`Keycap`・`SoundEffectToggle` | 前提 |
 
 ## 画面の構成
@@ -320,7 +319,8 @@ sequenceDiagram
 ```ts
 import type { GrammarAnswer, LearningActivityRewards } from "@repo/api-schema"
 
-import { BOARD_HREF, type LumiReactionContent, type ResultLink } from "@/features/result/result-reaction"
+import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
+import type { LumiReactionContent } from "@/features/result/result-reaction"
 
 export const GRAMMAR_TEST_PROGRESS_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -662,7 +662,7 @@ import {
   writeGrammarTestProgress,
 } from "@/features/grammar/test-progress-storage"
 import { buildTestSubmitAnswers, canSubmitGrammarTest, isGrammarTestProgressFresh } from "@/features/grammar/test-flow"
-import type { ResultLink } from "@/features/result/result-reaction"
+import type { ResultLink } from "@/features/learning-reward/path-progress"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 
 import { GrammarTestAnswering } from "./GrammarTestAnswering"
@@ -836,7 +836,7 @@ import {
   resolveGrammarTestReaction,
   resolveTestResultActions,
 } from "@/features/grammar/test-flow"
-import type { ResultLink } from "@/features/result/result-reaction"
+import type { ResultLink } from "@/features/learning-reward/path-progress"
 
 import { GrammarTestResultList } from "./GrammarTestResultList"
 
@@ -1059,7 +1059,7 @@ pnpm lint:fix
 | エラー（送れない） | alice | 全問答えた後に api を止めて「採点する」→ api を起動して「もう一度送る」 | 「採点できませんでした」と「もう一度送る」。送り直すと結果。DB の `grammar_activities` の `test` の行は 1 つだけ |
 | エラー（問題が更新された） | alice | 答えている途中で、ローカルの教材の章末テストの問題を 1 つ消して api を作り直し、「採点する」 | 「問題が更新されました。ページを読み込み直してください」 |
 | キーボードだけ | alice | マウスを使わずに始めて、`1`〜`4`・`J` / `K`・`Enter`・並べ替えのキーで採点まで | 結果まで行ける。フォーカスの輪が見える |
-| マスが埋まる（M3-7 の後） | alice、現在地が `passive-voice.test` のマス | 採点する | 「マスを 1 つ進めました」（ユニットの最後なら「ユニットを完了しました」）、主要ボタン「ボードに戻る」 |
+| マスが埋まる（M3-7b の後） | alice、現在地が `passive-voice.test` のマス | 採点する | 「マスを 1 つ進めました」（ユニットの最後なら「ユニットを完了しました」）、主要ボタン「ボードに戻る」 |
 | 存在しない章 | alice | `/grammar/no-such-chapter/test` | 404 |
 | 375px | alice | 375×667 で始める〜結果 | 番号のタブが横にスクロールし、画面ははみ出さない。下のボタンは幅いっぱい |
 
@@ -1111,6 +1111,6 @@ WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local')
 ## 次の step での利用
 
 - **M3-8**：ログインしていないとき、始める前の代わりに問題の数・所要時間と「ログインして章末テストを受ける」を出す（`getUser` を呼ばない）
-- **M3-7**：結果の主要ボタンが `rewards.path.completed_tiles` で「ボードに戻る」になる（作り済み。M3-7 で D3 を確かめ直す）
+- **M3-7b**：結果の主要ボタンが `rewards.path.completed_tiles` で「ボードに戻る」になる（作り済み。M3-7b の後に D3 の「マスが埋まる」を確かめ直す）。ユニットの完了で、ホームのボードの蛍籠が開く（M2-6）
 - **M5-4**：Pro の章で Free の人が「始める」を押したときの鍵（`grammar_chapter_locked` の 403）と案内
 - **M6-5**：学習履歴に章末テストの採点を出す
