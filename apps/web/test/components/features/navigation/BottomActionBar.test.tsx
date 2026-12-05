@@ -37,6 +37,23 @@ describe("BottomActionBar", () => {
       expect(pageBottomBar?.className).not.toContain("--nav-bar-h")
       expect(cardBar?.className).toContain("max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))]")
     })
+
+    it("stickyBelow=\"lg\" の page-bottom は、1024px 未満で張り付いて画面の下端に止まり、淡い地も 1024px 以上で消す", () => {
+      render(
+        <BottomActionBar placement="page-bottom" stickyBelow="lg">
+          <button type="button">次の問題を解く</button>
+        </BottomActionBar>,
+      )
+
+      /**
+       * jsdom はスタイルを計算しないので、張り付く幅と止まる位置を決めるクラスで確かめる
+       */
+      const bar = screen.getByRole("button", { name: "次の問題を解く" }).parentElement
+      expect(bar?.className).toContain("max-lg:sticky")
+      expect(bar?.className).toContain("max-lg:bottom-0")
+      expect(bar?.className).not.toContain("max-sm:sticky")
+      expect(bar?.querySelector("span[aria-hidden]")?.className).toContain("lg:hidden")
+    })
   })
 
   describe("異常系", () => {

@@ -22,6 +22,16 @@ const SWISH_PEAK_GAIN = 0.12
 const SWISH_ATTACK_SECONDS = 0.025
 
 /**
+ * 全問正解の 1 音。黄緑の明かりが灯る印象の高めの音で、120ms で上がって 0.35 秒で消える。音量の山は「シュッ」と同じくらい控えめにする
+ */
+const CHIME_START_HZ = 880
+const CHIME_PEAK_HZ = 1320
+const CHIME_RISE_SECONDS = 0.12
+const CHIME_SECONDS = 0.35
+const CHIME_PEAK_GAIN = 0.12
+const CHIME_ATTACK_SECONDS = 0.015
+
+/**
  * ポキンの高さを鳴らすたびに変える幅（±3%。同じ音が続いて機械的に聞こえないように）
  */
 const CHOICE_POP_PITCH_JITTER = 0.03
@@ -108,6 +118,23 @@ const playSwish = (context: AudioContext) => {
   source.stop(now + SWISH_SECONDS)
 }
 
+const playCompletionChime = (context: AudioContext) => {
+  const now = context.currentTime
+  const oscillator = context.createOscillator()
+  oscillator.type = "triangle"
+  oscillator.frequency.setValueAtTime(CHIME_START_HZ, now)
+  oscillator.frequency.exponentialRampToValueAtTime(CHIME_PEAK_HZ, now + CHIME_RISE_SECONDS)
+
+  const gain = context.createGain()
+  gain.gain.setValueAtTime(0.0001, now)
+  gain.gain.linearRampToValueAtTime(CHIME_PEAK_GAIN, now + CHIME_ATTACK_SECONDS)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + CHIME_SECONDS)
+
+  oscillator.connect(gain).connect(context.destination)
+  oscillator.start(now)
+  oscillator.stop(now + CHIME_SECONDS)
+}
+
 const playChoicePop = (context: AudioContext) => {
   const pitchRatio = 1 - CHOICE_POP_PITCH_JITTER + Math.random() * CHOICE_POP_PITCH_JITTER * 2
   const samples = buildChoicePopSamples(context.sampleRate, pitchRatio)
@@ -141,6 +168,8 @@ export function useSoundEffects() {
     }
   }, [isEnabled])
 
+  const playChime = useCallback(() => playWith(playCompletionChime), [playWith])
+
   const playChoice = useCallback(() => playWith(playChoicePop), [playWith])
 
   const playFlip = useCallback(() => playWith(playSwish), [playWith])
@@ -156,5 +185,5 @@ export function useSoundEffects() {
     for (const listener of listeners) listener()
   }, [isEnabled])
 
-  return { isEnabled, playChoice, playFlip, toggle }
+  return { isEnabled, playChime, playChoice, playFlip, toggle }
 }

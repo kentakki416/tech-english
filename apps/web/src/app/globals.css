@@ -177,6 +177,18 @@
    * 完了したマスが足元から円を広げて黄緑に変わる。マスの中の塗りの層に付ける
    */
   --animate-tile-light: tile-light 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /**
+   * 完了の区画の出る順（全部で 1.5 秒以内）。どの要素も静的なスタイルを最後の状態にし、both で最初の状態から始めるので、
+   * 動きを止めれば（motion-safe の外・data-completion-still の中）最後の状態で出る
+   */
+  --animate-completion-pop: completion-pop 420ms var(--ease-back) both;
+  --animate-completion-hop-twice: completion-hop-twice 680ms ease-out 360ms both;
+  --animate-completion-hop-once: completion-hop-once 420ms ease-out 360ms both;
+  --animate-completion-tilt-nod: completion-tilt-nod 1260ms linear both;
+  --animate-completion-swap-out: completion-swap-out 1260ms linear both;
+  --animate-completion-swap-in: completion-swap-in 1260ms linear both;
+  --animate-completion-rise: completion-rise 280ms var(--ease-out-soft) both;
+  --animate-completion-spark: completion-spark 760ms var(--ease-out-soft) 420ms both;
 
   @keyframes card-flip {
     0% {
@@ -272,6 +284,121 @@
       clip-path: circle(100% at 50% 62%);
     }
   }
+
+  @keyframes completion-pop {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
+
+  @keyframes completion-hop-twice {
+    25% {
+      translate: 0 -16px;
+    }
+    50% {
+      translate: 0 0;
+    }
+    75% {
+      translate: 0 -10px;
+    }
+  }
+
+  @keyframes completion-hop-once {
+    50% {
+      translate: 0 -12px;
+    }
+  }
+
+  /**
+   * 1260ms の時計で、360〜660ms に足元を支点に -7° かしげて戻り、660〜1260ms に 4px のうなずきを 2 回
+   */
+  @keyframes completion-tilt-nod {
+    0%,
+    28.57% {
+      rotate: 0deg;
+      animation-timing-function: ease-in-out;
+    }
+    40.48% {
+      rotate: -7deg;
+      animation-timing-function: ease-in-out;
+    }
+    52.38% {
+      rotate: 0deg;
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    64.29% {
+      translate: 0 4px;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    76.19% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    88.1% {
+      translate: 0 4px;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+  }
+
+  /**
+   * 1 回目のうなずきの一番下（810ms = 64.29%）で、困った顔の絵からやる気の顔の絵に替える
+   */
+  @keyframes completion-swap-out {
+    0%,
+    64.28% {
+      opacity: 1;
+    }
+    64.29%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes completion-swap-in {
+    0%,
+    64.28% {
+      opacity: 0;
+    }
+    64.29%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes completion-rise {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+
+  /**
+   * 粒は置く側が --spark-x・--spark-y で飛ぶ先を決める。待つ間（420ms まで）も見えないよう、最初の形を不透明度 0 にする
+   */
+  @keyframes completion-spark {
+    0% {
+      opacity: 0;
+      scale: 0.4;
+      translate: 0 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      scale: 1;
+      translate: var(--spark-x) var(--spark-y);
+    }
+  }
+}
+
+/**
+ * 開き直したとき・押して飛ばした後は、完了の区画の中の動きを止めて最後の状態で出す
+ */
+[data-completion-still] * {
+  animation: none !important;
 }
 
 /**
