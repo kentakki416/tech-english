@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ルミ 2D の見本</title>
+<link rel="stylesheet" href="firefly-cage.css">
+<style>
+  :root { --canvas: #111221; --surface: #1b1c2e; --fg: #e9e9f5; --muted: #a4a6c4; --primary: #cbe954; --primary-bright: #e3f887; --paper: #f2e8d5;
+    --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1); }
+  body { margin: 0; background: var(--canvas); color: var(--fg); font: 14px/1.6 system-ui, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 24px 0 8px; }
+  .note { color: var(--muted); margin: 0 0 8px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  figure { margin: 0; text-align: center; } figcaption { color: var(--muted); font-size: 12px; }
+  .sizes { border-radius: 16px; padding: 12px; }
+  .sizes table { border-collapse: collapse; } .sizes td { padding: 4px 6px; vertical-align: bottom; text-align: center; }
+  .sizes th { font-size: 11px; font-weight: 600; text-align: left; padding-right: 8px; }
+  .stage { position: relative; background: radial-gradient(120% 90% at 50% 0%, #1f2140 0%, var(--canvas) 70%); border-radius: 16px; overflow: hidden; }
+  .tile { position: absolute; width: 78px; height: 66px; margin: -33px 0 0 -39px; border-radius: 24px; background: #2a2c44;
+    box-shadow: 0 9px 0 #1a1b2b, inset 0 2px 0 rgb(255 255 255 / 0.07), 0 18px 22px -10px rgb(0 0 0 / 0.7); }
+  .tile .fill { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(var(--primary-bright), var(--primary)); clip-path: circle(0% at 50% 62%); }
+  .tile.is-done { box-shadow: 0 9px 0 #7d9d28, inset 0 2px 0 rgb(255 255 255 / 0.5), 0 0 30px 2px rgb(203 233 84 / 0.28), 0 18px 22px -10px rgb(0 0 0 / 0.7); }
+  .tile.is-done .fill { clip-path: circle(100% at 50% 62%); }
+  .tile.is-current { background: #34375a; box-shadow: 0 9px 0 #202238, inset 0 2px 0 rgb(255 255 255 / 0.07), 0 18px 22px -10px rgb(0 0 0 / 0.7); }
+  .tile.is-current::after { content: ""; position: absolute; inset: -12px; border-radius: 34px; border: 3px solid var(--primary); animation: ring 1.8s ease-in-out infinite; }
+  .tile .burst { position: absolute; inset: 0; border-radius: inherit; border: 3px solid var(--primary); opacity: 0; }
+  .tile.reward { width: 96px; height: 80px; margin: -40px 0 0 -48px; }
+  @keyframes ring { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.06); } }
+  .lumi-mover { position: absolute; left: 0; top: 0; width: 84px; height: 84px; }
+  .lumi-shadow { position: absolute; left: 22px; top: 66px; width: 40px; height: 10px; border-radius: 50%; background: rgb(0 0 0 / 0.45); filter: blur(2px); }
+  .lumi-arc, .lumi-squash { position: absolute; inset: 0; }
+  .lumi-squash { transform-origin: 50% 86.67%; }
+  .lumi-squash img { position: absolute; inset: 0; width: 84px; height: 84px; }
+  .burst-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 8px 1px var(--primary); opacity: 0; }
+  .light-burst { position: absolute; width: 0; height: 0; }
+  .light-burst > i { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    border-radius: 50%; background: var(--color); box-shadow: 0 0 8px 1px var(--color); opacity: 0; animation: lumi-burst 1000ms var(--ease-out-soft) var(--delay) both; }
+  .light-burst > i.is-strip { width: 4px; height: 11px; margin: -5.5px 0 0 -2px; border-radius: 2px; box-shadow: none; }
+  @keyframes lumi-burst { 0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.4); } 12% { opacity: 1; }
+    55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--turn) * 0.6)) scale(1); }
+    100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 28px)) rotate(var(--turn)) scale(0.7); } }
+  button { font: inherit; padding: 6px 12px; border-radius: 10px; border: 0; background: var(--primary); color: #1d1f0a; font-weight: 600; cursor: pointer; }
+  .controls { display: flex; gap: 8px; margin: 8px 0; align-items: center; color: var(--muted); }
+  .cage-host { position: absolute; }
+  .cage-host svg { width: 100%; height: 100%; }
+  @media (prefers-reduced-motion: reduce) { .tile.is-current::after { animation: none; } }
+  body.only main > section { display: none; } body.only main > section.on { display: block; } body.only h1, body.only .lead { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ルミ（2D）の見本</h1>
+  <p class="note lead">部品に分けた SVG（`lumi-{ポーズ}.svg`）と、同じ絵に動きを埋め込んだ SVG（`lumi-{ポーズ}-motion.svg`）。動きを減らす設定では静止画に替える。</p>
+  <section id="poses"><h2>ポーズ（静止画）</h2><div class="grid" data-list="static"></div></section>
+  <section id="motion"><h2>ポーズ（動き）</h2><div class="grid" data-list="motion"></div></section>
+  <section id="sizes-dark"><h2>暗い地</h2><div class="sizes" style="background:var(--canvas)"></div></section>
+  <section id="sizes-lime"><h2>黄緑の地</h2><div class="sizes" style="background:var(--primary);color:#1d1f0a"></div></section>
+  <section id="sizes-paper"><h2>紙の地</h2><div class="sizes" style="background:var(--paper);color:#3a3326"></div></section>
+  <section id="jump"><h2>ジャンプ（O14 を 2D で）</h2>
+    <div class="controls"><button type="button" id="jump-btn">1 マス進む</button><span>踏み切り 160ms でマスが黄緑に、着地 680ms で次のマスが現在地に</span></div>
+    <div class="stage" id="board" style="width:360px;height:600px"></div></section>
+  <section id="cage"><h2>蛍籠（O13 を 2D で）</h2>
+    <div class="controls"><button type="button" id="cage-btn">籠を開ける</button><span>1.2 秒で開き、ホタル（光の粒）が出る</span></div>
+    <div class="stage" id="cage-stage" style="width:360px;height:300px"></div></section>
+</main>
+<script>
+const POSES = [["idle", "待機"], ["jump", "ジャンプ"], ["cheer", "喜ぶ"], ["read", "読む"], ["think", "考える"], ["sleepy", "眠い"], ["oops", "惜しい"], ["celebrate", "祝う"], ["proud", "胸を張る"], ["look-up-left", "見上げる（左）"], ["look-up-right", "見上げる（右）"]]
+const params = new URLSearchParams(location.search)
+const reduced = params.get("reduced") === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches
+const only = params.get("only")
+if (only) { document.body.classList.add("only"); document.getElementById(only)?.classList.add("on") }
+const lumiSrc = (pose) => reduced ? `lumi-${pose}.svg` : `lumi-${pose}-motion.svg`
+const size = Number(params.get("size") ?? 160)
+document.querySelectorAll("[data-list]").forEach((el) => {
+  el.innerHTML = POSES.map(([p, n]) => `<figure><img src="lumi-${p}${el.dataset.list === "motion" && !reduced ? "-motion" : ""}.svg" width="${size}" height="${size}" alt=""><figcaption>${n}<br>${p}</figcaption></figure>`).join("")
+})
+document.querySelectorAll(".sizes").forEach((el) => {
+  el.innerHTML = `<table>${POSES.map(([p, n]) => `<tr><th>${n}</th>${[48, 64, 96, 160].map((s) => `<td><img src="lumi-${p}.svg" width="${s}" height="${s}" alt=""></td>`).join("")}</tr>`).join("")}</table>`
+})
+
+/* ---------- ジャンプ ---------- */
+const board = document.getElementById("board")
+const TILES = [[150, 170], [222, 295], [128, 420], [196, 545]]
+const tiles = TILES.map(([x, y]) => {
+  const t = document.createElement("div"); t.className = "tile"; t.style.left = `${x}px`; t.style.top = `${y}px`
+  t.innerHTML = '<div class="fill"></div><div class="burst"></div>'; board.append(t); return t
+})
+const LUMI_PX = 84, FOOT = LUMI_PX * 208 / 240
+const mover = document.createElement("div"); mover.className = "lumi-mover"
+mover.innerHTML = '<div class="lumi-shadow"></div><div class="lumi-arc"><div class="lumi-squash"><img class="idle" alt=""><img class="jump" alt="" style="opacity:0"></div></div>'
+board.append(mover)
+const [idleImg, jumpImg] = mover.querySelectorAll("img")
+idleImg.src = lumiSrc("idle"); jumpImg.src = lumiSrc("jump")
+const arc = mover.querySelector(".lumi-arc"), squash = mover.querySelector(".lumi-squash"), shadow = mover.querySelector(".lumi-shadow")
+const footAt = (i) => [TILES[i][0] - LUMI_PX / 2, TILES[i][1] - 20 - FOOT]
+let current = 0
+const place = (i) => {
+  for (const el of [mover, arc, squash, shadow, idleImg, jumpImg]) el.getAnimations().forEach((a) => a.cancel())
+  const [x, y] = footAt(i); mover.style.transform = `translate(${x}px, ${y}px)`
+}
+const setStates = () => tiles.forEach((t, i) => { t.classList.toggle("is-done", i < current); t.classList.toggle("is-current", i === current) })
+place(0); setStates()
+
+const D = 960, T = 160 / D, L = 680 / D
+const spray = (x, y) => {
+  for (let k = 0; k < 6; k++) {
+    const d = document.createElement("i"); d.className = "burst-dot"; d.style.left = `${x}px`; d.style.top = `${y}px`; board.append(d)
+    const a = (-150 + k * 24) * Math.PI / 180, r = 34 + (k % 3) * 6
+    d.animate([{ opacity: 0, transform: "translate(0,0) scale(.6)" }, { opacity: 1, offset: 0.2 }, { opacity: 0, transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) scale(1)` }], { duration: 480, easing: "cubic-bezier(0.2,0.8,0.2,1)" }).finished.then(() => d.remove())
+  }
+}
+function jump() {
+  if (current >= TILES.length - 1) return
+  const from = current, to = current + 1
+  const [x0, y0] = footAt(from), [x1, y1] = footAt(to)
+  const done = tiles[from], next = tiles[to]
+  place(from)
+  if (reduced) {
+    mover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }).finished.then(() => {
+      current = to; setStates(); place(to)
+      done.querySelector(".fill").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 })
+      mover.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 200, fill: "forwards" })
+    })
+    return
+  }
+  const opt = (o) => ({ duration: D, fill: "forwards", ...o })
+  mover.animate([{ transform: `translate(${x0}px, ${y0}px)` }, { transform: `translate(${x0}px, ${y0}px)`, offset: T, easing: "cubic-bezier(0.45,0,0.55,1)" }, { transform: `translate(${x1}px, ${y1}px)`, offset: L }, { transform: `translate(${x1}px, ${y1}px)` }], opt())
+  const apex = Math.min(y0, y1) - 40, lift = (y0 + (y1 - y0) * 0.48) - apex
+  arc.animate([{ transform: "translateY(0)" }, { transform: "translateY(0)", offset: T, easing: "cubic-bezier(0.2,0.6,0.35,1)" }, { transform: `translateY(${-lift}px)`, offset: T + (L - T) * 0.48, easing: "cubic-bezier(0.6,0,0.8,0.4)" }, { transform: "translateY(0)", offset: L }, { transform: "translateY(0)" }], opt())
+  shadow.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1)", opacity: 1, offset: T }, { transform: "scale(.45)", opacity: 0.35, offset: T + (L - T) * 0.48 }, { transform: "scale(1)", opacity: 1, offset: L }, { transform: "scale(1)", opacity: 1 }], opt())
+  const s = (sx, sy) => `scale(${sx}, ${sy})`
+  squash.animate([
+    { transform: s(1, 1), easing: "cubic-bezier(0.3,0,0.6,1)" }, { transform: s(1.12, 0.84), offset: T, easing: "cubic-bezier(0.42,0,0.58,1)" },
+    { transform: s(0.92, 1.1), offset: 0.3021 }, { transform: s(1, 1), offset: 0.4917 }, { transform: s(0.96, 1.05), offset: L, easing: "cubic-bezier(0.2,0.8,0.2,1)" },
+    { transform: s(1.12, 0.86), offset: 0.78125 }, { transform: s(0.98, 1.04), offset: 0.8892 }, { transform: s(1, 1) }], opt())
+  idleImg.animate([{ opacity: 1 }, { opacity: 1, offset: T }, { opacity: 0, offset: T }, { opacity: 0, offset: L }, { opacity: 1, offset: L }, { opacity: 1 }], opt())
+  jumpImg.animate([{ opacity: 0 }, { opacity: 0, offset: T }, { opacity: 1, offset: T }, { opacity: 1, offset: L }, { opacity: 0, offset: L }, { opacity: 0 }], opt())
+  setTimeout(() => {
+    done.classList.remove("is-current"); done.classList.add("is-done")
+    done.querySelector(".fill").animate([{ clipPath: "circle(0% at 50% 62%)" }, { clipPath: "circle(100% at 50% 62%)" }], { duration: 360, easing: "cubic-bezier(0.2,0.8,0.2,1)" })
+    done.querySelector(".burst").animate([{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.55)" }], { duration: 420 })
+  }, 160)
+  setTimeout(() => {
+    current = to; setStates()
+    next.animate([{ transform: "translateY(0)" }, { transform: "translateY(4px)", offset: 0.35 }, { transform: "translateY(0)" }], { duration: 260 })
+    spray(TILES[to][0], TILES[to][1] - 20)
+  }, 680)
+}
+document.getElementById("jump-btn").addEventListener("click", jump)
+
+/* ---------- 蛍籠 ---------- */
+const stage = document.getElementById("cage-stage")
+const RT = [180, 170]
+const reward = document.createElement("div"); reward.className = "tile reward is-done"; reward.style.left = `${RT[0]}px`; reward.style.top = `${RT[1]}px`
+reward.innerHTML = '<div class="fill"></div>'; stage.append(reward)
+const CAGE_H = 52, CAGE_W = CAGE_H * 120 / 150
+const host = document.createElement("div"); host.className = "cage-host"
+host.style.width = `${CAGE_W}px`; host.style.height = `${CAGE_H}px`
+host.style.left = `${RT[0] - 22 - CAGE_W / 2}px`; host.style.top = `${RT[1] - 12 - CAGE_H * 140 / 150}px`
+stage.append(host)
+fetch("firefly-cage.svg").then((r) => r.text()).then((svg) => { host.innerHTML = svg })
+const lumi2 = document.createElement("img"); lumi2.width = LUMI_PX; lumi2.height = LUMI_PX; lumi2.alt = ""
+lumi2.style.cssText = `position:absolute;left:${RT[0] + 24 - LUMI_PX / 2}px;top:${RT[1] + 6 - FOOT}px`
+lumi2.src = lumiSrc("idle"); stage.append(lumi2)
+function burst(x, y) {
+  const wrap = document.createElement("div"); wrap.className = "light-burst"; wrap.style.left = `${x}px`; wrap.style.top = `${y}px`
+  for (let i = 0; i < 18; i++) {
+    const strip = i % 3 === 2, theta = (10 + 20 * i) * Math.PI / 180, r = [84, 108, 96][i % 3] * 0.6
+    const el = document.createElement("i"); if (strip) el.className = "is-strip"
+    const color = strip ? "#9ca1f8" : (i % 6 === 4 ? "#ffffff" : "#cbe954")
+    el.style.cssText = `--x:${(r * Math.sin(theta)).toFixed(1)}px;--y:${(-r * Math.cos(theta)).toFixed(1)}px;--turn:${i % 2 ? -180 : 180}deg;--delay:${(i % 3) * 40}ms;--size:${i % 2 ? 6 : 8}px;--color:${color}`
+    wrap.append(el)
+  }
+  stage.append(wrap); setTimeout(() => wrap.remove(), 1200)
+}
+function openCage() {
+  const svg = host.querySelector("svg"); if (!svg) return
+  svg.classList.remove("is-open", "is-opening")
+  if (reduced) {
+    host.animate([{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], { duration: 200 }); svg.classList.add("is-open"); lumi2.src = "lumi-celebrate.svg"; return
+  }
+  void svg.getBoundingClientRect()
+  svg.classList.add("is-opening")
+  lumi2.src = lumiSrc("look-up-left")
+  setTimeout(() => burst(RT[0] - 22, RT[1] - 12 - CAGE_H * (140 - 66) / 150), 200)
+  setTimeout(() => { lumi2.src = lumiSrc("celebrate") }, 900)
+  setTimeout(() => { svg.classList.remove("is-opening"); svg.classList.add("is-open") }, 1200)
+}
+function resetCage() { const svg = host.querySelector("svg"); svg?.classList.remove("is-open", "is-opening"); lumi2.src = lumiSrc("idle") }
+document.getElementById("cage-btn").addEventListener("click", openCage)
+
+if (params.get("auto") === "jump") {
+  const loop = () => { if (current >= TILES.length - 1) { current = 0; place(0); setStates(); setTimeout(loop, 1200) } else { jump(); setTimeout(loop, 2200) } }
+  setTimeout(loop, 1500)
+}
+if (params.get("auto") === "cage") {
+  const loop = () => { openCage(); setTimeout(() => { resetCage(); setTimeout(loop, 1200) }, 3200) }
+  setTimeout(loop, 1500)
+}
+</script>
+</body>
+</html>

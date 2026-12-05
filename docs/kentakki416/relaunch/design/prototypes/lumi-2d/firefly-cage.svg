@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" class="firefly-cage" overflow="visible" aria-hidden="true">
+<defs>
+<linearGradient id="cage-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6ee0"/><stop offset="1" stop-color="#2a2770"/></linearGradient>
+<linearGradient id="cage-bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d3d6ff"/><stop offset="1" stop-color="#9da1f7"/></linearGradient>
+<radialGradient id="cage-roof" cx="0.36" cy="0.3" r="0.9"><stop offset="0" stop-color="#d3d6ff"/><stop offset="0.5" stop-color="#9da1f7"/><stop offset="1" stop-color="#4845a5"/></radialGradient>
+<radialGradient id="cage-ball" cx="0.38" cy="0.32" r="0.72"><stop offset="0" stop-color="#fbffe6"/><stop offset="0.32" stop-color="#e3f887"/><stop offset="0.74" stop-color="#cbe954"/><stop offset="1" stop-color="#7f9f16"/></radialGradient>
+<radialGradient id="cage-halo"><stop offset="0" stop-color="#cbe954" stop-opacity="0.6"/><stop offset="0.5" stop-color="#cbe954" stop-opacity="0.18"/><stop offset="1" stop-color="#cbe954" stop-opacity="0"/></radialGradient>
+<linearGradient id="cage-column" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e3f887" stop-opacity="0.7"/><stop offset="0.6" stop-color="#cbe954" stop-opacity="0.25"/><stop offset="1" stop-color="#cbe954" stop-opacity="0"/></linearGradient>
+<filter id="cage-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+</defs>
+<g class="cage-whole">
+<path class="cage-column" d="M48 100 L72 100 L88 -50 L32 -50 Z" fill="url(#cage-column)"/>
+<g class="cage-base"><ellipse cx="60" cy="133" rx="40" ry="9" fill="url(#cage-base)"/><ellipse cx="60" cy="129" rx="37" ry="7" fill="#7a7ee6"/><ellipse cx="60" cy="129" rx="37" ry="7" fill="none" stroke="#b9bdfd" stroke-width="1.5" stroke-opacity="0.7"/></g>
+<g class="cage-bars-back"><path class="cage-bar cage-bar-back" style="--open: -20.1deg; transform-origin: 42.3px 128px" d="M42.3 128 C37.6 108 37.6 82 44.7 66" fill="none" stroke="#6b6ee0" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/><path class="cage-bar cage-bar-back" style="--open: -6.8deg; transform-origin: 54.0px 128px" d="M54.0 128 C52.4 108 52.4 82 54.8 66" fill="none" stroke="#6b6ee0" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/><path class="cage-bar cage-bar-back" style="--open: 6.8deg; transform-origin: 66.0px 128px" d="M66.0 128 C67.6 108 67.6 82 65.2 66" fill="none" stroke="#6b6ee0" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/><path class="cage-bar cage-bar-back" style="--open: 20.1deg; transform-origin: 77.7px 128px" d="M77.7 128 C82.4 108 82.4 82 75.3 66" fill="none" stroke="#6b6ee0" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/></g>
+<path class="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" fill="#ffffff" opacity="0.07"/>
+<g class="cage-light"><circle cx="60" cy="100" r="26" fill="url(#cage-halo)"/><circle class="cage-ball" cx="60" cy="100" r="11" fill="url(#cage-ball)"/><circle cx="47" cy="90" r="1.8" fill="#f1ffc0"/><circle cx="73" cy="110" r="1.5" fill="#f1ffc0"/></g>
+<g class="cage-bars-front"><path class="cage-bar cage-bar-front" style="--open: -34.0deg; transform-origin: 30.0px 128px" d="M30.0 128 C22.0 108 22.0 82 34.0 66" fill="none" stroke="url(#cage-bar)" stroke-width="3.4" stroke-linecap="round"/><path class="cage-bar cage-bar-front" style="--open: -27.5deg; transform-origin: 35.7px 128px" d="M35.7 128 C29.2 108 29.2 82 38.9 66" fill="none" stroke="url(#cage-bar)" stroke-width="3.4" stroke-linecap="round"/><path class="cage-bar cage-bar-front" style="--open: -10.5deg; transform-origin: 50.7px 128px" d="M50.7 128 C48.2 108 48.2 82 51.9 66" fill="none" stroke="url(#cage-bar)" stroke-width="3.4" stroke-linecap="round"/><path class="cage-bar cage-bar-front" style="--open: 10.5deg; transform-origin: 69.3px 128px" d="M69.3 128 C71.8 108 71.8 82 68.1 66" fill="none" stroke="url(#cage-bar)" stroke-width="3.4" stroke-linecap="round"/><path class="cage-bar cage-bar-front" style="--open: 27.5deg; transform-origin: 84.3px 128px" d="M84.3 128 C90.8 108 90.8 82 81.1 66" fill="none" stroke="url(#cage-bar)" stroke-width="3.4" stroke-linecap="round"/><path class="cage-bar cage-bar-front" style="--open: 34.0deg; transform-origin: 90.0px 128px" d="M90.0 128 C98.0 108 98.0 82 86.0 66" fill="none" stroke="url(#cage-bar)" stroke-width="3.4" stroke-linecap="round"/></g>
+<path class="cage-glass-shine" d="M33 112 C29 98 30 86 36 76" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.35" stroke-linecap="round"/>
+<g class="cage-roof">
+<ellipse cx="60" cy="66" rx="27" ry="5" fill="none" stroke="#b9bdfd" stroke-width="3"/>
+<path d="M27 66 Q27 44 60 38 Q93 44 93 66 Q60 74 27 66 Z" fill="url(#cage-roof)"/>
+<path d="M27 66 Q60 74 93 66" fill="none" stroke="#3d3a94" stroke-width="2" stroke-opacity="0.6"/>
+<path d="M38 52 Q46 44 58 42" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-opacity="0.5" stroke-linecap="round"/>
+<circle cx="60" cy="29" r="6.5" fill="none" stroke="#9da1f7" stroke-width="3.5"/>
+<circle cx="60" cy="38" r="6" fill="#cbe954" opacity="0.5" filter="url(#cage-blur)"/><circle cx="60" cy="38" r="3.2" fill="#e3f887"/>
+</g>
+</g>
+</svg>
