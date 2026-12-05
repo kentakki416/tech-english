@@ -120,6 +120,10 @@ echo "== turbo の filter 意味論 =="
 if [ -n "$(git status --porcelain)" ]; then
   echo "  - skip: 作業ツリーが clean でないため"
 else
+  head_state() {
+    echo "$(git symbolic-ref -q --short HEAD || echo detached) $(git rev-parse --short HEAD) 変更 $(git status --porcelain | wc -l | tr -d ' ') 件"
+  }
+  BEFORE="$(head_state)"
   TMP_BRANCH="tmp/ci-scope-test-$$"
   ORIGINAL_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
   restore() {
@@ -144,6 +148,16 @@ else
 
   restore
   trap 'rm -rf "$WORK"' EXIT
+
+  AFTER="$(head_state)"
+  if git show-ref -q --verify "refs/heads/$TMP_BRANCH"; then
+    AFTER="${AFTER}、${TMP_BRANCH} が残っている"
+  fi
+  if [ "$AFTER" = "$BEFORE" ]; then
+    pass "流した後に元の HEAD に戻り、一時の branch が残らない"
+  else
+    fail "流した後に元の HEAD に戻り、一時の branch が残らない" "$BEFORE" "$AFTER"
+  fi
 
   for expected in "@repo/queue" api worker; do
     case ",$SELECTED," in
