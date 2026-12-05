@@ -1,14 +1,17 @@
 import type { PATH_TILE_KINDS, PATH_TILE_STATES } from "../const/learning-path"
 
+import type { GrammarSectionKind } from "./grammar"
+
 export type PathTileKind = (typeof PATH_TILE_KINDS)[number]
 
 export type PathTileState = (typeof PATH_TILE_STATES)[number]
 
 export type PathTileDefinition =
-  | { key: string; kind: "grammar_section"; minutes: number; sectionKey: string; title: string }
+  | { key: string; kind: "grammar_section"; minutes: number; sectionKey: string; sectionKind: GrammarSectionKind; title: string }
   | { chapterKey: string; key: string; kind: "grammar_test"; minutes: number; title: string }
 
 export type PathUnitDefinition = {
+  chapterKey: string
   description: string
   key: string
   tiles: readonly PathTileDefinition[]

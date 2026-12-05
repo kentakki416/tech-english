@@ -6,6 +6,7 @@ import { parseRequest, parseResponse } from "../../../lib/parse-schema"
 import { sendError } from "../../../lib/send-error"
 import {
   AuthAccountRepository,
+  GrammarContentRepository,
   LearningRecordRepository,
   UserGoalRepository,
   UserRepository,
@@ -20,6 +21,7 @@ import { convertAdminUserToResponse } from "./convert-user-to-response"
 export class AdminUserDetailController {
   constructor(
     private _authAccountRepository: AuthAccountRepository,
+    private _grammarContentRepository: GrammarContentRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _userGoalRepository: UserGoalRepository,
     private _userRepository: UserRepository,
@@ -33,6 +35,7 @@ export class AdminUserDetailController {
       id,
       {
         authAccountRepository: this._authAccountRepository,
+        grammarContentRepository: this._grammarContentRepository,
         learningRecordRepository: this._learningRecordRepository,
         userGoalRepository: this._userGoalRepository,
         userRepository: this._userRepository,
