@@ -1,6 +1,8 @@
 import type { PassageAttributionResponse } from "@repo/api-schema"
 
-const LINK_CLASS = "underline decoration-line-strong underline-offset-2 outline-none hover:text-fg-muted hover:decoration-fg-faint focus-visible:ring-2 focus-visible:ring-focus/60"
+import { defineClassNames } from "@/libs/class-names"
+
+const LINK_CLASS = defineClassNames("underline decoration-line-strong underline-offset-2 outline-none hover:text-fg-muted hover:decoration-fg-faint focus-visible:ring-2 focus-visible:ring-focus/60")
 
 /**
  * 取得元のコミットの短い SHA（GitHub の表示に合わせて 7 文字）

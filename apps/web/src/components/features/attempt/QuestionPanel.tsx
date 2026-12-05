@@ -1,12 +1,13 @@
 import type { AttemptQuestion } from "@repo/api-schema"
 
 import { Keycap } from "@/components/ui/Keycap"
+import { defineClassNames } from "@/libs/class-names"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
-const MOVE_BUTTON_CLASS = "inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:pointer-events-none disabled:opacity-40"
+const MOVE_BUTTON_CLASS = defineClassNames("inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:pointer-events-none disabled:opacity-40")
 
 export function QuestionPanel({
   answers,

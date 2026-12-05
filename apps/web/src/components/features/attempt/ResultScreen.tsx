@@ -16,6 +16,7 @@ import { useReadingAutoScroll } from "@/components/features/read-aloud/use-readi
 import { ButtonLink } from "@/components/ui/Button"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
+import { defineClassNames } from "@/libs/class-names"
 import { formatSeconds } from "@/libs/format"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
@@ -32,9 +33,9 @@ const TIME_BAR_MAX_RATIO = 1.25
  */
 const SHORT_SHA_LENGTH = 7
 
-const LINK_CLASS = "text-fg underline decoration-line-strong underline-offset-2 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-focus/60"
+const LINK_CLASS = defineClassNames("text-fg underline decoration-line-strong underline-offset-2 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-focus/60")
 
-const HEADER_LINK_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+const HEADER_LINK_FOCUS_CLASS = defineClassNames("outline-none focus-visible:ring-2 focus-visible:ring-focus/60")
 
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
 

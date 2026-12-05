@@ -29,6 +29,7 @@ import {
   type WordLookupRecord,
   writeAttemptProgress,
 } from "@/features/attempt/attempt-progress"
+import { defineClassNames } from "@/libs/class-names"
 import { useSoundEffects } from "@/libs/sound-effects"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 import { useIsClient } from "@/libs/use-is-client"
@@ -52,26 +53,26 @@ type SubmitAttemptAction = (input: SubmitAttemptRequest) => Promise<SubmitAttemp
 type RestoredProgress = Omit<AttemptProgress, "version">
 
 const FONT_SIZE_OPTIONS: { key: ReaderFontSize, label: string, sizeClass: string }[] = [
-  { key: "sm", label: "小", sizeClass: "text-[11px]" },
-  { key: "md", label: "中", sizeClass: "text-[13px]" },
-  { key: "lg", label: "大", sizeClass: "text-[15px]" },
+  { key: "sm", label: "小", sizeClass: defineClassNames("text-[11px]") },
+  { key: "md", label: "中", sizeClass: defineClassNames("text-[13px]") },
+  { key: "lg", label: "大", sizeClass: defineClassNames("text-[15px]") },
 ]
 
 const EXPIRY_CHECK_INTERVAL_MS = 60 * 1000
 
 const SUBMIT_FAILED_MESSAGE = "提出できませんでした。時間をおいて再度お試しください。"
 
-const PROGRESS_LINE_CLASS: Record<TimerPhase, string> = {
+const PROGRESS_LINE_CLASS: Record<TimerPhase, string> = defineClassNames({
   normal: "bg-primary/70",
   overtime: "w-full bg-wrong",
   warning: "bg-warning",
-}
+})
 
-const STATUS_DOT_CLASS: Record<TimerPhase, string> = {
+const STATUS_DOT_CLASS: Record<TimerPhase, string> = defineClassNames({
   normal: "bg-primary",
   overtime: "bg-wrong",
   warning: "bg-warning",
-}
+})
 
 const STATUS_LABEL: Record<TimerPhase, string> = {
   normal: "読解中",
@@ -79,7 +80,7 @@ const STATUS_LABEL: Record<TimerPhase, string> = {
   warning: "残りわずか",
 }
 
-const HEADER_BUTTON_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+const HEADER_BUTTON_FOCUS_CLASS = defineClassNames("outline-none focus-visible:ring-2 focus-visible:ring-focus/60")
 
 const isValidWordText = (text: unknown): boolean => typeof text === "string" && text.trim().length > 0 && text.trim().length <= SUBMIT_ATTEMPT_MAX_WORD_LENGTH
 

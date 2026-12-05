@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { GetUserAttemptsResponse, GetUserCalendarResponse, LearningRecordAttemptResponse } from "@repo/api-schema"
 
+import { defineClassNames } from "@/libs/class-names"
 import { formatDayLabel, formatSeconds, formatStudyDaySummary } from "@/libs/format"
 
 type CalendarDay = GetUserCalendarResponse["days"][number]
@@ -19,7 +20,7 @@ type DayAttempts = { attempts: LearningRecordAttemptResponse[] | null, date: str
 /**
  * 色の段階（0〜4。api が学習秒数から決める）の class
  */
-const LEVEL_CLASSES = ["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"]
+const LEVEL_CLASSES = defineClassNames(["bg-heat-0", "bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-4"])
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"]
 
