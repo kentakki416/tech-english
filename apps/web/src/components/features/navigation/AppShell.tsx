@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         */}
       <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
       {/**
-        * 下のタブは学習の 4 つの入口だけにし、デザインの見本は出さない。項目を足すと 375px で 1 つずつの幅が狭まるため
+        * 下のタブは学習の 5 つの入口だけにし、デザインの見本は出さない。項目を足すと 375px で 1 つずつの幅が狭まるため
         */}
       <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
         <NavLinks layout="bottom" />

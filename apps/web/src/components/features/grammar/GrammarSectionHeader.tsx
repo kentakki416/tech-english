@@ -1,10 +1,21 @@
+import Link from "next/link"
+
 import type { GrammarChapter, GrammarSectionSummary } from "@repo/api-schema"
 
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
-import { formatGrammarMinutes } from "@/features/grammar/grammar-toc"
+import { buildGrammarChapterHref, formatGrammarChapterLabel, formatGrammarMinutes } from "@/features/grammar/grammar-toc"
+import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarKindIcon } from "./GrammarKindIcon"
 import { GrammarTranslationToggle } from "./GrammarTranslationToggle"
+
+/**
+ * 紙の上では既定の輪の色（focus）が地に紛れるので、和訳の切り替えと同じ墨色の輪にする
+ */
+const CRUMB_LINK_CLASS = defineClassNames(
+  `rounded-sm underline-offset-2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${TAP_TARGET_CLASS}`,
+)
 
 export function GrammarSectionHeader({
   chapter,
@@ -18,7 +29,11 @@ export function GrammarSectionHeader({
   return (
     <header>
       <div className="flex items-start justify-between gap-3">
-        <p className="pt-1.5 text-xs leading-5 text-ink-muted">文法 › 第 {chapter.number} 章 {chapter.title}</p>
+        <nav aria-label="パンくず" className="pt-1.5 text-xs leading-5 text-ink-muted">
+          <Link className={CRUMB_LINK_CLASS} href="/grammar">文法</Link>
+          <span aria-hidden className="mx-1.5">›</span>
+          <Link className={CRUMB_LINK_CLASS} href={buildGrammarChapterHref(chapter.key)}>{formatGrammarChapterLabel(chapter)}</Link>
+        </nav>
         <GrammarTranslationToggle />
       </div>
       <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">

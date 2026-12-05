@@ -1,15 +1,10 @@
-import { NAV_ICON_PATHS } from "@/components/features/navigation/nav-icon-paths"
+import { NAV_ICON_PATHS, SECTION_PRACTICE_ICON_PATH } from "@/components/features/navigation/nav-icon-paths"
 import type { PathTileIconName } from "@/features/path/path-labels"
-
-/**
- * 解く節の鉛筆。デザインの section-practice.svg から丸めずに写す
- */
-const PRACTICE_ICON_PATH = "M16.5 3.5a2.83 2.83 0 0 1 4 4L10 18l-6.5 2.5L6 14zM14.5 5.5l4 4M6 14l4 4"
 
 const ICON_PATHS: Record<Exclude<PathTileIconName, "reward">, string> = {
   check: "m5 12.5 4.5 4.5L19 7.5",
   grammar: NAV_ICON_PATHS.grammar,
-  practice: PRACTICE_ICON_PATH,
+  practice: SECTION_PRACTICE_ICON_PATH,
   star: "m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z",
 }
 

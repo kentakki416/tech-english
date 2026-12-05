@@ -1,15 +1,60 @@
+import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema"
+
 import {
-  buildGrammarChapterEntryHref,
+  buildGrammarChapterHref,
+  buildGrammarPartValues,
   buildGrammarSectionHref,
   buildGrammarSectionKey,
+  buildGrammarSectionStateMap,
   buildGrammarTestHref,
+  filterGrammarChapters,
+  findGrammarChapter,
   findGrammarSectionPosition,
+  findNextGrammarChapter,
+  forTesting,
+  formatGrammarCatalogCount,
   formatGrammarMinutes,
+  formatGrammarSectionKindCounts,
   formatGrammarSectionNumber,
+  parseGrammarChapterStateFilter,
   resolveAdjacentGrammarPages,
+  resolveGrammarChapterPrimaryAction,
+  resolveGrammarContinueTarget,
 } from "@/features/grammar/grammar-toc"
 
 import { buildGrammarCatalog } from "./catalog-fixture"
+import { buildGrammarProgress } from "./progress-fixture"
+
+const { formatGrammarChapterMinutes, summarizeGrammarChapterProgress } = forTesting
+
+const ALL_PASSIVE_SECTIONS = ["passive-voice.basics", "passive-voice.tenses-and-modals", "passive-voice.by-and-phrases", "passive-voice.practice"]
+
+const ALL_CORE_SECTIONS = ["sentence-core.svo", "sentence-core.svc", "sentence-core.svoo", "sentence-core.practice"]
+
+const findChapter = (catalog: GetGrammarCatalogResponse, key: string): GrammarChapter => {
+  const found = findGrammarChapter(catalog, key)
+  if (!found) throw new Error(`目次に ${key} が無い`)
+  return found.chapter
+}
+
+/**
+ * 第 2 部（中級）に第 7 章を 1 つ足した目次
+ */
+const buildTwoPartCatalog = (): GetGrammarCatalogResponse => {
+  const catalog = buildGrammarCatalog()
+  const passive = findChapter(catalog, "passive-voice")
+  return {
+    parts: [
+      ...catalog.parts,
+      {
+        chapters: [{ ...passive, key: "participles", number: 7, required_plan: "pro", sections: [], title: "後ろから説明する分詞" }],
+        key: "intermediate",
+        level: "intermediate",
+        title: "中級編",
+      },
+    ],
+  }
+}
 
 describe("grammar-toc", () => {
   const catalog = buildGrammarCatalog()
@@ -21,9 +66,8 @@ describe("grammar-toc", () => {
       expect(buildGrammarSectionKey("passive-voice", "basics")).toBe("passive-voice.basics")
     })
 
-    it("ほかの章へはその章の最初の節から入る", () => {
-      const [firstChapter] = catalog.parts[0].chapters
-      expect(buildGrammarChapterEntryHref(firstChapter)).toBe("/grammar/sentence-core/svo")
+    it("章のトップは章のキーの URL（節の無い章でも同じ）", () => {
+      expect(buildGrammarChapterHref("sentence-core")).toBe("/grammar/sentence-core")
     })
 
     it("番号は章の番号と節の番号、所要時間は「約 N 分」", () => {
@@ -57,14 +101,242 @@ describe("grammar-toc", () => {
       expect(position && resolveAdjacentGrammarPages(position).previous).toBeNull()
     })
 
-    it("節の無い章には入り口が無い", () => {
-      const [firstChapter] = catalog.parts[0].chapters
-      expect(buildGrammarChapterEntryHref({ ...firstChapter, sections: [] })).toBeNull()
-    })
-
     it("目次に無い節は null", () => {
       expect(findGrammarSectionPosition(catalog, "passive-voice.unknown")).toBeNull()
       expect(findGrammarSectionPosition(catalog, "unknown.basics")).toBeNull()
+    })
+  })
+})
+
+describe("grammar-toc（章の進み）", () => {
+  const catalog = buildGrammarCatalog()
+  const passive = findChapter(catalog, "passive-voice")
+
+  describe("summarizeGrammarChapterProgress", () => {
+    describe("正常系", () => {
+      it("行が無ければ未着手で 0 / 4", () => {
+        expect(summarizeGrammarChapterProgress(passive, buildGrammarProgress({}))).toEqual({ completedSectionCount: 0, sectionCount: 4, state: "not_started", test: null })
+      })
+
+      it("1 節だけ答えた（途中の行）なら途中で 0 / 4", () => {
+        const summary = summarizeGrammarChapterProgress(passive, buildGrammarProgress({ started: ["passive-voice.basics"] }))
+        expect(summary).toMatchObject({ completedSectionCount: 0, state: "in_progress" })
+      })
+
+      it("2 節完了なら途中で 2 / 4", () => {
+        const summary = summarizeGrammarChapterProgress(passive, buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS.slice(0, 2) }))
+        expect(summary).toMatchObject({ completedSectionCount: 2, state: "in_progress" })
+      })
+
+      it("全部の節が完了なら完了で 4 / 4", () => {
+        expect(summarizeGrammarChapterProgress(passive, buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS }))).toMatchObject({ completedSectionCount: 4, state: "completed" })
+      })
+
+      it("全部の節が完了なら、章末テストが不合格でも完了", () => {
+        const progress = buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, tests: [{ best_correct_count: 3, chapter_key: "passive-voice", is_passed: false }] })
+        expect(summarizeGrammarChapterProgress(passive, progress)).toMatchObject({ state: "completed", test: { is_passed: false } })
+      })
+    })
+
+    describe("異常系", () => {
+      it("章末テストだけ受けた章は途中", () => {
+        expect(summarizeGrammarChapterProgress(passive, buildGrammarProgress({ tests: [{ chapter_key: "passive-voice" }] })).state).toBe("in_progress")
+      })
+
+      it("ほかの章の行と章末テストは数えない", () => {
+        const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, tests: [{ chapter_key: "sentence-core" }] })
+        expect(summarizeGrammarChapterProgress(passive, progress)).toEqual({ completedSectionCount: 0, sectionCount: 4, state: "not_started", test: null })
+      })
+
+      it("中身から消えた節の行は数えない", () => {
+        const progress = buildGrammarProgress({ completed: [...ALL_PASSIVE_SECTIONS.slice(0, 3), "passive-voice.removed"] })
+        expect(summarizeGrammarChapterProgress(passive, progress)).toMatchObject({ completedSectionCount: 3, state: "in_progress" })
+      })
+
+      it("節の無い章は、記録が無ければ未着手のまま（完了にしない）", () => {
+        expect(summarizeGrammarChapterProgress({ ...passive, sections: [] }, buildGrammarProgress({})).state).toBe("not_started")
+      })
+    })
+  })
+
+  describe("buildGrammarSectionStateMap", () => {
+    it("完了の時刻があれば完了、無ければ途中。行の無い節は入らない", () => {
+      const states = buildGrammarSectionStateMap(buildGrammarProgress({ completed: ["passive-voice.basics"], started: ["passive-voice.tenses-and-modals"] }))
+      expect(Object.fromEntries(states)).toEqual({ "passive-voice.basics": "completed", "passive-voice.tenses-and-modals": "in_progress" })
+    })
+  })
+
+  describe("resolveGrammarContinueTarget", () => {
+    describe("正常系", () => {
+      it("何も始めていなければ第 1 章の最初の節（まだ始めていない）", () => {
+        expect(resolveGrammarContinueTarget(catalog, buildGrammarProgress({}))).toEqual({
+          chapterLabel: "第 1 章 文の骨組み",
+          chapterNumber: 1,
+          href: "/grammar/sentence-core/svo",
+          isStarted: false,
+          kind: "read",
+          minutes: 9,
+          sectionLabel: "1-1 主語と動詞",
+        })
+      })
+
+      it("途中の章の最初の未完了の節（途中の行の節を含む）", () => {
+        const progress = buildGrammarProgress({ completed: ["passive-voice.basics"], started: ["passive-voice.tenses-and-modals"] })
+        expect(resolveGrammarContinueTarget(catalog, progress)).toMatchObject({ href: "/grammar/passive-voice/tenses-and-modals", isStarted: true, sectionLabel: "6-2 時制と助動詞" })
+      })
+
+      it("途中の章が 2 つなら本の順で前の章", () => {
+        const progress = buildGrammarProgress({ completed: ["passive-voice.basics", "sentence-core.svo", "sentence-core.svc"] })
+        expect(resolveGrammarContinueTarget(catalog, progress)?.href).toBe("/grammar/sentence-core/svoo")
+      })
+
+      it("始めた章が全部完了なら、まだ始めていない一番前の章の最初の節（始めた人として）", () => {
+        expect(resolveGrammarContinueTarget(catalog, buildGrammarProgress({ completed: ALL_CORE_SECTIONS }))).toMatchObject({
+          href: "/grammar/passive-voice/basics",
+          isStarted: true,
+        })
+      })
+    })
+
+    describe("異常系", () => {
+      it("全部の章が完了なら null", () => {
+        expect(resolveGrammarContinueTarget(catalog, buildGrammarProgress({ completed: [...ALL_CORE_SECTIONS, ...ALL_PASSIVE_SECTIONS] }))).toBeNull()
+      })
+
+      it("章末テストだけ受けた章は途中として、その章の最初の節", () => {
+        expect(resolveGrammarContinueTarget(catalog, buildGrammarProgress({ tests: [{ chapter_key: "passive-voice" }] }))?.href).toBe("/grammar/passive-voice/basics")
+      })
+
+      it("章が無い目次は null", () => {
+        expect(resolveGrammarContinueTarget({ parts: [] }, buildGrammarProgress({}))).toBeNull()
+      })
+    })
+  })
+
+  describe("parseGrammarChapterStateFilter", () => {
+    it("状態の名前はそのまま", () => {
+      expect(parseGrammarChapterStateFilter("completed")).toBe("completed")
+      expect(parseGrammarChapterStateFilter("in_progress")).toBe("in_progress")
+      expect(parseGrammarChapterStateFilter("not_started")).toBe("not_started")
+    })
+
+    it("知らない値・空・未指定は「すべて」", () => {
+      for (const value of ["done", "", "all", null, undefined]) expect(parseGrammarChapterStateFilter(value)).toBe("all")
+    })
+  })
+
+  describe("filterGrammarChapters", () => {
+    const chapters = [{ state: "not_started" }, { state: "in_progress" }, { state: "completed" }, { state: "in_progress" }] as const
+
+    it("「すべて」は全部、状態を選べばその状態だけ", () => {
+      expect(filterGrammarChapters(chapters, "all")).toHaveLength(4)
+      expect(filterGrammarChapters(chapters, "in_progress")).toEqual([{ state: "in_progress" }, { state: "in_progress" }])
+    })
+
+    it("該当が無ければ空", () => {
+      expect(filterGrammarChapters(chapters.slice(0, 2), "completed")).toEqual([])
+    })
+  })
+
+  describe("resolveGrammarChapterPrimaryAction", () => {
+    describe("正常系", () => {
+      it("未着手は「始める」で最初の節へ", () => {
+        expect(resolveGrammarChapterPrimaryAction(passive, buildGrammarProgress({}))).toEqual({
+          caption: "6-1 受動態の基本・約 9 分",
+          href: "/grammar/passive-voice/basics",
+          label: "始める",
+        })
+      })
+
+      it("途中は「続きから 6-2」で最初の未完了の節へ", () => {
+        expect(resolveGrammarChapterPrimaryAction(passive, buildGrammarProgress({ completed: ["passive-voice.basics"] }))).toMatchObject({
+          href: "/grammar/passive-voice/tenses-and-modals",
+          label: "続きから 6-2",
+        })
+      })
+
+      it("全部の節が完了で章末テストを受けていなければ「章末テストを受ける」", () => {
+        expect(resolveGrammarChapterPrimaryAction(passive, buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS }))).toEqual({
+          caption: "章末テスト：受動態・9 問・約 10 分",
+          href: "/grammar/passive-voice/test",
+          label: "章末テストを受ける",
+        })
+      })
+
+      it("全部の節が完了で章末テストも受けていれば「もう一度読む」で最初の節へ", () => {
+        const progress = buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, tests: [{ chapter_key: "passive-voice" }] })
+        expect(resolveGrammarChapterPrimaryAction(passive, progress)).toMatchObject({ href: "/grammar/passive-voice/basics", label: "もう一度読む" })
+      })
+    })
+
+    describe("異常系", () => {
+      it("章末テストだけ受けた章は途中として、最初の節から続ける", () => {
+        expect(resolveGrammarChapterPrimaryAction(passive, buildGrammarProgress({ tests: [{ chapter_key: "passive-voice" }] }))).toMatchObject({
+          href: "/grammar/passive-voice/basics",
+          label: "続きから 6-1",
+        })
+      })
+
+      it("節の無い章は章末テストへ", () => {
+        expect(resolveGrammarChapterPrimaryAction({ ...passive, sections: [] }, buildGrammarProgress({})).href).toBe("/grammar/passive-voice/test")
+      })
+    })
+  })
+
+  describe("findGrammarChapter・findNextGrammarChapter", () => {
+    const twoPartCatalog = buildTwoPartCatalog()
+
+    it("章と、その章の部のレベル", () => {
+      expect(findGrammarChapter(twoPartCatalog, "participles")).toMatchObject({ chapter: { number: 7 }, level: "intermediate" })
+    })
+
+    it("次の章は本の順で、部をまたぐ", () => {
+      expect(findNextGrammarChapter(twoPartCatalog, "sentence-core")?.key).toBe("passive-voice")
+      expect(findNextGrammarChapter(twoPartCatalog, "passive-voice")?.key).toBe("participles")
+    })
+
+    it("最後の章と目次に無い章は null", () => {
+      expect(findNextGrammarChapter(twoPartCatalog, "participles")).toBeNull()
+      expect(findNextGrammarChapter(twoPartCatalog, "unknown")).toBeNull()
+      expect(findGrammarChapter(twoPartCatalog, "unknown")).toBeNull()
+    })
+  })
+
+  describe("buildGrammarPartValues", () => {
+    it("章ごとのカードの値を部ごとに並べ、章の無い部は出さない", () => {
+      const twoPartCatalog = buildTwoPartCatalog()
+      const emptyPart: GetGrammarCatalogResponse["parts"][number] = { chapters: [], key: "advanced", level: "intermediate", title: "上級編" }
+      const parts = buildGrammarPartValues({ parts: [...twoPartCatalog.parts, emptyPart] }, buildGrammarProgress({
+        completed: ALL_PASSIVE_SECTIONS,
+        tests: [{ chapter_key: "passive-voice" }],
+      }))
+      expect(parts.map(part => part.key)).toEqual(["basics", "intermediate"])
+      expect(parts[0].chapters[1]).toEqual({
+        completedSectionCount: 4,
+        description: "受動態の説明",
+        href: "/grammar/passive-voice",
+        isPro: false,
+        isTestPassed: true,
+        key: "passive-voice",
+        kindCounts: "読む節 3 / 解く節 1",
+        level: "basic",
+        minutesText: "約 36 分 + テスト 10 分",
+        number: 6,
+        sectionCount: 4,
+        state: "completed",
+        title: "受動態",
+        topSources: [],
+      })
+      expect(parts[1].chapters[0]).toMatchObject({ isPro: true, level: "intermediate", state: "not_started" })
+    })
+  })
+
+  describe("文言", () => {
+    it("所要時間・節の種類の数（長い名前と短い名前）・目次の件数", () => {
+      expect(formatGrammarChapterMinutes(passive)).toBe("約 36 分 + テスト 10 分")
+      expect(formatGrammarSectionKindCounts(passive, "long")).toBe("読む節 3 / 解く節 1")
+      expect(formatGrammarSectionKindCounts(passive, "short")).toBe("読む 3 / 解く 1")
+      expect(formatGrammarCatalogCount(catalog)).toBe("全 2 章、節 8")
     })
   })
 })
