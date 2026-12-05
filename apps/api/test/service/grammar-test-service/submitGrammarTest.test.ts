@@ -1,4 +1,5 @@
 import { submitGrammarTest } from "../../../src/service/grammar-test-service"
+import { buildPathCompletion } from "../../fixture/learning-path-repository-mock"
 import { buildGrammarActivity } from "../grammar-progress-service/fixtures"
 
 import {
@@ -72,6 +73,21 @@ describe("submitGrammarTest", () => {
       })
     })
 
+    it("現在地が章末テストのマスなら、採点の活動で同じ tx でそのマスを埋める（正誤は問わない）", async () => {
+      const repo = createGrammarTestRepo()
+      repo.learningPathRepository.findCompletions.mockResolvedValue([
+        buildPathCompletion({ id: 1, tileKey: "alpha.one" }),
+        buildPathCompletion({ id: 2, tileKey: "alpha.two" }),
+      ])
+
+      await submitGrammarTest(USER.id, buildInput(0), repo, DEPS)
+
+      expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledWith(
+        [{ completedAt: FIXED_NOW, grammarActivityId: 200, tileKey: "alpha.test", tileKind: "grammar_test", userId: USER.id }],
+        TX,
+      )
+    })
+
     it("2 回目で前の最高点を上回ると、新しい最高点を書いて初めてではない", async () => {
       const repo = createGrammarTestRepo()
       repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 2)])
@@ -102,6 +118,7 @@ describe("submitGrammarTest", () => {
 
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
       expect(repo.grammarProgressRepository.saveTestProgress).not.toHaveBeenCalled()
+      expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
       expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 2, correctCount: 2, isBestPassed: false, isFirstSubmission: true, isPassed: false } })
     })
 

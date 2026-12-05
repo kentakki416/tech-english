@@ -12,6 +12,7 @@ import { AuthRequest } from "../../middleware/auth"
 import {
   GrammarContentRepository,
   GrammarProgressRepository,
+  LearningPathRepository,
   LearningRecordRepository,
   TransactionRunner,
   UserRepository,
@@ -25,6 +26,7 @@ export class GrammarTestSubmitController {
   constructor(
     private _grammarContentRepository: GrammarContentRepository,
     private _grammarProgressRepository: GrammarProgressRepository,
+    private _learningPathRepository: LearningPathRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
@@ -46,6 +48,7 @@ export class GrammarTestSubmitController {
       {
         grammarContentRepository: this._grammarContentRepository,
         grammarProgressRepository: this._grammarProgressRepository,
+        learningPathRepository: this._learningPathRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
       },
@@ -55,10 +58,12 @@ export class GrammarTestSubmitController {
       return sendError(req, res, result.error)
     }
 
-    const rewards = await service.learningActivity.getLearningActivityRewards(
+    const rewards = await service.learningActivity.getGrammarPathActivityRewards(
       req.userId!,
       { clientActivityId: data.client_activity_id, kind: "grammar_test_submission" },
       {
+        grammarContentRepository: this._grammarContentRepository,
+        learningPathRepository: this._learningPathRepository,
         learningRecordRepository: this._learningRecordRepository,
         userRepository: this._userRepository,
       },

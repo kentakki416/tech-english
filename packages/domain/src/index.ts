@@ -91,7 +91,13 @@ export {
   splitGrammarSectionKey,
   summarizeGrammarTestSubmissions,
 } from "./rules/grammar"
-export { findUnitCompletedByTile, listCompletedUnits, resolvePathProgress } from "./rules/learning-path"
+export {
+  findUnitCompletedByTile,
+  listCompletedUnits,
+  resolvePathProgress,
+  shouldAutoCompleteGrammarTile,
+  shouldCompleteTile,
+} from "./rules/learning-path"
 export {
   addDaysToDate,
   calculateStreak,
@@ -159,6 +165,7 @@ export type {
   GrammarTestSubmissionSummary,
 } from "./types/grammar"
 export type {
+  PathActivityFacts,
   PathCompletion,
   PathProgress,
   PathTileDefinition,
