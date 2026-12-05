@@ -1,0 +1,195 @@
+"use client"
+
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
+
+import type { GetGrammarSectionProgressResponse, GrammarPublicExercise } from "@repo/api-schema"
+
+import { Button, ButtonLink } from "@/components/ui/Button"
+import { Panel } from "@/components/ui/Panel"
+import { ProgressBar } from "@/components/ui/ProgressBar"
+import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
+import { orderChoices } from "@/features/grammar/choice-order"
+import { describeCompletionBlocker, listAnsweredRecords, sortExerciseRecords } from "@/features/grammar/exercise-flow"
+import { type NextUp, resolveXpTotalAfterCompletion } from "@/features/grammar/section-complete"
+import type { ResultLink } from "@/features/learning-reward/path-progress"
+import { useSoundEffects } from "@/libs/sound-effects"
+
+import { AnsweredExerciseList } from "./AnsweredExerciseList"
+import { ExerciseView } from "./ExerciseView"
+import { useExerciseSession } from "./use-exercise-session"
+
+/**
+ * 完了の区画（ルミの絵と動き）は完了した後にしか出さないので、ページを開いたときの JavaScript に含めない。
+ * 完了できるようになった時点で読み始め、押したときには読み終えているようにする
+ */
+const loadSectionCompletePanel = async () => import("./SectionCompletePanel")
+const SectionCompletePanel = lazy(async () => ({ default: (await loadSectionCompletePanel()).SectionCompletePanel }))
+
+const HEADING_ID = "exercises-heading"
+const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
+
+/**
+ * 確認問題の区画。1 問ずつ出し、全問に 1 回答えたら 1 回目に間違えた問題だけをもう一度出し、条件がそろったら節を完了できる。
+ * 答えている間はルミと XP の数を出さない（完了の区画だけに出す）
+ */
+export function GrammarExerciseArea({
+  completedDateLabel,
+  exercises,
+  learnerId,
+  next,
+  nextUp,
+  progress,
+  sectionLabel,
+  sectionMinutes,
+  xpTotal,
+}: {
+  /**
+   * 完了済みの節の完了した日（「12月3日」）。完了していなければ null
+   */
+  completedDateLabel: string | null
+  exercises: GrammarPublicExercise[]
+  /**
+   * 4 択の表示の順を決める種
+   */
+  learnerId: number
+  next: ResultLink
+  nextUp: NextUp
+  progress: GetGrammarSectionProgressResponse
+  sectionLabel: string
+  sectionMinutes: number
+  xpTotal: number | null
+}) {
+  const exerciseKeys = useMemo(() => exercises.map(exercise => exercise.key), [exercises])
+  const choiceOrders = useMemo(
+    () => new Map(exercises.map(exercise => [
+      exercise.key,
+      exercise.type === "choice" ? orderChoices({ choiceCount: exercise.choices.length, exerciseKey: exercise.key, learnerId }) : [],
+    ])),
+    [exercises, learnerId],
+  )
+  const session = useExerciseSession({
+    completedAt: progress.completed_at,
+    exerciseKeys,
+    initialCompletion: progress.completion,
+    initialRecords: sortExerciseRecords(exerciseKeys, progress.exercises),
+    sectionKey: progress.section_key,
+  })
+  const sound = useSoundEffects()
+  const [xpTotalAtOpen] = useState(xpTotal)
+  const { flow } = session
+  const completeButtonRef = useRef<HTMLButtonElement>(null)
+  const nextLinkRef = useRef<HTMLAnchorElement>(null)
+
+  /**
+   * 最後の帯の「次へ」を押すとカードの中身が消えてフォーカスを失うので、次に押すボタン（完了する・次の節へ）へ移す
+   */
+  useEffect(() => {
+    if (session.hasAdvanced && (flow.kind === "ready" || flow.kind === "review_done")) (completeButtonRef.current ?? nextLinkRef.current)?.focus()
+  }, [flow.kind, session.hasAdvanced])
+
+  useEffect(() => {
+    if (flow.kind === "ready") void loadSectionCompletePanel()
+  }, [flow.kind])
+
+  if (session.completedResult) {
+    return (
+      <Suspense>
+        <SectionCompletePanel
+          exerciseKeys={exerciseKeys}
+          next={next}
+          nextUp={nextUp}
+          records={session.records}
+          result={session.completedResult}
+          sectionLabel={sectionLabel}
+          sectionMinutes={sectionMinutes}
+          xpTotalAfterCompletion={resolveXpTotalAfterCompletion({ earned: session.completedResult.rewards.xp.earned, latestTotal: xpTotal, totalAtOpen: xpTotalAtOpen })}
+        />
+      </Suspense>
+    )
+  }
+
+  const shownExerciseKey = flow.kind === "answering" ? flow.exerciseKey : flow.kind === "feedback" ? flow.feedback.exerciseKey : null
+  const shownExercise = exercises.find(exercise => exercise.key === shownExerciseKey)
+  const shownPhase = flow.kind === "answering" ? flow.phase : flow.kind === "feedback" ? flow.feedback.phase : null
+  const blocker = describeCompletionBlocker(session.completion)
+  const listedRecords = listAnsweredRecords({ exerciseKeys, flow, records: session.records })
+  const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
+
+  return (
+    <section aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id="exercises">
+      <Panel as="div">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-fg" id={HEADING_ID}>確認問題</h2>
+          <div className="flex items-center gap-1">
+            {(flow.kind === "answering" || flow.kind === "feedback") && (
+              <span className="font-display text-sm font-extrabold text-fg-muted tabular-nums">{flow.position.label}</span>
+            )}
+            <SoundEffectToggle isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggle} />
+          </div>
+        </div>
+        {session.records.length === 0 && flow.kind === "answering" && (
+          <p className="mt-1 text-[13px] text-select">全問に答えて完了すると XP がもらえます</p>
+        )}
+        {(flow.kind === "answering" || flow.kind === "feedback") && (
+          <ProgressBar className="mt-3" label="確認問題の進み" size="sm" value={flow.position.done / Math.max(flow.position.total, 1)} />
+        )}
+        {shownExercise && shownPhase && (
+          <ExerciseView
+            key={`${shownExercise.key}-${shownPhase}`}
+            choiceOrder={choiceOrders.get(shownExercise.key) ?? []}
+            exercise={shownExercise}
+            feedback={flow.kind === "feedback" ? flow.feedback : null}
+            isRetry={shownPhase === "retry"}
+            nextLabel={flow.kind === "feedback" ? flow.nextLabel : ""}
+            sendStatus={session.sendStatus}
+            shouldFocusPrompt={session.hasAdvanced}
+            onNext={session.goNext}
+            onResend={session.resendAnswer}
+            onSubmit={session.submitAnswer}
+          />
+        )}
+        {flow.kind === "ready" && <p className="mt-4 text-sm text-fg">確認問題をすべて解き終えました。この節を完了しましょう</p>}
+        {flow.kind === "completed" && (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <p className="text-sm text-fg">{completedDateLabel === null ? "この節は完了しています" : `この節は ${completedDateLabel}に完了しています`}</p>
+            <Button size="sm" variant="secondary" onClick={session.startReview}>もう一度解く</Button>
+          </div>
+        )}
+        {flow.kind === "review_done" && <p className="mt-4 text-sm text-fg">解き終えました</p>}
+      </Panel>
+
+      <AnsweredExerciseList choiceOrders={choiceOrders} exercises={exercises} records={listedRecords} />
+
+      <div className="mt-6">
+        {progress.completed_at !== null ? (
+          <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
+        ) : (
+          <>
+            <Button
+              ref={completeButtonRef}
+              aria-describedby={blocker ? COMPLETE_BLOCKER_ID : undefined}
+              className="w-full sm:w-auto"
+              disabled={!session.completion.can_complete || flow.kind !== "ready"}
+              isBusy={session.completeStatus === "sending"}
+              size="lg"
+              variant="primary"
+              onClick={() => void session.complete()}
+            >
+              {session.completeStatus === "sending" ? "記録しています" : "この節を完了する"}
+            </Button>
+            {blocker && <p className="mt-2 text-[13px] text-fg-muted" id={COMPLETE_BLOCKER_ID}>{blocker}</p>}
+            {session.completeStatus === "failed" && (
+              <p className="mt-2 text-[13px] text-wrong" role="alert">完了を記録できませんでした。もう一度押してください</p>
+            )}
+            {session.completeStatus === "not_ready" && (
+              <div className="mt-2 flex flex-wrap items-center gap-3" role="alert">
+                <p className="text-[13px] text-wrong">答えた記録が変わりました。ページを読み込み直してください</p>
+                <Button size="sm" variant="secondary" onClick={() => window.location.reload()}>読み込み直す</Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}

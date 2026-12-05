@@ -72,3 +72,17 @@ export const formatDayLabel = (date: string): string => {
  */
 export const formatDateHeading = (date: string): string =>
   `${convertDateStringToUtcDate(date).getUTCFullYear()}年${formatDayLabel(date)}`
+
+/**
+ * 選択肢の記号（0 番目は A）
+ */
+export const formatChoiceLetter = (index: number): string => String.fromCharCode("A".charCodeAt(0) + index)
+
+/**
+ * 時刻（ISO 8601）を、利用者のタイムゾーンの日付の `12月3日` にする
+ */
+export const formatMonthDayInTimeZone = (dateTime: string, timeZone: string): string => {
+  const parts = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "numeric", timeZone }).formatToParts(new Date(dateTime))
+  const findPart = (type: "day" | "month") => parts.find(part => part.type === type)?.value ?? ""
+  return `${findPart("month")}月${findPart("day")}日`
+}

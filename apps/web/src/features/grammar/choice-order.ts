@@ -1,0 +1,47 @@
+/**
+ * FNV-1a（32 bit）の初期値と素数
+ */
+const FNV_OFFSET = 2166136261
+const FNV_PRIME = 16777619
+
+/**
+ * 線形合同法の係数（Numerical Recipes の 32 bit の値）
+ */
+const LCG_MULTIPLIER = 1664525
+const LCG_INCREMENT = 1013904223
+
+const UINT32_RANGE = 2 ** 32
+
+const hashText = (text: string): number => {
+  let hash = FNV_OFFSET
+  for (const char of text) {
+    hash ^= char.codePointAt(0) ?? 0
+    hash = Math.imul(hash, FNV_PRIME) >>> 0
+  }
+  return hash
+}
+
+const advanceSeed = (seed: number): number => (Math.imul(seed, LCG_MULTIPLIER) + LCG_INCREMENT) >>> 0
+
+/**
+ * 利用者と設問で決まる種で選択肢の順を混ぜ（Fisher–Yates）、表示の位置ごとの元の番号を返す。同じ利用者と設問ではいつも同じ順。
+ * 線形合同法の下位のビットは周期が短いので、位置は上位のビットから決める（種を 2^32 で割った割合を使う）
+ */
+export const orderChoices = ({
+  choiceCount,
+  exerciseKey,
+  learnerId,
+}: {
+  choiceCount: number
+  exerciseKey: string
+  learnerId: number
+}): number[] => {
+  const order = Array.from({ length: choiceCount }, (_, index) => index)
+  let seed = hashText(`${learnerId}:${exerciseKey}`)
+  for (let position = order.length - 1; position > 0; position--) {
+    seed = advanceSeed(seed)
+    const swapWith = Math.floor((seed / UINT32_RANGE) * (position + 1))
+    ;[order[position], order[swapWith]] = [order[swapWith], order[position]]
+  }
+  return order
+}

@@ -5,6 +5,7 @@ import { useState } from "react"
 import { Button, ButtonLink } from "@/components/ui/Button"
 import type { ButtonSize, ButtonVariant } from "@/components/ui/button-class-name"
 import { Chip } from "@/components/ui/Chip"
+import { ChoiceOption, type ChoiceOptionState } from "@/components/ui/ChoiceOption"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { IconButton } from "@/components/ui/IconButton"
 import { Lumi } from "@/components/ui/Lumi"
@@ -27,6 +28,15 @@ const RANGE_OPTIONS = [
   { label: "1 年", value: "year" },
   { label: "今月", value: "month" },
 ] as const
+
+const CHOICE_SAMPLES: { isUserChoice: boolean, label: string, state: ChoiceOptionState }[] = [
+  { isUserChoice: false, label: "既定", state: "default" },
+  { isUserChoice: false, label: "選択中", state: "selected" },
+  { isUserChoice: false, label: "正解", state: "correct" },
+  { isUserChoice: true, label: "正解（自分の答え）", state: "correct" },
+  { isUserChoice: true, label: "不正解（自分の答え）", state: "wrong" },
+  { isUserChoice: false, label: "控えめ（採点の後のほか）", state: "muted" },
+]
 
 const PLAY_ICON = <svg aria-hidden className="size-3.5 translate-x-px" fill="currentColor" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" /></svg>
 
@@ -59,6 +69,44 @@ export function UiCatalog() {
         </div>
         <div className="mt-5 max-w-sm">
           <Button isBlock size="lg">幅いっぱい</Button>
+        </div>
+      </Panel>
+
+      <Panel>
+        <h2 className="text-base font-semibold text-fg">選択肢（4 択）</h2>
+        <div className="mt-5 grid gap-6 md:grid-cols-2">
+          <ul className="space-y-2.5">
+            {CHOICE_SAMPLES.map((sample, index) => (
+              <li key={sample.label}>
+                <p className="mb-1 text-xs text-fg-muted">{sample.label}</p>
+                <ChoiceOption
+                  index={index % 4}
+                  isUserChoice={sample.isUserChoice}
+                  lang="en"
+                  state={sample.state}
+                  onSelect={sample.state === "default" || sample.state === "selected" ? () => undefined : undefined}
+                >
+                  is thrown
+                </ChoiceOption>
+              </li>
+            ))}
+          </ul>
+          <ul className="space-y-2.5">
+            {CHOICE_SAMPLES.map((sample, index) => (
+              <li key={sample.label}>
+                <p className="mb-1 text-xs text-fg-muted">{sample.label}（和文）</p>
+                <ChoiceOption
+                  index={index % 4}
+                  isUserChoice={sample.isUserChoice}
+                  lang="ja"
+                  state={sample.state}
+                  onSelect={sample.state === "default" || sample.state === "selected" ? () => undefined : undefined}
+                >
+                  古い API キーは、3 月 1 日に無効にされる（これからの予定）
+                </ChoiceOption>
+              </li>
+            ))}
+          </ul>
         </div>
       </Panel>
 
