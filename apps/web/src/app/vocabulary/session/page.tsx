@@ -27,12 +27,13 @@ export default async function VocabularySessionPage() {
   return (
     <VocabularySession
       /**
-       * 描くたびに変えて、「もう 1 回」の router.refresh() で VocabularySession を作り直す（前の回の state を持ち越さない）
+       * 描くたびに変えて、ふりかえりの「次の N 枚へ」の router.refresh() で VocabularySession を作り直す（前の回の state を持ち越さない）
        */
       key={crypto.randomUUID()}
       cards={session.cards}
       initialXpTotal={stats?.xp.total ?? null}
       nextDueDate={summary?.next_due_date ?? null}
+      remainingCount={session.remaining_count}
       reviewAction={reviewVocabularyCardAction}
     />
   )

@@ -1,0 +1,129 @@
+"use client"
+
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react"
+
+import { describeWrongAnswersLink, type LumiReactionContent } from "@/features/learning-reward/completion-reaction"
+import { useSoundEffects } from "@/libs/sound-effects"
+
+import { CompletionMotionContext } from "./completion-motion"
+import { LumiReaction } from "./LumiReaction"
+import { StreakNote } from "./StreakNote"
+
+/**
+ * 出る順の全部が終わる時刻（C8 の 1.5 秒）。ここで飛ばす待ちをやめる
+ */
+const COMPLETION_DURATION_MS = 1500
+
+/**
+ * ルミが出終わる時刻に鳴らす
+ */
+const CHIME_DELAY_MS = 420
+
+/**
+ * 連続日数と「間違えた N 問」は札と内訳の行が出た後に出し、連続日数の明かりの点も同じ時刻から灯す
+ */
+const AFTER_STATS_DELAY_MS = 1000
+
+/**
+ * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 足すもの）。
+ * isAnimated のときは 1.5 秒以内の出る順で出し、画面のどこかを押すかキーを押すとその時点で最後の状態にする
+ */
+export function CompletionHero({
+  children,
+  extra,
+  hasChime,
+  isAnimated,
+  reaction,
+  streakDays,
+  wrongAnswers,
+}: {
+  /**
+   * 得たもの 3 つの札（CompletionStats）
+   */
+  children: ReactNode
+  /**
+   * 文法のマスの進みと「次は」
+   */
+  extra?: ReactNode
+  hasChime: boolean
+  isAnimated: boolean
+  reaction: LumiReactionContent
+  /**
+   * その日の最初の学習のときだけ連続日数。それ以外は null
+   */
+  streakDays: number | null
+  wrongAnswers: { count: number, onShow: () => void } | null
+}) {
+  const headingId = useId()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const [isFinished, setIsFinished] = useState(false)
+  const { playChime } = useSoundEffects()
+  const isMoving = isAnimated && !isFinished
+
+  /**
+   * 読み上げを区画の見出しから始め、Tab で区画の下へ進めるようにする。区画は画面の一番上にあるのでスクロールはしない
+   */
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true })
+  }, [])
+
+  useEffect(() => {
+    if (!isAnimated || !hasChime) return
+    const timer = window.setTimeout(playChime, CHIME_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [hasChime, isAnimated, playChime])
+
+  /**
+   * 主要ボタンを押したときも、ここで飛ばしたうえでそのまま進む（2 回押させない）
+   */
+  useEffect(() => {
+    if (!isMoving) return
+    const finish = () => setIsFinished(true)
+    window.addEventListener("pointerdown", finish)
+    window.addEventListener("keydown", finish)
+    const timer = window.setTimeout(finish, COMPLETION_DURATION_MS)
+    return () => {
+      window.removeEventListener("pointerdown", finish)
+      window.removeEventListener("keydown", finish)
+      window.clearTimeout(timer)
+    }
+  }, [isMoving])
+
+  return (
+    <CompletionMotionContext value={isMoving}>
+      <section aria-labelledby={headingId} className="text-center" data-completion-still={isMoving ? undefined : ""}>
+        <LumiReaction reaction={reaction} />
+        <h2
+          ref={headingRef}
+          className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none motion-safe:animate-completion-rise"
+          id={headingId}
+          style={{ animationDelay: "120ms" }}
+          tabIndex={-1}
+        >
+          {reaction.heading}
+        </h2>
+        <p className="mt-1 text-sm text-fg-muted motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
+        <div className="mt-5 text-left">{children}</div>
+        {streakDays !== null && (
+          <div
+            className="mt-3 flex justify-center motion-safe:animate-completion-rise"
+            style={{ "--completion-delay": `${AFTER_STATS_DELAY_MS}ms`, animationDelay: `${AFTER_STATS_DELAY_MS}ms` } as CSSProperties}
+          >
+            <StreakNote days={streakDays} />
+          </div>
+        )}
+        {wrongAnswers !== null && (
+          <button
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:animate-completion-rise"
+            onClick={wrongAnswers.onShow}
+            style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
+            type="button"
+          >
+            {describeWrongAnswersLink(wrongAnswers.count)}
+          </button>
+        )}
+        {extra}
+      </section>
+    </CompletionMotionContext>
+  )
+}

@@ -15,6 +15,11 @@ export const formatCompletionStatValue = (format: CompletionStatFormat, value: n
 }
 
 /**
+ * 時間は 0:00 から数えるとタイマーが動いているように見えるので、数えずに最後の値で出す
+ */
+export const shouldCountUpStat = (format: CompletionStatFormat): boolean => format !== "duration"
+
+/**
  * 超過したかは api の is_overtime で決める。経過と制限の差は超過の長さを出すのにだけ使う
  */
 export const describeTimeLimitNote = ({

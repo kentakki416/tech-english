@@ -1,11 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import type { PassageAttributionResponse, ResultQuestion, SubmittedAttempt } from "@repo/api-schema"
 
+import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
+import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
 import { PassageReader, type ReaderHighlight, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
@@ -18,6 +20,7 @@ import { ButtonLink } from "@/components/ui/Button"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
+import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { defineClassNames } from "@/libs/class-names"
@@ -156,10 +159,37 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
   )
 }
 
-export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xpTotal: number | null }) {
+export function ResultScreen({
+  isJustSubmitted,
+  result,
+  xpTotal,
+}: {
+  /**
+   * 提出の直後に開いた（URL に ?from=submit がある）
+   */
+  isJustSubmitted: boolean
+  result: SubmittedAttempt
+  xpTotal: number | null
+}) {
   const { questions } = result
   const results = questions.map(question => question.is_correct)
   const firstWrong = questions.find(question => !question.is_correct && question.evidence !== null)
+  const wrongQuestions = questions.filter(question => !question.is_correct)
+  const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
+  const streakDays = result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
+
+  /**
+   * 最初の描画の値を使い続ける。印を消した後も、動きの途中で止めない
+   */
+  const [isAnimated] = useState(isJustSubmitted)
+
+  /**
+   * 再読み込み・戻るで開き直したときに動かさないよう、URL の印を消す。router.replace はページを取り直すので使わない
+   */
+  useEffect(() => {
+    if (!isJustSubmitted) return
+    window.history.replaceState(null, "", window.location.pathname)
+  }, [isJustSubmitted])
 
   /**
    * 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない。画面の上から読み始めるため）
@@ -194,6 +224,21 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
   const elapsedSeconds = result.elapsed_seconds
   const timeLimitSeconds = result.time_limit_seconds
   const retryHref = buildRetryHref(result.passage)
+
+  /**
+   * 間違えた設問を全部開き、最初の 1 つへ送ってその設問のボタンにフォーカスを移す。
+   * フォーカスを先に移す。後にすると、下の張り付く区画がフォーカスした要素を区画の上へ送るスクロールで、設問へ送るスクロールが止まるため
+   */
+  const showWrongAnswers = () => {
+    setOpenQuestionIds(current => new Set([...current, ...wrongQuestions.map(question => question.id)]))
+    const [first] = wrongQuestions
+    if (!first) return
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById(`question-${first.id}`)
+      target?.querySelector("button")?.focus({ preventScroll: true })
+      target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" })
+    })
+  }
 
   /**
    * PC 幅では本文の列の中で、スマホ幅ではページ全体で、根拠の段落を中央に合わせる（どちらも同じ呼び出しでよい）
@@ -302,9 +347,9 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
             />
           </div>
           {/**
-            * スマホ幅はページの末尾に固定したボタンの区画（高さ 69px）の上に 12px あけて止める
+            * 1024px 未満はページの末尾に張り付くボタンの区画の上に 12px あけて止める（区画の高さは区画が測って渡す。測る前は 73px）
             */}
-          <div className="pointer-events-none sticky bottom-[81px] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0">
+          <div className="pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0">
             <div className="pointer-events-auto">
               {readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
               <ReadAloudBar
@@ -324,28 +369,41 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
 
         <aside aria-label="結果と解説" className="bg-surface lg:overflow-y-auto lg:border-l lg:border-line">
           <section aria-label="結果" className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
-            <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: xpTotal })}>
-              <CompletionStatCard
-                format="count"
-                label="正解"
-                note={<ScoreSquares animate results={results} size="sm" />}
-                suffix={` / ${result.question_count}`}
-                tone="correct"
-                value={result.correct_count}
-              />
-              <CompletionStatCard format="xp" label="得た XP" tone="xp" value={result.rewards.xp.earned} />
-              <CompletionStatCard
-                format="duration"
-                label="時間"
-                note={(
-                  <span className={result.is_overtime ? "text-wrong" : undefined}>
-                    {describeTimeLimitNote({ elapsedSeconds, isOvertime: result.is_overtime, timeLimitSeconds })}
-                  </span>
-                )}
-                tone="muted"
-                value={elapsedSeconds}
-              />
-            </CompletionStats>
+            <CompletionHero
+              hasChime={reaction.motion === "celebrate"}
+              isAnimated={isAnimated}
+              reaction={reaction}
+              streakDays={streakDays}
+              wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
+            >
+              {/**
+                * 学習履歴から開いた古い結果では、今の累計が「この提出の後の累計」と読めるので、提出の直後だけ累計を足す
+                */}
+              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isAnimated ? xpTotal : null })}>
+                <CompletionStatCard
+                  format="count"
+                  label="正解"
+                  note={<ScoreSquares animate results={results} size="sm" />}
+                  order={0}
+                  suffix={` / ${result.question_count}`}
+                  tone="correct"
+                  value={result.correct_count}
+                />
+                <CompletionStatCard format="xp" label="得た XP" order={1} tone="xp" value={result.rewards.xp.earned} />
+                <CompletionStatCard
+                  format="duration"
+                  label="時間"
+                  note={(
+                    <span className={result.is_overtime ? "text-wrong" : undefined}>
+                      {describeTimeLimitNote({ elapsedSeconds, isOvertime: result.is_overtime, timeLimitSeconds })}
+                    </span>
+                  )}
+                  order={2}
+                  tone="muted"
+                  value={elapsedSeconds}
+                />
+              </CompletionStats>
+            </CompletionHero>
 
             <dl className="mt-5 grid grid-cols-2 gap-x-6 border-t border-line pt-4 text-xs">
               <div>
@@ -379,7 +437,7 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
               const isHighlighted = highlightQuestionId === question.id
               const isTranslated = question.prompt_ja !== null && translatedQuestionIds.has(question.id)
               return (
-                <article key={question.id} className="px-5 py-4 sm:px-6">
+                <article key={question.id} className="scroll-mt-14 px-5 py-4 sm:px-6 lg:scroll-mt-0" id={`question-${question.id}`}>
                   {/**
                     * 行は高さ 24px なので、上の余白（16px）と下の透明な広がりで押せる範囲を 44px 以上にする。開いているときは下を 4px に抑え、
                     * 開いた中身の設問の「訳」の広がりと重ならないようにする。閉じているときは下の余白（16px）まで広げ、次の設問の行との間に押せない所を残さない
@@ -475,12 +533,12 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
       </div>
 
       {/**
-        * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く
+        * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く。ボタンは文言にかかわらず等分にする
         */}
-      <div className="sticky bottom-0 z-10 flex gap-2 border-t border-line bg-surface/95 p-3 backdrop-blur lg:hidden">
-        {retryHref !== null && <ButtonLink className="flex-1" href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
-        <ButtonLink className="flex-1" href="/passages/random">次の問題を解く</ButtonLink>
-      </div>
+      <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-3 lg:hidden" placement="page-bottom" stickyBelow="lg">
+        {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
+        <ButtonLink isBlock href="/passages/random">次の問題を解く</ButtonLink>
+      </BottomActionBar>
     </div>
   )
 }

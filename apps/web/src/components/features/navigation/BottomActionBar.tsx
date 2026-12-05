@@ -11,7 +11,12 @@ import { defineClassNames } from "@/libs/class-names"
  * 後ろの本文の上に、地の無い区画（page-bottom）や文字を横切る線（card-above-tab）が出るため。
  * 動きは最初の判定の後（`data-ready`）から付ける。最初から付けると、本来の位置にある区画が、開くたびに張り付いた見た目から 160ms かけて変わるため
  */
-const BAR_CLASS = defineClassNames("group max-sm:sticky max-sm:z-10 max-sm:border-t max-sm:border-transparent max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-ready:motion-safe:transition-[border-color,background-color] max-sm:data-ready:motion-safe:duration-[160ms] max-sm:data-ready:motion-safe:ease-out")
+type StickyBreakpoint = "lg" | "sm"
+
+const BAR_CLASS: Record<StickyBreakpoint, string> = defineClassNames({
+  lg: "group max-lg:sticky max-lg:z-10 max-lg:border-t max-lg:border-transparent max-lg:backdrop-blur max-lg:[--bottom-action-bar-h:0px] max-lg:data-ready:motion-safe:transition-[border-color,background-color] max-lg:data-ready:motion-safe:duration-[160ms] max-lg:data-ready:motion-safe:ease-out",
+  sm: "group max-sm:sticky max-sm:z-10 max-sm:border-t max-sm:border-transparent max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-ready:motion-safe:transition-[border-color,background-color] max-sm:data-ready:motion-safe:duration-[160ms] max-sm:data-ready:motion-safe:ease-out",
+})
 
 type BottomActionBarPlacement = "card-above-tab" | "page-bottom"
 
@@ -28,9 +33,22 @@ const PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineClassNam
 })
 
 /**
+ * page-bottom を 1024px 未満で張り付かせるとき（読解の結果。1024px 以上は上のバーにボタンがある）の、PLACEMENT_CLASS の page-bottom と同じ見た目
+ */
+const PAGE_BOTTOM_BELOW_LG_CLASS = defineClassNames("max-lg:bottom-0 max-lg:bg-canvas/95 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:data-resting:bg-transparent max-lg:data-resting:backdrop-blur-none")
+
+/**
  * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ
  */
-const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b opacity-100 group-data-resting:opacity-0 group-data-ready:motion-safe:transition-opacity group-data-ready:motion-safe:duration-[160ms] group-data-ready:motion-safe:ease-out sm:hidden")
+const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b opacity-100 group-data-resting:opacity-0 group-data-ready:motion-safe:transition-opacity group-data-ready:motion-safe:duration-[160ms] group-data-ready:motion-safe:ease-out")
+
+/**
+ * 張り付かない幅では淡い地を出さない
+ */
+const FADE_HIDDEN_CLASS: Record<StickyBreakpoint, string> = defineClassNames({
+  lg: "lg:hidden",
+  sm: "sm:hidden",
+})
 
 /**
  * 区画の地と同じ色から作り、地の色を変えたときに取り残されないようにする
@@ -51,18 +69,24 @@ const isInsideFixedLayer = (element: Element): boolean => {
 }
 
 /**
- * 640px 未満で、主要ボタンの区画を下のタブの上（`page-bottom` では画面の下端）に張り付かせる。
+ * 640px 未満（`stickyBelow="lg"` では 1024px 未満）で、主要ボタンの区画を下のタブの上（`page-bottom` では画面の下端）に張り付かせる。
  * sticky の区画は親の要素の外に出ないので、親の要素が低いと止まる位置まで上がらない
  */
 export function BottomActionBar({
   children,
   className = "",
   placement = "card-above-tab",
+  stickyBelow = "sm",
 }: {
   children: ReactNode
   className?: string
-  placement?: BottomActionBarPlacement
-}) {
+} & (
+  /**
+   * card-above-tab が止まる下のタブは 640px 未満にしか無い
+   */
+  | { placement?: "card-above-tab", stickyBelow?: "sm" }
+  | { placement: "page-bottom", stickyBelow?: StickyBreakpoint }
+)) {
   const barRef = useRef<HTMLDivElement>(null)
 
   /**
@@ -156,8 +180,8 @@ export function BottomActionBar({
   }, [])
 
   return (
-    <div ref={barRef} className={`${BAR_CLASS} ${PLACEMENT_CLASS[placement]} ${className}`}>
-      <span aria-hidden className={`${FADE_CLASS} ${FADE_PLACEMENT_CLASS[placement]}`} />
+    <div ref={barRef} className={`${BAR_CLASS[stickyBelow]} ${stickyBelow === "lg" ? PAGE_BOTTOM_BELOW_LG_CLASS : PLACEMENT_CLASS[placement]} ${className}`}>
+      <span aria-hidden className={`${FADE_CLASS} ${FADE_HIDDEN_CLASS[stickyBelow]} ${FADE_PLACEMENT_CLASS[placement]}`} />
       {children}
     </div>
   )

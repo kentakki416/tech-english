@@ -6,6 +6,7 @@ import { getAttemptPathParamSchema, type GetAttemptResponse } from "@repo/api-sc
 
 import { ClearAttemptProgress } from "@/components/features/attempt/ClearAttemptProgress"
 import { ResultScreen } from "@/components/features/attempt/ResultScreen"
+import { isJustSubmittedResult } from "@/features/attempt/attempt-result-href"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { ApiClientError } from "@/libs/api-client"
@@ -14,6 +15,7 @@ import { redirectIfSessionRejected } from "@/libs/session"
 
 type Props = {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ from?: string | string[] }>
 }
 
 /**
@@ -40,8 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function AttemptResultPage({ params }: Props) {
-  const { id } = await params
+export default async function AttemptResultPage({ params, searchParams }: Props) {
+  const [{ id }, { from }] = await Promise.all([params, searchParams])
   /**
    * 統計は累計を出すためだけに取る。取れなくても結果は出す（累計を出さないだけ）
    */
@@ -55,7 +57,7 @@ export default async function AttemptResultPage({ params }: Props) {
   case "submitted":
     return (
       <>
-        <ResultScreen result={attempt} xpTotal={stats?.xp.total ?? null} />
+        <ResultScreen isJustSubmitted={isJustSubmittedResult(from)} result={attempt} xpTotal={stats?.xp.total ?? null} />
         <ClearAttemptProgress attemptId={attempt.id} />
       </>
     )
