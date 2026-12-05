@@ -35,7 +35,10 @@ export type VocabularyCardPronunciation = {
 
 export type VocabularySessionCard = VocabularyCardView & { pronunciation: VocabularyCardPronunciation }
 
-export type VocabularySession = { cards: VocabularySessionCard[]; today: string }
+/**
+ * remainingCount は、この 1 回分を答え終えた後に今日まだ出せる枚数
+ */
+export type VocabularySession = { cards: VocabularySessionCard[]; remainingCount: number; today: string }
 
 type VocabularyReadRepo = { userRepository: UserRepository; vocabularyRepository: VocabularyRepository }
 
@@ -114,15 +117,22 @@ export const getVocabularySession = async (
   if (!userResult.ok) return userResult
   const today = formatDateInTimeZone(deps.now, userResult.value.timezone)
 
-  const dueCards = await repo.vocabularyRepository.findDueCards(userId, today, VOCABULARY_SESSION_SIZE)
+  const [dueCards, counts] = await Promise.all([
+    repo.vocabularyRepository.findDueCards(userId, today, VOCABULARY_SESSION_SIZE),
+    repo.vocabularyRepository.summarize(userId, today),
+  ])
   const restCount = VOCABULARY_SESSION_SIZE - dueCards.length
   const newEncounters = restCount > 0 ? await repo.vocabularyRepository.findNewEncounters(userId, restCount) : []
+  /**
+   * summarize は 1 回分を選ぶのと同じ候補（意味が用意できる見出し語）を数えるので、選んだ数を引けば今日の残りになる
+   */
+  const remainingCount = Math.max(0, counts.dueCount + counts.newCount - dueCards.length - newEncounters.length)
 
   const cards = [
     ...dueCards.map(({ card, encounter }) => buildVocabularyCard(encounter, card.stage)),
     ...newEncounters.map((encounter) => buildVocabularyCard(encounter, null)),
   ].filter((card): card is VocabularyCardView => card !== null)
-  return ok({ cards: await attachPronunciations(cards, repo, deps.audioPublicUrlBase), today })
+  return ok({ cards: await attachPronunciations(cards, repo, deps.audioPublicUrlBase), remainingCount, today })
 }
 
 export type VocabularyReviewResult = Pick<VocabularyCard, "dueDate" | "lemma" | "stage">
