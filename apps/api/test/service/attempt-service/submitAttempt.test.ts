@@ -370,6 +370,13 @@ describe("submitAttempt", () => {
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
     })
 
+    it("トランザクションの中の保存（調べた単語）に失敗したら throw する（提出のトランザクションごと巻き戻す）", async () => {
+      readingAttemptRepository.insertWordLookups.mockRejectedValue(new Error("Database connection failed"))
+
+      await expect(submitAttempt(INPUT, repo)).rejects.toThrow()
+      expect(transactionRunner.run).toHaveBeenCalledTimes(1)
+    })
+
     it("挑戦の問題が見つからなければ throw する", async () => {
       passageRepository.findAttemptContentById.mockResolvedValue(null)
 

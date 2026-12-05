@@ -32,7 +32,7 @@ export const completedPathTileSchema = z.object({
 export const learningActivityRewardsSchema = z.object({
   path: z.object({
     /**
-     * 活動で埋めたマスと、その前後に今日の分が 0 枚で活動なしで埋めた単語のマスを、マスの順に並べる。
+     * この活動で埋めたマス（1 つの活動で続けて埋めたマスを含む）を、マスの順に並べる。
      * 同じユニットを終えたマスが複数あれば、最後のマスだけが is_unit_completed
      */
     completed_tiles: z.array(completedPathTileSchema),

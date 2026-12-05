@@ -157,5 +157,13 @@ describe("reviewVocabularyCard", () => {
       expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
       expect(vocabularyRepository.saveReview).not.toHaveBeenCalled()
     })
+
+    it("トランザクションの中の答えの保存に失敗したら throw する（答えのトランザクションごと巻き戻す）", async () => {
+      const { repo, transactionRunner, vocabularyRepository } = setup()
+      vocabularyRepository.saveReview.mockRejectedValue(new Error("Database connection failed"))
+
+      await expect(reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })).rejects.toThrow()
+      expect(transactionRunner.run).toHaveBeenCalledTimes(1)
+    })
   })
 })

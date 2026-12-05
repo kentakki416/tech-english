@@ -123,7 +123,6 @@ describe("getLearningActivityRewards", () => {
     it("保存された単語帳の答えは 1 XP で、答えを client_review_id で primary から引く", async () => {
       const repo = setup()
       repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({
-        reviewId: 501,
         studyDate: TODAY,
         createdAt: SUBMITTED_AT,
       })
