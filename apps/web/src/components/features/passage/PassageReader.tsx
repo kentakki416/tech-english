@@ -234,7 +234,7 @@ function ReaderBlock({
       <div className={`flex flex-col items-end gap-1.5 pr-3 font-code text-[12px] leading-none text-fg-faint sm:pr-4 ${isHeading ? "pt-[0.55em]" : "pt-[0.5em]"}`}>
         {isHeading && <span aria-hidden>#</span>}
         {block.paragraph_number !== null && <span aria-label={`第 ${block.paragraph_number} 段落`}>{block.paragraph_number}</span>}
-        {translation !== null && onToggleTranslation && (
+        {hasTranslationToggle && (
           <button
             aria-label={isTranslated ? "英文に戻す" : "この段落を和訳で表示"}
             aria-pressed={isTranslated}
