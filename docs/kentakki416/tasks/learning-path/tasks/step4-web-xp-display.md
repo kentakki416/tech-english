@@ -82,7 +82,7 @@ XP が増えたことが分かるようにする。ナビ（`NavStatus`）の連
 | M1-5（design-foundation の step5） | `NavStatus`・`getUserStats`（`cache`） | 前提 |
 | M1-3（design-foundation の step3） | ボタンの部品（`ResultScreen`・`SessionReview` のボタンは M1-3 で置き換え済み） | 前提 |
 | M1-9（design-foundation の step9） | `app/attempts/[id]/result/loading.tsx` | 前提（マージ済み。#190）。骨組みの点数の箱を札の形にする |
-| M1-12b（D62 (2)） | ふりかえりの主要ボタンを 640px 未満で画面の下に張り付かせる形 | 先にマージされていれば rebase して保つ。まだなら、この step が同じ直しを含める（札でふりかえりの上が高くなり、張り付かせないと 375×667 で主要ボタンがファーストビューから外れる。completion-screen.md で試作して確かめてある） |
+| M1-12b（#192。D62 (2)） | ふりかえりの主要ボタンを 640px 未満で画面の下に張り付かせる `BottomActionBar` の `placement="page-bottom"` | 前提（マージ済み。2026-12-05）。札を足しても、その張り付く形のまま変えない |
 
 ## 処理フロー
 
@@ -743,7 +743,7 @@ export function SessionReview({
       <div className="mt-3 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
 ```
 
-ボタン（「もう 1 回」「単語帳のトップへ」）は、M1-12b が先にマージされていればその張り付く形のまま。まだなら、M1-12b の範囲（D62 (2)）をこの step で行い、640px 未満で画面の下に張り付かせる。
+ボタン（「もう 1 回」「単語帳のトップへ」）は、M1-12b（#192）の張り付く形のまま変えない。
 
 ## 動作確認
 

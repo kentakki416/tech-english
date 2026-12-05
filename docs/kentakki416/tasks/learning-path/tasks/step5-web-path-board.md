@@ -2,7 +2,7 @@
 
 ホームのボードの場所（M1-7 の `BoardPlaceholder`）を学習パスのボードに置き換える。ユニットの見出しの帯、キーキャップの形のマス、ユニットの最後の報酬のマス（閉じた蛍籠。O13）、マスどうしをつなぐ点線の弧、現在地のマスに立つルミを描き、ホームの主要ボタン「続きから」を現在地のマスの隣の「次の 1 マス」のカードに置く（D55 (1)。主要ボタンとボードを離さない）。
 
-O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions.md` の D68）。1 ユニット = 文法の 1 章で、マスは読む節 → 解く節 → 章末テスト（ユニットの最後。報酬のマス）。読解と単語のマスは無く、M2 の「準備運動」のユニットも無い（M2-2r）。次の 1 マスのカードはいつも文法の次のマスにし、期限のある挑戦中の読解の問題はボードの上の知らせ（副のボタン）に出す。見える章が無いときと全部の章を終えたときの主要ボタンは「読みたい記事を選ぶ」（D71 (1)）。挑戦中の知らせ・見える章が無いとき・全部の章を終えたときの見た目と文言、読解の一覧への副の入口の場所と見た目は**デザイナが決める**（M0-6）。この設計書のその部分の見た目と文言は仮で、デザイナの案に合わせて直してから着手する。仕様は [README の「学習パスの形」「マスの状態」](../README.md#学習パスの形)、見た目の値は [learning-path-motion.md](../../../relaunch/design/learning-path-motion.md) が正本。
+O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions.md` の D68）。1 ユニット = 文法の 1 章で、マスは読む節 → 解く節 → 章末テスト（ユニットの最後。報酬のマス）。読解と単語のマスは無く、M2 の「準備運動」のユニットも無い（M2-2r）。次の 1 マスのカードはいつも文法の次のマスにし、期限のある挑戦中の読解の問題は知らせ（1024px 以上は今日の記録の一番上、1024px 未満は次の 1 マスのカードの下の段。副のボタン）に出す。見える章が無いときと全部の章を終えたときの主要ボタンは「読みたい記事を選ぶ」（D71 (1)）。挑戦中の知らせ・見える章が無いとき・全部の章を終えたとき・読解の一覧への副の入口・解く節の鉛筆のアイコンは、デザイナの案（[learning-path-motion.md の「ボードの残りの状態（O16）」](../../../relaunch/design/learning-path-motion.md#ボードの残りの状態o16)。見本は `relaunch/design/prototypes/home-board-states/index.html`）のとおりにする（`relaunch/decisions.md` の D80 (8)）。仕様は [README の「学習パスの形」「マスの状態」](../README.md#学習パスの形)、見た目の値は [learning-path-motion.md](../../../relaunch/design/learning-path-motion.md) が正本。
 
 この step では演出をしない。演出待ちのマス（`pending_celebration_tile_keys`）も、api の返す状態（完了）のまま描く。ジャンプは step6（M2-6）が足す。そのため `PathBoard` は「api が返した状態」をそのまま描く作りにし、step6 が「演出の前の状態に巻き戻して描き、順に進める」層を被せられるように、マス・ルミ・点線を状態を受けて描く小さな部品に分けておく。
 
@@ -50,7 +50,7 @@ O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions
 | `apps/web/src/components/features/path/PathBoard.tsx`（新規） | ボード（Client） |
 | `apps/web/src/components/features/path/PathUnitHeader.tsx`（新規） | ユニットの見出しの帯 |
 | `apps/web/src/components/features/path/PathTile.tsx`（新規） | マス（キーキャップ） |
-| `apps/web/src/components/features/path/PathTileIcon.tsx`（新規） | マスのアイコン（SVG）。読解・単語・文法の形は `NAV_ICON_PATHS` から読む |
+| `apps/web/src/components/features/path/PathTileIcon.tsx`（新規） | マスのアイコン（SVG）。読む節（文法）の形は `NAV_ICON_PATHS` から読み、解く節は鉛筆（design-system.md の「アイコン」の `section-practice.svg`） |
 | `apps/web/src/components/features/navigation/nav-icon-paths.ts`（新規） | ナビ・マス・文法で共有するアイコンの形 `NAV_ICON_PATHS`（`NavIcon.tsx` から移し、`grammar` を足す） |
 | `apps/web/src/components/features/navigation/NavIcon.tsx` | `ICON_PATHS` を消し、`NAV_ICON_PATHS` を読む（見た目は変わらない） |
 | `apps/web/src/components/features/path/PathConnectors.tsx`（新規） | マスどうしの点線の弧（SVG） |
@@ -59,11 +59,12 @@ O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions
 | `apps/web/src/components/features/path/PathRewardCage.tsx`（新規） | 報酬のマスの外側の奥に蛍籠を置く |
 | `apps/web/src/components/features/path/FireflyCage.tsx` | 変えない。M2-11（learning-path の step11）が作った 2D の籠を置く（閉じた形 `closed`・開いた形 `open`。開く動き `opening` は step6 が使う） |
 | `apps/web/src/components/features/path/PathBoardUnavailable.tsx`（新規） | ボードを読み込めなかったとき。主要ボタン（おすすめの 1 問など）を持つ |
-| `apps/web/src/components/features/path/PathBoardEmpty.tsx`（新規） | 見える章が無いとき（文法の章が 1 つも公開されていない）。主要ボタン「読みたい記事を選ぶ」を持つ。見た目と文言はデザイナ |
-| `apps/web/src/components/features/home/ResumeAttemptNotice.tsx`（新規） | 期限のある挑戦中の読解の問題の知らせ（題・期限までの残り・副のボタン「続きを解く」）。ボードの上に置く。見た目と置き場所はデザイナ |
+| `apps/web/src/components/features/path/PathBoardEmpty.tsx`（新規） | 見える章が無いとき（文法の章が 1 つも公開されていない）。ルミ `read` 80px・「文法の章を準備しています」・主要ボタン「読みたい記事を選ぶ」 |
+| `apps/web/src/components/features/home/ResumeAttemptNotice.tsx`（新規） | 期限のある挑戦中の読解の問題の知らせ（「挑戦中の読解」・期限までの残り・題・回答の数・副のボタン「続きを解く」）。1 つの部品の `variant` で、1024px 以上は今日の記録の一番上（`panel`）、未満は次の 1 マスのカードの下の段（`card-footer`）に描く |
+| `packages/schema/src/api-schema/attempt.ts`・api の挑戦中の一覧 | `GET /api/attempt/in-progress` の 1 件に `question_count` を足す（項目を足すだけ。知らせの「回答 2 / 4」の分母） |
 | `apps/web/src/components/features/path/use-element-width.ts`（新規） | ボードの幅を測る hook |
 | `apps/web/src/components/features/home/BoardPlaceholder.tsx` | 消す |
-| `apps/web/src/components/features/home/TodayPanel.tsx` | 主要ボタンを外し、見出しを「今日の記録」にする。1024px 以上は sticky、1024px 未満は週の目標と単語の復習を開閉にする（D55 (1)・D46 (4)）。読解の一覧への副の入口を足す（場所と見た目はデザイナ。D71 (1)） |
+| `apps/web/src/components/features/home/TodayPanel.tsx` | 主要ボタンを外し、見出しを「今日の記録」にする。1024px 以上は sticky、1024px 未満は週の目標と単語の復習を開閉にする（D55 (1)・D46 (4)）。読解の一覧への副の入口を、連続学習日数の次の行に足す（「読解」「好きな記事を選んで解く」「記事を選ぶ」。D71 (1)・D80 (8)）。1024px 以上は一番上に挑戦中の知らせ |
 | `apps/web/src/components/ui/Lumi.tsx` | 変えない。M1-14 で `LUMI_POSES` に `sleepy` を含む 11 ポーズが入っている。M1-15 がマージ済みならルミは動く版（`isAnimated` の既定）、先なら静止画で出て M1-15 で動く版に替わる（この step のコードは変わらない。`isEager` は M1-8 で足してある） |
 | `apps/web/test/components/ui/Lumi.test.tsx` | 変えない（M1-14 で `LUMI_POSES` から作る形になり、`sleepy` も入っている） |
 | `apps/web/public/characters/lumi/lumi-sleepy.svg` | 置かない（M1-14 が部品に分けた静止画と動く版を置く） |
@@ -82,7 +83,7 @@ O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions
 | ホームの配置（主要ボタンの置き場所） | `relaunch/design/prototypes/home-board-layout/index.html?option=a` と `relaunch/design/learning-path-motion.md` の「ホームでの置き方（次の 1 マスのカード）」 | 主要ボタンを現在地のマスの隣のカードに置く。ボードの列が 624px 以上（1280px の画面）はマスの内側の横、未満はマスの下。今日のパネルは記録だけ（右の列で sticky）。デザイナが 1280×800・1024×768・375×667 で 3 案を比べた画像とその理由も同じ節にある |
 | ルミ | M1-14 の部品に分けた SVG（`relaunch/design/prototypes/lumi-2d/lumi-idle.svg`・`lumi-sleepy.svg`）。M1-15 の後は動く版 | 待機と眠い |
 | 報酬のマス | `relaunch/design/learning-path-motion.md` の「報酬のマス」と `relaunch/design/prototypes/3d/screenshots/board-last-tile-sequence.png` | 籠は外側の奥、ルミは内側の手前。重ならず、375px でもボードの枠に収まる。O16 で報酬のマスは章末テストのマスになる |
-| 挑戦中の読解の知らせ・見える章が無いとき・全部の章を終えたとき・読解の一覧への副の入口（O16） | **デザイナが決める**（M0-6。`learning-path-motion.md` の「ホームでの置き方」と `home-board-layout` の見本に足す） | 決まるまで、この設計書の文言と見た目は仮。主要ボタンが 1 つ（カードの中）であることと、知らせのボタンが副であることは変えない |
+| 挑戦中の読解の知らせ・見える章が無いとき・全部の章を終えたとき・読解の一覧への副の入口・解く節の鉛筆（O16） | [learning-path-motion.md の「ボードの残りの状態（O16）」](../../../relaunch/design/learning-path-motion.md#ボードの残りの状態o16)、見本 `relaunch/design/prototypes/home-board-states/index.html`（`?state=resume`・`complete`・`empty`・`first`、`?urgent=1`） | 知らせは 1024px 以上で今日の記録の一番上、未満で次の 1 マスのカードの下の段。主要ボタンはカードの文法のマスの 1 つで、知らせのボタンは副（secondary・sm）。見える章が無い・全部の章を終えたときの文言とルミのポーズ。読解の入口は今日の記録の行 |
 
 モックとの違い：
 
@@ -90,7 +91,7 @@ O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions
 - モックの「START」の吹き出しは置かず、次の 1 マスのカードに替える（D55 (1)。主要ボタンが 2 つに見えないように）
 - 見出しの帯の「文法ガイド」（章のトップへ）は、章のトップ（M3-3）ができてから足す。M2-5 と M3-3 のうち後からマージする方が足す（D71 (1)）
 - 現在地のマスの中の段階の点（`.pips`）は、マスの「途中」を出さないので置かない（README の「M2 で作らないもの」）
-- マスのアイコンは試作の本・カード・Aa ではなく、ナビと同じ形にする。読む節は文法の開いた本、解く節は鉛筆、章末テストは星（1 つの意味に 1 つの形。`design-system.md` の「アイコン」、D45 (5)）。鉛筆の形はデザイナが `design-system.md` のアイコンに足す（文法の目次・章のトップの解く節の印と同じ形にする）
+- マスのアイコンは試作の本・カード・Aa ではなく、ナビと同じ形にする。読む節は文法の開いた本、解く節は鉛筆、章末テストは星（1 つの意味に 1 つの形。`design-system.md` の「アイコン」、D45 (5)）。鉛筆の形は `design-system.md` の「アイコン」の `section-practice.svg`（45° の鉛筆。文法の目次・章のトップの解く節の印と同じ形）
 
 ## 依存
 
@@ -107,7 +108,7 @@ O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions
 | M1-11（#176） | ナビのアイコンの線画（`NavIcon.tsx` の `ICON_PATHS`） | 前提。形を `nav-icon-paths.ts` に移してマスと共有する |
 | M2-11 | `FireflyCage`（`closed`・`open`）と置き方の定数（`FIREFLY_CAGE_BASE_RATIO`） | 前提（O17 で 2D になった） |
 | M1-14 | `LUMI_POSES` の `sleepy`、`lumi-sleepy.svg` | 前提 |
-| デザイナ（M0-6） | 挑戦中の読解の知らせ・見える章が無いとき・全部の章を終えたときの見た目と文言、読解の一覧への副の入口、解く節の鉛筆のアイコン | 前提。決まったらこの設計書の仮の部分を直してから着手する |
+| デザイナ（M0-6） | 挑戦中の読解の知らせ・見える章が無いとき・全部の章を終えたときの見た目と文言、読解の一覧への副の入口、解く節の鉛筆のアイコン | 済み（`kentakki416` の ea8526cf。D80 (8)）。この設計書に反映した |
 | M1-2（design-foundation step2） | 学習パスのトークン（`tile-*-top`・`tile-*-wall`・`rounded-tile`・`animate-ring-pulse`・`shadow-glow-primary`・`on-select`・`font-display`） | 前提。無いものだけ足す |
 
 ## 処理フロー
@@ -163,9 +164,9 @@ sequenceDiagram
 | 0 マス | 埋まったマスが無い | 最初のマス（1 章の 1 つめの読む節）にルミと次の 1 マスのカード。ほかは灰色 | 見出し「最初のマスから始めましょう」、「始める」、補足「受動態の基本（約 9 分）」 |
 | 途中 | 一部が埋まっている | 埋まったマスは黄緑、点線も黄緑。現在地にルミ | 「今日の 1 マスを進めましょう」「続きから」（今日の分を終えた人は「今日の分は終わりました」「もう 1 マス進める」） |
 | ユニットの最後 | 現在地がユニットの最後のマス（章末テスト。報酬のマス） | 最後のマスの外側の奥に閉じた蛍籠、内側の手前にルミ。帯のバーが 4 / 5 | 同上。補足「章末テストの名前（約 10 分）」 |
-| 全部完了 | `is_completed` が true（見える章のマスを全部終えた） | 全部のマスが黄緑。ルミは最後のマスに立ち、カードも最後のマスに付ける。ボードの下に「次の章は準備ができたら出ます」（仮。デザイナ） | 「すべての章を終えました」（仮）「読みたい記事を選ぶ」（`/passages`。D71 (1)） |
-| 見える章が無い | `units` が空（文法の章が 1 つも公開されていない） | ボードの場所に `PathBoardEmpty`：考えるルミと「文法の章を準備しています」（仮。デザイナ） | 「読みたい記事を選ぶ」（`/passages`）を `PathBoardEmpty` の中に置く |
-| 挑戦中の読解がある | `GET /api/attempt/in-progress` が 1 つ以上 | ボードの上に `ResumeAttemptNotice`（「挑戦中の問題」「『題』の続き。あと N 時間で期限切れになります」、副のボタン「続きを解く」。仮。見た目と置き場所はデザイナ） | 変わらない（カードの文法の次のマス。D71 (1)） |
+| 全部完了 | `is_completed` が true（見える章のマスを全部終えた） | 全部のマスが黄緑、最後のマスの蛍籠は開いた形。ルミは最後のマスで `proud`（胸を張る）、カードも最後のマスに付ける。ボードの下に灰色の点と「次の章を準備しています」（道がまだ続くことを示す） | 上の行「6 章まで完了」、見出し「見える章をすべて終えました」、文「次の章ができたら、この先に道が続きます。それまでは読みたい記事を選んで読みましょう」、「読みたい記事を選ぶ」（`/passages`。D71 (1)） |
+| 見える章が無い | `units` が空（文法の章が 1 つも公開されていない） | ボードの場所にボードと同じ幅の `PathBoardEmpty`：ルミ `read`（本を読む。80px）・見出し「文法の章を準備しています」・文「それまでは、読みたい記事を選んで読みましょう」（`think` の疑問符は「分からない」に見えるので使わない） | 「読みたい記事を選ぶ」（`/passages`）を `PathBoardEmpty` の中に置く |
+| 挑戦中の読解がある | `GET /api/attempt/in-progress` が 1 つ以上 | `ResumeAttemptNotice`：1024px 以上は今日の記録の一番上、未満は次の 1 マスのカードの下の段。上の行「挑戦中の読解」と「期限まであと 5 時間」（1 時間未満は `warning` で「期限まで 1 時間以内」）、題（1 行で切る。「」で囲む）、「回答 2 / 4」と副のボタン「続きを解く」。2 つ以上あれば先に期限が切れる 1 つ | 変わらない（カードの文法の次のマス。D71 (1)） |
 | 夜 | ユーザーのタイムゾーンで 18 時以降、今日まだ学んでいない | 現在地のルミが `sleepy` | 変わらない |
 | 読み込み中 | ― | 帯と 5 つのマスの形の骨組み（`(home)/loading.tsx`） | 骨組み |
 | エラー | `GET /api/path` の失敗 | ボードの場所に考えるルミと「ボードを読み込めませんでした」「開き直す」（文字のリンク） | ボードの場所のカードの中に M1-7 のまま（おすすめの 1 問）。挑戦中の読解の知らせは上に出る |
@@ -187,7 +188,8 @@ sequenceDiagram
 - **カードはいつも文法の次のマスにする**（D71 (1)）。期限のある挑戦中の読解の問題があっても主要ボタンを挑戦にしない（D46 (2)・D52・D64 (1) を改めた）。文法のマスに付いたカードから読解へ行くと、マスと行き先が食い違うため。挑戦中は `ResumeAttemptNotice`（副のボタン）で知らせ、期限が切れる前に戻れるようにする。挑戦中が 2 つ以上でも、知らせは先に期限が切れる 1 つだけ（D52 (1)。`findResumableAttempt` のまま）
 - **「初めて」はボードのマスが 1 つも埋まっていないこと**で決める（D71 (1)）。読解を何問も解いた人でも、文法の 1 マス目の前なら「最初のマスから始めましょう」にする。パスが取れないときは M1-7 のまま読解の挑戦の数で決める
 - **見える章が無いときと全部の章を終えたときは、主要ボタンを「読みたい記事を選ぶ」（`/passages`）にする**（D71 (1)）。どちらもボードに進めるマスが無く、読解は記事を自分で選ぶ（O16）。見える章が無いのは本番で文法の章を 1 つも公開していないときだけ（ローカルは下書きが見える。`GRAMMAR_SHOW_DRAFTS=false` で起こせる）
-- **読解の一覧への副の入口を 1 つ置く**（D71 (1)）。ボードに読解が無くなったので、ホームから記事を選びに行ける道を残す。主要ボタンにしない（C1）。場所（今日の記録の行・ボードの下など）と見た目はデザイナが決める。この設計書では仮に今日の記録の連続学習日数の下に行を置く
+- **読解の一覧への副の入口を 1 つ置く**（D71 (1)・D80 (8)）。ボードに読解が無くなったので、ホームから記事を選びに行ける道を残す。主要ボタンにしない（C1）。今日の記録の連続学習日数の次の行（1024px 未満で畳んだときも出る行）に、左「読解」、右「好きな記事を選んで解く」と文字のリンク「記事を選ぶ」（今日の単語の復習の「復習する」と同じ形）。「今日やったこと・やれること」の並び（連続学習日数・読解・単語の復習）に入り、ボードの文法の道と混ざらない。ボードの下に置く案は、どの幅でもファーストビューに入らないので採らない
+- **挑戦中の読解の知らせは、幅で置き場所を替える**（D80 (8)）。ホームは現在地へ送られて開くので、ボードの上の知らせは 3 マス目より先ではどの幅でも上に送られて消え、期限が切れて答えた分を失う（デザイナが見本で測った）。1024px 以上は sticky の今日の記録の一番上、未満は送った後も必ず画面に入る次の 1 マスのカードの下の段に置く。同じ知らせを 2 か所に描き、見えない方は `display: none` で読み上げからも外す。期限までの残りの数え方は開始確認の再開の 1 行と同じ（`summarizeExpiry`）。回答の数は端末に保存した途中経過（開始確認の `use-resume-progress` と同じ読み方）から読み、無ければ（別の端末で始めた）回答の行を出さない
 - **カードの置き場所は CSS で決める**（マスと同じく、読み込みの後にずれないように）。ボードの列（`page.tsx` の列の要素）を `@container/board-column` にし、列が 624px 以上ならマスの内側の横（マスが中央より右＝ずれが 20px より大きいなら左、そうでなければ右。マスの端から 18px、上端はマスの中心より 56px 上、幅 240px）、624px 未満ならマスの下（上端はマスの中心から 52px 下、幅 `min(ボードの幅 − 8px, 300px)`、マスの中心に合わせてボードの 4px 内側に収める）。624px は、ボード（最大 480px）の外にカードがはみ出す分（最大 67px）を列が持てる幅。横に出すときはボードの外にはみ出してよい（`overflow` を切らない）。マスの下に出すときは、後ろのマス（未到達）の上に重ねる（`z-20`）
 - **現在地が最後のマスで、カードをマスの下に出すときは、トラックの下に 176px の余白（`margin-bottom`）を足す**（カードの高さの分。足さないと送ってもカードが下のタブの裏に残る。トラックは高さを `style` で決めているので `padding` では伸びない）
 - **報酬のマス（ユニットの最後）**：上面を 96 × 80px にし、アイコンの代わりに閉じた蛍籠（M2-11 の `FireflyCage`、高さ 52px）を置く（O13。learning-path-motion.md の「報酬のマス」）。籠はマスの外側（画面の端の側）の奥、ルミは内側（中央の側）の手前。外側の判定はカードと同じ境目（ずれが 20px より大きければ籠が右）にし、カードがいつも籠と反対側に出るようにする。完了したら籠は開いた形（`open`）にし、上面の右上に小さな ✓（直径 18px）を出す。ルミの足のずれと籠の側は、step6 が跳ぶ距離を測れるようにマスの `data-lumi-stand-x`・`data-lumi-stand-y`・`data-cage-side` に書く
@@ -197,6 +199,7 @@ sequenceDiagram
 - **読む節と解く節でアイコンを分ける**（grammar の README の「読む節と解く節」）。節の種類は api の `target.section_type`（M3-7a）で受け、web で節のキーから推測しない
 - **主要ボタンの行き先は現在地のマス**（M1-7 の「M2-5 で現在地のマスに置き換える」）。見出しと文言は 3 つの状態（初めて・学習中・今日の分を終えた）で変え、行き先と補足は現在地のマスで決める。補足は「受動態の基本（約 9 分）」（B5 の中黒を使わない）
 - **今日のパネルは「今日の記録」にし、1024px 未満では畳む**（D46 (4) から主要ボタンを抜いた形）。見出し「今日の記録」と連続学習日数の行だけを出し、週の目標と今日の単語の復習は開閉（`details`）にする。1024px 以上は右の列で全部の行を出し、`sticky`（`top-10`）にしてボードを送っても見えるようにする。主要ボタンはカードにあるので、パネルを畳んでもファーストビューの主要ボタンは減らない
+- **カードの下の段に知らせが入ると、カードが約 110px 高くなる**（1024px 未満）。カードの下端を優先する今の決まりのまま（見本で 375×667 の 3 マス目と最後のマスで、カードの下端 595px・下のタブの上端 611px を確かめた）。最後のマスの下の空き（`NEXT_CARD_BELOW_SPACE`）は、知らせのあるときはその分だけ広げる
 - **現在地へのスクロール**：開いたときに現在地のマスが画面の上から 40% に来るようにし、あわせて**カードの下端が画面（1024px 未満は下のタブの上端から 16px 上）に入る**ようにする。両方を満たせないときはカードを優先する。すでにその位置より上に見えていれば動かさない。主要ボタンはカードにあるので、送った後もファーストビューに入る（C1。デザイナが見本で、1280×800・1024×768・375×667 × 1 マス目・3 マス目・最後のマス・挑戦中・今日の分を終えた、の全部で確かめた）
 - **夜のルミ**：ユーザーのタイムゾーンで 18 時以降、今日まだ学んでいなければ `sleepy`（README の未決 12）。時刻はサーバーで `Intl.DateTimeFormat` から求める（ブラウザの時計ではなく、学習記録と同じユーザーのタイムゾーン）
 - **パスの取得の失敗ではホームを落とさない**。ボードの場所に理由と「開き直す」（文字のリンク）を出し、同じカードに主要ボタン（M1-7 の「おすすめの 1 問」）を置く（B4 のエラーの状態）。挑戦中の読解の知らせはパスと別の取得なので、パスが取れなくても出る
@@ -420,7 +423,7 @@ export const countCompletedTiles = (units: LearningPathUnit[]): number =>
 
 ### `apps/web/src/features/home/home-state.ts`
 
-`HomePrimaryAction`・`HOME_PRIMARY_ACTIONS`・`RECOMMENDED_PASSAGE_PATH`・`findResumableAttempt` は M1-7・M2-5a のまま残し（`HOME_PRIMARY_ACTIONS` はパスが取れなかったときに使う）、`determineHomeState` と `resolveHomePrimaryAction` を置き換え、`describeResumableAttempt`・`getHourInTimeZone`・`shouldLumiSleep` を足す。見える章が無いときと全部完了のときの見出しと補足は仮（デザイナが決める）。
+`HomePrimaryAction`・`HOME_PRIMARY_ACTIONS`・`RECOMMENDED_PASSAGE_PATH`・`findResumableAttempt` は M1-7・M2-5a のまま残し（`HOME_PRIMARY_ACTIONS` はパスが取れなかったときに使う）、`determineHomeState` と `resolveHomePrimaryAction` を置き換え、`describeResumableAttempt`・`getHourInTimeZone`・`shouldLumiSleep` を足す。見える章が無いときと全部完了のときの見出しと補足は、デザイナの案（D80 (8)）。
 
 ```ts
 import { formatTileCaption, type LearningPathTile, resolveTileHref } from "@/features/path/path-labels"
@@ -437,8 +440,11 @@ const PASSAGE_LIST_PATH = "/passages"
 export type HomePathStatus = "available" | "completed" | "empty" | "unavailable"
 
 export type ResumeNoticeContent = {
-  caption: string
+  attemptId: number
+  deadline: string
   href: string
+  isUrgent: boolean
+  questionCount: number
   title: string
 }
 
@@ -479,13 +485,13 @@ const TILE_ACTION_TEXTS: Record<HomeState, Pick<HomePrimaryAction, "heading" | "
  */
 const NO_TILE_ACTIONS: Record<"completed" | "empty", HomePrimaryAction> = {
   completed: {
-    caption: "次の章は準備ができたら出ます。その間は読みたい記事を選んで読めます",
-    heading: "すべての章を終えました",
+    caption: "次の章ができたら、この先に道が続きます。それまでは読みたい記事を選んで読みましょう",
+    heading: "見える章をすべて終えました",
     href: PASSAGE_LIST_PATH,
     label: "読みたい記事を選ぶ",
   },
   empty: {
-    caption: "その間は、読みたい記事を選んで読めます",
+    caption: "それまでは、読みたい記事を選んで読みましょう",
     heading: "文法の章を準備しています",
     href: PASSAGE_LIST_PATH,
     label: "読みたい記事を選ぶ",
@@ -510,11 +516,20 @@ export const resolveHomePrimaryAction = ({
   }
 }
 
-export const describeResumableAttempt = (resumable: ResumableAttempt): ResumeNoticeContent => ({
-  caption: `「${resumable.title}」の続き。${describeAttemptExpiry(resumable.remainingMs)}`,
-  href: `/attempts/${resumable.attemptId}`,
-  title: "挑戦中の問題",
-})
+/**
+ * 期限の数え方は開始確認の再開の 1 行と同じ（1 時間未満は時間を出さず、近いことにする）
+ */
+export const describeResumableAttempt = (resumable: ResumableAttempt): ResumeNoticeContent => {
+  const expiry = summarizeExpiry(resumable.remainingMs)
+  return {
+    attemptId: resumable.attemptId,
+    deadline: expiry.isSoon ? "期限まで 1 時間以内" : `期限まであと ${expiry.hours} 時間`,
+    href: `/attempts/${resumable.attemptId}`,
+    isUrgent: expiry.isSoon,
+    questionCount: resumable.questionCount,
+    title: `「${resumable.title}」`,
+  }
+}
 
 export const getHourInTimeZone = (now: Date, timeZone: string): number =>
   Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone }).format(now))
@@ -524,6 +539,7 @@ export const shouldLumiSleep = ({ hasStudiedToday, hour }: { hasStudiedToday: bo
 ```
 
 - M1-7 の `resolveHomePrimaryAction` の `resumable` の分岐（挑戦中は主要ボタンを挑戦にする）は消す（D71 (1)）。挑戦中の文は `describeResumableAttempt` に移し、知らせに出す
+- `ResumableAttempt` と `findResumableAttempt` に `questionCount`（`GET /api/attempt/in-progress` に足す `question_count`）を足す。`summarizeExpiry` は `features/attempt/attempt-expiry.ts` のものを使う
 - `determineHomeState` の引数を `attemptCount` から `hasStarted` にする。ページが、パスが取れればボードの埋まったマスの数、取れなければ読解の挑戦の数から決めて渡す
 
 ### `apps/web/src/app/globals.css`
@@ -574,11 +590,16 @@ export function useElementWidth(ref: RefObject<HTMLElement | null>): number | nu
 
 ### `apps/web/src/components/features/path/PathTileIcon.tsx`（新規）
 
-読む節（文法）の形は、ナビのアイコンと同じ `NAV_ICON_PATHS` から読む（下の「ナビのアイコンの形を 1 か所にまとめる」）。✓・星はマスにしか出ないので、この部品に置く。解く節の鉛筆は、デザイナが `design-system.md` のアイコンに足した形の `d` を写す（文法の目次・章のトップの解く節の印〈M3-3・M3-4〉も同じ形を使うので、M3-3・M3-4 が先なら、そちらが置いた場所から読む）。ユニットの最後（`reward`）はアイコンを描かず、閉じた蛍籠の絵（`PathRewardCage`）を置く（O13）。
+読む節（文法）の形は、ナビのアイコンと同じ `NAV_ICON_PATHS` から読む（下の「ナビのアイコンの形を 1 か所にまとめる」）。✓・星はマスにしか出ないので、この部品に置く。解く節の鉛筆は、`design-system.md` の「アイコン」の `section-practice.svg` の `d` を写す（文法の目次・章のトップの解く節の印〈M3-3・M3-4〉も同じ形を使うので、M3-3・M3-4 が先なら、そちらが置いた場所から読む）。ユニットの最後（`reward`）はアイコンを描かず、閉じた蛍籠の絵（`PathRewardCage`）を置く（O13）。
 
 ```tsx
 import { NAV_ICON_PATHS } from "@/components/features/navigation/nav-icon-paths"
 import type { PathTileIconName } from "@/features/path/path-labels"
+
+/**
+ * 解く節の鉛筆（design-system.md の section-practice.svg）
+ */
+const PRACTICE_ICON_PATH = "M16.5 3.5a2.83 2.83 0 0 1 4 4L10 18l-6.5 2.5L6 14zM14.5 5.5l4 4M6 14l4 4"
 
 const ICON_PATHS: Record<Exclude<PathTileIconName, "reward">, string[]> = {
   check: ["m5 12.5 4.5 4.5L19 7.5"],
@@ -608,7 +629,7 @@ export function PathTileIcon({ className = "", name }: { className?: string, nam
 
 - 線の太さは、ナビのアイコンと同じデザインの決まり（`viewBox` 24 で線 2。30px で 2.5px）にする。試作の 2.2 にすると、同じ形がナビとマスで違う太さに見える。✓ だけは試作どおり 3
 - 試作のマスのアイコン（本・カード・Aa）は使わない（D45 (5)）。O16 でボードに読解と単語のマスが無くなったので、ナビの読解・単語の形はマスに出ない
-- `PRACTICE_ICON_PATH` はデザイナの鉛筆の形の `d`（M0-6 で決まる）
+- 鉛筆はデザイナがマスの大きさ（30px、線 2.2）でも見て決めた形（design-system.md の「アイコン」）。線の太さはほかのマスのアイコンと同じ 2 にする
 
 ### ナビのアイコンの形を 1 か所にまとめる（`apps/web/src/components/features/navigation/nav-icon-paths.ts`（新規）・`NavIcon.tsx`）
 
@@ -792,7 +813,7 @@ export function PathLumi({
 マスの位置（`--tile-x`）・上端（`--tile-top`）・マスの幅の半分（`--tile-half`。ふつうのマス 39px、報酬のマス 48px）を `style` で渡し、置き場所は CSS で決める。`--tile-x` は `buildTileLeft` と同じ式を `50%` ではなく `50cqw` で書いたもの（`::before` の三角の中でも同じ値になるように。`%` は三角の中ではカードの幅になる）。任意値の中の数式の空白は Tailwind が補うが、効かなければ `_` で書く。
 
 ```tsx
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 
 import { ButtonLink } from "@/components/ui/Button"
 import type { HomePrimaryAction } from "@/features/home/home-state"
@@ -814,12 +835,17 @@ const SIDE_CLASS = {
 export function PathNextCard({
   action,
   eyebrow,
+  footer,
   isReward,
   offset,
   top,
 }: {
   action: HomePrimaryAction
   eyebrow: string
+  /**
+   * 1024px 未満で出す挑戦中の読解の知らせ（カードの下の段）
+   */
+  footer?: ReactNode
   isReward: boolean
   offset: number
   top: number
@@ -833,10 +859,14 @@ export function PathNextCard({
       <h2 className="mt-1.5 text-base font-bold text-fg" id="next-tile-heading">{action.heading}</h2>
       <p className="mt-0.5 mb-3 text-xs text-balance text-fg-muted [word-break:auto-phrase]">{action.caption}</p>
       <ButtonLink isBlock href={action.href} size="lg">{action.label}</ButtonLink>
+      {footer && <div className="-mx-3.5 mt-3.5 -mb-3.5 lg:hidden">{footer}</div>}
     </section>
   )
 }
 ```
+
+- 下の段は、上に 1px の `line-strong`、地は `canvas` の 35%、角丸はカードの下の角に合わせる（`ResumeAttemptNotice` の `card-footer`）
+- 全部の章を終えたときは、`eyebrow` を「{最後の章の番号} 章まで完了」にし、`action` は `resolveHomePrimaryAction` の `completed`（下の home-state.ts）
 
 `path-layout.ts` に `buildTileX` を足す（`buildTileLeft` の `50%` を `50cqw` にしたもの）。
 
@@ -943,6 +973,10 @@ const BOTTOM_TABS_INSET = 72
 const WIDE_MIN_WIDTH = 1024
 
 type PathBoardProps = {
+  /**
+   * 1024px 未満で次の 1 マスのカードの下の段に出す挑戦中の読解の知らせ
+   */
+  cardFooter?: ReactNode
   currentTileKey: string | null
   isCompleted: boolean
   lumiPose: LumiPose
@@ -950,7 +984,7 @@ type PathBoardProps = {
   units: LearningPathUnit[]
 }
 
-export function PathBoard({ currentTileKey, isCompleted, lumiPose, primaryAction, units }: PathBoardProps) {
+export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, primaryAction, units }: PathBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
   const boardWidth = useElementWidth(boardRef)
   const [hint, setHint] = useState<{ message: string, tileKey: string } | null>(null)
@@ -1025,6 +1059,7 @@ export function PathBoard({ currentTileKey, isCompleted, lumiPose, primaryAction
                     key={tile.key}
                     action={primaryAction}
                     eyebrow={`${tileIndex + 1} / ${unit.tiles.length} マス目`}
+                    footer={cardFooter}
                     isReward={tileIndex === lastIndex}
                     offset={resolveTileOffset(tileIndex, unitIndex)}
                     top={calculateTileTop(tileIndex)}
@@ -1082,7 +1117,7 @@ export function PathBoardUnavailable({ className = "", primaryAction }: { classN
 
 ### `apps/web/src/components/features/path/PathBoardEmpty.tsx`（新規）
 
-見える章が無いとき（`units` が空）。見た目と文言は仮で、デザイナの案に合わせて直す（M0-6）。主要ボタンは `resolveHomePrimaryAction` の `empty`（「読みたい記事を選ぶ」）。
+見える章が無いとき（`units` が空）。ボードと同じ幅のカードに、ルミ `read`（80px）・見出し・文・主要ボタンの順（D80 (8)）。主要ボタンは `resolveHomePrimaryAction` の `empty`（「読みたい記事を選ぶ」）。375×667 でボタンの下端は 499px（下のタブの上端 611px より上）。
 
 ```tsx
 import { ButtonLink } from "@/components/ui/Button"
@@ -1092,12 +1127,12 @@ import type { HomePrimaryAction } from "@/features/home/home-state"
 
 export function PathBoardEmpty({ className = "", primaryAction }: { className?: string, primaryAction: HomePrimaryAction }) {
   return (
-    <Panel className={`flex min-h-80 flex-col items-center justify-center gap-4 text-center ${className}`}>
-      <Lumi pose="think" size={96} />
-      <h2 className="text-base font-semibold text-fg">{primaryAction.heading}</h2>
-      <div className="w-full max-w-xs">
+    <Panel className={`mx-auto flex w-full max-w-[480px] flex-col items-center gap-3 py-8 text-center ${className}`}>
+      <Lumi pose="read" size={80} />
+      <h2 className="text-base font-bold text-fg">{primaryAction.heading}</h2>
+      <p className="text-sm text-fg-muted">{primaryAction.caption}</p>
+      <div className="mt-2 w-full max-w-xs">
         <ButtonLink isBlock href={primaryAction.href} size="lg">{primaryAction.label}</ButtonLink>
-        <p className="mt-2 text-xs text-fg-muted">{primaryAction.caption}</p>
       </div>
     </Panel>
   )
@@ -1106,28 +1141,50 @@ export function PathBoardEmpty({ className = "", primaryAction }: { className?: 
 
 ### `apps/web/src/components/features/home/ResumeAttemptNotice.tsx`（新規）
 
-期限のある挑戦中の読解の問題の知らせ。ボタンは副（`secondary`）にし、ホームの主要ボタン（カード）を 1 つに保つ（C1）。見た目と置き場所（ボードの上・今日の記録の中など）は仮で、デザイナの案に合わせて直す（M0-6）。
+期限のある挑戦中の読解の問題の知らせ。ボタンは副（`secondary`・`sm`。高さ 34px、押せる範囲 44px）にし、ホームの主要ボタン（カード）を 1 つに保つ（C1）。1 つの部品を `variant` で 2 か所に描く（D80 (8)）。回答の数は端末に保存した途中経過から読むので Client Component にする。
 
 ```tsx
+"use client"
+
+import { ReadingIcon } from "@/components/features/navigation/NavIcon"
+import { useResumeProgress } from "@/components/features/passage/use-resume-progress"
 import { ButtonLink } from "@/components/ui/Button"
 import type { ResumeNoticeContent } from "@/features/home/home-state"
+import { defineClassNames } from "@/libs/class-names"
 
-export function ResumeAttemptNotice({ className = "", notice }: { className?: string, notice: ResumeNoticeContent }) {
+const VARIANT_CLASS = defineClassNames({
+  "card-footer": "rounded-b-card border-t border-line-strong bg-canvas/35 px-3.5 py-3",
+  "panel": "flex items-start gap-3 rounded-[14px] border border-line-strong px-3 py-3",
+})
+
+export function ResumeAttemptNotice({ notice, variant }: { notice: ResumeNoticeContent, variant: "card-footer" | "panel" }) {
+  const answeredCount = useResumeProgress(notice.attemptId)?.answeredCount ?? null
+
   return (
-    <section aria-labelledby="resume-notice-heading" className={`flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-3 ${className}`}>
-      <div className="min-w-0">
-        <h2 className="text-sm font-semibold text-fg" id="resume-notice-heading">{notice.title}</h2>
-        <p className="mt-0.5 text-xs text-fg-muted">{notice.caption}</p>
+    <section aria-label="挑戦中の読解" className={VARIANT_CLASS[variant]}>
+      {variant === "panel" && <ReadingIcon className="mt-0.5 size-5 shrink-0 text-fg-muted" />}
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline justify-between gap-2">
+          <span className="font-display text-[10px] font-extrabold text-fg-muted">挑戦中の読解</span>
+          <span className={`text-[11px] ${notice.isUrgent ? "text-warning" : "text-fg-muted"}`}>{notice.deadline}</span>
+        </p>
+        <p className="mt-0.5 truncate text-xs font-bold text-fg">{notice.title}</p>
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          {answeredCount !== null && <span className="text-[11px] text-fg-muted tabular-nums">回答 {answeredCount} / {notice.questionCount}</span>}
+          <ButtonLink className="ml-auto" href={notice.href} size="sm" variant="secondary">続きを解く</ButtonLink>
+        </div>
       </div>
-      <ButtonLink href={notice.href} size="sm" variant="secondary">続きを解く</ButtonLink>
     </section>
   )
 }
 ```
 
+- `useResumeProgress` と `ReadingIcon`（ナビの読解と同じ形）の名前と戻り値は、今の実装に合わせる（開始確認の `ResumeSummary` が回答の数を読む形と同じにする）
+- 1 時間未満は色（`warning`）だけでなく文字（「1 時間以内」）でも伝わる
+
 ### `apps/web/src/app/(with-nav)/(home)/page.tsx`
 
-#179（M1-7）・#183（M2-5a）の後の形に、パス・自分・次の 1 マスのカード・挑戦中の読解の知らせを足したもの。主要ボタン（`primaryAction`）は今日のパネルではなくボード（カード）に渡す。挑戦中は主要ボタンにせず、ボードの上の知らせにする（D71 (1)）。知らせの置き場所は仮（デザイナ）。
+#179（M1-7）・#183（M2-5a）の後の形に、パス・自分・次の 1 マスのカード・挑戦中の読解の知らせを足したもの。主要ボタン（`primaryAction`）は今日のパネルではなくボード（カード）に渡す。挑戦中は主要ボタンにせず、知らせにする（D71 (1)）。知らせは今日の記録の一番上（1024px 以上）とカードの下の段（1024px 未満）の 2 か所に渡す（D80 (8)）。
 
 ```tsx
 import type { Metadata } from "next"
@@ -1186,6 +1243,7 @@ export default async function HomePage() {
   const currentTile = path ? findCurrentTile(path.units, path.current_tile_key) : null
   const primaryAction = resolveHomePrimaryAction({ currentTile, pathStatus, state })
   const resumable = inProgress ? findResumableAttempt(inProgress) : null
+  const resumeNotice = resumable ? describeResumableAttempt(resumable) : null
   const lumiPose = shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
@@ -1194,16 +1252,17 @@ export default async function HomePage() {
       <TodayPanel
         className="lg:col-start-2 lg:row-start-1"
         hasStudiedToday={isTodayStudied}
+        resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
         streakDays={stats.streak.current}
         vocabularyDueCount={vocabularyDueCount}
         weeklyGoal={summarizeWeeklyGoal(stats.goal)}
       />
       <div className="@container/board-column grid gap-4 lg:col-start-1 lg:row-start-1">
-        {resumable && <ResumeAttemptNotice className="mx-auto w-full max-w-[480px]" notice={describeResumableAttempt(resumable)} />}
         {path === null && <PathBoardUnavailable primaryAction={primaryAction} />}
         {pathStatus === "empty" && <PathBoardEmpty primaryAction={primaryAction} />}
         {path && path.units.length > 0 && (
           <PathBoard
+            cardFooter={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="card-footer" />}
             currentTileKey={path.current_tile_key}
             isCompleted={path.is_completed}
             lumiPose={lumiPose}
@@ -1217,7 +1276,9 @@ export default async function HomePage() {
 }
 ```
 
-- 知らせはボードの列の中、ボードの上に置く（ボードを開いた直後のスクロールで、現在地のマスとカードを優先して画面に入れるので、知らせは上に送られることがある。375×667 で知らせとカードの両方がファーストビューに入らないときは、デザイナが置き場所を決め直す）
+- 知らせは 2 か所に描き、`TodayPanel` の側は `hidden lg:block`、カードの下の段は `lg:hidden` で、見えない方を読み上げからも外す（D80 (8)）
+- パスが取れない・見える章が無いときはカードが無いので、1024px 未満の知らせは `PathBoardUnavailable`・`PathBoardEmpty` のカードの下に同じ `card-footer` で置く
+- `PathBoard` は `cardFooter` を受けて、現在地の `PathNextCard` の `footer` に渡す。全部の章を終えたときは、最後のマスの `PathNextCard` の `eyebrow` を「{最後の章の番号} 章まで完了」にし、`PathLumi` のポーズを `proud` にする。ボードの下の「次の章は準備ができたら出ます。」を、灰色の点（未到達のマスの色）と「次の章を準備しています」に替える
 
 ### `apps/web/src/components/features/home/TodayPanel.tsx`
 
@@ -1225,6 +1286,7 @@ export default async function HomePage() {
 
 ```tsx
 import Link from "next/link"
+import type { ReactNode } from "react"
 
 import { StreakIndicator } from "@/components/features/navigation/StreakIndicator"
 import { Panel } from "@/components/ui/Panel"
@@ -1239,6 +1301,10 @@ const ROW_LINK_CLASS = defineClassNames("-mr-2 inline-flex min-h-11 shrink-0 ite
 type TodayPanelProps = {
   className?: string
   hasStudiedToday: boolean
+  /**
+   * 1024px 以上で一番上に出す挑戦中の読解の知らせ
+   */
+  resumeNotice?: ReactNode
   streakDays: number
   vocabularyDueCount: number | null
   weeklyGoal: WeeklyGoalSummary | null
@@ -1278,21 +1344,25 @@ function TodayDetailRows({ vocabularyDueCount, weeklyGoal }: Pick<TodayPanelProp
   )
 }
 
-export function TodayPanel({ className = "", hasStudiedToday, streakDays, vocabularyDueCount, weeklyGoal }: TodayPanelProps) {
+export function TodayPanel({ className = "", hasStudiedToday, resumeNotice, streakDays, vocabularyDueCount, weeklyGoal }: TodayPanelProps) {
   return (
     <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 ${className}`}>
       <h2 className="text-base font-bold text-fg" id="today-panel-heading">今日の記録</h2>
+      {resumeNotice && <div className="mt-3 hidden lg:block">{resumeNotice}</div>}
       <dl className="mt-3">
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">連続学習日数</dt>
           <dd className="ml-auto"><StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} /></dd>
         </div>
         {/**
-          * 読解の一覧への副の入口（D71 (1)）。場所と文言は仮で、デザイナの案に合わせて直す
+          * 1024px 未満で畳んだときも出す行に置き、ボードの文法の道とは別の「やれること」として並べる
           */}
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">読解</dt>
-          <dd className="ml-auto"><Link className={ROW_LINK_CLASS} href="/passages">記事を選ぶ</Link></dd>
+          <dd className="ml-auto flex items-center gap-2">
+            <span className="text-fg-muted">好きな記事を選んで解く</span>
+            <Link className={ROW_LINK_CLASS} href="/passages">記事を選ぶ</Link>
+          </dd>
         </div>
       </dl>
       <dl className="hidden lg:block">
@@ -1817,14 +1887,14 @@ M3-2 の後は `learning_path_completions` テーブルに `grammar_activity_id`
 | 正常（途中） | alice、2 マス | `/` を開き、現在地のマスを押す | 2 マスが黄緑、点線も 2 本黄緑。現在地（3 つめの読む節）にルミ。押すと `/grammar/passive-voice/by-and-phrases` |
 | 正常（完了したマス） | alice、2 マス | 完了したマスを押す | その節のページ（復習） |
 | 境界（ユニットの最後） | alice、4 マス | `/` | 最後のマス（章末テスト）が報酬のマス（96 × 80px）で、外側の奥に閉じた蛍籠、内側の手前にルミ、内側に次の 1 マスのカード（「5 / 5 マス目」）。ルミと籠が重ならず、375px でもボードの枠に収まる。帯のバーが 4 / 5。4 つめ（解く節）のマスは鉛筆のアイコンだった |
-| 境界（全部完了） | alice、5 マス | `/` | 全部が黄緑で、報酬のマスの籠は開いた形、右上に ✓。ルミは籠の内側の手前に立ち、同じマスのカードに「すべての章を終えました」「読みたい記事を選ぶ」（`/passages`）。ボードの下に「次の章は準備ができたら出ます」 |
-| 境界（見える章が無い） | alice、08 | `/` | ボードの場所に考えるルミと「文法の章を準備しています」、主要ボタン「読みたい記事を選ぶ」（`/passages`）。今日の記録は出る |
-| 挑戦中の読解 | alice、09 | 1280×800・375×667 で `/` | ボードの上に「挑戦中の問題」と題・期限までの残り、副のボタン「続きを解く」（`/attempts/{id}`）。主要ボタンはカードの「続きから」（文法のマス）の 1 つだけ（C1） |
+| 境界（全部完了） | alice、5 マス | `/` | 全部が黄緑で、報酬のマスの籠は開いた形、右上に ✓。ルミは籠の内側の手前に立ち、ルミは `proud`。同じマスのカードに「6 章まで完了」「見える章をすべて終えました」「読みたい記事を選ぶ」（`/passages`）。ボードの下に灰色の点と「次の章を準備しています」 |
+| 境界（見える章が無い） | alice、08 | `/` | ボードの場所に本を読むルミ（`read`）と「文法の章を準備しています」「それまでは、読みたい記事を選んで読みましょう」、主要ボタン「読みたい記事を選ぶ」（`/passages`）。今日の記録は出る |
+| 挑戦中の読解 | alice、09 | 1280×800・375×667 で `/`（現在地は 3 マス目以降） | 1280px は今日の記録の一番上、375px は次の 1 マスのカードの下の段に「挑戦中の読解」「期限まであと N 時間」と題・「回答 2 / 4」、副のボタン「続きを解く」（`/attempts/{id}`）。どちらも開いた直後のファーストビューに入る（ボードの上に置くと上に送られて消えた）。読み上げで知らせが 1 回だけ読まれる。主要ボタンはカードの「続きから」（文法のマス）の 1 つだけ（C1）。期限を 1 時間未満にすると「期限まで 1 時間以内」が `warning` の色になる |
 | 未到達を押す | alice、2 マス | 未到達のマスを押す | マスの下に「『練習』は前のマスを終えると開きます」が出て、2.5 秒で消える。画面は移らない |
 | キーボード | alice、2 マス | Tab でマスに移り、Enter | フォーカスの輪が見える。現在地で Enter を押すと開く。スクリーンリーダで「ユニット 1 マス 3 読む節 by と決まった言い回し 現在地 約 9 分」（名前は教材の節の名前） |
 | スクロール | alice、4 マス | 375×667 で `/` を開く | 現在地のマス（ルミ）が画面の上から 40% あたりに見え、カード（主要ボタン）が下のタブの上まで全部見える。横スクロールが出ない |
 | 配置（D55 (1)） | alice、0・2・4 マスと挑戦中 | 1280×800・1024×768・375×667 で `/` を開く | 主要ボタンは 1 つで、現在地のマスの隣のカードにある。1280px はマスの内側の横、1024px と 375px はマスの下。開いた直後にマスとボタンがファーストビューに入る。カードがボードの列からはみ出さない。右の列（1280px）は「今日の記録」で、ボードを送っても見えている |
-| 読解への副の入口 | alice | 今日の記録の「記事を選ぶ」（仮。デザイナの案の場所）を押す | `/passages`。主要ボタンの見た目ではない |
+| 読解への副の入口 | alice | 今日の記録の連続学習日数の次の行の「記事を選ぶ」を押す（375px は畳んだ状態でも見える） | `/passages`。主要ボタンの見た目ではない |
 | 夜 | alice、05 の状態 | `/` | 現在地のルミが眠っている。学んだ後に開くと待機に戻る |
 | 読み込み中 | alice、`DEV_API_DELAY_MS=2000` | `/` | 帯とマスの骨組みが出て、読み込み後にずれない（CLS 0.1 以下） |
 | エラー | alice、`pathApi.get` を throw | `/` | ボードの場所に「学習パスを読み込めませんでした」と「開き直して」の文字のリンク、同じカードに主要ボタン（おすすめの 1 問）。今日のパネル（今日の記録）と挑戦中の知らせは出る |
@@ -1851,7 +1921,7 @@ M3-2 の後は `learning_path_completions` テーブルに `grammar_activity_id`
 | 0 マス・途中・ユニットの最後・全部完了・見える章が無いの 5 つの状態の画面（SQL と `GRAMMAR_SHOW_DRAFTS` で作る） | スクリーンショット 01〜04・08 |
 | 挑戦中の読解の問題があるときも、主要ボタンはカードの文法の次のマスで 1 つ。知らせの「続きを解く」でその挑戦に戻れる（C1・D71 (1)） | スクリーンショット 09 と D3 の「挑戦中の読解」 |
 | 現在地のマスと主要ボタンを押すと、文法の節のページ（M3-4）が開く（404 にならない） | D3 の「正常（0 マス）」「正常（途中）」 |
-| 挑戦中の知らせ・見える章が無いとき・全部の章を終えたとき・読解への副の入口が、デザイナの案（M0-6）どおり | デザイナの見本とスクリーンショットを並べた画像 |
+| 挑戦中の知らせ（幅で置き場所を替える）・見える章が無いとき・全部の章を終えたとき・読解への副の入口・鉛筆のアイコンが、デザイナの案（D80 (8)）どおり | デザイナの見本（`prototypes/home-board-states/`）とスクリーンショットを並べた画像 |
 | 375px でボードが横にはみ出さず、現在地が最初から見える位置にスクロールしている | スクリーンショットと D3 の「スクロール」。DOM の実測（`document.documentElement.scrollWidth <= innerWidth`） |
 | マスをキーボードで選んで開ける。各マスに読み上げ用のラベル | D3 の「キーボード」 |
 | 主要ボタンが現在地のマスの隣のカードにあり、1280×800・1024×768・375×667 の開いた直後のファーストビューに、マスと一緒に入る（D55 (1)・C1） | D3 の「配置」のスクリーンショット（0・2・4 マスと挑戦中） |
