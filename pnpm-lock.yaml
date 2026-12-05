@@ -141,6 +141,9 @@ importers:
       '@repo/events':
         specifier: workspace:^
         version: link:../../packages/events
+      '@repo/grammar-content':
+        specifier: workspace:^
+        version: link:../../packages/features/grammar-content
       '@repo/logger':
         specifier: workspace:^
         version: link:../../packages/logger

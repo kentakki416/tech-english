@@ -22,6 +22,8 @@ describe("isPathUnderPrefix", () => {
     it("segment 境界でない前方一致（-foo）は false（境界値）", () => {
       expect(isPathUnderPrefix("/api/admin-foo", "/api/admin")).toBe(false)
       expect(isPathUnderPrefix("/api/auth/github-foo", "/api/auth/github")).toBe(false)
+      expect(isPathUnderPrefix("/api/grammar-progress", "/api/grammar")).toBe(false)
+      expect(isPathUnderPrefix("/api/grammar-progress/sections/a.b/answers", "/api/grammar")).toBe(false)
     })
 
     it("prefix より短い・別のパスは false", () => {

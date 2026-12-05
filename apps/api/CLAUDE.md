@@ -26,7 +26,7 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 | Router | `src/routes/` | controllers は optional なオブジェクトで受け、存在する場合のみルート登録 |
 | Controller | `src/controller/{feature}/` | API と 1 対 1。**try-catch を書かない**。`Result` は必ず `sendError` 経由で返す |
 | Service | `src/service/` | `export const` のアロー関数。**戻り値は必ず `Promise<Result<T>>`** |
-| Repository | interface は `src/repository/`、実装は `src/repository/drizzle/` `src/repository/redis/` | **service / controller は `src/repository` バレルから interface だけ import する**（実装ディレクトリから import しない）。**DB の repository を足すときは `test/repository/` に実 DB で検証するテストを加える** |
+| Repository | interface は `src/repository/`、実装は `src/repository/drizzle/` `src/repository/redis/`（package の中身をメモリに持つものは `src/repository/content/`） | **service / controller は `src/repository` バレルから interface だけ import する**（実装ディレクトリから import しない）。**DB の repository を足すときは `test/repository/` に実 DB で検証するテストを加える** |
 | Domain 型 | `@repo/domain` | api / cron / worker で共有。`@repo/api-schema` にも Drizzle にも依存しない |
 
 - **Service の Repository 引数は単一でも `repo: { xxxRepository }` のオブジェクトにまとめる**。将来 Repository が増えてもシグネチャを変えずに済むため

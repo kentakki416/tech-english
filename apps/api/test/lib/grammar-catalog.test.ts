@@ -1,0 +1,81 @@
+import type { GrammarExampleSource } from "@repo/domain"
+
+import {
+  countGrammarChapterExercises,
+  filterVisibleGrammarCatalog,
+  findTopGrammarExampleSources,
+  sumGrammarChapterMinutes,
+} from "../../src/lib/grammar-catalog"
+import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
+
+const findChapter = (key: string) => {
+  const chapter = buildGrammarCatalogFixture().parts.flatMap((part) => part.chapters).find((candidate) => candidate.key === key)
+  if (!chapter) throw new Error(`chapter not found: ${key}`)
+  return chapter
+}
+
+describe("filterVisibleGrammarCatalog", () => {
+  describe("正常系", () => {
+    it("下書きを含めないと公開した章だけが残り、章が残らない部も消える", () => {
+      const catalog = filterVisibleGrammarCatalog(buildGrammarCatalogFixture(), { includeDrafts: false })
+
+      expect(catalog.parts.map((part) => ({ chapters: part.chapters.map((chapter) => chapter.key), key: part.key }))).toEqual([
+        { chapters: ["alpha"], key: "basics" },
+      ])
+    })
+
+    it("下書きを含めると全部の章が元の順で残る（同じ参照を返す）", () => {
+      const original = buildGrammarCatalogFixture()
+
+      expect(filterVisibleGrammarCatalog(original, { includeDrafts: true })).toBe(original)
+    })
+  })
+})
+
+/**
+ * alpha の章の例文の出どころだけを、節ごとに置き換える
+ */
+const withExampleSources = (sourcesBySection: GrammarExampleSource[][]) => {
+  const chapter = findChapter("alpha")
+  const example = chapter.sections[0].examples[0]
+  return {
+    ...chapter,
+    sections: chapter.sections.map((section, index) => ({
+      ...section,
+      examples: (sourcesBySection[index] ?? []).map((source, exampleIndex) => ({ ...example, id: `${section.key}-${exampleIndex}`, source })),
+    })),
+  }
+}
+
+describe("findTopGrammarExampleSources", () => {
+  describe("正常系", () => {
+    it("章の全部の節の例文の出どころを数え、多い順に 2 つまで返す", () => {
+      expect(findTopGrammarExampleSources(withExampleSources([["log", "chat"], ["log", "docs", "log"]]))).toEqual(["log", "chat"])
+    })
+
+    it("同じ数なら GRAMMAR_EXAMPLE_SOURCES の順（境界値）", () => {
+      expect(findTopGrammarExampleSources(findChapter("alpha"))).toEqual(["docs", "error_message"])
+    })
+
+    it("出どころが 1 種類なら 1 つ", () => {
+      expect(findTopGrammarExampleSources(withExampleSources([["docs"], ["docs"]]))).toEqual(["docs"])
+    })
+  })
+
+  describe("異常系", () => {
+    it("例文が無ければ空", () => {
+      expect(findTopGrammarExampleSources(findChapter("beta"))).toEqual([])
+    })
+  })
+})
+
+describe("sumGrammarChapterMinutes・countGrammarChapterExercises", () => {
+  describe("正常系", () => {
+    it("節の所要時間と設問の数を合計する（章末テストを含めない）", () => {
+      const chapter = findChapter("alpha")
+
+      expect(sumGrammarChapterMinutes(chapter)).toBe(3 + 5)
+      expect(countGrammarChapterExercises(chapter)).toBe(3 + 2)
+    })
+  })
+})
