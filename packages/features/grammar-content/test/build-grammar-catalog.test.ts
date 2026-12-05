@@ -1,12 +1,10 @@
-import { buildGrammarCatalog, type IllustrationSizes } from "../src/builder/build-grammar-catalog"
+import { buildGrammarCatalog, findGrammarIllustrationIssues } from "../src/builder/build-grammar-catalog"
 import type { BookInput, TestInput } from "../src/schema/chapter"
 import type { ExerciseInput } from "../src/schema/exercise"
 import type { FigureInput } from "../src/schema/figure"
 import type { SectionFrontmatterInput } from "../src/schema/section"
 
 import { readSampleFiles, replaceInFile, rewriteYaml } from "./helpers/content-files"
-
-const NO_ILLUSTRATIONS: IllustrationSizes = new Map()
 
 const BASICS = "passive-voice/01-basics.md"
 
@@ -47,8 +45,8 @@ const buildChoiceExercise = (key: string): ExerciseInput => ({
 const replaceFillBlankWithChoice = (exercises: ExerciseInput[]): ExerciseInput[] =>
   exercises.map((exercise) => (exercise.type === "fill_blank" ? buildChoiceExercise(exercise.key) : exercise))
 
-const findErrorCodes = (files: Map<string, string>, illustrationSizes: IllustrationSizes = NO_ILLUSTRATIONS): string[] =>
-  buildGrammarCatalog({ files, illustrationSizes }).issues
+const findErrorCodes = (files: Map<string, string>): string[] =>
+  buildGrammarCatalog({ files }).issues
     .filter((issue) => issue.level === "error")
     .map((issue) => issue.code)
 
@@ -63,7 +61,7 @@ const addIllustration = (files: Map<string, string>): Map<string, string> =>
 describe("buildGrammarCatalog", () => {
   describe("正常系", () => {
     it("見本の章はエラーなしでカタログになる", () => {
-      const { catalog, issues } = buildGrammarCatalog({ files: readSampleFiles(), illustrationSizes: NO_ILLUSTRATIONS })
+      const { catalog, issues } = buildGrammarCatalog({ files: readSampleFiles() })
 
       expect(issues.filter((issue) => issue.level === "error")).toEqual([])
       const chapter = catalog?.parts[0].chapters[0]
@@ -80,7 +78,7 @@ describe("buildGrammarCatalog", () => {
     })
 
     it("本文の ::example と ::figure の所に、frontmatter の例文と図が入る", () => {
-      const { catalog } = buildGrammarCatalog({ files: readSampleFiles(), illustrationSizes: NO_ILLUSTRATIONS })
+      const { catalog } = buildGrammarCatalog({ files: readSampleFiles() })
       const blocks = catalog?.parts[0].chapters[0].sections[0].blocks ?? []
 
       expect(blocks.find((block) => block.type === "example")).toEqual({
@@ -105,7 +103,7 @@ describe("buildGrammarCatalog", () => {
     it("例文の code に英文がそのまま入っていなければ注意になり、カタログは作られる", () => {
       const files = replaceInFile(readSampleFiles(), BASICS, "// Cached tokens are cleared", "// Cached tokens are removed")
 
-      const { catalog, issues } = buildGrammarCatalog({ files, illustrationSizes: NO_ILLUSTRATIONS })
+      const { catalog, issues } = buildGrammarCatalog({ files })
 
       expect(issues).toEqual([expect.objectContaining({ code: "code_without_sentence", level: "warning", where: `${BASICS}#tokens-cleared` })])
       expect(catalog).not.toBeNull()
@@ -117,7 +115,7 @@ describe("buildGrammarCatalog", () => {
         exercises: section.exercises.map((exercise, index) => (index === 0 ? { ...exercise, hint_ja: "本文の「形」の表を見る" } : exercise)),
       }))
 
-      const { catalog, issues } = buildGrammarCatalog({ files, illustrationSizes: NO_ILLUSTRATIONS })
+      const { catalog, issues } = buildGrammarCatalog({ files })
 
       expect(issues.filter((issue) => issue.level === "error")).toEqual([])
       const exercises = catalog?.parts[0].chapters[0].sections[0].exercises
@@ -125,11 +123,10 @@ describe("buildGrammarCatalog", () => {
       expect(exercises?.[1].hintJa).toBeNull()
     })
 
-    it("挿絵のファイルが 150KB ちょうどならエラーにならない（境界値）", () => {
-      const files = addIllustration(readSampleFiles())
+    it("挿絵の参照がある教材でも、挿絵のファイルを読まずにカタログを作る（挿絵は findGrammarIllustrationIssues が見る）", () => {
+      const { catalog, issues } = buildGrammarCatalog({ files: addIllustration(readSampleFiles()) })
 
-      const { catalog } = buildGrammarCatalog({ files, illustrationSizes: new Map([[ILLUSTRATION.src, 150 * 1024]]) })
-
+      expect(issues.filter((issue) => issue.level === "error")).toEqual([])
       expect(catalog?.parts[0].chapters[0].sections[0].figures).toContainEqual({ ...ILLUSTRATION, captionJa: null })
     })
 
@@ -200,7 +197,7 @@ describe("buildGrammarCatalog", () => {
     it("エラーの場所に設問のキーが付く", () => {
       const files = replaceInFile(readSampleFiles(), BASICS, "    answer: 1\n", "    answer: 4\n")
 
-      const { catalog, issues } = buildGrammarCatalog({ files, illustrationSizes: NO_ILLUSTRATIONS })
+      const { catalog, issues } = buildGrammarCatalog({ files })
 
       expect(catalog).toBeNull()
       expect(issues).toEqual([expect.objectContaining({ code: "schema_invalid", level: "error", where: `${BASICS}#error-thrown` })])
@@ -213,7 +210,7 @@ describe("buildGrammarCatalog", () => {
       const files = replaceInFile(readSampleFiles(), BASICS, from, to)
       const fileLine = (files.get(BASICS) ?? "").split("\n").findIndex((line) => line.startsWith(marker)) + 1
 
-      const { issues } = buildGrammarCatalog({ files, illustrationSizes: NO_ILLUSTRATIONS })
+      const { issues } = buildGrammarCatalog({ files })
 
       expect(issues).toContainEqual(expect.objectContaining({ code, where: `${BASICS}:${fileLine}行` }))
     })
@@ -336,15 +333,51 @@ describe("buildGrammarCatalog", () => {
 
       expect(findErrorCodes(files)).toContain("chapter_missing")
     })
+  })
+})
 
-    it("挿絵のファイルが無ければエラーになる", () => {
-      expect(findErrorCodes(addIllustration(readSampleFiles()))).toEqual(["illustration_missing"])
+describe("findGrammarIllustrationIssues", () => {
+  /**
+   * 見本の章の 1 つめの節に挿絵を足したカタログ
+   */
+  const buildCatalogWithIllustration = () => {
+    const { catalog } = buildGrammarCatalog({ files: addIllustration(readSampleFiles()) })
+    if (!catalog) throw new Error("catalog is null")
+    return catalog
+  }
+
+  describe("正常系", () => {
+    it("挿絵のファイルが 150KB ちょうどならエラーにならない（境界値）", () => {
+      const issues = findGrammarIllustrationIssues({
+        catalog: buildCatalogWithIllustration(),
+        illustrationSizes: new Map([[ILLUSTRATION.src, 150 * 1024]]),
+      })
+
+      expect(issues).toEqual([])
+    })
+
+    it("挿絵の無い教材なら、挿絵のファイルが 1 つも無くても空", () => {
+      const { catalog } = buildGrammarCatalog({ files: readSampleFiles() })
+      if (!catalog) throw new Error("catalog is null")
+
+      expect(findGrammarIllustrationIssues({ catalog, illustrationSizes: new Map() })).toEqual([])
+    })
+  })
+
+  describe("異常系", () => {
+    it("挿絵のファイルが無ければエラーになり、場所は節のキーと図の id", () => {
+      const issues = findGrammarIllustrationIssues({ catalog: buildCatalogWithIllustration(), illustrationSizes: new Map() })
+
+      expect(issues).toEqual([expect.objectContaining({ code: "illustration_missing", level: "error", where: "passive-voice.basics#lumi-reading" })])
     })
 
     it("挿絵のファイルが 150KB より大きければエラーになる（境界値）", () => {
-      const illustrationSizes = new Map([[ILLUSTRATION.src, 150 * 1024 + 1]])
+      const issues = findGrammarIllustrationIssues({
+        catalog: buildCatalogWithIllustration(),
+        illustrationSizes: new Map([[ILLUSTRATION.src, 150 * 1024 + 1]]),
+      })
 
-      expect(findErrorCodes(addIllustration(readSampleFiles()), illustrationSizes)).toEqual(["illustration_too_large"])
+      expect(issues.map((issue) => issue.code)).toEqual(["illustration_too_large"])
     })
   })
 })
