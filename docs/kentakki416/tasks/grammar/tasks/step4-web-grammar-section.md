@@ -1165,6 +1165,9 @@ export function GrammarExerciseSlot({ exerciseCount }: { exerciseCount: number }
 - **構文図と挿絵の説明（`figcaption`）は `text-ink`**。`ink-muted` は頁の下の方（`paper-deep`）で 4.48:1 と 4.5:1 を切る
 - **挿絵は `next/image` の `unoptimized`**（ルミと同じ。SVG を最適化しない設定のため）
 - `GRAMMAR_CONTENT_REVALIDATE_SECONDS` は export しない（使うのは `grammar-content.api.ts` の中だけ）
+- **`publicApiClient` も `apiClient` と同じ 15 秒の上限・開発用の遅延・`ApiClientError` を使う**（`api-client.ts` の `fetchApiJsonWithTimeout` に token を付けない部分を分けて共有する。D80 (3)）。上限が無いと、キャッシュに無いときに api が応答しなければ、目次の取得は `Suspense` の外なので画面が変わらない。`signal` を渡しても Next のデータキャッシュは効く（dev で確かめた）
+- **和訳の状態は、ブラウザでは `document.cookie` から読み直す**（`useState` の初期値。`findTranslationCookieValue`）。ブラウザの戻る・進むでは Next が節を取り直さず、前に描いた結果（そのときの cookie の値）で部品を作り直すため
+- フォーカスの輪は `FOCUS_RING_CLASS`（#205）。1024px 以上の目次の外側は `div`（中の `nav` がランドマーク）、囲みは `div role="note"`（名前の無い `aside` を並べない）
 
 ## 動作確認
 
