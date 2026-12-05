@@ -288,7 +288,7 @@ const convertChapterToUnit = (chapter: GrammarCatalogChapter): PathUnitDefinitio
  * 章を本の順に並べ、number が第 1 章から続くあいだだけユニットにする（途中の章が見えなければ、そこから後ろは見えても出さない。
  * 後から公開したときに、進めていた人の現在地より前への差し込みにならないため）
  */
-export const buildLearningPathUnits = (catalog: GrammarCatalog): PathUnitDefinition[] => {
+const buildLearningPathUnits = (catalog: GrammarCatalog): PathUnitDefinition[] => {
   const chapters = catalog.parts.flatMap((part) => part.chapters)
   const continuousCount = chapters.findIndex((chapter, index) => chapter.number !== index + 1)
   return chapters.slice(0, continuousCount === -1 ? chapters.length : continuousCount).map(convertChapterToUnit)
@@ -310,7 +310,7 @@ export const isDefinedPathTileKey = (units: readonly PathUnitDefinition[], tileK
 ```
 
 - M2-2r の `PATH_UNITS`・`DEFINED_TILE_KEYS` を消す
-- `buildLearningPathUnits` は `forTesting` にせず export する（M3-7b の service と、公開した章の並びのテストが使う）
+- `buildLearningPathUnits` は `export const forTesting = { buildLearningPathUnits }` でテストにだけ出す（src から呼ぶのは同じファイルの `listLearningPathUnits` だけ。M3-7b も `listLearningPathUnits` を使う）
 
 ### `apps/api/src/service/learning-path-service.ts`
 
@@ -380,8 +380,10 @@ api のテストは `TEST_DB_NAME=tech-english_l_test TEST_REDIS_DB=9 pnpm --fil
 import { loadGrammarCatalog } from "@repo/grammar-content"
 
 import { filterVisibleGrammarCatalog } from "../../src/lib/grammar-catalog"
-import { buildLearningPathUnits } from "../../src/lib/learning-path"
+import { forTesting } from "../../src/lib/learning-path"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
+
+const { buildLearningPathUnits } = forTesting
 
 /**
  * 公開した章（本番のボードに出る章）のマスのキーの並び。章を公開したら（main にマージしたら）ここに足し、後から書き換えない
