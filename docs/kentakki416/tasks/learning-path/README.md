@@ -379,8 +379,8 @@ flowchart LR
 
 | 場所 | ぶつかる step | 約束 |
 | --- | --- | --- |
-| `apps/api/src/service/attempt-service.ts`・`vocabulary-service.ts` | M2-2・（後で M3-2・M5-1・M5-3） | M2-2 が提出と答えのトランザクションの中に `recordLearningActivity` の呼び出しを 1 行ずつ足す。後の step（M2-8・M2-9）は `learning-activity-service.ts` の中だけを変える |
-| `apps/api/src/service/learning-activity-service.ts` | M2-1・M2-2・M2-8・M2-9 | M2-1 が作る。B が順番に足す |
+| `apps/api/src/service/attempt-service.ts`・`vocabulary-service.ts` | M2-2・M2-2r・（後で M2-9・M5-1・M5-3） | M2-2 が足した `recordLearningActivity` の呼び出しは M2-2r で外した（D79 (1)）。M2-9 が救済の処理の呼び出しを提出と答えのトランザクションの中に 1 行ずつ足す |
+| `apps/api/src/service/learning-activity-service.ts` | M2-1・M2-2・M2-2r・M3-7b・M2-8・M2-9 | M2-1 が作る。B が順番に足す |
 | `packages/schema/src/api-schema/learning-activity.ts`（`rewards`） | M2-1・M2-2・M2-9 | 項目を足すだけ。`attempt.ts`・`vocabulary.ts` は M2-1 が `rewards` を 1 行足した後は触らない |
 | `apps/api/src/index.ts`（DI） | M2-1・M2-2・M2-3・M2-8・M2-9 | B が順番に進める |
 | `apps/api/test/repository/user-delete-cascade.test.ts`・`test/controller/user-owned-data.ts` | M2-2・M2-3・M2-9 | 新しいテーブルを期待の一覧に足す。migration の順と同じ順にマージされる |
@@ -396,26 +396,30 @@ flowchart LR
 
 | 関数 | いつ呼ぶか | 中身 | 足す step |
 | --- | --- | --- | --- |
-| `recordLearningActivity(activity, repo, deps)` | 提出・答え・節の完了・章末テストの採点の **トランザクションの中** | パスのマスを埋める（文法の活動だけ。M3-7b） | M2-2 が作り、M2-2r が読解と単語でマスを埋める処理を外した。M2-9 が救済、M2-8 がイベント、M3-7b が文法のマスを足す |
-| `getLearningActivityRewards(userId, activity, repo, deps)` | 結果の取得（`GET /api/attempt/:id` の提出済み）と、答え・節の完了・章末テストの採点のレスポンス | 得た XP と内訳・連続日数・この活動で埋まったマス | M2-1 が作る。M2-9 が救済と節目、M3-7b が文法の活動で埋まったマスを足す |
+| `recordGrammarPathActivity(activity, repo, deps)` | 節の完了・章末テストの採点の **トランザクションの中** | 現在地のマスを埋め、棚で先に終えていたマスを続けて埋める（文法の活動だけ） | M3-7b が作る。M2-8 がパスのイベントを足す |
+| 救済の処理（M2-9） | 読解の提出・単語帳の答え・文法の活動（確認問題の答え・節の完了・章末テストの採点）の **トランザクションの中** | 救済を使う・増やす | M2-9 が 3 つのトランザクションに共通の 1 つの処理として足す（D79 (3)） |
+| `getLearningActivityRewards(userId, activity, repo, deps)` | 結果の取得（`GET /api/attempt/:id` の提出済み）と、答え・節の完了・章末テストの採点のレスポンス | 得た XP と内訳・連続日数。`path.completedTiles` は空の配列 | M2-1 が作る。M2-9 が救済と節目を足す |
+| `getGrammarPathActivityRewards(userId, activity, repo, deps)` | 節の完了・章末テストの採点のレスポンス | `getLearningActivityRewards` に、この活動で埋まったマスとユニットの完了の XP を足す | M3-7b が作る |
 
 ```mermaid
 flowchart TB
-    submit["submitAttempt（attempt-service）"] -->|tx の中| record["recordLearningActivity"]
-    review["reviewVocabularyCard（vocabulary-service）"] -->|tx の中| record
-    record --> path["パスのマスを埋める（文法の活動だけ。M3-7b）"]
-    record --> rescue["救済を使う・増やす（M2-9）"]
-    record --> events["イベント（M2-8。成功の後）"]
+    submit["submitAttempt（attempt-service）"] -->|tx の中| rescue["救済を使う・増やす（M2-9）"]
+    review["reviewVocabularyCard（vocabulary-service）"] -->|tx の中| rescue
+    grammar["completeGrammarSection・章末テストの採点（M3-2・M3-10）"] -->|tx の中| path["recordGrammarPathActivity<br/>パスのマスを埋める（M3-7b）"]
+    grammar -->|tx の中| rescue
+    path --> events["パスのイベント（M2-8。成功の後）"]
     detail["getAttempt（提出済み）"] --> rewards["getLearningActivityRewards"]
     review --> rewards
     rewards --> xp["XP と内訳（M2-1）"]
     rewards --> streak["連続日数・その日の最初か（M2-1）<br/>救済・節目（M2-9）"]
-    rewards --> tile["この活動で埋まったマス（読解と単語は空。M3-7b で文法）"]
+    grammar --> grewards["getGrammarPathActivityRewards（M3-7b）"]
+    grewards --> rewards
+    grewards --> tile["この活動で埋まったマス・ユニットの完了の XP"]
 ```
 
 - `LearningActivity` 型は `{ attemptId, kind: "reading_submission" }` か `{ clientReviewId, kind: "vocabulary_review" }`。単語帳の答えは `client_review_id` で `vocabulary_reviews` テーブルの行を引く（今の `saveReview` は行の ID を返さず、保存されない答えもあるため）。M3-2 で文法の活動を足す
-- **読解の提出と単語帳の答えでは `recordLearningActivity` を呼ぶが、パスのマスは埋めない**（O16・D69 (4)。M2-2r）。呼び出しを残すのは、救済（M2-9）とイベント（M2-8）が同じ場所に足すため
-- `recordLearningActivity` は Result を返さない。業務のエラーが無く、失敗は throw してトランザクションを巻き戻す（`transactionRunner.run` は err を返しても巻き戻さない）
+- **読解の提出と単語帳の答えはパスのマスを埋めない**（O16・D69 (4)）。M2-2 が作った `recordLearningActivity` は、M2-2r で呼び出しごと外した（D79 (1)。何もしない関数を残さない）。読解・単語・確認問題の答えの配線にはパスの Repository を渡さない（D79 (2)）
+- トランザクションの中で書く処理（`recordGrammarPathActivity`・救済）は Result を返さない。業務のエラーが無く、失敗は throw してトランザクションを巻き戻す（`transactionRunner.run` は err を返しても巻き戻さない）
 - **書く処理を活動と同じトランザクションに入れる**。パスの完了は活動のときにしか記録しない（[マスを埋める規則](#マスを埋める規則)）ので、節の完了だけ成功してマスの記録が落ちると、そのマスは次の文法の活動まで埋まらない
 - **報酬は保存しない。読むたびに記録から求める**。提出が二重に届いたとき（今の `submitAttempt` は 2 回目に保存済みの結果を返す）や、結果画面を開き直したときにも同じ報酬を返すため
 - web の提出は submit のレスポンスを捨てて結果画面へ移り、`GET /api/attempt/:id` を取り直す。報酬は `submittedAttemptSchema`（submit と GET で共有）に足すので、mobile が使う submit のレスポンスにも同じ値が載る（項目を足すだけ）
@@ -790,9 +794,9 @@ sequenceDiagram
     S->>W: 節の完了（Server Action）
     W->>API: POST /api/grammar-progress/sections/passive-voice.basics/complete
     API->>DB: BEGIN・節の完了・活動の記録
-    API->>API: recordLearningActivity（現在地が同じ節のマス → 埋まる）
+    API->>API: recordGrammarPathActivity（現在地が同じ節のマス → 埋まる）
     API->>DB: learning_path_completions に INSERT（grammar_activity_id 付き）・救済の記録・COMMIT
-    API->>API: getLearningActivityRewards（XP・連続日数・埋まったマス）
+    API->>API: getGrammarPathActivityRewards（XP・連続日数・埋まったマス）
     API-->>S: 完了の結果 + rewards
     S-->>U: +XP の内訳・「マスを 1 つ進めました」・ルミ・連続 N 日目
     U->>S: ボードに戻る

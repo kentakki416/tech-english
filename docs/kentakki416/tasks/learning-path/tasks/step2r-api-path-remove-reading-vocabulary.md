@@ -2,7 +2,7 @@
 
 O16（読解は読みたい記事を自分で選び、文法は 1 つずつ順に進める）で、ボードは文法の章の 1 本道になった（`relaunch/decisions.md` の D68）。マージ済みの M2-2（#172）は、準備運動のユニット（読解と単語の 5 マス）を `@repo/domain` の `LEARNING_PATH_UNITS` に持ち、読解の提出と単語帳の答えのトランザクションの中で現在地のマスを埋めている。この step で、読解と単語のマスと準備運動のユニットを外し、ボードを文法のマスだけで組める土台にする（D70）。
 
-残すのは、`learning_path_completions` テーブル（`user_id`・`tile_key`・`tile_kind`・`completed_at`・`celebrated_at` の各カラムと `(user_id, tile_key)` の一意の索引）、`resolvePathProgress`（現在地・取り残し・鍵）・`findUnitCompletedByTile`・`listCompletedUnits`、`GET /api/path`・`POST /api/path/celebrations` と演出待ちの記録、報酬の `rewards.path.completed_tiles` の項目、提出と答えのトランザクションの中の `recordLearningActivity` の呼び出し、`getUserStats` のユニットの完了の XP。消すのは、準備運動のユニット、読解と単語でマスを埋める規則と処理、埋めたマスを報酬で引く処理、`reading_attempt_id` カラム・`vocabulary_review_id` カラムとその一意の索引・`learning_path_completions_activity_check`、`GET /api/path` の読解と単語の行き先。migration で `tile_kind` カラムが `reading`・`vocabulary` の行を消してから、カラムと制約を外す。
+残すのは、`learning_path_completions` テーブル（`user_id`・`tile_key`・`tile_kind`・`completed_at`・`celebrated_at` の各カラムと `(user_id, tile_key)` の一意の索引）、`resolvePathProgress`（現在地・取り残し・鍵）・`findUnitCompletedByTile`・`listCompletedUnits`、`GET /api/path`・`POST /api/path/celebrations` と演出待ちの記録、報酬の `rewards.path.completed_tiles` の項目、`getLearningActivityRewards`（XP・連続日数）と `LearningActivity` の型、`getUserStats` のユニットの完了の XP。消すのは、準備運動のユニット、読解と単語でマスを埋める規則と処理（`recordLearningActivity` の関数と、提出と答えのトランザクションの中の呼び出しごと。D79 (1)）、埋めたマスを報酬で引く処理、`reading_attempt_id` カラム・`vocabulary_review_id` カラムとその一意の索引・`learning_path_completions_activity_check`、`GET /api/path` の読解と単語の行き先。migration で `tile_kind` カラムが `reading`・`vocabulary` の行を消してから、カラムと制約を外す。
 
 この step の後、`GET /api/path` は文法のユニットが入る M3-7a まで空（`units: []`・`current_tile_key: null`・`is_completed: false`）で、読解の提出と単語帳の答えはマスを埋めず、報酬の `path.completed_tiles` はいつも空の配列になる。XP・連続日数・週の目標のうち読解と単語の分は変わらない（D69）。web と mobile はまだ `GET /api/path` と報酬の `path` を使っていないので、見た目は変わらない。
 
@@ -54,9 +54,9 @@ O16（読解は読みたい記事を自分で選び、文法は 1 つずつ順�
 | `packages/schema/src/api-schema/learning-path.ts` | `pathTileTargetSchema` を文法の 2 つに。`getLearningPathResponseSchema` の説明 |
 | `apps/api/src/lib/learning-path.ts` | ユニットを空にする（`LEARNING_PATH_UNITS` を読まない） |
 | `apps/api/src/repository/learning-path-repository.ts`・`drizzle/learning-path-repository.ts` | `countVocabularyReviewsSince`・`findVocabularyReviewId`・`passageId`（読解の挑戦の JOIN）・2 つのカラムを消す |
-| `apps/api/src/service/learning-activity-service.ts` | `recordLearningActivity` からマスを埋める処理を消す（呼び出しは残す）。`getLearningActivityRewards` から埋めたマスを引く処理を消す |
+| `apps/api/src/service/learning-activity-service.ts` | `recordLearningActivity` を消す（D79 (1)）。`getLearningActivityRewards` から埋めたマスを引く処理を消す |
 | `apps/api/src/service/learning-path-service.ts` | `passageIdByTileKey` を消す |
-| `apps/api/src/service/attempt-service.ts`・`vocabulary-service.ts` | repo から `learningPathRepository`（`submitAttempt` は `vocabularyRepository` も）を外し、`recordLearningActivity` の呼び出しを新しい形にする |
+| `apps/api/src/service/attempt-service.ts`・`vocabulary-service.ts` | `recordLearningActivity` の呼び出しを消し、repo から `learningPathRepository`（`submitAttempt` は `vocabularyRepository` も）を外す |
 | `apps/api/src/controller/path/mapper.ts` | 読解と単語の行き先を消す |
 | `apps/api/src/controller/attempt/submit.ts`・`detail.ts`・`vocabulary/review.ts` | constructor から `LearningPathRepository`（`submit.ts` は `VocabularyRepository` も）を外す |
 | `apps/api/src/index.ts` | 上の DI |
@@ -66,7 +66,7 @@ O16（読解は読みたい記事を自分で選び、文法は 1 つずつ順�
 
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
-| M2-2（#172） | `learning_path_completions` テーブル、`resolvePathProgress`、`recordLearningActivity`、`GET /api/path` | 前提（マージ済み）。読解と単語の分を外す |
+| M2-2（#172） | `learning_path_completions` テーブル、`resolvePathProgress`、`recordLearningActivity`、`GET /api/path` | 前提（マージ済み）。読解と単語の分を外し、`recordLearningActivity` は呼び出しごと消す |
 | M2-1（#171） | `getLearningActivityRewards`、`rewards` の形、XP の規則 | 前提。XP と連続日数は変えない |
 | M2-3（#177） | migration の順番（`20261204024439_add_user_plans` の後） | 前提。この step の migration はその後ろに並ぶ |
 | M3-1（#186） | ― | 関係しない（migration が無い） |
@@ -172,16 +172,12 @@ sequenceDiagram
     participant C as Client
     participant Ctrl as AttemptSubmitController
     participant Svc as submitAttempt
-    participant LA as recordLearningActivity
     participant R as getLearningActivityRewards
     participant DB as Postgres
 
     C->>Ctrl: POST /api/attempt/:id/submit
     Ctrl->>Svc: submitAttempt
-    Svc->>DB: BEGIN・markSubmitted・答え・単語の参照
-    Svc->>LA: recordLearningActivity（tx の中）
-    LA-->>Svc: completedTiles: []（マスを埋めない）
-    Svc->>DB: COMMIT
+    Svc->>DB: BEGIN・markSubmitted・答え・単語の参照・COMMIT（学習パスに書かない）
     Ctrl->>R: getLearningActivityRewards
     R->>DB: 提出の事実・学習した日（primary）
     R-->>Ctrl: xp・streak・path.completedTiles: []
@@ -195,8 +191,8 @@ sequenceDiagram
 
 ### 処理の流れ
 
-1. 読解の提出（`submitAttempt`）と単語帳の答え（`reviewVocabularyCard`）は、今のまま活動を保存したトランザクションの中で `recordLearningActivity(activity, deps)` を呼ぶ
-2. `recordLearningActivity` は `learning_path_completions` テーブルを読まず書かず、`{ completedTiles: [] }` を返す
+1. 読解の提出（`submitAttempt`）と単語帳の答え（`reviewVocabularyCard`）は、活動を保存したトランザクションの中で学習パスを読まず書かない（`recordLearningActivity` の呼び出しを消す）
+2. 提出と答えの repo に `learningPathRepository` を渡さない（`submitAttempt` は `vocabularyRepository` も。マスを埋める処理のためだけに足したもの）
 3. 報酬（`getLearningActivityRewards`）は、活動の事実（提出・答え）と学習した日から XP と連続日数を求め、`path.completedTiles` に空の配列を返す。`learning_path_completions` テーブルを読まない
 4. `GET /api/path` は `findCompletions` で埋まったマスを primary から読み、空のユニットで `resolvePathProgress` を呼ぶ（`units: []`・`currentTile: null`・`isCompleted: false`）
 5. 演出待ちは、今のユニットにあるキーの行だけ（ユニットが空なので、行があっても空）
@@ -206,7 +202,7 @@ sequenceDiagram
 ## 設計方針
 
 - **読解と単語ではボードを動かさない**（D69 (4)）。読解は記事を自分で選ぶので「この章の読解」という意味が無く、単語のカードは章の文法と関係が無い（D68）。マスを埋める規則・事実の型（`PathActivityFacts`）・単語のマスの「今日の分が 0 枚なら自動で埋める」（D34 (2)・D39 (1)）は、読解と単語のマスと一緒に消す。文法の規則は M3-7b で、文法の事実だけで作り直す（消した形を残さない。M3-7b は文法の活動の参照と、棚で先に終えた節の扱いが違う）
-- **`recordLearningActivity` の呼び出しは残す**（D70）。提出と答えのトランザクションの中で「学習を 1 つ終えた」ときに書く処理（救済〈M2-9〉・文法のマス〈M3-7b〉）を、同じ 1 か所に足すため。この step では読解と単語に書くものが無いので、repo を受けず `{ completedTiles: [] }` を返すだけにする。使わない repo（`learningPathRepository`・`vocabularyRepository`）を受け続けると、読解と単語の提出の配線に使わない依存が残るので外す（救済の M2-9 が要る repo を足す）
+- **`recordLearningActivity` は呼び出しごと消す**（D79 (1)。D70 の「呼び出しを残す」を改めた）。読解と単語に書くものが無くなり、文法のマスは M3-7b の `recordGrammarPathActivity` が、救済は M2-9 が読解・単語帳・文法の 3 つのトランザクションに共通の処理として足す。何もしない関数と、使わない repo（`learningPathRepository`・`vocabularyRepository`）を提出と答えの配線に残さない
 - **報酬の `path` の項目は残し、空の配列を返す**（B7・D69 (6)）。mobile の型と、後で文法の完了の画面が同じ形を使うため
 - **空のパスは「全部完了」にしない**（D70 (b)）。`resolvePathProgress` は、現在地が無いときに `isCompleted: true` を返していたので、マスが 1 つも無いとき（ユニットが無い・ユニットにマスが無い）は false にする。M2-5 はユニットが無いときに「文法の章を準備しています」、全部完了のときに「すべての章を終えました」を出し分ける（learning-path の README の「文法のユニット」）。判定は domain の純関数に置き、`GET /api/path` と `getUserStats` の両方が同じ規則を使う
 - **ユニットは api の `lib/learning-path.ts` で空にする**。M3-7a がここを教材のカタログから組む関数に替えるので、`@repo/domain` には空の定数を置かない（domain に「パスの定義」の定数を残すと、カタログと 2 か所になる。D70 の「`GRAMMAR_PATH_UNITS` は作らない」と同じ理由）
@@ -516,7 +512,7 @@ import {
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 
 import { formatDateInTimeZone } from "../lib/time-zone"
-import type { LearningPathCompletion, LearningRecordRepository, ReadOptions, TransactionContext, UserRepository } from "../repository"
+import type { LearningRecordRepository, ReadOptions, UserRepository } from "../repository"
 
 /**
  * 単語帳の答えは client_review_id で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）
@@ -538,23 +534,6 @@ export type LearningActivityRewardsView = {
   xp: XpAward
 }
 
-/**
- * completedTiles はこの活動で埋めたマスを埋めた順に並べる
- */
-export type RecordedLearningActivity = {
-  completedTiles: LearningPathCompletion[]
-}
-
-/**
- * today は活動の日（users.timezone での日付）
- */
-type LearningActivityRecordDeps = {
-  now: Date
-  today: string
-  tx: TransactionContext
-  userId: number
-}
-
 type LearningActivityRewardsRepo = {
   learningRecordRepository: LearningRecordRepository
   userRepository: UserRepository
@@ -570,14 +549,6 @@ type ActivityOccurrence = {
  * 提出・答えの直後に読まれるので、replica から読むと記録がまだ見えず、404 や XP 0 になる
  */
 const PRIMARY_READ: ReadOptions = { fromPrimary: true }
-
-/**
- * 活動の保存と同じトランザクション（deps.tx）の中で呼ぶ。読解の提出と単語帳の答えは学習パスのマスを埋めない（ボードは文法の活動だけで進む）
- */
-export const recordLearningActivity = async (
-  _activity: LearningActivity,
-  _deps: LearningActivityRecordDeps,
-): Promise<RecordedLearningActivity> => ({ completedTiles: [] })
 
 const findActivityOccurrence = async (
   userId: number,
@@ -635,7 +606,7 @@ export const getLearningActivityRewards = async (
 }
 ```
 
-- 消すもの：`LearningActivityRecordRepo`、`ActivityReference`、`ActivityOccurrence` の `reference`・`tileCompletedAt`、`createVocabularyRemainingCounter`・`buildActivityCompletion`・`buildEmptyVocabularyTileCompletion`・`isCompletedByActivity`・`isAutoCompletedVocabularyTile`・`findCompletedTiles`、`resolveLearningPathProgress` の import、`calculateUnitCompletionXp`・`findUnitCompletedByTile`・`mergeXpAwards`・`PathTileDefinition`・`shouldAutoCompleteTile`・`shouldCompleteTile` の import
+- 消すもの：`recordLearningActivity`・`RecordedLearningActivity`・`LearningActivityRecordRepo`・`LearningActivityRecordDeps`、`ActivityReference`、`ActivityOccurrence` の `reference`・`tileCompletedAt`、`createVocabularyRemainingCounter`・`buildActivityCompletion`・`buildEmptyVocabularyTileCompletion`・`isCompletedByActivity`・`isAutoCompletedVocabularyTile`・`findCompletedTiles`、`resolveLearningPathProgress` の import、`calculateUnitCompletionXp`・`findUnitCompletedByTile`・`mergeXpAwards`・`PathTileDefinition`・`shouldAutoCompleteTile`・`shouldCompleteTile` の import
 - `calculateUnitCompletionXp`・`mergeXpAwards` は domain に残す（`getUserStats` と M3-7b が使う）
 
 ### `apps/api/src/service/learning-path-service.ts`
@@ -714,16 +685,7 @@ export const convertLearningPathToResponse = (view: LearningPathView): GetLearni
   repo: AttemptRepo & { transactionRunner: TransactionRunner },
 ```
 
-トランザクションの中の呼び出し（上の説明〈「提出で読解のマスを埋めなかったときの報酬は…」〉は消す）：
-
-```ts
-    await recordLearningActivity(
-      { attemptId: attempt.id, kind: "reading_submission" },
-      { now: input.now, today: studyDate, tx, userId: input.userId },
-    )
-```
-
-import から `LearningPathRepository`・`VocabularyRepository` を外す。
+トランザクションの中の `recordLearningActivity(...)` の呼び出しと、その上の説明（「提出で読解のマスを埋めなかったときの報酬は…」）を消す。import から `recordLearningActivity`・`LearningPathRepository`・`VocabularyRepository` を外す。
 
 ### `apps/api/src/service/vocabulary-service.ts`
 
@@ -731,14 +693,7 @@ import から `LearningPathRepository`・`VocabularyRepository` を外す。
   repo: { transactionRunner: TransactionRunner; userRepository: UserRepository; vocabularyRepository: VocabularyRepository },
 ```
 
-```ts
-    await recordLearningActivity(
-      { clientReviewId: input.clientReviewId, kind: "vocabulary_review" },
-      { now: deps.now, today, tx, userId },
-    )
-```
-
-import から `LearningPathRepository` を外す。
+トランザクションの中の `recordLearningActivity(...)` の呼び出しを消す。import から `recordLearningActivity`・`LearningPathRepository` を外す。
 
 ### Controller と `apps/api/src/index.ts`
 
@@ -763,7 +718,7 @@ api のテストは自分専用の DB と Redis の番号で流す（`TEST_DB_NA
 | `apps/api/test/fixture/learning-path.ts` | `insertWarmupCompletions` を消す。`insertPathCompletion` の説明を「既定は演出待ち」にする |
 | `apps/api/test/fixture/learning-path-repository-mock.ts` | `countVocabularyReviewsSince`・`findVocabularyReviewId` を消す。`buildPathCompletion` の既定を文法の節のマス（`passive-voice.basics`・`grammar_section`）にし、`passageId`・2 つのカラムを消す |
 | `apps/api/test/repository/learning-path-repository.test.ts` | 消したメソッド・読解の挑戦の JOIN・2 つの一意の索引のテストを消す。行の種類を文法にする。`tile_kind` に `reading` を入れると CHECK で落ちるテストを足す |
-| `apps/api/test/service/learning-activity-service/recordLearningActivity.test.ts` | 書き直す：読解の提出・単語帳の答えで `{ completedTiles: [] }` |
+| `apps/api/test/service/learning-activity-service/recordLearningActivity.test.ts` | 消す（関数を消す） |
 | `apps/api/test/service/learning-activity-service/getLearningActivityRewards.test.ts` | マスの describe を消す（XP・連続日数・404・401 のテストは残す）。`learningPathRepository` を setup から外す |
 | `apps/api/test/service/learning-path-service/getLearningPath.test.ts` | 書き直す：ユニットが無い、埋まったマスの行があっても演出待ちに入れない |
 | `apps/api/test/controller/path/get.test.ts` | 書き直す：新しいユーザー・読解を提出した後・マスの行があるユーザーの 3 つで空のパス |
@@ -904,7 +859,7 @@ describe("GET /api/path", () => {
 | 振る舞い | 壊し方 | 落ちるテスト |
 | --- | --- | --- |
 | 空のパスを全部完了と言わない | `resolvePathProgress` の `entries.length > 0 &&` を消す | domain の「ユニットが 1 つも無ければ…」、`path/get.test.ts` の 3 つ、`getLearningPath.test.ts` |
-| 読解の提出・単語帳の答えで行が増えない | `recordLearningActivity` で `insertCompletions` を呼ぶ処理を一時的に戻す（M2-2 の形） | `submit.test.ts`・`review.test.ts` の「行が増えず…」 |
+| 読解の提出・単語帳の答えで行が増えない | 提出と答えのトランザクションの中で、`learning_path_completions` テーブルに現在地のマスを入れる処理を一時的に戻す（M2-2 の形） | `submit.test.ts`・`review.test.ts` の「行が増えず…」 |
 | 報酬の `completed_tiles` が空 | `getLearningActivityRewards` の `path` にダミーのマスを入れる | `getLearningActivityRewards.test.ts` の XP の it（`toEqual` で `path` まで見ている）、`submit.test.ts`・`review.test.ts`・`detail.test.ts` |
 | ユニットが無い間はユニットの完了の XP が 0 | `getUserStats` の `listCompletedUnits(...)` を、埋まったマスの行があれば 1 ユニット返す形にする | `stats.test.ts`・`getUserStats.test.ts` の替えた it |
 | `tile_kind` は文法の 2 つだけ | migration を当てる前の DB でテストを流す（CHECK が 4 つのまま） | `learning-path-repository.test.ts` の「`reading` を入れると CHECK で落ちる」 |
@@ -973,7 +928,7 @@ worktree の dev の DB（main の dev の DB から写したもの）に migrat
 | (b) 文法のユニットが無い間の `GET /api/path` が `units: []`・`current_tile_key: null`・`is_completed: false` | `path/get.test.ts`・`getLearningPath.test.ts`・domain の「ユニットが 1 つも無ければ…」、D3 の「空のパス」 |
 | (c) migration が、空の DB と、準備運動のマスの行がある seed 済みの DB の両方で流れる（E5） | [migration を流す](#migration-を流すe5) の結果を PR 本文に |
 | (d) XP のうち読解と単語の分が変わらない。ユニットの完了の XP は文法のユニットが無い間 0 | `stats.test.ts` の XP の it（変えずに通る）と替えた it、`getUserStats.test.ts` |
-| 提出と答えのトランザクションの中の `recordLearningActivity` の呼び出しが残っている（M2-8・M2-9 が足す場所） | `attempt-service.ts`・`vocabulary-service.ts` の差分（`transactionRunner.run` の中） |
+| 読解の提出と単語帳の答えから `recordLearningActivity` の呼び出しと関数を外す（何もしない関数を残さない。D79 (1)） | `attempt-service.ts`・`vocabulary-service.ts`・`learning-activity-service.ts` の差分、`grep -rn recordLearningActivity apps/api/src` が何も返さない |
 | (e) mobile の型チェックが通る（B7） | `pnpm --filter mobile typecheck` |
 | 足したテストを壊して確かめた（E8） | [壊して確かめること](#壊して確かめることe8) の結果を PR 本文の「壊して確かめたこと」に |
 | `pnpm test`・`pnpm typecheck`（全体。`--concurrency=2`）・lint が通る（E1・F1） | PR を出す直前に 1 回 |
@@ -981,8 +936,8 @@ worktree の dev の DB（main の dev の DB から写したもの）に migrat
 ## 次の step での利用
 
 - **M3-7a（学習パスを文法の章から組む）**：`apps/api/src/lib/learning-path.ts` の `PATH_UNITS` を、教材のカタログから組む関数に替える（`resolveLearningPathProgress`・`isDefinedPathTileKey` にユニットを渡す形にする）。`PathTileDefinition` の節のマスに節の種類、`PathUnitDefinition` に `chapterKey`、`GET /api/path` に `units[].chapter_key`・`target.section_type` を足す。公開した章の節のキーの並びを固定するテストと、ユニットの完了の XP の週の境目のテスト（この step で準備運動の分を消した）を、文法のユニットで足す
-- **M3-2（文法の進み具合と採点）**：`learning_path_completions` テーブルに `grammar_activity_id` カラムと一意の索引を足す migration は、`learning_path_completions_activity_check` を作り直さず（この step で無くなった）、カラムと索引だけを足す。`recordLearningActivity` に文法の活動を渡す（パスは埋めない）。grammar の step2 の該当の記述（`activity_check` の作り直し・`buildActivityCompletion`）は、M3-2 の着手の前に直す
-- **M3-7b（文法の活動でマスを埋める）**：`recordLearningActivity` と報酬に、文法の活動でマスを埋める処理と埋めたマスを引く処理を足す。repo（`learningPathRepository` など）は文法の活動の呼び出しにだけ渡す（読解と単語の配線に戻さない）
-- **M2-9（救済）**：`recordLearningActivity` に repo を足し（救済の Repository）、提出と答えの呼び出しに渡す
+- **M3-2（文法の進み具合と採点）**：`learning_path_completions` テーブルに `grammar_activity_id` カラムと一意の索引を足す migration は、`learning_path_completions_activity_check` を作り直さず（この step で無くなった）、カラムと索引だけを足す。`recordLearningActivity` は無いので、文法の活動からは呼ばない（救済は M2-9）。grammar の step2 の該当の記述（`activity_check` の作り直し・`buildActivityCompletion`・`recordLearningActivity` の呼び出し）は、M3-2 の着手の前に直す
+- **M3-7b（文法の活動でマスを埋める）**：節の完了と章末テストの採点のトランザクションで `recordGrammarPathActivity`、報酬で `getGrammarPathActivityRewards` を呼ぶ。repo（`learningPathRepository` など）は文法の活動の呼び出しにだけ渡す（読解と単語の配線に戻さない。D79 (2)）
+- **M2-9（救済）**：読解の提出・単語帳の答え・文法の活動の 3 つのトランザクションに、救済の処理を共通の 1 つの処理として足す（D79 (3)。この step で外した呼び出しの場所に、救済の Repository を渡して足す）
 - **M2-5（ボード）**：`GET /api/path` の `units` が空なら「文法の章を準備しています」、`is_completed` が true なら「すべての章を終えました」を出す（`is_completed` は空のときに false）
-- **この step で作らないもの**：文法のマスを埋める規則（M3-7b）、公開した章の並びの固定のテスト（M3-7a）、救済（M2-9）、イベント（M2-8）。`VocabularyRepository.summarize` の `tx` の引数（M2-2 で足した）は、使う所が無くなるが、Repository の読み方として残す
+- **この step で作らないもの**：文法のマスを埋める規則（M3-7b）、公開した章の並びの固定のテスト（M3-7a）、救済（M2-9）、イベント（M2-8）。`LearningPathRepository` の `insertCompletions` と `findCompletions` の `tx` は、書く所が M3-7b まで無くなるが、M3-7b が使うので残す。`VocabularyRepository.summarize` の `tx` の引数（M2-2 で足した）は、使う所が無くなるが、Repository の読み方として残す
