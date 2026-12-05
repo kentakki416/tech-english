@@ -1,3 +1,4 @@
+import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "./tap-target-class-name"
 
 /**
@@ -18,7 +19,7 @@ export function SoundEffectToggle({
     <button
       aria-label="効果音"
       aria-pressed={isEnabled}
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS} ${className}`}
       title={isEnabled ? "効果音をオフにする" : "効果音をオンにする"}
       type="button"
       onClick={onToggle}

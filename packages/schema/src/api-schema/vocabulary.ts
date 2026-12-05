@@ -68,6 +68,10 @@ export const getVocabularySessionResponseSchema = z.object({
     }),
   ),
   /**
+   * この 1 回分を答え終えた後に、今日まだ出せる枚数（今日の復習と新しい単語のうち、この 1 回分に入らなかったもの）
+   */
+  remaining_count: z.number().int().min(0),
+  /**
    * users.timezone での今日（YYYY-MM-DD）
    */
   today: z.string(),

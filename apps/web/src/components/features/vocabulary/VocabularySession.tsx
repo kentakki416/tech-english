@@ -7,6 +7,7 @@ import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
 import type { ReviewVocabularyCardActionResult } from "@/app/vocabulary/session/actions"
 import { ButtonLink } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { formatDayLabel } from "@/libs/format"
@@ -34,7 +35,7 @@ function SessionTopBar({
 }) {
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas/60 px-3 backdrop-blur-md sm:px-4">
-      <Link className={`inline-flex w-24 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`} href="/vocabulary">
+      <Link className={`inline-flex w-24 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`} href="/vocabulary">
         <span aria-hidden>‹</span>単語帳
       </Link>
       {total > 0 && (
@@ -89,6 +90,7 @@ export function VocabularySession({
   initialXpTotal,
   nextDueDate,
   reviewAction,
+  todayRemainingCount,
 }: {
   cards: VocabularyCard[]
   /**
@@ -97,6 +99,7 @@ export function VocabularySession({
   initialXpTotal: number | null
   nextDueDate: string | null
   reviewAction: ReviewAction
+  todayRemainingCount: number
 }) {
   const [answers, setAnswers] = useState<CardAnswer[]>([])
   const [, startSaving] = useTransition()
@@ -150,7 +153,7 @@ export function VocabularySession({
             onFlip={sound.playFlip}
           />
         ) : (
-          <SessionReview answers={answers} cards={cards} initialXpTotal={initialXpTotal} onRetrySave={retryFailed} />
+          <SessionReview answers={answers} cards={cards} initialXpTotal={initialXpTotal} todayRemainingCount={todayRemainingCount} onRetrySave={retryFailed} />
         )}
       </main>
     </div>

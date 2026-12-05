@@ -2,6 +2,8 @@ import type { ComponentProps, ReactNode } from "react"
 
 import { defineClassNames } from "@/libs/class-names"
 
+import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
+
 type IconButtonSize = "md" | "sm"
 
 type IconButtonVariant = "ghost" | "primary"
@@ -41,7 +43,7 @@ export function IconButton({ children, className = "", label, size = "md", type 
     <button
       {...props}
       aria-label={label}
-      className={`relative grid shrink-0 cursor-pointer place-items-center rounded-full transition-[color,background-color] duration-[160ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50 ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]} ${className}`}
+      className={`relative grid shrink-0 cursor-pointer place-items-center rounded-full transition-[color,background-color] duration-[160ms] ${FOCUS_RING_CLASS} disabled:pointer-events-none disabled:opacity-50 ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]} ${className}`}
       title={label}
       type={type}
     >
