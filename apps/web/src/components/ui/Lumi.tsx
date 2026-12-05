@@ -1,36 +1,52 @@
-import Image from "next/image"
+import Image, { getImageProps } from "next/image"
 
-import { buildLumiStillSrc, type LumiPose } from "./lumi-poses"
+import { buildLumiMotionSrc, buildLumiStillSrc, type LumiPose } from "./lumi-poses"
+
+const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)"
 
 export function Lumi({
   alt = "",
   className = "",
+  isAnimated = true,
   isEager = false,
-  isFloating = false,
   pose,
   size,
 }: {
   alt?: string
   className?: string
+  /**
+   * false なら静止画だけを出す。48px 以下と、長い文を読む画面（読解の問題の本文、文法の節の本文。読む視野の端で動くと気が散る）と、
+   * 同じ画面に 2 体以上出すときの主役以外（1 つの画面で動くルミは 1 体まで）で渡す
+   */
+  isAnimated?: boolean
   isEager?: boolean
-  isFloating?: boolean
   pose: LumiPose
   /**
    * width / height の属性（読み込む前に取る場所）。画面の幅で表示の大きさを変えるときは、className の size-* で上書きする
    */
   size: number
 }) {
+  const imageProps = {
+    className: `shrink-0 select-none ${className}`,
+    draggable: false,
+    height: size,
+    loading: isEager ? "eager" : "lazy",
+    unoptimized: true,
+    width: size,
+  } as const
+
+  if (!isAnimated) return <Image {...imageProps} alt={alt} src={buildLumiStillSrc(pose)} />
+
+  const { props: motionImgProps } = getImageProps({ ...imageProps, alt, src: buildLumiMotionSrc(pose) })
   return (
-    <Image
-      unoptimized
-      alt={alt}
-      className={`shrink-0 select-none ${isFloating ? "motion-safe:animate-bob" : ""} ${className}`}
-      draggable={false}
-      height={size}
-      loading={isEager ? "eager" : "lazy"}
-      src={buildLumiStillSrc(pose)}
-      width={size}
-    />
+    <picture className="contents">
+      {/**
+        * 動く版は SVG の中の CSS で動く。img で読んだ SVG の中の prefers-reduced-motion はブラウザやテストの道具によって効かないことがあるので、動きを減らす設定では静止画に替えて確かに止める。
+        * source は display: none ではないので、picture が contents だと親の flex の子になって gap を 1 つ増やす。hidden で外す
+        */}
+      <source className="hidden" media={REDUCED_MOTION_MEDIA} srcSet={buildLumiStillSrc(pose)} />
+      <img {...motionImgProps} alt={alt} />
+    </picture>
   )
 }
 
