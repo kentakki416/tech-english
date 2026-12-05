@@ -108,7 +108,7 @@ flowchart LR
 - 共有の tsconfig の `lib` は ES2020 なので、`String.prototype.replaceAll`・`Array.prototype.at`・`findLast` を使わない
 - **`scripts/`・`test/`・`vitest.config.ts` も typecheck と lint の対象に入れる。** 既存の package では `scripts/` と `vitest.config.ts` が対象の外に残り、型の誤りを CI で拾えていない（decisions.md の D49 (11)(12)、#182）。新しい package は最初から入れる。`vitest.config.ts` が型か lint で通らない理由があれば、`@repo/content-extractor` と同じく eslint の `ignores` に入れて PR に理由を書き、D49 (12) の全体の PR に回す
 - **挿絵は package の外（`apps/web/public/grammar/illustrations/`）を読むので、turbo のキャッシュの inputs に入らない。** 挿絵のファイルだけを差し替えると、手元の `turbo run build` がキャッシュを返して大きさの検査（G7）を飛ばす。CI の「Build shared packages」は turbo を通さない `pnpm --filter "./packages/**" build` なので毎回検査が走る。M3 の教材には挿絵が無いのでこの step では `turbo.json` を変えず、挿絵を入れる最初の教材の PR で `@repo/grammar-content#build` と `#test` の `inputs` に `$TURBO_ROOT$/apps/web/public/grammar/illustrations/**` を足す（`@repo/data-warehouse#test` と同じ形）。api の Docker の build（`turbo prune api` の出力に `apps/web` が入らない）で挿絵が読めず `illustration_missing` になる件は、この step では変えず、M3-9 の着手前に決める（[step9](./step9-api-grammar-content.md) の設計方針）
-- **挿絵を探す web の public のパス（`WEB_PUBLIC_DIR`）は `read-content-files.ts` の 1 か所に置き、`scripts/build-catalog.ts` と `content.test.ts` が使う。** `readIllustrationSizes` は挿絵のディレクトリが無いと空の Map を返すので、package を置き直してパスがずれても検査が黙って空振りする。`content.test.ts` でそのディレクトリがあることを確かめる
+- **挿絵を探す web の public のパス（`WEB_PUBLIC_DIR`）は `read-content-files.ts` の 1 か所に置き、`scripts/build-catalog.ts` と `content.test.ts` が使う。** `readIllustrationSizes` は挿絵のディレクトリが無いと空の Map を返すので、package を置き直してパスがずれると、挿絵を書いた教材がファイルがあるのに `illustration_missing` で落ちる。`content.test.ts` でそのディレクトリがあることを確かめる
 
 ## validate.py の決まりとの対応
 
@@ -145,6 +145,8 @@ flowchart LR
 | （足した）挿絵のファイルがある・150KB 以下 | 横断の検査 | `illustration_missing`・`illustration_too_large` |
 | （足した）図の id の重複 | `sectionFrontmatterSchema` の `superRefine` | `duplicate_key` |
 | （足した）章末テストの設問に `hint_ja` を書かない（未決 8。章末テストは力を測るので付けない） | `testExerciseSchema`（節の設問の 3 形式から `hint_ja` を外したスキーマ） | `schema_invalid` |
+
+**エラーの場所の行はファイルの行にする**（エディタの行番号と合わせ、教材を直す人が frontmatter の行数を足さずに済むように）。本文の記法のエラー（`unsupported_syntax`・`highlight_in_body`・`reference_not_found`）は `{where}:{ファイルの行}行`、YAML のエラーは `{where}:{ファイルの行}行`。`splitSectionSource` が本文の 1 行目のファイルの行（`bodyFirstLine` = frontmatter の行数 + 3）を返し、`convertMarkdownToBlocks` は `firstLine` を受けて remark の行に足す。validate.py は本文の中の行（`本文{i}行`）を出していたが、ファイルの行の方が探しやすいので変える。`reference_unused` は frontmatter の側の誤りなので、行を付けずファイルだけ
 
 ## 対応内容
 
@@ -1150,7 +1152,7 @@ export const convertMarkdownToBlocks = ({
 
 - `remarkParse` の後の `unified().parse` は remark-gfm・remark-directive の構文の拡張（micromark の拡張）を `parse` でも効かせる（`use` した plugin が `data` に拡張を足すため）。`run` は要らない
 - `textDirective`（`:name`）・`html`・`image`・`thematicBreak`・`footnoteReference`・`delete`（`~~`）・`break` はどれも `default` でエラーになる
-- **remark が見出しやディレクティブと読まない書き損じを、行で止める**（validate.py の「`#` で始まる行」「`:` で始まる行」の検査）。remark は `##形`・全角の空白の `##　形`・全角の `＃＃　形`・`####### x`・`{` の前に空白のある `:::note {tone="tip"}`・`::example {#id}`・`: 説明` を段落の文字にするので、木だけを見ると通ってしまう。木から、見出し・`leafDirective`・`containerDirective` の始まりの行と `code` の行、行の先頭から始まる `textDirective`（`:abc`。`convertPhrasing` が止める）の行を集め、それ以外の本文の行で、先頭の空白を除いて `#`・`＃` で始まる行と、`:::`（note を閉じる行）以外の `:` で始まる行を `unsupported_syntax`（`{where}:本文{行}行`）にする。remark が見出し・ディレクティブと読んだ行は木の側で検査するので、同じ行を 2 回エラーにしない。正しい形の `## 見出し`・`::example{#id}` はかならず見出し・ディレクティブとして読まれるので、行の側に残る正しい行は `:::` だけ
+- **remark が見出しやディレクティブと読まない書き損じを、行で止める**（validate.py の「`#` で始まる行」「`:` で始まる行」の検査）。remark は `##形`・全角の空白の `##　形`・全角の `＃＃　形`・`####### x`・`{` の前に空白のある `:::note {tone="tip"}`・`::example {#id}`・`: 説明` を段落の文字にするので、木だけを見ると通ってしまう。木から、見出し・`leafDirective`・`containerDirective` の始まりの行と `code` の行、行の先頭から始まる `textDirective`（`:abc`。`convertPhrasing` が止める）の行を集め、それ以外の本文の行で、先頭の空白を除いて `#`・`＃` で始まる行と、`:::`（note を閉じる行）以外の `:` で始まる行を `unsupported_syntax`（`{where}:{行}行`）にする。remark が見出し・ディレクティブと読んだ行は木の側で検査するので、同じ行を 2 回エラーにしない。正しい形の `## 見出し`・`::example{#id}` はかならず見出し・ディレクティブとして読まれるので、行の側に残る正しい行は `:::` だけ
 - **見出しの文字が空か空白で始まる（`##` だけの行・`## 　形`）ものもエラーにする**。remark はこれらを見出しとして読む（`##` は文字の無い見出し、`## 　形` は全角の空白で始まる見出し）。validate.py の `^#{2,3} \S` と同じく止める。`##  形`（半角の空白 2 つ）は remark が「形」の見出しにし、表示も変わらないので通す
 - **下線の見出し（`段落\n---`・`段落\n===`）もエラーにする**。remark は空行の無い `段落` の次の `---`（`-` だけの行も）を、段落をまるごと `##` の見出しにする下線の見出しと読むので、区切り線の書き損じで本文の構造が黙って変わる。下線の見出しは 2 行以上、`##` の見出しは 1 行なので、見出しの始まりと終わりの行が違えば `unsupported_syntax` にする
 - `ConvertContext` の上の `/** */` に「変換の間に見つけたエラーと、使った例文・図の ID を集める（関数の戻り値に出さないため）」を書く
@@ -1198,7 +1200,7 @@ const ILLUSTRATION_MAX_BYTES = 150 * 1024
 
 | 関数 | 中身 |
 | --- | --- |
-| `parseYaml(text, where, issues)` | `parseDocument` でエラーがあれば `yaml_invalid` を積んで `null`、無ければ `{ value: toJS() }`。`parseWithSchema` は `null` を受けたらスキーマを通さずに `null` を返す（YAML が壊れたときに `yaml_invalid` と `schema_invalid` を重ねて出さない） |
+| `parseYaml(text, where, issues, firstLine)` | `parseDocument` でエラーがあれば `yaml_invalid` を積んで `null`（場所はファイルの行。節の frontmatter は先頭の `---` の分の 1 を足す。`firstLine` は YAML の 1 行目がファイルの何行目か）、無ければ `{ value: toJS() }`。`parseWithSchema` は `null` を受けたらスキーマを通さずに `null` を返す（YAML が壊れたときに `yaml_invalid` と `schema_invalid` を重ねて出さない） |
 | `parseWithSchema(schema, value, where, issues)` | `safeParse`。失敗なら `convertZodIssues` で積んで `null` |
 | `convertZodIssues(error, where)` | Zod の issue ごとに、`code === "custom"` で `params.code` があればそのコード、無ければ `schema_invalid`。`where` に path の最初の配列の要素の `key` / `id` があれば `#key` を付ける（`passive-voice/01-basics.md#error-thrown`）。文言は `${path.join(".")}: ${message}` |
 | `convertExample(input)` | `ExampleInput` → `GrammarCatalogExample`（`code`・`context_ja` は無ければ null、`enSegments` は `splitHighlightedText`） |
