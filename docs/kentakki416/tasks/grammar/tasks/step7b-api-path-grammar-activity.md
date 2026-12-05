@@ -59,7 +59,7 @@ M3-7a で、`GET /api/path` は教材のカタログから文法の章のユニ�
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
 | M3-7a（step7a） | `listLearningPathUnits`・`resolveLearningPathProgress({ completions, units })`、マスの `sectionKey`・`chapterKey` | 前提 |
-| M3-2（step2） | `grammar_activities`・`grammar_section_progress` テーブル、`learning_path_completions` テーブルの `grammar_activity_id` カラムと一意の索引、`GrammarProgressRepository`（`findProgressList`）、`LearningPathCompletion.grammarActivityId`、`LearningActivity` の `grammar_section_completion`、`findGrammarActivityFacts`（`activityId`・`createdAt`）、`completeGrammarSection` | 前提。**`insertActivity` が `created_at` カラムにアプリの now（`deps.now`）を入れること**（埋めたマスの `completed_at` と同じ時刻で引くため。M3-2 の設計書で決める） |
+| M3-2（step2） | `grammar_activities`・`grammar_section_progress` テーブル、`learning_path_completions` テーブルの `grammar_activity_id` カラムと一意の索引、`GrammarProgressRepository`（`findProgressList`）、`LearningPathCompletion.grammarActivityId`、`LearningActivity` の `grammar_section_completion`、`findGrammarActivityFacts`（`activityId`・`createdAt`）、`completeGrammarSection` | 前提 |
 | M3-10（step10） | `LearningActivity` の `grammar_test_submission`、章末テストの活動（`kind = 'test'`・`section_key` が `{章のキー}.test`）、`grammar_section_progress` テーブルの `{章のキー}.test` の行、採点のサービスと Controller | 前提 |
 | M2-2r（learning-path の step2r） | `getLearningActivityRewards`（`path.completedTiles` は空）、`findUnitCompletedByTile`。`recordLearningActivity` は呼び出しごと消えている（D79 (1)） | 前提。文法の活動のときだけ、パスの処理と報酬のマスを足す |
 | M2-9（救済） | 読解・単語帳・文法の 3 つのトランザクションに共通の救済の処理（D79 (3)） | 関係しない。節の完了・章末テストの採点のトランザクションで、`recordGrammarPathActivity` と救済の処理を並べて呼ぶ（どちらが先に入ってもよい） |
@@ -185,9 +185,9 @@ sequenceDiagram
 2. `recordGrammarPathActivity` は、ユニット（`listLearningPathUnits`）・埋まったマス（`findCompletions`、tx）・先に終えた節と章末テストのキー（`findProgressList` の `completed_at` が NULL でない行、tx）を読む（活動の行は引数で受け取るので読み直さない）
 3. 活動の行から、パスの事実を作る（`complete` → `{ kind: "grammar_section_completion", sectionKey }`、`test` → `{ chapterKey, kind: "grammar_test_submission" }`。章のキーは `{章のキー}.test` を `splitGrammarSectionKey` で分ける）
 4. 現在地を求め、`shouldCompleteTile` で活動の節・章のマスなら、`grammar_activity_id` に活動の ID を入れて埋める。違えば `shouldAutoCompleteGrammarTile` で先に終えていたマスなら、`grammar_activity_id` を NULL にして埋める。どちらでもなければ止める
-5. 4 を、現在地が無くなるか、マスの数に達するまで繰り返す。埋めたマスはどれも `completed_at` = `deps.now`。`insertCompletions` が行を返さなければ（同じマスを別の活動が同時に埋めた）止める
+5. 4 を、現在地が無くなるか、マスの数に達するまで繰り返す。埋めたマスはどれも `completed_at` = 活動の `created_at`。`insertCompletions` が行を返さなければ（同じマスを別の活動が同時に埋めた）止める
 6. 埋めたマスを埋めた順に返す（M2-8 がパスのイベントを作るのに使う）
-7. 報酬は `getGrammarPathActivityRewards` が、`getLearningActivityRewards`（XP・連続日数）に、埋めたマスとユニットの完了の XP を足して返す。埋めたマスは、`grammar_activity_id` がその活動のマスと、同じ `completed_at`（活動のマスが無ければ活動の `created_at`）で `grammar_activity_id` が NULL のマスを、ユニットとマスの順に並べる
+7. 報酬は `getGrammarPathActivityRewards` が、`getLearningActivityRewards`（XP・連続日数）に、埋めたマスとユニットの完了の XP を足して返す。埋めたマスは、`grammar_activity_id` がその活動のマスと、`completed_at` が活動の `created_at` で `grammar_activity_id` が NULL のマスを、ユニットとマスの順に並べる
 8. 確認問題の答え（`answerGrammarExercise`）・読解の提出・単語帳の答えは `recordGrammarPathActivity` を呼ばず、マスを埋めない
 
 ## マスを埋める規則
@@ -224,7 +224,7 @@ flowchart TD
 - **確認問題の答えではボードを動かさない**（D70・D69 (4)）。答えのたびにマスが埋まると、節を読み終える前にルミが跳び、完了の区画の「マスを進めました」と食い違う。読解と単語も今のまま動かさない
 - **文法の活動のときだけパスの処理を通す**。`getLearningActivityRewards` は全部の活動の共通の処理のまま（読解・単語・確認問題の答えの配線に `learningPathRepository`・`grammarContentRepository`・`grammarProgressRepository` を渡さない。M2-2r で外した依存を戻さない）。節の完了と章末テストの採点だけが `recordGrammarPathActivity` と、`getLearningActivityRewards` にパスを足した `getGrammarPathActivityRewards` を呼ぶ（D79 (2)）。repo の型が活動の種類で分かれ、型の上で読解の提出がパスを読むことが無い。learning-path の README の「学習を 1 つ終えたときの処理」の表のとおり
 - **書く処理は活動と同じトランザクションに入れる**（M2-2 のまま）。パスの完了は活動のときにしか記録しないので、節の完了だけ成功してマスの記録が落ちると、そのマスは次の文法の活動まで埋まらない。失敗は throw してトランザクションごと巻き戻す
-- **報酬は保存せず記録から求める**（M2-2 のまま）。同じ `client_activity_id` の再送（M3-2 は 2 回目に記録を書かない）や、完了の画面の開き直しでも同じ報酬になる。続けて埋めたマスは、活動のマスと同じ `completed_at`（活動のマスが無ければ活動の `created_at`）で引くので、M3-2 の `insertActivity` が `created_at` カラムにアプリの now を入れることを前提にする
+- **報酬は保存せず記録から求める**（M2-2 のまま）。同じ `client_activity_id` の再送（M3-2 は 2 回目に記録を書かない）や、完了の画面の開き直しでも同じ報酬になる。埋めたマスの `completed_at` を活動の `created_at` にし、続けて埋めたマスをその時刻で引く（活動のマスまで届かなかったときも引ける。呼び出し側が同じ now を 2 か所に渡す約束に頼らない）
 - **先に終えたかは `grammar_section_progress` テーブルの `completed_at` カラムで決める**（章末テストは `{章のキー}.test` の行。M3-10 が初めての採点で入れる）。活動の行（`grammar_activities` テーブル）を数えない（完了の判定と同じ所を見る）
 - **過去の活動でマスを埋めない**（要件の「判断の記録」#14）。この step の前の節の完了は活動としては数えず、先に終えた節として、現在地に来た後の文法の活動で埋まる
 - **章末テストは全部に答えて採点すれば埋まる**（正誤は問わない。grammar の README の未決 6）。不合格で止めると Free の人のパスが止まる
@@ -285,7 +285,6 @@ type GrammarPathRecordRepo = {
  * tx は節の完了・章末テストの採点を保存したトランザクション
  */
 type GrammarPathRecordDeps = {
-  now: Date
   tx: TransactionContext
   userId: number
 }
@@ -328,7 +327,7 @@ export const recordGrammarPathActivity = async (
     const isActivityTile = shouldCompleteTile({ activity: facts, tile })
     if (!isActivityTile && !shouldAutoCompleteGrammarTile({ completedGrammarKeys, tile })) break
     const [completed] = await repo.learningPathRepository.insertCompletions(
-      [{ completedAt: deps.now, grammarActivityId: isActivityTile ? activity.id : null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId }],
+      [{ completedAt: activity.createdAt, grammarActivityId: isActivityTile ? activity.id : null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId }],
       deps.tx,
     )
     /**
@@ -340,11 +339,11 @@ export const recordGrammarPathActivity = async (
   return filled
 }
 
-const isCompletedTogether = (completion: LearningPathCompletion, completedAt: Date): boolean =>
+const isAutoCompletedAt = (completion: LearningPathCompletion, completedAt: Date): boolean =>
   completion.grammarActivityId === null && completion.completedAt.getTime() === completedAt.getTime()
 
 /**
- * この活動で埋めたマス（活動の ID を持つマスと、同じ completed_at に活動なしで埋めたマス）を、ユニットとマスの順に返す。今のユニットに無いキーのマスは返さない
+ * この活動で埋めたマス（活動の ID を持つマスと、活動の created_at に活動なしで埋めたマス）を、ユニットとマスの順に返す。今のユニットに無いキーのマスは返さない
  */
 const findGrammarPathCompletedTiles = async (
   userId: number,
@@ -357,11 +356,9 @@ const findGrammarPathCompletedTiles = async (
     repo.learningPathRepository.findCompletions(userId, PRIMARY_READ),
   ])
   if (!facts) return []
-  const activityCompletion = completions.find((completion) => completion.grammarActivityId === facts.activityId)
-  const completedAt = activityCompletion?.completedAt ?? facts.createdAt
   const completedKeys = new Set(
     completions
-      .filter((completion) => completion === activityCompletion || isCompletedTogether(completion, completedAt))
+      .filter((completion) => completion.grammarActivityId === facts.activityId || isAutoCompletedAt(completion, facts.createdAt))
       .map((completion) => completion.tileKey),
   )
 
@@ -403,7 +400,7 @@ export const getGrammarPathActivityRewards = async (
 `completeGrammarSection` のトランザクションの最後（`markCompleted` の後）に次を足す（M3-10 の採点も同じ形で `kind: "grammar_test_submission"`）。
 
 ```ts
-    await recordGrammarPathActivity(activity, repo, { now: deps.now, tx, userId })
+    await recordGrammarPathActivity(activity, repo, { tx, userId })
 ```
 
 `activity` は `insertActivity` の戻り値（章末テストの採点は `convertActivityToTestSubmission` に渡す前の行）。`completeGrammarSection` の repo の型を `GrammarSectionCompleteRepo = GrammarProgressRepo & { learningPathRepository: LearningPathRepository }` にし、`GrammarTestSubmitRepo` に `learningPathRepository` を足す。`GrammarProgressRepo` そのものには足さない（`answerGrammarExercise` も同じ型を受けるので、足すと `answer.ts` に `LearningPathRepository` が要る）。`answerGrammarExercise` は `recordGrammarPathActivity` を呼ばない（マスを埋めない）。
@@ -522,6 +519,7 @@ describe("recordGrammarPathActivity", () => {
 | 先に終えたマスを続けて埋める | `shouldAutoCompleteGrammarTile` を常に false にする | 「棚で `alpha.two` を先に…」「現在地の `alpha.one` を先に…」と controller の 2 マス |
 | 活動の前にも続けて埋める | ループを「活動のマスを埋めた後だけ続ける」にする | 「現在地の `alpha.one` を先に終えていて…」 |
 | 同じ完了で 2 回埋めない（E4） | 再送の分岐（`existing`）でも `recordGrammarPathActivity` を呼ぶ | `completeGrammarSection.test.ts` の再送（`insertCompletions` を呼ばない）。再送は `recordGrammarPathActivity` に届かないので、`complete.test.ts` の 2 回送るは現在地が進んでいて落ちない |
+| 続けて埋めたマスを活動の時刻で引く | `recordGrammarPathActivity` で埋める時刻を `new Date()` にする | `recordGrammarPathActivity.test.ts`、`test-submit.test.ts` の「マスを持たずに終えていた節は、まだ現在地でない章末テストの採点で続けて埋まり…」 |
 | 一意の索引にぶつかった行は入れない | `insertCompletions` の `onConflictDoNothing()` を外す | `test/repository/learning-path-repository.test.ts` の同じマス・同じ `grammar_activity_id` |
 | ユニットの完了の XP | `getGrammarPathActivityRewards` の `unitCompletionXps` を空にする | 報酬のテストと章末テストの Controller のテストの `unit_completed` |
 | 確認問題の答えでは埋めない | `answerGrammarExercise` の呼び出しを `recordGrammarPathActivity` にし、答えを事実にする | `complete.test.ts` の「答えるだけ」 |
