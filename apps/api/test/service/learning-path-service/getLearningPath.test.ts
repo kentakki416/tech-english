@@ -27,7 +27,7 @@ describe("getLearningPath", () => {
       expect(repo.learningPathRepository.findCompletions).toHaveBeenCalledWith(USER_ID, { fromPrimary: true })
     })
 
-    it("今のユニットにあるキーの演出待ちの行だけを、埋まった順に演出待ちにする", async () => {
+    it("演出済みの行を除いた演出待ちを埋まった順に返し、全部のマスが埋まれば全部完了にする", async () => {
       const repo = setup()
       repo.learningPathRepository.findCompletions.mockResolvedValue([
         buildPathCompletion({ id: 1, completedAt: new Date("2026-12-04T01:00:00.000Z"), tileKey: "alpha.one" }),

@@ -37,7 +37,7 @@ const convertChapterToUnit = (chapter: GrammarCatalogChapter): PathUnitDefinitio
  * 章を本の順に並べ、number が第 1 章から続くあいだだけユニットにする。途中の章が見えなければ、その後ろは見えても出さない
  * （後からその章を公開したときに、先の章を進めていた人の現在地より前への差し込みにならないため）
  */
-export const buildLearningPathUnits = (catalog: GrammarCatalog): PathUnitDefinition[] => {
+const buildLearningPathUnits = (catalog: GrammarCatalog): PathUnitDefinition[] => {
   const chapters = catalog.parts.flatMap((part) => part.chapters)
   const firstGapIndex = chapters.findIndex((chapter, index) => chapter.number !== index + 1)
   return chapters.slice(0, firstGapIndex === -1 ? chapters.length : firstGapIndex).map(convertChapterToUnit)
@@ -56,3 +56,5 @@ export const resolveLearningPathProgress = ({
 
 export const isDefinedPathTileKey = (units: readonly PathUnitDefinition[], tileKey: string): boolean =>
   units.some((unit) => unit.tiles.some((tile) => tile.key === tileKey))
+
+export const forTesting = { buildLearningPathUnits }

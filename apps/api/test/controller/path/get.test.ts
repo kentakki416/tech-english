@@ -20,7 +20,7 @@ import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 /**
- * fixture のカタログを、本番と同じく下書きを出さずに読む（第 1 章 alpha だけが見える）
+ * 渡したカタログ（既定は fixture）を、本番と同じく下書きを出さずに読む
  */
 const createPathController = (catalog = buildGrammarCatalogFixture()) =>
   new PathGetController(new PackageGrammarContentRepository({ catalog, includeDrafts: false }), new DrizzleLearningPathRepository(testDb))
@@ -160,7 +160,7 @@ describe("GET /api/path", () => {
       const res = await request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toMatchObject({ current_tile_key: "alpha.one", pending_celebration_tile_keys: [] })
+      expect(res.body).toEqual({ current_tile_key: "alpha.one", is_completed: false, pending_celebration_tile_keys: [], units: [buildAlphaUnit()] })
       expect(await testDb.$count(learningPathCompletions, eq(learningPathCompletions.userId, user.id))).toBe(0)
     })
   })
