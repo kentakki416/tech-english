@@ -10,6 +10,7 @@ import { SolvingScreen } from "@/components/features/attempt/SolvingScreen"
 import { AppShell } from "@/components/features/navigation/AppShell"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { ApiClientError } from "@/libs/api-client"
+import { resolveLoadedPageTitle } from "@/libs/page-title"
 import { redirectIfSessionRejected } from "@/libs/session"
 
 import { submitAttemptAction } from "./actions"
@@ -34,8 +35,12 @@ const loadAttempt = cache(async (rawId: string): Promise<GetAttemptResponse | nu
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const attempt = await loadAttempt((await params).id).catch(() => null)
-  return { title: attempt ? attempt.passage.title : "挑戦が見つかりません" }
+  return {
+    title: await resolveLoadedPageTitle(loadAttempt((await params).id), {
+      buildTitle: (attempt) => attempt.passage.title,
+      notFoundTitle: "挑戦が見つかりません",
+    }),
+  }
 }
 
 export default async function AttemptPage({ params }: Props) {

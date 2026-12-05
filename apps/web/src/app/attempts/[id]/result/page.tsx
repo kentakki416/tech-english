@@ -9,6 +9,7 @@ import { ResultScreen } from "@/components/features/attempt/ResultScreen"
 import { buildExpiredResultRedirectHref } from "@/features/attempt/attempt-retry"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { ApiClientError } from "@/libs/api-client"
+import { resolveLoadedPageTitle } from "@/libs/page-title"
 import { redirectIfSessionRejected } from "@/libs/session"
 
 type Props = {
@@ -31,8 +32,12 @@ const loadAttempt = cache(async (rawId: string): Promise<GetAttemptResponse | nu
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const attempt = await loadAttempt((await params).id).catch(() => null)
-  return { title: attempt ? `結果：${attempt.passage.title}` : "挑戦が見つかりません" }
+  return {
+    title: await resolveLoadedPageTitle(loadAttempt((await params).id), {
+      buildTitle: (attempt) => `結果：${attempt.passage.title}`,
+      notFoundTitle: "挑戦が見つかりません",
+    }),
+  }
 }
 
 export default async function AttemptResultPage({ params }: Props) {

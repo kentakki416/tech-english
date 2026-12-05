@@ -32,6 +32,7 @@
     "@repo/domain": "workspace:^",
     "@repo/errors": "workspace:^",
     "@repo/events": "workspace:^",
+    "@repo/grammar-content": "workspace:^",
     "@repo/logger": "workspace:^",
     "@repo/queue": "workspace:^",
     "@repo/redis": "workspace:^",
