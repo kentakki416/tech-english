@@ -1,4 +1,4 @@
-import { LOAD_ERROR_TITLE, resolveLoadedPageTitle } from "@/libs/page-title"
+import { resolveLoadedPageTitle } from "@/libs/page-title"
 
 const titles = {
   notFoundTitle: "問題が見つかりません",
@@ -17,8 +17,8 @@ describe("resolveLoadedPageTitle", () => {
       await expect(resolveLoadedPageTitle(Promise.resolve(null), titles)).resolves.toBe("問題が見つかりません")
     })
 
-    it("取得に失敗したときは、見つからない題名ではなくエラーの画面の見出しと同じ題名にする", async () => {
-      await expect(resolveLoadedPageTitle(Promise.reject(new TypeError("fetch failed")), titles)).resolves.toBe(LOAD_ERROR_TITLE)
+    it("取得に失敗したときは、見つからない題名ではなく読み込めなかった題名にする", async () => {
+      await expect(resolveLoadedPageTitle(Promise.reject(new TypeError("fetch failed")), titles)).resolves.toBe("ページを読み込めませんでした")
     })
   })
 })
