@@ -1,6 +1,6 @@
 # step4: 節の解説の画面（M3-4）
 
-> **着手の前に決めること（#190 の相互レビュー、`relaunch/decisions.md` の D78 (2)）**：この画面に `loading.tsx` を置くと、Next.js は骨組みを先に流すので、無い章・節の URL の `notFound()` が HTTP の 404 ではなく「200 + `noindex` の meta」になる（ログインの後の画面〈M1-9〉では受け入れた）。`/grammar` 以下はログインしなくても開く公開のページで、検索の結果に出るかに効く。推奨：公開の中身（目次・章・節・章末テストの問題）は教材のカタログから `generateStaticParams` で作り、`dynamicParams = false` にして、無い章・節は描く前に 404 にする（中身は 1 時間のキャッシュで、章と節の数が決まっているため）。ログインした人の進み・最高点だけを、ページの中の `Suspense` で別に読み、その部分にだけ骨組みを出す（`loading.tsx` はページ全体に置かない）。404 ではなく「200 + `noindex`」で足りるとするなら、そう決めた理由をこの設計書に書く。決めるのはこの step を書き直す人（M3-3 の作者）とディレクタ。下書きの章を出し分ける（M3-9）ので、`generateStaticParams` の章の一覧は本番では公開した章だけになることも確かめる
+> **決めたこと（D78 (2)、M3-4 の PR で実装）**：`loading.tsx` はページ全体に置かない。無い節の 404 は目次（`GET /api/grammar`、データキャッシュ）だけで決め、`Suspense` の外で `notFound()` にするので、HTTP の status は 404 になる（dev と本番のビルドで `curl` で確かめた）。見出し・目次・確認問題の数・前後の節も目次の項目（`summary`・`kind`・`minutes`・`exercise_count`）から描き、本文のブロック（`GET /api/grammar/sections/:sectionKey`）だけを `Suspense` の中で取り、そこにだけ骨組み（`GrammarSectionBodySkeleton`）を出す。`generateStaticParams` と `dynamicParams = false` は採らなかった：web は `@repo/api-schema` のほかの package（教材のカタログ）を読めない（frontend-boundary の lint）ので、目次を `next build` の中で api から取ることになり、api に届かない build（CI・Docker）が落ちる（README の SEO の行の `sitemap.ts` を `force-dynamic` にする理由と同じ）。目次と本文の取得の間に節が消えたとき（api の 404）だけは `Suspense` の中の `notFound()` になり「200 + `noindex`」になるが、教材の更新は 1 時間に 1 回しか反映されないので許す。step3・step6 も同じ形（目次で 404 を決めてから `Suspense`）にできる
 
 `/grammar/{章のキー}/{節の名前}` に、文法の節を「左の目次 + 紙の頁の本文 + 末尾の確認問題の枠 + 前後の節」で描く。本文は api（M3-9）が返すブロックの JSON を web の部品で描き（`dangerouslySetInnerHTML` を使わない）、例文は出どころの札・場面・学ぶ部分の蛍光ペン・和訳のカードに、構文図は役割の札を並べた HTML にする。仕様は README の [解説書の構造](../README.md#解説書の構造)・[必要な画面の「節のページ」](../README.md#節のページ)、設計は [中身の API とキャッシュ](../README.md#中身の-api-とキャッシュレート制限と-seo)・[web の作り](../README.md#web-の作り)。見た目の値は [screens.md の「文法の解説書」](../../../relaunch/design/screens.md#文法の解説書) と [design-system.md](../../../relaunch/design/design-system.md) が正本。
 
@@ -58,10 +58,12 @@
 | `apps/web/src/components/features/grammar/GrammarKindIcon.tsx`（新規） | 読む節（本）・解く節（鉛筆）のアイコン |
 | `apps/web/src/components/features/navigation/nav-items.ts` | `isCompactNavPath` を足す |
 | `apps/web/src/components/features/navigation/AppShellFrame.tsx`（新規） | 今のパスでナビを畳むかを `data-nav-compact` に出す（Client） |
-| `apps/web/src/components/features/navigation/AppShell.tsx`・`NavLinks.tsx`・`NavStatus.tsx`・`components/ui/Wordmark.tsx` | 1024px 以上の切り替えのクラスに「畳むときは 640〜1023px と同じ」の variant を足す |
-| `apps/web/src/app/globals.css` | 構文図の役割の色（`role-*`）のトークン |
+| `apps/web/src/components/features/navigation/AppShell.tsx`・`NavLinks.tsx`・`NavStatus.tsx`・`AvatarMenu.tsx`・`components/ui/Wordmark.tsx` | サイドバーを文字つきに広げるクラスを `lg:` から `nav-wide:`（`globals.css` の `@custom-variant`。1024px 以上で、`data-nav-compact="true"` の枠の中でないとき）にする。`Wordmark` の `isTextHiddenBelowLg` は `isTextHiddenInIconNav` にする。`AppShell` の上の `scroll-margin` に `--top-sticky-bar-h`（既定 0）を足す |
+| `apps/web/src/app/globals.css` | 構文図の役割の色（`role-*`）のトークンと、`nav-wide` の variant |
 | `apps/web/src/app/(with-nav)/grammar/[chapterKey]/[sectionName]/page.tsx`（新規） | 取得と配置、`generateMetadata`（タイトルだけ） |
-| `apps/web/src/app/(with-nav)/grammar/[chapterKey]/[sectionName]/loading.tsx`（新規） | 目次と紙の頁の骨組み |
+| `apps/web/src/components/features/grammar/GrammarSectionBody.tsx`・`GrammarSectionBodySkeleton.tsx`（新規） | 本文のブロックの取得（`Suspense` の中）と、その骨組み。`loading.tsx` は置かない（冒頭の「決めたこと」） |
+| `apps/web/src/components/features/grammar/GrammarTable.tsx`・`GrammarList.tsx`（新規）・`features/grammar/grammar-table.ts`（新規） | 表（見出しの行の左上が空なら左の列を `th scope="row"` にする。`hasRowHeaderColumn`）と箇条書き（本文と囲みで共有） |
+| `apps/web/src/components/ui/Skeleton.tsx` | 紙の頁の上の骨組みの色（`isOnPaper`） |
 | `apps/web/test/features/grammar/grammar-toc.test.ts`・`grammar-labels.test.ts`・`grammar-example.test.ts`・`grammar-translation.test.ts`（新規） | 純関数のテスト |
 | `apps/web/test/features/grammar/catalog-fixture.ts`（新規） | テストの目次と節のデータ |
 | `apps/web/test/components/features/grammar/SentenceDiagram.test.tsx`（新規） | 札の文字と読み上げ |
@@ -1146,10 +1148,23 @@ export function GrammarExerciseSlot({ exerciseCount }: { exerciseCount: number }
 - パンくずはこの step では文字だけ。step3 が `/grammar`・`/grammar/{章}` へのリンクにする
 - `GrammarKindIcon` は `kind` を受けて本（`read`）と鉛筆（`practice`）の線画の SVG（`aria-hidden`、16px、`currentColor`）。線画は仮で、デザイナの絵に差し替えられるよう `NavIcon` と同じ作り（`Record<…, string>` のパス）にする
 
-### `apps/web/src/app/(with-nav)/grammar/[chapterKey]/[sectionName]/loading.tsx`（新規）
+### 実装で設計から変えたこと（M3-4 の PR）
 
-- 1024px 以上は左に 240px の `surface` の目次の骨組み（行 5 本）、頁は同じ最大 720px の紙のカードに、見出し・段落 6 行・例文のカードの形の骨組み
-- 骨組みの高さと幅を本物に合わせ、読み込み後にずれない（C10）。M1-9 の骨組みの部品（`Skeleton` など）があればそれを使う
+上のコード例と食い違うところは、ここに書いたものを正とする。
+
+- **`loading.tsx` は置かない**（冒頭の「決めたこと」）。`page.tsx` の `loadSectionPage` は目次だけを取り、節が無ければ `null`。本文は `GrammarSectionBody`（async の Server Component）が `Suspense` の中で取り、api の 404 は `notFound()`
+- **見出し（`GrammarSectionHeader`）は目次の節の項目（`GrammarSectionSummary`）を受ける**。確認問題の数も `exercise_count` から出す
+- **和訳の切り替えは紙の上の小さなボタン**（`text-ink-muted`・`border-paper-edge`・フォーカスの輪は `outline-ink`）。`Button` の `ghost` は暗い地の色で、紙の上では文字が読めない（`fg-muted` が紙の上で約 1.7:1）。文字が「和訳を隠す」「和訳を出す」と押した後の動きに変わるので、`aria-pressed` は付けない（文字と押した状態の 2 つで伝えると読み上げが食い違う）
+- **例文の英文と和訳の、バッククォートで囲んだ部分はインラインコードにする**（`GrammarInlineText`。`passage-text.ts` の `splitInlineCode` を使う）。見本の章の例文（1-1 の `legacy-deprecated`）と和訳にある。コードの箱の中は書かれたとおりに出す
+- **コードの箱の中の印は `bg-primary` に `text-on-primary`**（11.5:1）。紙の蛍光ペンだと `fg` の文字が読めない
+- **目次の行は、番号の右に名前、その下に種類のアイコンと文字（「読む」「解く」）と分を並べる**。240px で名前の幅を取りつつ、種類を見える文字でも出せる（C6）
+- **前後の節はカードの形のリンク**（「← 前へ」「次へ →」の小さな文字と節の番号・名前）。名前が 2 行に折り返すので `ButtonLink` を使わない。640px 未満は縦に並べる
+- **目次の引き出しの上に「目次」の見出しと閉じるボタン**。中身で dialog の高さを埋め、幕を押したとき（target が dialog 自身）だけ閉じる
+- **1024px 未満は「目次」ボタンの区画（44px）が上に張り付くので、`--top-sticky-bar-h` を 44px にし、Tab で移った要素がその裏に隠れないようにする**（640px 未満は `AppShell` の `scroll-margin` の計算に足し、640〜1023px はページの中で `scroll-mt-12`）
+- **見出し・節の名前は `word-break: auto-phrase`**（日本語を文節の切れ目で折り返す）
+- **構文図と挿絵の説明（`figcaption`）は `text-ink`**。`ink-muted` は頁の下の方（`paper-deep`）で 4.48:1 と 4.5:1 を切る
+- **挿絵は `next/image` の `unoptimized`**（ルミと同じ。SVG を最適化しない設定のため）
+- `GRAMMAR_CONTENT_REVALIDATE_SECONDS` は export しない（使うのは `grammar-content.api.ts` の中だけ）
 
 ## 動作確認
 
@@ -1234,6 +1249,7 @@ pnpm --filter web build
 ```
 
 - `pnpm --filter web build` の route の一覧に `/grammar/[chapterKey]/[sectionName]` が `ƒ`（動的）で出ることを PR に載せる
+- step6 への申し送り（M3-4 の PR で確かめた）：一時的に `app/grammar/[chapterKey]/test/page.tsx`（ナビなし）を置いて `next build` すると、route の一覧に `/grammar/[chapterKey]/[sectionName]` と `/grammar/[chapterKey]/test` の両方が `ƒ` で出て build が通り、本番のサーバーで `/grammar/passive-voice/test` は静的な `test` のページになった（動的な `[sectionName]` より先に選ばれる）
 - 正解がページに無いことの確認：api と web を起動し、ログインした cookie で `curl -s http://localhost:3000/grammar/passive-voice/basics` を保存し、見本の節の解説（`explanation_ja`）の一文・穴埋めの正解の候補（`gets called`）・`mistake_ja` の一文・`"answer"` が HTML（RSC のペイロードを含む）に 0 件であることを `grep -c` で確かめて PR に載せる
 - キャッシュの確認：`pnpm build && pnpm start` の本番のサーバーで同じ節を 5 回開き、api の request-logger に `GET /api/grammar/sections/passive-voice.basics` が 1 回だけ出ることを確かめる（開発のサーバーはキャッシュの挙動が違うので本番のビルドで見る）
 
@@ -1251,7 +1267,7 @@ pnpm --filter web build
 | 空（存在しない節） | 同上 | `/grammar/passive-voice/unknown`・`/grammar/unknown/basics`・`/grammar/passive-voice/Basics` | 404 の画面。api の request-logger に節の取得が出ない |
 | 下書きを隠す（境界） | api を `GRAMMAR_SHOW_DRAFTS=false` で起動 | `/grammar/passive-voice/basics` | 404（目次にも出ない）。戻すと出る（データキャッシュが残るときは web を再起動） |
 | エラー | api を止める | 節を開く | `error.tsx` の画面（次の行動がある）。キャッシュが残っていれば本文が出る |
-| 読み込み中 | api に開発用の遅延（2 秒） | 節を開く | 骨組みが出て、読み込み後にずれない |
+| 読み込み中 | web を `DEV_API_DELAY_MS=2000` で起動 | 節を開く・前後の節で移る | 目次と見出しが出て、本文の場所に骨組み（`role="status"`）。開発用の遅延は目次の取得にも掛かるので、画面が変わるまで約 2 秒、本文が出るまで約 4 秒（本番は目次がデータキャッシュから出る） |
 
 ### スクリーンショットと比較表
 
