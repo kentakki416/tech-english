@@ -10,6 +10,12 @@ describe("ExpiredDialog", () => {
       expect(screen.getByRole("link", { name: "問題を開く" }).getAttribute("href")).toBe("/passages/119")
       expect(screen.getByRole("link", { name: "問題一覧に戻る" }).getAttribute("href")).toBe("/passages")
     })
+
+    it("開いたときに「問題を開く」にフォーカスを移す（背面は操作できないので、ダイアログの中から始める）", () => {
+      render(<ExpiredDialog passage={{ id: 119, is_published: true }} />)
+
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "問題を開く" }))
+    })
   })
 
   describe("異常系", () => {
@@ -18,6 +24,12 @@ describe("ExpiredDialog", () => {
 
       expect(screen.queryByRole("link", { name: "問題を開く" })).toBeNull()
       expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/passages"])
+    })
+
+    it("公開を終了した問題は、開いたときに「問題一覧に戻る」にフォーカスを移す", () => {
+      render(<ExpiredDialog passage={{ id: 117, is_published: false }} />)
+
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "問題一覧に戻る" }))
     })
   })
 })
