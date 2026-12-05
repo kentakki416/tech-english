@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 
 import { defineClassNames } from "@/libs/class-names"
 
-import { isNavItemActive, NAV_ITEMS } from "./nav-items"
+import { DESIGN_GALLERY_NAV_ITEM, isNavItemActive, NAV_ITEMS } from "./nav-items"
 import { NavIcon } from "./NavIcon"
 
 type NavLinksLayout = "bottom" | "side"
@@ -47,11 +47,12 @@ const LABEL_CLASS: Record<NavLinksLayout, string> = defineClassNames({
 /**
  * 今いる項目はクライアントで決める。レイアウトはページを移っても描き直されないので、サーバーで決めると古い印が残る
  */
-export function NavLinks({ layout }: { layout: NavLinksLayout }) {
+export function NavLinks({ isDesignGalleryShown = false, layout }: { isDesignGalleryShown?: boolean, layout: NavLinksLayout }) {
   const pathname = usePathname()
+  const items = isDesignGalleryShown ? [...NAV_ITEMS, DESIGN_GALLERY_NAV_ITEM] : NAV_ITEMS
   return (
     <ul className={LIST_CLASS[layout]}>
-      {NAV_ITEMS.map(item => {
+      {items.map(item => {
         const isActive = isNavItemActive(pathname, item)
         return (
           <li key={item.key}>
