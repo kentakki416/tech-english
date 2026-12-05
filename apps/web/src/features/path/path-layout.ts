@@ -142,7 +142,7 @@ export const resolveCagePoint = (offset: number): TilePoint => ({
 
 /**
  * 現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置。両方を満たせないときはカードを優先する。
- * もう見えていれば動かさない（null）
+ * マスとカードがもう画面に入っていても 40% まで送る。今の位置がもうその位置か、それより下なら動かさない（null）
  */
 export const calculateScrollTarget = ({
   bottomInset,
