@@ -20,6 +20,14 @@
  * 差し色は黄緑（ホタルの光）で、進捗と主ボタンだけに使う。正誤・選択中は別の色にする。
  */
 @theme {
+  /**
+   * Tailwind の既定のパレットを消し、トークンに無い色のクラスを lint（`tailwindcss/no-custom-classname`）で止める。
+   * 白と黒だけは既定と同じ値で残す（ダイアログの幕の黒とボタンのホバーの白に当たるトークンが無いため）
+   */
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+
   --color-canvas: #111221;
   --color-surface: #191a2a;
   --color-raised: #222336;
