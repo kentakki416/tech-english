@@ -47,11 +47,10 @@ const readJson = async <T>(res: Response): Promise<T> =>
   (res.status === 204 ? undefined : await res.json()) as T
 
 /**
- * access token の更新はここでは行わない。更新は描画より前に proxy（src/libs/token-refresh.ts）が行い、ここに届く cookie は更新済み
+ * token は付けない。上限で打ち切り、api の失敗は ApiClientError にする
  */
-const requestApiJson = async <T>(path: string, init: RequestInit): Promise<T> => {
+export const fetchApiJsonWithTimeout = async <T>(path: string, init: RequestInit): Promise<T> => {
   await waitForDevApiDelay(DEV_API_DELAY_MS)
-  const headers = await buildHeaders(init.headers)
   const controller = new AbortController()
   /**
    * AbortSignal.timeout はテストの偽のタイマー（vi.useFakeTimers）で進まないので、setTimeout で中断する
@@ -61,13 +60,19 @@ const requestApiJson = async <T>(path: string, init: RequestInit): Promise<T> =>
     /**
      * signal を渡すと Next.js の fetch の重複の除去（同じ描画の中の同じ GET を 1 回にまとめる）が効かないので、同じ描画の中で何度も呼ぶ取得は React の cache で包む
      */
-    const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, signal: controller.signal })
+    const res = await fetch(`${API_BASE_URL}${path}`, { ...init, signal: controller.signal })
     if (!res.ok) await throwApiError(res)
     return await readJson<T>(res)
   } finally {
     clearTimeout(timer)
   }
 }
+
+/**
+ * access token の更新はここでは行わない。更新は描画より前に proxy（src/libs/token-refresh.ts）が行い、ここに届く cookie は更新済み
+ */
+const requestApiJson = async <T>(path: string, init: RequestInit): Promise<T> =>
+  fetchApiJsonWithTimeout<T>(path, { ...init, headers: await buildHeaders(init.headers) })
 
 /**
  * 「ブラウザから Express を直接叩かない」原則の実体。cookies() に依存するため

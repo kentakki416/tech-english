@@ -1,6 +1,18 @@
 @import "tailwindcss";
 
 /**
+ * 1024px 以上で、サイドバーを文字つきに広げるとき。ナビを畳むページ（`data-nav-compact="true"` の枠とその中）では効かず、
+ * 640〜1023px と同じアイコンだけのサイドバーのままにする。`:where` で詳細度を `lg:` と同じにする
+ */
+@custom-variant nav-wide {
+  @media (width >= 64rem) {
+    &:not(:where([data-nav-compact="true"], [data-nav-compact="true"] *)) {
+      @slot;
+    }
+  }
+}
+
+/**
  * 書体の変数（`--font-literata` 等）はルートレイアウトの next/font が定義する
  */
 @theme inline {
@@ -102,6 +114,14 @@
   --color-ink-faint: #998c76;
   --color-ink-primary: #4b660a;
   --color-marker: rgb(203 233 84 / 0.45);
+
+  /**
+   * 文法の構文図の役割（S・V・O・C）。紙の上で 5.1〜6.5:1。色だけで区別させず、札の文字と日本語の名前を必ず並べる
+   */
+  --color-role-complement: #0f6b62;
+  --color-role-object: #9a4a12;
+  --color-role-subject: #4845a5;
+  --color-role-verb: #4b660a;
 
   /**
    * 学習パスのマス（キーキャップ）。上面と、下に見える側面の色

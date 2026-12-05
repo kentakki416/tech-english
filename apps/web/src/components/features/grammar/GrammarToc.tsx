@@ -1,0 +1,90 @@
+import Link from "next/link"
+
+import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema"
+
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
+import {
+  buildGrammarChapterEntryHref,
+  buildGrammarSectionHref,
+  buildGrammarTestHref,
+  formatGrammarSectionNumber,
+  listGrammarChapters,
+} from "@/features/grammar/grammar-toc"
+import { defineClassNames } from "@/libs/class-names"
+
+import { GrammarKindIcon } from "./GrammarKindIcon"
+
+const ROW_CLASS = defineClassNames(
+  `relative flex min-h-11 gap-2.5 rounded-control px-2.5 py-2 text-sm transition-[color,background-color] duration-[160ms] ${FOCUS_RING_CLASS}`,
+)
+
+/**
+ * 色だけで示さないよう、いまの節は地・左の線・太字の 3 つで示す
+ */
+const CURRENT_ROW_CLASS = defineClassNames(
+  "bg-raised font-bold text-fg before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-select",
+)
+
+const IDLE_ROW_CLASS = defineClassNames("text-fg-muted hover:bg-raised/60 hover:text-fg")
+
+/**
+ * 種類（読む / 解く）はアイコンと文字の両方で出す。名前の幅を取るため、番号の右に名前、その下に種類と分を並べる
+ */
+export function GrammarToc({ catalog, chapter, currentKey }: { catalog: GetGrammarCatalogResponse, chapter: GrammarChapter, currentKey: string }) {
+  const otherChapters = listGrammarChapters(catalog).flatMap(candidate => {
+    const href = buildGrammarChapterEntryHref(candidate)
+    return candidate.key !== chapter.key && href ? [{ chapter: candidate, href }] : []
+  })
+  return (
+    <nav aria-label={`第 ${chapter.number} 章の目次`} className="px-3 py-5">
+      <p className="px-2.5 text-xs font-bold text-fg-faint">第 {chapter.number} 章</p>
+      <p className="mt-1 px-2.5 text-[15px] leading-normal font-bold text-fg">{chapter.title}</p>
+      <ol className="mt-4 space-y-1">
+        {chapter.sections.map(section => {
+          const isCurrent = section.key === currentKey
+          return (
+            <li key={section.key}>
+              <Link
+                aria-current={isCurrent ? "page" : undefined}
+                className={`${ROW_CLASS} ${isCurrent ? CURRENT_ROW_CLASS : IDLE_ROW_CLASS}`}
+                href={buildGrammarSectionHref(section.key)}
+              >
+                <span className="w-7 shrink-0 pt-px font-display text-xs leading-5 tabular-nums">{formatGrammarSectionNumber(chapter.number, section.number)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block leading-5 [word-break:auto-phrase]">{section.title}</span>
+                  <span className="mt-1 flex items-center gap-1 text-xs font-normal text-fg-faint">
+                    <GrammarKindIcon kind={section.kind} />
+                    {GRAMMAR_SECTION_KIND_LABELS[section.kind].short}
+                    <span className="ml-2">{section.minutes} 分</span>
+                  </span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+        <li>
+          <Link className={`${ROW_CLASS} items-center ${IDLE_ROW_CLASS}`} href={buildGrammarTestHref(chapter.key)}>
+            <span className="min-w-0 flex-1">章末テスト</span>
+            <span className="shrink-0 text-xs text-fg-faint">{chapter.test.exercise_count} 問</span>
+          </Link>
+        </li>
+      </ol>
+      {otherChapters.length > 0 && (
+        <details className="mt-6 px-2.5">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-fg-muted hover:text-fg">ほかの章</summary>
+          <ol className="mt-1 space-y-1">
+            {otherChapters.map(other => (
+              <li key={other.chapter.key}>
+                <Link className={`flex min-h-11 items-center gap-2 rounded-control text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`} href={other.href}>
+                  <span className="w-6 shrink-0 font-display text-xs tabular-nums">{other.chapter.number}</span>
+                  {other.chapter.title}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </nav>
+  )
+}

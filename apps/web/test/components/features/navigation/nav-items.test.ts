@@ -1,4 +1,4 @@
-import { DESIGN_GALLERY_NAV_ITEM, isNavItemActive, NAV_ITEMS, type NavItem, type NavItemKey } from "@/components/features/navigation/nav-items"
+import { DESIGN_GALLERY_NAV_ITEM, isCompactNavPath, isNavItemActive, NAV_ITEMS, type NavItem, type NavItemKey } from "@/components/features/navigation/nav-items"
 
 const findItem = (key: NavItemKey): NavItem => {
   const item = NAV_ITEMS.find(candidate => candidate.key === key)
@@ -43,6 +43,22 @@ describe("isNavItemActive", () => {
     it("設定ではどの項目も今いる項目にしない", () => {
       expect(NAV_ITEMS.some(item => isNavItemActive("/settings", item))).toBe(false)
       expect(NAV_ITEMS.some(item => isNavItemActive("/settings/delete-account", item))).toBe(false)
+    })
+  })
+})
+
+describe("isCompactNavPath", () => {
+  describe("正常系", () => {
+    it("文法の節のページではナビを畳む", () => {
+      expect(isCompactNavPath("/grammar/passive-voice/basics")).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("文法の章の一覧・章のトップ・節より深いパスとほかの画面では畳まない", () => {
+      for (const pathname of ["/grammar", "/grammar/passive-voice", "/grammar/passive-voice/basics/x", "/passages/1", "/"]) {
+        expect(isCompactNavPath(pathname)).toBe(false)
+      }
     })
   })
 })
