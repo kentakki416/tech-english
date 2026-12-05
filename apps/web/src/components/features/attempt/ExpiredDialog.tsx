@@ -1,19 +1,32 @@
+import { useEffect, useRef } from "react"
+
+import type { AttemptPassage } from "@repo/api-schema"
+
 import { ButtonLink } from "@/components/ui/Button"
 import { Dialog } from "@/components/ui/Dialog"
+import { buildExpiredAttemptGuide } from "@/features/attempt/attempt-retry"
 
 /**
- * この挑戦はもう提出できないので閉じるボタンは置かず、問題の開始確認から新しく始めてもらう
+ * この挑戦はもう提出できないので閉じるボタンは置かない
  */
-export function ExpiredDialog({ passageId }: { passageId: number }) {
+export function ExpiredDialog({ passage }: { passage: Pick<AttemptPassage, "id" | "is_published"> }) {
+  const guide = buildExpiredAttemptGuide(passage)
+  const nextLinkRef = useRef<HTMLAnchorElement>(null)
+
+  /**
+   * React の autoFocus はリンクにはフォーカスを移さない。背面は inert なので、移さないとフォーカスが body に残る
+   */
+  useEffect(() => {
+    nextLinkRef.current?.focus()
+  }, [])
+
   return (
     <Dialog labelledBy="expired-title">
       <h2 className="text-lg font-semibold text-fg" id="expired-title">この挑戦は期限切れになりました</h2>
-      <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-        開始から 24 時間が過ぎたため、この挑戦は提出できません。問題を開くと、新しく挑戦できます。
-      </p>
+      <p className="mt-2 text-sm leading-relaxed text-fg-muted [word-break:auto-phrase]">{guide.message}</p>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <ButtonLink href="/passages" variant="secondary">問題一覧に戻る</ButtonLink>
-        <ButtonLink autoFocus href={`/passages/${passageId}`}>問題を開く</ButtonLink>
+        {guide.canRetry && <ButtonLink href="/passages" variant="secondary">問題一覧に戻る</ButtonLink>}
+        <ButtonLink ref={nextLinkRef} href={guide.nextHref}>{guide.nextLabel}</ButtonLink>
       </div>
     </Dialog>
   )
