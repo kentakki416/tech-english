@@ -155,8 +155,8 @@ alice が 1 問目を間違え、2 問目に正解し、3 問目はまだのと�
 | 状況 | api | action の返す値 | 画面 |
 | --- | --- | --- | --- |
 | 正常（初めて・送り直し） | 200（送り直しは 1 回目と同じ返事） | `{ completion, result, status: "answered" }` | 帯を出す |
-| 答えの形が設問と合わない・設問が無い | 400 | `{ status: "failed" }` | 「送れませんでした」と「もう一度送る」 |
-| 節が無い（下書きで隠れた） | 404 | `{ status: "failed" }` | 同上 |
+| 答えの形が設問と合わない | 400 | `{ status: "failed" }` | 「送れませんでした」と「もう一度送る」 |
+| 節が無い（下書きで隠れた）・設問のキーがその節に無い | 404 | `{ status: "failed" }` | 同上 |
 | api に届かない | ― | `{ status: "failed" }` | 同上（同じ `client_activity_id` で送り直す） |
 
 ### `POST /api/grammar-progress/sections/passive-voice.basics/complete`

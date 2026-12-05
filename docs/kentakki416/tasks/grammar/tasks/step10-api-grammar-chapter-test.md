@@ -618,7 +618,7 @@ export const convertActivityToTestSubmission = (activity: GrammarActivity): Gram
         userId: input.userId,
       })
       .onConflictDoUpdate({
-        set: { correctCount: input.bestCorrectCount, exerciseCount: input.bestExerciseCount, updatedAt: new Date() },
+        set: { correctCount: input.bestCorrectCount, exerciseCount: input.bestExerciseCount },
         target: [grammarSectionProgress.userId, grammarSectionProgress.sectionKey],
       })
   }
@@ -626,7 +626,7 @@ export const convertActivityToTestSubmission = (activity: GrammarActivity): Gram
 
 - `answer` カラムは step2 のとおり domain の値をそのまま入れる jsonb（`$type<GrammarActivityAnswerValue>()`）。章末テストは `{ items: GrammarTestAnswerItem[] }`（`answer` は `{ choiceIndex, type }` などキャメルケース）で、変換の関数は作らない
 - `convertRowToGrammarActivity` は step2 の drizzle の実装が `findActivityByClientId`・`insertActivity` で使う行 → `GrammarActivity` の変換（無ければ step2 の形で足す）
-- `updatedAt` に `new Date()` を入れるのは既存の UPSERT と同じ（Drizzle の型つきのカラムに渡すので、D30 の生の `sql` のずれは起きない）
+- `set` に `updatedAt` を書かない。`updated_at` カラムは `timestamps` の `$onUpdate` が `onConflictDoUpdate` の `set` にも入れる（step2 の `markCompleted` と同じ）
 
 ### `apps/api/src/repository/learning-record-repository.ts`・`drizzle/learning-record-repository.ts`（足す）
 
@@ -1107,7 +1107,7 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
 | --- |
 | `countXpActivities` の `grammarTests`：全期間は「章の数・最高点の合計」、今週は今週の `study_date` の採点だけ（週の月曜・日曜を含み、前の日曜を含まない） |
 | `findGrammarTestSubmissionFacts`：初めて・上回る・下回るで `isFirstSubmission`・`previousBestCorrectCount`、答えの行の ID・他のユーザーの ID は null |
-| `findStudyDates`・`hasActivityBefore` が採点の行を数える（step2 の文法の元が `kind` によらないこと） |
+| `findStudyDates`・`hasActivityBefore` が採点の行を数える（step2 の `findStudyDates` は `kind` によらず、`hasActivityBefore` は `complete`・`test` だけを比べる。どちらも採点の行を含むので結果は同じ） |
 
 テストは `TZ: Asia/Tokyo` の CI で流れる（D30）。`study_date` を 0 時の前後で変えた行を入れ、今週の境目がずれないことも確かめる。
 
