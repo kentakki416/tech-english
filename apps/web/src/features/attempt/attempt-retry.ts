@@ -15,9 +15,6 @@ export type ExpiredAttemptGuide = {
 
 const EXPIRED_REASON = "開始から 24 時間が過ぎたため、この挑戦は提出できません。"
 
-/**
- * 期限切れの挑戦の説明と次に押すボタン。もう一度解けないときは問題一覧へ案内する
- */
 export const buildExpiredAttemptGuide = (passage: Pick<AttemptPassage, "id" | "is_published">): ExpiredAttemptGuide => {
   const retryHref = buildRetryHref(passage)
   return retryHref === null
