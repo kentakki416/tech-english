@@ -125,14 +125,18 @@ else
   }
   BEFORE="$(head_state)"
   TMP_BRANCH="tmp/ci-scope-test-$$"
-  ORIGINAL_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+  ORIGINAL_SHA="$(git rev-parse HEAD)"
+  ORIGINAL_BRANCH="$(git symbolic-ref -q --short HEAD)"
   restore() {
-    git checkout -q "$ORIGINAL_BRANCH" 2>/dev/null || true
-    git branch -q -D "$TMP_BRANCH" 2>/dev/null || true
+    if [ -n "$ORIGINAL_BRANCH" ]; then
+      git checkout -q "$ORIGINAL_BRANCH"
+    else
+      git checkout -q --detach "$ORIGINAL_SHA"
+    fi && git branch -q -D "$TMP_BRANCH"
   }
   trap 'restore; rm -rf "$WORK"' EXIT
 
-  git checkout -q -b "$TMP_BRANCH"
+  git checkout -q -b "$TMP_BRANCH" || exit 1
   printf '\n/** ci-scope-test fixture */\n' >> packages/queue/src/types.ts
   git commit -q -m "test fixture" -- packages/queue/src/types.ts
 
