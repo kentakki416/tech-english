@@ -8,6 +8,11 @@ import type {
   GrammarCatalogTest,
 } from "@repo/grammar-content"
 
+/**
+ * 公開の設問に入ってはいけないキー（カタログの camelCase とレスポンスの snake_case の両方）
+ */
+export const GRAMMAR_ANSWER_KEYS = ["accepted", "answer", "answers", "explanationJa", "explanation_ja", "mistakeJa", "mistake_ja"]
+
 const run = (text: string, overrides: { bold?: boolean; code?: boolean } = {}) => ({ bold: false, code: false, text, ...overrides })
 
 const buildExample = (id: string, source: GrammarCatalogExample["source"]): GrammarCatalogExample => ({

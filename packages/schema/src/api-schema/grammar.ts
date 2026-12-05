@@ -227,6 +227,13 @@ export const getGrammarCatalogResponseSchema = z.object({
   ),
 })
 
+/**
+ * 章のトップ（web の /grammar/:chapter_key）の URL のパスパラメータスキーマ。章の中身は目次から取るので api は受けない
+ */
+export const getGrammarChapterPathParamSchema = z.object({
+  chapter_key: z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_CHAPTER_KEY_PATTERN),
+})
+
 // ========================================================
 // GET /api/grammar/sections/:section_key - 節の中身
 // ========================================================
@@ -288,6 +295,7 @@ export type GrammarSectionSummary = z.infer<typeof grammarSectionSummarySchema>
 export type GrammarTestSummary = z.infer<typeof grammarTestSummarySchema>
 export type GrammarChapter = z.infer<typeof grammarChapterSchema>
 export type GetGrammarCatalogResponse = z.infer<typeof getGrammarCatalogResponseSchema>
+export type GetGrammarChapterPathParam = z.infer<typeof getGrammarChapterPathParamSchema>
 export type GetGrammarSectionPathParam = z.infer<typeof getGrammarSectionPathParamSchema>
 export type GetGrammarSectionResponse = z.infer<typeof getGrammarSectionResponseSchema>
 export type GetGrammarTestPathParam = z.infer<typeof getGrammarTestPathParamSchema>

@@ -10,6 +10,9 @@ type GrammarRouterControllers = {
   test?: GrammarTestController
 }
 
+/**
+ * 公開（PUBLIC_PATHS に入れる）。token が無くても通るので、中身を読む GET だけを置く（自分の進みの記録は /api/grammar-progress）
+ */
 export const grammarRouter = (controllers: GrammarRouterControllers): Router => {
   const router = Router()
 

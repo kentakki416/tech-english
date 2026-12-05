@@ -1,6 +1,8 @@
 import request from "supertest"
 
-import { ANSWER_KEYS, createGrammarTestApp } from "./app"
+import { GRAMMAR_ANSWER_KEYS } from "../../fixture/grammar-catalog"
+
+import { createGrammarTestApp } from "./app"
 
 const app = createGrammarTestApp()
 
@@ -22,7 +24,7 @@ describe("GET /api/grammar/tests/:chapter_key", () => {
         title: "章末テスト：alpha",
       })
       for (const exercise of res.body.exercises) {
-        expect(Object.keys(exercise).filter((key) => ANSWER_KEYS.includes(key))).toEqual([])
+        expect(Object.keys(exercise).filter((key) => GRAMMAR_ANSWER_KEYS.includes(key))).toEqual([])
       }
     })
   })
@@ -40,10 +42,17 @@ describe("GET /api/grammar/tests/:chapter_key", () => {
     it.each([
       ["大文字", "Alpha"],
       ["章末テストのキーの形", "alpha.test"],
+      ["101 文字（境界値）", "a".repeat(101)],
     ])("キーの形が違う（%s）と 400", async (_label, chapterKey) => {
       const res = await request(app).get(`/api/grammar/tests/${chapterKey}`)
 
       expect(res.status).toBe(400)
+    })
+
+    it("100 文字ちょうどのキーは形が合うので 404（境界値）", async () => {
+      const res = await request(app).get(`/api/grammar/tests/${"a".repeat(100)}`)
+
+      expect(res.status).toBe(404)
     })
   })
 })

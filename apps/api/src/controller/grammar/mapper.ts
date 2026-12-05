@@ -15,10 +15,10 @@ import type {
   GrammarCatalogTest,
 } from "@repo/grammar-content"
 
-import { countGrammarChapterExercises, findTopGrammarExampleSources, sumGrammarChapterMinutes } from "../../lib/grammar-catalog"
+import { countGrammarSectionExercises, findTopGrammarExampleSources, sumGrammarSectionMinutes } from "../../lib/grammar-catalog"
 
 /**
- * 正解（answer・answers・accepted）・解説・よくある間違いを写さない。ヒントは答えを明かさないので写す
+ * ヒントは答えを明かさないので写す
  */
 const convertExerciseToPublicResponse = (exercise: GrammarCatalogExercise): GrammarPublicExercise => {
   const base = {
@@ -101,10 +101,10 @@ export const convertGrammarCatalogToResponse = (catalog: GrammarCatalog): GetGra
   parts: catalog.parts.map((part) => ({
     chapters: part.chapters.map((chapter) => ({
       description: chapter.description,
-      exercise_count: countGrammarChapterExercises(chapter),
+      exercise_count: countGrammarSectionExercises(chapter),
       goals_ja: [...chapter.goalsJa],
       key: chapter.key,
-      minutes: sumGrammarChapterMinutes(chapter),
+      minutes: sumGrammarSectionMinutes(chapter),
       number: chapter.number,
       required_plan: chapter.requiredPlan,
       sections: chapter.sections.map((section) => ({

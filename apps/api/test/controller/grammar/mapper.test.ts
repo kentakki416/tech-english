@@ -3,9 +3,7 @@ import {
   convertGrammarSectionToResponse,
   convertGrammarTestToResponse,
 } from "../../../src/controller/grammar/mapper"
-import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
-
-const ANSWER_KEYS = ["accepted", "answer", "answers", "explanationJa", "explanation_ja", "mistakeJa", "mistake_ja"]
+import { buildGrammarCatalogFixture, GRAMMAR_ANSWER_KEYS } from "../../fixture/grammar-catalog"
 
 const catalog = buildGrammarCatalogFixture()
 const alpha = catalog.parts[0].chapters[0]
@@ -46,7 +44,7 @@ describe("convertGrammarSectionToResponse", () => {
         },
       ])
       for (const exercise of exercises) {
-        expect(Object.keys(exercise).filter((key) => ANSWER_KEYS.includes(key))).toEqual([])
+        expect(Object.keys(exercise).filter((key) => GRAMMAR_ANSWER_KEYS.includes(key))).toEqual([])
       }
     })
 
@@ -122,7 +120,7 @@ describe("convertGrammarTestToResponse", () => {
       expect(response).toMatchObject({ chapter_key: "alpha", key: "alpha.test", minutes: 10 })
       expect(response.exercises).toHaveLength(3)
       for (const exercise of response.exercises) {
-        expect(Object.keys(exercise).filter((key) => ANSWER_KEYS.includes(key))).toEqual([])
+        expect(Object.keys(exercise).filter((key) => GRAMMAR_ANSWER_KEYS.includes(key))).toEqual([])
       }
     })
   })
@@ -130,7 +128,7 @@ describe("convertGrammarTestToResponse", () => {
 
 describe("convertGrammarCatalogToResponse", () => {
   describe("正常系", () => {
-    it("章の所要時間・設問の数・よく出る場面と、節の番号・名前・種類を返す", () => {
+    it("章の所要時間・設問の数・よく出る場面・必要なプランと、節の番号・名前・種類を返す", () => {
       const response = convertGrammarCatalogToResponse(catalog)
 
       expect(response.parts[0].chapters[0]).toEqual({
@@ -167,9 +165,13 @@ describe("convertGrammarCatalogToResponse", () => {
         title: "alpha の章",
         top_sources: ["docs", "error_message"],
       })
-      expect(response.parts.map((part) => ({ key: part.key, level: part.level }))).toEqual([
-        { key: "basics", level: "basic" },
-        { key: "modifiers", level: "intermediate" },
+      expect(response.parts.map((part) => ({
+        chapters: part.chapters.map((chapter) => ({ key: chapter.key, required_plan: chapter.required_plan })),
+        key: part.key,
+        level: part.level,
+      }))).toEqual([
+        { chapters: [{ key: "alpha", required_plan: "free" }, { key: "beta", required_plan: "free" }], key: "basics", level: "basic" },
+        { chapters: [{ key: "gamma", required_plan: "pro" }], key: "modifiers", level: "intermediate" },
       ])
     })
   })

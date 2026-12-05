@@ -1,10 +1,10 @@
 import type { GrammarExampleSource } from "@repo/domain"
 
 import {
-  countGrammarChapterExercises,
+  countGrammarSectionExercises,
   filterVisibleGrammarCatalog,
   findTopGrammarExampleSources,
-  sumGrammarChapterMinutes,
+  sumGrammarSectionMinutes,
 } from "../../src/lib/grammar-catalog"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
 
@@ -53,7 +53,8 @@ describe("findTopGrammarExampleSources", () => {
       expect(findTopGrammarExampleSources(withExampleSources([["log", "chat"], ["log", "docs", "log"]]))).toEqual(["log", "chat"])
     })
 
-    it("同じ数なら GRAMMAR_EXAMPLE_SOURCES の順（境界値）", () => {
+    it("同じ数なら、例文に出てくる順ではなく GRAMMAR_EXAMPLE_SOURCES の順（境界値）", () => {
+      expect(findTopGrammarExampleSources(withExampleSources([["log", "chat"], ["chat", "log"]]))).toEqual(["chat", "log"])
       expect(findTopGrammarExampleSources(findChapter("alpha"))).toEqual(["docs", "error_message"])
     })
 
@@ -69,13 +70,13 @@ describe("findTopGrammarExampleSources", () => {
   })
 })
 
-describe("sumGrammarChapterMinutes・countGrammarChapterExercises", () => {
+describe("sumGrammarSectionMinutes・countGrammarSectionExercises", () => {
   describe("正常系", () => {
     it("節の所要時間と設問の数を合計する（章末テストを含めない）", () => {
       const chapter = findChapter("alpha")
 
-      expect(sumGrammarChapterMinutes(chapter)).toBe(3 + 5)
-      expect(countGrammarChapterExercises(chapter)).toBe(3 + 2)
+      expect(sumGrammarSectionMinutes(chapter)).toBe(3 + 5)
+      expect(countGrammarSectionExercises(chapter)).toBe(3 + 2)
     })
   })
 })

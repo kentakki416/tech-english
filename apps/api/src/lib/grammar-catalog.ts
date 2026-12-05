@@ -15,10 +15,10 @@ export const filterVisibleGrammarCatalog = (catalog: GrammarCatalog, options: { 
   }
 }
 
-export const sumGrammarChapterMinutes = (chapter: GrammarCatalogChapter): number =>
+export const sumGrammarSectionMinutes = (chapter: GrammarCatalogChapter): number =>
   chapter.sections.reduce((sum, section) => sum + section.minutes, 0)
 
-export const countGrammarChapterExercises = (chapter: GrammarCatalogChapter): number =>
+export const countGrammarSectionExercises = (chapter: GrammarCatalogChapter): number =>
   chapter.sections.reduce((sum, section) => sum + section.exercises.length, 0)
 
 /**

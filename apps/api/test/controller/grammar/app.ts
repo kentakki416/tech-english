@@ -23,5 +23,3 @@ export const createGrammarTestApp = () => {
   attachUnhandledExceptionHandler(app)
   return app
 }
-
-export const ANSWER_KEYS = ["accepted", "answer", "answers", "explanation_ja", "mistake_ja"]

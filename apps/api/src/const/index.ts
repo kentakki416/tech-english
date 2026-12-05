@@ -9,9 +9,6 @@ export const PUBLIC_PATHS: readonly string[] = [
   "/api/auth/github",
   "/api/auth/google",
   "/api/auth/refresh",
-  /**
-   * token が無くても通るので、この下には文法の中身を読む GET だけを置き、書き込みを足さない（自分の進みの記録は /api/grammar-progress に置く）
-   */
   "/api/grammar",
   "/api/health",
   "/api/memo",

@@ -1,6 +1,8 @@
 import request from "supertest"
 
-import { ANSWER_KEYS, createGrammarTestApp } from "./app"
+import { GRAMMAR_ANSWER_KEYS } from "../../fixture/grammar-catalog"
+
+import { createGrammarTestApp } from "./app"
 
 const app = createGrammarTestApp()
 
@@ -28,7 +30,7 @@ describe("GET /api/grammar/sections/:section_key", () => {
       })
       expect(res.body.blocks).toHaveLength(9)
       for (const exercise of res.body.exercises) {
-        expect(Object.keys(exercise).filter((key) => ANSWER_KEYS.includes(key))).toEqual([])
+        expect(Object.keys(exercise).filter((key) => GRAMMAR_ANSWER_KEYS.includes(key))).toEqual([])
       }
     })
   })
