@@ -166,6 +166,7 @@ describe("convertMarkdownToBlocks", () => {
     it.each([
       ["# の後に空白の無い見出し", "##形"],
       ["# の後に全角の空白がある見出し", "##　形"],
+      ["全角の ＃ で書いた見出し", "＃＃　形"],
       ["段落の 2 行目の、# の後に空白の無い見出し", "段落\n##形"],
       ["{ の前に空白のある :::note", ":::note {tone=\"tip\"}\n段落\n:::"],
       ["{ の前に空白のある ::example", "::example {#handler-called}"],
@@ -177,8 +178,14 @@ describe("convertMarkdownToBlocks", () => {
     it.each([
       ["文字の無い見出し", "##"],
       ["全角の空白で始まる見出し", "## 　形"],
+      ["段落の次の行の --- で作られる下線の見出し", "段落\n---"],
+      ["段落の次の行の - で作られる下線の見出し", "段落\n-"],
     ])("%s は使えない記法のエラーになる", (_label, body) => {
       expect(findErrorCodes(body)).toEqual(["unsupported_syntax"])
+    })
+
+    it("行の先頭の text directive は、使えない記法のエラーを 1 つだけ出す", () => {
+      expect(findErrorCodes(":abc です")).toEqual(["unsupported_syntax"])
     })
 
     it("書き損じの行のエラーの場所に本文の行を付ける", () => {

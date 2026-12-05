@@ -151,6 +151,13 @@ const convertNote = (node: ContainerDirective, context: ConvertContext): Grammar
 const convertNode = (node: RootContent, context: ConvertContext): GrammarCatalogBlock[] => {
   switch (node.type) {
   case "heading": {
+    /**
+     * 段落の次の行に空行を挟まずに `---`・`-` を書くと、remark は段落をまるごと下線の見出しにする。下線の見出しは 2 行以上、`##` の見出しは 1 行になる
+     */
+    if (node.position && node.position.start.line !== node.position.end.line) {
+      reportUnsupported(context, node, "下線（--- や ===）の見出し")
+      return []
+    }
     if (node.depth !== 2 && node.depth !== 3) {
       reportUnsupported(context, node, "見出しは ## と ### だけ")
       return []
@@ -186,30 +193,36 @@ const convertNode = (node: RootContent, context: ConvertContext): GrammarCatalog
 
 const listLineNumbers = (start: number, end: number): number[] => Array.from({ length: end - start + 1 }, (_, index) => start + index)
 
-const listHeadingDirectiveCodeLineNumbers = (node: Nodes): number[] => {
+const listNodes = (node: Nodes): Nodes[] => {
   const children: Nodes[] = "children" in node ? node.children : []
-  const childLineNumbers = children.flatMap(listHeadingDirectiveCodeLineNumbers)
-  if (!node.position) return childLineNumbers
-  if (node.type === "code") return [...listLineNumbers(node.position.start.line, node.position.end.line), ...childLineNumbers]
-  if (node.type === "heading" || node.type === "leafDirective" || node.type === "containerDirective") {
-    return [node.position.start.line, ...childLineNumbers]
-  }
-  return childLineNumbers
+  return [node, ...children.flatMap(listNodes)]
 }
 
+const HEADING_DIRECTIVE_NODE_TYPES: ReadonlySet<Nodes["type"]> = new Set(["containerDirective", "heading", "leafDirective", "textDirective"])
+
+const HEADING_MARK_PATTERN = /^[#＃]/
+
 /**
- * remark は `##形`・`##　形`（全角の空白）・`:::note {tone="tip"}`（`{` の前に空白）を見出しやディレクティブと読まずに段落の文字にするので、木を見ても見つからない。
+ * remark は `##形`・`##　形`（全角の空白）・`＃＃　形`（全角の ＃）・`:::note {tone="tip"}`（`{` の前に空白）を見出しやディレクティブと読まずに段落の文字にするので、木を見ても見つからない。
  * そのため、remark が見出し・ディレクティブ・コードと読まなかった行のうち、`#` か `:` で始まるものを書き損じとして止める。
+ * 行の先頭から見出し・ディレクティブが始まる行は、木の側（`convertNode`・`convertPhrasing`）で検査するので重ねない。
  * 正しい形の見出しとディレクティブはかならず木に入るので、ここに来る正しい行は note を閉じる `:::` だけ
  */
 const reportMalformedLines = (body: string, root: Root, context: ConvertContext): void => {
-  const headingDirectiveCodeLineNumbers = new Set(listHeadingDirectiveCodeLineNumbers(root))
+  const nodes = listNodes(root)
+  const codeLineNumbers = new Set(
+    nodes.flatMap((node) => (node.type === "code" && node.position ? listLineNumbers(node.position.start.line, node.position.end.line) : [])),
+  )
+  const headingDirectiveStartPositions = new Set(
+    nodes.flatMap((node) => (HEADING_DIRECTIVE_NODE_TYPES.has(node.type) && node.position ? [`${node.position.start.line}:${node.position.start.column}`] : [])),
+  )
   body.split("\n").forEach((line, index) => {
     const lineNumber = index + 1
     const trimmed = line.trim()
-    if (headingDirectiveCodeLineNumbers.has(lineNumber) || trimmed === ":::") return
-    if (trimmed.startsWith("#")) {
-      reportUnsupportedLine(context, lineNumber, "見出しと読めない # で始まる行（## か ### の後に半角の空白を入れる）")
+    const firstColumn = line.length - line.trimStart().length + 1
+    if (codeLineNumbers.has(lineNumber) || headingDirectiveStartPositions.has(`${lineNumber}:${firstColumn}`) || trimmed === ":::") return
+    if (HEADING_MARK_PATTERN.test(trimmed)) {
+      reportUnsupportedLine(context, lineNumber, "見出しと読めない # で始まる行（半角の ## か ### の後に半角の空白を入れる）")
     } else if (trimmed.startsWith(":")) {
       reportUnsupportedLine(context, lineNumber, "ディレクティブと読めない : で始まる行（::example{#id} のように空白を入れずに書く）")
     }
