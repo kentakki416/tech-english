@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { GRAMMAR_EXAMPLE_SOURCES, type GrammarExerciseType } from "@repo/domain"
+import { GRAMMAR_EXAMPLE_SOURCES, type GrammarExerciseType, normalizeGrammarAnswerText } from "@repo/domain"
 
 import type { ContentIssueCode } from "../builder/content-issue"
 
@@ -9,12 +9,6 @@ export const LOCAL_ID_PATTERN = /^[a-z0-9-]+$/
 export const BLANK = "____"
 
 export const requiredText = z.string().trim().min(1)
-
-/**
- * 選択肢と正解の候補の重複を見るためのならし。採点で同じ答えとみなす候補を重複として止めるため、採点のならしができたらそれに置き換える
- */
-export const normalizeForComparison = (value: string): string =>
-  value.replace(/[’‘]/g, "'").replace(/　/g, " ").trim().toLowerCase().replace(/\s+/g, " ")
 
 export const addContentIssue = (ctx: z.RefinementCtx, code: ContentIssueCode, message: string, path: (number | string)[]): void => {
   ctx.addIssue({ code: z.ZodIssueCode.custom, message, params: { code }, path })
@@ -69,7 +63,10 @@ export type ExerciseInput = z.infer<typeof exerciseUnionSchema>
 const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => {
   switch (exercise.type) {
   case "choice":
-    if (hasDuplicates(exercise.choices.map(normalizeForComparison))) {
+    /**
+     * 採点と同じならしで比べ、採点で同じ答えになる選択肢・候補を重複として止める
+     */
+    if (hasDuplicates(exercise.choices.map(normalizeGrammarAnswerText))) {
       addContentIssue(ctx, "choices_duplicated", "choices に重複がある", ["choices"])
     }
     return
@@ -90,7 +87,7 @@ const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => 
     if (countBlanks(exercise.sentence) !== 1) {
       addContentIssue(ctx, "fill_blank_blank_count", "sentence の空所 ____ は 1 つ", ["sentence"])
     }
-    if (hasDuplicates(exercise.accepted.map(normalizeForComparison))) {
+    if (hasDuplicates(exercise.accepted.map(normalizeGrammarAnswerText))) {
       addContentIssue(ctx, "accepted_duplicated", "accepted がならすと重複する", ["accepted"])
     }
   }

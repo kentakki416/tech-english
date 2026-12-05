@@ -12,7 +12,8 @@ import { formatDateInTimeZone } from "../lib/time-zone"
 import type { LearningRecordRepository, ReadOptions, UserRepository } from "../repository"
 
 /**
- * 単語帳の答えと文法の節の完了はクライアントが作る ID で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）
+ * 単語帳の答えはクライアントが作る ID で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）。
+ * 文法の節の完了も同じ ID で引く（再送では行を書かないので、1 回目と同じ活動の報酬を引くため）
  */
 export type LearningActivity =
   | { attemptId: number; kind: "reading_submission" }

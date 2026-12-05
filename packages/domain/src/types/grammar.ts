@@ -63,7 +63,4 @@ export type GrammarTestAnswerItem = {
   isCorrect: boolean
 }
 
-/**
- * grammar_activities テーブルの answer カラムの中身。答えは 1 問の答え、章末テストの採点は設問ごとの答えの並び
- */
 export type GrammarActivityAnswerValue = GrammarAnswer | { items: GrammarTestAnswerItem[] }

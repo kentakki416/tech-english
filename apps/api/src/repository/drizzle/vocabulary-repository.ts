@@ -152,7 +152,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
 
   /**
    * FOR NO KEY UPDATE にするのは、同じユーザーの他のテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
-   * FOR NO KEY UPDATE 同士はぶつかるので、同じユーザーの答えの保存だけが直列になる
+   * FOR NO KEY UPDATE 同士はぶつかるので、同じユーザーの単語帳の答えと文法の答え・完了（同じ行を同じロックで取る）が直列になる
    */
   public async lockUserForReview(userId: number, tx: TransactionContext): Promise<boolean> {
     const rows = await resolveDrizzleClient(this._db, tx)

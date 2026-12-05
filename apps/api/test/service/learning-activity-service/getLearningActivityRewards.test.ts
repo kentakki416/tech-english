@@ -194,6 +194,7 @@ describe("getLearningActivityRewards", () => {
       const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({ ok: true, value: { streak: { isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } } })
+      expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(USER.id, { before: SUBMITTED_AT, studyDate: TODAY }, { fromPrimary: true })
     })
   })
 

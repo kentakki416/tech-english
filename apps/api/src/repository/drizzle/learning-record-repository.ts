@@ -63,7 +63,7 @@ const sumGrammarSeconds = sql<number>`coalesce(sum(${grammarActivities.activeSec
 /**
  * 章末テストの行（{章のキー}.test）を外す条件。節の名前に test は使えない（教材の検査が止める）
  */
-const excludeGrammarTestKey = (column: typeof grammarSectionProgress.sectionKey) => notLike(column, `%.${GRAMMAR_TEST_SECTION_NAME}`)
+const buildNonTestSectionKeyCondition = (column: typeof grammarSectionProgress.sectionKey) => notLike(column, `%.${GRAMMAR_TEST_SECTION_NAME}`)
 
 /**
  * 完了した節だけに絞る条件。range は完了した日（completed_study_date）の文字列で比べる（completed_at を SQL でタイムゾーンの日付にしない）
@@ -72,7 +72,7 @@ const buildCompletedGrammarSectionCondition = (userId: number, range?: { from: s
   and(
     eq(grammarSectionProgress.userId, userId),
     isNotNull(grammarSectionProgress.completedAt),
-    excludeGrammarTestKey(grammarSectionProgress.sectionKey),
+    buildNonTestSectionKeyCondition(grammarSectionProgress.sectionKey),
     range ? gte(grammarSectionProgress.completedStudyDate, range.from) : undefined,
     range ? lte(grammarSectionProgress.completedStudyDate, range.to) : undefined,
   )
@@ -190,7 +190,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
           eq(grammarSectionProgress.userId, grammarActivities.userId),
           eq(grammarSectionProgress.sectionKey, grammarActivities.sectionKey),
           eq(grammarSectionProgress.completedActivityId, grammarActivities.id),
-          excludeGrammarTestKey(grammarSectionProgress.sectionKey),
+          buildNonTestSectionKeyCondition(grammarSectionProgress.sectionKey),
         ),
       )
       .where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.clientActivityId, clientActivityId)))

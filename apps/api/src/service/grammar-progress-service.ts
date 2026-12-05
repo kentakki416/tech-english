@@ -7,7 +7,6 @@ import {
   isGrammarTestKey,
   isGrammarTestPassed,
   resolveGrammarSectionCompletion,
-  splitGrammarSectionKey,
 } from "@repo/domain"
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { GrammarCatalogExercise } from "@repo/grammar-content"
@@ -79,7 +78,7 @@ const isSameAnswerActivity = (activity: GrammarActivity, sectionKey: string, exe
   activity.kind === "answer" && activity.sectionKey === sectionKey && activity.exerciseKey === exerciseKey
 
 /**
- * 同じ client_activity_id の再送は、記録した正誤と今の中身の設問を返す（1 回目と同じ返事になる）。
+ * 同じ client_activity_id の再送は、記録した正誤と今の中身の設問を返す（正誤と正しい答え・解説は 1 回目と同じ。completion はその時点の状態）。
  * users の行のロックで同じユーザーの答え・完了を直列にする
  */
 export const answerGrammarExercise = async (
@@ -248,19 +247,21 @@ export const getGrammarProgress = async (userId: number, repo: GrammarProgressRe
   ])
   const chapters = catalog.parts.flatMap((part) => part.chapters)
   const visibleSectionKeys = new Set(chapters.flatMap((chapter) => chapter.sections.map((section) => section.key)))
-  const visibleTestKeys = new Set(chapters.map((chapter) => buildGrammarTestKey(chapter.key)))
+  const chapterKeysByTestKey = new Map(chapters.map((chapter) => [buildGrammarTestKey(chapter.key), chapter.key]))
   const submissionCounts = new Map(testSubmissions.map((row) => [row.sectionKey, row.submissionCount]))
 
   const sections = progressList.filter((progress) => !isGrammarTestKey(progress.sectionKey) && visibleSectionKeys.has(progress.sectionKey))
-  const tests = progressList
-    .filter((progress) => visibleTestKeys.has(progress.sectionKey))
-    .map((progress): GrammarTestProgressView => ({
+  const tests = progressList.flatMap((progress): GrammarTestProgressView[] => {
+    const chapterKey = chapterKeysByTestKey.get(progress.sectionKey)
+    if (chapterKey === undefined) return []
+    return [{
       bestCorrectCount: progress.correctCount,
-      chapterKey: splitGrammarSectionKey(progress.sectionKey)?.chapterKey ?? progress.sectionKey,
+      chapterKey,
       completedAt: progress.completedAt,
       exerciseCount: progress.exerciseCount,
       isPassed: progress.correctCount !== null && isGrammarTestPassed({ correctCount: progress.correctCount, exerciseCount: progress.exerciseCount }),
       submissionCount: submissionCounts.get(progress.sectionKey) ?? 0,
-    }))
+    }]
+  })
   return ok({ sections, tests })
 }

@@ -22,7 +22,7 @@ describe("GET /api/grammar-progress", () => {
   describe("正常系", () => {
     it("始めた節の行を section_key の順に返し、下書きの章の節の行は返さない", async () => {
       const { token, user } = await createTestUser()
-      await insertGrammarProgress(user.id, { sectionKey: "alpha.two", exerciseCount: 2 })
+      await insertGrammarProgress(user.id, { exerciseCount: 2, sectionKey: "alpha.two" })
       await insertGrammarProgress(user.id, {
         completedActivityId: 1,
         completedAt: new Date("2026-12-04T03:20:11.204Z"),

@@ -109,6 +109,22 @@ describe("GrammarProgressRepository", () => {
         await expect(insertInTransaction(buildAnswerInput(user.id, overrides))).rejects.toThrow()
       })
 
+      it("章末テストの採点の正答数は 0〜問題の数で、超えると CHECK 制約で入らない（境界値）", async () => {
+        const user = await insertAttemptUser()
+        const testInput = (correctCount: number) => buildAnswerInput(user.id, {
+          answer: { items: [] },
+          correctCount,
+          exerciseCount: 3,
+          exerciseKey: null,
+          isCorrect: null,
+          kind: "test",
+          sectionKey: "alpha.test",
+        })
+
+        await expect(insertInTransaction(testInput(3))).resolves.toMatchObject({ correctCount: 3 })
+        await expect(insertInTransaction(testInput(4))).rejects.toThrow()
+      })
+
       it("active_seconds が 1,800 を超えると CHECK 制約で入らない（境界値）", async () => {
         const user = await insertAttemptUser()
 
@@ -150,7 +166,7 @@ describe("GrammarProgressRepository", () => {
       it("ほかの節・ほかのユーザーの答えと、節の完了の行は返さない", async () => {
         const user = await insertAttemptUser()
         const other = await insertAttemptUser()
-        await insertGrammarAnswer(user.id, { sectionKey: "alpha.two", exerciseKey: "alpha-two-1" })
+        await insertGrammarAnswer(user.id, { exerciseKey: "alpha-two-1", sectionKey: "alpha.two" })
         await insertGrammarAnswer(other.id)
         await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07" })
 
@@ -243,6 +259,48 @@ describe("GrammarProgressRepository", () => {
 
         expect(isUpdated).toBe(false)
         expect(await selectProgress(user.id, "alpha.one")).toMatchObject({ completedActivityId: 77, correctCount: 2 })
+      })
+    })
+  })
+
+  describe("grammar_section_progress の CHECK 制約", () => {
+    describe("正常系", () => {
+      it("完了の列が全部そろい、1 回目の正解の数が設問の数ちょうどなら入る（境界値）", async () => {
+        const user = await insertAttemptUser()
+
+        await expect(insertGrammarProgress(user.id, {
+          completedActivityId: 1,
+          completedAt: at("2026-10-07T03:30:00.000Z"),
+          completedStudyDate: "2026-10-07",
+          correctCount: 3,
+          exerciseCount: 3,
+          sectionKey: "alpha.one",
+        })).resolves.toMatchObject({ correctCount: 3 })
+      })
+    })
+
+    describe("異常系", () => {
+      it.each([
+        ["完了の時刻だけがある", { completedAt: at("2026-10-07T03:30:00.000Z") }],
+        ["1 回目の正解の数だけがある", { correctCount: 1 }],
+        ["完了の列のうち活動の ID が無い", { completedAt: at("2026-10-07T03:30:00.000Z"), completedStudyDate: "2026-10-07", correctCount: 1 }],
+      ])("完了の列がそろっていない（%s）と入らない", async (_label, values) => {
+        const user = await insertAttemptUser()
+
+        await expect(insertGrammarProgress(user.id, { ...values, sectionKey: "alpha.one" })).rejects.toThrow()
+      })
+
+      it("1 回目の正解の数が設問の数を超えると入らない（境界値）", async () => {
+        const user = await insertAttemptUser()
+
+        await expect(insertGrammarProgress(user.id, {
+          completedActivityId: 1,
+          completedAt: at("2026-10-07T03:30:00.000Z"),
+          completedStudyDate: "2026-10-07",
+          correctCount: 4,
+          exerciseCount: 3,
+          sectionKey: "alpha.one",
+        })).rejects.toThrow()
       })
     })
   })
