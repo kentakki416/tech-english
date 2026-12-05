@@ -23,7 +23,7 @@ export function ExpiredDialog({ passage }: { passage: Pick<AttemptPassage, "id" 
   return (
     <Dialog labelledBy="expired-title">
       <h2 className="text-lg font-semibold text-fg" id="expired-title">この挑戦は期限切れになりました</h2>
-      <p className="mt-2 text-sm leading-relaxed text-fg-muted">{guide.message}</p>
+      <p className="mt-2 text-sm leading-relaxed text-fg-muted [word-break:auto-phrase]">{guide.message}</p>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {guide.canRetry && <ButtonLink href="/passages" variant="secondary">問題一覧に戻る</ButtonLink>}
         <ButtonLink ref={nextLinkRef} href={guide.nextHref}>{guide.nextLabel}</ButtonLink>
