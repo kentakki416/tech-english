@@ -123,23 +123,26 @@ else
   describe_worktree_state() {
     echo "$(git symbolic-ref -q --short HEAD || echo detached) $(git rev-parse --short HEAD) 変更 $(git status --porcelain | wc -l | tr -d ' ') 件"
   }
-  BEFORE="$(describe_worktree_state)"
+  WORKTREE_STATE_BEFORE="$(describe_worktree_state)"
   TMP_BRANCH="tmp/ci-scope-test-$$"
+  FIXTURE_FILE="packages/queue/src/types.ts"
   ORIGINAL_SHA="$(git rev-parse HEAD)"
   ORIGINAL_BRANCH="$(git symbolic-ref -q --short HEAD)"
   restore() {
+    # fixture のコミットに失敗すると変更が作業ツリーに残る。流す前は clean なので捨ててよい
+    git checkout -q -- "$FIXTURE_FILE"
     if [ -n "$ORIGINAL_BRANCH" ]; then
       git checkout -q "$ORIGINAL_BRANCH"
     else
       git checkout -q --detach "$ORIGINAL_SHA"
     fi && git branch -q -D "$TMP_BRANCH"
   }
-  trap 'restore; rm -rf "$WORK"' EXIT
 
   # set -e が無いので、作れないまま進むと fixture を元の branch にコミットしてしまう
   git checkout -q -b "$TMP_BRANCH" || exit 1
-  printf '\n/** ci-scope-test fixture */\n' >> packages/queue/src/types.ts
-  git commit -q -m "test fixture" -- packages/queue/src/types.ts
+  trap 'restore; rm -rf "$WORK"' EXIT
+  printf '\n/** ci-scope-test fixture */\n' >> "$FIXTURE_FILE"
+  git commit -q -m "test fixture" -- "$FIXTURE_FILE" || exit 1
 
   SELECTED="$(pnpm turbo run test:ci --filter="...[HEAD~1]" --dry=json 2>/dev/null | node -e '
     let s = "";
@@ -154,14 +157,14 @@ else
   restore
   trap 'rm -rf "$WORK"' EXIT
 
-  AFTER="$(describe_worktree_state)"
+  WORKTREE_STATE_AFTER="$(describe_worktree_state)"
   if git show-ref -q --verify "refs/heads/$TMP_BRANCH"; then
-    AFTER="${AFTER}、${TMP_BRANCH} が残っている"
+    WORKTREE_STATE_AFTER="${WORKTREE_STATE_AFTER}、${TMP_BRANCH} が残っている"
   fi
-  if [ "$AFTER" = "$BEFORE" ]; then
+  if [ "$WORKTREE_STATE_AFTER" = "$WORKTREE_STATE_BEFORE" ]; then
     pass "流した後に元の HEAD に戻り、一時の branch が残らない"
   else
-    fail "流した後に元の HEAD に戻り、一時の branch が残らない" "$BEFORE" "$AFTER"
+    fail "流した後に元の HEAD に戻り、一時の branch が残らない" "$WORKTREE_STATE_BEFORE" "$WORKTREE_STATE_AFTER"
   fi
 
   for expected in "@repo/queue" api worker; do
