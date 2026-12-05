@@ -8,6 +8,12 @@ const API_BASE_URL = env.API_URL
 const DEV_API_DELAY_MS = resolveDevApiDelayMs(env.NODE_ENV, env.DEV_API_DELAY_MS)
 
 /**
+ * api が応答しないときに、読み込み中・送信中のまま止まらないようにする上限（本文を読み終えるまで）。
+ * 送信にも付けるのは、提出・単語帳の答え・挑戦の開始が、送り直しても二重にならない（api が保存済みの結果や挑戦中を返す）ため
+ */
+const API_TIMEOUT_MS = 15_000
+
+/**
  * status とボディを保持するので、呼び出し側が元の status をそのまま返せる
  */
 export class ApiClientError extends Error {
@@ -29,15 +35,6 @@ const buildHeaders = async (extra?: HeadersInit): Promise<HeadersInit> => {
   }
 }
 
-/**
- * access token の更新はここでは行わない。更新は描画より前に proxy（src/libs/token-refresh.ts）が行い、ここに届く cookie は更新済み
- */
-const fetchWithAuth = async (input: string, init: RequestInit): Promise<Response> => {
-  await waitForDevApiDelay(DEV_API_DELAY_MS)
-  const headers = await buildHeaders(init.headers)
-  return fetch(`${API_BASE_URL}${input}`, { ...init, headers })
-}
-
 const throwApiError = async (res: Response): Promise<never> => {
   const body = await res.json().catch(() => undefined)
   throw new ApiClientError(res.status, body)
@@ -50,6 +47,25 @@ const readJson = async <T>(res: Response): Promise<T> =>
   (res.status === 204 ? undefined : await res.json()) as T
 
 /**
+ * access token の更新はここでは行わない。更新は描画より前に proxy（src/libs/token-refresh.ts）が行い、ここに届く cookie は更新済み。
+ * 上限を超えたら、fetch と本文の読み込みを TimeoutError（DOMException）で中断する。
+ * AbortSignal.timeout はテストの偽のタイマー（vi.useFakeTimers）で進まないので、setTimeout で中断する
+ */
+const request = async <T>(path: string, init: RequestInit): Promise<T> => {
+  await waitForDevApiDelay(DEV_API_DELAY_MS)
+  const headers = await buildHeaders(init.headers)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(new DOMException(`API timeout: ${API_TIMEOUT_MS}ms`, "TimeoutError")), API_TIMEOUT_MS)
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, signal: controller.signal })
+    if (!res.ok) await throwApiError(res)
+    return await readJson<T>(res)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
  * 「ブラウザから Express を直接叩かない」原則の実体。cookies() に依存するため
  * Server Component / Server Action / Route Handler からのみ使う。
  *
@@ -59,32 +75,10 @@ export const apiClient = {
   /**
    * body は省略できる（`DELETE /api/user` のように確認の値を送る API だけが渡す）
    */
-  delete: async <T = unknown>(path: string, body?: unknown): Promise<T> => {
-    const res = await fetchWithAuth(path, {
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      method: "DELETE",
-    })
-    if (!res.ok) await throwApiError(res)
-    return readJson<T>(res)
-  },
-  get: async <T>(path: string): Promise<T> => {
-    const res = await fetchWithAuth(path, { method: "GET" })
-    if (!res.ok) await throwApiError(res)
-    return readJson<T>(res)
-  },
-  patch: async <T>(path: string, body: unknown): Promise<T> => {
-    const res = await fetchWithAuth(path, { body: JSON.stringify(body), method: "PATCH" })
-    if (!res.ok) await throwApiError(res)
-    return readJson<T>(res)
-  },
-  post: async <T>(path: string, body: unknown): Promise<T> => {
-    const res = await fetchWithAuth(path, { body: JSON.stringify(body), method: "POST" })
-    if (!res.ok) await throwApiError(res)
-    return readJson<T>(res)
-  },
-  put: async <T>(path: string, body: unknown): Promise<T> => {
-    const res = await fetchWithAuth(path, { body: JSON.stringify(body), method: "PUT" })
-    if (!res.ok) await throwApiError(res)
-    return readJson<T>(res)
-  },
+  delete: async <T = unknown>(path: string, body?: unknown): Promise<T> =>
+    request<T>(path, { ...(body === undefined ? {} : { body: JSON.stringify(body) }), method: "DELETE" }),
+  get: async <T>(path: string): Promise<T> => request<T>(path, { method: "GET" }),
+  patch: async <T>(path: string, body: unknown): Promise<T> => request<T>(path, { body: JSON.stringify(body), method: "PATCH" }),
+  post: async <T>(path: string, body: unknown): Promise<T> => request<T>(path, { body: JSON.stringify(body), method: "POST" }),
+  put: async <T>(path: string, body: unknown): Promise<T> => request<T>(path, { body: JSON.stringify(body), method: "PUT" }),
 }
