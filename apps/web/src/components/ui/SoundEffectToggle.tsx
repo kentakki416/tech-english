@@ -1,3 +1,5 @@
+import { TAP_TARGET_CLASS } from "./tap-target-class-name"
+
 /**
  * 名前は「効果音」に固定し、オン / オフは aria-pressed で伝える（文字を出さないときも読み上げで分かるように aria-label を付ける）
  */
@@ -16,7 +18,7 @@ export function SoundEffectToggle({
     <button
       aria-label="効果音"
       aria-pressed={isEnabled}
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${className}`}
       title={isEnabled ? "効果音をオフにする" : "効果音をオンにする"}
       type="button"
       onClick={onToggle}

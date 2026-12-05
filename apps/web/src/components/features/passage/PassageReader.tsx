@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -223,6 +224,7 @@ function ReaderBlock({
   const isCode = block.type === "code"
   const isHeading = block.type === "heading"
   const translation = isCode ? null : block.translation_ja
+  const hasTranslationToggle = translation !== null && onToggleTranslation !== undefined
 
   return (
     <section
@@ -236,7 +238,7 @@ function ReaderBlock({
           <button
             aria-label={isTranslated ? "英文に戻す" : "この段落を和訳で表示"}
             aria-pressed={isTranslated}
-            className={`rounded border px-1 py-0.5 font-ui text-[11px] transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+            className={`grid size-[22px] place-items-center rounded border font-ui text-[11px] transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${
               isTranslated
                 ? "border-primary/50 bg-primary-wash text-primary opacity-100"
                 : "border-line-strong text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 [@media(hover:none)]:opacity-60"
@@ -254,7 +256,9 @@ function ReaderBlock({
           <button
             aria-label={isPlayingBlock ? "この段落の読み上げを一時停止" : "この段落を読み上げ"}
             aria-pressed={isPlayingBlock}
-            className={`grid size-[22px] place-items-center rounded border transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none ${
+            className={`grid size-[22px] place-items-center rounded border transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none ${TAP_TARGET_CLASS} ${
+              hasTranslationToggle ? "mt-4" : ""
+            } ${
               isReadingBlock
                 ? "border-primary/50 bg-primary-wash text-primary opacity-100"
                 : "border-line-strong text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 disabled:group-hover:opacity-40 [@media(hover:none)]:opacity-60"

@@ -1,13 +1,14 @@
 import type { AttemptQuestion } from "@repo/api-schema"
 
 import { Keycap } from "@/components/ui/Keycap"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { defineClassNames } from "@/libs/class-names"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
-const MOVE_BUTTON_CLASS = defineClassNames("inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-40")
+const MOVE_BUTTON_CLASS = defineClassNames(`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-40 ${TAP_TARGET_CLASS}`)
 
 export function QuestionPanel({
   answers,
@@ -46,7 +47,7 @@ export function QuestionPanel({
               key={item.id}
               aria-current={index === currentIndex ? "step" : undefined}
               aria-label={`Q${index + 1}${isAnswered ? "（回答済み）" : ""}`}
-              className={`relative grid h-8 w-9 place-items-center rounded-md text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+              className={`grid h-8 w-11 place-items-center rounded-md text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${
                 index === currentIndex ? "bg-raised text-fg ring-1 ring-line-strong" : "text-fg-muted hover:bg-raised hover:text-fg"
               }`}
               onClick={() => onMove(index)}

@@ -22,6 +22,7 @@ import { useReadingAutoScroll } from "@/components/features/read-aloud/use-readi
 import { Button } from "@/components/ui/Button"
 import { Keycap } from "@/components/ui/Keycap"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import {
   type AttemptProgress,
   readAttemptProgress,
@@ -80,7 +81,7 @@ const STATUS_LABEL: Record<TimerPhase, string> = {
   warning: "残りわずか",
 }
 
-const HEADER_BUTTON_FOCUS_CLASS = defineClassNames("focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")
+const HEADER_BUTTON_CLASS = defineClassNames(`focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`)
 
 const isValidWordText = (text: unknown): boolean => typeof text === "string" && text.trim().length > 0 && text.trim().length <= SUBMIT_ATTEMPT_MAX_WORD_LENGTH
 
@@ -422,7 +423,7 @@ function SolvingSession({
       <div className="flex h-dvh flex-col overflow-hidden bg-canvas" inert={isModalOpen}>
         <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-3 sm:px-4">
           <Link
-            className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${HEADER_BUTTON_FOCUS_CLASS}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${HEADER_BUTTON_CLASS}`}
             href="/passages"
             title="途中経過はこの端末に保存され、24 時間以内なら再開できます"
           >
@@ -445,7 +446,7 @@ function SolvingSession({
                   key={option.key}
                   aria-label={`文字サイズ ${option.label}`}
                   aria-pressed={fontSize === option.key}
-                  className={`grid size-7 place-items-center rounded font-reading ${HEADER_BUTTON_FOCUS_CLASS} ${option.sizeClass} ${
+                  className={`grid h-7 w-11 place-items-center rounded font-reading ${HEADER_BUTTON_CLASS} ${option.sizeClass} ${
                     fontSize === option.key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
                   }`}
                   onClick={() => setFontSize(option.key)}
@@ -458,7 +459,7 @@ function SolvingSession({
             <SoundEffectToggle className="h-8" isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggle} />
             <button
               aria-pressed={showAllTranslations}
-              className={`h-8 rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-40 ${HEADER_BUTTON_FOCUS_CLASS} ${
+              className={`h-8 rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-40 ${HEADER_BUTTON_CLASS} ${
                 showAllTranslations ? "border-primary/60 bg-primary-wash text-primary" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
               }`}
               disabled={isPaused}
@@ -469,7 +470,7 @@ function SolvingSession({
             </button>
             <button
               aria-label={isPaused ? "再開する" : "一時停止"}
-              className={`grid size-8 place-items-center rounded-md border text-fg-muted hover:border-line-strong hover:text-fg ${HEADER_BUTTON_FOCUS_CLASS} ${
+              className={`grid size-8 place-items-center rounded-md border text-fg-muted hover:border-line-strong hover:text-fg ${HEADER_BUTTON_CLASS} ${
                 isPaused ? "border-line-strong bg-raised" : "border-line"
               }`}
               onClick={togglePause}
