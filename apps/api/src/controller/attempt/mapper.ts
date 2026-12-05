@@ -150,6 +150,7 @@ export const convertInProgressAttemptListToResponse = (view: InProgressAttemptLi
     id: attempt.id,
     expires_at: attempt.expiresAt.toISOString(),
     passage: { id: attempt.passage.id, title: attempt.passage.title },
+    question_count: attempt.questionCount,
     started_at: attempt.startedAt.toISOString(),
   })),
   server_now: view.serverNow.toISOString(),

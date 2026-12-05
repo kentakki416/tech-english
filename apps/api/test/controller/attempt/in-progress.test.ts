@@ -98,18 +98,21 @@ describe("GET /api/attempt/in-progress", () => {
             id: earlier.id,
             expires_at: new Date(earlier.startedAt.getTime() + DAY_MS).toISOString(),
             passage: { id: unpublished.id, title: "Unpublished passage" },
+            question_count: 0,
             started_at: earlier.startedAt.toISOString(),
           },
           {
             id: middle.id,
             expires_at: new Date(middle.startedAt.getTime() + DAY_MS).toISOString(),
             passage: { id: incomplete.id, title: "Incomplete passage" },
+            question_count: 0,
             started_at: middle.startedAt.toISOString(),
           },
           {
             id: later.id,
             expires_at: new Date(later.startedAt.getTime() + DAY_MS).toISOString(),
             passage: { id: published.id, title: "Published passage" },
+            question_count: 0,
             started_at: later.startedAt.toISOString(),
           },
         ],
@@ -118,7 +121,7 @@ describe("GET /api/attempt/in-progress", () => {
     })
 
     it("非公開に戻された問題の挑戦中も返し、そこから挑戦の取得と提出まで進める（提出後は返さない）", async () => {
-      const { passage } = await insertGeneratedPassage({ publishedAt: new Date("2026-10-12T03:00:00.000Z"), status: "published" })
+      const { passage, questions } = await insertGeneratedPassage({ publishedAt: new Date("2026-10-12T03:00:00.000Z"), status: "published" })
       const { token } = await createTestUser()
       const started = await request(app).post(`/api/passage/${passage.id}/attempt`).set("Authorization", `Bearer ${token}`)
       await testDb.update(passages).set({ status: "draft" }).where(eq(passages.id, passage.id))
@@ -140,6 +143,7 @@ describe("GET /api/attempt/in-progress", () => {
             id: started.body.id,
             expires_at: started.body.expires_at,
             passage: { id: passage.id, title: passage.title },
+            question_count: questions.length,
             started_at: started.body.started_at,
           },
         ],

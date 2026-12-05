@@ -370,7 +370,7 @@ const buildExpiredView = (attempt: ReadingAttempt, content: AttemptContent): Exp
 })
 
 export type InProgressAttemptListView = {
-  attempts: { id: number; expiresAt: Date; passage: { id: number; title: string }; startedAt: Date }[]
+  attempts: { id: number; expiresAt: Date; passage: { id: number; title: string }; questionCount: number; startedAt: Date }[]
   serverNow: Date
 }
 
@@ -387,6 +387,7 @@ export const listInProgressAttempts = async (
       id: attempt.id,
       expiresAt: calculateExpiresAt(attempt.startedAt),
       passage: { id: attempt.passageId, title: attempt.passageTitle },
+      questionCount: attempt.questionCount,
       startedAt: attempt.startedAt,
     })),
     serverNow: input.now,

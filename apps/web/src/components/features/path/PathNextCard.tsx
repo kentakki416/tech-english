@@ -1,0 +1,59 @@
+import type { CSSProperties, ReactNode } from "react"
+
+import { ButtonLink } from "@/components/ui/Button"
+import type { HomePrimaryAction } from "@/features/home/home-state"
+import { buildTileX, isNextCardOnLeft } from "@/features/path/path-layout"
+import { defineClassNames } from "@/libs/class-names"
+
+/**
+ * 置き場所は CSS で決め、読み込みの後にずれないようにする。ボードの列が 624px 未満はマスの下（後ろの未到達のマスの上に重ね、ボードの 4px 内側に収める）、
+ * 624px 以上はマスの横に出す。624px は、ボード（最大 480px）の外にはみ出すカードの分（最大 67px）を列が持てる幅。
+ * 三角はカードと同じ地と枠で、マスの中心を指す
+ */
+const BASE_CLASS = defineClassNames([
+  "absolute z-20 rounded-card border border-line-strong bg-overlay p-3.5 shadow-float",
+  "[--card-w:min(100cqw-8px,300px)] [--card-left:clamp(4px,calc(var(--tile-x)-var(--card-w)/2),calc(100cqw-4px-var(--card-w)))]",
+  "top-[calc(var(--tile-top)+52px)] left-(--card-left) w-(--card-w)",
+  "before:absolute before:-top-[7.5px] before:left-[calc(var(--tile-x)-var(--card-left)-8px)] before:size-3.5 before:rotate-45 before:border-t before:border-l before:border-line-strong before:bg-overlay before:content-['']",
+  "@min-[624px]/board-column:top-[calc(var(--tile-top)-56px)] @min-[624px]/board-column:w-60 @min-[624px]/board-column:before:top-10",
+].join(" "))
+
+const SIDE_CLASS = defineClassNames({
+  left: "@min-[624px]/board-column:left-[calc(var(--tile-x)-var(--tile-half)-258px)] @min-[624px]/board-column:before:right-[-7.5px] @min-[624px]/board-column:before:left-auto @min-[624px]/board-column:before:border-l-0 @min-[624px]/board-column:before:border-r",
+  right: "@min-[624px]/board-column:left-[calc(var(--tile-x)+var(--tile-half)+18px)] @min-[624px]/board-column:before:left-[-7.5px] @min-[624px]/board-column:before:border-t-0 @min-[624px]/board-column:before:border-b",
+})
+
+/**
+ * 「次の 1 マス」のカード。ホームの主要ボタンを現在地のマスに付け、ボードと主要ボタンを離さない（「スタート」の吹き出しの代わり）
+ */
+export function PathNextCard({
+  action,
+  eyebrow,
+  footer,
+  isReward,
+  offset,
+  top,
+}: {
+  action: HomePrimaryAction
+  eyebrow: string
+  /**
+   * カードの下の段。1024px 以上では出さない
+   */
+  footer?: ReactNode
+  isReward: boolean
+  offset: number
+  top: number
+}) {
+  const side = isNextCardOnLeft(offset) ? "left" : "right"
+  const style = { "--tile-half": isReward ? "48px" : "39px", "--tile-top": `${top}px`, "--tile-x": buildTileX(offset) } as CSSProperties
+
+  return (
+    <section aria-labelledby="next-tile-heading" className={`${BASE_CLASS} ${SIDE_CLASS[side]}`} data-next-card-side={side} style={style}>
+      <p className="font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">{eyebrow}</p>
+      <h2 className="mt-1.5 text-[15px] leading-snug font-bold text-balance text-fg [word-break:auto-phrase]" id="next-tile-heading">{action.heading}</h2>
+      <p className="mt-0.5 mb-3 text-xs text-balance text-fg-muted [word-break:auto-phrase]">{action.caption}</p>
+      <ButtonLink isBlock href={action.href} size="lg">{action.label}</ButtonLink>
+      {footer && <div className="-mx-3.5 mt-3.5 -mb-3.5 lg:hidden">{footer}</div>}
+    </section>
+  )
+}

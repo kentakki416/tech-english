@@ -45,6 +45,7 @@ import type {
 import type { TransactionContext } from "../transaction"
 
 import { convertPassageAudioRowToDomain } from "./passage-audio-row"
+import { QUESTION_COUNT_SQL } from "./question-count"
 import { resolveDrizzleClient } from "./transaction-runner"
 
 type PassageRow = typeof passages.$inferSelect
@@ -64,11 +65,6 @@ type PassageSourceRow = Pick<
  * 挑戦の件数（状態を問わない）。passages を FROM に持つクエリの select で使う
  */
 const ATTEMPT_COUNT_SQL = sql<number>`(SELECT count(*) FROM ${readingAttempts} WHERE ${readingAttempts.passageId} = ${passages.id})`.mapWith(Number)
-
-/**
- * 設問の数。passages を FROM に持つクエリの select で使う
- */
-const QUESTION_COUNT_SQL = sql<number>`(SELECT count(*) FROM ${questions} WHERE ${questions.passageId} = ${passages.id})`.mapWith(Number)
 
 /**
  * ソースのタグの名前（lower(name) → id の順）。sources を FROM に持つクエリの select で使う。

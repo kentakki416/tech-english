@@ -61,7 +61,10 @@ export type InsertAttemptWordLookupInput = Omit<AttemptWordLookup, "createdAt" |
  */
 export type WordLookupWithMeaning = AttemptWordLookup & { meaningJa: string | null }
 
-export type AliveInProgressAttempt = Pick<ReadingAttempt, "id" | "passageId" | "startedAt"> & { passageTitle: string }
+/**
+ * questionCount は問題の設問の数（挑戦中の行の question_count カラムは提出まで空なので、設問の行から数える）
+ */
+export type AliveInProgressAttempt = Pick<ReadingAttempt, "id" | "passageId" | "startedAt"> & { passageTitle: string; questionCount: number }
 
 /**
  * 挑戦（reading_attempts）のリポジトリ。期限切れ（開始から 24 時間）の判定は aliveSince で受け取り、
