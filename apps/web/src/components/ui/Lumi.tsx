@@ -1,12 +1,8 @@
 import Image from "next/image"
 
-export type LumiPose = "idle" | "read" | "think"
+import { buildLumiStillSrc, type LumiPose } from "./lumi-poses"
 
-const LUMI_SRC: Record<LumiPose, string> = {
-  idle: "/characters/lumi/lumi-idle.svg",
-  read: "/characters/lumi/lumi-read.svg",
-  think: "/characters/lumi/lumi-think.svg",
-}
+export type { LumiPose } from "./lumi-poses"
 
 export function Lumi({
   alt = "",
@@ -34,7 +30,7 @@ export function Lumi({
       draggable={false}
       height={size}
       loading={isEager ? "eager" : "lazy"}
-      src={LUMI_SRC[pose]}
+      src={buildLumiStillSrc(pose)}
       width={size}
     />
   )
