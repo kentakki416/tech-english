@@ -1,5 +1,7 @@
 # step2: 学習パスの定義と進み具合（M2-2）
 
+> **O16 による変更（2026-12-05）**：この step（#172、マージ済み）の読解と単語のマスと準備運動のユニットは、M2-2r で外す（`relaunch/decisions.md` の D70）。この設計書は M2-2 の記録として残し、M2-2r の設計書は step2r に書く。
+
 ボードの中身（ユニットとマスの並び）とマスの完了を api が決められるようにする。パスの定義は `@repo/domain` の定数（M2 は準備運動のユニット 1 つ・5 マス）、埋まったマスは新しい `learning_path_completions` テーブルに 1 マス 1 行で記録する（D4）。読解の提出と単語帳の答えの **トランザクションの中** で `recordLearningActivity` を呼び、現在地のマスの条件に合えば埋める。`GET /api/path` でボードの全体と演出待ちのマスを返し、`POST /api/path/celebrations` で演出を見せたことを受ける。
 
 step1 の `getLearningActivityRewards` に、その活動で埋まったマス（`rewards.path`）とユニットの完了の XP を足し、`GET /api/user/stats` の XP にユニットの完了を足す。仕様は README の [学習パスの形](../README.md#学習パスの形)・[マスの種類と完了の条件](../README.md#マスの種類と完了の条件)・[準備運動のユニット](../README.md#準備運動のユニット)、設計は [マスを埋める規則](../README.md#マスを埋める規則)・[進捗の持ち方](../README.md#進捗の持ち方)。
