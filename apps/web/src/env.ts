@@ -9,6 +9,11 @@ const webEnvSchema = z.object({
   API_URL: z.string().url().default("http://localhost:8080"),
 
   /**
+   * 開発のときだけ、API を呼ぶ前に待つミリ秒。読み込み中の表示を確かめるため
+   */
+  DEV_API_DELAY_MS: z.coerce.number().int().min(0).max(10000).default(0),
+
+  /**
    * GitHub OAuth App の Client ID（認可 URL の構築に使用）。Client Secret は api だけが持つ
    */
   GITHUB_OAUTH_CLIENT_ID: z.string().default("dummy"),

@@ -1,0 +1,6 @@
+parts:
+  - chapters:
+      - passive-voice
+    key: basics
+    level: basic
+    title: 基礎編：文の骨組みとドキュメントの決まった形
