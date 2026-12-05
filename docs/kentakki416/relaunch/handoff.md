@@ -2,7 +2,7 @@
 
 セッションをまたいで relaunch のチームの作業を続けるための文書。統括（メインのエージェント）が、作業を止めるたびに書き直す。前のセッションのサブエージェントは残らないので、再開するときは役割ごとに立て直し、この文書の「作業中のもの」から続きを依頼する。
 
-最終更新：2026-12-05 13:30（JST）。#185 をマージ、O16 の決め直し（D68〜D71）を反映。オーナーの指示で、全員を区切りのよいところで止めた。
+最終更新：2026-12-05 19:00（JST）。
 
 ## 目次
 
@@ -40,27 +40,27 @@
 
 | PR | step | マージ | 内容 |
 | --- | --- | --- | --- |
-| #181 | M1-12a | 15:03（5f5cc663） | 張り付いた主要ボタンの区画が後ろの文字を線で切らない |
-| #182 | D49 (11) | 15:09（5cc3ba32） | `apps/api/scripts` と `packages/db/drizzle` を typecheck と lint の対象に |
-| #183 | M2-5a | 15:25（01999b56） | `GET /api/attempt/in-progress`、壊れた 1 行で一覧を落とさない、挑戦の API の `is_published` |
+| #181 | M1-12a | 12-04 15:03 | 張り付いた主要ボタンの区画が後ろの文字を線で切らない |
+| #182 | D49 (11) | 12-04 15:09 | scripts と drizzle を typecheck と lint の対象に |
+| #183 | M2-5a | 12-04 15:25 | 挑戦中を返す API、壊れた 1 行で一覧を落とさない |
+| #187 | D65 | 12-04 17:13 | `content-extractor` を `packages/features/` に、置き場所の決め方 |
+| #185 | M1-9a | 12-05 13:07 | エラーと 404 の画面（ナビを残す、`unstable_retry`） |
+| #188 | D66 | 12-05 18:17 | `turbo-scope.test.sh` の detached HEAD の直し |
+| #191 | O18 (4) | 12-05 18:39 | api のテスト戦略に「足したテストは壊して確かめる」 |
+| #189 | M1-12c | 12-05 18:43 | 押せる範囲を 44px に（条件つき合格、D75・M1-12d） |
+
+閉じたもの：#184（M1-13 3D の書き出し。O17 でルミを 2D にしたため）。
 
 ## 作業中のもの
 
-| 担当 | step | PR / branch | worktree | 状態と次にやること |
-| --- | --- | --- | --- | --- |
-| ディレクタ | M1-13 の判定 | #184 | `review-director-184`（d36cb93）、`docs-director` | 差分と P の記録を読んだところで停止。マージしていない。途中のメモは下の「途中のメモ」。次：#184 を main（#183 の後）に追従させて CI を待ち、自分で再現（書き出し 2 回・テスト・見本のページと画像）して判定。合格なら統括が CodeRabbit の CHANGES_REQUESTED を dismiss してからマージ。D66（`turbo-scope.test.sh` の detached HEAD の不具合を chore の PR に）と D67（M1-14 と M2-11 は `export.ts` で重なり、後からマージする方がルミを全部書き出し直して `export-manifest.json` を更新）を decisions.md に書く |
-| エンジニア P | #185 の相互レビュー | #185（M1-9a、作者 N） | `review-p-185`（clean、依存と build 済み）、DB `tech-english_dev_p` | 途中。ここまで must 0・nits 1（iPhone の下の安全域の分だけスクロールしうる）。確かめたのは、CSS の値の変わった規則が 0・既定のパレットのクラスが lint で落ちる・パレットの grep が 0・テスト 6 件・main のコードでテストが落ちる（E7）。次：api を落としての回復の再現、404 の画面、375px / 1280px。途中のメモ `handoff/review-p-185.md` |
-| エンジニア K | M1-9 読み込み中の表示 | `feat/web-loading-skeletons`（WIP `a08cd311`、未 push・PR 未作成） | `m1-9-loading`、DB `tech-english_dev_m19` | 実装の途中。`Skeleton`・`LoadingStatus`・loading.tsx 8 つ・`DEV_API_DELAY_MS` とテストを作り、7 画面で主要ボタンと最初の見出しの上端の差は 0〜2px。設計書との違い：`passages/loading.tsx` だと本番で `/passages/119` を直接開いたときに一覧の骨組みが 350〜570ms 出るので、一覧と進捗のページを `(list)`・`(overview)` のグループに移した。次：設計書（step9 と design-foundation の README の「loading.tsx の置き方」）をグループの形に直す（B3）→ progress → history の測り直し → D4 の録画（ホームと開始確認、375・1280、通常と reduced motion）→ C11（ホームと一覧、main と PR を 3 回ずつ）→ 全体の test・lint・typecheck → PR → セルフレビュー |
-| エンジニア L | M3-1 文法の教材の package | **#186**（head `6a86e9ae`、CI 成功。手元に未 push の main の merge `1382a8dc` がある） | `m3-1-grammar-content`、DB `tech-english_l_test` | セルフレビュー 2 回目の指摘 2 件が残っている（設計書は `c394e823` で先に直した）。must：見出しやディレクティブの書き損じ（`##形`・`:::note {…}` など）がエラーにならずに通る → validate.py と同じ行ごとの検査とテスト 4 件・README を足す。nits：ルートの CLAUDE.md の Packages の一覧に 1 行足す。その後 `1382a8dc` と一緒に push → 3 回目のセルフレビュー → 本文（指摘の表・テストの件数・チェック欄）。L が統括に判断を仰いだ点：挿絵の有無と大きさを `apps/web/public/grammar/illustrations/` から読むので、M3-9 で api が依存した後に挿絵のある教材が入ると、api の Docker の build（`turbo prune api` に web が入らない）で `illustration_missing` になる見込み。M3 の教材に挿絵は無いので #186 では変えない。次：上を済ませて CI → 相互レビュー（web の列）→ ディレクタの判定。挿絵の件は統括が判断して decisions.md へ |
-| エンジニア M | M2-11 蛍籠 | `feat/firefly-lantern-export`（`6e2241d3`、push 済み・PR 未作成） | `m2-11-firefly-lantern`、テストの DB `m2_11_test` | 実装と書き出しは済み（シート 88.1KB、2 回でバイト列一致、ルミの出力は変わらない、テスト 46 件・typecheck・lint 成功、合成・全コマ・録画あり、設計書 `3f655bf3`）。全体の test が負荷で worker の 3 件がタイムアウトし、流し直しの途中で停止。次：worker・api・web の test を流し直す → PR（base は #184 がマージ済みなら main、まだなら `feat/character-3d-export`）→ セルフレビュー。PR 本文の下書き `handoff/m2-11-pr-body.md` |
-| エンジニア N | M1-12c 押せる範囲を 44px に | `fix/web-tap-targets`（WIP `e93befd`、未 push・PR 未作成） | `m1-12c-tap-targets`（と #185 の `m1-9a-error-pages`）、DB `tech-english_dev_n`・`tech-english_n_test` | 12 ファイルを直した（共通のクラス `components/ui/tap-target-class-name.ts` を足し、解答と結果の上部バー・段落の「訳」と再生・設問の番号と移動・設問の「訳」・結果の設問の行と「本文の根拠を見る」・「問題一覧に戻る」・単語帳の上部バーに当てた）。web の lint とファイル単体の tsc は通る。before の実測は済み（main）。次：after の実測（375・768・1280、重なり。段落の再生は測るときだけ disabled を外す、設問の「訳」は自分の DB の `questions` テーブルの id 239 の `prompt_ja` カラムに仮の値を入れて測り戻す）→ スクリーンショット → lint・typecheck・test → PR（範囲の外で 44px に届かないもの〈解答の下のショートカット・出典の文中のリンク・単語の意味のカードの「閉じる」・発音と読み上げのバー〉を書く）→ セルフレビュー。#185 のレビューの指摘が来たら先に直す |
-
-PR #184（M1-13、作者 M）：相互レビュー済み（P、must 0。指摘は直して d36cb93）。ディレクタの判定待ち。
-PR #185（M1-9a、作者 N）：P の相互レビューの途中。統括が認めた判断（エラーの画面のコンソールの error 2 件・C11 は対象外・白と黒は残す・`console.error` を外す・エラーと 404 にキャラクターを出さない・`global-error.tsx` は直さない・取り直しの再失敗の伝え方は follow-up）は本文にある。
-
-### 途中のメモ
-
-レビューと判定の途中のメモは scratchpad（再起動で消える）から `handoff/` に写した。
+| 担当 | 作業 | 状態と次にやること |
+| --- | --- | --- |
+| L | #190（M1-9、作者 K）の相互レビュー → #186（M3-1）の直し | #186 は P の相互レビュー（must 0）の imo 2・nits 1・2・4 を直す（scratchpad の `review-p-186.md`）。4 択の正解の偏りは D73 で別に扱う |
+| K | M0-5（公開中の問題を増やす運用。O18 でチームが進める） | dev の DB `tech-english_dev` に 40 問までの下書きを作り、`relaunch/content/passages/m0-5-review-list.md` にオーナーが確かめる一覧を書く。公開はオーナーの OK の後。#190 は L のレビューの指摘が来たら直す |
+| N | M1-12b（ふりかえりの主要ボタンの張り付き） | 次は M1-12d → M1-9b → M2-5b |
+| M | M0-7（2D のルミの step の設計書：step14・step15・step11・step6 のルミの部分） | デザイナの仕様（`design/character.md`・`prototypes/lumi-2d/`）と D74 が前提。その後に実装 |
+| デザイナ（画面） | 読み込み中の画面・問題を解いた後の画面・M2-5 の見た目の残り・M1-9c の文言 | O15 (4)。M2-4・M2-7・M3-5・M3-6 の設計書に関わる |
+| ディレクタ | #186・#190 の判定を待つ | 相互レビューがそろったら統括が知らせる |
 
 ## package の置き場所の変更（D65、2026-12-04 の最後に決まった）
 
