@@ -58,6 +58,23 @@ describe("apiClient", () => {
       expect(error).not.toBeInstanceOf(ApiClientError)
     })
 
+    it("見出しが届いた後に本文が 15 秒たっても届き終わらないときも、TimeoutError で失敗する", async () => {
+      vi.stubGlobal("fetch", vi.fn(async (_input: string, init?: RequestInit) => {
+        const body = new ReadableStream({
+          start(stream) {
+            stream.enqueue(new TextEncoder().encode("{\"id\":"))
+            init?.signal?.addEventListener("abort", () => stream.error(init.signal?.reason))
+          },
+        })
+        return new Response(body, { headers: { "Content-Type": "application/json" }, status: 200 })
+      }))
+      const settled = apiClient.get("/api/passage/119").catch((error: unknown) => error)
+
+      await vi.advanceTimersByTimeAsync(15_000)
+
+      expect((await peek(settled) as Error).name).toBe("TimeoutError")
+    })
+
     it("送信（POST）も同じ上限で失敗する（呼び出し側は失敗として「もう一度」を出す）", async () => {
       stubHangingFetch()
       const settled = apiClient.post("/api/attempt/160/submit", {}).catch((error: unknown) => error)
