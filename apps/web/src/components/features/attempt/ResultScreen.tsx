@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Fragment, useCallback, useState } from "react"
+import { useCallback, useState } from "react"
 
 import type { PassageAttributionResponse, ResultQuestion, SubmittedAttempt } from "@repo/api-schema"
 
@@ -358,7 +358,8 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
               <div>
                 <dt className="text-fg-muted">アシストの使用</dt>
                 {/**
-                  * 項目の途中（数と単位の間）で折り返すと「問、」「段落」だけが次の行に残るので、項目の切れ目でだけ折り返す
+                  * 名前・数・単位の間は改行しない空白にし、「問、」「段落」だけが次の行に残らないようにする。
+                  * 項目ごとに折り返さない形にすると、行の余りを使えず、数の桁で行数が変わって骨組みとずれる
                   */}
                 <dd className="mt-1 leading-relaxed text-fg tabular-nums">
                   {[
@@ -366,12 +367,7 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
                     `設問の和訳 ${result.translated_question_count} 問`,
                     `単語 ${result.word_lookup_count} 回`,
                     `読み上げ ${result.listened_block_count} 段落`,
-                  ].map((item, index) => (
-                    <Fragment key={index}>
-                      {index > 0 && "、"}
-                      <span className="whitespace-nowrap">{item}</span>
-                    </Fragment>
-                  ))}
+                  ].map(item => item.replaceAll(" ", "\u00a0")).join("、")}
                 </dd>
               </div>
             </dl>
