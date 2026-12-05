@@ -97,7 +97,7 @@ flowchart TD
 ## 設計方針
 
 - **出し分けは `<picture>` の `media` で行う**（D74 (c)）。SVG を `<img>` で読むと、SVG の中の `@media (prefers-reduced-motion)` は Playwright の `reducedMotion` では効かず動き続け、録画で確かめられない。Chrome の実際の設定（`--force-prefers-reduced-motion`）では止まる。Safari・Firefox は確かめていない（#194 の相互レビュー）。どのブラウザでも確かに止めるため、静止画に替える。JS で `matchMedia` を読む形は、Server Component のまま描けず、最初の表示で一瞬動く。`<picture>` ならブラウザが読み込む前に選び、設定を変えたときもその場で替わる
-- **`<picture>` は `display: contents`、`<source>` は `hidden`**。`className`（`size-16 sm:size-30` など）は `<img>` に付けるので、今の並べ方（flex の子・`mx-auto`）がそのまま効く。`<source>` は UA の既定で `display: block` なので、`picture` を `contents` にすると親の flex の子になり、`gap` が 1 つ増えて、ルミが単語帳の空の状態で 1280px のとき 24px 右、375px のとき 12px 下、ホームで 8px 下にずれた（実装で測った）。`hidden` でも `<source>` の選択は DOM で決まるので効く
+- **`<picture>` は `display: contents`、`<source>` は `hidden`**。`className`（`size-16 sm:size-30` など）は `<img>` に付けるので、今の並べ方（flex の子・`mx-auto`）がそのまま効く。`<source>` は `display: none` ではない（UA の既定は `inline`）ので、`picture` を `contents` にすると親の flex の子になって blockify され、`gap` が 1 つ増えて、ルミが単語帳の空の状態で 1280px のとき 24px 右、375px のとき 12px 下、ホームで 8px 下にずれた（実装で測った）。`hidden` でも `<source>` の選択は DOM で決まるので効く
 - **`alt` は `<Image>` と `<img>` に直接渡す**。`imageProps` に入れて広げると `jsx-a11y/alt-text` が警告する
 - **動く版の `<img>` の属性は `next/image` の `getImageProps` で作る**。`unoptimized` の静止画の `<Image>` と同じ width・height・loading・decoding になり、`<picture>` の子の `<img>` は `@next/next/no-img-element` の対象外（`@next/eslint-plugin-next` 16.2.6 の実装で確かめた）
 - **`isAnimated` は既定で動かす**。ルミを出す場所の多く（ホーム・結果・空の状態）は動かす場所で、動かさない場所（48px 以下・B9）は使う側で分かる。`size` の値で自動で止める形は、`size` が読み込む前の属性で表示の大きさ（`size-16` など）と違うことがあるので採らない
@@ -128,7 +128,8 @@ export function Lumi({
   alt?: string
   className?: string
   /**
-   * false なら静止画だけを出す。48px 以下と、長い文を読む画面（読解の問題の本文、文法の節の本文。読む視野の端で動くと気が散る）で渡す
+   * false なら静止画だけを出す。48px 以下と、長い文を読む画面（読解の問題の本文、文法の節の本文。読む視野の端で動くと気が散る）と、
+   * 同じ画面に 2 体以上出すときの主役以外（1 つの画面で動くルミは 1 体まで）で渡す
    */
   isAnimated?: boolean
   isEager?: boolean
@@ -149,15 +150,15 @@ export function Lumi({
 
   if (!isAnimated) return <Image {...imageProps} alt={alt} src={buildLumiStillSrc(pose)} />
 
-  const { props } = getImageProps({ ...imageProps, alt, src: buildLumiMotionSrc(pose) })
+  const { props: motionImgProps } = getImageProps({ ...imageProps, alt, src: buildLumiMotionSrc(pose) })
   return (
     <picture className="contents">
       {/**
         * 動く版は SVG の中の CSS で動く。img で読んだ SVG の中の prefers-reduced-motion はブラウザやテストの道具によって効かないことがあるので、動きを減らす設定では静止画に替えて確かに止める。
-        * source は既定で display: block なので、picture が contents だと親の flex の子になって gap を 1 つ増やす。hidden で外す
+        * source は display: none ではないので、picture が contents だと親の flex の子になって gap を 1 つ増やす。hidden で外す
         */}
       <source className="hidden" media={REDUCED_MOTION_MEDIA} srcSet={buildLumiStillSrc(pose)} />
-      <img {...props} alt={alt} />
+      <img {...motionImgProps} alt={alt} />
     </picture>
   )
 }
@@ -205,18 +206,10 @@ export function EmptyStateLumi({ className = "", pose }: { className?: string, p
 ### `apps/web/test/components/ui/Lumi.test.tsx`
 
 ```tsx
-import { existsSync } from "node:fs"
-import path from "node:path"
-import { fileURLToPath } from "node:url"
-
 import { render, screen } from "@testing-library/react"
 
 import { EmptyStateLumi, Lumi } from "@/components/ui/Lumi"
 import { LUMI_POSES } from "@/components/ui/lumi-poses"
-
-const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../public")
-
-const hasPublicFile = (src: string): boolean => existsSync(path.join(PUBLIC_DIR, src))
 
 describe("Lumi", () => {
   describe("正常系", () => {
@@ -249,13 +242,12 @@ describe("Lumi", () => {
       expect(screen.getByRole("presentation").getAttribute("src")).toBe("/characters/lumi/lumi-idle.svg")
     })
 
-    it.each(LUMI_POSES)("%s は静止画と動く版の両方のファイルがある", (pose) => {
+    it.each(LUMI_POSES)("%s は動く版と静止画の src を出す", (pose) => {
       const { container } = render(<Lumi pose={pose} size={120} />)
 
       const motionSrc = screen.getByRole("presentation").getAttribute("src") ?? ""
       const stillSrc = container.querySelector("picture > source")?.getAttribute("srcset") ?? ""
       expect([motionSrc, stillSrc]).toEqual([`/characters/lumi/lumi-${pose}-motion.svg`, `/characters/lumi/lumi-${pose}.svg`])
-      expect([hasPublicFile(motionSrc), hasPublicFile(stillSrc)]).toEqual([true, true])
     })
 
     it("className は img に付き、picture と source は並べ方に関わらない", () => {
@@ -303,7 +295,7 @@ describe("Lumi", () => {
 
 | ファイル | 確かめること |
 | --- | --- |
-| `apps/web/test/components/ui/Lumi.test.tsx` | 正常系 10（alt の 2 つ・動く版と `<source>`・`isAnimated={false}`・11 ポーズのファイル・`className` の付き先と `picture`・`source` が並べ方に関わらない・`loading` の 2 つ・空の状態・動きのクラスが無い） |
+| `apps/web/test/components/ui/Lumi.test.tsx` | 正常系 10（alt の 2 つ・動く版と `<source>`・`isAnimated={false}`・11 ポーズの動く版と静止画の src〈ファイルがあるかは step14 の `lumi-svg-files.test.ts`〉・`className` の付き先と `picture`・`source` が並べ方に関わらない・`loading` の 2 つ・空の状態・動きのクラスが無い） |
 | `apps/web/test/scripts/lumi-motion/lumi-svg-files.test.ts`（step14） | そのまま通る |
 
 ```bash
@@ -321,7 +313,7 @@ grep -rn "isFloating\|animate-bob" apps/web/src
 | 壊し方 | 落ちるテスト |
 | --- | --- |
 | `REDUCED_MOTION_MEDIA` を `(prefers-reduced-motion: no-preference)` にする | 「既定では動く版を出し…」 |
-| `<source>` の `srcSet` を `buildLumiMotionSrc(pose)` にする | 「既定では動く版を出し…」と 11 ポーズの「両方のファイルがある」 |
+| `<source>` の `srcSet` を `buildLumiMotionSrc(pose)` にする | 「既定では動く版を出し…」と 11 ポーズの「動く版と静止画の src を出す」 |
 | `isAnimated` の既定を false にする | 「既定では動く版を出し…」「空の状態のルミは…」 |
 | `<source>` の `className="hidden"` を外す | 「className は img に付き、picture と source は並べ方に関わらない」 |
 
