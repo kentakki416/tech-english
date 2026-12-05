@@ -127,14 +127,15 @@ function jump() {
   }
   const opt = (o) => ({ duration: D, fill: "forwards", ...o })
   mover.animate([{ transform: `translate(${x0}px, ${y0}px)` }, { transform: `translate(${x0}px, ${y0}px)`, offset: T, easing: "cubic-bezier(0.45,0,0.55,1)" }, { transform: `translate(${x1}px, ${y1}px)`, offset: L }, { transform: `translate(${x1}px, ${y1}px)` }], opt())
-  const apex = Math.min(y0, y1) - 40, lift = (y0 + (y1 - y0) * 0.48) - apex
+  const dy = y1 - y0, lift = dy * 0.48 + Math.max(0, -dy) + 40
   arc.animate([{ transform: "translateY(0)" }, { transform: "translateY(0)", offset: T, easing: "cubic-bezier(0.2,0.6,0.35,1)" }, { transform: `translateY(${-lift}px)`, offset: T + (L - T) * 0.48, easing: "cubic-bezier(0.6,0,0.8,0.4)" }, { transform: "translateY(0)", offset: L }, { transform: "translateY(0)" }], opt())
   shadow.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1)", opacity: 1, offset: T }, { transform: "scale(.45)", opacity: 0.35, offset: T + (L - T) * 0.48 }, { transform: "scale(1)", opacity: 1, offset: L }, { transform: "scale(1)", opacity: 1 }], opt())
   const s = (sx, sy) => `scale(${sx}, ${sy})`
+  const EIO = "cubic-bezier(0.42,0,0.58,1)", SOFT = "cubic-bezier(0.2,0.8,0.2,1)"
   squash.animate([
-    { transform: s(1, 1), easing: "cubic-bezier(0.3,0,0.6,1)" }, { transform: s(1.12, 0.84), offset: T, easing: "cubic-bezier(0.42,0,0.58,1)" },
-    { transform: s(0.92, 1.1), offset: 0.3021 }, { transform: s(1, 1), offset: 0.4917 }, { transform: s(0.96, 1.05), offset: L, easing: "cubic-bezier(0.2,0.8,0.2,1)" },
-    { transform: s(1.12, 0.86), offset: 0.78125 }, { transform: s(0.98, 1.04), offset: 0.8892 }, { transform: s(1, 1) }], opt())
+    { transform: s(1, 1), easing: "cubic-bezier(0.3,0,0.6,1)" }, { transform: s(1.12, 0.84), offset: T, easing: EIO },
+    { transform: s(0.92, 1.1), offset: 290 / D, easing: EIO }, { transform: s(1, 1), offset: 472 / D, easing: EIO }, { transform: s(0.96, 1.05), offset: L, easing: SOFT },
+    { transform: s(1.12, 0.86), offset: 750 / D, easing: SOFT }, { transform: s(0.98, 1.04), offset: 853.6 / D, easing: SOFT }, { transform: s(1, 1) }], opt())
   idleImg.animate([{ opacity: 1 }, { opacity: 1, offset: T }, { opacity: 0, offset: T }, { opacity: 0, offset: L }, { opacity: 1, offset: L }, { opacity: 1 }], opt())
   jumpImg.animate([{ opacity: 0 }, { opacity: 0, offset: T }, { opacity: 1, offset: T }, { opacity: 1, offset: L }, { opacity: 0, offset: L }, { opacity: 0 }], opt())
   setTimeout(() => {
