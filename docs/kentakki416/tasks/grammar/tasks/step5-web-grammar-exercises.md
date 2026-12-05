@@ -50,10 +50,10 @@ web だけの step。api（M3-2）の契約を使うだけで、api・DB は変�
 | `apps/web/src/app/mock/ui/UiCatalog.tsx` | 部品の一覧に `ChoiceOption` の 5 つの状態（既定・選択中・正解・不正解・控えめ、和文と英文）を足す（M1-3 の決まり：部品の状態を一覧で見られる） |
 | `apps/web/src/features/grammar/exercise-flow.ts`（新規） | 純関数：出す順（1 回目 → 解き直し）、いまの状態と `n / N`、完了できない理由の文、答えを記録に足す |
 | `apps/web/src/features/grammar/exercise-text.ts`（新規） | 純関数：空所 `____` で文を分ける、インラインのコード、和文か、並べ替えの欄の操作 |
-| `apps/web/src/features/grammar/section-complete.ts`（新規） | 純関数：完了の区画のルミの反応と主要ボタン |
+| `apps/web/src/features/grammar/section-complete.ts`（新規） | 純関数：完了の区画のルミの反応・見出し・一言、「次は」の文と主要ボタン |
 | `apps/web/src/features/grammar/choice-order.ts`（新規） | 純関数：利用者と設問で決まる 4 択の表示の順（D73。M3-6 も使う） |
 | `apps/web/src/features/learning-reward/path-progress.ts`（新規） | 純関数：埋まったマスの文（`describeCompletedTiles`）、`BOARD_HREF`・`ResultLink`。M3-6 も使う（O16 で M2-7 から移した） |
-| `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規） | 「マスを 1 つ進めました」と、M2-7 の `StreakNote`（連続 N 日目）。M3-6 も使う |
+| `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規） | 「マスを 1 つ進めました」（マスの進みだけ。連続日数は M2-7 の `CompletionHero` が札の下に出す）。M3-6 も使う |
 | `apps/web/src/features/grammar/grammar-toc.ts` | 変えない。M3-3 が作った `buildGrammarSectionStateMap`（節ごとの完了・途中・未着手）を目次の印に使う |
 | `apps/web/src/features/grammar/grammar-progress.api.ts` | `answer`・`complete` を足す |
 | `apps/web/src/features/grammar/load-section-learner.ts`（新規） | `server-only`。ログインしているかを見て、節の進み・全体の進み・XP の累計を並べて取る |
@@ -73,7 +73,7 @@ web だけの step。api（M3-2）の契約を使うだけで、api・DB は変�
 | `apps/web/src/components/features/grammar/InlineCodeText.tsx`（新規） | 問いの文の `` `code` `` を等幅で出す |
 | `apps/web/src/components/features/grammar/ExerciseFeedback.tsx`（新規） | 正誤の帯 |
 | `apps/web/src/components/features/grammar/AnsweredExerciseList.tsx`（新規） | 答えた問題の一覧（たたむ。最後の答え・正誤・解説） |
-| `apps/web/src/components/features/grammar/SectionCompletePanel.tsx`（新規） | 完了の区画（XP・ルミ・マスと連続日数・主要ボタン） |
+| `apps/web/src/components/features/grammar/SectionCompletePanel.tsx`（新規） | 完了の区画（M2-7 の `CompletionHero` に、札 3 つ〈1 回目の正解・得た XP・時間〉・マスの進み・「次は」・主要ボタンを渡す） |
 | `apps/web/src/components/features/grammar/GrammarToc.tsx` | 節の行に完了 ✓ と「途中」 |
 | `apps/web/test/**` | 下の [テスト](#テスト) |
 | `docs/screenshots/web-grammar-exercises/` | after（節の画面は M3-4 の after を before にする） |
@@ -198,8 +198,8 @@ M3-7b の後は、現在地のマスがこの節なら `rewards.path.completed_t
 | M3-2 | 進み・答え・完了の API と `grammar-progress.ts` のスキーマ（`grammarAnswerSchema`・`grammarAnswerResultSchema`・`grammarSectionCompletionStateSchema`・`getGrammarSectionProgressResponseSchema`・`answerGrammarExerciseRequestSchema`・`answerGrammarExerciseResponseSchema`・`completeGrammarSectionRequestSchema`・`completeGrammarSectionResponseSchema`・`getGrammarProgressResponseSchema`） | 前提 |
 | M3-4 | 節のページ・`GrammarExerciseSlot`・`GrammarToc`・`grammar-toc.ts`（`resolveAdjacentGrammarPages`・`buildGrammarSectionHref`・`buildGrammarTestHref`・`formatGrammarSectionNumber`）・`grammar-labels.ts`（出どころの名前）・`grammar-progress.api.ts`（`get`・`getSection`） | 前提 |
 | M3-3 | 章の状態の判定（`grammar-toc.ts`）。節の状態の関数があれば使う | 前提 |
-| M2-4 | `XpReward`・`xp-labels.ts` | 前提。文法の内訳の名前を足す |
-| M2-7 | `LumiReaction`・`StreakNote`（連続 N 日目）・`result-reaction.ts` の `LumiReactionContent`、`Lumi` の `celebrate`・`cheer`・`oops` | 前提。M2-7 の props の名前が違えばそれに合わせる。`PathProgressNote`・`BOARD_HREF`・`ResultLink` はこの step で作る（O16。D71 (3)） |
+| M2-4 | `CompletionStats`・`CompletionStatCard`・`describeXpBreakdownSummary`・`xp-labels.ts` | 前提。文法の内訳の名前を足す |
+| M2-7 | `CompletionHero`（ルミの反応・見出し・一言・連続日数・出る順・押して飛ばす・音）、`completion-reaction.ts` の `LumiReactionContent`・`resolveCompletionMotion`、`Lumi` の `celebrate`・`cheer`・`oops`・`encourage` | 前提。M2-7 の props の名前が違えばそれに合わせる。`PathProgressNote`・`BOARD_HREF`・`ResultLink` はこの step で作る（O16。D71 (3)） |
 | M3-7b | 節の完了で現在地のマスが埋まり、`rewards.path.completed_tiles` に入る | 無くてもよい。先にこの step が入れば、M3-7b の後に D3 の「マスが埋まる」を確かめ直す |
 | M1-3 | `Button`・`IconButton`・`ProgressBar`・`Keycap`・`SoundEffectToggle` | 前提 |
 | M1-5 | `getUserStats`（`features/learning-record/get-user-stats.ts`）、節のページでナビをアイコンに畳む（M3-4 で済み） | 前提 |
@@ -251,14 +251,21 @@ flowchart TB
 
 ### 完了の区画（`SectionCompletePanel`）
 
+問題を解いた後の画面の完了の区画（[relaunch/design/completion-screen.md](../../../relaunch/design/completion-screen.md) の「文法の節の完了」。D80 (4)）。M2-7 の `CompletionHero` で作り、読解の結果・単語帳のふりかえりと同じ形にする。
+
 | 順 | 中身 |
 | --- | --- |
-| 1 | 見出し「6-1 を完了しました」（`formatGrammarSectionNumber`）。完了済みの節をもう一度完了したときは「この節はもう完了しています」 |
-| 2 | ルミ（96px）と 1 行（`resolveGrammarSectionReaction`。1 回目の正解の割合で。全問 `celebrate`「1 回目で全問正解です」、半分以上 `cheer`「よく身に付いています」、半分未満 `oops`「解説をもう一度読んでおきましょう」） |
-| 3 | `XpReward`（得た XP・内訳・累計）。もう一度完了したときは出さない |
-| 4 | `PathProgressNote`（`rewards.path.completed_tiles`。2 マス以上なら「マスを 2 つ進めました」、その日の最初の学習なら「連続 N 日目」） |
-| 5 | 主要ボタン 1 つ（`resolveSectionCompleteActions`）。マスが埋まったら「ボードに戻る」（`/`）、埋まらなければ次の節「次の節へ」、章の最後の節なら「章末テストへ」。補助のリンク（secondary）に、マスが埋まったときは「次の節へ」 |
+| 1 | ルミの反応（112px、640px 以上 128px。1 回目の正解の割合で `resolveCompletionMotion`。全問 `celebrate`、半分以上 `cheer`、半分未満は `oops` からうなずいて `encourage`） |
+| 2 | 見出し「6-1 を完了しました」（`formatGrammarSectionNumber`）。完了済みの節をもう一度完了したときは「この節はもう完了しています」 |
+| 3 | 一言（全問「1 回目で全問正解です」、半分以上「よく身に付いています」、半分未満「解説をもう一度読んでおきましょう」） |
+| 4 | 札 3 つ：「1 回目の正解」4 / 4・「得た XP」+13・「時間」6:52（節を開いてから完了まで。補足「目安 8 分」）。札の下に内訳の 1 行（累計を括弧で）。もう一度完了したとき（XP なし）は「1 回目の正解」と「時間」の 2 つ |
+| 5 | その日の最初の学習なら「連続 N 日目」（`CompletionHero`） |
+| 6 | `PathProgressNote`（`rewards.path.completed_tiles`。マスの進みだけ。2 マス以上なら「マスを 2 つ進めました」） |
+| 7 | 「次は **6-3 手順と条件**（約 8 分）」（13px、題は `fg` の 700。章の最後の節なら「次は 章末テスト（約 10 分）」）。主要ボタンの真上 |
+| 8 | 主要ボタン 1 つ（`resolveSectionCompleteActions`）。マスが埋まったら「ボードに戻る」（`/`）、埋まらなければ次の節「次の節へ」、章の最後の節なら「章末テストへ」。補助のリンク（secondary）に、マスが埋まったときは「次の節へ」 |
 
+- 1.5 秒以内に出終わり、押せば最後の状態まで飛ぶ（M2-7）。完了の API が返った直後だけ動かす（同じページの中で出すので、URL の印は要らない。D80 (7)）
+- 1 回目で全問正解のときだけ短い 1 音（M2-7 の `playChime`。効果音の設定で止まる。D80 (6)）
 - 区画は `role="region"`・`aria-labelledby` を見出しに。出したら見出しにフォーカスを移す
 - 区画を出した後、`router.refresh()` で目次（Server Component）を描き直し、この節に ✓ を付ける
 
@@ -610,8 +617,9 @@ export const countFirstCorrect = (exerciseKeys: readonly string[], records: read
 ### `apps/web/src/features/grammar/section-complete.ts`（新規）
 
 ```ts
+import { formatGrammarMinutes } from "@/features/grammar/grammar-toc"
+import { type LumiReactionContent, resolveCompletionMotion } from "@/features/learning-reward/completion-reaction"
 import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
-import type { LumiReactionContent } from "@/features/result/result-reaction"
 
 export type SectionCompleteActions = {
   primary: ResultLink
@@ -621,18 +629,31 @@ export type SectionCompleteActions = {
 export const resolveGrammarSectionReaction = ({
   exerciseCount,
   firstCorrectCount,
+  isFirstCompletion,
+  sectionLabel,
 }: {
   exerciseCount: number
   firstCorrectCount: number
+  isFirstCompletion: boolean
+  sectionLabel: string
 }): LumiReactionContent => {
-  if (exerciseCount > 0 && firstCorrectCount === exerciseCount) {
-    return { alt: "1 回目で全問正解して跳ねて喜ぶルミ", message: "1 回目で全問正解です", pose: "celebrate" }
+  const heading = isFirstCompletion ? `${sectionLabel} を完了しました` : "この節はもう完了しています"
+  const motion = resolveCompletionMotion({ correctCount: firstCorrectCount, totalCount: exerciseCount })
+  switch (motion) {
+  case "celebrate":
+    return { alt: "1 回目で全問正解して跳ねて喜ぶルミ", heading, message: "1 回目で全問正解です", motion }
+  case "cheer":
+    return { alt: "よく身に付いて跳ねて喜ぶルミ", heading, message: "よく身に付いています", motion }
+  case "encourage":
+    return { alt: "うなずいて手を握り、励ますルミ", heading, message: "解説をもう一度読んでおきましょう", motion }
   }
-  if (firstCorrectCount * 2 >= exerciseCount) {
-    return { alt: "両腕を上げて喜ぶルミ", message: "よく身に付いています", pose: "cheer" }
-  }
-  return { alt: "頭に手を当てて考えるルミ", message: "解説をもう一度読んでおきましょう", pose: "oops" }
 }
+
+/**
+ * label は resolveAdjacentGrammarPages の次（「6-3 手順と条件」か「章末テスト」）
+ */
+export const describeNextUp = ({ label, minutes }: { label: string, minutes: number | null }): string =>
+  minutes === null ? `次は ${label}` : `次は ${label}（${formatGrammarMinutes(minutes)}）`
 
 export const resolveSectionCompleteActions = ({
   hasCompletedTile,
@@ -646,7 +667,7 @@ export const resolveSectionCompleteActions = ({
     : { primary: next, secondary: [] }
 ```
 
-`next` は page.tsx が `resolveAdjacentGrammarPages`（M3-4）の次から作る（次の節なら `{ href: buildGrammarSectionHref(...), label: "次の節へ" }`、章の最後の節なら `{ href: buildGrammarTestHref(chapterKey), label: "章末テストへ" }`）。
+`next` は page.tsx が `resolveAdjacentGrammarPages`（M3-4）の次から作る（次の節なら `{ href: buildGrammarSectionHref(...), label: "次の節へ" }`、章の最後の節なら `{ href: buildGrammarTestHref(chapterKey), label: "章末テストへ" }`）。「次は」の文の `label` と `minutes` も page.tsx がカタログの次の節（章の最後なら章末テスト）から渡す。
 
 ### `apps/web/src/features/learning-reward/path-progress.ts`（新規）
 
@@ -696,36 +717,26 @@ export const describeCompletedTiles = (tiles: readonly CompletedTile[]): PathNot
 ### `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規）
 
 ```tsx
-import { StreakNote } from "@/components/features/learning-reward/StreakNote"
 import { type CompletedTile, describeCompletedTiles } from "@/features/learning-reward/path-progress"
 
-export function PathProgressNote({
-  completedTiles,
-  streakDays,
-}: {
-  completedTiles: readonly CompletedTile[]
-  streakDays: number | null
-}) {
+export function PathProgressNote({ completedTiles }: { completedTiles: readonly CompletedTile[] }) {
   const tileNote = describeCompletedTiles(completedTiles)
-  if (tileNote === null && streakDays === null) return null
+  if (tileNote === null) return null
 
   return (
-    <div className="space-y-4">
-      {tileNote && (
-        <div className="flex items-start gap-3">
-          <span aria-hidden className="mt-0.5 grid h-7 w-8 shrink-0 place-items-center rounded-[9px] bg-primary text-xs font-black text-on-primary shadow-[0_3px_0_var(--color-primary-deep)]">✓</span>
-          <div>
-            <h3 className="text-sm font-semibold text-fg">{tileNote.heading}</h3>
-            <p className="mt-1 text-[13px] leading-relaxed text-fg-muted">{tileNote.detail}</p>
-          </div>
-        </div>
-      )}
-      {streakDays !== null && <StreakNote days={streakDays} />}
+    <div className="flex items-start gap-3 rounded-card border border-primary/35 bg-primary/8 px-4 py-3 text-left">
+      <span aria-hidden className="mt-0.5 grid h-7 w-8 shrink-0 place-items-center rounded-[9px] bg-primary text-xs font-black text-on-primary shadow-[0_3px_0_var(--color-primary-deep)]">✓</span>
+      <div>
+        <h3 className="text-sm font-semibold text-fg">{tileNote.heading}</h3>
+        <p className="mt-1 text-[13px] leading-relaxed text-fg-muted">{tileNote.detail}</p>
+      </div>
     </div>
   )
 }
 ```
 
+- 連続日数は出さない（`CompletionHero` が札の下に出すので、2 か所に出さない）
+- 地は `primary` の 8%、枠は 35%（completion-screen.md の「マスの進み」）
 - 見出しは完了の区画の `h2` の下なので `h3`
 - 完了したマスの小さな印（黄緑のキーキャップ + ✓）は `learning-path-motion.md` の「マスの形」
 
@@ -1044,7 +1055,10 @@ type PendingComplete = {
 
 export type SendStatus = "failed" | "idle" | "sending"
 
-export type CompletedResult = Extract<CompleteGrammarSectionActionResult, { status: "completed" }>
+/**
+ * activeSeconds は節を開いてから完了までに数えた秒数（完了の区画の「時間」の札）
+ */
+export type CompletedResult = Extract<CompleteGrammarSectionActionResult, { status: "completed" }> & { activeSeconds: number }
 
 export function useExerciseSession({
   completedAt,
@@ -1140,7 +1154,7 @@ export function useExerciseSession({
       client_activity_id: target.clientActivityId,
     })
     if (response.status === "completed") {
-      setCompletedResult(response)
+      setCompletedResult({ ...response, activeSeconds: sentSecondsRef.current })
       setPendingComplete(null)
       setCompleteStatus("idle")
       router.refresh()
@@ -1194,14 +1208,18 @@ const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
 export function GrammarExerciseArea({
   exercises,
   next,
+  nextUp,
   progress,
   sectionLabel,
+  sectionMinutes,
   xpTotal,
 }: {
   exercises: GrammarPublicExercise[]
   next: ResultLink
+  nextUp: { label: string, minutes: number | null }
   progress: GetGrammarSectionProgressResponse
   sectionLabel: string
+  sectionMinutes: number
   xpTotal: number | null
 }) {
   const exerciseKeys = exercises.map(exercise => exercise.key)
@@ -1220,9 +1238,11 @@ export function GrammarExerciseArea({
       <SectionCompletePanel
         exerciseCount={exercises.length}
         next={next}
+        nextUp={nextUp}
         records={session.records}
         result={session.completedResult}
         sectionLabel={sectionLabel}
+        sectionMinutes={sectionMinutes}
         xpTotal={xpTotal}
       />
     )
@@ -1692,69 +1712,95 @@ export function ExerciseFeedback({
 ```tsx
 "use client"
 
-import { useEffect, useRef } from "react"
-
-import { LumiReaction } from "@/components/features/learning-reward/LumiReaction"
+import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
+import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { PathProgressNote } from "@/components/features/learning-reward/PathProgressNote"
-import { XpReward } from "@/components/features/xp/XpReward"
 import { ButtonLink } from "@/components/ui/Button"
 import { countFirstCorrect, type ExerciseRecord } from "@/features/grammar/exercise-flow"
-import { resolveGrammarSectionReaction, resolveSectionCompleteActions } from "@/features/grammar/section-complete"
+import { describeNextUp, resolveGrammarSectionReaction, resolveSectionCompleteActions } from "@/features/grammar/section-complete"
 import type { ResultLink } from "@/features/learning-reward/path-progress"
+import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 
 import type { CompletedResult } from "./use-exercise-session"
 
 export function SectionCompletePanel({
   exerciseCount,
   next,
+  nextUp,
   records,
   result,
   sectionLabel,
+  sectionMinutes,
   xpTotal,
 }: {
   exerciseCount: number
   next: ResultLink
+  nextUp: { label: string, minutes: number | null }
   records: readonly ExerciseRecord[]
   result: CompletedResult
   sectionLabel: string
+  sectionMinutes: number
   xpTotal: number | null
 }) {
-  const headingRef = useRef<HTMLHeadingElement>(null)
   const { rewards } = result
   const exerciseKeys = records.map(record => record.exercise_key)
-  const reaction = resolveGrammarSectionReaction({ exerciseCount, firstCorrectCount: countFirstCorrect(exerciseKeys, records) })
+  const firstCorrectCount = countFirstCorrect(exerciseKeys, records)
+  const reaction = resolveGrammarSectionReaction({ exerciseCount, firstCorrectCount, isFirstCompletion: result.isFirstCompletion, sectionLabel })
   const actions = resolveSectionCompleteActions({ hasCompletedTile: rewards.path.completed_tiles.length > 0, next })
 
-  useEffect(() => {
-    headingRef.current?.focus()
-  }, [])
-
   return (
-    <section aria-labelledby="grammar-complete-heading" className="mt-10 rounded-card border border-line bg-surface p-6 shadow-card">
-      <h2 ref={headingRef} className="text-xl font-bold text-fg" id="grammar-complete-heading" tabIndex={-1}>
-        {result.isFirstCompletion ? `${sectionLabel} を完了しました` : "この節はもう完了しています"}
-      </h2>
-      <LumiReaction className="mt-6" reaction={reaction} size={96} />
-      {result.isFirstCompletion && (
-        <div className="mt-6">
-          <XpReward breakdown={rewards.xp.breakdown} earned={rewards.xp.earned} total={xpTotal === null ? null : xpTotal + rewards.xp.earned} />
-        </div>
-      )}
-      <div className="mt-6">
-        <PathProgressNote completedTiles={rewards.path.completed_tiles} streakDays={rewards.streak.is_first_of_day ? rewards.streak.current : null} />
-      </div>
-      <div className="mt-8 flex flex-wrap items-center gap-3">
+    <div className="mt-10 rounded-card border border-line bg-surface p-6 shadow-card">
+      <CompletionHero
+        extra={(
+          <div className="mt-5 space-y-4 text-left">
+            <PathProgressNote completedTiles={rewards.path.completed_tiles} />
+            <p className="text-center text-[13px] text-fg-muted">{describeNextUp(nextUp)}</p>
+          </div>
+        )}
+        hasChime={reaction.motion === "celebrate"}
+        isAnimated
+        reaction={reaction}
+        streakDays={rewards.streak.is_first_of_day ? rewards.streak.current : null}
+        wrongAnswers={null}
+      >
+        <CompletionStats
+          footnote={result.isFirstCompletion
+            ? describeXpBreakdownSummary({ breakdown: rewards.xp.breakdown, total: xpTotal === null ? null : xpTotal + rewards.xp.earned })
+            : null}
+        >
+          <CompletionStatCard
+            format="count"
+            label="1 回目の正解"
+            order={0}
+            suffix={` / ${exerciseCount}`}
+            tone="correct"
+            value={firstCorrectCount}
+          />
+          {result.isFirstCompletion && <CompletionStatCard format="xp" label="得た XP" order={1} tone="xp" value={rewards.xp.earned} />}
+          <CompletionStatCard
+            format="duration"
+            label="時間"
+            note={`目安 ${sectionMinutes} 分`}
+            order={2}
+            tone="muted"
+            value={result.activeSeconds}
+          />
+        </CompletionStats>
+      </CompletionHero>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <ButtonLink href={actions.primary.href} size="lg" variant="primary">{actions.primary.label}</ButtonLink>
         {actions.secondary.map(link => (
           <ButtonLink key={link.href} href={link.href} size="md" variant="secondary">{link.label}</ButtonLink>
         ))}
       </div>
-    </section>
+    </div>
   )
 }
 ```
 
-XP の累計は、ページを開いたときの累計（`getUserStats`）にこの完了で得た XP を足したもの（M2-4 の単語帳のふりかえりと同じ考え方）。
+- XP の累計は、ページを開いたときの累計（`getUserStats`）にこの完了で得た XP を足したもの（M2-4 の単語帳のふりかえりと同じ考え方）
+- 札が 2 つのとき（もう一度完了した）は、M2-4 の `CompletionStats` の並び（`grid-flow-col auto-cols-fr`）で 2 つが等しい幅になる
+- 見出しへのフォーカスと 1.5 秒の出る順は `CompletionHero` が持つ。区画を出したら、区画の上端が画面に入るようにスクロールする（確認問題のカードの場所に出るので、ページの下の方にある）
 
 ### `apps/web/src/components/features/grammar/AnsweredExerciseList.tsx`（新規）
 
@@ -1801,8 +1847,10 @@ const [catalog, section, learner] = await Promise.all([
   <GrammarExerciseArea
     exercises={section.exercises}
     next={nextLink}
+    nextUp={nextUp}
     progress={learner.sectionProgress}
     sectionLabel={formatGrammarSectionNumber(chapter.number, section.number)}
+    sectionMinutes={section.minutes}
     xpTotal={learner.xpTotal}
   />
 ) : learner.status === "unavailable" ? (
@@ -1812,6 +1860,7 @@ const [catalog, section, learner] = await Promise.all([
 )}
 ```
 
+- `nextUp` は `resolveAdjacentGrammarPages`（M3-4）の次の `label` と、カタログの次の節（章の最後なら章末テスト）の `minutes`。カタログに分が無ければ `null`
 - `nextLink` は `resolveAdjacentGrammarPages`（M3-4）の次から作る（[`section-complete.ts`](#appswebsrcfeaturesgrammarsection-completets新規) の説明）
 - `GrammarExerciseUnavailable` は「確認問題を読み込めませんでした」と、`router.refresh()` を呼ぶ secondary「読み込み直す」の小さな Client Component（B4）
 - `GrammarToc` と `GrammarExerciseSlot` の props の名前は M3-4 の実装に合わせる
@@ -1914,7 +1963,7 @@ describe("buildExerciseQueue", () => {
 
 #### `apps/web/test/features/grammar/section-complete.test.ts`（新規）
 
-`resolveGrammarSectionReaction`（全問・半分ちょうど・半分未満・0 問）と `resolveSectionCompleteActions`（マスが埋まった → 主要が「ボードに戻る」で補助が次、埋まらない → 主要が次）。
+`resolveGrammarSectionReaction`（全問・半分ちょうど・半分未満・0 問、初めての完了ともう一度の完了で見出しが替わる）、`describeNextUp`（分がある・無い）と `resolveSectionCompleteActions`（マスが埋まった → 主要が「ボードに戻る」で補助が次、埋まらない → 主要が次）。
 
 #### `apps/web/test/features/grammar/choice-order.test.ts`（新規）
 
@@ -2100,7 +2149,7 @@ WHERE id = (
 | ★ 間違えた問題を 1 回解き直してから完了でき、2 回目も間違えても完了できる（README の未決 4） | D3 の「間違えて解き直す」「2 回目も間違える」・`exercise-flow.test.ts` |
 | ★ 途中で閉じても答えた分が残り、続きから解ける（C-2「練習」） | D3 の「途中で閉じる」 |
 | ★ 目次に完了と途中の印（C-2「解説」の ★。M3-4 から移した完了条件） | D3・スクリーンショット |
-| ★ 完了の区画に XP・ルミ・マス・連続日数と主要ボタン 1 つ。答えている間はルミ・XP の数を出さない（B8・C1） | D3・スクリーンショット |
+| ★ 完了の区画が読解の結果と同じ形（ルミ → 見出し → 一言 → 札 3 つ → 内訳 → 連続日数 → マスの進み → 「次は」→ 主要ボタン 1 つ。D80 (4)）で、1.5 秒以内に出終わり押せば飛ぶ。答えている間はルミ・XP の数を出さない（B8・C1・C8） | D3・スクリーンショット・録画（D4） |
 | ★ マスの進みの文（1 つ・2 つ以上・ユニットの完了・無し）の純関数にテストがある（E6。O16 で M2-7 から移した `describeCompletedTiles`） | `path-progress.test.ts` |
 | ★ 4 択の選択肢を利用者と設問で決まる順に並べて出し、再読み込みと解き直しで順が変わらない。答えは元の番号で送り、正誤の印が正しい選択肢に付く。正解の表示の位置が散る（D73。利用者の視点の H2） | `choice-order.test.ts`、D3 の「4 択の並び」、スクリーンショット |
 | ★ 送り直しで記録が 2 つにならない（同じ `client_activity_id`） | D3 の「送れない」と DB の行の数 |

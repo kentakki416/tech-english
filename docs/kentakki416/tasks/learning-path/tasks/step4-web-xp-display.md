@@ -399,12 +399,13 @@ const LABEL_TONE_CLASS: Record<CompletionStatTone, string> = defineClassNames({
 })
 
 /**
- * 補足と下の 1 行は、中身が無いときも 1 行の高さを取る。ふりかえりの保存が終わって中身が替わっても、札と下の物を動かさないため
+ * 補足と下の 1 行は、中身が無いときも 1 行の高さを取る。ふりかえりの保存が終わって中身が替わっても、札と下の物を動かさないため。
+ * 札の数（文法の節をもう一度完了したときは 2 つ）にかかわらず、等しい幅で 1 行に並べる
  */
 export function CompletionStats({ children, footnote }: { children: ReactNode, footnote: string | null }) {
   return (
     <div>
-      <dl className="grid grid-cols-3 gap-2 sm:gap-3">{children}</dl>
+      <dl className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">{children}</dl>
       <p className="mt-3 min-h-[1lh] text-center text-xs text-fg-muted">{footnote}</p>
     </div>
   )
