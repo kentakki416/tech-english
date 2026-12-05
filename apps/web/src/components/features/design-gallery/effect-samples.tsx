@@ -1,8 +1,12 @@
-import type { ReactNode } from "react"
+"use client"
+
+import { type ReactNode, useEffect, useState } from "react"
 
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
+import { FIREFLY_CAGE_OPEN_MS, FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
+import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 export type EffectSample = {
   id: string
@@ -13,6 +17,37 @@ export type EffectSample = {
 }
 
 const SAMPLE_RESULTS = [true, true, false, true, true]
+
+/**
+ * FireflyCage は時計を持たないので、描いた次のフレームで開き始め、開き切ったら open にする。
+ * 動きを減らす設定では、ボードと同じく closed から直接 open にする
+ */
+function OpeningFireflyCages() {
+  const [state, setState] = useState<FireflyCageState>("closed")
+
+  useEffect(() => {
+    let timer = 0
+    const frame = requestAnimationFrame(() => {
+      if (readPrefersReducedMotion()) {
+        setState("open")
+        return
+      }
+      setState("opening")
+      timer = window.setTimeout(() => setState("open"), FIREFLY_CAGE_OPEN_MS)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+    }
+  }, [])
+
+  return (
+    <div className="flex items-end gap-10">
+      <FireflyCage className="h-[52px]" state={state} />
+      <FireflyCage className="h-[156px]" state={state} />
+    </div>
+  )
+}
 
 export const EFFECT_SAMPLES: readonly EffectSample[] = [
   {
@@ -64,5 +99,12 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
     reducedMotion: "最初から点いている",
     render: () => <ScoreSquares animate results={[...SAMPLE_RESULTS, null]} size="lg" />,
     title: "正誤のランプ",
+  },
+  {
+    id: "firefly-cage",
+    description: "ユニットを終えたときの報酬の蛍籠（ボードの 52px と、拡大の 156px）。1.2 秒で開く",
+    reducedMotion: "開く動きなしで、屋根と胴が消えて開いた形になる",
+    render: () => <OpeningFireflyCages />,
+    title: "蛍籠",
   },
 ]
