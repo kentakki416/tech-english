@@ -439,7 +439,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
   - 文法のユニットが無い間の `GET /api/path` が `units: []`・`current_tile_key: null`・`is_completed: false`
   - migration が、空の DB と、準備運動のマスの行がある seed 済みの DB の両方で流れる（E5）
   - XP のうち読解と単語の分が変わらない（`GET /api/user/stats` のテスト）。ユニットの完了の XP は文法のユニットが無い間 0
-  - 提出と答えのトランザクションの中の `recordLearningActivity` の呼び出しが残っている（M2-8・M2-9 が足す場所）
+  - 読解の提出と単語帳の答えから `recordLearningActivity` の呼び出しと関数を外す（何もしない関数を残さない。M2-9 が救済のために足し直す。D79）
   - mobile の型チェックが通る
 - 設計書：learning-path の step2r（エンジニア L が `design-step` skill で書いてから着手する。M0-6）
 - 依存：M2-2（マージ済み） ／ 並行：△（migration を作るので、M3-2 など migration を作る PR と同時に開かない）。担当はエンジニア L（M3-1 の後）
