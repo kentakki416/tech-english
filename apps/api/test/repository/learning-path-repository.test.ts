@@ -19,6 +19,7 @@ class RollbackForTest extends Error {}
 
 const buildSectionInput = (userId: number, overrides: Partial<InsertLearningPathCompletionInput> = {}): InsertLearningPathCompletionInput => ({
   completedAt: at("2026-12-04T01:00:00.000Z"),
+  grammarActivityId: null,
   tileKey: "passive-voice.basics",
   tileKind: "grammar_section",
   userId,
@@ -57,6 +58,7 @@ describe("LearningPathRepository", () => {
             id: expect.any(Number),
             celebratedAt: null,
             completedAt: at("2026-12-04T01:00:00.000Z"),
+            grammarActivityId: null,
             tileKey: "passive-voice.basics",
             tileKind: "grammar_section",
           },
@@ -64,6 +66,7 @@ describe("LearningPathRepository", () => {
             id: expect.any(Number),
             celebratedAt: null,
             completedAt: at("2026-12-04T01:00:00.000Z"),
+            grammarActivityId: null,
             tileKey: "passive-voice.test",
             tileKind: "grammar_test",
           },
@@ -133,6 +136,7 @@ describe("LearningPathRepository", () => {
             id: first.id,
             celebratedAt: at("2026-12-04T01:05:00.000Z"),
             completedAt: at("2026-12-04T01:00:00.000Z"),
+            grammarActivityId: null,
             tileKey: "passive-voice.basics",
             tileKind: "grammar_section",
           },

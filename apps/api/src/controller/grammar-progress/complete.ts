@@ -1,0 +1,75 @@
+import { Response } from "express"
+
+import {
+  completeGrammarSectionPathParamSchema,
+  completeGrammarSectionRequestSchema,
+  completeGrammarSectionResponseSchema,
+} from "@repo/api-schema"
+
+import { parseRequest, parseResponse } from "../../lib/parse-schema"
+import { sendError } from "../../lib/send-error"
+import { AuthRequest } from "../../middleware/auth"
+import {
+  GrammarContentRepository,
+  GrammarProgressRepository,
+  LearningRecordRepository,
+  TransactionRunner,
+  UserRepository,
+} from "../../repository"
+import * as service from "../../service"
+import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
+
+export class GrammarCompleteController {
+  constructor(
+    private _grammarContentRepository: GrammarContentRepository,
+    private _grammarProgressRepository: GrammarProgressRepository,
+    private _learningRecordRepository: LearningRecordRepository,
+    private _transactionRunner: TransactionRunner,
+    private _userRepository: UserRepository,
+  ) {}
+
+  public async execute(req: AuthRequest, res: Response) {
+    const params = parseRequest(completeGrammarSectionPathParamSchema, req.params)
+    const data = parseRequest(completeGrammarSectionRequestSchema, req.body)
+    const now = new Date()
+
+    const result = await service.grammarProgress.completeGrammarSection(
+      req.userId!,
+      params.section_key,
+      { activeSeconds: data.active_seconds, clientActivityId: data.client_activity_id },
+      this._buildRepo(),
+      { now },
+    )
+    if (!result.ok) {
+      return sendError(req, res, result.error)
+    }
+
+    const rewards = await service.learningActivity.getLearningActivityRewards(
+      req.userId!,
+      { clientActivityId: data.client_activity_id, kind: "grammar_section_completion" },
+      {
+        learningRecordRepository: this._learningRecordRepository,
+        userRepository: this._userRepository,
+      },
+      { now },
+    )
+    if (!rewards.ok) {
+      return sendError(req, res, rewards.error)
+    }
+
+    const response = parseResponse(completeGrammarSectionResponseSchema, {
+      is_first_completion: result.value.isFirstCompletion,
+      rewards: convertLearningActivityRewardsToResponse(rewards.value),
+    })
+    return res.status(200).json(response)
+  }
+
+  private _buildRepo() {
+    return {
+      grammarContentRepository: this._grammarContentRepository,
+      grammarProgressRepository: this._grammarProgressRepository,
+      transactionRunner: this._transactionRunner,
+      userRepository: this._userRepository,
+    }
+  }
+}

@@ -12,6 +12,10 @@ export const formatXpAmount = (amount: number): string => XP_AMOUNT_FORMAT.forma
 
 const describeXpBreakdownItem = (item: XpBreakdownItemResponse): string => {
   switch (item.kind) {
+  case "grammar_section_completed":
+    return "節を完了"
+  case "grammar_section_correct_answers":
+    return `1 回目で正解 ${item.count} 問`
   case "reading_correct_answers":
     return `正解 ${item.count} 問`
   case "reading_first_submission":

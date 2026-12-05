@@ -10,6 +10,10 @@ export { ATTEMPT_EXPIRY_SECONDS, ATTEMPT_STATUSES, WORD_LOOKUP_SOURCES } from ".
 export { AUDIO_STATUSES } from "./const/audio"
 export { GOAL_METRICS, GOAL_TEXT_MAX_LENGTH } from "./const/goal"
 export {
+  GRAMMAR_ACTIVITY_KINDS,
+  GRAMMAR_ANSWER_TEXT_MAX_LENGTH,
+  GRAMMAR_ANSWER_TOKEN_MAX_COUNT,
+  GRAMMAR_ANSWER_TOKEN_MAX_LENGTH,
   GRAMMAR_CHAPTER_KEY_PATTERN,
   GRAMMAR_CONTENT_STATUSES,
   GRAMMAR_EXAMPLE_SOURCES,
@@ -18,9 +22,11 @@ export {
   GRAMMAR_FIGURE_ROLES,
   GRAMMAR_KEY_MAX_LENGTH,
   GRAMMAR_LEVELS,
+  GRAMMAR_MAX_ACTIVITY_SECONDS,
   GRAMMAR_NOTE_TONES,
   GRAMMAR_SECTION_KEY_PATTERN,
   GRAMMAR_SECTION_KINDS,
+  GRAMMAR_TEST_PASS_RATIO,
   GRAMMAR_TEST_SECTION_NAME,
 } from "./const/grammar"
 export { MAX_SERIAL_ID } from "./const/id"
@@ -73,7 +79,16 @@ export { isAttemptStatus, isWordLookupSource } from "./rules/attempt"
 export { isAudioStatus } from "./rules/audio"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
-export { buildGrammarTestKey, isGrammarTestKey, splitGrammarSectionKey } from "./rules/grammar"
+export {
+  buildGrammarTestKey,
+  findGrammarCorrectAnswer,
+  gradeGrammarAnswer,
+  isGrammarTestKey,
+  isGrammarTestPassed,
+  normalizeGrammarAnswerText,
+  resolveGrammarSectionCompletion,
+  splitGrammarSectionKey,
+} from "./rules/grammar"
 export { findUnitCompletedByTile, listCompletedUnits, resolvePathProgress } from "./rules/learning-path"
 export {
   addDaysToDate,
@@ -98,6 +113,7 @@ export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourc
 export { isTagColor, selectTagColor } from "./rules/tag"
 export { isVocabularyCardDue, isVocabularyGrade, normalizeVocabularyLemma, scheduleVocabularyReview } from "./rules/vocabulary"
 export {
+  calculateGrammarSectionXp,
   calculateReadingAttemptXp,
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
@@ -120,14 +136,22 @@ export type { AudioStatus, AudioWordTiming, PassageAudio, PassageAudioManifest, 
 export type { AuthAccount, AuthAccountWithUser } from "./types/auth-account"
 export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
 export type {
+  GradableGrammarExercise,
+  GrammarActivityAnswerValue,
+  GrammarActivityKind,
+  GrammarAnswer,
+  GrammarAnswerRecord,
   GrammarContentStatus,
   GrammarExampleSource,
   GrammarExerciseType,
   GrammarFigureKind,
   GrammarFigureRole,
+  GrammarGradeResult,
   GrammarLevel,
   GrammarNoteTone,
+  GrammarSectionCompletion,
   GrammarSectionKind,
+  GrammarTestAnswerItem,
 } from "./types/grammar"
 export type {
   PathCompletion,
@@ -164,4 +188,4 @@ export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"
 export type { VocabularyCard, VocabularyGrade, VocabularyReview, VocabularySchedule } from "./types/vocabulary"
-export type { ReadingSubmissionCounts, XpAward, XpBreakdownItem, XpBreakdownKind, XpSourceCounts } from "./types/xp"
+export type { GrammarSectionCounts, ReadingSubmissionCounts, XpAward, XpBreakdownItem, XpBreakdownKind, XpSourceCounts } from "./types/xp"

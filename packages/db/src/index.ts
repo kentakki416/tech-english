@@ -28,6 +28,7 @@ export {
   ne,
   notExists,
   notInArray,
+  notLike,
   or,
   sql,
 } from "drizzle-orm"

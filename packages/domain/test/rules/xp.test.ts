@@ -1,4 +1,5 @@
 import {
+  calculateGrammarSectionXp,
   calculateReadingAttemptXp,
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
@@ -51,6 +52,29 @@ describe("calculateReadingAttemptXp", () => {
     it("解き直しで正解が 0 問なら提出の分だけ", () => {
       expect(calculateReadingAttemptXp({ correctCount: 0, isFirstSubmission: false })).toEqual({
         breakdown: [{ amount: 5, count: 1, kind: "reading_repeat_submission" }],
+        earned: 5,
+      })
+    })
+  })
+})
+
+describe("calculateGrammarSectionXp", () => {
+  describe("正常系", () => {
+    it("節の完了の 5 に、1 回目の正解 1 問につき 2 を足す", () => {
+      expect(calculateGrammarSectionXp({ firstCorrectCount: 2 })).toEqual({
+        breakdown: [
+          { amount: 5, count: 1, kind: "grammar_section_completed" },
+          { amount: 4, count: 2, kind: "grammar_section_correct_answers" },
+        ],
+        earned: 9,
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    it("1 回目の正解が 0 問なら、正解の内訳を出さず完了の 5 だけ（境界値）", () => {
+      expect(calculateGrammarSectionXp({ firstCorrectCount: 0 })).toEqual({
+        breakdown: [{ amount: 5, count: 1, kind: "grammar_section_completed" }],
         earned: 5,
       })
     })
@@ -110,13 +134,14 @@ describe("mergeXpAwards", () => {
 
 describe("calculateXpTotal", () => {
   describe("正常系", () => {
-    it("初めて・解き直し・単語帳・ユニットの数に重みを掛けて足す", () => {
+    it("初めて・解き直し・単語帳・ユニット・文法の節の数に重みを掛けて足す", () => {
       expect(calculateXpTotal({
         completedUnitCount: 1,
+        grammarSections: { completedCount: 3, firstCorrectCount: 4 },
         readingFirstSubmissions: { correctCount: 7, submissionCount: 2 },
         readingRepeatSubmissions: { correctCount: 3, submissionCount: 1 },
         vocabularyReviewCount: 12,
-      })).toBe(2 * 10 + 7 * 5 + 1 * 5 + 3 * 2 + 12 * 1 + 1 * 20)
+      })).toBe(2 * 10 + 7 * 5 + 1 * 5 + 3 * 2 + 12 * 1 + 1 * 20 + 3 * 5 + 4 * 2)
     })
 
     it("1 回ずつの活動の XP を足したものと一致する", () => {
@@ -126,10 +151,13 @@ describe("calculateXpTotal", () => {
         calculateVocabularyReviewXp(),
         calculateVocabularyReviewXp(),
         calculateUnitCompletionXp(),
+        calculateGrammarSectionXp({ firstCorrectCount: 2 }),
+        calculateGrammarSectionXp({ firstCorrectCount: 0 }),
       ])
 
       expect(calculateXpTotal({
         completedUnitCount: 1,
+        grammarSections: { completedCount: 2, firstCorrectCount: 2 },
         readingFirstSubmissions: { correctCount: 3, submissionCount: 1 },
         readingRepeatSubmissions: { correctCount: 2, submissionCount: 1 },
         vocabularyReviewCount: 2,
@@ -141,6 +169,7 @@ describe("calculateXpTotal", () => {
     it("何もしていなければ 0", () => {
       expect(calculateXpTotal({
         completedUnitCount: 0,
+        grammarSections: { completedCount: 0, firstCorrectCount: 0 },
         readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
         readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
         vocabularyReviewCount: 0,

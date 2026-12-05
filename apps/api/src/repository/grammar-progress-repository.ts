@@ -1,0 +1,80 @@
+import type { GrammarActivityAnswerValue, GrammarActivityKind, GrammarAnswer } from "@repo/domain"
+
+import type { ReadOptions } from "./read-options"
+import type { TransactionContext } from "./transaction"
+
+export type GrammarActivity = {
+  id: number
+  activeSeconds: number
+  answer: GrammarActivityAnswerValue | null
+  clientActivityId: string
+  correctCount: number | null
+  exerciseCount: number | null
+  exerciseKey: string | null
+  isCorrect: boolean | null
+  kind: GrammarActivityKind
+  sectionKey: string
+  studyDate: string
+  createdAt: Date
+}
+
+export type GrammarAnswerActivity = {
+  id: number
+  answer: GrammarAnswer
+  exerciseKey: string
+  isCorrect: boolean
+  createdAt: Date
+}
+
+export type GrammarSectionProgress = {
+  completedActivityId: number | null
+  completedAt: Date | null
+  completedStudyDate: string | null
+  correctCount: number | null
+  exerciseCount: number
+  sectionKey: string
+}
+
+/**
+ * createdAt は呼び出し側の now。同じ活動で書くほかの時刻（completed_at）とそろえるため、DB の now() にしない
+ */
+export type InsertGrammarActivityInput = Omit<GrammarActivity, "id"> & { userId: number }
+
+export type MarkGrammarSectionCompletedInput = {
+  activityId: number
+  completedAt: Date
+  completedStudyDate: string
+  correctCount: number
+  exerciseCount: number
+  sectionKey: string
+  userId: number
+}
+
+/**
+ * tx を渡すと、そのトランザクションで書いたばかりの行も見える（fromPrimary より優先する）
+ */
+export type GrammarProgressReadOptions = ReadOptions & { tx?: TransactionContext }
+
+export interface GrammarProgressRepository {
+  /**
+   * kind = 'test' の行を section_key ごとに数える（行の無い章末テストは返さない）
+   */
+  countTestSubmissions(userId: number, options?: GrammarProgressReadOptions): Promise<{ sectionKey: string; submissionCount: number }[]>
+  findActivityByClientId(userId: number, clientActivityId: string, tx: TransactionContext): Promise<GrammarActivity | null>
+  findProgress(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarSectionProgress | null>
+  findProgressList(userId: number, options?: GrammarProgressReadOptions): Promise<GrammarSectionProgress[]>
+  /**
+   * kind = 'answer' の行を id の順（答えた順）に返す。created_at はロックを取る前の now なので、同時に届いた答えでロックの順と逆になりうる
+   */
+  findSectionAnswers(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarAnswerActivity[]>
+  insertActivity(input: InsertGrammarActivityInput, tx: TransactionContext): Promise<GrammarActivity>
+  insertProgressIfAbsent(input: { exerciseCount: number; sectionKey: string; userId: number }, tx: TransactionContext): Promise<void>
+  /**
+   * users の行を FOR NO KEY UPDATE でロックする。行が無ければ false
+   */
+  lockUser(userId: number, tx: TransactionContext): Promise<boolean>
+  /**
+   * completed_at が NULL の行だけを更新し、更新したら true。行が無ければ完了の状態で作る
+   */
+  markCompleted(input: MarkGrammarSectionCompletedInput, tx: TransactionContext): Promise<boolean>
+}
