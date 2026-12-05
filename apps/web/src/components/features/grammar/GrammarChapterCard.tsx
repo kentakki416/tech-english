@@ -44,21 +44,23 @@ export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardVal
         </div>
         <p className="mt-3 text-xs text-fg-muted tabular-nums">{chapter.kindCounts}</p>
         <p className="mt-1 text-xs text-fg-muted tabular-nums">{chapter.minutesText}</p>
-        <div className="mt-auto pt-4">
-          <div className="flex items-center gap-3">
-            <ProgressBar
-              className="flex-1"
-              label={`第 ${chapter.number} 章の進み具合`}
-              size="sm"
-              value={chapter.sectionCount > 0 ? chapter.completedSectionCount / chapter.sectionCount : 0}
-            />
-            <span className="text-xs text-fg-muted tabular-nums">{chapter.completedSectionCount} / {chapter.sectionCount} 節</span>
+        {chapter.completedSectionCount !== null && (
+          <div className="mt-auto pt-4">
+            <div className="flex items-center gap-3">
+              <ProgressBar
+                className="flex-1"
+                label={`第 ${chapter.number} 章の進み具合`}
+                size="sm"
+                value={chapter.sectionCount > 0 ? chapter.completedSectionCount / chapter.sectionCount : 0}
+              />
+              <span className="text-xs text-fg-muted tabular-nums">{chapter.completedSectionCount} / {chapter.sectionCount} 節</span>
+            </div>
+            <p className="mt-3 flex flex-wrap items-center gap-2">
+              <GrammarStateBadge state={chapter.state} />
+              {chapter.isTestPassed && <span className="text-xs font-bold text-primary">✓ 章末テスト 合格</span>}
+            </p>
           </div>
-          <p className="mt-3 flex flex-wrap items-center gap-2">
-            <GrammarStateBadge state={chapter.state} />
-            {chapter.isTestPassed && <span className="text-xs font-bold text-primary">✓ 章末テスト 合格</span>}
-          </p>
-        </div>
+        )}
       </div>
     </article>
   )

@@ -11,8 +11,8 @@ import {
   findGrammarChapter,
   findGrammarSectionPosition,
   findNextGrammarChapter,
+  forTesting,
   formatGrammarCatalogCount,
-  formatGrammarChapterMinutes,
   formatGrammarMinutes,
   formatGrammarSectionKindCounts,
   formatGrammarSectionNumber,
@@ -20,11 +20,12 @@ import {
   resolveAdjacentGrammarPages,
   resolveGrammarChapterPrimaryAction,
   resolveGrammarContinueTarget,
-  summarizeGrammarChapterProgress,
 } from "@/features/grammar/grammar-toc"
 
 import { buildGrammarCatalog } from "./catalog-fixture"
 import { buildGrammarProgress } from "./progress-fixture"
+
+const { formatGrammarChapterMinutes, summarizeGrammarChapterProgress } = forTesting
 
 const ALL_PASSIVE_SECTIONS = ["passive-voice.basics", "passive-voice.tenses-and-modals", "passive-voice.by-and-phrases", "passive-voice.practice"]
 
@@ -331,9 +332,10 @@ describe("grammar-toc（章の進み）", () => {
   })
 
   describe("文言", () => {
-    it("所要時間・節の種類の数・目次の件数", () => {
+    it("所要時間・節の種類の数（長い名前と短い名前）・目次の件数", () => {
       expect(formatGrammarChapterMinutes(passive)).toBe("約 36 分 + テスト 10 分")
-      expect(formatGrammarSectionKindCounts(passive)).toBe("読む節 3 / 解く節 1")
+      expect(formatGrammarSectionKindCounts(passive, "long")).toBe("読む節 3 / 解く節 1")
+      expect(formatGrammarSectionKindCounts(passive, "short")).toBe("読む 3 / 解く 1")
       expect(formatGrammarCatalogCount(catalog)).toBe("全 2 章、節 8")
     })
   })

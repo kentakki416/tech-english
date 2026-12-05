@@ -5,7 +5,7 @@ import { Panel } from "@/components/ui/Panel"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { buildGrammarTestHref, formatGrammarMinutes, type GrammarTestProgress } from "@/features/grammar/grammar-toc"
 
-function GrammarTestResult({ exerciseCount, test }: { exerciseCount: number, test: GrammarTestProgress | null }) {
+function GrammarTestBestScore({ exerciseCount, test }: { exerciseCount: number, test: GrammarTestProgress | null }) {
   if (test === null || test.best_correct_count === null) return <span className="text-fg-muted">未受験</span>
   return (
     <>
@@ -25,7 +25,7 @@ export function GrammarTestCard({ chapter, isLoading = false, test }: { chapter:
         <h2 className="text-lg font-bold text-fg" id="grammar-test-heading">章末テスト</h2>
         <p className="mt-1 text-sm text-fg-muted tabular-nums">{chapter.test.exercise_count} 問・{formatGrammarMinutes(chapter.test.minutes)}</p>
         <p className="mt-2 flex h-[1lh] items-center gap-2 text-sm tabular-nums">
-          {isLoading ? <Skeleton className="h-3.5 w-24" /> : <GrammarTestResult exerciseCount={chapter.test.exercise_count} test={test} />}
+          {isLoading ? <Skeleton className="h-3.5 w-24" /> : <GrammarTestBestScore exerciseCount={chapter.test.exercise_count} test={test} />}
         </p>
       </div>
       <ButtonLink className="shrink-0" href={buildGrammarTestHref(chapter.key)} variant="secondary">章末テストへ</ButtonLink>

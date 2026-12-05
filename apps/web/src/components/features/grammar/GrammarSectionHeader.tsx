@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import type { GrammarChapter, GrammarSectionSummary } from "@repo/api-schema"
 
-import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import { buildGrammarChapterHref, formatGrammarChapterLabel, formatGrammarMinutes } from "@/features/grammar/grammar-toc"
 import { defineClassNames } from "@/libs/class-names"
@@ -11,9 +11,11 @@ import { GrammarKindIcon } from "./GrammarKindIcon"
 import { GrammarTranslationToggle } from "./GrammarTranslationToggle"
 
 /**
- * 文字の高さのままだと押しにくいので、上下の余白で押せる範囲を広げる
+ * 紙の上では既定の輪の色（focus）が地に紛れるので、和訳の切り替えと同じ墨色の輪にする
  */
-const CRUMB_LINK_CLASS = defineClassNames(`-my-2 inline-block rounded-sm py-2 underline-offset-2 hover:text-ink hover:underline ${FOCUS_RING_CLASS}`)
+const CRUMB_LINK_CLASS = defineClassNames(
+  `rounded-sm underline-offset-2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${TAP_TARGET_CLASS}`,
+)
 
 export function GrammarSectionHeader({
   chapter,

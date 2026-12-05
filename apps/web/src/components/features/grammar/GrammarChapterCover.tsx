@@ -20,7 +20,7 @@ export function GrammarChapterCover({ chapter }: { chapter: GrammarChapter }) {
         <h1 className="mt-3 text-[28px] leading-[1.4] font-bold">{chapter.title}</h1>
         <p className="mt-2 text-[15px] leading-[1.85] text-ink-muted"><GrammarInlineText isOnPaper text={chapter.description} /></p>
         <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted tabular-nums">
-          <span>節 {chapter.sections.length}（{formatGrammarSectionKindCounts(chapter)}）</span>
+          <span>節 {chapter.sections.length}（{formatGrammarSectionKindCounts(chapter, "short")}）</span>
           <span>{formatGrammarMinutes(chapter.minutes)}</span>
           <span>章末テスト {chapter.test.exercise_count} 問</span>
         </p>

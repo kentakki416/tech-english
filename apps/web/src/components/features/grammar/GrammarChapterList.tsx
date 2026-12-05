@@ -32,6 +32,7 @@ export function GrammarChapterList({ parts }: { parts: GrammarPartValue[] }) {
    * 戻るボタンで前の絞り込みに戻れるよう、replaceState でなく pushState にする
    */
   const changeFilter = (next: GrammarChapterStateFilter) => {
+    if (next === filter) return
     window.history.pushState(null, "", next === "all" ? pathname : `${pathname}?state=${next}`)
   }
 
