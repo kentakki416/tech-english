@@ -23,7 +23,7 @@
 - [`../../relaunch/director/quality-gate.md`](../../relaunch/director/quality-gate.md) — PR をマージする基準。とくに C-2 の「一覧」「解説」「練習」「結果・完了」と G（教材の PR）
 - [`../../relaunch/ads/pricing-and-plans.md`](../../relaunch/ads/pricing-and-plans.md) — 文法の解説（全章 Free）と問題（基礎編が Free）の境界。値は Q7 で決まるまで仮
 - [`../../relaunch/engineering/risks.md`](../../relaunch/engineering/risks.md) — P1（ログインなしのページが api のレート制限を分け合う）・C2・C3（教材の量と誤り）
-- [`../learning-path/README.md`](../learning-path/README.md) — XP（`XP_RULES`）・学習パスの規則（`resolvePathProgress`）・`recordLearningActivity`・`getLearningActivityRewards`・`rewards`・救済の正本。この spec は文法の活動と、カタログから組む文法のユニットを足す（マスのキーの約束「文法の節のマスのキーは節のキーと同じ」。準備運動のユニットは O16 で無くした〈M2-2r〉）
+- [`../learning-path/README.md`](../learning-path/README.md) — XP（`XP_RULES`）・学習パスの規則（`resolvePathProgress`）・`getLearningActivityRewards`・`rewards`・救済の正本（`recordLearningActivity` は M2-2r で消えた。D79 (1)）。この spec は文法の活動と、カタログから組む文法のユニットを足す（マスのキーの約束「文法の節のマスのキーは節のキーと同じ」。準備運動のユニットは O16 で無くした〈M2-2r〉）
 - [`../design-foundation/README.md`](../design-foundation/README.md) — 共通の部品（`components/ui/`）・ナビ（M1-5。文法の項目は M3-3 で足す）・ルミ（`Lumi`）
 - [`../learning-record/README.md`](../learning-record/README.md) — 学習した日・連続学習日数・学習時間の定義の正本。文法の活動を 3 つめの元として足す
 - **この spec が正本のもの**：`@repo/grammar-content`（教材のファイルの形・検査の決まり・本文の記法）、`grammar_section_progress` テーブル・`grammar_activities` テーブル、`@repo/domain` の文法の値の集合（`GRAMMAR_*`）と採点・節の完了の規則、`GET /api/grammar*`・`/api/grammar-progress*` の API、文法のユニットの定義（`GRAMMAR_PATH_UNITS`）、解説書の画面（`/grammar` 以下）
@@ -357,7 +357,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | M3-1 | M2-3（`PLANS`） | ✅ M2 の web の step・M2-8。migration なし | B |
 | M3-9 | M3-1 | ✅ すべて。migration なし | B |
-| M3-2 | M3-9（設問の中身）、M2-1（`XP_RULES`・`rewards`）、M2-2（`recordLearningActivity`）、M2-9（migration の順と救済） | △ migration（M2-9 のマージの後に PR を開く。M6-1 と同時に開かない） | B |
+| M3-2 | M3-9（設問の中身）、M2-1（`XP_RULES`・`rewards`）、M2-2・M2-2r（`learning_path_completions` テーブル・`getLearningActivityRewards`）、M2-9（migration の順と救済） | △ migration（M2-9 のマージの後に PR を開く。M6-1 と同時に開かない） | B |
 | M3-10 | M3-2 | ✅ web の列。migration なし（テーブルは M3-2 で作る） | B |
 | M3-7a | M2-2r（読解と単語のマスを外した `GET /api/path`）、M3-9（カタログ） | ✅ web の列・M3-2。migration なし | B |
 | M3-7b | M3-2（節の完了と `grammar_activity_id` カラム）、M3-10（章末テストの活動）、M3-7a | ✅ web の列。migration なし | B |
@@ -843,7 +843,7 @@ erDiagram
 | テーブル | step | 制約と索引 |
 | --- | --- | --- |
 | `grammar_activities` | M3-2 | `grammar_activities_user_id_client_activity_id_key`（一意）、`grammar_activities_user_id_study_date_idx`（学習記録の集計）、`grammar_activities_user_id_section_key_idx`（節の答えの読み出し）、`grammar_activities_kind_check`（`GRAMMAR_ACTIVITY_KINDS`）、`grammar_activities_shape_check`（`answer` は `exercise_key`・`answer`・`is_correct` があり `correct_count`・`exercise_count` が無い、`complete` は全部無い、`test` は `answer`・`correct_count`・`exercise_count` があり `exercise_key`・`is_correct` が無い）、`grammar_activities_active_seconds_check`（0〜`GRAMMAR_MAX_ACTIVITY_SECONDS`）、`grammar_activities_test_count_check`（`correct_count` が 0 以上 `exercise_count` 以下） |
-| `learning_path_completions`（M2-2 のテーブル） | M3-2 | `grammar_activity_id` カラムを足す。`learning_path_completions_grammar_activity_id_key`（一意、`grammar_activity_id IS NOT NULL`）、`learning_path_completions_activity_check` を作り直す（`grammar_activity_id` は文法の節・章末テストのマスだけ、活動の ID は 3 つのうち多くて 1 つ） |
+| `learning_path_completions`（M2-2 のテーブル） | M3-2 | `grammar_activity_id` カラムを足す。`learning_path_completions_grammar_activity_id_key`（一意、`grammar_activity_id IS NOT NULL`）。`learning_path_completions_activity_check` は M2-2r で外したので作り直さない（マスは全部文法で、ほかの活動のカラムが無い） |
 | `grammar_section_progress` | M3-2 | `grammar_section_progress_user_id_section_key_key`（一意）、`grammar_section_progress_completion_check`（`completed_at`・`completed_study_date`・`completed_activity_id`・`correct_count` が全部 NULL か全部 NULL でない）、`grammar_section_progress_correct_count_check`（0 以上 `exercise_count` 以下） |
 
 - 新しいテーブル 2 つと、既存の `learning_path_completions` テーブルに NULL 可の `grammar_activity_id` カラム（E5 の NOT NULL の移し替えは無い）
@@ -892,7 +892,7 @@ sequenceDiagram
     E->>A: answerGrammarExerciseAction（answer・秒数・client_activity_id）
     A->>API: POST /api/grammar-progress/sections/:key/answers
     API->>DB: BEGIN・users をロック・活動を INSERT（冪等）・進みの行を UPSERT
-    API->>API: gradeGrammarAnswer・recordLearningActivity（救済）
+    API->>API: gradeGrammarAnswer・救済の共通の処理（M2-9）
     API->>DB: COMMIT
     API-->>E: 正誤・正しい答え・解説・完了の状態
     E-->>U: 下の帯（✓ / ✕・解説）

@@ -150,7 +150,7 @@ M3-2・M3-10 のまま（400・401・404・409）。マスを埋められなく�
 ```mermaid
 sequenceDiagram
     participant C as Client
-    participant Ctrl as GrammarSectionCompleteController
+    participant Ctrl as GrammarCompleteController
     participant S as completeGrammarSection（M3-2）
     participant A as recordGrammarPathActivity
     participant G as GrammarProgressRepository（tx）

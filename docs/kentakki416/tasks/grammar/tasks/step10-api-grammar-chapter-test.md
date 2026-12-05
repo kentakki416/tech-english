@@ -1006,7 +1006,7 @@ export class GrammarTestSubmitController {
 }
 ```
 
-- Controller が受ける Repository は、step2 の節の完了の Controller（`GrammarSectionCompleteController`）と同じ並びにする。M2-9 が先に入っていれば、救済の共通の処理と報酬が使う Repository（名前は M2-9 の実装に合わせる）を足し、`submitGrammarTest` と報酬の repo に入れる。`LearningPathRepository` を足して報酬を `getGrammarPathActivityRewards` に替えるのは step7b
+- Controller が受ける Repository は、step2 の節の完了の Controller（`GrammarCompleteController`）と同じ並びにする。M2-9 が先に入っていれば、救済の共通の処理と報酬が使う Repository（名前は M2-9 の実装に合わせる）を足し、`submitGrammarTest` と報酬の repo に入れる。`LearningPathRepository` を足して報酬を `getGrammarPathActivityRewards` に替えるのは step7b
 - `test-get.ts`（`GrammarTestGetController`）は `GrammarContentRepository`・`GrammarProgressRepository` を受け、`getGrammarTestProgressPathParamSchema` → `service.grammarTest.getGrammarTestProgress` → `getGrammarTestProgressResponseSchema`（`last_submission.submitted_at` は `toISOString()`）
 
 ### `apps/api/src/controller/grammar-progress/mapper.ts`（足す）
