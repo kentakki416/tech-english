@@ -1,8 +1,6 @@
 # 文法の解説書（教材の package・中身の API・記録と採点・解説書の画面・パスの文法のユニット）
 
-> **O16 による変更（2026-12-05）**：ボードは文法の章の 1 本道にし、準備運動のユニットと、文法のユニットの中の読解・単語のマス（`{章}.reading-1`・`{章}.vocabulary-1`）を無くした。ユニットはカタログの本の順から組み、`GRAMMAR_PATH_UNITS` は作らない。M3-7 は M3-7a（パスを章から組む）と M3-7b（文法の活動でマスを埋める）に分けた。棚で先に終えた節は、現在地に来た後の節の完了・章末テストの採点で埋め、読解・単語・確認問題の答えではボードを動かさない（`relaunch/decisions.md` の D68〜D71）。「パスの文法のユニット」「パスに文法のユニットを足す」の節は、M0-6 で書き直すまで D68〜D71 を正とする。
-
-ロードマップの M3「文法」の設計。技術文書を読むための文法を、教科書のような解説書（部 → 章 → 節 → 章末テスト）として自前で作り、HTB Academy のモジュールの画面のように「左の目次 + 本文 + 節の末尾の確認問題 + 完了して次へ」で読ませる。教材の正本はリポジトリの Markdown + YAML の新しい package `@repo/grammar-content` に置き、採点は api で行う（D5）。解説はログインしなくても全章読め、確認問題と進捗の記録はログインの後（O3）。文法の章を学習パスの背骨にし、M2 の「準備運動」のユニットの後ろに文法の章のユニットを足す（D4・D34 (1)）。
+ロードマップの M3「文法」の設計。技術文書を読むための文法を、教科書のような解説書（部 → 章 → 節 → 章末テスト）として自前で作り、HTB Academy のモジュールの画面のように「左の目次 + 本文 + 節の末尾の確認問題 + 完了して次へ」で読ませる。教材の正本はリポジトリの Markdown + YAML の新しい package `@repo/grammar-content` に置き、採点は api で行う（D5）。解説はログインしなくても全章読め、確認問題と進捗の記録はログインの後（O3）。ホームのボードは文法の章の 1 本道にする（1 ユニット = 1 章。O16・`relaunch/decisions.md` の D68）。読解と単語のマスは並べず、M2 の「準備運動」のユニットは M2-2r で無くした（D70）。
 
 教材は Claude が下書きし、オーナーが確かめてから載せる（O2）。基礎編 8 章の下書きは `docs/kentakki416/relaunch/content/grammar/` にあり、M3-1 で作る package に取り込み、章ごとにオーナーの確認を経て公開する。
 
@@ -14,7 +12,7 @@
 ## 関連 spec
 
 - [`../../relaunch/director/roadmap.md`](../../relaunch/director/roadmap.md) — M3 の各 step の目的・範囲・完了条件の正本。この spec の step はここの ID（M3-N）に対応する。M3-9・M3-10・M3-11 と教材の M3-C0 はこの spec で足す案（[未決 1](#未決事項)）
-- [`../../relaunch/decisions.md`](../../relaunch/decisions.md) — O2（教材は Claude の下書きをオーナーが確かめる）・O3（解説書はログインなしで全章公開、確認問題と進捗はログイン後）・D5（教材の正本は Markdown + YAML の package、採点は api）・D4（パスの背骨は文法の章）・D7・D21（C11 は main より下がらない）・D23 (1)（M3-5 の 4 択の部品を読解にも使う）・D25（ログインの後に元の画面へ戻る）・D26（`defineClassNames`・`outline-none` を使わない）・D27（準備運動の 1 ユニット）・D28（送信中のボタンの文字のコントラスト）・D30（XP は記録から毎回数える。日付を SQL に Date で渡さない）・D34（(1) パスの定義は後ろに足すだけ、(2) 単語の 0 枚のマスはどの活動でも自動で埋める、(3) `rewards.path` は埋まったマスの配列）・D35（この設計書の未決事項の決定）。オーナーの Q7（無料の範囲）・Q11（教材の量）・Q16（例文の英語の確かめ方）は番号で参照するだけ
+- [`../../relaunch/decisions.md`](../../relaunch/decisions.md) — O2（教材は Claude の下書きをオーナーが確かめる）・O3（解説書はログインなしで全章公開、確認問題と進捗はログイン後）・D5（教材の正本は Markdown + YAML の package、採点は api）・D4（パスの背骨は文法の章）・D7・D21（C11 は main より下がらない）・D23 (1)（M3-5 の 4 択の部品を読解にも使う）・D25（ログインの後に元の画面へ戻る）・D26（`defineClassNames`・`outline-none` を使わない）・D28（送信中のボタンの文字のコントラスト）・D30（XP は記録から毎回数える。日付を SQL に Date で渡さない）・D34 (3)（`rewards.path` は埋まったマスの配列。(1)(2) は O16 で改めた）・D35（この設計書の未決事項の決定）・O16 と D68〜D71（ボードは文法の 1 本道、読解と単語はボードを動かさない、M3-7 を M3-7a・M3-7b に分けた）。オーナーの Q7（無料の範囲）・Q11（教材の量）・Q16（例文の英語の確かめ方）は番号で参照するだけ
 - [`../../relaunch/director/product-requirements.md`](../../relaunch/director/product-requirements.md) — 文法の画面・確認問題・章末テスト・ログインなしで開けるページ・マスの種類と完了の条件の要件の正本
 - [`../../relaunch/engineering/grammar-content-design.md`](../../relaunch/engineering/grammar-content-design.md) — 教材の持ち方・設問の 3 形式・採点・`grammar_section_progress` テーブルと `grammar_activities` テーブルの技術設計の案。この spec で変えたところは [資料の食い違い](#資料の食い違いと採ったもの)
 - [`../../relaunch/content/grammar/README.md`](../../relaunch/content/grammar/README.md) — 基礎編 8 章の下書き・下書きの決まり・設計書の形に足した項目（`kind`・`minutes`・`mistake_ja`・`goals_ja`・構文図の役割）。`review-notes.md` はオーナーに見てほしい箇所
@@ -25,7 +23,7 @@
 - [`../../relaunch/director/quality-gate.md`](../../relaunch/director/quality-gate.md) — PR をマージする基準。とくに C-2 の「一覧」「解説」「練習」「結果・完了」と G（教材の PR）
 - [`../../relaunch/ads/pricing-and-plans.md`](../../relaunch/ads/pricing-and-plans.md) — 文法の解説（全章 Free）と問題（基礎編が Free）の境界。値は Q7 で決まるまで仮
 - [`../../relaunch/engineering/risks.md`](../../relaunch/engineering/risks.md) — P1（ログインなしのページが api のレート制限を分け合う）・C2・C3（教材の量と誤り）
-- [`../learning-path/README.md`](../learning-path/README.md) — XP（`XP_RULES`）・学習パスの定義（`LEARNING_PATH_UNITS`）・`recordLearningActivity`・`getLearningActivityRewards`・`rewards`・救済の正本。この spec は文法の活動と文法のユニットを足す（マスのキーの約束「文法の節のマスのキーは節のキーと同じ」。learning-path の未決 6「準備運動のマスを文法のユニットへ移す」は D34 (1) で改められ、準備運動のユニットは残して後ろに足す）
+- [`../learning-path/README.md`](../learning-path/README.md) — XP（`XP_RULES`）・学習パスの規則（`resolvePathProgress`）・`recordLearningActivity`・`getLearningActivityRewards`・`rewards`・救済の正本。この spec は文法の活動と、カタログから組む文法のユニットを足す（マスのキーの約束「文法の節のマスのキーは節のキーと同じ」。準備運動のユニットは O16 で無くした〈M2-2r〉）
 - [`../design-foundation/README.md`](../design-foundation/README.md) — 共通の部品（`components/ui/`）・ナビ（M1-5。文法の項目は M3-3 で足す）・ルミ（`Lumi`）
 - [`../learning-record/README.md`](../learning-record/README.md) — 学習した日・連続学習日数・学習時間の定義の正本。文法の活動を 3 つめの元として足す
 - **この spec が正本のもの**：`@repo/grammar-content`（教材のファイルの形・検査の決まり・本文の記法）、`grammar_section_progress` テーブル・`grammar_activities` テーブル、`@repo/domain` の文法の値の集合（`GRAMMAR_*`）と採点・節の完了の規則、`GET /api/grammar*`・`/api/grammar-progress*` の API、文法のユニットの定義（`GRAMMAR_PATH_UNITS`）、解説書の画面（`/grammar` 以下）
@@ -87,7 +85,8 @@
 | M3-5 | 節の末尾で確認問題を 1 問ずつ解き、答えるとすぐ正誤と解説が出る。間違えた問題をもう一度解いてから「この節を完了する」で完了し、+XP とルミの反応が出る。目次に完了の印が付く |
 | M3-11 | 読解の解答の選択肢が、文法の確認問題と同じ 4 択の部品（既定の枠と厚み）になる |
 | M3-6 | `/grammar/{章}/test` で章末テストを解き、最後にまとめて正答率・合格の印・間違えた問題の解説が出る |
-| M3-7 | ホームのボードの準備運動のユニットの後ろに、文法の章のユニット（1 ユニット = 1 章・7 マス）が並ぶ。準備運動は今のまま残る。ユニットの見出しに「文法ガイド」 |
+| M3-7a | 見た目は変わらない。api の学習パス（`GET /api/path`）が、文法の章のユニット（1 ユニット = 1 章。読む節 → 解く節 → 章末テスト）を返す。ボードの画面は M2-5 |
+| M3-7b | 現在地の節を完了する・章末テストを採点すると、ボードのマスが埋まり、完了の区画に「マスを 1 つ進めました」と「ボードに戻る」が出る。棚で先に終えていた節のマスも、現在地に来た後の文法の活動で続けて埋まる |
 | M3-8 | ログインしていなくても `/grammar` 以下を読める。確認問題の場所に「ログインして解く」、ログインの後は元の節に戻る。検索エンジン向けのタイトル・説明・サイトマップ |
 | M3-C0 / M3-C1〜C8 | 基礎編の残り 7 章が下書きで入り（本番には出ない）、オーナーが確かめた章から 1 章ずつ公開される |
 
@@ -211,25 +210,23 @@ O3 のとおり、**解説は全章ログインなしで読める**。確認問�
 
 ### パスの文法のユニット
 
-M3-7 で、準備運動のユニットの後ろに「1 ユニット = 文法の 1 章」のユニットを足す（要件のユニットの構成、D34 (1)）。
+ホームのボードは文法の章の 1 本道（O16・D68）。1 ユニット = 文法の 1 章で、マスは本の順に、読む節 → 解く節 → 章末テスト（ユニットの最後。報酬のマス）。読解と単語のマスは並べない（読解は読解の一覧から記事を自分で選び、単語は「今日の記録」の今日の単語の復習の行と単語帳のトップから。D68）。M2 の「準備運動」のユニットは M2-2r で無くした（D70）。
 
-| 順 | マス | 例（ユニット 6 受動態） | 所要時間 |
+| 順 | マス | 例（受動態） | 所要時間 |
 | --- | --- | --- | --- |
-| 1 | 文法の節（読む） | 6-1 受動態の基本 | 節の `minutes` |
-| 2 | 文法の節（読む） | 6-2 時制と助動詞の受動態 | 同上 |
-| 3 | 単語（`passive-voice.vocabulary-1`） | 単語帳を 1 回 | 4 分 |
-| 4 | 文法の節（読む） | 6-3 by と決まった言い回し | 節の `minutes` |
-| 5 | 読解（`passive-voice.reading-1`） | 読解を 1 問 | 10 分 |
-| 6 | 文法の節（解く） | 6-4 練習 | 節の `minutes` |
-| 7 | 文法の章末テスト（ユニットの最後） | 第 6 章 章末テスト | テストの `minutes` |
+| 1 | 文法の節（読む） | 受動態の基本 | 節の `minutes` |
+| 2 | 文法の節（読む） | 時制と助動詞の付いた受動態 | 同上 |
+| 3 | 文法の節（読む） | by の有無と、受動態の決まった言い回し | 同上 |
+| 4 | 文法の節（解く） | 練習 | 同上 |
+| 5 | 文法の章末テスト（ユニットの最後。報酬のマスで、閉じた蛍籠が置いてある） | 章末テスト：受動態 | テストの `minutes` |
 
-- 文法の節のマスは「その節を完了する」、章末テストのマスは「章末テストを採点する」で埋まる（要件のマスの種類）。現在地に来た文法のマスの節をもう完了していれば、そのマスは次に何かを学んだときに一緒に埋まる（棚から先に学んだ人が止まらない）
-- **準備運動のユニット（M2 の 5 マス）は消さずにボードの先頭に残し、文法のユニットはその後ろに足す**（D34 (1)。定義は後ろに足すだけで、完了したユニットを消さず、マスを差し込まない。消すと終えた人の XP が下がる。[パスに文法のユニットを足す](#パスに文法のユニットを足す)）
-- 新しいユーザーは準備運動の 1 マス目から始まり、準備運動を終えると文法 1-1 に進む
-- 準備運動を全部終えた人は、現在地が文法 1-1（`sentence-core.subject-verb`）になる。準備運動のユニットは完了のまま、ユニットの完了の XP も変わらない。準備運動の途中の人は続きから進み、文法のユニットはその後ろに未到達で出る。取り残しのマスは出ない
-- 公開していない章のユニットはボードに出さない。公開した章を本の順で先頭から続く分だけ足す（途中の章が下書きなら、その後ろは出さない。後から公開したときに差し込みにならないため）。公開した章を下書きに戻さない
-- ユニットの見出しに章の名前と「文法ガイド」（章のトップへ）
-- 1 ユニットは約 60 分になる（[未決 13](#未決事項)）
+- ボードに出す章は、公開した章を本の順で **第 1 章から続く分だけ**（途中の章が下書きなら、その後ろは出さない。後から公開したときに差し込みにならないため）。公開した章を下書きに戻さない。ローカルは下書きの章も出る（M3-7a）
+- 新しいユーザーは第 1 章の 1 つめの節（文法 1-1）から始まる
+- 文法の節のマスは「現在地のときにその節を完了する」、章末テストのマスは「現在地のときに章末テストを採点する（正誤は問わない）」で埋まる（M3-7b）。確認問題の答え・読解の提出・単語帳の答えではボードを動かさない（D69 (4)）
+- 棚（`/grammar`）からは順番に関係なく節を読み、確認問題も解ける（O3・O16）。棚で先に終えた節・章末テストのマスは、未到達のうちは埋まらず、そのマスが現在地に来た後の文法の活動（節の完了・章末テストの採点）で、同じ時刻に続けて埋まる（D70）
+- ユニットの見出しに章の名前と「文法ガイド」（章のトップへ。M2-5 と M3-3 のうち後からマージする方が足す）
+- 公開の後は、公開した章の節を足す・消す・並べ替えない（終えた人のユニットの完了と XP が変わるため。M3-7a のテストで止める）。名前・説明・所要時間の変更はよい
+- 1 ユニットは約 50 分（基礎編。[未決 13](#未決事項)）
 
 ### 無料と Pro
 
@@ -280,7 +277,8 @@ step のファイル名の番号は、ロードマップの `M3-N` の `N` に�
 | M3-5 | [step5-web-grammar-exercises](./tasks/step5-web-grammar-exercises.md) | 確認問題と節の完了（3 形式・解き直し・完了の区画・目次の完了の印） | A | ― |
 | M3-11 | [step11-web-choice-option-reading](./tasks/step11-web-choice-option-reading.md) | 4 択の部品を読解の解答に使う（D23 (1)）（**ロードマップに足す案**） | A | ― |
 | M3-6 | [step6-web-grammar-chapter-test](./tasks/step6-web-grammar-chapter-test.md) | 章末テストの画面 | A | ― |
-| M3-7 | [step7-api-path-grammar-units](./tasks/step7-api-path-grammar-units.md) | パスに文法のユニットを足す（準備運動の後ろに足す domain の定義・公開した章の絞り込み・文法の活動でマスを埋める・ボードの「文法ガイド」） | B（web の数行を含む） | なし |
+| M3-7a | [step7a-api-path-grammar-units](./tasks/step7a-api-path-grammar-units.md) | 学習パスを文法の章から組む（カタログの本の順・第 1 章から続く分だけ・`chapter_key`・`section_type`・公開した章の並びの固定のテスト） | B | なし |
+| M3-7b | [step7b-api-path-grammar-activity](./tasks/step7b-api-path-grammar-activity.md) | 文法の活動でマスを埋める（節の完了・章末テストの採点、棚で先に終えたマスを続けて埋める、報酬のマスとユニットの完了の XP） | B | なし |
 | M3-8 | [step8-web-grammar-public](./tasks/step8-web-grammar-public.md) | ログインなしで解説を読めるようにする（公開のパス・ログインしていないときのバー・ログインの案内・metadata・サイトマップ） | A | ― |
 | M3-C0・M3-C1〜C8 | [stepC-content-grammar-chapters](./tasks/stepC-content-grammar-chapters.md) | 下書きの取り込みと、章ごとの公開（教材の PR） | 教材（Claude が作り、オーナーが確かめる） | ― |
 
@@ -294,6 +292,7 @@ flowchart LR
         m18["M1-8 ルミ"]
         m21["M2-1 XP"]
         m22["M2-2 パス<br/>migration"]
+        m22r["M2-2r 読解と単語のマスを外す<br/>migration"]
         m23["M2-3 プラン<br/>migration"]
         m24["M2-4 XP の表示"]
         m25["M2-5 ボード"]
@@ -306,7 +305,8 @@ flowchart LR
         m39["M3-9 中身の API"]
         m32["M3-2 記録と採点<br/>migration"]
         m310["M3-10 章末テストの API"]
-        m37["M3-7 パスに文法"]
+        m37a["M3-7a パスを章から組む"]
+        m37b["M3-7b 文法でマスを埋める"]
     end
     subgraph web["web の列（A）"]
         m34["M3-4 節の画面"]
@@ -326,8 +326,11 @@ flowchart LR
     m21 --> m32
     m22 --> m32
     m29 -. migration の順 .-> m32
-    m32 --> m310 --> m37
-    m25 --> m37
+    m22 --> m22r --> m37a
+    m39 --> m37a
+    m32 --> m310 --> m37b
+    m37a --> m37b
+    m37a --> m25
     m39 --> m34
     m13 --> m34
     m34 --> m33
@@ -347,7 +350,7 @@ flowchart LR
     m31 --> c0 --> c18
     m35 -. 画面で確かめる .-> c18
     m36 -. 画面で確かめる .-> c18
-    c18 -. 本番でボードに出る .-> m37
+    c18 -. 本番でボードに出る .-> m37a
 ```
 
 | ID | 依存 | 並行 | 担当の案 |
@@ -356,19 +359,21 @@ flowchart LR
 | M3-9 | M3-1 | ✅ すべて。migration なし | B |
 | M3-2 | M3-9（設問の中身）、M2-1（`XP_RULES`・`rewards`）、M2-2（`recordLearningActivity`）、M2-9（migration の順と救済） | △ migration（M2-9 のマージの後に PR を開く。M6-1 と同時に開かない） | B |
 | M3-10 | M3-2 | ✅ web の列。migration なし（テーブルは M3-2 で作る） | B |
-| M3-7 | M3-10（章末テストの活動）、M2-5（ボードの見出しの帯） | ✅ web の列。migration なし | B（web の数行は A がレビュー） |
+| M3-7a | M2-2r（読解と単語のマスを外した `GET /api/path`）、M3-9（カタログ） | ✅ web の列・M3-2。migration なし | B |
+| M3-7b | M3-2（節の完了と `grammar_activity_id` カラム）、M3-10（章末テストの活動）、M3-7a | ✅ web の列。migration なし | B |
 | M3-4 | M3-9、M1-3、M1-2（紙のトークン） | ✅ M3-2 と（列が違う） | A |
 | M3-3 | M3-4（目次の純関数を共有）、M3-2（進み具合）、M1-5（ナビ） | ✅ M3-10 | A |
 | M3-5 | M3-3、M3-2、M2-4（XP の内訳の名前）、M2-7（ルミの反応）、M1-8 | ❌ M3-6・M3-11・M3-8 の前に | A |
 | M3-11 | M3-5（`ChoiceOption`） | ✅ M3-6 | A |
-| M3-6 | M3-5、M3-10 | ✅ M3-11・M3-7 | A |
-| M3-8 | M3-5（確認問題の区画）、M3-6（章末テストのページのログインしていないときの案内もこの step で足す）、D25（`redirect`） | ✅ M3-11・M3-7 | A |
+| M3-6 | M3-5、M3-10 | ✅ M3-11・M3-7b | A |
+| M3-8 | M3-5（確認問題の区画）、M3-6（章末テストのページのログインしていないときの案内もこの step で足す）、D25（`redirect`） | ✅ M3-11・M3-7b | A |
 | M3-C0 | M3-1 | ✅ すべて（教材だけ） | 教材（Claude） |
 | M3-C1〜C8 | M3-C0。画面で確かめるために M3-5・M3-6 | ✅ 章ごとに並行してよいが、公開はパスの順 | 教材（Claude が作り、オーナーが確かめる） |
 
 - ロードマップの M3-4 の依存（M3-1 だけ）は、web が package を読めないので M3-9 に置き換える
 - ロードマップの M3-3 の依存（M3-1・M3-2・M1-3）はそのまま。M3-4 を先にする（M3-4 は M3-2 を待たずに作れる）
-- M3-7 の「教材（基礎編の 1 章以上）」は、ローカルでは下書きが出るので要らない。本番のボードに出るのは公開した章から
+- M3-7a の「教材（基礎編の 1 章以上）」は、ローカルでは下書きが出るので要らない。本番のボードに出るのは、公開した章を第 1 章から続く分だけ
+- O16 の後の api の列の順は M3-9 → M3-7a → M3-2 → M3-10 → M3-7b（ロードマップと引き継ぎが正）。ボード（M2-5）は M3-7a の後に着手する（D71 (1)）
 
 ### 2 名の分担と migration の順番
 
@@ -377,10 +382,10 @@ flowchart LR
 | 波 | A（web） | B（api / DB / package） | 同時に開く PR の migration |
 | --- | --- | --- | --- |
 | 1 | （M2 の web） | M3-1（M2-3 のマージの後） | （M2-9 だけ） |
-| 2 | （M2 の web） | M3-9、M3-C0（教材。誰が出してもよい） | （M2-9 だけ） |
+| 2 | （M2 の web） | M3-9 → M3-7a、M3-C0（教材。誰が出してもよい） | （M2-9 だけ） |
 | 3 | M3-4 | M3-2（**M2-9 のマージの後に PR を開く**） | M3-2 だけ |
 | 4 | M3-3 | M3-10 | なし |
-| 5 | M3-5 | M3-7 | なし（M6-1 は M3-2 のマージの後に開いてよい） |
+| 5 | M3-5 | M3-7b | なし（M6-1 は M3-2 のマージの後に開いてよい） |
 | 6 | M3-6・M3-11 → M3-8 | （M4・M5 の列へ） | ― |
 | 並行 | 教材：M3-C1〜C8（オーナーの確認が済んだ章から） | | |
 
@@ -395,8 +400,9 @@ flowchart LR
 | 場所 | ぶつかる step | 約束 |
 | --- | --- | --- |
 | `packages/features/grammar-content/content/**` | M3-1・M3-C0・M3-C1〜C8 | 章のディレクトリごとに 1 PR。`_book.yaml` に章を足す行だけがぶつかる（並べ直すだけ） |
-| `packages/domain/src/const/grammar.ts`・`rules/grammar.ts`・`const/xp.ts`・`rules/xp.ts` | M3-1・M3-2・M3-10・M3-7 | B が順番に足す。`XP_RULES`・`XP_BREAKDOWN_KINDS` はキーの順を守る |
-| `apps/api/src/service/learning-activity-service.ts` | M3-2・M3-10・M3-7（と M2-8・M2-9） | `LearningActivity` に文法の 3 つを足す（M3-2 で 2 つ、M3-10 で 1 つ）。パスの事実への変換は M3-7 |
+| `packages/domain/src/const/grammar.ts`・`rules/grammar.ts`・`const/xp.ts`・`rules/xp.ts` | M3-1・M3-2・M3-10 | B が順番に足す。`XP_RULES`・`XP_BREAKDOWN_KINDS` はキーの順を守る |
+| `packages/domain/src/types/learning-path.ts`・`rules/learning-path.ts`、`apps/api/src/lib/learning-path.ts` | M2-2r・M3-7a・M3-7b | B が順番に足す |
+| `apps/api/src/service/learning-activity-service.ts` | M3-2・M3-10・M3-7b（と M2-8・M2-9） | `LearningActivity` に文法の 3 つを足す（M3-2 で 2 つ、M3-10 で 1 つ）。パスの事実への変換と、節の完了・章末テストの採点が呼ぶ `recordGrammarPathActivity`・`getGrammarPathActivityRewards` は M3-7b |
 | `apps/api/src/repository/drizzle/learning-record-repository.ts` | M3-2・M3-10（と M6-4・M6-5） | 文法の元を足すだけ。既存のクエリの形を変えない |
 | `apps/api/src/const/index.ts` の `PUBLIC_PATHS` | M3-9 | `/api/grammar` の 1 行だけ。`/api/grammar-progress` は足さない |
 | `apps/web/src/proxy.ts` の `PUBLIC_PATHS` | M3-8 | `/grammar` の 1 行だけ |
@@ -407,7 +413,7 @@ flowchart LR
 | `apps/web/src/app/globals.css` | M3-4（構文図の役割の色） | 役割の色のトークン（`role-*`）を名前の順に足すだけ |
 | `components/ui/ChoiceOption.tsx` | M3-5（作る）・M3-11（読解に使う） | M3-5 が作り、M3-11 は使うだけ |
 | `ChoiceExercise`・`ReorderExercise`・`FillBlankExercise`・`ExerciseFeedback`（M3-5） | M3-6 | 章末テストで答えを選び直せるよう 3 つの部品に `initialAnswer` を足し、`ExerciseFeedback` から結果の中身（`ExerciseResultDetails`）を切り出すだけ。節の確認問題の挙動は変えない |
-| `PathUnitHeader`（M2-5） | M3-7 | 「文法ガイド」のリンクを足すだけ |
+| `PathUnitHeader`（M2-5） | M2-5・M3-3 | 「文法ガイド」のリンク（`/grammar/{chapter_key}`）を、後からマージする方が足すだけ（D71 (1)） |
 
 ### 教材の package
 
@@ -493,7 +499,7 @@ flowchart LR
 - `active_seconds` カラムはクライアントの申告を 0〜`GRAMMAR_MAX_ACTIVITY_SECONDS`（1,800 秒）に切り詰める（400 にしない。単語帳と同じ）
 - 両方のテーブルの `user_id` カラムは users へ CASCADE（アカウントの削除で消える）。`USER_OWNED_TABLES` と cascade のテストの期待に足す
 - ClickHouse の CDC には足さない（分析が要るようになったら。learning-path と同じ）
-- **`learning_path_completions` テーブル（M2-2）に `grammar_activity_id` カラムを足す**（NULL 可・外部キーなし・NULL でなければ一意。読解の `reading_attempt_id` カラム・単語の `vocabulary_review_id` カラムと同じ形）。文法の活動で埋めたマスを報酬（`rewards.path`）が引くため。M3-7 に migration を作らせないよう、M3-2 の migration でまとめて足し、`learning_path_completions_activity_check` を作り直す
+- **`learning_path_completions` テーブル（M2-2）に `grammar_activity_id` カラムを足す**（NULL 可・外部キーなし・NULL でなければ一意）。文法の活動で埋めたマスを報酬（`rewards.path`）が引くため。M3-7b に migration を作らせないよう、M3-2 の migration で足す。読解・単語の参照のカラムと `learning_path_completions_activity_check` は M2-2r で外したので、作り直さない
 
 ### 節の完了の判定
 
@@ -516,8 +522,8 @@ learning-path の `learning-activity-service.ts` に文法の活動を足す。
 | `LearningActivity` | いつ | `recordLearningActivity`（トランザクションの中） | `getLearningActivityRewards` | step |
 | --- | --- | --- | --- | --- |
 | `{ clientActivityId, kind: "grammar_answer" }` | 確認問題の答え | 救済（M2-9）だけ。パスは埋めない | 返さない（答えの返事に報酬を載せない。B8） | M3-2 |
-| `{ clientActivityId, kind: "grammar_section_completion" }` | 節の完了 | 救済、パス（M3-7） | XP（初めての完了だけ）・連続日数・埋まったマス | M3-2（パスは M3-7） |
-| `{ clientActivityId, kind: "grammar_test_submission" }` | 章末テストの採点 | 救済、パス（M3-7） | XP・連続日数・埋まったマス | M3-10（パスは M3-7） |
+| `{ clientActivityId, kind: "grammar_section_completion" }` | 節の完了 | 救済、パス（M3-7b。`recordGrammarPathActivity`） | XP（初めての完了だけ）・連続日数・埋まったマス（`getGrammarPathActivityRewards`） | M3-2（パスは M3-7b） |
+| `{ clientActivityId, kind: "grammar_test_submission" }` | 章末テストの採点 | 救済、パス（M3-7b。同上） | XP・連続日数・埋まったマス・ユニットの完了 | M3-10（パスは M3-7b） |
 
 - 学習した日：`findStudyDates` に `grammar_activities` テーブルの `study_date` カラムを足す（答えだけの日も学習した日）
 - その日の最初の学習か（`hasActivityBefore`）には、文法の `complete` と `test` の行だけを足し、`answer` の行は数えない。答えの返事は報酬を載せないので、答えを数えると、文法だけの日は節の完了の画面に「連続 N 日目」・救済・節目の知らせが出なくなるため。「その日の最初の学習か」は「その日の最初の、報酬を返す活動か」と読む（朝に答えだけをして夜に読解を提出すると、読解の結果に「連続 N 日目」が出る）
@@ -541,17 +547,15 @@ learning-path の `learning-activity-service.ts` に文法の活動を足す。
 
 | 項目 | 設計 |
 | --- | --- |
-| 定義の持ち方 | `LEARNING_PATH_UNITS`（M2 の準備運動）はそのまま残す（名前もキーも変えない）。文法のユニットは `@repo/domain` の `GRAMMAR_PATH_UNITS`：章ごとにマスのキーと種類の並びだけを持つ（名前と所要時間は持たない）。domain は package に依存できないので、名前と所要時間は api が実行時にカタログから入れて `PathUnitDefinition` を作る |
-| 並べ方 | api の `listLearningPathUnits` = `[...LEARNING_PATH_UNITS, ...見える章の文法のユニット]`（D34 (1)。後ろに足すだけ） |
-| 見える章 | 公開した章（ローカルは下書きも）を、`GRAMMAR_PATH_UNITS` の順（本の順）で先頭から続く分だけ。途中の章が下書きなら、その章から後ろは出さない（後から公開しても差し込みにならない）。公開した章が 0 なら準備運動だけ（M2 と同じ） |
-| 文法のユニットのマス | `[節 1, 節 2, {章}.vocabulary-1, 節 3, {章}.reading-1, 節 4（解く節）, {章}.test]`。読解・単語のマスのキーは全部の章で `{章のキー}.reading-1`・`{章のキー}.vocabulary-1`（準備運動のキーは使わない） |
-| 文法のマスのキー | 節のキー（`sentence-core.subject-verb`）と章末テストのキー（`sentence-core.test`）。learning-path の約束どおり |
-| 並びのテスト | M2-2（#172）が `LEARNING_PATH_UNITS` の並び（ユニットのキーとマスのキーの期待値）を固定するテストを入れる。M3-7 は、`[...LEARNING_PATH_UNITS, ...GRAMMAR_PATH_UNITS]` のキーの並びの期待値に、準備運動の行の後ろへ 8 章の行を足す。既存の行は変えない |
-| 埋め方 | `PathActivityFacts` に `grammar_section_completion`（`sectionKey`）と `grammar_test_submission`（`chapterKey`）を足す。現在地が同じ節・章のマスなら埋める。未到達のマスは埋めない。差し込みが無いので文法のマスの取り残しは起きない |
-| 先に学んだ節 | 現在地に来た文法のマスの節（章末テスト）がもう完了していれば、そのマスも同じ時刻で埋める（単語のマスの「今日の分が 0 枚なら自動で埋める」と同じ扱い。続けて何マスでも）。埋めるのは活動のとき（`recordLearningActivity`）だけで、`GET /api/path` は書き込まない。活動の前に「現在地が先に完了した文法のマスなら続けて埋める」を 1 回通すので、M3-7 より前に完了した節のマスは、次のどの活動（別の節の答え・読解の提出など）でも追いつく |
-| api の配線 | ユニットをカタログから組むので、`GrammarContentRepository` を `getLearningPath`・`getUserStats`（と admin の `getAdminUser`）・報酬の Repository・提出 / 挑戦の詳細 / 単語帳の答えの controller に渡し、`recordLearningActivity` に `GrammarProgressRepository` を渡す。`PathUnitDefinition` に `chapterKey`（文法のユニットだけ）を足す |
-| 報酬 | `rewards.path.completed_tiles`（その活動で埋まったマスの配列。D34 (3)）に文法のマスが入る。節の完了に続けて単語のマスが自動で埋まれば、配列は 2 つ以上になる |
-| 整合のテスト | api のテストで、カタログの全部の節・章末テストが `GRAMMAR_PATH_UNITS` にちょうど 1 回ずつ出ること、`GRAMMAR_PATH_UNITS` の文法のキーがカタログにあること、全部のキーが一意なことを確かめる |
+| 定義の持ち方 | パスの定義を持たない。api の `lib/learning-path.ts` の `buildLearningPathUnits(catalog)` が、`GrammarContentRepository.getCatalog()`（下書きの出し分け済み）の章を本の順に並べ、1 章を 1 ユニット（`key` = `chapterKey` = 章のキー）、節の順 + 章末テストをマスにする（M3-7a）。`GRAMMAR_PATH_UNITS` は作らない（カタログの節の並びを 2 か所に書かない。D70） |
+| 見える章 | 章の `number`（M3-1 が振る本の通し番号）が、並べた位置 + 1 と合うあいだだけ（第 1 章から続く分）。公開した章が 0 なら `units: []`（M2-2r の空のパス。`is_completed: false`） |
+| マスのキー | 節のキー（`passive-voice.basics`）と章末テストのキー（`passive-voice.test`）。learning-path の約束どおり |
+| マスの中身 | 名前・所要時間はカタログから。節のマスは節の種類（domain の `sectionKind`、API の `target.section_type`）を持つ。ボードのアイコン（読む節・解く節）に使う |
+| 並びのテスト | api のテストで、実際の教材の公開した章のマスのキーの並びを期待値に固定する（M3-7a。章を公開する教材の PR で期待値の後ろに行を足し、既存の行は変えない） |
+| 埋め方 | `PathActivityFacts` は `grammar_section_completion`（`sectionKey`）と `grammar_test_submission`（`chapterKey`）の 2 つ。現在地が同じ節・章のマスなら、`grammar_activity_id` に活動の ID を入れて埋める。未到達のマスは埋めない（M3-7b） |
+| 先に学んだ節 | 現在地に来たマスの節（章末テスト）がもう完了していれば（`grammar_section_progress` テーブルの `completed_at` カラム）、節の完了・章末テストの採点のときに、活動の前にも後にも同じ時刻で続けて埋める（`grammar_activity_id` は NULL。マスの数まで）。埋めるのは文法の活動のときだけで、`GET /api/path` は書き込まない |
+| api の配線 | ユニットをカタログから組むので、`GrammarContentRepository` を `getLearningPath`・`getUserStats`（と admin の `getAdminUser`）に渡す（M3-7a）。節の完了と章末テストの採点は `recordGrammarPathActivity`・`getGrammarPathActivityRewards`（`learning-activity-service.ts`）を呼び、`LearningPathRepository` を足す（M3-7b）。読解・単語・確認問題の答えの配線にはパスの Repository を渡さない |
+| 報酬 | `rewards.path.completed_tiles` に、活動で埋めたマスと、その前後に続けて埋めたマスをマスの順に入れる。ユニットを終えたら最後のマスの `is_unit_completed` と、XP の内訳の `unit_completed`（20） |
 | 公開した章 | 一度公開した章を下書きに戻さない（ユニットが消えて終えた人の XP が下がる）。章の公開は本の順（stepC） |
 
 ### web の作り
@@ -613,7 +617,8 @@ flowchart TD
 | M3-3 | 章の状態・「続きから」の行き先・絞り込みの URL |
 | M3-5 | `exercise-flow.ts`（1 回目・解き直し・全問正解・再読み込みの後の状態）、`exercise-text.ts`（空所・和文・並べ替え） |
 | M3-6 | テストの進め方（未回答の数・採点できるか）・結果のルミの反応 |
-| M3-7 | domain の文法のマスの規則（現在地・未到達・先に学んだ節・続けて埋まる）、並びのテスト（準備運動の後ろに足すだけ）、定義とカタログの整合、見える章の絞り込み（0 章・1 章・途中の章だけ下書き・全部）、準備運動を終えた人・途中の人のボード |
+| M3-7a | ユニットの組み方（節の順 + 章末テスト・名前と所要時間と節の種類）、見える章の絞り込み（0 章・1 章・途中の章だけ下書き・第 1 章が下書き）、公開した章のマスのキーの並びの固定、`chapter_key`・`section_type`、ユニットの完了の XP（週の境目） |
+| M3-7b | domain の文法のマスの規則（`shouldCompleteTile`・`shouldAutoCompleteGrammarTile`）、現在地のときだけ埋める・未到達は埋めない・棚で先に終えたマスを活動の前後に続けて埋める・同じ完了を 2 回送る（E4）、報酬のマスとユニットの完了の XP、確認問題の答えでは埋めない |
 | M3-8 | 公開のパスの判定、ログインの案内の `redirect` |
 
 ### 資料の食い違いと、この設計で採ったもの
@@ -629,7 +634,7 @@ flowchart TD
 | 目次の位置 | HTB Academy は右のパネル | 左（screens.md・提言）。左のナビと並べて「場所」をまとめる |
 | M3-4 の完了条件「目次で完了が分かる」 | M3-4 は記録の API（M3-2）より前に作れる | M3-4 は現在地の印だけ。完了の印は M3-5 で足し、C-2 の「解説」の ★ は M3-5 の PR で確かめる。[未決 2](#未決事項) |
 | M3-8 の判断 | ロードマップは「オーナーの判断待ち」 | O3 で決まった（全章公開・確認問題と進捗はログイン後） |
-| M3-7 の完了条件 | ロードマップは「差し込んだマスが取り残しとして出る」「新しいユーザーは文法 1-1 から始まる」、learning-path の未決 6 は準備運動のマスを文法のユニットへ移す案 | D34 (1)・D35：準備運動のユニットは残し、文法のユニットをその後ろに足す。差し込みは無く、新しいユーザーは準備運動の後に文法 1-1 へ進む。完了条件は「準備運動のユニットと完了済みのマス・XP が変わらない」「文法のユニットは後ろに足される」に置き換わる |
+| パスの文法のユニット | D34 (1)・D35 は準備運動のユニットを残し、その後ろに読解・単語のマスを挟んだ文法のユニット（7 マス）を足す設計だった | O16・D68〜D70：ボードは文法の 1 本道。準備運動と読解・単語のマスは無くし（M2-2r）、ユニットはカタログの節の並びから組む（M3-7a。`GRAMMAR_PATH_UNITS` は作らない）。新しいユーザーは文法 1-1 から始まる |
 | 確認問題の数 | 提言は読む節 1〜2 問か無し、品質ゲートの G6 と要件は 1 節 3〜5 問 | 下書きのまま（読む節 3〜4 問・解く節 5 問）。[未決 3](#未決事項) |
 | 穴埋めの形式 | 要件は「空所を選ぶ」、技術設計と下書きは入力 | 入力（下書きのまま。4 択で空所を選ぶ問題は `choice` で書ける） |
 | 確認問題の XP の予告 | screens.md は確認問題の見出しの横に「+15 XP」 | 数を出さない文にする（web に XP の重みを書かない〈R5・F6〉。数を出すなら api の進みの返事に見込みの XP を足す） |
@@ -667,7 +672,7 @@ flowchart TD
 | 章のトップ `/grammar/[chapterKey]` | 新規 | M3-3・M3-8 |
 | 章末テスト `/grammar/[chapterKey]/test` | 新規 | M3-6・M3-8 |
 | ナビ | 4 番目に「文法」 | M3-3 |
-| ホームのボード | 文法のユニット、見出しの「文法ガイド」 | M3-7 |
+| ホームのボード | 文法のユニット、見出しの「文法ガイド」 | M2-5（API は M3-7a・M3-7b。「文法ガイド」は M2-5 と M3-3 の後の方） |
 | 読解の解答 | 選択肢を `ChoiceOption` に | M3-11 |
 
 ### 節のページ
@@ -779,7 +784,7 @@ flowchart LR
 | POST | `/api/grammar-progress/sections/:section_key/complete` | 要 | 節の完了。body `{ active_seconds, client_activity_id }`。返事：`is_first_completion`・`rewards`。条件を満たしていなければ 409 | M3-2 |
 | GET | `/api/grammar-progress/tests/:chapter_key` | 要 | 章末テストの自分の状態：最高点・合格・最後の採点の結果 | M3-10 |
 | POST | `/api/grammar-progress/tests/:chapter_key` | 要 | 章末テストの採点。body `{ active_seconds, answers: [{ answer, exercise_key }], client_activity_id }`。全問そろわなければ 400。返事：正答数・合格・最高点・問題ごとの結果・`rewards` | M3-10 |
-| GET | `/api/path` | 要 | 文法のユニット（`units[].chapter_key` を足す）、文法のマスの `target`（`section_key` / `chapter_key`） | M3-7 |
+| GET | `/api/path` | 要 | 文法のユニット（`units[].chapter_key` を足す）、文法のマスの `target`（`section_key`・`section_type` / `chapter_key`） | M3-7a |
 
 - 答え（`answer`）の形：`{ type: "choice", choice_index }` / `{ type: "reorder", tokens: string[] }` / `{ type: "fill_blank", text }`
 - パスのパラメータは snake_case（`:section_key`・`:chapter_key`。api-schema のパラメータのスキーマにそろえる）
@@ -872,7 +877,7 @@ sequenceDiagram
     W-->>U: 本文の入った HTML（目次・紙の頁・例文・構文図・「ログインして確認問題を解く」）
 ```
 
-### ログインしている人が確認問題を解いて節を完了する（M3-7 の後）
+### ログインしている人が確認問題を解いて節を完了する（M3-7b の後）
 
 ```mermaid
 sequenceDiagram
@@ -895,9 +900,9 @@ sequenceDiagram
     E->>A: completeGrammarSectionAction
     A->>API: POST /api/grammar-progress/sections/:key/complete
     API->>DB: BEGIN・ロック・complete の活動・completed_* を埋める
-    API->>API: recordLearningActivity（現在地の文法のマスを埋める）
+    API->>API: recordGrammarPathActivity（現在地の文法のマスと、続けて埋まるマスを埋める）
     API->>DB: learning_path_completions に INSERT・COMMIT
-    API->>API: getLearningActivityRewards（XP・連続日数・埋まったマス）
+    API->>API: getGrammarPathActivityRewards（XP・連続日数・埋まったマス）
     API-->>E: is_first_completion・rewards
     E-->>U: +XP・ルミ・「マスを 1 つ進めました」・「ボードに戻る」
     U->>E: ボードに戻る → ホームでジャンプ（M2-6）
@@ -905,23 +910,23 @@ sequenceDiagram
 
 ## 未決事項
 
-判断が要るのに、資料から一意に決まらないこと。**統括が D35 で、12 を除く 16 個を推奨どおりに決めた。12 は D34 (1) で推奨と違う形に決まり、step7 をその形に直した。15 は Q16 でオーナーに問う。**オーナーにしか決められないこと（文法の問題の無料の範囲と上限は Q7、教材の量は Q11）は decisions.md の番号で参照する。
+判断が要るのに、資料から一意に決まらないこと。**統括が D35 で、12 を除く 16 個を推奨どおりに決めた。12 は D34 (1) で推奨と違う形に決まり、その後 O16（D68・D70）で論点が無くなった。15 は Q16 でオーナーに問う。**オーナーにしか決められないこと（文法の問題の無料の範囲と上限は Q7、教材の量は Q11）は decisions.md の番号で参照する。
 
 | # | 問い | 推奨 | 決める人 | 影響する step |
 | --- | --- | --- | --- | --- |
 | 1 | ロードマップの M3 の step の切り方。M3-2 は中身の API と記録・採点と章末テストを 1 つに入れていて、1 PR の大きさ（A7 の 800 行）を大きく超える。D23 (1) の「4 択の部品を読解にも使う」はどの step にも無い | **M3-9（中身を読む API。migration なし）・M3-10（章末テストの API）・M3-11（4 択の部品を読解に）をロードマップに足し、M3-2 は節の記録と採点にする**。教材の PR は M3-C0（下書きの取り込み）と M3-C1〜C8（章の公開）にする。M3-2 を参照しているほかの step（M6-4・M6-5）は「M3-2 と M3-10」と読む | 統括・ディレクタ（ロードマップを直す） | 全部 |
 | 2 | M3-4 の完了条件「目次で現在地と完了が分かる」。M3-4 は記録の API より前に作れる | M3-4 は現在地の印だけを確かめ、完了の印は M3-5 で足して確かめる。C-2「解説」の ★ の比較表は M3-4 で作り、M3-5 で完了の行を埋め直す | ディレクタ | M3-4・M3-5 |
 | 3 | 下書きの読む節に確認問題を 3〜4 問付け、読む節が 9〜10 分になっている。分析の提言は「読む節 3〜5 分・確認問題は 1〜2 問か無し」（review-notes の F3） | **今のまま（読む節 3〜4 問・解く節 5 問）**。品質ゲートの G6・要件（1 節 3〜5 問）と合い、読む節も「読んだらすぐ確かめる」（提言の原則 2）になる。読む節と解く節は印と中身（新しい説明か、まとめの練習か）で分け、所要時間は正直に出す。公開の後 2 週間の `grammar_activities` の秒数（節ごとの中央値）を見て、読む節が 12 分を超えるなら 4 問目を章末テストへ移す。G8（作者以外が測った時間が目安の ±50%）で `minutes` を直す | ディレクタ | M3-C1〜C8 |
-| 4 | 節の完了の条件。要件は「確認問題に全部答える（正誤は問わない）」、分析の提言は「間違えた問題を 1 回解き直してから完了」 | **提言**：全問に 1 回答え、1 回目に間違えた問題にもう 1 回ずつ答え、「この節を完了する」を押す（2 回目の正誤は問わない。止めない）。要件の「正誤は問わない」は守ったまま、解き直しで定着させる | ディレクタ（要件を直す） | M3-2・M3-5・M3-7 |
+| 4 | 節の完了の条件。要件は「確認問題に全部答える（正誤は問わない）」、分析の提言は「間違えた問題を 1 回解き直してから完了」 | **提言**：全問に 1 回答え、1 回目に間違えた問題にもう 1 回ずつ答え、「この節を完了する」を押す（2 回目の正誤は問わない。止めない）。要件の「正誤は問わない」は守ったまま、解き直しで定着させる | ディレクタ（要件を直す） | M3-2・M3-5・M3-7b |
 | 5 | 文法の活動を週の目標の「問題数」に数えるか（技術設計の決めてほしいこと #5） | **数えない**（「問題数」は読解の問題のまま。学習時間には入れる）。週の目標は Q10 で予定に置き換わる見込み | ディレクタ | M3-2 |
-| 6 | 章末テストの完了の条件。技術設計は「正答 70% 以上」、要件は「全部答える（正誤は問わない）」 | **要件**：全問に答えて採点したら完了（パスのマスも埋まる）。70% 以上は「合格」の印として別に出す。不合格で止めると Free の人のパスが止まる | ディレクタ | M3-10・M3-6・M3-7 |
+| 6 | 章末テストの完了の条件。技術設計は「正答 70% 以上」、要件は「全部答える（正誤は問わない）」 | **要件**：全問に答えて採点したら完了（パスのマスも埋まる）。70% 以上は「合格」の印として別に出す。不合格で止めると Free の人のパスが止まる | ディレクタ | M3-10・M3-6・M3-7b |
 | 7 | 4 択の約半分（114 問中 59 問）が文に空所の無い問い（「この文の主語はどれ」「この文の意味として正しいもの」）になっている（review-notes の F1）。並べ替えのチップに句読点が付いたものがある（F2） | **両方とも認める**。空所が無ければ文をそのまま引用の形で出し、問いを見出しにする（技術文書を読む力を確かめる問題として欠かせない）。和文の選択肢は UI の書体で出す。句読点つきのチップは採点に影響しない（語をつないだ文字列の比較） | ディレクタ | M3-1・M3-5 |
 | 8 | ヒント。分析の提言は P0（答えを明かさず本文のどこを見るか）、下書きにはヒントが無い | スキーマに任意の `hint_ja` を足し（M3-1。節の確認問題だけ。章末テストは力を測るので付けない）、あれば「ヒント」のボタンで出す（M3-5）。**章の公開の PR で Claude が全問のヒントを書き、オーナーが確かめる**。本文の段落を光らせるのは公開の後 | ディレクタ・オーナー | M3-1・M3-5・M3-C1〜C8 |
 | 9 | Pro の章の鍵（`grammar_chapter_locked`）を入れる step。技術設計（plans-and-ads-foundation）は文法の step、ロードマップは M5-4 | **M5-4**。M3 で書くのは基礎編（全部 Free）だけで、鍵の章が無い。M3 は `required_plan` を中身の API で返すだけ | 統括 | M3-2・M5-4 |
 | 10 | 例文の和訳を既定で出すか、「訳」で開くか | **既定で出す**。和訳は解説の一部（文法の形と意味の対応を見せる）。ページ上部の「和訳を隠す」で全部隠せ、cookie に覚える（最初の描画から正しい状態にして CLS を出さない）。読解の「訳」は自分で読む練習のためで目的が違う | ディレクタ・デザイナ | M3-4 |
 | 11 | 確認問題に答えている間もナビを隠すか。要件は「文法の確認問題に答えている間はナビを出さない」 | **節のページはナビをアイコンに畳んで出したままにする**（本文と確認問題を同じページで行き来するので、隠すと戻れない）。ルミ・XP の数・広告は出さない（B8）。**章末テストのページはナビを出さない**（専用の上部バー） | ディレクタ（要件を直す） | M3-4・M3-5・M3-6 |
-| 12 | 準備運動のマスの扱い（推奨はユニット 1〜3 の読解・単語のマスへ移す案だった） | **決まった（D34 (1)・D35。推奨は採らない）**：準備運動のユニットは消さず名前もキーも変えずにボードの先頭に残し、文法の章のユニットをその後ろに足す。定義は後ろに足すだけで、完了したユニットを消さず、マスを差し込まない（XP は定義から毎回数えるので、消すと終えた人の XP が下がる）。文法のユニットの読解・単語のマスは `{章}.reading-1`・`{章}.vocabulary-1`。新しいユーザーは準備運動 → 文法 1-1 の順に進む | 統括（決定済み） | M3-7 |
-| 13 | 1 ユニットの大きさ。下書きの所要時間で 7 マスにすると約 60 分（節 4 つで約 38 分 + テスト 10 分 + 単語 4 分 + 読解 10 分）。分析の提言は 30〜45 分、要件は「1 日 1〜2 ユニット」 | **7 マスのまま**（1 ユニット = 1 章を崩さない）。1 日 10〜20 分なら 3〜6 日で 1 ユニット。要件の「1 日 1〜2 ユニット」は、章の量が決まった今、「1 週間に 1 ユニット」に直す | ディレクタ（要件を直す） | M3-7 |
+| 12 | 準備運動のマスの扱い（推奨はユニット 1〜3 の読解・単語のマスへ移す案だった） | **論点が無くなった（O16・D68・D70）**：ボードは文法の 1 本道になり、準備運動のユニットと読解・単語のマスは M2-2r で無くした（本番に出しておらず、公開したユニットが無いので消してよい。D34 (1) を改めた）。新しいユーザーは文法 1-1 から始まる。D34 (1)・D35 の「準備運動を残し、文法のユニットを後ろに足す」は採らなくなった | 統括（決定済み） | M2-2r・M3-7a |
+| 13 | 1 ユニットの大きさ。分析の提言は 30〜45 分、要件は「1 日 1〜2 ユニット」 | **1 ユニット = 1 章を崩さない**。O16 の後は読解・単語のマスが無く、基礎編は 1 章 5 マス（節 4 つで約 38 分 + 章末テスト 10 分 = 約 50 分。D68）。1 日 10〜20 分なら 3〜5 日で 1 ユニット。要件の「1 日 1〜2 ユニット」は「1 週間に 1 ユニット」に直す | ディレクタ（要件を直す） | M3-7a |
 | 14 | 章のカードと章のトップの挿絵。screens.md は章ごとのルミの挿絵、まだ無い | 挿絵が届くまで、章のカードは藍の地に章の番号（Rubik 900）だけ、章のトップはルミの `read`。挿絵は `figures` の `illustration` ではなく章の `_chapter.yaml` に `cover`（任意）を足して差し替える | デザイナ | M3-3 |
 | 15 | 例文の英語の確かめ方（技術設計の決めてほしいこと #4）。別のモデルの見直しか、英語を母語とする人の確認か（費用がかかる） | 章の公開の PR で、作者（Claude）と別のモデルで全文を見直し、その指摘をオーナーが判断して G3 の記録に書く。英語を母語とする人の確認は、費用が出るなら公開の後に章ごとの抜き取りで。**Q16 の回答を待つ。それまでは別のモデルで見直してオーナーが判断する**（統括が decisions.md に Q16 を起こした） | オーナー（Q16） | M3-C1〜C8 |
 | 16 | `docs/kentakki416/relaunch/content/grammar/` の下書きを package に取り込んだ後の扱い | M3-C0 のマージの後、統括が docs の章のディレクトリを消し（正本は package）、`review-notes.md` と README の「章の一覧と状態」だけを残して「package に移した」と書く。オーナーの確認の記録は章の公開の PR に残す。`validate.py` は package の検査で置き換わるので消す | 統括 | M3-C0 |
@@ -940,7 +945,8 @@ sequenceDiagram
 | [step5-web-grammar-exercises](./tasks/step5-web-grammar-exercises.md)（M3-5） | 確認問題の 3 形式・正誤の帯・解き直し・完了の区画・目次の完了の印、`ChoiceOption`、Server Action |
 | [step11-web-choice-option-reading](./tasks/step11-web-choice-option-reading.md)（M3-11） | 読解の解答の選択肢を `ChoiceOption` に（D23 (1)） |
 | [step6-web-grammar-chapter-test](./tasks/step6-web-grammar-chapter-test.md)（M3-6） | 章末テストの画面（始める前・答えている・結果） |
-| [step7-api-path-grammar-units](./tasks/step7-api-path-grammar-units.md)（M3-7） | 準備運動の後ろに `GRAMMAR_PATH_UNITS` を足す・見える章の絞り込み（先頭から続く分）・文法の活動でマスを埋める・並びのテストと定義とカタログの整合のテスト、ボードの「文法ガイド」 |
+| [step7a-api-path-grammar-units](./tasks/step7a-api-path-grammar-units.md)（M3-7a） | 学習パスをカタログの本の順に組む（第 1 章から続く分だけ。1 ユニット = 1 章、マス = 節の順 + 章末テスト）、`chapter_key`・`section_type`、公開した章のマスのキーの並びの固定のテスト、ユニットの完了の XP |
+| [step7b-api-path-grammar-activity](./tasks/step7b-api-path-grammar-activity.md)（M3-7b） | 節の完了・章末テストの採点で現在地のマスを埋める、棚で先に終えたマスを続けて埋める、報酬のマスとユニットの完了の XP（`recordGrammarPathActivity`・`getGrammarPathActivityRewards`） |
 | [step8-web-grammar-public](./tasks/step8-web-grammar-public.md)（M3-8） | `/grammar` を公開のパスに、ログインしていないときのバー・ログインの案内・`generateMetadata`・サイトマップ・robots |
 | [stepC-content-grammar-chapters](./tasks/stepC-content-grammar-chapters.md)（M3-C0・M3-C1〜C8） | 下書きの取り込みと章の公開の手順、オーナーの確認の挟み方、G1〜G9 の記録の書き方 |
 

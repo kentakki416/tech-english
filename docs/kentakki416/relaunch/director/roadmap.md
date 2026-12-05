@@ -222,7 +222,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
   - grammar の step5（M3-5。`PathProgressNote` のマスの部分と `BOARD_HREF` をここで作る）・step6（M3-6）：ディレクタ
 - 完了条件：各設計書から準備運動のユニットと、読解・単語のマスの記述が消え（M2 の前の経緯として残すものを除く）、D68〜D71 と食い違わない。各設計書の先頭の O16 の注を外す。各 step の設計書は、その step の着手の前までに直す（step2r は M2-2r の、step7a は M3-7a の、step5 は M2-5 の着手の前）
 - 依存：なし ／ 担当：ディレクタ・エンジニア L・デザイナ
-- 進み：ディレクタの分（learning-path の README・step5〜step7、grammar の step5・step6）は 2026-12-05 に済んだ。step5 の挑戦中の知らせ・見える章が無いとき・全部の章を終えたとき・読解への副の入口・解く節の鉛筆のアイコンの見た目と文言は仮で、デザイナの案を待つ。残り：L の step2r・step7a・step7b、デザイナの M2-5 の見た目
+- 進み：ディレクタの分（learning-path の README・step5〜step7、grammar の step5・step6）は 2026-12-05 に済んだ。step5 の挑戦中の知らせ・見える章が無いとき・全部の章を終えたとき・読解への副の入口・解く節の鉛筆のアイコンの見た目と文言は仮で、デザイナの案を待つ。L の分（learning-path の step2r、grammar の step7a・step7b と README の 2 つの節）も 2026-12-05 に済んだ（step7 は 7a・7b に分けて消した）。残り：デザイナの M2-5 の見た目
 
 ### M0-7 ルミと蛍籠の設計を 2D に書き直す（O17）
 

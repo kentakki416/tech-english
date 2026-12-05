@@ -286,7 +286,7 @@ step のファイル名の番号は、ロードマップの `M2-N` の `N` に�
 | --- | --- | --- | --- |
 | M2-1 | [step1-api-xp](./tasks/step1-api-xp.md) | XP の記録と集計（学習を 1 つ終えたときの処理と報酬のレスポンス） | api |
 | M2-2 | [step2-api-learning-path](./tasks/step2-api-learning-path.md) | 学習パスの定義と進み具合（マージ済み。O16 の前の形） | api / DB |
-| M2-2r | step2r（エンジニア L が `design-step` skill で書く。M0-6） | 学習パスから読解と単語のマスを外す（D70） | api / DB |
+| M2-2r | [step2r-api-path-remove-reading-vocabulary](./tasks/step2r-api-path-remove-reading-vocabulary.md) | 学習パスから読解と単語のマスを外す（D70） | api / DB |
 | M2-3 | [step3-api-plan-foundation](./tasks/step3-api-plan-foundation.md) | プランの土台 | api / DB |
 | M2-4 | [step4-web-xp-display](./tasks/step4-web-xp-display.md) | XP の表示 | web |
 | M2-5 | [step5-web-path-board](./tasks/step5-web-path-board.md) | ホームのボード | web |
@@ -833,7 +833,7 @@ sequenceDiagram
 | --- | --- |
 | [step1-api-xp](./tasks/step1-api-xp.md)（M2-1） | domain の `XP_RULES`・`calculateReadingAttemptXp` ほか、XP の元の数の集計、`GET /api/user/stats` の `xp`、`learning-activity-service.ts` の `getLearningActivityRewards`、結果と答えの `rewards` |
 | [step2-api-learning-path](./tasks/step2-api-learning-path.md)（M2-2。マージ済み、O16 の前の形） | domain のパスの定義と規則、`learning_path_completions` テーブル、`recordLearningActivity`（提出・答えのトランザクションの中）、`GET /api/path`・`POST /api/path/celebrations`、`rewards.path` とユニットの完了の XP |
-| step2r（M2-2r。エンジニア L が書く） | 読解と単語のマスと準備運動を外す（domain・migration・api。D70） |
+| [step2r-api-path-remove-reading-vocabulary](./tasks/step2r-api-path-remove-reading-vocabulary.md)（M2-2r） | 読解と単語のマスと準備運動を外す（domain・migration・api。空のパスは `is_completed: false`。D70） |
 | [step3-api-plan-foundation](./tasks/step3-api-plan-foundation.md)（M2-3） | domain の `PLANS`・`resolvePlan`・`getEntitlements`、`user_subscriptions`・`user_plan_changes` テーブル、`GET /api/user/plan`、`user:set-plan`、seed |
 | [step4-web-xp-display](./tasks/step4-web-xp-display.md)（M2-4） | ナビの XP、結果画面とふりかえりの +XP と内訳 |
 | [step5-web-path-board](./tasks/step5-web-path-board.md)（M2-5） | ホームのボード（文法の章のユニットの帯・マス・点線・現在地のルミ）、主要ボタンを現在地のマスの隣の「次の 1 マス」のカードに（D55 (1)）、挑戦中の読解の知らせ、見える章が無いとき、読解への副の入口（D71 (1)） |
