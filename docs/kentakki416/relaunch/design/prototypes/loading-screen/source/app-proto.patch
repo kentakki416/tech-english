@@ -122,10 +122,10 @@ index f50b423b..781398c6 100644
            </div>
            <div className="divide-y divide-line border-b border-line">
 diff --git a/apps/web/src/app/globals.css b/apps/web/src/app/globals.css
-index e9bb33d4..98c36ee4 100644
+index e9bb33d4..a467a630 100644
 --- a/apps/web/src/app/globals.css
 +++ b/apps/web/src/app/globals.css
-@@ -318,3 +318,68 @@
+@@ -318,3 +318,72 @@
      mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
    }
  }
@@ -142,13 +142,9 @@ index e9bb33d4..98c36ee4 100644
 +  0%, 100% { opacity: 0.25; scale: 0.75; }
 +  35% { opacity: 1; scale: 1; box-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 80%, transparent); }
 +}
-+@keyframes wait-hover {
-+  0%, 100% { translate: 0 0; }
-+  50% { translate: 0 -6px; }
-+}
 +.loading-wait { opacity: 0; animation: wait-fade-in 400ms cubic-bezier(0.4, 0, 1, 1) 1s both; }
 +.loading-yield { animation: wait-fade-out 400ms cubic-bezier(0.4, 0, 1, 1) 1s both; }
-+.loading-wait-lumi img { animation: wait-hover 1.6s ease-in-out infinite; }
++.loading-wait-lumi img { animation: wait-hover 1.2s ease-in-out infinite; }
 +.loading-wait-dot { animation: wait-firefly 1.2s ease-in-out infinite; }
 +.loading-wait-dot:nth-child(2) { animation-delay: 0.2s; }
 +.loading-wait-dot:nth-child(3) { animation-delay: 0.4s; }
@@ -194,6 +190,14 @@ index e9bb33d4..98c36ee4 100644
 +.loading-wait-inline { width: 0; opacity: 0; overflow: hidden; animation: wait-inline-in 300ms cubic-bezier(0.4, 0, 1, 1) 1s forwards; }
 +@keyframes wait-inline-in { from { width: 0; opacity: 0; } to { width: 26px; opacity: 1; } }
 +@media (prefers-reduced-motion: reduce) { .loading-wait-inline { animation: wait-inline-in 160ms linear 1s forwards; } }
++/* 試作（デザイナ）：取り直しにまた失敗したときの知らせ。出るたびに地が一度明るくなる */
++@keyframes retry-failure-flash { 0% { opacity: 0; scale: 0.98; background-color: color-mix(in srgb, var(--color-wrong) 32%, transparent); } 30% { opacity: 1; scale: 1; } 100% { background-color: var(--color-wrong-wash); } }
++.retry-failure-flash { animation: retry-failure-flash 600ms ease-out both; }
++@media (prefers-reduced-motion: reduce) {
++  @keyframes retry-failure-flash-reduced { from { opacity: 0; } to { opacity: 1; } }
++  .retry-failure-flash { animation: retry-failure-flash-reduced 160ms linear both; }
++}
++@keyframes wait-hover { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 diff --git a/apps/web/src/app/vocabulary/session/loading.tsx b/apps/web/src/app/vocabulary/session/loading.tsx
 new file mode 100644
 index 00000000..84cadd08
@@ -552,6 +556,79 @@ index b4f0a0f9..6c4df7ef 100644
        <div className="mt-4 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
  
        {failedCount > 0 && (
+diff --git a/apps/web/src/components/ui/FallbackScreen.tsx b/apps/web/src/components/ui/FallbackScreen.tsx
+index 0926c362..951d55d0 100644
+--- a/apps/web/src/components/ui/FallbackScreen.tsx
++++ b/apps/web/src/components/ui/FallbackScreen.tsx
+@@ -1,11 +1,15 @@
+-import type { ReactNode } from "react"
++"use client"
++
++import { type ReactNode, useEffect, useState } from "react"
+ 
+ import { Panel } from "./Panel"
+ import { RetryButton } from "./RetryButton"
++import { takeRetryFailureCount } from "./retry-memory"
+ 
+-export function FallbackScreen({ children, description, digest, statusCode, title }: {
++export function FallbackScreen({ children, description, digest, notice, statusCode, title }: {
+   children: ReactNode
+   description: string
++  notice?: ReactNode
+   /**
+    * Next.js がサーバーのエラーに付ける ID
+    */
+@@ -24,6 +28,7 @@ export function FallbackScreen({ children, description, digest, statusCode, titl
+           {statusCode && <p className="font-display text-5xl font-extrabold tracking-tight text-fg-muted">{statusCode}</p>}
+           <h1 className="text-xl font-bold text-fg">{title}</h1>
+           <p className="text-sm leading-relaxed text-balance text-fg-muted [word-break:auto-phrase]">{description}</p>
++          {notice}
+           {digest && <p className="font-code text-xs text-fg-faint">エラーID: {digest}</p>}
+           <div className="mt-3 flex flex-wrap justify-center gap-3">{children}</div>
+         </div>
+@@ -32,6 +37,8 @@ export function FallbackScreen({ children, description, digest, statusCode, titl
+   )
+ }
+ 
++const formatClock = (date: Date) => date.toLocaleTimeString("ja-JP", { hour: "2-digit", hour12: false, minute: "2-digit", second: "2-digit" })
++
+ export function LoadErrorScreen({ children, digest, onRetry }: {
+   children?: ReactNode
+   digest?: string
+@@ -41,10 +48,32 @@ export function LoadErrorScreen({ children, digest, onRetry }: {
+    */
+   onRetry: () => void
+ }) {
++  const [failure, setFailure] = useState<{ at: string, count: number } | null>(null)
++  useEffect(() => {
++    const count = takeRetryFailureCount(location.pathname + location.search)
++    if (count < 2) return
++    const frame = requestAnimationFrame(() => {
++      setFailure({ at: formatClock(new Date()), count })
++      document.getElementById("load-error-retry")?.focus()
++    })
++    return () => cancelAnimationFrame(frame)
++  }, [])
+   return (
+     <FallbackScreen
+-      description="通信がうまくいかなかったか、サーバーで問題が起きています。少し待ってから、もう一度読み込んでください。"
++      description={failure
++        ? "サーバーが混み合っているか、止まっているかもしれません。数分おいてから、もう一度読み込んでください。"
++        : "通信がうまくいかなかったか、サーバーで問題が起きています。少し待ってから、もう一度読み込んでください。"}
+       digest={digest}
++      notice={(
++        <p className="retry-failure-note w-full" role="status">
++          {failure && (
++            <span key={failure.count} className="retry-failure-flash flex items-center justify-center gap-2 rounded-control border border-wrong/50 bg-wrong-wash px-3 py-2 text-sm text-fg">
++              <svg aria-hidden className="size-4 shrink-0 text-wrong" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" /></svg>
++              <span><span className="font-semibold">{failure.count} 回続けて読み込めませんでした</span><span className="text-fg-muted">（{failure.at}）</span></span>
++            </span>
++          )}
++        </p>
++      )}
+       title="ページを読み込めませんでした"
+     >
+       <RetryButton onRetry={onRetry} />
 diff --git a/apps/web/src/components/ui/LoadingWait.tsx b/apps/web/src/components/ui/LoadingWait.tsx
 new file mode 100644
 index 00000000..9e5ab762
@@ -654,6 +731,67 @@ index 00000000..5315e145
 +      <span className="loading-wait-dot size-1.5 rounded-full bg-current" />
 +    </span>
 +  )
++}
+diff --git a/apps/web/src/components/ui/RetryButton.tsx b/apps/web/src/components/ui/RetryButton.tsx
+index 2963694b..8629b9ec 100644
+--- a/apps/web/src/components/ui/RetryButton.tsx
++++ b/apps/web/src/components/ui/RetryButton.tsx
+@@ -3,6 +3,7 @@
+ import { useTransition } from "react"
+ 
+ import { Button } from "./Button"
++import { rememberRetry } from "./retry-memory"
+ 
+ /**
+  * onRetry の中の更新（onRetry が transition の中で始めた取得を含む）が終わるまで、待っている状態にして押せなくする
+@@ -10,7 +11,14 @@ import { Button } from "./Button"
+ export function RetryButton({ onRetry }: { onRetry: () => void }) {
+   const [isPending, startTransition] = useTransition()
+   return (
+-    <Button isBusy={isPending} onClick={() => startTransition(onRetry)}>
++    <Button
++      id="load-error-retry"
++      isBusy={isPending}
++      onClick={() => {
++        rememberRetry(location.pathname + location.search)
++        startTransition(onRetry)
++      }}
++    >
+       {isPending ? "読み込んでいます…" : "もう一度読み込む"}
+     </Button>
+   )
+diff --git a/apps/web/src/components/ui/retry-memory.ts b/apps/web/src/components/ui/retry-memory.ts
+new file mode 100644
+index 00000000..ad77652c
+--- /dev/null
++++ b/apps/web/src/components/ui/retry-memory.ts
+@@ -0,0 +1,27 @@
++/**
++ * 試作（デザイナ）：取り直しを押した URL と時刻を覚える。取り直しに失敗すると、エラーの画面は作り直される（state が残らない）ので、モジュールの変数に置く（ページを開き直すと消える）
++ */
++const RETRY_WINDOW_MS = 30_000
++
++let lastRetry: { at: number, count?: number, path: string } | null = null
++const failureCounts = new Map<string, number>()
++
++export const rememberRetry = (path: string) => {
++  lastRetry = { at: Date.now(), path }
++}
++
++/**
++ * 同じ URL で 30 秒以内に取り直しを押していれば、続けて失敗した回数（最初の読み込みを含む）を返す。そうでなければ 0。
++ * 1 回の取り直しに何度呼んでも同じ数を返す（開発の StrictMode では effect が 2 回動く）
++ */
++export const takeRetryFailureCount = (path: string): number => {
++  if (lastRetry === null || lastRetry.path !== path || Date.now() - lastRetry.at > RETRY_WINDOW_MS) {
++    failureCounts.delete(path)
++    return 0
++  }
++  if (lastRetry.count === undefined) {
++    lastRetry.count = (failureCounts.get(path) ?? 1) + 1
++    failureCounts.set(path, lastRetry.count)
++  }
++  return lastRetry.count
 +}
 diff --git a/apps/web/src/libs/api-client.ts b/apps/web/src/libs/api-client.ts
 index 0d0d3e23..e92ad186 100644

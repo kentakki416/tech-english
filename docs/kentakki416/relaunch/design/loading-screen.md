@@ -27,7 +27,7 @@ O15 (4) の「Duolingo のように、キャラクターが動く読み込み中
 | 長い待ち | 5 秒で文を「時間がかかっています」に替え、10 秒で「もう一度読み込む」（文字のリンク）を足す |
 | ルミの場所 | 画面の種類で 3 つに分ける。A：ルミの場所がある画面（ホームのボード・完了の区画）はその場所で待つ。B：ルミを出してよい画面は本文の上から 40% あたりに小さな札で重ねる。C：ルミを出さない画面（開始確認・解答・設定。品質ゲートの B8）は明かりの 3 つの点と文だけ |
 | 押した後の待ち | 送信・保存・開始など、押したボタンが送信中になって待つ操作は、すぐボタンを「〜しています…」にして押せなくし（C2）、1 秒を超えたらボタンの文字の左に明かりの 3 つの点を灯す。画面の上に重ねず、押した場所で待つ。押した後にページを移る操作は、行き先に骨組みを必ず置く（今は単語帳の 1 回分に骨組みが無く、「はじめる」を押してから 2 秒何も変わらない） |
-| 動き | ルミは `fly`（羽ばたき 0.24 秒・まばたき・触角・明かり）と、上下 6px の浮き沈み（1.6 秒）。文の左に明かりの 3 つの点が順に灯る（1.2 秒） |
+| 動き | ルミは `fly`（羽ばたき 0.24 秒・まばたき・触角・明かり）と、上下 10px の浮き沈み（1.2 秒。character.md の `fly` の決まり）。文の左に明かりの 3 つの点が順に灯る（1.2 秒） |
 | 動きを減らす設定 | ルミは `fly` の静止画、点は灯ったまま、出し方は 0.16 秒の不透明度だけ（C8） |
 
 ```mermaid
@@ -124,7 +124,7 @@ C を推す。A は Duolingo に見た目が近いが、ふだんの 0.3 秒の�
 
 | 部分 | 値 |
 | --- | --- |
-| ルミ | `fly`（2D のベクター。試作は `prototypes/character-compare/assets/lumi-2d-fly.svg`）。96px。上下に 6px 浮き沈み（1.6 秒、ease-in-out、無限）。羽・まばたき・触角・明かりは SVG の中の動き（character.md） |
+| ルミ | `fly`（2D のベクター。試作は `prototypes/character-compare/assets/lumi-2d-fly.svg`）。96px（character.md の読み込み中の行は 120px の仮。骨組みの上に重ねるので、ルミの場所の丸〈結果は 112px〉より小さくする）。上下に 10px 浮き沈み（1.2 秒、ease-in-out、無限。character.md の `fly`。録画は 6px・1.6 秒で撮った）。羽・まばたき・触角・明かりは SVG の中の動き（character.md） |
 | 明かりの 3 つの点 | 直径 6px、`primary`、間 4px。1.2 秒の周期で、不透明度 0.25 → 1 と大きさ 0.75 → 1、灯ったときに `primary` の 80% の 8px の光。0.2 秒ずつずらして左から順に灯す（ホタルが 1 匹ずつ灯る形。回る輪にしない） |
 | 文 | 14px、`fg-muted`。「読み込んでいます」→（5 秒）「時間がかかっています」。結果の画面だけ「結果を読み込んでいます」 |
 | もう一度読み込む | 文字のリンク（14px 600、`fg`、下線 4px 下）。押せる範囲 44px 四方以上。ホバーで `primary` |
@@ -189,6 +189,8 @@ C を推す。A は Duolingo に見た目が近いが、ふだんの 0.3 秒の�
 見本（経過時間ごとに止めて並べたもの）：[1280px](prototypes/loading-screen/screenshots/prototype-1280.jpg)・[375px](prototypes/loading-screen/screenshots/prototype-375.jpg)
 
 確かめ方：試作では、web の `apiClient` が cookie の `proto_delay`（ミリ秒）だけ待つようにして、画面ごとに遅れを変えた（#190 の `DEV_API_DELAY_MS` は起動のときに 1 つの値しか持てないため）。本番の作りには入れない。
+
+差分（`source/app-proto.patch`）は #190 の head `03f450ab` に当てる。同じ差分に、完了の区画（[completion-screen.md](completion-screen.md)）と取り直しの失敗の知らせ（[screens.md](screens.md#エラーの画面取り直しにまた失敗したとき)）の試作も入っている。絵は差分に入れていないので、`prototypes/character-compare/assets/lumi-2d-fly.svg`・`lumi-2d-fly-still.svg` を `apps/web/public/characters/lumi/lumi-fly.svg`・`lumi-fly-still.svg` に、`prototypes/character/lumi-{celebrate,cheer,oops}.svg` を同じ名前で写す（`<title>` の `id` を `lumi-{ポーズ}-title` にする）。
 
 ## 決めてほしいこと
 

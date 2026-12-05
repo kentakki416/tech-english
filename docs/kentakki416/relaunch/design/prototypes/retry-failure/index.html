@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>取り直しにまた失敗したとき（M1-9c）</title>
+<!--
+  M1-9a（#185）のエラーの画面で、「もう一度読み込む」を押してもまた失敗したときの見せ方。
+  左から：最初に失敗したとき（今のまま）・取り直しにまた失敗したとき（2 回続けて）・もう一度失敗したとき（3 回続けて）。
+  「押してみる」で、押すたびに回数と時刻が替わり、知らせの地が一度明るくなる（動きを減らす設定では不透明度だけ）。
+  アプリに差し込んだ試作は ../loading-screen/source/app-proto.patch（retry-memory.ts・RetryButton.tsx・FallbackScreen.tsx）。
+-->
+<style>
+:root { --canvas: #111221; --surface: #191a2a; --raised: #222336; --line: #2d2f3f; --line-strong: #44465b; --fg: #e8e9f2; --fg-muted: #adb0c3; --fg-faint: #8b8da3; --primary: #cbe954; --primary-deep: #7d9d28; --on-primary: #1c2605; --wrong: #f17264; --wrong-wash: rgb(241 114 100 / 0.14); --focus: #cbe954; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: var(--canvas); color: var(--fg); font: 15px/1.6 "IBM Plex Sans JP", "Hiragino Sans", system-ui, sans-serif; }
+.row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.col { flex: 1 1 300px; max-width: 420px; }
+.cap { margin: 0 0 8px; font-size: 13px; color: var(--fg-muted); }
+.panel { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 20px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.panel h1 { margin: 0; font-size: 20px; }
+.panel .desc { margin: 0; font-size: 14px; color: var(--fg-muted); text-wrap: balance; }
+.panel .digest { margin: 0; font: 12px ui-monospace, monospace; color: var(--fg-faint); }
+.note { width: 100%; margin: 0; }
+.note span.box { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgb(241 114 100 / 0.5); background: var(--wrong-wash); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+.note svg { width: 16px; height: 16px; color: var(--wrong); flex: none; }
+.note b { font-weight: 600; }
+.note small { color: var(--fg-muted); font-size: 14px; }
+.btn { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); font: 700 15px inherit; box-shadow: 0 4px 0 var(--primary-deep); margin-bottom: 4px; cursor: pointer; }
+.btn:focus-visible, .btn.focused { outline: 2px solid var(--focus); outline-offset: 3px; }
+@keyframes flash { 0% { opacity: 0; scale: 0.98; background-color: rgb(241 114 100 / 0.32); } 30% { opacity: 1; scale: 1; } 100% { background-color: var(--wrong-wash); } }
+.flash { animation: flash 600ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { @keyframes fade { from { opacity: 0; } to { opacity: 1; } } .flash { animation: fade 160ms linear both; } }
+@media (max-width: 639px) { body { padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<script>
+const FIRST = "通信がうまくいかなかったか、サーバーで問題が起きています。少し待ってから、もう一度読み込んでください。"
+const AGAIN = "サーバーが混み合っているか、止まっているかもしれません。数分おいてから、もう一度読み込んでください。"
+const X = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.4" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>'
+const panel = (caption, count, time, isLive) => `
+  <div class="col"><p class="cap">${caption}</p>
+    <div class="panel">
+      <h1>ページを読み込めませんでした</h1>
+      <p class="desc">${count ? AGAIN : FIRST}</p>
+      <p class="note" role="status" ${isLive ? 'id="live"' : ""}>${count ? `<span class="box flash">${X}<span><b>${count} 回続けて読み込めませんでした</b><small>（${time}）</small></span></span>` : ""}</p>
+      <p class="digest">エラーID: 3227098399</p>
+      <button class="btn ${count ? "focused" : ""}" type="button" ${isLive ? 'id="try"' : ""}>もう一度読み込む</button>
+    </div></div>`
+const row = document.getElementById("row")
+row.innerHTML = panel("最初に失敗したとき（今のまま）", 0, "", false) + panel("取り直しにまた失敗したとき", 2, "19:19:54", false) + panel("もう一度失敗したとき", 3, "19:19:56", false)
+  + panel("押してみる（押すたびにまた失敗する）", 0, "", true)
+let count = 1
+row.addEventListener("click", event => {
+  if (event.target.id !== "try") return
+  const button = event.target
+  button.textContent = "読み込んでいます…"
+  button.disabled = true
+  setTimeout(() => {
+    count += 1
+    const time = new Date().toLocaleTimeString("ja-JP", { hour12: false })
+    const col = button.closest(".col")
+    col.outerHTML = panel("押してみる（押すたびにまた失敗する）", count, time, true)
+    document.getElementById("try").focus()
+  }, 900)
+})
+</script>
+</body>
+</html>
