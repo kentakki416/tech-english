@@ -131,7 +131,7 @@ Easy は今の公開中の 1 問（119）と前からある下書きの 1 件（
 | 513 | [TypeScript Compiler Options](https://github.com/vitejs/vite/blob/main/docs/guide/features.md) | Vite 公式ドキュメント（MIT） | Normal | 382 語・4 問・6:00 | 検証モデル一致 |  |
 | 983 | [Concurrency and Burgers](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/async.md) | FastAPI 公式ドキュメント（MIT） | Easy | 580 語・5 問・9:30 | 検証モデル一致 |  |
 | 1030 | [Unlimited "plug-ins"](https://github.com/fastapi/fastapi/blob/master/docs/en/docs/features.md) | FastAPI 公式ドキュメント（MIT） | Normal | 401 語・4 問・6:30 | 検証モデル一致 |  |
-| 1745 | [EVAL DESIGN](/blog/automating-eval-design-and-hillclimbing/) | Claude Blog（LicenseRef-personal-use） | Normal | 382 語・4 問・6:00 | 検証モデル一致 | **公開しない**（個人の学習用のライセンス） |
+| 1745 | EVAL DESIGN（サイトの `/blog/automating-eval-design-and-hillclimbing/`） | Claude Blog（LicenseRef-personal-use） | Normal | 382 語・4 問・6:00 | 検証モデル一致 | **公開しない**（個人の学習用のライセンス） |
 
 ## 利用者として解いてみた結果
 
