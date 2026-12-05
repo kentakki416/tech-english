@@ -7,13 +7,11 @@ import { PATH_TILE_KINDS, PATH_TILE_STATES } from "@repo/domain"
 // ========================================================
 
 /**
- * マスを押したときの行き先。読解の passage_id は、完了したマスなら解いた問題（挑戦が消えていれば null）、それ以外は null
+ * マスを押したときの行き先
  */
 export const pathTileTargetSchema = z.discriminatedUnion("type", [
   z.object({ section_key: z.string(), type: z.literal("grammar_section") }),
   z.object({ chapter_key: z.string(), type: z.literal("grammar_test") }),
-  z.object({ passage_id: z.number().int().nullable(), type: z.literal("reading") }),
-  z.object({ type: z.literal("vocabulary") }),
 ])
 
 /**
@@ -43,8 +41,9 @@ export const pathUnitSchema = z.object({
 })
 
 /**
- * ボードのレスポンススキーマ。current_tile_key は全部完了なら null。
- * pending_celebration_tile_keys は演出をまだ見せていないマスを埋まった順に並べる（定義に無いキーは入れない）
+ * ボードのレスポンススキーマ。current_tile_key は現在地が無ければ（全部完了・ユニットが無い）null。
+ * is_completed はマスが 1 つも無ければ false。
+ * pending_celebration_tile_keys は演出をまだ見せていないマスを埋まった順に並べる（今のユニットに無いキーは入れない）
  */
 export const getLearningPathResponseSchema = z.object({
   current_tile_key: z.string().nullable(),

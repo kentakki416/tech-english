@@ -1,21 +1,8 @@
-import {
-  and,
-  asc,
-  count,
-  DrizzleClient,
-  eq,
-  gt,
-  inArray,
-  isNull,
-  learningPathCompletions,
-  readingAttempts,
-  vocabularyReviews,
-} from "@repo/db"
+import { and, asc, DrizzleClient, eq, inArray, isNull, learningPathCompletions } from "@repo/db"
 
 import type {
   InsertLearningPathCompletionInput,
   LearningPathCompletion,
-  LearningPathCompletionWithPassage,
   LearningPathReadOptions,
   LearningPathRepository,
 } from "../learning-path-repository"
@@ -29,10 +16,8 @@ const convertCompletionRowToDomain = (row: LearningPathCompletionRow): LearningP
   id: row.id,
   celebratedAt: row.celebratedAt,
   completedAt: row.completedAt,
-  readingAttemptId: row.readingAttemptId,
   tileKey: row.tileKey,
   tileKind: row.tileKind,
-  vocabularyReviewId: row.vocabularyReviewId,
 })
 
 export class DrizzleLearningPathRepository implements LearningPathRepository {
@@ -42,39 +27,13 @@ export class DrizzleLearningPathRepository implements LearningPathRepository {
     this._db = db
   }
 
-  public async countVocabularyReviewsSince(
-    userId: number,
-    range: { since: Date | null; studyDate: string },
-    tx: TransactionContext,
-  ): Promise<number> {
-    const [row] = await resolveDrizzleClient(this._db, tx)
-      .select({ reviewCount: count() })
-      .from(vocabularyReviews)
-      .where(
-        and(
-          eq(vocabularyReviews.userId, userId),
-          range.since === null ? eq(vocabularyReviews.studyDate, range.studyDate) : gt(vocabularyReviews.createdAt, range.since),
-        ),
-      )
-    return row.reviewCount
-  }
-
-  public async findCompletions(userId: number, options?: LearningPathReadOptions): Promise<LearningPathCompletionWithPassage[]> {
+  public async findCompletions(userId: number, options?: LearningPathReadOptions): Promise<LearningPathCompletion[]> {
     const rows = await this._resolveReader(options)
-      .select({ completion: learningPathCompletions, passageId: readingAttempts.passageId })
+      .select()
       .from(learningPathCompletions)
-      .leftJoin(readingAttempts, eq(readingAttempts.id, learningPathCompletions.readingAttemptId))
       .where(eq(learningPathCompletions.userId, userId))
       .orderBy(asc(learningPathCompletions.completedAt), asc(learningPathCompletions.id))
-    return rows.map((row) => ({ ...convertCompletionRowToDomain(row.completion), passageId: row.passageId }))
-  }
-
-  public async findVocabularyReviewId(userId: number, clientReviewId: string, tx: TransactionContext): Promise<number | null> {
-    const [row] = await resolveDrizzleClient(this._db, tx)
-      .select({ id: vocabularyReviews.id })
-      .from(vocabularyReviews)
-      .where(and(eq(vocabularyReviews.userId, userId), eq(vocabularyReviews.clientReviewId, clientReviewId)))
-    return row?.id ?? null
+    return rows.map(convertCompletionRowToDomain)
   }
 
   public async insertCompletions(inputs: InsertLearningPathCompletionInput[], tx: TransactionContext): Promise<LearningPathCompletion[]> {

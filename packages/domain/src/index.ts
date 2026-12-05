@@ -24,12 +24,7 @@ export {
   GRAMMAR_TEST_SECTION_NAME,
 } from "./const/grammar"
 export { MAX_SERIAL_ID } from "./const/id"
-export {
-  LEARNING_PATH_UNITS,
-  PATH_TILE_KINDS,
-  PATH_TILE_STATES,
-  VOCABULARY_TILE_REVIEW_COUNT,
-} from "./const/learning-path"
+export { PATH_TILE_KINDS, PATH_TILE_STATES } from "./const/learning-path"
 export { MEMBERSHIP_TIERS } from "./const/membership-tier"
 export {
   CHUNK_REJECT_REASONS,
@@ -79,13 +74,7 @@ export { isAudioStatus } from "./rules/audio"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
 export { buildGrammarTestKey, isGrammarTestKey, splitGrammarSectionKey } from "./rules/grammar"
-export {
-  findUnitCompletedByTile,
-  listCompletedUnits,
-  resolvePathProgress,
-  shouldAutoCompleteTile,
-  shouldCompleteTile,
-} from "./rules/learning-path"
+export { findUnitCompletedByTile, listCompletedUnits, resolvePathProgress } from "./rules/learning-path"
 export {
   addDaysToDate,
   calculateStreak,
@@ -141,7 +130,6 @@ export type {
   GrammarSectionKind,
 } from "./types/grammar"
 export type {
-  PathActivityFacts,
   PathCompletion,
   PathProgress,
   PathTileDefinition,
