@@ -53,6 +53,7 @@ body { margin: 0; background: var(--canvas); color: var(--fg); font: 15px/1.6 "I
 .c-lumi { position: relative; width: 112px; height: 112px; margin: 0 auto; }
 .c-lumi img { position: relative; width: 100%; height: 100%; }
 .c-floor { position: absolute; left: 18%; right: 18%; bottom: 4%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgb(203 233 84 / 0.22), transparent); }
+.c-heading:focus { outline: none; }
 .c-heading { margin: 8px 0 0; font-size: 26px; line-height: 1.25; font-weight: 800; }
 .c-message { margin: 4px 0 0; font-size: 14px; color: var(--fg-muted); }
 .c-stats { margin: 20px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -78,6 +79,7 @@ body { margin: 0; background: var(--canvas); color: var(--fg); font: 15px/1.6 "I
 .badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
 .badge.pass { background: var(--primary); color: var(--on-primary); }
 .badge.notyet { border: 1px solid var(--line-strong); color: var(--fg-muted); }
+.badge.sm { height: 18px; padding: 0 6px; font-size: 10px; vertical-align: 1px; }
 
 @keyframes comp-land { from { scale: 0.7; opacity: 0; } to { scale: 1; opacity: 1; } }
 @keyframes comp-hop2 { 0%, 50%, 100% { translate: 0 0; } 25% { translate: 0 -16px; } 75% { translate: 0 -10px; } }
@@ -225,10 +227,9 @@ const screens = {
     <header class="topbar"><span>‹ 章のトップへ</span><b>6 章 命令文 章末テスト</b></header>
     <div class="t-col">
       ${hero({ alt: "合格して両腕を上げて喜ぶルミ", heading: "合格です", message: "6 章 命令文の章末テストに合格しました", motion: "cheer", pose: "cheer",
-        stats: [{ label: "正解", tone: "correct", value: 8, fmt: "of9", show: "8 / 9", cap: "89%" }, { label: "得た XP", tone: "select", value: 46, fmt: "xp", show: "+46", cap: "ユニット +20" }, { label: "時間", tone: "neutral", value: 584, fmt: "time", show: "9:44", cap: "目安 10 分" }],
+        stats: [{ label: "正解", tone: "correct", value: 8, fmt: "of9", show: "8 / 9", cap: '89% <span class="badge pass sm">✓ 合格</span>' }, { label: "得た XP", tone: "select", value: 46, fmt: "xp", show: "+46", cap: "ユニット +20" }, { label: "時間", tone: "neutral", value: 584, fmt: "time", show: "9:44", cap: "目安 10 分" }],
         note: "初めての採点 +10、正解 8 問 +16、ユニットを完了 +20（累計 1,299 XP）", streak: 6,
-        extra: `<p style="margin:12px 0 0"><span class="badge pass">✓ 合格</span></p>
-          <div class="c-path"><span class="key" aria-hidden="true">✓</span><div><h3>ユニットを完了しました</h3><p>6 章 命令文のマスをすべて終えました。ボードに戻ると、蛍籠が開いてお祝いが始まります</p></div></div>
+        extra: `<div class="c-path"><span class="key" aria-hidden="true">✓</span><div><h3>ユニットを完了しました</h3><p>6 章 命令文のマスをすべて終えました。ボードに戻ると、蛍籠が開いてお祝いが始まります</p></div></div>
           <p class="c-next">次は <b>7 章 受動態</b> の 7-1 から</p>
           <div class="c-actions"><a class="btn primary" href="#">ボードに戻る</a><a class="btn secondary" href="#">もう一度受ける</a></div>` })}
       <section class="t-list" aria-label="問題ごとの結果">
@@ -241,17 +242,18 @@ const screens = {
   "test-fail": () => `
     <header class="topbar"><span>‹ 章のトップへ</span><b>6 章 命令文 章末テスト</b></header>
     <div class="t-col">
-      ${hero({ alt: "頭に手を当てて、次は合格できるよとうなずくルミ", heading: "おつかれさまでした", message: "間違えた 4 問の解説を読んで、もう一度挑戦しましょう", motion: "encourage", pose: "oops",
+      ${hero({ alt: "頭に手を当てて、次は合格できるよとうなずくルミ", heading: "おつかれさまでした", message: "解説を読んで、もう一度挑戦しましょう", motion: "encourage", pose: "oops",
         stats: [{ label: "正解", tone: "correct", value: 5, fmt: "of9", show: "5 / 9", cap: "56%" }, { label: "得た XP", tone: "select", value: 20, fmt: "xp", show: "+20" }, { label: "時間", tone: "neutral", value: 640, fmt: "time", show: "10:40", cap: "目安 10 分" }],
         note: "初めての採点 +10、正解 5 問 +10（累計 1,273 XP）", streak: null,
         extra: `<p style="margin:12px 0 0"><span class="badge notyet">合格の印はまだです</span></p>
           <p style="margin:8px 0 0"><a class="link" href="#q">間違えた 4 問の解説を見る</a></p>
-          <div class="c-actions"><a class="btn primary" href="#">もう一度受ける</a><a class="btn secondary" href="#">章のトップへ</a></div>` })}
+          <div class="c-path"><span class="key" aria-hidden="true">✓</span><div><h3>6 章のマスをすべて終えました</h3><p>合格の印は、もう一度受けるといつでも付けられます。ボードに戻ると、次の章へ進みます</p></div></div>
+          <div class="c-actions"><a class="btn primary" href="#">ボードに戻る</a><a class="btn secondary" href="#">もう一度受ける</a></div>` })}
       <section class="t-list" id="q" aria-label="問題ごとの結果">
         <details open><summary><span class="ng">問 3 ✕</span> Make sure ___ the service before deploying.</summary><p>正しい答え：you restart（Make sure の後ろは主語と動詞の文が続きます）</p></details>
       </section>
     </div>
-    <div class="stick"><a class="btn secondary" href="#">章のトップへ</a><a class="btn primary" href="#">もう一度受ける</a></div>`,
+    <div class="stick"><a class="btn secondary" href="#">もう一度受ける</a><a class="btn primary" href="#">ボードに戻る</a></div>`,
   layouts: () => `
     <div class="opts">
       <section class="opt"><h2>案 1（推す）：右の列の上</h2><p>本文の列はそのまま。右の列（結果と解説）の一番上に完了の区画を置き、読み進めると上に流れる。主要ボタンは上のバーのまま</p>
@@ -259,14 +261,15 @@ const screens = {
         <p class="verdict"><b>推す</b>：本文を読む高さが減らない。得たものと主要ボタンが右上にまとまる</p></section>
       <section class="opt"><h2>案 2：2 つの列の上に帯</h2><p>上のバーの下に、ルミ・見出し・数の帯を全幅で置き、その下に本文と解説の 2 列</p>
         <div class="mini"><div class="tb">‹ 問題一覧<i></i></div><div class="band"><img src="${LUMI("celebrate")}" alt=""><b>全問正解</b><div class="tiles"><span></span><span></span><span></span></div></div><div class="cols" style="top:98px"><div class="txt">${"<span></span>".repeat(14)}</div><div class="side">${'<div class="q"></div>'.repeat(5)}</div></div></div>
-        <p class="verdict">1280×800 で本文と解説の高さが 744px から 670px に減ったまま（2 列はそれぞれ中でスクロールする作りのため）</p></section>
+        <p class="verdict">1280×800 で本文と解説の高さが 744px から約 550px に減ったまま（帯は約 190px。2 列はそれぞれ中でスクロールする作りのため）</p></section>
       <section class="opt"><h2>案 3：最初は全面の完了の画面</h2><p>Duolingo のレッスンの完了のように、まず全面で結果を見せ、「解説を見る」で今の結果の画面へ</p>
         <div class="mini"><div class="tb">‹ 問題一覧</div><div class="full"><img src="${LUMI("celebrate")}" alt=""><b>全問正解</b><div class="tiles"><span></span><span></span><span></span></div><i></i></div></div>
         <p class="verdict">お祝いは一番目立つが、解説まで 1 回多く押す。半分未満のときに解説を読まずに次へ進みやすい</p></section>
     </div>`,
 }
 document.getElementById("app").innerHTML = screens[screen]()
-document.getElementById("c-heading")?.focus({ preventScroll: true })
+document.getElementById("c-heading")?.focus()
+if (screen === "section") document.querySelector(".done-card")?.scrollIntoView({ block: "start" })
 
 const format = (fmt, v) => fmt === "xp" ? `+${v}` : fmt === "time" ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}` : fmt === "of4" ? `${v} / 4` : fmt === "of9" ? `${v} / 9` : String(v)
 const isReduced = matchMedia("(prefers-reduced-motion: reduce)").matches || document.body.classList.contains("skipped")

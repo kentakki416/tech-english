@@ -393,6 +393,18 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 | 送信中のボタンの点 | 押した後の待ちでは、送信中のボタンの文字の左に、文字の色（`currentColor`）の同じ 3 つの点。押してから 1 秒で、幅 0 → 26px と不透明度を 300ms で開く |
 | 動きを減らす設定 | ルミは静止画、点は不透明度 0.6 のまま、出し方は 160ms の不透明度だけ |
 
+### 完了の区画
+
+結果・ふりかえり・節の完了・章末テストの結果の上に置く部品（`CompletionHero`）。中身と出る順は [completion-screen.md](completion-screen.md)。
+
+| 部分 | 見た目 |
+|---|---|
+| ルミ | 112px（640px 以上 128px）。足元に `primary` の 22% の楕円 |
+| 見出し | Rubik 800 26px `fg`。一言は 14px `fg-muted` |
+| 得たもの | 3 つの札を等しい幅で横に並べる（間 8px / 12px）。地 `raised` の 60%、枠 1px `line`、角丸 `rounded-card`。名前 11px 700（正解 `correct`・覚えた `primary`・XP `select`・時間とまだ `fg-muted`）、数 Rubik 800 26px（XP だけ `select`）、補足 11px `fg-faint` |
+| XP の内訳 | 札の下に 1 行、12px `fg-muted`。読点でつなぐ |
+| 動き | ルミ 0ms → 見出し 120ms → 一言 200ms → 札 240 / 360 / 480ms（数え上げ 600ms）→ 内訳 760ms → 連続日数 1000ms。1.5 秒以内、押せば飛ぶ |
+
 ### 学習パスのマス
 
 [learning-path-motion.md](learning-path-motion.md) に書く。
