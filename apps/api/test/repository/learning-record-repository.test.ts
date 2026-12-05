@@ -569,20 +569,20 @@ describe("LearningRecordRepository の XP の元の数", () => {
     describe("正常系", () => {
       it("そのユーザーの埋まったマスのキーと完了の時刻を返す", async () => {
         const user = await insertAttemptUser()
-        await insertPathCompletion(user.id, { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "warmup.reading-1", tileKind: "reading" })
+        await insertPathCompletion(user.id, { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
         await insertPathCompletion(user.id, {
           celebratedAt: at("2026-10-07T03:10:00.000Z"),
           completedAt: at("2026-10-07T04:00:00.000Z"),
-          tileKey: "warmup.vocabulary-1",
-          tileKind: "vocabulary",
+          tileKey: "passive-voice.test",
+          tileKind: "grammar_test",
         })
 
         const completions = await learningRecordRepository.findPathCompletions(user.id)
 
         expect(completions).toHaveLength(2)
         expect(completions).toEqual(expect.arrayContaining([
-          { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "warmup.reading-1" },
-          { completedAt: at("2026-10-07T04:00:00.000Z"), tileKey: "warmup.vocabulary-1" },
+          { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "passive-voice.basics" },
+          { completedAt: at("2026-10-07T04:00:00.000Z"), tileKey: "passive-voice.test" },
         ]))
       })
     })
@@ -591,7 +591,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
       it("他のユーザーの埋まったマスは返さない", async () => {
         const user = await insertAttemptUser()
         const otherUser = await insertAttemptUser()
-        await insertPathCompletion(otherUser.id, { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "warmup.reading-1", tileKind: "reading" })
+        await insertPathCompletion(otherUser.id, { completedAt: at("2026-10-07T03:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
 
         expect(await learningRecordRepository.findPathCompletions(user.id)).toEqual([])
       })
