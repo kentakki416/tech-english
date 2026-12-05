@@ -8,6 +8,7 @@ import { ClearAttemptProgress } from "@/components/features/attempt/ClearAttempt
 import { ResultScreen } from "@/components/features/attempt/ResultScreen"
 import { buildExpiredResultRedirectHref } from "@/features/attempt/attempt-retry"
 import { attemptApi } from "@/features/attempt/attempt.api"
+import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { ApiClientError } from "@/libs/api-client"
 import { resolveLoadedPageTitle } from "@/libs/page-title"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -41,14 +42,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function AttemptResultPage({ params }: Props) {
-  const attempt = await loadAttempt((await params).id).catch(redirectIfSessionRejected)
+  const { id } = await params
+  /**
+   * 統計は累計を出すためだけに取る。取れなくても結果は出す（累計を出さないだけ）
+   */
+  const [attempt, stats] = await Promise.all([
+    loadAttempt(id),
+    getUserStats().catch(() => null),
+  ]).catch(redirectIfSessionRejected)
   if (attempt === null) notFound()
 
   switch (attempt.status) {
   case "submitted":
     return (
       <>
-        <ResultScreen result={attempt} />
+        <ResultScreen result={attempt} xpTotal={stats?.xp.total ?? null} />
         <ClearAttemptProgress attemptId={attempt.id} />
       </>
     )

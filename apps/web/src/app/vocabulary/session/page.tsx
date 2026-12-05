@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { VocabularySession } from "@/components/features/vocabulary/VocabularySession"
+import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { redirectIfSessionRejected } from "@/libs/session"
 
@@ -11,7 +12,13 @@ export const metadata: Metadata = {
 }
 
 export default async function VocabularySessionPage() {
-  const session = await vocabularyApi.getSession().catch(redirectIfSessionRejected)
+  /**
+   * 統計は、ふりかえりの累計（1 回分の前の累計 + この回で得た XP）を出すためだけに取る。取れなくても 1 回分は始める
+   */
+  const [session, stats] = await Promise.all([
+    vocabularyApi.getSession(),
+    getUserStats().catch(() => null),
+  ]).catch(redirectIfSessionRejected)
   /**
    * カードが無ければ「今日の分は終わりました」を出す（次の復習の日を出すため summary も取る）
    */
@@ -24,6 +31,7 @@ export default async function VocabularySessionPage() {
        */
       key={crypto.randomUUID()}
       cards={session.cards}
+      initialXpTotal={stats?.xp.total ?? null}
       nextDueDate={summary?.next_due_date ?? null}
       reviewAction={reviewVocabularyCardAction}
     />
