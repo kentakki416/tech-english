@@ -1,0 +1,176 @@
+import { type CSSProperties, type Ref, useId } from "react"
+
+import { defineClassNames } from "@/libs/class-names"
+
+export type FireflyCageState = "closed" | "open" | "opening"
+
+export const FIREFLY_CAGE_OPEN_MS = 1200
+
+/**
+ * 幅 ÷ 高さ（viewBox 120 × 150）
+ */
+export const FIREFLY_CAGE_ASPECT = 120 / 150
+
+/**
+ * 台の底（viewBox の y = 140）の、高さに対する割合
+ */
+export const FIREFLY_CAGE_BASE_RATIO = 140 / 150
+
+/**
+ * 籠の口（屋根の縁、viewBox の y = 66）の、高さに対する割合
+ */
+export const FIREFLY_CAGE_MOUTH_RATIO = 66 / 150
+
+type CageBar = { d: string, open: number, originX: number }
+
+const BACK_BARS: CageBar[] = [
+  { d: "M42.3 128 C37.6 108 37.6 82 44.7 66", open: -20.1, originX: 42.3 },
+  { d: "M54 128 C52.4 108 52.4 82 54.8 66", open: -6.8, originX: 54 },
+  { d: "M66 128 C67.6 108 67.6 82 65.2 66", open: 6.8, originX: 66 },
+  { d: "M77.7 128 C82.4 108 82.4 82 75.3 66", open: 20.1, originX: 77.7 },
+]
+
+const FRONT_BARS: CageBar[] = [
+  { d: "M30 128 C22 108 22 82 34 66", open: -34, originX: 30 },
+  { d: "M35.7 128 C29.2 108 29.2 82 38.9 66", open: -27.5, originX: 35.7 },
+  { d: "M50.7 128 C48.2 108 48.2 82 51.9 66", open: -10.5, originX: 50.7 },
+  { d: "M69.3 128 C71.8 108 71.8 82 68.1 66", open: 10.5, originX: 69.3 },
+  { d: "M84.3 128 C90.8 108 90.8 82 81.1 66", open: 27.5, originX: 84.3 },
+  { d: "M90 128 C98 108 98 82 86 66", open: 34, originX: 90 },
+]
+
+const STATE_CLASS: Record<FireflyCageState, string> = defineClassNames({
+  closed: "",
+  open: "is-open",
+  opening: "is-opening",
+})
+
+const buildBarStyle = (bar: CageBar): CSSProperties =>
+  ({ "--open": `${bar.open}deg`, transformOrigin: `${bar.originX}px 128px` }) as CSSProperties
+
+/**
+ * 絵の色も globals.css に集めるため、色は .firefly-cage に --cage-* として置き、ここでは var() で読む
+ */
+const buildCageColor = (name: string): string => `var(--cage-${name})`
+
+/**
+ * useId の値から、id と url(#…) に使える英数字・_・- 以外を除く（React の版で値の形が変わっても使えるように）
+ */
+const buildSvgIdPrefix = (reactId: string): string => `cage${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`
+
+/**
+ * 蛍籠（ユニットを終えたときに開く報酬の箱）。ページに直接置く SVG で、state に合わせて globals.css の CSS が開く。
+ * 時計は持たないので、opening の後に open にするのは使う側
+ */
+export function FireflyCage({
+  className = "",
+  ref,
+  state,
+}: {
+  className?: string
+  ref?: Ref<SVGSVGElement>
+  state: FireflyCageState
+}) {
+  const prefix = buildSvgIdPrefix(useId())
+  const buildId = (name: string): string => `${prefix}-${name}`
+  const buildUrl = (name: string): string => `url(#${buildId(name)})`
+
+  return (
+    <svg
+      ref={ref}
+      aria-hidden
+      className={`firefly-cage ${STATE_CLASS[state]} ${className}`}
+      overflow="visible"
+      viewBox="0 0 120 150"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <linearGradient id={buildId("base")} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" style={{ stopColor: buildCageColor("indigo-500") }} />
+          <stop offset="1" style={{ stopColor: buildCageColor("indigo-900") }} />
+        </linearGradient>
+        <linearGradient id={buildId("bar")} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" style={{ stopColor: buildCageColor("lavender-100") }} />
+          <stop offset="1" style={{ stopColor: buildCageColor("lavender-500") }} />
+        </linearGradient>
+        <radialGradient cx="0.36" cy="0.3" id={buildId("roof")} r="0.9">
+          <stop offset="0" style={{ stopColor: buildCageColor("lavender-100") }} />
+          <stop offset="0.5" style={{ stopColor: buildCageColor("lavender-500") }} />
+          <stop offset="1" style={{ stopColor: buildCageColor("indigo-700") }} />
+        </radialGradient>
+        <radialGradient cx="0.38" cy="0.32" id={buildId("ball")} r="0.72">
+          <stop offset="0" style={{ stopColor: buildCageColor("light-50") }} />
+          <stop offset="0.32" style={{ stopColor: buildCageColor("light-300") }} />
+          <stop offset="0.74" style={{ stopColor: buildCageColor("light-500") }} />
+          <stop offset="1" style={{ stopColor: buildCageColor("light-800") }} />
+        </radialGradient>
+        <radialGradient id={buildId("halo")}>
+          <stop offset="0" stopOpacity="0.6" style={{ stopColor: buildCageColor("light-500") }} />
+          <stop offset="0.5" stopOpacity="0.18" style={{ stopColor: buildCageColor("light-500") }} />
+          <stop offset="1" stopOpacity="0" style={{ stopColor: buildCageColor("light-500") }} />
+        </radialGradient>
+        <linearGradient id={buildId("column")} x1="0" x2="0" y1="1" y2="0">
+          <stop offset="0" stopOpacity="0.7" style={{ stopColor: buildCageColor("light-300") }} />
+          <stop offset="0.6" stopOpacity="0.25" style={{ stopColor: buildCageColor("light-500") }} />
+          <stop offset="1" stopOpacity="0" style={{ stopColor: buildCageColor("light-500") }} />
+        </linearGradient>
+        <filter height="200%" id={buildId("blur")} width="200%" x="-50%" y="-50%">
+          <feGaussianBlur stdDeviation="2" />
+        </filter>
+      </defs>
+      <g className="cage-whole">
+        <path className="cage-column" d="M48 100 L72 100 L88 -50 L32 -50 Z" fill={buildUrl("column")} />
+        <g>
+          <ellipse cx="60" cy="133" fill={buildUrl("base")} rx="40" ry="9" />
+          <ellipse cx="60" cy="129" rx="37" ry="7" style={{ fill: buildCageColor("indigo-400") }} />
+          <ellipse cx="60" cy="129" fill="none" rx="37" ry="7" strokeOpacity="0.7" strokeWidth="1.5" style={{ stroke: buildCageColor("lavender-300") }} />
+        </g>
+        <g>
+          {BACK_BARS.map(bar => (
+            <path
+              key={bar.d}
+              className="cage-bar"
+              d={bar.d}
+              fill="none"
+              opacity="0.85"
+              strokeLinecap="round"
+              strokeWidth="2.6"
+              style={{ ...buildBarStyle(bar), stroke: buildCageColor("indigo-500") }}
+            />
+          ))}
+        </g>
+        <path className="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" opacity="0.07" style={{ fill: buildCageColor("white") }} />
+        <g className="cage-light">
+          <circle cx="60" cy="100" fill={buildUrl("halo")} r="26" />
+          <circle cx="60" cy="100" fill={buildUrl("ball")} r="11" />
+          <circle cx="47" cy="90" r="1.8" style={{ fill: buildCageColor("light-100") }} />
+          <circle cx="73" cy="110" r="1.5" style={{ fill: buildCageColor("light-100") }} />
+        </g>
+        <g>
+          {FRONT_BARS.map(bar => (
+            <path
+              key={bar.d}
+              className="cage-bar"
+              d={bar.d}
+              fill="none"
+              stroke={buildUrl("bar")}
+              strokeLinecap="round"
+              strokeWidth="3.4"
+              style={buildBarStyle(bar)}
+            />
+          ))}
+        </g>
+        <path className="cage-glass-shine" d="M33 112 C29 98 30 86 36 76" fill="none" strokeLinecap="round" strokeOpacity="0.35" strokeWidth="2" style={{ stroke: buildCageColor("white") }} />
+        <g className="cage-roof">
+          <ellipse cx="60" cy="66" fill="none" rx="27" ry="5" strokeWidth="3" style={{ stroke: buildCageColor("lavender-300") }} />
+          <path d="M27 66 Q27 44 60 38 Q93 44 93 66 Q60 74 27 66 Z" fill={buildUrl("roof")} />
+          <path d="M27 66 Q60 74 93 66" fill="none" strokeOpacity="0.6" strokeWidth="2" style={{ stroke: buildCageColor("indigo-800") }} />
+          <path d="M38 52 Q46 44 58 42" fill="none" strokeLinecap="round" strokeOpacity="0.5" strokeWidth="2.5" style={{ stroke: buildCageColor("white") }} />
+          <circle cx="60" cy="29" fill="none" r="6.5" strokeWidth="3.5" style={{ stroke: buildCageColor("lavender-500") }} />
+          <circle cx="60" cy="38" filter={buildUrl("blur")} opacity="0.5" r="6" style={{ fill: buildCageColor("light-500") }} />
+          <circle cx="60" cy="38" r="3.2" style={{ fill: buildCageColor("light-300") }} />
+        </g>
+      </g>
+    </svg>
+  )
+}
