@@ -1,0 +1,54 @@
+import type { ReactNode } from "react"
+
+import { Panel } from "./Panel"
+import { RetryButton } from "./RetryButton"
+
+export function FallbackScreen({ children, description, digest, statusCode, title }: {
+  children: ReactNode
+  description: string
+  /**
+   * Next.js がサーバーのエラーに付ける ID
+   */
+  digest?: string
+  statusCode?: string
+  title: string
+}) {
+  return (
+    /**
+     * 640px 未満のナビの内側では、上のバーと下のタブ（`--nav-bar-h` の 2 つ分）を高さから引き、スクロールを出さずに真ん中に置く。
+     * ナビの外では `--nav-bar-h` が無いので画面の高さになる
+     */
+    <main className="grid min-h-[calc(100dvh-var(--nav-bar-h,0px)*2)] place-items-center px-4 py-10 sm:min-h-dvh">
+      <Panel className="w-full max-w-md">
+        <div className="flex flex-col items-center gap-3 py-2 text-center sm:px-4 sm:py-5">
+          {statusCode && <p className="font-display text-5xl font-extrabold tracking-tight text-fg-muted">{statusCode}</p>}
+          <h1 className="text-xl font-bold text-fg">{title}</h1>
+          <p className="text-sm leading-relaxed text-balance text-fg-muted [word-break:auto-phrase]">{description}</p>
+          {digest && <p className="font-code text-xs text-fg-faint">エラーID: {digest}</p>}
+          <div className="mt-3 flex flex-wrap justify-center gap-3">{children}</div>
+        </div>
+      </Panel>
+    </main>
+  )
+}
+
+export function LoadErrorScreen({ children, digest, onRetry }: {
+  children?: ReactNode
+  digest?: string
+  /**
+   * Next.js の error の props の unstable_retry を渡す。reset は描き直すだけで Server Component の取得をやり直さないので、
+   * api が戻ってもエラーのままになる
+   */
+  onRetry: () => void
+}) {
+  return (
+    <FallbackScreen
+      description="通信がうまくいかなかったか、サーバーで問題が起きています。少し待ってから、もう一度読み込んでください。"
+      digest={digest}
+      title="ページを読み込めませんでした"
+    >
+      <RetryButton onRetry={onRetry} />
+      {children}
+    </FallbackScreen>
+  )
+}
