@@ -232,6 +232,7 @@ step のファイル名の番号は、ロードマップの `M1-N` の `N` に�
 | M1-13 | [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md) | 3D のルミの書き出しの仕組み（`packages/character-3d`）。**閉じた**（O17・D67。#184 はマージしない。記録として残す） |
 | M1-14 | [step14-web-lumi-svg-parts](./tasks/step14-web-lumi-svg-parts.md) | ルミの SVG を部品に分け、動く版を作る（O17） |
 | M1-15 | [step15-web-lumi-motion-svg](./tasks/step15-web-lumi-motion-svg.md) | `Lumi.tsx` を動く SVG に差し替える（O17） |
+| M1-16 | [step16-web-design-gallery](./tasks/step16-web-design-gallery.md) | ルミと演出の見本を見るデザインのページ（一時的。公開の前に外す） |
 
 ### 依存と並行
 
@@ -614,5 +615,6 @@ sequenceDiagram
 | [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md)（M1-13。**閉じた**、O17） | `packages/character-3d`（3D のモデル・ポーズの値・ジャンプの 15 コマの表・SwiftShader で WebP に書き出すスクリプト・見本のページ）、`idle`・`jump`・`cheer` の静止画とジャンプのシートとコマの表を `apps/web/public/characters/lumi/` に書き出す |
 | [step14-web-lumi-svg-parts](./tasks/step14-web-lumi-svg-parts.md)（M1-14） | デザイナの 11 ポーズの静止画（部品に分けた SVG）、静止画から動く版を作る `apps/web/scripts/` のスクリプトと作り直し忘れのテスト、`lumi-poses.ts`（`LUMI_POSES`）、見本のページ `/mock/lumi` |
 | [step15-web-lumi-motion-svg](./tasks/step15-web-lumi-motion-svg.md)（M1-15） | `Lumi.tsx` の `isAnimated` と `<picture>`（動きを減らす設定では静止画）、`isFloating` と `animate-bob` を消す、`Lumi.test.tsx` の出し分け |
+| [step16-web-design-gallery](./tasks/step16-web-design-gallery.md)（M1-16） | `/design`（ルミの全部のポーズの動く版と静止画、演出の部品の一覧 `EFFECT_SAMPLES`）、サイドメニューの「デザイン」、出す条件の `SHOW_DESIGN_MENU` |
 
 各 step の PR は [品質ゲート](../../relaunch/director/quality-gate.md) の PR 本文のテンプレートで出す。本文の最初に step の ID（`M1-2` など）を書く（A1）。
