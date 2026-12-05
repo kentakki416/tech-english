@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>読み込み中のルミ（O15 (4)）</title>
+<!--
+  読み込み中の画面の見本。骨組み（M1-9）はすぐ出し、待ちが 1 秒を超えたときだけルミ（または明かりの 3 つの点）と文を重ねる。
+  上の表は、経過時間ごとの見た目を止めて並べたもの（--t に経過時間を入れて、CSS の animation-delay から引く）。
+  下の「実時間で試す」は、中身が届く時間を選んで、実際の速さで流す。
+  ?reduced=1 で動きを減らす設定の見た目（OS の設定でも同じになる）。
+  アプリに差し込んだ試作は source/app-proto.patch（M1-9 の #190 の上に当てる）。
+-->
+<style>
+:root {
+  --canvas: #111221;
+  --surface: #191a2a;
+  --raised: #222336;
+  --overlay: #2b2d41;
+  --line: #2d2f3f;
+  --line-strong: #44465b;
+  --fg: #e8e9f2;
+  --fg-muted: #adb0c3;
+  --fg-faint: #8b8da3;
+  --primary: #cbe954;
+  --primary-deep: #7d9d28;
+  --on-primary: #1c2605;
+  --select: #9ca1f8;
+  --shadow-float: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+  --ease-in-wait: cubic-bezier(0.4, 0, 1, 1);
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: #0b0c16; color: var(--fg); font: 15px/1.6 "IBM Plex Sans JP", "Hiragino Sans", system-ui, sans-serif; }
+.sheet { padding: 24px; max-width: 1280px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 32px 0 6px; }
+.lead { margin: 0 0 16px; color: var(--fg-muted); font-size: 13px; }
+.grid { display: grid; grid-template-columns: 150px repeat(4, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.grid .h { font-size: 12px; color: var(--fg-muted); align-self: end; }
+.grid .h b { display: block; color: var(--fg); font-size: 14px; }
+.rowh { font-size: 13px; color: var(--fg-muted); }
+.rowh b { display: block; color: var(--fg); font-size: 14px; margin-bottom: 2px; }
+.cell { position: relative; height: 230px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--canvas); }
+.cell .cap { position: absolute; left: 8px; top: 6px; z-index: 30; font: 600 11px ui-monospace, monospace; color: var(--fg-faint); }
+
+/* 骨組み */
+.sk { display: block; background: var(--raised); border-radius: 6px; }
+.panel { position: absolute; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+@keyframes pulse { 50% { opacity: 0.5; } }
+
+/* 読み込み中の重ね（アプリの試作と同じ値。--t は止めて見せるための経過時間） */
+.wait { --t: 0s; opacity: 0; animation: wait-in 400ms var(--ease-in-wait) calc(1s - var(--t)) both; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.wait.card { background: color-mix(in srgb, var(--surface) 95%, transparent); border-radius: 16px; box-shadow: var(--shadow-float); padding: 16px 20px; }
+.yield { --t: 0s; animation: wait-out 400ms var(--ease-in-wait) calc(1s - var(--t)) both; }
+.wait .lumi { width: 96px; height: 96px; animation: hover 1.6s ease-in-out infinite; }
+.wait .lumi.sm { width: 72px; height: 72px; }
+.status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-muted); white-space: nowrap; }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); animation: firefly 1.2s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+.msg { display: grid; }
+.msg span { grid-area: 1 / 1; }
+.msg .first { animation: wait-out 200ms linear calc(5s - var(--t)) both; }
+.msg .slow { opacity: 0; animation: wait-in 200ms linear calc(5s - var(--t)) both; }
+.reload { visibility: hidden; opacity: 0; max-height: 0; min-height: 0; overflow: hidden; border: 0; background: none; color: var(--fg); font: 600 14px/1 inherit; text-decoration: underline; text-underline-offset: 4px; padding: 0 12px; border-radius: 12px; animation: reveal 240ms ease-out calc(10s - var(--t)) forwards; }
+@keyframes wait-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wait-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes reveal { from { opacity: 0; visibility: visible; min-height: 44px; max-height: 44px; } to { opacity: 1; visibility: visible; min-height: 44px; max-height: 44px; } }
+@keyframes hover { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes firefly { 0%, 100% { opacity: 0.25; scale: 0.75; } 35% { opacity: 1; scale: 1; box-shadow: 0 0 8px rgb(203 233 84 / 0.8); } }
+.reduced .wait { animation-duration: 160ms; animation-timing-function: linear; }
+.reduced .wait .lumi, .reduced .dots i, .reduced .pulse { animation: none; }
+.reduced .dots i { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) {
+  .wait { animation-duration: 160ms; animation-timing-function: linear; }
+  .wait .lumi, .dots i, .pulse { animation: none; }
+  .dots i { opacity: 0.6; }
+}
+
+/* 中に置くもの（小さな画面の見本） */
+.grid .wait, .grid .yield, .grid .msg span, .grid .reload { animation-play-state: paused; }
+.cell .status { font-size: 12px; gap: 6px; }
+.cell .reload { font-size: 12px; }
+.mock-home .board { left: 10px; top: 26px; right: 86px; bottom: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.mock-home .today { right: 10px; top: 26px; width: 66px; bottom: 60px; padding: 10px; display: grid; gap: 8px; align-content: start; }
+.mock-home .board .over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.mock-list .rows { position: absolute; inset: 26px 12px 10px; display: grid; gap: 10px; align-content: start; }
+.mock-list .over, .mock-start .over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; }
+.mock-start .card { left: 20px; right: 20px; top: 26px; bottom: 10px; padding: 14px; display: grid; gap: 10px; align-content: start; }
+
+.live { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.live .stage { position: relative; height: 420px; border: 1px solid var(--line); border-radius: 16px; background: var(--canvas); overflow: hidden; }
+.controls { display: grid; gap: 8px; font-size: 13px; color: var(--fg-muted); }
+.controls button { min-height: 44px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--raised); color: var(--fg); font: 600 14px inherit; cursor: pointer; }
+.controls button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.timer { font: 600 13px ui-monospace, monospace; color: var(--fg); }
+.content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; animation: wait-in 160ms linear both; }
+.content .lumi { width: 96px; height: 96px; }
+.content p { margin: 0; color: var(--fg); font-weight: 700; }
+.content .btn { min-height: 54px; padding: 0 28px; border-radius: 12px; background: var(--primary); color: var(--on-primary); font-weight: 700; display: grid; place-items: center; box-shadow: 0 5px 0 var(--primary-deep); }
+
+@media (max-width: 760px) {
+  .sheet { padding: 16px; }
+  .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .grid .h.corner { display: none; }
+  .grid .h:not(.corner) { display: none; }
+  .rowh { grid-column: 1 / -1; margin-top: 8px; }
+  .cell { height: 200px; }
+  .live { grid-template-columns: minmax(0, 1fr); }
+  .live .stage { height: 360px; }
+  .mock-home .today { display: none; }
+  .mock-home .board { right: 10px; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>読み込み中のルミ</h1>
+  <p class="lead">骨組み（M1-9）はすぐ出す。1 秒を超えても中身が来なければ、ルミ（または明かりの 3 つの点）と「読み込んでいます」を 0.4 秒かけて重ねる。5 秒で「時間がかかっています」、10 秒で「もう一度読み込む」を足す。中身が来たらすぐ差し替え、ルミを残さない。</p>
+
+  <div class="grid" id="phases">
+    <div class="h corner"></div>
+    <div class="h"><b>0〜1 秒</b>骨組みだけ</div>
+    <div class="h"><b>1 秒〜</b>ルミと文を重ねる</div>
+    <div class="h"><b>5 秒〜</b>文を替える</div>
+    <div class="h"><b>10 秒〜</b>「もう一度読み込む」</div>
+  </div>
+
+  <h2>実時間で試す</h2>
+  <p class="lead">中身が届くまでの時間を選ぶ。0.9 秒で届くときはルミが出ない（出始めは薄く、出る前に差し替わる）。</p>
+  <div class="live">
+    <div class="stage" id="stage"></div>
+    <div class="controls">
+      <span class="timer" id="timer">0.0 秒</span>
+      <button data-ms="400" type="button">0.4 秒で届く</button>
+      <button data-ms="900" type="button">0.9 秒で届く</button>
+      <button data-ms="1300" type="button">1.3 秒で届く</button>
+      <button data-ms="3000" type="button">3 秒で届く</button>
+      <button data-ms="12000" type="button">12 秒で届く</button>
+    </div>
+  </div>
+</div>
+
+<template id="tpl-wait">
+  <div class="wait">
+    <img alt="" class="lumi" src="../character-compare/assets/lumi-2d-fly.svg">
+    <p class="status" style="margin:0"><span class="dots"><i></i><i></i><i></i></span><span class="msg"><span class="first">読み込んでいます</span><span class="slow">時間がかかっています</span></span></p>
+    <button class="reload" type="button">もう一度読み込む</button>
+  </div>
+</template>
+
+<script>
+const params = new URLSearchParams(location.search)
+const isReduced = params.get("reduced") === "1"
+if (isReduced) document.documentElement.classList.add("reduced")
+const lumiSrc = isReduced ? "../character-compare/assets/lumi-2d-fly-still.svg" : "../character-compare/assets/lumi-2d-fly.svg"
+const sk = (w, h, extra = "") => `<span class="sk pulse" style="width:${w};height:${h}px;${extra}"></span>`
+
+const makeWait = ({ t, withLumi, card, small }) => {
+  const node = document.getElementById("tpl-wait").content.firstElementChild.cloneNode(true)
+  node.style.setProperty("--t", t)
+  node.querySelectorAll(".msg span, .reload").forEach(el => el.style.setProperty("--t", t))
+  if (card) node.classList.add("card")
+  const img = node.querySelector(".lumi")
+  if (!withLumi) img.remove()
+  else { img.src = lumiSrc; if (small) img.classList.add("sm") }
+  return node
+}
+
+const mocks = {
+  home: t => {
+    const root = document.createElement("div")
+    root.className = "mock-home"
+    root.innerHTML = `
+      <div class="panel today">${sk("70%", 10)}${sk("100%", 24, "border-radius:10px")}${sk("100%", 8)}${sk("100%", 8)}</div>
+      <div class="panel board">
+        <span class="sk pulse yield" style="--t:${t};width:72px;height:72px;border-radius:50%"></span>
+        <span class="sk pulse yield" style="--t:${t};width:55%;height:10px"></span>
+        <span class="sk pulse yield" style="--t:${t};width:65%;height:8px"></span>
+        <div class="over"></div>
+      </div>`
+    root.querySelector(".over").appendChild(makeWait({ t, withLumi: true, small: true }))
+    return root
+  },
+  list: t => {
+    const root = document.createElement("div")
+    root.className = "mock-list"
+    root.innerHTML = `<div class="rows">${sk("30%", 14)}${[0, 1, 2, 3, 4].map(() => `<div style="display:grid;gap:5px">${sk("80%", 10)}${sk("50%", 8)}</div>`).join("")}</div><div class="over"></div>`
+    root.querySelector(".over").appendChild(makeWait({ t, withLumi: true, card: true, small: true }))
+    return root
+  },
+  start: t => {
+    const root = document.createElement("div")
+    root.className = "mock-start"
+    root.innerHTML = `<div class="panel card">${sk("35%", 8)}${sk("80%", 18)}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${sk("100%", 22)}${sk("100%", 22)}</div>${sk("100%", 8)}${sk("70%", 8)}${sk("100%", 30, "border-radius:10px")}</div><div class="over"></div>`
+    root.querySelector(".over").appendChild(makeWait({ t, withLumi: false, card: true }))
+    return root
+  },
+}
+
+const rows = [
+  { key: "home", title: "A：ルミの場所がある画面", note: "ホームのボード・結果の完了の区画。ルミが立つ場所で待ち、中身が来たらその場所で反応に替わる" },
+  { key: "list", title: "B：ルミを出してよい画面", note: "読解の一覧・単語帳のトップ・進捗。本文の上から 40% あたりに小さな札で重ねる" },
+  { key: "start", title: "C：ルミを出さない画面", note: "開始確認・解答・設定（B8）。明かりの 3 つの点と文だけ" },
+]
+const times = [["0.5s", "0.5 秒"], ["1.6s", "1.6 秒"], ["5.6s", "5.6 秒"], ["10.6s", "10.6 秒"]]
+const grid = document.getElementById("phases")
+for (const row of rows) {
+  const head = document.createElement("div")
+  head.className = "rowh"
+  head.innerHTML = `<b>${row.title}</b>${row.note}`
+  grid.appendChild(head)
+  for (const [t, label] of times) {
+    const cell = document.createElement("div")
+    cell.className = "cell"
+    cell.innerHTML = `<span class="cap">${label}</span>`
+    cell.appendChild(mocks[row.key](t))
+    grid.appendChild(cell)
+  }
+}
+
+const stage = document.getElementById("stage")
+const timer = document.getElementById("timer")
+let t0 = 0
+let raf = 0
+let arrival = 0
+const tick = () => {
+  timer.textContent = `${((performance.now() - t0) / 1000).toFixed(1)} 秒`
+  raf = requestAnimationFrame(tick)
+}
+const run = ms => {
+  clearTimeout(arrival)
+  cancelAnimationFrame(raf)
+  stage.innerHTML = ""
+  const home = mocks.home("0s")
+  home.style.cssText = "position:absolute;inset:0"
+  stage.appendChild(home)
+  t0 = performance.now()
+  tick()
+  arrival = setTimeout(() => {
+    stage.innerHTML = `<div class="content"><img alt="" class="lumi" src="../character-compare/assets/lumi-2d-idle.svg"><p>今日の 1 マスを進めましょう</p><span class="btn">続きから</span></div>`
+    setTimeout(() => cancelAnimationFrame(raf), 600)
+  }, ms)
+}
+document.querySelectorAll("[data-ms]").forEach(button => button.addEventListener("click", () => run(Number(button.dataset.ms))))
+const auto = params.get("run")
+if (auto) run(Number(auto))
+</script>
+</body>
+</html>
