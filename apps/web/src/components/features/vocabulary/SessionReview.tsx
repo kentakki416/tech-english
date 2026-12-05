@@ -3,11 +3,14 @@
 import { useRouter } from "next/navigation"
 import { useTransition } from "react"
 
-import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
+import type { LearningActivityRewards, ReviewVocabularyCardRequest } from "@repo/api-schema"
 
+import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { Button, ButtonLink } from "@/components/ui/Button"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import { summarizeSessionXp } from "@/features/vocabulary/session-rewards"
+import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 
 import type { VocabularyCard } from "./PaperCard"
 
@@ -19,6 +22,7 @@ export type CardAnswer = {
   clientReviewId: string
   grade: ReviewVocabularyCardRequest["grade"]
   lemma: string
+  rewards: LearningActivityRewards | null
   saveStatus: "failed" | "saved" | "saving"
 }
 
@@ -49,10 +53,12 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
 export function SessionReview({
   answers,
   cards,
+  initialXpTotal,
   onRetrySave,
 }: {
   answers: CardAnswer[]
   cards: VocabularyCard[]
+  initialXpTotal: number | null
   onRetrySave: () => void
 }) {
   const router = useRouter()
@@ -61,18 +67,24 @@ export function SessionReview({
   const forgotCards = cards.filter((_, index) => answers[index]?.grade === "forgot")
   const failedCount = answers.filter(item => item.saveStatus === "failed").length
   const isSaving = answers.some(item => item.saveStatus === "saving")
+  const xp = summarizeSessionXp(answers)
 
   return (
     <div className="mx-auto w-full max-w-[560px]">
       <h1 className="text-center text-sm text-fg-muted">ふりかえり</h1>
-      <p className="mt-3 text-center text-fg">
-        <span className="text-sm text-fg-muted">覚えた</span>
-        <span className="mx-2 text-4xl font-semibold text-primary tabular-nums">{rememberedCount}</span>
-        <span className="text-fg-faint">/</span>
-        <span className="mx-2 text-4xl font-semibold text-fg tabular-nums">{answers.length - rememberedCount}</span>
-        <span className="text-sm text-fg-muted">まだ</span>
-      </p>
-      <div className="mt-4 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
+      <div className="mt-4">
+        <CompletionStats
+          footnote={isSaving ? null : describeXpBreakdownSummary({
+            breakdown: xp.breakdown,
+            total: initialXpTotal === null ? null : initialXpTotal + xp.earned,
+          })}
+        >
+          <CompletionStatCard format="count" label="覚えた" tone="primary" value={rememberedCount} />
+          <CompletionStatCard format="count" label="まだ" tone="muted" value={answers.length - rememberedCount} />
+          <CompletionStatCard format="xp" isPending={isSaving} label="得た XP" tone="xp" value={xp.earned} />
+        </CompletionStats>
+      </div>
+      <div className="mt-3 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
 
       {failedCount > 0 && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wrong/50 bg-wrong-wash px-4 py-3" role="alert">

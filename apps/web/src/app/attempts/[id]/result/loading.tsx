@@ -12,7 +12,10 @@ export default function ResultLoading() {
           <Skeleton className="mb-[3px] h-[34px] w-32" radius="control" />
         </div>
       </div>
-      <div className="flex flex-1 flex-col-reverse lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_480px]">
+      {/**
+        * 骨組みは画面より低いことがあるので、余った高さを下に回し、結果の列を上のバーのすぐ下に置く（column-reverse は余りを上に回すため）
+        */}
+      <div className="flex flex-1 flex-col-reverse justify-end lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_480px]">
         <div className="border-t border-line pt-8 pr-5 pb-5 pl-1 sm:px-6 lg:border-t-0 lg:px-10">
           <div className="mx-auto max-w-3xl space-y-3 pl-11 sm:pl-14">
             <Skeleton className="mb-6 h-4 w-80 max-w-full" />
@@ -20,29 +23,42 @@ export default function ResultLoading() {
           </div>
         </div>
         <div className="bg-surface lg:border-l lg:border-line">
-          <div className="border-b border-line px-5 pt-7 pb-6 sm:px-6">
-            <div className="flex gap-2">
-              {[0, 1, 2, 3].map(square => <Skeleton key={square} className="size-9" />)}
+          <div className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {[0, 1, 2].map(card => <Skeleton key={card} className="h-[93px]" radius="card" />)}
             </div>
-            <Skeleton className="mt-4 h-[34px] w-36" />
-            <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
-              <div className="col-span-2">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="mt-1 h-7 w-40" />
-                <Skeleton className="mt-2 h-1.5 w-full" radius="full" />
-              </div>
-              {[2, 4].map(lineCount => (
-                <div key={lineCount}>
-                  <Skeleton className="h-4 w-16" />
-                  <div className="mt-1">
-                    {Array.from({ length: lineCount }, (_, line) => (
-                      <div key={line} className="flex h-[1lh] items-center">
-                        <Skeleton className="h-3.5 w-24" />
-                      </div>
-                    ))}
+            <div className="mt-3 flex h-[1lh] items-center justify-center text-xs">
+              <Skeleton className="h-3 w-56 max-w-full" />
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-x-6 border-t border-line pt-4 text-xs">
+              <div>
+                <div className="flex h-[1lh] items-center">
+                  <Skeleton className="h-3 w-12" />
+                </div>
+                <div className="mt-1">
+                  <div className="flex h-5 items-center">
+                    <Skeleton className="h-3.5 w-20" />
+                  </div>
+                  <div className="flex h-[1lh] items-center">
+                    <Skeleton className="h-3 w-24" />
                   </div>
                 </div>
-              ))}
+              </div>
+              <div>
+                <div className="flex h-[1lh] items-center">
+                  <Skeleton className="h-3 w-20" />
+                </div>
+                {/**
+                  * アシストの使用は 1 つの文で、375px では 3 行、1024px 以上の右の列では 2 行に折り返す（数が 3 桁でも同じ。640〜1023px は 1 行になることがあるが、差は 3px）
+                  */}
+                <div className="mt-1 leading-relaxed">
+                  {[0, 1, 2].map(line => (
+                    <div key={line} className={`flex h-[1lh] items-center ${line === 2 ? "sm:hidden" : ""}`}>
+                      <Skeleton className="h-3 w-full max-w-40" />
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
           <div className="divide-y divide-line border-b border-line">
