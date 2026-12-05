@@ -15,6 +15,8 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 
 テストランナーは Vitest。`describe` / `it` / `expect` / `vi` は `globals: true` で展開済みなので import 不要。
 
+**api は `@repo/*` の package の `dist` を読む**（`@repo/grammar-content` は起動時に `dist/catalog.json` を読むので、build していないと起動もテストもできない）。初めてと、package・教材を変えた後は、起動とテストの前に `pnpm --filter "api^..." build` で api が依存する package を build する。
+
 ## レイヤード構成
 
 `Router → Controller → Service → Repository → (Drizzle / Redis)`
@@ -131,7 +133,6 @@ admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は 
 - パッケージは CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:20-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンを変えるときはビルドした dist で読めることを確かめる
 - 取得は始めてから 15 秒で打ち切る（API Gateway と Lambda の 29 秒に、抽出・DB・コールドスタートの分を残して収めるため）。期限・Crawl-delay の上限・リクエストの間隔は `page-fetcher.ts` の定数
 - 取得・抽出したページは Redis（`url_import_page:*`、10 分）に置き、確認と保存で使い回す（`IoRedisUrlImportPageCacheRepository`）。キャッシュの読み書きに失敗しても取得して進める
-- api はパッケージの `dist` を読むので、パッケージを変えたら `pnpm --filter @repo/content-extractor build` してから起動・テストする
 
 ## レート制限
 
