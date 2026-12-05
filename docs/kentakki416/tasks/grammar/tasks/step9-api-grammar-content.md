@@ -39,6 +39,7 @@ README の表の `:sectionKey`・`:chapterKey` は、Express のパラメータ�
 | ファイル | 内容 |
 | --- | --- |
 | `packages/schema/src/api-schema/grammar.ts`（新規）・`index.ts` | ブロック・例文・図・公開の設問・目次・節・章末テストのレスポンスと、パスパラメータのスキーマ |
+| `packages/features/grammar-content/src/builder/build-grammar-catalog.ts`・`scripts/build-catalog.ts`・`test/content.test.ts`・`test/build-grammar-catalog.test.ts`・`README.md` | 挿絵の有無と大きさの検査を build から外し、`check` と CI の test（`content.test.ts`）でだけ行う（[設計方針](#設計方針)の「挿絵の検査は build の外」） |
 | `apps/api/package.json` | `dependencies` に `"@repo/grammar-content": "workspace:^"` |
 | `apps/api/src/env.ts` | `GRAMMAR_SHOW_DRAFTS`（任意の `"true"` / `"false"`） |
 | `apps/api/src/const/index.ts` | `PUBLIC_PATHS` に `/api/grammar` |
@@ -252,7 +253,7 @@ README の表の `:sectionKey`・`:chapterKey` は、Express のパラメータ�
 
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
-| step1（M3-1） | `@repo/grammar-content` の `loadGrammarCatalog`・カタログの型、`@repo/domain` の `GRAMMAR_*` | 前提。api は package の `dist` を読むので、package を変えたら `pnpm --filter @repo/grammar-content build` |
+| step1（M3-1） | `@repo/grammar-content` の `loadGrammarCatalog`・カタログの型、`@repo/domain` の `GRAMMAR_*` | 前提（#186 でマージ済み）。挿絵の検査を build の外に出す（この step で変える）。api は package の `dist` を読むので、package を変えたら `pnpm --filter @repo/grammar-content build` |
 | M2-3 | `@repo/domain` の `PLANS`（`required_plan` の `z.enum`） | 前提（M3-1 が M2-3 に依存する） |
 | step4（M3-4）・step3（M3-3）・step5（M3-5） | ― | web がこの API を token なしで取得し、Next のデータキャッシュに置く |
 
@@ -298,7 +299,7 @@ sequenceDiagram
 
 - **中身は起動時に 1 回読み、メモリに持つ**。カタログは基礎編 8 章で数百 KB。要求ごとにファイルを読まない。中身を変えるのは api のデプロイだけ（package と api の版が必ずそろう。D5）
 - **Repository の interface は Promise を返す**。今の実装は同期でよいが、将来 DB + admin の編集（技術設計の ③）に移しても service と Controller を変えないため
-- **下書きの出し分けは Repository の 1 か所**。service・Controller・M3-2 の記録の API・M3-7 のパスは「見える中身」だけを Repository から受け取る。下書きの章は 404 で、存在しない章と区別しない（本番で下書きの有無を漏らさない）
+- **下書きの出し分けは Repository の 1 か所**。service・Controller・M3-2 の記録の API・M3-7a のパスは「見える中身」だけを Repository から受け取る。下書きの章は 404 で、存在しない章と区別しない（本番で下書きの有無を漏らさない）
 - **章ごとに出し分ける**。M3-1 の検査が「章の中で `status` がそろう」を保証するので、章の `status` だけを見る
 - **正解・解説・よくある間違いを返さない**。mapper は公開の設問の形（`grammarPublicExerciseSchema`）を作るときに `answer`・`answers`・`accepted`・`explanationJa`・`mistakeJa` を写さない。加えて `parseResponse` がスキーマに無いキーを落とす。テストで両方を確かめる。ヒント（`hint_ja`）は答えを明かさないので返す
 - **公開パスは `/api/grammar` だけ**。`isPathUnderPrefix` は「完全一致か `/` の区切りの下」で比べ、大文字小文字を区別しない。`/api/grammar-progress` は区切りが違うので公開にならない。**`/api/grammar` の下に書き込みを足さない**（足すと認証なしになる）。`PUBLIC_PATHS` の行の上の `/** */` にこの約束を書く
@@ -306,7 +307,11 @@ sequenceDiagram
 - **`Cache-Control` は付けない**。呼ぶのは web のサーバーだけで、キャッシュの長さは web の `revalidate` が決める。api の前に CDN が無いので `s-maxage` は効かない。mobile が直接読むようになったら、そのときに `public, max-age=300` などを足す
 - **章の所要時間・設問の数・よく出る場面は api が求める**。カタログには節ごとの値しか無く、web は `@repo/api-schema` 以外を読めないので、web で数えると目次・章のトップ・節の画面で同じ計算を 3 回書くことになる
 - **`top_sources` は例文だけを数える**（設問の出どころは数えない）。章のカードの「よく出る場面」は、その章で読む英文の場面を示すため
-- **着手前に決める：挿絵の検査と api の Docker の build**。M3-1 の package は build のときに挿絵の有無と大きさ（150KB 以下）を `apps/web/public/grammar/illustrations/` から読む。api の Docker の build は `turbo prune api --docker` の出力に `apps/web` が入らないので、api がこの package に依存した後に挿絵のある教材が入ると、Docker の中の build が `illustration_missing` で落ちる（M3 の教材に挿絵は無いので、今の教材では落ちない）。どちらにするかをこの step の着手前に決め、設計書に書く。(a) 挿絵の大きさの検査を build の外（CI の test・`check`）に出し、build では挿絵を読まない。(b) 挿絵の目録（パスと大きさ）を package の中に持ち、build はそれを読む（目録と web の public のファイルが合うことは CI の test で確かめる）。M3-1 の #186 の統括の判断で、M3-1 では変えない。#186 の相互レビュー（エンジニア P）の推奨は (a)：(b) の目録は web の public のファイルと同じ情報を 2 か所に持ち、合っているかを確かめる仕組みがまた要るため。(a) にするときは、build で挿絵を読まないことを黙って飛ばす形にせず、`apps/web` がある CI の test（`content.test.ts`）で必ず大きさを検査することを決めておく
+- **挿絵の検査は build の外（`check` と CI の test）で行う**（#186 の相互レビュー〈エンジニア P〉の推奨 (a)。統括が M3-9 の依頼で決めた）。M3-1 の package は build のときに挿絵の有無と大きさ（150KB 以下）を `apps/web/public/grammar/illustrations/` から読んでいた。api がこの package に依存すると、api の Docker の build（`turbo prune api --docker` の出力に `apps/web` が入らない）の中の package の build が、挿絵のある教材で `illustration_missing` になって落ちる（今の教材に挿絵は無いので、今は落ちない）
+  - build（`buildGrammarCatalog`）は挿絵を読まない。挿絵の検査は、カタログを受ける別の関数 `findGrammarIllustrationIssues({ catalog, illustrationSizes })` にし、`check`（`scripts/build-catalog.ts --check`）と、`apps/web` がある CI の test（`content.test.ts` の「すべての教材が検査を通る」）で必ず呼ぶ。build で黙って飛ばすのではなく、build ではそもそも検査しないことを README に書き、CI の test が教材の PR ごとに大きさを止める
+  - 採らない案 (b)「挿絵の目録（パスと大きさ）を package の中に持つ」：web の public のファイルと同じ情報を 2 か所に持ち、合っているかを確かめる仕組みがまた要るため
+  - 挿絵は package の外にあるので、turbo のキャッシュの inputs に入らない。挿絵を入れる最初の教材の PR で、`turbo.json` の `@repo/grammar-content#test` の `inputs` に `apps/web/public/grammar/illustrations/**` を足す（build の inputs には要らなくなった）
+- **4 択の選択肢は教材の順のまま返す**（D73 (1)・D80）。表示の並べ替えは web（`features/grammar/choice-order.ts`。利用者と設問で決まる順）が行い、答えは元の番号（`choice_index`）で送る。api の中身の API・採点・記録は元の番号のまま
 - **節のキーの `.` を含むパラメータ**：Express 5 のパラメータは `/` までを 1 つに取るので、`passive-voice.basics` は 1 つの `section_key` に入る（テストで確かめる）
 
 ## 対応内容
@@ -514,24 +519,25 @@ export const getGrammarTestResponseSchema = z.object({
 })
 
 export type GrammarBlock = z.infer<typeof grammarBlockSchema>
-export type GrammarCatalogResponse = z.infer<typeof getGrammarCatalogResponseSchema>
-export type GrammarChapterResponse = z.infer<typeof grammarChapterSchema>
+export type GetGrammarCatalogResponse = z.infer<typeof getGrammarCatalogResponseSchema>
+export type GrammarChapter = z.infer<typeof grammarChapterSchema>
 export type GrammarExample = z.infer<typeof grammarExampleSchema>
 export type GrammarFigure = z.infer<typeof grammarFigureSchema>
 export type GrammarNoteBlock = Extract<GrammarBlock, { type: "note" }>
 export type GrammarPublicExercise = z.infer<typeof grammarPublicExerciseSchema>
 export type GrammarRun = z.infer<typeof grammarRunSchema>
-export type GrammarSectionResponse = z.infer<typeof getGrammarSectionResponseSchema>
+export type GetGrammarSectionResponse = z.infer<typeof getGrammarSectionResponseSchema>
 export type GrammarSectionSummary = z.infer<typeof grammarSectionSummarySchema>
 export type GrammarSentenceDiagram = Extract<GrammarFigure, { kind: "sentence_diagram" }>
 export type GrammarSentenceDiagramSegment = GrammarSentenceDiagram["segments"][number]
-export type GrammarTestResponse = z.infer<typeof getGrammarTestResponseSchema>
+export type GetGrammarTestResponse = z.infer<typeof getGrammarTestResponseSchema>
 export type GrammarTestSummary = z.infer<typeof grammarTestSummarySchema>
 ```
 
 - `GRAMMAR_SECTION_KEY_PATTERN`・`GRAMMAR_CHAPTER_KEY_PATTERN` は M3-1 で `RegExp` として domain に置く（文字列なら `new RegExp(...)` で包む）
 - `grammarPublicExerciseSchema` の上の `/** */` に「正解・解説・よくある間違いは持たない（答えた後に記録の API が返す）」を書く
 - `index.ts` の barrel に `export * from "./api-schema/grammar"` をファイル名の順に足す
+- 3 つのエンドポイントのレスポンスの型は、ほかの api-schema と同じく `Get{X}Response`（`GetGrammarCatalogResponse`・`GetGrammarSectionResponse`・`GetGrammarTestResponse`）にする。部品の型（`GrammarChapter`・`GrammarSectionSummary`・`GrammarTestSummary`・`GrammarBlock` など）は `Response` を付けない。web の step3・step5・step6 の設計書の `GrammarCatalogResponse`・`GrammarSectionResponse`・`GrammarTestResponse` は、それぞれの着手のときにこの名前に読み替える
 
 ### `apps/api/src/env.ts`
 
@@ -683,11 +689,11 @@ export const getGrammarTest = async (chapterKey: string, repo: GrammarContentRep
 
 ```ts
 import type {
+  GetGrammarCatalogResponse,
+  GetGrammarSectionResponse,
+  GetGrammarTestResponse,
   GrammarBlock,
-  GrammarCatalogResponse,
   GrammarPublicExercise,
-  GrammarSectionResponse,
-  GrammarTestResponse,
 } from "@repo/api-schema"
 import type {
   GrammarCatalog,
@@ -778,7 +784,7 @@ export const convertGrammarBlockToResponse = (block: GrammarCatalogBlock): Gramm
   }
 }
 
-export const convertGrammarCatalogToResponse = (catalog: GrammarCatalog): GrammarCatalogResponse => ({
+export const convertGrammarCatalogToResponse = (catalog: GrammarCatalog): GetGrammarCatalogResponse => ({
   parts: catalog.parts.map((part) => ({
     chapters: part.chapters.map((chapter) => ({
       description: chapter.description,
@@ -813,7 +819,7 @@ export const convertGrammarCatalogToResponse = (catalog: GrammarCatalog): Gramma
   })),
 })
 
-export const convertGrammarSectionToResponse = (section: GrammarCatalogSection): GrammarSectionResponse => ({
+export const convertGrammarSectionToResponse = (section: GrammarCatalogSection): GetGrammarSectionResponse => ({
   blocks: section.blocks.map(convertGrammarBlockToResponse),
   chapter_key: section.chapterKey,
   exercises: section.exercises.map(convertExerciseToPublicResponse),
@@ -826,7 +832,7 @@ export const convertGrammarSectionToResponse = (section: GrammarCatalogSection):
   title: section.title,
 })
 
-export const convertGrammarTestToResponse = (test: GrammarCatalogTest): GrammarTestResponse => ({
+export const convertGrammarTestToResponse = (test: GrammarCatalogTest): GetGrammarTestResponse => ({
   chapter_key: test.chapterKey,
   exercises: test.exercises.map(convertExerciseToPublicResponse),
   key: test.key,
@@ -986,6 +992,39 @@ app.use(
 - Express の mount は前方一致なので、`/api/grammar` の mount が `/api/grammar-progress` を飲み込まないか（M3-2 で router を足すとき）：Express の mount は `/` の区切りで比べるので `/api/grammar-progress` は `/api/grammar` の mount に入らない。M3-2 のテストで確かめる
 - 起動のログに、読み込んだ章の数と `includeDrafts` を `logger.info` で 1 行出す（本番で下書きが出ていないかを起動のログで確かめられるようにする）
 
+### `packages/features/grammar-content`（変える）
+
+`src/builder/build-grammar-catalog.ts`：
+
+- `buildGrammarCatalog({ files })` の引数から `illustrationSizes` を外し、`buildSection`・`buildChapter` から `illustrationSizes` と `findIllustrationIssues(...)` の呼び出しを外す
+- 挿絵の検査をカタログを受ける関数にして export する
+
+```ts
+/**
+ * 挿絵のファイルの有無と大きさを見る。build は挿絵を読まない（api の Docker の build には web の public が無い）ので、
+ * check と CI の test が呼ぶ
+ */
+export const findGrammarIllustrationIssues = ({
+  catalog,
+  illustrationSizes,
+}: {
+  catalog: GrammarCatalog
+  illustrationSizes: IllustrationSizes
+}): ContentIssue[] =>
+  catalog.parts
+    .flatMap((part) => part.chapters)
+    .flatMap((chapter) => chapter.sections)
+    .flatMap((section) => findIllustrationIssues(section.figures, illustrationSizes, section.key))
+```
+
+`scripts/build-catalog.ts`：`--check` のときだけ `readIllustrationSizes(WEB_PUBLIC_DIR)` を読み、カタログができたら `findGrammarIllustrationIssues` の結果を build の検査の結果に足して出す（エラーがあれば exit 1）。build（`--check` なし）は挿絵を読まない。
+
+`test/content.test.ts` の「すべての教材が検査を通る」は、`buildGrammarCatalog({ files })` の後に `findGrammarIllustrationIssues({ catalog, illustrationSizes: readIllustrationSizes(WEB_PUBLIC_DIR) })` を呼び、どちらにもエラーが無いことを確かめる（「挿絵を探す web の public のディレクトリがある」はそのまま残す）。
+
+`test/build-grammar-catalog.test.ts`：挿絵の 3 つの it（無い・150KB ちょうどは通る・150KB + 1 バイトはエラー）を `findGrammarIllustrationIssues` の describe に移す。`buildGrammarCatalog` の呼び出しから `illustrationSizes` を外し、「挿絵の参照があっても build は挿絵を読まずにカタログを作る」を足す。
+
+`README.md`：挿絵の節と「build の決まり」に、build は挿絵を読まず、`check` と CI の test（`content.test.ts`）が大きさを見ることと、turbo の inputs は `#test` に足すことを書く。
+
 ### `apps/api/package.json`
 
 `dependencies` に `"@repo/grammar-content": "workspace:^"` を名前の順で足し、`pnpm install`。Docker の build は `turbo run build --filter=api` が `^build` で package を先に build し、`pnpm deploy --filter api --prod` が package の `dist`（`catalog.json` を含む）を写す。M3-1 の package の `files`（または `.npmignore`）が `dist` を含むことを前提にする。
@@ -993,6 +1032,13 @@ app.use(
 ## 動作確認
 
 ### テスト
+
+#### `packages/features/grammar-content/test/build-grammar-catalog.test.ts`（変える）
+
+| describe | it |
+| --- | --- |
+| `findGrammarIllustrationIssues` | ファイルが無ければ `illustration_missing` ／ 150KB ちょうどは通る（境界値）／ 150KB + 1 バイトは `illustration_too_large` ／ 挿絵の無い章は空 |
+| `buildGrammarCatalog` | 挿絵の参照がある教材でも、挿絵を読まずにカタログを作る（エラーにしない） |
 
 #### `apps/api/test/fixture/grammar-catalog.ts`（新規）
 
@@ -1112,12 +1158,14 @@ docker run --rm --entrypoint node tech-english-api:m3-9 -e "console.log(require(
 | ★ 全部の実際の教材がレスポンスのスキーマを通る | `catalog-content.test.ts` |
 | ★ Docker の image で `dist/catalog.json` が読める | 上の `docker run` の結果を PR に |
 | ★ mobile の型チェックが通る（B7。新しいエンドポイントだけ） | `pnpm typecheck` |
+| ★ 挿絵の検査は build でせず、`check` と CI の test で止まる（api の Docker の build に web の public が要らない） | `build-grammar-catalog.test.ts`・`content.test.ts`、上の `docker build` が通ること |
+| ★ 足したテストを壊して確かめた（E8） | 振る舞いごとに実装を 1 か所壊し（正解を写す・下書きを出す・公開パスを広げる・挿絵の検査を外す など）、落ちたテストを PR 本文の「壊して確かめたこと」に書く |
 
 ## 次の step での利用
 
 - **step2（M3-2）**：記録の API が `GrammarContentRepository.findSection` で設問（正解つき）を引いて採点する。下書きの章に答えられるのもローカルだけになる
 - **step10（M3-10）**：`findTest` で章末テストの設問を引いて採点する
-- **step4（M3-4）・step3（M3-3）・step5（M3-5）・step6（M3-6）**：web が token を付けない取得（`libs/public-api-client.ts`）で `GET /api/grammar`・`/sections/:section_key`・`/tests/:chapter_key` を読み、`revalidate: 3600` でキャッシュする
-- **step7（M3-7）**：`getCatalog` の見える章からパスのユニットを作り、節の名前と所要時間をカタログから入れる
+- **step4（M3-4）・step3（M3-3）・step5（M3-5）・step6（M3-6）**：web が token を付けない取得（`libs/public-api-client.ts`）で `GET /api/grammar`・`/sections/:section_key`・`/tests/:chapter_key` を読み、`revalidate: 3600` でキャッシュする。D78 (2) の推奨（公開の中身を `generateStaticParams` と `dynamicParams = false` で作り、無い章・節を 404 にする）を採るなら、章と節のキーは `GET /api/grammar` の目次から列挙できる（下書きは本番の api が返さないので、本番のビルドの静的なページにも入らない）。4 択の並べ替えは web が行う（D73 (1)）
+- **step7a（M3-7a）**：`getCatalog` の見える章から、第 1 章から続く分だけパスのユニットを作り、節の名前・所要時間・種類をカタログから入れる。`buildGrammarCatalogFixture()` を使う
 - **step8（M3-8）**：`generateMetadata` とサイトマップが同じ取得（キャッシュ）を使う
 - **M5-4**：`required_plan` を使って、Pro の章の答え・採点を 403（`grammar_chapter_locked`）にする（読むのは Free のまま）
