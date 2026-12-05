@@ -18,7 +18,7 @@ const READY_ANSWERS = [
 
 describe("completeGrammarSection", () => {
   describe("正常系", () => {
-    it("条件を満たした初めての完了は、now の createdAt で活動を入れ、1 回目の正解の数で節を完了にする", async () => {
+    it("条件を満たした初めての完了は、now の createdAt で活動を入れ、1 回目の正解の数で節を完了にし、同じ tx で現在地のマスを活動で埋める", async () => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
 
@@ -54,6 +54,10 @@ describe("completeGrammarSection", () => {
         },
         TX,
       )
+      expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledWith(
+        [{ completedAt: FIXED_NOW, grammarActivityId: 200, tileKey: "alpha.one", tileKind: "grammar_section", userId: USER.id }],
+        TX,
+      )
     })
 
     it("完了済みの節は条件を見ずに活動（学習時間）だけ記録し、isFirstCompletion は false", async () => {
@@ -72,7 +76,7 @@ describe("completeGrammarSection", () => {
     it.each([
       ["この活動が完了させた", 100, true],
       ["別の活動が完了させた（復習の完了の再送）", 50, false],
-    ])("同じ client_activity_id の再送は記録しなおさず、%s なら isFirstCompletion は %s", async (_label, completedActivityId, isFirstCompletion) => {
+    ])("同じ client_activity_id の再送は記録しなおさず（パスのマスも埋めない）、%s なら isFirstCompletion は %s", async (_label, completedActivityId, isFirstCompletion) => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(
         buildGrammarActivity({ id: 100, answer: null, exerciseKey: null, isCorrect: null, kind: "complete" }),
@@ -84,6 +88,7 @@ describe("completeGrammarSection", () => {
       expect(result).toEqual({ ok: true, value: { isFirstCompletion } })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
       expect(repo.grammarProgressRepository.markCompleted).not.toHaveBeenCalled()
+      expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
     })
 
     it("同時に別の完了が先に完了させていたら（markCompleted が false）、isFirstCompletion は false", async () => {
@@ -101,7 +106,7 @@ describe("completeGrammarSection", () => {
     it.each([
       ["未回答の設問がある", READY_ANSWERS.slice(0, 2)],
       ["1 回目に間違えた設問を解き直していない（境界値）", READY_ANSWERS.slice(0, 3)],
-    ])("%s なら CONFLICT（409）で、何も記録しない", async (_label, answers) => {
+    ])("%s なら CONFLICT（409）で、何も記録しない（パスのマスも埋めない）", async (_label, answers) => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(answers)
 
@@ -110,6 +115,7 @@ describe("completeGrammarSection", () => {
       expect(result).toMatchObject({ error: { statusCode: 409, type: "CONFLICT" }, ok: false })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
       expect(repo.grammarProgressRepository.markCompleted).not.toHaveBeenCalled()
+      expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
     })
 
     it("節が無ければ NOT_FOUND（404）", async () => {

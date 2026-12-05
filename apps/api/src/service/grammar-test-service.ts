@@ -15,10 +15,13 @@ import type {
   GrammarContentRepository,
   GrammarProgressRepository,
   GrammarTestSubmission,
+  LearningPathRepository,
   ReadOptions,
   TransactionRunner,
   UserRepository,
 } from "../repository"
+
+import { recordGrammarPathActivity } from "./learning-activity-service"
 
 export type GrammarTestSubmissionView = {
   bestCorrectCount: number
@@ -45,6 +48,7 @@ type GrammarTestReadRepo = {
 }
 
 type GrammarTestSubmitRepo = GrammarTestReadRepo & {
+  learningPathRepository: LearningPathRepository
   transactionRunner: TransactionRunner
   userRepository: UserRepository
 }
@@ -114,25 +118,24 @@ export const submitGrammarTest = async (
     const graded = gradeGrammarTestAnswers(test, input.answers)
     if (graded.details.length > 0) return err(badRequestError("Invalid grammar test answers", graded.details))
 
-    const inserted = convertActivityToTestSubmission(
-      await repo.grammarProgressRepository.insertActivity(
-        {
-          activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
-          answer: { items: graded.items },
-          clientActivityId: input.clientActivityId,
-          correctCount: graded.items.filter((item) => item.isCorrect).length,
-          exerciseCount: test.exercises.length,
-          exerciseKey: null,
-          isCorrect: null,
-          kind: "test",
-          sectionKey: test.key,
-          studyDate: today,
-          userId,
-          createdAt: deps.now,
-        },
-        tx,
-      ),
+    const activity = await repo.grammarProgressRepository.insertActivity(
+      {
+        activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
+        answer: { items: graded.items },
+        clientActivityId: input.clientActivityId,
+        correctCount: graded.items.filter((item) => item.isCorrect).length,
+        exerciseCount: test.exercises.length,
+        exerciseKey: null,
+        isCorrect: null,
+        kind: "test",
+        sectionKey: test.key,
+        studyDate: today,
+        userId,
+        createdAt: deps.now,
+      },
+      tx,
     )
+    const inserted = convertActivityToTestSubmission(activity)
     const allSubmissions = [...submissions, inserted]
     const best = findBestGrammarTestSubmission(allSubmissions) ?? inserted
     await repo.grammarProgressRepository.saveTestProgress(
@@ -147,6 +150,7 @@ export const submitGrammarTest = async (
       },
       tx,
     )
+    await recordGrammarPathActivity(activity, repo, { tx, userId })
     return ok(buildSubmissionView(test, allSubmissions, inserted))
   })
 }

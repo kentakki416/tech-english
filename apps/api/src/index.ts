@@ -397,6 +397,7 @@ const grammarAnswerController = new GrammarAnswerController(grammarContentReposi
 const grammarCompleteController = new GrammarCompleteController(
   grammarContentRepository,
   grammarProgressRepository,
+  learningPathRepository,
   learningRecordRepository,
   transactionRunner,
   userRepository,
@@ -405,6 +406,7 @@ const grammarTestGetController = new GrammarTestGetController(grammarContentRepo
 const grammarTestSubmitController = new GrammarTestSubmitController(
   grammarContentRepository,
   grammarProgressRepository,
+  learningPathRepository,
   learningRecordRepository,
   transactionRunner,
   userRepository,

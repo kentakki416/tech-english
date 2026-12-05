@@ -1,11 +1,11 @@
 import request from "supertest"
 
-import { and, eq, grammarActivities, grammarSectionProgress } from "@repo/db"
+import { and, eq, grammarActivities, grammarSectionProgress, learningPathCompletions } from "@repo/db"
 
 import { createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
-import { createGrammarProgressTestApp } from "./app"
+import { completeSectionWithCorrectAnswers, createGrammarProgressTestApp } from "./app"
 
 /**
  * 章 alpha の章末テストを 10 問にして、70% ちょうどを確かめる
@@ -40,6 +40,17 @@ const selectTestProgress = async (userId: number) => {
     .where(and(eq(grammarSectionProgress.userId, userId), eq(grammarSectionProgress.sectionKey, "alpha.test")))
   return row
 }
+
+const countPathRows = async (userId: number) => testDb.$count(learningPathCompletions, eq(learningPathCompletions.userId, userId))
+
+const getPath = async (token: string) => request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
+
+const getXpTotal = async (token: string): Promise<number> =>
+  (await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)).body.xp.total
+
+const ALPHA_TEST_TILE = { is_unit_completed: true, key: "alpha.test", title: "章末テスト：alpha", unit_title: "alpha の章" }
+
+const UNIT_COMPLETED_XP = { amount: 20, count: 1, kind: "unit_completed" }
 
 beforeEach(async () => {
   await cleanupTestData()
@@ -96,6 +107,41 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         correctCount: 7,
         exerciseCount: 10,
       })
+    })
+
+    it("節のマスを埋めた後に現在地の章末テストを採点すると（0 問正解でも）、マスを埋めてユニットを終え、XP の内訳の最後に unit_completed を足す", async () => {
+      const { token, user } = await createTestUser()
+      await completeSectionWithCorrectAnswers(app, token, "alpha.one")
+      await completeSectionWithCorrectAnswers(app, token, "alpha.two")
+      const xpBefore = await getXpTotal(token)
+
+      const res = await submit(token, buildBody(0))
+
+      expect(res.status).toBe(200)
+      expect(res.body.rewards).toEqual({
+        path: { completed_tiles: [ALPHA_TEST_TILE] },
+        streak: { current: 1, is_first_of_day: false },
+        xp: { breakdown: [{ amount: 10, count: 1, kind: "grammar_test_completed" }, UNIT_COMPLETED_XP], earned: 30 },
+      })
+      expect(await countPathRows(user.id)).toBe(3)
+      expect((await getPath(token)).body).toMatchObject({ current_tile_key: null, is_completed: true })
+      expect(await getXpTotal(token)).toBe(xpBefore + 10 + 20)
+    })
+
+    it("マスを持たずに終えていた節（M3-7b の前の完了）は、まだ現在地でない章末テストの採点で続けて埋まり、採点の報酬に入る", async () => {
+      const { token, user } = await createTestUser()
+      await completeSectionWithCorrectAnswers(app, token, "alpha.one")
+      await testDb.delete(learningPathCompletions).where(eq(learningPathCompletions.userId, user.id))
+
+      const res = await submit(token, buildBody(7))
+
+      expect(res.body.rewards.path).toEqual({
+        completed_tiles: [{ is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章" }],
+      })
+      expect(await testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, user.id))).toMatchObject([
+        { grammarActivityId: null, tileKey: "alpha.one" },
+      ])
+      expect((await getPath(token)).body.current_tile_key).toBe("alpha.two")
     })
 
     it("同じ body を 2 回送っても同じ返事で、採点の行は 1 つ（E4）", async () => {
@@ -155,6 +201,22 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
   })
 
   describe("異常系", () => {
+    it("現在地が節のうちに採点してもマスは埋まらず、後で節を埋めて現在地が章末テストに来た活動（節の完了）で続けて埋まる", async () => {
+      const { token, user } = await createTestUser()
+
+      const early = await submit(token, buildBody(7))
+      await completeSectionWithCorrectAnswers(app, token, "alpha.one")
+      const last = await completeSectionWithCorrectAnswers(app, token, "alpha.two")
+
+      expect(early.body.rewards.path).toEqual({ completed_tiles: [] })
+      expect(last.body.rewards).toMatchObject({
+        path: { completed_tiles: [{ is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章" }, ALPHA_TEST_TILE] },
+        xp: { breakdown: [{ kind: "grammar_section_completed" }, { kind: "grammar_section_correct_answers" }, UNIT_COMPLETED_XP] },
+      })
+      expect(await countPathRows(user.id)).toBe(3)
+      expect((await getPath(token)).body.is_completed).toBe(true)
+    })
+
     it.each([
       ["足りない設問", buildAnswers(10).slice(1), [{ code: "missing_exercise", path: ["answers"] }]],
       ["知らない設問", [...buildAnswers(10), { answer: { choice_index: 0, type: "choice" }, exercise_key: "nothing" }], [{ code: "unknown_exercise", path: ["answers", 10] }]],

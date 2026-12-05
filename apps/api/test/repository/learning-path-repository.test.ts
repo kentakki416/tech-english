@@ -92,6 +92,25 @@ describe("LearningPathRepository", () => {
         expect(await selectCompletions(user.id)).toMatchObject([{ completedAt: at("2026-12-04T01:00:00.000Z") }])
       })
 
+      it("同じ grammar_activity_id の 2 行目は別のマスでも入れず、空を返す（1 つの活動で埋めるマスは 1 つ。NULL は何行でも入る）", async () => {
+        const user = await insertAttemptUser()
+        await insertInTransaction([buildSectionInput(user.id, { grammarActivityId: 900 })])
+
+        const second = await insertInTransaction([buildSectionInput(user.id, { grammarActivityId: 900, tileKey: "passive-voice.tenses-and-modals" })])
+        const withoutActivity = await insertInTransaction([
+          buildSectionInput(user.id, { tileKey: "passive-voice.by-and-phrases" }),
+          buildSectionInput(user.id, { tileKey: "passive-voice.test", tileKind: "grammar_test" }),
+        ])
+
+        expect(second).toEqual([])
+        expect(withoutActivity).toHaveLength(2)
+        expect(await selectCompletions(user.id)).toMatchObject([
+          { grammarActivityId: 900, tileKey: "passive-voice.basics" },
+          { grammarActivityId: null, tileKey: "passive-voice.by-and-phrases" },
+          { grammarActivityId: null, tileKey: "passive-voice.test" },
+        ])
+      })
+
       it.each([["reading"], ["vocabulary"], ["listening"]])(
         "文法の 2 つ（PATH_TILE_KINDS）に無い種類 %s は CHECK 制約で入らない",
         async (tileKind) => {

@@ -17,16 +17,23 @@ import type {
   GrammarContentRepository,
   GrammarProgressRepository,
   GrammarSectionProgress,
+  LearningPathRepository,
   ReadOptions,
   TransactionRunner,
   UserRepository,
 } from "../repository"
+
+import { recordGrammarPathActivity } from "./learning-activity-service"
 
 type GrammarProgressRepo = {
   grammarContentRepository: GrammarContentRepository
   grammarProgressRepository: GrammarProgressRepository
   transactionRunner: TransactionRunner
   userRepository: UserRepository
+}
+
+type GrammarSectionCompleteRepo = GrammarProgressRepo & {
+  learningPathRepository: LearningPathRepository
 }
 
 type GrammarProgressReadRepo = {
@@ -144,7 +151,7 @@ export const completeGrammarSection = async (
   userId: number,
   sectionKey: string,
   input: { activeSeconds: number; clientActivityId: string },
-  repo: GrammarProgressRepo,
+  repo: GrammarSectionCompleteRepo,
   deps: { now: Date },
 ): Promise<Result<{ isFirstCompletion: boolean }>> => {
   const section = await repo.grammarContentRepository.findSection(sectionKey)
@@ -202,6 +209,7 @@ export const completeGrammarSection = async (
       },
       tx,
     )
+    await recordGrammarPathActivity(activity, repo, { tx, userId })
     return ok({ isFirstCompletion })
   })
 }
