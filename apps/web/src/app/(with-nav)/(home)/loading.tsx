@@ -1,23 +1,34 @@
-import { LoadingWait } from "@/components/ui/LoadingWait"
+import { TILE_SIZE_CLASS } from "@/components/features/path/PathTile"
+import { LOADING_WAIT_LUMI_SIZE, LoadingWait } from "@/components/ui/LoadingWait"
 import { Panel } from "@/components/ui/Panel"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
-import { buildTileLeft, calculateTileTop, calculateTrackHeight, LUMI_LIFT, resolveTileOffset } from "@/features/path/path-layout"
+import {
+  buildTileLeft,
+  calculateTileTop,
+  calculateTrackHeight,
+  LUMI_LIFT,
+  PATH_LUMI_HEAD_HEIGHT,
+  PATH_LUMI_SIZE,
+  resolveTileOffset,
+} from "@/features/path/path-layout"
 
 const SKELETON_TILE_COUNT = 5
 
 const ROW_SKELETON_CLASS = "flex min-h-14 items-center justify-between border-t border-line py-1.5"
 
 /**
- * 待ちのルミ（96px）は、1 つめのマスに立つルミの場所に出す。上端は、ボードのルミ（84px）の頭の位置から大きさの差の分だけ上げる
+ * 待ちのルミは 1 つめのマスに立つルミの場所に出す。ボードのルミより大きいので、中心をそろえるよう大きさの差の半分だけ上げる
  */
-const WAIT_LUMI_TOP = calculateTileTop(0) - LUMI_LIFT - 77 - 6
+const WAIT_LUMI_INSET = (LOADING_WAIT_LUMI_SIZE - PATH_LUMI_SIZE) / 2
+
+const WAIT_LUMI_TOP = calculateTileTop(0) - LUMI_LIFT - PATH_LUMI_HEAD_HEIGHT - WAIT_LUMI_INSET
 
 export default function HomeLoading() {
   return (
     <main className="relative mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
       <LoadingStatus />
       {/**
-        * 1024px 未満は 1 つめのマスがファーストビューの下端（下のタブのすぐ上）に来るので、ルミは本文の上に札で重ねる
+        * 1024px 未満は今日の記録がボードの上にあり、1 つめのマスがファーストビューの下端（640px 未満は下のタブのすぐ上）に来るので、ルミは本文の上に札で重ねる
         */}
       <LoadingWait className="lg:hidden" placement="card" position="upper" variant="lumi" />
       <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1">
@@ -46,18 +57,20 @@ export default function HomeLoading() {
           {Array.from({ length: SKELETON_TILE_COUNT }, (_, tileIndex) => (
             <div
               key={tileIndex}
-              className={`absolute mt-[-33px] ml-[-39px] ${tileIndex === 0 ? "loading-wait-yield max-lg:animate-none" : ""}`}
+              className={`absolute ${TILE_SIZE_CLASS} ${tileIndex === 0 ? "loading-wait-yield max-lg:animate-none" : ""}`}
               style={{ left: buildTileLeft(resolveTileOffset(tileIndex, 0)), top: calculateTileTop(tileIndex) }}
             >
-              <Skeleton className="h-[66px] w-[78px]" radius="xl" />
+              <Skeleton className="size-full" radius="xl" />
             </div>
           ))}
           <div className="absolute h-40 w-60 -translate-x-1/2" style={{ left: buildTileLeft(resolveTileOffset(0, 0)), top: WAIT_LUMI_TOP }}>
             {/**
               * ルミと文がこの場所に出るのは 1024px 以上だけなので、1024px 未満ではルミの丸と 1 つめのマスを退けない
               */}
-            <div className="loading-wait-yield flex justify-center pt-1.5 max-lg:animate-none">
-              <Skeleton className="size-[84px]" radius="full" />
+            <div className="loading-wait-yield flex justify-center max-lg:animate-none" style={{ paddingTop: WAIT_LUMI_INSET }}>
+              <div style={{ height: PATH_LUMI_SIZE, width: PATH_LUMI_SIZE }}>
+                <Skeleton className="size-full" radius="full" />
+              </div>
             </div>
             <LoadingWait className="max-lg:hidden" placement="spot" position="top" variant="lumi" />
           </div>

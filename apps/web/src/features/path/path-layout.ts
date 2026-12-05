@@ -25,14 +25,20 @@ export const TRACK_PADDING_BOTTOM = 72
 export const LUMI_LIFT = 20
 
 /**
- * 現在地が最後のマスで、次の 1 マスのカードをマスの下に出すときに、トラックの下に足す空き（カードの高さの分）。
- * 足さないと、現在地へ送ってもカードが下のタブの裏に残る
+ * 現在地に立つルミの絵の大きさと、足の位置から絵の上端までの高さ
+ */
+export const PATH_LUMI_SIZE = 84
+
+export const PATH_LUMI_HEAD_HEIGHT = 77
+
+/**
+ * 次の 1 マスのカードが最後のマスに付いたとき、トラックの下端からはみ出す分。マスの下に出すとき（BELOW）とマスの横に出すとき（SIDE）、
+ * カードの下の段（挑戦中の読解の知らせ）が入ったときに足す分（FOOTER）。トラックの下に空きを足さないと、現在地へ送ってもカードが下のタブの裏に残る
  */
 export const NEXT_CARD_BELOW_SPACE = 176
 
-/**
- * カードの下の段（挑戦中の読解の知らせ）が入ったときに、NEXT_CARD_BELOW_SPACE に足す分
- */
+export const NEXT_CARD_SIDE_SPACE = 56
+
 export const NEXT_CARD_FOOTER_SPACE = 110
 
 const SWING_MIN_WIDTH = 100
@@ -103,6 +109,13 @@ export const buildConnectorPath = (from: TilePoint, to: TilePoint): string => {
   const controlY = (from.y + to.y) / 2
   return `M${from.x} ${from.y + 34} Q${controlX} ${controlY} ${to.x} ${to.y - 36}`
 }
+
+/**
+ * カードのあるトラックの下に足す空き。カードより後ろのマスがあれば、その分だけはみ出しが減る。
+ * はみ出す分は置き場所（マスの下か横か）と下の段の有無で変わり、どちらも CSS で決まるので、トラックの CSS 変数で受ける
+ */
+export const buildNextCardTrackMargin = (tilesAfterCard: number): string =>
+  `max(0px, calc(var(--next-card-space) + var(--next-card-footer-space) - ${tilesAfterCard * TILE_SPACING}px))`
 
 /**
  * 中央より右のマスはカードを左に出し、画面の端で切れないようにする

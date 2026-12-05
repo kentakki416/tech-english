@@ -5,7 +5,7 @@ import type { LearningPathTile, PathTileIconName } from "@/features/path/path-la
 import { buildTileLeft, resolveCageSide, resolveLumiStand } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 
-const TILE_SIZE_CLASS = defineClassNames("mt-[-33px] ml-[-39px] h-[66px] w-[78px]")
+export const TILE_SIZE_CLASS = defineClassNames("mt-[-33px] ml-[-39px] h-[66px] w-[78px]")
 
 const REWARD_TILE_SIZE_CLASS = defineClassNames("-mt-10 -ml-12 h-20 w-24")
 

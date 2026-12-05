@@ -1,5 +1,6 @@
 import {
   buildConnectorPath,
+  buildNextCardTrackMargin,
   buildTileLeft,
   buildTileX,
   calculateScrollTarget,
@@ -132,6 +133,19 @@ describe("isNextCardOnLeft", () => {
       expect(isNextCardOnLeft(40)).toBe(true)
       expect(isNextCardOnLeft(20)).toBe(false)
       expect(isNextCardOnLeft(-104)).toBe(false)
+    })
+  })
+})
+
+describe("buildNextCardTrackMargin", () => {
+  describe("正常系", () => {
+    it("カードが最後のマスなら、置き場所と下の段の分をそのまま足す", () => {
+      expect(buildNextCardTrackMargin(0)).toBe("max(0px, calc(var(--next-card-space) + var(--next-card-footer-space) - 0px))")
+    })
+
+    it("カードより後ろのマスがあれば、その数 × 125px だけ減らす（最後から 2 つめでも、はみ出す分は足す）", () => {
+      expect(buildNextCardTrackMargin(1)).toBe("max(0px, calc(var(--next-card-space) + var(--next-card-footer-space) - 125px))")
+      expect(buildNextCardTrackMargin(3)).toBe("max(0px, calc(var(--next-card-space) + var(--next-card-footer-space) - 375px))")
     })
   })
 })

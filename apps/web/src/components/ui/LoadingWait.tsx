@@ -9,6 +9,8 @@ import { Lumi } from "./Lumi"
  */
 export type LoadingWaitVariant = "lights" | "lumi"
 
+export const LOADING_WAIT_LUMI_SIZE = 96
+
 /**
  * card：骨組みの上に札で重ねる。spot：ルミの場所（骨組みの丸）の上にそのまま出す
  */
@@ -49,7 +51,7 @@ export function LoadingWait({
       <div className={`loading-wait flex flex-col items-center ${placement === "card" ? "rounded-card bg-surface/95 px-5 py-4 shadow-float" : ""}`}>
         {variant === "lumi" && (
           <div aria-hidden className="loading-wait-float mb-2">
-            <Lumi isEager pose="fly" size={96} />
+            <Lumi isEager pose="fly" size={LOADING_WAIT_LUMI_SIZE} />
           </div>
         )}
         <p aria-hidden className="flex items-center gap-2 text-sm text-fg-muted">

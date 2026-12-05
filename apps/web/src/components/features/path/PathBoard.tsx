@@ -25,22 +25,23 @@ import {
   calculateScrollTarget,
   calculateTileTop,
   calculateTrackHeight,
+  buildNextCardTrackMargin,
   NEXT_CARD_BELOW_SPACE,
   NEXT_CARD_FOOTER_SPACE,
+  NEXT_CARD_SIDE_SPACE,
   resolveLumiStand,
   resolveTileOffset,
 } from "@/features/path/path-layout"
+import { defineClassNames } from "@/libs/class-names"
 
 const HINT_DURATION_MS = 2500
 
+const CARD_BOTTOM_GAP = 16
+
 /**
- * 1024px 未満の下のタブ（56px）の上端から 16px 上までを、カードを入れる画面の下端にする
+ * カードの置き場所（ボードの列の幅で横か下か）と下の段の有無（1024px 以上では出さない）で、トラックの下に足す空きを CSS で選ぶ
  */
-const BOTTOM_TABS_INSET = 72
-
-const WIDE_BOTTOM_INSET = 16
-
-const WIDE_MIN_WIDTH = 1024
+const TRACK_WITH_CARD_CLASS = defineClassNames("[--next-card-footer-space:var(--next-card-footer-height)] [--next-card-space:var(--next-card-side-space)] lg:[--next-card-footer-space:0px] @max-[624px]/board-column:[--next-card-space:var(--next-card-below-space)]")
 
 type PathBoardProps = {
   cardFooter?: ReactNode
@@ -69,10 +70,14 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
     if (lumiTileKey === null) return
     const tile = boardRef.current?.querySelector<HTMLElement>(`[data-tile-key="${lumiTileKey}"]`)
     if (!tile) return
-    const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]")
+    const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]") ?? tile
+    /**
+     * 下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin-bottom から読む
+     */
+    const tabsInset = Number.parseFloat(getComputedStyle(card).scrollMarginBottom) || 0
     const top = calculateScrollTarget({
-      bottomInset: window.innerWidth < WIDE_MIN_WIDTH ? BOTTOM_TABS_INSET : WIDE_BOTTOM_INSET,
-      cardBottom: (card ?? tile).getBoundingClientRect().bottom,
+      bottomInset: tabsInset + CARD_BOTTOM_GAP,
+      cardBottom: card.getBoundingClientRect().bottom,
       elementTop: tile.getBoundingClientRect().top,
       scrollY: window.scrollY,
       viewportHeight: window.innerHeight,
@@ -92,16 +97,22 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       <div ref={boardRef} className="@container relative">
         {units.map((unit, unitIndex) => {
           const lastIndex = unit.tiles.length - 1
-          const hasCardOnLast = unit.tiles[lastIndex]?.key === lumiTileKey
+          const cardTileIndex = unit.tiles.findIndex(tile => tile.key === lumiTileKey)
           return (
             <div key={unit.key} className="mt-10 first:mt-0">
               <PathUnitHeader completedTileCount={unit.completed_tile_count} unit={unit} />
               {/**
-                * マスの横に出したカードもトラックの下に少しはみ出すので、空きを足す。高さを style で決めているので padding ではなく margin で足す
+                * 高さを style で決めているので、カードの分の空きは padding ではなく margin で足す
                 */}
               <div
-                className={`relative select-none ${hasCardOnLast ? "mb-14 @max-[623px]/board-column:mb-(--next-card-space)" : ""}`}
-                style={{ "--next-card-space": `${NEXT_CARD_BELOW_SPACE + (cardFooter ? NEXT_CARD_FOOTER_SPACE : 0)}px`, "height": calculateTrackHeight(unit.tiles.length) } as CSSProperties}
+                className={`relative select-none ${cardTileIndex >= 0 ? TRACK_WITH_CARD_CLASS : ""}`}
+                style={{
+                  "--next-card-below-space": `${NEXT_CARD_BELOW_SPACE}px`,
+                  "--next-card-footer-height": cardFooter ? `${NEXT_CARD_FOOTER_SPACE}px` : "0px",
+                  "--next-card-side-space": `${NEXT_CARD_SIDE_SPACE}px`,
+                  "height": calculateTrackHeight(unit.tiles.length),
+                  "marginBottom": cardTileIndex >= 0 ? buildNextCardTrackMargin(lastIndex - cardTileIndex) : undefined,
+                } as CSSProperties}
               >
                 {boardWidth !== null && <PathConnectors boardWidth={boardWidth} tiles={unit.tiles} unitIndex={unitIndex} />}
                 {unit.tiles.map((tile, tileIndex) => (
