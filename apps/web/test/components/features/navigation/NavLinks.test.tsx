@@ -41,6 +41,15 @@ describe("NavLinks", () => {
       expect(findCurrentLinks()).toEqual([screen.getByRole("link", { name: "進捗" })])
     })
 
+    it("デザインの見本を出すときは、4 つの項目の後ろに足し、その下の URL で今いる印を付ける", () => {
+      pathname.current = "/design"
+      render(<NavLinks isDesignGalleryShown layout="side" />)
+
+      const links = within(screen.getByRole("list")).getAllByRole("link")
+      expect(links.map(link => link.textContent)).toEqual([...LABELS, "デザイン"])
+      expect(findCurrentLinks()).toEqual([screen.getByRole("link", { name: "デザイン" })])
+    })
+
     it("Tab で項目を上から順に移る", async () => {
       const user = userEvent.setup()
       render(<NavLinks layout="side" />)
