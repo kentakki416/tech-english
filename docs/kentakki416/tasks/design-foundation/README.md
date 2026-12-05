@@ -227,6 +227,7 @@ step のファイル名の番号は、ロードマップの `M1-N` の `N` に�
 | M1-7 | [step7-web-home-shell](./tasks/step7-web-home-shell.md) | 新しいホームの器 |
 | M1-8 | [step8-web-lumi-character](./tasks/step8-web-lumi-character.md) | キャラクターの部品 |
 | M1-9 | [step9-web-loading-skeletons](./tasks/step9-web-loading-skeletons.md) | 読み込み中の表示 |
+| M1-9d | [step9d-web-loading-wait](./tasks/step9d-web-loading-wait.md) | 読み込み中にルミと明かりの点を出す |
 | M1-10 | [step10-web-remove-memos](./tasks/step10-web-remove-memos.md) | テンプレートのメモの画面を web から外す |
 | M1-13 | [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md) | 3D のルミの書き出しの仕組み（`packages/character-3d`）。**閉じた**（O17・D67。#184 はマージしない。記録として残す） |
 | M1-14 | [step14-web-lumi-svg-parts](./tasks/step14-web-lumi-svg-parts.md) | ルミの SVG を部品に分け、動く版を作る（O17） |
@@ -608,6 +609,7 @@ sequenceDiagram
 | [step7-web-home-shell](./tasks/step7-web-home-shell.md)（M1-7） | `(home)/page.tsx`、今日のパネル・ボードの場所、状態の判定の純関数、`PassageListQuery` の `limit` |
 | [step8-web-lumi-character](./tasks/step8-web-lumi-character.md)（M1-8） | `public/characters/lumi/`、`Lumi.tsx`、空の状態 2 か所とホームのボードの場所、`kenttaki-bot.lottie` の削除 |
 | [step9-web-loading-skeletons](./tasks/step9-web-loading-skeletons.md)（M1-9） | `Skeleton.tsx`、8 つの `loading.tsx`、`DEV_API_DELAY_MS` |
+| [step9d-web-loading-wait](./tasks/step9d-web-loading-wait.md)（M1-9d） | ルミの `fly` のポーズ、`LoadingWait`・`LoadingWaitAnnouncer`・`LightDots`、8 つの `loading.tsx` に重ねる待ちの表示、単語帳の 1 回分の骨組み、送信中の `Button` の明かりの点、見本のページ `/mock/loading-wait` |
 | [step10-web-remove-memos](./tasks/step10-web-remove-memos.md)（M1-10） | `/memos` の画面・部品・API の呼び出し・Route Handler、`proxy.ts` の公開パス、`zustand` |
 | [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md)（M1-13。**閉じた**、O17） | `packages/character-3d`（3D のモデル・ポーズの値・ジャンプの 15 コマの表・SwiftShader で WebP に書き出すスクリプト・見本のページ）、`idle`・`jump`・`cheer` の静止画とジャンプのシートとコマの表を `apps/web/public/characters/lumi/` に書き出す |
 | [step14-web-lumi-svg-parts](./tasks/step14-web-lumi-svg-parts.md)（M1-14） | デザイナの 11 ポーズの静止画（部品に分けた SVG）、静止画から動く版を作る `apps/web/scripts/` のスクリプトと作り直し忘れのテスト、`lumi-poses.ts`（`LUMI_POSES`）、見本のページ `/mock/lumi` |
