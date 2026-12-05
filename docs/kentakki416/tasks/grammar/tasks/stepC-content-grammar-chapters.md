@@ -32,7 +32,7 @@ API・画面のコードは変えない。教材が出る画面は M3-3〜M3-6 �
 | PR | ファイル | 内容 |
 | --- | --- | --- |
 | M3-C0 | `packages/features/grammar-content/content/_book.yaml` | 第 1 部の 8 章を順に並べる（`level: basic`） |
-| M3-C0 | `packages/features/grammar-content/content/{sentence-core,noun-phrases,present-simple-specs,imperatives,modal-strength,prepositions,phrasal-verbs}/` | 下書きの 7 章を中身を変えずに写す（各 `_chapter.yaml`・`01〜04-*.md`・`test.yaml`。`status: draft` のまま） |
+| M3-C0 | `packages/features/grammar-content/content/{sentence-core,noun-phrases,present-simple-specs,imperatives,modal-strength,prepositions,phrasal-verbs}/` | 下書きの 7 章を写す（各 `_chapter.yaml`・`01〜04-*.md`・`test.yaml`。`status: draft` のまま）。4 択の正解の位置だけをばらす（D73。下の「正解の位置をばらす」） |
 | M3-C1〜C8 | `packages/features/grammar-content/content/{章}/**` | オーナーの確認で直した所、ヒント（`hint_ja`）、`status: published` |
 | M3-C1〜C8 | `docs/screenshots/grammar/{章}/` | G9 の画面のスクリーンショット（節・確認問題の正誤・章末テストの結果、1280px と 375px） |
 
@@ -86,7 +86,7 @@ sequenceDiagram
 
 ### 処理の流れ
 
-1. **M3-C0**：下書きの 7 章を `content/` に写し、`_book.yaml` を 8 章にする。中身は変えない。`check` と `test` が通ることだけを確かめてマージする（下書きは本番に出ないので、中身の確認は公開の PR で行う）
+1. **M3-C0**：下書きの 7 章を `content/` に写し、`_book.yaml` を 8 章にする。4 択の選択肢の並びを変えて正解の位置をばらす（D73）ほかは、中身を変えない。`check` と `test` が通ることだけを確かめてマージする（下書きは本番に出ないので、中身の確認は公開の PR で行う）
 2. 統括が、docs の下書きの章のディレクトリを片付ける（README の未決 16。正本は package）
 3. **M3-Cn**（n = 1〜8、パスの順）：Claude が章のブランチを切り、draft の PR を開く。最初のコミットで全部の確認問題に `hint_ja` を足す（章末テストには足さない）
 4. Claude が作者と別のモデルに章の全文（解説・例文・和訳・設問・解説）を見直してもらい、指摘と直す案を PR 本文の「別のモデルの見直し」の表に書く（直すかはオーナーが決める）
@@ -162,10 +162,19 @@ done
      title: 基礎編：文の骨組みとドキュメントの決まった形
 ```
 
-- 中身（節・章末テスト・`_chapter.yaml`）は 1 文字も変えない。下書きの後に docs の側で直したものがあれば、それも含めて kentakki416 の最新を写す
+- 中身（節・章末テスト・`_chapter.yaml`）は、下の「正解の位置をばらす」ほかは 1 文字も変えない。下書きの後に docs の側で直したものがあれば、それも含めて kentakki416 の最新を写す
 - `passive-voice/` は M3-1 で入れたものをそのまま使う（docs の側と違っていたら、docs の最新に合わせる差分を PR に入れ、本文に書く）
 - `test/fixtures/sample/` は変えない（step1。壊した教材のテストの土台）
 - 章の通し番号は `_book.yaml` の順で決まる（受動態は第 1 章から第 6 章になる）。番号はファイルに書いていないので、ファイルの直しは要らない
+
+#### 正解の位置をばらす（D73）
+
+下書きの 4 択は 114 問のうち 95 問（83%）の正解が 1 番目（`answer: 0`）で、4 番目は 0 問。web は選択肢を利用者と設問で決まる順に並べて出す（M3-5・M3-6）が、ログインしていない人の見本・教材を読む人・後の mobile のために、元のデータも偏らせない。
+
+- 8 章（`passive-voice` を含む）の全部の 4 択（確認問題と章末テスト）で、選択肢の並びを変え、`answer` をその正解の新しい位置にする。章ごとに 4 つの位置がほぼ均等（どの位置も 15〜35%）になるようにし、決まった順で回す（たとえば設問の順に 0・2・1・3 を繰り返し、元の正解をその位置へ移す）。乱数は使わない（もう一度流して同じ結果になるように）
+- 選択肢の文・解説（`explanation_ja`）・よくある間違い（`mistake_ja`）は変えない。解説と選択肢に「1 番目」「選択肢 A」のような位置を指す言葉が無いことはディレクタが確かめた（D73）。並べ替えた後に、位置を指す言葉が無いことを grep で確かめ直す
+- 並べ替えは小さなスクリプトで行い、PR にはスクリプトを入れず、並べ替えの前と後の正解の位置の分布（章ごと）を本文に載せる。M3-1b で `check` の要約に正解の位置の分布が出るようになったら、その出力で代える
+- 並べ替えた後に `check` が通る（正解が選択肢の中にある）
 
 PR 本文（品質ゲートのテンプレートの教材の版）：
 
@@ -184,7 +193,8 @@ M3-C0 文法の教材の下書きを取り込む
 | --- | --- | --- |
 | G1 教材の検証が通る | ✅ | `pnpm --filter @repo/grammar-content check` の出力（errors 0、要約：章 8・節 32・確認問題 135・章末テスト 74） |
 | G4 写していない | ✅（下書きの段階） | 例文・設問は Claude の自作。短い定型のメッセージ 5 か所（review-notes の上位 #5）は公開の PR でオーナーが判断する |
-| 中身を変えていない | ✅ | 下書きとの `diff -r` が `_book.yaml` 以外で空 |
+| 中身を変えていない（4 択の並びのほか） | ✅ | 下書きとの差分が `_book.yaml` と 4 択の `choices` の並び・`answer` だけ（選択肢の文の集合は同じ） |
+| 4 択の正解の位置がばらけている（D73） | ✅ | 章ごとの正解の位置の分布（並べ替えの前と後）。どの位置も 15〜35% |
 | 下書きは本番に出ない | ✅ | `GRAMMAR_SHOW_DRAFTS=false` の api で `/api/grammar` が空（M3-9 の後）。M3-9 の前なら api はまだ教材を読まない |
 
 ## 直さなかったこと

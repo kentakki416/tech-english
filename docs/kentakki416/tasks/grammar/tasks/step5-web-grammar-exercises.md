@@ -51,6 +51,7 @@ web だけの step。api（M3-2）の契約を使うだけで、api・DB は変�
 | `apps/web/src/features/grammar/exercise-flow.ts`（新規） | 純関数：出す順（1 回目 → 解き直し）、いまの状態と `n / N`、完了できない理由の文、答えを記録に足す |
 | `apps/web/src/features/grammar/exercise-text.ts`（新規） | 純関数：空所 `____` で文を分ける、インラインのコード、和文か、並べ替えの欄の操作 |
 | `apps/web/src/features/grammar/section-complete.ts`（新規） | 純関数：完了の区画のルミの反応と主要ボタン |
+| `apps/web/src/features/grammar/choice-order.ts`（新規） | 純関数：利用者と設問で決まる 4 択の表示の順（D73。M3-6 も使う） |
 | `apps/web/src/features/learning-reward/path-progress.ts`（新規） | 純関数：埋まったマスの文（`describeCompletedTiles`）、`BOARD_HREF`・`ResultLink`。M3-6 も使う（O16 で M2-7 から移した） |
 | `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規） | 「マスを 1 つ進めました」と、M2-7 の `StreakNote`（連続 N 日目）。M3-6 も使う |
 | `apps/web/src/features/grammar/grammar-toc.ts` | 変えない。M3-3 が作った `buildGrammarSectionStateMap`（節ごとの完了・途中・未着手）を目次の印に使う |
@@ -66,7 +67,7 @@ web だけの step。api（M3-2）の契約を使うだけで、api・DB は変�
 | `apps/web/src/components/features/grammar/ExerciseView.tsx`（新規） | 1 問のカードの中身。`ExercisePrompt` と形式ごとの部品を並べ、「答える」・送れなかったときの行・カードの `onKeyDown`（`1`〜`4`・`Enter`・`Backspace`・`Esc`）を持つ |
 | `apps/web/src/components/features/grammar/ExercisePrompt.tsx`（新規） | 問いの共通部分（出どころの札・場面の説明・問い・ヒント） |
 | `apps/web/src/components/features/grammar/GrammarExerciseUnavailable.tsx`（新規） | 進みを読み込めなかったときの区画（「読み込み直す」） |
-| `apps/web/src/components/features/grammar/ChoiceExercise.tsx`（新規） | 4 択 |
+| `apps/web/src/components/features/grammar/ChoiceExercise.tsx`（新規） | 4 択。選択肢を `orderChoices` の順に出し、答えは元の番号で送る（D73） |
 | `apps/web/src/components/features/grammar/ReorderExercise.tsx`（新規） | 並べ替え |
 | `apps/web/src/components/features/grammar/FillBlankExercise.tsx`（新規） | 穴埋め |
 | `apps/web/src/components/features/grammar/InlineCodeText.tsx`（新規） | 問いの文の `` `code` `` を等幅で出す |
@@ -1314,6 +1315,58 @@ export function GrammarExerciseArea({
 - 答えている間の押せる primary は「答える」（`ExerciseView` の中）だけで、「この節を完了する」は押せない見た目（C1）
 - 帯が出ている間は「この節を完了する」を押せない（最後の帯の「次へ」を押してから完了する。押し忘れて完了の区画で帯が消えるのを防ぐ）
 
+### `apps/web/src/features/grammar/choice-order.ts`（新規）
+
+下書きの 4 択は正解の多くが 1 番目にある（D73）。web が選択肢を並べ替えて出し、学ぶ人が位置で当てられないようにする。並びは表示のたびに変えず、利用者と設問で決まる（再読み込みでも解き直しでも同じ）。api の採点・記録は元の番号のまま。
+
+```ts
+const FNV_OFFSET = 2166136261
+
+const FNV_PRIME = 16777619
+
+const hashText = (text: string): number => {
+  let hash = FNV_OFFSET
+  for (const char of text) {
+    hash ^= char.codePointAt(0) ?? 0
+    hash = Math.imul(hash, FNV_PRIME) >>> 0
+  }
+  return hash
+}
+
+const advanceSeed = (seed: number): number => (Math.imul(seed, 1664525) + 1013904223) >>> 0
+
+/**
+ * 利用者と設問で決まる種で選択肢の順を混ぜ、表示の位置ごとの元の番号を返す。同じ利用者と設問ではいつも同じ順。
+ * 種の下位のビットは周期が短いので、位置は上位のビットから決める
+ */
+export const orderChoices = ({
+  choiceCount,
+  exerciseKey,
+  learnerId,
+}: {
+  choiceCount: number
+  exerciseKey: string
+  learnerId: number
+}): number[] => {
+  const order = Array.from({ length: choiceCount }, (_, index) => index)
+  let seed = hashText(`${learnerId}:${exerciseKey}`)
+  for (let position = order.length - 1; position > 0; position--) {
+    seed = advanceSeed(seed)
+    const swapWith = Math.floor((seed / 2 ** 32) * (position + 1))
+    ;[order[position], order[swapWith]] = [order[swapWith], order[position]]
+  }
+  return order
+}
+
+/**
+ * ログインしていない人の見本（M3-8）は利用者の id が無いので、この値を種にする
+ */
+export const GUEST_LEARNER_ID = 0
+```
+
+- `learnerId` は page.tsx が `getUser()` の `id` を `GrammarExerciseArea` → `ExerciseView` に渡す。`ExerciseView` が `orderChoices({ choiceCount: exercise.choices.length, exerciseKey: exercise.key, learnerId })` を求めて `ChoiceExercise` の `order` に渡す
+- 表示の番号（`ChoiceOption` の番号と `1`〜`4` のキー）は並べた後の位置。`selectByKey(position)` は `order[position]`（元の番号）を選ぶ
+
 ### `apps/web/src/components/features/grammar/ChoiceExercise.tsx`（新規）
 
 ```tsx
@@ -1353,10 +1406,15 @@ export function ChoiceExercise({
   exercise,
   feedback,
   onAnswerChange,
+  order,
 }: {
   exercise: ChoiceExerciseData
   feedback: ExerciseFeedback | null
   onAnswerChange: (answer: GrammarAnswer | null) => void
+  /**
+   * 表示の位置ごとの元の番号（orderChoices）
+   */
+  order: readonly number[]
 }) {
   const sound = useSoundEffects()
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
@@ -1385,16 +1443,16 @@ export function ChoiceExercise({
         </blockquote>
       )}
       <ul className="mt-5 space-y-2.5">
-        {exercise.choices.map((choice, choiceIndex) => (
+        {order.map((choiceIndex, position) => (
           <li key={choiceIndex}>
             <ChoiceOption
-              index={choiceIndex}
+              index={position}
               isUserChoice={feedback !== null && shownIndex === choiceIndex}
-              lang={isJapaneseText(choice) ? "ja" : "en"}
+              lang={isJapaneseText(exercise.choices[choiceIndex]) ? "ja" : "en"}
               state={resolveChoiceState({ choiceIndex, feedback, selectedIndex })}
               onSelect={feedback ? undefined : () => select(choiceIndex)}
             >
-              <InlineCodeText text={choice} />
+              <InlineCodeText text={exercise.choices[choiceIndex]} />
             </ChoiceOption>
           </li>
         ))}
@@ -1404,7 +1462,7 @@ export function ChoiceExercise({
 }
 ```
 
-`1`〜`4` のキーは `ExerciseView` のカードの `onKeyDown` が受け、`ChoiceExercise` に渡した `selectByKey`（`select` と同じ）を呼ぶ。`resolveChoiceState` は純関数なので `exercise-flow.ts` に移してテストしてもよい（テストを書くなら移す）。
+`1`〜`4` のキーは `ExerciseView` のカードの `onKeyDown` が受け、`ChoiceExercise` に渡した `selectByKey`（表示の位置を受け、`order[position]` の元の番号で `select` を呼ぶ）を呼ぶ。正誤・答えた印・空所に入れる語は元の番号で照らす（`resolveChoiceState`・`shownIndex` は元の番号のまま）。`resolveChoiceState` は純関数なので `exercise-flow.ts` に移してテストしてもよい（テストを書くなら移す）。
 
 ### `apps/web/src/components/features/grammar/ReorderExercise.tsx`（新規）
 
@@ -1858,6 +1916,45 @@ describe("buildExerciseQueue", () => {
 
 `resolveGrammarSectionReaction`（全問・半分ちょうど・半分未満・0 問）と `resolveSectionCompleteActions`（マスが埋まった → 主要が「ボードに戻る」で補助が次、埋まらない → 主要が次）。
 
+#### `apps/web/test/features/grammar/choice-order.test.ts`（新規）
+
+```ts
+import { orderChoices } from "@/features/grammar/choice-order"
+
+describe("orderChoices", () => {
+  describe("正常系", () => {
+    it("同じ利用者と設問ではいつも同じ順", () => {
+      const input = { choiceCount: 4, exerciseKey: "passive-voice.basics.q1", learnerId: 40 }
+      expect(orderChoices(input)).toEqual(orderChoices(input))
+    })
+
+    it("どの並びも 4 つの選択肢の並べ替え", () => {
+      for (let learnerId = 1; learnerId <= 50; learnerId++) {
+        expect([...orderChoices({ choiceCount: 4, exerciseKey: "passive-voice.basics.q1", learnerId })].sort()).toEqual([0, 1, 2, 3])
+      }
+    })
+
+    it("多くの設問で、元の 1 番目（下書きで正解が多い位置）の表示の位置が 4 つにほぼ均等に散る", () => {
+      const counts = [0, 0, 0, 0]
+      for (let question = 0; question < 400; question++) {
+        const order = orderChoices({ choiceCount: 4, exerciseKey: `chapter.section.q${question}`, learnerId: 40 })
+        counts[order.indexOf(0)] += 1
+      }
+      for (const count of counts) {
+        expect(count).toBeGreaterThan(60)
+        expect(count).toBeLessThan(140)
+      }
+    })
+  })
+
+  describe("異常系", () => {
+    it("選択肢が 1 つなら並べ替えない", () => {
+      expect(orderChoices({ choiceCount: 1, exerciseKey: "k", learnerId: 0 })).toEqual([0])
+    })
+  })
+})
+```
+
 #### `apps/web/test/features/learning-reward/path-progress.test.ts`（新規）
 
 ```ts
@@ -1945,6 +2042,7 @@ pnpm lint:fix
 | 境界（409） | alice、`practice` を全部答えた状態 | 完了を押す前に、dev の DB で `practice` の答えの行を 1 つ消す（下の SQL）→「この節を完了する」 | 「答えた記録が変わりました。ページを読み込み直してください」と「読み込み直す」。読み込み直すと未回答が 1 つ |
 | エラー（送れない） | alice | 答える前に api を止め、答える → api を起動して「もう一度送る」 | 「送れませんでした」と「もう一度送る」。送り直すと帯が出る。DB の `grammar_activities` の答えの行は 1 つだけ（同じ `client_activity_id`） |
 | エラー（読み込めない） | alice | api を止めて節を開く | 本文は出る（キャッシュ）。確認問題の区画は「確認問題を読み込めませんでした」と「読み込み直す」 |
+| 4 択の並び（D73） | alice と bob | 同じ節を alice と bob で開き、4 択の選択肢の順を比べる。alice で再読み込みし、間違えて解き直しに進む | 2 人で順が違う（設問によっては同じこともある）。alice の順は再読み込みでも解き直しでも変わらない。`1`〜`4` で表示どおりの選択肢が選ばれ、送った答えの `choice_index` は元の番号（開発ツールの通信で確かめる）。正誤の印が正しい選択肢に付く |
 | キーボードだけ | alice | マウスを使わずに 3 形式の節を最後まで（`Tab`・`1`〜`4`・`Enter`・`Backspace`） | 完了の区画まで行ける。フォーカスの輪が常に見える。帯が出るとフォーカスが「次の問題へ」、次の問題で問いに移る |
 | 効果音 | alice | カードの効果音のボタンでオフにして答える | 選ぶ・置く・正誤の音が鳴らない。単語帳・解答の設定も同じくオフ |
 | マスが埋まる（M3-7b の後） | alice、現在地が `passive-voice.basics` のマス | 6-1 を完了 | 「マスを 1 つ進めました」、主要ボタン「ボードに戻る」、補助「次の節へ」 |
@@ -2004,6 +2102,7 @@ WHERE id = (
 | ★ 目次に完了と途中の印（C-2「解説」の ★。M3-4 から移した完了条件） | D3・スクリーンショット |
 | ★ 完了の区画に XP・ルミ・マス・連続日数と主要ボタン 1 つ。答えている間はルミ・XP の数を出さない（B8・C1） | D3・スクリーンショット |
 | ★ マスの進みの文（1 つ・2 つ以上・ユニットの完了・無し）の純関数にテストがある（E6。O16 で M2-7 から移した `describeCompletedTiles`） | `path-progress.test.ts` |
+| ★ 4 択の選択肢を利用者と設問で決まる順に並べて出し、再読み込みと解き直しで順が変わらない。答えは元の番号で送り、正誤の印が正しい選択肢に付く。正解の表示の位置が散る（D73。利用者の視点の H2） | `choice-order.test.ts`、D3 の「4 択の並び」、スクリーンショット |
 | ★ 送り直しで記録が 2 つにならない（同じ `client_activity_id`） | D3 の「送れない」と DB の行の数 |
 | ★ `ChoiceOption` が design-system の 4 状態と D20 の記号を持つ（D23 (1) の部品） | `ChoiceOption.test.tsx`・スクリーンショット |
 | ★ 節のページの Lighthouse が main より下がっていない（C11） | PR に main と PR の値 |

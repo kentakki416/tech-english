@@ -65,7 +65,8 @@ web だけの step。api（M3-10）の契約を使うだけ。ログインして
 | `apps/web/src/components/features/grammar/GrammarTestResultList.tsx`・`GrammarTestResultItem.tsx`（新規） | 問題ごとの結果の一覧と 1 問。結果と、始める前の「前回の結果を見る」の両方で使う |
 | `apps/web/src/components/features/grammar/ExerciseResultDetails.tsx`（新規） | 正誤・正しい答え・解説・よくある間違い。M3-5 の `ExerciseFeedback` から切り出し、帯と結果の一覧で共有する |
 | `apps/web/src/components/features/grammar/ExerciseFeedback.tsx` | 中身を `ExerciseResultDetails` に置き換える（見た目は変えない） |
-| `apps/web/src/components/features/grammar/ChoiceExercise.tsx`・`ReorderExercise.tsx`・`FillBlankExercise.tsx` | `initialAnswer`（前の問題に戻ったときに選んだ答えを出す）を足す |
+| `apps/web/src/components/features/grammar/ChoiceExercise.tsx`・`ReorderExercise.tsx`・`FillBlankExercise.tsx` | `initialAnswer`（前の問題に戻ったときに選んだ答えを出す）を足す。章末テストの 4 択も M3-5 の `orderChoices`（`features/grammar/choice-order.ts`）で利用者と設問で決まる順に並べ、答えは元の番号で送る（D73） |
+| `GrammarTestResultItem.tsx` の 4 択の行 | 結果の選択肢も、答えたときと同じ `orderChoices` の順で出す（答えたときと結果で並びが変わると、どれを選んだか追えない） |
 | `apps/web/test/**` | 下の [テスト](#テスト) |
 | `docs/screenshots/web-grammar-chapter-test/` | after（新規の画面） |
 
@@ -1099,6 +1100,7 @@ WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local')
 
 | 完了条件 | 確かめ方 |
 | --- | --- |
+| 4 択の選択肢を利用者と設問で決まる順に出し、受け直しと結果でも同じ順。答えは元の番号で送り、結果の ✓ / ✕ が正しい選択肢に付く（D73） | D3 と、開発ツールの通信の `choice_index` |
 | 章の全節から出題される（ロードマップ） | 出題は api の章末テストの問題（教材の `test.yaml`。章の全節の内容から 8〜10 問）。D3 の「初めて受ける」で 9 問すべてを出す |
 | 結果が章のトップと進捗に出る（ロードマップ） | D3 の「結果が章のトップと一覧に出る」と「学習記録」（4 機能の到達度は M6-4） |
 | ★ 全問に答えるまで採点できず、採点したら完了（README の未決 6） | `test-flow.test.ts`・D3 の「未回答がある」 |
