@@ -147,7 +147,7 @@ C を推す。A は Duolingo に見た目が近いが、ふだんの 0.3 秒の�
 
 - 部品は `components/ui/LoadingWait.tsx`（骨組みの部品 `Skeleton.tsx` の隣）。`variant`（`lumi`・`lights`）と `placement`（ルミの場所に置く・本文に札で重ねる）を受ける。出す・替える時刻は CSS の `animation-delay`（1 秒・5 秒・10 秒）で決め、JS の timer を使わない。初めて開いたとき（JS の前）でも動き、サーバーで描いた HTML と変わらないので hydration のずれも起きない
 - 読み上げの文の入れ替えだけは小さな Client Component（`setTimeout`）で行う。「もう一度読み込む」は `<a href="">`（今の URL を開き直す）にすれば JS の前でも動く（画面を移るとき、URL は押した直後に行き先に替わっていることを確かめた）
-- ルミの絵は `apps/web/public/characters/lumi/lumi-fly.svg`（動く）と `lumi-fly-still.svg`（静止画）。2D のルミの部品の決まり（M1-14 の置き換え。character.md）で作る。gzip 後 2.2KB ほどで、1 秒まで不透明度 0 なので LCP の候補にならない
+- ルミの絵は `apps/web/public/characters/lumi/lumi-fly-motion.svg`（動く）と `lumi-fly.svg`（静止画）。2D のルミの部品の決まり（M1-14 の置き換え。character.md）で作る。gzip 後 2.2KB ほどで、1 秒まで不透明度 0 なので LCP の候補にならない
 - 各 `loading.tsx` に 1 行足すだけで、骨組みの形は変えない（A の画面だけ、ルミの場所の丸の骨組みに消える class を足す）
 - 送信中のボタンの点は `SubmitButton`・`Button` の送信中（`isBusy`）の文字の左に置く部品（試作の `PendingDots`）。送信中になった時に置かれ、CSS の `animation-delay` で 1 秒後に出るので、押した時から数える
 - 単語帳の 1 回分（`app/vocabulary/session/`）に骨組みを足す。ナビの外の画面なので、上のバー（「‹ 単語帳」・枚数・効果音）と紙のカードとボタンの形
