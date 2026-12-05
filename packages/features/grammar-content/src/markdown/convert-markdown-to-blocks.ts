@@ -1,4 +1,4 @@
-import type { List, PhrasingContent, RootContent, Table } from "mdast"
+import type { List, Nodes, PhrasingContent, Root, RootContent, Table } from "mdast"
 import type { ContainerDirective, LeafDirective } from "mdast-util-directive"
 import remarkDirective from "remark-directive"
 import remarkGfm from "remark-gfm"
@@ -23,9 +23,12 @@ type ConvertContext = {
   where: string
 }
 
-const reportUnsupported = (context: ConvertContext, node: { position?: { start: { line: number } } }, label: string): void => {
-  context.issues.push(createContentError("unsupported_syntax", `${context.where}:本文${node.position?.start.line ?? "?"}行`, `使えない記法: ${label}`))
+const reportUnsupportedLine = (context: ConvertContext, lineNumber: number | "?", label: string): void => {
+  context.issues.push(createContentError("unsupported_syntax", `${context.where}:本文${lineNumber}行`, `使えない記法: ${label}`))
 }
+
+const reportUnsupported = (context: ConvertContext, node: { position?: { start: { line: number } } }, label: string): void =>
+  reportUnsupportedLine(context, node.position?.start.line ?? "?", label)
 
 const mergeRuns = (runs: GrammarCatalogRun[]): GrammarCatalogRun[] =>
   runs.reduce<GrammarCatalogRun[]>((merged, run) => {
@@ -152,8 +155,13 @@ const convertNode = (node: RootContent, context: ConvertContext): GrammarCatalog
       reportUnsupported(context, node, "見出しは ## と ### だけ")
       return []
     }
+    const text = convertRunsToText(convertPhrasing(node.children, context))
+    if (text === "" || text.trimStart() !== text) {
+      reportUnsupported(context, node, "文字が無いか、空白で始まる見出し")
+      return []
+    }
     context.headingCount += 1
-    return [{ anchor: `heading-${context.headingCount}`, level: node.depth, text: convertRunsToText(convertPhrasing(node.children, context)), type: "heading" }]
+    return [{ anchor: `heading-${context.headingCount}`, level: node.depth, text, type: "heading" }]
   }
   case "paragraph":
     return [{ runs: convertPhrasing(node.children, context), type: "paragraph" }]
@@ -174,6 +182,38 @@ const convertNode = (node: RootContent, context: ConvertContext): GrammarCatalog
     reportUnsupported(context, node, node.type)
     return []
   }
+}
+
+const listLineNumbers = (start: number, end: number): number[] => Array.from({ length: end - start + 1 }, (_, index) => start + index)
+
+const listHeadingDirectiveCodeLineNumbers = (node: Nodes): number[] => {
+  const children: Nodes[] = "children" in node ? node.children : []
+  const childLineNumbers = children.flatMap(listHeadingDirectiveCodeLineNumbers)
+  if (!node.position) return childLineNumbers
+  if (node.type === "code") return [...listLineNumbers(node.position.start.line, node.position.end.line), ...childLineNumbers]
+  if (node.type === "heading" || node.type === "leafDirective" || node.type === "containerDirective") {
+    return [node.position.start.line, ...childLineNumbers]
+  }
+  return childLineNumbers
+}
+
+/**
+ * remark は `##形`・`##　形`（全角の空白）・`:::note {tone="tip"}`（`{` の前に空白）を見出しやディレクティブと読まずに段落の文字にするので、木を見ても見つからない。
+ * そのため、remark が見出し・ディレクティブ・コードと読まなかった行のうち、`#` か `:` で始まるものを書き損じとして止める。
+ * 正しい形の見出しとディレクティブはかならず木に入るので、ここに来る正しい行は note を閉じる `:::` だけ
+ */
+const reportMalformedLines = (body: string, root: Root, context: ConvertContext): void => {
+  const headingDirectiveCodeLineNumbers = new Set(listHeadingDirectiveCodeLineNumbers(root))
+  body.split("\n").forEach((line, index) => {
+    const lineNumber = index + 1
+    const trimmed = line.trim()
+    if (headingDirectiveCodeLineNumbers.has(lineNumber) || trimmed === ":::") return
+    if (trimmed.startsWith("#")) {
+      reportUnsupportedLine(context, lineNumber, "見出しと読めない # で始まる行（## か ### の後に半角の空白を入れる）")
+    } else if (trimmed.startsWith(":")) {
+      reportUnsupportedLine(context, lineNumber, "ディレクティブと読めない : で始まる行（::example{#id} のように空白を入れずに書く）")
+    }
+  })
 }
 
 export const convertMarkdownToBlocks = ({
@@ -198,6 +238,7 @@ export const convertMarkdownToBlocks = ({
   }
   const root = unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(body)
   const blocks = root.children.flatMap((node) => convertNode(node, context))
+  reportMalformedLines(body, root, context)
   const unusedIssues = [
     ...[...examples.keys()]
       .filter((id) => !context.usedExampleIds.has(id))

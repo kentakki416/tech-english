@@ -125,6 +125,10 @@ describe("convertMarkdownToBlocks", () => {
         },
       ])
     })
+
+    it("コードブロックの中の # と : で始まる行と、note を閉じる ::: はエラーにしない", () => {
+      expect(convertBody("```sh\n# install\n:q\n```\n\n:::note{tone=\"tip\"}\n段落\n:::").issues).toEqual([])
+    })
   })
 
   describe("異常系", () => {
@@ -157,6 +161,30 @@ describe("convertMarkdownToBlocks", () => {
       const { issues } = convertBody(body, { examples: [EXAMPLE], figures: [FIGURE] })
 
       expect(issues.map((issue) => issue.code)).toContain("unsupported_syntax")
+    })
+
+    it.each([
+      ["# の後に空白の無い見出し", "##形"],
+      ["# の後に全角の空白がある見出し", "##　形"],
+      ["段落の 2 行目の、# の後に空白の無い見出し", "段落\n##形"],
+      ["{ の前に空白のある :::note", ":::note {tone=\"tip\"}\n段落\n:::"],
+      ["{ の前に空白のある ::example", "::example {#handler-called}"],
+      [": で始まる行", ": 説明"],
+    ])("remark が見出しやディレクティブと読まない %s は使えない記法のエラーになる", (_label, body) => {
+      expect(findErrorCodes(body)).toEqual(["unsupported_syntax"])
+    })
+
+    it.each([
+      ["文字の無い見出し", "##"],
+      ["全角の空白で始まる見出し", "## 　形"],
+    ])("%s は使えない記法のエラーになる", (_label, body) => {
+      expect(findErrorCodes(body)).toEqual(["unsupported_syntax"])
+    })
+
+    it("書き損じの行のエラーの場所に本文の行を付ける", () => {
+      expect(convertBody("段落\n\n##形").issues).toEqual([
+        expect.objectContaining({ code: "unsupported_syntax", where: "passive-voice/01-basics.md:本文3行" }),
+      ])
     })
 
     it("使えない記法のエラーの場所に本文の行を付ける", () => {
