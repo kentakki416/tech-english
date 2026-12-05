@@ -59,7 +59,7 @@ M3-7a で、`GET /api/path` は教材のカタログから文法の章のユニ�
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
 | M3-7a（step7a） | `listLearningPathUnits`・`resolveLearningPathProgress({ completions, units })`、マスの `sectionKey`・`chapterKey` | 前提 |
-| M3-2（step2） | `grammar_activities`・`grammar_section_progress` テーブル、`learning_path_completions` テーブルの `grammar_activity_id` カラムと一意の索引、`GrammarProgressRepository`（`findActivityByClientId`・`findProgressList`）、`LearningPathCompletion.grammarActivityId`、`LearningActivity` の `grammar_section_completion`、`findGrammarActivityFacts`（`activityId`・`createdAt`）、`completeGrammarSection` | 前提。**`insertActivity` が `created_at` カラムにアプリの now（`deps.now`）を入れること**（埋めたマスの `completed_at` と同じ時刻で引くため。M3-2 の設計書で決める） |
+| M3-2（step2） | `grammar_activities`・`grammar_section_progress` テーブル、`learning_path_completions` テーブルの `grammar_activity_id` カラムと一意の索引、`GrammarProgressRepository`（`findProgressList`）、`LearningPathCompletion.grammarActivityId`、`LearningActivity` の `grammar_section_completion`、`findGrammarActivityFacts`（`activityId`・`createdAt`）、`completeGrammarSection` | 前提。**`insertActivity` が `created_at` カラムにアプリの now（`deps.now`）を入れること**（埋めたマスの `completed_at` と同じ時刻で引くため。M3-2 の設計書で決める） |
 | M3-10（step10） | `LearningActivity` の `grammar_test_submission`、章末テストの活動（`kind = 'test'`・`section_key` が `{章のキー}.test`）、`grammar_section_progress` テーブルの `{章のキー}.test` の行、採点のサービスと Controller | 前提 |
 | M2-2r（learning-path の step2r） | `getLearningActivityRewards`（`path.completedTiles` は空）、`findUnitCompletedByTile`。`recordLearningActivity` は呼び出しごと消えている（D79 (1)） | 前提。文法の活動のときだけ、パスの処理と報酬のマスを足す |
 | M2-9（救済） | 読解・単語帳・文法の 3 つのトランザクションに共通の救済の処理（D79 (3)） | 関係しない。節の完了・章末テストの採点のトランザクションで、`recordGrammarPathActivity` と救済の処理を並べて呼ぶ（どちらが先に入ってもよい） |
@@ -164,7 +164,7 @@ sequenceDiagram
     S->>A: recordGrammarPathActivity（tx の中）
     A->>A: listLearningPathUnits（カタログ）
     A->>P: findCompletions（tx）
-    A->>G: findProgressList（tx。先に終えた節・章末テスト）・findActivityByClientId（tx）
+    A->>G: findProgressList（tx。先に終えた節・章末テスト）
     loop 現在地が活動のマスか、先に終えたマスのあいだ（マスの数まで）
         A->>D: resolvePathProgress（現在地）
         A->>D: shouldCompleteTile / shouldAutoCompleteGrammarTile
@@ -181,8 +181,8 @@ sequenceDiagram
 
 ### 処理の流れ
 
-1. 節の完了（`completeGrammarSection`）と章末テストの採点は、M3-2・M3-10 のまま活動を保存し、同じトランザクションの中で `recordGrammarPathActivity(activity, repo, deps)` を呼ぶ（`recordLearningActivity` は M2-2r で消えているので、M3-2・M3-10 は呼んでいない）
-2. `recordGrammarPathActivity` は、ユニット（`listLearningPathUnits`）・埋まったマス（`findCompletions`、tx）・先に終えた節と章末テストのキー（`findProgressList` の `completed_at` が NULL でない行、tx）・活動の行（`findActivityByClientId`、tx）を読む
+1. 節の完了（`completeGrammarSection`）と章末テストの採点は、M3-2・M3-10 のまま活動を保存し、同じトランザクションの中で、保存した活動の行（`insertActivity` の戻り値）を渡して `recordGrammarPathActivity(activity, repo, deps)` を呼ぶ（`recordLearningActivity` は M2-2r で消えているので、M3-2・M3-10 は呼んでいない）
+2. `recordGrammarPathActivity` は、ユニット（`listLearningPathUnits`）・埋まったマス（`findCompletions`、tx）・先に終えた節と章末テストのキー（`findProgressList` の `completed_at` が NULL でない行、tx）を読む（活動の行は引数で受け取るので読み直さない）
 3. 活動の行から、パスの事実を作る（`complete` → `{ kind: "grammar_section_completion", sectionKey }`、`test` → `{ chapterKey, kind: "grammar_test_submission" }`。章のキーは `{章のキー}.test` を `splitGrammarSectionKey` で分ける）
 4. 現在地を求め、`shouldCompleteTile` で活動の節・章のマスなら、`grammar_activity_id` に活動の ID を入れて埋める。違えば `shouldAutoCompleteGrammarTile` で先に終えていたマスなら、`grammar_activity_id` を NULL にして埋める。どちらでもなければ止める
 5. 4 を、現在地が無くなるか、マスの数に達するまで繰り返す。埋めたマスはどれも `completed_at` = `deps.now`。`insertCompletions` が行を返さなければ（同じマスを別の活動が同時に埋めた）止める
@@ -307,18 +307,17 @@ const convertGrammarActivityToPathFacts = (activity: GrammarActivity): PathActiv
  * 埋めたマスを埋めた順に返す
  */
 export const recordGrammarPathActivity = async (
-  activity: GrammarPathActivity,
+  activity: GrammarActivity,
   repo: GrammarPathRecordRepo,
   deps: GrammarPathRecordDeps,
 ): Promise<LearningPathCompletion[]> => {
-  const [units, completions, progressList, recorded] = await Promise.all([
+  const facts = convertGrammarActivityToPathFacts(activity)
+  if (!facts) return []
+  const [units, completions, progressList] = await Promise.all([
     listLearningPathUnits(repo.grammarContentRepository),
     repo.learningPathRepository.findCompletions(deps.userId, { tx: deps.tx }),
     repo.grammarProgressRepository.findProgressList(deps.userId, { tx: deps.tx }),
-    repo.grammarProgressRepository.findActivityByClientId(deps.userId, activity.clientActivityId, deps.tx),
   ])
-  const facts = recorded ? convertGrammarActivityToPathFacts(recorded) : null
-  if (!recorded || !facts) return []
 
   const completedGrammarKeys = new Set(progressList.filter((row) => row.completedAt !== null).map((row) => row.sectionKey))
   const tileCount = units.reduce((sum, unit) => sum + unit.tiles.length, 0)
@@ -329,7 +328,7 @@ export const recordGrammarPathActivity = async (
     const isActivityTile = shouldCompleteTile({ activity: facts, tile })
     if (!isActivityTile && !shouldAutoCompleteGrammarTile({ completedGrammarKeys, tile })) break
     const [completed] = await repo.learningPathRepository.insertCompletions(
-      [{ completedAt: deps.now, grammarActivityId: isActivityTile ? recorded.id : null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId }],
+      [{ completedAt: deps.now, grammarActivityId: isActivityTile ? activity.id : null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId }],
       deps.tx,
     )
     /**
@@ -404,14 +403,10 @@ export const getGrammarPathActivityRewards = async (
 `completeGrammarSection` のトランザクションの最後（`markCompleted` の後）に次を足す（M3-10 の採点も同じ形で `kind: "grammar_test_submission"`）。
 
 ```ts
-    await recordGrammarPathActivity(
-      { clientActivityId: input.clientActivityId, kind: "grammar_section_completion" },
-      repo,
-      { now: deps.now, tx, userId },
-    )
+    await recordGrammarPathActivity(activity, repo, { now: deps.now, tx, userId })
 ```
 
-`GrammarProgressRepo`（M3-2 の repo の型）に `learningPathRepository: LearningPathRepository` を足す（`grammarContentRepository`・`grammarProgressRepository` はもうある）。`answerGrammarExercise` は `recordGrammarPathActivity` を呼ばない（マスを埋めない）。
+`activity` は `insertActivity` の戻り値（章末テストの採点は `convertActivityToTestSubmission` に渡す前の行）。`completeGrammarSection` の repo の型を `GrammarSectionCompleteRepo = GrammarProgressRepo & { learningPathRepository: LearningPathRepository }` にし、`GrammarTestSubmitRepo` に `learningPathRepository` を足す。`GrammarProgressRepo` そのものには足さない（`answerGrammarExercise` も同じ型を受けるので、足すと `answer.ts` に `LearningPathRepository` が要る）。`answerGrammarExercise` は `recordGrammarPathActivity` を呼ばない（マスを埋めない）。
 
 ### Controller と `apps/api/src/index.ts`
 
@@ -437,7 +432,7 @@ api のテストは `TEST_DB_NAME=tech-english_l_test TEST_REDIS_DB=9 pnpm --fil
 
 #### `apps/api/test/service/learning-activity-service/recordGrammarPathActivity.test.ts`（新規）
 
-Repository は mock。カタログは `buildGrammarCatalogFixture()` の `alpha`（節 `alpha.one`・`alpha.two`・章末テスト `alpha.test`）を `getCatalog` で返す。`findActivityByClientId` は活動の行（`{ id: 900, kind: "complete", sectionKey }` など）。
+Repository は mock。カタログは `buildGrammarCatalogFixture()` の `alpha`（節 `alpha.one`・`alpha.two`・章末テスト `alpha.test`）を `getCatalog` で返す。活動の行（`{ id: 900, kind: "complete", sectionKey }` など）を引数で渡す。
 
 ```ts
 describe("recordGrammarPathActivity", () => {
@@ -445,7 +440,7 @@ describe("recordGrammarPathActivity", () => {
     it("現在地の節を完了したら、活動の ID でそのマスを埋める", async () => {
       const repo = setup({ activity: { id: 900, kind: "complete", sectionKey: "alpha.one" }, completedKeys: ["alpha.one"] })
 
-      const completedTiles = await recordGrammarPathActivity(SECTION_COMPLETION, repo, DEPS)
+      const completedTiles = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
 
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledTimes(1)
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledWith(
@@ -460,7 +455,7 @@ describe("recordGrammarPathActivity", () => {
     it("未到達の節を完了しても埋めない", async () => {
       const repo = setup({ activity: { id: 901, kind: "complete", sectionKey: "alpha.two" }, completedKeys: ["alpha.two"] })
 
-      const completedTiles = await recordGrammarPathActivity(SECTION_COMPLETION, repo, DEPS)
+      const completedTiles = await recordGrammarPathActivity(buildCompleteActivity(901, "alpha.two"), repo, DEPS)
 
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
       expect(completedTiles).toEqual([])
@@ -478,7 +473,7 @@ describe("recordGrammarPathActivity", () => {
 | 正常系 | 節が全部埋まり、現在地の章末テストを採点（`kind: "test"`・`sectionKey: "alpha.test"`） | `alpha.test` を活動の ID で埋める |
 | 正常系 | 全部の節と章末テストを先に終えていて、`alpha.one` を完了 | 3 マス全部。`insertCompletions` はマスの数（3 回）まで |
 | 異常系 | `insertCompletions` が空（同じマスを別の活動が同時に埋めた） | そこで止め、続けて埋めない |
-| 異常系 | 活動の行が見つからない・`kind: "answer"` | 何も埋めない |
+| 異常系 | `kind: "answer"`（確認問題の答え） | 何も読まず、埋めない |
 | 異常系 | カタログの章が見えない（`getCatalog` が空） | 何も埋めない |
 | 異常系 | `insertCompletions` が throw | 例外が伝わる（トランザクションを巻き戻す） |
 
@@ -493,6 +488,12 @@ describe("recordGrammarPathActivity", () => {
 | 異常系 | ほかの活動で埋めたマス・ほかの時刻に続けて埋めたマス | 返さない |
 | 異常系 | 今のユニットに無いキーのマス | 返さない（ユニットの完了も付けない） |
 | 異常系 | `getLearningActivityRewards` が 401・404 | そのまま返す（マスを読まない） |
+
+#### `apps/api/test/repository/learning-path-repository.test.ts`（足す）
+
+| 分類 | ケース |
+| --- | --- |
+| 異常系 | 同じ `grammar_activity_id` の 2 行目は別のマスでも入れず空を返す。`grammar_activity_id` が NULL の行は何行でも入る |
 
 #### `apps/api/test/controller/grammar-progress/complete.test.ts`（足す。M3-2 のファイル）
 
@@ -520,7 +521,8 @@ describe("recordGrammarPathActivity", () => {
 | 現在地のときだけ埋める | `recordGrammarPathActivity` の判定を「現在地より後でも、活動の節のマスを探して埋める」にする | `recordGrammarPathActivity.test.ts` の「未到達の節を完了しても埋めない」、`complete.test.ts` の未到達 |
 | 先に終えたマスを続けて埋める | `shouldAutoCompleteGrammarTile` を常に false にする | 「棚で `alpha.two` を先に…」「現在地の `alpha.one` を先に…」と controller の 2 マス |
 | 活動の前にも続けて埋める | ループを「活動のマスを埋めた後だけ続ける」にする | 「現在地の `alpha.one` を先に終えていて…」 |
-| 同じ完了で 2 回埋めない（E4） | `insertCompletions` の `onConflictDoNothing()` を外す | `complete.test.ts` の 2 回送る（2 回目で 500 になり落ちる） |
+| 同じ完了で 2 回埋めない（E4） | 再送の分岐（`existing`）でも `recordGrammarPathActivity` を呼ぶ | `completeGrammarSection.test.ts` の再送（`insertCompletions` を呼ばない）。再送は `recordGrammarPathActivity` に届かないので、`complete.test.ts` の 2 回送るは現在地が進んでいて落ちない |
+| 一意の索引にぶつかった行は入れない | `insertCompletions` の `onConflictDoNothing()` を外す | `test/repository/learning-path-repository.test.ts` の同じマス・同じ `grammar_activity_id` |
 | ユニットの完了の XP | `getGrammarPathActivityRewards` の `unitCompletionXps` を空にする | 報酬のテストと章末テストの Controller のテストの `unit_completed` |
 | 確認問題の答えでは埋めない | `answerGrammarExercise` の呼び出しを `recordGrammarPathActivity` にし、答えを事実にする | `complete.test.ts` の「答えるだけ」 |
 
