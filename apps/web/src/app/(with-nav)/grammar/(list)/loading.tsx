@@ -1,3 +1,4 @@
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
@@ -41,8 +42,9 @@ function GrammarChapterCardSkeleton() {
 
 export default function GrammarChaptersLoading() {
   return (
-    <main className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10">
+    <main className="relative mx-auto max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
+      <LoadingWait placement="card" position="upper" variant="lumi" />
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="text-[28px] leading-[1.3] font-bold text-fg">文法</h1>
         <Skeleton className="h-3.5 w-24" />
