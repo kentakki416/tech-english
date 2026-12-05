@@ -2,7 +2,7 @@
 
 このディレクトリは、文法の解説書の第 1 部（基礎編・8 章）の **下書き** です。Claude が書き、オーナーが確かめてから載せます（[decisions.md](../../decisions.md) の O2）。すべての節と章末テストは `status: draft` で、まだどこにも公開していません。
 
-- ファイルの形は [文法の教材の技術設計の案](../../engineering/grammar-content-design.md) の「ファイルの形」と「見本の 1 節」に合わせました。章のディレクトリごと `packages/grammar-content/content/` に移せる置き方です
+- ファイルの形は [文法の教材の技術設計の案](../../engineering/grammar-content-design.md) の「ファイルの形」と「見本の 1 節」に合わせました。章のディレクトリごと `packages/features/grammar-content/content/` に移せる置き方です
 - 解説・例文・設問はすべて自作です。市販の教材や、実在のドキュメント・エラーメッセージの文は写していません
 - 第 6 章の最初の節（`passive-voice/01-basics.md`）は、設計書の見本の 1 節を土台に手を入れたものです
 - 第 2〜7 章は並行して書き、全章を同じ書き手（Claude）が読み直して、言い方と形をそろえました

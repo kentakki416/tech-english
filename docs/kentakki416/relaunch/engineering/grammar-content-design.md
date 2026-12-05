@@ -27,7 +27,7 @@
 
 | 項目 | 推奨 |
 | --- | --- |
-| 中身の正本 | **リポジトリの Markdown（YAML の frontmatter 付き）**。新しい package `packages/grammar-content`（`@repo/grammar-content`）に置き、build で型付きの JSON にする。MDX は使わない |
+| 中身の正本 | **リポジトリの Markdown（YAML の frontmatter 付き）**。新しい package `packages/features/grammar-content`（`@repo/grammar-content`）に置き、build で型付きの JSON にする。MDX は使わない |
 | 配信 | api が package を読んで配信する（DB には入れない）。web は API から受け取って描く（web は `@repo/api-schema` 以外の package を import できないため） |
 | 構造 | 部 → 章 → 節。節の末尾に確認問題、章の最後に章末テスト |
 | 設問 | 4 択・並べ替え・穴埋め（入力）の 3 つで始め、誤りの箇所を選ぶ形（PR のレビュー風）を後で足す。採点は api（正解をブラウザに先に渡さない） |
@@ -101,12 +101,12 @@ flowchart LR
 
 | パス | 中身 |
 | --- | --- |
-| `packages/grammar-content/content/_book.yaml` | 部と章の順 |
-| `packages/grammar-content/content/{章}/_chapter.yaml` | 章のタイトル・説明・`required_plan`・節の順 |
-| `packages/grammar-content/content/{章}/{番号}-{節}.md` | 節の本文と frontmatter |
-| `packages/grammar-content/content/{章}/test.yaml` | 章末テスト |
-| `packages/grammar-content/src/` | Zod のスキーマ、Markdown → ブロックの変換、build の入口 |
-| `packages/grammar-content/test/` | すべての中身の検査（vitest） |
+| `packages/features/grammar-content/content/_book.yaml` | 部と章の順 |
+| `packages/features/grammar-content/content/{章}/_chapter.yaml` | 章のタイトル・説明・`required_plan`・節の順 |
+| `packages/features/grammar-content/content/{章}/{番号}-{節}.md` | 節の本文と frontmatter |
+| `packages/features/grammar-content/content/{章}/test.yaml` | 章末テスト |
+| `packages/features/grammar-content/src/` | Zod のスキーマ、Markdown → ブロックの変換、build の入口 |
+| `packages/features/grammar-content/test/` | すべての中身の検査（vitest） |
 | `apps/web/public/grammar/illustrations/` | 挿絵のファイル |
 
 本文の記法は次だけにする（AI が書いても検査で落とせる範囲に絞る）。
@@ -351,7 +351,7 @@ flowchart LR
 
 ## 見本の 1 節
 
-第 6 章「受動態」の最初の節。下は **ファイルそのもの**（`packages/grammar-content/content/passive-voice/01-basics.md` の想定）。例文・設問はすべて筆者の自作で、実在の文書や市販の教材から写していない。
+第 6 章「受動態」の最初の節。下は **ファイルそのもの**（`packages/features/grammar-content/content/passive-voice/01-basics.md` の想定）。例文・設問はすべて筆者の自作で、実在の文書や市販の教材から写していない。
 
 ````markdown
 ---
@@ -472,12 +472,12 @@ API のリファレンスやエラーメッセージでは、関数・設定・�
 
 | step | 中身 | 触る所 | 先に要るもの |
 | --- | --- | --- | --- |
-| grammar-1 | `@repo/grammar-content`（Zod のスキーマ・Markdown → ブロックの変換・build・検査のテスト）と、見本の章 1 つ（受動態の 3〜4 節） | `packages/grammar-content`（新しい package）、`packages/domain`（設問の種類・採点の関数） | なし |
+| grammar-1 | `@repo/grammar-content`（Zod のスキーマ・Markdown → ブロックの変換・build・検査のテスト）と、見本の章 1 つ（受動態の 3〜4 節） | `packages/features/grammar-content`（新しい package）、`packages/domain`（設問の種類・採点の関数） | なし |
 | grammar-2 | 読むだけの API（`GET /api/grammar`・`/api/grammar/sections/:sectionKey`）と `GrammarContentRepository` | `packages/schema` / `apps/api` | grammar-1 |
 | grammar-3 | web の目次と節の画面（読むだけ・ログインなしで読める・構文図の部品） | `apps/web`（新しいファイル + `proxy.ts` の 1 行） | grammar-2、テーマの置き換え |
 | grammar-4 | 記録のテーブル 2 つ・記録の API・確認問題と読了の部品 | `packages/db` / `packages/schema` / `apps/api` / `apps/web` | grammar-3 |
 | grammar-5 | 章末テスト、学習記録（日付・時間）への合算 | `apps/api` の learning-record、`apps/web` | grammar-4 |
-| grammar-6 | 中身を増やす（第 1 部の 8 章）。以降は中身の PR だけ | `packages/grammar-content/content` | grammar-1 |
+| grammar-6 | 中身を増やす（第 1 部の 8 章）。以降は中身の PR だけ | `packages/features/grammar-content/content` | grammar-1 |
 
 grammar-6（中身）はコードと独立して並行に進められる。中身の PR はコードの PR と衝突しない。
 

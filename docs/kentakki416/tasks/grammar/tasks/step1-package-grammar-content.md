@@ -43,6 +43,7 @@ API と画面は無い。
 | `packages/features/grammar-content/content/_book.yaml`・`content/passive-voice/`（新規） | 見本の章（下書きの `docs/kentakki416/relaunch/content/grammar/passive-voice/` の 6 ファイルをそのまま写す） |
 | `packages/features/grammar-content/test/`（新規） | `content.test.ts`・`build-grammar-catalog.test.ts`・`convert-markdown-to-blocks.test.ts`・`split-highlighted-text.test.ts`・`helpers/content-files.ts`・`fixtures/sample/`（見本の章の写し。凍結） |
 | `pnpm-lock.yaml` | 依存の追加 |
+| `packages/typescript-config/README.md` | 「test を持つパッケージは 2 つの tsconfig を持つ」の一覧に `grammar-content` を足す |
 | ルートの `CLAUDE.md` | Packages の一覧に `packages/features/grammar-content`（`@repo/grammar-content`）の 1 行を足す（`@repo/content-extractor` を足したときと同じ） |
 
 `pnpm-workspace.yaml`（`packages/features/*` は #187 で入った）と `turbo.json`（`build` の `outputs` に `dist/**`）は変えない。`content/**` は package の中にあるので、turbo の既定の inputs で教材を変えると build とテストのキャッシュが外れる。
@@ -1149,8 +1150,9 @@ export const convertMarkdownToBlocks = ({
 
 - `remarkParse` の後の `unified().parse` は remark-gfm・remark-directive の構文の拡張（micromark の拡張）を `parse` でも効かせる（`use` した plugin が `data` に拡張を足すため）。`run` は要らない
 - `textDirective`（`:name`）・`html`・`image`・`thematicBreak`・`footnoteReference`・`delete`（`~~`）・`break` はどれも `default` でエラーになる
-- **remark が見出しやディレクティブと読まない書き損じを、行で止める**（validate.py の「`#` で始まる行」「`:` で始まる行」の検査）。remark は `##形`・全角の空白の `##　形`・`####### x`・`{` の前に空白のある `:::note {tone="tip"}`・`::example {#id}`・`: 説明` を段落の文字にするので、木だけを見ると通ってしまう。木から、見出し・`leafDirective`・`containerDirective` の始まりの行と `code` の行を集め、それ以外の本文の行で、先頭の空白を除いて `#` で始まる行と、`:::`（note を閉じる行）以外の `:` で始まる行を `unsupported_syntax`（`{where}:本文{行}行`）にする。remark が見出し・ディレクティブと読んだ行は木の側で検査するので、同じ行を 2 回エラーにしない。正しい形の `## 見出し`・`::example{#id}` はかならず見出し・ディレクティブとして読まれるので、行の側に残る正しい行は `:::` だけ
+- **remark が見出しやディレクティブと読まない書き損じを、行で止める**（validate.py の「`#` で始まる行」「`:` で始まる行」の検査）。remark は `##形`・全角の空白の `##　形`・全角の `＃＃　形`・`####### x`・`{` の前に空白のある `:::note {tone="tip"}`・`::example {#id}`・`: 説明` を段落の文字にするので、木だけを見ると通ってしまう。木から、見出し・`leafDirective`・`containerDirective` の始まりの行と `code` の行、行の先頭から始まる `textDirective`（`:abc`。`convertPhrasing` が止める）の行を集め、それ以外の本文の行で、先頭の空白を除いて `#`・`＃` で始まる行と、`:::`（note を閉じる行）以外の `:` で始まる行を `unsupported_syntax`（`{where}:本文{行}行`）にする。remark が見出し・ディレクティブと読んだ行は木の側で検査するので、同じ行を 2 回エラーにしない。正しい形の `## 見出し`・`::example{#id}` はかならず見出し・ディレクティブとして読まれるので、行の側に残る正しい行は `:::` だけ
 - **見出しの文字が空か空白で始まる（`##` だけの行・`## 　形`）ものもエラーにする**。remark はこれらを見出しとして読む（`##` は文字の無い見出し、`## 　形` は全角の空白で始まる見出し）。validate.py の `^#{2,3} \S` と同じく止める。`##  形`（半角の空白 2 つ）は remark が「形」の見出しにし、表示も変わらないので通す
+- **下線の見出し（`段落\n---`・`段落\n===`）もエラーにする**。remark は空行の無い `段落` の次の `---`（`-` だけの行も）を、段落をまるごと `##` の見出しにする下線の見出しと読むので、区切り線の書き損じで本文の構造が黙って変わる。下線の見出しは 2 行以上、`##` の見出しは 1 行なので、見出しの始まりと終わりの行が違えば `unsupported_syntax` にする
 - `ConvertContext` の上の `/** */` に「変換の間に見つけたエラーと、使った例文・図の ID を集める（関数の戻り値に出さないため）」を書く
 - セミコロンで始まる行（`;[...]`）は lint の規則に合わせ、`const unusedExampleIds = ...` のように変数に入れて書いてもよい
 
@@ -1499,7 +1501,7 @@ describe("content/", () => {
 })
 ```
 
-`convert-markdown-to-blocks.test.ts`：見出し（anchor が順に `heading-1`・`heading-2`、`####` はエラー）、段落の runs（`**強調**`・`` `コード` ``・強調の中のコード・隣り合う同じ印の run がまとまる）、番号付きの箇条書き（`ordered: true`）、入れ子の箇条書きはエラー、表（見出しの行と本文の行）、コードブロック（`lang` が無ければ null）、`::example` と `::figure` がブロックの中に入る、`:::note{tone="tip"}`（中の段落と箇条書き）、`tone` が一覧に無い `:::note` はエラー、`:abc` の text directive はエラー、`---`（区切り線）・HTML・画像はエラー。remark が見出し・ディレクティブと読まない書き損じ（`##形`・`##　形`・`:::note {tone="tip"}`・段落の 2 行目の `##形`・`: 説明`）と、文字の無い見出し（`##`）・全角の空白で始まる見出し（`## 　形`）はエラーで、場所に本文の行が付く。コードブロックの中の `#`・`:` の行と note を閉じる `:::` はエラーにしない。
+`convert-markdown-to-blocks.test.ts`：見出し（anchor が順に `heading-1`・`heading-2`、`####` はエラー）、段落の runs（`**強調**`・`` `コード` ``・強調の中のコード・隣り合う同じ印の run がまとまる）、番号付きの箇条書き（`ordered: true`）、入れ子の箇条書きはエラー、表（見出しの行と本文の行）、コードブロック（`lang` が無ければ null）、`::example` と `::figure` がブロックの中に入る、`:::note{tone="tip"}`（中の段落と箇条書き）、`tone` が一覧に無い `:::note` はエラー、`:abc` の text directive はエラー、`---`（区切り線）・HTML・画像はエラー。remark が見出し・ディレクティブと読まない書き損じ（`##形`・`##　形`・`＃＃　形`・`:::note {tone="tip"}`・段落の 2 行目の `##形`・`: 説明`）と、文字の無い見出し（`##`）・全角の空白で始まる見出し（`## 　形`）・下線の見出し（`段落\n---`）はエラーで、場所に本文の行が付く。行の先頭の `:abc` はエラーが 1 つだけ。コードブロックの中の `#`・`:` の行と note を閉じる `:::` はエラーにしない。
 
 `split-highlighted-text.test.ts`：先頭・途中・末尾の `[[...]]`、2 つの `[[...]]`、`[[Is]] this variable [[used]] anywhere else?` が 4 つの区切りになる。
 
