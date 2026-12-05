@@ -27,7 +27,7 @@ function WarningIcon() {
 
 export function GrammarNote({ blocks, tone }: Pick<GrammarNoteBlock, "blocks" | "tone">) {
   return (
-    <aside aria-label={NOTE_TITLE[tone]} className={`my-6 rounded-r-control border-l-4 px-4 py-3 ${NOTE_CLASS[tone]}`}>
+    <div aria-label={NOTE_TITLE[tone]} className={`my-6 rounded-r-control border-l-4 px-4 py-3 ${NOTE_CLASS[tone]}`} role="note">
       <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
         {tone === "pitfall" && <WarningIcon />}
         {NOTE_TITLE[tone]}
@@ -39,6 +39,6 @@ export function GrammarNote({ blocks, tone }: Pick<GrammarNoteBlock, "blocks" | 
           <GrammarList key={index} className="mt-1.5 space-y-1 pl-5 text-[15px] leading-[1.85] text-ink" items={block.items} ordered={block.ordered} />
         ),
       )}
-    </aside>
+    </div>
   )
 }

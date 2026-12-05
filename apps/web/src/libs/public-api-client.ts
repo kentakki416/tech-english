@@ -1,11 +1,6 @@
 import "server-only"
 
-import { env } from "@/env"
-
-import { ApiClientError } from "./api-client"
-import { resolveDevApiDelayMs, waitForDevApiDelay } from "./dev-api-delay"
-
-const DEV_API_DELAY_MS = resolveDevApiDelayMs(env.NODE_ENV, env.DEV_API_DELAY_MS)
+import { fetchApiJsonWithTimeout } from "./api-client"
 
 type PublicGetOptions = {
   revalidate: number
@@ -17,14 +12,10 @@ type PublicGetOptions = {
  * ログインしている人の情報を返す API には使わない（token を付けないので取れず、付けるとキャッシュが人をまたいで共有される）
  */
 export const publicApiClient = {
-  get: async <T>(path: string, options: PublicGetOptions): Promise<T> => {
-    await waitForDevApiDelay(DEV_API_DELAY_MS)
-    const res = await fetch(`${env.API_URL}${path}`, {
+  get: async <T>(path: string, options: PublicGetOptions): Promise<T> =>
+    fetchApiJsonWithTimeout<T>(path, {
       headers: { Accept: "application/json" },
       method: "GET",
       next: { revalidate: options.revalidate, tags: options.tags },
-    })
-    if (!res.ok) throw new ApiClientError(res.status, await res.json().catch(() => undefined))
-    return (await res.json()) as T
-  },
+    }),
 }

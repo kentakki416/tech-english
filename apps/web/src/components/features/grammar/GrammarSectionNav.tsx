@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import type { GrammarPageLink } from "@/features/grammar/grammar-toc"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -7,7 +8,7 @@ import { defineClassNames } from "@/libs/class-names"
  * 節の名前は長く 2 行に折り返すので、高さの決まった ButtonLink ではなく、折り返せるカードの形にする
  */
 const PAGE_LINK_CLASS = defineClassNames(
-  "flex min-h-11 flex-col gap-1 rounded-control border border-line bg-surface px-4 py-3 text-sm leading-normal text-fg transition-[background-color] duration-[160ms] hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  `flex min-h-11 flex-col gap-1 rounded-control border border-line bg-surface px-4 py-3 text-sm leading-normal text-fg transition-[background-color] duration-[160ms] hover:bg-raised ${FOCUS_RING_CLASS}`,
 )
 
 export function GrammarSectionNav({ next, previous }: { next: GrammarPageLink, previous: GrammarPageLink | null }) {

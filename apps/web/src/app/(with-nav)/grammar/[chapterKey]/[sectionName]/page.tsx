@@ -75,7 +75,7 @@ export default async function GrammarSectionPage({ params }: Props) {
      * 1024px 未満は「目次」ボタンの区画（44px）が上に張り付くので、Tab で移った要素がその裏に隠れないよう scroll-margin に足す
      */
     <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] max-lg:[--top-sticky-bar-h:2.75rem] sm:max-lg:**:scroll-mt-12">
-      <aside className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto">{toc}</aside>
+      <div className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto">{toc}</div>
       <div className="min-w-0">
         <div className="sticky top-(--nav-bar-h) z-20 sm:top-0 lg:hidden">
           <GrammarTocDrawer label={`${sectionNumber} / ${chapter.sections.length} ${chapter.title}`}>{toc}</GrammarTocDrawer>

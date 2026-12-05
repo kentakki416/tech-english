@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema"
 
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import {
   buildGrammarChapterHref,
@@ -15,7 +16,7 @@ import { defineClassNames } from "@/libs/class-names"
 import { GrammarKindIcon } from "./GrammarKindIcon"
 
 const ROW_CLASS = defineClassNames(
-  "relative flex min-h-11 gap-2.5 rounded-control px-2.5 py-2 text-sm transition-[color,background-color] duration-[160ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+  `relative flex min-h-11 gap-2.5 rounded-control px-2.5 py-2 text-sm transition-[color,background-color] duration-[160ms] ${FOCUS_RING_CLASS}`,
 )
 
 /**
@@ -72,7 +73,7 @@ export function GrammarToc({ catalog, chapter, currentKey }: { catalog: GetGramm
           <ol className="mt-1 space-y-1">
             {otherChapters.map(other => (
               <li key={other.key}>
-                <Link className="flex min-h-11 items-center gap-2 rounded-control text-sm text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" href={buildGrammarChapterHref(other.key)}>
+                <Link className={`flex min-h-11 items-center gap-2 rounded-control text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`} href={buildGrammarChapterHref(other.key)}>
                   <span className="w-6 shrink-0 font-display text-xs tabular-nums">{other.number}</span>
                   {other.title}
                 </Link>
