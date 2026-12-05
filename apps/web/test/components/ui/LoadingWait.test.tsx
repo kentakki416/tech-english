@@ -44,6 +44,31 @@ describe("LoadingWait", () => {
       expect(screen.getByRole("status").textContent).toBe("まだ読み込めていません。もう一度読み込むこともできます")
     })
 
+    it("JS が読み込まれる前から待ちの表示が出ていたときは、その分を引いて、見える文と同じ 5 秒・10 秒で読み上げる", () => {
+      vi.useFakeTimers()
+      Object.defineProperty(HTMLElement.prototype, "getAnimations", { configurable: true, value: () => [{ startTime: 1000 }] })
+      Object.defineProperty(document, "timeline", { configurable: true, value: { currentTime: 4000 } })
+      try {
+        render(<LoadingWait placement="card" variant="lumi" />)
+
+        act(() => {
+          vi.advanceTimersByTime(1999)
+        })
+        expect(screen.getByRole("status").textContent).toBe("")
+        act(() => {
+          vi.advanceTimersByTime(1)
+        })
+        expect(screen.getByRole("status").textContent).toBe("時間がかかっています。もう少しお待ちください")
+        act(() => {
+          vi.advanceTimersByTime(5000)
+        })
+        expect(screen.getByRole("status").textContent).toBe("まだ読み込めていません。もう一度読み込むこともできます")
+      } finally {
+        Reflect.deleteProperty(HTMLElement.prototype, "getAnimations")
+        Reflect.deleteProperty(document, "timeline")
+      }
+    })
+
     it("「もう一度読み込む」は今の URL を開き直すリンク（JS の前でも押せる）", () => {
       render(<LoadingWait placement="spot" variant="lumi" />)
 

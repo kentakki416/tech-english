@@ -26,9 +26,14 @@ export default function HomeLoading() {
         </div>
       </Panel>
       <Panel as="div" className="relative flex min-h-80 flex-col items-center justify-center gap-4 lg:col-start-1 lg:row-start-1">
-        <Skeleton className="loading-wait-yield size-24" radius="full" />
-        <Skeleton className="loading-wait-yield h-5 w-56" />
-        <Skeleton className="loading-wait-yield h-4 w-64 max-w-full" />
+        {/**
+          * ルミがこの場所に出るのは 1024px 以上だけなので、1024px 未満では骨組みを退けない
+          */}
+        <div className="loading-wait-yield flex max-w-full flex-col items-center gap-4 max-lg:animate-none">
+          <Skeleton className="size-24" radius="full" />
+          <Skeleton className="h-5 w-56" />
+          <Skeleton className="h-4 w-64 max-w-full" />
+        </div>
         <LoadingWait className="max-lg:hidden" placement="spot" variant="lumi" />
       </Panel>
     </main>

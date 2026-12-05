@@ -45,9 +45,9 @@ export function LoadingWait({
 }) {
   return (
     <div className={`pointer-events-none absolute inset-0 z-10 flex justify-center ${POSITION_CLASS[position]} ${className}`}>
-      <div className={`loading-wait flex flex-col items-center gap-2 ${placement === "card" ? "rounded-card bg-surface/95 px-5 py-4 shadow-float" : ""}`}>
+      <div className={`loading-wait flex flex-col items-center ${placement === "card" ? "rounded-card bg-surface/95 px-5 py-4 shadow-float" : ""}`}>
         {variant === "lumi" && (
-          <div aria-hidden className="loading-wait-float">
+          <div aria-hidden className="loading-wait-float mb-2">
             <Lumi isEager pose="fly" size={96} />
           </div>
         )}
@@ -59,6 +59,12 @@ export function LoadingWait({
           </span>
         </p>
         <LoadingWaitAnnouncer />
+        {/**
+          * 今の URL を開き直すので、JS が読み込まれる前でも押せる
+          */}
+        <a className="loading-wait-reload pointer-events-auto inline-flex items-center px-3 text-sm font-semibold text-fg underline underline-offset-4 hover:text-primary" href="">
+          もう一度読み込む
+        </a>
       </div>
     </div>
   )

@@ -34,8 +34,10 @@ export function LoadingWaitPreview() {
         <section>
           <h2 className="mb-2 text-sm font-semibold text-fg">ルミ（ルミの場所）</h2>
           <div className="relative flex h-72 flex-col items-center justify-center gap-4 rounded-xl border border-line bg-surface">
-            <Skeleton className="loading-wait-yield size-24" radius="full" />
-            <Skeleton className="loading-wait-yield h-5 w-56" />
+            <div className="loading-wait-yield flex flex-col items-center gap-4">
+              <Skeleton className="size-24" radius="full" />
+              <Skeleton className="h-5 w-56" />
+            </div>
             <LoadingWait placement="spot" variant="lumi" />
           </div>
         </section>
