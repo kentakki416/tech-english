@@ -444,7 +444,7 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 
 ## アイコン
 
-ナビの 5 つのアイコンは [`prototypes/icons/nav-*.svg`](prototypes/icons/)（試作の「ナビのアイコン」の節、スクリーンショットは [`nav-icons.png`](prototypes/screenshots/nav-icons.png)）。これから描くアイコンも同じ決まりで描く。
+ナビの 5 つのアイコンと解く節の鉛筆は [`prototypes/icons/`](prototypes/icons/)（試作の「ナビのアイコン」の節、スクリーンショットは [`nav-icons.png`](prototypes/screenshots/nav-icons.png)）。これから描くアイコンも同じ決まりで描く。
 
 | 項目 | 決まり |
 |---|---|
@@ -465,6 +465,7 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 | 単語 | `nav-vocabulary.svg` | 横長のカードに A、後ろに傾いた 2 枚目 | 単語帳のカード。傾けて、コピーのアイコン（ずらして重ねた 2 枚の四角）と分ける |
 | 文法 | `nav-grammar.svg` | 開いた本 | 章と節で読み進める解説書（教科書の頁）。本は文法だけに使い、読解には使わない |
 | 進捗 | `nav-progress.svg` | 軸と右上がりの折れ線、先に輪 | 記録と予定。進んだ先に明かりが灯る形にして、ルミの明かりとつなぐ |
+| 解く節（学習パスのマス・文法の目次・章のトップ） | `section-practice.svg` | 45° の鉛筆。消しゴムの端を丸め、口金の線と削った先の線 | 確認問題をまとめて解く節。読む節（開いた本）と並べて見分けられ、ナビの 5 つのどれとも形が重ならない。`d` は `M16.5 3.5a2.83 2.83 0 0 1 4 4L10 18l-6.5 2.5L6 14zM14.5 5.5l4 4M6 14l4 4`。20 / 24 / 32px とマス（30px、線 2.2）の 3 状態で見た（[`icon-practice-2x.png`](prototypes/screenshots/icon-practice-2x.png)、見本は [`prototypes/icons/sheet.html`](prototypes/icons/sheet.html)） |
 
 確かめ方：暗い地（`canvas` / `surface`）の上で、20 / 24 / 32px と、72px のサイドバー・240px のサイドバー・下のタブに並べ、等倍（1x）と 2x で撮って、名前なしで 5 つを見分けられることを確かめた。等倍の 20px では単語の A の穴がつぶれるが、カードの外形で見分けられる。色覚の 1 型・2 型の再現（Machado 2009、強さ 1.0。[`nav-icons-color-vision.png`](prototypes/screenshots/nav-icons-color-vision.png)）でも、アイコンは灰色の線のままで形だけで見分けられ、今いる印の線も見える。
 

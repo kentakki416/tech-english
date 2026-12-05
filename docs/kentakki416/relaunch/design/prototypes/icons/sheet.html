@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>解く節の鉛筆のアイコン</title>
+<!-- 解く節の鉛筆（section-practice.svg）を、ナビの 5 つと並べて 20 / 24 / 32px と、学習パスのマス（30px、線 2.2）の 3 状態で見る -->
+<style>
+:root { --canvas: #111221; --surface: #191a2a; --raised: #222336; --line: #2d2f3f; --fg: #e8e9f2; --fg-muted: #adb0c3; --fg-faint: #8b8da3; --primary: #cbe954; --primary-bright: #e3f887; --primary-deep: #7d9d28; --on-primary: #1c2605; --tile-locked-top: #2a2c44; --tile-locked-wall: #1a1b2b; --tile-current-top: #34375a; --tile-current-wall: #202238; --paper: #f3ecdf; --ink: #2b261f; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: var(--canvas); color: var(--fg); font: 13px/1.6 "IBM Plex Sans JP", "Hiragino Sans", system-ui, sans-serif; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+p { margin: 0 0 16px; color: var(--fg-muted); }
+.grid { display: grid; grid-template-columns: 90px repeat(6, 64px); gap: 8px 12px; align-items: center; margin-bottom: 24px; }
+.grid .h { color: var(--fg-muted); font-size: 12px; text-align: center; }
+.grid .rl { color: var(--fg-muted); font-size: 12px; }
+.cell { display: grid; place-items: center; height: 44px; border-radius: 10px; background: var(--surface); color: var(--fg-muted); }
+.cell.new { box-shadow: inset 0 0 0 1px var(--primary); color: var(--fg); }
+.tiles { display: flex; gap: 28px; flex-wrap: wrap; align-items: center; padding: 24px 12px 32px; }
+.tile { position: relative; width: 78px; height: 66px; border-radius: 24px; display: grid; place-items: center; background: var(--tile-locked-top); color: var(--fg-faint); box-shadow: 0 9px 0 var(--tile-locked-wall), inset 0 2px 0 rgb(255 255 255 / 0.07); }
+.tile.current { background: var(--tile-current-top); color: var(--primary); }
+.tile.current::before { content: ""; position: absolute; inset: -9px; border-radius: 30px; box-shadow: 0 0 0 3px var(--primary); }
+.tile.done { background: linear-gradient(180deg, var(--primary-bright), var(--primary)); color: var(--on-primary); box-shadow: 0 9px 0 var(--primary-deep); }
+.tile svg { width: 30px; height: 30px; }
+.cap { font-size: 11px; color: var(--fg-muted); text-align: center; margin-top: 14px; }
+.toc { display: grid; gap: 4px; width: 260px; padding: 10px; border-radius: 14px; background: var(--surface); }
+.toc div { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; border-radius: 8px; color: var(--fg-muted); }
+.toc div.cur { background: var(--raised); color: var(--fg); box-shadow: inset 3px 0 0 #9ca1f8; }
+.toc svg { width: 16px; height: 16px; flex: none; }
+.row { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+</style>
+</head>
+<body>
+<h1>解く節の鉛筆のアイコン</h1>
+<p>24 の格子・線 2・丸い端と角・1 本の path・塗りなし。消しゴムの端を丸め、口金の線と、削った先の線で鉛筆と読ませる。黄緑の枠がこのアイコン。</p>
+<div class="grid" id="grid"></div>
+<div class="row">
+  <div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+  <div>
+    <p style="margin:0 0 8px">文法の目次（M3-4）と章のトップ（M3-3）の解く節の印</p>
+    <div class="toc" id="toc"></div>
+  </div>
+</div>
+<script>
+const P = {
+  home: "M4 10.5 12 4l8 6.5v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 20.5V16a2 2 0 0 1 4 0v4.5",
+  passages: "M7.5 3.5 3.5 7.5l4 4M12.5 3.5l4 4-4 4M3.5 15.5h17M3.5 20h11",
+  vocabulary: "M7.33 6.5 7.72 4.66A2 2 0 0 1 10.09 3.12l9.29 1.97a2 2 0 0 1 1.54 2.37l-.42 2M3 11.5a2 2 0 0 1 2-2h10.5a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7.75 17.75l2.5-5 2.5 5M8.85 16h2.8",
+  grammar: "M12 6.5c-2-1.5-5-2-9-1.5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zm0 0v13",
+  progress: "M4 4v14a2 2 0 0 0 2 2h14M7.5 16l3-3.5 2.5 2 2.75-4M16.5 6a2.25 2.25 0 1 0 4.5 0 2.25 2.25 0 1 0-4.5 0",
+  practice: "M16.5 3.5a2.83 2.83 0 0 1 4 4L10 18l-6.5 2.5L6 14zM14.5 5.5l4 4M6 14l4 4",
+}
+const svg = (d, size, sw = 2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
+const names = { home: "ホーム", passages: "読解", vocabulary: "単語", grammar: "文法（読む節）", progress: "進捗", practice: "解く節" }
+const keys = Object.keys(P)
+let g = `<div></div>${keys.map(k => `<div class="h">${names[k]}</div>`).join("")}`
+for (const size of [20, 24, 32]) g += `<div class="rl">${size}px</div>${keys.map(k => `<div class="cell ${k === "practice" ? "new" : ""}">${svg(P[k], size)}</div>`).join("")}`
+document.getElementById("grid").innerHTML = g
+const tiles = [["current", "grammar", "読む節・現在地"], ["", "grammar", "読む節・未到達"], ["current", "practice", "解く節・現在地"], ["", "practice", "解く節・未到達"], ["done", null, "完了"]]
+document.getElementById("tiles").innerHTML = tiles.map(([st, k, cap]) => `<div><div class="tile ${st}">${k ? svg(P[k], 30, 2.2) : svg("m5 12.5 4.5 4.5L19 7.5", 30, 3)}</div><div class="cap">${cap}</div></div>`).join("")
+document.getElementById("toc").innerHTML = [["6-1 命令文の基本", "grammar", ""], ["6-2 Do not と Make sure", "grammar", "cur"], ["6-3 手順と条件", "grammar", ""], ["6-4 確認問題のまとめ", "practice", ""]].map(([t, k, c]) => `<div class="${c}">${svg(P[k], 16)}${t}</div>`).join("")
+</script>
+</body>
+</html>

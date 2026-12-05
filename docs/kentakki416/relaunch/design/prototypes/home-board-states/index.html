@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ボードの残りの状態（M2-5）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;700&family=Rubik:wght@700;800;900&display=swap" rel="stylesheet">
+<!--
+  M2-5（ホームのボード）の残りの見た目の見本（O16・D71 (1)）。home-board-layout の案 A（次の 1 マスのカード）を元に、文法の 1 本道にした。
+  ?state=middle（途中）・first（0 マス）・resume（挑戦中の読解がある）・complete（見える章を全部終えた）・empty（見える章が無い）
+  ?notice=hybrid（推す：1024px 以上は今日の記録の一番上、未満は次の 1 マスのカードの下の段）・card（どの幅もカードの下の段）・above（ボードの上）・today（今日の記録の中） … state=resume のとき
+  ?current=0〜4（現在地のマス）。マスは 読む節 3 つ → 解く節 → 章末テスト（報酬のマス）。ルミは 2D（../lumi-2d/）
+-->
+<style>
+:root {
+  --canvas: #111221; --surface: #191a2a; --raised: #222336; --overlay: #2b2d41;
+  --line: #2d2f3f; --line-strong: #44465b; --fg: #e8e9f2; --fg-muted: #adb0c3; --fg-faint: #8b8da3;
+  --primary: #cbe954; --primary-bright: #e3f887; --primary-deep: #7d9d28; --on-primary: #1c2605;
+  --select: #9ca1f8; --warning: #f9bb51;
+  --tile-locked-top: #2a2c44; --tile-locked-wall: #1a1b2b; --tile-current-top: #34375a; --tile-current-wall: #202238;
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  --shadow-float: 0 24px 48px -16px rgb(0 0 0 / 0.7);
+  --font-ui: "IBM Plex Sans JP", system-ui, sans-serif;
+  --font-display: "Rubik", "IBM Plex Sans JP", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--canvas); color: var(--fg); font: 400 14px/1.6 var(--font-ui); }
+a { color: inherit; text-decoration: none; }
+
+/* ナビ（M1-5。1024px 以上は左のサイドバー、未満は上のバーと下のタブ。D59：連続日数と XP はロゴの下） */
+.sidebar { display: none; }
+.topbar { position: sticky; top: 0; z-index: 30; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: rgb(17 18 33 / 0.92); border-bottom: 1px solid var(--line); }
+.logo { display: flex; align-items: center; gap: 10px; font: 500 16px/1 "IBM Plex Mono", ui-monospace, monospace; }
+.logo i { width: 12px; height: 12px; border-radius: 3px; background: var(--primary); box-shadow: 0 0 10px rgb(203 233 84 / 0.6); }
+.status { display: flex; align-items: center; gap: 14px; font: 800 15px/1 var(--font-display); }
+.status .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 8px var(--primary); margin-right: 6px; }
+.status .xp { color: var(--select); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); background: var(--raised); font-weight: 700; font-size: 13px; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: 56px; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line); font-size: 11px; color: var(--fg-muted); }
+.tabs span { display: grid; place-items: center; }
+.tabs span:first-child { color: var(--fg); box-shadow: inset 0 3px 0 var(--primary); }
+
+main { padding: 24px 16px 96px; }
+.layout { display: grid; gap: 16px; max-width: 1040px; margin: 0 auto; }
+
+.card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-card); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 12px; background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: 16px; box-shadow: 0 4px 0 var(--primary-deep); }
+.btn-sub { margin-top: 8px; font-size: 12px; color: var(--fg-muted); text-align: center; }
+
+/* 今日のパネル（記録だけ・主要ボタンあり） */
+.today { padding: 18px; display: grid; gap: 12px; align-self: start; }
+.today h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--fg-muted); }
+.row b { color: var(--fg); font: 800 15px/1 var(--font-display); }
+.week { display: flex; gap: 6px; }
+.week i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); }
+.week i.on { background: var(--primary); box-shadow: 0 0 6px var(--primary); }
+.bar { height: 8px; border-radius: 99px; background: var(--line-strong); overflow: hidden; flex: 1; max-width: 120px; }
+.bar i { display: block; height: 100%; background: var(--primary); }
+.link-sub { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; font-size: 13px; }
+.chips { display: none; }
+
+/* ボード */
+.board-col { min-width: 0; }
+.unit { border-radius: 16px; padding: 16px 18px; background: linear-gradient(135deg, #2b2d5c 0%, #22244a 100%); box-shadow: inset 0 0 0 1px rgb(156 161 248 / 0.25), 0 4px 0 #17183a; display: grid; gap: 8px; }
+.unit .eyebrow { font: 800 12px/1 var(--font-display); letter-spacing: 0.12em; color: var(--select); }
+.unit .title { font-weight: 700; font-size: 17px; }
+.unit .meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--fg-muted); }
+.unit .meta .bar { max-width: none; height: 10px; }
+.track { position: relative; container-type: inline-size; margin-top: 8px; }
+.track > svg.links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tile { position: absolute; width: 78px; height: 66px; margin: -33px 0 0 -39px; border-radius: 24px; display: grid; place-items: center; background: var(--tile-locked-top); color: var(--fg-faint); box-shadow: 0 9px 0 var(--tile-locked-wall), 0 18px 22px -10px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07); }
+.tile svg { position: static; width: 30px; height: 30px; }
+.tile.done { background: linear-gradient(180deg, var(--primary-bright), var(--primary)); color: var(--on-primary); box-shadow: 0 9px 0 var(--primary-deep), 0 0 30px 2px rgb(203 233 84 / 0.28), inset 0 2px 0 rgb(255 255 255 / 0.5); }
+.tile.current { background: var(--tile-current-top); color: var(--primary); box-shadow: 0 9px 0 var(--tile-current-wall), 0 18px 22px -10px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07); }
+.tile.current::before { content: ""; position: absolute; inset: -9px; border-radius: 30px; box-shadow: 0 0 0 3px var(--primary); }
+.tile.reward { width: 96px; height: 80px; margin: -40px 0 0 -48px; }
+.cage { position: absolute; width: 46px; height: 52px; margin: -52px 0 0 -23px; }
+.lumi { position: absolute; width: 84px; height: 84px; margin-left: -42px; pointer-events: none; }
+.lumi img { width: 84px; height: 84px; display: block; }
+.shadow { position: absolute; width: 46px; height: 12px; margin: -6px 0 0 -23px; border-radius: 50%; background: radial-gradient(rgb(0 0 0 / 0.55), transparent 70%); }
+.bubble { position: absolute; padding: 6px 10px; border-radius: 10px; background: #fff; color: #1d1a45; font: 900 13px/1 var(--font-display); box-shadow: 0 3px 0 #c9ccf7; white-space: nowrap; }
+.bubble.go { background: var(--primary); color: var(--on-primary); box-shadow: 0 3px 0 var(--primary-deep); }
+.after { margin-top: 8px; text-align: center; font-size: 13px; color: var(--fg-muted); }
+
+/* A：現在地のマスの吹き出しを「次の 1 マス」のカードにし、主要ボタンを入れる */
+.next-card { position: absolute; z-index: 10; width: 240px; padding: 14px; border-radius: 16px; background: var(--overlay); border: 1px solid var(--line-strong); box-shadow: var(--shadow-float); }
+.next-card .eyebrow { font: 800 11px/1 var(--font-display); letter-spacing: 0.08em; color: var(--select); }
+.next-card h3 { margin: 6px 0 2px; font-size: 16px; }
+.next-card p { margin: 0 0 12px; font-size: 12px; color: var(--fg-muted); }
+.next-card .btn { height: 48px; }
+.next-card::after { content: ""; position: absolute; width: 14px; height: 14px; background: var(--overlay); border: 1px solid var(--line-strong); transform: rotate(45deg); }
+.next-card.to-left::after { right: -8px; top: 40px; border-left: 0; border-bottom: 0; }
+.next-card.to-right::after { left: -8px; top: 40px; border-right: 0; border-top: 0; }
+.next-card.below::after { left: var(--arrow-x, 50%); top: -8px; margin-left: -7px; border-right: 0; border-bottom: 0; }
+
+/* 挑戦中の読解の知らせ */
+.notice { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); }
+.notice .ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--raised); color: var(--fg); }
+.notice .ic svg { width: 20px; height: 20px; }
+.notice .tx { min-width: 0; flex: 1; }
+.notice .tx b { display: block; font-size: 13px; }
+.notice .tx span { display: block; font-size: 12px; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notice .tx .warn { color: var(--warning); }
+.btn2 { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 12px; border-radius: 10px; background: var(--raised); color: var(--fg); font-weight: 700; font-size: 13px; box-shadow: inset 0 0 0 2px var(--line-strong), 0 3px 0 var(--line-strong); margin-bottom: 3px; position: relative; }
+.btn2::before { content: ""; position: absolute; inset: -5px; }
+.next-card .foot { margin: 12px -14px -14px; padding: 10px 14px 12px; border-top: 1px solid var(--line-strong); border-radius: 0 0 16px 16px; background: rgb(17 18 33 / 0.35); display: grid; gap: 8px; }
+.next-card .foot .row2 { display: flex; align-items: center; gap: 10px; }
+.next-card .foot .tx { min-width: 0; flex: 1; }
+.next-card .foot b { display: block; font-size: 12px; }
+.next-card .foot span { display: block; font-size: 11px; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-card .foot .warn { color: var(--warning); }
+.next-card .foot .eyebrow2 { font: 800 10px/1 var(--font-display); letter-spacing: 0.08em; color: var(--fg-muted); }
+.layout > * { min-width: 0; }
+.empty { padding: 24px 20px 20px; display: grid; justify-items: center; text-align: center; gap: 8px; margin-top: 8px; }
+.empty img { width: 80px; height: 80px; }
+.today > * { min-width: 0; }
+.empty h2 { margin: 4px 0 0; font-size: 17px; }
+.empty p { margin: 0; font-size: 13px; color: var(--fg-muted); max-width: 300px; }
+.empty .btn { width: 100%; max-width: 300px; margin-top: 8px; }
+.goal { margin: 12px auto 0; display: flex; align-items: center; gap: 10px; justify-content: center; font-size: 13px; color: var(--fg-muted); }
+.goal i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); }
+.read-row a { display: inline-flex; align-items: center; gap: 4px; }
+/* B：右の列に残す。ボタンに現在地のマスの小さな印 */
+.mini-tile { width: 30px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--tile-current-top); color: var(--primary); box-shadow: 0 3px 0 var(--tile-current-wall), 0 0 0 2px var(--primary); }
+.mini-tile svg { width: 16px; height: 16px; }
+
+/* C：ボードの上に今日の帯 */
+.today-strip { padding: 16px 18px; display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.today-strip .text { flex: 1; }
+.today-strip h2 { margin: 0; font-size: 16px; }
+.today-strip p { margin: 2px 0 0; font-size: 12px; color: var(--fg-muted); }
+.today-strip .btn { width: 200px; }
+
+.label { position: fixed; right: 8px; bottom: 64px; z-index: 50; padding: 4px 8px; border-radius: 6px; background: #000c; color: #fff; font-size: 11px; }
+
+@media (min-width: 1024px) {
+  .topbar, .tabs { display: none; }
+  .sidebar { display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; width: 240px; padding: 24px 12px; border-right: 1px solid var(--line); background: rgb(17 18 33 / 0.6); }
+  .sidebar .status { margin: 18px 12px 24px; gap: 18px; }
+  .sidebar nav { display: grid; gap: 4px; }
+  .sidebar nav span { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border-radius: 12px; color: var(--fg-muted); font-size: 15px; }
+  .sidebar nav span:first-child { background: var(--raised); color: var(--fg); font-weight: 700; box-shadow: inset 3px 0 0 var(--primary); }
+  .sidebar .avatar { margin: auto 0 0 8px; }
+  main { margin-left: 240px; padding: 40px 24px; }
+  .layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; }
+  .side { position: sticky; top: 40px; align-self: start; display: grid; gap: 16px; }
+}
+@media (max-width: 1023px) {
+  .opt-a .today .rows-extra { display: none !important; }
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo"><i></i>tech-english</div>
+  <div class="status"><span><span class="dot"></span>3 日</span><span class="xp">120 XP</span></div>
+  <nav><span>ホーム</span><span>読解</span><span>単語</span><span>文法</span><span>進捗</span></nav>
+  <div class="avatar">A</div>
+</aside>
+<header class="topbar">
+  <div class="logo"><i></i>tech-english</div>
+  <div class="status"><span><span class="dot"></span>3</span><span class="avatar">A</span></div>
+</header>
+<main>
+  <div class="layout" id="layout"></div>
+</main>
+<nav class="tabs"><span>ホーム</span><span>読解</span><span>単語</span><span>文法</span><span>進捗</span></nav>
+<div class="label" id="label"></div>
+
+<template id="icon-read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5c-2-1.5-5-2-9-1.5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zm0 0v13"/></svg></template>
+<template id="icon-practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.83 2.83 0 0 1 4 4L10 18l-6.5 2.5L6 14zM14.5 5.5l4 4M6 14l4 4"/></svg></template>
+<template id="icon-passages-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5 3.5 7.5l4 4M12.5 3.5l4 4-4 4M3.5 15.5h17M3.5 20h11"/></svg></template>
+<template id="icon-passages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 4 8l4 4M16 4l4 4-4 4M5 17h14M5 21h9"/></svg></template>
+<template id="icon-vocabulary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="14" rx="3"/><path d="m7 18 3-7 3 7M8.2 15.5h3.6M8 3.5l11 2 .5 11"/></svg></template>
+<template id="icon-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></template>
+
+<script>
+const params = new URLSearchParams(location.search)
+const STATE = params.get("state") ?? "middle"
+const NOTICE_PARAM = params.get("notice") ?? "hybrid"
+const noticeAt = () => (NOTICE_PARAM === "hybrid" ? (isWide() ? "today" : "card") : NOTICE_PARAM)
+const CURRENT = STATE === "first" ? 0 : STATE === "complete" ? 4 : Number(params.get("current") ?? 2)
+const RESUME = STATE === "resume"
+const COMPLETE = STATE === "complete"
+const EMPTY = STATE === "empty"
+const OFFSETS = [-30, 40, 68, 10, -70]
+const KINDS = ["read", "read", "read", "practice", "reward"]
+const TITLES = ["6-1 命令文の基本", "6-2 Do not と Make sure", "6-3 手順と条件", "6-4 確認問題のまとめ", "章末テスト"]
+const MINUTES = [9, 8, 8, 10, 10]
+const FIRST_TOP = 100
+const GAP = 125
+const BOTTOM = 72
+const CARD_BESIDE_MIN_WIDTH = 624
+const icon = (name) => document.getElementById(`icon-${name}`).innerHTML
+const isWide = () => innerWidth >= 1024
+const LUMI = COMPLETE ? "../lumi-2d/lumi-proud-motion.svg" : "../lumi-2d/lumi-idle-motion.svg"
+const URGENT = params.get("urgent") === "1"
+const ATTEMPT = { title: "Responding to events", left: URGENT ? "期限まで 1 時間以内" : "期限まであと 5 時間", answered: "回答 2 / 4" }
+
+const heading = () => (CURRENT === 0 ? "最初のマスから始めましょう" : "今日の 1 マスを進めましょう")
+const primaryText = () => (CURRENT === 0 ? "始める" : "続きから")
+
+const noticeBlock = () => `<section class="notice" aria-labelledby="resume-h"><span class="ic">${icon("passages-nav")}</span><div class="tx"><b id="resume-h">挑戦中の読解</b><span>「${ATTEMPT.title}」${ATTEMPT.answered}、<span class="${URGENT ? "warn" : ""}" style="display:inline">${ATTEMPT.left}</span></span></div><a class="btn2" href="#">続きを解く</a></section>`
+
+const todayRows = () => `
+  <div class="row"><span>連続学習日数</span><span style="display:flex;align-items:center;gap:10px"><span class="week">${[1, 1, 1, 0, 0, 0, 0].map((on) => `<i class="${on ? "on" : ""}"></i>`).join("")}</span><b>3</b>日</span></div>
+  <div class="row read-row"><span>読解</span><span style="display:flex;align-items:center;gap:12px">好きな記事を選んで解く<a class="link-sub" href="#">記事を選ぶ</a></span></div>
+  <div class="rows-extra" style="display:grid;gap:12px">
+    <div class="row"><span>週の目標</span><span style="display:flex;align-items:center;gap:10px;flex:1;justify-content:flex-end"><span class="bar"><i style="width:40%"></i></span><b>2</b>/ 5 問</span></div>
+    <div class="row"><span>今日の単語の復習</span><span style="display:flex;align-items:center;gap:12px"><b>12</b>枚<a class="link-sub" href="#">復習する</a></span></div>
+  </div>`
+
+const buildToday = () => `<section class="card today"><h2>今日の記録</h2>${RESUME && noticeAt() === "today" ? noticeBlock() : ""}${todayRows()}</section>`
+
+const buildBoard = () => {
+  if (EMPTY) {
+    return `<section class="board-col" id="board"><div class="card empty"><img src="../lumi-2d/lumi-read-motion.svg" alt=""><h2>文法の章を準備しています</h2><p>それまでは、読みたい記事を選んで読みましょう</p><a class="btn" href="#">読みたい記事を選ぶ</a></div></section>`
+  }
+  return `
+  <section class="board-col" id="board">
+    ${RESUME && noticeAt() === "above" ? `<div style="margin-bottom:12px">${noticeBlock()}</div>` : ""}
+    <div class="unit"><div class="eyebrow">ユニット 6</div><div class="title">命令文</div><div class="meta"><span class="bar"><i style="width:${(COMPLETE ? 5 : CURRENT) / 5 * 100}%"></i></span>${COMPLETE ? 5 : CURRENT} / 5</div></div>
+    <div class="track" id="track" style="height:${FIRST_TOP + GAP * 4 + BOTTOM}px"></div>
+    ${COMPLETE ? `<p class="goal"><i></i>次の章を準備しています</p>` : ""}
+  </section>`
+}
+
+const render = () => {
+  const layout = document.getElementById("layout")
+  layout.className = "layout opt-a"
+  if (!isWide()) {
+    const top = `<section class="card today"><h2 style="font-size:15px">今日の記録</h2>${RESUME && noticeAt() === "today" ? noticeBlock() : ""}${todayRows()}</section>`
+    layout.innerHTML = top + buildBoard()
+  } else {
+    layout.innerHTML = buildBoard() + `<div class="side">${buildToday()}</div>`
+  }
+  if (!EMPTY) drawTrack()
+  document.getElementById("label").textContent = `${STATE}${RESUME ? `・知らせ ${NOTICE_PARAM}` : ""}・${innerWidth}×${innerHeight}`
+}
+
+const drawTrack = () => {
+  const track = document.getElementById("track")
+  const width = track.clientWidth
+  const scale = Math.min(1, (width - 100) / 260)
+  const xs = OFFSETS.map((o) => width / 2 + o * scale)
+  const ys = OFFSETS.map((_, i) => FIRST_TOP + GAP * i)
+  const doneCount = COMPLETE ? 5 : CURRENT
+  let html = `<svg class="links" viewBox="0 0 ${width} ${track.clientHeight}">`
+  for (let i = 0; i < 4; i++) {
+    const lit = i < doneCount
+    const mx = (xs[i] + xs[i + 1]) / 2 + (xs[i + 1] > xs[i] ? -24 : 24)
+    html += `<path d="M${xs[i]} ${ys[i] + 40} Q${mx} ${(ys[i] + ys[i + 1]) / 2 + 10} ${xs[i + 1]} ${ys[i + 1] - 40}" fill="none" stroke="${lit ? "#cbe954" : "#44465b"}" stroke-width="${lit ? 7 : 5}" stroke-linecap="round" stroke-dasharray="0 13" ${lit ? 'style="filter:drop-shadow(0 0 4px rgb(203 233 84 / .85))"' : ""}/>`
+  }
+  html += "</svg>"
+  OFFSETS.forEach((_, i) => {
+    const state = i < doneCount ? "done" : i === CURRENT ? "current" : ""
+    const isReward = KINDS[i] === "reward"
+    const inner = isReward ? "" : i < doneCount ? icon("check") : icon(KINDS[i])
+    html += `<div class="tile ${state} ${isReward ? "reward" : ""}" style="left:${xs[i]}px;top:${ys[i]}px">${inner}</div>`
+    if (isReward) {
+      const side = OFFSETS[i] > 20 ? 1 : -1
+      const open = COMPLETE
+      html += `<svg class="cage" style="left:${xs[i] + side * 22}px;top:${ys[i] - 12}px" viewBox="0 0 46 52"><ellipse cx="23" cy="48" rx="18" ry="4" fill="#26285a"/><path d="M8 46V20a15 13 0 0 1 30 0v26" fill="rgb(156 161 248 / .18)" stroke="#9ca1f8" stroke-width="2"/><path d="M15 46V14M23 46V9M31 46V14" stroke="#9ca1f8" stroke-width="1.6"/>${open ? "" : '<path d="M4 20 23 6l19 14" fill="none" stroke="#5b5cb7" stroke-width="4" stroke-linecap="round"/>'}<circle cx="23" cy="32" r="${open ? 9 : 6}" fill="#cbe954" opacity="${open ? ".9" : ".55"}"/></svg>`
+    }
+  })
+  const cx = xs[CURRENT]
+  const cy = ys[CURRENT]
+  const isRewardCurrent = KINDS[CURRENT] === "reward"
+  const standX = isRewardCurrent ? cx - (OFFSETS[CURRENT] > 20 ? 1 : -1) * 24 : cx
+  const footY = isRewardCurrent ? cy + 6 : cy - 20
+  html += `<div class="shadow" style="left:${standX}px;top:${footY}px"></div>`
+  html += `<div class="lumi" style="left:${standX}px;top:${footY - 84 * 0.867}px"><img src="${LUMI}" alt=""></div>`
+  const toLeft = OFFSETS[CURRENT] > 20
+  if (width >= CARD_BESIDE_MIN_WIDTH) {
+    const cardX = toLeft ? cx - 39 - 18 - 240 : cx + 39 + 18
+    html += `<div class="next-card ${toLeft ? "to-left" : "to-right"}" style="left:${cardX}px;top:${cy - 56}px">${nextCardInner()}</div>`
+  } else {
+    const cardW = Math.min(width - 8, 300)
+    const cardX = Math.max(4, Math.min(width - cardW - 4, cx - cardW / 2))
+    html += `<div class="next-card below" style="width:${cardW}px;left:${cardX}px;top:${cy + 52}px;--arrow-x:${cx - cardX}px">${nextCardInner()}</div>`
+  }
+  track.innerHTML = html
+  if (COMPLETE && width >= CARD_BESIDE_MIN_WIDTH) track.style.height = `${FIRST_TOP + GAP * 4 + BOTTOM + 110}px`
+  const card = track.querySelector(".next-card.below")
+  if (card) {
+    const needed = card.offsetTop + card.offsetHeight + 24
+    if (needed > track.clientHeight) track.style.height = `${needed}px`
+  }
+}
+
+const nextCardInner = () => {
+  if (COMPLETE) {
+    return `<div class="eyebrow">6 章まで完了</div><h3>見える章をすべて終えました</h3><p>次の章ができたら、この先に道が続きます。それまでは読みたい記事を選んで読みましょう</p><a class="btn" href="#">読みたい記事を選ぶ</a>`
+  }
+  const foot = RESUME && noticeAt() === "card"
+    ? `<div class="foot"><div class="row2" style="justify-content:space-between"><span class="eyebrow2">挑戦中の読解</span><span class="${URGENT ? "warn" : ""}" style="font-size:11px;color:${URGENT ? "" : "var(--fg-muted)"}">${ATTEMPT.left}</span></div><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">「${ATTEMPT.title}」</b><div class="row2" style="justify-content:space-between"><span>${ATTEMPT.answered}</span><a class="btn2" href="#">続きを解く</a></div></div>`
+    : ""
+  return `<div class="eyebrow">${CURRENT + 1} / 5 マス目</div><h3>${TITLES[CURRENT]}</h3><p>${KINDS[CURRENT] === "practice" ? "解く節" : KINDS[CURRENT] === "reward" ? "章末テスト" : "読む節"}（約 ${MINUTES[CURRENT]} 分）</p><a class="btn" href="#">${primaryText()}</a>${foot}`
+}
+
+const scrollToCurrent = () => {
+  const card = document.querySelector(".next-card")
+  const tile = document.querySelector(".tile.current") ?? document.querySelectorAll(".tile")[4]
+  if (!tile) return
+  let top = tile.getBoundingClientRect().top + scrollY - innerHeight * 0.4
+  if (card) {
+    const bottomLimit = innerHeight - (isWide() ? 16 : 56 + 16)
+    const cardBottom = card.getBoundingClientRect().bottom + scrollY
+    top = Math.max(top, cardBottom - bottomLimit)
+  }
+  if (top > 0) scrollTo({ behavior: "instant", top })
+}
+
+render()
+addEventListener("resize", render)
+if (params.get("scroll") !== "0") document.fonts.ready.then(scrollToCurrent)
+</script>
+</body>
+</html>
