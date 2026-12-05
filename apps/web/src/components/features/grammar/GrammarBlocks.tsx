@@ -1,0 +1,55 @@
+import Image from "next/image"
+
+import type { GrammarBlock } from "@repo/api-schema"
+
+import { GrammarExampleCard } from "./GrammarExampleCard"
+import { GrammarList } from "./GrammarList"
+import { GrammarNote } from "./GrammarNote"
+import { GrammarRuns } from "./GrammarRuns"
+import { GrammarTable } from "./GrammarTable"
+import { SentenceDiagram } from "./SentenceDiagram"
+
+/**
+ * 教材の HTML は差し込まず、ブロックの種類ごとに部品で描く。switch に default を書かないので、ブロックの種類が増えると型エラーで気付ける
+ */
+function GrammarBlockView({ block }: { block: GrammarBlock }) {
+  switch (block.type) {
+  case "heading":
+    return block.level === 2
+      ? <h2 className="mt-10 text-xl leading-[1.5] font-bold text-ink [word-break:auto-phrase]" id={block.anchor}>{block.text}</h2>
+      : <h3 className="mt-7 text-[17px] leading-[1.6] font-bold text-ink [word-break:auto-phrase]" id={block.anchor}>{block.text}</h3>
+  case "paragraph":
+    return <p className="mt-4 text-base leading-[1.9] text-ink"><GrammarRuns runs={block.runs} /></p>
+  case "list":
+    return <GrammarList className="mt-4 space-y-1.5 pl-6 text-base leading-[1.9] text-ink" items={block.items} ordered={block.ordered} />
+  case "table":
+    return <GrammarTable header={block.header} rows={block.rows} />
+  case "code":
+    return (
+      <div className="relative mt-5">
+        {block.lang && <span className="absolute top-2 right-3 font-code text-[11px] text-fg-faint">{block.lang}</span>}
+        <pre className="overflow-x-auto rounded-control bg-canvas p-4 font-code text-[13px] leading-[1.7] text-fg"><code>{block.text}</code></pre>
+      </div>
+    )
+  case "example":
+    return <GrammarExampleCard example={block.example} />
+  case "figure":
+    return block.figure.kind === "sentence_diagram"
+      ? <SentenceDiagram figure={block.figure} />
+      : (
+        <figure className="my-8">
+          {/**
+            * 挿絵は SVG があり、画像の最適化は SVG を受けない設定なので、最適化せずにそのまま出す
+            */}
+          <Image unoptimized alt={block.figure.alt} className="mx-auto h-auto max-w-full" height={block.figure.height} src={block.figure.src} width={block.figure.width} />
+          {block.figure.caption_ja && <figcaption className="mt-3 text-sm leading-[1.8] text-ink">{block.figure.caption_ja}</figcaption>}
+        </figure>
+      )
+  case "note":
+    return <GrammarNote blocks={block.blocks} tone={block.tone} />
+  }
+}
+
+export function GrammarBlocks({ blocks }: { blocks: GrammarBlock[] }) {
+  return blocks.map((block, index) => <GrammarBlockView key={index} block={block} />)
+}

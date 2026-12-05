@@ -22,3 +22,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
  */
 export const isNavItemActive = (pathname: string, item: NavItem): boolean =>
   item.match === "exact" ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
+
+/**
+ * 文法の節のページ（`/grammar/{章}/{節}`）は目次と頁を横に並べるので、1024px 以上でもナビをアイコンだけにする
+ */
+export const isCompactNavPath = (pathname: string): boolean => /^\/grammar\/[^/]+\/[^/]+$/.test(pathname)

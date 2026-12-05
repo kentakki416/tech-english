@@ -18,8 +18,8 @@ const RADIUS_CLASS: Record<SkeletonRadius, string> = defineClassNames({
  * 箱は block なので、flex の子でない箱に margin を付けると、上下の隣の要素の margin と重なって読み込み後より詰まる。
  * 読み込み後のリンクやボタン（inline の要素）が上下に行の余白や厚みを持つ分は、flex の子でなければ包みの padding で取る
  */
-export function Skeleton({ className, radius = "md" }: { className: string, radius?: SkeletonRadius }) {
-  return <span aria-hidden className={`block bg-raised motion-safe:animate-pulse ${RADIUS_CLASS[radius]} ${className}`} />
+export function Skeleton({ className, isOnPaper = false, radius = "md" }: { className: string, isOnPaper?: boolean, radius?: SkeletonRadius }) {
+  return <span aria-hidden className={`block motion-safe:animate-pulse ${isOnPaper ? "bg-paper-edge/70" : "bg-raised"} ${RADIUS_CLASS[radius]} ${className}`} />
 }
 
 export function LoadingStatus() {
