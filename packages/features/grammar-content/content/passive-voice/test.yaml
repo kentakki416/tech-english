@@ -1,0 +1,96 @@
+key: passive-voice.test
+title: 章末テスト：受動態
+minutes: 10
+status: draft
+exercises:
+  - key: endpoint-was-deprecated
+    type: choice
+    source: changelog
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "This endpoint ____ in v2 and will be removed in v3."
+    choices: ["deprecated", "was deprecated", "deprecates", "is deprecating"]
+    answer: 1
+    explanation_ja: "エンドポイントは非推奨に「された」側で、in v2（v2 で）は過去のことなので、過去の受動態 was deprecated。後半の will be removed（v3 で削除される）も受動態。deprecated だけだと「エンドポイントが何かを非推奨にした」という能動態の過去形、deprecates と is deprecating も能動態になる。"
+    mistake_ja: "deprecated を「非推奨の」という形容詞として覚えていると、be 動詞を付けずに選びやすい。主語の後ろに be 動詞が無ければ、deprecated は能動態の過去形として読まれる。"
+  - key: can-be-uploaded
+    type: choice
+    source: docs
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Large files can be uploaded in parts."
+    choices:
+      - "大きなファイルは、分けてアップロードできる"
+      - "大きなファイルは、分けてアップロードしなければならない"
+      - "大きなファイルは、分けてアップロードされた"
+      - "大きなファイルが、ほかのファイルを分けてアップロードする"
+    answer: 0
+    explanation_ja: "can be + 過去分詞は「〜されることができる」、つまり「〜できる」。in parts は「いくつかに分けて」。2 つめは must be uploaded、3 つめは were uploaded の意味。4 つめはファイルがアップロードする側になっていて、受動態の読み方として誤り。"
+    mistake_ja: "can を「しなければならない」と強く読みすぎて 2 つめを選ぶことがある。can は「できる（してもよい）」で、義務ではない。"
+  - key: who-clears-cache
+    type: choice
+    source: docs
+    prompt_ja: "この文で、キャッシュを消すのは何ですか。"
+    sentence: "The cache is cleared by the cleanup job every night."
+    choices: ["毎晩動く片付けのジョブ", "キャッシュ自身", "利用者", "この文からは分からない"]
+    answer: 0
+    explanation_ja: "受動態の by ~ は「する側」。by the cleanup job とあるので、消すのは片付けのジョブ（cleanup job）。キャッシュは消される側。by があるので「分からない」ではない。"
+    mistake_ja: "主語の The cache を、動作をする側だと思いやすい。be 動詞 + 過去分詞の文の主語は、される側。"
+  - key: team-used-to-json
+    type: choice
+    source: chat
+    prompt_ja: "この文の意味として正しいものはどれですか。"
+    sentence: "Our team is used to working with JSON, so YAML might take some time."
+    choices:
+      - "チームは JSON で作業するのに慣れているので、YAML には少し時間がかかるかもしれない"
+      - "チームは以前 JSON で作業していたが、今は YAML を使っている"
+      - "JSON はチームの作業に使われるので、YAML は時間がかかる"
+      - "チームは JSON を使って作業する時間を、YAML に使った"
+    answer: 0
+    explanation_ja: "主語が人（Our team）で、to の後ろが -ing（working）なので、be used to + -ing の「〜に慣れている」。2 つめは used to + 原形（以前は〜していた）、3 つめは is used to + 原形（〜するのに使われる）と取り違えた読み方。"
+    mistake_ja: "used を「使われる」とだけ覚えていると、3 つめのように読みやすい。主語が人で、to の後ろが -ing なら「慣れている」。"
+  - key: email-has-been-sent
+    type: choice
+    source: docs
+    context_ja: 登録の画面のメッセージ
+    prompt_ja: "空所に入る最も適切なものを選んでください。"
+    sentence: "A verification email ____ to your address. Please check your inbox."
+    choices: ["has sent", "has been sent", "has been sending", "has send"]
+    answer: 1
+    explanation_ja: "メールは送られる側なので、受動態にする。「もう送られて、今受信箱にある」ことを伝えるので、has been + 過去分詞の has been sent。has sent は「メールが何かを送った」という能動態、has been sending は「メールがずっと送り続けている」、has send は has の後ろが過去分詞になっていない。"
+    mistake_ja: "has を見て完了の形だと分かっても、been を入れ忘れて has sent を選びやすい。has sent は能動態で、メールが送る側になってしまう。"
+  - key: error-returned-when
+    type: reorder
+    source: api_reference
+    prompt_ja: "「このエラーは、トークンの期限が切れたときに返される。」という意味になるように並べ替えてください。"
+    tokens: ["the", "returned", "expires", "This", "when", "is", "token", "error"]
+    answers:
+      - ["This", "error", "is", "returned", "when", "the", "token", "expires"]
+    explanation_ja: "返される側の This error を主語にし、is returned（返される）を続ける。when the token expires（トークンの期限が切れたとき）は後ろに置く。expire（期限が切れる）は「何を」を取らない動詞なので、受動態にせず expires のまま使う。"
+    mistake_ja: "日本語の「返される」と「期限が切れた」をどちらも受け身のように感じて、is を token の後ろに置きたくなる。受動態にするのは「返される」の方だけで、is は error の後ろに置く。"
+  - key: not-supported-on-windows
+    type: reorder
+    source: docs
+    prompt_ja: "「この機能は、まだ Windows では使えない（対応していない）。」という意味になるように並べ替えてください。"
+    tokens: ["supported", "Windows", "is", "yet", "This", "not", "on", "feature"]
+    answers:
+      - ["This", "feature", "is", "not", "supported", "on", "Windows", "yet"]
+      - ["This", "feature", "is", "not", "yet", "supported", "on", "Windows"]
+      - ["This", "feature", "is", "not", "supported", "yet", "on", "Windows"]
+    explanation_ja: "対応される側の This feature を主語にし、否定の受動態 is not supported を続ける。on Windows（Windows では）を足す。yet（まだ）は文の最後に置くのがいちばん普通だが、not の直後や supported の直後に置いても同じ意味になる。"
+    mistake_ja: "not を is の前に置いて This feature not is supported としやすい。not は be 動詞の後ろに入る。"
+  - key: logs-are-kept
+    type: fill_blank
+    source: docs
+    context_ja: ログの保存の説明
+    prompt_ja: "（ ）の動詞を受動態の現在形にして、空所に入れてください（2 語）。"
+    sentence: "Logs ____ (keep) for 30 days and then deleted."
+    accepted: ["are kept"]
+    explanation_ja: "ログは保存される側で、主語の Logs は複数なので are + 過去分詞 kept（keep の過去分詞）。and then deleted は and then are deleted の are が省かれた形で、「その後に削除される」。"
+    mistake_ja: "keep の過去分詞を keeped としやすい。keep は不規則動詞で、keep → kept → kept と変わる。"
+  - key: must-be-set
+    type: fill_blank
+    source: docs
+    prompt_ja: "（ ）の助動詞と動詞を使って、受動態にして空所に入れてください（3 語）。"
+    sentence: "This option ____ (must / set) before the server starts."
+    accepted: ["must be set"]
+    explanation_ja: "オプションは設定される側なので、助動詞 + be + 過去分詞の must be set（設定されなければならない）。set は原形・過去形・過去分詞がどれも set。"
+    mistake_ja: "must set と書くと「オプションが何かを設定しなければならない」という能動態になる。また、set の過去分詞を setted としやすいが、set は形が変わらない。"

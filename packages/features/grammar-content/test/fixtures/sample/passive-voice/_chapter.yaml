@@ -1,0 +1,15 @@
+key: passive-voice
+title: 受動態
+description: "`is called` / `is deprecated` / `was rejected`。する側を書かず、される側を主語にする文"
+required_plan: free
+goals_ja:
+  - be 動詞 + 過去分詞の形を見て、「〜される」「〜されている」と読める
+  - was rejected / will be removed / has been deprecated / can be configured のように、時制や助動詞の付いた受動態の意味を読み分けられる
+  - by の後ろの「する側」と、is based on / is required / is supported のような決まった言い回しを読める
+  - is used to + 動詞（〜するのに使われる）と be used to + -ing（〜に慣れている）を見分けられる
+  - File not found. のような、be 動詞を省いた短いメッセージを受動態として補って読める
+sections:
+  - passive-voice.basics
+  - passive-voice.tenses-and-modals
+  - passive-voice.by-and-phrases
+  - passive-voice.practice

@@ -9,6 +9,20 @@ export { ADMIN_USER_SORTS } from "./const/admin-user"
 export { ATTEMPT_EXPIRY_SECONDS, ATTEMPT_STATUSES, WORD_LOOKUP_SOURCES } from "./const/attempt"
 export { AUDIO_STATUSES } from "./const/audio"
 export { GOAL_METRICS, GOAL_TEXT_MAX_LENGTH } from "./const/goal"
+export {
+  GRAMMAR_CHAPTER_KEY_PATTERN,
+  GRAMMAR_CONTENT_STATUSES,
+  GRAMMAR_EXAMPLE_SOURCES,
+  GRAMMAR_EXERCISE_TYPES,
+  GRAMMAR_FIGURE_KINDS,
+  GRAMMAR_FIGURE_ROLES,
+  GRAMMAR_KEY_MAX_LENGTH,
+  GRAMMAR_LEVELS,
+  GRAMMAR_NOTE_TONES,
+  GRAMMAR_SECTION_KEY_PATTERN,
+  GRAMMAR_SECTION_KINDS,
+  GRAMMAR_TEST_SECTION_NAME,
+} from "./const/grammar"
 export { MAX_SERIAL_ID } from "./const/id"
 export {
   LEARNING_PATH_UNITS,
@@ -64,6 +78,7 @@ export { isAttemptStatus, isWordLookupSource } from "./rules/attempt"
 export { isAudioStatus } from "./rules/audio"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
+export { buildGrammarTestKey, isGrammarTestKey, splitGrammarSectionKey } from "./rules/grammar"
 export {
   findUnitCompletedByTile,
   listCompletedUnits,
@@ -115,6 +130,16 @@ export type {
 export type { AudioStatus, AudioWordTiming, PassageAudio, PassageAudioManifest, PassageAudioPart, WordAudio } from "./types/audio"
 export type { AuthAccount, AuthAccountWithUser } from "./types/auth-account"
 export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
+export type {
+  GrammarContentStatus,
+  GrammarExampleSource,
+  GrammarExerciseType,
+  GrammarFigureKind,
+  GrammarFigureRole,
+  GrammarLevel,
+  GrammarNoteTone,
+  GrammarSectionKind,
+} from "./types/grammar"
 export type {
   PathActivityFacts,
   PathCompletion,
