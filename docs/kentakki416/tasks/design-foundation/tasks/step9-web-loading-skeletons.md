@@ -114,6 +114,8 @@ sequenceDiagram
 - **角丸は `radius` の props で選ぶ**。`className` に `rounded-*` を足すと、部品の既定の角丸と同じ性質を 2 つのクラスで決めることになり、どちらが効くか読めないため（step3 の「同じ CSS の性質を決めるクラスを 2 つ付けない」）
 - 骨組みに文言（見出しの文字など）は出さない。読み込み後と文字が入れ替わるときに、ちらつきとずれの元になるため
 - **骨組みを流し始めた後の `notFound()` と `redirect()` は、HTTP の status を変えられない**。`loading.tsx` があると、ページが API を待つ前に 200 で骨組みを流すので、無い問題・無い挑戦の URL は 404 ではなく 200（`noindex` の meta が入る）で 404 の画面を出し、`/passages/random`・セッション切れの移動は 307 ではなくブラウザの側で移る。画面と行き先は変わらず、どのページもログインの後の画面で検索の対象にしないので、骨組みを出す方を採る（実装の PR で main と本番のビルドの status を比べた）
+- 開始確認の題は、`collected` の問題の題（589 件）を読み込み後の画面に入れて測ると、640px 以上は 82% が 1 行、375px は 1 行 47%・2 行 40%・3 行以上 13% だった。行の差の合計が最も小さい形（640px 以上は 1 行、640px 未満は 2 行）に合わせる。2 行の題は 640px 以上で「開始する」が 35px 下に出る
+- 横に並ぶ箱（読解の一覧の説明の文とボタン）は、読み込み後と同じ幅にする。足した幅が列に入らない幅で、読み込み後と同じく次の行に落ちるようにするため
 - 内容で形が変わる単語帳は、今日の分がある形に合わせる。今日の分を終えた形（「今日の分は終わりました」）は左の列が低く、640px 以上では「今日の分」の見出しが 16〜24px、ボタンが 12〜20px 下に出る（375px は 4px 以内）
 
 ## 対応内容
@@ -140,8 +142,8 @@ const RADIUS_CLASS: Record<SkeletonRadius, string> = defineClassNames({
 
 /**
  * 読み込み中の灰色の箱。読み上げは LoadingStatus に任せるので、箱は読ませない。
- * 読み込み後の要素がリンクやボタン（inline の要素）で上下に行の余白や厚みを持つときは、その分を箱の margin ではなく包みの padding で取る。
- * 箱は block なので、margin が隣の要素の margin と重なり、読み込み後より詰まるため
+ * 箱は block なので、flex の子でない箱に margin を付けると、上下の隣の要素の margin と重なって読み込み後より詰まる。
+ * 読み込み後のリンクやボタン（inline の要素）が上下に行の余白や厚みを持つ分は、flex の子でなければ包みの padding で取る
  */
 export function Skeleton({ className, radius = "md" }: { className: string, radius?: SkeletonRadius }) {
   return <span aria-hidden className={`block bg-raised motion-safe:animate-pulse ${RADIUS_CLASS[radius]} ${className}`} />
@@ -239,21 +241,23 @@ export default function PassagesLoading() {
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        {/**
+          * 説明の文とボタンの箱は読み込み後と同じ幅（1 行の説明の文は 426px、ボタンは 179px）にする。
+          * 足した幅が列に入らない 640〜740px では、読み込み後と同じくボタンが次の行に落ちる。
+          * 説明の文は 640px 未満で 2 行に折れるので、そこでは列の幅まで縮める
+          */}
+        <div className="min-w-0">
           <Skeleton className="h-7 w-16" />
-          {/**
-            * 説明の文は 640px 未満で 2 行に折れる
-            */}
           <div className="mt-1 text-sm">
             <div className="flex h-[1lh] items-center">
-              <Skeleton className="h-3.5 w-80 max-w-full" />
+              <Skeleton className="h-3.5 w-[426px] max-w-full" />
             </div>
             <div className="flex h-[1lh] items-center sm:hidden">
               <Skeleton className="h-3.5 w-40" />
             </div>
           </div>
         </div>
-        <Skeleton className="mb-1 h-11 w-44" radius="control" />
+        <Skeleton className="mb-1 h-11 w-[179px]" radius="control" />
       </div>
       <div className="mt-6 space-y-3 border-b border-line pb-5">
         <div className="flex flex-wrap items-center gap-3">
