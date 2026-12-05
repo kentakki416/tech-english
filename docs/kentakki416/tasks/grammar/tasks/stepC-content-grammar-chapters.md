@@ -4,7 +4,7 @@
 
 仕様は README の [教材の作り方と公開の流れ](../README.md#教材の作り方と公開の流れ)、関係する判断は README の [未決 3・7・8・15・16](../README.md#未決事項)（読む節の問題の数と時間・空所なしの 4 択と句読点つきのチップ・ヒント・英語の確かめ方・下書きのディレクトリの扱い）。教材のファイルの形と検査の決まりは [step1](./step1-package-grammar-content.md) と package の README（手引き）が正本。
 
-**migration を作らない。コードを変えない。** 変えるのは `packages/grammar-content/content/**` だけ（スクリーンショットは `docs/screenshots/grammar/`）。
+**migration を作らない。コードを変えない。** 変えるのは `packages/features/grammar-content/content/**` だけ（スクリーンショットは `docs/screenshots/grammar/`）。
 
 ## 目次
 
@@ -31,9 +31,9 @@ API・画面のコードは変えない。教材が出る画面は M3-3〜M3-6 �
 
 | PR | ファイル | 内容 |
 | --- | --- | --- |
-| M3-C0 | `packages/grammar-content/content/_book.yaml` | 第 1 部の 8 章を順に並べる（`level: basic`） |
-| M3-C0 | `packages/grammar-content/content/{sentence-core,noun-phrases,present-simple-specs,imperatives,modal-strength,prepositions,phrasal-verbs}/` | 下書きの 7 章を中身を変えずに写す（各 `_chapter.yaml`・`01〜04-*.md`・`test.yaml`。`status: draft` のまま） |
-| M3-C1〜C8 | `packages/grammar-content/content/{章}/**` | オーナーの確認で直した所、ヒント（`hint_ja`）、`status: published` |
+| M3-C0 | `packages/features/grammar-content/content/_book.yaml` | 第 1 部の 8 章を順に並べる（`level: basic`） |
+| M3-C0 | `packages/features/grammar-content/content/{sentence-core,noun-phrases,present-simple-specs,imperatives,modal-strength,prepositions,phrasal-verbs}/` | 下書きの 7 章を中身を変えずに写す（各 `_chapter.yaml`・`01〜04-*.md`・`test.yaml`。`status: draft` のまま） |
+| M3-C1〜C8 | `packages/features/grammar-content/content/{章}/**` | オーナーの確認で直した所、ヒント（`hint_ja`）、`status: published` |
 | M3-C1〜C8 | `docs/screenshots/grammar/{章}/` | G9 の画面のスクリーンショット（節・確認問題の正誤・章末テストの結果、1280px と 375px） |
 
 公開の PR の番号と章の対応（公開の順 = パスの順）：
@@ -137,9 +137,9 @@ review-notes の「特に見てほしい箇所（上位 5 つ）」と章ごと�
 cd "$(git rev-parse --show-toplevel)"
 git fetch origin kentakki416
 for chapter in sentence-core noun-phrases present-simple-specs imperatives modal-strength prepositions phrasal-verbs; do
-  mkdir -p packages/grammar-content/content/$chapter
+  mkdir -p packages/features/grammar-content/content/$chapter
   for file in $(git ls-tree --name-only origin/kentakki416 docs/kentakki416/relaunch/content/grammar/$chapter/); do
-    git show origin/kentakki416:$file > packages/grammar-content/content/$chapter/$(basename $file)
+    git show origin/kentakki416:$file > packages/features/grammar-content/content/$chapter/$(basename $file)
   done
 done
 ```
@@ -176,7 +176,7 @@ M3-C0 文法の教材の下書きを取り込む
 
 ## 変更の概要
 
-基礎編の下書き 7 章（第 1〜5・7・8 章）を、`status: draft` のまま `packages/grammar-content/content/` に入れ、`_book.yaml` を 8 章にした。中身は下書き（kentakki416 の `docs/.../content/grammar/` の <コミット>）から変えていない。下書きは本番の api では返らないので、この PR で利用者に見えるものは無い。中身の確認（G2・G3・G5〜G9）は章ごとの公開の PR（M3-C1〜C8）で行う。
+基礎編の下書き 7 章（第 1〜5・7・8 章）を、`status: draft` のまま `packages/features/grammar-content/content/` に入れ、`_book.yaml` を 8 章にした。中身は下書き（kentakki416 の `docs/.../content/grammar/` の <コミット>）から変えていない。下書きは本番の api では返らないので、この PR で利用者に見えるものは無い。中身の確認（G2・G3・G5〜G9）は章ごとの公開の PR（M3-C1〜C8）で行う。
 
 ## 完了条件の確認
 
@@ -367,7 +367,7 @@ M3-C1 第 1 章「文の骨組みを見つける」を公開する
 
 ### テスト
 
-教材の PR にコードのテストは足さない。`packages/grammar-content/test/content.test.ts`（M3-1）が、本物の教材のすべてが検査を通ることを CI で確かめる（G1）。
+教材の PR にコードのテストは足さない。`packages/features/grammar-content/test/content.test.ts`（M3-1）が、本物の教材のすべてが検査を通ることを CI で確かめる（G1）。
 
 ### コマンド
 
@@ -375,7 +375,7 @@ M3-C1 第 1 章「文の骨組みを見つける」を公開する
 pnpm --filter @repo/grammar-content check
 pnpm --filter @repo/grammar-content test
 pnpm --filter @repo/grammar-content build
-diff <(git show origin/kentakki416:docs/kentakki416/relaunch/content/grammar/sentence-core/01-subject-verb.md) packages/grammar-content/content/sentence-core/01-subject-verb.md
+diff <(git show origin/kentakki416:docs/kentakki416/relaunch/content/grammar/sentence-core/01-subject-verb.md) packages/features/grammar-content/content/sentence-core/01-subject-verb.md
 GRAMMAR_SHOW_DRAFTS=false pnpm --filter api dev
 curl -s http://localhost:8080/api/grammar | jq '.parts[].chapters[] | {key, number}'
 ```
@@ -395,7 +395,7 @@ curl -s http://localhost:8080/api/grammar | jq '.parts[].chapters[] | {key, numb
 | 境界：章の一部だけ published（M3-Cn） | なし | 1 節だけ `published` にして `check` | `chapter_status_mixed` で落ちる（戻す） |
 | 公開の後のボード（M3-7 の後） | alice、`GRAMMAR_SHOW_DRAFTS=false` | `/` を開く | 準備運動のユニットの後ろに第 1〜n 章のユニットが出る。公開した章が 0 なら準備運動のユニットだけ |
 
-データの戻し方：教材は `git checkout -- packages/grammar-content/content`。確認で答えた alice の記録は `pnpm --filter api db:seed` のやり直しで消える（seed のやり直しの手順は `packages/db` の README のとおり）。
+データの戻し方：教材は `git checkout -- packages/features/grammar-content/content`。確認で答えた alice の記録は `pnpm --filter api db:seed` のやり直しで消える（seed のやり直しの手順は `packages/db` の README のとおり）。
 
 ## 完了条件
 

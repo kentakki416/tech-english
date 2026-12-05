@@ -306,6 +306,7 @@ sequenceDiagram
 - **`Cache-Control` は付けない**。呼ぶのは web のサーバーだけで、キャッシュの長さは web の `revalidate` が決める。api の前に CDN が無いので `s-maxage` は効かない。mobile が直接読むようになったら、そのときに `public, max-age=300` などを足す
 - **章の所要時間・設問の数・よく出る場面は api が求める**。カタログには節ごとの値しか無く、web は `@repo/api-schema` 以外を読めないので、web で数えると目次・章のトップ・節の画面で同じ計算を 3 回書くことになる
 - **`top_sources` は例文だけを数える**（設問の出どころは数えない）。章のカードの「よく出る場面」は、その章で読む英文の場面を示すため
+- **着手前に決める：挿絵の検査と api の Docker の build**。M3-1 の package は build のときに挿絵の有無と大きさ（150KB 以下）を `apps/web/public/grammar/illustrations/` から読む。api の Docker の build は `turbo prune api --docker` の出力に `apps/web` が入らないので、api がこの package に依存した後に挿絵のある教材が入ると、Docker の中の build が `illustration_missing` で落ちる（M3 の教材に挿絵は無いので、今の教材では落ちない）。どちらにするかをこの step の着手前に決め、設計書に書く。(a) 挿絵の大きさの検査を build の外（CI の test・`check`）に出し、build では挿絵を読まない。(b) 挿絵の目録（パスと大きさ）を package の中に持ち、build はそれを読む（目録と web の public のファイルが合うことは CI の test で確かめる）。M3-1 の #186 の統括の判断で、M3-1 では変えない
 - **節のキーの `.` を含むパラメータ**：Express 5 のパラメータは `/` までを 1 つに取るので、`passive-voice.basics` は 1 つの `section_key` に入る（テストで確かめる）
 
 ## 対応内容

@@ -392,7 +392,7 @@ flowchart LR
 
 | 場所 | ぶつかる step | 約束 |
 | --- | --- | --- |
-| `packages/grammar-content/content/**` | M3-1・M3-C0・M3-C1〜C8 | 章のディレクトリごとに 1 PR。`_book.yaml` に章を足す行だけがぶつかる（並べ直すだけ） |
+| `packages/features/grammar-content/content/**` | M3-1・M3-C0・M3-C1〜C8 | 章のディレクトリごとに 1 PR。`_book.yaml` に章を足す行だけがぶつかる（並べ直すだけ） |
 | `packages/domain/src/const/grammar.ts`・`rules/grammar.ts`・`const/xp.ts`・`rules/xp.ts` | M3-1・M3-2・M3-10・M3-7 | B が順番に足す。`XP_RULES`・`XP_BREAKDOWN_KINDS` はキーの順を守る |
 | `apps/api/src/service/learning-activity-service.ts` | M3-2・M3-10・M3-7（と M2-8・M2-9） | `LearningActivity` に文法の 3 つを足す（M3-2 で 2 つ、M3-10 で 1 つ）。パスの事実への変換は M3-7 |
 | `apps/api/src/repository/drizzle/learning-record-repository.ts` | M3-2・M3-10（と M6-4・M6-5） | 文法の元を足すだけ。既存のクエリの形を変えない |
@@ -409,7 +409,7 @@ flowchart LR
 
 ### 教材の package
 
-**`packages/grammar-content`（`@repo/grammar-content`）を新しく作る**（D5）。Markdown の解析と検査は build のときに済ませ、api は build の結果の JSON を読むだけにする（api の実行時に remark を動かさない）。
+**`packages/features/grammar-content`（`@repo/grammar-content`）を新しく作る**（D5）。Markdown の解析と検査は build のときに済ませ、api は build の結果の JSON を読むだけにする（api の実行時に remark を動かさない）。置き場所は、ルートの `CLAUDE.md` の「置き場所の決め方」の 6（名前で呼べるひとまとまりの機能。使う app が api だけでも `packages/features/` に置く。D65）。
 
 | パス | 中身 |
 | --- | --- |
@@ -418,8 +418,8 @@ flowchart LR
 | `content/{章のキー}/{番号}-{節の名前}.md` | 節。frontmatter に `key`・`title`・`summary`・`kind`・`minutes`・`status`・`examples`・`figures`・`exercises`、本文は決まった記法だけ |
 | `content/{章のキー}/test.yaml` | 章末テスト（`key`・`title`・`minutes`・`status`・`exercises`） |
 | `src/schema/` | Zod のスキーマ（値の集合は `@repo/domain` の `GRAMMAR_*` から作る） |
-| `src/markdown/` | 本文 → ブロック（remark-parse・remark-gfm・remark-directive・remark-frontmatter） |
-| `src/build/` | ファイルを読み、スキーマと横断の検査（キーの重複・順番・参照・正解の範囲など）を通し、カタログを作る |
+| `src/markdown/` | 本文 → ブロック（remark-parse・remark-gfm・remark-directive。frontmatter は正規表現で本文から切り分ける） |
+| `src/builder/` | ファイルを読み、スキーマと横断の検査（キーの重複・順番・参照・正解の範囲など）を通し、カタログを作る（`build` という名前はルートの `.gitignore` と `.dockerignore` に当たるので使わない） |
 | `scripts/build-catalog.ts` | build の入口。`dist/catalog.json` を書く。検査に落ちたら build が失敗する |
 | `src/index.ts` | `loadGrammarCatalog()`（`dist/catalog.json` を読む）とカタログの型 |
 | `test/` | 実際の教材の全部の検査、わざと壊した教材（`test/fixtures/`）で検査が落ちるテスト、記法の変換のテスト |
