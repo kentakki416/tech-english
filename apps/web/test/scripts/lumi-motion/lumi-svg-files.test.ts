@@ -23,7 +23,7 @@ const REQUIRED_PARTS = [
   "lumi-mouth",
 ]
 
-const TUCKED_FEET_POSES = ["celebrate", "jump"]
+const TUCKED_FEET_POSES = ["celebrate", "fly", "jump"]
 
 const STILL_MAX_GZIP_BYTES = 2048
 

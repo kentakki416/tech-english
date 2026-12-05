@@ -7,6 +7,7 @@ export type LearningPathCompletion = {
   id: number
   celebratedAt: Date | null
   completedAt: Date
+  grammarActivityId: number | null
   tileKey: string
   tileKind: PathTileKind
 }

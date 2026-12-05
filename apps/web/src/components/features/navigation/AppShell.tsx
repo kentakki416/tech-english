@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 
 import { Wordmark } from "@/components/ui/Wordmark"
+import { isDesignGalleryEnabled } from "@/features/design-gallery/design-gallery-visibility"
 
 import { AppShellFrame } from "./AppShellFrame"
 import { NavLinks } from "./NavLinks"
@@ -33,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           * スクロールの枠でフォーカスの輪が切れないよう、内側に余白を取る
           */}
         <nav aria-label="メイン" className="-mx-1 mt-5 min-h-0 flex-1 overflow-y-auto p-1">
-          <NavLinks layout="side" />
+          <NavLinks isDesignGalleryShown={isDesignGalleryEnabled()} layout="side" />
         </nav>
         <div className="mt-3 shrink-0">
           <Suspense fallback={<NavStatusPlaceholder layout="side" />}>
@@ -57,6 +58,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         * 上のバーの下に張り付いた区画の高さ（`--top-sticky-bar-h`。既定 0）も上の scroll-margin に足す
         */}
       <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
+      {/**
+        * 下のタブは学習の 4 つの入口だけにし、デザインの見本は出さない。項目を足すと 375px で 1 つずつの幅が狭まるため
+        */}
       <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
         <NavLinks layout="bottom" />
       </nav>

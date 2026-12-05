@@ -1,5 +1,6 @@
 import { DrizzleLearningRecordRepository } from "../../src/repository/drizzle/learning-record-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
+import { insertGrammarActivity, insertGrammarAnswer, insertGrammarProgress } from "../fixture/grammar-progress"
 import { insertPathCompletion } from "../fixture/learning-path"
 import { createSubmittedAttempt } from "../fixture/learning-record"
 import { insertAttemptUser, insertGeneratedPassage, insertReadingAttempt } from "../fixture/passage"
@@ -411,6 +412,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
   const RANGE = { from: "2026-10-05", to: "2026-10-11" }
 
   const ZERO_COUNTS = {
+    grammarSections: { completedCount: 0, firstCorrectCount: 0 },
     readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
     readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
     vocabularyReviewCount: 0,
@@ -435,6 +437,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
         }
 
         expect(await learningRecordRepository.countXpActivities(user.id)).toEqual({
+          grammarSections: { completedCount: 0, firstCorrectCount: 0 },
           readingFirstSubmissions: { correctCount: 4, submissionCount: 2 },
           readingRepeatSubmissions: { correctCount: 3, submissionCount: 2 },
           vocabularyReviewCount: 3,
@@ -449,6 +452,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
         await createSubmittedAttempt({ correctness: [true, false, false], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", submittedAt, userId: user.id })
 
         expect(await learningRecordRepository.countXpActivities(user.id)).toEqual({
+          grammarSections: { completedCount: 0, firstCorrectCount: 0 },
           readingFirstSubmissions: { correctCount: 3, submissionCount: 1 },
           readingRepeatSubmissions: { correctCount: 1, submissionCount: 1 },
           vocabularyReviewCount: 0,
@@ -469,6 +473,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
         }
 
         expect(await learningRecordRepository.countXpActivities(user.id, RANGE)).toEqual({
+          grammarSections: { completedCount: 0, firstCorrectCount: 0 },
           readingFirstSubmissions: { correctCount: 2, submissionCount: 1 },
           readingRepeatSubmissions: { correctCount: 2, submissionCount: 2 },
           vocabularyReviewCount: 2,
@@ -679,6 +684,183 @@ describe("LearningRecordRepository の XP の元の数", () => {
         await insertVocabularyReview(user.id, card.id, { studyDate: "2026-10-06" })
 
         expect(await learningRecordRepository.findStudyDates(user.id, { fromPrimary: true })).toEqual(["2026-10-06", "2026-10-07"])
+      })
+    })
+  })
+})
+
+describe("LearningRecordRepository の文法の活動", () => {
+  describe("findStudyDates", () => {
+    describe("正常系", () => {
+      it("文法の答えだけの日も学習した日に入り、挑戦と同じ日は 1 つにまとめる", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
+        await insertGrammarAnswer(user.id, { studyDate: "2026-10-07" })
+        await insertGrammarAnswer(user.id, { studyDate: "2026-10-08" })
+
+        expect(await learningRecordRepository.findStudyDates(user.id)).toEqual(["2026-10-07", "2026-10-08"])
+      })
+    })
+
+    describe("異常系", () => {
+      it("ほかのユーザーの文法の活動の日は入らない", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        await insertGrammarAnswer(other.id, { studyDate: "2026-10-07" })
+
+        expect(await learningRecordRepository.findStudyDates(user.id)).toEqual([])
+      })
+    })
+  })
+
+  describe("hasActivityBefore", () => {
+    const BEFORE = { before: at("2026-10-07T05:00:00.000Z"), studyDate: "2026-10-07" }
+
+    describe("正常系", () => {
+      it.each([["complete" as const], ["test" as const]])("同じ日のそれより前の文法の %s があれば true", async (kind) => {
+        const user = await insertAttemptUser()
+        await insertGrammarActivity(user.id, { createdAt: at("2026-10-07T04:59:59.999Z"), kind, sectionKey: kind === "test" ? "alpha.test" : "alpha.one", studyDate: "2026-10-07" })
+
+        expect(await learningRecordRepository.hasActivityBefore(user.id, BEFORE)).toBe(true)
+      })
+    })
+
+    describe("異常系", () => {
+      it("同じ日のそれより前に文法の答えだけがあっても false（答えはその日の最初を決めない）", async () => {
+        const user = await insertAttemptUser()
+        await insertGrammarAnswer(user.id, { createdAt: at("2026-10-07T01:00:00.000Z"), studyDate: "2026-10-07" })
+
+        expect(await learningRecordRepository.hasActivityBefore(user.id, BEFORE)).toBe(false)
+      })
+
+      it("before ちょうどの完了と、ほかの日の完了は含めない（境界値）", async () => {
+        const user = await insertAttemptUser()
+        await insertGrammarActivity(user.id, { createdAt: BEFORE.before, kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { createdAt: at("2026-10-06T01:00:00.000Z"), kind: "complete", sectionKey: "alpha.two", studyDate: "2026-10-06" })
+
+        expect(await learningRecordRepository.hasActivityBefore(user.id, BEFORE)).toBe(false)
+      })
+    })
+  })
+
+  describe("summarizeByDate・summarizeTotals", () => {
+    describe("正常系", () => {
+      it("文法だけの日にも行を作って秒数を入れ、挑戦と単語帳と文法の秒数を日ごとに足す。累計の秒数にも文法を足す", async () => {
+        const passage = await insertPassageWithQuestions()
+        const user = await insertAttemptUser()
+        await createSubmittedAttempt({ elapsedSeconds: 600, passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        await insertVocabularyReview(user.id, card.id, { activeSeconds: 20, studyDate: "2026-10-07" })
+        await insertGrammarAnswer(user.id, { activeSeconds: 100, studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { activeSeconds: 15, kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        await insertGrammarAnswer(user.id, { activeSeconds: 90, studyDate: "2026-10-08" })
+
+        const days = await learningRecordRepository.summarizeByDate(user.id, { from: "2026-10-05", to: "2026-10-11" })
+
+        expect(days.map((day) => ({ attemptCount: day.attemptCount, date: day.date, studySeconds: day.studySeconds }))).toEqual([
+          { attemptCount: 1, date: "2026-10-07", studySeconds: 600 + 20 + 100 + 15 },
+          { attemptCount: 0, date: "2026-10-08", studySeconds: 90 },
+        ])
+        expect((await learningRecordRepository.summarizeTotals(user.id)).studySeconds).toBe(600 + 20 + 100 + 15 + 90)
+      })
+    })
+
+    describe("異常系", () => {
+      it("範囲の外の日とほかのユーザーの文法の活動は入れない（境界値）", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        await insertGrammarAnswer(user.id, { activeSeconds: 10, studyDate: "2026-10-04" })
+        await insertGrammarAnswer(user.id, { activeSeconds: 11, studyDate: "2026-10-05" })
+        await insertGrammarAnswer(user.id, { activeSeconds: 12, studyDate: "2026-10-11" })
+        await insertGrammarAnswer(user.id, { activeSeconds: 13, studyDate: "2026-10-12" })
+        await insertGrammarAnswer(other.id, { activeSeconds: 99, studyDate: "2026-10-07" })
+
+        const days = await learningRecordRepository.summarizeByDate(user.id, { from: "2026-10-05", to: "2026-10-11" })
+
+        expect(days.map((day) => ({ date: day.date, studySeconds: day.studySeconds }))).toEqual([
+          { date: "2026-10-05", studySeconds: 11 },
+          { date: "2026-10-11", studySeconds: 12 },
+        ])
+      })
+    })
+  })
+
+  describe("countXpActivities（文法の節）", () => {
+    const completed = (sectionKey: string, completedStudyDate: string, correctCount: number) => ({
+      completedActivityId: 1,
+      completedAt: at(`${completedStudyDate}T03:00:00.000Z`),
+      completedStudyDate,
+      correctCount,
+      sectionKey,
+    })
+
+    describe("正常系", () => {
+      it("完了した節の数と 1 回目の正解の合計を数え、範囲は完了した日の初日と最終日を含む（境界値）", async () => {
+        const user = await insertAttemptUser()
+        await insertGrammarProgress(user.id, completed("alpha.one", "2026-10-04", 3))
+        await insertGrammarProgress(user.id, completed("alpha.two", "2026-10-05", 2))
+        await insertGrammarProgress(user.id, completed("beta.one", "2026-10-11", 1))
+        await insertGrammarProgress(user.id, completed("beta.two", "2026-10-12", 3))
+
+        expect((await learningRecordRepository.countXpActivities(user.id)).grammarSections).toEqual({ completedCount: 4, firstCorrectCount: 9 })
+        expect((await learningRecordRepository.countXpActivities(user.id, { from: "2026-10-05", to: "2026-10-11" })).grammarSections)
+          .toEqual({ completedCount: 2, firstCorrectCount: 3 })
+      })
+    })
+
+    describe("異常系", () => {
+      it("途中の節・章末テストの行（{章}.test）・ほかのユーザーの節は数えない", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        await insertGrammarProgress(user.id, { sectionKey: "alpha.one" })
+        await insertGrammarProgress(user.id, { ...completed("alpha.test", "2026-10-07", 3), exerciseCount: 3 })
+        await insertGrammarProgress(other.id, completed("alpha.one", "2026-10-07", 3))
+
+        expect((await learningRecordRepository.countXpActivities(user.id)).grammarSections).toEqual({ completedCount: 0, firstCorrectCount: 0 })
+      })
+    })
+  })
+
+  describe("findGrammarActivityFacts", () => {
+    describe("正常系", () => {
+      it("節を完了させた活動は、その節の 1 回目の正解の数と活動の時刻・日を返す", async () => {
+        const user = await insertAttemptUser()
+        const activity = await insertGrammarActivity(user.id, { createdAt: at("2026-10-07T03:00:00.000Z"), kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        await insertGrammarProgress(user.id, { completedActivityId: activity.id, completedAt: at("2026-10-07T03:00:00.000Z"), completedStudyDate: "2026-10-07", correctCount: 2, sectionKey: "alpha.one" })
+
+        expect(await learningRecordRepository.findGrammarActivityFacts(user.id, activity.clientActivityId)).toEqual({
+          activityId: activity.id,
+          completedCorrectCount: 2,
+          kind: "complete",
+          sectionKey: "alpha.one",
+          studyDate: "2026-10-07",
+          createdAt: at("2026-10-07T03:00:00.000Z"),
+        })
+      })
+    })
+
+    describe("異常系", () => {
+      it("節を完了させていない活動（2 回目の完了・答え）と、章末テストを完了させた採点は completedCorrectCount が null", async () => {
+        const user = await insertAttemptUser()
+        const first = await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        const second = await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-08" })
+        await insertGrammarProgress(user.id, { completedActivityId: first.id, completedAt: at("2026-10-07T03:00:00.000Z"), completedStudyDate: "2026-10-07", correctCount: 2, sectionKey: "alpha.one" })
+        const answer = await insertGrammarAnswer(user.id)
+        const test = await insertGrammarActivity(user.id, { kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-08" })
+        await insertGrammarProgress(user.id, { completedActivityId: test.id, completedAt: at("2026-10-08T03:00:00.000Z"), completedStudyDate: "2026-10-08", correctCount: 0, exerciseCount: 0, sectionKey: "alpha.test" })
+
+        for (const activity of [second, answer, test]) {
+          expect(await learningRecordRepository.findGrammarActivityFacts(user.id, activity.clientActivityId)).toMatchObject({ completedCorrectCount: null })
+        }
+      })
+
+      it("ほかのユーザーの client_activity_id なら null", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        const activity = await insertGrammarAnswer(other.id)
+
+        expect(await learningRecordRepository.findGrammarActivityFacts(user.id, activity.clientActivityId)).toBeNull()
       })
     })
   })

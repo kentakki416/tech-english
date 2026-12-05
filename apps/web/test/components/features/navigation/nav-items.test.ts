@@ -1,4 +1,4 @@
-import { isCompactNavPath, isNavItemActive, NAV_ITEMS, type NavItem, type NavItemKey } from "@/components/features/navigation/nav-items"
+import { DESIGN_GALLERY_NAV_ITEM, isCompactNavPath, isNavItemActive, NAV_ITEMS, type NavItem, type NavItemKey } from "@/components/features/navigation/nav-items"
 
 const findItem = (key: NavItemKey): NavItem => {
   const item = NAV_ITEMS.find(candidate => candidate.key === key)
@@ -27,9 +27,9 @@ describe("isNavItemActive", () => {
       expect(isNavItemActive("/progress/history", findItem("progress"))).toBe(true)
     })
 
-    it("どの URL でも、今いる項目は多くても 1 つ", () => {
-      for (const pathname of ["/", "/passages/42", "/vocabulary", "/progress/history", "/settings"]) {
-        expect(NAV_ITEMS.filter(item => isNavItemActive(pathname, item)).length).toBeLessThanOrEqual(1)
+    it("どの URL でも、今いる項目は多くても 1 つ（デザインの見本を足しても）", () => {
+      for (const pathname of ["/", "/passages/42", "/vocabulary", "/progress/history", "/settings", "/design"]) {
+        expect([...NAV_ITEMS, DESIGN_GALLERY_NAV_ITEM].filter(item => isNavItemActive(pathname, item)).length).toBeLessThanOrEqual(1)
       }
     })
   })

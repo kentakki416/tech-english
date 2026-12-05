@@ -26,6 +26,12 @@ const webEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url(),
 
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+
+  /**
+   * true なら、development 以外でもデザインの見本のページ（/design）とサイドメニューの項目を出す。
+   * 空文字は設定の書き出しで値を空にしたときに来るので、無いのと同じに扱う
+   */
+  SHOW_DESIGN_MENU: z.enum(["", "false", "true"]).default("false").transform(value => value === "true"),
 })
 
 const result = webEnvSchema.safeParse(process.env)
