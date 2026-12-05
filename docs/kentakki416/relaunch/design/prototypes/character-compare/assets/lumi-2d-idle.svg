@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="lumi-2d-idle-title">
+  <title id="lumi-2d-idle-title">ルミ（待機）</title>
+  <style>
+    .lumi-2d-idle-halo { transform-box: view-box; transform-origin: 166px 182px; animation: lumi-2d-idle-glow 3s ease-in-out infinite }
+    .lumi-2d-idle-core { animation: lumi-2d-idle-core 3s ease-in-out infinite }
+    .lumi-2d-idle-head { transform-box: view-box; transform-origin: 120px 150px; animation: lumi-2d-idle-tilt 6s ease-in-out infinite }
+    .lumi-2d-idle-ant-l { transform-box: view-box; transform-origin: 103px 58px; animation: lumi-2d-idle-ant 3s ease-in-out infinite }
+    .lumi-2d-idle-ant-r { transform-box: view-box; transform-origin: 139px 56px; animation: lumi-2d-idle-ant 3s ease-in-out -0.3s infinite }
+    .lumi-2d-idle-wing-l { transform-box: view-box; transform-origin: 96px 152px; animation: lumi-2d-idle-wing-l 1.5s ease-in-out infinite }
+    .lumi-2d-idle-wing-r { transform-box: view-box; transform-origin: 142px 148px; animation: lumi-2d-idle-wing-r 1.5s ease-in-out infinite }
+    .lumi-2d-idle-lid { transform: translateY(-44px); animation: lumi-2d-idle-blink 6s linear infinite }
+    .lumi-2d-idle-pupil { animation: lumi-2d-idle-glance 6s ease-in-out infinite }
+    @keyframes lumi-2d-idle-glow { 0%, 100% { opacity: 0.8; transform: scale(0.94) } 50% { opacity: 1; transform: scale(1.06) } }
+    @keyframes lumi-2d-idle-core { 0%, 100% { opacity: 0 } 50% { opacity: 0.45 } }
+    @keyframes lumi-2d-idle-tilt { 0%, 100% { transform: rotate(-1.6deg) } 50% { transform: rotate(1.6deg) } }
+    @keyframes lumi-2d-idle-ant { 0%, 100% { transform: rotate(-5deg) } 50% { transform: rotate(5deg) } }
+    @keyframes lumi-2d-idle-wing-l { 0%, 100% { transform: rotate(0deg) } 50% { transform: rotate(-5deg) } }
+    @keyframes lumi-2d-idle-wing-r { 0%, 100% { transform: rotate(0deg) } 50% { transform: rotate(5deg) } }
+    @keyframes lumi-2d-idle-blink { 0% { transform: translateY(-44px) } 26.667% { transform: translateY(-44px); animation-timing-function: ease-in } 27.500% { transform: translateY(0) } 28.667% { transform: translateY(0); animation-timing-function: ease-out } 29.833% { transform: translateY(-44px) } 70.000% { transform: translateY(-44px); animation-timing-function: ease-in } 70.833% { transform: translateY(0) } 72.000% { transform: translateY(0); animation-timing-function: ease-out } 73.167% { transform: translateY(-44px) } 74.167% { transform: translateY(-44px); animation-timing-function: ease-in } 75.000% { transform: translateY(0) } 76.167% { transform: translateY(0); animation-timing-function: ease-out } 77.333% { transform: translateY(-44px) } 100% { transform: translateY(-44px) } }
+    @keyframes lumi-2d-idle-glance { 0%, 43.333% { transform: translate(0, 0) } 44.333%, 56.667% { transform: translate(3.2px, 0.4px) } 57.667%, 100% { transform: translate(0, 0) } }
+    @media (prefers-reduced-motion: reduce) {
+      .lumi-2d-idle-halo, .lumi-2d-idle-core, .lumi-2d-idle-head, .lumi-2d-idle-ant-l, .lumi-2d-idle-ant-r, .lumi-2d-idle-wing-l, .lumi-2d-idle-wing-r, .lumi-2d-idle-lid, .lumi-2d-idle-pupil { animation: none }
+    }
+  </style>
+  <defs>
+    <radialGradient id="lumi-2d-idle-head" cx="0.34" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#d3d6ff"/><stop offset="0.38" stop-color="#9da1f7"/><stop offset="0.78" stop-color="#6b6ee0"/><stop offset="1" stop-color="#4845a5"/>
+    </radialGradient>
+    <radialGradient id="lumi-2d-idle-head-u" gradientUnits="userSpaceOnUse" cx="99.52" cy="77.36" r="102.4" gradientTransform="translate(99.52 77.36) scale(1 0.875) translate(-99.52 -77.36)">
+      <stop offset="0" stop-color="#d3d6ff"/><stop offset="0.38" stop-color="#9da1f7"/><stop offset="0.78" stop-color="#6b6ee0"/><stop offset="1" stop-color="#4845a5"/>
+    </radialGradient>
+    <radialGradient id="lumi-2d-idle-body" cx="0.36" cy="0.22" r="0.85">
+      <stop offset="0" stop-color="#b9bdfd"/><stop offset="0.5" stop-color="#7a7ee6"/><stop offset="1" stop-color="#3d3a94"/>
+    </radialGradient>
+    <radialGradient id="lumi-2d-idle-belly" cx="0.4" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9ccf7"/>
+    </radialGradient>
+    <radialGradient id="lumi-2d-idle-lantern" cx="0.38" cy="0.32" r="0.72">
+      <stop offset="0" stop-color="#fbffe6"/><stop offset="0.32" stop-color="#e3f887"/><stop offset="0.74" stop-color="#cbe954"/><stop offset="1" stop-color="#7f9f16"/>
+    </radialGradient>
+    <radialGradient id="lumi-2d-idle-halo">
+      <stop offset="0" stop-color="#cbe954" stop-opacity="0.55"/><stop offset="0.45" stop-color="#cbe954" stop-opacity="0.16"/><stop offset="1" stop-color="#cbe954" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lumi-2d-idle-tip">
+      <stop offset="0" stop-color="#fbffe6"/><stop offset="0.6" stop-color="#e3f887"/><stop offset="1" stop-color="#9cc22a"/>
+    </radialGradient>
+    <linearGradient id="lumi-2d-idle-wing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.8"/><stop offset="1" stop-color="#b1b7fd" stop-opacity="0.22"/>
+    </linearGradient>
+    <radialGradient id="lumi-2d-idle-eye" cx="0.45" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.8" stop-color="#f1f1fb"/><stop offset="1" stop-color="#cfd2ee"/>
+    </radialGradient>
+    <clipPath id="lumi-2d-idle-eyeclip-l"><ellipse cx="98" cy="106" rx="14.6" ry="17.6"/></clipPath>
+    <clipPath id="lumi-2d-idle-eyeclip-r"><ellipse cx="142" cy="106" rx="14.6" ry="17.6"/></clipPath>
+    <filter id="lumi-2d-idle-blur3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="lumi-2d-idle-blur1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  </defs>
+
+  <circle class="lumi-2d-idle-halo" cx="168" cy="180" r="62" fill="url(#lumi-2d-idle-halo)"/>
+  <g stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.5">
+    <g class="lumi-2d-idle-wing-l"><ellipse cx="80" cy="138" rx="20" ry="33" fill="url(#lumi-2d-idle-wing)" transform="rotate(-32 80 138)"/>
+    <path d="M86 124 Q78 140 70 152" fill="none" stroke-opacity="0.45"/></g>
+    <g class="lumi-2d-idle-wing-r"><ellipse cx="158" cy="134" rx="20" ry="33" fill="url(#lumi-2d-idle-wing)" transform="rotate(30 158 134)"/>
+    <path d="M152 120 Q160 136 168 148" fill="none" stroke-opacity="0.45"/></g>
+  </g>
+  <circle cx="166" cy="182" r="29" fill="url(#lumi-2d-idle-lantern)"/>
+  <circle class="lumi-2d-idle-core" cx="164" cy="178" r="20" fill="#fbffe6" filter="url(#lumi-2d-idle-blur3)"/>
+  <path d="M143 171 Q166 163 189 171" fill="none" stroke="#7f9f16" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M140 187 Q166 179 192 187" fill="none" stroke="#7f9f16" stroke-opacity="0.3" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="158" cy="168" rx="9" ry="5" fill="#ffffff" opacity="0.7" transform="rotate(-20 158 168)"/>
+  <ellipse cx="103" cy="206" rx="12.5" ry="7.5" fill="#35328a"/>
+  <ellipse cx="134" cy="207" rx="12.5" ry="7.5" fill="#35328a"/>
+  <ellipse cx="100" cy="203" rx="5" ry="2.2" fill="#ffffff" opacity="0.25"/>
+  <ellipse cx="131" cy="204" rx="5" ry="2.2" fill="#ffffff" opacity="0.25"/>
+  <ellipse cx="118" cy="171" rx="37" ry="34" fill="url(#lumi-2d-idle-body)"/>
+  <ellipse cx="114" cy="180" rx="21" ry="19" fill="url(#lumi-2d-idle-belly)" opacity="0.95"/>
+  <path d="M150 168 A37 34 0 0 1 138 198" fill="none" stroke="#e3f887" stroke-width="3" stroke-opacity="0.55" filter="url(#lumi-2d-idle-blur1)"/>
+  <ellipse cx="82" cy="174" rx="9" ry="14" fill="url(#lumi-2d-idle-body)" transform="rotate(28 82 174)"/>
+  <ellipse cx="153" cy="172" rx="9" ry="14" fill="url(#lumi-2d-idle-body)" transform="rotate(-26 153 172)"/>
+  <g class="lumi-2d-idle-head">
+  <g class="lumi-2d-idle-ant-l">
+    <path d="M103 58 C99 38 90 28 79 23" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="78" cy="22" r="11" fill="#cbe954" opacity="0.25" filter="url(#lumi-2d-idle-blur3)"/>
+    <circle cx="78" cy="22" r="6.5" fill="url(#lumi-2d-idle-tip)"/>
+  </g>
+  <g class="lumi-2d-idle-ant-r">
+    <path d="M139 56 C145 36 155 28 166 23" fill="none" stroke="#35328a" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="167" cy="22" r="11" fill="#cbe954" opacity="0.25" filter="url(#lumi-2d-idle-blur3)"/>
+    <circle cx="167" cy="22" r="6.5" fill="url(#lumi-2d-idle-tip)"/>
+  </g>
+  <ellipse cx="120" cy="102" rx="64" ry="56" fill="url(#lumi-2d-idle-head)"/>
+  <path d="M182 112 A64 56 0 0 1 150 152" fill="none" stroke="#e3f887" stroke-width="3.5" stroke-opacity="0.5" filter="url(#lumi-2d-idle-blur1)"/>
+  <ellipse cx="90" cy="70" rx="19" ry="9" fill="#ffffff" opacity="0.5" transform="rotate(-24 90 70)"/>
+  <ellipse cx="113" cy="57" rx="5" ry="3" fill="#ffffff" opacity="0.45"/>
+  <ellipse cx="83" cy="128" rx="9.5" ry="5.5" fill="#ff8fb0" opacity="0.5"/>
+  <ellipse cx="157" cy="128" rx="9.5" ry="5.5" fill="#ff8fb0" opacity="0.5"/>
+  <ellipse cx="98" cy="106" rx="14" ry="17" fill="url(#lumi-2d-idle-eye)"/>
+  <g class="lumi-2d-idle-pupil">
+    <ellipse cx="100" cy="109" rx="9.5" ry="12" fill="#1d1a45"/>
+    <circle cx="96" cy="103" r="4.2" fill="#ffffff"/>
+    <circle cx="104" cy="115" r="1.8" fill="#ffffff" opacity="0.85"/>
+  </g>
+  <g clip-path="url(#lumi-2d-idle-eyeclip-l)">
+    <g class="lumi-2d-idle-lid">
+      <path d="M78 70 H118 V114 Q98 132 78 114 Z" fill="url(#lumi-2d-idle-head-u)"/>
+      <path d="M82 113 Q98 127 114 113" fill="none" stroke="#1d1a45" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <ellipse cx="142" cy="106" rx="14" ry="17" fill="url(#lumi-2d-idle-eye)"/>
+  <g class="lumi-2d-idle-pupil">
+    <ellipse cx="144" cy="109" rx="9.5" ry="12" fill="#1d1a45"/>
+    <circle cx="140" cy="103" r="4.2" fill="#ffffff"/>
+    <circle cx="148" cy="115" r="1.8" fill="#ffffff" opacity="0.85"/>
+  </g>
+  <g clip-path="url(#lumi-2d-idle-eyeclip-r)">
+    <g class="lumi-2d-idle-lid">
+      <path d="M122 70 H162 V114 Q142 132 122 114 Z" fill="url(#lumi-2d-idle-head-u)"/>
+      <path d="M126 113 Q142 127 158 113" fill="none" stroke="#1d1a45" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <path d="M112 129 Q120 137 128 129" fill="none" stroke="#1d1a45" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+</svg>

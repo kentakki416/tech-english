@@ -1,0 +1,312 @@
+diff --git a/packages/character-3d/scripts/bundle-page.ts b/packages/character-3d/scripts/bundle-page.ts
+index 87ad2ec0..339bfb01 100644
+--- a/packages/character-3d/scripts/bundle-page.ts
++++ b/packages/character-3d/scripts/bundle-page.ts
+@@ -2,7 +2,7 @@ import path from "node:path"
+ 
+ import { build } from "esbuild"
+ 
+-export const bundlePage = async (entry: "export-page" | "preview-page") => {
++export const bundlePage = async (entry: "export-page" | "preview-page" | "proto-o15-page") => {
+   const result = await build({
+     bundle: true,
+     entryPoints: [path.resolve(__dirname, `../src/page/${entry}.ts`)],
+diff --git a/packages/character-3d/scripts/proto-o15.ts b/packages/character-3d/scripts/proto-o15.ts
+new file mode 100644
+index 00000000..fa24c116
+--- /dev/null
++++ b/packages/character-3d/scripts/proto-o15.ts
+@@ -0,0 +1,138 @@
++/* eslint-disable no-console */
++import { execFileSync } from "node:child_process"
++import { mkdir, rm, stat, writeFile } from "node:fs/promises"
++import path from "node:path"
++
++import { chromium } from "playwright"
++
++import type { ProtoFrameState } from "../src/page/proto-o15-page"
++import { LUMI_POSES, type LumiPoseValues } from "../src/poses"
++
++import { buildHtml, bundlePage } from "./bundle-page"
++
++const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
++const OUT_DIR = process.env.O15_OUT_DIR ?? path.resolve(__dirname, "../.o15-out")
++
++const IDLE_CYCLE_MS = 6000
++const BLINK_STARTS_MS = [1600, 4200, 4450]
++const GLANCE = { endMs: 3400, startMs: 2600 }
++const GAZE = { x: 0.032, y: 0.004 }
++
++type Segment = { durationMs: number, state: ProtoFrameState }
++
++const IDLE = LUMI_POSES.idle
++const FLY: LumiPoseValues = { ...IDLE, armFwdL: -0.35, armFwdR: -0.35, armL: -1.25, armR: 1.25, armReachL: 1.1, armReachR: 1.1, glow: 1.3, tuck: 0.75, wing: 1 }
++
++const createState = (overrides: Partial<ProtoFrameState> = {}): ProtoFrameState => ({ antennaSway: [0, 0], blink: 0, pose: IDLE, squash: [1, 1], wingFlap: 0, ...overrides })
++
++/**
++ * まばたき（閉じ 40ms・閉じたまま 80ms・開き 60ms）と、右を見て戻る視線
++ */
++const resolveFace = (t: number) => {
++  for (const start of BLINK_STARTS_MS) {
++    if (t >= start && t < start + 40) return { blink: 0.55, gaze: 0 }
++    if (t >= start + 40 && t < start + 120) return { blink: 1, gaze: 0 }
++    if (t >= start + 120 && t < start + 180) return { blink: 0.5, gaze: 0 }
++  }
++  if (t >= GLANCE.startMs && t < GLANCE.startMs + 60) return { blink: 0, gaze: 0.5 }
++  if (t >= GLANCE.startMs + 60 && t < GLANCE.endMs) return { blink: 0, gaze: 1 }
++  if (t >= GLANCE.endMs && t < GLANCE.endMs + 60) return { blink: 0, gaze: 0.5 }
++  return { blink: 0, gaze: 0 }
++}
++
++const FACE_KEYS_MS = [
++  ...BLINK_STARTS_MS.flatMap((start) => [start, start + 40, start + 120, start + 180]),
++  GLANCE.startMs, GLANCE.startMs + 60, GLANCE.endMs, GLANCE.endMs + 60,
++]
++
++const withFace = (pose: LumiPoseValues, t: number) => {
++  const { blink, gaze } = resolveFace(t)
++  return { blink, pose: { ...pose, gazeX: GAZE.x * gaze, gazeY: GAZE.y * gaze } }
++}
++
++const buildSegments = (times: number[], resolve: (t: number) => ProtoFrameState): Segment[] => {
++  const sorted = [...new Set(times.map(Math.round))].sort((a, b) => a - b)
++  return sorted.map((t, i) => ({ durationMs: (sorted[i + 1] ?? IDLE_CYCLE_MS) - t, state: resolve(t) }))
++}
++
++/**
++ * 顔（まばたき・視線）だけを焼く。体の揺れはアプリの CSS で画像ごと動かす
++ */
++const buildIdleFaceSegments = () => buildSegments([0, ...FACE_KEYS_MS], (t) => createState(withFace(IDLE, t)))
++
++/**
++ * 顔に加えて、触角・羽・明かり・首の傾きも 12 コマ / 秒で焼く
++ */
++const buildIdleFullSegments = () => {
++  const grid = Array.from({ length: 72 }, (_, i) => (i * 1000) / 12)
++  return buildSegments([...grid, ...FACE_KEYS_MS], (t) => {
++    const w = (2 * Math.PI * t) / 3000
++    const face = withFace({ ...IDLE, glow: 1 + 0.18 * Math.sin(w + 1), headRoll: 0.03 * Math.sin((2 * Math.PI * t) / 6000) }, t)
++    return createState({ ...face, antennaSway: [0.09 * Math.sin(w), 0.09 * Math.sin(w - 0.7)], wingFlap: 0.08 * Math.sin((2 * Math.PI * t) / 1500) })
++  })
++}
++
++const FLY_FRAME_COUNT = 6
++const FLY_FRAME_MS = 60
++
++const buildFlySegments = (): Segment[] => Array.from({ length: FLY_FRAME_COUNT }, (_, i) => {
++  const phase = (2 * Math.PI * i) / FLY_FRAME_COUNT
++  return { durationMs: FLY_FRAME_MS, state: createState({ antennaSway: [0.07 * Math.sin(phase + Math.PI), 0.07 * Math.sin(phase + Math.PI)], pose: FLY, wingFlap: 0.55 * Math.sin(phase) }) }
++})
++
++const main = async () => {
++  const html = buildHtml(await bundlePage("proto-o15-page"))
++  const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
++  const framesDir = path.join(OUT_DIR, "frames")
++  await mkdir(framesDir, { recursive: true })
++  const results: { file: string, frames: number, kb: string, uniqueFrames: number }[] = []
++  try {
++    const page = await browser.newPage({ deviceScaleFactor: 1 })
++    const errors: string[] = []
++    page.on("pageerror", (error) => errors.push(String(error)))
++    page.on("console", (message) => {
++      if (message.type() === "error") errors.push(message.text())
++    })
++    await page.setContent(html)
++    const rendererName = await page.evaluate(() => window.o15.readRendererName())
++    if (!rendererName.includes("SwiftShader")) throw new Error(`SwiftShader で描いていない（${rendererName}）`)
++    const jobs: { name: string, segments: Segment[], sizes: number[] }[] = [
++      { name: "lumi-3d-idle-face", segments: buildIdleFaceSegments(), sizes: [240, 480] },
++      { name: "lumi-3d-idle-full", segments: buildIdleFullSegments(), sizes: [240] },
++      { name: "lumi-3d-fly", segments: buildFlySegments(), sizes: [240, 480] },
++    ]
++    const only = process.env.O15_ONLY?.split(",")
++    for (const job of jobs.filter((j) => !only || only.includes(j.name))) {
++      for (const sizePx of job.sizes) {
++        const cache = new Map<string, string>()
++        const frameFiles: { durationMs: number, file: string }[] = []
++        for (const segment of job.segments) {
++          const key = JSON.stringify(segment.state)
++          let file = cache.get(key)
++          if (!file) {
++            const base64 = await page.evaluate(async ([state, size]) => window.o15.renderPng(state, size), [segment.state, sizePx] as const)
++            if (errors.length > 0) throw new Error(errors.join("\n"))
++            file = path.join(framesDir, `${job.name}-${sizePx}-${cache.size}.png`)
++            await writeFile(file, Buffer.from(base64, "base64"))
++            cache.set(key, file)
++          }
++          frameFiles.push({ durationMs: segment.durationMs, file })
++        }
++        const out = path.join(OUT_DIR, `${job.name}-${sizePx}.webp`)
++        const args = ["-loop", "0", "-min_size", "-lossy", "-q", "80", "-m", "6", ...frameFiles.flatMap(({ durationMs, file }) => ["-d", String(durationMs), file]), "-o", out]
++        execFileSync("img2webp", args, { stdio: "pipe" })
++        const firstStill = path.join(OUT_DIR, `${job.name}-${sizePx}-still.webp`)
++        execFileSync("cwebp", ["-quiet", "-q", "80", "-m", "6", "-alpha_q", "100", frameFiles[0].file, "-o", firstStill], { stdio: "pipe" })
++        results.push({ file: path.basename(out), frames: frameFiles.length, kb: ((await stat(out)).size / 1024).toFixed(1), uniqueFrames: cache.size })
++      }
++    }
++  } finally {
++    await browser.close()
++  }
++  console.table(results)
++}
++
++main().catch((error: unknown) => {
++  console.error(error)
++  process.exit(1)
++})
+diff --git a/packages/character-3d/src/model/lumi.ts b/packages/character-3d/src/model/lumi.ts
+index 8d8f883e..28ff0941 100644
+--- a/packages/character-3d/src/model/lumi.ts
++++ b/packages/character-3d/src/model/lumi.ts
+@@ -6,12 +6,17 @@ import { createRadialTexture, createSoftMaterial, createWingMaterial, type GlowU
+ import { LUMI_COLORS as C } from "./palette"
+ 
+ type LumiApplyInput = {
++  antennaSway?: readonly [number, number]
++  blink?: number
+   camera: THREE.Camera
+   pose: LumiPoseValues
+   squash: readonly [number, number]
+   wingFlap: number
+ }
+ 
++const EYE_SCALE = { x: 0.15, y: 0.18, z: 0.075 } as const
++const LID_SCALE = 1.08
++
+ /**
+  * 原点は足の裏、1 単位 = SVG の 100px
+  */
+@@ -111,11 +116,21 @@ export const createLumi = () => {
+ 
+   const eyesOpen = new THREE.Group()
+   head.add(eyesOpen)
++  const lids: { eye: THREE.Group, lash: THREE.Mesh, material: THREE.Material, plane: THREE.Plane }[] = []
+   const pupils = ([-1, 1] as const).map((side) => {
+     const eye = new THREE.Group()
+     eye.position.set(side * 0.225, -0.04, 0.445)
+     eye.rotation.set(0.04, side * 0.27, 0)
+-    eye.add(createEllipsoid(M.eye, 0.15, 0.18, 0.075))
++    eye.add(createEllipsoid(M.eye, EYE_SCALE.x, EYE_SCALE.y, EYE_SCALE.z))
++    const plane = new THREE.Plane()
++    const lidMaterial = createSoftMaterial(C.head, glow)
++    lidMaterial.clippingPlanes = [plane]
++    const lid = createEllipsoid(lidMaterial, EYE_SCALE.x * LID_SCALE, EYE_SCALE.y * LID_SCALE, EYE_SCALE.z * 1.7)
++    eye.add(lid)
++    const lash = new THREE.Mesh(new THREE.TorusGeometry(1, 0.16, 8, 48), M.line)
++    lash.rotation.x = Math.PI / 2
++    eye.add(lash)
++    lids.push({ eye, lash, material: lidMaterial, plane })
+     const pupil = new THREE.Group()
+     eye.add(pupil)
+     pupil.add(createEllipsoid(M.pupil, 0.106, 0.132, 0.06, 0.02, -0.03, 0.035))
+@@ -157,10 +172,12 @@ export const createLumi = () => {
+     head.add(cheek)
+   }
+ 
++  const antennae: { group: THREE.Group, side: -1 | 1 }[] = []
+   for (const side of [-1, 1] as const) {
+     const group = new THREE.Group()
+     group.position.set(side * 0.17, 0.44, 0.03)
+     head.add(group)
++    antennae.push({ group, side })
+     const points = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(side * 0.025, 0.17, 0.02), new THREE.Vector3(side * 0.1, 0.31, 0.04), new THREE.Vector3(side * 0.24, 0.38, 0.05)]
+     group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 20, 0.023, 8, false), M.dark))
+     group.add(createEllipsoid(M.tip, 0.066, 0.066, 0.066, points[3].x, points[3].y, points[3].z))
+@@ -173,7 +190,31 @@ export const createLumi = () => {
+   const headWorld = new THREE.Vector3()
+   const viewInverse = new THREE.Matrix4()
+ 
+-  const apply = ({ camera, pose, squash: [sx, sy], wingFlap }: LumiApplyInput) => {
++  const lidPoint = new THREE.Vector3()
++  const lidNormal = new THREE.Vector3()
++  const eyeQuaternion = new THREE.Quaternion()
++
++  /**
++   * まぶたは目より少し大きい球を、目の中の水平な面より上だけ描いて作る。面を上から下へ動かすと、まぶたが下りてくる
++   */
++  const applyBlink = (blink: number) => {
++    const ry = EYE_SCALE.y * LID_SCALE
++    const cutY = ry - blink * ry * 1.92
++    for (const { eye, lash, material, plane } of lids) {
++      eye.updateMatrixWorld(true)
++      eye.getWorldQuaternion(eyeQuaternion)
++      lidNormal.set(0, 1, 0).applyQuaternion(eyeQuaternion)
++      lidPoint.set(0, cutY, 0).applyMatrix4(eye.matrixWorld)
++      plane.setFromNormalAndCoplanarPoint(lidNormal, lidPoint)
++      material.visible = blink > 0.02
++      const k = Math.sqrt(Math.max(0, 1 - (cutY / ry) ** 2))
++      lash.visible = blink > 0.02 && k > 0.05
++      lash.position.set(0, cutY, 0.006)
++      lash.scale.set(EYE_SCALE.x * LID_SCALE * k, EYE_SCALE.z * 1.7 * k, 0.14)
++    }
++  }
++
++  const apply = ({ antennaSway = [0, 0], blink = 0, camera, pose, squash: [sx, sy], wingFlap }: LumiApplyInput) => {
+     root.rotation.z = pose.bodyRoll
+     squash.scale.set(sx, sy, sx)
+     spin.rotation.y = pose.bodyYaw
+@@ -201,11 +242,13 @@ export const createLumi = () => {
+     smile.visible = pose.mouth === "smile"
+     mouthOpen.visible = pose.mouth === "open"
+     neck.rotation.set(-pose.headPitch, 0, pose.headRoll)
++    for (const { group, side } of antennae) group.rotation.z = antennaSway[side < 0 ? 0 : 1]
+     M.lantern.emissiveIntensity = pose.glow
+     lanternLight.intensity = 0.35 * pose.glow
+     lanternHalo.material.opacity = Math.min(0.75, 0.42 * pose.glow)
+     lanternHalo.scale.setScalar(1.15 * (0.9 + 0.1 * pose.glow))
+     root.updateMatrixWorld(true)
++    applyBlink(pose.eyes === "open" ? blink : 0)
+     lantern.getWorldPosition(lanternWorld)
+     head.getWorldPosition(headWorld)
+     /**
+diff --git a/packages/character-3d/src/page/proto-o15-page.ts b/packages/character-3d/src/page/proto-o15-page.ts
+new file mode 100644
+index 00000000..05fe3079
+--- /dev/null
++++ b/packages/character-3d/src/page/proto-o15-page.ts
+@@ -0,0 +1,44 @@
++import { createExportCamera } from "../camera"
++import { STILL_FRAME } from "../frame"
++import { createLumi } from "../model/lumi"
++import type { LumiPoseValues } from "../poses"
++
++import { createStage, readRendererName } from "./stage"
++
++export type ProtoFrameState = {
++  antennaSway: readonly [number, number]
++  blink: number
++  pose: LumiPoseValues
++  squash: readonly [number, number]
++  wingFlap: number
++}
++
++declare global {
++  interface Window {
++    o15: {
++      readRendererName: () => string
++      renderPng: (state: ProtoFrameState, sizePx: number) => Promise<string>
++    }
++  }
++}
++
++const canvas = document.createElement("canvas")
++const { renderer, scene } = createStage(canvas)
++renderer.localClippingEnabled = true
++const lumi = createLumi()
++scene.add(lumi.root)
++const camera = createExportCamera(STILL_FRAME)
++
++const renderPng = async (state: ProtoFrameState, sizePx: number) => {
++  renderer.setSize(sizePx, sizePx, false)
++  lumi.apply({ antennaSway: state.antennaSway, blink: state.blink, camera, pose: state.pose, squash: state.squash, wingFlap: state.wingFlap })
++  renderer.render(scene, camera)
++  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"))
++  if (!blob) throw new Error("toBlob returned null")
++  const bytes = new Uint8Array(await blob.arrayBuffer())
++  let binary = ""
++  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
++  return btoa(binary)
++}
++
++window.o15 = { readRendererName: () => readRendererName(renderer), renderPng }

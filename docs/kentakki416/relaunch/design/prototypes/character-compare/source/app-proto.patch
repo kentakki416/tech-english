@@ -1,0 +1,227 @@
+diff --git a/apps/web/src/app/(with-nav)/(home)/loading.tsx b/apps/web/src/app/(with-nav)/(home)/loading.tsx
+new file mode 100644
+index 00000000..d90a1043
+--- /dev/null
++++ b/apps/web/src/app/(with-nav)/(home)/loading.tsx
+@@ -0,0 +1,14 @@
++import { LumiProtoFly, readLumiProtoVariant } from "@/components/ui/LumiProto"
++
++/**
++ * O15 の比べる試作（PR にしない）。キャラクターが飛ぶ読み込み中の画面
++ */
++export default async function HomeLoading() {
++  const variant = await readLumiProtoVariant()
++  return (
++    <main className="mx-auto flex min-h-[60vh] max-w-6xl flex-col items-center justify-center gap-5 px-4 py-10" role="status">
++      <LumiProtoFly size={120} variant={variant} />
++      <p className="text-sm font-semibold text-fg-muted">読み込んでいます…</p>
++    </main>
++  )
++}
+diff --git a/apps/web/src/app/(with-nav)/(home)/page.tsx b/apps/web/src/app/(with-nav)/(home)/page.tsx
+index 1fb8b142..d3c5110e 100644
+--- a/apps/web/src/app/(with-nav)/(home)/page.tsx
++++ b/apps/web/src/app/(with-nav)/(home)/page.tsx
+@@ -1,6 +1,7 @@
+ import type { Metadata } from "next"
+ 
+ import { BoardPlaceholder } from "@/components/features/home/BoardPlaceholder"
++import { waitLumiProtoDelay } from "@/components/ui/LumiProto"
+ import { TodayPanel } from "@/components/features/home/TodayPanel"
+ import { hasStudiedToday } from "@/components/features/navigation/streak-status"
+ import { attemptApi } from "@/features/attempt/attempt.api"
+@@ -19,6 +20,7 @@ export const metadata: Metadata = {
+ }
+ 
+ export default async function HomePage() {
++  await waitLumiProtoDelay()
+   /**
+    * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳と挑戦中の取得は、失敗しても単語の復習の行と挑戦への案内を出さないだけにする
+    */
+diff --git a/apps/web/src/app/globals.css b/apps/web/src/app/globals.css
+index 13828a4e..b9529624 100644
+--- a/apps/web/src/app/globals.css
++++ b/apps/web/src/app/globals.css
+@@ -310,3 +310,25 @@
+     mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
+   }
+ }
++
++/**
++ * O15 の比べる試作（PR にしない）
++ */
++@keyframes lumi-breathe {
++  0%, 100% { transform: scale(1, 1); }
++  50% { transform: scale(0.985, 1.02); }
++}
++@keyframes lumi-hover {
++  0%, 100% { translate: 0 0; }
++  50% { translate: 0 -10px; }
++}
++@keyframes lumi-hover-shadow {
++  0%, 100% { transform: scale(1); opacity: 0.9; }
++  50% { transform: scale(0.8); opacity: 0.55; }
++}
++.lumi-breathe { transform-origin: 50% 86.67%; animation: lumi-breathe 2.4s ease-in-out infinite; }
++.lumi-hover { animation: lumi-hover 1.2s ease-in-out infinite; }
++.lumi-hover-shadow { animation: lumi-hover-shadow 1.2s ease-in-out infinite; }
++@media (prefers-reduced-motion: reduce) {
++  .lumi-breathe, .lumi-hover, .lumi-hover-shadow { animation: none; }
++}
+diff --git a/apps/web/src/app/mock/lumi-compare/page.tsx b/apps/web/src/app/mock/lumi-compare/page.tsx
+new file mode 100644
+index 00000000..94068bfc
+--- /dev/null
++++ b/apps/web/src/app/mock/lumi-compare/page.tsx
+@@ -0,0 +1,38 @@
++import { LumiProtoIdle, type LumiProtoVariant } from "@/components/ui/LumiProto"
++
++/**
++ * O15 の比べる試作（PR にしない）。大きさと地の色ごとに並べる
++ */
++const ROWS: { label: string, variant: LumiProtoVariant }[] = [
++  { label: "今（SVG・上下に揺れる）", variant: "main" },
++  { label: "2D（SVG の部品を CSS で動かす）", variant: "2d" },
++  { label: "3D（顔だけ焼く + CSS の呼吸）", variant: "3d-face" },
++  { label: "3D（触角・羽・明かりも焼く）", variant: "3d-full" },
++]
++const SIZES = [48, 64, 96, 120, 160]
++const GROUNDS = [
++  { className: "bg-canvas", label: "暗い地" },
++  { className: "bg-primary", label: "黄緑の地" },
++  { className: "bg-paper", label: "紙の地" },
++]
++
++export default function LumiComparePage() {
++  return (
++    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
++      <h1 className="text-xl font-semibold text-fg">ルミの 2D と 3D</h1>
++      {GROUNDS.map((ground) => (
++        <section key={ground.label} className="mt-6">
++          <h2 className="text-sm font-semibold text-fg-muted">{ground.label}</h2>
++          <div className={`mt-2 rounded-card p-4 ${ground.className}`}>
++            {ROWS.map((row) => (
++              <div key={row.variant} className="flex flex-wrap items-end gap-5 py-2">
++                <p className="w-40 text-xs text-fg-muted">{row.label}</p>
++                {SIZES.map((size) => <LumiProtoIdle key={size} isEager size={size} variant={row.variant} />)}
++              </div>
++            ))}
++          </div>
++        </section>
++      ))}
++    </main>
++  )
++}
+diff --git a/apps/web/src/app/mock/lumi-compare/side/page.tsx b/apps/web/src/app/mock/lumi-compare/side/page.tsx
+new file mode 100644
+index 00000000..45e64f2b
+--- /dev/null
++++ b/apps/web/src/app/mock/lumi-compare/side/page.tsx
+@@ -0,0 +1,24 @@
++import { LumiProtoFly, LumiProtoIdle, type LumiProtoVariant } from "@/components/ui/LumiProto"
++
++/**
++ * O15 の比べる試作（PR にしない）。同じ時刻に並べて録画する
++ */
++const VARIANTS: { label: string, variant: LumiProtoVariant }[] = [
++  { label: "2D", variant: "2d" },
++  { label: "3D（顔だけ焼く）", variant: "3d-face" },
++  { label: "3D（全部焼く）", variant: "3d-full" },
++]
++
++export default function LumiSidePage() {
++  return (
++    <main className="grid grid-cols-3 gap-4 bg-canvas p-6">
++      {VARIANTS.map((v) => (
++        <div key={v.variant} className="flex flex-col items-center gap-3">
++          <p className="text-sm font-semibold text-fg-muted">{v.label}</p>
++          <LumiProtoIdle isEager size={160} variant={v.variant} />
++          <LumiProtoFly size={120} variant={v.variant} />
++        </div>
++      ))}
++    </main>
++  )
++}
+diff --git a/apps/web/src/components/features/home/BoardPlaceholder.tsx b/apps/web/src/components/features/home/BoardPlaceholder.tsx
+index be4ca4c3..0381b6fc 100644
+--- a/apps/web/src/components/features/home/BoardPlaceholder.tsx
++++ b/apps/web/src/components/features/home/BoardPlaceholder.tsx
+@@ -1,13 +1,14 @@
+-import { Lumi } from "@/components/ui/Lumi"
++import { LumiProtoIdle, readLumiProtoVariant } from "@/components/ui/LumiProto"
+ import { Panel } from "@/components/ui/Panel"
+ 
+-export function BoardPlaceholder({ className = "" }: { className?: string }) {
++export async function BoardPlaceholder({ className = "" }: { className?: string }) {
++  const variant = await readLumiProtoVariant()
+   return (
+     <Panel className={`flex min-h-80 flex-col items-center justify-center gap-4 text-center ${className}`}>
+       {/**
+         * ボードの場所はファーストビューに入り、ルミがその中で一番大きい要素（LCP）になるので、遅らせずに読む
+         */}
+-      <Lumi isEager isFloating pose="idle" size={96} />
++      <LumiProtoIdle isEager size={96} variant={variant} />
+       <h2 className="text-base font-semibold text-fg">ここに学習パスのボードが出ます</h2>
+       <p className="max-w-sm text-sm leading-relaxed text-balance text-fg-muted [word-break:auto-phrase]">ボードができるまでは、1 問ずつ解いて進めましょう。</p>
+     </Panel>
+diff --git a/apps/web/src/components/ui/LumiProto.tsx b/apps/web/src/components/ui/LumiProto.tsx
+new file mode 100644
+index 00000000..569abcc7
+--- /dev/null
++++ b/apps/web/src/components/ui/LumiProto.tsx
+@@ -0,0 +1,55 @@
++import "server-only"
++
++import { cookies } from "next/headers"
++
++import { Lumi } from "./Lumi"
++
++/**
++ * O15 の比べる試作（PR にしない）。cookie の lumi_proto で絵の作り方を切り替える
++ */
++export type LumiProtoVariant = "2d" | "3d-face" | "3d-full" | "main"
++
++const VARIANTS: readonly LumiProtoVariant[] = ["2d", "3d-face", "3d-full", "main"]
++
++export async function readLumiProtoVariant(): Promise<LumiProtoVariant> {
++  const value = (await cookies()).get("lumi_proto")?.value
++  return VARIANTS.find((v) => v === value) ?? "main"
++}
++
++export async function waitLumiProtoDelay() {
++  const ms = Number((await cookies()).get("lumi_proto_delay")?.value ?? 0)
++  if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms))
++}
++
++const P = "/characters/lumi/proto"
++
++function ProtoImage({ className, isEager, size, src, still }: { className: string, isEager: boolean, size: number, src: string, still: string }) {
++  return (
++    <picture className="block shrink-0" style={{ height: size, width: size }}>
++      <source media="(prefers-reduced-motion: reduce)" srcSet={still} />
++      {/* eslint-disable-next-line @next/next/no-img-element */}
++      <img alt="" className={`select-none ${className}`} decoding="async" draggable={false} height={size} loading={isEager ? "eager" : "lazy"} src={src} width={size} />
++    </picture>
++  )
++}
++
++export function LumiProtoIdle({ isEager = false, size, variant }: { isEager?: boolean, size: number, variant: LumiProtoVariant }) {
++  const px = size > 120 ? 480 : 240
++  if (variant === "main") return <Lumi isFloating isEager={isEager} pose="idle" size={size} />
++  if (variant === "2d") return <ProtoImage className="lumi-breathe" isEager={isEager} size={size} src={`${P}/lumi-2d-idle.svg`} still="/characters/lumi/lumi-idle.svg" />
++  const file = variant === "3d-face" ? `lumi-3d-idle-face-${px}` : "lumi-3d-idle-full-240"
++  return <ProtoImage className="lumi-breathe" isEager={isEager} size={size} src={`${P}/${file}.webp`} still={`${P}/lumi-3d-idle-face-${px}-still.webp`} />
++}
++
++export function LumiProtoFly({ size, variant }: { size: number, variant: LumiProtoVariant }) {
++  const px = size > 120 ? 480 : 240
++  const isVector = variant === "2d" || variant === "main"
++  return (
++    <div className="relative flex flex-col items-center">
++      <div className="lumi-hover">
++        <ProtoImage className="" isEager={true} size={size} src={isVector ? `${P}/lumi-2d-fly.svg` : `${P}/lumi-3d-fly-${px}.webp`} still={isVector ? `${P}/lumi-2d-fly-still.svg` : `${P}/lumi-3d-fly-${px}-still.webp`} />
++      </div>
++      <div aria-hidden className="lumi-hover-shadow -mt-2 h-2 w-16 rounded-[50%] bg-black/35 blur-[2px]" />
++    </div>
++  )
++}
