@@ -23,22 +23,36 @@ const SPARKS = [
 ]
 
 /**
- * 出る動き（拡大と不透明度）は外の要素、反応（跳ねる・かしげる・うなずく）は内の要素にかけ、絵の中の動き（まばたきなど）とぶつけない。
- * 内の要素は足元（240 の枠の y = 208）を支点にする。
- * 励ますときは困った顔とやる気の顔の 2 枚を重ねて同じ時計で替える（img で読む SVG の中の表情は外から替えられない）。静的なスタイルはやる気の顔だけが見える
+ * 出る動き（拡大と不透明度）は外の要素、反応（跳ねる・かしげる・うなずく）は内の要素にかけ、絵の中の動き（まばたきなど）とぶつけない
  */
-export function LumiReaction({ reaction }: { reaction: LumiReactionContent }) {
+export function LumiReaction({
+  isAnimated,
+  reaction,
+}: {
+  /**
+   * false なら絵の中の動き（まばたきなど）も止めた静止画にする
+   */
+  isAnimated: boolean
+  reaction: LumiReactionContent
+}) {
   return (
     <div className="relative mx-auto size-28 motion-safe:animate-completion-pop sm:size-32">
       <span aria-hidden className="absolute inset-x-[18%] bottom-0 h-[12%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_22%,transparent),transparent)]" />
+      {/**
+        * 足元（240 の枠の y = 208）を支点にかしげる
+        */}
       <div className={`relative size-full origin-[50%_86.67%] ${REACTION_CLASS[reaction.motion]}`}>
+        {/**
+          * img で読む SVG の中の表情は外から替えられないので、困った顔とやる気の顔の 2 枚を重ねて同じ時計で替える。静的なスタイルではやる気の顔だけが見える。
+          * 困った顔は 810ms しか見えないので静止画にし、動くルミを 1 体にする
+          */}
         {reaction.motion === "encourage" ? (
           <>
-            <Lumi isEager alt="" className="absolute inset-0 size-full opacity-0 motion-safe:animate-completion-swap-out" pose="oops" size={128} />
-            <Lumi isEager alt={reaction.alt} className="absolute inset-0 size-full motion-safe:animate-completion-swap-in" pose="encourage" size={128} />
+            <Lumi isEager alt="" className="absolute inset-0 size-full opacity-0 motion-safe:animate-completion-swap-out" isAnimated={false} pose="oops" size={128} />
+            <Lumi isEager alt={reaction.alt} className="absolute inset-0 size-full motion-safe:animate-completion-swap-in" isAnimated={isAnimated} pose="encourage" size={128} />
           </>
         ) : (
-          <Lumi isEager alt={reaction.alt} className="size-full" pose={reaction.motion} size={128} />
+          <Lumi isEager alt={reaction.alt} className="size-full" isAnimated={isAnimated} pose={reaction.motion} size={128} />
         )}
       </div>
       {reaction.motion === "celebrate" && SPARKS.map(spark => (

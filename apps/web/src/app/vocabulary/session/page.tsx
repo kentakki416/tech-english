@@ -33,8 +33,8 @@ export default async function VocabularySessionPage() {
       cards={session.cards}
       initialXpTotal={stats?.xp.total ?? null}
       nextDueDate={summary?.next_due_date ?? null}
-      remainingCount={session.remaining_count}
       reviewAction={reviewVocabularyCardAction}
+      todayRemainingCount={session.remaining_count}
     />
   )
 }

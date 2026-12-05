@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react"
 
 /**
- * 完了の区画の中の動き（札の数え上げ）を出すか。区画の外で札だけを使うときは出す
+ * 完了の区画の外で札だけを使うときは数える（既定の true）
  */
 export const CompletionMotionContext = createContext(true)
 

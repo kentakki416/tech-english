@@ -35,9 +35,6 @@ export type VocabularyCardPronunciation = {
 
 export type VocabularySessionCard = VocabularyCardView & { pronunciation: VocabularyCardPronunciation }
 
-/**
- * remainingCount は、この 1 回分を答え終えた後に今日まだ出せる枚数
- */
 export type VocabularySession = { cards: VocabularySessionCard[]; remainingCount: number; today: string }
 
 type VocabularyReadRepo = { userRepository: UserRepository; vocabularyRepository: VocabularyRepository }

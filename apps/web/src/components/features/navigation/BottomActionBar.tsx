@@ -33,7 +33,7 @@ const PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineClassNam
 })
 
 /**
- * page-bottom を 1024px 未満で張り付かせるとき（読解の結果。1024px 以上は上のバーにボタンがある）の、PLACEMENT_CLASS の page-bottom と同じ見た目
+ * page-bottom を 1024px 未満で張り付かせるときの、PLACEMENT_CLASS の page-bottom と同じ見た目
  */
 const PAGE_BOTTOM_BELOW_LG_CLASS = defineClassNames("max-lg:bottom-0 max-lg:bg-canvas/95 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:data-resting:bg-transparent max-lg:data-resting:backdrop-blur-none")
 

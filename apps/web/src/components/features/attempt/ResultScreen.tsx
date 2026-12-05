@@ -24,6 +24,7 @@ import { resolveReadingReaction } from "@/features/learning-reward/completion-re
 import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { defineClassNames } from "@/libs/class-names"
+import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 
@@ -164,9 +165,6 @@ export function ResultScreen({
   result,
   xpTotal,
 }: {
-  /**
-   * 提出の直後に開いた（URL に ?from=submit がある）
-   */
   isJustSubmitted: boolean
   result: SubmittedAttempt
   xpTotal: number | null
@@ -179,7 +177,7 @@ export function ResultScreen({
   const streakDays = result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
 
   /**
-   * 最初の描画の値を使い続ける。印を消した後も、動きの途中で止めない
+   * 印を消した後に取り直しがあると isJustSubmitted は false になるので、最初の描画の値を使い続ける（動きの途中で止めない）
    */
   const [isAnimated] = useState(isJustSubmitted)
 
@@ -236,7 +234,7 @@ export function ResultScreen({
     window.requestAnimationFrame(() => {
       const target = document.getElementById(`question-${first.id}`)
       target?.querySelector("button")?.focus({ preventScroll: true })
-      target?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" })
+      target?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "instant" : "smooth", block: "start" })
     })
   }
 

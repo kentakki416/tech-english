@@ -42,7 +42,7 @@ export function CompletionHero({
    */
   children: ReactNode
   /**
-   * 文法のマスの進みと「次は」
+   * 区画の最後（連続日数の下）に足す物
    */
   extra?: ReactNode
   hasChime: boolean
@@ -92,7 +92,7 @@ export function CompletionHero({
   return (
     <CompletionMotionContext value={isMoving}>
       <section aria-labelledby={headingId} className="text-center" data-completion-still={isMoving ? undefined : ""}>
-        <LumiReaction reaction={reaction} />
+        <LumiReaction isAnimated={isAnimated} reaction={reaction} />
         <h2
           ref={headingRef}
           className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none motion-safe:animate-completion-rise"

@@ -52,28 +52,25 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
   )
 }
 
-/**
- * 2 つのボタンは文言（送信中・読み込み中）にかかわらず等分にし、主要ボタンを右に置く
- */
 function SessionReviewActions({
   isRefreshing,
   isSaving,
-  remainingCount,
+  todayRemainingCount,
   onNext,
 }: {
   isRefreshing: boolean
   isSaving: boolean
-  remainingCount: number
+  todayRemainingCount: number
   onNext: () => void
 }) {
   return (
     <>
       <ButtonLink isBlock href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
-      {remainingCount === 0 ? (
+      {todayRemainingCount === 0 ? (
         <ButtonLink isBlock href="/">ホームへ</ButtonLink>
       ) : (
         <Button isBlock isBusy={isSaving || isRefreshing} onClick={onNext}>
-          {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : describeNextSessionLabel(remainingCount)}
+          {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : describeNextSessionLabel(todayRemainingCount)}
         </Button>
       )}
     </>
@@ -84,16 +81,13 @@ export function SessionReview({
   answers,
   cards,
   initialXpTotal,
-  remainingCount,
+  todayRemainingCount,
   onRetrySave,
 }: {
   answers: CardAnswer[]
   cards: VocabularyCard[]
   initialXpTotal: number | null
-  /**
-   * この 1 回分を答え終えた後に、今日まだ出せる枚数
-   */
-  remainingCount: number
+  todayRemainingCount: number
   onRetrySave: () => void
 }) {
   const router = useRouter()
@@ -112,7 +106,7 @@ export function SessionReview({
     <SessionReviewActions
       isRefreshing={isRefreshing}
       isSaving={isSaving}
-      remainingCount={remainingCount}
+      todayRemainingCount={todayRemainingCount}
       onNext={() => startRefresh(() => router.refresh())}
     />
   )
@@ -144,7 +138,7 @@ export function SessionReview({
         </CompletionHero>
       </div>
       <div className="mt-3 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
-      <p className="mt-2 text-center text-xs text-fg-muted">{describeRemainingCards(remainingCount)}</p>
+      <p className="mt-2 text-center text-xs text-fg-muted">{describeRemainingCards(todayRemainingCount)}</p>
       {/**
         * 640px 以上はボタンを区画のすぐ下に置く。「まだ」が多いと一覧が長くなり、一覧の下では 1280×800 でもファーストビューから外れるため。
         * 640px 未満は一覧の下の張り付く区画（下の BottomActionBar）に置く

@@ -6,8 +6,7 @@ import { calculateCountUpValue, COUNT_UP_DURATION_MS } from "@/features/xp/count
 import { usePrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 /**
- * target が変わったら、delayMs 待ってから 0 から数え直す。isAnimated が false（開き直し・押して飛ばした後）か、
- * 動きを減らす設定では、最初から target を返す
+ * target が変わったら、delayMs 待ってから 0 から数え直す。isAnimated が false か、動きを減らす設定では、最初から target を返す
  */
 export function useCountUp(target: number, { delayMs = 0, isAnimated = true }: { delayMs?: number, isAnimated?: boolean } = {}): number {
   const isReducedMotion = usePrefersReducedMotion()
