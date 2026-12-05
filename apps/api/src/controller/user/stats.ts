@@ -5,13 +5,14 @@ import { getUserStatsResponseSchema } from "@repo/api-schema"
 import { parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { LearningRecordRepository, UserGoalRepository, UserRepository } from "../../repository"
+import { GrammarContentRepository, LearningRecordRepository, UserGoalRepository, UserRepository } from "../../repository"
 import * as service from "../../service"
 
 import { convertUserStatsToResponse } from "./learning-record-mapper"
 
 export class UserStatsController {
   constructor(
+    private _grammarContentRepository: GrammarContentRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _userGoalRepository: UserGoalRepository,
     private _userRepository: UserRepository,
@@ -21,6 +22,7 @@ export class UserStatsController {
     const result = await service.learningRecord.getUserStats(
       req.userId!,
       {
+        grammarContentRepository: this._grammarContentRepository,
         learningRecordRepository: this._learningRecordRepository,
         userGoalRepository: this._userGoalRepository,
         userRepository: this._userRepository,

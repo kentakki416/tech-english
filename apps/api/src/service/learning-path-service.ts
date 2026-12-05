@@ -1,8 +1,8 @@
 import type { PathProgress } from "@repo/domain"
 import { ok, Result } from "@repo/errors"
 
-import { isDefinedPathTileKey, resolveLearningPathProgress } from "../lib/learning-path"
-import type { LearningPathCompletion, LearningPathRepository } from "../repository"
+import { isDefinedPathTileKey, listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
+import type { GrammarContentRepository, LearningPathCompletion, LearningPathRepository } from "../repository"
 
 export type LearningPathView = {
   pendingCelebrationTileKeys: string[]
@@ -11,17 +11,20 @@ export type LearningPathView = {
 
 export const getLearningPath = async (
   userId: number,
-  repo: { learningPathRepository: LearningPathRepository },
+  repo: { grammarContentRepository: GrammarContentRepository; learningPathRepository: LearningPathRepository },
 ): Promise<Result<LearningPathView>> => {
-  /**
-   * マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
-   */
-  const completions = await repo.learningPathRepository.findCompletions(userId, { fromPrimary: true })
+  const [units, completions] = await Promise.all([
+    listLearningPathUnits(repo.grammarContentRepository),
+    /**
+     * マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
+     */
+    repo.learningPathRepository.findCompletions(userId, { fromPrimary: true }),
+  ])
   return ok({
     pendingCelebrationTileKeys: completions
-      .filter((completion) => completion.celebratedAt === null && isDefinedPathTileKey(completion.tileKey))
+      .filter((completion) => completion.celebratedAt === null && isDefinedPathTileKey(units, completion.tileKey))
       .map((completion) => completion.tileKey),
-    progress: resolveLearningPathProgress(completions),
+    progress: resolveLearningPathProgress({ completions, units }),
   })
 }
 

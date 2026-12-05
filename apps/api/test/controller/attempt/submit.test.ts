@@ -6,6 +6,7 @@ import { addDaysToDate, MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { UserStatsController } from "../../../src/controller/user/stats"
+import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
@@ -14,6 +15,7 @@ import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { userRouter } from "../../../src/routes/user-router"
+import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
@@ -45,7 +47,12 @@ app.use(
  */
 app.use(
   "/api/user",
-  userRouter({ stats: new UserStatsController(learningRecordRepository, new DrizzleUserGoalRepository(testDb), userRepository) }),
+  userRouter({ stats: new UserStatsController(
+    new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+    learningRecordRepository,
+    new DrizzleUserGoalRepository(testDb),
+    userRepository,
+  ) }),
 )
 attachUnhandledExceptionHandler(app)
 
