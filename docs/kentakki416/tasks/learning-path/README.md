@@ -13,7 +13,7 @@
 
 - [`../../relaunch/director/roadmap.md`](../../relaunch/director/roadmap.md) — M2 の各 step の目的・範囲・完了条件の正本。この spec の step はここの ID（M2-N）に対応する。M2-9・M2-10 はこの spec で足す案（[未決 3](#未決事項)）
 - [`../../relaunch/director/product-requirements.md`](../../relaunch/director/product-requirements.md) — 学習パス・ジャンプ・XP の付け方・キャラクター・無料 / 有料の境界の要件の正本
-- [`../../relaunch/decisions.md`](../../relaunch/decisions.md) — D4（案 B と `learning_path_completions` テーブル、XP は毎回計算）・D6（連続日数の救済）・D7（炎・ランキング・ハート・通貨を入れない）・D9（マスが黄緑に変わるのは踏み切ったとき）・O12〜O14（D10 を改めた。ルミの正本は 3D のモデルで、48px を超える表示は書き出した WebP、ジャンプは書き出した 15 コマのスプライトシート、報酬の箱は蛍籠）・D38（本番で Lottie を使わない）・D44（演出は実際のアプリの画面録画で確かめる）・D3（プランのテーブル）。オーナーの Q7・Q9 はこの spec では番号で参照するだけ
+- [`../../relaunch/decisions.md`](../../relaunch/decisions.md) — D4（案 B と `learning_path_completions` テーブル、XP は毎回計算）・D6（連続日数の救済）・D7（炎・ランキング・ハート・通貨を入れない）・D9（マスが黄緑に変わるのは踏み切ったとき）・O12〜O14（D10 を改めた。報酬の箱は蛍籠）・O17（O12〜O14 の 3D を改めた。ルミと蛍籠は部品に分けた 2D の SVG を CSS と Web Animations で動かし、ジャンプは `idle` と `jump` の SVG の切り替えとつぶれと伸び）・D74（2D のルミの作り方）・D38（本番で Lottie を使わない）・D44（演出は実際のアプリの画面録画で確かめる）・D3（プランのテーブル）。オーナーの Q7・Q9 はこの spec では番号で参照するだけ
 - [`../../relaunch/engineering/learning-path-design.md`](../../relaunch/engineering/learning-path-design.md) — 案 B の技術設計。この spec で変えたところは [資料の食い違いと採ったもの](#資料の食い違いと採ったもの)
 - [`../../relaunch/design/learning-path-motion.md`](../../relaunch/design/learning-path-motion.md) — **マスの形・3 状態の見た目・並べ方・ジャンプの時間とイージング・音・動きを減らす設定の正本**。この spec は値を写さず、ここを参照する
 - [`../../relaunch/design/character.md`](../../relaunch/design/character.md) — ルミのポーズと画面の対応の正本
@@ -243,7 +243,7 @@ M2 の「準備運動」のユニット（読解と単語の 5 マス）は O16 
 
 | 節目 | 出す場所 | 大きさ |
 | --- | --- | --- |
-| 連続 7・30・100・365 日に達した日の最初の学習 | 結果画面・単語帳のふりかえり（M2-10） | 大：画面に重ねる、ルミの `proud`（3D の絵）、光の粒、2 秒以内、押せば閉じる |
+| 連続 7・30・100・365 日に達した日の最初の学習 | 結果画面・単語帳のふりかえり（M2-10） | 大：画面に重ねる、ルミの `proud`（動く SVG）、光の粒、2 秒以内、押せば閉じる |
 | ユニットの完了 | ホームのボード（M2-6） | 大：蛍籠が開き、ホタル（光の粒）とルミの `celebrate` |
 
 - 普段の完了（毎回）は小さく、1 日 1 回の連続日数は中くらい、節目だけ大きく（分析の提言の原則 6）
@@ -295,7 +295,7 @@ step のファイル名の番号は、ロードマップの `M2-N` の `N` に�
 | M2-8 | [step8-api-path-events](./tasks/step8-api-path-events.md) | 学習の行動イベント | api |
 | M2-9 | [step9-api-streak-rescue](./tasks/step9-api-streak-rescue.md) | 連続日数の救済（**ロードマップに足す案**） | api / DB |
 | M2-10 | [step10-web-streak-rescue-milestones](./tasks/step10-web-streak-rescue-milestones.md) | 救済と節目の表示（**ロードマップに足す案**） | web |
-| M2-11 | [step11-package-firefly-lantern](./tasks/step11-package-firefly-lantern.md) | 蛍籠（報酬の箱）の素材 | package（`packages/character-3d`） |
+| M2-11 | [step11-web-firefly-cage-2d](./tasks/step11-web-firefly-cage-2d.md) | 蛍籠（報酬の箱）を 2D で作る | web（`FireflyCage.tsx`・`globals.css`） |
 
 ### 依存と並行
 
@@ -351,7 +351,7 @@ flowchart LR
 | M2-7 | M2-4 | ✅ M2-6 | A |
 | M2-8 | M3-7b（マスを埋める活動が無いうちはイベントが出ない） | ✅ すべて（migration なし） | B |
 | M2-9 | M2-2（`recordLearningActivity`） | △ migration（M2-3 のマージの後） | B |
-| M2-10 | M2-9、M2-6（光の粒の部品）、M2-7（連続日数の行）、M1-15（3D の絵） | ✅ M3 の web の step | A |
+| M2-10 | M2-9、M2-6（光の粒の部品）、M2-7（連続日数の行）、M1-15（動く SVG のルミ） | ✅ M3 の web の step | A |
 
 - O16 の後の順（D71）：ボード（M2-5）は文法の api（M3-9・M3-7a）と節のページ（M3-4）の後。M2-7 はボードに依らない。担当の順はロードマップの「担当の列」と引き継ぎが正
 - M2-3 は M2-1・M2-2 に依存しない（プランはパスの鍵に使うが、鍵を描くのは M5-4）。M2-2 の規則は「鍵のユニットのキーの集合」を引数で受け、M2 では空の集合を渡す
@@ -586,7 +586,7 @@ flowchart TD
     board["PathBoard（Client）<br/>並べ方・現在地へのスクロール・演出の順番"]
     unit["PathUnitHeader"]
     tile["PathTile<br/>完了・現在地はリンク、未到達はボタン"]
-    lumi["PathLumi<br/>3D から書き出した WebP の静止画と<br/>ジャンプのスプライトシート（M2-6）"]
+    lumi["PathLumi<br/>動く SVG のルミ（M1-15）と<br/>ジャンプの idle と jump の切り替え（M2-6）"]
     confetti["PathRewardCage・FireflyCage<br/>報酬のマスの蛍籠（M2-5）と<br/>開くコマ送り・光の粒（M2-6）"]
     action["(home)/actions.ts<br/>acknowledgePathCelebrationsAction"]
     api[("api<br/>GET /api/path<br/>POST /api/path/celebrations")]
@@ -616,7 +616,7 @@ flowchart TD
 
 - 取得は Server Component（`apps/web/CLAUDE.md`）。マスの状態・現在地・鍵は api が決めた値を描くだけにする（R5・F6）。web は `@repo/api-schema` 以外の package を import できない
 - **ボードは Client Component**。画面の幅に合わせた並べ方、現在地へのスクロール（上から 40% あたり）、演出の順番の制御が要る
-- ジャンプの移動と弧は Web Animations API（`transform`・`opacity` だけ）。ルミの体は 3D から書き出したスプライトシート（15 コマ）を `transform: translateX` で送り、マスの色が変わる時刻をコマの番号で合わせる（O14）。読めないときは静止画の差し替え（`idle` → `jump` → `idle`）
+- ジャンプの移動と弧は Web Animations API（`transform`・`opacity` だけ）。ルミは `idle` と `jump` の動く SVG を重ね、同じ時計の Web Animations で踏み切り（160ms）と着地（680ms）に切り替え、つぶれと伸びを足元を支点に付ける。羽ばたきは `jump` の SVG の中の CSS（O17。`learning-path-motion.md` の「2D での作り方」）
 - アプリで Three.js（WebGL）と Lottie を使わない（O12・D38）。紙吹雪は蛍籠と CSS の光の粒に替えた（O13）ので、dotLottie の部品・WASM の配信は作らない
 - 夜（ユーザーのタイムゾーンで 18 時以降）で今日まだ学んでいなければ、現在地のルミを `sleepy` にする（要件のホーム、character.md）
 
@@ -655,7 +655,7 @@ flowchart TD
 | パスの置き場所 | 技術設計は `/path` を新しく作り、マイページに小さく出す。要件・ロードマップはホーム（`/`）の中心 | ロードマップ（ホームのボード。M1-7 の器に置く） |
 | 連続日数の救済 | 要件の「採らないもの」は「最初は入れない」。D6 は「学習パスと同じ時期に入れる」 | D6（統括の決定）。[未決 2・3](#未決事項) |
 | 連続日数の印・XP の色 | 要件は「炎などの印」 | D7・screens.md（明かりの点、XP は藤色） |
-| ジャンプのキャラクターの動き | 技術設計は「体の動きは dotLottie」 | O14（3D から書き出したスプライトシート。dotLottie は使わない） |
+| ジャンプのキャラクターの動き | 技術設計は「体の動きは dotLottie」 | O17（2D の SVG の切り替えと Web Animations。O14 の 3D のスプライトシートを改めた。dotLottie は使わない） |
 | 帯と吹き出しの英語 | learning-path-motion.md・screens.md は「UNIT 1」「START」 | 品質ゲートの B5（英語の表示名を増やさない）に合わせて「ユニット 1」「スタート」。書体（Rubik）は変えない |
 | 効果音 | learning-path-motion.md は「短い音声ファイルにする」 | 今の web は音声ファイルを持たず Web Audio で合成している。点灯・着地の音も合成にする（mobile の WAV は mobile の番で書き出す） |
 | ボードに何を並べるか（O16） | 要件・D4 は「文法の章を背骨にし、読解と単語は条件で満たすマス」。M2-2（#172）は読解と単語だけの準備運動のユニットで作った。O16 は「読解は自分で選び、文法は 1 つずつ順に」 | O16（D68〜D71）。ボードは文法の 1 本道で、読解と単語のマスは無い。準備運動は M2-2r で消し、文法のユニットは M3-7a・M3-7b。D34 (1)「準備運動は消さない」は改めた（本番に出す前なので） |
@@ -817,8 +817,8 @@ sequenceDiagram
 | 4 | 単語のマスの完了の条件 | **O16 で単語のマスが無くなったので論点が無い**（D68。M2-2 では「10 枚答える、または今日の分を全部答える」にしていた） | ― | M2-2r |
 | 5 | 準備運動のユニットの中身と数 | **O16 で準備運動を無くしたので論点が無い**（D70。M2-2 では読解と単語の 5 マスにしていた） | ― | M2-2r |
 | 6 | 文法のユニットを足すとき、準備運動のマスをどこに置くか | **O16 で準備運動を無くしたので論点が無い**（D70。D34 (1) の「準備運動を残す」は改めた。本番に出す前なので消してよく、「公開したユニットとマスを消さない・差し込まない」決まりは公開の後から効かせる） | ― | M2-2r・M3-7a |
-| 7 | ユニットの完了の紙吹雪の素材 | **決まった（O13・D38）**。紙吹雪は使わず、報酬のマスの蛍籠が開き（M2-11 で 3D から書き出す）、籠から CSS の光の粒（ホタル）が出る。`celebration.lottie` は使わない | ― | M2-6・M2-10・M2-11 |
-| 8 | ルミの足りないポーズ | **決まった（O12）**。48px を超える表示のポーズは 3D から書き出す（M1-13・M1-14、`look-up-left`・`look-up-right` を含む）。SVG は試作にそろっていて、48px 以下でだけ使う | ― | M1-14・M2-6・M2-7・M2-10 |
+| 7 | ユニットの完了の紙吹雪の素材 | **決まった（O13・D38）**。紙吹雪は使わず、報酬のマスの蛍籠が開き（M2-11 で 2D の SVG の部品を CSS で開く。O17）、籠から CSS の光の粒（ホタル）が出る。`celebration.lottie` は使わない | ― | M2-6・M2-10・M2-11 |
+| 8 | ルミの足りないポーズ | **決まった（O17。O12 を改めた）**。デザイナが部品に分けた 11 ポーズの SVG（`look-up-left`・`look-up-right` を含む）を M1-14 で置き、どの大きさも同じ SVG を使う（48px の境目は無い） | ― | M1-14・M2-6・M2-7・M2-10 |
 | 9 | 品質ゲートの B8 の「XP を出さない画面」に、ナビの XP の累計が入るか（design-foundation の未決 8） | 入らない（B8 の XP は「+XP」の表示のこと）。M2-4 の前に B8 の文を直す | ディレクタ | M2-4 |
 | 10 | M2-3（プランの土台）をこの機能に入れるか。ロードマップの M0-3 は `plans-and-ads` を別の機能の設計書にする想定 | **この機能に入れる**（ロードマップの M2 の step なので、M2 の依存・migration の順を 1 か所で見られる）。M5 の `plans-and-ads` の設計書を作るときは、プランのテーブルと domain の正本としてこの spec の step3 にリンクする | ディレクタ | M2-3・M5 |
 | 11 | パスのマスを進めたときの XP の上乗せ。分析の提言は「パスのマスを完了したら小さな上乗せ（例 +5）で、棚からより得にする」 | **入れない**（要件の XP の表のまま。ユニットの完了の 20 だけ）。O16 で読解はボードの外で自分で選ぶので、棚とパスの差を付けない（D69 (1)） | ディレクタ | M2-1・M3-7b |
@@ -837,11 +837,11 @@ sequenceDiagram
 | [step3-api-plan-foundation](./tasks/step3-api-plan-foundation.md)（M2-3） | domain の `PLANS`・`resolvePlan`・`getEntitlements`、`user_subscriptions`・`user_plan_changes` テーブル、`GET /api/user/plan`、`user:set-plan`、seed |
 | [step4-web-xp-display](./tasks/step4-web-xp-display.md)（M2-4） | ナビの XP、結果画面とふりかえりの +XP と内訳 |
 | [step5-web-path-board](./tasks/step5-web-path-board.md)（M2-5） | ホームのボード（文法の章のユニットの帯・マス・点線・現在地のルミ）、主要ボタンを現在地のマスの隣の「次の 1 マス」のカードに（D55 (1)）、挑戦中の読解の知らせ、見える章が無いとき、読解への副の入口（D71 (1)） |
-| [step6-web-jump-motion](./tasks/step6-web-jump-motion.md)（M2-6） | ジャンプ（3D のスプライトシート）・点灯・着地・ユニットの完了（蛍籠と光の粒）、効果音、演出を見たことの記録 |
+| [step6-web-jump-motion](./tasks/step6-web-jump-motion.md)（M2-6） | ジャンプ（2D の SVG の切り替えと Web Animations）・点灯・着地・ユニットの完了（蛍籠と光の粒）、効果音、演出を見たことの記録 |
 | [step7-web-result-path-progress](./tasks/step7-web-result-path-progress.md)（M2-7） | 読解の結果とふりかえりのルミの反応と連続 N 日目、ふりかえりの「覚えた」「まだ」の形（マスの進みと「ボードに戻る」は M3-5） |
 | [step8-api-path-events](./tasks/step8-api-path-events.md)（M2-8） | `path_tile_completed`・`path_unit_completed`・`path_celebration_viewed` |
 | [step9-api-streak-rescue](./tasks/step9-api-streak-rescue.md)（M2-9） | `streak_rescues` テーブル、救済の規則、`recordLearningActivity` での使う・増やす、stats の連続日数、`rewards.streak` の救済と節目、イベント |
 | [step10-web-streak-rescue-milestones](./tasks/step10-web-streak-rescue-milestones.md)（M2-10） | ナビ・ホームの救済の残りと知らせ、結果・ふりかえりの節目のお祝い |
-| [step11-package-firefly-lantern](./tasks/step11-package-firefly-lantern.md)（M2-11） | `packages/character-3d` に蛍籠のモデル（試作の `createLantern`）と開く動きの純関数を足し、閉じた籠・開いた籠の静止画と開く 18 コマのシート・コマの表を `apps/web/public/characters/firefly-cage/` に書き出す |
+| [step11-web-firefly-cage-2d](./tasks/step11-web-firefly-cage-2d.md)（M2-11） | デザイナの蛍籠の SVG をページに直接置く `FireflyCage.tsx`（`id` は `useId` を頭に付ける）と、`globals.css` の開く動き（`state` が `opening` で 1.2 秒）、見本のページ `/mock/firefly-cage` |
 
 各 step の PR は [品質ゲート](../../relaunch/director/quality-gate.md) の PR 本文のテンプレートで出す。本文の最初に step の ID（`M2-1` など）を書く（A1）。

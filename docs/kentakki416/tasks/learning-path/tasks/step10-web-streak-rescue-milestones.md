@@ -1,6 +1,6 @@
 # step10: 救済と節目の表示（M2-10）
 
-連続日数の救済（step9 の api）と、連続日数の節目のお祝いを web に出す。ナビ・ホームの今日のパネル・進捗の連続学習日数に救済の残りを出し、救済が効いた後にホームを開いたら 1 回だけ知らせる。結果画面と単語帳のふりかえりには、救済が効いた・増えたことを 1 行で出し、連続 7・30・100・365 日に達した日は画面にお祝い（`proud` の 3D の絵と光の粒）を重ねる。**節目のお祝いのアニメーションは必須の機能で、静止画だけでは完了にしない**（D44）。確かめ方は、本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で、通常と reduced motion の両方・375px と 1280px の画面録画を撮って PR に載せる（品質ゲートの D4）。相互レビューのエンジニアとディレクタも自分で起動して録画する。仕様は [README の「連続日数の救済」](../README.md#連続日数の救済) と [「連続日数の節目」](../README.md#連続日数の節目)。
+連続日数の救済（step9 の api）と、連続日数の節目のお祝いを web に出す。ナビ・ホームの今日のパネル・進捗の連続学習日数に救済の残りを出し、救済が効いた後にホームを開いたら 1 回だけ知らせる。結果画面と単語帳のふりかえりには、救済が効いた・増えたことを 1 行で出し、連続 7・30・100・365 日に達した日は画面にお祝い（`proud` の動く SVG と光の粒）を重ねる。**節目のお祝いのアニメーションは必須の機能で、静止画だけでは完了にしない**（D44）。確かめ方は、本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で、通常と reduced motion の両方・375px と 1280px の画面録画を撮って PR に載せる（品質ゲートの D4）。相互レビューのエンジニアとディレクタも自分で起動して録画する。仕様は [README の「連続日数の救済」](../README.md#連続日数の救済) と [「連続日数の節目」](../README.md#連続日数の節目)。
 
 ロードマップに無い step で、README の未決 3 の推奨（M2-9・M2-10 として足す）が通ったら着手する。値はどれも api が返したものを描き、救済が効くか・増えるか・節目かを web で判定しない（R5）。
 
@@ -52,15 +52,15 @@
 | `apps/web/src/components/features/streak/RescuePips.tsx`（新規） | 救済の残りの印 |
 | `apps/web/src/components/features/streak/use-remember-on-leave.ts`（新規） | ページを離れたときに「見せた」を覚えるフック |
 | `apps/web/src/components/features/streak/StreakRescueNotice.tsx`（新規） | ホームの 1 回だけの知らせ |
-| `apps/web/src/components/features/streak/StreakMilestoneCelebration.tsx`（新規） | 節目のお祝い（画面に重ねる。`proud` の 3D の絵と step6 の `LightBurst`） |
+| `apps/web/src/components/features/streak/StreakMilestoneCelebration.tsx`（新規） | 節目のお祝い（画面に重ねる。`proud` の動く SVG と step6 の `LightBurst`） |
 | `apps/web/src/components/features/navigation/StreakIndicator.tsx`・`NavStatus.tsx` | 救済の残り |
 | `apps/web/src/components/features/home/TodayPanel.tsx`・`apps/web/src/app/(with-nav)/(home)/page.tsx` | 救済の残りと知らせ |
 | `apps/web/src/components/features/learning-record/StreakPanel.tsx` | 救済の日の印と残り |
 | `apps/web/src/components/features/learning-reward/PathProgressNote.tsx` | 連続日数の行に救済・節目の 1 行 |
 | `apps/web/src/features/vocabulary/session-rewards.ts` | `summarizeSessionStreak` を `summarizeStreakRewards` に置き換える |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx`・`vocabulary/SessionReview.tsx`・`VocabularySession.tsx`・`apps/web/src/app/vocabulary/session/page.tsx` | 1 行とお祝い。ふりかえりに `today` を渡す |
-| `apps/web/src/components/ui/Lumi.tsx` | M1-15 がマージ済みなら変えない（`proud` の 3D の WebP が入っている）。先なら今の形（SVG）で `proud` を足し、M1-15 が WebP に替える |
-| `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に `proud` を足す |
+| `apps/web/src/components/ui/Lumi.tsx` | 変えない（M1-14 で `proud` が `LUMI_POSES` に入っている。M1-15 で動く版になる） |
+| `apps/web/test/components/ui/Lumi.test.tsx` | 変えない（M1-14 で `LUMI_POSES` から作る形になっている） |
 | `apps/web/test/features/streak/streak-rescue.test.ts`・`streak-rewards.test.ts`（新規）・`apps/web/test/features/vocabulary/session-rewards.test.ts` | テスト |
 | `docs/screenshots/web-streak-rescue-milestones/` | before / after と画面録画（D4） |
 
@@ -81,7 +81,7 @@
 | step7（M2-7） | `PathProgressNote`、`session-rewards.ts` の `summarizeSessionStreak` | 前提。この step で置き換える |
 | step6（M2-6） | `components/features/path/LightBurst.tsx`（`isPlaying` が true になるたびに 18 粒を出す。reduced motion では出さない） | 前提 |
 | M1-5・M1-7 | `StreakIndicator`・`NavStatus`・`TodayPanel` | 前提 |
-| M1-14・M1-15 | `proud` の 3D の WebP と `resolveLumiSrc(pose, size)`（160px なので `-480.webp`） | 前提（ロードマップの M2-10 の依存） |
+| M1-14・M1-15 | `proud` の静止画と動く版（M1-14）、`Lumi` の `<picture>` での出し分け（M1-15） | 前提（ロードマップの M2-10 の依存） |
 
 ## 処理フロー
 
@@ -120,7 +120,7 @@ sequenceDiagram
     R->>C: 節目 7 と鍵「7:2026-12-10」
     C->>L: お祝いした鍵を読む
     alt まだお祝いしていない
-        C-->>U: ルミ（proud の 3D の絵）・「7」・光の粒（2 秒）
+        C-->>U: ルミ（proud の動く SVG）・「7」・光の粒（2 秒）
         U->>C: 押す・キー（または 2 秒たつ）
         C->>L: 鍵を書く
         C-->>U: 閉じる（1 行「連続 7 日の節目です」は残る）
@@ -155,7 +155,7 @@ sequenceDiagram
 | 救済が効いた後にホームを開いた（直近 2 日のどれかが救済の日） | 「昨日はお休みにして、連続日数をつなぎました。救済は残り 1 つです」（2 日なら「学習しなかった 2 日をお休みにして…」） | 画面の下（スマホは下のタブの上、PC は右下）に重ねる。レイアウトを動かさない | 「知らせを閉じる」。ページを離れても次からは出ない |
 | 結果・ふりかえりで救済が効いた | 連続日数の行の下に「学習しなかった 1 日を救済でお休みにして、連続日数をつなぎました」 | `PathProgressNote` | ― |
 | 救済が増えた | 「連続 7 日のごほうびに、救済が 1 つ増えました」 | 同上 | ― |
-| 節目の日の最初の学習 | 画面に重ねる：ルミ `proud`（160px、3D の絵）が下から浮き上がり、ルミの中心から光の粒（18 粒）、大きな「7」、「7 日連続で学習しました」。連続日数の行の下にも「連続 7 日の節目です」 | 画面全体（入力は止めない） | 2 秒で閉じる。押す・キーで先に閉じる。開き直しても 2 回目は出ない |
+| 節目の日の最初の学習 | 画面に重ねる：ルミ `proud`（160px、動く SVG。光の筋が明滅する）が下から浮き上がり、ルミの中心から光の粒（18 粒）、大きな「7」、「7 日連続で学習しました」。連続日数の行の下にも「連続 7 日の節目です」 | 画面全体（入力は止めない） | 2 秒で閉じる。押す・キーで先に閉じる。開き直しても 2 回目は出ない |
 | 節目・reduced motion | 光の粒と動きなし。ルミ・数・文だけを 2 秒 | 同上 | 同上 |
 
 ## 設計方針
@@ -455,13 +455,7 @@ export function StreakMilestoneCelebration({ celebrationKey, milestone }: { cele
 
 ### `apps/web/src/components/ui/Lumi.tsx`
 
-M1-15 がマージ済みなら変えない（`proud` の 3D の WebP が入っている）。M1-15 より先にこの step を出すときだけ、今の形（SVG）で `proud` を足す（アルファベット順）。
-
-```tsx
-  proud: "/characters/lumi/lumi-proud.svg",
-```
-
-`LumiPose` にも `"proud"` を足す。
+変えない。`proud` は M1-14 で `LUMI_POSES` と `public/characters/lumi/` に入っていて、M1-15 の後は動く版で出る。
 
 ### `apps/web/src/components/features/navigation/StreakIndicator.tsx`
 
@@ -915,13 +909,13 @@ RETURNING id;
 | 境界（1 回だけ） | 上の続き | 別のページへ移ってから `/` に戻る。再読み込み | 知らせは出ない |
 | 正常（閉じる） | 上の準備をやり直し、localStorage の `tech-english:streak-rescue-notice` を消す | 「知らせを閉じる」を押す（キーボードで Tab と Enter でも） | すぐ消え、開き直しても出ない |
 | 正常（救済が効いた 1 行） | 「救済が効く」の後 | 問題を提出 | 結果画面の連続日数の行の下に「学習しなかった 1 日を救済でお休みにして、連続日数をつなぎました」。`/progress` の直近 14 日で昨日が藤色の枠 |
-| 正常（節目） | alice。「節目」 | 問題を提出 | 結果画面に、ルミ（3D の絵）が浮き上がり、ルミの中心から光の粒が広がり、「7」・「7 日連続で学習しました」が重なって、2 秒以内に閉じる（画面録画）。連続日数の行の下に「連続 7 日の節目です」「連続 7 日のごほうびに、救済が 1 つ増えました」。ナビの救済が 1 つ増える |
+| 正常（節目） | alice。「節目」 | 問題を提出 | 結果画面に、ルミ（動く SVG の `proud`）が浮き上がり、ルミの中心から光の粒が広がり、「7」・「7 日連続で学習しました」が重なって、2 秒以内に閉じる（画面録画）。連続日数の行の下に「連続 7 日の節目です」「連続 7 日のごほうびに、救済が 1 つ増えました」。ナビの救済が 1 つ増える |
 | 境界（押して飛ばす） | 上の準備をやり直し、localStorage の `tech-english:streak-milestone` を消す | お祝いの途中で画面を押す（Esc でも） | すぐ閉じる |
 | 境界（開き直し） | 上の後 | 結果画面を再読み込み | お祝いは出ない。1 行は出る |
 | 境界（その日 2 回目） | 上の後 | もう 1 問提出 | お祝いも連続日数の行も出ない |
 | 境界（reduced motion） | 「節目」をやり直す | OS の「視差効果を減らす」をオン | 光の粒も動きも無く、ルミ・数・文だけが 2 秒出て閉じる（画面録画） |
 | 境界（単語帳） | 「節目」をやり直す | 単語帳の 1 回分を答える | ふりかえりで同じお祝いと 1 行（1 枚目の答えがその日の最初） |
-| エラー（素材） | 開発ツールで `lumi-proud-480.webp` の通信を止める | 「節目」 | ルミの場所は空くが、数・文・光の粒は出て、レイアウトが崩れない。コンソールに画像の失敗のほかの error が出ない |
+| エラー（素材） | 開発ツールで `lumi-proud-motion.svg` の通信を止める | 「節目」 | ルミの場所は空くが、数・文・光の粒は出て、レイアウトが崩れない。コンソールに画像の失敗のほかの error が出ない |
 
 データの戻し方：`DELETE FROM streak_rescues WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local')`。足した `reading_attempts` テーブルの行は控えた `id` で `DELETE`、動かした `study_date` は控えた値に戻す。localStorage の `tech-english:streak-rescue-notice` と `tech-english:streak-milestone` を消す。
 

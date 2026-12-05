@@ -1,5 +1,7 @@
 # step13: 3D のルミの書き出しの仕組み（M1-13）
 
+> **閉じた（O17・D67、2026-12-05）**：ルミは 2D の SVG を正本にすることになり、#184 はマージせずに閉じた。この設計書は記録として残し、使わない。ルミの部品は step14（M1-14）、`Lumi.tsx` は step15（M1-15）、ジャンプは learning-path の step6（M2-6）、蛍籠は learning-path の step11（M2-11）が 2D で作る。
+
 ルミの正本を 3D のモデルにし（O12）、ポーズとジャンプのコマ送りを透明の WebP に書き出す道具 `packages/character-3d`（`@repo/character-3d`、private）を作る。試作（[`relaunch/design/prototypes/3d/index.html`](../../../relaunch/design/prototypes/3d/index.html) の `createLumi`）のモデルを TypeScript に移し、ヘッドレスの Chromium をソフトウェア描画（SwiftShader）で動かして、`idle`・`jump`・`cheer` の静止画（240px・480px）と、ジャンプの 15 コマのスプライトシートとコマの表（O14）を `apps/web/public/characters/lumi/` に書き出してリポジトリに入れる。
 
 web のコードは変えない。書き出したファイルを使うのは M1-15（`Lumi.tsx` が 48px を超える表示で WebP を選ぶ）と M2-6（ジャンプのシートとコマの表）。この step の後に M1-14（残りのポーズ）と M2-11（蛍籠）が同じ package に足す。

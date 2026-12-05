@@ -57,16 +57,16 @@ O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions
 | `apps/web/src/components/features/path/PathLumi.tsx`（新規） | 現在地のルミと影。報酬のマスでは籠の内側の手前に立つ |
 | `apps/web/src/components/features/path/PathNextCard.tsx`（新規） | 「次の 1 マス」のカード。ホームの主要ボタンを現在地のマスの横（ボードの列が 624px 未満ならマスの下）に置く。「スタート」の吹き出しの代わり（D55 (1)） |
 | `apps/web/src/components/features/path/PathRewardCage.tsx`（新規） | 報酬のマスの外側の奥に蛍籠を置く |
-| `apps/web/src/components/features/path/FireflyCage.tsx`（新規） | 閉じた籠・開いた籠の絵（M2-11 の WebP。開く動きは step6 が足す） |
+| `apps/web/src/components/features/path/FireflyCage.tsx` | 変えない。M2-11（learning-path の step11）が作った 2D の籠を置く（閉じた形 `closed`・開いた形 `open`。開く動き `opening` は step6 が使う） |
 | `apps/web/src/components/features/path/PathBoardUnavailable.tsx`（新規） | ボードを読み込めなかったとき。主要ボタン（おすすめの 1 問など）を持つ |
 | `apps/web/src/components/features/path/PathBoardEmpty.tsx`（新規） | 見える章が無いとき（文法の章が 1 つも公開されていない）。主要ボタン「読みたい記事を選ぶ」を持つ。見た目と文言はデザイナ |
 | `apps/web/src/components/features/home/ResumeAttemptNotice.tsx`（新規） | 期限のある挑戦中の読解の問題の知らせ（題・期限までの残り・副のボタン「続きを解く」）。ボードの上に置く。見た目と置き場所はデザイナ |
 | `apps/web/src/components/features/path/use-element-width.ts`（新規） | ボードの幅を測る hook |
 | `apps/web/src/components/features/home/BoardPlaceholder.tsx` | 消す |
 | `apps/web/src/components/features/home/TodayPanel.tsx` | 主要ボタンを外し、見出しを「今日の記録」にする。1024px 以上は sticky、1024px 未満は週の目標と単語の復習を開閉にする（D55 (1)・D46 (4)）。読解の一覧への副の入口を足す（場所と見た目はデザイナ。D71 (1)） |
-| `apps/web/src/components/ui/Lumi.tsx` | M1-15 がマージ済みなら変えない（`sleepy` の WebP と SVG、`resolveLumiSrc(pose, size)` が入っている）。M1-15 より先なら、ポーズ `sleepy` を今の形（SVG）で足し、M1-15 が WebP に替える（`isEager` は M1-8 で足してある） |
-| `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に `sleepy` を足す。ポーズの一覧は `satisfies Record<LumiPose, true>` で作ってあり、`LumiPose` にポーズを足すとこのテストに足すまで型エラーになる（足したポーズの SVG の `id` の頭と gzip 後の重さも同じテストが確かめる。M2-6・M2-7・M2-10 も同じ） |
-| `apps/web/public/characters/lumi/lumi-sleepy.svg`（新規） | 試作の `lumi-sleepy.svg`（`id` を直す）。48px 以下で使う |
+| `apps/web/src/components/ui/Lumi.tsx` | 変えない。M1-14 で `LUMI_POSES` に `sleepy` を含む 11 ポーズが入っている。M1-15 がマージ済みならルミは動く版（`isAnimated` の既定）、先なら静止画で出て M1-15 で動く版に替わる（この step のコードは変わらない。`isEager` は M1-8 で足してある） |
+| `apps/web/test/components/ui/Lumi.test.tsx` | 変えない（M1-14 で `LUMI_POSES` から作る形になり、`sleepy` も入っている） |
+| `apps/web/public/characters/lumi/lumi-sleepy.svg` | 置かない（M1-14 が部品に分けた静止画と動く版を置く） |
 | `apps/web/src/app/globals.css` | ユニットの帯・ルミの影の色とマスの影のトークンを足す |
 | `apps/web/src/app/(with-nav)/(home)/page.tsx` | パスと自分の取得を足し、ボードを置く |
 | `apps/web/src/app/(with-nav)/(home)/loading.tsx` | ボードの場所の骨組みを帯とマスの形にする |
@@ -80,7 +80,7 @@ O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions
 | ボード | `relaunch/design/prototypes/index.html` の「学習パス」（`buildBoard`・`placeLumi`・`linkPath`、CSS の `.tile`・`.unit-banner`・`.lumi-*`） | マスの大きさ・厚み・影、3 状態の色、点線の弧、ルミの足の位置 |
 | ホーム | `relaunch/design/screens.md` の「ホーム（学習パス）」 | 中央のパス（最大 480px）と右の今日のパネル、スマホはパスの上に今日のパネル |
 | ホームの配置（主要ボタンの置き場所） | `relaunch/design/prototypes/home-board-layout/index.html?option=a` と `relaunch/design/learning-path-motion.md` の「ホームでの置き方（次の 1 マスのカード）」 | 主要ボタンを現在地のマスの隣のカードに置く。ボードの列が 624px 以上（1280px の画面）はマスの内側の横、未満はマスの下。今日のパネルは記録だけ（右の列で sticky）。デザイナが 1280×800・1024×768・375×667 で 3 案を比べた画像とその理由も同じ節にある |
-| ルミ | M1-15 の WebP（48px 以下は `relaunch/design/prototypes/character/lumi-idle.svg`・`lumi-sleepy.svg`） | 待機と眠い |
+| ルミ | M1-14 の部品に分けた SVG（`relaunch/design/prototypes/lumi-2d/lumi-idle.svg`・`lumi-sleepy.svg`）。M1-15 の後は動く版 | 待機と眠い |
 | 報酬のマス | `relaunch/design/learning-path-motion.md` の「報酬のマス」と `relaunch/design/prototypes/3d/screenshots/board-last-tile-sequence.png` | 籠は外側の奥、ルミは内側の手前。重ならず、375px でもボードの枠に収まる。O16 で報酬のマスは章末テストのマスになる |
 | 挑戦中の読解の知らせ・見える章が無いとき・全部の章を終えたとき・読解の一覧への副の入口（O16） | **デザイナが決める**（M0-6。`learning-path-motion.md` の「ホームでの置き方」と `home-board-layout` の見本に足す） | 決まるまで、この設計書の文言と見た目は仮。主要ボタンが 1 つ（カードの中）であることと、知らせのボタンが副であることは変えない |
 
@@ -105,9 +105,10 @@ O16 で、ボードは文法の章の 1 本道になった（`relaunch/decisions
 | M1-9（design-foundation step9） | `(home)/loading.tsx`・`Skeleton` | 前提。ボードの場所の骨組みを変える |
 | M1-3（design-foundation step3） | `Panel`・`ButtonLink`・`ProgressBar` | 前提 |
 | M1-11（#176） | ナビのアイコンの線画（`NavIcon.tsx` の `ICON_PATHS`） | 前提。形を `nav-icon-paths.ts` に移してマスと共有する |
-| M2-11 | 蛍籠の静止画 `firefly-cage-closed-240.webp`・`firefly-cage-opened-240.webp` | 前提。O15（ルミの作り方）が決まるまで止まっている（D67） |
+| M2-11 | `FireflyCage`（`closed`・`open`）と置き方の定数（`FIREFLY_CAGE_BASE_RATIO`） | 前提（O17 で 2D になった） |
+| M1-14 | `LUMI_POSES` の `sleepy`、`lumi-sleepy.svg` | 前提 |
 | デザイナ（M0-6） | 挑戦中の読解の知らせ・見える章が無いとき・全部の章を終えたときの見た目と文言、読解の一覧への副の入口、解く節の鉛筆のアイコン | 前提。決まったらこの設計書の仮の部分を直してから着手する |
-| M1-2（design-foundation step2） | 学習パスのトークン（`tile-*-top`・`tile-*-wall`・`rounded-tile`・`animate-ring-pulse`・`animate-bob`・`shadow-glow-primary`・`on-select`・`font-display`） | 前提。無いものだけ足す |
+| M1-2（design-foundation step2） | 学習パスのトークン（`tile-*-top`・`tile-*-wall`・`rounded-tile`・`animate-ring-pulse`・`shadow-glow-primary`・`on-select`・`font-display`） | 前提。無いものだけ足す |
 
 ## 処理フロー
 
@@ -189,7 +190,7 @@ sequenceDiagram
 - **読解の一覧への副の入口を 1 つ置く**（D71 (1)）。ボードに読解が無くなったので、ホームから記事を選びに行ける道を残す。主要ボタンにしない（C1）。場所（今日の記録の行・ボードの下など）と見た目はデザイナが決める。この設計書では仮に今日の記録の連続学習日数の下に行を置く
 - **カードの置き場所は CSS で決める**（マスと同じく、読み込みの後にずれないように）。ボードの列（`page.tsx` の列の要素）を `@container/board-column` にし、列が 624px 以上ならマスの内側の横（マスが中央より右＝ずれが 20px より大きいなら左、そうでなければ右。マスの端から 18px、上端はマスの中心より 56px 上、幅 240px）、624px 未満ならマスの下（上端はマスの中心から 52px 下、幅 `min(ボードの幅 − 8px, 300px)`、マスの中心に合わせてボードの 4px 内側に収める）。624px は、ボード（最大 480px）の外にカードがはみ出す分（最大 67px）を列が持てる幅。横に出すときはボードの外にはみ出してよい（`overflow` を切らない）。マスの下に出すときは、後ろのマス（未到達）の上に重ねる（`z-20`）
 - **現在地が最後のマスで、カードをマスの下に出すときは、トラックの下に 176px の余白（`margin-bottom`）を足す**（カードの高さの分。足さないと送ってもカードが下のタブの裏に残る。トラックは高さを `style` で決めているので `padding` では伸びない）
-- **報酬のマス（ユニットの最後）**：上面を 96 × 80px にし、アイコンの代わりに閉じた蛍籠（M2-11 の WebP、高さ 52px）を置く（O13。learning-path-motion.md の「報酬のマス」）。籠はマスの外側（画面の端の側）の奥、ルミは内側（中央の側）の手前。外側の判定はカードと同じ境目（ずれが 20px より大きければ籠が右）にし、カードがいつも籠と反対側に出るようにする。完了したら籠は開いた形の静止画にし、上面の右上に小さな ✓（直径 18px）を出す。ルミの足のずれと籠の側は、step6 が跳ぶ距離を測れるようにマスの `data-lumi-stand-x`・`data-lumi-stand-y`・`data-cage-side` に書く
+- **報酬のマス（ユニットの最後）**：上面を 96 × 80px にし、アイコンの代わりに閉じた蛍籠（M2-11 の `FireflyCage`、高さ 52px）を置く（O13。learning-path-motion.md の「報酬のマス」）。籠はマスの外側（画面の端の側）の奥、ルミは内側（中央の側）の手前。外側の判定はカードと同じ境目（ずれが 20px より大きければ籠が右）にし、カードがいつも籠と反対側に出るようにする。完了したら籠は開いた形（`open`）にし、上面の右上に小さな ✓（直径 18px）を出す。ルミの足のずれと籠の側は、step6 が跳ぶ距離を測れるようにマスの `data-lumi-stand-x`・`data-lumi-stand-y`・`data-cage-side` に書く
 - **完了・現在地のマスはリンク（`next/link`）、未到達はボタン**。押せないマスもフォーカスでき、押すと理由を出す（何も起きないボタンにしない）。案内は `role="status"` で読み上げ、2.5 秒で消す
 - **読み上げのラベル**は「ユニット 1 マス 3 読解 現在地 約 10 分」（ロードマップの完了条件の形）。ルミは `aria-hidden`。カードは見出しを持つ `section` にし、主要ボタンはマスのリンクより後（読み上げの順で、マスの説明の後にボタン）に置く
 - **マスの行き先は api の `target` から web で URL にするだけ**（`resolveTileHref`）。どのマスが押せるか・現在地はどこかは api が決めた `state` を使い、web で判定しない（R5）。完了したマスも同じ節のページ・章末テストを開く（復習。節のページは完了済みなら答えた問題と結果を並べる。M3-5）
@@ -547,28 +548,7 @@ export const shouldLumiSleep = ({ hasStudiedToday, hour }: { hasStudiedToday: bo
 
 ### `apps/web/src/components/ui/Lumi.tsx`
 
-ポーズの名前と URL に `sleepy` を足す。`isEager`（遅らせずに読む）は M1-8 で足してあり、現在地のルミは `isEager` で置く（ボードの現在地はファーストビューにあるため）。
-
-```tsx
-export type LumiPose = "idle" | "read" | "sleepy" | "think"
-
-const LUMI_SRC: Record<LumiPose, string> = {
-  idle: "/characters/lumi/lumi-idle.svg",
-  read: "/characters/lumi/lumi-read.svg",
-  sleepy: "/characters/lumi/lumi-sleepy.svg",
-  think: "/characters/lumi/lumi-think.svg",
-}
-```
-
-### `apps/web/public/characters/lumi/lumi-sleepy.svg`（新規）
-
-```bash
-git fetch origin kentakki416
-git show origin/kentakki416:docs/kentakki416/relaunch/design/prototypes/character/lumi-sleepy.svg > apps/web/public/characters/lumi/lumi-sleepy.svg
-perl -pi -e 's/id="title"/id="lumi-sleepy-title"/; s/aria-labelledby="title"/aria-labelledby="lumi-sleepy-title"/' apps/web/public/characters/lumi/lumi-sleepy.svg
-```
-
-試作は character.md の「書き出しの決まり」に合わせて `id` を直してある。`grep -o 'id="[^"]*"'` で、すべての `id` が `lumi-sleepy-` で始まることを確かめる（直っていなければ同じ perl で直す）。
+変えない。`sleepy` は M1-14 で `LUMI_POSES` と `public/characters/lumi/` に入っている。現在地のルミは `isEager` で置く（ボードの現在地はファーストビューにあるため。M1-8 で足してある）。
 
 ### `apps/web/src/components/features/path/use-element-width.ts`（新規）
 
@@ -795,7 +775,7 @@ export function PathLumi({
       <span className="absolute top-0.5 -mt-[4.5px] -ml-5 h-[9px] w-10 rounded-full bg-lumi-shadow blur-[2.5px]" data-lumi-part="shadow" />
       <div className="absolute -mt-[77px] -ml-[42px] size-[84px]" data-lumi-part="mover">
         <div className="size-full" data-lumi-part="hop">
-          <div className="size-full origin-[50%_86%] motion-safe:animate-bob" data-lumi-part="squash">
+          <div className="size-full origin-[50%_86.67%]" data-lumi-part="squash">
             <Lumi isEager pose={pose} size={84} />
           </div>
         </div>
@@ -805,7 +785,7 @@ export function PathLumi({
 }
 ```
 
-`stand` はルミの足のずれ（`resolveLumiStand`。ふつうのマスは (0, -20)、報酬のマスは籠の内側の手前）。「スタート」の吹き出しは置かない（次の 1 マスのカードに替えた）。
+`stand` はルミの足のずれ（`resolveLumiStand`。ふつうのマスは (0, -20)、報酬のマスは籠の内側の手前）。待機の揺れは、M1-15 の後は動く版の SVG の中の呼吸とまばたきが受け持つ（`animate-bob` は M1-15 で消える。O17・D74 (c)）。`squash` の支点 `50% 86.67%` は接地の基準（`LUMI_GROUND_RATIO` = 208 / 240）で、step6 のつぶれと伸びが使う。「スタート」の吹き出しは置かない（次の 1 マスのカードに替えた）。
 
 ### `apps/web/src/components/features/path/PathNextCard.tsx`（新規）
 
@@ -865,44 +845,19 @@ export const buildTileX = (offset: number): string =>
   `calc(50cqw + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
 ```
 
-### `apps/web/src/components/features/path/FireflyCage.tsx`（新規）
+### `apps/web/src/components/features/path/FireflyCage.tsx`
 
-報酬の箱の蛍籠の絵（M2-11 が 3D から書き出した透明の WebP）。この step では閉じた籠と開いた籠だけを出す（開く動きは step6 が `opening` として足す）。
-
-```tsx
-import Image from "next/image"
-
-export type FireflyCageState = "closed" | "opened"
-
-const CAGE_HEIGHT = 52
-
-const CAGE_SRC: Record<FireflyCageState, string> = {
-  closed: "/characters/firefly-cage/firefly-cage-closed-240.webp",
-  opened: "/characters/firefly-cage/firefly-cage-opened-240.webp",
-}
-
-export function FireflyCage({ state }: { state: FireflyCageState }) {
-  return (
-    <Image
-      unoptimized
-      alt=""
-      className="block w-auto transition-opacity duration-200"
-      draggable={false}
-      height={CAGE_HEIGHT}
-      src={CAGE_SRC[state]}
-      width={CAGE_HEIGHT}
-    />
-  )
-}
-```
+変えない。M2-11（learning-path の step11）が作った 2D の籠（ページに直接置く SVG。`id` は `useId` を頭に付ける）を、`PathRewardCage` が置く。
 
 ### `apps/web/src/components/features/path/PathRewardCage.tsx`（新規）
 
-籠の台の中心を、報酬のマスの上面の中心から外側の奥（`resolveCagePoint`）に置く。ルミ（`z-10`）より奥に描く。
+籠の台の中心を、報酬のマスの上面の中心から外側の奥（`resolveCagePoint`）に置く。籠の SVG は台の底が `viewBox` の y = 140（150 のうち）にあるので、高さ 52px の 140 / 150 だけ上に上げる。ルミ（`z-10`）より奥に描く。
 
 ```tsx
-import { FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
+import { FIREFLY_CAGE_BASE_RATIO, FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
 import { buildTileLeft, resolveCagePoint } from "@/features/path/path-layout"
+
+const CAGE_HEIGHT = 52
 
 export function PathRewardCage({ offset, state, top }: { offset: number, state: FireflyCageState, top: number }) {
   const point = resolveCagePoint(offset)
@@ -910,10 +865,10 @@ export function PathRewardCage({ offset, state, top }: { offset: number, state: 
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute z-[5] -translate-x-1/2 -translate-y-full"
-      style={{ left: `calc(${buildTileLeft(offset)} + ${point.x}px)`, top: top + point.y }}
+      className="pointer-events-none absolute z-[5] -translate-x-1/2"
+      style={{ left: `calc(${buildTileLeft(offset)} + ${point.x}px)`, top: top + point.y - CAGE_HEIGHT * FIREFLY_CAGE_BASE_RATIO }}
     >
-      <FireflyCage state={state} />
+      <FireflyCage className="block h-[52px] w-auto" state={state} />
     </div>
   )
 }
@@ -1062,7 +1017,7 @@ export function PathBoard({ currentTileKey, isCompleted, lumiPose, primaryAction
                 ))}
                 <PathRewardCage
                   offset={resolveTileOffset(lastIndex, unitIndex)}
-                  state={unit.is_completed ? "opened" : "closed"}
+                  state={unit.is_completed ? "open" : "closed"}
                   top={calculateTileTop(lastIndex)}
                 />
                 {unit.tiles.map((tile, tileIndex) => tile.key === lumiTileKey && (
@@ -1873,7 +1828,7 @@ M3-2 の後は `learning_path_completions` テーブルに `grammar_activity_id`
 | 夜 | alice、05 の状態 | `/` | 現在地のルミが眠っている。学んだ後に開くと待機に戻る |
 | 読み込み中 | alice、`DEV_API_DELAY_MS=2000` | `/` | 帯とマスの骨組みが出て、読み込み後にずれない（CLS 0.1 以下） |
 | エラー | alice、`pathApi.get` を throw | `/` | ボードの場所に「学習パスを読み込めませんでした」と「開き直して」の文字のリンク、同じカードに主要ボタン（おすすめの 1 問）。今日のパネル（今日の記録）と挑戦中の知らせは出る |
-| reduced motion | alice | OS の「視差効果を減らす」をオン | 現在地の輪が脈打たず、ルミが揺れない（画面録画） |
+| reduced motion | alice | OS の「視差効果を減らす」をオン | 現在地の輪が脈打たず、ルミが静止画になって動かない（`<picture>` の出し分け。M1-15 の後。画面録画） |
 
 データの戻し方：`DELETE FROM learning_path_completions WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local');`。タイムゾーンは設定で元に戻す。昨日に動かした記録は M1-7 の D3 のとおり戻す。09 で始めた挑戦は、提出するか期限（24 時間）が切れれば一覧から消える（自分の worktree の dev DB を作り直してもよい）。
 
@@ -1909,7 +1864,7 @@ M3-2 の後は `learning_path_completions` テーブルに `grammar_activity_id`
 
 ## 次の step での利用
 
-- **step6（M2-6 ジャンプ）**: 跳ぶのは文法のマス（節の完了・章末テストの採点の後）。`PathBoard` に `pendingCelebrationTileKeys` を足し、演出待ちのマスを「まだ」に巻き戻して描いてから順に進める。`PathTile` に塗りの層（`data-tile-part="light"`）、`PathConnectors` に光る点線の層、`PathLumi` の入れ子の箱（`data-lumi-part`）を動かし、`PathUnitHeader` の `completedTileCount` を演出に合わせて変える。`PathNextCard` を踏み切り（160ms）で 120ms かけて消し、着地の後（960ms）に着いたマスの横に出す（`learning-path-motion.md` の「時間の流れ」）。`PathLumi` のいちばん内側の箱にスプライトシートの枠を足し、`FireflyCage` に開く動き（`opening`）を足す。跳ぶ距離はマスの `data-lumi-stand-x`・`data-lumi-stand-y` から測る
+- **step6（M2-6 ジャンプ）**: 跳ぶのは文法のマス（節の完了・章末テストの採点の後）。`PathBoard` に `pendingCelebrationTileKeys` を足し、演出待ちのマスを「まだ」に巻き戻して描いてから順に進める。`PathTile` に塗りの層（`data-tile-part="light"`）、`PathConnectors` に光る点線の層、`PathLumi` の入れ子の箱（`data-lumi-part`）を動かし、`PathUnitHeader` の `completedTileCount` を演出に合わせて変える。`PathNextCard` を踏み切り（160ms）で 120ms かけて消し、着地の後（960ms）に着いたマスの横に出す（`learning-path-motion.md` の「時間の流れ」）。`PathLumi` のいちばん内側の箱に `idle` と `jump` の動く SVG を重ねて切り替え（O17）、報酬のマスの `FireflyCage`（M2-11）を `opening` にして開く。跳ぶ距離はマスの `data-lumi-stand-x`・`data-lumi-stand-y` から測る
 - **M3-5・M3-6（文法の節の完了・章末テストの結果）**: マスが埋まったら「ボードに戻る」で `/` へ。ここでボードが演出待ちのマスを受け取る（D71 (3)。読解の結果と単語帳のふりかえりからは戻らない）
 - **step10（M2-10）**: 今日のパネルに救済の残りと知らせを足す（ボードは触らない）
 - **M3-3（文法の章の一覧）**: ナビに「文法」を足すときは、この step で `NAV_ICON_PATHS` に足した `grammar` を使う（`d` を足し直さない）。M2-5 より後にマージするなら、見出しの帯に「文法ガイド」（`/grammar/{chapter_key}`）を足す

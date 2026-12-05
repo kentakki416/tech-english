@@ -228,9 +228,9 @@ step のファイル名の番号は、ロードマップの `M1-N` の `N` に�
 | M1-8 | [step8-web-lumi-character](./tasks/step8-web-lumi-character.md) | キャラクターの部品 |
 | M1-9 | [step9-web-loading-skeletons](./tasks/step9-web-loading-skeletons.md) | 読み込み中の表示 |
 | M1-10 | [step10-web-remove-memos](./tasks/step10-web-remove-memos.md) | テンプレートのメモの画面を web から外す |
-| M1-13 | [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md) | 3D のルミの書き出しの仕組み（`packages/character-3d`） |
-| M1-14 | [step14-package-character-3d-poses](./tasks/step14-package-character-3d-poses.md) | ルミのポーズを 3D でそろえる |
-| M1-15 | [step15-web-lumi-3d-images](./tasks/step15-web-lumi-3d-images.md) | ルミの画像を 3D の WebP に差し替える |
+| M1-13 | [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md) | 3D のルミの書き出しの仕組み（`packages/character-3d`）。**閉じた**（O17・D67。#184 はマージしない。記録として残す） |
+| M1-14 | [step14-web-lumi-svg-parts](./tasks/step14-web-lumi-svg-parts.md) | ルミの SVG を部品に分け、動く版を作る（O17） |
+| M1-15 | [step15-web-lumi-motion-svg](./tasks/step15-web-lumi-motion-svg.md) | `Lumi.tsx` を動く SVG に差し替える（O17） |
 
 ### 依存と並行
 
@@ -452,8 +452,8 @@ flowchart TB
 | 置き場所 | `apps/web/public/characters/lumi/`（[character.md の「書き出しの仕様」](../../relaunch/design/character.md#書き出しの仕様)）。dotLottie は `apps/web/public/characters/lumi/motion/`（M2-6 から） |
 | M1 で置くファイル | `lumi-idle.svg`（試作をそのまま）・`lumi-read.svg`・`lumi-think.svg`（デザイナが描く。[未決 4](#未決事項)）。`lumi-jump.svg` は M2-6、`lumi-sleepy.svg` はホームの夜の表示（M2-5 以降）で使うときに置く |
 | 試作からの直し | `<title id="title">` の `id` を `lumi-{ポーズ}-title` にする（同じページに 2 体置いたときに `id` が重ならないように。character.md の「識別子」の決まり） |
-| 部品 | `components/ui/Lumi.tsx`。`pose`・`size`・`alt`（既定は空）・`isFloating`（待機の上下の揺れ）。`next/image` の `unoptimized` で SVG をそのまま、遅れて読み込む |
-| 動き | 部品の外側に `motion-safe:animate-bob` を付けるだけ。しっぽの明滅は SVG を `<img>` で読むと外から止められないので M1 ではやらない |
+| 部品 | `components/ui/Lumi.tsx`。`pose`・`size`・`alt`（既定は空）・`isFloating`（待機の上下の揺れ）。`next/image` の `unoptimized` で SVG をそのまま、遅れて読み込む。M1-15（O17）で `isFloating` を無くし、`isAnimated` と `<picture>` で動く版と静止画を出し分ける形に替わる |
+| 動き | （M1-8 の時点。M1-15 で `animate-bob` を消し、動く版の SVG の中の CSS で動かす。O17）部品の外側に `motion-safe:animate-bob` を付けるだけ。しっぽの明滅は SVG を `<img>` で読むと外から止められないので M1 ではやらない |
 | 消すもの | `apps/web/public/kenttaki-bot.lottie`（使っていないロボット）。Q2 は未回答なので「推奨で着手」とし、PR の本文に書く |
 | 使わないもの | `apps/web/public/celebration.lottie`（ライセンスを確かめていない）。消さずに残す。`@lottiefiles/dotlottie-react` も M2-6 で使うので残す |
 
@@ -609,8 +609,8 @@ sequenceDiagram
 | [step8-web-lumi-character](./tasks/step8-web-lumi-character.md)（M1-8） | `public/characters/lumi/`、`Lumi.tsx`、空の状態 2 か所とホームのボードの場所、`kenttaki-bot.lottie` の削除 |
 | [step9-web-loading-skeletons](./tasks/step9-web-loading-skeletons.md)（M1-9） | `Skeleton.tsx`、8 つの `loading.tsx`、`DEV_API_DELAY_MS` |
 | [step10-web-remove-memos](./tasks/step10-web-remove-memos.md)（M1-10） | `/memos` の画面・部品・API の呼び出し・Route Handler、`proxy.ts` の公開パス、`zustand` |
-| [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md)（M1-13） | `packages/character-3d`（3D のモデル・ポーズの値・ジャンプの 15 コマの表・SwiftShader で WebP に書き出すスクリプト・見本のページ）、`idle`・`jump`・`cheer` の静止画とジャンプのシートとコマの表を `apps/web/public/characters/lumi/` に書き出す |
-| [step14-package-character-3d-poses](./tasks/step14-package-character-3d-poses.md)（M1-14） | `read`・`think`・`sleepy`・`oops`・`celebrate`・`proud`・`look-up-left`・`look-up-right` のポーズの値、表情（目と口）と 3D の小物（本・汗・帽子・困った眉）、記号（`?`・`z`・光の筋・紙吹雪）、16 枚の静止画 |
-| [step15-web-lumi-3d-images](./tasks/step15-web-lumi-3d-images.md)（M1-15） | `lumi-src.ts`（`LUMI_POSES`・`resolveLumiSrc`）、`Lumi.tsx` が `size` で SVG と 240・480 の WebP を選ぶ、`Lumi.test.tsx` の WebP の有無と大きさ |
+| [step13-package-character-3d-export](./tasks/step13-package-character-3d-export.md)（M1-13。**閉じた**、O17） | `packages/character-3d`（3D のモデル・ポーズの値・ジャンプの 15 コマの表・SwiftShader で WebP に書き出すスクリプト・見本のページ）、`idle`・`jump`・`cheer` の静止画とジャンプのシートとコマの表を `apps/web/public/characters/lumi/` に書き出す |
+| [step14-web-lumi-svg-parts](./tasks/step14-web-lumi-svg-parts.md)（M1-14） | デザイナの 11 ポーズの静止画（部品に分けた SVG）、静止画から動く版を作る `apps/web/scripts/` のスクリプトと作り直し忘れのテスト、`lumi-poses.ts`（`LUMI_POSES`）、見本のページ `/mock/lumi` |
+| [step15-web-lumi-motion-svg](./tasks/step15-web-lumi-motion-svg.md)（M1-15） | `Lumi.tsx` の `isAnimated` と `<picture>`（動きを減らす設定では静止画）、`isFloating` と `animate-bob` を消す、`Lumi.test.tsx` の出し分け |
 
 各 step の PR は [品質ゲート](../../relaunch/director/quality-gate.md) の PR 本文のテンプレートで出す。本文の最初に step の ID（`M1-2` など）を書く（A1）。

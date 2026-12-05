@@ -47,9 +47,9 @@ O16 で、ボードは文法の章の 1 本道になり、読解と単語はボ�
 | --- | --- |
 | `apps/web/src/features/result/result-reaction.ts`（新規） | ルミの反応・連続日数の文 |
 | `apps/web/src/features/vocabulary/session-rewards.ts` | 1 回分の連続日数をまとめる関数を足す |
-| `apps/web/src/components/ui/Lumi.tsx` | M1-15 がマージ済みなら変えない（`celebrate`・`cheer`・`oops` の 3D の WebP と、48px 以下の SVG が入っている）。M1-15 より先なら、ポーズ `celebrate`・`cheer`・`oops` を今の形（SVG）で足し、M1-15 が WebP に替える |
-| `apps/web/test/components/ui/Lumi.test.tsx` | ポーズの一覧に、`Lumi.tsx` に足したポーズ（`celebrate`・`cheer`・`oops`）を足す |
-| `apps/web/public/characters/lumi/` | M1-15 より先にこの step を出すときだけ、試作の SVG（`celebrate`・`cheer`・`oops`）を置く |
+| `apps/web/src/components/ui/Lumi.tsx` | 変えない。M1-14 で `celebrate`・`cheer`・`oops` を含む 11 ポーズが `LUMI_POSES` に入っている（M1-15 の後は動く版） |
+| `apps/web/test/components/ui/Lumi.test.tsx` | 変えない（M1-14 で `LUMI_POSES` から作る形になっている） |
+| `apps/web/public/characters/lumi/` | 置かない（M1-14 が 11 ポーズの静止画と動く版を置く） |
 | `apps/web/src/components/features/learning-reward/LumiReaction.tsx`（新規） | ルミと 1 行の文 |
 | `apps/web/src/components/features/learning-reward/StreakNote.tsx`（新規） | 「連続 N 日目」と明かりの点 |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx` | ルミ・連続日数の行 |
@@ -62,7 +62,7 @@ O16 で、ボードは文法の章の 1 本道になり、読解と単語はボ�
 
 | 画面 | モック | 反映すべき要素 |
 | --- | --- | --- |
-| 結果画面のルミ | [character.md の「画面と場面の対応」](../../../relaunch/design/character.md#画面と場面の対応) | 全問正解 `celebrate`、半分以上 `cheer`、半分未満 `oops`（責めない文と組む）。単語帳の終わり `cheer`。絵は 3D のモデルから書き出した WebP（O12。表示は 96px） |
+| 結果画面のルミ | [character.md の「画面と場面の対応」](../../../relaunch/design/character.md#画面と場面の対応) | 全問正解 `celebrate`、半分以上 `cheer`、半分未満 `oops`（責めない文と組む）。単語帳の終わり `cheer`。絵は部品に分けた 2D の SVG（O17。M1-15 の後は動く版。表示は 96px） |
 | 完了の後の流れ | [recommendations.md の「完了からジャンプまでの流れ」](../../../relaunch/analysis/recommendations.md#完了からジャンプまでの流れ) | 結果 → XP → 連続日数（その日の最初の 1 回だけ、短く）。読解と単語ではボードに戻る流れは無い（O16） |
 | 連続日数の印 | [screens.md の「全画面に共通すること」](../../../relaunch/design/screens.md#全画面に共通すること) | 炎を使わず、黄緑の明かりの点（D7） |
 | 問題を解いた後の画面（O15 (4)） | デザイナの「問題を解いた後に出る画面」（Duolingo のレッスンの完了のように、得たもの・次の行動・キャラクターの反応） | 着手の時点でデザイナの案ができていれば、ルミと連続日数の置き場所と大きさはそれに合わせる（この step の純関数と部品は変わらない）。できていなければこの設計書のとおりに作り、案ができたら直す step を起こす |
@@ -74,7 +74,7 @@ O16 で、ボードは文法の章の 1 本道になり、読解と単語はボ�
 | step4（M2-4） | `XpReward`、`CardAnswer.rewards`、`session-rewards.ts` の `SessionAnswerRewards`、`ResultScreen` の XP の区画 | 前提 |
 | step1（M2-1） | `rewards.streak`（`current`・`is_first_of_day`） | 前提（マージ済み） |
 | M1-12b（D62 (2)） | ふりかえりの主要ボタンを 640px 未満で画面の下に張り付かせる形 | 前提。M1-12b より先に M2-4 が入れば、M2-4 が同じ直しを含める（D62 (2)）。どちらかの後なので、この step はボタンの位置を変えない |
-| M1-14・M1-15 | `celebrate`・`cheer`・`oops` の 3D の WebP と `resolveLumiSrc(pose, size)` | M1-15 の後が望ましい。先なら試作の SVG で出し、M1-15 で 3D の絵に替わる（`Lumi` の中だけの変更で、この step のコードは変わらない）。M1-14・M1-15 は O15（ルミの作り方）が決まるまで止まっている |
+| M1-14・M1-15 | `celebrate`・`cheer`・`oops` の静止画と動く版（M1-14）、`Lumi` の `<picture>` での出し分け（M1-15） | M1-14 は前提。M1-15 の後が望ましい。先なら静止画で出て、M1-15 で動く版に替わる（`Lumi` の中だけの変更で、この step のコードは変わらない） |
 
 ボード（M2-5）とジャンプ（M2-6）には依存しない（O16 で読解と単語はボードのマスを埋めない）。
 
@@ -122,7 +122,7 @@ flowchart TB
 - **判定は api の値だけで行う**。その日の最初かは `rewards.streak.is_first_of_day`、連続日数は `rewards.streak.current`。結果画面を開き直しても api が同じ値を返す（README の「報酬のレスポンス」）ので、表示も変わらない（R5）
 - **ボードのマスは出さない**（O16・D69 (5)）。読解の提出と単語帳の答えはマスを埋めないので、「マスを進めました」と「ボードに戻る」は出さない。主要ボタンは今のまま 1 つ（C1）
 - **ルミの反応は正答の割合で決める**（character.md）。全問正解 `celebrate`、半分以上 `cheer`、半分未満 `oops`。文は責めない言葉にする（「不正解」「WRONG」を使わない。B5）。表情に意味があるので `alt` を付ける（M1-8 の「飾りのときは空」の例外）
-- **ルミの絵は 3D のモデルから書き出した WebP**（O12。M1-14・M1-15）。表示は 96px なので WebP（`-240.webp`）になる。M1-15 より先にこの step を出すときだけ、`Lumi` のポーズ `celebrate`・`cheer`・`oops` を足して試作の SVG を `public/characters/lumi/` に置く（M1-15 が WebP に替える）。O15 でルミを 2D のベクターにすると決まったら、`Lumi` の中だけが変わる
+- **ルミの絵は部品に分けた 2D の SVG**（O17。M1-14・M1-15）。M1-15 の後は動く版で、まばたきと待機の揺れに加え、ポーズごとの動き（`celebrate` は跳ねて紙吹雪が瞬く、`cheer` は腕を振る、`oops` は汗がすべる）が付く。M1-14 で 11 ポーズが入っているので、この step では `Lumi` にポーズを足さない
 - **動きは必須**（D44）：ルミの反応は、出るときに下から小さく浮き上がって止まる（`motion-safe:animate-card-rise`、M1-2 のトークン）。連続日数の明かりの点は灯る（`motion-safe:animate-lamp-on`）。静止画だけでは完了にしない。reduced motion では最初から止まった状態で出す
 - **連続日数はその日の最初の学習だけ**出す（分析の提言の「1 日 1 回は中くらい、毎回は小さく」）。2 回目以降の完了で毎回出すと、すぐに飛ばされる表示になる
 - **`StreakNote` は M3-5・M3-6 と M2-10 も使う**部品にする。文法の節の完了の区画では、M3-5 が作る `PathProgressNote`（マスの進み）の下に同じ行を出す。救済と節目（M2-10）はこの部品に行を足す
@@ -189,29 +189,7 @@ export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[])
 
 ### `apps/web/src/components/ui/Lumi.tsx`
 
-M1-15 がマージ済みなら変えない（3D の WebP の `celebrate`・`cheer`・`oops` と、表示の大きさで SVG と WebP を選ぶ `resolveLumiSrc(pose, size)` が入っている）。M1-15 より先にこの step を出すときだけ、次のとおり今の形（SVG）でポーズを足す（キーはアルファベット順。ほかの step が `sleepy` などを足していれば、後からマージする方が並べ直す）。
-
-```tsx
-export type LumiPose = "celebrate" | "cheer" | "idle" | "oops" | "read" | "think"
-
-const LUMI_SRC: Record<LumiPose, string> = {
-  celebrate: "/characters/lumi/lumi-celebrate.svg",
-  cheer: "/characters/lumi/lumi-cheer.svg",
-  idle: "/characters/lumi/lumi-idle.svg",
-  oops: "/characters/lumi/lumi-oops.svg",
-  read: "/characters/lumi/lumi-read.svg",
-  think: "/characters/lumi/lumi-think.svg",
-}
-```
-
-試作の SVG を置くとき（M1-15 より先のときだけ。`id` をポーズごとに変える）：
-
-```bash
-for pose in celebrate cheer oops; do
-  git show "origin/kentakki416:docs/kentakki416/relaunch/design/prototypes/character/lumi-$pose.svg" > "apps/web/public/characters/lumi/lumi-$pose.svg"
-  perl -pi -e "s/id=\"title\"/id=\"lumi-$pose-title\"/; s/aria-labelledby=\"title\"/aria-labelledby=\"lumi-$pose-title\"/" "apps/web/public/characters/lumi/lumi-$pose.svg"
-done
-```
+変えない。`celebrate`・`cheer`・`oops` は M1-14 で `LUMI_POSES` と `public/characters/lumi/` に入っている。M1-15 の後は動く版で出る。
 
 ### `apps/web/src/components/features/learning-reward/LumiReaction.tsx`（新規）
 
@@ -446,7 +424,7 @@ pnpm --filter web build
 
 before / after を `docs/screenshots/web-result-reaction/{before,after}-{番号}-{状態}-{1280,375}.png` に撮る。
 
-画面録画（品質ゲートの D4・D44）：**本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で**、01（全問正解・その日の最初）と 04（ふりかえり・その日の最初）を、通常と reduced motion（OS の「視差効果を減らす」）の両方、375px と 1280px で録画し（mp4 / webm / GIF）、`docs/screenshots/web-result-reaction/` に置く。ルミ（3D の絵）が浮き上がって出るところと、連続日数の明かりの点が灯るところを入れる。**相互レビューのエンジニアとディレクタも、自分でアプリを起動して録画して確かめる**（作者の録画を見るだけでは不可）。
+画面録画（品質ゲートの D4・D44）：**本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で**、01（全問正解・その日の最初）と 04（ふりかえり・その日の最初）を、通常と reduced motion（OS の「視差効果を減らす」）の両方、375px と 1280px で録画し（mp4 / webm / GIF）、`docs/screenshots/web-result-reaction/` に置く。ルミ（動く SVG）が浮き上がって出るところと、連続日数の明かりの点が灯るところを入れる。**相互レビューのエンジニアとディレクタも、自分でアプリを起動して録画して確かめる**（作者の録画を見るだけでは不可）。
 
 | 番号 | 状態 | 作り方 |
 | --- | --- | --- |
@@ -508,4 +486,4 @@ UPDATE vocabulary_reviews SET study_date = study_date - 1 WHERE user_id = (SELEC
 - **M3-6（章末テスト）**: 結果で `LumiReaction`・`StreakNote` と、M3-5 の `PathProgressNote` を使う
 - **step10（M2-10 救済と節目）**: `StreakNote` に、救済が効いた日・救済が増えたことの 1 行を足す。`summarizeSessionStreak` に救済と節目の値を足す。結果とふりかえりに節目のお祝いを重ねる
 - **M4-2（読解の一覧）**: 結果の主要ボタンを「次の記事を選ぶ」（`/passages`）に変える（D69 (5)）
-- **ポーズの素材**: 3D のモデルから M1-14 で書き出す（O15 で作り方が決まってから）。M1-15 で `Lumi` が WebP に替わると、この step の画面も 3D の絵になる（この step のコードは変わらない）
+- **ポーズの素材**: M1-14 の部品に分けた SVG。M1-15 で `Lumi` が動く版に替わると、この step の画面のルミも動く（この step のコードは変わらない）
