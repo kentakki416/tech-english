@@ -7,15 +7,14 @@ import { splitInlineCode } from "@/components/features/passage/passage-text"
 /**
  * 紙の上のインラインコード（生成りの地・墨色）。本文の暗い地のコードの見た目は紙の上で使わない
  */
-function InkCode({ children }: { children: string }) {
+export function InkCode({ children }: { children: string }) {
   return <code className="rounded-[3px] bg-paper-edge/60 px-1 py-px font-code text-[0.88em] text-ink">{children}</code>
 }
 
 export function GrammarRuns({ runs }: { runs: GrammarRun[] }) {
   return runs.map((run, index) => {
-    if (run.code) return <InkCode key={index}>{run.text}</InkCode>
-    if (run.bold) return <strong key={index} className="font-bold">{run.text}</strong>
-    return <Fragment key={index}>{run.text}</Fragment>
+    const content = run.code ? <InkCode>{run.text}</InkCode> : run.text
+    return run.bold ? <strong key={index} className="font-bold">{content}</strong> : <Fragment key={index}>{content}</Fragment>
   })
 }
 

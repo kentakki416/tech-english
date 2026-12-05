@@ -10,7 +10,7 @@ import {
 import { publicApiClient } from "@/libs/public-api-client"
 
 /**
- * api をデプロイしてから最大この秒数、古い中身が残る。急ぐときは web を再デプロイする
+ * api をデプロイしてから最大この秒数、古い中身が残る
  */
 const GRAMMAR_CONTENT_REVALIDATE_SECONDS = 3600
 

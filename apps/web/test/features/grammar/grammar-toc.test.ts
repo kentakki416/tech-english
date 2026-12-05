@@ -1,6 +1,7 @@
 import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema"
 
 import {
+  buildGrammarChapterHref,
   buildGrammarPartValues,
   buildGrammarSectionHref,
   buildGrammarSectionKey,
@@ -62,6 +63,10 @@ describe("grammar-toc", () => {
       expect(buildGrammarSectionHref("passive-voice.basics")).toBe("/grammar/passive-voice/basics")
       expect(buildGrammarTestHref("passive-voice")).toBe("/grammar/passive-voice/test")
       expect(buildGrammarSectionKey("passive-voice", "basics")).toBe("passive-voice.basics")
+    })
+
+    it("章のトップは章のキーの URL（節の無い章でも同じ）", () => {
+      expect(buildGrammarChapterHref("sentence-core")).toBe("/grammar/sentence-core")
     })
 
     it("番号は章の番号と節の番号、所要時間は「約 N 分」", () => {
