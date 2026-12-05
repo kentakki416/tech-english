@@ -72,6 +72,7 @@ export class GrammarTestSubmitController {
       best_correct_count: result.value.bestCorrectCount,
       correct_count: result.value.correctCount,
       exercise_count: result.value.exerciseCount,
+      is_best_passed: result.value.isBestPassed,
       is_first_submission: result.value.isFirstSubmission,
       is_passed: result.value.isPassed,
       results: result.value.items.map(convertGrammarTestResultItemToResponse),

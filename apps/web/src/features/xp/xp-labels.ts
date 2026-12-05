@@ -10,7 +10,7 @@ const XP_AMOUNT_FORMAT = new Intl.NumberFormat("ja-JP")
 
 export const formatXpAmount = (amount: number): string => XP_AMOUNT_FORMAT.format(amount)
 
-const describeXpBreakdownItem = (item: XpBreakdownItemResponse): string => {
+const describeXpBreakdownItem = (item: XpBreakdownItemResponse, isFirstGrammarTest: boolean): string => {
   switch (item.kind) {
   case "grammar_section_completed":
     return "節を完了"
@@ -19,7 +19,7 @@ const describeXpBreakdownItem = (item: XpBreakdownItemResponse): string => {
   case "grammar_test_completed":
     return "章末テストを初めて採点"
   case "grammar_test_correct_answers":
-    return `最高点の更新 ${item.count} 問`
+    return isFirstGrammarTest ? `正解 ${item.count} 問` : `最高点の更新 ${item.count} 問`
   case "reading_correct_answers":
     return `正解 ${item.count} 問`
   case "reading_first_submission":
@@ -34,12 +34,15 @@ const describeXpBreakdownItem = (item: XpBreakdownItemResponse): string => {
 }
 
 /**
- * 0 XP の項目（正解 0 問）は出さない。並びは api の順のまま
+ * 0 XP の項目（正解 0 問）は出さない。並びは api の順のまま。
+ * 章末テストの正解の XP は最高点の伸びの分で、初めての採点（完了の項目がある）は 0 からの伸びなので、正解の数として名前を付ける
  */
-const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] =>
-  breakdown
+const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] => {
+  const isFirstGrammarTest = breakdown.some(item => item.kind === "grammar_test_completed")
+  return breakdown
     .filter(item => item.amount > 0)
-    .map(item => ({ amount: item.amount, kind: item.kind, label: describeXpBreakdownItem(item) }))
+    .map(item => ({ amount: item.amount, kind: item.kind, label: describeXpBreakdownItem(item, isFirstGrammarTest) }))
+}
 
 /**
  * 累計は統計を取れたときだけ括弧で足す

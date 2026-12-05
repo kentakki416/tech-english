@@ -60,6 +60,7 @@ describe("submitGrammarTest", () => {
           bestCorrectCount: 2,
           correctCount: 2,
           exerciseCount: 3,
+          isBestPassed: false,
           isFirstSubmission: true,
           isPassed: false,
           items: ALPHA_TEST.exercises.map((exercise, index) => ({
@@ -78,17 +79,17 @@ describe("submitGrammarTest", () => {
       const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
 
       expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ activityId: 200, bestCorrectCount: 3 }), TX)
-      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 3, isFirstSubmission: false, isPassed: true } })
+      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 3, isBestPassed: true, isFirstSubmission: false, isPassed: true } })
     })
 
-    it("前の最高点を下回ると、前の最高点のまま書き、この採点の合格は false", async () => {
+    it("前の最高点を下回ると、前の最高点のまま書き、この採点の合格は false で最高点の合格は true のまま", async () => {
       const repo = createGrammarTestRepo()
       repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 3)])
 
       const result = await submitGrammarTest(USER.id, buildInput(1), repo, DEPS)
 
       expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ bestCorrectCount: 3, bestExerciseCount: 3 }), TX)
-      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 1, isFirstSubmission: false, isPassed: false } })
+      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 1, isBestPassed: true, isFirstSubmission: false, isPassed: false } })
     })
 
     it("同じ章の採点の client_activity_id が既にあれば、書き込まずにその記録から同じ結果を返す（今の答えは検査しない）", async () => {

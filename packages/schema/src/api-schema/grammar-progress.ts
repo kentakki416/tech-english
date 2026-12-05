@@ -225,12 +225,14 @@ export const submitGrammarTestRequestSchema = z.object({
 })
 
 /**
- * 章末テストの採点のレスポンススキーマ。is_passed はこの採点の合格、best_correct_count はこの採点を含めた最高点
+ * 章末テストの採点のレスポンススキーマ。is_passed はこの採点の合格、best_correct_count と is_best_passed はこの採点を含めた最高点とその合格
+ * （受け直して下回っても、最高点で合格していれば合格の印は残る）
  */
 export const submitGrammarTestResponseSchema = z.object({
   best_correct_count: z.number().int(),
   correct_count: z.number().int(),
   exercise_count: z.number().int(),
+  is_best_passed: z.boolean(),
   is_first_submission: z.boolean(),
   is_passed: z.boolean(),
   results: z.array(grammarTestResultItemSchema),

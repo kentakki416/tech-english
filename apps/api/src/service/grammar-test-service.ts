@@ -24,6 +24,7 @@ export type GrammarTestSubmissionView = {
   bestCorrectCount: number
   correctCount: number
   exerciseCount: number
+  isBestPassed: boolean
   isFirstSubmission: boolean
   isPassed: boolean
   items: GrammarTestResultItem[]
@@ -69,6 +70,7 @@ const buildSubmissionView = (
     bestCorrectCount: best.correctCount,
     correctCount: target.correctCount,
     exerciseCount: target.exerciseCount,
+    isBestPassed: isGrammarTestPassed({ correctCount: best.correctCount, exerciseCount: best.exerciseCount }),
     isFirstSubmission: submissions[0]?.id === target.id,
     isPassed: isGrammarTestPassed({ correctCount: target.correctCount, exerciseCount: target.exerciseCount }),
     items: attachGrammarTestExercises(test, target.answerItems),

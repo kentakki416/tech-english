@@ -63,6 +63,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         best_correct_count: 7,
         correct_count: 7,
         exercise_count: 10,
+        is_best_passed: true,
         is_first_submission: true,
         is_passed: true,
         results: EXERCISE_KEYS.map((key, index) => ({
@@ -109,7 +110,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       expect(await selectTestRows(user.id)).toHaveLength(1)
     })
 
-    it("2 回目で上回ると最高点と伸びの XP、completed_at は 1 回目のまま。下回ると最高点は前のままで XP 0", async () => {
+    it("2 回目で上回ると最高点と伸びの XP、completed_at は 1 回目のまま。下回ると最高点と最高点の合格は前のままで XP 0", async () => {
       const { token, user } = await createTestUser()
       await submit(token, buildBody(7))
       const completedAt = (await selectTestProgress(user.id)).completedAt
@@ -118,7 +119,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       const lower = await submit(token, buildBody(5))
 
       expect(higher.body).toMatchObject({ best_correct_count: 8, correct_count: 8, is_first_submission: false, rewards: { xp: { breakdown: [{ amount: 2, count: 1, kind: "grammar_test_correct_answers" }], earned: 2 } } })
-      expect(lower.body).toMatchObject({ best_correct_count: 8, correct_count: 5, is_first_submission: false, is_passed: false, rewards: { xp: { breakdown: [], earned: 0 } } })
+      expect(lower.body).toMatchObject({ best_correct_count: 8, correct_count: 5, is_best_passed: true, is_first_submission: false, is_passed: false, rewards: { xp: { breakdown: [], earned: 0 } } })
       expect(await selectTestProgress(user.id)).toMatchObject({ completedAt, correctCount: 8 })
     })
 
@@ -130,7 +131,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
 
       const res = await submit(token, buildBody(correctCount))
 
-      expect(res.body.is_passed).toBe(isPassed)
+      expect(res.body).toMatchObject({ is_best_passed: isPassed, is_passed: isPassed })
     })
 
     it("active_seconds の 1,801 秒は 1,800 秒で保存する（境界値）", async () => {
