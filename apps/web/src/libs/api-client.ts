@@ -1,8 +1,11 @@
 import { env } from "@/env"
 
 import { getAccessToken } from "./auth"
+import { resolveDevApiDelayMs, waitForDevApiDelay } from "./dev-api-delay"
 
 const API_BASE_URL = env.API_URL
+
+const DEV_API_DELAY_MS = resolveDevApiDelayMs(env.NODE_ENV, env.DEV_API_DELAY_MS)
 
 /**
  * status とボディを保持するので、呼び出し側が元の status をそのまま返せる
@@ -30,6 +33,7 @@ const buildHeaders = async (extra?: HeadersInit): Promise<HeadersInit> => {
  * access token の更新はここでは行わない。更新は描画より前に proxy（src/libs/token-refresh.ts）が行い、ここに届く cookie は更新済み
  */
 const fetchWithAuth = async (input: string, init: RequestInit): Promise<Response> => {
+  await waitForDevApiDelay(DEV_API_DELAY_MS)
   const headers = await buildHeaders(init.headers)
   return fetch(`${API_BASE_URL}${input}`, { ...init, headers })
 }

@@ -25,7 +25,10 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "DEV_API_DELAY_MS"
+      ]
     },
     "lint": {
       "dependsOn": [
