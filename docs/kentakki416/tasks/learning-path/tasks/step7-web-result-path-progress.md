@@ -67,6 +67,7 @@ O16 で、ボードは文法の章の 1 本道になり、読解と単語はボ�
 | `apps/web/src/app/attempts/[id]/actions.ts` | 提出の後の redirect に `?from=submit` を付ける |
 | `apps/web/src/app/attempts/[id]/result/page.tsx` | `searchParams.from` を `ResultScreen` に渡す |
 | `apps/web/src/components/features/attempt/ResultScreen.tsx` | `CompletionHero`、「間違えた N 問の解説を見る」、印を消す、下の張り付く区画を `page-bottom` に |
+| `apps/web/src/components/features/attempt/use-first-view-after-submit.ts`（新規） | 提出の直後に初めて開いたか（戻るで出し直しても 2 回目は false）と、印を消す |
 | `apps/web/src/app/attempts/[id]/result/loading.tsx` | 骨組みにルミの丸・見出し・一言の箱を足す |
 | `apps/web/src/app/vocabulary/session/page.tsx`・`VocabularySession.tsx` | `remaining_count` を `SessionReview` まで渡す |
 | `apps/web/src/components/features/vocabulary/SessionReview.tsx` | `CompletionHero`、今日の残り、残り 0 枚のときのボタン、1280×800 で主要ボタンをファーストビューに入れる |
@@ -129,7 +130,7 @@ flowchart TB
 | 半分以上 | `cheer`（1 回跳ねる） | よく読めました | 間違えた 1 問の根拠を確かめておきましょう | ― |
 | 半分未満・0 問 | `oops` からかしげてうなずき、`encourage` に替わる | おつかれさまでした | 根拠の文を見直すと、次はもっと読めます | 「間違えた 3 問の解説を見る」（押すと間違えた設問を開き、最初の 1 つへ送ってフォーカスを移す） |
 | その日の最初の提出 | 上のどれか | 上のどれか | 上のどれか | 札の下に「連続 5 日目」「今日の学習を記録しました」 |
-| 学習履歴から開いた・再読み込み | 反応の最後の絵（静止） | 同じ | 同じ | 動かさず最初から最後の状態。音も鳴らさない |
+| 学習履歴から開いた・再読み込み・戻る | 反応の最後の絵（静止） | 同じ | 同じ | 動かさず最初から最後の状態。音も鳴らさない。連続日数と内訳の行の累計は出さない（「今日の学習を記録しました」と今の累計が、開いた日のことに読めるため） |
 
 - 札（step4）：「正解」3 / 4・「得た XP」+25・「時間」6:12。読む速さとアシストの使用は区画の下に小さく（step4 のまま）。時間の札は数えず、出る時刻（480ms）から最後の値で出す（D81 (1) (g)。設計方針）
 - 主要ボタンは今のまま「次の問題を解く」（M4-2 で「次の記事を選ぶ」。D69 (5)）、副は「もう一度解く」（1024px 以上は「ホームへ」も）。区画の中にボタンを置かない（上のバーと下の張り付く区画にあり、増やすと主要ボタンが 2 つに見える）
@@ -141,7 +142,7 @@ flowchart TB
 | 全部 | `celebrate`。1 音 | 全部覚えていました | この調子で、明日の分も続けましょう | 残りが 1 枚以上なら「次の 8 枚へ」、0 枚なら「ホームへ」 |
 | 半分以上 | `cheer` | 今日の単語を進めました | まだの 2 語は、明日もう一度出ます | 同上 |
 | 半分未満 | `encourage`（`oops` から替わる） | おつかれさまでした | まだの 9 語は、明日もう一度出ます | 同上 |
-| 保存中 | 上のどれか | 上のどれか | 上のどれか | 「保存しています…」で押せない（今のまま）。「得た XP」の札は「…」（step4）。連続日数は保存の後に出す |
+| 保存中 | 上のどれか | 上のどれか | 上のどれか | 「保存しています…」で押せない（今のまま。残りが 0 枚のときも、保存の後に「ホームへ」に替わる）。「得た XP」の札は「…」（step4）。連続日数は保存の後に出す |
 
 - 区画の下に今の進み具合のマス（step4）と「今日の残り 12 枚」（0 枚なら「今日の単語はこれで終わりです」）
 - 副のボタンは「単語帳のトップへ」（今のまま）
@@ -157,7 +158,7 @@ flowchart TB
 - **要素の静的なスタイルを最後の状態にし、動きは `animation-fill-mode: both` で最初の状態から始める**。こうすると、動きを止める 3 つの場合（動きを減らす設定・開き直し・押して飛ばす）を、どれも `animation: none`（`motion-safe:` が付かない、または `[data-completion-still]` の中）で最後の状態にできる。表情の切り替えも、静的には `oops` を不透明度 0、`encourage` を 1 にしておく。止めた印はクラスでなく `data-completion-still` の属性にする（コンポーネントのテストで、クラス名を見ずに止まったかを確かめられる）。札は 240ms から 120ms ずつずらして浮かんで出て、出た所から数える。「間違えた N 問」は連続日数と同じ 1000ms に出す。光の粒は待つ間（420ms まで）見えないよう、keyframes の最初を不透明度 0 にする。出る時刻は `style` の `animationDelay` で渡す
 - **時間の札は 0:00 から数えない**（D81 (1) (g)。#198 の H4）。時間は得たものではなく測った値で、0:00 から進むとタイマーが動いているように見える（6 分台では秒が早回しになる）。ほかの 2 つの札と同じ時刻に浮かんで出し、数は最初から最後の値（`shouldCountUpStat`）。デザイナ（画面）が不在だったので作者が決め、PR 本文に書く
 - **押せば飛ぶ**：区画が動いている間、画面のどこかを押す（`pointerdown`）かキーを押すと、その時点で最後の状態まで飛ぶ。主要ボタンを押した場合は飛ばしたうえでそのまま進む（2 回押させない）。札の数は `CompletionMotionContext` で動かすかを受け、飛ばしたら最後の値を返す
-- **動かすのは提出・完了の直後だけ**（D80 (7)）。読解の提出の redirect に `?from=submit` を付け、結果の画面は印があれば動かす。印は `window.history.replaceState(null, "", pathname)` で消す（Next.js の文書の形。Next.js の router に同期される）。`router.replace` は使わない（ページを取り直して `searchParams` が変わり、動きの途中で `isJustSubmitted` が false になって区画が最後の状態に飛ぶため）。ふりかえりは答え終えた直後にしか出ないので、いつも動かす。開き直した結果は、ルミも静止画（絵の中のまばたきも止める）にする
+- **動かすのは提出・完了の直後だけ**（D80 (7)）。読解の提出の redirect に `?from=submit` を付け、結果の画面は印があれば動かす。印は `window.history.replaceState(null, "", pathname)` で消す（Next.js の文書の形。Next.js の router に同期される）。Next.js は戻る・進むで `?from=submit` で描いた結果をキャッシュから出し直すので、印を消しても `isJustSubmitted` が true のまま来る。一度動かした挑戦の id をモジュールの変数に覚え、2 回目は動かさない（`useIsFirstViewAfterSubmit`。再読み込みで消えるが、再読み込みには印が無い）。`router.replace` は使わない（ページを取り直して `searchParams` が変わり、動きの途中で `isJustSubmitted` が false になって区画が最後の状態に飛ぶため）。ふりかえりは答え終えた直後にしか出ないので、いつも動かす。開き直した結果は、ルミも静止画（絵の中のまばたきも止める）にする
 - **全問正解（単語帳は全部覚えた）のときだけ短い 1 音を鳴らす**（D80 (6)）。`libs/sound-effects.ts` の今の効果音の設定（単語帳と解答画面で共通の「効果音」の切り替え）で止まる（C9）。ルミが出終わる 420ms で鳴らす。開き直した画面では鳴らさない。`AudioContext` を始められないとき（ブラウザが音を止めている）は何もしない
 - **見出しにフォーカスを移す**（`tabIndex={-1}`、輪は出さない）。読み上げで区画の見出しから読まれ、Tab で区画の下の物へ進める。スクロールはしない（`preventScroll`。区画は画面の一番上にある）
 - **連続日数はその日の最初の学習だけ**出す（分析の提言の「1 日 1 回は中くらい、毎回は小さく」）。2 回目以降の完了で毎回出すと、すぐに飛ばされる表示になる
@@ -671,18 +672,10 @@ export function ResultScreen({ isJustSubmitted, result, xpTotal }: { isJustSubmi
   /**
    * 最初の描画の値を使う。印を消した後に props が変わっても、動きの途中で止めない
    */
-  const [isAnimated] = useState(isJustSubmitted)
+  const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
-  const streakDays = result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
+  const streakDays = isFirstViewAfterSubmit && result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
   const wrongQuestions = questions.filter(question => !question.is_correct)
-
-  /**
-   * router.replace はページを取り直すので使わない
-   */
-  useEffect(() => {
-    if (!isJustSubmitted) return
-    window.history.replaceState(null, "", window.location.pathname)
-  }, [isJustSubmitted])
 
   /**
    * フォーカスを先に移す。後にすると、下の張り付く区画がフォーカスした要素を区画の上へ送るスクロールで、設問へ送るスクロールが止まるため
@@ -704,7 +697,7 @@ step4 の結果の区画の `CompletionStats` を `CompletionHero` で包む。�
 ```tsx
             <CompletionHero
               hasChime={reaction.motion === "celebrate"}
-              isAnimated={isAnimated}
+              isAnimated={isFirstViewAfterSubmit}
               reaction={reaction}
               streakDays={streakDays}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
@@ -712,7 +705,7 @@ step4 の結果の区画の `CompletionStats` を `CompletionHero` で包む。�
               {/**
                 * 学習履歴から開いた古い結果では、今の累計が「この提出の後の累計」と読めるので出さない
                 */}
-              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isAnimated ? xpTotal : null })}>
+              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isFirstViewAfterSubmit ? xpTotal : null })}>
                 {/* step4 の 3 つの札に order={0}・{1}・{2} を足す */}
               </CompletionStats>
             </CompletionHero>
