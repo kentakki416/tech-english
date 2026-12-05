@@ -512,7 +512,7 @@ flowchart LR
 | `canComplete` | 上の 2 つが空 |
 | `firstCorrectCount` | 1 回目に正解した設問の数（XP の元） |
 
-- 答えの順は `(created_at, id)`。中身から消えた設問の答えは無視する。中身に足された設問は未回答になる（完了済みの節は完了のまま）
+- 答えの順は `id` の順（`created_at` はロックを取る前の now なので、同時に届くとロックの順と逆になりうる）。中身から消えた設問の答えは無視する。中身に足された設問は未回答になる（完了済みの節は完了のまま）
 - `POST .../complete` は、条件を満たしていなければ 409（`details` 無し。web は押せない見た目にしているので競合のときだけ）。満たしていれば `complete` の活動を記録し、まだ完了していなければ `completed_*` を埋める。完了済みなら活動（学習時間）だけ記録して `is_first_completion: false`
 
 ### 学習を 1 つ終えたときの処理に文法を足す
@@ -540,7 +540,7 @@ learning-path の `learning-activity-service.ts` に文法の活動を足す。
 | 節の完了 | `grammar_section_progress` の節の行で `completed_at` が NULL でない数 × 5 + その行の `correct_count`（1 回目の正解の数）の合計 × 2 | `completed_study_date` カラムが今週の行だけ |
 | 章末テスト | 採点したテストの数 × 10 + 各テストの最高点の合計 × 2 | 今週の採点ごとの「初めてなら 10 + 最高点の伸び × 2」の合計 |
 
-- 章末テストの採点ごとの伸びは、同じ章の前の採点の最高点との差（負なら 0）。`grammar_activities` の `test` の行を `(created_at, id)` の順に並べて求める（1 ユーザーの採点は数十なので、Repository が行を返し domain の純粋関数が数える）
+- 章末テストの採点ごとの伸びは、同じ章の前の採点の最高点との差（負なら 0）。`grammar_activities` の `test` の行を `id` の順に並べて求める（1 ユーザーの採点は数十なので、Repository が行を返し domain の純粋関数が数える）
 - 報酬（`rewards.xp`）は活動ごとに同じ規則で求める。節は `grammar_section_progress.completed_activity_id` がその活動の行のときだけ +5 と正解の分
 - 重みは `XP_RULES.grammarSectionCompleted`・`XP_RULES.grammarTestCompleted`、内訳の種類は `grammar_section_completed`・`grammar_section_correct_answers`・`grammar_test_completed`・`grammar_test_correct_answers`
 
