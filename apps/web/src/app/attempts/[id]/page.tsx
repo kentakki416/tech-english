@@ -39,8 +39,8 @@ const loadAttempt = cache(async (rawId: string): Promise<GetAttemptResponse | nu
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: await resolveLoadedPageTitle(loadAttempt((await params).id), {
+      buildTitle: (attempt) => attempt.passage.title,
       notFoundTitle: "挑戦が見つかりません",
-      toTitle: (attempt) => attempt.passage.title,
     }),
   }
 }

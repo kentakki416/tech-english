@@ -6,11 +6,11 @@ export const LOAD_ERROR_TITLE = "ページを読み込めませんでした"
  */
 export const resolveLoadedPageTitle = async <T>(
   loading: Promise<T | null>,
-  { notFoundTitle, toTitle }: { notFoundTitle: string, toTitle: (data: T) => string },
+  { buildTitle, notFoundTitle }: { buildTitle: (data: T) => string, notFoundTitle: string },
 ): Promise<string> => {
   try {
     const data = await loading
-    return data === null ? notFoundTitle : toTitle(data)
+    return data === null ? notFoundTitle : buildTitle(data)
   } catch {
     return LOAD_ERROR_TITLE
   }

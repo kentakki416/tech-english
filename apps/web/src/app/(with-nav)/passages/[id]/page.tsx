@@ -42,8 +42,8 @@ const loadPassage = cache(async (rawId: string): Promise<GetPassageResponse | nu
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: await resolveLoadedPageTitle(loadPassage((await params).id), {
+      buildTitle: (passage) => passage.title,
       notFoundTitle: "問題が見つかりません",
-      toTitle: (passage) => passage.title,
     }),
   }
 }

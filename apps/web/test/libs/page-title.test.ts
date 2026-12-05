@@ -1,8 +1,8 @@
 import { resolveLoadedPageTitle } from "@/libs/page-title"
 
 const titles = {
+  buildTitle: (passage: { title: string }) => passage.title,
   notFoundTitle: "問題が見つかりません",
-  toTitle: (passage: { title: string }) => passage.title,
 }
 
 describe("resolveLoadedPageTitle", () => {
