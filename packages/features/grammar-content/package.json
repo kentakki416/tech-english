@@ -1,0 +1,43 @@
+{
+  "name": "@repo/grammar-content",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json && tsx scripts/build-catalog.ts",
+    "check": "tsx scripts/build-catalog.ts --check",
+    "clean": "rm -rf dist",
+    "dev": "tsc --project tsconfig.build.json && tsx watch --include \"content/**/*\" scripts/build-catalog.ts",
+    "lint": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts' vitest.config.ts",
+    "lint:fix": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts' vitest.config.ts --fix",
+    "test": "vitest run",
+    "test:ci": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/domain": "workspace:^"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:^",
+    "@repo/typescript-config": "workspace:^",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^24.10.1",
+    "eslint": "^9.39.1",
+    "mdast-util-directive": "^3.2.1",
+    "remark-directive": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "unified": "^11.0.5",
+    "vitest": "^4.1.5",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.76"
+  }
+}

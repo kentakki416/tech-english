@@ -15,7 +15,9 @@ import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
 import { ButtonLink } from "@/components/ui/Button"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
+import { defineClassNames } from "@/libs/class-names"
 import { formatSeconds } from "@/libs/format"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
@@ -32,9 +34,7 @@ const TIME_BAR_MAX_RATIO = 1.25
  */
 const SHORT_SHA_LENGTH = 7
 
-const LINK_CLASS = "text-fg underline decoration-line-strong underline-offset-2 outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-focus/60"
-
-const HEADER_LINK_FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+const LINK_CLASS = defineClassNames("text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")
 
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
 
@@ -263,7 +263,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas/95 px-3 backdrop-blur sm:px-4">
         <Link
-          className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${HEADER_LINK_FOCUS_CLASS}`}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`}
           href="/passages"
         >
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -382,9 +382,13 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
               const isTranslated = question.prompt_ja !== null && translatedQuestionIds.has(question.id)
               return (
                 <article key={question.id} className="px-5 py-4 sm:px-6">
+                  {/**
+                    * 行は高さ 24px なので、上の余白（16px）と下へ 4px の透明な広がりで押せる範囲を 44px にする。
+                    * 下を 4px に抑え、開いた中身の設問の「訳」の広がりと重ならないようにする
+                    */}
                   <button
                     aria-expanded={isOpen}
-                    className="flex w-full items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+                    className="relative flex w-full items-center gap-3 text-left before:absolute before:inset-x-0 before:-top-4 before:-bottom-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     onClick={() => toggleQuestion(question.id)}
                     type="button"
                   >
@@ -397,7 +401,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                     <span aria-hidden className={`ml-auto text-fg-faint transition-transform ${isOpen ? "rotate-180" : ""}`}>▾</span>
                   </button>
                   {isOpen && (
-                    <div className="mt-3">
+                    <div className="mt-4">
                       <div className="flex items-start gap-3">
                         <p className="flex-1 font-reading text-[16px] leading-relaxed text-fg">{question.prompt}</p>
                         {question.prompt_ja !== null && (
@@ -427,7 +431,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
                       {question.evidence !== null && (
                         <button
                           aria-pressed={isHighlighted}
-                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
+                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${
                             isHighlighted ? "border-primary/60 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
                           }`}
                           onClick={() => showEvidence(question)}

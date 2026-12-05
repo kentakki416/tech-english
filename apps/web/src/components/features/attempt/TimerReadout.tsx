@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react"
 
+import { defineClassNames } from "@/libs/class-names"
 import { formatSeconds } from "@/libs/format"
 
 import { determineTimerPhase, type TimerPhase } from "./timer-phase"
 
-const PHASE_TEXT_CLASS: Record<TimerPhase, string> = {
+const PHASE_TEXT_CLASS: Record<TimerPhase, string> = defineClassNames({
   normal: "text-fg",
   overtime: "text-wrong",
   warning: "text-warning",
-}
+})
 
 /**
  * 色覚の型によっては段階の色を見分けにくいので、色だけで伝えず、数字の前の文字も段階ごとに変える

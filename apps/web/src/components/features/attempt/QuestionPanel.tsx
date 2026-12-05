@@ -1,12 +1,14 @@
 import type { AttemptQuestion } from "@repo/api-schema"
 
 import { Keycap } from "@/components/ui/Keycap"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import { defineClassNames } from "@/libs/class-names"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
-const MOVE_BUTTON_CLASS = "inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:pointer-events-none disabled:opacity-40"
+const MOVE_BUTTON_CLASS = defineClassNames(`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-40 ${TAP_TARGET_CLASS}`)
 
 export function QuestionPanel({
   answers,
@@ -45,7 +47,7 @@ export function QuestionPanel({
               key={item.id}
               aria-current={index === currentIndex ? "step" : undefined}
               aria-label={`Q${index + 1}${isAnswered ? "（回答済み）" : ""}`}
-              className={`relative grid h-8 w-9 place-items-center rounded-md text-sm tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+              className={`grid h-8 w-11 place-items-center rounded-md text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${
                 index === currentIndex ? "bg-raised text-fg ring-1 ring-line-strong" : "text-fg-muted hover:bg-raised hover:text-fg"
               }`}
               onClick={() => onMove(index)}
@@ -77,7 +79,7 @@ export function QuestionPanel({
               <li key={choiceIndex}>
                 <button
                   aria-pressed={isSelected}
-                  className={`flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+                  className={`flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
                     isSelected ? "border-select bg-select-wash shadow-[0_3px_0_var(--color-select-deep)]" : "border-line hover:border-line-strong hover:bg-raised"
                   }`}
                   onClick={() => onChoose(question.id, choiceIndex)}

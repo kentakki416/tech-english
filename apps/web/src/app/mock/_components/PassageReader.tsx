@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 
+import { defineClassNames } from "@/libs/class-names"
 import type { MockGlossaryEntry, MockPassageBlock, MockWordLookup } from "@/libs/mock-data"
 
 import { lookUpDictionary, type Segment, segmentText } from "./passage-text"
@@ -19,11 +20,11 @@ type WordCardState = {
   surface: string
 }
 
-const FONT_SIZE_CLASS: Record<ReaderFontSize, string> = {
+const FONT_SIZE_CLASS: Record<ReaderFontSize, string> = defineClassNames({
   lg: "text-[20px]",
   md: "text-[17px] sm:text-[18px]",
   sm: "text-[16px]",
-}
+})
 
 const CODE_TOKEN_PATTERN = /(\/\/.*$)|("[^"]*")|\b(function|const|let|return|import|from|export)\b|\b([A-Za-z_]\w*)(?=\()/gm
 
@@ -50,7 +51,7 @@ function HighlightedCode({ code }: { code: string }) {
 /**
  * 単語のカードを開いた単語の表示とは別の見た目にする
  */
-const READING_WORD_CLASS = "bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]"
+const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]")
 
 function SegmentList({
   interactive,

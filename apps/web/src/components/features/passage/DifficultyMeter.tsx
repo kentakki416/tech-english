@@ -1,10 +1,12 @@
+import { defineClassNames } from "@/libs/class-names"
+
 import { DIFFICULTY_LABELS, DIFFICULTY_ORDER, type PassageDifficulty } from "./labels"
 
-const LEVEL_BAR_CLASS: Record<PassageDifficulty, string> = {
+const LEVEL_BAR_CLASS: Record<PassageDifficulty, string> = defineClassNames({
   1: "bg-level-easy",
   2: "bg-level-normal",
   3: "bg-level-hard",
-}
+})
 
 export function DifficultyMeter({ level, showLabel = true }: { level: PassageDifficulty, showLabel?: boolean }) {
   return (

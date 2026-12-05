@@ -29,6 +29,7 @@ Turborepo + pnpm モノレポ。
 - **packages/storage**: `createStorage` factory + local / S3 実装 (`@repo/storage`)
 - **packages/eslint-config** / **packages/typescript-config**: 共有 lint / tsconfig
 - **packages/features/content-extractor**: Markdown / MDX / HTML の本文の抽出と本文候補への切り分け、サイトのページの取得（robots.txt・SSRF 対策）(`@repo/content-extractor`)。本文の抽出は worker の収集（admin の今すぐ収集）と api の URL からの取り込みで共有し、サイトの取得は api の URL からの取り込みだけが使う。env も DB も知らない（`packages/features/content-extractor/README.md` 参照）
+- **packages/features/grammar-content**: 文法の解説書の教材の正本（Markdown + YAML）と、build のときの検査と `dist/catalog.json` の書き出し (`@repo/grammar-content`)。実行時は `loadGrammarCatalog()` で JSON を読むだけで、remark などの検査の依存は build のときだけ使う。カタログは正解を含むので web は直接読まない（`packages/features/grammar-content/README.md` 参照）
 
 **共通パッケージの方針**: `db` / `logger` / `errors` / `redis` / `storage` は server-side app 横断で使う共通基盤。client は **factory のみを export** し、各 app の `src/index.ts` で 1 回生成して Repository に DI する。新規 server-side app (cron / worker / batch) も同じ流儀に従う。
 
