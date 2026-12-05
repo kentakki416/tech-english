@@ -126,8 +126,8 @@ stateDiagram-v2
 - **籠はページに直接置く**（`<img>` にしない）。部品ごとに CSS のアニメーションをかけ、`state` で開いた形に替え、使う側が `getAnimations` で終わりを待って `finish()` で飛ばすため。`<img>` で読むと中の部品に外から触れない
 - **`id` に `useId` を頭に付ける**（D74 (b)）。直接置いた SVG の `id` は文書全体で 1 つでなければならず、ボードに報酬のマスが 2 つ以上（ユニットが 2 つ以上）あると、同じ `id` の 2 つ目の参照が 1 つ目を指して色が崩れる。`useId` の値から英数字・`_`・`-` 以外を除いて頭にする（React の版で値の形が変わっても `id` と `url(#…)` に使える文字だけになる）
 - **形と時刻はデザイナの見本をそのまま写す**。JSX にするときに変えるのは、属性の書き方（`stroke-width` → `strokeWidth`）、骨の `style` の文字列（`--open`・`transform-origin`）を React の `style` にすること、`id` の頭、色、CSS が使わない class、の 5 つだけ。10 本の骨は同じ形の要素なので、値の表（`BACK_BARS`・`FRONT_BARS`）から作る
-- **絵の色は `globals.css` の `.firefly-cage` に `--cage-*` として置き、部品は `style` の `var()` で読む**。品質ゲートの C3（色は `globals.css` だけに書き、`apps/web/src` の差分に `#` の色を直書きしない）のため。デザイナの 14 色のうち、明かりの黄緑は `--color-primary` と同じ値なのでトークンを読む
-- **CSS が使わない部品の class（`cage-base`・`cage-bars-back`・`cage-bars-front`・`cage-bar-back`・`cage-bar-front`・`cage-ball`）は付けない**。web の lint（`tailwindcss/no-custom-classname`）は `globals.css` に書いた class だけを知っているので、CSS の無い class は lint で落ちる。骨の後ろ 4 本・手前 6 本は描く順（光の玉の前と後ろ）で分かれる。テストは骨の開く角度の組（左右対称の 10 本）で確かめる
+- **籠は `pointer-events: none`**。飾り（`aria-hidden`）で押すものではなく、透明の光の柱が籠の上 40px ほどの押す場所を取るため
+- **絵の色は `globals.css` の `.firefly-cage` に `--cage-*` として置き、部品は `style` の `var()` で読む**。色の名前は型（`CageColor`）で決め、`globals.css` にあるかをテストで見る。既存のトークンと同じ値（`--color-primary`・`--color-primary-bright`・`--color-white`）はトークンを読む。品質ゲートの C3（色は `globals.css` だけに書き、`apps/web/src` の差分に `#` の色を直書きしない）のため。- **CSS が使わない部品の class（`cage-base`・`cage-bars-back`・`cage-bars-front`・`cage-bar-back`・`cage-bar-front`・`cage-ball`）は付けない**。web の lint（`tailwindcss/no-custom-classname`）は `globals.css` に書いた class だけを知っているので、CSS の無い class は lint で落ちる。骨の後ろ 4 本・手前 6 本は描く順（光の玉の前と後ろ）で分かれる。テストは骨の開く角度の組（左右対称の 10 本）で確かめる
 - **見本のページの「開く」は `components/ui/` の `Button`**（品質ゲートの C4）。動きを減らす設定では、M2-6 と同じく閉じた形から直接開いた形にする（屋根と胴が 200ms で消える）
 - **CSS は `globals.css` の `@layer components` に置く**。web の lint（`tailwindcss/no-custom-classname`）は `globals.css` に書いた class だけを知っているので（`eslint.config.mjs` の `cssFiles`）、部品の隣に CSS ファイルを置くと、`cage-roof` などの class が lint で落ちる。`.app-backdrop` と同じ置き方にする。`@keyframes` の名前は `cage-` で始め、今のトークンの名前（`card-flip` など）とぶつけない
 - **開き切ったら `open` にするのは使う側**。籠は `state` を描くだけにし、時計を持たない（M2-6 はルミのジャンプ・光の粒・帯の伸びと同じ時刻で籠を開くので、時計を 1 つにまとめる）。終わりを待つ方法（`getAnimations` か `FIREFLY_CAGE_OPEN_MS`）は M2-6 が決める
@@ -162,22 +162,25 @@ export const FIREFLY_CAGE_BASE_RATIO = 140 / 150
  */
 export const FIREFLY_CAGE_MOUTH_RATIO = 66 / 150
 
-type CageBar = { d: string, open: number, originX: number }
+/**
+ * openDeg：開き切ったときに、下の端（originX, 128）を支点に回す角度
+ */
+type CageBar = { d: string, openDeg: number, originX: number }
 
 const BACK_BARS: CageBar[] = [
-  { d: "M42.3 128 C37.6 108 37.6 82 44.7 66", open: -20.1, originX: 42.3 },
-  { d: "M54 128 C52.4 108 52.4 82 54.8 66", open: -6.8, originX: 54 },
-  { d: "M66 128 C67.6 108 67.6 82 65.2 66", open: 6.8, originX: 66 },
-  { d: "M77.7 128 C82.4 108 82.4 82 75.3 66", open: 20.1, originX: 77.7 },
+  { d: "M42.3 128 C37.6 108 37.6 82 44.7 66", openDeg: -20.1, originX: 42.3 },
+  { d: "M54 128 C52.4 108 52.4 82 54.8 66", openDeg: -6.8, originX: 54 },
+  { d: "M66 128 C67.6 108 67.6 82 65.2 66", openDeg: 6.8, originX: 66 },
+  { d: "M77.7 128 C82.4 108 82.4 82 75.3 66", openDeg: 20.1, originX: 77.7 },
 ]
 
 const FRONT_BARS: CageBar[] = [
-  { d: "M30 128 C22 108 22 82 34 66", open: -34, originX: 30 },
-  { d: "M35.7 128 C29.2 108 29.2 82 38.9 66", open: -27.5, originX: 35.7 },
-  { d: "M50.7 128 C48.2 108 48.2 82 51.9 66", open: -10.5, originX: 50.7 },
-  { d: "M69.3 128 C71.8 108 71.8 82 68.1 66", open: 10.5, originX: 69.3 },
-  { d: "M84.3 128 C90.8 108 90.8 82 81.1 66", open: 27.5, originX: 84.3 },
-  { d: "M90 128 C98 108 98 82 86 66", open: 34, originX: 90 },
+  { d: "M30 128 C22 108 22 82 34 66", openDeg: -34, originX: 30 },
+  { d: "M35.7 128 C29.2 108 29.2 82 38.9 66", openDeg: -27.5, originX: 35.7 },
+  { d: "M50.7 128 C48.2 108 48.2 82 51.9 66", openDeg: -10.5, originX: 50.7 },
+  { d: "M69.3 128 C71.8 108 71.8 82 68.1 66", openDeg: 10.5, originX: 69.3 },
+  { d: "M84.3 128 C90.8 108 90.8 82 81.1 66", openDeg: 27.5, originX: 84.3 },
+  { d: "M90 128 C98 108 98 82 86 66", openDeg: 34, originX: 90 },
 ]
 
 const STATE_CLASS: Record<FireflyCageState, string> = defineClassNames({
@@ -187,12 +190,28 @@ const STATE_CLASS: Record<FireflyCageState, string> = defineClassNames({
 })
 
 const buildBarStyle = (bar: CageBar): CSSProperties =>
-  ({ "--open": `${bar.open}deg`, transformOrigin: `${bar.originX}px 128px` }) as CSSProperties
+  ({ "--open": `${bar.openDeg}deg`, transformOrigin: `${bar.originX}px 128px` }) as CSSProperties
+
+type CageColor =
+  | "indigo-400"
+  | "indigo-500"
+  | "indigo-700"
+  | "indigo-800"
+  | "indigo-900"
+  | "lavender-100"
+  | "lavender-300"
+  | "lavender-500"
+  | "light-50"
+  | "light-100"
+  | "light-300"
+  | "light-500"
+  | "light-800"
+  | "white"
 
 /**
  * 絵の色も globals.css に集めるため、色は .firefly-cage に --cage-* として置き、ここでは var() で読む
  */
-const buildCageColor = (name: string): string => `var(--cage-${name})`
+const buildCageColor = (name: CageColor): string => `var(--cage-${name})`
 
 /**
  * useId の値から、id と url(#…) に使える英数字・_・- 以外を除く（React の版で値の形が変わっても使えるように）
@@ -221,6 +240,7 @@ export function FireflyCage({
       ref={ref}
       aria-hidden
       className={`firefly-cage ${STATE_CLASS[state]} ${className}`}
+      data-firefly-cage=""
       overflow="visible"
       viewBox="0 0 120 150"
       xmlns="http://www.w3.org/2000/svg"
@@ -338,12 +358,13 @@ export function FireflyCage({
     --cage-lavender-500: #9da1f7;
     --cage-light-50: #fbffe6;
     --cage-light-100: #f1ffc0;
-    --cage-light-300: #e3f887;
+    --cage-light-300: var(--color-primary-bright);
     --cage-light-500: var(--color-primary);
     --cage-light-800: #7f9f16;
-    --cage-white: #ffffff;
+    --cage-white: var(--color-white);
 
     overflow: visible;
+    pointer-events: none;
   }
 
   .firefly-cage .cage-column {
@@ -577,16 +598,16 @@ const buildPosition = (side: Side, x: number, y: number, width: number, height: 
   }
 }
 
-function RewardTile({ side }: { side: Side }) {
+function RewardTile({ side, state }: { side: Side, state: FireflyCageState }) {
   const cageWidth = CAGE_HEIGHT * FIREFLY_CAGE_ASPECT
   return (
     <div className="relative rounded-card bg-surface" style={{ height: STAGE.height, width: STAGE.width }}>
       <div
-        className="absolute rounded-[24px] bg-primary"
+        className="absolute rounded-tile bg-primary"
         style={{ height: TILE.height, left: (STAGE.width - TILE.width) / 2, top: (STAGE.height - TILE.height) / 2, width: TILE.width }}
       />
       <div className="absolute" style={buildPosition(side, -22, -12, cageWidth, CAGE_HEIGHT, FIREFLY_CAGE_BASE_RATIO)}>
-        <FireflyCage className="size-full" state="closed" />
+        <FireflyCage className="size-full" state={state} />
       </div>
       <div className="absolute" style={buildPosition(side, 24, 6, LUMI_SIZE, LUMI_SIZE, LUMI_GROUND_RATIO)}>
         <Lumi pose="idle" size={LUMI_SIZE} />
@@ -602,7 +623,7 @@ export function FireflyCagePreview() {
   /**
    * 前の再生の open への切り替え（timerRef）を取り消して閉じた形に戻し、次の描画で opening にする。
    * 同じ class を付け直しても CSS のアニメーションは最初から流れないので、1 度外す。
-   * 動きを減らす設定では、M2-6 と同じく closed から直接 open にする
+   * 動きを減らす設定では、ボードと同じく closed から直接 open にする（屋根と胴が 200ms で消える）
    */
   const replayOpening = () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
@@ -635,10 +656,11 @@ export function FireflyCagePreview() {
         </div>
       </section>
       <section className="mt-12">
-        <h2 className="text-base font-semibold text-fg">報酬のマスの上（左のマス・右のマス）</h2>
+        <h2 className="text-base font-semibold text-fg">報酬のマスの上（左のマス・右のマス・開いた籠を残した完了のマス）</h2>
         <div className="mt-6 flex flex-wrap gap-6">
-          <RewardTile side="left" />
-          <RewardTile side="right" />
+          <RewardTile side="left" state="closed" />
+          <RewardTile side="right" state="closed" />
+          <RewardTile side="left" state="open" />
         </div>
       </section>
     </>
@@ -651,6 +673,9 @@ export function FireflyCagePreview() {
 ### `apps/web/test/components/features/path/FireflyCage.test.tsx`（新規）
 
 ```tsx
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 
 import { render } from "@testing-library/react"
@@ -659,6 +684,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
 
 const MAX_GZIP_BYTES = 6144
+
+const GLOBALS_CSS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../src/app/globals.css")
 
 const listIds = (root: Element): string[] => [...root.querySelectorAll("[id]")].map(element => element.id)
 
@@ -708,6 +735,21 @@ describe("FireflyCage", () => {
       expect(angles.sort((a, b) => a - b)).toEqual([-34, -27.5, -20.1, -10.5, -6.8, 6.8, 10.5, 20.1, 27.5, 34])
     })
 
+    it("部品が読む色（var(--cage-*)）はすべて globals.css で決めてある", () => {
+      const { container } = render(<FireflyCage state="closed" />)
+
+      const used = [...new Set([...container.innerHTML.matchAll(/var\(--(cage-[a-z0-9-]+)\)/g)].map(match => match[1]))]
+      const declared = [...readFileSync(GLOBALS_CSS_PATH, "utf8").matchAll(/--(cage-[a-z0-9-]+):/g)].map(match => match[1])
+      expect(used.length).toBeGreaterThan(0)
+      expect(used.filter(name => !declared.includes(name))).toEqual([])
+    })
+
+    it("使う側が籠を探す data-firefly-cage を持つ", () => {
+      const { container } = render(<FireflyCage state="closed" />)
+
+      expect(container.querySelector("svg[data-firefly-cage]")).not.toBeNull()
+    })
+
     it("読み上げから外れる", () => {
       const { container } = render(<FireflyCage state="closed" />)
 
@@ -727,7 +769,7 @@ describe("FireflyCage", () => {
 
 | ファイル | 確かめること |
 | --- | --- |
-| `apps/web/test/components/features/path/FireflyCage.test.tsx` | 正常系 8（参照が同じ svg の id を指す・2 つ置いても id がぶつからない・`state` の class 3 つ・骨 10 本の開く角度の組・`aria-hidden`・gzip 後 6KB 以下） |
+| `apps/web/test/components/features/path/FireflyCage.test.tsx` | 正常系 10（参照が同じ svg の id を指す・2 つ置いても id がぶつからない・`state` の class 3 つ・骨 10 本の開く角度の組・読む色がすべて `globals.css` にある・`data-firefly-cage`・`aria-hidden`・gzip 後 6KB 以下） |
 
 ```bash
 pnpm lint:fix
@@ -743,7 +785,9 @@ pnpm --filter web build
 | `id={buildId("roof")}` を `id="cage-roof"` にする（頭を付けない） | 「同じ画面に 2 つ置いても id がぶつからない」 |
 | `fill={buildUrl("ball")}` を `fill="url(#cage-ball)"` にする | 「svg の中の参照はすべて同じ svg の id を指す」 |
 | `STATE_CLASS` の `open` を `"is-opening"` にする | 「open のときルートの class は firefly-cage is-open」 |
-| 外の骨の `open` を 34 → 30 にする | 「骨は 10 本で、左右対称に外ほど大きく ±34° まで開く」 |
+| `globals.css` の `--cage-indigo-500` の名前を替える | 「部品が読む色（var(--cage-*)）はすべて globals.css で決めてある」 |
+| svg の `data-firefly-cage` を外す | 「使う側が籠を探す data-firefly-cage を持つ」 |
+| 外の骨の `openDeg` を 34 → 30 にする | 「骨は 10 本で、左右対称に外ほど大きく ±34° まで開く」 |
 
 ### D3 のシナリオ
 
