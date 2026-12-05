@@ -5,7 +5,9 @@ import { cache, Suspense } from "react"
 
 import { type GetGrammarCatalogResponse, getGrammarSectionPathParamSchema } from "@repo/api-schema"
 
-import { GrammarExerciseSlot } from "@/components/features/grammar/GrammarExerciseSlot"
+import { GrammarExerciseSection } from "@/components/features/grammar/GrammarExerciseSection"
+import { GrammarExerciseSkeleton } from "@/components/features/grammar/GrammarExerciseSkeleton"
+import { GrammarProgressToc } from "@/components/features/grammar/GrammarProgressToc"
 import { GrammarSectionBody } from "@/components/features/grammar/GrammarSectionBody"
 import { GrammarSectionBodySkeleton } from "@/components/features/grammar/GrammarSectionBodySkeleton"
 import { GrammarSectionHeader } from "@/components/features/grammar/GrammarSectionHeader"
@@ -57,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * 無い節の 404 は目次（キャッシュ）だけで決め、Suspense の外で notFound() にする。骨組みを先に流すと、HTTP の status が 200 のまま送られるため。
- * 見出し・目次・確認問題の数・前後の節も目次から描き、本文だけを Suspense の中で取得する
+ * 見出し・目次・前後の節も目次から描き、本文と自分の進み（確認問題・目次の完了の印）だけを Suspense の中で取得する
  */
 export default async function GrammarSectionPage({ params }: Props) {
   const { chapterKey, sectionName } = await params
@@ -68,7 +70,11 @@ export default async function GrammarSectionPage({ params }: Props) {
   const { chapter, section } = position
   const sectionNumber = formatGrammarSectionNumber(chapter.number, section.number)
   const adjacent = resolveAdjacentGrammarPages(position)
-  const toc = <GrammarToc catalog={catalog} chapter={chapter} currentKey={section.key} />
+  const toc = (
+    <Suspense fallback={<GrammarToc catalog={catalog} chapter={chapter} currentKey={section.key} />}>
+      <GrammarProgressToc catalog={catalog} chapter={chapter} currentKey={section.key} />
+    </Suspense>
+  )
 
   return (
     /**
@@ -88,7 +94,9 @@ export default async function GrammarSectionPage({ params }: Props) {
                 <GrammarSectionBody sectionKey={section.key} />
               </Suspense>
             </article>
-            <GrammarExerciseSlot exerciseCount={section.exercise_count} />
+            <Suspense fallback={<GrammarExerciseSkeleton />}>
+              <GrammarExerciseSection position={position} />
+            </Suspense>
             <GrammarSectionNav next={adjacent.next} previous={adjacent.previous} />
           </main>
         </GrammarTranslationScope>

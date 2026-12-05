@@ -189,6 +189,10 @@
   --animate-completion-swap-in: completion-swap-in 1260ms linear both;
   --animate-completion-rise: completion-rise 280ms var(--ease-out-soft) both;
   --animate-completion-spark: completion-spark 760ms var(--ease-out-soft) 420ms both;
+  /**
+   * 確認問題の正誤の帯。答えた直後に読み始められるよう、完了の区画の出方より短くする
+   */
+  --animate-feedback-rise: completion-rise 120ms var(--ease-out-soft) both;
 
   @keyframes card-flip {
     0% {

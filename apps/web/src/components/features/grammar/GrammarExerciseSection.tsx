@@ -1,0 +1,46 @@
+import { unstable_rethrow } from "next/navigation"
+
+import { grammarContentApi } from "@/features/grammar/grammar-content.api"
+import { formatGrammarSectionNumber, type GrammarSectionPosition } from "@/features/grammar/grammar-toc"
+import { loadSectionLearnerState } from "@/features/grammar/load-section-learner"
+import { resolveSectionNextStep } from "@/features/grammar/section-complete"
+import { formatMonthDayInTimeZone } from "@/libs/format"
+
+import { GrammarExerciseArea } from "./GrammarExerciseArea"
+import { GrammarExerciseSlot } from "./GrammarExerciseSlot"
+import { GrammarExerciseUnavailable } from "./GrammarExerciseUnavailable"
+
+/**
+ * 設問は本文と同じ取得（キャッシュ）から読む。取れなかったときは本文の側がエラーか 404 を出すので、ここは読み込み直しだけを出す
+ */
+const loadExercises = async (sectionKey: string) => {
+  try {
+    return (await grammarContentApi.getSection(sectionKey)).exercises
+  } catch (error) {
+    unstable_rethrow(error)
+    return null
+  }
+}
+
+export async function GrammarExerciseSection({ position }: { position: GrammarSectionPosition }) {
+  const { chapter, section } = position
+  const [exercises, learner] = await Promise.all([loadExercises(section.key), loadSectionLearnerState(section.key)])
+  if (learner.status === "signed_out") return <GrammarExerciseSlot exerciseCount={section.exercise_count} />
+  if (exercises === null || learner.status === "unavailable") return <GrammarExerciseUnavailable />
+
+  const { completed_at: completedAt } = learner.sectionProgress
+  const nextStep = resolveSectionNextStep(position)
+  return (
+    <GrammarExerciseArea
+      completedDateLabel={completedAt === null ? null : formatMonthDayInTimeZone(completedAt, learner.timeZone)}
+      exercises={exercises}
+      learnerId={learner.learnerId}
+      next={nextStep.link}
+      nextUp={nextStep.nextUp}
+      progress={learner.sectionProgress}
+      sectionLabel={formatGrammarSectionNumber(chapter.number, section.number)}
+      sectionMinutes={section.minutes}
+      xpTotal={learner.xpTotal}
+    />
+  )
+}

@@ -1,0 +1,34 @@
+import { describeCompletedTiles } from "@/features/learning-reward/path-progress"
+
+const TILE = { is_unit_completed: false, key: "passive-voice.basics", title: "受動態の基本", unit_title: "受動態" }
+
+describe("describeCompletedTiles", () => {
+  describe("正常系", () => {
+    it("ユニットの途中のマス 1 つはマスの名前を出す", () => {
+      expect(describeCompletedTiles([TILE])).toEqual({
+        detail: "受動態の「受動態の基本」を終えました。ボードに戻ると、次のマスへ進みます",
+        heading: "マスを 1 つ進めました",
+      })
+    })
+
+    it("2 つ進んだら数と最後のマスの名前を出す（先に終えていた節を続けて埋めたとき）", () => {
+      expect(describeCompletedTiles([TILE, { ...TILE, key: "passive-voice.tenses-and-modals", title: "時制と助動詞の受動態" }])).toEqual({
+        detail: "受動態の「時制と助動詞の受動態」まで終えました。ボードに戻ると、次のマスへ進みます",
+        heading: "マスを 2 つ進めました",
+      })
+    })
+
+    it("どれかがユニットを終えたらユニットの完了を出す", () => {
+      expect(describeCompletedTiles([TILE, { ...TILE, is_unit_completed: true, key: "passive-voice.test", title: "章末テスト" }])).toEqual({
+        detail: "受動態のマスをすべて終えました。ボードに戻ると、お祝いが始まります",
+        heading: "ユニットを完了しました",
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    it("埋まったマスが無ければ null", () => {
+      expect(describeCompletedTiles([])).toBeNull()
+    })
+  })
+})

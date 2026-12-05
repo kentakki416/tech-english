@@ -2,6 +2,7 @@ import {
   buildGrammarChapterEntryHref,
   buildGrammarSectionHref,
   buildGrammarSectionKey,
+  buildGrammarSectionStateMap,
   buildGrammarTestHref,
   findGrammarSectionPosition,
   formatGrammarMinutes,
@@ -65,6 +66,28 @@ describe("grammar-toc", () => {
     it("目次に無い節は null", () => {
       expect(findGrammarSectionPosition(catalog, "passive-voice.unknown")).toBeNull()
       expect(findGrammarSectionPosition(catalog, "unknown.basics")).toBeNull()
+    })
+  })
+})
+
+describe("buildGrammarSectionStateMap", () => {
+  describe("正常系", () => {
+    it("完了した節は completed、答えて完了していない節は in_progress", () => {
+      const states = buildGrammarSectionStateMap({
+        sections: [
+          { completed_at: "2026-12-03T01:00:00.000Z", correct_count: 3, exercise_count: 3, section_key: "passive-voice.basics" },
+          { completed_at: null, correct_count: null, exercise_count: 4, section_key: "passive-voice.tenses-and-modals" },
+        ],
+        tests: [],
+      })
+      expect(states.get("passive-voice.basics")).toBe("completed")
+      expect(states.get("passive-voice.tenses-and-modals")).toBe("in_progress")
+    })
+  })
+
+  describe("異常系", () => {
+    it("行の無い節（始めていない）は undefined", () => {
+      expect(buildGrammarSectionStateMap({ sections: [], tests: [] }).get("passive-voice.basics")).toBeUndefined()
     })
   })
 })

@@ -9,6 +9,7 @@ import {
   buildGrammarSectionHref,
   buildGrammarTestHref,
   formatGrammarSectionNumber,
+  type GrammarSectionState,
   listGrammarChapters,
 } from "@/features/grammar/grammar-toc"
 import { defineClassNames } from "@/libs/class-names"
@@ -28,10 +29,39 @@ const CURRENT_ROW_CLASS = defineClassNames(
 
 const IDLE_ROW_CLASS = defineClassNames("text-fg-muted hover:bg-raised/60 hover:text-fg")
 
+function SectionStateMark({ state }: { state: GrammarSectionState }) {
+  switch (state) {
+  case "completed":
+    return (
+      <span className="inline-flex shrink-0 items-center pt-0.5 text-primary">
+        <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" viewBox="0 0 16 16">
+          <path d="m3 8.5 3.2 3L13 4.5" />
+        </svg>
+        <span className="sr-only">完了</span>
+      </span>
+    )
+  case "in_progress":
+    return <span className="shrink-0 pt-px text-[12px] font-normal text-fg-muted">途中</span>
+  case "not_started":
+    return null
+  }
+}
+
 /**
- * 種類（読む / 解く）はアイコンと文字の両方で出す。名前の幅を取るため、番号の右に名前、その下に種類と分を並べる
+ * 種類（読む / 解く）はアイコンと文字の両方で出す。名前の幅を取るため、番号の右に名前、その下に種類と分を並べる。
+ * sectionStates を渡さないときは、完了と途中の印を出さない
  */
-export function GrammarToc({ catalog, chapter, currentKey }: { catalog: GetGrammarCatalogResponse, chapter: GrammarChapter, currentKey: string }) {
+export function GrammarToc({
+  catalog,
+  chapter,
+  currentKey,
+  sectionStates,
+}: {
+  catalog: GetGrammarCatalogResponse
+  chapter: GrammarChapter
+  currentKey: string
+  sectionStates?: ReadonlyMap<string, GrammarSectionState>
+}) {
   const otherChapters = listGrammarChapters(catalog).flatMap(candidate => {
     const href = buildGrammarChapterEntryHref(candidate)
     return candidate.key !== chapter.key && href ? [{ chapter: candidate, href }] : []
@@ -59,6 +89,7 @@ export function GrammarToc({ catalog, chapter, currentKey }: { catalog: GetGramm
                     <span className="ml-2">{section.minutes} 分</span>
                   </span>
                 </span>
+                {sectionStates && <SectionStateMark state={sectionStates.get(section.key) ?? "not_started"} />}
               </Link>
             </li>
           )

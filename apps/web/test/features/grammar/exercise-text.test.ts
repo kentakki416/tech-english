@@ -1,0 +1,170 @@
+import type { GrammarPublicExercise } from "@repo/api-schema"
+
+import {
+  buildGrammarAnswer,
+  describeGrammarAnswer,
+  describeMissingAnswer,
+  EMPTY_EXERCISE_DRAFT,
+  hasFillBlankAnswerText,
+  isJapaneseText,
+  listRemainingReorderTokens,
+  placeReorderToken,
+  removeReorderToken,
+  resolveChoiceDisplayState,
+  splitSentenceAtBlank,
+} from "@/features/grammar/exercise-text"
+
+const BASE = { context_ja: null, hint_ja: null, prompt_ja: "問い", source: "docs" as const }
+
+const CHOICE: GrammarPublicExercise = {
+  ...BASE,
+  choices: ["throws", "is thrown", "is throwing", "has thrown"],
+  key: "error-thrown",
+  sentence: "If the file cannot be found, an error ____.",
+  type: "choice",
+}
+
+const REORDER: GrammarPublicExercise = {
+  ...BASE,
+  key: "setting-ignored",
+  tokens: ["the", "is", "the", "production."],
+  type: "reorder",
+}
+
+const FILL_BLANK: GrammarPublicExercise = {
+  ...BASE,
+  key: "handler-called",
+  sentence: "The `onChange` handler ____ (call) every time.",
+  type: "fill_blank",
+}
+
+describe("splitSentenceAtBlank", () => {
+  describe("正常系", () => {
+    it("空所の前後に分ける（真ん中・先頭・末尾）", () => {
+      expect(splitSentenceAtBlank("an error ____.")).toEqual({ after: ".", before: "an error " })
+      expect(splitSentenceAtBlank("____ is called")).toEqual({ after: " is called", before: "" })
+      expect(splitSentenceAtBlank("It was ____")).toEqual({ after: "", before: "It was " })
+    })
+  })
+
+  describe("異常系", () => {
+    it("空所が無ければ null", () => {
+      expect(splitSentenceAtBlank("The old API keys will be revoked on March 1.")).toBeNull()
+    })
+  })
+})
+
+describe("isJapaneseText", () => {
+  describe("正常系", () => {
+    it("ひらがな・カタカナ・漢字を含めば和文、英語が混ざっても和文", () => {
+      expect(isJapaneseText("is thrown")).toBe(false)
+      expect(isJapaneseText("古い API キーは無効にされる")).toBe(true)
+      expect(isJapaneseText("`orders` テーブル")).toBe(true)
+    })
+  })
+})
+
+describe("並べ替えの欄の操作", () => {
+  describe("正常系", () => {
+    it("同じ語が 2 つあっても添字で区別して置き、残りを添字で返す", () => {
+      const placed = placeReorderToken(placeReorderToken([], 2), 0)
+      expect(placed).toEqual([2, 0])
+      expect(listRemainingReorderTokens(4, placed)).toEqual([1, 3])
+    })
+
+    it("真ん中の語を戻すと、ほかの順は変わらない", () => {
+      expect(removeReorderToken([3, 1, 0], 1)).toEqual([3, 0])
+    })
+  })
+
+  describe("異常系", () => {
+    it("置いた添字はもう一度置かない", () => {
+      expect(placeReorderToken([1], 1)).toEqual([1])
+    })
+  })
+})
+
+describe("buildGrammarAnswer", () => {
+  describe("正常系", () => {
+    it("4 択は選んだ元の番号で答える", () => {
+      expect(buildGrammarAnswer(CHOICE, { ...EMPTY_EXERCISE_DRAFT, choiceIndex: 1 })).toEqual({ choice_index: 1, type: "choice" })
+    })
+
+    it("並べ替えは全部の語を置いたら、置いた順の語（句読点つきのまま）で答える", () => {
+      expect(buildGrammarAnswer(REORDER, { ...EMPTY_EXERCISE_DRAFT, placed: [2, 1, 0, 3] })).toEqual({
+        tokens: ["the", "is", "the", "production."],
+        type: "reorder",
+      })
+    })
+
+    it("穴埋めは入力のまま送る（ならしは api の採点が行う）", () => {
+      expect(buildGrammarAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: " Is  Called. " })).toEqual({ text: " Is  Called. ", type: "fill_blank" })
+    })
+  })
+
+  describe("異常系", () => {
+    it("そろっていなければ null（未選択・語が残っている・空白とピリオドだけ）", () => {
+      expect(buildGrammarAnswer(CHOICE, EMPTY_EXERCISE_DRAFT)).toBeNull()
+      expect(buildGrammarAnswer(REORDER, { ...EMPTY_EXERCISE_DRAFT, placed: [0, 1, 2] })).toBeNull()
+      expect(buildGrammarAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: " . " })).toBeNull()
+    })
+  })
+})
+
+describe("hasFillBlankAnswerText", () => {
+  describe("正常系", () => {
+    it("語があれば答えにする", () => {
+      expect(hasFillBlankAnswerText("is called")).toBe(true)
+      expect(hasFillBlankAnswerText(". .")).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("空・空白だけ・ピリオドだけは、api が 400 にするので答えにしない", () => {
+      expect(hasFillBlankAnswerText("")).toBe(false)
+      expect(hasFillBlankAnswerText("   ")).toBe(false)
+      expect(hasFillBlankAnswerText(" . ")).toBe(false)
+    })
+  })
+})
+
+describe("describeMissingAnswer", () => {
+  describe("正常系", () => {
+    it("形式ごとに、答えるために足りないことを伝える", () => {
+      expect(describeMissingAnswer(CHOICE)).toBe("選択肢を 1 つ選んでください")
+      expect(describeMissingAnswer(REORDER)).toBe("すべての語を並べてください")
+      expect(describeMissingAnswer(FILL_BLANK)).toBe("空所に入る語を入力してください")
+    })
+  })
+})
+
+describe("describeGrammarAnswer", () => {
+  describe("正常系", () => {
+    it("4 択は表示の位置の記号と選択肢の文", () => {
+      expect(describeGrammarAnswer({ answer: { choice_index: 1, type: "choice" }, choiceOrder: [2, 0, 3, 1], exercise: CHOICE })).toBe("D is thrown")
+    })
+
+    it("並べ替えは句読点つきの語を空白でつなぎ、穴埋めは文字のまま", () => {
+      expect(describeGrammarAnswer({ answer: { tokens: ["This", "setting", "is", "ignored", "in", "production."], type: "reorder" }, choiceOrder: [], exercise: REORDER }))
+        .toBe("This setting is ignored in production.")
+      expect(describeGrammarAnswer({ answer: { text: "is called", type: "fill_blank" }, choiceOrder: [], exercise: FILL_BLANK })).toBe("is called")
+    })
+  })
+})
+
+describe("resolveChoiceDisplayState", () => {
+  describe("正常系", () => {
+    it("採点の前は選んだ選択肢だけ selected", () => {
+      const base = { answeredIndex: null, correctIndex: null, selectedIndex: 2 }
+      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 2 })).toBe("selected")
+      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 0 })).toBe("default")
+    })
+
+    it("採点の後は正解を correct、選んだ不正解を wrong、ほかを muted", () => {
+      const base = { answeredIndex: 0, correctIndex: 1, selectedIndex: 0 }
+      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 1 })).toBe("correct")
+      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 0 })).toBe("wrong")
+      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 3 })).toBe("muted")
+    })
+  })
+})

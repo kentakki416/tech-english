@@ -32,6 +32,26 @@ const CHIME_PEAK_GAIN = 0.12
 const CHIME_ATTACK_SECONDS = 0.015
 
 /**
+ * 正解の 2 音（ソから 5 度上のレへ上がる正弦波）。80ms ずらして重ね、合わせて 0.25 秒で鳴り終わる短さにして、帯を読む邪魔をしない
+ */
+const CORRECT_NOTE_HZ = [784, 1175]
+const CORRECT_NOTE_GAP_SECONDS = 0.08
+const CORRECT_NOTE_SECONDS = 0.17
+const CORRECT_PEAK_GAIN = 0.1
+
+/**
+ * 不正解の 1 音。責める音に聞こえないよう、ブザーではなく低めの柔らかい三角波を短く鳴らす
+ */
+const WRONG_TONE_HZ = 220
+const WRONG_TONE_SECONDS = 0.2
+const WRONG_PEAK_GAIN = 0.08
+
+/**
+ * 音の始まりで山まで上げる時間（短すぎると始まりがブツッと鳴る）
+ */
+const TONE_ATTACK_SECONDS = 0.015
+
+/**
  * ポキンの高さを鳴らすたびに変える幅（±3%。同じ音が続いて機械的に聞こえないように）
  */
 const CHOICE_POP_PITCH_JITTER = 0.03
@@ -135,6 +155,40 @@ const playCompletionChime = (context: AudioContext) => {
   oscillator.stop(now + CHIME_SECONDS)
 }
 
+const playTone = (
+  context: AudioContext,
+  { frequency, peakGain, seconds, startAt, type }: { frequency: number, peakGain: number, seconds: number, startAt: number, type: OscillatorType },
+) => {
+  const oscillator = context.createOscillator()
+  oscillator.type = type
+  oscillator.frequency.setValueAtTime(frequency, startAt)
+
+  const gain = context.createGain()
+  gain.gain.setValueAtTime(0.0001, startAt)
+  gain.gain.linearRampToValueAtTime(peakGain, startAt + TONE_ATTACK_SECONDS)
+  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + seconds)
+
+  oscillator.connect(gain).connect(context.destination)
+  oscillator.start(startAt)
+  oscillator.stop(startAt + seconds)
+}
+
+const playCorrectChime = (context: AudioContext) => {
+  CORRECT_NOTE_HZ.forEach((frequency, index) => {
+    playTone(context, {
+      frequency,
+      peakGain: CORRECT_PEAK_GAIN,
+      seconds: CORRECT_NOTE_SECONDS,
+      startAt: context.currentTime + index * CORRECT_NOTE_GAP_SECONDS,
+      type: "sine",
+    })
+  })
+}
+
+const playWrongTone = (context: AudioContext) => {
+  playTone(context, { frequency: WRONG_TONE_HZ, peakGain: WRONG_PEAK_GAIN, seconds: WRONG_TONE_SECONDS, startAt: context.currentTime, type: "triangle" })
+}
+
 const playChoicePop = (context: AudioContext) => {
   const pitchRatio = 1 - CHOICE_POP_PITCH_JITTER + Math.random() * CHOICE_POP_PITCH_JITTER * 2
   const samples = buildChoicePopSamples(context.sampleRate, pitchRatio)
@@ -172,7 +226,11 @@ export function useSoundEffects() {
 
   const playChoice = useCallback(() => playWith(playChoicePop), [playWith])
 
+  const playCorrect = useCallback(() => playWith(playCorrectChime), [playWith])
+
   const playFlip = useCallback(() => playWith(playSwish), [playWith])
+
+  const playWrong = useCallback(() => playWith(playWrongTone), [playWith])
 
   const toggle = useCallback(() => {
     const next = !isEnabled
@@ -185,5 +243,5 @@ export function useSoundEffects() {
     for (const listener of listeners) listener()
   }, [isEnabled])
 
-  return { isEnabled, playChime, playChoice, playFlip, toggle }
+  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playWrong, toggle }
 }

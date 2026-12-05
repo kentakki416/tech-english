@@ -1,0 +1,134 @@
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+
+import type { GrammarPublicExercise } from "@repo/api-schema"
+
+import { ExerciseView } from "@/components/features/grammar/ExerciseView"
+import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
+
+const CHOICE: GrammarPublicExercise = {
+  choices: ["throws", "is thrown", "is throwing", "has thrown"],
+  context_ja: null,
+  hint_ja: null,
+  key: "error-thrown",
+  prompt_ja: "空所に入る最も適切なものを選んでください。",
+  source: "docs",
+  sentence: "If the file cannot be found, an error ____.",
+  type: "choice",
+}
+
+/**
+ * 表示の 1 番目は元の 2 番目（is throwing）、2 番目は元の 1 番目（is thrown）
+ */
+const ORDER = [2, 1, 3, 0]
+
+const FEEDBACK: ExerciseFeedback = {
+  answer: { choice_index: 0, type: "choice" },
+  exerciseKey: "error-thrown",
+  phase: "first_pass",
+  result: {
+    correct_answer: { choice_index: 1, type: "choice" },
+    explanation_ja: "エラーは投げられる側",
+    is_correct: false,
+    mistake_ja: "throws は能動態",
+  },
+}
+
+const renderView = (props: Partial<Parameters<typeof ExerciseView>[0]> = {}) => {
+  const handlers = { onNext: vi.fn(), onResend: vi.fn(), onSubmit: vi.fn() }
+  render(
+    <ExerciseView
+      choiceOrder={ORDER}
+      exercise={CHOICE}
+      feedback={null}
+      isRetry={false}
+      nextLabel="次の問題へ"
+      sendStatus="idle"
+      shouldFocusPrompt
+      {...handlers}
+      {...props}
+    />,
+  )
+  return handlers
+}
+
+describe("ExerciseView", () => {
+  beforeEach(() => {
+    /**
+     * jsdom は scrollIntoView を持たない
+     */
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  describe("正常系", () => {
+    it("数字のキーは表示の位置で選び、答えは元の番号で送る", async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderView()
+
+      await user.keyboard("2")
+      expect(screen.getByRole("button", { name: "B is thrown", pressed: true })).toBeTruthy()
+
+      await user.keyboard("{Enter}")
+      expect(onSubmit).toHaveBeenCalledWith({ choice_index: 1, type: "choice" })
+    })
+
+    it("選んだ選択肢の上でもう一度 Enter を押すと答える", async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderView()
+
+      await user.click(screen.getByRole("button", { name: "A is throwing" }))
+      await user.keyboard("{Enter}")
+
+      expect(onSubmit).toHaveBeenCalledWith({ choice_index: 2, type: "choice" })
+    })
+
+    it("答えると正誤の帯に正しい答え（表示の記号）と解説・よくある間違いを出し、フォーカスは「次へ」に移る", () => {
+      renderView({ feedback: FEEDBACK })
+
+      expect(screen.getByText("もう一度見てみましょう")).toBeTruthy()
+      expect(screen.getByRole("status").textContent).toContain("不正解。正しい答えは B is thrown です")
+      expect(screen.getByText("throws は能動態")).toBeTruthy()
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /次の問題へ/ }))
+    })
+
+    it("選んでいない選択肢の上の Enter は、答えずにその選択肢を選ぶ", async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderView()
+
+      await user.keyboard("1")
+      await user.tab()
+      await user.keyboard("{Enter}")
+
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(screen.getByRole("button", { name: "B is thrown", pressed: true })).toBeTruthy()
+    })
+
+    it("帯の「次へ」の上で Enter を押しても 1 回だけ進む", async () => {
+      const user = userEvent.setup()
+      const { onNext } = renderView({ feedback: FEEDBACK })
+
+      await user.keyboard("{Enter}")
+
+      expect(onNext).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe("異常系", () => {
+    it("選ぶまでは「答える」を押せず、理由を読み上げる", () => {
+      renderView()
+      const button = screen.getByRole<HTMLButtonElement>("button", { name: /答える/ })
+      expect(button.disabled).toBe(true)
+      expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe("選択肢を 1 つ選んでください")
+    })
+
+    it("送れなかったら答えを残したまま「もう一度送る」を出す", async () => {
+      const user = userEvent.setup()
+      const { onResend } = renderView({ sendStatus: "failed" })
+
+      await user.click(screen.getByRole("button", { name: "もう一度送る" }))
+
+      expect(screen.getByRole("alert").textContent).toContain("送れませんでした")
+      expect(onResend).toHaveBeenCalledTimes(1)
+    })
+  })
+})

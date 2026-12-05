@@ -1,4 +1,4 @@
-import type { GetGrammarCatalogResponse, GrammarChapter, GrammarSectionSummary } from "@repo/api-schema"
+import type { GetGrammarCatalogResponse, GetGrammarProgressResponse, GrammarChapter, GrammarSectionSummary } from "@repo/api-schema"
 
 export type GrammarSectionPosition = {
   chapter: GrammarChapter
@@ -61,3 +61,11 @@ export const resolveAdjacentGrammarPages = (
     previous: previousSection ? buildSectionLink(chapter, previousSection) : null,
   }
 }
+
+export type GrammarSectionState = "completed" | "in_progress" | "not_started"
+
+/**
+ * 行が無い節は始めていない（get が undefined）
+ */
+export const buildGrammarSectionStateMap = (progress: GetGrammarProgressResponse): ReadonlyMap<string, GrammarSectionState> =>
+  new Map(progress.sections.map(row => [row.section_key, row.completed_at === null ? "in_progress" : "completed"]))

@@ -1,0 +1,129 @@
+import type { GrammarAnswerResponse, GrammarPublicExercise } from "@repo/api-schema"
+
+import { formatChoiceLetter } from "@/libs/format"
+
+const BLANK_MARK = "____"
+
+const JAPANESE_PATTERN = /[぀-ヿ㐀-鿿]/
+
+/**
+ * api は前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。それと同じ答えを送らない
+ */
+const BLANK_ANSWER_TEXT_PATTERN = /^\s*\.?\s*$/
+
+export type SentenceAroundBlank = {
+  after: string
+  before: string
+}
+
+/**
+ * 答えの途中の値。形式ごとに使う項目だけを見る（placed は並べ替えで置いた語の、tokens の添字の並び）
+ */
+export type ExerciseDraft = {
+  choiceIndex: number | null
+  placed: readonly number[]
+  text: string
+}
+
+export const EMPTY_EXERCISE_DRAFT: ExerciseDraft = { choiceIndex: null, placed: [], text: "" }
+
+export const splitSentenceAtBlank = (sentence: string): SentenceAroundBlank | null => {
+  const index = sentence.indexOf(BLANK_MARK)
+  if (index === -1) return null
+  return { after: sentence.slice(index + BLANK_MARK.length), before: sentence.slice(0, index) }
+}
+
+/**
+ * ひらがな・カタカナ・漢字を 1 字でも含むか（`orders` テーブル のように英語が混ざっても和文）
+ */
+export const isJapaneseText = (text: string): boolean => JAPANESE_PATTERN.test(text)
+
+export const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text)
+
+export const joinReorderTokens = (tokens: readonly string[]): string => tokens.join(" ")
+
+/**
+ * 同じ語が 2 つある並べ替えもあるので、語ではなく tokens の添字で置いた順を持つ
+ */
+export const placeReorderToken = (placed: readonly number[], tokenIndex: number): number[] =>
+  placed.includes(tokenIndex) ? [...placed] : [...placed, tokenIndex]
+
+export const removeReorderToken = (placed: readonly number[], position: number): number[] =>
+  placed.filter((_, index) => index !== position)
+
+export const listRemainingReorderTokens = (tokenCount: number, placed: readonly number[]): number[] =>
+  Array.from({ length: tokenCount }, (_, index) => index).filter(index => !placed.includes(index))
+
+/**
+ * 答えがそろっていなければ null（並べ替えは全部の語を置くまで、穴埋めは空白とピリオドだけなら）
+ */
+export const buildGrammarAnswer = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
+  switch (exercise.type) {
+  case "choice":
+    return draft.choiceIndex === null ? null : { choice_index: draft.choiceIndex, type: "choice" }
+  case "fill_blank":
+    return hasFillBlankAnswerText(draft.text) ? { text: draft.text, type: "fill_blank" } : null
+  case "reorder":
+    return draft.placed.length === exercise.tokens.length && exercise.tokens.length > 0
+      ? { tokens: draft.placed.map(index => exercise.tokens[index] ?? ""), type: "reorder" }
+      : null
+  }
+}
+
+export const describeMissingAnswer = (exercise: GrammarPublicExercise): string => {
+  switch (exercise.type) {
+  case "choice":
+    return "選択肢を 1 つ選んでください"
+  case "fill_blank":
+    return "空所に入る語を入力してください"
+  case "reorder":
+    return "すべての語を並べてください"
+  }
+}
+
+/**
+ * 4 択は表示の位置の記号と選択肢の文（choiceOrder は表示の位置ごとの元の番号）。並べ替えは語を空白でつなぎ、穴埋めは文字のまま
+ */
+export const describeGrammarAnswer = ({
+  answer,
+  choiceOrder,
+  exercise,
+}: {
+  answer: GrammarAnswerResponse
+  choiceOrder: readonly number[]
+  exercise: GrammarPublicExercise
+}): string => {
+  switch (answer.type) {
+  case "choice": {
+    const choice = exercise.type === "choice" ? exercise.choices[answer.choice_index] ?? "" : ""
+    const position = choiceOrder.indexOf(answer.choice_index)
+    return `${formatChoiceLetter(position === -1 ? answer.choice_index : position)} ${choice}`
+  }
+  case "fill_blank":
+    return answer.text
+  case "reorder":
+    return joinReorderTokens(answer.tokens)
+  }
+}
+
+export type ChoiceDisplayState = "correct" | "default" | "muted" | "selected" | "wrong"
+
+/**
+ * choiceIndex は元の番号。採点の後は、正解の選択肢を correct、選んだ不正解を wrong、ほかを muted にする
+ */
+export const resolveChoiceDisplayState = ({
+  answeredIndex,
+  choiceIndex,
+  correctIndex,
+  selectedIndex,
+}: {
+  answeredIndex: number | null
+  choiceIndex: number
+  correctIndex: number | null
+  selectedIndex: number | null
+}): ChoiceDisplayState => {
+  if (correctIndex === null) return choiceIndex === selectedIndex ? "selected" : "default"
+  if (choiceIndex === correctIndex) return "correct"
+  if (choiceIndex === answeredIndex) return "wrong"
+  return "muted"
+}

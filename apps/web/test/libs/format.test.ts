@@ -1,6 +1,8 @@
 import {
+  formatChoiceLetter,
   formatDateHeading,
   formatDayLabel,
+  formatMonthDayInTimeZone,
   formatSeconds,
   formatStudyDaySummary,
   formatStudyMinutes,
@@ -94,6 +96,23 @@ describe("formatDateHeading", () => {
   describe("正常系", () => {
     it("年と月日と曜日にする", () => {
       expect(formatDateHeading("2026-10-10")).toBe("2026年10月10日（土）")
+    })
+  })
+})
+
+describe("formatChoiceLetter", () => {
+  describe("正常系", () => {
+    it("0 番目から A、B、C、D", () => {
+      expect([0, 1, 2, 3].map(formatChoiceLetter)).toEqual(["A", "B", "C", "D"])
+    })
+  })
+})
+
+describe("formatMonthDayInTimeZone", () => {
+  describe("正常系", () => {
+    it("利用者のタイムゾーンの日付にする（UTC では前の日でも、東京では次の日）", () => {
+      expect(formatMonthDayInTimeZone("2026-12-02T16:30:00.000Z", "Asia/Tokyo")).toBe("12月3日")
+      expect(formatMonthDayInTimeZone("2026-12-02T16:30:00.000Z", "UTC")).toBe("12月2日")
     })
   })
 })
