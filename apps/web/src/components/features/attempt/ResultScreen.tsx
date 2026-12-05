@@ -375,12 +375,12 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
               return (
                 <article key={question.id} className="px-5 py-4 sm:px-6">
                   {/**
-                    * 行は高さ 24px なので、上の余白（16px）と下へ 4px の透明な広がりで押せる範囲を 44px にする。
-                    * 下を 4px に抑え、開いた中身の設問の「訳」の広がりと重ならないようにする
+                    * 行は高さ 24px なので、上の余白（16px）と下の透明な広がりで押せる範囲を 44px 以上にする。開いているときは下を 4px に抑え、
+                    * 開いた中身の設問の「訳」の広がりと重ならないようにする。閉じているときは下の余白（16px）まで広げ、次の設問の行との間に押せない所を残さない
                     */}
                   <button
                     aria-expanded={isOpen}
-                    className="relative flex w-full items-center gap-3 text-left before:absolute before:inset-x-0 before:-top-4 before:-bottom-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className={`relative flex w-full items-center gap-3 text-left before:absolute before:inset-x-0 before:-top-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${isOpen ? "before:-bottom-1" : "before:-bottom-4"}`}
                     onClick={() => toggleQuestion(question.id)}
                     type="button"
                   >

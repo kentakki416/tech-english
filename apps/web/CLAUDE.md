@@ -54,6 +54,7 @@ Vitest。テストは DB・api・`.env.local` を使わない。分類（正常�
 - **表示のための計算（ボードの並び・XP の内訳・予定の判定など）はコンポーネントに書かず、純関数に分けて `*.test.ts` でテストする**。コンポーネントのテストは、純関数では確かめられないこと（読み上げの名前・キーボードの操作など）だけにする
 - 表示の整形の関数（`formatStudyMinutes` など）は、出力の文字列が関数の仕様なので、文字列そのものを検証する
 - コンポーネントは役割と名前（`getByRole` など）で探し、クラス名を assertion しない。色や見た目のクラスはトークンの置き換えで変わるため
+  - 例外：jsdom はスタイルを計算しないので、位置・大きさを決めるクラス（張り付く区画の止まる位置など）は、クラス名を assertion してよい。色や見た目のクラスは見ない
 - `async` の Server Component は Vitest で描画できない。中の計算を純関数に分けてテストし、画面は `verify-web-page` skill で確かめる
 - `import "server-only"` を持つモジュールと `@/env` を読むモジュールも、そのままテストから読める（差し替えと env の値は `vitest.config.mts`）
 - `@repo/api-schema`（と、それが読む `@repo/domain`）は build した `dist` を読む。turbo を通さずに流す（`pnpm --filter web test`・`apps/web` で `pnpm test`）ときは、初めてとパッケージを変えた後に `pnpm --filter "web^..." build` で web の依存を順に build する（ルートの `pnpm test` は turbo が先に build する）
