@@ -157,7 +157,6 @@
    * 完了したマスが足元から円を広げて黄緑に変わる。マスの中の塗りの層に付ける
    */
   --animate-tile-light: tile-light 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-bob: bob 2.4s ease-in-out infinite;
   /**
    * 完了の区画の出る順（全部で 1.5 秒以内）。どの要素も静的なスタイルを最後の状態にし、both で最初の状態から始めるので、
    * 動きを止めれば（motion-safe の外・data-completion-still の中）最後の状態で出る
@@ -263,16 +262,6 @@
     }
     100% {
       clip-path: circle(100% at 50% 62%);
-    }
-  }
-
-  @keyframes bob {
-    0%,
-    100% {
-      translate: 0 0;
-    }
-    50% {
-      translate: 0 -3px;
     }
   }
 

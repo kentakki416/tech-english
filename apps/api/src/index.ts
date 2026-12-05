@@ -6,6 +6,7 @@ import helmet from "helmet"
 
 import { createDrizzleClient } from "@repo/db"
 import { type EventTracker, NoopEventTracker, QueueEventTracker } from "@repo/events"
+import { loadGrammarCatalog } from "@repo/grammar-content"
 import { logger } from "@repo/logger"
 import { BullMQJobQueue, COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
@@ -62,6 +63,9 @@ import { AuthLogoutController } from "./controller/auth/logout"
 import { AuthRefreshController } from "./controller/auth/refresh"
 import { DictionaryLookupController } from "./controller/dictionary/lookup"
 import { EventCreateController } from "./controller/event/create"
+import { GrammarCatalogController } from "./controller/grammar/catalog"
+import { GrammarSectionController } from "./controller/grammar/section"
+import { GrammarTestController } from "./controller/grammar/test"
 import { HealthLivenessController } from "./controller/health/liveness"
 import { HealthReadinessController } from "./controller/health/readiness"
 import { MemoCreateController } from "./controller/memo/create"
@@ -95,6 +99,7 @@ import { flushEventsBeforeResponse } from "./middleware/flush-events"
 import { apiRateLimiter } from "./middleware/rate-limit"
 import { requestLogger } from "./middleware/request-logger"
 import { unhandledExceptionHandler } from "./middleware/unhandled-exception-handler"
+import { PackageGrammarContentRepository } from "./repository/content/grammar-content-repository"
 import {
   DrizzleAdminRepository,
   DrizzleAdminStatsRepository,
@@ -125,6 +130,7 @@ import { attemptRouter } from "./routes/attempt-router"
 import { authRouter } from "./routes/auth-router"
 import { dictionaryRouter } from "./routes/dictionary-router"
 import { eventRouter } from "./routes/event-router"
+import { grammarRouter } from "./routes/grammar-router"
 import { healthRouter } from "./routes/health-router"
 import { mediaRouter } from "./routes/media-router"
 import { memoRouter } from "./routes/memo-router"
@@ -173,6 +179,18 @@ const adminRefreshTokenRepository = new IoRedisRefreshTokenRepository(redis, "ad
 const databaseHealthRepository = new DrizzleDatabaseHealthRepository(db)
 const redisHealthRepository = new IoRedisHealthRepository(redis)
 const refreshTokenRepository = new IoRedisRefreshTokenRepository(redis)
+const grammarCatalog = loadGrammarCatalog()
+const grammarIncludeDrafts = env.GRAMMAR_SHOW_DRAFTS ?? env.NODE_ENV !== "production"
+const grammarContentRepository = new PackageGrammarContentRepository({ catalog: grammarCatalog, includeDrafts: grammarIncludeDrafts })
+/**
+ * 本番で下書きの章が出ていないかを、起動のログで確かめられるようにする
+ */
+const grammarChapters = grammarCatalog.parts.flatMap((part) => part.chapters)
+logger.info("Grammar content loaded", {
+  chapterCount: grammarChapters.length,
+  includeDrafts: grammarIncludeDrafts,
+  publishedChapterCount: grammarChapters.filter((chapter) => chapter.status === "published").length,
+})
 
 const gitHubOAuthClient = new GitHubOAuthClient(env.GITHUB_OAUTH_CLIENT_ID, env.GITHUB_OAUTH_CLIENT_SECRET)
 const googleOAuthClient = new GoogleOAuthClient(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET)
@@ -217,7 +235,7 @@ const userUpdateController = new UserUpdateController(userRepository)
 
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
 const userCalendarController = new UserCalendarController(learningRecordRepository, userRepository)
-const userStatsController = new UserStatsController(learningRecordRepository, userGoalRepository, userRepository)
+const userStatsController = new UserStatsController(grammarContentRepository, learningRecordRepository, userGoalRepository, userRepository)
 
 const userGetGoalController = new UserGetGoalController(userGoalRepository)
 const userPutGoalController = new UserPutGoalController(userGoalRepository, userRepository)
@@ -325,6 +343,7 @@ const adminPassageStatsDetailController = new AdminPassageStatsDetailController(
 const adminUserListController = new AdminUserListController(userRepository)
 const adminUserDetailController = new AdminUserDetailController(
   authAccountRepository,
+  grammarContentRepository,
   learningRecordRepository,
   userGoalRepository,
   userRepository,
@@ -355,9 +374,13 @@ const attemptSubmitController = new AttemptSubmitController(
 )
 
 const pathCelebrateController = new PathCelebrateController(learningPathRepository)
-const pathGetController = new PathGetController(learningPathRepository)
+const pathGetController = new PathGetController(grammarContentRepository, learningPathRepository)
 
 const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
+
+const grammarCatalogController = new GrammarCatalogController(grammarContentRepository)
+const grammarSectionController = new GrammarSectionController(grammarContentRepository)
+const grammarTestController = new GrammarTestController(grammarContentRepository)
 
 const vocabularyReviewController = new VocabularyReviewController(
   learningRecordRepository,
@@ -552,6 +575,14 @@ app.use(
   "/api/dictionary",
   dictionaryRouter({
     lookup: dictionaryLookupController,
+  })
+)
+app.use(
+  "/api/grammar",
+  grammarRouter({
+    catalog: grammarCatalogController,
+    section: grammarSectionController,
+    test: grammarTestController,
   })
 )
 app.use(

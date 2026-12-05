@@ -7,17 +7,18 @@ import type { PathCompletion, PathTileDefinition, PathUnitDefinition } from "../
 
 const at = (iso: string): Date => new Date(iso)
 
-const SECTION_1: PathTileDefinition = { key: "c1.basics", kind: "grammar_section", minutes: 9, sectionKey: "c1.basics", title: "S1" }
+const SECTION_1: PathTileDefinition = { key: "c1.basics", kind: "grammar_section", minutes: 9, sectionKey: "c1.basics", sectionKind: "read", title: "S1" }
 const TEST_1: PathTileDefinition = { chapterKey: "c1", key: "c1.test", kind: "grammar_test", minutes: 10, title: "T1" }
-const INSERTED_SECTION: PathTileDefinition = { key: "c1.inserted", kind: "grammar_section", minutes: 5, sectionKey: "c1.inserted", title: "S0" }
+const INSERTED_SECTION: PathTileDefinition = { key: "c1.inserted", kind: "grammar_section", minutes: 5, sectionKey: "c1.inserted", sectionKind: "read", title: "S0" }
 
 const UNITS: PathUnitDefinition[] = [
-  { description: "", key: "c1", tiles: [SECTION_1, TEST_1], title: "U1" },
+  { chapterKey: "c1", description: "", key: "c1", tiles: [SECTION_1, TEST_1], title: "U1" },
   {
+    chapterKey: "c2",
     description: "",
     key: "c2",
     tiles: [
-      { key: "c2.basics", kind: "grammar_section", minutes: 9, sectionKey: "c2.basics", title: "S2" },
+      { key: "c2.basics", kind: "grammar_section", minutes: 9, sectionKey: "c2.basics", sectionKind: "read", title: "S2" },
       { chapterKey: "c2", key: "c2.test", kind: "grammar_test", minutes: 10, title: "T2" },
     ],
     title: "U2",
@@ -165,14 +166,14 @@ describe("resolvePathProgress", () => {
     })
 
     it("マスの無いユニットしか無ければ、全部完了にしない", () => {
-      const progress = resolve([], { units: [{ description: "", key: "empty", tiles: [], title: "E" }] })
+      const progress = resolve([], { units: [{ chapterKey: "empty", description: "", key: "empty", tiles: [], title: "E" }] })
 
       expect(progress.currentTile).toBeNull()
       expect(progress.isCompleted).toBe(false)
     })
 
     it("マスの無いユニットは完了にしない", () => {
-      const progress = resolve([], { units: [{ description: "", key: "empty", tiles: [], title: "E" }, ...UNITS] })
+      const progress = resolve([], { units: [{ chapterKey: "empty", description: "", key: "empty", tiles: [], title: "E" }, ...UNITS] })
 
       expect(progress.units[0]).toEqual(expect.objectContaining({ completedAt: null, isCompleted: false }))
       expect(progress.currentTile).toEqual(SECTION_1)

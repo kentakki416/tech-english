@@ -83,6 +83,11 @@ jobs:
       - name: Build shared packages
         run: pnpm --filter "./packages/**" build
 
+      # 挿絵は package の外（apps/web/public）にあり、挿絵だけを変える PR は turbo-scope.sh の対象に
+      # @repo/grammar-content が入らないので、対象を絞らずに毎回見る
+      - name: Check grammar content
+        run: pnpm --filter @repo/grammar-content check
+
       # api だけ `test` が dotenvx で .env.local を復号する（CI に復号鍵は無い）ため
       # test:ci に分けている。判定ロジックは scripts/ci/turbo-scope.sh 参照。
       - name: Run tests

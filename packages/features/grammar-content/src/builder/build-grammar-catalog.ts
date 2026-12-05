@@ -191,14 +191,12 @@ const buildSection = ({
   chapterKey,
   file,
   files,
-  illustrationSizes,
   issues,
   number,
 }: {
   chapterKey: string
   file: SectionFile
   files: ContentFiles
-  illustrationSizes: IllustrationSizes
   issues: ContentIssue[]
   number: number
 }): GrammarCatalogSection | null => {
@@ -229,11 +227,7 @@ const buildSection = ({
     firstLine: source.bodyFirstLine,
     where,
   })
-  issues.push(
-    ...bodyIssues,
-    ...findCodeWithoutSentenceIssues(section.examples, where),
-    ...findIllustrationIssues(figures, illustrationSizes, where),
-  )
+  issues.push(...bodyIssues, ...findCodeWithoutSentenceIssues(section.examples, where))
   return {
     blocks,
     chapterKey,
@@ -289,13 +283,11 @@ const buildTest = ({
 const buildChapter = ({
   chapterKey,
   files,
-  illustrationSizes,
   issues,
   number,
 }: {
   chapterKey: string
   files: ContentFiles
-  illustrationSizes: IllustrationSizes
   issues: ContentIssue[]
   number: number
 }): GrammarCatalogChapter | null => {
@@ -319,7 +311,7 @@ const buildChapter = ({
     issues.push(createContentError("section_order_mismatch", where, `sections の順とファイルの順が合わない: ${chapter.sections.join(", ")} / ${fileKeys.join(", ")}`))
   }
   const sections = sectionFiles
-    .map((file, index) => buildSection({ chapterKey, file, files, illustrationSizes, issues, number: index + 1 }))
+    .map((file, index) => buildSection({ chapterKey, file, files, issues, number: index + 1 }))
     .filter((section): section is GrammarCatalogSection => section !== null)
   const test = buildTest({ chapterKey, files, issues })
   if (sections.length !== sectionFiles.length || !test) return null
@@ -348,13 +340,7 @@ const buildChapter = ({
 /**
  * 教材の全部を検査してカタログを作る。エラーが 1 つでもあれば catalog は null（注意は issues に入るだけ）
  */
-export const buildGrammarCatalog = ({
-  files,
-  illustrationSizes,
-}: {
-  files: ContentFiles
-  illustrationSizes: IllustrationSizes
-}): { catalog: GrammarCatalog | null, issues: ContentIssue[] } => {
+export const buildGrammarCatalog = ({ files }: { files: ContentFiles }): { catalog: GrammarCatalog | null, issues: ContentIssue[] } => {
   const issues: ContentIssue[] = []
   const bookText = files.get("_book.yaml")
   if (bookText === undefined) {
@@ -369,7 +355,7 @@ export const buildGrammarCatalog = ({
 
   const parts = book.parts.map((part) => ({
     chapters: part.chapters
-      .map((chapterKey) => buildChapter({ chapterKey, files, illustrationSizes, issues, number: chapterKeys.indexOf(chapterKey) + 1 }))
+      .map((chapterKey) => buildChapter({ chapterKey, files, issues, number: chapterKeys.indexOf(chapterKey) + 1 }))
       .filter((chapter): chapter is GrammarCatalogChapter => chapter !== null),
     key: part.key,
     level: part.level,
@@ -377,3 +363,15 @@ export const buildGrammarCatalog = ({
   }))
   return { catalog: hasContentError(issues) ? null : { parts }, issues }
 }
+
+export const findGrammarIllustrationIssues = ({
+  catalog,
+  illustrationSizes,
+}: {
+  catalog: GrammarCatalog
+  illustrationSizes: IllustrationSizes
+}): ContentIssue[] =>
+  catalog.parts
+    .flatMap((part) => part.chapters)
+    .flatMap((chapter) => chapter.sections)
+    .flatMap((section) => findIllustrationIssues(section.figures, illustrationSizes, section.key))
