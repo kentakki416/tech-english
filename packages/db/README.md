@@ -118,7 +118,7 @@ test DB は `pnpm --filter api test` が実行のたびにマイグレーショ�
 ## client の生成と DI
 
 - **factory だけを export し、singleton は持たない。** 接続は各 app の `src/index.ts`（cron は `src/task/*.ts`）で 1 回だけ生成し、Repository に DI する。
-- テーブル定義（`memos` / `users` …）とクエリ演算子（`eq` / `and` …）も `@repo/db` から import する。使ってよいのは各 app の `src/repository/**` だけ（`@repo/eslint-config/db-boundary` が lint で強制）。
+- テーブル定義（`memos` / `users` …）とクエリ演算子（`eq` / `and` …）も `@repo/db` から import する。使ってよいのは各 app（と、repository を移した `packages/features` の package）の `src/repository/**` だけ（`@repo/eslint-config/db-boundary` が lint で強制）。
 - `onError` に各 app の logger を渡す。
 
 ```ts
