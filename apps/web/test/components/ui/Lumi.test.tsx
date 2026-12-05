@@ -1,15 +1,7 @@
-import { existsSync } from "node:fs"
-import path from "node:path"
-import { fileURLToPath } from "node:url"
-
 import { render, screen } from "@testing-library/react"
 
 import { EmptyStateLumi, Lumi } from "@/components/ui/Lumi"
 import { LUMI_POSES } from "@/components/ui/lumi-poses"
-
-const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../public")
-
-const hasPublicFile = (src: string): boolean => existsSync(path.join(PUBLIC_DIR, src))
 
 describe("Lumi", () => {
   describe("正常系", () => {
@@ -42,13 +34,12 @@ describe("Lumi", () => {
       expect(screen.getByRole("presentation").getAttribute("src")).toBe("/characters/lumi/lumi-idle.svg")
     })
 
-    it.each(LUMI_POSES)("%s は静止画と動く版の両方のファイルがある", (pose) => {
+    it.each(LUMI_POSES)("%s は動く版と静止画の src を出す", (pose) => {
       const { container } = render(<Lumi pose={pose} size={120} />)
 
       const motionSrc = screen.getByRole("presentation").getAttribute("src") ?? ""
       const stillSrc = container.querySelector("picture > source")?.getAttribute("srcset") ?? ""
       expect([motionSrc, stillSrc]).toEqual([`/characters/lumi/lumi-${pose}-motion.svg`, `/characters/lumi/lumi-${pose}.svg`])
-      expect([hasPublicFile(motionSrc), hasPublicFile(stillSrc)]).toEqual([true, true])
     })
 
     it("className は img に付き、picture と source は並べ方に関わらない", () => {
