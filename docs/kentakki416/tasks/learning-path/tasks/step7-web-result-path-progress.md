@@ -28,7 +28,7 @@ O16 で、ボードは文法の章の 1 本道になり、読解と単語はボ�
 | Route | コンポーネント | 変わること |
 | --- | --- | --- |
 | `/attempts/[id]/result` | `page.tsx`（Server）→ `ResultScreen`（Client） | 結果の列（1024px 以上は右の列、未満は本文の上）の一番上を完了の区画にする。提出の直後だけ動かす。640px〜1023px の下の張り付く区画をナビの外の区画の形（`page-bottom`）にそろえる |
-| `/vocabulary/session`（ふりかえり） | `page.tsx`（Server）→ `VocabularySession` → `SessionReview`（Client） | ふりかえりの一番上を完了の区画にする。今日の単語の残りを出し、0 枚なら主要ボタンを「もう 1 回」にしない |
+| `/vocabulary/session`（ふりかえり） | `page.tsx`（Server）→ `VocabularySession` → `SessionReview`（Client） | ふりかえりの一番上を完了の区画にする。今日の単語の残りを出し、主要ボタンを「次の 8 枚へ」（残りが 0 枚なら「ホームへ」）にする |
 
 ### 呼び出す API
 
@@ -114,7 +114,7 @@ flowchart TB
 3. `resolveReadingReaction` が正答の割合からルミの動き（`celebrate`・`cheer`・`encourage`）と見出し・一言を決める
 4. `CompletionHero` が、ルミ → 見出し → 一言 → step4 の札と内訳の行 →（その日の最初なら）`StreakNote` →（半分未満なら）「間違えた N 問の解説を見る」の順に出す。見出しにフォーカスを移す。動くときは出る順の時刻で出し、`pointerdown`・`keydown` で最後の状態まで飛ばす。全問正解なら 420ms で 1 音鳴らす（効果音の設定で止まる）
 5. ふりかえり：`resolveSessionReaction` が覚えた割合で決める。`summarizeSessionStreak` で 1 回分の連続日数を求める。区画はいつも動かす（ふりかえりは答え終えた直後にしか出ない）。保存中は連続日数を出さず、保存の後に出す
-6. ふりかえりの主要ボタンは、`remaining_count` が 1 以上なら「もう 1 回」、0 なら「ホームへ」（副は「単語帳のトップへ」）。区画の下に「今日の残り N 枚」
+6. ふりかえりの主要ボタンは、`remaining_count` が 1 以上なら「次の N 枚へ」（N は次の 1 回分の枚数）、0 なら「ホームへ」（副はどちらも「単語帳のトップへ」）。区画の下に「今日の残り N 枚」
 
 ## 画面の状態
 
@@ -135,7 +135,7 @@ flowchart TB
 
 | 覚えた | ルミ | 見出し | 一言 | 主要ボタン |
 | --- | --- | --- | --- | --- |
-| 全部 | `celebrate`。1 音 | 全部覚えていました | この調子で、明日の分も続けましょう | 残りが 1 枚以上なら「もう 1 回」、0 枚なら「ホームへ」 |
+| 全部 | `celebrate`。1 音 | 全部覚えていました | この調子で、明日の分も続けましょう | 残りが 1 枚以上なら「次の 8 枚へ」、0 枚なら「ホームへ」 |
 | 半分以上 | `cheer` | 今日の単語を進めました | まだの 2 語は、明日もう一度出ます | 同上 |
 | 半分未満 | `encourage`（`oops` から替わる） | おつかれさまでした | まだの 9 語は、明日もう一度出ます | 同上 |
 | 保存中 | 上のどれか | 上のどれか | 上のどれか | 「保存しています…」で押せない（今のまま）。「得た XP」の札は「…」（step4）。連続日数は保存の後に出す |
@@ -159,7 +159,8 @@ flowchart TB
 - **連続日数はその日の最初の学習だけ**出す（分析の提言の「1 日 1 回は中くらい、毎回は小さく」）。2 回目以降の完了で毎回出すと、すぐに飛ばされる表示になる
 - **`StreakNote` と `CompletionHero` は M3-5・M3-6 と M2-10 も使う**部品にする。文法の節の完了と章末テストは、札（1 回目の正解・得た XP・時間）を `children` に、マスの進みと「次は」を `extra` に渡す。救済と節目（M2-10）は `StreakNote` に行を足す
 - **主要ボタンは 375×667 と 1280×800 のファーストビューに入れる**（C1。D80 (11) (a)）。#192 の後の 640px 未満は、ふりかえりのボタンが画面の下端に張り付く。640px 以上は張り付かないので、「まだ」が 10 枚（辞書の長い意味の語を含む）だと 1280×800 でボタンが一覧の下に押し出される（#192 の測りで下端 874〜1191px）。直し方は、640px 以上でも張り付かせる（`page-bottom` の張り付かせる幅を広げる）か、640px 以上ではボタンを区画のすぐ下に置くかを、着手のときにデザイナ（画面）に確かめて決め、PR 本文に書く（design-system.md の「張り付かせる幅」を変える場合はデザイナが直す）
-- **今日の単語の残りが 0 枚なら主要ボタンを「もう 1 回」にしない**（D80 (11) (b)）。押しても「今日の分は終わりました」の画面になるだけなので、主要ボタンを「ホームへ」（ボードの文法の次のマスと今日の記録がある）にする。残りの枚数は区画の下に出し、「もう 1 回」で何枚続くかを分かるようにする
+- **主要ボタンの言葉を、押した結果に合わせる**（D80 (11) (b)(e)。B5）。今の「もう 1 回」は、押すと「まだ」の語をやり直すように読めるが、実際は次の新しいカード（今日の復習の残りと新しい単語）が始まる（#192 の P の利用者の視点）。残りが 1 枚以上なら「次の 8 枚へ」（次の 1 回分の枚数。`VOCABULARY_SESSION_SIZE` と残りの少ない方）、0 枚なら押しても「今日の分は終わりました」の画面になるだけなので「ホームへ」（ボードの文法の次のマスと今日の記録がある）にする。残りの枚数は区画の下に出す
+- **送信中・読み込み中の文言に替わっても、ボタンの並びを崩さない**（D80 (11) (e)。#192 の判定のディレクタの H）。今は「もう 1 回」を押すと「読み込んでいます…」に替わって幅が広がり、375px で 2 つのボタンが 1 コマだけ縦に並ぶ（main からある）。`page-bottom` の「2 つのときは等分（間 8px）」にして、文言で幅が変わらないようにする
 - **読解の結果の下の張り付く区画を `page-bottom` にそろえる**（D80 (11) (c)。design-system.md）。今の区画は上の線がいつも出て、張り付いている間に本文を文字の途中で横切り、下の安全域も覆わない。張り付かせる幅は 1024px 未満（1024px 以上は上のバーにボタンがある）
 - ルミは完了の画面だけに出し、解答中・カードをめくっている間には出さない（B8）
 - **結果画面の骨組み**（step4 の札の形）に、ルミの丸（112px、640px 以上 128px）・見出し・一言の箱を足す（C10）。連続日数の行は出ない日もあるので骨組みに箱を置かない（1 行で、出る日は札の下に入り、下を 32px 押し下げる。その日の最初の提出だけなので受け入れる）。1 秒を超えたら丸の場所でルミが待つ形は M1-9d が足す
@@ -185,6 +186,8 @@ api は、1 回分のカードを選ぶ処理と同じ取得の中で、選ば�
 ### `apps/web/src/features/learning-reward/completion-reaction.ts`（新規）
 
 ```ts
+import { VOCABULARY_SESSION_SIZE } from "@repo/domain"
+
 export type CompletionMotion = "celebrate" | "cheer" | "encourage"
 
 export type LumiReactionContent = {
@@ -234,6 +237,12 @@ export const describeWrongAnswersLink = (wrongCount: number): string => `間違�
 
 export const describeRemainingCards = (remainingCount: number): string =>
   remainingCount === 0 ? "今日の単語はこれで終わりです" : `今日の残り ${remainingCount} 枚`
+
+/**
+ * 押すと「まだ」の語ではなく次のカードが始まるので、「もう 1 回」と書かない
+ */
+export const describeNextSessionLabel = (remainingCount: number): string =>
+  `次の ${Math.min(remainingCount, VOCABULARY_SESSION_SIZE)} 枚へ`
 ```
 
 ### `apps/web/src/features/vocabulary/session-rewards.ts`
@@ -692,7 +701,7 @@ M1-9d は、この丸を 1 秒でルミ（`fly`）に替える（D80 (1)）。
 
 ```tsx
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
-import { describeRemainingCards, resolveSessionReaction } from "@/features/learning-reward/completion-reaction"
+import { describeNextSessionLabel, describeRemainingCards, resolveSessionReaction } from "@/features/learning-reward/completion-reaction"
 import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 ```
 
@@ -731,11 +740,16 @@ import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabular
             <ButtonLink href="/">ホームへ</ButtonLink>
           </>
         ) : (
-          // 今のまま「もう 1 回」と「単語帳のトップへ」
+          <>
+            <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
+            <Button isBusy={isSaving || isRefreshing} onClick={() => startRefresh(() => router.refresh())}>
+              {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : describeNextSessionLabel(remainingCount)}
+            </Button>
+          </>
         )}
 ```
 
-1280×800 で「まだ」が 10 枚のときに主要ボタンをファーストビューに入れる直し方は、設計方針のとおり着手のときに決める。
+ボタンは等分で、主要ボタンを右、副を左に置く（`page-bottom` の並び）。1280×800 で「まだ」が 10 枚のときに主要ボタンをファーストビューに入れる直し方は、設計方針のとおり着手のときに決める。
 
 ## 動作確認
 
@@ -745,6 +759,7 @@ import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabular
 
 ```ts
 import {
+  describeNextSessionLabel,
   describeRemainingCards,
   describeStreakDay,
   describeWrongAnswersLink,
@@ -820,6 +835,11 @@ describe("文", () => {
   describe("異常系", () => {
     it("残りが 0 枚なら終わりと書く", () => {
       expect(describeRemainingCards(0)).toBe("今日の単語はこれで終わりです")
+    })
+
+    it("次の 1 回分は残りと 1 回分の枚数の少ない方", () => {
+      expect(describeNextSessionLabel(8)).toBe("次の 8 枚へ")
+      expect(describeNextSessionLabel(25)).toBe("次の 10 枚へ")
     })
   })
 })
@@ -916,7 +936,7 @@ UPDATE vocabulary_reviews SET study_date = study_date - 1 WHERE user_id = (SELEC
 | 正常（読解・全問正解・その日の最初） | alice。準備の後 | 問題を全問正解で提出 | ルミ `celebrate` が 2 回跳ね、光の粒が散る。見出し「全問正解」、一言「根拠まで正しく読めています」、札の下に「連続 N 日目」。効果音がオンなら 1 音。1.5 秒以内に出終わる。「マスを進めました」と「ボードに戻る」は出ない。主要ボタンは「次の問題を解く」の 1 つ |
 | 正常（読解・半分以上・2 回目） | 上の直後 | 別の問題を 3/4 で提出 | ルミ `cheer`、「よく読めました」「間違えた 1 問の根拠を確かめておきましょう」。連続日数は出ない。音は鳴らない |
 | 正常（読解・半分未満） | 上の直後 | 1/4 で提出 | ルミ `oops` がかしげてうなずき、1 回目のうなずきの一番下で `encourage` に替わる。「おつかれさまでした」。「間違えた 3 問の解説を見る」を押すと、間違えた設問が開いて最初の 1 つへ送られ、その設問のボタンにフォーカスが移る |
-| 正常（ふりかえり・その日の最初） | alice。準備の後（単語の復習がある） | 単語帳の 1 回分を全部「覚えた」で答える | ルミ `celebrate`、「全部覚えていました」、「連続 N 日目」、「今日の残り N 枚」、主要ボタン「もう 1 回」 |
+| 正常（ふりかえり・その日の最初） | alice。準備の後（単語の復習がある） | 単語帳の 1 回分を全部「覚えた」で答える | ルミ `celebrate`、「全部覚えていました」、「連続 N 日目」、「今日の残り N 枚」、主要ボタン「次の N 枚へ」。押すと次のカードが始まる |
 | 境界（押して飛ばす） | 上の正常のどれか | 区画が動いている間に画面を押す（またはキーを押す） | その時点で最後の状態（反応の最後の絵・札の最後の値・連続日数）になる。主要ボタンを押したときは、そのまま次の画面へ進む |
 | 境界（開き直し） | 正常の 1 つめの結果画面 | 再読み込み、学習履歴から開く | 動かず、最初から最後の状態。音も鳴らない。URL に `?from=submit` が残っていない |
 | 境界（効果音オフ） | 解答画面か単語帳で効果音をオフにする | 全問正解で提出 | 音が鳴らない |
@@ -940,7 +960,7 @@ UPDATE vocabulary_reviews SET study_date = study_date - 1 WHERE user_id = (SELEC
 | 観点 | 参考 | この step での判定の目安 |
 | --- | --- | --- |
 | ★ 得たもの（スコア・XP・時間）が最初に分かる | Duolingo のレッスンの完了（キャラクター + XP・時間・正答率の 3 枚のカード）、TryHackMe のルームの完了 | ルミ・見出しの下に 3 つの札（step4）が並び、375px と 1280px のファーストビューに入る |
-| ★ 次の行動が 1 つ（主要ボタン）に決まっている | 同上（Duolingo は「続ける」の 1 つ） | 主要ボタンは 1 つ（結果は「次の問題を解く」、ふりかえりは「もう 1 回」か「ホームへ」） |
+| ★ 次の行動が 1 つ（主要ボタン）に決まっている | 同上（Duolingo は「続ける」の 1 つ） | 主要ボタンは 1 つ（結果は「次の問題を解く」、ふりかえりは「次の N 枚へ」か「ホームへ」） |
 | 解説・間違いに戻れる | HTB Academy の答え合わせ | 低い点では「間違えた N 問の解説を見る」、設問ごとの解説は今のまま |
 | キャラクターの反応が結果に合っている | Duolingo の完了の画面のキャラクター | 全問正解・半分以上・半分未満で、絵と動きと文が替わる（スクリーンショット 01〜03・05・06） |
 
@@ -956,7 +976,8 @@ UPDATE vocabulary_reviews SET study_date = study_date - 1 WHERE user_id = (SELEC
 | 低い点のとき「間違えた N 問の解説を見る」で間違えた設問が開き、そこへ送られる | D3 の「正常（読解・半分未満）」 |
 | 「マスを進めました」と「ボードに戻る」を出していない（O16・D69 (5)） | スクリーンショット 01〜07 |
 | ★ 主要ボタンが 1 つで、375×667 と 1280×800 のファーストビューに入る。ふりかえりで「まだ」が 10 枚（辞書の長い意味の語を含む）のときも（C1。D80 (11) (a)） | スクリーンショット 08 と D3 の「境界（ファーストビュー）」 |
-| ふりかえりに今日の残りの枚数が出て、残りが 0 枚のときは主要ボタンが「もう 1 回」ではなく「ホームへ」（D80 (11) (b)） | スクリーンショット 07、api の `remaining_count` のテスト（直す前に落ちることを確かめた。E8） |
+| ふりかえりに今日の残りの枚数が出て、主要ボタンの言葉が押した結果に合う（残りがあれば「次の N 枚へ」、0 枚なら「ホームへ」。B5。D80 (11) (b)(e)） | スクリーンショット 05・07、api の `remaining_count` のテスト（直す前に落ちることを確かめた。E8）、`completion-reaction.test.ts` |
+| 送信中・読み込み中の文言に替わっても、375px で 2 つのボタンが縦に並ばない（等分。D80 (11) (e)） | 「次の N 枚へ」を押した直後の録画をコマ送りで見る |
 | 読解の結果の 640〜1023px の下の区画が `page-bottom` の形（上の線なし・下の安全域を覆う）（D80 (11) (c)） | スクリーンショット 09 |
 | ★ ルミの反応に代替テキストがある。責める文言が無い（B5） | スクリーンショット 01〜06、`completion-reaction.test.ts` |
 | ★ ルミ・XP を解答中・カードをめくっている間に出していない（B8） | 解答画面と 1 回分の途中のスクリーンショット |
