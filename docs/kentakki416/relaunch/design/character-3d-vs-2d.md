@@ -152,6 +152,6 @@ flowchart LR
 
 - 録画は Playwright（Chromium）の画面録画で、毎秒 25 コマ前後。375px は 375 × 760 の 1 倍の画素で撮れたものを 2 倍に拡大した（Playwright の録画は画素の密度を上げても 1 倍で撮る）。まばたきは 2D で 190ms、3D で 180ms なので 4〜5 コマに写る。録画の画質を落としているので、細部は並べた録画（2 倍に拡大）で見る
 - LCP は、試作の web を本番ビルド（`next build` → `next start`）し、Playwright で回線を Lighthouse のモバイル相当（150ms の往復・下り 1.6Mbps）、CPU を 4 倍遅くして、ログインしたホームを 3 回ずつ開いた中央値。Lighthouse そのものではない。比べるために、待機を今の SVG の静止画にした形も同じ条件で測った（1280px 2,612ms・375px 2,616ms）。この形も読み込み中の画面は 2D の絵なので、LCP の要素は 2D と同じ `lumi-2d-fly.svg` になった。試作の前の main（読み込み中の画面が無い）とは比べていない
-- 2D の SVG の中の `@media (prefers-reduced-motion)` が `<img>` で読んだときに効かないことは、Playwright の設定（`reducedMotion: "reduce"`）で確かめた。OS の設定で効くかは確かめていない。どちらでも止まるように `<picture>` で静止画に替える
+- 2D の SVG の中の `@media (prefers-reduced-motion)` は、`<img>` で読むと Playwright の設定（`reducedMotion: "reduce"`）では効かなかった。その後、#194 の相互レビューで、Chrome の実際の設定（`--force-prefers-reduced-motion`）では効いて止まることが分かった。Safari・Firefox は確かめていない。どのブラウザでも、録画でも止まるように `<picture>` で静止画に替える
 - 3D のコマは #184 の branch（d36cb93）から作った worktree で描いた。#184 の branch には push していない
 - 3D（全部焼く）を 12 コマ / 秒より減らせば軽くなるが、触角と羽の動きがかくつく。8 コマ / 秒でも 500KB 前後の見込み（測っていない）

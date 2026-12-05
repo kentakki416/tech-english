@@ -266,7 +266,7 @@ flowchart TB
 
 ### 動きを減らす設定のとき
 
-- `<picture>` で静止画に替える。**SVG を `<img>` で読むと、SVG の中の `@media (prefers-reduced-motion: reduce)` が効かなかった**（Playwright の設定で確かめた。OS の設定で効くかは確かめていない）ので、外側で替える
+- `<picture>` で静止画に替える。`<img>` で読んだ SVG の中の `@media (prefers-reduced-motion: reduce)` は、**Playwright の設定（`reducedMotion: "reduce"`）では効かず、録画で確かめられない**。Chrome の実際の設定（`--force-prefers-reduced-motion` で起動）では効いて止まった（#194 の相互レビューで確かめた）。Safari・Firefox は確かめていない。どのブラウザでも、録画でも止まるように、外側で替える
 
 ```html
 <picture>
@@ -471,7 +471,7 @@ flowchart LR
 | Three.js でルミ・マス・蛍籠を 3D で作った（2026-12-04、D40） | SVG と同じ寸法・色で、球・管・トーラスだけで作れた。待機・ジャンプ・喜ぶの動き、透明の WebP とスプライトシートへの書き出しまで確かめた。96px 以上では 3D の方が 3D アバターらしく、48px 以下では SVG の方が読みやすい。結果は [3d-feasibility.md](3d-feasibility.md)。オーナーが正本を 3D のモデルにすると決めた（O12〜O14） |
 | ルミのまばたき・待機の揺れ・読み込み中の動きを 3D と 2D で比べた（2026-12-05、O15 (1)） | 2D を推し、オーナーが 2D に決めた（O17）。結果は [character-3d-vs-2d.md](character-3d-vs-2d.md) |
 | 今の 9 ポーズを部品に分け直し、見上げる左右を足した（2026-12-05） | 部品に分け直した静止画を今の SVG と 480px で重ねて比べ、SSIM が 0.993〜1.000（違いはきらめきの星の形だけ）。そのうえで明かりの縁を足した（D36 (1)）。動きを埋め込んだ版は gzip 後 3.0〜3.8KB。暗い地・黄緑の地・紙の地 × 48 / 64 / 96 / 160px は [`sizes-dark.jpg`](prototypes/lumi-2d/screenshots/sizes-dark.jpg)・[`sizes-lime.jpg`](prototypes/lumi-2d/screenshots/sizes-lime.jpg)・[`sizes-paper.jpg`](prototypes/lumi-2d/screenshots/sizes-paper.jpg) |
-| SVG を `<img>` で読んだときの動きを減らす設定 | Playwright の設定（`reducedMotion: "reduce"`）では SVG の中の `@media (prefers-reduced-motion)` が効かず、動き続けた。`<picture>` の `<source media>` で静止画に替える |
+| SVG を `<img>` で読んだときの動きを減らす設定 | Playwright の設定（`reducedMotion: "reduce"`）では SVG の中の `@media (prefers-reduced-motion)` が効かず、動き続けた。Chrome の実際の設定（`--force-prefers-reduced-motion`）では止まった（#194 の相互レビュー）。Safari・Firefox は確かめていない。`<picture>` の `<source media>` で静止画に替える |
 
 ## オーナーに用意してもらうもの
 
