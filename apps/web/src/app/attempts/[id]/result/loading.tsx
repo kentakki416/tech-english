@@ -49,7 +49,7 @@ export default function ResultLoading() {
                   <Skeleton className="h-3 w-20" />
                 </div>
                 {/**
-                  * アシストの使用は 1 つの文で、640px 未満は 3 行、それ以上は 2 行に折り返す
+                  * アシストの使用は 1 つの文で、375px では 3 行、1024px 以上の右の列では 2 行に折り返す（640〜1023px は 1 行になることがあるが、差は 3px）
                   */}
                 <div className="mt-1 leading-relaxed">
                   {[0, 1, 2].map(line => (
