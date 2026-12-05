@@ -81,7 +81,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build shared packages
-        run: pnpm --filter "./packages/*" build
+        run: pnpm --filter "./packages/**" build
 
       # api だけ `test` が dotenvx で .env.local を復号する（CI に復号鍵は無い）ため
       # test:ci に分けている。判定ロジックは scripts/ci/turbo-scope.sh 参照。
