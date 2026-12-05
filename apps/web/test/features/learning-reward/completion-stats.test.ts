@@ -1,4 +1,4 @@
-import { describeTimeLimitNote, formatCompletionStatValue } from "@/features/learning-reward/completion-stats"
+import { describeTimeLimitNote, formatCompletionStatValue, shouldCountUpStat } from "@/features/learning-reward/completion-stats"
 
 describe("formatCompletionStatValue", () => {
   describe("正常系", () => {
@@ -30,6 +30,21 @@ describe("describeTimeLimitNote", () => {
   describe("異常系", () => {
     it("超えたかは api の値で決める（ちょうど制限の時間で超過でないとき）", () => {
       expect(describeTimeLimitNote({ elapsedSeconds: 600, isOvertime: false, timeLimitSeconds: 600 })).toBe("制限 10:00")
+    })
+  })
+})
+
+describe("shouldCountUpStat", () => {
+  describe("正常系", () => {
+    it("数と XP は 0 から数える", () => {
+      expect(shouldCountUpStat("count")).toBe(true)
+      expect(shouldCountUpStat("xp")).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("時間は数えない（0:00 から進むとタイマーに見えるため）", () => {
+      expect(shouldCountUpStat("duration")).toBe(false)
     })
   })
 })

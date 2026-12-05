@@ -24,7 +24,17 @@ export default function ResultLoading() {
         </div>
         <div className="bg-surface lg:border-l lg:border-line">
           <div className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {/**
+              * 完了の区画のルミの丸・見出し（26px、行の高さ 1.25）・一言（14px）と同じ高さを取る。連続日数の行は出ない日もあるので取らない
+              */}
+            <Skeleton className="mx-auto size-28 sm:size-32" radius="full" />
+            <div className="mt-3 flex h-[32.5px] items-center justify-center">
+              <Skeleton className="h-6 w-40" />
+            </div>
+            <div className="mt-1 flex h-5 items-center justify-center">
+              <Skeleton className="h-3.5 w-64 max-w-full" />
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
               {[0, 1, 2].map(card => <Skeleton key={card} className="h-[93px]" radius="card" />)}
             </div>
             <div className="mt-3 flex h-[1lh] items-center justify-center text-xs">
@@ -70,7 +80,7 @@ export default function ResultLoading() {
           </div>
         </div>
       </div>
-      <div className="sticky bottom-0 z-10 flex gap-2 border-t border-line bg-surface/95 p-3 lg:hidden">
+      <div className="sticky bottom-0 z-10 flex gap-2 border-t border-transparent bg-canvas/95 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
         <Skeleton className="mb-1 h-11 flex-1" radius="control" />
         <Skeleton className="mb-1 h-11 flex-1" radius="control" />
       </div>
