@@ -10,17 +10,17 @@ import { StreakIndicator } from "./StreakIndicator"
 import { XpIndicator } from "./XpIndicator"
 
 /**
- * side はサイドバーの下（1024px 以上はアバターだけ）、side-header はサイドバーのロゴの下（1024px 以上だけ）、top は 640px 未満の上のバー
+ * side はサイドバーの下（サイドバーを広げたときはアバターだけ）、side-header はサイドバーのロゴの下（サイドバーを広げたときだけ）、top は 640px 未満の上のバー
  */
 type NavStatusLayout = "side" | "side-header" | "top"
 
 /**
  * 取得の間の空の場所を、取得後の NavStatus と同じ大きさにしてナビの中の物を動かさない。NavStatus の中身を変えたら合わせて直す。
- * side は、1024px 未満は連続学習日数（24px）・XP（数字 24px と単位 16px）・アバター（44px）を間 12px で縦に並べた高さ、1024px 以上はアバターの高さ。
+ * side は、アイコンだけのサイドバーでは連続学習日数（24px）・XP（数字 24px と単位 16px）・アバター（44px）を間 12px で縦に並べた高さ、サイドバーを広げたときはアバターの高さ。
  * top の幅は 3 桁の XP のときの幅
  */
 const PLACEHOLDER_SIZE_CLASS: Record<NavStatusLayout, string> = defineClassNames({
-  "side": "h-33 lg:h-11",
+  "side": "h-33 nav-wide:h-11",
   "side-header": "h-6",
   "top": "h-11 w-44",
 })
@@ -44,9 +44,9 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   switch (layout) {
   case "side":
     return (
-      <div className="flex flex-col items-center gap-3 lg:items-end lg:px-2">
+      <div className="flex flex-col items-center gap-3 nav-wide:items-end nav-wide:px-2">
         {stats && (
-          <div className="flex flex-col items-center gap-3 lg:hidden">
+          <div className="flex flex-col items-center gap-3 nav-wide:hidden">
             {streak}
             <XpIndicator isUnitBelow total={stats.xp.total} />
           </div>

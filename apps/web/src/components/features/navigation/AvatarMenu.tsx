@@ -17,11 +17,11 @@ const MENU_ITEM_CLASS = defineClassNames("flex h-11 w-full items-center rounded-
 type PopoverPlacement = "bottom" | "top"
 
 /**
- * 上に開くときは、1024px 以上ではアバターの右端にそろえる。左端にそろえると、幅 240px のサイドバーからはみ出して本文に重なる
+ * 上に開くときは、サイドバーを広げたとき（1024px 以上）はアバターの右端にそろえる。左端にそろえると、幅 240px のサイドバーからはみ出して本文に重なる
  */
 const POPOVER_PLACEMENT_CLASS: Record<PopoverPlacement, string> = defineClassNames({
   bottom: "top-full right-0 mt-2",
-  top: "bottom-full left-0 mb-2 lg:right-0 lg:left-auto",
+  top: "bottom-full left-0 mb-2 nav-wide:right-0 nav-wide:left-auto",
 })
 
 const listMenuItems = (popover: HTMLElement | null): HTMLElement[] =>

@@ -1,27 +1,30 @@
 import { Suspense } from "react"
 
 import { Wordmark } from "@/components/ui/Wordmark"
+import { isDesignGalleryEnabled } from "@/features/design-gallery/design-gallery-visibility"
 
+import { AppShellFrame } from "./AppShellFrame"
 import { NavLinks } from "./NavLinks"
 import { NavStatus, NavStatusPlaceholder } from "./NavStatus"
 
 /**
  * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブ。
+ * 1024px 以上でも、isCompactNavPath のページではアイコンだけのサイドバーにする（文字つきに広げるクラスは `nav-wide:` で書く）。
  * 枠は待たずに描き、API を待つのは連続学習日数とアバターだけにする（枠ごと待つと、本文の読み込み中の表示も出なくなる）。
  * 640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、バーの高さに合わせる部品と余白はどれもこの変数を読む
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh [--nav-bar-h:3.5rem] sm:pl-[72px] lg:pl-60">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-canvas/80 px-3 py-4 backdrop-blur-md sm:flex lg:w-60">
-        <div className="flex h-11 shrink-0 items-center justify-center lg:justify-start lg:px-3">
-          <Wordmark isTextHiddenBelowLg />
+    <AppShellFrame className="min-h-dvh [--nav-bar-h:3.5rem] sm:pl-[72px] nav-wide:pl-60">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-canvas/80 px-3 py-4 backdrop-blur-md sm:flex nav-wide:w-60">
+        <div className="flex h-11 shrink-0 items-center justify-center nav-wide:justify-start nav-wide:px-3">
+          <Wordmark isTextHiddenInIconNav />
         </div>
         {/**
-          * 1024px 以上は、連続学習日数と XP を左下より目に入るロゴの下に出す。1024px 未満は下の NavStatus に出すので、
+          * サイドバーを広げたときは、連続学習日数と XP を左下より目に入るロゴの下に出す。アイコンだけのときは下の NavStatus に出すので、
           * こちらは display: none にして読み上げで 2 回読ませない
           */}
-        <div className="mt-4 hidden shrink-0 px-3 lg:block">
+        <div className="mt-4 hidden shrink-0 px-3 nav-wide:block">
           <Suspense fallback={<NavStatusPlaceholder layout="side-header" />}>
             <NavStatus layout="side-header" />
           </Suspense>
@@ -31,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           * スクロールの枠でフォーカスの輪が切れないよう、内側に余白を取る
           */}
         <nav aria-label="メイン" className="-mx-1 mt-5 min-h-0 flex-1 overflow-y-auto p-1">
-          <NavLinks layout="side" />
+          <NavLinks isDesignGalleryShown={isDesignGalleryEnabled()} layout="side" />
         </nav>
         <div className="mt-3 shrink-0">
           <Suspense fallback={<NavStatusPlaceholder layout="side" />}>
@@ -51,12 +54,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         * 上下のバーは、Tab で移った要素を画面に入れるときの計算に入らないので、本文の要素にだけバーの高さの scroll-margin を付ける
         * （輪の外側の 4px と、下のタブの上の線の 1px も足す）。html の scroll-padding にすると上のバーの中のアバターにも効き、
         * フォーカスを戻すたびにページが上に飛ぶ。
-        * 下のタブの上に張り付いた主要ボタンの区画も同じく計算に入らないので、その区画の高さ（`--bottom-action-bar-h`。既定 0）も下の scroll-margin に足す
+        * 下のタブの上に張り付いた主要ボタンの区画も同じく計算に入らないので、その区画の高さ（`--bottom-action-bar-h`。既定 0）も下の scroll-margin に足す。
+        * 上のバーの下に張り付いた区画の高さ（`--top-sticky-bar-h`。既定 0）も上の scroll-margin に足す
         */}
-      <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
+      <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
+      {/**
+        * 下のタブは学習の 5 つの入口だけにし、デザインの見本は出さない。項目を足すと 375px で 1 つずつの幅が狭まるため
+        */}
       <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
         <NavLinks layout="bottom" />
       </nav>
-    </div>
+    </AppShellFrame>
   )
 }
