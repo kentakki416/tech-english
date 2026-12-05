@@ -5,7 +5,7 @@ import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import {
-  buildGrammarChapterHref,
+  buildGrammarChapterEntryHref,
   buildGrammarSectionHref,
   buildGrammarTestHref,
   formatGrammarSectionNumber,
@@ -32,7 +32,10 @@ const IDLE_ROW_CLASS = defineClassNames("text-fg-muted hover:bg-raised/60 hover:
  * 種類（読む / 解く）はアイコンと文字の両方で出す。名前の幅を取るため、番号の右に名前、その下に種類と分を並べる
  */
 export function GrammarToc({ catalog, chapter, currentKey }: { catalog: GetGrammarCatalogResponse, chapter: GrammarChapter, currentKey: string }) {
-  const otherChapters = listGrammarChapters(catalog).filter(candidate => candidate.key !== chapter.key)
+  const otherChapters = listGrammarChapters(catalog).flatMap(candidate => {
+    const href = buildGrammarChapterEntryHref(candidate)
+    return candidate.key !== chapter.key && href ? [{ chapter: candidate, href }] : []
+  })
   return (
     <nav aria-label={`第 ${chapter.number} 章の目次`} className="px-3 py-5">
       <p className="px-2.5 text-xs font-bold text-fg-faint">第 {chapter.number} 章</p>
@@ -72,10 +75,10 @@ export function GrammarToc({ catalog, chapter, currentKey }: { catalog: GetGramm
           <summary className="flex min-h-11 cursor-pointer items-center text-sm text-fg-muted hover:text-fg">ほかの章</summary>
           <ol className="mt-1 space-y-1">
             {otherChapters.map(other => (
-              <li key={other.key}>
-                <Link className={`flex min-h-11 items-center gap-2 rounded-control text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`} href={buildGrammarChapterHref(other.key)}>
-                  <span className="w-6 shrink-0 font-display text-xs tabular-nums">{other.number}</span>
-                  {other.title}
+              <li key={other.chapter.key}>
+                <Link className={`flex min-h-11 items-center gap-2 rounded-control text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`} href={other.href}>
+                  <span className="w-6 shrink-0 font-display text-xs tabular-nums">{other.chapter.number}</span>
+                  {other.chapter.title}
                 </Link>
               </li>
             ))}

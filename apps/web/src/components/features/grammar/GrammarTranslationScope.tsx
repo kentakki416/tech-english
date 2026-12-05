@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState } from "react"
+import { createContext, useContext, useSyncExternalStore } from "react"
 
 import { findTranslationCookieValue, GRAMMAR_TRANSLATION_COOKIE, isTranslationHiddenCookie } from "@/features/grammar/grammar-translation"
 
@@ -17,21 +17,29 @@ const saveTranslationHidden = (isHidden: boolean): void => {
     : `${GRAMMAR_TRANSLATION_COOKIE}=; path=/grammar; max-age=0; samesite=lax`
 }
 
+const translationListeners = new Set<() => void>()
+
+const subscribeTranslation = (listener: () => void) => {
+  translationListeners.add(listener)
+  return () => {
+    translationListeners.delete(listener)
+  }
+}
+
+const readTranslationHidden = (): boolean => isTranslationHiddenCookie(findTranslationCookieValue(document.cookie))
+
 /**
  * 和訳は `group-data-[translation-hidden=true]/translation:hidden` の CSS で隠し、例文を描き直さない
  */
 export function GrammarTranslationScope({ children, isInitiallyHidden }: { children: React.ReactNode, isInitiallyHidden: boolean }) {
   /**
-   * ブラウザの戻る・進むでは、Next は節を取り直さず前に描いた結果（そのときの cookie の値の isInitiallyHidden）で部品を作り直すので、
-   * ブラウザでは cookie を読み直す。hydration のときはサーバーと同じ cookie を読むので、描いた結果と食い違わない
+   * hydration ではサーバーが描いた値（isInitiallyHidden）を使い、その後は cookie を読む。
+   * 戻る・進むでは Next が前に描いた結果（そのときの isInitiallyHidden）で部品を作り直すので、props だけだと古い値になる
    */
-  const [isHidden, setIsHidden] = useState(() =>
-    typeof document === "undefined" ? isInitiallyHidden : isTranslationHiddenCookie(findTranslationCookieValue(document.cookie)),
-  )
+  const isHidden = useSyncExternalStore(subscribeTranslation, readTranslationHidden, () => isInitiallyHidden)
   const toggle = () => {
-    const next = !isHidden
-    saveTranslationHidden(next)
-    setIsHidden(next)
+    saveTranslationHidden(!isHidden)
+    translationListeners.forEach(listener => listener())
   }
   return (
     <TranslationContext value={{ isHidden, toggle }}>

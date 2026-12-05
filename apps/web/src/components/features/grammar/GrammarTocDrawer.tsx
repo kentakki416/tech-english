@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 
 import { IconButton } from "@/components/ui/IconButton"
 import { defineClassNames } from "@/libs/class-names"
@@ -13,11 +13,27 @@ const DRAWER_CLASS = defineClassNames(
 )
 
 /**
+ * Tailwind の lg と同じ幅
+ */
+const TOC_SIDEBAR_MEDIA_QUERY = "(min-width: 64rem)"
+
+/**
  * showModal() の既定で、開いている間は背面が inert になってフォーカスが外に出ず、Esc で閉じると「目次」ボタンにフォーカスが戻る
  */
 export function GrammarTocDrawer({ children, label }: { children: React.ReactNode, label: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const close = () => dialogRef.current?.close()
+  /**
+   * lg の幅では引き出しが lg:hidden で隠れる。開いたまま広げると隠れたモーダルが開いたまま残って背面が inert になり、タッチだけの端末では閉じる手段が無い
+   */
+  useEffect(() => {
+    const media = window.matchMedia(TOC_SIDEBAR_MEDIA_QUERY)
+    const closeWhenSidebarShown = (event: MediaQueryListEvent) => {
+      if (event.matches) dialogRef.current?.close()
+    }
+    media.addEventListener("change", closeWhenSidebarShown)
+    return () => media.removeEventListener("change", closeWhenSidebarShown)
+  }, [])
   /**
    * 幕を押したときは target が dialog 自身になる
    */

@@ -1,4 +1,5 @@
 import {
+  buildGrammarChapterEntryHref,
   buildGrammarSectionHref,
   buildGrammarSectionKey,
   buildGrammarTestHref,
@@ -18,6 +19,11 @@ describe("grammar-toc", () => {
       expect(buildGrammarSectionHref("passive-voice.basics")).toBe("/grammar/passive-voice/basics")
       expect(buildGrammarTestHref("passive-voice")).toBe("/grammar/passive-voice/test")
       expect(buildGrammarSectionKey("passive-voice", "basics")).toBe("passive-voice.basics")
+    })
+
+    it("ほかの章へはその章の最初の節から入る", () => {
+      const [firstChapter] = catalog.parts[0].chapters
+      expect(buildGrammarChapterEntryHref(firstChapter)).toBe("/grammar/sentence-core/svo")
     })
 
     it("番号は章の番号と節の番号、所要時間は「約 N 分」", () => {
@@ -49,6 +55,11 @@ describe("grammar-toc", () => {
     it("章の最初の節に前は無く、前の章の最後の節にもつながない", () => {
       const position = findGrammarSectionPosition(catalog, "passive-voice.basics")
       expect(position && resolveAdjacentGrammarPages(position).previous).toBeNull()
+    })
+
+    it("節の無い章には入り口が無い", () => {
+      const [firstChapter] = catalog.parts[0].chapters
+      expect(buildGrammarChapterEntryHref({ ...firstChapter, sections: [] })).toBeNull()
     })
 
     it("目次に無い節は null", () => {

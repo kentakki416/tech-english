@@ -1,4 +1,4 @@
-import { buildExampleCodeLines } from "@/features/grammar/grammar-example"
+import { buildExampleCodeLines, buildExampleTextSegments, isExampleTextInCode } from "@/features/grammar/grammar-example"
 
 const SEGMENTS = [
   { highlight: false, text: "Cached tokens " },
@@ -32,5 +32,55 @@ describe("buildExampleCodeLines", () => {
         { segments: null, text: "logout()" },
       ])
     })
+  })
+})
+
+describe("buildExampleTextSegments", () => {
+  describe("正常系", () => {
+    it("バッククォートの対が学ぶ部分の印をまたいでも、印の中をコードにしてバッククォートを捨てる", () => {
+      const segments = [
+        { highlight: false, text: "The `" },
+        { highlight: true, text: "legacy" },
+        { highlight: false, text: "` option is deprecated." },
+      ]
+
+      expect(buildExampleTextSegments(segments)).toEqual([
+        { highlight: false, parts: [{ isCode: false, text: "The " }] },
+        { highlight: true, parts: [{ isCode: true, text: "legacy" }] },
+        { highlight: false, parts: [{ isCode: false, text: " option is deprecated." }] },
+      ])
+    })
+
+    it("印の外のコードと、印の中の一部のコード", () => {
+      const segments = [
+        { highlight: false, text: "The `legacy` option " },
+        { highlight: true, text: "is `deprecated`" },
+        { highlight: false, text: "." },
+      ]
+
+      expect(buildExampleTextSegments(segments)).toEqual([
+        { highlight: false, parts: [{ isCode: false, text: "The " }, { isCode: true, text: "legacy" }, { isCode: false, text: " option " }] },
+        { highlight: true, parts: [{ isCode: false, text: "is " }, { isCode: true, text: "deprecated" }] },
+        { highlight: false, parts: [{ isCode: false, text: "." }] },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("対にならないバッククォートは地の文のまま残す", () => {
+      const segments = [{ highlight: false, text: "Use ` here " }, { highlight: true, text: "is allowed" }]
+
+      expect(buildExampleTextSegments(segments)).toEqual([
+        { highlight: false, parts: [{ isCode: false, text: "Use ` here " }] },
+        { highlight: true, parts: [{ isCode: false, text: "is allowed" }] },
+      ])
+    })
+  })
+})
+
+describe("isExampleTextInCode", () => {
+  it("英文の入った行が 1 つでもあれば true、無ければ false（コードの後に英文を別に出す）", () => {
+    expect(isExampleTextInCode(buildExampleCodeLines({ code: "// Cached tokens are cleared when the user signs out.", en_segments: SEGMENTS }))).toBe(true)
+    expect(isExampleTextInCode(buildExampleCodeLines({ code: "clearCache()", en_segments: SEGMENTS }))).toBe(false)
   })
 })

@@ -11,8 +11,6 @@ export type GrammarPageLink = {
   label: string
 }
 
-export const buildGrammarChapterHref = (chapterKey: string): string => `/grammar/${chapterKey}`
-
 /**
  * 節のキーの最初の `.` を `/` にする（章のキーにも節の名前にも `.` は無い）
  */
@@ -32,6 +30,12 @@ export const findGrammarSectionPosition = (catalog: GetGrammarCatalogResponse, s
   }
   return null
 }
+
+/**
+ * 章のトップのページはまだ無いので、章の最初の節を章の入り口にする。節の無い章は入り口が無いので null
+ */
+export const buildGrammarChapterEntryHref = (chapter: GrammarChapter): string | null =>
+  chapter.sections[0] ? buildGrammarSectionHref(chapter.sections[0].key) : null
 
 export const formatGrammarSectionNumber = (chapterNumber: number, sectionNumber: number): string =>
   `${chapterNumber}-${sectionNumber}`
