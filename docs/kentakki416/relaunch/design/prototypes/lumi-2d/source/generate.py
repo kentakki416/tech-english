@@ -301,6 +301,23 @@ def pose_defs():
             head_rot=f"rotate({6 * sign} 120 150) translate(0 -3)", head=head_shape(n),
             eyes=[shift_eye(IDLE_EYES[0], dx, -6), shift_eye(IDLE_EYES[1], dx, -6)],
             mouth=f'<ellipse cx="{120 + 2 * sign}" cy="131" rx="5.5" ry="6.5" fill="#2a1f55"/><ellipse cx="{120 + 2 * sign}" cy="134" rx="3.2" ry="2" fill="#ff8fa8"/>')
+    poses["encourage"] = dict(
+        name="励ます", pal="normal", halo='<circle cx="168" cy="180" r="62" fill="url(#X-halo)"/>',
+        feet=feet(n), wings=wings(*IDLE_WINGS), lantern=dict(), body=body(n), arms=arm("l", 82, 174, 9, 14, 28),
+        antennae=[antenna("l", *IDLE_ANTENNAE[0]), antenna("r", *IDLE_ANTENNAE[1])],
+        head=head_shape(n), eyes=IDLE_EYES,
+        brows=f'<g fill="none" stroke="{INK}" stroke-width="3.6" stroke-linecap="round"><path d="M86 85 Q97 82 108 88"/><path d="M132 88 Q143 82 154 85"/></g>',
+        mouth=f'<path d="M110 128 Q120 137 130 128" fill="none" stroke="{INK}" stroke-width="3.8" stroke-linecap="round"/>',
+        front=('<g class="lumi-arm-r"><ellipse cx="171" cy="153" rx="8.5" ry="17" fill="url(#X-body)" transform="rotate(42 171 153)"/>'
+               '<circle cx="189" cy="131" r="11" fill="url(#X-body)"/><path d="M182 126 Q189 122 196 126" fill="none" stroke="#3d3a94" stroke-width="2.2" stroke-opacity="0.65" stroke-linecap="round"/></g>'),
+        fx='<g class="lumi-fx-lines" fill="none" stroke="#e3f887" stroke-width="3" stroke-linecap="round"><path d="M204 116 l7 -6"/><path d="M208 131 l9 0"/><path d="M204 146 l7 5"/></g>')
+    poses["fly"] = dict(
+        name="飛ぶ", pal="normal", halo='<circle cx="168" cy="180" r="62" fill="url(#X-halo)"/>',
+        feet=feet(n, (106, 201, 11.5, 7, -24), (132, 202, 11.5, 7, 24), shine=False),
+        wings=wings((78, 126, 22, 36, -42, "M86 112 Q76 128 66 140"), (160, 122, 22, 36, 40, "M152 108 Q162 124 172 136")),
+        lantern=dict(), body=body(n), arms=arm("l", 78, 160, 9, 14, 64) + arm("r", 158, 158, 9, 14, -62),
+        antennae=[antenna("l", *IDLE_ANTENNAE[0]), antenna("r", *IDLE_ANTENNAE[1])],
+        head=head_shape(n), eyes=IDLE_EYES, mouth=OPEN_SMILE)
     return poses
 
 
