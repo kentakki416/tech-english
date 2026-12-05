@@ -26,7 +26,7 @@ export function LumiPoseGallery() {
         <div>
           <h2 className="text-base font-semibold text-fg" id="lumi-pose-gallery-heading">ルミのポーズ</h2>
           <p className="mt-1 text-sm text-fg-muted">
-            左が動く版、右が静止画です。静止画は「動きを減らす」設定のときに出る絵で、その設定では左も静止画に替わります。
+            ポーズごとに動く版と静止画を並べています。静止画は「動きを減らす」設定のときに出る絵で、その設定では動く版も静止画に替わります。
           </p>
         </div>
         <SegmentedControl label="ルミの大きさ" options={SIZE_OPTIONS} value={sizeOption} onChange={setSizeOption} />
