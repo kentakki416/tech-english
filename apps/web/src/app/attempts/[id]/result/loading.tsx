@@ -1,3 +1,4 @@
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 export default function ResultLoading() {
@@ -25,14 +26,20 @@ export default function ResultLoading() {
         <div className="bg-surface lg:border-l lg:border-line">
           <div className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
             {/**
-              * 完了の区画のルミの丸・見出し（26px、行の高さ 1.25）・一言（14px）と同じ高さを取る。連続日数の行は出ない日もあるので取らない
+              * 完了の区画のルミの丸・見出し（26px、行の高さ 1.25）・一言（14px）と同じ高さを取る。連続日数の行は出ない日もあるので取らない。
+              * 待ちのルミは、読み込み後にルミが出るこの場所に出す
               */}
-            <Skeleton className="mx-auto size-28 sm:size-32" radius="full" />
-            <div className="mt-3 flex h-[32.5px] items-center justify-center">
-              <Skeleton className="h-6 w-40" />
-            </div>
-            <div className="mt-1 flex h-5 items-center justify-center">
-              <Skeleton className="h-3.5 w-64 max-w-full" />
+            <div className="relative">
+              <div className="loading-wait-yield">
+                <Skeleton className="mx-auto size-28 sm:size-32" radius="full" />
+                <div className="mt-3 flex h-[32.5px] items-center justify-center">
+                  <Skeleton className="h-6 w-40" />
+                </div>
+                <div className="mt-1 flex h-5 items-center justify-center">
+                  <Skeleton className="h-3.5 w-64 max-w-full" />
+                </div>
+              </div>
+              <LoadingWait label="結果を読み込んでいます" placement="spot" variant="lumi" />
             </div>
             <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
               {[0, 1, 2].map(card => <Skeleton key={card} className="h-[93px]" radius="card" />)}
