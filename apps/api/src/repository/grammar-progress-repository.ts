@@ -40,10 +40,10 @@ export type GrammarTestSubmission = {
   answerItems: GrammarTestAnswerItem[]
   clientActivityId: string
   correctCount: number
-  createdAt: Date
   exerciseCount: number
   sectionKey: string
   studyDate: string
+  createdAt: Date
 }
 
 /**

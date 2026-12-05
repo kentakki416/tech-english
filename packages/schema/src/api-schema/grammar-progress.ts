@@ -182,7 +182,8 @@ export const getGrammarTestProgressPathParamSchema = z.object({ chapter_key: gra
 
 /**
  * 章末テストの自分の状態のレスポンススキーマ。採点が無ければ best_correct_count は null で、exercise_count は今の問題の数。
- * is_passed は最高点の合格。last_submission の results は今の中身にある設問だけを中身の順に
+ * is_passed は最高点の合格。last_submission の exercise_count・is_passed はその採点の時点の問題の数と合格で、
+ * results は今の中身にある設問だけを中身の順に
  */
 export const getGrammarTestProgressResponseSchema = z.object({
   best_correct_count: z.number().int().nullable(),
@@ -192,6 +193,8 @@ export const getGrammarTestProgressResponseSchema = z.object({
   last_submission: z
     .object({
       correct_count: z.number().int(),
+      exercise_count: z.number().int(),
+      is_passed: z.boolean(),
       results: z.array(grammarTestResultItemSchema),
       submitted_at: z.string(),
     })

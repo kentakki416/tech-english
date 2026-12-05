@@ -7,7 +7,7 @@ import {
   convertActivityToTestSubmission,
   findBestGrammarTestSubmission,
   type GrammarTestResultItem,
-  validateGrammarTestAnswers,
+  gradeGrammarTestAnswers,
 } from "../lib/grammar-test"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
@@ -29,12 +29,12 @@ export type GrammarTestSubmissionView = {
   items: GrammarTestResultItem[]
 }
 
-export type GrammarTestProgressView = {
+export type GrammarTestDetailView = {
   bestCorrectCount: number | null
   chapterKey: string
   exerciseCount: number
   isPassed: boolean
-  lastSubmission: { correctCount: number; items: GrammarTestResultItem[]; submittedAt: Date } | null
+  lastSubmission: { correctCount: number; exerciseCount: number; isPassed: boolean; items: GrammarTestResultItem[]; submittedAt: Date } | null
   submissionCount: number
 }
 
@@ -109,16 +109,16 @@ export const submitGrammarTest = async (
       return ok(buildSubmissionView(test, submissions, convertActivityToTestSubmission(existing)))
     }
 
-    const checked = validateGrammarTestAnswers(test, input.answers)
-    if (checked.details.length > 0) return err(badRequestError("Invalid grammar test answers", checked.details))
+    const graded = gradeGrammarTestAnswers(test, input.answers)
+    if (graded.details.length > 0) return err(badRequestError("Invalid grammar test answers", graded.details))
 
     const inserted = convertActivityToTestSubmission(
       await repo.grammarProgressRepository.insertActivity(
         {
           activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
-          answer: { items: checked.items },
+          answer: { items: graded.items },
           clientActivityId: input.clientActivityId,
-          correctCount: checked.items.filter((item) => item.isCorrect).length,
+          correctCount: graded.items.filter((item) => item.isCorrect).length,
           exerciseCount: test.exercises.length,
           exerciseKey: null,
           isCorrect: null,
@@ -156,7 +156,7 @@ export const getGrammarTestProgress = async (
   userId: number,
   chapterKey: string,
   repo: GrammarTestReadRepo,
-): Promise<Result<GrammarTestProgressView>> => {
+): Promise<Result<GrammarTestDetailView>> => {
   const test = await repo.grammarContentRepository.findTest(chapterKey)
   if (!test) return err(notFoundError("Grammar test not found"))
 
@@ -173,6 +173,8 @@ export const getGrammarTestProgress = async (
     isPassed: isGrammarTestPassed({ correctCount: best.correctCount, exerciseCount: best.exerciseCount }),
     lastSubmission: {
       correctCount: last.correctCount,
+      exerciseCount: last.exerciseCount,
+      isPassed: isGrammarTestPassed({ correctCount: last.correctCount, exerciseCount: last.exerciseCount }),
       items: attachGrammarTestExercises(test, last.answerItems),
       submittedAt: last.createdAt,
     },

@@ -40,10 +40,10 @@ export const buildTestSubmission = (id: number, correctCount: number, overrides:
   answerItems: buildTestItems(correctCount),
   clientActivityId: crypto.randomUUID(),
   correctCount,
-  createdAt: new Date(`2026-10-0${id}T00:00:00.000Z`),
   exerciseCount: 3,
   sectionKey: ALPHA_TEST.key,
   studyDate: `2026-10-0${id}`,
+  createdAt: new Date(`2026-10-0${id}T00:00:00.000Z`),
   ...overrides,
 })
 

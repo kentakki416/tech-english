@@ -905,7 +905,7 @@ describe("LearningRecordRepository の文法の活動", () => {
     describe("正常系", () => {
       it("同じ章の採点の順で、初めてか・それより前の最高点・時刻と日を返す（初めて・上回る・下回る）", async () => {
         const user = await insertAttemptUser()
-        const first = await insertGrammarActivity(user.id, { correctCount: 5, createdAt: at("2026-10-07T03:00:00.000Z"), exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+        const first = await insertGrammarActivity(user.id, { correctCount: 5, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07", createdAt: at("2026-10-07T03:00:00.000Z") })
         await insertGrammarActivity(user.id, { correctCount: 9, exerciseCount: 10, kind: "test", sectionKey: "beta.test", studyDate: "2026-10-07" })
         const second = await insertGrammarActivity(user.id, { correctCount: 7, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-08" })
         const third = await insertGrammarActivity(user.id, { correctCount: 6, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-09" })
@@ -913,10 +913,10 @@ describe("LearningRecordRepository の文法の活動", () => {
         expect(await learningRecordRepository.findGrammarTestSubmissionFacts(user.id, first.clientActivityId)).toEqual({
           activityId: first.id,
           correctCount: 5,
-          createdAt: at("2026-10-07T03:00:00.000Z"),
           isFirstSubmission: true,
           previousBestCorrectCount: null,
           studyDate: "2026-10-07",
+          createdAt: at("2026-10-07T03:00:00.000Z"),
         })
         expect(await learningRecordRepository.findGrammarTestSubmissionFacts(user.id, second.clientActivityId))
           .toMatchObject({ correctCount: 7, isFirstSubmission: false, previousBestCorrectCount: 5 })

@@ -401,10 +401,10 @@ describe("GrammarProgressRepository", () => {
           ],
           clientActivityId: first.clientActivityId,
           correctCount: 1,
-          createdAt: at("2026-10-07T03:00:01.000Z"),
           exerciseCount: 2,
           sectionKey: "alpha.test",
           studyDate: "2026-10-07",
+          createdAt: at("2026-10-07T03:00:01.000Z"),
         })
       })
     })

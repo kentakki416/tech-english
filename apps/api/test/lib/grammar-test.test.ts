@@ -5,7 +5,7 @@ import {
   attachGrammarTestExercises,
   convertActivityToTestSubmission,
   findBestGrammarTestSubmission,
-  validateGrammarTestAnswers,
+  gradeGrammarTestAnswers,
 } from "../../src/lib/grammar-test"
 import type { GrammarActivity, GrammarTestSubmission } from "../../src/repository"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
@@ -26,16 +26,16 @@ const buildSubmission = (id: number, correctCount: number): GrammarTestSubmissio
   answerItems: [],
   clientActivityId: crypto.randomUUID(),
   correctCount,
-  createdAt: new Date("2026-12-07T00:00:00.000Z"),
   exerciseCount: 3,
   sectionKey: "alpha.test",
   studyDate: "2026-12-07",
+  createdAt: new Date("2026-12-07T00:00:00.000Z"),
 })
 
-describe("validateGrammarTestAnswers", () => {
+describe("gradeGrammarTestAnswers", () => {
   describe("正常系", () => {
     it("全問に正しい形で答えると details が空で、items は答えの順によらず中身の設問の順に採点した正誤を持つ", () => {
-      expect(validateGrammarTestAnswers(TEST, [FILL, CHOICE, REORDER])).toEqual({
+      expect(gradeGrammarTestAnswers(TEST, [FILL, CHOICE, REORDER])).toEqual({
         details: [],
         items: [
           { ...CHOICE, isCorrect: false },
@@ -66,7 +66,7 @@ describe("validateGrammarTestAnswers", () => {
         ],
       ],
     ])("%s", (_label, answers, expected) => {
-      const { details } = validateGrammarTestAnswers(TEST, answers)
+      const { details } = gradeGrammarTestAnswers(TEST, answers)
 
       expect(details.map(({ code, path }) => ({ code, path }))).toEqual(expected)
     })
@@ -127,10 +127,10 @@ describe("convertActivityToTestSubmission", () => {
         answerItems: [{ ...CHOICE, isCorrect: false }],
         clientActivityId: "0d6e0f3a-6c1c-4d5e-9f0e-7a3a9a1b2c3d",
         correctCount: 0,
-        createdAt: new Date("2026-12-07T00:00:00.000Z"),
         exerciseCount: 3,
         sectionKey: "alpha.test",
         studyDate: "2026-12-07",
+        createdAt: new Date("2026-12-07T00:00:00.000Z"),
       })
     })
   })

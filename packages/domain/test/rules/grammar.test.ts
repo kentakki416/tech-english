@@ -310,9 +310,9 @@ describe("isGrammarTestPassed", () => {
 const buildTestRecord = (id: number, correctCount: number, overrides: { createdAt?: Date; sectionKey?: string; studyDate?: string } = {}) => ({
   id,
   correctCount,
-  createdAt: overrides.createdAt ?? new Date(`2026-12-0${id}T00:00:00.000Z`),
   sectionKey: overrides.sectionKey ?? "passive-voice.test",
   studyDate: overrides.studyDate ?? "2026-12-07",
+  createdAt: overrides.createdAt ?? new Date(`2026-12-0${id}T00:00:00.000Z`),
 })
 
 describe("summarizeGrammarTestSubmissions", () => {

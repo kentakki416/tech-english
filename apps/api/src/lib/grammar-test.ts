@@ -20,7 +20,7 @@ export type GrammarTestResultItem = {
 /**
  * 誤りは最初の 1 つで止めずに全部 details に入れる。items は採点した答えを中身の設問の順に並べたもの
  */
-export const validateGrammarTestAnswers = (
+export const gradeGrammarTestAnswers = (
   test: GrammarCatalogTest,
   answers: readonly { answer: GrammarAnswer; exerciseKey: string }[],
 ): { details: ApiErrorDetail[]; items: GrammarTestAnswerItem[] } => {
@@ -91,9 +91,9 @@ export const convertActivityToTestSubmission = (activity: GrammarActivity): Gram
     answerItems: activity.answer.items,
     clientActivityId: activity.clientActivityId,
     correctCount: activity.correctCount,
-    createdAt: activity.createdAt,
     exerciseCount: activity.exerciseCount,
     sectionKey: activity.sectionKey,
     studyDate: activity.studyDate,
+    createdAt: activity.createdAt,
   }
 }

@@ -55,6 +55,8 @@ describe("GET /api/grammar-progress/tests/:chapter_key", () => {
         is_passed: true,
         last_submission: {
           correct_count: 1,
+          exercise_count: 3,
+          is_passed: false,
           results: EXERCISE_KEYS.map((key, index) => ({
             answer: { choice_index: index < 1 ? 0 : 1, type: "choice" },
             exercise_key: key,

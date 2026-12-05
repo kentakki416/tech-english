@@ -66,9 +66,9 @@ export type GrammarTestAnswerItem = {
 export type GrammarTestSubmissionRecord = {
   id: number
   correctCount: number
-  createdAt: Date
   sectionKey: string
   studyDate: string
+  createdAt: Date
 }
 
 /**

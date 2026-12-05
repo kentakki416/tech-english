@@ -12,7 +12,7 @@ import type { GrammarCatalogExercise } from "@repo/grammar-content"
 
 import type { GrammarTestResultItem } from "../../lib/grammar-test"
 import type { GrammarProgressView, GrammarSectionProgressView } from "../../service/grammar-progress-service"
-import type { GrammarTestProgressView } from "../../service/grammar-test-service"
+import type { GrammarTestDetailView } from "../../service/grammar-test-service"
 
 export const convertGrammarAnswerToResponse = (answer: GrammarAnswer): GrammarAnswerResponse => {
   switch (answer.type) {
@@ -88,7 +88,7 @@ export const convertGrammarTestResultItemToResponse = (item: GrammarTestResultIt
   result: convertGrammarAnswerResultToResponse(item.exercise, item.isCorrect),
 })
 
-export const convertGrammarTestProgressToResponse = (view: GrammarTestProgressView): GetGrammarTestProgressResponse => ({
+export const convertGrammarTestDetailToResponse = (view: GrammarTestDetailView): GetGrammarTestProgressResponse => ({
   best_correct_count: view.bestCorrectCount,
   chapter_key: view.chapterKey,
   exercise_count: view.exerciseCount,
@@ -97,6 +97,8 @@ export const convertGrammarTestProgressToResponse = (view: GrammarTestProgressVi
     ? null
     : {
       correct_count: view.lastSubmission.correctCount,
+      exercise_count: view.lastSubmission.exerciseCount,
+      is_passed: view.lastSubmission.isPassed,
       results: view.lastSubmission.items.map(convertGrammarTestResultItemToResponse),
       submitted_at: view.lastSubmission.submittedAt.toISOString(),
     },

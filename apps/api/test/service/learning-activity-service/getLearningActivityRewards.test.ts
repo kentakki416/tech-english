@@ -21,8 +21,8 @@ const GRAMMAR_TEST_SUBMISSION = { clientActivityId: "7c2d3e4f-2b3c-4d5e-9f0a-1b2
 
 const buildGrammarTestFacts = (overrides: { correctCount: number; isFirstSubmission: boolean; previousBestCorrectCount: number | null }) => ({
   activityId: 41,
-  createdAt: SUBMITTED_AT,
   studyDate: TODAY,
+  createdAt: SUBMITTED_AT,
   ...overrides,
 })
 

@@ -98,10 +98,10 @@ export type GrammarActivityFacts = {
 export type GrammarTestSubmissionFacts = {
   activityId: number
   correctCount: number
-  createdAt: Date
   isFirstSubmission: boolean
   previousBestCorrectCount: number | null
   studyDate: string
+  createdAt: Date
 }
 
 /**

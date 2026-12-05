@@ -16,9 +16,9 @@ describe("getGrammarTestProgress", () => {
       })
     })
 
-    it("採点が 3 回あれば、最高点とその合格・最後の採点の答えと結果・回数を返す", async () => {
+    it("採点が 3 回あれば、最高点とその合格・最後の採点の問題の数と合格・答えと結果・回数を返す", async () => {
       const repo = createGrammarTestRepo()
-      const last = buildTestSubmission(3, 1)
+      const last = buildTestSubmission(3, 1, { exerciseCount: 4 })
       repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 2), buildTestSubmission(2, 3), last])
 
       const result = await getGrammarTestProgress(USER.id, "alpha", repo)
@@ -32,6 +32,8 @@ describe("getGrammarTestProgress", () => {
           isPassed: true,
           lastSubmission: {
             correctCount: 1,
+            exerciseCount: 4,
+            isPassed: false,
             items: ALPHA_TEST.exercises.map((exercise, index) => ({ answer: { choiceIndex: index < 1 ? 0 : 1, type: "choice" }, exercise, isCorrect: index < 1 })),
             submittedAt: last.createdAt,
           },

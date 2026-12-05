@@ -8,7 +8,7 @@ import { AuthRequest } from "../../middleware/auth"
 import { GrammarContentRepository, GrammarProgressRepository } from "../../repository"
 import * as service from "../../service"
 
-import { convertGrammarTestProgressToResponse } from "./mapper"
+import { convertGrammarTestDetailToResponse } from "./mapper"
 
 export class GrammarTestGetController {
   constructor(
@@ -27,7 +27,7 @@ export class GrammarTestGetController {
       return sendError(req, res, result.error)
     }
 
-    const response = parseResponse(getGrammarTestProgressResponseSchema, convertGrammarTestProgressToResponse(result.value))
+    const response = parseResponse(getGrammarTestProgressResponseSchema, convertGrammarTestDetailToResponse(result.value))
     return res.status(200).json(response)
   }
 }

@@ -238,10 +238,10 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     return {
       activityId: summary.id,
       correctCount: summary.correctCount,
-      createdAt: record.createdAt,
       isFirstSubmission: summary.isFirstSubmission,
       previousBestCorrectCount: summary.previousBestCorrectCount,
       studyDate: summary.studyDate,
+      createdAt: record.createdAt,
     }
   }
 
@@ -538,9 +538,9 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       .select({
         id: grammarActivities.id,
         correctCount: grammarActivities.correctCount,
-        createdAt: grammarActivities.createdAt,
         sectionKey: grammarActivities.sectionKey,
         studyDate: grammarActivities.studyDate,
+        createdAt: grammarActivities.createdAt,
       })
       .from(grammarActivities)
       .where(
