@@ -44,9 +44,10 @@ const KEYFRAMES_PATTERN = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}
 
 /**
  * CSS の transform（keyframes の中を含む）は要素の transform 属性を上書きし、静止の形が崩れるので、
- * transform を動かす規則が当たる class を CSS から集める。規則の最後の単純セレクタの class を取る
+ * transform を当てる規則（transform の宣言か、transform を含む keyframes の animation）の class を CSS から集める。
+ * 規則の最後の単純セレクタの class を取る
  */
-const listTransformAnimatedClasses = (motionCss: string): string[] => {
+const listCssTransformedClasses = (motionCss: string): string[] => {
   const cssWithoutComments = motionCss.replace(/\/\*[\s\S]*?\*\//g, "")
   const transformKeyframes = new Set(
     [...cssWithoutComments.matchAll(KEYFRAMES_PATTERN)]
@@ -56,19 +57,19 @@ const listTransformAnimatedClasses = (motionCss: string): string[] => {
   const classes = [...cssWithoutComments.replace(KEYFRAMES_PATTERN, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter(([, , body]) =>
       /(^|;)\s*transform\s*:/.test(body)
-      || [...body.matchAll(/animation(?:-name)?\s*:\s*([\w-]+)/g)].some(match => transformKeyframes.has(match[1])))
+      || [...body.matchAll(/animation(?:-name)?\s*:\s*([^;]+)/g)].some(match => match[1].split(/[\s,]+/).some(token => transformKeyframes.has(token))))
     .flatMap(([, selectors]) => selectors.split(",").map(selector => selector.trim().split(/\s+/).at(-1) ?? ""))
     .flatMap(compound => [...compound.matchAll(/\.([a-zA-Z][\w-]*)/g)].map(match => match[1]))
   return [...new Set(classes)].sort()
 }
 
-const listTransformedClasses = (svg: string): string[] =>
+const listClassesWithTransformAttribute = (svg: string): string[] =>
   [...svg.matchAll(/<[a-zA-Z][^>]*>/g)]
     .map(match => match[0])
     .filter(tag => /\stransform="/.test(tag))
     .flatMap(tag => tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [])
 
-const transformAnimatedClasses = listTransformAnimatedClasses(css)
+const cssTransformedClasses = listCssTransformedClasses(css)
 
 const listIds = (svg: string): string[] => [...svg.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])
 
@@ -101,8 +102,8 @@ describe("public/characters/lumi のルミの SVG", () => {
       expect(existsSync(join(PUBLIC_DIR, buildLumiMotionSrc(pose)))).toBe(true)
     })
 
-    it("CSS から集めた transform を動かす class に、呼吸・首・触角・羽・腕・黒目・まぶた・小物が入る", () => {
-      expect(transformAnimatedClasses).toEqual(expect.arrayContaining([
+    it("CSS から集めた transform を当てる class に、呼吸・首・触角・羽・腕・黒目・まぶた・小物が入る", () => {
+      expect(cssTransformedClasses).toEqual(expect.arrayContaining([
         "lumi-antenna-l",
         "lumi-antenna-r",
         "lumi-arm-l",
@@ -146,8 +147,8 @@ describe("public/characters/lumi のルミの SVG", () => {
       expect(listIds(still)).toContain(`lumi-${pose}-blur3`)
     })
 
-    it("CSS が transform を動かす要素に transform 属性が無い（動く版）", () => {
-      expect(listTransformedClasses(motion).filter(part => transformAnimatedClasses.includes(part))).toEqual([])
+    it("CSS が transform を当てる要素に transform 属性が無い（動く版）", () => {
+      expect(listClassesWithTransformAttribute(motion).filter(part => cssTransformedClasses.includes(part))).toEqual([])
     })
 
     it.each([["静止画", still], ["動く版", motion]])("%s の id はすべて lumi-{ポーズ}- で始まり、参照は同じファイルの id を指す", (_, svg) => {
