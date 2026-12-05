@@ -2,6 +2,7 @@ import Link from "next/link"
 
 import { StreakIndicator } from "@/components/features/navigation/StreakIndicator"
 import { ButtonLink } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import type { HomePrimaryAction, WeeklyGoalSummary } from "@/features/home/home-state"
@@ -16,7 +17,7 @@ const ROW_CLASS = defineClassNames("flex min-h-14 flex-wrap items-center justify
  * 主要ボタンは 1 つにするので、補足の行き先は主要ボタンの色を使わず文字のリンクにする。押せる範囲は 44px の高さにし、
  * 左右の余白の分だけ外へ出して、文字の右端をほかの行の値とそろえる
  */
-const ROW_LINK_CLASS = defineClassNames("-mr-2 inline-flex min-h-11 shrink-0 items-center rounded-md px-2 font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")
+const ROW_LINK_CLASS = defineClassNames(`-mr-2 inline-flex min-h-11 shrink-0 items-center rounded-md px-2 font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg ${FOCUS_RING_CLASS}`)
 
 type TodayPanelProps = {
   className?: string
