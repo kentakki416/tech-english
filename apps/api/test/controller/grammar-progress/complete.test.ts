@@ -1,11 +1,11 @@
 import request from "supertest"
 
-import { and, eq, grammarActivities, grammarSectionProgress } from "@repo/db"
+import { and, asc, eq, grammarActivities, grammarSectionProgress, learningPathCompletions } from "@repo/db"
 
 import { createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
-import { CORRECT_ANSWERS, createGrammarProgressTestApp } from "./app"
+import { completeSectionWithCorrectAnswers, CORRECT_ANSWERS, createGrammarProgressTestApp } from "./app"
 
 const app = createGrammarProgressTestApp()
 
@@ -28,6 +28,15 @@ const complete = async (token: string, clientActivityId = crypto.randomUUID()) =
 const countActivities = async (userId: number, kind: "answer" | "complete") =>
   testDb.$count(grammarActivities, and(eq(grammarActivities.userId, userId), eq(grammarActivities.kind, kind)))
 
+const selectPathRows = async (userId: number) =>
+  testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, userId)).orderBy(asc(learningPathCompletions.id))
+
+const getPath = async (token: string) => request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
+
+const ALPHA_ONE_TILE = { is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章" }
+
+const ALPHA_TWO_TILE = { is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章" }
+
 beforeEach(async () => {
   await cleanupTestData()
 })
@@ -40,7 +49,7 @@ afterAll(async () => {
 
 describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
   describe("正常系", () => {
-    it("全問に答えた節を完了すると、初めての完了と節の完了 + 1 回目の正解の XP・連続日数を返し、節を完了にする", async () => {
+    it("現在地の節の全問に答えて完了すると、初めての完了と XP・連続日数・埋めたマスを返し、節を完了にして、そのマスを活動で埋める", async () => {
       const { token, user } = await createTestUser()
       await answerAll(token)
 
@@ -50,7 +59,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
       expect(res.body).toEqual({
         is_first_completion: true,
         rewards: {
-          path: { completed_tiles: [] },
+          path: { completed_tiles: [ALPHA_ONE_TILE] },
           streak: { current: 1, is_first_of_day: true },
           xp: {
             breakdown: [
@@ -64,9 +73,34 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
       expect(await testDb.select().from(grammarSectionProgress).where(eq(grammarSectionProgress.userId, user.id))).toMatchObject([
         { completedAt: expect.any(Date), correctCount: 3, exerciseCount: 3, sectionKey: "alpha.one" },
       ])
+      const [activity] = await testDb
+        .select()
+        .from(grammarActivities)
+        .where(and(eq(grammarActivities.userId, user.id), eq(grammarActivities.kind, "complete")))
+      expect(await selectPathRows(user.id)).toMatchObject([
+        { celebratedAt: null, completedAt: activity.createdAt, grammarActivityId: activity.id, tileKey: "alpha.one", tileKind: "grammar_section" },
+      ])
+      expect((await getPath(token)).body).toMatchObject({ current_tile_key: "alpha.two", pending_celebration_tile_keys: ["alpha.one"] })
     })
 
-    it("同じ client_activity_id で 2 回送っても完了の行は 1 つで、completed_at が変わらず、XP は 1 回分", async () => {
+    it("棚で先に alpha.two を完了していた人が現在地の alpha.one を完了すると、2 マスを同じ時刻に埋めて順に返す", async () => {
+      const { token, user } = await createTestUser()
+      const ahead = await completeSectionWithCorrectAnswers(app, token, "alpha.two")
+
+      const res = await completeSectionWithCorrectAnswers(app, token, "alpha.one")
+
+      expect(ahead.body.rewards.path).toEqual({ completed_tiles: [] })
+      expect(res.body.rewards.path).toEqual({ completed_tiles: [ALPHA_ONE_TILE, ALPHA_TWO_TILE] })
+      const rows = await selectPathRows(user.id)
+      expect(rows).toMatchObject([
+        { grammarActivityId: expect.any(Number), tileKey: "alpha.one" },
+        { grammarActivityId: null, tileKey: "alpha.two" },
+      ])
+      expect(rows[1].completedAt).toEqual(rows[0].completedAt)
+      expect((await getPath(token)).body).toMatchObject({ current_tile_key: "alpha.test", pending_celebration_tile_keys: ["alpha.one", "alpha.two"] })
+    })
+
+    it("同じ client_activity_id で 2 回送っても完了の行とマスの行は 1 つで、completed_at が変わらず、XP・埋めたマス・演出待ちは 1 回分（E4）", async () => {
       const { token, user } = await createTestUser()
       await answerAll(token)
       const clientActivityId = crypto.randomUUID()
@@ -79,12 +113,15 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
 
       expect(second.status).toBe(200)
       expect(second.body).toEqual(first.body)
+      expect(second.body.rewards.path).toEqual({ completed_tiles: [ALPHA_ONE_TILE] })
       expect(await countActivities(user.id, "complete")).toBe(1)
       expect(after.completedAt).toEqual(before.completedAt)
       expect(stats.body.xp).toEqual({ this_week: 11, total: 11 })
+      expect(await selectPathRows(user.id)).toHaveLength(1)
+      expect((await getPath(token)).body.pending_celebration_tile_keys).toEqual(["alpha.one"])
     })
 
-    it("完了済みの節をもう一度完了すると、初めてではなく XP 0 で、完了の活動（学習時間）だけ増える", async () => {
+    it("完了済みの節をもう一度完了すると、初めてではなく XP 0 で、完了の活動（学習時間）だけ増える（マスはもう埋まっているので増えない）", async () => {
       const { token, user } = await createTestUser()
       await answerAll(token)
       await complete(token)
@@ -92,12 +129,36 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
       const res = await complete(token)
 
       expect(res.status).toBe(200)
-      expect(res.body).toMatchObject({ is_first_completion: false, rewards: { streak: { is_first_of_day: false }, xp: { breakdown: [], earned: 0 } } })
+      expect(res.body).toMatchObject({
+        is_first_completion: false,
+        rewards: { path: { completed_tiles: [] }, streak: { is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
+      })
       expect(await countActivities(user.id, "complete")).toBe(2)
+      expect(await selectPathRows(user.id)).toHaveLength(1)
     })
   })
 
   describe("異常系", () => {
+    it("未到達の alpha.two を先に完了してもマスは埋まらない", async () => {
+      const { token, user } = await createTestUser()
+
+      const res = await completeSectionWithCorrectAnswers(app, token, "alpha.two")
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ is_first_completion: true, rewards: { path: { completed_tiles: [] } } })
+      expect(await selectPathRows(user.id)).toHaveLength(0)
+      expect((await getPath(token)).body).toMatchObject({ current_tile_key: "alpha.one", pending_celebration_tile_keys: [] })
+    })
+
+    it("現在地の節の確認問題に答えるだけではマスを埋めない", async () => {
+      const { token, user } = await createTestUser()
+
+      await answerAll(token)
+
+      expect(await selectPathRows(user.id)).toHaveLength(0)
+      expect((await getPath(token)).body.current_tile_key).toBe("alpha.one")
+    })
+
     it("未回答の設問があれば 409 で、完了の活動を記録しない", async () => {
       const { token, user } = await createTestUser()
       await answerAll(token, CORRECT_ANSWERS.slice(0, 2))

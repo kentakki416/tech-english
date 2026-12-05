@@ -1,0 +1,186 @@
+import type { LearningPathCompletion } from "../../../src/repository"
+import { getGrammarPathActivityRewards } from "../../../src/service/learning-activity-service"
+import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
+import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
+
+import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
+
+const SECTION_COMPLETION = { clientActivityId: "5b1f2c4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f", kind: "grammar_section_completion" } as const
+
+const TEST_SUBMISSION = { clientActivityId: "7c2d3e4f-2b3c-4d5e-9f0a-1b2c3d4e5f60", kind: "grammar_test_submission" } as const
+
+const ACTIVITY_AT = new Date("2026-12-04T02:00:00.000Z")
+
+const EARLIER = new Date("2026-12-01T00:00:00.000Z")
+
+const ACTIVITY_ID = 31
+
+const SECTION_XP = [
+  { amount: 5, count: 1, kind: "grammar_section_completed" },
+  { amount: 6, count: 3, kind: "grammar_section_correct_answers" },
+]
+
+const UNIT_XP = { amount: 20, count: 1, kind: "unit_completed" }
+
+const buildTile = (key: string, title: string, isUnitCompleted = false) => ({ isUnitCompleted, key, title, unitTitle: "alpha の章" })
+
+const buildCompletion = (tileKey: string, grammarActivityId: number | null, completedAt: Date, id: number): LearningPathCompletion =>
+  buildPathCompletion({ id, completedAt, grammarActivityId, tileKey, tileKind: tileKey.endsWith(".test") ? "grammar_test" : "grammar_section" })
+
+/**
+ * カタログは fixture の章 alpha（alpha.one → alpha.two → alpha.test）。活動は ACTIVITY_AT に保存した節の完了（ID 31・初めての完了で 3 問正解）
+ */
+const setup = (completions: LearningPathCompletion[] = []) => {
+  const learningRecordRepository = createMockLearningRecordRepository()
+  learningRecordRepository.findGrammarActivityFacts.mockResolvedValue({
+    activityId: ACTIVITY_ID,
+    completedCorrectCount: 3,
+    kind: "complete",
+    sectionKey: "alpha.one",
+    studyDate: TODAY,
+    createdAt: ACTIVITY_AT,
+  })
+  learningRecordRepository.findStudyDates.mockResolvedValue([TODAY])
+  const userRepository = createMockUserRepository()
+  userRepository.findById.mockResolvedValue(USER)
+  const learningPathRepository = createMockLearningPathRepository()
+  learningPathRepository.findCompletions.mockResolvedValue(completions)
+  return { grammarContentRepository: createMockGrammarContentRepository(), learningPathRepository, learningRecordRepository, userRepository }
+}
+
+describe("getGrammarPathActivityRewards", () => {
+  describe("正常系", () => {
+    it("活動で埋めたマスが 1 つなら、そのマスを返し、XP は getLearningActivityRewards のまま。マスを primary から読む", async () => {
+      const repo = setup([buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 1)])
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          path: { completedTiles: [buildTile("alpha.one", "alpha.one の名前")] },
+          streak: { current: 1, isFirstOfDay: true },
+          xp: { breakdown: SECTION_XP, earned: 11 },
+        },
+      })
+      expect(repo.learningPathRepository.findCompletions).toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+      expect(repo.learningRecordRepository.findGrammarActivityFacts).toHaveBeenCalledWith(USER.id, SECTION_COMPLETION.clientActivityId, { fromPrimary: true })
+    })
+
+    it("活動のマスの前に同じ completed_at で続けて埋めたマスがあれば、ユニットとマスの順に両方を返す", async () => {
+      const repo = setup([
+        buildCompletion("alpha.one", null, ACTIVITY_AT, 1),
+        buildCompletion("alpha.two", ACTIVITY_ID, ACTIVITY_AT, 2),
+      ])
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles).toEqual([buildTile("alpha.one", "alpha.one の名前"), buildTile("alpha.two", "alpha.two の名前")])
+    })
+
+    it("活動のマスが無くても、活動の created_at に続けて埋めたマスを返す", async () => {
+      const repo = setup([buildCompletion("alpha.one", null, ACTIVITY_AT, 1)])
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles).toEqual([buildTile("alpha.one", "alpha.one の名前")])
+    })
+
+    it("章末テストのマスでユニットが終わったら、そのマスに isUnitCompleted を付け、XP の内訳の最後に unit_completed を足す", async () => {
+      const repo = setup([
+        buildCompletion("alpha.one", 10, EARLIER, 1),
+        buildCompletion("alpha.two", 11, EARLIER, 2),
+        buildCompletion("alpha.test", 41, ACTIVITY_AT, 3),
+      ])
+      repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue({
+        activityId: 41,
+        completedCorrectCount: null,
+        kind: "test",
+        sectionKey: "alpha.test",
+        studyDate: TODAY,
+        createdAt: ACTIVITY_AT,
+      })
+      repo.learningRecordRepository.findGrammarTestSubmissionFacts.mockResolvedValue({
+        activityId: 41,
+        correctCount: 3,
+        isFirstSubmission: true,
+        previousBestCorrectCount: null,
+        studyDate: TODAY,
+        createdAt: ACTIVITY_AT,
+      })
+
+      const result = await getGrammarPathActivityRewards(USER.id, TEST_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          path: { completedTiles: [buildTile("alpha.test", "章末テスト：alpha", true)] },
+          streak: { current: 1, isFirstOfDay: true },
+          xp: {
+            breakdown: [
+              { amount: 10, count: 1, kind: "grammar_test_completed" },
+              { amount: 6, count: 3, kind: "grammar_test_correct_answers" },
+              UNIT_XP,
+            ],
+            earned: 36,
+          },
+        },
+      })
+    })
+
+    it("1 つの活動でユニットの全部のマスを埋めたら、最後のマスだけ isUnitCompleted で、unit_completed は 1 つ", async () => {
+      const repo = setup([
+        buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 1),
+        buildCompletion("alpha.two", null, ACTIVITY_AT, 2),
+        buildCompletion("alpha.test", null, ACTIVITY_AT, 3),
+      ])
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value).toMatchObject({
+        path: {
+          completedTiles: [
+            buildTile("alpha.one", "alpha.one の名前"),
+            buildTile("alpha.two", "alpha.two の名前"),
+            buildTile("alpha.test", "章末テスト：alpha", true),
+          ],
+        },
+        xp: { breakdown: [...SECTION_XP, UNIT_XP], earned: 31 },
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    it("ほかの活動で埋めたマスと、ほかの時刻に活動なしで埋めたマスは返さない", async () => {
+      const repo = setup([
+        buildCompletion("alpha.one", null, EARLIER, 1),
+        buildCompletion("alpha.two", 99, ACTIVITY_AT, 2),
+      ])
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles).toEqual([])
+    })
+
+    it("今のユニットに無いキーのマスは返さず、ユニットの完了も付けない", async () => {
+      const repo = setup([buildCompletion("removed.section", ACTIVITY_ID, ACTIVITY_AT, 1)])
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value).toMatchObject({ path: { completedTiles: [] }, xp: { breakdown: SECTION_XP, earned: 11 } })
+    })
+
+    it.each([
+      ["ユーザーが削除されていれば UNAUTHORIZED（401）", (repo: ReturnType<typeof setup>) => repo.userRepository.findById.mockResolvedValue(null), 401],
+      ["活動が見つからなければ NOT_FOUND（404）", (repo: ReturnType<typeof setup>) => repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue(null), 404],
+    ])("%s を返し、マスを読まない", async (_label, arrange, statusCode) => {
+      const repo = setup([buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 1)])
+      arrange(repo)
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({ error: { statusCode }, ok: false })
+      expect(repo.learningPathRepository.findCompletions).not.toHaveBeenCalled()
+    })
+  })
+})

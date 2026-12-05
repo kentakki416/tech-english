@@ -1,26 +1,35 @@
+import request from "supertest"
+
 import { GrammarAnswerController } from "../../../src/controller/grammar-progress/answer"
 import { GrammarCompleteController } from "../../../src/controller/grammar-progress/complete"
 import { GrammarProgressListController } from "../../../src/controller/grammar-progress/list"
 import { GrammarSectionProgressController } from "../../../src/controller/grammar-progress/section"
+import { GrammarTestGetController } from "../../../src/controller/grammar-progress/test-get"
+import { GrammarTestSubmitController } from "../../../src/controller/grammar-progress/test-submit"
+import { PathGetController } from "../../../src/controller/path/get"
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { DrizzleGrammarProgressRepository } from "../../../src/repository/drizzle/grammar-progress-repository"
+import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { grammarProgressRouter } from "../../../src/routes/grammar-progress-router"
+import { pathRouter } from "../../../src/routes/path-router"
 import { userRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import { testDb } from "../setup"
 
 /**
- * 本物の authMiddleware の後に、fixture のカタログ（下書きは出さない）で文法の進みの router と、XP を確かめる統計の router を置く
+ * 本物の authMiddleware の後に、fixture のカタログ（下書きは出さない）で文法の進みの router と、XP を確かめる統計の router と、マスを確かめるパスの router を置く。
+ * testExerciseCount は章 alpha の章末テストの問題の数（4 択。正解はどれも 0）
  */
-export const createGrammarProgressTestApp = () => {
-  const grammarContentRepository = new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false })
+export const createGrammarProgressTestApp = ({ testExerciseCount }: { testExerciseCount?: number } = {}) => {
+  const grammarContentRepository = new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture({ testExerciseCount }), includeDrafts: false })
   const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
+  const learningPathRepository = new DrizzleLearningPathRepository(testDb)
   const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
   const transactionRunner = new DrizzleTransactionRunner(testDb)
   const userRepository = new DrizzleUserRepository(testDb)
@@ -30,9 +39,25 @@ export const createGrammarProgressTestApp = () => {
     "/api/grammar-progress",
     grammarProgressRouter({
       answer: new GrammarAnswerController(grammarContentRepository, grammarProgressRepository, transactionRunner, userRepository),
-      complete: new GrammarCompleteController(grammarContentRepository, grammarProgressRepository, learningRecordRepository, transactionRunner, userRepository),
+      complete: new GrammarCompleteController(
+        grammarContentRepository,
+        grammarProgressRepository,
+        learningPathRepository,
+        learningRecordRepository,
+        transactionRunner,
+        userRepository,
+      ),
       list: new GrammarProgressListController(grammarContentRepository, grammarProgressRepository),
       section: new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository),
+      testGet: new GrammarTestGetController(grammarContentRepository, grammarProgressRepository),
+      testSubmit: new GrammarTestSubmitController(
+        grammarContentRepository,
+        grammarProgressRepository,
+        learningPathRepository,
+        learningRecordRepository,
+        transactionRunner,
+        userRepository,
+      ),
     }),
   )
   app.use(
@@ -41,6 +66,7 @@ export const createGrammarProgressTestApp = () => {
       stats: new UserStatsController(grammarContentRepository, learningRecordRepository, new DrizzleUserGoalRepository(testDb), userRepository),
     }),
   )
+  app.use("/api/path", pathRouter({ get: new PathGetController(grammarContentRepository, learningPathRepository) }))
   attachUnhandledExceptionHandler(app)
   return app
 }
@@ -53,3 +79,29 @@ export const CORRECT_ANSWERS = [
   { answer: { tokens: ["This", "setting", "is", "ignored."], type: "reorder" }, exercise_key: "alpha-reorder" },
   { answer: { text: "is called", type: "fill_blank" }, exercise_key: "alpha-fill" },
 ] as const
+
+const ALPHA_TWO_CORRECT_ANSWERS = [
+  { answer: { choice_index: 0, type: "choice" }, exercise_key: "alpha-two-1" },
+  { answer: { choice_index: 0, type: "choice" }, exercise_key: "alpha-two-2" },
+] as const
+
+/**
+ * 節の設問に 1 回目で全部正解してから完了し、完了の返事を返す
+ */
+export const completeSectionWithCorrectAnswers = async (
+  app: ReturnType<typeof createGrammarProgressTestApp>,
+  token: string,
+  sectionKey: "alpha.one" | "alpha.two",
+): Promise<request.Response> => {
+  for (const answer of sectionKey === "alpha.one" ? CORRECT_ANSWERS : ALPHA_TWO_CORRECT_ANSWERS) {
+    const res = await request(app)
+      .post(`/api/grammar-progress/sections/${sectionKey}/answers`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ ...answer, active_seconds: 30, client_activity_id: crypto.randomUUID() })
+    expect(res.status).toBe(200)
+  }
+  return request(app)
+    .post(`/api/grammar-progress/sections/${sectionKey}/complete`)
+    .set("Authorization", `Bearer ${token}`)
+    .send({ active_seconds: 20, client_activity_id: crypto.randomUUID() })
+}

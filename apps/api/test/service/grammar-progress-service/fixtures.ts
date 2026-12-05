@@ -8,6 +8,7 @@ import type {
 } from "../../../src/repository"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
+import { createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 import { createMockUserRepository, USER } from "../learning-record-service/fixtures"
 
 export { USER }
@@ -74,10 +75,12 @@ export const createMockGrammarProgressRepository = () => ({
   findProgress: vi.fn<GrammarProgressRepository["findProgress"]>().mockResolvedValue(null),
   findProgressList: vi.fn<GrammarProgressRepository["findProgressList"]>().mockResolvedValue([]),
   findSectionAnswers: vi.fn<GrammarProgressRepository["findSectionAnswers"]>().mockResolvedValue([]),
+  findTestSubmissions: vi.fn<GrammarProgressRepository["findTestSubmissions"]>().mockResolvedValue([]),
   insertActivity: vi.fn<GrammarProgressRepository["insertActivity"]>().mockImplementation(async ({ userId: _userId, ...input }) => ({ id: 200, ...input })),
   insertProgressIfAbsent: vi.fn<GrammarProgressRepository["insertProgressIfAbsent"]>().mockResolvedValue(undefined),
   lockUser: vi.fn<GrammarProgressRepository["lockUser"]>().mockResolvedValue(true),
   markCompleted: vi.fn<GrammarProgressRepository["markCompleted"]>().mockResolvedValue(true),
+  saveTestProgress: vi.fn<GrammarProgressRepository["saveTestProgress"]>().mockResolvedValue(undefined),
 })
 
 export const createGrammarProgressRepo = () => {
@@ -86,5 +89,11 @@ export const createGrammarProgressRepo = () => {
   const userRepository = createMockUserRepository()
   userRepository.findById.mockResolvedValue(USER)
   const transactionRunner: TransactionRunner = { run: vi.fn(async (fn) => fn(TX)) }
-  return { grammarContentRepository, grammarProgressRepository: createMockGrammarProgressRepository(), transactionRunner, userRepository }
+  return {
+    grammarContentRepository,
+    grammarProgressRepository: createMockGrammarProgressRepository(),
+    learningPathRepository: createMockLearningPathRepository(),
+    transactionRunner,
+    userRepository,
+  }
 }

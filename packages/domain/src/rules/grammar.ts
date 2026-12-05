@@ -5,7 +5,10 @@ import type {
   GrammarAnswerRecord,
   GrammarGradeResult,
   GrammarSectionCompletion,
+  GrammarTestSubmissionRecord,
+  GrammarTestSubmissionSummary,
 } from "../types/grammar"
+import type { GrammarTestCounts } from "../types/xp"
 
 const TYPOGRAPHIC_APOSTROPHES = /[‘’]/g
 
@@ -122,3 +125,43 @@ export const resolveGrammarSectionCompletion = ({
  */
 export const isGrammarTestPassed = ({ correctCount, exerciseCount }: { correctCount: number; exerciseCount: number }): boolean =>
   exerciseCount > 0 && correctCount / exerciseCount >= GRAMMAR_TEST_PASS_RATIO
+
+/**
+ * id の順（採点した順。createdAt はロックを取る前の now なので、同時に届いた採点でロックの順と逆になりうる）に並べ、
+ * 章（sectionKey）ごとにそれより前の最高点を持ち回る（map の中で外の Map を更新する）。正答 0 の初めての採点の次は 0 と比べる
+ */
+export const summarizeGrammarTestSubmissions = (
+  submissions: readonly GrammarTestSubmissionRecord[],
+): GrammarTestSubmissionSummary[] => {
+  const bestBySectionKey = new Map<string, number>()
+  return [...submissions].sort((a, b) => a.id - b.id).map((submission) => {
+    const previousBestCorrectCount = bestBySectionKey.get(submission.sectionKey) ?? null
+    bestBySectionKey.set(submission.sectionKey, Math.max(previousBestCorrectCount ?? 0, submission.correctCount))
+    return {
+      id: submission.id,
+      correctCount: submission.correctCount,
+      gainedCorrectCount: Math.max(submission.correctCount - (previousBestCorrectCount ?? 0), 0),
+      isFirstSubmission: previousBestCorrectCount === null,
+      previousBestCorrectCount,
+      sectionKey: submission.sectionKey,
+      studyDate: submission.studyDate,
+    }
+  })
+}
+
+/**
+ * 初めてか・伸びは全期間で決めてから range（study_date。from と to を含む）で絞る。
+ * range の前に初めて採点した章を range の中で受け直した分は、伸びだけを数える
+ */
+export const countGrammarTestXpSources = (
+  summaries: readonly GrammarTestSubmissionSummary[],
+  range?: { from: string; to: string },
+): GrammarTestCounts => {
+  const inRange = range
+    ? summaries.filter((summary) => summary.studyDate >= range.from && summary.studyDate <= range.to)
+    : summaries
+  return {
+    completedCount: inRange.filter((summary) => summary.isFirstSubmission).length,
+    gainedCorrectCount: inRange.reduce((sum, summary) => sum + summary.gainedCorrectCount, 0),
+  }
+}

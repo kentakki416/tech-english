@@ -1,8 +1,7 @@
-import { unstable_rethrow } from "next/navigation"
-
 import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { getUser } from "@/features/user/get-user"
 import { defineClassNames } from "@/libs/class-names"
+import { ignoreUnlessNavigation } from "@/libs/session"
 
 import { AvatarMenu } from "./AvatarMenu"
 import { hasStudiedToday } from "./streak-status"
@@ -24,14 +23,6 @@ const PLACEHOLDER_SIZE_CLASS: Record<NavStatusLayout, string> = defineClassNames
   "side-header": "h-6",
   "top": "h-11 w-44",
 })
-
-/**
- * ナビの取得の失敗でページ全体を落とさない。ただし Next.js の redirect（getUser がセッション切れのときに投げる）などは投げ直し、ログイン画面へ移す
- */
-const ignoreUnlessNavigation = (error: unknown): null => {
-  unstable_rethrow(error)
-  return null
-}
 
 export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
   return <div aria-hidden className={PLACEHOLDER_SIZE_CLASS[layout]} />

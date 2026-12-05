@@ -81,6 +81,7 @@ export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
 export {
   buildGrammarTestKey,
+  countGrammarTestXpSources,
   findGrammarCorrectAnswer,
   gradeGrammarAnswer,
   isGrammarTestKey,
@@ -88,8 +89,15 @@ export {
   normalizeGrammarAnswerText,
   resolveGrammarSectionCompletion,
   splitGrammarSectionKey,
+  summarizeGrammarTestSubmissions,
 } from "./rules/grammar"
-export { findUnitCompletedByTile, listCompletedUnits, resolvePathProgress } from "./rules/learning-path"
+export {
+  findUnitCompletedByTile,
+  listCompletedUnits,
+  resolvePathProgress,
+  shouldAutoCompleteGrammarTile,
+  shouldCompleteTile,
+} from "./rules/learning-path"
 export {
   addDaysToDate,
   calculateStreak,
@@ -114,6 +122,7 @@ export { isTagColor, selectTagColor } from "./rules/tag"
 export { isVocabularyCardDue, isVocabularyGrade, normalizeVocabularyLemma, scheduleVocabularyReview } from "./rules/vocabulary"
 export {
   calculateGrammarSectionXp,
+  calculateGrammarTestSubmissionXp,
   calculateReadingAttemptXp,
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
@@ -152,8 +161,11 @@ export type {
   GrammarSectionCompletion,
   GrammarSectionKind,
   GrammarTestAnswerItem,
+  GrammarTestSubmissionRecord,
+  GrammarTestSubmissionSummary,
 } from "./types/grammar"
 export type {
+  PathActivityFacts,
   PathCompletion,
   PathProgress,
   PathTileDefinition,
@@ -188,4 +200,4 @@ export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"
 export type { VocabularyCard, VocabularyGrade, VocabularyReview, VocabularySchedule } from "./types/vocabulary"
-export type { GrammarSectionCounts, ReadingSubmissionCounts, XpAward, XpBreakdownItem, XpBreakdownKind, XpSourceCounts } from "./types/xp"
+export type { GrammarSectionCounts, GrammarTestCounts, ReadingSubmissionCounts, XpAward, XpBreakdownItem, XpBreakdownKind, XpSourceCounts } from "./types/xp"

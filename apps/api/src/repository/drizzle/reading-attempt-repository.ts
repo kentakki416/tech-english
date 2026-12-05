@@ -36,6 +36,7 @@ import type {
 } from "../reading-attempt-repository"
 import type { TransactionContext } from "../transaction"
 
+import { QUESTION_COUNT_SQL } from "./question-count"
 import { resolveDrizzleClient } from "./transaction-runner"
 import { convertInstantToUtcTimestamp } from "./utc-timestamp"
 
@@ -222,6 +223,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         id: readingAttempts.id,
         passageId: readingAttempts.passageId,
         passageTitle: passages.title,
+        questionCount: QUESTION_COUNT_SQL,
         startedAt: readingAttempts.startedAt,
       })
       .from(readingAttempts)

@@ -95,6 +95,15 @@ export type GrammarActivityFacts = {
   createdAt: Date
 }
 
+export type GrammarTestSubmissionFacts = {
+  activityId: number
+  correctCount: number
+  isFirstSubmission: boolean
+  previousBestCorrectCount: number | null
+  studyDate: string
+  createdAt: Date
+}
+
 /**
  * 学習記録の集計（読み取りのみ）のリポジトリ。数えるのは status = 'submitted' の挑戦と、単語帳の答え（vocabulary_reviews）と、
  * 文法の活動（grammar_activities）だけで、他のユーザーの行は含めない。
@@ -106,13 +115,18 @@ export interface LearningRecordRepository {
   /**
    * 読解の「初めて」は問題ごとに (submitted_at, id) が一番早い提出で、全期間で決めてから range（study_date。from と to を含む）で絞る。
    * そのため range の前に初めて解いた問題を range の中で解き直した提出は、解き直しに数える
-   * 文法の節は完了した日（completed_study_date）で range に入れ、章末テストの行（{章のキー}.test）は数えない
+   * 文法の節は完了した日（completed_study_date）で range に入れ、章末テストの行（{章のキー}.test）は数えない。
+   * 章末テストは採点の行を全期間で読み、初めてか・最高点の伸びを決めてから study_date で絞る
    */
   countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
   /**
    * 他のユーザーの活動なら null
    */
   findGrammarActivityFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarActivityFacts | null>
+  /**
+   * 同じ章の採点を id の順に並べ、それより前の最高点と初めてかを求める。kind = 'test' でない・他のユーザーの ID なら null
+   */
+  findGrammarTestSubmissionFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarTestSubmissionFacts | null>
   /**
    * 順は決めない
    */

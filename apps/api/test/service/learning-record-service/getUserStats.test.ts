@@ -230,17 +230,19 @@ describe("getUserStats", () => {
       expect(result.ok && result.value.goal).toMatchObject({ isWeeklyAchieved: achieved, weeklyProgress: attemptCount })
     })
 
-    it("XP の累計と今週の XP を、全期間と今週（月曜〜日曜）の活動の数（読解・単語帳・文法の節）から求める", async () => {
+    it("XP の累計と今週の XP を、全期間と今週（月曜〜日曜）の活動の数（読解・単語帳・文法の節・章末テスト）から求める", async () => {
       const repo = setup()
       repo.learningRecordRepository.countXpActivities.mockImplementation(async (_userId, range) => range
         ? {
           grammarSections: { completedCount: 1, firstCorrectCount: 2 },
+          grammarTests: { completedCount: 0, gainedCorrectCount: 1 },
           readingFirstSubmissions: { correctCount: 3, submissionCount: 1 },
           readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
           vocabularyReviewCount: 4,
         }
         : {
           grammarSections: { completedCount: 2, firstCorrectCount: 5 },
+          grammarTests: { completedCount: 1, gainedCorrectCount: 8 },
           readingFirstSubmissions: { correctCount: 9, submissionCount: 3 },
           readingRepeatSubmissions: { correctCount: 2, submissionCount: 1 },
           vocabularyReviewCount: 20,
@@ -248,7 +250,7 @@ describe("getUserStats", () => {
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
 
-      expect(result.ok && result.value.xp).toEqual({ thisWeek: 10 + 15 + 4 + 5 + 4, total: 30 + 45 + 5 + 4 + 20 + 10 + 10 })
+      expect(result.ok && result.value.xp).toEqual({ thisWeek: 10 + 15 + 4 + 5 + 4 + 2, total: 30 + 45 + 5 + 4 + 20 + 10 + 10 + 10 + 16 })
       expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id)
       expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id, { from: "2026-10-05", to: "2026-10-11" })
     })

@@ -18,6 +18,10 @@ export type PathUnitDefinition = {
   title: string
 }
 
+export type PathActivityFacts =
+  | { kind: "grammar_section_completion"; sectionKey: string }
+  | { chapterKey: string; kind: "grammar_test_submission" }
+
 export type PathCompletion = {
   completedAt: Date
   tileKey: string

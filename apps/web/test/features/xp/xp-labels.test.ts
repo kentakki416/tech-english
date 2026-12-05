@@ -33,6 +33,18 @@ describe("buildXpBreakdownLines", () => {
       ]).map(line => line.label)).toEqual(["節を完了", "1 回目で正解 2 問"])
     })
 
+    it("章末テストの初めての採点は、完了と正解の数の名前", () => {
+      expect(buildXpBreakdownLines([
+        { amount: 10, count: 1, kind: "grammar_test_completed" },
+        { amount: 14, count: 7, kind: "grammar_test_correct_answers" },
+      ]).map(line => line.label)).toEqual(["章末テストを初めて採点", "正解 7 問"])
+    })
+
+    it("章末テストの 2 回目以降の正解は、最高点の更新の名前", () => {
+      expect(buildXpBreakdownLines([{ amount: 2, count: 1, kind: "grammar_test_correct_answers" }]).map(line => line.label))
+        .toEqual(["最高点の更新 1 問"])
+    })
+
     it("解き直しと単語の名前", () => {
       expect(buildXpBreakdownLines([
         { amount: 5, count: 1, kind: "reading_repeat_submission" },

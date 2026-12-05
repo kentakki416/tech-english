@@ -130,6 +130,13 @@
   --color-tile-locked-wall: #1a1b2b;
   --color-tile-current-top: #34375a;
   --color-tile-current-wall: #202238;
+  /**
+   * 学習パスのユニットの見出しの帯（藍のグラデーションと下の厚み）と、マスに立つルミの影。帯の地に黄緑は使わない
+   */
+  --color-unit-band-from: #2b2d5c;
+  --color-unit-band-lip: #17183a;
+  --color-unit-band-to: #22244a;
+  --color-lumi-shadow: rgb(5 6 15 / 0.38);
 
   /**
    * Tailwind 既定の rounded-lg などは今の画面で使っているので上書きせず、役割名で足す
@@ -145,6 +152,12 @@
   --shadow-glow-primary: 0 0 30px 2px color-mix(in srgb, var(--color-primary) 28%, transparent);
   --shadow-glow-primary-sm: 0 0 10px color-mix(in srgb, var(--color-primary) 60%, transparent);
   --shadow-glow-primary-md: 0 0 18px color-mix(in srgb, var(--color-primary) 80%, transparent);
+  /**
+   * 学習パスのマス（キーキャップ）の厚みと落ちる影。厚みの色はマスの状態ごとに違うので、マスの要素に --wall を置いて読む
+   */
+  --shadow-tile: 0 9px 0 var(--wall), 0 18px 22px -10px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07);
+  --shadow-tile-done: 0 9px 0 var(--wall), 0 0 30px 2px color-mix(in srgb, var(--color-primary) 28%, transparent), 0 18px 22px -10px rgb(0 0 0 / 0.6), inset 0 2px 0 rgb(255 255 255 / 0.5);
+  --shadow-tile-pressed: 0 4px 0 var(--wall), 0 10px 14px -8px rgb(0 0 0 / 0.7), inset 0 2px 0 rgb(255 255 255 / 0.07);
 
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
