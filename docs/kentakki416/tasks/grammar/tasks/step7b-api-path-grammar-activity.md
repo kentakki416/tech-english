@@ -395,7 +395,7 @@ export const getGrammarPathActivityRewards = async (
 }
 ```
 
-- import に `calculateUnitCompletionXp`・`findUnitCompletedByTile`・`mergeXpAwards`・`PathActivityFacts`・`shouldAutoCompleteGrammarTile`・`shouldCompleteTile`・`splitGrammarSectionKey`（domain）、`listLearningPathUnits`・`resolveLearningPathProgress`（lib）、`GrammarActivity`・`GrammarContentRepository`・`GrammarProgressRepository`・`LearningPathRepository`（repository）を足す
+- import に `calculateUnitCompletionXp`・`findUnitCompletedByTile`・`mergeXpAwards`・`PathActivityFacts`・`shouldAutoCompleteGrammarTile`・`shouldCompleteTile`・`splitGrammarSectionKey`（domain）、`listLearningPathUnits`・`resolveLearningPathProgress`（lib）、`GrammarActivity`・`GrammarContentRepository`・`GrammarProgressRepository`・`LearningPathCompletion`・`LearningPathRepository`・`TransactionContext`（repository）を足す
 - 救済（M2-9）はこの関数に入れない。節の完了・章末テストの採点のトランザクションで、救済の共通の処理と並べて呼ぶ（D79 (3)）
 - `recordGrammarPathActivity` の `for` は、マスの数を上限にした繰り返し。`while (true)` にしない（定義やデータが壊れていても止まる）
 
