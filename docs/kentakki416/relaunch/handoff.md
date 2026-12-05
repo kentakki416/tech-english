@@ -139,7 +139,11 @@
 - GitHub の操作は `gh`。全員が同じアカウントなので Approve はできない。レビューの指摘を GitHub に投稿しない
 - PR をマージしてよいのはディレクタだけ（相互レビュー + 動作確認 + ディレクタの合格）。CodeRabbit の CHANGES_REQUESTED は、ディレクタの合格の後に統括が dismiss する（A4・D48 (1)）
 - コミットの末尾は `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`、PR 本文の末尾は `🤖 Generated with [Claude Code](https://claude.com/claude-code)`
-- コミットの前に `pnpm lint:fix` と `coding-style` skill。PR は `create-pr` skill。セルフレビューは `pr-review` skill で、指摘は投稿せず直して PR 本文の末尾の「レビュー指摘の対応」の表に残す
+- コミットの前に `pnpm lint:fix` と `coding-style` skill
+- **PR は `create-pr` skill を最初から読み、そのとおりに作る**（オーナーの指摘、2026-12-06。品質ゲートの「PR 本文と動作確認のコメントのテンプレート」）
+  - タイトルは `<type>(<scope>): <何をしたか>（<step の ID>）` の形で短く（目安 50 字以内）。理由や細部は本文の「概要・背景」へ。マージ済みの長いタイトルを手本にしない
+  - 何を確かめたか（完了条件・シナリオ・画像・録画・テスト・Lighthouse・利用者の視点）は、PR に 1 件だけ投稿する「動作確認のコメント」に書く。本文の「動作確認」にはそのコメントの URL だけを置く
+  - **セルフレビュー（`pr-review` skill）は 1 回だけ**。指摘を直したら、もう一度は回さない（トークンの消費を抑えるため）。指摘は投稿せず直して、本文の末尾の「レビュー指摘の対応」の表に残す
 - turbo のキャッシュは worktree 間で共有される。「流して確かめた」と書くときは `--force` か app のディレクトリで直接流す
 - api のテストは自分専用の DB と Redis の番号で：`TEST_DB_NAME=<名前>_test TEST_REDIS_DB=<番号> pnpm --filter api test`
 - worktree の dev DB は main の DB から写す（手引きの「dev サーバのポートと DB の分け方」）
