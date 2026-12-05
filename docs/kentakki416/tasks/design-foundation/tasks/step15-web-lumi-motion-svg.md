@@ -22,7 +22,7 @@
   - [テスト](#テスト)
   - [D3 のシナリオ](#d3-のシナリオ)
 - [完了条件](#完了条件)
-- [決めてほしいこと](#決めてほしいこと)
+- [決まったこと](#決まったこと)
 - [次の step での利用](#次の-step-での利用)
 
 ## 対象画面・ファイル
@@ -90,17 +90,18 @@ flowchart TD
 1. 使う側が `pose`・`size`（width / height の属性）と、必要なら `isAnimated={false}`・`isEager`・`alt` を渡す
 2. `isAnimated` が false なら、今と同じく `next/image`（`unoptimized`）で静止画を出す
 3. true なら、`getImageProps` で動く版の `<img>` の属性（width・height・loading・decoding）を作る
-4. `<picture className="contents">` の中に、動きを減らす設定の `<source>`（静止画）と、動く版の `<img>` を置く
+4. `<picture className="contents">` の中に、動きを減らす設定の `<source className="hidden">`（静止画）と、動く版の `<img>` を置く
 5. ブラウザが `media` を見て、動きを減らす設定なら静止画、そうでなければ動く版を読む（JS を使わない）
 6. 動く版は SVG の中の `<style>` で、まばたき・呼吸などを動かす
 
 ## 設計方針
 
 - **出し分けは `<picture>` の `media` で行う**（D74 (c)）。SVG を `<img>` で読むと SVG の中の `@media (prefers-reduced-motion)` が効かず、動き続けた（デザイナの確かめ）。JS で `matchMedia` を読む形は、Server Component のまま描けず、最初の表示で一瞬動く。`<picture>` ならブラウザが読み込む前に選び、設定を変えたときもその場で替わる
-- **`<picture>` は `display: contents`**。`className`（`size-16 sm:size-30` など）は `<img>` に付けるので、今の並べ方（flex の子・`mx-auto`）がそのまま効く
+- **`<picture>` は `display: contents`、`<source>` は `hidden`**。`className`（`size-16 sm:size-30` など）は `<img>` に付けるので、今の並べ方（flex の子・`mx-auto`）がそのまま効く。`<source>` は UA の既定で `display: block` なので、`picture` を `contents` にすると親の flex の子になり、`gap` が 1 つ増えて、ルミが単語帳の空の状態で 1280px のとき 24px 右、375px のとき 12px 下、ホームで 8px 下にずれた（実装で測った）。`hidden` でも `<source>` の選択は DOM で決まるので効く
+- **`alt` は `<Image>` と `<img>` に直接渡す**。`imageProps` に入れて広げると `jsx-a11y/alt-text` が警告する
 - **動く版の `<img>` の属性は `next/image` の `getImageProps` で作る**。`unoptimized` の静止画の `<Image>` と同じ width・height・loading・decoding になり、`<picture>` の子の `<img>` は `@next/next/no-img-element` の対象外（`@next/eslint-plugin-next` 16.2.6 の実装で確かめた）
 - **`isAnimated` は既定で動かす**。ルミを出す場所の多く（ホーム・結果・空の状態）は動かす場所で、動かさない場所（48px 以下・B9）は使う側で分かる。`size` の値で自動で止める形は、`size` が読み込む前の属性で表示の大きさ（`size-16` など）と違うことがあるので採らない
-- **`isFloating` は無くし、画像の外に揺れや呼吸を足さない**。動く版は SVG の中で、足を地面に付けたまま体を伸び縮みさせる（`lumi-breath`、支点 y = 208）。外から画像ごと揺らすと、呼吸が 2 重になり、足も地面から離れる（下の「決めてほしいこと」）
+- **`isFloating` は無くし、画像の外に揺れや呼吸を足さない**。動く版は SVG の中で、足を地面に付けたまま体を伸び縮みさせる（`lumi-breath`、支点 y = 208）。外から画像ごと揺らすと、呼吸が 2 重になり、足も地面から離れる（D77 (2)。下の「決まったこと」）
 - **`--animate-bob` と `@keyframes bob` を消す**。使うのは `Lumi` の `isFloating` だけで、残すと使われないトークンが残る
 - **LCP**：空の状態のルミは 640px 以上で LCP の要素になる。動く版は gzip 後 2.5〜3.3KB で静止画（1.3〜1.95KB）より重いが、デザイナの試作では待機を静止画にした形と同じ LCP だった。この step で main と 3 回ずつ測って確かめる
 - **1 つの画面で動くルミは 1 体まで**（`character.md`）。今の 3 か所はどれも 1 体。後の step が 2 体以上を出すときは、主役以外を `isAnimated={false}` にする
@@ -113,8 +114,6 @@ flowchart TD
 import Image, { getImageProps } from "next/image"
 
 import { buildLumiMotionSrc, buildLumiStillSrc, type LumiPose } from "./lumi-poses"
-
-export type { LumiPose } from "./lumi-poses"
 
 const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)"
 
@@ -129,7 +128,7 @@ export function Lumi({
   alt?: string
   className?: string
   /**
-   * false なら静止画だけを出す。48px 以下と、長い文を読む画面（品質ゲートの B9）で渡す
+   * false なら静止画だけを出す。48px 以下と、長い文を読む画面（読解の問題の本文、文法の節の本文。読む視野の端で動くと気が散る）で渡す
    */
   isAnimated?: boolean
   isEager?: boolean
@@ -140,7 +139,6 @@ export function Lumi({
   size: number
 }) {
   const imageProps = {
-    alt,
     className: `shrink-0 select-none ${className}`,
     draggable: false,
     height: size,
@@ -149,12 +147,16 @@ export function Lumi({
     width: size,
   } as const
 
-  if (!isAnimated) return <Image {...imageProps} src={buildLumiStillSrc(pose)} />
+  if (!isAnimated) return <Image {...imageProps} alt={alt} src={buildLumiStillSrc(pose)} />
 
-  const { props } = getImageProps({ ...imageProps, src: buildLumiMotionSrc(pose) })
+  const { props } = getImageProps({ ...imageProps, alt, src: buildLumiMotionSrc(pose) })
   return (
     <picture className="contents">
-      <source media={REDUCED_MOTION_MEDIA} srcSet={buildLumiStillSrc(pose)} />
+      {/**
+        * 動く版は SVG の中の CSS で動き、img で読むと SVG の中の prefers-reduced-motion が効かないので、動きを減らす設定では静止画に替える。
+        * source は既定で display: block なので、picture が contents だと親の flex の子になって gap を 1 つ増やす。hidden で外す
+        */}
+      <source className="hidden" media={REDUCED_MOTION_MEDIA} srcSet={buildLumiStillSrc(pose)} />
       <img {...props} alt={alt} />
     </picture>
   )
@@ -169,7 +171,7 @@ export function EmptyStateLumi({ className = "", pose }: { className?: string, p
 }
 ```
 
-`isAnimated` の JSDoc は「名前と型から読めない挙動（どこで false を渡すか）」なので残す。`size` の JSDoc と `EmptyStateLumi` のコメントは main のまま。
+`isAnimated` の JSDoc は「名前と型から読めない挙動（どこで false を渡すか）」なので残す。`size` の JSDoc と `EmptyStateLumi` のコメントは main のまま。`LumiPose` の再 export は M1-14 のセルフレビューで消したので置かない（型は `lumi-poses.ts` から読む）。
 
 ### `apps/web/src/components/features/home/BoardPlaceholder.tsx`
 
@@ -256,11 +258,12 @@ describe("Lumi", () => {
       expect([hasPublicFile(motionSrc), hasPublicFile(stillSrc)]).toEqual([true, true])
     })
 
-    it("className は img に付き、picture は並べ方に関わらない", () => {
+    it("className は img に付き、picture と source は並べ方に関わらない", () => {
       const { container } = render(<Lumi className="size-16" pose="read" size={120} />)
 
       expect(screen.getByRole("presentation").className).toContain("size-16")
       expect(container.querySelector("picture")?.className).toBe("contents")
+      expect(container.querySelector("picture > source")?.className).toBe("hidden")
     })
 
     it("isEager でなければ遅れて読み込み、読み込む前から大きさの分の場所を取る", () => {
@@ -300,7 +303,7 @@ describe("Lumi", () => {
 
 | ファイル | 確かめること |
 | --- | --- |
-| `apps/web/test/components/ui/Lumi.test.tsx` | 正常系 10（alt の 2 つ・動く版と `<source>`・`isAnimated={false}`・11 ポーズのファイル・`className` の付き先・`loading` の 2 つ・空の状態・動きのクラスが無い） |
+| `apps/web/test/components/ui/Lumi.test.tsx` | 正常系 10（alt の 2 つ・動く版と `<source>`・`isAnimated={false}`・11 ポーズのファイル・`className` の付き先と `picture`・`source` が並べ方に関わらない・`loading` の 2 つ・空の状態・動きのクラスが無い） |
 | `apps/web/test/scripts/lumi-motion/lumi-svg-files.test.ts`（step14） | そのまま通る |
 
 ```bash
@@ -320,6 +323,7 @@ grep -rn "isFloating\|animate-bob" apps/web/src
 | `REDUCED_MOTION_MEDIA` を `(prefers-reduced-motion: no-preference)` にする | 「既定では動く版を出し…」 |
 | `<source>` の `srcSet` を `buildLumiMotionSrc(pose)` にする | 「既定では動く版を出し…」と 11 ポーズの「両方のファイルがある」 |
 | `isAnimated` の既定を false にする | 「既定では動く版を出し…」「空の状態のルミは…」 |
+| `<source>` の `className="hidden"` を外す | 「className は img に付き、picture と source は並べ方に関わらない」 |
 
 ### D3 のシナリオ
 
@@ -345,9 +349,11 @@ grep -rn "isFloating\|animate-bob" apps/web/src
 | `isFloating` と `animate-bob` が残っていない | `grep -rn "isFloating\|animate-bob" apps/web/src` が何も返さない |
 | `apps/web` の依存に新しい追加が無い。WebP と 48px の境目を作っていない | `apps/web/package.json` の差分が無い。`apps/web/public/characters/` に `*.webp` が無い |
 
-## 決めてほしいこと
+## 決まったこと
 
-| 問い | 推奨 |
+D77 (2)(3) で、どちらも推奨のとおりに決まった。
+
+| 問い | 決まったこと |
 | --- | --- |
 | D74 (c) とロードマップの M1-15 は「体の呼吸（足元を支点に縦に伸びる CSS）は `isAnimated` のときだけ画像の外に付ける」としているが、デザイナの仕様（`character.md` の「部品と SVG の構造」と `lumi-motion.css`）では、呼吸は動く版の SVG の中（`lumi-breath`、足の `lumi-feet` は呼吸の外で地面に付いたまま）にある。外にも付けるか | **付けない**。外に付けると呼吸が 2 重になり、足も一緒に伸び縮みして地面から浮く。画像の外の呼吸は、比べる試作（`character-3d-vs-2d.md`）で SVG の中に呼吸が無かったときの形。デザイナの見本の動く版（`prototypes/lumi-2d/`）も外の呼吸を付けずに録画している。D74 (c) の「`motion-safe:animate-bob` の役目を `isAnimated` に含める」は、SVG の中の呼吸で満たす |
 | ロードマップの M1-15 は「状態に合わせて表情を変える場所では、SVG をページに直接置く形も選べるようにする」としている。この step で作るか | **作らない**。今と M2 の画面はどれもポーズを `<img>` の差し替えで替える（M2-6 のジャンプは 2 枚を重ねて切り替える、M2-7 は結果でポーズを選ぶ）。直接置く形は、`lumi-motion.css` をページの CSS に入れる・`id` を `useId` でずらす・ポーズの SVG を React の部品にする、の 3 つが要り、使う画面が出たときにその step で作る方が、何を動かすかに合わせて作れる |
@@ -360,4 +366,4 @@ grep -rn "isFloating\|animate-bob" apps/web/src
 - **M2-10（節目）**: `proud`
 - **M3（文法）**: 章の扉の `read`（扉の中だけ動かす）。節の本文の中に置くときは `isAnimated={false}`（B9）
 - **M7-0**: ルミが複数出る画面（ホームのボード・結果）を CPU 4 倍遅くした Chrome の Performance で記録し、負荷が大きければ画面の外のルミを静止画に替える step を起こす（D74 (d)）
-- **意図的に省いたもの**: SVG をページに直接置く形（上の「決めてほしいこと」）、画面の外のルミを止めること（M7-0 で測ってから）、48px 以下の顔だけの版（`lumi-face-{表情}`。使う step で）
+- **意図的に省いたもの**: SVG をページに直接置く形（D77 (3)。上の「決まったこと」）、画面の外のルミを止めること（M7-0 で測ってから）、48px 以下の顔だけの版（`lumi-face-{表情}`。使う step で）
