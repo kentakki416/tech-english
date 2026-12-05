@@ -6,12 +6,15 @@ import { buildGrammarActivity, buildProgress, createMockGrammarProgressRepositor
 
 import { FIXED_NOW, USER } from "./fixtures"
 
-const DEPS = { now: FIXED_NOW, tx: TX, userId: USER.id }
+const DEPS = { tx: TX, userId: USER.id }
 
 const EARLIER = new Date("2026-12-01T00:00:00.000Z")
 
+/**
+ * 活動は FIXED_NOW に保存した行
+ */
 const buildCompleteActivity = (id: number, sectionKey: string): GrammarActivity =>
-  buildGrammarActivity({ id, answer: null, exerciseKey: null, isCorrect: null, kind: "complete", sectionKey })
+  buildGrammarActivity({ id, answer: null, exerciseKey: null, isCorrect: null, kind: "complete", sectionKey, createdAt: FIXED_NOW })
 
 const TEST_ACTIVITY = buildGrammarActivity({
   id: 902,
@@ -22,6 +25,7 @@ const TEST_ACTIVITY = buildGrammarActivity({
   isCorrect: null,
   kind: "test",
   sectionKey: "alpha.test",
+  createdAt: FIXED_NOW,
 })
 
 /**
@@ -45,7 +49,7 @@ const listInsertedRows = (repo: ReturnType<typeof setup>) =>
 
 describe("recordGrammarPathActivity", () => {
   describe("正常系", () => {
-    it("現在地の節を完了したら、活動の ID でそのマスを埋め、読み書きを活動の tx に乗せる", async () => {
+    it("現在地の節を完了したら、活動の ID と活動の created_at でそのマスを埋め、読み書きを活動の tx に乗せる", async () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
 
       const filled = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
@@ -146,7 +150,7 @@ describe("recordGrammarPathActivity", () => {
     it("確認問題の答えの活動は何も読まず、埋めない", async () => {
       const repo = setup({ completedKeys: ["alpha.one"] })
 
-      const filled = await recordGrammarPathActivity(buildGrammarActivity({ id: 903, sectionKey: "alpha.one" }), repo, DEPS)
+      const filled = await recordGrammarPathActivity(buildGrammarActivity({ id: 903, sectionKey: "alpha.one", createdAt: FIXED_NOW }), repo, DEPS)
 
       expect(repo.learningPathRepository.findCompletions).not.toHaveBeenCalled()
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()

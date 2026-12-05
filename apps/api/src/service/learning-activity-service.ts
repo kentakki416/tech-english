@@ -70,7 +70,6 @@ type GrammarPathRecordRepo = {
  * tx は活動を保存したトランザクション
  */
 type GrammarPathRecordDeps = {
-  now: Date
   tx: TransactionContext
   userId: number
 }
@@ -136,7 +135,7 @@ const findActivityOccurrence = async (
 /**
  * XP は保存せず記録から求めるので、同じ活動について何度呼んでも同じ値を返す。
  * 連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる。
- * path.completedTiles はいつも空（埋めたマスは getGrammarPathActivityRewards が足す）
+ * 学習パスを読まないので、path.completedTiles はいつも空
  */
 export const getLearningActivityRewards = async (
   userId: number,
@@ -180,7 +179,8 @@ const convertGrammarActivityToPathFacts = (activity: GrammarActivity): PathActiv
 
 /**
  * 現在地が活動の節・章のマスなら活動で埋め、棚で先に終えていた節・章末テストのマスなら活動なしで埋める、を続ける（活動のマスの前でも後でも）。
- * 埋めたマスはどれも completed_at が now。埋めたマスを埋めた順に返す
+ * 埋めたマスの completed_at はどれも活動の created_at にする（報酬で、活動のマスまで届かなかったときも活動の時刻で引けるように）。
+ * 埋めたマスを埋めた順に返す
  */
 export const recordGrammarPathActivity = async (
   activity: GrammarActivity,
@@ -207,7 +207,7 @@ export const recordGrammarPathActivity = async (
     const isActivityTile = shouldCompleteTile({ activity: facts, tile })
     if (!isActivityTile && !shouldAutoCompleteGrammarTile({ completedGrammarKeys, tile })) break
     const [completed] = await repo.learningPathRepository.insertCompletions(
-      [{ completedAt: deps.now, grammarActivityId: isActivityTile ? activity.id : null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId }],
+      [{ completedAt: activity.createdAt, grammarActivityId: isActivityTile ? activity.id : null, tileKey: tile.key, tileKind: tile.kind, userId: deps.userId }],
       deps.tx,
     )
     /**
@@ -219,12 +219,12 @@ export const recordGrammarPathActivity = async (
   return filled
 }
 
-const isCompletedTogether = (completion: LearningPathCompletion, completedAt: Date): boolean =>
+const isAutoCompletedAt = (completion: LearningPathCompletion, completedAt: Date): boolean =>
   completion.grammarActivityId === null && completion.completedAt.getTime() === completedAt.getTime()
 
 /**
- * この活動で埋めたマス（活動の ID を持つマスと、同じ completed_at に活動なしで埋めたマス）を、ユニットとマスの順に返す。
- * 活動のマスが無ければ活動の created_at で引く（活動と同じ now で埋めるため）。今のユニットに無いキーのマスは返さない
+ * この活動で埋めたマス（活動の ID を持つマスと、活動の created_at に活動なしで埋めたマス）を、ユニットとマスの順に返す。
+ * 今のユニットに無いキーのマスは返さない
  */
 const findGrammarPathCompletedTiles = async (
   userId: number,
@@ -237,11 +237,9 @@ const findGrammarPathCompletedTiles = async (
     repo.learningPathRepository.findCompletions(userId, PRIMARY_READ),
   ])
   if (!facts) return []
-  const activityCompletion = completions.find((completion) => completion.grammarActivityId === facts.activityId)
-  const completedAt = activityCompletion?.completedAt ?? facts.createdAt
   const completedKeys = new Set(
     completions
-      .filter((completion) => completion === activityCompletion || isCompletedTogether(completion, completedAt))
+      .filter((completion) => completion.grammarActivityId === facts.activityId || isAutoCompletedAt(completion, facts.createdAt))
       .map((completion) => completion.tileKey),
   )
 

@@ -128,6 +128,22 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       expect(await getXpTotal(token)).toBe(xpBefore + 10 + 20)
     })
 
+    it("マスを持たずに終えていた節（M3-7b の前の完了）は、まだ現在地でない章末テストの採点で続けて埋まり、採点の報酬に入る", async () => {
+      const { token, user } = await createTestUser()
+      await completeSectionWithCorrectAnswers(app, token, "alpha.one")
+      await testDb.delete(learningPathCompletions).where(eq(learningPathCompletions.userId, user.id))
+
+      const res = await submit(token, buildBody(7))
+
+      expect(res.body.rewards.path).toEqual({
+        completed_tiles: [{ is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章" }],
+      })
+      expect(await testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, user.id))).toMatchObject([
+        { grammarActivityId: null, tileKey: "alpha.one" },
+      ])
+      expect((await getPath(token)).body.current_tile_key).toBe("alpha.two")
+    })
+
     it("同じ body を 2 回送っても同じ返事で、採点の行は 1 つ（E4）", async () => {
       const { token, user } = await createTestUser()
       const body = buildBody(7)

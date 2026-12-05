@@ -209,7 +209,7 @@ export const completeGrammarSection = async (
       },
       tx,
     )
-    await recordGrammarPathActivity(activity, repo, { now: deps.now, tx, userId })
+    await recordGrammarPathActivity(activity, repo, { tx, userId })
     return ok({ isFirstCompletion })
   })
 }
