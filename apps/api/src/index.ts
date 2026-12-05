@@ -339,7 +339,6 @@ const passageRandomController = new PassageRandomController(passageRepository, r
 
 const attemptAudioController = new AttemptAudioController(passageAudioRepository, readingAttemptRepository, audioPublicUrlBase)
 const attemptDetailController = new AttemptDetailController(
-  learningPathRepository,
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,
@@ -348,13 +347,11 @@ const attemptDetailController = new AttemptDetailController(
 const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
 const attemptStartController = new AttemptStartController(passageRepository, readingAttemptRepository, userRepository)
 const attemptSubmitController = new AttemptSubmitController(
-  learningPathRepository,
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,
   transactionRunner,
   userRepository,
-  vocabularyRepository,
 )
 
 const pathCelebrateController = new PathCelebrateController(learningPathRepository)
@@ -363,7 +360,6 @@ const pathGetController = new PathGetController(learningPathRepository)
 const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
 
 const vocabularyReviewController = new VocabularyReviewController(
-  learningPathRepository,
   learningRecordRepository,
   transactionRunner,
   userRepository,

@@ -151,12 +151,15 @@ describe("public/characters/lumi のルミの SVG", () => {
       expect(listClassesWithTransformAttribute(motion).filter(part => cssTransformedClasses.includes(part))).toEqual([])
     })
 
-    it.each([["静止画", still], ["動く版", motion]])("%s の id はすべて lumi-{ポーズ}- で始まり、参照は同じファイルの id を指す", (_, svg) => {
+    it.each([["静止画", still], ["動く版", motion]])("%s の id はすべて lumi-{ポーズ}- で始まり、参照は 1 つ以上あって同じファイルの id を指す", (_, svg) => {
       const ids = listIds(svg)
+
+      const references = listReferences(svg)
 
       expect(ids).toContain(`lumi-${pose}-title`)
       expect(ids.filter(id => !id.startsWith(`lumi-${pose}-`))).toEqual([])
-      expect(listReferences(svg).filter(reference => !ids.includes(reference))).toEqual([])
+      expect(references.length).toBeGreaterThan(0)
+      expect(references.filter(reference => !ids.includes(reference))).toEqual([])
     })
 
     it("gzip 後、静止画は 2KB 以下、動く版は 4KB 以下", () => {

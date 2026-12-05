@@ -218,7 +218,6 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   ): Promise<VocabularyReviewFacts | null> {
     const [row] = await this._resolveReader(options)
       .select({
-        reviewId: vocabularyReviews.id,
         studyDate: vocabularyReviews.studyDate,
         createdAt: vocabularyReviews.createdAt,
       })
