@@ -332,12 +332,13 @@
     --cage-lavender-500: #9da1f7;
     --cage-light-50: #fbffe6;
     --cage-light-100: #f1ffc0;
-    --cage-light-300: #e3f887;
+    --cage-light-300: var(--color-primary-bright);
     --cage-light-500: var(--color-primary);
     --cage-light-800: #7f9f16;
-    --cage-white: #ffffff;
+    --cage-white: var(--color-white);
 
     overflow: visible;
+    pointer-events: none;
   }
 
   .firefly-cage .cage-column {

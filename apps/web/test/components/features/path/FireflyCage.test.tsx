@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs"
+import path from "node:path"
+import { fileURLToPath } from "node:url"
 import { gzipSync } from "node:zlib"
 
 import { render } from "@testing-library/react"
@@ -6,6 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
 
 const MAX_GZIP_BYTES = 6144
+
+const GLOBALS_CSS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../src/app/globals.css")
 
 const listIds = (root: Element): string[] => [...root.querySelectorAll("[id]")].map(element => element.id)
 
@@ -53,6 +58,21 @@ describe("FireflyCage", () => {
 
       const angles = [...container.querySelectorAll<SVGPathElement>(".cage-bar")].map(bar => Number.parseFloat(bar.style.getPropertyValue("--open")))
       expect(angles.sort((a, b) => a - b)).toEqual([-34, -27.5, -20.1, -10.5, -6.8, 6.8, 10.5, 20.1, 27.5, 34])
+    })
+
+    it("部品が読む色（var(--cage-*)）はすべて globals.css で決めてある", () => {
+      const { container } = render(<FireflyCage state="closed" />)
+
+      const used = [...new Set([...container.innerHTML.matchAll(/var\(--(cage-[a-z0-9-]+)\)/g)].map(match => match[1]))]
+      const declared = [...readFileSync(GLOBALS_CSS_PATH, "utf8").matchAll(/--(cage-[a-z0-9-]+):/g)].map(match => match[1])
+      expect(used.length).toBeGreaterThan(0)
+      expect(used.filter(name => !declared.includes(name))).toEqual([])
+    })
+
+    it("使う側が籠を探す data-firefly-cage を持つ", () => {
+      const { container } = render(<FireflyCage state="closed" />)
+
+      expect(container.querySelector("svg[data-firefly-cage]")).not.toBeNull()
     })
 
     it("読み上げから外れる", () => {

@@ -36,16 +36,16 @@ const buildPosition = (side: Side, x: number, y: number, width: number, height: 
   }
 }
 
-function RewardTile({ side }: { side: Side }) {
+function RewardTile({ side, state }: { side: Side, state: FireflyCageState }) {
   const cageWidth = CAGE_HEIGHT * FIREFLY_CAGE_ASPECT
   return (
     <div className="relative rounded-card bg-surface" style={{ height: STAGE.height, width: STAGE.width }}>
       <div
-        className="absolute rounded-[24px] bg-primary"
+        className="absolute rounded-tile bg-primary"
         style={{ height: TILE.height, left: (STAGE.width - TILE.width) / 2, top: (STAGE.height - TILE.height) / 2, width: TILE.width }}
       />
       <div className="absolute" style={buildPosition(side, -22, -12, cageWidth, CAGE_HEIGHT, FIREFLY_CAGE_BASE_RATIO)}>
-        <FireflyCage className="size-full" state="closed" />
+        <FireflyCage className="size-full" state={state} />
       </div>
       <div className="absolute" style={buildPosition(side, 24, 6, LUMI_SIZE, LUMI_SIZE, LUMI_GROUND_RATIO)}>
         <Lumi pose="idle" size={LUMI_SIZE} />
@@ -61,7 +61,7 @@ export function FireflyCagePreview() {
   /**
    * 前の再生の open への切り替え（timerRef）を取り消して閉じた形に戻し、次の描画で opening にする。
    * 同じ class を付け直しても CSS のアニメーションは最初から流れないので、1 度外す。
-   * 動きを減らす設定では、M2-6 と同じく closed から直接 open にする
+   * 動きを減らす設定では、ボードと同じく closed から直接 open にする（屋根と胴が 200ms で消える）
    */
   const replayOpening = () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
@@ -94,10 +94,11 @@ export function FireflyCagePreview() {
         </div>
       </section>
       <section className="mt-12">
-        <h2 className="text-base font-semibold text-fg">報酬のマスの上（左のマス・右のマス）</h2>
+        <h2 className="text-base font-semibold text-fg">報酬のマスの上（左のマス・右のマス・開いた籠を残した完了のマス）</h2>
         <div className="mt-6 flex flex-wrap gap-6">
-          <RewardTile side="left" />
-          <RewardTile side="right" />
+          <RewardTile side="left" state="closed" />
+          <RewardTile side="right" state="closed" />
+          <RewardTile side="left" state="open" />
         </div>
       </section>
     </>

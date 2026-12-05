@@ -21,22 +21,25 @@ export const FIREFLY_CAGE_BASE_RATIO = 140 / 150
  */
 export const FIREFLY_CAGE_MOUTH_RATIO = 66 / 150
 
-type CageBar = { d: string, open: number, originX: number }
+/**
+ * openDeg：開き切ったときに、下の端（originX, 128）を支点に回す角度
+ */
+type CageBar = { d: string, openDeg: number, originX: number }
 
 const BACK_BARS: CageBar[] = [
-  { d: "M42.3 128 C37.6 108 37.6 82 44.7 66", open: -20.1, originX: 42.3 },
-  { d: "M54 128 C52.4 108 52.4 82 54.8 66", open: -6.8, originX: 54 },
-  { d: "M66 128 C67.6 108 67.6 82 65.2 66", open: 6.8, originX: 66 },
-  { d: "M77.7 128 C82.4 108 82.4 82 75.3 66", open: 20.1, originX: 77.7 },
+  { d: "M42.3 128 C37.6 108 37.6 82 44.7 66", openDeg: -20.1, originX: 42.3 },
+  { d: "M54 128 C52.4 108 52.4 82 54.8 66", openDeg: -6.8, originX: 54 },
+  { d: "M66 128 C67.6 108 67.6 82 65.2 66", openDeg: 6.8, originX: 66 },
+  { d: "M77.7 128 C82.4 108 82.4 82 75.3 66", openDeg: 20.1, originX: 77.7 },
 ]
 
 const FRONT_BARS: CageBar[] = [
-  { d: "M30 128 C22 108 22 82 34 66", open: -34, originX: 30 },
-  { d: "M35.7 128 C29.2 108 29.2 82 38.9 66", open: -27.5, originX: 35.7 },
-  { d: "M50.7 128 C48.2 108 48.2 82 51.9 66", open: -10.5, originX: 50.7 },
-  { d: "M69.3 128 C71.8 108 71.8 82 68.1 66", open: 10.5, originX: 69.3 },
-  { d: "M84.3 128 C90.8 108 90.8 82 81.1 66", open: 27.5, originX: 84.3 },
-  { d: "M90 128 C98 108 98 82 86 66", open: 34, originX: 90 },
+  { d: "M30 128 C22 108 22 82 34 66", openDeg: -34, originX: 30 },
+  { d: "M35.7 128 C29.2 108 29.2 82 38.9 66", openDeg: -27.5, originX: 35.7 },
+  { d: "M50.7 128 C48.2 108 48.2 82 51.9 66", openDeg: -10.5, originX: 50.7 },
+  { d: "M69.3 128 C71.8 108 71.8 82 68.1 66", openDeg: 10.5, originX: 69.3 },
+  { d: "M84.3 128 C90.8 108 90.8 82 81.1 66", openDeg: 27.5, originX: 84.3 },
+  { d: "M90 128 C98 108 98 82 86 66", openDeg: 34, originX: 90 },
 ]
 
 const STATE_CLASS: Record<FireflyCageState, string> = defineClassNames({
@@ -46,12 +49,28 @@ const STATE_CLASS: Record<FireflyCageState, string> = defineClassNames({
 })
 
 const buildBarStyle = (bar: CageBar): CSSProperties =>
-  ({ "--open": `${bar.open}deg`, transformOrigin: `${bar.originX}px 128px` }) as CSSProperties
+  ({ "--open": `${bar.openDeg}deg`, transformOrigin: `${bar.originX}px 128px` }) as CSSProperties
+
+type CageColor =
+  | "indigo-400"
+  | "indigo-500"
+  | "indigo-700"
+  | "indigo-800"
+  | "indigo-900"
+  | "lavender-100"
+  | "lavender-300"
+  | "lavender-500"
+  | "light-50"
+  | "light-100"
+  | "light-300"
+  | "light-500"
+  | "light-800"
+  | "white"
 
 /**
  * 絵の色も globals.css に集めるため、色は .firefly-cage に --cage-* として置き、ここでは var() で読む
  */
-const buildCageColor = (name: string): string => `var(--cage-${name})`
+const buildCageColor = (name: CageColor): string => `var(--cage-${name})`
 
 /**
  * useId の値から、id と url(#…) に使える英数字・_・- 以外を除く（React の版で値の形が変わっても使えるように）
@@ -80,6 +99,7 @@ export function FireflyCage({
       ref={ref}
       aria-hidden
       className={`firefly-cage ${STATE_CLASS[state]} ${className}`}
+      data-firefly-cage=""
       overflow="visible"
       viewBox="0 0 120 150"
       xmlns="http://www.w3.org/2000/svg"
