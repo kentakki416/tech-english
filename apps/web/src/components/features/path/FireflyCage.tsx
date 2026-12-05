@@ -65,6 +65,7 @@ type CageColor =
   | "light-300"
   | "light-500"
   | "light-800"
+  | "light-900"
   | "white"
 
 /**
@@ -162,7 +163,10 @@ export function FireflyCage({
         <path className="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" opacity="0.07" style={{ fill: buildCageColor("white") }} />
         <g className="cage-light">
           <circle cx="60" cy="100" fill={buildUrl("halo")} r="26" />
-          <circle cx="60" cy="100" fill={buildUrl("ball")} r="11" />
+          {/**
+            * 縁が無いと、完了した黄緑のマスの上で開いた籠を残したときに、光の玉がマスの色に溶ける（ルミの明かりと同じ縁）
+            */}
+          <circle cx="60" cy="100" fill={buildUrl("ball")} r="11" strokeOpacity="0.6" strokeWidth="2.2" style={{ stroke: buildCageColor("light-900") }} />
           <circle cx="47" cy="90" r="1.8" style={{ fill: buildCageColor("light-100") }} />
           <circle cx="73" cy="110" r="1.5" style={{ fill: buildCageColor("light-100") }} />
         </g>

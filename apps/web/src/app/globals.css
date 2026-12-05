@@ -324,6 +324,7 @@
     --cage-light-300: var(--color-primary-bright);
     --cage-light-500: var(--color-primary);
     --cage-light-800: #7f9f16;
+    --cage-light-900: #5f7a10;
     --cage-white: var(--color-white);
 
     overflow: visible;
