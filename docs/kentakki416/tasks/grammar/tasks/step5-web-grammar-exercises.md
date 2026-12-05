@@ -1014,7 +1014,7 @@ case "grammar_test_correct_answers":
   return `最高点の更新 ${item.count} 問`
 ```
 
-`switch` の `case` は今と同じくアルファベット順に並べる。M3-10 がまだマージされていない（スキーマの `kind` に `grammar_test_*` が無い）なら、章末テストの 2 つは M3-6 で足す（網羅の `switch` で型が通らないため）。
+`switch` の `case` は今と同じくアルファベット順に並べる。M2-4（#198）が先にマージされていれば、節の 2 つ（`grammar_section_completed`・`grammar_section_correct_answers`）は M3-2 が足す（スキーマに `kind` を足すと網羅の `switch` で web の型チェックが落ちるため。D82 (2) (b)）。この step は残りを足す。M3-10 がまだマージされていない（スキーマの `kind` に `grammar_test_*` が無い）なら、章末テストの 2 つは M3-6 で足す（網羅の `switch` で型が通らないため）。
 
 ### `apps/web/src/components/features/grammar/use-exercise-session.ts`（新規）
 

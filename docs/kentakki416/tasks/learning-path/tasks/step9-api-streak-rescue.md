@@ -1117,5 +1117,6 @@ migration は空の DB と seed 済みの dev DB の両方で流し、結果を 
 - **step10（M2-10 救済と節目の表示）**: ナビ・ホームに `streak.rescues_available` / `rescues_max`、救済が効いた知らせに `recent_days[].is_rescued`（昨日）、結果・ふりかえりの節目のお祝いに `rewards.streak.milestone`、「救済を 1 つ手に入れた」に `earned_rescue`、「昨日はお休みとして守りました」に `rescued_dates` を使う
 - **step8（M2-8）**: この step が先にマージされていたら、`RecordedLearningActivity` の `streakRescue` から `streak_rescue_used`・`streak_rescue_earned` を作って `events` に足す
 - **M3-2（文法の進み具合と採点）**: 文法の活動も `recordLearningActivity` を通るので、救済は何もしなくても効く。`findStudyDates` に文法の日を足すときは、`tx` を受ける形のまま足す
+  - **注（D82 (2) (a)、2026-12-06）**：上の 1 行は D79 の前の古い記述。`recordLearningActivity` は M2-2r で消したので、文法の活動で救済を効かせるには、この step が答えと完了のトランザクションに救済の処理を足す。M3-2 と M2-9 の順番の決まりは「migration の PR を同時に 2 つ開かない。後からマージする方が migration を作り直す」だけ。M3-2 が先なら、救済の呼び出しと、答えと完了の 2 つの Controller への救済の Repository の追加、`LearningActivity` の `grammar_answer` はこの step が足す
 - **M6-1（予定の保存）**: 予定の休む日を `calculateStreak` の `rescuedDates` と同じく「連続をつなぐ日」として渡す（救済の行は使わない）。週のミッション（M6 に足す step）の達成で救済を増やすかはそこで決める
 - **M6-3（今週の予定と実績）**: カレンダーと今週の 7 マスに `is_rescued` の印

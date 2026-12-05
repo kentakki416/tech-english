@@ -418,7 +418,7 @@ export const countCompletedTiles = (units: LearningPathUnit[]): number =>
   units.reduce((sum, unit) => sum + unit.completed_tile_count, 0)
 ```
 
-- 節のキーは `{章のキー}.{節の名前}`（grammar の README）なので、URL は最初の `.` を `/` にするだけ
+- 節のキーは `{章のキー}.{節の名前}`（grammar の README）なので、URL は最初の `.` を `/` にするだけ。キーの形は M3-1 の builder が `section_key_mismatch` で強制していて、章のキーにも節の名前にも `.` は入らない（D82 (1) (b)）
 - 鍵（Pro の章）と取り残しは M3 の基礎編では返らない。返ったときの見た目は「マスの状態」の表のとおり（M5-4）
 
 ### `apps/web/src/features/home/home-state.ts`
