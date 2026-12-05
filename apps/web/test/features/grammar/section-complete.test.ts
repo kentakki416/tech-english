@@ -1,6 +1,5 @@
 import { findGrammarSectionPosition } from "@/features/grammar/grammar-toc"
 import {
-  describeNextUp,
   resolveGrammarSectionReaction,
   resolveSectionCompleteActions,
   resolveSectionNextStep,
@@ -52,14 +51,6 @@ describe("resolveSectionNextStep", () => {
         link: { href: "/grammar/passive-voice/test", label: "章末テストへ" },
         nextUp: { label: "章末テスト", minutes: 10 },
       })
-    })
-  })
-})
-
-describe("describeNextUp", () => {
-  describe("正常系", () => {
-    it("次の名前と所要時間", () => {
-      expect(describeNextUp({ label: "6-3 手順と条件", minutes: 8 })).toBe("次は 6-3 手順と条件（約 8 分）")
     })
   })
 })

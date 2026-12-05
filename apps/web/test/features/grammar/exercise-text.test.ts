@@ -103,6 +103,10 @@ describe("buildGrammarAnswer", () => {
   })
 
   describe("異常系", () => {
+    it("答えのスキーマに合わない穴埋め（201 字以上）は null", () => {
+      expect(buildGrammarAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "a".repeat(201) })).toBeNull()
+    })
+
     it("そろっていなければ null（未選択・語が残っている・空白とピリオドだけ）", () => {
       expect(buildGrammarAnswer(CHOICE, EMPTY_EXERCISE_DRAFT)).toBeNull()
       expect(buildGrammarAnswer(REORDER, { ...EMPTY_EXERCISE_DRAFT, placed: [0, 1, 2] })).toBeNull()
@@ -124,6 +128,7 @@ describe("hasFillBlankAnswerText", () => {
       expect(hasFillBlankAnswerText("")).toBe(false)
       expect(hasFillBlankAnswerText("   ")).toBe(false)
       expect(hasFillBlankAnswerText(" . ")).toBe(false)
+      expect(hasFillBlankAnswerText("．")).toBe(false)
     })
   })
 })
@@ -131,9 +136,13 @@ describe("hasFillBlankAnswerText", () => {
 describe("describeMissingAnswer", () => {
   describe("正常系", () => {
     it("形式ごとに、答えるために足りないことを伝える", () => {
-      expect(describeMissingAnswer(CHOICE)).toBe("選択肢を 1 つ選んでください")
-      expect(describeMissingAnswer(REORDER)).toBe("すべての語を並べてください")
-      expect(describeMissingAnswer(FILL_BLANK)).toBe("空所に入る語を入力してください")
+      expect(describeMissingAnswer(CHOICE, EMPTY_EXERCISE_DRAFT)).toBe("選択肢を 1 つ選んでください")
+      expect(describeMissingAnswer(REORDER, EMPTY_EXERCISE_DRAFT)).toBe("すべての語を並べてください")
+      expect(describeMissingAnswer(FILL_BLANK, EMPTY_EXERCISE_DRAFT)).toBe("空所に入る語を入力してください")
+    })
+
+    it("穴埋めの答えが長すぎて送れないときは、長すぎることを伝える", () => {
+      expect(describeMissingAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "a".repeat(201) })).toBe("答えが長すぎます。空所に入る語だけを入力してください")
     })
   })
 })

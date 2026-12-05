@@ -7,8 +7,8 @@ import { CompletionStatCard, CompletionStats } from "@/components/features/learn
 import { PathProgressNote } from "@/components/features/learning-reward/PathProgressNote"
 import { ButtonLink } from "@/components/ui/Button"
 import { countFirstCorrect, type ExerciseRecord } from "@/features/grammar/exercise-flow"
+import { formatGrammarMinutes } from "@/features/grammar/grammar-toc"
 import {
-  describeNextUp,
   type NextUp,
   resolveGrammarSectionReaction,
   resolveSectionCompleteActions,
@@ -60,7 +60,9 @@ export function SectionCompletePanel({
         extra={(
           <div className="mt-5 space-y-4">
             <PathProgressNote completedTiles={rewards.path.completed_tiles} />
-            <p className="text-[13px] text-fg-muted">{describeNextUp(nextUp)}</p>
+            <p className="text-[13px] text-fg-muted">
+              次は <strong className="font-bold text-fg">{nextUp.label}</strong>（{formatGrammarMinutes(nextUp.minutes)}）
+            </p>
           </div>
         )}
         hasChime={reaction.motion === "celebrate"}

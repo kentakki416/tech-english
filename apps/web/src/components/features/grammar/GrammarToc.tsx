@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
-import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
+import { GRAMMAR_CHAPTER_STATE_LABELS, GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
 import {
   buildGrammarChapterHref,
   buildGrammarSectionHref,
@@ -37,11 +37,11 @@ function SectionStateMark({ state }: { state: GrammarSectionState }) {
         <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" viewBox="0 0 16 16">
           <path d="m3 8.5 3.2 3L13 4.5" />
         </svg>
-        <span className="sr-only">完了</span>
+        <span className="sr-only">{GRAMMAR_CHAPTER_STATE_LABELS.completed}</span>
       </span>
     )
   case "in_progress":
-    return <span className="shrink-0 pt-px text-[12px] font-normal text-fg-muted">途中</span>
+    return <span className="shrink-0 pt-px text-[12px] font-normal text-fg-muted">{GRAMMAR_CHAPTER_STATE_LABELS.in_progress}</span>
   case "not_started":
     return null
   }

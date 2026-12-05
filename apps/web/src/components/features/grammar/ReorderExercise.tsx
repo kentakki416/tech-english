@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { type Ref, useEffect, useImperativeHandle, useRef } from "react"
 
 import type { GrammarPublicExercise } from "@repo/api-schema"
 
@@ -33,6 +33,10 @@ type FocusTarget = {
   position: number
 }
 
+export type ReorderExerciseHandle = {
+  removeLast: () => void
+}
+
 /**
  * placed は置いた語の tokens の添字の並び。onPlacedChange を渡さない（採点の後・送信中）とチップを押せない。
  * 置いた・戻したら、Tab を押し直さずに続けられるよう、フォーカスを近くのチップへ移す
@@ -41,11 +45,16 @@ export function ReorderExercise({
   exercise,
   feedback,
   placed,
+  ref,
   onPlacedChange,
 }: {
   exercise: ReorderExerciseData
   feedback: ExerciseFeedback | null
   placed: readonly number[]
+  /**
+   * removeLast は欄の最後の語を戻す。フォーカスがチップの外にあっても、戻した後は欄か残りのチップへ移す
+   */
+  ref?: Ref<ReorderExerciseHandle>
   onPlacedChange?: (placed: number[]) => void
 }) {
   const placedRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -74,6 +83,17 @@ export function ReorderExercise({
     focusTargetRef.current = { area: "placed", position }
     onPlacedChange?.(removeReorderToken(placed, position))
   }
+
+  const removeAll = () => {
+    focusTargetRef.current = { area: "remaining", position: 0 }
+    onPlacedChange?.([])
+  }
+
+  useImperativeHandle(ref, () => ({
+    removeLast: () => {
+      if (placed.length > 0) remove(placed.length - 1)
+    },
+  }))
 
   return (
     <div className="mt-4">
@@ -115,7 +135,7 @@ export function ReorderExercise({
         </div>
       )}
       {!feedback && placed.length > 0 && (
-        <Button className="mt-3" disabled={isLocked} size="sm" variant="ghost" onClick={() => onPlacedChange?.([])}>やり直す</Button>
+        <Button className="mt-3" disabled={isLocked} size="sm" variant="ghost" onClick={removeAll}>やり直す</Button>
       )}
     </div>
   )

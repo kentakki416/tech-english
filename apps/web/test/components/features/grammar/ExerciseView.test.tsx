@@ -17,6 +17,16 @@ const CHOICE: GrammarPublicExercise = {
   type: "choice",
 }
 
+const REORDER: GrammarPublicExercise = {
+  context_ja: null,
+  hint_ja: null,
+  key: "cache-cleared",
+  prompt_ja: "並べ替えてください",
+  source: "docs",
+  tokens: ["cache", "The", "cleared"],
+  type: "reorder",
+}
+
 /**
  * 表示の 1 番目は元の 2 番目（is throwing）、2 番目は元の 1 番目（is thrown）
  */
@@ -101,6 +111,19 @@ describe("ExerciseView", () => {
 
       expect(onSubmit).not.toHaveBeenCalled()
       expect(screen.getByRole("button", { name: "B is thrown", pressed: true })).toBeTruthy()
+    })
+
+    it("並べ替えで全部置いた後の Backspace は、続けて押しても 1 語ずつ戻し、フォーカスをカードの中に残す", async () => {
+      const user = userEvent.setup()
+      renderView({ choiceOrder: [], exercise: REORDER })
+      for (const token of ["The", "cache", "cleared"]) await user.click(screen.getByRole("button", { name: token }))
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: /答える/ }))
+
+      await user.keyboard("{Backspace}")
+      await user.keyboard("{Backspace}")
+
+      expect(screen.getByRole("group", { name: "並べた語" }).textContent).toBe("The")
+      expect(document.activeElement?.textContent).toBe("The")
     })
 
     it("帯の「次へ」の上で Enter を押しても 1 回だけ進む", async () => {

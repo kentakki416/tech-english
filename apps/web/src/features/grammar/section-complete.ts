@@ -1,7 +1,7 @@
 import { type LumiReactionContent, resolveCompletionMotion } from "@/features/learning-reward/completion-reaction"
 import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
 
-import { formatGrammarMinutes, type GrammarSectionPosition, resolveAdjacentGrammarPages } from "./grammar-toc"
+import { type GrammarSectionPosition, resolveAdjacentGrammarPages } from "./grammar-toc"
 
 export type NextUp = {
   label: string
@@ -53,8 +53,6 @@ export const resolveGrammarSectionReaction = ({
     return { alt: "うなずいて手を握り、励ますルミ", heading, message: "解説をもう一度読んでおきましょう", motion }
   }
 }
-
-export const describeNextUp = ({ label, minutes }: NextUp): string => `次は ${label}（${formatGrammarMinutes(minutes)}）`
 
 /**
  * マスが埋まったらボードに戻るのを主にし、次の節（章末テスト）を補助に回す

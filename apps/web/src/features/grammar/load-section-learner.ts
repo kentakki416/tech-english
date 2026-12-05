@@ -30,7 +30,7 @@ export type SectionLearnerState =
 
 /**
  * 1 回の表示の中で何度呼んでも、api には 1 回だけ取りに行く。
- * 401 はセッション切れとしてログイン画面へ移し、それ以外の失敗は unavailable（ページは落とさない）
+ * 期限内の token を api が拒んだ 401 だけはログイン画面へ移し、ほかの失敗（期限の近い token の 401 を含む）は unavailable にして、本文を読めるままにする
  */
 export const loadSectionLearnerState = cache(async (sectionKey: string): Promise<SectionLearnerState> => {
   if ((await getAccessToken()) === null) return { status: "signed_out" }
@@ -44,7 +44,7 @@ export const loadSectionLearnerState = cache(async (sectionKey: string): Promise
     return { learnerId: user.id, progress, sectionProgress, status: "signed_in", timeZone: user.timezone, xpTotal: stats?.xp.total ?? null }
   } catch (error) {
     unstable_rethrow(error)
-    if (error instanceof ApiClientError && error.status === 401) return redirectIfSessionRejected(error)
+    if (error instanceof ApiClientError && error.status === 401) await redirectIfSessionRejected(error).catch(unstable_rethrow)
     return { status: "unavailable" }
   }
 })

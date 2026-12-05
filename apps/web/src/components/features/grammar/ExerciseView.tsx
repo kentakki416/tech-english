@@ -20,7 +20,7 @@ import { ChoiceExercise } from "./ChoiceExercise"
 import { ExerciseFeedback } from "./ExerciseFeedback"
 import { ExercisePrompt } from "./ExercisePrompt"
 import { FillBlankExercise } from "./FillBlankExercise"
-import { ReorderExercise } from "./ReorderExercise"
+import { ReorderExercise, type ReorderExerciseHandle } from "./ReorderExercise"
 import type { SendStatus } from "./use-exercise-session"
 
 /**
@@ -65,6 +65,7 @@ export function ExerciseView({
   const [isHintOpen, setIsHintOpen] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const submitRef = useRef<HTMLButtonElement>(null)
+  const reorderRef = useRef<ReorderExerciseHandle>(null)
   /**
    * 並べ替えで最後の語を置いた後に「答える」へフォーカスを移す。ボタンが押せるようになる描き直しの後で移すので ref に残す
    */
@@ -75,8 +76,7 @@ export function ExerciseView({
 
   useEffect(() => {
     if (shouldFocusPrompt && feedback === null) headingRef.current?.focus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 問題が替わって描いた最初の 1 回だけ移す
-  }, [])
+  }, [feedback, shouldFocusPrompt])
 
   useEffect(() => {
     if (!shouldFocusSubmitRef.current || answer === null) return
@@ -124,7 +124,7 @@ export function ExerciseView({
     }
     if (event.key === "Backspace" && exercise.type === "reorder" && !isLocked && draft.placed.length > 0) {
       event.preventDefault()
-      changePlaced(draft.placed.slice(0, -1))
+      reorderRef.current?.removeLast()
       return
     }
     if (event.key !== "Enter") return
@@ -158,7 +158,7 @@ export function ExerciseView({
         />
       )}
       {exercise.type === "reorder" && (
-        <ReorderExercise exercise={exercise} feedback={feedback} placed={draft.placed} onPlacedChange={isLocked ? undefined : changePlaced} />
+        <ReorderExercise ref={reorderRef} exercise={exercise} feedback={feedback} placed={draft.placed} onPlacedChange={isLocked ? undefined : changePlaced} />
       )}
       {exercise.type === "fill_blank" && (
         <FillBlankExercise
@@ -194,7 +194,7 @@ export function ExerciseView({
             答える
             <span className="hidden lg:inline-flex"><Keycap isInButton>Enter</Keycap></span>
           </Button>
-          {answer === null && <p className="text-[13px] text-fg-muted" id={missingId}>{describeMissingAnswer(exercise)}</p>}
+          {answer === null && <p className="text-[13px] text-fg-muted" id={missingId}>{describeMissingAnswer(exercise, draft)}</p>}
         </div>
       )}
     </div>

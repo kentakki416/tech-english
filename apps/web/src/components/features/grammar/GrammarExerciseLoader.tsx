@@ -22,7 +22,10 @@ const loadExercises = async (sectionKey: string) => {
   }
 }
 
-export async function GrammarExerciseSection({ position }: { position: GrammarSectionPosition }) {
+/**
+ * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠・読み込めない区画のどれかを出す
+ */
+export async function GrammarExerciseLoader({ position }: { position: GrammarSectionPosition }) {
   const { chapter, section } = position
   const [exercises, learner] = await Promise.all([loadExercises(section.key), loadSectionLearnerState(section.key)])
   if (learner.status === "signed_out") return <GrammarExerciseSlot exerciseCount={section.exercise_count} />

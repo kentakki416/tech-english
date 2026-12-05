@@ -5,7 +5,7 @@ import { cache, Suspense } from "react"
 
 import { type GetGrammarCatalogResponse, getGrammarSectionPathParamSchema } from "@repo/api-schema"
 
-import { GrammarExerciseSection } from "@/components/features/grammar/GrammarExerciseSection"
+import { GrammarExerciseLoader } from "@/components/features/grammar/GrammarExerciseLoader"
 import { GrammarExerciseSkeleton } from "@/components/features/grammar/GrammarExerciseSkeleton"
 import { GrammarProgressToc } from "@/components/features/grammar/GrammarProgressToc"
 import { GrammarSectionBody } from "@/components/features/grammar/GrammarSectionBody"
@@ -95,7 +95,7 @@ export default async function GrammarSectionPage({ params }: Props) {
               </Suspense>
             </article>
             <Suspense fallback={<GrammarExerciseSkeleton />}>
-              <GrammarExerciseSection position={position} />
+              <GrammarExerciseLoader position={position} />
             </Suspense>
             <GrammarSectionNav next={adjacent.next} previous={adjacent.previous} />
           </main>

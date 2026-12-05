@@ -1,4 +1,4 @@
-import type { GrammarAnswerResponse, GrammarPublicExercise } from "@repo/api-schema"
+import { type GrammarAnswerResponse, grammarAnswerSchema, type GrammarPublicExercise } from "@repo/api-schema"
 
 import { formatChoiceLetter } from "@/libs/format"
 
@@ -7,9 +7,10 @@ const BLANK_MARK = "____"
 const JAPANESE_PATTERN = /[぀-ヿ㐀-鿿]/
 
 /**
- * api は前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。それと同じ答えを送らない
+ * api は前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。それと同じ答えを送らない。
+ * 全角のピリオドも含めるのは、全角から半角へのならし（NFKC）を api に足したときに、web が 400 になる答えを送らないため
  */
-const BLANK_ANSWER_TEXT_PATTERN = /^\s*\.?\s*$/
+const BLANK_ANSWER_TEXT_PATTERN = /^\s*[.．]?\s*$/
 
 export type SentenceAroundBlank = {
   after: string
@@ -54,10 +55,7 @@ export const removeReorderToken = (placed: readonly number[], position: number):
 export const listRemainingReorderTokens = (tokenCount: number, placed: readonly number[]): number[] =>
   Array.from({ length: tokenCount }, (_, index) => index).filter(index => !placed.includes(index))
 
-/**
- * 答えがそろっていなければ null（並べ替えは全部の語を置くまで、穴埋めは空白とピリオドだけなら）
- */
-export const buildGrammarAnswer = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
+const buildAnswerCandidate = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
   switch (exercise.type) {
   case "choice":
     return draft.choiceIndex === null ? null : { choice_index: draft.choiceIndex, type: "choice" }
@@ -70,12 +68,21 @@ export const buildGrammarAnswer = (exercise: GrammarPublicExercise, draft: Exerc
   }
 }
 
-export const describeMissingAnswer = (exercise: GrammarPublicExercise): string => {
+/**
+ * 答えがそろっていなければ null（並べ替えは全部の語を置くまで、穴埋めは空白とピリオドだけなら）。
+ * 答えのスキーマ（穴埋めの長さなど）に合わない答えも null にする。送ると何度送り直しても通らず、答えも直せなくなるため
+ */
+export const buildGrammarAnswer = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
+  const candidate = buildAnswerCandidate(exercise, draft)
+  return candidate !== null && grammarAnswerSchema.safeParse(candidate).success ? candidate : null
+}
+
+export const describeMissingAnswer = (exercise: GrammarPublicExercise, draft: ExerciseDraft): string => {
   switch (exercise.type) {
   case "choice":
     return "選択肢を 1 つ選んでください"
   case "fill_blank":
-    return "空所に入る語を入力してください"
+    return hasFillBlankAnswerText(draft.text) ? "答えが長すぎます。空所に入る語だけを入力してください" : "空所に入る語を入力してください"
   case "reorder":
     return "すべての語を並べてください"
   }
