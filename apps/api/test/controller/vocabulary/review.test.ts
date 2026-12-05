@@ -8,6 +8,7 @@ import { VocabularyReviewController } from "../../../src/controller/vocabulary/r
 import { VocabularySessionController } from "../../../src/controller/vocabulary/session"
 import { VocabularySummaryController } from "../../../src/controller/vocabulary/summary"
 import { generateAccessToken } from "../../../src/lib/jwt"
+import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageAudioRepository } from "../../../src/repository/drizzle/passage-audio-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
@@ -17,6 +18,7 @@ import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/voc
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
 import { userRouter } from "../../../src/routes/user-router"
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
+import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
@@ -54,7 +56,12 @@ app.use(
  */
 app.use(
   "/api/user",
-  userRouter({ stats: new UserStatsController(learningRecordRepository, new DrizzleUserGoalRepository(testDb), userRepository) }),
+  userRouter({ stats: new UserStatsController(
+    new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+    learningRecordRepository,
+    new DrizzleUserGoalRepository(testDb),
+    userRepository,
+  ) }),
 )
 attachUnhandledExceptionHandler(app)
 

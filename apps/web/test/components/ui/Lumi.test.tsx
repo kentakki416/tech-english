@@ -3,11 +3,6 @@ import { render, screen } from "@testing-library/react"
 import { EmptyStateLumi, Lumi } from "@/components/ui/Lumi"
 import { LUMI_POSES } from "@/components/ui/lumi-poses"
 
-/**
- * jsdom は Tailwind の CSS を当てないので、reduced motion で止まるかは動きのクラスが motion-safe: の変種かどうかで確かめる
- */
-const findAnimationClasses = (element: HTMLElement): string[] => [...element.classList].filter(token => token.includes("animate-"))
-
 describe("Lumi", () => {
   describe("正常系", () => {
     it("alt を渡さなければ、飾りとして読み上げから外れる", () => {
@@ -23,10 +18,36 @@ describe("Lumi", () => {
       expect(screen.getByRole("img", { name: "本を読むルミ" })).toBeTruthy()
     })
 
-    it.each(LUMI_POSES)("%s は静止画の lumi-{ポーズ}.svg を指す", (pose) => {
-      render(<Lumi pose={pose} size={120} />)
+    it("既定では動く版を出し、動きを減らす設定のときだけ静止画に替える", () => {
+      const { container } = render(<Lumi pose="idle" size={96} />)
 
-      expect(screen.getByRole("presentation").getAttribute("src")).toBe(`/characters/lumi/lumi-${pose}.svg`)
+      const source = container.querySelector("picture > source")
+      expect(screen.getByRole("presentation").getAttribute("src")).toBe("/characters/lumi/lumi-idle-motion.svg")
+      expect(source?.getAttribute("media")).toBe("(prefers-reduced-motion: reduce)")
+      expect(source?.getAttribute("srcset")).toBe("/characters/lumi/lumi-idle.svg")
+    })
+
+    it("isAnimated が false なら picture を使わず静止画だけを出す", () => {
+      const { container } = render(<Lumi isAnimated={false} pose="idle" size={32} />)
+
+      expect(container.querySelector("picture")).toBeNull()
+      expect(screen.getByRole("presentation").getAttribute("src")).toBe("/characters/lumi/lumi-idle.svg")
+    })
+
+    it.each(LUMI_POSES)("%s は動く版と静止画の src を出す", (pose) => {
+      const { container } = render(<Lumi pose={pose} size={120} />)
+
+      const motionSrc = screen.getByRole("presentation").getAttribute("src") ?? ""
+      const stillSrc = container.querySelector("picture > source")?.getAttribute("srcset") ?? ""
+      expect([motionSrc, stillSrc]).toEqual([`/characters/lumi/lumi-${pose}-motion.svg`, `/characters/lumi/lumi-${pose}.svg`])
+    })
+
+    it("className は img に付き、picture と source は並べ方に関わらない", () => {
+      const { container } = render(<Lumi className="size-16" pose="read" size={120} />)
+
+      expect(screen.getByRole("presentation").className).toContain("size-16")
+      expect(container.querySelector("picture")?.className).toBe("contents")
+      expect(container.querySelector("picture > source")?.className).toBe("hidden")
     })
 
     it("isEager でなければ遅れて読み込み、読み込む前から大きさの分の場所を取る", () => {
@@ -43,26 +64,18 @@ describe("Lumi", () => {
       expect(screen.getByRole("presentation").getAttribute("loading")).toBe("eager")
     })
 
-    it("空の状態のルミは、遅らせずに読み込み、飾りとして読み上げから外れる", () => {
+    it("空の状態のルミは、遅らせずに動く版を読み、飾りとして読み上げから外れる", () => {
       render(<EmptyStateLumi pose="think" />)
 
       const image = screen.getByRole("presentation")
-      expect(image.getAttribute("src")).toBe("/characters/lumi/lumi-think.svg")
+      expect(image.getAttribute("src")).toBe("/characters/lumi/lumi-think-motion.svg")
       expect(image.getAttribute("loading")).toBe("eager")
     })
 
-    it("isFloating の揺れは motion-safe: の変種にだけ付け、reduced motion では動かさない", () => {
-      render(<Lumi isFloating pose="idle" size={96} />)
+    it("画像の外に動きのクラスを付けない（待機の動きは SVG の中）", () => {
+      const { container } = render(<Lumi pose="idle" size={96} />)
 
-      const animations = findAnimationClasses(screen.getByRole("presentation"))
-      expect(animations.length).toBeGreaterThan(0)
-      expect(animations.filter(token => !token.startsWith("motion-safe:"))).toEqual([])
-    })
-
-    it("isFloating でなければ動かさない", () => {
-      render(<Lumi pose="idle" size={96} />)
-
-      expect(findAnimationClasses(screen.getByRole("presentation"))).toEqual([])
+      expect(container.innerHTML).not.toContain("animate-")
     })
   })
 })

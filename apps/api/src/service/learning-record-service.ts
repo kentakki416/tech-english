@@ -17,11 +17,12 @@ import {
 } from "@repo/domain"
 import { badRequestError, err, ok, Result, unauthorizedError } from "@repo/errors"
 
-import { resolveLearningPathProgress } from "../lib/learning-path"
+import { listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
 import { formatDateInTimeZone, formatTimeInTimeZone } from "../lib/time-zone"
 import type {
   AccuracyCount,
   DailyStudySummary,
+  GrammarContentRepository,
   LearningRecordRepository,
   SubmittedAttempt,
   UserGoalRepository,
@@ -132,6 +133,8 @@ type LearningRecordRepo = {
   userRepository: UserRepository
 }
 
+type UserStatsRepo = LearningRecordRepo & { grammarContentRepository: GrammarContentRepository }
+
 /**
  * 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
  * （削除済みユーザーの access token）
@@ -223,7 +226,7 @@ const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone:
  */
 export const getUserStats = async (
   userId: number,
-  repo: LearningRecordRepo,
+  repo: UserStatsRepo,
   deps: { now: Date },
 ): Promise<Result<UserStats>> => {
   const userResult = await findUser(userId, repo)
@@ -232,7 +235,7 @@ export const getUserStats = async (
 
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const week = getWeekRange(today)
-  const [studyDates, weekDays, totals, noAssist, byType, recent, goal, xpActivities, weekXpActivities, pathCompletions] = await Promise.all([
+  const [studyDates, weekDays, totals, noAssist, byType, recent, goal, xpActivities, weekXpActivities, pathCompletions, pathUnits] = await Promise.all([
     repo.learningRecordRepository.findStudyDates(userId),
     repo.learningRecordRepository.summarizeByDate(userId, { from: week.start, to: week.end }),
     repo.learningRecordRepository.summarizeTotals(userId),
@@ -243,8 +246,9 @@ export const getUserStats = async (
     repo.learningRecordRepository.countXpActivities(userId),
     repo.learningRecordRepository.countXpActivities(userId, { from: week.start, to: week.end }),
     repo.learningRecordRepository.findPathCompletions(userId),
+    listLearningPathUnits(repo.grammarContentRepository),
   ])
-  const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress(pathCompletions) })
+  const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress({ completions: pathCompletions, units: pathUnits }) })
 
   const streak = calculateStreak(studyDates, today)
   const studyDateSet = new Set(studyDates)
