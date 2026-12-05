@@ -7,7 +7,8 @@ import { defineClassNames } from "@/libs/class-names"
 
 /**
  * 区画の中では `--bottom-action-bar-h` を 0 に戻し、中のボタンに Tab で移ったときに余計にスクロールさせない。
- * JS が動く前（hydration の前・描いた直後）は張り付いた見た目にしておく。開いた直後はたいてい張り付いているので、線が出てから消える動きを開くたびに見せない。
+ * 最初の判定の前（hydration の前・描いた直後）は張り付いた見た目にしておく。張り付いているのに本来の位置の見た目で描くと、
+ * 後ろの本文の上に、地の無い区画（page-bottom）や文字を横切る線（card-above-tab）が出るため。
  * 動きは最初の判定の後（`data-ready`）から付ける。最初から付けると、本来の位置にある区画が、開くたびに張り付いた見た目から 160ms かけて変わるため
  */
 const BAR_CLASS = defineClassNames("group max-sm:sticky max-sm:z-10 max-sm:border-t max-sm:border-transparent max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-ready:motion-safe:transition-[border-color,background-color] max-sm:data-ready:motion-safe:duration-[160ms] max-sm:data-ready:motion-safe:ease-out")
