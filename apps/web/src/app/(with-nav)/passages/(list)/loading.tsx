@@ -5,21 +5,23 @@ export default function PassagesLoading() {
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        {/**
+          * 説明の文とボタンの箱は読み込み後と同じ幅（1 行の説明の文は 426px、ボタンは 179px）にする。
+          * 足した幅が列に入らない 640〜740px では、読み込み後と同じくボタンが次の行に落ちる。
+          * 説明の文は 640px 未満で 2 行に折れるので、そこでは列の幅まで縮める
+          */}
+        <div className="min-w-0">
           <Skeleton className="h-7 w-16" />
-          {/**
-            * 説明の文は 640px 未満で 2 行に折れる
-            */}
           <div className="mt-1 text-sm">
             <div className="flex h-[1lh] items-center">
-              <Skeleton className="h-3.5 w-80 max-w-full" />
+              <Skeleton className="h-3.5 w-[426px] max-w-full" />
             </div>
             <div className="flex h-[1lh] items-center sm:hidden">
               <Skeleton className="h-3.5 w-40" />
             </div>
           </div>
         </div>
-        <Skeleton className="mb-1 h-11 w-44" radius="control" />
+        <Skeleton className="mb-1 h-11 w-[179px]" radius="control" />
       </div>
       <div className="mt-6 space-y-3 border-b border-line pb-5">
         <div className="flex flex-wrap items-center gap-3">
