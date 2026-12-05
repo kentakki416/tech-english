@@ -51,7 +51,7 @@ XP が増えたことが分かるようにする。ナビ（`NavStatus`）の連
 | `apps/web/src/components/features/learning-reward/use-count-up.ts`（新規） | 数が増える動きのフック |
 | `apps/web/src/components/features/learning-reward/CompletionStats.tsx`（新規） | 得たもの 3 つの札（`CompletionStats`・`CompletionStatCard`）と、その下の内訳の 1 行。置き場所は M2-7・M3-5 の部品と同じ `learning-reward` |
 | `apps/web/src/components/features/navigation/XpIndicator.tsx`（新規） | ナビの XP の累計 |
-| `apps/web/src/components/features/navigation/NavStatus.tsx` | `XpIndicator` を足す。同じファイルの取得中の空の場所（`NavStatusPlaceholder` の `PLACEHOLDER_SIZE_CLASS`）の寸法を、XP を足した後の大きさに合わせる |
+| `apps/web/src/components/features/navigation/NavStatus.tsx` | `XpIndicator` を足し、1024px 以上のロゴの下に出す置き方 `side-header` を足す。同じファイルの取得中の空の場所（`NavStatusPlaceholder` の `PLACEHOLDER_SIZE_CLASS`）の寸法を、XP を足した後の大きさに合わせる |
 | `apps/web/src/components/features/navigation/AppShell.tsx` | 1024px 以上で、連続学習日数と XP の場所をサイドバーの左下からロゴの下に移す。アバターは左下に残す（D37 (1)・D59） |
 | `apps/web/src/app/attempts/[id]/result/page.tsx` | `getUserStats` を並べて取得し、累計を渡す |
 | `apps/web/src/app/attempts/[id]/result/loading.tsx` | 点数の区画の骨組みを、札 3 つ・内訳 1 行・読む速さとアシストの 2 列の形にする（読み込み後にずれないように） |
@@ -399,18 +399,25 @@ const LABEL_TONE_CLASS: Record<CompletionStatTone, string> = defineClassNames({
 })
 
 /**
- * 補足と下の 1 行は、中身が無いときも 1 行の高さを取る。ふりかえりの保存が終わって中身が替わっても、札と下の物を動かさないため。
+ * 札の補足と札の下の 1 行は、中身が無いときも 1 行の高さを取る。中身が後から来ても（ふりかえりの保存の後など）、札と下の物を動かさないため
+ */
+const RESERVED_LINE_CLASS = defineClassNames("min-h-[1lh]")
+
+/**
  * 札の数（文法の節をもう一度完了したときは 2 つ）にかかわらず、等しい幅で 1 行に並べる
  */
 export function CompletionStats({ children, footnote }: { children: ReactNode, footnote: string | null }) {
   return (
     <div>
       <dl className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">{children}</dl>
-      <p className="mt-3 min-h-[1lh] text-center text-xs text-fg-muted">{footnote}</p>
+      <p className={`mt-3 text-center text-xs text-fg-muted ${RESERVED_LINE_CLASS}`}>{footnote}</p>
     </div>
   )
 }
 
+/**
+ * 数は 0 から増えるが、読み上げには数える途中の値を渡さず、最後の値だけを読ませる
+ */
 export function CompletionStatCard({
   format,
   isPending = false,
@@ -431,9 +438,9 @@ export function CompletionStatCard({
   const shownValue = useCountUp(isPending ? 0 : value)
 
   return (
-    <div className="flex flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center">
+    <div className="flex min-w-0 flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center">
       <dt className={`text-[11px] font-bold ${LABEL_TONE_CLASS[tone]}`}>{label}</dt>
-      <dd className={`mt-1 font-display text-[26px] leading-none font-extrabold tabular-nums ${tone === "xp" ? "text-select" : "text-fg"}`}>
+      <dd className={`mt-1 font-display text-[26px] leading-none font-extrabold whitespace-nowrap tabular-nums ${tone === "xp" ? "text-select" : "text-fg"}`}>
         {isPending ? "…" : (
           <>
             <span aria-hidden>{formatCompletionStatValue(format, shownValue)}{suffix}</span>
@@ -441,7 +448,7 @@ export function CompletionStatCard({
           </>
         )}
       </dd>
-      <dd className="mt-1.5 min-h-[1lh] text-[11px] text-fg-faint">{isPending ? "計算しています" : note}</dd>
+      <dd className={`mt-1.5 text-[11px] text-fg-faint ${RESERVED_LINE_CLASS}`}>{isPending ? "計算しています" : note}</dd>
     </div>
   )
 }
@@ -454,9 +461,12 @@ export function CompletionStatCard({
 ```tsx
 import { formatXpAmount } from "@/features/xp/xp-labels"
 
-export function XpIndicator({ total }: { total: number }) {
+/**
+ * isUnitBelow は単位を数字の下に置く。幅 72px のアイコンだけのサイドバーで、5 桁（「10,808 XP」）を横に並べるとはみ出すため
+ */
+export function XpIndicator({ isUnitBelow = false, total }: { isUnitBelow?: boolean, total: number }) {
   return (
-    <span className="inline-flex items-baseline gap-1">
+    <span className={isUnitBelow ? "inline-flex flex-col items-center" : "inline-flex items-baseline gap-1"}>
       <span aria-hidden className="text-base font-bold text-select tabular-nums">{formatXpAmount(total)}</span>
       <span aria-hidden className="text-xs text-fg-muted">XP</span>
       <span className="sr-only">累計 {total} XP</span>
@@ -467,22 +477,60 @@ export function XpIndicator({ total }: { total: number }) {
 
 ### `apps/web/src/components/features/navigation/NavStatus.tsx`
 
-連続学習日数の右に足す（M1-5 の [step5 の「XP の場所」](../../design-foundation/tasks/step5-web-global-nav.md)）。
+連続学習日数の右に足す（M1-5 の [step5 の「XP の場所」](../../design-foundation/tasks/step5-web-global-nav.md)）。1024px 以上でロゴの下に出す分は、`NavStatus` に置き方 `side-header` を足して描く（連続学習日数と XP だけ。アバターは描かない）。`side`（サイドバーの下）は、1024px 未満は連続学習日数・XP・アバターを縦に、1024px 以上はアバターだけ（`lg:hidden`）にする。アバターは M1-5 と同じく下の行の右端（`lg:items-end`）に残し、上に開くメニューの右端そろえ（`AvatarMenu` の `top`）も変えない。
 
 ```tsx
-import { XpIndicator } from "./XpIndicator"
+type NavStatusLayout = "side" | "side-header" | "top"
+
+const PLACEHOLDER_SIZE_CLASS: Record<NavStatusLayout, string> = defineClassNames({
+  "side": "h-33 lg:h-11",
+  "side-header": "h-6",
+  "top": "h-11 w-44",
+})
 ```
 
 ```tsx
-      {stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday} />}
-      {stats && <XpIndicator total={stats.xp.total} />}
+export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
+  const [user, stats] = await Promise.all([getUser().catch(ignoreUnlessNavigation), getUserStats().catch(ignoreUnlessNavigation)])
+  const streak = stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />
+
+  switch (layout) {
+  case "side":
+    return (
+      <div className="flex flex-col items-center gap-3 lg:items-end lg:px-2">
+        {stats && (
+          <div className="flex flex-col items-center gap-3 lg:hidden">
+            {streak}
+            <XpIndicator isUnitBelow total={stats.xp.total} />
+          </div>
+        )}
+        <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="top" />
+      </div>
+    )
+  case "side-header":
+    return (
+      <div className="flex h-6 items-center gap-4">
+        {streak}
+        {stats && <XpIndicator total={stats.xp.total} />}
+      </div>
+    )
+  case "top":
+    return (
+      <div className="flex items-center gap-3">
+        {streak}
+        {stats && <XpIndicator total={stats.xp.total} />}
+        <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="bottom" />
+      </div>
+    )
+  }
+}
 ```
 
-640〜1023px のアイコンだけのサイドバー（幅 72px）では縦に並ぶ。5 桁（「12,340」）でも 72px に収まることをスクリーンショットで確かめる。
+640〜1023px のアイコンだけのサイドバー（幅 72px、中身の幅 48px）では縦に並ぶ。5 桁の累計を「10,808 XP」と横に並べると、768px で左右に 1px ずつサイドバーからはみ出したので（実装で測った）、この幅だけ単位を数字の下に置く（`isUnitBelow`）。
 
-同じファイルの `PLACEHOLDER_SIZE_CLASS`（取得中の空の場所）を、XP を足した後の大きさに合わせる。`side` は 640〜1023px で縦に XP の 1 行分だけ高くなり、`top`（640px 未満の上のバー）の `w-28` は XP の幅だけ広がる。取得の前後で連続学習日数とアバターの位置が動かないことを、375px と 768px で DOM の位置を比べて確かめる。
+`PLACEHOLDER_SIZE_CLASS`（取得中の空の場所）は、XP を足した後の大きさに合わせる。`side` は 640〜1023px で連続学習日数（24px）・XP（数字 24px と単位 16px）・アバター（44px）を間 12px で並べた 132px（`h-33`）、1024px 以上はアバターの 44px。`side-header` は 24px。`top`（640px 未満の上のバー）は 3 桁の XP のときの幅（`w-44`。右寄せなので、幅が違ってもアバターと連続学習日数の位置は動かない）。取得の前後で連続学習日数とアバターの位置が動かないことを、375px・768px・1280px で DOM の位置を比べて確かめる。
 
-1024px 以上では、連続学習日数と XP を `AppShell` のサイドバーのロゴの下に出す（D37 (1)。設計方針）。
+`AppShell` は、ロゴの下に `NavStatus layout="side-header"` を `hidden lg:block` の箱（`mt-4 shrink-0 px-3`）で包んで置く（D37 (1)。設計方針）。1024px 未満は `display: none` で、読み上げで 2 回読ませない。
 
 ### `apps/web/src/app/attempts/[id]/result/page.tsx`
 
@@ -576,34 +624,53 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
 
 ### `apps/web/src/app/attempts/[id]/result/loading.tsx`
 
-M1-9 の骨組みの、結果の列の一番上の箱（スコアの四角・「問正解」・時間・読む速さ・アシストの使用）を、札 3 つ・内訳 1 行・2 列の形に置き換える。札の高さは読み込み後の札を DOM で測って合わせる（下の値は目安）。ルミの丸と見出しの箱は置かない（step7 が足す）。
+M1-9 の骨組みの、結果の列の一番上の箱（スコアの四角・「問正解」・時間・読む速さ・アシストの使用）を、札 3 つ・内訳 1 行・2 列の形に置き換える。札の高さは読み込み後の札を DOM で測って 93px にした。2 列は読み込み後の行の高さに合わせる（名前は `text-xs` の 1 行、読む速さは `text-sm` の数の 20px と補足の 1 行、アシストの使用は `leading-relaxed` の 1 つの文で 375px は 3 行・1024px 以上の右の列は 2 行）。ルミの丸と見出しの箱は置かない（step7 が足す）。
+
+骨組みは 768×1024 のように縦に長い画面では画面より低く、`flex-col-reverse` は余った高さを上に回すので、結果の列が上のバーから 76px 下がった。骨組みの外側の箱に `justify-end` を足して余りを下に回す（読み込み後は画面より高いので起きない）。
+
+```tsx
+      <div className="flex flex-1 flex-col-reverse justify-end lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_480px]">
+```
 
 ```tsx
           <div className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              {[0, 1, 2].map(card => <Skeleton key={card} className="h-[92px]" radius="card" />)}
+              {[0, 1, 2].map(card => <Skeleton key={card} className="h-[93px]" radius="card" />)}
             </div>
             <div className="mt-3 flex h-[1lh] items-center justify-center text-xs">
               <Skeleton className="h-3 w-56 max-w-full" />
             </div>
             <div className="mt-5 grid grid-cols-2 gap-x-6 border-t border-line pt-4 text-xs">
-              {[2, 3].map(lineCount => (
-                <div key={lineCount}>
-                  <Skeleton className="h-3 w-16" />
-                  <div className="mt-1">
-                    {Array.from({ length: lineCount }, (_, line) => (
-                      <div key={line} className="flex h-[1lh] items-center">
-                        <Skeleton className="h-3 w-24" />
-                      </div>
-                    ))}
+              <div>
+                <div className="flex h-[1lh] items-center">
+                  <Skeleton className="h-3 w-12" />
+                </div>
+                <div className="mt-1">
+                  <div className="flex h-5 items-center">
+                    <Skeleton className="h-3.5 w-20" />
+                  </div>
+                  <div className="flex h-[1lh] items-center">
+                    <Skeleton className="h-3 w-24" />
                   </div>
                 </div>
-              ))}
+              </div>
+              <div>
+                <div className="flex h-[1lh] items-center">
+                  <Skeleton className="h-3 w-20" />
+                </div>
+                <div className="mt-1 leading-relaxed">
+                  {[0, 1, 2].map(line => (
+                    <div key={line} className={`flex h-[1lh] items-center ${line === 2 ? "sm:hidden" : ""}`}>
+                      <Skeleton className="h-3 w-full max-w-40" />
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
 ```
 
-取得の前後で、札の上端と設問ごとの結果の 1 行目の上端の差が 8px 以内であることを 375px と 1280px で測る（M1-9 の測り方）。
+取得の前後で、札の上端と設問ごとの結果の 1 行目の上端の差が 8px 以内であることを 375px・768px・1280px で測る（M1-9 の測り方。実装では 375px と 1280px が 0px、768px は 3px）。
 
 ### `apps/web/src/app/vocabulary/session/actions.ts`
 
