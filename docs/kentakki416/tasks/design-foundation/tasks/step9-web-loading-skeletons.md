@@ -32,7 +32,7 @@ API を待つ間に反応が無い状態をなくす。ホーム・読解の一�
 | `/passages` | `app/(with-nav)/passages/(list)/loading.tsx` | 見出しとボタン・絞り込みの列（難易度と並べ替え・タグ）・件数・行 6 つ |
 | `/passages/[id]` | `app/(with-nav)/passages/[id]/loading.tsx` | 戻るリンク・題のカード・4 つの数・説明・開始のボタン（640px 未満は張り付いた区画 `BottomActionBar` の中） |
 | `/passages/random` | `app/(with-nav)/passages/random/loading.tsx` | 開始確認と同じ（再び export する） |
-| `/attempts/[id]/result` | `app/attempts/[id]/result/loading.tsx` | 上部バー（1024px 以上はボタン 3 つ）・本文の列・結果のパネル（スコアの四角・数・時間・設問の行）・640px 未満の下のボタンの区画 |
+| `/attempts/[id]/result` | `app/attempts/[id]/result/loading.tsx` | 上部バー（1024px 以上はボタン 3 つ）・本文の列・結果のパネル（スコアの四角・数・時間・設問の行）・1024px 未満の下のボタンの区画 |
 | `/vocabulary` | `app/(with-nav)/vocabulary/loading.tsx` | 見出し・今日の分のパネル（数 2 つ・ボタン・カード）・下の数と説明 |
 | `/progress` | `app/(with-nav)/progress/(overview)/loading.tsx` | 名前の行とボタン 2 つ・カレンダー・下の 2 枠・右のパネル |
 | `/progress/history` | `app/(with-nav)/progress/history/loading.tsx` | 見出し・日付の見出しと行 3 つの塊 2 つ |
@@ -52,6 +52,7 @@ API を待つ間に反応が無い状態をなくす。ホーム・読解の一�
 | `apps/web/src/libs/dev-api-delay.ts`（新規） | `resolveDevApiDelayMs`・`waitForDevApiDelay` |
 | `apps/web/src/libs/api-client.ts` | API を呼ぶ前に開発の遅延を待つ |
 | `apps/web/src/env.ts` | `DEV_API_DELAY_MS`（既定 0） |
+| `turbo.json` | `dev` の `passThroughEnv` に `DEV_API_DELAY_MS`（turbo は strict の env で動き、ルートの `pnpm dev` では足さないと web に届かないため） |
 | `apps/web/test/libs/dev-api-delay.test.ts`（新規） | テスト |
 | `apps/web/test/app/loading-skeletons.test.tsx`（新規） | 8 つの骨組みが読み込み中を 1 回だけ読み上げ、ほかの文字を出さない |
 | `docs/screenshots/web-loading-skeletons/` | 骨組みと読み込み後 |
@@ -112,6 +113,8 @@ sequenceDiagram
 - **開発の遅延は web の `apiClient` で入れる**。データの取得は Server Component（サーバー）で行うので、ブラウザの開発ツールの通信の制限では遅らせられない。`NODE_ENV` が `development` のときだけ効き、既定は 0 なので、本番と普段の開発には影響しない。api の側に遅延を入れる案は、api と mobile の動きを変えるので採らない
 - **角丸は `radius` の props で選ぶ**。`className` に `rounded-*` を足すと、部品の既定の角丸と同じ性質を 2 つのクラスで決めることになり、どちらが効くか読めないため（step3 の「同じ CSS の性質を決めるクラスを 2 つ付けない」）
 - 骨組みに文言（見出しの文字など）は出さない。読み込み後と文字が入れ替わるときに、ちらつきとずれの元になるため
+- **骨組みを流し始めた後の `notFound()` と `redirect()` は、HTTP の status を変えられない**。`loading.tsx` があると、ページが API を待つ前に 200 で骨組みを流すので、無い問題・無い挑戦の URL は 404 ではなく 200（`noindex` の meta が入る）で 404 の画面を出し、`/passages/random`・セッション切れの移動は 307 ではなくブラウザの側で移る。画面と行き先は変わらず、どのページもログインの後の画面で検索の対象にしないので、骨組みを出す方を採る（実装の PR で main と本番のビルドの status を比べた）
+- 内容で形が変わる単語帳は、今日の分がある形に合わせる。今日の分を終えた形（「今日の分は終わりました」）は左の列が低く、640px 以上では「今日の分」の見出しが 16〜24px、ボタンが 12〜20px 下に出る（375px は 4px 以内）
 
 ## 対応内容
 
@@ -125,13 +128,12 @@ import { defineClassNames } from "@/libs/class-names"
 /**
  * 角丸は className ではなく radius で選ぶ。className に rounded-* を足すと、部品の既定の角丸と同じ性質を 2 つのクラスで決め、どちらが効くか読めないため
  */
-type SkeletonRadius = "card" | "control" | "full" | "lg" | "md" | "xl"
+type SkeletonRadius = "card" | "control" | "full" | "md" | "xl"
 
 const RADIUS_CLASS: Record<SkeletonRadius, string> = defineClassNames({
   card: "rounded-card",
   control: "rounded-control",
   full: "rounded-full",
-  lg: "rounded-lg",
   md: "rounded-md",
   xl: "rounded-xl",
 })
@@ -287,9 +289,6 @@ export default function PassagesLoading() {
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
-/**
- * 罫線は読み込み後の数の表と同じ所に引く（罫線の 1px も高さに入るため）
- */
 function StatCellSkeleton({ className }: { className: string }) {
   return (
     <div className={`px-6 py-4 sm:px-5 ${className}`}>
@@ -313,6 +312,9 @@ export default function PassageStartLoading() {
           </div>
           <Skeleton className="mt-3 h-[70px] w-4/5 sm:h-[35px]" />
         </div>
+        {/**
+          * 罫線は読み込み後の数の表と同じ所に引く（罫線の 1px も高さに入るため）
+          */}
         <div className="grid grid-cols-2 border-y border-line sm:grid-cols-4">
           <StatCellSkeleton className="border-r border-line" />
           <StatCellSkeleton className="sm:border-r sm:border-line" />
@@ -682,6 +684,8 @@ await new Promise(resolve => {
 | 境界（遅延なし） | alice、`DEV_API_DELAY_MS` を付けない | 同じ画面を開く | 今と同じ速さで開く（本番と普段の開発に影響しない） |
 | 境界（本番） | `pnpm --filter web build && DEV_API_DELAY_MS=2000 pnpm --filter web start` | 画面を開く | 遅れない（production では効かない） |
 | 設定に漏れない | alice、同上 | `/settings` を開く | ホームの骨組みが出ない（骨組みの無いページは今のまま） |
+| 無い問題・無い挑戦（本番） | 本番のビルド、alice | `/passages/999999`・`/attempts/999999/result` をアドレス欄で開く | 骨組みの後に 404 の画面（無い問題はナビの内側）。HTTP は 200 と `noindex` |
+| セッション切れ（本番） | 本番のビルド、壊れた token の cookie | `/progress`・`/passages/119`・`/attempts/159/result` を開く | 骨組みの後にログインの画面へ移る |
 
 ## 完了条件
 
