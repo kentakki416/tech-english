@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>問題を解いた後の画面（O15 (4)）</title>
+<!--
+  完了の区画（ルミの反応 → 見出し → 得たもの 3 つ → 連続日数 → 次の行動）の見本。
+  読解の結果と単語帳のふりかえりはアプリに差し込んで録画した（source/app-proto.patch）。ここではまだアプリに無い画面を描く。
+  ?screen=section（文法の節の完了の区画） / test（章末テストの結果。ユニットの完了） / test-fail（章末テストの不合格） / layouts（1280px の読解の結果の置き方 3 案）
+  ?skip=1 で最後の状態（動きの終わり）。OS の「視差効果を減らす」で動きが止まる。
+-->
+<style>
+:root {
+  --canvas: #111221;
+  --surface: #191a2a;
+  --raised: #222336;
+  --overlay: #2b2d41;
+  --line: #2d2f3f;
+  --line-strong: #44465b;
+  --fg: #e8e9f2;
+  --fg-muted: #adb0c3;
+  --fg-faint: #8b8da3;
+  --primary: #cbe954;
+  --primary-deep: #7d9d28;
+  --on-primary: #1c2605;
+  --select: #9ca1f8;
+  --correct: #5addc7;
+  --wrong: #f17264;
+  --paper: #f3ecdf;
+  --paper-deep: #ece3d2;
+  --ink: #2b261f;
+  --ink-muted: #5e5546;
+  --marker: rgb(203 233 84 / 0.55);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: var(--canvas); color: var(--fg); font: 15px/1.6 "IBM Plex Sans JP", "Hiragino Sans", system-ui, sans-serif; }
+.display { font-family: "Rubik", "IBM Plex Sans JP", "Hiragino Sans", system-ui, sans-serif; }
+.topbar { position: sticky; top: 0; z-index: 20; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); background: rgb(17 18 33 / 0.95); font-size: 14px; color: var(--fg-muted); }
+.topbar b { color: var(--fg); font-weight: 600; }
+.topbar .right { margin-left: auto; display: flex; gap: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 24px; border-radius: 12px; font-weight: 700; font-size: 16px; border: 0; cursor: pointer; text-decoration: none; }
+.btn.primary { background: var(--primary); color: var(--on-primary); box-shadow: 0 5px 0 var(--primary-deep); margin-bottom: 5px; }
+.btn.secondary { background: var(--raised); color: var(--fg); box-shadow: inset 0 0 0 2px var(--line-strong), 0 5px 0 var(--line-strong); margin-bottom: 5px; }
+.btn.sm { min-height: 34px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
+.btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.link { color: var(--fg); font-weight: 600; font-size: 14px; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; }
+
+/* 完了の区画（アプリの試作と同じ値） */
+.completion { text-align: center; }
+.c-lumi { position: relative; width: 112px; height: 112px; margin: 0 auto; }
+.c-lumi img { position: relative; width: 100%; height: 100%; }
+.c-floor { position: absolute; left: 18%; right: 18%; bottom: 4%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgb(203 233 84 / 0.22), transparent); }
+.c-heading { margin: 8px 0 0; font-size: 26px; line-height: 1.25; font-weight: 800; }
+.c-message { margin: 4px 0 0; font-size: 14px; color: var(--fg-muted); }
+.c-stats { margin: 20px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.c-stat { border: 1px solid var(--line); border-radius: 16px; background: rgb(34 35 54 / 0.6); padding: 10px 8px 12px; }
+.c-stat dt { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+.c-stat dd { margin: 2px 0 0; font-size: 26px; line-height: 1.25; font-weight: 800; font-variant-numeric: tabular-nums; }
+.c-stat .cap { margin: 0; font-size: 11px; color: var(--fg-faint); font-weight: 400; line-height: 1.4; }
+.tone-correct dt { color: var(--correct); }
+.tone-select dt, .tone-select dd.num { color: var(--select); }
+.tone-neutral dt { color: var(--fg-muted); }
+.c-note { margin: 12px 0 0; font-size: 12px; color: var(--fg-muted); }
+.c-streak { margin: 16px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; }
+.c-streak .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 10px rgb(203 233 84 / 0.6); }
+.c-streak b { font-size: 16px; font-weight: 800; }
+.c-streak small { font-size: 12px; color: var(--fg-muted); }
+.c-path { margin: 16px auto 0; max-width: 420px; display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 1px solid rgb(203 233 84 / 0.35); background: rgb(203 233 84 / 0.08); border-radius: 16px; padding: 12px 14px; }
+.c-path .key { flex: none; width: 32px; height: 28px; border-radius: 9px; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-weight: 900; font-size: 13px; box-shadow: 0 3px 0 var(--primary-deep); }
+.c-path h3 { margin: 0; font-size: 14px; }
+.c-path p { margin: 2px 0 0; font-size: 13px; color: var(--fg-muted); line-height: 1.6; }
+.c-next { margin: 20px 0 0; font-size: 13px; color: var(--fg-muted); }
+.c-next b { color: var(--fg); }
+.c-actions { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.badge.pass { background: var(--primary); color: var(--on-primary); }
+.badge.notyet { border: 1px solid var(--line-strong); color: var(--fg-muted); }
+
+@keyframes comp-land { from { scale: 0.7; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes comp-hop2 { 0%, 50%, 100% { translate: 0 0; } 25% { translate: 0 -16px; } 75% { translate: 0 -10px; } }
+@keyframes comp-hop1 { 0%, 100% { translate: 0 0; } 45% { translate: 0 -12px; } }
+@keyframes comp-encourage { 0% { rotate: -7deg; } 35% { rotate: 0deg; translate: 0 0; } 55% { translate: 0 4px; } 70% { translate: 0 0; } 85% { translate: 0 4px; } 100% { rotate: 0deg; translate: 0 0; } }
+@keyframes comp-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes comp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes comp-spark { 0% { opacity: 0; translate: 0 0; scale: 0.4; } 25% { opacity: 1; } 100% { opacity: 0; translate: calc(cos(var(--a)) * 64px) calc(sin(var(--a)) * 64px); scale: 1; } }
+@keyframes comp-lamp { 0% { opacity: 0.25; scale: 0.6; box-shadow: none; } 60% { opacity: 1; scale: 1.35; } 100% { opacity: 1; scale: 1; } }
+.c-lumi img { animation: comp-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.m-celebrate .c-lumi img { animation: comp-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both, comp-hop2 680ms ease-in-out 360ms both; }
+.m-cheer .c-lumi img { animation: comp-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both, comp-hop1 420ms ease-out 360ms both; }
+.m-encourage .c-lumi img { transform-origin: 50% 90%; animation: comp-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both, comp-encourage 900ms ease-in-out 360ms both; }
+.sparks { position: absolute; left: 50%; top: 45%; }
+.sparks i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 10px var(--primary); opacity: 0; animation: comp-spark 760ms cubic-bezier(0.2, 0.8, 0.2, 1) 420ms both; }
+.sparks i:nth-child(even) { background: var(--select); box-shadow: 0 0 10px var(--select); }
+.c-heading { animation: comp-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both; }
+.c-message { animation: comp-fade 280ms ease-out 200ms both; }
+.c-stat { animation: comp-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.c-stat:nth-child(1) { animation-delay: 240ms; }
+.c-stat:nth-child(2) { animation-delay: 360ms; }
+.c-stat:nth-child(3) { animation-delay: 480ms; }
+.c-note { animation: comp-fade 240ms ease-out 760ms both; }
+.c-streak, .c-path { animation: comp-fade 240ms ease-out 1000ms both; }
+.c-streak .lamp { animation: comp-lamp 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 1080ms both; }
+.skipped .completion * { animation-delay: 0s !important; animation-duration: 0s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .completion * { animation: none !important; }
+  .sparks { display: none; }
+}
+
+/* 文法の節のページ（M3-4・M3-5 の形を簡単に） */
+.g-layout { display: grid; grid-template-columns: 240px minmax(0, 720px); gap: 32px; justify-content: center; padding: 24px; }
+.toc { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 12px; font-size: 13px; align-self: start; position: sticky; top: 80px; }
+.toc h2 { margin: 4px 8px 8px; font-size: 13px; color: var(--fg-muted); }
+.toc li { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; border-radius: 8px; color: var(--fg-muted); }
+.toc ul { margin: 0; padding: 0; }
+.toc li.cur { background: var(--raised); color: var(--fg); box-shadow: inset 3px 0 0 var(--select); }
+.toc li .ok { margin-left: auto; color: var(--primary); font-weight: 900; }
+.toc li svg { width: 16px; height: 16px; flex: none; }
+.page { border-radius: 16px; background: linear-gradient(var(--paper), var(--paper-deep)); color: var(--ink); padding: 32px 40px; box-shadow: 0 2px 0 #d9ccb4; }
+.page h1 { margin: 0; font-size: 22px; }
+.page p { margin: 12px 0 0; line-height: 1.9; font-size: 15px; }
+.page mark { background: var(--marker); color: inherit; padding: 0 2px; border-radius: 3px; }
+.done-card { margin-top: 32px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 28px 24px; box-shadow: var(--shadow-card); }
+.answered { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: var(--fg-muted); text-align: left; }
+
+/* 章末テストの結果 */
+.t-col { max-width: 720px; margin: 0 auto; padding: 24px 16px 120px; }
+.t-list { margin-top: 28px; border-top: 1px solid var(--line); }
+.t-list details { border-bottom: 1px solid var(--line); padding: 12px 4px; font-size: 14px; }
+.t-list summary { cursor: pointer; display: flex; gap: 10px; align-items: center; min-height: 32px; }
+.t-list .ok { color: var(--correct); font-weight: 700; }
+.t-list .ng { color: var(--wrong); font-weight: 700; }
+.t-list p { margin: 8px 0 0; color: var(--fg-muted); font-size: 13px; line-height: 1.7; }
+.stick { display: none; }
+
+/* 1280px の置き方の 3 案 */
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 24px; }
+.opt h2 { margin: 0 0 4px; font-size: 15px; }
+.opt p { margin: 0 0 10px; font-size: 12px; color: var(--fg-muted); line-height: 1.6; }
+.mini { position: relative; height: 330px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--canvas); font-size: 10px; }
+.mini .tb { height: 22px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 8px; gap: 4px; }
+.mini .tb i { margin-left: auto; width: 46px; height: 12px; border-radius: 4px; background: var(--primary); }
+.mini .cols { position: absolute; top: 23px; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 160px; }
+.mini .txt { padding: 10px; display: grid; gap: 6px; align-content: start; }
+.mini .txt span { height: 5px; border-radius: 3px; background: #34364d; }
+.mini .side { border-left: 1px solid var(--line); background: var(--surface); padding: 8px; display: grid; gap: 6px; align-content: start; }
+.mini .hero { display: grid; justify-items: center; gap: 4px; }
+.mini .hero img { width: 44px; height: 44px; }
+.mini .hero b { font-size: 11px; }
+.mini .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 100%; }
+.mini .tiles span { height: 22px; border-radius: 5px; border: 1px solid var(--line); background: var(--raised); }
+.mini .q { height: 14px; border-bottom: 1px solid var(--line); }
+.mini .band { position: absolute; top: 23px; left: 0; right: 0; height: 74px; border-bottom: 1px solid var(--line); background: var(--surface); display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+.mini .band img { width: 52px; height: 52px; }
+.mini .band .tiles { width: 160px; margin-left: auto; }
+.mini .full { position: absolute; top: 23px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; align-content: center; gap: 6px; }
+.mini .full img { width: 70px; height: 70px; }
+.mini .full .tiles { width: 200px; }
+.mini .full i { width: 90px; height: 16px; border-radius: 5px; background: var(--primary); }
+.verdict { margin-top: 8px; font-size: 12px; }
+.verdict b { color: var(--primary); }
+
+@media (max-width: 1023px) {
+  .g-layout { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 16px; }
+  .toc { display: none; }
+  .page { padding: 24px 20px; }
+  .opts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  .done-card { padding: 24px 16px; }
+  .c-actions .btn.primary { flex: 1 1 100%; }
+  .t-col .c-actions { display: none; }
+  .stick { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); background: rgb(25 26 42 / 0.95); }
+  .stick .btn { flex: 1; min-height: 48px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const params = new URLSearchParams(location.search)
+const screen = params.get("screen") ?? "section"
+if (params.get("skip") === "1") document.body.classList.add("skipped")
+const LUMI = pose => `../character/lumi-${pose}.svg`
+const READ_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2Zm0 0v13"/></svg>'
+const PENCIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4"/></svg>'
+
+const hero = ({ motion, pose, alt, heading, message, stats, note, streak, extra = "" }) => `
+  <section class="completion m-${motion}" aria-labelledby="c-heading">
+    <div class="c-lumi"><span class="c-floor"></span><img alt="${alt}" src="${LUMI(pose)}">${motion === "celebrate" ? `<span class="sparks" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(i => `<i style="--a:${i * 60 - 90}deg"></i>`).join("")}</span>` : ""}</div>
+    <h2 class="c-heading display" id="c-heading" tabindex="-1">${heading}</h2>
+    <p class="c-message">${message}</p>
+    <dl class="c-stats">${stats.map(s => `<div class="c-stat tone-${s.tone}"><dt>${s.label}</dt><dd class="num display" data-to="${s.value}" data-fmt="${s.fmt}">${s.show}</dd>${s.cap ? `<dd class="cap">${s.cap}</dd>` : ""}</div>`).join("")}</dl>
+    ${note ? `<p class="c-note">${note}</p>` : ""}
+    ${streak ? `<p class="c-streak"><span class="lamp" aria-hidden="true"></span><b class="display">連続 ${streak} 日目</b><small>今日の学習を記録しました</small></p>` : ""}
+    ${extra}
+  </section>`
+
+const screens = {
+  section: () => `
+    <header class="topbar"><span>‹ 文法</span><b>6 章 命令文</b></header>
+    <div class="g-layout">
+      <nav class="toc" aria-label="目次"><h2>6 章 命令文（3 / 5）</h2><ul>
+        <li>${READ_ICON}6-1 命令文の基本<span class="ok">✓</span></li>
+        <li class="cur">${READ_ICON}6-2 Do not と Make sure<span class="ok">✓</span></li>
+        <li>${READ_ICON}6-3 手順と条件</li>
+        <li>${PENCIL_ICON}6-4 確認問題のまとめ</li>
+        <li>★ 章末テスト</li></ul></nav>
+      <main>
+        <article class="page"><h1>6-2 Do not と Make sure</h1><p>ドキュメントの注意書きでは、<mark>Do not</mark> で「してはいけないこと」を、<mark>Make sure</mark> で「必ず確かめること」を伝えます。</p></article>
+        <div class="done-card">
+          ${hero({ alt: "1 回目で全問正解して跳ねて喜ぶルミ", heading: "6-2 を完了しました", message: "1 回目で全問正解です", motion: "celebrate", pose: "celebrate",
+            stats: [{ label: "1 回目の正解", tone: "correct", value: 4, fmt: "of4", show: "4 / 4" }, { label: "得た XP", tone: "select", value: 13, fmt: "xp", show: "+13" }, { label: "時間", tone: "neutral", value: 412, fmt: "time", show: "6:52", cap: "目安 8 分" }],
+            note: "節を完了 +5、確認問題の正解 4 問 +8（累計 1,253 XP）", streak: null,
+            extra: `<div class="c-path"><span class="key" aria-hidden="true">✓</span><div><h3>マスを 1 つ進めました</h3><p>6 章 命令文の「6-2 Do not と Make sure」を終えました。ボードに戻ると、ルミが次のマスへ跳びます</p></div></div>
+              <p class="c-next">次は <b>6-3 手順と条件</b>（約 8 分）</p>
+              <div class="c-actions"><a class="btn primary" href="#">ボードに戻る</a><a class="btn secondary" href="#">次の節へ</a></div>
+              <details class="answered"><summary>答えた問題 4</summary></details>` })}
+        </div>
+      </main>
+    </div>`,
+  test: () => `
+    <header class="topbar"><span>‹ 章のトップへ</span><b>6 章 命令文 章末テスト</b></header>
+    <div class="t-col">
+      ${hero({ alt: "合格して両腕を上げて喜ぶルミ", heading: "合格です", message: "6 章 命令文の章末テストに合格しました", motion: "cheer", pose: "cheer",
+        stats: [{ label: "正解", tone: "correct", value: 8, fmt: "of9", show: "8 / 9", cap: "89%" }, { label: "得た XP", tone: "select", value: 46, fmt: "xp", show: "+46", cap: "ユニット +20" }, { label: "時間", tone: "neutral", value: 584, fmt: "time", show: "9:44", cap: "目安 10 分" }],
+        note: "初めての採点 +10、正解 8 問 +16、ユニットを完了 +20（累計 1,299 XP）", streak: 6,
+        extra: `<p style="margin:12px 0 0"><span class="badge pass">✓ 合格</span></p>
+          <div class="c-path"><span class="key" aria-hidden="true">✓</span><div><h3>ユニットを完了しました</h3><p>6 章 命令文のマスをすべて終えました。ボードに戻ると、蛍籠が開いてお祝いが始まります</p></div></div>
+          <p class="c-next">次は <b>7 章 受動態</b> の 7-1 から</p>
+          <div class="c-actions"><a class="btn primary" href="#">ボードに戻る</a><a class="btn secondary" href="#">もう一度受ける</a></div>` })}
+      <section class="t-list" aria-label="問題ごとの結果">
+        <details open><summary><span class="ng">問 3 ✕</span> Make sure ___ the service before deploying.</summary><p>正しい答え：you restart（Make sure の後ろは主語と動詞の文が続きます）</p></details>
+        <details><summary><span class="ok">問 1 ✓</span> ___ not commit secrets to the repository.</summary></details>
+        <details><summary><span class="ok">問 2 ✓</span> Run the tests, then ___ the build.</summary></details>
+      </section>
+    </div>
+    <div class="stick"><a class="btn secondary" href="#">もう一度受ける</a><a class="btn primary" href="#">ボードに戻る</a></div>`,
+  "test-fail": () => `
+    <header class="topbar"><span>‹ 章のトップへ</span><b>6 章 命令文 章末テスト</b></header>
+    <div class="t-col">
+      ${hero({ alt: "頭に手を当てて、次は合格できるよとうなずくルミ", heading: "おつかれさまでした", message: "間違えた 4 問の解説を読んで、もう一度挑戦しましょう", motion: "encourage", pose: "oops",
+        stats: [{ label: "正解", tone: "correct", value: 5, fmt: "of9", show: "5 / 9", cap: "56%" }, { label: "得た XP", tone: "select", value: 20, fmt: "xp", show: "+20" }, { label: "時間", tone: "neutral", value: 640, fmt: "time", show: "10:40", cap: "目安 10 分" }],
+        note: "初めての採点 +10、正解 5 問 +10（累計 1,273 XP）", streak: null,
+        extra: `<p style="margin:12px 0 0"><span class="badge notyet">合格の印はまだです</span></p>
+          <p style="margin:8px 0 0"><a class="link" href="#q">間違えた 4 問の解説を見る</a></p>
+          <div class="c-actions"><a class="btn primary" href="#">もう一度受ける</a><a class="btn secondary" href="#">章のトップへ</a></div>` })}
+      <section class="t-list" id="q" aria-label="問題ごとの結果">
+        <details open><summary><span class="ng">問 3 ✕</span> Make sure ___ the service before deploying.</summary><p>正しい答え：you restart（Make sure の後ろは主語と動詞の文が続きます）</p></details>
+      </section>
+    </div>
+    <div class="stick"><a class="btn secondary" href="#">章のトップへ</a><a class="btn primary" href="#">もう一度受ける</a></div>`,
+  layouts: () => `
+    <div class="opts">
+      <section class="opt"><h2>案 1（推す）：右の列の上</h2><p>本文の列はそのまま。右の列（結果と解説）の一番上に完了の区画を置き、読み進めると上に流れる。主要ボタンは上のバーのまま</p>
+        <div class="mini"><div class="tb">‹ 問題一覧<i></i></div><div class="cols"><div class="txt">${"<span></span>".repeat(18)}</div><div class="side"><div class="hero"><img src="${LUMI("celebrate")}" alt=""><b>全問正解</b><div class="tiles"><span></span><span></span><span></span></div></div>${'<div class="q"></div>'.repeat(5)}</div></div></div>
+        <p class="verdict"><b>推す</b>：本文を読む高さが減らない。得たものと主要ボタンが右上にまとまる</p></section>
+      <section class="opt"><h2>案 2：2 つの列の上に帯</h2><p>上のバーの下に、ルミ・見出し・数の帯を全幅で置き、その下に本文と解説の 2 列</p>
+        <div class="mini"><div class="tb">‹ 問題一覧<i></i></div><div class="band"><img src="${LUMI("celebrate")}" alt=""><b>全問正解</b><div class="tiles"><span></span><span></span><span></span></div></div><div class="cols" style="top:98px"><div class="txt">${"<span></span>".repeat(14)}</div><div class="side">${'<div class="q"></div>'.repeat(5)}</div></div></div>
+        <p class="verdict">1280×800 で本文と解説の高さが 744px から 670px に減ったまま（2 列はそれぞれ中でスクロールする作りのため）</p></section>
+      <section class="opt"><h2>案 3：最初は全面の完了の画面</h2><p>Duolingo のレッスンの完了のように、まず全面で結果を見せ、「解説を見る」で今の結果の画面へ</p>
+        <div class="mini"><div class="tb">‹ 問題一覧</div><div class="full"><img src="${LUMI("celebrate")}" alt=""><b>全問正解</b><div class="tiles"><span></span><span></span><span></span></div><i></i></div></div>
+        <p class="verdict">お祝いは一番目立つが、解説まで 1 回多く押す。半分未満のときに解説を読まずに次へ進みやすい</p></section>
+    </div>`,
+}
+document.getElementById("app").innerHTML = screens[screen]()
+document.getElementById("c-heading")?.focus({ preventScroll: true })
+
+const format = (fmt, v) => fmt === "xp" ? `+${v}` : fmt === "time" ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}` : fmt === "of4" ? `${v} / 4` : fmt === "of9" ? `${v} / 9` : String(v)
+const isReduced = matchMedia("(prefers-reduced-motion: reduce)").matches || document.body.classList.contains("skipped")
+document.querySelectorAll(".c-stat .num").forEach((el, index) => {
+  const to = Number(el.dataset.to)
+  const fmt = el.dataset.fmt
+  if (isReduced) return
+  const startAt = performance.now() + 240 + index * 120
+  const tick = now => {
+    if (document.body.classList.contains("skipped")) { el.textContent = format(fmt, to); return }
+    const p = Math.min(Math.max((now - startAt) / 600, 0), 1)
+    el.textContent = format(fmt, Math.round(to * (1 - (1 - p) ** 3)))
+    if (p < 1) requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+})
+const skip = () => document.body.classList.add("skipped")
+addEventListener("pointerdown", skip, { once: true, capture: true })
+addEventListener("keydown", skip, { once: true, capture: true })
+</script>
+</body>
+</html>

@@ -69,11 +69,63 @@ index 0fc6a93e..65a80a97 100644
          <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
            <div className="py-1">
              <Skeleton className="h-4 w-36" />
+diff --git a/apps/web/src/app/attempts/[id]/result/loading.tsx b/apps/web/src/app/attempts/[id]/result/loading.tsx
+index f50b423b..781398c6 100644
+--- a/apps/web/src/app/attempts/[id]/result/loading.tsx
++++ b/apps/web/src/app/attempts/[id]/result/loading.tsx
+@@ -1,3 +1,4 @@
++import { LoadingWait } from "@/components/ui/LoadingWait"
+ import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
+ 
+ export default function ResultLoading() {
+@@ -20,29 +21,20 @@ export default function ResultLoading() {
+           </div>
+         </div>
+         <div className="bg-surface lg:border-l lg:border-line">
+-          <div className="border-b border-line px-5 pt-7 pb-6 sm:px-6">
+-            <div className="flex gap-2">
+-              {[0, 1, 2, 3].map(square => <Skeleton key={square} className="size-9" />)}
++          <div className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
++            <div className="relative flex flex-col items-center">
++              <Skeleton className="loading-yield size-28 sm:size-32" radius="full" />
++              <Skeleton className="loading-yield mt-2 h-8 w-40" />
++              <Skeleton className="loading-yield mt-1 h-5 w-56" />
++              <LoadingWait showLumi label="結果を読み込んでいます" placement="center" />
+             </div>
+-            <Skeleton className="mt-4 h-[34px] w-36" />
+-            <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
+-              <div className="col-span-2">
+-                <Skeleton className="h-4 w-20" />
+-                <Skeleton className="mt-1 h-7 w-40" />
+-                <Skeleton className="mt-2 h-1.5 w-full" radius="full" />
+-              </div>
+-              {[2, 4].map(lineCount => (
+-                <div key={lineCount}>
+-                  <Skeleton className="h-4 w-16" />
+-                  <div className="mt-1">
+-                    {Array.from({ length: lineCount }, (_, line) => (
+-                      <div key={line} className="flex h-[1lh] items-center">
+-                        <Skeleton className="h-3.5 w-24" />
+-                      </div>
+-                    ))}
+-                  </div>
+-                </div>
+-              ))}
++            <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
++              {[0, 1, 2].map(stat => <Skeleton key={stat} className="h-[92px]" radius="card" />)}
++            </div>
++            <Skeleton className="mx-auto mt-3 h-4 w-48" />
++            <div className="mt-6 grid grid-cols-2 gap-x-6 border-t border-line pt-4">
++              <Skeleton className="h-12 w-24" />
++              <Skeleton className="h-12 w-full" />
+             </div>
+           </div>
+           <div className="divide-y divide-line border-b border-line">
 diff --git a/apps/web/src/app/globals.css b/apps/web/src/app/globals.css
-index e9bb33d4..001f8825 100644
+index e9bb33d4..98c36ee4 100644
 --- a/apps/web/src/app/globals.css
 +++ b/apps/web/src/app/globals.css
-@@ -318,3 +318,35 @@
+@@ -318,3 +318,68 @@
      mask-image: radial-gradient(ellipse 85% 75% at 50% 0%, #000 0%, rgb(0 0 0 / 0.55) 55%, transparent 100%);
    }
  }
@@ -109,12 +161,403 @@ index e9bb33d4..001f8825 100644
 +  .loading-wait-dot { opacity: 0.6; }
 +  .loading-wait-reload { animation: wait-reveal 160ms linear 10s forwards; }
 +}
++
++/* 試作（デザイナ）：完了の区画。ルミ 0ms → 見出し 120ms → 文 200ms → 数 240/360/480ms（数え上げ 600ms）→ 連続日数 1100ms。1.5 秒で終わる */
++@keyframes comp-land { from { scale: 0.7; opacity: 0; } to { scale: 1; opacity: 1; } }
++@keyframes comp-hop2 { 0%, 50%, 100% { translate: 0 0; } 25% { translate: 0 -16px; } 75% { translate: 0 -10px; } }
++@keyframes comp-hop1 { 0%, 100% { translate: 0 0; } 45% { translate: 0 -12px; } }
++@keyframes comp-encourage { 0% { rotate: -7deg; } 35% { rotate: 0deg; translate: 0 0; } 55% { translate: 0 4px; } 70% { translate: 0 0; } 85% { translate: 0 4px; } 100% { rotate: 0deg; translate: 0 0; } }
++@keyframes comp-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
++@keyframes comp-fade { from { opacity: 0; } to { opacity: 1; } }
++@keyframes comp-spark { 0% { opacity: 0; translate: 0 0; scale: 0.4; } 25% { opacity: 1; } 100% { opacity: 0; translate: calc(cos(var(--a)) * 64px) calc(sin(var(--a)) * 64px); scale: 1; } }
++@keyframes comp-lamp { 0% { opacity: 0.25; scale: 0.6; box-shadow: none; } 60% { opacity: 1; scale: 1.35; } 100% { opacity: 1; scale: 1; } }
++.completion-floor { position: absolute; left: 18%; right: 18%; bottom: 4%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-primary) 22%, transparent), transparent); }
++.completion-lumi { animation: comp-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
++.completion-lumi-celebrate { animation: comp-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both, comp-hop2 680ms ease-in-out 360ms both; }
++.completion-lumi-cheer { animation: comp-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both, comp-hop1 420ms ease-out 360ms both; }
++.completion-lumi-encourage { transform-origin: 50% 90%; animation: comp-land 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both, comp-encourage 900ms ease-in-out 360ms both; }
++.completion-sparks { position: absolute; left: 50%; top: 45%; }
++.completion-sparks i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--color-primary); box-shadow: 0 0 10px var(--color-primary); opacity: 0; animation: comp-spark 760ms cubic-bezier(0.2, 0.8, 0.2, 1) 420ms both; }
++.completion-sparks i:nth-child(even) { background: var(--color-select); box-shadow: 0 0 10px var(--color-select); }
++.completion-heading { animation: comp-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both; }
++.completion-message { animation: comp-fade 280ms ease-out 200ms both; }
++.completion-stat { animation: comp-rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
++.completion-note { animation: comp-fade 240ms ease-out 760ms both; }
++.completion-streak { animation: comp-fade 240ms ease-out 1000ms both; }
++.completion-lamp { animation: comp-lamp 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 1080ms both; }
++.completion.is-skipped *, .completion.is-skipped .completion-stat { animation-delay: 0s !important; animation-duration: 0s !important; }
++@media (prefers-reduced-motion: reduce) {
++  .completion *, .completion .completion-stat { animation: none !important; }
++  .completion-sparks { display: none; }
++}
++/* 試作（デザイナ）：送信中のボタンの中の明かりの点。1 秒を超えたら出す */
++.loading-wait-inline { width: 0; opacity: 0; overflow: hidden; animation: wait-inline-in 300ms cubic-bezier(0.4, 0, 1, 1) 1s forwards; }
++@keyframes wait-inline-in { from { width: 0; opacity: 0; } to { width: 26px; opacity: 1; } }
++@media (prefers-reduced-motion: reduce) { .loading-wait-inline { animation: wait-inline-in 160ms linear 1s forwards; } }
+diff --git a/apps/web/src/app/vocabulary/session/loading.tsx b/apps/web/src/app/vocabulary/session/loading.tsx
+new file mode 100644
+index 00000000..84cadd08
+--- /dev/null
++++ b/apps/web/src/app/vocabulary/session/loading.tsx
+@@ -0,0 +1,23 @@
++import { LoadingWait } from "@/components/ui/LoadingWait"
++import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
++
++/**
++ * 試作（デザイナ）：単語帳の 1 回分の骨組み。キャラクターを出さない画面（B8）なので、1 秒を超えたら明かりの点だけ
++ */
++export default function VocabularySessionLoading() {
++  return (
++    <div className="flex min-h-dvh flex-col">
++      <LoadingStatus />
++      <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3 sm:px-4">
++        <Skeleton className="ml-2 h-5 w-16" />
++        <Skeleton className="mx-auto h-5 w-14" />
++        <Skeleton className="mr-2 size-6" radius="full" />
++      </div>
++      <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-center px-4 pt-16">
++        <Skeleton className="h-56 w-full" radius="card" />
++        <Skeleton className="mt-8 h-[54px] w-full" radius="control" />
++        <LoadingWait className="items-start pt-24" label="カードを用意しています" placement="overlay" showLumi={false} />
++      </main>
++    </div>
++  )
++}
+diff --git a/apps/web/src/components/features/attempt/ResultScreen.tsx b/apps/web/src/components/features/attempt/ResultScreen.tsx
+index ced6bbe6..7d9eaf86 100644
+--- a/apps/web/src/components/features/attempt/ResultScreen.tsx
++++ b/apps/web/src/components/features/attempt/ResultScreen.tsx
+@@ -13,6 +13,7 @@ import { useReaderFontSize } from "@/components/features/passage/use-reader-font
+ import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
+ import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
+ import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
++import { type CompletionReaction, CompletionHero } from "@/components/features/learning-reward/CompletionHero"
+ import { ButtonLink } from "@/components/ui/Button"
+ import { ScoreSquares } from "@/components/ui/ScoreSquares"
+ import { buildRetryHref } from "@/features/attempt/attempt-retry"
+@@ -198,6 +199,18 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
+   const timeLimitSeconds = result.time_limit_seconds
+   const timeRatio = timeLimitSeconds > 0 ? Math.min(elapsedSeconds / timeLimitSeconds, TIME_BAR_MAX_RATIO) : TIME_BAR_MAX_RATIO
+   const retryHref = buildRetryHref(result.passage)
++  const wrongQuestionIds = questions.filter(question => !question.is_correct).map(question => question.id)
++  const reaction: CompletionReaction = result.correct_count === result.question_count
++    ? { alt: "全問正解して跳ねて喜ぶルミ", heading: "全問正解", message: "根拠まで正しく読めています", motion: "celebrate", pose: "celebrate" }
++    : result.correct_count * 2 >= result.question_count
++      ? { alt: "よく読めて両腕を上げて喜ぶルミ", heading: "よく読めました", message: `間違えた ${wrongQuestionIds.length} 問の根拠を確かめておきましょう`, motion: "cheer", pose: "cheer" }
++      : { alt: "頭に手を当てて、次はできるよとうなずくルミ", heading: "おつかれさまでした", message: "根拠の文を見直すと、次はもっと読めます", motion: "encourage", pose: "oops" }
++  const XP_KIND_LABELS: Record<string, string> = { reading_correct_answers: "正解", reading_first_submission: "初めての問題", reading_repeat_submission: "解いたことのある問題", unit_completed: "ユニットを完了", vocabulary_review: "単語" }
++  const xpNote = result.rewards.xp.breakdown.filter(item => item.amount > 0).map(item => `${XP_KIND_LABELS[item.kind] ?? item.kind}${item.kind === "reading_correct_answers" ? ` ${item.count} 問` : ""} +${item.amount}`).join("、")
++  const openWrongQuestions = () => {
++    setOpenQuestionIds(new Set(wrongQuestionIds))
++    window.requestAnimationFrame(() => document.getElementById(`question-${wrongQuestionIds[0]}`)?.scrollIntoView({ behavior: "smooth", block: "start" }))
++  }
+ 
+   /**
+    * PC 幅では本文の列の中で、スマホ幅ではページ全体で、根拠の段落を中央に合わせる（どちらも同じ呼び出しでよい）
+@@ -327,49 +340,44 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
+         </main>
+ 
+         <aside aria-label="結果と解説" className="bg-surface lg:overflow-y-auto lg:border-l lg:border-line">
+-          <section className="border-b border-line px-5 pt-7 pb-6 sm:px-6">
+-            <ScoreSquares animate results={results} size="lg" />
+-            <p className="mt-4 flex items-baseline gap-2">
+-              <span className="text-[34px] leading-none font-semibold tracking-tight text-fg tabular-nums">
+-                {result.correct_count} / {result.question_count}
+-              </span>
+-              <span className="text-sm text-fg-muted">問正解</span>
+-            </p>
++          <section className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
++            <CompletionHero
++              reaction={reaction}
++              stats={[
++                { caption: <span className="inline-flex justify-center pt-1"><ScoreSquares results={results} size="sm" /></span>, format: value => `${value} / ${result.question_count}`, label: "正解", tone: "correct", value: result.correct_count },
++                { format: value => `+${value}`, label: "得た XP", tone: "select", value: result.rewards.xp.earned },
++                {
++                  caption: result.is_overtime ? <span className="text-wrong">{formatSeconds(elapsedSeconds - timeLimitSeconds)} 超過</span> : `制限 ${formatSeconds(timeLimitSeconds)}`,
++                  format: value => formatSeconds(value),
++                  label: "時間",
++                  tone: "neutral",
++                  value: elapsedSeconds,
++                },
++              ]}
++              streakDays={result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null}
++              xpNote={xpNote}
++            >
++              {wrongQuestionIds.length > 0 && result.correct_count * 2 < result.question_count && (
++                <p className="mt-4 text-center">
++                  <button className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary" onClick={openWrongQuestions} type="button">
++                    間違えた {wrongQuestionIds.length} 問の解説を見る
++                  </button>
++                </p>
++              )}
++            </CompletionHero>
+ 
+-            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
+-              <div className="col-span-2">
+-                <dt className="text-xs text-fg-muted">かかった時間</dt>
+-                <dd className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 tabular-nums">
+-                  <span className="text-lg font-semibold text-fg">{formatSeconds(elapsedSeconds)}</span>
+-                  <span className="text-fg-muted">／ 制限 {formatSeconds(timeLimitSeconds)}</span>
+-                  {result.is_overtime && (
+-                    <span className="rounded border border-wrong/50 px-1.5 text-xs text-wrong">
+-                      {formatSeconds(elapsedSeconds - timeLimitSeconds)} 超過
+-                    </span>
+-                  )}
+-                </dd>
+-                <div aria-hidden className="relative mt-2 h-1.5 rounded-full bg-heat-0">
+-                  <div
+-                    className={`h-full rounded-full ${result.is_overtime ? "bg-wrong" : "bg-primary"}`}
+-                    style={{ width: `${(timeRatio / TIME_BAR_MAX_RATIO) * 100}%` }}
+-                  />
+-                  <span className="absolute -top-1 h-3.5 w-px bg-fg-muted" style={{ left: `${(1 / TIME_BAR_MAX_RATIO) * 100}%` }} />
+-                </div>
+-              </div>
++            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 text-sm">
+               <div>
+                 <dt className="text-xs text-fg-muted">読む速さ</dt>
+                 <dd className="mt-1 text-fg tabular-nums">
+-                  <span className="text-lg font-semibold">{result.words_per_minute ?? "―"}</span> WPM
++                  <span className="font-semibold">{result.words_per_minute ?? "―"}</span> WPM
+                   <p className="text-xs text-fg-faint">設問を解く時間を含む</p>
+                 </dd>
+               </div>
+               <div>
+                 <dt className="text-xs text-fg-muted">アシストの使用</dt>
+-                <dd className="mt-1 text-fg tabular-nums">
+-                  和訳 {result.translated_block_count} 段落
+-                  <p className="text-fg">設問の和訳 {result.translated_question_count} 問</p>
+-                  <p className="text-fg">単語 {result.word_lookup_count} 回</p>
+-                  <p className="text-fg">読み上げ {result.listened_block_count} 段落</p>
++                <dd className="mt-1 text-xs leading-relaxed text-fg tabular-nums">
++                  和訳 {result.translated_block_count} 段落、設問の和訳 {result.translated_question_count} 問、単語 {result.word_lookup_count} 回、読み上げ {result.listened_block_count} 段落
+                 </dd>
+               </div>
+             </dl>
+@@ -381,7 +389,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
+               const isHighlighted = highlightQuestionId === question.id
+               const isTranslated = question.prompt_ja !== null && translatedQuestionIds.has(question.id)
+               return (
+-                <article key={question.id} className="px-5 py-4 sm:px-6">
++                <article key={question.id} className="scroll-mt-16 px-5 py-4 sm:px-6" id={`question-${question.id}`}>
+                   <button
+                     aria-expanded={isOpen}
+                     className="flex w-full items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+diff --git a/apps/web/src/components/features/learning-reward/CompletionHero.tsx b/apps/web/src/components/features/learning-reward/CompletionHero.tsx
+new file mode 100644
+index 00000000..8cb71c1b
+--- /dev/null
++++ b/apps/web/src/components/features/learning-reward/CompletionHero.tsx
+@@ -0,0 +1,135 @@
++"use client"
++
++import { type CSSProperties, type ReactNode, useEffect, useState } from "react"
++
++/**
++ * 試作（デザイナ）：結果・ふりかえり・節の完了・章末テストの上に置く完了の区画。
++ * ルミの反応 → 見出し → 得たもの 3 つ → 連続日数 の順に 1.5 秒以内で出し、押すかキーで最後の状態まで飛ぶ
++ */
++export type CompletionMotion = "celebrate" | "cheer" | "encourage"
++
++export type CompletionReaction = {
++  alt: string
++  heading: string
++  message: string
++  motion: CompletionMotion
++  pose: "celebrate" | "cheer" | "oops"
++}
++
++export type CompletionStat = {
++  caption?: ReactNode
++  label: string
++  tone: "correct" | "neutral" | "primary" | "select"
++  /**
++   * 数える数（値の文字列は format で作る）
++   */
++  value: number
++  format: (value: number) => string
++}
++
++const TONE_LABEL_CLASS: Record<CompletionStat["tone"], string> = {
++  correct: "text-correct",
++  neutral: "text-fg-muted",
++  primary: "text-primary",
++  select: "text-select",
++}
++
++const TONE_VALUE_CLASS: Record<CompletionStat["tone"], string> = {
++  correct: "text-fg",
++  neutral: "text-fg",
++  primary: "text-fg",
++  select: "text-select",
++}
++
++const STAT_DELAY_MS = 240
++const STAT_STAGGER_MS = 120
++const COUNT_UP_MS = 600
++
++const readReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
++
++function CountUp({ delayMs, format, isSkipped, value }: { delayMs: number, format: (value: number) => string, isSkipped: boolean, value: number }) {
++  const [shown, setShown] = useState(0)
++  useEffect(() => {
++    if (isSkipped || readReducedMotion()) {
++      const frame = requestAnimationFrame(() => setShown(value))
++      return () => cancelAnimationFrame(frame)
++    }
++    let frame = 0
++    const startAt = performance.now() + delayMs
++    const tick = (now: number) => {
++      const progress = Math.min(Math.max((now - startAt) / COUNT_UP_MS, 0), 1)
++      setShown(Math.round(value * (1 - (1 - progress) ** 3)))
++      if (progress < 1) frame = requestAnimationFrame(tick)
++    }
++    frame = requestAnimationFrame(tick)
++    return () => cancelAnimationFrame(frame)
++  }, [delayMs, isSkipped, value])
++  return <>{format(shown)}</>
++}
++
++export function CompletionHero({
++  children,
++  reaction,
++  stats,
++  streakDays,
++  xpNote,
++}: {
++  children?: ReactNode
++  reaction: CompletionReaction
++  stats: CompletionStat[]
++  streakDays: number | null
++  xpNote?: string
++}) {
++  const [isSkipped, setIsSkipped] = useState(false)
++  useEffect(() => {
++    const skip = () => setIsSkipped(true)
++    const timer = setTimeout(skip, 1600)
++    window.addEventListener("pointerdown", skip, { capture: true, once: true })
++    window.addEventListener("keydown", skip, { capture: true, once: true })
++    return () => {
++      clearTimeout(timer)
++      window.removeEventListener("pointerdown", skip, { capture: true })
++      window.removeEventListener("keydown", skip, { capture: true })
++    }
++  }, [])
++
++  return (
++    <section aria-labelledby="completion-heading" className={`completion ${isSkipped ? "is-skipped" : ""}`}>
++      <div className="relative mx-auto size-28 sm:size-32">
++        <span aria-hidden className="completion-floor" />
++        {/* eslint-disable-next-line @next/next/no-img-element */}
++        <img alt={reaction.alt} className={`completion-lumi completion-lumi-${reaction.motion} relative size-full`} height={128} src={`/characters/lumi/lumi-${reaction.pose}.svg`} width={128} />
++        {reaction.motion === "celebrate" && (
++          <span aria-hidden className="completion-sparks">
++            {[0, 1, 2, 3, 4, 5].map(spark => <i key={spark} style={{ "--a": `${spark * 60 - 90}deg` } as CSSProperties} />)}
++          </span>
++        )}
++      </div>
++      <h2 className="completion-heading mt-2 text-center font-display text-[26px] leading-tight font-extrabold text-fg" id="completion-heading">{reaction.heading}</h2>
++      <p className="completion-message mt-1 text-center text-sm text-fg-muted">{reaction.message}</p>
++      <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
++        {stats.map((stat, index) => {
++          const delayMs = STAT_DELAY_MS + index * STAT_STAGGER_MS
++          return (
++            <div key={stat.label} className="completion-stat rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center" style={{ animationDelay: `${delayMs}ms` }}>
++              <dt className={`text-[11px] font-bold tracking-wide ${TONE_LABEL_CLASS[stat.tone]}`}>{stat.label}</dt>
++              <dd className={`mt-0.5 font-display text-[26px] leading-tight font-extrabold tabular-nums ${TONE_VALUE_CLASS[stat.tone]}`}>
++                <CountUp delayMs={delayMs} format={stat.format} isSkipped={isSkipped} value={stat.value} />
++              </dd>
++              {stat.caption && <dd className="text-[11px] leading-snug text-fg-faint">{stat.caption}</dd>}
++            </div>
++          )
++        })}
++      </dl>
++      {xpNote && <p className="completion-note mt-3 text-center text-xs text-fg-muted">{xpNote}</p>}
++      {streakDays !== null && (
++        <p className="completion-streak mt-4 flex items-center justify-center gap-2 text-sm text-fg">
++          <span aria-hidden className="completion-lamp size-2.5 rounded-full bg-primary shadow-glow-primary-sm" />
++          <span className="font-display text-base font-extrabold tabular-nums">連続 {streakDays} 日目</span>
++          <span className="text-xs text-fg-muted">今日の学習を記録しました</span>
++        </p>
++      )}
++      {children}
++    </section>
++  )
++}
+diff --git a/apps/web/src/components/features/passage/StartAttemptForm.tsx b/apps/web/src/components/features/passage/StartAttemptForm.tsx
+index 81ad36c0..4a9b6183 100644
+--- a/apps/web/src/components/features/passage/StartAttemptForm.tsx
++++ b/apps/web/src/components/features/passage/StartAttemptForm.tsx
+@@ -3,6 +3,7 @@
+ import { useActionState } from "react"
+ 
+ import type { StartAttemptState } from "@/app/(with-nav)/passages/[id]/actions"
++import { PendingDots } from "@/components/ui/PendingWait"
+ import { SubmitButton } from "@/components/ui/SubmitButton"
+ 
+ type StartAttemptAction = (prev: StartAttemptState, formData: FormData) => Promise<StartAttemptState>
+@@ -12,7 +13,7 @@ export function StartAttemptForm({ action, isResume }: { action: StartAttemptAct
+ 
+   return (
+     <form action={formAction}>
+-      <SubmitButton isBlock pendingLabel={isResume ? "再開しています…" : "開始しています…"} size="lg">
++      <SubmitButton isBlock pendingLabel={<><PendingDots />{isResume ? "再開しています…" : "開始しています…"}</>} size="lg">
+         {isResume ? "再開する" : "開始する"}
+       </SubmitButton>
+       {state.message && <p className="mt-3 text-sm text-wrong" role="alert">{state.message}</p>}
+diff --git a/apps/web/src/components/features/vocabulary/SessionReview.tsx b/apps/web/src/components/features/vocabulary/SessionReview.tsx
+index b4f0a0f9..6c4df7ef 100644
+--- a/apps/web/src/components/features/vocabulary/SessionReview.tsx
++++ b/apps/web/src/components/features/vocabulary/SessionReview.tsx
+@@ -5,6 +5,7 @@ import { useTransition } from "react"
+ 
+ import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
+ 
++import { type CompletionReaction, CompletionHero } from "@/components/features/learning-reward/CompletionHero"
+ import { Button, ButtonLink } from "@/components/ui/Button"
+ 
+ import type { VocabularyCard } from "./PaperCard"
+@@ -59,17 +60,27 @@ export function SessionReview({
+   const forgotCards = cards.filter((_, index) => answers[index]?.grade === "forgot")
+   const failedCount = answers.filter(item => item.saveStatus === "failed").length
+   const isSaving = answers.some(item => item.saveStatus === "saving")
++  const savedCount = answers.filter(item => item.saveStatus === "saved").length
++  const forgotCount = answers.length - rememberedCount
++  const reaction: CompletionReaction = rememberedCount === answers.length
++    ? { alt: "全部覚えていて跳ねて喜ぶルミ", heading: "全部覚えていました", message: "この調子で、明日の分も続けましょう", motion: "celebrate", pose: "celebrate" }
++    : rememberedCount * 2 >= answers.length
++      ? { alt: "単語を進めて両腕を上げて喜ぶルミ", heading: "今日の単語を進めました", message: `まだの ${forgotCount} 語は、明日もう一度出ます`, motion: "cheer", pose: "cheer" }
++      : { alt: "頭に手を当てて、次は覚えられるよとうなずくルミ", heading: "おつかれさまでした", message: "まだの単語は明日もう一度出ます。くり返すほど覚えられます", motion: "encourage", pose: "oops" }
+ 
+   return (
+     <div className="mx-auto w-full max-w-[560px]">
+-      <h1 className="text-center text-sm text-fg-muted">ふりかえり</h1>
+-      <p className="mt-3 text-center text-fg">
+-        <span className="text-sm text-fg-muted">覚えた</span>
+-        <span className="mx-2 text-4xl font-semibold text-primary tabular-nums">{rememberedCount}</span>
+-        <span className="text-fg-faint">/</span>
+-        <span className="mx-2 text-4xl font-semibold text-fg tabular-nums">{answers.length - rememberedCount}</span>
+-        <span className="text-sm text-fg-muted">まだ</span>
+-      </p>
++      <h1 className="sr-only">ふりかえり</h1>
++      <CompletionHero
++        reaction={reaction}
++        stats={[
++          { format: value => String(value), label: "覚えた", tone: "primary", value: rememberedCount },
++          { format: value => String(value), label: "まだ", tone: "neutral", value: answers.length - rememberedCount },
++          { caption: isSaving ? "計算しています" : undefined, format: value => (isSaving ? "…" : `+${value}`), label: "得た XP", tone: "select", value: savedCount },
++        ]}
++        streakDays={null}
++        xpNote={isSaving ? undefined : `単語 ${savedCount} 枚 +${savedCount}`}
++      />
+       <div className="mt-4 flex justify-center"><ProgressSquares answers={answers} total={answers.length} /></div>
+ 
+       {failedCount > 0 && (
 diff --git a/apps/web/src/components/ui/LoadingWait.tsx b/apps/web/src/components/ui/LoadingWait.tsx
 new file mode 100644
-index 00000000..98041f2f
+index 00000000..9e5ab762
 --- /dev/null
 +++ b/apps/web/src/components/ui/LoadingWait.tsx
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,47 @@
 +import { LoadingWaitReload } from "./LoadingWaitReload"
 +
 +/**
@@ -129,11 +572,11 @@ index 00000000..98041f2f
 +}: {
 +  className?: string
 +  label?: string
-+  placement?: "center" | "inline" | "overlay"
++  placement?: "center" | "inline" | "overlay" | "screen"
 +  showLumi: boolean
 +}) {
 +  const body = (
-+    <div className={`loading-wait flex flex-col items-center gap-2 ${placement === "overlay" ? "rounded-card bg-surface/95 px-5 py-4 shadow-float" : ""}`}>
++    <div className={`loading-wait flex flex-col items-center gap-2 ${(placement === "overlay" || placement === "screen") ? "rounded-card bg-surface/95 px-5 py-4 shadow-float" : ""}`}>
 +      {showLumi && (
 +        <picture aria-hidden className="loading-wait-lumi block size-24">
 +          <source media="(prefers-reduced-motion: reduce)" srcSet="/characters/lumi/lumi-fly-still.svg" />
@@ -154,6 +597,9 @@ index 00000000..98041f2f
 +      <LoadingWaitReload />
 +    </div>
 +  )
++  if (placement === "screen") {
++    return <div className={`pointer-events-none fixed inset-0 z-40 flex items-start justify-center pt-[38vh] ${className}`}>{body}</div>
++  }
 +  if (placement !== "inline") {
 +    return <div className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center ${className}`}>{body}</div>
 +  }
@@ -189,6 +635,24 @@ index 00000000..2584c3e7
 +        もう一度読み込む
 +      </button>
 +    </>
++  )
++}
+diff --git a/apps/web/src/components/ui/PendingWait.tsx b/apps/web/src/components/ui/PendingWait.tsx
+new file mode 100644
+index 00000000..5315e145
+--- /dev/null
++++ b/apps/web/src/components/ui/PendingWait.tsx
+@@ -0,0 +1,12 @@
++/**
++ * 試作（デザイナ）：送信中のボタンの文字の左に置く明かりの 3 つの点。押してから 1 秒で灯り始める（CSS の animation-delay）
++ */
++export function PendingDots() {
++  return (
++    <span aria-hidden className="loading-wait-inline inline-flex gap-1">
++      <span className="loading-wait-dot size-1.5 rounded-full bg-current" />
++      <span className="loading-wait-dot size-1.5 rounded-full bg-current" />
++      <span className="loading-wait-dot size-1.5 rounded-full bg-current" />
++    </span>
 +  )
 +}
 diff --git a/apps/web/src/libs/api-client.ts b/apps/web/src/libs/api-client.ts
