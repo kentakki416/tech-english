@@ -70,7 +70,7 @@ ls -l .env.keys
 pnpm install
 
 # 4. package の build（web / api は package の dist を読む。api-schema を変えたときも必要）
-pnpm turbo run build --filter="./packages/*"
+pnpm turbo run build --filter="./packages/**"
 
 # 5. migration（apps/api の .env.local を読んで packages/db に委譲する）
 pnpm --filter api db:migrate
@@ -171,7 +171,7 @@ ln -s "$REPO/.env.keys" .env.keys
 
 # 3. 依存と package の build（worktree には node_modules も dist も無い）
 pnpm install
-pnpm turbo run build --filter="./packages/*"
+pnpm turbo run build --filter="./packages/**"
 
 # 4. 読み上げの音声を使うときだけ（api は ../../.storage/audio を配る）
 ln -s "$REPO/.storage" .storage
