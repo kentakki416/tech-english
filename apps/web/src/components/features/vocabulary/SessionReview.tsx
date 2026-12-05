@@ -6,6 +6,7 @@ import { useTransition } from "react"
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
 import { Button, ButtonLink } from "@/components/ui/Button"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 
 import type { VocabularyCard } from "./PaperCard"
 
@@ -75,7 +76,7 @@ export function SessionReview({
       {failedCount > 0 && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wrong/50 bg-wrong-wash px-4 py-3" role="alert">
           <p className="text-sm text-fg">保存できなかったカードが {failedCount} 枚あります。</p>
-          <button className="rounded-md border border-wrong/60 px-3 py-1.5 text-sm text-fg hover:bg-wrong/15" onClick={onRetrySave} type="button">
+          <button className={`rounded-md border border-wrong/60 px-3 py-1.5 text-sm text-fg hover:bg-wrong/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`} onClick={onRetrySave} type="button">
             もう一度送る
           </button>
         </div>

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
-import { HOVER_REVEALED_TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -364,7 +364,7 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
         </div>
         <button
           aria-label="閉じる"
-          className="-m-1 rounded p-1 text-fg-faint outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
+          className={`-m-1 rounded p-1 text-fg-faint hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`}
           onClick={onClose}
           type="button"
         >
