@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="mebu-joy-title">
+<title id="mebu-joy-title">メブ（喜ぶ）</title>
+<style>
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+</style>
+<defs>
+<linearGradient id="mebu-joy-cap" gradientUnits="userSpaceOnUse" x1="0" y1="84" x2="0" y2="196"><stop offset="0" stop-color="#f6f4ff"/><stop offset="0.55" stop-color="#dcd8f7"/><stop offset="1" stop-color="#b3acdf"/></linearGradient>
+<linearGradient id="mebu-joy-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e7e4fb"/></linearGradient>
+<linearGradient id="mebu-joy-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaff9e"/><stop offset="0.5" stop-color="#b6dc45"/><stop offset="1" stop-color="#6e9a1c"/></linearGradient>
+<clipPath id="mebu-joy-eyeclip-l"><ellipse cx="100" cy="130" rx="8.8" ry="11.3"/></clipPath><clipPath id="mebu-joy-eyeclip-r"><ellipse cx="140" cy="130" rx="8.8" ry="11.3"/></clipPath>
+<filter id="mebu-joy-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<ellipse class="mebu-joy-glow" cx="120" cy="198" rx="70" ry="10" fill="#cbe954" opacity="0.75" filter="url(#mebu-joy-blur)"/>
+<ellipse cx="102" cy="203" rx="11" ry="6.5" fill="#7f78bf"/><ellipse cx="138" cy="203" rx="11" ry="6.5" fill="#7f78bf"/>
+<g class="mebu-joy-body" transform="translate(0 -8)">
+<ellipse cx="46" cy="112" rx="9" ry="14" fill="#cfcaf2" transform="rotate(-36 46 112)"/><ellipse cx="194" cy="112" rx="9" ry="14" fill="#cfcaf2" transform="rotate(36 194 112)"/>
+<g class="mebu-joy-sprout"><path d="M120 86 Q118 70 120 40" fill="none" stroke="#7fb02a" stroke-width="5" stroke-linecap="round"/><g transform="rotate(28 120 56)"><g class="mebu-joy-leaf-l"><path d="M120 54 C106 30 84 28 74 40 C88 56 106 60 120 54 Z" fill="url(#mebu-joy-leaf)"/><path d="M118 53 Q98 44 80 40" fill="none" stroke="#6e9a1c" stroke-width="1.6" stroke-opacity="0.6"/></g></g><g transform="rotate(-28 120 52)"><g class="mebu-joy-leaf-r"><path d="M120 50 C136 24 162 22 172 36 C156 54 136 58 120 50 Z" fill="url(#mebu-joy-leaf)"/><path d="M122 50 Q146 40 166 36" fill="none" stroke="#6e9a1c" stroke-width="1.6" stroke-opacity="0.6"/></g></g><path d="M120 42 C114 30 118 20 128 16 C132 26 128 38 120 42 Z" fill="url(#mebu-joy-leaf)"/></g>
+<path d="M70 84 H170 Q178 84 180 92 L188 184 Q189 196 177 196 H63 Q51 196 52 184 L60 92 Q62 84 70 84 Z" fill="url(#mebu-joy-cap)"/>
+<rect x="70" y="74" width="100" height="26" rx="11" fill="url(#mebu-joy-top)"/>
+<ellipse cx="120" cy="86" rx="38" ry="6" fill="#d6d2f4" opacity="0.7"/>
+<path d="M66 100 Q120 106 174 100" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.7"/>
+<path d="M182 108 L188 180" stroke="#9d96d6" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+<ellipse cx="84" cy="148" rx="9" ry="5" fill="#ff8fb0" opacity="0.5"/><ellipse cx="156" cy="148" rx="9" ry="5" fill="#ff8fb0" opacity="0.5"/>
+<path d="M92 133 Q100 117.5 108 133" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M132 133 Q140 117.5 148 133" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M107 146 Q120 166 133 146 Z" fill="#5a2340"/><path d="M113 155 Q120 161 127 155 Q120 151 113 155 Z" fill="#ff8aa6"/>
+</g>
+<path d="M40 62 Q41.44 68.56 48 70 Q41.44 71.44 40 78 Q38.56 71.44 32 70 Q38.56 68.56 40 62 Z" fill="#e3f887"/><path d="M204 59 Q205.26 64.74 211 66 Q205.26 67.26 204 73 Q202.74 67.26 197 66 Q202.74 64.74 204 59 Z" fill="#e3f887"/>
+</svg>

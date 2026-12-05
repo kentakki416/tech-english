@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="mebu-encourage-title">
+<title id="mebu-encourage-title">メブ（励ます）</title>
+<style>
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+</style>
+<defs>
+<linearGradient id="mebu-encourage-cap" gradientUnits="userSpaceOnUse" x1="0" y1="84" x2="0" y2="196"><stop offset="0" stop-color="#f6f4ff"/><stop offset="0.55" stop-color="#dcd8f7"/><stop offset="1" stop-color="#b3acdf"/></linearGradient>
+<linearGradient id="mebu-encourage-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e7e4fb"/></linearGradient>
+<linearGradient id="mebu-encourage-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaff9e"/><stop offset="0.5" stop-color="#b6dc45"/><stop offset="1" stop-color="#6e9a1c"/></linearGradient>
+<clipPath id="mebu-encourage-eyeclip-l"><ellipse cx="100" cy="130" rx="8.8" ry="11.3"/></clipPath><clipPath id="mebu-encourage-eyeclip-r"><ellipse cx="140" cy="130" rx="8.8" ry="11.3"/></clipPath>
+<filter id="mebu-encourage-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<ellipse class="mebu-encourage-glow" cx="120" cy="198" rx="70" ry="10" fill="#cbe954" opacity="0.5" filter="url(#mebu-encourage-blur)"/>
+<ellipse cx="102" cy="203" rx="11" ry="6.5" fill="#7f78bf"/><ellipse cx="138" cy="203" rx="11" ry="6.5" fill="#7f78bf"/>
+<g class="mebu-encourage-body" transform="translate(0 0)">
+<ellipse cx="50" cy="160" rx="9" ry="13" fill="#cfcaf2" transform="rotate(20 50 160)"/><ellipse cx="190" cy="138" rx="9" ry="12" fill="#cfcaf2" transform="rotate(-10 190 138)"/><circle cx="194" cy="124" r="10" fill="#dcd8f7"/>
+<g class="mebu-encourage-sprout"><path d="M120 86 Q118 70 120 52" fill="none" stroke="#7fb02a" stroke-width="5" stroke-linecap="round"/><g class="mebu-encourage-leaf-l"><path d="M120 54 C106 30 84 28 74 40 C88 56 106 60 120 54 Z" fill="url(#mebu-encourage-leaf)"/><path d="M118 53 Q98 44 80 40" fill="none" stroke="#6e9a1c" stroke-width="1.6" stroke-opacity="0.6"/></g><g transform="rotate(38 120 52)"><g class="mebu-encourage-leaf-r"><path d="M120 50 C136 24 162 22 172 36 C156 54 136 58 120 50 Z" fill="url(#mebu-encourage-leaf)"/><path d="M122 50 Q146 40 166 36" fill="none" stroke="#6e9a1c" stroke-width="1.6" stroke-opacity="0.6"/></g></g></g>
+<path d="M70 84 H170 Q178 84 180 92 L188 184 Q189 196 177 196 H63 Q51 196 52 184 L60 92 Q62 84 70 84 Z" fill="url(#mebu-encourage-cap)"/>
+<rect x="70" y="74" width="100" height="26" rx="11" fill="url(#mebu-encourage-top)"/>
+<ellipse cx="120" cy="86" rx="38" ry="6" fill="#d6d2f4" opacity="0.7"/>
+<path d="M66 100 Q120 106 174 100" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.7"/>
+<path d="M182 108 L188 180" stroke="#9d96d6" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+<ellipse cx="84" cy="148" rx="9" ry="5" fill="#ff8fb0" opacity="0.5"/><ellipse cx="156" cy="148" rx="9" ry="5" fill="#ff8fb0" opacity="0.5"/>
+<g class="mebu-encourage-look"><ellipse cx="100" cy="130" rx="8" ry="10.5" fill="#262050"/>
+<circle cx="97.4" cy="125.8" r="2.9" fill="#ffffff"/>
+<circle cx="102.9" cy="134.4" r="1.3" fill="#ffffff" opacity="0.85"/></g>
+
+
+
+
+<g class="mebu-encourage-look"><ellipse cx="140" cy="130" rx="8" ry="10.5" fill="#262050"/>
+<circle cx="137.4" cy="125.8" r="2.9" fill="#ffffff"/>
+<circle cx="142.9" cy="134.4" r="1.3" fill="#ffffff" opacity="0.85"/></g>
+
+
+
+
+<path d="M109 147 Q120 159 131 147" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+</g>
+<path d="M91 112 Q99 110 107 114.5" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/><path d="M149 112 Q141 110 133 114.5" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

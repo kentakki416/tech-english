@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="peta-joy-title">
+<title id="peta-joy-title">ペタ（喜ぶ）</title>
+<style>
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+</style>
+<defs>
+<radialGradient id="peta-joy-note" gradientUnits="userSpaceOnUse" cx="86" cy="70" r="150">
+<stop offset="0" stop-color="#fff6d2"/><stop offset="0.45" stop-color="#ffe390"/><stop offset="1" stop-color="#f4bf55"/></radialGradient>
+<linearGradient id="peta-joy-flap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe6a6"/></linearGradient>
+<clipPath id="peta-joy-eyeclip-l"><ellipse cx="98" cy="116" rx="9.3" ry="11.8"/></clipPath><clipPath id="peta-joy-eyeclip-r"><ellipse cx="142" cy="116" rx="9.3" ry="11.8"/></clipPath>
+<filter id="peta-joy-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+</defs>
+<ellipse cx="102" cy="201" rx="11" ry="7.5" fill="#d99a3e"/><ellipse cx="138" cy="201" rx="11" ry="7.5" fill="#d99a3e"/>
+<g class="peta-joy-body" transform="translate(0 -8)">
+<rect x="58" y="58" width="130" height="134" rx="12" fill="#e9a944" transform="rotate(4 122 125)"/>
+<g class="peta-joy-arms"><ellipse cx="44" cy="104" rx="9" ry="14" fill="#f4bf55" transform="rotate(-38 44 104)"/>
+<ellipse cx="196" cy="104" rx="9" ry="14" fill="#f4bf55" transform="rotate(38 196 104)"/></g>
+<path d="M64 52 H154 L184 82 V176 Q184 188 172 188 H64 Q52 188 52 176 V64 Q52 52 64 52 Z" fill="url(#peta-joy-note)"/>
+<path d="M64 52 H154 L166 64 V72 H52 V64 Q52 52 64 52 Z" fill="#ffd46a" opacity="0.6"/>
+<path d="M154 52 L184 82 L156 84 Z" fill="#d99a3e" opacity="0.35" filter="url(#peta-joy-soft)"/>
+<path d="M154 52 L184 82 Q204 60 188 34 Q170 40 154 52 Z" fill="url(#peta-joy-flap)" stroke="#e7b04a" stroke-width="1.5"/>
+<path d="M68 168 H106" stroke="#cbe954" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+<path d="M68 178 H92" stroke="#e6b453" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+<ellipse cx="80" cy="134" rx="9.5" ry="5.5" fill="#ff8f7a" opacity="0.5"/><ellipse cx="160" cy="134" rx="9.5" ry="5.5" fill="#ff8f7a" opacity="0.5"/>
+<path d="M89.5 119 Q98 103 106.5 119" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M133.5 119 Q142 103 150.5 119" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M106 134 Q120 154 134 134 Z" fill="#5a2340"/><path d="M113 143 Q120 150 127 143 Q120 139 113 143 Z" fill="#ff8aa6"/>
+</g>
+<path d="M34 57 Q35.62 64.38 43 66 Q35.62 67.62 34 75 Q32.38 67.62 25 66 Q32.38 64.38 34 57 Z" fill="#e3f887"/><path d="M210 55 Q211.26 60.74 217 62 Q211.26 63.26 210 69 Q208.74 63.26 203 62 Q208.74 60.74 210 55 Z" fill="#e3f887"/><path d="M200 144 Q201.08 148.92 206 150 Q201.08 151.08 200 156 Q198.92 151.08 194 150 Q198.92 148.92 200 144 Z" fill="#e3f887"/>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="peta-encourage-title">
+<title id="peta-encourage-title">ペタ（励ます）</title>
+<style>
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+</style>
+<defs>
+<radialGradient id="peta-encourage-note" gradientUnits="userSpaceOnUse" cx="86" cy="70" r="150">
+<stop offset="0" stop-color="#fff6d2"/><stop offset="0.45" stop-color="#ffe390"/><stop offset="1" stop-color="#f4bf55"/></radialGradient>
+<linearGradient id="peta-encourage-flap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe6a6"/></linearGradient>
+<clipPath id="peta-encourage-eyeclip-l"><ellipse cx="98" cy="116" rx="9.3" ry="11.8"/></clipPath><clipPath id="peta-encourage-eyeclip-r"><ellipse cx="142" cy="116" rx="9.3" ry="11.8"/></clipPath>
+<filter id="peta-encourage-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+</defs>
+<ellipse cx="102" cy="201" rx="11" ry="7.5" fill="#d99a3e"/><ellipse cx="138" cy="201" rx="11" ry="7.5" fill="#d99a3e"/>
+<g class="peta-encourage-body" transform="translate(0 0)">
+<rect x="58" y="58" width="130" height="134" rx="12" fill="#e9a944" transform="rotate(4 122 125)"/>
+<g class="peta-encourage-arms"><ellipse cx="48" cy="150" rx="9" ry="13" fill="#f4bf55" transform="rotate(22 48 150)"/>
+<ellipse cx="190" cy="128" rx="9" ry="12" fill="#f4bf55" transform="rotate(-10 190 128)"/>
+<circle cx="194" cy="114" r="10" fill="#f8c962"/><path d="M188 110 Q194 107 200 110" fill="none" stroke="#d9993a" stroke-width="2" stroke-linecap="round"/></g>
+<path d="M64 52 H154 L184 82 V176 Q184 188 172 188 H64 Q52 188 52 176 V64 Q52 52 64 52 Z" fill="url(#peta-encourage-note)"/>
+<path d="M64 52 H154 L166 64 V72 H52 V64 Q52 52 64 52 Z" fill="#ffd46a" opacity="0.6"/>
+<path d="M154 52 L184 82 L156 84 Z" fill="#d99a3e" opacity="0.35" filter="url(#peta-encourage-soft)"/>
+<path d="M154 52 L184 82 L160 80 Q154 70 154 52 Z" fill="url(#peta-encourage-flap)" stroke="#e7b04a" stroke-width="1.5"/>
+<path d="M68 168 H106" stroke="#cbe954" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+<path d="M68 178 H92" stroke="#e6b453" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+<ellipse cx="80" cy="134" rx="9.5" ry="5.5" fill="#ff8f7a" opacity="0.5"/><ellipse cx="160" cy="134" rx="9.5" ry="5.5" fill="#ff8f7a" opacity="0.5"/>
+<g class="peta-encourage-look"><ellipse cx="98" cy="116" rx="8.5" ry="11" fill="#262050"/>
+<circle cx="95.3" cy="111.6" r="3.1" fill="#ffffff"/>
+<circle cx="101.1" cy="120.6" r="1.4" fill="#ffffff" opacity="0.85"/></g>
+
+
+
+
+<g class="peta-encourage-look"><ellipse cx="142" cy="116" rx="8.5" ry="11" fill="#262050"/>
+<circle cx="139.3" cy="111.6" r="3.1" fill="#ffffff"/>
+<circle cx="145.1" cy="120.6" r="1.4" fill="#ffffff" opacity="0.85"/></g>
+
+
+
+
+<path d="M109 133 Q120 145 131 133" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+</g>
+<path d="M89 98 Q97 96 105 100.5" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/><path d="M151 98 Q143 96 135 100.5" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+</svg>

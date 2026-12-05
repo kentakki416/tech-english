@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="yura-idle-a-title">
+<title id="yura-idle-a-title">ユラ（待機）</title>
+<style>
+.yura-idle-a-lid { transform: translateY(-28px); animation: yura-idle-a-blink 6.8s linear infinite }
+.yura-idle-a-look { animation: yura-idle-a-look 6.8s ease-in-out infinite }
+@keyframes yura-idle-a-blink { 0% { transform: translateY(-28px) } 29.412% { transform: translateY(-28px); animation-timing-function: ease-in } 30.147% { transform: translateY(0) } 31.176% { transform: translateY(0); animation-timing-function: ease-out } 32.206% { transform: translateY(-28px) } 69.118% { transform: translateY(-28px); animation-timing-function: ease-in } 69.853% { transform: translateY(0) } 70.882% { transform: translateY(0); animation-timing-function: ease-out } 71.912% { transform: translateY(-28px) } 100% { transform: translateY(-28px) } }
+@keyframes yura-idle-a-look { 0%, 44.118% { transform: translate(0, 0) } 45.294%, 55.882% { transform: translate(2.6px, 0.3px) } 57.059%, 100% { transform: translate(0, 0) } }
+
+.yura-idle-a-float { animation: yura-idle-a-float 3.4s ease-in-out infinite }
+.yura-idle-a-bellg { transform-box: view-box; transform-origin: 120px 120px; animation: yura-idle-a-pulse 1.7s ease-in-out infinite }
+.yura-idle-a-core { animation: yura-idle-a-core 3.4s ease-in-out infinite }
+.yura-idle-a-t0, .yura-idle-a-t1, .yura-idle-a-t2, .yura-idle-a-t3 { transform-box: view-box; animation: yura-idle-a-wave 1.7s ease-in-out infinite }
+.yura-idle-a-t0 { transform-origin: 86px 128px } .yura-idle-a-t1 { transform-origin: 108px 128px; animation-delay: -0.2s }
+.yura-idle-a-t2 { transform-origin: 132px 128px; animation-delay: -0.4s } .yura-idle-a-t3 { transform-origin: 154px 128px; animation-delay: -0.6s }
+@keyframes yura-idle-a-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes yura-idle-a-pulse { 0%, 100% { transform: scale(1, 1) } 50% { transform: scale(1.035, 0.965) } }
+@keyframes yura-idle-a-core { 0%, 100% { opacity: 0.55 } 50% { opacity: 0.95 } }
+@keyframes yura-idle-a-wave { 0%, 100% { transform: rotate(-5deg) } 50% { transform: rotate(5deg) } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+</style>
+<defs>
+<radialGradient id="yura-idle-a-bell" gradientUnits="userSpaceOnUse" cx="96" cy="56" r="120">
+<stop offset="0" stop-color="#ffe3f7"/><stop offset="0.35" stop-color="#f2a9e0"/><stop offset="0.75" stop-color="#c26fd0"/><stop offset="1" stop-color="#8a4bb8"/></radialGradient>
+<linearGradient id="yura-idle-a-tent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79be6"/><stop offset="1" stop-color="#9b63c9"/></linearGradient>
+<radialGradient id="yura-idle-a-core"><stop offset="0" stop-color="#f3ffc0" stop-opacity="0.95"/><stop offset="0.5" stop-color="#cbe954" stop-opacity="0.45"/><stop offset="1" stop-color="#cbe954" stop-opacity="0"/></radialGradient>
+<radialGradient id="yura-idle-a-tip"><stop offset="0" stop-color="#fbffe6"/><stop offset="0.6" stop-color="#e3f887"/><stop offset="1" stop-color="#9cc22a"/></radialGradient>
+<clipPath id="yura-idle-a-eyeclip-l"><ellipse cx="100" cy="100" rx="10.3" ry="11.3"/></clipPath><clipPath id="yura-idle-a-eyeclip-r"><ellipse cx="140" cy="100" rx="10.3" ry="11.3"/></clipPath>
+<filter id="yura-idle-a-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<g class="yura-idle-a-float" transform="translate(0 0)">
+<g><g class="yura-idle-a-t0" transform="rotate(0 86 128)"><path d="M86 128 C77 146 95 162 86 182" fill="none" stroke="url(#yura-idle-a-tent)" stroke-width="7" stroke-linecap="round"/><circle cx="86" cy="187" r="9" fill="#cbe954" opacity="0.3" filter="url(#yura-idle-a-blur)"/><circle cx="86" cy="187" r="5.5" fill="url(#yura-idle-a-tip)"/></g><g class="yura-idle-a-t1" transform="rotate(0 108 128)"><path d="M108 128 C99 146 117 162 108 182" fill="none" stroke="url(#yura-idle-a-tent)" stroke-width="7" stroke-linecap="round"/><circle cx="108" cy="187" r="9" fill="#cbe954" opacity="0.3" filter="url(#yura-idle-a-blur)"/><circle cx="108" cy="187" r="5.5" fill="url(#yura-idle-a-tip)"/></g><g class="yura-idle-a-t2" transform="rotate(0 132 128)"><path d="M132 128 C123 146 141 162 132 182" fill="none" stroke="url(#yura-idle-a-tent)" stroke-width="7" stroke-linecap="round"/><circle cx="132" cy="187" r="9" fill="#cbe954" opacity="0.3" filter="url(#yura-idle-a-blur)"/><circle cx="132" cy="187" r="5.5" fill="url(#yura-idle-a-tip)"/></g><g class="yura-idle-a-t3" transform="rotate(0 154 128)"><path d="M154 128 C145 146 163 162 154 182" fill="none" stroke="url(#yura-idle-a-tent)" stroke-width="7" stroke-linecap="round"/><circle cx="154" cy="187" r="9" fill="#cbe954" opacity="0.3" filter="url(#yura-idle-a-blur)"/><circle cx="154" cy="187" r="5.5" fill="url(#yura-idle-a-tip)"/></g></g>
+<g class="yura-idle-a-bellg">
+<path d="M50 120 C50 62 86 34 120 34 C154 34 190 62 190 120 Q181 132 170 124 Q160 134 148 125 Q136 135 120 126 Q104 135 92 125 Q80 134 70 124 Q59 132 50 120 Z" fill="url(#yura-idle-a-bell)" opacity="0.96"/>
+<circle class="yura-idle-a-core" cx="120" cy="70" r="38" fill="url(#yura-idle-a-core)" opacity="0.7"/>
+<path d="M58 118 Q66 126 72 120 Q82 128 92 121 Q104 129 120 122 Q136 129 148 121 Q158 128 168 120 Q176 126 182 118" fill="none" stroke="#ffe8f8" stroke-width="2" stroke-opacity="0.6"/>
+<ellipse cx="86" cy="58" rx="18" ry="8" fill="#ffffff" opacity="0.55" transform="rotate(-28 86 58)"/>
+<ellipse cx="108" cy="44" rx="5" ry="3" fill="#ffffff" opacity="0.5"/>
+<ellipse cx="84" cy="112" rx="9" ry="5" fill="#ff7fb0" opacity="0.5"/><ellipse cx="156" cy="112" rx="9" ry="5" fill="#ff7fb0" opacity="0.5"/>
+<g class="yura-idle-a-look"><ellipse cx="100" cy="100" rx="9.5" ry="10.5" fill="#262050"/>
+<circle cx="97.0" cy="95.8" r="3.4" fill="#ffffff"/>
+<circle cx="103.4" cy="104.4" r="1.5" fill="#ffffff" opacity="0.85"/></g>
+<g clip-path="url(#yura-idle-a-eyeclip-l)"><g class="yura-idle-a-lid">
+<path d="M84.5 68.5 H115.5 V104.7 Q100 114.2 84.5 104.7 Z" fill="url(#yura-idle-a-bell)"/>
+<path d="M91.0 104.1 Q100 112.6 109.0 104.1" fill="none" stroke="#262050" stroke-width="3" stroke-linecap="round"/>
+</g></g>
+<g class="yura-idle-a-look"><ellipse cx="140" cy="100" rx="9.5" ry="10.5" fill="#262050"/>
+<circle cx="137.0" cy="95.8" r="3.4" fill="#ffffff"/>
+<circle cx="143.4" cy="104.4" r="1.5" fill="#ffffff" opacity="0.85"/></g>
+<g clip-path="url(#yura-idle-a-eyeclip-r)"><g class="yura-idle-a-lid">
+<path d="M124.5 68.5 H155.5 V104.7 Q140 114.2 124.5 104.7 Z" fill="url(#yura-idle-a-bell)"/>
+<path d="M131.0 104.1 Q140 112.6 149.0 104.1" fill="none" stroke="#262050" stroke-width="3" stroke-linecap="round"/>
+</g></g>
+<path d="M113 115 Q120 122 127 115" fill="none" stroke="#262050" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+</g>
+
+</svg>

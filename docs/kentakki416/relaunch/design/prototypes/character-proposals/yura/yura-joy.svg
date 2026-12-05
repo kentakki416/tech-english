@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="yura-joy-title">
+<title id="yura-joy-title">ユラ（喜ぶ）</title>
+<style>
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+</style>
+<defs>
+<radialGradient id="yura-joy-bell" gradientUnits="userSpaceOnUse" cx="96" cy="56" r="120">
+<stop offset="0" stop-color="#ffe3f7"/><stop offset="0.35" stop-color="#f2a9e0"/><stop offset="0.75" stop-color="#c26fd0"/><stop offset="1" stop-color="#8a4bb8"/></radialGradient>
+<linearGradient id="yura-joy-tent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d79be6"/><stop offset="1" stop-color="#9b63c9"/></linearGradient>
+<radialGradient id="yura-joy-core"><stop offset="0" stop-color="#f3ffc0" stop-opacity="0.95"/><stop offset="0.5" stop-color="#cbe954" stop-opacity="0.45"/><stop offset="1" stop-color="#cbe954" stop-opacity="0"/></radialGradient>
+<radialGradient id="yura-joy-tip"><stop offset="0" stop-color="#fbffe6"/><stop offset="0.6" stop-color="#e3f887"/><stop offset="1" stop-color="#9cc22a"/></radialGradient>
+<clipPath id="yura-joy-eyeclip-l"><ellipse cx="100" cy="100" rx="10.3" ry="11.3"/></clipPath><clipPath id="yura-joy-eyeclip-r"><ellipse cx="140" cy="100" rx="10.3" ry="11.3"/></clipPath>
+<filter id="yura-joy-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<g class="yura-joy-float" transform="translate(0 -10)">
+<g><g class="yura-joy-t0" transform="rotate(112 86 128)"><path d="M86 128 C77 146 95 162 86 182" fill="none" stroke="url(#yura-joy-tent)" stroke-width="7" stroke-linecap="round"/><circle cx="86" cy="187" r="9" fill="#cbe954" opacity="0.3" filter="url(#yura-joy-blur)"/><circle cx="86" cy="187" r="5.5" fill="url(#yura-joy-tip)"/></g><g class="yura-joy-t1" transform="rotate(0 108 128)"><path d="M108 128 C99 146 117 162 108 182" fill="none" stroke="url(#yura-joy-tent)" stroke-width="7" stroke-linecap="round"/><circle cx="108" cy="187" r="9" fill="#cbe954" opacity="0.3" filter="url(#yura-joy-blur)"/><circle cx="108" cy="187" r="5.5" fill="url(#yura-joy-tip)"/></g><g class="yura-joy-t2" transform="rotate(0 132 128)"><path d="M132 128 C123 146 141 162 132 182" fill="none" stroke="url(#yura-joy-tent)" stroke-width="7" stroke-linecap="round"/><circle cx="132" cy="187" r="9" fill="#cbe954" opacity="0.3" filter="url(#yura-joy-blur)"/><circle cx="132" cy="187" r="5.5" fill="url(#yura-joy-tip)"/></g><g class="yura-joy-t3" transform="rotate(-112 154 128)"><path d="M154 128 C145 146 163 162 154 182" fill="none" stroke="url(#yura-joy-tent)" stroke-width="7" stroke-linecap="round"/><circle cx="154" cy="187" r="9" fill="#cbe954" opacity="0.3" filter="url(#yura-joy-blur)"/><circle cx="154" cy="187" r="5.5" fill="url(#yura-joy-tip)"/></g></g>
+<g class="yura-joy-bellg">
+<path d="M50 120 C50 62 86 34 120 34 C154 34 190 62 190 120 Q181 132 170 124 Q160 134 148 125 Q136 135 120 126 Q104 135 92 125 Q80 134 70 124 Q59 132 50 120 Z" fill="url(#yura-joy-bell)" opacity="0.96"/>
+<circle class="yura-joy-core" cx="120" cy="70" r="38" fill="url(#yura-joy-core)" opacity="1.0"/>
+<path d="M58 118 Q66 126 72 120 Q82 128 92 121 Q104 129 120 122 Q136 129 148 121 Q158 128 168 120 Q176 126 182 118" fill="none" stroke="#ffe8f8" stroke-width="2" stroke-opacity="0.6"/>
+<ellipse cx="86" cy="58" rx="18" ry="8" fill="#ffffff" opacity="0.55" transform="rotate(-28 86 58)"/>
+<ellipse cx="108" cy="44" rx="5" ry="3" fill="#ffffff" opacity="0.5"/>
+<ellipse cx="84" cy="112" rx="9" ry="5" fill="#ff7fb0" opacity="0.5"/><ellipse cx="156" cy="112" rx="9" ry="5" fill="#ff7fb0" opacity="0.5"/>
+<path d="M90.5 103 Q100 87.5 109.5 103" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M130.5 103 Q140 87.5 149.5 103" fill="none" stroke="#262050" stroke-width="3.6" stroke-linecap="round"/>
+<path d="M108 114 Q120 132 132 114 Z" fill="#5a2340"/><path d="M114 122 Q120 128 126 122 Q120 119 114 122 Z" fill="#ff8aa6"/>
+</g>
+</g>
+<path d="M46 35 Q47.62 42.38 55 44 Q47.62 45.62 46 53 Q44.38 45.62 37 44 Q44.38 42.38 46 35 Z" fill="#e3f887"/><path d="M196 33 Q197.26 38.74 203 40 Q197.26 41.26 196 47 Q194.74 41.26 189 40 Q194.74 38.74 196 33 Z" fill="#e3f887"/><path d="M206 114 Q207.08 118.92 212 120 Q207.08 121.08 206 126 Q204.92 121.08 200 120 Q204.92 118.92 206 114 Z" fill="#e3f887"/>
+</svg>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>キャラクターの案</title>
+<style>
+  :root { --canvas: #111221; --surface: #1b1c2e; --fg: #e9e9f5; --muted: #a4a6c4; --primary: #cbe954; --paper: #f2e8d5; }
+  body { margin: 0; background: var(--canvas); color: var(--fg); font: 14px/1.6 system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 8px; }
+  p.note { color: var(--muted); margin: 0 0 8px; }
+  .card { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px; }
+  figure { margin: 0; text-align: center; }
+  figcaption { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .grounds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ground { border-radius: 16px; padding: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: center; }
+  .solo { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 48px; }
+  @media (max-width: 700px) { .grounds { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main id="all">
+  <h1>キャラクターの案（ルミのほかに 3 つ）</h1>
+  <p class="note">左の大きい絵が動きの見本（まばたき・視線・待機の揺れ。SVG の中の CSS で動かす）。右が静止画の待機・喜ぶ・励ます。動きを減らす設定では止まる。</p>
+  <div id="rows"></div>
+  <h2>地の色と大きさ（待機、96 / 64 / 48px）</h2>
+  <div class="grounds" id="grounds"></div>
+</main>
+<script>
+  const CHARS = [
+    { id: "peta", name: "ペタ（付箋）" },
+    { id: "yura", name: "ユラ（クラゲ）" },
+    { id: "mebu", name: "メブ（キーキャップの芽）" },
+  ]
+  const LUMI = { anim: "../character-compare/assets/lumi-2d-idle.svg", id: "lumi", name: "ルミ（今のまま。比べる用）", still: "../character-compare/assets/lumi-2d-idle.svg" }
+  const src = (c, pose) => `${c.id}/${c.id}-${pose}.svg`
+  const img = (s, size, alt) => `<img src="${s}" width="${size}" height="${size}" alt="${alt}">`
+  const only = new URLSearchParams(location.search).get("only")
+  if (only) {
+    const c = CHARS.find((x) => x.id === only) ?? LUMI
+    const anim = c === LUMI ? LUMI.anim : src(c, "idle-animated")
+    document.body.innerHTML = `<div class="solo">${img(anim, 320, c.name)}${img(anim, 96, "")}</div>`
+  } else {
+    document.querySelector("#rows").innerHTML = [...CHARS, LUMI].map((c) => {
+      const anim = c === LUMI ? LUMI.anim : src(c, "idle-animated")
+      const stills = c === LUMI ? "" : ["idle", "joy", "encourage"].map((pose, i) => `<figure>${img(src(c, pose), 160, "")}<figcaption>${["待機", "喜ぶ", "励ます"][i]}</figcaption></figure>`).join("")
+      return `<h2>${c.name}</h2><div class="card"><figure>${img(anim, 200, c.name)}<figcaption>動き（待機）</figcaption></figure>${stills}</div>`
+    }).join("")
+    document.querySelector("#grounds").innerHTML = [["var(--canvas)", "暗い地"], ["var(--primary)", "黄緑の地"], ["var(--paper)", "紙の地"]].map(([bg]) =>
+      `<div class="ground" style="background:${bg}">${[...CHARS, LUMI].map((c) => [96, 64, 48].map((s) => img(c === LUMI ? LUMI.still : src(c, "idle"), s, "")).join("")).join("")}</div>`).join("")
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="mebu-idle-a-title">
+<title id="mebu-idle-a-title">メブ（待機）</title>
+<style>
+.mebu-idle-a-lid { transform: translateY(-28px); animation: mebu-idle-a-blink 6.2s linear infinite }
+.mebu-idle-a-look { animation: mebu-idle-a-look 6.2s ease-in-out infinite }
+@keyframes mebu-idle-a-blink { 0% { transform: translateY(-28px) } 14.516% { transform: translateY(-28px); animation-timing-function: ease-in } 15.323% { transform: translateY(0) } 16.452% { transform: translateY(0); animation-timing-function: ease-out } 17.581% { transform: translateY(-28px) } 53.226% { transform: translateY(-28px); animation-timing-function: ease-in } 54.032% { transform: translateY(0) } 55.161% { transform: translateY(0); animation-timing-function: ease-out } 56.290% { transform: translateY(-28px) } 56.935% { transform: translateY(-28px); animation-timing-function: ease-in } 57.742% { transform: translateY(0) } 58.871% { transform: translateY(0); animation-timing-function: ease-out } 60.000% { transform: translateY(-28px) } 100% { transform: translateY(-28px) } }
+@keyframes mebu-idle-a-look { 0%, 69.355% { transform: translate(0, 0) } 70.645%, 82.258% { transform: translate(2.6px, 0.3px) } 83.548%, 100% { transform: translate(0, 0) } }
+
+.mebu-idle-a-body { transform-box: view-box; transform-origin: 120px 196px; animation: mebu-idle-a-breathe 2.5s ease-in-out infinite }
+.mebu-idle-a-sprout { transform-box: view-box; transform-origin: 120px 86px; animation: mebu-idle-a-sway 3.1s ease-in-out infinite }
+.mebu-idle-a-leaf-l { transform-box: view-box; transform-origin: 120px 54px; animation: mebu-idle-a-leaf-l 2.2s ease-in-out infinite }
+.mebu-idle-a-leaf-r { transform-box: view-box; transform-origin: 120px 50px; animation: mebu-idle-a-leaf-r 2.2s ease-in-out -0.5s infinite }
+.mebu-idle-a-glow { animation: mebu-idle-a-glow 3.1s ease-in-out infinite }
+@keyframes mebu-idle-a-breathe { 0%, 100% { transform: scale(1, 1) } 50% { transform: scale(1.012, 0.98) } }
+@keyframes mebu-idle-a-sway { 0%, 100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+@keyframes mebu-idle-a-leaf-l { 0%, 100% { transform: rotate(0deg) } 50% { transform: rotate(-7deg) } }
+@keyframes mebu-idle-a-leaf-r { 0%, 100% { transform: rotate(0deg) } 50% { transform: rotate(7deg) } }
+@keyframes mebu-idle-a-glow { 0%, 100% { opacity: 0.3 } 50% { opacity: 0.6 } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+</style>
+<defs>
+<linearGradient id="mebu-idle-a-cap" gradientUnits="userSpaceOnUse" x1="0" y1="84" x2="0" y2="196"><stop offset="0" stop-color="#f6f4ff"/><stop offset="0.55" stop-color="#dcd8f7"/><stop offset="1" stop-color="#b3acdf"/></linearGradient>
+<linearGradient id="mebu-idle-a-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e7e4fb"/></linearGradient>
+<linearGradient id="mebu-idle-a-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaff9e"/><stop offset="0.5" stop-color="#b6dc45"/><stop offset="1" stop-color="#6e9a1c"/></linearGradient>
+<clipPath id="mebu-idle-a-eyeclip-l"><ellipse cx="100" cy="130" rx="8.8" ry="11.3"/></clipPath><clipPath id="mebu-idle-a-eyeclip-r"><ellipse cx="140" cy="130" rx="8.8" ry="11.3"/></clipPath>
+<filter id="mebu-idle-a-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<ellipse class="mebu-idle-a-glow" cx="120" cy="198" rx="70" ry="10" fill="#cbe954" opacity="0.45" filter="url(#mebu-idle-a-blur)"/>
+<ellipse cx="102" cy="203" rx="11" ry="6.5" fill="#7f78bf"/><ellipse cx="138" cy="203" rx="11" ry="6.5" fill="#7f78bf"/>
+<g class="mebu-idle-a-body" transform="translate(0 0)">
+<ellipse cx="50" cy="160" rx="9" ry="13" fill="#cfcaf2" transform="rotate(20 50 160)"/><ellipse cx="190" cy="160" rx="9" ry="13" fill="#cfcaf2" transform="rotate(-20 190 160)"/>
+<g class="mebu-idle-a-sprout"><path d="M120 86 Q118 70 120 52" fill="none" stroke="#7fb02a" stroke-width="5" stroke-linecap="round"/><g class="mebu-idle-a-leaf-l"><path d="M120 54 C106 30 84 28 74 40 C88 56 106 60 120 54 Z" fill="url(#mebu-idle-a-leaf)"/><path d="M118 53 Q98 44 80 40" fill="none" stroke="#6e9a1c" stroke-width="1.6" stroke-opacity="0.6"/></g><g class="mebu-idle-a-leaf-r"><path d="M120 50 C136 24 162 22 172 36 C156 54 136 58 120 50 Z" fill="url(#mebu-idle-a-leaf)"/><path d="M122 50 Q146 40 166 36" fill="none" stroke="#6e9a1c" stroke-width="1.6" stroke-opacity="0.6"/></g></g>
+<path d="M70 84 H170 Q178 84 180 92 L188 184 Q189 196 177 196 H63 Q51 196 52 184 L60 92 Q62 84 70 84 Z" fill="url(#mebu-idle-a-cap)"/>
+<rect x="70" y="74" width="100" height="26" rx="11" fill="url(#mebu-idle-a-top)"/>
+<ellipse cx="120" cy="86" rx="38" ry="6" fill="#d6d2f4" opacity="0.7"/>
+<path d="M66 100 Q120 106 174 100" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.7"/>
+<path d="M182 108 L188 180" stroke="#9d96d6" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+<ellipse cx="84" cy="148" rx="9" ry="5" fill="#ff8fb0" opacity="0.5"/><ellipse cx="156" cy="148" rx="9" ry="5" fill="#ff8fb0" opacity="0.5"/>
+<g class="mebu-idle-a-look"><ellipse cx="100" cy="130" rx="8" ry="10.5" fill="#262050"/>
+<circle cx="97.4" cy="125.8" r="2.9" fill="#ffffff"/>
+<circle cx="102.9" cy="134.4" r="1.3" fill="#ffffff" opacity="0.85"/></g>
+<g clip-path="url(#mebu-idle-a-eyeclip-l)"><g class="mebu-idle-a-lid">
+<path d="M86 98.5 H114 V134.7 Q100 144.2 86 134.7 Z" fill="url(#mebu-idle-a-cap)"/>
+<path d="M92.5 134.1 Q100 142.6 107.5 134.1" fill="none" stroke="#262050" stroke-width="3" stroke-linecap="round"/>
+</g></g>
+<g class="mebu-idle-a-look"><ellipse cx="140" cy="130" rx="8" ry="10.5" fill="#262050"/>
+<circle cx="137.4" cy="125.8" r="2.9" fill="#ffffff"/>
+<circle cx="142.9" cy="134.4" r="1.3" fill="#ffffff" opacity="0.85"/></g>
+<g clip-path="url(#mebu-idle-a-eyeclip-r)"><g class="mebu-idle-a-lid">
+<path d="M126 98.5 H154 V134.7 Q140 144.2 126 134.7 Z" fill="url(#mebu-idle-a-cap)"/>
+<path d="M132.5 134.1 Q140 142.6 147.5 134.1" fill="none" stroke="#262050" stroke-width="3" stroke-linecap="round"/>
+</g></g>
+<path d="M113 148 Q120 155 127 148" fill="none" stroke="#262050" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+
+</svg>

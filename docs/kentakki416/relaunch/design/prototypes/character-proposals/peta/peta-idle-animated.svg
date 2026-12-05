@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="peta-idle-a-title">
+<title id="peta-idle-a-title">ペタ（待機）</title>
+<style>
+.peta-idle-a-lid { transform: translateY(-30px); animation: peta-idle-a-blink 5.6s linear infinite }
+.peta-idle-a-look { animation: peta-idle-a-look 5.6s ease-in-out infinite }
+@keyframes peta-idle-a-blink { 0% { transform: translateY(-30px) } 21.429% { transform: translateY(-30px); animation-timing-function: ease-in } 22.321% { transform: translateY(0) } 23.571% { transform: translateY(0); animation-timing-function: ease-out } 24.821% { transform: translateY(-30px) } 69.643% { transform: translateY(-30px); animation-timing-function: ease-in } 70.536% { transform: translateY(0) } 71.786% { transform: translateY(0); animation-timing-function: ease-out } 73.036% { transform: translateY(-30px) } 73.750% { transform: translateY(-30px); animation-timing-function: ease-in } 74.643% { transform: translateY(0) } 75.893% { transform: translateY(0); animation-timing-function: ease-out } 77.143% { transform: translateY(-30px) } 100% { transform: translateY(-30px) } }
+@keyframes peta-idle-a-look { 0%, 41.071% { transform: translate(0, 0) } 42.500%, 55.357% { transform: translate(2.6px, 0.3px) } 56.786%, 100% { transform: translate(0, 0) } }
+
+.peta-idle-a-body { transform-box: view-box; transform-origin: 120px 196px; animation: peta-idle-a-breathe 2.6s ease-in-out infinite }
+.peta-idle-a-ear { transform-box: view-box; transform-origin: 154px 52px; animation: peta-idle-a-ear 2.8s ease-in-out infinite }
+.peta-idle-a-arms { transform-box: view-box; transform-origin: 120px 150px; animation: peta-idle-a-arms 2.6s ease-in-out infinite }
+@keyframes peta-idle-a-breathe { 0%, 100% { transform: scale(1, 1) } 50% { transform: scale(1.015, 0.975) } }
+@keyframes peta-idle-a-ear { 0%, 70%, 100% { transform: scale(1) } 78% { transform: scale(0.82, 0.9) } 86% { transform: scale(1.04) } }
+@keyframes peta-idle-a-arms { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(1.5px) } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+</style>
+<defs>
+<radialGradient id="peta-idle-a-note" gradientUnits="userSpaceOnUse" cx="86" cy="70" r="150">
+<stop offset="0" stop-color="#fff6d2"/><stop offset="0.45" stop-color="#ffe390"/><stop offset="1" stop-color="#f4bf55"/></radialGradient>
+<linearGradient id="peta-idle-a-flap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe6a6"/></linearGradient>
+<clipPath id="peta-idle-a-eyeclip-l"><ellipse cx="98" cy="116" rx="9.3" ry="11.8"/></clipPath><clipPath id="peta-idle-a-eyeclip-r"><ellipse cx="142" cy="116" rx="9.3" ry="11.8"/></clipPath>
+<filter id="peta-idle-a-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+</defs>
+<ellipse cx="102" cy="201" rx="11" ry="7.5" fill="#d99a3e"/><ellipse cx="138" cy="201" rx="11" ry="7.5" fill="#d99a3e"/>
+<g class="peta-idle-a-body" transform="translate(0 0)">
+<rect x="58" y="58" width="130" height="134" rx="12" fill="#e9a944" transform="rotate(4 122 125)"/>
+<g class="peta-idle-a-arms"><ellipse cx="48" cy="150" rx="9" ry="13" fill="#f4bf55" transform="rotate(22 48 150)"/>
+<ellipse cx="192" cy="150" rx="9" ry="13" fill="#f4bf55" transform="rotate(-22 192 150)"/></g>
+<path d="M64 52 H154 L184 82 V176 Q184 188 172 188 H64 Q52 188 52 176 V64 Q52 52 64 52 Z" fill="url(#peta-idle-a-note)"/>
+<path d="M64 52 H154 L166 64 V72 H52 V64 Q52 52 64 52 Z" fill="#ffd46a" opacity="0.6"/>
+<path d="M154 52 L184 82 L156 84 Z" fill="#d99a3e" opacity="0.35" filter="url(#peta-idle-a-soft)"/>
+<g class="peta-idle-a-ear"><path d="M154 52 L184 82 L160 80 Q154 70 154 52 Z" fill="url(#peta-idle-a-flap)" stroke="#e7b04a" stroke-width="1.5"/></g>
+<path d="M68 168 H106" stroke="#cbe954" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+<path d="M68 178 H92" stroke="#e6b453" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+<ellipse cx="80" cy="134" rx="9.5" ry="5.5" fill="#ff8f7a" opacity="0.5"/><ellipse cx="160" cy="134" rx="9.5" ry="5.5" fill="#ff8f7a" opacity="0.5"/>
+<g class="peta-idle-a-look"><ellipse cx="98" cy="116" rx="8.5" ry="11" fill="#262050"/>
+<circle cx="95.3" cy="111.6" r="3.1" fill="#ffffff"/>
+<circle cx="101.1" cy="120.6" r="1.4" fill="#ffffff" opacity="0.85"/></g>
+<g clip-path="url(#peta-idle-a-eyeclip-l)"><g class="peta-idle-a-lid">
+<path d="M83.5 83.0 H112.5 V121.0 Q98 130.8 83.5 121.0 Z" fill="url(#peta-idle-a-note)"/>
+<path d="M90.0 120.4 Q98 129.2 106.0 120.4" fill="none" stroke="#262050" stroke-width="3" stroke-linecap="round"/>
+</g></g>
+<g class="peta-idle-a-look"><ellipse cx="142" cy="116" rx="8.5" ry="11" fill="#262050"/>
+<circle cx="139.3" cy="111.6" r="3.1" fill="#ffffff"/>
+<circle cx="145.1" cy="120.6" r="1.4" fill="#ffffff" opacity="0.85"/></g>
+<g clip-path="url(#peta-idle-a-eyeclip-r)"><g class="peta-idle-a-lid">
+<path d="M127.5 83.0 H156.5 V121.0 Q142 130.8 127.5 121.0 Z" fill="url(#peta-idle-a-note)"/>
+<path d="M134.0 120.4 Q142 129.2 150.0 120.4" fill="none" stroke="#262050" stroke-width="3" stroke-linecap="round"/>
+</g></g>
+<path d="M112 134 Q120 141 128 134" fill="none" stroke="#262050" stroke-width="3.2" stroke-linecap="round"/>
+</g>
+
+</svg>
