@@ -5,7 +5,9 @@ import { createPortal } from "react-dom"
 
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
+import { defineClassNames } from "@/libs/class-names"
 
 import { splitDictionarySenses, splitInlineCode } from "./passage-text"
 import type { LookupDictionary } from "./use-dictionary-lookup"
@@ -60,11 +62,11 @@ type WordCardState = {
   surface: string
 }
 
-const FONT_SIZE_CLASS: Record<ReaderFontSize, string> = {
+const FONT_SIZE_CLASS: Record<ReaderFontSize, string> = defineClassNames({
   lg: "text-[20px]",
   md: "text-[17px] sm:text-[18px]",
   sm: "text-[16px]",
-}
+})
 
 const CODE_TOKEN_PATTERN = /(\/\/.*$)|("[^"]*")|\b(function|const|let|return|import|from|export)\b|\b([A-Za-z_]\w*)(?=\()/gm
 
@@ -78,7 +80,7 @@ const WORD_CARD_WIDTH = 340
 /**
  * 単語のカードを開いた単語の表示とは別の見た目にする
  */
-const READING_WORD_CLASS = "bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]"
+const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]")
 
 function HighlightedCode({ code }: { code: string }) {
   const nodes: React.ReactNode[] = []
@@ -222,6 +224,7 @@ function ReaderBlock({
   const isCode = block.type === "code"
   const isHeading = block.type === "heading"
   const translation = isCode ? null : block.translation_ja
+  const hasTranslationToggle = translation !== null && onToggleTranslation !== undefined
 
   return (
     <section
@@ -231,11 +234,11 @@ function ReaderBlock({
       <div className={`flex flex-col items-end gap-1.5 pr-3 font-code text-[12px] leading-none text-fg-faint sm:pr-4 ${isHeading ? "pt-[0.55em]" : "pt-[0.5em]"}`}>
         {isHeading && <span aria-hidden>#</span>}
         {block.paragraph_number !== null && <span aria-label={`第 ${block.paragraph_number} 段落`}>{block.paragraph_number}</span>}
-        {translation !== null && onToggleTranslation && (
+        {hasTranslationToggle && (
           <button
             aria-label={isTranslated ? "英文に戻す" : "この段落を和訳で表示"}
             aria-pressed={isTranslated}
-            className={`rounded border px-1 py-0.5 font-ui text-[11px] outline-none transition focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus/60 ${
+            className={`grid size-[22px] place-items-center rounded border font-ui text-[11px] transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS} ${
               isTranslated
                 ? "border-primary/50 bg-primary-wash text-primary opacity-100"
                 : "border-line-strong text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 [@media(hover:none)]:opacity-60"
@@ -253,7 +256,9 @@ function ReaderBlock({
           <button
             aria-label={isPlayingBlock ? "この段落の読み上げを一時停止" : "この段落を読み上げ"}
             aria-pressed={isPlayingBlock}
-            className={`grid size-[22px] place-items-center rounded border outline-none transition focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus/60 disabled:pointer-events-none ${
+            className={`grid size-[22px] place-items-center rounded border transition focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none ${TAP_TARGET_CLASS} ${
+              hasTranslationToggle ? "mt-4" : ""
+            } ${
               isReadingBlock
                 ? "border-primary/50 bg-primary-wash text-primary opacity-100"
                 : "border-line-strong text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 disabled:group-hover:opacity-40 [@media(hover:none)]:opacity-60"

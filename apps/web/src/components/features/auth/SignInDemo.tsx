@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { PassageReader } from "@/components/features/passage/PassageReader"
+import { defineClassNames } from "@/libs/class-names"
 
 import { DEMO_BLOCKS, DEMO_GLOSSARY, lookUpDemoDictionary } from "./sign-in-demo-data"
 import { useCardTilt } from "./use-card-tilt"
@@ -10,12 +11,12 @@ import { useCardTilt } from "./use-card-tilt"
 /**
  * 傾けている間だけ transform を付ける（平らなときは付けない）。動かしている間は短い transition で滑らかにし、外れたらゆっくり戻す
  */
-const TILT_CARD_CLASS = "transition-transform duration-500 ease-out group-data-[tilting=true]/tilt:duration-150 group-data-[tilting=true]/tilt:[transform:perspective(1200px)_rotateX(var(--tilt-rotate-x))_rotateY(var(--tilt-rotate-y))]"
+const TILT_CARD_CLASS = defineClassNames("transition-transform duration-500 ease-out group-data-[tilting=true]/tilt:duration-150 group-data-[tilting=true]/tilt:[transform:perspective(1200px)_rotateX(var(--tilt-rotate-x))_rotateY(var(--tilt-rotate-y))]")
 
 /**
  * カーソルの位置に重ねる薄い光
  */
-const TILT_GLARE_CLASS = "pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_var(--tilt-glare-x)_var(--tilt-glare-y),rgb(255_255_255/0.07),transparent_55%)] opacity-0 transition-opacity duration-500 group-data-[tilting=true]/tilt:opacity-100"
+const TILT_GLARE_CLASS = defineClassNames("pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_var(--tilt-glare-x)_var(--tilt-glare-y),rgb(255_255_255/0.07),transparent_55%)] opacity-0 transition-opacity duration-500 group-data-[tilting=true]/tilt:opacity-100")
 
 /**
  * マウスに合わせてカードが傾く（単語のカードを開いている間は止める）
