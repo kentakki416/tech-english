@@ -125,7 +125,10 @@ stateDiagram-v2
 
 - **籠はページに直接置く**（`<img>` にしない）。部品ごとに CSS のアニメーションをかけ、`state` で開いた形に替え、使う側が `getAnimations` で終わりを待って `finish()` で飛ばすため。`<img>` で読むと中の部品に外から触れない
 - **`id` に `useId` を頭に付ける**（D74 (b)）。直接置いた SVG の `id` は文書全体で 1 つでなければならず、ボードに報酬のマスが 2 つ以上（ユニットが 2 つ以上）あると、同じ `id` の 2 つ目の参照が 1 つ目を指して色が崩れる。`useId` の値から英数字・`_`・`-` 以外を除いて頭にする（React の版で値の形が変わっても `id` と `url(#…)` に使える文字だけになる）
-- **形と時刻はデザイナの見本をそのまま写す**。JSX にするときに変えるのは、属性の書き方（`stroke-width` → `strokeWidth`）、骨の `style` の文字列（`--open`・`transform-origin`）を React の `style` にすること、`id` の頭、の 3 つだけ。10 本の骨は同じ形の要素なので、値の表（`BACK_BARS`・`FRONT_BARS`）から作る
+- **形と時刻はデザイナの見本をそのまま写す**。JSX にするときに変えるのは、属性の書き方（`stroke-width` → `strokeWidth`）、骨の `style` の文字列（`--open`・`transform-origin`）を React の `style` にすること、`id` の頭、色、CSS が使わない class、の 5 つだけ。10 本の骨は同じ形の要素なので、値の表（`BACK_BARS`・`FRONT_BARS`）から作る
+- **絵の色は `globals.css` の `.firefly-cage` に `--cage-*` として置き、部品は `style` の `var()` で読む**。品質ゲートの C3（色は `globals.css` だけに書き、`apps/web/src` の差分に `#` の色を直書きしない）のため。デザイナの 14 色のうち、明かりの黄緑は `--color-primary` と同じ値なのでトークンを読む
+- **CSS が使わない部品の class（`cage-base`・`cage-bars-back`・`cage-bars-front`・`cage-bar-back`・`cage-bar-front`・`cage-ball`）は付けない**。web の lint（`tailwindcss/no-custom-classname`）は `globals.css` に書いた class だけを知っているので、CSS の無い class は lint で落ちる。骨の後ろ 4 本・手前 6 本は描く順（光の玉の前と後ろ）で分かれる。テストは骨の開く角度の組（左右対称の 10 本）で確かめる
+- **見本のページの「開く」は `components/ui/` の `Button`**（品質ゲートの C4）。動きを減らす設定では、M2-6 と同じく閉じた形から直接開いた形にする（屋根と胴が 200ms で消える）
 - **CSS は `globals.css` の `@layer components` に置く**。web の lint（`tailwindcss/no-custom-classname`）は `globals.css` に書いた class だけを知っているので（`eslint.config.mjs` の `cssFiles`）、部品の隣に CSS ファイルを置くと、`cage-roof` などの class が lint で落ちる。`.app-backdrop` と同じ置き方にする。`@keyframes` の名前は `cage-` で始め、今のトークンの名前（`card-flip` など）とぶつけない
 - **開き切ったら `open` にするのは使う側**。籠は `state` を描くだけにし、時計を持たない（M2-6 はルミのジャンプ・光の粒・帯の伸びと同じ時刻で籠を開くので、時計を 1 つにまとめる）。終わりを待つ方法（`getAnimations` か `FIREFLY_CAGE_OPEN_MS`）は M2-6 が決める
 - **動きを減らす設定では、使う側が `open` にし、屋根と胴を 200ms の不透明度で消す**（`learning-path-motion.md` の「動きを減らす設定のとき」）。骨と光は動かさずに開いた形にする（品質ゲートの C8：色と不透明度の変化だけを残す）。`is-opening` が付いても、デザイナの CSS の最後の規則で動きは止まる
@@ -144,10 +147,19 @@ export type FireflyCageState = "closed" | "open" | "opening"
 
 export const FIREFLY_CAGE_OPEN_MS = 1200
 
+/**
+ * 幅 ÷ 高さ（viewBox 120 × 150）
+ */
 export const FIREFLY_CAGE_ASPECT = 120 / 150
 
+/**
+ * 台の底（viewBox の y = 140）の、高さに対する割合
+ */
 export const FIREFLY_CAGE_BASE_RATIO = 140 / 150
 
+/**
+ * 籠の口（屋根の縁、viewBox の y = 66）の、高さに対する割合
+ */
 export const FIREFLY_CAGE_MOUTH_RATIO = 66 / 150
 
 type CageBar = { d: string, open: number, originX: number }
@@ -177,8 +189,20 @@ const STATE_CLASS: Record<FireflyCageState, string> = defineClassNames({
 const buildBarStyle = (bar: CageBar): CSSProperties =>
   ({ "--open": `${bar.open}deg`, transformOrigin: `${bar.originX}px 128px` }) as CSSProperties
 
-const toSvgIdPrefix = (reactId: string): string => `cage${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`
+/**
+ * 絵の色も globals.css に集めるため、色は .firefly-cage に --cage-* として置き、ここでは var() で読む
+ */
+const buildCageColor = (name: string): string => `var(--cage-${name})`
 
+/**
+ * useId の値から、id と url(#…) に使える英数字・_・- 以外を除く（React の版で値の形が変わっても使えるように）
+ */
+const buildSvgIdPrefix = (reactId: string): string => `cage${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`
+
+/**
+ * 蛍籠（ユニットを終えたときに開く報酬の箱）。ページに直接置く SVG で、state に合わせて globals.css の CSS が開く。
+ * 時計は持たないので、opening の後に open にするのは使う側
+ */
 export function FireflyCage({
   className = "",
   ref,
@@ -188,106 +212,104 @@ export function FireflyCage({
   ref?: Ref<SVGSVGElement>
   state: FireflyCageState
 }) {
-  const prefix = toSvgIdPrefix(useId())
-  const toId = (name: string): string => `${prefix}-${name}`
-  const toUrl = (name: string): string => `url(#${toId(name)})`
+  const prefix = buildSvgIdPrefix(useId())
+  const buildId = (name: string): string => `${prefix}-${name}`
+  const buildUrl = (name: string): string => `url(#${buildId(name)})`
 
   return (
     <svg
       ref={ref}
       aria-hidden
       className={`firefly-cage ${STATE_CLASS[state]} ${className}`}
-      data-firefly-cage=""
       overflow="visible"
       viewBox="0 0 120 150"
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        <linearGradient id={toId("base")} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#6b6ee0" />
-          <stop offset="1" stopColor="#2a2770" />
+        <linearGradient id={buildId("base")} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" style={{ stopColor: buildCageColor("indigo-500") }} />
+          <stop offset="1" style={{ stopColor: buildCageColor("indigo-900") }} />
         </linearGradient>
-        <linearGradient id={toId("bar")} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor="#d3d6ff" />
-          <stop offset="1" stopColor="#9da1f7" />
+        <linearGradient id={buildId("bar")} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" style={{ stopColor: buildCageColor("lavender-100") }} />
+          <stop offset="1" style={{ stopColor: buildCageColor("lavender-500") }} />
         </linearGradient>
-        <radialGradient cx="0.36" cy="0.3" id={toId("roof")} r="0.9">
-          <stop offset="0" stopColor="#d3d6ff" />
-          <stop offset="0.5" stopColor="#9da1f7" />
-          <stop offset="1" stopColor="#4845a5" />
+        <radialGradient cx="0.36" cy="0.3" id={buildId("roof")} r="0.9">
+          <stop offset="0" style={{ stopColor: buildCageColor("lavender-100") }} />
+          <stop offset="0.5" style={{ stopColor: buildCageColor("lavender-500") }} />
+          <stop offset="1" style={{ stopColor: buildCageColor("indigo-700") }} />
         </radialGradient>
-        <radialGradient cx="0.38" cy="0.32" id={toId("ball")} r="0.72">
-          <stop offset="0" stopColor="#fbffe6" />
-          <stop offset="0.32" stopColor="#e3f887" />
-          <stop offset="0.74" stopColor="#cbe954" />
-          <stop offset="1" stopColor="#7f9f16" />
+        <radialGradient cx="0.38" cy="0.32" id={buildId("ball")} r="0.72">
+          <stop offset="0" style={{ stopColor: buildCageColor("light-50") }} />
+          <stop offset="0.32" style={{ stopColor: buildCageColor("light-300") }} />
+          <stop offset="0.74" style={{ stopColor: buildCageColor("light-500") }} />
+          <stop offset="1" style={{ stopColor: buildCageColor("light-800") }} />
         </radialGradient>
-        <radialGradient id={toId("halo")}>
-          <stop offset="0" stopColor="#cbe954" stopOpacity="0.6" />
-          <stop offset="0.5" stopColor="#cbe954" stopOpacity="0.18" />
-          <stop offset="1" stopColor="#cbe954" stopOpacity="0" />
+        <radialGradient id={buildId("halo")}>
+          <stop offset="0" stopOpacity="0.6" style={{ stopColor: buildCageColor("light-500") }} />
+          <stop offset="0.5" stopOpacity="0.18" style={{ stopColor: buildCageColor("light-500") }} />
+          <stop offset="1" stopOpacity="0" style={{ stopColor: buildCageColor("light-500") }} />
         </radialGradient>
-        <linearGradient id={toId("column")} x1="0" x2="0" y1="1" y2="0">
-          <stop offset="0" stopColor="#e3f887" stopOpacity="0.7" />
-          <stop offset="0.6" stopColor="#cbe954" stopOpacity="0.25" />
-          <stop offset="1" stopColor="#cbe954" stopOpacity="0" />
+        <linearGradient id={buildId("column")} x1="0" x2="0" y1="1" y2="0">
+          <stop offset="0" stopOpacity="0.7" style={{ stopColor: buildCageColor("light-300") }} />
+          <stop offset="0.6" stopOpacity="0.25" style={{ stopColor: buildCageColor("light-500") }} />
+          <stop offset="1" stopOpacity="0" style={{ stopColor: buildCageColor("light-500") }} />
         </linearGradient>
-        <filter height="200%" id={toId("blur")} width="200%" x="-50%" y="-50%">
+        <filter height="200%" id={buildId("blur")} width="200%" x="-50%" y="-50%">
           <feGaussianBlur stdDeviation="2" />
         </filter>
       </defs>
       <g className="cage-whole">
-        <path className="cage-column" d="M48 100 L72 100 L88 -50 L32 -50 Z" fill={toUrl("column")} />
-        <g className="cage-base">
-          <ellipse cx="60" cy="133" fill={toUrl("base")} rx="40" ry="9" />
-          <ellipse cx="60" cy="129" fill="#7a7ee6" rx="37" ry="7" />
-          <ellipse cx="60" cy="129" fill="none" rx="37" ry="7" stroke="#b9bdfd" strokeOpacity="0.7" strokeWidth="1.5" />
+        <path className="cage-column" d="M48 100 L72 100 L88 -50 L32 -50 Z" fill={buildUrl("column")} />
+        <g>
+          <ellipse cx="60" cy="133" fill={buildUrl("base")} rx="40" ry="9" />
+          <ellipse cx="60" cy="129" rx="37" ry="7" style={{ fill: buildCageColor("indigo-400") }} />
+          <ellipse cx="60" cy="129" fill="none" rx="37" ry="7" strokeOpacity="0.7" strokeWidth="1.5" style={{ stroke: buildCageColor("lavender-300") }} />
         </g>
-        <g className="cage-bars-back">
+        <g>
           {BACK_BARS.map(bar => (
             <path
               key={bar.d}
-              className="cage-bar cage-bar-back"
+              className="cage-bar"
               d={bar.d}
               fill="none"
               opacity="0.85"
-              stroke="#6b6ee0"
               strokeLinecap="round"
               strokeWidth="2.6"
-              style={buildBarStyle(bar)}
+              style={{ ...buildBarStyle(bar), stroke: buildCageColor("indigo-500") }}
             />
           ))}
         </g>
-        <path className="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" fill="#ffffff" opacity="0.07" />
+        <path className="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" opacity="0.07" style={{ fill: buildCageColor("white") }} />
         <g className="cage-light">
-          <circle cx="60" cy="100" fill={toUrl("halo")} r="26" />
-          <circle className="cage-ball" cx="60" cy="100" fill={toUrl("ball")} r="11" />
-          <circle cx="47" cy="90" fill="#f1ffc0" r="1.8" />
-          <circle cx="73" cy="110" fill="#f1ffc0" r="1.5" />
+          <circle cx="60" cy="100" fill={buildUrl("halo")} r="26" />
+          <circle cx="60" cy="100" fill={buildUrl("ball")} r="11" />
+          <circle cx="47" cy="90" r="1.8" style={{ fill: buildCageColor("light-100") }} />
+          <circle cx="73" cy="110" r="1.5" style={{ fill: buildCageColor("light-100") }} />
         </g>
-        <g className="cage-bars-front">
+        <g>
           {FRONT_BARS.map(bar => (
             <path
               key={bar.d}
-              className="cage-bar cage-bar-front"
+              className="cage-bar"
               d={bar.d}
               fill="none"
-              stroke={toUrl("bar")}
+              stroke={buildUrl("bar")}
               strokeLinecap="round"
               strokeWidth="3.4"
               style={buildBarStyle(bar)}
             />
           ))}
         </g>
-        <path className="cage-glass-shine" d="M33 112 C29 98 30 86 36 76" fill="none" stroke="#ffffff" strokeLinecap="round" strokeOpacity="0.35" strokeWidth="2" />
+        <path className="cage-glass-shine" d="M33 112 C29 98 30 86 36 76" fill="none" strokeLinecap="round" strokeOpacity="0.35" strokeWidth="2" style={{ stroke: buildCageColor("white") }} />
         <g className="cage-roof">
-          <ellipse cx="60" cy="66" fill="none" rx="27" ry="5" stroke="#b9bdfd" strokeWidth="3" />
-          <path d="M27 66 Q27 44 60 38 Q93 44 93 66 Q60 74 27 66 Z" fill={toUrl("roof")} />
-          <path d="M27 66 Q60 74 93 66" fill="none" stroke="#3d3a94" strokeOpacity="0.6" strokeWidth="2" />
-          <path d="M38 52 Q46 44 58 42" fill="none" stroke="#ffffff" strokeLinecap="round" strokeOpacity="0.5" strokeWidth="2.5" />
-          <circle cx="60" cy="29" fill="none" r="6.5" stroke="#9da1f7" strokeWidth="3.5" />
-          <circle cx="60" cy="38" fill="#cbe954" filter={toUrl("blur")} opacity="0.5" r="6" />
-          <circle cx="60" cy="38" fill="#e3f887" r="3.2" />
+          <ellipse cx="60" cy="66" fill="none" rx="27" ry="5" strokeWidth="3" style={{ stroke: buildCageColor("lavender-300") }} />
+          <path d="M27 66 Q27 44 60 38 Q93 44 93 66 Q60 74 27 66 Z" fill={buildUrl("roof")} />
+          <path d="M27 66 Q60 74 93 66" fill="none" strokeOpacity="0.6" strokeWidth="2" style={{ stroke: buildCageColor("indigo-800") }} />
+          <path d="M38 52 Q46 44 58 42" fill="none" strokeLinecap="round" strokeOpacity="0.5" strokeWidth="2.5" style={{ stroke: buildCageColor("white") }} />
+          <circle cx="60" cy="29" fill="none" r="6.5" strokeWidth="3.5" style={{ stroke: buildCageColor("lavender-500") }} />
+          <circle cx="60" cy="38" filter={buildUrl("blur")} opacity="0.5" r="6" style={{ fill: buildCageColor("light-500") }} />
+          <circle cx="60" cy="38" r="3.2" style={{ fill: buildCageColor("light-300") }} />
         </g>
       </g>
     </svg>
@@ -299,10 +321,28 @@ export function FireflyCage({
 
 ### `apps/web/src/app/globals.css`
 
-`@layer components` の `.app-backdrop` の後に足す。中身はデザイナの `prototypes/lumi-2d/firefly-cage.css` の規則と `@keyframes` そのままで、最後の `@media (prefers-reduced-motion: reduce)` に、屋根と胴の不透明度の 200ms の切り替えを足す（`.app-backdrop` と同じく、ここでは `/** */` のコメントを付けず、理由は「設計方針」に書いた）。
+`@layer components` の `.app-backdrop` の後に足す。中身はデザイナの `prototypes/lumi-2d/firefly-cage.css` の規則と `@keyframes`（時刻のコメントも写す）そのままで、`.firefly-cage` に絵の色の `--cage-*` を足し、最後の `@media (prefers-reduced-motion: reduce)` に、屋根と胴の不透明度の 200ms の切り替えを足す。
 
 ```css
+  /**
+   * 蛍籠（報酬の箱）。is-opening で 1.2 秒で開き、is-open は開き切った形
+   */
   .firefly-cage {
+    --cage-indigo-400: #7a7ee6;
+    --cage-indigo-500: #6b6ee0;
+    --cage-indigo-700: #4845a5;
+    --cage-indigo-800: #3d3a94;
+    --cage-indigo-900: #2a2770;
+    --cage-lavender-100: #d3d6ff;
+    --cage-lavender-300: #b9bdfd;
+    --cage-lavender-500: #9da1f7;
+    --cage-light-50: #fbffe6;
+    --cage-light-100: #f1ffc0;
+    --cage-light-300: #e3f887;
+    --cage-light-500: var(--color-primary);
+    --cage-light-800: #7f9f16;
+    --cage-white: #ffffff;
+
     overflow: visible;
   }
 
@@ -370,6 +410,9 @@ export function FireflyCage({
     transform: translateY(-12px) scale(1.25);
   }
 
+  /**
+   * ため（0〜180ms）に縦につぶれ、屋根が外れると戻りすぎて止まる（〜560ms）
+   */
   @keyframes cage-crouch {
     0% {
       transform: scale(1, 1);
@@ -385,6 +428,9 @@ export function FireflyCage({
     }
   }
 
+  /**
+   * 屋根は 180〜560ms で外れて浮き、600〜960ms で光の柱の中を上がりながら縮んで消える
+   */
   @keyframes cage-roof {
     0% {
       animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1.2);
@@ -414,6 +460,9 @@ export function FireflyCage({
     }
   }
 
+  /**
+   * 中の光は 220〜700ms で上がって大きくなり、700〜1100ms で口に落ち着く
+   */
   @keyframes cage-light {
     0% {
       transform: translateY(0) scale(1);
@@ -426,6 +475,9 @@ export function FireflyCage({
     }
   }
 
+  /**
+   * 光の柱は 220〜700ms で伸びて明るくなり、700〜1100ms で消える
+   */
   @keyframes cage-column {
     0% {
       opacity: 0;
@@ -447,6 +499,9 @@ export function FireflyCage({
     }
   }
 
+  /**
+   * 動きを減らす設定では開く動きを止め、is-open に替わったときに屋根と胴だけを 200ms で消す（骨と光は動かさない）
+   */
   @media (prefers-reduced-motion: reduce) {
     .firefly-cage.is-opening * {
       animation: none !important;
@@ -495,6 +550,7 @@ import {
   FireflyCage,
   type FireflyCageState,
 } from "@/components/features/path/FireflyCage"
+import { Button } from "@/components/ui/Button"
 import { Lumi } from "@/components/ui/Lumi"
 import { LUMI_GROUND_RATIO } from "@/components/ui/lumi-poses"
 
@@ -508,6 +564,9 @@ const STAGE = { height: 240, width: 240 }
 
 type Side = "left" | "right"
 
+/**
+ * 報酬のマスの上面の中心からのずれ（左のマスの値。右のマスは x の符号を逆にする）に、足元（groundRatio）を合わせて置く
+ */
 const buildPosition = (side: Side, x: number, y: number, width: number, height: number, groundRatio: number): CSSProperties => {
   const sign = side === "left" ? 1 : -1
   return {
@@ -540,10 +599,19 @@ export function FireflyCagePreview() {
   const [state, setState] = useState<FireflyCageState>("closed")
   const timerRef = useRef<number | null>(null)
 
+  /**
+   * 前の再生の open への切り替え（timerRef）を取り消して閉じた形に戻し、次の描画で opening にする。
+   * 同じ class を付け直しても CSS のアニメーションは最初から流れないので、1 度外す。
+   * 動きを減らす設定では、M2-6 と同じく closed から直接 open にする
+   */
   const replayOpening = () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
     setState("closed")
     requestAnimationFrame(() => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setState("open")
+        return
+      }
       setState("opening")
       timerRef.current = window.setTimeout(() => setState("open"), FIREFLY_CAGE_OPEN_MS)
     })
@@ -553,9 +621,7 @@ export function FireflyCagePreview() {
     <>
       <section className="mt-8">
         <h2 className="text-base font-semibold text-fg">開く動き</h2>
-        <button className="mt-3 rounded-md border border-line px-3 py-2 text-sm text-fg hover:bg-raised" type="button" onClick={replayOpening}>
-          開く
-        </button>
+        <Button className="mt-3" variant="secondary" onClick={replayOpening}>開く</Button>
         <div className="mt-6 flex items-end gap-12">
           <FireflyCage className="h-[52px]" state={state} />
           <FireflyCage className="h-[156px]" state={state} />
@@ -635,13 +701,11 @@ describe("FireflyCage", () => {
       expect(container.querySelector("svg")?.getAttribute("class")?.replace(/\s+/g, " ").trim()).toBe(expected)
     })
 
-    it("骨は後ろ 4 本・手前 6 本で、外ほど大きく ±34° まで開く", () => {
+    it("骨は 10 本で、左右対称に外ほど大きく ±34° まで開く", () => {
       const { container } = render(<FireflyCage state="closed" />)
 
       const angles = [...container.querySelectorAll<SVGPathElement>(".cage-bar")].map(bar => Number.parseFloat(bar.style.getPropertyValue("--open")))
-      expect(container.querySelectorAll(".cage-bar-back").length).toBe(4)
-      expect(container.querySelectorAll(".cage-bar-front").length).toBe(6)
-      expect(Math.max(...angles.map(Math.abs))).toBe(34)
+      expect(angles.sort((a, b) => a - b)).toEqual([-34, -27.5, -20.1, -10.5, -6.8, 6.8, 10.5, 20.1, 27.5, 34])
     })
 
     it("読み上げから外れる", () => {
@@ -663,7 +727,7 @@ describe("FireflyCage", () => {
 
 | ファイル | 確かめること |
 | --- | --- |
-| `apps/web/test/components/features/path/FireflyCage.test.tsx` | 正常系 8（参照が同じ svg の id を指す・2 つ置いても id がぶつからない・`state` の class 3 つ・骨の本数と角度・`aria-hidden`・gzip 後 6KB 以下） |
+| `apps/web/test/components/features/path/FireflyCage.test.tsx` | 正常系 8（参照が同じ svg の id を指す・2 つ置いても id がぶつからない・`state` の class 3 つ・骨 10 本の開く角度の組・`aria-hidden`・gzip 後 6KB 以下） |
 
 ```bash
 pnpm lint:fix
@@ -676,9 +740,10 @@ pnpm --filter web build
 
 | 壊し方 | 落ちるテスト |
 | --- | --- |
-| `id={toId("roof")}` を `id="cage-roof"` にする（頭を付けない） | 「同じ画面に 2 つ置いても id がぶつからない」 |
-| `fill={toUrl("ball")}` を `fill="url(#cage-ball)"` にする | 「svg の中の参照はすべて同じ svg の id を指す」 |
+| `id={buildId("roof")}` を `id="cage-roof"` にする（頭を付けない） | 「同じ画面に 2 つ置いても id がぶつからない」 |
+| `fill={buildUrl("ball")}` を `fill="url(#cage-ball)"` にする | 「svg の中の参照はすべて同じ svg の id を指す」 |
 | `STATE_CLASS` の `open` を `"is-opening"` にする | 「open のときルートの class は firefly-cage is-open」 |
+| 外の骨の `open` を 34 → 30 にする | 「骨は 10 本で、左右対称に外ほど大きく ±34° まで開く」 |
 
 ### D3 のシナリオ
 
@@ -688,7 +753,7 @@ pnpm --filter web build
 | 正常（閉じた形・開いた形） | 同上 | 同じページ | 閉じた籠と開いた籠が出る。宝箱（木・金具・蝶番）と HTB の立方体に見えない（ディレクタが見る） |
 | 正常（置き方） | 同上 | 375×667 と 1280×800 で同じページ | 左のマス・右のマスとも、籠（外側の奥）とルミ（内側の手前）が重ならない。籠とルミがマスの上面に乗って見える |
 | 境界（もう一度開く） | 同上 | 開いている途中で「開く」を押す | 閉じた形に戻ってから、最初から開く |
-| 境界（reduced motion） | 同上 | OS の「視差効果を減らす」で「開く」を押す | 動かない（`is-opening` の動きが止まり、1.2 秒後に開いた形になる。屋根と胴は 200ms で消える）。画面で `closed` から直接 `open` にする流れは M2-6 で確かめる |
+| 境界（reduced motion） | 同上 | Chrome を `--force-prefers-reduced-motion` で起動して「開く」を押す | 動かない。閉じた形から直接開いた形になり、屋根と胴は 200ms で消える（M2-6 と同じ流れ） |
 | 境界（2 つの籠） | 同上 | 同じページ（籠が 6 つ出る） | どの籠も色が崩れない（`id` がぶつからない）。コンソールの error 0 |
 
 データの戻し方：DB を変えない。
@@ -702,7 +767,7 @@ pnpm --filter web build
 | 籠の SVG が gzip 後 6KB 以下 | `FireflyCage.test.tsx` |
 | 同じ画面に 2 つ以上置いても `id` がぶつからない（D74 (b)） | `FireflyCage.test.tsx` と D3 の「境界（2 つの籠）」 |
 | 見本のページで開く動きを実時間で動かした画面録画（通常と reduced motion）。アプリの画面での録画（品質ゲートの D4）は M2-6 | `docs/screenshots/web-firefly-cage/` の録画（dev サーバ、1280px と 375px） |
-| 品質ゲートの D4・H（利用者の視点）は、この step では対象外（学習の流れの画面に籠を出さない）。籠をボードに置く M2-5 と、開く M2-6 の完了条件で、bob と alice の通しの操作と録画で確かめる | PR 本文に「対象外（M2-5・M2-6 で確かめる）」と書く |
+| 品質ゲートの D4 は見本のページで撮る（開く動きを 375px と 1280px、通常と reduced motion。reduced は Chrome を `--force-prefers-reduced-motion` で起動）。H（利用者の視点）は、見本のページで報酬として開くのが嬉しく感じるかを書く。学習の流れの画面での通しの操作と録画は、籠をボードに置く M2-5 と開く M2-6 の完了条件（統括の依頼、2026-12-06） | `docs/screenshots/web-firefly-cage/` の録画と PR 本文の「利用者の視点」 |
 | `apps/web` の依存に新しい追加が無い。`apps/web/public/characters/firefly-cage/` に WebP・スプライトシートを置いていない | `apps/web/package.json` の差分が無い。`git diff main --stat` |
 
 ## 次の step での利用
