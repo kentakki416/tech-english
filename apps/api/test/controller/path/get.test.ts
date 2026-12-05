@@ -4,6 +4,7 @@ import { eq, learningPathCompletions } from "@repo/db"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { PathGetController } from "../../../src/controller/path/get"
+import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
@@ -12,14 +13,21 @@ import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transa
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { pathRouter } from "../../../src/routes/path-router"
+import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertPathCompletion } from "../../fixture/learning-path"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+/**
+ * 渡したカタログ（既定は fixture）を、本番と同じく下書きを出さずに読む
+ */
+const createPathController = (catalog = buildGrammarCatalogFixture()) =>
+  new PathGetController(new PackageGrammarContentRepository({ catalog, includeDrafts: false }), new DrizzleLearningPathRepository(testDb))
+
 const app = createTestApp()
 
-app.use("/api/path", pathRouter({ get: new PathGetController(new DrizzleLearningPathRepository(testDb)) }))
+app.use("/api/path", pathRouter({ get: createPathController() }))
 /**
  * 読解の提出でパスが変わらないことを確かめる
  */
@@ -38,6 +46,51 @@ app.use(
 attachUnhandledExceptionHandler(app)
 
 const EMPTY_PATH = { current_tile_key: null, is_completed: false, pending_celebration_tile_keys: [], units: [] }
+
+/**
+ * alpha の 3 マスの、まだどれも埋まっていないときの形
+ */
+const ALPHA_TILES = [
+  {
+    completed_at: null,
+    key: "alpha.one",
+    kind: "grammar_section",
+    minutes: 3,
+    state: "current",
+    target: { section_key: "alpha.one", section_type: "read", type: "grammar_section" },
+    title: "alpha.one の名前",
+  },
+  {
+    completed_at: null,
+    key: "alpha.two",
+    kind: "grammar_section",
+    minutes: 5,
+    state: "upcoming",
+    target: { section_key: "alpha.two", section_type: "practice", type: "grammar_section" },
+    title: "alpha.two の名前",
+  },
+  {
+    completed_at: null,
+    key: "alpha.test",
+    kind: "grammar_test",
+    minutes: 10,
+    state: "upcoming",
+    target: { chapter_key: "alpha", type: "grammar_test" },
+    title: "章末テスト：alpha",
+  },
+]
+
+const buildAlphaUnit = (overrides: { completed_tile_count?: number; is_completed?: boolean; tiles?: unknown[] } = {}) => ({
+  chapter_key: "alpha",
+  completed_tile_count: 0,
+  description: "alpha の説明",
+  is_completed: false,
+  key: "alpha",
+  order: 1,
+  tiles: ALPHA_TILES,
+  title: "alpha の章",
+  ...overrides,
+})
 
 /**
  * 公開中の問題の挑戦中（開始から 10 分）を入れて提出する
@@ -64,23 +117,50 @@ afterAll(async () => {
 
 describe("GET /api/path", () => {
   describe("正常系", () => {
-    it("文法のユニットが無い間、新しいユーザーは空のパスで、全部完了とは言わない", async () => {
+    it("新しいユーザーは、第 1 章のユニットの 1 つめの節が現在地で、章のキーと節の種類を返す", async () => {
       const { token } = await createTestUser()
 
       const res = await request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual(EMPTY_PATH)
+      expect(res.body).toEqual({ current_tile_key: "alpha.one", is_completed: false, pending_celebration_tile_keys: [], units: [buildAlphaUnit()] })
     })
 
-    it("読解を提出しても、パスは空のままでマスの行も増えない", async () => {
+    it("ユニットの全部のマスが埋まると、全部完了で現在地が無く、演出待ちを埋まった順に返す", async () => {
+      const { token, user } = await createTestUser()
+      await insertPathCompletion(user.id, { completedAt: new Date("2026-12-01T01:00:00.000Z"), tileKey: "alpha.one", tileKind: "grammar_section" })
+      await insertPathCompletion(user.id, { completedAt: new Date("2026-12-01T02:00:00.000Z"), tileKey: "alpha.two", tileKind: "grammar_section" })
+      await insertPathCompletion(user.id, { completedAt: new Date("2026-12-01T03:00:00.000Z"), tileKey: "alpha.test", tileKind: "grammar_test" })
+
+      const res = await request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({
+        current_tile_key: null,
+        is_completed: true,
+        pending_celebration_tile_keys: ["alpha.one", "alpha.two", "alpha.test"],
+        units: [
+          buildAlphaUnit({
+            completed_tile_count: 3,
+            is_completed: true,
+            tiles: [
+              { ...ALPHA_TILES[0], completed_at: "2026-12-01T01:00:00.000Z", state: "completed" },
+              { ...ALPHA_TILES[1], completed_at: "2026-12-01T02:00:00.000Z", state: "completed" },
+              { ...ALPHA_TILES[2], completed_at: "2026-12-01T03:00:00.000Z", state: "completed" },
+            ],
+          }),
+        ],
+      })
+    })
+
+    it("読解を提出しても、現在地は 1 つめの節のままでマスの行も増えない", async () => {
       const { token, user } = await createTestUser()
       await submitNewAttempt(token, user.id)
 
       const res = await request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual(EMPTY_PATH)
+      expect(res.body).toEqual({ current_tile_key: "alpha.one", is_completed: false, pending_celebration_tile_keys: [], units: [buildAlphaUnit()] })
       expect(await testDb.$count(learningPathCompletions, eq(learningPathCompletions.userId, user.id))).toBe(0)
     })
   })
@@ -95,6 +175,22 @@ describe("GET /api/path", () => {
       })
 
       const res = await request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ current_tile_key: "alpha.one", is_completed: false, pending_celebration_tile_keys: [], units: [buildAlphaUnit()] })
+    })
+
+    it("見える章が無ければ（第 1 章が下書き）、空のパスで、全部完了とは言わない", async () => {
+      const fixture = buildGrammarCatalogFixture()
+      const allDraft = {
+        parts: fixture.parts.map((part) => ({ ...part, chapters: part.chapters.map((chapter) => ({ ...chapter, status: "draft" as const })) })),
+      }
+      const draftApp = createTestApp()
+      draftApp.use("/api/path", pathRouter({ get: createPathController(allDraft) }))
+      attachUnhandledExceptionHandler(draftApp)
+      const { token } = await createTestUser()
+
+      const res = await request(draftApp).get("/api/path").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual(EMPTY_PATH)

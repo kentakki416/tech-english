@@ -1,16 +1,16 @@
 import { z } from "zod"
 
-import { PATH_TILE_KINDS, PATH_TILE_STATES } from "@repo/domain"
+import { GRAMMAR_SECTION_KINDS, PATH_TILE_KINDS, PATH_TILE_STATES } from "@repo/domain"
 
 // ========================================================
 // GET /api/path - 学習パスのボード
 // ========================================================
 
 /**
- * マスを押したときの行き先
+ * マスを押したときの行き先。section_type は節の種類（読む節・解く節）
  */
 export const pathTileTargetSchema = z.discriminatedUnion("type", [
-  z.object({ section_key: z.string(), type: z.literal("grammar_section") }),
+  z.object({ section_key: z.string(), section_type: z.enum(GRAMMAR_SECTION_KINDS), type: z.literal("grammar_section") }),
   z.object({ chapter_key: z.string(), type: z.literal("grammar_test") }),
 ])
 
@@ -28,9 +28,10 @@ export const pathTileSchema = z.object({
 })
 
 /**
- * ユニット。order は 1 から
+ * ユニット（文法の 1 章）。order は 1 から。chapter_key は章のページの行き先（key と同じ値）
  */
 export const pathUnitSchema = z.object({
+  chapter_key: z.string(),
   completed_tile_count: z.number().int(),
   description: z.string(),
   is_completed: z.boolean(),

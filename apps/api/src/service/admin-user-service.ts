@@ -4,6 +4,7 @@ import { err, notFoundError, ok, Result } from "@repo/errors"
 import type {
   AdminUserListItem,
   AuthAccountRepository,
+  GrammarContentRepository,
   LearningRecordRepository,
   UserGoalRepository,
   UserRepository,
@@ -16,6 +17,7 @@ import { getVocabularySummary } from "./vocabulary-service"
 
 type AdminUserRepo = {
   authAccountRepository: AuthAccountRepository
+  grammarContentRepository: GrammarContentRepository
   learningRecordRepository: LearningRecordRepository
   userGoalRepository: UserGoalRepository
   userRepository: UserRepository

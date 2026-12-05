@@ -8,6 +8,7 @@ import { AdminUserDetailController } from "../../../../src/controller/admin/user
 import { AdminUserListController } from "../../../../src/controller/admin/user/list"
 import { UserStatsController } from "../../../../src/controller/user/stats"
 import { generateAccessToken } from "../../../../src/lib/jwt"
+import { PackageGrammarContentRepository } from "../../../../src/repository/content/grammar-content-repository"
 import { DrizzleAuthAccountRepository } from "../../../../src/repository/drizzle/auth-account-repository"
 import { DrizzleLearningRecordRepository } from "../../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleUserGoalRepository } from "../../../../src/repository/drizzle/user-goal-repository"
@@ -15,12 +16,14 @@ import { DrizzleUserRepository } from "../../../../src/repository/drizzle/user-r
 import { DrizzleVocabularyRepository } from "../../../../src/repository/drizzle/vocabulary-repository"
 import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { userRouter } from "../../../../src/routes/user-router"
+import { buildGrammarCatalogFixture } from "../../../fixture/grammar-catalog"
 import { createSubmittedAttempt } from "../../../fixture/learning-record"
 import { insertAttemptUser, insertGeneratedPassage } from "../../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
 
 const authAccountRepository = new DrizzleAuthAccountRepository(testDb)
+const grammarContentRepository = new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false })
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const userGoalRepository = new DrizzleUserGoalRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
@@ -34,7 +37,14 @@ mountAdminApi(
     user: {
       attempts: new AdminUserAttemptsController(learningRecordRepository, userRepository),
       calendar: new AdminUserCalendarController(learningRecordRepository, userRepository),
-      detail: new AdminUserDetailController(authAccountRepository, learningRecordRepository, userGoalRepository, userRepository, vocabularyRepository),
+      detail: new AdminUserDetailController(
+        authAccountRepository,
+        grammarContentRepository,
+        learningRecordRepository,
+        userGoalRepository,
+        userRepository,
+        vocabularyRepository,
+      ),
       list: new AdminUserListController(userRepository),
     },
   }),
@@ -47,7 +57,7 @@ let adminToken: string
  * 比べる相手のマイページの API（GET /api/user/stats）
  */
 const userApp = createTestApp()
-userApp.use("/api/user", userRouter({ stats: new UserStatsController(learningRecordRepository, userGoalRepository, userRepository) }))
+userApp.use("/api/user", userRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, userGoalRepository, userRepository) }))
 attachUnhandledExceptionHandler(userApp)
 
 const insertLearner = async () => {
