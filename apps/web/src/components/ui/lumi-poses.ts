@@ -1,6 +1,7 @@
 export const LUMI_POSES = [
   "celebrate",
   "cheer",
+  "encourage",
   "fly",
   "idle",
   "jump",

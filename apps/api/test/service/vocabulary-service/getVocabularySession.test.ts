@@ -90,6 +90,22 @@ describe("getVocabularySession", () => {
     })
 
     it.each([
+      ["今日の分が 1 回分より多い", { dueCount: 12, newCount: 5 }, { due: 10, new: 0 }, 7],
+      ["今日の分がちょうど 1 回分", { dueCount: 3, newCount: 7 }, { due: 3, new: 7 }, 0],
+      ["今日の分が 1 回分より少ない", { dueCount: 1, newCount: 2 }, { due: 1, new: 2 }, 0],
+    ])("%s：今日の残りは、今日の復習と新しい単語の数からこの 1 回分に選んだ数を引いた枚数（%o）", async (_label, counts, selected, remainingCount) => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...counts, learningCount: 0, masteredCount: 0, nextDueDate: null })
+      vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(selected.due))
+      vocabularyRepository.findNewEncounters.mockResolvedValue(Array.from({ length: selected.new }, (_, index) => buildEncounter(`new-${index}`)))
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(result.ok && result.value.remainingCount).toBe(remainingCount)
+      expect(vocabularyRepository.summarize).toHaveBeenCalledWith(USER.id, "2026-10-15")
+    })
+
+    it.each([
       ["Asia/Tokyo", "2026-10-15"],
       ["UTC", "2026-10-14"],
     ])("今日は users.timezone（%s）で求める（%s）", async (timezone, today) => {
@@ -98,7 +114,7 @@ describe("getVocabularySession", () => {
 
       const result = await getVocabularySession(USER.id, repo, DEPS)
 
-      expect(result).toEqual({ ok: true, value: { cards: [], today } })
+      expect(result).toEqual({ ok: true, value: { cards: [], remainingCount: 0, today } })
       expect(vocabularyRepository.findDueCards).toHaveBeenCalledWith(USER.id, today, 10)
     })
 
@@ -155,6 +171,15 @@ describe("getVocabularySession", () => {
 
       expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
       expect(vocabularyRepository.findDueCards).not.toHaveBeenCalled()
+    })
+
+    it("数えた後に候補が増えて、選んだ数が数えた数を超えても、残りは 0 より小さくならない", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic")])
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(result.ok && result.value.remainingCount).toBe(0)
     })
 
     it("リポジトリが throw したらそのまま reject する", async () => {

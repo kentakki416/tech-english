@@ -2,9 +2,10 @@
 
 import type { ReactNode } from "react"
 
-import { type CompletionStatFormat, formatCompletionStatValue } from "@/features/learning-reward/completion-stats"
+import { type CompletionStatFormat, formatCompletionStatValue, shouldCountUpStat } from "@/features/learning-reward/completion-stats"
 import { defineClassNames } from "@/libs/class-names"
 
+import { useIsCompletionAnimated } from "./completion-motion"
 import { useCountUp } from "./use-count-up"
 
 export type CompletionStatTone = "correct" | "muted" | "primary" | "xp"
@@ -22,13 +23,20 @@ const LABEL_TONE_CLASS: Record<CompletionStatTone, string> = defineClassNames({
 const RESERVED_LINE_CLASS = defineClassNames("min-h-[1lh]")
 
 /**
+ * 札は 240ms から 120ms ずつずらして出し、出た所から数える。内訳の行は 3 つの札が数え始めた後に出す
+ */
+const FIRST_CARD_DELAY_MS = 240
+const CARD_STAGGER_MS = 120
+const FOOTNOTE_DELAY_MS = 760
+
+/**
  * 札の数（文法の節をもう一度完了したときは 2 つ）にかかわらず、等しい幅で 1 行に並べる
  */
 export function CompletionStats({ children, footnote }: { children: ReactNode, footnote: string | null }) {
   return (
     <div>
       <dl className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">{children}</dl>
-      <p className={`mt-3 text-center text-xs text-fg-muted ${RESERVED_LINE_CLASS}`}>{footnote}</p>
+      <p className={`mt-3 text-center text-xs text-fg-muted motion-safe:animate-completion-rise ${RESERVED_LINE_CLASS}`} style={{ animationDelay: `${FOOTNOTE_DELAY_MS}ms` }}>{footnote}</p>
     </div>
   )
 }
@@ -41,6 +49,7 @@ export function CompletionStatCard({
   isPending = false,
   label,
   note,
+  order,
   suffix = "",
   tone,
   value,
@@ -49,14 +58,23 @@ export function CompletionStatCard({
   isPending?: boolean
   label: string
   note?: ReactNode
+  /**
+   * 左から何番目の札か（0 から）。出る時刻をずらす
+   */
+  order: number
   suffix?: string
   tone: CompletionStatTone
   value: number
 }) {
-  const shownValue = useCountUp(isPending ? 0 : value)
+  const isAnimated = useIsCompletionAnimated()
+  const delayMs = FIRST_CARD_DELAY_MS + order * CARD_STAGGER_MS
+  const shownValue = useCountUp(isPending ? 0 : value, { delayMs, isAnimated: isAnimated && shouldCountUpStat(format) })
 
   return (
-    <div className="flex min-w-0 flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center">
+    <div
+      className="flex min-w-0 flex-col items-center rounded-card border border-line bg-raised/60 px-2 pt-2.5 pb-3 text-center motion-safe:animate-completion-rise"
+      style={{ animationDelay: `${delayMs}ms` }}
+    >
       <dt className={`text-[11px] font-bold ${LABEL_TONE_CLASS[tone]}`}>{label}</dt>
       <dd className={`mt-1 font-display text-[26px] leading-none font-extrabold whitespace-nowrap tabular-nums ${tone === "xp" ? "text-select" : "text-fg"}`}>
         {isPending ? "…" : (

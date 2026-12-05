@@ -56,7 +56,7 @@ describe("GET /api/vocabulary/session", () => {
       const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ cards: [], today: formatToday(user.timezone) })
+      expect(res.body).toEqual({ cards: [], remaining_count: 0, today: formatToday(user.timezone) })
     })
 
     it("調べた単語 → 読んだ本文の用語集の順にカードが並び、1 文の強調の位置まで返る", async () => {
@@ -147,6 +147,41 @@ describe("GET /api/vocabulary/session", () => {
         ["stay in sync with", null],
         ["escape hatch", null],
       ])
+    })
+
+    it.each([
+      ["1 回分より多い（12 枚）", 10, 2],
+      ["ちょうど 1 回分（10 枚）", 8, 0],
+      ["1 回分より少ない（5 枚）", 3, 0],
+    ])("今日の分が %s なら、1 回分を選んだ後の残りの枚数を返す（次に出す日が先のカードは数えない）", async (_label, lookupCount, remainingCount) => {
+      const { token, user } = await createTestUser()
+      const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      for (const index of Array.from({ length: lookupCount }, (_, i) => i)) {
+        await insertDictionaryEntry(`word${index}`, `意味 ${index}`)
+        await insertWordLookup(read.attempt, { lemma: `word${index}`, source: "dictionary", surface: `word${index}` })
+      }
+      await insertVocabularyCard(user.id, { dueDate: "2999-01-01", lemma: "opt out of", stage: 2 })
+
+      const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.cards).toHaveLength(Math.min(lookupCount + 2, 10))
+      expect(res.body.remaining_count).toBe(remainingCount)
+    })
+
+    it("今日の復習が 1 回分より多ければ、入らなかった復習を残りに数える", async () => {
+      const { token, user } = await createTestUser()
+      const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      for (const index of Array.from({ length: 11 }, (_, i) => i)) {
+        await insertDictionaryEntry(`word${index}`, `意味 ${index}`)
+        await insertWordLookup(read.attempt, { lemma: `word${index}`, source: "dictionary", surface: `word${index}` })
+        await insertVocabularyCard(user.id, { dueDate: "2026-01-01", lemma: `word${index}`, stage: 1 })
+      }
+
+      const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+      expect(res.body.cards.map((card: { stage: number | null }) => card.stage)).toEqual(Array.from({ length: 10 }, () => 1))
+      expect(res.body.remaining_count).toBe(1 + 3)
     })
 
     it("呼んでもカードと答えの行は増えない（読み取りのみ）", async () => {
