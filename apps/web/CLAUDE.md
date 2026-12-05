@@ -30,6 +30,7 @@ pnpm test:watch   # 変更したファイルだけ再実行
 
 - **基本**: Server Action (`"use server"`) → Express API。フォーム送信やボタンクリックによる CRUD 操作に使用
 - **Server Action が適さない場合**（ファイルアップロード、外部公開 API 等）: Route Handler を使用
+- **送り直しても二重にならない作りにする**（api が保存済みの結果や挑戦中を返す・`client_review_id` のような冪等のキーを送る など）。`apiClient` は送信にも時間の上限を付けるので、上限で失敗しても api では処理が進んでいることがあり、利用者は送り直す
 
 ### 禁止事項
 
