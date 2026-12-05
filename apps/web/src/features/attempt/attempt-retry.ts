@@ -22,5 +22,8 @@ export const buildExpiredAttemptGuide = (passage: Pick<AttemptPassage, "id" | "i
     : { canRetry: true, message: `${EXPIRED_REASON}問題を開くと、新しく挑戦できます。`, nextHref: retryHref, nextLabel: "問題を開く" }
 }
 
+/**
+ * 公開を終了した問題は、問題一覧へ直接送らず、期限切れと公開の終了を伝える解答の URL（知らせ）へ送る。一覧に着くだけでは結果が見られない理由が分からないため
+ */
 export const buildExpiredAttemptRedirectHref = (attempt: Pick<ExpiredAttempt, "id" | "passage">): string =>
   buildRetryHref(attempt.passage) ?? `/attempts/${attempt.id}`

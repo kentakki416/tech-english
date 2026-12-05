@@ -48,11 +48,11 @@ export default async function AttemptPage({ params }: Props) {
   case "submitted":
     redirect(`/attempts/${attempt.id}/result`)
   case "expired":
-    /**
-     * もう提出できないので端末の途中経過を消す
-     */
     return (
       <AppShell>
+        {/**
+          * もう提出できないので端末の途中経過を消す
+          */}
         <ClearAttemptProgress attemptId={attempt.id} />
         <ExpiredAttemptNotice attempt={attempt} />
       </AppShell>
