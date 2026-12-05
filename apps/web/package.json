@@ -12,7 +12,8 @@
     "test:ci": "vitest run",
     "test:watch": "vitest",
     "typecheck": "next typegen && tsc --noEmit",
-    "sound:choice-pop": "tsx scripts/write-choice-pop-wav.ts"
+    "sound:choice-pop": "tsx scripts/write-choice-pop-wav.ts",
+    "character:lumi-motion": "tsx scripts/write-lumi-motion-svgs.ts"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.19.0",
