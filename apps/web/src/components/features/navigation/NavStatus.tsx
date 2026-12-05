@@ -16,11 +16,11 @@ type NavStatusLayout = "side" | "side-header" | "top"
 
 /**
  * 取得の間の空の場所を、取得後の NavStatus と同じ大きさにしてナビの中の物を動かさない。NavStatus の中身を変えたら合わせて直す。
- * side は、1024px 未満は連続学習日数（24px）・XP（24px）・アバター（44px）を間 12px で縦に並べた高さ、1024px 以上はアバターの高さ。
+ * side は、1024px 未満は連続学習日数（24px）・XP（数字 24px と単位 16px）・アバター（44px）を間 12px で縦に並べた高さ、1024px 以上はアバターの高さ。
  * top の幅は 3 桁の XP のときの幅
  */
 const PLACEHOLDER_SIZE_CLASS: Record<NavStatusLayout, string> = defineClassNames({
-  "side": "h-29 lg:h-11",
+  "side": "h-33 lg:h-11",
   "side-header": "h-6",
   "top": "h-11 w-44",
 })
@@ -39,27 +39,33 @@ export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
 
 export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   const [user, stats] = await Promise.all([getUser().catch(ignoreUnlessNavigation), getUserStats().catch(ignoreUnlessNavigation)])
-  const studyStats = stats && (
-    <>
-      <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />
-      <XpIndicator total={stats.xp.total} />
-    </>
-  )
+  const streak = stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />
 
   switch (layout) {
   case "side":
     return (
       <div className="flex flex-col items-center gap-3 lg:items-end lg:px-2">
-        {studyStats && <div className="flex flex-col items-center gap-3 lg:hidden">{studyStats}</div>}
+        {stats && (
+          <div className="flex flex-col items-center gap-3 lg:hidden">
+            {streak}
+            <XpIndicator isUnitBelow total={stats.xp.total} />
+          </div>
+        )}
         <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="top" />
       </div>
     )
   case "side-header":
-    return <div className="flex h-6 items-center gap-4">{studyStats}</div>
+    return (
+      <div className="flex h-6 items-center gap-4">
+        {streak}
+        {stats && <XpIndicator total={stats.xp.total} />}
+      </div>
+    )
   case "top":
     return (
       <div className="flex items-center gap-3">
-        {studyStats}
+        {streak}
+        {stats && <XpIndicator total={stats.xp.total} />}
         <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="bottom" />
       </div>
     )
