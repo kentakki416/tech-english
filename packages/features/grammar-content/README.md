@@ -172,7 +172,7 @@ figures:
 | `preposition` | | 前置詞 |
 | `there` | | `There is ~` の `There`（形を整える語） |
 
-挿絵は `kind: illustration` で書く。ファイルは `apps/web/public/grammar/illustrations/` に置き、150KB 以下にする（無い・大きすぎるとエラー）。
+挿絵は `kind: illustration` で書く。ファイルは `apps/web/public/grammar/illustrations/` に置き、150KB 以下にする（無い・大きすぎると `check` と `test` がエラーにし、CI で止まる。build は挿絵を見ない。[package の作り](#package-の作り)）。
 
 | 項目 | 必須 | 決まり |
 | --- | --- | --- |
@@ -258,9 +258,9 @@ figures:
 ## 確かめるコマンド
 
 ```bash
-pnpm --filter @repo/grammar-content check   # 検査だけ（dist を書かない）
-pnpm --filter @repo/grammar-content test    # 検査のテストと、content/ の全部の検査
-pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を書く
+pnpm --filter @repo/grammar-content check   # 検査だけ（dist を書かない）。挿絵のファイルの有無と大きさも見る
+pnpm --filter @repo/grammar-content test    # 検査のテストと、content/ の全部の検査（挿絵を含む）
+pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を書く。挿絵は見ない
 ```
 
 エラーと注意はファイルと場所つきで出る。`#` の後ろは設問のキーか例文・図の `id`、`:80行` はファイルの行（エディタの行番号。節の本文と frontmatter の YAML のエラーに付く）、行の最後の括弧はエラーの種類。
@@ -284,4 +284,6 @@ pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を
 - api は起動時にカタログを 1 回読む。**教材を変えたら build し直して api を起動し直す**
 - 値の集合（設問の形式・出どころ・節の種類・状態・図の役割・レベル・注意書きの種類）は `@repo/domain` の `GRAMMAR_*` から作る。この package に値を書き写さない
 - テストの `test/fixtures/sample/` は見本の章の写しで、教材を直しても変えない（壊し方の置き換えの文字列が教材の直しで消えないようにするため）。`test/content.test.ts` だけが `content/` を読む
-- 挿絵は `apps/web/public/grammar/illustrations/`（package の外）を読むので、turbo のキャッシュの inputs に入らない。挿絵だけを差し替えたときは `turbo run build` がキャッシュを返し、大きさの検査が飛ぶ。挿絵を入れるときに `turbo.json` の `@repo/grammar-content#build`・`#test` の `inputs` に足す
+- **build は挿絵を読まない**。挿絵のファイルは `apps/web/public/grammar/illustrations/`（package の外）にあり、api の Docker の build（`turbo prune api` の出力）には `apps/web` が入らないため。挿絵の有無と大きさは `check`（`scripts/build-catalog.ts --check`）と `test`（`test/content.test.ts`）が `findGrammarIllustrationIssues` で見る
+- CI は `check` を、変えたファイルで対象を絞らずに毎回流す（`.github/workflows/test.yml`）。挿絵だけを変える PR は、`turbo-scope.sh` の対象にこの package が入らず `test` が流れないため
+- 挿絵は package の外にあるので、turbo のキャッシュの inputs に入らない。手元で挿絵だけを差し替えて `turbo run test` を流すとキャッシュが返り、大きさの検査が飛ぶ。挿絵を入れるときに `turbo.json` の `@repo/grammar-content#test` の `inputs` に足す

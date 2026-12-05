@@ -77,6 +77,14 @@ const apiEnvSchema = z.object({
 
   GOOGLE_CLIENT_SECRET: z.string().default("dummy"),
 
+  /**
+   * 下書き（status: draft）の文法の章も返すか。無ければ NODE_ENV が production でないときだけ返す（ローカルで下書きを画面で確かめるため）
+   */
+  GRAMMAR_SHOW_DRAFTS: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+
   JWT_ACCESS_EXPIRATION: z.string().default("15m"),
 
   JWT_ACCESS_SECRET: z.string().min(32),
