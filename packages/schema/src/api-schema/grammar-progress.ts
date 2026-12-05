@@ -4,6 +4,7 @@ import {
   GRAMMAR_ANSWER_TEXT_MAX_LENGTH,
   GRAMMAR_ANSWER_TOKEN_MAX_COUNT,
   GRAMMAR_ANSWER_TOKEN_MAX_LENGTH,
+  GRAMMAR_CHAPTER_KEY_PATTERN,
   GRAMMAR_KEY_MAX_LENGTH,
   GRAMMAR_SECTION_KEY_PATTERN,
 } from "@repo/domain"
@@ -15,6 +16,8 @@ import { learningActivityRewardsSchema } from "./learning-activity"
 // ========================================================
 
 const grammarSectionKeySchema = z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_SECTION_KEY_PATTERN)
+
+const grammarChapterKeySchema = z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRAMMAR_CHAPTER_KEY_PATTERN)
 
 /**
  * 1 問の答え。4 択の choice_index は教材の元の番号（表示の並べ替えは web が行う）。
@@ -49,6 +52,15 @@ export const grammarSectionCompletionStateSchema = z.object({
   can_complete: z.boolean(),
   retry_exercise_keys: z.array(z.string()),
   unanswered_exercise_keys: z.array(z.string()),
+})
+
+/**
+ * 章末テストの 1 問の答えと結果。正誤は採点の時点で固定した値
+ */
+export const grammarTestResultItemSchema = z.object({
+  answer: grammarAnswerSchema,
+  exercise_key: z.string(),
+  result: grammarAnswerResultSchema,
 })
 
 // ========================================================
@@ -159,6 +171,69 @@ export const completeGrammarSectionResponseSchema = z.object({
   rewards: learningActivityRewardsSchema,
 })
 
+// ========================================================
+// GET /api/grammar-progress/tests/:chapter_key - 章末テストの自分の状態
+// ========================================================
+
+/**
+ * 章末テストの自分の状態のパスパラメータスキーマ
+ */
+export const getGrammarTestProgressPathParamSchema = z.object({ chapter_key: grammarChapterKeySchema })
+
+/**
+ * 章末テストの自分の状態のレスポンススキーマ。採点が無ければ best_correct_count は null で、exercise_count は今の問題の数。
+ * is_passed は最高点の合格。last_submission の results は今の中身にある設問だけを中身の順に
+ */
+export const getGrammarTestProgressResponseSchema = z.object({
+  best_correct_count: z.number().int().nullable(),
+  chapter_key: z.string(),
+  exercise_count: z.number().int(),
+  is_passed: z.boolean(),
+  last_submission: z
+    .object({
+      correct_count: z.number().int(),
+      results: z.array(grammarTestResultItemSchema),
+      submitted_at: z.string(),
+    })
+    .nullable(),
+  submission_count: z.number().int(),
+})
+
+// ========================================================
+// POST /api/grammar-progress/tests/:chapter_key - 章末テストの採点
+// ========================================================
+
+/**
+ * 章末テストの採点のパスパラメータスキーマ
+ */
+export const submitGrammarTestPathParamSchema = z.object({ chapter_key: grammarChapterKeySchema })
+
+/**
+ * 章末テストの採点のリクエストスキーマ。active_seconds は上限を超えてもサーバーが切り詰めるので 400 にしない。
+ * answers の上限 30 は大きすぎる body を早く止めるためで、中身の設問とそろうかは api が確かめる（章末テストは 8〜10 問）
+ */
+export const submitGrammarTestRequestSchema = z.object({
+  active_seconds: z.number().int().min(0),
+  answers: z
+    .array(z.object({ answer: grammarAnswerSchema, exercise_key: z.string().min(1).max(GRAMMAR_KEY_MAX_LENGTH) }))
+    .min(1)
+    .max(30),
+  client_activity_id: z.string().uuid(),
+})
+
+/**
+ * 章末テストの採点のレスポンススキーマ。is_passed はこの採点の合格、best_correct_count はこの採点を含めた最高点
+ */
+export const submitGrammarTestResponseSchema = z.object({
+  best_correct_count: z.number().int(),
+  correct_count: z.number().int(),
+  exercise_count: z.number().int(),
+  is_first_submission: z.boolean(),
+  is_passed: z.boolean(),
+  results: z.array(grammarTestResultItemSchema),
+  rewards: learningActivityRewardsSchema,
+})
+
 export type GrammarAnswerResponse = z.infer<typeof grammarAnswerSchema>
 export type GrammarAnswerResultResponse = z.infer<typeof grammarAnswerResultSchema>
 export type GrammarSectionCompletionStateResponse = z.infer<typeof grammarSectionCompletionStateSchema>
@@ -171,3 +246,9 @@ export type AnswerGrammarExerciseResponse = z.infer<typeof answerGrammarExercise
 export type CompleteGrammarSectionPathParam = z.infer<typeof completeGrammarSectionPathParamSchema>
 export type CompleteGrammarSectionRequest = z.infer<typeof completeGrammarSectionRequestSchema>
 export type CompleteGrammarSectionResponse = z.infer<typeof completeGrammarSectionResponseSchema>
+export type GrammarTestResultItemResponse = z.infer<typeof grammarTestResultItemSchema>
+export type GetGrammarTestProgressPathParam = z.infer<typeof getGrammarTestProgressPathParamSchema>
+export type GetGrammarTestProgressResponse = z.infer<typeof getGrammarTestProgressResponseSchema>
+export type SubmitGrammarTestPathParam = z.infer<typeof submitGrammarTestPathParamSchema>
+export type SubmitGrammarTestRequest = z.infer<typeof submitGrammarTestRequestSchema>
+export type SubmitGrammarTestResponse = z.infer<typeof submitGrammarTestResponseSchema>

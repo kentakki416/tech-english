@@ -1,4 +1,4 @@
-import type { GrammarActivityAnswerValue, GrammarActivityKind, GrammarAnswer } from "@repo/domain"
+import type { GrammarActivityAnswerValue, GrammarActivityKind, GrammarAnswer, GrammarTestAnswerItem } from "@repo/domain"
 
 import type { ReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
@@ -35,6 +35,30 @@ export type GrammarSectionProgress = {
   sectionKey: string
 }
 
+export type GrammarTestSubmission = {
+  id: number
+  answerItems: GrammarTestAnswerItem[]
+  clientActivityId: string
+  correctCount: number
+  createdAt: Date
+  exerciseCount: number
+  sectionKey: string
+  studyDate: string
+}
+
+/**
+ * best* はこの採点を含めた最高点の採点の正答数と問題の数
+ */
+export type SaveGrammarTestProgressInput = {
+  activityId: number
+  bestCorrectCount: number
+  bestExerciseCount: number
+  completedAt: Date
+  sectionKey: string
+  studyDate: string
+  userId: number
+}
+
 /**
  * createdAt は呼び出し側の now。同じ活動で書くほかの時刻（completed_at）とそろえるため、DB の now() にしない
  */
@@ -67,6 +91,10 @@ export interface GrammarProgressRepository {
    * kind = 'answer' の行を id の順（答えた順）に返す。created_at はロックを取る前の now なので、同時に届いた答えでロックの順と逆になりうる
    */
   findSectionAnswers(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarAnswerActivity[]>
+  /**
+   * kind = 'test' の行を id の順（採点した順）に返す
+   */
+  findTestSubmissions(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarTestSubmission[]>
   insertActivity(input: InsertGrammarActivityInput, tx: TransactionContext): Promise<GrammarActivity>
   insertProgressIfAbsent(input: { exerciseCount: number; sectionKey: string; userId: number }, tx: TransactionContext): Promise<void>
   /**
@@ -77,4 +105,9 @@ export interface GrammarProgressRepository {
    * completed_at が NULL の行だけを更新し、更新したら true。行が無ければ完了の状態で作る
    */
   markCompleted(input: MarkGrammarSectionCompletedInput, tx: TransactionContext): Promise<boolean>
+  /**
+   * 行が無ければ完了として入れる（completed_* は activityId・completedAt・studyDate）。
+   * あれば completed_* を変えず、correct_count と exercise_count を渡した最高点の値にする
+   */
+  saveTestProgress(input: SaveGrammarTestProgressInput, tx: TransactionContext): Promise<void>
 }

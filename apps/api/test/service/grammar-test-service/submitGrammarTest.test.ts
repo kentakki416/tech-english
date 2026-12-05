@@ -1,0 +1,170 @@
+import { submitGrammarTest } from "../../../src/service/grammar-test-service"
+import { buildGrammarActivity } from "../grammar-progress-service/fixtures"
+
+import {
+  ALPHA_TEST,
+  buildTestActivity,
+  buildTestAnswers,
+  buildTestItems,
+  buildTestSubmission,
+  CLIENT_ACTIVITY_ID,
+  createGrammarTestRepo,
+  FIXED_NOW,
+  TODAY,
+  TX,
+  USER,
+} from "./fixtures"
+
+const DEPS = { now: FIXED_NOW }
+
+const buildInput = (correctCount: number, overrides: { activeSeconds?: number } = {}) => ({
+  activeSeconds: overrides.activeSeconds ?? 412,
+  answers: buildTestAnswers(correctCount),
+  chapterKey: "alpha",
+  clientActivityId: CLIENT_ACTIVITY_ID,
+})
+
+describe("submitGrammarTest", () => {
+  describe("正常系", () => {
+    it("初めての採点は、中身の順の答えと正誤・今日・now の採点の行を入れ、完了と最高点を書いて、初めての結果を返す", async () => {
+      const repo = createGrammarTestRepo()
+
+      const result = await submitGrammarTest(USER.id, { ...buildInput(2), answers: [...buildTestAnswers(2)].reverse() }, repo, DEPS)
+
+      expect(repo.grammarProgressRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
+      expect(repo.grammarProgressRepository.findTestSubmissions).toHaveBeenCalledWith(USER.id, "alpha.test", { tx: TX })
+      expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(
+        {
+          activeSeconds: 412,
+          answer: { items: buildTestItems(2) },
+          clientActivityId: CLIENT_ACTIVITY_ID,
+          correctCount: 2,
+          exerciseCount: 3,
+          exerciseKey: null,
+          isCorrect: null,
+          kind: "test",
+          sectionKey: "alpha.test",
+          studyDate: TODAY,
+          userId: USER.id,
+          createdAt: FIXED_NOW,
+        },
+        TX,
+      )
+      expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(
+        { activityId: 200, bestCorrectCount: 2, bestExerciseCount: 3, completedAt: FIXED_NOW, sectionKey: "alpha.test", studyDate: TODAY, userId: USER.id },
+        TX,
+      )
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          bestCorrectCount: 2,
+          correctCount: 2,
+          exerciseCount: 3,
+          isFirstSubmission: true,
+          isPassed: false,
+          items: ALPHA_TEST.exercises.map((exercise, index) => ({
+            answer: { choiceIndex: index < 2 ? 0 : 1, type: "choice" },
+            exercise,
+            isCorrect: index < 2,
+          })),
+        },
+      })
+    })
+
+    it("2 回目で前の最高点を上回ると、新しい最高点を書いて初めてではない", async () => {
+      const repo = createGrammarTestRepo()
+      repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 2)])
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+
+      expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ activityId: 200, bestCorrectCount: 3 }), TX)
+      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 3, isFirstSubmission: false, isPassed: true } })
+    })
+
+    it("前の最高点を下回ると、前の最高点のまま書き、この採点の合格は false", async () => {
+      const repo = createGrammarTestRepo()
+      repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 3)])
+
+      const result = await submitGrammarTest(USER.id, buildInput(1), repo, DEPS)
+
+      expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ bestCorrectCount: 3, bestExerciseCount: 3 }), TX)
+      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 1, isFirstSubmission: false, isPassed: false } })
+    })
+
+    it("同じ章の採点の client_activity_id が既にあれば、書き込まずにその記録から同じ結果を返す（今の答えは検査しない）", async () => {
+      const repo = createGrammarTestRepo()
+      const existing = buildTestActivity({ id: 1, correctCount: 2 })
+      repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 2), buildTestSubmission(2, 3)])
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(existing)
+
+      const result = await submitGrammarTest(USER.id, { ...buildInput(0), answers: [] }, repo, DEPS)
+
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(repo.grammarProgressRepository.saveTestProgress).not.toHaveBeenCalled()
+      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 2, isFirstSubmission: true, isPassed: false } })
+    })
+
+    it("active_seconds は上限の 1,800 秒に切り詰める（境界値）", async () => {
+      const repo = createGrammarTestRepo()
+
+      await submitGrammarTest(USER.id, buildInput(3, { activeSeconds: 1801 }), repo, DEPS)
+
+      expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ activeSeconds: 1800 }), TX)
+    })
+  })
+
+  describe("異常系", () => {
+    it("ユーザーが無ければ UNAUTHORIZED（401）", async () => {
+      const repo = createGrammarTestRepo()
+      repo.userRepository.findById.mockResolvedValue(null)
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+
+      expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
+    })
+
+    it("章末テストが無ければ（下書き・存在しない）NOT_FOUND（404）で、何も記録しない", async () => {
+      const repo = createGrammarTestRepo()
+
+      const result = await submitGrammarTest(USER.id, { ...buildInput(3), chapterKey: "beta" }, repo, DEPS)
+
+      expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
+      expect(repo.transactionRunner.run).not.toHaveBeenCalled()
+    })
+
+    it("ロックのときにユーザーが消えていれば UNAUTHORIZED（401）で、何も記録しない", async () => {
+      const repo = createGrammarTestRepo()
+      repo.grammarProgressRepository.lockUser.mockResolvedValue(false)
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+
+      expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+    })
+
+    it("答えが設問に合わなければ BAD_REQUEST（400）と details の code で、何も記録しない", async () => {
+      const repo = createGrammarTestRepo()
+      const answers = buildTestAnswers(3).map((item, index) => (index === 1 ? { ...item, answer: { choiceIndex: 4, type: "choice" as const } } : item))
+
+      const result = await submitGrammarTest(USER.id, { ...buildInput(3), answers }, repo, DEPS)
+
+      expect(result).toMatchObject({ error: { details: [{ code: "invalid_answer", path: ["answers", 1] }], statusCode: 400, type: "BAD_REQUEST" }, ok: false })
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(repo.grammarProgressRepository.saveTestProgress).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ["確認問題の答え", buildGrammarActivity()],
+      ["節の完了", buildGrammarActivity({ answer: null, exerciseKey: null, isCorrect: null, kind: "complete" })],
+      ["別の章の採点", buildTestActivity({ correctCount: 1, sectionKey: "beta.test" })],
+    ])("同じ client_activity_id が %s に使われていれば CONFLICT（409）で、記録しない", async (_label, existing) => {
+      const repo = createGrammarTestRepo()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(existing)
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+
+      expect(result).toMatchObject({ error: { statusCode: 409, type: "CONFLICT" }, ok: false })
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+    })
+  })
+})

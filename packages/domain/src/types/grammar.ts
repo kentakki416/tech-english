@@ -63,4 +63,25 @@ export type GrammarTestAnswerItem = {
   isCorrect: boolean
 }
 
+export type GrammarTestSubmissionRecord = {
+  id: number
+  correctCount: number
+  createdAt: Date
+  sectionKey: string
+  studyDate: string
+}
+
+/**
+ * previousBestCorrectCount は同じ章のそれより前の採点の最高点（初めての採点は null）
+ */
+export type GrammarTestSubmissionSummary = {
+  id: number
+  correctCount: number
+  gainedCorrectCount: number
+  isFirstSubmission: boolean
+  previousBestCorrectCount: number | null
+  sectionKey: string
+  studyDate: string
+}
+
 export type GrammarActivityAnswerValue = GrammarAnswer | { items: GrammarTestAnswerItem[] }

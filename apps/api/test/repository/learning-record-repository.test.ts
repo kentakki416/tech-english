@@ -413,6 +413,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
 
   const ZERO_COUNTS = {
     grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+    grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
     readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
     readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
     vocabularyReviewCount: 0,
@@ -438,6 +439,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
 
         expect(await learningRecordRepository.countXpActivities(user.id)).toEqual({
           grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+          grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
           readingFirstSubmissions: { correctCount: 4, submissionCount: 2 },
           readingRepeatSubmissions: { correctCount: 3, submissionCount: 2 },
           vocabularyReviewCount: 3,
@@ -453,6 +455,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
 
         expect(await learningRecordRepository.countXpActivities(user.id)).toEqual({
           grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+          grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
           readingFirstSubmissions: { correctCount: 3, submissionCount: 1 },
           readingRepeatSubmissions: { correctCount: 1, submissionCount: 1 },
           vocabularyReviewCount: 0,
@@ -474,6 +477,7 @@ describe("LearningRecordRepository の XP の元の数", () => {
 
         expect(await learningRecordRepository.countXpActivities(user.id, RANGE)).toEqual({
           grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+          grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
           readingFirstSubmissions: { correctCount: 2, submissionCount: 1 },
           readingRepeatSubmissions: { correctCount: 2, submissionCount: 2 },
           vocabularyReviewCount: 2,
@@ -861,6 +865,77 @@ describe("LearningRecordRepository の文法の活動", () => {
         const activity = await insertGrammarAnswer(other.id)
 
         expect(await learningRecordRepository.findGrammarActivityFacts(user.id, activity.clientActivityId)).toBeNull()
+      })
+    })
+  })
+
+  describe("countXpActivities（章末テスト）", () => {
+    const insertTest = async (userId: number, sectionKey: string, studyDate: string, correctCount: number) =>
+      insertGrammarActivity(userId, { correctCount, exerciseCount: 10, kind: "test", sectionKey, studyDate })
+
+    describe("正常系", () => {
+      it("全期間は採点した章の数と最高点の合計、今週は今週の study_date の採点の初めてと伸びだけ（週の月曜・日曜を含み、前の日曜を含まない）", async () => {
+        const user = await insertAttemptUser()
+        await insertTest(user.id, "alpha.test", "2026-10-04", 5)
+        await insertTest(user.id, "alpha.test", "2026-10-05", 7)
+        await insertTest(user.id, "alpha.test", "2026-10-06", 6)
+        await insertTest(user.id, "beta.test", "2026-10-11", 4)
+        await insertTest(user.id, "gamma.test", "2026-10-12", 9)
+
+        expect((await learningRecordRepository.countXpActivities(user.id)).grammarTests).toEqual({ completedCount: 3, gainedCorrectCount: 7 + 4 + 9 })
+        expect((await learningRecordRepository.countXpActivities(user.id, { from: "2026-10-05", to: "2026-10-11" })).grammarTests)
+          .toEqual({ completedCount: 1, gainedCorrectCount: 2 + 4 })
+      })
+    })
+
+    describe("異常系", () => {
+      it("ほかのユーザーの採点と、節の完了・答えは数えない", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        await insertTest(other.id, "alpha.test", "2026-10-07", 8)
+        await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        await insertGrammarAnswer(user.id)
+
+        expect((await learningRecordRepository.countXpActivities(user.id)).grammarTests).toEqual({ completedCount: 0, gainedCorrectCount: 0 })
+      })
+    })
+  })
+
+  describe("findGrammarTestSubmissionFacts", () => {
+    describe("正常系", () => {
+      it("同じ章の採点の順で、初めてか・それより前の最高点・時刻と日を返す（初めて・上回る・下回る）", async () => {
+        const user = await insertAttemptUser()
+        const first = await insertGrammarActivity(user.id, { correctCount: 5, createdAt: at("2026-10-07T03:00:00.000Z"), exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { correctCount: 9, exerciseCount: 10, kind: "test", sectionKey: "beta.test", studyDate: "2026-10-07" })
+        const second = await insertGrammarActivity(user.id, { correctCount: 7, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-08" })
+        const third = await insertGrammarActivity(user.id, { correctCount: 6, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-09" })
+
+        expect(await learningRecordRepository.findGrammarTestSubmissionFacts(user.id, first.clientActivityId)).toEqual({
+          activityId: first.id,
+          correctCount: 5,
+          createdAt: at("2026-10-07T03:00:00.000Z"),
+          isFirstSubmission: true,
+          previousBestCorrectCount: null,
+          studyDate: "2026-10-07",
+        })
+        expect(await learningRecordRepository.findGrammarTestSubmissionFacts(user.id, second.clientActivityId))
+          .toMatchObject({ correctCount: 7, isFirstSubmission: false, previousBestCorrectCount: 5 })
+        expect(await learningRecordRepository.findGrammarTestSubmissionFacts(user.id, third.clientActivityId, { fromPrimary: true }))
+          .toMatchObject({ correctCount: 6, isFirstSubmission: false, previousBestCorrectCount: 7 })
+      })
+    })
+
+    describe("異常系", () => {
+      it("答え・節の完了の ID と、ほかのユーザーの採点の ID なら null", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        const answer = await insertGrammarAnswer(user.id)
+        const complete = await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        const othersTest = await insertGrammarActivity(other.id, { correctCount: 3, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+
+        for (const activity of [answer, complete, othersTest]) {
+          expect(await learningRecordRepository.findGrammarTestSubmissionFacts(user.id, activity.clientActivityId)).toBeNull()
+        }
       })
     })
   })

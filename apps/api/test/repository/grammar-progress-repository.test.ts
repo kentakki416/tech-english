@@ -371,4 +371,94 @@ describe("GrammarProgressRepository", () => {
       })
     })
   })
+
+  describe("findTestSubmissions", () => {
+    const buildTestInput = (userId: number, overrides: Partial<InsertGrammarActivityInput> = {}) => buildAnswerInput(userId, {
+      answer: { items: [{ answer: { choiceIndex: 0, type: "choice" }, exerciseKey: "q-1", isCorrect: true }, { answer: { text: "calls", type: "fill_blank" }, exerciseKey: "q-2", isCorrect: false }] },
+      correctCount: 1,
+      exerciseCount: 2,
+      exerciseKey: null,
+      isCorrect: null,
+      kind: "test",
+      sectionKey: "alpha.test",
+      ...overrides,
+    })
+
+    describe("正常系", () => {
+      it("insertActivity で入れた採点の行を、答えの items・正答数・問題の数を持つ形で id の順に返す（created_at が id と逆でも id の順）", async () => {
+        const user = await insertAttemptUser()
+        const first = await insertInTransaction(buildTestInput(user.id, { createdAt: at("2026-10-07T03:00:01.000Z") }))
+        const second = await insertInTransaction(buildTestInput(user.id, { correctCount: 2, createdAt: at("2026-10-07T03:00:00.000Z") }))
+
+        const submissions = await grammarProgressRepository.findTestSubmissions(user.id, "alpha.test")
+
+        expect(submissions.map((submission) => submission.id)).toEqual([first.id, second.id])
+        expect(submissions[0]).toEqual({
+          id: first.id,
+          answerItems: [
+            { answer: { choiceIndex: 0, type: "choice" }, exerciseKey: "q-1", isCorrect: true },
+            { answer: { text: "calls", type: "fill_blank" }, exerciseKey: "q-2", isCorrect: false },
+          ],
+          clientActivityId: first.clientActivityId,
+          correctCount: 1,
+          createdAt: at("2026-10-07T03:00:01.000Z"),
+          exerciseCount: 2,
+          sectionKey: "alpha.test",
+          studyDate: "2026-10-07",
+        })
+      })
+    })
+
+    describe("異常系", () => {
+      it("ほかの章・ほかのユーザーの採点と、答え・完了の行は返さない", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        await insertGrammarActivity(user.id, { kind: "test", sectionKey: "beta.test", studyDate: "2026-10-07" })
+        await insertGrammarActivity(other.id, { kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+        await insertGrammarAnswer(user.id, { sectionKey: "alpha.test" })
+
+        expect(await grammarProgressRepository.findTestSubmissions(user.id, "alpha.test")).toEqual([])
+      })
+    })
+  })
+
+  describe("saveTestProgress", () => {
+    const buildInput = (userId: number, overrides: { activityId: number; bestCorrectCount: number; completedAt: Date; studyDate: string }) => ({
+      bestExerciseCount: 3,
+      sectionKey: "alpha.test",
+      userId,
+      ...overrides,
+    })
+
+    describe("正常系", () => {
+      it("初めては完了の行として入れ、2 回目は完了の列を変えずに最高点と問題の数だけを変える", async () => {
+        const user = await insertAttemptUser()
+
+        await transactionRunner.run(async (tx) => grammarProgressRepository.saveTestProgress(
+          buildInput(user.id, { activityId: 11, bestCorrectCount: 2, completedAt: at("2026-10-07T03:00:00.000Z"), studyDate: "2026-10-07" }),
+          tx,
+        ))
+        expect(await selectProgress(user.id, "alpha.test")).toMatchObject({
+          completedActivityId: 11,
+          completedAt: at("2026-10-07T03:00:00.000Z"),
+          completedStudyDate: "2026-10-07",
+          correctCount: 2,
+          exerciseCount: 3,
+        })
+
+        await transactionRunner.run(async (tx) => grammarProgressRepository.saveTestProgress(
+          { ...buildInput(user.id, { activityId: 12, bestCorrectCount: 4, completedAt: at("2026-10-08T03:00:00.000Z"), studyDate: "2026-10-08" }), bestExerciseCount: 4 },
+          tx,
+        ))
+        expect(await selectProgress(user.id, "alpha.test")).toMatchObject({
+          completedActivityId: 11,
+          completedAt: at("2026-10-07T03:00:00.000Z"),
+          completedStudyDate: "2026-10-07",
+          correctCount: 4,
+          exerciseCount: 4,
+        })
+      })
+    })
+  })
 })

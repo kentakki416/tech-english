@@ -1,6 +1,7 @@
 import { GRAMMAR_CHAPTER_KEY_PATTERN, GRAMMAR_FIGURE_ROLES, GRAMMAR_SECTION_KEY_PATTERN } from "../../src/const/grammar"
 import {
   buildGrammarTestKey,
+  countGrammarTestXpSources,
   findGrammarCorrectAnswer,
   gradeGrammarAnswer,
   isGrammarTestKey,
@@ -8,6 +9,7 @@ import {
   normalizeGrammarAnswerText,
   resolveGrammarSectionCompletion,
   splitGrammarSectionKey,
+  summarizeGrammarTestSubmissions,
 } from "../../src/rules/grammar"
 
 describe("buildGrammarTestKey", () => {
@@ -301,6 +303,100 @@ describe("isGrammarTestPassed", () => {
       [0, 0],
     ])("%i / %i は不合格（0 問は不合格）", (correctCount, exerciseCount) => {
       expect(isGrammarTestPassed({ correctCount, exerciseCount })).toBe(false)
+    })
+  })
+})
+
+const buildTestRecord = (id: number, correctCount: number, overrides: { createdAt?: Date; sectionKey?: string; studyDate?: string } = {}) => ({
+  id,
+  correctCount,
+  createdAt: overrides.createdAt ?? new Date(`2026-12-0${id}T00:00:00.000Z`),
+  sectionKey: overrides.sectionKey ?? "passive-voice.test",
+  studyDate: overrides.studyDate ?? "2026-12-07",
+})
+
+describe("summarizeGrammarTestSubmissions", () => {
+  describe("正常系", () => {
+    it("初めての採点は伸びが正答数、上回ると前の最高点との差、下回る・同じなら 0 で、前の最高点を持ち回る", () => {
+      const summaries = summarizeGrammarTestSubmissions([buildTestRecord(1, 7), buildTestRecord(2, 8), buildTestRecord(3, 5), buildTestRecord(4, 8)])
+
+      expect(summaries.map(({ gainedCorrectCount, isFirstSubmission, previousBestCorrectCount }) => ({ gainedCorrectCount, isFirstSubmission, previousBestCorrectCount }))).toEqual([
+        { gainedCorrectCount: 7, isFirstSubmission: true, previousBestCorrectCount: null },
+        { gainedCorrectCount: 1, isFirstSubmission: false, previousBestCorrectCount: 7 },
+        { gainedCorrectCount: 0, isFirstSubmission: false, previousBestCorrectCount: 8 },
+        { gainedCorrectCount: 0, isFirstSubmission: false, previousBestCorrectCount: 8 },
+      ])
+      expect(summaries[0]).toEqual({
+        id: 1,
+        correctCount: 7,
+        gainedCorrectCount: 7,
+        isFirstSubmission: true,
+        previousBestCorrectCount: null,
+        sectionKey: "passive-voice.test",
+        studyDate: "2026-12-07",
+      })
+    })
+
+    it("正答 0 の初めての採点の次は、0 と比べて初めてではない（境界値）", () => {
+      expect(summarizeGrammarTestSubmissions([buildTestRecord(1, 0), buildTestRecord(2, 3)]).map(({ gainedCorrectCount, isFirstSubmission, previousBestCorrectCount }) => ({ gainedCorrectCount, isFirstSubmission, previousBestCorrectCount })))
+        .toEqual([
+          { gainedCorrectCount: 0, isFirstSubmission: true, previousBestCorrectCount: null },
+          { gainedCorrectCount: 3, isFirstSubmission: false, previousBestCorrectCount: 0 },
+        ])
+    })
+
+    it("章ごとに別に数える", () => {
+      const summaries = summarizeGrammarTestSubmissions([buildTestRecord(1, 7), buildTestRecord(2, 4, { sectionKey: "modal-strength.test" })])
+
+      expect(summaries.map((summary) => summary.isFirstSubmission)).toEqual([true, true])
+      expect(summaries.map((summary) => summary.gainedCorrectCount)).toEqual([7, 4])
+    })
+
+    it("並んでいない入力を id の順に並べ、createdAt が id と逆でも id の順（境界値）", () => {
+      const summaries = summarizeGrammarTestSubmissions([
+        buildTestRecord(2, 8, { createdAt: new Date("2026-12-07T00:00:00.000Z") }),
+        buildTestRecord(1, 7, { createdAt: new Date("2026-12-07T00:00:01.000Z") }),
+      ])
+
+      expect(summaries.map((summary) => [summary.id, summary.isFirstSubmission, summary.gainedCorrectCount])).toEqual([[1, true, 7], [2, false, 1]])
+    })
+  })
+})
+
+describe("countGrammarTestXpSources", () => {
+  describe("正常系", () => {
+    it("range なしは、採点した章の数と最高点の合計に一致する", () => {
+      const summaries = summarizeGrammarTestSubmissions([
+        buildTestRecord(1, 7),
+        buildTestRecord(2, 8),
+        buildTestRecord(3, 5),
+        buildTestRecord(4, 6, { sectionKey: "modal-strength.test" }),
+      ])
+
+      expect(countGrammarTestXpSources(summaries)).toEqual({ completedCount: 2, gainedCorrectCount: 8 + 6 })
+    })
+
+    it("range の前に初めて採点した章を range の中で上回ると、伸びだけを数える", () => {
+      const summaries = summarizeGrammarTestSubmissions([buildTestRecord(1, 7, { studyDate: "2026-11-30" }), buildTestRecord(2, 9, { studyDate: "2026-12-01" })])
+
+      expect(countGrammarTestXpSources(summaries, { from: "2026-12-01", to: "2026-12-07" })).toEqual({ completedCount: 0, gainedCorrectCount: 2 })
+    })
+
+    it("from・to ちょうどの日を含み、前日・翌日を含まない（境界値）", () => {
+      const summaries = summarizeGrammarTestSubmissions([
+        buildTestRecord(1, 1, { sectionKey: "a.test", studyDate: "2026-11-30" }),
+        buildTestRecord(2, 2, { sectionKey: "b.test", studyDate: "2026-12-01" }),
+        buildTestRecord(3, 3, { sectionKey: "c.test", studyDate: "2026-12-07" }),
+        buildTestRecord(4, 4, { sectionKey: "d.test", studyDate: "2026-12-08" }),
+      ])
+
+      expect(countGrammarTestXpSources(summaries, { from: "2026-12-01", to: "2026-12-07" })).toEqual({ completedCount: 2, gainedCorrectCount: 5 })
+    })
+  })
+
+  describe("異常系", () => {
+    it("採点が無ければ 0", () => {
+      expect(countGrammarTestXpSources([])).toEqual({ completedCount: 0, gainedCorrectCount: 0 })
     })
   })
 })

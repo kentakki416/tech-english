@@ -16,6 +16,10 @@ const describeXpBreakdownItem = (item: XpBreakdownItemResponse): string => {
     return "節を完了"
   case "grammar_section_correct_answers":
     return `1 回目で正解 ${item.count} 問`
+  case "grammar_test_completed":
+    return "章末テストを初めて採点"
+  case "grammar_test_correct_answers":
+    return `最高点の更新 ${item.count} 問`
   case "reading_correct_answers":
     return `正解 ${item.count} 問`
   case "reading_first_submission":
