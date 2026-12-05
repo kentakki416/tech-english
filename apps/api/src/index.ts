@@ -66,6 +66,10 @@ import { EventCreateController } from "./controller/event/create"
 import { GrammarCatalogController } from "./controller/grammar/catalog"
 import { GrammarSectionController } from "./controller/grammar/section"
 import { GrammarTestController } from "./controller/grammar/test"
+import { GrammarAnswerController } from "./controller/grammar-progress/answer"
+import { GrammarCompleteController } from "./controller/grammar-progress/complete"
+import { GrammarProgressListController } from "./controller/grammar-progress/list"
+import { GrammarSectionProgressController } from "./controller/grammar-progress/section"
 import { HealthLivenessController } from "./controller/health/liveness"
 import { HealthReadinessController } from "./controller/health/readiness"
 import { MemoCreateController } from "./controller/memo/create"
@@ -106,6 +110,7 @@ import {
   DrizzleAuthAccountRepository,
   DrizzleDatabaseHealthRepository,
   DrizzleDictionaryRepository,
+  DrizzleGrammarProgressRepository,
   DrizzleLearningPathRepository,
   DrizzleLearningRecordRepository,
   DrizzleMemoRepository,
@@ -130,6 +135,7 @@ import { attemptRouter } from "./routes/attempt-router"
 import { authRouter } from "./routes/auth-router"
 import { dictionaryRouter } from "./routes/dictionary-router"
 import { eventRouter } from "./routes/event-router"
+import { grammarProgressRouter } from "./routes/grammar-progress-router"
 import { grammarRouter } from "./routes/grammar-router"
 import { healthRouter } from "./routes/health-router"
 import { mediaRouter } from "./routes/media-router"
@@ -165,6 +171,7 @@ const readingAttemptRepository = new DrizzleReadingAttemptRepository(db)
 const passageAudioRepository = new DrizzlePassageAudioRepository(db)
 const dictionaryRepository = new DrizzleDictionaryRepository(db)
 const learningRecordRepository = new DrizzleLearningRecordRepository(db)
+const grammarProgressRepository = new DrizzleGrammarProgressRepository(db)
 const learningPathRepository = new DrizzleLearningPathRepository(db)
 const userGoalRepository = new DrizzleUserGoalRepository(db)
 const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(db)
@@ -382,6 +389,17 @@ const grammarCatalogController = new GrammarCatalogController(grammarContentRepo
 const grammarSectionController = new GrammarSectionController(grammarContentRepository)
 const grammarTestController = new GrammarTestController(grammarContentRepository)
 
+const grammarProgressListController = new GrammarProgressListController(grammarContentRepository, grammarProgressRepository)
+const grammarSectionProgressController = new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository)
+const grammarAnswerController = new GrammarAnswerController(grammarContentRepository, grammarProgressRepository, transactionRunner, userRepository)
+const grammarCompleteController = new GrammarCompleteController(
+  grammarContentRepository,
+  grammarProgressRepository,
+  learningRecordRepository,
+  transactionRunner,
+  userRepository,
+)
+
 const vocabularyReviewController = new VocabularyReviewController(
   learningRecordRepository,
   transactionRunner,
@@ -583,6 +601,15 @@ app.use(
     catalog: grammarCatalogController,
     section: grammarSectionController,
     test: grammarTestController,
+  })
+)
+app.use(
+  "/api/grammar-progress",
+  grammarProgressRouter({
+    answer: grammarAnswerController,
+    complete: grammarCompleteController,
+    list: grammarProgressListController,
+    section: grammarSectionProgressController,
   })
 )
 app.use(

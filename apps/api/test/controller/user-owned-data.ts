@@ -3,6 +3,8 @@ import {
   attemptWordLookups,
   authAccounts,
   eq,
+  grammarActivities,
+  grammarSectionProgress,
   inArray,
   learningPathCompletions,
   passageGlossaryEntries,
@@ -238,6 +240,30 @@ export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
       })
     },
     tableName: "learning_path_completions",
+  },
+  {
+    countRows: async (userId) => testDb.$count(grammarActivities, eq(grammarActivities.userId, userId)),
+    seed: async (userId) => {
+      await testDb.insert(grammarActivities).values({
+        activeSeconds: 30,
+        answer: { choiceIndex: 0, type: "choice" },
+        clientActivityId: crypto.randomUUID(),
+        exerciseKey: "alpha-choice",
+        isCorrect: true,
+        kind: "answer",
+        sectionKey: "alpha.one",
+        studyDate: "2026-10-14",
+        userId,
+      })
+    },
+    tableName: "grammar_activities",
+  },
+  {
+    countRows: async (userId) => testDb.$count(grammarSectionProgress, eq(grammarSectionProgress.userId, userId)),
+    seed: async (userId) => {
+      await testDb.insert(grammarSectionProgress).values({ exerciseCount: 3, sectionKey: "alpha.one", userId })
+    },
+    tableName: "grammar_section_progress",
   },
   {
     countRows: async (userId) => testDb.$count(userSubscriptions, eq(userSubscriptions.userId, userId)),

@@ -1,9 +1,9 @@
-import type { PathCompletion, QuestionType, XpSourceCounts } from "@repo/domain"
+import type { GrammarActivityKind, PathCompletion, QuestionType, XpSourceCounts } from "@repo/domain"
 
 import type { ReadOptions } from "./read-options"
 
 /**
- * 1 日（学習した日）の集計。学習した日は挑戦を提出した日か、単語帳で答えた日
+ * 1 日（学習した日）の集計。学習した日は挑戦を提出した日か、単語帳で答えた日か、文法の活動（答え・節の完了・章末テストの採点）をした日
  */
 export type DailyStudySummary = {
   attemptCount: number
@@ -22,7 +22,7 @@ export type DailyStudySummary = {
    */
   rememberedCount: number
   /**
-   * 挑戦のかかった時間と、単語帳でカードを見ていた時間の合計（秒）
+   * 挑戦のかかった時間と、単語帳でカードを見ていた時間と、文法の活動の時間の合計（秒）
    */
   studySeconds: number
 }
@@ -83,19 +83,36 @@ export type VocabularyReviewFacts = {
   createdAt: Date
 }
 
+export type GrammarActivityFacts = {
+  activityId: number
+  /**
+   * この活動が節を完了させたとき（grammar_section_progress.completed_activity_id がこの活動）だけ、その節の 1 回目の正解の数。ほかは null
+   */
+  completedCorrectCount: number | null
+  kind: GrammarActivityKind
+  sectionKey: string
+  studyDate: string
+  createdAt: Date
+}
+
 /**
- * 学習記録の集計（読み取りのみ）のリポジトリ。数えるのは status = 'submitted' の挑戦と、単語帳の答え（vocabulary_reviews）だけで、
- * 他のユーザーの行は含めない。
+ * 学習記録の集計（読み取りのみ）のリポジトリ。数えるのは status = 'submitted' の挑戦と、単語帳の答え（vocabulary_reviews）と、
+ * 文法の活動（grammar_activities）だけで、他のユーザーの行は含めない。
  *
- * reading_attempts と vocabulary_reviews から都度集計し、日付で合わせる。遅くなったら日ごとの集計テーブルに
+ * reading_attempts・vocabulary_reviews・grammar_activities から都度集計し、日付で合わせる。遅くなったら日ごとの集計テーブルに
  * 切り替える想定で、そのときはこの実装だけを差し替える（API の形は変えない）
  */
 export interface LearningRecordRepository {
   /**
    * 読解の「初めて」は問題ごとに (submitted_at, id) が一番早い提出で、全期間で決めてから range（study_date。from と to を含む）で絞る。
    * そのため range の前に初めて解いた問題を range の中で解き直した提出は、解き直しに数える
+   * 文法の節は完了した日（completed_study_date）で range に入れ、章末テストの行（{章のキー}.test）は数えない
    */
   countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
+  /**
+   * 他のユーザーの活動なら null
+   */
+  findGrammarActivityFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarActivityFacts | null>
   /**
    * 順は決めない
    */
@@ -106,7 +123,7 @@ export interface LearningRecordRepository {
    */
   findReadingSubmissionFacts(userId: number, attemptId: number, options?: ReadOptions): Promise<ReadingSubmissionFacts | null>
   /**
-   * 学習した日（挑戦を提出した日と単語帳で答えた日。重複なし。日付の昇順）
+   * 学習した日（挑戦を提出した日・単語帳で答えた日・文法の活動の日。重複なし。日付の昇順）
    */
   findStudyDates(userId: number, options?: ReadOptions): Promise<string[]>
   /**
@@ -116,7 +133,8 @@ export interface LearningRecordRepository {
   findSubmittedAttempts(userId: number, options: FindSubmittedAttemptsOptions): Promise<SubmittedAttempt[]>
   findVocabularyReviewFacts(userId: number, clientReviewId: string, options?: ReadOptions): Promise<VocabularyReviewFacts | null>
   /**
-   * study_date の日に、before より前の提出（submitted_at）か単語帳の答え（created_at）があるか。before ちょうどの活動は含めない
+   * study_date の日に、before より前の提出（submitted_at）か単語帳の答え（created_at）か、文法の節の完了・章末テストの採点（created_at。答えは比べない）があるか。
+   * before ちょうどの活動は含めない
    */
   hasActivityBefore(userId: number, at: { before: Date; studyDate: string }, options?: ReadOptions): Promise<boolean>
   /**
@@ -124,7 +142,7 @@ export interface LearningRecordRepository {
    */
   summarizeAccuracyByQuestionType(userId: number): Promise<QuestionTypeAccuracyCount[]>
   /**
-   * 期間内（from と to を含む）の日ごとの集計。学習した日（単語帳だけの日を含む）だけを日付の昇順で返す
+   * 期間内（from と to を含む）の日ごとの集計。学習した日（単語帳だけの日・文法だけの日を含む）だけを日付の昇順で返す
    */
   summarizeByDate(userId: number, range: { from: string; to: string }): Promise<DailyStudySummary[]>
   /**
@@ -134,7 +152,7 @@ export interface LearningRecordRepository {
    */
   summarizeNoAssistAccuracy(userId: number): Promise<AccuracyCount>
   /**
-   * 累計。studySeconds だけ単語帳の秒数を含み、他は挑戦だけ
+   * 累計。studySeconds だけ単語帳と文法の秒数を含み、他は挑戦だけ
    */
   summarizeTotals(userId: number): Promise<StudyTotals>
 }

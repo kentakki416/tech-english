@@ -16,6 +16,11 @@ export type XpAward = {
   earned: number
 }
 
+export type GrammarSectionCounts = {
+  completedCount: number
+  firstCorrectCount: number
+}
+
 export type ReadingSubmissionCounts = {
   correctCount: number
   submissionCount: number
@@ -23,6 +28,7 @@ export type ReadingSubmissionCounts = {
 
 export type XpSourceCounts = {
   completedUnitCount: number
+  grammarSections: GrammarSectionCounts
   readingFirstSubmissions: ReadingSubmissionCounts
   readingRepeatSubmissions: ReadingSubmissionCounts
   vocabularyReviewCount: number

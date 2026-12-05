@@ -26,6 +26,13 @@ describe("buildXpBreakdownLines", () => {
       ])
     })
 
+    it("文法の節の完了と 1 回目の正解の名前", () => {
+      expect(buildXpBreakdownLines([
+        { amount: 5, count: 1, kind: "grammar_section_completed" },
+        { amount: 4, count: 2, kind: "grammar_section_correct_answers" },
+      ]).map(line => line.label)).toEqual(["節を完了", "1 回目で正解 2 問"])
+    })
+
     it("解き直しと単語の名前", () => {
       expect(buildXpBreakdownLines([
         { amount: 5, count: 1, kind: "reading_repeat_submission" },

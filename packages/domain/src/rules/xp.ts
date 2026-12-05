@@ -32,6 +32,18 @@ export const calculateReadingAttemptXp = ({
   return buildXpAward(breakdown)
 }
 
+/**
+ * 正解が 0 問なら正解の内訳を出さない
+ */
+export const calculateGrammarSectionXp = ({ firstCorrectCount }: { firstCorrectCount: number }): XpAward => {
+  const rule = XP_RULES.grammarSectionCompleted
+  const breakdown: XpBreakdownItem[] = [{ amount: rule.base, count: 1, kind: "grammar_section_completed" }]
+  if (firstCorrectCount > 0) {
+    breakdown.push({ amount: firstCorrectCount * rule.perCorrectAnswer, count: firstCorrectCount, kind: "grammar_section_correct_answers" })
+  }
+  return buildXpAward(breakdown)
+}
+
 export const calculateVocabularyReviewXp = (): XpAward =>
   buildXpAward([{ amount: XP_RULES.vocabularyReview, count: 1, kind: "vocabulary_review" }])
 
@@ -51,3 +63,5 @@ export const calculateXpTotal = (counts: XpSourceCounts): number =>
   + counts.readingRepeatSubmissions.correctCount * XP_RULES.readingRepeatSubmission.perCorrectAnswer
   + counts.vocabularyReviewCount * XP_RULES.vocabularyReview
   + counts.completedUnitCount * XP_RULES.unitCompleted
+  + counts.grammarSections.completedCount * XP_RULES.grammarSectionCompleted.base
+  + counts.grammarSections.firstCorrectCount * XP_RULES.grammarSectionCompleted.perCorrectAnswer

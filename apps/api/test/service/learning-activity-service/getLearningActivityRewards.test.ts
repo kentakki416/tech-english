@@ -15,6 +15,17 @@ const VOCABULARY_REVIEW = { clientReviewId: "8b7c4b55-5a1a-4c1f-9d0c-8a8f4c3f2e1
 
 const SUBMITTED_AT = new Date("2026-12-04T02:00:00.000Z")
 
+const GRAMMAR_SECTION_COMPLETION = { clientActivityId: "5b1f2c4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f", kind: "grammar_section_completion" } as const
+
+const buildGrammarFacts = (completedCorrectCount: number | null) => ({
+  activityId: 31,
+  completedCorrectCount,
+  kind: "complete" as const,
+  sectionKey: "passive-voice.basics",
+  studyDate: TODAY,
+  createdAt: SUBMITTED_AT,
+})
+
 describe("getLearningActivityRewards", () => {
   describe("正常系", () => {
     it("初めての問題の提出に XP と内訳、連続日数を返し、記録を primary から読む", async () => {
@@ -149,9 +160,53 @@ describe("getLearningActivityRewards", () => {
         { fromPrimary: true },
       )
     })
+
+    it("文法の節を初めて完了させた活動は、節の完了と 1 回目の正解の XP で、活動を client_activity_id で primary から引く", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue(buildGrammarFacts(2))
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue([TODAY])
+
+      const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          path: { completedTiles: [] },
+          streak: { current: 1, isFirstOfDay: true },
+          xp: {
+            breakdown: [
+              { amount: 5, count: 1, kind: "grammar_section_completed" },
+              { amount: 4, count: 2, kind: "grammar_section_correct_answers" },
+            ],
+            earned: 9,
+          },
+        },
+      })
+      expect(repo.learningRecordRepository.findGrammarActivityFacts).toHaveBeenCalledWith(USER.id, GRAMMAR_SECTION_COMPLETION.clientActivityId, { fromPrimary: true })
+      expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(USER.id, { before: SUBMITTED_AT, studyDate: TODAY }, { fromPrimary: true })
+    })
+
+    it("完了済みの節をもう一度完了した活動（節を完了させていない）は XP 0 で、その日の最初かは活動の時刻で決める", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValue(buildGrammarFacts(null))
+      repo.learningRecordRepository.hasActivityBefore.mockResolvedValue(true)
+
+      const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({ ok: true, value: { streak: { isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } } })
+      expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(USER.id, { before: SUBMITTED_AT, studyDate: TODAY }, { fromPrimary: true })
+    })
   })
 
   describe("異常系", () => {
+    it("文法の活動が見つからなければ NOT_FOUND（404）", async () => {
+      const repo = setup()
+
+      const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
+    })
+
     it("保存されなかった単語帳の答えは XP 0 で、その日の最初でもない。連続日数は記録から返す", async () => {
       const repo = setup()
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-03", TODAY])

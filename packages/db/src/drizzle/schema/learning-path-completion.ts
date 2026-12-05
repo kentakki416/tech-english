@@ -24,6 +24,11 @@ export const learningPathCompletions = pgTable(
      * 活動の時刻（アプリの now）
      */
     completedAt: timestamp("completed_at", { mode: "date", precision: 3 }).notNull(),
+    /**
+     * 文法のマスを埋めた活動（節の完了・章末テストの採点）。外部キーを張らない（両方とも users から cascade で消えるので、張っても守るものが無い）。
+     * 先に完了した節で自動で埋めたマスは NULL
+     */
+    grammarActivityId: integer("grammar_activity_id"),
     tileKey: text("tile_key").notNull(),
     tileKind: text("tile_kind", { enum: PATH_TILE_KINDS }).notNull(),
     userId: integer("user_id").notNull(),
@@ -41,6 +46,12 @@ export const learningPathCompletions = pgTable(
      * 同じマスを 2 回埋めない（同じ完了で 2 回演出待ちにしない）
      */
     uniqueIndex("learning_path_completions_user_id_tile_key_key").on(table.userId, table.tileKey),
+    /**
+     * 1 つの活動で埋めるマスは 1 つ
+     */
+    uniqueIndex("learning_path_completions_grammar_activity_id_key")
+      .on(table.grammarActivityId)
+      .where(sql`${table.grammarActivityId} IS NOT NULL`),
     check("learning_path_completions_tile_kind_check", sql`${table.tileKind} IN (${joinSqlValues(PATH_TILE_KINDS)})`),
   ],
 )
