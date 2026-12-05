@@ -130,6 +130,12 @@ describe("buildGrammarCatalog", () => {
       expect(catalog?.parts[0].chapters[0].sections[0].figures).toContainEqual({ ...ILLUSTRATION, captionJa: null })
     })
 
+    it("穴埋めの候補が答えの入力の上限（200 文字）なら通る（境界値）", () => {
+      const files = replaceInFile(readSampleFiles(), BASICS, "accepted: [\"is called\", \"gets called\"]", `accepted: ["is called", "${"a".repeat(200)}"]`)
+
+      expect(findErrorCodes(files)).toEqual([])
+    })
+
     it("解く節の確認問題が 4 問なら通る（境界値）", () => {
       const files = rewriteYaml<SectionFrontmatterInput>(readSampleFiles(), PRACTICE, (section) => ({ ...section, exercises: section.exercises.slice(1) }))
 
@@ -159,6 +165,8 @@ describe("buildGrammarCatalog", () => {
         "tokens: [\"This\", \"setting\", \"is\", \"ignored\", \"in\", \"production.\"]",
         "reorder_tokens_solved",
       ],
+      ["穴埋めの候補が答えの入力の上限（200 文字）を超える", BASICS, "accepted: [\"is called\", \"gets called\"]", `accepted: ["is called", "${"a".repeat(201)}"]`, "schema_invalid"],
+      ["並べ替えの語が答えの入力の上限（100 文字）を超える", BASICS, "\"production.\", \"setting\"]", `"${"a".repeat(101)}", "setting"]`, "schema_invalid"],
       ["穴埋めの空所が 2 つ", BASICS, "handler ____ (call)", "____ handler ____ (call)", "fill_blank_blank_count"],
       ["穴埋めの accepted がならすと重複する", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"Is  called\"]", "accepted_duplicated"],
       ["穴埋めの accepted が末尾のピリオドだけ違う（採点で同じ答え）", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"is called.\"]", "accepted_duplicated"],

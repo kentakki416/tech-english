@@ -43,7 +43,7 @@ export type GradableGrammarExercise =
 
 export type GrammarGradeResult =
   | { isCorrect: boolean; kind: "graded" }
-  | { kind: "invalid"; reason: "choice_out_of_range" | "not_permutation" | "type_mismatch" }
+  | { kind: "invalid"; reason: "choice_out_of_range" | "empty_text" | "not_permutation" | "type_mismatch" }
 
 export type GrammarAnswerRecord = {
   exerciseKey: string

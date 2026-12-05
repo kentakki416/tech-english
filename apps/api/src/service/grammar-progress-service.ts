@@ -78,7 +78,7 @@ const isSameAnswerActivity = (activity: GrammarActivity, sectionKey: string, exe
   activity.kind === "answer" && activity.sectionKey === sectionKey && activity.exerciseKey === exerciseKey
 
 /**
- * 同じ client_activity_id の再送は、記録した正誤と今の中身の設問を返す（正誤と正しい答え・解説は 1 回目と同じ。completion はその時点の状態）。
+ * 同じ client_activity_id の再送は採点しなおさず、記録した正誤と今の中身の設問を返す（正誤と正しい答え・解説は 1 回目と同じ。completion はその時点の状態）。
  * users の行のロックで同じユーザーの答え・完了を直列にする
  */
 export const answerGrammarExercise = async (
@@ -92,8 +92,6 @@ export const answerGrammarExercise = async (
   if (!section) return err(notFoundError("Grammar section not found"))
   const exercise = section.exercises.find((candidate) => candidate.key === input.exerciseKey)
   if (!exercise) return err(notFoundError("Grammar exercise not found"))
-  const graded = gradeGrammarAnswer(exercise, input.answer)
-  if (graded.kind === "invalid") return err(badRequestError("Answer does not match the exercise"))
 
   const user = await repo.userRepository.findById(userId)
   if (!user) return err(unauthorizedError("User not found"))
@@ -101,40 +99,41 @@ export const answerGrammarExercise = async (
   const exerciseKeys = section.exercises.map((candidate) => candidate.key)
 
   return repo.transactionRunner.run(async (tx): Promise<Result<GrammarAnswerView>> => {
+    const buildAnswerView = async (isCorrect: boolean): Promise<GrammarAnswerView> => {
+      const answers = await repo.grammarProgressRepository.findSectionAnswers(userId, sectionKey, { tx })
+      return { completion: resolveGrammarSectionCompletion({ answers, exerciseKeys }), exercise, isCorrect }
+    }
+
     const isLocked = await repo.grammarProgressRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
     const existing = await repo.grammarProgressRepository.findActivityByClientId(userId, input.clientActivityId, tx)
-    if (existing && !isSameAnswerActivity(existing, sectionKey, input.exerciseKey)) {
-      return err(conflictError("Client activity id is already used"))
-    }
-    if (!existing) {
-      await repo.grammarProgressRepository.insertActivity(
-        {
-          activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
-          answer: input.answer,
-          clientActivityId: input.clientActivityId,
-          correctCount: null,
-          exerciseCount: null,
-          exerciseKey: input.exerciseKey,
-          isCorrect: graded.isCorrect,
-          kind: "answer",
-          sectionKey,
-          studyDate: today,
-          userId,
-          createdAt: deps.now,
-        },
-        tx,
-      )
-      await repo.grammarProgressRepository.insertProgressIfAbsent({ exerciseCount: exerciseKeys.length, sectionKey, userId }, tx)
+    if (existing) {
+      if (!isSameAnswerActivity(existing, sectionKey, input.exerciseKey)) return err(conflictError("Client activity id is already used"))
+      return ok(await buildAnswerView(existing.isCorrect === true))
     }
 
-    const answers = await repo.grammarProgressRepository.findSectionAnswers(userId, sectionKey, { tx })
-    return ok({
-      completion: resolveGrammarSectionCompletion({ answers, exerciseKeys }),
-      exercise,
-      isCorrect: existing?.isCorrect ?? graded.isCorrect,
-    })
+    const graded = gradeGrammarAnswer(exercise, input.answer)
+    if (graded.kind === "invalid") return err(badRequestError("Answer does not match the exercise"))
+    await repo.grammarProgressRepository.insertActivity(
+      {
+        activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
+        answer: input.answer,
+        clientActivityId: input.clientActivityId,
+        correctCount: null,
+        exerciseCount: null,
+        exerciseKey: input.exerciseKey,
+        isCorrect: graded.isCorrect,
+        kind: "answer",
+        sectionKey,
+        studyDate: today,
+        userId,
+        createdAt: deps.now,
+      },
+      tx,
+    )
+    await repo.grammarProgressRepository.insertProgressIfAbsent({ exerciseCount: exerciseKeys.length, sectionKey, userId }, tx)
+    return ok(await buildAnswerView(graded.isCorrect))
   })
 }
 

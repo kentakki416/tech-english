@@ -1,6 +1,12 @@
 import { z } from "zod"
 
-import { GRAMMAR_KEY_MAX_LENGTH, GRAMMAR_SECTION_KEY_PATTERN } from "@repo/domain"
+import {
+  GRAMMAR_ANSWER_TEXT_MAX_LENGTH,
+  GRAMMAR_ANSWER_TOKEN_MAX_COUNT,
+  GRAMMAR_ANSWER_TOKEN_MAX_LENGTH,
+  GRAMMAR_KEY_MAX_LENGTH,
+  GRAMMAR_SECTION_KEY_PATTERN,
+} from "@repo/domain"
 
 import { learningActivityRewardsSchema } from "./learning-activity"
 
@@ -12,12 +18,18 @@ const grammarSectionKeySchema = z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRA
 
 /**
  * 1 問の答え。4 択の choice_index は教材の元の番号（表示の並べ替えは web が行う）。
- * 穴埋めの 200 文字・並べ替えの 50 語は、教材の決まり（穴埋めは数語、並べ替えは 1 文）より十分大きい入力の上限
+ * 穴埋めの NUL 文字は jsonb に入らない（INSERT が落ちる）ので、受け付けない
  */
 export const grammarAnswerSchema = z.discriminatedUnion("type", [
   z.object({ choice_index: z.number().int(), type: z.literal("choice") }),
-  z.object({ text: z.string().max(200), type: z.literal("fill_blank") }),
-  z.object({ tokens: z.array(z.string().max(100)).min(1).max(50), type: z.literal("reorder") }),
+  z.object({
+    text: z.string().max(GRAMMAR_ANSWER_TEXT_MAX_LENGTH).refine((text) => !text.includes("\u0000"), "text must not contain NUL"),
+    type: z.literal("fill_blank"),
+  }),
+  z.object({
+    tokens: z.array(z.string().max(GRAMMAR_ANSWER_TOKEN_MAX_LENGTH)).min(1).max(GRAMMAR_ANSWER_TOKEN_MAX_COUNT),
+    type: z.literal("reorder"),
+  }),
 ])
 
 /**
@@ -45,7 +57,7 @@ export const grammarSectionCompletionStateSchema = z.object({
 
 /**
  * 自分の文法の進みのレスポンススキーマ。sections は始めた節（行のある節）のうち今の中身に見えるものを section_key の昇順に、
- * tests は章末テストを採点した章（M3-10 から入る）
+ * tests は章末テストを採点した章
  */
 export const getGrammarProgressResponseSchema = z.object({
   sections: z.array(

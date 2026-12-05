@@ -180,6 +180,11 @@ describe("gradeGrammarAnswer", () => {
       expect(gradeGrammarAnswer(fillBlank, { tokens: ["is", "called"], type: "reorder" })).toEqual({ kind: "invalid", reason: "type_mismatch" })
     })
 
+    it("穴埋めがならすと空（空白だけ・ピリオドだけ）なら invalid", () => {
+      expect(gradeGrammarAnswer(fillBlank, { text: " \u3000 ", type: "fill_blank" })).toEqual({ kind: "invalid", reason: "empty_text" })
+      expect(gradeGrammarAnswer(fillBlank, { text: ".", type: "fill_blank" })).toEqual({ kind: "invalid", reason: "empty_text" })
+    })
+
     it("4 択の番号が範囲外・整数でなければ invalid（境界値）", () => {
       expect(gradeGrammarAnswer(choice, { choiceIndex: 4, type: "choice" })).toEqual({ kind: "invalid", reason: "choice_out_of_range" })
       expect(gradeGrammarAnswer(choice, { choiceIndex: -1, type: "choice" })).toEqual({ kind: "invalid", reason: "choice_out_of_range" })

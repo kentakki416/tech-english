@@ -69,6 +69,16 @@ describe("answerGrammarExercise", () => {
       expect(result.ok && result.value.isCorrect).toBe(false)
     })
 
+    it("同じ client_activity_id の再送は、今の中身では採点できない答え（教材を直した後など）でも 400 にせず、記録した正誤を返す", async () => {
+      const repo = createGrammarProgressRepo()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildGrammarActivity({ isCorrect: true }))
+
+      const result = await answerGrammarExercise(USER.id, "alpha.one", { ...CHOICE_INPUT, answer: { choiceIndex: 4, type: "choice" } }, repo, DEPS)
+
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(result.ok && result.value.isCorrect).toBe(true)
+    })
+
     it("active_seconds は上限の 1,800 秒に切り詰める（境界値）", async () => {
       const repo = createGrammarProgressRepo()
 
@@ -106,7 +116,8 @@ describe("answerGrammarExercise", () => {
       const result = await answerGrammarExercise(USER.id, "alpha.one", { ...CHOICE_INPUT, answer }, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 400, type: "BAD_REQUEST" }, ok: false })
-      expect(repo.transactionRunner.run).not.toHaveBeenCalled()
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(repo.grammarProgressRepository.insertProgressIfAbsent).not.toHaveBeenCalled()
     })
 
     it("ユーザーが無ければ UNAUTHORIZED（401）", async () => {

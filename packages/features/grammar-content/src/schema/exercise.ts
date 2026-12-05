@@ -1,6 +1,13 @@
 import { z } from "zod"
 
-import { GRAMMAR_EXAMPLE_SOURCES, type GrammarExerciseType, normalizeGrammarAnswerText } from "@repo/domain"
+import {
+  GRAMMAR_ANSWER_TEXT_MAX_LENGTH,
+  GRAMMAR_ANSWER_TOKEN_MAX_COUNT,
+  GRAMMAR_ANSWER_TOKEN_MAX_LENGTH,
+  GRAMMAR_EXAMPLE_SOURCES,
+  type GrammarExerciseType,
+  normalizeGrammarAnswerText,
+} from "@repo/domain"
 
 import type { ContentIssueCode } from "../builder/content-issue"
 
@@ -45,13 +52,13 @@ const choiceExerciseSchema = z.object({
 const reorderExerciseSchema = z.object({
   ...exerciseBaseShape,
   answers: z.array(z.array(z.string().min(1))).min(1),
-  tokens: z.array(z.string().min(1)).min(3),
+  tokens: z.array(z.string().min(1).max(GRAMMAR_ANSWER_TOKEN_MAX_LENGTH)).min(3).max(GRAMMAR_ANSWER_TOKEN_MAX_COUNT),
   type: z.literal("reorder" satisfies GrammarExerciseType),
 }).strict()
 
 const fillBlankExerciseSchema = z.object({
   ...exerciseBaseShape,
-  accepted: z.array(requiredText).min(1),
+  accepted: z.array(requiredText.max(GRAMMAR_ANSWER_TEXT_MAX_LENGTH)).min(1),
   sentence: requiredText,
   type: z.literal("fill_blank" satisfies GrammarExerciseType),
 }).strict()

@@ -1,5 +1,14 @@
 export const GRAMMAR_ACTIVITY_KINDS = ["answer", "complete", "test"] as const
 
+/**
+ * 答えの入力の上限。教材の決まり（穴埋めは数語、並べ替えは 1 文）より十分大きくし、教材の穴埋めの候補と並べ替えの語もこの中に収める（超えると学習者が正解を送れない）
+ */
+export const GRAMMAR_ANSWER_TEXT_MAX_LENGTH = 200
+
+export const GRAMMAR_ANSWER_TOKEN_MAX_COUNT = 50
+
+export const GRAMMAR_ANSWER_TOKEN_MAX_LENGTH = 100
+
 export const GRAMMAR_CHAPTER_KEY_PATTERN = /^[a-z0-9-]+$/
 
 export const GRAMMAR_CONTENT_STATUSES = ["draft", "published"] as const

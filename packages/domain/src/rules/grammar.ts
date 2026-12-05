@@ -49,7 +49,7 @@ const joinTokens = (tokens: readonly string[]): string => tokens.join(" ")
 
 /**
  * 並べ替えは語をつないだ文字列で比べる（同じ語が 2 つあっても順の比較で済む）。
- * 答えの語が設問の語の並べ替えでないときは採点しない（web の誤りを不正解として記録しない）
+ * 答えの語が設問の語の並べ替えでないとき・穴埋めがならすと空のときは採点しない（web の誤りや押し間違いを不正解として記録しない）
  */
 export const gradeGrammarAnswer = (exercise: GradableGrammarExercise, answer: GrammarAnswer): GrammarGradeResult => {
   if (exercise.type === "choice" && answer.type === "choice") {
@@ -65,6 +65,7 @@ export const gradeGrammarAnswer = (exercise: GradableGrammarExercise, answer: Gr
   }
   if (exercise.type === "fill_blank" && answer.type === "fill_blank") {
     const answered = normalizeGrammarAnswerText(answer.text)
+    if (answered === "") return { kind: "invalid", reason: "empty_text" }
     return {
       isCorrect: exercise.accepted.some((candidate) => normalizeGrammarAnswerText(candidate) === answered),
       kind: "graded",
@@ -74,7 +75,8 @@ export const gradeGrammarAnswer = (exercise: GradableGrammarExercise, answer: Gr
 }
 
 /**
- * 並べ替え・穴埋めは候補の最初を正しい答えとして見せる（教材の書き方の手引きで、最初に一番自然な形を書く決まり）
+ * 並べ替え・穴埋めは候補の最初を正しい答えとして見せる（教材の書き方の手引きで、最初に一番自然な形を書く決まり）。
+ * 候補が 1 つ以上あることを前提にする（教材の検査が求める）
  */
 export const findGrammarCorrectAnswer = (exercise: GradableGrammarExercise): GrammarAnswer => {
   switch (exercise.type) {

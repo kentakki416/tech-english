@@ -96,6 +96,8 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
       ["active_seconds が負", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ active_seconds: -1 })],
       ["答えの形式が設問と違う", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: "is called", type: "fill_blank" } })],
       ["4 択の番号が範囲外", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { choice_index: 4, type: "choice" } })],
+      ["穴埋めが空白だけ", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: " \u3000 ", type: "fill_blank" }, exercise_key: "alpha-fill" })],
+      ["穴埋めに NUL 文字がある", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: "is\u0000called", type: "fill_blank" }, exercise_key: "alpha-fill" })],
     ])("%s なら 400 で、何も記録しない", async (_label, path, body) => {
       const { token, user } = await createTestUser()
 
