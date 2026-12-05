@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/Button"
 import { Lumi } from "@/components/ui/Lumi"
 import { LUMI_GROUND_RATIO } from "@/components/ui/lumi-poses"
+import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 const CAGE_HEIGHT = 52
 
@@ -67,7 +68,7 @@ export function FireflyCagePreview() {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
     setState("closed")
     requestAnimationFrame(() => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (readPrefersReducedMotion()) {
         setState("open")
         return
       }
