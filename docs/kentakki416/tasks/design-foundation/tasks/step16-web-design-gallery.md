@@ -40,7 +40,7 @@ web のサイドメニューに「デザイン」を足し、`/design` の 1 ペ
 
 | ファイル | 内容 |
 | --- | --- |
-| `apps/web/src/env.ts` | `SHOW_DESIGN_MENU`（`"true"` / `"false"`、既定 `"false"`） |
+| `apps/web/src/env.ts` | `SHOW_DESIGN_MENU`（`"true"` / `"false"` / 空、既定 `"false"`） |
 | `apps/web/src/components/features/navigation/nav-items.ts` | `NavItemKey` に `design`、`DESIGN_GALLERY_NAV_ITEM` |
 | `apps/web/src/components/features/navigation/NavIcon.tsx` | `design` のアイコン（きらめき） |
 | `apps/web/src/components/features/navigation/NavLinks.tsx` | `isDesignGalleryShown` を受け、真なら末尾に足す |
@@ -88,12 +88,12 @@ flowchart TD
 | 環境 | `SHOW_DESIGN_MENU` | ナビ | `/design` |
 | --- | --- | --- | --- |
 | `pnpm dev`（development） | 何でも | 出す | 出す |
-| 本番のビルド（`next build` / `next start`、production） | 無い・`false` | 出さない | 404 |
+| 本番のビルド（`next build` / `next start`、production） | 無い・空・`false` | 出さない | 404 |
 | 本番のビルド | `true` | 出す | 出す |
 | テスト（test） | 無い | 出さない | 404 |
 
 - env の名前は `NEXT_PUBLIC_` を付けない。サーバー（`AppShell` と `page.tsx`）だけが読み、クライアントの JavaScript に値を埋め込まないため
-- 値は `"true"` / `"false"` のどちらかで、それ以外は起動の検証で落とす（打ち間違いで出ない・出るを防ぐ）
+- 値は `"true"` / `"false"` / 空のどれかで、それ以外は起動の検証で落とす（打ち間違いで出ない・出るを防ぐ）。空は設定の書き出しで値を空にしたときに来るので、無いのと同じに扱う（起動を止めない）
 - ログインしていないときは、ほかの `(with-nav)` のページと同じく `/sign-in` へ移す（proxy）
 
 ## 動作確認
