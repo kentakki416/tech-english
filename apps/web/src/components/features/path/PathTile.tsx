@@ -1,0 +1,76 @@
+import Link from "next/link"
+
+import { PathTileIcon } from "@/components/features/path/PathTileIcon"
+import type { LearningPathTile, PathTileIconName } from "@/features/path/path-labels"
+import { buildTileLeft, resolveCageSide, resolveLumiStand } from "@/features/path/path-layout"
+import { defineClassNames } from "@/libs/class-names"
+
+const TILE_SIZE_CLASS = defineClassNames("mt-[-33px] ml-[-39px] h-[66px] w-[78px]")
+
+const REWARD_TILE_SIZE_CLASS = defineClassNames("-mt-10 -ml-12 h-20 w-24")
+
+const REWARD_DONE_BADGE_CLASS = defineClassNames("absolute -top-1.5 -right-1.5 grid size-[18px] place-items-center rounded-full bg-primary text-[11px] font-black text-on-primary ring-2 ring-on-primary")
+
+const TILE_BASE_CLASS = defineClassNames("absolute grid place-items-center rounded-tile transition-[translate,box-shadow] duration-[80ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus active:translate-y-[5px] active:shadow-tile-pressed motion-reduce:transition-none")
+
+/**
+ * 取り残し（後から差し込まれたマス）は未到達と同じ見た目で、押せば開く
+ */
+const TILE_STATE_CLASS: Record<LearningPathTile["state"], string> = defineClassNames({
+  completed: "bg-linear-to-b from-primary-bright from-0% to-primary to-55% text-on-primary shadow-tile-done [--wall:var(--color-primary-deep)]",
+  current: "bg-tile-current-top text-primary shadow-tile [--wall:var(--color-tile-current-wall)] before:absolute before:inset-[-9px] before:rounded-[30px] before:shadow-[0_0_0_3px_var(--color-primary)] motion-safe:before:animate-ring-pulse",
+  locked: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)]",
+  stranded: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)]",
+  upcoming: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)]",
+})
+
+type PathTileProps = {
+  ariaLabel: string
+  /**
+   * null なら押しても開かないマス（未到達・鍵）。何も起きないボタンにせず、押すと理由を出す
+   */
+  href: string | null
+  icon: PathTileIconName
+  isReward: boolean
+  offset: number
+  state: LearningPathTile["state"]
+  tileKey: string
+  top: number
+  onUnavailablePress: () => void
+}
+
+export function PathTile({ ariaLabel, href, icon, isReward, offset, state, tileKey, top, onUnavailablePress }: PathTileProps) {
+  const className = `${TILE_BASE_CLASS} ${isReward ? REWARD_TILE_SIZE_CLASS : TILE_SIZE_CLASS} ${TILE_STATE_CLASS[state]}`
+  const style = { left: buildTileLeft(offset), top }
+  const stand = resolveLumiStand({ isReward, offset })
+  /**
+   * ルミの足のずれと籠の側は、ジャンプの演出が跳ぶ距離を測れるように data 属性にも書く
+   */
+  const dataProps = {
+    "data-cage-side": isReward ? resolveCageSide(offset) : undefined,
+    "data-lumi-stand-x": stand.x,
+    "data-lumi-stand-y": stand.y,
+    "data-tile-key": tileKey,
+    "data-tile-state": state,
+  }
+  const content = (
+    <>
+      <PathTileIcon className={state === "current" ? "-translate-y-1" : ""} name={icon} />
+      {isReward && state === "completed" && <span aria-hidden className={REWARD_DONE_BADGE_CLASS}>✓</span>}
+    </>
+  )
+
+  if (href === null) {
+    return (
+      <button aria-label={ariaLabel} className={`${className} cursor-pointer`} style={style} type="button" onClick={onUnavailablePress} {...dataProps}>
+        {content}
+      </button>
+    )
+  }
+
+  return (
+    <Link aria-label={ariaLabel} className={className} href={href} style={style} {...dataProps}>
+      {content}
+    </Link>
+  )
+}

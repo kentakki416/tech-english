@@ -2,12 +2,10 @@ import { render, screen, within } from "@testing-library/react"
 import type { ComponentProps } from "react"
 
 import { TodayPanel } from "@/components/features/home/TodayPanel"
-import { resolveHomePrimaryAction } from "@/features/home/home-state"
 
 const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {}) => render(
   <TodayPanel
     hasStudiedToday={false}
-    primaryAction={resolveHomePrimaryAction({ resumable: null, state: "studying" })}
     streakDays={3}
     vocabularyDueCount={0}
     weeklyGoal={null}
@@ -16,29 +14,35 @@ const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {})
 )
 
 /**
- * 行の名前（dt）から、その行の値（dd）を引く
+ * 行の名前（dt）から、その行の値（dd）を引く。週の目標と単語の復習は 1024px 以上の一覧と 1024px 未満の開閉の 2 か所にあるので、先の 1 つを見る
  */
 const findRowValue = (term: string): HTMLElement => {
-  const value = screen.getByText(term, { selector: "dt" }).nextElementSibling
+  const [value] = screen.getAllByText(term, { selector: "dt" }).map(element => element.nextElementSibling)
   if (!(value instanceof HTMLElement)) throw new Error(`${term} の値がありません`)
   return value
 }
 
 describe("TodayPanel", () => {
   describe("正常系", () => {
-    it("状態の見出しを名前にした区画に、行き先が 1 つの主要ボタンを出す", () => {
-      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: null, state: "studying" }) })
+    it("今日の記録の区画にし、主要ボタン（ボードのカードにある）を持たない", () => {
+      renderPanel()
 
-      expect(screen.getByRole("heading", { level: 2, name: "今日の 1 問を解きましょう" })).toBeTruthy()
-      expect(within(screen.getByRole("region", { name: "今日の 1 問を解きましょう" })).getByRole("link", { name: "続きから" })).toBeTruthy()
-      expect(screen.getByRole("link", { name: "続きから" }).getAttribute("href")).toBe("/passages/random")
-      expect(screen.getByText("おすすめの 1 問を開きます")).toBeTruthy()
+      expect(screen.getByRole("region", { name: "今日の記録" })).toBeTruthy()
+      expect(screen.queryByRole("link", { name: "続きから" })).toBeNull()
     })
 
     it("連続学習日数を、今日学習したかと合わせて読み上げる", () => {
       renderPanel({ hasStudiedToday: true, streakDays: 12 })
 
       expect(within(findRowValue("連続学習日数")).getByText("連続学習 12 日。今日は学習済み")).toBeTruthy()
+    })
+
+    it("連続学習日数の次の行に、読解の一覧へ記事を選びに行く文字のリンクを出す", () => {
+      renderPanel()
+
+      const terms = screen.getAllByText(/./, { selector: "dt" }).map(term => term.textContent)
+      expect(terms.slice(0, 2)).toEqual(["連続学習日数", "読解"])
+      expect(within(findRowValue("読解")).getByRole("link", { name: "記事を選ぶ" }).getAttribute("href")).toBe("/passages")
     })
 
     it("週の目標があれば、進みのバーと数を出す", () => {
@@ -72,13 +76,19 @@ describe("TodayPanel", () => {
       expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
     })
 
-    it("挑戦中の問題があれば、主要ボタンでその挑戦に戻り、題は主要ボタンの下の文の 1 か所にだけ出す", () => {
-      renderPanel({ primaryAction: resolveHomePrimaryAction({ resumable: { attemptId: 42, remainingMs: 30 * 60 * 1000, title: "Responding to events" }, state: "studying" }) })
+    it("1024px 未満で畳む週の目標と単語の復習を、開閉の中にも同じ行で出す", () => {
+      renderPanel({ vocabularyDueCount: 3 })
 
-      expect(screen.getByRole("link", { name: "挑戦を続ける" }).getAttribute("href")).toBe("/attempts/42")
-      expect(screen.getByText("「Responding to events」の続きに戻ります。あと 1 時間以内に期限切れになります。")).toBeTruthy()
-      expect(screen.getAllByText(/Responding to events/)).toHaveLength(1)
-      expect(screen.getAllByRole("link").filter(link => link.getAttribute("href") === "/attempts/42")).toHaveLength(1)
+      const details = screen.getByText("週の目標と単語の復習").closest("details")
+      if (!details) throw new Error("開閉がありません")
+      expect(within(details).getByText("週の目標", { selector: "dt" })).toBeTruthy()
+      expect(within(details).getByRole("link", { name: "復習する" })).toBeTruthy()
+    })
+
+    it("挑戦中の読解の知らせを渡すと、見出しの次に出す", () => {
+      renderPanel({ resumeNotice: <section aria-label="挑戦中の読解">知らせ</section> })
+
+      expect(screen.getByRole("region", { name: "挑戦中の読解" })).toBeTruthy()
     })
   })
 

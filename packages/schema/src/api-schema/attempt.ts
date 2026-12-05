@@ -261,7 +261,7 @@ export type StartAttemptResponse = z.infer<typeof startAttemptResponseSchema>
 // ========================================================
 
 /**
- * 問題は状態を問わない（非公開に戻された問題の挑戦中も再開できるため）
+ * 問題は状態を問わない（非公開に戻された問題の挑戦中も再開できるため）。question_count は問題の設問の数
  */
 export const inProgressAttemptListItemSchema = z.object({
   id: z.number().int(),
@@ -270,6 +270,7 @@ export const inProgressAttemptListItemSchema = z.object({
     id: z.number().int(),
     title: z.string(),
   }),
+  question_count: z.number().int(),
   started_at: z.string(),
 })
 

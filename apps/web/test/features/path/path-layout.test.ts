@@ -1,0 +1,155 @@
+import {
+  buildConnectorPath,
+  buildTileLeft,
+  buildTileX,
+  calculateScrollTarget,
+  calculateSwing,
+  calculateTilePoints,
+  calculateTrackHeight,
+  isNextCardOnLeft,
+  resolveCagePoint,
+  resolveCageSide,
+  resolveLumiStand,
+  resolveTileOffset,
+} from "@/features/path/path-layout"
+
+describe("calculateSwing", () => {
+  describe("正常系", () => {
+    it("幅 360px 以上は振れ幅を縮めない", () => {
+      expect(calculateSwing(360)).toBe(1)
+      expect(calculateSwing(480)).toBe(1)
+    })
+
+    it("幅 328px（375px の画面の左右 16px を除いた幅）は約 0.88 倍に縮める", () => {
+      expect(calculateSwing(328)).toBeCloseTo(0.877, 3)
+    })
+  })
+
+  describe("異常系", () => {
+    it("100px 以下でも負にしない", () => {
+      expect(calculateSwing(80)).toBe(0)
+    })
+  })
+})
+
+describe("resolveTileOffset", () => {
+  describe("正常系", () => {
+    it("6 つのずれを繰り返す", () => {
+      expect([0, 1, 2, 3, 4, 5, 6].map(index => resolveTileOffset(index, 0))).toEqual([-30, 40, 68, 10, -70, -104, -30])
+    })
+
+    it("奇数番目のユニットは左右を反転する", () => {
+      expect(resolveTileOffset(0, 1)).toBe(30)
+      expect(resolveTileOffset(5, 1)).toBe(104)
+    })
+  })
+})
+
+describe("calculateTilePoints", () => {
+  describe("正常系", () => {
+    it("CSS の式と同じく中央からのずれに振れ幅を掛け、縦は 125px 間隔", () => {
+      expect(calculateTilePoints({ boardWidth: 480, tileCount: 3, unitIndex: 0 })).toEqual([
+        { x: 210, y: 100 },
+        { x: 280, y: 225 },
+        { x: 308, y: 350 },
+      ])
+    })
+
+    it("狭いボードでは振れ幅を縮める（buildTileLeft の CSS の式と同じ値）", () => {
+      expect(calculateTilePoints({ boardWidth: 328, tileCount: 1, unitIndex: 0 })).toEqual([{ x: 138, y: 100 }])
+    })
+  })
+})
+
+describe("buildTileLeft / buildTileX", () => {
+  describe("正常系", () => {
+    it("コンテナの幅で振れ幅を縮める calc を返す", () => {
+      expect(buildTileLeft(-30)).toBe("calc(50% + -30 * min(1px, (100cqw - 100px) / 260))")
+    })
+
+    it("疑似要素の中でも同じ値になるよう、50% の代わりに 50cqw を使う", () => {
+      expect(buildTileX(40)).toBe("calc(50cqw + 40 * min(1px, (100cqw - 100px) / 260))")
+    })
+  })
+})
+
+describe("calculateTrackHeight", () => {
+  describe("正常系", () => {
+    it("上 100px・間 125px・下 72px", () => {
+      expect(calculateTrackHeight(5)).toBe(672)
+    })
+  })
+
+  describe("異常系", () => {
+    it("マスが 0 でも負にしない", () => {
+      expect(calculateTrackHeight(0)).toBe(172)
+    })
+  })
+})
+
+describe("buildConnectorPath", () => {
+  describe("正常系", () => {
+    it("右へ進むときは弧を右に膨らませ、マスの下端から次のマスの上端へつなぐ", () => {
+      expect(buildConnectorPath({ x: 210, y: 100 }, { x: 280, y: 225 })).toBe("M210 134 Q271 162.5 280 189")
+    })
+
+    it("左へ進むときは左に膨らませる", () => {
+      expect(buildConnectorPath({ x: 308, y: 350 }, { x: 250, y: 475 })).toBe("M308 384 Q253 412.5 250 439")
+    })
+  })
+})
+
+describe("resolveLumiStand・resolveCagePoint", () => {
+  describe("正常系", () => {
+    it("ふつうのマスは中心から 20px 上", () => {
+      expect(resolveLumiStand({ isReward: false, offset: -70 })).toEqual({ x: 0, y: -20 })
+    })
+
+    it("左の報酬のマスは籠が左奥、ルミが右手前", () => {
+      expect(resolveCagePoint(-70)).toEqual({ x: -22, y: -12 })
+      expect(resolveLumiStand({ isReward: true, offset: -70 })).toEqual({ x: 24, y: 6 })
+    })
+
+    it("右の報酬のマスは籠が右奥、ルミが左手前", () => {
+      expect(resolveCagePoint(70)).toEqual({ x: 22, y: -12 })
+      expect(resolveLumiStand({ isReward: true, offset: 70 })).toEqual({ x: -24, y: 6 })
+    })
+  })
+
+  describe("境界値", () => {
+    it("籠の側の境目はカードと同じ（ずれ 20px までは籠が左、カードは右）", () => {
+      expect(resolveCageSide(20)).toBe("left")
+      expect(isNextCardOnLeft(20)).toBe(false)
+      expect(resolveCageSide(21)).toBe("right")
+      expect(isNextCardOnLeft(21)).toBe(true)
+    })
+  })
+})
+
+describe("isNextCardOnLeft", () => {
+  describe("正常系", () => {
+    it("中央より 20px を超えて右のマスはカードを左に出す", () => {
+      expect(isNextCardOnLeft(40)).toBe(true)
+      expect(isNextCardOnLeft(20)).toBe(false)
+      expect(isNextCardOnLeft(-104)).toBe(false)
+    })
+  })
+})
+
+describe("calculateScrollTarget", () => {
+  describe("正常系", () => {
+    it("マスが画面の上から 40% に来るスクロールの位置を返す", () => {
+      expect(calculateScrollTarget({ bottomInset: 0, cardBottom: 1000, elementTop: 900, scrollY: 0, viewportHeight: 800 })).toBe(580)
+    })
+
+    it("40% に送ってもカードの下端が画面に入らないときは、カードが入るまで送る", () => {
+      expect(calculateScrollTarget({ bottomInset: 72, cardBottom: 1300, elementTop: 900, scrollY: 0, viewportHeight: 667 })).toBe(705)
+    })
+  })
+
+  describe("異常系", () => {
+    it("マスもカードも見えていれば動かさない", () => {
+      expect(calculateScrollTarget({ bottomInset: 0, cardBottom: 420, elementTop: 200, scrollY: 0, viewportHeight: 800 })).toBeNull()
+    })
+  })
+})

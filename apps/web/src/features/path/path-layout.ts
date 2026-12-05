@@ -1,0 +1,151 @@
+export type TilePoint = {
+  x: number
+  y: number
+}
+
+export type CageSide = "left" | "right"
+
+/**
+ * 中央からの横のずれ（px）。Duolingo の正弦の並べ方と違う、不規則な「ホタルの飛び方」にする
+ */
+export const TILE_OFFSETS = [-30, 40, 68, 10, -70, -104] as const
+
+export const TILE_SPACING = 125
+
+/**
+ * ルミの頭が見出しの帯に重ならないように、最初のマスを帯から離す
+ */
+export const TRACK_PADDING_TOP = 100
+
+export const TRACK_PADDING_BOTTOM = 72
+
+/**
+ * ルミの足をマスの上面の奥に置き、現在地のマスのアイコンを体で隠さない
+ */
+export const LUMI_LIFT = 20
+
+/**
+ * 現在地が最後のマスで、次の 1 マスのカードをマスの下に出すときに、トラックの下に足す空き（カードの高さの分）。
+ * 足さないと、現在地へ送ってもカードが下のタブの裏に残る
+ */
+export const NEXT_CARD_BELOW_SPACE = 176
+
+/**
+ * カードの下の段（挑戦中の読解の知らせ）が入ったときに、NEXT_CARD_BELOW_SPACE に足す分
+ */
+export const NEXT_CARD_FOOTER_SPACE = 110
+
+const SWING_MIN_WIDTH = 100
+
+const SWING_RANGE = 260
+
+const NEXT_CARD_LEFT_THRESHOLD = 20
+
+const SCROLL_ANCHOR_RATIO = 0.4
+
+const REWARD_LUMI_STAND = { x: 24, y: 6 }
+
+const REWARD_CAGE_POINT = { x: 22, y: -12 }
+
+/**
+ * 振れ幅を画面幅に合わせて縮める倍率。buildTileLeft の CSS の式と同じ値にする
+ */
+export const calculateSwing = (boardWidth: number): number =>
+  Math.max(0, Math.min(1, (boardWidth - SWING_MIN_WIDTH) / SWING_RANGE))
+
+/**
+ * ユニットが変わるたびに左右を反転する
+ */
+export const resolveTileOffset = (tileIndex: number, unitIndex: number): number => {
+  const offset = TILE_OFFSETS[tileIndex % TILE_OFFSETS.length]
+  return unitIndex % 2 === 0 ? offset : -offset
+}
+
+export const calculateTileTop = (tileIndex: number): number => TRACK_PADDING_TOP + tileIndex * TILE_SPACING
+
+export const calculateTrackHeight = (tileCount: number): number =>
+  TRACK_PADDING_TOP + Math.max(0, tileCount - 1) * TILE_SPACING + TRACK_PADDING_BOTTOM
+
+/**
+ * マスの横の位置を CSS（コンテナの幅の単位）で決める。JS で幅を測ってから並べると、サーバーで描いた HTML の位置と違い、読み込みの後にずれる
+ */
+export const buildTileLeft = (offset: number): string =>
+  `calc(50% + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
+
+/**
+ * buildTileLeft の 50% を 50cqw にしたもの。疑似要素の中では % がその要素の幅になるので、カードの三角の中でも同じ値になるようにする
+ */
+export const buildTileX = (offset: number): string =>
+  `calc(50cqw + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
+
+/**
+ * SVG の道の座標は cqw で書けないので、測った幅から CSS と同じ式で出す
+ */
+export const calculateTilePoints = ({
+  boardWidth,
+  tileCount,
+  unitIndex,
+}: {
+  boardWidth: number
+  tileCount: number
+  unitIndex: number
+}): TilePoint[] =>
+  Array.from({ length: tileCount }, (_, tileIndex) => ({
+    x: Math.round(boardWidth / 2 + resolveTileOffset(tileIndex, unitIndex) * calculateSwing(boardWidth)),
+    y: calculateTileTop(tileIndex),
+  }))
+
+/**
+ * 前のマスの下端から次のマスの上端へ、進む向きに膨らむ弧でつなぐ
+ */
+export const buildConnectorPath = (from: TilePoint, to: TilePoint): string => {
+  const controlX = (from.x + to.x) / 2 + (to.x > from.x ? 26 : -26)
+  const controlY = (from.y + to.y) / 2
+  return `M${from.x} ${from.y + 34} Q${controlX} ${controlY} ${to.x} ${to.y - 36}`
+}
+
+/**
+ * 中央より右のマスはカードを左に出し、画面の端で切れないようにする
+ */
+export const isNextCardOnLeft = (offset: number): boolean => offset > NEXT_CARD_LEFT_THRESHOLD
+
+/**
+ * 籠は外側（画面の端の側）に置く。境目を次の 1 マスのカードと同じにして、カードがいつも籠と反対側に出るようにする
+ */
+export const resolveCageSide = (offset: number): CageSide => (isNextCardOnLeft(offset) ? "right" : "left")
+
+/**
+ * 報酬のマスでは、籠に重ならないよう籠の内側の手前に立たせる
+ */
+export const resolveLumiStand = ({ isReward, offset }: { isReward: boolean, offset: number }): TilePoint => {
+  if (!isReward) return { x: 0, y: -LUMI_LIFT }
+  return { x: resolveCageSide(offset) === "left" ? REWARD_LUMI_STAND.x : -REWARD_LUMI_STAND.x, y: REWARD_LUMI_STAND.y }
+}
+
+export const resolveCagePoint = (offset: number): TilePoint => ({
+  x: resolveCageSide(offset) === "left" ? -REWARD_CAGE_POINT.x : REWARD_CAGE_POINT.x,
+  y: REWARD_CAGE_POINT.y,
+})
+
+/**
+ * 現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置。両方を満たせないときはカードを優先する。
+ * もう見えていれば動かさない（null）
+ */
+export const calculateScrollTarget = ({
+  bottomInset,
+  cardBottom,
+  elementTop,
+  scrollY,
+  viewportHeight,
+}: {
+  bottomInset: number
+  cardBottom: number
+  elementTop: number
+  scrollY: number
+  viewportHeight: number
+}): number | null => {
+  const tileTarget = scrollY + elementTop - viewportHeight * SCROLL_ANCHOR_RATIO
+  const cardTarget = scrollY + cardBottom - (viewportHeight - bottomInset)
+  const target = Math.round(Math.max(tileTarget, cardTarget))
+  return target > scrollY ? target : null
+}

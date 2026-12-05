@@ -15,12 +15,13 @@ export type LoadingWaitVariant = "lights" | "lumi"
 export type LoadingWaitPlacement = "card" | "spot"
 
 /**
- * center：重ねる場所の真ん中。upper：上から 28vh（本文の場所の上の方。ページ全体に重ねるとき）
+ * center：重ねる場所の真ん中。top：重ねる場所の上端（ルミの場所の真上から出すとき）。upper：上から 28vh（本文の場所の上の方。ページ全体に重ねるとき）
  */
-export type LoadingWaitPosition = "center" | "upper"
+export type LoadingWaitPosition = "center" | "top" | "upper"
 
 const POSITION_CLASS: Record<LoadingWaitPosition, string> = defineClassNames({
   center: "items-center",
+  top: "items-start",
   upper: "items-start pt-[28vh]",
 })
 

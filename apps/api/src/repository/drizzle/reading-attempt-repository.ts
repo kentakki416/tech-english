@@ -17,6 +17,7 @@ import {
   or,
   passageGlossaryEntries,
   passages,
+  questions,
   readingAttempts,
   type SQL,
   sql,
@@ -222,6 +223,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         id: readingAttempts.id,
         passageId: readingAttempts.passageId,
         passageTitle: passages.title,
+        questionCount: sql<number>`(SELECT count(*) FROM ${questions} WHERE ${questions.passageId} = ${passages.id})`.mapWith(Number),
         startedAt: readingAttempts.startedAt,
       })
       .from(readingAttempts)

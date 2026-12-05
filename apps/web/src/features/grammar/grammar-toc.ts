@@ -11,6 +11,8 @@ export type GrammarPageLink = {
   label: string
 }
 
+export const buildGrammarChapterHref = (chapterKey: string): string => `/grammar/${chapterKey}`
+
 /**
  * 節のキーの最初の `.` を `/` にする（章のキーにも節の名前にも `.` は無い）
  */

@@ -15,6 +15,7 @@ import {
   insertAttemptUser,
   insertGeneratedPassage,
   insertPassage,
+  insertPassageContent,
   insertPassageDocument,
   insertPassageSource,
   insertPublishedPassage,
@@ -478,10 +479,11 @@ describe("ReadingAttemptRepository", () => {
 
   describe("findAliveInProgressByUser", () => {
     describe("正常系", () => {
-      it("そのユーザーの期限内の挑戦中を、問題の状態を問わず started_at → id の昇順（先に期限が切れる順）に、問題の題と一緒に返す", async () => {
+      it("そのユーザーの期限内の挑戦中を、問題の状態を問わず started_at → id の昇順（先に期限が切れる順）に、問題の題と設問の数と一緒に返す", async () => {
         const source = await insertPassageSource()
         const document = await insertPassageDocument(source.id)
         const published = await insertPublishedPassage(document.id, { title: "Published passage" })
+        const { questions: publishedQuestions } = await insertPassageContent(published.id)
         const unpublished = await insertPassage(document.id, { status: "draft", title: "Unpublished passage" })
         const incomplete = await insertPassage(document.id, { publishedAt: null, status: "published", title: "Incomplete passage" })
         const user = await insertAttemptUser()
@@ -492,9 +494,15 @@ describe("ReadingAttemptRepository", () => {
         const found = await readingAttemptRepository.findAliveInProgressByUser(user.id, ALIVE_SINCE)
 
         expect(found).toEqual([
-          { id: earlier.id, passageId: unpublished.id, passageTitle: "Unpublished passage", startedAt: at("2026-10-12T00:00:00.001Z") },
-          { id: later.id, passageId: published.id, passageTitle: "Published passage", startedAt: at("2026-10-12T10:00:00.000Z") },
-          { id: sameStart.id, passageId: incomplete.id, passageTitle: "Incomplete passage", startedAt: at("2026-10-12T10:00:00.000Z") },
+          { id: earlier.id, passageId: unpublished.id, passageTitle: "Unpublished passage", questionCount: 0, startedAt: at("2026-10-12T00:00:00.001Z") },
+          {
+            id: later.id,
+            passageId: published.id,
+            passageTitle: "Published passage",
+            questionCount: publishedQuestions.length,
+            startedAt: at("2026-10-12T10:00:00.000Z"),
+          },
+          { id: sameStart.id, passageId: incomplete.id, passageTitle: "Incomplete passage", questionCount: 0, startedAt: at("2026-10-12T10:00:00.000Z") },
         ])
       })
     })
