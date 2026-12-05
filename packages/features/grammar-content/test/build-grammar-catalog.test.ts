@@ -206,6 +206,18 @@ describe("buildGrammarCatalog", () => {
       expect(issues).toEqual([expect.objectContaining({ code: "schema_invalid", level: "error", where: `${BASICS}#error-thrown` })])
     })
 
+    it.each([
+      ["frontmatter の YAML", "kind: read\n", "kind: read\nkind: solve\n", "kind: solve", "yaml_invalid"],
+      ["本文の記法", "## 形：be 動詞 + 過去分詞", "##形：be 動詞 + 過去分詞", "##形", "unsupported_syntax"],
+    ])("%s のエラーの場所は、ファイルの行を指す", (_label, from, to, marker, code) => {
+      const files = replaceInFile(readSampleFiles(), BASICS, from, to)
+      const fileLine = (files.get(BASICS) ?? "").split("\n").findIndex((line) => line.startsWith(marker)) + 1
+
+      const { issues } = buildGrammarCatalog({ files, illustrationSizes: NO_ILLUSTRATIONS })
+
+      expect(issues).toContainEqual(expect.objectContaining({ code, where: `${BASICS}:${fileLine}行` }))
+    })
+
     it("読む節の確認問題が 2 問ならエラーになる（境界値）", () => {
       const files = rewriteYaml<SectionFrontmatterInput>(readSampleFiles(), BASICS, (section) => ({ ...section, exercises: section.exercises.slice(0, 2) }))
 

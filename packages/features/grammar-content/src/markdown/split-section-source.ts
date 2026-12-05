@@ -2,9 +2,12 @@ const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/
 
 const CODE_FENCE = "```"
 
-export const splitSectionSource = (source: string): { body: string, frontmatter: string } | null => {
+/**
+ * bodyFirstLine は本文の 1 行目のファイルの行（先頭の `---`・frontmatter の行・閉じる `---` の後）
+ */
+export const splitSectionSource = (source: string): { body: string, bodyFirstLine: number, frontmatter: string } | null => {
   const match = FRONTMATTER_PATTERN.exec(source)
-  return match ? { body: match[2], frontmatter: match[1] } : null
+  return match ? { body: match[2], bodyFirstLine: match[1].split("\n").length + 3, frontmatter: match[1] } : null
 }
 
 /**

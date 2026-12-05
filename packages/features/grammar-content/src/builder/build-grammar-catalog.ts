@@ -46,12 +46,20 @@ const SECTION_FILE_PATTERN = /^(\d{2})-([a-z0-9-]+)\.md$/
 const ILLUSTRATION_MAX_BYTES = 150 * 1024
 
 /**
- * YAML として読めなければ null。読めた値が null（空のファイル）のこともあるので、値は包んで返す
+ * YAML として読めなければ null。読めた値が null（空のファイル）のこともあるので、値は包んで返す。
+ * firstLine は YAML の 1 行目のファイルの行（節の frontmatter は先頭の `---` の次の 2 行目）
  */
-const parseYaml = (text: string, where: string, issues: ContentIssue[]): { value: unknown } | null => {
+const parseYaml = (text: string, where: string, issues: ContentIssue[], firstLine: number): { value: unknown } | null => {
   const document = parseDocument(text)
-  if (document.errors.length > 0) {
-    issues.push(createContentError("yaml_invalid", where, `YAML として読めない: ${document.errors[0].message}`))
+  const [error] = document.errors
+  if (error) {
+    const yamlLine = error.linePos?.[0].line
+    const fileLine = yamlLine === undefined ? undefined : yamlLine + firstLine - 1
+    /**
+     * yaml のエラーの文の「at line N」も YAML の中の行なので、ファイルの行に置き換える
+     */
+    const message = fileLine === undefined ? error.message : error.message.replace(`at line ${yamlLine},`, `at line ${fileLine},`)
+    issues.push(createContentError("yaml_invalid", fileLine === undefined ? where : `${where}:${fileLine}行`, `YAML として読めない: ${message}`))
     return null
   }
   return { value: document.toJS() }
@@ -203,7 +211,7 @@ const buildSection = ({
   if (countNoteBalance(source.body) !== 0) {
     issues.push(createContentError("note_unbalanced", where, ":::note と ::: の対応が取れていない"))
   }
-  const section = parseWithSchema(sectionFrontmatterSchema, parseYaml(source.frontmatter, where, issues), where, issues)
+  const section = parseWithSchema(sectionFrontmatterSchema, parseYaml(source.frontmatter, where, issues, 2), where, issues)
   if (!section) return null
 
   if (section.key !== `${chapterKey}.${file.name}`) {
@@ -218,6 +226,7 @@ const buildSection = ({
     body: source.body,
     examples: new Map(examples.map((example) => [example.id, example])),
     figures: new Map(figures.map((figure) => [figure.id, figure])),
+    firstLine: source.bodyFirstLine,
     where,
   })
   issues.push(
@@ -257,7 +266,7 @@ const buildTest = ({
     issues.push(createContentError("chapter_missing", where, "章末テストの test.yaml が無い"))
     return null
   }
-  const test = parseWithSchema(testSchema, parseYaml(text, where, issues), where, issues)
+  const test = parseWithSchema(testSchema, parseYaml(text, where, issues, 1), where, issues)
   if (!test) return null
 
   if (test.key !== buildGrammarTestKey(chapterKey)) {
@@ -296,7 +305,7 @@ const buildChapter = ({
     issues.push(createContentError("chapter_missing", chapterKey, "章のディレクトリか _chapter.yaml が無い"))
     return null
   }
-  const chapter = parseWithSchema(chapterSchema, parseYaml(text, where, issues), where, issues)
+  const chapter = parseWithSchema(chapterSchema, parseYaml(text, where, issues, 1), where, issues)
   if (!chapter) return null
   if (chapter.key !== chapterKey) issues.push(createContentError("chapter_key_mismatch", where, "key がディレクトリ名と合わない"))
 
@@ -352,7 +361,7 @@ export const buildGrammarCatalog = ({
     issues.push(createContentError("chapter_missing", "_book.yaml", "_book.yaml が無い"))
     return { catalog: null, issues }
   }
-  const book = parseWithSchema(bookSchema, parseYaml(bookText, "_book.yaml", issues), "_book.yaml", issues)
+  const book = parseWithSchema(bookSchema, parseYaml(bookText, "_book.yaml", issues, 1), "_book.yaml", issues)
   if (!book) return { catalog: null, issues }
 
   const chapterKeys = book.parts.flatMap((part) => part.chapters)

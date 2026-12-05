@@ -263,11 +263,12 @@ pnpm --filter @repo/grammar-content test    # 検査のテストと、content/ �
 pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を書く
 ```
 
-エラーと注意はファイルと場所つきで出る。`#` の後ろは設問のキーか例文・図の `id`、行の最後の括弧はエラーの種類。
+エラーと注意はファイルと場所つきで出る。`#` の後ろは設問のキーか例文・図の `id`、`:80行` はファイルの行（エディタの行番号。節の本文と frontmatter の YAML のエラーに付く）、行の最後の括弧はエラーの種類。
 
 ```text
 [ERROR] passive-voice/01-basics.md#error-thrown: exercises.0.answer: Number must be less than or equal to 3（schema_invalid）
 [WARN] passive-voice/01-basics.md#tokens-cleared: code の中に英文がそのまま入っていない（code_without_sentence）
+[ERROR] passive-voice/01-basics.md:80行: 使えない記法: 見出しと読めない # で始まる行（半角の ## か ### の後に半角の空白を入れる）（unsupported_syntax）
 ```
 
 - `ERROR` が 1 つでもあれば exit 1（build・テストも落ちる）

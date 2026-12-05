@@ -27,6 +27,11 @@ const FIGURE: GrammarCatalogSentenceDiagram = {
   sentence: "The request was rejected.",
 }
 
+/**
+ * 見本の節（passive-voice/01-basics.md）と同じく、本文の 1 行目をファイルの 71 行目にする
+ */
+const BODY_FIRST_LINE = 71
+
 const convertBody = (
   body: string,
   { examples = [], figures = [] }: { examples?: GrammarCatalogExample[], figures?: GrammarCatalogSentenceDiagram[] } = {},
@@ -35,6 +40,7 @@ const convertBody = (
     body,
     examples: new Map(examples.map((example) => [example.id, example])),
     figures: new Map(figures.map((figure) => [figure.id, figure])),
+    firstLine: BODY_FIRST_LINE,
     where: "passive-voice/01-basics.md",
   })
 
@@ -188,20 +194,32 @@ describe("convertMarkdownToBlocks", () => {
       expect(findErrorCodes(":abc です")).toEqual(["unsupported_syntax"])
     })
 
-    it("書き損じの行のエラーの場所に本文の行を付ける", () => {
+    it("書き損じの行のエラーの場所に、ファイルの行を付ける", () => {
       expect(convertBody("段落\n\n##形").issues).toEqual([
-        expect.objectContaining({ code: "unsupported_syntax", where: "passive-voice/01-basics.md:本文3行" }),
+        expect.objectContaining({ code: "unsupported_syntax", where: "passive-voice/01-basics.md:73行" }),
       ])
     })
 
-    it("使えない記法のエラーの場所に本文の行を付ける", () => {
+    it("使えない記法のエラーの場所に、ファイルの行を付ける", () => {
       expect(convertBody("段落\n\n> 引用").issues).toEqual([
-        expect.objectContaining({ code: "unsupported_syntax", where: "passive-voice/01-basics.md:本文3行" }),
+        expect.objectContaining({ code: "unsupported_syntax", where: "passive-voice/01-basics.md:73行" }),
       ])
     })
 
     it("本文の [[ ]] はエラーになる", () => {
       expect(findErrorCodes("これは [[受動態]] の例。")).toEqual(["highlight_in_body"])
+    })
+
+    it("本文の [[ ]] のエラーの場所は、段落の中の [[ のある行を指す", () => {
+      expect(convertBody("1 行目\n2 行目の [[受動態]]").issues).toEqual([
+        expect.objectContaining({ code: "highlight_in_body", where: "passive-voice/01-basics.md:72行" }),
+      ])
+    })
+
+    it("frontmatter に無い例文のエラーの場所は、::example の行を指す", () => {
+      expect(convertBody("段落\n\n::example{#no-such-example}").issues).toEqual([
+        expect.objectContaining({ code: "reference_not_found", where: "passive-voice/01-basics.md:73行" }),
+      ])
     })
 
     it.each([

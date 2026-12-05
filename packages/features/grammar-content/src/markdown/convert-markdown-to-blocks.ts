@@ -16,6 +16,7 @@ import type { GrammarCatalogBlock, GrammarCatalogExample, GrammarCatalogFigure, 
 type ConvertContext = {
   examples: ReadonlyMap<string, GrammarCatalogExample>
   figures: ReadonlyMap<string, GrammarCatalogFigure>
+  firstLine: number
   headingCount: number
   issues: ContentIssue[]
   usedExampleIds: Set<string>
@@ -23,12 +24,18 @@ type ConvertContext = {
   where: string
 }
 
-const reportUnsupportedLine = (context: ConvertContext, lineNumber: number | "?", label: string): void => {
-  context.issues.push(createContentError("unsupported_syntax", `${context.where}:本文${lineNumber}行`, `使えない記法: ${label}`))
+/**
+ * remark の行は本文の中の行なので、本文の 1 行目のファイルの行を足して、エディタの行番号と合わせる
+ */
+const locateBodyLine = (context: ConvertContext, bodyLineNumber: number | undefined): string =>
+  bodyLineNumber === undefined ? context.where : `${context.where}:${bodyLineNumber + context.firstLine - 1}行`
+
+const reportUnsupportedLine = (context: ConvertContext, bodyLineNumber: number | undefined, label: string): void => {
+  context.issues.push(createContentError("unsupported_syntax", locateBodyLine(context, bodyLineNumber), `使えない記法: ${label}`))
 }
 
 const reportUnsupported = (context: ConvertContext, node: { position?: { start: { line: number } } }, label: string): void =>
-  reportUnsupportedLine(context, node.position?.start.line ?? "?", label)
+  reportUnsupportedLine(context, node.position?.start.line, label)
 
 const mergeRuns = (runs: GrammarCatalogRun[]): GrammarCatalogRun[] =>
   runs.reduce<GrammarCatalogRun[]>((merged, run) => {
@@ -43,11 +50,17 @@ const convertPhrasing = (nodes: PhrasingContent[], context: ConvertContext, bold
   mergeRuns(
     nodes.flatMap((node): GrammarCatalogRun[] => {
       switch (node.type) {
-      case "text":
-        if (node.value.includes("[[")) {
-          context.issues.push(createContentError("highlight_in_body", context.where, "本文に [[ ]] は使えない（例文の en だけ）"))
+      case "text": {
+        const highlightIndex = node.value.indexOf("[[")
+        if (highlightIndex >= 0 && node.position) {
+          /**
+           * 段落の text は複数の行にまたがるので、`[[` より前の改行の数を足して、`[[` のある行を指す
+           */
+          const lineNumber = node.position.start.line + node.value.slice(0, highlightIndex).split("\n").length - 1
+          context.issues.push(createContentError("highlight_in_body", locateBodyLine(context, lineNumber), "本文に [[ ]] は使えない（例文の en だけ）"))
         }
         return [{ bold, code: false, text: node.value }]
+      }
       case "inlineCode":
         return [{ bold, code: true, text: node.value }]
       case "strong":
@@ -107,7 +120,7 @@ const convertReference = (node: LeafDirective, context: ConvertContext): Grammar
   if (node.name === "example") {
     const example = id ? context.examples.get(id) : undefined
     if (!example || !id) {
-      context.issues.push(createContentError("reference_not_found", context.where, `例文 ${id ?? "(id なし)"} が frontmatter に無い`))
+      context.issues.push(createContentError("reference_not_found", locateBodyLine(context, node.position?.start.line), `例文 ${id ?? "(id なし)"} が frontmatter に無い`))
       return []
     }
     context.usedExampleIds.add(id)
@@ -115,7 +128,7 @@ const convertReference = (node: LeafDirective, context: ConvertContext): Grammar
   }
   const figure = id ? context.figures.get(id) : undefined
   if (!figure || !id) {
-    context.issues.push(createContentError("reference_not_found", context.where, `図 ${id ?? "(id なし)"} が frontmatter に無い`))
+    context.issues.push(createContentError("reference_not_found", locateBodyLine(context, node.position?.start.line), `図 ${id ?? "(id なし)"} が frontmatter に無い`))
     return []
   }
   context.usedFigureIds.add(id)
@@ -233,16 +246,19 @@ export const convertMarkdownToBlocks = ({
   body,
   examples,
   figures,
+  firstLine,
   where,
 }: {
   body: string
   examples: ReadonlyMap<string, GrammarCatalogExample>
   figures: ReadonlyMap<string, GrammarCatalogFigure>
+  firstLine: number
   where: string
 }): { blocks: GrammarCatalogBlock[], issues: ContentIssue[] } => {
   const context: ConvertContext = {
     examples,
     figures,
+    firstLine,
     headingCount: 0,
     issues: [],
     usedExampleIds: new Set(),
