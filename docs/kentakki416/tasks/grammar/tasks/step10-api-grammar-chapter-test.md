@@ -601,7 +601,7 @@ export const convertActivityToTestSubmission = (activity: GrammarActivity): Gram
         ),
       )
       .orderBy(asc(grammarActivities.id))
-    return rows.map((row) => convertActivityToTestSubmission(convertRowToGrammarActivity(row)))
+    return rows.map((row) => convertActivityToTestSubmission(convertActivityRowToDomain(row)))
   }
 
   public async saveTestProgress(input: SaveGrammarTestProgressInput, tx: TransactionContext): Promise<void> {
@@ -624,7 +624,7 @@ export const convertActivityToTestSubmission = (activity: GrammarActivity): Gram
 ```
 
 - `answer` カラムは step2 のとおり domain の値をそのまま入れる jsonb（`$type<GrammarActivityAnswerValue>()`）。章末テストは `{ items: GrammarTestAnswerItem[] }`（`answer` は `{ choiceIndex, type }` などキャメルケース）で、変換の関数は作らない
-- `convertRowToGrammarActivity` は step2 の drizzle の実装が `findActivityByClientId`・`insertActivity` で使う行 → `GrammarActivity` の変換（無ければ step2 の形で足す）
+- `convertActivityRowToDomain` は step2 の drizzle の実装が `findActivityByClientId`・`insertActivity` で使う行 → `GrammarActivity` の変換（無ければ step2 の形で足す）
 - `set` に `updatedAt` を書かない。`updated_at` カラムは `timestamps` の `$onUpdate` が `onConflictDoUpdate` の `set` にも入れる（step2 の `markCompleted` と同じ）
 
 ### `apps/api/src/repository/learning-record-repository.ts`・`drizzle/learning-record-repository.ts`（足す）
