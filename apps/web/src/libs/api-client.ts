@@ -58,6 +58,9 @@ const requestApiJson = async <T>(path: string, init: RequestInit): Promise<T> =>
    */
   const timer = setTimeout(() => controller.abort(new DOMException(`API timeout: ${init.method} ${path.split("?")[0]} (${API_TIMEOUT_MS}ms)`, "TimeoutError")), API_TIMEOUT_MS)
   try {
+    /**
+     * signal を渡すと Next.js の fetch の重複の除去（同じ描画の中の同じ GET を 1 回にまとめる）が効かないので、同じ描画の中で何度も呼ぶ取得は React の cache で包む
+     */
     const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, signal: controller.signal })
     if (!res.ok) await throwApiError(res)
     return await readJson<T>(res)
