@@ -608,7 +608,7 @@ function SolvingSession({
         />
       )}
       {isShortcutsOpen && <ShortcutsDialog onClose={() => setIsShortcutsOpen(false)} />}
-      {isExpired && <ExpiredDialog passageId={attempt.passage.id} />}
+      {isExpired && <ExpiredDialog passage={attempt.passage} />}
     </>
   )
 }
