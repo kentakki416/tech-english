@@ -574,6 +574,7 @@ import {
 import { Button } from "@/components/ui/Button"
 import { Lumi } from "@/components/ui/Lumi"
 import { LUMI_GROUND_RATIO } from "@/components/ui/lumi-poses"
+import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 const CAGE_HEIGHT = 52
 
@@ -629,7 +630,7 @@ export function FireflyCagePreview() {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
     setState("closed")
     requestAnimationFrame(() => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (readPrefersReducedMotion()) {
         setState("open")
         return
       }
@@ -674,8 +675,7 @@ export function FireflyCagePreview() {
 
 ```tsx
 import { readFileSync } from "node:fs"
-import path from "node:path"
-import { fileURLToPath } from "node:url"
+import { resolve } from "node:path"
 import { gzipSync } from "node:zlib"
 
 import { render } from "@testing-library/react"
@@ -685,7 +685,7 @@ import { FireflyCage, type FireflyCageState } from "@/components/features/path/F
 
 const MAX_GZIP_BYTES = 6144
 
-const GLOBALS_CSS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../src/app/globals.css")
+const GLOBALS_CSS_PATH = resolve(import.meta.dirname, "../../../../src/app/globals.css")
 
 const listIds = (root: Element): string[] => [...root.querySelectorAll("[id]")].map(element => element.id)
 
