@@ -5,6 +5,7 @@ import { useTransition } from "react"
 
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
+import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { Button, ButtonLink } from "@/components/ui/Button"
 
 import type { VocabularyCard } from "./PaperCard"
@@ -96,12 +97,12 @@ export function SessionReview({
         </section>
       )}
 
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <BottomActionBar className="mt-8 flex flex-wrap justify-center gap-3" placement="page-bottom">
         <Button isBusy={isSaving || isRefreshing} onClick={() => startRefresh(() => router.refresh())}>
           {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : "もう 1 回"}
         </Button>
         <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
-      </div>
+      </BottomActionBar>
     </div>
   )
 }

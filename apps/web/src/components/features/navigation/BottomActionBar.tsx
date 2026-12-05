@@ -6,18 +6,37 @@ import { calculateFocusScroll, isStuckToBottom, resolveCoverTop } from "@/compon
 import { defineClassNames } from "@/libs/class-names"
 
 /**
- * 止まる位置には、下のタブの上の線の 1px も足す。
  * 区画の中では `--bottom-action-bar-h` を 0 に戻し、中のボタンに Tab で移ったときに余計にスクロールさせない。
- * 上の線は、区画が本来の位置にあるとき（`data-resting`）だけ出す。張り付いている間に出すと、後ろの本文を文字の途中から横切り、壊れたように見えるため。
  * JS が動く前（hydration の前）は張り付いた見た目にしておく。開いた直後はたいてい張り付いているので、線が出てから消える動きを開くたびに見せない
  */
-const BAR_CLASS = defineClassNames("group max-sm:sticky max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))] max-sm:z-10 max-sm:rounded-b-xl max-sm:border-t max-sm:border-transparent max-sm:bg-surface/95 max-sm:py-3 max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-resting:border-line max-sm:motion-safe:transition-[border-color] max-sm:motion-safe:duration-[160ms] max-sm:motion-safe:ease-out")
+const BAR_CLASS = defineClassNames("group max-sm:sticky max-sm:z-10 max-sm:border-t max-sm:border-transparent max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:motion-safe:transition-[border-color,background-color] max-sm:motion-safe:duration-[160ms] max-sm:motion-safe:ease-out")
+
+type BottomActionBarPlacement = "card-above-tab" | "page-bottom"
 
 /**
- * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ。
- * 区画の地と同じ `surface` から作り、地の色を変えたときに取り残されないようにする
+ * card-above-tab はカード（`surface`）の中に置き、下のタブの上に止める（下のタブの上の線の 1px も足す）。
+ * 上の線は、区画が本来の位置にあるとき（`data-resting`）だけ出す。張り付いている間に出すと、後ろの本文を文字の途中から横切り、壊れたように見えるため。
+ * page-bottom は、下のタブの無いナビの外の画面で、ページの地（`canvas`）に置き、画面の下端に止める。区画の下に何も無いので、
+ * 下の安全域（iPhone のホームバー）の分を区画の余白にして地で覆う。カードの縁が無いので、角を丸めず上の線も出さない。
+ * 本来の位置にあるときは地を透かす。`canvas` の地はページの後ろの光（`.app-backdrop`）より暗く、区画だけが暗い帯に見えるため
  */
-const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b from-surface/0 to-surface/95 opacity-100 group-data-resting:opacity-0 motion-safe:transition-opacity motion-safe:duration-[160ms] motion-safe:ease-out sm:hidden")
+const PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineClassNames({
+  "card-above-tab": "max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))] max-sm:rounded-b-xl max-sm:bg-surface/95 max-sm:py-3 max-sm:data-resting:border-line",
+  "page-bottom": "max-sm:bottom-0 max-sm:bg-canvas/95 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-sm:data-resting:bg-transparent max-sm:data-resting:backdrop-blur-none",
+})
+
+/**
+ * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ
+ */
+const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b opacity-100 group-data-resting:opacity-0 motion-safe:transition-opacity motion-safe:duration-[160ms] motion-safe:ease-out sm:hidden")
+
+/**
+ * 区画の地と同じ色から作り、地の色を変えたときに取り残されないようにする
+ */
+const FADE_PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineClassNames({
+  "card-above-tab": "from-surface/0 to-surface/95",
+  "page-bottom": "from-canvas/0 to-canvas/95",
+})
 
 /**
  * 下のタブなど固定の層の中の要素は、ページを送っても動かない
@@ -30,10 +49,18 @@ const isInsideFixedLayer = (element: Element): boolean => {
 }
 
 /**
- * 640px 未満で、主要ボタンの区画を下のタブの上に張り付かせる。
- * sticky の区画は親の要素の外に出ないので、親の要素が低いと下のタブの上まで上がらない
+ * 640px 未満で、主要ボタンの区画を下のタブの上（`page-bottom` では画面の下端）に張り付かせる。
+ * sticky の区画は親の要素の外に出ないので、親の要素が低いと止まる位置まで上がらない
  */
-export function BottomActionBar({ children, className = "" }: { children: ReactNode, className?: string }) {
+export function BottomActionBar({
+  children,
+  className = "",
+  placement = "card-above-tab",
+}: {
+  children: ReactNode
+  className?: string
+  placement?: BottomActionBarPlacement
+}) {
   const barRef = useRef<HTMLDivElement>(null)
 
   /**
@@ -121,8 +148,8 @@ export function BottomActionBar({ children, className = "" }: { children: ReactN
   }, [])
 
   return (
-    <div ref={barRef} className={`${BAR_CLASS} ${className}`}>
-      <span aria-hidden className={FADE_CLASS} />
+    <div ref={barRef} className={`${BAR_CLASS} ${PLACEMENT_CLASS[placement]} ${className}`}>
+      <span aria-hidden className={`${FADE_CLASS} ${FADE_PLACEMENT_CLASS[placement]}`} />
       {children}
     </div>
   )
