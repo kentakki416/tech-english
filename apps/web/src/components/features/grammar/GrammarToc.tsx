@@ -35,8 +35,10 @@ export function GrammarToc({ catalog, chapter, currentKey }: { catalog: GetGramm
   const otherChapters = listGrammarChapters(catalog).filter(candidate => candidate.key !== chapter.key)
   return (
     <nav aria-label={`第 ${chapter.number} 章の目次`} className="px-3 py-5">
-      <p className="px-2.5 text-xs font-bold text-fg-faint">第 {chapter.number} 章</p>
-      <p className="mt-1 px-2.5 text-[15px] leading-normal font-bold text-fg">{chapter.title}</p>
+      <Link className={`block rounded-control px-2.5 py-1 hover:bg-raised/60 ${FOCUS_RING_CLASS}`} href={buildGrammarChapterHref(chapter.key)}>
+        <span className="block text-xs font-bold text-fg-faint">第 {chapter.number} 章</span>
+        <span className="mt-1 block text-[15px] leading-normal font-bold text-fg">{chapter.title}</span>
+      </Link>
       <ol className="mt-4 space-y-1">
         {chapter.sections.map(section => {
           const isCurrent = section.key === currentKey

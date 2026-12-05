@@ -12,7 +12,7 @@ import { NavIcon } from "./NavIcon"
 type NavLinksLayout = "bottom" | "side"
 
 const LIST_CLASS: Record<NavLinksLayout, string> = defineClassNames({
-  bottom: "grid grid-cols-4",
+  bottom: "grid grid-cols-5",
   side: "flex flex-col gap-1",
 })
 

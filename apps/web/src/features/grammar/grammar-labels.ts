@@ -1,10 +1,14 @@
-import type { GetGrammarSectionResponse, GrammarExample, GrammarSentenceDiagramSegment } from "@repo/api-schema"
+import type { GetGrammarCatalogResponse, GetGrammarSectionResponse, GrammarExample, GrammarSentenceDiagramSegment } from "@repo/api-schema"
+
+import type { GrammarChapterState, GrammarChapterStateFilter } from "./grammar-toc"
 
 export type GrammarExampleSource = GrammarExample["source"]
 
 export type GrammarSectionKind = GetGrammarSectionResponse["kind"]
 
 export type GrammarFigureRole = GrammarSentenceDiagramSegment["role"]
+
+export type GrammarLevel = GetGrammarCatalogResponse["parts"][number]["level"]
 
 export type GrammarRoleTone = "complement" | "object" | "other" | "subject" | "verb"
 
@@ -57,3 +61,24 @@ export const GRAMMAR_ROLE_DISPLAY: Record<GrammarFigureRole, { letter: string | 
 
 export const isMonospaceSource = (source: GrammarExampleSource): boolean =>
   source === "cli" || source === "error_message" || source === "log"
+
+/**
+ * level は難易度の札の段。features から components の型を読まないので、札の段の型（1〜3）にはここで合わせる
+ */
+export const GRAMMAR_LEVEL_DISPLAY = {
+  basic: { label: "基礎", level: 1 },
+  intermediate: { label: "中級", level: 2 },
+} as const satisfies Record<GrammarLevel, { label: string, level: 1 | 2 | 3 }>
+
+export const GRAMMAR_CHAPTER_STATE_LABELS: Record<GrammarChapterState, string> = {
+  completed: "完了",
+  in_progress: "途中",
+  not_started: "未着手",
+}
+
+export const GRAMMAR_CHAPTER_STATE_FILTER_OPTIONS: readonly { label: string, value: GrammarChapterStateFilter }[] = [
+  { label: "すべて", value: "all" },
+  { label: "未着手", value: "not_started" },
+  { label: "途中", value: "in_progress" },
+  { label: "完了", value: "completed" },
+]

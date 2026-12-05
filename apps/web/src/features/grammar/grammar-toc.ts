@@ -1,4 +1,6 @@
-import type { GetGrammarCatalogResponse, GrammarChapter, GrammarSectionSummary } from "@repo/api-schema"
+import type { GetGrammarCatalogResponse, GetGrammarProgressResponse, GrammarChapter, GrammarSectionSummary } from "@repo/api-schema"
+
+import type { GrammarLevel } from "./grammar-labels"
 
 export type GrammarSectionPosition = {
   chapter: GrammarChapter
@@ -24,6 +26,14 @@ export const buildGrammarSectionKey = (chapterKey: string, sectionName: string):
 
 export const listGrammarChapters = (catalog: GetGrammarCatalogResponse): GrammarChapter[] =>
   catalog.parts.flatMap(part => part.chapters)
+
+export const findGrammarChapter = (catalog: GetGrammarCatalogResponse, chapterKey: string): { chapter: GrammarChapter, level: GrammarLevel } | null => {
+  for (const part of catalog.parts) {
+    const chapter = part.chapters.find(candidate => candidate.key === chapterKey)
+    if (chapter) return { chapter, level: part.level }
+  }
+  return null
+}
 
 export const findGrammarSectionPosition = (catalog: GetGrammarCatalogResponse, sectionKey: string): GrammarSectionPosition | null => {
   for (const chapter of listGrammarChapters(catalog)) {
@@ -57,3 +67,205 @@ export const resolveAdjacentGrammarPages = (
     previous: previousSection ? buildSectionLink(chapter, previousSection) : null,
   }
 }
+
+export type GrammarProgress = GetGrammarProgressResponse
+
+export type GrammarTestProgress = GrammarProgress["tests"][number]
+
+export const GRAMMAR_CHAPTER_STATES = ["not_started", "in_progress", "completed"] as const
+
+export type GrammarChapterState = (typeof GRAMMAR_CHAPTER_STATES)[number]
+
+export type GrammarChapterStateFilter = "all" | GrammarChapterState
+
+export type GrammarSectionState = GrammarChapterState
+
+export type GrammarChapterProgressSummary = {
+  completedSectionCount: number
+  sectionCount: number
+  state: GrammarChapterState
+  test: GrammarTestProgress | null
+}
+
+export type GrammarContinueTarget = {
+  chapterLabel: string
+  chapterNumber: number
+  href: string
+  isStarted: boolean
+  kind: GrammarSectionSummary["kind"]
+  minutes: number
+  sectionLabel: string
+}
+
+export type GrammarChapterPrimaryAction = {
+  /**
+   * 行き先の節（または章末テスト）の名前と所要時間
+   */
+  caption: string
+  href: string
+  label: string
+}
+
+export type GrammarChapterCardValue = {
+  completedSectionCount: number
+  description: string
+  href: string
+  isPro: boolean
+  isTestPassed: boolean
+  key: string
+  kindCounts: string
+  level: GrammarLevel
+  minutesText: string
+  number: number
+  sectionCount: number
+  state: GrammarChapterState
+  title: string
+  topSources: GrammarChapter["top_sources"]
+}
+
+export type GrammarPartValue = {
+  chapters: GrammarChapterCardValue[]
+  key: string
+  level: GrammarLevel
+  title: string
+}
+
+export const formatGrammarChapterLabel = (chapter: Pick<GrammarChapter, "number" | "title">): string =>
+  `第 ${chapter.number} 章 ${chapter.title}`
+
+const indexSectionProgress = (progress: GrammarProgress) =>
+  new Map(progress.sections.map(row => [row.section_key, row]))
+
+export const buildGrammarSectionStateMap = (progress: GrammarProgress): ReadonlyMap<string, GrammarSectionState> =>
+  new Map(progress.sections.map(row => [row.section_key, row.completed_at === null ? "in_progress" : "completed"]))
+
+export const findGrammarTestProgress = (progress: GrammarProgress, chapterKey: string): GrammarTestProgress | null =>
+  progress.tests.find(test => test.chapter_key === chapterKey) ?? null
+
+/**
+ * 章の完了は全部の節の完了で決め、章末テストは状態に入れない（合格は別の札で出す。入れると、不合格の人の章がいつまでも途中に見える）。
+ * 章末テストだけ先に受けた章は途中
+ */
+export const summarizeGrammarChapterProgress = (chapter: GrammarChapter, progress: GrammarProgress): GrammarChapterProgressSummary => {
+  const rows = indexSectionProgress(progress)
+  const startedRows = chapter.sections.flatMap(section => rows.get(section.key) ?? [])
+  const completedSectionCount = startedRows.filter(row => row.completed_at !== null).length
+  const test = findGrammarTestProgress(progress, chapter.key)
+  const isCompleted = chapter.sections.length > 0 && completedSectionCount === chapter.sections.length
+  const state: GrammarChapterState = isCompleted
+    ? "completed"
+    : startedRows.length > 0 || test !== null ? "in_progress" : "not_started"
+  return { completedSectionCount, sectionCount: chapter.sections.length, state, test }
+}
+
+export const findFirstIncompleteGrammarSection = (chapter: GrammarChapter, progress: GrammarProgress): GrammarSectionSummary | null => {
+  const rows = indexSectionProgress(progress)
+  return chapter.sections.find(section => (rows.get(section.key)?.completed_at ?? null) === null) ?? null
+}
+
+const buildContinueTarget = (chapter: GrammarChapter, section: GrammarSectionSummary, isStarted: boolean): GrammarContinueTarget => ({
+  chapterLabel: formatGrammarChapterLabel(chapter),
+  chapterNumber: chapter.number,
+  href: buildGrammarSectionHref(section.key),
+  isStarted,
+  kind: section.kind,
+  minutes: section.minutes,
+  sectionLabel: `${formatGrammarSectionNumber(chapter.number, section.number)} ${section.title}`,
+})
+
+/**
+ * 本の順で、始めた章のうち一番前の章の最初の未完了の節。始めた章が全部終わっていれば、まだ始めていない一番前の章の最初の節。
+ * 全部終わっていれば null。最後に開いた節（時刻）で決めないのは、api が節ごとの最後の時刻を返さず、教科書は順に進むのが基本だから
+ */
+export const resolveGrammarContinueTarget = (catalog: GetGrammarCatalogResponse, progress: GrammarProgress): GrammarContinueTarget | null => {
+  const chapters = listGrammarChapters(catalog)
+  for (const chapter of chapters) {
+    if (summarizeGrammarChapterProgress(chapter, progress).state !== "in_progress") continue
+    const section = findFirstIncompleteGrammarSection(chapter, progress)
+    if (section) return buildContinueTarget(chapter, section, true)
+  }
+  const firstNotStarted = chapters.find(chapter => summarizeGrammarChapterProgress(chapter, progress).state === "not_started")
+  const firstSection = firstNotStarted?.sections[0]
+  if (!firstNotStarted || !firstSection) return null
+  const hasStartedAny = progress.sections.length > 0 || progress.tests.length > 0
+  return buildContinueTarget(firstNotStarted, firstSection, hasStartedAny)
+}
+
+export const parseGrammarChapterStateFilter = (value: string | null | undefined): GrammarChapterStateFilter =>
+  GRAMMAR_CHAPTER_STATES.find(state => state === value) ?? "all"
+
+export const filterGrammarChapters = <T extends { state: GrammarChapterState }>(chapters: readonly T[], filter: GrammarChapterStateFilter): T[] =>
+  filter === "all" ? [...chapters] : chapters.filter(chapter => chapter.state === filter)
+
+const formatSectionCaption = (chapter: GrammarChapter, section: GrammarSectionSummary): string =>
+  `${formatGrammarSectionNumber(chapter.number, section.number)} ${section.title}・${formatGrammarMinutes(section.minutes)}`
+
+export const resolveGrammarChapterPrimaryAction = (chapter: GrammarChapter, progress: GrammarProgress): GrammarChapterPrimaryAction => {
+  const summary = summarizeGrammarChapterProgress(chapter, progress)
+  const firstSection = chapter.sections[0]
+  const testAction = {
+    caption: `${chapter.test.title}・${chapter.test.exercise_count} 問・${formatGrammarMinutes(chapter.test.minutes)}`,
+    href: buildGrammarTestHref(chapter.key),
+    label: "章末テストを受ける",
+  }
+  if (!firstSection) return testAction
+  const firstSectionAction = (label: string) => ({ caption: formatSectionCaption(chapter, firstSection), href: buildGrammarSectionHref(firstSection.key), label })
+  if (summary.state === "not_started") return firstSectionAction("始める")
+  const incomplete = findFirstIncompleteGrammarSection(chapter, progress)
+  if (incomplete) {
+    return {
+      caption: formatSectionCaption(chapter, incomplete),
+      href: buildGrammarSectionHref(incomplete.key),
+      label: `続きから ${formatGrammarSectionNumber(chapter.number, incomplete.number)}`,
+    }
+  }
+  return summary.test === null ? testAction : firstSectionAction("もう一度読む")
+}
+
+export const findNextGrammarChapter = (catalog: GetGrammarCatalogResponse, chapterKey: string): GrammarChapter | null => {
+  const chapters = listGrammarChapters(catalog)
+  const index = chapters.findIndex(chapter => chapter.key === chapterKey)
+  return index >= 0 ? chapters[index + 1] ?? null : null
+}
+
+export const formatGrammarChapterMinutes = (chapter: GrammarChapter): string =>
+  `約 ${chapter.minutes} 分 + テスト ${chapter.test.minutes} 分`
+
+export const formatGrammarSectionKindCounts = (chapter: GrammarChapter): string => {
+  const readCount = chapter.sections.filter(section => section.kind === "read").length
+  return `読む節 ${readCount} / 解く節 ${chapter.sections.length - readCount}`
+}
+
+export const formatGrammarCatalogCount = (catalog: GetGrammarCatalogResponse): string => {
+  const chapters = listGrammarChapters(catalog)
+  const sectionCount = chapters.reduce((sum, chapter) => sum + chapter.sections.length, 0)
+  return `全 ${chapters.length} 章、節 ${sectionCount}`
+}
+
+export const buildGrammarPartValues = (catalog: GetGrammarCatalogResponse, progress: GrammarProgress): GrammarPartValue[] =>
+  catalog.parts
+    .filter(part => part.chapters.length > 0)
+    .map(part => ({
+      chapters: part.chapters.map(chapter => {
+        const summary = summarizeGrammarChapterProgress(chapter, progress)
+        return {
+          completedSectionCount: summary.completedSectionCount,
+          description: chapter.description,
+          href: buildGrammarChapterHref(chapter.key),
+          isPro: chapter.required_plan === "pro",
+          isTestPassed: summary.test?.is_passed ?? false,
+          key: chapter.key,
+          kindCounts: formatGrammarSectionKindCounts(chapter),
+          level: part.level,
+          minutesText: formatGrammarChapterMinutes(chapter),
+          number: chapter.number,
+          sectionCount: summary.sectionCount,
+          state: summary.state,
+          title: chapter.title,
+          topSources: chapter.top_sources,
+        }
+      }),
+      key: part.key,
+      level: part.level,
+      title: part.title,
+    }))

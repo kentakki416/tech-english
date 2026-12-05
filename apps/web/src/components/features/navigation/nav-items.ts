@@ -1,4 +1,4 @@
-export type NavItemKey = "home" | "passages" | "progress" | "vocabulary"
+export type NavItemKey = "grammar" | "home" | "passages" | "progress" | "vocabulary"
 
 export type NavItem = {
   href: string
@@ -14,6 +14,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", key: "home", label: "ホーム", match: "exact" },
   { href: "/passages", key: "passages", label: "読解", match: "prefix" },
   { href: "/vocabulary", key: "vocabulary", label: "単語", match: "prefix" },
+  { href: "/grammar", key: "grammar", label: "文法", match: "prefix" },
   { href: "/progress", key: "progress", label: "進捗", match: "prefix" },
 ]
 
