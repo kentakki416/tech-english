@@ -92,7 +92,7 @@ describe("submitGrammarTest", () => {
       expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 1, isBestPassed: true, isFirstSubmission: false, isPassed: false } })
     })
 
-    it("同じ章の採点の client_activity_id が既にあれば、書き込まずにその記録から同じ結果を返す（今の答えは検査しない）", async () => {
+    it("同じ章の採点の client_activity_id が既にあれば、書き込まずにその記録とその採点までの最高点から結果を返す（今の答えは検査しない。後の採点の最高点は入れない）", async () => {
       const repo = createGrammarTestRepo()
       const existing = buildTestActivity({ id: 1, correctCount: 2 })
       repo.grammarProgressRepository.findTestSubmissions.mockResolvedValue([buildTestSubmission(1, 2), buildTestSubmission(2, 3)])
@@ -102,7 +102,7 @@ describe("submitGrammarTest", () => {
 
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
       expect(repo.grammarProgressRepository.saveTestProgress).not.toHaveBeenCalled()
-      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 3, correctCount: 2, isFirstSubmission: true, isPassed: false } })
+      expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 2, correctCount: 2, isBestPassed: false, isFirstSubmission: true, isPassed: false } })
     })
 
     it("active_seconds は上限の 1,800 秒に切り詰める（境界値）", async () => {

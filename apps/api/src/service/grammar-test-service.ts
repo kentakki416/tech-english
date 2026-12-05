@@ -78,8 +78,8 @@ const buildSubmissionView = (
 }
 
 /**
- * 同じ要求の再送は 1 回目の記録から同じ結果を返す（答えの検査より前に探すので、中身が更新されて答えが無効になっても返事は変わらない）。
- * users の行のロックで同じユーザーの答え・完了・採点を直列にし、採点の行と最高点を同じトランザクションで書く
+ * 同じ要求の再送は、記録した答え・正誤・正答数と、その採点までの最高点から結果を作る（答えの検査より前に探すので、中身が更新されて答えが無効になっても 400 にならない）。
+ * 正しい答え・解説は今の中身から出す。users の行のロックで同じユーザーの答え・完了・採点を直列にし、採点の行と最高点を同じトランザクションで書く
  */
 export const submitGrammarTest = async (
   userId: number,
@@ -108,7 +108,7 @@ export const submitGrammarTest = async (
     ])
     if (existing) {
       if (!isSameTestActivity(existing, test.key)) return err(conflictError("Client activity id is already used"))
-      return ok(buildSubmissionView(test, submissions, convertActivityToTestSubmission(existing)))
+      return ok(buildSubmissionView(test, submissions.filter((submission) => submission.id <= existing.id), convertActivityToTestSubmission(existing)))
     }
 
     const graded = gradeGrammarTestAnswers(test, input.answers)

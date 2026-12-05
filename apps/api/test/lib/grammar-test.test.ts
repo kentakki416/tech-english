@@ -78,6 +78,11 @@ describe("findBestGrammarTestSubmission", () => {
     it("正答数が一番多い採点を返し、同じ正答数なら先の採点", () => {
       expect(findBestGrammarTestSubmission([buildSubmission(1, 2), buildSubmission(2, 3), buildSubmission(3, 3), buildSubmission(4, 1)])?.id).toBe(2)
     })
+
+    it("同じ正答数なら、問題の数が少ない（正答率が高い）採点を先の採点より選ぶ（教材の問題の数が変わったとき）", () => {
+      expect(findBestGrammarTestSubmission([{ ...buildSubmission(1, 6), exerciseCount: 10 }, { ...buildSubmission(2, 6), exerciseCount: 8 }])?.id).toBe(2)
+      expect(findBestGrammarTestSubmission([{ ...buildSubmission(1, 6), exerciseCount: 8 }, { ...buildSubmission(2, 6), exerciseCount: 10 }])?.id).toBe(1)
+    })
   })
 
   describe("異常系", () => {

@@ -57,12 +57,17 @@ export const gradeGrammarTestAnswers = (
   return { details, items: test.exercises.flatMap((exercise) => itemsByKey.get(exercise.key) ?? []) }
 }
 
+const isBetterGrammarTestSubmission = (submission: GrammarTestSubmission, best: GrammarTestSubmission): boolean =>
+  submission.correctCount > best.correctCount
+  || (submission.correctCount === best.correctCount && submission.exerciseCount < best.exerciseCount)
+
 /**
- * 同じ正答数なら先の採点（submissions は id の順で渡す）
+ * 正答数で比べる。同じ正答数なら問題の数が少ない（正答率が高い）採点にし、教材の問題の数が変わっても合格の採点が同点の不合格に負けないようにする。
+ * それも同じなら先の採点（submissions は id の順で渡す）
  */
 export const findBestGrammarTestSubmission = (submissions: readonly GrammarTestSubmission[]): GrammarTestSubmission | null =>
   submissions.reduce<GrammarTestSubmission | null>(
-    (best, submission) => (best === null || submission.correctCount > best.correctCount ? submission : best),
+    (best, submission) => (best === null || isBetterGrammarTestSubmission(submission, best) ? submission : best),
     null,
   )
 
