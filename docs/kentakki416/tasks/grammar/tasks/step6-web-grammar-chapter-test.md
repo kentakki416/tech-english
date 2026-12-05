@@ -58,7 +58,7 @@ web だけの step。api（M3-10）の契約を使うだけ。ログインして
 | `apps/web/src/features/grammar/test-flow.ts`（新規） | 純関数：未回答の数・採点できるか・採点できない理由・送る答えの並び・点数の書き方・結果のルミの反応・結果の主要ボタン・端末の答えが新しいか |
 | `apps/web/src/features/grammar/test-progress-storage.ts`（新規） | 端末（localStorage）に答えている途中の答えを保存する・読む・消す |
 | `apps/web/src/features/grammar/exercise-text.ts` | `restoreReorderPlacement`（保存した並びからチップの添字を戻す）を足す |
-| `apps/web/src/features/xp/xp-labels.ts` | `grammar_test_completed`・`grammar_test_correct_answers`（M3-5 で足していなければ） |
+| `apps/web/src/features/xp/xp-labels.ts` | 変えない（章末テストの 2 つの名前は M3-10 で足した。初めての採点の正解は「正解 N 問」、2 回目からは「最高点の更新 N 問」） |
 | `apps/web/src/components/features/grammar/GrammarTestRunner.tsx`（新規） | 画面の全体と状態（始める前・答えている・送信中・結果） |
 | `apps/web/src/components/features/grammar/GrammarTestTopBar.tsx`（新規） | 専用の上部バー（やめる・章の名前・n / N・効果音・採点する・進みの線） |
 | `apps/web/src/components/features/grammar/GrammarTestIntro.tsx`（新規） | 始める前のカード |
@@ -87,6 +87,8 @@ web だけの step。api（M3-10）の契約を使うだけ。ログインして
   "is_passed": true,
   "last_submission": {
     "correct_count": 6,
+    "exercise_count": 9,
+    "is_passed": false,
     "results": [
       {
         "answer": { "choice_index": 2, "type": "choice" },
@@ -105,7 +107,7 @@ web だけの step。api（M3-10）の契約を使うだけ。ログインして
 }
 ```
 
-（`results` は 9 つ。上は 1 つまで）。まだ受けていなければ `best_correct_count` と `last_submission` が null、`submission_count` が 0、`is_passed` が false。
+（`results` は 9 つ。上は 1 つまで）。まだ受けていなければ `best_correct_count` と `last_submission` が null、`submission_count` が 0、`is_passed` が false。`is_passed` は最高点の合格、`last_submission` の `exercise_count`・`is_passed` はその採点の時点の問題の数と合格（「前回 6 / 9」の分母は `last_submission.exercise_count`。教材の更新で問題の数が変わっても前回の採点の数で出す）。
 
 ### `POST /api/grammar-progress/tests/passive-voice`
 
@@ -128,6 +130,7 @@ web だけの step。api（M3-10）の契約を使うだけ。ログインして
   "best_correct_count": 8,
   "correct_count": 8,
   "exercise_count": 9,
+  "is_best_passed": true,
   "is_first_submission": false,
   "is_passed": true,
   "results": [
@@ -316,7 +319,7 @@ sequenceDiagram
 - **採点はまとめて 1 回**。答えは 1 問ずつ api に送らない（章末テストは最後にまとめて採点する仕様。api の記録も採点 1 回で 1 行）
 - **途中の答えは端末に 24 時間保存する**。M3 では api に途中を記録しない（README の記録の持ち方は採点だけ）。読解の解答の途中経過（`features/attempt/attempt-progress.ts`）と同じく localStorage に保存し、閉じても続きから受けられる。キーにユーザーの ID と章のキーを入れ、同じ端末でほかの人の答えを出さない。問題のキーが今の問題とそろわない（教材が直った）保存は捨てる
 - **二重に採点しない**。`client_activity_id` はテストを始めたときに 1 つ作り、送り直しでも同じ値を送る（api が 1 回目と同じ返事を返す）。送信中は「採点する」を `isBusy` にし（C2・D28）、答えの部品も押せなくする
-- **合格の判定を web でしない**。合格は api の `is_passed`。始める前の「正答 70% 以上で合格」は仕様の説明の文で、判定には使わない（R5・F6。「あと何問で合格」は出さない。出すなら api に合格に要る正解の数を返してもらう）
+- **合格の判定を web でしない**。合格の印（「✓ 合格」・「合格の印はまだです」・マスの文の `isTestPassed`）は api の `is_best_passed`（最高点の合格。受け直して下回っても合格のまま）、この回の点に結びつくもの（ルミの反応・チャイム・間違えた問題の案内）は `is_passed`（この回の合格）。始める前の「正答 70% 以上で合格」は仕様の説明の文で、判定には使わない（R5・F6。「あと何問で合格」は出さない。出すなら api に合格に要る正解の数を返してもらう）
 - **XP の重みを web に書かない**。結果の XP は `rewards.xp` をそのまま描く（M2-4 の札と内訳の行）。「ユニット +20」も内訳の `unit_completed` の `amount` をそのまま出す。累計はページを開いたときの累計に得た XP を足す
 - **ナビを出さない**（README の未決 11）。テストは問題を解くだけの画面で、読解の解答と同じく専用の上部バーにする。やめると章のトップへ戻る（答えは端末に残る）
 - **前に戻れる**（Duolingo と違い、テストなので見直しを許す）。番号のタブで移り、答えを変えられる
@@ -910,12 +913,12 @@ export function GrammarTestResult({
         extra={(
           <div className="mt-5 space-y-4 text-left">
             {isNewBest && <p className="text-center text-[13px] font-bold text-fg">最高点を更新しました</p>}
-            {!result.is_passed && (
+            {!result.is_best_passed && (
               <p className="text-center">
                 <span className="inline-flex h-6 items-center rounded-full border border-line-strong px-2.5 text-xs font-bold text-fg-muted">合格の印はまだです</span>
               </p>
             )}
-            <PathProgressNote completedTiles={result.rewards.path.completed_tiles} isTestPassed={result.is_passed} />
+            <PathProgressNote completedTiles={result.rewards.path.completed_tiles} isTestPassed={result.is_best_passed} />
             {nextUp !== null && <p className="text-center text-[13px] text-fg-muted">{nextUp}</p>}
           </div>
         )}
@@ -937,7 +940,7 @@ export function GrammarTestResult({
             note={(
               <span className="inline-flex items-center gap-1.5">
                 {formatTestRate(score)}
-                {result.is_passed && <span className="rounded-full bg-primary px-1.5 font-bold text-on-primary">✓ 合格</span>}
+                {result.is_best_passed && <span className="rounded-full bg-primary px-1.5 font-bold text-on-primary">✓ 合格</span>}
               </span>
             )}
             order={0}
@@ -1004,14 +1007,9 @@ M3-5 の `ExerciseFeedback` の、ボタンとフォーカスを除いた中身�
 
 `SolvingScreen` の `<header>` と同じ作り（`h-14`・`border-b border-line`・`bg-canvas`・下に 2px の線）。左の「やめる」は `Link`（フォーカスの輪は `focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus`。`outline-none` を使わない。D26 (4)）、右の「採点する」は `Button`（sm、`hidden lg:inline-flex`、`disabled={!canSubmit}`、`isBusy={isSubmitting}`）。下の線の幅は `answeredCount / exerciseCount`（結果の画面では出さない）。
 
-### `xp-labels.ts`（M3-5 で足していなければ）
+### `xp-labels.ts`
 
-```ts
-case "grammar_test_completed":
-  return "章末テストを初めて採点"
-case "grammar_test_correct_answers":
-  return `最高点の更新 ${item.count} 問`
-```
+変えない。章末テストの 2 つの名前は M3-10 で足した（「章末テストを初めて採点」、正解は初めての採点で「正解 N 問」・2 回目からは「最高点の更新 N 問」）。
 
 ## 動作確認
 
@@ -1136,7 +1134,7 @@ pnpm lint:fix
 | --- | --- | --- | --- |
 | 正常（初めて受ける） | alice、受動態の章末テストを受けていない | `/grammar/passive-voice/test` →「始める」→ 9 問に答える →「採点する」 | 始める前に「まだ受けていません」。答えている間はナビ・ルミ・XP が出ず、正誤も出ない。結果に点数・正答率・合格の印・ルミ・+XP（初めての採点と正解の数）。間違えた問題は開いた状態で解説とよくある間違い |
 | 正常（受け直して最高点を更新） | alice、前回 6 / 9 | 「もう一度受ける」で 8 問正解 | 「最高点を更新しました」、XP は更新した 2 問の分だけ |
-| 正常（受け直して下回る） | alice、最高点 8 / 9 | 5 問正解 | 合格の印は今回の点で決まらず api の `is_passed`（最高点で合格なら合格のまま）。XP は 0（「この回で得た XP はありません」） |
+| 正常（受け直して下回る） | alice、最高点 8 / 9 | 5 問正解 | 合格の印は今回の点で決まらず api の `is_best_passed`（最高点で合格なら合格のまま。「合格の印はまだです」は出ない）。XP は 0（「この回で得た XP はありません」） |
 | 正常（前回の結果を見る） | alice、受けたことがある | テストの画面を開き直し、「前回の結果を見る」 | 点数と問題ごとの結果だけ（XP・ルミ・主要ボタンなし） |
 | 境界（途中でやめて続きから） | alice | 4 問答えて「やめる」→ 章のトップ → テストの画面を開く →「続きから」 | 「4 / 9 まで答えています」。続きから 5 問目、1〜4 問目の答えが残っている。番号のタブで戻ると選んだ答えが出る |
 | 境界（最初から） | alice、端末に途中の答え | 「最初から」 | 答えが空で 1 問目から |
