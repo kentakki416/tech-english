@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 
+import { LOAD_ERROR_TITLE } from "@/libs/page-title"
+
 import { Panel } from "./Panel"
 import { RetryButton } from "./RetryButton"
 
@@ -45,7 +47,7 @@ export function LoadErrorScreen({ children, digest, onRetry }: {
     <FallbackScreen
       description="通信がうまくいかなかったか、サーバーで問題が起きています。少し待ってから、もう一度読み込んでください。"
       digest={digest}
-      title="ページを読み込めませんでした"
+      title={LOAD_ERROR_TITLE}
     >
       <RetryButton onRetry={onRetry} />
       {children}
