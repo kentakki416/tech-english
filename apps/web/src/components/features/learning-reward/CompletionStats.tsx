@@ -21,10 +21,13 @@ const LABEL_TONE_CLASS: Record<CompletionStatTone, string> = defineClassNames({
  */
 const RESERVED_LINE_CLASS = defineClassNames("min-h-[1lh]")
 
+/**
+ * 札の数（文法の節をもう一度完了したときは 2 つ）にかかわらず、等しい幅で 1 行に並べる
+ */
 export function CompletionStats({ children, footnote }: { children: ReactNode, footnote: string | null }) {
   return (
     <div>
-      <dl className="grid grid-cols-3 gap-2 sm:gap-3">{children}</dl>
+      <dl className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">{children}</dl>
       <p className={`mt-3 text-center text-xs text-fg-muted ${RESERVED_LINE_CLASS}`}>{footnote}</p>
     </div>
   )
