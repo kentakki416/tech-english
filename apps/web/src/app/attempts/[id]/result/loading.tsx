@@ -1,9 +1,11 @@
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 export default function ResultLoading() {
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
+    <div className="relative flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <LoadingStatus />
+      <LoadingWait label="結果を読み込んでいます" placement="card" position="upper" variant="lumi" />
       <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3 sm:px-4">
         <Skeleton className="ml-2 h-5 w-20" />
         <div className="ml-auto hidden items-start gap-2 lg:flex">
