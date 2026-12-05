@@ -1086,11 +1086,11 @@ before / after を `docs/screenshots/web-xp-display/{before,after}-{番号}-{場
 | 境界（reduced motion） | alice | OS の「視差効果を減らす」をオンにして結果画面を開く | 3 つの札の数が動かず、最初から「3 / 4」「+25」「6:12」 |
 | 境界（桁） | alice。下の SQL で提出済みの挑戦を足し、累計を 10,000 以上にする | 768px でホーム | ナビの「10,xxx XP」が 72px の列に収まり、はみ出さない |
 
-累計を 10,000 以上にする SQL（足した行の `id` を控え、戻すときに消す）：
+累計を 10,000 以上にする SQL（足した行の `id` を控え、戻すときに消す。`updated_at` カラムには既定値が無いので `now()` を入れる）：
 
 ```sql
-INSERT INTO reading_attempts (user_id, passage_id, status, started_at, submitted_at, study_date, elapsed_seconds, is_overtime, question_count, correct_count, time_limit_seconds)
-SELECT user_id, passage_id, 'submitted', submitted_at - (n || ' minutes')::interval, submitted_at - (n || ' minutes')::interval, study_date, elapsed_seconds, false, question_count, question_count, time_limit_seconds
+INSERT INTO reading_attempts (user_id, passage_id, status, started_at, submitted_at, study_date, elapsed_seconds, is_overtime, question_count, correct_count, time_limit_seconds, created_at, updated_at)
+SELECT user_id, passage_id, 'submitted', submitted_at - (n || ' minutes')::interval, submitted_at - (n || ' minutes')::interval, study_date, elapsed_seconds, false, question_count, question_count, time_limit_seconds, now(), now()
 FROM reading_attempts, generate_series(1, 700) AS n
 WHERE id = (SELECT max(id) FROM reading_attempts WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local') AND status = 'submitted')
 RETURNING id;
