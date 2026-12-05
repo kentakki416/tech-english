@@ -120,10 +120,10 @@ echo "== turbo の filter 意味論 =="
 if [ -n "$(git status --porcelain)" ]; then
   echo "  - skip: 作業ツリーが clean でないため"
 else
-  head_state() {
+  describe_worktree_state() {
     echo "$(git symbolic-ref -q --short HEAD || echo detached) $(git rev-parse --short HEAD) 変更 $(git status --porcelain | wc -l | tr -d ' ') 件"
   }
-  BEFORE="$(head_state)"
+  BEFORE="$(describe_worktree_state)"
   TMP_BRANCH="tmp/ci-scope-test-$$"
   ORIGINAL_SHA="$(git rev-parse HEAD)"
   ORIGINAL_BRANCH="$(git symbolic-ref -q --short HEAD)"
@@ -136,6 +136,7 @@ else
   }
   trap 'restore; rm -rf "$WORK"' EXIT
 
+  # set -e が無いので、作れないまま進むと fixture を元の branch にコミットしてしまう
   git checkout -q -b "$TMP_BRANCH" || exit 1
   printf '\n/** ci-scope-test fixture */\n' >> packages/queue/src/types.ts
   git commit -q -m "test fixture" -- packages/queue/src/types.ts
@@ -153,7 +154,7 @@ else
   restore
   trap 'rm -rf "$WORK"' EXIT
 
-  AFTER="$(head_state)"
+  AFTER="$(describe_worktree_state)"
   if git show-ref -q --verify "refs/heads/$TMP_BRANCH"; then
     AFTER="${AFTER}、${TMP_BRANCH} が残っている"
   fi
