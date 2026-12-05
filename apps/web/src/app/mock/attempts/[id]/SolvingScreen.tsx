@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 
+import { defineClassNames } from "@/libs/class-names"
 import {
   formatSeconds,
   MOCK_BLOCKS,
@@ -41,9 +42,9 @@ const CHOICE_LETTERS = ["A", "B", "C", "D"]
 const PROSE_BLOCK_INDEXES = MOCK_BLOCKS.flatMap((block, index) => (block.type === "code" ? [] : [index]))
 
 const FONT_SIZE_OPTIONS: { key: ReaderFontSize, label: string, sizeClass: string }[] = [
-  { key: "sm", label: "小", sizeClass: "text-[11px]" },
-  { key: "md", label: "中", sizeClass: "text-[13px]" },
-  { key: "lg", label: "大", sizeClass: "text-[15px]" },
+  { key: "sm", label: "小", sizeClass: defineClassNames("text-[11px]") },
+  { key: "md", label: "中", sizeClass: defineClassNames("text-[13px]") },
+  { key: "lg", label: "大", sizeClass: defineClassNames("text-[15px]") },
 ]
 
 const SHORTCUTS: { keys: string[], label: string }[] = [
