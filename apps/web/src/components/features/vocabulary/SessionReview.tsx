@@ -8,6 +8,7 @@ import type { LearningActivityRewards, ReviewVocabularyCardRequest } from "@repo
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { Button, ButtonLink } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
@@ -89,7 +90,7 @@ export function SessionReview({
       {failedCount > 0 && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wrong/50 bg-wrong-wash px-4 py-3" role="alert">
           <p className="text-sm text-fg">保存できなかったカードが {failedCount} 枚あります。</p>
-          <button className={`rounded-md border border-wrong/60 px-3 py-1.5 text-sm text-fg hover:bg-wrong/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`} onClick={onRetrySave} type="button">
+          <button className={`rounded-md border border-wrong/60 px-3 py-1.5 text-sm text-fg hover:bg-wrong/15 ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`} onClick={onRetrySave} type="button">
             もう一度送る
           </button>
         </div>

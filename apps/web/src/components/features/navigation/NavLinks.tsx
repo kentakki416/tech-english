@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { defineClassNames } from "@/libs/class-names"
 
 import { isNavItemActive, NAV_ITEMS } from "./nav-items"
@@ -20,7 +21,7 @@ const LIST_CLASS: Record<NavLinksLayout, string> = defineClassNames({
  */
 const LINK_CLASS: Record<NavLinksLayout, string> = defineClassNames({
   bottom: "relative flex h-(--nav-bar-h) flex-col items-center justify-center gap-0.5 text-[11px] transition-[color] duration-[160ms] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
-  side: "relative flex h-11 items-center justify-center gap-3 rounded-control px-3 text-[15px] transition-[color,background-color] duration-[160ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:justify-start",
+  side: `relative flex h-11 items-center justify-center gap-3 rounded-control px-3 text-[15px] transition-[color,background-color] duration-[160ms] ${FOCUS_RING_CLASS} lg:justify-start`,
 })
 
 /**
