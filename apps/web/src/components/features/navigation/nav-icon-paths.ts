@@ -2,9 +2,10 @@
  * 1 つの意味に 1 つの形にするため、線画の形（d）はここにだけ置き、ほかの部品もここから読む。
  * 丸めると、20〜32px で見分けを確かめた形からずれるので、デザインの SVG からそのまま写す
  */
-export type NavIconName = "grammar" | "home" | "passages" | "progress" | "vocabulary"
+export type NavIconName = "design" | "grammar" | "home" | "passages" | "progress" | "vocabulary"
 
 export const NAV_ICON_PATHS: Record<NavIconName, string> = {
+  design: "M10 5c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7zM18.5 3v5M16 5.5h5",
   grammar: "M12 6.5c-2-1.5-5-2-9-1.5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zm0 0v13",
   home: "M4 10.5 12 4l8 6.5v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM10 20.5V16a2 2 0 0 1 4 0v4.5",
   passages: "M7.5 3.5 3.5 7.5l4 4M12.5 3.5l4 4-4 4M3.5 15.5h17M3.5 20h11",

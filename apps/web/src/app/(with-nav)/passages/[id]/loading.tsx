@@ -1,4 +1,5 @@
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 function StatCellSkeleton({ className }: { className: string }) {
@@ -17,7 +18,8 @@ export default function PassageStartLoading() {
       <div className="py-0.5">
         <Skeleton className="h-5 w-24" />
       </div>
-      <div className="mt-6 rounded-xl border border-line bg-surface">
+      <div className="relative mt-6 rounded-xl border border-line bg-surface">
+        <LoadingWait placement="card" variant="lights" />
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
           <div className="py-1">
             <Skeleton className="h-4 w-36" />

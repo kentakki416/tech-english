@@ -1,9 +1,11 @@
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 export default function ProgressLoading() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <main className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
+      <LoadingWait placement="card" position="upper" variant="lumi" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Skeleton className="size-11" radius="full" />

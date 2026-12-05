@@ -1,4 +1,4 @@
-export type NavItemKey = "grammar" | "home" | "passages" | "progress" | "vocabulary"
+export type NavItemKey = "design" | "grammar" | "home" | "passages" | "progress" | "vocabulary"
 
 export type NavItem = {
   href: string
@@ -17,6 +17,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/grammar", key: "grammar", label: "文法", match: "prefix" },
   { href: "/progress", key: "progress", label: "進捗", match: "prefix" },
 ]
+
+/**
+ * 学習の入口ではないので NAV_ITEMS に入れない
+ */
+export const DESIGN_GALLERY_NAV_ITEM: NavItem = { href: "/design", key: "design", label: "デザイン", match: "prefix" }
 
 /**
  * 前方一致は `/` の区切りで見る（`/passages-archive` は読解にしない）
