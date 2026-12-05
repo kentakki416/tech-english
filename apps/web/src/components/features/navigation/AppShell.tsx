@@ -18,6 +18,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Wordmark isTextHiddenBelowLg />
         </div>
         {/**
+          * 1024px 以上は、連続学習日数と XP を左下より目に入るロゴの下に出す。1024px 未満は下の NavStatus に出すので、
+          * こちらは display: none にして読み上げで 2 回読ませない
+          */}
+        <div className="mt-4 hidden shrink-0 px-3 lg:block">
+          <Suspense fallback={<NavStatusPlaceholder layout="side-header" />}>
+            <NavStatus layout="side-header" />
+          </Suspense>
+        </div>
+        {/**
           * 高さの低い画面（スマホの横向き）でもアバター（設定とログアウトの入口）を隠さないよう、項目の場所だけをスクロールさせる。
           * スクロールの枠でフォーカスの輪が切れないよう、内側に余白を取る
           */}
