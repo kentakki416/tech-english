@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 
 import type { PassageAttributionResponse, ResultQuestion, SubmittedAttempt } from "@repo/api-schema"
 
@@ -27,6 +27,7 @@ import { defineClassNames } from "@/libs/class-names"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
+import { useIsFirstViewAfterSubmit } from "./use-first-view-after-submit"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
@@ -174,20 +175,11 @@ export function ResultScreen({
   const firstWrong = questions.find(question => !question.is_correct && question.evidence !== null)
   const wrongQuestions = questions.filter(question => !question.is_correct)
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
-  const streakDays = result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
-
+  const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
   /**
-   * 印を消した後に取り直しがあると isJustSubmitted は false になるので、最初の描画の値を使い続ける（動きの途中で止めない）
+   * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す
    */
-  const [isAnimated] = useState(isJustSubmitted)
-
-  /**
-   * 再読み込み・戻るで開き直したときに動かさないよう、URL の印を消す。router.replace はページを取り直すので使わない
-   */
-  useEffect(() => {
-    if (!isJustSubmitted) return
-    window.history.replaceState(null, "", window.location.pathname)
-  }, [isJustSubmitted])
+  const streakDays = isFirstViewAfterSubmit && result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
 
   /**
    * 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない。画面の上から読み始めるため）
@@ -369,7 +361,7 @@ export function ResultScreen({
           <section aria-label="結果" className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
             <CompletionHero
               hasChime={reaction.motion === "celebrate"}
-              isAnimated={isAnimated}
+              isAnimated={isFirstViewAfterSubmit}
               reaction={reaction}
               streakDays={streakDays}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
@@ -377,7 +369,7 @@ export function ResultScreen({
               {/**
                 * 学習履歴から開いた古い結果では、今の累計が「この提出の後の累計」と読めるので、提出の直後だけ累計を足す
                 */}
-              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isAnimated ? xpTotal : null })}>
+              <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: isFirstViewAfterSubmit ? xpTotal : null })}>
                 <CompletionStatCard
                   format="count"
                   label="正解"

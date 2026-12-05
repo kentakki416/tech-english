@@ -5,14 +5,14 @@ import { type ReactNode, useEffect, useRef } from "react"
 import { calculateFocusScroll, isStuckToBottom, resolveCoverTop } from "@/components/features/navigation/sticky-bar-geometry"
 import { defineClassNames } from "@/libs/class-names"
 
+type StickyBreakpoint = "lg" | "sm"
+
 /**
  * 区画の中では `--bottom-action-bar-h` を 0 に戻し、中のボタンに Tab で移ったときに余計にスクロールさせない。
  * 最初の判定の前（hydration の前・描いた直後）は張り付いた見た目にしておく。張り付いているのに本来の位置の見た目で描くと、
  * 後ろの本文の上に、地の無い区画（page-bottom）や文字を横切る線（card-above-tab）が出るため。
  * 動きは最初の判定の後（`data-ready`）から付ける。最初から付けると、本来の位置にある区画が、開くたびに張り付いた見た目から 160ms かけて変わるため
  */
-type StickyBreakpoint = "lg" | "sm"
-
 const BAR_CLASS: Record<StickyBreakpoint, string> = defineClassNames({
   lg: "group max-lg:sticky max-lg:z-10 max-lg:border-t max-lg:border-transparent max-lg:backdrop-blur max-lg:[--bottom-action-bar-h:0px] max-lg:data-ready:motion-safe:transition-[border-color,background-color] max-lg:data-ready:motion-safe:duration-[160ms] max-lg:data-ready:motion-safe:ease-out",
   sm: "group max-sm:sticky max-sm:z-10 max-sm:border-t max-sm:border-transparent max-sm:backdrop-blur max-sm:[--bottom-action-bar-h:0px] max-sm:data-ready:motion-safe:transition-[border-color,background-color] max-sm:data-ready:motion-safe:duration-[160ms] max-sm:data-ready:motion-safe:ease-out",

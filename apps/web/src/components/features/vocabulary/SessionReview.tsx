@@ -66,7 +66,10 @@ function SessionReviewActions({
   return (
     <>
       <ButtonLink isBlock href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
-      {todayRemainingCount === 0 ? (
+      {/**
+        * 保存の途中で離れると、最後の答えの保存の失敗を見ないまま終わるので、残りが 0 枚でも保存の後まで押せなくする
+        */}
+      {todayRemainingCount === 0 && !isSaving ? (
         <ButtonLink isBlock href="/">ホームへ</ButtonLink>
       ) : (
         <Button isBlock isBusy={isSaving || isRefreshing} onClick={onNext}>
