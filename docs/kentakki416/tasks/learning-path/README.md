@@ -1,10 +1,8 @@
 # 学習パス（XP・ボード・ジャンプ・プランの土台・連続日数の救済）
 
-> **O16 による変更（2026-12-05）**：ボードは文法の章の 1 本道にし、読解と単語のマスと「準備運動」のユニットを無くした（`relaunch/decisions.md` の D68〜D71）。読解と単語は XP・連続日数・週の目標に数えるが、マスを埋めない（D69）。この README の読解・単語のマス、準備運動のユニット、単語のマスの自動の完了、結果・ふりかえりの「マスを進めました」の記述は、ロードマップの M0-6 で書き直すまで D68〜D71 を正とする。作り直しは M2-2r（D70）、文法のユニットは M3-7a・M3-7b。
+ロードマップの M2「XP・学習パス・ジャンプ」の設計。読解の提出と単語帳の答えに XP を付け、ホームに学習パスのボード（ユニットとマスの並び）を置き、文法のマスを終えてホームに戻るとルミが次のマスへ跳び、終えたマスが灰色から黄緑に変わる。後のマイルストーン（M5 の上限・鍵・広告）が最初から使えるように、Free / Pro のプランの土台も入れる。統括の決定 D6 に従い、予定外に休んだ日に自動で効く連続日数の救済もこの時期に入れる。
 
-ロードマップの M2「XP・学習パス・ジャンプ」の設計。読解の提出と単語帳の答えに XP を付け、ホームに学習パスのボード（ユニットとマスの並び）を置き、マスを終えてホームに戻るとルミが次のマスへ跳び、終えたマスが灰色から黄緑に変わる。後のマイルストーン（M5 の上限・鍵・広告）が最初から使えるように、Free / Pro のプランの土台も入れる。統括の決定 D6 に従い、予定外に休んだ日に自動で効く連続日数の救済もこの時期に入れる。
-
-文法の章（M3）はまだ無いので、M2 のパスは読解と単語のマスだけの「準備運動」のユニット 1 つで始める。文法の章ができたら M3-7 で準備運動の後ろにユニットを足す。完了したユニットを定義から消さず、マスも差し込まない（D34）ので、完了したマスとユニットの完了の XP は残る。
+**O16（2026-12-05）で、ボードは文法の章の 1 本道にした**（`relaunch/decisions.md` の D68〜D71）。1 ユニット = 文法の 1 章で、マスは本の順に読む節 → 解く節 → 章末テスト（ユニットの最後。報酬のマス）。読解は読みたい記事を自分で選び、単語は毎日の復習にして、どちらもボードのマスを埋めない。XP・連続日数・週の目標には今のまま数える（D69）。M2-2（#172）で作った読解と単語のマスと「準備運動」のユニットは M2-2r で外し（D70）、文法のユニットは M3-7a（パスを教材のカタログから組む）と M3-7b（文法の活動でマスを埋める）で入る（文法の解説書の設計書）。本番に出す前なので準備運動は消してよく、「公開したユニットとマスを消さない・差し込まない」決まりは公開の後から効かせる（D34 (1) を改めた）。
 
 このドキュメントは **仕様（What）** と **設計（How）** を分けて記述する：
 
@@ -28,7 +26,8 @@
 - [`../reading-practice/README.md`](../reading-practice/README.md) — 提出・結果画面。結果画面に XP とパスの完了を足す
 - [`../vocabulary-cards/README.md`](../vocabulary-cards/README.md) — 単語帳の 1 回分（最大 10 枚）とふりかえり。ふりかえりに XP とパスの完了を足す
 - [`../user-behavior-events/README.md`](../user-behavior-events/README.md) — 行動イベントの仕組み。M2-8 で学習パスのイベントを足す
-- **この spec が正本のもの**：`learning_path_completions` テーブル・`user_subscriptions` テーブル・`user_plan_changes` テーブル・`streak_rescues` テーブル、`@repo/domain` の XP の規則（`XP_RULES`）・学習パスの定義と規則（`LEARNING_PATH_UNITS`・`PATH_TILE_KINDS`）・プラン（`PLANS`・`PLAN_LIMITS`・`resolvePlan`・`getEntitlements`）・救済（`STREAK_RESCUE_*`）、`GET /api/path`・`POST /api/path/celebrations`・`GET /api/user/plan`、学習の報酬のレスポンス（`rewards`）
+- [`../grammar/README.md`](../grammar/README.md) — 文法の解説書。節の完了・章末テスト・パスの文法のユニット（M3-7a・M3-7b）。O16 の後は、ボードのユニットとマスの並びは教材のカタログから組む
+- **この spec が正本のもの**：`learning_path_completions` テーブル・`user_subscriptions` テーブル・`user_plan_changes` テーブル・`streak_rescues` テーブル、`@repo/domain` の XP の規則（`XP_RULES`）・学習パスの規則（`PATH_TILE_KINDS`・`resolvePathProgress`）・プラン（`PLANS`・`PLAN_LIMITS`・`resolvePlan`・`getEntitlements`）・救済（`STREAK_RESCUE_*`）、`GET /api/path`・`POST /api/path/celebrations`・`GET /api/user/plan`、学習の報酬のレスポンス（`rewards`）
 
 ## 目次
 
@@ -38,7 +37,7 @@
   - [学習パスの形](#学習パスの形)
   - [マスの種類と完了の条件](#マスの種類と完了の条件)
   - [マスの状態](#マスの状態)
-  - [準備運動のユニット](#準備運動のユニット)
+  - [文法のユニット](#文法のユニット)
   - [ジャンプの演出](#ジャンプの演出)
   - [完了の画面](#完了の画面)
   - [連続日数の救済](#連続日数の救済)
@@ -81,13 +80,14 @@
 | step | ユーザーから見える変化 |
 | --- | --- |
 | M2-1 | 見た目は変わらない。api が XP の累計と今週の XP、結果・単語帳の答えごとの得た XP と内訳を返すようになる |
-| M2-2 | 見た目は変わらない。読解の提出と単語帳の答えで、パスの現在地のマスが埋まるようになる（埋まったマスは記録に残る） |
+| M2-2 | （マージ済み。O16 の前の形）見た目は変わらない。読解の提出と単語帳の答えで、準備運動のユニットの現在地のマスが埋まる |
+| M2-2r | 見た目は変わらない。読解の提出と単語帳の答えではマスが埋まらなくなり、準備運動のユニットが無くなる。`GET /api/path` は文法のユニットが入る M3-7a まで空 |
 | M2-3 | 見た目は変わらない。開発者がコマンドでユーザーを Pro にでき、api がプランと今日の残りの数を返す |
 | M2-4 | ナビに XP の累計が出る。結果画面と単語帳のふりかえりに「+XP」と内訳が出る |
-| M2-5 | ホームのボードの場所に学習パスが出る。現在地にルミが立ち、「続きから」が現在地のマスを開く |
-| M2-6 | マスを終えてホームに戻ると、ルミが跳び、終えたマスが黄緑になる。ユニットを終えると報酬のマスの蛍籠が開く |
-| M2-7 | 結果画面とふりかえりに「マスを 1 つ進めました」とルミの反応、その日の最初の学習なら「連続 N 日目」。マスを進めたときの主要ボタンが「ボードに戻る」になる |
-| M2-8 | 見た目は変わらない。マスの完了・ユニットの完了・演出を見たことが行動イベントとして記録される |
+| M2-5 | ホームのボードの場所に文法の章の学習パスが出る。現在地にルミが立ち、「続きから」が現在地の文法のマス（節のページ）を開く。挑戦中の読解はボードの上に知らせる |
+| M2-6 | 文法のマスを終えてホームに戻ると、ルミが跳び、終えたマスが黄緑になる。ユニット（章）を終えると報酬のマスの蛍籠が開く |
+| M2-7 | 読解の結果画面とふりかえりにルミの反応と、その日の最初の学習なら「連続 N 日目」（マスの進みと「ボードに戻る」は出さない。文法の完了の画面〈M3-5・M3-6〉が出す） |
+| M2-8 | 見た目は変わらない。マスの完了・ユニットの完了・演出を見たことが行動イベントとして記録される（マスが埋まるのは M3-7b の後） |
 | M2-9 | 学習しなかった日があっても、救済が残っていれば連続日数が切れない。連続 7 日ごとに救済が 1 つ増える（最大 2 つ） |
 | M2-10 | ナビ・ホームに救済の残りが出る。救済が効いた翌日にホームで知らせる。連続 7・30・100・365 日の日は結果・ふりかえりで大きめに祝う |
 
@@ -114,39 +114,37 @@
 ### 学習パスの形
 
 - **パスはユニットの並び、ユニットはマスの並び。** 縦に続く 1 本の道で、マスは左右に少しずつずれて並ぶ（見た目は [learning-path-motion.md](../../relaunch/design/learning-path-motion.md)）
-- ユニットの見出しの帯に「UNIT 1」、ユニットの名前、進み具合のバー
+- **パスは文法の 1 本道**（O16・D68）。1 ユニット = 文法の 1 章。マスは本の順に、読む節 → 解く節 → 章末テスト（ユニットの最後。報酬のマス）。基礎編は 1 章 5 マス・約 50 分（1 週間に 1 ユニットの見当）。読解と単語のマスは無い
+- ユニットの見出しの帯に「ユニット 1」、章の名前、進み具合のバー、「文法ガイド」（章のトップへ。M3-3 と M2-5 の後の方）
 - 現在地のマスにルミが立つ。完了したマスは黄緑、まだのマスは灰色
-- 各マスに種類のアイコンと、押すと出る名前・所要時間（「読解を 1 問（約 10 分）」）
-- 完了したマスを押すと中身をもう一度開ける（読解は解いた問題の開始確認、単語は単語帳）
-- まだのマスを押すと「前のマスを終えると開きます」を小さく出す（中は開かない）
-- ホームの主要ボタン「続きから」は、現在地のマスを開く。全部のマスを終えたら「おすすめの 1 問を解く」
-- 全員が同じ並びのパスを進む。読解のマスで解く問題は人によって違う
+- 各マスに種類のアイコン（読む節は開いた本、解く節は鉛筆、章末テストは星）と、押すと出る名前・所要時間（「受動態の基本（約 9 分）」）
+- 完了したマスを押すと同じ節・章末テストをもう一度開ける（復習）
+- まだのマスを押すと「前のマスを終えると開きます」を小さく出す（中は開かない）。棚（`/grammar`）からは順番に関係なく読め、確認問題も解ける（O3）
+- ホームの主要ボタン「続きから」は、現在地のマスを開く。見える章のマスを全部終えたとき、見える章が無いときは「読みたい記事を選ぶ」（`/passages`。D71 (1)）
+- 全員が同じ並び（教材の本の順）を進む
 
 ### マスの種類と完了の条件
 
-| 種類 | マスが指すもの | 完了の条件 | 所要時間の目安 | M2 で使うか |
-| --- | --- | --- | --- | --- |
-| 読解 | 条件に合う問題 1 つ（M2 は条件なし。どの問題でもよい） | 現在地になった後に、どれかの問題の挑戦を **提出** する。新しい問題でも、解いたことのある問題でもよい | 10 分 | 使う |
-| 単語 | 単語帳の 1 回分 | 現在地になった後に単語帳で **10 枚答える**、または **今日の分（今日の復習と新しい単語）を全部答える**。現在地になった時点で今日の分が 0 枚なら、その時点で完了 | 4 分 | 使う |
-| 文法の節 | 決まった 1 つの節 | M3-2 で決める（要件は「確認問題に全部答える」） | 節の目安 | M3-7 |
-| 文法の章末テスト | 決まった 1 つの章 | M3-2 で決める | 10 分 | M3-7 |
+| 種類 | マスが指すもの | 完了の条件 | 所要時間の目安 |
+| --- | --- | --- | --- |
+| 文法の節（読む節・解く節） | 決まった 1 つの節 | 現在地のときに、その節を完了する（確認問題に全部答え、1 回目に間違えた問題をもう 1 回解いてから「この節を完了する」。文法の解説書の設計書の「節の完了」） | 節の `minutes` |
+| 文法の章末テスト | 決まった 1 つの章 | 現在地のときに、章末テストに全部答えて採点する（正誤は問わない） | テストの `minutes` |
 
-- 1 回の提出・1 枚の答えが条件を満たして埋めるマスは 1 つだけ（1 回の提出で読解のマスを 2 つ埋めない）。その前後に、今日の分が 0 枚の単語のマスを活動なしで埋めることはある（[マスを埋める規則](#マスを埋める規則)）
-- ナビの棚（読解の一覧・単語帳のトップ）から学んだ分も、そのときの現在地のマスの条件に合えば、そのマスを完了にする
-- 過去の記録ではマスを埋めない。M2 を入れた後の提出・答えだけが数える（要件の「判断の記録」#14。既存のユーザーにもジャンプを体験してもらう）。XP の累計には過去の記録も入る
-- 単語のマスの条件は要件の「単語帳を 1 回（10 枚まで）を最後まで答える」を、api が 1 回分の終わりを知らない作り（[マスを埋める規則](#マスを埋める規則)）に合わせて言い換えたもの（[未決 4](#未決事項)）
+- 1 回の活動が条件を満たして埋めるマスは 1 つだけ。その後に、棚で先に終えていた節・章末テストのマスを続けて埋めることはある（[マスを埋める規則](#マスを埋める規則)）
+- **読解の提出と単語帳の答えはマスを埋めない**（D69 (4)）。確認問題の答えもマスを埋めない
+- 過去の記録ではマスを埋めない。M3-7b を入れた後の節の完了・章末テストの採点だけが数える（要件の「判断の記録」#14。既存のユーザーにもジャンプを体験してもらう）。XP の累計には過去の記録も入る
 
 ### マスの状態
 
 見た目は [learning-path-motion.md の「マスの 3 状態」](../../relaunch/design/learning-path-motion.md#マスの-3-状態)。分析の提言の 7 状態のうち、M2 で出すのは 3 つ。
 
-| 状態 | 意味 | 押したとき | M2 で出るか |
+| 状態 | 意味 | 押したとき | 基礎編（M3）で出るか |
 | --- | --- | --- | --- |
 | 完了 `completed` | 終えた | 中身をもう一度（復習）。状態は変わらない | 出る |
 | 現在地 `current` | 次にやるマス | 中身を開く | 出る |
 | 未到達 `upcoming` | まだ順番が来ていない | 「前のマスを終えると開きます」 | 出る |
-| 鍵 `locked` | Pro だけのマス（Free の人） | Pro の案内と「飛ばして先へ」（M5-4） | 出ない（Pro のマスが無い） |
-| 取り残し `stranded` | パスの定義の変更で、現在地より前に差し込まれたまだのマス | 中身を開く（後から埋められる） | 出ない（M3-7 で出る） |
+| 鍵 `locked` | Pro だけのマス（Free の人） | Pro の案内と「飛ばして先へ」（M5-4） | 出ない（基礎編は Free。中級編の確認問題・章末テストで出る） |
+| 取り残し `stranded` | パスの定義の変更で、現在地より前に差し込まれたまだのマス | 中身を開く（後から埋められる） | 出ない（公開した章の節を足さない。D70） |
 
 ```mermaid
 stateDiagram-v2
@@ -160,31 +158,29 @@ stateDiagram-v2
   Upcoming --> Locked: 順番が来たが Pro のマス（Free の人。M5-4）
   Locked --> Current: Pro に切り替えた
   Current --> Done: 完了の条件を満たした
-  [*] --> Stranded: 定義の変更で現在地より前に差し込まれた（M3-7）
+  [*] --> Stranded: 定義の変更で現在地より前に差し込まれた
   Stranded --> Done: 中身を終えた
   Done --> Done: もう一度解いても変わらない
 ```
 
-- 途中（始めたが終えていない）・完了（満点）は M2 では出さない（[M2 で作らないもの](#m2-で作らないもの)）。読解の途中はホームの今日のパネルの「挑戦中の問題」で示す（M1-7）
+- 途中（始めたが終えていない）・完了（満点）は出さない（[M2 で作らないもの](#m2-で作らないもの)）。読解の挑戦中は、ボードの上の知らせで示す（M2-5。D71 (1)）
 - 鍵のマスを「飛ばして先へ」で進んでも、そのマスは完了にせず鍵のまま残す（分析の提言。M5-4 で作る）
 
-### 準備運動のユニット
+### 文法のユニット
 
-文法の章が無い M2 の間のパス。ユニット 1 つ・5 マス（[未決 5](#未決事項)）。
+M2 の「準備運動」のユニット（読解と単語の 5 マス）は O16 で無くした（M2-2r。D70）。ボードのユニットは、教材のカタログの本の順で、公開した章（ローカルは下書きも）を先頭から続く分だけ並べる（M3-7a）。
 
-| 順 | 種類 | 名前 | 所要時間 |
+| 順 | マス | 例（ユニット 6 受動態） | 所要時間 |
 | --- | --- | --- | --- |
-| 1 | 読解 | 読解を 1 問 | 10 分 |
-| 2 | 単語 | 単語帳を 1 回 | 4 分 |
-| 3 | 読解 | 読解を 1 問 | 10 分 |
-| 4 | 単語 | 単語帳を 1 回 | 4 分 |
-| 5 | 読解（ユニットの最後。報酬のマスで、閉じた蛍籠が置いてある） | 仕上げの 1 問 | 10 分 |
+| 1 | 文法の節（読む） | 6-1 受動態の基本 | 節の `minutes` |
+| 2 | 文法の節（読む） | 6-2 時制と助動詞の受動態 | 同上 |
+| 3 | 文法の節（読む） | 6-3 by と決まった言い回し | 同上 |
+| 4 | 文法の節（解く） | 6-4 練習 | 同上 |
+| 5 | 文法の章末テスト（ユニットの最後。報酬のマスで、閉じた蛍籠が置いてある） | 第 6 章 章末テスト | テストの `minutes` |
 
-- ユニットの名前は「準備運動」、説明は「技術文書の英文に慣れる」（文言はディレクタが直してよい）
-- 最初のマスは読解にする。単語帳のカードは問題を解いて初めてできる（新しいユーザーは最初の問題を解くまで単語帳が空）
-- 合計は約 38 分（分析の提言の「1 ユニット 30〜45 分」）
-- 5 マスを全部終えた人には「次のユニットは文法の章ができたら出ます」と出し、主要ボタンは「おすすめの 1 問を解く」にする（全部完了の状態）
-- M3-7 で文法のユニットを足すときも、準備運動のユニットは消さずに残し、文法のユニットはその後ろに足す（D34。[未決 6](#未決事項)）
+- 新しいユーザーは 1 章の 1 つめの節から始まる。見える章を全部終えた人には「すべての章を終えました」と出し、主要ボタンは「読みたい記事を選ぶ」にする（全部完了の状態）
+- 見える章が無い（本番で文法の章を 1 つも公開していない）ときは、ボードの場所に「文法の章を準備しています」と出し、主要ボタンは「読みたい記事を選ぶ」にする
+- 公開の後は、公開した章の節を足す・消す・並べ替えない（終えた人のユニットの完了と XP が変わるため。M3-7a のテストで止める）。章は本の順に公開する
 
 ### ジャンプの演出
 
@@ -197,18 +193,20 @@ stateDiagram-v2
 | 音 | 点灯と着地の 2 つ。効果音のオン / オフに従う |
 | 止め方 | 演出の途中で画面を押す・キーを押すと最後の状態まで飛ぶ。`prefers-reduced-motion` では跳ばず、色だけ変える |
 | 一度だけ | 同じ完了で 2 回演出しない。別のブラウザ・端末でも出ない（サーバーで覚える） |
-| 読み上げ | 演出の後に「『読解を 1 問』を完了しました。次は『単語帳を 1 回』です」 |
+| 読み上げ | 演出の後に「『受動態の基本』を完了しました。次は『時制と助動詞の受動態』です」 |
 
 演出の途中で画面を離れたら「見せた」と記録しない（次にホームを開いたときにもう一度演出する）。
 
 ### 完了の画面
 
-分析の提言の「結果 → 得た XP → 連続日数（その日の最初の 1 回だけ）→ ボードに戻ってジャンプ」の順にする。
+分析の提言の「結果 → 得た XP → 連続日数（その日の最初の 1 回だけ）→ ボードに戻ってジャンプ」の順にする。ボードに戻る流れは、マスを埋める文法の完了の画面だけにある（O16。D69 (5)）。
 
 | 画面 | 足すもの | 主要ボタン |
 | --- | --- | --- |
-| 読解の結果（`/attempts/[id]/result`） | 得た XP と内訳（M2-4）、「マスを 1 つ進めました」とマスの名前（M2-7）、ルミの反応（M2-7）、その日の最初の提出なら「連続 N 日目」（M2-7）、節目と救済（M2-10） | この提出でマスが埋まったら「ボードに戻る」。埋まらなかったら今のまま（「次の問題を解く」） |
-| 単語帳のふりかえり | 得た XP（この 1 回分の合計。M2-4）、「マスを 1 つ進めました」（M2-7）、ルミの `cheer`（M2-7）、連続日数（M2-7）、節目と救済（M2-10） | この 1 回分でマスが埋まったら「ボードに戻る」。埋まらなかったら今のまま |
+| 読解の結果（`/attempts/[id]/result`） | 得た XP と内訳（M2-4）、ルミの反応（M2-7）、その日の最初の提出なら「連続 N 日目」（M2-7）、節目と救済（M2-10） | 今のまま（「次の問題を解く」。M4-2 で「次の記事を選ぶ」にする） |
+| 単語帳のふりかえり | 得た XP（この 1 回分の合計。M2-4）、ルミの `cheer`（M2-7）、連続日数（M2-7）、節目と救済（M2-10） | 今のまま（「もう 1 回」） |
+| 文法の節の完了の区画（M3-5） | 得た XP、ルミの反応、「マスを 1 つ進めました」（パスのマスが埋まったとき）、連続日数 | マスが埋まったら「ボードに戻る」、埋まらなかったら「次の節へ」 |
+| 文法の章末テストの結果（M3-6） | 同上（ユニットを終えたら「ユニットを完了しました」） | マスが埋まったら「ボードに戻る」 |
 
 ルミの反応（[character.md](../../relaunch/design/character.md#画面と場面の対応)）：
 
@@ -221,6 +219,7 @@ stateDiagram-v2
 
 - 責める言葉（「不正解」「WRONG」）を使わない
 - ルミは解答中・カードをめくっている間には出さない（B8）
+- 「マスを進めました」と「ボードに戻る」の部品（`PathProgressNote`・`BOARD_HREF`）は M3-5 が作る。ルミの反応と連続日数の行（`LumiReaction`・`StreakNote`）は M2-7 が作り、M3-5・M3-6 も使う
 
 ### 連続日数の救済
 
@@ -269,7 +268,7 @@ M2 ではユーザーに見えない土台だけを作る。出し分け（上�
 
 | イベント | いつ | 値 |
 | --- | --- | --- |
-| `path_tile_completed` | マスが埋まった | `tile_key`、`tile_kind`、`unit_key`、`activity`（`reading_submission` / `vocabulary_review` / `auto`） |
+| `path_tile_completed` | マスが埋まった | `tile_key`、`tile_kind`、`unit_key`、`activity`（`grammar_section_completion` / `grammar_test_submission` / `auto`。`auto` は棚で先に終えていて続けて埋めたマス） |
 | `path_unit_completed` | ユニットの最後のマスが埋まった | `unit_key` |
 | `path_celebration_viewed` | マスの演出を見た（演出を見たことを api が受けた） | `tile_key` |
 | `streak_rescue_earned` | 救済が増えた（M2-9） | `streak`（その日の連続日数） |
@@ -286,12 +285,13 @@ step のファイル名の番号は、ロードマップの `M2-N` の `N` に�
 | ID | step | 題 | 列 |
 | --- | --- | --- | --- |
 | M2-1 | [step1-api-xp](./tasks/step1-api-xp.md) | XP の記録と集計（学習を 1 つ終えたときの処理と報酬のレスポンス） | api |
-| M2-2 | [step2-api-learning-path](./tasks/step2-api-learning-path.md) | 学習パスの定義と進み具合 | api / DB |
+| M2-2 | [step2-api-learning-path](./tasks/step2-api-learning-path.md) | 学習パスの定義と進み具合（マージ済み。O16 の前の形） | api / DB |
+| M2-2r | step2r（エンジニア L が `design-step` skill で書く。M0-6） | 学習パスから読解と単語のマスを外す（D70） | api / DB |
 | M2-3 | [step3-api-plan-foundation](./tasks/step3-api-plan-foundation.md) | プランの土台 | api / DB |
 | M2-4 | [step4-web-xp-display](./tasks/step4-web-xp-display.md) | XP の表示 | web |
 | M2-5 | [step5-web-path-board](./tasks/step5-web-path-board.md) | ホームのボード | web |
 | M2-6 | [step6-web-jump-motion](./tasks/step6-web-jump-motion.md) | ジャンプの演出 | web |
-| M2-7 | [step7-web-result-path-progress](./tasks/step7-web-result-path-progress.md) | 結果・ふりかえりにパスの完了を出す | web |
+| M2-7 | [step7-web-result-path-progress](./tasks/step7-web-result-path-progress.md) | 結果・ふりかえりにルミの反応と連続日数を出す | web |
 | M2-8 | [step8-api-path-events](./tasks/step8-api-path-events.md) | 学習の行動イベント | api |
 | M2-9 | [step9-api-streak-rescue](./tasks/step9-api-streak-rescue.md) | 連続日数の救済（**ロードマップに足す案**） | api / DB |
 | M2-10 | [step10-web-streak-rescue-milestones](./tasks/step10-web-streak-rescue-milestones.md) | 救済と節目の表示（**ロードマップに足す案**） | web |
@@ -326,12 +326,14 @@ flowchart LR
     m22 -. migration の順 .-> m23 -. migration の順 .-> m29
     m21 --> m24
     m15 --> m24
-    m22 --> m25
+    m22 --> m22r["M2-2r 読解と単語のマスを外す<br/>migration"]
+    m22r --> m37a["M3-7a パスを章から組む"]
+    m37a --> m25
+    m34["M3-4 節のページ"] --> m25
     m17 --> m25
     m18 --> m25
     m25 --> m26
     m24 --> m27
-    m25 --> m27
     m29 --> m210
     m26 --> m210
     m27 --> m210
@@ -343,14 +345,15 @@ flowchart LR
 | M2-2 | M2-1（`learning-activity-service` と報酬のレスポンス） | ✅ web の列。△ migration（M2-3・M2-9・M3-2・M6-1 の PR と同時に開かない） | B |
 | M2-3 | この設計書 | ✅ M2-1・web の列。△ migration（M2-2 のマージの後に PR を開く） | B（3 人目がいれば 3 人目） |
 | M2-4 | M2-1、M1-5 | ✅ M2-5 | A |
-| M2-5 | M2-2、M1-7、M1-8 | ✅ M2-4 | A |
+| M2-2r | M2-2 | △ migration（M3-2 などと同時に開かない） | B（エンジニア L） |
+| M2-5 | M2-2r・M3-7a（着手）、M3-4（マージ）、M1-7、M1-8、M2-11 | ✅ M2-4 | A |
 | M2-6 | M2-5 | ✅ M2-7（触るファイルが重ならない） | A |
-| M2-7 | M2-4、M2-5（M2-2 の `rewards.path`） | ✅ M2-6 | A |
-| M2-8 | M2-2 | ✅ すべて（migration なし）。ロードマップの順（B の 9 番目）より前に入れてよい | B |
+| M2-7 | M2-4 | ✅ M2-6 | A |
+| M2-8 | M3-7b（マスを埋める活動が無いうちはイベントが出ない） | ✅ すべて（migration なし） | B |
 | M2-9 | M2-2（`recordLearningActivity`） | △ migration（M2-3 のマージの後） | B |
 | M2-10 | M2-9、M2-6（光の粒の部品）、M2-7（連続日数の行）、M1-15（3D の絵） | ✅ M3 の web の step | A |
 
-- ロードマップの M2-5 の依存（M2-2・M1-7・M1-8）と M2-7 の依存（M2-4・M2-5）はそのまま
+- O16 の後の順（D71）：ボード（M2-5）は文法の api（M3-9・M3-7a）と節のページ（M3-4）の後。M2-7 はボードに依らない。担当の順はロードマップの「担当の列」と引き継ぎが正
 - M2-3 は M2-1・M2-2 に依存しない（プランはパスの鍵に使うが、鍵を描くのは M5-4）。M2-2 の規則は「鍵のユニットのキーの集合」を引数で受け、M2 では空の集合を渡す
 
 ### 2 名の分担と migration の順番
@@ -393,26 +396,27 @@ flowchart LR
 
 | 関数 | いつ呼ぶか | 中身 | 足す step |
 | --- | --- | --- | --- |
-| `recordLearningActivity(activity, repo, deps)` | 提出・答えの **トランザクションの中**（`markSubmitted` / `saveReview` の後） | パスのマスを埋める | M2-2 が作る。M2-9 が救済、M2-8 がイベントを足す |
-| `getLearningActivityRewards(userId, activity, repo, deps)` | 結果の取得（`GET /api/attempt/:id` の提出済み）と、答えのレスポンス | 得た XP と内訳・連続日数・この活動で埋まったマス | M2-1 が作る。M2-2 がマス、M2-9 が救済と節目を足す |
+| `recordLearningActivity(activity, repo, deps)` | 提出・答え・節の完了・章末テストの採点の **トランザクションの中** | パスのマスを埋める（文法の活動だけ。M3-7b） | M2-2 が作り、M2-2r が読解と単語でマスを埋める処理を外した。M2-9 が救済、M2-8 がイベント、M3-7b が文法のマスを足す |
+| `getLearningActivityRewards(userId, activity, repo, deps)` | 結果の取得（`GET /api/attempt/:id` の提出済み）と、答え・節の完了・章末テストの採点のレスポンス | 得た XP と内訳・連続日数・この活動で埋まったマス | M2-1 が作る。M2-9 が救済と節目、M3-7b が文法の活動で埋まったマスを足す |
 
 ```mermaid
 flowchart TB
     submit["submitAttempt（attempt-service）"] -->|tx の中| record["recordLearningActivity"]
     review["reviewVocabularyCard（vocabulary-service）"] -->|tx の中| record
-    record --> path["パスのマスを埋める（M2-2）"]
+    record --> path["パスのマスを埋める（文法の活動だけ。M3-7b）"]
     record --> rescue["救済を使う・増やす（M2-9）"]
     record --> events["イベント（M2-8。成功の後）"]
     detail["getAttempt（提出済み）"] --> rewards["getLearningActivityRewards"]
     review --> rewards
     rewards --> xp["XP と内訳（M2-1）"]
     rewards --> streak["連続日数・その日の最初か（M2-1）<br/>救済・節目（M2-9）"]
-    rewards --> tile["この活動で埋まったマス（M2-2）"]
+    rewards --> tile["この活動で埋まったマス（読解と単語は空。M3-7b で文法）"]
 ```
 
 - `LearningActivity` 型は `{ attemptId, kind: "reading_submission" }` か `{ clientReviewId, kind: "vocabulary_review" }`。単語帳の答えは `client_review_id` で `vocabulary_reviews` テーブルの行を引く（今の `saveReview` は行の ID を返さず、保存されない答えもあるため）。M3-2 で文法の活動を足す
+- **読解の提出と単語帳の答えでは `recordLearningActivity` を呼ぶが、パスのマスは埋めない**（O16・D69 (4)。M2-2r）。呼び出しを残すのは、救済（M2-9）とイベント（M2-8）が同じ場所に足すため
 - `recordLearningActivity` は Result を返さない。業務のエラーが無く、失敗は throw してトランザクションを巻き戻す（`transactionRunner.run` は err を返しても巻き戻さない）
-- **書く処理を提出と同じトランザクションに入れる**。パスの完了は活動のときにしか記録しない（[マスを埋める規則](#マスを埋める規則)）ので、提出だけ成功してマスの記録が落ちると、そのマスは二度と埋まらない。単語帳の答えは users の行をロックして直列にしているので、同じユーザーの答えが同時に届いてもマスの判定が重ならない
+- **書く処理を活動と同じトランザクションに入れる**。パスの完了は活動のときにしか記録しない（[マスを埋める規則](#マスを埋める規則)）ので、節の完了だけ成功してマスの記録が落ちると、そのマスは次の文法の活動まで埋まらない
 - **報酬は保存しない。読むたびに記録から求める**。提出が二重に届いたとき（今の `submitAttempt` は 2 回目に保存済みの結果を返す）や、結果画面を開き直したときにも同じ報酬を返すため
 - web の提出は submit のレスポンスを捨てて結果画面へ移り、`GET /api/attempt/:id` を取り直す。報酬は `submittedAttemptSchema`（submit と GET で共有）に足すので、mobile が使う submit のレスポンスにも同じ値が載る（項目を足すだけ）
 
@@ -424,7 +428,7 @@ flowchart TB
 | --- | --- |
 | `reading_attempts` テーブル（`status = 'submitted'`） | 初めての提出の数とその正解の合計、解き直しの提出の数とその正解の合計。「初めて」は `(user_id, passage_id)` で `(submitted_at, id)` が一番早いもの（`ROW_NUMBER()`。索引 `reading_attempts_user_id_passage_id_idx`） |
 | `vocabulary_reviews` テーブル | 行の数 |
-| `learning_path_completions` テーブル + パスの定義 | 全部のマスが埋まったユニットの数（M2-2） |
+| `learning_path_completions` テーブル + パスのユニット（M3-7a の後は教材のカタログから組む） | 全部のマスが埋まったユニットの数（M2-2。O16 の後は文法のユニットだけ） |
 
 - SQL は数だけを返し、重みを掛けるのは `@repo/domain` の `calculateXpTotal(counts)`。重みを SQL に書かない（`XP_RULES` の 1 か所で変わるように）
 - 今週の XP は、今週（`getWeekRange(today)`。月曜始まり）の `study_date` の活動だけを同じように数える。「初めて」の判定は全期間で行ってから今週に絞る。ユニットの完了は最後のマスの `completed_at` をユーザーのタイムゾーンの日付にして今週か見る
@@ -434,57 +438,55 @@ flowchart TB
 
 ### 学習パスの定義の持ち方
 
-**パスの定義はテーブルにしない。`@repo/domain` の定数にし、リポジトリで版管理して PR でレビューする**（要件「パスの定義はリポジトリで版管理し、PR でレビューする」、D4 の案 B）。admin でマスを並べる画面は作らない。
+**パスの定義はテーブルにしない。O16 の後は、ボードのユニットとマスを教材のカタログ（`@repo/grammar-content`。本の順）から組む**（D70。M3-7a）。admin でマスを並べる画面は作らない。
 
 | 名前 | 置き場所 | 中身 |
 | --- | --- | --- |
-| `PATH_TILE_KINDS` | `packages/domain/src/const/learning-path.ts` | `["grammar_section", "grammar_test", "reading", "vocabulary"]`。文法の 2 つは M3-7 で使う。DB の CHECK と `z.enum` の元 |
-| `PATH_TILE_STATES` | 同上 | `["completed", "current", "locked", "stranded", "upcoming"]`。`locked`・`stranded` は M2 では返さないが、後で enum を変えないように最初から入れる |
-| `LEARNING_PATH_UNITS` | 同上 | ユニットの定義の配列。M2 は準備運動の 1 つ |
-| `VOCABULARY_TILE_REVIEW_COUNT` | 同上 | 単語のマスを埋める枚数（単語帳の 1 回分の `VOCABULARY_SESSION_SIZE` と同じ 10） |
-| `PathUnitDefinition` / `PathTileDefinition` | `packages/domain/src/types/learning-path.ts` | ユニット：`key`・`title`・`description`・`tiles`。マス：`key`・`kind`・`title`・`minutes`・（文法のマスは `sectionKey` / `chapterKey`）。ユニットの求めるプラン（`requiredPlan`）は M5-4 で足す（M2-2 を M2-3 のプランに依存させないため） |
+| `PATH_TILE_KINDS` | `packages/domain/src/const/learning-path.ts` | `["grammar_section", "grammar_test"]`（M2-2r で読解と単語を外す）。DB の CHECK と `z.enum` の元 |
+| `PATH_TILE_STATES` | 同上 | `["completed", "current", "locked", "stranded", "upcoming"]`。`locked`・`stranded` は基礎編では返さないが、後で enum を変えないように最初から入れる |
+| `PathUnitDefinition` / `PathTileDefinition` | `packages/domain/src/types/learning-path.ts` | ユニット：`key`（章のキー）・`chapterKey`・`title`・`description`・`tiles`。マス：`key`・`kind`・`title`・`minutes`・`sectionKey` と節の種類（読む / 解く）または `chapterKey`。ユニットの求めるプラン（`requiredPlan`）は M5-4 で足す |
+| ユニットを組む関数 | api の `src/lib/learning-path.ts`（M3-7a） | カタログの公開した章（ローカルは下書きも）を本の順で先頭から続く分だけ、節の順 + 章末テストのマスにする |
 
-- `LEARNING_PATH_UNITS` は `const/` に `as const` の値として置き、型（`types/`）は構造で合わせる。domain の依存の向き（`rules → types → const`）で、`const` から `types` を import できないため
+- M2-2 の `LEARNING_PATH_UNITS`（準備運動）と `VOCABULARY_TILE_REVIEW_COUNT` は M2-2r で消す。M3-7 の設計にあった `GRAMMAR_PATH_UNITS`（章ごとのマスの並び）は作らない（読解・単語のマスを挟まなくなったので、カタログの節の並びを 2 か所に書かない。D70）
 
 **マスのキーの約束**：
 
-- 形は `{ユニットのキー}.{名前}`。準備運動は `warmup.reading-1`・`warmup.vocabulary-1`・`warmup.reading-2`・`warmup.vocabulary-2`・`warmup.reading-3`
-- 文法の節のマスのキーは、文法の教材の節のキー（`sentence-core.subject-verb`）と同じにする。章末テストは `{章のキー}.test`、章の中の読解・単語のマスは `{章のキー}.reading-N`・`{章のキー}.vocabulary-N`（M3-7。節の名前に `reading-N`・`vocabulary-N`・`test` を使わない）
-- **公開したユニットは消さず、そのマスのキーと並びも変えない。足すのは後ろのユニットだけ**（D34）。埋まったマスの記録はキーで引き、ユニットの完了の XP は定義から毎回数えるので、ユニットを消したりマスを差し込んだり・ほかのユニットへ移したりすると、終えた人のユニットが終わっていないことになり XP が下がる（「XP は下がらない」に反する）。名前・説明・所要時間の変更はよい。domain のテストで、公開したユニットとマスのキーの並びを固定する（`LEARNING_PATH_UNITS` を変えるとテストが落ちる。ユニットを後ろに足すのは通る）。もし定義から消えたキーの記録があっても、表示で無視する（消さない）
-- キーの重複は domain のテスト（`LEARNING_PATH_UNITS` の全キーが一意）で止める
+- 節のマスのキーは教材の節のキー（`passive-voice.basics`）、章末テストのマスは `{章のキー}.test`、ユニットのキーは章のキー（grammar の README の「キーは一度公開したら変えない」）
+- **公開した章の節を足さない・消さない・並べ替えない**（公開の後。D70）。埋まったマスの記録はキーで引き、ユニットの完了の XP はユニットから毎回数えるので、公開した章に節を差し込むと、終えた人のユニットが終わっていないことになり XP が下がる（「XP は下がらない」に反する）。名前・説明・所要時間の変更はよい。M3-7a のテストで、公開した章の節のキーの並びを固定する（公開する章が出たら期待値に足す）。もし組んだユニットに無いキーの記録があっても、表示で無視する（消さない）
+- 本番に出す前は決まりを効かせない（M2-2r で準備運動を消したのと同じ。D34 (1) を改めた）
 
 ### マスを埋める規則
 
-**活動のとき（提出・答えのトランザクションの中）に、現在地のマスの条件を見て埋める。** 規則は `@repo/domain` の純粋関数にし、DB・タイムゾーンに触らないので境界を mock なしでテストできる。
+**文法の活動のとき（節の完了・章末テストの採点のトランザクションの中）に、現在地のマスの条件を見て埋める**（M3-7b）。規則は `@repo/domain` の純粋関数にし、DB・タイムゾーンに触らないので境界を mock なしでテストできる。読解の提出・単語帳の答え・確認問題の答えではボードを動かさない（O16・D69 (4)）。
 
 | 関数 | 入力 | 出力 |
 | --- | --- | --- |
-| `resolvePathProgress({ units, completions, lockedUnitKeys })` | 定義・埋まったマス・鍵のユニット | 各マスの状態、現在地のマス、現在地が始まった時刻（直前に埋まったマスの `completed_at`）、全部完了か |
-| `shouldCompleteTile({ activity, tile })` | 現在地のマスと活動の事実 | 埋まるか（真偽） |
-| `shouldAutoCompleteTile({ tile, vocabularyRemainingCount })` | 現在地に来たマスと単語の今日の分の残り | 活動なしで埋めるか（真偽） |
-| `findUnitCompletedByTile({ progress, tileKey })` / `listCompletedUnits({ progress })` | 進み具合 | そのマスで終わったユニット / 終わったユニットの一覧（ユニットの完了の XP） |
+| `resolvePathProgress({ units, completions, lockedUnitKeys })` | ユニット・埋まったマス・鍵のユニット | 各マスの状態、現在地のマス、現在地が始まった時刻、全部完了か（M2-2 のまま） |
+| `shouldCompleteTile({ activity, tile })` | 現在地のマスと活動の事実 | 埋まるか（真偽）。文法の 2 つの事実だけ（M2-2r で読解と単語の分岐を消し、M3-7b で文法を足す） |
+| `shouldAutoCompleteGrammarTile`（M3-7b） | 現在地に来たマスと、その節・章末テストを先に終えているか | 活動なしで続けて埋めるか（真偽） |
+| `findUnitCompletedByTile({ progress, tileKey })` / `listCompletedUnits({ progress })` | 進み具合 | そのマスで終わったユニット / 終わったユニットの一覧（ユニットの完了の XP。M2-2 のまま） |
 
-活動の事実（`PathActivityFacts`）：
+活動の事実（`PathActivityFacts`。M3-7b）：
 
 | 活動 | 事実 | 埋まる条件 |
 | --- | --- | --- |
-| 読解の提出 | `kind: "reading_submission"` | 現在地が読解のマス |
-| 単語の答え（保存された答えだけ） | `kind: "vocabulary_review"`、`answeredCount`（現在地が始まった後に保存された答えの数。この答えを含む）、`remainingCount`（今日の復習 + 新しい単語の残り） | 現在地が単語のマスで、`answeredCount >= 10` か `remainingCount === 0` |
+| 節の完了 | `kind: "grammar_section_completion"`、`sectionKey` | 現在地がその節のマス |
+| 章末テストの採点 | `kind: "grammar_test_submission"`、`chapterKey` | 現在地がその章の章末テストのマス |
 
-- **現在地が始まった後の答え**：直前に埋まったマスの `completed_at` より後の `vocabulary_reviews` テーブルの行（`created_at`）。直前のマスが無ければ今日の `study_date` の行。`vocabulary_reviews` テーブルには答えた時刻のカラムが無く、`created_at`（DB の `now()`）で比べる。`completed_at` はアプリの時刻なので時計が少しずれうるが、人の操作の間隔（秒）に比べて小さいので許す
-- **単語の今日の分が 0 枚の単語のマス**：現在地が単語のマスで今日の分が 0 枚なら、どの活動（読解の提出・単語帳の答え）のときにも、活動なしで同じ時刻に埋める（`activity = auto`。D34）。0 枚のまま現在地に置くと、答える物が無く明日まで進めなくなるため。今日の分は答える以外に、admin が問題を非公開にしたりソースを消したりしても減る（その問題の用語集から来た新しい単語が消える）。活動のマスの前でも後でも埋めるので、読解の提出で「0 枚の単語のマス → 読解のマス → 次の 0 枚の単語のマス」と続けて埋まることがある。今日の分は 1 回の活動の中で 1 回だけ数える（活動の保存の後、同じトランザクションで）
-- **1 つの活動で埋まるマスは 1 つ**。読解は `reading_attempt_id`、単語は `vocabulary_review_id` に一意の索引を張り、同じ活動で 2 つ目を埋めようとしたら索引で止める（自動で埋める単語のマスは活動を持たない）
-- **鍵のマス**：Free の人の鍵のユニットのマスは現在地にしない（飛ばす。M5-4 で鍵を出す）。M2 は `lockedUnitKeys` に空の集合を渡す
-- **過去の記録では埋めない**：活動のときにしか判定しないので、M2 を入れる前の提出・答えはマスを埋めない（要件 #14）。エンジニアの技術設計の「`GET /api/path` を読んだときに過去の活動から埋める」案は採らない（[資料の食い違い](#資料の食い違いと採ったもの)）
-- **文法の節のマス（M3-7）**：現在地より前の「取り残し」の節のマスは、その節を終えたときに埋める（中身が決まっているマスだから）。読解・単語のマスは現在地だけを埋める（条件のマスなので、どの取り残しを埋めたか決められない）。規則の形だけ M2 で用意し、文法の活動は M3-2 で足す
+- **1 つの活動で、活動が条件を満たして埋めるマスは 1 つ**。`grammar_activity_id` に一意の索引を張り、同じ活動で 2 つ目を埋めようとしたら索引で止める（続けて埋めるマスは活動を持たない）
+- **棚で先に終えていた節・章末テストのマス**：現在地に来たマスの節（章末テスト）をもう終えていれば、文法の活動のときに、活動の前にも後にも同じ時刻で続けて埋める（`activity = auto`）。未到達のうちに埋めると現在地が先へ飛び、間のマスが取り残しになるので、現在地のときだけ埋める。マスの数を上限に止める
+- **鍵のマス**：Free の人の鍵のユニットのマスは現在地にしない（飛ばす。M5-4 で鍵を出す）。基礎編の間は `lockedUnitKeys` に空の集合を渡す
+- **過去の記録では埋めない**：活動のときにしか判定しないので、M3-7b を入れる前の節の完了はマスを埋めない（要件 #14）。ただし棚で先に終えた節として、そのマスが現在地に来た後の文法の活動で埋まる
+- M2-2 の「単語のマスの今日の分が 0 枚なら自動で埋める」（D34 (2)・D39 (1)）は、単語のマスが無くなったので無い（M2-2r で消す）
 
 ### 進捗の持ち方
 
 **埋まったマスだけを `learning_path_completions` テーブルに 1 マス 1 行で記録する**（D4）。
 
 - 一意の索引 `(user_id, tile_key)`：同じマスが 2 回埋まらない（同じ完了で 2 回演出待ちにならない）
-- `reading_attempt_id` カラム・`vocabulary_review_id` カラムに **外部キーを張らない**。ソースの削除（admin）は `reading_attempts` テーブルの行を物理削除するが、マスは埋まったまま残したい（キャラクターを後ろに戻さない。リスク D1）。外部キーを `ON DELETE SET NULL` で張る案は、既存のテスト `user-delete-cascade.test.ts`（users とその子孫を参照する外部キーはすべて CASCADE）に落とされるので採らない。参照先が消えた行は、読むときに LEFT JOIN で null になる（完了したマスを押したときに解いた問題を開けず、一覧へ移る）
-- `user_id` カラムは users へ CASCADE（アカウントの削除で消える）。`USER_OWNED_TABLES` と cascade のテストの期待に足す
+- M2-2r で `reading_attempt_id` カラム・`vocabulary_review_id` カラムとその一意の索引・`learning_path_completions_activity_check` を外し、`tile_kind` カラムが `reading`・`vocabulary` の行を消す（D70）。`tile_kind` の CHECK は文法の 2 つにする
+- 文法の活動の参照は `grammar_activity_id` カラム（M3-2 の migration）。外部キーは張らない（活動の行が消えてもマスは埋まったまま残す。キャラクターを後ろに戻さない）。続けて埋めたマスは NULL
+- `user_id` カラムは users へ CASCADE（アカウントの削除で消える）。`USER_OWNED_TABLES` と cascade のテストの期待に入っている
 - 1 ユーザーのマスは多くて数百行なので、`GET /api/path` は全行を読む
 
 ### 現在地・取り残し・鍵の決め方
@@ -519,10 +521,10 @@ rewards: {
 | `xp.earned` / `xp.breakdown` | M2-1 | この活動で得た XP と内訳。`kind` は `XP_BREAKDOWN_KINDS`（`reading_first_submission` / `reading_repeat_submission` / `reading_correct_answers` / `vocabulary_review` / `unit_completed`）。`count` は正解の数・枚数（それ以外は 1） |
 | `streak.current` | M2-1 | 今の連続日数 |
 | `streak.is_first_of_day` | M2-1 | この活動がその日（ユーザーのタイムゾーンの今日）の最初の学習か。今日の活動でなければ false |
-| `path.completed_tiles` | M2-2 | この活動で埋まったマスを、マスの順に並べた配列（D34）。活動が条件を満たして埋めたマスと、その前後に今日の分が 0 枚で活動なしで埋めた単語のマス（同じ `completed_at`）。ユニットを終えたマスは `is_unit_completed` が true（同じユニットで複数あれば最後のマスだけ）で、XP の内訳に終えたユニットごとの `unit_completed` が入る。何も埋まらなければ空 |
+| `path.completed_tiles` | M2-2（O16 の後は M3-7b） | この活動で埋まったマスを、マスの順に並べた配列（D34 (3)）。文法の活動が条件を満たして埋めたマスと、その前後に続けて埋めた棚で先に終えていたマス（同じ `completed_at`）。ユニットを終えたマスは `is_unit_completed` が true（同じユニットで複数あれば最後のマスだけ）で、XP の内訳に終えたユニットごとの `unit_completed` が入る。**読解の提出と単語帳の答えでは常に空**（項目は消さない。D69 (6)・B7） |
 | `streak.rescued_dates` / `streak.earned_rescue` / `streak.milestone` | M2-9 | この活動で救済が効いた日、救済が増えたか、節目の日数（7・30・100・365 のどれか、無ければ null） |
 
-- 単語帳の答えで保存されなかった答え（今日の分でないカード）は `xp.earned = 0`、`path.completed_tiles = []`
+- 単語帳の答えで保存されなかった答え（今日の分でないカード）は `xp.earned = 0`、`is_first_of_day = false`
 - 同じ `client_review_id` が 2 回届いたときは、1 回目と同じ報酬を返す（記録から求めるので）
 
 ### プランの土台
@@ -579,7 +581,8 @@ flowchart TB
 ```mermaid
 flowchart TD
     home["(with-nav)/(home)/page.tsx（Server）<br/>getUserStats・pathApi.get・getUser を並べて取得"]
-    today["TodayPanel（Server。M1-7）<br/>主要ボタン = 現在地のマス"]
+    today["TodayPanel（Server。M1-7）<br/>今日の記録だけ（主要ボタンは置かない）"]
+    notice["ResumeAttemptNotice<br/>挑戦中の読解の知らせ（副のボタン）"]
     board["PathBoard（Client）<br/>並べ方・現在地へのスクロール・演出の順番"]
     unit["PathUnitHeader"]
     tile["PathTile<br/>完了・現在地はリンク、未到達はボタン"]
@@ -589,6 +592,7 @@ flowchart TD
     api[("api<br/>GET /api/path<br/>POST /api/path/celebrations")]
 
     home --> today
+    home --> notice
     home --> board
     board --> unit & tile & lumi
     board --> confetti
@@ -603,7 +607,8 @@ flowchart TD
 | `features/path/path-labels.ts` | 読み上げのラベル（「ユニット 1 マス 3 読解 現在地」）・マスの行き先の URL。純関数 | M2-5 |
 | `features/path/jump-sequence.ts` | 演出待ちのキーから、跳ぶマス・色だけ変えるマス・ユニットの完了の順を決める。純関数 | M2-6 |
 | `features/xp/xp-labels.ts` | 内訳の `kind` の日本語の名前（「初めての問題」「正解 3 問」）。純関数 | M2-4 |
-| `features/result/result-reaction.ts` | 正答からルミのポーズと文、主要ボタンを決める。純関数 | M2-7 |
+| `features/result/result-reaction.ts` | 正答からルミのポーズと文、連続日数の文。純関数 | M2-7 |
+| `components/features/learning-reward/` | `LumiReaction`・`StreakNote`（M2-7）、`PathProgressNote`（マスの進み。M3-5） | M2-7 / M3-5 |
 | `components/features/path/` | `PathBoard`・`PathUnitHeader`・`PathTile`・`PathTileIcon`・`PathConnectors`・`PathLumi`・`PathRewardCage`・`FireflyCage`・`PathBoardUnavailable`（M2-5）、`jump-animation.ts`・`use-jump-celebration.ts`・`LightBurst`・`FireflyCage` の開く動き（M2-6） | M2-5 / M2-6 |
 | `libs/prefers-reduced-motion.ts` | `usePrefersReducedMotion`・`readPrefersReducedMotion`（数が増える動き・ジャンプ・蛍籠・光の粒で共通） | M2-4（M2-6・M2-10 が使う） |
 | `components/features/path/LightBurst.tsx` | CSS の光の粒（ホタル）。reduced motion では出さない（M2-10 の節目でも使う） | M2-6 |
@@ -627,11 +632,12 @@ flowchart TD
 | --- | --- |
 | M2-1 | domain の XP の規則の全分岐（初めて・解き直し・正解 0・単語・ユニット）、`getLearningActivityRewards` のユニット、`getUserStats` の XP、Repository の数え方（実 DB。初めての判定・今週の境目）、提出を 2 回送っても XP が 1 回分（E4） |
 | M2-2 | domain の `resolvePathProgress`・`shouldCompleteTile`・`shouldAutoCompleteTile` の全分岐（条件に合う・合わない・鍵・最後のマス・定義を変えたときの取り残し・消したキー）、キーの一意、`recordLearningActivity` のユニット、`GET /api/path`・`POST /api/path/celebrations` のインテグレーション、同じ提出・同じ答え・同じ演出を 2 回送るテスト（E4） |
+| M2-2r | 読解の提出・単語帳の答えで `learning_path_completions` テーブルに行が増えない、報酬の `path.completed_tiles` が空、ユニットが無いときの `GET /api/path`（`units: []`・`is_completed: false`）、migration（空の DB と準備運動の行がある DB）、読解と単語の XP が変わらない（D70） |
 | M2-3 | `resolvePlan`（期限切れ・期限なし・全員 Pro の期間・行が無い）・`getEntitlements`、今日の新しい問題の数え方（タイムゾーンの日付の境目・解いたことのある問題・再開）、`GET /api/user/plan`、コマンド |
 | M2-4 | `xp-labels.ts`、数が増える動きの値の計算 |
-| M2-5 | `path-layout.ts`（幅・反転・ユニットの区切り）、`path-labels.ts`、主要ボタンの決め方 |
+| M2-5 | `path-layout.ts`（幅・反転・ユニットの区切り）、`path-labels.ts`（読む節・解く節・章末テスト）、状態と主要ボタンの決め方（見える章が無い・全部完了・読み込めない）、挑戦中の知らせの文 |
 | M2-6 | `jump-sequence.ts`（1 マス・3 マス・4 マス以上・ユニットの完了・演出待ちが無い） |
-| M2-7 | `result-reaction.ts`（全問正解・半分・半分未満・0 問）、ふりかえりの報酬の合計 |
+| M2-7 | `result-reaction.ts`（全問正解・半分・半分未満・0 問）、ふりかえりの連続日数のまとめ |
 | M2-8 | `FakeEventTracker` で、1 マス進めたときにイベントが 1 回ずつ、失敗したトランザクションでは送らない |
 | M2-9 | domain の救済の規則（1 日・2 日・3 日の空き、残り 0・1・2、7 の倍数、日付の境目）、`recordLearningActivity` の救済、stats の連続日数、同じ日に 2 回使わない（E4） |
 | M2-10 | 救済の表示の文言、節目の判定の表示 |
@@ -642,8 +648,8 @@ flowchart TD
 | --- | --- | --- |
 | XP を保存するか | ロードマップの M2-1 は「XP の記録のテーブル。活動ごとに 1 行」と「付け直しのスクリプト」。D4 と技術設計は「保存せず毎回計算」 | D4（統括の決定で、ロードマップより後）。[未決 1](#未決事項) |
 | マスを埋める時機 | 技術設計は「`GET /api/path` を読んだときに過去の活動から埋める」。ロードマップの M2-2 は「読解の提出・単語帳の 1 回の完了で現在地のマスを判定」 | ロードマップ（活動のとき）。読んだときに埋めると、M2 を入れる前の過去の活動でマスが埋まり、要件 #14（過去の記録で埋めない）に反する。結果画面に「マスを進めました」を出すのにも、提出のときに決まっている方がよい |
-| 単語のマスの条件 | 技術設計は「5 枚以上」。要件は「1 回分（10 枚まで）を最後まで」。api は 1 回分の終わりを知らない（session の ID が無い） | 「10 枚答える、または今日の分を全部答える」（1 回分の終わりと同じ）。[未決 4](#未決事項) |
-| 読解のマスの XP の重み | 技術設計は「提出 10 + 正解 1 問 2」。要件は「初めて 10 + 正解 5、解き直し 5 + 正解 2」 | 要件 |
+| 単語のマスの条件 | 技術設計は「5 枚以上」。要件は「1 回分（10 枚まで）を最後まで」。api は 1 回分の終わりを知らない（session の ID が無い） | 「10 枚答える、または今日の分を全部答える」（1 回分の終わりと同じ）。O16 で単語のマスは無くなった（[未決 4](#未決事項)） |
+| 読解の XP の重み | 技術設計は「提出 10 + 正解 1 問 2」。要件は「初めて 10 + 正解 5、解き直し 5 + 正解 2」 | 要件 |
 | レベル | 技術設計は `calculateLevel`。要件は「最初は入れない」 | 要件（入れない） |
 | `reading_attempt_id` の外部キー | 技術設計は `ON DELETE SET NULL` | 外部キーを張らない（既存の cascade のテストのため。[進捗の持ち方](#進捗の持ち方)） |
 | パスの置き場所 | 技術設計は `/path` を新しく作り、マイページに小さく出す。要件・ロードマップはホーム（`/`）の中心 | ロードマップ（ホームのボード。M1-7 の器に置く） |
@@ -652,16 +658,15 @@ flowchart TD
 | ジャンプのキャラクターの動き | 技術設計は「体の動きは dotLottie」 | O14（3D から書き出したスプライトシート。dotLottie は使わない） |
 | 帯と吹き出しの英語 | learning-path-motion.md・screens.md は「UNIT 1」「START」 | 品質ゲートの B5（英語の表示名を増やさない）に合わせて「ユニット 1」「スタート」。書体（Rubik）は変えない |
 | 効果音 | learning-path-motion.md は「短い音声ファイルにする」 | 今の web は音声ファイルを持たず Web Audio で合成している。点灯・着地の音も合成にする（mobile の WAV は mobile の番で書き出す） |
+| ボードに何を並べるか（O16） | 要件・D4 は「文法の章を背骨にし、読解と単語は条件で満たすマス」。M2-2（#172）は読解と単語だけの準備運動のユニットで作った。O16 は「読解は自分で選び、文法は 1 つずつ順に」 | O16（D68〜D71）。ボードは文法の 1 本道で、読解と単語のマスは無い。準備運動は M2-2r で消し、文法のユニットは M3-7a・M3-7b。D34 (1)「準備運動は消さない」は改めた（本番に出す前なので） |
 
 ### M2 で作らないもの
 
 | もの | いつ |
 | --- | --- |
-| 文法の節・章末テストのマス、パスの背骨を文法の章にする | M3-7 |
+| 文法の節・章末テストのマス（パスを文法の章から組む・文法の活動でマスを埋める） | M3-7a・M3-7b |
 | 章末テストの完了の条件（技術設計は正答 70%、要件は正誤を問わない） | M3-2 で決める |
 | 鍵のマス・「飛ばして先へ」・Pro の案内 | M5-4 |
-| 読解のマスの「おすすめの 1 問」（現在地のマスの条件に合う未挑戦の 1 問）。M2 の読解のマスは `/passages/random` を開く | M4-1 |
-| 読解のマスの難易度の条件（「Easy を 1 問」） | 公開中の問題が難易度ごとにそろってから（M4-1 で検討） |
 | マスの「途中」「満点」の状態、ふりかえりのマス、飛び級 | 公開の後（P1・P2） |
 | 週のミッション | M6（予定から作るので。[未決 3](#未決事項)） |
 | 予定の休む日で連続を切らない | M6-1 |
@@ -678,8 +683,8 @@ flowchart TD
 | 画面 | 変わること | step |
 | --- | --- | --- |
 | ナビ（`NavStatus`） | XP の累計（M2-4）、救済の残り（M2-10） | M2-4・M2-10 |
-| ホーム `/` | ボードの場所に学習パス、主要ボタンが現在地のマスへ（M2-5）。ジャンプの演出（M2-6）。今日のパネルに救済の残りと救済が効いた知らせ（M2-10） | M2-5・M2-6・M2-10 |
-| 読解の結果 `/attempts/[id]/result` | +XP と内訳（M2-4）、マスの完了・ルミ・連続日数・「ボードに戻る」（M2-7）、節目と救済（M2-10） | M2-4・M2-7・M2-10 |
+| ホーム `/` | ボードの場所に文法の章の学習パス、主要ボタンが現在地の文法のマスへ、挑戦中の読解の知らせ、読解の一覧への副の入口（M2-5）。ジャンプの演出（M2-6）。今日のパネルに救済の残りと救済が効いた知らせ（M2-10） | M2-5・M2-6・M2-10 |
+| 読解の結果 `/attempts/[id]/result` | +XP と内訳（M2-4）、ルミ・連続日数（M2-7）、節目と救済（M2-10） | M2-4・M2-7・M2-10 |
 | 単語帳のふりかえり `/vocabulary/session` の最後 | 同上 | M2-4・M2-7・M2-10 |
 
 ## 必要な API
@@ -687,10 +692,10 @@ flowchart TD
 | メソッド | パス | 説明 | step |
 | --- | --- | --- | --- |
 | GET | `/api/user/stats` | `xp: { this_week, total }` を足す（M2-1）。`streak.rescues_available`・`streak.recent_days[].is_rescued` を足す（M2-9） | M2-1・M2-9 |
-| GET | `/api/attempt/:id` | 提出済みのとき `rewards` を足す（`submittedAttemptSchema`） | M2-1・M2-2・M2-9 |
-| POST | `/api/attempt/:id/submit` | 同上（レスポンスは同じスキーマ） | M2-1（M2-2 で提出のトランザクションにマスの記録） |
-| POST | `/api/vocabulary/review` | `rewards` を足す（M2-1）。答えのトランザクションにマスの記録（M2-2） | M2-1・M2-2 |
-| GET | `/api/path` | ボードの全体（ユニット・マス・状態・現在地・演出待ち） | M2-2 |
+| GET | `/api/attempt/:id` | 提出済みのとき `rewards` を足す（`submittedAttemptSchema`）。`rewards.path.completed_tiles` は常に空（M2-2r） | M2-1・M2-9 |
+| POST | `/api/attempt/:id/submit` | 同上（レスポンスは同じスキーマ） | M2-1 |
+| POST | `/api/vocabulary/review` | `rewards` を足す（M2-1）。`rewards.path.completed_tiles` は常に空（M2-2r） | M2-1 |
+| GET | `/api/path` | ボードの全体（ユニット・マス・状態・現在地・演出待ち）。M2-2r の後は文法のユニットが入るまで空、M3-7a でユニットに `chapter_key`、節のマスの `target` に `section_type` | M2-2・M2-2r・M3-7a |
 | POST | `/api/path/celebrations` | 演出を見せたマスを記録する。body `{ tile_keys: string[] }`（1〜50）。204 | M2-2 |
 | GET | `/api/user/plan` | プラン・期限・できること・今日の新しい問題の使った数と上限 | M2-3 |
 
@@ -706,16 +711,14 @@ erDiagram
     users ||--o| user_subscriptions : "今のプラン。行が無ければ Free（M2-3）"
     users ||--o{ user_plan_changes : "プランの変更の履歴（M2-3）"
     users ||--o{ streak_rescues : "救済（M2-9）"
-    reading_attempts |o..o{ learning_path_completions : "読解のマスを埋めた挑戦（外部キーなし）"
-    vocabulary_reviews |o..o{ learning_path_completions : "単語のマスを埋めた答え（外部キーなし）"
+    grammar_activities |o..o{ learning_path_completions : "文法のマスを埋めた活動（外部キーなし。M3-2）"
 
     learning_path_completions {
         serial id PK
         integer user_id FK "users、CASCADE"
         text tile_key "一意（user_id, tile_key）"
-        text tile_kind "PATH_TILE_KINDS"
-        integer reading_attempt_id "NULL 可。一意。外部キーなし"
-        integer vocabulary_review_id "NULL 可。一意。外部キーなし"
+        text tile_kind "PATH_TILE_KINDS（文法の 2 つ）"
+        integer grammar_activity_id "NULL 可。一意。外部キーなし（M3-2）"
         timestamp completed_at "活動の時刻"
         timestamp celebrated_at "NULL 可。演出を見せた時刻"
         timestamp created_at
@@ -756,23 +759,23 @@ erDiagram
 
 | テーブル | step | 制約と索引 |
 | --- | --- | --- |
-| `learning_path_completions` | M2-2 | `learning_path_completions_user_id_tile_key_key`（一意）、`learning_path_completions_reading_attempt_id_key`（一意、`reading_attempt_id IS NOT NULL`）、`learning_path_completions_vocabulary_review_id_key`（一意、`vocabulary_review_id IS NOT NULL`）、`learning_path_completions_tile_kind_check`（`PATH_TILE_KINDS`）、`learning_path_completions_activity_check`（`reading_attempt_id` は読解のマスだけ、`vocabulary_review_id` は単語のマスだけ） |
+| `learning_path_completions` | M2-2・M2-2r・M3-2 | `learning_path_completions_user_id_tile_key_key`（一意）、`learning_path_completions_tile_kind_check`（`PATH_TILE_KINDS`。M2-2r で文法の 2 つ）。M2-2r で `reading_attempt_id`・`vocabulary_review_id` のカラムと一意の索引・`learning_path_completions_activity_check` を外す。`grammar_activity_id` の一意の索引（`grammar_activity_id IS NOT NULL`）は M3-2 |
 | `user_subscriptions` | M2-3 | `user_subscriptions_user_id_key`（一意）、`user_subscriptions_plan_check`（`PLANS`）、`user_subscriptions_source_check`（`PLAN_SOURCES`）、`user_subscriptions_period_check`（`ends_at IS NULL OR ends_at > starts_at`） |
 | `user_plan_changes` | M2-3 | `user_plan_changes_user_id_changed_at_idx`、`user_plan_changes_from_plan_check`・`to_plan_check`・`source_check`、`user_plan_changes_ends_at_check`（`to_plan <> 'free' OR ends_at IS NULL`） |
 | `streak_rescues` | M2-9 | `streak_rescues_user_id_earned_on_key`（一意）、`streak_rescues_user_id_used_on_key`（一意、`used_on IS NOT NULL`）、`streak_rescues_used_on_check`（`used_on IS NULL OR used_on > earned_on`） |
 
-- どれも新しいテーブルで、既存のテーブルにカラムを足さない（E5 の NOT NULL の移し替えは無い）
+- どれも新しいテーブルで、既存のテーブルにカラムを足さない（E5 の NOT NULL の移し替えは無い）。M2-2r の migration は、`tile_kind` カラムが `reading`・`vocabulary` の行を消してから CHECK を狭める
 - 各テーブルの Drizzle の定義と migration は各 step に書く
 
 ## フロー図
 
-読解のマスを終えてホームに戻り、ジャンプを見るまで（M2 の全部の step の後）。
+文法の節を終えてホームに戻り、ジャンプを見るまで（M2・M3-7b の後）。読解の提出と単語帳の答えは、この流れのマスの記録と「ボードに戻る」を通らない（O16）。
 
 ```mermaid
 sequenceDiagram
     actor U as ユーザー
     participant H as ホーム（Server / PathBoard）
-    participant R as 結果画面
+    participant S as 節のページ（M3-4・M3-5）
     participant W as web のサーバー
     participant API as api
     participant DB as Postgres
@@ -780,24 +783,22 @@ sequenceDiagram
     U->>H: / を開く
     H->>API: GET /api/path・GET /api/user/stats
     API->>DB: 埋まったマス（primary）
-    API-->>H: 現在地 = warmup.reading-1、演出待ちなし
+    API-->>H: 現在地 = passive-voice.basics、演出待ちなし
     U->>H: 続きから
-    H->>U: /passages/random → 解答
-    U->>W: 提出（Server Action）
-    W->>API: POST /api/attempt/:id/submit
-    API->>DB: BEGIN・挑戦を提出済みに・答え・調べた単語
-    API->>API: recordLearningActivity（現在地が読解のマス → 埋まる）
-    API->>DB: learning_path_completions に INSERT（reading_attempt_id 付き）・救済の記録・COMMIT
-    API-->>W: 提出の結果（捨てる）
-    W->>R: /attempts/:id/result へ移る
-    R->>API: GET /api/attempt/:id
+    H->>S: /grammar/passive-voice/basics
+    U->>S: 確認問題に答え、「この節を完了する」
+    S->>W: 節の完了（Server Action）
+    W->>API: POST /api/grammar-progress/sections/passive-voice.basics/complete
+    API->>DB: BEGIN・節の完了・活動の記録
+    API->>API: recordLearningActivity（現在地が同じ節のマス → 埋まる）
+    API->>DB: learning_path_completions に INSERT（grammar_activity_id 付き）・救済の記録・COMMIT
     API->>API: getLearningActivityRewards（XP・連続日数・埋まったマス）
-    API-->>R: 結果 + rewards
-    R-->>U: +XP の内訳・「マスを 1 つ進めました」・ルミ・連続 N 日目
-    U->>R: ボードに戻る
-    R->>H: / を開く
+    API-->>S: 完了の結果 + rewards
+    S-->>U: +XP の内訳・「マスを 1 つ進めました」・ルミ・連続 N 日目
+    U->>S: ボードに戻る
+    S->>H: / を開く
     H->>API: GET /api/path
-    API-->>H: 演出待ち = [warmup.reading-1]、現在地 = warmup.vocabulary-1
+    API-->>H: 演出待ち = [passive-voice.basics]、現在地 = passive-voice.tenses-and-modals
     H-->>U: ルミが跳び、終えたマスが黄緑に
     H->>W: acknowledgePathCelebrationsAction（演出の後）
     W->>API: POST /api/path/celebrations
@@ -813,29 +814,31 @@ sequenceDiagram
 | 1 | XP を保存するか。ロードマップの M2-1 は「XP の記録のテーブル（活動ごとに 1 行）」と「付け直しのスクリプト」、D4 は「既存の記録から毎回計算」 | **D4 のとおり保存しない**。M2-1 は migration を作らない（M2 で migration を作る PR が M2-2・M2-3・M2-9 の 3 つで済み、同時に開けない PR が減る）。付け直しのスクリプトは要らない（過去の記録が自動で入る）。ロードマップの完了条件は「提出を 2 回送っても XP が 1 回分だけ増える」「alice の累計が手計算と一致する」を API の値で確かめるに読み替える。保存すると決めたら、`xp_events` テーブル（活動ごとに 1 行、`(activity_kind, activity_id)` で一意）を M2-1 で作り、`recordLearningActivity` で書く | 統括・ディレクタ（ロードマップを直す） | M2-1 |
 | 2 | 救済をどうやって増やすか。D6 は「最大 2 つ・自動で効く」だけを決め、分析の提言は「週のミッションを達成すると 1 つ」。週のミッションは予定（M6）から作るので M2 には無い | **連続 7 日ごとに 1 つ**。目標や予定に依らず、M6 で予定に置き換わっても変えなくてよい。代わりの案は「週の目標（`user_goals` テーブル）を達成した週に 1 つ」だが、目標を決めていない人は増えず、週の目標は Q10 で予定に置き換わる見込み。週のミッション（M6）ができたら、達成でも増えるようにするかを M6 で決める | ディレクタ | M2-9 |
 | 3 | 救済と節目の表示をロードマップのどこに入れるか。週のミッションと節目のお祝いを M2 に入れるか | 救済を **M2-9（api / DB）と M2-10（web）としてロードマップに足す**。連続日数の節目（7・30・100・365 日）のお祝いは M2-10 に入れる（作る量が小さく、M2-6 の光の粒の部品を使い回せる）。ユニットの完了のお祝いは M2-6（ロードマップどおり）。**週のミッションは M6 に step を足す**（予定から作るので M6-1 の後。救済を増やす条件にするかも M6 で決める） | ディレクタ（ロードマップを直す） | M2-9・M2-10・M6 |
-| 4 | 単語のマスの完了の条件。要件は「1 回分（10 枚まで）を最後まで答える」だが、api は 1 回分の終わりを知らない | **現在地になった後に 10 枚答える、または今日の分を全部答える**（1 回分の終わりと同じになる）。現在地にあって今日の分が 0 枚なら、どの活動のときにも自動で埋める（D34）。1 回分の ID か完了の API を足す案は、web の単語帳の作りを変えるので採らない | ディレクタ | M2-2 |
-| 5 | 準備運動のユニットの中身と数 | **1 ユニット・5 マス（読解・単語・読解・単語・読解）**、難易度の条件なし（公開中の問題が少なく、条件を付けると行き止まる）。全部終えた人には全部完了の表示 | ディレクタ | M2-2 |
-| 6 | M3-7 で文法のユニットを足すとき、準備運動のマスをどこに置くか。ロードマップの M3-7 は「新しいユーザーは文法 1-1 から始まる」「既存のユーザーの完了済みのマスが残り、差し込んだマスが取り残しとして出る」 | **決定（D34 (1)）：準備運動のユニットは消さずに残し、文法のユニットはその後ろに足す。公開したユニットとマスのキーの並びは変えない**。ユニットの完了の XP は定義から毎回数えるので、準備運動を消したりマスを差し込んだりすると、終えた人の XP が 20 減り「XP は下がらない」に反するため（前の推奨「準備運動の 5 マスを文法のユニットに移し、準備運動を消す」を改めた）。新しいユーザーが文法 1-1 から始まるようにするか（準備運動を飛ばす扱い）は M3-7 の設計で決める | 統括（D34） | M3-7 |
+| 4 | 単語のマスの完了の条件 | **O16 で単語のマスが無くなったので論点が無い**（D68。M2-2 では「10 枚答える、または今日の分を全部答える」にしていた） | ― | M2-2r |
+| 5 | 準備運動のユニットの中身と数 | **O16 で準備運動を無くしたので論点が無い**（D70。M2-2 では読解と単語の 5 マスにしていた） | ― | M2-2r |
+| 6 | 文法のユニットを足すとき、準備運動のマスをどこに置くか | **O16 で準備運動を無くしたので論点が無い**（D70。D34 (1) の「準備運動を残す」は改めた。本番に出す前なので消してよく、「公開したユニットとマスを消さない・差し込まない」決まりは公開の後から効かせる） | ― | M2-2r・M3-7a |
 | 7 | ユニットの完了の紙吹雪の素材 | **決まった（O13・D38）**。紙吹雪は使わず、報酬のマスの蛍籠が開き（M2-11 で 3D から書き出す）、籠から CSS の光の粒（ホタル）が出る。`celebration.lottie` は使わない | ― | M2-6・M2-10・M2-11 |
 | 8 | ルミの足りないポーズ | **決まった（O12）**。48px を超える表示のポーズは 3D から書き出す（M1-13・M1-14、`look-up-left`・`look-up-right` を含む）。SVG は試作にそろっていて、48px 以下でだけ使う | ― | M1-14・M2-6・M2-7・M2-10 |
 | 9 | 品質ゲートの B8 の「XP を出さない画面」に、ナビの XP の累計が入るか（design-foundation の未決 8） | 入らない（B8 の XP は「+XP」の表示のこと）。M2-4 の前に B8 の文を直す | ディレクタ | M2-4 |
 | 10 | M2-3（プランの土台）をこの機能に入れるか。ロードマップの M0-3 は `plans-and-ads` を別の機能の設計書にする想定 | **この機能に入れる**（ロードマップの M2 の step なので、M2 の依存・migration の順を 1 か所で見られる）。M5 の `plans-and-ads` の設計書を作るときは、プランのテーブルと domain の正本としてこの spec の step3 にリンクする | ディレクタ | M2-3・M5 |
-| 11 | パスのマスを進めたときの XP の上乗せ。分析の提言は「パスのマスを完了したら小さな上乗せ（例 +5）で、棚からより得にする」 | **入れない**（要件の XP の表のまま。ユニットの完了の 20 だけ）。上乗せは公開の後に XP の分布を見てから | ディレクタ | M2-1・M2-2 |
+| 11 | パスのマスを進めたときの XP の上乗せ。分析の提言は「パスのマスを完了したら小さな上乗せ（例 +5）で、棚からより得にする」 | **入れない**（要件の XP の表のまま。ユニットの完了の 20 だけ）。O16 で読解はボードの外で自分で選ぶので、棚とパスの差を付けない（D69 (1)） | ディレクタ | M2-1・M3-7b |
 | 12 | 夜のルミ（`sleepy`）を出す時刻 | ユーザーのタイムゾーンで 18 時以降、今日まだ学んでいないとき（character.md の「夕方以降」） | デザイナ | M2-5 |
 | 13 | 2〜3 マスまとめて進んだときの演出の長さ。learning-path-motion.md は「3 マスまでは 1 マスずつ跳ぶ」で約 3 秒になり、品質ゲートの C8・ロードマップの M2-6 の完了条件「1.5 秒以内」を超える | **2 マス以上まとめて進んだら、前のマスはまとめて 200ms で色を変え、最後の 1 マスだけ跳ぶ**（いつも 1.5 秒以内に収まり、C8 を満たす）。step6 は今は motion の仕様どおり（`MAX_SEQUENTIAL_JUMPS = 3`）に書いてあり、推奨に決まったら定数を 1 にするだけでよい。motion の仕様を残すなら、C8 を「1 マスの跳びが 1.5 秒以内」と読む旨を品質ゲートに書く | ディレクタ・デザイナ | M2-6 |
-| 14 | スマホ（375px）で現在地へスクロールしたとき、ボードの上の今日のパネルの主要ボタンが画面の外に出る（C1「主要ボタンがファーストビューに入る」） | 現在地が最初の画面に収まらないときだけスクロールし、そのときは現在地のマスの「スタート」の吹き出し（主要ボタンと同じ行き先）を入口とみなす。step5 はこの扱いで書いてあり、PR に書く。C1 をこの読み方でよいかをディレクタが決める | ディレクタ | M2-5 |
+| 14 | スマホ（375px）で現在地へスクロールしたとき、主要ボタンが画面の外に出る（C1） | **決まった（D55 (1)・D64 (1)）**。主要ボタンを現在地のマスの隣の「次の 1 マス」のカードに入れ、スクロールでカードも画面に入れる | ― | M2-5 |
+| 15 | 挑戦中の読解の知らせ・見える章が無いとき・全部の章を終えたときの見た目と文言、読解の一覧への副の入口の場所（O16） | 主要ボタンはカードの文法の次のマスの 1 つにし、挑戦中は副のボタンの知らせにする（D71 (1)）。見た目・文言・置き場所はデザイナが M0-6 で決める | デザイナ | M2-5 |
 
 ## 実装ステップ
 
 | step | 内容 |
 | --- | --- |
 | [step1-api-xp](./tasks/step1-api-xp.md)（M2-1） | domain の `XP_RULES`・`calculateReadingAttemptXp` ほか、XP の元の数の集計、`GET /api/user/stats` の `xp`、`learning-activity-service.ts` の `getLearningActivityRewards`、結果と答えの `rewards` |
-| [step2-api-learning-path](./tasks/step2-api-learning-path.md)（M2-2） | domain のパスの定義と規則、`learning_path_completions` テーブル、`recordLearningActivity`（提出・答えのトランザクションの中）、`GET /api/path`・`POST /api/path/celebrations`、`rewards.path` とユニットの完了の XP |
+| [step2-api-learning-path](./tasks/step2-api-learning-path.md)（M2-2。マージ済み、O16 の前の形） | domain のパスの定義と規則、`learning_path_completions` テーブル、`recordLearningActivity`（提出・答えのトランザクションの中）、`GET /api/path`・`POST /api/path/celebrations`、`rewards.path` とユニットの完了の XP |
+| step2r（M2-2r。エンジニア L が書く） | 読解と単語のマスと準備運動を外す（domain・migration・api。D70） |
 | [step3-api-plan-foundation](./tasks/step3-api-plan-foundation.md)（M2-3） | domain の `PLANS`・`resolvePlan`・`getEntitlements`、`user_subscriptions`・`user_plan_changes` テーブル、`GET /api/user/plan`、`user:set-plan`、seed |
 | [step4-web-xp-display](./tasks/step4-web-xp-display.md)（M2-4） | ナビの XP、結果画面とふりかえりの +XP と内訳 |
-| [step5-web-path-board](./tasks/step5-web-path-board.md)（M2-5） | ホームのボード（ユニットの帯・マス・点線・現在地のルミ）、主要ボタンを現在地のマスの隣の「次の 1 マス」のカードに（D55 (1)） |
+| [step5-web-path-board](./tasks/step5-web-path-board.md)（M2-5） | ホームのボード（文法の章のユニットの帯・マス・点線・現在地のルミ）、主要ボタンを現在地のマスの隣の「次の 1 マス」のカードに（D55 (1)）、挑戦中の読解の知らせ、見える章が無いとき、読解への副の入口（D71 (1)） |
 | [step6-web-jump-motion](./tasks/step6-web-jump-motion.md)（M2-6） | ジャンプ（3D のスプライトシート）・点灯・着地・ユニットの完了（蛍籠と光の粒）、効果音、演出を見たことの記録 |
-| [step7-web-result-path-progress](./tasks/step7-web-result-path-progress.md)（M2-7） | 結果とふりかえりの「マスを 1 つ進めました」、ルミの反応、連続 N 日目、「ボードに戻る」 |
+| [step7-web-result-path-progress](./tasks/step7-web-result-path-progress.md)（M2-7） | 読解の結果とふりかえりのルミの反応と連続 N 日目、ふりかえりの「覚えた」「まだ」の形（マスの進みと「ボードに戻る」は M3-5） |
 | [step8-api-path-events](./tasks/step8-api-path-events.md)（M2-8） | `path_tile_completed`・`path_unit_completed`・`path_celebration_viewed` |
 | [step9-api-streak-rescue](./tasks/step9-api-streak-rescue.md)（M2-9） | `streak_rescues` テーブル、救済の規則、`recordLearningActivity` での使う・増やす、stats の連続日数、`rewards.streak` の救済と節目、イベント |
 | [step10-web-streak-rescue-milestones](./tasks/step10-web-streak-rescue-milestones.md)（M2-10） | ナビ・ホームの救済の残りと知らせ、結果・ふりかえりの節目のお祝い |
