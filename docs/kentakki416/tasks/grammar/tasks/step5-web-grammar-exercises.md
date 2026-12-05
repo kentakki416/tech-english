@@ -1,7 +1,5 @@
 # step5: 確認問題と節の完了（M3-5）
 
-> **O16 による変更（2026-12-05）**：`PathProgressNote` のマスの部分と `BOARD_HREF` は M2-7 ではなくこの step で作る（`relaunch/decisions.md` の D71 (3)）。マスが埋まるのは M3-7b の後。M0-6 で書き直すまで D71 を正とする。
-
 節のページ（M3-4）の末尾の枠（`GrammarExerciseSlot`）を、確認問題を 1 問ずつ解く区画（`GrammarExerciseArea`）に差し替える。答えるとすぐ下の帯に正誤・正しい答え・解説（間違えたときはよくある間違いも）を出し、全問に 1 回答えたら、1 回目に間違えた問題だけをもう一度出す。条件がそろったら「この節を完了する」で完了し、得た XP・ルミの反応・「マスを 1 つ進めました」・連続 N 日目と、主要ボタン 1 つ（ボードに戻る / 次の節へ / 章末テストへ）を出す。目次に完了と途中の印を付ける。4 択の選択肢は新しい共通の部品 `components/ui/ChoiceOption.tsx` にし、M3-11 で読解の解答にも使う（D23 (1)）。
 
 仕様は README の [確認問題](../README.md#確認問題)・[節の完了](../README.md#節の完了)・[節のページ](../README.md#節のページ)、設計は [web の作り](../README.md#web-の作り)・[節の完了の判定](../README.md#節の完了の判定)。判断は README の未決 4（完了の条件）・7（空所の無い 4 択・句読点つきのチップ）・8（ヒント）・11（ナビは畳んだまま出す）の推奨で書く。
@@ -53,6 +51,8 @@ web だけの step。api（M3-2）の契約を使うだけで、api・DB は変�
 | `apps/web/src/features/grammar/exercise-flow.ts`（新規） | 純関数：出す順（1 回目 → 解き直し）、いまの状態と `n / N`、完了できない理由の文、答えを記録に足す |
 | `apps/web/src/features/grammar/exercise-text.ts`（新規） | 純関数：空所 `____` で文を分ける、インラインのコード、和文か、並べ替えの欄の操作 |
 | `apps/web/src/features/grammar/section-complete.ts`（新規） | 純関数：完了の区画のルミの反応と主要ボタン |
+| `apps/web/src/features/learning-reward/path-progress.ts`（新規） | 純関数：埋まったマスの文（`describeCompletedTiles`）、`BOARD_HREF`・`ResultLink`。M3-6 も使う（O16 で M2-7 から移した） |
+| `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規） | 「マスを 1 つ進めました」と、M2-7 の `StreakNote`（連続 N 日目）。M3-6 も使う |
 | `apps/web/src/features/grammar/grammar-toc.ts` | 変えない。M3-3 が作った `buildGrammarSectionStateMap`（節ごとの完了・途中・未着手）を目次の印に使う |
 | `apps/web/src/features/grammar/grammar-progress.api.ts` | `answer`・`complete` を足す |
 | `apps/web/src/features/grammar/load-section-learner.ts`（新規） | `server-only`。ログインしているかを見て、節の進み・全体の進み・XP の累計を並べて取る |
@@ -188,7 +188,7 @@ alice が 1 問目を間違え、2 問目に正解し、3 問目はまだのと�
 | 条件がそろっていない（別のタブで記録がずれた） | 409 | `{ status: "not_ready" }` | 「答えた記録が変わりました。ページを読み込み直してください」と「読み込み直す」 |
 | 失敗 | ― | `{ status: "failed" }` | 「完了を記録できませんでした」と「もう一度送る」（同じ `client_activity_id`） |
 
-M3-7 の後は、現在地のマスがこの節なら `rewards.path.completed_tiles`（埋まったマスの配列。D34 (3)）にマスが入り、主要ボタンが「ボードに戻る」になる。
+M3-7b の後は、現在地のマスがこの節なら `rewards.path.completed_tiles`（埋まったマスの配列。D34 (3)）にマスが入り、主要ボタンが「ボードに戻る」になる。O16 でボードは文法の 1 本道になり（`relaunch/decisions.md` の D68）、ボードのマスを埋めて「ボードに戻る」を出すのは文法の完了の画面（この step と M3-6）だけになった。そのため、マスの進みの部品（`PathProgressNote`・`BOARD_HREF`・`ResultLink`）は M2-7 ではなくこの step で作る（D71 (3)）。
 
 ## 依存
 
@@ -198,7 +198,8 @@ M3-7 の後は、現在地のマスがこの節なら `rewards.path.completed_ti
 | M3-4 | 節のページ・`GrammarExerciseSlot`・`GrammarToc`・`grammar-toc.ts`（`resolveAdjacentGrammarPages`・`buildGrammarSectionHref`・`buildGrammarTestHref`・`formatGrammarSectionNumber`）・`grammar-labels.ts`（出どころの名前）・`grammar-progress.api.ts`（`get`・`getSection`） | 前提 |
 | M3-3 | 章の状態の判定（`grammar-toc.ts`）。節の状態の関数があれば使う | 前提 |
 | M2-4 | `XpReward`・`xp-labels.ts` | 前提。文法の内訳の名前を足す |
-| M2-7 | `LumiReaction`・`PathProgressNote`（D34 (3) で埋まったマスの配列 `completedTiles` を受ける形）・`result-reaction.ts` の `ResultLink`・`BOARD_HREF`・`LumiReactionContent`、`Lumi` の `celebrate`・`cheer`・`oops` | 前提。M2-7 の props の名前が違えばそれに合わせる |
+| M2-7 | `LumiReaction`・`StreakNote`（連続 N 日目）・`result-reaction.ts` の `LumiReactionContent`、`Lumi` の `celebrate`・`cheer`・`oops` | 前提。M2-7 の props の名前が違えばそれに合わせる。`PathProgressNote`・`BOARD_HREF`・`ResultLink` はこの step で作る（O16。D71 (3)） |
+| M3-7b | 節の完了で現在地のマスが埋まり、`rewards.path.completed_tiles` に入る | 無くてもよい。先にこの step が入れば、M3-7b の後に D3 の「マスが埋まる」を確かめ直す |
 | M1-3 | `Button`・`IconButton`・`ProgressBar`・`Keycap`・`SoundEffectToggle` | 前提 |
 | M1-5 | `getUserStats`（`features/learning-record/get-user-stats.ts`）、節のページでナビをアイコンに畳む（M3-4 で済み） | 前提 |
 | M3-10 | 内訳の `grammar_test_*` | 無くてもよい。まだなら `xp-labels.ts` の章末テストの 2 つは M3-6 で足す |
@@ -608,7 +609,8 @@ export const countFirstCorrect = (exerciseKeys: readonly string[], records: read
 ### `apps/web/src/features/grammar/section-complete.ts`（新規）
 
 ```ts
-import { BOARD_HREF, type LumiReactionContent, type ResultLink } from "@/features/result/result-reaction"
+import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
+import type { LumiReactionContent } from "@/features/result/result-reaction"
 
 export type SectionCompleteActions = {
   primary: ResultLink
@@ -644,6 +646,87 @@ export const resolveSectionCompleteActions = ({
 ```
 
 `next` は page.tsx が `resolveAdjacentGrammarPages`（M3-4）の次から作る（次の節なら `{ href: buildGrammarSectionHref(...), label: "次の節へ" }`、章の最後の節なら `{ href: buildGrammarTestHref(chapterKey), label: "章末テストへ" }`）。
+
+### `apps/web/src/features/learning-reward/path-progress.ts`（新規）
+
+O16 で、マスの進みを出すのは文法の完了の画面（この step と M3-6）だけになったので、M2-7 の設計にあった関数をここに置く。
+
+```ts
+import type { LearningActivityRewards } from "@repo/api-schema"
+
+export type CompletedTile = LearningActivityRewards["path"]["completed_tiles"][number]
+
+export type PathNoteContent = {
+  detail: string
+  heading: string
+}
+
+export type ResultLink = {
+  href: string
+  label: string
+}
+
+export const BOARD_HREF = "/"
+
+/**
+ * tiles はマスの順（api の completed_tiles の順）。どれかがユニットを終えたら、ユニットの完了を優先する（ホームのジャンプと数が食い違わないように）
+ */
+export const describeCompletedTiles = (tiles: readonly CompletedTile[]): PathNoteContent | null => {
+  const unitCompletedTile = tiles.find(tile => tile.is_unit_completed)
+  if (unitCompletedTile) {
+    return {
+      detail: `${unitCompletedTile.unit_title}のマスをすべて終えました。ボードに戻ると、お祝いが始まります`,
+      heading: "ユニットを完了しました",
+    }
+  }
+  const lastTile = tiles.at(-1)
+  if (!lastTile) return null
+  return {
+    detail: tiles.length === 1
+      ? `${lastTile.unit_title}の「${lastTile.title}」を終えました。ボードに戻ると、次のマスへ進みます`
+      : `${lastTile.unit_title}の「${lastTile.title}」まで終えました。ボードに戻ると、次のマスへ進みます`,
+    heading: `マスを ${tiles.length} つ進めました`,
+  }
+}
+```
+
+- 2 つ以上は、棚で先に終えていた節のマスを続けて埋めたとき（M3-7b）
+
+### `apps/web/src/components/features/learning-reward/PathProgressNote.tsx`（新規）
+
+```tsx
+import { StreakNote } from "@/components/features/learning-reward/StreakNote"
+import { type CompletedTile, describeCompletedTiles } from "@/features/learning-reward/path-progress"
+
+export function PathProgressNote({
+  completedTiles,
+  streakDays,
+}: {
+  completedTiles: readonly CompletedTile[]
+  streakDays: number | null
+}) {
+  const tileNote = describeCompletedTiles(completedTiles)
+  if (tileNote === null && streakDays === null) return null
+
+  return (
+    <div className="space-y-4">
+      {tileNote && (
+        <div className="flex items-start gap-3">
+          <span aria-hidden className="mt-0.5 grid h-7 w-8 shrink-0 place-items-center rounded-[9px] bg-primary text-xs font-black text-on-primary shadow-[0_3px_0_var(--color-primary-deep)]">✓</span>
+          <div>
+            <h3 className="text-sm font-semibold text-fg">{tileNote.heading}</h3>
+            <p className="mt-1 text-[13px] leading-relaxed text-fg-muted">{tileNote.detail}</p>
+          </div>
+        </div>
+      )}
+      {streakDays !== null && <StreakNote days={streakDays} />}
+    </div>
+  )
+}
+```
+
+- 見出しは完了の区画の `h2` の下なので `h3`
+- 完了したマスの小さな印（黄緑のキーキャップ + ✓）は `learning-path-motion.md` の「マスの形」
 
 ### `apps/web/src/features/grammar/grammar-toc.ts`（使うだけ）
 
@@ -1096,7 +1179,7 @@ import { Button, ButtonLink } from "@/components/ui/Button"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
 import { describeCompletionBlocker, sortExerciseRecords } from "@/features/grammar/exercise-flow"
-import type { ResultLink } from "@/features/result/result-reaction"
+import type { ResultLink } from "@/features/learning-reward/path-progress"
 import { useSoundEffects } from "@/libs/sound-effects"
 
 import { AnsweredExerciseList } from "./AnsweredExerciseList"
@@ -1559,7 +1642,7 @@ import { XpReward } from "@/components/features/xp/XpReward"
 import { ButtonLink } from "@/components/ui/Button"
 import { countFirstCorrect, type ExerciseRecord } from "@/features/grammar/exercise-flow"
 import { resolveGrammarSectionReaction, resolveSectionCompleteActions } from "@/features/grammar/section-complete"
-import type { ResultLink } from "@/features/result/result-reaction"
+import type { ResultLink } from "@/features/learning-reward/path-progress"
 
 import type { CompletedResult } from "./use-exercise-session"
 
@@ -1775,6 +1858,42 @@ describe("buildExerciseQueue", () => {
 
 `resolveGrammarSectionReaction`（全問・半分ちょうど・半分未満・0 問）と `resolveSectionCompleteActions`（マスが埋まった → 主要が「ボードに戻る」で補助が次、埋まらない → 主要が次）。
 
+#### `apps/web/test/features/learning-reward/path-progress.test.ts`（新規）
+
+```ts
+import { describeCompletedTiles } from "@/features/learning-reward/path-progress"
+
+const TILE = { is_unit_completed: false, key: "passive-voice.basics", title: "受動態の基本", unit_title: "受動態" }
+
+describe("describeCompletedTiles", () => {
+  describe("正常系", () => {
+    it("ユニットの途中のマス 1 つはマスの名前を出す", () => {
+      expect(describeCompletedTiles([TILE])).toEqual({
+        detail: "受動態の「受動態の基本」を終えました。ボードに戻ると、次のマスへ進みます",
+        heading: "マスを 1 つ進めました",
+      })
+    })
+
+    it("2 つ進んだら数と最後のマスの名前を出す（棚で先に終えていた節を続けて埋めたとき）", () => {
+      expect(describeCompletedTiles([TILE, { ...TILE, key: "passive-voice.tenses-and-modals", title: "時制と助動詞の受動態" }])).toEqual({
+        detail: "受動態の「時制と助動詞の受動態」まで終えました。ボードに戻ると、次のマスへ進みます",
+        heading: "マスを 2 つ進めました",
+      })
+    })
+
+    it("どれかがユニットを終えたらユニットの完了", () => {
+      expect(describeCompletedTiles([{ ...TILE, is_unit_completed: true, key: "passive-voice.test", title: "章末テスト" }])?.heading).toBe("ユニットを完了しました")
+    })
+  })
+
+  describe("異常系", () => {
+    it("埋まったマスが無ければ null", () => {
+      expect(describeCompletedTiles([])).toBeNull()
+    })
+  })
+})
+```
+
 #### `apps/web/test/features/grammar/grammar-toc.test.ts`（足す）
 
 `buildGrammarSectionStateMap`（完了・途中・行が無い節は `get` で undefined）。
@@ -1828,7 +1947,7 @@ pnpm lint:fix
 | エラー（読み込めない） | alice | api を止めて節を開く | 本文は出る（キャッシュ）。確認問題の区画は「確認問題を読み込めませんでした」と「読み込み直す」 |
 | キーボードだけ | alice | マウスを使わずに 3 形式の節を最後まで（`Tab`・`1`〜`4`・`Enter`・`Backspace`） | 完了の区画まで行ける。フォーカスの輪が常に見える。帯が出るとフォーカスが「次の問題へ」、次の問題で問いに移る |
 | 効果音 | alice | カードの効果音のボタンでオフにして答える | 選ぶ・置く・正誤の音が鳴らない。単語帳・解答の設定も同じくオフ |
-| マスが埋まる（M3-7 の後） | alice、現在地が `passive-voice.basics` のマス | 6-1 を完了 | 「マスを 1 つ進めました」、主要ボタン「ボードに戻る」、補助「次の節へ」 |
+| マスが埋まる（M3-7b の後） | alice、現在地が `passive-voice.basics` のマス | 6-1 を完了 | 「マスを 1 つ進めました」、主要ボタン「ボードに戻る」、補助「次の節へ」 |
 | 375px | alice | 375×667 で 3 形式を解く | 横にはみ出さない。チップが折り返す。帯が下のタブに隠れない。押せるものは 44px 以上 |
 
 記録を戻す SQL（dev の DB）：
@@ -1884,6 +2003,7 @@ WHERE id = (
 | ★ 途中で閉じても答えた分が残り、続きから解ける（C-2「練習」） | D3 の「途中で閉じる」 |
 | ★ 目次に完了と途中の印（C-2「解説」の ★。M3-4 から移した完了条件） | D3・スクリーンショット |
 | ★ 完了の区画に XP・ルミ・マス・連続日数と主要ボタン 1 つ。答えている間はルミ・XP の数を出さない（B8・C1） | D3・スクリーンショット |
+| ★ マスの進みの文（1 つ・2 つ以上・ユニットの完了・無し）の純関数にテストがある（E6。O16 で M2-7 から移した `describeCompletedTiles`） | `path-progress.test.ts` |
 | ★ 送り直しで記録が 2 つにならない（同じ `client_activity_id`） | D3 の「送れない」と DB の行の数 |
 | ★ `ChoiceOption` が design-system の 4 状態と D20 の記号を持つ（D23 (1) の部品） | `ChoiceOption.test.tsx`・スクリーンショット |
 | ★ 節のページの Lighthouse が main より下がっていない（C11） | PR に main と PR の値 |
@@ -1894,5 +2014,6 @@ WHERE id = (
 - **M3-11**：`ChoiceOption` を読解の `QuestionPanel` の選択肢に使う
 - **M3-6**：`ChoiceExercise`・`ReorderExercise`・`FillBlankExercise` を章末テストでも使う（`feedback` に null を渡すと正誤を出さない）。`InlineCodeText`・`exercise-text.ts` も使う。`xp-labels.ts` の章末テストの 2 つ（この step で足していなければ）
 - **M3-8**：`loadSectionLearnerState` の `signed_out` で、確認問題の区画を見本の 1 問と「ログインして確認問題を解く」に差し替える
-- **M3-7**：完了の区画が `rewards.path.completed_tiles` で「ボードに戻る」になる（この step で作り済み。M3-7 で D3 を確かめ直す）
+- **M3-7b**：完了の区画が `rewards.path.completed_tiles` で「ボードに戻る」になる（この step で作り済み。M3-7b の後に D3 の「マスが埋まる」を確かめ直す）
+- **M3-6（章末テスト）**：`PathProgressNote`・`BOARD_HREF`・`ResultLink` を使う
 - **公開の後**：ヒントで本文の段落を光らせる（README の M3 で作らないもの）。api が見込みの XP を返すようになったら、始める前の文に数を出す
