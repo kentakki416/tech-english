@@ -1,0 +1,31 @@
+import { render, screen } from "@testing-library/react"
+
+import type { ExpiredAttempt } from "@repo/api-schema"
+
+import { ExpiredAttemptNotice } from "@/components/features/attempt/ExpiredAttemptNotice"
+
+const buildExpiredAttempt = (isPublished: boolean): ExpiredAttempt => ({
+  id: 160,
+  passage: { id: 119, difficulty: 1, is_published: isPublished, title: "Responding to events", word_count: 325 },
+  started_at: "2026-12-04T06:40:44.410Z",
+  status: "expired",
+})
+
+describe("ExpiredAttemptNotice", () => {
+  describe("正常系", () => {
+    it("公開中の問題は「問題を開く」で開始確認へ送る", () => {
+      render(<ExpiredAttemptNotice attempt={buildExpiredAttempt(true)} />)
+
+      expect(screen.getByRole("link", { name: "問題を開く" }).getAttribute("href")).toBe("/passages/119")
+    })
+  })
+
+  describe("異常系", () => {
+    it("公開を終了した問題は「問題を開く」を出さず（開始確認が 404 になるため）、問題一覧へのリンクだけにする", () => {
+      render(<ExpiredAttemptNotice attempt={buildExpiredAttempt(false)} />)
+
+      expect(screen.queryByRole("link", { name: "問題を開く" })).toBeNull()
+      expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/passages", "/passages"])
+    })
+  })
+})

@@ -1,7 +1,6 @@
 import { getGrammarTest } from "../../../src/service/grammar-content-service"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
-
-import { createMockGrammarContentRepository } from "./fixtures"
+import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 
 describe("getGrammarTest", () => {
   describe("正常系", () => {

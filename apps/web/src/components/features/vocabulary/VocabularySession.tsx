@@ -86,10 +86,15 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
  */
 export function VocabularySession({
   cards,
+  initialXpTotal,
   nextDueDate,
   reviewAction,
 }: {
   cards: VocabularyCard[]
+  /**
+   * 1 回分を始める前の XP の累計（統計を取れなかったら null）
+   */
+  initialXpTotal: number | null
   nextDueDate: string | null
   reviewAction: ReviewAction
 }) {
@@ -108,14 +113,16 @@ export function VocabularySession({
         lemma: target.lemma,
       }).catch((): ReviewVocabularyCardActionResult => ({ status: "failed" }))
       startSaving(() => {
-        setAnswers(previous => previous.map(item => (item.clientReviewId === target.clientReviewId ? { ...item, saveStatus: result.status } : item)))
+        setAnswers(previous => previous.map(item => (item.clientReviewId === target.clientReviewId
+          ? { ...item, rewards: result.status === "saved" ? result.rewards : item.rewards, saveStatus: result.status }
+          : item)))
       })
     })
   }
 
   const answer = (grade: Grade, activeSeconds: number) => {
     if (!current) return
-    const next: CardAnswer = { activeSeconds, clientReviewId: crypto.randomUUID(), grade, lemma: current.lemma, saveStatus: "saving" }
+    const next: CardAnswer = { activeSeconds, clientReviewId: crypto.randomUUID(), grade, lemma: current.lemma, rewards: null, saveStatus: "saving" }
     setAnswers(previous => [...previous, next])
     save(next)
   }
@@ -143,7 +150,7 @@ export function VocabularySession({
             onFlip={sound.playFlip}
           />
         ) : (
-          <SessionReview answers={answers} cards={cards} onRetrySave={retryFailed} />
+          <SessionReview answers={answers} cards={cards} initialXpTotal={initialXpTotal} onRetrySave={retryFailed} />
         )}
       </main>
     </div>

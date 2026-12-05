@@ -1,4 +1,5 @@
 import type { AuthAccountRepository } from "../../../src/repository"
+import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import {
   createMockLearningRecordRepository,
   createMockUserGoalRepository,
@@ -20,6 +21,7 @@ export const createMockAuthAccountRepository = () => ({
 
 export const createMockAdminUserRepo = () => ({
   authAccountRepository: createMockAuthAccountRepository(),
+  grammarContentRepository: createMockGrammarContentRepository(),
   learningRecordRepository: createMockLearningRecordRepository(),
   userGoalRepository: createMockUserGoalRepository(),
   userRepository: createMockUserRepository(),

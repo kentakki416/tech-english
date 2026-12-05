@@ -1,0 +1,99 @@
+import type { GrammarContentStatus } from "@repo/domain"
+import { loadGrammarCatalog } from "@repo/grammar-content"
+
+import { filterVisibleGrammarCatalog } from "../../src/lib/grammar-catalog"
+import { forTesting, isDefinedPathTileKey } from "../../src/lib/learning-path"
+import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
+
+const { buildLearningPathUnits } = forTesting
+
+/**
+ * 公開した章（本番のボードに出る章）のマスのキーの並び。章を公開したら（main にマージしたら）ここの後ろに行を足し、既存の行は書き換えない
+ * （公開した章に節を差し込むと、終えた人のユニットが終わっていないことになり、ユニットの完了の XP が下がるため）
+ */
+const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = []
+
+/**
+ * fixture の章の status を書き換え、本番と同じく下書きを出さずに組む
+ */
+const listVisibleUnitKeys = (statuses: Partial<Record<string, GrammarContentStatus>>) => {
+  const fixture = buildGrammarCatalogFixture()
+  const catalog = {
+    parts: fixture.parts.map((part) => ({
+      ...part,
+      chapters: part.chapters.map((chapter) => ({ ...chapter, status: statuses[chapter.key] ?? chapter.status })),
+    })),
+  }
+  return buildLearningPathUnits(filterVisibleGrammarCatalog(catalog, { includeDrafts: false })).map((unit) => unit.key)
+}
+
+describe("buildLearningPathUnits", () => {
+  describe("正常系", () => {
+    it("章を 1 ユニットにし、マスを節の順 + 章末テストにして、名前・説明・所要時間・節の種類をカタログから入れる", () => {
+      const units = buildLearningPathUnits(filterVisibleGrammarCatalog(buildGrammarCatalogFixture(), { includeDrafts: false }))
+
+      expect(units).toEqual([
+        {
+          chapterKey: "alpha",
+          description: "alpha の説明",
+          key: "alpha",
+          tiles: [
+            { key: "alpha.one", kind: "grammar_section", minutes: 3, sectionKey: "alpha.one", sectionKind: "read", title: "alpha.one の名前" },
+            { key: "alpha.two", kind: "grammar_section", minutes: 5, sectionKey: "alpha.two", sectionKind: "practice", title: "alpha.two の名前" },
+            { chapterKey: "alpha", key: "alpha.test", kind: "grammar_test", minutes: 10, title: "章末テスト：alpha" },
+          ],
+          title: "alpha の章",
+        },
+      ])
+    })
+
+    it.each([
+      ["第 1 章だけ公開なら第 1 章だけ", {}, ["alpha"]],
+      ["第 1・2 章が公開なら 2 つ", { beta: "published" }, ["alpha", "beta"]],
+      ["第 1〜3 章が公開なら、部をまたいで 3 つ", { beta: "published", gamma: "published" }, ["alpha", "beta", "gamma"]],
+    ] as const)("第 1 章から続く分だけユニットにする: %s", (_label, statuses, expected) => {
+      expect(listVisibleUnitKeys(statuses)).toEqual(expected)
+    })
+
+    it("下書きも出すと、実際の教材の全部の章が本の順に並び、マスのキーが一意", () => {
+      const catalog = loadGrammarCatalog()
+      const units = buildLearningPathUnits(catalog)
+      const tileKeys = units.flatMap((unit) => unit.tiles.map((tile) => tile.key))
+
+      expect(units.map((unit) => unit.key)).toEqual(catalog.parts.flatMap((part) => part.chapters.map((chapter) => chapter.key)))
+      expect(new Set(tileKeys).size).toBe(tileKeys.length)
+    })
+
+    it("公開した章のマスのキーの並びが変わっていない（章を後ろに足すのだけ許す）", () => {
+      const units = buildLearningPathUnits(filterVisibleGrammarCatalog(loadGrammarCatalog(), { includeDrafts: false }))
+
+      expect(units.map((unit) => ({ chapterKey: unit.chapterKey, tileKeys: unit.tiles.map((tile) => tile.key) }))).toEqual(RELEASED_UNIT_TILE_KEYS)
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([
+      ["見える章が無ければユニットは無い", { alpha: "draft" }, []],
+      ["第 2 章が下書きなら、公開した第 3 章は出さない（境界値）", { gamma: "published" }, ["alpha"]],
+      ["第 1 章が下書きなら、ほかが公開でも出さない", { alpha: "draft", beta: "published", gamma: "published" }, []],
+    ] as const)("途中の章が見えなければ、そこから後ろを出さない: %s", (_label, statuses, expected) => {
+      expect(listVisibleUnitKeys(statuses)).toEqual(expected)
+    })
+  })
+})
+
+describe("isDefinedPathTileKey", () => {
+  const units = buildLearningPathUnits(filterVisibleGrammarCatalog(buildGrammarCatalogFixture(), { includeDrafts: false }))
+
+  describe("正常系", () => {
+    it.each([["alpha.one"], ["alpha.test"]])("今のユニットにあるマスのキー %s は true", (tileKey) => {
+      expect(isDefinedPathTileKey(units, tileKey)).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([["beta.one"], ["alpha"], ["passive-voice.basics"]])("今のユニットに無いキー %s は false（下書きの章・章のキー・消えた節）", (tileKey) => {
+      expect(isDefinedPathTileKey(units, tileKey)).toBe(false)
+    })
+  })
+})

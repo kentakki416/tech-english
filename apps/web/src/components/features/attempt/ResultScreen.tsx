@@ -5,6 +5,7 @@ import { useCallback, useState } from "react"
 
 import type { PassageAttributionResponse, ResultQuestion, SubmittedAttempt } from "@repo/api-schema"
 
+import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
 import { PassageReader, type ReaderHighlight, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
@@ -17,17 +18,13 @@ import { ButtonLink } from "@/components/ui/Button"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
+import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
+import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { defineClassNames } from "@/libs/class-names"
-import { formatSeconds } from "@/libs/format"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
-
-/**
- * 時間のバーの全幅は制限時間の 1.25 倍
- */
-const TIME_BAR_MAX_RATIO = 1.25
 
 /**
  * 取得元のコミットの短い SHA（GitHub の表示に合わせて 7 文字）
@@ -159,7 +156,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
   )
 }
 
-export function ResultScreen({ result }: { result: SubmittedAttempt }) {
+export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xpTotal: number | null }) {
   const { questions } = result
   const results = questions.map(question => question.is_correct)
   const firstWrong = questions.find(question => !question.is_correct && question.evidence !== null)
@@ -196,7 +193,6 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
 
   const elapsedSeconds = result.elapsed_seconds
   const timeLimitSeconds = result.time_limit_seconds
-  const timeRatio = timeLimitSeconds > 0 ? Math.min(elapsedSeconds / timeLimitSeconds, TIME_BAR_MAX_RATIO) : TIME_BAR_MAX_RATIO
   const retryHref = buildRetryHref(result.passage)
 
   /**
@@ -327,49 +323,51 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
         </main>
 
         <aside aria-label="結果と解説" className="bg-surface lg:overflow-y-auto lg:border-l lg:border-line">
-          <section className="border-b border-line px-5 pt-7 pb-6 sm:px-6">
-            <ScoreSquares animate results={results} size="lg" />
-            <p className="mt-4 flex items-baseline gap-2">
-              <span className="text-[34px] leading-none font-semibold tracking-tight text-fg tabular-nums">
-                {result.correct_count} / {result.question_count}
-              </span>
-              <span className="text-sm text-fg-muted">問正解</span>
-            </p>
+          <section aria-label="結果" className="border-b border-line px-5 pt-6 pb-6 sm:px-6">
+            <CompletionStats footnote={describeXpBreakdownSummary({ breakdown: result.rewards.xp.breakdown, total: xpTotal })}>
+              <CompletionStatCard
+                format="count"
+                label="正解"
+                note={<ScoreSquares animate results={results} size="sm" />}
+                suffix={` / ${result.question_count}`}
+                tone="correct"
+                value={result.correct_count}
+              />
+              <CompletionStatCard format="xp" label="得た XP" tone="xp" value={result.rewards.xp.earned} />
+              <CompletionStatCard
+                format="duration"
+                label="時間"
+                note={(
+                  <span className={result.is_overtime ? "text-wrong" : undefined}>
+                    {describeTimeLimitNote({ elapsedSeconds, isOvertime: result.is_overtime, timeLimitSeconds })}
+                  </span>
+                )}
+                tone="muted"
+                value={elapsedSeconds}
+              />
+            </CompletionStats>
 
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
-              <div className="col-span-2">
-                <dt className="text-xs text-fg-muted">かかった時間</dt>
-                <dd className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 tabular-nums">
-                  <span className="text-lg font-semibold text-fg">{formatSeconds(elapsedSeconds)}</span>
-                  <span className="text-fg-muted">／ 制限 {formatSeconds(timeLimitSeconds)}</span>
-                  {result.is_overtime && (
-                    <span className="rounded border border-wrong/50 px-1.5 text-xs text-wrong">
-                      {formatSeconds(elapsedSeconds - timeLimitSeconds)} 超過
-                    </span>
-                  )}
-                </dd>
-                <div aria-hidden className="relative mt-2 h-1.5 rounded-full bg-heat-0">
-                  <div
-                    className={`h-full rounded-full ${result.is_overtime ? "bg-wrong" : "bg-primary"}`}
-                    style={{ width: `${(timeRatio / TIME_BAR_MAX_RATIO) * 100}%` }}
-                  />
-                  <span className="absolute -top-1 h-3.5 w-px bg-fg-muted" style={{ left: `${(1 / TIME_BAR_MAX_RATIO) * 100}%` }} />
-                </div>
-              </div>
+            <dl className="mt-5 grid grid-cols-2 gap-x-6 border-t border-line pt-4 text-xs">
               <div>
-                <dt className="text-xs text-fg-muted">読む速さ</dt>
+                <dt className="text-fg-muted">読む速さ</dt>
                 <dd className="mt-1 text-fg tabular-nums">
-                  <span className="text-lg font-semibold">{result.words_per_minute ?? "―"}</span> WPM
-                  <p className="text-xs text-fg-faint">設問を解く時間を含む</p>
+                  <span className="text-sm font-semibold">{result.words_per_minute ?? "―"}</span> WPM
+                  <p className="text-fg-faint">設問を解く時間を含む</p>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-fg-muted">アシストの使用</dt>
-                <dd className="mt-1 text-fg tabular-nums">
-                  和訳 {result.translated_block_count} 段落
-                  <p className="text-fg">設問の和訳 {result.translated_question_count} 問</p>
-                  <p className="text-fg">単語 {result.word_lookup_count} 回</p>
-                  <p className="text-fg">読み上げ {result.listened_block_count} 段落</p>
+                <dt className="text-fg-muted">アシストの使用</dt>
+                {/**
+                  * 名前・数・単位の間は改行しない空白にし、「問、」「段落」だけが次の行に残らないようにする。
+                  * 項目ごとに折り返さない形にすると、行の余りを使えず、数の桁で行数が変わって骨組みとずれる
+                  */}
+                <dd className="mt-1 leading-relaxed text-fg tabular-nums">
+                  {[
+                    `和訳 ${result.translated_block_count} 段落`,
+                    `設問の和訳 ${result.translated_question_count} 問`,
+                    `単語 ${result.word_lookup_count} 回`,
+                    `読み上げ ${result.listened_block_count} 段落`,
+                  ].map(item => item.replaceAll(" ", "\u00a0")).join("、")}
                 </dd>
               </div>
             </dl>
