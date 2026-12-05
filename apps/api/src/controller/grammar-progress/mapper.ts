@@ -1,14 +1,18 @@
 import type {
   GetGrammarProgressResponse,
   GetGrammarSectionProgressResponse,
+  GetGrammarTestProgressResponse,
   GrammarAnswerResponse,
   GrammarAnswerResultResponse,
   GrammarSectionCompletionStateResponse,
+  GrammarTestResultItemResponse,
 } from "@repo/api-schema"
 import { findGrammarCorrectAnswer, type GrammarAnswer, type GrammarSectionCompletion } from "@repo/domain"
 import type { GrammarCatalogExercise } from "@repo/grammar-content"
 
+import type { GrammarTestResultItem } from "../../lib/grammar-test"
 import type { GrammarProgressView, GrammarSectionProgressView } from "../../service/grammar-progress-service"
+import type { GrammarTestDetailView } from "../../service/grammar-test-service"
 
 export const convertGrammarAnswerToResponse = (answer: GrammarAnswer): GrammarAnswerResponse => {
   switch (answer.type) {
@@ -76,4 +80,27 @@ export const convertGrammarProgressToResponse = (view: GrammarProgressView): Get
     is_passed: test.isPassed,
     submission_count: test.submissionCount,
   })),
+})
+
+export const convertGrammarTestResultItemToResponse = (item: GrammarTestResultItem): GrammarTestResultItemResponse => ({
+  answer: convertGrammarAnswerToResponse(item.answer),
+  exercise_key: item.exercise.key,
+  result: convertGrammarAnswerResultToResponse(item.exercise, item.isCorrect),
+})
+
+export const convertGrammarTestDetailToResponse = (view: GrammarTestDetailView): GetGrammarTestProgressResponse => ({
+  best_correct_count: view.bestCorrectCount,
+  chapter_key: view.chapterKey,
+  exercise_count: view.exerciseCount,
+  is_passed: view.isPassed,
+  last_submission: view.lastSubmission === null
+    ? null
+    : {
+      correct_count: view.lastSubmission.correctCount,
+      exercise_count: view.lastSubmission.exerciseCount,
+      is_passed: view.lastSubmission.isPassed,
+      results: view.lastSubmission.items.map(convertGrammarTestResultItemToResponse),
+      submitted_at: view.lastSubmission.submittedAt.toISOString(),
+    },
+  submission_count: view.submissionCount,
 })

@@ -1,5 +1,6 @@
 import {
   calculateGrammarSectionXp,
+  calculateGrammarTestSubmissionXp,
   calculateReadingAttemptXp,
   calculateStreak,
   calculateVocabularyReviewXp,
@@ -13,11 +14,12 @@ import type { LearningRecordRepository, ReadOptions, UserRepository } from "../r
 
 /**
  * 単語帳の答えはクライアントが作る ID で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）。
- * 文法の節の完了も同じ ID で引く（再送では行を書かないので、1 回目と同じ活動の報酬を引くため）
+ * 文法の節の完了・章末テストの採点も同じ ID で引く（再送では行を書かないので、1 回目と同じ活動の報酬を引くため）
  */
 export type LearningActivity =
   | { attemptId: number; kind: "reading_submission" }
   | { clientActivityId: string; kind: "grammar_section_completion" }
+  | { clientActivityId: string; kind: "grammar_test_submission" }
   | { clientReviewId: string; kind: "vocabulary_review" }
 
 export type CompletedTileView = {
@@ -76,6 +78,11 @@ const findActivityOccurrence = async (
   if (activity.kind === "grammar_section_completion") {
     return findGrammarActivityOccurrence(userId, activity.clientActivityId, repo)
   }
+  if (activity.kind === "grammar_test_submission") {
+    const facts = await repo.learningRecordRepository.findGrammarTestSubmissionFacts(userId, activity.clientActivityId, PRIMARY_READ)
+    if (!facts) return null
+    return { occurredAt: facts.createdAt, studyDate: facts.studyDate, xp: calculateGrammarTestSubmissionXp(facts) }
+  }
   if (activity.kind === "reading_submission") {
     const facts = await repo.learningRecordRepository.findReadingSubmissionFacts(userId, activity.attemptId, PRIMARY_READ)
     if (!facts) return null
@@ -106,7 +113,9 @@ export const getLearningActivityRewards = async (
     repo.learningRecordRepository.findStudyDates(userId, PRIMARY_READ),
   ])
   if (!occurrence && activity.kind === "reading_submission") return err(notFoundError("Submitted attempt not found"))
-  if (!occurrence && activity.kind === "grammar_section_completion") return err(notFoundError("Grammar activity not found"))
+  if (!occurrence && (activity.kind === "grammar_section_completion" || activity.kind === "grammar_test_submission")) {
+    return err(notFoundError("Grammar activity not found"))
+  }
 
   const streak = calculateStreak(studyDates, today)
   if (!occurrence) {

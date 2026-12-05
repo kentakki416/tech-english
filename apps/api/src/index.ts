@@ -70,6 +70,8 @@ import { GrammarAnswerController } from "./controller/grammar-progress/answer"
 import { GrammarCompleteController } from "./controller/grammar-progress/complete"
 import { GrammarProgressListController } from "./controller/grammar-progress/list"
 import { GrammarSectionProgressController } from "./controller/grammar-progress/section"
+import { GrammarTestGetController } from "./controller/grammar-progress/test-get"
+import { GrammarTestSubmitController } from "./controller/grammar-progress/test-submit"
 import { HealthLivenessController } from "./controller/health/liveness"
 import { HealthReadinessController } from "./controller/health/readiness"
 import { MemoCreateController } from "./controller/memo/create"
@@ -399,6 +401,14 @@ const grammarCompleteController = new GrammarCompleteController(
   transactionRunner,
   userRepository,
 )
+const grammarTestGetController = new GrammarTestGetController(grammarContentRepository, grammarProgressRepository)
+const grammarTestSubmitController = new GrammarTestSubmitController(
+  grammarContentRepository,
+  grammarProgressRepository,
+  learningRecordRepository,
+  transactionRunner,
+  userRepository,
+)
 
 const vocabularyReviewController = new VocabularyReviewController(
   learningRecordRepository,
@@ -610,6 +620,8 @@ app.use(
     complete: grammarCompleteController,
     list: grammarProgressListController,
     section: grammarSectionProgressController,
+    testGet: grammarTestGetController,
+    testSubmit: grammarTestSubmitController,
   })
 )
 app.use(

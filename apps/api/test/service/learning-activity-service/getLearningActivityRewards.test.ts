@@ -17,6 +17,15 @@ const SUBMITTED_AT = new Date("2026-12-04T02:00:00.000Z")
 
 const GRAMMAR_SECTION_COMPLETION = { clientActivityId: "5b1f2c4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f", kind: "grammar_section_completion" } as const
 
+const GRAMMAR_TEST_SUBMISSION = { clientActivityId: "7c2d3e4f-2b3c-4d5e-9f0a-1b2c3d4e5f60", kind: "grammar_test_submission" } as const
+
+const buildGrammarTestFacts = (overrides: { correctCount: number; isFirstSubmission: boolean; previousBestCorrectCount: number | null }) => ({
+  activityId: 41,
+  studyDate: TODAY,
+  createdAt: SUBMITTED_AT,
+  ...overrides,
+})
+
 const buildGrammarFacts = (completedCorrectCount: number | null) => ({
   activityId: 31,
   completedCorrectCount,
@@ -196,13 +205,50 @@ describe("getLearningActivityRewards", () => {
       expect(result).toMatchObject({ ok: true, value: { streak: { isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } } })
       expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(USER.id, { before: SUBMITTED_AT, studyDate: TODAY }, { fromPrimary: true })
     })
+
+    it("章末テストの初めての採点は、完了の 10 と正解 1 問につき 2 の XP で、採点を client_activity_id で primary から引く", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findGrammarTestSubmissionFacts.mockResolvedValue(buildGrammarTestFacts({ correctCount: 7, isFirstSubmission: true, previousBestCorrectCount: null }))
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue([TODAY])
+
+      const result = await getLearningActivityRewards(USER.id, GRAMMAR_TEST_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          path: { completedTiles: [] },
+          streak: { current: 1, isFirstOfDay: true },
+          xp: {
+            breakdown: [
+              { amount: 10, count: 1, kind: "grammar_test_completed" },
+              { amount: 14, count: 7, kind: "grammar_test_correct_answers" },
+            ],
+            earned: 24,
+          },
+        },
+      })
+      expect(repo.learningRecordRepository.findGrammarTestSubmissionFacts).toHaveBeenCalledWith(USER.id, GRAMMAR_TEST_SUBMISSION.clientActivityId, { fromPrimary: true })
+      expect(repo.learningRecordRepository.hasActivityBefore).toHaveBeenCalledWith(USER.id, { before: SUBMITTED_AT, studyDate: TODAY }, { fromPrimary: true })
+    })
+
+    it("章末テストの 2 回目で最高点を上回らなければ XP 0", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findGrammarTestSubmissionFacts.mockResolvedValue(buildGrammarTestFacts({ correctCount: 7, isFirstSubmission: false, previousBestCorrectCount: 7 }))
+
+      const result = await getLearningActivityRewards(USER.id, GRAMMAR_TEST_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({ ok: true, value: { xp: { breakdown: [], earned: 0 } } })
+    })
   })
 
   describe("異常系", () => {
-    it("文法の活動が見つからなければ NOT_FOUND（404）", async () => {
+    it.each([
+      ["節の完了", GRAMMAR_SECTION_COMPLETION],
+      ["章末テストの採点", GRAMMAR_TEST_SUBMISSION],
+    ])("文法の活動（%s）が見つからなければ NOT_FOUND（404）", async (_label, activity) => {
       const repo = setup()
 
-      const result = await getLearningActivityRewards(USER.id, GRAMMAR_SECTION_COMPLETION, repo, { now: FIXED_NOW })
+      const result = await getLearningActivityRewards(USER.id, activity, repo, { now: FIXED_NOW })
 
       expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
     })

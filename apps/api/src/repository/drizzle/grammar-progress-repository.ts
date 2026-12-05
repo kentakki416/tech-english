@@ -11,14 +11,17 @@ import {
 } from "@repo/db"
 import type { GrammarActivityAnswerValue, GrammarAnswer } from "@repo/domain"
 
+import { convertActivityToTestSubmission } from "../../lib/grammar-test"
 import type {
   GrammarActivity,
   GrammarAnswerActivity,
   GrammarProgressReadOptions,
   GrammarProgressRepository,
   GrammarSectionProgress,
+  GrammarTestSubmission,
   InsertGrammarActivityInput,
   MarkGrammarSectionCompletedInput,
+  SaveGrammarTestProgressInput,
 } from "../grammar-progress-repository"
 import type { TransactionContext } from "../transaction"
 
@@ -134,6 +137,15 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
     }))
   }
 
+  public async findTestSubmissions(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarTestSubmission[]> {
+    const rows = await this._resolveReader(options)
+      .select()
+      .from(grammarActivities)
+      .where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.sectionKey, sectionKey), eq(grammarActivities.kind, "test")))
+      .orderBy(asc(grammarActivities.id))
+    return rows.map((row) => convertActivityToTestSubmission(convertActivityRowToDomain(row)))
+  }
+
   public async insertActivity(input: InsertGrammarActivityInput, tx: TransactionContext): Promise<GrammarActivity> {
     const [row] = await resolveDrizzleClient(this._db, tx).insert(grammarActivities).values(input).returning()
     return convertActivityRowToDomain(row)
@@ -180,6 +192,24 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
       })
       .returning({ id: grammarSectionProgress.id })
     return rows.length > 0
+  }
+
+  public async saveTestProgress(input: SaveGrammarTestProgressInput, tx: TransactionContext): Promise<void> {
+    await resolveDrizzleClient(this._db, tx)
+      .insert(grammarSectionProgress)
+      .values({
+        completedActivityId: input.activityId,
+        completedAt: input.completedAt,
+        completedStudyDate: input.studyDate,
+        correctCount: input.bestCorrectCount,
+        exerciseCount: input.bestExerciseCount,
+        sectionKey: input.sectionKey,
+        userId: input.userId,
+      })
+      .onConflictDoUpdate({
+        set: { correctCount: input.bestCorrectCount, exerciseCount: input.bestExerciseCount },
+        target: [grammarSectionProgress.userId, grammarSectionProgress.sectionKey],
+      })
   }
 
   private _resolveReader(options?: GrammarProgressReadOptions) {
