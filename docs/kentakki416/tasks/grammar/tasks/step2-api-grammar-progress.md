@@ -2,9 +2,9 @@
 
 確認問題の答えを api で採点し、節の完了と自分の進み具合を記録する。新しい `grammar_activities` テーブル（答え・完了・章末テストの採点の 1 件ずつ）と `grammar_section_progress` テーブル（ユーザー × 節の進み）を作り、`POST /api/grammar-progress/sections/:section_key/answers`（1 問の答え）・`POST .../complete`（節の完了）・`GET /api/grammar-progress`（自分の進みの一覧）・`GET /api/grammar-progress/sections/:section_key`（節の自分の状態）を足す。採点と節の完了の判定は `@repo/domain` の純粋関数にする。設問の中身（正解・解説）は M3-9 の `GrammarContentRepository` から読む。
 
-文法の活動を学習記録の 3 つめの元にし（学習した日・その日の最初・学習時間）、節の完了を XP（`XP_RULES.grammarSectionCompleted`）に足す。答えと完了は learning-path の `recordLearningActivity` をトランザクションの中で通すので、救済（M2-9）は文法の活動でも効く。パスのマスを文法の活動で埋めるのは M3-7。仕様は README の [確認問題](../README.md#確認問題)・[節の完了](../README.md#節の完了)・[XP・学習記録・連続日数](../README.md#xp学習記録連続日数)、設計は [採点](../README.md#採点)・[記録の持ち方](../README.md#記録の持ち方)・[節の完了の判定](../README.md#節の完了の判定)・[学習を 1 つ終えたときの処理に文法を足す](../README.md#学習を-1-つ終えたときの処理に文法を足す)・[XP の数え方](../README.md#xp-の数え方)。
+文法の活動を学習記録の 3 つめの元にし（学習した日・その日の最初・学習時間）、節の完了を XP（`XP_RULES.grammarSectionCompleted`）に足す。救済（M2-9）は、答えと完了のトランザクションの中で M2-9 の救済の共通の処理を呼んで効かせる（M2-9 が先に入っていればこの step で呼び、この step が先なら M2-9 が足す。D79 (3)）。パスのマスを文法の活動で埋めるのは M3-7b（節の完了だけ。確認問題の答えではマスを埋めない）で、この step の間は文法の活動でもマスは埋まらない。仕様は README の [確認問題](../README.md#確認問題)・[節の完了](../README.md#節の完了)・[XP・学習記録・連続日数](../README.md#xp学習記録連続日数)、設計は [採点](../README.md#採点)・[記録の持ち方](../README.md#記録の持ち方)・[節の完了の判定](../README.md#節の完了の判定)・[学習を 1 つ終えたときの処理に文法を足す](../README.md#学習を-1-つ終えたときの処理に文法を足す)・[XP の数え方](../README.md#xp-の数え方)。
 
-**migration を作る。** M2-9 のマージの後に PR を開き、ほかの migration の PR（M6-1 など）と同時に開かない（README の [2 名の分担と migration の順番](../README.md#2-名の分担と-migration-の順番)）。章末テストの列（`kind = 'test'`・`correct_count`・`exercise_count`）と、M3-7 で使う `learning_path_completions` テーブルの `grammar_activity_id` カラムもこの migration で作る（M3-10・M3-7 は migration を作らない）。web は変えない。
+**migration を作る。** M2-9 のマージの後に PR を開き、ほかの migration の PR（M6-1 など）と同時に開かない（README の [2 名の分担と migration の順番](../README.md#2-名の分担と-migration-の順番)）。章末テストの列（`kind = 'test'`・`correct_count`・`exercise_count`）と、M3-7b で使う `learning_path_completions` テーブルの `grammar_activity_id` カラムもこの migration で作る（M3-10・M3-7b は migration を作らない）。web は変えない。
 
 ## 目次
 
@@ -49,13 +49,13 @@
 | `packages/domain/src/index.ts` | 上の export |
 | `packages/domain/test/rules/grammar.test.ts`・`xp.test.ts` | 採点・ならし・完了の判定・合格・XP の全分岐 |
 | `packages/db/src/drizzle/schema/grammar-activity.ts`（新規）・`grammar-section-progress.ts`（新規）・`schema/index.ts` | 2 つのテーブル |
-| `packages/db/src/drizzle/schema/learning-path-completion.ts` | `grammar_activity_id` カラムと一意の索引、`learning_path_completions_activity_check` の作り直し |
+| `packages/db/src/drizzle/schema/learning-path-completion.ts` | `grammar_activity_id` カラムと一意の索引 |
 | `packages/db/drizzle/migrations/<日時>_add_grammar_progress/` | `db:generate` で作る |
 | `packages/schema/src/api-schema/grammar-progress.ts`（新規）・`index.ts` | 4 つのエンドポイントのスキーマ |
 | `packages/schema/src/api-schema/learning-activity.ts` | 変えない（`XP_BREAKDOWN_KINDS` から `z.enum` を作っているので、内訳の種類は domain の変更で増える） |
 | `apps/api/src/repository/grammar-progress-repository.ts`（新規）・`drizzle/grammar-progress-repository.ts`（新規）・両方の `index.ts` | `GrammarProgressRepository` |
 | `apps/api/src/repository/learning-record-repository.ts`・`drizzle/learning-record-repository.ts` | `findStudyDates`・`hasActivityBefore`・`summarizeByDate`・`summarizeTotals`・`countXpActivities` に文法、`findGrammarActivityFacts`（新規） |
-| `apps/api/src/repository/learning-path-repository.ts`・`drizzle/learning-path-repository.ts` | `LearningPathCompletion` に `grammarActivityId`（M3-2 では書かない。読み出しの型だけ） |
+| `apps/api/src/repository/learning-path-repository.ts`・`drizzle/learning-path-repository.ts` | `LearningPathCompletion` に `grammarActivityId`、`convertCompletionRowToDomain` で読む（M3-2 では書かない。活動の ID を書くのは M3-7b） |
 | `apps/api/src/service/grammar-progress-service.ts`（新規）・`service/index.ts` | `getGrammarProgress`・`getGrammarSectionProgress`・`answerGrammarExercise`・`completeGrammarSection` |
 | `apps/api/src/service/learning-activity-service.ts` | `LearningActivity` に `grammar_answer`・`grammar_section_completion`、報酬の XP |
 | `apps/api/src/controller/grammar-progress/list.ts`・`section.ts`・`answer.ts`・`complete.ts`・`mapper.ts`（新規） | Controller と変換 |
@@ -137,7 +137,7 @@
 | 形の違い | 400 |
 | 節が無い | 404 |
 
-- `rewards` の形は learning-path の正本（`learningActivityRewardsSchema`）。`streak` の救済と節目の項目は M2-9、`path.completed_tiles`（その活動で埋まったマスの配列。D34 (3)）に文法のマスが入るのは M3-7 から（M3-2 では文法の活動では空。読解・単語と同じ活動で単語のマスが自動で埋まれば入る）
+- `rewards` の形は learning-path の正本（`learningActivityRewardsSchema`）。`streak` の救済と節目の項目は M2-9、`path.completed_tiles`（その活動で埋まったマスの配列。D34 (3)）に文法のマスが入るのは M3-7b から（M3-2 では空の配列。読解・単語の活動もマスを埋めない。M2-2r）
 
 ### `GET /api/grammar-progress/sections/passive-voice.basics`
 
@@ -205,7 +205,7 @@ erDiagram
     users ||--o{ grammar_activities : "答え・完了・章末テストの採点（CASCADE）"
     users ||--o{ grammar_section_progress : "節・章末テストごとの進み（CASCADE）"
     grammar_activities |o..o| grammar_section_progress : "completed_activity_id（外部キーなし）"
-    grammar_activities |o..o| learning_path_completions : "grammar_activity_id（外部キーなし。M3-7 で書く）"
+    grammar_activities |o..o| learning_path_completions : "grammar_activity_id（外部キーなし。M3-7b で書く）"
 
     grammar_activities {
         serial id PK
@@ -289,10 +289,10 @@ erDiagram
 | `grammar_section_progress_completion_check` | `completed_at`・`completed_study_date`・`completed_activity_id`・`correct_count` が全部 NULL か、全部 NULL でない |
 | `grammar_section_progress_correct_count_check` | `correct_count IS NULL OR correct_count BETWEEN 0 AND exercise_count` |
 | `learning_path_completions_grammar_activity_id_key`（足す） | 一意 `(grammar_activity_id) WHERE grammar_activity_id IS NOT NULL`（1 つの活動で埋めるマスは 1 つ） |
-| `learning_path_completions_activity_check`（作り直す） | 挑戦は読解のマスだけ、答えは単語のマスだけ、文法の活動は文法のマス（`grammar_section` / `grammar_test`）だけが持つ |
 
 - 新しいテーブル 2 つと、既存の `learning_path_completions` テーブルに NULL 可のカラム 1 つ。既存の行の移し替えは無い（E5 は空の DB と seed 済みの DB で `db:migrate` が通ることを確かめる）
-- `learning_path_completions` テーブルにカラムを足すのは M3-7（パスのマスを文法の活動で埋める）のため。M3-7 に migration を持たせず、migration の順番を M3-2 の 1 回で済ませる
+- `learning_path_completions` テーブルにカラムを足すのは M3-7b（パスのマスを文法の活動で埋める）のため。M3-7b に migration を持たせず、migration の順番を M3-2 の 1 回で済ませる
+- `learning_path_completions_activity_check` は作らない。M2-2r で読解・単語の参照のカラム（`reading_attempt_id`・`vocabulary_review_id`）と一緒に外した。ほかの活動のカラムが無く、`tile_kind` カラムの CHECK でマスは全部文法のマス（`grammar_section` / `grammar_test`）なので、`grammar_activity_id` カラムとマスの種類を結ぶ CHECK は要らない
 
 ## 依存
 
@@ -301,10 +301,11 @@ erDiagram
 | M3-1 | `@repo/grammar-content` の設問の型、domain の `GRAMMAR_*`・`buildGrammarTestKey`・`isGrammarTestKey`・`GRAMMAR_SECTION_KEY_PATTERN`・`GRAMMAR_KEY_MAX_LENGTH` | 前提 |
 | M3-9 | `GrammarContentRepository`（`getCatalog()`・`findSection(sectionKey)`。下書きの出し分け済み）、テスト用のカタログ | 前提 |
 | M2-1 | `XP_RULES`・`calculateXpTotal`・`getLearningActivityRewards`・`learningActivityRewardsSchema`・`convertLearningActivityRewardsToResponse` | 前提 |
-| M2-2 | `recordLearningActivity`・`LearningActivity`・`learning_path_completions` テーブル | 前提。文法の活動を渡す（パスは埋めない） |
-| M2-9 | `recordLearningActivity` の救済（`lockUserForStreak`・`findStudyDates` の `tx`）、`streakRescueRepository` | 前提（migration の順番）。文法の活動でも救済が動く |
-| M2-8 | `recordLearningActivity` の `events` | 入っていれば、トランザクションの後に `eventTracker.trackAll` で送る |
-| M3-10・M3-7 | ― | この step の migration の列を使う |
+| M2-2・M2-2r | `LearningActivity`・`learning_path_completions` テーブル・`LearningPathCompletion`（M2-2r の後の形。読解・単語の参照のカラムと `learning_path_completions_activity_check` は無い）。`recordLearningActivity` は M2-2r で呼び出しごと消えている（D79 (1)） | 前提。`LearningActivity` に文法の 2 つを足す。マスは埋めない |
+| M2-9 | 救済の共通の処理（読解の提出・単語帳の答え・文法の活動の 3 つのトランザクションに共通。D79 (3)）、`findStudyDates` の `tx`、`streakRescueRepository` | migration の順番で前提（M2-9 のマージの後に PR を開く）。M2-9 が先に入っていれば、答え・完了のトランザクションの中で救済の共通の処理を呼ぶ。M3-2 が先なら M2-9 が足す |
+| M2-8 | ― | 関係しない。パスのイベントは M3-7b の側に移った（D79）ので、M3-2 はパスのイベントを送らない |
+| M3-10 | ― | この step の migration の列を使う |
+| M3-7b | ― | この step の `grammar_activity_id` カラムと一意の索引、`LearningPathCompletion.grammarActivityId`、`findActivityByClientId`・`findProgressList`、`findGrammarActivityFacts`（`activityId`・`createdAt`）、`completeGrammarSection` を使う。`insertActivity` が `created_at` カラムにアプリの now を入れることを前提にする（[設計方針](#設計方針)） |
 
 ## 処理フロー
 
@@ -316,7 +317,7 @@ sequenceDiagram
     participant S as answerGrammarExercise
     participant G as GrammarContentRepository
     participant P as GrammarProgressRepository（tx）
-    participant L as recordLearningActivity
+    participant L as 救済の共通の処理（M2-9）
     participant D as domain
 
     C->>S: userId・section_key・{ activeSeconds, answer, clientActivityId, exerciseKey }
@@ -328,9 +329,11 @@ sequenceDiagram
     alt 同じ client_activity_id がある
         S->>S: 同じ節・同じ設問の答えなら、記録の is_correct で返す（違えば 409）
     else 初めて
-        S->>P: insertActivity（kind = answer、is_correct を固定）
+        S->>P: insertActivity（kind = answer、is_correct を固定、created_at = now）
         S->>P: insertProgressIfAbsent（途中の行）
-        S->>L: recordLearningActivity（grammar_answer。救済だけ）
+        opt M2-9 が先に入っている
+            S->>L: 救済を使う・増やす（パスは埋めない）
+        end
     end
     S->>P: findSectionAnswers（tx）
     S->>D: resolveGrammarSectionCompletion
@@ -345,7 +348,7 @@ sequenceDiagram
     participant C as GrammarCompleteController
     participant S as completeGrammarSection
     participant P as GrammarProgressRepository（tx）
-    participant L as recordLearningActivity
+    participant L as 救済の共通の処理（M2-9）
     participant R as getLearningActivityRewards
 
     C->>S: userId・section_key・{ activeSeconds, clientActivityId }
@@ -358,16 +361,18 @@ sequenceDiagram
         alt 完了済みでなく、未回答か解き直しがある
             S-->>C: 409（何も記録しない）
         else
-            S->>P: insertActivity（kind = complete）
+            S->>P: insertActivity（kind = complete、created_at = now）
             opt 完了済みでない
                 S->>P: markCompleted（completed_* と correct_count = 1 回目の正解の数）
             end
-            S->>L: recordLearningActivity（grammar_section_completion）
+            opt M2-9 が先に入っている
+                S->>L: 救済を使う・増やす
+            end
             S->>P: COMMIT
         end
     end
     C->>R: getLearningActivityRewards（grammar_section_completion）
-    R-->>C: XP（この活動が完了させたときだけ）・連続日数
+    R-->>C: XP（この活動が完了させたときだけ）・連続日数（path.completed_tiles は空）
 ```
 
 ### 処理の流れ
@@ -377,11 +382,11 @@ sequenceDiagram
 3. ユーザーのタイムゾーンで今日（`study_date`）を求め、`active_seconds` を `GRAMMAR_MAX_ACTIVITY_SECONDS` に切り詰める
 4. トランザクションの中で users の行をロックする（無ければ 401。同じユーザーの答え・完了を直列にする）
 5. `(user_id, client_activity_id)` の行があれば再送。同じ節・同じ種類（・答えなら同じ設問）なら、記録した `is_correct` と今の中身の正解・解説で同じ返事を作る。違えば 409
-6. 初めての答えは `kind = 'answer'` の行を入れ、`grammar_section_progress` の行が無ければ作る（`exercise_count` = 今の設問の数、`completed_*` は NULL）。`recordLearningActivity` に `{ clientActivityId, kind: "grammar_answer" }` を渡す（救済が動く。パスは埋めない）
+6. 初めての答えは `kind = 'answer'` の行を入れ（`created_at` カラムはアプリの now。どの種類の活動も同じ）、`grammar_section_progress` の行が無ければ作る（`exercise_count` = 今の設問の数、`completed_*` は NULL）。M2-9 が先に入っていれば、同じトランザクションの中で救済の共通の処理を呼ぶ（M3-2 が先なら M2-9 が足す）。答えではパスのマスを埋めない（M3-7b の後も）
 7. tx で節の答えを `(created_at, id)` の順に読み、`resolveGrammarSectionCompletion` で完了の状態を返す
 8. 完了は、再送でなければ進みの行と答えを読み、完了済みでなく `canComplete` が偽なら 409（活動も記録しない）
-9. `kind = 'complete'` の行を入れ、完了済みでなければ `completed_activity_id`・`completed_at`・`completed_study_date`・`correct_count`（1 回目の正解の数）・`exercise_count` を入れる（`completed_at IS NULL` の行だけを更新するので、2 つの完了が同時に届いても 1 つだけが完了させる）。`recordLearningActivity` に `{ clientActivityId, kind: "grammar_section_completion" }` を渡す
-10. Controller は service の後に `getLearningActivityRewards` を呼ぶ。報酬の XP は、`grammar_section_progress.completed_activity_id` がこの活動の行のときだけ `calculateGrammarSectionXp`（そうでなければ 0）
+9. `kind = 'complete'` の行を入れ、完了済みでなければ `completed_activity_id`・`completed_at`・`completed_study_date`・`correct_count`（1 回目の正解の数）・`exercise_count` を入れる（`completed_at IS NULL` の行だけを更新するので、2 つの完了が同時に届いても 1 つだけが完了させる）。M2-9 が先に入っていれば、救済の共通の処理を呼ぶ（6 と同じ）。パスのマスはこの step では埋めない（M3-7b がここに `recordGrammarPathActivity` を足す）
+10. Controller は service の後に `getLearningActivityRewards` を呼ぶ。報酬の XP は、`grammar_section_progress.completed_activity_id` がこの活動の行のときだけ `calculateGrammarSectionXp`（そうでなければ 0）。`path.completed_tiles` は空の配列（M3-7b で `getGrammarPathActivityRewards` に替える）
 11. 学習した日・学習時間・その日の最初・XP の集計（`LearningRecordRepository`）に文法の行を足す。その日の最初は、`complete` と `test` の行だけを比べる（答えの行は比べない）
 
 ## 設計方針
@@ -392,8 +397,9 @@ sequenceDiagram
 - **形式の違いは「不正解」でなく 400**。web の誤り（形式を取り違えた送信）を学習の記録に混ぜない
 - **users の行のロックで直列にする**（単語帳の `lockUserForReview` と同じ `FOR NO KEY UPDATE`）。同じ節の答えが同時に届いても 1 回目の判定と完了が重ならない。救済（M2-9）の `lockUserForStreak` も同じ行のロックで、同じトランザクションなので二重に取ってよい
 - **完了の条件を満たさない完了は 409 にし、何も記録しない**。web は押せない見た目にしているので、競合のときだけ起きる。学習時間は答えの秒数で記録されているので落ちない
-- **完了済みの節の完了は、活動（学習時間）だけ記録する**（復習）。`is_first_completion: false`、XP は 0。パスの文法のマスは M3-7 でこの活動でも埋まる（M3-7 より前に完了した節のマスのため）
+- **完了済みの節の完了は、活動（学習時間）だけ記録する**（復習）。`is_first_completion: false`、XP は 0。M3-7b の後は、この活動でも節のマスが現在地なら埋まる（M3-7b より前に完了した節のマスのため）
 - **報酬は保存しない**。`completed_activity_id` と `correct_count` から毎回求める（D4・D30）。再送や開き直しでも同じ値になる
+- **活動の行の `created_at` カラムにはアプリの now（`deps.now`）を入れる**（DB の `now()` に任せない）。M3-7b は、棚で先に終えたマスを続けて埋めるとき `completed_at` カラムにアプリの now を入れ、活動のマスが埋まらなかった活動では、活動の `created_at` カラムと同じ時刻のマスを報酬に引く。DB の now とアプリの now はずれるので、そろえないと続けて埋めたマスが報酬から落ちる
 - **その日の最初（`hasActivityBefore`）に文法の答えを入れない**。答えの返事には報酬を出さないので、答えをその日の最初にすると、節の完了の画面で「連続 N 日目」と救済・節目の知らせが出なくなる。学習した日（`findStudyDates`）には答えも入れる
 - **学習時間に文法の `active_seconds` を足す**（`summarizeByDate`・`summarizeTotals`）。週の目標の「問題数」（`attemptCount`）には数えない（README の未決 5）
 - **XP の今週は `completed_study_date` で決める**。`completed_at` を SQL でタイムゾーンの日付にしない（D30 の日付のずれを避ける）。日付は文字列で比べる
@@ -782,18 +788,9 @@ export const grammarSectionProgress = pgTable(
       .where(sql`${table.grammarActivityId} IS NOT NULL`),
 ```
 
-```ts
-    check(
-      "learning_path_completions_activity_check",
-      sql`(${table.readingAttemptId} IS NULL OR ${table.tileKind} = 'reading')
-        AND (${table.vocabularyReviewId} IS NULL OR ${table.tileKind} = 'vocabulary')
-        AND (${table.grammarActivityId} IS NULL OR ${table.tileKind} IN ('grammar_section', 'grammar_test'))`,
-    ),
-```
-
-- `grammarActivityId` の `/** */` は「文法のマスを埋めた活動（節の完了・章末テストの採点）。外部キーを張らない理由は reading_attempt_id と同じ。先に完了した節で自動で埋めたマスは NULL」。キーの順（`completedAt` の後、`readingAttemptId` の前）に置く
-- 既存の CHECK の説明の `/** */` を「挑戦は読解のマスだけ、答えは単語のマスだけ、文法の活動は文法のマスだけが持つ」に直す
-- `apps/api/src/repository/learning-path-repository.ts` の `LearningPathCompletion` に `grammarActivityId: number | null` を足し、`insertCompletions` の入力（M2-2 の呼び出し）は `grammarActivityId: null` を渡す。読み書きの中身は M3-7
+- `grammarActivityId` の `/** */` は「文法のマスを埋めた活動（節の完了・章末テストの採点）。外部キーを張らない（両方とも users から cascade で消えるので、張っても守るものが無い）。先に完了した節で自動で埋めたマスは NULL」。キーの順（`completedAt` の後、`tileKey` の前）に置く
+- `learning_path_completions_activity_check` は足さない（M2-2r で外した。[制約と索引](#制約と索引)）
+- `apps/api/src/repository/learning-path-repository.ts` の `LearningPathCompletion` に `grammarActivityId: number | null` を足し、`drizzle/learning-path-repository.ts` の `convertCompletionRowToDomain` で `grammarActivityId: row.grammarActivityId` を読む。`InsertLearningPathCompletionInput` にも入るので、`LearningPathCompletion` と `insertCompletions` の入力を作っているテストの fixture に `grammarActivityId: null` を足す（型エラーで見つかる。M2-2r の後、本体のコードで `insertCompletions` を呼ぶ所は無い）。活動の ID を書くのは M3-7b
 
 ### `packages/db/src/drizzle/schema/index.ts`
 
@@ -805,7 +802,7 @@ export const grammarSectionProgress = pgTable(
 pnpm --filter api db:generate --name=add_grammar_progress
 ```
 
-生成された SQL を読み、`grammar_activities` テーブル・`grammar_section_progress` テーブルの CREATE、`learning_path_completions` テーブルの `ADD COLUMN grammar_activity_id`・索引・`DROP CONSTRAINT` と `ADD CONSTRAINT`（`learning_path_completions_activity_check`）だけが入っていることを確かめる。
+生成された SQL を読み、`grammar_activities` テーブル・`grammar_section_progress` テーブルの CREATE、`learning_path_completions` テーブルの `ADD COLUMN grammar_activity_id` と一意の索引だけが入っていることを確かめる（`learning_path_completions_activity_check` は M2-2r で外したので、`DROP CONSTRAINT`・`ADD CONSTRAINT` は入らない）。
 
 ### `packages/schema/src/api-schema/grammar-progress.ts`（新規）
 
@@ -947,7 +944,7 @@ export type GrammarSectionProgress = {
   sectionKey: string
 }
 
-export type InsertGrammarActivityInput = Omit<GrammarActivity, "id" | "createdAt"> & { userId: number }
+export type InsertGrammarActivityInput = Omit<GrammarActivity, "id"> & { userId: number }
 
 export type MarkGrammarSectionCompletedInput = {
   activityId: number
@@ -973,6 +970,8 @@ export interface GrammarProgressRepository {
   markCompleted(input: MarkGrammarSectionCompletedInput, tx: TransactionContext): Promise<boolean>
 }
 ```
+
+`InsertGrammarActivityInput` は `createdAt` を含み、`insertActivity` は `created_at` カラムに渡された値を入れる（DB の `now()` に任せない。[設計方針](#設計方針)）。`InsertGrammarActivityInput` の上の `/** */` に「createdAt は呼び出し側の now。同じ活動で書くほかの時刻（completed_at）とそろえるため、DB の now() にしない」を書く。
 
 メソッドの `/** */` に書くこと：`countTestSubmissions` に「`kind = 'test'` の行を section_key ごとに数える（行の無い章末テストは返さない）」、`findSectionAnswers` に「`kind = 'answer'` の行を (created_at, id) の順に。tx を渡すと同じトランザクションで入れた行も見える」、`insertProgressIfAbsent` に「行があれば何もしない」、`lockUser` に「users の行を FOR NO KEY UPDATE でロックする。行が無ければ false」、`markCompleted` に「completed_at が NULL の行だけを更新し、更新したら true。行が無ければ完了の状態で作る」。
 
@@ -1090,7 +1089,7 @@ drizzle の実装で変えるもの：
 
 | メソッド | 足すもの |
 | --- | --- |
-| `findStudyDates` | `grammar_activities` テーブルの `study_date` の `selectDistinct` を 3 つめに並べ、和集合に入れる（M2-9 の `tx` を受ける形のまま） |
+| `findStudyDates` | `grammar_activities` テーブルの `study_date` の `selectDistinct` を 3 つめに並べ、和集合に入れる（M2-9 が `tx` を受ける形にしていれば、その形のまま） |
 | `hasActivityBefore` | `grammar_activities` テーブルの `kind IN ('complete', 'test')` で、`study_date` が同じ日・`created_at < before` の行（`limit(1)`） |
 | `summarizeByDate` | `grammar_activities` テーブルを `study_date` ごとに `sum(active_seconds)` し、日の `studySeconds` に足す（挑戦の `Object.assign` の後に足す。文法だけの日も行を作る） |
 | `summarizeTotals` | `grammar_activities` テーブルの `sum(active_seconds)` を `studySeconds` に足す |
@@ -1145,7 +1144,6 @@ const findGrammarActivityOccurrence = async (
   if (!facts) return null
   return {
     occurredAt: facts.createdAt,
-    reference: { grammarActivityId: facts.activityId },
     studyDate: facts.studyDate,
     xp: facts.completedCorrectCount === null
       ? createEmptyXpAward()
@@ -1155,8 +1153,7 @@ const findGrammarActivityOccurrence = async (
 ```
 
 - `findActivityOccurrence` の分岐に `grammar_answer`・`grammar_section_completion` を足し、上の関数を呼ぶ。`grammar_section_completion` で活動が無ければ、読解の提出と同じく 404（`notFoundError("Grammar activity not found")`）
-- `ActivityReference` に `{ grammarActivityId: number }` を足し、`isCompletedByActivity` に `completion.grammarActivityId === reference.grammarActivityId` の分岐を足す（M3-2 では文法の活動がマスを埋めないので、いつも一致しない。M3-7 で埋まる）
-- `recordLearningActivity` の `buildActivityCompletion` は、文法の活動なら null を返す（パスを埋めない。M3-7 で変える）。救済（M2-9）はその後に動くので、文法の活動でも連続日数が守られ、7 日目に救済が増える
+- 報酬の `path.completedTiles` は空の配列のまま（`getLearningActivityRewards` は M2-2r の形）。パスの処理は足さない。文法の活動で埋めたマスを報酬に入れるのは M3-7b の `getGrammarPathActivityRewards`（`recordLearningActivity` と、埋めたマスを活動で引く処理は M2-2r で消えている。D79）
 - `hasActivityBefore` は文法の `complete`・`test` だけを比べるので、節の完了がその日の最初の「完了」なら `isFirstOfDay` が真になる（答えだけをした後でも）
 
 ### `apps/api/src/service/grammar-progress-service.ts`（新規）
@@ -1167,7 +1164,7 @@ type GrammarProgressRepo = {
   grammarProgressRepository: GrammarProgressRepository
   transactionRunner: TransactionRunner
   userRepository: UserRepository
-} & LearningActivityRecordRepo
+}
 
 type GrammarAnswerResultView = {
   correctAnswer: GrammarAnswer
@@ -1232,11 +1229,11 @@ export const answerGrammarExercise = async (
           sectionKey,
           studyDate: today,
           userId,
+          createdAt: deps.now,
         },
         tx,
       )
       await repo.grammarProgressRepository.insertProgressIfAbsent({ exerciseCount: exerciseKeys.length, sectionKey, userId }, tx)
-      await recordLearningActivity({ clientActivityId: input.clientActivityId, kind: "grammar_answer" }, repo, { now: deps.now, today, tx, userId })
     }
 
     const answers = await repo.grammarProgressRepository.findSectionAnswers(userId, sectionKey, { tx })
@@ -1295,6 +1292,7 @@ export const completeGrammarSection = async (
         sectionKey,
         studyDate: today,
         userId,
+        createdAt: deps.now,
       },
       tx,
     )
@@ -1310,7 +1308,6 @@ export const completeGrammarSection = async (
       },
       tx,
     )
-    await recordLearningActivity({ clientActivityId: input.clientActivityId, kind: "grammar_section_completion" }, repo, { now: deps.now, today, tx, userId })
     return ok({ isFirstCompletion })
   })
 }
@@ -1319,8 +1316,9 @@ export const completeGrammarSection = async (
 - `getGrammarSectionProgress(userId, sectionKey, repo)`：節が無ければ 404。進みの行と答え（primary から。答えた直後に開くため）を読み、今の中身の設問の順に、答えのある設問だけを `{ answerCount, exerciseKey, firstIsCorrect, lastAnswer, lastResult }` にする（`lastResult` は最後の答えの記録した `is_correct` と今の中身の正解・解説）。`completion` と `completedAt` を足して返す
 - `getGrammarProgress(userId, repo)`：`findProgressList` と `countTestSubmissions` を読み、`getCatalog()` の見える節・章末テストのキーにある行だけを、節（`sections`）と章末テスト（`tests`。`isGrammarTestKey` で分ける）に分ける。章末テストの `is_passed` は `isGrammarTestPassed({ correctCount: bestCorrectCount, exerciseCount })`（行が無い・未採点なら false）
 - 関数の上の `/** */` に書くこと：`answerGrammarExercise` に「同じ client_activity_id の再送は、記録した正誤で 1 回目と同じ返事を作る（正しい答えと解説は今の中身から）。users の行のロックで同じユーザーの答え・完了を直列にする」、`completeGrammarSection` に「完了済みの節は条件を見ずに活動（学習時間）だけ記録し、is_first_completion は false。条件を満たさない初めての完了は何も記録せず 409」
-- step8（M2-8）が入っていれば、`recordLearningActivity` の戻り値の `events` をトランザクションの外で `deps.eventTracker.trackAll` に渡す（`reviewVocabularyCard` と同じ形。deps に `eventTracker` を足す）
-- `GrammarCatalogExercise` は M3-9 の `GrammarContentRepository` が返す設問の型（`@repo/grammar-content` の設問）。`LearningActivityRecordRepo` は learning-activity-service から export する（M2-2・M2-9 で決まった repo の型）
+- 救済（M2-9）：M2-9 が先に入っていれば、答えでは `insertProgressIfAbsent` の後、完了では `markCompleted` の後に、同じトランザクションの中で M2-9 の救済の共通の処理を呼び、その処理が使う Repository を `GrammarProgressRepo` に足す。M3-2 が先なら M2-9 が足す（D79 (3)）
+- パスのマスは埋めず、パスのイベント（M2-8）も送らない。節の完了のトランザクションに `recordGrammarPathActivity` を足すのは M3-7b（イベントもそちらの側。D79）
+- `GrammarCatalogExercise` は M3-9 の `GrammarContentRepository` が返す設問の型（`@repo/grammar-content` の設問）
 
 ### Controller（`apps/api/src/controller/grammar-progress/`）
 
@@ -1337,12 +1335,9 @@ export class GrammarCompleteController {
   constructor(
     private _grammarContentRepository: GrammarContentRepository,
     private _grammarProgressRepository: GrammarProgressRepository,
-    private _learningPathRepository: LearningPathRepository,
     private _learningRecordRepository: LearningRecordRepository,
-    private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
-    private _vocabularyRepository: VocabularyRepository,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
@@ -1365,9 +1360,7 @@ export class GrammarCompleteController {
       req.userId!,
       { clientActivityId: data.client_activity_id, kind: "grammar_section_completion" },
       {
-        learningPathRepository: this._learningPathRepository,
         learningRecordRepository: this._learningRecordRepository,
-        streakRescueRepository: this._streakRescueRepository,
         userRepository: this._userRepository,
       },
       { now },
@@ -1386,7 +1379,8 @@ export class GrammarCompleteController {
 ```
 
 - `_buildRepo()` は service に渡す repo のオブジェクトを作る private メソッド（`answer.ts` と同じ形）。constructor の引数は名前の順
-- `getLearningActivityRewards` に渡す repo の型は M2-2・M2-9 で決まったもの（`streakRescueRepository` は M2-9）。M2-8 の `eventTracker` も同じく M2-8 の形に合わせる
+- `getLearningActivityRewards` に渡す repo の型は M2-2r の後の形（`learningRecordRepository`・`userRepository`）。M2-9 が先に入っていれば、救済の共通の処理と報酬が使う Repository（`streakRescueRepository` など。名前は M2-9 の実装に合わせる）を constructor に足し、`_buildRepo()` と報酬の repo に入れる
+- `LearningPathRepository` はまだ受けない。節の完了の Controller に足して報酬を `getGrammarPathActivityRewards` に替えるのは M3-7b（確認問題の答えの Controller には M3-7b の後も渡さない。D79 (2)）
 
 ### `apps/api/src/routes/grammar-progress-router.ts`（新規）
 
@@ -1507,8 +1501,8 @@ Repository は `vi.fn()` で mock、中身はテスト用のカタログ（M3-9 
 
 | ファイル | 正常系 | 異常系 |
 | --- | --- | --- |
-| `answerGrammarExercise.test.ts` | 正解・不正解で `insertActivity` に `is_correct` が入る、`insertProgressIfAbsent` と `recordLearningActivity` が 1 回ずつ、同じ `client_activity_id` の再送で `insertActivity` を呼ばず記録の `is_correct` を返す、`active_seconds` が 1,801 なら 1,800 で入る、返事の `completion` | 節が無い（404）、設問が無い（404）、形式違い（400）、ユーザーが無い（401）、同じ `client_activity_id` が別の設問（409） |
-| `completeGrammarSection.test.ts` | 条件を満たして初めて完了（`markCompleted` に 1 回目の正解の数、`is_first_completion: true`）、完了済みの節（条件を見ず活動だけ・`false`）、再送（1 回目と同じ） | 未回答がある（409、`insertActivity` を呼ばない）、解き直しがある（409）、節が無い（404） |
+| `answerGrammarExercise.test.ts` | 正解・不正解で `insertActivity` に `is_correct` と `createdAt`（`deps.now`）が入る、`insertProgressIfAbsent` が 1 回（M2-9 が先に入っていれば救済の共通の処理も 1 回）、同じ `client_activity_id` の再送で `insertActivity` を呼ばず記録の `is_correct` を返す、`active_seconds` が 1,801 なら 1,800 で入る、返事の `completion` | 節が無い（404）、設問が無い（404）、形式違い（400）、ユーザーが無い（401）、同じ `client_activity_id` が別の設問（409） |
+| `completeGrammarSection.test.ts` | 条件を満たして初めて完了（`insertActivity` の `createdAt` と `markCompleted` の `completedAt` が `deps.now`、`markCompleted` に 1 回目の正解の数、`is_first_completion: true`）、完了済みの節（条件を見ず活動だけ・`false`）、再送（1 回目と同じ） | 未回答がある（409、`insertActivity` を呼ばない）、解き直しがある（409）、節が無い（404） |
 | `getGrammarSectionProgress.test.ts` | 答えた設問だけを中身の順に、最後の答えと結果、中身から消えた設問の答えは返さない、何も答えていない | 節が無い（404） |
 | `getGrammarProgress.test.ts` | 節と章末テストに分ける、見えない節（下書き・消えた）の行を返さない、`is_passed` | ― |
 
@@ -1522,7 +1516,7 @@ Repository は `vi.fn()` で mock、中身はテスト用のカタログ（M3-9 
 
 | ケース | 確かめること |
 | --- | --- |
-| `insertActivity` | 3 つの `kind` で入る。`(user_id, client_activity_id)` が重なると一意の索引で落ちる。CHECK（`answer` に `is_correct` が無い・`complete` に `answer` がある）で落ちる |
+| `insertActivity` | 3 つの `kind` で入る。`created_at` カラムが渡した `createdAt`。`(user_id, client_activity_id)` が重なると一意の索引で落ちる。CHECK（`answer` に `is_correct` が無い・`complete` に `answer` がある）で落ちる |
 | `findSectionAnswers` | `(created_at, id)` の順、ほかの節・ほかのユーザー・`complete` の行を含まない、`tx` で入れたまだコミットしていない行が見える |
 | `insertProgressIfAbsent` | 2 回呼んでも 1 行 |
 | `markCompleted` | 途中の行を完了にする、完了済みの行は変えず false、行が無ければ完了の状態で作る |
@@ -1602,7 +1596,8 @@ alice（Free、seed のまま。`id` は `pnpm --filter api db:studio` などで
 ## 次の step での利用
 
 - **M3-10（章末テストの API）**：この step の `grammar_activities` テーブル（`kind = 'test'`）と `grammar_section_progress` テーブル（`{章}.test`、`correct_count` は最高点）に書く。`GET /api/grammar-progress` の `tests` が埋まる。`LearningActivity` に `grammar_test_submission`、`XP_RULES.grammarTestCompleted` と `grammarTests` を足す。router に `tests/:chapter_key` を足す
-- **M3-7（パスに文法）**：`recordLearningActivity` で `grammar_section_completion` を文法のマスの事実に変え、`learning_path_completions` テーブルの `grammar_activity_id` カラムに活動の ID を入れる。報酬の `path.completed_tiles` に文法のマスが入る。先に完了した節は `grammar_section_progress` テーブルの `completed_at` で判定する
+- **M3-7b（文法の活動でマスを埋める）**：`completeGrammarSection` のトランザクションの最後（`markCompleted` の後）に `recordGrammarPathActivity` を足し、現在地が完了した節のマスなら `learning_path_completions` テーブルの `grammar_activity_id` カラムに活動の ID を入れて埋める。Controller の報酬を `getGrammarPathActivityRewards` に替え、`path.completed_tiles` に文法のマスが入る。棚で先に完了した節は `grammar_section_progress` テーブルの `completed_at` カラムで判定し、そのマスが現在地に来た後の文法の活動（節の完了・章末テストの採点）で続けて埋める。続けて埋めたマスは、この step の `insertActivity` が `created_at` カラムに入れたアプリの now で引く。確認問題の答え（`answerGrammarExercise`）はマスを埋めない
+- **M2-9（救済）**：M3-2 が先に入っていれば、答えと完了のトランザクションに救済の共通の処理の呼び出しを足す（D79 (3)）
 - **M3-3・M3-5（web）**：`GET /api/grammar-progress` で一覧と目次の印、`GET .../sections/:section_key` で再読み込みの後の状態、`answers`・`complete` で確認問題と完了の区画
 - **M6-4・M6-5**：完了した章の数、カレンダーの日の内訳と学習履歴に文法（`grammar_activities` テーブルの `kind = 'complete'`）
 - **M5-4**：答え・完了・採点の service の先頭に `required_plan` の判定（403 `grammar_chapter_locked`）を足す

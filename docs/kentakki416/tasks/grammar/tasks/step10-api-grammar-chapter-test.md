@@ -2,7 +2,7 @@
 
 章末テストの答えをまとめて受けて api で採点し、`grammar_activities` テーブルに `kind = 'test'` の 1 行（全問の答えと正誤・正答数）、`grammar_section_progress` テーブルに `{章}.test` の行（初めての採点で完了、以後は最高点）を記録する。全問に答えて採点したら完了（正誤は問わない）、正答 70% 以上は「合格」の印（[未決 6](../README.md#未決事項)）。XP は初めての採点で 10、最高点を更新したら更新した正解 1 問につき 2。採点は学習した日・学習時間・連続日数（救済）に入り、報酬（`rewards`）を返す。`GET` で最高点・合格・採点の回数・最後の採点の結果を返す。
 
-仕様は README の [章末テスト](../README.md#章末テスト)・[XP・学習記録・連続日数](../README.md#xp学習記録連続日数)、設計は [記録の持ち方](../README.md#記録の持ち方)・[学習を 1 つ終えたときの処理に文法を足す](../README.md#学習を-1-つ終えたときの処理に文法を足す)・[XP の数え方](../README.md#xp-の数え方)。パスの章末テストのマスを埋めるのは step7（M3-7）。web は変えない（画面は step6）。
+仕様は README の [章末テスト](../README.md#章末テスト)・[XP・学習記録・連続日数](../README.md#xp学習記録連続日数)、設計は [記録の持ち方](../README.md#記録の持ち方)・[学習を 1 つ終えたときの処理に文法を足す](../README.md#学習を-1-つ終えたときの処理に文法を足す)・[XP の数え方](../README.md#xp-の数え方)。パスの章末テストのマスを埋めるのは step7b（M3-7b）で、この step の間は採点でもマスは埋まらない。救済（M2-9）は、採点のトランザクションの中で M2-9 の救済の共通の処理を呼んで効かせる（M2-9 が先に入っていればこの step で呼び、この step が先なら M2-9 が足す。D79 (3)）。web は変えない（画面は step6）。
 
 **migration を作らない。** テーブルと CHECK（`kind = 'test'` の形）は step2（M3-2）で作ってある。ほかの migration の PR と並べて開いてよい。
 
@@ -108,7 +108,7 @@ alice が受動態の章末テスト（9 問）を初めて採点し、7 問正�
 }
 ```
 
-（`results` は 9 つ、中身の設問の順。`rewards.streak` の救済の項目〈M2-9〉は省略。`rewards.path.completed_tiles`〈埋まったマスの配列。D34 (3)〉に章末テストのマスが入るのは step7 から）
+（`results` は 9 つ、中身の設問の順。`rewards.streak` の救済の項目〈M2-9〉は省略。`rewards.path.completed_tiles`〈埋まったマスの配列。D34 (3)〉に章末テストのマスが入るのは step7b から。それまでは空の配列）
 
 | 項目 | 意味 |
 | --- | --- |
@@ -173,10 +173,11 @@ alice が受動態の章末テスト（9 問）を初めて採点し、7 問正�
 
 | 依存先 | 何を使うか | 本 step での扱い |
 | --- | --- | --- |
-| step2（M3-2） | `grammar_activities`・`grammar_section_progress` テーブル（`kind = 'test'` の CHECK）、`GrammarProgressRepository`（users のロック `lockUser`・`findActivityByClientId`・`insertActivity`・`GrammarProgressReadOptions`）、domain の `GrammarTestAnswerItem`・`GrammarActivityAnswerValue`、`gradeGrammarAnswer`（`GrammarGradeResult`）・`isGrammarTestPassed`・`GRAMMAR_MAX_ACTIVITY_SECONDS`、`grammarAnswerSchema`・`grammarAnswerResultSchema`、mapper の `convertGrammarAnswerFromRequest`・`convertGrammarAnswerToResponse`・`convertGrammarAnswerResultToResponse`、`LearningActivity` の文法の 2 つと参照 `{ grammarActivityId }`、`findStudyDates`・`hasActivityBefore`・学習時間に `grammar_activities` テーブルが入っていること | 前提。名前は step2 の実装に合わせる |
+| step2（M3-2） | `grammar_activities`・`grammar_section_progress` テーブル（`kind = 'test'` の CHECK）、`GrammarProgressRepository`（users のロック `lockUser`・`findActivityByClientId`・`insertActivity`〈`createdAt` にアプリの now を渡す〉・`GrammarProgressReadOptions`）、domain の `GrammarTestAnswerItem`・`GrammarActivityAnswerValue`、`gradeGrammarAnswer`（`GrammarGradeResult`）・`isGrammarTestPassed`・`GRAMMAR_MAX_ACTIVITY_SECONDS`、`grammarAnswerSchema`・`grammarAnswerResultSchema`、mapper の `convertGrammarAnswerFromRequest`・`convertGrammarAnswerToResponse`・`convertGrammarAnswerResultToResponse`、`LearningActivity` の文法の 2 つ、`findStudyDates`・`hasActivityBefore`・学習時間に `grammar_activities` テーブルが入っていること | 前提。名前は step2 の実装に合わせる |
 | step9（M3-9） | `GrammarContentRepository.findTest`（下書きの出し分け済み、正解つき） | 前提 |
-| M2-1・M2-2・M2-9 | `XP_RULES`・`buildXpAward`（domain の内側）・`getLearningActivityRewards`・`recordLearningActivity`（救済）・`rewards` | 前提 |
-| step7（M3-7） | ― | `recordLearningActivity` が `grammar_test_submission` でパスの章末テストのマスを埋め、報酬の `path.completed_tiles` に章末テストのマスが入るようになる |
+| M2-1・M2-2r | `XP_RULES`・`buildXpAward`（domain の内側）・`getLearningActivityRewards`（`path.completed_tiles` は空の配列）・`rewards`。`recordLearningActivity` は M2-2r で呼び出しごと消えている（D79 (1)） | 前提 |
+| M2-9 | 救済の共通の処理（読解の提出・単語帳の答え・文法の活動の 3 つのトランザクションに共通。D79 (3)） | M2-9 が先に入っていれば、採点のトランザクションの中で呼ぶ。M3-10 が先なら M2-9 が足す |
+| step7b（M3-7b） | ― | 採点のトランザクションの最後（`saveTestProgress` の後）に `recordGrammarPathActivity` を足し、Controller の報酬を `getGrammarPathActivityRewards` に替える。現在地なら章末テストのマスが埋まり、報酬の `path.completed_tiles` に入る。この step の `LearningActivity` の `grammar_test_submission`、章末テストの活動（`kind = 'test'`・`section_key` が `{章のキー}.test`）、`grammar_section_progress` テーブルの `{章のキー}.test` の行、採点のサービスと Controller を使う |
 
 ## 処理フロー
 
@@ -187,7 +188,7 @@ sequenceDiagram
     participant S as submitGrammarTest
     participant K as GrammarContentRepository
     participant P as GrammarProgressRepository（tx）
-    participant L as recordLearningActivity
+    participant L as 救済の共通の処理（M2-9）
     participant R as getLearningActivityRewards
 
     W->>C: POST /api/grammar-progress/tests/passive-voice
@@ -202,13 +203,15 @@ sequenceDiagram
         S-->>C: 1 回目の記録から作った結果
     else 初めて届いた
         S->>S: validateGrammarTestAnswers（400）・採点
-        S->>P: insertActivity（kind = 'test'）
+        S->>P: insertActivity（kind = 'test'、created_at = now）
         S->>P: saveTestProgress（初回は完了、以後は最高点）
-        S->>L: recordLearningActivity（救済。パスは step7）
+        opt M2-9 が先に入っている
+            S->>L: 救済を使う・増やす
+        end
         S-->>C: 結果
     end
     S->>P: COMMIT
-    C->>R: getLearningActivityRewards（XP・連続日数・埋まったマス）
+    C->>R: getLearningActivityRewards（XP・連続日数。マスは空）
     C-->>W: 200
 ```
 
@@ -219,10 +222,10 @@ sequenceDiagram
 3. トランザクションの中で users の行をロックし、同じユーザーの答え・完了・採点を直列にする（step2 と同じロック）
 4. この章の採点（`kind = 'test'`・`section_key = '{章}.test'`）を `(created_at, id)` の順に読み、`findActivityByClientId` で同じ `client_activity_id` の行を探す。同じ章の採点なら、その行から結果を作って返す（書き込まない）。別の節・別の種類（答え・節の完了・別の章の採点）の行なら 409（step2 の答え・完了と同じ扱い）
 5. 答えを検査する：中身の全部の設問にちょうど 1 つずつ答えていること、答えの形式と範囲が設問に合うこと（`gradeGrammarAnswer` が無効を返さない）。合わなければ 400 と `details`
-6. 採点した結果を中身の設問の順に並べ、`grammar_activities` テーブルに `kind = 'test'` の 1 行を入れる（step2 の `insertActivity`。`answer` カラムに domain の値 `{ items: GrammarTestAnswerItem[] }` をそのまま、`correct_count`・`exercise_count`、`active_seconds` は切り詰め、`study_date` はユーザーのタイムゾーンの今日）
+6. 採点した結果を中身の設問の順に並べ、`grammar_activities` テーブルに `kind = 'test'` の 1 行を入れる（step2 の `insertActivity`。`answer` カラムに domain の値 `{ items: GrammarTestAnswerItem[] }` をそのまま、`correct_count`・`exercise_count`、`active_seconds` は切り詰め、`study_date` はユーザーのタイムゾーンの今日、`created_at` はアプリの now）
 7. `grammar_section_progress` テーブルの `{章}.test` の行を UPSERT する。初めての採点なら `completed_activity_id`・`completed_at`・`completed_study_date` を入れて完了にする。以後は `completed_*` を変えず、最高点（`correct_count`）とその採点の問題の数（`exercise_count`）だけを更新する
-8. 同じトランザクションの中で `recordLearningActivity({ clientActivityId, kind: "grammar_test_submission" })` を呼ぶ（救済を使う・増やす。パスのマスは step7 から）。COMMIT
-9. Controller が `getLearningActivityRewards` で報酬を求める。XP は記録から：この採点がこの章の初めてなら 10、最高点の伸び（この採点の正答数 − それより前の最高点、負なら 0）× 2
+8. M2-9 が先に入っていれば、同じトランザクションの中で救済の共通の処理を呼ぶ（救済を使う・増やす。M3-10 が先なら M2-9 が足す）。パスのマスはまだ埋めない（step7b がここに `recordGrammarPathActivity` を足す）。COMMIT
+9. Controller が `getLearningActivityRewards` で報酬を求める（`path.completed_tiles` は空の配列。step7b で `getGrammarPathActivityRewards` に替える）。XP は記録から：この採点がこの章の初めてなら 10、最高点の伸び（この採点の正答数 − それより前の最高点、負なら 0）× 2
 10. `GET /api/user/stats` の XP は、`countXpActivities` が採点の行を読み、domain の `summarizeGrammarTestSubmissions` で採点ごとの「初めてか・伸び」を求めて数える（全期間は「採点したテストの数 × 10 + 最高点の合計 × 2」と同じになる）。今週は `study_date` が今週の採点の分だけ
 
 ## 設計方針
@@ -238,7 +241,7 @@ sequenceDiagram
 - **結果は今の中身と突き合わせる**。中身から消えた設問の答えは結果に出さない（記録は消さない）。`correct_count` は採点の時点の値のまま返す
 - **有料の章の鍵（`required_plan`）は見ない**。M3 の教材は基礎編（Free）だけ。403（`grammar_chapter_locked`）は M5-4
 - **`GET` は primary から読む**。採点の直後に web が章末テストの画面を描き直すとき、replica の遅れで「未受験」に見えないように（`ReadOptions` の `fromPrimary`）
-- **行動イベントは送らない**（README の「M3 で作らないもの」）。パスのマスのイベント（M2-8）は step7 から `recordLearningActivity` が返し、step2 の節の完了と同じくトランザクションの後に送る
+- **行動イベントは送らない**（README の「M3 で作らないもの」）。パスのマスのイベント（M2-8）もこの step では送らない（step7b の `recordGrammarPathActivity` の戻り値から作る側に移った。D79）
 
 ## 対応内容
 
@@ -733,8 +736,6 @@ import type {
   UserRepository,
 } from "../repository"
 
-import { type LearningActivityRecordRepo, recordLearningActivity } from "./learning-activity-service"
-
 export type GrammarTestSubmissionView = {
   bestCorrectCount: number
   correctCount: number
@@ -758,7 +759,7 @@ type GrammarTestReadRepo = {
   grammarProgressRepository: GrammarProgressRepository
 }
 
-type GrammarTestSubmitRepo = GrammarTestReadRepo & LearningActivityRecordRepo & {
+type GrammarTestSubmitRepo = GrammarTestReadRepo & {
   transactionRunner: TransactionRunner
   userRepository: UserRepository
 }
@@ -832,6 +833,7 @@ export const submitGrammarTest = async (
           sectionKey: test.key,
           studyDate: today,
           userId,
+          createdAt: deps.now,
         },
         tx,
       ),
@@ -850,11 +852,6 @@ export const submitGrammarTest = async (
         userId,
       },
       tx,
-    )
-    await recordLearningActivity(
-      { clientActivityId: input.clientActivityId, kind: "grammar_test_submission" },
-      repo,
-      { now: deps.now, today, tx, userId },
     )
     return ok(buildSubmissionView(test, allSubmissions, inserted))
   })
@@ -889,8 +886,9 @@ export const getGrammarTestProgress = async (
 }
 ```
 
-- `lockUser`・`findActivityByClientId`・`insertActivity`・`GrammarActivity` は step2 の `GrammarProgressRepository` のもの。`LearningActivityRecordRepo`（`recordLearningActivity` が使う Repository の型。M2-9 の救済の Repository を含む）は step2 で learning-activity-service から export したものを使う（step2 の `GrammarProgressRepo` と同じく `& LearningActivityRecordRepo` で足す）
-- `submitGrammarTest` の上の `/** */` に「同じ要求の再送は 1 回目の記録から同じ結果を返す（答えの検査より前に探す）。完了・最高点・救済を同じトランザクションで書く」を書く
+- `lockUser`・`findActivityByClientId`・`insertActivity`・`GrammarActivity` は step2 の `GrammarProgressRepository` のもの。`insertActivity` の `createdAt` には step2 と同じくアプリの now を渡す（step2 の設計方針。step7b が続けて埋めたマスをこの時刻で引く）
+- 救済（M2-9）：M2-9 が先に入っていれば、`saveTestProgress` の後に、同じトランザクションの中で M2-9 の救済の共通の処理を呼び、その処理が使う Repository を `GrammarTestSubmitRepo` に足す（step2 の `GrammarProgressRepo` と同じ形）。M3-10 が先なら M2-9 が足す（D79 (3)）
+- `submitGrammarTest` の上の `/** */` に「同じ要求の再送は 1 回目の記録から同じ結果を返す（答えの検査より前に探す）。完了と最高点を同じトランザクションで書く」を書く（救済の処理を呼んでいれば「完了・最高点・救済」にする）
 - `service/index.ts` に `export * as grammarTest from "./grammar-test-service"` をファイル名の順（`grammarProgress` の後）に足す
 
 ### `apps/api/src/service/learning-activity-service.ts`（足す）
@@ -912,15 +910,13 @@ export type LearningActivity =
     if (!facts) return null
     return {
       occurredAt: facts.createdAt,
-      reference: { grammarActivityId: facts.activityId },
       studyDate: facts.studyDate,
       xp: calculateGrammarTestSubmissionXp(facts),
     }
   }
 ```
 
-- `reference` の `{ grammarActivityId }` は step2 が節の完了で足した形。パスのマスの引き当て（`findCompletedTile` の文法の参照）は step7。それまで文法の活動の `path.completed_tiles` は空
-- `recordLearningActivity` の中で、活動からパスの事実を作る分岐（step2 で文法の活動は null を返す）に `grammar_test_submission` を足し、null を返す（step7 で `{ chapterKey, kind: "grammar_test_submission" }` にする）。救済（M2-9）は活動の種類によらず動く
+- 報酬の `path.completedTiles` は空の配列のまま（`getLearningActivityRewards` は M2-2r の形）。パスの処理は足さない。章末テストのマスを報酬に入れるのは step7b の `getGrammarPathActivityRewards`（`recordLearningActivity` と、活動からパスの事実を作る分岐は M2-2r で消えている。D79）
 - 採点の直後に呼ばれるので、今の報酬と同じく primary から読む
 
 ### `apps/api/src/controller/grammar-progress/test-submit.ts`（新規）
@@ -940,12 +936,9 @@ import { AuthRequest } from "../../middleware/auth"
 import {
   GrammarContentRepository,
   GrammarProgressRepository,
-  LearningPathRepository,
   LearningRecordRepository,
-  StreakRescueRepository,
   TransactionRunner,
   UserRepository,
-  VocabularyRepository,
 } from "../../repository"
 import * as service from "../../service"
 import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
@@ -956,12 +949,9 @@ export class GrammarTestSubmitController {
   constructor(
     private _grammarContentRepository: GrammarContentRepository,
     private _grammarProgressRepository: GrammarProgressRepository,
-    private _learningPathRepository: LearningPathRepository,
     private _learningRecordRepository: LearningRecordRepository,
-    private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
-    private _vocabularyRepository: VocabularyRepository,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
@@ -980,12 +970,8 @@ export class GrammarTestSubmitController {
       {
         grammarContentRepository: this._grammarContentRepository,
         grammarProgressRepository: this._grammarProgressRepository,
-        learningPathRepository: this._learningPathRepository,
-        learningRecordRepository: this._learningRecordRepository,
-        streakRescueRepository: this._streakRescueRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
-        vocabularyRepository: this._vocabularyRepository,
       },
       { now },
     )
@@ -997,7 +983,6 @@ export class GrammarTestSubmitController {
       req.userId!,
       { clientActivityId: data.client_activity_id, kind: "grammar_test_submission" },
       {
-        learningPathRepository: this._learningPathRepository,
         learningRecordRepository: this._learningRecordRepository,
         userRepository: this._userRepository,
       },
@@ -1021,7 +1006,7 @@ export class GrammarTestSubmitController {
 }
 ```
 
-- Controller が受ける Repository は、step2 の節の完了の Controller（`GrammarSectionCompleteController`）と同じ並びにする（救済の Repository の名前は M2-9 の実装に合わせる）
+- Controller が受ける Repository は、step2 の節の完了の Controller（`GrammarSectionCompleteController`）と同じ並びにする。M2-9 が先に入っていれば、救済の共通の処理と報酬が使う Repository（名前は M2-9 の実装に合わせる）を足し、`submitGrammarTest` と報酬の repo に入れる。`LearningPathRepository` を足して報酬を `getGrammarPathActivityRewards` に替えるのは step7b
 - `test-get.ts`（`GrammarTestGetController`）は `GrammarContentRepository`・`GrammarProgressRepository` を受け、`getGrammarTestProgressPathParamSchema` → `service.grammarTest.getGrammarTestProgress` → `getGrammarTestProgressResponseSchema`（`last_submission.submitted_at` は `toISOString()`）
 
 ### `apps/api/src/controller/grammar-progress/mapper.ts`（足す）
@@ -1064,12 +1049,9 @@ const grammarTestGetController = new GrammarTestGetController(grammarContentRepo
 const grammarTestSubmitController = new GrammarTestSubmitController(
   grammarContentRepository,
   grammarProgressRepository,
-  learningPathRepository,
   learningRecordRepository,
-  streakRescueRepository,
   transactionRunner,
   userRepository,
-  vocabularyRepository,
 )
 ```
 
@@ -1106,7 +1088,7 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
 
 | ファイル | it |
 | --- | --- |
-| `submitGrammarTest.test.ts` 正常系 | 初めての採点：`insertActivity` に `kind: "test"`・切り詰めた秒数・今日（ユーザーのタイムゾーン）・中身の順の `{ items }`、`saveTestProgress` に最高点、結果の `isFirstSubmission: true` ／ 2 回目で上回る：`saveTestProgress` に新しい最高点 ／ 下回る：前の最高点のまま ／ 同じ章の採点の `client_activity_id` が既にある：書き込まずに同じ結果（`insertActivity` を呼ばない） |
+| `submitGrammarTest.test.ts` 正常系 | 初めての採点：`insertActivity` に `kind: "test"`・切り詰めた秒数・今日（ユーザーのタイムゾーン）・中身の順の `{ items }`・`createdAt`（`deps.now`）、`saveTestProgress` に最高点、結果の `isFirstSubmission: true` ／ 2 回目で上回る：`saveTestProgress` に新しい最高点 ／ 下回る：前の最高点のまま ／ 同じ章の採点の `client_activity_id` が既にある：書き込まずに同じ結果（`insertActivity` を呼ばない） |
 | `submitGrammarTest.test.ts` 異常系 | ユーザーが居ない：401 ／ 章末テストが無い：404 ／ ロックで居なくなった（`lockUser` が false）：401 ／ 答えが不正（`gradeGrammarAnswer` が `invalid`）：400 と `details` の `code`（`insertActivity` を呼ばない）／ `findActivityByClientId` が答え・節の完了・別の章の採点の行を返す：409（`insertActivity` を呼ばない） |
 | `getGrammarTestProgress.test.ts` | 採点なし：最高点 null・今の問題の数・合格 false・最後 null・0 回 ／ 採点 3 回：最高点・最後の採点・回数・最高点での合格 ／ 章末テストが無い：404 |
 
@@ -1197,6 +1179,7 @@ curl -s http://localhost:8080/api/user/stats -H "Authorization: Bearer $TOKEN" |
 
 - **step6（M3-6）**：web の章末テストの画面が `POST` で採点し、`results`・`best_correct_count`・`is_passed`・`rewards` を結果に出す。開き直したときは `GET` の `last_submission` で結果を出す
 - **step3（M3-3）**：章のトップの章末テストのカードが `GET /api/grammar-progress` の `tests`（最高点・合格・採点の回数）を出す
-- **step7（M3-7）**：`recordLearningActivity` の `grammar_test_submission` をパスの事実（`chapterKey`）にし、章末テストのマスを埋める。報酬の `path.completed_tiles` に入る。現在地に来た章末テストのマスの章を採点済み（`grammar_section_progress` の `{章}.test` の行がある）なら、その場で埋める
+- **step7b（M3-7b）**：採点のトランザクションの最後（`saveTestProgress` の後）に `recordGrammarPathActivity`（`kind: "grammar_test_submission"`）を足し、現在地が章末テストのマスなら活動の ID で埋める。Controller の報酬を `getGrammarPathActivityRewards` に替え、`path.completed_tiles` に章末テストのマスと、ユニットを終えたら XP の内訳に `unit_completed` が入る。棚で先に採点していた章末テストのマス（`grammar_section_progress` テーブルの `{章}.test` の行の `completed_at` カラムがある）は、そのマスが現在地に来た後の文法の活動（節の完了・章末テストの採点）で続けて埋まる
+- **M2-9（救済）**：M3-10 が先に入っていれば、採点のトランザクションに救済の共通の処理の呼び出しを足す（D79 (3)）
 - **M6-4・M6-5**：4 機能の到達度（合格した章の数）と学習履歴に、`grammar_activities` の `kind = 'test'` の行を使う
 - **M5-4**：`required_plan` が `pro` の章の採点を、Free のユーザーには 403（`grammar_chapter_locked`）にする（`submitGrammarTest` の `findTest` の後）

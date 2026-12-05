@@ -519,12 +519,13 @@ flowchart LR
 
 learning-path の `learning-activity-service.ts` に文法の活動を足す。
 
-| `LearningActivity` | いつ | `recordLearningActivity`（トランザクションの中） | `getLearningActivityRewards` | step |
+| `LearningActivity` | いつ | トランザクションの中で呼ぶ処理 | `getLearningActivityRewards` | step |
 | --- | --- | --- | --- | --- |
 | `{ clientActivityId, kind: "grammar_answer" }` | 確認問題の答え | 救済（M2-9）だけ。パスは埋めない | 返さない（答えの返事に報酬を載せない。B8） | M3-2 |
 | `{ clientActivityId, kind: "grammar_section_completion" }` | 節の完了 | 救済、パス（M3-7b。`recordGrammarPathActivity`） | XP（初めての完了だけ）・連続日数・埋まったマス（`getGrammarPathActivityRewards`） | M3-2（パスは M3-7b） |
 | `{ clientActivityId, kind: "grammar_test_submission" }` | 章末テストの採点 | 救済、パス（M3-7b。同上） | XP・連続日数・埋まったマス・ユニットの完了 | M3-10（パスは M3-7b） |
 
+- `recordLearningActivity` は M2-2r で呼び出しごと消えた（D79 (1)）。救済は M2-9 が、読解の提出・単語帳の答え・文法の活動の 3 つのトランザクションに共通の 1 つの処理として足す（D79 (3)）。M2-9 と M3-2・M3-10 のうち後から入る方が、文法の答え・節の完了・章末テストの採点のトランザクションに呼び出しを足す。M3-7b より前は、文法の活動でもマスは埋まらず、報酬の `path.completed_tiles` は空の配列
 - 学習した日：`findStudyDates` に `grammar_activities` テーブルの `study_date` カラムを足す（答えだけの日も学習した日）
 - その日の最初の学習か（`hasActivityBefore`）には、文法の `complete` と `test` の行だけを足し、`answer` の行は数えない。答えの返事は報酬を載せないので、答えを数えると、文法だけの日は節の完了の画面に「連続 N 日目」・救済・節目の知らせが出なくなるため。「その日の最初の学習か」は「その日の最初の、報酬を返す活動か」と読む（朝に答えだけをして夜に読解を提出すると、読解の結果に「連続 N 日目」が出る）
 - 学習時間：`summarizeByDate`・`summarizeTotals` の `studySeconds` に `active_seconds` カラムの合計を足す
