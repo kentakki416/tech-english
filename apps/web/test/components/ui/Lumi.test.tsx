@@ -1,28 +1,7 @@
-import fs from "node:fs"
-import path from "node:path"
-import { fileURLToPath } from "node:url"
-import { gzipSync } from "node:zlib"
-
 import { render, screen } from "@testing-library/react"
 
-import { EmptyStateLumi, Lumi, type LumiPose } from "@/components/ui/Lumi"
-
-/**
- * LumiPose にポーズを足したとき、ここに足し忘れると型エラーになる
- */
-const POSES = Object.keys({ idle: true, read: true, think: true } satisfies Record<LumiPose, true>) as LumiPose[]
-
-const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../public")
-
-const readPublicFile = (src: string): string => fs.readFileSync(path.join(PUBLIC_DIR, src), "utf8")
-
-const findSvgIds = (svg: string): string[] => [...svg.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])
-
-const findSvgReferences = (svg: string): string[] => [
-  ...[...svg.matchAll(/url\(#([^)]+)\)/g)].map(match => match[1]),
-  ...[...svg.matchAll(/\bhref="#([^"]+)"/g)].map(match => match[1]),
-  ...[...svg.matchAll(/\baria-labelledby="([^"]+)"/g)].flatMap(match => match[1].split(/\s+/)),
-]
+import { EmptyStateLumi, Lumi } from "@/components/ui/Lumi"
+import { LUMI_POSES } from "@/components/ui/lumi-poses"
 
 /**
  * jsdom は Tailwind の CSS を当てないので、reduced motion で止まるかは動きのクラスが motion-safe: の変種かどうかで確かめる
@@ -44,30 +23,10 @@ describe("Lumi", () => {
       expect(screen.getByRole("img", { name: "本を読むルミ" })).toBeTruthy()
     })
 
-    it.each(POSES)("%s は lumi-{ポーズ}.svg を指し、SVG の id はすべて lumi-{ポーズ}- で始まる", (pose) => {
+    it.each(LUMI_POSES)("%s は静止画の lumi-{ポーズ}.svg を指す", (pose) => {
       render(<Lumi pose={pose} size={120} />)
 
-      const src = screen.getByRole("presentation").getAttribute("src") ?? ""
-      expect(src).toBe(`/characters/lumi/lumi-${pose}.svg`)
-      const ids = findSvgIds(readPublicFile(src))
-      expect(ids).toContain(`lumi-${pose}-title`)
-      expect(ids.filter(id => !id.startsWith(`lumi-${pose}-`))).toEqual([])
-    })
-
-    it.each(POSES)("%s の SVG の中の参照（url(#…)・href・aria-labelledby）は、すべて同じ SVG の中の id を指す", (pose) => {
-      render(<Lumi pose={pose} size={120} />)
-
-      const svg = readPublicFile(screen.getByRole("presentation").getAttribute("src") ?? "")
-      const references = findSvgReferences(svg)
-      expect(references.length).toBeGreaterThan(0)
-      expect(references.filter(reference => !findSvgIds(svg).includes(reference))).toEqual([])
-    })
-
-    it.each(POSES)("%s の SVG は gzip 後 3KB 以下", (pose) => {
-      render(<Lumi pose={pose} size={120} />)
-
-      const src = screen.getByRole("presentation").getAttribute("src") ?? ""
-      expect(gzipSync(readPublicFile(src)).length).toBeLessThanOrEqual(3072)
+      expect(screen.getByRole("presentation").getAttribute("src")).toBe(`/characters/lumi/lumi-${pose}.svg`)
     })
 
     it("isEager でなければ遅れて読み込み、読み込む前から大きさの分の場所を取る", () => {

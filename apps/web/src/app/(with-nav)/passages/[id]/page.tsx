@@ -15,6 +15,7 @@ import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { passageApi } from "@/features/passage/passage.api"
 import { ApiClientError } from "@/libs/api-client"
 import { formatSeconds } from "@/libs/format"
+import { resolveLoadedPageTitle } from "@/libs/page-title"
 import { redirectIfSessionRejected } from "@/libs/session"
 
 import { startAttemptAction } from "./actions"
@@ -39,8 +40,12 @@ const loadPassage = cache(async (rawId: string): Promise<GetPassageResponse | nu
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const passage = await loadPassage((await params).id).catch(() => null)
-  return { title: passage ? passage.title : "問題が見つかりません" }
+  return {
+    title: await resolveLoadedPageTitle(loadPassage((await params).id), {
+      buildTitle: (passage) => passage.title,
+      notFoundTitle: "問題が見つかりません",
+    }),
+  }
 }
 
 /**
