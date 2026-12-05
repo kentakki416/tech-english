@@ -56,7 +56,7 @@ const requestApiJson = async <T>(path: string, init: RequestInit): Promise<T> =>
   /**
    * AbortSignal.timeout はテストの偽のタイマー（vi.useFakeTimers）で進まないので、setTimeout で中断する
    */
-  const timer = setTimeout(() => controller.abort(new DOMException(`API timeout: ${API_TIMEOUT_MS}ms`, "TimeoutError")), API_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(new DOMException(`API timeout: ${init.method} ${path.split("?")[0]} (${API_TIMEOUT_MS}ms)`, "TimeoutError")), API_TIMEOUT_MS)
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, signal: controller.signal })
     if (!res.ok) await throwApiError(res)

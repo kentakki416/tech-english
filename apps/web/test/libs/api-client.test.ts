@@ -44,9 +44,9 @@ describe("apiClient", () => {
   })
 
   describe("異常系", () => {
-    it("取得の応答が 15 秒たっても届かないときは、待ち続けずに TimeoutError で失敗する（ApiClientError ではないので、見つからないとは扱われずエラーの画面になる）", async () => {
+    it("取得の応答が 15 秒たっても届かないときは、待ち続けずに TimeoutError で失敗する（ApiClientError ではないので、見つからないとは扱われずエラーの画面になる）。待っていた api は、query を除いた method と path で残す", async () => {
       stubHangingFetch()
-      const settled = apiClient.get("/api/passage/119").catch((error: unknown) => error)
+      const settled = apiClient.get("/api/passage/119?word=closure").catch((error: unknown) => error)
 
       await vi.advanceTimersByTimeAsync(14_999)
       expect(await peek(settled)).toBe(PENDING)
@@ -56,6 +56,7 @@ describe("apiClient", () => {
       expect(error).toBeInstanceOf(Error)
       expect((error as Error).name).toBe("TimeoutError")
       expect(error).not.toBeInstanceOf(ApiClientError)
+      expect((error as Error).message).toBe("API timeout: GET /api/passage/119 (15000ms)")
     })
 
     it("見出しが届いた後に本文が 15 秒たっても届き終わらないときも、TimeoutError で失敗する", async () => {
