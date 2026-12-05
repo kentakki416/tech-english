@@ -2,6 +2,8 @@ import { type GrammarAnswerResponse, grammarAnswerSchema, type GrammarPublicExer
 
 import { formatChoiceLetter } from "@/libs/format"
 
+import type { ExerciseFeedback } from "./exercise-flow"
+
 const BLANK_MARK = "____"
 
 const JAPANESE_PATTERN = /[぀-ヿ㐀-鿿]/
@@ -133,4 +135,39 @@ export const resolveChoiceDisplayState = ({
   if (choiceIndex === correctIndex) return "correct"
   if (choiceIndex === answeredIndex) return "wrong"
   return "muted"
+}
+
+export type ChoiceBlankTone = "correct" | "open" | "wrong"
+
+export type ChoiceAnswerView = {
+  answeredIndex: number | null
+  /**
+   * 空所に入れる語（未選択なら null）
+   */
+  blankChoice: string | null
+  blankTone: ChoiceBlankTone
+  correctIndex: number | null
+}
+
+/**
+ * 番号はどれも元の番号。採点の前は選んだ選択肢を空所に入れ、採点の後は答えた選択肢を正誤の色で入れる
+ */
+export const buildChoiceAnswerView = ({
+  choices,
+  feedback,
+  selectedIndex,
+}: {
+  choices: readonly string[]
+  feedback: ExerciseFeedback | null
+  selectedIndex: number | null
+}): ChoiceAnswerView => {
+  const answeredIndex = feedback?.answer.type === "choice" ? feedback.answer.choice_index : null
+  const correctIndex = feedback?.result.correct_answer.type === "choice" ? feedback.result.correct_answer.choice_index : null
+  const shownIndex = answeredIndex ?? selectedIndex
+  return {
+    answeredIndex,
+    blankChoice: shownIndex === null ? null : choices[shownIndex] ?? null,
+    blankTone: answeredIndex === null ? "open" : answeredIndex === correctIndex ? "correct" : "wrong",
+    correctIndex,
+  }
 }

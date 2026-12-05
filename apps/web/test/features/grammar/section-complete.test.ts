@@ -3,6 +3,7 @@ import {
   resolveGrammarSectionReaction,
   resolveSectionCompleteActions,
   resolveSectionNextStep,
+  resolveXpTotalAfterCompletion,
 } from "@/features/grammar/section-complete"
 
 import { buildGrammarCatalog } from "./catalog-fixture"
@@ -65,6 +66,25 @@ describe("resolveSectionCompleteActions", () => {
 
     it("マスが埋まらなければ主要ボタンは次", () => {
       expect(resolveSectionCompleteActions({ hasCompletedTile: false, next })).toEqual({ primary: next, secondary: [] })
+    })
+  })
+})
+
+describe("resolveXpTotalAfterCompletion", () => {
+  describe("正常系", () => {
+    it("描き直しの前は、開いたときの累計にこの完了の XP を足す", () => {
+      expect(resolveXpTotalAfterCompletion({ earned: 10, latestTotal: 100, totalAtOpen: 100 })).toBe(110)
+    })
+
+    it("描き直しで取り直した累計（ほかの画面で得た XP を含む）があれば、それを使う", () => {
+      expect(resolveXpTotalAfterCompletion({ earned: 10, latestTotal: 130, totalAtOpen: 100 })).toBe(130)
+    })
+  })
+
+  describe("異常系", () => {
+    it("開いたときの累計が取れていなければ、取り直した累計を使い、それも無ければ null", () => {
+      expect(resolveXpTotalAfterCompletion({ earned: 10, latestTotal: 130, totalAtOpen: null })).toBe(130)
+      expect(resolveXpTotalAfterCompletion({ earned: 10, latestTotal: null, totalAtOpen: null })).toBeNull()
     })
   })
 })

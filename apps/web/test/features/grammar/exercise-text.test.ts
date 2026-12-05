@@ -1,6 +1,8 @@
 import type { GrammarPublicExercise } from "@repo/api-schema"
 
+import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
 import {
+  buildChoiceAnswerView,
   buildGrammarAnswer,
   describeGrammarAnswer,
   describeMissingAnswer,
@@ -174,6 +176,33 @@ describe("resolveChoiceDisplayState", () => {
       expect(resolveChoiceDisplayState({ ...base, choiceIndex: 1 })).toBe("correct")
       expect(resolveChoiceDisplayState({ ...base, choiceIndex: 0 })).toBe("wrong")
       expect(resolveChoiceDisplayState({ ...base, choiceIndex: 3 })).toBe("muted")
+    })
+  })
+})
+
+describe("buildChoiceAnswerView", () => {
+  const choices = ["throws", "is thrown", "is throwing", "has thrown"]
+  const buildFeedback = (choiceIndex: number): ExerciseFeedback => ({
+    answer: { choice_index: choiceIndex, type: "choice" },
+    exerciseKey: "error-thrown",
+    phase: "first_pass",
+    result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "解説", is_correct: choiceIndex === 1, mistake_ja: "間違い" },
+  })
+
+  describe("正常系", () => {
+    it("採点の前は選んだ選択肢（元の 0 番目も）を空所に入れる", () => {
+      expect(buildChoiceAnswerView({ choices, feedback: null, selectedIndex: 0 })).toEqual({ answeredIndex: null, blankChoice: "throws", blankTone: "open", correctIndex: null })
+    })
+
+    it("採点の後は答えた選択肢を空所に入れ、正解なら correct、不正解なら wrong", () => {
+      expect(buildChoiceAnswerView({ choices, feedback: buildFeedback(1), selectedIndex: 1 })).toEqual({ answeredIndex: 1, blankChoice: "is thrown", blankTone: "correct", correctIndex: 1 })
+      expect(buildChoiceAnswerView({ choices, feedback: buildFeedback(0), selectedIndex: 0 })).toEqual({ answeredIndex: 0, blankChoice: "throws", blankTone: "wrong", correctIndex: 1 })
+    })
+  })
+
+  describe("異常系", () => {
+    it("未選択なら空所は空", () => {
+      expect(buildChoiceAnswerView({ choices, feedback: null, selectedIndex: null }).blankChoice).toBeNull()
     })
   })
 })

@@ -67,3 +67,20 @@ export const resolveSectionCompleteActions = ({
   hasCompletedTile
     ? { primary: { href: BOARD_HREF, label: "ボードに戻る" }, secondary: [next] }
     : { primary: next, secondary: [] }
+
+/**
+ * 完了の後の描き直し（router.refresh）で取り直した累計は、この完了の XP とほかの画面で得た XP を含む確かな値なので、それを使う。
+ * 描き直しの前（開いたときの値のまま）は、開いたときの累計にこの完了の XP を足す。どちらも取れなければ null（累計を出さない）
+ */
+export const resolveXpTotalAfterCompletion = ({
+  earned,
+  latestTotal,
+  totalAtOpen,
+}: {
+  earned: number
+  latestTotal: number | null
+  totalAtOpen: number | null
+}): number | null => {
+  if (latestTotal !== null && latestTotal !== totalAtOpen) return latestTotal
+  return totalAtOpen === null ? latestTotal : totalAtOpen + earned
+}

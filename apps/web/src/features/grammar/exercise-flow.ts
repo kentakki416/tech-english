@@ -172,3 +172,17 @@ export const applyAnswerToRecords = (
 
 export const countFirstCorrect = (exerciseKeys: readonly string[], records: readonly ExerciseRecord[]): number =>
   records.filter(record => exerciseKeys.includes(record.exercise_key) && record.first_is_correct).length
+
+/**
+ * 答えている問題の結果（解き直しなら前の答えと正しい答え）は、答えるまで一覧から外す。帯が出た後と完了の後は含める
+ */
+export const listAnsweredRecords = ({
+  exerciseKeys,
+  flow,
+  records,
+}: {
+  exerciseKeys: readonly string[]
+  flow: ExerciseFlowState
+  records: readonly ExerciseRecord[]
+}): ExerciseRecord[] =>
+  sortExerciseRecords(exerciseKeys, records).filter(record => flow.kind !== "answering" || record.exercise_key !== flow.exerciseKey)

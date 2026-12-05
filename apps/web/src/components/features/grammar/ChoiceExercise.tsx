@@ -2,7 +2,7 @@ import type { GrammarPublicExercise } from "@repo/api-schema"
 
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
-import { isJapaneseText, resolveChoiceDisplayState, splitSentenceAtBlank } from "@/features/grammar/exercise-text"
+import { buildChoiceAnswerView, type ChoiceBlankTone, isJapaneseText, resolveChoiceDisplayState, splitSentenceAtBlank } from "@/features/grammar/exercise-text"
 import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarInlineText } from "./GrammarInlineText"
@@ -12,7 +12,7 @@ type ChoiceExerciseData = Extract<GrammarPublicExercise, { type: "choice" }>
 /**
  * 採点の後は、空所に入れた語を正誤の色にする
  */
-const BLANK_TONE_CLASS = defineClassNames({
+const BLANK_TONE_CLASS: Record<ChoiceBlankTone, string> = defineClassNames({
   correct: "border-correct text-correct",
   open: "border-select text-select",
   wrong: "border-wrong text-wrong",
@@ -36,11 +36,7 @@ export function ChoiceExercise({
   onSelect?: (choiceIndex: number) => void
 }) {
   const sentence = splitSentenceAtBlank(exercise.sentence)
-  const answeredIndex = feedback?.answer.type === "choice" ? feedback.answer.choice_index : null
-  const correctIndex = feedback?.result.correct_answer.type === "choice" ? feedback.result.correct_answer.choice_index : null
-  const shownIndex = answeredIndex ?? selectedIndex
-  const shownChoice = shownIndex === null ? undefined : exercise.choices[shownIndex]
-  const blankTone = answeredIndex === null ? "open" : answeredIndex === correctIndex ? "correct" : "wrong"
+  const { answeredIndex, blankChoice, blankTone, correctIndex } = buildChoiceAnswerView({ choices: exercise.choices, feedback, selectedIndex })
 
   return (
     <div className="mt-4">
@@ -48,7 +44,7 @@ export function ChoiceExercise({
         <p className="font-reading text-[18px] leading-relaxed text-fg" lang="en">
           <GrammarInlineText text={sentence.before} />
           <span className={`mx-1 inline-block min-w-[5ch] border-b-2 px-1 text-center ${BLANK_TONE_CLASS[blankTone]}`}>
-            {shownChoice === undefined ? <span className="sr-only">空所</span> : <GrammarInlineText text={shownChoice} />}
+            {blankChoice === null ? <span className="sr-only">空所</span> : <GrammarInlineText text={blankChoice} />}
           </span>
           <GrammarInlineText text={sentence.after} />
         </p>

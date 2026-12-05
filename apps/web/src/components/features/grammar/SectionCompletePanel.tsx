@@ -30,7 +30,7 @@ export function SectionCompletePanel({
   result,
   sectionLabel,
   sectionMinutes,
-  xpTotal,
+  xpTotalAfterCompletion,
 }: {
   exerciseKeys: readonly string[]
   next: ResultLink
@@ -40,9 +40,9 @@ export function SectionCompletePanel({
   sectionLabel: string
   sectionMinutes: number
   /**
-   * 節を開いたときの XP の累計（取れなかったら null）
+   * この完了の後の XP の累計（取れなかったら null で、累計を出さない）
    */
-  xpTotal: number | null
+  xpTotalAfterCompletion: number | null
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const { isFirstCompletion, rewards } = result
@@ -73,7 +73,7 @@ export function SectionCompletePanel({
       >
         <CompletionStats
           footnote={isFirstCompletion
-            ? describeXpBreakdownSummary({ breakdown: rewards.xp.breakdown, total: xpTotal === null ? null : xpTotal + rewards.xp.earned })
+            ? describeXpBreakdownSummary({ breakdown: rewards.xp.breakdown, total: xpTotalAfterCompletion })
             : null}
         >
           <CompletionStatCard format="count" label="1 回目の正解" order={0} suffix={` / ${exerciseKeys.length}`} tone="correct" value={firstCorrectCount} />

@@ -66,6 +66,7 @@ export function ExerciseView({
   const headingRef = useRef<HTMLHeadingElement>(null)
   const submitRef = useRef<HTMLButtonElement>(null)
   const reorderRef = useRef<ReorderExerciseHandle>(null)
+  const resendRef = useRef<HTMLButtonElement>(null)
   /**
    * 並べ替えで最後の語を置いた後に「答える」へフォーカスを移す。ボタンが押せるようになる描き直しの後で移すので ref に残す
    */
@@ -77,6 +78,13 @@ export function ExerciseView({
   useEffect(() => {
     if (shouldFocusPrompt && feedback === null) headingRef.current?.focus()
   }, [feedback, shouldFocusPrompt])
+
+  /**
+   * 送信中に「答える」が押せなくなってフォーカスが外れるので、送れなかったら「もう一度送る」へ移す
+   */
+  useEffect(() => {
+    if (sendStatus === "failed") resendRef.current?.focus()
+  }, [sendStatus])
 
   useEffect(() => {
     if (!shouldFocusSubmitRef.current || answer === null) return
@@ -90,7 +98,11 @@ export function ExerciseView({
     onSubmit(answer)
   }
 
+  /**
+   * 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で答えた選択肢からフォーカスが外れる）、選び直しだけを止める
+   */
   const selectChoice = (choiceIndex: number) => {
+    if (isLocked) return
     setDraft(previous => ({ ...previous, choiceIndex }))
     sound.playChoice()
   }
@@ -154,7 +166,7 @@ export function ExerciseView({
           feedback={feedback}
           order={choiceOrder}
           selectedIndex={draft.choiceIndex}
-          onSelect={isLocked ? undefined : selectChoice}
+          onSelect={feedback ? undefined : selectChoice}
         />
       )}
       {exercise.type === "reorder" && (
@@ -177,7 +189,7 @@ export function ExerciseView({
       ) : sendStatus === "failed" ? (
         <div className="mt-5 flex flex-wrap items-center gap-3 rounded-control border border-wrong px-4 py-3" role="alert">
           <p className="text-sm text-fg">送れませんでした。通信を確かめてもう一度送ってください</p>
-          <Button size="sm" variant="secondary" onClick={onResend}>もう一度送る</Button>
+          <Button ref={resendRef} size="sm" variant="secondary" onClick={onResend}>もう一度送る</Button>
         </div>
       ) : (
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">

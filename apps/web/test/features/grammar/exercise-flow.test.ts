@@ -5,6 +5,7 @@ import {
   buildExerciseQueue,
   countFirstCorrect,
   describeCompletionBlocker,
+  listAnsweredRecords,
   type ExerciseFeedback,
   type ExerciseRecord,
   resolveExerciseFlowState,
@@ -223,6 +224,23 @@ describe("sortExerciseRecords", () => {
   describe("異常系", () => {
     it("中身に無い設問の記録は落とす", () => {
       expect(sortExerciseRecords(KEYS, [buildRecord({ exercise_key: "removed" })])).toEqual([])
+    })
+  })
+})
+
+describe("listAnsweredRecords", () => {
+  const records = [buildRecord({ exercise_key: "c" }), buildRecord({ exercise_key: "a", first_is_correct: false })]
+
+  describe("正常系", () => {
+    it("答えている問題（解き直しを含む）は、答えるまで一覧から外し、ほかは節の順に並べる", () => {
+      const flow = resolveFlow({ completion: buildCompletion({ retry_exercise_keys: ["a"] }), records })
+      expect(listAnsweredRecords({ exerciseKeys: KEYS, flow, records }).map(record => record.exercise_key)).toEqual(["c"])
+    })
+
+    it("帯が出た後と完了の後は、全部含める", () => {
+      const feedbackFlow = resolveFlow({ completion: buildCompletion({ can_complete: true }), feedback: buildFeedback("a", "retry"), records })
+      expect(listAnsweredRecords({ exerciseKeys: KEYS, flow: feedbackFlow, records }).map(record => record.exercise_key)).toEqual(["a", "c"])
+      expect(listAnsweredRecords({ exerciseKeys: KEYS, flow: { kind: "completed" }, records })).toHaveLength(2)
     })
   })
 })

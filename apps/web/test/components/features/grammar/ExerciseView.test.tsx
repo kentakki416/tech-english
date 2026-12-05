@@ -144,9 +144,15 @@ describe("ExerciseView", () => {
       expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe("選択肢を 1 つ選んでください")
     })
 
-    it("送れなかったら答えを残したまま「もう一度送る」を出す", async () => {
+    it("送信中も選択肢はボタンのまま残す（Enter で答えた選択肢からフォーカスを外さない）", () => {
+      renderView({ sendStatus: "sending" })
+      expect(screen.getAllByRole("button", { name: /^[A-D] / })).toHaveLength(4)
+    })
+
+    it("送れなかったら答えを残したまま「もう一度送る」を出し、フォーカスをそこへ移す", async () => {
       const user = userEvent.setup()
       const { onResend } = renderView({ sendStatus: "failed" })
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "もう一度送る" }))
 
       await user.click(screen.getByRole("button", { name: "もう一度送る" }))
 

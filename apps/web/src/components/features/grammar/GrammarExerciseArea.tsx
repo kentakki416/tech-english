@@ -9,8 +9,8 @@ import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
 import { orderChoices } from "@/features/grammar/choice-order"
-import { describeCompletionBlocker, sortExerciseRecords } from "@/features/grammar/exercise-flow"
-import type { NextUp } from "@/features/grammar/section-complete"
+import { describeCompletionBlocker, listAnsweredRecords, sortExerciseRecords } from "@/features/grammar/exercise-flow"
+import { type NextUp, resolveXpTotalAfterCompletion } from "@/features/grammar/section-complete"
 import type { ResultLink } from "@/features/learning-reward/path-progress"
 import { useSoundEffects } from "@/libs/sound-effects"
 
@@ -75,10 +75,7 @@ export function GrammarExerciseArea({
     sectionKey: progress.section_key,
   })
   const sound = useSoundEffects()
-  /**
-   * 完了の後の router.refresh() で xpTotal はこの完了の XP を含んだ値に替わるので、開いたときの累計を持っておく
-   */
-  const [xpTotalBeforeCompletion] = useState(xpTotal)
+  const [xpTotalAtOpen] = useState(xpTotal)
   const { flow } = session
   const completeButtonRef = useRef<HTMLButtonElement>(null)
   const nextLinkRef = useRef<HTMLAnchorElement>(null)
@@ -105,7 +102,7 @@ export function GrammarExerciseArea({
           result={session.completedResult}
           sectionLabel={sectionLabel}
           sectionMinutes={sectionMinutes}
-          xpTotal={xpTotalBeforeCompletion}
+          xpTotalAfterCompletion={resolveXpTotalAfterCompletion({ earned: session.completedResult.rewards.xp.earned, latestTotal: xpTotal, totalAtOpen: xpTotalAtOpen })}
         />
       </Suspense>
     )
@@ -115,10 +112,7 @@ export function GrammarExerciseArea({
   const shownExercise = exercises.find(exercise => exercise.key === shownExerciseKey)
   const shownPhase = flow.kind === "answering" ? flow.phase : flow.kind === "feedback" ? flow.feedback.phase : null
   const blocker = describeCompletionBlocker(session.completion)
-  /**
-   * 答えている問題の結果（解き直しなら前の答えと正しい答え）は、答えるまで一覧から外す
-   */
-  const listedRecords = sortExerciseRecords(exerciseKeys, session.records).filter(record => flow.kind !== "answering" || record.exercise_key !== flow.exerciseKey)
+  const listedRecords = listAnsweredRecords({ exerciseKeys, flow, records: session.records })
   const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
 
   return (
