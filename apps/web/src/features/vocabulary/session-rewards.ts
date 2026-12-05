@@ -24,7 +24,7 @@ const mergeXpBreakdowns = (lists: readonly (readonly XpBreakdownItemResponse[])[
 }
 
 /**
- * 保存できた答え（rewards がある）だけを足す。保存に失敗した答えは api に届いていないので XP も無い
+ * 報酬が返ってきた答え（rewards がある）だけを足す。報酬が返っていない答えは XP が分からない（送り直すと api が同じ答えの報酬を返す）
  */
 export const summarizeSessionXp = (answers: readonly SessionAnswerRewards[]): SessionXpSummary => {
   const saved = answers.flatMap(answer => (answer.rewards ? [answer.rewards] : []))

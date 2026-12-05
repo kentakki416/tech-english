@@ -35,7 +35,8 @@ describe("CompletionStatCard", () => {
 
       const [value] = screen.getAllByRole("definition")
       expect(screen.getByRole("term").textContent).toBe("正解")
-      expect(within(value).getByText("3 / 4").className).toContain("sr-only")
+      expect(within(value).getByText("3 / 4").closest("[aria-hidden]")).toBeNull()
+      expect(readShownValue(value)).toBe("0 / 4")
     })
 
     it("数は 0 から増えて最後の値で止まる", () => {

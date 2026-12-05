@@ -1,4 +1,6 @@
-import { buildXpBreakdownLines, describeXpBreakdownSummary, formatXpAmount } from "@/features/xp/xp-labels"
+import { describeXpBreakdownSummary, formatXpAmount, forTesting } from "@/features/xp/xp-labels"
+
+const { buildXpBreakdownLines } = forTesting
 
 describe("formatXpAmount", () => {
   describe("正常系", () => {

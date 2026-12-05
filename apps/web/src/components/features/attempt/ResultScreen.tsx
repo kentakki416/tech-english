@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useState } from "react"
+import { Fragment, useCallback, useState } from "react"
 
 import type { PassageAttributionResponse, ResultQuestion, SubmittedAttempt } from "@repo/api-schema"
 
@@ -156,9 +156,6 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
   )
 }
 
-/**
- * xpTotal は統計から取った XP の累計（取れなかったら null で、内訳の行に累計を出さない）
- */
 export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xpTotal: number | null }) {
   const { questions } = result
   const results = questions.map(question => question.is_correct)
@@ -360,8 +357,21 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
               </div>
               <div>
                 <dt className="text-fg-muted">アシストの使用</dt>
+                {/**
+                  * 項目の途中（数と単位の間）で折り返すと「問、」「段落」だけが次の行に残るので、項目の切れ目でだけ折り返す
+                  */}
                 <dd className="mt-1 leading-relaxed text-fg tabular-nums">
-                  {`和訳 ${result.translated_block_count} 段落、設問の和訳 ${result.translated_question_count} 問、単語 ${result.word_lookup_count} 回、読み上げ ${result.listened_block_count} 段落`}
+                  {[
+                    `和訳 ${result.translated_block_count} 段落`,
+                    `設問の和訳 ${result.translated_question_count} 問`,
+                    `単語 ${result.word_lookup_count} 回`,
+                    `読み上げ ${result.listened_block_count} 段落`,
+                  ].map((item, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && "、"}
+                      <span className="whitespace-nowrap">{item}</span>
+                    </Fragment>
+                  ))}
                 </dd>
               </div>
             </dl>

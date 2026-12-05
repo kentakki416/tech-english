@@ -1,6 +1,6 @@
 import type { XpBreakdownItemResponse } from "@repo/api-schema"
 
-export type XpBreakdownLine = {
+type XpBreakdownLine = {
   amount: number
   kind: XpBreakdownItemResponse["kind"]
   label: string
@@ -28,7 +28,7 @@ const describeXpBreakdownItem = (item: XpBreakdownItemResponse): string => {
 /**
  * 0 XP の項目（正解 0 問）は出さない。並びは api の順のまま
  */
-export const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] =>
+const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] =>
   breakdown
     .filter(item => item.amount > 0)
     .map(item => ({ amount: item.amount, kind: item.kind, label: describeXpBreakdownItem(item) }))
@@ -47,3 +47,5 @@ export const describeXpBreakdownSummary = ({
   const earned = items.length > 0 ? items.join("、") : "この回で得た XP はありません"
   return total === null ? earned : `${earned}（累計 ${formatXpAmount(total)} XP）`
 }
+
+export const forTesting = { buildXpBreakdownLines }
