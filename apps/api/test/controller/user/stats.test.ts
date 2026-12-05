@@ -10,6 +10,7 @@ import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { userRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
+import { insertGrammarActivity, insertGrammarAnswer, insertGrammarProgress } from "../../fixture/grammar-progress"
 import { insertPathCompletion } from "../../fixture/learning-path"
 import { createSubmittedAttempt, insertUserGoal } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
@@ -183,6 +184,25 @@ describe("GET /api/user/stats", () => {
       expect(res.status).toBe(200)
       expect(res.body.streak).toMatchObject({ current: 2, longest: 2 })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 90 })
+    })
+
+    it("文法の節を完了した日も連続学習日数に入り、累計の学習時間に文法の秒数、XP に節の完了と 1 回目の正解が入る（完了した日で今週か決める）", async () => {
+      const { token, user } = await createTestUser()
+      const today = formatToday("Asia/Tokyo")
+      const lastSunday = addDaysToDate(getWeekRange(today).start, -1)
+      await insertGrammarAnswer(user.id, { activeSeconds: 40, studyDate: lastSunday })
+      const lastWeek = await insertGrammarActivity(user.id, { activeSeconds: 10, kind: "complete", sectionKey: "alpha.two", studyDate: lastSunday })
+      await insertGrammarProgress(user.id, { completedActivityId: lastWeek.id, completedAt: new Date(`${lastSunday}T03:00:00.000Z`), completedStudyDate: lastSunday, correctCount: 1, exerciseCount: 2, sectionKey: "alpha.two" })
+      await insertGrammarAnswer(user.id, { activeSeconds: 50, studyDate: today })
+      const thisWeek = await insertGrammarActivity(user.id, { activeSeconds: 20, kind: "complete", sectionKey: "alpha.one", studyDate: today })
+      await insertGrammarProgress(user.id, { completedActivityId: thisWeek.id, completedAt: new Date(), completedStudyDate: today, correctCount: 3, sectionKey: "alpha.one" })
+
+      const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.streak.recent_days.at(-1)).toEqual({ date: today, has_studied: true })
+      expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 40 + 10 + 50 + 20 })
+      expect(res.body.xp).toEqual({ this_week: 5 + 3 * 2, total: 5 + 3 * 2 + 5 + 1 * 2 })
     })
 
     it("XP は、問題ごとに最初の提出を初めて・残りを解き直しに、単語帳の答えを 1 枚 1 として数え、今週（月曜〜日曜）の分は study_date で絞る（週の境目）", async () => {

@@ -71,6 +71,8 @@ describe("users の削除の cascade", () => {
         "attempt_answers",
         "attempt_word_lookups",
         "auth_accounts",
+        "grammar_activities",
+        "grammar_section_progress",
         "learning_path_completions",
         "reading_attempts",
         "reminder_settings",
