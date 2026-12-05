@@ -6,13 +6,11 @@ import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptInProgressListController } from "../../../src/controller/attempt/in-progress"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
-import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
 import {
@@ -27,7 +25,6 @@ import {
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
-const learningPathRepository = new DrizzleLearningPathRepository(testDb)
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
@@ -43,7 +40,6 @@ app.use(
   "/api/attempt",
   attemptRouter({
     detail: new AttemptDetailController(
-      learningPathRepository,
       learningRecordRepository,
       passageRepository,
       readingAttemptRepository,
@@ -51,13 +47,11 @@ app.use(
     ),
     inProgress: new AttemptInProgressListController(readingAttemptRepository),
     submit: new AttemptSubmitController(
-      learningPathRepository,
       learningRecordRepository,
       passageRepository,
       readingAttemptRepository,
       new DrizzleTransactionRunner(testDb),
       userRepository,
-      new DrizzleVocabularyRepository(testDb),
     ),
   }),
 )
