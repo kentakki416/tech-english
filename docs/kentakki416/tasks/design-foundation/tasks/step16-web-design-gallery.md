@@ -45,6 +45,7 @@ web のサイドメニューに「デザイン」を足し、`/design` の 1 ペ
 | `apps/web/src/components/features/navigation/NavIcon.tsx` | `design` のアイコン（きらめき） |
 | `apps/web/src/components/features/navigation/NavLinks.tsx` | `isDesignGalleryShown` を受け、真なら末尾に足す |
 | `apps/web/src/components/features/navigation/AppShell.tsx` | サイドメニューにだけ `isDesignGalleryShown={isDesignGalleryEnabled()}` を渡す |
+| `turbo.json` | `start` の `passThroughEnv` に `SHOW_DESIGN_MENU`（turbo の strict の env で、ルートの `pnpm start` から web に届かないため） |
 
 ## 依存
 
@@ -123,5 +124,5 @@ M7 のテンプレートの片付けで、次をまとめて消す。
 
 - `apps/web/src/app/(with-nav)/design/`・`apps/web/src/components/features/design-gallery/`・`apps/web/src/features/design-gallery/` と、それぞれのテスト（`apps/web/test/` の同じ階層）
 - `nav-items.ts` の `design` と `DESIGN_GALLERY_NAV_ITEM`、`NavIcon.tsx` の `design` のパス、`NavLinks.tsx` の `isDesignGalleryShown`、`AppShell.tsx` の呼び出しと下のタブの上のコメント、`NavLinks.test.tsx`・`nav-items.test.ts` のデザインの見本の行
-- `env.ts` の `SHOW_DESIGN_MENU`（デプロイの設定に足していたらそれも）
-- 消した後に `grep -rn "design-gallery\|DesignGallery\|SHOW_DESIGN_MENU\|DESIGN_GALLERY" apps/web` が何も返さないこと
+- `env.ts` の `SHOW_DESIGN_MENU`、`turbo.json` の `start` の `passThroughEnv` の `SHOW_DESIGN_MENU`（デプロイの設定に足していたらそれも）
+- 消した後に `grep -rn "design-gallery\|DesignGallery\|SHOW_DESIGN_MENU\|DESIGN_GALLERY" apps/web turbo.json` が何も返さないこと
