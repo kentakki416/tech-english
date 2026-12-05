@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react"
 
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { describeWrongAnswersLink, type LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 import { useSoundEffects } from "@/libs/sound-effects"
 
@@ -114,7 +115,7 @@ export function CompletionHero({
         )}
         {wrongAnswers !== null && (
           <button
-            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:animate-completion-rise"
+            className={`mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary motion-safe:animate-completion-rise ${FOCUS_RING_CLASS}`}
             onClick={wrongAnswers.onShow}
             style={{ animationDelay: `${AFTER_STATS_DELAY_MS}ms` }}
             type="button"
