@@ -126,6 +126,7 @@ stateDiagram-v2
 - **籠はページに直接置く**（`<img>` にしない）。部品ごとに CSS のアニメーションをかけ、`state` で開いた形に替え、使う側が `getAnimations` で終わりを待って `finish()` で飛ばすため。`<img>` で読むと中の部品に外から触れない
 - **`id` に `useId` を頭に付ける**（D74 (b)）。直接置いた SVG の `id` は文書全体で 1 つでなければならず、ボードに報酬のマスが 2 つ以上（ユニットが 2 つ以上）あると、同じ `id` の 2 つ目の参照が 1 つ目を指して色が崩れる。`useId` の値から英数字・`_`・`-` 以外を除いて頭にする（React の版で値の形が変わっても `id` と `url(#…)` に使える文字だけになる）
 - **形と時刻はデザイナの見本をそのまま写す**。JSX にするときに変えるのは、属性の書き方（`stroke-width` → `strokeWidth`）、骨の `style` の文字列（`--open`・`transform-origin`）を React の `style` にすること、`id` の頭、色、CSS が使わない class、の 5 つだけ。10 本の骨は同じ形の要素なので、値の表（`BACK_BARS`・`FRONT_BARS`）から作る
+- **光の玉に濃い黄緑の縁（`--cage-light-900`〈`#5f7a10`〉・太さ 2.2・不透明度 0.6）を足す**。完了した黄緑のマスの上で開いた籠を残すと、光の玉がマスの色に溶けるため。ルミの明かりの縁（D74 (e)）と同じ直しで、デザイナの見本には無い（デザイナの確認は統括がまとめて回す）
 - **籠は `pointer-events: none`**。飾り（`aria-hidden`）で押すものではなく、透明の光の柱が籠の上 40px ほどの押す場所を取るため
 - **絵の色は `globals.css` の `.firefly-cage` に `--cage-*` として置き、部品は `style` の `var()` で読む**。色の名前は型（`CageColor`）で決め、`globals.css` にあるかをテストで見る。既存のトークンと同じ値（`--color-primary`・`--color-primary-bright`・`--color-white`）はトークンを読む。品質ゲートの C3（色は `globals.css` だけに書き、`apps/web/src` の差分に `#` の色を直書きしない）のため。- **CSS が使わない部品の class（`cage-base`・`cage-bars-back`・`cage-bars-front`・`cage-bar-back`・`cage-bar-front`・`cage-ball`）は付けない**。web の lint（`tailwindcss/no-custom-classname`）は `globals.css` に書いた class だけを知っているので、CSS の無い class は lint で落ちる。骨の後ろ 4 本・手前 6 本は描く順（光の玉の前と後ろ）で分かれる。テストは骨の開く角度の組（左右対称の 10 本）で確かめる
 - **見本のページの「開く」は `components/ui/` の `Button`**（品質ゲートの C4）。動きを減らす設定では、M2-6 と同じく閉じた形から直接開いた形にする（屋根と胴が 200ms で消える）
@@ -206,6 +207,7 @@ type CageColor =
   | "light-300"
   | "light-500"
   | "light-800"
+  | "light-900"
   | "white"
 
 /**
@@ -303,7 +305,10 @@ export function FireflyCage({
         <path className="cage-glass" d="M31 127 C21 106 21 84 34 67 L86 67 C99 84 99 106 89 127 Z" opacity="0.07" style={{ fill: buildCageColor("white") }} />
         <g className="cage-light">
           <circle cx="60" cy="100" fill={buildUrl("halo")} r="26" />
-          <circle cx="60" cy="100" fill={buildUrl("ball")} r="11" />
+          {/**
+            * 縁が無いと、完了した黄緑のマスの上で開いた籠を残したときに、光の玉がマスの色に溶ける（ルミの明かりと同じ縁）
+            */}
+          <circle cx="60" cy="100" fill={buildUrl("ball")} r="11" strokeOpacity="0.6" strokeWidth="2.2" style={{ stroke: buildCageColor("light-900") }} />
           <circle cx="47" cy="90" r="1.8" style={{ fill: buildCageColor("light-100") }} />
           <circle cx="73" cy="110" r="1.5" style={{ fill: buildCageColor("light-100") }} />
         </g>
@@ -361,6 +366,7 @@ export function FireflyCage({
     --cage-light-300: var(--color-primary-bright);
     --cage-light-500: var(--color-primary);
     --cage-light-800: #7f9f16;
+    --cage-light-900: #5f7a10;
     --cage-white: var(--color-white);
 
     overflow: visible;
