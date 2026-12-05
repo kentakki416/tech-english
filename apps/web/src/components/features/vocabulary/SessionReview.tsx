@@ -97,7 +97,11 @@ export function SessionReview({
         </section>
       )}
 
-      <BottomActionBar className="mt-8 flex flex-wrap justify-center gap-3" placement="page-bottom">
+      {/**
+        * 640px 未満では、張り付いた区画の地を画面の左右の端まで広げ、ボタンはふりかえりの幅の中に置く（% はふりかえりの幅、vw は画面の幅）。
+        * ふりかえりの幅のままだと、左右に後ろの光が残り、暗い箱の縁が見えるため
+        */}
+      <BottomActionBar className="mt-8 flex flex-wrap justify-center gap-3 max-sm:mx-[calc(50%-50vw)] max-sm:px-[calc(50vw-50%)]" placement="page-bottom">
         <Button isBusy={isSaving || isRefreshing} onClick={() => startRefresh(() => router.refresh())}>
           {isSaving ? "保存しています…" : isRefreshing ? "読み込んでいます…" : "もう 1 回"}
         </Button>
