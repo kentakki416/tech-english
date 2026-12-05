@@ -1,0 +1,58 @@
+"use client"
+
+import { useState } from "react"
+
+import { Button } from "@/components/ui/Button"
+import { LoadingWait } from "@/components/ui/LoadingWait"
+import { Skeleton } from "@/components/ui/Skeleton"
+
+function SkeletonBox({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative flex h-72 flex-col gap-3 rounded-xl border border-line bg-surface p-6">
+      <Skeleton className="h-6 w-40" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-3/4" />
+      <Skeleton className="mt-auto h-11 w-44" radius="control" />
+      {children}
+    </div>
+  )
+}
+
+export function LoadingWaitPreview() {
+  const [round, setRound] = useState(0)
+
+  return (
+    <>
+      <Button className="mt-4" variant="secondary" onClick={() => setRound(current => current + 1)}>最初から</Button>
+      <div key={round} className="mt-6 grid gap-6 md:grid-cols-3">
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-fg">ルミ（札で重ねる）</h2>
+          <SkeletonBox>
+            <LoadingWait placement="card" variant="lumi" />
+          </SkeletonBox>
+        </section>
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-fg">ルミ（ルミの場所）</h2>
+          <div className="relative flex h-72 flex-col items-center justify-center gap-4 rounded-xl border border-line bg-surface">
+            <Skeleton className="loading-wait-yield size-24" radius="full" />
+            <Skeleton className="loading-wait-yield h-5 w-56" />
+            <LoadingWait placement="spot" variant="lumi" />
+          </div>
+        </section>
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-fg">明かりの点（キャラクターを出さない画面）</h2>
+          <SkeletonBox>
+            <LoadingWait placement="card" variant="lights" />
+          </SkeletonBox>
+        </section>
+        <section className="md:col-span-3">
+          <h2 className="mb-2 text-sm font-semibold text-fg">送信中のボタン</h2>
+          <div className="flex flex-wrap items-start gap-4">
+            <Button isBusy size="lg">開始しています…</Button>
+            <Button isBusy variant="secondary">保存しています…</Button>
+          </div>
+        </section>
+      </div>
+    </>
+  )
+}
