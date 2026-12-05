@@ -220,7 +220,7 @@ sequenceDiagram
 1. Controller がパスパラメータ（章のキー）と body を api-schema で検証する（形の違いは 400）
 2. service がユーザー（タイムゾーン）を引き、`findTest` で章末テスト（正解つき）を引く。無い・下書きで隠れていれば 404
 3. トランザクションの中で users の行をロックし、同じユーザーの答え・完了・採点を直列にする（step2 と同じロック）
-4. この章の採点（`kind = 'test'`・`section_key = '{章}.test'`）を `(created_at, id)` の順に読み、`findActivityByClientId` で同じ `client_activity_id` の行を探す。同じ章の採点なら、その行から結果を作って返す（書き込まない）。別の節・別の種類（答え・節の完了・別の章の採点）の行なら 409（step2 の答え・完了と同じ扱い）
+4. この章の採点（`kind = 'test'`・`section_key = '{章}.test'`）を `id` の順（採点した順。step2 の答えと同じ理由）に読み、`findActivityByClientId` で同じ `client_activity_id` の行を探す。同じ章の採点なら、その行から結果を作って返す（書き込まない）。別の節・別の種類（答え・節の完了・別の章の採点）の行なら 409（step2 の答え・完了と同じ扱い）
 5. 答えを検査する：中身の全部の設問にちょうど 1 つずつ答えていること、答えの形式と範囲が設問に合うこと（`gradeGrammarAnswer` が無効を返さない）。合わなければ 400 と `details`
 6. 採点した結果を中身の設問の順に並べ、`grammar_activities` テーブルに `kind = 'test'` の 1 行を入れる（step2 の `insertActivity`。`answer` カラムに domain の値 `{ items: GrammarTestAnswerItem[] }` をそのまま、`correct_count`・`exercise_count`、`active_seconds` は切り詰め、`study_date` はユーザーのタイムゾーンの今日、`created_at` はアプリの now）
 7. `grammar_section_progress` テーブルの `{章}.test` の行を UPSERT する。初めての採点なら `completed_activity_id`・`completed_at`・`completed_study_date` を入れて完了にする。以後は `completed_*` を変えず、最高点（`correct_count`）とその採点の問題の数（`exercise_count`）だけを更新する
@@ -317,8 +317,7 @@ export type GrammarTestSubmissionSummary = {
 ### `packages/domain/src/rules/grammar.ts`（足す）
 
 ```ts
-const compareTestSubmissions = (a: GrammarTestSubmissionRecord, b: GrammarTestSubmissionRecord): number =>
-  a.createdAt.getTime() - b.createdAt.getTime() || a.id - b.id
+const compareTestSubmissions = (a: GrammarTestSubmissionRecord, b: GrammarTestSubmissionRecord): number => a.id - b.id
 
 export const summarizeGrammarTestSubmissions = (
   submissions: readonly GrammarTestSubmissionRecord[],
@@ -353,7 +352,7 @@ export const countGrammarTestXpSources = (
 }
 ```
 
-- `summarizeGrammarTestSubmissions` の上の `/** */` に「(createdAt, id) の順に並べてから、章（sectionKey）ごとにそれより前の最高点を持ち回る（map の中で外の Map を更新する）。初めての採点は previousBestCorrectCount が null。正答 0 の初めての採点の次は 0 と比べる」を書く
+- `summarizeGrammarTestSubmissions` の上の `/** */` に「id の順（採点した順。createdAt はロックを取る前の now なので、同時に届いた採点でロックの順と逆になりうる）に並べてから、章（sectionKey）ごとにそれより前の最高点を持ち回る（map の中で外の Map を更新する）。初めての採点は previousBestCorrectCount が null。正答 0 の初めての採点の次は 0 と比べる」を書く
 - `countGrammarTestXpSources` の上の `/** */` に「初めてか・伸びは全期間で決めてから range（study_date。from と to を含む）で絞る。range の前に初めて採点した章を range の中で受け直した分は、伸びだけを数える」を書く
 
 ### `packages/domain/src/rules/xp.ts`（足す）
@@ -526,7 +525,7 @@ export const attachGrammarTestExercises = (test: GrammarCatalogTest, items: read
 ```
 
 - `gradeGrammarAnswer` は step2 の `GrammarGradeResult`（`{ isCorrect, kind: "graded" }` か `{ kind: "invalid", reason }`）を返す。`invalid`（`choice_out_of_range`・`not_permutation`・`type_mismatch`）はどれも `invalid_answer` にまとめる。`GrammarTestAnswerItem` は step2 で domain に置いた型（`{ answer, exerciseKey, isCorrect }`）
-- `findBestGrammarTestSubmission` の上の `/** */` に「同じ正答数なら先の採点（submissions は (created_at, id) の順で渡す）」、`attachGrammarTestExercises` の上に「今の中身にある設問だけを中身の順に並べる（消えた設問の答えは出さない）」を書く
+- `findBestGrammarTestSubmission` の上の `/** */` に「同じ正答数なら先の採点（submissions は id の順で渡す）」、`attachGrammarTestExercises` の上に「今の中身にある設問だけを中身の順に並べる（消えた設問の答えは出さない）」を書く
 
 ### `apps/api/src/repository/grammar-progress-repository.ts`（足す）
 
@@ -560,7 +559,7 @@ export type SaveGrammarTestProgressInput = {
   saveTestProgress(input: SaveGrammarTestProgressInput, tx: TransactionContext): Promise<void>
 ```
 
-各メソッドの上の `/** */` に書くこと：`findTestSubmissions` は「`kind = 'test'` の行を (created_at, id) の古い順」、`saveTestProgress` は「行が無ければ完了として入れる（completed_* は activityId・completedAt・studyDate）。あれば completed_* を変えず、correct_count と exercise_count を渡した最高点の値にする」。step2 の `GrammarActivity` から `GrammarTestSubmission` に変える関数 `convertActivityToTestSubmission` は `apps/api/src/lib/grammar-test.ts` に置き、service（`insertActivity`・`findActivityByClientId` の戻り値を変える）と drizzle の実装（`findTestSubmissions`）の両方が使う。
+各メソッドの上の `/** */` に書くこと：`findTestSubmissions` は「`kind = 'test'` の行を id の順（採点した順）」、`saveTestProgress` は「行が無ければ完了として入れる（completed_* は activityId・completedAt・studyDate）。あれば completed_* を変えず、correct_count と exercise_count を渡した最高点の値にする」。step2 の `GrammarActivity` から `GrammarTestSubmission` に変える関数 `convertActivityToTestSubmission` は `apps/api/src/lib/grammar-test.ts` に置き、service（`insertActivity`・`findActivityByClientId` の戻り値を変える）と drizzle の実装（`findTestSubmissions`）の両方が使う。
 
 ```ts
 export const convertActivityToTestSubmission = (activity: GrammarActivity): GrammarTestSubmission => {
@@ -601,7 +600,7 @@ export const convertActivityToTestSubmission = (activity: GrammarActivity): Gram
           eq(grammarActivities.kind, "test"),
         ),
       )
-      .orderBy(asc(grammarActivities.createdAt), asc(grammarActivities.id))
+      .orderBy(asc(grammarActivities.id))
     return rows.map((row) => convertActivityToTestSubmission(convertRowToGrammarActivity(row)))
   }
 
@@ -641,7 +640,7 @@ export type GrammarTestSubmissionFacts = {
 }
 ```
 
-interface に `findGrammarTestSubmissionFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarTestSubmissionFacts | null>` を足す（上の `/** */`：「同じ章の採点を (created_at, id) の順に並べ、それより前の最高点と初めてかを求める。`kind = 'test'` でない・他のユーザーの ID なら null」）。
+interface に `findGrammarTestSubmissionFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarTestSubmissionFacts | null>` を足す（上の `/** */`：「同じ章の採点を id の順に並べ、それより前の最高点と初めてかを求める。`kind = 'test'` でない・他のユーザーの ID なら null」）。
 
 ```ts
   public async findGrammarTestSubmissionFacts(
@@ -696,7 +695,7 @@ interface に `findGrammarTestSubmissionFacts(userId: number, clientActivityId: 
           sectionKey === undefined ? undefined : eq(grammarActivities.sectionKey, sectionKey),
         ),
       )
-      .orderBy(asc(grammarActivities.createdAt), asc(grammarActivities.id))
+      .orderBy(asc(grammarActivities.id))
     return rows.map((row) => ({ ...row, correctCount: requireSubmittedValue(row.correctCount, "correct_count", row.id) }))
   }
 ```
@@ -1065,7 +1064,7 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
 
 | describe | it |
 | --- | --- |
-| `summarizeGrammarTestSubmissions` 正常系 | 初めての採点は `isFirstSubmission: true`・`previousBestCorrectCount: null`・伸びは正答数 ／ 最高点を上回ると伸びは差 ／ 下回る・同じなら伸び 0 で、`previousBestCorrectCount` は前の最高点 ／ 正答 0 の初めての採点の次は 0 と比べる（`isFirstSubmission: false`）／ 章ごとに別に数える ／ 並んでいない入力を (createdAt, id) の順に並べる ／ 同じ createdAt は id の順（境界値） |
+| `summarizeGrammarTestSubmissions` 正常系 | 初めての採点は `isFirstSubmission: true`・`previousBestCorrectCount: null`・伸びは正答数 ／ 最高点を上回ると伸びは差 ／ 下回る・同じなら伸び 0 で、`previousBestCorrectCount` は前の最高点 ／ 正答 0 の初めての採点の次は 0 と比べる（`isFirstSubmission: false`）／ 章ごとに別に数える ／ 並んでいない入力を id の順に並べる ／ createdAt が id と逆の 2 つでも id の順（境界値） |
 | `countGrammarTestXpSources` 正常系 | range なしは「章の数・最高点の合計」と一致する ／ range の前に初めて採点した章を range の中で上回ると、completedCount 0・伸びだけ ／ from・to ちょうどの日を含み、前日・翌日を含まない（境界値）／ 空の入力は 0 |
 
 #### `packages/domain/test/rules/xp.test.ts`（足す）
@@ -1098,7 +1097,7 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
 | --- |
 | step2 の `insertActivity` で入れた `kind = 'test'` の行（`answer` カラムの `items`・`correct_count`・`exercise_count`、`exercise_key`・`is_correct` は NULL）が、`findTestSubmissions` で同じ値（キャメルケースの `answerItems`）に戻る |
 | `kind = 'test'` の CHECK（`answer`・`correct_count`・`exercise_count` が必要、`exercise_key`・`is_correct` は NULL）に合わない行は入らない |
-| `findTestSubmissions` は (created_at, id) の順、ほかの章・ほかの種類（答え・完了）の行を含まない |
+| `findTestSubmissions` は `id` の順（`created_at` カラムが `id` と逆の 2 行でも `id` の順）、ほかの章・ほかの種類（答え・完了）の行を含まない |
 | `saveTestProgress` の初回は `completed_activity_id`・`completed_at`・`completed_study_date`・`correct_count`・`exercise_count` が入る。2 回目は `completed_*` が変わらず `correct_count`・`exercise_count` だけが変わる（`toMatchObject`） |
 
 #### `apps/api/test/repository/learning-record-repository.test.ts`（足す。実 DB）
@@ -1119,7 +1118,7 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
 
 #### `apps/api/test/controller/grammar-progress/test-submit.test.ts`・`test-get.test.ts`（新規。実 DB）
 
-`createTestApp()` に `grammarProgressRouter` を mount し、`PackageGrammarContentRepository` に step9 の fixture を渡す（章末テスト `alpha.test`）。70% ちょうどを確かめるため、step9 の `buildGrammarCatalogFixture` に章末テストの設問の数を変えられる引数を足し、10 問の章末テストを作る。
+`createTestApp()` に `grammarProgressRouter` を mount し、`PackageGrammarContentRepository` に step9 の fixture を渡す（章末テスト `alpha.test`）。70% ちょうどを確かめるため、step9 の `buildGrammarCatalogFixture({ testExerciseCount: 10 })`（M3-9 で入っている引数）で 10 問の章末テストを作る。
 
 | エンドポイント | 正常系 | 異常系 |
 | --- | --- | --- |
@@ -1129,9 +1128,9 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
 ### コマンド
 
 ```bash
-pnpm --filter @repo/domain build && pnpm --filter @repo/api-schema build
+pnpm --filter "api^..." build
 pnpm --filter @repo/domain test test/rules/grammar test/rules/xp
-pnpm --filter api test test/lib/grammar-test test/service/grammar-test-service test/repository/grammar-progress-repository test/repository/learning-record-repository test/service/learning-activity-service test/controller/grammar-progress test/controller/user/stats
+TEST_DB_NAME=tech-english_l_test TEST_REDIS_DB=9 pnpm --filter api test test/lib/grammar-test test/service/grammar-test-service test/repository/grammar-progress-repository test/repository/learning-record-repository test/service/learning-activity-service test/controller/grammar-progress test/controller/user/stats
 pnpm typecheck
 pnpm lint:fix
 ```

@@ -357,7 +357,7 @@ flowchart LR
 | --- | --- | --- | --- |
 | M3-1 | M2-3（`PLANS`） | ✅ M2 の web の step・M2-8。migration なし | B |
 | M3-9 | M3-1 | ✅ すべて。migration なし | B |
-| M3-2 | M3-9（設問の中身）、M2-1（`XP_RULES`・`rewards`）、M2-2・M2-2r（`learning_path_completions` テーブル・`getLearningActivityRewards`）、M2-9（migration の順と救済） | △ migration（M2-9 のマージの後に PR を開く。M6-1 と同時に開かない） | B |
+| M3-2 | M3-9（設問の中身）、M2-1（`XP_RULES`・`rewards`）、M2-2・M2-2r（`learning_path_completions` テーブル・`getLearningActivityRewards`）、M3-7a | △ migration（migration を作るほかの PR〈M2-9・M6-1〉と同時に開かない。M2-9 とはどちらが先でもよい。D82 (2) (a)） | B |
 | M3-10 | M3-2 | ✅ web の列。migration なし（テーブルは M3-2 で作る） | B |
 | M3-7a | M2-2r（読解と単語のマスを外した `GET /api/path`）、M3-9（カタログ） | ✅ web の列・M3-2。migration なし | B |
 | M3-7b | M3-2（節の完了と `grammar_activity_id` カラム）、M3-10（章末テストの活動）、M3-7a | ✅ web の列。migration なし | B |
@@ -383,13 +383,13 @@ flowchart LR
 | --- | --- | --- | --- |
 | 1 | （M2 の web） | M3-1（M2-3 のマージの後） | （M2-9 だけ） |
 | 2 | （M2 の web） | M3-9 → M3-7a、M3-C0（教材。誰が出してもよい） | （M2-9 だけ） |
-| 3 | M3-4 | M3-2（**M2-9 のマージの後に PR を開く**） | M3-2 だけ |
+| 3 | M3-4 | M3-2（migration を作るほかの PR と同時に開かない） | M3-2 だけ（M2-9 と同時に開かない） |
 | 4 | M3-3 | M3-10 | なし |
 | 5 | M3-5 | M3-7b | なし（M6-1 は M3-2 のマージの後に開いてよい） |
 | 6 | M3-6・M3-11 → M3-8 | （M4・M5 の列へ） | ― |
 | 並行 | 教材：M3-C1〜C8（オーナーの確認が済んだ章から） | | |
 
-- **migration の順番は M2-2 → M2-3 → M2-9 → M3-2**（→ M6-1）。migration を作る PR を同時に 2 つ開かない（ロードマップの約束）。後からマージする方は main を取り込み、自分の migration を消して `pnpm --filter api db:generate --name=add_grammar_progress` で作り直す
+- **migration を作る PR を同時に 2 つ開かない**（ロードマップの約束）。M2-9 と M3-2 はどちらが先でもよい（2 つの migration は別のテーブルを作り、ぶつかるのは `snapshot.json` だけ。D82 (2) (a)）。後からマージする方は main を取り込み、自分の migration を消して `pnpm --filter api db:generate --name=<名前>` で作り直す。M3-2 が先なら、救済の呼び出しと 2 つの Controller への救済の Repository の追加、`LearningActivity` の `grammar_answer` は M2-9 が足す
 - M3-2 のテーブルは章末テストの列（`correct_count`・`exercise_count`、`kind = 'test'`）も最初から作る。M3-10 は migration を作らないので、ほかの migration の PR と並べてよい
 - テストの DB は worktree ごとに分ける（D12）。api のテストは接続先の DB を全部 TRUNCATE する
 
