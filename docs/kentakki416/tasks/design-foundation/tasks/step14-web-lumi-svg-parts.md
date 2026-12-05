@@ -208,12 +208,14 @@ type EyeSide = "l" | "r"
 
 const LASH_COLOR = "#1d1a45"
 
-const formatToOneDecimal = (value: number): string => String(Math.round(value * 10) / 10)
+const formatRoundedToTenth = (value: number): string => String(Math.round(value * 10) / 10)
 
 const readNumberAttribute = (tag: string, name: string): number => {
   const match = tag.match(new RegExp(`\\s${name}="([^"]*)"`))
   if (!match) throw new Error(`${name} の属性が無い：${tag}`)
-  return Number(match[1])
+  const value = Number(match[1])
+  if (!Number.isFinite(value)) throw new Error(`${name} が数でない：${tag}`)
+  return value
 }
 
 /**
@@ -246,7 +248,7 @@ const buildLanternCore = (lanternCircle: string, pose: string): string => {
   const cx = readNumberAttribute(lanternCircle, "cx")
   const cy = readNumberAttribute(lanternCircle, "cy")
   const r = readNumberAttribute(lanternCircle, "r")
-  return `<circle class="lumi-lantern-core" cx="${formatToOneDecimal(cx - 2)}" cy="${formatToOneDecimal(cy - 4)}" r="${formatToOneDecimal(r - 9)}" fill="#fbffe6" filter="url(#lumi-${pose}-blur3)"/>\n`
+  return `<circle class="lumi-lantern-core" cx="${formatRoundedToTenth(cx - 2)}" cy="${formatRoundedToTenth(cy - 4)}" r="${formatRoundedToTenth(r - 9)}" fill="#fbffe6" filter="url(#lumi-${pose}-blur3)"/>\n`
 }
 
 const buildEyeLid = (eyeWhite: string, pose: string, side: EyeSide): string => {
@@ -254,18 +256,18 @@ const buildEyeLid = (eyeWhite: string, pose: string, side: EyeSide): string => {
   const cy = readNumberAttribute(eyeWhite, "cy")
   const rx = readNumberAttribute(eyeWhite, "rx")
   const ry = readNumberAttribute(eyeWhite, "ry")
-  const left = formatToOneDecimal(cx - rx - 6)
-  const right = formatToOneDecimal(cx + rx + 6)
-  const edge = formatToOneDecimal(cy + 0.47 * ry)
-  const lash = formatToOneDecimal(cy + 0.41 * ry)
+  const left = formatRoundedToTenth(cx - rx - 6)
+  const right = formatRoundedToTenth(cx + rx + 6)
+  const edge = formatRoundedToTenth(cy + 0.47 * ry)
+  const lash = formatRoundedToTenth(cy + 0.41 * ry)
   return [
     /**
      * 切り抜きを白目ちょうどにすると、白目の縁の画素が輪になって見えるので、1.5 広げる
      */
-    `<clipPath id="lumi-${pose}-eyeclip-${side}"><ellipse cx="${formatToOneDecimal(cx)}" cy="${formatToOneDecimal(cy)}" rx="${formatToOneDecimal(rx + 1.5)}" ry="${formatToOneDecimal(ry + 1.5)}"/></clipPath>`,
+    `<clipPath id="lumi-${pose}-eyeclip-${side}"><ellipse cx="${formatRoundedToTenth(cx)}" cy="${formatRoundedToTenth(cy)}" rx="${formatRoundedToTenth(rx + 1.5)}" ry="${formatRoundedToTenth(ry + 1.5)}"/></clipPath>`,
     `<g clip-path="url(#lumi-${pose}-eyeclip-${side})"><g class="lumi-lid">`,
-    `<path d="M${left} ${formatToOneDecimal(cy - 2.4 * ry)} H${right} V${edge} Q${formatToOneDecimal(cx)} ${formatToOneDecimal(cy + 1.53 * ry)} ${left} ${edge} Z" fill="url(#lumi-${pose}-lid)"/>`,
-    `<path d="M${formatToOneDecimal(cx - rx - 2)} ${lash} Q${formatToOneDecimal(cx)} ${formatToOneDecimal(cy + 1.24 * ry)} ${formatToOneDecimal(cx + rx + 2)} ${lash}" fill="none" stroke="${LASH_COLOR}" stroke-width="3.2" stroke-linecap="round"/>`,
+    `<path d="M${left} ${formatRoundedToTenth(cy - 2.4 * ry)} H${right} V${edge} Q${formatRoundedToTenth(cx)} ${formatRoundedToTenth(cy + 1.53 * ry)} ${left} ${edge} Z" fill="url(#lumi-${pose}-lid)"/>`,
+    `<path d="M${formatRoundedToTenth(cx - rx - 2)} ${lash} Q${formatRoundedToTenth(cx)} ${formatRoundedToTenth(cy + 1.24 * ry)} ${formatRoundedToTenth(cx + rx + 2)} ${lash}" fill="none" stroke="${LASH_COLOR}" stroke-width="3.2" stroke-linecap="round"/>`,
     "</g></g>\n",
   ].join("\n")
 }
@@ -388,8 +390,6 @@ export const buildLumiMotionSrc = (pose: LumiPose): string => `/characters/lumi/
 import Image from "next/image"
 
 import { buildLumiStillSrc, type LumiPose } from "./lumi-poses"
-
-export type { LumiPose } from "./lumi-poses"
 
 export function Lumi({
   alt = "",
@@ -573,6 +573,12 @@ describe("buildLumiMotionSvg", () => {
 
       expect(() => buildLumiMotionSvg(still, CSS)).toThrow("rx の属性が無い")
     })
+
+    it("白目の楕円の cx が数でないと throw する", () => {
+      const still = STILL_WITH_EYE.replace("<ellipse cx=\"98\"", "<ellipse cx=\"98px\"")
+
+      expect(() => buildLumiMotionSvg(still, CSS)).toThrow("cx が数でない")
+    })
   })
 })
 ```
@@ -580,11 +586,11 @@ describe("buildLumiMotionSvg", () => {
 ### `apps/web/test/scripts/lumi-motion/lumi-svg-files.test.ts`（新規）
 
 ```typescript
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { gzipSync } from "node:zlib"
 
-import { LUMI_POSES } from "@/components/ui/lumi-poses"
+import { buildLumiMotionSrc, buildLumiStillSrc, LUMI_POSES } from "@/components/ui/lumi-poses"
 
 import { buildLumiMotionSvg } from "../../../scripts/lumi-motion/build-lumi-motion-svg"
 import { buildLumiMotionFileName, forTesting, listLumiStillFileNames, LUMI_DIR, LUMI_MOTION_CSS_PATH } from "../../../scripts/lumi-motion/lumi-files"
@@ -605,30 +611,13 @@ const REQUIRED_PARTS = [
   "lumi-mouth",
 ]
 
-/**
- * CSS のアニメーションの transform が g の transform 属性を上書きし、静止の形が崩れる部品
- */
-const ANIMATED_PARTS = [
-  "lumi-halo",
-  "lumi-breath",
-  "lumi-wing-l",
-  "lumi-wing-r",
-  "lumi-lantern",
-  "lumi-head",
-  "lumi-antenna-l",
-  "lumi-antenna-r",
-  "lumi-eye-l",
-  "lumi-eye-r",
-  "lumi-pupil",
-  "lumi-arm-l",
-  "lumi-arm-r",
-]
-
 const TUCKED_FEET_POSES = ["celebrate", "jump"]
 
 const STILL_MAX_GZIP_BYTES = 2048
 
 const MOTION_MAX_GZIP_BYTES = 4096
+
+const PUBLIC_DIR = join(LUMI_DIR, "..", "..")
 
 const css = readFileSync(LUMI_MOTION_CSS_PATH, "utf8")
 
@@ -639,11 +628,35 @@ const extractPose = (stillFileName: string): string => stillFileName.replace(/^l
 const listGroupClasses = (svg: string): string[] =>
   [...svg.matchAll(/<g\b[^>]*\bclass="([^"]*)"/g)].flatMap(match => match[1].split(/\s+/))
 
-const listTransformedGroupClasses = (svg: string): string[] =>
-  [...svg.matchAll(/<g\b[^>]*>/g)]
+const KEYFRAMES_PATTERN = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g
+
+/**
+ * CSS の transform（keyframes の中を含む）は要素の transform 属性を上書きし、静止の形が崩れるので、
+ * transform を動かす規則が当たる class を CSS から集める。規則の最後の単純セレクタの class を取る
+ */
+const listTransformAnimatedClasses = (motionCss: string): string[] => {
+  const cssWithoutComments = motionCss.replace(/\/\*[\s\S]*?\*\//g, "")
+  const transformKeyframes = new Set(
+    [...cssWithoutComments.matchAll(KEYFRAMES_PATTERN)]
+      .filter(match => match[2].includes("transform"))
+      .map(match => match[1]),
+  )
+  const classes = [...cssWithoutComments.replace(KEYFRAMES_PATTERN, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, , body]) =>
+      /(^|;)\s*transform\s*:/.test(body)
+      || [...body.matchAll(/animation(?:-name)?\s*:\s*([\w-]+)/g)].some(match => transformKeyframes.has(match[1])))
+    .flatMap(([, selectors]) => selectors.split(",").map(selector => selector.trim().split(/\s+/).at(-1) ?? ""))
+    .flatMap(compound => [...compound.matchAll(/\.([a-zA-Z][\w-]*)/g)].map(match => match[1]))
+  return [...new Set(classes)].sort()
+}
+
+const listTransformedClasses = (svg: string): string[] =>
+  [...svg.matchAll(/<[a-zA-Z][^>]*>/g)]
     .map(match => match[0])
     .filter(tag => /\stransform="/.test(tag))
-    .flatMap(tag => tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) ?? [])
+    .flatMap(tag => tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [])
+
+const transformAnimatedClasses = listTransformAnimatedClasses(css)
 
 const listIds = (svg: string): string[] => [...svg.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])
 
@@ -670,6 +683,32 @@ describe("public/characters/lumi のルミの SVG", () => {
     it("静止画ごとに動く版があり、静止画の無い動く版が無い", () => {
       expect(listLumiMotionFileNames()).toEqual(stillFileNames.map(buildLumiMotionFileName).sort())
     })
+
+    it.each(LUMI_POSES)("%s の静止画と動く版の src が public のファイルを指す", (pose) => {
+      expect(existsSync(join(PUBLIC_DIR, buildLumiStillSrc(pose)))).toBe(true)
+      expect(existsSync(join(PUBLIC_DIR, buildLumiMotionSrc(pose)))).toBe(true)
+    })
+
+    it("CSS から集めた transform を動かす class に、呼吸・首・触角・羽・腕・黒目・まぶた・小物が入る", () => {
+      expect(transformAnimatedClasses).toEqual(expect.arrayContaining([
+        "lumi-antenna-l",
+        "lumi-antenna-r",
+        "lumi-arm-l",
+        "lumi-arm-r",
+        "lumi-breath",
+        "lumi-fx-confetti",
+        "lumi-fx-drop",
+        "lumi-fx-lines",
+        "lumi-fx-question",
+        "lumi-halo",
+        "lumi-head",
+        "lumi-lid",
+        "lumi-pupil",
+        "lumi-wing-l",
+        "lumi-wing-r",
+        "lumi-z",
+      ]))
+    })
   })
 
   describe.each(stillFileNames)("%s", (stillFileName) => {
@@ -695,8 +734,8 @@ describe("public/characters/lumi のルミの SVG", () => {
       expect(listIds(still)).toContain(`lumi-${pose}-blur3`)
     })
 
-    it("動く部品の g に transform 属性が無い", () => {
-      expect(listTransformedGroupClasses(still).filter(part => ANIMATED_PARTS.includes(part))).toEqual([])
+    it("CSS が transform を動かす要素に transform 属性が無い（動く版）", () => {
+      expect(listTransformedClasses(motion).filter(part => transformAnimatedClasses.includes(part))).toEqual([])
     })
 
     it.each([["静止画", still], ["動く版", motion]])("%s の id はすべて lumi-{ポーズ}- で始まり、参照は同じファイルの id を指す", (_, svg) => {
@@ -749,8 +788,8 @@ it.each(LUMI_POSES)("%s は静止画の lumi-{ポーズ}.svg を指す", (pose) 
 
 | ファイル | 確かめること |
 | --- | --- |
-| `build-lumi-motion-svg.test.ts` | 正常系 5（style の位置とコメントの除き方・明かりの芯の座標・まぶたの座標と位置・目の無いポーズ・足したもの以外が同じ）、異常系 4（動く版を渡す・明かりが無い・ポーズの class が無い・白目の属性が無い）。まぶたの有無と位置は `class="lumi-lid"` で見る（埋め込んだ CSS にも `.lumi-lid` の文字があるため） |
-| `lumi-svg-files.test.ts` | 11 ポーズ × 8（作り直し忘れ・ルート・部品・`transform`・`id` と参照〈静止画と動く版〉・重さ・足）と、ファイルのそろい 2 |
+| `build-lumi-motion-svg.test.ts` | 正常系 5（style の位置とコメントの除き方・明かりの芯の座標・まぶたの座標と位置・目の無いポーズ・足したもの以外が同じ）、異常系 5（動く版を渡す・明かりが無い・ポーズの class が無い・白目の属性が無い・白目の属性が数でない）。まぶたの有無と位置は `class="lumi-lid"` で見る（埋め込んだ CSS にも `.lumi-lid` の文字があるため） |
+| `lumi-svg-files.test.ts` | 11 ポーズ × 8（作り直し忘れ・ルート・部品・`transform`・`id` と参照〈静止画と動く版〉・重さ・足）と、ファイルのそろい 2、`buildLumiStillSrc`・`buildLumiMotionSrc` が `public/` のファイルを指す 11、CSS から集めた transform を動かす class の中身 1。`transform` 属性を見る部品は手で持たず、`lumi-motion.css` で transform を動かす規則（`transform:` か transform を含む keyframes の `animation`）が当たる class を集め、動く版の全部の要素で見る（手で持つと、CSS が動かす小物〈? ・汗・z・線・紙吹雪〉が抜けた） |
 | `Lumi.test.tsx` | 11 ポーズの静止画の `src`、main からのテスト（alt・`isEager`・`isFloating`・空の状態） |
 
 ```bash
@@ -772,6 +811,9 @@ pnpm --filter web build
 | `lumi-motion.css` の `lumi-blink` の 7.3s を 6s にし、動く版を作り直さない | 11 ポーズの「コミットした動く版が…一致する」 |
 | `lumi-read-motion.svg` を消す | `lumi-svg-files.test.ts` がファイルの読み込みで落ちる（`ENOENT` に消したファイルの名前が出る。`describe.each` が読み込みのときに動く版を読むため） |
 | `buildEyeLid` の `rx + 1.5` を `rx` にする | 「白目の楕円から、1.5 広げた切り抜き…」と、目のある 7 ポーズの「一致する」 |
+| `lumi-think.svg` の ? の `g` に `transform` 属性を付けて動く版を作り直す | `think` の「CSS が transform を動かす要素に transform 属性が無い」 |
+| `buildLumiMotionSrc` の `-motion.svg` を `-moving.svg` にする | 11 ポーズの「src が public のファイルを指す」 |
+| `readNumberAttribute` の数でない値の throw を外す | 「白目の楕円の cx が数でないと throw する」 |
 
 ### D3 のシナリオ
 
@@ -810,7 +852,7 @@ pnpm --filter web build
 
 | 問い | 決まったこと |
 | --- | --- |
-| ロードマップの M1-14 は `fly`（読み込み中の飛ぶポーズ）を足すとしているが、デザイナの仕様（`character.md` の「これから足すポーズ」）は `fly` を「使う画面の step で足す」とし、比べる試作の `lumi-2d-fly.svg` は部品の class の決まり（`lumi-*`）で描かれていない（`lumi-2d-fly-*`）。M1-14 に入れるか | **入れない**。読み込み中の画面のデザイン（O15 (4)）を決める step で、デザイナが `idle` の構造で `lumi-fly.svg` を描き、そのときに `LUMI_POSES` と `.lumi--fly` の CSS（羽ばたき 0.24 秒・±26°、触角 0.48 秒）を足す。今はどの画面も使わず、部品の class にそろえる描き直しはデザイナの仕事なので、M1-14 をデザイナの 11 枚だけにして早く出す（D77 (1) で推奨のとおりに決まった。`fly` は M1-9d で足す） |
+| ロードマップの M1-14 は `fly`（読み込み中の飛ぶポーズ）を足すとしているが、デザイナの仕様（`character.md` の「これから足すポーズ」）は `fly` を「使う画面の step で足す」とし、比べる試作の `lumi-2d-fly.svg` は部品の class の決まり（`lumi-*`）で描かれていない（`lumi-2d-fly-*`）。M1-14 に入れるか | **入れない**。読み込み中の画面のデザイン（O15 (4)）を決める step で、デザイナが `idle` の構造で `lumi-fly.svg` を描き、そのときに `LUMI_POSES` と `.lumi--fly` の CSS（羽ばたき 0.24 秒・`jump` と同じ 8° から −18°、触角 0.48 秒）を足す。今はどの画面も使わず、部品の class にそろえる描き直しはデザイナの仕事なので、M1-14 をデザイナの 11 枚だけにして早く出す（D77 (1) で推奨のとおりに決まった。`fly` は M1-9d で足す） |
 
 ## 次の step での利用
 
@@ -820,4 +862,5 @@ pnpm --filter web build
 - **M2-7（結果・ふりかえり）**: `celebrate`・`cheer`・`oops`
 - **M2-10（節目）**: `proud`
 - **新しいポーズ**（`wave`・`fly`・`encourage`・`point` など）: 使う step で、デザイナが `idle` の構造で静止画を描き、`LUMI_POSES` に足して `character:lumi-motion` を流す。`fly`（M1-9d）と `encourage`（M2-7）の規則はこの step で `lumi-motion.css` に入れてあるので、静止画を写すだけでよい。ほかの固有の動きは `lumi-motion.css` に `.lumi--{ポーズ}` の規則を足す（全部のポーズの動く版が作り直しになる）
+- **顔だけの版**（`lumi-face-{表情}.svg`）: 今の静止画の一覧（`listLumiStillFileNames`）は `lumi-` で始まる SVG を全部拾うので、同じ置き場所に足すと、スクリプトが「lumi-lantern の g が無い」で止まり、ファイルの検査も落ちる。顔の版を足す step で、一覧から外す（または置き場所を分ける）
 - **意図的に省いたもの**: 画面のルミを動く版にすること（step15）、`fly`（D77 (1)。M1-9d）・`encourage`（M2-7）の静止画、顔だけの版（`lumi-face-{表情}`。32px 以下で使う step で足す）、SNS 用の 1024px の PNG（デザイナが Canva / Drive で持つ）
