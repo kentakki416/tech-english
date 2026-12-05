@@ -11,6 +11,7 @@ import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { StartAttemptForm } from "@/components/features/passage/StartAttemptForm"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { passageApi } from "@/features/passage/passage.api"
 import { ApiClientError } from "@/libs/api-client"
@@ -60,7 +61,7 @@ export default async function PassageStartPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
-      <Link className={`inline-flex text-sm text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${TAP_TARGET_CLASS}`} href="/passages">問題一覧に戻る</Link>
+      <Link className={`inline-flex text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`} href="/passages">問題一覧に戻る</Link>
 
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">

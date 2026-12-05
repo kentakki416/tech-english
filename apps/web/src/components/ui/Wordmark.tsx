@@ -1,5 +1,7 @@
 import Link from "next/link"
 
+import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
+
 /**
  * ロゴ。学習した日を表す「灯ったマス」をブランドの印にする。
  * isTextHiddenInIconNav は、サイドバーがアイコンだけのとき（1024px 未満と、ナビを畳むページ）に文字を隠す。隠しても読み上げには残す（リンクの名前が無くならないように）。
@@ -8,7 +10,7 @@ import Link from "next/link"
 export function Wordmark({ href = "/", isTextHiddenInIconNav = false }: { href?: string, isTextHiddenInIconNav?: boolean }) {
   return (
     <Link
-      className={`group relative inline-flex items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus before:absolute ${
+      className={`group relative inline-flex items-center gap-2 rounded-md ${FOCUS_RING_CLASS} before:absolute ${
         isTextHiddenInIconNav ? "before:-inset-4 nav-wide:before:inset-x-0 nav-wide:before:-inset-y-3" : "before:inset-x-0 before:-inset-y-3"
       }`}
       href={href}
