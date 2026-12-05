@@ -7,65 +7,34 @@ const setup = () => ({ learningPathRepository: createMockLearningPathRepository(
 
 describe("getLearningPath", () => {
   describe("正常系", () => {
-    it("何も埋まっていなければ最初のマスが現在地で、演出待ちは無く、埋まったマスを primary から読む", async () => {
+    it("文法のユニットが無い間は、ユニットも現在地も無く、全部完了とも言わず、埋まったマスを primary から読む", async () => {
       const repo = setup()
 
       const result = await getLearningPath(USER_ID, repo)
 
-      expect(result.ok).toBe(true)
-      if (!result.ok) return
-      expect(result.value.progress.currentTile?.key).toBe("warmup.reading-1")
-      expect(result.value.progress.units.flatMap((unit) => unit.tiles.map((tile) => tile.state))).toEqual([
-        "current",
-        "upcoming",
-        "upcoming",
-        "upcoming",
-        "upcoming",
-      ])
-      expect(result.value.pendingCelebrationTileKeys).toEqual([])
-      expect(result.value.passageIdByTileKey).toEqual(new Map())
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          pendingCelebrationTileKeys: [],
+          progress: { currentTile: null, currentTileStartedAt: null, isCompleted: false, units: [] },
+        },
+      })
       expect(repo.learningPathRepository.findCompletions).toHaveBeenCalledWith(USER_ID, { fromPrimary: true })
-    })
-
-    it("埋まったマスの演出待ちを、読んだ順（completed_at, id）に返し、読解のマスの問題を引けるようにする", async () => {
-      const repo = setup()
-      repo.learningPathRepository.findCompletions.mockResolvedValue([
-        buildPathCompletion({ id: 1, passageId: 42 }),
-        buildPathCompletion({
-          id: 2,
-          passageId: null,
-          readingAttemptId: null,
-          tileKey: "warmup.vocabulary-1",
-          tileKind: "vocabulary",
-          vocabularyReviewId: 501,
-        }),
-      ])
-
-      const result = await getLearningPath(USER_ID, repo)
-
-      expect(result.ok && result.value.pendingCelebrationTileKeys).toEqual(["warmup.reading-1", "warmup.vocabulary-1"])
-      expect(result.ok && result.value.progress.currentTile?.key).toBe("warmup.reading-2")
-      expect(result.ok && result.value.passageIdByTileKey).toEqual(
-        new Map([
-          ["warmup.reading-1", 42],
-          ["warmup.vocabulary-1", null],
-        ]),
-      )
     })
   })
 
   describe("異常系", () => {
-    it("演出済みのマスと、定義に無いキーのマスは演出待ちに入れない", async () => {
+    it("今のユニットに無いキーの演出待ちの行は、演出待ちにも現在地にも出さない", async () => {
       const repo = setup()
       repo.learningPathRepository.findCompletions.mockResolvedValue([
-        buildPathCompletion({ id: 1, celebratedAt: new Date("2026-12-04T01:05:00.000Z") }),
-        buildPathCompletion({ id: 2, readingAttemptId: 12, tileKey: "removed.reading-9" }),
+        buildPathCompletion({ id: 1 }),
+        buildPathCompletion({ id: 2, tileKey: "passive-voice.test", tileKind: "grammar_test" }),
       ])
 
       const result = await getLearningPath(USER_ID, repo)
 
       expect(result.ok && result.value.pendingCelebrationTileKeys).toEqual([])
-      expect(result.ok && result.value.progress.currentTile?.key).toBe("warmup.vocabulary-1")
+      expect(result.ok && result.value.progress).toEqual({ currentTile: null, currentTileStartedAt: null, isCompleted: false, units: [] })
     })
 
     it("データベースエラー時に例外が伝播する", async () => {
