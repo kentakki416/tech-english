@@ -1,3 +1,5 @@
+import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
+
 type SegmentedOption<T extends string> = {
   label: string
   value: T
@@ -27,7 +29,7 @@ export function SegmentedControl<T extends string>({
         <button
           key={option.value}
           aria-pressed={option.value === value}
-          className={`relative h-8 cursor-pointer rounded-[9px] px-3.5 text-[13px] transition-[color,background-color] duration-[160ms] before:absolute before:inset-x-0 before:-inset-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+          className={`relative h-8 cursor-pointer rounded-[9px] px-3.5 text-[13px] transition-[color,background-color] duration-[160ms] before:absolute before:inset-x-0 before:-inset-y-1.5 ${FOCUS_RING_CLASS} ${
             option.value === value ? "bg-overlay font-bold text-fg shadow-[0_2px_0_var(--color-line-strong)]" : "font-medium text-fg-muted hover:text-fg"
           }`}
           type="button"
