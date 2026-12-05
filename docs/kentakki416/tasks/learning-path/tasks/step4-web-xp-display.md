@@ -176,7 +176,7 @@ sequenceDiagram
 - **取得中の空の場所の寸法も一緒に直す**。M1-5 は取得の間に、取得後と同じ大きさの空の場所（`NavStatus.tsx` の `NavStatusPlaceholder`）を置き、読み込み後にナビの中の物が動かないようにしている（C10）。XP を足すと中身の高さ・幅が変わるので、同じファイルの `PLACEHOLDER_SIZE_CLASS` を合わせないと、640〜1023px のサイドバーで読み込み後に連続学習日数とアバターの位置が動く
 - **結果とふりかえりの得たものは、完了の区画の 3 つの札にまとめる**（D80 (4)。completion-screen.md の案 B）。XP を点数の下の別の区画（見出し・大きな数・内訳の行）にすると、点数・XP・時間が 3 か所に分かれ、375px で XP の区画がファーストビューの下端にかかる。札は等しい幅で横に並べ、名前の色で役割を示す（正解は `correct`、覚えたは `primary`、得た XP は名前と数の両方を `select`、時間とまだは `fg-muted`）。色だけで伝えず、名前の文字で示す
 - **この step は札と内訳の行と骨組みまで**（D80 (4)）。札の上のルミ・見出し・一言、札の下の連続日数、出る順（1.5 秒以内・押せば飛ぶ）と、低い点のときの「間違えた N 問の解説を見る」は step7（M2-7）が `CompletionHero` で包んで足す。札を先に作っておくと、step7 で XP の区画を作り直さずに済む
-- **結果画面の点数の区画は札に置き換える**。スコアの四角と「問正解」の大きな数は「正解」の札に（正誤の四角は補足の小さなマス。`ScoreSquares` の `sm`）、かかった時間と時間の棒は「時間」の札に入る（超過は補足を `wrong` の色で「1:05 超過」）。超過したかは api の `is_overtime` で決める。読む速さとアシストの使用は罫線の下に 2 列で小さく（12px）残す。アシストの使用は「和訳 0 段落、設問の和訳 0 問、単語 0 回、読み上げ 0 段落」と読点でつないだ 1 つの文にする
+- **結果画面の点数の区画は札に置き換える**。スコアの四角と「問正解」の大きな数は「正解」の札に（正誤の四角は補足の小さなマス。`ScoreSquares` の `sm`）、かかった時間と時間の棒は「時間」の札に入る（超過は補足を `wrong` の色で「1:05 超過」）。超過したかは api の `is_overtime` で決める。読む速さとアシストの使用は罫線の下に 2 列で小さく（12px）残す。アシストの使用は「和訳 0 段落、設問の和訳 0 問、単語 0 回、読み上げ 0 段落」と読点でつないだ 1 つの文にする。項目ごとに `whitespace-nowrap` で包み、項目の切れ目でだけ折り返す（数と単位の間で折り返すと、375px で「問、」「段落」だけが次の行に残るため）
 - **ふりかえりの「覚えた」と「まだ」は別の札にする**（D62 (6) をこの step で済ませる）。今の「覚えた 6 / 4 まだ」は分数に読める。今の進み具合のマス（10 枚の正誤）は札と内訳の行の下に残す
 - **補足と内訳の行は、中身が無いときも 1 行の高さを取る**。ふりかえりは保存が終わると「得た XP」の札の補足と内訳の行が替わるので、そこで札と下の物が動かないようにする（C10）
 - 結果画面の骨組み（M1-9 の `loading.tsx`）の点数の箱を、札 3 つ・内訳 1 行・読む速さとアシストの 2 列の形にする（C10）。ルミの丸と見出しの箱は、この step の画面にまだ無いので置かない（置くと読み込み後に下がずれる）。step7 が中身と一緒に足し、1 秒を超えたらルミの丸の場所でルミが待つ形は M1-9d が足す（D80 (1)）
@@ -188,7 +188,7 @@ sequenceDiagram
 ```ts
 import type { XpBreakdownItemResponse } from "@repo/api-schema"
 
-export type XpBreakdownLine = {
+type XpBreakdownLine = {
   amount: number
   kind: XpBreakdownItemResponse["kind"]
   label: string
@@ -213,7 +213,10 @@ const describeXpBreakdownItem = (item: XpBreakdownItemResponse): string => {
   }
 }
 
-export const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] =>
+/**
+ * 0 XP の項目（正解 0 問）は出さない。並びは api の順のまま
+ */
+const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] =>
   breakdown
     .filter(item => item.amount > 0)
     .map(item => ({ amount: item.amount, kind: item.kind, label: describeXpBreakdownItem(item) }))
@@ -232,6 +235,8 @@ export const describeXpBreakdownSummary = ({
   const earned = items.length > 0 ? items.join("、") : "この回で得た XP はありません"
   return total === null ? earned : `${earned}（累計 ${formatXpAmount(total)} XP）`
 }
+
+export const forTesting = { buildXpBreakdownLines }
 ```
 
 ### `apps/web/src/features/xp/count-up.ts`（新規）
@@ -313,6 +318,9 @@ const mergeXpBreakdowns = (lists: readonly (readonly XpBreakdownItemResponse[])[
   return [...merged.values()]
 }
 
+/**
+ * 報酬が返ってきた答え（rewards がある）だけを足す。報酬が返っていない答えは XP が分からない（送り直すと api が同じ答えの報酬を返す）
+ */
 export const summarizeSessionXp = (answers: readonly SessionAnswerRewards[]): SessionXpSummary => {
   const saved = answers.flatMap(answer => (answer.rewards ? [answer.rewards] : []))
   return {
@@ -613,7 +621,17 @@ export function ResultScreen({ result, xpTotal }: { result: SubmittedAttempt, xp
               <div>
                 <dt className="text-fg-muted">アシストの使用</dt>
                 <dd className="mt-1 leading-relaxed text-fg tabular-nums">
-                  {`和訳 ${result.translated_block_count} 段落、設問の和訳 ${result.translated_question_count} 問、単語 ${result.word_lookup_count} 回、読み上げ ${result.listened_block_count} 段落`}
+                  {[
+                    `和訳 ${result.translated_block_count} 段落`,
+                    `設問の和訳 ${result.translated_question_count} 問`,
+                    `単語 ${result.word_lookup_count} 回`,
+                    `読み上げ ${result.listened_block_count} 段落`,
+                  ].map((item, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && "、"}
+                      <span className="whitespace-nowrap">{item}</span>
+                    </Fragment>
+                  ))}
                 </dd>
               </div>
             </dl>
@@ -819,7 +837,9 @@ export function SessionReview({
 #### `apps/web/test/features/xp/xp-labels.test.ts`（新規）
 
 ```ts
-import { buildXpBreakdownLines, describeXpBreakdownSummary, formatXpAmount } from "@/features/xp/xp-labels"
+import { describeXpBreakdownSummary, formatXpAmount, forTesting } from "@/features/xp/xp-labels"
+
+const { buildXpBreakdownLines } = forTesting
 
 describe("formatXpAmount", () => {
   describe("正常系", () => {
