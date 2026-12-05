@@ -1,6 +1,6 @@
 import "server-only"
 
-import { redirect } from "next/navigation"
+import { redirect, unstable_rethrow } from "next/navigation"
 
 import { ApiClientError } from "./api-client"
 import { getAccessToken } from "./auth"
@@ -24,4 +24,12 @@ export const redirectIfSessionRejected = async (error: unknown): Promise<never> 
     if (isAccessTokenUsable(accessToken ?? undefined, Date.now())) redirect(SESSION_EXPIRED_PATH)
   }
   throw error
+}
+
+/**
+ * 失敗を null にする。Next.js の redirect など（`redirectIfSessionRejected` がセッション切れでログイン画面へ移すものを含む）は投げ直し、移動を止めない
+ */
+export const ignoreUnlessNavigation = (error: unknown): null => {
+  unstable_rethrow(error)
+  return null
 }

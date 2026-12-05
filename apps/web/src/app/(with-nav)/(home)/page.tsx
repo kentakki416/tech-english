@@ -22,7 +22,7 @@ import { countCompletedTiles, findCurrentTile } from "@/features/path/path-label
 import { pathApi } from "@/features/path/path.api"
 import { getUser } from "@/features/user/get-user"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
-import { redirectIfSessionRejected } from "@/libs/session"
+import { ignoreUnlessNavigation, redirectIfSessionRejected } from "@/libs/session"
 
 export const metadata: Metadata = {
   title: "ホーム",
@@ -31,14 +31,14 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   /**
    * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
-   * ボードの場所に読み込めなかったことを出すだけにする
+   * ボードの場所に読み込めなかったことを出すだけにする。ユーザーは夜のルミの姿勢を決めるタイムゾーンにだけ使うので、取れなければルミを `idle` にする
    */
   const [stats, vocabularySummary, inProgress, path, user] = await Promise.all([
     getUserStats(),
     vocabularyApi.getSummary().catch(() => null),
     attemptApi.getInProgressList().catch(() => null),
     pathApi.get().catch(() => null),
-    getUser(),
+    getUser().catch(ignoreUnlessNavigation),
   ]).catch(redirectIfSessionRejected)
 
   /**
@@ -60,7 +60,7 @@ export default async function HomePage() {
   const resumable = inProgress ? findResumableAttempt(inProgress) : null
   const resumeNotice = resumable ? describeResumableAttempt(resumable) : null
   const cardFooter = resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="card-footer" />
-  const lumiPose = shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
+  const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
