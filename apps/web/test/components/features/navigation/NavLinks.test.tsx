@@ -7,7 +7,7 @@ const { pathname } = vi.hoisted(() => ({ pathname: { current: "/" } }))
 
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }))
 
-const LABELS = ["ホーム", "読解", "単語", "進捗"]
+const LABELS = ["ホーム", "読解", "単語", "文法", "進捗"]
 
 const findCurrentLinks = (): HTMLElement[] =>
   screen.getAllByRole("link").filter(link => link.getAttribute("aria-current") === "page")
@@ -18,7 +18,7 @@ describe("NavLinks", () => {
   })
 
   describe("正常系", () => {
-    it.each(["bottom", "side"] as const)("%s：4 つの項目を、アイコンだけの幅でもラベルの名前で読み上げる", (layout) => {
+    it.each(["bottom", "side"] as const)("%s：5 つの項目を、アイコンだけの幅でもラベルの名前で読み上げる", (layout) => {
       render(<NavLinks layout={layout} />)
 
       const links = within(screen.getByRole("list")).getAllByRole("link")
@@ -41,7 +41,7 @@ describe("NavLinks", () => {
       expect(findCurrentLinks()).toEqual([screen.getByRole("link", { name: "進捗" })])
     })
 
-    it("デザインの見本を出すときは、4 つの項目の後ろに足し、その下の URL で今いる印を付ける", () => {
+    it("デザインの見本を出すときは、5 つの項目の後ろに足し、その下の URL で今いる印を付ける", () => {
       pathname.current = "/design"
       render(<NavLinks isDesignGalleryShown layout="side" />)
 
