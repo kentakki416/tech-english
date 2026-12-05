@@ -127,7 +127,7 @@ flowchart LR
 | 作り直し忘れ | `buildLumiMotionSvg(静止画, CSS)` がコミットした `-motion.svg` と一致する | ― |
 | 対になるファイル | 静止画ごとに動く版があり、静止画の無い動く版が無い。`LUMI_POSES` と静止画のポーズがそろう | ― |
 | 部品 | `lumi-halo`・`lumi-feet`・`lumi-breath`・`lumi-wing-l`・`lumi-wing-r`・`lumi-lantern`・`lumi-body`・`lumi-head`・`lumi-antenna-l`・`lumi-antenna-r`・`lumi-mouth` の `g` がある。目は `lumi-eye-l` と `lumi-eye-r` の両方があるか両方無いか。目があれば `lumi-{p}-lid` がある | 全部を満たす（目は 7 ポーズ、無いのは `jump`・`cheer`・`proud`・`sleepy`） |
-| 動く部品の `transform` | 動く部品（`lumi-halo`・`lumi-breath`・`lumi-wing-*`・`lumi-lantern`・`lumi-head`・`lumi-antenna-*`・`lumi-eye-*`・`lumi-pupil`・`lumi-arm-*`）の `g` に `transform` 属性が無い | 0 件 |
+| CSS が transform を当てる要素の `transform` | `lumi-motion.css` で transform を当てる規則（`transform` の宣言か、transform を含む keyframes の `animation`。値の全部の語を keyframes の名前と照らす）の class を集め、動く版のその class の要素（`g` に限らない）に `transform` 属性が無い。集めた class は今の CSS で 16 個（呼吸・首・触角・羽・腕・光の輪・黒目・まぶた・? ・汗・z・線・紙吹雪） | 0 件 |
 | ルート | `class="lumi lumi--{p}"`、ファイル名のポーズと同じ | ― |
 | `id` | 全部が `lumi-{p}-` で始まり、`lumi-{p}-title` がある。中の参照（`url(#…)`・`href`・`aria-labelledby`）は同じファイルの `id` を指す（静止画と動く版の両方） | 外れ 0 件 |
 | 重さ | gzip 後、静止画 2048 バイト以下・動く版 4096 バイト以下 | 静止画 1297〜1937・動く版 2520〜3302（Node の `gzipSync` の既定の強さ） |
@@ -632,9 +632,10 @@ const KEYFRAMES_PATTERN = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}
 
 /**
  * CSS の transform（keyframes の中を含む）は要素の transform 属性を上書きし、静止の形が崩れるので、
- * transform を動かす規則が当たる class を CSS から集める。規則の最後の単純セレクタの class を取る
+ * transform を当てる規則（transform の宣言か、transform を含む keyframes の animation）の class を CSS から集める。
+ * 規則の最後の単純セレクタの class を取る
  */
-const listTransformAnimatedClasses = (motionCss: string): string[] => {
+const listCssTransformedClasses = (motionCss: string): string[] => {
   const cssWithoutComments = motionCss.replace(/\/\*[\s\S]*?\*\//g, "")
   const transformKeyframes = new Set(
     [...cssWithoutComments.matchAll(KEYFRAMES_PATTERN)]
@@ -644,19 +645,19 @@ const listTransformAnimatedClasses = (motionCss: string): string[] => {
   const classes = [...cssWithoutComments.replace(KEYFRAMES_PATTERN, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter(([, , body]) =>
       /(^|;)\s*transform\s*:/.test(body)
-      || [...body.matchAll(/animation(?:-name)?\s*:\s*([\w-]+)/g)].some(match => transformKeyframes.has(match[1])))
+      || [...body.matchAll(/animation(?:-name)?\s*:\s*([^;]+)/g)].some(match => match[1].split(/[\s,]+/).some(token => transformKeyframes.has(token))))
     .flatMap(([, selectors]) => selectors.split(",").map(selector => selector.trim().split(/\s+/).at(-1) ?? ""))
     .flatMap(compound => [...compound.matchAll(/\.([a-zA-Z][\w-]*)/g)].map(match => match[1]))
   return [...new Set(classes)].sort()
 }
 
-const listTransformedClasses = (svg: string): string[] =>
+const listClassesWithTransformAttribute = (svg: string): string[] =>
   [...svg.matchAll(/<[a-zA-Z][^>]*>/g)]
     .map(match => match[0])
     .filter(tag => /\stransform="/.test(tag))
     .flatMap(tag => tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [])
 
-const transformAnimatedClasses = listTransformAnimatedClasses(css)
+const cssTransformedClasses = listCssTransformedClasses(css)
 
 const listIds = (svg: string): string[] => [...svg.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])
 
@@ -689,8 +690,8 @@ describe("public/characters/lumi のルミの SVG", () => {
       expect(existsSync(join(PUBLIC_DIR, buildLumiMotionSrc(pose)))).toBe(true)
     })
 
-    it("CSS から集めた transform を動かす class に、呼吸・首・触角・羽・腕・黒目・まぶた・小物が入る", () => {
-      expect(transformAnimatedClasses).toEqual(expect.arrayContaining([
+    it("CSS から集めた transform を当てる class に、呼吸・首・触角・羽・腕・黒目・まぶた・小物が入る", () => {
+      expect(cssTransformedClasses).toEqual(expect.arrayContaining([
         "lumi-antenna-l",
         "lumi-antenna-r",
         "lumi-arm-l",
@@ -734,8 +735,8 @@ describe("public/characters/lumi のルミの SVG", () => {
       expect(listIds(still)).toContain(`lumi-${pose}-blur3`)
     })
 
-    it("CSS が transform を動かす要素に transform 属性が無い（動く版）", () => {
-      expect(listTransformedClasses(motion).filter(part => transformAnimatedClasses.includes(part))).toEqual([])
+    it("CSS が transform を当てる要素に transform 属性が無い（動く版）", () => {
+      expect(listClassesWithTransformAttribute(motion).filter(part => cssTransformedClasses.includes(part))).toEqual([])
     })
 
     it.each([["静止画", still], ["動く版", motion]])("%s の id はすべて lumi-{ポーズ}- で始まり、参照は同じファイルの id を指す", (_, svg) => {
@@ -861,6 +862,7 @@ pnpm --filter web build
 - **M2-6（ジャンプ）**: `idle` と `jump` の動く版を重ねて切り替える。つぶれと伸びの支点に `LUMI_GROUND_RATIO`。報酬のマスで `look-up-left`・`look-up-right`、ユニットを終えた後に `celebrate`
 - **M2-7（結果・ふりかえり）**: `celebrate`・`cheer`・`oops`
 - **M2-10（節目）**: `proud`
+- **`fly` の足**（M1-9d）: デザイナの `lumi-fly.svg` は足を縮めていて、足の下の端が 209（`idle` は 214.5）。M1-9d で `TUCKED_FEET_POSES` に `fly` を足す
 - **新しいポーズ**（`wave`・`fly`・`encourage`・`point` など）: 使う step で、デザイナが `idle` の構造で静止画を描き、`LUMI_POSES` に足して `character:lumi-motion` を流す。`fly`（M1-9d）と `encourage`（M2-7）の規則はこの step で `lumi-motion.css` に入れてあるので、静止画を写すだけでよい。ほかの固有の動きは `lumi-motion.css` に `.lumi--{ポーズ}` の規則を足す（全部のポーズの動く版が作り直しになる）
 - **顔だけの版**（`lumi-face-{表情}.svg`）: 今の静止画の一覧（`listLumiStillFileNames`）は `lumi-` で始まる SVG を全部拾うので、同じ置き場所に足すと、スクリプトが「lumi-lantern の g が無い」で止まり、ファイルの検査も落ちる。顔の版を足す step で、一覧から外す（または置き場所を分ける）
 - **意図的に省いたもの**: 画面のルミを動く版にすること（step15）、`fly`（D77 (1)。M1-9d）・`encourage`（M2-7）の静止画、顔だけの版（`lumi-face-{表情}`。32px 以下で使う step で足す）、SNS 用の 1024px の PNG（デザイナが Canva / Drive で持つ）
