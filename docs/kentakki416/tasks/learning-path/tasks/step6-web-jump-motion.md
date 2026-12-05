@@ -1,8 +1,8 @@
 # step6: ジャンプの演出（M2-6）
 
-> **O16 による変更（2026-12-05）**：跳ぶのは文法のマスだけ（節の完了・章末テストの採点の後）。例と fixture の `warmup.*` は文法のマスのキーに読み替える。M3-5・M3-7b より先に作るときは、演出待ちのマスを SQL で作って録画してよい（`relaunch/decisions.md` の D71 (2)）。M0-6 で書き直すまで D68〜D71 を正とする。
-
 マスを終えてホームに戻ったとき、ルミが終えたマスから次のマスへ跳び、踏み切った瞬間に終えたマスが足元から黄緑に塗り替わる演出を作る（D9）。ルミの体は 3D のモデルから書き出した 15 コマのスプライトシート（羽ばたきと伸び縮み入り。O14）で、マスの色が変わる時刻はコマの番号で合わせる。ユニットの最後のマス（報酬のマス）を終えたときは、蛍籠が開き（書き出した 18 コマのコマ送り。O13）、籠からホタル（CSS の光の粒）が出て、ルミが喜び、見出しの帯のバーが 100% になる。演出が終わったら（飛ばしたときも）、見せたマスを api に記録し、同じ完了で 2 回演出しない。仕様は [README の「ジャンプの演出」](../README.md#ジャンプの演出)、時間・曲線・要素の分け方・コマの表・報酬のマスの並べ方は [learning-path-motion.md の「ジャンプの動き」](../../../relaunch/design/learning-path-motion.md#ジャンプの動き) と試作の `advance()` が正本。
+
+O16 でボードは文法の章の 1 本道になった（`relaunch/decisions.md` の D68）。跳ぶのは文法のマス（節の完了・章末テストの採点の後にホームに戻ったとき）だけで、読解の提出と単語帳の答えではマスが埋まらないので跳ばない（D69 (4)）。章末テストのマスがユニットの最後（報酬のマス。蛍籠）。M3-5（節の完了の区画）と M3-7b（文法の活動でマスを埋める）より先にこの step を作るときは、演出待ちのマスを SQL で作って録画してよい（D71 (2)。下の「動作確認」）。
 
 **アニメーションは必須の機能で、静止画の差し替えだけの実装では完了にしない**（`decisions.md` の D44）。確かめ方は、本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で、通常と reduced motion の両方・375px と 1280px の画面録画を撮って PR に載せる（品質ゲートの D4）。相互レビューのエンジニアとディレクタも自分で起動して録画する。
 
@@ -110,7 +110,7 @@ sequenceDiagram
 
     U->>P: ボードに戻る（/ を開く）
     P->>API: GET /api/path
-    API-->>P: 現在地 = warmup.vocabulary-1、演出待ち = [warmup.reading-1]
+    API-->>P: 現在地 = passive-voice.tenses-and-modals、演出待ち = [passive-voice.basics]
     P-->>B: units・現在地・演出待ち・acknowledgeAction
     B->>B: planJumpSequence・rewindPendingTiles<br/>（演出待ちのマスを「まだ」に巻き戻し、ルミをそこに置く）
     B->>B: スプライトシートを読み始める（最初の表示の後。1 回だけ）
@@ -145,7 +145,7 @@ sequenceDiagram
 4. まとめて色を変えるマスがあれば、塗りの層を 200ms で出してから状態に足す
 5. 跳ぶマスごとに、ため（コマ 0〜2）→ 踏み切り（コマ 3 の始まり。点灯の音・塗り・光の輪）→ 飛ぶ（外側の箱で横と直線の縦、内側の箱で弧の持ち上げ、いちばん内側の箱でコマ 3〜10、影、点線）→ 着地（コマ 11 の始まり。着地の音・状態を進める・光の粒・次のマスが沈む・コマ 11〜14）。シートが読めていないときは、いちばん内側の箱をつぶして伸ばし、静止画を `jump` に差し替える
 6. ユニットの最後のマスなら、着地から蛍籠のコマ送りを再生し（1.2 秒）、200ms 後に籠の口から光の粒を出し、帯のバーが 100% に伸びて縁が光る。ルミは次のマスで `celebrate`。パスの最後のマス（その場で跳ぶ）なら籠の方を見上げ（`look-up-*`）、着地から 900ms で `celebrate` に替える。着地から 1.28 秒で戻す
-7. 全部終えたら、表示を api の状態にそろえ、`aria-live` の領域に「『読解を 1 問』を完了しました。次は『単語帳を 1 回』です。」を入れ、`acknowledgePathCelebrationsAction` で演出待ちのキーを全部送る
+7. 全部終えたら、表示を api の状態にそろえ、`aria-live` の領域に「『受動態の基本』を完了しました。次は『時制と助動詞の受動態』です。」を入れ、`acknowledgePathCelebrationsAction` で演出待ちのキーを全部送る
 8. 演出の途中で画面を押す・キーを押すと、動いているアニメーションをすべて `finish()` し、残りの跳ぶマスを飛ばして 7 へ進む
 9. 演出の途中で画面を離れた（再読み込み・タブを閉じる・戻る）ときは、送らない。次にホームを開いたときにもう一度演出する
 
@@ -180,14 +180,14 @@ sequenceDiagram
 - **記録の時機**：最後まで終えたとき・飛ばしたときに、演出待ちのキーを全部（定義に無いキーも）送る。画面を離れて部品が外れたら送らない。送るのに失敗しても画面は変えない（次にホームを開いたときにもう一度演出するだけ）。50 個を超えたら 50 個ずつ送る（api の上限）。送った後に `revalidatePath` はしない（ボードの表示はもう最後の状態で、次に開くときは取り直すため）
 - **Server Action はページから props で渡す**（今の `reviewAction`・`submitAction` と同じ形）。`actions.ts` は `(home)` の中に置く（F5）
 - **動きを減らす設定**：演出を始めるときに `matchMedia` で読み、試作の `isReduced` の流れ（消える → 色を濃くする → 現れる）にする。スプライトシートを読まず、光の輪・光の粒・揺れ・ポーズの差し替えをしない。蛍籠は開いた形の静止画に 200ms で替える。音は効果音の設定だけに従う（motion）
-- **音**：点灯（B5 988Hz → E6 1319Hz を 80ms ずらして重ねる正弦波、約 360ms）と着地（330Hz の三角波、約 90ms）を Web Audio で合成する。音量の山は今の「シュッ」と同じ 0.12（着地は 0.1）にし、選択肢の音と並べて聞いて大きすぎれば下げる。オフなら鳴らさない（C9）。結果画面の「ボードに戻る」を押して画面を移った場合はページに操作の履歴があるので鳴る。URL を直接開いたときにブラウザに止められたら黙って鳴らさない（今の `playWith` のまま）
+- **音**：点灯（B5 988Hz → E6 1319Hz を 80ms ずらして重ねる正弦波、約 360ms）と着地（330Hz の三角波、約 90ms）を Web Audio で合成する。音量の山は今の「シュッ」と同じ 0.12（着地は 0.1）にし、選択肢の音と並べて聞いて大きすぎれば下げる。オフなら鳴らさない（C9）。節の完了の区画・章末テストの結果の「ボードに戻る」を押して画面を移った場合はページに操作の履歴があるので鳴る。URL を直接開いたときにブラウザに止められたら黙って鳴らさない（今の `playWith` のまま）
 - **ルミのコマ送り（O14）**：ジャンプのルミは M1-13 が書き出した `lumi-jump-sheet.webp`（15 コマを横に並べた 1 枚）。いちばん内側の箱の中に、足の位置を静止画とそろえた枠（静止画の 1.0833 倍。`calculateSheetBox`）を置き、その中でシートを `transform: translateX(-コマ番号 × 100 / 15 %)` で送る（合成だけで動き、レイアウトも描き直しもしない）。ため・飛ぶ・着地の 3 区間ごとに Web Animations のアニメーションを 1 つずつかけ、キーフレームはコマの始まりの時刻に `offset` を置いて `steps(1, end)` で切り替える。区間の境目がコマ 3（160ms）とコマ 11（680ms）の始まりなので、`onTakeoff`（マスの塗り替え）と `onLand`（現在地を進める）がコマの番号と同時になる（learning-path-motion.md の「コマ送り」）。コマの表は `lumi-jump.json` を import し、web に同じ値を書かない
 - **シートを読む時期**：演出待ちのマスがあり、動きを減らす設定でないときだけ、演出の `run()` の最初（ハイドレーションの後）に `loadImageOnce` で読み始める（ユニットの完了があるときは蛍籠のシートも）。`react-dom` の `preload` は使わない（最初の HTML に `<link rel="preload">` が入り、最初の表示と取り合う）。スクロールと 300ms の待ちの後、最大 1.5 秒待っても読めなければ、静止画の差し替えとつぶれ・伸びで跳ぶ（演出を止めない）
 - **静止画**：跳ばないときのルミ・`celebrate`・`look-up-*` は M1-15 の WebP（`resolveLumiSrc(pose, size)`）。演出があるときは使う静止画をシートと同じ時期に読む
 - **蛍籠（O13）**：報酬のマスの籠（step5 の `FireflyCage`）を、ユニットの完了の着地で `opening` にする。`opening` は M2-11 の `firefly-cage-open-sheet.webp`（18 コマ、15 コマ / 秒）を 1.2 秒で送り、終わったら開いた籠の静止画にする。200ms 後に籠の口から `LightBurst` を出す。シートはユニットの完了がある演出のときだけ、ジャンプのシートと同じ時期に読む
 - **報酬のマスでの立ち位置**：籠はマスの外側の奥、ルミは内側の手前（step5。learning-path-motion.md の「報酬のマス」）。パスの最後のマスでその場で跳ぶときもこの位置のまま跳び、籠が開く間は籠の方を見上げる静止画（籠が左なら `look-up-left`）にし、着地から 900ms で `celebrate` にする。ルミと籠が重ならず、375px でもボードの枠に収まる
 - **アプリで Three.js（WebGL）と Lottie を使わない**（O12・D38）。3D は書き出した WebP だけを使う。`apps/web/package.json` に依存を足さない
-- **読み上げ**：演出は飾り。演出が終わったら `aria-live="polite"` の領域で「『〜』を完了しました。次は『〜』です。」（ユニットの完了は「ユニット 1『準備運動』を終えました。」を足す）。演出中にフォーカスを動かさない
+- **読み上げ**：演出は飾り。演出が終わったら `aria-live="polite"` の領域で「『〜』を完了しました。次は『〜』です。」（ユニットの完了は「ユニット 1『受動態』を終えました。」を足す）。演出中にフォーカスを動かさない
 
 ## 対応内容
 
@@ -1534,66 +1534,74 @@ import {
 } from "@/features/path/jump-sequence"
 import type { LearningPathTile, LearningPathUnit } from "@/features/path/path-labels"
 
-const TILE_KEYS = ["warmup.reading-1", "warmup.vocabulary-1", "warmup.reading-2", "warmup.vocabulary-2", "warmup.reading-3"]
+const SECTION_NAMES = ["basics", "tenses-and-modals", "by-and-phrases", "practice"]
 
-const TILE_TITLES = ["読解を 1 問", "単語帳を 1 回", "読解を 1 問", "単語帳を 1 回", "仕上げの 1 問"]
+const TILE_KEYS = [...SECTION_NAMES.map(name => `passive-voice.${name}`), "passive-voice.test"]
+
+const TILE_TITLES = ["受動態の基本", "時制と助動詞の受動態", "by と決まった言い回し", "練習", "章末テスト"]
+
+const buildTarget = (key: string): LearningPathTile["target"] => {
+  if (key === "passive-voice.test") return { chapter_key: "passive-voice", type: "grammar_test" }
+  return { section_key: key, section_type: key.endsWith(".practice") ? "practice" : "read", type: "grammar_section" }
+}
 
 const buildUnit = (completedCount: number): LearningPathUnit => ({
+  chapter_key: "passive-voice",
   completed_tile_count: completedCount,
-  description: "技術文書の英文に慣れる",
+  description: "API の説明でよく出る受動態を読む",
   is_completed: completedCount === TILE_KEYS.length,
-  key: "warmup",
+  key: "passive-voice",
   order: 1,
   tiles: TILE_KEYS.map((key, index): LearningPathTile => ({
     completed_at: index < completedCount ? "2026-12-04T09:00:00.000Z" : null,
     key,
-    kind: key.includes("reading") ? "reading" : "vocabulary",
-    minutes: key.includes("reading") ? 10 : 4,
+    kind: key === "passive-voice.test" ? "grammar_test" : "grammar_section",
+    minutes: 9,
     state: index < completedCount ? "completed" : index === completedCount ? "current" : "upcoming",
-    target: key.includes("reading") ? { passage_id: null, type: "reading" } : { type: "vocabulary" },
+    target: buildTarget(key),
     title: TILE_TITLES[index],
   })),
-  title: "準備運動",
+  title: "受動態",
 })
 
 describe("planJumpSequence", () => {
   describe("正常系", () => {
     it("演出待ちが 1 つなら、そのマスから現在地へ 1 回跳ぶ", () => {
-      expect(planJumpSequence({ currentTileKey: "warmup.vocabulary-1", pendingTileKeys: ["warmup.reading-1"], units: [buildUnit(1)] })).toEqual({
+      expect(planJumpSequence({ currentTileKey: "passive-voice.tenses-and-modals", pendingTileKeys: ["passive-voice.basics"], units: [buildUnit(1)] })).toEqual({
         instantTileKeys: [],
-        steps: [{ completesUnitKey: null, fromTileKey: "warmup.reading-1", toTileKey: "warmup.vocabulary-1" }],
+        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", toTileKey: "passive-voice.tenses-and-modals" }],
       })
     })
 
     it("3 つまでは 1 マスずつ順に跳び、最後は現在地へ", () => {
-      expect(planJumpSequence({ currentTileKey: "warmup.vocabulary-2", pendingTileKeys: TILE_KEYS.slice(0, 3), units: [buildUnit(3)] }).steps).toEqual([
-        { completesUnitKey: null, fromTileKey: "warmup.reading-1", toTileKey: "warmup.vocabulary-1" },
-        { completesUnitKey: null, fromTileKey: "warmup.vocabulary-1", toTileKey: "warmup.reading-2" },
-        { completesUnitKey: null, fromTileKey: "warmup.reading-2", toTileKey: "warmup.vocabulary-2" },
+      expect(planJumpSequence({ currentTileKey: "passive-voice.practice", pendingTileKeys: TILE_KEYS.slice(0, 3), units: [buildUnit(3)] }).steps).toEqual([
+        { completesUnitKey: null, fromTileKey: "passive-voice.basics", toTileKey: "passive-voice.tenses-and-modals" },
+        { completesUnitKey: null, fromTileKey: "passive-voice.tenses-and-modals", toTileKey: "passive-voice.by-and-phrases" },
+        { completesUnitKey: null, fromTileKey: "passive-voice.by-and-phrases", toTileKey: "passive-voice.practice" },
       ])
     })
 
     it("3 つを超えたら、最後の前までをまとめて色を変え、最後の 1 マスだけ跳ぶ", () => {
-      expect(planJumpSequence({ currentTileKey: "warmup.reading-3", pendingTileKeys: TILE_KEYS.slice(0, 4), units: [buildUnit(4)] })).toEqual({
+      expect(planJumpSequence({ currentTileKey: "passive-voice.test", pendingTileKeys: TILE_KEYS.slice(0, 4), units: [buildUnit(4)] })).toEqual({
         instantTileKeys: TILE_KEYS.slice(0, 3),
-        steps: [{ completesUnitKey: null, fromTileKey: "warmup.vocabulary-2", toTileKey: "warmup.reading-3" }],
+        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.practice", toTileKey: "passive-voice.test" }],
       })
     })
 
     it("ユニットの最後のマスはユニットの完了の印を付け、パスの最後なら行き先が無い", () => {
-      expect(planJumpSequence({ currentTileKey: null, pendingTileKeys: ["warmup.reading-3"], units: [buildUnit(5)] }).steps).toEqual([
-        { completesUnitKey: "warmup", fromTileKey: "warmup.reading-3", toTileKey: null },
+      expect(planJumpSequence({ currentTileKey: null, pendingTileKeys: ["passive-voice.test"], units: [buildUnit(5)] }).steps).toEqual([
+        { completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", toTileKey: null },
       ])
     })
   })
 
   describe("異常系", () => {
     it("演出待ちが無ければ何もしない", () => {
-      expect(planJumpSequence({ currentTileKey: "warmup.reading-1", pendingTileKeys: [], units: [buildUnit(0)] })).toEqual({ instantTileKeys: [], steps: [] })
+      expect(planJumpSequence({ currentTileKey: "passive-voice.basics", pendingTileKeys: [], units: [buildUnit(0)] })).toEqual({ instantTileKeys: [], steps: [] })
     })
 
     it("定義に無いキー（消したマス）は演出しない", () => {
-      expect(planJumpSequence({ currentTileKey: "warmup.vocabulary-1", pendingTileKeys: ["removed.tile", "warmup.reading-1"], units: [buildUnit(1)] }).steps).toHaveLength(1)
+      expect(planJumpSequence({ currentTileKey: "passive-voice.tenses-and-modals", pendingTileKeys: ["removed.tile", "passive-voice.basics"], units: [buildUnit(1)] }).steps).toHaveLength(1)
     })
   })
 })
@@ -1602,16 +1610,16 @@ describe("rewindPendingTiles / buildSettledDisplay", () => {
   describe("正常系", () => {
     it("演出待ちのマスを完了から外し、最初に跳ぶマスを現在地にする", () => {
       const units = [buildUnit(2)]
-      const plan = planJumpSequence({ currentTileKey: "warmup.reading-2", pendingTileKeys: ["warmup.vocabulary-1"], units })
-      const display = rewindPendingTiles({ currentTileKey: "warmup.reading-2", plan, units })
-      expect([...display.completedTileKeys]).toEqual(["warmup.reading-1"])
-      expect(display.currentTileKey).toBe("warmup.vocabulary-1")
+      const plan = planJumpSequence({ currentTileKey: "passive-voice.by-and-phrases", pendingTileKeys: ["passive-voice.tenses-and-modals"], units })
+      const display = rewindPendingTiles({ currentTileKey: "passive-voice.by-and-phrases", plan, units })
+      expect([...display.completedTileKeys]).toEqual(["passive-voice.basics"])
+      expect(display.currentTileKey).toBe("passive-voice.tenses-and-modals")
     })
 
     it("演出が無ければ api の状態のまま", () => {
       const units = [buildUnit(2)]
-      const display = rewindPendingTiles({ currentTileKey: "warmup.reading-2", plan: { instantTileKeys: [], steps: [] }, units })
-      expect(display).toEqual(buildSettledDisplay({ currentTileKey: "warmup.reading-2", units }))
+      const display = rewindPendingTiles({ currentTileKey: "passive-voice.by-and-phrases", plan: { instantTileKeys: [], steps: [] }, units })
+      expect(display).toEqual(buildSettledDisplay({ currentTileKey: "passive-voice.by-and-phrases", units }))
     })
   })
 })
@@ -1620,8 +1628,8 @@ describe("applyInstantTiles / applyJumpStep / resolveDisplayedTileState / countD
   describe("正常系", () => {
     it("1 マス進めると、跳んだマスが完了になり、行き先が現在地になる", () => {
       const unit = buildUnit(1)
-      const before = { completedTileKeys: new Set<string>(), currentTileKey: "warmup.reading-1" }
-      const after = applyJumpStep(before, { completesUnitKey: null, fromTileKey: "warmup.reading-1", toTileKey: "warmup.vocabulary-1" })
+      const before = { completedTileKeys: new Set<string>(), currentTileKey: "passive-voice.basics" }
+      const after = applyJumpStep(before, { completesUnitKey: null, fromTileKey: "passive-voice.basics", toTileKey: "passive-voice.tenses-and-modals" })
       expect(resolveDisplayedTileState(unit.tiles[0], before)).toBe("current")
       expect(resolveDisplayedTileState(unit.tiles[1], before)).toBe("upcoming")
       expect(resolveDisplayedTileState(unit.tiles[0], after)).toBe("completed")
@@ -1630,15 +1638,15 @@ describe("applyInstantTiles / applyJumpStep / resolveDisplayedTileState / countD
     })
 
     it("まとめて色を変えたマスを完了に足す", () => {
-      const display = applyInstantTiles({ completedTileKeys: new Set(["warmup.reading-1"]), currentTileKey: "warmup.vocabulary-2" }, ["warmup.vocabulary-1", "warmup.reading-2"])
-      expect([...display.completedTileKeys]).toEqual(["warmup.reading-1", "warmup.vocabulary-1", "warmup.reading-2"])
+      const display = applyInstantTiles({ completedTileKeys: new Set(["passive-voice.basics"]), currentTileKey: "passive-voice.practice" }, ["passive-voice.tenses-and-modals", "passive-voice.by-and-phrases"])
+      expect([...display.completedTileKeys]).toEqual(["passive-voice.basics", "passive-voice.tenses-and-modals", "passive-voice.by-and-phrases"])
     })
   })
 
   describe("異常系", () => {
     it("鍵・取り残しのマスは api の状態のまま", () => {
       const tile = { ...buildUnit(0).tiles[4], state: "locked" as const }
-      expect(resolveDisplayedTileState(tile, { completedTileKeys: new Set(), currentTileKey: "warmup.reading-1" })).toBe("locked")
+      expect(resolveDisplayedTileState(tile, { completedTileKeys: new Set(), currentTileKey: "passive-voice.basics" })).toBe("locked")
     })
   })
 })
@@ -1646,7 +1654,7 @@ describe("applyInstantTiles / applyJumpStep / resolveDisplayedTileState / countD
 describe("collectCompletingUnitKeys", () => {
   describe("正常系", () => {
     it("ユニットの最後のマスを跳ぶときだけユニットのキーを集める", () => {
-      expect([...collectCompletingUnitKeys({ instantTileKeys: [], steps: [{ completesUnitKey: "warmup", fromTileKey: "warmup.reading-3", toTileKey: null }] })]).toEqual(["warmup"])
+      expect([...collectCompletingUnitKeys({ instantTileKeys: [], steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", toTileKey: null }] })]).toEqual(["passive-voice"])
       expect(collectCompletingUnitKeys({ instantTileKeys: [], steps: [] }).size).toBe(0)
     })
   })
@@ -1672,14 +1680,14 @@ describe("buildCelebrationAnnouncement", () => {
   describe("正常系", () => {
     it("1 マスなら完了したマスと次のマスの名前を読み上げる", () => {
       const units = [buildUnit(1)]
-      const plan = planJumpSequence({ currentTileKey: "warmup.vocabulary-1", pendingTileKeys: ["warmup.reading-1"], units })
-      expect(buildCelebrationAnnouncement({ plan, units })).toBe("『読解を 1 問』を完了しました。次は『単語帳を 1 回』です。")
+      const plan = planJumpSequence({ currentTileKey: "passive-voice.tenses-and-modals", pendingTileKeys: ["passive-voice.basics"], units })
+      expect(buildCelebrationAnnouncement({ plan, units })).toBe("『受動態の基本』を完了しました。次は『時制と助動詞の受動態』です。")
     })
 
     it("まとめて進んだときは数を、ユニットの完了とパスの最後も読み上げる", () => {
       const units = [buildUnit(5)]
       const plan = planJumpSequence({ currentTileKey: null, pendingTileKeys: TILE_KEYS.slice(1), units })
-      expect(buildCelebrationAnnouncement({ plan, units })).toBe("4 つのマスを完了しました。ユニット 1『準備運動』を終えました。すべてのマスを終えました。")
+      expect(buildCelebrationAnnouncement({ plan, units })).toBe("4 つのマスを完了しました。ユニット 1『受動態』を終えました。すべてのマスを終えました。")
     })
   })
 
@@ -1706,7 +1714,7 @@ describe("chunkTileKeys", () => {
 })
 
 describe("resolveCageState", () => {
-  const lastTileKey = "warmup.reading-3"
+  const lastTileKey = "passive-voice.test"
 
   describe("正常系", () => {
     it("ユニットの完了の演出中は opening", () => {
@@ -1807,22 +1815,22 @@ SELECT u.id, t.tile_key, t.tile_kind, now() - ((10 - t.ord) || ' minutes')::inte
        CASE WHEN t.ord <= :celebrated_count THEN now() END, now(), now()
 FROM users u
 CROSS JOIN (VALUES
-  ('warmup.reading-1', 'reading', 1),
-  ('warmup.vocabulary-1', 'vocabulary', 2),
-  ('warmup.reading-2', 'reading', 3),
-  ('warmup.vocabulary-2', 'vocabulary', 4),
-  ('warmup.reading-3', 'reading', 5)
+  ('passive-voice.basics', 'grammar_section', 1),
+  ('passive-voice.tenses-and-modals', 'grammar_section', 2),
+  ('passive-voice.by-and-phrases', 'grammar_section', 3),
+  ('passive-voice.practice', 'grammar_section', 4),
+  ('passive-voice.test', 'grammar_test', 5)
 ) AS t(tile_key, tile_kind, ord)
 WHERE u.email = 'alice@dev.local' AND t.ord <= :completed_count;
 ```
 
-`psql` の変数で、`completed_count`（埋まったマスの数）と `celebrated_count`（そのうち演出を見せ終えた数）を変える。例：1 マスの演出は `-v completed_count=1 -v celebrated_count=0`、ユニットの完了は `-v completed_count=5 -v celebrated_count=4`、4 マス以上は `-v completed_count=5 -v celebrated_count=0`。
+`psql` の変数で、`completed_count`（埋まったマスの数）と `celebrated_count`（そのうち演出を見せ終えた数）を変える。ローカルの 1 つめのユニットが受動態でないとき（M3-C0 で下書きを取り込んだ後など）は、`GET /api/path` の 1 つめのユニットのキーと種類に読み替える。M3-2 の後は `grammar_activity_id` カラムがあるが、NULL でよい。例：1 マスの演出は `-v completed_count=1 -v celebrated_count=0`、ユニットの完了は `-v completed_count=5 -v celebrated_count=4`、4 マス以上は `-v completed_count=5 -v celebrated_count=0`。
 
 画面録画を `docs/screenshots/web-jump-motion/` に撮る（品質ゲートの D4・D44）。**本番ビルド（`pnpm --filter web build && pnpm --filter web start`）か dev サーバでアプリを起動し、実際のデータの画面で撮る**（試作の HTML や部品の一覧の画面では不可）。`?` のクエリは付けない。各番号を、通常と reduced motion（OS の「視差効果を減らす」）の両方、375px と 1280px の幅で撮る（1 つの番号につき 4 本）。形式は mp4 / webm / GIF。
 
 | 番号 | 中身 | 作り方 |
 | --- | --- | --- |
-| 01 | 1 マス | 実際に `/passages/random` から 1 問提出し、結果画面からホームへ戻る（M2-7 の前は `/` を開き直す） |
+| 01 | 1 マス | M3-5 と M3-7b の後なら、実際に現在地の節（`/grammar/passive-voice/basics`）を完了し、完了の区画の「ボードに戻る」でホームへ戻る。それより前なら SQL の `completed_count=1`・`celebrated_count=0` で `/` を開く（D71 (2)） |
 | 02 | ユニットの完了（パスの最後のマスで、その場で跳んで蛍籠が開く） | SQL の `completed_count=5`・`celebrated_count=4` で `/`。ルミが籠の内側の手前で跳び、籠を見上げてから喜ぶ。ルミと籠が重ならず、375px でもボードの枠に収まる |
 | 03 | 3 マス | SQL の `completed_count=3`・`celebrated_count=0` |
 | 04 | 4 マス以上 | SQL の `completed_count=5`・`celebrated_count=0` |
@@ -1836,7 +1844,7 @@ WHERE u.email = 'alice@dev.local' AND t.ord <= :completed_count;
 
 | シナリオ | ユーザーとデータ | 手順 | 期待する結果 |
 | --- | --- | --- | --- |
-| 正常（1 マス） | alice、埋まったマスなし | 1 問提出してホームへ戻る | 1 秒ほどでルミが単語のマスへ跳び（羽ばたき・伸び縮みのあるコマ送り）、読解のマスが踏み切りで黄緑になる。点灯と着地の音。吹き出しが単語のマスに出る。録画 01 |
+| 正常（1 マス） | alice、埋まったマスなし | 現在地の節を完了してホームへ戻る（M3-5・M3-7b の前は SQL の `completed_count=1`・`celebrated_count=0`） | 1 秒ほどでルミが 2 つめの節のマスへ跳び（羽ばたき・伸び縮みのあるコマ送り）、1 つめのマスが踏み切りで黄緑になる。点灯と着地の音。吹き出しが単語のマスに出る。録画 01 |
 | 一度だけ | 01 の後 | ホームを再読み込みする。別のブラウザ（シークレットウィンドウで `/api/dev/login?as=alice`）で開く | どちらも演出が出ない。`SELECT celebrated_at FROM learning_path_completions` が入っている |
 | 境界（3 マス） | alice、SQL `completed_count=3`・`celebrated_count=0` | `/` | 3 回続けて跳ぶ |
 | 境界（4 マス以上） | alice、SQL `completed_count=5`・`celebrated_count=0` | `/` | 最初の 4 マスがまとめて黄緑になり、最後のマスでその場で跳び、ユニットの完了の祝い |
@@ -1844,11 +1852,11 @@ WHERE u.email = 'alice@dev.local' AND t.ord <= :completed_count;
 | 飛ばす | 01 と同じ | 演出の途中で画面を押す（または任意のキー） | すぐに最後の状態になり、記録される（再読み込みで出ない） |
 | 途中で離れる | 01 と同じ | 演出の途中でブラウザの再読み込みのボタンを押す | 再読み込みの後にもう一度演出する |
 | reduced motion | OS の設定をオン | 01 と 02 | スプライトシートを読まない（通信に出ない）。ルミが消えて次のマスに現れ、マスは 200ms で黄緑に。光の粒・揺れが無い。ユニットの完了は籠が開いた形に 200ms で替わり、ルミは `celebrate`。録画 01・02 の reduced motion |
-| 効果音オフ | 単語帳か解答画面で効果音をオフ | 01 と同じ | 音が鳴らない（C9） |
+| 効果音オフ | 節の確認問題か解答画面で効果音をオフ | 01 と同じ | 音が鳴らない（C9） |
 | シートが読めない | 開発ツールで `lumi-jump-sheet.webp` をブロック | 01 と同じ | 演出は 1.5 秒以内に始まり、静止画の差し替え（`idle` → `jump` → `idle`）とつぶれ・伸びで跳ぶ。コンソールに error が出ない。録画 05 |
 | 遅い回線 | 開発ツールの通信を「Slow 4G」 | 01 と同じ | ホームの最初の表示（ボードとルミの静止画）がシートを待たずに出る。シートが間に合えばコマ送り、間に合わなければ静止画で跳ぶ |
 | 籠のシートが読めない | 開発ツールで `firefly-cage-open-sheet.webp` をブロック | ユニットの完了 | 籠が開いた形の静止画に替わり、光の粒は出る。コンソールに error が出ない |
-| 読み上げ | VoiceOver | 01 と同じ | 演出の後に「『読解を 1 問』を完了しました。次は『単語帳を 1 回』です。」。演出中にフォーカスが動かない |
+| 読み上げ | VoiceOver | 01 と同じ | 演出の後に「『受動態の基本』を完了しました。次は『時制と助動詞の受動態』です。」。演出中にフォーカスが動かない |
 | エラー（記録の失敗） | api を止めてから演出を最後まで見る | 演出の後に api を起こしてホームを開き直す | 画面は崩れず、開き直すともう一度演出する（記録できていないため） |
 
 データの戻し方：`DELETE FROM learning_path_completions WHERE user_id = (SELECT id FROM users WHERE email = 'alice@dev.local');`。
@@ -1883,7 +1891,7 @@ WHERE u.email = 'alice@dev.local' AND t.ord <= :completed_count;
 
 ## 次の step での利用
 
-- **step7（M2-7 結果）**: 結果画面とふりかえりの「ボードに戻る」で `/` に戻ると、この演出が出る
+- **M3-5・M3-6（文法の節の完了・章末テストの結果）**: 「ボードに戻る」で `/` に戻ると、この演出が出る（読解の結果と単語帳のふりかえりからは戻らない。O16）
 - **step10（M2-10 節目）**: `LightBurst`（光の粒）を、連続日数の節目のお祝いで `proud` のルミの中心から出す
 - **M3-7（文法のユニット）**: 取り残しのマスが埋まったとき（現在地ではないマスの完了）も `planJumpSequence` は跳ぶ列に入れる。取り残しのマスから現在地へ跳ぶ見え方でよいかを M3-7 で確かめる
 - **M5-4（鍵のマス）**: 「飛ばして先へ」で鍵のマスを越えるときの跳び方（鍵のマスは黄緑にしない）を、この部品で作る
