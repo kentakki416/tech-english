@@ -44,6 +44,30 @@ export const calculateGrammarSectionXp = ({ firstCorrectCount }: { firstCorrectC
   return buildXpAward(breakdown)
 }
 
+/**
+ * 正解の内訳は、それより前の最高点を上回った問題の数だけ（下回る・同じなら出さない）
+ */
+export const calculateGrammarTestSubmissionXp = ({
+  correctCount,
+  isFirstSubmission,
+  previousBestCorrectCount,
+}: {
+  correctCount: number
+  isFirstSubmission: boolean
+  previousBestCorrectCount: number | null
+}): XpAward => {
+  const rule = XP_RULES.grammarTestCompleted
+  const gainedCorrectCount = Math.max(correctCount - (previousBestCorrectCount ?? 0), 0)
+  const breakdown: XpBreakdownItem[] = []
+  if (isFirstSubmission) {
+    breakdown.push({ amount: rule.base, count: 1, kind: "grammar_test_completed" })
+  }
+  if (gainedCorrectCount > 0) {
+    breakdown.push({ amount: gainedCorrectCount * rule.perCorrectAnswer, count: gainedCorrectCount, kind: "grammar_test_correct_answers" })
+  }
+  return buildXpAward(breakdown)
+}
+
 export const calculateVocabularyReviewXp = (): XpAward =>
   buildXpAward([{ amount: XP_RULES.vocabularyReview, count: 1, kind: "vocabulary_review" }])
 
@@ -65,3 +89,5 @@ export const calculateXpTotal = (counts: XpSourceCounts): number =>
   + counts.completedUnitCount * XP_RULES.unitCompleted
   + counts.grammarSections.completedCount * XP_RULES.grammarSectionCompleted.base
   + counts.grammarSections.firstCorrectCount * XP_RULES.grammarSectionCompleted.perCorrectAnswer
+  + counts.grammarTests.completedCount * XP_RULES.grammarTestCompleted.base
+  + counts.grammarTests.gainedCorrectCount * XP_RULES.grammarTestCompleted.perCorrectAnswer

@@ -22,13 +22,20 @@ import {
   sql,
   vocabularyReviews,
 } from "@repo/db"
-import { GRAMMAR_TEST_SECTION_NAME, type PathCompletion } from "@repo/domain"
+import {
+  countGrammarTestXpSources,
+  GRAMMAR_TEST_SECTION_NAME,
+  type GrammarTestSubmissionRecord,
+  type PathCompletion,
+  summarizeGrammarTestSubmissions,
+} from "@repo/domain"
 
 import type {
   AccuracyCount,
   DailyStudySummary,
   FindSubmittedAttemptsOptions,
   GrammarActivityFacts,
+  GrammarTestSubmissionFacts,
   LearningRecordRepository,
   QuestionTypeAccuracyCount,
   ReadingSubmissionFacts,
@@ -93,6 +100,14 @@ const requireSubmittedValue = <T>(value: T | null, column: string, attemptId: nu
 }
 
 /**
+ * kind = 'test' の行は CHECK（grammar_activities_shape_check）で correct_count が必ずあるが、型の上では NULL になりうるので確かめる
+ */
+const requireTestCorrectCount = (value: number | null, activityId: number): number => {
+  if (value === null) throw new Error(`Grammar test submission has null correct_count: id=${activityId}`)
+  return value
+}
+
+/**
  * submission_rank が 1 の提出が、その問題の「初めて」の提出
  */
 const buildRankedSubmissions = (reader: DrizzleClient["$primary"], userId: number) =>
@@ -127,7 +142,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     const ranked = buildRankedSubmissions(reader, userId)
     const isFirst = sql`${ranked.submissionRank} = 1`
     const isRepeat = sql`${ranked.submissionRank} > 1`
-    const [[submissions], [reviews], [grammarSections]] = await Promise.all([
+    const [[submissions], [reviews], [grammarSections], grammarTestRecords] = await Promise.all([
       reader
         .with(ranked)
         .select({
@@ -155,9 +170,11 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
         })
         .from(grammarSectionProgress)
         .where(buildCompletedGrammarSectionCondition(userId, range)),
+      this._findGrammarTestRecords(reader, userId),
     ])
     return {
       grammarSections: { completedCount: grammarSections.completedCount, firstCorrectCount: grammarSections.firstCorrectCount },
+      grammarTests: countGrammarTestXpSources(summarizeGrammarTestSubmissions(grammarTestRecords), range),
       readingFirstSubmissions: { correctCount: submissions.firstCorrectCount, submissionCount: submissions.firstSubmissionCount },
       readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
       vocabularyReviewCount: reviews.reviewCount,
@@ -195,6 +212,37 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       )
       .where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.clientActivityId, clientActivityId)))
     return row ?? null
+  }
+
+  public async findGrammarTestSubmissionFacts(
+    userId: number,
+    clientActivityId: string,
+    options?: ReadOptions,
+  ): Promise<GrammarTestSubmissionFacts | null> {
+    const reader = this._resolveReader(options)
+    const [target] = await reader
+      .select({ id: grammarActivities.id, sectionKey: grammarActivities.sectionKey })
+      .from(grammarActivities)
+      .where(
+        and(
+          eq(grammarActivities.userId, userId),
+          eq(grammarActivities.clientActivityId, clientActivityId),
+          eq(grammarActivities.kind, "test"),
+        ),
+      )
+    if (!target) return null
+    const records = await this._findGrammarTestRecords(reader, userId, target.sectionKey)
+    const summary = summarizeGrammarTestSubmissions(records).find((candidate) => candidate.id === target.id)
+    const record = records.find((candidate) => candidate.id === target.id)
+    if (!summary || !record) return null
+    return {
+      activityId: summary.id,
+      correctCount: summary.correctCount,
+      isFirstSubmission: summary.isFirstSubmission,
+      previousBestCorrectCount: summary.previousBestCorrectCount,
+      studyDate: summary.studyDate,
+      createdAt: record.createdAt,
+    }
   }
 
   public async findPathCompletions(userId: number): Promise<PathCompletion[]> {
@@ -476,6 +524,34 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       this._db.select({ studySeconds: sumGrammarSeconds }).from(grammarActivities).where(eq(grammarActivities.userId, userId)),
     ])
     return { ...row, studySeconds: row.studySeconds + review.studySeconds + grammar.studySeconds }
+  }
+
+  /**
+   * 1 ユーザーの採点は章 × 数回で数十行なので、最高点の伸びは SQL の窓関数で書かずに domain で数える
+   */
+  private async _findGrammarTestRecords(
+    reader: DrizzleClient["$primary"],
+    userId: number,
+    sectionKey?: string,
+  ): Promise<GrammarTestSubmissionRecord[]> {
+    const rows = await reader
+      .select({
+        id: grammarActivities.id,
+        correctCount: grammarActivities.correctCount,
+        sectionKey: grammarActivities.sectionKey,
+        studyDate: grammarActivities.studyDate,
+        createdAt: grammarActivities.createdAt,
+      })
+      .from(grammarActivities)
+      .where(
+        and(
+          eq(grammarActivities.userId, userId),
+          eq(grammarActivities.kind, "test"),
+          sectionKey === undefined ? undefined : eq(grammarActivities.sectionKey, sectionKey),
+        ),
+      )
+      .orderBy(asc(grammarActivities.id))
+    return rows.map((row) => ({ ...row, correctCount: requireTestCorrectCount(row.correctCount, row.id) }))
   }
 
   private _resolveReader(options?: ReadOptions): DrizzleClient["$primary"] {
