@@ -1,6 +1,6 @@
 # step9: 読み込み中の表示（M1-9）
 
-API を待つ間に反応が無い状態をなくす。ホーム・読解の一覧・開始確認・結果・単語帳のトップ・進捗の 6 画面に `loading.tsx`（画面と同じ形の骨組み）を置き、読み込み後にレイアウトがずれない（CLS 0.1 以下）ようにする。骨組みが別のページに漏れないように、`/passages/random` と `/progress/history` にも骨組みを置く（[README の「loading.tsx の置き方」](../README.md#loadingtsx-の置き方)）。
+API を待つ間に反応が無い状態をなくす。ホーム・読解の一覧・開始確認・結果・単語帳のトップ・進捗の 6 画面に `loading.tsx`（画面と同じ形の骨組み）を置き、読み込み後にレイアウトがずれない（CLS 0.1 以下）ようにする。骨組みが別のページに漏れないように、読解の一覧と進捗のページはルートグループ `(list)`・`(overview)` に入れ、「続きから」の行き先の `/passages/random` と `/progress/history` にもそれぞれの骨組みを置く（[README の「loading.tsx の置き方」](../README.md#loadingtsx-の置き方)）。
 
 ナビは step5 のグループのレイアウトにあり、ページを移っても描き直されないので、骨組みは本文の場所だけに出る。2 秒遅らせて確かめるために、開発のときだけ効く API の遅延（`DEV_API_DELAY_MS`）を足す。
 
@@ -29,13 +29,13 @@ API を待つ間に反応が無い状態をなくす。ホーム・読解の一�
 | Route | 置く場所 | 骨組みの形 |
 | --- | --- | --- |
 | `/` | `app/(with-nav)/(home)/loading.tsx` | 今日のパネル（見出し・主要ボタン・下の文 1 行・行 3 つ〈連続学習日数・週の目標・今日の単語の復習〉）とボードの場所 |
-| `/passages` | `app/(with-nav)/passages/loading.tsx` | 見出しとボタン・絞り込みの列・件数・行 6 つ |
+| `/passages` | `app/(with-nav)/passages/(list)/loading.tsx` | 見出しとボタン・絞り込みの列（難易度と並べ替え・タグ）・件数・行 6 つ |
 | `/passages/[id]` | `app/(with-nav)/passages/[id]/loading.tsx` | 戻るリンク・題のカード・4 つの数・説明・開始のボタン（640px 未満は張り付いた区画 `BottomActionBar` の中） |
 | `/passages/random` | `app/(with-nav)/passages/random/loading.tsx` | 開始確認と同じ（再び export する） |
-| `/attempts/[id]/result` | `app/attempts/[id]/result/loading.tsx` | 上部バー・本文の列・結果のパネル |
-| `/vocabulary` | `app/(with-nav)/vocabulary/loading.tsx` | 見出し・今日の分のパネル |
-| `/progress` | `app/(with-nav)/progress/loading.tsx` | 名前の行・カレンダー・右のパネル |
-| `/progress/history` | `app/(with-nav)/progress/history/loading.tsx` | 見出し・行 6 つ |
+| `/attempts/[id]/result` | `app/attempts/[id]/result/loading.tsx` | 上部バー（1024px 以上はボタン 3 つ）・本文の列・結果のパネル（スコアの四角・数・時間・設問の行）・640px 未満の下のボタンの区画 |
+| `/vocabulary` | `app/(with-nav)/vocabulary/loading.tsx` | 見出し・今日の分のパネル（数 2 つ・ボタン・カード）・下の数と説明 |
+| `/progress` | `app/(with-nav)/progress/(overview)/loading.tsx` | 名前の行とボタン 2 つ・カレンダー・下の 2 枠・右のパネル |
+| `/progress/history` | `app/(with-nav)/progress/history/loading.tsx` | 見出し・日付の見出しと行 3 つの塊 2 つ |
 
 ### 呼び出す API
 
@@ -47,6 +47,8 @@ API を待つ間に反応が無い状態をなくす。ホーム・読解の一�
 | --- | --- |
 | `apps/web/src/components/ui/Skeleton.tsx`（新規） | `Skeleton`（灰色の箱。角丸は `radius` で選ぶ）・`LoadingStatus`（読み上げ） |
 | 上の 8 つの `loading.tsx`（新規） | 各画面の骨組み |
+| `app/(with-nav)/passages/page.tsx` → `app/(with-nav)/passages/(list)/page.tsx` | `git mv` だけ（中身と URL は変えない） |
+| `app/(with-nav)/progress/page.tsx` → `app/(with-nav)/progress/(overview)/page.tsx` | `git mv` だけ（中身と URL は変えない） |
 | `apps/web/src/libs/dev-api-delay.ts`（新規） | `resolveDevApiDelayMs`・`waitForDevApiDelay` |
 | `apps/web/src/libs/api-client.ts` | API を呼ぶ前に開発の遅延を待つ |
 | `apps/web/src/env.ts` | `DEV_API_DELAY_MS`（既定 0） |
@@ -93,13 +95,14 @@ sequenceDiagram
 
 1. `Skeleton`（灰色の箱。reduced motion では明滅しない）と `LoadingStatus`（読み上げの「読み込んでいます」）を作る
 2. 各画面の `loading.tsx` を、その画面と同じ外枠（`main` の幅・余白・列）と、要素の高さで作る
-3. `/passages/random` は開始確認の骨組みを再び export する（「続きから」の行き先なので、一覧の骨組みを出さない）
+3. 読解の一覧と進捗の `page.tsx` を、それぞれグループ `(list)`・`(overview)` に移し、その中に骨組みを置く（子のページに一覧・進捗の骨組みを出さない）。`/passages/random` は開始確認の骨組みを再び export する（「続きから」の行き先なので、選んでいる間も開始確認の形を出す）
 4. `env.ts` に `DEV_API_DELAY_MS` を足し、`apiClient` が API を呼ぶ前に、`NODE_ENV` が `development` のときだけ待つ
 5. `DEV_API_DELAY_MS=2000` で dev を起動し、8 つの画面で骨組みが出ること、読み込み後のずれ（CLS）が 0.1 以下であることを測る
 
 ## 設計方針
 
-- **`loading.tsx` はページの場所ごとに置く**。`loading.tsx` はその場所の下のすべてのページの読み込みにも使われるので、ホームはグループ `(home)` の中に置き（step7）、一覧の骨組みが `/passages/random` に、進捗の骨組みが `/progress/history` に出ないように、その 2 つにも骨組みを置く。ロードマップの 6 画面に 2 つ足すのはこのため
+- **`loading.tsx` はページだけを入れたグループに置く**。`loading.tsx` はその場所の下のすべてのページの読み込みにも使われ、子のページが自分の `loading.tsx` を持っていても、親の骨組みが先に出ることがある（2026-12-04 の実装で、`passages/loading.tsx` に置くと、本番のビルドで `/passages/119` を直接開いたときに一覧の骨組みが 350〜570ms 出てから開始確認の骨組みに替わった）。そのため、ホームをグループ `(home)` に置いた（step7）のと同じく、読解の一覧を `passages/(list)/`、進捗を `progress/(overview)/` に入れ、骨組みをその中に置く。グループは URL に出ないので、URL・リンク・`revalidatePath` は変えない
+- **`/passages/random` と `/progress/history` にもそれぞれの骨組みを置く**。`/passages/random` は問題を選んでから開始確認へ移るので、選んでいる間も開始確認と同じ形を出す（再び export する）。`/progress/history` は進捗から移る先で、待つ間に履歴の形を出す。ロードマップの 6 画面に 2 つ足すのはこのため
 - **骨組みは画面と同じ外枠で作る**。`main` のクラス（幅・余白・grid の列）を画面からそのまま写し、カードは `Panel` を使う。要素の高さ（主要ボタン 54px と厚み 5px、今日のパネルの行 56px〈`min-h-14`〉など）を画面にそろえ、読み込み後にずれない。内容で高さが変わる所（ホームの主要ボタンの下の文は挑戦中があると題と期限が入って 2 行以上になる、単語帳の取得に失敗すると「今日の単語の復習」の行が出ない、など）は、出ないことが多い方（挑戦中が無い・行が出る）に合わせる
 - **640px 未満の開始確認では、開始のボタンの骨組みも `BottomActionBar` で包む**。読み込み後の主要ボタンは下のタブの上に張り付く（M1-12・M1-12a）ので、骨組みのボタンがカードの下端（ファーストビューの外）にあると、読み込みの瞬間にボタンが画面の下から飛んでくる。`BottomActionBar` は Client Component だが、`loading.tsx` から使ってよい
 - **骨組みが画面と合っているかは、CLS だけでなく位置で確かめる**。Suspense が骨組みを中身に差し替えるときに入る要素は新しい要素なので、レイアウトシフトとして数えられない（形が合っていなくても CLS は 0 に近い）。CLS は読み込み後のずれ（フォント・画像・hydration）を見るのに使い、骨組みの形は、同じ幅で骨組みと読み込み後を並べた画像と、主要ボタン（ホーム・開始確認）と見出しの上端の位置の差で確かめる
@@ -116,17 +119,27 @@ sequenceDiagram
 #### `apps/web/src/components/ui/Skeleton.tsx`（新規）
 
 ```tsx
+import { defineClassNames } from "@/libs/class-names"
+
+/**
+ * 角丸は className ではなく radius で選ぶ。className に rounded-* を足すと、部品の既定の角丸と同じ性質を 2 つのクラスで決め、どちらが効くか読めないため
+ */
 type SkeletonRadius = "card" | "control" | "full" | "lg" | "md" | "xl"
 
-const RADIUS_CLASS: Record<SkeletonRadius, string> = {
+const RADIUS_CLASS: Record<SkeletonRadius, string> = defineClassNames({
   card: "rounded-card",
   control: "rounded-control",
   full: "rounded-full",
   lg: "rounded-lg",
   md: "rounded-md",
   xl: "rounded-xl",
-}
+})
 
+/**
+ * 読み込み中の灰色の箱。読み上げは LoadingStatus に任せるので、箱は読ませない。
+ * 読み込み後の要素がリンクやボタン（inline の要素）で上下に行の余白や厚みを持つときは、その分を箱の margin ではなく包みの padding で取る。
+ * 箱は block なので、margin が隣の要素の margin と重なり、読み込み後より詰まるため
+ */
 export function Skeleton({ className, radius = "md" }: { className: string, radius?: SkeletonRadius }) {
   return <span aria-hidden className={`block bg-raised motion-safe:animate-pulse ${RADIUS_CLASS[radius]} ${className}`} />
 }
@@ -190,7 +203,9 @@ export default function HomeLoading() {
       <LoadingStatus />
       <Panel as="div" className="self-start lg:col-start-2 lg:row-start-1">
         <Skeleton className="h-7 w-48" />
-        <Skeleton className="mt-4 mb-[5px] h-[54px] w-full" radius="control" />
+        <div className="mt-4 pb-[5px]">
+          <Skeleton className="h-[54px] w-full" radius="control" />
+        </div>
         <Skeleton className="mx-auto mt-2 h-4 w-40" />
         <div className="mt-4">
           {[0, 1, 2].map(row => (
@@ -211,7 +226,7 @@ export default function HomeLoading() {
 }
 ```
 
-#### `app/(with-nav)/passages/loading.tsx`
+#### `app/(with-nav)/passages/(list)/loading.tsx`
 
 ```tsx
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
@@ -222,20 +237,41 @@ export default function PassagesLoading() {
       <LoadingStatus />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Skeleton className="h-7 w-24" />
-          <Skeleton className="mt-2 h-4 w-72 max-w-full" />
+          <Skeleton className="h-7 w-16" />
+          {/**
+            * 説明の文は 640px 未満で 2 行に折れる
+            */}
+          <div className="mt-1 text-sm">
+            <div className="flex h-[1lh] items-center">
+              <Skeleton className="h-3.5 w-80 max-w-full" />
+            </div>
+            <div className="flex h-[1lh] items-center sm:hidden">
+              <Skeleton className="h-3.5 w-40" />
+            </div>
+          </div>
         </div>
         <Skeleton className="mb-1 h-11 w-44" radius="control" />
       </div>
-      <div className="mt-6 flex flex-wrap gap-2">
-        {[0, 1, 2, 3, 4].map(chip => <Skeleton key={chip} className="h-8 w-20" radius="full" />)}
+      <div className="mt-6 space-y-3 border-b border-line pb-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex gap-1.5">
+            {[0, 1, 2].map(chip => <Skeleton key={chip} className="h-[26px] w-16" radius="full" />)}
+          </div>
+          <Skeleton className="ml-auto h-5 w-28" />
+        </div>
+        <div className="flex gap-1.5 pb-1">
+          {[0, 1, 2].map(chip => <Skeleton key={chip} className="h-[26px] w-20" radius="full" />)}
+        </div>
       </div>
-      <Skeleton className="mt-4 h-4 w-12" />
-      <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
+      <Skeleton className="mt-4 h-4 w-10" />
+      <ul className="mt-2 divide-y divide-line">
         {[0, 1, 2, 3, 4, 5].map(row => (
-          <li key={row} className="px-4 py-4">
-            <Skeleton className="h-5 w-3/5" />
-            <Skeleton className="mt-2 h-4 w-2/5" />
+          <li key={row} className="grid gap-x-6 gap-y-2 py-4 md:grid-cols-[minmax(0,1fr)_auto]">
+            <div>
+              <Skeleton className="h-6 w-3/5" />
+              <Skeleton className="mt-1.5 h-4 w-2/5" />
+            </div>
+            <Skeleton className="h-5 w-64" />
           </li>
         ))}
       </ul>
@@ -250,29 +286,46 @@ export default function PassagesLoading() {
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 罫線は読み込み後の数の表と同じ所に引く（罫線の 1px も高さに入るため）
+ */
+function StatCellSkeleton({ className }: { className: string }) {
+  return (
+    <div className={`px-6 py-4 sm:px-5 ${className}`}>
+      <Skeleton className="h-4 w-12" />
+      <Skeleton className="mt-1 h-7 w-16" />
+    </div>
+  )
+}
+
 export default function PassageStartLoading() {
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
       <LoadingStatus />
-      <Skeleton className="h-5 w-28" />
+      <div className="py-0.5">
+        <Skeleton className="h-5 w-24" />
+      </div>
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="mt-3 h-9 w-4/5" />
+          <div className="py-1">
+            <Skeleton className="h-4 w-36" />
+          </div>
+          <Skeleton className="mt-3 h-[70px] w-4/5 sm:h-[35px]" />
         </div>
         <div className="grid grid-cols-2 border-y border-line sm:grid-cols-4">
-          {[0, 1, 2, 3].map(cell => (
-            <div key={cell} className="px-6 py-4 sm:px-5">
-              <Skeleton className="h-3 w-12" />
-              <Skeleton className="mt-2 h-6 w-16" />
-            </div>
+          <StatCellSkeleton className="border-r border-line" />
+          <StatCellSkeleton className="sm:border-r sm:border-line" />
+          <StatCellSkeleton className="border-t border-r border-line sm:border-t-0" />
+          <StatCellSkeleton className="border-t border-line sm:border-t-0" />
+        </div>
+        <ul className="space-y-1.5 px-6 py-6 text-sm leading-relaxed sm:px-8">
+          {[0, 1, 2].map(line => (
+            <li key={line} className="flex h-[2lh] flex-col justify-around sm:h-[1lh]">
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-3/5 sm:hidden" />
+            </li>
           ))}
-        </div>
-        <div className="px-6 py-6 sm:px-8">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="mt-2 h-4 w-5/6" />
-          <Skeleton className="mt-2 h-4 w-4/6" />
-        </div>
+        </ul>
         {/**
           * 640px 未満で、読み込みの瞬間に主要ボタンが画面の下から飛んでこないよう、読み込み後と同じ張り付く区画に置く
           */}
@@ -301,19 +354,58 @@ export default function ResultLoading() {
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <LoadingStatus />
       <div className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-3 sm:px-4">
-        <Skeleton className="h-5 w-24" />
+        <Skeleton className="ml-2 h-5 w-20" />
+        <div className="ml-auto hidden items-start gap-2 lg:flex">
+          <Skeleton className="h-[34px] w-20" radius="control" />
+          <Skeleton className="mb-[3px] h-[34px] w-28" radius="control" />
+          <Skeleton className="mb-[3px] h-[34px] w-32" radius="control" />
+        </div>
       </div>
       <div className="flex flex-1 flex-col-reverse lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_480px]">
-        <div className="px-4 py-8">
-          <div className="mx-auto max-w-3xl space-y-3">
+        <div className="border-t border-line pt-8 pr-5 pb-5 pl-1 sm:px-6 lg:border-t-0 lg:px-10">
+          <div className="mx-auto max-w-3xl space-y-3 pl-11 sm:pl-14">
+            <Skeleton className="mb-6 h-4 w-80 max-w-full" />
             {[0, 1, 2, 3, 4, 5, 6, 7].map(line => <Skeleton key={line} className="h-5 w-full" />)}
           </div>
         </div>
-        <div className="border-b border-line p-6 lg:border-b-0 lg:border-l">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="mt-4 h-9 w-56" />
-          <Skeleton className="mt-6 h-24 w-full" />
+        <div className="bg-surface lg:border-l lg:border-line">
+          <div className="border-b border-line px-5 pt-7 pb-6 sm:px-6">
+            <div className="flex gap-2">
+              {[0, 1, 2, 3].map(square => <Skeleton key={square} className="size-9" />)}
+            </div>
+            <Skeleton className="mt-4 h-[34px] w-36" />
+            <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
+              <div className="col-span-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="mt-1 h-7 w-40" />
+                <Skeleton className="mt-2 h-1.5 w-full" radius="full" />
+              </div>
+              {[2, 4].map(lineCount => (
+                <div key={lineCount}>
+                  <Skeleton className="h-4 w-16" />
+                  <div className="mt-1">
+                    {Array.from({ length: lineCount }, (_, line) => (
+                      <div key={line} className="flex h-[1lh] items-center">
+                        <Skeleton className="h-3.5 w-24" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="divide-y divide-line border-b border-line">
+            {[0, 1, 2, 3].map(question => (
+              <div key={question} className="px-5 py-4 sm:px-6">
+                <Skeleton className="h-5 w-40" />
+              </div>
+            ))}
+          </div>
         </div>
+      </div>
+      <div className="sticky bottom-0 z-10 flex gap-2 border-t border-line bg-surface/95 p-3 lg:hidden">
+        <Skeleton className="mb-1 h-11 flex-1" radius="control" />
+        <Skeleton className="mb-1 h-11 flex-1" radius="control" />
       </div>
     </div>
   )
@@ -325,26 +417,54 @@ export default function ResultLoading() {
 ```tsx
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+function CountStatSkeleton() {
+  return (
+    <div>
+      <Skeleton className="h-4 w-14" />
+      <Skeleton className="mt-1 h-8 w-12" />
+    </div>
+  )
+}
+
 export default function VocabularyLoading() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
-      <Skeleton className="h-7 w-24" />
-      <Skeleton className="mt-2 h-4 w-72 max-w-full" />
+      <Skeleton className="h-7 w-20" />
+      <Skeleton className="mt-1 h-5 w-80 max-w-full" />
       <div className="mt-8 grid items-center gap-8 rounded-xl border border-line bg-surface px-6 py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,320px)] sm:px-8">
         <div>
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="mt-3 h-8 w-40" />
-          <Skeleton className="mt-6 mb-1 h-11 w-36" radius="control" />
+          <Skeleton className="h-5 w-16" />
+          <div className="mt-3 flex gap-8">
+            <CountStatSkeleton />
+            <CountStatSkeleton />
+          </div>
+          <div className="mt-6 pb-1">
+            <Skeleton className="h-11 w-44" radius="control" />
+          </div>
+          <Skeleton className="mt-3 h-8 w-full sm:h-4" />
         </div>
-        <Skeleton className="h-48 w-full" radius="card" />
+        <div className="mx-auto w-full max-w-[260px] pt-2 pb-7 sm:max-w-[320px]">
+          <Skeleton className="h-[164px] w-full sm:h-[200px]" radius="card" />
+        </div>
+      </div>
+      <div className="mt-8 grid gap-6 border-t border-line pt-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-12">
+        <div className="flex gap-8">
+          <CountStatSkeleton />
+          <CountStatSkeleton />
+        </div>
+        <div>
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="mt-2 h-5 w-full" />
+          <Skeleton className="mt-1 h-4 w-72 max-w-full" />
+        </div>
       </div>
     </main>
   )
 }
 ```
 
-#### `app/(with-nav)/progress/loading.tsx`
+#### `app/(with-nav)/progress/(overview)/loading.tsx`
 
 ```tsx
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
@@ -353,13 +473,42 @@ export default function ProgressLoading() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-11" radius="full" />
-        <Skeleton className="h-6 w-32" />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-11" radius="full" />
+          <Skeleton className="h-7 w-28" />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="mb-1 h-11 w-28" radius="control" />
+          <Skeleton className="mb-1 h-11 w-44" radius="control" />
+        </div>
       </div>
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Skeleton className="h-52 w-full" radius="xl" />
-        <Skeleton className="order-first h-80 w-full lg:order-none" radius="xl" />
+        <div className="min-w-0 space-y-10">
+          <Skeleton className="h-80 w-full lg:h-[301px]" radius="xl" />
+          <div className="grid gap-8 border-t border-line pt-8 sm:grid-cols-2">
+            <Skeleton className="h-44 w-full" radius="xl" />
+            <Skeleton className="h-44 w-full" radius="xl" />
+          </div>
+        </div>
+        <div className="order-first divide-y divide-line self-start rounded-xl border border-line bg-surface lg:order-none">
+          <div className="h-[157px] p-5">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="mt-2 h-9 w-20" />
+            <Skeleton className="mt-3 h-6 w-full" />
+          </div>
+          <div className="h-[122px] p-5">
+            <Skeleton className="h-5 w-16" />
+            <Skeleton className="mt-3 h-4 w-full" />
+            <Skeleton className="mt-2 h-4 w-2/3" />
+          </div>
+          <div className="h-[131px] p-5">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="mt-3 h-4 w-full" />
+            <Skeleton className="mt-2 h-4 w-full" />
+            <Skeleton className="mt-2 h-4 w-2/3" />
+          </div>
+        </div>
       </div>
     </main>
   )
@@ -375,17 +524,28 @@ export default function HistoryLoading() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
-      <Skeleton className="h-7 w-28" />
-      <Skeleton className="mt-2 h-4 w-64 max-w-full" />
-      <div className="mt-8 space-y-3">
-        {[0, 1, 2, 3, 4, 5].map(row => <Skeleton key={row} className="h-16 w-full" radius="lg" />)}
+      <Skeleton className="h-7 w-24" />
+      <Skeleton className="mt-1 h-5 w-72 max-w-full" />
+      <div className="mt-8 space-y-8">
+        {[0, 1].map(group => (
+          <div key={group}>
+            <Skeleton className="h-5 w-32" />
+            <ul className="mt-2 divide-y divide-line border-y border-line">
+              {[0, 1, 2].map(row => (
+                <li key={row} className="flex h-[72px] items-center px-1 sm:h-[52px]">
+                  <Skeleton className="h-5 w-full" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </main>
   )
 }
 ```
 
-骨組みの高さは、実装のときに各画面を 375px と 1280px で並べて見て合わせる（上の値は今の画面のクラスから読んだ初期値）。
+骨組みの高さは、各画面を 375px と 1280px で並べて見て合わせた値（主要ボタンと最初の見出しの上端の差は 0〜2px）。画面を変えるときは同じ測り方で合わせ直す。
 
 ## 動作確認
 
@@ -468,6 +628,7 @@ await new Promise(resolve => {
 | 正常 | alice、`DEV_API_DELAY_MS=2000` | ナビから 6 画面を順に開く。開始確認は一覧の行から、結果は学習履歴から | すぐに骨組みと「読み込んでいます」が出て、2 秒後に中身に替わる。ナビは出たまま |
 | 正常（続きから） | alice、同上 | ホームの主要ボタン（`/passages/random`） | 開始確認の骨組みが出る（一覧の骨組みではない） |
 | 正常（履歴） | alice、同上 | 進捗の「すべて見る」 | 履歴の骨組みが出る（進捗の骨組みではない） |
+| 正常（子のページを直接開く・本番） | `pnpm --filter web build && pnpm --filter web start`、alice | アドレス欄に `/passages/119`・`/passages/random`・`/progress/history` を入れて開く | 一覧・進捗の骨組みが一瞬も出ない（開始確認・履歴の骨組みか、中身だけが出る） |
 | 正常（開始確認・375px） | alice、同上、375×667 | 一覧の行から開始確認を開く | 骨組みの開始のボタンが下のタブの上に張り付いて出て、読み込み後の「開始する」と同じ位置にある |
 | 正常（ホームを直接開く） | alice、同上 | アドレス欄に `/` を入れて開き直す（グループの外からの最初の表示） | ナビの枠と骨組みがすぐ出る（ナビの連続学習日数とアバターだけが後から入る） |
 | 空 | bob、同上 | ホーム・単語帳・進捗 | 骨組みの後、空の状態に替わり、ずれが 0.1 以下 |
@@ -483,7 +644,7 @@ await new Promise(resolve => {
 | API を 2 秒遅らせたとき（開発用に遅延を入れて確かめる）、6 画面で骨組みが出る | `DEV_API_DELAY_MS=2000` のスクリーンショット |
 | 読み込み後にレイアウトがずれない（CLS 0.1 以下） | 上の測り方で 6 画面（と `/progress/history`）の値を表にして PR に載せる |
 | 骨組みの形が読み込み後と合う | 主要ボタンと最初の見出しの上端の差の表（目安 8px 以内）と、骨組みと読み込み後を並べたスクリーンショット（375px・1280px） |
-| ★ 骨組みが別のページに漏れない | D3 の「続きから」「履歴」「設定に漏れない」 |
+| ★ 骨組みが別のページに漏れない | D3 の「続きから」「履歴」「子のページを直接開く・本番」「設定に漏れない」 |
 | ★ 本番では遅延が効かない | D3 の「境界（本番）」と `dev-api-delay.test.ts` |
 | ★ reduced motion で明滅しない（C8） | D3 の「reduced motion」 |
 | 動きの録画（D4） | 上の録画（通常と reduced motion、375px と 1280px） |
@@ -495,5 +656,5 @@ await new Promise(resolve => {
 - **M2-4（XP の表示）**: 結果の画面に XP の区画を足すので、`attempts/[id]/result/loading.tsx` に同じ高さの箱を足す。ナビの連続学習日数と XP をサイドバーの上に上げる（D37 (1)）ので、`NavStatusPlaceholder` の大きさも合わせる
 - **M2-5（ホームのボード）**: ボードができたら `(home)/loading.tsx` のボードの場所の骨組みを、マスの並びの形に変える。640px 未満で今日のパネルを畳む（D46 (4)）ので、今日のパネルの骨組みも畳んだ形にする
 - **M3-3・M3-4（文法）**: 章の一覧・節の画面に同じ作り（`Skeleton`・`LoadingStatus`・画面と同じ外枠）で骨組みを置く
-- **M6-3（予定と実績）**: 進捗の画面を作り直したら `progress/loading.tsx` を合わせる
+- **M6-3（予定と実績）**: 進捗の画面を作り直したら `progress/(overview)/loading.tsx` を合わせる。進捗の下にページを足すときは、`(overview)` の外（`progress/` の直下）に置く
 - **意図的に省いたもの**: 解答・単語帳の 1 回分・設定の骨組み（ロードマップの 6 画面の外。解答は今のまま本文を待つ）。エラーの表示は M1-9a

@@ -465,13 +465,13 @@ flowchart TB
 | 画面 | 置く場所 |
 | --- | --- |
 | ホーム | `app/(with-nav)/(home)/loading.tsx`（M1-7 がホームを `(home)` の中に置く） |
-| 読解の一覧 | `app/(with-nav)/passages/loading.tsx` |
+| 読解の一覧 | `app/(with-nav)/passages/(list)/loading.tsx`（一覧の `page.tsx` も `(list)` に入れる） |
 | 開始確認 | `app/(with-nav)/passages/[id]/loading.tsx` と `app/(with-nav)/passages/random/loading.tsx`（同じ骨組み） |
 | 結果 | `app/attempts/[id]/result/loading.tsx` |
 | 単語帳のトップ | `app/(with-nav)/vocabulary/loading.tsx` |
-| 進捗 | `app/(with-nav)/progress/loading.tsx` と `app/(with-nav)/progress/history/loading.tsx` |
+| 進捗 | `app/(with-nav)/progress/(overview)/loading.tsx`（進捗の `page.tsx` も `(overview)` に入れる）と `app/(with-nav)/progress/history/loading.tsx` |
 
-- `loading.tsx` は、その場所の下の全部のページの読み込みにも使われる。ホームを `app/(with-nav)/page.tsx` に置いて隣に `loading.tsx` を置くと、設定などの別のページにもホームの骨組みが出るので、ホームだけを入れるグループ `(home)` を作る。同じ理由で、一覧の骨組みが `/passages/random`（「続きから」の行き先）に、進捗の骨組みが `/progress/history` に出ないように、ロードマップの 6 画面に 2 つ足す
+- `loading.tsx` は、その場所の下の全部のページの読み込みにも使われ、子のページが自分の `loading.tsx` を持っていても親の骨組みが先に出ることがある（本番のビルドで `/passages/119` を直接開くと、`passages/loading.tsx` の一覧の骨組みが 350〜570ms 出た）。そのため、骨組みはそのページだけを入れたルートグループに置く。ホームは `(home)`、読解の一覧は `passages/(list)`、進捗は `progress/(overview)`。グループは URL に出ないので、URL・リンク・`revalidatePath` は変わらない。`/passages/random`（「続きから」の行き先。選んでいる間も開始確認の形を出す）と `/progress/history` にはそれぞれの骨組みを置くので、ロードマップの 6 画面に 2 つ足す
 - 骨組みの部品は `components/ui/Skeleton.tsx`。ページと同じ外枠（`main` の幅・余白・列）を使い、箱の高さをページの要素にそろえる
 - 2 秒遅らせて確かめるため、web の `env.ts` に `DEV_API_DELAY_MS`（既定 0）を足し、`apiClient` が API を呼ぶ前に待つ。`NODE_ENV` が `development` のときだけ効く。サーバー側の取得はブラウザの開発ツールの通信の制限では遅らせられないため
 
