@@ -52,7 +52,7 @@ main（2026-12-05）。
 | `apps/web/src/components/features/home/BoardPlaceholder.tsx` | `isFloating` を外す |
 | `apps/web/src/app/mock/ui/UiCatalog.tsx` | `isFloating` を外し、48・32px のルミに `isAnimated={false}` を付ける |
 | `apps/web/src/app/globals.css` | `--animate-bob` と `@keyframes bob` を消す（使う所が無くなる） |
-| `apps/web/test/components/ui/Lumi.test.tsx` | 動く版と静止画の出し分け、`<source>` の `media` と静止画、全部のポーズに 2 つのファイルがあること、を確かめる形に変える |
+| `apps/web/test/components/ui/Lumi.test.tsx` | 動く版と静止画の出し分け、`<source>` の `media` と静止画、全部のポーズで動く版と静止画の src を出すこと、を確かめる形に変える（その src が `public/` のファイルを指すかは step14 の `lumi-svg-files.test.ts` が見る） |
 | `docs/screenshots/web-lumi-motion-svg/` | before / after と画面録画 |
 
 ## 参考モック
