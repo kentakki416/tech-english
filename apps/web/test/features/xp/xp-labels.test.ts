@@ -1,0 +1,77 @@
+import { buildXpBreakdownLines, describeXpBreakdownSummary, formatXpAmount } from "@/features/xp/xp-labels"
+
+describe("formatXpAmount", () => {
+  describe("正常系", () => {
+    it("3 桁ごとにカンマを入れる", () => {
+      expect(formatXpAmount(0)).toBe("0")
+      expect(formatXpAmount(1240)).toBe("1,240")
+      expect(formatXpAmount(12340)).toBe("12,340")
+    })
+  })
+})
+
+describe("buildXpBreakdownLines", () => {
+  describe("正常系", () => {
+    it("読解の内訳に名前を付け、api の順に並べる", () => {
+      expect(buildXpBreakdownLines([
+        { amount: 10, count: 1, kind: "reading_first_submission" },
+        { amount: 15, count: 3, kind: "reading_correct_answers" },
+        { amount: 20, count: 1, kind: "unit_completed" },
+      ])).toEqual([
+        { amount: 10, kind: "reading_first_submission", label: "初めての問題" },
+        { amount: 15, kind: "reading_correct_answers", label: "正解 3 問" },
+        { amount: 20, kind: "unit_completed", label: "ユニットを完了" },
+      ])
+    })
+
+    it("解き直しと単語の名前", () => {
+      expect(buildXpBreakdownLines([
+        { amount: 5, count: 1, kind: "reading_repeat_submission" },
+        { amount: 10, count: 10, kind: "vocabulary_review" },
+      ]).map(line => line.label)).toEqual(["解いたことのある問題", "単語 10 枚"])
+    })
+  })
+
+  describe("異常系", () => {
+    it("0 XP の行（正解 0 問）は出さない", () => {
+      expect(buildXpBreakdownLines([
+        { amount: 10, count: 1, kind: "reading_first_submission" },
+        { amount: 0, count: 0, kind: "reading_correct_answers" },
+      ]).map(line => line.kind)).toEqual(["reading_first_submission"])
+    })
+
+    it("内訳が空なら行も空", () => {
+      expect(buildXpBreakdownLines([])).toEqual([])
+    })
+  })
+})
+
+describe("describeXpBreakdownSummary", () => {
+  const breakdown = [
+    { amount: 10, count: 1, kind: "reading_first_submission" as const },
+    { amount: 15, count: 3, kind: "reading_correct_answers" as const },
+  ]
+
+  describe("正常系", () => {
+    it("内訳を読点でつなぎ、累計を括弧で足す", () => {
+      expect(describeXpBreakdownSummary({ breakdown, total: 1240 })).toBe("初めての問題 +10、正解 3 問 +15（累計 1,240 XP）")
+    })
+  })
+
+  describe("異常系", () => {
+    it("統計を取れないときは累計を足さない", () => {
+      expect(describeXpBreakdownSummary({ breakdown, total: null })).toBe("初めての問題 +10、正解 3 問 +15")
+    })
+
+    it("得た XP が無いときはそう書き、累計は足す", () => {
+      expect(describeXpBreakdownSummary({ breakdown: [], total: 1240 })).toBe("この回で得た XP はありません（累計 1,240 XP）")
+    })
+
+    it("0 XP の項目（正解 0 問）はつながない", () => {
+      expect(describeXpBreakdownSummary({
+        breakdown: [{ amount: 10, count: 1, kind: "reading_first_submission" }, { amount: 0, count: 0, kind: "reading_correct_answers" }],
+        total: null,
+      })).toBe("初めての問題 +10")
+    })
+  })
+})

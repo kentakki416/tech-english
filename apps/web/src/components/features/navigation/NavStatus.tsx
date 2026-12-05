@@ -7,16 +7,22 @@ import { defineClassNames } from "@/libs/class-names"
 import { AvatarMenu } from "./AvatarMenu"
 import { hasStudiedToday } from "./streak-status"
 import { StreakIndicator } from "./StreakIndicator"
+import { XpIndicator } from "./XpIndicator"
 
-type NavStatusLayout = "side" | "top"
+/**
+ * side はサイドバーの下（1024px 以上はアバターだけ）、side-header はサイドバーのロゴの下（1024px 以上だけ）、top は 640px 未満の上のバー
+ */
+type NavStatusLayout = "side" | "side-header" | "top"
 
 /**
  * 取得の間の空の場所を、取得後の NavStatus と同じ大きさにしてナビの中の物を動かさない。NavStatus の中身を変えたら合わせて直す。
- * サイドバーは、1024px 未満は連続学習日数（24px）・間（12px）・アバター（44px）を縦に、1024px 以上は横に並べた高さ
+ * side は、1024px 未満は連続学習日数（24px）・XP（24px）・アバター（44px）を間 12px で縦に並べた高さ、1024px 以上はアバターの高さ。
+ * top の幅は 3 桁の XP のときの幅
  */
 const PLACEHOLDER_SIZE_CLASS: Record<NavStatusLayout, string> = defineClassNames({
-  side: "h-20 lg:h-11",
-  top: "h-11 w-28",
+  "side": "h-29 lg:h-11",
+  "side-header": "h-6",
+  "top": "h-11 w-44",
 })
 
 /**
@@ -33,11 +39,29 @@ export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
 
 export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   const [user, stats] = await Promise.all([getUser().catch(ignoreUnlessNavigation), getUserStats().catch(ignoreUnlessNavigation)])
-
-  return (
-    <div className={layout === "side" ? "flex flex-col items-center gap-3 lg:flex-row lg:justify-between lg:px-2" : "flex items-center gap-3"}>
-      {stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />}
-      <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement={layout === "side" ? "top" : "bottom"} />
-    </div>
+  const studyStats = stats && (
+    <>
+      <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />
+      <XpIndicator total={stats.xp.total} />
+    </>
   )
+
+  switch (layout) {
+  case "side":
+    return (
+      <div className="flex flex-col items-center gap-3 lg:items-end lg:px-2">
+        {studyStats && <div className="flex flex-col items-center gap-3 lg:hidden">{studyStats}</div>}
+        <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="top" />
+      </div>
+    )
+  case "side-header":
+    return <div className="flex h-6 items-center gap-4">{studyStats}</div>
+  case "top":
+    return (
+      <div className="flex items-center gap-3">
+        {studyStats}
+        <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="bottom" />
+      </div>
+    )
+  }
 }

@@ -1,14 +1,14 @@
 "use server"
 
-import { type ReviewVocabularyCardRequest, reviewVocabularyCardRequestSchema } from "@repo/api-schema"
+import { type LearningActivityRewards, type ReviewVocabularyCardRequest, reviewVocabularyCardRequestSchema } from "@repo/api-schema"
 
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 
 /**
- * 保存できたかだけを返す。saved のときは答えた後の段階と次に出す日
+ * 保存できたかだけを返す。saved のときは答えた後の段階と次に出す日、この答えの報酬
  */
 export type ReviewVocabularyCardActionResult =
-  | { dueDate: string | null, stage: number, status: "saved" }
+  | { dueDate: string | null, rewards: LearningActivityRewards, stage: number, status: "saved" }
   | { status: "failed" }
 
 /**
@@ -20,7 +20,7 @@ export const reviewVocabularyCardAction = async (input: ReviewVocabularyCardRequ
   if (!parsed.success) return { status: "failed" }
   try {
     const card = await vocabularyApi.review(parsed.data)
-    return { dueDate: card.due_date, stage: card.stage, status: "saved" }
+    return { dueDate: card.due_date, rewards: card.rewards, stage: card.stage, status: "saved" }
   } catch {
     return { status: "failed" }
   }
