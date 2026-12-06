@@ -39,6 +39,10 @@ export type GrammarTestSessionStart = {
   clientActivityId: string
   currentIndex: number
   /**
+   * 端末の保存に添える、受け始めたときの問題（`buildGrammarTestFingerprint`）。答えはこの問題に対するものなので、受けている間に新しい問題で描き直されても替えない（新しい印で保存すると、読み込み直したときに今の問題に合わない答えで「続きから」が出る）
+   */
+  exercisesFingerprint: string
+  /**
    * 前に採点を送って、成否が分からないまま閉じた
    */
   isSubmitPending: boolean
@@ -62,7 +66,6 @@ const NUMBER_TAB_CLASS = `relative grid size-11 shrink-0 place-items-center roun
 export function GrammarTestAnswering({
   chapterHref,
   choiceOrders,
-  fingerprint,
   start,
   storageKey,
   test,
@@ -72,10 +75,6 @@ export function GrammarTestAnswering({
 }: {
   chapterHref: string
   choiceOrders: ReadonlyMap<string, readonly number[]>
-  /**
-   * 端末の保存に添える今の問題（`buildGrammarTestFingerprint`）
-   */
-  fingerprint: string
   start: GrammarTestSessionStart
   storageKey: string
   /**
@@ -110,9 +109,9 @@ export function GrammarTestAnswering({
    */
   const shouldFocusHeadingRef = useRef(true)
   /**
-   * 採点が通った後は、残っていた保存の Effect が端末に書き戻さないようにする
+   * 採点が通った後と、問題が更新されて採点できなかった後は、残っていた保存の Effect が端末に書き戻さないようにする
    */
-  const isSubmittedRef = useRef(false)
+  const isSavingStoppedRef = useRef(false)
   const blockerId = useId()
   const isSending = submitStatus === "sending"
   /**
@@ -136,7 +135,7 @@ export function GrammarTestAnswering({
    * 何も答えていないときは保存を消す（「続きから」を 0 問で出さない）
    */
   useEffect(() => {
-    if (isSubmittedRef.current) return
+    if (isSavingStoppedRef.current) return
     if (Object.keys(answers).length === 0) {
       clearGrammarTestProgress(storageKey, start.clientActivityId)
       return
@@ -146,11 +145,11 @@ export function GrammarTestAnswering({
       answers,
       clientActivityId: start.clientActivityId,
       currentIndex,
-      exercisesFingerprint: fingerprint,
+      exercisesFingerprint: start.exercisesFingerprint,
       isSubmitPending: isAnswerLocked,
       savedAt: Date.now(),
     })
-  }, [activeSeconds, answers, currentIndex, fingerprint, isAnswerLocked, start.clientActivityId, storageKey])
+  }, [activeSeconds, answers, currentIndex, isAnswerLocked, start.clientActivityId, start.exercisesFingerprint, storageKey])
 
   /**
    * 送信中に「採点する」が押せなくなってフォーカスが外れるので、送れなかったら「もう一度送る」へ移す
@@ -197,7 +196,7 @@ export function GrammarTestAnswering({
       answers,
       clientActivityId: start.clientActivityId,
       currentIndex,
-      exercisesFingerprint: fingerprint,
+      exercisesFingerprint: start.exercisesFingerprint,
       isSubmitPending: true,
       savedAt: Date.now(),
     })
@@ -206,11 +205,15 @@ export function GrammarTestAnswering({
       answers: buildTestSubmitAnswers(exerciseKeys, answers),
       client_activity_id: start.clientActivityId,
     }).catch((): SubmitGrammarTestActionResult => ({ status: "failed" }))
+    if (result.status === "invalid") {
+      isSavingStoppedRef.current = true
+      clearGrammarTestProgress(storageKey, start.clientActivityId)
+    }
     if (result.status !== "submitted") {
       setSubmitStatus(result.status)
       return
     }
-    isSubmittedRef.current = true
+    isSavingStoppedRef.current = true
     clearGrammarTestProgress(storageKey, start.clientActivityId)
     onSubmitted({ activeSeconds: submittedSeconds, response: result.response })
   }

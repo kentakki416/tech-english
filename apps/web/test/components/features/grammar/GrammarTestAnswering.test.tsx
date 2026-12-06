@@ -51,12 +51,11 @@ const renderAnswering = (
   start: Partial<GrammarTestSessionStart> = {},
 ) => {
   const onSubmitted = vi.fn()
-  const sessionStart = { activeSeconds: 0, answers: {}, clientActivityId: CLIENT_ACTIVITY_ID, currentIndex: 0, isSubmitPending: false, ...start }
+  const sessionStart = { activeSeconds: 0, answers: {}, clientActivityId: CLIENT_ACTIVITY_ID, currentIndex: 0, exercisesFingerprint: "fingerprint", isSubmitPending: false, ...start }
   const buildAnswering = (test: GetGrammarTestResponse) => (
     <GrammarTestAnswering
       chapterHref="/grammar/passive-voice"
       choiceOrders={CHOICE_ORDERS}
-      fingerprint="fingerprint"
       start={sessionStart}
       storageKey={STORAGE_KEY}
       test={test}
@@ -241,7 +240,7 @@ describe("GrammarTestAnswering", () => {
       expect(screen.getByRole("button", { name: "読み込み直す" })).toBeTruthy()
     })
 
-    it("問題が更新された（invalid）ら端末の保存を消し、新しい問題で描き直されても書き戻さない", async () => {
+    it("問題が更新された（invalid）ときは端末の保存を消し、新しい問題で描き直されても書き戻さない", async () => {
       const user = userEvent.setup()
       const { rerenderWithTest } = renderAnswering(vi.fn().mockResolvedValue({ status: "invalid" }))
 

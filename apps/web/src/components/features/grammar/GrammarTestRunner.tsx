@@ -88,7 +88,7 @@ export function GrammarTestRunner({
 
   const startNew = () => {
     clearGrammarTestProgress(storageKey)
-    setPhase({ kind: "answering", start: { activeSeconds: 0, answers: {}, clientActivityId: crypto.randomUUID(), currentIndex: 0, isSubmitPending: false } })
+    setPhase({ kind: "answering", start: { activeSeconds: 0, answers: {}, clientActivityId: crypto.randomUUID(), currentIndex: 0, exercisesFingerprint: fingerprint, isSubmitPending: false } })
   }
 
   const resume = (from: SavedGrammarTestProgress) => {
@@ -99,6 +99,7 @@ export function GrammarTestRunner({
         answers: from.answers,
         clientActivityId: from.clientActivityId,
         currentIndex: from.currentIndex,
+        exercisesFingerprint: from.exercisesFingerprint,
         isSubmitPending: from.isSubmitPending,
       },
     })
@@ -119,7 +120,6 @@ export function GrammarTestRunner({
         key={phase.start.clientActivityId}
         chapterHref={chapterHref}
         choiceOrders={choiceOrders}
-        fingerprint={fingerprint}
         start={phase.start}
         storageKey={storageKey}
         test={test}
