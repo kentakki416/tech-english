@@ -72,8 +72,12 @@ describe("recordStreakRescue（同時に届いた 2 つの活動）", () => {
       firstCanCommit.open()
 
       expect(await Promise.all([first, second])).toEqual([
-        { earned: false, usedDates: ["2026-10-13"] },
-        { earned: false, usedDates: [] },
+        {
+          earned: false,
+          events: [{ name: "streak_rescue_used", properties: { rescued_date: "2026-10-13" }, source: "api", userId: user.id }],
+          usedDates: ["2026-10-13"],
+        },
+        { earned: false, events: [], usedDates: [] },
       ])
       expect(await testDb.select().from(streakRescues).where(eq(streakRescues.userId, user.id)).orderBy(asc(streakRescues.earnedOn)))
         .toMatchObject([{ earnedOn: "2026-10-01", usedOn: "2026-10-13" }, { earnedOn: "2026-10-05", usedOn: null }])

@@ -2,6 +2,7 @@ import request from "supertest"
 
 import { eq, questions as questionsTable, readingAttempts } from "@repo/db"
 import { addDaysToDate } from "@repo/domain"
+import { NoopEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
@@ -49,6 +50,7 @@ app.use(
       streakRescueRepository,
       transactionRunner,
       userRepository,
+      new NoopEventTracker(),
     ),
   }),
 )

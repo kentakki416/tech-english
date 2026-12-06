@@ -1,13 +1,17 @@
 import type { VocabularyCard } from "@repo/domain"
+import { FakeEventTracker, NoopEventTracker } from "@repo/events"
 
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { reviewVocabularyCard } from "../../../src/service/vocabulary-service"
+import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
 import { createMockLearningRecordRepository } from "../learning-record-service/fixtures"
 
 import { createMockUserRepository, createMockVocabularyRepository, FIXED_NOW, USER } from "./fixtures"
 
 const TX = {} as TransactionContext
+
+const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW }
 
 const createTransactionRunner = () => ({
   run: vi.fn(async <T>(fn: (tx: TransactionContext) => Promise<T>) => fn(TX)) as TransactionRunner["run"],
@@ -48,7 +52,7 @@ describe("reviewVocabularyCard", () => {
     it("カードの無い見出し語で覚えたなら、段階 1・3 日後・今日の study_date で保存する（Asia/Tokyo の今日は 2026-10-15）", async () => {
       const { repo, vocabularyRepository } = setup()
 
-      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: { dueDate: "2026-10-18", lemma: "opt out of", stage: 1 } })
       expect(vocabularyRepository.saveReview).toHaveBeenCalledWith({
@@ -69,7 +73,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, userRepository, vocabularyRepository } = setup()
       userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
 
-      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
       expect(result).toEqual({ ok: true, value: { dueDate: "2026-10-17", lemma: "opt out of", stage: 1 } })
@@ -83,7 +87,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, vocabularyRepository } = setup()
       vocabularyRepository.findCardByLemma.mockResolvedValue(buildCard({ dueDate: "2026-10-15", stage: stageBefore }))
 
-      await reviewVocabularyCard(USER.id, { ...INPUT, grade }, repo, { now: FIXED_NOW })
+      await reviewVocabularyCard(USER.id, { ...INPUT, grade }, repo, DEPS)
 
       expect(vocabularyRepository.saveReview).toHaveBeenCalledWith(expect.objectContaining({ dueDate, stageAfter, stageBefore }), TX)
     })
@@ -92,7 +96,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, vocabularyRepository } = setup()
       vocabularyRepository.findCardByLemma.mockResolvedValue(buildCard({ dueDate: "2026-10-01", stage: 1 }))
 
-      await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(vocabularyRepository.saveReview).toHaveBeenCalledWith(expect.objectContaining({ dueDate: "2026-10-22", stageAfter: 2, stageBefore: 1 }), TX)
     })
@@ -101,7 +105,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, vocabularyRepository } = setup()
       vocabularyRepository.findCardByLemma.mockResolvedValue(buildCard({ dueDate: "2026-10-16", stage: 0 }))
 
-      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: { dueDate: "2026-10-16", lemma: "opt out of", stage: 0 } })
       expect(vocabularyRepository.saveReview).not.toHaveBeenCalled()
@@ -111,7 +115,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, vocabularyRepository } = setup()
       vocabularyRepository.findCardByLemma.mockResolvedValue(buildCard({ dueDate: null, stage: 4 }))
 
-      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: { dueDate: null, lemma: "opt out of", stage: 4 } })
       expect(vocabularyRepository.saveReview).not.toHaveBeenCalled()
@@ -120,7 +124,7 @@ describe("reviewVocabularyCard", () => {
     it("見出し語は小文字にして扱う", async () => {
       const { repo, vocabularyRepository } = setup()
 
-      await reviewVocabularyCard(USER.id, { ...INPUT, lemma: "Effect" }, repo, { now: FIXED_NOW })
+      await reviewVocabularyCard(USER.id, { ...INPUT, lemma: "Effect" }, repo, DEPS)
 
       expect(vocabularyRepository.findCardByLemma).toHaveBeenCalledWith(USER.id, "effect", TX)
     })
@@ -131,7 +135,7 @@ describe("reviewVocabularyCard", () => {
     ])("見ていた秒数 %d は %d で保存する（境界値）", async (activeSeconds, saved) => {
       const { repo, vocabularyRepository } = setup()
 
-      await reviewVocabularyCard(USER.id, { ...INPUT, activeSeconds }, repo, { now: FIXED_NOW })
+      await reviewVocabularyCard(USER.id, { ...INPUT, activeSeconds }, repo, DEPS)
 
       expect(vocabularyRepository.saveReview).toHaveBeenCalledWith(expect.objectContaining({ activeSeconds: saved }), TX)
     })
@@ -140,7 +144,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, vocabularyRepository } = setup()
       vocabularyRepository.findReviewedCard.mockResolvedValue(buildCard({ dueDate: "2026-10-20", stage: 2 }))
 
-      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: { dueDate: "2026-10-20", lemma: "opt out of", stage: 2 } })
       expect(vocabularyRepository.saveReview).not.toHaveBeenCalled()
@@ -152,7 +156,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, transactionRunner, userRepository } = setup()
       userRepository.findById.mockResolvedValue(null)
 
-      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 401 }, ok: false })
       expect(transactionRunner.run).not.toHaveBeenCalled()
@@ -162,7 +166,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, userRepository, vocabularyRepository } = setup()
       userRepository.lockUser.mockResolvedValue(false)
 
-      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 401 }, ok: false })
       expect(vocabularyRepository.saveReview).not.toHaveBeenCalled()
@@ -172,7 +176,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, vocabularyRepository } = setup()
       vocabularyRepository.hasEncounter.mockResolvedValue(false)
 
-      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 404, type: "NOT_FOUND" }, ok: false })
       expect(vocabularyRepository.saveReview).not.toHaveBeenCalled()
@@ -182,7 +186,7 @@ describe("reviewVocabularyCard", () => {
       const { repo, transactionRunner, vocabularyRepository } = setup()
       vocabularyRepository.saveReview.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })).rejects.toThrow()
+      await expect(reviewVocabularyCard(USER.id, INPUT, repo, DEPS)).rejects.toThrow()
       expect(transactionRunner.run).toHaveBeenCalledTimes(1)
     })
   })
@@ -203,7 +207,7 @@ describe("reviewVocabularyCard（連続日数の救済）", () => {
     it("答えを保存した後、同じトランザクションで答えの日の救済を処理する", async () => {
       const { repo, vocabularyRepository } = setupRescue()
 
-      await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+      await reviewVocabularyCard(USER.id, INPUT, repo, DEPS)
 
       expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-14" }], TX)
       expect(vocabularyRepository.saveReview.mock.invocationCallOrder[0])
@@ -218,11 +222,58 @@ describe("reviewVocabularyCard（連続日数の救済）", () => {
       const reviewed = setupRescue()
       reviewed.vocabularyRepository.findReviewedCard.mockResolvedValue(buildCard())
 
-      await reviewVocabularyCard(USER.id, INPUT, notDue.repo, { now: FIXED_NOW })
-      await reviewVocabularyCard(USER.id, INPUT, reviewed.repo, { now: FIXED_NOW })
+      await reviewVocabularyCard(USER.id, INPUT, notDue.repo, DEPS)
+      await reviewVocabularyCard(USER.id, INPUT, reviewed.repo, DEPS)
 
       expect(notDue.repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
       expect(reviewed.repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("reviewVocabularyCard（行動イベント）", () => {
+  const setupEvents = () => {
+    const context = setup()
+    const eventTracker = new FakeEventTracker()
+    const repo = { ...context.repo, transactionRunner: createTransactionRunnerExpectingNoEvents(TX, eventTracker) }
+    repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-13", "2026-10-15"])
+    repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+    return { deps: { eventTracker, now: FIXED_NOW }, eventTracker, repo, vocabularyRepository: context.vocabularyRepository }
+  }
+
+  describe("正常系", () => {
+    it("救済を使った答えは、コミットの後に streak_rescue_used を送る（単語帳はマスを埋めない）", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, deps)
+
+      expect(result.ok).toBe(true)
+      expect(eventTracker.inputs).toEqual([
+        { name: "streak_rescue_used", properties: { rescued_date: "2026-10-14" }, source: "api", userId: USER.id },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("保存しない答え（今日の分ではないカード・保存済みの client_review_id）ではイベントを送らない", async () => {
+      const notDue = setupEvents()
+      notDue.vocabularyRepository.findCardByLemma.mockResolvedValue(buildCard({ dueDate: "2026-10-16" }))
+      const reviewed = setupEvents()
+      reviewed.vocabularyRepository.findReviewedCard.mockResolvedValue(buildCard())
+
+      await reviewVocabularyCard(USER.id, INPUT, notDue.repo, notDue.deps)
+      await reviewVocabularyCard(USER.id, INPUT, reviewed.repo, reviewed.deps)
+
+      expect(notDue.eventTracker.inputs).toEqual([])
+      expect(reviewed.eventTracker.inputs).toEqual([])
+    })
+
+    it("トランザクションの中で失敗したら throw し、イベントを送らない", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.streakRescueRepository.markUsed.mockRejectedValue(new Error("db down"))
+
+      await expect(reviewVocabularyCard(USER.id, INPUT, repo, deps)).rejects.toThrow("db down")
+      expect(eventTracker.inputs).toEqual([])
     })
   })
 })

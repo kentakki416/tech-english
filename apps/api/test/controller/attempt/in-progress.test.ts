@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { eq, passages } from "@repo/db"
+import { NoopEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptInProgressListController } from "../../../src/controller/attempt/in-progress"
@@ -56,6 +57,7 @@ app.use(
       streakRescueRepository,
       new DrizzleTransactionRunner(testDb),
       userRepository,
+      new NoopEventTracker(),
     ),
   }),
 )

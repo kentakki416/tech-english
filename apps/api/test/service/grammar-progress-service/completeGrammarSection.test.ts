@@ -1,9 +1,12 @@
+import { FakeEventTracker, NoopEventTracker } from "@repo/events"
+
 import { completeGrammarSection } from "../../../src/service/grammar-progress-service"
+import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
 import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
 
 import { buildAnswer, buildGrammarActivity, buildProgress, CLIENT_ACTIVITY_ID, createGrammarProgressRepo, FIXED_NOW, TODAY, TX, USER } from "./fixtures"
 
-const DEPS = { now: FIXED_NOW }
+const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW }
 
 const INPUT = { activeSeconds: 35, clientActivityId: CLIENT_ACTIVITY_ID }
 
@@ -221,6 +224,78 @@ describe("completeGrammarSection（連続日数の救済）", () => {
       await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
 
       expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("completeGrammarSection（行動イベント）", () => {
+  const setupEvents = () => {
+    const eventTracker = new FakeEventTracker()
+    const repo = { ...createGrammarProgressRepo(), transactionRunner: createTransactionRunnerExpectingNoEvents(TX, eventTracker) }
+    repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
+    return { deps: { eventTracker, now: FIXED_NOW }, eventTracker, repo }
+  }
+
+  const TILE_EVENT = {
+    name: "path_tile_completed",
+    properties: { activity: "grammar_section_completion", tile_key: "alpha.one", tile_kind: "grammar_section", unit_key: "alpha" },
+    source: "api",
+    userId: USER.id,
+  }
+
+  describe("正常系", () => {
+    it("現在地の節のマスを埋めたら、コミットの後に path_tile_completed を送る", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+
+      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+
+      expect(result).toEqual({ ok: true, value: { isFirstCompletion: true } })
+      expect(eventTracker.inputs).toEqual([TILE_EVENT])
+    })
+
+    it("救済を使った完了は、マスのイベントの後に streak_rescue_used も送る", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+
+      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+
+      expect(eventTracker.inputs).toEqual([
+        TILE_EVENT,
+        { name: "streak_rescue_used", properties: { rescued_date: "2026-10-10" }, source: "api", userId: USER.id },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("同じ client_activity_id の再送ではイベントを送らない", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(
+        buildGrammarActivity({ id: 100, answer: null, exerciseKey: null, isCorrect: null, kind: "complete" }),
+      )
+
+      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("条件を満たさない初めての完了（409）ではイベントを送らない", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue([])
+
+      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+
+      expect(result).toMatchObject({ error: { statusCode: 409 }, ok: false })
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("マスを埋めた後にトランザクションの中で失敗したら throw し、イベントを送らない（巻き戻したマスのイベントを残さない）", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.streakRescueRepository.findByUserId.mockRejectedValue(new Error("db down"))
+
+      await expect(completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)).rejects.toThrow("db down")
+      expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([])
     })
   })
 })

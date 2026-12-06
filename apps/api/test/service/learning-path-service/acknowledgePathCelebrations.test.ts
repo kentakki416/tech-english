@@ -1,3 +1,5 @@
+import { FakeEventTracker } from "@repo/events"
+
 import { acknowledgePathCelebrations } from "../../../src/service/learning-path-service"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 
@@ -6,6 +8,8 @@ const USER_ID = 7
 const NOW = new Date("2026-12-04T03:00:00.000Z")
 
 const setup = () => ({ learningPathRepository: createMockLearningPathRepository() })
+
+const createDeps = () => ({ eventTracker: new FakeEventTracker(), now: NOW })
 
 describe("acknowledgePathCelebrations", () => {
   describe("正常系", () => {
@@ -18,28 +22,49 @@ describe("acknowledgePathCelebrations", () => {
         USER_ID,
         ["passive-voice.basics", "passive-voice.test", "passive-voice.basics"],
         repo,
-        { now: NOW },
+        createDeps(),
       )
 
       expect(result).toEqual({ ok: true, value: marked })
       expect(repo.learningPathRepository.markCelebrated).toHaveBeenCalledWith(USER_ID, ["passive-voice.basics", "passive-voice.test"], NOW)
     })
+
+    it("実際に記録した行ごとに path_celebration_viewed を送る", async () => {
+      const repo = setup()
+      repo.learningPathRepository.markCelebrated.mockResolvedValue([
+        buildPathCompletion({ id: 1, celebratedAt: NOW, tileKey: "passive-voice.basics" }),
+        buildPathCompletion({ id: 2, celebratedAt: NOW, tileKey: "passive-voice.test", tileKind: "grammar_test" }),
+      ])
+      const deps = createDeps()
+
+      await acknowledgePathCelebrations(USER_ID, ["passive-voice.basics", "passive-voice.test", "removed.basics"], repo, deps)
+
+      expect(deps.eventTracker.inputs).toEqual([
+        { name: "path_celebration_viewed", properties: { tile_key: "passive-voice.basics" }, source: "api", userId: USER_ID },
+        { name: "path_celebration_viewed", properties: { tile_key: "passive-voice.test" }, source: "api", userId: USER_ID },
+      ])
+    })
   })
 
   describe("異常系", () => {
-    it("演出済み・知らないキーだけなら、記録した行が無いまま成功する", async () => {
+    it("演出済み・知らないキーだけなら、記録した行が無いまま成功し、イベントを送らない（2 回目の要求で二重に送らない）", async () => {
       const repo = setup()
+      const deps = createDeps()
 
-      const result = await acknowledgePathCelebrations(USER_ID, ["removed.basics"], repo, { now: NOW })
+      const result = await acknowledgePathCelebrations(USER_ID, ["removed.basics"], repo, deps)
 
       expect(result).toEqual({ ok: true, value: [] })
+      expect(deps.eventTracker.inputs).toEqual([])
     })
 
     it("データベースエラー時に例外が伝播する", async () => {
       const repo = setup()
       repo.learningPathRepository.markCelebrated.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(acknowledgePathCelebrations(USER_ID, ["passive-voice.basics"], repo, { now: NOW })).rejects.toThrow()
+      const deps = createDeps()
+
+      await expect(acknowledgePathCelebrations(USER_ID, ["passive-voice.basics"], repo, deps)).rejects.toThrow()
+      expect(deps.eventTracker.inputs).toEqual([])
     })
   })
 })
