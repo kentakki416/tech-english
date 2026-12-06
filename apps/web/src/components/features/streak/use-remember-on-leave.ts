@@ -1,0 +1,29 @@
+"use client"
+
+import { useEffect, useRef } from "react"
+
+import type { SeenStore } from "@/libs/seen-store"
+
+/**
+ * isActive の間に、ページを閉じた（pagehide）かアンマウントしたら value を覚える。開いている間に覚えると、
+ * store の変化で描き直したときに出したものが途中で消えるため。
+ * 後片付けでは setTimeout(0) に回し、次の setup で取り消す。開発の Strict Mode が effect を setup → 後片付け → setup と動かすので、
+ * 後片付けで直接書くと開いた瞬間に消えるため
+ */
+export function useRememberOnLeave({ isActive, store, value }: { isActive: boolean, store: SeenStore, value: string }) {
+  const pendingRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!isActive) return
+    if (pendingRef.current !== null) {
+      window.clearTimeout(pendingRef.current)
+      pendingRef.current = null
+    }
+    const remember = () => store.recordSeen(value)
+    window.addEventListener("pagehide", remember)
+    return () => {
+      window.removeEventListener("pagehide", remember)
+      pendingRef.current = window.setTimeout(remember, 0)
+    }
+  }, [isActive, store, value])
+}

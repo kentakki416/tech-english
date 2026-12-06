@@ -2,8 +2,10 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react"
 
+import { StreakMilestoneCelebration } from "@/components/features/streak/StreakMilestoneCelebration"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { describeWrongAnswersLink, type LumiReactionContent } from "@/features/learning-reward/completion-reaction"
+import { describeStreakRewardLines, shouldCelebrateMilestone, type StreakRewardSummary } from "@/features/streak/streak-rewards"
 import { useSoundEffects } from "@/libs/sound-effects"
 
 import { CompletionMotionContext } from "./completion-motion"
@@ -27,7 +29,8 @@ const AFTER_STATS_DELAY_MS = 1000
 
 /**
  * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 足すもの）。
- * isAnimated のときは 1.5 秒以内の出る順で出し、画面のどこかを押すかキーを押すとその時点で最後の状態にする
+ * isAnimated のときは 1.5 秒以内の出る順で出し、画面のどこかを押すかキーを押すとその時点で最後の状態にする。
+ * 連続日数の節目の日は、得たものを見せ終えてから（出る順の後か、押して飛ばした後に）お祝いを重ねる
  */
 export function CompletionHero({
   children,
@@ -35,7 +38,7 @@ export function CompletionHero({
   hasChime,
   isAnimated,
   reaction,
-  streakDays,
+  streak,
   wrongAnswers,
 }: {
   /**
@@ -50,9 +53,9 @@ export function CompletionHero({
   isAnimated: boolean
   reaction: LumiReactionContent
   /**
-   * その日の最初の学習のときだけ連続日数。それ以外は null
+   * isFirstOfDay のときだけ連続日数・救済・節目を出す
    */
-  streakDays: number | null
+  streak: StreakRewardSummary | null
   wrongAnswers: { count: number, onShow: () => void } | null
 }) {
   const headingId = useId()
@@ -60,6 +63,7 @@ export function CompletionHero({
   const [isFinished, setIsFinished] = useState(false)
   const { playChime } = useSoundEffects()
   const isMoving = isAnimated && !isFinished
+  const streakDay = streak?.isFirstOfDay ? streak : null
 
   /**
    * 読み上げを区画の見出しから始め、Tab で区画の下へ進めるようにする。区画は画面の一番上にあるのでスクロールはしない
@@ -105,12 +109,18 @@ export function CompletionHero({
         </h2>
         <p className="mt-1 text-sm text-fg-muted motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
         <div className="mt-5 text-left">{children}</div>
-        {streakDays !== null && (
+        {streakDay !== null && (
           <div
-            className="mt-3 flex justify-center motion-safe:animate-completion-rise"
+            className="mt-3 flex flex-col items-center gap-1 motion-safe:animate-completion-rise"
             style={{ "--completion-delay": `${AFTER_STATS_DELAY_MS}ms`, animationDelay: `${AFTER_STATS_DELAY_MS}ms` } as CSSProperties}
           >
-            <StreakNote days={streakDays} />
+            <StreakNote days={streakDay.current} />
+            {describeStreakRewardLines(streakDay).map(line => (
+              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted">
+                <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />
+                {line}
+              </p>
+            ))}
           </div>
         )}
         {wrongAnswers !== null && (
@@ -125,6 +135,7 @@ export function CompletionHero({
         )}
         {extra}
       </section>
+      {!isMoving && shouldCelebrateMilestone(streak) && <StreakMilestoneCelebration milestone={streak.milestone} />}
     </CompletionMotionContext>
   )
 }

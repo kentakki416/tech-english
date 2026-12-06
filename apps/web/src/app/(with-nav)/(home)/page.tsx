@@ -6,6 +6,7 @@ import { hasStudiedToday } from "@/components/features/navigation/streak-status"
 import { PathBoard } from "@/components/features/path/PathBoard"
 import { PathBoardEmpty } from "@/components/features/path/PathBoardEmpty"
 import { PathBoardUnavailable } from "@/components/features/path/PathBoardUnavailable"
+import { StreakRescueNotice } from "@/components/features/streak/StreakRescueNotice"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
@@ -23,6 +24,7 @@ import {
 import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { countCompletedTiles, findCurrentTile } from "@/features/path/path-labels"
 import { pathApi } from "@/features/path/path.api"
+import { buildRescueNoticeMessage, findRecentRescuedDates } from "@/features/streak/streak-rescue"
 import { getUser } from "@/features/user/get-user"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { ignoreUnlessNavigation, redirectIfSessionRejected } from "@/libs/session"
@@ -77,6 +79,11 @@ export default async function HomePage() {
   const resumable = inProgress ? findResumableAttempt(inProgress) : null
   const resumeNotice = resumable ? describeResumableAttempt(resumable) : null
   const cardFooter = resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="card-footer" />
+  const rescues = { available: stats.streak.rescues_available, max: stats.streak.rescues_max }
+  /**
+   * どの活動で救済が効いても stats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは stats から決める
+   */
+  const rescuedDates = findRecentRescuedDates(stats.streak.recent_days)
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
@@ -88,6 +95,7 @@ export default async function HomePage() {
       <TodayPanel
         className="lg:col-start-2 lg:row-start-1"
         hasStudiedToday={isTodayStudied}
+        rescues={rescues}
         resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
         streakDays={stats.streak.current}
         vocabularyDueCount={vocabularyDueCount}
@@ -112,6 +120,12 @@ export default async function HomePage() {
           />
         )}
       </div>
+      {rescuedDates.length > 0 && (
+        <StreakRescueNotice
+          message={buildRescueNoticeMessage({ available: rescues.available, recentDays: stats.streak.recent_days, rescuedDates })}
+          rescuedDate={rescuedDates.at(-1) ?? ""}
+        />
+      )}
     </main>
   )
 }

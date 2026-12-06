@@ -1,5 +1,8 @@
 import type { GetUserStatsResponse } from "@repo/api-schema"
 
+import { RescuePips } from "@/components/features/streak/RescuePips"
+import { describeRecentDays } from "@/features/streak/streak-rescue"
+
 export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: GetUserStatsResponse["streak"] }) {
   const lastIndex = streak.recent_days.length - 1
 
@@ -15,17 +18,25 @@ export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: Get
             <span className="text-sm text-fg-muted">日</span>
             <span className="ml-auto text-xs text-fg-faint">最長 {streak.longest} 日</span>
           </p>
-          <div aria-label="直近 14 日の学習" className="mt-3 flex gap-1" role="img">
+          <div aria-label={describeRecentDays(streak.recent_days)} className="mt-3 flex gap-1" role="img">
             {streak.recent_days.map((day, index) => (
               <span
                 key={day.date}
-                className={`h-5 flex-1 rounded-[3px] ${day.has_studied ? "bg-primary" : "border border-line-strong"} ${
-                  day.has_studied && index === lastIndex ? "shadow-glow-primary-sm" : ""
-                }`}
+                className={`h-5 flex-1 rounded-[3px] ${
+                  day.has_studied ? "bg-primary" : day.is_rescued ? "border border-select bg-select-wash" : "border border-line-strong"
+                } ${day.has_studied && index === lastIndex ? "shadow-glow-primary-sm" : ""}`}
               />
             ))}
           </div>
-          <p className="mt-2 text-xs text-fg-faint">直近 14 日</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-fg-faint">
+            <span>直近 14 日。藤色の枠は救済でお休みにした日</span>
+            {streak.rescues_max > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-fg-muted">
+                <RescuePips available={streak.rescues_available} max={streak.rescues_max} />
+                救済 残り {streak.rescues_available} つ
+              </span>
+            )}
+          </div>
         </>
       )}
     </section>

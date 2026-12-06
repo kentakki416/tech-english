@@ -15,13 +15,13 @@ type NavStatusLayout = "side" | "side-header" | "top"
 
 /**
  * 取得の間の空の場所を、取得後の NavStatus と同じ大きさにしてナビの中の物を動かさない。NavStatus の中身を変えたら合わせて直す。
- * side は、アイコンだけのサイドバーでは連続学習日数（24px）・XP（数字 24px と単位 16px）・アバター（44px）を間 12px で縦に並べた高さ、サイドバーを広げたときはアバターの高さ。
+ * side は、アイコンだけのサイドバーでは連続学習日数（24px と救済の印の 6px を間 6px で縦に並べた 36px）・XP（数字 24px と単位 16px）・アバター（44px）を間 12px で縦に並べた高さ、サイドバーを広げたときはアバターの高さ。
  * top の幅は 3 桁の XP のときの幅
  */
 const PLACEHOLDER_SIZE_CLASS: Record<NavStatusLayout, string> = defineClassNames({
-  "side": "h-33 nav-wide:h-11",
+  "side": "h-36 nav-wide:h-11",
   "side-header": "h-6",
-  "top": "h-11 w-44",
+  "top": "h-11 w-46",
 })
 
 export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
@@ -30,7 +30,12 @@ export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
 
 export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   const [user, stats] = await Promise.all([getUser().catch(ignoreUnlessNavigation), getUserStats().catch(ignoreUnlessNavigation)])
-  const streak = stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />
+  const streakProps = stats && {
+    current: stats.streak.current,
+    hasStudiedToday: hasStudiedToday(stats.streak),
+    rescues: { available: stats.streak.rescues_available, max: stats.streak.rescues_max },
+  }
+  const streak = streakProps && <StreakIndicator {...streakProps} />
 
   switch (layout) {
   case "side":
@@ -38,7 +43,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
       <div className="flex flex-col items-center gap-3 nav-wide:items-end nav-wide:px-2">
         {stats && (
           <div className="flex flex-col items-center gap-3 nav-wide:hidden">
-            {streak}
+            {streakProps && <StreakIndicator {...streakProps} isRescueBelow />}
             <XpIndicator isUnitBelow total={stats.xp.total} />
           </div>
         )}

@@ -15,6 +15,7 @@ import {
   resolveSectionCompleteActions,
 } from "@/features/grammar/section-complete"
 import type { ResultLink } from "@/features/learning-reward/path-progress"
+import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 
 import type { CompletedResult } from "./use-exercise-session"
@@ -74,7 +75,7 @@ export function SectionCompletePanel({
         hasChime={reaction.motion === "celebrate"}
         isAnimated
         reaction={reaction}
-        streakDays={rewards.streak.is_first_of_day ? rewards.streak.current : null}
+        streak={summarizeStreakRewards([rewards.streak])}
         wrongAnswers={null}
       >
         <CompletionStats

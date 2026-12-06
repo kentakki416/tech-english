@@ -2,6 +2,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 
 import { StreakIndicator } from "@/components/features/navigation/StreakIndicator"
+import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
@@ -22,6 +23,7 @@ const ROW_LINK_CLASS = defineClassNames(`-mr-2 inline-flex min-h-11 shrink-0 ite
 type TodayPanelProps = {
   className?: string
   hasStudiedToday: boolean
+  rescues: StreakRescueCount
   /**
    * 1024px 以上でだけ、見出しの下に出す
    */
@@ -74,6 +76,7 @@ function TodayDetailRows({ vocabularyDueCount, weeklyGoal }: Pick<TodayPanelProp
 export function TodayPanel({
   className = "",
   hasStudiedToday,
+  rescues,
   resumeNotice,
   streakDays,
   vocabularyDueCount,
@@ -87,7 +90,10 @@ export function TodayPanel({
       <dl className="mt-3">
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">連続学習日数</dt>
-          <dd className="ml-auto"><StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} /></dd>
+          <dd className="ml-auto flex items-center gap-3">
+            <StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} rescues={rescues} />
+            {rescues.max > 0 && <span aria-hidden className="text-xs text-fg-muted tabular-nums">救済 {rescues.available} / {rescues.max}</span>}
+          </dd>
         </div>
 
         {/**

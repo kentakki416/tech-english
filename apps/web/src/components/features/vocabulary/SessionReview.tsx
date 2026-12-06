@@ -126,7 +126,7 @@ export function SessionReview({
           isAnimated
           hasChime={reaction.motion === "celebrate"}
           reaction={reaction}
-          streakDays={streak?.isFirstOfDay ? streak.current : null}
+          streak={streak}
           wrongAnswers={null}
         >
           <CompletionStats

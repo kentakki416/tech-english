@@ -7,6 +7,11 @@ import type { StreakRewardSummary } from "@/features/streak/streak-rewards"
 
 const playChime = vi.fn()
 
+/**
+ * 光の粒は jsdom に無い Element.animate を使い、お祝いの開閉とは関わらない
+ */
+vi.mock("@/components/features/path/LightBurst", () => ({ LightBurst: () => null }))
+
 vi.mock("@/libs/sound-effects", () => ({
   useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), toggle: vi.fn() }),
 }))
