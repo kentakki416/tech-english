@@ -120,7 +120,7 @@ export const submitGrammarTest = async (
     if (graded.details.length > 0) return err(badRequestError("Invalid grammar test answers", graded.details))
 
     const occurredAt = resolveGrammarActivityTime({ latestCreatedAt, now: deps.now })
-    const today = formatDateInTimeZone(occurredAt, user.timezone)
+    const studyDate = formatDateInTimeZone(occurredAt, user.timezone)
     const activity = await repo.grammarProgressRepository.insertActivity(
       {
         activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
@@ -132,7 +132,7 @@ export const submitGrammarTest = async (
         isCorrect: null,
         kind: "test",
         sectionKey: test.key,
-        studyDate: today,
+        studyDate,
         userId,
         createdAt: occurredAt,
       },
@@ -148,7 +148,7 @@ export const submitGrammarTest = async (
         bestExerciseCount: best.exerciseCount,
         completedAt: occurredAt,
         sectionKey: test.key,
-        studyDate: today,
+        studyDate,
         userId,
       },
       tx,

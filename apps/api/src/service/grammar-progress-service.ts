@@ -182,7 +182,7 @@ export const completeGrammarSection = async (
     if (!isAlreadyCompleted && !completion.canComplete) return err(conflictError("Grammar section is not ready to complete"))
 
     const occurredAt = resolveGrammarActivityTime({ latestCreatedAt, now: deps.now })
-    const today = formatDateInTimeZone(occurredAt, user.timezone)
+    const studyDate = formatDateInTimeZone(occurredAt, user.timezone)
     const activity = await repo.grammarProgressRepository.insertActivity(
       {
         activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
@@ -194,7 +194,7 @@ export const completeGrammarSection = async (
         isCorrect: null,
         kind: "complete",
         sectionKey,
-        studyDate: today,
+        studyDate,
         userId,
         createdAt: occurredAt,
       },
@@ -204,7 +204,7 @@ export const completeGrammarSection = async (
       {
         activityId: activity.id,
         completedAt: occurredAt,
-        completedStudyDate: today,
+        completedStudyDate: studyDate,
         correctCount: completion.firstCorrectCount,
         exerciseCount: exerciseKeys.length,
         sectionKey,
