@@ -4,7 +4,7 @@ import type { GrammarPublicExercise } from "@repo/api-schema"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
-import { splitSentenceAtBlank } from "@/features/grammar/exercise-text"
+import { calculateFillBlankInputSize, splitSentenceAtBlank } from "@/features/grammar/exercise-text"
 import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarInlineText } from "./GrammarInlineText"
@@ -19,21 +19,18 @@ const INPUT_CLASS = defineClassNames({
 })
 
 /**
- * 入力欄の幅の下限（字数）。入力が長くなったら広げる
- */
-const MIN_INPUT_SIZE = 12
-
-/**
  * 送るのは入力のまま（ならしは api が採点のときに行う）。
  * Enter は入力欄の中でも「答える」にする（変換の確定の Enter は除く）。onTextChange を渡さない（採点の後・送信中）と読み取りだけ
  */
 export function FillBlankExercise({
+  describedById,
   exercise,
   feedback,
   text,
   onSubmitRequest,
   onTextChange,
 }: {
+  describedById?: string
   exercise: FillBlankExerciseData
   feedback: ExerciseFeedback | null
   text: string
@@ -47,12 +44,13 @@ export function FillBlankExercise({
     <p className="mt-4 font-reading text-[18px] leading-[2.2] text-fg" lang="en">
       <GrammarInlineText text={sentence ? sentence.before : `${exercise.sentence} `} />
       <input
+        aria-describedby={describedById}
         aria-label="空所に入る語"
         autoCapitalize="off"
         autoComplete="off"
         className={`mx-1 h-11 max-w-full rounded-control border-2 px-2 font-reading text-[17px] text-fg ${FOCUS_RING_CLASS} ${INPUT_CLASS[tone]}`}
         readOnly={!onTextChange}
-        size={Math.max(MIN_INPUT_SIZE, text.length + 2)}
+        size={calculateFillBlankInputSize(text)}
         spellCheck={false}
         value={text}
         onChange={event => onTextChange?.(event.target.value)}

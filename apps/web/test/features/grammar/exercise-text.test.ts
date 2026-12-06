@@ -4,10 +4,11 @@ import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
 import {
   buildChoiceAnswerView,
   buildGrammarAnswer,
+  calculateFillBlankInputSize,
   describeGrammarAnswer,
   describeMissingAnswer,
   EMPTY_EXERCISE_DRAFT,
-  hasFillBlankAnswerText,
+  forTesting,
   isAnswerForExercise,
   isJapaneseText,
   listRemainingReorderTokens,
@@ -18,6 +19,8 @@ import {
   restoreReorderPlacement,
   splitSentenceAtBlank,
 } from "@/features/grammar/exercise-text"
+
+const { hasFillBlankAnswerText, listJapaneseInputCharacters } = forTesting
 
 const BASE = { context_ja: null, hint_ja: null, prompt_ja: "問い", source: "docs" as const }
 
@@ -104,6 +107,7 @@ describe("buildGrammarAnswer", () => {
 
     it("穴埋めは入力のまま送る（ならしは api の採点が行う）", () => {
       expect(buildGrammarAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: " Is  Called. " })).toEqual({ text: " Is  Called. ", type: "fill_blank" })
+      expect(buildGrammarAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "ｉｓ　ｃａｌｌｅｄ" })).toEqual({ text: "ｉｓ　ｃａｌｌｅｄ", type: "fill_blank" })
     })
   })
 
@@ -116,6 +120,11 @@ describe("buildGrammarAnswer", () => {
       expect(buildGrammarAnswer(CHOICE, EMPTY_EXERCISE_DRAFT)).toBeNull()
       expect(buildGrammarAnswer(REORDER, { ...EMPTY_EXERCISE_DRAFT, placed: [0, 1, 2] })).toBeNull()
       expect(buildGrammarAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: " . " })).toBeNull()
+    })
+
+    it("かな・漢字・和文の記号を含む穴埋めは null（英字に切り替え忘れた答えは必ず不正解なので送らない）", () => {
+      expect(buildGrammarAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "いｓ　かっぇｄ" })).toBeNull()
+      expect(buildGrammarAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "ｉｓ　ｃａｌｌｅｄ。" })).toBeNull()
     })
   })
 })
@@ -140,6 +149,62 @@ describe("hasFillBlankAnswerText", () => {
   })
 })
 
+describe("calculateFillBlankInputSize", () => {
+  describe("正常系", () => {
+    it("半角の答えは字数に 2 を足した幅", () => {
+      expect(calculateFillBlankInputSize("has been deleted")).toBe(18)
+    })
+
+    it("全角の文字（East Asian Width が F / W）は 2 字に数える", () => {
+      expect(calculateFillBlankInputSize("ｉｓ　ｃａｌｌｅｄ．")).toBe(22)
+      expect(calculateFillBlankInputSize("ｈａｓ　ｂｅｅｎ　ｄｅｌｅｔｅｄ")).toBe(34)
+      expect(calculateFillBlankInputSize("いｓ　かっぇｄ")).toBe(16)
+    })
+  })
+
+  describe("境界値", () => {
+    it("下限は 12 字", () => {
+      expect(calculateFillBlankInputSize("")).toBe(12)
+      expect(calculateFillBlankInputSize("a".repeat(10))).toBe(12)
+      expect(calculateFillBlankInputSize("a".repeat(11))).toBe(13)
+      expect(calculateFillBlankInputSize("ｉｓ　ｃａ")).toBe(12)
+      expect(calculateFillBlankInputSize("ｉｓ　ｃａｌ")).toBe(14)
+    })
+
+    it("半角カナ（East Asian Width が H）は 1 字に数える", () => {
+      expect(calculateFillBlankInputSize("ｲ".repeat(11))).toBe(13)
+    })
+  })
+})
+
+describe("listJapaneseInputCharacters", () => {
+  describe("正常系", () => {
+    it("英字だけ（全角の英字を含む）なら空", () => {
+      expect(listJapaneseInputCharacters("is called")).toEqual([])
+      expect(listJapaneseInputCharacters("ｉｓ　ｃａｌｌｅｄ．")).toEqual([])
+      expect(listJapaneseInputCharacters("ｈａｓ　ｂｅｅｎ　ｄｅｌｅｔｅｄ")).toEqual([])
+    })
+
+    it("かな・漢字・和文の記号を、重ねずに出てきた順で返す", () => {
+      expect(listJapaneseInputCharacters("いｓ　かっぇｄ")).toEqual(["い", "か", "っ", "ぇ"])
+      expect(listJapaneseInputCharacters("ｉｓ　ｃａｌｌｅｄ。")).toEqual(["。"])
+      expect(listJapaneseInputCharacters("呼ばれる呼ばれる")).toEqual(["呼", "ば", "れ", "る"])
+      expect(listJapaneseInputCharacters("is-calledー、")).toEqual(["ー", "、"])
+    })
+  })
+
+  describe("境界値", () => {
+    it("和文の記号は U+3001〜U+303F。全角の空白（U+3000）は NFKC で空白になるので含めない", () => {
+      expect(listJapaneseInputCharacters("is\u3000called")).toEqual([])
+      expect(listJapaneseInputCharacters("\u3001\u303F")).toEqual(["\u3001", "\u303F"])
+    })
+
+    it("半角カナは NFKC でかなになるので含める", () => {
+      expect(listJapaneseInputCharacters("ｲｽ")).toEqual(["ｲ", "ｽ"])
+    })
+  })
+})
+
 describe("describeMissingAnswer", () => {
   describe("正常系", () => {
     it("形式ごとに、答えるために足りないことを伝える", () => {
@@ -150,6 +215,12 @@ describe("describeMissingAnswer", () => {
 
     it("穴埋めの答えが長すぎて送れないときは、長すぎることを伝える", () => {
       expect(describeMissingAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "a".repeat(201) })).toBe("答えが長すぎます。空所に入る語だけを入力してください")
+    })
+
+    it("穴埋めに日本語の文字があるときは、その文字（3 字まで）と英字で入力することを伝える", () => {
+      expect(describeMissingAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "ｉｓ　ｃａｌｌｅｄ。" })).toBe("「。」は日本語の文字です。英字で入力してください")
+      expect(describeMissingAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "いｓ　かっ" })).toBe("「い」「か」「っ」は日本語の文字です。英字で入力してください")
+      expect(describeMissingAnswer(FILL_BLANK, { ...EMPTY_EXERCISE_DRAFT, text: "いｓ　かっぇｄ" })).toBe("「い」「か」「っ」などは日本語の文字です。英字で入力してください")
     })
   })
 })

@@ -192,6 +192,27 @@ describe("GrammarTestAnswering", () => {
       expect(screen.getByRole("heading", { name: "並べ替えてください" })).toBeTruthy()
     })
 
+    it("穴埋めに日本語の文字があれば未回答のままにし、入力欄の下に理由を出して、Enter で理由を画面に入れる", async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderAnswering()
+
+      await user.keyboard("2")
+      await user.keyboard("j")
+      for (const token of ["The", "cache", "cleared"]) await user.click(screen.getByRole("button", { name: token }))
+      await user.keyboard("j")
+      await user.type(screen.getByRole("textbox", { name: "空所に入る語" }), "ａｒｅ　ｋｅｐｔ。{Enter}")
+
+      const reason = screen.getByText("「。」は日本語の文字です。英字で入力してください")
+      expect(screen.getByRole("textbox", { name: "空所に入る語" }).getAttribute("aria-describedby")).toBe(reason.id)
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(reason)
+      /**
+       * 張り付いた前後のボタンの区画の上へ出す scroll-margin（jsdom は位置を計算しないので、位置を決めるクラスを見る）
+       */
+      expect(reason.className).toContain("max-sm:scroll-mb-[calc(var(--bottom-action-bar-h,0px)+8px)]")
+      expect(screen.getByText("あと 1 問答えると採点できます")).toBeTruthy()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
     it("送れなかったら答えを変えられず、「もう一度送る」で同じ答えと client_activity_id のまま送り直す", async () => {
       const user = userEvent.setup()
       const onSubmit = vi.fn()

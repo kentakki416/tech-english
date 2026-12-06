@@ -30,6 +30,15 @@ describe("FillBlankExercise", () => {
       expect(onSubmitRequest).toHaveBeenCalledTimes(1)
       expect(screen.getByText("onChange").tagName).toBe("CODE")
     })
+
+    it("入力欄の幅は全角の文字を 2 字に数えて決める（全角の答えの全体が見える）", () => {
+      const { rerender } = render(<FillBlankExercise exercise={EXERCISE} feedback={null} text="has been deleted" onSubmitRequest={vi.fn()} onTextChange={vi.fn()} />)
+      const input = screen.getByRole("textbox", { name: "空所に入る語" })
+      expect(input.getAttribute("size")).toBe("18")
+
+      rerender(<FillBlankExercise exercise={EXERCISE} feedback={null} text="ｈａｓ　ｂｅｅｎ　ｄｅｌｅｔｅｄ" onSubmitRequest={vi.fn()} onTextChange={vi.fn()} />)
+      expect(input.getAttribute("size")).toBe("34")
+    })
   })
 
   describe("異常系", () => {

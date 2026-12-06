@@ -61,6 +61,7 @@ export function ExerciseView({
   const submitRef = useRef<HTMLButtonElement>(null)
   const reorderRef = useRef<ReorderExerciseHandle>(null)
   const resendRef = useRef<HTMLButtonElement>(null)
+  const missingRef = useRef<HTMLParagraphElement>(null)
   /**
    * 並べ替えで最後の語を置いた後に「答える」へフォーカスを移す。ボタンが押せるようになる描き直しの後で移すので ref に残す
    */
@@ -87,7 +88,15 @@ export function ExerciseView({
   })
 
   const submit = () => {
-    if (answer === null || isLocked) return
+    if (isLocked) return
+    if (answer === null) {
+      /**
+       * 穴埋めは入力欄の中で Enter を押すので、答えられない理由が画面の外（375px では下のタブの裏）にあると何も起きないように見える。
+       * 4 択・並べ替えは選ぶ前の Enter で問いの見出しを画面の外へ送らないよう、スクロールしない
+       */
+      if (exercise.type === "fill_blank") missingRef.current?.scrollIntoView({ block: "nearest" })
+      return
+    }
     setIsHintOpen(false)
     onSubmit(answer)
   }
@@ -168,6 +177,7 @@ export function ExerciseView({
       )}
       {exercise.type === "fill_blank" && (
         <FillBlankExercise
+          describedById={answer === null && draft.text !== "" ? missingId : undefined}
           exercise={exercise}
           feedback={feedback}
           text={draft.text}
@@ -200,7 +210,7 @@ export function ExerciseView({
             答える
             <span className="hidden lg:inline-flex"><Keycap isInButton>Enter</Keycap></span>
           </Button>
-          {answer === null && <p className="text-[13px] text-fg-muted" id={missingId}>{describeMissingAnswer(exercise, draft)}</p>}
+          {answer === null && <p ref={missingRef} className="text-[13px] text-fg-muted" id={missingId}>{describeMissingAnswer(exercise, draft)}</p>}
         </div>
       )}
     </div>

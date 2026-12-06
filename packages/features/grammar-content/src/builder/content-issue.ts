@@ -1,5 +1,6 @@
 export const CONTENT_ISSUE_CODES = [
   "accepted_duplicated",
+  "accepted_japanese",
   "chapter_exercise_types",
   "chapter_key_mismatch",
   "chapter_missing",

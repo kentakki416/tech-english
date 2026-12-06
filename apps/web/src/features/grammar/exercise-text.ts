@@ -10,6 +10,20 @@ const JAPANESE_PATTERN = /[぀-ヿ㐀-鿿]/
 
 const BLANK_ANSWER_TEXT_PATTERN = /^\s*\.?\s*$/
 
+/**
+ * かな・漢字・和文の記号（U+3001〜U+303F）。NFKC でならした後に当てるので、全角の空白（U+3000）は空白になって当たらず、半角カナはかなになって当たる
+ */
+const JAPANESE_INPUT_PATTERN = /[\u3001-\u30FF\u3400-\u9FFF]/
+
+/**
+ * East Asian Width が F / W の主な範囲で、全部ではない。穴埋めに打たれるのは全角の英数字・記号・かな・漢字なので足りる
+ */
+const WIDE_CHARACTER_PATTERN = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE19\uFE30-\uFE6F\uFF01-\uFF60\uFFE0-\uFFE6\u{1F300}-\u{1F64F}\u{1F900}-\u{1F9FF}\u{20000}-\u{3FFFD}]/u
+
+const MIN_FILL_BLANK_INPUT_SIZE = 12
+
+const MAX_LISTED_JAPANESE_CHARACTERS = 3
+
 export type SentenceAroundBlank = {
   after: string
   before: string
@@ -38,9 +52,20 @@ export const splitSentenceAtBlank = (sentence: string): SentenceAroundBlank | nu
 export const isJapaneseText = (text: string): boolean => JAPANESE_PATTERN.test(text)
 
 /**
+ * 全角の文字は size の約 1.5 字分の幅で描かれるので 2 字に数え、打っている間も採点の後も答えの全体が見えるようにする
+ */
+export const calculateFillBlankInputSize = (text: string): number => {
+  const columns = Array.from(text).reduce((sum, character) => sum + (WIDE_CHARACTER_PATTERN.test(character) ? 2 : 1), 0)
+  return Math.max(MIN_FILL_BLANK_INPUT_SIZE, columns + 2)
+}
+
+const listJapaneseInputCharacters = (text: string): string[] =>
+  [...new Set(Array.from(text).filter(character => JAPANESE_INPUT_PATTERN.test(character.normalize("NFKC"))))]
+
+/**
  * api は全角を半角にならし（NFKC）、前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。同じならしで判定し、それと同じ答えを送らない
  */
-export const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text.normalize("NFKC"))
+const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text.normalize("NFKC"))
 
 export const joinReorderTokens = (tokens: readonly string[]): string => tokens.join(" ")
 
@@ -99,7 +124,10 @@ const buildAnswerCandidate = (exercise: GrammarPublicExercise, draft: ExerciseDr
   case "choice":
     return draft.choiceIndex === null ? null : { choice_index: draft.choiceIndex, type: "choice" }
   case "fill_blank":
-    return hasFillBlankAnswerText(draft.text) ? { text: draft.text, type: "fill_blank" } : null
+    /**
+     * 教材の正解は英字だけなので、日本語の文字を含む答えは必ず不正解になる。入力の切り替え忘れで 1 回目を不正解にしないよう送らない
+     */
+    return hasFillBlankAnswerText(draft.text) && listJapaneseInputCharacters(draft.text).length === 0 ? { text: draft.text, type: "fill_blank" } : null
   case "reorder":
     return draft.placed.length === exercise.tokens.length && exercise.tokens.length > 0
       ? { tokens: draft.placed.map(index => exercise.tokens[index] ?? ""), type: "reorder" }
@@ -108,7 +136,7 @@ const buildAnswerCandidate = (exercise: GrammarPublicExercise, draft: ExerciseDr
 }
 
 /**
- * 答えがそろっていなければ null（並べ替えは全部の語を置くまで、穴埋めは空白とピリオドだけなら）。
+ * 答えがそろっていなければ null（並べ替えは全部の語を置くまで、穴埋めは空白とピリオドだけか、日本語の文字を含むなら）。
  * 答えのスキーマ（穴埋めの長さなど）に合わない答えも null にする。送ると何度送り直しても通らず、答えも直せなくなるため
  */
 export const buildGrammarAnswer = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
@@ -120,8 +148,13 @@ export const describeMissingAnswer = (exercise: GrammarPublicExercise, draft: Ex
   switch (exercise.type) {
   case "choice":
     return "選択肢を 1 つ選んでください"
-  case "fill_blank":
-    return hasFillBlankAnswerText(draft.text) ? "答えが長すぎます。空所に入る語だけを入力してください" : "空所に入る語を入力してください"
+  case "fill_blank": {
+    if (!hasFillBlankAnswerText(draft.text)) return "空所に入る語を入力してください"
+    const japaneseCharacters = listJapaneseInputCharacters(draft.text)
+    if (japaneseCharacters.length === 0) return "答えが長すぎます。空所に入る語だけを入力してください"
+    const shown = japaneseCharacters.slice(0, MAX_LISTED_JAPANESE_CHARACTERS).map(character => `「${character}」`).join("")
+    return `${shown}${japaneseCharacters.length > MAX_LISTED_JAPANESE_CHARACTERS ? "など" : ""}は日本語の文字です。英字で入力してください`
+  }
   case "reorder":
     return "すべての語を並べてください"
   }
@@ -208,3 +241,5 @@ export const buildChoiceAnswerView = ({
     correctIndex,
   }
 }
+
+export const forTesting = { hasFillBlankAnswerText, listJapaneseInputCharacters }

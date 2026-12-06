@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Keycap } from "@/components/ui/Keycap"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
-import { buildGrammarAnswer, type ExerciseDraft, restoreExerciseDraft } from "@/features/grammar/exercise-text"
+import { buildGrammarAnswer, describeMissingAnswer, type ExerciseDraft, restoreExerciseDraft } from "@/features/grammar/exercise-text"
 import {
   buildTestSubmitAnswers,
   canSubmitGrammarTest,
@@ -95,6 +95,12 @@ export function GrammarTestAnswering({
    */
   const [drafts, setDrafts] = useState<ReadonlyMap<string, ExerciseDraft>>(() => new Map())
   const draft = drafts.get(currentExercise.key) ?? restoreExerciseDraft(currentExercise, findTestAnswer(answers, currentExercise.key))
+  /**
+   * 空の欄は番号のタブで未回答と分かるので、打ったのに答えにならないときだけ理由を出す
+   */
+  const fillBlankReason = currentExercise.type === "fill_blank" && draft.text !== "" && findTestAnswer(answers, currentExercise.key) === undefined
+    ? describeMissingAnswer(currentExercise, draft)
+    : null
   const [isHintOpen, setIsHintOpen] = useState(false)
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>(start.isSubmitPending ? "failed" : "idle")
   const activeSeconds = useActiveSeconds({ initialSeconds: start.activeSeconds, isRunning: submitStatus !== "sending" })
@@ -113,6 +119,8 @@ export function GrammarTestAnswering({
    */
   const isSavingStoppedRef = useRef(false)
   const blockerId = useId()
+  const fillBlankReasonId = useId()
+  const fillBlankReasonRef = useRef<HTMLParagraphElement>(null)
   const isSending = submitStatus === "sending"
   /**
    * 送れなかった後も答えを変えさせない。送り直しは同じ client_activity_id なので、1 回目が api に届いていれば 1 回目の答えで採点されるため
@@ -222,7 +230,13 @@ export function GrammarTestAnswering({
    * 答えていなければ進まない。最後の問題では採点する（全問そろっていなければ何もしない）
    */
   const advance = () => {
-    if (findTestAnswer(answers, currentExercise.key) === undefined) return
+    if (findTestAnswer(answers, currentExercise.key) === undefined) {
+      /**
+       * 640px 未満は下端に張り付く前後のボタンの区画があり、入力欄の下の理由がその裏に入ることがある
+       */
+      fillBlankReasonRef.current?.scrollIntoView({ block: "nearest" })
+      return
+    }
     if (isLast) void submit()
     else moveTo(currentIndex + 1)
   }
@@ -335,13 +349,20 @@ export function GrammarTestAnswering({
             />
           )}
           {currentExercise.type === "fill_blank" && (
-            <FillBlankExercise
-              exercise={currentExercise}
-              feedback={null}
-              text={draft.text}
-              onSubmitRequest={advance}
-              onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
-            />
+            <>
+              <FillBlankExercise
+                describedById={fillBlankReason === null ? undefined : fillBlankReasonId}
+                exercise={currentExercise}
+                feedback={null}
+                text={draft.text}
+                onSubmitRequest={advance}
+                onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
+              />
+              {/**
+                * この画面は AppShell の外で本文に scroll-margin が付かないので、理由に区画の高さの分を付けて区画の上へ出す
+                */}
+              {fillBlankReason !== null && <p ref={fillBlankReasonRef} className="text-[13px] text-fg-muted max-sm:scroll-mb-[calc(var(--bottom-action-bar-h,0px)+8px)]" id={fillBlankReasonId}>{fillBlankReason}</p>}
+            </>
           )}
         </div>
 
