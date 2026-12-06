@@ -1,4 +1,5 @@
 import { completeGrammarSection } from "../../../src/service/grammar-progress-service"
+import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
 
 import { buildAnswer, buildGrammarActivity, buildProgress, CLIENT_ACTIVITY_ID, createGrammarProgressRepo, FIXED_NOW, TODAY, TX, USER } from "./fixtures"
 
@@ -182,6 +183,44 @@ describe("completeGrammarSection", () => {
       const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 401, type: "UNAUTHORIZED" }, ok: false })
+    })
+  })
+})
+
+/**
+ * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
+ */
+describe("completeGrammarSection（連続日数の救済）", () => {
+  const setupRescue = () => {
+    const repo = createGrammarProgressRepo()
+    repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
+    repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])
+    repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+    return repo
+  }
+
+  describe("正常系", () => {
+    it("完了を記録した後、同じトランザクションで完了の日の救済を処理する", async () => {
+      const repo = setupRescue()
+
+      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+
+      expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-10" }], TX)
+      expect(repo.grammarProgressRepository.insertActivity.mock.invocationCallOrder[0])
+        .toBeLessThan(repo.streakRescueRepository.findByUserId.mock.invocationCallOrder[0])
+    })
+  })
+
+  describe("異常系", () => {
+    it("同じ client_activity_id の再送は記録しないので、救済も処理しない", async () => {
+      const repo = setupRescue()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(
+        buildGrammarActivity({ id: 100, answer: null, exerciseKey: null, isCorrect: null, kind: "complete" }),
+      )
+
+      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+
+      expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
     })
   })
 })

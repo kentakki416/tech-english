@@ -1,12 +1,14 @@
 import { getLearningActivityRewards } from "../../../src/service/learning-activity-service"
 
+import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
+
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
 
 const setup = () => {
   const learningRecordRepository = createMockLearningRecordRepository()
   const userRepository = createMockUserRepository()
   userRepository.findById.mockResolvedValue(USER)
-  return { learningRecordRepository, userRepository }
+  return { learningRecordRepository, streakRescueRepository: createMockStreakRescueRepository(), userRepository }
 }
 
 const READING_SUBMISSION = { attemptId: 11, kind: "reading_submission" } as const
@@ -314,6 +316,85 @@ describe("getLearningActivityRewards", () => {
       repo.learningRecordRepository.findStudyDates.mockRejectedValue(new Error("Database connection failed"))
 
       await expect(getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })).rejects.toThrow()
+    })
+  })
+})
+
+/**
+ * TODAY は 2026-12-04
+ */
+describe("getLearningActivityRewards（連続日数の救済）", () => {
+  const SEVEN_DAYS = ["2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", TODAY]
+
+  const setupReadingSubmission = ({ isFirstOfDay, studyDate = TODAY }: { isFirstOfDay: boolean; studyDate?: string }) => {
+    const repo = setup()
+    repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue({
+      correctCount: 0,
+      isFirstSubmission: false,
+      studyDate,
+      submittedAt: SUBMITTED_AT,
+    })
+    repo.learningRecordRepository.hasActivityBefore.mockResolvedValue(!isFirstOfDay)
+    return repo
+  }
+
+  describe("正常系", () => {
+    it("今日の最初の活動で昨日が救済の日なら、救済込みの連続日数とお休みにした日を返し、救済の行を primary から読む", async () => {
+      const repo = setupReadingSubmission({ isFirstOfDay: true })
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-01", "2026-12-02", TODAY])
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ usedOn: "2026-12-03" })])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: { streak: { current: 3, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: ["2026-12-03"] } },
+      })
+      expect(repo.streakRescueRepository.findByUserId).toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+    })
+
+    it("今日の最初の活動で連続 7 日になり今日増えた救済があれば、earnedRescue と節目の 7 を返す", async () => {
+      const repo = setupReadingSubmission({ isFirstOfDay: true })
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(SEVEN_DAYS)
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: TODAY })])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: { streak: { current: 7, earnedRescue: true, isFirstOfDay: true, milestone: 7, rescuedDates: [] } },
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    it("今日の 2 回目の活動は、救済が増えた日・節目・お休みにした日を知らせない（連続日数は救済込み）", async () => {
+      const repo = setupReadingSubmission({ isFirstOfDay: false })
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(SEVEN_DAYS.filter((date) => date !== "2026-12-03"))
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([
+        buildStreakRescue({ id: 1, usedOn: "2026-12-03" }),
+        buildStreakRescue({ id: 2, earnedOn: TODAY }),
+      ])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: { streak: { current: 6, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] } },
+      })
+    })
+
+    it("昨日の活動の結果を今日開いたときも知らせない", async () => {
+      const repo = setupReadingSubmission({ isFirstOfDay: true, studyDate: "2026-12-03" })
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(SEVEN_DAYS.slice(0, 6))
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-12-03" })])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: { streak: { current: 6, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] } },
+      })
     })
   })
 })

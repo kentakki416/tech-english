@@ -2,6 +2,8 @@ import type { VocabularyCard } from "@repo/domain"
 
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { reviewVocabularyCard } from "../../../src/service/vocabulary-service"
+import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
+import { createMockLearningRecordRepository } from "../learning-record-service/fixtures"
 
 import { createMockUserRepository, createMockVocabularyRepository, FIXED_NOW, USER } from "./fixtures"
 
@@ -31,7 +33,14 @@ const setup = () => {
   vocabularyRepository.saveReview.mockImplementation(async (input) =>
     buildCard({ dueDate: input.dueDate, lemma: input.lemma, stage: input.stageAfter }))
   const transactionRunner = createTransactionRunner()
-  return { repo: { transactionRunner, userRepository, vocabularyRepository }, transactionRunner, userRepository, vocabularyRepository }
+  const repo = {
+    learningRecordRepository: createMockLearningRecordRepository(),
+    streakRescueRepository: createMockStreakRescueRepository(),
+    transactionRunner,
+    userRepository,
+    vocabularyRepository,
+  }
+  return { repo, transactionRunner, userRepository, vocabularyRepository }
 }
 
 describe("reviewVocabularyCard", () => {
@@ -175,6 +184,45 @@ describe("reviewVocabularyCard", () => {
 
       await expect(reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })).rejects.toThrow()
       expect(transactionRunner.run).toHaveBeenCalledTimes(1)
+    })
+  })
+})
+
+/**
+ * Asia/Tokyo の今日（2026-10-15）の前の日 2026-10-14 を休んでいて、救済が 1 つある
+ */
+describe("reviewVocabularyCard（連続日数の救済）", () => {
+  const setupRescue = () => {
+    const context = setup()
+    context.repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-13", "2026-10-15"])
+    context.repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+    return context
+  }
+
+  describe("正常系", () => {
+    it("答えを保存した後、同じトランザクションで答えの日の救済を処理する", async () => {
+      const { repo, vocabularyRepository } = setupRescue()
+
+      await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+
+      expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-14" }], TX)
+      expect(vocabularyRepository.saveReview.mock.invocationCallOrder[0])
+        .toBeLessThan(repo.streakRescueRepository.findByUserId.mock.invocationCallOrder[0])
+    })
+  })
+
+  describe("異常系", () => {
+    it("保存しない答え（今日の分ではないカード・保存済みの client_review_id）では救済を処理しない", async () => {
+      const notDue = setupRescue()
+      notDue.vocabularyRepository.findCardByLemma.mockResolvedValue(buildCard({ dueDate: "2026-10-16" }))
+      const reviewed = setupRescue()
+      reviewed.vocabularyRepository.findReviewedCard.mockResolvedValue(buildCard())
+
+      await reviewVocabularyCard(USER.id, INPUT, notDue.repo, { now: FIXED_NOW })
+      await reviewVocabularyCard(USER.id, INPUT, reviewed.repo, { now: FIXED_NOW })
+
+      expect(notDue.repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+      expect(reviewed.repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
     })
   })
 })

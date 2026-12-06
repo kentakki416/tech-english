@@ -76,6 +76,7 @@ describe("users の削除の cascade", () => {
         "learning_path_completions",
         "reading_attempts",
         "reminder_settings",
+        "streak_rescues",
         "user_goals",
         "user_plan_changes",
         "user_subscriptions",

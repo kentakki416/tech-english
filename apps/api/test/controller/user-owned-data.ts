@@ -14,6 +14,7 @@ import {
   reminderSettings,
   sourceDocuments,
   sources,
+  streakRescues,
   userGoals,
   userPlanChanges,
   userSubscriptions,
@@ -291,6 +292,13 @@ export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
       })
     },
     tableName: "user_plan_changes",
+  },
+  {
+    countRows: async (userId) => testDb.$count(streakRescues, eq(streakRescues.userId, userId)),
+    seed: async (userId) => {
+      await testDb.insert(streakRescues).values({ earnedOn: "2026-10-07", usedOn: "2026-10-09", userId })
+    },
+    tableName: "streak_rescues",
   },
 ]
 

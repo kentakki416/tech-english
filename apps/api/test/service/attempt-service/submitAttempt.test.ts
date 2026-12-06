@@ -1,6 +1,8 @@
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { submitAttempt, type SubmittedAttemptView } from "../../../src/service/attempt-service"
 import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
+import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
+import { createMockLearningRecordRepository } from "../learning-record-service/fixtures"
 
 import {
   ALIVE_SINCE,
@@ -25,7 +27,9 @@ const userRepository = createMockUserRepository()
 const TX = { fake: "tx" } as unknown as TransactionContext
 const transactionRunner: TransactionRunner = { run: vi.fn(async (fn) => fn(TX)) }
 
-const repo = { passageRepository, readingAttemptRepository, transactionRunner, userRepository }
+const learningRecordRepository = createMockLearningRecordRepository()
+const streakRescueRepository = createMockStreakRescueRepository()
+const repo = { learningRecordRepository, passageRepository, readingAttemptRepository, streakRescueRepository, transactionRunner, userRepository }
 
 const PRIMARY = { fromPrimary: true }
 
@@ -392,6 +396,50 @@ describe("submitAttempt", () => {
 
       await expect(submitAttempt(INPUT, repo)).rejects.toThrow()
       expect(transactionRunner.run).not.toHaveBeenCalled()
+    })
+  })
+})
+
+/**
+ * FIXED_NOW の Asia/Tokyo の今日（2026-10-13）の前の日 2026-10-12 を休んでいて、救済が 1 つある
+ */
+describe("submitAttempt（連続日数の救済）", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    userRepository.findById.mockResolvedValue(USER)
+    userRepository.lockUser.mockResolvedValue(true)
+    readingAttemptRepository.findByIdForUser.mockResolvedValue(buildAttempt())
+    passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent())
+    readingAttemptRepository.markSubmitted.mockResolvedValue(buildSubmittedAttempt())
+    readingAttemptRepository.insertAnswers.mockResolvedValue()
+    readingAttemptRepository.insertWordLookups.mockResolvedValue()
+    readingAttemptRepository.findAnswersByAttemptId.mockResolvedValue(buildStoredAnswers())
+    readingAttemptRepository.findWordLookupsWithMeaning.mockResolvedValue(buildStoredWordLookups())
+    learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-11", "2026-10-13"])
+    streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+  })
+
+  describe("正常系", () => {
+    it("提出を保存した後、同じトランザクションで提出の日の救済を処理する", async () => {
+      await submitAttempt(buildInput(), repo)
+
+      expect(userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
+      expect(streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-12" }], TX)
+      expect(readingAttemptRepository.insertWordLookups.mock.invocationCallOrder[0])
+        .toBeLessThan(userRepository.lockUser.mock.invocationCallOrder[0])
+    })
+  })
+
+  describe("異常系", () => {
+    it("提出済み・同時に提出された（markSubmitted が null）なら救済を処理しない", async () => {
+      readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildSubmittedAttempt())
+      await submitAttempt(buildInput(), repo)
+      readingAttemptRepository.markSubmitted.mockResolvedValueOnce(null)
+      readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildAttempt()).mockResolvedValueOnce(buildSubmittedAttempt())
+      await submitAttempt(buildInput(), repo)
+
+      expect(userRepository.lockUser).not.toHaveBeenCalled()
+      expect(streakRescueRepository.findByUserId).not.toHaveBeenCalled()
     })
   })
 })

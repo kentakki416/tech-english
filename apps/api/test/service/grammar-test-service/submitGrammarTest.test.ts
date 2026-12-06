@@ -1,5 +1,6 @@
 import { submitGrammarTest } from "../../../src/service/grammar-test-service"
 import { buildPathCompletion } from "../../fixture/learning-path-repository-mock"
+import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
 import { buildGrammarActivity } from "../grammar-progress-service/fixtures"
 
 import {
@@ -218,6 +219,41 @@ describe("submitGrammarTest", () => {
 
       expect(result).toMatchObject({ error: { statusCode: 409, type: "CONFLICT" }, ok: false })
       expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+    })
+  })
+})
+
+/**
+ * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
+ */
+describe("submitGrammarTest（連続日数の救済）", () => {
+  const setupRescue = () => {
+    const repo = createGrammarTestRepo()
+    repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])
+    repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+    return repo
+  }
+
+  describe("正常系", () => {
+    it("採点を記録した後、同じトランザクションで採点の日の救済を処理する", async () => {
+      const repo = setupRescue()
+
+      await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+
+      expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-10" }], TX)
+      expect(repo.grammarProgressRepository.insertActivity.mock.invocationCallOrder[0])
+        .toBeLessThan(repo.streakRescueRepository.findByUserId.mock.invocationCallOrder[0])
+    })
+  })
+
+  describe("異常系", () => {
+    it("同じ client_activity_id の再送は記録しないので、救済も処理しない", async () => {
+      const repo = setupRescue()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildTestActivity({ correctCount: 3 }))
+
+      await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+
+      expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
     })
   })
 })
