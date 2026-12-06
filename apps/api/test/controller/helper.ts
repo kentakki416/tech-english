@@ -33,7 +33,7 @@ export const createTestUser = async (overrides?: {
     .insert(users)
     .values({
       avatarUrl: overrides?.avatarUrl ?? "https://example.com/avatar.jpg",
-      email: overrides?.email ?? `test-${Date.now()}@example.com`,
+      email: overrides?.email ?? `test-${crypto.randomUUID()}@example.com`,
       name: overrides?.name ?? "Test User",
     })
     .returning()
@@ -60,7 +60,7 @@ export const createTestAdmin = async (overrides?: {
   const [row] = await testDb
     .insert(admins)
     .values({
-      email: overrides?.email ?? `admin-${Date.now()}@example.com`,
+      email: overrides?.email ?? `admin-${crypto.randomUUID()}@example.com`,
       name: overrides?.name ?? "Test Admin",
     })
     .returning()
