@@ -172,5 +172,16 @@ export const resolveCageState = ({
   return display.completedTileKeys.has(lastTileKey) ? "open" : "closed"
 }
 
-export const chunkTileKeys = (tileKeys: string[], size: number): string[][] =>
-  Array.from({ length: Math.ceil(tileKeys.length / size) }, (_, index) => tileKeys.slice(index * size, (index + 1) * size))
+/**
+ * 演出待ちはパスのマスの数を超えない。目次の案の 27 章 × 1 章 6 マスまで（節 5・章末テスト）で 162 マスなので、200 で足りる
+ */
+const MAX_ACKNOWLEDGED_TILE_KEYS = 200
+
+/**
+ * 重複を除いて size 個ずつに分ける。除いた後が MAX_ACKNOWLEDGED_TILE_KEYS を超えたら、正しい呼び出しではないので null
+ */
+export const chunkTileKeys = (tileKeys: string[], size: number): string[][] | null => {
+  const uniqueKeys = [...new Set(tileKeys)]
+  if (uniqueKeys.length > MAX_ACKNOWLEDGED_TILE_KEYS) return null
+  return Array.from({ length: Math.ceil(uniqueKeys.length / size) }, (_, index) => uniqueKeys.slice(index * size, (index + 1) * size))
+}
