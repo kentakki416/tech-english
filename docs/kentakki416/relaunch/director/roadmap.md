@@ -745,7 +745,14 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：同じ人の 2 つの文法の活動（最後の節の完了と章末テストの採点など）が数ミリ秒以内に届いても、報酬の `completed_tiles` とユニットの完了（`unit_completed` の 20）が 2 つの報酬のちょうど 1 つに出て、同じ `client_activity_id` の再送でも 1 回目と同じ body になるようにする（#214 の相互レビュー R6 の imo）
 - 範囲：api。節の完了・章末テストの採点の活動の時刻（活動の `created_at` カラムと、続けて埋めるマスの `completed_at` カラム）を、Controller ではなくユーザーの行のロックの後に決め、直前の活動より後の時刻にする（例：`max(deps.now, 直前の活動の時刻 + 1ms)`。テストで時刻を注入できる形は残す）。migration は作らない。あわせて `apps/api/CLAUDE.md` に、トランザクションの中の補助（`recordLearningActivity`・`recordGrammarPathActivity`）は `Result` を返さず throw して巻き戻す例外を 1 行足す（D88 (1)）
 - 完了条件：最後の節の完了と章末テストの採点を同時に送るテスト（R6 の再現と同じ。送る順を入れ替えて複数回）で、ユニットの完了が 2 つの報酬のちょうど 1 つに出て、再送の body が 1 回目と同じ。マスの記録・`GET /api/path`・`GET /api/user/stats` の XP は今のまま
-- 依存：M3-7b（#214） ／ 並行：✅（migration なし）。小さな直し（品質ゲートの B0）
+- 依存：M3-7b（#214） ／ 並行：✅（migration なし）。小さな直し（品質ゲートの B0）。**#219 でマージ済み（2026-12-06 13:20。作者の判断は D95。直前の活動の時刻を読むクエリの索引は M3-7d）**
+
+### M3-7d 文法の活動の直前の時刻を索引で引く（D95 (4)）
+
+- 目的：節の完了・章末テストの採点がユーザーの行のロックの中で読む直前の活動の時刻（M3-7c の `findLatestActivityCreatedAt`）を、ユーザーの活動の行数によらず索引だけで引けるようにする（#219 の相互レビュー P の imo）
+- 範囲：DB と api。`grammar_activities` テーブルに `(user_id, created_at)` の索引を足す migration。今は `user_id` が先頭の索引でそのユーザーの行を全部読んで集約していて（1 人 2,000 行で 1.1ms・2,000 ブロック。キャッシュに載った状態）、ユーザーの活動（答えを含む）の行数に比例してロックを持つ時間が延びる。クエリは今の `max(created_at)` のままでよい（索引の末尾を 1 行読む計画になることを `EXPLAIN` で確かめる）。既存の索引（`grammar_activities_user_id_study_date_idx`・`grammar_activities_user_id_section_key_idx`）は消さない
+- 完了条件：migration が空の DB と seed 済みの DB の両方で流れる（E5）。1 人 2,000 行の `EXPLAIN ANALYZE` で、足した索引を使い、読む行・ブロックがユーザーの行数に比例しない。`findLatestActivityCreatedAt` のテストと M3-7c の同時に送るテストが今のまま通る
+- 依存：M3-7c（#219） ／ 並行：✅。小さな直し（品質ゲートの B0）。公開（M7-3）の前にマージする
 
 ### M3-8 ログインなしで解説を読めるようにする
 
