@@ -147,6 +147,12 @@ describe("submitAttempt", () => {
       expect(extractSubmitInput()?.studyDate).toBe(expected)
     })
 
+    it("study_date を決めるタイムゾーンは primary から読む（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
+      await submitAttempt(INPUT, repo)
+
+      expect(userRepository.findById.mock.calls).toEqual([[7, PRIMARY]])
+    })
+
     it.each([
       ["申告が壁時計より大きければ壁時計に切り詰める", 500, 100, { elapsedSeconds: 100, isOvertime: false }],
       ["制限時間ちょうど（100 秒）は超過ではない（境界値）", 100, 100, { elapsedSeconds: 100, isOvertime: false }],

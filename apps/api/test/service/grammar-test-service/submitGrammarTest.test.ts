@@ -122,6 +122,14 @@ describe("submitGrammarTest", () => {
       expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 2, correctCount: 2, isBestPassed: false, isFirstSubmission: true, isPassed: false } })
     })
 
+    it("study_date を決めるタイムゾーンは primary から読む（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
+      const repo = createGrammarTestRepo()
+
+      await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+
+      expect(repo.userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
+    })
+
     it("active_seconds は上限の 1,800 秒に切り詰める（境界値）", async () => {
       const repo = createGrammarTestRepo()
 

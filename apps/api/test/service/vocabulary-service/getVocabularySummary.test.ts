@@ -15,6 +15,15 @@ describe("getVocabularySummary", () => {
       expect(result).toEqual({ ok: true, value: counts })
       expect(vocabularyRepository.summarize).toHaveBeenCalledWith(USER.id, "2026-10-15")
     })
+
+    it("読み取りだけなので、タイムゾーンは primary を指定せずに読む（read replica から読む）", async () => {
+      const userRepository = createMockUserRepository()
+
+      await getVocabularySummary(USER.id, { userRepository, vocabularyRepository: createMockVocabularyRepository() }, { now: FIXED_NOW })
+
+      expect(userRepository.findById).toHaveBeenCalledTimes(1)
+      expect(userRepository.findById).not.toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+    })
   })
 
   describe("異常系", () => {

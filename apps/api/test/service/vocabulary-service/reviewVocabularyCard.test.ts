@@ -56,6 +56,14 @@ describe("reviewVocabularyCard", () => {
       }, TX)
     })
 
+    it("study_date を決めるタイムゾーンは primary から読む（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
+      const { repo, userRepository } = setup()
+
+      await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+
+      expect(userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
+    })
+
     it.each([
       [2, "forgot" as const, 0, "2026-10-16"],
       [3, "remembered" as const, 4, null],
