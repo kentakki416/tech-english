@@ -1,12 +1,14 @@
 import { createTestAdmin, createTestUser } from "./helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis } from "./setup"
 
+const FIXED_NOW = new Date("2026-12-06T00:00:00.000Z")
+
 beforeEach(async () => {
   await cleanupTestData()
 })
 
 afterEach(() => {
-  vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 afterAll(async () => {
@@ -16,23 +18,27 @@ afterAll(async () => {
 })
 
 describe("createTestUser", () => {
-  it("同じミリ秒に 2 回呼んでも、メールアドレスが重ならずに 2 人入る", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(new Date("2026-12-06T00:00:00.000Z").getTime())
+  describe("正常系", () => {
+    it("同じミリ秒に 2 回呼んでも、メールアドレスが重ならずに 2 人入る", async () => {
+      vi.useFakeTimers({ now: FIXED_NOW, toFake: ["Date"] })
 
-    const first = await createTestUser()
-    const second = await createTestUser()
+      const first = await createTestUser()
+      const second = await createTestUser()
 
-    expect(first.user.email).not.toBe(second.user.email)
+      expect(first.user.email).not.toBe(second.user.email)
+    })
   })
 })
 
 describe("createTestAdmin", () => {
-  it("同じミリ秒に 2 回呼んでも、メールアドレスが重ならずに 2 人入る", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(new Date("2026-12-06T00:00:00.000Z").getTime())
+  describe("正常系", () => {
+    it("同じミリ秒に 2 回呼んでも、メールアドレスが重ならずに 2 人入る", async () => {
+      vi.useFakeTimers({ now: FIXED_NOW, toFake: ["Date"] })
 
-    const first = await createTestAdmin()
-    const second = await createTestAdmin()
+      const first = await createTestAdmin()
+      const second = await createTestAdmin()
 
-    expect(first.admin.email).not.toBe(second.admin.email)
+      expect(first.admin.email).not.toBe(second.admin.email)
+    })
   })
 })

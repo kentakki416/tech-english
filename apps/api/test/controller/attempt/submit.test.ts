@@ -122,6 +122,10 @@ beforeEach(async () => {
   await testDb.insert(dictionaryEntries).values({ headword: "effect", meaningJa: "結果、効果" })
 })
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 afterAll(async () => {
   await cleanupTestData()
   await disconnectTestDb()
@@ -365,6 +369,7 @@ describe("POST /api/attempt/:id/submit", () => {
     })
 
     it("開始から 23:59:59 の挑戦は提出できる（境界値）", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] })
       const { attempt, token } = await setupAttempt({ startedAt: new Date(Date.now() - DAY_MS + 1000) })
 
       const res = await request(app)
