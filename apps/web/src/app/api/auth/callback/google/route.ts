@@ -4,9 +4,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { authGoogleResponseSchema } from "@repo/api-schema"
 
 import { env } from "@/env"
+import { fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { OAUTH_STATE_COOKIE, setAuthCookies } from "@/libs/auth"
-
-const API_BASE_URL = env.API_URL
 
 /**
  * Google OAuth コールバックを受け取り、Express API で code を検証して
@@ -34,20 +33,20 @@ export const GET = async (req: NextRequest) => {
     return NextResponse.redirect(new URL("/sign-in?error=state_mismatch", req.url))
   }
 
-  const apiRes = await fetch(`${API_BASE_URL}/api/auth/google`, {
+  const responseBody: unknown = await fetchApiJsonWithTimeout("/api/auth/google", {
     body: JSON.stringify({
       code,
       redirect_uri: `${env.NEXT_PUBLIC_APP_URL}/api/auth/callback/google`,
     }),
     headers: { "Content-Type": "application/json" },
     method: "POST",
-  })
+  }).catch(() => null)
 
-  if (!apiRes.ok) {
+  if (responseBody === null) {
     return NextResponse.redirect(new URL("/sign-in?error=auth_failed", req.url))
   }
 
-  const json = authGoogleResponseSchema.parse(await apiRes.json())
+  const json = authGoogleResponseSchema.parse(responseBody)
   await setAuthCookies(json.access_token, json.refresh_token)
 
   return NextResponse.redirect(new URL("/", req.url))

@@ -19,17 +19,18 @@ describe("ExpiredDialog", () => {
   })
 
   describe("異常系", () => {
-    it("公開を終了した問題は「問題を開く」を出さず（開始確認が 404 になるため）、「問題一覧に戻る」だけにする", () => {
+    it("公開を終了した問題は「問題を開く」を出さず（開始確認が 404 になるため）、問題一覧への「ほかの問題を選ぶ」だけにする", () => {
       render(<ExpiredDialog passage={{ id: 117, is_published: false }} />)
 
       expect(screen.queryByRole("link", { name: "問題を開く" })).toBeNull()
       expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/passages"])
+      expect(screen.getByRole("link", { name: "ほかの問題を選ぶ" })).toBeTruthy()
     })
 
-    it("公開を終了した問題は、開いたときに「問題一覧に戻る」にフォーカスを移す", () => {
+    it("公開を終了した問題は、開いたときに「ほかの問題を選ぶ」にフォーカスを移す", () => {
       render(<ExpiredDialog passage={{ id: 117, is_published: false }} />)
 
-      expect(document.activeElement).toBe(screen.getByRole("link", { name: "問題一覧に戻る" }))
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "ほかの問題を選ぶ" }))
     })
   })
 })

@@ -3,9 +3,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { authDevLoginResponseSchema } from "@repo/api-schema"
 
 import { env } from "@/env"
+import { ApiClientError, fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { setAuthCookies } from "@/libs/auth"
-
-const API_BASE_URL = env.API_URL
 
 /**
  * packages/db/drizzle/seed.ts の dev ユーザーと一致させる
@@ -36,18 +35,22 @@ export const GET = async (req: NextRequest) => {
 
   const email = DEV_USERS[as]
 
-  const apiRes = await fetch(`${API_BASE_URL}/api/auth/dev-login`, {
-    body: JSON.stringify({ email }),
-    headers: { "Content-Type": "application/json" },
-    method: "POST",
-  })
-
-  if (!apiRes.ok) {
-    const message = `dev-login failed (status=${apiRes.status}). Did you run \`pnpm --filter api db:seed\`?`
-    return new NextResponse(message, { status: 500 })
+  let responseBody: unknown
+  try {
+    responseBody = await fetchApiJsonWithTimeout("/api/auth/dev-login", {
+      body: JSON.stringify({ email }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    })
+  } catch (error) {
+    if (error instanceof ApiClientError) {
+      const message = `dev-login failed (status=${error.status}). Did you run \`pnpm --filter api db:seed\`?`
+      return new NextResponse(message, { status: 500 })
+    }
+    return new NextResponse(`dev-login failed (${String(error)}). Is the api running?`, { status: 504 })
   }
 
-  const json = authDevLoginResponseSchema.parse(await apiRes.json())
+  const json = authDevLoginResponseSchema.parse(responseBody)
   await setAuthCookies(json.access_token, json.refresh_token)
 
   return NextResponse.redirect(new URL("/", req.url))

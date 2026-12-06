@@ -1,24 +1,8 @@
 import { apiClient, ApiClientError } from "@/libs/api-client"
 
+import { peek, PENDING, stubHangingFetch } from "../helpers/hanging-fetch"
+
 vi.mock("@/libs/auth", () => ({ getAccessToken: async () => "access-token" }))
-
-/**
- * signal が中断されるまで応答しない api（止まった・応答しない api の代わり）
- */
-const stubHangingFetch = () => {
-  const fetchMock = vi.fn(async (_input: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
-    init?.signal?.addEventListener("abort", () => reject(init.signal?.reason))
-  }))
-  vi.stubGlobal("fetch", fetchMock)
-  return fetchMock
-}
-
-const PENDING = Symbol("pending")
-
-/**
- * 決着していなければ PENDING を返す（待ち続けるかどうかを、テストを止めずに確かめる）
- */
-const peek = async <T>(promise: Promise<T>): Promise<T | typeof PENDING> => Promise.race([promise, Promise.resolve(PENDING)])
 
 describe("apiClient", () => {
   beforeEach(() => {

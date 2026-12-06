@@ -27,12 +27,12 @@ describe("buildExpiredAttemptGuide", () => {
   })
 
   describe("異常系", () => {
-    it("公開を終了した問題は、新しく挑戦できるとは書かず、「問題一覧に戻る」でほかの問題へ案内する", () => {
+    it("公開を終了した問題は、新しく挑戦できるとは書かず、「ほかの問題を選ぶ」で問題一覧へ案内する（上の戻るリンクの「問題一覧に戻る」と同じ名前を並べない）", () => {
       expect(buildExpiredAttemptGuide({ id: 117, is_published: false })).toEqual({
         canRetry: false,
         message: "開始から 24 時間が過ぎたため、この挑戦は提出できません。この問題は公開を終了したので、問題一覧からほかの問題を選んでください。",
         nextHref: "/passages",
-        nextLabel: "問題一覧に戻る",
+        nextLabel: "ほかの問題を選ぶ",
       })
     })
   })
