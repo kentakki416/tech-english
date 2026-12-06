@@ -39,10 +39,16 @@ describe("deleteAccountAction", () => {
       expect(redirect).not.toHaveBeenCalled()
     })
 
-    it("api が失敗を返したときは、削除できなかったことを返す", async () => {
-      deleteUser.mockRejectedValue(new ApiClientError(500))
+    it("api が 4xx を返したときは、削除できなかったことを返す", async () => {
+      deleteUser.mockRejectedValue(new ApiClientError(400))
 
       expect(await submitConfirmed()).toEqual({ failure: "failed" })
+    })
+
+    it("api が 5xx を返したときは、削除できたか確かめられなかったことを返す（行を消した後の失敗のことがある）", async () => {
+      deleteUser.mockRejectedValue(new ApiClientError(500))
+
+      expect(await submitConfirmed()).toEqual({ failure: "unconfirmed" })
     })
   })
 })

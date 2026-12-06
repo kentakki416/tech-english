@@ -35,9 +35,9 @@ export const GET = async (req: NextRequest) => {
 
   const email = DEV_USERS[as]
 
-  let body: unknown
+  let responseBody: unknown
   try {
-    body = await fetchApiJsonWithTimeout("/api/auth/dev-login", {
+    responseBody = await fetchApiJsonWithTimeout("/api/auth/dev-login", {
       body: JSON.stringify({ email }),
       headers: { "Content-Type": "application/json" },
       method: "POST",
@@ -50,7 +50,7 @@ export const GET = async (req: NextRequest) => {
     return new NextResponse(`dev-login failed (${String(error)}). Is the api running?`, { status: 504 })
   }
 
-  const json = authDevLoginResponseSchema.parse(body)
+  const json = authDevLoginResponseSchema.parse(responseBody)
   await setAuthCookies(json.access_token, json.refresh_token)
 
   return NextResponse.redirect(new URL("/", req.url))

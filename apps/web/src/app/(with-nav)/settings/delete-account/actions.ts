@@ -9,7 +9,7 @@ import { ApiClientError } from "@/libs/api-client"
 import { clearAuthCookies, getRefreshToken } from "@/libs/auth"
 
 /**
- * unconfirmed は api の応答が届かなかった（上限・通信の失敗）とき。api では削除が済んでいることがある
+ * unconfirmed は api で削除が済んだか分からないとき（応答が届かない・api の 5xx）。5xx は `users` テーブルの行を消した後の失敗のことがある
  */
 export type DeleteAccountState = { failure: "failed" | "unconfirmed" | null }
 
@@ -35,7 +35,7 @@ export const deleteAccountAction = async (
     const refreshToken = await getRefreshToken()
     await userApi.delete({ confirmation: DELETE_ACCOUNT_CONFIRMATION_TEXT, refresh_token: refreshToken ?? undefined })
   } catch (error) {
-    return { failure: error instanceof ApiClientError ? "failed" : "unconfirmed" }
+    return { failure: error instanceof ApiClientError && error.status < 500 ? "failed" : "unconfirmed" }
   }
 
   await clearAuthCookies()
