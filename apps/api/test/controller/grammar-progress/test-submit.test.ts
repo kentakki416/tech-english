@@ -5,7 +5,7 @@ import { and, eq, grammarActivities, grammarSectionProgress, learningPathComplet
 import { createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
-import { completeSectionWithCorrectAnswers, createGrammarProgressTestApp } from "./app"
+import { answerSectionCorrectly, completeSectionWithCorrectAnswers, createGrammarProgressTestApp } from "./app"
 
 /**
  * 章 alpha の章末テストを 10 問にして、70% ちょうどを確かめる
@@ -45,15 +45,26 @@ const countPathRows = async (userId: number) => testDb.$count(learningPathComple
 
 const getPath = async (token: string) => request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
 
+const completeAlphaTwo = async (token: string, body: Record<string, unknown>) =>
+  request(app).post("/api/grammar-progress/sections/alpha.two/complete").set("Authorization", `Bearer ${token}`).send(body)
+
 const getXpTotal = async (token: string): Promise<number> =>
   (await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)).body.xp.total
 
 const ALPHA_TEST_TILE = { is_unit_completed: true, key: "alpha.test", title: "章末テスト：alpha", unit_title: "alpha の章" }
 
+const ALPHA_TWO_TILE = { is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章" }
+
 const UNIT_COMPLETED_XP = { amount: 20, count: 1, kind: "unit_completed" }
+
+const CONCURRENT_CASES = (["節の完了から", "採点から"] as const).flatMap((order) => [1, 2, 3, 4, 5].map((round) => [order, round] as const))
 
 beforeEach(async () => {
   await cleanupTestData()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 afterAll(async () => {
@@ -155,6 +166,40 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       expect(second.body).toEqual(first.body)
       expect(await selectTestRows(user.id)).toHaveLength(1)
     })
+
+    it.each(CONCURRENT_CASES)(
+      "最後の節の完了と章末テストの採点を同じ時刻に同時に送っても（%s・%i 回目）、マスとユニットの完了は 2 つの報酬のちょうど 1 つに出て、再送は 1 回目と同じ返事",
+      async (order) => {
+        const { token, user } = await createTestUser()
+        await completeSectionWithCorrectAnswers(app, token, "alpha.one")
+        await answerSectionCorrectly(app, token, "alpha.two")
+        const xpBefore = await getXpTotal(token)
+        const completeBody = { active_seconds: 20, client_activity_id: crypto.randomUUID() }
+        const testBody = buildBody(7)
+        /**
+         * 2 つの Controller の now を同じミリ秒にする（数ミリ秒以内に届いたときのいちばん近い場合）
+         */
+        vi.useFakeTimers({ toFake: ["Date"] })
+
+        const [completed, submitted] = order === "節の完了から"
+          ? await Promise.all([completeAlphaTwo(token, completeBody), submit(token, testBody)])
+          : await Promise.all([submit(token, testBody), completeAlphaTwo(token, completeBody)]).then(([test, complete]) => [complete, test])
+        const completedAgain = await completeAlphaTwo(token, completeBody)
+        const submittedAgain = await submit(token, testBody)
+
+        expect([completed.status, submitted.status]).toEqual([200, 200])
+        const rewardsList = [completed.body.rewards, submitted.body.rewards]
+        expect(rewardsList.flatMap((rewards) => rewards.xp.breakdown).filter((item: { kind: string }) => item.kind === "unit_completed")).toEqual([UNIT_COMPLETED_XP])
+        expect(
+          rewardsList.flatMap((rewards) => rewards.path.completed_tiles).sort((left: { key: string }, right: { key: string }) => left.key.localeCompare(right.key)),
+        ).toEqual([ALPHA_TEST_TILE, ALPHA_TWO_TILE])
+        expect(completedAgain.body).toEqual(completed.body)
+        expect(submittedAgain.body).toEqual(submitted.body)
+        expect(await countPathRows(user.id)).toBe(3)
+        expect((await getPath(token)).body).toMatchObject({ current_tile_key: null, is_completed: true })
+        expect(await getXpTotal(token)).toBe(xpBefore + completed.body.rewards.xp.earned + submitted.body.rewards.xp.earned)
+      },
+    )
 
     it("2 回目で上回ると最高点と伸びの XP、completed_at は 1 回目のまま。下回ると最高点と最高点の合格は前のままで XP 0", async () => {
       const { token, user } = await createTestUser()
