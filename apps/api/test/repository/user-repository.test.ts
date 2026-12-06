@@ -10,10 +10,6 @@ import { buildMissingReplicaUrl } from "../test-connection"
 const userRepository = new DrizzleUserRepository(testDb)
 
 const brokenReplicaDb = createDrizzleClient({ onError: () => undefined, replicaUrl: buildMissingReplicaUrl() })
-
-/**
- * read replica に届かない client を使う同じ実装
- */
 const brokenReplicaRepository = new DrizzleUserRepository(brokenReplicaDb)
 
 beforeEach(async () => {
