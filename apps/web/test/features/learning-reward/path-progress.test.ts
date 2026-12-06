@@ -27,6 +27,17 @@ describe("describeCompletedTiles", () => {
   })
 
   describe("異常系", () => {
+    it("章末テストの合格の印がまだでユニットを終えたら、ユニットの完了と書かず、印は後から付けられると書く", () => {
+      expect(describeCompletedTiles([{ ...TILE, is_unit_completed: true, key: "passive-voice.test", title: "章末テスト" }], { isTestPassed: false })).toEqual({
+        detail: "合格の印は、もう一度受けるといつでも付けられます。ボードに戻ると、次の章へ進みます",
+        heading: "受動態のマスをすべて終えました",
+      })
+    })
+
+    it("合格の印がまだでも、ユニットを終えていなければマスの進みを出す", () => {
+      expect(describeCompletedTiles([TILE], { isTestPassed: false })?.heading).toBe("マスを 1 つ進めました")
+    })
+
     it("埋まったマスが無ければ null", () => {
       expect(describeCompletedTiles([])).toBeNull()
     })

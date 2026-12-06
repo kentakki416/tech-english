@@ -1,0 +1,73 @@
+import type { GrammarPublicExercise, GrammarTestResultItemResponse } from "@repo/api-schema"
+
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
+import { restoreReorderPlacement } from "@/features/grammar/exercise-text"
+import { GRAMMAR_SOURCE_LABELS } from "@/features/grammar/grammar-labels"
+
+import { ChoiceExercise } from "./ChoiceExercise"
+import { ExerciseResultDetails } from "./ExerciseResultDetails"
+import { FillBlankExercise } from "./FillBlankExercise"
+import { GrammarInlineText } from "./GrammarInlineText"
+import { ReorderExercise } from "./ReorderExercise"
+import { ResultMark } from "./ResultMark"
+
+const doNothing = () => undefined
+
+/**
+ * 答えの部品を押せない形で出し、答えた選択肢・語・入力に正誤を付ける。形式の違う答え（教材が直った）は部品を出さない
+ */
+function AnsweredExercise({ choiceOrder, exercise, feedback }: { choiceOrder: readonly number[], exercise: GrammarPublicExercise, feedback: ExerciseFeedback }) {
+  const { answer } = feedback
+  if (exercise.type === "choice" && answer.type === "choice") {
+    return <ChoiceExercise exercise={exercise} feedback={feedback} order={choiceOrder} selectedIndex={null} />
+  }
+  if (exercise.type === "reorder" && answer.type === "reorder") {
+    return <ReorderExercise exercise={exercise} feedback={feedback} placed={restoreReorderPlacement(exercise.tokens, answer.tokens)} />
+  }
+  if (exercise.type === "fill_blank" && answer.type === "fill_blank") {
+    return <FillBlankExercise exercise={exercise} feedback={feedback} text={answer.text} onSubmitRequest={doNothing} />
+  }
+  return null
+}
+
+/**
+ * 問題ごとの結果の 1 問。間違えた問題は開いた状態、正解した問題はたたむ。
+ * id は「間違えた N 問の解説を見る」の送り先
+ */
+export function GrammarTestResultItem({
+  choiceOrder,
+  exercise,
+  item,
+  number,
+}: {
+  choiceOrder: readonly number[]
+  exercise: GrammarPublicExercise
+  item: GrammarTestResultItemResponse
+  number: number
+}) {
+  const feedback: ExerciseFeedback = { answer: item.answer, exerciseKey: item.exercise_key, phase: "review", result: item.result }
+
+  return (
+    <li className="scroll-mt-4" id={`test-result-${item.exercise_key}`}>
+      <details className="group rounded-card border border-line bg-surface" open={!item.result.is_correct}>
+        <summary className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-card px-4 py-2 sm:px-5 ${FOCUS_RING_CLASS}`}>
+          <span className="shrink-0 text-sm font-bold text-fg">問 {number}</span>
+          <ResultMark className="shrink-0" isCorrect={item.result.is_correct} />
+          <span className="line-clamp-1 min-w-0 flex-1 text-sm text-fg-muted"><GrammarInlineText text={exercise.prompt_ja} /></span>
+        </summary>
+        <div className="border-t border-line px-4 pt-4 pb-5 sm:px-5">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
+            <span className="rounded-md border border-line px-1.5 py-0.5">{GRAMMAR_SOURCE_LABELS[exercise.source]}</span>
+            {exercise.context_ja !== null && <span>{exercise.context_ja}</span>}
+          </p>
+          <p className="mt-2 text-[15px] leading-relaxed font-bold text-fg"><GrammarInlineText text={exercise.prompt_ja} /></p>
+          <AnsweredExercise choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} />
+          <div className="mt-5">
+            <ExerciseResultDetails choiceOrder={choiceOrder} exercise={exercise} result={item.result} />
+          </div>
+        </div>
+      </details>
+    </li>
+  )
+}

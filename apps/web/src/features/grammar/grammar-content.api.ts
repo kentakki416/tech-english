@@ -5,6 +5,8 @@ import {
   getGrammarCatalogResponseSchema,
   type GetGrammarSectionResponse,
   getGrammarSectionResponseSchema,
+  type GetGrammarTestResponse,
+  getGrammarTestResponseSchema,
 } from "@repo/api-schema"
 
 import { publicApiClient } from "@/libs/public-api-client"
@@ -22,5 +24,9 @@ export const grammarContentApi = {
   getSection: async (sectionKey: string): Promise<GetGrammarSectionResponse> =>
     getGrammarSectionResponseSchema.parse(
       await publicApiClient.get<unknown>(`/api/grammar/sections/${encodeURIComponent(sectionKey)}`, CACHE_OPTIONS),
+    ),
+  getTest: async (chapterKey: string): Promise<GetGrammarTestResponse> =>
+    getGrammarTestResponseSchema.parse(
+      await publicApiClient.get<unknown>(`/api/grammar/tests/${encodeURIComponent(chapterKey)}`, CACHE_OPTIONS),
     ),
 }

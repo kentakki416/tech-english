@@ -95,8 +95,14 @@ export type GrammarContinueTarget = {
   chapterNumber: number
   href: string
   isStarted: boolean
-  kind: GrammarSectionSummary["kind"]
+  /**
+   * test は節を全部終えて章末テストをまだ受けていない章（行き先は章末テスト）
+   */
+  kind: GrammarSectionSummary["kind"] | "test"
   minutes: number
+  /**
+   * 行き先の名前（節は「6-2 時制と助動詞」、章末テストは「第 6 章 受動態 章末テスト」）
+   */
   sectionLabel: string
 }
 
@@ -179,14 +185,28 @@ const buildContinueTarget = (chapter: GrammarChapter, section: GrammarSectionSum
   sectionLabel: formatGrammarSectionLabel(chapter.number, section),
 })
 
+const buildTestContinueTarget = (chapter: GrammarChapter): GrammarContinueTarget => ({
+  chapterLabel: formatGrammarChapterLabel(chapter),
+  chapterNumber: chapter.number,
+  href: buildGrammarTestHref(chapter.key),
+  isStarted: true,
+  kind: "test",
+  minutes: chapter.test.minutes,
+  sectionLabel: `${formatGrammarChapterLabel(chapter)} 章末テスト`,
+})
+
 /**
- * 本の順で、始めた章のうち一番前の章の最初の未完了の節。始めた章が全部終わっていれば、まだ始めていない一番前の章の最初の節。
- * 全部終わっていれば null。最後に開いた節（時刻）で決めないのは、api が節ごとの最後の時刻を返さず、教科書は順に進むのが基本だから
+ * 本の順で、始めた章のうち一番前の章の最初の未完了の節（節を全部終えて章末テストをまだ受けていない章は、その章末テスト）。
+ * 始めた章が全部終わっていれば、まだ始めていない一番前の章の最初の節。全部終わっていれば null。
+ * 章末テストを出すのは、ボードの 1 本道で章末テストのマスがユニットの最後にあり、受けるまで現在地がそこに止まるため（次の章へ送ると、ボードの次のマスと食い違う）。
+ * 最後に開いた節（時刻）で決めないのは、api が節ごとの最後の時刻を返さず、教科書は順に進むのが基本だから
  */
 export const resolveGrammarContinueTarget = (catalog: GetGrammarCatalogResponse, progress: GrammarProgress): GrammarContinueTarget | null => {
   const chapters = listGrammarChapters(catalog)
   for (const chapter of chapters) {
-    if (summarizeGrammarChapterProgress(chapter, progress).state !== "in_progress") continue
+    const summary = summarizeGrammarChapterProgress(chapter, progress)
+    if (summary.state === "completed" && summary.test === null) return buildTestContinueTarget(chapter)
+    if (summary.state !== "in_progress") continue
     const section = findFirstIncompleteGrammarSection(chapter, progress)
     if (section) return buildContinueTarget(chapter, section, true)
   }
@@ -195,6 +215,11 @@ export const resolveGrammarContinueTarget = (catalog: GetGrammarCatalogResponse,
   if (!firstNotStarted || !firstSection) return null
   const hasStartedAny = progress.sections.length > 0 || progress.tests.length > 0
   return buildContinueTarget(firstNotStarted, firstSection, hasStartedAny)
+}
+
+export const resolveGrammarContinueButtonLabel = (target: GrammarContinueTarget): string => {
+  if (target.kind === "test") return "章末テストを受ける"
+  return target.isStarted ? "続きから読む" : `第 ${target.chapterNumber} 章から始める`
 }
 
 export const parseGrammarChapterStateFilter = (value: string | null | undefined): GrammarChapterStateFilter =>

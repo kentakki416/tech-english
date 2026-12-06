@@ -1,7 +1,7 @@
 import { ButtonLink } from "@/components/ui/Button"
 import { Panel } from "@/components/ui/Panel"
 import { GRAMMAR_SECTION_KIND_LABELS } from "@/features/grammar/grammar-labels"
-import { formatGrammarMinutes, type GrammarContinueTarget } from "@/features/grammar/grammar-toc"
+import { formatGrammarMinutes, type GrammarContinueTarget, resolveGrammarContinueButtonLabel } from "@/features/grammar/grammar-toc"
 
 import { GrammarKindIcon } from "./GrammarKindIcon"
 
@@ -16,14 +16,16 @@ export function GrammarContinueCard({ target }: { target: GrammarContinueTarget 
         <p className="mt-1 text-[17px] leading-snug font-bold text-fg">{target.isStarted ? target.sectionLabel : target.chapterLabel}</p>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
           {!target.isStarted && <span className="line-clamp-1 w-full">{target.sectionLabel}</span>}
-          <span className="inline-flex items-center gap-1">
-            <GrammarKindIcon kind={target.kind} />
-            {GRAMMAR_SECTION_KIND_LABELS[target.kind].long}
-          </span>
+          {target.kind !== "test" && (
+            <span className="inline-flex items-center gap-1">
+              <GrammarKindIcon kind={target.kind} />
+              {GRAMMAR_SECTION_KIND_LABELS[target.kind].long}
+            </span>
+          )}
           <span className="tabular-nums">{formatGrammarMinutes(target.minutes)}</span>
         </p>
       </div>
-      <ButtonLink className="shrink-0" href={target.href} variant="primary">{target.isStarted ? "続きから読む" : `第 ${target.chapterNumber} 章から始める`}</ButtonLink>
+      <ButtonLink className="shrink-0" href={target.href} variant="primary">{resolveGrammarContinueButtonLabel(target)}</ButtonLink>
     </Panel>
   )
 }

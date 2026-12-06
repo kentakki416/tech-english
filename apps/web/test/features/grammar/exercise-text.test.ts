@@ -13,6 +13,8 @@ import {
   placeReorderToken,
   removeReorderToken,
   resolveChoiceDisplayState,
+  restoreExerciseDraft,
+  restoreReorderPlacement,
   splitSentenceAtBlank,
 } from "@/features/grammar/exercise-text"
 
@@ -203,6 +205,37 @@ describe("buildChoiceAnswerView", () => {
   describe("異常系", () => {
     it("未選択なら空所は空", () => {
       expect(buildChoiceAnswerView({ choices, feedback: null, selectedIndex: null }).blankChoice).toBeNull()
+    })
+  })
+})
+
+describe("restoreReorderPlacement", () => {
+  describe("正常系", () => {
+    it("答えの語の順に tokens の添字を戻し、同じ語が 2 つあれば前から順に当てる", () => {
+      expect(restoreReorderPlacement(["the", "is", "the", "production."], ["the", "production.", "is", "the"])).toEqual([0, 3, 1, 2])
+    })
+  })
+
+  describe("異常系", () => {
+    it("tokens に無い語は落とす", () => {
+      expect(restoreReorderPlacement(["cache", "The", "cleared"], ["The", "unknown", "cache"])).toEqual([1, 0])
+    })
+  })
+})
+
+describe("restoreExerciseDraft", () => {
+  describe("正常系", () => {
+    it("形式ごとに答えから途中の値に戻す", () => {
+      expect(restoreExerciseDraft(CHOICE, { choice_index: 2, type: "choice" })).toEqual({ ...EMPTY_EXERCISE_DRAFT, choiceIndex: 2 })
+      expect(restoreExerciseDraft(REORDER, { tokens: ["the", "is"], type: "reorder" })).toEqual({ ...EMPTY_EXERCISE_DRAFT, placed: [0, 1] })
+      expect(restoreExerciseDraft(FILL_BLANK, { text: "is called", type: "fill_blank" })).toEqual({ ...EMPTY_EXERCISE_DRAFT, text: "is called" })
+    })
+  })
+
+  describe("異常系", () => {
+    it("答えが無い・形式の違う答えは空", () => {
+      expect(restoreExerciseDraft(CHOICE, undefined)).toEqual(EMPTY_EXERCISE_DRAFT)
+      expect(restoreExerciseDraft(CHOICE, { text: "is thrown", type: "fill_blank" })).toEqual(EMPTY_EXERCISE_DRAFT)
     })
   })
 })

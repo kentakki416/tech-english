@@ -1,0 +1,72 @@
+import { type GrammarAnswerResponse, grammarAnswerSchema } from "@repo/api-schema"
+
+/**
+ * 端末（localStorage）に保存する章末テストの答えている途中の答え。
+ * ブラウザでだけ動かすので `server-only` を付けない。
+ * localStorage はプライベートブラウズや容量超過で例外になるため、読み書きはすべて try / catch で包み、失敗しても画面は動かす（保存できなくても受けられる）
+ */
+
+const GRAMMAR_TEST_PROGRESS_KEY_PREFIX = "grammar-test-progress:"
+
+const GRAMMAR_TEST_PROGRESS_VERSION = 1
+
+export type SavedGrammarTestProgress = {
+  activeSeconds: number
+  /**
+   * 問題のキー → 答え
+   */
+  answers: Record<string, GrammarAnswerResponse>
+  clientActivityId: string
+  currentIndex: number
+  savedAt: number
+  version: typeof GRAMMAR_TEST_PROGRESS_VERSION
+}
+
+/**
+ * ユーザーの ID を入れ、同じ端末でほかの人の答えを出さない
+ */
+export const buildGrammarTestProgressKey = (userId: number, chapterKey: string): string =>
+  `${GRAMMAR_TEST_PROGRESS_KEY_PREFIX}${userId}:${chapterKey}`
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+const isSavedGrammarTestProgress = (value: unknown): value is SavedGrammarTestProgress =>
+  isRecord(value)
+  && value.version === GRAMMAR_TEST_PROGRESS_VERSION
+  && typeof value.activeSeconds === "number"
+  && isRecord(value.answers)
+  && Object.values(value.answers).every(answer => grammarAnswerSchema.safeParse(answer).success)
+  && typeof value.clientActivityId === "string"
+  && typeof value.currentIndex === "number"
+  && typeof value.savedAt === "number"
+
+/**
+ * 保存が無い・版が違う・JSON が壊れている・答えの形が違う・localStorage が使えないときは null
+ */
+export const readGrammarTestProgress = (key: string): SavedGrammarTestProgress | null => {
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (raw === null) return null
+    const parsed: unknown = JSON.parse(raw)
+    return isSavedGrammarTestProgress(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export const writeGrammarTestProgress = (key: string, progress: Omit<SavedGrammarTestProgress, "version">): void => {
+  try {
+    window.localStorage.setItem(key, JSON.stringify({ ...progress, version: GRAMMAR_TEST_PROGRESS_VERSION }))
+  } catch {
+    return
+  }
+}
+
+export const clearGrammarTestProgress = (key: string): void => {
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    return
+  }
+}

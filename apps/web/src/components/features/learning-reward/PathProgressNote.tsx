@@ -5,8 +5,8 @@ import { describeCompletedTiles } from "@/features/learning-reward/path-progress
 /**
  * 埋まったマスだけを出す。連続日数は CompletionHero が札の下に出すので、ここでは出さない
  */
-export function PathProgressNote({ completedTiles }: { completedTiles: readonly CompletedPathTile[] }) {
-  const tileNote = describeCompletedTiles(completedTiles)
+export function PathProgressNote({ completedTiles, isTestPassed }: { completedTiles: readonly CompletedPathTile[], isTestPassed?: boolean }) {
+  const tileNote = describeCompletedTiles(completedTiles, { isTestPassed })
   if (tileNote === null) return null
 
   return (
