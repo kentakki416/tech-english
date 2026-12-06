@@ -275,15 +275,18 @@ export const playJumpStep = async ({
 }
 
 /**
- * 動きを減らす設定：ルミが消え、マスの黄緑が濃くなり、ルミが次のマスに現れる
+ * 動きを減らす設定：ルミが消え、マスの黄緑が濃くなり、ルミが次のマスに現れる。
+ * 3 つの動きを順に作るので、飛ばした後（isSkipped）は次の動きを作らずに最後の状態にする
  */
 export const playReducedJumpStep = async ({
   board,
   callbacks,
+  isSkipped,
   step,
 }: {
   board: HTMLElement
   callbacks: JumpCallbacks
+  isSkipped: () => boolean
   step: JumpStep
 }): Promise<void> => {
   const fromTile = queryTile(board, step.fromTileKey)
@@ -292,11 +295,11 @@ export const playReducedJumpStep = async ({
     { duration: REDUCED_FADE_MS, fill: "forwards" },
   ))
   callbacks.onTakeoff()
-  await waitFor(fromTile ? animateTileLight(fromTile, true) : undefined)
+  if (fromTile && !isSkipped()) await waitFor(animateTileLight(fromTile, true))
   callbacks.onLand()
   clearTileLights(board, [step.fromTileKey])
   callbacks.onSettle()
   const mover = queryLumiPart(board, "mover")
   cancelAnimations(mover)
-  await waitFor(mover?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED_FADE_MS }))
+  if (!isSkipped()) await waitFor(mover?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED_FADE_MS }))
 }

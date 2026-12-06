@@ -147,9 +147,12 @@ export const buildCelebrationAnnouncement = ({ plan, units }: { plan: JumpPlan, 
   const completedText = completedCount === 1
     ? `『${tilesByKey.get(lastStep.fromTileKey)?.title}』を完了しました。`
     : `${completedCount} つのマスを完了しました。`
-  const unitTexts = plan.steps.flatMap((step) => {
-    const tile = tilesByKey.get(step.fromTileKey)
-    return step.completesUnitKey && tile ? [`ユニット ${tile.unitOrder}『${tile.unitTitle}』を終えました。`] : []
+  /**
+   * まとめて色を変えたマスで終えたユニットも読み上げる
+   */
+  const unitTexts = [...plan.instantTileKeys, ...plan.steps.map(step => step.fromTileKey)].flatMap((key) => {
+    const tile = tilesByKey.get(key)
+    return tile?.isLastOfUnit ? [`ユニット ${tile.unitOrder}『${tile.unitTitle}』を終えました。`] : []
   })
   const nextTile = lastStep.toTileKey === null ? undefined : tilesByKey.get(lastStep.toTileKey)
   const nextText = nextTile ? `次は『${nextTile.title}』です。` : "すべてのマスを終えました。"

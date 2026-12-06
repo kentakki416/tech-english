@@ -134,7 +134,7 @@ export function useJumpCelebration({
       await pause(START_DELAY_MS)
       if (isCancelled) return
       if (plan.instantTileKeys.length > 0) {
-        await playInstantLights(board, plan.instantTileKeys)
+        if (!isSkipping) await playInstantLights(board, plan.instantTileKeys)
         flushSync(() => setPlayingDisplay(current => applyInstantTiles(current, plan.instantTileKeys)))
         clearTileLights(board, plan.instantTileKeys)
       }
@@ -172,7 +172,7 @@ export function useJumpCelebration({
             flushSync(() => setLightingTileKey(step.fromTileKey))
           },
         }
-        await (isReduced ? playReducedJumpStep({ board, callbacks, step }) : playJumpStep({ board, callbacks, step }))
+        await (isReduced ? playReducedJumpStep({ board, callbacks, isSkipped: () => isSkipping, step }) : playJumpStep({ board, callbacks, step }))
         if (!completesUnit || isCancelled || isSkipping) continue
         if (isReduced) {
           await pause(REDUCED_UNIT_CELEBRATION_HOLD_MS)

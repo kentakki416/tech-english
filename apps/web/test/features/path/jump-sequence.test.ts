@@ -153,6 +153,25 @@ describe("buildCelebrationAnnouncement", () => {
       expect(buildCelebrationAnnouncement({ plan, units })).toBe("『受動態の基本』を完了しました。次は『時制と助動詞の受動態』です。")
     })
 
+    it("まとめて色を変えたマスでユニットを終えたときも、そのユニットを読み上げる", () => {
+      const secondUnit: LearningPathUnit = {
+        ...buildUnit(0),
+        chapter_key: "relative-clauses",
+        key: "relative-clauses",
+        order: 2,
+        tiles: buildUnit(0).tiles.map((tile, index) => ({ ...tile, key: `relative-clauses.${index}`, title: `関係詞 ${index + 1}` })),
+        title: "関係詞",
+      }
+      const units = [buildUnit(5), secondUnit]
+      const plan = planJumpSequence({
+        currentTileKey: "relative-clauses.3",
+        pendingTileKeys: ["passive-voice.test", "relative-clauses.0", "relative-clauses.1", "relative-clauses.2"],
+        units,
+      })
+      expect(plan.instantTileKeys).toEqual(["passive-voice.test", "relative-clauses.0", "relative-clauses.1"])
+      expect(buildCelebrationAnnouncement({ plan, units })).toBe("4 つのマスを完了しました。ユニット 1『受動態』を終えました。次は『関係詞 4』です。")
+    })
+
     it("まとめて進んだときは数を、ユニットの完了とパスの最後も読み上げる", () => {
       const units = [buildUnit(5)]
       const plan = planJumpSequence({ currentTileKey: null, pendingTileKeys: TILE_KEYS.slice(1), units })
