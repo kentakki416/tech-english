@@ -21,8 +21,7 @@ describe("getVocabularySummary", () => {
 
       await getVocabularySummary(USER.id, { userRepository, vocabularyRepository: createMockVocabularyRepository() }, { now: FIXED_NOW })
 
-      expect(userRepository.findById).toHaveBeenCalledTimes(1)
-      expect(userRepository.findById).not.toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+      expect(userRepository.findById.mock.calls).toEqual([[USER.id]])
     })
   })
 

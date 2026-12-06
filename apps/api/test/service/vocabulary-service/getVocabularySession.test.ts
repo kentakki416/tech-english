@@ -123,8 +123,7 @@ describe("getVocabularySession", () => {
 
       await getVocabularySession(USER.id, repo, DEPS)
 
-      expect(userRepository.findById).toHaveBeenCalledTimes(1)
-      expect(userRepository.findById).not.toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+      expect(userRepository.findById.mock.calls).toEqual([[USER.id]])
     })
 
     it("中身を組み立てられない材料（意味が無い）は飛ばす", async () => {

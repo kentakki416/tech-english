@@ -140,6 +140,22 @@ describe("getLearningActivityRewards", () => {
       expect(result.ok && result.value.streak.isFirstOfDay).toBe(expected)
     })
 
+    it("記録の study_date と比べる今日は、primary から読んだタイムゾーンで決める（変えた直後に read replica の遅れで記録と今日の日付がずれないように）", async () => {
+      const repo = setup()
+      repo.userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
+      repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue({
+        correctCount: 0,
+        isFirstSubmission: true,
+        studyDate: "2026-12-03",
+        submittedAt: new Date("2026-12-03T15:10:00.000Z"),
+      })
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: new Date("2026-12-03T15:30:00.000Z") })
+
+      expect(repo.userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
+      expect(result.ok && result.value.streak.isFirstOfDay).toBe(true)
+    })
+
     it("保存された単語帳の答えは 1 XP で、答えを client_review_id で primary から引く", async () => {
       const repo = setup()
       repo.learningRecordRepository.findVocabularyReviewFacts.mockResolvedValue({
