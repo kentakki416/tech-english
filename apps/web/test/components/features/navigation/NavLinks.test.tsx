@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { cloneElement } from "react"
+import { usePathname } from "next/navigation"
+import { cloneElement, useEffect } from "react"
 
 import { NavLinks } from "@/components/features/navigation/NavLinks"
 
@@ -27,6 +28,31 @@ vi.mock("next/link", () => ({
 }))
 
 const LABELS = ["ホーム", "読解", "単語", "文法", "進捗"]
+
+const BOARD_CURRENT_TILE_TOP = 836
+
+/**
+ * ホームのボードの代わりに、パスが `/` になったら useEffect で現在地へ送る
+ */
+function FakeBoard() {
+  const path = usePathname()
+  useEffect(() => {
+    if (path === "/") window.scrollTo({ behavior: "instant", top: BOARD_CURRENT_TILE_TOP })
+  }, [path])
+  return null
+}
+
+/**
+ * AppShell と同じく、本文（ボード）を下のタブより前に並べる。兄弟の effect は前から順に動くので、ナビが useEffect だとボードの後に動く
+ */
+function BoardBeforeBottomNav() {
+  return (
+    <>
+      <FakeBoard />
+      <NavLinks layout="bottom" />
+    </>
+  )
+}
 
 const findCurrentLinks = (): HTMLElement[] =>
   screen.getAllByRole("link").filter(link => link.getAttribute("aria-current") === "page")
@@ -92,6 +118,18 @@ describe("NavLinks", () => {
       moveTo(rerender, ui, "/grammar")
 
       expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ behavior: "instant", top: 0 })
+    })
+
+    it("ホームへ移ったときは、同じ描画でボードが useEffect で現在地へ送った位置を上書きしない", async () => {
+      pathname.current = "/grammar"
+      const user = userEvent.setup()
+      const ui = <BoardBeforeBottomNav />
+      const { rerender } = render(ui)
+
+      await user.click(screen.getByRole("link", { name: "ホーム" }))
+      moveTo(rerender, ui, "/")
+
+      expect(vi.mocked(window.scrollTo).mock.lastCall).toEqual([{ behavior: "instant", top: BOARD_CURRENT_TILE_TOP }])
     })
 
     it("開始確認（/passages/42）から読解を押して一覧へ移ったときも、上から開く", async () => {

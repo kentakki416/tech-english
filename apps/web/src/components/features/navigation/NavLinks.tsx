@@ -52,7 +52,7 @@ const LABEL_CLASS: Record<NavLinksLayout, string> = defineClassNames({
  * 戻る・進む（ブラウザがスクロールの位置を戻す）とページの中のリンクでは、ナビを押していないので位置を変えない。
  * 返す関数は押した先のパスを覚え、次にパスが変わったときに 1 回だけ使って消す（押した先と違うパスへ移ったときは上へ送らない）
  */
-function useScrollToTopAfterNavigation(pathname: string): (href: string) => void {
+function useScrollToTopOnReachingNavTarget(pathname: string): (href: string) => void {
   const pendingHrefRef = useRef<string | null>(null)
   /**
    * ページの中の useEffect（ホームのボードを現在地へ送るなど）より先に送り、その位置を上書きしないよう、useEffect でなく useLayoutEffect にする
@@ -72,7 +72,7 @@ function useScrollToTopAfterNavigation(pathname: string): (href: string) => void
  */
 export function NavLinks({ isDesignGalleryShown = false, layout }: { isDesignGalleryShown?: boolean, layout: NavLinksLayout }) {
   const pathname = usePathname()
-  const rememberNavigationTarget = useScrollToTopAfterNavigation(pathname)
+  const rememberNavigationTarget = useScrollToTopOnReachingNavTarget(pathname)
   const items = isDesignGalleryShown ? [...NAV_ITEMS, DESIGN_GALLERY_NAV_ITEM] : NAV_ITEMS
   return (
     <ul className={LIST_CLASS[layout]}>
