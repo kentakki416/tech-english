@@ -81,13 +81,14 @@ describe("SectionCompletePanel", () => {
       expect(screen.queryByRole("link", { name: "ボードに戻る" })).toBeNull()
     })
 
-    it("マスを埋めた完了で次が採点済みの章末テストなら、張り付く区画にもカードの中にもボードに戻るだけを出す", () => {
+    it("マスを埋めた完了で次が採点済みの章末テストなら、張り付く区画にもカードの中にもボードに戻るだけを出し、次の一言も出さない", () => {
       renderPanel([{ ...TILE, is_unit_completed: true }], { isNextGradedTest: true, next: { href: "/grammar/passive-voice/test", label: "章末テストへ" } })
 
       expect(screen.queryByRole("link", { name: "章末テストへ" })).toBeNull()
       const bar = screen.getAllByRole("link", { name: "ボードに戻る" }).map(findStickyBar).find(element => element !== null)
       if (!bar) throw new Error("ボードに戻るが張り付く区画の中に無い")
       expect(within(bar).getAllByRole("link").map(link => link.textContent)).toEqual(["ボードに戻る"])
+      expect(screen.queryByText(/^次は/)).toBeNull()
     })
   })
 })

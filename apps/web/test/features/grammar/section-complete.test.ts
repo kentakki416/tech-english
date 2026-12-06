@@ -83,29 +83,32 @@ describe("resolveSectionNextStep", () => {
 
 describe("resolveSectionCompleteActions", () => {
   const next = { href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }
+  const nextUp = { label: "1-2 時制と助動詞の付いた受動態", minutes: 9 }
   const test = { href: "/grammar/passive-voice/test", label: "章末テストへ" }
+  const testUp = { label: "章末テスト", minutes: 10 }
+  const board = { href: "/", label: "ボードに戻る" }
 
   describe("正常系", () => {
     it("マスが埋まったら主要ボタンはボードに戻り、次の節は補助", () => {
-      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: false, next })).toEqual({ primary: { href: "/", label: "ボードに戻る" }, secondary: [next] })
+      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: false, next, nextUp })).toEqual({ nextUp, primary: board, secondary: [next] })
     })
 
     it("マスが埋まらなければ主要ボタンは次", () => {
-      expect(resolveSectionCompleteActions({ hasCompletedTile: false, isNextGradedTest: false, next })).toEqual({ primary: next, secondary: [] })
+      expect(resolveSectionCompleteActions({ hasCompletedTile: false, isNextGradedTest: false, next, nextUp })).toEqual({ nextUp, primary: next, secondary: [] })
     })
 
-    it("マスが埋まって次が採点済みの章末テストなら、ボードに戻る 1 つだけ", () => {
-      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: true, next: test })).toEqual({ primary: { href: "/", label: "ボードに戻る" }, secondary: [] })
+    it("マスが埋まって次が採点済みの章末テストなら、ボードに戻る 1 つだけにし、次の一言も出さない", () => {
+      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: true, next: test, nextUp: testUp })).toEqual({ nextUp: null, primary: board, secondary: [] })
     })
 
-    it("未受験の章末テストは、マスが埋まったら補助に出す", () => {
-      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: false, next: test })).toEqual({ primary: { href: "/", label: "ボードに戻る" }, secondary: [test] })
+    it("未受験の章末テストは、マスが埋まったら補助に出し、次の一言にも出す", () => {
+      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: false, next: test, nextUp: testUp })).toEqual({ nextUp: testUp, primary: board, secondary: [test] })
     })
   })
 
   describe("異常系", () => {
-    it("マスが埋まらなければ、次が採点済みの章末テストでも主要ボタンは次のまま", () => {
-      expect(resolveSectionCompleteActions({ hasCompletedTile: false, isNextGradedTest: true, next: test })).toEqual({ primary: test, secondary: [] })
+    it("マスが埋まらなければ、次が採点済みの章末テストでも主要ボタンと次の一言は次のまま", () => {
+      expect(resolveSectionCompleteActions({ hasCompletedTile: false, isNextGradedTest: true, next: test, nextUp: testUp })).toEqual({ nextUp: testUp, primary: test, secondary: [] })
     })
   })
 })
