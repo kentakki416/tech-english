@@ -7,6 +7,7 @@ import {
 } from "@/features/grammar/section-complete"
 
 import { buildGrammarCatalog } from "./catalog-fixture"
+import { buildGrammarProgress } from "./progress-fixture"
 
 const BASE = { exerciseCount: 4, isFirstCompletion: true, sectionLabel: "6-1" }
 
@@ -32,40 +33,79 @@ describe("resolveGrammarSectionReaction", () => {
 
 describe("resolveSectionNextStep", () => {
   const catalog = buildGrammarCatalog()
+  const findLastPassivePosition = () => {
+    const chapter = catalog.parts[0].chapters.find(candidate => candidate.key === "passive-voice")
+    const lastSection = chapter?.sections.at(-1)
+    const position = lastSection && findGrammarSectionPosition(catalog, lastSection.key)
+    if (!position) throw new Error("fixture")
+    return position
+  }
 
   describe("正常系", () => {
     it("章の途中の節の次は次の節", () => {
       const position = findGrammarSectionPosition(catalog, "passive-voice.basics")
       if (!position) throw new Error("fixture")
-      expect(resolveSectionNextStep(position)).toEqual({
+      expect(resolveSectionNextStep(position, buildGrammarProgress({}))).toEqual({
+        isGradedTest: false,
         link: { href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" },
         nextUp: { label: `${position.chapter.number}-2 ${position.chapter.sections[1].title}`, minutes: 9 },
       })
     })
 
     it("章の最後の節の次は章末テスト", () => {
-      const chapter = catalog.parts[0].chapters.find(candidate => candidate.key === "passive-voice")
-      const lastSection = chapter?.sections.at(-1)
-      const position = lastSection && findGrammarSectionPosition(catalog, lastSection.key)
-      if (!position) throw new Error("fixture")
-      expect(resolveSectionNextStep(position)).toEqual({
+      expect(resolveSectionNextStep(findLastPassivePosition(), buildGrammarProgress({}))).toEqual({
+        isGradedTest: false,
         link: { href: "/grammar/passive-voice/test", label: "章末テストへ" },
         nextUp: { label: "章末テスト", minutes: 10 },
       })
+    })
+
+    it("章末テストを採点済みなら、不合格でも最後の節の次は採点済みの章末テスト", () => {
+      const progress = buildGrammarProgress({ tests: [{ chapter_key: "passive-voice", is_passed: false }] })
+      expect(resolveSectionNextStep(findLastPassivePosition(), progress).isGradedTest).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("章の途中の節は、章末テストを採点済みでも採点済みの章末テストへは進まない", () => {
+      const position = findGrammarSectionPosition(catalog, "passive-voice.basics")
+      if (!position) throw new Error("fixture")
+      const progress = buildGrammarProgress({ tests: [{ chapter_key: "passive-voice" }] })
+      expect(resolveSectionNextStep(position, progress).isGradedTest).toBe(false)
+    })
+
+    it("ほかの章の章末テストだけを採点済みなら、最後の節の次は未受験の章末テスト", () => {
+      const progress = buildGrammarProgress({ tests: [{ chapter_key: "sentence-core" }] })
+      expect(resolveSectionNextStep(findLastPassivePosition(), progress).isGradedTest).toBe(false)
     })
   })
 })
 
 describe("resolveSectionCompleteActions", () => {
   const next = { href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }
+  const test = { href: "/grammar/passive-voice/test", label: "章末テストへ" }
 
   describe("正常系", () => {
     it("マスが埋まったら主要ボタンはボードに戻り、次の節は補助", () => {
-      expect(resolveSectionCompleteActions({ hasCompletedTile: true, next })).toEqual({ primary: { href: "/", label: "ボードに戻る" }, secondary: [next] })
+      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: false, next })).toEqual({ primary: { href: "/", label: "ボードに戻る" }, secondary: [next] })
     })
 
     it("マスが埋まらなければ主要ボタンは次", () => {
-      expect(resolveSectionCompleteActions({ hasCompletedTile: false, next })).toEqual({ primary: next, secondary: [] })
+      expect(resolveSectionCompleteActions({ hasCompletedTile: false, isNextGradedTest: false, next })).toEqual({ primary: next, secondary: [] })
+    })
+
+    it("マスが埋まって次が採点済みの章末テストなら、ボードに戻る 1 つだけ", () => {
+      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: true, next: test })).toEqual({ primary: { href: "/", label: "ボードに戻る" }, secondary: [] })
+    })
+
+    it("未受験の章末テストは、マスが埋まったら補助に出す", () => {
+      expect(resolveSectionCompleteActions({ hasCompletedTile: true, isNextGradedTest: false, next: test })).toEqual({ primary: { href: "/", label: "ボードに戻る" }, secondary: [test] })
+    })
+  })
+
+  describe("異常系", () => {
+    it("マスが埋まらなければ、次が採点済みの章末テストでも主要ボタンは次のまま", () => {
+      expect(resolveSectionCompleteActions({ hasCompletedTile: false, isNextGradedTest: true, next: test })).toEqual({ primary: test, secondary: [] })
     })
   })
 })
