@@ -10,10 +10,10 @@ import { PathTile } from "@/components/features/path/PathTile"
 import { PathUnitHeader } from "@/components/features/path/PathUnitHeader"
 import { useElementWidth } from "@/components/features/path/use-element-width"
 import { type AcknowledgeCelebrationsAction, useJumpCelebration } from "@/components/features/path/use-jump-celebration"
-import type { LumiPose } from "@/components/ui/lumi-poses"
+import { LUMI_GROUND_RATIO, type LumiPose } from "@/components/ui/lumi-poses"
 import type { HomePrimaryAction } from "@/features/home/home-state"
 import { countDisplayedCompletedTiles, resolveCageState, resolveDisplayedTileState } from "@/features/path/jump-sequence"
-import { JUMP_APEX_MARGIN } from "@/features/path/lumi-jump-keyframes"
+import { buildLumiJumpKeyframes, calculateJumpVector, calculateLumiJumpRise } from "@/features/path/lumi-jump-keyframes"
 import {
   buildNextCardEyebrow,
   buildTileAriaLabel,
@@ -32,8 +32,10 @@ import {
   NEXT_CARD_BELOW_SPACE,
   NEXT_CARD_FOOTER_SPACE,
   NEXT_CARD_SIDE_SPACE,
+  PATH_LUMI_SIZE,
   resolveLumiStand,
   resolveTileOffset,
+  TILE_SPACING,
 } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -42,9 +44,17 @@ const HINT_DURATION_MS = 2500
 const CARD_BOTTOM_GAP = 16
 
 /**
- * ルミの頭の上に空ける分。跳ぶと始点より弧の頂点の分だけ上がるので、その分も上のバーに隠れないようにする
+ * ユニットの中でいちばん高く上がるのは、足の位置がほかのマスより下にある報酬のマスへの跳び
  */
-const LUMI_TOP_GAP = JUMP_APEX_MARGIN + 8
+const HIGHEST_JUMP_DY = TILE_SPACING + resolveLumiStand({ isReward: true, offset: 0 }).y - resolveLumiStand({ isReward: false, offset: 0 }).y
+
+/**
+ * 跳ぶと頭が始点より上がるので、その最高点の上にも 8px 空けて上のバーに隠さない
+ */
+const LUMI_TOP_GAP = Math.ceil(calculateLumiJumpRise({
+  headHeight: LUMI_GROUND_RATIO * PATH_LUMI_SIZE,
+  keyframes: buildLumiJumpKeyframes(calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: HIGHEST_JUMP_DY } })),
+})) + 8
 
 /**
  * カードの置き場所（ボードの列の幅で横か下か）と下の段の有無（1024px 以上では出さない）で、トラックの下に足す空きを CSS で選ぶ

@@ -29,9 +29,9 @@ export const LUMI_TAKEOFF_MS = 160
 export const LUMI_LANDING_MS = 680
 
 /**
- * 弧の頂点を、高いほうのマスの足の位置からどれだけ上にするか
+ * 弧の頂点の時刻（APEX_RATIO）に、高いほうのマスの足の位置からどれだけ上にいるか。跳ぶ間の最高点ではない（calculateLumiJumpRise）
  */
-export const JUMP_APEX_MARGIN = 40
+const JUMP_APEX_MARGIN = 40
 
 /**
  * 弧の頂点の、飛ぶ区間（踏み切りから着地）の中の割合
@@ -126,3 +126,50 @@ export const buildLumiJumpKeyframes = ({ dx, dy, lift }: JumpVector): LumiJumpKe
     ],
   }
 }
+
+const readNumbers = (value: unknown): number[] => String(value).match(/-?\d*\.?\d+/g)?.map(Number) ?? []
+
+/**
+ * cubic-bezier の y を、時間の割合 x から二分法で解く。曲線の無い区間は直線
+ */
+const buildEasing = (easing: string | undefined): (progress: number) => number => {
+  const [x1, y1, x2, y2] = readNumbers(easing)
+  if (y2 === undefined) return progress => progress
+  const calculateBezier = (t: number, p1: number, p2: number): number => 3 * p1 * t * (1 - t) ** 2 + 3 * p2 * t ** 2 * (1 - t) + t ** 3
+  return (progress) => {
+    let low = 0
+    let high = 1
+    for (let step = 0; step < 40; step += 1) {
+      const middle = (low + high) / 2
+      if (calculateBezier(middle, x1, x2) < progress) low = middle
+      else high = middle
+    }
+    return calculateBezier((low + high) / 2, y1, y2)
+  }
+}
+
+/**
+ * transform の最後の数（translate と scale の縦）を読む。Web Animations と同じく、keyframe の easing はその keyframe から次の keyframe までにかかる
+ */
+const sampleTransformY = (frames: Keyframe[], offset: number): number => {
+  const readY = (frame: Keyframe): number => readNumbers(frame.transform).at(-1) ?? 0
+  const nextIndex = frames.findIndex(frame => (frame.offset ?? 0) > offset)
+  if (nextIndex === -1) return readY(frames[frames.length - 1])
+  if (nextIndex === 0) return readY(frames[0])
+  const from = frames[nextIndex - 1]
+  const to = frames[nextIndex]
+  const fromOffset = from.offset ?? 0
+  const progress = (offset - fromOffset) / ((to.offset ?? 1) - fromOffset)
+  return readY(from) + (readY(to) - readY(from)) * buildEasing(from.easing)(progress)
+}
+
+/**
+ * 跳ぶ間に、ルミの絵の上端が始点から最も上がる高さ。上がり（EASE_RISE）が横と縦の移動（EASE_TRAVEL）より先に進むので、
+ * 下のマスへ跳ぶと頂点の時刻の高さより上がる。伸びると足を支点に上端が上がるので、支点から上端までの高さ（headHeight）を掛けて足す
+ */
+export const calculateLumiJumpRise = ({ headHeight, keyframes }: { headHeight: number, keyframes: LumiJumpKeyframes }): number =>
+  Math.max(...Array.from({ length: LUMI_JUMP_MS + 1 }, (_, index) => {
+    const offset = index / LUMI_JUMP_MS
+    const lift = -(sampleTransformY(keyframes.mover, offset) + sampleTransformY(keyframes.hop, offset))
+    return lift + (sampleTransformY(keyframes.squash, offset) - 1) * headHeight
+  }))
