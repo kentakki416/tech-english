@@ -7,6 +7,7 @@ import {
   grammarActivities,
   grammarSectionProgress,
   isNull,
+  max,
   users,
 } from "@repo/db"
 import type { GrammarActivityAnswerValue, GrammarAnswer } from "@repo/domain"
@@ -97,6 +98,14 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
       .from(grammarActivities)
       .where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.clientActivityId, clientActivityId)))
     return row ? convertActivityRowToDomain(row) : null
+  }
+
+  public async findLatestActivityCreatedAt(userId: number, tx: TransactionContext): Promise<Date | null> {
+    const [row] = await resolveDrizzleClient(this._db, tx)
+      .select({ createdAt: max(grammarActivities.createdAt) })
+      .from(grammarActivities)
+      .where(eq(grammarActivities.userId, userId))
+    return row?.createdAt ?? null
   }
 
   public async findProgress(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarSectionProgress | null> {

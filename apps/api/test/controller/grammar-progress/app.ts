@@ -86,13 +86,13 @@ const ALPHA_TWO_CORRECT_ANSWERS = [
 ] as const
 
 /**
- * 節の設問に 1 回目で全部正解してから完了し、完了の返事を返す
+ * 節の設問に 1 回目で全部正解する（完了はしない）
  */
-export const completeSectionWithCorrectAnswers = async (
+export const answerSectionCorrectly = async (
   app: ReturnType<typeof createGrammarProgressTestApp>,
   token: string,
   sectionKey: "alpha.one" | "alpha.two",
-): Promise<request.Response> => {
+): Promise<void> => {
   for (const answer of sectionKey === "alpha.one" ? CORRECT_ANSWERS : ALPHA_TWO_CORRECT_ANSWERS) {
     const res = await request(app)
       .post(`/api/grammar-progress/sections/${sectionKey}/answers`)
@@ -100,6 +100,17 @@ export const completeSectionWithCorrectAnswers = async (
       .send({ ...answer, active_seconds: 30, client_activity_id: crypto.randomUUID() })
     expect(res.status).toBe(200)
   }
+}
+
+/**
+ * 節の設問に 1 回目で全部正解してから完了し、完了の返事を返す
+ */
+export const completeSectionWithCorrectAnswers = async (
+  app: ReturnType<typeof createGrammarProgressTestApp>,
+  token: string,
+  sectionKey: "alpha.one" | "alpha.two",
+): Promise<request.Response> => {
+  await answerSectionCorrectly(app, token, sectionKey)
   return request(app)
     .post(`/api/grammar-progress/sections/${sectionKey}/complete`)
     .set("Authorization", `Bearer ${token}`)

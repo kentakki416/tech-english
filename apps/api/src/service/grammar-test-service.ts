@@ -2,6 +2,7 @@ import { GRAMMAR_MAX_ACTIVITY_SECONDS, type GrammarAnswer, isGrammarTestPassed }
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { GrammarCatalogTest } from "@repo/grammar-content"
 
+import { resolveGrammarActivityTime } from "../lib/grammar-activity-time"
 import {
   attachGrammarTestExercises,
   convertActivityToTestSubmission,
@@ -100,15 +101,15 @@ export const submitGrammarTest = async (
   if (!user) return err(unauthorizedError("User not found"))
   const test = await repo.grammarContentRepository.findTest(input.chapterKey)
   if (!test) return err(notFoundError("Grammar test not found"))
-  const today = formatDateInTimeZone(deps.now, user.timezone)
 
   return repo.transactionRunner.run(async (tx): Promise<Result<GrammarTestSubmissionView>> => {
     const isLocked = await repo.grammarProgressRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
-    const [submissions, existing] = await Promise.all([
+    const [submissions, existing, latestCreatedAt] = await Promise.all([
       repo.grammarProgressRepository.findTestSubmissions(userId, test.key, { tx }),
       repo.grammarProgressRepository.findActivityByClientId(userId, input.clientActivityId, tx),
+      repo.grammarProgressRepository.findLatestActivityCreatedAt(userId, tx),
     ])
     if (existing) {
       if (!isSameTestActivity(existing, test.key)) return err(conflictError("Client activity id is already used"))
@@ -118,6 +119,8 @@ export const submitGrammarTest = async (
     const graded = gradeGrammarTestAnswers(test, input.answers)
     if (graded.details.length > 0) return err(badRequestError("Invalid grammar test answers", graded.details))
 
+    const occurredAt = resolveGrammarActivityTime({ latestCreatedAt, now: deps.now })
+    const studyDate = formatDateInTimeZone(occurredAt, user.timezone)
     const activity = await repo.grammarProgressRepository.insertActivity(
       {
         activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
@@ -129,9 +132,9 @@ export const submitGrammarTest = async (
         isCorrect: null,
         kind: "test",
         sectionKey: test.key,
-        studyDate: today,
+        studyDate,
         userId,
-        createdAt: deps.now,
+        createdAt: occurredAt,
       },
       tx,
     )
@@ -143,9 +146,9 @@ export const submitGrammarTest = async (
         activityId: inserted.id,
         bestCorrectCount: best.correctCount,
         bestExerciseCount: best.exerciseCount,
-        completedAt: deps.now,
+        completedAt: occurredAt,
         sectionKey: test.key,
-        studyDate: today,
+        studyDate,
         userId,
       },
       tx,
