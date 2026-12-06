@@ -17,7 +17,8 @@ export const findRecentRescuedDates = (streak: Pick<UserStreak, "recent_days" | 
     .map(day => day.date)
 
 /**
- * 今日まだ学んでいなければ、救済の日は「今日学べば使う」見込みなので、つないだとは言わずに今日学ぶとつながると言う
+ * 救済の日が昨日まで続き、今日まだ学んでいなければ、救済は「今日学べば使う」見込みなので、つないだとは言わずに今日学ぶとつながると言う。
+ * api は見込みの救済を今日の直前の空きにだけ当てるので、今日まだでも、最後の救済の日が昨日でなければ使用済み
  */
 export const buildRescueNoticeMessage = ({
   available,
@@ -30,13 +31,14 @@ export const buildRescueNoticeMessage = ({
 }): string => {
   const yesterday = recentDays.at(-2)?.date
   const isTodayStudied = recentDays.at(-1)?.has_studied ?? false
+  const isPending = !isTodayStudied && rescuedDates.at(-1) === yesterday
   const [firstDate] = rescuedDates
   const target = rescuedDates.length === 1
     ? `${firstDate === yesterday ? "昨日" : formatDayLabel(firstDate)}は`
     : `学習しなかった ${rescuedDates.length} 日を`
-  return isTodayStudied
-    ? `${target}お休みにして、連続日数をつなぎました。救済は残り ${available} つです`
-    : `${target}救済でお休みにします。今日学ぶと、連続日数がつながります。救済は残り ${available} つです`
+  return isPending
+    ? `${target}救済でお休みにします。今日学ぶと、連続日数がつながります。救済は残り ${available} つです`
+    : `${target}お休みにして、連続日数をつなぎました。救済は残り ${available} つです`
 }
 
 export const describeRecentDays = (recentDays: readonly RecentDay[]): string => {

@@ -14,6 +14,14 @@ export type VerticalSpan = {
 }
 
 /**
+ * 画面の左端からの左端と右端（getBoundingClientRect の left と right）
+ */
+export type HorizontalSpan = {
+  left: number
+  right: number
+}
+
+/**
  * 中央からの横のずれ（px）。Duolingo の正弦の並べ方と違う、不規則な「ホタルの飛び方」にする
  */
 export const TILE_OFFSETS = [-30, 40, 68, 10, -70, -104] as const
@@ -147,6 +155,27 @@ export const resolveCagePoint = (offset: number): TilePoint => ({
   x: resolveCageSide(offset) === "left" ? -REWARD_CAGE_POINT.x : REWARD_CAGE_POINT.x,
   y: REWARD_CAGE_POINT.y,
 })
+
+/**
+ * 現在地へ送るときにカードの下に空ける高さ。下のタブ（marginBottom）に加え、画面の下に重ねた知らせがカードと横に重なるなら、
+ * 知らせの上端から gap だけ空ける
+ */
+export const calculateCardBottomInset = ({
+  card,
+  gap,
+  marginBottom,
+  notice,
+  viewportHeight,
+}: {
+  card: HorizontalSpan
+  gap: number
+  marginBottom: number
+  notice: HorizontalSpan & { top: number } | null
+  viewportHeight: number
+}): number => {
+  const isNoticeOverCard = notice !== null && notice.left < card.right && notice.right > card.left
+  return Math.max(marginBottom, isNoticeOverCard ? viewportHeight - notice.top : 0) + gap
+}
 
 /**
  * 現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置。全部は入らないときは、

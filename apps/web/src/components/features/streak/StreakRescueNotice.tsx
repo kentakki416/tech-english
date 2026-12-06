@@ -3,12 +3,14 @@
 import { useState, useSyncExternalStore } from "react"
 
 import { IconButton } from "@/components/ui/IconButton"
+import { bottomNoticeStore } from "@/libs/bottom-notice"
 
 import { rescueNoticeStore } from "./rescue-notice-store"
 import { useRememberOnLeave } from "./use-remember-on-leave"
 
 /**
- * 救済が効いた後に 1 回だけ出す知らせ。画面の下に重ね、レイアウトを動かさない。
+ * 救済が効いた後に 1 回だけ出す知らせ。画面の下に張り付けて重ねる（sticky）。fixed で重ねると、置いた場所に知らせの分の空きが無く、
+ * ボードがページの終わり近くのマスのカードを知らせの上へ送れないため。
  * サーバーの描画とハイドレーションの間は知らせた扱いにして何も描かず、localStorage を読んでから出す
  */
 export function StreakRescueNotice({ message, rescuedDate }: { message: string, rescuedDate: string }) {
@@ -22,7 +24,8 @@ export function StreakRescueNotice({ message, rescuedDate }: { message: string, 
 
   return (
     <div
-      className="fixed inset-x-4 bottom-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom)+1rem)] z-40 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96"
+      ref={bottomNoticeStore.register}
+      className="sticky bottom-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom)+1rem)] z-40 mt-6 sm:bottom-6 sm:ml-auto sm:w-96"
       role="status"
     >
       <div className="flex items-start gap-3 rounded-card border border-select/40 bg-overlay py-3 pr-2 pl-4 shadow-float motion-safe:animate-card-rise">

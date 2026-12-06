@@ -87,39 +87,44 @@ export default async function HomePage() {
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
-    <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <h1 className="sr-only">ホーム</h1>
-      {/**
-        * 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
-        */}
-      <TodayPanel
-        className="lg:col-start-2 lg:row-start-1"
-        hasStudiedToday={isTodayStudied}
-        rescues={rescues}
-        resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
-        streakDays={stats.streak.current}
-        vocabularyDueCount={vocabularyDueCount}
-        weeklyGoal={summarizeWeeklyGoal(stats.goal)}
-      />
-      {/**
-        * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める
-        */}
-      <div className="@container/board-column min-w-0 lg:col-start-1 lg:row-start-1">
-        {path === null && <PathBoardUnavailable footer={cardFooter} primaryAction={primaryAction} />}
-        {pathStatus === "empty" && <PathBoardEmpty footer={cardFooter} primaryAction={primaryAction} />}
-        {path && path.units.length > 0 && (
-          <PathBoard
-            cardFooter={cardFooter}
-            currentTileKey={path.current_tile_key}
-            isCompleted={path.is_completed}
-            lumiPose={lumiPose}
-            pendingCelebrationTileKeys={path.pending_celebration_tile_keys}
-            primaryAction={primaryAction}
-            units={path.units}
-            acknowledgeAction={acknowledgePathCelebrationsAction}
-          />
-        )}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+        {/**
+          * 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
+          */}
+        <TodayPanel
+          className="lg:col-start-2 lg:row-start-1"
+          hasStudiedToday={isTodayStudied}
+          rescues={rescues}
+          resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
+          streakDays={stats.streak.current}
+          vocabularyDueCount={vocabularyDueCount}
+          weeklyGoal={summarizeWeeklyGoal(stats.goal)}
+        />
+        {/**
+          * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める
+          */}
+        <div className="@container/board-column min-w-0 lg:col-start-1 lg:row-start-1">
+          {path === null && <PathBoardUnavailable footer={cardFooter} primaryAction={primaryAction} />}
+          {pathStatus === "empty" && <PathBoardEmpty footer={cardFooter} primaryAction={primaryAction} />}
+          {path && path.units.length > 0 && (
+            <PathBoard
+              cardFooter={cardFooter}
+              currentTileKey={path.current_tile_key}
+              isCompleted={path.is_completed}
+              lumiPose={lumiPose}
+              pendingCelebrationTileKeys={path.pending_celebration_tile_keys}
+              primaryAction={primaryAction}
+              units={path.units}
+              acknowledgeAction={acknowledgePathCelebrationsAction}
+            />
+          )}
+        </div>
       </div>
+      {/**
+        * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない
+        */}
       {rescuedDates.length > 0 && (
         <StreakRescueNotice
           message={buildRescueNoticeMessage({ available: rescues.available, recentDays: stats.streak.recent_days, rescuedDates })}
