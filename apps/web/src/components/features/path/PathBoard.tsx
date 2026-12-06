@@ -99,6 +99,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
      */
     const cardStyle = getComputedStyle(card)
     const top = calculateScrollTarget({
+      actionBottom: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect().bottom,
       bottomInset: (Number.parseFloat(cardStyle.scrollMarginBottom) || 0) + CARD_BOTTOM_GAP,
       cardBottom: card.getBoundingClientRect().bottom,
       elementTop: tile.getBoundingClientRect().top,

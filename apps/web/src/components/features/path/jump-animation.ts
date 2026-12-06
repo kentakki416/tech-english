@@ -2,6 +2,8 @@ import type { JumpStep } from "@/features/path/jump-sequence"
 import {
   buildLumiJumpKeyframes,
   calculateJumpVector,
+  EASE_OUT_SOFT,
+  EASE_TRAVEL,
   LUMI_JUMP_MS,
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
@@ -42,10 +44,6 @@ const LANDING_SPARK_RADIUS = 34
  * 着地の光の粒は真上を中心にこの角度の扇に飛ばす
  */
 const LANDING_SPARK_SPREAD_DEGREES = 150
-
-const EASE_OUT_SOFT = "cubic-bezier(0.2, 0.8, 0.2, 1)"
-
-const EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)"
 
 /**
  * マスの足元（上面の下寄り）から塗り広げる

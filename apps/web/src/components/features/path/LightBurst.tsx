@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 
+import { EASE_OUT_SOFT } from "@/features/path/lumi-jump-keyframes"
 import { defineClassNames } from "@/libs/class-names"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
@@ -68,7 +69,7 @@ export function LightBurst({ delayMs = 0, isPlaying, scale }: { delayMs?: number
           { offset: 0.55, opacity: 1, transform: `translate(${particle.x}px, ${particle.y}px) rotate(${particle.turn * 0.6}deg) scale(1)` },
           { opacity: 0, transform: `translate(${particle.x}px, ${particle.y + FALL_PX * scale}px) rotate(${particle.turn}deg) scale(0.7)` },
         ],
-        { delay: delayMs + particle.delayMs, duration: PARTICLE_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "both" },
+        { delay: delayMs + particle.delayMs, duration: PARTICLE_MS, easing: EASE_OUT_SOFT, fill: "both" },
       )
       return element
     })

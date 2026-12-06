@@ -52,7 +52,7 @@ export function PathNextCard({
       <p className="font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">{eyebrow}</p>
       <h2 className="mt-1.5 text-[15px] leading-snug font-bold text-balance text-fg [word-break:auto-phrase]" id="next-tile-heading">{action.heading}</h2>
       <p className="mt-0.5 mb-3 text-xs text-balance text-fg-muted [word-break:auto-phrase]">{action.caption}</p>
-      <ButtonLink isBlock href={action.href} size="lg">{action.label}</ButtonLink>
+      <ButtonLink isBlock data-next-card-action="" href={action.href} size="lg">{action.label}</ButtonLink>
       {footer && <div className="-mx-3.5 mt-3.5 -mb-3.5 lg:hidden">{footer}</div>}
     </section>
   )

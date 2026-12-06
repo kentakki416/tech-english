@@ -25,7 +25,6 @@ import {
   planJumpSequence,
   rewindPendingTiles,
 } from "@/features/path/jump-sequence"
-import { LUMI_JUMP_MS, LUMI_LANDING_MS } from "@/features/path/lumi-jump-keyframes"
 import type { LearningPathUnit } from "@/features/path/path-labels"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 import { useSoundEffects } from "@/libs/sound-effects"
@@ -145,8 +144,14 @@ export function useJumpCelebration({
         const isPathEnd = step.toTileKey === null
         const completesUnit = step.completesUnitKey !== null
         let cageOpened = Promise.resolve()
+        let landedAt = 0
+        /**
+         * 部品が外れても動きは時計どおりに進み、finished で呼ばれるので、画面を離れた後は音も状態も変えない
+         */
         const callbacks: JumpCallbacks = {
           onLand: () => {
+            if (isCancelled) return
+            landedAt = performance.now()
             soundRef.current.playLanding()
             flushSync(() => {
               setPlayingDisplay(current => applyJumpStep(current, step))
@@ -158,9 +163,11 @@ export function useJumpCelebration({
             if (completesUnit && !isReduced) cageOpened = waitForCageOpen(board, step.fromTileKey) ?? pause(FIREFLY_CAGE_OPEN_MS)
           },
           onSettle: () => {
+            if (isCancelled) return
             flushSync(() => setPlayingLumiTileKey(step.toTileKey ?? step.fromTileKey))
           },
           onTakeoff: () => {
+            if (isCancelled) return
             soundRef.current.playTileLight()
             flushSync(() => setLightingTileKey(step.fromTileKey))
           },
@@ -171,14 +178,12 @@ export function useJumpCelebration({
           await pause(REDUCED_UNIT_CELEBRATION_HOLD_MS)
           continue
         }
-        /**
-         * 跳ぶ時計は着地から 280ms 後に終わっているので、その分を引く
-         */
-        await pause(CELEBRATE_AFTER_LANDING_MS - (LUMI_JUMP_MS - LUMI_LANDING_MS))
+        const waitUntilAfterLanding = async (ms: number) => pause(ms - (performance.now() - landedAt))
+        await waitUntilAfterLanding(CELEBRATE_AFTER_LANDING_MS)
         if (isPathEnd && !isSkipping) flushSync(() => setLumiPose("celebrate"))
         await Promise.race([cageOpened, skipped])
         flushSync(() => setOpeningUnitKey(null))
-        await pause(UNIT_CELEBRATION_MS - FIREFLY_CAGE_OPEN_MS)
+        await waitUntilAfterLanding(UNIT_CELEBRATION_MS)
       }
       if (isCancelled) return
       flushSync(() => {

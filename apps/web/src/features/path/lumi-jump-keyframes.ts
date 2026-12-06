@@ -48,11 +48,14 @@ const EASE_FALL = "cubic-bezier(0.6, 0, 0.8, 0.4)"
 
 const EASE_IN_OUT = "cubic-bezier(0.42, 0, 0.58, 1)"
 
-const EASE_OUT_SOFT = "cubic-bezier(0.2, 0.8, 0.2, 1)"
+export const EASE_OUT_SOFT = "cubic-bezier(0.2, 0.8, 0.2, 1)"
 
 const EASE_RISE = "cubic-bezier(0.2, 0.6, 0.35, 1)"
 
-const EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)"
+/**
+ * ルミの横の動き。光る点線も同じ曲線で手前から延ばす
+ */
+export const EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)"
 
 const calculateFlightOffset = (ratio: number): number => TAKEOFF_OFFSET + (LANDING_OFFSET - TAKEOFF_OFFSET) * ratio
 
