@@ -110,8 +110,16 @@ describe("normalizeGrammarAnswerText", () => {
       ["末尾のピリオドは 1 つだけ落とす（境界値）", "is called..", "is called."],
       ["ピリオドの後の空白も落とす", "is called. ", "is called"],
       ["大文字を小文字にする", "Is CALLED", "is called"],
+      ["全角の英字と全角の空白を半角にする", "Ｉｓ\u3000Ｃａｌｌｅｄ", "is called"],
+      ["全角の数字とピリオドを半角にする", "Ｎｏｄｅ．ｊｓ　１６", "node.js 16"],
+      ["全角のアポストロフィ（＇）とハイフン（－）を半角にする", "ｉｓｎ＇ｔ ｗｅｌｌ－ｋｎｏｗｎ", "isn't well-known"],
+      ["全角の末尾のピリオド（．）も 1 つ落とす", "ｉｓ ｃａｌｌｅｄ．", "is called"],
     ])("%s", (_label, text, expected) => {
       expect(normalizeGrammarAnswerText(text)).toBe(expected)
+    })
+
+    it("ひらがなの入力の長音（ー）と句点（。）は記号にしない（全角の英数字ではないため）", () => {
+      expect(normalizeGrammarAnswerText("wellーknown。")).toBe("wellーknown。")
     })
   })
 
@@ -173,6 +181,13 @@ describe("gradeGrammarAnswer", () => {
         .toEqual({ isCorrect: true, kind: "graded" })
       expect(gradeGrammarAnswer(fillBlank, { text: "called", type: "fill_blank" })).toEqual({ isCorrect: false, kind: "graded" })
     })
+
+    it("穴埋めは全角の英数字・全角の空白で打っても候補と一致すれば正解で、違う語は不正解のまま", () => {
+      expect(gradeGrammarAnswer(fillBlank, { text: "Ｉｓ\u3000Ｃａｌｌｅｄ．", type: "fill_blank" })).toEqual({ isCorrect: true, kind: "graded" })
+      expect(gradeGrammarAnswer({ accepted: ["isn't"], type: "fill_blank" }, { text: "ｉｓｎ＇ｔ", type: "fill_blank" }))
+        .toEqual({ isCorrect: true, kind: "graded" })
+      expect(gradeGrammarAnswer(fillBlank, { text: "ｗａｓ\u3000ｃａｌｌｅｄ", type: "fill_blank" })).toEqual({ isCorrect: false, kind: "graded" })
+    })
   })
 
   describe("異常系", () => {
@@ -185,6 +200,7 @@ describe("gradeGrammarAnswer", () => {
     it("穴埋めがならすと空（空白だけ・ピリオドだけ）なら invalid", () => {
       expect(gradeGrammarAnswer(fillBlank, { text: " \u3000 ", type: "fill_blank" })).toEqual({ kind: "invalid", reason: "empty_text" })
       expect(gradeGrammarAnswer(fillBlank, { text: ".", type: "fill_blank" })).toEqual({ kind: "invalid", reason: "empty_text" })
+      expect(gradeGrammarAnswer(fillBlank, { text: "\u3000．", type: "fill_blank" })).toEqual({ kind: "invalid", reason: "empty_text" })
     })
 
     it("4 択の番号が範囲外・整数でなければ invalid（境界値）", () => {

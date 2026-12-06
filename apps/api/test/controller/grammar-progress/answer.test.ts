@@ -68,6 +68,22 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
       expect(fill.body.result).toMatchObject({ correct_answer: { text: "is called", type: "fill_blank" }, is_correct: true })
     })
 
+    it("穴埋めは全角の英数字・全角の空白で打っても正しい語なら正解にし、違う語は不正解のまま", async () => {
+      const { token } = await createTestUser()
+
+      const correct = await request(app)
+        .post("/api/grammar-progress/sections/alpha.one/answers")
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildBody({ answer: { text: "Ｉｓ\u3000Ｃａｌｌｅｄ．", type: "fill_blank" }, exercise_key: "alpha-fill" }))
+      const wrong = await request(app)
+        .post("/api/grammar-progress/sections/alpha.one/answers")
+        .set("Authorization", `Bearer ${token}`)
+        .send(buildBody({ answer: { text: "ｗａｓ\u3000ｃａｌｌｅｄ", type: "fill_blank" }, exercise_key: "alpha-fill" }))
+
+      expect(correct.body.result).toMatchObject({ is_correct: true })
+      expect(wrong.body.result).toMatchObject({ is_correct: false })
+    })
+
     it("同じ client_activity_id で 2 回送っても答えの行は 1 つで、同じ返事を返す", async () => {
       const { token, user } = await createTestUser()
       const body = buildBody()
@@ -97,6 +113,7 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
       ["答えの形式が設問と違う", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: "is called", type: "fill_blank" } })],
       ["4 択の番号が範囲外", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { choice_index: 4, type: "choice" } })],
       ["穴埋めが空白だけ", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: " \u3000 ", type: "fill_blank" }, exercise_key: "alpha-fill" })],
+      ["穴埋めが全角のピリオドだけ", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: "．", type: "fill_blank" }, exercise_key: "alpha-fill" })],
       ["穴埋めに NUL 文字がある", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: "is\u0000called", type: "fill_blank" }, exercise_key: "alpha-fill" })],
     ])("%s なら 400 で、何も記録しない", async (_label, path, body) => {
       const { token, user } = await createTestUser()
