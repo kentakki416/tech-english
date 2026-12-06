@@ -43,6 +43,8 @@ const SECTION_TILE: LearningPathTile = {
   title: "受動態の基本",
 }
 
+const RETAKE_TEST = { bestScore: "最高 3 / 9", chapterLabel: "第 1 章 受動態", chapterNumber: 1, href: "/grammar/passive-voice/test", minutes: 10 }
+
 const buildPath = (overrides: Partial<GetLearningPathResponse> = {}): GetLearningPathResponse => ({
   current_tile_key: SECTION_TILE.key,
   is_completed: false,
@@ -138,6 +140,22 @@ describe("resolveHomePrimaryAction", () => {
         href: "/passages",
         label: "読みたい記事を選ぶ",
       })
+    })
+
+    it("全部の章を終えて合格の印がまだの章があれば、見出しはそのままで、その章末テストを受け直す", () => {
+      expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "completed", retakeTest: RETAKE_TEST, state: "studying" })).toEqual({
+        caption: "第 1 章の章末テストは、合格の印がまだです（最高 3 / 9）",
+        heading: "見える章をすべて終えました",
+        href: "/grammar/passive-voice/test",
+        label: "章末テストを受け直す",
+      })
+    })
+
+    it("合格の印がまだの章があっても、進めるマスがあれば現在地のマスへ向ける", () => {
+      expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", retakeTest: RETAKE_TEST, state: "studying" })).toEqual(expect.objectContaining({
+        href: "/grammar/passive-voice/basics",
+        label: "続きから",
+      }))
     })
   })
 
