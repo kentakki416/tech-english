@@ -12,6 +12,7 @@ import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 
 import { buildSentenceClip } from "../lib/build-sentence-clip"
 import { buildVocabularyCard, type VocabularyCardView } from "../lib/build-vocabulary-card"
+import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { buildAudioUrl, resolveAudioStatus } from "../lib/passage-audio"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
@@ -154,9 +155,9 @@ export const reviewVocabularyCard = async (
   repo: { transactionRunner: TransactionRunner; userRepository: UserRepository; vocabularyRepository: VocabularyRepository },
   deps: { now: Date },
 ): Promise<Result<VocabularyReviewResult>> => {
-  const userResult = await findUser(userId, repo)
-  if (!userResult.ok) return userResult
-  const today = formatDateInTimeZone(deps.now, userResult.value.timezone)
+  const user = await findUserForStudyDate(userId, repo)
+  if (!user) return err(unauthorizedError("User not found"))
+  const today = formatDateInTimeZone(deps.now, user.timezone)
   const lemma = normalizeVocabularyLemma(input.lemma)
   const activeSeconds = Math.min(input.activeSeconds, VOCABULARY_MAX_CARD_SECONDS)
 

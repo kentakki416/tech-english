@@ -16,6 +16,7 @@ import { logger } from "@repo/logger"
 
 import { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "../lib/attempt-expiry"
 import { buildAttribution, type PassageAttribution } from "../lib/build-attribution"
+import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import {
   type AnswerInput,
   calculateWordsPerMinute,
@@ -551,7 +552,7 @@ export const submitAttempt = async (
   /**
    * 削除済みユーザーの access token が残っている場合
    */
-  const user = await repo.userRepository.findById(input.userId)
+  const user = await findUserForStudyDate(input.userId, repo)
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
     return err(unauthorizedError("User not found"))

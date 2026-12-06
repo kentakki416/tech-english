@@ -11,6 +11,7 @@ import {
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { GrammarCatalogExercise } from "@repo/grammar-content"
 
+import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { resolveGrammarActivityTime } from "../lib/grammar-activity-time"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
@@ -101,7 +102,7 @@ export const answerGrammarExercise = async (
   const exercise = section.exercises.find((candidate) => candidate.key === input.exerciseKey)
   if (!exercise) return err(notFoundError("Grammar exercise not found"))
 
-  const user = await repo.userRepository.findById(userId)
+  const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const exerciseKeys = section.exercises.map((candidate) => candidate.key)
@@ -157,7 +158,7 @@ export const completeGrammarSection = async (
 ): Promise<Result<{ isFirstCompletion: boolean }>> => {
   const section = await repo.grammarContentRepository.findSection(sectionKey)
   if (!section) return err(notFoundError("Grammar section not found"))
-  const user = await repo.userRepository.findById(userId)
+  const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
   const exerciseKeys = section.exercises.map((exercise) => exercise.key)
 

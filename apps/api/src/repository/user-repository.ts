@@ -1,5 +1,6 @@
 import type { AdminUserSort, User } from "@repo/domain"
 
+import type { ReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
 
 export type CreateUserInput = {
@@ -48,7 +49,7 @@ export interface UserRepository {
    */
   deleteById(id: number): Promise<void>
   findByEmail(email: string): Promise<User | null>
-  findById(id: number): Promise<User | null>
+  findById(id: number, options?: ReadOptions): Promise<User | null>
   /**
    * 解いた回数・最後に学習した日・ログイン方法を結び、絞り込み・並べ替え・ページ分けまでする。total は絞り込んだ全体の件数
    */
