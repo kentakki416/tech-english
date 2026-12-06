@@ -1,7 +1,9 @@
 import Link from "next/link"
 
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { ProgressBar } from "@/components/ui/ProgressBar"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { GRAMMAR_LEVEL_DISPLAY, GRAMMAR_SOURCE_LABELS } from "@/features/grammar/grammar-labels"
 import type { GrammarChapterCardValue } from "@/features/grammar/grammar-toc"
 import { defineClassNames } from "@/libs/class-names"
@@ -10,11 +12,16 @@ import { GrammarInlineText } from "./GrammarInlineText"
 import { GrammarStateBadge } from "./GrammarStateBadge"
 
 /**
- * 名前のリンクを after でカード全体に広げるので、リンクの輪は広げた範囲に合わない。輪はカードの外側に出す
+ * 名前のリンクを after でカード全体に広げるので、リンクの輪は広げた範囲に合わない。輪はカードの外側に出す（「受け直す」は自分に輪を出す）
  */
 const CARD_CLASS = defineClassNames(
-  "relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[background-color] duration-[160ms] hover:bg-raised has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-focus",
+  "relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface shadow-card transition-[background-color] duration-[160ms] hover:bg-raised has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-offset-2 has-[h3_a:focus-visible]:outline-focus",
 )
+
+/**
+ * カード全体に広げた名前のリンクより前に出し、押すとカードのリンク先（章のトップ）ではなく章末テストへ行く
+ */
+const RETAKE_LINK_CLASS = defineClassNames(`z-10 rounded-sm text-xs font-bold text-fg underline underline-offset-2 ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`)
 
 const DOOR_CLASS = defineClassNames("relative flex h-24 items-end bg-linear-to-br from-raised to-select-wash px-5 pb-3")
 
@@ -59,6 +66,12 @@ export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardVal
               <GrammarStateBadge state={chapter.state} />
               {chapter.isTestPassed && <span className="text-xs font-bold text-primary">✓ 章末テスト 合格</span>}
               {chapter.isOnlyTestRemaining && <span className="text-xs font-bold text-select">章末テストが残っています</span>}
+              {chapter.retakeTest && (
+                <>
+                  <span className="text-xs font-bold text-fg-muted tabular-nums">章末テスト {chapter.retakeTest.bestScore}</span>
+                  <Link aria-label={`第 ${chapter.number} 章の章末テストを受け直す`} className={RETAKE_LINK_CLASS} href={chapter.retakeTest.href}>受け直す</Link>
+                </>
+              )}
             </p>
           </div>
         )}

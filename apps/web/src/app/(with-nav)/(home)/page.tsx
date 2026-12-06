@@ -7,6 +7,9 @@ import { PathBoard } from "@/components/features/path/PathBoard"
 import { PathBoardEmpty } from "@/components/features/path/PathBoardEmpty"
 import { PathBoardUnavailable } from "@/components/features/path/PathBoardUnavailable"
 import { attemptApi } from "@/features/attempt/attempt.api"
+import { grammarContentApi } from "@/features/grammar/grammar-content.api"
+import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
+import { findFirstGrammarRetakeTest, type GrammarRetakeTest } from "@/features/grammar/grammar-toc"
 import {
   describeResumableAttempt,
   determineHomeState,
@@ -30,6 +33,11 @@ export const metadata: Metadata = {
   title: "ホーム",
 }
 
+const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
+  const [catalog, progress] = await Promise.all([grammarContentApi.getCatalog(), grammarProgressApi.get()])
+  return findFirstGrammarRetakeTest(catalog, progress)
+}
+
 export default async function HomePage() {
   /**
    * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
@@ -49,6 +57,11 @@ export default async function HomePage() {
   const isTodayStudied = hasStudiedToday(stats.streak)
   const vocabularyDueCount = vocabularySummary?.due_count ?? null
   const pathStatus = resolveHomePathStatus(path)
+  /**
+   * 受け直しを出すのは全部の章を終えたときだけなので、そのときだけ読む（ほかの状態のホームの読み込みを増やさない）。
+   * 読めなければ、全部の章を終えたときの読解の案内のままにする
+   */
+  const retakeTest = pathStatus === "completed" ? await loadGrammarRetakeTest().catch(() => null) : null
   const state = determineHomeState({
     hasStarted: path ? countCompletedTiles(path.units) > 0 : stats.totals.attempt_count > 0,
     hasStudiedToday: isTodayStudied,
@@ -57,6 +70,7 @@ export default async function HomePage() {
   const primaryAction = resolveHomePrimaryAction({
     currentTile: path ? findCurrentTile(path.units, path.current_tile_key) : null,
     pathStatus,
+    retakeTest,
     state,
   })
   const resumable = inProgress ? findResumableAttempt(inProgress) : null

@@ -2,10 +2,17 @@ import type { Metadata } from "next"
 
 import { GrammarChapterList } from "@/components/features/grammar/GrammarChapterList"
 import { GrammarContinueCard } from "@/components/features/grammar/GrammarContinueCard"
+import { GrammarFinishedCard } from "@/components/features/grammar/GrammarFinishedCard"
 import { EmptyStateLumi } from "@/components/ui/Lumi"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
-import { buildGrammarPartValues, formatGrammarCatalogCount, resolveGrammarContinueTarget } from "@/features/grammar/grammar-toc"
+import {
+  buildGrammarPartValues,
+  findFirstGrammarRetakeTest,
+  formatGrammarCatalogCount,
+  resolveGrammarContinueTarget,
+  resolveGrammarFinishedStep,
+} from "@/features/grammar/grammar-toc"
 import { redirectIfSessionRejected } from "@/libs/session"
 
 export const metadata: Metadata = {
@@ -37,7 +44,9 @@ export default async function GrammarChaptersPage() {
         )
         : (
           <>
-            {continueTarget && <GrammarContinueCard target={continueTarget} />}
+            {continueTarget
+              ? <GrammarContinueCard target={continueTarget} />
+              : <GrammarFinishedCard step={resolveGrammarFinishedStep(findFirstGrammarRetakeTest(catalog, progress))} />}
             <GrammarChapterList parts={parts} />
           </>
         )}

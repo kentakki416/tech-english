@@ -15,6 +15,7 @@ const BASE_CARD = {
   kindCounts: "読む節 3 / 解く節 1",
   level: "basic",
   minutesText: "約 38 分 + テスト 10 分",
+  retakeTest: null,
   sectionCount: 4,
   topSources: ["docs", "error_message"],
 } as const satisfies Partial<GrammarChapterCardValue>
@@ -24,6 +25,16 @@ const CARDS: GrammarChapterCardValue[] = [
   { ...BASE_CARD, completedSectionCount: 2, href: "#", key: "in-progress", number: 6, state: "in_progress", title: "受動態" },
   { ...BASE_CARD, completedSectionCount: 4, href: "#", isOnlyTestRemaining: true, key: "test-remaining", number: 6, state: "in_progress", title: "受動態" },
   { ...BASE_CARD, completedSectionCount: 4, href: "#", isTestPassed: true, key: "completed", number: 7, state: "completed", title: "前置詞の地図", topSources: ["code_review", "commit_message"] },
+  {
+    ...BASE_CARD,
+    completedSectionCount: 4,
+    href: "#",
+    key: "retake",
+    number: 6,
+    retakeTest: { bestScore: "最高 3 / 9", chapterLabel: "第 6 章 受動態", chapterNumber: 6, href: "#", minutes: 10 },
+    state: "completed",
+    title: "受動態",
+  },
   {
     ...BASE_CARD,
     completedSectionCount: 0,
@@ -43,7 +54,7 @@ const CARDS: GrammarChapterCardValue[] = [
 export default function GrammarChaptersMockPage() {
   return (
     <main className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6">
-      <h1 className="text-xl font-semibold text-fg">文法の章のカード（未着手・途中・章末テストが残る途中・完了・PRO）</h1>
+      <h1 className="text-xl font-semibold text-fg">文法の章のカード（未着手・途中・章末テストが残る途中・完了・合格の印がまだの完了・PRO）</h1>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {CARDS.map(card => <li key={card.key}><GrammarChapterCard chapter={card} /></li>)}
       </ul>
