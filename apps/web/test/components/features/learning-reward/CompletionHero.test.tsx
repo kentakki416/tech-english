@@ -137,6 +137,13 @@ describe("CompletionHero", () => {
       expect(screen.getByText("連続 7 日のごほうびに、救済が 1 つ増えました")).toBeTruthy()
     })
 
+    it("救済が効いた 1 行を出したら、同じ救済の日をホームで知らせ直さないよう覚える", () => {
+      window.localStorage.clear()
+      renderHero({ streak: buildStreak({ rescuedDates: ["2026-12-04", "2026-12-05"] }) })
+
+      expect(window.localStorage.getItem("tech-english:streak-rescue-notice")).toBe("2026-12-05")
+    })
+
     it("節目の日は、区画の出る順（1.5 秒）が終わってからお祝いを重ね、2 秒で閉じる", () => {
       renderHero({ streak: buildStreak({ current: 7, milestone: 7 }) })
 
@@ -210,6 +217,26 @@ describe("CompletionHero", () => {
 
       expect(screen.queryByText(/連続 \d+ 日目/)).toBeNull()
       expect(screen.queryByRole("button", { name: /間違えた/ })).toBeNull()
+    })
+
+    it("閉じたお祝いは、保存のし直しで連続日数がいったん消えて戻っても、もう一度出さない", () => {
+      const renderWithStreak = (streak: StreakRewardSummary | null) => (
+        <CompletionHero hasChime={false} isAnimated={false} reaction={CELEBRATE} streak={streak} wrongAnswers={null}>
+          <CompletionStats footnote={null}>
+            <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
+          </CompletionStats>
+        </CompletionHero>
+      )
+      const milestone = buildStreak({ current: 7, milestone: 7 })
+      const { rerender } = render(renderWithStreak(milestone))
+      act(() => {
+        fireEvent.keyDown(window, { key: "Escape" })
+      })
+
+      rerender(renderWithStreak(null))
+      rerender(renderWithStreak(milestone))
+
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
     })
 
     it("その日 2 回目なら、節目が返っても連続日数・1 行・お祝いを出さない", () => {

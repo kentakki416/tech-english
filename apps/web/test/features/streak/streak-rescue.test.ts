@@ -7,47 +7,67 @@ const buildDays = (flags: { has_studied?: boolean, is_rescued?: boolean }[]) =>
     is_rescued: flag.is_rescued ?? false,
   }))
 
+const buildStreak = (flags: { has_studied?: boolean, is_rescued?: boolean }[], rescuesMax = 2) => ({
+  recent_days: buildDays(flags),
+  rescues_max: rescuesMax,
+})
+
 describe("findRecentRescuedDates", () => {
   describe("正常系", () => {
     it("今日より前の直近 2 日のうち救済の日を返す", () => {
-      expect(findRecentRescuedDates(buildDays([{ has_studied: true }, { has_studied: true }, { is_rescued: true }, {}]))).toEqual(["2026-12-03"])
+      expect(findRecentRescuedDates(buildStreak([{ has_studied: true }, { has_studied: true }, { is_rescued: true }, {}]))).toEqual(["2026-12-03"])
     })
 
     it("2 日続けて救済なら 2 日とも古い順に返す", () => {
-      expect(findRecentRescuedDates(buildDays([{ has_studied: true }, { is_rescued: true }, { is_rescued: true }, {}]))).toEqual(["2026-12-02", "2026-12-03"])
+      expect(findRecentRescuedDates(buildStreak([{ has_studied: true }, { is_rescued: true }, { is_rescued: true }, {}]))).toEqual(["2026-12-02", "2026-12-03"])
     })
   })
 
   describe("異常系", () => {
     it("3 日以上前の救済の日は知らせない", () => {
-      expect(findRecentRescuedDates(buildDays([{ is_rescued: true }, { has_studied: true }, { has_studied: true }, {}]))).toEqual([])
+      expect(findRecentRescuedDates(buildStreak([{ is_rescued: true }, { has_studied: true }, { has_studied: true }, {}]))).toEqual([])
     })
 
     it("今日の行は見ない", () => {
-      expect(findRecentRescuedDates(buildDays([{ has_studied: true }, { has_studied: true }, { has_studied: true }, { is_rescued: true }]))).toEqual([])
+      expect(findRecentRescuedDates(buildStreak([{ has_studied: true }, { has_studied: true }, { has_studied: true }, { is_rescued: true }]))).toEqual([])
     })
 
     it("日が無ければ空", () => {
-      expect(findRecentRescuedDates([])).toEqual([])
+      expect(findRecentRescuedDates({ recent_days: [], rescues_max: 2 })).toEqual([])
+    })
+
+    it("救済の上限が 1 なら昨日だけを見る", () => {
+      expect(findRecentRescuedDates(buildStreak([{ has_studied: true }, { is_rescued: true }, { is_rescued: true }, {}], 1))).toEqual(["2026-12-03"])
+    })
+
+    it("救済の上限が 0 なら知らせない", () => {
+      expect(findRecentRescuedDates(buildStreak([{ has_studied: true }, { is_rescued: true }, {}], 0))).toEqual([])
     })
   })
 })
 
 describe("buildRescueNoticeMessage", () => {
   describe("正常系", () => {
-    it("救済の日が昨日なら「昨日は」", () => {
-      const recentDays = buildDays([{ has_studied: true }, { is_rescued: true }, {}])
+    it("今日学んだ後で、救済の日が昨日なら「昨日は…つなぎました」", () => {
+      const recentDays = buildDays([{ has_studied: true }, { is_rescued: true }, { has_studied: true }])
       expect(buildRescueNoticeMessage({ available: 1, recentDays, rescuedDates: ["2026-12-02"] })).toBe("昨日はお休みにして、連続日数をつなぎました。救済は残り 1 つです")
     })
 
-    it("2 日なら日数で言う", () => {
-      const recentDays = buildDays([{ is_rescued: true }, { is_rescued: true }, {}])
+    it("今日学んだ後で 2 日なら日数で言う", () => {
+      const recentDays = buildDays([{ is_rescued: true }, { is_rescued: true }, { has_studied: true }])
       expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-01", "2026-12-02"] })).toBe("学習しなかった 2 日をお休みにして、連続日数をつなぎました。救済は残り 0 つです")
     })
 
-    it("おとといだけなら日付で言う", () => {
-      const recentDays = buildDays([{ is_rescued: true }, { has_studied: true }, {}])
+    it("今日学んだ後で、おとといだけなら日付で言う", () => {
+      const recentDays = buildDays([{ is_rescued: true }, { has_studied: true }, { has_studied: true }])
       expect(buildRescueNoticeMessage({ available: 1, recentDays, rescuedDates: ["2026-12-01"] })).toBe("12月1日（火）はお休みにして、連続日数をつなぎました。救済は残り 1 つです")
+    })
+  })
+
+  describe("異常系", () => {
+    it("今日まだ学んでいなければ、救済は見込みなので「今日学ぶと…つながります」と言う", () => {
+      const recentDays = buildDays([{ has_studied: true }, { is_rescued: true }, {}])
+      expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-02"] })).toBe("昨日は救済でお休みにします。今日学ぶと、連続日数がつながります。救済は残り 0 つです")
     })
   })
 })
