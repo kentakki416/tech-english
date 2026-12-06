@@ -3,6 +3,7 @@ import {
   buildNextCardTrackMargin,
   buildTileLeft,
   buildTileX,
+  calculateCardBottomInset,
   calculateScrollTarget,
   calculateSwing,
   calculateTilePoints,
@@ -147,6 +148,26 @@ describe("buildNextCardTrackMargin", () => {
     it("カードより後ろのマスがあれば、その数 × 125px だけ減らす（最後から 2 つめでも、はみ出す分は足す）", () => {
       expect(buildNextCardTrackMargin(1)).toBe("max(0px, calc(var(--next-card-space) + var(--next-card-footer-space) - 125px))")
       expect(buildNextCardTrackMargin(3)).toBe("max(0px, calc(var(--next-card-space) + var(--next-card-footer-space) - 375px))")
+    })
+  })
+})
+
+describe("calculateCardBottomInset", () => {
+  const CARD = { left: 55, right: 355 }
+
+  describe("正常系", () => {
+    it("画面の下に重ねた知らせがカードと横に重なるときは、知らせの上端から空ける", () => {
+      expect(calculateCardBottomInset({ card: CARD, gap: 16, marginBottom: 61, notice: { left: 16, right: 359, top: 497 }, viewportHeight: 667 })).toBe(186)
+    })
+  })
+
+  describe("異常系", () => {
+    it("知らせが無ければ、下のタブの分から空ける", () => {
+      expect(calculateCardBottomInset({ card: CARD, gap: 16, marginBottom: 61, notice: null, viewportHeight: 667 })).toBe(77)
+    })
+
+    it("知らせがカードと横に重ならない（1024px 以上の右下）ときは、知らせを見ない", () => {
+      expect(calculateCardBottomInset({ card: { left: 355, right: 595 }, gap: 16, marginBottom: 0, notice: { left: 872, right: 1256, top: 678 }, viewportHeight: 800 })).toBe(16)
     })
   })
 })

@@ -69,6 +69,11 @@ describe("buildRescueNoticeMessage", () => {
       const recentDays = buildDays([{ has_studied: true }, { is_rescued: true }, {}])
       expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-02"] })).toBe("昨日は救済でお休みにします。今日学ぶと、連続日数がつながります。救済は残り 0 つです")
     })
+
+    it("今日まだでも、昨日学んでいれば（おとといの救済は使用済み）「…つなぎました」と言う", () => {
+      const recentDays = buildDays([{ has_studied: true }, { is_rescued: true }, { has_studied: true }, {}])
+      expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-02"] })).toBe("12月2日（水）はお休みにして、連続日数をつなぎました。救済は残り 0 つです")
+    })
   })
 })
 

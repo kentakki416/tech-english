@@ -3,6 +3,8 @@ import { StrictMode } from "react"
 
 import { StreakRescueNotice } from "@/components/features/streak/StreakRescueNotice"
 
+import { bottomNoticeStore } from "@/libs/bottom-notice"
+
 const STORAGE_KEY = "tech-english:streak-rescue-notice"
 
 const MESSAGE = "昨日はお休みにして、連続日数をつなぎました。救済は残り 1 つです"
@@ -33,12 +35,27 @@ describe("StreakRescueNotice", () => {
       expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull()
     })
 
+    it("ページの終わりに置いて画面の下に張り付け、開いたことをボードに伝える", () => {
+      const onOpen = vi.fn()
+      const unsubscribe = bottomNoticeStore.subscribeOpen(onOpen)
+
+      renderNotice()
+
+      const notice = screen.getByRole("status")
+      expect(notice.className).toContain("sticky")
+      expect(notice.className).toContain("bottom-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom)+1rem)]")
+      expect(bottomNoticeStore.read()).toBe(notice)
+      expect(onOpen).toHaveBeenCalled()
+      unsubscribe()
+    })
+
     it("閉じるとすぐ消え、救済の日を覚える", () => {
       renderNotice()
 
       fireEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }))
 
       expect(screen.queryByRole("status")).toBeNull()
+      expect(bottomNoticeStore.read()).toBeNull()
       expect(window.localStorage.getItem(STORAGE_KEY)).toBe("2026-12-05")
     })
 

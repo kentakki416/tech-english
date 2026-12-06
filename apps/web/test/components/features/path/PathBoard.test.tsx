@@ -5,6 +5,8 @@ import type { ComponentProps } from "react"
 import { PathBoard } from "@/components/features/path/PathBoard"
 import type { LearningPathTile, LearningPathUnit } from "@/features/path/path-labels"
 
+import { bottomNoticeStore } from "@/libs/bottom-notice"
+
 const buildTile = (key: string, state: LearningPathTile["state"], title: string): LearningPathTile => ({
   completed_at: state === "completed" ? "2026-12-04T03:00:00.000Z" : null,
   key: `passive-voice.${key}`,
@@ -151,6 +153,31 @@ describe("PathBoard", () => {
       renderBoard({ cardFooter: <section aria-label="挑戦中の読解">知らせ</section> })
 
       expect(within(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" })).getByRole("region", { name: "挑戦中の読解" })).toBeTruthy()
+    })
+  })
+
+  describe("画面の下の知らせ", () => {
+    const mockRect = (element: Element, rect: { bottom: number, left: number, right: number, top: number }) =>
+      vi.spyOn(element, "getBoundingClientRect").mockReturnValue({ ...rect, height: rect.bottom - rect.top, width: rect.right - rect.left, x: rect.left, y: rect.top, toJSON: () => ({}) })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it("知らせが開いたら、次の 1 マスのカードを知らせの上に出す位置へ送り直す", () => {
+      vi.stubGlobal("innerHeight", 667)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      renderBoard()
+      expect(scrollTo).not.toHaveBeenCalled()
+
+      mockRect(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" }), { bottom: 524, left: 55, right: 355, top: 352 })
+      mockRect(screen.getByRole("link", { name: "続きから" }), { bottom: 504, left: 70, right: 340, top: 450 })
+      const notice = document.createElement("div")
+      mockRect(notice, { bottom: 595, left: 16, right: 359, top: 497 })
+      act(() => bottomNoticeStore.register(notice))
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 43 })
+      bottomNoticeStore.register(null)
     })
   })
 
