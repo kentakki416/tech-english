@@ -9,7 +9,7 @@ import { PathBoardUnavailable } from "@/components/features/path/PathBoardUnavai
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
-import { findFirstGrammarRetakeTest, type GrammarRetakeTest } from "@/features/grammar/grammar-toc"
+import { findGrammarRetakeTestAfterAllChapters, type GrammarRetakeTest } from "@/features/grammar/grammar-toc"
 import {
   describeResumableAttempt,
   determineHomeState,
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 
 const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
   const [catalog, progress] = await Promise.all([grammarContentApi.getCatalog(), grammarProgressApi.get()])
-  return findFirstGrammarRetakeTest(catalog, progress)
+  return findGrammarRetakeTestAfterAllChapters(catalog, progress)
 }
 
 export default async function HomePage() {
@@ -59,7 +59,8 @@ export default async function HomePage() {
   const pathStatus = resolveHomePathStatus(path)
   /**
    * 受け直しを出すのは全部の章を終えたときだけなので、そのときだけ読む（ほかの状態のホームの読み込みを増やさない）。
-   * 読めなければ、全部の章を終えたときの読解の案内のままにする
+   * パスが全部完了でも、番号の抜けた章や終えた章に後から足した節で一覧に続きが残ることがあるので、受け直すかは一覧と同じ決め方にし、
+   * ボードと一覧で次の一手を食い違わせない。読めなければ、全部の章を終えたときの読解の案内のままにする
    */
   const retakeTest = pathStatus === "completed" ? await loadGrammarRetakeTest().catch(() => null) : null
   const state = determineHomeState({

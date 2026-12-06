@@ -1,17 +1,17 @@
 import type { Metadata } from "next"
 
+import { GrammarAllChaptersFinishedCard } from "@/components/features/grammar/GrammarAllChaptersFinishedCard"
 import { GrammarChapterList } from "@/components/features/grammar/GrammarChapterList"
 import { GrammarContinueCard } from "@/components/features/grammar/GrammarContinueCard"
-import { GrammarFinishedCard } from "@/components/features/grammar/GrammarFinishedCard"
 import { EmptyStateLumi } from "@/components/ui/Lumi"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
 import {
   buildGrammarPartValues,
-  findFirstGrammarRetakeTest,
+  findGrammarRetakeTestAfterAllChapters,
   formatGrammarCatalogCount,
   resolveGrammarContinueTarget,
-  resolveGrammarFinishedStep,
+  resolveGrammarStepAfterAllChapters,
 } from "@/features/grammar/grammar-toc"
 import { redirectIfSessionRejected } from "@/libs/session"
 
@@ -46,7 +46,7 @@ export default async function GrammarChaptersPage() {
           <>
             {continueTarget
               ? <GrammarContinueCard target={continueTarget} />
-              : <GrammarFinishedCard step={resolveGrammarFinishedStep(findFirstGrammarRetakeTest(catalog, progress))} />}
+              : <GrammarAllChaptersFinishedCard step={resolveGrammarStepAfterAllChapters(findGrammarRetakeTestAfterAllChapters(catalog, progress))} />}
             <GrammarChapterList parts={parts} />
           </>
         )}

@@ -9,7 +9,7 @@ import {
   buildGrammarTestHref,
   filterGrammarChapters,
   findGrammarChapter,
-  findFirstGrammarRetakeTest,
+  findGrammarRetakeTestAfterAllChapters,
   findGrammarSectionPosition,
   findNextGrammarChapter,
   forTesting,
@@ -17,18 +17,19 @@ import {
   formatGrammarMinutes,
   formatGrammarSectionKindCounts,
   formatGrammarSectionNumber,
+  formatGrammarTestBestScore,
   parseGrammarChapterStateFilter,
   resolveAdjacentGrammarPages,
   resolveGrammarChapterPrimaryAction,
   resolveGrammarContinueButtonLabel,
   resolveGrammarContinueTarget,
-  resolveGrammarFinishedStep,
+  resolveGrammarStepAfterAllChapters,
 } from "@/features/grammar/grammar-toc"
 
 import { buildGrammarCatalog } from "./catalog-fixture"
 import { buildGrammarProgress } from "./progress-fixture"
 
-const { formatGrammarChapterMinutes, summarizeGrammarChapterProgress } = forTesting
+const { findFirstGrammarRetakeTest, formatGrammarChapterMinutes, summarizeGrammarChapterProgress } = forTesting
 
 const ALL_PASSIVE_SECTIONS = ["passive-voice.basics", "passive-voice.tenses-and-modals", "passive-voice.by-and-phrases", "passive-voice.practice"]
 
@@ -386,10 +387,26 @@ describe("grammar-toc（章の進み）", () => {
     })
   })
 
-  describe("resolveGrammarFinishedStep", () => {
+  describe("findGrammarRetakeTestAfterAllChapters", () => {
+    it("見える章をすべて終えていれば、合格の印がまだの章の章末テスト", () => {
+      const progress = buildGrammarProgress({
+        completed: [...ALL_CORE_SECTIONS, ...ALL_PASSIVE_SECTIONS],
+        tests: [{ chapter_key: "sentence-core" }, { best_correct_count: 3, chapter_key: "passive-voice", is_passed: false }],
+      })
+      expect(findGrammarRetakeTestAfterAllChapters(catalog, progress)).toMatchObject({ href: "/grammar/passive-voice/test" })
+    })
+
+    it("「続きから」の行き先が残っていれば、合格の印がまだの章があっても null（道の先を主にする）", () => {
+      const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, tests: [{ best_correct_count: 3, chapter_key: "sentence-core", is_passed: false }] })
+      expect(findFirstGrammarRetakeTest(catalog, progress)).toMatchObject({ href: "/grammar/sentence-core/test" })
+      expect(findGrammarRetakeTestAfterAllChapters(catalog, progress)).toBeNull()
+    })
+  })
+
+  describe("resolveGrammarStepAfterAllChapters", () => {
     it("合格の印がまだの章があれば、その章末テストを受け直す", () => {
       const retakeTest = { bestScore: "最高 3 / 9", chapterLabel: "第 6 章 受動態", chapterNumber: 6, href: "/grammar/passive-voice/test", minutes: 10 }
-      expect(resolveGrammarFinishedStep(retakeTest)).toEqual({
+      expect(resolveGrammarStepAfterAllChapters(retakeTest)).toEqual({
         caption: "合格の印がまだです（最高 3 / 9、約 10 分）",
         href: "/grammar/passive-voice/test",
         label: "章末テストを受け直す",
@@ -398,7 +415,7 @@ describe("grammar-toc（章の進み）", () => {
     })
 
     it("すべて合格なら、次の章を待つ間に読む記事を選ぶ", () => {
-      expect(resolveGrammarFinishedStep(null)).toEqual({
+      expect(resolveGrammarStepAfterAllChapters(null)).toEqual({
         caption: "それまでは、読みたい記事を選んで読みましょう",
         href: "/passages",
         label: "読みたい記事を選ぶ",
@@ -486,6 +503,12 @@ describe("grammar-toc（章の進み）", () => {
       expect(formatGrammarSectionKindCounts(passive, "long")).toBe("読む節 3 / 解く節 1")
       expect(formatGrammarSectionKindCounts(passive, "short")).toBe("読む 3 / 解く 1")
       expect(formatGrammarCatalogCount(catalog)).toBe("全 2 章、節 8")
+    })
+
+    it("章末テストの最高点の分母は採点したときの問題の数。最高点が無ければ null", () => {
+      const [test] = buildGrammarProgress({ tests: [{ best_correct_count: 3, chapter_key: "passive-voice", exercise_count: 8 }] }).tests
+      expect(formatGrammarTestBestScore(test)).toBe("最高 3 / 8")
+      expect(formatGrammarTestBestScore({ ...test, best_correct_count: null })).toBeNull()
     })
   })
 })
