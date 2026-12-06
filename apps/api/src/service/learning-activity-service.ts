@@ -16,6 +16,7 @@ import {
 } from "@repo/domain"
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 
+import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
@@ -143,7 +144,7 @@ export const getLearningActivityRewards = async (
   repo: LearningActivityRewardsRepo,
   deps: { now: Date },
 ): Promise<Result<LearningActivityRewardsView>> => {
-  const user = await repo.userRepository.findById(userId)
+  const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
   const today = formatDateInTimeZone(deps.now, user.timezone)
 

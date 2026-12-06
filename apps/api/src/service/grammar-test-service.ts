@@ -2,6 +2,7 @@ import { GRAMMAR_MAX_ACTIVITY_SECONDS, type GrammarAnswer, isGrammarTestPassed }
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { GrammarCatalogTest } from "@repo/grammar-content"
 
+import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { resolveGrammarActivityTime } from "../lib/grammar-activity-time"
 import {
   attachGrammarTestExercises,
@@ -97,7 +98,7 @@ export const submitGrammarTest = async (
   repo: GrammarTestSubmitRepo,
   deps: { now: Date },
 ): Promise<Result<GrammarTestSubmissionView>> => {
-  const user = await repo.userRepository.findById(userId)
+  const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
   const test = await repo.grammarContentRepository.findTest(input.chapterKey)
   if (!test) return err(notFoundError("Grammar test not found"))

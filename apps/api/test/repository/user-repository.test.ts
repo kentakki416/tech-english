@@ -1,12 +1,16 @@
-import { authAccounts, eq, users } from "@repo/db"
+import { authAccounts, createDrizzleClient, eq, users } from "@repo/db"
 
 import { DrizzleUserRepository } from "../../src/repository/drizzle/user-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
 import { createSubmittedAttempt } from "../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../fixture/vocabulary"
+import { buildMissingReplicaUrl } from "../test-connection"
 
 const userRepository = new DrizzleUserRepository(testDb)
+
+const brokenReplicaDb = createDrizzleClient({ onError: () => undefined, replicaUrl: buildMissingReplicaUrl() })
+const brokenReplicaRepository = new DrizzleUserRepository(brokenReplicaDb)
 
 beforeEach(async () => {
   await cleanupTestData()
@@ -14,6 +18,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await cleanupTestData()
+  await brokenReplicaDb.$disconnect()
   await disconnectTestDb()
   await disconnectTestRedis()
 })
@@ -133,6 +138,24 @@ describe("UserRepository", () => {
 
     it("存在しない id の deleteById は何もしない", async () => {
       await expect(userRepository.deleteById(999999)).resolves.toBeUndefined()
+    })
+  })
+
+  describe("read replica と primary の振り分け", () => {
+    describe("正常系", () => {
+      it("findById の fromPrimary: true は read replica を通さずに primary から読む（replica に届かない接続先を設定しても読める）", async () => {
+        const created = await userRepository.create({ email: "primary@example.com", timezone: "America/Los_Angeles" })
+
+        expect(await brokenReplicaRepository.findById(created.id, { fromPrimary: true })).toEqual(created)
+      })
+    })
+
+    describe("異常系", () => {
+      it("fromPrimary を付けない findById は read replica から読む（replica に届かないので失敗する）", async () => {
+        const created = await userRepository.create({ email: "replica@example.com" })
+
+        await expect(brokenReplicaRepository.findById(created.id)).rejects.toThrow()
+      })
     })
   })
 })

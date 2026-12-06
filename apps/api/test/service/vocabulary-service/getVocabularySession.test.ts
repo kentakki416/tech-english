@@ -118,6 +118,14 @@ describe("getVocabularySession", () => {
       expect(vocabularyRepository.findDueCards).toHaveBeenCalledWith(USER.id, today, 10)
     })
 
+    it("読み取りだけなので、タイムゾーンは primary を指定せずに読む（read replica から読む）", async () => {
+      const { repo, userRepository } = setup()
+
+      await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(userRepository.findById.mock.calls).toEqual([[USER.id]])
+    })
+
     it("中身を組み立てられない材料（意味が無い）は飛ばす", async () => {
       const { repo, vocabularyRepository } = setup()
       vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic", { dictionaryMeaningJa: null }), buildEncounter("effect")])

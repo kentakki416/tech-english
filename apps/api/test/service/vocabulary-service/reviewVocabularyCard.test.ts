@@ -56,6 +56,17 @@ describe("reviewVocabularyCard", () => {
       }, TX)
     })
 
+    it("study_date は primary から読んだタイムゾーンで決める（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
+      const { repo, userRepository, vocabularyRepository } = setup()
+      userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
+
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
+
+      expect(userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
+      expect(result).toEqual({ ok: true, value: { dueDate: "2026-10-17", lemma: "opt out of", stage: 1 } })
+      expect(vocabularyRepository.saveReview).toHaveBeenCalledWith(expect.objectContaining({ dueDate: "2026-10-17", studyDate: "2026-10-14" }), TX)
+    })
+
     it.each([
       [2, "forgot" as const, 0, "2026-10-16"],
       [3, "remembered" as const, 4, null],

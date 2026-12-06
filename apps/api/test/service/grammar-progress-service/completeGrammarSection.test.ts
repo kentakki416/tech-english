@@ -60,6 +60,19 @@ describe("completeGrammarSection", () => {
       )
     })
 
+    it("study_date は primary から読んだタイムゾーンで決める（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
+      const repo = createGrammarProgressRepo()
+      repo.userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
+      repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
+
+      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
+
+      expect(repo.userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
+      expect(result).toEqual({ ok: true, value: { isFirstCompletion: true } })
+      expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ studyDate: "2026-10-10" }), TX)
+      expect(repo.grammarProgressRepository.markCompleted).toHaveBeenCalledWith(expect.objectContaining({ completedStudyDate: "2026-10-10" }), TX)
+    })
+
     it("完了済みの節は条件を見ずに活動（学習時間）だけ記録し、isFirstCompletion は false", async () => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findProgress.mockResolvedValue(

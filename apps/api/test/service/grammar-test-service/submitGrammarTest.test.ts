@@ -122,6 +122,18 @@ describe("submitGrammarTest", () => {
       expect(result).toMatchObject({ ok: true, value: { bestCorrectCount: 2, correctCount: 2, isBestPassed: false, isFirstSubmission: true, isPassed: false } })
     })
 
+    it("study_date は primary から読んだタイムゾーンで決める（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
+      const repo = createGrammarTestRepo()
+      repo.userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
+
+      expect(repo.userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
+      expect(result.ok).toBe(true)
+      expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ studyDate: "2026-10-10" }), TX)
+      expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ studyDate: "2026-10-10" }), TX)
+    })
+
     it("active_seconds は上限の 1,800 秒に切り詰める（境界値）", async () => {
       const repo = createGrammarTestRepo()
 

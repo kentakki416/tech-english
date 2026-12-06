@@ -1,6 +1,7 @@
 import { DrizzleClient, eq, type SQL, sql, users } from "@repo/db"
 import type { AdminUserSort, User } from "@repo/domain"
 
+import type { ReadOptions } from "../read-options"
 import type { TransactionContext } from "../transaction"
 import type {
   AdminUserListItem,
@@ -47,8 +48,9 @@ export class DrizzleUserRepository implements UserRepository {
     this._db = db
   }
 
-  public async findById(id: number): Promise<User | null> {
-    const [row] = await this._db.select().from(users).where(eq(users.id, id))
+  public async findById(id: number, options?: ReadOptions): Promise<User | null> {
+    const reader = options?.fromPrimary ? this._db.$primary : this._db
+    const [row] = await reader.select().from(users).where(eq(users.id, id))
     if (!row) return null
     return this._toDomainUser(row)
   }
