@@ -7,6 +7,7 @@ import {
   calculateSwing,
   calculateTilePoints,
   calculateTrackHeight,
+  findStuckUnitKey,
   isNextCardOnLeft,
   resolveCagePoint,
   resolveCageSide,
@@ -187,6 +188,60 @@ describe("calculateScrollTarget", () => {
 
     it("今の位置が 40% の位置より下でも、ルミが見えていれば戻さない", () => {
       expect(calculateScrollTarget({ actionBottom: 380, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 300, topInset: 60, viewportHeight: 800 })).toBeNull()
+    })
+  })
+
+  describe("ユニットの帯", () => {
+    const STICKY_BAND = { bottom: 112, top: 64 }
+
+    it("送った位置で帯が上で途中から切れるなら、帯を丸ごと隠す（縮めた帯が出る）位置まで送る", () => {
+      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(596)
+    })
+
+    it("帯を隠すとルミの頭が縮めた帯の下に入らないときは、帯が丸ごと見える位置まで戻す", () => {
+      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
+    })
+
+    it("帯を隠せず、見せるとカードの下端が画面から出るときは、帯が切れたままにする（カードを先にする）", () => {
+      expect(calculateScrollTarget({ actionBottom: 1200, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(575)
+    })
+
+    it("帯が丸ごと隠れるか丸ごと見える位置なら、ずらさない", () => {
+      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 503, top: 300 }, viewportHeight: 812 })).toBe(575)
+      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 903, top: 700 }, viewportHeight: 812 })).toBe(575)
+    })
+  })
+})
+
+describe("findStuckUnitKey", () => {
+  const REVEAL_BOTTOM = 112
+
+  describe("正常系", () => {
+    it("帯の下端が縮めた帯の下端より上に出て、まだ終わっていないユニットを返す", () => {
+      expect(findStuckUnitKey([
+        { bottom: 800, headerBottom: 100, key: "passive-voice" },
+        { bottom: 1800, headerBottom: 1040, key: "relative-clauses" },
+      ], REVEAL_BOTTOM)).toBe("passive-voice")
+    })
+
+    it("次のユニットの帯が上に出たら、そのユニットに替える", () => {
+      expect(findStuckUnitKey([
+        { bottom: -140, headerBottom: -900, key: "passive-voice" },
+        { bottom: 860, headerBottom: 100, key: "relative-clauses" },
+      ], REVEAL_BOTTOM)).toBe("relative-clauses")
+    })
+  })
+
+  describe("異常系", () => {
+    it("帯が縮めた帯より下に見えている間は出さない", () => {
+      expect(findStuckUnitKey([{ bottom: 900, headerBottom: 200, key: "passive-voice" }], REVEAL_BOTTOM)).toBeNull()
+    })
+
+    it("ユニットの終わりまで上に出て、次のユニットの帯がまだ見えていれば出さない", () => {
+      expect(findStuckUnitKey([
+        { bottom: 100, headerBottom: -660, key: "passive-voice" },
+        { bottom: 1100, headerBottom: 340, key: "relative-clauses" },
+      ], REVEAL_BOTTOM)).toBeNull()
     })
   })
 })
