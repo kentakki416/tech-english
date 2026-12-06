@@ -9,6 +9,7 @@ import {
   buildGrammarTestHref,
   filterGrammarChapters,
   findGrammarChapter,
+  findGrammarRetakeTestAfterAllChapters,
   findGrammarSectionPosition,
   findNextGrammarChapter,
   forTesting,
@@ -16,17 +17,19 @@ import {
   formatGrammarMinutes,
   formatGrammarSectionKindCounts,
   formatGrammarSectionNumber,
+  formatGrammarTestBestScore,
   parseGrammarChapterStateFilter,
   resolveAdjacentGrammarPages,
   resolveGrammarChapterPrimaryAction,
   resolveGrammarContinueButtonLabel,
   resolveGrammarContinueTarget,
+  resolveGrammarStepAfterAllChapters,
 } from "@/features/grammar/grammar-toc"
 
 import { buildGrammarCatalog } from "./catalog-fixture"
 import { buildGrammarProgress } from "./progress-fixture"
 
-const { formatGrammarChapterMinutes, summarizeGrammarChapterProgress } = forTesting
+const { findFirstGrammarRetakeTest, formatGrammarChapterMinutes, summarizeGrammarChapterProgress } = forTesting
 
 const ALL_PASSIVE_SECTIONS = ["passive-voice.basics", "passive-voice.tenses-and-modals", "passive-voice.by-and-phrases", "passive-voice.practice"]
 
@@ -312,9 +315,18 @@ describe("grammar-toc（章の進み）", () => {
         })
       })
 
-      it("全部の節が完了で章末テストも受けていれば「もう一度読む」で最初の節へ", () => {
+      it("全部の節が完了で章末テストに合格していれば「もう一度読む」で最初の節へ", () => {
         const progress = buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, tests: [{ chapter_key: "passive-voice" }] })
         expect(resolveGrammarChapterPrimaryAction(passive, progress)).toMatchObject({ href: "/grammar/passive-voice/basics", label: "もう一度読む" })
+      })
+
+      it("全部の節が完了で章末テストが不合格なら「章末テストを受け直す」で章末テストへ。下の行は最高点と所要時間", () => {
+        const progress = buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, tests: [{ best_correct_count: 3, chapter_key: "passive-voice", is_passed: false }] })
+        expect(resolveGrammarChapterPrimaryAction(passive, progress)).toEqual({
+          caption: "章末テスト 最高 3 / 9（約 10 分）",
+          href: "/grammar/passive-voice/test",
+          label: "章末テストを受け直す",
+        })
       })
     })
 
@@ -328,6 +340,86 @@ describe("grammar-toc（章の進み）", () => {
 
       it("節の無い章は章末テストへ", () => {
         expect(resolveGrammarChapterPrimaryAction({ ...passive, sections: [] }, buildGrammarProgress({})).href).toBe("/grammar/passive-voice/test")
+      })
+    })
+  })
+
+  describe("findFirstGrammarRetakeTest", () => {
+    const allSections = [...ALL_CORE_SECTIONS, ...ALL_PASSIVE_SECTIONS]
+
+    describe("正常系", () => {
+      it("合格の印がまだの章が 2 つなら、番号の小さい章の章末テスト（最高点の分母は採点したときの問題の数）", () => {
+        const progress = buildGrammarProgress({
+          completed: allSections,
+          tests: [
+            { best_correct_count: 5, chapter_key: "passive-voice", is_passed: false },
+            { best_correct_count: 3, chapter_key: "sentence-core", exercise_count: 8, is_passed: false },
+          ],
+        })
+        expect(findFirstGrammarRetakeTest(catalog, progress)).toEqual({
+          bestScore: "最高 3 / 8",
+          chapterLabel: "第 1 章 文の骨組み",
+          chapterNumber: 1,
+          href: "/grammar/sentence-core/test",
+          minutes: 10,
+        })
+      })
+
+      it("合格した章は飛ばす", () => {
+        const progress = buildGrammarProgress({
+          completed: allSections,
+          tests: [{ chapter_key: "sentence-core" }, { best_correct_count: 3, chapter_key: "passive-voice", is_passed: false }],
+        })
+        expect(findFirstGrammarRetakeTest(catalog, progress)).toMatchObject({ chapterNumber: 6, href: "/grammar/passive-voice/test" })
+      })
+    })
+
+    describe("異常系", () => {
+      it("全部の章に合格していれば null", () => {
+        const progress = buildGrammarProgress({ completed: allSections, tests: [{ chapter_key: "sentence-core" }, { chapter_key: "passive-voice" }] })
+        expect(findFirstGrammarRetakeTest(catalog, progress)).toBeNull()
+      })
+
+      it("章末テストだけ受けて節が残る章（途中）は、不合格でも受け直しにしない（道の先を主にする）", () => {
+        const progress = buildGrammarProgress({ tests: [{ best_correct_count: 3, chapter_key: "sentence-core", is_passed: false }] })
+        expect(findFirstGrammarRetakeTest(catalog, progress)).toBeNull()
+      })
+    })
+  })
+
+  describe("findGrammarRetakeTestAfterAllChapters", () => {
+    it("見える章をすべて終えていれば、合格の印がまだの章の章末テスト", () => {
+      const progress = buildGrammarProgress({
+        completed: [...ALL_CORE_SECTIONS, ...ALL_PASSIVE_SECTIONS],
+        tests: [{ chapter_key: "sentence-core" }, { best_correct_count: 3, chapter_key: "passive-voice", is_passed: false }],
+      })
+      expect(findGrammarRetakeTestAfterAllChapters(catalog, progress)).toMatchObject({ href: "/grammar/passive-voice/test" })
+    })
+
+    it("「続きから」の行き先が残っていれば、合格の印がまだの章があっても null（道の先を主にする）", () => {
+      const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, tests: [{ best_correct_count: 3, chapter_key: "sentence-core", is_passed: false }] })
+      expect(findFirstGrammarRetakeTest(catalog, progress)).toMatchObject({ href: "/grammar/sentence-core/test" })
+      expect(findGrammarRetakeTestAfterAllChapters(catalog, progress)).toBeNull()
+    })
+  })
+
+  describe("resolveGrammarStepAfterAllChapters", () => {
+    it("合格の印がまだの章があれば、その章末テストを受け直す", () => {
+      const retakeTest = { bestScore: "最高 3 / 9", chapterLabel: "第 6 章 受動態", chapterNumber: 6, href: "/grammar/passive-voice/test", minutes: 10 }
+      expect(resolveGrammarStepAfterAllChapters(retakeTest)).toEqual({
+        caption: "合格の印がまだです（最高 3 / 9、約 10 分）",
+        href: "/grammar/passive-voice/test",
+        label: "章末テストを受け直す",
+        title: "第 6 章 受動態 章末テスト",
+      })
+    })
+
+    it("すべて合格なら、次の章を待つ間に読む記事を選ぶ", () => {
+      expect(resolveGrammarStepAfterAllChapters(null)).toEqual({
+        caption: "それまでは、読みたい記事を選んで読みましょう",
+        href: "/passages",
+        label: "読みたい記事を選ぶ",
+        title: "次の章を準備しています",
       })
     })
   })
@@ -372,12 +464,29 @@ describe("grammar-toc（章の進み）", () => {
         level: "basic",
         minutesText: "約 36 分 + テスト 10 分",
         number: 6,
+        retakeTest: null,
         sectionCount: 4,
         state: "completed",
         title: "受動態",
         topSources: [],
       })
       expect(parts[1].chapters[0]).toMatchObject({ isPro: true, level: "intermediate", state: "not_started" })
+    })
+
+    it("章末テストが不合格の完了の章は、カードに最高点と受け直しの行き先を持つ。章末テストだけ受けた途中の章は持たない", () => {
+      const chapters = buildGrammarPartValues(catalog, buildGrammarProgress({
+        completed: ALL_PASSIVE_SECTIONS,
+        tests: [
+          { best_correct_count: 3, chapter_key: "passive-voice", is_passed: false },
+          { best_correct_count: 2, chapter_key: "sentence-core", is_passed: false },
+        ],
+      })).flatMap(part => part.chapters)
+      expect(chapters.find(chapter => chapter.key === "passive-voice")).toMatchObject({
+        isTestPassed: false,
+        retakeTest: { bestScore: "最高 3 / 9", href: "/grammar/passive-voice/test" },
+        state: "completed",
+      })
+      expect(chapters.find(chapter => chapter.key === "sentence-core")).toMatchObject({ retakeTest: null, state: "in_progress" })
     })
 
     it("節を全部終えて章末テストが未受験の章は、絞り込みの「完了」に出ず「途中」に出る", () => {
@@ -394,6 +503,12 @@ describe("grammar-toc（章の進み）", () => {
       expect(formatGrammarSectionKindCounts(passive, "long")).toBe("読む節 3 / 解く節 1")
       expect(formatGrammarSectionKindCounts(passive, "short")).toBe("読む 3 / 解く 1")
       expect(formatGrammarCatalogCount(catalog)).toBe("全 2 章、節 8")
+    })
+
+    it("章末テストの最高点の分母は採点したときの問題の数。最高点が無ければ null", () => {
+      const [test] = buildGrammarProgress({ tests: [{ best_correct_count: 3, chapter_key: "passive-voice", exercise_count: 8 }] }).tests
+      expect(formatGrammarTestBestScore(test)).toBe("最高 3 / 8")
+      expect(formatGrammarTestBestScore({ ...test, best_correct_count: null })).toBeNull()
     })
   })
 })

@@ -116,6 +116,27 @@ export type GrammarChapterPrimaryAction = {
   label: string
 }
 
+/**
+ * 章末テストを採点して、合格の印がまだの章（完了の章）の受け直しの行き先
+ */
+export type GrammarRetakeTest = {
+  /**
+   * 「最高 3 / 9」
+   */
+  bestScore: string
+  chapterLabel: string
+  chapterNumber: number
+  href: string
+  minutes: number
+}
+
+export type GrammarStepAfterAllChapters = {
+  caption: string
+  href: string
+  label: string
+  title: string
+}
+
 export type GrammarChapterCardValue = {
   /**
    * null は自分の進みを出さない（ログインしていないとき）
@@ -131,6 +152,7 @@ export type GrammarChapterCardValue = {
   level: GrammarLevel
   minutesText: string
   number: number
+  retakeTest: GrammarRetakeTest | null
   sectionCount: number
   state: GrammarChapterState
   title: string
@@ -170,6 +192,51 @@ const summarizeGrammarChapterProgress = (chapter: GrammarChapter, progress: Gram
     ? "completed"
     : startedRows.length > 0 || test !== null ? "in_progress" : "not_started"
   return { completedSectionCount, isOnlyTestRemaining: areAllSectionsCompleted && test === null, sectionCount: chapter.sections.length, state, test }
+}
+
+/**
+ * 分母は採点したときの問題の数（合格の判定と同じ数で、教材の問題の数が後から変わっても点と合否が食い違わない）
+ */
+export const formatGrammarTestBestScore = (test: GrammarTestProgress): string | null =>
+  test.best_correct_count === null ? null : `最高 ${test.best_correct_count} / ${test.exercise_count}`
+
+/**
+ * 受け直しを出すのは完了の章だけ。章末テストだけ先に受けて節が残る章は、道の先（残りの節）を主にする
+ */
+const buildGrammarRetakeTest = (chapter: GrammarChapter, summary: GrammarChapterProgressSummary): GrammarRetakeTest | null => {
+  const { test } = summary
+  const bestScore = test && formatGrammarTestBestScore(test)
+  if (summary.state !== "completed" || !test || test.is_passed || !bestScore) return null
+  return {
+    bestScore,
+    chapterLabel: formatGrammarChapterLabel(chapter),
+    chapterNumber: chapter.number,
+    href: buildGrammarTestHref(chapter.key),
+    minutes: chapter.test.minutes,
+  }
+}
+
+/**
+ * 2 つ以上あれば番号の小さい章
+ */
+const findFirstGrammarRetakeTest = (catalog: GetGrammarCatalogResponse, progress: GrammarProgress): GrammarRetakeTest | null => {
+  for (const chapter of listGrammarChapters(catalog)) {
+    const retakeTest = buildGrammarRetakeTest(chapter, summarizeGrammarChapterProgress(chapter, progress))
+    if (retakeTest) return retakeTest
+  }
+  return null
+}
+
+export const resolveGrammarStepAfterAllChapters = (retakeTest: GrammarRetakeTest | null): GrammarStepAfterAllChapters => {
+  if (retakeTest === null) {
+    return { caption: "それまでは、読みたい記事を選んで読みましょう", href: "/passages", label: "読みたい記事を選ぶ", title: "次の章を準備しています" }
+  }
+  return {
+    caption: `合格の印がまだです（${retakeTest.bestScore}、${formatGrammarMinutes(retakeTest.minutes)}）`,
+    href: retakeTest.href,
+    label: "章末テストを受け直す",
+    title: `${retakeTest.chapterLabel} 章末テスト`,
+  }
 }
 
 const findFirstIncompleteGrammarSection = (chapter: GrammarChapter, progress: GrammarProgress): GrammarSectionSummary | null => {
@@ -219,6 +286,12 @@ export const resolveGrammarContinueTarget = (catalog: GetGrammarCatalogResponse,
   return buildContinueTarget(firstNotStarted, firstSection, hasStartedAny)
 }
 
+/**
+ * 「続きから」の行き先が残っていれば null（見える章をすべて終えるまでは、受け直しより道の先を主にする）
+ */
+export const findGrammarRetakeTestAfterAllChapters = (catalog: GetGrammarCatalogResponse, progress: GrammarProgress): GrammarRetakeTest | null =>
+  resolveGrammarContinueTarget(catalog, progress) === null ? findFirstGrammarRetakeTest(catalog, progress) : null
+
 export const resolveGrammarContinueButtonLabel = (target: GrammarContinueTarget): string => {
   if (target.kind === "test") return "章末テストを受ける"
   return target.isStarted ? "続きから読む" : `第 ${target.chapterNumber} 章から始める`
@@ -252,7 +325,12 @@ export const resolveGrammarChapterPrimaryAction = (chapter: GrammarChapter, prog
       label: `続きから ${formatGrammarSectionNumber(chapter.number, incomplete.number)}`,
     }
   }
-  return summary.isOnlyTestRemaining ? testAction : firstSectionAction("もう一度読む")
+  if (summary.isOnlyTestRemaining) return testAction
+  const retakeTest = buildGrammarRetakeTest(chapter, summary)
+  if (retakeTest) {
+    return { caption: `章末テスト ${retakeTest.bestScore}（${formatGrammarMinutes(retakeTest.minutes)}）`, href: retakeTest.href, label: "章末テストを受け直す" }
+  }
+  return firstSectionAction("もう一度読む")
 }
 
 export const findNextGrammarChapter = (catalog: GetGrammarCatalogResponse, chapterKey: string): GrammarChapter | null => {
@@ -293,6 +371,7 @@ export const buildGrammarPartValues = (catalog: GetGrammarCatalogResponse, progr
           level: part.level,
           minutesText: formatGrammarChapterMinutes(chapter),
           number: chapter.number,
+          retakeTest: buildGrammarRetakeTest(chapter, summary),
           sectionCount: summary.sectionCount,
           state: summary.state,
           title: chapter.title,
@@ -305,6 +384,7 @@ export const buildGrammarPartValues = (catalog: GetGrammarCatalogResponse, progr
     }))
 
 export const forTesting = {
+  findFirstGrammarRetakeTest,
   formatGrammarChapterMinutes,
   summarizeGrammarChapterProgress,
 }

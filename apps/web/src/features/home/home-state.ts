@@ -1,6 +1,7 @@
 import type { GetInProgressAttemptsResponse, GetLearningPathResponse, GetUserStatsResponse } from "@repo/api-schema"
 
 import { summarizeExpiry } from "@/features/attempt/attempt-expiry"
+import type { GrammarRetakeTest } from "@/features/grammar/grammar-toc"
 import { formatTileCaption, type LearningPathTile, resolveTileHref } from "@/features/path/path-labels"
 
 export type HomeState = "finished_today" | "first_time" | "studying"
@@ -132,17 +133,28 @@ export const determineHomeState = ({
 
 /**
  * 主要ボタンはいつもボードの次の文法のマスにする。挑戦中の読解があっても挑戦に替えない（文法のマスに付いたカードから読解へ行くと、
- * マスと行き先が食い違うため。挑戦中は知らせの副のボタンで戻す）
+ * マスと行き先が食い違うため。挑戦中は知らせの副のボタンで戻す）。
+ * 全部の章を終えても合格の印がまだの章があれば、読解の案内より先にその章末テストの受け直しへ向ける
  */
 export const resolveHomePrimaryAction = ({
   currentTile,
   pathStatus,
+  retakeTest = null,
   state,
 }: {
   currentTile: LearningPathTile | null
   pathStatus: HomePathStatus
+  retakeTest?: GrammarRetakeTest | null
   state: HomeState
 }): HomePrimaryAction => {
+  if (pathStatus === "completed" && retakeTest) {
+    return {
+      caption: `第 ${retakeTest.chapterNumber} 章の章末テストは、合格の印がまだです（${retakeTest.bestScore}）`,
+      heading: NO_TILE_ACTIONS.completed.heading,
+      href: retakeTest.href,
+      label: "章末テストを受け直す",
+    }
+  }
   if (pathStatus === "completed" || pathStatus === "empty") return NO_TILE_ACTIONS[pathStatus]
   if (pathStatus === "unavailable" || !currentTile) return HOME_PRIMARY_ACTIONS[state]
   return {
