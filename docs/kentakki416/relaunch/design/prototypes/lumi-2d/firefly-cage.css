@@ -50,6 +50,8 @@
 }
 @keyframes cage-fade { to { opacity: 0; } }
 
+/* 動きを減らす設定：開く動きを止め、is-open で屋根と胴だけを 200ms の不透明度で消す（骨と光の玉は開いた位置へ切り替えるだけ） */
 @media (prefers-reduced-motion: reduce) {
   .firefly-cage.is-opening * { animation: none !important; }
+  .firefly-cage .cage-roof, .firefly-cage .cage-glass, .firefly-cage .cage-glass-shine { transition: opacity 200ms; }
 }

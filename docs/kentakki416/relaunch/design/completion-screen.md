@@ -60,6 +60,26 @@ flowchart TB
 | マスの進み | M3-5 の `PathProgressNote`。黄緑の淡い地（`primary` の 8%）と 35% の枠の囲み、左に完了のマスの小さな印（黄緑のキーキャップ + ✓） |
 | 次は | 文法だけ。「次は **6-3 手順と条件**（約 8 分）」（13px、題は `fg` の 700）。主要ボタンの真上 |
 
+### XP の内訳の名前
+
+内訳の名前は、何をすると XP が増えるかが分かる言葉にする。`xp-labels.ts` の今の名前を正にした（#198・#204。M3-2）。
+
+| 種類（`kind`） | 名前 |
+|---|---|
+| `reading_first_submission` | 初めての問題 |
+| `reading_repeat_submission` | 解いたことのある問題 |
+| `reading_correct_answers` | 正解 N 問 |
+| `vocabulary_review` | 単語 N 枚 |
+| `grammar_section_completed` | 節を完了 |
+| `grammar_section_correct_answers` | 1 回目で正解 N 問 |
+| `grammar_test_completed` | 章末テストを初めて採点 |
+| `grammar_test_correct_answers` | 初めての採点は「正解 N 問」、受け直しは「最高点の更新 N 問」 |
+| `unit_completed` | ユニットを完了 |
+
+- 「節を完了」は、ボードのマスの言葉（完了）と、ほかの名前の形（「ユニットを完了」）にそろう
+- 節の正解に「1 回目で」を付けるのは、解き直しの正解が XP にならないため。区画の札の「1 回目の正解」ともそろう。読解の「正解 N 問」と同じ名前にすると、解き直して正解した問題も数えたように読める
+- 章末テストの受け直しの正解は最高点の伸びの分だけなので、「最高点の更新」にする
+
 ## 画面ごとの中身
 
 ### 読解の結果（`/attempts/[id]/result`。M2-4・M2-7）
