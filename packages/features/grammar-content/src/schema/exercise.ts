@@ -17,6 +17,11 @@ export const BLANK = "____"
 
 export const requiredText = z.string().trim().min(1)
 
+/**
+ * かな・漢字・和文の記号（U+3001〜U+303F）。web は入力の切り替え忘れを止めるため、これを含む答えを送らないので、正解に書くと誰も正解できない
+ */
+const JAPANESE_ANSWER_PATTERN = /[\u3001-\u30FF\u3400-\u9FFF]/
+
 export const addContentIssue = (ctx: z.RefinementCtx, code: ContentIssueCode, message: string, path: (number | string)[]): void => {
   ctx.addIssue({ code: z.ZodIssueCode.custom, message, params: { code }, path })
 }
@@ -97,6 +102,11 @@ const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => 
     if (hasDuplicates(exercise.accepted.map(normalizeGrammarAnswerText))) {
       addContentIssue(ctx, "accepted_duplicated", "accepted がならすと重複する", ["accepted"])
     }
+    exercise.accepted.forEach((accepted, index) => {
+      if (JAPANESE_ANSWER_PATTERN.test(normalizeGrammarAnswerText(accepted))) {
+        addContentIssue(ctx, "accepted_japanese", `accepted[${index}] にかな・漢字・和文の記号がある（英字で書く）`, ["accepted", index])
+      }
+    })
   }
 }
 

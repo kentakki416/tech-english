@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Keycap } from "@/components/ui/Keycap"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
-import { buildGrammarAnswer, type ExerciseDraft, restoreExerciseDraft } from "@/features/grammar/exercise-text"
+import { buildGrammarAnswer, describeMissingAnswer, type ExerciseDraft, restoreExerciseDraft } from "@/features/grammar/exercise-text"
 import {
   buildTestSubmitAnswers,
   canSubmitGrammarTest,
@@ -95,6 +95,12 @@ export function GrammarTestAnswering({
    */
   const [drafts, setDrafts] = useState<ReadonlyMap<string, ExerciseDraft>>(() => new Map())
   const draft = drafts.get(currentExercise.key) ?? restoreExerciseDraft(currentExercise, findTestAnswer(answers, currentExercise.key))
+  /**
+   * 空の欄は「あと N 問答えると採点できます」で伝わるので、打ったのに答えにならないときだけ理由を出す
+   */
+  const fillBlankReason = currentExercise.type === "fill_blank" && draft.text !== "" && findTestAnswer(answers, currentExercise.key) === undefined
+    ? describeMissingAnswer(currentExercise, draft)
+    : null
   const [isHintOpen, setIsHintOpen] = useState(false)
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>(start.isSubmitPending ? "failed" : "idle")
   const activeSeconds = useActiveSeconds({ initialSeconds: start.activeSeconds, isRunning: submitStatus !== "sending" })
@@ -113,6 +119,7 @@ export function GrammarTestAnswering({
    */
   const isSavingStoppedRef = useRef(false)
   const blockerId = useId()
+  const fillBlankReasonId = useId()
   const isSending = submitStatus === "sending"
   /**
    * 送れなかった後も答えを変えさせない。送り直しは同じ client_activity_id なので、1 回目が api に届いていれば 1 回目の答えで採点されるため
@@ -335,13 +342,17 @@ export function GrammarTestAnswering({
             />
           )}
           {currentExercise.type === "fill_blank" && (
-            <FillBlankExercise
-              exercise={currentExercise}
-              feedback={null}
-              text={draft.text}
-              onSubmitRequest={advance}
-              onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
-            />
+            <>
+              <FillBlankExercise
+                describedById={fillBlankReason === null ? undefined : fillBlankReasonId}
+                exercise={currentExercise}
+                feedback={null}
+                text={draft.text}
+                onSubmitRequest={advance}
+                onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
+              />
+              {fillBlankReason !== null && <p className="text-[13px] text-fg-muted" id={fillBlankReasonId}>{fillBlankReason}</p>}
+            </>
           )}
         </div>
 
