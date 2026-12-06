@@ -25,6 +25,7 @@ import type { CompletedResult } from "./use-exercise-session"
  */
 export function SectionCompletePanel({
   exerciseKeys,
+  isNextGradedTest,
   next,
   nextUp,
   records,
@@ -34,6 +35,7 @@ export function SectionCompletePanel({
   xpTotalAfterCompletion,
 }: {
   exerciseKeys: readonly string[]
+  isNextGradedTest: boolean
   next: ResultLink
   nextUp: NextUp
   records: readonly ExerciseRecord[]
@@ -50,7 +52,7 @@ export function SectionCompletePanel({
   const firstCorrectCount = countFirstCorrect(exerciseKeys, records)
   const reaction = resolveGrammarSectionReaction({ exerciseCount: exerciseKeys.length, firstCorrectCount, isFirstCompletion, sectionLabel })
   const hasCompletedTile = rewards.path.completed_tiles.length > 0
-  const actions = resolveSectionCompleteActions({ hasCompletedTile, next })
+  const actions = resolveSectionCompleteActions({ hasCompletedTile, isNextGradedTest, next })
 
   useEffect(() => {
     panelRef.current?.scrollIntoView({ block: "start" })

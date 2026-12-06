@@ -67,7 +67,7 @@ describe("resolveSectionNextStep", () => {
   })
 
   describe("異常系", () => {
-    it("章の途中の節は、章末テストを採点済みでも採点済みの章末テストへは進まない", () => {
+    it("章の途中の節は、章末テストを採点済みでも、次を採点済みの章末テストにしない", () => {
       const position = findGrammarSectionPosition(catalog, "passive-voice.basics")
       if (!position) throw new Error("fixture")
       const progress = buildGrammarProgress({ tests: [{ chapter_key: "passive-voice" }] })

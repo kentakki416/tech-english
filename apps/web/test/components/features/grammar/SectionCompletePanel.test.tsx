@@ -11,7 +11,9 @@ vi.mock("@/libs/sound-effects", () => ({
 
 const TILE: CompletedPathTile = { is_unit_completed: false, key: "passive-voice.basics", title: "受動態の基本", unit_title: "受動態" }
 
-const renderPanel = (completedTiles: CompletedPathTile[]) => {
+const NEXT_SECTION = { href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }
+
+const renderPanel = (completedTiles: CompletedPathTile[], { isNextGradedTest = false, next = NEXT_SECTION } = {}) => {
   const result: CompletedResult = {
     activeSeconds: 300,
     isFirstCompletion: true,
@@ -25,7 +27,8 @@ const renderPanel = (completedTiles: CompletedPathTile[]) => {
   return render(
     <SectionCompletePanel
       exerciseKeys={["q1"]}
-      next={{ href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }}
+      isNextGradedTest={isNextGradedTest}
+      next={next}
       nextUp={{ label: "1-2 時制と助動詞の付いた受動態", minutes: 9 }}
       records={[]}
       result={result}
@@ -76,6 +79,15 @@ describe("SectionCompletePanel", () => {
       expect(findStickyBar(links[0])).toBeNull()
       expect(links[0].parentElement?.classList.contains("max-sm:hidden")).toBe(false)
       expect(screen.queryByRole("link", { name: "ボードに戻る" })).toBeNull()
+    })
+
+    it("マスを埋めた完了で次が採点済みの章末テストなら、張り付く区画にもカードの中にもボードに戻るだけを出す", () => {
+      renderPanel([{ ...TILE, is_unit_completed: true }], { isNextGradedTest: true, next: { href: "/grammar/passive-voice/test", label: "章末テストへ" } })
+
+      expect(screen.queryByRole("link", { name: "章末テストへ" })).toBeNull()
+      const bar = screen.getAllByRole("link", { name: "ボードに戻る" }).map(findStickyBar).find(element => element !== null)
+      if (!bar) throw new Error("ボードに戻るが張り付く区画の中に無い")
+      expect(within(bar).getAllByRole("link").map(link => link.textContent)).toEqual(["ボードに戻る"])
     })
   })
 })

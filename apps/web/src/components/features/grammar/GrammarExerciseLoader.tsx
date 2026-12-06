@@ -32,11 +32,12 @@ export async function GrammarExerciseLoader({ position }: { position: GrammarSec
   if (exercises === null || learner.status === "unavailable") return <GrammarExerciseUnavailable />
 
   const { completed_at: completedAt } = learner.sectionProgress
-  const nextStep = resolveSectionNextStep(position)
+  const nextStep = resolveSectionNextStep(position, learner.progress)
   return (
     <GrammarExerciseArea
       completedDateLabel={completedAt === null ? null : formatMonthDayInTimeZone(completedAt, learner.timeZone)}
       exercises={exercises}
+      isNextGradedTest={nextStep.isGradedTest}
       learnerId={learner.learnerId}
       next={nextStep.link}
       nextUp={nextStep.nextUp}

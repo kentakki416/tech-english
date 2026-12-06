@@ -1,7 +1,7 @@
 import { type LumiReactionContent, resolveCompletionMotion } from "@/features/learning-reward/completion-reaction"
 import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
 
-import { type GrammarSectionPosition, resolveAdjacentGrammarPages } from "./grammar-toc"
+import { findGrammarTestProgress, type GrammarProgress, type GrammarSectionPosition, resolveAdjacentGrammarPages } from "./grammar-toc"
 
 export type NextUp = {
   label: string
@@ -9,6 +9,10 @@ export type NextUp = {
 }
 
 export type SectionNextStep = {
+  /**
+   * 不合格の採点も含む
+   */
+  isGradedTest: boolean
   link: ResultLink
   nextUp: NextUp
 }
@@ -21,11 +25,12 @@ export type SectionCompleteActions = {
 /**
  * 章の最後の節の次は章末テスト
  */
-export const resolveSectionNextStep = (position: GrammarSectionPosition): SectionNextStep => {
+export const resolveSectionNextStep = (position: GrammarSectionPosition, progress: GrammarProgress): SectionNextStep => {
   const { chapter, sectionIndex } = position
   const nextSection = chapter.sections[sectionIndex + 1]
   const { next } = resolveAdjacentGrammarPages(position)
   return {
+    isGradedTest: !nextSection && findGrammarTestProgress(progress, chapter.key) !== null,
     link: { href: next.href, label: nextSection ? "次の節へ" : "章末テストへ" },
     nextUp: { label: next.label, minutes: nextSection ? nextSection.minutes : chapter.test.minutes },
   }
@@ -55,17 +60,20 @@ export const resolveGrammarSectionReaction = ({
 }
 
 /**
- * マスが埋まったらボードに戻るのを主にし、次の節（章末テスト）を補助に回す
+ * マスが埋まったらボードに戻るのを主にし、次の節（章末テスト）を補助に回す。
+ * 採点済みの章末テストは補助にも出さない（受け直しの入口は章末テストの結果と章のトップにある）
  */
 export const resolveSectionCompleteActions = ({
   hasCompletedTile,
+  isNextGradedTest,
   next,
 }: {
   hasCompletedTile: boolean
+  isNextGradedTest: boolean
   next: ResultLink
 }): SectionCompleteActions =>
   hasCompletedTile
-    ? { primary: { href: BOARD_HREF, label: "ボードに戻る" }, secondary: [next] }
+    ? { primary: { href: BOARD_HREF, label: "ボードに戻る" }, secondary: isNextGradedTest ? [] : [next] }
     : { primary: next, secondary: [] }
 
 /**
