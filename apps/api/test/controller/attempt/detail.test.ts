@@ -69,10 +69,6 @@ beforeEach(async () => {
   await cleanupTestData()
 })
 
-afterEach(() => {
-  vi.useRealTimers()
-})
-
 afterAll(async () => {
   await cleanupTestData()
   await disconnectTestDb()
@@ -113,10 +109,6 @@ describe("GET /api/attempt/:id", () => {
     })
 
     it("開始から 23:59:59 の挑戦中は挑戦中の形を返し、DB も変えない（境界値）", async () => {
-      /**
-       * 境目を実時間で作ると、挑戦を入れてから api が今の時刻を読むまでの時間だけ期限に近づき、1 秒かかると落ちるので、Date だけを止める（タイマーは動かす）
-       */
-      vi.useFakeTimers({ toFake: ["Date"] })
       const { passage } = await insertPublishedGeneratedPassage()
       const { token, user } = await createTestUser()
       const attempt = await insertReadingAttempt(passage.id, { startedAt: new Date(Date.now() - DAY_MS + 1000), userId: user.id })

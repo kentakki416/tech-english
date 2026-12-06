@@ -1,0 +1,228 @@
+"use client"
+
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react"
+import { flushSync } from "react-dom"
+
+import { FIREFLY_CAGE_OPEN_MS } from "@/components/features/path/FireflyCage"
+import {
+  clearTileLights,
+  finishBoardAnimations,
+  type JumpCallbacks,
+  playInstantLights,
+  playJumpStep,
+  playReducedJumpStep,
+  waitForCageOpen,
+  waitForJumpPose,
+} from "@/components/features/path/jump-animation"
+import type { LumiPose } from "@/components/ui/lumi-poses"
+import {
+  applyInstantTiles,
+  applyJumpStep,
+  buildCelebrationAnnouncement,
+  buildSettledDisplay,
+  hasUnitCompletion,
+  type PathDisplayState,
+  planJumpSequence,
+  rewindPendingTiles,
+} from "@/features/path/jump-sequence"
+import { LUMI_JUMP_MS, LUMI_LANDING_MS } from "@/features/path/lumi-jump-keyframes"
+import type { LearningPathUnit } from "@/features/path/path-labels"
+import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
+import { useSoundEffects } from "@/libs/sound-effects"
+
+export type AcknowledgeCelebrationsAction = (tileKeys: string[]) => Promise<{ status: "failed" | "saved" }>
+
+export type CelebrationLumiPose = "celebrate" | "look-up-left" | "look-up-right"
+
+/**
+ * 現在地へのスクロールが落ち着いてから始める
+ */
+const START_DELAY_MS = 300
+
+const JUMP_POSE_WAIT_MS = 1500
+
+const CELEBRATE_AFTER_LANDING_MS = 900
+
+/**
+ * 着地から、籠の口から出た光の粒が消えるまで
+ */
+const UNIT_CELEBRATION_MS = 1280
+
+const REDUCED_UNIT_CELEBRATION_HOLD_MS = 600
+
+const UNIT_CELEBRATION_POSES: readonly LumiPose[] = ["celebrate", "look-up-left", "look-up-right"]
+
+const NO_POSES: readonly LumiPose[] = []
+
+/**
+ * このタブで記録できたマス。戻るボタンでホームに戻ると、Next.js は記録の前に取ったボードのデータを使い回すので、同じ完了でもう一度演出しないよう除く。
+ * 記録は演出の後（ブラウザの中）でしか足さないので、サーバーの描画では空のまま
+ */
+const acknowledgedTileKeys = new Set<string>()
+
+/**
+ * 籠を見上げる絵は左右反転で作らず、籠の側で選ぶ
+ */
+const resolveLookUpPose = (board: HTMLElement, tileKey: string): CelebrationLumiPose =>
+  board.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)?.dataset.cageSide === "right" ? "look-up-right" : "look-up-left"
+
+/**
+ * 演出待ちのマスを巻き戻した状態から描き、ハイドレーションの後に 1 マスずつ跳ばせて api の状態にそろえる。
+ * 最後まで見たとき・飛ばしたときに演出待ちのキーを記録する。途中で画面を離れたら記録せず、次に開いたときにもう一度演出する
+ */
+export function useJumpCelebration({
+  acknowledgeAction,
+  boardRef,
+  currentTileKey,
+  pendingTileKeys,
+  units,
+}: {
+  acknowledgeAction: AcknowledgeCelebrationsAction
+  boardRef: RefObject<HTMLElement | null>
+  currentTileKey: string | null
+  pendingTileKeys: string[]
+  units: LearningPathUnit[]
+}) {
+  const unacknowledgedTileKeys = useMemo(() => pendingTileKeys.filter(key => !acknowledgedTileKeys.has(key)), [pendingTileKeys])
+  const plan = useMemo(
+    () => planJumpSequence({ currentTileKey, pendingTileKeys: unacknowledgedTileKeys, units }),
+    [currentTileKey, unacknowledgedTileKeys, units],
+  )
+  const settledDisplay = useMemo(() => buildSettledDisplay({ currentTileKey, units }), [currentTileKey, units])
+  const hasCelebration = plan.steps.length > 0
+  const [playingDisplay, setPlayingDisplay] = useState<PathDisplayState>(() => rewindPendingTiles({ currentTileKey, plan, units }))
+  const [playingLumiTileKey, setPlayingLumiTileKey] = useState(playingDisplay.currentTileKey)
+  const [isPlaying, setIsPlaying] = useState(hasCelebration)
+  const [hasJumpPose, setHasJumpPose] = useState(false)
+  const [lumiPose, setLumiPose] = useState<CelebrationLumiPose | null>(null)
+  const [lightingTileKey, setLightingTileKey] = useState<string | null>(null)
+  const [celebratingUnitKey, setCelebratingUnitKey] = useState<string | null>(null)
+  const [openingUnitKey, setOpeningUnitKey] = useState<string | null>(null)
+  const [announcement, setAnnouncement] = useState("")
+  const sound = useSoundEffects()
+  const soundRef = useRef(sound)
+
+  useEffect(() => {
+    soundRef.current = sound
+  }, [sound])
+
+  useEffect(() => {
+    const board = boardRef.current
+    if (!board || !hasCelebration) return
+    const isReduced = readPrefersReducedMotion()
+    let isCancelled = false
+    let isSkipping = false
+    let resolveSkip: () => void = () => undefined
+    const skipped = new Promise<void>((resolve) => {
+      resolveSkip = resolve
+    })
+    const skip = () => {
+      isSkipping = true
+      resolveSkip()
+      finishBoardAnimations(board)
+    }
+    /**
+     * 飛ばしたら、待っている途中でもすぐに戻る
+     */
+    const pause = async (ms: number) => Promise.race([new Promise<void>(resolve => window.setTimeout(resolve, ms)), skipped])
+
+    const run = async () => {
+      /**
+       * jump の絵は最初の HTML に入れず、ここで置いて読み始める（最初の表示の画像と取り合わない）
+       */
+      if (!isReduced) setHasJumpPose(true)
+      soundRef.current.prepare()
+      await pause(START_DELAY_MS)
+      if (isCancelled) return
+      if (plan.instantTileKeys.length > 0) {
+        await playInstantLights(board, plan.instantTileKeys)
+        flushSync(() => setPlayingDisplay(current => applyInstantTiles(current, plan.instantTileKeys)))
+        clearTileLights(board, plan.instantTileKeys)
+      }
+      for (const step of plan.steps) {
+        if (!isReduced) await Promise.race([waitForJumpPose(board), pause(JUMP_POSE_WAIT_MS)])
+        if (isCancelled || isSkipping) break
+        const isPathEnd = step.toTileKey === null
+        const completesUnit = step.completesUnitKey !== null
+        let cageOpened = Promise.resolve()
+        const callbacks: JumpCallbacks = {
+          onLand: () => {
+            soundRef.current.playLanding()
+            flushSync(() => {
+              setPlayingDisplay(current => applyJumpStep(current, step))
+              setLightingTileKey(null)
+              setLumiPose(completesUnit ? (isPathEnd && !isReduced ? resolveLookUpPose(board, step.fromTileKey) : "celebrate") : null)
+              setCelebratingUnitKey(step.completesUnitKey)
+              if (!isReduced) setOpeningUnitKey(step.completesUnitKey)
+            })
+            if (completesUnit && !isReduced) cageOpened = waitForCageOpen(board, step.fromTileKey) ?? pause(FIREFLY_CAGE_OPEN_MS)
+          },
+          onSettle: () => {
+            flushSync(() => setPlayingLumiTileKey(step.toTileKey ?? step.fromTileKey))
+          },
+          onTakeoff: () => {
+            soundRef.current.playTileLight()
+            flushSync(() => setLightingTileKey(step.fromTileKey))
+          },
+        }
+        await (isReduced ? playReducedJumpStep({ board, callbacks, step }) : playJumpStep({ board, callbacks, step }))
+        if (!completesUnit || isCancelled || isSkipping) continue
+        if (isReduced) {
+          await pause(REDUCED_UNIT_CELEBRATION_HOLD_MS)
+          continue
+        }
+        /**
+         * 跳ぶ時計は着地から 280ms 後に終わっているので、その分を引く
+         */
+        await pause(CELEBRATE_AFTER_LANDING_MS - (LUMI_JUMP_MS - LUMI_LANDING_MS))
+        if (isPathEnd && !isSkipping) flushSync(() => setLumiPose("celebrate"))
+        await Promise.race([cageOpened, skipped])
+        flushSync(() => setOpeningUnitKey(null))
+        await pause(UNIT_CELEBRATION_MS - FIREFLY_CAGE_OPEN_MS)
+      }
+      if (isCancelled) return
+      flushSync(() => {
+        setIsPlaying(false)
+        setHasJumpPose(false)
+        setLightingTileKey(null)
+        /**
+         * ユニットを終えて止まったときは喜ぶ絵のまま残す。喜ぶのは着地から 900ms 後で、演出の終わり（1.28 秒）に戻すと 0.4 秒ほどしか見えないため
+         */
+        setLumiPose(plan.steps.at(-1)?.completesUnitKey ? "celebrate" : null)
+        setCelebratingUnitKey(null)
+        setOpeningUnitKey(null)
+        setAnnouncement(buildCelebrationAnnouncement({ plan, units }))
+      })
+      /**
+       * 失敗しても画面は変えない（次にホームを開いたときにもう一度演出するだけ）
+       */
+      const result = await acknowledgeAction(unacknowledgedTileKeys).catch(() => null)
+      if (result?.status === "saved") for (const key of unacknowledgedTileKeys) acknowledgedTileKeys.add(key)
+    }
+
+    const removeListeners = () => {
+      window.removeEventListener("keydown", skip)
+      window.removeEventListener("pointerdown", skip)
+    }
+    window.addEventListener("keydown", skip)
+    window.addEventListener("pointerdown", skip)
+    void run().finally(removeListeners)
+    return () => {
+      isCancelled = true
+      removeListeners()
+    }
+  }, [acknowledgeAction, boardRef, hasCelebration, plan, unacknowledgedTileKeys, units])
+
+  return {
+    announcement,
+    celebratingUnitKey,
+    display: isPlaying ? playingDisplay : settledDisplay,
+    hasJumpPose,
+    isPlaying,
+    lightingTileKey,
+    lumiPose,
+    lumiTileKey: isPlaying ? playingLumiTileKey : currentTileKey,
+    openingUnitKey,
+    preloadPoses: hasJumpPose && hasUnitCompletion(plan) ? UNIT_CELEBRATION_POSES : NO_POSES,
+  }
+}

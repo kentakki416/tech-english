@@ -142,23 +142,31 @@ export const resolveCagePoint = (offset: number): TilePoint => ({
 
 /**
  * 現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置。両方を満たせないときはカードを優先する。
- * マスとカードがもう画面に入っていても 40% まで送る。今の位置がもうその位置か、それより下なら動かさない（null）
+ * ただし、ルミの頭（lumiTop）が上のバー（topInset）に隠れる位置にはしない。ジャンプの演出ではカードが跳び終える先のマスにあり、
+ * 跳ぶ前のルミとカードの下端の両方が 375px の画面に入らないことがあるため（主要ボタンはカードの上の側にあるので入る）。
+ * マスとカードがもう画面に入っていても 40% まで送る。今の位置がもうその位置か、それより下なら動かさない（null）。
+ * 長いページから戻ってルミが上に隠れているときだけは戻す
  */
 export const calculateScrollTarget = ({
   bottomInset,
   cardBottom,
   elementTop,
+  lumiTop,
   scrollY,
+  topInset,
   viewportHeight,
 }: {
   bottomInset: number
   cardBottom: number
   elementTop: number
+  lumiTop: number
   scrollY: number
+  topInset: number
   viewportHeight: number
 }): number | null => {
   const tileTarget = scrollY + elementTop - viewportHeight * SCROLL_ANCHOR_RATIO
   const cardTarget = scrollY + cardBottom - (viewportHeight - bottomInset)
-  const target = Math.round(Math.max(tileTarget, cardTarget))
-  return target > scrollY ? target : null
+  const lumiLimit = scrollY + lumiTop - topInset
+  const target = Math.round(Math.min(Math.max(tileTarget, cardTarget, scrollY), lumiLimit))
+  return target === Math.round(scrollY) ? null : target
 }

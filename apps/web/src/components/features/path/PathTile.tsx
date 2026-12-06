@@ -26,6 +26,16 @@ const TILE_STATE_CLASS: Record<LearningPathTile["state"], string> = defineClassN
   upcoming: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
 })
 
+/**
+ * ジャンプの踏み切りから着地まで、現在地だったマスを塗っている間の見た目。上面は塗りの層が足元から黄緑にし、壁と文字は先に完了の色にする（現在地の輪は消す）
+ */
+const TILE_LIGHTING_CLASS = defineClassNames("bg-tile-current-top text-on-primary shadow-tile-done [--wall:var(--color-primary-deep)]")
+
+/**
+ * 足元から塗り替わる動きのための層（clip-path の円を広げて塗る）。ふだんは隠しておく
+ */
+const TILE_LIGHT_CLASS = defineClassNames("pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-b from-primary-bright from-0% to-primary to-55% [clip-path:circle(0%_at_50%_62%)]")
+
 type PathTileProps = {
   ariaLabel: string
   /**
@@ -33,6 +43,7 @@ type PathTileProps = {
    */
   href: string | null
   icon: PathTileIconName
+  isLighting: boolean
   isReward: boolean
   offset: number
   state: LearningPathTile["state"]
@@ -41,8 +52,8 @@ type PathTileProps = {
   onUnavailablePress: () => void
 }
 
-export function PathTile({ ariaLabel, href, icon, isReward, offset, state, tileKey, top, onUnavailablePress }: PathTileProps) {
-  const className = `${TILE_BASE_CLASS} ${isReward ? REWARD_TILE_SIZE_CLASS : TILE_SIZE_CLASS} ${TILE_STATE_CLASS[state]}`
+export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, state, tileKey, top, onUnavailablePress }: PathTileProps) {
+  const className = `${TILE_BASE_CLASS} ${isReward ? REWARD_TILE_SIZE_CLASS : TILE_SIZE_CLASS} ${isLighting ? TILE_LIGHTING_CLASS : TILE_STATE_CLASS[state]}`
   const style = { left: buildTileLeft(offset), top }
   const stand = resolveLumiStand({ isReward, offset })
   /**
@@ -57,7 +68,8 @@ export function PathTile({ ariaLabel, href, icon, isReward, offset, state, tileK
   }
   const content = (
     <>
-      <PathTileIcon className={state === "current" ? "-translate-y-1" : ""} name={icon} />
+      <span aria-hidden className={TILE_LIGHT_CLASS} data-tile-part="light" />
+      <PathTileIcon className={state === "current" && !isLighting ? "-translate-y-1" : ""} name={icon} />
       {isReward && state === "completed" && <span aria-hidden className={REWARD_DONE_BADGE_CLASS}>✓</span>}
     </>
   )
