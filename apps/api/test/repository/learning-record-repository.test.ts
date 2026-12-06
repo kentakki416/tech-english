@@ -1,4 +1,6 @@
+import { DrizzleGrammarProgressRepository } from "../../src/repository/drizzle/grammar-progress-repository"
 import { DrizzleLearningRecordRepository } from "../../src/repository/drizzle/learning-record-repository"
+import { DrizzleTransactionRunner } from "../../src/repository/drizzle/transaction-runner"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
 import { insertGrammarActivity, insertGrammarAnswer, insertGrammarProgress } from "../fixture/grammar-progress"
 import { insertPathCompletion } from "../fixture/learning-path"
@@ -937,6 +939,113 @@ describe("LearningRecordRepository の文法の活動", () => {
           expect(await learningRecordRepository.findGrammarTestSubmissionFacts(user.id, activity.clientActivityId)).toBeNull()
         }
       })
+    })
+  })
+})
+
+describe("LearningRecordRepository.findStudyDates（トランザクションの中）", () => {
+  class RollbackForTest extends Error {}
+
+  const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
+  const transactionRunner = new DrizzleTransactionRunner(testDb)
+
+  describe("正常系", () => {
+    it("tx を渡すと、同じトランザクションで入れたまだコミットしていない活動の日が入る", async () => {
+      const user = await insertAttemptUser()
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-12" })
+      let seen: string[] = []
+
+      await expect(transactionRunner.run(async (tx) => {
+        await grammarProgressRepository.insertActivity(
+          {
+            activeSeconds: 30,
+            answer: { choiceIndex: 0, type: "choice" },
+            clientActivityId: crypto.randomUUID(),
+            correctCount: null,
+            exerciseCount: null,
+            exerciseKey: "alpha-choice",
+            isCorrect: true,
+            kind: "answer",
+            sectionKey: "alpha.one",
+            studyDate: "2026-10-13",
+            userId: user.id,
+            createdAt: at("2026-10-13T03:00:00.000Z"),
+          },
+          tx,
+        )
+        seen = await learningRecordRepository.findStudyDates(user.id, { tx })
+        throw new RollbackForTest()
+      })).rejects.toThrow(RollbackForTest)
+
+      expect(seen).toEqual(["2026-10-12", "2026-10-13"])
+      expect(await learningRecordRepository.findStudyDates(user.id)).toEqual(["2026-10-12"])
+    })
+  })
+})
+
+describe("LearningRecordRepository.hasMultipleActivitiesOn", () => {
+  const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
+  const transactionRunner = new DrizzleTransactionRunner(testDb)
+
+  const hasMultipleActivitiesOn = async (userId: number, studyDate: string) =>
+    transactionRunner.run(async (tx) => learningRecordRepository.hasMultipleActivitiesOn(userId, studyDate, tx))
+
+  describe("正常系", () => {
+    it("同じトランザクションで書いたまだコミットしていない行も数える（コミット済みの 1 つと tx で書いた 1 つで true）", async () => {
+      const user = await insertAttemptUser()
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-13" })
+
+      const hasMultiple = await transactionRunner.run(async (tx) => {
+        await grammarProgressRepository.insertActivity(
+          {
+            activeSeconds: 30,
+            answer: { choiceIndex: 0, type: "choice" },
+            clientActivityId: crypto.randomUUID(),
+            correctCount: null,
+            exerciseCount: null,
+            exerciseKey: "alpha-fill",
+            isCorrect: true,
+            kind: "answer",
+            sectionKey: "alpha.one",
+            studyDate: "2026-10-13",
+            userId: user.id,
+            createdAt: at("2026-10-13T03:00:00.000Z"),
+          },
+          tx,
+        )
+        return learningRecordRepository.hasMultipleActivitiesOn(user.id, "2026-10-13", tx)
+      })
+
+      expect(hasMultiple).toBe(true)
+    })
+
+    it("その日の活動が表をまたいで 2 つあれば true（提出した挑戦と文法の答え）", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-13", userId: user.id })
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-13" })
+
+      expect(await hasMultipleActivitiesOn(user.id, "2026-10-13")).toBe(true)
+    })
+
+    it("同じ表に 2 つあっても true（文法の答え 2 つ）", async () => {
+      const user = await insertAttemptUser()
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-13" })
+      await insertGrammarAnswer(user.id, { exerciseKey: "alpha-fill", studyDate: "2026-10-13" })
+
+      expect(await hasMultipleActivitiesOn(user.id, "2026-10-13")).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("その日の活動が 1 つなら false（ほかの日・ほかのユーザー・挑戦中と期限切れの挑戦は数えない）", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-13" })
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-12" })
+      await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-13")
+
+      expect(await hasMultipleActivitiesOn(user.id, "2026-10-13")).toBe(false)
     })
   })
 })

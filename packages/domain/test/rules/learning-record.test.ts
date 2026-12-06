@@ -109,6 +109,48 @@ describe("calculateStreak", () => {
   })
 })
 
+describe("calculateStreak（救済の日）", () => {
+  describe("正常系", () => {
+    it("救済の日は連続をつなぐが日数に数えない", () => {
+      expect(calculateStreak(["2026-12-07", "2026-12-08", "2026-12-10"], "2026-12-10", ["2026-12-09"])).toEqual({ current: 3, longest: 3 })
+    })
+
+    it("昨日が救済の日なら、今日まだ学んでいなくても切れない", () => {
+      expect(calculateStreak(["2026-12-07", "2026-12-08"], "2026-12-10", ["2026-12-09"])).toEqual({ current: 2, longest: 2 })
+    })
+
+    it("救済の日が 2 日続いても連続をつなぐ", () => {
+      expect(calculateStreak(["2026-12-06", "2026-12-07", "2026-12-10"], "2026-12-10", ["2026-12-08", "2026-12-09"]).current).toBe(3)
+    })
+
+    it("月をまたぐ救済の日", () => {
+      expect(calculateStreak(["2026-11-29", "2026-11-30", "2026-12-02"], "2026-12-02", ["2026-12-01"]).current).toBe(3)
+    })
+
+    it("学んだ日と同じ日が救済の日に入っていても 2 回数えない", () => {
+      expect(calculateStreak(["2026-12-09", "2026-12-10"], "2026-12-10", ["2026-12-09"])).toEqual({ current: 2, longest: 2 })
+    })
+  })
+
+  describe("異常系", () => {
+    it("救済の日だけでは 0", () => {
+      expect(calculateStreak([], "2026-12-10", ["2026-12-09"])).toEqual({ current: 0, longest: 0 })
+    })
+
+    it("救済の日の隣に空きがあれば切れる", () => {
+      expect(calculateStreak(["2026-12-05", "2026-12-10"], "2026-12-10", ["2026-12-07"])).toEqual({ current: 1, longest: 1 })
+    })
+
+    it("学んだ日を含まない救済の日だけの区間（学んだ日の行が後から消えた）は、今の連続日数にしない", () => {
+      expect(calculateStreak(["2026-12-01", "2026-12-02", "2026-12-03"], "2026-12-04", ["2026-12-05"])).toEqual({ current: 3, longest: 3 })
+    })
+
+    it("一昨日が救済の日で昨日が空いていれば、今日まだ学んでいないと 0", () => {
+      expect(calculateStreak(["2026-12-07"], "2026-12-10", ["2026-12-08"])).toEqual({ current: 0, longest: 1 })
+    })
+  })
+})
+
 describe("getWeekRange", () => {
   describe("正常系", () => {
     it.each([

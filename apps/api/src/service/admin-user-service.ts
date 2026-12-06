@@ -6,6 +6,7 @@ import type {
   AuthAccountRepository,
   GrammarContentRepository,
   LearningRecordRepository,
+  StreakRescueRepository,
   UserGoalRepository,
   UserRepository,
   VocabularyCounts,
@@ -19,6 +20,7 @@ type AdminUserRepo = {
   authAccountRepository: AuthAccountRepository
   grammarContentRepository: GrammarContentRepository
   learningRecordRepository: LearningRecordRepository
+  streakRescueRepository: StreakRescueRepository
   userGoalRepository: UserGoalRepository
   userRepository: UserRepository
   vocabularyRepository: VocabularyRepository

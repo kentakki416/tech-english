@@ -90,10 +90,6 @@ export interface VocabularyRepository {
    */
   hasEncounter(userId: number, lemma: string, tx: TransactionContext): Promise<boolean>
   /**
-   * 同じユーザーの答えの保存を直列にするため、users の行を FOR NO KEY UPDATE でロックする。ユーザーが無ければ false
-   */
-  lockUserForReview(userId: number, tx: TransactionContext): Promise<boolean>
-  /**
    * カードを upsert し、答えを 1 行足す（同じ tx の中で呼ぶ）。保存後のカードを返す
    */
   saveReview(input: SaveVocabularyReviewInput, tx: TransactionContext): Promise<VocabularyCard>

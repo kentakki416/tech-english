@@ -8,7 +8,6 @@ import {
   grammarSectionProgress,
   isNull,
   max,
-  users,
 } from "@repo/db"
 import type { GrammarActivityAnswerValue, GrammarAnswer } from "@repo/domain"
 
@@ -26,7 +25,7 @@ import type {
 } from "../grammar-progress-repository"
 import type { TransactionContext } from "../transaction"
 
-import { resolveDrizzleClient } from "./transaction-runner"
+import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner"
 
 type GrammarActivityRow = typeof grammarActivities.$inferSelect
 
@@ -84,7 +83,7 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
     userId: number,
     options?: GrammarProgressReadOptions,
   ): Promise<{ sectionKey: string; submissionCount: number }[]> {
-    return this._resolveReader(options)
+    return resolveDrizzleReader(this._db, options)
       .select({ sectionKey: grammarActivities.sectionKey, submissionCount: count() })
       .from(grammarActivities)
       .where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.kind, "test")))
@@ -109,7 +108,7 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
   }
 
   public async findProgress(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarSectionProgress | null> {
-    const [row] = await this._resolveReader(options)
+    const [row] = await resolveDrizzleReader(this._db, options)
       .select()
       .from(grammarSectionProgress)
       .where(and(eq(grammarSectionProgress.userId, userId), eq(grammarSectionProgress.sectionKey, sectionKey)))
@@ -117,7 +116,7 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
   }
 
   public async findProgressList(userId: number, options?: GrammarProgressReadOptions): Promise<GrammarSectionProgress[]> {
-    const rows = await this._resolveReader(options)
+    const rows = await resolveDrizzleReader(this._db, options)
       .select()
       .from(grammarSectionProgress)
       .where(eq(grammarSectionProgress.userId, userId))
@@ -126,7 +125,7 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
   }
 
   public async findSectionAnswers(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarAnswerActivity[]> {
-    const rows = await this._resolveReader(options)
+    const rows = await resolveDrizzleReader(this._db, options)
       .select({
         id: grammarActivities.id,
         answer: grammarActivities.answer,
@@ -147,7 +146,7 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
   }
 
   public async findTestSubmissions(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarTestSubmission[]> {
-    const rows = await this._resolveReader(options)
+    const rows = await resolveDrizzleReader(this._db, options)
       .select()
       .from(grammarActivities)
       .where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.sectionKey, sectionKey), eq(grammarActivities.kind, "test")))
@@ -168,19 +167,6 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
       .insert(grammarSectionProgress)
       .values(input)
       .onConflictDoNothing({ target: [grammarSectionProgress.userId, grammarSectionProgress.sectionKey] })
-  }
-
-  /**
-   * FOR NO KEY UPDATE にするのは、同じユーザーのほかのテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
-   * FOR NO KEY UPDATE 同士はぶつかるので、同じユーザーの文法の答え・完了と単語帳の答え（同じ行を同じロックで取る）が直列になる
-   */
-  public async lockUser(userId: number, tx: TransactionContext): Promise<boolean> {
-    const rows = await resolveDrizzleClient(this._db, tx)
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, userId))
-      .for("no key update")
-    return rows.length > 0
   }
 
   public async markCompleted(input: MarkGrammarSectionCompletedInput, tx: TransactionContext): Promise<boolean> {
@@ -219,10 +205,5 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
         set: { correctCount: input.bestCorrectCount, exerciseCount: input.bestExerciseCount },
         target: [grammarSectionProgress.userId, grammarSectionProgress.sectionKey],
       })
-  }
-
-  private _resolveReader(options?: GrammarProgressReadOptions) {
-    if (options?.tx) return resolveDrizzleClient(this._db, options.tx)
-    return options?.fromPrimary ? this._db.$primary : this._db
   }
 }

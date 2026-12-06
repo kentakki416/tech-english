@@ -1,5 +1,6 @@
 import { getUserStats } from "../../../src/service/learning-record-service"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
+import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
 
 import {
   buildSubmittedAttempt,
@@ -16,7 +17,13 @@ const setup = () => {
   const userGoalRepository = createMockUserGoalRepository()
   const userRepository = createMockUserRepository()
   userRepository.findById.mockResolvedValue(USER)
-  return { grammarContentRepository: createMockGrammarContentRepository(), learningRecordRepository, userGoalRepository, userRepository }
+  return {
+    grammarContentRepository: createMockGrammarContentRepository(),
+    learningRecordRepository,
+    streakRescueRepository: createMockStreakRescueRepository(),
+    userGoalRepository,
+    userRepository,
+  }
 }
 
 /**
@@ -139,21 +146,23 @@ describe("getUserStats", () => {
             current: 3,
             longest: 4,
             recentDays: [
-              { date: "2026-09-28", hasStudied: false },
-              { date: "2026-09-29", hasStudied: false },
-              { date: "2026-09-30", hasStudied: false },
-              { date: "2026-10-01", hasStudied: true },
-              { date: "2026-10-02", hasStudied: false },
-              { date: "2026-10-03", hasStudied: false },
-              { date: "2026-10-04", hasStudied: false },
-              { date: "2026-10-05", hasStudied: false },
-              { date: "2026-10-06", hasStudied: false },
-              { date: "2026-10-07", hasStudied: false },
-              { date: "2026-10-08", hasStudied: false },
-              { date: "2026-10-09", hasStudied: true },
-              { date: "2026-10-10", hasStudied: true },
-              { date: "2026-10-11", hasStudied: true },
+              { date: "2026-09-28", hasStudied: false, isRescued: false },
+              { date: "2026-09-29", hasStudied: false, isRescued: false },
+              { date: "2026-09-30", hasStudied: false, isRescued: false },
+              { date: "2026-10-01", hasStudied: true, isRescued: false },
+              { date: "2026-10-02", hasStudied: false, isRescued: false },
+              { date: "2026-10-03", hasStudied: false, isRescued: false },
+              { date: "2026-10-04", hasStudied: false, isRescued: false },
+              { date: "2026-10-05", hasStudied: false, isRescued: false },
+              { date: "2026-10-06", hasStudied: false, isRescued: false },
+              { date: "2026-10-07", hasStudied: false, isRescued: false },
+              { date: "2026-10-08", hasStudied: false, isRescued: false },
+              { date: "2026-10-09", hasStudied: true, isRescued: false },
+              { date: "2026-10-10", hasStudied: true, isRescued: false },
+              { date: "2026-10-11", hasStudied: true, isRescued: false },
             ],
+            rescuesAvailable: 0,
+            rescuesMax: 2,
           },
           today: "2026-10-11",
           totals: {
@@ -188,7 +197,7 @@ describe("getUserStats", () => {
           goal: null,
           noAssist: { accuracyPercent: null, correctCount: 0, questionCount: 0 },
           recentAttempts: [],
-          streak: { current: 0, longest: 0 },
+          streak: { current: 0, longest: 0, rescuesAvailable: 0, rescuesMax: 2 },
           totals: { accuracyPercent: null, attemptCount: 0, correctCount: 0, passageCount: 0, questionCount: 0, studySeconds: 0 },
           weakestQuestionType: null,
           xp: { thisWeek: 0, total: 0 },
@@ -424,6 +433,98 @@ describe("getUserStats", () => {
       repo.learningRecordRepository.summarizeTotals.mockRejectedValue(new Error("Database connection failed"))
 
       await expect(getUserStats(USER.id, repo, { now: FIXED_NOW })).rejects.toThrow()
+    })
+  })
+})
+
+/**
+ * FIXED_NOW の今日は、Asia/Tokyo で 2026-10-11、UTC で 2026-10-10
+ */
+describe("getUserStats（連続日数の救済）", () => {
+  const findRecentDay = (days: { date: string; hasStudied: boolean; isRescued: boolean }[], date: string) =>
+    days.find((day) => day.date === date)
+
+  describe("正常系", () => {
+    it("昨日を休み救済が 1 つあれば、昨日を見込みの救済の日にして連続を切らず、使える数から引く（救済の行は読むだけ）", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-07", "2026-10-08", "2026-10-09"])
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-10-01" })])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value.streak).toMatchObject({ current: 3, longest: 3, rescuesAvailable: 0, rescuesMax: 2 })
+      expect(findRecentDay(result.value.streak.recentDays, "2026-10-10")).toEqual({ date: "2026-10-10", hasStudied: false, isRescued: true })
+      expect(findRecentDay(result.value.streak.recentDays, "2026-10-11")).toEqual({ date: "2026-10-11", hasStudied: false, isRescued: false })
+      expect(repo.streakRescueRepository.findByUserId).toHaveBeenCalledWith(USER.id)
+      expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
+      expect(repo.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
+    })
+
+    it("使った救済の日は isRescued、学んだ日は isRescued にしない", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-07", "2026-10-09", "2026-10-10", "2026-10-11"])
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-10-01", usedOn: "2026-10-08" })])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value.streak).toMatchObject({ current: 4, longest: 4, rescuesAvailable: 0, rescuesMax: 2 })
+      expect(result.value.streak.recentDays.filter((day) => day.isRescued).map((day) => day.date)).toEqual(["2026-10-08"])
+    })
+
+    it("今日はユーザーのタイムゾーンで決まる：同じ記録でも、東京では昨日が救済の日、UTC では昨日を学んでいて救済を使わない", async () => {
+      const studyDates = ["2026-10-07", "2026-10-08", "2026-10-09"]
+      const rescues = [buildStreakRescue({ earnedOn: "2026-10-01" })]
+      const tokyo = setup()
+      tokyo.learningRecordRepository.findStudyDates.mockResolvedValue(studyDates)
+      tokyo.streakRescueRepository.findByUserId.mockResolvedValue(rescues)
+      const utc = setup()
+      utc.userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
+      utc.learningRecordRepository.findStudyDates.mockResolvedValue(studyDates)
+      utc.streakRescueRepository.findByUserId.mockResolvedValue(rescues)
+
+      const tokyoResult = await getUserStats(USER.id, tokyo, { now: FIXED_NOW })
+      const utcResult = await getUserStats(USER.id, utc, { now: FIXED_NOW })
+
+      expect(tokyoResult.ok && utcResult.ok).toBe(true)
+      if (!tokyoResult.ok || !utcResult.ok) return
+      expect(tokyoResult.value.today).toBe("2026-10-11")
+      expect(tokyoResult.value.streak).toMatchObject({ current: 3, rescuesAvailable: 0 })
+      expect(tokyoResult.value.streak.recentDays.filter((day) => day.isRescued).map((day) => day.date)).toEqual(["2026-10-10"])
+      expect(utcResult.value.today).toBe("2026-10-10")
+      expect(utcResult.value.streak).toMatchObject({ current: 3, rescuesAvailable: 1 })
+      expect(utcResult.value.streak.recentDays.some((day) => day.isRescued)).toBe(false)
+    })
+  })
+
+  describe("異常系", () => {
+    it("2 日休み・救済が 1 つなら連続は 0 で、どの日も isRescued にせず、使える数は減らない", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-07", "2026-10-08"])
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-10-01" })])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value.streak).toMatchObject({ current: 0, longest: 2, rescuesAvailable: 1, rescuesMax: 2 })
+      expect(result.value.streak.recentDays.some((day) => day.isRescued)).toBe(false)
+    })
+
+    it("今日増えた救済は昨日の空きに使わない", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", "2026-10-11"])
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-10-11" })])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) return
+      expect(result.value.streak).toMatchObject({ current: 1, rescuesAvailable: 1 })
+      expect(result.value.streak.recentDays.some((day) => day.isRescued)).toBe(false)
     })
   })
 })

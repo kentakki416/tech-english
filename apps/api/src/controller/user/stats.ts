@@ -5,7 +5,7 @@ import { getUserStatsResponseSchema } from "@repo/api-schema"
 import { parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { GrammarContentRepository, LearningRecordRepository, UserGoalRepository, UserRepository } from "../../repository"
+import { GrammarContentRepository, LearningRecordRepository, StreakRescueRepository, UserGoalRepository, UserRepository } from "../../repository"
 import * as service from "../../service"
 
 import { convertUserStatsToResponse } from "./learning-record-mapper"
@@ -14,6 +14,7 @@ export class UserStatsController {
   constructor(
     private _grammarContentRepository: GrammarContentRepository,
     private _learningRecordRepository: LearningRecordRepository,
+    private _streakRescueRepository: StreakRescueRepository,
     private _userGoalRepository: UserGoalRepository,
     private _userRepository: UserRepository,
   ) {}
@@ -24,6 +25,7 @@ export class UserStatsController {
       {
         grammarContentRepository: this._grammarContentRepository,
         learningRecordRepository: this._learningRecordRepository,
+        streakRescueRepository: this._streakRescueRepository,
         userGoalRepository: this._userGoalRepository,
         userRepository: this._userRepository,
       },

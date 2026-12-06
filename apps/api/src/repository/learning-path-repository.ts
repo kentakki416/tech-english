@@ -1,6 +1,6 @@
 import type { PathTileKind } from "@repo/domain"
 
-import type { ReadOptions } from "./read-options"
+import type { TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
 
 export type LearningPathCompletion = {
@@ -14,10 +14,7 @@ export type LearningPathCompletion = {
 
 export type InsertLearningPathCompletionInput = Omit<LearningPathCompletion, "id" | "celebratedAt"> & { userId: number }
 
-/**
- * tx を渡すと、そのトランザクションで書いたばかりの行も見える（fromPrimary より優先する）
- */
-export type LearningPathReadOptions = ReadOptions & { tx?: TransactionContext }
+export type LearningPathReadOptions = TransactionReadOptions
 
 export interface LearningPathRepository {
   /**

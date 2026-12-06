@@ -1,11 +1,13 @@
 import request from "supertest"
 
+import { eq, streakRescues } from "@repo/db"
 import { addDaysToDate, getWeekRange } from "@repo/domain"
 
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
+import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { userRouter } from "../../../src/routes/user-router"
@@ -26,6 +28,7 @@ app.use(
     stats: new UserStatsController(
       new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
       new DrizzleLearningRecordRepository(testDb),
+      new DrizzleStreakRescueRepository(testDb),
       new DrizzleUserGoalRepository(testDb),
       new DrizzleUserRepository(testDb),
     ),
@@ -128,8 +131,10 @@ describe("GET /api/user/stats", () => {
           longest: 2,
           recent_days: Array.from({ length: 14 }, (_, index) => {
             const date = addDaysToDate(today, index - 13)
-            return { date, has_studied: date === today || date === yesterday }
+            return { date, has_studied: date === today || date === yesterday, is_rescued: false }
           }),
+          rescues_available: 0,
+          rescues_max: 2,
         },
         today,
         totals: {
@@ -200,7 +205,7 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body.streak.recent_days.at(-1)).toEqual({ date: today, has_studied: true })
+      expect(res.body.streak.recent_days.at(-1)).toEqual({ date: today, has_studied: true, is_rescued: false })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 40 + 10 + 50 + 20 })
       expect(res.body.xp).toEqual({ this_week: 5 + 3 * 2, total: 5 + 3 * 2 + 5 + 1 * 2 })
     })
@@ -277,7 +282,7 @@ describe("GET /api/user/stats", () => {
         goal: null,
         no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
         recent_attempts: [],
-        streak: { current: 0, longest: 0, recent_days: expect.any(Array) },
+        streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescues_available: 0, rescues_max: 2 },
         today,
         totals: { accuracy_percent: null, attempt_count: 0, correct_count: 0, passage_count: 0, question_count: 0, study_seconds: 0 },
         type_accuracy: expect.any(Array),
@@ -286,6 +291,27 @@ describe("GET /api/user/stats", () => {
       })
       expect(res.body.streak.recent_days).toHaveLength(14)
       expect(res.body.type_accuracy).toHaveLength(5)
+    })
+  })
+
+  describe("正常系（連続日数の救済）", () => {
+    it("昨日を休み救済が 1 つあれば、昨日を救済の日（見込み）にして連続を切らず、救済の行は書き換えない", async () => {
+      const { token, user } = await createTestUser()
+      const today = formatToday(user.timezone)
+      await insertGrammarAnswer(user.id, { studyDate: addDaysToDate(today, -3) })
+      await insertGrammarAnswer(user.id, { studyDate: addDaysToDate(today, -2) })
+      await testDb.insert(streakRescues).values({ earnedOn: addDaysToDate(today, -10), userId: user.id })
+
+      const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.streak).toMatchObject({ current: 2, longest: 2, rescues_available: 0, rescues_max: 2 })
+      expect(res.body.streak.recent_days.slice(-3)).toEqual([
+        { date: addDaysToDate(today, -2), has_studied: true, is_rescued: false },
+        { date: addDaysToDate(today, -1), has_studied: false, is_rescued: true },
+        { date: today, has_studied: false, is_rescued: false },
+      ])
+      expect(await testDb.select().from(streakRescues).where(eq(streakRescues.userId, user.id))).toMatchObject([{ usedOn: null }])
     })
   })
 

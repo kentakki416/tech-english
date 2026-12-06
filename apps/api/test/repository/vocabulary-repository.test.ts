@@ -325,15 +325,6 @@ describe("VocabularyRepository", () => {
           expect(await vocabularyRepository.hasEncounter(user.id, "nowhere", tx)).toBe(false)
         })
       })
-
-      it("lockUserForReview は存在するユーザーで true、存在しないユーザーで false", async () => {
-        const user = await insertAttemptUser()
-
-        await transactionRunner.run(async (tx) => {
-          expect(await vocabularyRepository.lockUserForReview(user.id, tx)).toBe(true)
-          expect(await vocabularyRepository.lockUserForReview(999999, tx)).toBe(false)
-        })
-      })
     })
 
     describe("異常系", () => {

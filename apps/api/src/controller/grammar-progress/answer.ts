@@ -9,7 +9,14 @@ import {
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { GrammarContentRepository, GrammarProgressRepository, TransactionRunner, UserRepository } from "../../repository"
+import {
+  GrammarContentRepository,
+  GrammarProgressRepository,
+  LearningRecordRepository,
+  StreakRescueRepository,
+  TransactionRunner,
+  UserRepository,
+} from "../../repository"
 import * as service from "../../service"
 
 import { convertGrammarAnswerFromRequest, convertGrammarAnswerResultToResponse, convertGrammarCompletionToResponse } from "./mapper"
@@ -18,6 +25,8 @@ export class GrammarAnswerController {
   constructor(
     private _grammarContentRepository: GrammarContentRepository,
     private _grammarProgressRepository: GrammarProgressRepository,
+    private _learningRecordRepository: LearningRecordRepository,
+    private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
   ) {}
@@ -53,6 +62,8 @@ export class GrammarAnswerController {
     return {
       grammarContentRepository: this._grammarContentRepository,
       grammarProgressRepository: this._grammarProgressRepository,
+      learningRecordRepository: this._learningRecordRepository,
+      streakRescueRepository: this._streakRescueRepository,
       transactionRunner: this._transactionRunner,
       userRepository: this._userRepository,
     }

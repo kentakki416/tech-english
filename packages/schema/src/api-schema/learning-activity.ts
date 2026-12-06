@@ -40,9 +40,21 @@ export const learningActivityRewardsSchema = z.object({
   streak: z.object({
     current: z.number().int(),
     /**
+     * この活動の日に救済が 1 つ増えたか。is_first_of_day が false なら false
+     */
+    earned_rescue: z.boolean(),
+    /**
      * この活動がユーザーのタイムゾーンの今日の最初の学習か。今日の活動でなければ false
      */
     is_first_of_day: z.boolean(),
+    /**
+     * この活動で達した節目の日数（`STREAK_MILESTONES` のどれか）。is_first_of_day が false なら null
+     */
+    milestone: z.number().int().nullable(),
+    /**
+     * この活動の日の直前に続く、救済でお休みにした日（古い順）。is_first_of_day が false なら空
+     */
+    rescued_dates: z.array(z.string()),
   }),
   xp: z.object({
     breakdown: z.array(xpBreakdownItemSchema),

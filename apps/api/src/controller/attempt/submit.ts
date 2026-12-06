@@ -9,6 +9,7 @@ import {
   LearningRecordRepository,
   PassageRepository,
   ReadingAttemptRepository,
+  StreakRescueRepository,
   TransactionRunner,
   UserRepository,
 } from "../../repository"
@@ -21,6 +22,7 @@ export class AttemptSubmitController {
     private _learningRecordRepository: LearningRecordRepository,
     private _passageRepository: PassageRepository,
     private _readingAttemptRepository: ReadingAttemptRepository,
+    private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
   ) {}
@@ -51,8 +53,10 @@ export class AttemptSubmitController {
         })),
       },
       {
+        learningRecordRepository: this._learningRecordRepository,
         passageRepository: this._passageRepository,
         readingAttemptRepository: this._readingAttemptRepository,
+        streakRescueRepository: this._streakRescueRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
       },
@@ -65,7 +69,11 @@ export class AttemptSubmitController {
     const rewards = await service.learningActivity.getLearningActivityRewards(
       req.userId!,
       { attemptId: result.value.id, kind: "reading_submission" },
-      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      {
+        learningRecordRepository: this._learningRecordRepository,
+        streakRescueRepository: this._streakRescueRepository,
+        userRepository: this._userRepository,
+      },
       { now },
     )
     if (!rewards.ok) {

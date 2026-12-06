@@ -13,7 +13,10 @@ export const convertLearningActivityRewardsToResponse = (rewards: LearningActivi
   },
   streak: {
     current: rewards.streak.current,
+    earned_rescue: rewards.streak.earnedRescue,
     is_first_of_day: rewards.streak.isFirstOfDay,
+    milestone: rewards.streak.milestone,
+    rescued_dates: rewards.streak.rescuedDates,
   },
   xp: {
     breakdown: rewards.xp.breakdown.map((item) => ({ amount: item.amount, count: item.count, kind: item.kind })),

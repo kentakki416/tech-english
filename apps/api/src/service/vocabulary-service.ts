@@ -16,14 +16,18 @@ import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { buildAudioUrl, resolveAudioStatus } from "../lib/passage-audio"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
+  LearningRecordRepository,
   PassageAudioRepository,
   PassageAudioWithPassage,
+  StreakRescueRepository,
   TransactionRunner,
   UserRepository,
   VocabularyCounts,
   VocabularyRepository,
   WordAudioRepository,
 } from "../repository"
+
+import { recordStreakRescue } from "./learning-activity-service"
 
 /**
  * wordUrl は見出し語の mp3、sentence は元の問題の読み上げの音声の 1 文の区間。
@@ -152,7 +156,13 @@ const convertCardToReviewResult = (card: VocabularyCard): VocabularyReviewResult
 export const reviewVocabularyCard = async (
   userId: number,
   input: { activeSeconds: number; clientReviewId: string; grade: VocabularyGrade; lemma: string },
-  repo: { transactionRunner: TransactionRunner; userRepository: UserRepository; vocabularyRepository: VocabularyRepository },
+  repo: {
+    learningRecordRepository: LearningRecordRepository
+    streakRescueRepository: StreakRescueRepository
+    transactionRunner: TransactionRunner
+    userRepository: UserRepository
+    vocabularyRepository: VocabularyRepository
+  },
   deps: { now: Date },
 ): Promise<Result<VocabularyReviewResult>> => {
   const user = await findUserForStudyDate(userId, repo)
@@ -166,7 +176,7 @@ export const reviewVocabularyCard = async (
      * 同じユーザーの答えを直列にする。通信のやり直しで同じ答えが同時に届いても、後の方は先の方の行を見て何もしない。
      * ここでユーザーの有無も確かめ直す（その間に削除されたら 401。外部キー違反の 500 にしない）
      */
-    const isLocked = await repo.vocabularyRepository.lockUserForReview(userId, tx)
+    const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
     const reviewed = await repo.vocabularyRepository.findReviewedCard(userId, input.clientReviewId, tx)
@@ -195,6 +205,7 @@ export const reviewVocabularyCard = async (
       },
       tx,
     )
+    await recordStreakRescue(repo, { today, tx, userId })
     return ok(convertCardToReviewResult(saved))
   })
 }

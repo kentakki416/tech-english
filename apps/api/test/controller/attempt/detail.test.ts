@@ -9,6 +9,7 @@ import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
+import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
@@ -19,6 +20,7 @@ import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
+const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
@@ -37,12 +39,14 @@ app.use(
       learningRecordRepository,
       passageRepository,
       readingAttemptRepository,
+      streakRescueRepository,
       userRepository,
     ),
     submit: new AttemptSubmitController(
       learningRecordRepository,
       passageRepository,
       readingAttemptRepository,
+      streakRescueRepository,
       transactionRunner,
       userRepository,
     ),
@@ -151,7 +155,7 @@ describe("GET /api/attempt/:id", () => {
       expect(res.body).toMatchObject({ correct_count: 1, listened_block_count: 2, status: "submitted", words_per_minute: null })
       expect(res.body.rewards).toEqual({
         path: { completed_tiles: [] },
-        streak: { current: 1, is_first_of_day: true },
+        streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
         xp: {
           breakdown: [
             { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -219,7 +223,7 @@ describe("GET /api/attempt/:id", () => {
       expect(yesterdayRes.status).toBe(200)
       expect(yesterdayRes.body.rewards).toEqual({
         path: { completed_tiles: [] },
-        streak: { current: 2, is_first_of_day: false },
+        streak: { current: 2, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
         xp: {
           breakdown: [
             { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -231,7 +235,7 @@ describe("GET /api/attempt/:id", () => {
       expect(todayRes.status).toBe(200)
       expect(todayRes.body.rewards).toEqual({
         path: { completed_tiles: [] },
-        streak: { current: 2, is_first_of_day: true },
+        streak: { current: 2, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
         xp: {
           breakdown: [
             { amount: 5, count: 1, kind: "reading_repeat_submission" },

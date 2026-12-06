@@ -8,7 +8,7 @@ import type {
 } from "../learning-path-repository"
 import type { TransactionContext } from "../transaction"
 
-import { resolveDrizzleClient } from "./transaction-runner"
+import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner"
 
 type LearningPathCompletionRow = typeof learningPathCompletions.$inferSelect
 
@@ -29,7 +29,7 @@ export class DrizzleLearningPathRepository implements LearningPathRepository {
   }
 
   public async findCompletions(userId: number, options?: LearningPathReadOptions): Promise<LearningPathCompletion[]> {
-    const rows = await this._resolveReader(options)
+    const rows = await resolveDrizzleReader(this._db, options)
       .select()
       .from(learningPathCompletions)
       .where(eq(learningPathCompletions.userId, userId))
@@ -61,10 +61,5 @@ export class DrizzleLearningPathRepository implements LearningPathRepository {
       )
       .returning()
     return rows.map(convertCompletionRowToDomain)
-  }
-
-  private _resolveReader(options?: LearningPathReadOptions) {
-    if (options?.tx) return resolveDrizzleClient(this._db, options.tx)
-    return options?.fromPrimary ? this._db.$primary : this._db
   }
 }

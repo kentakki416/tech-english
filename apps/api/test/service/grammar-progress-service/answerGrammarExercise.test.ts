@@ -1,4 +1,5 @@
 import { answerGrammarExercise } from "../../../src/service/grammar-progress-service"
+import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
 
 import { ALPHA_ONE, buildAnswer, buildGrammarActivity, CLIENT_ACTIVITY_ID, createGrammarProgressRepo, FIXED_NOW, TODAY, TX, USER } from "./fixtures"
 
@@ -22,7 +23,7 @@ describe("answerGrammarExercise", () => {
 
       const result = await answerGrammarExercise(USER.id, "alpha.one", { ...CHOICE_INPUT, answer: { choiceIndex, type: "choice" } }, repo, DEPS)
 
-      expect(repo.grammarProgressRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
+      expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(
         {
           activeSeconds: 42,
@@ -142,7 +143,7 @@ describe("answerGrammarExercise", () => {
 
     it("ロックのときにユーザーが消えていれば UNAUTHORIZED（401）で、何も記録しない", async () => {
       const repo = createGrammarProgressRepo()
-      repo.grammarProgressRepository.lockUser.mockResolvedValue(false)
+      repo.userRepository.lockUser.mockResolvedValue(false)
 
       const result = await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, DEPS)
 
@@ -169,6 +170,42 @@ describe("answerGrammarExercise", () => {
       repo.grammarProgressRepository.insertActivity.mockRejectedValue(new Error("Database connection failed"))
 
       await expect(answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, DEPS)).rejects.toThrow()
+    })
+  })
+})
+
+/**
+ * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
+ */
+describe("answerGrammarExercise（連続日数の救済）", () => {
+  const setupRescue = () => {
+    const repo = createGrammarProgressRepo()
+    repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])
+    repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+    return repo
+  }
+
+  describe("正常系", () => {
+    it("答えを記録した後、同じトランザクションで答えの日の救済を処理する", async () => {
+      const repo = setupRescue()
+
+      await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, DEPS)
+
+      expect(repo.streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-10" }], TX)
+      expect(repo.grammarProgressRepository.insertActivity.mock.invocationCallOrder[0])
+        .toBeLessThan(repo.streakRescueRepository.findByUserId.mock.invocationCallOrder[0])
+    })
+  })
+
+  describe("異常系", () => {
+    it("同じ client_activity_id の再送は記録しないので、救済も処理しない", async () => {
+      const repo = setupRescue()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildGrammarActivity({ isCorrect: true }))
+
+      await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, DEPS)
+
+      expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+      expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
     })
   })
 })

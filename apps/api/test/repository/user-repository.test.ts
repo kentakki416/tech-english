@@ -1,5 +1,6 @@
 import { authAccounts, createDrizzleClient, eq, users } from "@repo/db"
 
+import { DrizzleTransactionRunner } from "../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../src/repository/drizzle/user-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
 import { createSubmittedAttempt } from "../fixture/learning-record"
@@ -267,6 +268,26 @@ describe("UserRepository.findForAdmin", () => {
 
     it("ユーザーがいなければ空の配列と 0", async () => {
       expect(await userRepository.findForAdmin(query)).toEqual({ items: [], total: 0 })
+    })
+  })
+})
+
+describe("UserRepository.lockUser", () => {
+  const transactionRunner = new DrizzleTransactionRunner(testDb)
+
+  describe("正常系", () => {
+    it("ユーザーがいれば true（同じトランザクションで 2 回取っても待たない）", async () => {
+      const user = await userRepository.create({ email: "lock@example.com", name: "Lock" })
+
+      const locked = await transactionRunner.run(async (tx) => [await userRepository.lockUser(user.id, tx), await userRepository.lockUser(user.id, tx)])
+
+      expect(locked).toEqual([true, true])
+    })
+  })
+
+  describe("異常系", () => {
+    it("ユーザーがいなければ false", async () => {
+      expect(await transactionRunner.run(async (tx) => userRepository.lockUser(999_999, tx))).toBe(false)
     })
   })
 })

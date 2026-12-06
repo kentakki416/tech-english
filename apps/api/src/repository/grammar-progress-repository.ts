@@ -1,6 +1,6 @@
 import type { GrammarActivityAnswerValue, GrammarActivityKind, GrammarAnswer, GrammarTestAnswerItem } from "@repo/domain"
 
-import type { ReadOptions } from "./read-options"
+import type { TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
 
 export type GrammarActivity = {
@@ -74,10 +74,7 @@ export type MarkGrammarSectionCompletedInput = {
   userId: number
 }
 
-/**
- * tx を渡すと、そのトランザクションで書いたばかりの行も見える（fromPrimary より優先する）
- */
-export type GrammarProgressReadOptions = ReadOptions & { tx?: TransactionContext }
+export type GrammarProgressReadOptions = TransactionReadOptions
 
 export interface GrammarProgressRepository {
   /**
@@ -101,10 +98,6 @@ export interface GrammarProgressRepository {
   findTestSubmissions(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarTestSubmission[]>
   insertActivity(input: InsertGrammarActivityInput, tx: TransactionContext): Promise<GrammarActivity>
   insertProgressIfAbsent(input: { exerciseCount: number; sectionKey: string; userId: number }, tx: TransactionContext): Promise<void>
-  /**
-   * users の行を FOR NO KEY UPDATE でロックする。行が無ければ false
-   */
-  lockUser(userId: number, tx: TransactionContext): Promise<boolean>
   /**
    * completed_at が NULL の行だけを更新し、更新したら true。行が無ければ完了の状態で作る
    */

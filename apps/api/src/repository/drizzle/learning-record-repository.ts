@@ -44,7 +44,10 @@ import type {
   VocabularyReviewFacts,
   XpActivityCounts,
 } from "../learning-record-repository"
-import type { ReadOptions } from "../read-options"
+import type { ReadOptions, TransactionReadOptions } from "../read-options"
+import type { TransactionContext } from "../transaction"
+
+import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner"
 
 /**
  * そのユーザーの提出した挑戦だけに絞る条件（(user_id, study_date) の index が効く）
@@ -272,8 +275,8 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   /**
    * 挑戦・単語帳・文法の学習した日を別々に引き、和集合を日付の昇順にする
    */
-  public async findStudyDates(userId: number, options?: ReadOptions): Promise<string[]> {
-    const reader = this._resolveReader(options)
+  public async findStudyDates(userId: number, options?: TransactionReadOptions): Promise<string[]> {
+    const reader = resolveDrizzleReader(this._db, options)
     const [attemptRows, reviewRows, grammarRows] = await Promise.all([
       reader
         .selectDistinct({ studyDate: readingAttempts.studyDate })
@@ -396,6 +399,27 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     return attempts.length > 0 || reviews.length > 0 || grammarActivityRows.length > 0
   }
 
+  public async hasMultipleActivitiesOn(userId: number, studyDate: string, tx: TransactionContext): Promise<boolean> {
+    const client = resolveDrizzleClient(this._db, tx)
+    const [attempts, reviews, grammarActivityRows] = await Promise.all([
+      client
+        .select({ id: readingAttempts.id })
+        .from(readingAttempts)
+        .where(and(buildSubmittedCondition(userId), eq(readingAttempts.studyDate, studyDate)))
+        .limit(2),
+      client
+        .select({ id: vocabularyReviews.id })
+        .from(vocabularyReviews)
+        .where(and(buildReviewCondition(userId), eq(vocabularyReviews.studyDate, studyDate)))
+        .limit(2),
+      client
+        .select({ id: grammarActivities.id })
+        .from(grammarActivities)
+        .where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.studyDate, studyDate)))
+        .limit(2),
+    ])
+    return attempts.length + reviews.length + grammarActivityRows.length >= 2
+  }
   public async summarizeAccuracyByQuestionType(userId: number): Promise<QuestionTypeAccuracyCount[]> {
     return this._db
       .select({

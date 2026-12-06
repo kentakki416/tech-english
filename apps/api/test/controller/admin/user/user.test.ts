@@ -11,6 +11,7 @@ import { generateAccessToken } from "../../../../src/lib/jwt"
 import { PackageGrammarContentRepository } from "../../../../src/repository/content/grammar-content-repository"
 import { DrizzleAuthAccountRepository } from "../../../../src/repository/drizzle/auth-account-repository"
 import { DrizzleLearningRecordRepository } from "../../../../src/repository/drizzle/learning-record-repository"
+import { DrizzleStreakRescueRepository } from "../../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserGoalRepository } from "../../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../../src/repository/drizzle/vocabulary-repository"
@@ -25,6 +26,7 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 const authAccountRepository = new DrizzleAuthAccountRepository(testDb)
 const grammarContentRepository = new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false })
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
+const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
 const userGoalRepository = new DrizzleUserGoalRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
 const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
@@ -41,6 +43,7 @@ mountAdminApi(
         authAccountRepository,
         grammarContentRepository,
         learningRecordRepository,
+        streakRescueRepository,
         userGoalRepository,
         userRepository,
         vocabularyRepository,
@@ -57,7 +60,7 @@ let adminToken: string
  * 比べる相手のマイページの API（GET /api/user/stats）
  */
 const userApp = createTestApp()
-userApp.use("/api/user", userRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, userGoalRepository, userRepository) }))
+userApp.use("/api/user", userRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository) }))
 attachUnhandledExceptionHandler(userApp)
 
 const insertLearner = async () => {

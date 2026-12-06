@@ -2,15 +2,19 @@ import {
   calculateGrammarSectionXp,
   calculateGrammarTestSubmissionXp,
   calculateReadingAttemptXp,
-  calculateStreak,
+  calculateStreakWithRescues,
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
   createEmptyXpAward,
+  findRescuedDatesBefore,
+  findStreakMilestone,
   findUnitCompletedByTile,
   mergeXpAwards,
   type PathActivityFacts,
+  planStreakRescue,
   shouldAutoCompleteGrammarTile,
   shouldCompleteTile,
+  shouldEarnStreakRescue,
   splitGrammarSectionKey,
   type XpAward,
 } from "@repo/domain"
@@ -27,6 +31,7 @@ import type {
   LearningPathRepository,
   LearningRecordRepository,
   ReadOptions,
+  StreakRescueRepository,
   TransactionContext,
   UserRepository,
 } from "../repository"
@@ -48,15 +53,35 @@ export type CompletedTileView = {
   unitTitle: string
 }
 
+export type LearningActivityStreakView = {
+  current: number
+  earnedRescue: boolean
+  isFirstOfDay: boolean
+  milestone: number | null
+  rescuedDates: string[]
+}
+
 export type LearningActivityRewardsView = {
   path: { completedTiles: CompletedTileView[] }
-  streak: { current: number; isFirstOfDay: boolean }
+  streak: LearningActivityStreakView
   xp: XpAward
 }
 
 type LearningActivityRewardsRepo = {
   learningRecordRepository: LearningRecordRepository
+  streakRescueRepository: StreakRescueRepository
   userRepository: UserRepository
+}
+
+type StreakRescueRecordRepo = {
+  learningRecordRepository: LearningRecordRepository
+  streakRescueRepository: StreakRescueRepository
+  userRepository: UserRepository
+}
+
+export type RecordedStreakRescue = {
+  earned: boolean
+  usedDates: string[]
 }
 
 type GrammarPathActivity = Extract<LearningActivity, { kind: "grammar_section_completion" | "grammar_test_submission" }>
@@ -148,18 +173,20 @@ export const getLearningActivityRewards = async (
   if (!user) return err(unauthorizedError("User not found"))
   const today = formatDateInTimeZone(deps.now, user.timezone)
 
-  const [occurrence, studyDates] = await Promise.all([
+  const [occurrence, studyDates, rescues] = await Promise.all([
     findActivityOccurrence(userId, activity, repo),
     repo.learningRecordRepository.findStudyDates(userId, PRIMARY_READ),
+    repo.streakRescueRepository.findByUserId(userId, PRIMARY_READ),
   ])
   if (!occurrence && activity.kind === "reading_submission") return err(notFoundError("Submitted attempt not found"))
   if (!occurrence && (activity.kind === "grammar_section_completion" || activity.kind === "grammar_test_submission")) {
     return err(notFoundError("Grammar activity not found"))
   }
 
-  const streak = calculateStreak(studyDates, today)
+  const summary = calculateStreakWithRescues({ rescues, studyDates, today })
+  const streakWithoutNotice: LearningActivityStreakView = { current: summary.current, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] }
   if (!occurrence) {
-    return ok({ path: { completedTiles: [] }, streak: { current: streak.current, isFirstOfDay: false }, xp: createEmptyXpAward() })
+    return ok({ path: { completedTiles: [] }, streak: streakWithoutNotice, xp: createEmptyXpAward() })
   }
 
   const isFirstOfDay = occurrence.studyDate === today
@@ -168,7 +195,49 @@ export const getLearningActivityRewards = async (
       { before: occurrence.occurredAt, studyDate: occurrence.studyDate },
       PRIMARY_READ,
     ))
-  return ok({ path: { completedTiles: [] }, streak: { current: streak.current, isFirstOfDay }, xp: occurrence.xp })
+  const streak: LearningActivityStreakView = isFirstOfDay
+    ? {
+      current: summary.current,
+      earnedRescue: rescues.some((rescue) => rescue.earnedOn === today),
+      isFirstOfDay,
+      milestone: findStreakMilestone(summary.current),
+      rescuedDates: findRescuedDatesBefore(today, summary.rescuedDates),
+    }
+    : streakWithoutNotice
+  return ok({ path: { completedTiles: [] }, streak, xp: occurrence.xp })
+}
+
+/**
+ * 活動を書いたトランザクション（tx）で呼ぶ。今日（活動の study_date）の直前の学ばなかった日に救済を使い、使った後の連続日数と数で増やす条件を満たせば 1 つ増やす。
+ * users の行のロックで同じユーザーの活動を直列にするので、同時に届いた活動で救済を 2 回使わない
+ */
+export const recordStreakRescue = async (
+  repo: StreakRescueRecordRepo,
+  deps: { today: string; tx: TransactionContext; userId: number },
+): Promise<RecordedStreakRescue> => {
+  const isLocked = await repo.userRepository.lockUser(deps.userId, deps.tx)
+  if (!isLocked) return { earned: false, usedDates: [] }
+  /**
+   * その日の 2 回目の活動からは何も変わらない（直前の空きは 1 回目で使い終え、増やすのは 1 日 1 つ）ので、学習した日を全部読まずに返す
+   */
+  if (await repo.learningRecordRepository.hasMultipleActivitiesOn(deps.userId, deps.today, deps.tx)) return { earned: false, usedDates: [] }
+  const [studyDates, rescues] = await Promise.all([
+    repo.learningRecordRepository.findStudyDates(deps.userId, { tx: deps.tx }),
+    repo.streakRescueRepository.findByUserId(deps.userId, { tx: deps.tx }),
+  ])
+
+  const uses = planStreakRescue({ rescues, studyDates, today: deps.today })
+  if (uses.length > 0) await repo.streakRescueRepository.markUsed(uses, deps.tx)
+
+  /**
+   * 使う前の行から求めても、今使った分（uses と同じ日）を見込みとして数えるので、使った後の連続日数と残りの数になる。
+   * 今日より後の学習した日（タイムゾーンを西に変えた直後）は数えない。その日に達した節目で、さかのぼって増やさないため
+   */
+  const studyDatesUntilToday = studyDates.filter((date) => date <= deps.today)
+  const streak = calculateStreakWithRescues({ rescues, studyDates: studyDatesUntilToday, today: deps.today })
+  const earned = shouldEarnStreakRescue({ availableCount: streak.availableRescueCount, current: streak.current })
+    && await repo.streakRescueRepository.insertEarned(deps.userId, deps.today, deps.tx)
+  return { earned, usedDates: uses.map((use) => use.usedOn) }
 }
 
 const convertGrammarActivityToPathFacts = (activity: GrammarActivity): PathActivityFacts | null => {

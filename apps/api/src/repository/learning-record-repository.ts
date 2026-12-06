@@ -1,6 +1,7 @@
 import type { GrammarActivityKind, PathCompletion, QuestionType, XpSourceCounts } from "@repo/domain"
 
-import type { ReadOptions } from "./read-options"
+import type { ReadOptions, TransactionReadOptions } from "./read-options"
+import type { TransactionContext } from "./transaction"
 
 /**
  * 1 日（学習した日）の集計。学習した日は挑戦を提出した日か、単語帳で答えた日か、文法の活動（答え・節の完了・章末テストの採点）をした日
@@ -139,7 +140,7 @@ export interface LearningRecordRepository {
   /**
    * 学習した日（挑戦を提出した日・単語帳で答えた日・文法の活動の日。重複なし。日付の昇順）
    */
-  findStudyDates(userId: number, options?: ReadOptions): Promise<string[]>
+  findStudyDates(userId: number, options?: TransactionReadOptions): Promise<string[]>
   /**
    * 提出した挑戦を新しい順（submitted_at desc, id desc）に limit 件。date を指定するとその日（学習した日）だけ。
    * cursor が他のユーザーの挑戦・存在しない id なら 0 件
@@ -151,6 +152,11 @@ export interface LearningRecordRepository {
    * before ちょうどの活動は含めない
    */
   hasActivityBefore(userId: number, at: { before: Date; studyDate: string }, options?: ReadOptions): Promise<boolean>
+  /**
+   * study_date の日の活動（提出した挑戦・単語帳の答え・文法の活動）の行が 2 つ以上あるか。表ごとに 2 行までしか読まない。
+   * 同じトランザクション（tx）で書いた、まだコミットしていない行も数える
+   */
+  hasMultipleActivitiesOn(userId: number, studyDate: string, tx: TransactionContext): Promise<boolean>
   /**
    * attempt_answers を設問の種類でまとめる。設問の無い種類は返さない
    */

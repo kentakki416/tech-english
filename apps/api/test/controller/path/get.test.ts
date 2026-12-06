@@ -9,6 +9,7 @@ import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/l
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
+import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
@@ -38,6 +39,7 @@ app.use(
       new DrizzleLearningRecordRepository(testDb),
       new DrizzlePassageRepository(testDb),
       new DrizzleReadingAttemptRepository(testDb),
+      new DrizzleStreakRescueRepository(testDb),
       new DrizzleTransactionRunner(testDb),
       new DrizzleUserRepository(testDb),
     ),

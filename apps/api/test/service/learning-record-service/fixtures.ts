@@ -23,6 +23,7 @@ export const createMockUserRepository = () => ({
   findByEmail: vi.fn<UserRepository["findByEmail"]>(),
   findById: vi.fn<UserRepository["findById"]>(),
   findForAdmin: vi.fn<UserRepository["findForAdmin"]>(),
+  lockUser: vi.fn<UserRepository["lockUser"]>().mockResolvedValue(true),
   updateProfile: vi.fn<UserRepository["updateProfile"]>(),
   updateTimezone: vi.fn<UserRepository["updateTimezone"]>(),
 })
@@ -46,6 +47,7 @@ export const createMockLearningRecordRepository = () => ({
   findSubmittedAttempts: vi.fn<LearningRecordRepository["findSubmittedAttempts"]>().mockResolvedValue([]),
   findVocabularyReviewFacts: vi.fn<LearningRecordRepository["findVocabularyReviewFacts"]>().mockResolvedValue(null),
   hasActivityBefore: vi.fn<LearningRecordRepository["hasActivityBefore"]>().mockResolvedValue(false),
+  hasMultipleActivitiesOn: vi.fn<LearningRecordRepository["hasMultipleActivitiesOn"]>().mockResolvedValue(false),
   summarizeAccuracyByQuestionType: vi.fn<LearningRecordRepository["summarizeAccuracyByQuestionType"]>().mockResolvedValue([]),
   summarizeByDate: vi.fn<LearningRecordRepository["summarizeByDate"]>().mockResolvedValue([]),
   summarizeNoAssistAccuracy: vi
