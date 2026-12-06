@@ -1,5 +1,15 @@
 # step10: 救済と節目の表示（M2-10）
 
+> **着手の前の注（M2-10 の担当 M6、2026-12-06）**：下の本文は M2-7（完了の区画）・M2-9（#230）より前に書いたもの。今の main に合わせ、次のように読み替えて実装する（本文の書き直しはしない）。M2-9 の api の項目の名前（`rescues_available`・`rescues_max`・`recent_days[].is_rescued`・`rewards.streak` の `earned_rescue`・`milestone`・`rescued_dates`）は本文のまま。
+>
+> 1. **連続日数の行は `PathProgressNote` ではなく `CompletionHero`（M2-7 の完了の区画の `StreakNote`）にある**（`PathProgressNote` はマスだけ）。救済が効いた・節目・増えたの 1 行は `StreakNote` の下に足し、`CompletionHero` の `streakDays: number | null` を `streak: StreakRewardSummary | null` に替える。`PathProgressNote` は変えない
+> 2. **完了の区画は 4 つの画面で使う**（読解の結果・単語帳のふりかえり・文法の節の完了・章末テストの結果）。1 行とお祝いは 4 つとも出す（D108 (4)：文法は節の完了・章末テストの報酬に救済・節目が出る）
+> 3. **節目のお祝いの「1 回だけ」に localStorage を使わない**。M2-7 の区画は連続日数の行を提出・答えの直後にしか出さない（読解は `useIsFirstViewAfterSubmit`、ほかは答えた直後の client の状態）ので、お祝いも同じ条件に乗せれば開き直しで 2 回目は出ない。`buildMilestoneCelebrationKey`・鍵 `tech-english:streak-milestone`・ふりかえりへの `today` の受け渡しは作らない。D3 の「境界（開き直し）」は「お祝いも 1 行も出ない」になる（M2-7 で連続日数の行も開き直しでは出さないため）
+> 4. **お祝いは完了の区画の出る順（1.5 秒）が終わってから重ねる**（押して飛ばしたときはその後から）。本文の比較の表の「どちらも点数と XP の後」のため。重ねる要素は `document.body` に portal で出す（祖先の transform の動きに `fixed` が閉じ込められないように）
+> 5. `TodayPanel` に `primaryAction` は無い（`rescues` は `hasStudiedToday` の次）。`StreakIndicator` の数字は Rubik にしない（main のまま）。0 日・0 XP は数字を `fg-muted`、1 以上で `fg`／`select`（D100 (2)。`XpIndicator` も直す）
+> 6. **640〜1023px のアイコンだけのサイドバー（幅 72px）では、救済の印を日数の下に置く**（横に並べると入らない）。`NavStatusPlaceholder` の大きさも合わせる
+> 7. ホームの知らせの下の位置は、下のタブの高さ `--nav-bar-h` から決める（本文の `5.5rem` の代わり）
+
 連続日数の救済（step9 の api）と、連続日数の節目のお祝いを web に出す。ナビ・ホームの今日のパネル・進捗の連続学習日数に救済の残りを出し、救済が効いた後にホームを開いたら 1 回だけ知らせる。結果画面と単語帳のふりかえりには、救済が効いた・増えたことを 1 行で出し、連続 7・30・100・365 日に達した日は画面にお祝い（`proud` の動く SVG と光の粒）を重ねる。**節目のお祝いのアニメーションは必須の機能で、静止画だけでは完了にしない**（D44）。確かめ方は、本番ビルドか dev サーバでアプリを起動し、実際のデータの画面で、通常と reduced motion の両方・375px と 1280px の画面録画を撮って PR に載せる（品質ゲートの D4）。相互レビューのエンジニアとディレクタも自分で起動して録画する。仕様は [README の「連続日数の救済」](../README.md#連続日数の救済) と [「連続日数の節目」](../README.md#連続日数の節目)。
 
 ロードマップに無い step で、README の未決 3 の推奨（M2-9・M2-10 として足す）が通ったら着手する。値はどれも api が返したものを描き、救済が効くか・増えるか・節目かを web で判定しない（R5）。
