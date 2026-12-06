@@ -1,5 +1,6 @@
 import type { DrizzleClient, DrizzleTransaction } from "@repo/db"
 
+import type { TransactionReadOptions } from "../read-options"
 import type { TransactionContext, TransactionRunner } from "../transaction"
 
 /**
@@ -11,6 +12,17 @@ export const resolveDrizzleClient = (
   tx?: TransactionContext,
 ): DrizzleClient | DrizzleTransaction =>
   (tx as unknown as DrizzleTransaction | undefined) ?? db
+
+/**
+ * tx があればそのトランザクションで、無ければ fromPrimary に従って primary か read replica で読む
+ */
+export const resolveDrizzleReader = (
+  db: DrizzleClient,
+  options?: TransactionReadOptions,
+): DrizzleClient | DrizzleClient["$primary"] | DrizzleTransaction => {
+  if (options?.tx) return resolveDrizzleClient(db, options.tx)
+  return options?.fromPrimary ? db.$primary : db
+}
 
 export class DrizzleTransactionRunner implements TransactionRunner {
   private _db: DrizzleClient

@@ -5,11 +5,11 @@ import type { TransactionReadOptions } from "../read-options"
 import type { StreakRescueRepository } from "../streak-rescue-repository"
 import type { TransactionContext } from "../transaction"
 
-import { resolveDrizzleClient } from "./transaction-runner"
+import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner"
 
 type StreakRescueRow = typeof streakRescues.$inferSelect
 
-const convertRowToDomain = (row: StreakRescueRow): StreakRescue => ({
+const convertStreakRescueRowToDomain = (row: StreakRescueRow): StreakRescue => ({
   id: row.id,
   earnedOn: row.earnedOn,
   usedOn: row.usedOn,
@@ -26,12 +26,12 @@ export class DrizzleStreakRescueRepository implements StreakRescueRepository {
   }
 
   public async findByUserId(userId: number, options?: TransactionReadOptions): Promise<StreakRescue[]> {
-    const rows = await this._resolveReader(options)
+    const rows = await resolveDrizzleReader(this._db, options)
       .select()
       .from(streakRescues)
       .where(eq(streakRescues.userId, userId))
       .orderBy(asc(streakRescues.earnedOn), asc(streakRescues.id))
-    return rows.map(convertRowToDomain)
+    return rows.map(convertStreakRescueRowToDomain)
   }
 
   public async insertEarned(userId: number, earnedOn: string, tx: TransactionContext): Promise<boolean> {
@@ -54,10 +54,5 @@ export class DrizzleStreakRescueRepository implements StreakRescueRepository {
         .set({ usedOn: use.usedOn })
         .where(and(eq(streakRescues.id, use.id), isNull(streakRescues.usedOn)))
     }
-  }
-
-  private _resolveReader(options?: TransactionReadOptions) {
-    if (options?.tx) return resolveDrizzleClient(this._db, options.tx)
-    return options?.fromPrimary ? this._db.$primary : this._db
   }
 }

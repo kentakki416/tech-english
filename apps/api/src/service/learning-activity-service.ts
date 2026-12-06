@@ -73,6 +73,12 @@ type LearningActivityRewardsRepo = {
   userRepository: UserRepository
 }
 
+type StreakRescueRecordRepo = {
+  learningRecordRepository: LearningRecordRepository
+  streakRescueRepository: StreakRescueRepository
+  userRepository: UserRepository
+}
+
 export type RecordedStreakRescue = {
   earned: boolean
   usedDates: string[]
@@ -203,14 +209,18 @@ export const getLearningActivityRewards = async (
 
 /**
  * 活動を書いたトランザクション（tx）で呼ぶ。今日（活動の study_date）の直前の学ばなかった日に救済を使い、使った後の連続日数と数で増やす条件を満たせば 1 つ増やす。
- * users の行のロックで同じユーザーの活動を直列にするので、同時に届いた活動で救済を 2 回使わない。同じ日の 2 回目の活動は何も変えない
+ * users の行のロックで同じユーザーの活動を直列にするので、同時に届いた活動で救済を 2 回使わない
  */
 export const recordStreakRescue = async (
-  repo: LearningActivityRewardsRepo,
+  repo: StreakRescueRecordRepo,
   deps: { today: string; tx: TransactionContext; userId: number },
 ): Promise<RecordedStreakRescue> => {
   const isLocked = await repo.userRepository.lockUser(deps.userId, deps.tx)
   if (!isLocked) return { earned: false, usedDates: [] }
+  /**
+   * その日の 2 回目の活動からは何も変わらない（直前の空きは 1 回目で使い終え、増やすのは 1 日 1 つ）ので、学習した日を全部読まずに返す
+   */
+  if (await repo.learningRecordRepository.hasMultipleActivitiesOn(deps.userId, deps.today, deps.tx)) return { earned: false, usedDates: [] }
   const [studyDates, rescues] = await Promise.all([
     repo.learningRecordRepository.findStudyDates(deps.userId, { tx: deps.tx }),
     repo.streakRescueRepository.findByUserId(deps.userId, { tx: deps.tx }),

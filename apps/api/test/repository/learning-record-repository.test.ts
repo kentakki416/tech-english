@@ -982,3 +982,41 @@ describe("LearningRecordRepository.findStudyDates（トランザクションの�
     })
   })
 })
+
+describe("LearningRecordRepository.hasMultipleActivitiesOn", () => {
+  const transactionRunner = new DrizzleTransactionRunner(testDb)
+
+  const hasMultipleActivitiesOn = async (userId: number, studyDate: string) =>
+    transactionRunner.run(async (tx) => learningRecordRepository.hasMultipleActivitiesOn(userId, studyDate, tx))
+
+  describe("正常系", () => {
+    it("その日の活動が表をまたいで 2 つあれば true（提出した挑戦と文法の答え）", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      await createSubmittedAttempt({ passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-13", userId: user.id })
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-13" })
+
+      expect(await hasMultipleActivitiesOn(user.id, "2026-10-13")).toBe(true)
+    })
+
+    it("同じ表に 2 つあっても true（文法の答え 2 つ）", async () => {
+      const user = await insertAttemptUser()
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-13" })
+      await insertGrammarAnswer(user.id, { exerciseKey: "alpha-fill", studyDate: "2026-10-13" })
+
+      expect(await hasMultipleActivitiesOn(user.id, "2026-10-13")).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("その日の活動が 1 つなら false（ほかの日・ほかのユーザー・挑戦中と期限切れの挑戦は数えない）", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-13" })
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-12" })
+      await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-13")
+
+      expect(await hasMultipleActivitiesOn(user.id, "2026-10-13")).toBe(false)
+    })
+  })
+})

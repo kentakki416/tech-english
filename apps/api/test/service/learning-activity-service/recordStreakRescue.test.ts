@@ -147,6 +147,19 @@ describe("recordStreakRescue", () => {
       expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
     })
 
+    it("その日にほかの活動の行があれば（2 回目の活動）、学習した日も救済の行も読まずに返す", async () => {
+      const repo = setup({ rescues: [buildStreakRescue()], studyDates: ["2026-12-08", TODAY] })
+      repo.learningRecordRepository.hasMultipleActivitiesOn.mockResolvedValue(true)
+
+      const result = await recordStreakRescue(repo, DEPS)
+
+      expect(result).toEqual({ earned: false, usedDates: [] })
+      expect(repo.learningRecordRepository.hasMultipleActivitiesOn).toHaveBeenCalledWith(USER.id, TODAY, TX)
+      expect(repo.learningRecordRepository.findStudyDates).not.toHaveBeenCalled()
+      expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+      expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
+    })
+
     it("ユーザーが無ければ（ロックできない）何も読まず、何も書かない", async () => {
       const repo = setup({ rescues: [buildStreakRescue()], studyDates: ["2026-12-08", TODAY] })
       repo.userRepository.lockUser.mockResolvedValue(false)

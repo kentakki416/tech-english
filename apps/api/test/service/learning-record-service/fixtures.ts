@@ -47,6 +47,7 @@ export const createMockLearningRecordRepository = () => ({
   findSubmittedAttempts: vi.fn<LearningRecordRepository["findSubmittedAttempts"]>().mockResolvedValue([]),
   findVocabularyReviewFacts: vi.fn<LearningRecordRepository["findVocabularyReviewFacts"]>().mockResolvedValue(null),
   hasActivityBefore: vi.fn<LearningRecordRepository["hasActivityBefore"]>().mockResolvedValue(false),
+  hasMultipleActivitiesOn: vi.fn<LearningRecordRepository["hasMultipleActivitiesOn"]>().mockResolvedValue(false),
   summarizeAccuracyByQuestionType: vi.fn<LearningRecordRepository["summarizeAccuracyByQuestionType"]>().mockResolvedValue([]),
   summarizeByDate: vi.fn<LearningRecordRepository["summarizeByDate"]>().mockResolvedValue([]),
   summarizeNoAssistAccuracy: vi

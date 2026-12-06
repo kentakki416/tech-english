@@ -9,5 +9,5 @@ import type { AdminNotification } from "./notification.entity"
 export const notificationApi = {
   getList: async (): Promise<AdminNotification[]> => [],
 
-  markAllAsRead: async (): Promise<void> => Promise.resolve(),
+  markAllAsRead: (): Promise<void> => Promise.resolve(),
 }
