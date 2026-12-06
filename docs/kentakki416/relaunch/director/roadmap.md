@@ -628,8 +628,8 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 ### M2-12 学習の記録の日付を決める timezone を primary から読む（D84 (1) (e)）
 
 - 目的：timezone を変えた直後に記録すると、read replica の遅れで前の timezone の日付（`study_date`）になり、連続日数とカレンダーが 1 日ずれることがあるのを防ぐ
-- 範囲：api。読解（`attempt-service`）・単語帳・文法（M3-2）の記録の処理が `study_date` を決めるために読む `UserRepository.findById` を、primary から読む形にそろえる。今は replica が無いので起きない（read replica を入れる step の前に入れる。D81 (1) (d) と同じ扱い）
-- 完了条件：記録の処理が primary から timezone を読むことを、repository の呼び方のテストで示す。読み取りだけの API（`GET /api/user/stats` 以外）は replica のまま
+- 範囲：api。読解（`attempt-service`）・単語帳・文法（M3-2）の記録の処理が `study_date` を決めるために読む `UserRepository.findById` を、primary から読む形にそろえる。記録の `study_date` と比べる報酬の今日（`getLearningActivityRewards`）も同じく primary から読む（D101 (1)）。今は replica が無いので起きない（read replica を入れる step の前に入れる。D81 (1) (d) と同じ扱い）
+- 完了条件：記録の処理が primary から timezone を読むことを、repository の呼び方のテストで示す。読み取りだけの API（`GET /api/user/stats` と、報酬を返す `GET /api/attempt/:id` の今日の timezone 以外）は replica のまま
 - 依存：M3-2（#204） ／ 並行：✅。小さな直し（品質ゲートの B0）
 
 ## M3 文法
