@@ -611,7 +611,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 
 - 目的：予定外に休んだ日でも連続日数が切れないようにする（D6）
 - 範囲：DB（`streak_rescues` テーブル）、domain（救済の規則。連続 7 日ごとに 1 つ、最大 2 つ）、api（連続日数の計算に救済を入れる）。詳しくは `learning-path` の設計書の step9。あわせて、`users` テーブルの行を `FOR NO KEY UPDATE` でロックする文法の `lockUser`（M3-2）と単語帳の `lockUserForReview` を 1 つにまとめるかを決める（救済も同じ行を触るため。D84 (1) (d)）
-- 依存：M2-2 ／ 並行：△（migration を作るので、M2-3 のマージの後に PR を開く）
+- 依存：M2-2 ／ 並行：△（migration を作るので、M2-3 のマージの後に PR を開く）。**#230 でマージ済み（2026-12-06 21:53。migration は `20261206113757_add_streak_rescues`。作者の判断と判定は D108）**
 
 ### M2-10 救済と節目の表示（web）
 
