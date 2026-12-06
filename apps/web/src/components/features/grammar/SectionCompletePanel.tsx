@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react"
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { PathProgressNote } from "@/components/features/learning-reward/PathProgressNote"
+import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { ButtonLink } from "@/components/ui/Button"
 import { countFirstCorrect, type ExerciseRecord } from "@/features/grammar/exercise-flow"
 import { formatGrammarMinutes } from "@/features/grammar/grammar-toc"
@@ -48,7 +49,8 @@ export function SectionCompletePanel({
   const { isFirstCompletion, rewards } = result
   const firstCorrectCount = countFirstCorrect(exerciseKeys, records)
   const reaction = resolveGrammarSectionReaction({ exerciseCount: exerciseKeys.length, firstCorrectCount, isFirstCompletion, sectionLabel })
-  const actions = resolveSectionCompleteActions({ hasCompletedTile: rewards.path.completed_tiles.length > 0, next })
+  const hasCompletedTile = rewards.path.completed_tiles.length > 0
+  const actions = resolveSectionCompleteActions({ hasCompletedTile, next })
 
   useEffect(() => {
     panelRef.current?.scrollIntoView({ block: "start" })
@@ -88,12 +90,23 @@ export function SectionCompletePanel({
           />
         </CompletionStats>
       </CompletionHero>
-      <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
+      <div className={`mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center ${hasCompletedTile ? "max-sm:hidden" : ""}`}>
         <ButtonLink href={actions.primary.href} size="lg" variant="primary">{actions.primary.label}</ButtonLink>
         {actions.secondary.map(link => (
           <ButtonLink key={link.href} href={link.href} size="md" variant="secondary">{link.label}</ButtonLink>
         ))}
       </div>
+      {/**
+        * マスを埋めた完了は、640px 未満では PathProgressNote の枠の分だけ区画が縦に長く、区画の中のボタンが最初の画面に入らないので、下のタブの上に張り付かせる
+        */}
+      {hasCompletedTile && (
+        <BottomActionBar className="-mx-5 mt-3 grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-5 sm:hidden">
+          {actions.secondary.map(link => (
+            <ButtonLink key={link.href} isBlock href={link.href} variant="secondary">{link.label}</ButtonLink>
+          ))}
+          <ButtonLink isBlock href={actions.primary.href} variant="primary">{actions.primary.label}</ButtonLink>
+        </BottomActionBar>
+      )}
     </div>
   )
 }
