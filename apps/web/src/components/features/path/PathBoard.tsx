@@ -8,6 +8,7 @@ import { PathNextCard } from "@/components/features/path/PathNextCard"
 import { PathRewardCage } from "@/components/features/path/PathRewardCage"
 import { PathTile } from "@/components/features/path/PathTile"
 import { PathUnitHeader } from "@/components/features/path/PathUnitHeader"
+import { PathUnitStickyBand } from "@/components/features/path/PathUnitStickyBand"
 import { useElementWidth } from "@/components/features/path/use-element-width"
 import { type AcknowledgeCelebrationsAction, useJumpCelebration } from "@/components/features/path/use-jump-celebration"
 import { LUMI_GROUND_RATIO, type LumiPose } from "@/components/ui/lumi-poses"
@@ -29,6 +30,7 @@ import {
   calculateTileTop,
   calculateTrackHeight,
   buildNextCardTrackMargin,
+  findStuckUnitKey,
   NEXT_CARD_BELOW_SPACE,
   NEXT_CARD_FOOTER_SPACE,
   NEXT_CARD_SIDE_SPACE,
@@ -36,6 +38,7 @@ import {
   resolveLumiStand,
   resolveTileOffset,
   TILE_SPACING,
+  type VerticalSpan,
 } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -61,6 +64,14 @@ const LUMI_TOP_GAP = Math.ceil(calculateLumiJumpRise({
  */
 const TRACK_WITH_CARD_CLASS = defineClassNames("[--next-card-footer-space:var(--next-card-footer-height)] [--next-card-space:var(--next-card-side-space)] lg:[--next-card-footer-space:0px] @max-[624px]/board-column:[--next-card-space:var(--next-card-below-space)]")
 
+/**
+ * 今の位置ではなく、張り付いたときの位置を返す。上端は画面の幅で変わるので、CSS の top から読む
+ */
+const readStickyBand = (anchor: HTMLElement): VerticalSpan => {
+  const top = Number.parseFloat(getComputedStyle(anchor).top) || 0
+  return { bottom: top + ((anchor.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0), top }
+}
+
 type PathBoardProps = {
   cardFooter?: ReactNode
   currentTileKey: string | null
@@ -80,9 +91,25 @@ type PathBoardProps = {
  */
 export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, pendingCelebrationTileKeys, primaryAction, units, acknowledgeAction }: PathBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
+  const stickyBandRef = useRef<HTMLDivElement>(null)
   const boardWidth = useElementWidth(boardRef)
   const [hint, setHint] = useState<{ message: string, tileKey: string } | null>(null)
-  const celebration = useJumpCelebration({ acknowledgeAction, boardRef, currentTileKey, pendingTileKeys: pendingCelebrationTileKeys, units })
+  /**
+   * 隠すときも中身を残して消すので、出していたユニットを覚えておく
+   */
+  const [stickyBand, setStickyBand] = useState<{ isShown: boolean, unitKey: string | null }>({ isShown: false, unitKey: units[0]?.key ?? null })
+  /**
+   * 演出の後に替える先と、開き直したときの絵を同じにする
+   */
+  const settledLumiPose: LumiPose = isCompleted ? "proud" : lumiPose
+  const celebration = useJumpCelebration({
+    acknowledgeAction,
+    boardRef,
+    currentTileKey,
+    pendingTileKeys: pendingCelebrationTileKeys,
+    settledLumiPose,
+    units,
+  })
   const { display, hasCelebration } = celebration
   /**
    * 全部の章を終えたときは、ルミとカードを最後のマスに置き、達成を地図に残す。
@@ -90,12 +117,41 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
    */
   const lumiTileKey = celebration.lumiTileKey ?? findLastTileKey(units)
   const cardTileKey = currentTileKey ?? findLastTileKey(units)
-  const pose: LumiPose = celebration.lumiPose ?? (isCompleted && !celebration.isPlaying ? "proud" : lumiPose)
+  const pose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
   const lastUnitOrder = units.at(-1)?.order ?? 0
   /**
    * 現在地へは開いたときの 1 回だけ送る（演出の途中で 1 マスごとに画面が動かないように）
    */
   const initialLumiTileKeyRef = useRef(lumiTileKey)
+  const stickyUnit = units.find(unit => unit.key === stickyBand.unitKey)
+
+  useEffect(() => {
+    const board = boardRef.current
+    if (!board) return
+    const updateStickyBand = () => {
+      const anchor = stickyBandRef.current
+      if (!anchor) return
+      const unitKey = findStuckUnitKey(
+        Array.from(board.querySelectorAll<HTMLElement>("[data-unit-key]"), unit => ({
+          bottom: unit.getBoundingClientRect().bottom,
+          headerBottom: unit.querySelector("header")?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
+          key: unit.dataset.unitKey ?? "",
+        })),
+        readStickyBand(anchor).bottom,
+      )
+      setStickyBand((current) => {
+        if (unitKey === null) return current.isShown ? { ...current, isShown: false } : current
+        return current.isShown && current.unitKey === unitKey ? current : { isShown: true, unitKey }
+      })
+    }
+    updateStickyBand()
+    window.addEventListener("scroll", updateStickyBand, { passive: true })
+    window.addEventListener("resize", updateStickyBand)
+    return () => {
+      window.removeEventListener("scroll", updateStickyBand)
+      window.removeEventListener("resize", updateStickyBand)
+    }
+  }, [])
 
   useEffect(() => {
     const tileKey = initialLumiTileKeyRef.current
@@ -108,14 +164,18 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
      * 上のバーと下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin から読む
      */
     const cardStyle = getComputedStyle(card)
+    const anchor = stickyBandRef.current
     const top = calculateScrollTarget({
       actionBottom: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect().bottom,
       bottomInset: (Number.parseFloat(cardStyle.scrollMarginBottom) || 0) + CARD_BOTTOM_GAP,
       cardBottom: card.getBoundingClientRect().bottom,
       elementTop: tile.getBoundingClientRect().top,
       lumiTop: hasCelebration ? lumi.getBoundingClientRect().top : undefined,
+      maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
       scrollY: window.scrollY,
+      stickyBand: anchor ? readStickyBand(anchor) : undefined,
       topInset: (Number.parseFloat(cardStyle.scrollMarginTop) || 0) + LUMI_TOP_GAP,
+      unitHeader: tile.closest("[data-unit-key]")?.querySelector("header")?.getBoundingClientRect(),
       viewportHeight: window.innerHeight,
     })
     if (top !== null) window.scrollTo({ behavior: "instant", top })
@@ -128,18 +188,42 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   }, [hint])
 
   return (
-    <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px]">
+    /**
+     * 縮めた帯の分（640px 未満は上のバーの下の 48 + 8px、以上は 16 + 52px と輪の 4px）を上の scroll-margin に足し、
+     * Tab で移ったマスとボタン、現在地へ送るときのルミの頭を縮めた帯に隠さない。
+     * 640px 以上は下のタブの余白が無く、後ろのマスへ送るとページの終わりで止まり、帯を隠す位置まで送れずに切れる。
+     * 帯が切れる位置から隠す位置までは最大で「帯の高さ − 52px」（縮めた帯の上端 16px と下端 68px の差）送るので、帯の高さ（説明が 2 行に折り返して約 180px）に合わせて下に 128px 足す。
+     * それでも足りないとき（説明が長い帯）は、現在地へ送るときに帯を丸ごと見せる位置へ戻す
+     */
+    <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px] [--top-sticky-bar-h:3.5rem] sm:pb-32 sm:**:scroll-mt-[4.5rem]">
       <h2 className="sr-only" id="path-heading">学習パス</h2>
       <p aria-live="polite" className="sr-only">{celebration.announcement}</p>
+      {/**
+        * 高さ 0 の要素を張り付かせて帯をその下に重ね、ボードの並びを押し下げない。640px 未満は上のバーの下 8px、以上は画面の上から 16px。
+        * 出すユニットが無くなっても、位置を測り続けられるよう張り付く要素は残す
+        */}
+      <div ref={stickyBandRef} className="sticky top-16 z-25 h-0 sm:top-4">
+        {stickyUnit && (
+          <div className="absolute inset-x-0 top-0">
+            <PathUnitStickyBand
+              completedTileCount={countDisplayedCompletedTiles(stickyUnit, display)}
+              isCelebrating={celebration.celebratingUnitKey === stickyUnit.key}
+              isShown={stickyBand.isShown}
+              unit={stickyUnit}
+            />
+          </div>
+        )}
+      </div>
       <div ref={boardRef} className="@container relative">
         {units.map((unit, unitIndex) => {
           const lastIndex = unit.tiles.length - 1
           const cardTileIndex = unit.tiles.findIndex(tile => tile.key === cardTileKey)
           return (
-            <div key={unit.key} className="mt-10 first:mt-0">
+            <div key={unit.key} className="mt-10 first:mt-0" data-unit-key={unit.key}>
               <PathUnitHeader
                 completedTileCount={countDisplayedCompletedTiles(unit, display)}
                 isCelebrating={celebration.celebratingUnitKey === unit.key}
+                isCoveredByStickyBand={stickyBand.isShown && stickyBand.unitKey === unit.key}
                 unit={unit}
               />
               {/**
@@ -190,6 +274,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                   return (
                     <PathLumi
                       key={tile.key}
+                      fadingPose={celebration.fadingLumiPose}
                       hasJumpPose={celebration.hasJumpPose}
                       offset={offset}
                       pose={pose}

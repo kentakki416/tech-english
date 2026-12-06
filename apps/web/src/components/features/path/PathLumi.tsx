@@ -7,9 +7,11 @@ const SQUASH_STYLE = { transformOrigin: `50% ${LUMI_GROUND_RATIO * 100}%` }
 /**
  * 現在地のマスに立つルミと影。情報はマスの読み上げのラベルで伝えるので飾りにする。
  * ジャンプの演出が別々に動かせるよう、動かす箱（影を含む）・跳ねる箱・つぶれる箱（足元を支点）を入れ子にし、いちばん内側に idle と jump の 2 枚を重ねる。
- * jump の絵（ふだんは不透明度 0）は演出の間だけ置く。preloadPoses は演出の途中で替える絵で、隠して先に読む
+ * jump の絵（ふだんは不透明度 0）は演出の間だけ置く。fadingPose は替える前の絵で、idle の上に重ねて消し、下の新しい絵に替える。
+ * preloadPoses は演出の途中で替える絵で、隠して先に読む
  */
 export function PathLumi({
+  fadingPose,
   hasJumpPose,
   offset,
   pose,
@@ -17,6 +19,7 @@ export function PathLumi({
   stand,
   top,
 }: {
+  fadingPose: LumiPose | null
   hasJumpPose: boolean
   offset: number
   pose: LumiPose
@@ -44,6 +47,11 @@ export function PathLumi({
             <span className="absolute inset-0" data-lumi-part="idle">
               <Lumi isEager pose={pose} size={PATH_LUMI_SIZE} />
             </span>
+            {fadingPose && (
+              <span className="absolute inset-0" data-lumi-part="fading">
+                <Lumi isEager pose={fadingPose} size={PATH_LUMI_SIZE} />
+              </span>
+            )}
             {hasJumpPose && (
               <span className="absolute inset-0 opacity-0" data-lumi-part="jump">
                 <Lumi isEager pose="jump" size={PATH_LUMI_SIZE} />

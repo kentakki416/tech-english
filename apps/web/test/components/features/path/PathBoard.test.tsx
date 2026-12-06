@@ -154,6 +154,120 @@ describe("PathBoard", () => {
     })
   })
 
+  describe("縮めた帯", () => {
+    /**
+     * jsdom は位置を計算しないので、帯とユニットの位置を与えてからスクロールを知らせる
+     */
+    const scrollUnitHeaderAbove = () => {
+      const header = screen.getByRole("heading", { level: 3, name: "受動態" }).closest("header")
+      if (!header?.parentElement) throw new Error("ユニットの帯が無い")
+      vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ bottom: -60, height: 200, left: 0, right: 360, top: -260, width: 360, x: 0, y: -260, toJSON: () => ({}) })
+      vi.spyOn(header.parentElement, "getBoundingClientRect").mockReturnValue({ bottom: 600, height: 860, left: 0, right: 360, top: -260, width: 360, x: 0, y: -260, toJSON: () => ({}) })
+      fireEvent.scroll(window)
+    }
+
+    const findStickyBand = (): HTMLElement | null => screen.getAllByText("受動態").find(element => element.closest("[aria-hidden='true']"))?.closest<HTMLElement>("[aria-hidden='true']") ?? null
+
+    it("帯が上に隠れたら、縮めた帯にユニットの番号・名前・進み・文法ガイドを出す", () => {
+      renderBoard()
+      expect(findStickyBand()?.hasAttribute("inert")).toBe(true)
+
+      scrollUnitHeaderAbove()
+
+      const band = findStickyBand()
+      expect(band?.hasAttribute("inert")).toBe(false)
+      expect(band?.textContent).toContain("ユニット 1")
+      expect(band?.textContent).toContain("2 / 5")
+      expect(band?.querySelector("a")?.getAttribute("href")).toBe("/grammar/passive-voice")
+    })
+
+    it("縮めた帯は読み上げとタブの移動に入らない（元の帯のボタンだけを使う）", async () => {
+      const user = userEvent.setup()
+      renderBoard()
+      scrollUnitHeaderAbove()
+
+      expect(screen.getAllByRole("heading", { name: "受動態" })).toHaveLength(1)
+      expect(screen.getAllByRole("progressbar")).toHaveLength(1)
+      expect(screen.getAllByRole("link", { name: "受動態の文法ガイド" })).toHaveLength(1)
+      const bandLink = findStickyBand()?.querySelector("a")
+      expect(bandLink).toBeTruthy()
+      const focused: Element[] = []
+      for (let index = 0; index < 9; index += 1) {
+        await user.tab()
+        if (document.activeElement) focused.push(document.activeElement)
+      }
+      expect(focused).toContain(screen.getByRole("link", { name: "受動態の文法ガイド" }))
+      expect(focused).not.toContain(bandLink)
+    })
+
+    it("全部の章を終えて帯が上に隠れたら、縮めた帯に ✓ と 5 / 5 を出す", () => {
+      renderBoard({
+        currentTileKey: null,
+        isCompleted: true,
+        primaryAction: { caption: "", heading: "見える章をすべて終えました", href: "/passages", label: "読みたい記事を選ぶ" },
+        units: [buildUnit(["completed", "completed", "completed", "completed", "completed"])],
+      })
+      scrollUnitHeaderAbove()
+
+      expect(findStickyBand()?.textContent).toContain("ユニット 1✓")
+      expect(findStickyBand()?.textContent).toContain("5 / 5")
+    })
+  })
+
+  describe("ユニットを終えた後のルミ", () => {
+    const ALL_DONE_ACTION = { caption: "", heading: "見える章をすべて終えました", href: "/passages", label: "読みたい記事を選ぶ" }
+
+    const readLumiSrc = () => document.querySelector("[data-lumi-part='idle'] img")?.getAttribute("src")
+
+    /**
+     * jsdom に Web Animations が無いので、すぐ終わる動きに差し替え、動きを減らす設定の流れ（ルミが消えて次に現れる）で進める
+     */
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] })
+      vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: query === "(prefers-reduced-motion: reduce)", media: query, removeEventListener: vi.fn() }))
+      Object.defineProperty(Element.prototype, "animate", { configurable: true, value: () => ({ cancel: vi.fn(), finish: vi.fn(), finished: Promise.resolve() }) })
+      Object.defineProperty(Element.prototype, "getAnimations", { configurable: true, value: () => [] })
+    })
+
+    afterEach(() => {
+      Reflect.deleteProperty(Element.prototype, "animate")
+      Reflect.deleteProperty(Element.prototype, "getAnimations")
+    })
+
+    /**
+     * 記録が saved だと、同じタブでは同じマスをもう演出しないので、ほかのテストのために failed を返す
+     */
+    const renderUnitCompletion = () => renderBoard({
+      acknowledgeAction: vi.fn().mockResolvedValue({ status: "failed" }),
+      currentTileKey: null,
+      isCompleted: true,
+      pendingCelebrationTileKeys: ["passive-voice.test"],
+      primaryAction: ALL_DONE_ACTION,
+      units: [buildUnit(["completed", "completed", "completed", "completed", "completed"])],
+    })
+
+    it("全部の章を終えたら喜ぶ絵にし、着地から 2.4 秒で、開き直したときと同じ待機の絵（proud）に替える", async () => {
+      renderUnitCompletion()
+
+      await vi.advanceTimersByTimeAsync(400)
+      expect(readLumiSrc()).toContain("lumi-celebrate")
+      await vi.advanceTimersByTimeAsync(2200)
+      expect(readLumiSrc()).toContain("lumi-celebrate")
+      await vi.advanceTimersByTimeAsync(400)
+      expect(readLumiSrc()).toContain("lumi-proud")
+    })
+
+    it("喜ぶ絵の間に押して飛ばしたら、すぐに待機の絵に替える", async () => {
+      renderUnitCompletion()
+
+      await vi.advanceTimersByTimeAsync(1200)
+      expect(readLumiSrc()).toContain("lumi-celebrate")
+      fireEvent.keyDown(window, { key: "Enter" })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(readLumiSrc()).toContain("lumi-proud")
+    })
+  })
+
   describe("異常系", () => {
     it("全部の章を終えていなければ、次の章を準備していることを出さない", () => {
       renderBoard()

@@ -1,0 +1,55 @@
+import { render, screen } from "@testing-library/react"
+import type { ComponentProps } from "react"
+
+import { PathTile } from "@/components/features/path/PathTile"
+
+const renderRewardTile = (overrides: Partial<ComponentProps<typeof PathTile>> = {}) => render(
+  <PathTile
+    ariaLabel="ユニット 1 マス 5 章末テスト 受動態 完了 約 9 分"
+    href="/grammar/passive-voice/test"
+    icon="reward"
+    isLighting={false}
+    isReward
+    offset={-70}
+    state="completed"
+    tileKey="passive-voice.test"
+    top={600}
+    onUnavailablePress={vi.fn()}
+    {...overrides}
+  />,
+)
+
+/**
+ * ✓ は飾り（aria-hidden）で、完了はリンクの読み上げのラベルで伝えている
+ */
+const findDoneBadge = (): HTMLElement | undefined =>
+  Array.from(screen.getByRole("link").querySelectorAll<HTMLElement>("span")).find(span => span.textContent === "✓")
+
+describe("PathTile", () => {
+  describe("正常系", () => {
+    it("完了した報酬のマスの ✓ は、籠が左なら上面の左下の角に置く（ルミと籠に隠れない）", () => {
+      renderRewardTile({ offset: -70 })
+
+      const badge = findDoneBadge()
+      expect(badge?.className).toContain("bottom-2.5")
+      expect(badge?.className).toContain("left-2.5")
+      expect(badge?.className).not.toContain("-top-1.5")
+    })
+
+    it("籠が右なら、✓ は上面の右下の角に置く", () => {
+      renderRewardTile({ offset: 70 })
+
+      const badge = findDoneBadge()
+      expect(badge?.className).toContain("bottom-2.5")
+      expect(badge?.className).toContain("right-2.5")
+    })
+  })
+
+  describe("異常系", () => {
+    it("まだ終えていない報酬のマスには ✓ を出さない", () => {
+      renderRewardTile({ state: "current" })
+
+      expect(findDoneBadge()).toBeUndefined()
+    })
+  })
+})

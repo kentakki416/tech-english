@@ -10,6 +10,7 @@ import type { LearningPathUnit } from "@/features/path/path-labels"
 export function PathUnitHeader({
   completedTileCount,
   isCelebrating,
+  isCoveredByStickyBand,
   unit,
 }: {
   /**
@@ -20,12 +21,16 @@ export function PathUnitHeader({
    * ユニットを終えた演出の間、縁を光らせる
    */
   isCelebrating: boolean
+  /**
+   * 上のバーと縮めた帯の間に帯の端が覗き、切れた帯に見えるので消す。見えないボタンを押さないよう、押せないようにもする（Tab では移れ、移ると帯が見える位置まで送られる）
+   */
+  isCoveredByStickyBand: boolean
   unit: LearningPathUnit
 }) {
   const tileCount = unit.tiles.length
 
   return (
-    <header className={`grid gap-2.5 rounded-card bg-linear-135 from-unit-band-from to-unit-band-to px-[18px] py-4 ring-1 ring-inset transition-shadow duration-[600ms] ease-out-soft motion-reduce:transition-none ${isCelebrating ? "shadow-[0_4px_0_var(--color-unit-band-lip),var(--shadow-glow-primary)] ring-primary" : "shadow-[0_4px_0_var(--color-unit-band-lip)] ring-select/25"}`}>
+    <header className={`grid gap-2.5 rounded-card bg-linear-135 from-unit-band-from to-unit-band-to px-[18px] py-4 ring-1 ring-inset [transition:box-shadow_600ms_var(--ease-out-soft),opacity_160ms_var(--ease-out-soft)] motion-reduce:[transition:opacity_160ms_var(--ease-out-soft)] ${isCoveredByStickyBand ? "pointer-events-none opacity-0" : ""} ${isCelebrating ? "shadow-[0_4px_0_var(--color-unit-band-lip),var(--shadow-glow-primary)] ring-primary" : "shadow-[0_4px_0_var(--color-unit-band-lip)] ring-select/25"}`}>
       <p className="font-display text-xs leading-none font-extrabold tracking-[0.12em] text-select">
         ユニット {unit.order}
         {completedTileCount === tileCount && <span className="ml-2 text-primary">✓<span className="sr-only">完了</span></span>}
