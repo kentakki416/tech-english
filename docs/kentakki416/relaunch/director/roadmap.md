@@ -773,7 +773,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：節の完了・章末テストの採点がユーザーの行のロックの中で読む直前の活動の時刻（M3-7c の `findLatestActivityCreatedAt`）を、ユーザーの活動の行数によらず索引だけで引けるようにする（#219 の相互レビュー P の imo）
 - 範囲：DB と api。`grammar_activities` テーブルに `(user_id, created_at)` の索引を足す migration。今は `user_id` が先頭の索引でそのユーザーの行を全部読んで集約していて（1 人 2,000 行で 1.1ms・2,000 ブロック。キャッシュに載った状態）、ユーザーの活動（答えを含む）の行数に比例してロックを持つ時間が延びる。クエリは今の `max(created_at)` のままでよい（索引の末尾を 1 行読む計画になることを `EXPLAIN` で確かめる）。既存の索引（`grammar_activities_user_id_study_date_idx`・`grammar_activities_user_id_section_key_idx`）は消さない
 - 完了条件：migration が空の DB と seed 済みの DB の両方で流れる（E5）。1 人 2,000 行の `EXPLAIN ANALYZE` で、足した索引を使い、読む行・ブロックがユーザーの行数に比例しない。`findLatestActivityCreatedAt` のテストと M3-7c の同時に送るテストが今のまま通る
-- 依存：M3-7c（#219） ／ 並行：✅。小さな直し（品質ゲートの B0）。公開（M7-3）の前にマージする
+- 依存：M3-7c（#219） ／ 並行：✅。小さな直し（品質ゲートの B0）。公開（M7-3）の前にマージする。**#221 でマージ済み（2026-12-06 14:55。作者の判断は D97）**
 
 ### M3-8 ログインなしで解説を読めるようにする
 
