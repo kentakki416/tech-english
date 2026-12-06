@@ -8,7 +8,7 @@ import {
   createEmptyXpAward,
   findRescuedDatesBefore,
   findStreakMilestone,
-  findUnitCompletedByTile,
+  findUnitsCompletedByTiles,
   mergeXpAwards,
   type PathActivityFacts,
   type PathProgress,
@@ -282,7 +282,8 @@ const buildPathCompletionEvents = ({
   userId: number
 }): TrackEventInput[] => {
   const unitKeyByTileKey = new Map(progress.units.flatMap((unit) => unit.tiles.map((tile) => [tile.tile.key, unit.unit.key] as const)))
-  return filled.flatMap((completion, index): TrackEventInput[] => {
+  const completedUnits = findUnitsCompletedByTiles({ progress, tileKeys: new Set(filled.map((completion) => completion.tileKey)) })
+  return filled.flatMap((completion): TrackEventInput[] => {
     const unitKey = unitKeyByTileKey.get(completion.tileKey) ?? ""
     const tileEvent: TrackEventInput = {
       name: "path_tile_completed",
@@ -295,12 +296,7 @@ const buildPathCompletionEvents = ({
       source: "api",
       userId,
     }
-    /**
-     * 1 つの活動で同じユニットのマスを続けて埋めると、どれも同じ時刻なので findUnitCompletedByTile はどれにもユニットを返す。
-     * ユニットの完了は、そのユニットで最後に埋めたマスの後に 1 つだけにする
-     */
-    const isLastFilledInUnit = filled.slice(index + 1).every((later) => unitKeyByTileKey.get(later.tileKey) !== unitKey)
-    if (!isLastFilledInUnit || findUnitCompletedByTile({ progress, tileKey: completion.tileKey }) === null) return [tileEvent]
+    if (!completedUnits.has(completion.tileKey)) return [tileEvent]
     return [tileEvent, { name: "path_unit_completed", properties: { unit_key: unitKey }, source: "api", userId }]
   })
 }
@@ -380,15 +376,16 @@ const findGrammarPathCompletedTiles = async (
   )
 
   const progress = resolveLearningPathProgress({ completions, units })
-  return progress.units.flatMap((unitProgress) => {
-    const tiles = unitProgress.tiles.filter((tileProgress) => completedKeys.has(tileProgress.tile.key))
-    return tiles.map((tileProgress, index): CompletedTileView => ({
-      isUnitCompleted: index === tiles.length - 1 && findUnitCompletedByTile({ progress, tileKey: tileProgress.tile.key }) !== null,
-      key: tileProgress.tile.key,
-      title: tileProgress.tile.title,
-      unitTitle: unitProgress.unit.title,
-    }))
-  })
+  const completedUnits = findUnitsCompletedByTiles({ progress, tileKeys: completedKeys })
+  return progress.units.flatMap((unitProgress) =>
+    unitProgress.tiles
+      .filter((tileProgress) => completedKeys.has(tileProgress.tile.key))
+      .map((tileProgress): CompletedTileView => ({
+        isUnitCompleted: completedUnits.has(tileProgress.tile.key),
+        key: tileProgress.tile.key,
+        title: tileProgress.tile.title,
+        unitTitle: unitProgress.unit.title,
+      })))
 }
 
 /**

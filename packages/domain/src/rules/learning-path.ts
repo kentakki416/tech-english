@@ -108,6 +108,24 @@ export const findUnitCompletedByTile = ({ progress, tileKey }: { progress: PathP
   return null
 }
 
+/**
+ * 1 つの活動で埋めたマス（tileKeys）のうち、ユニットを終えたマスごとにそのユニットを返す。
+ * 同じユニットのマスを 2 つ以上埋めると、どれも同じ時刻なので findUnitCompletedByTile はどれにもユニットを返す。ユニットの完了を 1 つに数えるため、定義の順で最後のマスだけにする
+ */
+export const findUnitsCompletedByTiles = ({
+  progress,
+  tileKeys,
+}: {
+  progress: PathProgress
+  tileKeys: ReadonlySet<string>
+}): Map<string, PathUnitProgress> =>
+  new Map(progress.units.flatMap((unit): [string, PathUnitProgress][] => {
+    const filledTiles = unit.tiles.filter((tile) => tileKeys.has(tile.tile.key))
+    const lastTile = filledTiles[filledTiles.length - 1]
+    if (!lastTile || findUnitCompletedByTile({ progress, tileKey: lastTile.tile.key }) === null) return []
+    return [[lastTile.tile.key, unit]]
+  }))
+
 export const listCompletedUnits = ({ progress }: { progress: PathProgress }): PathUnitProgress[] =>
   progress.units.filter((unit) => unit.isCompleted)
 

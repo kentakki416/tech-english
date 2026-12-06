@@ -28,7 +28,7 @@ import { testDb } from "../setup"
 
 /**
  * 本物の authMiddleware の後に、fixture のカタログ（下書きは出さない）で文法の進みの router と、XP を確かめる統計の router と、マスを確かめるパスの router を置く。
- * testExerciseCount は章 alpha の章末テストの問題の数（4 択。正解はどれも 0）。eventTracker は行動イベントの送り先
+ * testExerciseCount は章 alpha の章末テストの問題の数（4 択。正解はどれも 0）
  */
 export const createGrammarProgressTestApp = ({
   eventTracker = new NoopEventTracker(),
