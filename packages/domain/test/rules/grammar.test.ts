@@ -118,7 +118,7 @@ describe("normalizeGrammarAnswerText", () => {
       expect(normalizeGrammarAnswerText(text)).toBe(expected)
     })
 
-    it("ひらがなの入力の長音（ー）と句点（。）は記号にしない（全角の英数字ではないため）", () => {
+    it("ひらがなの入力の長音（ー）と句点（。）は - と . にしない", () => {
       expect(normalizeGrammarAnswerText("wellーknown。")).toBe("wellーknown。")
     })
   })
