@@ -5,6 +5,8 @@ import {
   getGrammarCatalogResponseSchema,
   type GetGrammarSectionResponse,
   getGrammarSectionResponseSchema,
+  type GetGrammarTestResponse,
+  getGrammarTestResponseSchema,
 } from "@repo/api-schema"
 
 import { publicApiClient } from "@/libs/public-api-client"
@@ -14,7 +16,9 @@ import { publicApiClient } from "@/libs/public-api-client"
  */
 const GRAMMAR_CONTENT_REVALIDATE_SECONDS = 3600
 
-const CACHE_OPTIONS = { revalidate: GRAMMAR_CONTENT_REVALIDATE_SECONDS, tags: ["grammar-content"] }
+export const GRAMMAR_CONTENT_CACHE_TAG = "grammar-content"
+
+const CACHE_OPTIONS = { revalidate: GRAMMAR_CONTENT_REVALIDATE_SECONDS, tags: [GRAMMAR_CONTENT_CACHE_TAG] }
 
 export const grammarContentApi = {
   getCatalog: async (): Promise<GetGrammarCatalogResponse> =>
@@ -22,5 +26,9 @@ export const grammarContentApi = {
   getSection: async (sectionKey: string): Promise<GetGrammarSectionResponse> =>
     getGrammarSectionResponseSchema.parse(
       await publicApiClient.get<unknown>(`/api/grammar/sections/${encodeURIComponent(sectionKey)}`, CACHE_OPTIONS),
+    ),
+  getTest: async (chapterKey: string): Promise<GetGrammarTestResponse> =>
+    getGrammarTestResponseSchema.parse(
+      await publicApiClient.get<unknown>(`/api/grammar/tests/${encodeURIComponent(chapterKey)}`, CACHE_OPTIONS),
     ),
 }

@@ -17,18 +17,12 @@ import {
 import { useSoundEffects } from "@/libs/sound-effects"
 
 import { ChoiceExercise } from "./ChoiceExercise"
+import { SELF_ACTIVATING_SELECTOR, TEXT_FIELD_SELECTOR } from "./exercise-shortcut-targets"
 import { ExerciseFeedback } from "./ExerciseFeedback"
 import { ExercisePrompt } from "./ExercisePrompt"
 import { FillBlankExercise } from "./FillBlankExercise"
 import { ReorderExercise, type ReorderExerciseHandle } from "./ReorderExercise"
 import type { SendStatus } from "./use-exercise-session"
-
-/**
- * Enter を「答える」「次へ」に使わない要素。この上の Enter は、その要素の働き（選ぶ・チップを置く・ヒントを開く）にする
- */
-const SELF_ACTIVATING_SELECTOR = "a, button, input, select, summary, textarea"
-
-const TEXT_FIELD_SELECTOR = "input, select, textarea"
 
 /**
  * 1 問のカード。答えの途中の値（選んだ選択肢・並べた語・入力）を持ち、答えると下に正誤の帯を出す。

@@ -57,6 +57,44 @@ export const removeReorderToken = (placed: readonly number[], position: number):
 export const listRemainingReorderTokens = (tokenCount: number, placed: readonly number[]): number[] =>
   Array.from({ length: tokenCount }, (_, index) => index).filter(index => !placed.includes(index))
 
+/**
+ * 答えの語の並びから tokens の添字の並びに戻す。同じ語が 2 つあれば、前から順に使っていない添字を当てる。tokens に無い語は落とす
+ */
+export const restoreReorderPlacement = (tokens: readonly string[], answerTokens: readonly string[]): number[] => {
+  const used = new Set<number>()
+  return answerTokens.flatMap(token => {
+    const index = tokens.findIndex((candidate, candidateIndex) => candidate === token && !used.has(candidateIndex))
+    if (index === -1) return []
+    used.add(index)
+    return [index]
+  })
+}
+
+/**
+ * 答えが今の問題の形で答えられるものか（形式が同じで、4 択は選択肢の範囲の中、並べ替えは全部の語を使っている）
+ */
+export const isAnswerForExercise = (exercise: GrammarPublicExercise, answer: GrammarAnswerResponse): boolean => {
+  switch (exercise.type) {
+  case "choice":
+    return answer.type === "choice" && Number.isInteger(answer.choice_index) && answer.choice_index >= 0 && answer.choice_index < exercise.choices.length
+  case "fill_blank":
+    return answer.type === "fill_blank"
+  case "reorder":
+    return answer.type === "reorder" && answer.tokens.length === exercise.tokens.length
+      && restoreReorderPlacement(exercise.tokens, answer.tokens).length === exercise.tokens.length
+  }
+}
+
+/**
+ * 前に答えた問題に戻ったときの途中の値。形式の違う答え（教材が直った）は空にする
+ */
+export const restoreExerciseDraft = (exercise: GrammarPublicExercise, answer: GrammarAnswerResponse | undefined): ExerciseDraft => {
+  if (exercise.type === "choice" && answer?.type === "choice") return { ...EMPTY_EXERCISE_DRAFT, choiceIndex: answer.choice_index }
+  if (exercise.type === "reorder" && answer?.type === "reorder") return { ...EMPTY_EXERCISE_DRAFT, placed: restoreReorderPlacement(exercise.tokens, answer.tokens) }
+  if (exercise.type === "fill_blank" && answer?.type === "fill_blank") return { ...EMPTY_EXERCISE_DRAFT, text: answer.text }
+  return EMPTY_EXERCISE_DRAFT
+}
+
 const buildAnswerCandidate = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
   switch (exercise.type) {
   case "choice":

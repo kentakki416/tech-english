@@ -8,7 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/Button"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
-import { orderChoices } from "@/features/grammar/choice-order"
+import { buildChoiceOrders } from "@/features/grammar/choice-order"
 import { describeCompletionBlocker, listAnsweredRecords, sortExerciseRecords } from "@/features/grammar/exercise-flow"
 import { type NextUp, resolveXpTotalAfterCompletion } from "@/features/grammar/section-complete"
 import type { ResultLink } from "@/features/learning-reward/path-progress"
@@ -60,13 +60,7 @@ export function GrammarExerciseArea({
   xpTotal: number | null
 }) {
   const exerciseKeys = useMemo(() => exercises.map(exercise => exercise.key), [exercises])
-  const choiceOrders = useMemo(
-    () => new Map(exercises.map(exercise => [
-      exercise.key,
-      exercise.type === "choice" ? orderChoices({ choiceCount: exercise.choices.length, exerciseKey: exercise.key, learnerId }) : [],
-    ])),
-    [exercises, learnerId],
-  )
+  const choiceOrders = useMemo(() => buildChoiceOrders(exercises, learnerId), [exercises, learnerId])
   const session = useExerciseSession({
     completedAt: progress.completed_at,
     exerciseKeys,

@@ -19,6 +19,7 @@ import {
   parseGrammarChapterStateFilter,
   resolveAdjacentGrammarPages,
   resolveGrammarChapterPrimaryAction,
+  resolveGrammarContinueButtonLabel,
   resolveGrammarContinueTarget,
 } from "@/features/grammar/grammar-toc"
 
@@ -191,16 +192,43 @@ describe("grammar-toc（章の進み）", () => {
       })
 
       it("始めた章が全部完了なら、まだ始めていない一番前の章の最初の節（始めた人として）", () => {
-        expect(resolveGrammarContinueTarget(catalog, buildGrammarProgress({ completed: ALL_CORE_SECTIONS }))).toMatchObject({
+        const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, tests: [{ chapter_key: "sentence-core" }] })
+        expect(resolveGrammarContinueTarget(catalog, progress)).toMatchObject({
           href: "/grammar/passive-voice/basics",
           isStarted: true,
         })
       })
+
+      it("節を全部終えて章末テストをまだ受けていない章は、その章末テスト", () => {
+        expect(resolveGrammarContinueTarget(catalog, buildGrammarProgress({ completed: ALL_CORE_SECTIONS }))).toEqual({
+          chapterLabel: "第 1 章 文の骨組み",
+          chapterNumber: 1,
+          href: "/grammar/sentence-core/test",
+          isStarted: true,
+          kind: "test",
+          minutes: 10,
+          sectionLabel: "第 1 章 文の骨組み 章末テスト",
+        })
+      })
+
+      it("章末テストを受けていない章が前にあれば、後ろの途中の章より先に出す（本の順）", () => {
+        const progress = buildGrammarProgress({ completed: [...ALL_CORE_SECTIONS, "passive-voice.basics"] })
+        expect(resolveGrammarContinueTarget(catalog, progress)?.href).toBe("/grammar/sentence-core/test")
+      })
+
+      it("章末テストを受けた章は、合格していなくても飛ばす（採点でマスが埋まるため）", () => {
+        const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, tests: [{ chapter_key: "sentence-core", is_passed: false }] })
+        expect(resolveGrammarContinueTarget(catalog, progress)?.href).toBe("/grammar/passive-voice/basics")
+      })
     })
 
     describe("異常系", () => {
-      it("全部の章が完了なら null", () => {
-        expect(resolveGrammarContinueTarget(catalog, buildGrammarProgress({ completed: [...ALL_CORE_SECTIONS, ...ALL_PASSIVE_SECTIONS] }))).toBeNull()
+      it("全部の章の節と章末テストを終えたら null", () => {
+        const progress = buildGrammarProgress({
+          completed: [...ALL_CORE_SECTIONS, ...ALL_PASSIVE_SECTIONS],
+          tests: [{ chapter_key: "sentence-core" }, { chapter_key: "passive-voice" }],
+        })
+        expect(resolveGrammarContinueTarget(catalog, progress)).toBeNull()
       })
 
       it("章末テストだけ受けた章は途中として、その章の最初の節", () => {
@@ -210,6 +238,16 @@ describe("grammar-toc（章の進み）", () => {
       it("章が無い目次は null", () => {
         expect(resolveGrammarContinueTarget({ parts: [] }, buildGrammarProgress({}))).toBeNull()
       })
+    })
+  })
+
+  describe("resolveGrammarContinueButtonLabel", () => {
+    it("節は始めたかどうか、章末テストは受けると書く", () => {
+      const target = resolveGrammarContinueTarget(catalog, buildGrammarProgress({}))
+      if (!target) throw new Error("続きからの行き先が無い")
+      expect(resolveGrammarContinueButtonLabel(target)).toBe("第 1 章から始める")
+      expect(resolveGrammarContinueButtonLabel({ ...target, isStarted: true })).toBe("続きから読む")
+      expect(resolveGrammarContinueButtonLabel({ ...target, kind: "test" })).toBe("章末テストを受ける")
     })
   })
 

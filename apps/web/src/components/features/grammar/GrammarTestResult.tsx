@@ -1,0 +1,147 @@
+"use client"
+
+import type { GetGrammarTestResponse, SubmitGrammarTestResponse } from "@repo/api-schema"
+
+import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
+import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
+import { PathProgressNote } from "@/components/features/learning-reward/PathProgressNote"
+import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
+import { Button, ButtonLink } from "@/components/ui/Button"
+import {
+  describeNextChapterUp,
+  formatTestRate,
+  type GrammarTestChapter,
+  isNewGrammarTestBest,
+  resolveGrammarTestReaction,
+  resolveTestResultActions,
+} from "@/features/grammar/test-flow"
+import type { ResultLink } from "@/features/learning-reward/path-progress"
+import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
+
+import { GrammarTestResultList } from "./GrammarTestResultList"
+
+/**
+ * 採点の直後の結果（完了の区画・主要ボタン・問題ごとの結果）。
+ * 合格の印（✓ 合格・合格の印はまだです・マスの文）は最高点の合格で、ルミ・チャイム・間違えた問題の案内はこの回の合格で決める（受け直して下回っても印は消えない）
+ */
+export function GrammarTestResult({
+  activeSeconds,
+  chapter,
+  chapterHref,
+  choiceOrders,
+  nextChapter,
+  nextChapterUp,
+  previousBestCorrectCount,
+  result,
+  test,
+  xpTotal,
+  onRetake,
+}: {
+  activeSeconds: number
+  chapter: GrammarTestChapter
+  chapterHref: string
+  choiceOrders: ReadonlyMap<string, readonly number[]>
+  nextChapter: ResultLink | null
+  nextChapterUp: GrammarTestChapter | null
+  /**
+   * この回を受ける前の最高点（初めてなら null）
+   */
+  previousBestCorrectCount: number | null
+  result: SubmitGrammarTestResponse
+  test: GetGrammarTestResponse
+  /**
+   * この回を受ける前の XP の累計（取れなかったら null で、累計を出さない）
+   */
+  xpTotal: number | null
+  onRetake: () => void
+}) {
+  const score = { correctCount: result.correct_count, exerciseCount: result.exercise_count }
+  const reaction = resolveGrammarTestReaction({ ...score, chapter, isPassed: result.is_passed })
+  const actions = resolveTestResultActions({ chapterHref, nextChapter, rewards: result.rewards })
+  const isNewBest = isNewGrammarTestBest({ correctCount: result.correct_count, previousBestCorrectCount })
+  const unitXp = result.rewards.xp.breakdown.find(item => item.kind === "unit_completed")
+  const wrongItems = result.results.filter(item => !item.result.is_correct)
+  const nextUp = describeNextChapterUp(nextChapterUp)
+  const secondaryLinks = actions.secondary.map(link => (
+    <ButtonLink key={link.href} href={link.href} size="md" variant="ghost">{link.label}</ButtonLink>
+  ))
+
+  const showWrongAnswers = () => {
+    const first = wrongItems[0]
+    if (!first) return
+    const target = document.getElementById(`test-result-${first.exercise_key}`)
+    target?.scrollIntoView({ block: "start" })
+    target?.querySelector("summary")?.focus({ preventScroll: true })
+  }
+
+  return (
+    <div>
+      <div className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
+        <CompletionHero
+          extra={(
+            <div className="mt-5 space-y-4">
+              {isNewBest && <p className="text-[13px] font-bold text-fg">最高点を更新しました</p>}
+              {!result.is_best_passed && (
+                <p>
+                  <span className="inline-flex h-6 items-center rounded-full border border-line-strong px-2.5 text-xs font-bold text-fg-muted">合格の印はまだです</span>
+                </p>
+              )}
+              <PathProgressNote completedTiles={result.rewards.path.completed_tiles} isTestPassed={result.is_best_passed} />
+              {nextUp !== null && <p className="text-[13px] text-fg-muted">{nextUp}</p>}
+            </div>
+          )}
+          hasChime={result.is_passed}
+          isAnimated
+          reaction={reaction}
+          streakDays={result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null}
+          wrongAnswers={result.is_passed || wrongItems.length === 0 ? null : { count: wrongItems.length, onShow: showWrongAnswers }}
+        >
+          <CompletionStats
+            footnote={describeXpBreakdownSummary({
+              breakdown: result.rewards.xp.breakdown,
+              total: xpTotal === null ? null : xpTotal + result.rewards.xp.earned,
+            })}
+          >
+            <CompletionStatCard
+              format="count"
+              label="正解"
+              note={(
+                <span className="inline-flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5">
+                  {formatTestRate(score)}
+                  {result.is_best_passed && <span className="rounded-full bg-primary px-1.5 font-bold whitespace-nowrap text-on-primary">✓ 合格</span>}
+                </span>
+              )}
+              order={0}
+              suffix={` / ${result.exercise_count}`}
+              tone="correct"
+              value={result.correct_count}
+            />
+            <CompletionStatCard
+              format="xp"
+              label="得た XP"
+              note={unitXp ? `ユニット +${unitXp.amount}` : undefined}
+              order={1}
+              tone="xp"
+              value={result.rewards.xp.earned}
+            />
+            <CompletionStatCard format="duration" label="時間" note={`目安 ${test.minutes} 分`} order={2} tone="muted" value={activeSeconds} />
+          </CompletionStats>
+        </CompletionHero>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 max-sm:hidden">
+          <ButtonLink href={actions.primary.href} size="lg" variant="primary">{actions.primary.label}</ButtonLink>
+          <Button size="md" variant="secondary" onClick={onRetake}>もう一度受ける</Button>
+          {secondaryLinks}
+        </div>
+        {actions.secondary.length > 0 && <div className="mt-4 flex flex-wrap justify-center gap-3 sm:hidden">{secondaryLinks}</div>}
+      </div>
+      <GrammarTestResultList choiceOrders={choiceOrders} className="mt-10" exercises={test.exercises} heading="問題ごとの結果" results={result.results} />
+      {/**
+        * 640px 未満は区画が縦に長く、区画の中のボタンが最初の画面に入らないので、主要ボタンともう一度受けるを画面の下端に張り付かせる
+        */}
+      <BottomActionBar className="mx-[calc(50%-50vw)] mt-8 grid grid-cols-2 gap-2 px-[calc(50vw-50%)] sm:hidden" placement="page-bottom">
+        <Button isBlock variant="secondary" onClick={onRetake}>もう一度受ける</Button>
+        <ButtonLink isBlock href={actions.primary.href} variant="primary">{actions.primary.label}</ButtonLink>
+      </BottomActionBar>
+    </div>
+  )
+}
