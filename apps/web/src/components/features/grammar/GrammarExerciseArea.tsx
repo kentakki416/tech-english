@@ -35,6 +35,7 @@ const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
 export function GrammarExerciseArea({
   completedDateLabel,
   exercises,
+  isNextGradedTest,
   learnerId,
   next,
   nextUp,
@@ -48,6 +49,7 @@ export function GrammarExerciseArea({
    */
   completedDateLabel: string | null
   exercises: GrammarPublicExercise[]
+  isNextGradedTest: boolean
   /**
    * 4 択の表示の順を決める種
    */
@@ -90,6 +92,7 @@ export function GrammarExerciseArea({
       <Suspense>
         <SectionCompletePanel
           exerciseKeys={exerciseKeys}
+          isNextGradedTest={isNextGradedTest}
           next={next}
           nextUp={nextUp}
           records={session.records}

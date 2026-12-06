@@ -25,6 +25,7 @@ import type { CompletedResult } from "./use-exercise-session"
  */
 export function SectionCompletePanel({
   exerciseKeys,
+  isNextGradedTest,
   next,
   nextUp,
   records,
@@ -34,6 +35,7 @@ export function SectionCompletePanel({
   xpTotalAfterCompletion,
 }: {
   exerciseKeys: readonly string[]
+  isNextGradedTest: boolean
   next: ResultLink
   nextUp: NextUp
   records: readonly ExerciseRecord[]
@@ -50,7 +52,7 @@ export function SectionCompletePanel({
   const firstCorrectCount = countFirstCorrect(exerciseKeys, records)
   const reaction = resolveGrammarSectionReaction({ exerciseCount: exerciseKeys.length, firstCorrectCount, isFirstCompletion, sectionLabel })
   const hasCompletedTile = rewards.path.completed_tiles.length > 0
-  const actions = resolveSectionCompleteActions({ hasCompletedTile, next })
+  const actions = resolveSectionCompleteActions({ hasCompletedTile, isNextGradedTest, next, nextUp })
 
   useEffect(() => {
     panelRef.current?.scrollIntoView({ block: "start" })
@@ -62,9 +64,11 @@ export function SectionCompletePanel({
         extra={(
           <div className="mt-5 space-y-4">
             <PathProgressNote completedTiles={rewards.path.completed_tiles} />
-            <p className="text-[13px] text-fg-muted">
-              次は <strong className="font-bold text-fg">{nextUp.label}</strong>（{formatGrammarMinutes(nextUp.minutes)}）
-            </p>
+            {actions.nextUp && (
+              <p className="text-[13px] text-fg-muted">
+                次は <strong className="font-bold text-fg">{actions.nextUp.label}</strong>（{formatGrammarMinutes(actions.nextUp.minutes)}）
+              </p>
+            )}
           </div>
         )}
         hasChime={reaction.motion === "celebrate"}
