@@ -1,9 +1,10 @@
 import request from "supertest"
 
+import { asc, eq, learningPathCompletions } from "@repo/db"
 import { FakeEventTracker } from "@repo/events"
 
 import { createTestUser } from "../helper"
-import { cleanupTestData, disconnectTestDb, disconnectTestRedis } from "../setup"
+import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 import { answerSectionCorrectly, CORRECT_ANSWERS, createGrammarProgressTestApp } from "./app"
 
@@ -29,6 +30,13 @@ const submitTest = async (token: string, clientActivityId: string) =>
 
 const celebrate = async (token: string, tileKeys: string[]) =>
   request(app).post("/api/path/celebrations").set("Authorization", `Bearer ${token}`).send({ tile_keys: tileKeys })
+
+const selectPathRows = async (userId: number) =>
+  testDb
+    .select({ celebratedAt: learningPathCompletions.celebratedAt, tileKey: learningPathCompletions.tileKey })
+    .from(learningPathCompletions)
+    .where(eq(learningPathCompletions.userId, userId))
+    .orderBy(asc(learningPathCompletions.id))
 
 const buildTileEvent = (userId: number, activity: string, tileKey: string, tileKind: string) => ({
   name: "path_tile_completed",
@@ -61,6 +69,7 @@ describe("学習パスの行動イベント", () => {
         buildTileEvent(user.id, "grammar_section_completion", "alpha.one", "grammar_section"),
         { name: "path_celebration_viewed", properties: { tile_key: "alpha.one" }, source: "api", userId: user.id },
       ])
+      expect(await selectPathRows(user.id)).toEqual([{ celebratedAt: expect.any(Date), tileKey: "alpha.one" }])
     })
 
     it("棚で先に終えていた節は activity が auto で続けて送り、章末テストでユニットを終えると path_unit_completed を 1 回送る", async () => {
@@ -102,19 +111,31 @@ describe("学習パスの行動イベント", () => {
         expect((await send()).status).toBeLessThan(300)
       }
 
-      expect(eventTracker.inputs.map((input) => [input.name, input.properties?.tile_key ?? input.properties?.unit_key])).toEqual([
+      const summaries = eventTracker.inputs.map((input) => [input.name, String(input.properties?.tile_key ?? input.properties?.unit_key)])
+      expect(summaries).toHaveLength(6)
+      expect(summaries.slice(0, 4)).toEqual([
         ["path_tile_completed", "alpha.one"],
         ["path_tile_completed", "alpha.two"],
         ["path_tile_completed", "alpha.test"],
         ["path_unit_completed", "alpha"],
+      ])
+      /**
+       * 演出を見たイベントは UPDATE ... RETURNING の行の順に送るので、行の順は決まっていない
+       */
+      expect(summaries.slice(4).sort(([, a], [, b]) => a.localeCompare(b))).toEqual([
         ["path_celebration_viewed", "alpha.one"],
         ["path_celebration_viewed", "alpha.test"],
       ])
       expect(eventTracker.inputs.every((input) => input.userId === user.id)).toBe(true)
+      expect(await selectPathRows(user.id)).toEqual([
+        { celebratedAt: expect.any(Date), tileKey: "alpha.one" },
+        { celebratedAt: null, tileKey: "alpha.two" },
+        { celebratedAt: expect.any(Date), tileKey: "alpha.test" },
+      ])
     })
 
     it("条件を満たさない完了（409）ではイベントを送らない", async () => {
-      const { token } = await createTestUser()
+      const { token, user } = await createTestUser()
       await request(app)
         .post("/api/grammar-progress/sections/alpha.one/answers")
         .set("Authorization", `Bearer ${token}`)
@@ -124,6 +145,7 @@ describe("学習パスの行動イベント", () => {
 
       expect(res.status).toBe(409)
       expect(eventTracker.inputs).toEqual([])
+      expect(await selectPathRows(user.id)).toEqual([])
     })
   })
 })
