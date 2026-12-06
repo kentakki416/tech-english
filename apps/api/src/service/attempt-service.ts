@@ -614,6 +614,12 @@ export const submitAttempt = async (
 
   const studyDate = formatDateInTimeZone(input.now, user.timezone)
   const submitted = await repo.transactionRunner.run(async (tx) => {
+    /**
+     * 挑戦の行より先に users の行を取る。アカウントの削除は users の行を取ってから cascade で挑戦の行を待つので、逆の順に取るとデッドロックになる。
+     * 取れなければ（削除された）何も書かず、下で読み直して 404 にする
+     */
+    const isLocked = await repo.userRepository.lockUser(input.userId, tx)
+    if (!isLocked) return null
     const marked = await repo.readingAttemptRepository.markSubmitted(
       {
         attemptId: attempt.id,

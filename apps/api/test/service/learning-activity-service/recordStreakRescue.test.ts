@@ -116,6 +116,15 @@ describe("recordStreakRescue", () => {
       expect(repo.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
     })
 
+    it("今日より後の学習した日（タイムゾーンを西に変えた直後）は増やす条件に数えない", async () => {
+      const repo = setup({ studyDates: [...listDates("2026-12-05", TODAY), "2026-12-11"] })
+
+      const result = await recordStreakRescue(repo, DEPS)
+
+      expect(result).toEqual({ earned: false, usedDates: [] })
+      expect(repo.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
+    })
+
     it("連続 6 日・8 日では増やさない", async () => {
       const six = setup({ studyDates: listDates("2026-12-05", TODAY) })
       const eight = setup({ studyDates: listDates("2026-12-03", TODAY) })

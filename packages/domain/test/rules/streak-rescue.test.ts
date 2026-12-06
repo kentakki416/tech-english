@@ -81,6 +81,11 @@ describe("planStreakRescue", () => {
       expect(planStreakRescue({ rescues: [buildRescue({ earnedOn: TODAY })], studyDates: ["2026-12-08", TODAY], today: TODAY })).toEqual([])
     })
 
+    it("空きの前の救済の日から学んだ日までたどれなければ使わない（学んだ日の行が消えたとき）", () => {
+      const rescues = [buildRescue({ id: 1, earnedOn: "2026-11-20", usedOn: "2026-12-08" }), buildRescue({ id: 2, earnedOn: "2026-11-27" })]
+      expect(planStreakRescue({ rescues, studyDates: ["2026-12-06"], today: TODAY })).toEqual([])
+    })
+
     it("空きの最初の日かそれより後に増えた救済は使わない（学んだ日の行が消えたとき）", () => {
       const rescues = [buildRescue({ id: 1, earnedOn: "2026-12-01" }), buildRescue({ id: 2, earnedOn: "2026-12-08" })]
       expect(planStreakRescue({ rescues, studyDates: ["2026-12-07"], today: TODAY })).toEqual([])

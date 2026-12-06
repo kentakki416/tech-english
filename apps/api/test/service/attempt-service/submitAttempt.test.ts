@@ -423,10 +423,17 @@ describe("submitAttempt（連続日数の救済）", () => {
     it("提出を保存した後、同じトランザクションで提出の日の救済を処理する", async () => {
       await submitAttempt(buildInput(), repo)
 
-      expect(userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-12" }], TX)
       expect(readingAttemptRepository.insertWordLookups.mock.invocationCallOrder[0])
-        .toBeLessThan(userRepository.lockUser.mock.invocationCallOrder[0])
+        .toBeLessThan(streakRescueRepository.findByUserId.mock.invocationCallOrder[0])
+    })
+
+    it("挑戦の行を書く前に users の行をロックする（アカウントの削除とロックの順をそろえる）", async () => {
+      await submitAttempt(buildInput(), repo)
+
+      expect(userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
+      expect(userRepository.lockUser.mock.invocationCallOrder[0])
+        .toBeLessThan(readingAttemptRepository.markSubmitted.mock.invocationCallOrder[0])
     })
   })
 
@@ -438,7 +445,18 @@ describe("submitAttempt（連続日数の救済）", () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildAttempt()).mockResolvedValueOnce(buildSubmittedAttempt())
       await submitAttempt(buildInput(), repo)
 
-      expect(userRepository.lockUser).not.toHaveBeenCalled()
+      expect(streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+      expect(streakRescueRepository.markUsed).not.toHaveBeenCalled()
+    })
+
+    it("ロックでユーザーが見つからなければ（その間に削除された）提出を保存せず、読み直して 404 を返す", async () => {
+      userRepository.lockUser.mockResolvedValueOnce(false)
+      readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildAttempt()).mockResolvedValueOnce(null)
+
+      const result = await submitAttempt(buildInput(), repo)
+
+      expect(result).toMatchObject({ error: { statusCode: 404 }, ok: false })
+      expect(readingAttemptRepository.markSubmitted).not.toHaveBeenCalled()
       expect(streakRescueRepository.findByUserId).not.toHaveBeenCalled()
     })
   })

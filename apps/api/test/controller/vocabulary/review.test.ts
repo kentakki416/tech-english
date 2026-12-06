@@ -338,7 +338,7 @@ describe("POST /api/vocabulary/review（連続日数の救済）", () => {
 
       const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
 
-      expect(res.body.rewards.streak).toMatchObject({ current: 1, rescued_dates: [] })
+      expect(res.body.rewards.streak).toEqual({ current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] })
       expect(await selectRescues(user.id)).toMatchObject([{ usedOn: null }])
     })
 
@@ -354,7 +354,7 @@ describe("POST /api/vocabulary/review（連続日数の救済）", () => {
 
       const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
 
-      expect(res.body.rewards.streak).toMatchObject({ current: 7, earned_rescue: false, milestone: 7 })
+      expect(res.body.rewards.streak).toEqual({ current: 7, earned_rescue: false, is_first_of_day: true, milestone: 7, rescued_dates: [] })
       expect(await selectRescues(user.id)).toHaveLength(2)
     })
   })

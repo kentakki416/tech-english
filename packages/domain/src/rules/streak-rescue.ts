@@ -7,9 +7,20 @@ const listUsedDates = (rescues: readonly StreakRescue[]): string[] =>
   rescues.flatMap((rescue) => (rescue.usedOn === null ? [] : [rescue.usedOn]))
 
 /**
+ * date から前の日へ、covered の日をたどって学んだ日に着くか
+ */
+const isConnectedToStudiedDate = (date: string, covered: ReadonlySet<string>, studied: ReadonlySet<string>): boolean => {
+  for (let day = date; covered.has(day); day = addDaysToDate(day, -1)) {
+    if (studied.has(day)) return true
+  }
+  return false
+}
+
+/**
  * 今日の直前の学ばなかった日（学んだ日にも使った救済の日にも入っていない日）の列に、未使用の救済を増えた日の古い順に 1 日ずつ当てる。
  * 足りなければ空（切れる。救済は減らさない）。今日より後の日付は見ない。
- * 当てるのは列の最初の日より前に増えた救済だけ（増えた日より後の日にしか使えない。学んだ日の行が後から消えても同じ）
+ * 当てるのは列の最初の日より前に増えた救済だけ（増えた日より後の日にしか使えない。学んだ日の行が後から消えても同じ）。
+ * 列の前の日が救済の日で、そこから空きを挟まずに学んだ日までたどれないとき（学んだ日の行が後から消えたとき）は、つないでも連続にならないので使わない
  */
 export const planStreakRescue = ({
   rescues,
@@ -23,6 +34,7 @@ export const planStreakRescue = ({
   const coveredBeforeToday = [...studyDates, ...listUsedDates(rescues)].filter((date) => date < today).sort()
   if (coveredBeforeToday.length === 0) return []
   const lastCovered = coveredBeforeToday[coveredBeforeToday.length - 1]
+  if (!isConnectedToStudiedDate(lastCovered, new Set(coveredBeforeToday), new Set(studyDates))) return []
 
   const gapLength = countDaysBetween(lastCovered, today) - 1
   if (gapLength <= 0) return []

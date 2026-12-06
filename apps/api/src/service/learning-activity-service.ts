@@ -230,9 +230,11 @@ export const recordStreakRescue = async (
   if (uses.length > 0) await repo.streakRescueRepository.markUsed(uses, deps.tx)
 
   /**
-   * 使う前の行から求めても、今使った分（uses と同じ日）を見込みとして数えるので、使った後の連続日数と残りの数になる
+   * 使う前の行から求めても、今使った分（uses と同じ日）を見込みとして数えるので、使った後の連続日数と残りの数になる。
+   * 今日より後の学習した日（タイムゾーンを西に変えた直後）は数えない。その日に達した節目で、さかのぼって増やさないため
    */
-  const streak = calculateStreakWithRescues({ rescues, studyDates, today: deps.today })
+  const studyDatesUntilToday = studyDates.filter((date) => date <= deps.today)
+  const streak = calculateStreakWithRescues({ rescues, studyDates: studyDatesUntilToday, today: deps.today })
   const earned = shouldEarnStreakRescue({ availableCount: streak.availableRescueCount, current: streak.current })
     && await repo.streakRescueRepository.insertEarned(deps.userId, deps.today, deps.tx)
   return { earned, usedDates: uses.map((use) => use.usedOn) }
