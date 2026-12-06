@@ -9,6 +9,7 @@
 > 5. **`findStudyDates` の `tx`**：`read-options.ts` に `TransactionReadOptions`（`ReadOptions & { tx?: TransactionContext }`）を足し、`findStudyDates` と `StreakRescueRepository.findByUserId` で使う
 > 6. **`LearningActivity` に `grammar_answer` は足さない**（D82 (2) (a) の 1 つ）。救済の処理は活動の種類を受けず、文法の答えの API は報酬を返さないため
 > 7. 報酬の今日は M2-12（#224）のとおり `findUserForStudyDate`（primary）の timezone で決まる。救済の行も primary（`PRIMARY_READ`）から読む
+> 8. PR #230 のレビューで足したこと：`recordStreakRescue` はその日の 2 回目の活動（`hasMultipleActivitiesOn`）なら学習した日を読まずに返す（2 回目からは何も変わらないため）。増やす条件の連続日数は今日より後の学習した日を数えない（西へ移動した直後に、さかのぼって増やさない）。`calculateStreak` は学んだ日を含まない救済の日だけの区間を今の連続日数にせず、`planStreakRescue` は空きの前の救済の日から学んだ日までたどれなければ使わない（学んだ日の行が後から消えたとき）。読解の提出は挑戦の行より先に `users` の行を取る（アカウントの削除とロックの順をそろえる）
 
 > **D79（2026-12-05）**：M2-2r で、読解の提出と単語帳の答えから `recordLearningActivity` の呼び出しと関数を外した（何もしない関数を残さないため）。文法の活動のパスは M3-7b の `recordGrammarPathActivity` が埋める。この step では、救済を使う・増やす処理を、読解の提出・単語帳の答え・文法の活動（確認問題の答え・節の完了・章末テストの採点）の 3 つのトランザクションに共通の 1 つの処理として足し、3 つの呼び出しを足す。この設計書の「`recordLearningActivity` に足す」は、この形に読み替える（着手の前に書き直す）
 
