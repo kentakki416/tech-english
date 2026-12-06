@@ -187,15 +187,30 @@ describe("buildCelebrationAnnouncement", () => {
 })
 
 describe("chunkTileKeys", () => {
+  const buildKeys = (count: number): string[] => Array.from({ length: count }, (_, index) => `unit.tile-${index}`)
+
   describe("正常系", () => {
     it("api が 1 回に受ける数ずつに分ける", () => {
-      const keys = Array.from({ length: 120 }, (_, index) => `unit.tile-${index}`)
-      expect(chunkTileKeys(keys, 50).map(chunk => chunk.length)).toEqual([50, 50, 20])
+      expect(chunkTileKeys(buildKeys(120), 50)?.map(chunk => chunk.length)).toEqual([50, 50, 20])
     })
 
     it("ちょうど割り切れるときは最後に空の組を作らない", () => {
-      const keys = Array.from({ length: 100 }, (_, index) => `unit.tile-${index}`)
-      expect(chunkTileKeys(keys, 50).map(chunk => chunk.length)).toEqual([50, 50])
+      expect(chunkTileKeys(buildKeys(100), 50)?.map(chunk => chunk.length)).toEqual([50, 50])
+    })
+
+    it("同じキーが重なっていたら 1 つにしてから分ける", () => {
+      expect(chunkTileKeys(["unit.a", "unit.b", "unit.a"], 50)).toEqual([["unit.a", "unit.b"]])
+    })
+  })
+
+  describe("境界値", () => {
+    it("重複を除いて 200 個までは分ける", () => {
+      const keys = buildKeys(200)
+      expect(chunkTileKeys([...keys, ...keys], 50)?.map(chunk => chunk.length)).toEqual([50, 50, 50, 50])
+    })
+
+    it("重複を除いても 200 個を超えたら null（送らない）", () => {
+      expect(chunkTileKeys(buildKeys(201), 50)).toBeNull()
     })
   })
 
