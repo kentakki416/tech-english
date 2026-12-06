@@ -21,7 +21,7 @@ export const learningPathCompletions = pgTable(
      */
     celebratedAt: timestamp("celebrated_at", { mode: "date", precision: 3 }),
     /**
-     * 活動の時刻（アプリの now）
+     * 活動の created_at（アプリが決めた時刻）
      */
     completedAt: timestamp("completed_at", { mode: "date", precision: 3 }).notNull(),
     /**
