@@ -172,6 +172,8 @@ describe("buildGrammarCatalog", () => {
       ["穴埋めの accepted がならすと重複する", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"Is  called\"]", "accepted_duplicated"],
       ["穴埋めの accepted が末尾のピリオドだけ違う（採点で同じ答え）", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"is called.\"]", "accepted_duplicated"],
       ["穴埋めの accepted が全角と半角だけ違う（採点で同じ答え）", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"ｉｓ　ｃａｌｌｅｄ\"]", "accepted_duplicated"],
+      ["穴埋めの accepted にかながある（web が送らない答え）", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"いｓ called\"]", "accepted_japanese"],
+      ["穴埋めの accepted に和文の句点がある（web が送らない答え）", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"gets called。\"]", "accepted_japanese"],
       ["設問のキーの重複", BASICS, "key: handler-called", "key: error-thrown", "duplicate_key"],
       ["例文の id の重複", BASICS, "  - id: request-rejected\n", "  - id: callback-called\n", "duplicate_key"],
       ["節のキーがファイル名と合わない", BASICS, "key: passive-voice.basics", "key: passive-voice.basic", "section_key_mismatch"],

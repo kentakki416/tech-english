@@ -192,6 +192,21 @@ describe("GrammarTestAnswering", () => {
       expect(screen.getByRole("heading", { name: "並べ替えてください" })).toBeTruthy()
     })
 
+    it("穴埋めに日本語の文字があれば未回答のままにし、入力欄の下に理由を出す", async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderAnswering()
+
+      await user.keyboard("2")
+      await user.keyboard("j")
+      for (const token of ["The", "cache", "cleared"]) await user.click(screen.getByRole("button", { name: token }))
+      await user.keyboard("j")
+      await user.type(screen.getByRole("textbox", { name: "空所に入る語" }), "ａｒｅ　ｋｅｐｔ。{Enter}")
+
+      expect(screen.getByText("「。」は日本語の文字です。英字で入力してください")).toBeTruthy()
+      expect(screen.getByText("あと 1 問答えると採点できます")).toBeTruthy()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
     it("送れなかったら答えを変えられず、「もう一度送る」で同じ答えと client_activity_id のまま送り直す", async () => {
       const user = userEvent.setup()
       const onSubmit = vi.fn()

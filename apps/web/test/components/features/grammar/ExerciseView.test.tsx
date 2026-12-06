@@ -27,6 +27,16 @@ const REORDER: GrammarPublicExercise = {
   type: "reorder",
 }
 
+const FILL_BLANK: GrammarPublicExercise = {
+  context_ja: null,
+  hint_ja: null,
+  key: "handler-called",
+  prompt_ja: "受動態にして空所に入れてください",
+  source: "docs",
+  sentence: "The handler ____ (call) every time.",
+  type: "fill_blank",
+}
+
 /**
  * 表示の 1 番目は元の 2 番目（is throwing）、2 番目は元の 1 番目（is thrown）
  */
@@ -142,6 +152,22 @@ describe("ExerciseView", () => {
       const button = screen.getByRole<HTMLButtonElement>("button", { name: /答える/ })
       expect(button.disabled).toBe(true)
       expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe("選択肢を 1 つ選んでください")
+    })
+
+    it("穴埋めに日本語の文字があれば Enter でも送らず、その文字と英字で入力することを読み上げる", async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderView({ exercise: FILL_BLANK })
+
+      await user.type(screen.getByRole("textbox", { name: "空所に入る語" }), "ｉｓ　ｃａｌｌｅｄ。{Enter}")
+
+      expect(onSubmit).not.toHaveBeenCalled()
+      const button = screen.getByRole<HTMLButtonElement>("button", { name: /答える/ })
+      expect(button.disabled).toBe(true)
+      expect(document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent).toBe("「。」は日本語の文字です。英字で入力してください")
+
+      await user.clear(screen.getByRole("textbox", { name: "空所に入る語" }))
+      await user.type(screen.getByRole("textbox", { name: "空所に入る語" }), "ｉｓ　ｃａｌｌｅｄ{Enter}")
+      expect(onSubmit).toHaveBeenCalledWith({ text: "ｉｓ　ｃａｌｌｅｄ", type: "fill_blank" })
     })
 
     it("送信中も選択肢はボタンのまま残す（Enter で答えた選択肢からフォーカスを外さない）", () => {
