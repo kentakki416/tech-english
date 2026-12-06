@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import type { LumiReactionContent } from "@/features/learning-reward/completion-reaction"
+import type { StreakRewardSummary } from "@/features/streak/streak-rewards"
 
 const playChime = vi.fn()
 
@@ -21,13 +22,24 @@ const stubReducedMotion = (matches: boolean) => {
   }))
 }
 
+const buildStreak = (override: Partial<StreakRewardSummary> = {}): StreakRewardSummary => ({
+  current: 5,
+  earnedRescue: false,
+  isFirstOfDay: true,
+  milestone: null,
+  rescuedDates: [],
+  ...override,
+})
+
+const MILESTONE_TEXT = "7 日連続で学習しました"
+
 const renderHero = ({
   hasChime = false,
   isAnimated = true,
-  streakDays = null,
+  streak = null,
   wrongAnswers = null,
-}: Partial<Pick<Parameters<typeof CompletionHero>[0], "hasChime" | "isAnimated" | "streakDays" | "wrongAnswers">> = {}) => render(
-  <CompletionHero hasChime={hasChime} isAnimated={isAnimated} reaction={CELEBRATE} streakDays={streakDays} wrongAnswers={wrongAnswers}>
+}: Partial<Pick<Parameters<typeof CompletionHero>[0], "hasChime" | "isAnimated" | "streak" | "wrongAnswers">> = {}) => render(
+  <CompletionHero hasChime={hasChime} isAnimated={isAnimated} reaction={CELEBRATE} streak={streak} wrongAnswers={wrongAnswers}>
     <CompletionStats footnote={null}>
       <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />
     </CompletionStats>
@@ -107,9 +119,56 @@ describe("CompletionHero", () => {
     })
 
     it("その日の最初の学習なら連続日数を出す", () => {
-      renderHero({ streakDays: 5 })
+      renderHero({ streak: buildStreak() })
 
       expect(screen.getByText("連続 5 日目")).toBeTruthy()
+    })
+
+    it("救済が効いた・節目・増えたを連続日数の下に 1 行ずつ出す", () => {
+      renderHero({ streak: buildStreak({ current: 7, earnedRescue: true, milestone: 7, rescuedDates: ["2026-12-05"] }) })
+
+      expect(screen.getByText("学習しなかった 1 日を救済でお休みにして、連続日数をつなぎました")).toBeTruthy()
+      expect(screen.getByText("連続 7 日の節目です")).toBeTruthy()
+      expect(screen.getByText("連続 7 日のごほうびに、救済が 1 つ増えました")).toBeTruthy()
+    })
+
+    it("節目の日は、区画の出る順（1.5 秒）が終わってからお祝いを重ね、2 秒で閉じる", () => {
+      renderHero({ streak: buildStreak({ current: 7, milestone: 7 }) })
+
+      act(() => vi.advanceTimersByTime(1499))
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+      act(() => vi.advanceTimersByTime(1999))
+      expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+      act(() => vi.advanceTimersByTime(1))
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
+    })
+
+    it("お祝いは押す・キーで先に閉じ、節目の 1 行は残る", () => {
+      renderHero({ isAnimated: false, streak: buildStreak({ current: 7, milestone: 7 }) })
+      expect(screen.getByText(MILESTONE_TEXT)).toBeTruthy()
+
+      act(() => {
+        fireEvent.keyDown(window, { key: "Escape" })
+      })
+
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
+      expect(screen.getByText("連続 7 日の節目です")).toBeTruthy()
+    })
+
+    it("区画を押して飛ばすと、その後からお祝いを重ねる（同じ押下では閉じない）", () => {
+      renderHero({ streak: buildStreak({ current: 30, milestone: 30 }) })
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+      expect(screen.getByText("30 日連続で学習しました")).toBeTruthy()
+
+      act(() => {
+        fireEvent.pointerDown(window)
+      })
+      expect(screen.queryByText("30 日連続で学習しました")).toBeNull()
     })
 
     it("wrongAnswers を渡すと「間違えた N 問の解説を見る」を出し、押すと onShow を呼ぶ", () => {
@@ -141,11 +200,19 @@ describe("CompletionHero", () => {
       expect(playChime).not.toHaveBeenCalled()
     })
 
-    it("連続日数が null（その日 2 回目）と wrongAnswers が null なら、どちらも出さない", () => {
+    it("連続日数が null と wrongAnswers が null なら、どちらも出さない", () => {
       renderHero()
 
       expect(screen.queryByText(/連続 \d+ 日目/)).toBeNull()
       expect(screen.queryByRole("button", { name: /間違えた/ })).toBeNull()
+    })
+
+    it("その日 2 回目なら、節目が返っても連続日数・1 行・お祝いを出さない", () => {
+      renderHero({ isAnimated: false, streak: buildStreak({ current: 7, isFirstOfDay: false, milestone: 7 }) })
+
+      expect(screen.queryByText(/連続 \d+ 日目/)).toBeNull()
+      expect(screen.queryByText("連続 7 日の節目です")).toBeNull()
+      expect(screen.queryByText(MILESTONE_TEXT)).toBeNull()
     })
   })
 })

@@ -6,6 +6,7 @@ import { TodayPanel } from "@/components/features/home/TodayPanel"
 const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {}) => render(
   <TodayPanel
     hasStudiedToday={false}
+    rescues={{ available: 2, max: 2 }}
     streakDays={3}
     vocabularyDueCount={0}
     weeklyGoal={null}
@@ -34,7 +35,13 @@ describe("TodayPanel", () => {
     it("連続学習日数を、今日学習したかと合わせて読み上げる", () => {
       renderPanel({ hasStudiedToday: true, streakDays: 12 })
 
-      expect(within(findRowValue("連続学習日数")).getByText("連続学習 12 日。今日は学習済み")).toBeTruthy()
+      expect(within(findRowValue("連続学習日数")).getByText("連続学習 12 日。今日は学習済み。救済は残り 2 つ")).toBeTruthy()
+    })
+
+    it("連続学習日数の行に救済の残りを数で出す", () => {
+      renderPanel({ rescues: { available: 1, max: 2 } })
+
+      expect(within(findRowValue("連続学習日数")).getByText("救済 1 / 2")).toBeTruthy()
     })
 
     it("連続学習日数の次の行に、読解の一覧へ記事を選びに行く文字のリンクを出す", () => {
