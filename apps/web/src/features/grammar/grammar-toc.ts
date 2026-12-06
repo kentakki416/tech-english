@@ -85,6 +85,7 @@ export type GrammarSectionState = GrammarChapterState
 
 export type GrammarChapterProgressSummary = {
   completedSectionCount: number
+  isOnlyTestRemaining: boolean
   sectionCount: number
   state: GrammarChapterState
   test: GrammarTestProgress | null
@@ -122,6 +123,7 @@ export type GrammarChapterCardValue = {
   completedSectionCount: number | null
   description: string
   href: string
+  isOnlyTestRemaining: boolean
   isPro: boolean
   isTestPassed: boolean
   key: string
@@ -155,19 +157,19 @@ export const findGrammarTestProgress = (progress: GrammarProgress, chapterKey: s
   progress.tests.find(test => test.chapter_key === chapterKey) ?? null
 
 /**
- * 章の完了は全部の節の完了で決め、章末テストは状態に入れない（合格は別の札で出す。入れると、不合格の人の章がいつまでも途中に見える）。
- * 章末テストだけ先に受けた章は途中
+ * 全部の節を終えて章末テストを採点した章を完了にする。合格は問わず、別の札で出す（合格を条件にすると、不合格の人の章がいつまでも途中に見える。
+ * ボードのマスも採点で埋まる）。節を全部終えて未受験の章と、章末テストだけ先に受けた章は途中
  */
 const summarizeGrammarChapterProgress = (chapter: GrammarChapter, progress: GrammarProgress): GrammarChapterProgressSummary => {
   const rows = indexSectionProgress(progress)
   const startedRows = chapter.sections.flatMap(section => rows.get(section.key) ?? [])
   const completedSectionCount = startedRows.filter(row => row.completed_at !== null).length
   const test = findGrammarTestProgress(progress, chapter.key)
-  const isCompleted = chapter.sections.length > 0 && completedSectionCount === chapter.sections.length
-  const state: GrammarChapterState = isCompleted
+  const areAllSectionsCompleted = chapter.sections.length > 0 && completedSectionCount === chapter.sections.length
+  const state: GrammarChapterState = areAllSectionsCompleted && test !== null
     ? "completed"
     : startedRows.length > 0 || test !== null ? "in_progress" : "not_started"
-  return { completedSectionCount, sectionCount: chapter.sections.length, state, test }
+  return { completedSectionCount, isOnlyTestRemaining: areAllSectionsCompleted && test === null, sectionCount: chapter.sections.length, state, test }
 }
 
 const findFirstIncompleteGrammarSection = (chapter: GrammarChapter, progress: GrammarProgress): GrammarSectionSummary | null => {
@@ -205,7 +207,7 @@ export const resolveGrammarContinueTarget = (catalog: GetGrammarCatalogResponse,
   const chapters = listGrammarChapters(catalog)
   for (const chapter of chapters) {
     const summary = summarizeGrammarChapterProgress(chapter, progress)
-    if (summary.state === "completed" && summary.test === null) return buildTestContinueTarget(chapter)
+    if (summary.isOnlyTestRemaining) return buildTestContinueTarget(chapter)
     if (summary.state !== "in_progress") continue
     const section = findFirstIncompleteGrammarSection(chapter, progress)
     if (section) return buildContinueTarget(chapter, section, true)
@@ -250,7 +252,7 @@ export const resolveGrammarChapterPrimaryAction = (chapter: GrammarChapter, prog
       label: `続きから ${formatGrammarSectionNumber(chapter.number, incomplete.number)}`,
     }
   }
-  return summary.test === null ? testAction : firstSectionAction("もう一度読む")
+  return summary.isOnlyTestRemaining ? testAction : firstSectionAction("もう一度読む")
 }
 
 export const findNextGrammarChapter = (catalog: GetGrammarCatalogResponse, chapterKey: string): GrammarChapter | null => {
@@ -283,6 +285,7 @@ export const buildGrammarPartValues = (catalog: GetGrammarCatalogResponse, progr
           completedSectionCount: summary.completedSectionCount,
           description: chapter.description,
           href: buildGrammarChapterHref(chapter.key),
+          isOnlyTestRemaining: summary.isOnlyTestRemaining,
           isPro: chapter.required_plan === "pro",
           isTestPassed: summary.test?.is_passed ?? false,
           key: chapter.key,

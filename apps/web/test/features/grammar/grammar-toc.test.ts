@@ -116,7 +116,7 @@ describe("grammar-toc（章の進み）", () => {
   describe("summarizeGrammarChapterProgress", () => {
     describe("正常系", () => {
       it("行が無ければ未着手で 0 / 4", () => {
-        expect(summarizeGrammarChapterProgress(passive, buildGrammarProgress({}))).toEqual({ completedSectionCount: 0, sectionCount: 4, state: "not_started", test: null })
+        expect(summarizeGrammarChapterProgress(passive, buildGrammarProgress({}))).toEqual({ completedSectionCount: 0, isOnlyTestRemaining: false, sectionCount: 4, state: "not_started", test: null })
       })
 
       it("1 節だけ答えた（途中の行）なら途中で 0 / 4", () => {
@@ -129,13 +129,24 @@ describe("grammar-toc（章の進み）", () => {
         expect(summary).toMatchObject({ completedSectionCount: 2, state: "in_progress" })
       })
 
-      it("全部の節が完了なら完了で 4 / 4", () => {
-        expect(summarizeGrammarChapterProgress(passive, buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS }))).toMatchObject({ completedSectionCount: 4, state: "completed" })
+      it("全部の節が完了で章末テストが未受験なら、4 / 4 でも途中で章末テストが残る", () => {
+        expect(summarizeGrammarChapterProgress(passive, buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS }))).toEqual({
+          completedSectionCount: 4,
+          isOnlyTestRemaining: true,
+          sectionCount: 4,
+          state: "in_progress",
+          test: null,
+        })
       })
 
-      it("全部の節が完了なら、章末テストが不合格でも完了", () => {
+      it("全部の節が完了で章末テストを採点したなら、不合格でも完了", () => {
         const progress = buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, tests: [{ best_correct_count: 3, chapter_key: "passive-voice", is_passed: false }] })
-        expect(summarizeGrammarChapterProgress(passive, progress)).toMatchObject({ state: "completed", test: { is_passed: false } })
+        expect(summarizeGrammarChapterProgress(passive, progress)).toMatchObject({ isOnlyTestRemaining: false, state: "completed", test: { is_passed: false } })
+      })
+
+      it("全部の節が完了で章末テストに合格したなら完了", () => {
+        const progress = buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, tests: [{ chapter_key: "passive-voice", is_passed: true }] })
+        expect(summarizeGrammarChapterProgress(passive, progress)).toMatchObject({ isOnlyTestRemaining: false, state: "completed", test: { is_passed: true } })
       })
     })
 
@@ -146,7 +157,7 @@ describe("grammar-toc（章の進み）", () => {
 
       it("ほかの章の行と章末テストは数えない", () => {
         const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, tests: [{ chapter_key: "sentence-core" }] })
-        expect(summarizeGrammarChapterProgress(passive, progress)).toEqual({ completedSectionCount: 0, sectionCount: 4, state: "not_started", test: null })
+        expect(summarizeGrammarChapterProgress(passive, progress)).toEqual({ completedSectionCount: 0, isOnlyTestRemaining: false, sectionCount: 4, state: "not_started", test: null })
       })
 
       it("中身から消えた節の行は数えない", () => {
@@ -154,8 +165,8 @@ describe("grammar-toc（章の進み）", () => {
         expect(summarizeGrammarChapterProgress(passive, progress)).toMatchObject({ completedSectionCount: 3, state: "in_progress" })
       })
 
-      it("節の無い章は、記録が無ければ未着手のまま（完了にしない）", () => {
-        expect(summarizeGrammarChapterProgress({ ...passive, sections: [] }, buildGrammarProgress({})).state).toBe("not_started")
+      it("節の無い章は、記録が無ければ未着手のまま（完了にせず、章末テストが残るともしない）", () => {
+        expect(summarizeGrammarChapterProgress({ ...passive, sections: [] }, buildGrammarProgress({}))).toMatchObject({ isOnlyTestRemaining: false, state: "not_started" })
       })
     })
   })
@@ -353,6 +364,7 @@ describe("grammar-toc（章の進み）", () => {
         completedSectionCount: 4,
         description: "受動態の説明",
         href: "/grammar/passive-voice",
+        isOnlyTestRemaining: false,
         isPro: false,
         isTestPassed: true,
         key: "passive-voice",
@@ -366,6 +378,13 @@ describe("grammar-toc（章の進み）", () => {
         topSources: [],
       })
       expect(parts[1].chapters[0]).toMatchObject({ isPro: true, level: "intermediate", state: "not_started" })
+    })
+
+    it("節を全部終えて章末テストが未受験の章は、絞り込みの「完了」に出ず「途中」に出る", () => {
+      const chapters = buildGrammarPartValues(catalog, buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS })).flatMap(part => part.chapters)
+      expect(chapters.find(chapter => chapter.key === "passive-voice")).toMatchObject({ completedSectionCount: 4, isOnlyTestRemaining: true, state: "in_progress" })
+      expect(filterGrammarChapters(chapters, "completed")).toEqual([])
+      expect(filterGrammarChapters(chapters, "in_progress").map(chapter => chapter.key)).toEqual(["passive-voice"])
     })
   })
 

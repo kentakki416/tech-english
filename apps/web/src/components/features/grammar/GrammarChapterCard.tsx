@@ -58,6 +58,7 @@ export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardVal
             <p className="mt-3 flex flex-wrap items-center gap-2">
               <GrammarStateBadge state={chapter.state} />
               {chapter.isTestPassed && <span className="text-xs font-bold text-primary">✓ 章末テスト 合格</span>}
+              {chapter.isOnlyTestRemaining && <span className="text-xs font-bold text-select">章末テストが残っています</span>}
             </p>
           </div>
         )}
