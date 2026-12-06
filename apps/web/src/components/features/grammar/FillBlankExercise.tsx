@@ -24,7 +24,7 @@ const INPUT_CLASS = defineClassNames({
 const MIN_INPUT_SIZE = 12
 
 /**
- * 送るのは入力のまま（全角・大文字・空白・末尾のピリオドのならしは api が採点のときに行う）。
+ * 送るのは入力のまま（ならしは api が採点のときに行う）。
  * Enter は入力欄の中でも「答える」にする（変換の確定の Enter は除く）。onTextChange を渡さない（採点の後・送信中）と読み取りだけ
  */
 export function FillBlankExercise({

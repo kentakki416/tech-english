@@ -114,6 +114,7 @@ describe("normalizeGrammarAnswerText", () => {
       ["全角の数字とピリオドを半角にする", "Ｎｏｄｅ．ｊｓ　１６", "node.js 16"],
       ["全角のアポストロフィ（＇）とハイフン（－）を半角にする", "ｉｓｎ＇ｔ ｗｅｌｌ－ｋｎｏｗｎ", "isn't well-known"],
       ["全角の末尾のピリオド（．）も 1 つ落とす", "ｉｓ ｃａｌｌｅｄ．", "is called"],
+      ["マイナス記号（− U+2212）を - にする", "ｂｕｉｌｔ\u2212ｉｎ", "built-in"],
     ])("%s", (_label, text, expected) => {
       expect(normalizeGrammarAnswerText(text)).toBe(expected)
     })
