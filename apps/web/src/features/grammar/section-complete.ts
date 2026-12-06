@@ -18,6 +18,7 @@ export type SectionNextStep = {
 }
 
 export type SectionCompleteActions = {
+  nextUp: NextUp | null
   primary: ResultLink
   secondary: ResultLink[]
 }
@@ -61,20 +62,23 @@ export const resolveGrammarSectionReaction = ({
 
 /**
  * マスが埋まったらボードに戻るのを主にし、次の節（章末テスト）を補助に回す。
- * 採点済みの章末テストは補助にも出さない（受け直しの入口は章末テストの結果と章のトップにある）
+ * 採点済みの章末テストは、補助のボタンにも「次は」の一言にも出さない（受け直しの入口は章末テストの結果と章のトップにある）
  */
 export const resolveSectionCompleteActions = ({
   hasCompletedTile,
   isNextGradedTest,
   next,
+  nextUp,
 }: {
   hasCompletedTile: boolean
   isNextGradedTest: boolean
   next: ResultLink
-}): SectionCompleteActions =>
-  hasCompletedTile
-    ? { primary: { href: BOARD_HREF, label: "ボードに戻る" }, secondary: isNextGradedTest ? [] : [next] }
-    : { primary: next, secondary: [] }
+  nextUp: NextUp
+}): SectionCompleteActions => {
+  if (!hasCompletedTile) return { nextUp, primary: next, secondary: [] }
+  const board = { href: BOARD_HREF, label: "ボードに戻る" }
+  return isNextGradedTest ? { nextUp: null, primary: board, secondary: [] } : { nextUp, primary: board, secondary: [next] }
+}
 
 /**
  * 完了の後の描き直し（router.refresh）で取り直した累計は、この完了の XP とほかの画面で得た XP を含む確かな値なので、それを使う。
