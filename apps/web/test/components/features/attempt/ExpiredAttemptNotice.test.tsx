@@ -21,10 +21,11 @@ describe("ExpiredAttemptNotice", () => {
   })
 
   describe("異常系", () => {
-    it("公開を終了した問題は「問題を開く」を出さず（開始確認が 404 になるため）、問題一覧へのリンクだけにする", () => {
+    it("公開を終了した問題は「問題を開く」を出さず（開始確認が 404 になるため）、問題一覧へのリンクだけにする。主要ボタンは上の戻るリンクと名前を分けて「ほかの問題を選ぶ」にする", () => {
       render(<ExpiredAttemptNotice attempt={buildExpiredAttempt(false)} />)
 
       expect(screen.queryByRole("link", { name: "問題を開く" })).toBeNull()
+      expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["問題一覧に戻る", "ほかの問題を選ぶ"])
       expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/passages", "/passages"])
     })
   })

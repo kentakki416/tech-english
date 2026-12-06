@@ -28,5 +28,13 @@ describe("WithNavError", () => {
       expect(screen.getByRole("heading", { level: 1, name: "ページを読み込めませんでした" })).toBeTruthy()
       expect(screen.queryByRole("link")).toBeNull()
     })
+
+    it("題名が固定のページ（ホームなど）でも、タブの題名を本文の見出しと同じ「ページを読み込めませんでした」にする", () => {
+      document.title = "ホーム"
+
+      renderWithNavError()
+
+      expect(document.title).toBe("ページを読み込めませんでした")
+    })
   })
 })
