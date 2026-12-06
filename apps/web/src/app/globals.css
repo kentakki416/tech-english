@@ -507,7 +507,9 @@
   }
 
   .loading-wait-text-slow {
-    animation: loading-wait-in 200ms linear 5s both;
+    animation:
+      loading-wait-in 200ms linear 5s both,
+      loading-wait-system-font 0s 600ms backwards;
   }
 
   /**
@@ -519,7 +521,9 @@
     opacity: 0;
     overflow: hidden;
     visibility: hidden;
-    animation: loading-wait-reveal 240ms ease-out 10s forwards;
+    animation:
+      loading-wait-reveal 240ms ease-out 10s forwards,
+      loading-wait-system-font 0s 600ms backwards;
   }
 
   /**
@@ -538,6 +542,17 @@
     }
     to {
       opacity: 1;
+    }
+  }
+
+  /**
+   * 5 秒で出る待ちの文と 10 秒で出る「もう一度読み込む」（太さ 600）は、0.6 秒までは端末の書体で組み、最初の描画の前に日本語の分割の書体のファイルを読ませない。
+   * 0.6 秒で戻せば、遅い回線でも出るまでに読み終える。1 秒で出る文に付けると、遅い回線では出た後に字形が替わって見えるので付けない。
+   * content-visibility: hidden で中を組まない案は、中の文の animation-delay（5 秒・10 秒）の数え始めも出るときまで遅れるので採らない
+   */
+  @keyframes loading-wait-system-font {
+    from {
+      font-family: system-ui, sans-serif;
     }
   }
 
@@ -625,7 +640,9 @@
     }
 
     .loading-wait-reload {
-      animation: loading-wait-reveal 160ms linear 10s forwards;
+      animation:
+        loading-wait-reveal 160ms linear 10s forwards,
+        loading-wait-system-font 0s 600ms backwards;
     }
 
     .loading-wait-inline {
