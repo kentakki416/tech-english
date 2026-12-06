@@ -170,6 +170,6 @@ const sampleTransformY = (frames: Keyframe[], offset: number): number => {
 export const calculateLumiJumpRise = ({ headHeight, keyframes }: { headHeight: number, keyframes: LumiJumpKeyframes }): number =>
   Math.max(...Array.from({ length: LUMI_JUMP_MS + 1 }, (_, index) => {
     const offset = index / LUMI_JUMP_MS
-    const lift = -(sampleTransformY(keyframes.mover, offset) + sampleTransformY(keyframes.hop, offset))
-    return lift + (sampleTransformY(keyframes.squash, offset) - 1) * headHeight
+    const footRise = -(sampleTransformY(keyframes.mover, offset) + sampleTransformY(keyframes.hop, offset))
+    return footRise + (sampleTransformY(keyframes.squash, offset) - 1) * headHeight
   }))
