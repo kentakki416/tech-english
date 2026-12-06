@@ -49,6 +49,11 @@ export function LoadErrorScreen({ children, digest, onRetry }: {
       digest={digest}
       title={LOAD_ERROR_TITLE}
     >
+      {/**
+        * エラーの画面は metadata を出せず、題名が固定のページ（ホームなど）ではタブの題名がページの名前のまま残るので、見出しと同じにする。
+        * React が head に移し、この画面が消えると外す
+        */}
+      <title>{LOAD_ERROR_TITLE}</title>
       <RetryButton onRetry={onRetry} />
       {children}
     </FallbackScreen>

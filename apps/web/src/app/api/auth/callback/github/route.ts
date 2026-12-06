@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { type AuthGitHubRequest, authGitHubResponseSchema } from "@repo/api-schema"
 
-import { env } from "@/env"
+import { fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { setAuthCookies, takeOAuthSession } from "@/libs/auth"
 import { buildGitHubCallbackUrl } from "@/libs/github-oauth"
-
-const API_BASE_URL = env.API_URL
 
 /**
  * GitHub OAuth コールバックを受け取り、state を照合して code と code_verifier を Express API に渡し、
@@ -36,17 +34,17 @@ export const GET = async (req: NextRequest) => {
     redirect_uri: buildGitHubCallbackUrl(),
     timezone: session.timezone,
   }
-  const apiRes = await fetch(`${API_BASE_URL}/api/auth/github`, {
+  const responseBody: unknown = await fetchApiJsonWithTimeout("/api/auth/github", {
     body: JSON.stringify(body),
     headers: { "Content-Type": "application/json" },
     method: "POST",
-  })
+  }).catch(() => null)
 
-  if (!apiRes.ok) {
+  if (responseBody === null) {
     return NextResponse.redirect(new URL("/sign-in?error=auth_failed", req.url))
   }
 
-  const json = authGitHubResponseSchema.parse(await apiRes.json())
+  const json = authGitHubResponseSchema.parse(responseBody)
   await setAuthCookies(json.access_token, json.refresh_token)
 
   return NextResponse.redirect(new URL("/", req.url))

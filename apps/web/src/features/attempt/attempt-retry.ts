@@ -18,7 +18,7 @@ const EXPIRED_REASON = "開始から 24 時間が過ぎたため、この挑戦�
 export const buildExpiredAttemptGuide = (passage: Pick<AttemptPassage, "id" | "is_published">): ExpiredAttemptGuide => {
   const retryHref = buildRetryHref(passage)
   return retryHref === null
-    ? { canRetry: false, message: `${EXPIRED_REASON}この問題は公開を終了したので、問題一覧からほかの問題を選んでください。`, nextHref: "/passages", nextLabel: "問題一覧に戻る" }
+    ? { canRetry: false, message: `${EXPIRED_REASON}この問題は公開を終了したので、問題一覧からほかの問題を選んでください。`, nextHref: "/passages", nextLabel: "ほかの問題を選ぶ" }
     : { canRetry: true, message: `${EXPIRED_REASON}問題を開くと、新しく挑戦できます。`, nextHref: retryHref, nextLabel: "問題を開く" }
 }
 

@@ -9,6 +9,11 @@ import { Button, ButtonLink } from "@/components/ui/Button"
 
 type DeleteAccountAction = (prevState: DeleteAccountState, formData: FormData) => Promise<DeleteAccountState>
 
+const FAILURE_MESSAGES: Record<NonNullable<DeleteAccountState["failure"]>, string> = {
+  failed: "削除できませんでした。時間をおいてもう一度お試しください。",
+  unconfirmed: "削除できたか確かめられませんでした。もう一度押してください（削除が済んでいたときも、押すと完了の画面に進みます）",
+}
+
 const DELETED_ITEMS: { description: string, label: string }[] = [
   { description: "名前・アイコン・メールアドレス・タイムゾーン・GitHub アカウントとの紐づけ", label: "アカウント情報" },
   { description: "すべての挑戦・回答・調べた単語。カレンダー・連続日数・統計も消えます", label: "学習の記録" },
@@ -20,7 +25,7 @@ const DELETED_ITEMS: { description: string, label: string }[] = [
  * 成功すると action が完了画面へ redirect するので、ここは失敗だけを表示する
  */
 export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
-  const [state, formAction, isPending] = useActionState(action, { isFailed: false })
+  const [state, formAction, isPending] = useActionState(action, { failure: null })
   const [confirmation, setConfirmation] = useState("")
   const isMatched = confirmation.trim() === DELETE_ACCOUNT_CONFIRMATION_TEXT
 
@@ -52,8 +57,8 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
           spellCheck={false}
           value={confirmation}
         />
-        {state.isFailed && (
-          <p className="mt-4 text-sm text-wrong" role="alert">削除できませんでした。時間をおいてもう一度お試しください。</p>
+        {state.failure && (
+          <p className="mt-4 text-sm text-wrong" role="alert">{FAILURE_MESSAGES[state.failure]}</p>
         )}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <ButtonLink href="/settings" variant="ghost">キャンセル</ButtonLink>

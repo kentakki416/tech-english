@@ -5,9 +5,13 @@ import { redirect } from "next/navigation"
 import { DELETE_ACCOUNT_CONFIRMATION_TEXT } from "@repo/api-schema"
 
 import { userApi } from "@/features/user/user.api"
+import { ApiClientError } from "@/libs/api-client"
 import { clearAuthCookies, getRefreshToken } from "@/libs/auth"
 
-export type DeleteAccountState = { isFailed: boolean }
+/**
+ * unconfirmed は api の応答が届かなかった（上限・通信の失敗）とき。api では削除が済んでいることがある
+ */
+export type DeleteAccountState = { failure: "failed" | "unconfirmed" | null }
 
 /**
  * アカウントの削除。成功したらこの端末の cookie を消し、ログアウト状態で開ける完了画面へ移る。
@@ -21,7 +25,7 @@ export const deleteAccountAction = async (
 ): Promise<DeleteAccountState> => {
   const confirmation = formData.get("confirmation")
   if (typeof confirmation !== "string" || confirmation.trim() !== DELETE_ACCOUNT_CONFIRMATION_TEXT) {
-    return { isFailed: true }
+    return { failure: "failed" }
   }
 
   try {
@@ -30,8 +34,8 @@ export const deleteAccountAction = async (
      */
     const refreshToken = await getRefreshToken()
     await userApi.delete({ confirmation: DELETE_ACCOUNT_CONFIRMATION_TEXT, refresh_token: refreshToken ?? undefined })
-  } catch {
-    return { isFailed: true }
+  } catch (error) {
+    return { failure: error instanceof ApiClientError ? "failed" : "unconfirmed" }
   }
 
   await clearAuthCookies()
