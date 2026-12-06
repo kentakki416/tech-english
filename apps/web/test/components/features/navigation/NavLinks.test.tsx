@@ -144,6 +144,20 @@ describe("NavLinks", () => {
       expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ behavior: "instant", top: 0 })
     })
 
+    it("今いる画面の項目をもう一度押したら、すぐ 1 回だけ上へ送り、その後にページの中のリンクで移ったときは送らない", async () => {
+      pathname.current = "/grammar"
+      const user = userEvent.setup()
+      const ui = <NavLinks layout="bottom" />
+      const { rerender } = render(ui)
+
+      await user.click(screen.getByRole("link", { name: "文法" }))
+      expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ behavior: "instant", top: 0 })
+
+      moveTo(rerender, ui, "/grammar/passive-voice")
+
+      expect(window.scrollTo).toHaveBeenCalledOnce()
+    })
+
     it("Tab で項目を上から順に移る", async () => {
       const user = userEvent.setup()
       render(<NavLinks layout="side" />)
@@ -172,18 +186,6 @@ describe("NavLinks", () => {
       expect(window.scrollTo).not.toHaveBeenCalled()
     })
 
-    it("今いる画面の項目を押しても、その後にページの中のリンクで移ったときも、スクロールの位置を変えない", async () => {
-      pathname.current = "/grammar"
-      const user = userEvent.setup()
-      const ui = <NavLinks layout="bottom" />
-      const { rerender } = render(ui)
-
-      await user.click(screen.getByRole("link", { name: "文法" }))
-      moveTo(rerender, ui, "/grammar/passive-voice")
-
-      expect(window.scrollTo).not.toHaveBeenCalled()
-    })
-
     it("Ctrl を押しながら押したとき（新しいタブで開く）は、その後にページの中のリンクで同じ画面へ移っても、スクロールの位置を変えない", async () => {
       const user = userEvent.setup()
       const ui = <NavLinks layout="side" />
@@ -192,6 +194,18 @@ describe("NavLinks", () => {
       await user.keyboard("{Control>}")
       await user.click(screen.getByRole("link", { name: "文法" }))
       await user.keyboard("{/Control}")
+      moveTo(rerender, ui, "/grammar")
+
+      expect(window.scrollTo).not.toHaveBeenCalled()
+    })
+
+    it("押した先へ着く前に戻るを押し、戻った先が押した先と同じ画面のときは、スクロールの位置を変えない", async () => {
+      const user = userEvent.setup()
+      const ui = <NavLinks layout="bottom" />
+      const { rerender } = render(ui)
+
+      await user.click(screen.getByRole("link", { name: "文法" }))
+      window.dispatchEvent(new PopStateEvent("popstate"))
       moveTo(rerender, ui, "/grammar")
 
       expect(window.scrollTo).not.toHaveBeenCalled()
