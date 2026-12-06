@@ -166,10 +166,21 @@ describe("ExerciseView", () => {
       const reason = document.getElementById(button.getAttribute("aria-describedby") ?? "")
       expect(reason?.textContent).toBe("「。」は日本語の文字です。英字で入力してください")
       expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(reason)
+      expect(screen.getByRole("textbox", { name: "空所に入る語" }).getAttribute("aria-describedby")).toBe(reason?.id)
 
       await user.clear(screen.getByRole("textbox", { name: "空所に入る語" }))
       await user.type(screen.getByRole("textbox", { name: "空所に入る語" }), "ｉｓ　ｃａｌｌｅｄ{Enter}")
       expect(onSubmit).toHaveBeenCalledWith({ text: "ｉｓ　ｃａｌｌｅｄ", type: "fill_blank" })
+    })
+
+    it("4 択で選ぶ前の Enter は、答えずに理由へもスクロールしない（問いの見出しを画面の外へ送らない）", async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderView()
+
+      await user.keyboard("{Enter}")
+
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(vi.mocked(Element.prototype.scrollIntoView)).not.toHaveBeenCalled()
     })
 
     it("送信中も選択肢はボタンのまま残す（Enter で答えた選択肢からフォーカスを外さない）", () => {

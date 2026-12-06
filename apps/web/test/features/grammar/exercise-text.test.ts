@@ -8,10 +8,9 @@ import {
   describeGrammarAnswer,
   describeMissingAnswer,
   EMPTY_EXERCISE_DRAFT,
-  hasFillBlankAnswerText,
+  forTesting,
   isAnswerForExercise,
   isJapaneseText,
-  listJapaneseInputCharacters,
   listRemainingReorderTokens,
   placeReorderToken,
   removeReorderToken,
@@ -20,6 +19,8 @@ import {
   restoreReorderPlacement,
   splitSentenceAtBlank,
 } from "@/features/grammar/exercise-text"
+
+const { hasFillBlankAnswerText, listJapaneseInputCharacters } = forTesting
 
 const BASE = { context_ja: null, hint_ja: null, prompt_ja: "問い", source: "docs" as const }
 

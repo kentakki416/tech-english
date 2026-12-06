@@ -96,7 +96,7 @@ export function GrammarTestAnswering({
   const [drafts, setDrafts] = useState<ReadonlyMap<string, ExerciseDraft>>(() => new Map())
   const draft = drafts.get(currentExercise.key) ?? restoreExerciseDraft(currentExercise, findTestAnswer(answers, currentExercise.key))
   /**
-   * 空の欄は「あと N 問答えると採点できます」で伝わるので、打ったのに答えにならないときだけ理由を出す
+   * 空の欄は番号のタブで未回答と分かるので、打ったのに答えにならないときだけ理由を出す
    */
   const fillBlankReason = currentExercise.type === "fill_blank" && draft.text !== "" && findTestAnswer(answers, currentExercise.key) === undefined
     ? describeMissingAnswer(currentExercise, draft)
@@ -120,6 +120,7 @@ export function GrammarTestAnswering({
   const isSavingStoppedRef = useRef(false)
   const blockerId = useId()
   const fillBlankReasonId = useId()
+  const fillBlankReasonRef = useRef<HTMLParagraphElement>(null)
   const isSending = submitStatus === "sending"
   /**
    * 送れなかった後も答えを変えさせない。送り直しは同じ client_activity_id なので、1 回目が api に届いていれば 1 回目の答えで採点されるため
@@ -229,7 +230,13 @@ export function GrammarTestAnswering({
    * 答えていなければ進まない。最後の問題では採点する（全問そろっていなければ何もしない）
    */
   const advance = () => {
-    if (findTestAnswer(answers, currentExercise.key) === undefined) return
+    if (findTestAnswer(answers, currentExercise.key) === undefined) {
+      /**
+       * 640px 未満は下端に張り付く前後のボタンの区画があり、入力欄の下の理由がその裏に入ることがある
+       */
+      fillBlankReasonRef.current?.scrollIntoView({ block: "nearest" })
+      return
+    }
     if (isLast) void submit()
     else moveTo(currentIndex + 1)
   }
@@ -351,7 +358,7 @@ export function GrammarTestAnswering({
                 onSubmitRequest={advance}
                 onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
               />
-              {fillBlankReason !== null && <p className="text-[13px] text-fg-muted" id={fillBlankReasonId}>{fillBlankReason}</p>}
+              {fillBlankReason !== null && <p ref={fillBlankReasonRef} className="text-[13px] text-fg-muted" id={fillBlankReasonId}>{fillBlankReason}</p>}
             </>
           )}
         </div>

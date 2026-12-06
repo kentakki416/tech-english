@@ -91,9 +91,10 @@ export function ExerciseView({
     if (isLocked) return
     if (answer === null) {
       /**
-       * Enter で答えられなかったときに理由が見えるようにする。375px では理由がカードの下端に出て、下のタブの裏に隠れていることがある
+       * 穴埋めは入力欄の中で Enter を押すので、答えられない理由が画面の外（375px では下のタブの裏）にあると何も起きないように見える。
+       * 4 択・並べ替えは選ぶ前の Enter で問いの見出しを画面の外へ送らないよう、スクロールしない
        */
-      missingRef.current?.scrollIntoView({ block: "nearest" })
+      if (exercise.type === "fill_blank") missingRef.current?.scrollIntoView({ block: "nearest" })
       return
     }
     setIsHintOpen(false)
@@ -176,6 +177,7 @@ export function ExerciseView({
       )}
       {exercise.type === "fill_blank" && (
         <FillBlankExercise
+          describedById={answer === null && draft.text !== "" ? missingId : undefined}
           exercise={exercise}
           feedback={feedback}
           text={draft.text}

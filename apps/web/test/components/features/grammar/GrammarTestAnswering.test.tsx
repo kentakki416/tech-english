@@ -192,7 +192,7 @@ describe("GrammarTestAnswering", () => {
       expect(screen.getByRole("heading", { name: "並べ替えてください" })).toBeTruthy()
     })
 
-    it("穴埋めに日本語の文字があれば未回答のままにし、入力欄の下に理由を出す", async () => {
+    it("穴埋めに日本語の文字があれば未回答のままにし、入力欄の下に理由を出して、Enter で理由を画面に入れる", async () => {
       const user = userEvent.setup()
       const { onSubmit } = renderAnswering()
 
@@ -202,7 +202,9 @@ describe("GrammarTestAnswering", () => {
       await user.keyboard("j")
       await user.type(screen.getByRole("textbox", { name: "空所に入る語" }), "ａｒｅ　ｋｅｐｔ。{Enter}")
 
-      expect(screen.getByText("「。」は日本語の文字です。英字で入力してください")).toBeTruthy()
+      const reason = screen.getByText("「。」は日本語の文字です。英字で入力してください")
+      expect(screen.getByRole("textbox", { name: "空所に入る語" }).getAttribute("aria-describedby")).toBe(reason.id)
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(reason)
       expect(screen.getByText("あと 1 問答えると採点できます")).toBeTruthy()
       expect(onSubmit).not.toHaveBeenCalled()
     })

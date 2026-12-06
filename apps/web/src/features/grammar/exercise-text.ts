@@ -59,13 +59,13 @@ export const calculateFillBlankInputSize = (text: string): number => {
   return Math.max(MIN_FILL_BLANK_INPUT_SIZE, columns + 2)
 }
 
-export const listJapaneseInputCharacters = (text: string): string[] =>
+const listJapaneseInputCharacters = (text: string): string[] =>
   [...new Set(Array.from(text).filter(character => JAPANESE_INPUT_PATTERN.test(character.normalize("NFKC"))))]
 
 /**
  * api は全角を半角にならし（NFKC）、前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。同じならしで判定し、それと同じ答えを送らない
  */
-export const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text.normalize("NFKC"))
+const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text.normalize("NFKC"))
 
 export const joinReorderTokens = (tokens: readonly string[]): string => tokens.join(" ")
 
@@ -241,3 +241,5 @@ export const buildChoiceAnswerView = ({
     correctIndex,
   }
 }
+
+export const forTesting = { hasFillBlankAnswerText, listJapaneseInputCharacters }
