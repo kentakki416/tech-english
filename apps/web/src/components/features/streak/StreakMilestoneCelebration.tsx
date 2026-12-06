@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useEffectEvent } from "react"
 import { createPortal } from "react-dom"
 
 import { LightBurst } from "@/components/features/path/LightBurst"
@@ -23,24 +23,23 @@ const BURST_DELAY_MS = 360
  * 同じことは連続日数の下の 1 行に残すので、読み上げず（aria-hidden）、フォーカスも入力も止めない。
  * 祖先の transform の動きに fixed が閉じ込められないよう、body に出す
  */
-export function StreakMilestoneCelebration({ milestone }: { milestone: number }) {
+export function StreakMilestoneCelebration({ milestone, onClose }: { milestone: number, onClose: () => void }) {
   const isClient = useIsClient()
-  const [isClosed, setIsClosed] = useState(false)
+  const close = useEffectEvent(onClose)
 
   useEffect(() => {
-    if (isClosed) return
-    const close = () => setIsClosed(true)
-    const timer = window.setTimeout(close, MILESTONE_CELEBRATION_MS)
-    window.addEventListener("pointerdown", close)
-    window.addEventListener("keydown", close)
+    const handleClose = () => close()
+    const timer = window.setTimeout(handleClose, MILESTONE_CELEBRATION_MS)
+    window.addEventListener("pointerdown", handleClose)
+    window.addEventListener("keydown", handleClose)
     return () => {
       window.clearTimeout(timer)
-      window.removeEventListener("pointerdown", close)
-      window.removeEventListener("keydown", close)
+      window.removeEventListener("pointerdown", handleClose)
+      window.removeEventListener("keydown", handleClose)
     }
-  }, [isClosed])
+  }, [])
 
-  if (!isClient || isClosed) return null
+  if (!isClient) return null
 
   return createPortal(
     <div aria-hidden className="pointer-events-none fixed inset-0 z-50 grid animate-milestone-veil place-items-center bg-canvas/85 px-4 backdrop-blur-sm">

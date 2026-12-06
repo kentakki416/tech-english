@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react"
 
+import { rescueNoticeStore } from "@/components/features/streak/rescue-notice-store"
 import { StreakMilestoneCelebration } from "@/components/features/streak/StreakMilestoneCelebration"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { describeWrongAnswersLink, type LumiReactionContent } from "@/features/learning-reward/completion-reaction"
@@ -62,8 +63,13 @@ export function CompletionHero({
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [isFinished, setIsFinished] = useState(false)
   const { playChime } = useSoundEffects()
+  /**
+   * 保存のし直しの間は streak が null になってお祝いが外れるので、閉じたことは区画の側で覚え、戻ったときにもう一度出さない
+   */
+  const [isCelebrated, setIsCelebrated] = useState(false)
   const isMoving = isAnimated && !isFinished
   const streakDay = streak?.isFirstOfDay ? streak : null
+  const lastRescuedDate = streakDay?.rescuedDates.at(-1) ?? null
 
   /**
    * 読み上げを区画の見出しから始め、Tab で区画の下へ進めるようにする。区画は画面の一番上にあるのでスクロールはしない
@@ -71,6 +77,13 @@ export function CompletionHero({
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true })
   }, [])
+
+  /**
+   * 救済が効いた 1 行を見た後に、ホームで同じ救済の日を知らせ直さない
+   */
+  useEffect(() => {
+    if (lastRescuedDate !== null) rescueNoticeStore.recordSeen(lastRescuedDate)
+  }, [lastRescuedDate])
 
   useEffect(() => {
     if (!isAnimated || !hasChime) return
@@ -135,7 +148,9 @@ export function CompletionHero({
         )}
         {extra}
       </section>
-      {!isMoving && shouldCelebrateMilestone(streak) && <StreakMilestoneCelebration milestone={streak.milestone} />}
+      {!isMoving && !isCelebrated && shouldCelebrateMilestone(streak) && (
+        <StreakMilestoneCelebration milestone={streak.milestone} onClose={() => setIsCelebrated(true)} />
+      )}
     </CompletionMotionContext>
   )
 }

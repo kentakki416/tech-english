@@ -83,7 +83,7 @@ export default async function HomePage() {
   /**
    * どの活動で救済が効いても stats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは stats から決める
    */
-  const rescuedDates = findRecentRescuedDates(stats.streak.recent_days)
+  const rescuedDates = findRecentRescuedDates(stats.streak)
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (

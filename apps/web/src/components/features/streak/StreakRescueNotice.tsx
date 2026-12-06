@@ -3,14 +3,9 @@
 import { useState, useSyncExternalStore } from "react"
 
 import { IconButton } from "@/components/ui/IconButton"
-import { createSeenStore } from "@/libs/seen-store"
 
+import { rescueNoticeStore } from "./rescue-notice-store"
 import { useRememberOnLeave } from "./use-remember-on-leave"
-
-/**
- * 値は最後に知らせた救済の日（`YYYY-MM-DD`）
- */
-const rescueNoticeStore = createSeenStore("tech-english:streak-rescue-notice")
 
 /**
  * 救済が効いた後に 1 回だけ出す知らせ。画面の下に重ね、レイアウトを動かさない。

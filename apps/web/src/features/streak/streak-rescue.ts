@@ -2,22 +2,23 @@ import type { GetUserStatsResponse } from "@repo/api-schema"
 
 import { formatDayLabel } from "@/libs/format"
 
-type RecentDay = GetUserStatsResponse["streak"]["recent_days"][number]
+type UserStreak = GetUserStatsResponse["streak"]
+
+type RecentDay = UserStreak["recent_days"][number]
 
 /**
- * 救済は最大 2 つなので、続けて効くのは多くて 2 日。それより前の救済の日（直近 14 日に残っている日）は、もう知らせ終えたものとして扱う
+ * 今日（recent_days の末尾）より前の直近の日のうち、救済でお休みにした日を古い順に返す。見るのは救済の上限の日数だけ。
+ * 続けて効くのは多くて上限の日数なので、それより前の救済の日（直近 14 日に残っている日）は、もう知らせ終えたものとして扱う
  */
-const RESCUE_NOTICE_LOOKBACK_DAYS = 2
-
-/**
- * 今日（recent_days の末尾）より前の直近 2 日のうち、救済でお休みにした日を古い順に返す
- */
-export const findRecentRescuedDates = (recentDays: readonly RecentDay[]): string[] =>
-  recentDays
-    .slice(-(RESCUE_NOTICE_LOOKBACK_DAYS + 1), -1)
+export const findRecentRescuedDates = (streak: Pick<UserStreak, "recent_days" | "rescues_max">): string[] =>
+  streak.recent_days
+    .slice(-(streak.rescues_max + 1), -1)
     .filter(day => day.is_rescued)
     .map(day => day.date)
 
+/**
+ * 今日まだ学んでいなければ、救済の日は「今日学べば使う」見込みなので、つないだとは言わずに今日学ぶとつながると言う
+ */
 export const buildRescueNoticeMessage = ({
   available,
   recentDays,
@@ -28,11 +29,14 @@ export const buildRescueNoticeMessage = ({
   rescuedDates: readonly string[]
 }): string => {
   const yesterday = recentDays.at(-2)?.date
+  const isTodayStudied = recentDays.at(-1)?.has_studied ?? false
   const [firstDate] = rescuedDates
   const target = rescuedDates.length === 1
     ? `${firstDate === yesterday ? "昨日" : formatDayLabel(firstDate)}は`
     : `学習しなかった ${rescuedDates.length} 日を`
-  return `${target}お休みにして、連続日数をつなぎました。救済は残り ${available} つです`
+  return isTodayStudied
+    ? `${target}お休みにして、連続日数をつなぎました。救済は残り ${available} つです`
+    : `${target}救済でお休みにします。今日学ぶと、連続日数がつながります。救済は残り ${available} つです`
 }
 
 export const describeRecentDays = (recentDays: readonly RecentDay[]): string => {
