@@ -20,7 +20,7 @@ export type GrammarTestTopBarAnswering = {
 }
 
 /**
- * 章末テストの専用の上部バー（ナビの代わり）。下の線は答えた数の割合で、数は右の「3 / 9」と番号のタブで伝えるので読み上げない
+ * 章末テストの専用の上部バー（ナビの代わり）。下の線は答えた数の割合で、数は番号のタブの「回答済み」で伝えるので読み上げない
  */
 export function GrammarTestTopBar({
   answering,

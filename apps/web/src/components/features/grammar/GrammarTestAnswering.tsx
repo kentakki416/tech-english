@@ -101,6 +101,10 @@ export function GrammarTestAnswering({
   const isSubmittedRef = useRef(false)
   const blockerId = useId()
   const isSending = submitStatus === "sending"
+  /**
+   * 送れなかった後も答えを変えさせない。送り直しは同じ client_activity_id なので、1 回目が api に届いていれば 1 回目の答えで採点されるため
+   */
+  const isAnswerLocked = isSending || submitStatus === "failed"
   const isLast = currentIndex === exercises.length - 1
   const canSubmit = canSubmitGrammarTest(exerciseKeys, answers)
   const blocker = describeTestSubmitBlocker(exerciseKeys, answers)
@@ -151,7 +155,7 @@ export function GrammarTestAnswering({
    * 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で採点した選択肢からフォーカスが外れる）、選び直しだけを止める
    */
   const selectChoice = (choiceIndex: number) => {
-    if (isSending) return
+    if (isAnswerLocked) return
     changeDraft({ ...draft, choiceIndex })
     sound.playChoice()
   }
@@ -210,7 +214,7 @@ export function GrammarTestAnswering({
       cardRef.current?.querySelectorAll<HTMLButtonElement>("li > button[aria-pressed]")[position]?.focus()
       return
     }
-    if (event.key === "Backspace" && currentExercise.type === "reorder" && draft.placed.length > 0) {
+    if (event.key === "Backspace" && currentExercise.type === "reorder" && draft.placed.length > 0 && !isAnswerLocked) {
       event.preventDefault()
       reorderRef.current?.removeLast()
       return
@@ -292,7 +296,7 @@ export function GrammarTestAnswering({
               exercise={currentExercise}
               feedback={null}
               placed={draft.placed}
-              onPlacedChange={isSending ? undefined : changePlaced}
+              onPlacedChange={isAnswerLocked ? undefined : changePlaced}
             />
           )}
           {currentExercise.type === "fill_blank" && (
@@ -301,7 +305,7 @@ export function GrammarTestAnswering({
               feedback={null}
               text={draft.text}
               onSubmitRequest={advance}
-              onTextChange={isSending ? undefined : text => changeDraft({ ...draft, text })}
+              onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
             />
           )}
         </div>
@@ -351,7 +355,7 @@ export function GrammarTestAnswering({
         </BottomActionBar>
         {submitStatus === "failed" && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-control border border-wrong px-4 py-3" role="alert">
-            <p className="text-sm text-fg">採点できませんでした。通信を確かめてもう一度送ってください</p>
+            <p className="text-sm text-fg">採点できませんでした。通信を確かめてもう一度送ってください（答えは送ったときのままです）</p>
             <Button ref={retryRef} size="sm" variant="secondary" onClick={() => void submit()}>もう一度送る</Button>
           </div>
         )}

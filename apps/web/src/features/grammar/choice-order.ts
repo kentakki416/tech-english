@@ -1,3 +1,5 @@
+import type { GrammarPublicExercise } from "@repo/api-schema"
+
 /**
  * FNV-1a（32 bit）の初期値と素数
  */
@@ -45,3 +47,12 @@ export const orderChoices = ({
   }
   return order
 }
+
+/**
+ * 問題のキー → 表示の位置ごとの元の番号。4 択でない問題は空
+ */
+export const buildChoiceOrders = (exercises: readonly GrammarPublicExercise[], learnerId: number): Map<string, number[]> =>
+  new Map(exercises.map(exercise => [
+    exercise.key,
+    exercise.type === "choice" ? orderChoices({ choiceCount: exercise.choices.length, exerciseKey: exercise.key, learnerId }) : [],
+  ]))

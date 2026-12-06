@@ -6,7 +6,7 @@ import type { GetGrammarTestProgressResponse, GetGrammarTestResponse } from "@re
 
 import { Button } from "@/components/ui/Button"
 import { formatGrammarMinutes } from "@/features/grammar/grammar-toc"
-import { describeLastTestSubmission, describeTestAnsweredCount, formatTestScore } from "@/features/grammar/test-flow"
+import { countAnsweredTestExercises, describeLastTestSubmission, describeTestAnsweredCount, formatTestScore } from "@/features/grammar/test-flow"
 import type { SavedGrammarTestProgress } from "@/features/grammar/test-progress-storage"
 import { formatMonthDayInTimeZone } from "@/libs/format"
 
@@ -122,7 +122,7 @@ export function GrammarTestIntro({
         {saved ? (
           <div className="mt-6">
             <p className="text-sm font-bold text-fg">
-              {describeTestAnsweredCount({ answeredCount: exerciseKeys.filter(key => saved.answers[key] !== undefined).length, exerciseCount: exerciseKeys.length })}
+              {describeTestAnsweredCount({ answeredCount: countAnsweredTestExercises(exerciseKeys, saved.answers), exerciseCount: exerciseKeys.length })}
             </p>
             <div className="mt-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
               <Button size="lg" variant="primary" onClick={() => onResume(saved)}>続きから</Button>

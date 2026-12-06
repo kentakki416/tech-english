@@ -1,4 +1,6 @@
-import { orderChoices } from "@/features/grammar/choice-order"
+import type { GrammarPublicExercise } from "@repo/api-schema"
+
+import { buildChoiceOrders, orderChoices } from "@/features/grammar/choice-order"
 
 describe("orderChoices", () => {
   describe("正常系", () => {
@@ -36,5 +38,19 @@ describe("orderChoices", () => {
     it("選択肢が 1 つなら並べ替えない", () => {
       expect(orderChoices({ choiceCount: 1, exerciseKey: "k", learnerId: 0 })).toEqual([0])
     })
+  })
+})
+
+describe("buildChoiceOrders", () => {
+  it("4 択は利用者と設問で決まる順、4 択でない問題は空", () => {
+    const base = { context_ja: null, hint_ja: null, prompt_ja: "問い", source: "docs" as const }
+    const exercises: GrammarPublicExercise[] = [
+      { ...base, choices: ["a", "b", "c", "d"], key: "error-thrown", sentence: "____", type: "choice" },
+      { ...base, key: "cache-cleared", tokens: ["The", "cache", "cleared"], type: "reorder" },
+    ]
+    expect(buildChoiceOrders(exercises, 40)).toEqual(new Map([
+      ["error-thrown", orderChoices({ choiceCount: 4, exerciseKey: "error-thrown", learnerId: 40 })],
+      ["cache-cleared", []],
+    ]))
   })
 })

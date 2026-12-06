@@ -8,6 +8,7 @@ import {
   describeMissingAnswer,
   EMPTY_EXERCISE_DRAFT,
   hasFillBlankAnswerText,
+  isAnswerForExercise,
   isJapaneseText,
   listRemainingReorderTokens,
   placeReorderToken,
@@ -236,6 +237,25 @@ describe("restoreExerciseDraft", () => {
     it("答えが無い・形式の違う答えは空", () => {
       expect(restoreExerciseDraft(CHOICE, undefined)).toEqual(EMPTY_EXERCISE_DRAFT)
       expect(restoreExerciseDraft(CHOICE, { text: "is thrown", type: "fill_blank" })).toEqual(EMPTY_EXERCISE_DRAFT)
+    })
+  })
+})
+
+describe("isAnswerForExercise", () => {
+  describe("正常系", () => {
+    it("形式が同じで、選択肢の範囲の中・全部の語を使った答えは答えられる", () => {
+      expect(isAnswerForExercise(CHOICE, { choice_index: 3, type: "choice" })).toBe(true)
+      expect(isAnswerForExercise(REORDER, { tokens: ["the", "production.", "is", "the"], type: "reorder" })).toBe(true)
+      expect(isAnswerForExercise(FILL_BLANK, { text: "is called", type: "fill_blank" })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("形式が違う・選択肢の範囲の外・語が足りないか知らない語の答えは答えられない", () => {
+      expect(isAnswerForExercise(FILL_BLANK, { choice_index: 0, type: "choice" })).toBe(false)
+      expect(isAnswerForExercise(CHOICE, { choice_index: 4, type: "choice" })).toBe(false)
+      expect(isAnswerForExercise(REORDER, { tokens: ["the", "is", "the"], type: "reorder" })).toBe(false)
+      expect(isAnswerForExercise(REORDER, { tokens: ["the", "is", "the", "staging."], type: "reorder" })).toBe(false)
     })
   })
 })

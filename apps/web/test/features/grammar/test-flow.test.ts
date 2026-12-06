@@ -1,4 +1,4 @@
-import type { CompletedPathTile, LearningActivityRewards } from "@repo/api-schema"
+import type { CompletedPathTile, GrammarPublicExercise, LearningActivityRewards } from "@repo/api-schema"
 
 import {
   buildTestSubmitAnswers,
@@ -12,7 +12,7 @@ import {
   findFirstUnansweredIndex,
   formatTestRate,
   formatTestScore,
-  GRAMMAR_TEST_PROGRESS_TTL_MS,
+  forTesting,
   isGrammarTestProgressFresh,
   isNewGrammarTestBest,
   resolveGrammarTestReaction,
@@ -20,7 +20,17 @@ import {
   updateTestAnswer,
 } from "@/features/grammar/test-flow"
 
+const { GRAMMAR_TEST_PROGRESS_TTL_MS } = forTesting
+
 const KEYS = ["a", "b", "c"]
+
+const BASE = { context_ja: null, hint_ja: null, prompt_ja: "問い", source: "docs" as const }
+
+const EXERCISES: GrammarPublicExercise[] = [
+  { ...BASE, choices: ["w", "x", "y", "z"], key: "a", sentence: "____", type: "choice" },
+  { ...BASE, key: "b", tokens: ["The", "cache", "cleared"], type: "reorder" },
+  { ...BASE, key: "c", sentence: "____", type: "fill_blank" },
+]
 
 const choice = (index: number) => ({ choice_index: index, type: "choice" as const })
 
@@ -118,9 +128,10 @@ describe("test-flow", () => {
       expect(isNewGrammarTestBest({ correctCount: 5, previousBestCorrectCount: 8 })).toBe(false)
     })
 
-    it("24 時間以内で、今の問題にあるキーだけの保存は使う", () => {
+    it("24 時間以内で、今の問題の形で答えられる保存は使う", () => {
       const now = 1_000_000_000
-      expect(isGrammarTestProgressFresh({ exerciseKeys: KEYS, now, savedAnswerKeys: ["a", "c"], savedAt: now - GRAMMAR_TEST_PROGRESS_TTL_MS + 1 })).toBe(true)
+      const savedAnswers = { a: choice(3), c: { text: "is kept", type: "fill_blank" as const } }
+      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers, savedAt: now - GRAMMAR_TEST_PROGRESS_TTL_MS + 1 })).toBe(true)
     })
   })
 
@@ -145,8 +156,15 @@ describe("test-flow", () => {
 
     it("24 時間を過ぎた保存と、今の問題に無いキーを含む保存は使わない", () => {
       const now = 1_000_000_000
-      expect(isGrammarTestProgressFresh({ exerciseKeys: KEYS, now, savedAnswerKeys: ["a"], savedAt: now - GRAMMAR_TEST_PROGRESS_TTL_MS })).toBe(false)
-      expect(isGrammarTestProgressFresh({ exerciseKeys: KEYS, now, savedAnswerKeys: ["removed"], savedAt: now })).toBe(false)
+      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { a: choice(0) }, savedAt: now - GRAMMAR_TEST_PROGRESS_TTL_MS })).toBe(false)
+      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { removed: choice(0) }, savedAt: now })).toBe(false)
+    })
+
+    it("形式が変わった・選択肢の範囲の外・並べ替えの語が合わない答えを含む保存は使わない", () => {
+      const now = 1_000_000_000
+      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { c: choice(0) }, savedAt: now })).toBe(false)
+      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { a: choice(4) }, savedAt: now })).toBe(false)
+      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { b: { tokens: ["The", "cache"], type: "reorder" } }, savedAt: now })).toBe(false)
     })
 
     it("範囲の外の番号（問題が減った・壊れた保存）は端に寄せる", () => {

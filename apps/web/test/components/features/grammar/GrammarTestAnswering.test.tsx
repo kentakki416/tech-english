@@ -157,7 +157,7 @@ describe("GrammarTestAnswering", () => {
       expect(screen.getByRole("heading", { name: "並べ替えてください" })).toBeTruthy()
     })
 
-    it("送れなかったら「もう一度送る」で同じ client_activity_id のまま送り直す", async () => {
+    it("送れなかったら答えを変えられず、「もう一度送る」で同じ答えと client_activity_id のまま送り直す", async () => {
       const user = userEvent.setup()
       const onSubmit = vi.fn()
         .mockResolvedValueOnce({ status: "failed" })
@@ -168,9 +168,11 @@ describe("GrammarTestAnswering", () => {
       await user.keyboard("{Enter}")
       expect(screen.getByRole("alert").textContent).toContain("採点できませんでした")
 
+      await user.click(screen.getByRole("button", { name: "問 1（回答済み）" }))
+      await user.keyboard("1")
       await user.click(screen.getByRole("button", { name: "もう一度送る" }))
       expect(onSubmit).toHaveBeenCalledTimes(2)
-      expect(onSubmit.mock.calls[1][0].client_activity_id).toBe(CLIENT_ACTIVITY_ID)
+      expect(onSubmit.mock.calls[1][0]).toEqual(onSubmit.mock.calls[0][0])
       expect(onSubmitted).toHaveBeenCalledTimes(1)
     })
 

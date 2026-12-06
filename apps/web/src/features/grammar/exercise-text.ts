@@ -71,6 +71,21 @@ export const restoreReorderPlacement = (tokens: readonly string[], answerTokens:
 }
 
 /**
+ * 答えが今の問題の形で答えられるものか（形式が同じで、4 択は選択肢の範囲の中、並べ替えは全部の語を使っている）
+ */
+export const isAnswerForExercise = (exercise: GrammarPublicExercise, answer: GrammarAnswerResponse): boolean => {
+  switch (exercise.type) {
+  case "choice":
+    return answer.type === "choice" && Number.isInteger(answer.choice_index) && answer.choice_index >= 0 && answer.choice_index < exercise.choices.length
+  case "fill_blank":
+    return answer.type === "fill_blank"
+  case "reorder":
+    return answer.type === "reorder" && answer.tokens.length === exercise.tokens.length
+      && restoreReorderPlacement(exercise.tokens, answer.tokens).length === exercise.tokens.length
+  }
+}
+
+/**
  * 前に答えた問題に戻ったときの途中の値。形式の違う答え（教材が直った）は空にする
  */
 export const restoreExerciseDraft = (exercise: GrammarPublicExercise, answer: GrammarAnswerResponse | undefined): ExerciseDraft => {

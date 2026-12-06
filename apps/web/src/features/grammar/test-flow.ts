@@ -1,12 +1,14 @@
-import type { GrammarAnswerResponse, GrammarChapter, LearningActivityRewards } from "@repo/api-schema"
+import type { GrammarAnswerResponse, GrammarChapter, GrammarPublicExercise, LearningActivityRewards } from "@repo/api-schema"
 
 import type { LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
 
+import { isAnswerForExercise } from "./exercise-text"
+
 /**
  * 読解の解答の途中経過と同じ 24 時間。翌日に続きから受けても、前日に読んだ内容を忘れていない長さ
  */
-export const GRAMMAR_TEST_PROGRESS_TTL_MS = 24 * 60 * 60 * 1000
+const GRAMMAR_TEST_PROGRESS_TTL_MS = 24 * 60 * 60 * 1000
 
 export type GrammarTestAnswers = Readonly<Record<string, GrammarAnswerResponse>>
 
@@ -138,17 +140,23 @@ export const isNewGrammarTestBest = ({
 }): boolean => previousBestCorrectCount !== null && correctCount > previousBestCorrectCount
 
 /**
- * 教材が直って問題のキーが変わった保存は、答えの並びがずれるので捨てる
+ * 教材が直って問題が消えた・形式や選択肢が変わった保存は、残すと回答済みに数えたまま採点が通らなくなるので捨てる
  */
 export const isGrammarTestProgressFresh = ({
-  exerciseKeys,
+  exercises,
   now,
-  savedAnswerKeys,
+  savedAnswers,
   savedAt,
 }: {
-  exerciseKeys: readonly string[]
+  exercises: readonly GrammarPublicExercise[]
   now: number
-  savedAnswerKeys: readonly string[]
+  savedAnswers: GrammarTestAnswers
   savedAt: number
 }): boolean =>
-  now - savedAt < GRAMMAR_TEST_PROGRESS_TTL_MS && savedAnswerKeys.every(key => exerciseKeys.includes(key))
+  now - savedAt < GRAMMAR_TEST_PROGRESS_TTL_MS
+  && Object.entries(savedAnswers).every(([key, answer]) => {
+    const exercise = exercises.find(candidate => candidate.key === key)
+    return exercise !== undefined && isAnswerForExercise(exercise, answer)
+  })
+
+export const forTesting = { GRAMMAR_TEST_PROGRESS_TTL_MS }

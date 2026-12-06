@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import type { GetGrammarTestProgressResponse, GetGrammarTestResponse, SubmitGrammarTestRequest } from "@repo/api-schema"
 
 import { submitGrammarTestAction } from "@/app/grammar/[chapterKey]/test/actions"
-import { orderChoices } from "@/features/grammar/choice-order"
+import { buildChoiceOrders } from "@/features/grammar/choice-order"
 import { formatGrammarChapterLabel } from "@/features/grammar/grammar-toc"
 import { type GrammarTestChapter, isGrammarTestProgressFresh } from "@/features/grammar/test-flow"
 import {
@@ -28,12 +28,12 @@ type Phase =
   | { kind: "result", previousBestCorrectCount: number | null, submitted: GrammarTestSubmitted, xpTotalBefore: number | null }
 
 /**
- * 期限切れと今の問題に無いキーを含む保存は無いものとする（次に始めたときに消す）
+ * 使えない保存は無いものとする（次に始めたときに消す）
  */
-const readFreshSavedProgress = (storageKey: string, exerciseKeys: readonly string[]): SavedGrammarTestProgress | null => {
+const readFreshSavedProgress = (storageKey: string, exercises: GetGrammarTestResponse["exercises"]): SavedGrammarTestProgress | null => {
   const stored = readGrammarTestProgress(storageKey)
   if (stored === null) return null
-  const isFresh = isGrammarTestProgressFresh({ exerciseKeys, now: Date.now(), savedAnswerKeys: Object.keys(stored.answers), savedAt: stored.savedAt })
+  const isFresh = isGrammarTestProgressFresh({ exercises, now: Date.now(), savedAnswers: stored.answers, savedAt: stored.savedAt })
   return isFresh ? stored : null
 }
 
@@ -70,13 +70,7 @@ export function GrammarTestRunner({
   const storageKey = buildGrammarTestProgressKey(userId, test.chapter_key)
   const chapterLabel = formatGrammarChapterLabel(chapter)
   const title = `${chapterLabel} 章末テスト`
-  const choiceOrders = useMemo(
-    () => new Map(test.exercises.map(exercise => [
-      exercise.key,
-      exercise.type === "choice" ? orderChoices({ choiceCount: exercise.choices.length, exerciseKey: exercise.key, learnerId: userId }) : [],
-    ])),
-    [test.exercises, userId],
-  )
+  const choiceOrders = useMemo(() => buildChoiceOrders(test.exercises, userId), [test.exercises, userId])
   const [phase, setPhase] = useState<Phase>({ kind: "intro" })
   /**
    * サーバーの描画とハイドレーションで「続きから」の有無が食い違わないよう、端末の保存はハイドレーションの後に読む
@@ -137,7 +131,7 @@ export function GrammarTestRunner({
             chapterLabel={chapterLabel}
             choiceOrders={choiceOrders}
             progress={progress}
-            saved={isClient ? readFreshSavedProgress(storageKey, test.exercises.map(exercise => exercise.key)) : null}
+            saved={isClient ? readFreshSavedProgress(storageKey, test.exercises) : null}
             test={test}
             timeZone={timeZone}
             onRestart={startNew}
