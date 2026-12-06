@@ -603,7 +603,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 ### M2-8 学習の行動イベント
 
 - 目的：パスとジャンプが続ける動機になっているかを測れるようにする
-- 範囲：`@repo/events` にマスの完了・ユニットの完了・演出を見たを足し、api から送る（広告・プランのイベントは M5 の各 step で足す）。マスの完了の `activity` は `grammar_section_completion`・`grammar_test_submission`・`auto`（D71 (7)）
+- 範囲：`@repo/events` にマスの完了・ユニットの完了・演出を見たと、救済を使った・増えた（`streak_rescue_used`・`streak_rescue_earned`。M2-9 が先にマージされたので、step8 の「次の step での利用」のとおりここで足す。D109）を足し、api から送る（広告・プランのイベントは M5 の各 step で足す）。マスの完了の `activity` は `grammar_section_completion`・`grammar_test_submission`・`auto`（D71 (7)）
 - 完了条件：dev で 1 マス進めたとき、ClickHouse（ローカルで有効な場合）か `fake-tracker` のテストでイベントが 1 回ずつ記録される
 - 依存：M3-7b（それまでマスを埋める活動が無い） ／ 並行：✅
 
