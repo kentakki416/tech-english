@@ -16,6 +16,8 @@ const PROGRESS = {
   },
   clientActivityId: "0c7e5f2a-9b14-4d36-8a1e-2f6b3c9d4e51",
   currentIndex: 3,
+  exercisesFingerprint: "[]",
+  isSubmitPending: false,
   savedAt: 1_700_000_000_000,
 }
 
@@ -38,6 +40,14 @@ describe("test-progress-storage", () => {
     it("消すと読めない", () => {
       writeGrammarTestProgress(KEY, PROGRESS)
       clearGrammarTestProgress(KEY)
+      expect(readGrammarTestProgress(KEY)).toBeNull()
+    })
+
+    it("client_activity_id を渡すと、その受験の保存だけを消し、別のタブで始めた受験の保存は残す", () => {
+      writeGrammarTestProgress(KEY, PROGRESS)
+      clearGrammarTestProgress(KEY, "another-activity")
+      expect(readGrammarTestProgress(KEY)).not.toBeNull()
+      clearGrammarTestProgress(KEY, PROGRESS.clientActivityId)
       expect(readGrammarTestProgress(KEY)).toBeNull()
     })
   })

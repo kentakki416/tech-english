@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 
 import type { GetGrammarTestResponse, SubmitGrammarTestResponse } from "@repo/api-schema"
 
-import { GrammarTestAnswering } from "@/components/features/grammar/GrammarTestAnswering"
+import { GrammarTestAnswering, type GrammarTestSessionStart } from "@/components/features/grammar/GrammarTestAnswering"
 
 const BASE = { context_ja: null, hint_ja: null, source: "docs" as const }
 
@@ -44,14 +44,20 @@ const RESPONSE: SubmitGrammarTestResponse = {
   rewards: { path: { completed_tiles: [] }, streak: { current: 1, is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
 }
 
-const renderAnswering = (onSubmit = vi.fn().mockResolvedValue({ response: RESPONSE, status: "submitted" })) => {
+const STORAGE_KEY = "grammar-test-progress:1:passive-voice"
+
+const renderAnswering = (
+  onSubmit = vi.fn().mockResolvedValue({ response: RESPONSE, status: "submitted" }),
+  start: Partial<GrammarTestSessionStart> = {},
+) => {
   const onSubmitted = vi.fn()
   render(
     <GrammarTestAnswering
       chapterHref="/grammar/passive-voice"
       choiceOrders={CHOICE_ORDERS}
-      start={{ activeSeconds: 0, answers: {}, clientActivityId: CLIENT_ACTIVITY_ID, currentIndex: 0 }}
-      storageKey="grammar-test-progress:1:passive-voice"
+      fingerprint="fingerprint"
+      start={{ activeSeconds: 0, answers: {}, clientActivityId: CLIENT_ACTIVITY_ID, currentIndex: 0, isSubmitPending: false, ...start }}
+      storageKey={STORAGE_KEY}
       test={TEST}
       title="第 6 章 受動態 章末テスト"
       onSubmit={onSubmit}
@@ -127,7 +133,35 @@ describe("GrammarTestAnswering", () => {
         client_activity_id: CLIENT_ACTIVITY_ID,
       })
       expect(onSubmitted).toHaveBeenCalledWith({ activeSeconds: expect.any(Number), response: RESPONSE })
-      expect(window.localStorage.getItem("grammar-test-progress:1:passive-voice")).toBeNull()
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull()
+    })
+
+    it("並べ替えを全部置く前に問題を移っても、戻ると置いた語が残る", async () => {
+      const user = userEvent.setup()
+      renderAnswering()
+
+      await user.click(screen.getByRole("button", { name: "問 2" }))
+      await user.click(screen.getByRole("button", { name: "The" }))
+      await user.keyboard("j")
+      await user.keyboard("k")
+
+      expect(screen.getByRole("group", { name: "並べた語" }).textContent).toBe("The")
+    })
+
+    it("採点の応答を待つ間に別のタブで始めた受験の保存は、採点が通っても消さない", async () => {
+      const user = userEvent.setup()
+      let another = ""
+      renderAnswering(vi.fn().mockImplementation(async () => {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        another = JSON.stringify({ ...JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}"), clientActivityId: "another-activity" })
+        window.localStorage.setItem(STORAGE_KEY, another)
+        return { response: RESPONSE, status: "submitted" }
+      }))
+
+      await answerAll(user)
+      await user.click(screen.getAllByRole("button", { name: /採点する/ })[1])
+
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBe(another)
     })
 
     it("答えるたびに端末へ保存する", async () => {
@@ -136,7 +170,7 @@ describe("GrammarTestAnswering", () => {
 
       await user.keyboard("2")
 
-      const saved = JSON.parse(window.localStorage.getItem("grammar-test-progress:1:passive-voice") ?? "null")
+      const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")
       expect(saved).toMatchObject({ answers: { "error-thrown": { choice_index: 1, type: "choice" } }, clientActivityId: CLIENT_ACTIVITY_ID, currentIndex: 0 })
     })
   })
@@ -172,8 +206,26 @@ describe("GrammarTestAnswering", () => {
       await user.keyboard("1")
       await user.click(screen.getByRole("button", { name: "もう一度送る" }))
       expect(onSubmit).toHaveBeenCalledTimes(2)
-      expect(onSubmit.mock.calls[1][0]).toEqual(onSubmit.mock.calls[0][0])
+      expect(onSubmit.mock.calls[1][0].answers).toEqual(onSubmit.mock.calls[0][0].answers)
+      expect(onSubmit.mock.calls[1][0].client_activity_id).toBe(CLIENT_ACTIVITY_ID)
       expect(onSubmitted).toHaveBeenCalledTimes(1)
+    })
+
+    it("採点を送って成否が分からないまま閉じた受験は、続きから開いても答えを変えられず、同じ答えで送り直す", async () => {
+      const user = userEvent.setup()
+      const answers = { "cache-cleared": { tokens: ["The", "cache", "cleared"], type: "reorder" as const }, "error-thrown": { choice_index: 1, type: "choice" as const }, "logs-kept": { text: "are kept", type: "fill_blank" as const } }
+      const { onSubmit } = renderAnswering(undefined, { answers, isSubmitPending: true })
+
+      expect(screen.getByRole("alert").textContent).toContain("採点できませんでした")
+      await user.keyboard("1")
+      expect(screen.getByRole("button", { name: "B is thrown", pressed: true })).toBeTruthy()
+
+      await user.click(screen.getByRole("button", { name: "もう一度送る" }))
+      expect(onSubmit.mock.calls[0][0].answers).toEqual([
+        { answer: answers["error-thrown"], exercise_key: "error-thrown" },
+        { answer: answers["cache-cleared"], exercise_key: "cache-cleared" },
+        { answer: answers["logs-kept"], exercise_key: "logs-kept" },
+      ])
     })
 
     it("問題が更新された（invalid）ときは読み込み直しを案内する", async () => {

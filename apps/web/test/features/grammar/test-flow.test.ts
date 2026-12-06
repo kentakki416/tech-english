@@ -1,6 +1,7 @@
 import type { CompletedPathTile, GrammarPublicExercise, LearningActivityRewards } from "@repo/api-schema"
 
 import {
+  buildGrammarTestFingerprint,
   buildTestSubmitAnswers,
   canSubmitGrammarTest,
   clampTestIndex,
@@ -10,11 +11,13 @@ import {
   describeTestAnsweredCount,
   describeTestSubmitBlocker,
   findFirstUnansweredIndex,
+  findTestAnswer,
   formatTestRate,
   formatTestScore,
   forTesting,
   isGrammarTestProgressFresh,
   isNewGrammarTestBest,
+  listTestResultRows,
   resolveGrammarTestReaction,
   resolveTestResultActions,
   updateTestAnswer,
@@ -128,10 +131,23 @@ describe("test-flow", () => {
       expect(isNewGrammarTestBest({ correctCount: 5, previousBestCorrectCount: 8 })).toBe(false)
     })
 
-    it("24 時間以内で、今の問題の形で答えられる保存は使う", () => {
+    it("24 時間以内で、保存したときと同じ問題の保存は使う", () => {
       const now = 1_000_000_000
-      const savedAnswers = { a: choice(3), c: { text: "is kept", type: "fill_blank" as const } }
-      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers, savedAt: now - GRAMMAR_TEST_PROGRESS_TTL_MS + 1 })).toBe(true)
+      const fingerprint = buildGrammarTestFingerprint(EXERCISES)
+      expect(isGrammarTestProgressFresh({ fingerprint, now, savedAt: now - GRAMMAR_TEST_PROGRESS_TTL_MS + 1, savedFingerprint: fingerprint })).toBe(true)
+    })
+
+    it("答えは自分の値だけを見て、継承した名前（constructor）を答えと取り違えない", () => {
+      expect(findTestAnswer({ a: choice(1) }, "a")).toEqual(choice(1))
+      expect(findTestAnswer({}, "constructor")).toBeUndefined()
+      expect(canSubmitGrammarTest(["constructor"], {})).toBe(false)
+      expect(buildTestSubmitAnswers(["constructor", "a"], { a: choice(1) })).toEqual([{ answer: choice(1), exercise_key: "a" }])
+    })
+
+    it("結果を今の問題の番号と結びつける", () => {
+      const result = { correct_answer: choice(0), explanation_ja: "解説", is_correct: true, mistake_ja: "間違い" }
+      const items = [{ answer: choice(0), exercise_key: "c", result }, { answer: choice(0), exercise_key: "a", result }]
+      expect(listTestResultRows(EXERCISES, items).map(row => [row.exercise.key, row.number])).toEqual([["c", 3], ["a", 1]])
     })
   })
 
@@ -154,17 +170,19 @@ describe("test-flow", () => {
       expect(isNewGrammarTestBest({ correctCount: 9, previousBestCorrectCount: null })).toBe(false)
     })
 
-    it("24 時間を過ぎた保存と、今の問題に無いキーを含む保存は使わない", () => {
+    it("24 時間を過ぎた保存は使わない", () => {
       const now = 1_000_000_000
-      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { a: choice(0) }, savedAt: now - GRAMMAR_TEST_PROGRESS_TTL_MS })).toBe(false)
-      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { removed: choice(0) }, savedAt: now })).toBe(false)
+      const fingerprint = buildGrammarTestFingerprint(EXERCISES)
+      expect(isGrammarTestProgressFresh({ fingerprint, now, savedAt: now - GRAMMAR_TEST_PROGRESS_TTL_MS, savedFingerprint: fingerprint })).toBe(false)
     })
 
-    it("形式が変わった・選択肢の範囲の外・並べ替えの語が合わない答えを含む保存は使わない", () => {
+    it("保存した後に教材が直った（同じキーで選択肢の順が替わった・問題が消えた）保存は使わない", () => {
       const now = 1_000_000_000
-      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { c: choice(0) }, savedAt: now })).toBe(false)
-      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { a: choice(4) }, savedAt: now })).toBe(false)
-      expect(isGrammarTestProgressFresh({ exercises: EXERCISES, now, savedAnswers: { b: { tokens: ["The", "cache"], type: "reorder" } }, savedAt: now })).toBe(false)
+      const savedFingerprint = buildGrammarTestFingerprint(EXERCISES)
+      const [first, ...rest] = EXERCISES
+      const reordered = first.type === "choice" ? { ...first, choices: ["x", "w", "y", "z"] } : first
+      expect(isGrammarTestProgressFresh({ fingerprint: buildGrammarTestFingerprint([reordered, ...rest]), now, savedAt: now, savedFingerprint })).toBe(false)
+      expect(isGrammarTestProgressFresh({ fingerprint: buildGrammarTestFingerprint(rest), now, savedAt: now, savedFingerprint })).toBe(false)
     })
 
     it("範囲の外の番号（問題が減った・壊れた保存）は端に寄せる", () => {

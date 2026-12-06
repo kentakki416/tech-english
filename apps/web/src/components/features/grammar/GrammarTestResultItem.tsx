@@ -2,7 +2,7 @@ import type { GrammarPublicExercise, GrammarTestResultItemResponse } from "@repo
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
-import { restoreReorderPlacement } from "@/features/grammar/exercise-text"
+import { describeGrammarAnswer, isAnswerForExercise, restoreReorderPlacement } from "@/features/grammar/exercise-text"
 import { GRAMMAR_SOURCE_LABELS } from "@/features/grammar/grammar-labels"
 
 import { ChoiceExercise } from "./ChoiceExercise"
@@ -15,10 +15,19 @@ import { ResultMark } from "./ResultMark"
 const doNothing = () => undefined
 
 /**
- * 答えの部品を押せない形で出し、答えた選択肢・語・入力に正誤を付ける。形式の違う答え（教材が直った）は部品を出さない
+ * 答えの部品を押せない形で出し、答えた選択肢・語・入力に正誤を付ける。
+ * 今の問題の形で出せない答え（教材が直って語や選択肢が変わった）は、部品に戻すと一部が消えるので、送った答えを文で出す
  */
 function AnsweredExercise({ choiceOrder, exercise, feedback }: { choiceOrder: readonly number[], exercise: GrammarPublicExercise, feedback: ExerciseFeedback }) {
   const { answer } = feedback
+  if (!isAnswerForExercise(exercise, answer)) {
+    return (
+      <p className="mt-4 text-sm text-fg">
+        <span className="text-fg-muted">あなたの答え：</span>
+        <GrammarInlineText text={describeGrammarAnswer({ answer, choiceOrder, exercise })} />
+      </p>
+    )
+  }
   if (exercise.type === "choice" && answer.type === "choice") {
     return <ChoiceExercise exercise={exercise} feedback={feedback} order={choiceOrder} selectedIndex={null} />
   }

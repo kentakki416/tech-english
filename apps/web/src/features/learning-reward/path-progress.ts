@@ -24,7 +24,7 @@ export const describeCompletedTiles = (
   const unitCompletedTile = tiles.find(tile => tile.is_unit_completed)
   if (unitCompletedTile && !isTestPassed) {
     return {
-      detail: "合格の印は、もう一度受けるといつでも付けられます。ボードに戻ると、次の章へ進みます",
+      detail: "合格の印は、もう一度受けるといつでも付けられます。ボードに戻ると、進んだマスを確かめられます",
       heading: `${unitCompletedTile.unit_title}のマスをすべて終えました`,
     }
   }

@@ -2,10 +2,12 @@ import { useId } from "react"
 
 import type { GrammarPublicExercise, GrammarTestResultItemResponse } from "@repo/api-schema"
 
+import { listTestResultRows } from "@/features/grammar/test-flow"
+
 import { GrammarTestResultItem } from "./GrammarTestResultItem"
 
 /**
- * 問題ごとの結果の一覧。今の問題に無い結果（教材が直った）は出さない
+ * 問題ごとの結果の一覧
  */
 export function GrammarTestResultList({
   choiceOrders,
@@ -26,20 +28,9 @@ export function GrammarTestResultList({
     <section aria-labelledby={headingId} className={className}>
       <h2 className="text-lg font-bold text-fg" id={headingId}>{heading}</h2>
       <ol className="mt-3 space-y-3">
-        {results.map(item => {
-          const index = exercises.findIndex(exercise => exercise.key === item.exercise_key)
-          const exercise = exercises[index]
-          if (!exercise) return null
-          return (
-            <GrammarTestResultItem
-              key={item.exercise_key}
-              choiceOrder={choiceOrders.get(item.exercise_key) ?? []}
-              exercise={exercise}
-              item={item}
-              number={index + 1}
-            />
-          )
-        })}
+        {listTestResultRows(exercises, results).map(({ exercise, item, number }) => (
+          <GrammarTestResultItem key={item.exercise_key} choiceOrder={choiceOrders.get(item.exercise_key) ?? []} exercise={exercise} item={item} number={number} />
+        ))}
       </ol>
     </section>
   )

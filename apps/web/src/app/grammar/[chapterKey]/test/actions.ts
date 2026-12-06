@@ -1,11 +1,14 @@
 "use server"
 
+import { refresh, updateTag } from "next/cache"
+
 import {
   type SubmitGrammarTestRequest,
   submitGrammarTestRequestSchema,
   type SubmitGrammarTestResponse,
 } from "@repo/api-schema"
 
+import { GRAMMAR_CONTENT_CACHE_TAG } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
 import { ApiClientError } from "@/libs/api-client"
 
@@ -18,8 +21,9 @@ export type SubmitGrammarTestActionResult =
   | { status: "invalid" }
 
 /**
- * revalidatePath は呼ばない。章末テストのキャッシュした取得（問題）まで捨て、採点のたびに IP で数える公開の取得が走るため。
- * 章のトップと章の一覧は cookie を読む動的な画面なので、開き直せば新しい最高点が出る
+ * 採点できたら refresh() で端末の画面のキャッシュだけを捨てる（ブラウザで戻った章のトップに、採点の前の最高点を出さない）。
+ * revalidatePath は使わない。問題の公開のキャッシュまで捨て、採点のたびに IP で数える公開の取得が走るため。
+ * 400・404 は画面の問題（キャッシュ）が api の今の教材とずれているときなので、そのときだけ教材のキャッシュを捨て、読み込み直すと今の問題が出るようにする
  */
 export const submitGrammarTestAction = async (
   chapterKey: string,
@@ -28,9 +32,14 @@ export const submitGrammarTestAction = async (
   const parsed = submitGrammarTestRequestSchema.safeParse(input)
   if (!parsed.success) return { status: "invalid" }
   try {
-    return { response: await grammarProgressApi.submitTest(chapterKey, parsed.data), status: "submitted" }
+    const response = await grammarProgressApi.submitTest(chapterKey, parsed.data)
+    refresh()
+    return { response, status: "submitted" }
   } catch (error) {
-    if (error instanceof ApiClientError && (error.status === 400 || error.status === 404)) return { status: "invalid" }
+    if (error instanceof ApiClientError && (error.status === 400 || error.status === 404)) {
+      updateTag(GRAMMAR_CONTENT_CACHE_TAG)
+      return { status: "invalid" }
+    }
     return { status: "failed" }
   }
 }

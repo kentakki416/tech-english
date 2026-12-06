@@ -18,6 +18,7 @@ import {
   countAnsweredTestExercises,
   describeTestSubmitBlocker,
   findFirstUnansweredIndex,
+  findTestAnswer,
   type GrammarTestAnswers,
   updateTestAnswer,
 } from "@/features/grammar/test-flow"
@@ -37,6 +38,10 @@ export type GrammarTestSessionStart = {
   answers: GrammarTestAnswers
   clientActivityId: string
   currentIndex: number
+  /**
+   * 前に採点を送って、成否が分からないまま閉じた
+   */
+  isSubmitPending: boolean
 }
 
 export type GrammarTestSubmitted = {
@@ -57,6 +62,7 @@ const NUMBER_TAB_CLASS = `relative grid size-11 shrink-0 place-items-center roun
 export function GrammarTestAnswering({
   chapterHref,
   choiceOrders,
+  fingerprint,
   start,
   storageKey,
   test,
@@ -66,6 +72,10 @@ export function GrammarTestAnswering({
 }: {
   chapterHref: string
   choiceOrders: ReadonlyMap<string, readonly number[]>
+  /**
+   * 端末の保存に添える今の問題（`buildGrammarTestFingerprint`）
+   */
+  fingerprint: string
   start: GrammarTestSessionStart
   storageKey: string
   /**
@@ -81,9 +91,13 @@ export function GrammarTestAnswering({
   const [answers, setAnswers] = useState<GrammarTestAnswers>(start.answers)
   const [currentIndex, setCurrentIndex] = useState(() => clampTestIndex(start.currentIndex, exercises.length))
   const currentExercise = exercises[currentIndex]
-  const [draft, setDraft] = useState<ExerciseDraft>(() => restoreExerciseDraft(currentExercise, start.answers[currentExercise.key]))
+  /**
+   * 問題ごとの答えの途中の値。並べ替えを全部置く前に問題を移っても、戻ると置いた語が残るように持つ（答えにならない値なので端末には保存しない）
+   */
+  const [drafts, setDrafts] = useState<ReadonlyMap<string, ExerciseDraft>>(() => new Map())
+  const draft = drafts.get(currentExercise.key) ?? restoreExerciseDraft(currentExercise, findTestAnswer(answers, currentExercise.key))
   const [isHintOpen, setIsHintOpen] = useState(false)
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle")
+  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>(start.isSubmitPending ? "failed" : "idle")
   const activeSeconds = useActiveSeconds({ initialSeconds: start.activeSeconds, isRunning: submitStatus !== "sending" })
   const sound = useSoundEffects()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -124,11 +138,19 @@ export function GrammarTestAnswering({
   useEffect(() => {
     if (isSubmittedRef.current) return
     if (Object.keys(answers).length === 0) {
-      clearGrammarTestProgress(storageKey)
+      clearGrammarTestProgress(storageKey, start.clientActivityId)
       return
     }
-    writeGrammarTestProgress(storageKey, { activeSeconds, answers, clientActivityId: start.clientActivityId, currentIndex, savedAt: Date.now() })
-  }, [activeSeconds, answers, currentIndex, start.clientActivityId, storageKey])
+    writeGrammarTestProgress(storageKey, {
+      activeSeconds,
+      answers,
+      clientActivityId: start.clientActivityId,
+      currentIndex,
+      exercisesFingerprint: fingerprint,
+      isSubmitPending: isAnswerLocked,
+      savedAt: Date.now(),
+    })
+  }, [activeSeconds, answers, currentIndex, fingerprint, isAnswerLocked, start.clientActivityId, storageKey])
 
   /**
    * 送信中に「採点する」が押せなくなってフォーカスが外れるので、送れなかったら「もう一度送る」へ移す
@@ -139,15 +161,13 @@ export function GrammarTestAnswering({
 
   const moveTo = (index: number) => {
     if (isSending || index < 0 || index >= exercises.length || index === currentIndex) return
-    const exercise = exercises[index]
     shouldFocusHeadingRef.current = true
     setCurrentIndex(index)
-    setDraft(restoreExerciseDraft(exercise, answers[exercise.key]))
     setIsHintOpen(false)
   }
 
   const changeDraft = (next: ExerciseDraft) => {
-    setDraft(next)
+    setDrafts(previous => new Map(previous).set(currentExercise.key, next))
     setAnswers(previous => updateTestAnswer(previous, currentExercise.key, buildGrammarAnswer(currentExercise, next)))
   }
 
@@ -169,6 +189,18 @@ export function GrammarTestAnswering({
     if (isSending || !canSubmitGrammarTest(exerciseKeys, answers)) return
     setSubmitStatus("sending")
     const submittedSeconds = activeSeconds
+    /**
+     * 送る前に端末へ書き、応答を待つ間に閉じても、続きから同じ答えで送り直させる
+     */
+    writeGrammarTestProgress(storageKey, {
+      activeSeconds: submittedSeconds,
+      answers,
+      clientActivityId: start.clientActivityId,
+      currentIndex,
+      exercisesFingerprint: fingerprint,
+      isSubmitPending: true,
+      savedAt: Date.now(),
+    })
     const result = await onSubmit({
       active_seconds: submittedSeconds,
       answers: buildTestSubmitAnswers(exerciseKeys, answers),
@@ -179,7 +211,7 @@ export function GrammarTestAnswering({
       return
     }
     isSubmittedRef.current = true
-    clearGrammarTestProgress(storageKey)
+    clearGrammarTestProgress(storageKey, start.clientActivityId)
     onSubmitted({ activeSeconds: submittedSeconds, response: result.response })
   }
 
@@ -187,7 +219,7 @@ export function GrammarTestAnswering({
    * 答えていなければ進まない。最後の問題では採点する（全問そろっていなければ何もしない）
    */
   const advance = () => {
-    if (answers[currentExercise.key] === undefined) return
+    if (findTestAnswer(answers, currentExercise.key) === undefined) return
     if (isLast) void submit()
     else moveTo(currentIndex + 1)
   }
@@ -254,7 +286,7 @@ export function GrammarTestAnswering({
         <nav aria-label="問題の番号">
           <ol className="-mx-1 flex gap-2 overflow-x-auto p-1">
             {exercises.map((exercise, index) => {
-              const isAnswered = answers[exercise.key] !== undefined
+              const isAnswered = findTestAnswer(answers, exercise.key) !== undefined
               const isCurrent = index === currentIndex
               return (
                 <li key={exercise.key}>

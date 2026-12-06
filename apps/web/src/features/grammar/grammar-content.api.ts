@@ -16,7 +16,9 @@ import { publicApiClient } from "@/libs/public-api-client"
  */
 const GRAMMAR_CONTENT_REVALIDATE_SECONDS = 3600
 
-const CACHE_OPTIONS = { revalidate: GRAMMAR_CONTENT_REVALIDATE_SECONDS, tags: ["grammar-content"] }
+export const GRAMMAR_CONTENT_CACHE_TAG = "grammar-content"
+
+const CACHE_OPTIONS = { revalidate: GRAMMAR_CONTENT_REVALIDATE_SECONDS, tags: [GRAMMAR_CONTENT_CACHE_TAG] }
 
 export const grammarContentApi = {
   getCatalog: async (): Promise<GetGrammarCatalogResponse> =>

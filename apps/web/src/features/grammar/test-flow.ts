@@ -1,9 +1,14 @@
-import type { GrammarAnswerResponse, GrammarChapter, GrammarPublicExercise, LearningActivityRewards } from "@repo/api-schema"
+import type {
+  GrammarAnswerResponse,
+  GrammarChapter,
+  GrammarPublicExercise,
+  GrammarTestResultItemResponse,
+  LearningActivityRewards,
+  SubmitGrammarTestRequest,
+} from "@repo/api-schema"
 
 import type { LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 import { BOARD_HREF, type ResultLink } from "@/features/learning-reward/path-progress"
-
-import { isAnswerForExercise } from "./exercise-text"
 
 /**
  * 読解の解答の途中経過と同じ 24 時間。翌日に続きから受けても、前日に読んだ内容を忘れていない長さ
@@ -12,10 +17,7 @@ const GRAMMAR_TEST_PROGRESS_TTL_MS = 24 * 60 * 60 * 1000
 
 export type GrammarTestAnswers = Readonly<Record<string, GrammarAnswerResponse>>
 
-export type GrammarTestSubmitAnswer = {
-  answer: GrammarAnswerResponse
-  exercise_key: string
-}
+export type GrammarTestSubmitAnswer = SubmitGrammarTestRequest["answers"][number]
 
 export type TestResultActions = {
   primary: ResultLink
@@ -24,8 +26,14 @@ export type TestResultActions = {
 
 export type GrammarTestChapter = Pick<GrammarChapter, "number" | "title">
 
+/**
+ * 問題のキーは教材が決める任意の文字列なので、`constructor` のような継承した名前を答えと取り違えないよう、自分の値だけを見る
+ */
+export const findTestAnswer = (answers: GrammarTestAnswers, exerciseKey: string): GrammarAnswerResponse | undefined =>
+  Object.hasOwn(answers, exerciseKey) ? answers[exerciseKey] : undefined
+
 export const countAnsweredTestExercises = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): number =>
-  exerciseKeys.filter(key => answers[key] !== undefined).length
+  exerciseKeys.filter(key => findTestAnswer(answers, key) !== undefined).length
 
 export const canSubmitGrammarTest = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): boolean =>
   exerciseKeys.length > 0 && countAnsweredTestExercises(exerciseKeys, answers) === exerciseKeys.length
@@ -42,7 +50,7 @@ export const clampTestIndex = (index: number, exerciseCount: number): number =>
   Math.min(Math.max(0, Math.trunc(index)), Math.max(0, exerciseCount - 1))
 
 export const findFirstUnansweredIndex = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): number | null => {
-  const index = exerciseKeys.findIndex(key => answers[key] === undefined)
+  const index = exerciseKeys.findIndex(key => findTestAnswer(answers, key) === undefined)
   return index === -1 ? null : index
 }
 
@@ -56,7 +64,7 @@ export const updateTestAnswer = (answers: GrammarTestAnswers, exerciseKey: strin
 
 export const buildTestSubmitAnswers = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): GrammarTestSubmitAnswer[] =>
   exerciseKeys.flatMap(key => {
-    const answer = answers[key]
+    const answer = findTestAnswer(answers, key)
     return answer ? [{ answer, exercise_key: key }] : []
   })
 
@@ -140,23 +148,45 @@ export const isNewGrammarTestBest = ({
 }): boolean => previousBestCorrectCount !== null && correctCount > previousBestCorrectCount
 
 /**
- * 教材が直って問題が消えた・形式や選択肢が変わった保存は、残すと回答済みに数えたまま採点が通らなくなるので捨てる
+ * 問題の中身をそのまま使い、選択肢の並べ替えのような、キーも形式も変わらない教材の直しも見分ける
+ */
+export const buildGrammarTestFingerprint = (exercises: readonly GrammarPublicExercise[]): string => JSON.stringify(exercises)
+
+/**
+ * 教材が直った後の保存は、同じキーでも選択肢の番号や形式が今の問題とずれて、選んでいない答えで採点されうるので捨てる
  */
 export const isGrammarTestProgressFresh = ({
-  exercises,
+  fingerprint,
   now,
-  savedAnswers,
   savedAt,
+  savedFingerprint,
 }: {
-  exercises: readonly GrammarPublicExercise[]
+  fingerprint: string
   now: number
-  savedAnswers: GrammarTestAnswers
   savedAt: number
-}): boolean =>
-  now - savedAt < GRAMMAR_TEST_PROGRESS_TTL_MS
-  && Object.entries(savedAnswers).every(([key, answer]) => {
-    const exercise = exercises.find(candidate => candidate.key === key)
-    return exercise !== undefined && isAnswerForExercise(exercise, answer)
+  savedFingerprint: string
+}): boolean => now - savedAt < GRAMMAR_TEST_PROGRESS_TTL_MS && savedFingerprint === fingerprint
+
+export type GrammarTestResultRow = {
+  exercise: GrammarPublicExercise
+  item: GrammarTestResultItemResponse
+  /**
+   * 今の問題の中での番号（1 から）
+   */
+  number: number
+}
+
+/**
+ * 結果を今の問題と結びつける。今の問題に無い結果（教材が直った）は出さない
+ */
+export const listTestResultRows = (
+  exercises: readonly GrammarPublicExercise[],
+  results: readonly GrammarTestResultItemResponse[],
+): GrammarTestResultRow[] =>
+  results.flatMap(item => {
+    const index = exercises.findIndex(exercise => exercise.key === item.exercise_key)
+    const exercise = exercises[index]
+    return exercise ? [{ exercise, item, number: index + 1 }] : []
   })
 
 export const forTesting = { GRAMMAR_TEST_PROGRESS_TTL_MS }

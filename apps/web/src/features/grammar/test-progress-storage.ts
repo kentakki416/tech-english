@@ -18,6 +18,14 @@ export type SavedGrammarTestProgress = {
   answers: Record<string, GrammarAnswerResponse>
   clientActivityId: string
   currentIndex: number
+  /**
+   * 保存したときの問題（教材が直ったかを見分ける）
+   */
+  exercisesFingerprint: string
+  /**
+   * 採点を送って、成否がまだ分からない。続きから開いても答えを変えさせず、同じ答えで送り直させる
+   */
+  isSubmitPending: boolean
   savedAt: number
   version: typeof GRAMMAR_TEST_PROGRESS_VERSION
 }
@@ -39,6 +47,8 @@ const isSavedGrammarTestProgress = (value: unknown): value is SavedGrammarTestPr
   && Object.values(value.answers).every(answer => grammarAnswerSchema.safeParse(answer).success)
   && typeof value.clientActivityId === "string"
   && typeof value.currentIndex === "number"
+  && typeof value.exercisesFingerprint === "string"
+  && typeof value.isSubmitPending === "boolean"
   && typeof value.savedAt === "number"
 
 /**
@@ -63,7 +73,11 @@ export const writeGrammarTestProgress = (key: string, progress: Omit<SavedGramma
   }
 }
 
-export const clearGrammarTestProgress = (key: string): void => {
+/**
+ * clientActivityId を渡すと、その受験の保存のときだけ消す（別のタブで始めた受験の保存を消さない）
+ */
+export const clearGrammarTestProgress = (key: string, clientActivityId?: string): void => {
+  if (clientActivityId !== undefined && readGrammarTestProgress(key)?.clientActivityId !== clientActivityId) return
   try {
     window.localStorage.removeItem(key)
   } catch {

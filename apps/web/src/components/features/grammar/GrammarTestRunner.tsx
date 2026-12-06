@@ -7,7 +7,7 @@ import type { GetGrammarTestProgressResponse, GetGrammarTestResponse, SubmitGram
 import { submitGrammarTestAction } from "@/app/grammar/[chapterKey]/test/actions"
 import { buildChoiceOrders } from "@/features/grammar/choice-order"
 import { formatGrammarChapterLabel } from "@/features/grammar/grammar-toc"
-import { type GrammarTestChapter, isGrammarTestProgressFresh } from "@/features/grammar/test-flow"
+import { buildGrammarTestFingerprint, type GrammarTestChapter, isGrammarTestProgressFresh } from "@/features/grammar/test-flow"
 import {
   buildGrammarTestProgressKey,
   clearGrammarTestProgress,
@@ -30,10 +30,10 @@ type Phase =
 /**
  * 使えない保存は無いものとする（次に始めたときに消す）
  */
-const readFreshSavedProgress = (storageKey: string, exercises: GetGrammarTestResponse["exercises"]): SavedGrammarTestProgress | null => {
+const readFreshSavedProgress = (storageKey: string, fingerprint: string): SavedGrammarTestProgress | null => {
   const stored = readGrammarTestProgress(storageKey)
   if (stored === null) return null
-  const isFresh = isGrammarTestProgressFresh({ exercises, now: Date.now(), savedAnswers: stored.answers, savedAt: stored.savedAt })
+  const isFresh = isGrammarTestProgressFresh({ fingerprint, now: Date.now(), savedAt: stored.savedAt, savedFingerprint: stored.exercisesFingerprint })
   return isFresh ? stored : null
 }
 
@@ -71,6 +71,7 @@ export function GrammarTestRunner({
   const chapterLabel = formatGrammarChapterLabel(chapter)
   const title = `${chapterLabel} 章末テスト`
   const choiceOrders = useMemo(() => buildChoiceOrders(test.exercises, userId), [test.exercises, userId])
+  const fingerprint = useMemo(() => buildGrammarTestFingerprint(test.exercises), [test.exercises])
   const [phase, setPhase] = useState<Phase>({ kind: "intro" })
   /**
    * サーバーの描画とハイドレーションで「続きから」の有無が食い違わないよう、端末の保存はハイドレーションの後に読む
@@ -87,13 +88,19 @@ export function GrammarTestRunner({
 
   const startNew = () => {
     clearGrammarTestProgress(storageKey)
-    setPhase({ kind: "answering", start: { activeSeconds: 0, answers: {}, clientActivityId: crypto.randomUUID(), currentIndex: 0 } })
+    setPhase({ kind: "answering", start: { activeSeconds: 0, answers: {}, clientActivityId: crypto.randomUUID(), currentIndex: 0, isSubmitPending: false } })
   }
 
   const resume = (from: SavedGrammarTestProgress) => {
     setPhase({
       kind: "answering",
-      start: { activeSeconds: from.activeSeconds, answers: from.answers, clientActivityId: from.clientActivityId, currentIndex: from.currentIndex },
+      start: {
+        activeSeconds: from.activeSeconds,
+        answers: from.answers,
+        clientActivityId: from.clientActivityId,
+        currentIndex: from.currentIndex,
+        isSubmitPending: from.isSubmitPending,
+      },
     })
   }
 
@@ -112,6 +119,7 @@ export function GrammarTestRunner({
         key={phase.start.clientActivityId}
         chapterHref={chapterHref}
         choiceOrders={choiceOrders}
+        fingerprint={fingerprint}
         start={phase.start}
         storageKey={storageKey}
         test={test}
@@ -131,7 +139,7 @@ export function GrammarTestRunner({
             chapterLabel={chapterLabel}
             choiceOrders={choiceOrders}
             progress={progress}
-            saved={isClient ? readFreshSavedProgress(storageKey, test.exercises) : null}
+            saved={isClient ? readFreshSavedProgress(storageKey, fingerprint) : null}
             test={test}
             timeZone={timeZone}
             onRestart={startNew}
