@@ -207,6 +207,7 @@ export function useJumpCelebration({
         setHasJumpPose(false)
         setLightingTileKey(null)
         setLumiPose(isHoldingCelebrate ? "celebrate" : null)
+        if (!isHoldingCelebrate) setIsPreloadingPoses(false)
         setCelebratingUnitKey(null)
         setOpeningUnitKey(null)
         setAnnouncement(buildCelebrationAnnouncement({ plan, units }))

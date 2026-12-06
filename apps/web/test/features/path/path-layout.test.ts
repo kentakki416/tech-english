@@ -198,6 +198,10 @@ describe("calculateScrollTarget", () => {
       expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(596)
     })
 
+    it("帯の位置が小数でも、丸めた後に帯の下端が縮めた帯の下端より下に残らないよう切り上げて送る", () => {
+      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708.3, top: 505 }, viewportHeight: 812 })).toBe(597)
+    })
+
     it("帯を隠すとルミの頭が縮めた帯の下に入らないときは、帯が丸ごと見える位置まで戻す", () => {
       expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
     })

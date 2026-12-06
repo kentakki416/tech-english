@@ -98,12 +98,16 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
    * 隠すときも中身を残して消すので、出していたユニットを覚えておく
    */
   const [stickyBand, setStickyBand] = useState<{ isShown: boolean, unitKey: string | null }>({ isShown: false, unitKey: units[0]?.key ?? null })
+  /**
+   * 演出の後に替える先と、開き直したときの絵を同じにする
+   */
+  const settledLumiPose: LumiPose = isCompleted ? "proud" : lumiPose
   const celebration = useJumpCelebration({
     acknowledgeAction,
     boardRef,
     currentTileKey,
     pendingTileKeys: pendingCelebrationTileKeys,
-    settledLumiPose: isCompleted ? "proud" : lumiPose,
+    settledLumiPose,
     units,
   })
   const { display, hasCelebration } = celebration
@@ -113,7 +117,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
    */
   const lumiTileKey = celebration.lumiTileKey ?? findLastTileKey(units)
   const cardTileKey = currentTileKey ?? findLastTileKey(units)
-  const pose: LumiPose = celebration.lumiPose ?? (isCompleted && !celebration.isPlaying ? "proud" : lumiPose)
+  const pose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
   const lastUnitOrder = units.at(-1)?.order ?? 0
   /**
    * 現在地へは開いたときの 1 回だけ送る（演出の途中で 1 マスごとに画面が動かないように）
@@ -125,7 +129,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
     const board = boardRef.current
     const anchor = stickyBandRef.current
     if (!board || !anchor) return
-    const update = () => {
+    const updateStickyBand = () => {
       const unitKey = findStuckUnitKey(
         Array.from(board.querySelectorAll<HTMLElement>("[data-unit-key]"), unit => ({
           bottom: unit.getBoundingClientRect().bottom,
@@ -139,12 +143,12 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
         return current.isShown && current.unitKey === unitKey ? current : { isShown: true, unitKey }
       })
     }
-    update()
-    window.addEventListener("scroll", update, { passive: true })
-    window.addEventListener("resize", update)
+    updateStickyBand()
+    window.addEventListener("scroll", updateStickyBand, { passive: true })
+    window.addEventListener("resize", updateStickyBand)
     return () => {
-      window.removeEventListener("scroll", update)
-      window.removeEventListener("resize", update)
+      window.removeEventListener("scroll", updateStickyBand)
+      window.removeEventListener("resize", updateStickyBand)
     }
   }, [])
 
@@ -186,9 +190,11 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
     /**
      * 縮めた帯の分（640px 未満は上のバーの下の 48 + 8px、以上は 16 + 52px と輪の 4px）を上の scroll-margin に足し、
      * Tab で移ったマスとボタン、現在地へ送るときのルミの頭を縮めた帯に隠さない。
-     * 640px 以上は下に 112px（帯の高さから縮めた帯の分を引いた分）を足す。下のタブの余白が無く、後ろのマスへ送るとページの終わりで止まり、帯が途中で切れるため
+     * 640px 以上は下のタブの余白が無く、後ろのマスへ送るとページの終わりで止まり、帯を隠す位置まで送れずに切れる。
+     * 帯が切れる位置から隠す位置までは最大で「帯の高さ − 52px」（縮めた帯の上端 16px と下端 68px の差）送るので、帯の高さ（説明が 1 行で約 180px）に合わせて下に 128px 足す。
+     * それでも足りないとき（説明が長い帯）は、現在地へ送るときに帯を丸ごと見せる位置へ戻す
      */
-    <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px] [--top-sticky-bar-h:3.5rem] sm:pb-28 sm:**:scroll-mt-[4.5rem]">
+    <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px] [--top-sticky-bar-h:3.5rem] sm:pb-32 sm:**:scroll-mt-[4.5rem]">
       <h2 className="sr-only" id="path-heading">学習パス</h2>
       <p aria-live="polite" className="sr-only">{celebration.announcement}</p>
       {stickyUnit && (
@@ -215,7 +221,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
               <PathUnitHeader
                 completedTileCount={countDisplayedCompletedTiles(unit, display)}
                 isCelebrating={celebration.celebratingUnitKey === unit.key}
-                isCollapsed={stickyBand.isShown && stickyBand.unitKey === unit.key}
+                isCoveredByStickyBand={stickyBand.isShown && stickyBand.unitKey === unit.key}
                 unit={unit}
               />
               {/**

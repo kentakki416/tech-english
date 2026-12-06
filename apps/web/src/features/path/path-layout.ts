@@ -212,8 +212,11 @@ const snapToUnitHeader = ({
   target: number
   unitHeader: VerticalSpan
 }): number => {
-  const hiddenTarget = scrollY + unitHeader.bottom - stickyBand.bottom
-  const shownTarget = scrollY + unitHeader.top - stickyBand.top
+  /**
+   * 帯の位置は小数なので、隠す側は切り上げ、見せる側は切り捨てて、丸めた後も帯の端が境目を越えないようにする
+   */
+  const hiddenTarget = Math.ceil(scrollY + unitHeader.bottom - stickyBand.bottom)
+  const shownTarget = Math.floor(scrollY + unitHeader.top - stickyBand.top)
   const isCut = target > shownTarget && target < hiddenTarget
   if (!isCut) return target
   if (hiddenTarget <= hideLimit) return hiddenTarget
