@@ -55,14 +55,17 @@ afterEach(() => {
 
 describe("SectionCompletePanel", () => {
   describe("正常系", () => {
-    it("マスを埋めた完了は、640px 未満で、次の節（左）とボードに戻る（右）を下のタブの上に張り付く区画に並べる", () => {
+    it("マスを埋めた完了は、640px 未満で、カードの中のボタンの行を隠し、次の節（左）とボードに戻る（右）を下のタブの上に張り付く区画に並べる", () => {
       renderPanel([TILE])
 
-      const bar = screen.getAllByRole("link", { name: "ボードに戻る" }).map(findStickyBar).find(element => element !== null)
+      const links = screen.getAllByRole("link", { name: "ボードに戻る" })
+      const bar = links.map(findStickyBar).find(element => element !== null)
       if (!bar) throw new Error("ボードに戻るが張り付く区画の中に無い")
-      expect(bar.className).toContain("max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))]")
-      expect(bar.className).toContain("sm:hidden")
+      expect(bar.classList.contains("max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))]")).toBe(true)
+      expect(bar.classList.contains("sm:hidden")).toBe(true)
       expect(within(bar).getAllByRole("link").map(link => link.textContent)).toEqual(["次の節へ", "ボードに戻る"])
+      const rowInCard = links.find(link => findStickyBar(link) === null)?.parentElement
+      expect(rowInCard?.classList.contains("max-sm:hidden")).toBe(true)
     })
 
     it("マスが埋まらない完了は、張り付く区画を出さず、次の節へを区画の中に 1 つだけ出す", () => {
@@ -71,6 +74,7 @@ describe("SectionCompletePanel", () => {
       const links = screen.getAllByRole("link", { name: "次の節へ" })
       expect(links).toHaveLength(1)
       expect(findStickyBar(links[0])).toBeNull()
+      expect(links[0].parentElement?.classList.contains("max-sm:hidden")).toBe(false)
       expect(screen.queryByRole("link", { name: "ボードに戻る" })).toBeNull()
     })
   })
