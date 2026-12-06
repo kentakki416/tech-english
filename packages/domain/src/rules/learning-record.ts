@@ -32,16 +32,24 @@ export const countDaysBetween = (from: string, to: string): number =>
 
 /**
  * 学習した日の一覧から、現在の連続日数と最長記録を求める。
- * 今日まだ学習していなくても、昨日まで続いていれば途切れていないとみなす
+ * 今日まだ学習していなくても、昨日まで続いていれば途切れていないとみなす。
+ * 救済の日（rescuedDates）は連続をつなぐが日数に数えない
  */
-export const calculateStreak = (studyDates: readonly string[], today: string): StreakSummary => {
-  const dates = [...new Set(studyDates)].sort()
+export const calculateStreak = (
+  studyDates: readonly string[],
+  today: string,
+  rescuedDates: readonly string[] = [],
+): StreakSummary => {
+  const studied = new Set(studyDates)
+  const dates = [...new Set([...studyDates, ...rescuedDates])].sort()
   if (dates.length === 0) return { current: 0, longest: 0 }
 
-  let longest = 1
-  let run = 1
-  for (let index = 1; index < dates.length; index++) {
-    run = countDaysBetween(dates[index - 1], dates[index]) === 1 ? run + 1 : 1
+  let longest = 0
+  let run = 0
+  for (let index = 0; index < dates.length; index++) {
+    const isContinued = index > 0 && countDaysBetween(dates[index - 1], dates[index]) === 1
+    const base = isContinued ? run : 0
+    run = studied.has(dates[index]) ? base + 1 : base
     longest = Math.max(longest, run)
   }
 

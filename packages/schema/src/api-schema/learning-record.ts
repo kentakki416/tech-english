@@ -80,12 +80,20 @@ export const getUserStatsResponseSchema = z.object({
    */
   recent_attempts: z.array(learningRecordAttemptSchema),
   streak: z.object({
+    /**
+     * 救済の日（使った日と、今日学べば使われる見込みの日）は連続をつなぐが日数に数えない。longest も同じ
+     */
     current: z.number().int(),
     longest: z.number().int(),
     /**
-     * 直近 14 日（今日が末尾）
+     * 直近 14 日（今日が末尾）。is_rescued は救済でお休みにした日（学んだ日は false）
      */
-    recent_days: z.array(z.object({ date: z.string(), has_studied: z.boolean() })),
+    recent_days: z.array(z.object({ date: z.string(), has_studied: z.boolean(), is_rescued: z.boolean() })),
+    /**
+     * 今使える救済の数（見込みの分を引いた数）
+     */
+    rescues_available: z.number().int(),
+    rescues_max: z.number().int(),
   }),
   today: z.string(),
   totals: accuracySchema.extend({
