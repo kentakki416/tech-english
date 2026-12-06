@@ -56,6 +56,7 @@ export const grammarActivities = pgTable(
     uniqueIndex("grammar_activities_user_id_client_activity_id_key").on(table.userId, table.clientActivityId),
     index("grammar_activities_user_id_study_date_idx").on(table.userId, table.studyDate),
     index("grammar_activities_user_id_section_key_idx").on(table.userId, table.sectionKey),
+    index("grammar_activities_user_id_created_at_idx").on(table.userId, table.createdAt),
     check("grammar_activities_kind_check", sql`${table.kind} IN (${joinSqlValues(GRAMMAR_ACTIVITY_KINDS)})`),
     /**
      * kind ごとに持つ列を決める
