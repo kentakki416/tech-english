@@ -134,6 +134,8 @@ describe("hasFillBlankAnswerText", () => {
       expect(hasFillBlankAnswerText("   ")).toBe(false)
       expect(hasFillBlankAnswerText(" . ")).toBe(false)
       expect(hasFillBlankAnswerText("．")).toBe(false)
+      expect(hasFillBlankAnswerText("\u3000．\u3000")).toBe(false)
+      expect(hasFillBlankAnswerText("﹒")).toBe(false)
     })
   })
 })

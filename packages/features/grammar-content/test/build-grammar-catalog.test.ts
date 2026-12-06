@@ -150,6 +150,7 @@ describe("buildGrammarCatalog", () => {
       ["4 択の正解の番号が範囲外", BASICS, "    answer: 1\n", "    answer: 4\n", "schema_invalid"],
       ["設問の type が一覧に無い", BASICS, "type: fill_blank", "type: fill_in", "schema_invalid"],
       ["4 択の選択肢がならすと重複する", BASICS, "[\"throws\", \"is thrown\", \"is throwing\", \"has thrown\"]", "[\"throws\", \"is thrown\", \"Throws\", \"has thrown\"]", "choices_duplicated"],
+      ["4 択の選択肢が全角と半角だけ違う", BASICS, "[\"throws\", \"is thrown\", \"is throwing\", \"has thrown\"]", "[\"throws\", \"is thrown\", \"ｔｈｒｏｗｓ\", \"has thrown\"]", "choices_duplicated"],
       ["並べ替えの正解が語の並べ替えでない", BASICS, "\"ignored\", \"in\", \"production.\"]", "\"ignored\", \"on\", \"production.\"]", "reorder_answer_not_permutation"],
       [
         "並べ替えの正解の重複",
@@ -170,6 +171,7 @@ describe("buildGrammarCatalog", () => {
       ["穴埋めの空所が 2 つ", BASICS, "handler ____ (call)", "____ handler ____ (call)", "fill_blank_blank_count"],
       ["穴埋めの accepted がならすと重複する", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"Is  called\"]", "accepted_duplicated"],
       ["穴埋めの accepted が末尾のピリオドだけ違う（採点で同じ答え）", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"is called.\"]", "accepted_duplicated"],
+      ["穴埋めの accepted が全角と半角だけ違う（採点で同じ答え）", BASICS, "accepted: [\"is called\", \"gets called\"]", "accepted: [\"is called\", \"ｉｓ　ｃａｌｌｅｄ\"]", "accepted_duplicated"],
       ["設問のキーの重複", BASICS, "key: handler-called", "key: error-thrown", "duplicate_key"],
       ["例文の id の重複", BASICS, "  - id: request-rejected\n", "  - id: callback-called\n", "duplicate_key"],
       ["節のキーがファイル名と合わない", BASICS, "key: passive-voice.basics", "key: passive-voice.basic", "section_key_mismatch"],

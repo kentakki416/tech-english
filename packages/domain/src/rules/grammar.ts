@@ -12,6 +12,8 @@ import type { GrammarTestCounts } from "../types/xp"
 
 const TYPOGRAPHIC_APOSTROPHES = /[‘’]/g
 
+const MINUS_SIGNS = /\u2212/g
+
 const WHITESPACES = /\s+/g
 
 const TRAILING_PERIOD = /\.$/
@@ -27,11 +29,17 @@ export const splitGrammarSectionKey = (key: string): { chapterKey: string, name:
 }
 
 /**
- * \s は全角の空白（U+3000）を含む。末尾のピリオドは 1 つだけ落とす（空所は文の途中にもあるので、打ってしまったピリオドで不正解にしない）
+ * 全角の英数字で打った答えも正解にするため、NFKC で全角の英数字・記号・空白を半角にする。
+ * NFKC は合字・上付き・丸数字も普通の文字にするが、答えは英語の語なので区別しなくてよい。
+ * ’ と ‘ と、macOS の日本語入力が - の代わりに入れることのある − (U+2212) は、NFKC で変わらないので別に ' と - にする。
+ * ひらがなの入力の長音（ー）と句点（。）は - と . にしない（ひらがなの入力のままでは英字もかなになり、英語の答えとして打てないため）。
+ * 末尾のピリオドは 1 つだけ落とす（空所は文の途中にもあるので、打ってしまったピリオドで不正解にしない）
  */
 export const normalizeGrammarAnswerText = (text: string): string =>
   text
+    .normalize("NFKC")
     .replace(TYPOGRAPHIC_APOSTROPHES, "'")
+    .replace(MINUS_SIGNS, "-")
     .replace(WHITESPACES, " ")
     .trim()
     .replace(TRAILING_PERIOD, "")

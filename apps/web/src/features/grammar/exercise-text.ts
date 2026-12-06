@@ -8,11 +8,7 @@ const BLANK_MARK = "____"
 
 const JAPANESE_PATTERN = /[぀-ヿ㐀-鿿]/
 
-/**
- * api は前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。それと同じ答えを送らない。
- * 全角のピリオドも含めるのは、全角から半角へのならし（NFKC）を api に足したときに、web が 400 になる答えを送らないため
- */
-const BLANK_ANSWER_TEXT_PATTERN = /^\s*[.．]?\s*$/
+const BLANK_ANSWER_TEXT_PATTERN = /^\s*\.?\s*$/
 
 export type SentenceAroundBlank = {
   after: string
@@ -41,7 +37,10 @@ export const splitSentenceAtBlank = (sentence: string): SentenceAroundBlank | nu
  */
 export const isJapaneseText = (text: string): boolean => JAPANESE_PATTERN.test(text)
 
-export const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text)
+/**
+ * api は全角を半角にならし（NFKC）、前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。同じならしで判定し、それと同じ答えを送らない
+ */
+export const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text.normalize("NFKC"))
 
 export const joinReorderTokens = (tokens: readonly string[]): string => tokens.join(" ")
 
