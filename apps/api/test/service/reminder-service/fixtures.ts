@@ -33,6 +33,7 @@ export const createMockUserRepository = () => ({
   findByEmail: vi.fn<UserRepository["findByEmail"]>(),
   findById: vi.fn<UserRepository["findById"]>(),
   findForAdmin: vi.fn<UserRepository["findForAdmin"]>(),
+  lockUser: vi.fn<UserRepository["lockUser"]>().mockResolvedValue(true),
   updateProfile: vi.fn<UserRepository["updateProfile"]>(),
   updateTimezone: vi.fn<UserRepository["updateTimezone"]>(),
 })

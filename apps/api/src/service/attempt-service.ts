@@ -30,14 +30,18 @@ import { findEvidenceSegmentRange, type PassageSegment, segmentPassage, type Seg
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
   AttemptContent,
+  LearningRecordRepository,
   PassageAudioRepository,
   PassageRepository,
   ReadingAttemptRepository,
   ReadOptions,
+  StreakRescueRepository,
   TransactionRunner,
   UserRepository,
   WordLookupWithMeaning,
 } from "../repository"
+
+import { recordStreakRescue } from "./learning-activity-service"
 
 type AttemptRepo = {
   passageRepository: PassageRepository
@@ -547,7 +551,11 @@ export const submitAttempt = async (
     userId: number
     wordLookups: WordLookupInput[]
   },
-  repo: AttemptRepo & { transactionRunner: TransactionRunner },
+  repo: AttemptRepo & {
+    learningRecordRepository: LearningRecordRepository
+    streakRescueRepository: StreakRescueRepository
+    transactionRunner: TransactionRunner
+  },
 ): Promise<Result<SubmittedAttemptView>> => {
   /**
    * 削除済みユーザーの access token が残っている場合
@@ -604,6 +612,7 @@ export const submitAttempt = async (
   const nonCodeBlockCount = content.passage.blocks.filter((block) => block.type !== "code").length
   const wordLookups = resolveWordLookups(input.wordLookups, content.glossary, attempt.id)
 
+  const studyDate = formatDateInTimeZone(input.now, user.timezone)
   const submitted = await repo.transactionRunner.run(async (tx) => {
     const marked = await repo.readingAttemptRepository.markSubmitted(
       {
@@ -616,7 +625,7 @@ export const submitAttempt = async (
         isOvertime: isOvertime(elapsedSeconds, attempt.timeLimitSeconds),
         listenedBlockCount: Math.min(input.listenedBlockCount, nonCodeBlockCount),
         questionCount: content.questions.length,
-        studyDate: formatDateInTimeZone(input.now, user.timezone),
+        studyDate,
         submittedAt: input.now,
         translatedBlockCount: Math.min(input.translatedBlockCount, nonCodeBlockCount),
         translatedQuestionCount: Math.min(input.translatedQuestionCount, content.questions.length),
@@ -649,6 +658,7 @@ export const submitAttempt = async (
       })),
       tx,
     )
+    await recordStreakRescue(repo, { today: studyDate, tx, userId: input.userId })
     return marked
   })
 

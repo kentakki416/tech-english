@@ -8,7 +8,6 @@ import {
   grammarSectionProgress,
   isNull,
   max,
-  users,
 } from "@repo/db"
 import type { GrammarActivityAnswerValue, GrammarAnswer } from "@repo/domain"
 
@@ -168,19 +167,6 @@ export class DrizzleGrammarProgressRepository implements GrammarProgressReposito
       .insert(grammarSectionProgress)
       .values(input)
       .onConflictDoNothing({ target: [grammarSectionProgress.userId, grammarSectionProgress.sectionKey] })
-  }
-
-  /**
-   * FOR NO KEY UPDATE にするのは、同じユーザーのほかのテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
-   * FOR NO KEY UPDATE 同士はぶつかるので、同じユーザーの文法の答え・完了と単語帳の答え（同じ行を同じロックで取る）が直列になる
-   */
-  public async lockUser(userId: number, tx: TransactionContext): Promise<boolean> {
-    const rows = await resolveDrizzleClient(this._db, tx)
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, userId))
-      .for("no key update")
-    return rows.length > 0
   }
 
   public async markCompleted(input: MarkGrammarSectionCompletedInput, tx: TransactionContext): Promise<boolean> {

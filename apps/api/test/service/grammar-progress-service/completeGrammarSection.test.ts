@@ -128,7 +128,7 @@ describe("completeGrammarSection", () => {
       await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, { now })
 
       expect(repo.grammarProgressRepository.findLatestActivityCreatedAt).toHaveBeenCalledWith(USER.id, TX)
-      expect(repo.grammarProgressRepository.lockUser.mock.invocationCallOrder[0])
+      expect(repo.userRepository.lockUser.mock.invocationCallOrder[0])
         .toBeLessThan(repo.grammarProgressRepository.findLatestActivityCreatedAt.mock.invocationCallOrder[0])
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ studyDate: TODAY, createdAt: occurredAt }), TX)
       expect(repo.grammarProgressRepository.markCompleted).toHaveBeenCalledWith(

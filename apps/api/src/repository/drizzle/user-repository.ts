@@ -98,6 +98,19 @@ export class DrizzleUserRepository implements UserRepository {
     return { items: [], total: Number(counted.rows[0]?.total ?? 0) }
   }
 
+  /**
+   * FOR NO KEY UPDATE にするのは、同じユーザーのほかのテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
+   * FOR NO KEY UPDATE 同士はぶつかるので、同じ行を取るトランザクションどうしが直列になる
+   */
+  public async lockUser(userId: number, tx: TransactionContext): Promise<boolean> {
+    const rows = await resolveDrizzleClient(this._db, tx)
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("no key update")
+    return rows.length > 0
+  }
+
   public async findByEmail(email: string): Promise<User | null> {
     const [row] = await this._db.select().from(users).where(eq(users.email, email))
     if (!row) return null

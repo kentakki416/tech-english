@@ -50,7 +50,9 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
   streak: {
     current: stats.streak.current,
     longest: stats.streak.longest,
-    recent_days: stats.streak.recentDays.map((day) => ({ date: day.date, has_studied: day.hasStudied })),
+    recent_days: stats.streak.recentDays.map((day) => ({ date: day.date, has_studied: day.hasStudied, is_rescued: day.isRescued })),
+    rescues_available: stats.streak.rescuesAvailable,
+    rescues_max: stats.streak.rescuesMax,
   },
   today: stats.today,
   totals: {

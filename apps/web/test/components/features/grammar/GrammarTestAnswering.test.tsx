@@ -41,7 +41,7 @@ const RESPONSE: SubmitGrammarTestResponse = {
   is_first_submission: true,
   is_passed: true,
   results: [],
-  rewards: { path: { completed_tiles: [] }, streak: { current: 1, is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
+  rewards: { path: { completed_tiles: [] }, streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] }, xp: { breakdown: [], earned: 0 } },
 }
 
 const STORAGE_KEY = "grammar-test-progress:1:passive-voice"

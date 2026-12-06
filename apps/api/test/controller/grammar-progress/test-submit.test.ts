@@ -100,7 +100,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         })),
         rewards: {
           path: { completed_tiles: [] },
-          streak: { current: 1, is_first_of_day: true },
+          streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "grammar_test_completed" },
@@ -131,7 +131,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       expect(res.status).toBe(200)
       expect(res.body.rewards).toEqual({
         path: { completed_tiles: [ALPHA_TEST_TILE] },
-        streak: { current: 1, is_first_of_day: false },
+        streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
         xp: { breakdown: [{ amount: 10, count: 1, kind: "grammar_test_completed" }, UNIT_COMPLETED_XP], earned: 30 },
       })
       expect(await countPathRows(user.id)).toBe(3)

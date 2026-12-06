@@ -44,7 +44,9 @@ import type {
   VocabularyReviewFacts,
   XpActivityCounts,
 } from "../learning-record-repository"
-import type { ReadOptions } from "../read-options"
+import type { ReadOptions, TransactionReadOptions } from "../read-options"
+
+import { resolveDrizzleClient } from "./transaction-runner"
 
 /**
  * そのユーザーの提出した挑戦だけに絞る条件（(user_id, study_date) の index が効く）
@@ -272,8 +274,8 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   /**
    * 挑戦・単語帳・文法の学習した日を別々に引き、和集合を日付の昇順にする
    */
-  public async findStudyDates(userId: number, options?: ReadOptions): Promise<string[]> {
-    const reader = this._resolveReader(options)
+  public async findStudyDates(userId: number, options?: TransactionReadOptions): Promise<string[]> {
+    const reader = options?.tx ? resolveDrizzleClient(this._db, options.tx) : this._resolveReader(options)
     const [attemptRows, reviewRows, grammarRows] = await Promise.all([
       reader
         .selectDistinct({ studyDate: readingAttempts.studyDate })

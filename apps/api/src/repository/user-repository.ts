@@ -55,6 +55,10 @@ export interface UserRepository {
    */
   findForAdmin(query: FindUsersForAdminQuery): Promise<{ items: AdminUserListItem[]; total: number }>
   /**
+   * users の行を FOR NO KEY UPDATE でロックする。行が無ければ false
+   */
+  lockUser(userId: number, tx: TransactionContext): Promise<boolean>
+  /**
    * 対象が無いときは throw する
    */
   updateProfile(id: number, data: UpdateUserProfileInput): Promise<User>

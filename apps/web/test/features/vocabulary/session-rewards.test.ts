@@ -4,7 +4,7 @@ import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabular
 
 const buildRewards = (xp: LearningActivityRewards["xp"]): LearningActivityRewards => ({
   path: { completed_tiles: [] },
-  streak: { current: 3, is_first_of_day: false },
+  streak: { current: 3, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
   xp,
 })
 
@@ -52,7 +52,7 @@ describe("summarizeSessionXp", () => {
 
 const buildStreakRewards = ({ current, isFirstOfDay }: { current: number, isFirstOfDay: boolean }): LearningActivityRewards => ({
   ...ONE_CARD,
-  streak: { current, is_first_of_day: isFirstOfDay },
+  streak: { current, earned_rescue: false, is_first_of_day: isFirstOfDay, milestone: null, rescued_dates: [] },
 })
 
 describe("summarizeSessionStreak", () => {

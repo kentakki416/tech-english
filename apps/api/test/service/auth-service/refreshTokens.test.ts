@@ -23,6 +23,7 @@ const mockUserRepository: UserRepository = {
   findByEmail: vi.fn(),
   findById: mockFindById,
   findForAdmin: vi.fn(),
+  lockUser: vi.fn(),
   updateProfile: vi.fn(),
   updateTimezone: vi.fn(),
 }

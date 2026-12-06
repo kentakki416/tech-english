@@ -2,6 +2,7 @@ import type { LearningPathCompletion } from "../../../src/repository"
 import { getGrammarPathActivityRewards } from "../../../src/service/learning-activity-service"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
+import { createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
 
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
 
@@ -45,7 +46,13 @@ const setup = (completions: LearningPathCompletion[] = []) => {
   userRepository.findById.mockResolvedValue(USER)
   const learningPathRepository = createMockLearningPathRepository()
   learningPathRepository.findCompletions.mockResolvedValue(completions)
-  return { grammarContentRepository: createMockGrammarContentRepository(), learningPathRepository, learningRecordRepository, userRepository }
+  return {
+    grammarContentRepository: createMockGrammarContentRepository(),
+    learningPathRepository,
+    learningRecordRepository,
+    streakRescueRepository: createMockStreakRescueRepository(),
+    userRepository,
+  }
 }
 
 describe("getGrammarPathActivityRewards", () => {
@@ -59,7 +66,7 @@ describe("getGrammarPathActivityRewards", () => {
         ok: true,
         value: {
           path: { completedTiles: [buildTile("alpha.one", "alpha.one の名前")] },
-          streak: { current: 1, isFirstOfDay: true },
+          streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           xp: { breakdown: SECTION_XP, earned: 11 },
         },
       })
@@ -115,7 +122,7 @@ describe("getGrammarPathActivityRewards", () => {
         ok: true,
         value: {
           path: { completedTiles: [buildTile("alpha.test", "章末テスト：alpha", true)] },
-          streak: { current: 1, isFirstOfDay: true },
+          streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "grammar_test_completed" },

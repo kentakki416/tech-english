@@ -20,16 +20,20 @@ import type {
   GrammarProgressRepository,
   GrammarSectionProgress,
   LearningPathRepository,
+  LearningRecordRepository,
   ReadOptions,
+  StreakRescueRepository,
   TransactionRunner,
   UserRepository,
 } from "../repository"
 
-import { recordGrammarPathActivity } from "./learning-activity-service"
+import { recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
 
 type GrammarProgressRepo = {
   grammarContentRepository: GrammarContentRepository
   grammarProgressRepository: GrammarProgressRepository
+  learningRecordRepository: LearningRecordRepository
+  streakRescueRepository: StreakRescueRepository
   transactionRunner: TransactionRunner
   userRepository: UserRepository
 }
@@ -113,7 +117,7 @@ export const answerGrammarExercise = async (
       return { completion: resolveGrammarSectionCompletion({ answers, exerciseKeys }), exercise, isCorrect }
     }
 
-    const isLocked = await repo.grammarProgressRepository.lockUser(userId, tx)
+    const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
     const existing = await repo.grammarProgressRepository.findActivityByClientId(userId, input.clientActivityId, tx)
@@ -142,6 +146,7 @@ export const answerGrammarExercise = async (
       tx,
     )
     await repo.grammarProgressRepository.insertProgressIfAbsent({ exerciseCount: exerciseKeys.length, sectionKey, userId }, tx)
+    await recordStreakRescue(repo, { today, tx, userId })
     return ok(await buildAnswerView(graded.isCorrect))
   })
 }
@@ -163,7 +168,7 @@ export const completeGrammarSection = async (
   const exerciseKeys = section.exercises.map((exercise) => exercise.key)
 
   return repo.transactionRunner.run(async (tx): Promise<Result<{ isFirstCompletion: boolean }>> => {
-    const isLocked = await repo.grammarProgressRepository.lockUser(userId, tx)
+    const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
     const existing = await repo.grammarProgressRepository.findActivityByClientId(userId, input.clientActivityId, tx)
@@ -214,6 +219,7 @@ export const completeGrammarSection = async (
       tx,
     )
     await recordGrammarPathActivity(activity, repo, { tx, userId })
+    await recordStreakRescue(repo, { today: studyDate, tx, userId })
     return ok({ isFirstCompletion })
   })
 }

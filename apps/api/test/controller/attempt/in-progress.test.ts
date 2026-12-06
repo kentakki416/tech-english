@@ -9,6 +9,7 @@ import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
+import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
@@ -26,6 +27,7 @@ import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
+const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
@@ -43,6 +45,7 @@ app.use(
       learningRecordRepository,
       passageRepository,
       readingAttemptRepository,
+      streakRescueRepository,
       userRepository,
     ),
     inProgress: new AttemptInProgressListController(readingAttemptRepository),
@@ -50,6 +53,7 @@ app.use(
       learningRecordRepository,
       passageRepository,
       readingAttemptRepository,
+      streakRescueRepository,
       new DrizzleTransactionRunner(testDb),
       userRepository,
     ),

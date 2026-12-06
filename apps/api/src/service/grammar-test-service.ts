@@ -18,12 +18,14 @@ import type {
   GrammarProgressRepository,
   GrammarTestSubmission,
   LearningPathRepository,
+  LearningRecordRepository,
   ReadOptions,
+  StreakRescueRepository,
   TransactionRunner,
   UserRepository,
 } from "../repository"
 
-import { recordGrammarPathActivity } from "./learning-activity-service"
+import { recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
 
 export type GrammarTestSubmissionView = {
   bestCorrectCount: number
@@ -51,6 +53,8 @@ type GrammarTestReadRepo = {
 
 type GrammarTestSubmitRepo = GrammarTestReadRepo & {
   learningPathRepository: LearningPathRepository
+  learningRecordRepository: LearningRecordRepository
+  streakRescueRepository: StreakRescueRepository
   transactionRunner: TransactionRunner
   userRepository: UserRepository
 }
@@ -104,7 +108,7 @@ export const submitGrammarTest = async (
   if (!test) return err(notFoundError("Grammar test not found"))
 
   return repo.transactionRunner.run(async (tx): Promise<Result<GrammarTestSubmissionView>> => {
-    const isLocked = await repo.grammarProgressRepository.lockUser(userId, tx)
+    const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
     const [submissions, existing, latestCreatedAt] = await Promise.all([
@@ -155,6 +159,7 @@ export const submitGrammarTest = async (
       tx,
     )
     await recordGrammarPathActivity(activity, repo, { tx, userId })
+    await recordStreakRescue(repo, { today: studyDate, tx, userId })
     return ok(buildSubmissionView(test, allSubmissions, inserted))
   })
 }

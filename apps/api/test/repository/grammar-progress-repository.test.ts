@@ -329,22 +329,6 @@ describe("GrammarProgressRepository", () => {
     })
   })
 
-  describe("lockUser", () => {
-    describe("正常系", () => {
-      it("有るユーザーなら true", async () => {
-        const user = await insertAttemptUser()
-
-        expect(await transactionRunner.run(async (tx) => grammarProgressRepository.lockUser(user.id, tx))).toBe(true)
-      })
-    })
-
-    describe("異常系", () => {
-      it("無いユーザーなら false", async () => {
-        expect(await transactionRunner.run(async (tx) => grammarProgressRepository.lockUser(999_999, tx))).toBe(false)
-      })
-    })
-  })
-
   describe("findProgress・findProgressList", () => {
     describe("正常系", () => {
       it("そのユーザーの行を section_key の順に返し、1 つの節の行も引ける", async () => {

@@ -159,8 +159,8 @@ describe("reviewVocabularyCard", () => {
     })
 
     it("ロックでユーザーが見つからなければ 401 で、保存しない", async () => {
-      const { repo, vocabularyRepository } = setup()
-      vocabularyRepository.lockUserForReview.mockResolvedValue(false)
+      const { repo, userRepository, vocabularyRepository } = setup()
+      userRepository.lockUser.mockResolvedValue(false)
 
       const result = await reviewVocabularyCard(USER.id, INPUT, repo, { now: FIXED_NOW })
 

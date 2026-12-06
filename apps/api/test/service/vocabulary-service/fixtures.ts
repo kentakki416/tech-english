@@ -24,6 +24,7 @@ export const createMockUserRepository = () => ({
   findByEmail: vi.fn<UserRepository["findByEmail"]>(),
   findById: vi.fn<UserRepository["findById"]>().mockResolvedValue(USER),
   findForAdmin: vi.fn<UserRepository["findForAdmin"]>(),
+  lockUser: vi.fn<UserRepository["lockUser"]>().mockResolvedValue(true),
   updateProfile: vi.fn<UserRepository["updateProfile"]>(),
   updateTimezone: vi.fn<UserRepository["updateTimezone"]>(),
 })
@@ -37,7 +38,6 @@ export const createMockVocabularyRepository = () => ({
   findNewEncounters: vi.fn<VocabularyRepository["findNewEncounters"]>().mockResolvedValue([]),
   findReviewedCard: vi.fn<VocabularyRepository["findReviewedCard"]>().mockResolvedValue(null),
   hasEncounter: vi.fn<VocabularyRepository["hasEncounter"]>().mockResolvedValue(true),
-  lockUserForReview: vi.fn<VocabularyRepository["lockUserForReview"]>().mockResolvedValue(true),
   saveReview: vi.fn<VocabularyRepository["saveReview"]>(),
   summarize: vi.fn<VocabularyRepository["summarize"]>().mockResolvedValue({
     dueCount: 0,

@@ -26,6 +26,17 @@ const TODAY = "2026-10-14"
  */
 const WAIT_BEFORE_COMMIT_MS = 200
 
+/**
+ * open を呼ぶまで opened が解決しない
+ */
+const createGate = () => {
+  let resolveOpened: () => void = () => undefined
+  const opened = new Promise<void>((resolve) => {
+    resolveOpened = resolve
+  })
+  return { open: () => resolveOpened(), opened }
+}
+
 beforeEach(async () => {
   await cleanupTestData()
 })
@@ -46,25 +57,19 @@ describe("recordStreakRescue（同時に届いた 2 つの活動）", () => {
         { earnedOn: "2026-10-01", userId: user.id },
         { earnedOn: "2026-10-05", userId: user.id },
       ])
-      let releaseFirst = () => {}
-      const firstCanCommit = new Promise<void>((resolve) => {
-        releaseFirst = resolve
-      })
-      let notifyFirstRecorded = () => {}
-      const firstRecorded = new Promise<void>((resolve) => {
-        notifyFirstRecorded = resolve
-      })
+      const firstRecorded = createGate()
+      const firstCanCommit = createGate()
 
       const first = transactionRunner.run(async (tx) => {
         const recorded = await recordStreakRescue(repo, { today: TODAY, tx, userId: user.id })
-        notifyFirstRecorded()
-        await firstCanCommit
+        firstRecorded.open()
+        await firstCanCommit.opened
         return recorded
       })
-      await firstRecorded
+      await firstRecorded.opened
       const second = transactionRunner.run(async (tx) => recordStreakRescue(repo, { today: TODAY, tx, userId: user.id }))
       await new Promise((resolve) => setTimeout(resolve, WAIT_BEFORE_COMMIT_MS))
-      releaseFirst()
+      firstCanCommit.open()
 
       expect(await Promise.all([first, second])).toEqual([
         { earned: false, usedDates: ["2026-10-13"] },

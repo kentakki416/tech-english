@@ -75,7 +75,7 @@ attachUnhandledExceptionHandler(app)
  */
 const FIRST_REVIEW_REWARDS = {
   path: { completed_tiles: [] },
-  streak: { current: 1, is_first_of_day: true },
+  streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
   xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
 }
 
@@ -142,7 +142,7 @@ describe("POST /api/vocabulary/review", () => {
       expect(second.status).toBe(200)
       expect(second.body).toEqual({
         ...first.body,
-        rewards: { path: { completed_tiles: [] }, streak: { current: 1, is_first_of_day: false }, xp: { breakdown: [], earned: 0 } },
+        rewards: { path: { completed_tiles: [] }, streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] }, xp: { breakdown: [], earned: 0 } },
       })
       expect(stats.body.xp).toMatchObject({ total: 25 + 1 })
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ stage: 1 }])
@@ -194,7 +194,7 @@ describe("POST /api/vocabulary/review", () => {
       const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ lemma: "escape hatch" }))
 
       expect(res.status).toBe(200)
-      expect(res.body.rewards).toEqual({ ...FIRST_REVIEW_REWARDS, streak: { current: 1, is_first_of_day: false } })
+      expect(res.body.rewards).toEqual({ ...FIRST_REVIEW_REWARDS, streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] } })
     })
 
     it("単語帳の答えでは learning_path_completions に行が増えず、rewards.path.completed_tiles は空の配列（今日の分を全部答えても）", async () => {

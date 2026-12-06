@@ -122,6 +122,7 @@ import {
   DrizzleReminderSettingRepository,
   DrizzleSourceCollectionRunRepository,
   DrizzleSourceRepository,
+  DrizzleStreakRescueRepository,
   DrizzleTagRepository,
   DrizzleTransactionRunner,
   DrizzleUrlImportRepository,
@@ -173,6 +174,7 @@ const readingAttemptRepository = new DrizzleReadingAttemptRepository(db)
 const passageAudioRepository = new DrizzlePassageAudioRepository(db)
 const dictionaryRepository = new DrizzleDictionaryRepository(db)
 const learningRecordRepository = new DrizzleLearningRecordRepository(db)
+const streakRescueRepository = new DrizzleStreakRescueRepository(db)
 const grammarProgressRepository = new DrizzleGrammarProgressRepository(db)
 const learningPathRepository = new DrizzleLearningPathRepository(db)
 const userGoalRepository = new DrizzleUserGoalRepository(db)
@@ -244,7 +246,13 @@ const userUpdateController = new UserUpdateController(userRepository)
 
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
 const userCalendarController = new UserCalendarController(learningRecordRepository, userRepository)
-const userStatsController = new UserStatsController(grammarContentRepository, learningRecordRepository, userGoalRepository, userRepository)
+const userStatsController = new UserStatsController(
+  grammarContentRepository,
+  learningRecordRepository,
+  streakRescueRepository,
+  userGoalRepository,
+  userRepository,
+)
 
 const userGetGoalController = new UserGetGoalController(userGoalRepository)
 const userPutGoalController = new UserPutGoalController(userGoalRepository, userRepository)
@@ -354,6 +362,7 @@ const adminUserDetailController = new AdminUserDetailController(
   authAccountRepository,
   grammarContentRepository,
   learningRecordRepository,
+  streakRescueRepository,
   userGoalRepository,
   userRepository,
   vocabularyRepository,
@@ -370,6 +379,7 @@ const attemptDetailController = new AttemptDetailController(
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,
+  streakRescueRepository,
   userRepository,
 )
 const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
@@ -378,6 +388,7 @@ const attemptSubmitController = new AttemptSubmitController(
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,
+  streakRescueRepository,
   transactionRunner,
   userRepository,
 )
@@ -393,12 +404,20 @@ const grammarTestController = new GrammarTestController(grammarContentRepository
 
 const grammarProgressListController = new GrammarProgressListController(grammarContentRepository, grammarProgressRepository)
 const grammarSectionProgressController = new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository)
-const grammarAnswerController = new GrammarAnswerController(grammarContentRepository, grammarProgressRepository, transactionRunner, userRepository)
+const grammarAnswerController = new GrammarAnswerController(
+  grammarContentRepository,
+  grammarProgressRepository,
+  learningRecordRepository,
+  streakRescueRepository,
+  transactionRunner,
+  userRepository,
+)
 const grammarCompleteController = new GrammarCompleteController(
   grammarContentRepository,
   grammarProgressRepository,
   learningPathRepository,
   learningRecordRepository,
+  streakRescueRepository,
   transactionRunner,
   userRepository,
 )
@@ -408,12 +427,14 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
   grammarProgressRepository,
   learningPathRepository,
   learningRecordRepository,
+  streakRescueRepository,
   transactionRunner,
   userRepository,
 )
 
 const vocabularyReviewController = new VocabularyReviewController(
   learningRecordRepository,
+  streakRescueRepository,
   transactionRunner,
   userRepository,
   vocabularyRepository,

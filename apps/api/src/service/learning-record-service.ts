@@ -1,6 +1,6 @@
 import {
   addDaysToDate,
-  calculateStreak,
+  calculateStreakWithRescues,
   calculateXpTotal,
   type CalendarLevel,
   convertStudySecondsToLevel,
@@ -11,6 +11,7 @@ import {
   type PathUnitProgress,
   QUESTION_TYPES,
   type QuestionType,
+  STREAK_RESCUE_MAX,
   type User,
   type UserGoal,
   type WeekRange,
@@ -24,6 +25,7 @@ import type {
   DailyStudySummary,
   GrammarContentRepository,
   LearningRecordRepository,
+  StreakRescueRepository,
   SubmittedAttempt,
   UserGoalRepository,
   UserRepository,
@@ -101,7 +103,9 @@ export type UserStats = {
     /**
      * 直近 14 日（今日が末尾）
      */
-    recentDays: { date: string; hasStudied: boolean }[]
+    recentDays: { date: string; hasStudied: boolean; isRescued: boolean }[]
+    rescuesAvailable: number
+    rescuesMax: number
   }
   today: string
   totals: Accuracy & { attemptCount: number; passageCount: number; studySeconds: number }
@@ -133,7 +137,7 @@ type LearningRecordRepo = {
   userRepository: UserRepository
 }
 
-type UserStatsRepo = LearningRecordRepo & { grammarContentRepository: GrammarContentRepository }
+type UserStatsRepo = LearningRecordRepo & { grammarContentRepository: GrammarContentRepository; streakRescueRepository: StreakRescueRepository }
 
 /**
  * 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
@@ -235,7 +239,7 @@ export const getUserStats = async (
 
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const week = getWeekRange(today)
-  const [studyDates, weekDays, totals, noAssist, byType, recent, goal, xpActivities, weekXpActivities, pathCompletions, pathUnits] = await Promise.all([
+  const [studyDates, weekDays, totals, noAssist, byType, recent, goal, xpActivities, weekXpActivities, pathCompletions, pathUnits, rescues] = await Promise.all([
     repo.learningRecordRepository.findStudyDates(userId),
     repo.learningRecordRepository.summarizeByDate(userId, { from: week.start, to: week.end }),
     repo.learningRecordRepository.summarizeTotals(userId),
@@ -247,14 +251,17 @@ export const getUserStats = async (
     repo.learningRecordRepository.countXpActivities(userId, { from: week.start, to: week.end }),
     repo.learningRecordRepository.findPathCompletions(userId),
     listLearningPathUnits(repo.grammarContentRepository),
+    repo.streakRescueRepository.findByUserId(userId),
   ])
   const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress({ completions: pathCompletions, units: pathUnits }) })
 
-  const streak = calculateStreak(studyDates, today)
+  const streak = calculateStreakWithRescues({ rescues, studyDates, today })
   const studyDateSet = new Set(studyDates)
+  const rescuedDateSet = new Set(streak.rescuedDates)
   const recentDays = Array.from({ length: RECENT_DAY_COUNT }, (_, index) => {
     const date = addDaysToDate(today, index - (RECENT_DAY_COUNT - 1))
-    return { date, hasStudied: studyDateSet.has(date) }
+    const hasStudied = studyDateSet.has(date)
+    return { date, hasStudied, isRescued: !hasStudied && rescuedDateSet.has(date) }
   })
 
   const countByType = new Map(byType.map((count) => [count.type, count]))
@@ -268,7 +275,13 @@ export const getUserStats = async (
     goal: goal === null ? null : calculateGoalProgress(goal, weekDays, today),
     noAssist: calculateAccuracy(noAssist),
     recentAttempts: recent.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
-    streak: { current: streak.current, longest: streak.longest, recentDays },
+    streak: {
+      current: streak.current,
+      longest: streak.longest,
+      recentDays,
+      rescuesAvailable: streak.availableRescueCount,
+      rescuesMax: STREAK_RESCUE_MAX,
+    },
     today,
     totals: {
       ...calculateAccuracy(totals),

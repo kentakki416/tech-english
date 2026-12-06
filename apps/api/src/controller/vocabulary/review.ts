@@ -5,13 +5,14 @@ import { reviewVocabularyCardRequestSchema, reviewVocabularyCardResponseSchema }
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { LearningRecordRepository, TransactionRunner, UserRepository, VocabularyRepository } from "../../repository"
+import { LearningRecordRepository, StreakRescueRepository, TransactionRunner, UserRepository, VocabularyRepository } from "../../repository"
 import * as service from "../../service"
 import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
 
 export class VocabularyReviewController {
   constructor(
     private _learningRecordRepository: LearningRecordRepository,
+    private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
     private _vocabularyRepository: VocabularyRepository,
@@ -25,6 +26,8 @@ export class VocabularyReviewController {
       req.userId!,
       { activeSeconds: data.active_seconds, clientReviewId: data.client_review_id, grade: data.grade, lemma: data.lemma },
       {
+        learningRecordRepository: this._learningRecordRepository,
+        streakRescueRepository: this._streakRescueRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
         vocabularyRepository: this._vocabularyRepository,
@@ -38,7 +41,11 @@ export class VocabularyReviewController {
     const rewards = await service.learningActivity.getLearningActivityRewards(
       req.userId!,
       { clientReviewId: data.client_review_id, kind: "vocabulary_review" },
-      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      {
+        learningRecordRepository: this._learningRecordRepository,
+        streakRescueRepository: this._streakRescueRepository,
+        userRepository: this._userRepository,
+      },
       { now },
     )
     if (!rewards.ok) {

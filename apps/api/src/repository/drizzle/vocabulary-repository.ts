@@ -1,4 +1,4 @@
-import { and, DrizzleClient, eq, type SQL, sql, users, vocabularyCards, vocabularyReviews } from "@repo/db"
+import { and, DrizzleClient, eq, type SQL, sql, vocabularyCards, vocabularyReviews } from "@repo/db"
 import { type PassageBlock, type VocabularyCard, VOCABULARY_MASTERED_STAGE } from "@repo/domain"
 
 import type { TransactionContext } from "../transaction"
@@ -148,19 +148,6 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
       SELECT EXISTS (SELECT 1 FROM encounters WHERE lemma = ${lemma}) AS exists
     `)
     return result.rows[0]?.exists === true
-  }
-
-  /**
-   * FOR NO KEY UPDATE にするのは、同じユーザーの他のテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
-   * FOR NO KEY UPDATE 同士はぶつかるので、同じユーザーの単語帳の答えと文法の答え・完了（同じ行を同じロックで取る）が直列になる
-   */
-  public async lockUserForReview(userId: number, tx: TransactionContext): Promise<boolean> {
-    const rows = await resolveDrizzleClient(this._db, tx)
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, userId))
-      .for("no key update")
-    return rows.length > 0
   }
 
   public async saveReview(input: SaveVocabularyReviewInput, tx: TransactionContext): Promise<VocabularyCard> {

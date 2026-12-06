@@ -23,7 +23,7 @@ describe("answerGrammarExercise", () => {
 
       const result = await answerGrammarExercise(USER.id, "alpha.one", { ...CHOICE_INPUT, answer: { choiceIndex, type: "choice" } }, repo, DEPS)
 
-      expect(repo.grammarProgressRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
+      expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(
         {
           activeSeconds: 42,
@@ -143,7 +143,7 @@ describe("answerGrammarExercise", () => {
 
     it("ロックのときにユーザーが消えていれば UNAUTHORIZED（401）で、何も記録しない", async () => {
       const repo = createGrammarProgressRepo()
-      repo.grammarProgressRepository.lockUser.mockResolvedValue(false)
+      repo.userRepository.lockUser.mockResolvedValue(false)
 
       const result = await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, DEPS)
 

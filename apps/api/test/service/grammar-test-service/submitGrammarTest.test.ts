@@ -33,7 +33,7 @@ describe("submitGrammarTest", () => {
 
       const result = await submitGrammarTest(USER.id, { ...buildInput(2), answers: [...buildTestAnswers(2)].reverse() }, repo, DEPS)
 
-      expect(repo.grammarProgressRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
+      expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.grammarProgressRepository.findTestSubmissions).toHaveBeenCalledWith(USER.id, "alpha.test", { tx: TX })
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(
         {
@@ -159,7 +159,7 @@ describe("submitGrammarTest", () => {
       await submitGrammarTest(USER.id, buildInput(2), repo, { now })
 
       expect(repo.grammarProgressRepository.findLatestActivityCreatedAt).toHaveBeenCalledWith(USER.id, TX)
-      expect(repo.grammarProgressRepository.lockUser.mock.invocationCallOrder[0])
+      expect(repo.userRepository.lockUser.mock.invocationCallOrder[0])
         .toBeLessThan(repo.grammarProgressRepository.findLatestActivityCreatedAt.mock.invocationCallOrder[0])
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ studyDate: TODAY, createdAt: occurredAt }), TX)
       expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ completedAt: occurredAt, studyDate: TODAY }), TX)
@@ -188,7 +188,7 @@ describe("submitGrammarTest", () => {
 
     it("ロックのときにユーザーが消えていれば UNAUTHORIZED（401）で、何も記録しない", async () => {
       const repo = createGrammarTestRepo()
-      repo.grammarProgressRepository.lockUser.mockResolvedValue(false)
+      repo.userRepository.lockUser.mockResolvedValue(false)
 
       const result = await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
 

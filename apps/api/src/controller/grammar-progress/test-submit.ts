@@ -14,6 +14,7 @@ import {
   GrammarProgressRepository,
   LearningPathRepository,
   LearningRecordRepository,
+  StreakRescueRepository,
   TransactionRunner,
   UserRepository,
 } from "../../repository"
@@ -28,6 +29,7 @@ export class GrammarTestSubmitController {
     private _grammarProgressRepository: GrammarProgressRepository,
     private _learningPathRepository: LearningPathRepository,
     private _learningRecordRepository: LearningRecordRepository,
+    private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
   ) {}
@@ -49,6 +51,8 @@ export class GrammarTestSubmitController {
         grammarContentRepository: this._grammarContentRepository,
         grammarProgressRepository: this._grammarProgressRepository,
         learningPathRepository: this._learningPathRepository,
+        learningRecordRepository: this._learningRecordRepository,
+        streakRescueRepository: this._streakRescueRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
       },
@@ -65,6 +69,7 @@ export class GrammarTestSubmitController {
         grammarContentRepository: this._grammarContentRepository,
         learningPathRepository: this._learningPathRepository,
         learningRecordRepository: this._learningRecordRepository,
+        streakRescueRepository: this._streakRescueRepository,
         userRepository: this._userRepository,
       },
       { now },

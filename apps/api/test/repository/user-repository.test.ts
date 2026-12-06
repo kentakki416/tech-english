@@ -277,7 +277,7 @@ describe("UserRepository.lockUser", () => {
 
   describe("正常系", () => {
     it("ユーザーがいれば true（同じトランザクションで 2 回取っても待たない）", async () => {
-      const user = await userRepository.create({ avatarUrl: null, email: "lock@example.com", name: "Lock" })
+      const user = await userRepository.create({ email: "lock@example.com", name: "Lock" })
 
       const locked = await transactionRunner.run(async (tx) => [await userRepository.lockUser(user.id, tx), await userRepository.lockUser(user.id, tx)])
 

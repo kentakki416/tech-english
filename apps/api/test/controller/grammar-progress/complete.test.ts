@@ -60,7 +60,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
         is_first_completion: true,
         rewards: {
           path: { completed_tiles: [ALPHA_ONE_TILE] },
-          streak: { current: 1, is_first_of_day: true },
+          streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
           xp: {
             breakdown: [
               { amount: 5, count: 1, kind: "grammar_section_completed" },

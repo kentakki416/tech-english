@@ -12,6 +12,7 @@ import { PackageGrammarContentRepository } from "../../../src/repository/content
 import { DrizzleGrammarProgressRepository } from "../../../src/repository/drizzle/grammar-progress-repository"
 import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
+import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
@@ -31,6 +32,7 @@ export const createGrammarProgressTestApp = ({ testExerciseCount }: { testExerci
   const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
   const learningPathRepository = new DrizzleLearningPathRepository(testDb)
   const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
+  const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
   const transactionRunner = new DrizzleTransactionRunner(testDb)
   const userRepository = new DrizzleUserRepository(testDb)
 
@@ -38,12 +40,13 @@ export const createGrammarProgressTestApp = ({ testExerciseCount }: { testExerci
   app.use(
     "/api/grammar-progress",
     grammarProgressRouter({
-      answer: new GrammarAnswerController(grammarContentRepository, grammarProgressRepository, transactionRunner, userRepository),
+      answer: new GrammarAnswerController(grammarContentRepository, grammarProgressRepository, learningRecordRepository, streakRescueRepository, transactionRunner, userRepository),
       complete: new GrammarCompleteController(
         grammarContentRepository,
         grammarProgressRepository,
         learningPathRepository,
         learningRecordRepository,
+        streakRescueRepository,
         transactionRunner,
         userRepository,
       ),
@@ -55,6 +58,7 @@ export const createGrammarProgressTestApp = ({ testExerciseCount }: { testExerci
         grammarProgressRepository,
         learningPathRepository,
         learningRecordRepository,
+        streakRescueRepository,
         transactionRunner,
         userRepository,
       ),
@@ -63,7 +67,7 @@ export const createGrammarProgressTestApp = ({ testExerciseCount }: { testExerci
   app.use(
     "/api/user",
     userRouter({
-      stats: new UserStatsController(grammarContentRepository, learningRecordRepository, new DrizzleUserGoalRepository(testDb), userRepository),
+      stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, new DrizzleUserGoalRepository(testDb), userRepository),
     }),
   )
   app.use("/api/path", pathRouter({ get: new PathGetController(grammarContentRepository, learningPathRepository) }))

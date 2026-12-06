@@ -19,7 +19,7 @@ const renderPanel = (completedTiles: CompletedPathTile[], { isNextGradedTest = f
     isFirstCompletion: true,
     rewards: {
       path: { completed_tiles: completedTiles },
-      streak: { current: 1, is_first_of_day: false },
+      streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
       xp: { breakdown: [{ amount: 5, count: 1, kind: "grammar_section_completed" }], earned: 5 },
     },
     status: "completed",

@@ -1,6 +1,6 @@
 import type { GrammarActivityKind, PathCompletion, QuestionType, XpSourceCounts } from "@repo/domain"
 
-import type { ReadOptions } from "./read-options"
+import type { ReadOptions, TransactionReadOptions } from "./read-options"
 
 /**
  * 1 日（学習した日）の集計。学習した日は挑戦を提出した日か、単語帳で答えた日か、文法の活動（答え・節の完了・章末テストの採点）をした日
@@ -139,7 +139,7 @@ export interface LearningRecordRepository {
   /**
    * 学習した日（挑戦を提出した日・単語帳で答えた日・文法の活動の日。重複なし。日付の昇順）
    */
-  findStudyDates(userId: number, options?: ReadOptions): Promise<string[]>
+  findStudyDates(userId: number, options?: TransactionReadOptions): Promise<string[]>
   /**
    * 提出した挑戦を新しい順（submitted_at desc, id desc）に limit 件。date を指定するとその日（学習した日）だけ。
    * cursor が他のユーザーの挑戦・存在しない id なら 0 件

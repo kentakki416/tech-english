@@ -1,5 +1,4 @@
 import { getLearningActivityRewards } from "../../../src/service/learning-activity-service"
-
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
 
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
@@ -55,7 +54,7 @@ describe("getLearningActivityRewards", () => {
         ok: true,
         value: {
           path: { completedTiles: [] },
-          streak: { current: 3, isFirstOfDay: true },
+          streak: { current: 3, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -172,7 +171,7 @@ describe("getLearningActivityRewards", () => {
         ok: true,
         value: {
           path: { completedTiles: [] },
-          streak: { current: 1, isFirstOfDay: true },
+          streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
         },
       })
@@ -199,7 +198,7 @@ describe("getLearningActivityRewards", () => {
         ok: true,
         value: {
           path: { completedTiles: [] },
-          streak: { current: 1, isFirstOfDay: true },
+          streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           xp: {
             breakdown: [
               { amount: 5, count: 1, kind: "grammar_section_completed" },
@@ -235,7 +234,7 @@ describe("getLearningActivityRewards", () => {
         ok: true,
         value: {
           path: { completedTiles: [] },
-          streak: { current: 1, isFirstOfDay: true },
+          streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "grammar_test_completed" },
@@ -279,7 +278,7 @@ describe("getLearningActivityRewards", () => {
 
       expect(result).toEqual({
         ok: true,
-        value: { path: { completedTiles: [] }, streak: { current: 2, isFirstOfDay: false }, xp: { breakdown: [], earned: 0 } },
+        value: { path: { completedTiles: [] }, streak: { current: 2, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] }, xp: { breakdown: [], earned: 0 } },
       })
       expect(repo.learningRecordRepository.hasActivityBefore).not.toHaveBeenCalled()
     })
