@@ -1,0 +1,74 @@
+import { render, screen, within } from "@testing-library/react"
+
+import type { CompletedPathTile } from "@repo/api-schema"
+
+import { SectionCompletePanel } from "@/components/features/grammar/SectionCompletePanel"
+import type { CompletedResult } from "@/components/features/grammar/use-exercise-session"
+
+vi.mock("@/libs/sound-effects", () => ({
+  useSoundEffects: () => ({ isEnabled: true, playChime: vi.fn(), playChoice: vi.fn(), playFlip: vi.fn(), toggle: vi.fn() }),
+}))
+
+const TILE: CompletedPathTile = { is_unit_completed: false, key: "passive-voice.basics", title: "受動態の基本", unit_title: "受動態" }
+
+const renderPanel = (completedTiles: CompletedPathTile[]) => {
+  const result: CompletedResult = {
+    activeSeconds: 300,
+    isFirstCompletion: true,
+    rewards: {
+      path: { completed_tiles: completedTiles },
+      streak: { current: 1, is_first_of_day: false },
+      xp: { breakdown: [{ amount: 5, count: 1, kind: "grammar_section_completed" }], earned: 5 },
+    },
+    status: "completed",
+  }
+  return render(
+    <SectionCompletePanel
+      exerciseKeys={["q1"]}
+      next={{ href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }}
+      nextUp={{ label: "1-2 時制と助動詞の付いた受動態", minutes: 9 }}
+      records={[]}
+      result={result}
+      sectionLabel="1-1"
+      sectionMinutes={9}
+      xpTotalAfterCompletion={null}
+    />,
+  )
+}
+
+/**
+ * 640px 未満で張り付く区画（BottomActionBar）。jsdom はメディアクエリのクラスを効かせないので、640px 以上の区画の中のボタンも同時に描かれる
+ */
+const findStickyBar = (link: HTMLElement): HTMLElement | null => link.closest("[class*='max-sm:sticky']")
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: () => undefined, matches: true, media: query, removeEventListener: () => undefined }))
+  Element.prototype.scrollIntoView = vi.fn()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe("SectionCompletePanel", () => {
+  describe("正常系", () => {
+    it("マスを埋めた完了は、640px 未満で、次の節（左）とボードに戻る（右）を下のタブの上に張り付く区画に並べる", () => {
+      renderPanel([TILE])
+
+      const bar = screen.getAllByRole("link", { name: "ボードに戻る" }).map(findStickyBar).find(element => element !== null)
+      if (!bar) throw new Error("ボードに戻るが張り付く区画の中に無い")
+      expect(bar.className).toContain("max-sm:bottom-[calc(var(--nav-bar-h)+1px+env(safe-area-inset-bottom))]")
+      expect(bar.className).toContain("sm:hidden")
+      expect(within(bar).getAllByRole("link").map(link => link.textContent)).toEqual(["次の節へ", "ボードに戻る"])
+    })
+
+    it("マスが埋まらない完了は、張り付く区画を出さず、次の節へを区画の中に 1 つだけ出す", () => {
+      renderPanel([])
+
+      const links = screen.getAllByRole("link", { name: "次の節へ" })
+      expect(links).toHaveLength(1)
+      expect(findStickyBar(links[0])).toBeNull()
+      expect(screen.queryByRole("link", { name: "ボードに戻る" })).toBeNull()
+    })
+  })
+})
