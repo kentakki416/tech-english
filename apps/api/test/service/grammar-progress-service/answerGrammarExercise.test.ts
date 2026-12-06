@@ -1,9 +1,12 @@
+import { FakeEventTracker, NoopEventTracker } from "@repo/events"
+
 import { answerGrammarExercise } from "../../../src/service/grammar-progress-service"
+import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
 import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
 
 import { ALPHA_ONE, buildAnswer, buildGrammarActivity, CLIENT_ACTIVITY_ID, createGrammarProgressRepo, FIXED_NOW, TODAY, TX, USER } from "./fixtures"
 
-const DEPS = { now: FIXED_NOW }
+const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW }
 
 const CHOICE_INPUT = {
   activeSeconds: 42,
@@ -206,6 +209,49 @@ describe("answerGrammarExercise（連続日数の救済）", () => {
 
       expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
       expect(repo.streakRescueRepository.markUsed).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("answerGrammarExercise（行動イベント）", () => {
+  const setupEvents = () => {
+    const eventTracker = new FakeEventTracker()
+    const repo = { ...createGrammarProgressRepo(), transactionRunner: createTransactionRunnerExpectingNoEvents(TX, eventTracker) }
+    repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])
+    repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+    return { deps: { eventTracker, now: FIXED_NOW }, eventTracker, repo }
+  }
+
+  describe("正常系", () => {
+    it("救済を使った答えは、コミットの後に streak_rescue_used を送る（答えはマスを埋めない）", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+
+      const result = await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, deps)
+
+      expect(result.ok).toBe(true)
+      expect(eventTracker.inputs).toEqual([
+        { name: "streak_rescue_used", properties: { rescued_date: "2026-10-10" }, source: "api", userId: USER.id },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("同じ client_activity_id の再送ではイベントを送らない", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildGrammarActivity({ isCorrect: true }))
+
+      await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, deps)
+
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("救済を使った後にトランザクションの中で失敗したら throw し、イベントを送らない", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.grammarProgressRepository.findSectionAnswers.mockRejectedValue(new Error("db down"))
+
+      await expect(answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, deps)).rejects.toThrow("db down")
+      expect(repo.streakRescueRepository.markUsed).toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([])
     })
   })
 })

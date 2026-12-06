@@ -1,6 +1,7 @@
 import { Response } from "express"
 
 import { submitAttemptPathParamSchema, submitAttemptRequestSchema, submitAttemptResponseSchema } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -25,6 +26,7 @@ export class AttemptSubmitController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _eventTracker: EventTracker,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
@@ -60,6 +62,7 @@ export class AttemptSubmitController {
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
       },
+      { eventTracker: this._eventTracker },
     )
 
     if (!result.ok) {

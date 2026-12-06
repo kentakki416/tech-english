@@ -1,5 +1,6 @@
 import type { PathProgress } from "@repo/domain"
 import { ok, Result } from "@repo/errors"
+import type { EventTracker } from "@repo/events"
 
 import { isDefinedPathTileKey, listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
 import type { GrammarContentRepository, LearningPathCompletion, LearningPathRepository } from "../repository"
@@ -36,6 +37,14 @@ export const acknowledgePathCelebrations = async (
   userId: number,
   tileKeys: string[],
   repo: { learningPathRepository: LearningPathRepository },
-  deps: { now: Date },
-): Promise<Result<LearningPathCompletion[]>> =>
-  ok(await repo.learningPathRepository.markCelebrated(userId, [...new Set(tileKeys)], deps.now))
+  deps: { eventTracker: EventTracker; now: Date },
+): Promise<Result<LearningPathCompletion[]>> => {
+  const acknowledged = await repo.learningPathRepository.markCelebrated(userId, [...new Set(tileKeys)], deps.now)
+  deps.eventTracker.trackAll(acknowledged.map((completion) => ({
+    name: "path_celebration_viewed",
+    properties: { tile_key: completion.tileKey },
+    source: "api",
+    userId,
+  })))
+  return ok(acknowledged)
+}

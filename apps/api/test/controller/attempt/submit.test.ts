@@ -3,6 +3,7 @@ import request from "supertest"
 import { SUBMIT_ATTEMPT_MAX_WORD_LENGTH, SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS } from "@repo/api-schema"
 import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, learningPathCompletions, readingAttempts, users } from "@repo/db"
 import { addDaysToDate, MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
+import { NoopEventTracker } from "@repo/events"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { UserStatsController } from "../../../src/controller/user/stats"
@@ -42,6 +43,7 @@ app.use(
       streakRescueRepository,
       transactionRunner,
       userRepository,
+      new NoopEventTracker(),
     ),
   }),
 )

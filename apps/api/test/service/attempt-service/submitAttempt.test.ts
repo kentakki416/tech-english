@@ -1,5 +1,8 @@
+import { FakeEventTracker, NoopEventTracker } from "@repo/events"
+
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { submitAttempt, type SubmittedAttemptView } from "../../../src/service/attempt-service"
+import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
 import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
 import { createMockLearningRecordRepository } from "../learning-record-service/fixtures"
@@ -30,6 +33,8 @@ const transactionRunner: TransactionRunner = { run: vi.fn(async (fn) => fn(TX)) 
 const learningRecordRepository = createMockLearningRecordRepository()
 const streakRescueRepository = createMockStreakRescueRepository()
 const repo = { learningRecordRepository, passageRepository, readingAttemptRepository, streakRescueRepository, transactionRunner, userRepository }
+
+const DEPS = { eventTracker: new NoopEventTracker() }
 
 const PRIMARY = { fromPrimary: true }
 
@@ -81,7 +86,7 @@ describe("submitAttempt", () => {
 
   describe("正常系", () => {
     it("採点・時間・study_date を markSubmitted に渡し、回答（全設問）と調べた単語を同じトランザクションで保存して、primary から読んだ結果の形を返す", async () => {
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: buildExpectedSubmittedView() })
       expect(transactionRunner.run).toHaveBeenCalledTimes(1)
@@ -124,7 +129,7 @@ describe("submitAttempt", () => {
     })
 
     it("結果の形は語義設問の対象語句（escape hatch）も用語集とセグメントに含み、正解・解説・根拠の範囲を持つ", async () => {
-      const view = extractView(await submitAttempt(INPUT, repo))
+      const view = extractView(await submitAttempt(INPUT, repo, DEPS))
 
       expect(view.blocks.map((block) => block.segments.flatMap((segment) => segment.glossaryEntryId ?? []))).toEqual([
         [],
@@ -146,7 +151,7 @@ describe("submitAttempt", () => {
     ])("study_date はユーザーのタイムゾーンで決める: %s", async (_label, timezone, now, expected) => {
       userRepository.findById.mockResolvedValue({ ...USER, timezone })
 
-      await submitAttempt(buildInput({ now: new Date(now) }), repo)
+      await submitAttempt(buildInput({ now: new Date(now) }), repo, DEPS)
 
       expect(extractSubmitInput()?.studyDate).toBe(expected)
     })
@@ -154,7 +159,7 @@ describe("submitAttempt", () => {
     it("study_date は primary から読んだタイムゾーンで決める（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
       userRepository.findById.mockResolvedValue({ ...USER, timezone: "America/Los_Angeles" })
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(userRepository.findById.mock.calls).toEqual([[7, PRIMARY]])
       expect(result.ok).toBe(true)
@@ -172,7 +177,7 @@ describe("submitAttempt", () => {
       )
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent({ timeLimitSeconds: 999 }))
 
-      await submitAttempt(buildInput({ activeSeconds }), repo)
+      await submitAttempt(buildInput({ activeSeconds }), repo, DEPS)
 
       expect(extractSubmitInput()).toMatchObject(expected)
     })
@@ -182,7 +187,7 @@ describe("submitAttempt", () => {
       ["code 以外のブロック数ちょうどはそのまま（境界値）", 4, 4],
       ["code 以外のブロック数より少なければそのまま", 3, 3],
     ])("translatedBlockCount は %s", async (_label, translatedBlockCount, expected) => {
-      await submitAttempt(buildInput({ translatedBlockCount }), repo)
+      await submitAttempt(buildInput({ translatedBlockCount }), repo, DEPS)
 
       expect(extractSubmitInput()?.translatedBlockCount).toBe(expected)
     })
@@ -192,7 +197,7 @@ describe("submitAttempt", () => {
       ["設問の数ちょうどはそのまま（境界値）", 3, 3],
       ["設問の数より少なければそのまま", 1, 1],
     ])("translatedQuestionCount は %s", async (_label, translatedQuestionCount, expected) => {
-      await submitAttempt(buildInput({ translatedQuestionCount }), repo)
+      await submitAttempt(buildInput({ translatedQuestionCount }), repo, DEPS)
 
       expect(extractSubmitInput()?.translatedQuestionCount).toBe(expected)
     })
@@ -203,7 +208,7 @@ describe("submitAttempt", () => {
       ["code 以外のブロック数より少なければそのまま", 3, 3],
       ["0 はそのまま", 0, 0],
     ])("listenedBlockCount は %s", async (_label, listenedBlockCount, expected) => {
-      await submitAttempt(buildInput({ listenedBlockCount }), repo)
+      await submitAttempt(buildInput({ listenedBlockCount }), repo, DEPS)
 
       expect(extractSubmitInput()?.listenedBlockCount).toBe(expected)
     })
@@ -218,6 +223,7 @@ describe("submitAttempt", () => {
           ],
         }),
         repo,
+        DEPS,
       )
 
       expect(extractSubmitInput()?.wordLookupCount).toBe(2)
@@ -231,7 +237,7 @@ describe("submitAttempt", () => {
     })
 
     it("回答も調べた単語も無ければ全設問を未回答の不正解として保存し、調べた単語は空配列で渡す", async () => {
-      await submitAttempt(buildInput({ answers: [], wordLookups: [] }), repo)
+      await submitAttempt(buildInput({ answers: [], wordLookups: [] }), repo, DEPS)
 
       expect(extractSubmitInput()).toMatchObject({ correctCount: 0, questionCount: 3, wordLookupCount: 0 })
       expect(readingAttemptRepository.insertAnswers).toHaveBeenCalledWith(
@@ -248,7 +254,7 @@ describe("submitAttempt", () => {
         questions: content.questions.map((question) => (question.id === 202 ? { ...question, correctChoiceIndex: 0 } : question)),
       })
 
-      await submitAttempt(INPUT, repo)
+      await submitAttempt(INPUT, repo, DEPS)
 
       expect(extractSubmitInput()?.correctCount).toBe(2)
     })
@@ -256,7 +262,7 @@ describe("submitAttempt", () => {
     it("開始から 23:59:59 なら提出できる（境界値）", async () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValue(buildAttempt({ startedAt: new Date(FIXED_NOW.getTime() - DAY_MS + 1000) }))
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result.ok).toBe(true)
       expect(readingAttemptRepository.markSubmitted).toHaveBeenCalledTimes(1)
@@ -266,7 +272,7 @@ describe("submitAttempt", () => {
     it("すでに提出済みなら入力を無視し、markSubmitted を呼ばずに保存済みの結果を返す（冪等）", async () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValue(buildSubmittedAttempt())
 
-      const result = await submitAttempt(buildInput({ activeSeconds: 9999, answers: [], listenedBlockCount: 4 }), repo)
+      const result = await submitAttempt(buildInput({ activeSeconds: 9999, answers: [], listenedBlockCount: 4 }), repo, DEPS)
 
       /**
        * listenedBlockCount も入力（4）ではなく保存済みの値（1）
@@ -280,7 +286,7 @@ describe("submitAttempt", () => {
     it("提出済みなら開始から 24 時間たっていても保存済みの結果を返す", async () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValue(buildSubmittedAttempt({ startedAt: new Date("2026-10-01T00:00:00.000Z") }))
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result.ok && result.value.status).toBe("submitted")
       expect(readingAttemptRepository.expireStale).not.toHaveBeenCalled()
@@ -292,7 +298,7 @@ describe("submitAttempt", () => {
         .mockResolvedValueOnce(buildSubmittedAttempt())
       readingAttemptRepository.markSubmitted.mockResolvedValue(null)
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ ok: true, value: buildExpectedSubmittedView() })
       expect(readingAttemptRepository.insertAnswers).not.toHaveBeenCalled()
@@ -309,7 +315,7 @@ describe("submitAttempt", () => {
     it("ユーザーが居なければ 401 を返し、挑戦を読まずトランザクションも開始しない", async () => {
       userRepository.findById.mockResolvedValue(null)
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 401, type: "UNAUTHORIZED" }), ok: false })
       expect(readingAttemptRepository.findByIdForUser).not.toHaveBeenCalled()
@@ -319,7 +325,7 @@ describe("submitAttempt", () => {
     it("自分の挑戦が見つからなければ（他人の挑戦・存在しない ID）404 を返し、トランザクションを開始しない", async () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValue(null)
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
       expect(passageRepository.findAttemptContentById).not.toHaveBeenCalled()
@@ -329,7 +335,7 @@ describe("submitAttempt", () => {
     it("期限切れの挑戦は 409 を返し、トランザクションを開始しない", async () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValue(buildAttempt({ status: "expired" }))
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
       expect(transactionRunner.run).not.toHaveBeenCalled()
@@ -338,7 +344,7 @@ describe("submitAttempt", () => {
     it("開始からちょうど 24 時間の挑戦中は expireStale してから 409 を返す（境界値）", async () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValue(buildAttempt({ startedAt: new Date(FIXED_NOW.getTime() - DAY_MS) }))
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
       expect(readingAttemptRepository.expireStale).toHaveBeenCalledWith(7, ALIVE_SINCE)
@@ -357,7 +363,7 @@ describe("submitAttempt", () => {
         [{ code: "unknown_question", message: expect.any(String), path: ["answers", 1, "question_id"] }],
       ],
     ])("%sなら 400 を返し、トランザクションを開始しない", async (_label, answers, details) => {
-      const result = await submitAttempt(buildInput({ answers }), repo)
+      const result = await submitAttempt(buildInput({ answers }), repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ details, statusCode: 400, type: "BAD_REQUEST" }), ok: false })
       expect(transactionRunner.run).not.toHaveBeenCalled()
@@ -369,7 +375,7 @@ describe("submitAttempt", () => {
         .mockResolvedValueOnce(buildAttempt({ status: "expired" }))
       readingAttemptRepository.markSubmitted.mockResolvedValue(null)
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 409, type: "CONFLICT" }), ok: false })
       expect(readingAttemptRepository.insertAnswers).not.toHaveBeenCalled()
@@ -379,7 +385,7 @@ describe("submitAttempt", () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildAttempt()).mockResolvedValueOnce(null)
       readingAttemptRepository.markSubmitted.mockResolvedValue(null)
 
-      const result = await submitAttempt(INPUT, repo)
+      const result = await submitAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
     })
@@ -387,14 +393,14 @@ describe("submitAttempt", () => {
     it("トランザクションの中の保存（調べた単語）に失敗したら throw する（提出のトランザクションごと巻き戻す）", async () => {
       readingAttemptRepository.insertWordLookups.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(submitAttempt(INPUT, repo)).rejects.toThrow()
+      await expect(submitAttempt(INPUT, repo, DEPS)).rejects.toThrow()
       expect(transactionRunner.run).toHaveBeenCalledTimes(1)
     })
 
     it("挑戦の問題が見つからなければ throw する", async () => {
       passageRepository.findAttemptContentById.mockResolvedValue(null)
 
-      await expect(submitAttempt(INPUT, repo)).rejects.toThrow()
+      await expect(submitAttempt(INPUT, repo, DEPS)).rejects.toThrow()
       expect(transactionRunner.run).not.toHaveBeenCalled()
     })
   })
@@ -421,7 +427,7 @@ describe("submitAttempt（連続日数の救済）", () => {
 
   describe("正常系", () => {
     it("提出を保存した後、同じトランザクションで提出の日の救済を処理する", async () => {
-      await submitAttempt(buildInput(), repo)
+      await submitAttempt(buildInput(), repo, DEPS)
 
       expect(streakRescueRepository.markUsed).toHaveBeenCalledWith([{ id: 3, usedOn: "2026-10-12" }], TX)
       expect(readingAttemptRepository.insertWordLookups.mock.invocationCallOrder[0])
@@ -429,7 +435,7 @@ describe("submitAttempt（連続日数の救済）", () => {
     })
 
     it("挑戦の行を書く前に users の行をロックする（アカウントの削除とロックの順をそろえる）", async () => {
-      await submitAttempt(buildInput(), repo)
+      await submitAttempt(buildInput(), repo, DEPS)
 
       expect(userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(userRepository.lockUser.mock.invocationCallOrder[0])
@@ -440,10 +446,10 @@ describe("submitAttempt（連続日数の救済）", () => {
   describe("異常系", () => {
     it("提出済み・同時に提出された（markSubmitted が null）なら救済を処理しない", async () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildSubmittedAttempt())
-      await submitAttempt(buildInput(), repo)
+      await submitAttempt(buildInput(), repo, DEPS)
       readingAttemptRepository.markSubmitted.mockResolvedValueOnce(null)
       readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildAttempt()).mockResolvedValueOnce(buildSubmittedAttempt())
-      await submitAttempt(buildInput(), repo)
+      await submitAttempt(buildInput(), repo, DEPS)
 
       expect(streakRescueRepository.findByUserId).not.toHaveBeenCalled()
       expect(streakRescueRepository.markUsed).not.toHaveBeenCalled()
@@ -453,11 +459,63 @@ describe("submitAttempt（連続日数の救済）", () => {
       userRepository.lockUser.mockResolvedValueOnce(false)
       readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildAttempt()).mockResolvedValueOnce(null)
 
-      const result = await submitAttempt(buildInput(), repo)
+      const result = await submitAttempt(buildInput(), repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 404 }, ok: false })
       expect(readingAttemptRepository.markSubmitted).not.toHaveBeenCalled()
       expect(streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("submitAttempt（行動イベント）", () => {
+  const eventTracker = new FakeEventTracker()
+  const repoWithEvents = { ...repo, transactionRunner: createTransactionRunnerExpectingNoEvents(TX, eventTracker) }
+  const deps = { eventTracker }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    eventTracker.inputs.length = 0
+    userRepository.findById.mockResolvedValue(USER)
+    userRepository.lockUser.mockResolvedValue(true)
+    readingAttemptRepository.findByIdForUser.mockResolvedValue(buildAttempt())
+    passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent())
+    readingAttemptRepository.markSubmitted.mockResolvedValue(buildSubmittedAttempt())
+    readingAttemptRepository.insertAnswers.mockResolvedValue()
+    readingAttemptRepository.insertWordLookups.mockResolvedValue()
+    readingAttemptRepository.findAnswersByAttemptId.mockResolvedValue(buildStoredAnswers())
+    readingAttemptRepository.findWordLookupsWithMeaning.mockResolvedValue(buildStoredWordLookups())
+    learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-11", "2026-10-13"])
+    streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
+  })
+
+  describe("正常系", () => {
+    it("救済を使った提出は、コミットの後に streak_rescue_used を送る（読解はマスを埋めない）", async () => {
+      const result = await submitAttempt(buildInput(), repoWithEvents, deps)
+
+      expect(result.ok).toBe(true)
+      expect(eventTracker.inputs).toEqual([
+        { name: "streak_rescue_used", properties: { rescued_date: "2026-10-12" }, source: "api", userId: INPUT.userId },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("提出済み・同時に提出された（markSubmitted が null）ならイベントを送らない", async () => {
+      readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildSubmittedAttempt())
+      await submitAttempt(buildInput(), repoWithEvents, deps)
+      readingAttemptRepository.markSubmitted.mockResolvedValueOnce(null)
+      readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildAttempt()).mockResolvedValueOnce(buildSubmittedAttempt())
+      await submitAttempt(buildInput(), repoWithEvents, deps)
+
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("救済を使った後にトランザクションの中で失敗したら throw し、イベントを送らない", async () => {
+      streakRescueRepository.markUsed.mockRejectedValueOnce(new Error("db down"))
+
+      await expect(submitAttempt(buildInput(), repoWithEvents, deps)).rejects.toThrow("db down")
+      expect(eventTracker.inputs).toEqual([])
     })
   })
 })

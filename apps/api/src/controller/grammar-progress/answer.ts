@@ -5,6 +5,7 @@ import {
   answerGrammarExerciseRequestSchema,
   answerGrammarExerciseResponseSchema,
 } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -29,6 +30,7 @@ export class GrammarAnswerController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _eventTracker: EventTracker,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
@@ -45,7 +47,7 @@ export class GrammarAnswerController {
         exerciseKey: data.exercise_key,
       },
       this._buildRepo(),
-      { now: new Date() },
+      { eventTracker: this._eventTracker, now: new Date() },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

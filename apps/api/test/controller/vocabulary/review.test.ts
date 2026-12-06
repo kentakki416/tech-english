@@ -2,6 +2,7 @@ import request from "supertest"
 
 import { eq, learningPathCompletions, streakRescues, vocabularyCards, vocabularyReviews } from "@repo/db"
 import { addDaysToDate } from "@repo/domain"
+import { NoopEventTracker } from "@repo/events"
 
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { VocabularyReviewController } from "../../../src/controller/vocabulary/review"
@@ -41,6 +42,7 @@ app.use(
       new DrizzleTransactionRunner(testDb),
       userRepository,
       vocabularyRepository,
+      new NoopEventTracker(),
     ),
     /**
      * 発音の音声は使わない（AUDIO_PUBLIC_URL_BASE が無いのと同じ）

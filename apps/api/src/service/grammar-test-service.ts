@@ -1,5 +1,6 @@
 import { GRAMMAR_MAX_ACTIVITY_SECONDS, type GrammarAnswer, isGrammarTestPassed } from "@repo/domain"
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import type { EventTracker } from "@repo/events"
 import type { GrammarCatalogTest } from "@repo/grammar-content"
 
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
@@ -25,7 +26,7 @@ import type {
   UserRepository,
 } from "../repository"
 
-import { recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
+import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
 
 export type GrammarTestSubmissionView = {
   bestCorrectCount: number
@@ -100,14 +101,14 @@ export const submitGrammarTest = async (
     clientActivityId: string
   },
   repo: GrammarTestSubmitRepo,
-  deps: { now: Date },
+  deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<GrammarTestSubmissionView>> => {
   const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
   const test = await repo.grammarContentRepository.findTest(input.chapterKey)
   if (!test) return err(notFoundError("Grammar test not found"))
 
-  return repo.transactionRunner.run(async (tx): Promise<Result<GrammarTestSubmissionView>> => {
+  const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarTestSubmissionView }>> => {
     const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
@@ -118,7 +119,10 @@ export const submitGrammarTest = async (
     ])
     if (existing) {
       if (!isSameTestActivity(existing, test.key)) return err(conflictError("Client activity id is already used"))
-      return ok(buildSubmissionView(test, submissions.filter((submission) => submission.id <= existing.id), convertActivityToTestSubmission(existing)))
+      return ok({
+        events: [],
+        view: buildSubmissionView(test, submissions.filter((submission) => submission.id <= existing.id), convertActivityToTestSubmission(existing)),
+      })
     }
 
     const graded = gradeGrammarTestAnswers(test, input.answers)
@@ -158,10 +162,13 @@ export const submitGrammarTest = async (
       },
       tx,
     )
-    await recordGrammarPathActivity(activity, repo, { tx, userId })
-    await recordStreakRescue(repo, { today: studyDate, tx, userId })
-    return ok(buildSubmissionView(test, allSubmissions, inserted))
+    const path = await recordGrammarPathActivity(activity, repo, { tx, userId })
+    const rescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
+    return ok({ events: [...path.events, ...rescue.events], view: buildSubmissionView(test, allSubmissions, inserted) })
   })
+  if (!outcome.ok) return outcome
+  deps.eventTracker.trackAll(outcome.value.events)
+  return ok(outcome.value.view)
 }
 
 /**

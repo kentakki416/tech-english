@@ -9,6 +9,7 @@ import {
   type VocabularyGrade,
 } from "@repo/domain"
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import type { EventTracker } from "@repo/events"
 
 import { buildSentenceClip } from "../lib/build-sentence-clip"
 import { buildVocabularyCard, type VocabularyCardView } from "../lib/build-vocabulary-card"
@@ -27,7 +28,7 @@ import type {
   WordAudioRepository,
 } from "../repository"
 
-import { recordStreakRescue } from "./learning-activity-service"
+import { type PendingActivityEvents, recordStreakRescue } from "./learning-activity-service"
 
 /**
  * wordUrl は見出し語の mp3、sentence は元の問題の読み上げの音声の 1 文の区間。
@@ -163,7 +164,7 @@ export const reviewVocabularyCard = async (
     userRepository: UserRepository
     vocabularyRepository: VocabularyRepository
   },
-  deps: { now: Date },
+  deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<VocabularyReviewResult>> => {
   const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
@@ -171,7 +172,7 @@ export const reviewVocabularyCard = async (
   const lemma = normalizeVocabularyLemma(input.lemma)
   const activeSeconds = Math.min(input.activeSeconds, VOCABULARY_MAX_CARD_SECONDS)
 
-  return repo.transactionRunner.run(async (tx): Promise<Result<VocabularyReviewResult>> => {
+  const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ card: VocabularyReviewResult; events: PendingActivityEvents }>> => {
     /**
      * 同じユーザーの答えを直列にする。通信のやり直しで同じ答えが同時に届いても、後の方は先の方の行を見て何もしない。
      * ここでユーザーの有無も確かめ直す（その間に削除されたら 401。外部キー違反の 500 にしない）
@@ -180,13 +181,13 @@ export const reviewVocabularyCard = async (
     if (!isLocked) return err(unauthorizedError("User not found"))
 
     const reviewed = await repo.vocabularyRepository.findReviewedCard(userId, input.clientReviewId, tx)
-    if (reviewed) return ok(convertCardToReviewResult(reviewed))
+    if (reviewed) return ok({ card: convertCardToReviewResult(reviewed), events: [] })
 
     const card = await repo.vocabularyRepository.findCardByLemma(userId, lemma, tx)
     if (!card && !(await repo.vocabularyRepository.hasEncounter(userId, lemma, tx))) {
       return err(notFoundError("Word not found in the vocabulary"))
     }
-    if (card && !isVocabularyCardDue(card, today)) return ok(convertCardToReviewResult(card))
+    if (card && !isVocabularyCardDue(card, today)) return ok({ card: convertCardToReviewResult(card), events: [] })
 
     const stageBefore = card?.stage ?? null
     const schedule = scheduleVocabularyReview(stageBefore, input.grade, today)
@@ -205,7 +206,10 @@ export const reviewVocabularyCard = async (
       },
       tx,
     )
-    await recordStreakRescue(repo, { today, tx, userId })
-    return ok(convertCardToReviewResult(saved))
+    const rescue = await recordStreakRescue(repo, { today, tx, userId })
+    return ok({ card: convertCardToReviewResult(saved), events: rescue.events })
   })
+  if (!outcome.ok) return outcome
+  deps.eventTracker.trackAll(outcome.value.events)
+  return ok(outcome.value.card)
 }

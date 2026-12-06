@@ -94,6 +94,7 @@ export {
 } from "./rules/grammar"
 export {
   findUnitCompletedByTile,
+  findUnitsCompletedByTiles,
   listCompletedUnits,
   resolvePathProgress,
   shouldAutoCompleteGrammarTile,

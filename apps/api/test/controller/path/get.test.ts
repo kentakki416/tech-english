@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { eq, learningPathCompletions } from "@repo/db"
+import { NoopEventTracker } from "@repo/events"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { PathGetController } from "../../../src/controller/path/get"
@@ -42,6 +43,7 @@ app.use(
       new DrizzleStreakRescueRepository(testDb),
       new DrizzleTransactionRunner(testDb),
       new DrizzleUserRepository(testDb),
+      new NoopEventTracker(),
     ),
   }),
 )

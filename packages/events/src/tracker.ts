@@ -16,5 +16,8 @@ export interface EventTracker {
    */
   flush(): Promise<void>
   track(input: TrackEventInput): void
+  /**
+   * 空の配列なら何も送らない
+   */
   trackAll(inputs: TrackEventInput[]): void
 }

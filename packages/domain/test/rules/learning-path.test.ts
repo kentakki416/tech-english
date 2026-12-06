@@ -1,5 +1,6 @@
 import {
   findUnitCompletedByTile,
+  findUnitsCompletedByTiles,
   listCompletedUnits,
   resolvePathProgress,
   shouldAutoCompleteGrammarTile,
@@ -234,6 +235,67 @@ describe("findUnitCompletedByTile", () => {
       ])
 
       expect(findUnitCompletedByTile({ progress, tileKey: "removed.basics" })).toBeNull()
+    })
+  })
+})
+
+describe("findUnitsCompletedByTiles", () => {
+  const listUnitKeys = (completed: ReturnType<typeof findUnitsCompletedByTiles>) =>
+    [...completed].map(([tileKey, unit]) => [tileKey, unit.unit.key])
+
+  describe("正常系", () => {
+    it("ユニットの最後のマスを埋めたら、そのマスにユニットを返す", () => {
+      const progress = resolve([
+        complete("c1.basics", "2026-12-04T01:00:00Z"),
+        complete("c1.test", "2026-12-04T02:00:00Z"),
+      ])
+
+      expect(listUnitKeys(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.test"]) }))).toEqual([["c1.test", "c1"]])
+    })
+
+    it("1 つの活動でユニットのマスを全部埋めたら、定義の順で最後のマスにだけユニットを返す", () => {
+      const progress = resolve([
+        complete("c1.basics", "2026-12-04T01:00:00Z"),
+        complete("c1.test", "2026-12-04T01:00:00Z"),
+      ])
+
+      expect(listUnitKeys(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.basics", "c1.test"]) }))).toEqual([["c1.test", "c1"]])
+    })
+
+    it("1 つの活動で 2 つのユニットを終えたら、ユニットごとに返す", () => {
+      const progress = resolve(["c1.basics", "c1.test", "c2.basics", "c2.test"].map((key) => complete(key, "2026-12-04T01:00:00Z")))
+
+      expect(listUnitKeys(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.basics", "c1.test", "c2.basics", "c2.test"]) }))).toEqual([
+        ["c1.test", "c1"],
+        ["c2.test", "c2"],
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("ユニットを終えていなければ空", () => {
+      const progress = resolve([complete("c1.basics", "2026-12-04T01:00:00Z")])
+
+      expect(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.basics"]) }).size).toBe(0)
+    })
+
+    it("終えたユニットでも、ユニットの最後に埋まったマスでなければ空", () => {
+      const progress = resolve([
+        complete("c1.basics", "2026-12-04T01:00:00Z"),
+        complete("c1.test", "2026-12-04T02:00:00Z"),
+      ])
+
+      expect(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.basics"]) }).size).toBe(0)
+    })
+
+    it("定義に無いキー・空の集合なら空", () => {
+      const progress = resolve([
+        complete("c1.basics", "2026-12-04T01:00:00Z"),
+        complete("c1.test", "2026-12-04T02:00:00Z"),
+      ])
+
+      expect(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["removed.basics"]) }).size).toBe(0)
+      expect(findUnitsCompletedByTiles({ progress, tileKeys: new Set() }).size).toBe(0)
     })
   })
 })
