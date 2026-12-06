@@ -25,7 +25,8 @@ describe("ExpiredAttemptNotice", () => {
       render(<ExpiredAttemptNotice attempt={buildExpiredAttempt(false)} />)
 
       expect(screen.queryByRole("link", { name: "問題を開く" })).toBeNull()
-      expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["問題一覧に戻る", "ほかの問題を選ぶ"])
+      expect(screen.getByRole("link", { name: "問題一覧に戻る" }).getAttribute("href")).toBe("/passages")
+      expect(screen.getByRole("link", { name: "ほかの問題を選ぶ" }).getAttribute("href")).toBe("/passages")
       expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/passages", "/passages"])
     })
   })
