@@ -1,5 +1,15 @@
 # step9: 連続日数の救済（M2-9）
 
+> **着手の前の注（M2-9 の担当 L2、2026-12-06）**：下の本文は M2-2r・M3-2・M3-7c（#219）・M2-12（#224）より前に書いたもの。今の main に合わせ、次のように読み替えて実装する（本文の書き直しはしない）。
+>
+> 1. **救済の処理は `learning-activity-service.ts` の `recordStreakRescue(repo, { today, tx, userId })`**（`recordGrammarPathActivity` と同じく `Result` を返さない補助）。呼ぶのは読解の提出（`submitAttempt`）・単語帳の答え（`reviewVocabularyCard`）・文法の答え（`answerGrammarExercise`）・節の完了（`completeGrammarSection`）・章末テストの採点（`submitGrammarTest`）の 5 つのトランザクションで、**活動の行を書いたときだけ**（再送・提出済み・今日の分でないカードへの答えでは呼ばない）。`today` はその活動の `study_date`（完了・採点は M3-7c のとおりロックの後に決めた時刻の日付）。`RecordedLearningActivity`・`LearningActivityRecordRepo` は作らない
+> 2. **users の行のロックを `UserRepository.lockUser(userId, tx)` の 1 つにまとめる**（D84 (1) (d) の決め。推奨）。文法の `GrammarProgressRepository.lockUser` と単語帳の `VocabularyRepository.lockUserForReview` を消し、本文の `lockUserForStreak` も作らない。どれも `users` テーブルの行を `FOR NO KEY UPDATE` で取る同じクエリで、救済の処理も同じ行を取るため、置き場所を `users` テーブルの Repository の 1 か所にする。`recordStreakRescue` は最初に `lockUser` を呼ぶ（単語帳・文法は同じトランザクションで 2 回目のロックになり、待たない）。読解の提出もこれで直列になる
+> 3. **`planStreakRescue` は救済の行を受け、使う組（`{ id, usedOn }` の一覧。型 `StreakRescueUse` は `@repo/domain`）を返す**（本文の `availableCount` と `listAvailableRescues` の代わり）。使えるのは「`used_on` が NULL で、`earned_on` が空きの最初の日より前」の行。普段は本文の「今日より前」と同じだが、ソースの削除で挑戦の行が消え、増えた日より前の空きができても、`streak_rescues_used_on_check` に当たって学習の記録ごと 500 にならないようにするため
+> 4. **イベントは作らない**：M2-8 がまだマージされておらず、`EVENT_NAMES` に path のイベントも無い。`recordStreakRescue` は `{ earned, usedDates }` を返すだけにし、M2-8 がそこからイベントを作る
+> 5. **`findStudyDates` の `tx`**：`read-options.ts` に `TransactionReadOptions`（`ReadOptions & { tx?: TransactionContext }`）を足し、`findStudyDates` と `StreakRescueRepository.findByUserId` で使う
+> 6. **`LearningActivity` に `grammar_answer` は足さない**（D82 (2) (a) の 1 つ）。救済の処理は活動の種類を受けず、文法の答えの API は報酬を返さないため
+> 7. 報酬の今日は M2-12（#224）のとおり `findUserForStudyDate`（primary）の timezone で決まる。救済の行も primary（`PRIMARY_READ`）から読む
+
 > **D79（2026-12-05）**：M2-2r で、読解の提出と単語帳の答えから `recordLearningActivity` の呼び出しと関数を外した（何もしない関数を残さないため）。文法の活動のパスは M3-7b の `recordGrammarPathActivity` が埋める。この step では、救済を使う・増やす処理を、読解の提出・単語帳の答え・文法の活動（確認問題の答え・節の完了・章末テストの採点）の 3 つのトランザクションに共通の 1 つの処理として足し、3 つの呼び出しを足す。この設計書の「`recordLearningActivity` に足す」は、この形に読み替える（着手の前に書き直す）
 
 統括の決定 D6 の「予定外に休んだ日に自動で効く救済（最大 2 つ）」を作る。救済は連続日数が 7 の倍数に達した日に 1 つ増え（最大 2 つ）、学習しなかった日（今日より前）が残りの数以内なら、その日を「お休み」にして連続を切らない。救済の 1 つを 1 行で `streak_rescues` テーブルに持ち、増やす・使うは提出と答えのトランザクションの中（`recordLearningActivity`）で記録する。読むとき（`GET /api/user/stats`・結果の `rewards`）は記録から連続日数を求めるだけで書き込まない。仕様は [README の「連続日数の救済」](../README.md#連続日数の救済)、設計は [README の「救済の持ち方」](../README.md#救済の持ち方)。
