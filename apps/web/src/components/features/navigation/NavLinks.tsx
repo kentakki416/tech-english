@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useLayoutEffect, useRef } from "react"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { defineClassNames } from "@/libs/class-names"
@@ -46,10 +47,32 @@ const LABEL_CLASS: Record<NavLinksLayout, string> = defineClassNames({
 })
 
 /**
+ * ナビの項目で別の画面へ移ったときは、移った先を画面の上から開く。Next.js の Link は、移った先の区画の先頭の要素が画面に入っていると上へ送らず、
+ * 前の画面のスクロールの位置のまま開くことがある（短いページは下端で開く）。
+ * 戻る・進む（ブラウザがスクロールの位置を戻す）とページの中のリンクでは、ナビを押していないので位置を変えない。
+ * 返す関数は押した先のパスを覚え、次にパスが変わったときに 1 回だけ使って消す（押した先と違うパスへ移ったときは上へ送らない）
+ */
+function useScrollToTopAfterNavigation(pathname: string): (href: string) => void {
+  const pendingHrefRef = useRef<string | null>(null)
+  /**
+   * ページの中の useEffect（ホームのボードを現在地へ送るなど）より先に送り、その位置を上書きしないよう、useEffect でなく useLayoutEffect にする
+   */
+  useLayoutEffect(() => {
+    const pendingHref = pendingHrefRef.current
+    pendingHrefRef.current = null
+    if (pendingHref === pathname) window.scrollTo({ behavior: "instant", top: 0 })
+  }, [pathname])
+  return (href) => {
+    pendingHrefRef.current = href
+  }
+}
+
+/**
  * 今いる項目はクライアントで決める。レイアウトはページを移っても描き直されないので、サーバーで決めると古い印が残る
  */
 export function NavLinks({ isDesignGalleryShown = false, layout }: { isDesignGalleryShown?: boolean, layout: NavLinksLayout }) {
   const pathname = usePathname()
+  const rememberNavigationTarget = useScrollToTopAfterNavigation(pathname)
   const items = isDesignGalleryShown ? [...NAV_ITEMS, DESIGN_GALLERY_NAV_ITEM] : NAV_ITEMS
   return (
     <ul className={LIST_CLASS[layout]}>
@@ -62,6 +85,7 @@ export function NavLinks({ isDesignGalleryShown = false, layout }: { isDesignGal
               className={`${LINK_CLASS[layout]} ${isActive ? ACTIVE_CLASS[layout] : IDLE_CLASS[layout]}`}
               href={item.href}
               title={item.label}
+              onNavigate={() => rememberNavigationTarget(item.href)}
             >
               <NavIcon name={item.key} />
               <span className={LABEL_CLASS[layout]}>{item.label}</span>
