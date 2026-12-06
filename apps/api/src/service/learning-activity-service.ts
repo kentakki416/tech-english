@@ -82,7 +82,7 @@ type StreakRescueRecordRepo = {
 }
 
 /**
- * 活動のトランザクションの中で作り、コミットの後に呼び出し側が送るイベント。トランザクションの中で送ると、巻き戻した活動のイベントが残るため
+ * 活動のトランザクションの中で作り、コミットの後に呼び出し側が送るイベント
  */
 export type PendingActivityEvents = TrackEventInput[]
 
