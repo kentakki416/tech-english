@@ -1,6 +1,7 @@
 import {
   buildLumiJumpKeyframes,
   calculateJumpVector,
+  calculateLumiJumpRise,
   LUMI_JUMP_MS,
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
@@ -105,6 +106,34 @@ describe("buildLumiJumpKeyframes", () => {
       const inPlace = buildLumiJumpKeyframes({ dx: 0, dy: 0, lift: 40 })
       expect(new Set(inPlace.mover.map(({ transform }) => transform))).toEqual(new Set(["translate(0px, 0px)"]))
       expect(inPlace.hop[2].transform).toBe("translateY(-40px)")
+    })
+  })
+})
+
+describe("calculateLumiJumpRise", () => {
+  /**
+   * 足（伸び縮みの支点）から絵の上端まで。84px の絵の上から 86.67%
+   */
+  const HEAD_HEIGHT = 72.8
+
+  describe("正常系", () => {
+    it("下のマスへ跳ぶ（dy 125・lift 100）と、上がりが横と縦の移動より先に進むので、弧だけで始点の 73.9px 上まで上がる", () => {
+      expect(calculateLumiJumpRise({ headHeight: 0, keyframes: buildLumiJumpKeyframes(DOWNWARD) })).toBeCloseTo(73.9, 1)
+    })
+
+    it("伸び（scaleY 1.1）で足を支点に上端が上がる分を足すと 81.2px（375px の録画の実測は 82px）", () => {
+      expect(calculateLumiJumpRise({ headHeight: HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(DOWNWARD) })).toBeCloseTo(81.2, 1)
+    })
+
+    it("報酬のマス（足の位置が 26px 下）へ跳ぶ（dy 151）と 89.2px", () => {
+      const toReward = calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: 151 } })
+      expect(calculateLumiJumpRise({ headHeight: HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(toReward) })).toBeCloseTo(89.2, 1)
+    })
+  })
+
+  describe("境界値", () => {
+    it("その場で跳ぶときは、弧の頂点の 40px がそのまま最高点", () => {
+      expect(calculateLumiJumpRise({ headHeight: 0, keyframes: buildLumiJumpKeyframes({ dx: 0, dy: 0, lift: 40 }) })).toBeCloseTo(40, 1)
     })
   })
 })
