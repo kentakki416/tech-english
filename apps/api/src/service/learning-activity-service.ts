@@ -11,6 +11,7 @@ import {
   findUnitCompletedByTile,
   mergeXpAwards,
   type PathActivityFacts,
+  type PathProgress,
   planStreakRescue,
   shouldAutoCompleteGrammarTile,
   shouldCompleteTile,
@@ -19,6 +20,7 @@ import {
   type XpAward,
 } from "@repo/domain"
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import type { TrackEventInput } from "@repo/events"
 
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
@@ -79,9 +81,20 @@ type StreakRescueRecordRepo = {
   userRepository: UserRepository
 }
 
+/**
+ * 活動のトランザクションの中で作り、コミットの後に呼び出し側が送るイベント。トランザクションの中で送ると、巻き戻した活動のイベントが残るため
+ */
+export type PendingActivityEvents = TrackEventInput[]
+
 export type RecordedStreakRescue = {
   earned: boolean
+  events: PendingActivityEvents
   usedDates: string[]
+}
+
+export type RecordedGrammarPathActivity = {
+  completedTiles: LearningPathCompletion[]
+  events: PendingActivityEvents
 }
 
 type GrammarPathActivity = Extract<LearningActivity, { kind: "grammar_section_completion" | "grammar_test_submission" }>
@@ -216,11 +229,13 @@ export const recordStreakRescue = async (
   deps: { today: string; tx: TransactionContext; userId: number },
 ): Promise<RecordedStreakRescue> => {
   const isLocked = await repo.userRepository.lockUser(deps.userId, deps.tx)
-  if (!isLocked) return { earned: false, usedDates: [] }
+  if (!isLocked) return { earned: false, events: [], usedDates: [] }
   /**
    * その日の 2 回目の活動からは何も変わらない（直前の空きは 1 回目で使い終え、増やすのは 1 日 1 つ）ので、学習した日を全部読まずに返す
    */
-  if (await repo.learningRecordRepository.hasMultipleActivitiesOn(deps.userId, deps.today, deps.tx)) return { earned: false, usedDates: [] }
+  if (await repo.learningRecordRepository.hasMultipleActivitiesOn(deps.userId, deps.today, deps.tx)) {
+    return { earned: false, events: [], usedDates: [] }
+  }
   const [studyDates, rescues] = await Promise.all([
     repo.learningRecordRepository.findStudyDates(deps.userId, { tx: deps.tx }),
     repo.streakRescueRepository.findByUserId(deps.userId, { tx: deps.tx }),
@@ -237,7 +252,15 @@ export const recordStreakRescue = async (
   const streak = calculateStreakWithRescues({ rescues, studyDates: studyDatesUntilToday, today: deps.today })
   const earned = shouldEarnStreakRescue({ availableCount: streak.availableRescueCount, current: streak.current })
     && await repo.streakRescueRepository.insertEarned(deps.userId, deps.today, deps.tx)
-  return { earned, usedDates: uses.map((use) => use.usedOn) }
+  const usedDates = uses.map((use) => use.usedOn)
+  const events = usedDates.map((usedOn): TrackEventInput => ({
+    name: "streak_rescue_used",
+    properties: { rescued_date: usedOn },
+    source: "api",
+    userId: deps.userId,
+  }))
+  if (earned) events.push({ name: "streak_rescue_earned", properties: { streak: streak.current }, source: "api", userId: deps.userId })
+  return { earned, events, usedDates }
 }
 
 const convertGrammarActivityToPathFacts = (activity: GrammarActivity): PathActivityFacts | null => {
@@ -245,6 +268,41 @@ const convertGrammarActivityToPathFacts = (activity: GrammarActivity): PathActiv
   if (activity.kind !== "test") return null
   const split = splitGrammarSectionKey(activity.sectionKey)
   return split ? { chapterKey: split.chapterKey, kind: "grammar_test_submission" } : null
+}
+
+const buildPathCompletionEvents = ({
+  activityKind,
+  filled,
+  progress,
+  userId,
+}: {
+  activityKind: PathActivityFacts["kind"]
+  filled: readonly LearningPathCompletion[]
+  progress: PathProgress
+  userId: number
+}): TrackEventInput[] => {
+  const unitKeyByTileKey = new Map(progress.units.flatMap((unit) => unit.tiles.map((tile) => [tile.tile.key, unit.unit.key] as const)))
+  return filled.flatMap((completion, index): TrackEventInput[] => {
+    const unitKey = unitKeyByTileKey.get(completion.tileKey) ?? ""
+    const tileEvent: TrackEventInput = {
+      name: "path_tile_completed",
+      properties: {
+        activity: completion.grammarActivityId === null ? "auto" : activityKind,
+        tile_key: completion.tileKey,
+        tile_kind: completion.tileKind,
+        unit_key: unitKey,
+      },
+      source: "api",
+      userId,
+    }
+    /**
+     * 1 つの活動で同じユニットのマスを続けて埋めると、どれも同じ時刻なので findUnitCompletedByTile はどれにもユニットを返す。
+     * ユニットの完了は、そのユニットで最後に埋めたマスの後に 1 つだけにする
+     */
+    const isLastFilledInUnit = filled.slice(index + 1).every((later) => unitKeyByTileKey.get(later.tileKey) !== unitKey)
+    if (!isLastFilledInUnit || findUnitCompletedByTile({ progress, tileKey: completion.tileKey }) === null) return [tileEvent]
+    return [tileEvent, { name: "path_unit_completed", properties: { unit_key: unitKey }, source: "api", userId }]
+  })
 }
 
 /**
@@ -256,9 +314,9 @@ export const recordGrammarPathActivity = async (
   activity: GrammarActivity,
   repo: GrammarPathRecordRepo,
   deps: GrammarPathRecordDeps,
-): Promise<LearningPathCompletion[]> => {
+): Promise<RecordedGrammarPathActivity> => {
   const facts = convertGrammarActivityToPathFacts(activity)
-  if (!facts) return []
+  if (!facts) return { completedTiles: [], events: [] }
   const [units, completions, progressList] = await Promise.all([
     listLearningPathUnits(repo.grammarContentRepository),
     repo.learningPathRepository.findCompletions(deps.userId, { tx: deps.tx }),
@@ -286,7 +344,15 @@ export const recordGrammarPathActivity = async (
     if (!completed) break
     filled.push(completed)
   }
-  return filled
+  return {
+    completedTiles: filled,
+    events: buildPathCompletionEvents({
+      activityKind: facts.kind,
+      filled,
+      progress: resolveLearningPathProgress({ completions: [...completions, ...filled], units }),
+      userId: deps.userId,
+    }),
+  }
 }
 
 const isAutoCompletedAt = (completion: LearningPathCompletion, completedAt: Date): boolean =>

@@ -12,6 +12,7 @@ import {
   type ReadingAttempt,
 } from "@repo/domain"
 import { type ApiErrorDetail, badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
 import { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "../lib/attempt-expiry"
@@ -556,6 +557,7 @@ export const submitAttempt = async (
     streakRescueRepository: StreakRescueRepository
     transactionRunner: TransactionRunner
   },
+  deps: { eventTracker: EventTracker },
 ): Promise<Result<SubmittedAttemptView>> => {
   /**
    * 削除済みユーザーの access token が残っている場合
@@ -664,8 +666,8 @@ export const submitAttempt = async (
       })),
       tx,
     )
-    await recordStreakRescue(repo, { today: studyDate, tx, userId: input.userId })
-    return marked
+    const rescue = await recordStreakRescue(repo, { today: studyDate, tx, userId: input.userId })
+    return { events: rescue.events, marked }
   })
 
   if (!submitted) {
@@ -681,13 +683,14 @@ export const submitAttempt = async (
     return latest ? err(conflictError("Attempt has expired")) : err(notFoundError("Attempt not found"))
   }
 
+  deps.eventTracker.trackAll(submitted.events)
   logger.info("AttemptService: Attempt submitted", {
-    attemptId: submitted.id,
-    correctCount: submitted.correctCount,
-    elapsedSeconds: submitted.elapsedSeconds,
+    attemptId: submitted.marked.id,
+    correctCount: submitted.marked.correctCount,
+    elapsedSeconds: submitted.marked.elapsedSeconds,
     userId: input.userId,
   })
-  return ok(await loadSubmittedView(submitted, content, repo.readingAttemptRepository, PRIMARY_READ))
+  return ok(await loadSubmittedView(submitted.marked, content, repo.readingAttemptRepository, PRIMARY_READ))
 }
 
 /**

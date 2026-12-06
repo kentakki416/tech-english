@@ -391,9 +391,10 @@ const attemptSubmitController = new AttemptSubmitController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  eventTracker,
 )
 
-const pathCelebrateController = new PathCelebrateController(learningPathRepository)
+const pathCelebrateController = new PathCelebrateController(learningPathRepository, eventTracker)
 const pathGetController = new PathGetController(grammarContentRepository, learningPathRepository)
 
 const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
@@ -411,6 +412,7 @@ const grammarAnswerController = new GrammarAnswerController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  eventTracker,
 )
 const grammarCompleteController = new GrammarCompleteController(
   grammarContentRepository,
@@ -420,6 +422,7 @@ const grammarCompleteController = new GrammarCompleteController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  eventTracker,
 )
 const grammarTestGetController = new GrammarTestGetController(grammarContentRepository, grammarProgressRepository)
 const grammarTestSubmitController = new GrammarTestSubmitController(
@@ -430,6 +433,7 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  eventTracker,
 )
 
 const vocabularyReviewController = new VocabularyReviewController(
@@ -438,6 +442,7 @@ const vocabularyReviewController = new VocabularyReviewController(
   transactionRunner,
   userRepository,
   vocabularyRepository,
+  eventTracker,
 )
 const vocabularySessionController = new VocabularySessionController(
   userRepository,

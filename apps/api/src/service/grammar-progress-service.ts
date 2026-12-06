@@ -9,6 +9,7 @@ import {
   resolveGrammarSectionCompletion,
 } from "@repo/domain"
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import type { EventTracker } from "@repo/events"
 import type { GrammarCatalogExercise } from "@repo/grammar-content"
 
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
@@ -27,7 +28,7 @@ import type {
   UserRepository,
 } from "../repository"
 
-import { recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
+import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
 
 type GrammarProgressRepo = {
   grammarContentRepository: GrammarContentRepository
@@ -99,7 +100,7 @@ export const answerGrammarExercise = async (
   sectionKey: string,
   input: { activeSeconds: number; answer: GrammarAnswer; clientActivityId: string; exerciseKey: string },
   repo: GrammarProgressRepo,
-  deps: { now: Date },
+  deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<GrammarAnswerView>> => {
   const section = await repo.grammarContentRepository.findSection(sectionKey)
   if (!section) return err(notFoundError("Grammar section not found"))
@@ -111,7 +112,7 @@ export const answerGrammarExercise = async (
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const exerciseKeys = section.exercises.map((candidate) => candidate.key)
 
-  return repo.transactionRunner.run(async (tx): Promise<Result<GrammarAnswerView>> => {
+  const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarAnswerView }>> => {
     const buildAnswerView = async (isCorrect: boolean): Promise<GrammarAnswerView> => {
       const answers = await repo.grammarProgressRepository.findSectionAnswers(userId, sectionKey, { tx })
       return { completion: resolveGrammarSectionCompletion({ answers, exerciseKeys }), exercise, isCorrect }
@@ -123,7 +124,7 @@ export const answerGrammarExercise = async (
     const existing = await repo.grammarProgressRepository.findActivityByClientId(userId, input.clientActivityId, tx)
     if (existing) {
       if (!isSameAnswerActivity(existing, sectionKey, input.exerciseKey)) return err(conflictError("Client activity id is already used"))
-      return ok(await buildAnswerView(existing.isCorrect === true))
+      return ok({ events: [], view: await buildAnswerView(existing.isCorrect === true) })
     }
 
     const graded = gradeGrammarAnswer(exercise, input.answer)
@@ -146,9 +147,12 @@ export const answerGrammarExercise = async (
       tx,
     )
     await repo.grammarProgressRepository.insertProgressIfAbsent({ exerciseCount: exerciseKeys.length, sectionKey, userId }, tx)
-    await recordStreakRescue(repo, { today, tx, userId })
-    return ok(await buildAnswerView(graded.isCorrect))
+    const rescue = await recordStreakRescue(repo, { today, tx, userId })
+    return ok({ events: rescue.events, view: await buildAnswerView(graded.isCorrect) })
   })
+  if (!outcome.ok) return outcome
+  deps.eventTracker.trackAll(outcome.value.events)
+  return ok(outcome.value.view)
 }
 
 /**
@@ -159,7 +163,7 @@ export const completeGrammarSection = async (
   sectionKey: string,
   input: { activeSeconds: number; clientActivityId: string },
   repo: GrammarSectionCompleteRepo,
-  deps: { now: Date },
+  deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<{ isFirstCompletion: boolean }>> => {
   const section = await repo.grammarContentRepository.findSection(sectionKey)
   if (!section) return err(notFoundError("Grammar section not found"))
@@ -167,7 +171,7 @@ export const completeGrammarSection = async (
   if (!user) return err(unauthorizedError("User not found"))
   const exerciseKeys = section.exercises.map((exercise) => exercise.key)
 
-  return repo.transactionRunner.run(async (tx): Promise<Result<{ isFirstCompletion: boolean }>> => {
+  const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; isFirstCompletion: boolean }>> => {
     const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
@@ -175,7 +179,7 @@ export const completeGrammarSection = async (
     if (existing) {
       if (existing.kind !== "complete" || existing.sectionKey !== sectionKey) return err(conflictError("Client activity id is already used"))
       const progress = await repo.grammarProgressRepository.findProgress(userId, sectionKey, { tx })
-      return ok({ isFirstCompletion: progress?.completedActivityId === existing.id })
+      return ok({ events: [], isFirstCompletion: progress?.completedActivityId === existing.id })
     }
 
     const [progress, answers, latestCreatedAt] = await Promise.all([
@@ -218,10 +222,13 @@ export const completeGrammarSection = async (
       },
       tx,
     )
-    await recordGrammarPathActivity(activity, repo, { tx, userId })
-    await recordStreakRescue(repo, { today: studyDate, tx, userId })
-    return ok({ isFirstCompletion })
+    const path = await recordGrammarPathActivity(activity, repo, { tx, userId })
+    const rescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
+    return ok({ events: [...path.events, ...rescue.events], isFirstCompletion })
   })
+  if (!outcome.ok) return outcome
+  deps.eventTracker.trackAll(outcome.value.events)
+  return ok({ isFirstCompletion: outcome.value.isFirstCompletion })
 }
 
 /**

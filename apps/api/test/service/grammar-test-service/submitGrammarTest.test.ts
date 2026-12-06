@@ -159,7 +159,7 @@ describe("submitGrammarTest", () => {
       const occurredAt = new Date("2026-10-10T15:00:00.000Z")
       repo.grammarProgressRepository.findLatestActivityCreatedAt.mockResolvedValue(now)
 
-      await submitGrammarTest(USER.id, buildInput(2), repo, { now })
+      await submitGrammarTest(USER.id, buildInput(2), repo, { ...DEPS, now })
 
       expect(repo.grammarProgressRepository.findLatestActivityCreatedAt).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.userRepository.lockUser.mock.invocationCallOrder[0])

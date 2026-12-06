@@ -1,6 +1,7 @@
 import { Response } from "express"
 
 import { reviewVocabularyCardRequestSchema, reviewVocabularyCardResponseSchema } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -16,6 +17,7 @@ export class VocabularyReviewController {
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
     private _vocabularyRepository: VocabularyRepository,
+    private _eventTracker: EventTracker,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
@@ -32,7 +34,7 @@ export class VocabularyReviewController {
         userRepository: this._userRepository,
         vocabularyRepository: this._vocabularyRepository,
       },
-      { now },
+      { eventTracker: this._eventTracker, now },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

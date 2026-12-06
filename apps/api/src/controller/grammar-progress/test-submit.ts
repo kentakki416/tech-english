@@ -5,6 +5,7 @@ import {
   submitGrammarTestRequestSchema,
   submitGrammarTestResponseSchema,
 } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -32,6 +33,7 @@ export class GrammarTestSubmitController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _eventTracker: EventTracker,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
@@ -56,7 +58,7 @@ export class GrammarTestSubmitController {
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
       },
-      { now },
+      { eventTracker: this._eventTracker, now },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

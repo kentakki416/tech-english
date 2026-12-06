@@ -5,6 +5,7 @@ import {
   completeGrammarSectionRequestSchema,
   completeGrammarSectionResponseSchema,
 } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -30,6 +31,7 @@ export class GrammarCompleteController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _eventTracker: EventTracker,
   ) {}
 
   public async execute(req: AuthRequest, res: Response) {
@@ -42,7 +44,7 @@ export class GrammarCompleteController {
       params.section_key,
       { activeSeconds: data.active_seconds, clientActivityId: data.client_activity_id },
       this._buildRepo(),
-      { now },
+      { eventTracker: this._eventTracker, now },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)
