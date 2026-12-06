@@ -51,20 +51,22 @@ const renderAnswering = (
   start: Partial<GrammarTestSessionStart> = {},
 ) => {
   const onSubmitted = vi.fn()
-  render(
+  const sessionStart = { activeSeconds: 0, answers: {}, clientActivityId: CLIENT_ACTIVITY_ID, currentIndex: 0, isSubmitPending: false, ...start }
+  const buildAnswering = (test: GetGrammarTestResponse) => (
     <GrammarTestAnswering
       chapterHref="/grammar/passive-voice"
       choiceOrders={CHOICE_ORDERS}
       fingerprint="fingerprint"
-      start={{ activeSeconds: 0, answers: {}, clientActivityId: CLIENT_ACTIVITY_ID, currentIndex: 0, isSubmitPending: false, ...start }}
+      start={sessionStart}
       storageKey={STORAGE_KEY}
-      test={TEST}
+      test={test}
       title="第 6 章 受動態 章末テスト"
       onSubmit={onSubmit}
       onSubmitted={onSubmitted}
-    />,
+    />
   )
-  return { onSubmit, onSubmitted }
+  const { rerender } = render(buildAnswering(TEST))
+  return { onSubmit, onSubmitted, rerenderWithTest: (test: GetGrammarTestResponse) => rerender(buildAnswering(test)) }
 }
 
 const answerAll = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -237,6 +239,18 @@ describe("GrammarTestAnswering", () => {
 
       expect(screen.getByRole("alert").textContent).toContain("問題が更新されました")
       expect(screen.getByRole("button", { name: "読み込み直す" })).toBeTruthy()
+    })
+
+    it("問題が更新された（invalid）ら端末の保存を消し、新しい問題で描き直されても書き戻さない", async () => {
+      const user = userEvent.setup()
+      const { rerenderWithTest } = renderAnswering(vi.fn().mockResolvedValue({ status: "invalid" }))
+
+      await answerAll(user)
+      await user.keyboard("{Enter}")
+      rerenderWithTest({ ...TEST, exercises: TEST.exercises.map(exercise => exercise.key === "logs-kept" ? { ...exercise, key: "logs-kept-renamed" } : exercise) })
+
+      expect(screen.getByRole("alert").textContent).toContain("問題が更新されました")
+      expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull()
     })
   })
 })
