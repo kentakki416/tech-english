@@ -222,6 +222,7 @@ export function useJumpCelebration({
     announcement,
     celebratingUnitKey,
     display: isPlaying ? playingDisplay : settledDisplay,
+    hasCelebration,
     hasJumpPose,
     isPlaying,
     lightingTileKey,

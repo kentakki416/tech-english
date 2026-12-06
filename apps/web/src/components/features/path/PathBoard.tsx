@@ -73,7 +73,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   const boardWidth = useElementWidth(boardRef)
   const [hint, setHint] = useState<{ message: string, tileKey: string } | null>(null)
   const celebration = useJumpCelebration({ acknowledgeAction, boardRef, currentTileKey, pendingTileKeys: pendingCelebrationTileKeys, units })
-  const { display } = celebration
+  const { display, hasCelebration } = celebration
   /**
    * 全部の章を終えたときは、ルミとカードを最後のマスに置き、達成を地図に残す。
    * カードは演出の間も api の現在地（跳び終える先）に置き、カードの行き先とマスを食い違わせない
@@ -103,13 +103,13 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       bottomInset: (Number.parseFloat(cardStyle.scrollMarginBottom) || 0) + CARD_BOTTOM_GAP,
       cardBottom: card.getBoundingClientRect().bottom,
       elementTop: tile.getBoundingClientRect().top,
-      lumiTop: lumi.getBoundingClientRect().top,
+      lumiTop: hasCelebration ? lumi.getBoundingClientRect().top : undefined,
       scrollY: window.scrollY,
       topInset: (Number.parseFloat(cardStyle.scrollMarginTop) || 0) + LUMI_TOP_GAP,
       viewportHeight: window.innerHeight,
     })
     if (top !== null) window.scrollTo({ behavior: "instant", top })
-  }, [])
+  }, [hasCelebration])
 
   useEffect(() => {
     if (!hint) return

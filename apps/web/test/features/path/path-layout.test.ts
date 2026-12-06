@@ -176,6 +176,11 @@ describe("calculateScrollTarget", () => {
   })
 
   describe("異常系", () => {
+    it("ジャンプの演出が無ければルミの頭では止めず、カードの下端まで送る。上には戻さない", () => {
+      expect(calculateScrollTarget({ actionBottom: 1150, bottomInset: 72, cardBottom: 1300, elementTop: 900, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(705)
+      expect(calculateScrollTarget({ actionBottom: 350, bottomInset: 72, cardBottom: 400, elementTop: 100, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBeNull()
+    })
+
     it("マスもカードも見えていれば動かさない", () => {
       expect(calculateScrollTarget({ actionBottom: 380, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 0, topInset: 0, viewportHeight: 800 })).toBeNull()
     })
