@@ -37,11 +37,14 @@ const renderPanel = (completedTiles: CompletedPathTile[]) => {
 }
 
 /**
- * 640px 未満で張り付く区画（BottomActionBar）。jsdom はメディアクエリのクラスを効かせないので、640px 以上の区画の中のボタンも同時に描かれる
+ * jsdom はメディアクエリを効かせず、640px 以上で出すボタンも同時に描くので、張り付く区画の中にあるものを見分ける
  */
 const findStickyBar = (link: HTMLElement): HTMLElement | null => link.closest("[class*='max-sm:sticky']")
 
 beforeEach(() => {
+  /**
+   * jsdom は matchMedia と scrollIntoView を持たない
+   */
   vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: () => undefined, matches: true, media: query, removeEventListener: () => undefined }))
   Element.prototype.scrollIntoView = vi.fn()
 })
