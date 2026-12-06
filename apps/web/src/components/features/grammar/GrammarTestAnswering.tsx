@@ -26,6 +26,7 @@ import { useSoundEffects } from "@/libs/sound-effects"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 
 import { ChoiceExercise } from "./ChoiceExercise"
+import { SELF_ACTIVATING_SELECTOR, TEXT_FIELD_SELECTOR } from "./exercise-shortcut-targets"
 import { ExercisePrompt } from "./ExercisePrompt"
 import { FillBlankExercise } from "./FillBlankExercise"
 import { GrammarTestTopBar } from "./GrammarTestTopBar"
@@ -44,13 +45,6 @@ export type GrammarTestSubmitted = {
 }
 
 type SubmitStatus = "failed" | "idle" | "invalid" | "sending"
-
-/**
- * この上の Enter は、その要素の働き（選ぶ・チップを置く・移る）にする
- */
-const SELF_ACTIVATING_SELECTOR = "a, button, input, select, summary, textarea"
-
-const TEXT_FIELD_SELECTOR = "input, select, textarea"
 
 const CHOICE_KEY_PATTERN = /^[1-4]$/
 
@@ -75,7 +69,7 @@ export function GrammarTestAnswering({
   start: GrammarTestSessionStart
   storageKey: string
   /**
-   * 問題が 1 問以上あること（page が確かめる）
+   * 問題が 1 問以上あること
    */
   test: GetGrammarTestResponse
   title: string

@@ -52,9 +52,6 @@ export const updateTestAnswer = (answers: GrammarTestAnswers, exerciseKey: strin
   return Object.fromEntries(Object.entries(answers).filter(([key]) => key !== exerciseKey))
 }
 
-/**
- * api は問題の順にそろった答えを受けるので、答えた順ではなく問題の順に並べる
- */
 export const buildTestSubmitAnswers = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): GrammarTestSubmitAnswer[] =>
   exerciseKeys.flatMap(key => {
     const answer = answers[key]

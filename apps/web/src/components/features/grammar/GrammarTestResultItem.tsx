@@ -32,8 +32,7 @@ function AnsweredExercise({ choiceOrder, exercise, feedback }: { choiceOrder: re
 }
 
 /**
- * 問題ごとの結果の 1 問。間違えた問題は開いた状態、正解した問題はたたむ。
- * id は「間違えた N 問の解説を見る」の送り先
+ * 問題ごとの結果の 1 問。間違えた問題は開いた状態、正解した問題はたたむ
  */
 export function GrammarTestResultItem({
   choiceOrder,
@@ -50,7 +49,7 @@ export function GrammarTestResultItem({
 
   return (
     <li className="scroll-mt-4" id={`test-result-${item.exercise_key}`}>
-      <details className="group rounded-card border border-line bg-surface" open={!item.result.is_correct}>
+      <details className="rounded-card border border-line bg-surface" open={!item.result.is_correct}>
         <summary className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-card px-4 py-2 sm:px-5 ${FOCUS_RING_CLASS}`}>
           <span className="shrink-0 text-sm font-bold text-fg">問 {number}</span>
           <ResultMark className="shrink-0" isCorrect={item.result.is_correct} />

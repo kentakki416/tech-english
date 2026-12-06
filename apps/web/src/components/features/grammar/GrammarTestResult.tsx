@@ -106,9 +106,9 @@ export function GrammarTestResult({
               format="count"
               label="正解"
               note={(
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5">
                   {formatTestRate(score)}
-                  {result.is_best_passed && <span className="rounded-full bg-primary px-1.5 font-bold text-on-primary">✓ 合格</span>}
+                  {result.is_best_passed && <span className="rounded-full bg-primary px-1.5 font-bold whitespace-nowrap text-on-primary">✓ 合格</span>}
                 </span>
               )}
               order={0}
