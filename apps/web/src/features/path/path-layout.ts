@@ -6,6 +6,14 @@ export type TilePoint = {
 export type CageSide = "left" | "right"
 
 /**
+ * 画面の上端からの上端と下端（getBoundingClientRect の top と bottom）
+ */
+export type VerticalSpan = {
+  bottom: number
+  top: number
+}
+
+/**
  * 中央からの横のずれ（px）。Duolingo の正弦の並べ方と違う、不規則な「ホタルの飛び方」にする
  */
 export const TILE_OFFSETS = [-30, 40, 68, 10, -70, -104] as const
@@ -145,7 +153,10 @@ export const resolveCagePoint = (offset: number): TilePoint => ({
  * カードの主要ボタン（actionBottom）> ルミの頭（lumiTop。上のバー topInset に隠さない）> カードの下端 > マスの 40% の順に優先する。
  * lumiTop はジャンプの演出があるときだけ渡す。演出ではカードが跳び終える先のマスにあり、跳ぶ前のルミとカードの両方が 375px の画面に入らないことがあるため。
  * マスとカードがもう画面に入っていても 40% まで送る。今の位置がもうその位置か、それより下なら動かさない（null）。
- * 長いページから戻ってルミが上に隠れているときだけは戻す
+ * 長いページから戻ってルミが上に隠れているときだけは戻す。
+ * 送った位置でユニットの帯（unitHeader）が上で途中から切れるなら、帯を丸ごと隠して縮めた帯（stickyBand）を出す位置まで送る。
+ * 隠すとルミの頭が隠れるとき・ページの終わり（maxScrollY）まで送っても隠れないときは帯が丸ごと見える位置まで戻し、
+ * 戻すとカード（入らないときは主要ボタン）が下に出るときは切れたままにする
  */
 export const calculateScrollTarget = ({
   actionBottom,
@@ -153,8 +164,11 @@ export const calculateScrollTarget = ({
   cardBottom,
   elementTop,
   lumiTop,
+  maxScrollY = Number.POSITIVE_INFINITY,
   scrollY,
+  stickyBand,
   topInset,
+  unitHeader,
   viewportHeight,
 }: {
   actionBottom: number
@@ -162,14 +176,55 @@ export const calculateScrollTarget = ({
   cardBottom: number
   elementTop: number
   lumiTop?: number
+  maxScrollY?: number
   scrollY: number
+  stickyBand?: VerticalSpan
   topInset: number
+  unitHeader?: VerticalSpan
   viewportHeight: number
 }): number | null => {
   const calculateTargetShowing = (bottom: number): number => scrollY + bottom - (viewportHeight - bottomInset)
   const tileTarget = scrollY + elementTop - viewportHeight * SCROLL_ANCHOR_RATIO
   const lumiLimit = lumiTop === undefined ? Number.POSITIVE_INFINITY : scrollY + lumiTop - topInset
-  const preferred = Math.min(Math.max(tileTarget, calculateTargetShowing(cardBottom), scrollY), lumiLimit)
-  const target = Math.round(Math.max(preferred, calculateTargetShowing(actionBottom)))
-  return target === Math.round(scrollY) ? null : target
+  const cardTarget = calculateTargetShowing(cardBottom)
+  const actionTarget = calculateTargetShowing(actionBottom)
+  const preferred = Math.min(Math.max(tileTarget, cardTarget, scrollY), lumiLimit)
+  const target = Math.max(preferred, actionTarget)
+  const snapped = stickyBand && unitHeader
+    ? snapToUnitHeader({ bottomLimit: Math.max(actionTarget, Math.min(cardTarget, target)), hideLimit: Math.min(lumiLimit, maxScrollY), scrollY, stickyBand, target, unitHeader })
+    : target
+  const rounded = Math.round(snapped)
+  return rounded === Math.round(scrollY) ? null : rounded
 }
+
+const snapToUnitHeader = ({
+  bottomLimit,
+  hideLimit,
+  scrollY,
+  stickyBand,
+  target,
+  unitHeader,
+}: {
+  bottomLimit: number
+  hideLimit: number
+  scrollY: number
+  stickyBand: VerticalSpan
+  target: number
+  unitHeader: VerticalSpan
+}): number => {
+  const hiddenTarget = scrollY + unitHeader.bottom - stickyBand.bottom
+  const shownTarget = scrollY + unitHeader.top - stickyBand.top
+  const isCut = target > shownTarget && target < hiddenTarget
+  if (!isCut) return target
+  if (hiddenTarget <= hideLimit) return hiddenTarget
+  return shownTarget >= bottomLimit ? shownTarget : target
+}
+
+/**
+ * 縮めた帯に出すユニット。帯の下端が縮めた帯の下端（revealBottom）より上に出て、まだ終わりが縮めた帯より下にあるユニット。
+ * 帯が見えている間と、ユニットを通り過ぎて次のユニットの帯がまだ見えている間は null
+ */
+export const findStuckUnitKey = (
+  units: { bottom: number, headerBottom: number, key: string }[],
+  revealBottom: number,
+): string | null => units.find(unit => unit.headerBottom <= revealBottom && unit.bottom > revealBottom)?.key ?? null

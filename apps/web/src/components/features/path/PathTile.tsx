@@ -2,14 +2,22 @@ import Link from "next/link"
 
 import { PathTileIcon } from "@/components/features/path/PathTileIcon"
 import type { LearningPathTile, PathTileIconName } from "@/features/path/path-labels"
-import { buildTileLeft, resolveCageSide, resolveLumiStand } from "@/features/path/path-layout"
+import { buildTileLeft, type CageSide, resolveCageSide, resolveLumiStand } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 
 export const TILE_SIZE_CLASS = defineClassNames("mt-[-33px] ml-[-39px] h-[66px] w-[78px]")
 
 const REWARD_TILE_SIZE_CLASS = defineClassNames("-mt-10 -ml-12 h-20 w-24")
 
-const REWARD_DONE_BADGE_CLASS = defineClassNames("absolute -top-1.5 -right-1.5 grid size-[18px] place-items-center rounded-full bg-primary text-[11px] font-black text-on-primary ring-2 ring-on-primary")
+const REWARD_DONE_BADGE_CLASS = defineClassNames("absolute bottom-2.5 grid size-[18px] place-items-center rounded-full bg-primary text-[11px] font-black text-on-primary ring-2 ring-on-primary")
+
+/**
+ * 籠の側の下の角に置く。籠はマスの上、ルミは内側に立つので、ここはどの状態でも空いている（右上に置くと、全部の章を終えたときにルミか籠に隠れる）
+ */
+const REWARD_DONE_BADGE_SIDE_CLASS: Record<CageSide, string> = defineClassNames({
+  left: "left-2.5",
+  right: "right-2.5",
+})
 
 const TILE_BASE_CLASS = defineClassNames("absolute grid place-items-center rounded-tile transition-[translate,box-shadow] duration-[80ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus active:translate-y-[5px] active:shadow-tile-pressed motion-reduce:transition-none")
 
@@ -56,11 +64,12 @@ export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, 
   const className = `${TILE_BASE_CLASS} ${isReward ? REWARD_TILE_SIZE_CLASS : TILE_SIZE_CLASS} ${isLighting ? TILE_LIGHTING_CLASS : TILE_STATE_CLASS[state]}`
   const style = { left: buildTileLeft(offset), top }
   const stand = resolveLumiStand({ isReward, offset })
+  const cageSide = resolveCageSide(offset)
   /**
    * ルミの足のずれと籠の側は、ジャンプの演出が跳ぶ距離を測れるように data 属性にも書く
    */
   const dataProps = {
-    "data-cage-side": isReward ? resolveCageSide(offset) : undefined,
+    "data-cage-side": isReward ? cageSide : undefined,
     "data-lumi-stand-x": stand.x,
     "data-lumi-stand-y": stand.y,
     "data-tile-key": tileKey,
@@ -70,7 +79,7 @@ export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, 
     <>
       <span aria-hidden className={TILE_LIGHT_CLASS} data-tile-part="light" />
       <PathTileIcon className={state === "current" && !isLighting ? "-translate-y-1" : ""} name={icon} />
-      {isReward && state === "completed" && <span aria-hidden className={REWARD_DONE_BADGE_CLASS}>✓</span>}
+      {isReward && state === "completed" && <span aria-hidden className={`${REWARD_DONE_BADGE_CLASS} ${REWARD_DONE_BADGE_SIDE_CLASS[cageSide]}`}>✓</span>}
     </>
   )
 

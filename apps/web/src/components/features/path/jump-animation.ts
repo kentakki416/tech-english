@@ -20,9 +20,9 @@ export type JumpCallbacks = {
   onTakeoff: () => void
 }
 
-type LumiPart = "hop" | "idle" | "jump" | "mover" | "shadow" | "squash"
+type LumiPart = "fading" | "hop" | "idle" | "jump" | "mover" | "shadow" | "squash"
 
-type LumiParts = Record<Exclude<LumiPart, "jump">, HTMLElement> & { jump: HTMLElement | null }
+type LumiParts = Record<Exclude<LumiPart, "fading" | "jump">, HTMLElement> & { jump: HTMLElement | null }
 
 const LIGHT_MS = 360
 
@@ -33,6 +33,8 @@ const SPARK_MS = 480
 const TILE_BOUNCE_MS = 260
 
 const REDUCED_FADE_MS = 120
+
+const LUMI_POSE_FADE_MS = 200
 
 const REDUCED_LIGHT_MS = 200
 
@@ -273,6 +275,12 @@ export const playJumpStep = async ({
    */
   for (const animation of lumiAnimations) animation.cancel()
 }
+
+/**
+ * 不透明度だけを変えるので、動きを減らす設定でも同じに替える
+ */
+export const fadeOutLumiPose = async (board: HTMLElement): Promise<void> =>
+  waitFor(queryLumiPart(board, "fading")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LUMI_POSE_FADE_MS, easing: "ease-out", fill: "forwards" }))
 
 /**
  * 動きを減らす設定：ルミが消え、マスの黄緑が濃くなり、ルミが次のマスに現れる。

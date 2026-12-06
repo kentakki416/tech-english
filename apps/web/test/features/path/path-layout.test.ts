@@ -202,6 +202,10 @@ describe("calculateScrollTarget", () => {
       expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
     })
 
+    it("ページの終わりまで送っても帯を隠せないときは、帯が丸ごと見える位置まで戻す", () => {
+      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, maxScrollY: 590, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(441)
+    })
+
     it("帯を隠せず、見せるとカードの下端が画面から出るときは、帯が切れたままにする（カードを先にする）", () => {
       expect(calculateScrollTarget({ actionBottom: 1200, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 780, scrollY: 0, stickyBand: STICKY_BAND, topInset: 200, unitHeader: { bottom: 708, top: 505 }, viewportHeight: 812 })).toBe(575)
     })
