@@ -60,7 +60,7 @@ export type SaveGrammarTestProgressInput = {
 }
 
 /**
- * createdAt は呼び出し側の now。同じ活動で書くほかの時刻（completed_at）とそろえるため、DB の now() にしない
+ * createdAt は呼び出し側が決めた時刻。同じ活動で書くほかの時刻（completed_at）とそろえるため、DB の now() にしない
  */
 export type InsertGrammarActivityInput = Omit<GrammarActivity, "id"> & { userId: number }
 
@@ -85,6 +85,10 @@ export interface GrammarProgressRepository {
    */
   countTestSubmissions(userId: number, options?: GrammarProgressReadOptions): Promise<{ sectionKey: string; submissionCount: number }[]>
   findActivityByClientId(userId: number, clientActivityId: string, tx: TransactionContext): Promise<GrammarActivity | null>
+  /**
+   * kind（答え・節の完了・章末テストの採点）を問わない
+   */
+  findLatestActivityCreatedAt(userId: number, tx: TransactionContext): Promise<Date | null>
   findProgress(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarSectionProgress | null>
   findProgressList(userId: number, options?: GrammarProgressReadOptions): Promise<GrammarSectionProgress[]>
   /**

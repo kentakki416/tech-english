@@ -32,6 +32,7 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 | Domain 型 | `@repo/domain` | api / cron / worker で共有。`@repo/api-schema` にも Drizzle にも依存しない |
 
 - **Service の Repository 引数は単一でも `repo: { xxxRepository }` のオブジェクトにまとめる**。将来 Repository が増えてもシグネチャを変えずに済むため
+- **例外：ほかの service のトランザクションの中で呼ぶ補助（`recordGrammarPathActivity`）は `Result` を返さない**。業務エラーが無く、失敗は throw して呼び出し側のトランザクションごと巻き戻すため（`Result` にしても呼び出し側は throw し直すだけになる）
 - **DI は `src/index.ts`** で Repository → Controller → Router の順に組み立てる。実装クラスを import してよいのはここと Controller インテグレーションテストだけ
 - **トランザクション**: 抽象は `src/repository/transaction.ts`、実装は `src/repository/drizzle/transaction-runner.ts`。`TransactionContext` は不透明トークンなので、service から `tx` で直接クエリを書くことはできない（型エラーになる）
 - **read replica**: `DATABASE_REPLICA_URL` があると、tx の外の読み取りは read replica に流れる。書き込みの直後・同時操作で書き込めなかった後の読み直しなど、replica の遅れが許されない読み取りは `ReadOptions`（`{ fromPrimary: true }`）を受ける Repository メソッドで primary から読む（`this._db.$primary` を使う。例: `ReadingAttemptRepository`）

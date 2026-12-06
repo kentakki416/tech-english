@@ -129,6 +129,25 @@ describe("submitGrammarTest", () => {
 
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ activeSeconds: 1800 }), TX)
     })
+
+    it("ロックの後に読んだ直前の活動が now より後なら、その 1ms 後を採点・完了・マスの時刻にする", async () => {
+      const repo = createGrammarTestRepo()
+      repo.learningPathRepository.findCompletions.mockResolvedValue([
+        buildPathCompletion({ id: 1, tileKey: "alpha.one" }),
+        buildPathCompletion({ id: 2, tileKey: "alpha.two" }),
+      ])
+      const occurredAt = new Date(FIXED_NOW.getTime() + 6)
+      repo.grammarProgressRepository.findLatestActivityCreatedAt.mockResolvedValue(new Date(FIXED_NOW.getTime() + 5))
+
+      await submitGrammarTest(USER.id, buildInput(2), repo, DEPS)
+
+      expect(repo.grammarProgressRepository.findLatestActivityCreatedAt).toHaveBeenCalledWith(USER.id, TX)
+      expect(repo.grammarProgressRepository.lockUser.mock.invocationCallOrder[0])
+        .toBeLessThan(repo.grammarProgressRepository.findLatestActivityCreatedAt.mock.invocationCallOrder[0])
+      expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ studyDate: TODAY, createdAt: occurredAt }), TX)
+      expect(repo.grammarProgressRepository.saveTestProgress).toHaveBeenCalledWith(expect.objectContaining({ completedAt: occurredAt, studyDate: TODAY }), TX)
+      expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalledWith([expect.objectContaining({ completedAt: occurredAt })], TX)
+    })
   })
 
   describe("異常系", () => {

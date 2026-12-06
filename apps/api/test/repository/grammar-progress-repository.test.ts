@@ -198,6 +198,30 @@ describe("GrammarProgressRepository", () => {
     })
   })
 
+  describe("findLatestActivityCreatedAt", () => {
+    describe("正常系", () => {
+      it("kind を問わず、そのユーザーの活動の created_at の最大を返す（後に入れた行ではなく時刻の最大。ほかのユーザーの行は見ない）", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        await insertGrammarAnswer(user.id, { createdAt: at("2026-10-07T03:00:00.005Z") })
+        await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07", createdAt: at("2026-10-07T03:00:00.004Z") })
+        await insertGrammarActivity(other.id, { kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07", createdAt: at("2026-10-07T03:00:00.009Z") })
+
+        const latest = await transactionRunner.run(async (tx) => grammarProgressRepository.findLatestActivityCreatedAt(user.id, tx))
+
+        expect(latest).toEqual(at("2026-10-07T03:00:00.005Z"))
+      })
+    })
+
+    describe("異常系", () => {
+      it("活動が無ければ null", async () => {
+        const user = await insertAttemptUser()
+
+        expect(await transactionRunner.run(async (tx) => grammarProgressRepository.findLatestActivityCreatedAt(user.id, tx))).toBeNull()
+      })
+    })
+  })
+
   describe("insertProgressIfAbsent", () => {
     describe("正常系", () => {
       it("行が無ければ途中の行を作り、2 回呼んでも 1 行のまま（後の設問の数で上書きしない）", async () => {

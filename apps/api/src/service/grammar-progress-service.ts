@@ -11,6 +11,7 @@ import {
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { GrammarCatalogExercise } from "@repo/grammar-content"
 
+import { resolveGrammarActivityTime } from "../lib/grammar-activity-time"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
   GrammarActivity,
@@ -158,7 +159,6 @@ export const completeGrammarSection = async (
   if (!section) return err(notFoundError("Grammar section not found"))
   const user = await repo.userRepository.findById(userId)
   if (!user) return err(unauthorizedError("User not found"))
-  const today = formatDateInTimeZone(deps.now, user.timezone)
   const exerciseKeys = section.exercises.map((exercise) => exercise.key)
 
   return repo.transactionRunner.run(async (tx): Promise<Result<{ isFirstCompletion: boolean }>> => {
@@ -172,14 +172,17 @@ export const completeGrammarSection = async (
       return ok({ isFirstCompletion: progress?.completedActivityId === existing.id })
     }
 
-    const [progress, answers] = await Promise.all([
+    const [progress, answers, latestCreatedAt] = await Promise.all([
       repo.grammarProgressRepository.findProgress(userId, sectionKey, { tx }),
       repo.grammarProgressRepository.findSectionAnswers(userId, sectionKey, { tx }),
+      repo.grammarProgressRepository.findLatestActivityCreatedAt(userId, tx),
     ])
     const isAlreadyCompleted = progress !== null && progress.completedAt !== null
     const completion = resolveGrammarSectionCompletion({ answers, exerciseKeys })
     if (!isAlreadyCompleted && !completion.canComplete) return err(conflictError("Grammar section is not ready to complete"))
 
+    const occurredAt = resolveGrammarActivityTime({ latestCreatedAt, now: deps.now })
+    const today = formatDateInTimeZone(occurredAt, user.timezone)
     const activity = await repo.grammarProgressRepository.insertActivity(
       {
         activeSeconds: Math.min(input.activeSeconds, GRAMMAR_MAX_ACTIVITY_SECONDS),
@@ -193,14 +196,14 @@ export const completeGrammarSection = async (
         sectionKey,
         studyDate: today,
         userId,
-        createdAt: deps.now,
+        createdAt: occurredAt,
       },
       tx,
     )
     const isFirstCompletion = !isAlreadyCompleted && await repo.grammarProgressRepository.markCompleted(
       {
         activityId: activity.id,
-        completedAt: deps.now,
+        completedAt: occurredAt,
         completedStudyDate: today,
         correctCount: completion.firstCorrectCount,
         exerciseCount: exerciseKeys.length,

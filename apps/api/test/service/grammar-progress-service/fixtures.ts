@@ -72,6 +72,7 @@ export const buildProgress = (overrides: Partial<GrammarSectionProgress> = {}): 
 export const createMockGrammarProgressRepository = () => ({
   countTestSubmissions: vi.fn<GrammarProgressRepository["countTestSubmissions"]>().mockResolvedValue([]),
   findActivityByClientId: vi.fn<GrammarProgressRepository["findActivityByClientId"]>().mockResolvedValue(null),
+  findLatestActivityCreatedAt: vi.fn<GrammarProgressRepository["findLatestActivityCreatedAt"]>().mockResolvedValue(null),
   findProgress: vi.fn<GrammarProgressRepository["findProgress"]>().mockResolvedValue(null),
   findProgressList: vi.fn<GrammarProgressRepository["findProgressList"]>().mockResolvedValue([]),
   findSectionAnswers: vi.fn<GrammarProgressRepository["findSectionAnswers"]>().mockResolvedValue([]),
