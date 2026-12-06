@@ -127,9 +127,10 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
 
   useEffect(() => {
     const board = boardRef.current
-    const anchor = stickyBandRef.current
-    if (!board || !anchor) return
+    if (!board) return
     const updateStickyBand = () => {
+      const anchor = stickyBandRef.current
+      if (!anchor) return
       const unitKey = findStuckUnitKey(
         Array.from(board.querySelectorAll<HTMLElement>("[data-unit-key]"), unit => ({
           bottom: unit.getBoundingClientRect().bottom,
@@ -191,17 +192,18 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
      * 縮めた帯の分（640px 未満は上のバーの下の 48 + 8px、以上は 16 + 52px と輪の 4px）を上の scroll-margin に足し、
      * Tab で移ったマスとボタン、現在地へ送るときのルミの頭を縮めた帯に隠さない。
      * 640px 以上は下のタブの余白が無く、後ろのマスへ送るとページの終わりで止まり、帯を隠す位置まで送れずに切れる。
-     * 帯が切れる位置から隠す位置までは最大で「帯の高さ − 52px」（縮めた帯の上端 16px と下端 68px の差）送るので、帯の高さ（説明が 1 行で約 180px）に合わせて下に 128px 足す。
+     * 帯が切れる位置から隠す位置までは最大で「帯の高さ − 52px」（縮めた帯の上端 16px と下端 68px の差）送るので、帯の高さ（説明が 2 行に折り返して約 180px）に合わせて下に 128px 足す。
      * それでも足りないとき（説明が長い帯）は、現在地へ送るときに帯を丸ごと見せる位置へ戻す
      */
     <section aria-labelledby="path-heading" className="mx-auto w-full max-w-[480px] [--top-sticky-bar-h:3.5rem] sm:pb-32 sm:**:scroll-mt-[4.5rem]">
       <h2 className="sr-only" id="path-heading">学習パス</h2>
       <p aria-live="polite" className="sr-only">{celebration.announcement}</p>
-      {stickyUnit && (
-        /**
-         * 高さ 0 の要素を張り付かせて帯をその下に重ね、ボードの並びを押し下げない。640px 未満は上のバーの下 8px、以上は画面の上から 16px
-         */
-        <div ref={stickyBandRef} className="sticky top-16 z-25 h-0 sm:top-4">
+      {/**
+        * 高さ 0 の要素を張り付かせて帯をその下に重ね、ボードの並びを押し下げない。640px 未満は上のバーの下 8px、以上は画面の上から 16px。
+        * 出すユニットが無くなっても、位置を測り続けられるよう張り付く要素は残す
+        */}
+      <div ref={stickyBandRef} className="sticky top-16 z-25 h-0 sm:top-4">
+        {stickyUnit && (
           <div className="absolute inset-x-0 top-0">
             <PathUnitStickyBand
               completedTileCount={countDisplayedCompletedTiles(stickyUnit, display)}
@@ -210,8 +212,8 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
               unit={stickyUnit}
             />
           </div>
-        </div>
-      )}
+        )}
+      </div>
       <div ref={boardRef} className="@container relative">
         {units.map((unit, unitIndex) => {
           const lastIndex = unit.tiles.length - 1
