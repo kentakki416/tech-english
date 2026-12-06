@@ -1,5 +1,14 @@
 # step8: 学習の行動イベント（M2-8）
 
+> **着手の前の注（M2-8 の担当 L4、2026-12-06）**：下の本文は M2-2r（学習パスの作り直し）・M3-7b（#214）・M3-7c（#219）・M2-9（#230）より前に書いたもの。今の main に合わせ、次のように読み替えて実装した（本文の書き直しはしない）。
+>
+> 1. **マスを埋める活動は文法の節の完了（`completeGrammarSection`）と章末テストの採点（`submitGrammarTest`）だけ**（M2-2r・M3-7b）。`recordLearningActivity`・`RecordedLearningActivity` は無く、マスを埋める `recordGrammarPathActivity` が `{ completedTiles, events }`（`RecordedGrammarPathActivity`）を返す。`path_tile_completed` の `activity` は `grammar_section_completion`・`grammar_test_submission`・`auto`（D71 (7)。`auto` は棚で先に終えていて活動なしで続けて埋めたマス）、`tile_kind` は `grammar_section`・`grammar_test`、`unit_key` は章のキー
+> 2. **ユニットの完了は、1 つの活動でそのユニットで最後に埋めたマスの後に 1 つだけ**。M3-7c のとおり 1 つの活動で埋めたマスはどれも活動の時刻なので、`findUnitCompletedByTile` は同じユニットのどのマスにもユニットを返すため
+> 3. **救済のイベントもこの step で足した**（M2-9 が先にマージされたので、step9 の「次の step での利用」のとおり）。`recordStreakRescue` の戻り値 `RecordedStreakRescue` に `events`（使った日ごとの `streak_rescue_used`〈`rescued_date`〉、増えたときの `streak_rescue_earned`〈`streak` は救済を使った後のその日の連続日数〉）を足した。救済を処理する 5 つの活動（読解の提出・単語帳の答え・文法の答え・節の完了・章末テストの採点）が、どれもコミットの後に送る
+> 4. **送り方**：活動のトランザクションの中で作ったイベントの型を `PendingActivityEvents`（`learning-activity-service.ts`）とし、5 つの service はトランザクションの戻り値に `events` を含め、`Result` が ok で戻ったとき（コミットの後）に `deps.eventTracker.trackAll(events)` を呼ぶ（空なら `QueueEventTracker` が何もしない）。`submitAttempt` は第 3 引数 `deps: { eventTracker }`、ほかは今の `deps` に `eventTracker` を足した。controller は 6 つ（読解の提出・単語帳の答え・文法の答え・節の完了・章末テストの採点・`POST /api/path/celebrations`）の constructor の最後に `EventTracker`
+> 5. **テスト**：service のテストは、callback が返った時点（コミットの前）でまだ送っていないことを確かめる `createTransactionRunnerExpectingNoEvents`（`test/fixture/event-tracker.ts`）を使う。インテグレーションは `test/controller/grammar-progress/path-events.test.ts`（`createGrammarProgressTestApp({ eventTracker })` に `POST /api/path/celebrations` を足した）
+> 6. **D3 のシナリオ**は読解の提出ではなく文法の節の完了・章末テストの採点で確かめる（読解・単語はマスを埋めない）
+
 学習パスとジャンプが続ける動機になっているかを測れるように、マスの完了（`path_tile_completed`）・ユニットの完了（`path_unit_completed`）・演出を見た（`path_celebration_viewed`）を行動イベントとして api から送る。仕様は [README の「計測するイベント」](../README.md#計測するイベント)、設計は [README の「イベント」](../README.md#イベント)。
 
 イベントは `recordLearningActivity`（提出・答えのトランザクションの中）で集めて戻り値に入れ、**トランザクションが成功した後に** 呼び出し側（`submitAttempt`・`reviewVocabularyCard`）が送る。演出を見たイベントは `acknowledgePathCelebrations` が、実際に `celebrated_at` を入れた行ごとに送る。広告・プランのイベントは M5 の各 step、救済のイベントは step9（M2-9）で足す。ユーザーに見える変化は無い。
