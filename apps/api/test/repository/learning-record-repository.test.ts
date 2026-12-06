@@ -984,12 +984,41 @@ describe("LearningRecordRepository.findStudyDates（トランザクションの�
 })
 
 describe("LearningRecordRepository.hasMultipleActivitiesOn", () => {
+  const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
   const transactionRunner = new DrizzleTransactionRunner(testDb)
 
   const hasMultipleActivitiesOn = async (userId: number, studyDate: string) =>
     transactionRunner.run(async (tx) => learningRecordRepository.hasMultipleActivitiesOn(userId, studyDate, tx))
 
   describe("正常系", () => {
+    it("同じトランザクションで書いたまだコミットしていない行も数える（コミット済みの 1 つと tx で書いた 1 つで true）", async () => {
+      const user = await insertAttemptUser()
+      await insertGrammarAnswer(user.id, { studyDate: "2026-10-13" })
+
+      const hasMultiple = await transactionRunner.run(async (tx) => {
+        await grammarProgressRepository.insertActivity(
+          {
+            activeSeconds: 30,
+            answer: { choiceIndex: 0, type: "choice" },
+            clientActivityId: crypto.randomUUID(),
+            correctCount: null,
+            exerciseCount: null,
+            exerciseKey: "alpha-fill",
+            isCorrect: true,
+            kind: "answer",
+            sectionKey: "alpha.one",
+            studyDate: "2026-10-13",
+            userId: user.id,
+            createdAt: at("2026-10-13T03:00:00.000Z"),
+          },
+          tx,
+        )
+        return learningRecordRepository.hasMultipleActivitiesOn(user.id, "2026-10-13", tx)
+      })
+
+      expect(hasMultiple).toBe(true)
+    })
+
     it("その日の活動が表をまたいで 2 つあれば true（提出した挑戦と文法の答え）", async () => {
       const passage = await insertPassageWithQuestions()
       const user = await insertAttemptUser()

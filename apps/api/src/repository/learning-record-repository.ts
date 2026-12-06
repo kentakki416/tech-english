@@ -153,7 +153,8 @@ export interface LearningRecordRepository {
    */
   hasActivityBefore(userId: number, at: { before: Date; studyDate: string }, options?: ReadOptions): Promise<boolean>
   /**
-   * study_date の日の活動（提出した挑戦・単語帳の答え・文法の活動）の行が 2 つ以上あるか。表ごとに 2 行までしか読まない
+   * study_date の日の活動（提出した挑戦・単語帳の答え・文法の活動）の行が 2 つ以上あるか。表ごとに 2 行までしか読まない。
+   * 同じトランザクション（tx）で書いた、まだコミットしていない行も数える
    */
   hasMultipleActivitiesOn(userId: number, studyDate: string, tx: TransactionContext): Promise<boolean>
   /**
