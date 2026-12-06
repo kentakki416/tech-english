@@ -12,14 +12,25 @@ const CONNECTOR_DONE_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-pr
 const CONNECTOR_TODO_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-line-strong stroke-5`)
 
 /**
+ * 光る点線を手前から見せるマスク（pathLength を 1 にし、stroke-dashoffset を 1 から 0 にすると手前から現れる）。
+ * マスクは輝度で効くので白で描く（見える色ではない）。線の端を丸くすると、隠しているときに始点に丸が 1 つ見えるので切る
+ */
+const CONNECTOR_REVEAL_CLASS = defineClassNames("fill-none stroke-16 [stroke-linecap:butt]")
+
+const buildMaskId = (tileKey: string): string => `path-reveal-${tileKey.replace(/[^a-zA-Z0-9_-]/g, "-")}`
+
+/**
+ * 灰色の点線の上に光る点線を重ね、前のマスが完了なら光る点線を見せる。
  * 飾りで場所を取らない（absolute）ので、幅を測ってから重ねてもずれない
  */
 export function PathConnectors({
   boardWidth,
+  completedTileKeys,
   tiles,
   unitIndex,
 }: {
   boardWidth: number
+  completedTileKeys: ReadonlySet<string>
   tiles: LearningPathTile[]
   unitIndex: number
 }) {
@@ -27,13 +38,28 @@ export function PathConnectors({
 
   return (
     <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
-      {points.slice(1).map((point, index) => (
-        <path
-          key={tiles[index + 1].key}
-          className={tiles[index].state === "completed" ? CONNECTOR_DONE_CLASS : CONNECTOR_TODO_CLASS}
-          d={buildConnectorPath(points[index], point)}
-        />
-      ))}
+      {points.slice(1).map((point, index) => {
+        const fromTileKey = tiles[index].key
+        const maskId = buildMaskId(fromTileKey)
+        const d = buildConnectorPath(points[index], point)
+        return (
+          <g key={fromTileKey}>
+            <mask id={maskId} maskUnits="userSpaceOnUse">
+              <path
+                className={CONNECTOR_REVEAL_CLASS}
+                d={d}
+                data-connector-reveal={fromTileKey}
+                pathLength={1}
+                stroke="white"
+                strokeDasharray="1 1"
+                strokeDashoffset={completedTileKeys.has(fromTileKey) ? 0 : 1}
+              />
+            </mask>
+            <path className={CONNECTOR_TODO_CLASS} d={d} />
+            <path className={CONNECTOR_DONE_CLASS} d={d} mask={`url(#${maskId})`} />
+          </g>
+        )
+      })}
     </svg>
   )
 }

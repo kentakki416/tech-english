@@ -153,17 +153,40 @@ describe("buildNextCardTrackMargin", () => {
 describe("calculateScrollTarget", () => {
   describe("正常系", () => {
     it("マスが画面の上から 40% に来るスクロールの位置を返す", () => {
-      expect(calculateScrollTarget({ bottomInset: 0, cardBottom: 1000, elementTop: 900, scrollY: 0, viewportHeight: 800 })).toBe(580)
+      expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 0, cardBottom: 1000, elementTop: 900, lumiTop: 800, scrollY: 0, topInset: 0, viewportHeight: 800 })).toBe(580)
     })
 
     it("40% に送ってもカードの下端が画面に入らないときは、カードが入るまで送る", () => {
-      expect(calculateScrollTarget({ bottomInset: 72, cardBottom: 1300, elementTop: 900, scrollY: 0, viewportHeight: 667 })).toBe(705)
+      expect(calculateScrollTarget({ actionBottom: 1200, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 800, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(705)
+    })
+  })
+
+  describe("境界値", () => {
+    it("カードの下端まで送るとルミの頭が上のバーに隠れるときは、ルミの頭がバーの下に来る位置で止める", () => {
+      expect(calculateScrollTarget({ actionBottom: 1150, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 700, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(640)
+    })
+
+    it("ルミの頭と主要ボタンの両方は入らないときは、主要ボタンが入るまで送る（ルミは上に隠れる）", () => {
+      expect(calculateScrollTarget({ actionBottom: 1250, bottomInset: 72, cardBottom: 1300, elementTop: 900, lumiTop: 600, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(655)
+    })
+
+    it("長いページから戻ってルミが上のバーより上に隠れていれば、ルミが見える位置まで戻す", () => {
+      expect(calculateScrollTarget({ actionBottom: 350, bottomInset: 72, cardBottom: 400, elementTop: 100, lumiTop: 10, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBe(550)
     })
   })
 
   describe("異常系", () => {
+    it("ジャンプの演出が無ければルミの頭では止めず、カードの下端まで送る。上には戻さない", () => {
+      expect(calculateScrollTarget({ actionBottom: 1150, bottomInset: 72, cardBottom: 1300, elementTop: 900, scrollY: 0, topInset: 60, viewportHeight: 667 })).toBe(705)
+      expect(calculateScrollTarget({ actionBottom: 350, bottomInset: 72, cardBottom: 400, elementTop: 100, scrollY: 600, topInset: 60, viewportHeight: 667 })).toBeNull()
+    })
+
     it("マスもカードも見えていれば動かさない", () => {
-      expect(calculateScrollTarget({ bottomInset: 0, cardBottom: 420, elementTop: 200, scrollY: 0, viewportHeight: 800 })).toBeNull()
+      expect(calculateScrollTarget({ actionBottom: 380, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 0, topInset: 0, viewportHeight: 800 })).toBeNull()
+    })
+
+    it("今の位置が 40% の位置より下でも、ルミが見えていれば戻さない", () => {
+      expect(calculateScrollTarget({ actionBottom: 380, bottomInset: 0, cardBottom: 420, elementTop: 200, lumiTop: 100, scrollY: 300, topInset: 60, viewportHeight: 800 })).toBeNull()
     })
   })
 })

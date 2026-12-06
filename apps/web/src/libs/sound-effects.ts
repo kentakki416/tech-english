@@ -52,6 +52,18 @@ const WRONG_PEAK_GAIN = 0.08
 const TONE_ATTACK_SECONDS = 0.015
 
 /**
+ * 学習パスのマスが灯る 2 音（B5 から E6 へ上がる正弦波）を 80ms ずらして重ね、約 0.36 秒で鳴り終わる。着地は低い三角波を短く 1 音
+ */
+const TILE_LIGHT_NOTES = [
+  { delaySeconds: 0, frequency: 988, seconds: 0.16 },
+  { delaySeconds: 0.08, frequency: 1319, seconds: 0.28 },
+]
+const TILE_LIGHT_PEAK_GAIN = 0.12
+const LANDING_TONE_HZ = 330
+const LANDING_TONE_SECONDS = 0.09
+const LANDING_PEAK_GAIN = 0.1
+
+/**
  * ポキンの高さを鳴らすたびに変える幅（±3%。同じ音が続いて機械的に聞こえないように）
  */
 const CHOICE_POP_PITCH_JITTER = 0.03
@@ -90,11 +102,13 @@ const readIsEnabled = (): boolean => {
 }
 
 /**
- * 最初に鳴らすとき（ユーザーの操作の中）に作る（自動再生の制限のため）。AudioContext が無い・作れないブラウザでは null（鳴らさない）
+ * 最初に鳴らすとき（ユーザーの操作の中）に作る（自動再生の制限のため）。AudioContext が無い・作れないブラウザでは null（鳴らさない）。
+ * ページでまだ一度も操作していないとき（URL を直接開いた直後など）も null。作っても自動再生の制限で鳴らず、作るのに 100ms ほどかかって、その間は画面の動きが止まるため
  */
 const getAudioContext = (): AudioContext | null => {
   if (sharedContext) return sharedContext
   if (typeof window.AudioContext !== "function") return null
+  if (navigator.userActivation?.hasBeenActive === false) return null
   try {
     sharedContext = new AudioContext()
   } catch {
@@ -189,6 +203,22 @@ const playWrongTone = (context: AudioContext) => {
   playTone(context, { frequency: WRONG_TONE_HZ, peakGain: WRONG_PEAK_GAIN, seconds: WRONG_TONE_SECONDS, startAt: context.currentTime, type: "triangle" })
 }
 
+const playTileLightTones = (context: AudioContext) => {
+  for (const note of TILE_LIGHT_NOTES) {
+    playTone(context, {
+      frequency: note.frequency,
+      peakGain: TILE_LIGHT_PEAK_GAIN,
+      seconds: note.seconds,
+      startAt: context.currentTime + note.delaySeconds,
+      type: "sine",
+    })
+  }
+}
+
+const playLandingTone = (context: AudioContext) => {
+  playTone(context, { frequency: LANDING_TONE_HZ, peakGain: LANDING_PEAK_GAIN, seconds: LANDING_TONE_SECONDS, startAt: context.currentTime, type: "triangle" })
+}
+
 const playChoicePop = (context: AudioContext) => {
   const pitchRatio = 1 - CHOICE_POP_PITCH_JITTER + Math.random() * CHOICE_POP_PITCH_JITTER * 2
   const samples = buildChoicePopSamples(context.sampleRate, pitchRatio)
@@ -230,7 +260,18 @@ export function useSoundEffects() {
 
   const playFlip = useCallback(() => playWith(playSwish), [playWith])
 
+  const playLanding = useCallback(() => playWith(playLandingTone), [playWith])
+
+  const playTileLight = useCallback(() => playWith(playTileLightTones), [playWith])
+
   const playWrong = useCallback(() => playWith(playWrongTone), [playWith])
+
+  /**
+   * 鳴らす前に AudioContext を作っておく。動きの途中で初めて作ると、作る間はコマが止まるため
+   */
+  const prepare = useCallback(() => {
+    if (isEnabled) getAudioContext()
+  }, [isEnabled])
 
   const toggle = useCallback(() => {
     const next = !isEnabled
@@ -243,5 +284,5 @@ export function useSoundEffects() {
     for (const listener of listeners) listener()
   }, [isEnabled])
 
-  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playWrong, toggle }
+  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playLanding, playTileLight, playWrong, prepare, toggle }
 }

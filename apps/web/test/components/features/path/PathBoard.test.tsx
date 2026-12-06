@@ -44,8 +44,10 @@ const renderBoard = (overrides: Partial<ComponentProps<typeof PathBoard>> = {}) 
     currentTileKey="passive-voice.by-and-phrases"
     isCompleted={false}
     lumiPose="idle"
+    pendingCelebrationTileKeys={[]}
     primaryAction={ACTION}
     units={[buildUnit(["completed", "completed", "current", "upcoming", "upcoming"])]}
+    acknowledgeAction={vi.fn()}
     {...overrides}
   />,
 )
@@ -130,6 +132,19 @@ describe("PathBoard", () => {
       expect(within(card).getByText("1 章まで完了")).toBeTruthy()
       expect(within(card).getByRole("link", { name: "読みたい記事を選ぶ" }).getAttribute("href")).toBe("/passages")
       expect(screen.getByText("次の章を準備しています")).toBeTruthy()
+    })
+
+    it("演出待ちのマスは「まだ」に巻き戻して描き始め、次の 1 マスのカードは api の現在地に出す", () => {
+      vi.useFakeTimers()
+      vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: false, media: query, removeEventListener: vi.fn() }))
+      const { unmount } = renderBoard({ pendingCelebrationTileKeys: ["passive-voice.tenses-and-modals"] })
+
+      expect(screen.getByRole("link", { name: "ユニット 1 マス 2 読む節 時制と助動詞 現在地 約 9 分" })).toBeTruthy()
+      expect(screen.getByRole("button", { name: "ユニット 1 マス 3 読む節 by と決まった言い回し 未到達 約 9 分" })).toBeTruthy()
+      expect(screen.getByRole("progressbar", { name: "ユニット 1 の進み具合" }).getAttribute("aria-valuenow")).toBe("20")
+      const card = screen.getByRole("region", { name: "今日の 1 マスを進めましょう" })
+      expect(within(card).getByText("3 / 5 マス目")).toBeTruthy()
+      unmount()
     })
 
     it("カードの下の段を渡すと、カードの中に出す", () => {

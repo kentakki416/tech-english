@@ -24,6 +24,8 @@ import { getUser } from "@/features/user/get-user"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { ignoreUnlessNavigation, redirectIfSessionRejected } from "@/libs/session"
 
+import { acknowledgePathCelebrationsAction } from "./actions"
+
 export const metadata: Metadata = {
   title: "ホーム",
 }
@@ -88,8 +90,10 @@ export default async function HomePage() {
             currentTileKey={path.current_tile_key}
             isCompleted={path.is_completed}
             lumiPose={lumiPose}
+            pendingCelebrationTileKeys={path.pending_celebration_tile_keys}
             primaryAction={primaryAction}
             units={path.units}
+            acknowledgeAction={acknowledgePathCelebrationsAction}
           />
         )}
       </div>

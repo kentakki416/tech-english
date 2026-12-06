@@ -1,39 +1,62 @@
 import { Lumi } from "@/components/ui/Lumi"
-import type { LumiPose } from "@/components/ui/lumi-poses"
+import { LUMI_GROUND_RATIO, type LumiPose } from "@/components/ui/lumi-poses"
 import { buildTileLeft, PATH_LUMI_HEAD_HEIGHT, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
+
+const SQUASH_STYLE = { transformOrigin: `50% ${LUMI_GROUND_RATIO * 100}%` }
 
 /**
  * 現在地のマスに立つルミと影。情報はマスの読み上げのラベルで伝えるので飾りにする。
- * ジャンプの演出が別々に動かせるよう、影・動かす箱・跳ねる箱・つぶれる箱を入れ子にする（つぶれる支点は接地の基準 208 / 240）
+ * ジャンプの演出が別々に動かせるよう、動かす箱（影を含む）・跳ねる箱・つぶれる箱（足元を支点）を入れ子にし、いちばん内側に idle と jump の 2 枚を重ねる。
+ * jump の絵（ふだんは不透明度 0）は演出の間だけ置く。preloadPoses は演出の途中で替える絵で、隠して先に読む
  */
 export function PathLumi({
+  hasJumpPose,
   offset,
   pose,
+  preloadPoses,
   stand,
   top,
 }: {
+  hasJumpPose: boolean
   offset: number
   pose: LumiPose
+  preloadPoses: readonly LumiPose[]
   stand: TilePoint
   top: number
 }) {
   return (
     <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: `calc(${buildTileLeft(offset)} + ${stand.x}px)`, top: top + stand.y }}>
-      <span className="absolute top-0.5 mt-[-4.5px] -ml-5 h-[9px] w-10 rounded-full bg-lumi-shadow blur-[2.5px]" data-lumi-part="shadow" />
       <div
         className="absolute"
         data-lumi-part="mover"
         style={{ height: PATH_LUMI_SIZE, marginLeft: -PATH_LUMI_SIZE / 2, marginTop: -PATH_LUMI_HEAD_HEIGHT, width: PATH_LUMI_SIZE }}
       >
-        <div className="size-full" data-lumi-part="hop">
-          <div className="size-full origin-[50%_86.67%]" data-lumi-part="squash">
+        <span
+          className="absolute mt-[-4.5px] -ml-5 h-[9px] w-10 rounded-full bg-lumi-shadow blur-[2.5px]"
+          data-lumi-part="shadow"
+          style={{ left: PATH_LUMI_SIZE / 2, top: PATH_LUMI_HEAD_HEIGHT + 2 }}
+        />
+        <div className="absolute inset-0" data-lumi-part="hop">
+          <div className="absolute inset-0" data-lumi-part="squash" style={SQUASH_STYLE}>
             {/**
               * 現在地はファーストビューにあり、ボードの中で一番大きい絵になるので、遅らせずに読む
               */}
-            <Lumi isEager pose={pose} size={PATH_LUMI_SIZE} />
+            <span className="absolute inset-0" data-lumi-part="idle">
+              <Lumi isEager pose={pose} size={PATH_LUMI_SIZE} />
+            </span>
+            {hasJumpPose && (
+              <span className="absolute inset-0 opacity-0" data-lumi-part="jump">
+                <Lumi isEager pose="jump" size={PATH_LUMI_SIZE} />
+              </span>
+            )}
           </div>
         </div>
       </div>
+      {preloadPoses.length > 0 && (
+        <span hidden>
+          {preloadPoses.map(preloadPose => <Lumi key={preloadPose} isEager pose={preloadPose} size={PATH_LUMI_SIZE} />)}
+        </span>
+      )}
     </div>
   )
 }
