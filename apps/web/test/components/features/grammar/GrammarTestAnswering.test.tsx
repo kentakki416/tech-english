@@ -205,6 +205,10 @@ describe("GrammarTestAnswering", () => {
       const reason = screen.getByText("「。」は日本語の文字です。英字で入力してください")
       expect(screen.getByRole("textbox", { name: "空所に入る語" }).getAttribute("aria-describedby")).toBe(reason.id)
       expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toContain(reason)
+      /**
+       * 張り付いた前後のボタンの区画の上へ出す scroll-margin（jsdom は位置を計算しないので、位置を決めるクラスを見る）
+       */
+      expect(reason.className).toContain("max-sm:scroll-mb-[calc(var(--bottom-action-bar-h,0px)+8px)]")
       expect(screen.getByText("あと 1 問答えると採点できます")).toBeTruthy()
       expect(onSubmit).not.toHaveBeenCalled()
     })

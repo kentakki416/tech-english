@@ -358,7 +358,10 @@ export function GrammarTestAnswering({
                 onSubmitRequest={advance}
                 onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
               />
-              {fillBlankReason !== null && <p ref={fillBlankReasonRef} className="text-[13px] text-fg-muted" id={fillBlankReasonId}>{fillBlankReason}</p>}
+              {/**
+                * この画面は AppShell の外で本文に scroll-margin が付かないので、理由に区画の高さの分を付けて区画の上へ出す
+                */}
+              {fillBlankReason !== null && <p ref={fillBlankReasonRef} className="text-[13px] text-fg-muted max-sm:scroll-mb-[calc(var(--bottom-action-bar-h,0px)+8px)]" id={fillBlankReasonId}>{fillBlankReason}</p>}
             </>
           )}
         </div>
