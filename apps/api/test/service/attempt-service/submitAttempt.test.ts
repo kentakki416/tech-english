@@ -147,10 +147,14 @@ describe("submitAttempt", () => {
       expect(extractSubmitInput()?.studyDate).toBe(expected)
     })
 
-    it("study_date を決めるタイムゾーンは primary から読む（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
-      await submitAttempt(INPUT, repo)
+    it("study_date は primary から読んだタイムゾーンで決める（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
+      userRepository.findById.mockResolvedValue({ ...USER, timezone: "America/Los_Angeles" })
+
+      const result = await submitAttempt(INPUT, repo)
 
       expect(userRepository.findById.mock.calls).toEqual([[7, PRIMARY]])
+      expect(result.ok).toBe(true)
+      expect(extractSubmitInput()?.studyDate).toBe("2026-10-12")
     })
 
     it.each([

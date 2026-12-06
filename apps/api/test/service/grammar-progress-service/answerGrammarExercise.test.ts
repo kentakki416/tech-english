@@ -79,12 +79,15 @@ describe("answerGrammarExercise", () => {
       expect(result.ok && result.value.isCorrect).toBe(true)
     })
 
-    it("study_date を決めるタイムゾーンは primary から読む（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
+    it("study_date は primary から読んだタイムゾーンで決める（変えた直後に read replica の遅れで前のタイムゾーンの日付にしない）", async () => {
       const repo = createGrammarProgressRepo()
+      repo.userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
 
-      await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, DEPS)
+      const result = await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, DEPS)
 
       expect(repo.userRepository.findById.mock.calls).toEqual([[USER.id, { fromPrimary: true }]])
+      expect(result.ok).toBe(true)
+      expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledWith(expect.objectContaining({ studyDate: "2026-10-10" }), TX)
     })
 
     it("active_seconds は上限の 1,800 秒に切り詰める（境界値）", async () => {
