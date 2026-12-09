@@ -2,7 +2,7 @@
 
 セッションをまたいで relaunch のチームの作業を続けるための文書。統括（メインのエージェント）が、作業を止めるたびに書き直す。前のセッションのサブエージェントは残らないので、再開するときは役割ごとに立て直し、この文書の「作業中のもの」から続きを依頼する。
 
-最終更新：2026-12-09（JST）。進み具合は Artifact（https://claude.ai/artifact/X4aPcw8cZvyHBZBtsWUY4r 。設定は `~/.claude/task-hubs/tech-english.json`、`task-hub` skill）で追う。12-09 にオーナーの Claude のアカウントが変わり、前のページ（`GWZcBxNHRtrDhtTVKMidWY`）が開けなくなったので作り直した。step の状態はロードマップと PR の一覧から `python3 -I ~/.claude/task-hubs/tech-english-rebuild.py <roadmap.md> <PR の一覧の JSON> <出力先> [<前の tasks>] [<上書き>]` で組み直せる。decisions.md・roadmap.md に残る古い URL は当時の記録として残す。
+最終更新：2026-12-09 18:30（JST）。進み具合は Artifact（https://claude.ai/artifact/X4aPcw8cZvyHBZBtsWUY4r 。設定は `~/.claude/task-hubs/tech-english.json`、`task-hub` skill）で追う。12-09 にオーナーの Claude のアカウントが変わり、前のページ（`GWZcBxNHRtrDhtTVKMidWY`）が開けなくなったので作り直した。step の状態はロードマップと PR の一覧から `python3 -I ~/.claude/task-hubs/tech-english-rebuild.py <roadmap.md> <PR の一覧の JSON> <出力先> [<前の tasks>] [<上書き>]` で組み直せる。decisions.md・roadmap.md に残る古い URL は当時の記録として残す。
 
 ## 目次
 
@@ -96,12 +96,14 @@
 
 ## 作業中のもの
 
-12-06 23:20 にオーナーの指示（トークンの節約）で作業を止めた。開いている PR は #233（M2-10 救済と節目の表示）だけ。
-- #233 の状態：相互レビュー（R11）は must 0・imo 2（記録は scratchpad の `review-r11-233.md`）。imo 1 は「今日まだ学んでいない日に、もう使った救済を、これから使うように知らせる」（`streak-rescue.ts:31-37`）、imo 2 は「375px で救済の知らせがボードのカードの『続きから』に約 30px 重なる」（`StreakRescueNotice.tsx:25`）。直していたエンジニア M7 を途中で止めた。worktree `m2-10-rescue-milestones` に、テストのコミット `e3c8cfe9` と直しの途中の WIP `796b980e`（どちらも未 push。テストは通ったが画面は未確認）がある。次は新しいエージェントにこの 2 つのコミットから続けてもらい、375×667・375×812・1280×800 で知らせが重ならないことと C11（形ごとの中央値）を確かめて push → ディレクタの判定（D110 を使う）
+12-09 にオーナーの指示（トークンの節約）で、エンジニア 2 人を途中で止めた。dev サーバは止め済み（プロセス 0・ポート 4000 / 9080 は空き）。開いている PR は #233・#234。
+- #233（M2-10 救済と節目の表示）：相互レビュー（R11）の imo 1・2 の直しを M8 が進めた。worktree `m2-10-rescue-milestones` に **push していないコミットが 5 つ**ある（head `0c8eea47`。直し `f09dd8f7`・`fa89864b`、E7 のテスト `494b7522`、画像の撮り直し `0c8eea47` など）。PR の本文と動作確認のコメントの書き直しは scratchpad の `m8-233-body-new.md`・`m8-233-comment-new.md`（まだ PR に当てていない）。止めたときは C11（Lighthouse）を測っている途中だった。次は新しいエージェントに、C11 を測り直し、変えた package の lint・typecheck・test を確かめて push し、本文とコメントを当て、CodeRabbit を片づけてもらう。dev の DB `tech-english_dev_m` は場面を作った後かもしれないので、scratchpad の `m7-233-dev_m-before.dump` に戻す。その後に相互レビューの確かめ直し（imo 1・2 が直ったか）とディレクタの判定（D110）
+- #234（M3-5f 日本語の文字の範囲を domain にまとめる）：N2 が PR を出し、動作確認のコメントまで済んだ（worktree `m3-5f-japanese-range`、push 済み）。セルフレビュー（`pr-review`）の途中で止めたので、本文のセルフレビューの欄は未チェック。次は新しいエージェントにセルフレビューを 1 回して直してもらい、相互レビュー → ディレクタの判定へ
+- 進捗のページは 12-09 に作り直した（冒頭の URL）。ページは個人のアカウントが持ち、オーナーのデスクトップアプリ（別のアカウント）に共有している。アプリの「更新」は効かないので、PR を出した・マージしたときは統括が `bash ~/.claude/hooks/artifact-task-hub-sync.sh tech-english` を流して `prs` と `meta/sync` を書く。公開し直すときは full-access の宣言（`claude-artifacts-manifest`）を外す（`~/.claude/task-hubs/tech-english.json` の `publishNote`）
 - #233 の範囲の外（ディレクタの判定で決める）：確認問題に答えただけでホームへ移るとナビが 0 日の淡いまま（main から）。デザイナに回すもの：「救済は残り 0 つです」の文言（進捗と読み上げの 3 か所）・「救済 0 / 2」の読み分け・ナビの ◇◇ の説明の置き場所
 
 次の候補（ロードマップの順。1 人 1 PR で新しいエージェントに頼む。依頼の文は scratchpad の `team-brief-short.md` を最初に読ませる短い形。会話が 60 万トークンを超えた作者には指摘の直しを頼まず、新しいエージェントに引き継ぐ。ディレクタの H は作者と相互レビューが使っていない「人 × 幅」を指定する）：
-- 作業中（12-09）：#233 の直しの仕上げ（M8）、M3-5f（N2）
+- 作業中：なし（#233・#234 は上のとおり途中で止めてある）
 - follow-up：M3-5f（日本語の文字の範囲を `@repo/domain` に寄せ、web へは api-schema から re-export）・M3-4c（デザイナに形を確かめる）・M1-16b・M1-12f・M3-2b・M4-9
 - 教材が 2 章になってから：M2-6a（右側の籠・ユニットをまたぐ跳び）
 - 進み具合は Artifact（https://claude.ai/artifact/X4aPcw8cZvyHBZBtsWUY4r ）
