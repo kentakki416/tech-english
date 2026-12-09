@@ -1,6 +1,11 @@
 export const GRAMMAR_ACTIVITY_KINDS = ["answer", "complete", "test"] as const
 
 /**
+ * かな・漢字・和文の記号（U+3001〜U+30FF・U+3400〜U+9FFF）。NFKC でならした後に当てるので、全角の空白（U+3000）は空白になって当たらず、半角カナはかなになって当たる
+ */
+export const GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN = /[\u3001-\u30FF\u3400-\u9FFF]/
+
+/**
  * 答えの入力の上限。教材の決まり（穴埋めは数語、並べ替えは 1 文）より十分大きくし、教材の穴埋めの候補と並べ替えの語もこの中に収める（超えると学習者が正解を送れない）
  */
 export const GRAMMAR_ANSWER_TEXT_MAX_LENGTH = 200
