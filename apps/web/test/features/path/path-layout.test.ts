@@ -9,6 +9,7 @@ import {
   calculateTilePoints,
   calculateTrackHeight,
   findStuckUnitKey,
+  isCardCoveredByNotice,
   isNextCardOnLeft,
   resolveCagePoint,
   resolveCageSide,
@@ -168,6 +169,28 @@ describe("calculateCardBottomInset", () => {
 
     it("知らせがカードと横に重ならない（1024px 以上の右下）ときは、知らせを見ない", () => {
       expect(calculateCardBottomInset({ card: { left: 355, right: 595 }, gap: 16, marginBottom: 0, notice: { left: 872, right: 1256, top: 678 }, viewportHeight: 800 })).toBe(16)
+    })
+  })
+})
+
+describe("isCardCoveredByNotice", () => {
+  const NOTICE = { left: 16, right: 359, top: 497 }
+
+  describe("正常系", () => {
+    it("カードの下端から gap までが知らせの上端より下にあれば、覆う", () => {
+      expect(isCardCoveredByNotice({ card: { bottom: 527, left: 20, right: 320 }, gap: 16, notice: NOTICE })).toBe(true)
+    })
+  })
+
+  describe("境界値", () => {
+    it("カードの下端から gap がちょうど知らせの上端なら、覆わない", () => {
+      expect(isCardCoveredByNotice({ card: { bottom: 481, left: 20, right: 320 }, gap: 16, notice: NOTICE })).toBe(false)
+    })
+  })
+
+  describe("異常系", () => {
+    it("知らせがカードと横に重ならない（1024px 以上の右下）ときは、覆わない", () => {
+      expect(isCardCoveredByNotice({ card: { bottom: 760, left: 580, right: 820 }, gap: 16, notice: { left: 872, right: 1256, top: 685 } })).toBe(false)
     })
   })
 })

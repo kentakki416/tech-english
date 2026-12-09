@@ -179,6 +179,25 @@ describe("PathBoard", () => {
       expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 43 })
       bottomNoticeStore.register(null)
     })
+
+    it("知らせが開いても、カードを覆わなければ画面を動かさない", () => {
+      vi.stubGlobal("innerHeight", 667)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      renderBoard()
+      scrollTo.mockClear()
+
+      /**
+       * マスを 40% より下に置き、送り直せば動く位置にする
+       */
+      mockRect(document.querySelector("[data-tile-key=\"passive-voice.by-and-phrases\"]") as Element, { bottom: 472, left: 150, right: 230, top: 400 })
+      mockRect(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" }), { bottom: 460, left: 55, right: 355, top: 288 })
+      const notice = document.createElement("div")
+      mockRect(notice, { bottom: 595, left: 16, right: 359, top: 497 })
+      act(() => bottomNoticeStore.register(notice))
+
+      expect(scrollTo).not.toHaveBeenCalled()
+      bottomNoticeStore.register(null)
+    })
   })
 
   describe("縮めた帯", () => {
