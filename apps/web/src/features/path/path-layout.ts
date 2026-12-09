@@ -173,9 +173,24 @@ export const calculateCardBottomInset = ({
   notice: HorizontalSpan & { top: number } | null
   viewportHeight: number
 }): number => {
-  const isNoticeOverCard = notice !== null && notice.left < card.right && notice.right > card.left
+  const isNoticeOverCard = notice !== null && isOverlappingHorizontally(card, notice)
   return Math.max(marginBottom, isNoticeOverCard ? viewportHeight - notice.top : 0) + gap
 }
+
+/**
+ * 画面の下に重ねた知らせが、カードの下端から gap までを覆うか
+ */
+export const isCardCoveredByNotice = ({
+  card,
+  gap,
+  notice,
+}: {
+  card: HorizontalSpan & { bottom: number }
+  gap: number
+  notice: HorizontalSpan & { top: number }
+}): boolean => isOverlappingHorizontally(card, notice) && card.bottom + gap > notice.top
+
+const isOverlappingHorizontally = (a: HorizontalSpan, b: HorizontalSpan): boolean => a.left < b.right && a.right > b.left
 
 /**
  * 現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置。全部は入らないときは、

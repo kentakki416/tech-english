@@ -4,7 +4,6 @@ import type { ComponentProps } from "react"
 
 import { PathBoard } from "@/components/features/path/PathBoard"
 import type { LearningPathTile, LearningPathUnit } from "@/features/path/path-labels"
-
 import { bottomNoticeStore } from "@/libs/bottom-notice"
 
 const buildTile = (key: string, state: LearningPathTile["state"], title: string): LearningPathTile => ({

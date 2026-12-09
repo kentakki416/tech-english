@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { StrictMode } from "react"
 
 import { StreakRescueNotice } from "@/components/features/streak/StreakRescueNotice"
-
 import { bottomNoticeStore } from "@/libs/bottom-notice"
 
 const STORAGE_KEY = "tech-english:streak-rescue-notice"

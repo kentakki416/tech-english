@@ -9,8 +9,13 @@ import { rescueNoticeStore } from "./rescue-notice-store"
 import { useRememberOnLeave } from "./use-remember-on-leave"
 
 /**
- * 救済が効いた後に 1 回だけ出す知らせ。画面の下に張り付けて重ねる（sticky）。fixed で重ねると、置いた場所に知らせの分の空きが無く、
- * ボードがページの終わり近くのマスのカードを知らせの上へ送れないため。
+ * ref に `bottomNoticeStore.register` を直接渡すと、React Compiler の lint が render 中の ref の読み取りと見なす
+ */
+const registerNotice = bottomNoticeStore.register
+
+/**
+ * 救済が効いた後に 1 回だけ出す知らせ。画面の下に張り付けて重ねる（sticky）。fixed で重ねると、ページに知らせの分の空きが無く、
+ * ページの終わり近くの要素を知らせの上へ送れないため。
  * サーバーの描画とハイドレーションの間は知らせた扱いにして何も描かず、localStorage を読んでから出す
  */
 export function StreakRescueNotice({ message, rescuedDate }: { message: string, rescuedDate: string }) {
@@ -24,7 +29,7 @@ export function StreakRescueNotice({ message, rescuedDate }: { message: string, 
 
   return (
     <div
-      ref={bottomNoticeStore.register}
+      ref={registerNotice}
       className="sticky bottom-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom)+1rem)] z-40 mt-6 sm:bottom-6 sm:ml-auto sm:w-96"
       role="status"
     >
