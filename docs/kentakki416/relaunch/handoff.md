@@ -2,7 +2,7 @@
 
 セッションをまたいで relaunch のチームの作業を続けるための文書。統括（メインのエージェント）が、作業を止めるたびに書き直す。前のセッションのサブエージェントは残らないので、再開するときは役割ごとに立て直し、この文書の「作業中のもの」から続きを依頼する。
 
-最終更新：2026-12-06 23:20（JST）。進み具合は Artifact（https://claude.ai/artifact/GWZcBxNHRtrDhtTVKMidWY 。設定は `~/.claude/task-hubs/tech-english.json`、`task-hub` skill）で追う。
+最終更新：2026-12-09（JST）。進み具合は Artifact（https://claude.ai/artifact/X4aPcw8cZvyHBZBtsWUY4r 。設定は `~/.claude/task-hubs/tech-english.json`、`task-hub` skill）で追う。12-09 にオーナーの Claude のアカウントが変わり、前のページ（`GWZcBxNHRtrDhtTVKMidWY`）が開けなくなったので作り直した。step の状態はロードマップと PR の一覧から `python3 -I ~/.claude/task-hubs/tech-english-rebuild.py <roadmap.md> <PR の一覧の JSON> <出力先> [<前の tasks>] [<上書き>]` で組み直せる。decisions.md・roadmap.md に残る古い URL は当時の記録として残す。
 
 ## 目次
 
@@ -101,10 +101,10 @@
 - #233 の範囲の外（ディレクタの判定で決める）：確認問題に答えただけでホームへ移るとナビが 0 日の淡いまま（main から）。デザイナに回すもの：「救済は残り 0 つです」の文言（進捗と読み上げの 3 か所）・「救済 0 / 2」の読み分け・ナビの ◇◇ の説明の置き場所
 
 次の候補（ロードマップの順。1 人 1 PR で新しいエージェントに頼む。依頼の文は scratchpad の `team-brief-short.md` を最初に読ませる短い形。会話が 60 万トークンを超えた作者には指摘の直しを頼まず、新しいエージェントに引き継ぐ。ディレクタの H は作者と相互レビューが使っていない「人 × 幅」を指定する）：
-- 作業中：なし（#233 は上のとおり止めてある）
+- 作業中（12-09）：#233 の直しの仕上げ（M8）、M3-5f（N2）
 - follow-up：M3-5f（日本語の文字の範囲を `@repo/domain` に寄せ、web へは api-schema から re-export）・M3-4c（デザイナに形を確かめる）・M1-16b・M1-12f・M3-2b・M4-9
 - 教材が 2 章になってから：M2-6a（右側の籠・ユニットをまたぐ跳び）
-- 進み具合は Artifact（https://claude.ai/artifact/GWZcBxNHRtrDhtTVKMidWY ）
+- 進み具合は Artifact（https://claude.ai/artifact/X4aPcw8cZvyHBZBtsWUY4r ）
 
 デザイナにまとめて回すもの：12-06 の午後に 11 件をまとめて頼み、すべて決まった（D100、デザインの正本は `3aaf7843`）。次に溜まったら、また 1 回で頼む。今溜まっているもの：#227 で作者がデザインから変えた 6 点（D104 (1)。縮めた帯を出す時刻・「1 / 5」を進捗バーに重ねる・640px 以上の下の 128px・現在地へ送る位置をずらす・飛ばしたらすぐ待機の絵・縮めた帯の幅）を `learning-path-motion.md` に反映する
 
