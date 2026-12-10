@@ -3,6 +3,7 @@
   "compilerOptions": {
     "module": "nodenext",
     "moduleResolution": "nodenext",
+    "outDir": "./dist",
     "types": ["node", "vitest/globals"]
   },
   "include": ["${configDir}/src/**/*", "${configDir}/test/**/*", "${configDir}/scripts/**/*", "${configDir}/vitest.config.ts"]

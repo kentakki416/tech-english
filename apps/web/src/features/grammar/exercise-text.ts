@@ -1,4 +1,9 @@
-import { type GrammarAnswerResponse, grammarAnswerSchema, type GrammarPublicExercise } from "@repo/api-schema"
+import {
+  GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN,
+  type GrammarAnswerResponse,
+  grammarAnswerSchema,
+  type GrammarPublicExercise,
+} from "@repo/api-schema"
 
 import { formatChoiceLetter } from "@/libs/format"
 
@@ -9,11 +14,6 @@ const BLANK_MARK = "____"
 const JAPANESE_PATTERN = /[぀-ヿ㐀-鿿]/
 
 const BLANK_ANSWER_TEXT_PATTERN = /^\s*\.?\s*$/
-
-/**
- * かな・漢字・和文の記号（U+3001〜U+303F）。NFKC でならした後に当てるので、全角の空白（U+3000）は空白になって当たらず、半角カナはかなになって当たる
- */
-const JAPANESE_INPUT_PATTERN = /[\u3001-\u30FF\u3400-\u9FFF]/
 
 /**
  * East Asian Width が F / W の主な範囲で、全部ではない。穴埋めに打たれるのは全角の英数字・記号・かな・漢字なので足りる
@@ -60,7 +60,7 @@ export const calculateFillBlankInputSize = (text: string): number => {
 }
 
 const listJapaneseInputCharacters = (text: string): string[] =>
-  [...new Set(Array.from(text).filter(character => JAPANESE_INPUT_PATTERN.test(character.normalize("NFKC"))))]
+  [...new Set(Array.from(text).filter(character => GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(character.normalize("NFKC"))))]
 
 /**
  * api は全角を半角にならし（NFKC）、前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。同じならしで判定し、それと同じ答えを送らない
