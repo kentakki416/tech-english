@@ -28,7 +28,7 @@
 
 api・worker と同じく、手順と業務の判定とデータの出し入れを分ける。
 
-- **タスク**：1 つの処理の入口。DB client・Repository・外部 API の client を組み立てて service に渡すだけで、判定や計算は書かない
+- **タスク**：1 つの処理の入口。受け取った DB client で Repository を作り、外部 API の client と一緒に service に渡すだけで、判定や計算は書かない（DB client の作成と切断・終了コードは、タスクを包む実行の仕組みが持つ）
 - **service**：処理の手順。業務の判定と計算は `@repo/domain` の関数を呼ぶ。入力（今の時刻・閾値）と Repository を引数で受けるので、タスクとテストから同じ形で呼べる
 - **repository**：cron が使う操作だけを持つ。api・worker と interface は共有しない（使う操作が違い、共有すると使わないメソッドが漏れるため）
 

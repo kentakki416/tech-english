@@ -20,17 +20,13 @@ Expo + React Native のアプリ（expo-router のファイルベースのルー
 src/
   app/                        # ルーティング + ページ構成（薄く保つ）
   components/
-    ui/                       # 汎用UIコンポーネント（Button, Input等）
+    ui/                       # 汎用UIコンポーネント（ドメイン知識なしで動く）
     layout/                   # レイアウト系（Header, Sidebar等）
-    features/                 # 機能固有のUIコンポーネント
-      {feature}/              #   例: memo/MemoForm.tsx, memo/MemoListItem.tsx
-  features/                   # ロジックのみ（レンダリングなし）
-    {feature}/
-      {feature}.api.ts        #   API通信
-      {feature}.entity.ts     #   型・エンティティ
-      {feature}.store.ts      #   状態管理（zustand）
+    features/{feature}/       # 機能固有のUIコンポーネント
+  features/{feature}/         # ロジックのみ（API通信・型・状態。レンダリングなし）
   hooks/                      # 共有カスタムフック
-  constants/                  # 定数
+  const/                      # 定数
+  libs/                       # ユーティリティ（APIクライアント等）
 ```
 
 ### 依存の方向
@@ -38,7 +34,7 @@ src/
 ```
 app/ → components/ → features/(ロジック)
                    → hooks/
-                   → constants/
+                   → const/
 ```
 
 上位から下位への一方向のみ。`features/`（ロジック）はUIに依存しない。

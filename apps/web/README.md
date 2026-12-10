@@ -26,24 +26,15 @@
 ```
 src/
   app/                        # ルーティング + ページ構成（薄く保つ）
-    (auth)/                   # Route Group（認証関連）
     {route}/                  # 1 route = 1 ディレクトリ
       page.tsx                #   ページ（薄いグルー。componentsを組むだけ）
       actions.ts              #   Server Action（このページ専用・featuresに委譲）
     api/                      # Route Handler（認証cookie/redirect・Client fetch用のprivate BFFのみ）
   components/
-    ui/                       # 汎用UIコンポーネント（Button, Input等）
-    layout/                   # レイアウト系（Header, Footer等）
-    features/                 # 機能固有のUIコンポーネント
-      {feature}/              #   機能ごとの UI コンポーネント
-  features/                   # ロジックのみ（レンダリングなし）
-    {feature}/
-      {feature}.api.ts        #   API通信（Server Component側でのfetch）
-      {feature}.entity.ts     #   型・エンティティ
-      {feature}.store.ts      #   状態管理（zustand）
-  hooks/                      # カスタムフック（基本はここ。UI挙動系が中心）
+    ui/                       # 汎用UIコンポーネント（ドメイン知識なしで動く）
+    features/{feature}/       # 機能固有のUIコンポーネント
+  features/{feature}/         # ロジックのみ（API通信・型・状態。レンダリングなし）
   libs/                       # ユーティリティ（APIクライアント等）
-  constants/                  # 定数
   proxy.ts                    # リクエストの前の認証の確認
 ```
 
@@ -51,8 +42,6 @@ src/
 
 ```
 app/ → components/ → features/(ロジック)
-                   → hooks/
-                   → constants/
 ```
 
 上位から下位への一方向のみ。`features/`（ロジック）はUIに依存しない。

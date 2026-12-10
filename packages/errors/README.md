@@ -1,6 +1,6 @@
 # @repo/errors
 
-業務エラーを **値として** 返すための `Result<T>` 型と、`ApiError` を作る関数を提供する package。api・cron・worker の server-side の app で使う。
+業務エラーを **値として** 返すための `Result<T>` 型と、`ApiError` を作る関数を提供する package。server-side の app で使う。
 
 ## 目次
 
@@ -14,7 +14,7 @@
 
 - **業務エラーは throw せず、`Result` の値で返す。** 入力の誤り・重複・見つからない のように業務で起こりうるエラーは戻り値で表す。DB の障害のような想定外のエラーだけを throw し、`Result` には乗せない
 - **`Result<T>` は判別できる union にする。** 呼び出し側は `.ok` で分けないと値を取り出せないので、業務エラーの扱い忘れが型で分かる
-- **`ApiError` は HTTP のステータスと種類を持つ。** api は受け取った `ApiError` をそのままレスポンスにでき、cron・worker はログや分岐に使える
+- **`ApiError` は HTTP のステータスと種類を持つ。** api は受け取った `ApiError` をそのままレスポンスにできる
 - **型と関数だけを持つ。** singleton も factory も持たず、ほかの `@repo/*` にも依存しない（Node でもブラウザでも動く）。業務を知らない道具なので `domain/` ではなく `packages/` に置く
 
 ## 使い方
@@ -39,7 +39,7 @@ export const getMemoById = async (
 
 | 関数 | ステータス | 使うとき |
 | --- | --- | --- |
-| `badRequestError(message, details?)` | 400 | 入力が業務の条件を満たさない。原因が複数あるときは `details`（`code`・`path` を持つ `ApiErrorDetail[]`）で並べる |
+| `badRequestError(message, details?)` | 400 | 入力が業務の条件を満たさない。原因が複数あるときは `details`（`code`・`message`・`path` を持つ `ApiErrorDetail[]`）で並べる |
 | `unauthorizedError(message)` | 401 | 本人を確かめられない |
 | `forbiddenError(message)` | 403 | 本人だが、その操作を許されていない |
 | `notFoundError(message)` | 404 | 対象が無い |

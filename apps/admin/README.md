@@ -50,25 +50,16 @@ Next.js 16 (App Router) を使用した管理画面アプリケーション
 src/
   app/                        # ルーティング + ページ構成（薄く保つ）
     (auth)/                   # 認証ページ（サイドバーなし、専用レイアウト）
-      signin/                 #   サインイン画面（Google でのサインインを始める Server Action も）
-      demo/                   #   デモ（サインイン・サインアップのフォームの見本。URL は /demo/...）
     (dashboard)/              # 管理画面（サイドバー + ヘッダー付きレイアウト）
-      demo/                   #   デモ（TailAdmin の画面と UI 部品の見本。URL は /demo/...）
   components/
-    ui/                       # 汎用UIコンポーネント（Button, Input等）
-    layout/                   # レイアウト系（AppHeader, AppSidebar, Backdrop等）
-      AdminShell.tsx          #   サイドバー・ヘッダー・本文の枠（client）。(dashboard)/layout.tsx が admin と通知を渡す
-    features/                 # 機能固有のUIコンポーネント
-      {feature}/              #   例: auth/GoogleSignInButton.tsx, dashboard/DashboardMetrics.tsx
+    ui/                       # 汎用UIコンポーネント（ドメイン知識なしで動く）
+    layout/                   # レイアウト系（ヘッダー・サイドバー・本文の枠）
+    features/{feature}/       # 機能固有のUIコンポーネント
     demo/                     # デモだけが使う部品・CSS・サイドバーの「デモ」の項目
-  config/                     # アプリ名・言語・タイムゾーンなどの設定（app.ts）
-  features/                   # ロジックのみ（レンダリングなし）
-    {feature}/
-      {feature}.context.tsx   #   状態管理（React Context）
-    admin/                    #   サインイン中の admin の取得（admin.api.ts）と表示名
-    notification/             #   ヘッダーの通知（今は空を返すスタブ）と、すべて既読にする Server Action
+  config/                     # アプリ名・言語・タイムゾーンなどの設定
+  features/{feature}/         # ロジックのみ（API通信・状態。レンダリングなし）
   hooks/                      # 共有カスタムフック
-  icons/                      # SVGアイコン（@svgr/webpack）
+  icons/                      # SVGアイコン
   libs/                       # ユーティリティ（APIクライアント等）
 ```
 
