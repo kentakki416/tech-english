@@ -183,5 +183,5 @@ module.exports = [...baseConfig, { ignores: ["generated/**"] }]
 
 ## 関連
 
-- ルートの [CLAUDE.md](../../CLAUDE.md) — Code Style 全体の正本
+- ルートの [CLAUDE.md](../../CLAUDE.md) — コーディング規約（「コーディング規約」の節）全体の正本
 - 各 app の `eslint.config.js` — このパッケージの使用例
