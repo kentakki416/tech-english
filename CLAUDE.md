@@ -21,8 +21,8 @@ Turborepo + pnpm モノレポ。
 | --- | --- |
 | `domain/core` | 業務の型・定数・判定と計算（`@repo/domain`）。依存ゼロで、ブラウザでも動くコードだけ。enum 的な値の集合はここが正本で、api-schema の `z.enum` と DB の `CHECK` はここの定数から作る |
 | `domain/api-schema` | API の契約（`@repo/api-schema`） |
-| `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査）。使う app が 1 つでもここに置く |
-| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`content-extractor`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
+| `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査、`passage-extractor`：英文の文書を本文候補に切り分ける）。使う app が 1 つでもここに置く |
+| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
 | `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 
 `domain/` に置くのは、業務の言葉で書かれていて、かつ外部サービス（DB・Redis・S3・ClickHouse・HTTP・Queue）を呼ばないものだけ。業務を知らない道具（errors など）と外部サービスにつなぐ部品は `packages/` か app に置く（下の「packages/ の決まり」）。業務の判定と外部サービスの呼び出しが混ざるものは、判定を domain に、呼び出しを `packages/` か app の client に分ける。package ごとの説明は各 package の README にある。package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
@@ -90,7 +90,7 @@ pnpm test         # テスト
 pnpm typecheck    # 型チェック（tsc --noEmit。web / admin は next typegen、mobile は expo customize tsconfig.json で route の型を作ってから）。vitest は型を見ないので、CI はこれを別に流す
 ```
 
-各アプリ固有のコマンドは対応サブディレクトリの `CLAUDE.md` を参照。前提は Node.js `^20.19.4 || ^22.13.0 || >=24.0.0`（依存の `engines` に合わせた範囲。20 系の下限 20.19.4 は mobile の React Native 0.81 / Metro 0.83 の、22 系の下限 22.13 と 21・23 系を外すのは jsdom 29 と Vitest 4 の `engines` による。jsdom 29 は web のテストのほか、api・worker が実行時に読む `@repo/content-extractor` も使う）/ pnpm >=9（インフラ作業時は Terraform + AWS CLI）。
+各アプリ固有のコマンドは対応サブディレクトリの `CLAUDE.md` を参照。前提は Node.js `^20.19.4 || ^22.13.0 || >=24.0.0`（依存の `engines` に合わせた範囲。20 系の下限 20.19.4 は mobile の React Native 0.81 / Metro 0.83 の、22 系の下限 22.13 と 21・23 系を外すのは jsdom 29 と Vitest 4 の `engines` による。jsdom 29 は web のテストのほか、api・worker が実行時に読む `@repo/passage-extractor` も使う）/ pnpm >=9（インフラ作業時は Terraform + AWS CLI）。
 
 ## Code Style
 

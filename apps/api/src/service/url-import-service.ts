@@ -1,4 +1,3 @@
-import type { PassageChunk } from "@repo/content-extractor"
 import {
   type ChunkRejectReason,
   normalizePassageTitle,
@@ -10,6 +9,7 @@ import {
 } from "@repo/domain"
 import { badRequestError, err, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
+import type { PassageChunk } from "@repo/passage-extractor"
 
 import type { FetchedPage, IPageFetcher } from "../client/page-fetcher"
 import type {

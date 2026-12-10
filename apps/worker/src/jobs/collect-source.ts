@@ -6,7 +6,7 @@ import { selectGitHubMinRateLimitRemaining } from "../const/collection"
 import type { SourceCollectionOutcome, SourceCollectionRunClaim, SourceCollectionRunRepository } from "../repository"
 import type { CollectionRuntime } from "../runtime/collection"
 /**
- * service/collection の index は @repo/content-extractor（jsdom）まで読むので、例外のクラスはファイルを直接読む
+ * service/collection の index は @repo/passage-extractor（jsdom）まで読むので、例外のクラスはファイルを直接読む
  */
 import { SourceNotCollectableError } from "../service/collection/errors"
 

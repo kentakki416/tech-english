@@ -1,6 +1,6 @@
-import { type ExtractedDocument, EXTRACTION_VERSION, isTargetPath } from "@repo/content-extractor"
 import type { GitHubRepositorySource, SourceDocument } from "@repo/domain"
 import { logger } from "@repo/logger"
+import { type ExtractedDocument, EXTRACTION_VERSION, isTargetPath } from "@repo/passage-extractor"
 
 import type { GitHubTreeEntry } from "../../client/github"
 

@@ -1,14 +1,14 @@
+import { EXTRACTION_VERSION } from "@repo/passage-extractor"
+
+import { PageFetcher } from "../../src/client/page-fetcher"
 import {
   BlockedUrlError,
   CrawlDelayTooLongError,
-  EXTRACTION_VERSION,
   type FetchPageResult,
   type IWebPageClient,
   WebDeadlineExceededError,
   WebSourceThrottledError,
-} from "@repo/content-extractor"
-
-import { PageFetcher } from "../../src/client/page-fetcher"
+} from "../../src/client/web-page"
 import { buildWebsiteSource } from "../service/source-service/fixtures"
 
 /**
@@ -31,9 +31,9 @@ const mocks = vi.hoisted(() => {
   return { client, WebPageClient: vi.fn(FakeWebPageClient) }
 })
 
-vi.mock(import("@repo/content-extractor"), async (importOriginal) => ({
+vi.mock(import("../../src/client/web-page/index.js"), async (importOriginal) => ({
   ...(await importOriginal()),
-  WebPageClient: mocks.WebPageClient as unknown as typeof import("@repo/content-extractor").WebPageClient,
+  WebPageClient: mocks.WebPageClient as unknown as typeof import("../../src/client/web-page/index.js").WebPageClient,
 }))
 
 const NOW = new Date("2026-10-20T03:00:00.000Z")

@@ -126,9 +126,6 @@ importers:
       '@repo/api-schema':
         specifier: workspace:^
         version: link:../../domain/api-schema
-      '@repo/content-extractor':
-        specifier: workspace:^
-        version: link:../../packages/content-extractor
       '@repo/db':
         specifier: workspace:^
         version: link:../../packages/db
@@ -147,6 +144,9 @@ importers:
       '@repo/logger':
         specifier: workspace:^
         version: link:../../packages/logger
+      '@repo/passage-extractor':
+        specifier: workspace:^
+        version: link:../../domain/feature/passage-extractor
       '@repo/queue':
         specifier: workspace:^
         version: link:../../packages/queue
@@ -171,6 +171,12 @@ importers:
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
+      robots-parser:
+        specifier: ^3.0.1
+        version: 3.0.1
+      undici:
+        specifier: ^7.16.0
+        version: 7.30.0
       uuid:
         specifier: ^13.0.0
         version: 13.0.2
@@ -559,9 +565,6 @@ importers:
 
   apps/worker:
     dependencies:
-      '@repo/content-extractor':
-        specifier: workspace:^
-        version: link:../../packages/content-extractor
       '@repo/data-warehouse':
         specifier: workspace:^
         version: link:../../packages/data-warehouse
@@ -574,6 +577,9 @@ importers:
       '@repo/logger':
         specifier: workspace:^
         version: link:../../packages/logger
+      '@repo/passage-extractor':
+        specifier: workspace:^
+        version: link:../../domain/feature/passage-extractor
       '@repo/queue':
         specifier: workspace:^
         version: link:../../packages/queue
@@ -716,17 +722,14 @@ importers:
         specifier: ^3.25.76
         version: 3.25.76
 
-  packages/content-extractor:
+  domain/feature/passage-extractor:
     dependencies:
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
       '@repo/domain':
         specifier: workspace:^
-        version: link:../../domain/core
-      '@repo/logger':
-        specifier: workspace:^
-        version: link:../logger
+        version: link:../../core
       '@types/mdast':
         specifier: ^4.0.4
         version: 4.0.4
@@ -754,12 +757,6 @@ importers:
       remark-parse:
         specifier: ^11.0.0
         version: 11.0.0
-      robots-parser:
-        specifier: ^3.0.1
-        version: 3.0.1
-      undici:
-        specifier: ^7.16.0
-        version: 7.30.0
       unified:
         specifier: ^11.0.5
         version: 11.0.5
@@ -769,10 +766,10 @@ importers:
     devDependencies:
       '@repo/eslint-config':
         specifier: workspace:^
-        version: link:../eslint-config
+        version: link:../../../packages/eslint-config
       '@repo/typescript-config':
         specifier: workspace:^
-        version: link:../typescript-config
+        version: link:../../../packages/typescript-config
       '@types/jsdom':
         specifier: ^28.0.3
         version: 28.0.3

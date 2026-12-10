@@ -1,4 +1,4 @@
-import { EXTRACTION_VERSION } from "@repo/content-extractor"
+import { EXTRACTION_VERSION } from "@repo/passage-extractor"
 
 import { collectSourceById, SourceNotCollectableError } from "../../../src/service/collection"
 

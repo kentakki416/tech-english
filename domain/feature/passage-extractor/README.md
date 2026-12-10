@@ -1,6 +1,6 @@
-# packages/content-extractor（`@repo/content-extractor`）
+# domain/feature/passage-extractor（`@repo/passage-extractor`）
 
-Markdown / MDX / HTML から本文を抽出して本文候補に切り分ける処理と、サイトのページを礼儀正しく安全に取得する処理。本文の抽出は worker の収集（`collect-source`。admin の今すぐ収集。GitHub の Markdown）と api の URL からの取り込み（サイトの HTML）で共有し、サイトの取得は api の URL からの取り込みだけが使う（サイトは収集しない）。env も DB も知らない（設定はコンストラクタ・引数で受け取る）。
+Markdown / MDX / HTML から本文を抽出して、問題の題材の候補（本文候補）に切り分ける処理と、対象パスの判定。worker の収集（`collect-source`。admin の今すぐ収集。GitHub の Markdown）と api の URL からの取り込み（サイトの HTML）が使う。外部サービスは呼ばず、env も DB も知らない（文字列を受け取って切り分けるだけ。サイトの取得は api の `src/client/web-page/`）。
 
 ## ファイル
 
@@ -23,19 +23,13 @@ Markdown / MDX / HTML から本文を抽出して本文候補に切り分ける�
 
 - **抽出の版（`EXTRACTION_VERSION`、`src/document/const.ts`）**：`src/document` の変更のうち、ブロック・切り分け・本文候補の条件が変わるものをしたら上げる（実装した日の日付）。上げると、取得済みの文書を次の収集で切り分け直す
 
-### サイトの取得
+### 対象パス・URL
 
 | ファイル | 役割 |
 | --- | --- |
-| `src/web/` | `WebPageClient`（1 ソースにつき 1 つ。robots.txt・リクエストの間隔・取得先の制限。任意で取得の期限〈`deadlineAt`〉と Crawl-delay の上限〈`maxCrawlDelaySeconds`〉）、`safe-lookup.ts`（接続のときに名前解決したアドレスを検査する lookup）、`BlockedUrlError` / `WebSourceThrottledError` / `CrawlDelayTooLongError` / `WebDeadlineExceededError` |
 | `src/path-filter.ts` | 対象パス / 除外パスの glob 判定（picomatch）と、glob の固定部分のディレクトリ |
 | `src/url.ts` | ページの URL の正規化（クエリ・フラグメントを除く。https のみ）と取得しない拡張子 |
 | `src/website-pages.ts` | 取得したページ（リダイレクトの行き先）が本文候補を作ってよい URL か（ページの拡張子・対象パス）と、HTML の抽出 |
-| `src/const.ts` | User-Agent・robots.txt の照合名・Crawl-delay の上限・タイムアウト・HTML の大きさの上限・リダイレクトの上限 |
-
-fetch はグローバルではなく undici のもの（npm の undici の `Agent` をグローバルの fetch に渡すと版の違いで動かないことがあるため）。undici は Node 20 で動く v7 に固定している（v8 は Node 22.19 以上が必要）。
-
-取得先の制限（SSRF 対策）と robots.txt の扱いは `src/web/web-page-client.ts`・`src/web/safe-lookup.ts`、api の URL の取り込みでの取得の期限・リクエストの間隔は `apps/api/CLAUDE.md` の「サイトのページの取得」。
 
 ## ESM 専用の依存（require(esm)）
 
@@ -49,4 +43,3 @@ fetch はグローバルではなく undici のもの（npm の undici の `Agen
 ## テスト
 
 - `pnpm test`（Vitest）。`test/document/` は `test/fixtures/document/` の fixture を使う。**fixture の英文は自作する**（実在のドキュメントをコピーしない。ライセンスのため）
-- 実在のサイトにリクエストを送るテストは書かない（`fetch`・`sleep`・`now` を差し替える。`localhost` を名前解決で弾くテストだけは実物の undici を使う。外部には接続しない）

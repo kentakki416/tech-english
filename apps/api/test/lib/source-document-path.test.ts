@@ -1,4 +1,4 @@
-import { isTargetPath } from "@repo/content-extractor"
+import { isTargetPath } from "@repo/passage-extractor"
 
 import {
   buildDefaultExcludeGlobs,

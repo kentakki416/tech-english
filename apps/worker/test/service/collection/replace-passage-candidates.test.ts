@@ -1,5 +1,5 @@
-import type { PassageChunk } from "@repo/content-extractor"
 import { SUPERSEDED_PASSAGE_REJECT_REASON } from "@repo/domain"
+import type { PassageChunk } from "@repo/passage-extractor"
 
 import { replacePassageCandidates } from "../../../src/service/collection"
 
