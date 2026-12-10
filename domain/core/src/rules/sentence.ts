@@ -1,4 +1,4 @@
-import type { ExtractedSentence } from "../types/passage"
+import type { ExtractedSentence } from "../types/sentence"
 
 /**
  * これより長い文は単語の前後を残して … で切る

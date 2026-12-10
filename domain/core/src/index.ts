@@ -81,8 +81,8 @@ export { XP_BREAKDOWN_KINDS, XP_RULES } from "./const/xp"
 export { findMisleadingChoiceIndexes, isQuestionNeedingReview } from "./rules/admin-stats"
 export { isAttemptStatus, isWordLookupSource } from "./rules/attempt"
 export { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "./rules/attempt-expiry"
-export { calculateWordsPerMinute, clampElapsedSeconds, gradeAnswers, hasAnswerKeyChanged, isOvertime } from "./rules/attempt-grading"
-export { convertToUserAudioStatus, isAudioStatus, resolveAudioStatus } from "./rules/audio"
+export { calculateWordsPerMinute, clampElapsedSeconds, gradeAnswers, hasAnswerKeyChanged, isOvertime } from "./rules/attempt-result"
+export { buildSentenceClip, convertToUserAudioStatus, isAudioStatus, resolveAudioStatus } from "./rules/audio"
 export { buildCollectorUserAgent } from "./rules/collector"
 export { generateLookupCandidates, pickFirstEntry } from "./rules/dictionary"
 export { normalizeEmail } from "./rules/email"
@@ -134,7 +134,6 @@ export { findSurfaceRange, findSurfaceRanges, hasQuote, isSurfaceAt, numberHeadi
 export { getEntitlements, isPlan, isPlanAtLeast, isSamePlanPeriod, resolvePlan } from "./rules/plan"
 export { isQuestionType } from "./rules/question"
 export { extractSentence } from "./rules/sentence"
-export { buildSentenceClip } from "./rules/sentence-clip"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export {
   calculateStreakWithRescues,
@@ -163,7 +162,6 @@ export type {
   AttemptAnswer,
   AttemptStatus,
   AttemptWordLookup,
-  DictionaryEntry,
   GradedAnswer,
   ReadingAttempt,
   WordLookupSource,
@@ -178,6 +176,7 @@ export type {
   WordAudio,
 } from "./types/audio"
 export type { AuthAccount, AuthAccountWithUser } from "./types/auth-account"
+export type { DictionaryEntry } from "./types/dictionary"
 export type { EventName } from "./types/event"
 export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
 export type {
@@ -233,7 +232,6 @@ export type { MembershipTier } from "./types/membership-tier"
 export type { Memo } from "./types/memo"
 export type {
   ChunkRejectReason,
-  ExtractedSentence,
   Passage,
   PassageBlock,
   PassageBlockType,
@@ -245,6 +243,7 @@ export type { PassageSegmentKind } from "./types/passage-segment"
 export type { Entitlements, Plan, PlanSource, ResolvedPlan, UserSubscription } from "./types/plan"
 export type { GlossaryEntry, Question, QuestionType } from "./types/question"
 export type { ReminderSetting } from "./types/reminder"
+export type { ExtractedSentence } from "./types/sentence"
 export type {
   AllowedLicense,
   GitHubRepositorySource,

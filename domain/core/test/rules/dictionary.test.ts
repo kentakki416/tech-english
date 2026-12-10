@@ -1,5 +1,5 @@
 import { generateLookupCandidates, pickFirstEntry } from "../../src/rules/dictionary"
-import type { DictionaryEntry } from "../../src/types/attempt"
+import type { DictionaryEntry } from "../../src/types/dictionary"
 
 const FIXED_DATE = new Date("2026-10-12T00:00:00.000Z")
 

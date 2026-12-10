@@ -1,5 +1,5 @@
 import { IRREGULAR_WORD_FORMS } from "../const/dictionary"
-import type { DictionaryEntry } from "../types/attempt"
+import type { DictionaryEntry } from "../types/dictionary"
 
 /**
  * 語尾を外した後に残す語幹の最短の長さ（is → i、ped → p のような 1 文字の候補を作らない）

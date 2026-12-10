@@ -1,4 +1,4 @@
-import { calculateWordsPerMinute, clampElapsedSeconds, gradeAnswers, hasAnswerKeyChanged, isOvertime } from "../../src/rules/attempt-grading"
+import { calculateWordsPerMinute, clampElapsedSeconds, gradeAnswers, hasAnswerKeyChanged, isOvertime } from "../../src/rules/attempt-result"
 
 const STARTED_AT = new Date("2026-10-12T10:00:00.000Z")
 
