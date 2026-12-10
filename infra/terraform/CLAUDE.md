@@ -86,7 +86,7 @@ prd の Blue/Green 承認は GitHub Actions UI の "Review pending deployments" 
 
 ```bash
 # 承認
-aws ssm put-parameter --name "/my-app-prd-api/deploy/approval" --value "approved"  --overwrite
+aws ssm put-parameter --name "/tech-english-prd-api/deploy/approval" --value "approved"  --overwrite
 # 拒否してロールバック
-aws ssm put-parameter --name "/my-app-prd-api/deploy/approval" --value "rejected" --overwrite
+aws ssm put-parameter --name "/tech-english-prd-api/deploy/approval" --value "rejected" --overwrite
 ```

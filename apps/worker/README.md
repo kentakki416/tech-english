@@ -28,7 +28,7 @@ Queue の配送は at-least-once で、リトライ・止まったジョブの�
 
 - **ハンドラ**：ジョブ 1 件の処理。依存を引数で受け取る関数にし、Queue の実装を知らない
 - **結線**：Queue の実装とハンドラをつなぐだけ。Queue を替えるときに変わるのはここだけ
-- **service・repository**：手順と、データの出し入れ。業務の判定と計算は `@repo/domain` の関数を呼ぶ（api・cron と同じ）
+- **service（任意）・repository**：手順と、データの出し入れ。業務の判定と計算は `@repo/domain` の関数を呼ぶ（api・cron と同じ）
 - **起動**：接続を作り、Repository を組み立て、worker を起動し、終了の処理を登録する。どのデータウェアハウスに書くかもここだけで決める
 
 ジョブを積む側の使い方は [`@repo/queue`](../../packages/queue/README.md)。

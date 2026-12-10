@@ -35,7 +35,7 @@ src/
     ui/                       # 汎用UIコンポーネント（Button, Input等）
     layout/                   # レイアウト系（Header, Footer等）
     features/                 # 機能固有のUIコンポーネント
-      {feature}/              #   例: auth/LoginForm.tsx
+      {feature}/              #   機能ごとの UI コンポーネント
   features/                   # ロジックのみ（レンダリングなし）
     {feature}/
       {feature}.api.ts        #   API通信（Server Component側でのfetch）

@@ -1,6 +1,6 @@
 # apps/api セットアップ手順
 
-`apps/api`（Express.js + TypeScript の API サーバー）のローカル開発環境セットアップ手順。設計思想・テスト戦略は [`apps/api/README.md`](../../apps/api/README.md) を参照。
+`apps/api`（Express.js + TypeScript の API サーバー）のローカル開発環境セットアップ手順。設計思想・テストの方針は [`apps/api/README.md`](../../apps/api/README.md) を参照。
 
 ## 目次
 

@@ -15,10 +15,8 @@ AWS デプロイ用の Infrastructure as Code (Terraform)。本ドキュメン�
 infra/terraform/aws/
 ├── bootstrap/   # S3 backend のみ (state lock は S3 ネイティブの use_lockfile)。一度だけローカル apply (local state)
 ├── account/     # OIDC provider / GitHub Actions IAM role / ECR (アカウント単位、remote state)
-├── env/
-│   ├── dev/     # dev 環境 (rolling デプロイ、api.dev.<domain>)
-│   └── prd/     # prd 環境 (Blue/Green デプロイ、api.<domain>)
-└── modules/     # 再利用可能な module (vpc / alb / ecs-cluster / ecs-workload / rds / elasticache / acm / route53 / secrets / clickhouse-service / clickpipes-postgres-cdc)
+├── env/         # 環境ごと（dev: rolling デプロイ、prd: Blue/Green デプロイ、min: 固定費を抑えた本番構成）
+└── modules/     # 再利用する module（ネットワーク・ECS・DB・キャッシュ・証明書・DNS・secret など）
 ```
 
 Route 53 hosted zone は Terraform 管理外。Route 53 Domains でドメインを購入すると AWS が同名 hosted zone を自動作成し、Registrar 側の NS もその hosted zone に自動で向くため、env/{dev,prd} は `data "aws_route53_zone"` で参照するだけで済む（[公式ドキュメント](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/domain-register.html)）。

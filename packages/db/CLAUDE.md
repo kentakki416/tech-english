@@ -1,6 +1,6 @@
 # packages/db
 
-DB のテーブル定義・マイグレーション・seed を変えるときの決まりと手順。設計（Drizzle を使う理由・マイグレーションの分け方・client の作り方）は [`README.md`](./README.md)。
+DB のテーブル定義・マイグレーション・seed を変えるときの決まりと手順。Drizzle を使う理由は [`docs/tech-stack/drizzle.md`](../../docs/tech-stack/drizzle.md)、マイグレーションの分け方と client の作り方は [`README.md`](./README.md)。
 
 ## コマンド
 

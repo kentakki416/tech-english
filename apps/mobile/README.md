@@ -11,11 +11,6 @@ Expo + React Native のアプリ（expo-router のファイルベースのルー
   - [設計原則](#設計原則)
   - [コンポーネントの分類基準](#コンポーネントの分類基準)
 - [EAS によるビルド・公開](#eas-によるビルド公開)
-  - [セットアップ](#セットアップ)
-  - [ビルドプロファイル](#ビルドプロファイル)
-  - [ビルド](#ビルド)
-  - [ストアへの提出](#ストアへの提出)
-  - [OTA アップデート (EAS Update)](#ota-アップデート-eas-update)
 
 ## アーキテクチャ
 
@@ -73,67 +68,4 @@ API のリクエスト・レスポンスの型は、ローカルで定義せず 
 
 ## EAS によるビルド・公開
 
-[EAS (Expo Application Services)](https://docs.expo.dev/eas/) を使ってアプリをビルド・公開できます。
-
-### セットアップ
-
-```bash
-# EAS CLI をグローバルにインストール
-npm install -g eas-cli
-
-# Expo アカウントにログイン
-eas login
-
-# プロジェクトを Expo に紐付け（初回のみ）
-eas init
-```
-
-### ビルドプロファイル
-
-`eas.json` に3つのプロファイルが定義されています。
-
-| プロファイル | 用途 | 配布方法 |
-|---|---|---|
-| `development` | 開発ビルド（dev client） | 内部配布 |
-| `preview` | テスト・レビュー用ビルド | 内部配布 |
-| `production` | ストア公開用ビルド | ストア |
-
-### ビルド
-
-```bash
-# 開発ビルド（iOS + Android）
-pnpm eas:build:dev
-
-# プレビュービルド（iOS + Android）
-pnpm eas:build:preview
-
-# 本番ビルド（iOS + Android）
-pnpm eas:build:prod
-
-# プラットフォーム別ビルド
-pnpm eas:build:ios
-pnpm eas:build:android
-```
-
-### ストアへの提出
-
-```bash
-# iOS（App Store Connect）
-pnpm eas:submit:ios
-
-# Android（Google Play Console）
-pnpm eas:submit:android
-```
-
-提出前に `eas.json` の `submit.production` セクションを設定してください。
-
-- **iOS**: `appleId`, `ascAppId`, `appleTeamId` を設定
-- **Android**: `serviceAccountKeyPath` に Google Play サービスアカウントキーのパスを設定
-
-### OTA アップデート (EAS Update)
-
-JavaScript バンドルのみの変更であれば、ストアを経由せずにアップデートを配信できます。
-
-```bash
-pnpm eas:update
-```
+ビルドとストアへの提出、ストアを通さないアップデート（OTA）は [EAS](https://docs.expo.dev/eas/) で行う。コマンドとビルドのプロファイルは [`CLAUDE.md`](./CLAUDE.md)。

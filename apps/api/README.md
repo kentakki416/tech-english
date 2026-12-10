@@ -34,7 +34,7 @@ Repository はデータストアへの読み書きを抽象化するだけにし
 - キャッシュや Queue を使うかは非機能要件の都合で、これも手順の側の判断になる
 - 業務の手順は取得・更新の結果で分岐することが多く、その詳細が Repository にあると Service を読んでも何をしているか分からない
 
-逆に、Service には Redis や Postgres といった技術の詳細（トランザクションの開始・`NX` などのオプション）を出さない。DB の行は Repository が domain の型に変えて返す。
+逆に、Service には Redis や Postgres といった技術の詳細（SQL・`NX` などのオプション）を出さない。トランザクションは、中身の見えない抽象（transaction runner）を通して扱う。DB の行は Repository が domain の型に変えて返す。
 
 ### 業務の判定は domain に置く
 
@@ -42,12 +42,7 @@ Repository はデータストアへの読み書きを抽象化するだけにし
 
 ### 業務エラーは値で返す
 
-業務で起こりうるエラー（入力の誤り・重複・見つからない など）は、Service が `Result` の値で返す。DB の障害のような想定外のエラーは throw し、まとめて 500 にする。
-
-- 業務エラーを例外にしないので、呼び出し側は成功と失敗を型で分けて扱え、扱い忘れがコンパイルで分かる
-- 業務エラー（4xx）と想定外のエラー（500）が別の経路を通るので、ログの重さ（warn / error）と返すステータスを経路ごとに決められる
-
-`Result` の型と作り方は [`@repo/errors`](../../packages/errors/README.md)、Controller・Service での書き方と try/catch を許すケースは [`CLAUDE.md`](./CLAUDE.md) の「エラーハンドリング」。
+業務で起こりうるエラーは Service が `Result` の値で返し、DB の障害のような想定外のエラーは throw してまとめて 500 にする（値で返す理由と `Result` の作り方は [`@repo/errors`](../../packages/errors/README.md)）。api では、業務エラー（4xx）と想定外のエラー（500）が別の経路を通るので、ログの重さ（warn / error）と返すステータスを経路ごとに決められる。Controller・Service での書き方と try/catch を許すケースは [`CLAUDE.md`](./CLAUDE.md) の「エラーハンドリング」。
 
 ## テストの方針
 
@@ -55,4 +50,4 @@ Repository はデータストアへの読み書きを抽象化するだけにし
 - **Controller はインテグレーションテスト**：Postgres と Redis は本物を使い、HTTP から呼んで、返すステータス・ボディと最後の DB の状態を確かめる。認証の middleware やリクエストの検証は、Controller のレスポンスの全パターンを確かめる中で一緒に確かめる
 - 自前のインフラ（Postgres・Redis）はモックしない。キー名・型の変換・SQL の誤りはモックでは見つからないため
 
-書き方の決まり（describe の分け方・アサーションの方針・足したテストを壊して確かめる手順）は [`CLAUDE.md`](./CLAUDE.md) の「テスト戦略」。
+書き方の決まりは [`CLAUDE.md`](./CLAUDE.md) の「テスト戦略」。
