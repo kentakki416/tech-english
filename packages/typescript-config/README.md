@@ -7,12 +7,13 @@
 - [役割](#役割)
 - [主な設定（base.json）](#主な設定basejson)
 - [使い方（新規 package / app 追加時）](#使い方新規-package--app-追加時)
+- [`outDir` は継承先にも書く](#outdir-は継承先にも書く)
 - [`tsconfig.json` と `tsconfig.build.json` の使い分け](#tsconfigjson-と-tsconfigbuildjson-の使い分け)
 
 ## 役割
 
 - 全 apps / packages で **同じ TS コンパイラ設定** を強制（`strict: true` / `target` / `module` 等）
-- `outDir` / `include` / `exclude` も `${configDir}` で base に集約済み（TS 5.5+）。標準的な package は **`extends` 1 行**で済む
+- `outDir` / `include` / `exclude` も `${configDir}` で base に集約済み（TS 5.5+）。標準的な package は **`extends` と `outDir` だけ**で済む
 
 ## 主な設定（base.json）
 
@@ -34,12 +35,15 @@
 
 ## 使い方（新規 package / app 追加時）
 
-標準的な package（`src` のみ・test 無し）は **extends 1 行**:
+標準的な package（`src` のみ・test 無し）は **extends と `outDir`**:
 
 ```jsonc
 // packages/<new-pkg>/tsconfig.json
 {
-  "extends": "@repo/typescript-config/base.json"
+  "extends": "@repo/typescript-config/base.json",
+  "compilerOptions": {
+    "outDir": "./dist"
+  }
 }
 ```
 
@@ -49,12 +53,20 @@
 // apps/<app>/tsconfig.json
 {
   "extends": "@repo/typescript-config/base.json",
-  "compilerOptions": { "types": ["node", "vitest/globals"] },
+  "compilerOptions": { "outDir": "./dist", "types": ["node", "vitest/globals"] },
   "include": ["${configDir}/src/**/*", "${configDir}/test/**/*"]
 }
 ```
 
 - Next.js / Expo の app（web / admin / mobile）は framework の preset を使い、base は extends しない。
+
+## `outDir` は継承先にも書く
+
+base を extends する `tsconfig.json` には、base と同じ `"outDir": "./dist"` も書く。
+
+その package に `node_modules` が無い（main を取り込んで package が増えた・移った後に、`pnpm install` より先に build した）と、`tsc` は `@repo/typescript-config/base.json` を見つけられず（`TS6053`）、base の設定を使わずに動く。`node_modules/.bin/tsc` も無いので、PATH にある別の版の `tsc` が動くこともある。base の `outDir` が効かないと、`src` の `.ts` の隣に `.js` を書き出してしまう。vitest は `.ts` より `.js` を先に解決するので、残った `.js` をテストが読む。継承先に `outDir` があれば、build は `TS6053` で失敗したうえで、書き出すのは `dist` だけになる（次の正しい build で上書きされる）。
+
+`noEmitOnError` では防げない。`TS6053` は `noEmitOnError` の判定に入らず、ほかに型エラーが無ければ書き出すため。
 
 ## `tsconfig.json` と `tsconfig.build.json` の使い分け
 
