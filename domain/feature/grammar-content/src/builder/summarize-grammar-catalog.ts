@@ -1,7 +1,6 @@
-import type { GrammarExerciseType } from "@repo/domain"
+import type { GrammarCatalog, GrammarCatalogExercise, GrammarExerciseType } from "@repo/domain"
 
 import { BLANK } from "../schema/exercise"
-import type { GrammarCatalog, GrammarCatalogExercise } from "../types"
 
 const countExercisesByType = (exercises: readonly GrammarCatalogExercise[], type: GrammarExerciseType): number =>
   exercises.filter((exercise) => exercise.type === type).length

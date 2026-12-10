@@ -1,9 +1,9 @@
-import type { Question } from "@repo/domain"
+import type { AttemptAnswer, Question } from "@repo/domain"
 
 /**
- * 設問ごとの回答（null は未回答）
+ * 設問ごとの回答
  */
-export type AnswerInput = { questionId: number; selectedChoiceIndex: number | null }
+export type AnswerInput = Pick<AttemptAnswer, "questionId" | "selectedChoiceIndex">
 
 export type GradedAnswer = AnswerInput & { isCorrect: boolean }
 

@@ -33,14 +33,6 @@ export type GrammarAnswer =
   | { text: string; type: "fill_blank" }
   | { tokens: string[]; type: "reorder" }
 
-/**
- * @repo/grammar-content の設問（answer・answers・accepted を持つ）に構造で合う。domain は package に依存しないので、採点に要る項目だけを持つ
- */
-export type GradableGrammarExercise =
-  | { answer: number; choices: readonly string[]; type: "choice" }
-  | { accepted: readonly string[]; type: "fill_blank" }
-  | { answers: readonly (readonly string[])[]; tokens: readonly string[]; type: "reorder" }
-
 export type GrammarGradeResult =
   | { isCorrect: boolean; kind: "graded" }
   | { kind: "invalid"; reason: "choice_out_of_range" | "empty_text" | "not_permutation" | "type_mismatch" }
@@ -85,3 +77,27 @@ export type GrammarTestSubmissionSummary = {
 }
 
 export type GrammarActivityAnswerValue = GrammarAnswer | { items: GrammarTestAnswerItem[] }
+
+export type GrammarActivity = {
+  id: number
+  activeSeconds: number
+  answer: GrammarActivityAnswerValue | null
+  clientActivityId: string
+  correctCount: number | null
+  exerciseCount: number | null
+  exerciseKey: string | null
+  isCorrect: boolean | null
+  kind: GrammarActivityKind
+  sectionKey: string
+  studyDate: string
+  createdAt: Date
+}
+
+export type GrammarSectionProgress = {
+  completedActivityId: number | null
+  completedAt: Date | null
+  completedStudyDate: string | null
+  correctCount: number | null
+  exerciseCount: number
+  sectionKey: string
+}

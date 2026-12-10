@@ -4,7 +4,7 @@ import {
   type AdminStatsPeriod,
   findMisleadingChoiceIndexes,
   getWeekRange,
-  type QuestionType,
+  type Question,
 } from "@repo/domain"
 import { err, notFoundError, ok, Result } from "@repo/errors"
 
@@ -49,21 +49,15 @@ export type AdminPassageStats = Omit<PassageStatsRow, keyof AttemptTotals> & Att
 
 export type AdminPassageStatsList = { items: AdminPassageStats[]; limit: number; page: number; total: number }
 
-export type AdminQuestionStats = {
-  id: number
+export type AdminQuestionStats = Pick<Question, "id" | "choices" | "correctChoiceIndex" | "orderIndex" | "prompt" | "type"> & {
   answerCount: number
   choiceRates: (number | null)[]
-  choices: string[]
-  correctChoiceIndex: number
   correctRate: number | null
   /**
    * 正解でないのに、正解と同じかそれ以上選ばれた選択肢の番号（要確認でなければ空）
    */
   misleadingChoiceIndexes: number[]
   needsReview: boolean
-  orderIndex: number
-  prompt: string
-  type: QuestionType
   unansweredRate: number | null
 }
 

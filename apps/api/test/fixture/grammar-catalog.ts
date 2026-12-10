@@ -6,7 +6,7 @@ import type {
   GrammarCatalogFigure,
   GrammarCatalogSection,
   GrammarCatalogTest,
-} from "@repo/grammar-content"
+} from "@repo/domain"
 
 /**
  * 公開の設問に入ってはいけないキー（カタログの camelCase とレスポンスの snake_case の両方）

@@ -6,12 +6,12 @@ import {
   convertStudySecondsToLevel,
   countDaysBetween,
   getWeekRange,
-  type GoalMetric,
   listCompletedUnits,
   type PathUnitProgress,
   QUESTION_TYPES,
   type QuestionType,
   STREAK_RESCUE_MAX,
+  type SubmittedReadingAttempt,
   type User,
   type UserGoal,
   type WeekRange,
@@ -57,15 +57,10 @@ const SECONDS_PER_MINUTE = 60
  */
 export type Accuracy = AccuracyCount & { accuracyPercent: number | null }
 
-export type LearningRecordAttemptView = {
-  id: number
-  correctCount: number
-  elapsedSeconds: number
-  isOvertime: boolean
-  passageId: number
-  questionCount: number
-  studyDate: string
-  submittedAt: Date
+export type LearningRecordAttemptView = Pick<
+  SubmittedReadingAttempt,
+  "id" | "correctCount" | "elapsedSeconds" | "isOvertime" | "passageId" | "questionCount" | "studyDate" | "submittedAt"
+> & {
   /**
    * 提出時刻 HH:mm（リクエスト時点の users.timezone）
    */
@@ -77,20 +72,16 @@ export type LearningRecordAttemptView = {
   usedAssist: boolean
 }
 
-export type GoalProgressView = {
+export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate" | "weeklyMetric" | "weeklyTarget"> & {
   /**
    * targetDate − 今日。過ぎていれば負、目標日が無ければ null
    */
   daysLeft: number | null
-  goalText: string | null
   isWeeklyAchieved: boolean
-  targetDate: string | null
-  weeklyMetric: GoalMetric | null
   /**
    * passages は今週の提出数（単語帳は数えない）、minutes は今週の学習秒数（単語帳の時間を含む）÷ 60 の切り捨て。週の目標が無ければ null
    */
   weeklyProgress: number | null
-  weeklyTarget: number | null
 }
 
 export type UserStats = {

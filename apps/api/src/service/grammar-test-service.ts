@@ -1,7 +1,13 @@
-import { GRAMMAR_MAX_ACTIVITY_SECONDS, type GrammarAnswer, isGrammarTestPassed } from "@repo/domain"
+import {
+  GRAMMAR_MAX_ACTIVITY_SECONDS,
+  type GrammarActivity,
+  type GrammarAnswer,
+  type GrammarCatalogTest,
+  type GrammarTestSubmissionSummary,
+  isGrammarTestPassed,
+} from "@repo/domain"
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
-import type { GrammarCatalogTest } from "@repo/grammar-content"
 
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { resolveGrammarActivityTime } from "../lib/grammar-activity-time"
@@ -14,7 +20,6 @@ import {
 } from "../lib/grammar-test"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
-  GrammarActivity,
   GrammarContentRepository,
   GrammarProgressRepository,
   GrammarTestSubmission,
@@ -28,12 +33,10 @@ import type {
 
 import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
 
-export type GrammarTestSubmissionView = {
+export type GrammarTestSubmissionView = Pick<GrammarTestSubmissionSummary, "correctCount" | "isFirstSubmission"> & {
   bestCorrectCount: number
-  correctCount: number
   exerciseCount: number
   isBestPassed: boolean
-  isFirstSubmission: boolean
   isPassed: boolean
   items: GrammarTestResultItem[]
 }

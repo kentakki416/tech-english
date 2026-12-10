@@ -278,11 +278,12 @@ pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を
 ## package の作り
 
 - build は `tsc` の後に `scripts/build-catalog.ts` が `content/` を検査し、`dist/catalog.json` を書く。`tsc` は `dist/catalog.json` を消さないので、両方が残る
-- **dist に入れるのは実行時のファイル（`src/index.ts`・`src/catalog.ts`・`src/types.ts`）だけ**（`tsconfig.build.json`）。Markdown の解析と検査（`src/schema`・`src/markdown`・`src/builder`）は build のときにだけ動かす。そのため remark・unified・yaml・zod は `devDependencies` にあり、api の本番のイメージに入らない
+- **dist に入れるのは実行時のファイル（`src/index.ts`・`src/catalog.ts`）だけ**（`tsconfig.build.json`）。Markdown の解析と検査（`src/schema`・`src/markdown`・`src/builder`）は build のときにだけ動かす。そのため remark・unified・yaml・zod は `devDependencies` にあり、api の本番のイメージに入らない
 - 検査のコードのディレクトリを `src/build` にしない。ルートの `.gitignore`（`build/`）と `.dockerignore`（`**/build/`）に当たり、コミットからも api のイメージの build からも外れるため
 - `catalog.json` は `main` から辿れないので、`package.json` の `files` に `dist` を書いて `pnpm deploy` で写るようにしている
 - api は起動時にカタログを 1 回読む。**教材を変えたら build し直して api を起動し直す**
 - 値の集合（設問の形式・出どころ・節の種類・状態・図の役割・レベル・注意書きの種類）は `@repo/domain` の `GRAMMAR_*` から作る。この package に値を書き写さない
+- カタログの型（`GrammarCatalog` で始まる型）の正本も `@repo/domain`。この package と api は同じ型を `@repo/domain` から読む
 - テストの `test/fixtures/sample/` は見本の章の写しで、教材を直しても変えない（壊し方の置き換えの文字列が教材の直しで消えないようにするため）。`test/content.test.ts` だけが `content/` を読む
 - **build は挿絵を読まない**。挿絵のファイルは `apps/web/public/grammar/illustrations/`（package の外）にあり、api の Docker の build（`turbo prune api` の出力）には `apps/web` が入らないため。挿絵の有無と大きさは `check`（`scripts/build-catalog.ts --check`）と `test`（`test/content.test.ts`）が `findGrammarIllustrationIssues` で見る
 - CI は `check` を、変えたファイルで対象を絞らずに毎回流す（`.github/workflows/test.yml`）。挿絵だけを変える PR は、`turbo-scope.sh` の対象にこの package が入らず `test` が流れないため

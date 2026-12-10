@@ -1,15 +1,15 @@
 import {
   type AttemptAnswer,
   type AttemptWordLookup,
-  type AudioWordTiming,
   type GlossaryEntry,
   numberParagraphs,
   type Passage,
+  type PassageAudioPart,
   type PassageBlock,
-  type PassageBlockType,
   type PassageDifficulty,
   type Question,
   type ReadingAttempt,
+  type SubmittedReadingAttempt,
 } from "@repo/domain"
 import { type ApiErrorDetail, badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
@@ -62,13 +62,11 @@ export type AttemptPassageView = Pick<Passage, "id" | "title" | "wordCount"> & {
 /**
  * paragraphNumber は heading と code が null、segments は code のブロックが空
  */
-export type AttemptBlockView = {
+export type AttemptBlockView = Pick<PassageBlock, "text" | "type"> & {
   lang: string | null
   paragraphNumber: number | null
   segments: PassageSegment[]
-  text: string
   translationJa: string | null
-  type: PassageBlockType
 }
 
 /**
@@ -84,8 +82,7 @@ export type AttemptQuestionView = Pick<Question, "id" | "choices" | "choicesJa" 
 /**
  * 用語集とセグメントから語義設問の対象語句を除く
  */
-export type InProgressAttemptView = {
-  id: number
+export type InProgressAttemptView = Pick<ReadingAttempt, "id" | "startedAt" | "timeLimitSeconds"> & {
   attribution: PassageAttribution
   blocks: AttemptBlockView[]
   expiresAt: Date
@@ -93,12 +90,7 @@ export type InProgressAttemptView = {
   passage: AttemptPassageView
   questions: AttemptQuestionView[]
   serverNow: Date
-  startedAt: Date
   status: "in_progress"
-  /**
-   * 開始時点の制限時間
-   */
-  timeLimitSeconds: number
 }
 
 /**
@@ -131,32 +123,28 @@ export type ResultWordLookupView = Pick<WordLookupWithMeaning, "lemma" | "meanin
 /**
  * 本文・用語集は語義設問の対象語句も含む
  */
-export type SubmittedAttemptView = {
-  id: number
+export type SubmittedAttemptView = Pick<
+  SubmittedReadingAttempt,
+  | "id"
+  | "correctCount"
+  | "elapsedSeconds"
+  | "isOvertime"
+  | "listenedBlockCount"
+  | "questionCount"
+  | "startedAt"
+  | "status"
+  | "studyDate"
+  | "submittedAt"
+  | "timeLimitSeconds"
+  | "translatedBlockCount"
+  | "translatedQuestionCount"
+  | "wordLookupCount"
+> & {
   attribution: PassageAttribution
   blocks: AttemptBlockView[]
-  correctCount: number
-  elapsedSeconds: number
   glossary: AttemptGlossaryEntryView[]
-  isOvertime: boolean
-  /**
-   * 解答中に読み上げを聞いた段落の数
-   */
-  listenedBlockCount: number
   passage: AttemptPassageView
-  questionCount: number
   questions: ResultQuestionView[]
-  startedAt: Date
-  status: "submitted"
-  studyDate: string
-  submittedAt: Date
-  /**
-   * 開始時点の制限時間
-   */
-  timeLimitSeconds: number
-  translatedBlockCount: number
-  translatedQuestionCount: number
-  wordLookupCount: number
   /**
    * (source, 用語集の ID か見出し語) で重複を除き、最初に調べた順
    */
@@ -167,14 +155,14 @@ export type SubmittedAttemptView = {
   wordsPerMinute: number | null
 }
 
-export type ExpiredAttemptView = { id: number; passage: AttemptPassageView; startedAt: Date; status: "expired" }
+export type ExpiredAttemptView = Pick<ReadingAttempt, "id" | "startedAt"> & { passage: AttemptPassageView; status: "expired" }
 
 export type AttemptView = ExpiredAttemptView | InProgressAttemptView | SubmittedAttemptView
 
 /**
  * url は AUDIO_PUBLIC_URL_BASE とキーから組み立てる
  */
-export type AttemptAudioPartView = { durationMs: number; url: string; words: AudioWordTiming[] }
+export type AttemptAudioPartView = Pick<PassageAudioPart, "durationMs" | "words"> & { url: string }
 
 export type AttemptAudioView =
   | { status: "failed" | "pending" }

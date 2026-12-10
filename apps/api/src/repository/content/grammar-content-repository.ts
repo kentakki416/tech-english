@@ -1,4 +1,4 @@
-import type { GrammarCatalog, GrammarCatalogSection, GrammarCatalogTest } from "@repo/grammar-content"
+import type { GrammarCatalog, GrammarCatalogSection, GrammarCatalogTest } from "@repo/domain"
 
 import { filterVisibleGrammarCatalog } from "../../lib/grammar-catalog"
 import type { GrammarContentRepository } from "../grammar-content-repository"

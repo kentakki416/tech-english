@@ -70,3 +70,8 @@ export type Passage = {
   createdAt: Date
   updatedAt: Date
 }
+
+/**
+ * 文書を見出し単位に切り分けた塊。rejectReasons が空なら本文候補
+ */
+export type PassageChunk = Pick<Passage, "blocks" | "contentHash" | "title" | "wordCount"> & { rejectReasons: ChunkRejectReason[] }

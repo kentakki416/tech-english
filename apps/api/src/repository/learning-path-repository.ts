@@ -1,16 +1,7 @@
-import type { PathTileKind } from "@repo/domain"
+import type { LearningPathCompletion } from "@repo/domain"
 
 import type { TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
-
-export type LearningPathCompletion = {
-  id: number
-  celebratedAt: Date | null
-  completedAt: Date
-  grammarActivityId: number | null
-  tileKey: string
-  tileKind: PathTileKind
-}
 
 export type InsertLearningPathCompletionInput = Omit<LearningPathCompletion, "id" | "celebratedAt"> & { userId: number }
 

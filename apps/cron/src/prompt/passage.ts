@@ -1,4 +1,4 @@
-import { numberParagraphs, type PassageBlock } from "@repo/domain"
+import { numberParagraphs, type Passage } from "@repo/domain"
 
 /**
  * 属性値のエスケープ。ブロックの本文はエスケープしない（コードの `<` `&` をそのままモデルに見せる）が、
@@ -12,14 +12,11 @@ const buildAttributes = (attributes: [string, number | string | undefined][]): s
     .flatMap(([name, value]) => (value === undefined ? [] : [` ${name}="${escapeAttributeValue(String(value))}"`]))
     .join("")
 
-export type PassagePromptInput = {
-  blocks: PassageBlock[]
+export type PassagePromptInput = Pick<Passage, "blocks" | "title" | "wordCount"> & {
   /**
    * 生成のときだけ付ける（作る設問の数）
    */
   questionCount?: number
-  title: string
-  wordCount: number
 }
 
 /**

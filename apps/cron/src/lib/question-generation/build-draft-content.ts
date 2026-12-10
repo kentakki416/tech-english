@@ -1,6 +1,7 @@
 import {
   calculateTimeLimitSeconds,
   findSurfaceRange,
+  type GlossaryEntry,
   hasQuote,
   numberHeadings,
   numberParagraphs,
@@ -20,10 +21,7 @@ export type GeneratedDraft = Omit<DraftContent, "generationModel" | "generationP
 /**
  * 本文に見つからず捨てた用語集の語句
  */
-export type DroppedGlossaryItem = {
-  blockIndex: number
-  surface: string
-}
+export type DroppedGlossaryItem = Pick<GlossaryEntry, "blockIndex" | "surface">
 
 export type BuildDraftContentInput = {
   blocks: PassageBlock[]

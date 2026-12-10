@@ -1,4 +1,4 @@
-import type { GlossaryEntry, PassageBlock, VocabularyCard, VocabularyGrade } from "@repo/domain"
+import type { GlossaryEntry, PassageBlock, VocabularyCard, VocabularyReview } from "@repo/domain"
 
 import type { TransactionContext } from "./transaction"
 
@@ -50,20 +50,13 @@ export type VocabularyCounts = {
 /**
  * カードは (user_id, lemma) で upsert する
  */
-export type SaveVocabularyReviewInput = {
-  activeSeconds: number
-  clientReviewId: string
+export type SaveVocabularyReviewInput = Pick<VocabularyReview, "activeSeconds" | "clientReviewId" | "grade" | "stageAfter" | "stageBefore" | "studyDate" | "userId"> & {
   /**
    * 答えた後の次に出す日。覚えた単語は null
    */
   dueDate: string | null
-  grade: VocabularyGrade
   lemma: string
   reviewedAt: Date
-  stageAfter: number
-  stageBefore: number | null
-  studyDate: string
-  userId: number
 }
 
 /**

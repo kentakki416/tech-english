@@ -1,5 +1,4 @@
-import type { GrammarTestAnswerItem } from "@repo/domain"
-import type { GrammarCatalogTest } from "@repo/grammar-content"
+import type { GrammarActivity, GrammarCatalogTest, GrammarTestAnswerItem } from "@repo/domain"
 
 import {
   attachGrammarTestExercises,
@@ -7,7 +6,7 @@ import {
   findBestGrammarTestSubmission,
   gradeGrammarTestAnswers,
 } from "../../src/lib/grammar-test"
-import type { GrammarActivity, GrammarTestSubmission } from "../../src/repository"
+import type { GrammarTestSubmission } from "../../src/repository"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
 
 const ALPHA_ONE = buildGrammarCatalogFixture().parts[0].chapters[0].sections[0]

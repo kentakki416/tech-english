@@ -1,4 +1,12 @@
-import type { GrammarActivityKind, PathCompletion, QuestionType, XpSourceCounts } from "@repo/domain"
+import type {
+  GrammarActivityKind,
+  GrammarTestSubmissionSummary,
+  PathCompletion,
+  QuestionType,
+  SubmittedReadingAttempt,
+  VocabularyReview,
+  XpSourceCounts,
+} from "@repo/domain"
 
 import type { ReadOptions, TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
@@ -43,24 +51,21 @@ export type AccuracyCount = { correctCount: number; questionCount: number }
 
 export type QuestionTypeAccuracyCount = AccuracyCount & { type: QuestionType }
 
-export type SubmittedAttempt = {
-  id: number
-  correctCount: number
-  elapsedSeconds: number
-  isOvertime: boolean
-  listenedBlockCount: number
-  passageId: number
-  passageTitle: string
-  questionCount: number
-  /**
-   * 学習した日（YYYY-MM-DD）
-   */
-  studyDate: string
-  submittedAt: Date
-  translatedBlockCount: number
-  translatedQuestionCount: number
-  wordLookupCount: number
-}
+export type SubmittedAttempt = Pick<
+  SubmittedReadingAttempt,
+  | "id"
+  | "correctCount"
+  | "elapsedSeconds"
+  | "isOvertime"
+  | "listenedBlockCount"
+  | "passageId"
+  | "questionCount"
+  | "studyDate"
+  | "submittedAt"
+  | "translatedBlockCount"
+  | "translatedQuestionCount"
+  | "wordLookupCount"
+> & { passageTitle: string }
 
 /**
  * cursor はその id の挑戦より後ろ（古い側）を返す
@@ -72,17 +77,11 @@ export type FindSubmittedAttemptsOptions = { cursor?: number; date?: string; lim
  */
 export type XpActivityCounts = Omit<XpSourceCounts, "completedUnitCount">
 
-export type ReadingSubmissionFacts = {
-  correctCount: number
+export type ReadingSubmissionFacts = Pick<SubmittedReadingAttempt, "correctCount" | "studyDate" | "submittedAt"> & {
   isFirstSubmission: boolean
-  studyDate: string
-  submittedAt: Date
 }
 
-export type VocabularyReviewFacts = {
-  studyDate: string
-  createdAt: Date
-}
+export type VocabularyReviewFacts = Pick<VocabularyReview, "studyDate" | "createdAt">
 
 export type GrammarActivityFacts = {
   activityId: number
@@ -96,12 +95,8 @@ export type GrammarActivityFacts = {
   createdAt: Date
 }
 
-export type GrammarTestSubmissionFacts = {
+export type GrammarTestSubmissionFacts = Pick<GrammarTestSubmissionSummary, "correctCount" | "isFirstSubmission" | "previousBestCorrectCount" | "studyDate"> & {
   activityId: number
-  correctCount: number
-  isFirstSubmission: boolean
-  previousBestCorrectCount: number | null
-  studyDate: string
   createdAt: Date
 }
 

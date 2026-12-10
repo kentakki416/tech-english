@@ -152,14 +152,15 @@ export type {
   AttemptWordLookup,
   DictionaryEntry,
   ReadingAttempt,
+  SubmittedReadingAttempt,
   WordLookupSource,
 } from "./types/attempt"
 export type { AudioStatus, AudioWordTiming, PassageAudio, PassageAudioManifest, PassageAudioPart, WordAudio } from "./types/audio"
-export type { AuthAccount, AuthAccountWithUser } from "./types/auth-account"
+export type { AuthAccount } from "./types/auth-account"
 export type { EventName } from "./types/event"
 export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
 export type {
-  GradableGrammarExercise,
+  GrammarActivity,
   GrammarActivityAnswerValue,
   GrammarActivityKind,
   GrammarAnswer,
@@ -174,11 +175,32 @@ export type {
   GrammarNoteTone,
   GrammarSectionCompletion,
   GrammarSectionKind,
+  GrammarSectionProgress,
   GrammarTestAnswerItem,
   GrammarTestSubmissionRecord,
   GrammarTestSubmissionSummary,
 } from "./types/grammar"
 export type {
+  GradableGrammarExercise,
+  GrammarCatalog,
+  GrammarCatalogBlock,
+  GrammarCatalogChapter,
+  GrammarCatalogChoiceExercise,
+  GrammarCatalogExample,
+  GrammarCatalogExercise,
+  GrammarCatalogFigure,
+  GrammarCatalogFillBlankExercise,
+  GrammarCatalogIllustration,
+  GrammarCatalogInlineBlock,
+  GrammarCatalogPart,
+  GrammarCatalogReorderExercise,
+  GrammarCatalogRun,
+  GrammarCatalogSection,
+  GrammarCatalogSentenceDiagram,
+  GrammarCatalogTest,
+} from "./types/grammar-catalog"
+export type {
+  LearningPathCompletion,
   PathActivityFacts,
   PathCompletion,
   PathProgress,
@@ -191,7 +213,15 @@ export type {
 } from "./types/learning-path"
 export type { MembershipTier } from "./types/membership-tier"
 export type { Memo } from "./types/memo"
-export type { ChunkRejectReason, Passage, PassageBlock, PassageBlockType, PassageDifficulty, PassageStatus } from "./types/passage"
+export type {
+  ChunkRejectReason,
+  Passage,
+  PassageBlock,
+  PassageBlockType,
+  PassageChunk,
+  PassageDifficulty,
+  PassageStatus,
+} from "./types/passage"
 export type { PassageSegmentKind } from "./types/passage-segment"
 export type { Entitlements, Plan, PlanSource, ResolvedPlan, UserSubscription } from "./types/plan"
 export type { GlossaryEntry, Question, QuestionType } from "./types/question"

@@ -1,8 +1,14 @@
-import { type GrammarAnswer, type GrammarTestAnswerItem, gradeGrammarAnswer } from "@repo/domain"
+import {
+  gradeGrammarAnswer,
+  type GrammarActivity,
+  type GrammarAnswer,
+  type GrammarCatalogExercise,
+  type GrammarCatalogTest,
+  type GrammarTestAnswerItem,
+} from "@repo/domain"
 import type { ApiErrorDetail } from "@repo/errors"
-import type { GrammarCatalogExercise, GrammarCatalogTest } from "@repo/grammar-content"
 
-import type { GrammarActivity, GrammarTestSubmission } from "../repository"
+import type { GrammarTestSubmission } from "../repository"
 
 export const GRAMMAR_TEST_ANSWER_ERROR_CODES = {
   duplicateExercise: "duplicate_exercise",
@@ -11,10 +17,8 @@ export const GRAMMAR_TEST_ANSWER_ERROR_CODES = {
   unknownExercise: "unknown_exercise",
 } as const
 
-export type GrammarTestResultItem = {
-  answer: GrammarAnswer
+export type GrammarTestResultItem = Pick<GrammarTestAnswerItem, "answer" | "isCorrect"> & {
   exercise: GrammarCatalogExercise
-  isCorrect: boolean
 }
 
 /**

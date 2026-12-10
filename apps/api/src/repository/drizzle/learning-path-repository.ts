@@ -1,8 +1,8 @@
 import { and, asc, DrizzleClient, eq, inArray, isNull, learningPathCompletions } from "@repo/db"
+import type { LearningPathCompletion } from "@repo/domain"
 
 import type {
   InsertLearningPathCompletionInput,
-  LearningPathCompletion,
   LearningPathReadOptions,
   LearningPathRepository,
 } from "../learning-path-repository"

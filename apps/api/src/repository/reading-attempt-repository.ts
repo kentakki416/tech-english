@@ -19,17 +19,9 @@ export type PassageAttemptSummary = {
   passageId: number
 }
 
-export type CreateReadingAttemptInput = {
-  passageId: number
-  startedAt: Date
-  /**
-   * 開始時点の問題の制限時間
-   */
-  timeLimitSeconds: number
-  userId: number
-}
+export type CreateReadingAttemptInput = Pick<ReadingAttempt, "passageId" | "startedAt" | "timeLimitSeconds" | "userId">
 
-export type SubmitReadingAttemptInput = {
+export type SubmitReadingAttemptInput = Pick<ReadingAttempt, "translatedBlockCount" | "wordLookupCount"> & {
   attemptId: number
   correctCount: number
   elapsedSeconds: number
@@ -44,12 +36,10 @@ export type SubmitReadingAttemptInput = {
    */
   studyDate: string
   submittedAt: Date
-  translatedBlockCount: number
   /**
    * 和訳を出した設問の数（設問の数で切り詰めた値）
    */
   translatedQuestionCount: number
-  wordLookupCount: number
 }
 
 export type InsertAttemptAnswerInput = Omit<AttemptAnswer, "createdAt" | "id" | "updatedAt">

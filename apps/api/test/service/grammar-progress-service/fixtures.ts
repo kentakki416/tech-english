@@ -1,8 +1,8 @@
+import type { GrammarActivity, GrammarSectionProgress } from "@repo/domain"
+
 import type {
-  GrammarActivity,
   GrammarAnswerActivity,
   GrammarProgressRepository,
-  GrammarSectionProgress,
   TransactionContext,
   TransactionRunner,
 } from "../../../src/repository"

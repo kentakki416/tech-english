@@ -1,5 +1,6 @@
+import type { GrammarCatalogExample, GrammarCatalogSentenceDiagram } from "@repo/domain"
+
 import { convertMarkdownToBlocks } from "../src/markdown/convert-markdown-to-blocks"
-import type { GrammarCatalogExample, GrammarCatalogSentenceDiagram } from "../src/types"
 
 const EXAMPLE: GrammarCatalogExample = {
   id: "handler-called",

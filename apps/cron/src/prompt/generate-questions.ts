@@ -1,6 +1,6 @@
 import {
+  type Passage,
   PASSAGE_DIFFICULTIES,
-  type PassageBlock,
   type PassageDifficulty,
   QUESTION_TYPES,
   type QuestionType,
@@ -102,15 +102,12 @@ ${QUESTION_TYPE_LINES}
 - meaningJa: the one meaning that fits this context, in Japanese. Do not list several dictionary senses.
 - noteJa: a short note in Japanese only when it helps (e.g. 「技術文書では『〜を無効にする』の意味でよく使う」); otherwise null.`
 
-export type GenerateQuestionsPromptInput = {
-  blocks: PassageBlock[]
+export type GenerateQuestionsPromptInput = Pick<Passage, "blocks" | "title" | "wordCount"> & {
   questionCount: number
   /**
    * 前回の出力が不合格だった理由（1 回だけの再生成のとき）。空なら付けない
    */
   retryErrors: string[]
-  title: string
-  wordCount: number
 }
 
 export const buildGenerateQuestionsUserContent = (input: GenerateQuestionsPromptInput): string => {

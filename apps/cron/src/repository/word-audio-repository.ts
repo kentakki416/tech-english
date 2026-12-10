@@ -12,11 +12,9 @@ export type WordAudioClaimStatus = Extract<WordAudio["status"], "generating" | "
  * 生成タスクが確保した見出し語。結果の書き込みは `WHERE id = ? AND status = claimedStatus AND generation_started_at = ?` で行い、
  * 処理が 30 分を超えて別の実行に回収・再確保された行を、古い実行が上書きしないようにする
  */
-export type ClaimedWordAudio = {
+export type ClaimedWordAudio = Pick<WordAudio, "id" | "lemma"> & {
   claimedStatus: WordAudioClaimStatus
   generationStartedAt: Date
-  id: number
-  lemma: string
   /**
    * 前の成功の mp3 のキー。voice の変更で作り直したとき、新しいキーと違えば消す。まだ成功していなければ null
    */
@@ -27,7 +25,7 @@ export type ClaimedWordAudio = {
  * 1 語の生成の結果。ready は音声を作って保存した、failed は音声合成・保存に失敗した（失敗回数を増やす）
  */
 export type WordAudioClaimOutcome =
-  | { audioKey: string; billedCharacters: number; kind: "ready"; textHash: string; voiceId: string }
+  | (Pick<WordAudio, "billedCharacters" | "voiceId"> & { audioKey: string; kind: "ready"; textHash: string })
   | { error: string; kind: "failed"; maxAttempts: number }
 
 /**

@@ -16,6 +16,7 @@ import {
   splitGrammarSectionKey,
   summarizeGrammarTestSubmissions,
 } from "../../src/rules/grammar"
+import type { GradableGrammarExercise } from "../../src/types/grammar-catalog"
 
 describe("buildGrammarTestKey", () => {
   describe("正常系", () => {
@@ -176,13 +177,13 @@ describe("normalizeGrammarAnswerText", () => {
 })
 
 describe("gradeGrammarAnswer", () => {
-  const choice = { answer: 1, choices: ["throws", "is thrown", "is throwing", "has thrown"], type: "choice" } as const
+  const choice = { answer: 1, choices: ["throws", "is thrown", "is throwing", "has thrown"], type: "choice" } satisfies GradableGrammarExercise
   const reorder = {
     answers: [["This", "setting", "is", "ignored", "in", "production."]],
     tokens: ["is", "in", "ignored", "This", "production.", "setting"],
     type: "reorder",
-  } as const
-  const fillBlank = { accepted: ["is called", "gets called"], type: "fill_blank" } as const
+  } satisfies GradableGrammarExercise
+  const fillBlank = { accepted: ["is called", "gets called"], type: "fill_blank" } satisfies GradableGrammarExercise
 
   describe("正常系", () => {
     it("4 択は番号が一致すれば正解", () => {
@@ -203,7 +204,7 @@ describe("gradeGrammarAnswer", () => {
     })
 
     it("並べ替えは、同じ語が 2 つある設問で同じ語どうしを入れ替えても正解", () => {
-      const repeated = { answers: [["the", "file", "and", "the", "folder"]], tokens: ["the", "folder", "and", "the", "file"], type: "reorder" } as const
+      const repeated = { answers: [["the", "file", "and", "the", "folder"]], tokens: ["the", "folder", "and", "the", "file"], type: "reorder" } satisfies GradableGrammarExercise
 
       expect(gradeGrammarAnswer(repeated, { tokens: ["the", "file", "and", "the", "folder"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded" })
     })
@@ -213,7 +214,7 @@ describe("gradeGrammarAnswer", () => {
         answers: [["the", "cache", "is", "cleared", "nightly"], ["nightly", "the", "cache", "is", "cleared"]],
         tokens: ["is", "nightly", "the", "cleared", "cache"],
         type: "reorder",
-      } as const
+      } satisfies GradableGrammarExercise
 
       expect(gradeGrammarAnswer(twoAnswers, { tokens: ["the", "cache", "is", "cleared", "nightly"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded" })
       expect(gradeGrammarAnswer(twoAnswers, { tokens: ["nightly", "the", "cache", "is", "cleared"], type: "reorder" })).toEqual({ isCorrect: true, kind: "graded" })

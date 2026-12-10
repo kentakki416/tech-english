@@ -3,10 +3,10 @@ import type {
   GlossaryEntry,
   Passage,
   PassageAudio,
-  PassageBlock,
   PassageDifficulty,
   PassageStatus,
   Question,
+  Source,
   WebsiteSource,
 } from "@repo/domain"
 
@@ -16,7 +16,7 @@ import type { TransactionContext } from "./transaction"
  * admin の問題一覧のカーソル（並びのキー）。draft は needsAttention DESC, updatedAt ASC, id ASC、
  * それ以外は updatedAt DESC, id DESC の並びで、この行より後ろを返す（それ以外の状態では needsAttention を使わない）
  */
-export type AdminPassageListCursor = { id: number; needsAttention: boolean; updatedAt: Date }
+export type AdminPassageListCursor = Pick<Passage, "id" | "needsAttention" | "updatedAt">
 
 export type AdminPassageListQuery = {
   cursor: AdminPassageListCursor | null
@@ -29,7 +29,7 @@ export type AdminPassageListQuery = {
   status: PassageStatus
 }
 
-export type AdminPassageSource = { id: number; name: string }
+export type AdminPassageSource = Pick<Source, "id" | "name">
 
 export type AdminPassageListItem = {
   /**
@@ -62,8 +62,7 @@ export type AdminPassageDetail = {
 /**
  * id が null の用語集・設問は新規
  */
-export type DraftEditContent = {
-  blocks: PassageBlock[]
+export type DraftEditContent = Pick<Passage, "blocks" | "title"> & {
   difficulty: PassageDifficulty
   glossary: (Pick<
     GlossaryEntry,
@@ -89,7 +88,6 @@ export type DraftEditContent = {
     targetGlossaryIndex: number | null
   })[]
   timeLimitSeconds: number
-  title: string
 }
 
 /**

@@ -1,20 +1,9 @@
-import type { ChunkRejectReason, PassageBlock } from "@repo/domain"
+import type { PassageBlock, PassageChunk } from "@repo/domain"
 
 import { PASSAGE_MAX_WORDS, PASSAGE_MIN_WORDS, SECTION_HEADING_MAX_DEPTH } from "./const"
 import { calculateContentHash } from "./content-hash"
 import type { DocumentBlock } from "./convert-mdast-to-blocks"
 import { countEnglishWords, findRejectReasons } from "./passage-rules"
-
-export type PassageChunk = {
-  blocks: PassageBlock[]
-  contentHash: string
-  /**
-   * 空なら本文候補
-   */
-  rejectReasons: ChunkRejectReason[]
-  title: string
-  wordCount: number
-}
 
 /**
  * 切り分けの途中の塊。sectionTitle は塊が属する節の先頭の見出し（無ければ null）。

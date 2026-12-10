@@ -9,6 +9,8 @@ import {
   findRescuedDatesBefore,
   findStreakMilestone,
   findUnitsCompletedByTiles,
+  type GrammarActivity,
+  type LearningPathCompletion,
   mergeXpAwards,
   type PathActivityFacts,
   type PathProgress,
@@ -26,10 +28,8 @@ import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
-  GrammarActivity,
   GrammarContentRepository,
   GrammarProgressRepository,
-  LearningPathCompletion,
   LearningPathRepository,
   LearningRecordRepository,
   ReadOptions,

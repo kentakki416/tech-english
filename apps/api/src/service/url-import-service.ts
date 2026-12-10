@@ -1,6 +1,6 @@
 import {
-  type ChunkRejectReason,
   normalizePassageTitle,
+  type PassageChunk,
   type PassageStatus,
   SUPERSEDED_PASSAGE_REJECT_REASON,
   type UrlImportChunkStatus,
@@ -9,7 +9,6 @@ import {
 } from "@repo/domain"
 import { badRequestError, err, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
-import type { PassageChunk } from "@repo/passage-extractor"
 
 import type { FetchedPage, IPageFetcher } from "../client/page-fetcher"
 import type {
@@ -32,19 +31,16 @@ type UrlImportDeps = { pageFetcher: IPageFetcher }
 /**
  * 塊ごとの「保存したときにどうなるか」
  */
-export type UrlImportChunk = {
+export type UrlImportChunk = Pick<PassageChunk, "rejectReasons" | "title" | "wordCount"> & {
   /**
    * 最初の見出しでないブロックの先頭（EXCERPT_LENGTH 文字。超えたら切って「…」を付ける）
    */
   excerpt: string
-  rejectReasons: ChunkRejectReason[]
   /**
    * 同じ内容（content_hash）の本文候補（状態を問わない）。admin はその本文候補へのリンクを出す
    */
   sameContentPassage: Pick<ImportPassage, "id" | "status"> | null
   status: UrlImportChunkStatus
-  title: string
-  wordCount: number
 }
 
 export type UrlImportPreview = {

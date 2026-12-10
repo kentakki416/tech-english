@@ -1,4 +1,6 @@
-import type { LearningPathCompletion, LearningPathRepository } from "../../src/repository"
+import type { LearningPathCompletion } from "@repo/domain"
+
+import type { LearningPathRepository } from "../../src/repository"
 
 /**
  * 既定は埋まったマスが無い。insertCompletions は渡された行を入ったものとして（id を振って）返す

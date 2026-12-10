@@ -27,6 +27,14 @@ Turborepo + pnpm モノレポ。
 
 `domain/` に置くのは、業務の言葉で書かれていて、かつ外部サービス（DB・Redis・S3・ClickHouse・HTTP・Queue）を呼ばないものだけ。業務を知らない道具（errors など）と外部サービスにつなぐ部品は `packages/` か app に置く（下の「packages/ の決まり」）。業務の判定と外部サービスの呼び出しが混ざるものは、判定を domain に、呼び出しを `packages/` か app の client に分ける。package ごとの説明は各 package の README にある。package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
 
+型の置き場所は、その型の形を決めているのが業務か、使う場面かで決める。
+
+- 業務が決める形（どの app・どの操作から見ても同じ意味・同じ形のもの）は `domain/core` に置く。業務の記録 1 件、業務で扱う物、業務の値の集合、業務の言葉で呼ぶ状態（提出済みの挑戦）
+- 使う場面が決める形は、使う app に置き、項目は `domain/core` の型から `Pick` / `Omit` で取る。1 つの操作の入力と結果、API・画面に返す形、クエリの結果（集計・JOIN）、外の形（DB の Row・外部 API のレスポンス・教材の入力ファイル）
+- `domain/` の中のコード（判定・計算・api-schema）と `packages/` が使う型と値は、使う場面が決める形でも `domain/core` に置く。依存の向きのため、それらは app の型を import できない
+
+迷ったら「別の app・別の操作で同じものを扱うとき、同じ形で受け渡すか」を問う。受け渡すなら、業務が決める形。
+
 ### 依存の向き
 
 - `apps → packages → domain` と `apps → domain` だけ。`packages/` は `domain/` を import してよい（`db` が `CHECK` の値を domain の定数から作る、など）
@@ -105,8 +113,8 @@ lint で強制できていない規約は以下。
 - **オブジェクトのキーはアルファベット順**（2 個以上）。`id` は先頭、`createdAt` / `updatedAt` / `deletedAt` は末尾
 - **バレルエクスポート（index.ts）はファイル名順**
 - **server-side の app（api・cron・worker）と package で業務の概念を受け渡す型（関数の引数・戻り値、repository の入出力）は、`@repo/domain` の型から `Pick` / `Omit` で作る**（`apps/api/src/repository/memo-repository.ts`）。domain に無い項目だけを `&` で足し、項目を手で書き写さない。書き写すと、domain の型を直したときに写した側だけ古いまま残るため
-  - 業務の概念の型（エンティティ・値の集合・教材・本文候補など）の正本は `@repo/domain`。ほかの app・package で定義し直さない
-  - 自分で定義してよいのは、外の形（外部 API のレスポンス・DB の Row・教材の入力ファイル）、repository の interface と DI の型（`repo: { xxxRepository }` など）、API の契約（`@repo/api-schema`）だけ。web・admin・mobile は `@repo/domain` を import できないので、この決まりの外
+  - どの型を `@repo/domain` に置くかは「ディレクトリ」の型の置き場所で決める。`@repo/domain` にある型を、ほかの app・package で定義し直さない
+  - app・package で定義するのは、使う場面が決める形（domain の型に同じ項目があれば `Pick` で取る）、repository の interface と DI の型（`repo: { xxxRepository }` など）、API の契約（`@repo/api-schema`）。web・admin・mobile は `@repo/domain` を import できないので、この決まりの外
 - **React JSX props**: callbacks last, shorthand first, reserved first
 - **Function style**: api / cron / worker は `const` + アロー関数、web / admin / mobile のコンポーネントは `function`
 - **コメントに書くのは「名前と型から読めない挙動」か「なぜその選択にしたか（採らなかった案・外部の制約）」だけ**。書きたくなったら、先に名前で表せないか考える

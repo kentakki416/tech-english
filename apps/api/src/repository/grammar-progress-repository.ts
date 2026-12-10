@@ -1,49 +1,25 @@
-import type { GrammarActivityAnswerValue, GrammarActivityKind, GrammarAnswer, GrammarTestAnswerItem } from "@repo/domain"
+import type {
+  GrammarActivity,
+  GrammarAnswer,
+  GrammarAnswerRecord,
+  GrammarSectionProgress,
+  GrammarTestAnswerItem,
+  GrammarTestSubmissionRecord,
+} from "@repo/domain"
 
 import type { TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
 
-export type GrammarActivity = {
-  id: number
-  activeSeconds: number
-  answer: GrammarActivityAnswerValue | null
-  clientActivityId: string
-  correctCount: number | null
-  exerciseCount: number | null
-  exerciseKey: string | null
-  isCorrect: boolean | null
-  kind: GrammarActivityKind
-  sectionKey: string
-  studyDate: string
-  createdAt: Date
-}
-
-export type GrammarAnswerActivity = {
+export type GrammarAnswerActivity = GrammarAnswerRecord & {
   id: number
   answer: GrammarAnswer
-  exerciseKey: string
-  isCorrect: boolean
   createdAt: Date
 }
 
-export type GrammarSectionProgress = {
-  completedActivityId: number | null
-  completedAt: Date | null
-  completedStudyDate: string | null
-  correctCount: number | null
-  exerciseCount: number
-  sectionKey: string
-}
-
-export type GrammarTestSubmission = {
-  id: number
+export type GrammarTestSubmission = Pick<GrammarTestSubmissionRecord, "id" | "correctCount" | "sectionKey" | "studyDate" | "createdAt"> & {
   answerItems: GrammarTestAnswerItem[]
   clientActivityId: string
-  correctCount: number
   exerciseCount: number
-  sectionKey: string
-  studyDate: string
-  createdAt: Date
 }
 
 /**

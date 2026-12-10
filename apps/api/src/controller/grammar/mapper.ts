@@ -13,7 +13,7 @@ import type {
   GrammarCatalogFigure,
   GrammarCatalogSection,
   GrammarCatalogTest,
-} from "@repo/grammar-content"
+} from "@repo/domain"
 
 import { countGrammarSectionExercises, findTopGrammarExampleSources, sumGrammarSectionMinutes } from "../../lib/grammar-catalog"
 

@@ -5,10 +5,17 @@ import remarkGfm from "remark-gfm"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
 
-import { GRAMMAR_NOTE_TONES, type GrammarNoteTone } from "@repo/domain"
+import {
+  GRAMMAR_NOTE_TONES,
+  type GrammarCatalogBlock,
+  type GrammarCatalogExample,
+  type GrammarCatalogFigure,
+  type GrammarCatalogInlineBlock,
+  type GrammarCatalogRun,
+  type GrammarNoteTone,
+} from "@repo/domain"
 
 import { type ContentIssue, createContentError } from "../builder/content-issue"
-import type { GrammarCatalogBlock, GrammarCatalogExample, GrammarCatalogFigure, GrammarCatalogInlineBlock, GrammarCatalogRun } from "../types"
 
 /**
  * 変換の間に見つけたエラーと、使った例文・図の ID を集める（関数の戻り値に出さないため）

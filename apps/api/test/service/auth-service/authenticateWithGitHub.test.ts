@@ -1,8 +1,9 @@
-import { AuthAccountWithUser, User } from "@repo/domain"
+import { User } from "@repo/domain"
 
 import { GetGitHubUserInfoInput, GitHubUserInfo, IGitHubOAuthClient } from "../../../src/client/github-oauth"
 import {
   AuthAccountRepository,
+  type AuthAccountWithUser,
   RefreshTokenRepository,
   type TransactionContext,
   type TransactionRunner,
