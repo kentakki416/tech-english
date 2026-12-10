@@ -1,4 +1,21 @@
-import { addDaysToDate, calculateStreakWithRescues, calculateXpTotal, type CalendarLevel, convertStudySecondsToLevel, countDaysBetween, getWeekRange, type GoalMetric, listCompletedUnits, type PathUnitProgress, QUESTION_TYPES, type QuestionType, STREAK_RESCUE_MAX, type User, type UserGoal, type WeekRange, type ReadingAttempt } from "@repo/domain"
+import {
+  addDaysToDate,
+  calculateStreakWithRescues,
+  calculateXpTotal,
+  type CalendarLevel,
+  convertStudySecondsToLevel,
+  countDaysBetween,
+  getWeekRange,
+  listCompletedUnits,
+  type PathUnitProgress,
+  QUESTION_TYPES,
+  type QuestionType,
+  type ReadingAttempt,
+  STREAK_RESCUE_MAX,
+  type User,
+  type UserGoal,
+  type WeekRange,
+} from "@repo/domain"
 import { badRequestError, err, ok, Result, unauthorizedError } from "@repo/errors"
 
 import { listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
@@ -58,20 +75,16 @@ export type LearningRecordAttemptView = Pick<ReadingAttempt, "id" | "passageId">
   usedAssist: boolean
 }
 
-export type GoalProgressView = {
+export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate" | "weeklyMetric" | "weeklyTarget"> & {
   /**
    * targetDate − 今日。過ぎていれば負、目標日が無ければ null
    */
   daysLeft: number | null
-  goalText: string | null
   isWeeklyAchieved: boolean
-  targetDate: string | null
-  weeklyMetric: GoalMetric | null
   /**
    * passages は今週の提出数（単語帳は数えない）、minutes は今週の学習秒数（単語帳の時間を含む）÷ 60 の切り捨て。週の目標が無ければ null
    */
   weeklyProgress: number | null
-  weeklyTarget: number | null
 }
 
 export type UserStats = {

@@ -1,4 +1,4 @@
-import type { GoalMetric, UserGoal } from "@repo/domain"
+import type { UserGoal } from "@repo/domain"
 
 /**
  * すべての項目を上書きする（空は null）。

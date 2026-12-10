@@ -1,4 +1,11 @@
-import type { GrammarActivityAnswerValue, GrammarActivityKind, GrammarAnswer, GrammarTestAnswerItem, GrammarTestSubmissionRecord } from "@repo/domain"
+import type {
+  GrammarActivityAnswerValue,
+  GrammarActivityKind,
+  GrammarAnswer,
+  GrammarAnswerRecord,
+  GrammarTestAnswerItem,
+  GrammarTestSubmissionRecord,
+} from "@repo/domain"
 
 import type { TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
@@ -18,11 +25,9 @@ export type GrammarActivity = {
   createdAt: Date
 }
 
-export type GrammarAnswerActivity = {
+export type GrammarAnswerActivity = GrammarAnswerRecord & {
   id: number
   answer: GrammarAnswer
-  exerciseKey: string
-  isCorrect: boolean
   createdAt: Date
 }
 

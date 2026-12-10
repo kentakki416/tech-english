@@ -1,4 +1,4 @@
-import { SUPERSEDED_PASSAGE_REJECT_REASON, type PassageChunk } from "@repo/domain"
+import { type PassageChunk, SUPERSEDED_PASSAGE_REJECT_REASON } from "@repo/domain"
 
 import { replacePassageCandidates } from "../../../src/service/collection"
 

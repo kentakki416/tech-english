@@ -1,4 +1,12 @@
-import type { GrammarActivityKind, PathCompletion, QuestionType, XpSourceCounts, ReadingAttempt, GrammarTestSubmissionSummary } from "@repo/domain"
+import type {
+  GrammarActivityKind,
+  GrammarTestSubmissionSummary,
+  PathCompletion,
+  QuestionType,
+  ReadingAttempt,
+  VocabularyReview,
+  XpSourceCounts,
+} from "@repo/domain"
 
 import type { ReadOptions, TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
@@ -73,10 +81,7 @@ export type ReadingSubmissionFacts = {
   submittedAt: Date
 }
 
-export type VocabularyReviewFacts = {
-  studyDate: string
-  createdAt: Date
-}
+export type VocabularyReviewFacts = Pick<VocabularyReview, "studyDate" | "createdAt">
 
 export type GrammarActivityFacts = {
   activityId: number

@@ -1,4 +1,4 @@
-import { normalizePassageTitle, SUPERSEDED_PASSAGE_REJECT_REASON, type PassageChunk } from "@repo/domain"
+import { normalizePassageTitle, type PassageChunk, SUPERSEDED_PASSAGE_REJECT_REASON } from "@repo/domain"
 import { logger } from "@repo/logger"
 
 import type { CollectionRepo } from "./types"

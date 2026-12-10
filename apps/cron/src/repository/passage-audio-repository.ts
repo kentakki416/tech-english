@@ -43,7 +43,7 @@ export type ClaimedAudioTarget = AudioClaim & {
  * - failed: 音声合成・保存に失敗した（失敗回数を増やす）
  */
 export type AudioClaimOutcome =
-  | { billedCharacters: number; kind: "ready"; manifest: PassageAudioManifest; textHash: string; voiceId: string }
+  | (Pick<PassageAudio, "billedCharacters" | "textHash" | "voiceId"> & { kind: "ready"; manifest: PassageAudioManifest })
   | { kind: "unchanged"; textHash: string }
   | { error: string; kind: "failed"; maxAttempts: number }
 

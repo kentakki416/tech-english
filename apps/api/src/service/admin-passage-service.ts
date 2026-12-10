@@ -1,4 +1,4 @@
-import type { PassageStatus, Question, Passage } from "@repo/domain"
+import type { Passage, PassageStatus, Question } from "@repo/domain"
 import { badRequestError, conflictError, err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
@@ -37,7 +37,7 @@ export type AdminPassageList = {
   statusCounts: Record<PassageStatus, number>
 }
 
-export type AdminPassageStatusChange = { id: number; status: PassageStatus }
+export type AdminPassageStatusChange = Pick<Passage, "id" | "status">
 
 export type AdminPassageAttentionResolution = Pick<Passage, "id" | "attentionReasons" | "needsAttention">
 

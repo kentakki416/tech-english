@@ -3,10 +3,10 @@ import type {
   GlossaryEntry,
   Passage,
   PassageAudio,
-  PassageBlock,
   PassageDifficulty,
   PassageStatus,
   Question,
+  Source,
   WebsiteSource,
 } from "@repo/domain"
 
@@ -29,7 +29,7 @@ export type AdminPassageListQuery = {
   status: PassageStatus
 }
 
-export type AdminPassageSource = { id: number; name: string }
+export type AdminPassageSource = Pick<Source, "id" | "name">
 
 export type AdminPassageListItem = {
   /**

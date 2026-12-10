@@ -1,4 +1,10 @@
-import { PASSAGE_DIFFICULTIES, type PassageBlock, type PassageDifficulty, QUESTION_TYPES, type QuestionType, type Passage } from "@repo/domain"
+import {
+  type Passage,
+  PASSAGE_DIFFICULTIES,
+  type PassageDifficulty,
+  QUESTION_TYPES,
+  type QuestionType,
+} from "@repo/domain"
 
 import { buildPassagePrompt } from "./passage"
 

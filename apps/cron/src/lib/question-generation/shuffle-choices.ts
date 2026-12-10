@@ -1,4 +1,5 @@
 import type { Question } from "@repo/domain"
+
 export type QuestionChoices = Pick<Question, "choices" | "choicesJa" | "correctChoiceIndex">
 
 /**

@@ -8,9 +8,6 @@ export type GoalMetric = (typeof GOAL_METRICS)[number]
 export type UserGoal = {
   id: number
   goalText: string | null
-  /**
-   * YYYY-MM-DD
-   */
   targetDate: string | null
   userId: number
   /**

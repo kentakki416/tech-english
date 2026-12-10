@@ -5,7 +5,15 @@ import remarkGfm from "remark-gfm"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
 
-import { GRAMMAR_NOTE_TONES, type GrammarNoteTone, type GrammarCatalogBlock, type GrammarCatalogExample, type GrammarCatalogFigure, type GrammarCatalogInlineBlock, type GrammarCatalogRun } from "@repo/domain"
+import {
+  GRAMMAR_NOTE_TONES,
+  type GrammarCatalogBlock,
+  type GrammarCatalogExample,
+  type GrammarCatalogFigure,
+  type GrammarCatalogInlineBlock,
+  type GrammarCatalogRun,
+  type GrammarNoteTone,
+} from "@repo/domain"
 
 import { type ContentIssue, createContentError } from "../builder/content-issue"
 

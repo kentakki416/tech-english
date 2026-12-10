@@ -1,4 +1,4 @@
-import type { GrammarExerciseType, GrammarCatalog, GrammarCatalogExercise } from "@repo/domain"
+import type { GrammarCatalog, GrammarCatalogExercise, GrammarExerciseType } from "@repo/domain"
 
 import { BLANK } from "../schema/exercise"
 
