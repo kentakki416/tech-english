@@ -212,6 +212,7 @@ graph TB
 | [domain/api-schema](domain/api-schema/README.md) | API のリクエスト / レスポンスの Zod スキーマ（`@repo/api-schema`）。フロントと API で共有する |
 | [domain/core](domain/core/README.md) | api / cron / worker が共有するドメイン型と純粋関数 |
 | [domain/feature/grammar-content](domain/feature/grammar-content/README.md) | 文法の教材の正本と、build のときの検査・カタログの書き出し |
+| [domain/feature/passage-extractor](domain/feature/passage-extractor/README.md) | 英文の文書（Markdown / MDX / HTML）の本文の抽出と、本文候補への切り分け |
 | [packages/db](packages/db/README.md) | DB スキーマ / migration / client factory（Drizzle） |
 | [packages/logger](packages/logger/README.md) | `ILogger` と pino / winston / console / silent 実装 |
 | [packages/errors](packages/errors/README.md) | `Result<T>` / `ApiError` / 業務エラー生成ヘルパ |
@@ -220,7 +221,6 @@ graph TB
 | [packages/events](packages/events/README.md) | 行動イベントの型と `EventTracker`（fire-and-forget で送出） |
 | [packages/data-warehouse](packages/data-warehouse/README.md) | `DataWarehouse` 抽象と ClickHouse 実装。ClickHouse のテーブル・view の migration |
 | [packages/storage](packages/storage/README.md) | `createStorage` と local / S3 実装 |
-| [packages/content-extractor](packages/content-extractor/README.md) | Markdown / HTML の本文の抽出と本文候補への切り分け、サイトのページの取得 |
 | [packages/eslint-config](packages/eslint-config/README.md) / [packages/typescript-config](packages/typescript-config/README.md) | 共有 lint / tsconfig |
 
 ### 技術スタック

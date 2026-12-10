@@ -38,7 +38,7 @@ export const sources = pgTable(
      */
     lastCollectedCommitSha: text("last_collected_commit_sha"),
     /**
-     * GitHub のみ。last_collected_commit_sha を記録したときの抽出の版（@repo/content-extractor の EXTRACTION_VERSION）
+     * GitHub のみ。last_collected_commit_sha を記録したときの抽出の版（@repo/passage-extractor の EXTRACTION_VERSION）
      */
     lastCollectedExtractionVersion: text("last_collected_extraction_version"),
     licenseSpdx: text("license_spdx", { enum: SOURCE_LICENSES }).notNull(),

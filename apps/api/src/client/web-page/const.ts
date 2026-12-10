@@ -1,20 +1,4 @@
 /**
- * 取得先の管理者がどのサービスのボットか分かるようにする
- */
-export const COLLECTOR_USER_AGENT = "TechEnglishBot/1.0"
-
-/**
- * 連絡先の URL（サービスのトップ）があれば `TechEnglishBot/1.0 (+url)` にする
- */
-export const buildCollectorUserAgent = (contactUrl: string | undefined): string =>
-  contactUrl ? `${COLLECTOR_USER_AGENT} (+${contactUrl})` : COLLECTOR_USER_AGENT
-
-/**
- * robots.txt の User-agent と照合するボットの名前。サイトの管理者はこの名前で止められる（robots.txt を守る）
- */
-export const CRAWLER_NAME = "TechEnglishBot"
-
-/**
  * robots.txt の Crawl-delay（秒）の既定の上限（この値ちょうどは従う）。これを超える値を返すサイトは、loadRobots が CrawlDelayTooLongError を throw する。
  * 極端に大きい値（3600 など）にそのまま従うと、取得が何時間も止まるため
  */

@@ -125,14 +125,17 @@ npx dotenvx set KEY "value" -f apps/api/.env.local
 
 **`/media/*` は開発環境だけ**の配信（cron が書いた mp3。本番は S3 + CloudFront）。dev-login と同じくガードを 1 か所に集めない：`src/index.ts` は `production` で `mediaRouter` を登録せず、`DEV_ONLY_PUBLIC_PATHS`（`<audio>` は Authorization ヘッダを付けられないので認証の対象外にする）も `production` では `/media` を含めず、`src/routes/media-router.ts` も先頭で `production` なら 404 にする。Range のリクエストが続くので `apiRateLimiter` より前に登録し、helmet の `Cross-Origin-Resource-Policy` はこの router だけ `cross-origin` に上書きする（別オリジンの web の `<audio>` が読めるように）。
 
-## サイトのページの取得（`@repo/content-extractor`）
+## サイトのページの取得（`src/client/web-page/`）
 
-admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は **ローカルだけ**（`src/index.ts` は production で Controller を作らないので、ルートが登録されず 404）。`@repo/content-extractor` でページを取得・抽出する（本文の抽出の規則は cron の収集と同じ。cron はサイトを収集しない）。
+admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は **ローカルだけ**（`src/index.ts` は production で Controller を作らないので、ルートが登録されず 404）。`src/client/page-fetcher.ts` が、`src/client/web-page/` でページを取得し、`@repo/passage-extractor` で本文候補に切り分ける（切り分けの規則は worker の収集と同じ。worker はサイトを収集しない）。
 
-- パッケージは `src/client/page-fetcher.ts` の中で、使うときに `import()` で読む。jsdom などが重く、ほかの API のコールドスタートを遅くしないため。service・Repository は型だけを import する
-- パッケージは CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:20-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンを変えるときはビルドした dist で読めることを確かめる
+- サイトの取得（`WebPageClient`）は api だけが使うので、package にせず api の client に置く（ルートの `CLAUDE.md` の「packages/ の決まり」）。robots.txt・取得先の制限（SSRF 対策。`safe-lookup.ts` が名前解決したアドレスを接続のときに検査する）・リクエストの間隔・HTML の大きさの上限は `web-page-client.ts` と `const.ts`。User-Agent と robots.txt で照らす名前は `@repo/domain`
+- fetch はグローバルではなく undici のもの（npm の undici の `Agent` をグローバルの fetch に渡すと版の違いで動かないことがあるため）。undici は Node 20 で動く v7 に固定している（v8 は Node 22.19 以上が必要）
+- `@repo/passage-extractor`（jsdom）と `web-page/`（undici）は、`page-fetcher.ts` の中で使うときに `import()` で読む。重く、ほかの API のコールドスタートを遅くしないため。service・Repository は型だけを import する
+- `@repo/passage-extractor` は CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:20-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンを変えるときはビルドした dist で読めることを確かめる
 - 取得は始めてから 15 秒で打ち切る（API Gateway と Lambda の 29 秒に、抽出・DB・コールドスタートの分を残して収めるため）。期限・Crawl-delay の上限・リクエストの間隔は `page-fetcher.ts` の定数
 - 取得・抽出したページは Redis（`url_import_page:*`、10 分）に置き、確認と保存で使い回す（`IoRedisUrlImportPageCacheRepository`）。キャッシュの読み書きに失敗しても取得して進める
+- テストは実在のサイトにリクエストを送らない（`fetch`・`sleep`・`now` を差し替える。`localhost` を名前解決で弾くテストだけは実物の undici を使い、外部には接続しない）
 
 ## レート制限
 

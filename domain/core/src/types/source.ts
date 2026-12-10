@@ -44,7 +44,7 @@ export type GitHubRepositorySource = SourceBase & {
    */
   lastCollectedCommitSha: string | null
   /**
-   * lastCollectedCommitSha を記録したときの抽出の版（@repo/content-extractor の EXTRACTION_VERSION）
+   * lastCollectedCommitSha を記録したときの抽出の版（@repo/passage-extractor の EXTRACTION_VERSION）
    */
   lastCollectedExtractionVersion: string | null
   licenseSpdx: AllowedLicense
