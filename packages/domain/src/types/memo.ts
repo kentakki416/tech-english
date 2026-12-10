@@ -1,7 +1,7 @@
 export type Memo = {
   id: number
-  title: string
   body: string
+  title: string
   createdAt: Date
   updatedAt: Date
 }

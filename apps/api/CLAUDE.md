@@ -21,8 +21,6 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 
 `Router → Controller → Service → Repository → (Drizzle / Redis)`
 
-**新機能は必ず既存実装を読んでパターンを合わせる**: `src/routes/memo-router.ts` / `src/controller/memo/` / `src/service/memo-service.ts` / `src/repository/drizzle/memo-repository.ts`。
-
 | レイヤー | 場所 | 守ること |
 | --- | --- | --- |
 | Router | `src/routes/` | controllers は optional なオブジェクトで受け、存在する場合のみルート登録 |
