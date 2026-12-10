@@ -24,10 +24,10 @@ describe("deleteMemo", () => {
 
   it("メモが存在する場合、削除して ok: true を返す", async () => {
     const existingMemo: Memo = {
-      body: "Test Body",
-      createdAt: new Date(),
       id: 1,
+      body: "Test Body",
       title: "Test Title",
+      createdAt: new Date(),
       updatedAt: new Date(),
     }
 

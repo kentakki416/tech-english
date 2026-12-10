@@ -60,10 +60,10 @@ export class DrizzleMemoRepository implements MemoRepository {
 
   private _toDomainMemo(row: MemoRow): Memo {
     return {
-      body: row.body,
-      createdAt: row.createdAt,
       id: row.id,
+      body: row.body,
       title: row.title,
+      createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }
   }
