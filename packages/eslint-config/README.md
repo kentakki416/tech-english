@@ -82,7 +82,7 @@ export interface MemoRepository {
 }
 ```
 
-「`interface` の引数・戻り値を domain 型にする」規約は各 app の `CLAUDE.md` とコードレビューで担保する。
+「`interface` の引数・戻り値に Drizzle の型を出さない」規約は各 app の `CLAUDE.md` とコードレビューで担保する（どの型を使うかはルートの `CLAUDE.md` の「型の置き場所」）。
 
 ## フロントの @repo import 境界
 

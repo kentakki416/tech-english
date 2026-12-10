@@ -11,7 +11,7 @@ Turborepo + pnpm モノレポ。このファイルは「ディレクトリ戦略
 コードを **業務**・**技術**・**手順** に分け、別の場所に置く。
 
 - **業務は `domain/` に置く。** 業務の言葉で書かれていて、かつ外部サービス（DB・Redis・S3・ClickHouse・HTTP・Queue）を呼ばないもの（型・値の集合・判定・計算）。I/O から切り離すので、どの app からも同じ判定を使え、モック無しでテストできる
-- **技術は `packages/` に置く。** 外部サービスにつなぐ部品と、業務を知らない道具（errors など）。業務を混ぜないので、実装を差し替えても業務のコードは変わらない
+- **技術は `packages/` か app に置く。** 外部サービスにつなぐ部品と、業務を知らない道具（errors など）。基盤（DB・キャッシュ・Queue など）と 2 つ以上の app が使う部品は `packages/`、1 つの app だけが使う client と repository はその app に置く（「packages/ の決まり」の 4）。業務を混ぜないので、実装を差し替えても業務のコードは変わらない
 - **手順は `apps/` に置く。** 入口（HTTP・ジョブ・定期実行・画面）と、「取得 → domain の関数で判定・計算 → 保存 → イベントの送出」の流れ
 
 業務の判定と外部サービスの呼び出しが混ざるものは、判定を domain に、呼び出しを `packages/` か app の client に分ける。依存は `apps → packages → domain` の一方向にする（「依存の向き」）。
@@ -48,7 +48,7 @@ package ごとの説明は各 package の README にある。package の名前�
 `packages/` は技術の部品の置き場所。用途や業務のまとまりで package を作らない。
 
 1. 1 つの package には、1 つの技術・外部サービス、または業務に依らない道具だけを入れ、名前も技術で付ける（`db`・`redis`・`queue`・`storage`・`logger`）。用途や機能の名前（〜-extractor・collection・import）になるものは置かない。業務なら `domain/feature`、手順なら app の service に置く
-2. 業務の判定・計算を書かない。テーブルの定義・ジョブの payload のような、外部サービスに渡す業務の形は置いてよいが、業務の値の集合（enum 的な定数）の正本は `@repo/domain` に置いて import する。送り元の app の名前のような、業務でない値はその package に置いてよい
+2. 業務の判定・計算を書かない。外部サービスに渡す形（テーブルの定義・ジョブの payload。「型の置き場所」の外部が決める形）は置いてよいが、業務の値の集合（enum 的な定数）の正本は `@repo/domain` に置いて import する。送り元の app の名前のような、業務でない値はその package に置いてよい
 3. 用途の流れ（取得 → 切り分け → 保存）を package にしない。流れは app の service に書き、部品（I/O は `packages/` か app の client、判定は domain）を呼ぶ
 4. 特定の外部 API を呼ぶ client（GitHub・Google・サイトの取得など）は、2 つ以上の app が使うときだけ置き、1 つの app だけが使うなら、その app の `src/client/` に置く。DB・キャッシュ・Queue・ストレージ・分析の書き込み先のような基盤（実装を差し替えられるようにした抽象と factory）は、使う app の数に依らず `packages/` に置く
 
@@ -71,12 +71,12 @@ app の間で共通の処理は、判定と計算を domain に置き、reposito
 型の置き場所は、その型の形を誰が決めているか（業務・使う場面・外部）で決める。
 
 - **業務が決める形は `domain/core` に置く。** どの app・どの操作から見ても同じ意味・同じ形のもの。業務の記録 1 件（テーブルの 1 行が表すもの）、業務で扱う物（教材・本文候補）、業務の値の集合、業務の言葉で呼ぶ状態（提出済みの挑戦）
-- **使う場面が決める形は、使う app に置く。** 1 つの操作の入力と結果、API・画面に返す形、クエリの結果（集計・JOIN）。項目は `domain/core` の型から `Pick` / `Omit` で取り、足りない項目だけ `&` で足す
-- **外部が決める形は、その外部につなぐ場所に置く。** DB の Row（`packages/db` と repository の実装）、外部 API のレスポンス（client）、ジョブの payload（`packages/queue`）、教材の入力ファイル。外部の仕様に合わせて書き、domain の型から作らない
+- **使う場面が決める形は、その操作を持つ場所に置く**（app の操作なら app、package の関数の入力と結果ならその package）。1 つの操作の入力と結果、API・画面に返す形、クエリの結果（集計・JOIN）。項目は `domain/core` の型から `Pick` / `Omit` で取り、足りない項目だけ `&` で足す
+- **外部が決める形は、その外部につなぐ場所に置く。** DB の Row（`packages/db` と repository の実装）、外部 API のレスポンス（client）、ジョブの payload（`packages/queue`）、教材の入力ファイル。外部の仕様に合わせて書き、domain の型から `Pick` / `Omit` で作らない。列の値の集合・JSON の中身のように業務が決める部分には、domain の型・定数を使う
 
 使う場面が決める形でも、domain の判定・計算（`rules/`）の引数と戻り値と、api-schema の `z.enum`・DB の `CHECK` に使う値の集合は `domain/core` に置く。依存の向きのため、domain と packages は app の型を import できない。
 
-迷ったら、その型の項目が変わるきっかけを問う。業務の決まりが変わったときに変わるなら業務が決める形、画面・API・クエリを変えたときに変わるなら使う場面が決める形、外部の仕様が変わったときに変わるなら外部が決める形。型の書き方は「コーディング規約」。
+迷ったら、その型の項目が変わるきっかけを次の順に問う。① 画面・API・操作・クエリを変えたときにも変わるなら、使う場面が決める形 ② つなぐ先の都合（テーブルの列の持ち方・外部 API の仕様・ジョブの受け渡し）だけを変えたときにも変わるなら、外部が決める形 ③ 業務の決まりが変わったときだけ変わるなら、業務が決める形。型の書き方は「コーディング規約」。
 
 ## アーキテクチャ戦略
 
@@ -107,7 +107,7 @@ flowchart LR
 
 - ブラウザから api を直接呼ばない。Next.js のサーバー側から呼び、access token は cookie に置いて、Next.js のサーバーが api への `Authorization` に付ける
 - 取得は Server Component。Client Component から動的に取るとき（タブの切り替え・検索など）は Route Handler
-- 変更は Server Action。Server Action は mutation 専用で、取得には使わない。ファイルのアップロードや外部に公開する API は Route Handler
+- 変更は Server Action。web では Server Action を取得に使わない（admin は、画面を開いた後の続きの読み込みにも使う。`apps/admin/CLAUDE.md`）。ファイルのアップロードや外部に公開する API は Route Handler
 - Server Action と Route Handler には業務の処理を書かず、入力の検証 → api の呼び出し → revalidate / redirect だけにする（置き方は `apps/web/CLAUDE.md`・`apps/admin/CLAUDE.md`）
 
 ### mobile からの api の呼び方
@@ -125,8 +125,8 @@ flowchart LR
 ### インフラ
 
 - AWS を Terraform（`infra/terraform`）で作る。`dev` / `prd` は VPC・ECS・RDS・ALB、`min` は固定費を抑えた本番構成（api は Lambda + API Gateway、DB・Redis は外部サービス、worker は `enable_worker` のときだけ Fargate Spot）
-- api は Lambda でも動かすので、1 リクエストを API Gateway の上限（29 秒）に収め、レスポンスを返した後に処理を続けない（Lambda は返した時点で実行環境を凍結する）。長い処理は worker に回す
-- 読み上げの音声は S3 + CloudFront で配信する（開発環境は api の `/media`）。行動イベントの分析先は ClickHouse（AWS では ClickHouse Cloud）
+- api は Lambda でも動かすので、1 リクエストを Lambda のタイムアウト（29 秒。API Gateway の HTTP API の上限 30 秒より短くしている）に収め、レスポンスを返した後に処理を続けない（Lambda は返した時点で実行環境を凍結する）。長い処理は worker に回す
+- 読み上げの音声は S3 + CloudFront で配信する（開発環境は api の `/media`）。bucket と配信は Terraform では作っておらず、cron・api の env で渡す。行動イベントの分析先は ClickHouse（AWS では ClickHouse Cloud）
 - ClickHouse などの採用理由と挙動は [`docs/tech-stack/`](docs/tech-stack/README.md)
 
 ### 設定（env）
@@ -207,6 +207,8 @@ pnpm typecheck    # 型チェック（tsc --noEmit。web / admin は next typege
 
 - 仕様書・設計書は **main には置かず、`kentakki416` ブランチの `docs/kentakki416/tasks/{feature}/` にだけ置く**（main に merge しないブランチ。読むときは `git fetch origin kentakki416` してから `git show origin/kentakki416:docs/kentakki416/tasks/...`）。**コードのコメントや main のドキュメントから、設計書へのリンク・パスと、設計書の名前・節名での参照（「〜 README「〜」」など）を書かない**（設計書が変わったときに更新漏れが起きるため。辿り方はルートの `README.md` に 1 か所だけ書いてある）。**実装前に必ず `design-feature` skill で作成する**（構成・テンプレート・step の書き方は同 skill が持つ）。デザインモックは `design-mock` skill
 - ドキュメントは日本語で書く
+- **ディレクトリの `README.md` には、そのディレクトリが何か・設計思想（なぜその形にしたか、採らなかった案）・使い方・ディレクトリの分け方だけを書く。** 実装の細部・具体的なファイルのパス・タスクやエンドポイントの一覧は書かない（関係の無い PR で README の差分が増え、更新漏れで古くなるため）。それらはコードの説明コメントか、そのコードの近くに書く
+- **`CLAUDE.md` には、そのディレクトリで作業するときの決まり（コマンド・規約・手順）を書く。** ルートの `README.md` はプロジェクト全体の案内・オンボーディング・環境構築の手順で、役割が違う
 - **図は Mermaid で書く**（フロー図 / シーケンス図 / ER 図 / 状態遷移図）。ASCII アートは使わない
 
 ### PR
