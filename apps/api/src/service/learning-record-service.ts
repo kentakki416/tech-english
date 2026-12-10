@@ -10,8 +10,8 @@ import {
   type PathUnitProgress,
   QUESTION_TYPES,
   type QuestionType,
-  type ReadingAttempt,
   STREAK_RESCUE_MAX,
+  type SubmittedReadingAttempt,
   type User,
   type UserGoal,
   type WeekRange,
@@ -57,13 +57,10 @@ const SECONDS_PER_MINUTE = 60
  */
 export type Accuracy = AccuracyCount & { accuracyPercent: number | null }
 
-export type LearningRecordAttemptView = Pick<ReadingAttempt, "id" | "passageId"> & {
-  correctCount: number
-  elapsedSeconds: number
-  isOvertime: boolean
-  questionCount: number
-  studyDate: string
-  submittedAt: Date
+export type LearningRecordAttemptView = Pick<
+  SubmittedReadingAttempt,
+  "id" | "correctCount" | "elapsedSeconds" | "isOvertime" | "passageId" | "questionCount" | "studyDate" | "submittedAt"
+> & {
   /**
    * 提出時刻 HH:mm（リクエスト時点の users.timezone）
    */

@@ -9,15 +9,13 @@ import {
   isNull,
   max,
 } from "@repo/db"
-import type { GrammarActivityAnswerValue, GrammarAnswer } from "@repo/domain"
+import type { GrammarActivity, GrammarActivityAnswerValue, GrammarAnswer, GrammarSectionProgress } from "@repo/domain"
 
 import { convertActivityToTestSubmission } from "../../lib/grammar-test"
 import type {
-  GrammarActivity,
   GrammarAnswerActivity,
   GrammarProgressReadOptions,
   GrammarProgressRepository,
-  GrammarSectionProgress,
   GrammarTestSubmission,
   InsertGrammarActivityInput,
   MarkGrammarSectionCompletedInput,

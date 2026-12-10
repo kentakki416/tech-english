@@ -54,3 +54,10 @@ export type PathProgress = {
   isCompleted: boolean
   units: PathUnitProgress[]
 }
+
+export type LearningPathCompletion = PathCompletion & {
+  id: number
+  celebratedAt: Date | null
+  grammarActivityId: number | null
+  tileKind: PathTileKind
+}

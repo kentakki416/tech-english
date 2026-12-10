@@ -44,6 +44,22 @@ export type ReadingAttempt = {
 }
 
 /**
+ * 提出済みの挑戦。提出時に入る採点結果と時間は null を取らない
+ */
+export type SubmittedReadingAttempt = Omit<
+  ReadingAttempt,
+  "correctCount" | "elapsedSeconds" | "isOvertime" | "questionCount" | "status" | "studyDate" | "submittedAt"
+> & {
+  correctCount: number
+  elapsedSeconds: number
+  isOvertime: boolean
+  questionCount: number
+  status: "submitted"
+  studyDate: string
+  submittedAt: Date
+}
+
+/**
  * 設問ごとの回答と正誤（提出時点の正誤を固定して保存する）
  */
 export type AttemptAnswer = {

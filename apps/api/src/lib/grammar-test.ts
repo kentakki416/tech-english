@@ -1,5 +1,6 @@
 import {
   gradeGrammarAnswer,
+  type GrammarActivity,
   type GrammarAnswer,
   type GrammarCatalogExercise,
   type GrammarCatalogTest,
@@ -7,7 +8,7 @@ import {
 } from "@repo/domain"
 import type { ApiErrorDetail } from "@repo/errors"
 
-import type { GrammarActivity, GrammarTestSubmission } from "../repository"
+import type { GrammarTestSubmission } from "../repository"
 
 export const GRAMMAR_TEST_ANSWER_ERROR_CODES = {
   duplicateExercise: "duplicate_exercise",

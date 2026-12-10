@@ -1,7 +1,7 @@
 import { and, asc, authAccounts, DrizzleClient, eq, users } from "@repo/db"
-import { AuthAccount, AuthAccountWithUser, User } from "@repo/domain"
+import { AuthAccount, User } from "@repo/domain"
 
-import type { AuthAccountRepository, CreateAuthAccountInput } from "../auth-account-repository"
+import type { AuthAccountRepository, AuthAccountWithUser, CreateAuthAccountInput } from "../auth-account-repository"
 import type { TransactionContext } from "../transaction"
 
 import { resolveDrizzleClient } from "./transaction-runner"

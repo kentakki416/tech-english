@@ -1,5 +1,6 @@
 import {
   GRAMMAR_MAX_ACTIVITY_SECONDS,
+  type GrammarActivity,
   type GrammarAnswer,
   type GrammarCatalogTest,
   type GrammarTestSubmissionSummary,
@@ -19,7 +20,6 @@ import {
 } from "../lib/grammar-test"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
-  GrammarActivity,
   GrammarContentRepository,
   GrammarProgressRepository,
   GrammarTestSubmission,

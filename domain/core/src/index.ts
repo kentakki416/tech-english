@@ -164,6 +164,7 @@ export type {
   AttemptWordLookup,
   GradedAnswer,
   ReadingAttempt,
+  SubmittedReadingAttempt,
   WordLookupSource,
 } from "./types/attempt"
 export type {
@@ -175,11 +176,12 @@ export type {
   SentenceClip,
   WordAudio,
 } from "./types/audio"
-export type { AuthAccount, AuthAccountWithUser } from "./types/auth-account"
+export type { AuthAccount } from "./types/auth-account"
 export type { DictionaryEntry } from "./types/dictionary"
 export type { EventName } from "./types/event"
 export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
 export type {
+  GrammarActivity,
   GrammarActivityAnswerValue,
   GrammarActivityKind,
   GrammarAnswer,
@@ -194,6 +196,7 @@ export type {
   GrammarNoteTone,
   GrammarSectionCompletion,
   GrammarSectionKind,
+  GrammarSectionProgress,
   GrammarTestAnswerItem,
   GrammarTestSubmissionRecord,
   GrammarTestSubmissionSummary,
@@ -218,6 +221,7 @@ export type {
   GrammarCatalogTest,
 } from "./types/grammar-catalog"
 export type {
+  LearningPathCompletion,
   PathActivityFacts,
   PathCompletion,
   PathProgress,

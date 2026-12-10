@@ -20,6 +20,7 @@ import {
   type Question,
   type ReadingAttempt,
   resolveAudioStatus,
+  type SubmittedReadingAttempt,
 } from "@repo/domain"
 import { type ApiErrorDetail, badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
@@ -124,19 +125,28 @@ export type ResultWordLookupView = Pick<WordLookupWithMeaning, "lemma" | "meanin
 /**
  * 本文・用語集は語義設問の対象語句も含む
  */
-export type SubmittedAttemptView = Pick<ReadingAttempt, "id" | "listenedBlockCount" | "startedAt" | "timeLimitSeconds" | "translatedBlockCount" | "translatedQuestionCount" | "wordLookupCount"> & {
+export type SubmittedAttemptView = Pick<
+  SubmittedReadingAttempt,
+  | "id"
+  | "correctCount"
+  | "elapsedSeconds"
+  | "isOvertime"
+  | "listenedBlockCount"
+  | "questionCount"
+  | "startedAt"
+  | "status"
+  | "studyDate"
+  | "submittedAt"
+  | "timeLimitSeconds"
+  | "translatedBlockCount"
+  | "translatedQuestionCount"
+  | "wordLookupCount"
+> & {
   attribution: PassageAttribution
   blocks: AttemptBlockView[]
-  correctCount: number
-  elapsedSeconds: number
   glossary: AttemptGlossaryEntryView[]
-  isOvertime: boolean
   passage: AttemptPassageView
-  questionCount: number
   questions: ResultQuestionView[]
-  status: "submitted"
-  studyDate: string
-  submittedAt: Date
   /**
    * (source, 用語集の ID か見出し語) で重複を除き、最初に調べた順
    */
