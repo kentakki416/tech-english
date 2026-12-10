@@ -1,12 +1,10 @@
-import { type Entitlements, getEntitlements, type Plan, resolvePlan } from "@repo/domain"
+import { type Entitlements, getEntitlements, type ResolvedPlan, resolvePlan } from "@repo/domain"
 import { err, ok, Result, unauthorizedError } from "@repo/errors"
 
 import type { ReadingAttemptRepository, UserRepository, UserSubscriptionRepository } from "../repository"
 
-export type UserPlanView = {
-  endsAt: Date | null
+export type UserPlanView = ResolvedPlan & {
   entitlements: Entitlements
-  plan: Plan
   usage: {
     dailyNewPassages: { limit: number | null, used: number }
   }

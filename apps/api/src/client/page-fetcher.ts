@@ -1,4 +1,4 @@
-import { buildCollectorUserAgent, type UrlImportErrorCode, type WebsiteSource, type PassageChunk } from "@repo/domain"
+import { buildCollectorUserAgent, type PassageChunk, type UrlImportErrorCode, type WebsiteSource } from "@repo/domain"
 import type { ExtractedDocument } from "@repo/passage-extractor"
 
 import type { FetchPageResult, IWebPageClient } from "./web-page"

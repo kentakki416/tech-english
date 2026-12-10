@@ -1,7 +1,18 @@
 import { parseDocument } from "yaml"
 import type { z } from "zod"
 
-import { buildGrammarTestKey, GRAMMAR_EXERCISE_TYPES, GRAMMAR_TEST_SECTION_NAME, type GrammarCatalog, type GrammarCatalogChapter, type GrammarCatalogExample, type GrammarCatalogExercise, type GrammarCatalogFigure, type GrammarCatalogSection, type GrammarCatalogTest } from "@repo/domain"
+import {
+  buildGrammarTestKey,
+  GRAMMAR_EXERCISE_TYPES,
+  GRAMMAR_TEST_SECTION_NAME,
+  type GrammarCatalog,
+  type GrammarCatalogChapter,
+  type GrammarCatalogExample,
+  type GrammarCatalogExercise,
+  type GrammarCatalogFigure,
+  type GrammarCatalogSection,
+  type GrammarCatalogTest,
+} from "@repo/domain"
 
 import { convertMarkdownToBlocks } from "../markdown/convert-markdown-to-blocks"
 import { splitHighlightedText } from "../markdown/split-highlighted-text"

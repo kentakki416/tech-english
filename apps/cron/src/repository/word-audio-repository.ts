@@ -25,7 +25,7 @@ export type ClaimedWordAudio = Pick<WordAudio, "id" | "lemma"> & {
  * 1 語の生成の結果。ready は音声を作って保存した、failed は音声合成・保存に失敗した（失敗回数を増やす）
  */
 export type WordAudioClaimOutcome =
-  | { audioKey: string; billedCharacters: number; kind: "ready"; textHash: string; voiceId: string }
+  | (Pick<WordAudio, "billedCharacters" | "voiceId"> & { audioKey: string; kind: "ready"; textHash: string })
   | { error: string; kind: "failed"; maxAttempts: number }
 
 /**

@@ -1,4 +1,4 @@
-import type { GlossaryEntry, PassageBlock, VocabularyCard, VocabularyGrade, VocabularyReview } from "@repo/domain"
+import type { GlossaryEntry, PassageBlock, VocabularyCard, VocabularyReview } from "@repo/domain"
 
 import type { TransactionContext } from "./transaction"
 

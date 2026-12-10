@@ -90,7 +90,7 @@ export type DictionaryEntry = {
 }
 
 /**
- * 設問ごとの回答（null は未回答）
+ * 設問ごとの回答
  */
 export type AnswerInput = Pick<AttemptAnswer, "questionId" | "selectedChoiceIndex">
 

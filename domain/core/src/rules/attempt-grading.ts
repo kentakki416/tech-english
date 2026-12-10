@@ -1,4 +1,4 @@
-import type { AnswerInput, AttemptAnswer, GradedAnswer } from "../types/attempt"
+import type { AnswerInput, GradedAnswer } from "../types/attempt"
 import type { Question } from "../types/question"
 
 /**

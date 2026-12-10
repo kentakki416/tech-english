@@ -1,4 +1,12 @@
-import { calculateTimeLimitSeconds, findSurfaceRange, hasQuote, numberHeadings, numberParagraphs, type PassageBlock, type GlossaryEntry } from "@repo/domain"
+import {
+  calculateTimeLimitSeconds,
+  findSurfaceRange,
+  type GlossaryEntry,
+  hasQuote,
+  numberHeadings,
+  numberParagraphs,
+  type PassageBlock,
+} from "@repo/domain"
 
 import type { GenerateQuestionsOutput } from "../../prompt"
 import type { DraftContent, DraftGlossaryEntry, DraftQuestion } from "../../repository"

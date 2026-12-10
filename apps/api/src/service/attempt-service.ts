@@ -1,4 +1,26 @@
-import { type AttemptAnswer, type AttemptWordLookup, type AudioWordTiming, type GlossaryEntry, numberParagraphs, type Passage, type PassageBlock, type PassageBlockType, type PassageDifficulty, type Question, type ReadingAttempt, type PassageAudioPart, calculateAliveSince, calculateExpiresAt, isAttemptExpired, type AnswerInput, calculateWordsPerMinute, clampElapsedSeconds, gradeAnswers, hasAnswerKeyChanged, isOvertime, convertToUserAudioStatus, resolveAudioStatus } from "@repo/domain"
+import {
+  type AnswerInput,
+  type AttemptAnswer,
+  type AttemptWordLookup,
+  calculateAliveSince,
+  calculateExpiresAt,
+  calculateWordsPerMinute,
+  clampElapsedSeconds,
+  convertToUserAudioStatus,
+  type GlossaryEntry,
+  gradeAnswers,
+  hasAnswerKeyChanged,
+  isAttemptExpired,
+  isOvertime,
+  numberParagraphs,
+  type Passage,
+  type PassageAudioPart,
+  type PassageBlock,
+  type PassageDifficulty,
+  type Question,
+  type ReadingAttempt,
+  resolveAudioStatus,
+} from "@repo/domain"
 import { type ApiErrorDetail, badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
@@ -61,8 +83,7 @@ export type AttemptQuestionView = Pick<Question, "id" | "choices" | "choicesJa" 
 /**
  * 用語集とセグメントから語義設問の対象語句を除く
  */
-export type InProgressAttemptView = {
-  id: number
+export type InProgressAttemptView = Pick<ReadingAttempt, "id" | "startedAt" | "timeLimitSeconds"> & {
   attribution: PassageAttribution
   blocks: AttemptBlockView[]
   expiresAt: Date
@@ -70,12 +91,7 @@ export type InProgressAttemptView = {
   passage: AttemptPassageView
   questions: AttemptQuestionView[]
   serverNow: Date
-  startedAt: Date
   status: "in_progress"
-  /**
-   * 開始時点の制限時間
-   */
-  timeLimitSeconds: number
 }
 
 /**

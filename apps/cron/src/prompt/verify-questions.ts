@@ -1,4 +1,4 @@
-import type { PassageBlock, Passage } from "@repo/domain"
+import type { Passage } from "@repo/domain"
 
 import { convertChoiceIndexToLetter } from "../lib/question-generation/choice-letter"
 

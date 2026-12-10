@@ -1,4 +1,4 @@
-import type { PassageChunk } from "@repo/domain"
+import type { PassageChunk, WebsiteSource } from "@repo/domain"
 
 import { calculateContentHash } from "./content-hash"
 import { convertMdastToBlocks } from "./convert-mdast-to-blocks"
@@ -10,14 +10,12 @@ import { splitIntoChunks } from "./split-into-chunks"
 
 export type ExtractDocumentInput =
   | { content: string; fallbackTitle: string; format: "markdown" | "mdx" }
-  | {
+  | (Pick<WebsiteSource, "contentSelector" | "excludeSelectors"> & {
     content: string
-    contentSelector: string | null
-    excludeSelectors: string[]
     fallbackTitle: string
     format: "html"
     url: string
-  }
+  })
 
 export type ExtractedDocument = {
   candidates: PassageChunk[]

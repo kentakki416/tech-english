@@ -1,4 +1,4 @@
-import { numberParagraphs, type PassageBlock, type Passage } from "@repo/domain"
+import { numberParagraphs, type Passage } from "@repo/domain"
 
 /**
  * 属性値のエスケープ。ブロックの本文はエスケープしない（コードの `<` `&` をそのままモデルに見せる）が、

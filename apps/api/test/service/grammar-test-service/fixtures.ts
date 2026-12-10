@@ -1,4 +1,4 @@
-import type { GrammarTestAnswerItem, GrammarCatalogTest } from "@repo/domain"
+import type { GrammarCatalogTest, GrammarTestAnswerItem } from "@repo/domain"
 
 import type { GrammarActivity, GrammarTestSubmission } from "../../../src/repository"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
