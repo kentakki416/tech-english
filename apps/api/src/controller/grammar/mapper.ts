@@ -6,16 +6,17 @@ import type {
   GrammarFigure,
   GrammarPublicExercise,
 } from "@repo/api-schema"
-import type {
-  GrammarCatalog,
-  GrammarCatalogBlock,
-  GrammarCatalogExercise,
-  GrammarCatalogFigure,
-  GrammarCatalogSection,
-  GrammarCatalogTest,
+import {
+  countGrammarSectionExercises,
+  findTopGrammarExampleSources,
+  type GrammarCatalog,
+  type GrammarCatalogBlock,
+  type GrammarCatalogExercise,
+  type GrammarCatalogFigure,
+  type GrammarCatalogSection,
+  type GrammarCatalogTest,
+  sumGrammarSectionMinutes,
 } from "@repo/domain"
-
-import { countGrammarSectionExercises, findTopGrammarExampleSources, sumGrammarSectionMinutes } from "../../lib/grammar-catalog"
 
 const convertExerciseToPublicResponse = (exercise: GrammarCatalogExercise): GrammarPublicExercise => {
   const base = {

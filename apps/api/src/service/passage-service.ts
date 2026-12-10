@@ -1,7 +1,7 @@
+import { calculateAliveSince, calculateExpiresAt } from "@repo/domain"
 import { badRequestError, err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import { calculateAliveSince, calculateExpiresAt } from "../lib/attempt-expiry"
 import { buildAttribution, type PassageAttribution } from "../lib/build-attribution"
 import { decodePassageCursor, encodePassageCursor } from "../lib/passage-cursor"
 import type {

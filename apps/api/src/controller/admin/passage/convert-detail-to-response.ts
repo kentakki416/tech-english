@@ -1,14 +1,7 @@
 import type { AdminPassageDetailResponse, AdminPassageListItemResponse, UpdateAdminPassageRequest } from "@repo/api-schema"
-import {
-  calculateQuestionCount,
-  PASSAGE_DIFFICULTIES,
-  READING_WPM_BY_DIFFICULTY,
-  SECONDS_PER_QUESTION,
-  TIME_LIMIT_ROUNDING_SECONDS,
-} from "@repo/domain"
+import { calculateQuestionCount, PASSAGE_DIFFICULTIES, READING_WPM_BY_DIFFICULTY, SECONDS_PER_QUESTION, TIME_LIMIT_ROUNDING_SECONDS, resolveAudioStatus } from "@repo/domain"
 
 import type { AdminPassageEditInput } from "../../../lib/admin-passage-edit"
-import { resolveAudioStatus } from "../../../lib/passage-audio"
 import type { AdminPassageDetail, AdminPassageListItem } from "../../../repository"
 
 /**

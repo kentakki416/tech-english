@@ -1,8 +1,7 @@
-import type { DictionaryEntry } from "@repo/domain"
+import { type DictionaryEntry, generateLookupCandidates, pickFirstEntry } from "@repo/domain"
 import { err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import { generateLookupCandidates, pickFirstEntry } from "../lib/lookup-dictionary"
 import type { DictionaryRepository } from "../repository"
 
 export const lookupWord = async (

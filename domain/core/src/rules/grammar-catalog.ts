@@ -1,9 +1,6 @@
-import {
-  GRAMMAR_EXAMPLE_SOURCES,
-  type GrammarCatalog,
-  type GrammarCatalogChapter,
-  type GrammarExampleSource,
-} from "@repo/domain"
+import { GRAMMAR_EXAMPLE_SOURCES } from "../const/grammar"
+import type { GrammarExampleSource } from "../types/grammar"
+import type { GrammarCatalog, GrammarCatalogChapter } from "../types/grammar-catalog"
 
 const TOP_SOURCE_COUNT = 2
 

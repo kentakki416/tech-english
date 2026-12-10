@@ -1,11 +1,5 @@
-import type { AttemptAnswer, Question } from "@repo/domain"
-
-/**
- * 設問ごとの回答
- */
-export type AnswerInput = Pick<AttemptAnswer, "questionId" | "selectedChoiceIndex">
-
-export type GradedAnswer = AnswerInput & { isCorrect: boolean }
+import type { AnswerInput, GradedAnswer } from "../types/attempt"
+import type { Question } from "../types/question"
 
 /**
  * かかった時間。クライアントの申告値を 0 〜 壁時計（提出時刻 − 開始時刻、秒の切り捨て）に切り詰める。

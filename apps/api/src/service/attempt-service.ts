@@ -1,7 +1,17 @@
 import {
+  type AnswerInput,
   type AttemptAnswer,
   type AttemptWordLookup,
+  calculateAliveSince,
+  calculateExpiresAt,
+  calculateWordsPerMinute,
+  clampElapsedSeconds,
+  convertToUserAudioStatus,
   type GlossaryEntry,
+  gradeAnswers,
+  hasAnswerKeyChanged,
+  isAttemptExpired,
+  isOvertime,
   numberParagraphs,
   type Passage,
   type PassageAudioPart,
@@ -9,24 +19,16 @@ import {
   type PassageDifficulty,
   type Question,
   type ReadingAttempt,
+  resolveAudioStatus,
   type SubmittedReadingAttempt,
 } from "@repo/domain"
 import { type ApiErrorDetail, badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
-import { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "../lib/attempt-expiry"
 import { buildAttribution, type PassageAttribution } from "../lib/build-attribution"
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
-import {
-  type AnswerInput,
-  calculateWordsPerMinute,
-  clampElapsedSeconds,
-  gradeAnswers,
-  hasAnswerKeyChanged,
-  isOvertime,
-} from "../lib/grade-attempt"
-import { buildAudioUrl, convertToUserAudioStatus, resolveAudioStatus } from "../lib/passage-audio"
+import { buildAudioUrl } from "../lib/passage-audio"
 import { findEvidenceSegmentRange, type PassageSegment, segmentPassage, type SegmentWithRange } from "../lib/segment-passage"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {

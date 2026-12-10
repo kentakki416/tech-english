@@ -1,20 +1,10 @@
-import {
-  isVocabularyCardDue,
-  normalizeVocabularyLemma,
-  scheduleVocabularyReview,
-  type User,
-  VOCABULARY_MAX_CARD_SECONDS,
-  VOCABULARY_SESSION_SIZE,
-  type VocabularyCard,
-  type VocabularyGrade,
-} from "@repo/domain"
+import { isVocabularyCardDue, normalizeVocabularyLemma, scheduleVocabularyReview, type User, VOCABULARY_MAX_CARD_SECONDS, VOCABULARY_SESSION_SIZE, type VocabularyCard, type VocabularyGrade, buildSentenceClip, resolveAudioStatus } from "@repo/domain"
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 
-import { buildSentenceClip } from "../lib/build-sentence-clip"
 import { buildVocabularyCard, type VocabularyCardView } from "../lib/build-vocabulary-card"
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
-import { buildAudioUrl, resolveAudioStatus } from "../lib/passage-audio"
+import { buildAudioUrl } from "../lib/passage-audio"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
   LearningRecordRepository,

@@ -1,4 +1,4 @@
-import { ATTEMPT_EXPIRY_SECONDS } from "@repo/domain"
+import { ATTEMPT_EXPIRY_SECONDS } from "../const/attempt"
 
 export const calculateExpiresAt = (startedAt: Date): Date => new Date(startedAt.getTime() + ATTEMPT_EXPIRY_SECONDS * 1000)
 
