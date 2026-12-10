@@ -115,5 +115,17 @@ describe("POST /api/events", () => {
       expect(res.status).toBe(400)
       expect(eventTracker.inputs).toHaveLength(0)
     })
+
+    it.each(["path_tile_completed", "streak_rescue_used"])("server が確かめてから記録するイベント名（%s）の場合 400 を返す", async (name) => {
+      const { token } = await createTestUser()
+
+      const res = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ events: [buildEvent({ name })] })
+
+      expect(res.status).toBe(400)
+      expect(eventTracker.inputs).toHaveLength(0)
+    })
   })
 })

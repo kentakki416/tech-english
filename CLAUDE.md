@@ -25,7 +25,7 @@ Turborepo + pnpm モノレポ。
 | `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`content-extractor`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
 | `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 
-`domain/` に置くのは、業務の言葉で書かれていて、かつ外部サービス（DB・Redis・S3・ClickHouse・HTTP・Queue）を呼ばないものだけ。どちらかを満たさなければ `packages/` に置く（errors は外部サービスを呼ばないが業務を知らないので `packages/`）。package ごとの説明は各 package の README にある。package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
+`domain/` に置くのは、業務の言葉で書かれていて、かつ外部サービス（DB・Redis・S3・ClickHouse・HTTP・Queue）を呼ばないものだけ。業務を知らない道具（errors など）と外部サービスにつなぐ部品は `packages/` か app に置く（下の「packages/ の決まり」）。業務の判定と外部サービスの呼び出しが混ざるものは、判定を domain に、呼び出しを `packages/` か app の client に分ける。package ごとの説明は各 package の README にある。package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
 
 ### 依存の向き
 
@@ -40,9 +40,9 @@ Turborepo + pnpm モノレポ。
 `packages/` は技術の部品の置き場所。用途や業務のまとまりで package を作らない。
 
 1. 1 つの package には、1 つの技術・外部サービス、または業務に依らない道具だけを入れ、名前も技術で付ける（`db`・`redis`・`queue`・`storage`・`logger`）。用途や機能の名前（〜-extractor・collection・import）になるものは置かない。業務なら `domain/feature`、手順なら app の service に置く
-2. 業務の判定・計算を書かない。テーブルの定義・ジョブの payload のような、外部サービスに渡す業務の形は置いてよいが、値の集合（enum 的な定数）の正本は `@repo/domain` に置いて import する
+2. 業務の判定・計算を書かない。テーブルの定義・ジョブの payload のような、外部サービスに渡す業務の形は置いてよいが、業務の値の集合（enum 的な定数）の正本は `@repo/domain` に置いて import する。送り元の app の名前のような、業務でない値はその package に置いてよい
 3. 用途の流れ（取得 → 切り分け → 保存）を package にしない。流れは app の service に書き、部品（I/O は `packages/` か app の client、判定は domain）を呼ぶ
-4. 2 つ以上の app が使うときだけ置く。1 つの app だけが使う外部サービスの client は、その app の `src/client/` に置く（使う app が 1 つでも置いてよいのは `domain/feature` だけ）
+4. 特定の外部 API を呼ぶ client（GitHub・Google・サイトの取得など）は、2 つ以上の app が使うときだけ置き、1 つの app だけが使うなら、その app の `src/client/` に置く。DB・キャッシュ・Queue・ストレージ・分析の書き込み先のような基盤（実装を差し替えられるようにした抽象と factory）は、使う app の数に依らず `packages/` に置く
 
 迷ったら、package の名前を技術の名前で言えるか、package の中に業務の値で分岐する `if` や計算が無いかを確かめる。
 
@@ -50,13 +50,13 @@ Turborepo + pnpm モノレポ。
 
 server-side の app（api・cron・worker）でコードを書くときは、次の順に問う。「使う app が 1 つか」では決めない。
 
-1. 外部サービスを呼ぶか → 呼ぶなら、その app の service（手順）・repository・client。2 つ以上の app で同じ client が要るなら `packages/{名前}`
+1. 外部サービスを呼ぶか → 呼ぶなら、その app の service（手順）・repository・client。2 つ以上の app で同じ client が要るなら `packages/{名前}`（「packages/ の決まり」の 4）
 2. 業務の言葉で説明できるか（採点する・期限を決める・公開してよいかを判定する）→ できるなら `domain/core`。依存を持つもの・名前で呼べるひとまとまりの機能なら `domain/feature/{名前}`
 3. どちらでもない（JWT・エラーの返し方・cursor）→ その app の `src/lib`。2 つ以上の app で要るなら `packages/{名前}`
 
 service には「取得 → domain の関数で判定・計算 → 保存 → イベントの送出」の手順だけを書く。業務の値で分岐する `if` や計算は domain に置く。
 
-app の間で共通の処理は、判定と計算を domain に置き、repository を呼ぶ手順は各 app の service に書く。repository の interface は app ごとに要る操作が違い、共有すると使わないメソッドが漏れるため。書き込みの順番などがずれるとデータが壊れる手順だけ、repository ごと `packages/{名前}` に移す（repository は移した先でも `src/repository/` に置き、その package に `db-boundary` の lint を入れる）。
+app の間で共通の処理は、判定と計算を domain に置き、repository を呼ぶ手順は各 app の service に書く。repository の interface は app ごとに要る操作が違い、共有すると使わないメソッドが漏れるため。書き込みの順番などがずれるとデータが壊れるときも、手順は package にせず（「packages/ の決まり」の 3）、壊れないことを DB の制約・トランザクションで守る。
 
 **env の検証は各 app の `src/env.ts` にインラインで定義する**（Zod スキーマ + `safeParse → process.exit(1)`）。共通の env 検証パッケージは持たず、`apps/{app}/src/env.ts` 単独で env 仕様が完結するようにする。`apps/web` / `apps/admin` は `server-only` でガードして client component からの import を防ぐ。`apps/mobile` は RN に server が無く `process.exit` も使えないため、`EXPO_PUBLIC_*` を静的に列挙して検証し、不正なら throw する（詳細は `apps/mobile/CLAUDE.md`）。
 

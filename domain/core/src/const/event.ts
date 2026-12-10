@@ -1,18 +1,14 @@
+/**
+ * web・mobile が `POST /api/events` で送ってよいイベント。学習パス・連続日数の救済のように、server が記録してよいかを確かめてから記録するイベントは入れない。
+ * クライアントから受け取ると、送るだけで記録を偽造できるため
+ */
+export const CLIENT_REPORTABLE_EVENT_NAMES = ["memo_created", "memo_deleted", "memo_updated", "memo_viewed"] as const
+
 export const EVENT_NAMES = [
-  "memo_created",
-  "memo_deleted",
-  "memo_updated",
-  "memo_viewed",
+  ...CLIENT_REPORTABLE_EVENT_NAMES,
   "path_celebration_viewed",
   "path_tile_completed",
   "path_unit_completed",
   "streak_rescue_earned",
   "streak_rescue_used",
 ] as const
-
-export const CLIENT_REPORTABLE_EVENT_NAMES = [
-  "memo_created",
-  "memo_deleted",
-  "memo_updated",
-  "memo_viewed",
-] as const satisfies readonly (typeof EVENT_NAMES)[number][]
