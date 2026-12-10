@@ -2,9 +2,11 @@ import {
   buildGrammarTestKey,
   gradeGrammarAnswer,
   GRAMMAR_MAX_ACTIVITY_SECONDS,
+  type GrammarActivity,
   type GrammarAnswer,
   type GrammarCatalogExercise,
   type GrammarSectionCompletion,
+  type GrammarSectionProgress,
   isGrammarTestKey,
   isGrammarTestPassed,
   resolveGrammarSectionCompletion,
@@ -16,10 +18,8 @@ import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { resolveGrammarActivityTime } from "../lib/grammar-activity-time"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
-  GrammarActivity,
   GrammarContentRepository,
   GrammarProgressRepository,
-  GrammarSectionProgress,
   LearningPathRepository,
   LearningRecordRepository,
   ReadOptions,

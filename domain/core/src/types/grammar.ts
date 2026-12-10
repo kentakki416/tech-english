@@ -77,3 +77,27 @@ export type GrammarTestSubmissionSummary = {
 }
 
 export type GrammarActivityAnswerValue = GrammarAnswer | { items: GrammarTestAnswerItem[] }
+
+export type GrammarActivity = {
+  id: number
+  activeSeconds: number
+  answer: GrammarActivityAnswerValue | null
+  clientActivityId: string
+  correctCount: number | null
+  exerciseCount: number | null
+  exerciseKey: string | null
+  isCorrect: boolean | null
+  kind: GrammarActivityKind
+  sectionKey: string
+  studyDate: string
+  createdAt: Date
+}
+
+export type GrammarSectionProgress = {
+  completedActivityId: number | null
+  completedAt: Date | null
+  completedStudyDate: string | null
+  correctCount: number | null
+  exerciseCount: number
+  sectionKey: string
+}

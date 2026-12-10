@@ -1,4 +1,5 @@
-import type { LearningPathCompletion } from "../../../src/repository"
+import type { LearningPathCompletion } from "@repo/domain"
+
 import { getGrammarPathActivityRewards } from "../../../src/service/learning-activity-service"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"

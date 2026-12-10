@@ -1,8 +1,9 @@
-import { AuthAccountWithUser, User } from "@repo/domain"
+import { User } from "@repo/domain"
 
 import { GoogleUserInfo, IGoogleOAuthClient } from "../../../src/client/google-oauth"
 import {
   AuthAccountRepository,
+  type AuthAccountWithUser,
   RefreshTokenRepository,
   type TransactionContext,
   type TransactionRunner,

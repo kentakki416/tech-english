@@ -1,6 +1,6 @@
-import type { GrammarCatalogTest, GrammarTestAnswerItem } from "@repo/domain"
+import type { GrammarActivity, GrammarCatalogTest, GrammarTestAnswerItem } from "@repo/domain"
 
-import type { GrammarActivity, GrammarTestSubmission } from "../../../src/repository"
+import type { GrammarTestSubmission } from "../../../src/repository"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { buildGrammarActivity, createGrammarProgressRepo } from "../grammar-progress-service/fixtures"
 

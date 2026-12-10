@@ -3,7 +3,7 @@ import type {
   GrammarTestSubmissionSummary,
   PathCompletion,
   QuestionType,
-  ReadingAttempt,
+  SubmittedReadingAttempt,
   VocabularyReview,
   XpSourceCounts,
 } from "@repo/domain"
@@ -51,18 +51,21 @@ export type AccuracyCount = { correctCount: number; questionCount: number }
 
 export type QuestionTypeAccuracyCount = AccuracyCount & { type: QuestionType }
 
-export type SubmittedAttempt = Pick<ReadingAttempt, "id" | "listenedBlockCount" | "passageId" | "translatedBlockCount" | "translatedQuestionCount" | "wordLookupCount"> & {
-  correctCount: number
-  elapsedSeconds: number
-  isOvertime: boolean
-  passageTitle: string
-  questionCount: number
-  /**
-   * 学習した日（YYYY-MM-DD）
-   */
-  studyDate: string
-  submittedAt: Date
-}
+export type SubmittedAttempt = Pick<
+  SubmittedReadingAttempt,
+  | "id"
+  | "correctCount"
+  | "elapsedSeconds"
+  | "isOvertime"
+  | "listenedBlockCount"
+  | "passageId"
+  | "questionCount"
+  | "studyDate"
+  | "submittedAt"
+  | "translatedBlockCount"
+  | "translatedQuestionCount"
+  | "wordLookupCount"
+> & { passageTitle: string }
 
 /**
  * cursor はその id の挑戦より後ろ（古い側）を返す
@@ -74,11 +77,8 @@ export type FindSubmittedAttemptsOptions = { cursor?: number; date?: string; lim
  */
 export type XpActivityCounts = Omit<XpSourceCounts, "completedUnitCount">
 
-export type ReadingSubmissionFacts = {
-  correctCount: number
+export type ReadingSubmissionFacts = Pick<SubmittedReadingAttempt, "correctCount" | "studyDate" | "submittedAt"> & {
   isFirstSubmission: boolean
-  studyDate: string
-  submittedAt: Date
 }
 
 export type VocabularyReviewFacts = Pick<VocabularyReview, "studyDate" | "createdAt">

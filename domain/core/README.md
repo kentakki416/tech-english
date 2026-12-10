@@ -8,10 +8,10 @@
 - [domain型の変換](#domain型の変換)
 - [値の集合は domain が SSOT](#値の集合は-domain-が-ssot)
 - [フロントからは使わない](#フロントからは使わない)
+- [型を domain に置くか](#型を-domain-に置くか)
 - [置くもの / 置かないもの](#置くもの--置かないもの)
 - [ディレクトリ構成](#ディレクトリ構成)
 - [DB の取得結果が絡むルール](#db-の取得結果が絡むルール)
-- [app 固有の絞り込み](#app-固有の絞り込み)
 - [使い方](#使い方)
 
 ## なぜ共有するのか
@@ -69,14 +69,40 @@ domain の純粋関数や定数がフロントで必要になった場合も、d
 - 純粋関数（例: `canShareMemo`）の結果: API が計算結果をレスポンスに含める（例: `can_share_memo: boolean`）。ルールが server 側の 1 か所に閉じる
 - 値の集合（例: 選択肢一覧）: api-schema のスキーマから取る。api-schema は domain の定数から作られているので値はずれない
 
+## 型を domain に置くか
+
+型の置き場所は、その型の形を決めているのが **業務** か **使う場面** かで決める。
+
+| 形を決めているもの | 置き場所 | 例 |
+| --- | --- | --- |
+| 業務（どの app・どの操作から見ても同じ意味・同じ形） | `domain/core` | 業務の記録 1 件（`Memo`）、値の集合（`MembershipTier`）、業務の言葉で呼ぶ状態（例: 共有中のメモ） |
+| 使う場面（その場面でしか成り立たない形） | 使う app。項目は domain の型から `Pick` / `Omit` で取り、足りない項目だけ `&` で足す | 1 つの操作の入力（`CreateMemoInput`）、API・画面に返す形（`MemoSummary`）、クエリの結果（ユーザーごとのメモの件数）、外の形（DB の Row・外部 API のレスポンス） |
+
+使う場面が決める形でも、次のものは domain に置く。依存の向き（`apps → packages → domain`）のため、domain と packages は app の型を import できない。
+
+- domain の判定・計算（`rules/`）の引数と戻り値
+- api-schema の `z.enum` と DB の `CHECK` に使う値の集合
+
+迷ったら「別の app・別の操作で同じものを扱うとき、同じ形で受け渡すか」を問う。受け渡すなら、業務が決める形。
+
+使う場面が決める形は、domain の型から作る。項目を手で書き写すと、domain の型を直したときに写した側だけ古いまま残る。
+
+```typescript
+import type { Memo } from "@repo/domain"
+
+/** 一覧表示では id と title しか使わない */
+export type MemoSummary = Pick<Memo, "id" | "title">
+```
+
 ## 置くもの / 置かないもの
 
 | 置く | 置かない |
 | --- | --- |
-| ドメイン型（`Memo` / `User` / `AuthAccount`） | ❌ Repository interface |
-| ドメインの不変条件を表す純粋関数（例: `canShareMemo(tier)`） | ❌ Drizzle の型・client・テーブル定義 |
-| ドメインエラー | ❌ logger / env / I/O / 外部通信 |
-| 値の集合を表す定数（例: `MEMBERSHIP_TIERS`） | ❌ Node 専用 API（`fs` / `Buffer` など） |
+| 業務が決める形の型（[型を domain に置くか](#型を-domain-に置くか)） | ❌ 使う場面が決める形（操作の入力・API に返す形・クエリの結果） |
+| ドメインの不変条件を表す純粋関数（例: `canShareMemo(tier)`） | ❌ Repository interface |
+| ドメインエラー | ❌ Drizzle の型・client・テーブル定義 |
+| 値の集合を表す定数（例: `MEMBERSHIP_TIERS`） | ❌ logger / env / I/O / 外部通信 |
+| | ❌ Node 専用 API（`fs` / `Buffer` など） |
 
 **Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（api は CRUD 5 メソッド / cron は `deleteOlderThan` のみ / worker は `findById` のみ）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す（app の間で共通の処理の扱いは、ルートの `CLAUDE.md` の「置き場所の決め方」）。
 
@@ -135,17 +161,6 @@ if (!canCreateMemo(user.membershipTier, monthlyMemoCount)) {
 
 - **条件を DB の WHERE で評価する必要がある場合**（例: 共有できるメモの一覧）: 全件を取得してメモリ上で絞り込むわけにはいかない。条件の値を `const/` に置き（例: `MEMO_SHAREABLE_TIERS`）、rules の関数と Repository のクエリ（`where: { user: { membershipTier: { in: MEMO_SHAREABLE_TIERS } } }`）の両方がそれを参照する。ルールを 2 か所に書き写さない
 - **判定から書き込みまでの間に競合しうる場合**（上限チェックの後、作成前に別のリクエストが作成するなど）: 判定は rules で行うが、正しさはトランザクション / ロック / ユニーク制約で保証する。これは service と Repository の責務
-
-## app 固有の絞り込み
-
-app が一部のフィールドしか使わない場合は、共有型から派生させる。
-
-```typescript
-import type { Memo } from "@repo/domain"
-
-/** 一覧表示では id と title しか使わない */
-export type MemoSummary = Pick<Memo, "id" | "title">
-```
 
 ## 使い方
 
