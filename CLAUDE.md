@@ -90,6 +90,9 @@ lint で強制できていない規約は以下。
   - 抽象的すぎる名前を避ける（`parseAmount` ✗ → `convertCommaAmountToNumber` ✓）
 - **オブジェクトのキーはアルファベット順**（2 個以上）。`id` は先頭、`createdAt` / `updatedAt` / `deletedAt` は末尾
 - **バレルエクスポート（index.ts）はファイル名順**
+- **server-side の app（api・cron・worker）と package で業務の概念を受け渡す型（関数の引数・戻り値、repository の入出力）は、`@repo/domain` の型から `Pick` / `Omit` で作る**（`apps/api/src/repository/memo-repository.ts`）。domain に無い項目だけを `&` で足し、項目を手で書き写さない。書き写すと、domain の型を直したときに写した側だけ古いまま残るため
+  - 業務の概念の型（エンティティ・値の集合・教材・本文候補など）の正本は `@repo/domain`。ほかの app・package で定義し直さない
+  - 自分で定義してよいのは、外の形（外部 API のレスポンス・DB の Row・教材の入力ファイル）、repository の interface と DI の型（`repo: { xxxRepository }` など）、API の契約（`@repo/api-schema`）だけ。web・admin・mobile は `@repo/domain` を import できないので、この決まりの外
 - **React JSX props**: callbacks last, shorthand first, reserved first
 - **Function style**: api / cron / worker は `const` + アロー関数、web / admin / mobile のコンポーネントは `function`
 - **コメントに書くのは「名前と型から読めない挙動」か「なぜその選択にしたか（採らなかった案・外部の制約）」だけ**。書きたくなったら、先に名前で表せないか考える
