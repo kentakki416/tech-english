@@ -1,6 +1,5 @@
-import type { PassageAudioManifest } from "@repo/domain"
-
-import { buildSentenceClip } from "../../src/lib/build-sentence-clip"
+import { buildSentenceClip } from "../../src/rules/sentence-clip"
+import type { PassageAudioManifest } from "../../src/types/audio"
 
 /**
  * ブロック 1 の 2 パート（2 文目からパート 2）と、ブロック 4 の単語の無いパート

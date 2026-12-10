@@ -1,4 +1,5 @@
-import { filterVisibleGrammarCatalog } from "../../src/lib/grammar-catalog"
+import { filterVisibleGrammarCatalog } from "@repo/domain"
+
 import type { GrammarContentRepository } from "../../src/repository"
 
 import { buildGrammarCatalogFixture } from "./grammar-catalog"

@@ -80,8 +80,11 @@ export {
 export { XP_BREAKDOWN_KINDS, XP_RULES } from "./const/xp"
 export { findMisleadingChoiceIndexes, isQuestionNeedingReview } from "./rules/admin-stats"
 export { isAttemptStatus, isWordLookupSource } from "./rules/attempt"
-export { isAudioStatus } from "./rules/audio"
+export { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "./rules/attempt-expiry"
+export { calculateWordsPerMinute, clampElapsedSeconds, gradeAnswers, hasAnswerKeyChanged, isOvertime } from "./rules/attempt-grading"
+export { convertToUserAudioStatus, isAudioStatus, resolveAudioStatus } from "./rules/audio"
 export { buildCollectorUserAgent } from "./rules/collector"
+export { generateLookupCandidates, pickFirstEntry } from "./rules/dictionary"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
 export {
@@ -96,6 +99,13 @@ export {
   splitGrammarSectionKey,
   summarizeGrammarTestSubmissions,
 } from "./rules/grammar"
+export { resolveGrammarActivityTime } from "./rules/grammar-activity-time"
+export {
+  countGrammarSectionExercises,
+  filterVisibleGrammarCatalog,
+  findTopGrammarExampleSources,
+  sumGrammarSectionMinutes,
+} from "./rules/grammar-catalog"
 export {
   findUnitCompletedByTile,
   findUnitsCompletedByTiles,
@@ -123,6 +133,8 @@ export {
 export { findSurfaceRange, findSurfaceRanges, hasQuote, isSurfaceAt, numberHeadings, numberParagraphs } from "./rules/passage-text"
 export { getEntitlements, isPlan, isPlanAtLeast, isSamePlanPeriod, resolvePlan } from "./rules/plan"
 export { isQuestionType } from "./rules/question"
+export { extractSentence } from "./rules/sentence"
+export { buildSentenceClip } from "./rules/sentence-clip"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export {
   calculateStreakWithRescues,
@@ -147,36 +159,27 @@ export type { Admin } from "./types/admin"
 export type { AdminPassageStatsSort, AdminStatsPeriod } from "./types/admin-stats"
 export type { AdminUserSort } from "./types/admin-user"
 export type {
+  AnswerInput,
   AttemptAnswer,
   AttemptStatus,
   AttemptWordLookup,
   DictionaryEntry,
+  GradedAnswer,
   ReadingAttempt,
   WordLookupSource,
 } from "./types/attempt"
-export type { AudioStatus, AudioWordTiming, PassageAudio, PassageAudioManifest, PassageAudioPart, WordAudio } from "./types/audio"
+export type {
+  AudioStatus,
+  AudioWordTiming,
+  PassageAudio,
+  PassageAudioManifest,
+  PassageAudioPart,
+  SentenceClip,
+  WordAudio,
+} from "./types/audio"
 export type { AuthAccount, AuthAccountWithUser } from "./types/auth-account"
 export type { EventName } from "./types/event"
 export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
-export type {
-  GradableGrammarExercise,
-  GrammarCatalog,
-  GrammarCatalogBlock,
-  GrammarCatalogChapter,
-  GrammarCatalogChoiceExercise,
-  GrammarCatalogExample,
-  GrammarCatalogExercise,
-  GrammarCatalogFigure,
-  GrammarCatalogFillBlankExercise,
-  GrammarCatalogIllustration,
-  GrammarCatalogInlineBlock,
-  GrammarCatalogPart,
-  GrammarCatalogReorderExercise,
-  GrammarCatalogRun,
-  GrammarCatalogSection,
-  GrammarCatalogSentenceDiagram,
-  GrammarCatalogTest,
-} from "./types/grammar-catalog"
 export type {
   GrammarActivityAnswerValue,
   GrammarActivityKind,
@@ -197,6 +200,25 @@ export type {
   GrammarTestSubmissionSummary,
 } from "./types/grammar"
 export type {
+  GradableGrammarExercise,
+  GrammarCatalog,
+  GrammarCatalogBlock,
+  GrammarCatalogChapter,
+  GrammarCatalogChoiceExercise,
+  GrammarCatalogExample,
+  GrammarCatalogExercise,
+  GrammarCatalogFigure,
+  GrammarCatalogFillBlankExercise,
+  GrammarCatalogIllustration,
+  GrammarCatalogInlineBlock,
+  GrammarCatalogPart,
+  GrammarCatalogReorderExercise,
+  GrammarCatalogRun,
+  GrammarCatalogSection,
+  GrammarCatalogSentenceDiagram,
+  GrammarCatalogTest,
+} from "./types/grammar-catalog"
+export type {
   PathActivityFacts,
   PathCompletion,
   PathProgress,
@@ -210,8 +232,14 @@ export type {
 export type { MembershipTier } from "./types/membership-tier"
 export type { Memo } from "./types/memo"
 export type {
-  ChunkRejectReason, Passage, PassageBlock, PassageBlockType, PassageDifficulty, PassageStatus,
+  ChunkRejectReason,
+  ExtractedSentence,
+  Passage,
+  PassageBlock,
+  PassageBlockType,
   PassageChunk,
+  PassageDifficulty,
+  PassageStatus,
 } from "./types/passage"
 export type { PassageSegmentKind } from "./types/passage-segment"
 export type { Entitlements, Plan, PlanSource, ResolvedPlan, UserSubscription } from "./types/plan"
@@ -236,4 +264,12 @@ export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"
 export type { VocabularyCard, VocabularyGrade, VocabularyReview, VocabularySchedule } from "./types/vocabulary"
-export type { GrammarSectionCounts, GrammarTestCounts, ReadingSubmissionCounts, XpAward, XpBreakdownItem, XpBreakdownKind, XpSourceCounts } from "./types/xp"
+export type {
+  GrammarSectionCounts,
+  GrammarTestCounts,
+  ReadingSubmissionCounts,
+  XpAward,
+  XpBreakdownItem,
+  XpBreakdownKind,
+  XpSourceCounts,
+} from "./types/xp"

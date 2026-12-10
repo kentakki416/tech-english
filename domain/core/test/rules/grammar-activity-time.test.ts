@@ -1,4 +1,4 @@
-import { resolveGrammarActivityTime } from "../../src/lib/grammar-activity-time"
+import { resolveGrammarActivityTime } from "../../src/rules/grammar-activity-time"
 
 const NOW = new Date("2026-10-10T15:30:00.000Z")
 

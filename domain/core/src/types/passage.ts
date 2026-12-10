@@ -75,3 +75,17 @@ export type Passage = {
  * 文書を見出し単位に切り分けた塊。rejectReasons が空なら本文候補
  */
 export type PassageChunk = Pick<Passage, "blocks" | "contentHash" | "title" | "wordCount"> & { rejectReasons: ChunkRejectReason[] }
+
+export type ExtractedSentence = {
+  /**
+   * カードに出す範囲（前後の … を除く）の、ブロックの本文上の位置 [blockStartOffset, blockEndOffset)
+   */
+  blockEndOffset: number
+  blockStartOffset: number
+  /**
+   * highlightStart / highlightEnd は text の中での単語の位置 [start, end)
+   */
+  highlightEnd: number
+  highlightStart: number
+  text: string
+}

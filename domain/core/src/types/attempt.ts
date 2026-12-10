@@ -88,3 +88,10 @@ export type DictionaryEntry = {
   createdAt: Date
   updatedAt: Date
 }
+
+/**
+ * 設問ごとの回答（null は未回答）
+ */
+export type AnswerInput = Pick<AttemptAnswer, "questionId" | "selectedChoiceIndex">
+
+export type GradedAnswer = AnswerInput & { isCorrect: boolean }

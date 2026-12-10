@@ -1,7 +1,6 @@
-import type { GrammarContentStatus } from "@repo/domain"
+import { type GrammarContentStatus, filterVisibleGrammarCatalog } from "@repo/domain"
 import { loadGrammarCatalog } from "@repo/grammar-content"
 
-import { filterVisibleGrammarCatalog } from "../../src/lib/grammar-catalog"
 import { forTesting, isDefinedPathTileKey } from "../../src/lib/learning-path"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
 

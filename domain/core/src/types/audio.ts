@@ -97,3 +97,8 @@ export type WordAudio = {
   createdAt: Date
   updatedAt: Date
 }
+
+/**
+ * 1 文の読み上げの区間（パートの mp3 のキーと、その中の始めと終わりのミリ秒）
+ */
+export type SentenceClip = { endMs: number; key: string; startMs: number }

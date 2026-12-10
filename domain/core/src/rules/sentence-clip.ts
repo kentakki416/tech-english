@@ -1,9 +1,4 @@
-import type { PassageAudioManifest } from "@repo/domain"
-
-/**
- * 1 文の読み上げの区間（パートの mp3 のキーと、その中の始めと終わりのミリ秒）
- */
-export type SentenceClip = { endMs: number; key: string; startMs: number }
+import type { PassageAudioManifest, SentenceClip } from "../types/audio"
 
 /**
  * 読み上げのマニフェストから、ブロックの [startOffset, endOffset) に収まる単語の区間を求める。

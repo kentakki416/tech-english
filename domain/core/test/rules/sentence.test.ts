@@ -1,4 +1,4 @@
-import { extractSentence } from "../../src/lib/extract-sentence"
+import { extractSentence } from "../../src/rules/sentence"
 
 /**
  * 語句の位置を本文から求めて切り出す（テストを読みやすくするため）

@@ -1,8 +1,6 @@
-import { findSurfaceRange, type WordLookupSource } from "@repo/domain"
+import { findSurfaceRange, type WordLookupSource, type ExtractedSentence, extractSentence } from "@repo/domain"
 
 import type { VocabularyEncounter } from "../repository"
-
-import { type ExtractedSentence, extractSentence } from "./extract-sentence"
 
 export type VocabularyCardView = {
   lemma: string

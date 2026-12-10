@@ -1,10 +1,9 @@
-import type { PassageStatus, Question, Passage } from "@repo/domain"
+import { type PassageStatus, type Question, type Passage, resolveAudioStatus } from "@repo/domain"
 import { badRequestError, conflictError, err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { decodeAdminPassageCursor, encodeAdminPassageCursor } from "../lib/admin-passage-cursor"
 import { type AdminPassageEditInput, buildDraftEditContent } from "../lib/admin-passage-edit"
-import { resolveAudioStatus } from "../lib/passage-audio"
 import { listPublishViolations } from "../lib/passage-publish-check"
 import type {
   AdminPassageDetail,

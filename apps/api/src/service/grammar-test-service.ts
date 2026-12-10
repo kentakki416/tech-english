@@ -1,9 +1,8 @@
-import { GRAMMAR_MAX_ACTIVITY_SECONDS, type GrammarAnswer, isGrammarTestPassed, type GrammarCatalogTest } from "@repo/domain"
+import { GRAMMAR_MAX_ACTIVITY_SECONDS, type GrammarAnswer, isGrammarTestPassed, type GrammarCatalogTest, resolveGrammarActivityTime } from "@repo/domain"
 import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
-import { resolveGrammarActivityTime } from "../lib/grammar-activity-time"
 import {
   attachGrammarTestExercises,
   convertActivityToTestSubmission,

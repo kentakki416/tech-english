@@ -1,11 +1,5 @@
-import type { GrammarExampleSource } from "@repo/domain"
+import { type GrammarExampleSource, countGrammarSectionExercises, filterVisibleGrammarCatalog, findTopGrammarExampleSources, sumGrammarSectionMinutes } from "@repo/domain"
 
-import {
-  countGrammarSectionExercises,
-  filterVisibleGrammarCatalog,
-  findTopGrammarExampleSources,
-  sumGrammarSectionMinutes,
-} from "../../src/lib/grammar-catalog"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
 
 const findChapter = (key: string) => {

@@ -1,6 +1,6 @@
-import type { AudioStatus } from "@repo/domain"
+import { type AudioStatus, convertToUserAudioStatus, resolveAudioStatus } from "@repo/domain"
 
-import { buildAudioUrl, convertToUserAudioStatus, resolveAudioPublicUrlBase, resolveAudioStatus } from "../../src/lib/passage-audio"
+import { buildAudioUrl, resolveAudioPublicUrlBase } from "../../src/lib/passage-audio"
 import { buildPassageAudio } from "../fixture/passage-audio"
 
 const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")

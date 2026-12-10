@@ -1,4 +1,4 @@
-import { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "../../src/lib/attempt-expiry"
+import { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "../../src/rules/attempt-expiry"
 
 const STARTED_AT = new Date("2026-10-12T00:00:00.000Z")
 
