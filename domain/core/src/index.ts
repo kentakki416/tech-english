@@ -8,6 +8,7 @@ export {
 export { ADMIN_USER_SORTS } from "./const/admin-user"
 export { ATTEMPT_EXPIRY_SECONDS, ATTEMPT_STATUSES, WORD_LOOKUP_SOURCES } from "./const/attempt"
 export { AUDIO_STATUSES } from "./const/audio"
+export { CLIENT_REPORTABLE_EVENT_NAMES, EVENT_NAMES } from "./const/event"
 export { GOAL_METRICS, GOAL_TEXT_MAX_LENGTH } from "./const/goal"
 export {
   GRAMMAR_ACTIVITY_KINDS,
@@ -152,6 +153,7 @@ export type {
 } from "./types/attempt"
 export type { AudioStatus, AudioWordTiming, PassageAudio, PassageAudioManifest, PassageAudioPart, WordAudio } from "./types/audio"
 export type { AuthAccount, AuthAccountWithUser } from "./types/auth-account"
+export type { EventName } from "./types/event"
 export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
 export type {
   GradableGrammarExercise,

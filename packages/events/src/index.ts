@@ -1,5 +1,4 @@
-export { EVENT_NAMES } from "./event"
-export type { EventName, EventSource, TrackEventInput } from "./event"
+export type { EventSource, TrackEventInput } from "./event"
 
 export { FakeEventTracker } from "./fake-tracker"
 

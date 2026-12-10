@@ -1,6 +1,6 @@
 # @repo/events
 
-ユーザー行動イベントの **送出抽象** を提供する共通パッケージ。イベントの型（`EventName` / `TrackEventInput`）と `EventTracker` interface を定義し、実装として Queue 経由の `QueueEventTracker`、イベントを捨てる `NoopEventTracker`（worker を動かさない環境用。api の `EVENT_TRACKER_TYPE=none`）、テスト用の `FakeEventTracker` を持つ。
+ユーザー行動イベントの **送出抽象** を提供する共通パッケージ。送出の入力の型（`TrackEventInput`）と `EventTracker` interface を定義し（イベント名の集合 `EVENT_NAMES` と型 `EventName` は `@repo/domain`）、実装として Queue 経由の `QueueEventTracker`、イベントを捨てる `NoopEventTracker`（worker を動かさない環境用。api の `EVENT_TRACKER_TYPE=none`）、テスト用の `FakeEventTracker` を持つ。
 
 書き込み先（ClickHouse）は knows しない。それは `@repo/data-warehouse` と `apps/worker` の責務。
 
@@ -37,7 +37,7 @@ export interface EventTracker {
 
 ## 役割
 
-- 記録するイベント名を **文字列リテラルの union** で定義し、未定義のイベント名をコンパイル時に弾く
+- `TrackEventInput` の `name` を `@repo/domain` の `EventName`（文字列リテラルの union）にし、未定義のイベント名をコンパイル時に弾く
 - `EventTracker` interface で送出を抽象化し、api / web / worker が transport を knows しないようにする
 - `eventId` / `occurredAt` を実装側で埋め、呼び出し元に書かせない
 - テスト用に `FakeEventTracker` を提供し、**service 層のユニットテストで Redis も ClickHouse も要らない**ようにする
@@ -55,18 +55,9 @@ export interface EventTracker {
 
 ## イベントを追加する
 
-`src/event.ts` の `EVENT_NAMES` に足す。union 型なので、追加せずに使うと型エラーになる。
+`domain/core/src/const/event.ts` の `EVENT_NAMES` に足す（業務の値の集合なので、正本は domain に置く）。`EventName` はここから作る union 型なので、足さずに使うと型エラーになる。
 
-```ts
-export const EVENT_NAMES = [
-  "memo_created",
-  "memo_deleted",
-  "memo_updated",
-  "memo_viewed",
-] as const
-```
-
-web / mobile から送る場合は `@repo/api-schema` の `createEventRequestSchema` にも同じイベント名を追加する（`POST /api/events` のバリデーションがそこで行われる）。
+web / mobile から `POST /api/events` で送るイベントは、同じファイルの `CLIENT_REPORTABLE_EVENT_NAMES` にも足す。`@repo/api-schema` の `createEventRequestSchema` は、この定数から作る。
 
 ## 使い方
 

@@ -910,6 +910,9 @@ importers:
 
   packages/events:
     dependencies:
+      '@repo/domain':
+        specifier: workspace:^
+        version: link:../../domain/core
       '@repo/logger':
         specifier: workspace:^
         version: link:../logger
