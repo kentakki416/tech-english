@@ -7,8 +7,7 @@ import type {
   GrammarSectionCompletionStateResponse,
   GrammarTestResultItemResponse,
 } from "@repo/api-schema"
-import { findGrammarCorrectAnswer, type GrammarAnswer, type GrammarSectionCompletion } from "@repo/domain"
-import type { GrammarCatalogExercise } from "@repo/grammar-content"
+import { findGrammarCorrectAnswer, type GrammarAnswer, type GrammarSectionCompletion, type GrammarCatalogExercise } from "@repo/domain"
 
 import type { GrammarTestResultItem } from "../../lib/grammar-test"
 import type { GrammarProgressView, GrammarSectionProgressView } from "../../service/grammar-progress-service"

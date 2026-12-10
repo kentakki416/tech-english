@@ -3,6 +3,6 @@
   "compilerOptions": {
     "rootDir": "./src"
   },
-  "include": ["src/index.ts", "src/catalog.ts", "src/types.ts"],
+  "include": ["src/index.ts", "src/catalog.ts"],
   "exclude": ["node_modules", "dist", "test", "scripts"]
 }

@@ -2,10 +2,9 @@ import path from "node:path"
 
 import picomatch from "picomatch"
 
-export type PathFilter = {
-  excludeGlobs: string[]
-  includeGlobs: string[]
-}
+import type { Source } from "@repo/domain"
+
+export type PathFilter = Pick<Source, "excludeGlobs" | "includeGlobs">
 
 /**
  * 対象パス（include）のどれかに合い、除外パス（exclude）のどれにも合わないパスかどうか。

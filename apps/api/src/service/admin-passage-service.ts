@@ -1,4 +1,4 @@
-import type { PassageStatus, Question } from "@repo/domain"
+import type { PassageStatus, Question, Passage } from "@repo/domain"
 import { badRequestError, conflictError, err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
@@ -39,7 +39,7 @@ export type AdminPassageList = {
 
 export type AdminPassageStatusChange = { id: number; status: PassageStatus }
 
-export type AdminPassageAttentionResolution = { id: number; attentionReasons: string[]; needsAttention: boolean }
+export type AdminPassageAttentionResolution = Pick<Passage, "id" | "attentionReasons" | "needsAttention">
 
 /**
  * 生成済みで、公開中でないもの

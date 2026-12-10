@@ -1,12 +1,4 @@
-import type {
-  GrammarCatalog,
-  GrammarCatalogChapter,
-  GrammarCatalogExample,
-  GrammarCatalogExercise,
-  GrammarCatalogFigure,
-  GrammarCatalogSection,
-  GrammarCatalogTest,
-} from "@repo/grammar-content"
+import type { GrammarCatalog, GrammarCatalogChapter, GrammarCatalogExample, GrammarCatalogExercise, GrammarCatalogFigure, GrammarCatalogSection, GrammarCatalogTest } from "@repo/domain"
 
 /**
  * 公開の設問に入ってはいけないキー（カタログの camelCase とレスポンスの snake_case の両方）

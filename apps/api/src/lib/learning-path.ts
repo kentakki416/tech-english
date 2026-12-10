@@ -1,5 +1,4 @@
-import { type PathCompletion, type PathProgress, type PathTileDefinition, type PathUnitDefinition, resolvePathProgress } from "@repo/domain"
-import type { GrammarCatalog, GrammarCatalogChapter } from "@repo/grammar-content"
+import { type PathCompletion, type PathProgress, type PathTileDefinition, type PathUnitDefinition, resolvePathProgress, type GrammarCatalog, type GrammarCatalogChapter } from "@repo/domain"
 
 import type { GrammarContentRepository } from "../repository"
 

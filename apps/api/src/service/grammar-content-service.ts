@@ -1,5 +1,5 @@
+import type { GrammarCatalog, GrammarCatalogSection, GrammarCatalogTest } from "@repo/domain"
 import { err, notFoundError, ok, Result } from "@repo/errors"
-import type { GrammarCatalog, GrammarCatalogSection, GrammarCatalogTest } from "@repo/grammar-content"
 
 import type { GrammarContentRepository } from "../repository"
 

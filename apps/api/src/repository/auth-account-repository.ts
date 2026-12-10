@@ -2,11 +2,7 @@ import { AuthAccount, AuthAccountWithUser } from "@repo/domain"
 
 import type { TransactionContext } from "./transaction"
 
-export type CreateAuthAccountInput = {
-  provider: string
-  providerAccountId: string
-  userId: number
-}
+export type CreateAuthAccountInput = Pick<AuthAccount, "provider" | "providerAccountId" | "userId">
 
 export interface AuthAccountRepository {
   create(data: CreateAuthAccountInput, tx?: TransactionContext): Promise<AuthAccount>

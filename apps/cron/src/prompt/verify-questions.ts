@@ -1,4 +1,4 @@
-import type { PassageBlock } from "@repo/domain"
+import type { PassageBlock, Passage } from "@repo/domain"
 
 import { convertChoiceIndexToLetter } from "../lib/question-generation/choice-letter"
 
@@ -48,11 +48,8 @@ export type VerifyQuestionsPromptQuestion = {
   prompt: string
 }
 
-export type VerifyQuestionsPromptInput = {
-  blocks: PassageBlock[]
+export type VerifyQuestionsPromptInput = Pick<Passage, "blocks" | "title" | "wordCount"> & {
   questions: VerifyQuestionsPromptQuestion[]
-  title: string
-  wordCount: number
 }
 
 /**

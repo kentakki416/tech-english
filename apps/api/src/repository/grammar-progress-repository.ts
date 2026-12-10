@@ -1,4 +1,4 @@
-import type { GrammarActivityAnswerValue, GrammarActivityKind, GrammarAnswer, GrammarTestAnswerItem } from "@repo/domain"
+import type { GrammarActivityAnswerValue, GrammarActivityKind, GrammarAnswer, GrammarTestAnswerItem, GrammarTestSubmissionRecord } from "@repo/domain"
 
 import type { TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
@@ -35,15 +35,10 @@ export type GrammarSectionProgress = {
   sectionKey: string
 }
 
-export type GrammarTestSubmission = {
-  id: number
+export type GrammarTestSubmission = Pick<GrammarTestSubmissionRecord, "id" | "correctCount" | "sectionKey" | "studyDate" | "createdAt"> & {
   answerItems: GrammarTestAnswerItem[]
   clientActivityId: string
-  correctCount: number
   exerciseCount: number
-  sectionKey: string
-  studyDate: string
-  createdAt: Date
 }
 
 /**

@@ -1,18 +1,13 @@
-import type { Passage } from "@repo/domain"
+import type { Passage, SourceDocument } from "@repo/domain"
 
 import type { TransactionContext } from "./transaction"
 
 export type ImportPassage = Pick<Passage, "contentHash" | "generatedAt" | "id" | "status" | "title">
 
-export type FetchedDocumentInput = {
+export type FetchedDocumentInput = Pick<SourceDocument, "path" | "sourceId"> & {
   contentHash: string
   extractionVersion: string
   fetchedAt: Date
-  /**
-   * URL の pathname
-   */
-  path: string
-  sourceId: number
   title: string
 }
 

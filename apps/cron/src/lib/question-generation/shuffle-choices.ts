@@ -1,8 +1,5 @@
-export type QuestionChoices = {
-  choices: string[]
-  choicesJa: string[] | null
-  correctChoiceIndex: number
-}
+import type { Question } from "@repo/domain"
+export type QuestionChoices = Pick<Question, "choices" | "choicesJa" | "correctChoiceIndex">
 
 /**
  * 選択肢を Fisher–Yates で並べ替え、正解の選択肢の新しい位置を返す。選択肢の和訳も同じ順に並べ替える（null はそのまま）。

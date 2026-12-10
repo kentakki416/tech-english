@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import path from "node:path"
 
-import type { GrammarCatalog } from "./types"
+import type { GrammarCatalog } from "@repo/domain"
 
 /**
  * build（`scripts/build-catalog.ts`）が検査を通した JSON を読むので、ここでは検査しない。

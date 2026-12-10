@@ -1,5 +1,4 @@
-import type { GrammarTestAnswerItem } from "@repo/domain"
-import type { GrammarCatalogTest } from "@repo/grammar-content"
+import type { GrammarTestAnswerItem, GrammarCatalogTest } from "@repo/domain"
 
 import {
   attachGrammarTestExercises,

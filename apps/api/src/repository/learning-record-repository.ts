@@ -1,4 +1,4 @@
-import type { GrammarActivityKind, PathCompletion, QuestionType, XpSourceCounts } from "@repo/domain"
+import type { GrammarActivityKind, PathCompletion, QuestionType, XpSourceCounts, ReadingAttempt, GrammarTestSubmissionSummary } from "@repo/domain"
 
 import type { ReadOptions, TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
@@ -43,13 +43,10 @@ export type AccuracyCount = { correctCount: number; questionCount: number }
 
 export type QuestionTypeAccuracyCount = AccuracyCount & { type: QuestionType }
 
-export type SubmittedAttempt = {
-  id: number
+export type SubmittedAttempt = Pick<ReadingAttempt, "id" | "listenedBlockCount" | "passageId" | "translatedBlockCount" | "translatedQuestionCount" | "wordLookupCount"> & {
   correctCount: number
   elapsedSeconds: number
   isOvertime: boolean
-  listenedBlockCount: number
-  passageId: number
   passageTitle: string
   questionCount: number
   /**
@@ -57,9 +54,6 @@ export type SubmittedAttempt = {
    */
   studyDate: string
   submittedAt: Date
-  translatedBlockCount: number
-  translatedQuestionCount: number
-  wordLookupCount: number
 }
 
 /**
@@ -96,12 +90,8 @@ export type GrammarActivityFacts = {
   createdAt: Date
 }
 
-export type GrammarTestSubmissionFacts = {
+export type GrammarTestSubmissionFacts = Pick<GrammarTestSubmissionSummary, "correctCount" | "isFirstSubmission" | "previousBestCorrectCount" | "studyDate"> & {
   activityId: number
-  correctCount: number
-  isFirstSubmission: boolean
-  previousBestCorrectCount: number | null
-  studyDate: string
   createdAt: Date
 }
 

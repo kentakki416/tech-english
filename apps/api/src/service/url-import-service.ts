@@ -1,15 +1,6 @@
-import {
-  type ChunkRejectReason,
-  normalizePassageTitle,
-  type PassageStatus,
-  SUPERSEDED_PASSAGE_REJECT_REASON,
-  type UrlImportChunkStatus,
-  type UrlImportErrorCode,
-  type WebsiteSource,
-} from "@repo/domain"
+import { type ChunkRejectReason, normalizePassageTitle, type PassageStatus, SUPERSEDED_PASSAGE_REJECT_REASON, type UrlImportChunkStatus, type UrlImportErrorCode, type WebsiteSource, type PassageChunk } from "@repo/domain"
 import { badRequestError, err, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
-import type { PassageChunk } from "@repo/passage-extractor"
 
 import type { FetchedPage, IPageFetcher } from "../client/page-fetcher"
 import type {

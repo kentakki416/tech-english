@@ -1,6 +1,5 @@
 import { GRAMMAR_SECTION_KEY_PATTERN, GRAMMAR_TEST_PASS_RATIO, GRAMMAR_TEST_SECTION_NAME } from "../const/grammar"
 import type {
-  GradableGrammarExercise,
   GrammarAnswer,
   GrammarAnswerRecord,
   GrammarGradeResult,
@@ -8,6 +7,7 @@ import type {
   GrammarTestSubmissionRecord,
   GrammarTestSubmissionSummary,
 } from "../types/grammar"
+import type { GradableGrammarExercise } from "../types/grammar-catalog"
 import type { GrammarTestCounts } from "../types/xp"
 
 const TYPOGRAPHIC_APOSTROPHES = /[‘’]/g

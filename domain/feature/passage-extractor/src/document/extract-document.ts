@@ -1,10 +1,12 @@
+import type { PassageChunk } from "@repo/domain"
+
 import { calculateContentHash } from "./content-hash"
 import { convertMdastToBlocks } from "./convert-mdast-to-blocks"
 import { convertUppercaseHeadings } from "./convert-uppercase-headings"
 import { parseHtml } from "./parse-html"
 import { parseMarkdown } from "./parse-markdown"
 import { countEnglishWords } from "./passage-rules"
-import { splitIntoChunks, type PassageChunk } from "./split-into-chunks"
+import { splitIntoChunks } from "./split-into-chunks"
 
 export type ExtractDocumentInput =
   | { content: string; fallbackTitle: string; format: "markdown" | "mdx" }

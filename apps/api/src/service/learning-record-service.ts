@@ -1,21 +1,4 @@
-import {
-  addDaysToDate,
-  calculateStreakWithRescues,
-  calculateXpTotal,
-  type CalendarLevel,
-  convertStudySecondsToLevel,
-  countDaysBetween,
-  getWeekRange,
-  type GoalMetric,
-  listCompletedUnits,
-  type PathUnitProgress,
-  QUESTION_TYPES,
-  type QuestionType,
-  STREAK_RESCUE_MAX,
-  type User,
-  type UserGoal,
-  type WeekRange,
-} from "@repo/domain"
+import { addDaysToDate, calculateStreakWithRescues, calculateXpTotal, type CalendarLevel, convertStudySecondsToLevel, countDaysBetween, getWeekRange, type GoalMetric, listCompletedUnits, type PathUnitProgress, QUESTION_TYPES, type QuestionType, STREAK_RESCUE_MAX, type User, type UserGoal, type WeekRange, type ReadingAttempt } from "@repo/domain"
 import { badRequestError, err, ok, Result, unauthorizedError } from "@repo/errors"
 
 import { listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
@@ -57,12 +40,10 @@ const SECONDS_PER_MINUTE = 60
  */
 export type Accuracy = AccuracyCount & { accuracyPercent: number | null }
 
-export type LearningRecordAttemptView = {
-  id: number
+export type LearningRecordAttemptView = Pick<ReadingAttempt, "id" | "passageId"> & {
   correctCount: number
   elapsedSeconds: number
   isOvertime: boolean
-  passageId: number
   questionCount: number
   studyDate: string
   submittedAt: Date

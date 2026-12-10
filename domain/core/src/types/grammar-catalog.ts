@@ -7,8 +7,8 @@ import type {
   GrammarLevel,
   GrammarNoteTone,
   GrammarSectionKind,
-  Plan,
-} from "@repo/domain"
+} from "./grammar"
+import type { Plan } from "./plan"
 
 export type GrammarCatalogRun = {
   bold: boolean
@@ -143,3 +143,11 @@ export type GrammarCatalogPart = {
 export type GrammarCatalog = {
   parts: GrammarCatalogPart[]
 }
+
+/**
+ * 設問のうち、採点に要る項目
+ */
+export type GradableGrammarExercise =
+  | Pick<GrammarCatalogChoiceExercise, "answer" | "choices" | "type">
+  | Pick<GrammarCatalogFillBlankExercise, "accepted" | "type">
+  | Pick<GrammarCatalogReorderExercise, "answers" | "tokens" | "type">

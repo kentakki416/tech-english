@@ -1,7 +1,7 @@
 import { parseDocument } from "yaml"
 import type { z } from "zod"
 
-import { buildGrammarTestKey, GRAMMAR_EXERCISE_TYPES, GRAMMAR_TEST_SECTION_NAME } from "@repo/domain"
+import { buildGrammarTestKey, GRAMMAR_EXERCISE_TYPES, GRAMMAR_TEST_SECTION_NAME, type GrammarCatalog, type GrammarCatalogChapter, type GrammarCatalogExample, type GrammarCatalogExercise, type GrammarCatalogFigure, type GrammarCatalogSection, type GrammarCatalogTest } from "@repo/domain"
 
 import { convertMarkdownToBlocks } from "../markdown/convert-markdown-to-blocks"
 import { splitHighlightedText } from "../markdown/split-highlighted-text"
@@ -11,15 +11,6 @@ import type { ExampleInput } from "../schema/example"
 import { type ExerciseInput, findDuplicates } from "../schema/exercise"
 import type { FigureInput } from "../schema/figure"
 import { sectionFrontmatterSchema } from "../schema/section"
-import type {
-  GrammarCatalog,
-  GrammarCatalogChapter,
-  GrammarCatalogExample,
-  GrammarCatalogExercise,
-  GrammarCatalogFigure,
-  GrammarCatalogSection,
-  GrammarCatalogTest,
-} from "../types"
 
 import {
   type ContentIssue,

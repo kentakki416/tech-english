@@ -1,4 +1,4 @@
-import type { GrammarCatalog, GrammarCatalogSection, GrammarCatalogTest } from "@repo/grammar-content"
+import type { GrammarCatalog, GrammarCatalogSection, GrammarCatalogTest } from "@repo/domain"
 
 /**
  * 下書きの出し分けを済ませた中身だけを返す（見えない章は無いものとして扱う）

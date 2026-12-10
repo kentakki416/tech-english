@@ -4,15 +4,7 @@ import type { GoalMetric, UserGoal } from "@repo/domain"
  * すべての項目を上書きする（空は null）。
  * weeklyMetric と weeklyTarget は両方あるか両方 null（DB の CHECK 制約。破ると throw する）
  */
-export type UpsertUserGoalInput = {
-  goalText: string | null
-  /**
-   * YYYY-MM-DD
-   */
-  targetDate: string | null
-  weeklyMetric: GoalMetric | null
-  weeklyTarget: number | null
-}
+export type UpsertUserGoalInput = Pick<UserGoal, "goalText" | "targetDate" | "weeklyMetric" | "weeklyTarget">
 
 /**
  * ユーザーの目標（user_goals。1 ユーザー 1 行）のリポジトリ

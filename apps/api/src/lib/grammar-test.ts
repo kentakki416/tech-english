@@ -1,6 +1,5 @@
-import { type GrammarAnswer, type GrammarTestAnswerItem, gradeGrammarAnswer } from "@repo/domain"
+import { type GrammarAnswer, type GrammarTestAnswerItem, gradeGrammarAnswer, type GrammarCatalogExercise, type GrammarCatalogTest } from "@repo/domain"
 import type { ApiErrorDetail } from "@repo/errors"
-import type { GrammarCatalogExercise, GrammarCatalogTest } from "@repo/grammar-content"
 
 import type { GrammarActivity, GrammarTestSubmission } from "../repository"
 
@@ -11,10 +10,8 @@ export const GRAMMAR_TEST_ANSWER_ERROR_CODES = {
   unknownExercise: "unknown_exercise",
 } as const
 
-export type GrammarTestResultItem = {
-  answer: GrammarAnswer
+export type GrammarTestResultItem = Pick<GrammarTestAnswerItem, "answer" | "isCorrect"> & {
   exercise: GrammarCatalogExercise
-  isCorrect: boolean
 }
 
 /**

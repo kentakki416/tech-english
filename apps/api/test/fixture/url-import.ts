@@ -1,4 +1,4 @@
-import type { PassageChunk } from "@repo/passage-extractor"
+import type { PassageChunk } from "@repo/domain"
 
 import type { FetchedPage } from "../../src/client/page-fetcher"
 

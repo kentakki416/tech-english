@@ -33,14 +33,6 @@ export type GrammarAnswer =
   | { text: string; type: "fill_blank" }
   | { tokens: string[]; type: "reorder" }
 
-/**
- * @repo/grammar-content の設問（answer・answers・accepted を持つ）に構造で合う。domain は package に依存しないので、採点に要る項目だけを持つ
- */
-export type GradableGrammarExercise =
-  | { answer: number; choices: readonly string[]; type: "choice" }
-  | { accepted: readonly string[]; type: "fill_blank" }
-  | { answers: readonly (readonly string[])[]; tokens: readonly string[]; type: "reorder" }
-
 export type GrammarGradeResult =
   | { isCorrect: boolean; kind: "graded" }
   | { kind: "invalid"; reason: "choice_out_of_range" | "empty_text" | "not_permutation" | "type_mismatch" }

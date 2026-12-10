@@ -1,4 +1,4 @@
-import type { GrammarCatalogExample } from "../types"
+import type { GrammarCatalogExample } from "@repo/domain"
 
 export const splitHighlightedText = (en: string): GrammarCatalogExample["enSegments"] =>
   en
