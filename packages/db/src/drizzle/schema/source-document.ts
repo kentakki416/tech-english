@@ -25,7 +25,7 @@ export const sourceDocuments = pgTable(
      */
     contentHash: text("content_hash"),
     /**
-     * 文書を切り分けたときの抽出の版（@repo/content-extractor の EXTRACTION_VERSION）。NULL はこの列を足してから一度も切り分けていない文書
+     * 文書を切り分けたときの抽出の版（@repo/passage-extractor の EXTRACTION_VERSION）。NULL はこの列を足してから一度も切り分けていない文書
      */
     extractionVersion: text("extraction_version"),
     /**

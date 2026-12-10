@@ -58,7 +58,7 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 | --- | --- |
 | `jobs/collect-source.ts` | ハンドラ。記録を `claim`（running）→ `collectSourceById` → `finish`（結果）。収集の失敗（rate limit・収集できないソース・GitHub の 404・想定外の例外）は記録に書いて正常に終える（BullMQ のリトライに回さない）。`claim` / `finish` の DB の失敗だけが throw されてリトライになる |
 | `workers/collect-source-worker.ts` | concurrency 1（GitHub の rate limit は token 単位で、並べても速くならない） |
-| `runtime/collection.ts` | 収集の service を、最初のジョブで `import()` で読む（`@repo/content-extractor` の index は jsdom も読むので、起動時に読まない） |
+| `runtime/collection.ts` | 収集の service を、最初のジョブで `import()` で読む（`@repo/passage-extractor` は jsdom を読むので、起動時に読まない） |
 | `client/github/` | `GitHubContentClient`（commits / git trees / contents の 3 API。`x-ratelimit-remaining` を保持）と `GitHubNotFoundError` / `GitHubRateLimitError` |
 | `service/collection/collect-source-by-id.ts` | 1 ソースの入口。収集できるか（`@repo/domain` の `checkSourceCollectability`。api と同じ判定）を確かめてから `collectGitHubSource` を呼ぶ。できなければ `SourceNotCollectableError` |
 | `service/collection/list-github-target-files.ts` | コミットのツリーから対象の `.md` / `.mdx` を列挙する。trees API が切り詰められたら glob の固定部分のディレクトリごとに取り直す |
@@ -67,18 +67,18 @@ admin の「今すぐ収集」で、GitHub のソースを 1 つ収集する。c
 | `service/collection/reject-out-of-target-passages.ts` | `collected` の本文候補を持つ文書（`findWithCollectedPassages`）のうち、収集の対象から外れたものの `collected` を却下する |
 | `repository/{source,source-document,passage,source-collection-run}-repository.ts` | 収集用の Repository（api の CRUD・cron の問題の生成とは別） |
 
-- **本文の抽出**：Markdown / MDX からの本文の抽出・切り分け（`extractDocument`・`EXTRACTION_VERSION`）と、対象パスの判定（`isTargetPath`）は [`packages/content-extractor`](../../packages/content-extractor/README.md)（api の URL からの取り込みと共有）
+- **本文の抽出**：Markdown / MDX からの本文の抽出・切り分け（`extractDocument`・`EXTRACTION_VERSION`）と、対象パスの判定（`isTargetPath`）は [`domain/feature/passage-extractor`](../../domain/feature/passage-extractor/README.md)（api の URL からの取り込みと共有）
 - **冪等**：`markFetched`（blob SHA・抽出の版の記録）は本文候補の置き換え（挿入と前の切り分けの却下）の後。途中で落ちても次回同じファイルをやり直し、挿入済みの本文候補は `passages.content_hash` の unique で弾く（`insertIgnoringDuplicates`）。却下は何度行っても結果が同じ。記録の結果は `claim` の時刻（`started_at`）をトークンにして書くので、取り直された後の古い実行は書かない
 - **`last_collected_commit_sha`・`last_collected_extraction_version` は `completed` のときだけ（同じ UPDATE で）更新**する。文書数・本文候補数の上限、rate limit、ツリーの切り詰めで打ち切った場合は更新せず、次の収集で未処理（blob SHA か抽出の版が違う）ファイルだけを続きから処理する。上限は文書単位で判定し、1 文書の本文候補は途中で切らない。更新は収集を始めたときに読んだ値のままのときだけ行う（`markCollected` の楽観ロック）。収集の途中で admin が収集の範囲を変えて api が null に戻していたら書き戻さず、warn を出す
 - **rate limit**：`x-ratelimit-remaining` が閾値（token ありは 100、token なしは 10。`const/collection.ts`）を切ったら `rate_limited` で打ち切る。`GitHubRateLimitError` も失敗にせず `rate_limited` にする
-- **抽出の版（`EXTRACTION_VERSION`、`packages/content-extractor/src/document/const.ts`）**：`src/document` の変更のうち、ブロック・切り分け・本文候補の条件が変わるものをしたら上げる（実装した日の日付）。上げると、次にそのソースを収集したときに取得済みの文書を切り分け直す（毎日の収集は無いので、ソースごとに今すぐ収集を押す）。版は `source_documents.extraction_version` と `sources.last_collected_extraction_version` に記録する
+- **抽出の版（`EXTRACTION_VERSION`、`domain/feature/passage-extractor/src/document/const.ts`）**：`src/document` の変更のうち、ブロック・切り分け・本文候補の条件が変わるものをしたら上げる（実装した日の日付）。上げると、次にそのソースを収集したときに取得済みの文書を切り分け直す（毎日の収集は無いので、ソースごとに今すぐ収集を押す）。版は `source_documents.extraction_version` と `sources.last_collected_extraction_version` に記録する
 - **古い本文候補の却下**：切り分け直した文書の `collected` のうち新しい本文候補に無いもの（`SUPERSEDED_PASSAGE_REJECT_REASON`）と、収集の対象から外れた文書（除外パス・対象パスから外した、取得元から消えた）の `collected`（`OUT_OF_TARGET_PASSAGE_REJECT_REASON`）を `rejected` にする。下書き・公開済み・生成中・失敗は変えない（公開済みの問題は取得元から消えても残す）。`source_documents` の行は消さない
 - **サイトのクロール（website）はしない**。User-Agent は `TechEnglishBot/1.0 (+COLLECT_WEB_CONTACT_URL)`（未設定なら `TechEnglishBot/1.0`）で、GitHub API に送る
 - **テスト**：GitHub API は `fetch`（client のテスト）か client の偽物（service のテスト。`test/service/collection/helpers.ts`）に差し替える。**実在のリポジトリにリクエストを送るテストは書かない**。記録の `claim` / `finish` の SQL は文字列までなので、変えたらローカル DB で確かめる（`queued` が `running` になる・`failed` は取れない・古い `started_at` では書かれない）
 
 ### ESM 専用の依存（require(esm)）
 
-`@repo/content-extractor` が使う unified / remark / rehype は ESM 専用で配布されていて、実行時は Node の `require(esm)` で読む。**Node 20.19 以上 / 22.13 以上が必要**（Dockerfile は `node:20-slim`。詳細は [`packages/content-extractor`](../../packages/content-extractor/README.md#esm-専用の依存requireesm)）。
+`@repo/passage-extractor` が使う unified / remark / rehype は ESM 専用で配布されていて、実行時は Node の `require(esm)` で読む。**Node 20.19 以上 / 22.13 以上が必要**（Dockerfile は `node:20-slim`。詳細は [`domain/feature/passage-extractor`](../../domain/feature/passage-extractor/README.md#esm-専用の依存requireesm)）。
 
 - ビルド後に読めるかの確認: `pnpm build && node -e "require('./dist/service/collection/collect-source-by-id')"`
 

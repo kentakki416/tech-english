@@ -2,7 +2,7 @@ import { ReadableStream } from "node:stream/web"
 
 import { fetch, Response } from "undici"
 
-import { BlockedUrlError, CrawlDelayTooLongError, WebDeadlineExceededError, WebPageClient, type WebPageClientOptions, WebSourceThrottledError } from "../../src/web"
+import { BlockedUrlError, CrawlDelayTooLongError, WebDeadlineExceededError, WebPageClient, type WebPageClientOptions, WebSourceThrottledError } from "../../../src/client/web-page"
 
 const ORIGIN = "https://docs.example.com"
 

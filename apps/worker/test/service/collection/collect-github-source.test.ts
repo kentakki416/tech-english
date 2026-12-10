@@ -1,5 +1,5 @@
-import { extractDocument, EXTRACTION_VERSION } from "@repo/content-extractor"
 import { SUPERSEDED_PASSAGE_REJECT_REASON } from "@repo/domain"
+import { extractDocument, EXTRACTION_VERSION } from "@repo/passage-extractor"
 
 import { GitHubRateLimitError } from "../../../src/client/github"
 import {

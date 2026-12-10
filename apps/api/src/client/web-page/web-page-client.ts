@@ -3,10 +3,10 @@ import { setTimeout as delay } from "node:timers/promises"
 import robotsParser from "robots-parser"
 import { Agent, type Dispatcher, fetch as undiciFetch, type Response } from "undici"
 
+import { CRAWLER_NAME } from "@repo/domain"
 import { logger } from "@repo/logger"
 
-import { CRAWLER_NAME, MAX_CRAWL_DELAY_SECONDS, MAX_HTML_BYTES, MAX_REDIRECTS, WEB_REQUEST_TIMEOUT_MS } from "../const"
-
+import { MAX_CRAWL_DELAY_SECONDS, MAX_HTML_BYTES, MAX_REDIRECTS, WEB_REQUEST_TIMEOUT_MS } from "./const"
 import { BlockedUrlError, CrawlDelayTooLongError, WebDeadlineExceededError, WebSourceThrottledError } from "./errors"
 import { createSafeLookup, isBlockedIpLiteral } from "./safe-lookup"
 

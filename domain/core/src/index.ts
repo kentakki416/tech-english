@@ -8,6 +8,7 @@ export {
 export { ADMIN_USER_SORTS } from "./const/admin-user"
 export { ATTEMPT_EXPIRY_SECONDS, ATTEMPT_STATUSES, WORD_LOOKUP_SOURCES } from "./const/attempt"
 export { AUDIO_STATUSES } from "./const/audio"
+export { COLLECTOR_USER_AGENT, CRAWLER_NAME } from "./const/collector"
 export { CLIENT_REPORTABLE_EVENT_NAMES, EVENT_NAMES } from "./const/event"
 export { GOAL_METRICS, GOAL_TEXT_MAX_LENGTH } from "./const/goal"
 export {
@@ -80,6 +81,7 @@ export { XP_BREAKDOWN_KINDS, XP_RULES } from "./const/xp"
 export { findMisleadingChoiceIndexes, isQuestionNeedingReview } from "./rules/admin-stats"
 export { isAttemptStatus, isWordLookupSource } from "./rules/attempt"
 export { isAudioStatus } from "./rules/audio"
+export { buildCollectorUserAgent } from "./rules/collector"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
 export {
