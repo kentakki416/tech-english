@@ -3,7 +3,7 @@ import type { LearningPathCompletion } from "@repo/domain"
 import type { TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
 
-export type InsertLearningPathCompletionInput = Omit<LearningPathCompletion, "id" | "celebratedAt"> & { userId: number }
+export type InsertLearningPathCompletionInput = Omit<LearningPathCompletion, "id" | "celebratedAt" | "createdAt" | "updatedAt">
 
 export type LearningPathReadOptions = TransactionReadOptions
 

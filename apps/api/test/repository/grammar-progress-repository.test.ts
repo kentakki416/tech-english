@@ -79,10 +79,7 @@ describe("GrammarProgressRepository", () => {
           sectionKey: "alpha.test",
         }))
 
-        /**
-         * toEqual は undefined のキーを無いものとして比べる（返す行は userId を持たない）
-         */
-        expect(inserted).toEqual({ ...answer, id: expect.any(Number), userId: undefined })
+        expect(inserted).toEqual({ ...answer, id: expect.any(Number), updatedAt: expect.any(Date) })
         expect(completed).toMatchObject({ createdAt: at("2026-10-07T03:05:00.000Z"), kind: "complete" })
         expect(tested).toMatchObject({ correctCount: 1, exerciseCount: 1, kind: "test", sectionKey: "alpha.test" })
       })
@@ -340,12 +337,16 @@ describe("GrammarProgressRepository", () => {
 
         expect((await grammarProgressRepository.findProgressList(user.id)).map((progress) => progress.sectionKey)).toEqual(["alpha.one", "alpha.two"])
         expect(await grammarProgressRepository.findProgress(user.id, "alpha.one")).toEqual({
+          id: expect.any(Number),
           completedActivityId: 5,
           completedAt: at("2026-10-07T03:30:00.000Z"),
           completedStudyDate: "2026-10-07",
           correctCount: 3,
           exerciseCount: 3,
           sectionKey: "alpha.one",
+          userId: user.id,
+          createdAt: expect.any(Date),
+          updatedAt: expect.any(Date),
         })
       })
     })

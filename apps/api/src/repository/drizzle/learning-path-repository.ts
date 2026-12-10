@@ -19,6 +19,9 @@ const convertCompletionRowToDomain = (row: LearningPathCompletionRow): LearningP
   grammarActivityId: row.grammarActivityId,
   tileKey: row.tileKey,
   tileKind: row.tileKind,
+  userId: row.userId,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
 })
 
 export class DrizzleLearningPathRepository implements LearningPathRepository {

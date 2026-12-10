@@ -38,7 +38,7 @@ export type SaveGrammarTestProgressInput = {
 /**
  * createdAt は呼び出し側が決めた時刻。同じ活動で書くほかの時刻（completed_at）とそろえるため、DB の now() にしない
  */
-export type InsertGrammarActivityInput = Omit<GrammarActivity, "id"> & { userId: number }
+export type InsertGrammarActivityInput = Omit<GrammarActivity, "id" | "updatedAt">
 
 export type MarkGrammarSectionCompletedInput = {
   activityId: number

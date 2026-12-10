@@ -15,6 +15,9 @@ export const createMockLearningPathRepository = () => ({
       grammarActivityId: input.grammarActivityId,
       tileKey: input.tileKey,
       tileKind: input.tileKind,
+      userId: input.userId,
+      createdAt: input.completedAt,
+      updatedAt: input.completedAt,
     }))),
   markCelebrated: vi.fn<LearningPathRepository["markCelebrated"]>().mockResolvedValue([]),
 })
@@ -29,5 +32,8 @@ export const buildPathCompletion = (overrides: Partial<LearningPathCompletion> =
   grammarActivityId: null,
   tileKey: "passive-voice.basics",
   tileKind: "grammar_section",
+  userId: 1,
+  createdAt: new Date("2026-12-04T01:00:00.000Z"),
+  updatedAt: new Date("2026-12-04T01:00:00.000Z"),
   ...overrides,
 })
