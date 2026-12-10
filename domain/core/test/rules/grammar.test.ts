@@ -1,4 +1,9 @@
-import { GRAMMAR_CHAPTER_KEY_PATTERN, GRAMMAR_FIGURE_ROLES, GRAMMAR_SECTION_KEY_PATTERN } from "../../src/const/grammar"
+import {
+  GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN,
+  GRAMMAR_CHAPTER_KEY_PATTERN,
+  GRAMMAR_FIGURE_ROLES,
+  GRAMMAR_SECTION_KEY_PATTERN,
+} from "../../src/const/grammar"
 import {
   buildGrammarTestKey,
   countGrammarTestXpSources,
@@ -94,6 +99,45 @@ describe("GRAMMAR_FIGURE_ROLES", () => {
     it("構文図の役割は重複の無い 18 種類", () => {
       expect(GRAMMAR_FIGURE_ROLES).toHaveLength(18)
       expect(new Set(GRAMMAR_FIGURE_ROLES).size).toBe(GRAMMAR_FIGURE_ROLES.length)
+    })
+  })
+})
+
+describe("GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN", () => {
+  describe("正常系", () => {
+    it.each([
+      ["ひらがな", "い"],
+      ["カタカナ", "カ"],
+      ["長音符", "ー"],
+      ["漢字", "呼"],
+      ["和文の句点", "。"],
+      ["和文の読点", "、"],
+    ])("%s（%s）を含む", (_, character) => {
+      expect(GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(`is ${character}called`)).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([
+      ["英字・空白・記号", "is called, isn't it?"],
+      ["全角の英字", "ｉｓ　ｃａｌｌｅｄ"],
+      ["半角カナ（NFKC の前）", "ｲｽ"],
+    ])("%s は含まない", (_, text) => {
+      expect(GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(text)).toBe(false)
+    })
+  })
+
+  describe("境界値", () => {
+    it.each(["\u3001", "\u30FF", "\u3400", "\u9FFF"])("範囲の端の %j を含む", (character) => {
+      expect(GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(character)).toBe(true)
+    })
+
+    it.each(["\u3000", "\u3100", "\u33FF", "\uA000"])("範囲のすぐ外の %j は含まない", (character) => {
+      expect(GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(character)).toBe(false)
+    })
+
+    it("半角カナは NFKC でならすとかなになって含む", () => {
+      expect(GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test("ｲｽ".normalize("NFKC"))).toBe(true)
     })
   })
 })

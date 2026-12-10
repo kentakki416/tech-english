@@ -11,6 +11,8 @@ import {
 
 import { learningActivityRewardsSchema } from "./learning-activity"
 
+export { GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN } from "@repo/domain"
+
 // ========================================================
 // 共通: 文法の確認問題の答えと結果
 // ========================================================
@@ -21,7 +23,8 @@ const grammarChapterKeySchema = z.string().max(GRAMMAR_KEY_MAX_LENGTH).regex(GRA
 
 /**
  * 1 問の答え。4 択の choice_index は教材の元の番号（表示の並べ替えは web が行う）。
- * 穴埋めの NUL 文字は jsonb に入らない（INSERT が落ちる）ので、受け付けない
+ * 穴埋めの NUL 文字は jsonb に入らない（INSERT が落ちる）ので、受け付けない。
+ * 日本語の文字を含む穴埋めは受け付ける（400 にすると、日本語の文字を止める前の web から送った答えが記録されなくなる）
  */
 export const grammarAnswerSchema = z.discriminatedUnion("type", [
   z.object({ choice_index: z.number().int(), type: z.literal("choice") }),
