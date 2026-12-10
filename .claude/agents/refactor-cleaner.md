@@ -15,7 +15,7 @@ model: opus
 
 - ルート `CLAUDE.md` — モノレポ全体方針
 - `apps/api/CLAUDE.md` — レイヤード構成（Repository / Service / Controller / Router / Domain）。**レイヤー単位での削除は許容、レイヤー責務の崩壊を伴う統合は禁止**
-- `packages/schema/CLAUDE.md` — スキーマは API と1対1。共通化のための統合は方針違反
+- `domain/api-schema/CLAUDE.md` — スキーマは API と1対1。共通化のための統合は方針違反
 
 「コードが少ない方が良い」を理由に **CLAUDE.md のルールを破らない**こと。
 

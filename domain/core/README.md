@@ -24,8 +24,8 @@ Repository 実装が「DB row → domain」を変換し、Controller が「domai
 | 層 | 定義場所 | 例（`Memo.createdAt`） |
 | --- | --- | --- |
 | DB row | `packages/db/src/drizzle/schema/`（`typeof memos.$inferSelect`） | `createdAt: Date`（列は `created_at`） |
-| **domain** | **`packages/domain`（このパッケージ）** | `createdAt: Date` |
-| API 契約 | `packages/schema/src/api-schema/` | `created_at: string`（JSON 直列化 + snake_case） |
+| **domain** | **`domain/core`（このパッケージ）** | `createdAt: Date` |
+| API 契約 | `domain/api-schema/src/api-schema/` | `created_at: string`（JSON 直列化 + snake_case） |
 
 ## 値の集合は domain が SSOT
 
@@ -78,7 +78,7 @@ domain の純粋関数や定数がフロントで必要になった場合も、d
 | ドメインエラー | ❌ logger / env / I/O / 外部通信 |
 | 値の集合を表す定数（例: `MEMBERSHIP_TIERS`） | ❌ Node 専用 API（`fs` / `Buffer` など） |
 
-**Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（api は CRUD 5 メソッド / cron は `deleteOlderThan` のみ / worker は `findById` のみ）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す（同じ操作を 2 つ以上の app で共通にするときは、その操作だけを `packages/features` の package の `src/repository/` に移す。ルートの `CLAUDE.md` の「置き場所の決め方」）。
+**Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（api は CRUD 5 メソッド / cron は `deleteOlderThan` のみ / worker は `findById` のみ）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す（app の間で共通の処理の扱いは、ルートの `CLAUDE.md` の「置き場所の決め方」）。
 
 **依存ゼロを保つ。** `dependencies` は空のまま維持する。型・定数・純粋関数だけなので runtime 依存は不要で、これが「api / cron / worker のどこからでも安全に import できる」根拠になる。
 
@@ -113,7 +113,7 @@ graph LR
 例: 「ブロンズは月 10 件までメモを作成できる」
 
 ```typescript
-/** packages/domain/src/rules/memo.ts ── 判定だけ。件数は引数で受け取る */
+/** domain/core/src/rules/memo.ts ── 判定だけ。件数は引数で受け取る */
 export const canCreateMemo = (tier: MembershipTier, monthlyMemoCount: number): boolean =>
   tier !== "bronze" || monthlyMemoCount < BRONZE_MONTHLY_MEMO_LIMIT
 

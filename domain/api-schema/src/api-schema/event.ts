@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { CLIENT_REPORTABLE_EVENT_NAMES } from "@repo/domain"
+
 // ===========================
 // POST /api/events - 行動イベントの受信
 // ===========================
@@ -11,7 +13,7 @@ import { z } from "zod"
  * 他人の ID を詐称させないため server 側で解決する。
  */
 const eventSchema = z.object({
-  name: z.enum(["memo_created", "memo_deleted", "memo_updated", "memo_viewed"]),
+  name: z.enum(CLIENT_REPORTABLE_EVENT_NAMES),
   occurredAt: z.string().datetime(),
   properties: z.record(z.union([z.number(), z.string()])).default({}),
 })

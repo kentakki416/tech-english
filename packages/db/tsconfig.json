@@ -1,6 +1,7 @@
 {
   "extends": "@repo/typescript-config/base.json",
   "compilerOptions": {
+    "outDir": "./dist",
     "types": ["node", "vitest/globals"]
   },
   "include": ["${configDir}/src/**/*", "${configDir}/test/**/*", "${configDir}/drizzle/**/*"]

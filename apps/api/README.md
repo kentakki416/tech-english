@@ -56,8 +56,7 @@ Express.js + TypeScript による API サーバー
 
 ### ドメインモデル
 
-- `@repo/domain`（`packages/domain`）にドメインモデルの型だけ定義している。api / cron / worker で共有する。
-- 実装はドメインロジックが必要になるまでしない（おそらく必要になるケースが少ないので対応しない）
+- `@repo/domain`（`domain/core`）にドメインモデルの型と、業務の判定・計算（`rules/`）を置いている。api / cron / worker で共有する。service は取得・保存の手順を書き、判定・計算は domain の関数を呼ぶ（ルートの `CLAUDE.md` の「置き場所の決め方」）
 - Repository層でDrizzle の行 -> ドメインモデル型に変換することでInterfaceを差し替え可能なものにしている
 - ビジネス上の区分・列挙型もここに定義する（例: `RegistrationPeriod`）
 - Repository / Service は `@repo/domain` から型をインポートする（`@repo/api-schema` には依存しない）
@@ -369,7 +368,7 @@ attachUnhandledExceptionHandler(app)  // ルート登録後に呼び出すこと
 #### テスト用DB
 
 - 開発用と同じDBコンテナ内にテスト用データベースを作成する（コンテナを分けない）
-- テストのファイルは 1 つの DB を共有するので、直列に流す（`vitest.config.ts` の `fileParallelism: false`）。`test/vitest.setup.ts` が `DB_NAME` を常に `TEST_DB_NAME`（未設定なら `tech-english_test`）に置き換える。worktree ごとに DB を分けて流す手順は [testing.md](../../docs/onboarding/testing.md#worktree-ごとに分けて流す)
+- テストのファイルは 1 つの DB を共有するので、直列に流す（`vitest.config.ts` の `fileParallelism: false`）。`test/vitest.setup.ts` が `DB_NAME` を常に `TEST_DB_NAME`（未設定なら `tech-english_test`）に置き換える。worktree ごとに DB を分けて流す手順は [`docs/setup/api.md` の「worktree ごとに分けて流す」](../../docs/setup/api.md#worktree-ごとに分けて流す)
 - 各テストケースの `beforeEach` / `afterEach` で初期データの投入とクリーンアップを必ず行い、テスト間の独立性を保証する
 
 #### テストの実行

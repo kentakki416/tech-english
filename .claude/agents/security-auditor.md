@@ -76,7 +76,7 @@ You are an elite security architect with deep expertise in full-stack applicatio
    - Next.js App Router patterns in apps/web and apps/admin
    - Express.js API patterns in apps/api
    - Expo/React Native mobile patterns in apps/mobile
-   - Zod schema patterns in packages/schema
+   - Zod schema patterns in domain/api-schema
    - Terraform patterns in infra/terraform
 
 2. **Severity Classification**: Rate findings as:

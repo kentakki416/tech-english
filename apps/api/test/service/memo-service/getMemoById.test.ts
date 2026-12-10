@@ -20,10 +20,10 @@ describe("getMemoById", () => {
 
   it("メモが存在する場合、ok: true とメモを返す", async () => {
     const mockMemo: Memo = {
-      body: "Test Body",
-      createdAt: new Date(),
       id: 1,
+      body: "Test Body",
       title: "Test Title",
+      createdAt: new Date(),
       updatedAt: new Date(),
     }
 

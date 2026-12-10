@@ -1,4 +1,4 @@
-# packages/schema (`@repo/api-schema`)
+# domain/api-schema (`@repo/api-schema`)
 
 API のリクエスト/レスポンス契約を Zod で定義する共有パッケージ。**全ての API スキーマは必ずここに定義し、API サーバーとフロントエンドアプリで import する**。これにより request/response 契約をスタック横断で型安全に共有する。
 
@@ -9,7 +9,7 @@ pnpm build        # TypeScript をコンパイル
 pnpm dev          # Watch モード
 ```
 
-**スキーマ変更後は必ず `pnpm build` を実行**してから依存アプリを起動する。`@repo/domain` の定数を変更したときは `packages/domain` → `packages/schema` の順に build する（`pnpm build` を root で実行すれば turbo が順序を解決する）。
+**スキーマ変更後は必ず `pnpm build` を実行**してから依存アプリを起動する。`@repo/domain` の定数を変更したときは `domain/core` → `domain/api-schema` の順に build する（`pnpm build` を root で実行すれば turbo が順序を解決する）。
 
 ## ファイル構成
 
@@ -62,7 +62,7 @@ export const getCategoryListResponseSchema = z.object({ ... })
 
 ## 値の集合（enum）は `@repo/domain` から作る
 
-会員種別のような enum 的な値の集合は `@repo/domain` が唯一の定義元。`z.enum([...])` に値を書き写さず、domain の定数から作る（方針は `packages/domain/README.md`）。
+会員種別のような enum 的な値の集合は `@repo/domain` が唯一の定義元。`z.enum([...])` に値を書き写さず、domain の定数から作る（方針は `domain/core/README.md`）。
 
 ```typescript
 import { MEMBERSHIP_TIERS } from "@repo/domain"

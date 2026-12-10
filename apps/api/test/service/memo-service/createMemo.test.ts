@@ -28,10 +28,10 @@ describe("createMemo", () => {
     }
 
     const mockMemo: Memo = {
-      body: "New Body",
-      createdAt: new Date(),
       id: 1,
+      body: "New Body",
       title: "New Title",
+      createdAt: new Date(),
       updatedAt: new Date(),
     }
 

@@ -24,10 +24,10 @@ describe("updateMemo", () => {
 
   it("メモが存在する場合、更新して ok: true で返す", async () => {
     const existingMemo: Memo = {
-      body: "Old Body",
-      createdAt: new Date(),
       id: 1,
+      body: "Old Body",
       title: "Old Title",
+      createdAt: new Date(),
       updatedAt: new Date(),
     }
 
@@ -37,10 +37,10 @@ describe("updateMemo", () => {
     }
 
     const updatedMemo: Memo = {
-      body: "Updated Body",
-      createdAt: existingMemo.createdAt,
       id: 1,
+      body: "Updated Body",
       title: "Updated Title",
+      createdAt: existingMemo.createdAt,
       updatedAt: new Date(),
     }
 

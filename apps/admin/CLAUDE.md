@@ -39,7 +39,7 @@ npx dotenvx set API_URL "http://localhost:8080" -f apps/admin/.env.local
 
 ## 認証
 
-一般ユーザー（web）とは別の、admin 専用の認証。`admins` に email を登録した Google アカウントだけがサインインできる（流れは [`docs/onboarding/auth.md` の「admin の認証」](../../docs/onboarding/auth.md#admin-の認証)）。
+一般ユーザー（web）とは別の、admin 専用の認証。`admins` に email を登録した Google アカウントだけがサインインできる。
 
 - **サインイン**: `/signin` の「Google でサインイン」（`app/(auth)/signin/actions.ts` の `startGoogleOAuth`）で Google に送り、`/api/auth/callback/google` が api の `/api/admin/auth/google` で code を検証して cookie に保存する。production 以外は「dev admin でログイン」（`/api/dev/login`。seed の `admin@dev.local` で入る）も出す。production の `/api/dev/login` は公開のパスではないので、サインインしていなければ proxy が 401、サインインしていれば Route Handler が 404 を返す
 - **cookie**: `admin_access_token` / `admin_refresh_token` / `admin_oauth_state` / `admin_oauth_redirect`（名前と属性は `src/libs/auth-cookies.ts`、読み書きは `src/libs/auth.ts`）。web の `app_*` とはポートが違っても同じホストなら共有されるので、名前を分けている

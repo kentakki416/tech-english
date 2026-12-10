@@ -21,8 +21,6 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 
 `Router → Controller → Service → Repository → (Drizzle / Redis)`
 
-**新機能は必ず既存実装を読んでパターンを合わせる**: `src/routes/memo-router.ts` / `src/controller/memo/` / `src/service/memo-service.ts` / `src/repository/drizzle/memo-repository.ts`。
-
 | レイヤー | 場所 | 守ること |
 | --- | --- | --- |
 | Router | `src/routes/` | controllers は optional なオブジェクトで受け、存在する場合のみルート登録 |
@@ -78,7 +76,7 @@ try/catch を許容するのは次の 3 つだけ。
 - **足したテストは、実装を壊すと落ちることを確かめる**。実装と同じ思い込みで書いたテストは、実装が間違っていても通るため
   - 壊す前に、作業中の変更をコミットしておく（戻すときに作業中の変更まで消さないため）
   - 足したテストが確かめている振る舞いごとに、実装を 1 か所だけ壊す（比べる演算子を `<` から `<=` に、Drizzle の `gt` を `gte` にする、返す値を変える、条件を 1 つ外す など）。同じ振る舞いを見るテストはまとめて 1 回でよい
-  - `apps/api` で `pnpm test <足したテストのファイル>`（ルートからは `pnpm --filter api test <ファイル>`）を流し、落ちるのを見る。壊したのが `packages/*` なら、流す前にその package を build し直す（api は package の `dist` を読む）
+  - `apps/api` で `pnpm test <足したテストのファイル>`（ルートからは `pnpm --filter api test <ファイル>`）を流し、落ちるのを見る。壊したのが `packages/*`・`domain/*` なら、流す前にその package を build し直す（api は package の `dist` を読む）
   - 落ちなければ、テストがその振る舞いを確かめていない。テストを直す（境界ちょうどの値を作る、時刻を固定する など）か、確かめていない振る舞いとして PR に書く
   - 戻したら `git status` で差分が無いことを確かめる（package を壊したときは build し直す）
   - 壊した箇所と落ちたテストは PR に書く（本文か、本文からリンクした動作確認のコメント）
@@ -148,7 +146,7 @@ admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は 
 
 ## 新エンドポイント追加の手順
 
-1. `@repo/api-schema` にスキーマを定義（命名規則は `packages/schema/CLAUDE.md`）
+1. `@repo/api-schema` にスキーマを定義（命名規則は `domain/api-schema/CLAUDE.md`）
 2. Domain 型 → Repository → Service → Controller → Router の順に実装
 3. `src/index.ts` の DI 組み立てに追加
 4. Service のユニットテストと Controller のインテグレーションテストを書く

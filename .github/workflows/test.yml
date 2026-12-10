@@ -81,7 +81,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build shared packages
-        run: pnpm --filter "./packages/**" build
+        run: pnpm --filter "./packages/**" --filter "./domain/**" build
 
       # 挿絵は package の外（apps/web/public）にあり、挿絵だけを変える PR は turbo-scope.sh の対象に
       # @repo/grammar-content が入らないので、対象を絞らずに毎回見る

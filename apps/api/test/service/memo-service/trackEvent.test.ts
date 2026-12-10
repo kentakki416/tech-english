@@ -4,10 +4,10 @@ import { MemoRepository } from "../../../src/repository"
 import { createMemo, deleteMemo, updateMemo } from "../../../src/service/memo-service"
 
 const buildMemo = () => ({
-  body: "body",
-  createdAt: new Date("2026-01-01T00:00:00.000Z"),
   id: 5,
+  body: "body",
   title: "title",
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-01T00:00:00.000Z"),
 })
 
