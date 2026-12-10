@@ -1,49 +1,37 @@
 # apps/cron
 
-定期実行されるタスク群を 1 つの Node.js プロセスにまとめたパッケージ。
+時刻で決まる処理（定期実行のタスク）を置く app。タスクの一覧・環境変数・作業するときの決まりは [`CLAUDE.md`](./CLAUDE.md)。
 
 ## 目次
 
-- [タスク一覧](#タスク一覧)
-- [セットアップ](#セットアップ)
-- [コーディング規約](#コーディング規約)
-- [スケジュール（TODO）](#スケジュールtodo)
+- [設計思想](#設計思想)
+  - [1 回実行して終わる](#1-回実行して終わる)
+  - [途中で止まっても壊れない](#途中で止まっても壊れない)
+  - [役割の分け方](#役割の分け方)
+- [起動のしかた](#起動のしかた)
 
-## タスク一覧
+## 設計思想
 
-| コマンド | 用途 |
-| --- | --- |
-| `pnpm cleanup:old-memos` | 古い memo を一括削除する DB cleanup の例 |
-| `pnpm generate:questions` | 本文候補（`collected`）から Claude API で設問・和訳・用語集を生成し、解答キーを見ない検証をして下書き（`draft`）にする。`--passage-id=N` で 1 件だけ。`ANTHROPIC_API_KEY` が必要 |
-| `pnpm generate:audio` | 公開済みの問題の読み上げの音声（mp3 と単語の時刻）を Amazon Polly で作る。`production` 以外は既定で無音の mp3 を作り、リポジトリ直下の `.storage/audio/` に保存する（Polly を呼ぶのは `TTS_PROVIDER=polly` を明示したときだけ） |
-| `pnpm generate:word-audio` | 単語帳に出うる見出し語（調べた単語のうち英和辞書と一致するもの・公開中の問題の用語集の語句）の発音の mp3 を Amazon Polly で作る。保存先・fake の扱いは generate:audio と同じ |
+### 1 回実行して終わる
 
-英文の収集は cron ではなく worker の `collect-source`（admin の今すぐ収集）で行う（[apps/worker/CLAUDE.md](../worker/CLAUDE.md)）。
+タスクは常駐せず、起動されると 1 回実行して exit する（run-once）。
 
-環境変数は [CLAUDE.md の環境変数](./CLAUDE.md#環境変数) を参照（generate:questions は `ANTHROPIC_API_KEY`・`GENERATION_MODEL`・`VERIFICATION_MODEL`・`GENERATE_MAX_PASSAGES_PER_RUN`・`GENERATE_MAX_PENDING_DRAFTS`、generate:audio は `TTS_PROVIDER`・`TTS_VOICE_ID`・`AWS_REGION`・`AUDIO_MAX_PASSAGES_PER_RUN`・`AUDIO_MONTHLY_CHARACTER_LIMIT`・`AUDIO_STORAGE_TYPE`・`AUDIO_STORAGE_LOCAL_DIR`・`AUDIO_STORAGE_S3_BUCKET`、generate:word-audio は `WORD_AUDIO_MAX_PER_RUN` と、`AUDIO_MAX_PASSAGES_PER_RUN` を除く generate:audio の `TTS_*`・`AWS_REGION`・`AUDIO_*` を共有）。
+- いつ・どれだけの間隔で動かすかはスケジューラ（EventBridge・CronJob など）に任せ、タスクは処理の中身だけを持つ。スケジューラを替えてもタスクは変わらない
+- 常駐しないので、動いていない時間にコンテナの費用がかからない
+- 終了コードでスケジューラに成否を伝える。途中で止められたときは失敗として返し、成功と誤認させない
 
-## セットアップ
+### 途中で止まっても壊れない
 
-```bash
-# ルートで一度だけ
-pnpm install
-```
+デプロイなどでシグナルを受けると、タスクの完了を待たずに終わる。そのため、どこで止まっても次の実行で続きから拾い直せる書き方（冪等な書き込み、確保した行を時間が経ったら回収する など）にする。ループの中でシグナルを見て抜ける処理は書かない。
 
-## コーディング規約
+### 役割の分け方
 
-- **`task/<name>.ts`**: cron 1 本 = 1 ファイル。`runTask` で包み、受け取った DB client で Repository を、env から外部 API のクライアントを組み立てて service に DI するだけで、閾値計算や件数集計などのロジックは書かない
-- **`service/<domain>/`**: ロジックはここに集約する。env や DB client は直接触らず、現在時刻・閾値などの入力と Repository（と外部 API のクライアント）を引数で受ける（task と unit test から同じ形で呼べる）。Repository は 1 つでも `repo: { xxxRepository }` のオブジェクトで受ける
-- **`repository/`**: interface は `repository/<name>.ts`、Drizzle 実装は `repository/drizzle/`。interface は api / worker と共有せず、cron が使う batch 系の操作だけを持つ
-- **env**: `src/env.ts` は import した時点で検証し、不正なら exit 1 で止まる。task は先頭で `import { env } from "../env"` するだけでよい
-- **失敗と中断**: 失敗は throw するだけでよい。DB の切断と終了コード（失敗は 1、シグナルによる中断は `128 + シグナル番号`）は `src/run-task.ts` が持つ
-- **中断に備える**: シグナルを受けると task の完了を待たずに終了する（実行中のクエリ・トランザクションの完了を待ってから切断する）。ループの中でシグナルを見て break する処理は書かず、途中で止まっても次の実行で続きから拾い直せる処理にする（冪等な書き込み、確保した行を 30 分後に回収する など）
-- **コメント**: 層の責務や DI の流れ、終了コードの扱いのような cron 全体の決まりはこの規約に書き、各ファイルのコメントで繰り返さない
+api・worker と同じく、手順と業務の判定とデータの出し入れを分ける。
 
-## スケジュール（TODO）
+- **タスク**：1 つの処理の入口。DB client・Repository・外部 API の client を組み立てて service に渡すだけで、判定や計算は書かない
+- **service**：処理の手順。業務の判定と計算は `@repo/domain` の関数を呼ぶ。入力（今の時刻・閾値）と Repository を引数で受けるので、タスクとテストから同じ形で呼べる
+- **repository**：cron が使う操作だけを持つ。api・worker と interface は共有しない（使う操作が違い、共有すると使わないメソッドが漏れるため）
 
-スケジューラ側 (EventBridge / GitHub Actions / Kubernetes CronJob) の設定は本リポジトリにまだ含めていません。本番運用時は以下のいずれかで定期起動する想定:
+## 起動のしかた
 
-- **AWS**: EventBridge Schedule → ECS Scheduled Task で `node dist/task/<name>.js` を起動
-- **GitHub Actions**: `.github/workflows/cron-*.yml` で `schedule:` トリガーを設定し `pnpm --filter cron <task>` を実行
-- **Kubernetes**: CronJob で `node dist/task/<name>.js`
-
+本番では、スケジューラがタスクを 1 つずつ起動する（AWS では EventBridge Schedule から ECS のタスクを起動する）。ローカルでは `pnpm --filter cron <タスク名>` で 1 回だけ動かせる。

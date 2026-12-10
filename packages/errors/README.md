@@ -1,34 +1,29 @@
 # @repo/errors
 
-業務エラーを **値として** 返すための `Result<T>` 型と、`ApiError` 生成ヘルパを提供する共有パッケージ。**API / cron / worker 等の server-side app 全てで利用する**。
+業務エラーを **値として** 返すための `Result<T>` 型と、`ApiError` を作る関数を提供する package。api・cron・worker の server-side の app で使う。
 
 ## 目次
 
 - [設計の意図](#設計の意図)
-- [役割](#役割)
 - [使い方](#使い方)
-  - [service 層](#service-層)
+  - [成功と業務エラーを返す](#成功と業務エラーを返す)
+  - [業務エラーの種類](#業務エラーの種類)
+  - [呼び出し側で分ける](#呼び出し側で分ける)
 
 ## 設計の意図
 
-**純粋な型 + 関数のみ。singleton も factory も持たず、他の `@repo/*` にも依存しない**（Node / ブラウザ両対応）。
-
-> 💡 **使い分けの原則**
-> 業務エラー（404 / 409 等）は `Result` で**値として返す**（throw しない）。DB 障害などの想定外エラーは **throw** し `Result` には乗せない。`Result<T>` は discriminated union なので、呼び出し側は必ず `.ok` の分岐を強制される。
-
-## 役割
-
-- 業務エラーは `Result<T>` で **値として** 返す（throw しない）
-- DB 障害などの想定外エラーは **throw** が原則で `Result` には乗せない
-- service / repository 層のコードを app 横断で再利用できる共通言語を提供
+- **業務エラーは throw せず、`Result` の値で返す。** 入力の誤り・重複・見つからない のように業務で起こりうるエラーは戻り値で表す。DB の障害のような想定外のエラーだけを throw し、`Result` には乗せない
+- **`Result<T>` は判別できる union にする。** 呼び出し側は `.ok` で分けないと値を取り出せないので、業務エラーの扱い忘れが型で分かる
+- **`ApiError` は HTTP のステータスと種類を持つ。** api は受け取った `ApiError` をそのままレスポンスにでき、cron・worker はログや分岐に使える
+- **型と関数だけを持つ。** singleton も factory も持たず、ほかの `@repo/*` にも依存しない（Node でもブラウザでも動く）。業務を知らない道具なので `domain/` ではなく `packages/` に置く
 
 ## 使い方
 
-### service 層
+### 成功と業務エラーを返す
 
 ```ts
-import { type Result, ok, err, notFoundError } from "@repo/errors"
-import type { Memo } from "@repo/db"
+import { err, notFoundError, ok, type Result } from "@repo/errors"
+import type { Memo } from "@repo/domain"
 
 export const getMemoById = async (
   id: number,
@@ -40,3 +35,25 @@ export const getMemoById = async (
 }
 ```
 
+### 業務エラーの種類
+
+| 関数 | ステータス | 使うとき |
+| --- | --- | --- |
+| `badRequestError(message, details?)` | 400 | 入力が業務の条件を満たさない。原因が複数あるときは `details`（`code`・`path` を持つ `ApiErrorDetail[]`）で並べる |
+| `unauthorizedError(message)` | 401 | 本人を確かめられない |
+| `forbiddenError(message)` | 403 | 本人だが、その操作を許されていない |
+| `notFoundError(message)` | 404 | 対象が無い |
+| `conflictError(message)` | 409 | 今の状態と食い違う（重複・同時の操作） |
+
+### 呼び出し側で分ける
+
+```ts
+const result = await getMemoById(id, { memoRepository })
+if (!result.ok) {
+  /** result.error は ApiError。別の型の Result で返し直すときは err に渡す */
+  return err(result.error)
+}
+const memo = result.value
+```
+
+api での返し方（Controller が `sendError` を通して返す・try/catch を書かない）は [`apps/api/CLAUDE.md`](../../apps/api/CLAUDE.md) の「エラーハンドリング」。

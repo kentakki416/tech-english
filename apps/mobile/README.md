@@ -1,10 +1,9 @@
-# Welcome to your Expo app 👋
+# apps/mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Expo + React Native のアプリ（expo-router のファイルベースのルーティング）。画面だけを持ち、業務の処理は api を直接呼んで任せる。起動のしかた・環境変数・作業するときの決まりは [`CLAUDE.md`](./CLAUDE.md)。
 
 ## 目次
 
-- [Get started](#get-started)
 - [アーキテクチャ](#アーキテクチャ)
   - [ディレクトリ構成](#ディレクトリ構成)
   - [依存の方向](#依存の方向)
@@ -17,32 +16,6 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
   - [ビルド](#ビルド)
   - [ストアへの提出](#ストアへの提出)
   - [OTA アップデート (EAS Update)](#ota-アップデート-eas-update)
-- [Get a fresh project](#get-a-fresh-project)
-- [Learn more](#learn-more)
-- [Join the community](#join-the-community)
-
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
 ## アーキテクチャ
 
@@ -77,22 +50,7 @@ app/ → components/ → features/(ロジック)
 
 ### API型の利用ルール
 
-- APIのリクエスト・レスポンスの型は、ローカルで独自定義せず `@repo/api-schema` からインポートして使用する
-- `@repo/api-schema` には Zod スキーマと推論された TypeScript 型がエクスポートされているため、バリデーションと型安全性の両方が得られる
-- これにより API とフロントエンドの型が常に一致し、型の不整合によるバグを防げる
-
-```typescript
-// OK: @repo/api-schema から型をインポート
-import { GetUserResponse } from "@repo/api-schema"
-type User = GetUserResponse
-
-// NG: ローカルで独自に型を定義
-type User = {
-  id: number
-  email: string | null
-  name: string | null
-}
-```
+API のリクエスト・レスポンスの型は、ローカルで定義せず `@repo/api-schema` から使う。API とアプリの型が食い違ったまま動くバグを防ぐため。`@repo/api-schema` は Zod のスキーマと、そこから作った型を持つので、検証と型の両方に使える。
 
 ### 設計原則
 
@@ -179,27 +137,3 @@ JavaScript バンドルのみの変更であれば、ストアを経由せずに
 ```bash
 pnpm eas:update
 ```
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.

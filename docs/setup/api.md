@@ -67,7 +67,7 @@ docker compose ps           # postgres / redis が healthy か確認
 
 ## 5. マイグレーションとシードデータ
 
-スキーマとマイグレーションは `packages/db` にあり（Drizzle）、`apps/api` 側のスクリプトから `.env.local` を読み込んで委譲する。詳細は [`packages/db/README.md`](../../packages/db/README.md)。
+スキーマとマイグレーションは `packages/db` にあり（Drizzle）、`apps/api` 側のスクリプトから `.env.local` を読み込んで委譲する。コマンドと手順は [`packages/db/CLAUDE.md`](../../packages/db/CLAUDE.md)。
 
 ```bash
 cd apps/api
@@ -86,7 +86,7 @@ cd <project-root>
 pnpm --filter @repo/data-warehouse dwh:migrate
 ```
 
-ローカル DB を空から作り直す手順は [`packages/db/README.md`](../../packages/db/README.md#ローカル-db-の作り直し) を参照。
+ローカル DB を空から作り直す手順は [`packages/db/CLAUDE.md`](../../packages/db/CLAUDE.md#ローカル-db-の作り直し) を参照。
 
 ## 6. 開発サーバー起動
 
@@ -133,4 +133,4 @@ docker exec tech-english-postgres psql -U postgres -c 'DROP DATABASE IF EXISTS "
 - `TEST_REDIS_DB` は付け忘れたり 1 にしたりすると止まる。DB だけを分けると、Redis は既定で流す worktree と DB 1 を共有したまま、互いの FLUSHDB で refresh token などを使うテストが落ちるため
 - ルートの `pnpm test`（turbo）から流しても、2 つの env は api のテストに渡る（`turbo.json` の `passThroughEnv`）
 
-テストの設計方針（mock の使い分け、describe の分類ルール、最終状態アサーション等）は [`apps/api/README.md`](../../apps/api/README.md) の「テスト戦略」を参照。
+テストの方針は [`apps/api/README.md`](../../apps/api/README.md) の「テストの方針」、書き方の決まり（describe の分け方・アサーションの方針）は [`apps/api/CLAUDE.md`](../../apps/api/CLAUDE.md) の「テスト戦略」を参照。
