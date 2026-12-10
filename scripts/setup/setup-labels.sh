@@ -45,8 +45,8 @@ LABELS=(
   "mobile|006b75|apps/mobile の変更"
   "cron|d93f0b|apps/cron の変更"
   "worker|fbca04|apps/worker の変更"
-  "packages|0052cc|packages/ 配下の変更"
-  "chore|cfd3d7|apps/ にも packages/ にも該当しない変更"
+  "packages|0052cc|packages/・domain/ 配下の変更"
+  "chore|cfd3d7|apps/・packages/・domain/ のどれにも該当しない変更"
 )
 
 for entry in "${LABELS[@]}"; do

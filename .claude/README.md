@@ -34,7 +34,7 @@
 | `security-reviewer` | OWASP Top 10 観点の個別コード変更レビュー（範囲は狭く深く） | opus |
 | `tdd-guide` | テスト駆動開発の強制。プロジェクトのテスト方針（`jest.fn()` 推奨・文字列assertion禁止）に従う | opus |
 
-> 各エージェントは**プロジェクト固有の知識を本文に持たない**設計です。実装規約は `CLAUDE.md` 階層（ルート + `apps/*/CLAUDE.md` + `packages/*/CLAUDE.md`）に集約し、エージェントはファイルを読んだタイミングで自動ロードされる仕組みに依存します。これにより文書の二重管理と腐敗を防いでいます。
+> 各エージェントは**プロジェクト固有の知識を本文に持たない**設計です。実装規約は `CLAUDE.md` 階層（ルート + `apps/*/CLAUDE.md` + `packages/*/CLAUDE.md` + `domain/*/CLAUDE.md`）に集約し、エージェントはファイルを読んだタイミングで自動ロードされる仕組みに依存します。これにより文書の二重管理と腐敗を防いでいます。
 
 ### 使い方
 
@@ -155,7 +155,7 @@ Claudeが参照するドメイン知識・パターン集。タスクに関連�
 
 > どのプロジェクトでも使う汎用の skill（`design-feature` / `design-step` / `create-pr` / `coding-style` など）は、このリポジトリではなくユーザーレベルの `~/.claude/skills/` に置きます。同じ名前の skill が両方にあるとユーザーレベルの方が読み込まれるので、ここには同じ名前の skill を置きません。
 >
-> プロジェクト固有のコーディング規約・アーキテクチャは `CLAUDE.md` と各サブディレクトリ（`apps/*/CLAUDE.md`、`packages/*/CLAUDE.md`）に集約されています。skill には**タスク手順型のもの**だけを置きます。
+> プロジェクト固有のコーディング規約・アーキテクチャは `CLAUDE.md` と各サブディレクトリ（`apps/*/CLAUDE.md`、`packages/*/CLAUDE.md`、`domain/*/CLAUDE.md`）に集約されています。skill には**タスク手順型のもの**だけを置きます。
 
 ### 使い方
 

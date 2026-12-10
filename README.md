@@ -178,10 +178,10 @@ graph TB
     Admin --> API
     Mobile --> API
 
-    Schema --> Web
-    Schema --> Admin
-    Schema --> Mobile
-    Schema --> API
+    Web --> Schema
+    Admin --> Schema
+    Mobile --> Schema
+    API --> Schema
 
     Schema --> Domain
     DB --> Domain

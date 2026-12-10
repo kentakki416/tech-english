@@ -30,7 +30,7 @@ pnpm test   # Vitest（DB / Redis を mock するので DB / Redis 不要）
 - **`jobs/<name>.ts`**: 純粋関数（`(deps) => JobProcessor<T>` の factory）。**BullMQ や ioredis を直接 import しない**
 - **`workers/<name>-worker.ts`**: Queue 実装とジョブハンドラを結線するだけ。Queue 実装を切り替えるときの唯一の差分対象
 - **`repository/`**: interface は `repository/<name>.ts`、DB の実装は `repository/drizzle/`。interface の引数・戻り値は `@repo/domain` の型にする。Drizzle の型は実装クラスの内側に閉じる（`@repo/eslint-config/db-boundary` が lint で強制。限界は `packages/eslint-config/README.md`）
-- **`service/<domain>/`**（任意）: ジョブが使う業務ロジック。`export const` のアロー関数で、Repository は `repo: { xxxRepository }` のオブジェクト引数で受ける（cron と同じ）
+- **`service/<domain>/`**（任意）: ジョブの手順（取得 → `@repo/domain` の関数で判定・計算 → 保存）。`export const` のアロー関数で、Repository は `repo: { xxxRepository }` のオブジェクト引数で受ける（cron と同じ）
 - **`client/<service>/`**（任意）: 外部 API クライアント。env を直接 import せずコンストラクタ DI
 - **`const/`**（任意）: ジョブ横断の定数。この app の実行の設定だけの定数に限り、業務の定義と定数は `@repo/domain` に置く（ルートの `CLAUDE.md` の「置き場所の決め方」）
 - **`runtime/`**: 起動・終了と、重い依存を使うときに読む仕組み（`runtime/collection.ts`）

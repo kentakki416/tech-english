@@ -21,7 +21,7 @@ Turborepo + pnpm モノレポ。
 | --- | --- |
 | `domain/core` | 業務の型・定数・判定と計算（`@repo/domain`）。依存ゼロで、ブラウザでも動くコードだけ。enum 的な値の集合はここが正本で、api-schema の `z.enum` と DB の `CHECK` はここの定数から作る |
 | `domain/api-schema` | API の契約（`@repo/api-schema`） |
-| `domain/feature/{名前}` | 外部サービスを呼ばない、名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査） |
+| `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査）。使う app が 1 つでもここに置く |
 | `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`content-extractor`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す |
 | `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 
@@ -33,14 +33,14 @@ Turborepo + pnpm モノレポ。
 - `domain/` は `domain/` の中の package だけを import する。`domain/core` はどの package にも依存しない
 - `domain/core` と `domain/api-schema` は web・mobile のバンドルに入るので、Node 専用の API を使わない
 - web・admin・mobile が import してよい `@repo/*` は `@repo/api-schema` だけ
-- import は lint（`packages/eslint-config` の `domain-boundary.js`・`frontend-boundary.js`）が止める。`package.json` の `dependencies` は lint が見ないので、レビューで確かめる
+- import は lint（`packages/eslint-config` の `domain-boundary.js`・`frontend-boundary.js`）が package ごとの許可リストで止める。`package.json` の `dependencies` は lint が見ないので、レビューで確かめる
 
 ### 置き場所の決め方
 
 server-side の app（api・cron・worker）でコードを書くときは、次の順に問う。「使う app が 1 つか」では決めない。
 
 1. 外部サービスを呼ぶか → 呼ぶなら、その app の service（手順）・repository・client。2 つ以上の app で同じ client が要るなら `packages/{名前}`
-2. 業務の言葉で説明できるか（採点する・期限を決める・公開してよいかを判定する）→ できるなら `domain/core`。ライブラリを使うひとまとまりの機能なら `domain/feature/{名前}`
+2. 業務の言葉で説明できるか（採点する・期限を決める・公開してよいかを判定する）→ できるなら `domain/core`。依存を持つもの・名前で呼べるひとまとまりの機能なら `domain/feature/{名前}`
 3. どちらでもない（JWT・エラーの返し方・cursor）→ その app の `src/lib`。2 つ以上の app で要るなら `packages/{名前}`
 
 service には「取得 → domain の関数で判定・計算 → 保存 → イベントの送出」の手順だけを書く。業務の値で分岐する `if` や計算は domain に置く。

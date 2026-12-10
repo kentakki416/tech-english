@@ -1,4 +1,4 @@
 const baseConfig = require("@repo/eslint-config")
-const { domainBoundaryForBrowser } = require("@repo/eslint-config/domain-boundary")
+const { apiSchemaBoundary } = require("@repo/eslint-config/domain-boundary")
 
-module.exports = [...baseConfig, ...domainBoundaryForBrowser]
+module.exports = [...baseConfig, ...apiSchemaBoundary]

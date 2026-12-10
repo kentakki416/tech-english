@@ -119,18 +119,20 @@ client component から import されると Turbopack / webpack がビルドを�
 ```js
 // domain/core/eslint.config.js
 const baseConfig = require("@repo/eslint-config")
-const { domainBoundaryForBrowser } = require("@repo/eslint-config/domain-boundary")
+const { domainCoreBoundary } = require("@repo/eslint-config/domain-boundary")
 
-module.exports = [...baseConfig, ...domainBoundaryForBrowser]
+module.exports = [...baseConfig, ...domainCoreBoundary]
 ```
 
-| export | 使う package | 止めるもの |
-| --- | --- | --- |
-| `domainBoundaryForBrowser` | `domain/core`・`domain/api-schema` | `domain/` の外の `@repo/*` と、Node の組み込みモジュール（`node:*`・`fs`・`path` など）。この 2 つは api-schema を通して web・mobile のバンドルに入るため |
-| `domainBoundary` | `domain/feature/*` | `domain/` の外の `@repo/*`。api・worker・cron だけが読むので Node の API は使ってよい |
+| export | 使う package | import してよい `@repo/*` | Node の組み込みモジュール |
+| --- | --- | --- | --- |
+| `domainCoreBoundary` | `domain/core` | なし（どの package にも依存しない） | 使えない |
+| `apiSchemaBoundary` | `domain/api-schema` | `@repo/domain` | 使えない |
+| `domainFeatureBoundary` | `domain/feature/*` | `@repo/domain` | 使える（api・worker・cron だけが読む） |
 
-- 許可リストにしている（`@repo/domain`・`@repo/api-schema`・`domain/feature/` の package）。`packages/` に package を足しても設定を変えずに制限の対象になる。`domain/feature/` に package を足したら `domain-boundary.js` の許可リストにも足す
-- 止められるのは直接の import だけ。`package.json` の `dependencies` に `packages/` の package を足すことは止められないので、レビューで確かめる
+- `domain/core` と `domain/api-schema` は api-schema を通して web・mobile のバンドルに入るので、Node の組み込みモジュール（`node:*`・`fs`・`path` など）を止める
+- 許可リストにしている。`packages/` に package を足しても設定を変えずに制限の対象になる。feature の package がほかの domain の package を使うようになったら、`domain-boundary.js` の許可リストに足す
+- 止められるのは直接の import だけ。`package.json` の依存に `packages/` の package を足すことは止められないので、レビューで確かめる
 
 ## 使い方（新規 app 追加時）
 
