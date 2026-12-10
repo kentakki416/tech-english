@@ -148,7 +148,7 @@ admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は 
 
 ## 新エンドポイント追加の手順
 
-1. `@repo/api-schema` にスキーマを定義（命名規則は `packages/schema/CLAUDE.md`）
+1. `@repo/api-schema` にスキーマを定義（命名規則は `domain/api-schema/CLAUDE.md`）
 2. Domain 型 → Repository → Service → Controller → Router の順に実装
 3. `src/index.ts` の DI 組み立てに追加
 4. Service のユニットテストと Controller のインテグレーションテストを書く

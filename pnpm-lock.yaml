@@ -43,7 +43,7 @@ importers:
         version: 1.1.2
       '@repo/api-schema':
         specifier: workspace:^
-        version: link:../../packages/schema
+        version: link:../../domain/api-schema
       apexcharts:
         specifier: ^4.7.0
         version: 4.7.0
@@ -125,16 +125,16 @@ importers:
     dependencies:
       '@repo/api-schema':
         specifier: workspace:^
-        version: link:../../packages/schema
+        version: link:../../domain/api-schema
       '@repo/content-extractor':
         specifier: workspace:^
-        version: link:../../packages/features/content-extractor
+        version: link:../../packages/content-extractor
       '@repo/db':
         specifier: workspace:^
         version: link:../../packages/db
       '@repo/domain':
         specifier: workspace:^
-        version: link:../../packages/domain
+        version: link:../../domain/core
       '@repo/errors':
         specifier: workspace:^
         version: link:../../packages/errors
@@ -143,7 +143,7 @@ importers:
         version: link:../../packages/events
       '@repo/grammar-content':
         specifier: workspace:^
-        version: link:../../packages/features/grammar-content
+        version: link:../../domain/feature/grammar-content
       '@repo/logger':
         specifier: workspace:^
         version: link:../../packages/logger
@@ -258,7 +258,7 @@ importers:
         version: link:../../packages/db
       '@repo/domain':
         specifier: workspace:^
-        version: link:../../packages/domain
+        version: link:../../domain/core
       '@repo/errors':
         specifier: workspace:^
         version: link:../../packages/errors
@@ -340,7 +340,7 @@ importers:
         version: 7.20.0(@react-navigation/native@7.5.0(react-native@0.81.5(@babel/core@7.29.7)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0))(react-native-safe-area-context@5.6.2(react-native@0.81.5(@babel/core@7.29.7)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0))(react-native-screens@4.16.0(react-native@0.81.5(@babel/core@7.29.7)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0))(react-native@0.81.5(@babel/core@7.29.7)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
       '@repo/api-schema':
         specifier: workspace:^
-        version: link:../../packages/schema
+        version: link:../../domain/api-schema
       axios:
         specifier: ^1.14.0
         version: 1.20.0
@@ -479,7 +479,7 @@ importers:
         version: 0.19.16(react@19.2.0)
       '@repo/api-schema':
         specifier: workspace:^
-        version: link:../../packages/schema
+        version: link:../../domain/api-schema
       next:
         specifier: 16.2.6
         version: 16.2.6(@babel/core@7.29.7)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
@@ -561,7 +561,7 @@ importers:
     dependencies:
       '@repo/content-extractor':
         specifier: workspace:^
-        version: link:../../packages/features/content-extractor
+        version: link:../../packages/content-extractor
       '@repo/data-warehouse':
         specifier: workspace:^
         version: link:../../packages/data-warehouse
@@ -570,7 +570,7 @@ importers:
         version: link:../../packages/db
       '@repo/domain':
         specifier: workspace:^
-        version: link:../../packages/domain
+        version: link:../../domain/core
       '@repo/logger':
         specifier: workspace:^
         version: link:../../packages/logger
@@ -611,6 +611,180 @@ importers:
       tsx:
         specifier: ^4.21.0
         version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.5
+        version: 4.1.11(@types/node@24.19.1)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  domain/api-schema:
+    dependencies:
+      '@repo/domain':
+        specifier: workspace:^
+        version: link:../core
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:^
+        version: link:../../packages/eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:^
+        version: link:../../packages/typescript-config
+      '@types/node':
+        specifier: ^20.19.25
+        version: 20.19.43
+      eslint:
+        specifier: ^9.39.1
+        version: 9.39.5(jiti@2.7.0)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  domain/core:
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:^
+        version: link:../../packages/eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:^
+        version: link:../../packages/typescript-config
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.19.1
+      eslint:
+        specifier: ^9.39.1
+        version: 9.39.5(jiti@2.7.0)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.5
+        version: 4.1.11(@types/node@24.19.1)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  domain/feature/grammar-content:
+    dependencies:
+      '@repo/domain':
+        specifier: workspace:^
+        version: link:../../core
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:^
+        version: link:../../../packages/eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:^
+        version: link:../../../packages/typescript-config
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.19.1
+      eslint:
+        specifier: ^9.39.1
+        version: 9.39.5(jiti@2.7.0)
+      mdast-util-directive:
+        specifier: ^3.2.1
+        version: 3.2.1
+      remark-directive:
+        specifier: ^4.0.0
+        version: 4.0.0
+      remark-gfm:
+        specifier: ^4.0.1
+        version: 4.0.1
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0
+      tsx:
+        specifier: ^4.21.0
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
+      vitest:
+        specifier: ^4.1.5
+        version: 4.1.11(@types/node@24.19.1)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
+  packages/content-extractor:
+    dependencies:
+      '@mozilla/readability':
+        specifier: ^0.6.0
+        version: 0.6.0
+      '@repo/domain':
+        specifier: workspace:^
+        version: link:../../domain/core
+      '@repo/logger':
+        specifier: workspace:^
+        version: link:../logger
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
+      jsdom:
+        specifier: ^29.1.1
+        version: 29.1.1(@noble/hashes@1.8.0)
+      picomatch:
+        specifier: ^4.0.7
+        version: 4.0.7
+      rehype-parse:
+        specifier: ^9.0.1
+        version: 9.0.1
+      rehype-remark:
+        specifier: ^10.0.1
+        version: 10.0.1
+      remark-frontmatter:
+        specifier: ^5.0.0
+        version: 5.0.0
+      remark-gfm:
+        specifier: ^4.0.1
+        version: 4.0.1
+      remark-mdx:
+        specifier: ^3.1.1
+        version: 3.1.1
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0
+      robots-parser:
+        specifier: ^3.0.1
+        version: 3.0.1
+      undici:
+        specifier: ^7.16.0
+        version: 7.30.0
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:^
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:^
+        version: link:../typescript-config
+      '@types/jsdom':
+        specifier: ^28.0.3
+        version: 28.0.3
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.19.1
+      '@types/picomatch':
+        specifier: ^4.0.3
+        version: 4.0.3
+      eslint:
+        specifier: ^9.39.1
+        version: 9.39.5(jiti@2.7.0)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -659,7 +833,7 @@ importers:
     dependencies:
       '@repo/domain':
         specifier: workspace:^
-        version: link:../domain
+        version: link:../../domain/core
       drizzle-orm:
         specifier: 1.0.0-rc.4
         version: 1.0.0-rc.4(@electric-sql/pglite@0.4.3)(@sinclair/typebox@0.27.12)(@types/pg@8.23.1)(effect@3.20.0)(mysql2@3.15.3)(pg@8.23.1)(postgres@3.4.7)(valibot@1.4.2(typescript@5.9.3))(zod@3.25.76)
@@ -688,27 +862,6 @@ importers:
       tsx:
         specifier: ^4.21.0
         version: 4.23.15
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.5
-        version: 4.1.11(@types/node@24.19.1)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/domain:
-    devDependencies:
-      '@repo/eslint-config':
-        specifier: workspace:^
-        version: link:../eslint-config
-      '@repo/typescript-config':
-        specifier: workspace:^
-        version: link:../typescript-config
-      '@types/node':
-        specifier: ^24.10.1
-        version: 24.19.1
-      eslint:
-        specifier: ^9.39.1
-        version: 9.39.5(jiti@2.7.0)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -782,134 +935,6 @@ importers:
       vitest:
         specifier: ^4.1.5
         version: 4.1.11(@types/node@24.19.1)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/features/content-extractor:
-    dependencies:
-      '@mozilla/readability':
-        specifier: ^0.6.0
-        version: 0.6.0
-      '@repo/domain':
-        specifier: workspace:^
-        version: link:../../domain
-      '@repo/logger':
-        specifier: workspace:^
-        version: link:../../logger
-      '@types/mdast':
-        specifier: ^4.0.4
-        version: 4.0.4
-      jsdom:
-        specifier: ^29.1.1
-        version: 29.1.1(@noble/hashes@1.8.0)
-      picomatch:
-        specifier: ^4.0.7
-        version: 4.0.7
-      rehype-parse:
-        specifier: ^9.0.1
-        version: 9.0.1
-      rehype-remark:
-        specifier: ^10.0.1
-        version: 10.0.1
-      remark-frontmatter:
-        specifier: ^5.0.0
-        version: 5.0.0
-      remark-gfm:
-        specifier: ^4.0.1
-        version: 4.0.1
-      remark-mdx:
-        specifier: ^3.1.1
-        version: 3.1.1
-      remark-parse:
-        specifier: ^11.0.0
-        version: 11.0.0
-      robots-parser:
-        specifier: ^3.0.1
-        version: 3.0.1
-      undici:
-        specifier: ^7.16.0
-        version: 7.30.0
-      unified:
-        specifier: ^11.0.5
-        version: 11.0.5
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-    devDependencies:
-      '@repo/eslint-config':
-        specifier: workspace:^
-        version: link:../../eslint-config
-      '@repo/typescript-config':
-        specifier: workspace:^
-        version: link:../../typescript-config
-      '@types/jsdom':
-        specifier: ^28.0.3
-        version: 28.0.3
-      '@types/node':
-        specifier: ^24.10.1
-        version: 24.19.1
-      '@types/picomatch':
-        specifier: ^4.0.3
-        version: 4.0.3
-      eslint:
-        specifier: ^9.39.1
-        version: 9.39.5(jiti@2.7.0)
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.5
-        version: 4.1.11(@types/node@24.19.1)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/features/grammar-content:
-    dependencies:
-      '@repo/domain':
-        specifier: workspace:^
-        version: link:../../domain
-    devDependencies:
-      '@repo/eslint-config':
-        specifier: workspace:^
-        version: link:../../eslint-config
-      '@repo/typescript-config':
-        specifier: workspace:^
-        version: link:../../typescript-config
-      '@types/mdast':
-        specifier: ^4.0.4
-        version: 4.0.4
-      '@types/node':
-        specifier: ^24.10.1
-        version: 24.19.1
-      eslint:
-        specifier: ^9.39.1
-        version: 9.39.5(jiti@2.7.0)
-      mdast-util-directive:
-        specifier: ^3.2.1
-        version: 3.2.1
-      remark-directive:
-        specifier: ^4.0.0
-        version: 4.0.0
-      remark-gfm:
-        specifier: ^4.0.1
-        version: 4.0.1
-      remark-parse:
-        specifier: ^11.0.0
-        version: 11.0.0
-      tsx:
-        specifier: ^4.21.0
-        version: 4.23.15
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-      unified:
-        specifier: ^11.0.5
-        version: 11.0.5
-      vitest:
-        specifier: ^4.1.5
-        version: 4.1.11(@types/node@24.19.1)(@vitest/coverage-v8@4.1.11)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@8.3.4(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
-      yaml:
-        specifier: ^2.9.1
-        version: 2.9.1
-      zod:
-        specifier: ^3.25.76
-        version: 3.25.76
 
   packages/logger:
     dependencies:
@@ -985,31 +1010,6 @@ importers:
       '@types/node':
         specifier: ^24.10.1
         version: 24.19.1
-      eslint:
-        specifier: ^9.39.1
-        version: 9.39.5(jiti@2.7.0)
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-
-  packages/schema:
-    dependencies:
-      '@repo/domain':
-        specifier: workspace:^
-        version: link:../domain
-      zod:
-        specifier: ^3.25.76
-        version: 3.25.76
-    devDependencies:
-      '@repo/eslint-config':
-        specifier: workspace:^
-        version: link:../eslint-config
-      '@repo/typescript-config':
-        specifier: workspace:^
-        version: link:../typescript-config
-      '@types/node':
-        specifier: ^20.19.25
-        version: 20.19.43
       eslint:
         specifier: ^9.39.1
         version: 9.39.5(jiti@2.7.0)

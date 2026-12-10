@@ -15,34 +15,37 @@ Turborepo + pnpm モノレポ。
 - **apps/cron**: 定期実行タスク（タスク 1 回実行で exit するモデル。本番は EventBridge / CronJob 等で起動）
 - **apps/worker**: 常駐型 worker（BullMQ ベース）。英文の収集（admin の今すぐ収集）もここで行う
 
-### Packages
+### ディレクトリ
 
-- **packages/schema**: Shared Zod schemas (`@repo/api-schema`)
-- **packages/db**: DB スキーマ / マイグレーション / client factory (`@repo/db`)。ORM は Drizzle（`createDrizzleClient`）（`packages/db/README.md` 参照）
-- **packages/logger**: `ILogger` + pino/winston/console/silent + AsyncLocalStorage context (`@repo/logger`)
-- **packages/errors**: `Result<T>` + `ApiError` + 業務エラー生成ヘルパ (`@repo/errors`)
-- **packages/redis**: `createRedisClient` factory（BullMQ / Pub/Sub 対応）(`@repo/redis`)
-- **packages/queue**: Queue 抽象 (`JobQueue<T>` / `JobProcessor<T>` / `JobConsumer`) + BullMQ 実装 (`@repo/queue`)。ハンドラ側は実装を知らないため、SQS / Cloud Tasks 等への差し替えが可能
-- **packages/domain**: api / cron / worker が共有するドメイン型 (`@repo/domain`)。型・定数・純粋関数のみ・依存ゼロ。**Repository interface と Drizzle の型は置かない**。enum 的な値の集合はここが SSOT で、api-schema は `z.enum` をここの定数から作り、DB は Drizzle のスキーマでここの定数から `CHECK` 制約を作る（`packages/domain/README.md` 参照）
-- **packages/data-warehouse**: `DataWarehouse` 抽象 + ClickHouse 実装 + `createDataWarehouse` factory (`@repo/data-warehouse`)。分析イベントの書き込み先。ClickHouse の DDL（版管理する migration / CDC の view）と migration コマンドは `clickhouse/` に置き、ライブラリの build には含めない（採用理由・CDC・migration の書き方は `docs/tech-stack/clickhouse/`）
-- **packages/events**: 行動イベントの型定義 + `EventTracker` 抽象 + Queue 実装 (`@repo/events`)。送出は fire-and-forget で、失敗を呼び出し元に伝播させない
-- **packages/storage**: `createStorage` factory + local / S3 実装 (`@repo/storage`)
-- **packages/eslint-config** / **packages/typescript-config**: 共有 lint / tsconfig
-- **packages/features/content-extractor**: Markdown / MDX / HTML の本文の抽出と本文候補への切り分け、サイトのページの取得（robots.txt・SSRF 対策）(`@repo/content-extractor`)。本文の抽出は worker の収集（admin の今すぐ収集）と api の URL からの取り込みで共有し、サイトの取得は api の URL からの取り込みだけが使う。env も DB も知らない（`packages/features/content-extractor/README.md` 参照）
-- **packages/features/grammar-content**: 文法の解説書の教材の正本（Markdown + YAML）と、build のときの検査と `dist/catalog.json` の書き出し (`@repo/grammar-content`)。実行時は `loadGrammarCatalog()` で JSON を読むだけで、remark などの検査の依存は build のときだけ使う。カタログは正解を含むので web は直接読まず、api が起動時に読んで正解を除いて返す（`GET /api/grammar`。`packages/features/grammar-content/README.md` 参照）
+| 場所 | 置くもの |
+| --- | --- |
+| `domain/core` | 業務の型・定数・判定と計算（`@repo/domain`）。依存ゼロで、ブラウザでも動くコードだけ。enum 的な値の集合はここが正本で、api-schema の `z.enum` と DB の `CHECK` はここの定数から作る |
+| `domain/api-schema` | API の契約（`@repo/api-schema`） |
+| `domain/feature/{名前}` | 外部サービスを呼ばない、名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査） |
+| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`content-extractor`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す |
+| `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 
-**共通パッケージの方針**: `db` / `logger` / `errors` / `redis` / `storage` は server-side app 横断で使う共通基盤。client は **factory のみを export** し、各 app の `src/index.ts` で 1 回生成して Repository に DI する。新規 server-side app (cron / worker / batch) も同じ流儀に従う。
+`domain/` に置くのは、業務の言葉で書かれていて、かつ外部サービス（DB・Redis・S3・ClickHouse・HTTP・Queue）を呼ばないものだけ。どちらかを満たさなければ `packages/` に置く（errors は外部サービスを呼ばないが業務を知らないので `packages/`）。package ごとの説明は各 package の README にある。package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
 
-**置き場所の決め方**: server-side の app（api・cron・worker）で新しいコードを書くときは、次の 1 から順に当てはめ、最初に当たったところに置く。web・admin・mobile は lint（`packages/eslint-config/frontend-boundary.js`）で `@repo/api-schema` 以外の `@repo/*` を import できないので、5 を除いてこの決め方の外にある。
+### 依存の向き
 
-1. 依存ゼロの、業務の定義・定数・規則（enum 的な値の集合・型・定数・純粋関数）→ `packages/domain`。使う app が 1 つでも、定義と定数はここに集める。Repository の interface・Drizzle の型・Node 専用の API は置かない（`packages/domain/README.md`）。API の request / response の形 → `packages/schema`
-2. 共通基盤（上の「共通パッケージの方針」の 5 つに `queue`・`data-warehouse`・`events` を加えた、永続化・メッセージング・ログ・エラー・分析など app をまたぐ関心の基盤）と同じ種類のもの → `packages/{名前}`。client を作るものは factory だけを export する。基盤が持つ定数（Queue の名前など）もその package に置く。lint と tsconfig の共有の設定（`eslint-config`・`typescript-config`）も `packages/` に置く
-3. 各 app の controller / service / job のハンドラ（その入口の処理の流れ）、入口の都合だけの処理（request の値の読み取り・レスポンスへの変換など）、その app の実行の設定だけの定数（認証を求めないパス・スケジュール・閾値など）、その app の service だけが使う小さな補助（`src/lib`）→ その app の中（`apps/{app}/src`）。ほかの処理を書きたくなったら、1 か 6 に移す
-4. repository と、外部サービスを呼ぶ client（`apps/api/src/client/` など）→ その app の中。repository の interface は app ごとに要る操作が違い、共有すると使わないメソッドが漏れるため。同じ操作を 2 つ以上の app で共通にしたくなったら、その操作だけを 6 の `packages/features/{名前}` に移す。repository は移した先でも `src/repository/` に置き、その package の `eslint.config.js` に app と同じ `db-boundary` の lint を入れる（テーブル定義を import してよいのは `src/repository/**` だけ）。client は移した先の package にそのまま置く。DB などの client は今までどおり各 app の `src/index.ts` で作って渡す
-5. app が実行時に読まない道具のうち、依存を持つ workspace の package にするもの（書き出し・生成など。対象の app を問わない）→ `tools/{名前}`（最初の 1 つを置くときに `pnpm-workspace.yaml` に `tools/*` を足す）。依存を持たないシェルのスクリプトは `scripts/`（`scripts/README.md`）
-6. 1〜5 に当たらない処理（外部ライブラリや I/O を持つもの、業務に依らない汎用の処理）のうち、2 つ以上の app で共通するもの、または名前で呼べるひとまとまりの機能（本文の抽出・教材とその検査など）→ `packages/features/{名前}`。ひとまとまりの機能は、使う app が 1 つでもここに置く。web などの `src/features/`（画面の機能ごとの API の呼び出し）とは別のもの。`domain` に入れないのは、依存を持つと `domain` の依存ゼロが崩れ、業務に依らない処理が業務の定義に混ざるため。機能ごとに別の package にし（まとめて 1 つにしない）、使わない app に依存を持ち込まない
+- `apps → packages → domain` と `apps → domain` だけ。`packages/` は `domain/` を import してよい（`db` が `CHECK` の値を domain の定数から作る、など）
+- `domain/` は `domain/` の中の package だけを import する。`domain/core` はどの package にも依存しない
+- `domain/core` と `domain/api-schema` は web・mobile のバンドルに入るので、Node 専用の API を使わない
+- web・admin・mobile が import してよい `@repo/*` は `@repo/api-schema` だけ
+- import は lint（`packages/eslint-config` の `domain-boundary.js`・`frontend-boundary.js`）が止める。`package.json` の `dependencies` は lint が見ないので、レビューで確かめる
 
-package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
+### 置き場所の決め方
+
+server-side の app（api・cron・worker）でコードを書くときは、次の順に問う。「使う app が 1 つか」では決めない。
+
+1. 外部サービスを呼ぶか → 呼ぶなら、その app の service（手順）・repository・client。2 つ以上の app で同じ client が要るなら `packages/{名前}`
+2. 業務の言葉で説明できるか（採点する・期限を決める・公開してよいかを判定する）→ できるなら `domain/core`。ライブラリを使うひとまとまりの機能なら `domain/feature/{名前}`
+3. どちらでもない（JWT・エラーの返し方・cursor）→ その app の `src/lib`。2 つ以上の app で要るなら `packages/{名前}`
+
+service には「取得 → domain の関数で判定・計算 → 保存 → イベントの送出」の手順だけを書く。業務の値で分岐する `if` や計算は domain に置く。
+
+app の間で共通の処理は、判定と計算を domain に置き、repository を呼ぶ手順は各 app の service に書く。repository の interface は app ごとに要る操作が違い、共有すると使わないメソッドが漏れるため。書き込みの順番などがずれるとデータが壊れる手順だけ、repository ごと `packages/{名前}` に移す（repository は移した先でも `src/repository/` に置き、その package に `db-boundary` の lint を入れる）。
 
 **env の検証は各 app の `src/env.ts` にインラインで定義する**（Zod スキーマ + `safeParse → process.exit(1)`）。共通の env 検証パッケージは持たず、`apps/{app}/src/env.ts` 単独で env 仕様が完結するようにする。`apps/web` / `apps/admin` は `server-only` でガードして client component からの import を防ぐ。`apps/mobile` は RN に server が無く `process.exit` も使えないため、`EXPO_PUBLIC_*` を静的に列挙して検証し、不正なら throw する（詳細は `apps/mobile/CLAUDE.md`）。
 
@@ -60,10 +63,10 @@ package の名前（`@repo/...`）は置き場所に依らないので、移し�
 - Mobile → `apps/mobile/CLAUDE.md`
 - Cron → `apps/cron/CLAUDE.md`（task / repository 構造 / env 検証 / runTask と終了コード / Docker / 本番起動想定）
 - Worker → `apps/worker/CLAUDE.md`（Queue 抽象 / BullMQ → 他実装への切り替え方 / 新 Queue の追加手順 / 冪等性）
-- スキーマ → `packages/schema/CLAUDE.md`（スキーマ命名規則）
+- スキーマ → `domain/api-schema/CLAUDE.md`（スキーマ命名規則）
 - Terraform → `infra/terraform/CLAUDE.md`
 
-アーキテクチャ・規約のトピック別まとめは [`docs/onboarding/`](docs/onboarding/README.md)（人間向けキャッチアップ。正典は各 `CLAUDE.md`）。ClickHouse などの採用理由と挙動は [`docs/tech-stack/`](docs/tech-stack/README.md)。
+ClickHouse などの採用理由と挙動は [`docs/tech-stack/`](docs/tech-stack/README.md)。
 
 ## Common Commands (root)
 
@@ -120,5 +123,5 @@ lint 設定自体を触るときの注意:
 
 ## Important Notes
 
-- スキーマパッケージは依存アプリより先にビルドする必要がある。スキーマ変更時は `cd packages/schema && pnpm build`
+- スキーマパッケージは依存アプリより先にビルドする必要がある。スキーマ変更時は `cd domain/api-schema && pnpm build`
 - Terraform state は S3 + S3 ネイティブロック（`use_lockfile = true`、Terraform 1.10+）構成（bootstrap で構成済み）
