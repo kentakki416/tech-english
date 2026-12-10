@@ -90,14 +90,20 @@ export type GrammarActivity = {
   kind: GrammarActivityKind
   sectionKey: string
   studyDate: string
+  userId: number
   createdAt: Date
+  updatedAt: Date
 }
 
 export type GrammarSectionProgress = {
+  id: number
   completedActivityId: number | null
   completedAt: Date | null
   completedStudyDate: string | null
   correctCount: number | null
   exerciseCount: number
   sectionKey: string
+  userId: number
+  createdAt: Date
+  updatedAt: Date
 }

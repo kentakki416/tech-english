@@ -121,7 +121,9 @@ describe("convertActivityToTestSubmission", () => {
     kind: "test",
     sectionKey: "alpha.test",
     studyDate: "2026-12-07",
+    userId: 1,
     createdAt: new Date("2026-12-07T00:00:00.000Z"),
+    updatedAt: new Date("2026-12-07T00:00:00.000Z"),
   }
 
   describe("正常系", () => {

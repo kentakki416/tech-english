@@ -25,29 +25,24 @@ export type GrammarTestSubmission = Pick<GrammarTestSubmissionRecord, "id" | "co
 /**
  * best* はこの採点を含めた最高点の採点の正答数と問題の数
  */
-export type SaveGrammarTestProgressInput = {
+export type SaveGrammarTestProgressInput = Pick<GrammarSectionProgress, "sectionKey" | "userId"> & {
   activityId: number
   bestCorrectCount: number
   bestExerciseCount: number
   completedAt: Date
-  sectionKey: string
   studyDate: string
-  userId: number
 }
 
 /**
  * createdAt は呼び出し側が決めた時刻。同じ活動で書くほかの時刻（completed_at）とそろえるため、DB の now() にしない
  */
-export type InsertGrammarActivityInput = Omit<GrammarActivity, "id"> & { userId: number }
+export type InsertGrammarActivityInput = Omit<GrammarActivity, "id" | "updatedAt">
 
-export type MarkGrammarSectionCompletedInput = {
+export type MarkGrammarSectionCompletedInput = Pick<GrammarSectionProgress, "exerciseCount" | "sectionKey" | "userId"> & {
   activityId: number
   completedAt: Date
   completedStudyDate: string
   correctCount: number
-  exerciseCount: number
-  sectionKey: string
-  userId: number
 }
 
 export type GrammarProgressReadOptions = TransactionReadOptions
@@ -73,7 +68,7 @@ export interface GrammarProgressRepository {
    */
   findTestSubmissions(userId: number, sectionKey: string, options?: GrammarProgressReadOptions): Promise<GrammarTestSubmission[]>
   insertActivity(input: InsertGrammarActivityInput, tx: TransactionContext): Promise<GrammarActivity>
-  insertProgressIfAbsent(input: { exerciseCount: number; sectionKey: string; userId: number }, tx: TransactionContext): Promise<void>
+  insertProgressIfAbsent(input: Pick<GrammarSectionProgress, "exerciseCount" | "sectionKey" | "userId">, tx: TransactionContext): Promise<void>
   /**
    * completed_at が NULL の行だけを更新し、更新したら true。行が無ければ完了の状態で作る
    */
