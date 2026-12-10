@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { COLLECTOR_USER_AGENT } from "@repo/domain"
+
 export type DetectedLicense = {
   /**
    * GitHub が判定したライセンスの SPDX 識別子。判定できなければ null（NOASSERTION。ファイルはあっても種類が分からない・複数ある）
@@ -157,7 +159,7 @@ export class GitHubRepositoryClient implements IGitHubRepositoryClient {
     return fetch(`${GITHUB_API_BASE_URL}${path}`, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "TechEnglishBot/1.0",
+        "User-Agent": COLLECTOR_USER_AGENT,
         "X-GitHub-Api-Version": "2022-11-28",
         ...(this._token ? { Authorization: `Bearer ${this._token}` } : {}),
       },
