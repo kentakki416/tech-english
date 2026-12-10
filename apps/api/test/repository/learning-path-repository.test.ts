@@ -61,6 +61,9 @@ describe("LearningPathRepository", () => {
             grammarActivityId: null,
             tileKey: "passive-voice.basics",
             tileKind: "grammar_section",
+            userId: user.id,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
           },
           {
             id: expect.any(Number),
@@ -69,6 +72,9 @@ describe("LearningPathRepository", () => {
             grammarActivityId: null,
             tileKey: "passive-voice.test",
             tileKind: "grammar_test",
+            userId: user.id,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
           },
         ])
         expect(await selectCompletions(user.id)).toMatchObject([
@@ -158,6 +164,9 @@ describe("LearningPathRepository", () => {
             grammarActivityId: null,
             tileKey: "passive-voice.basics",
             tileKind: "grammar_section",
+            userId: user.id,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
           },
           expect.objectContaining({ id: second.id }),
           expect.objectContaining({ id: sameTime.id }),

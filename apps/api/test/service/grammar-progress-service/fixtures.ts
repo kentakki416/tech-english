@@ -45,7 +45,9 @@ export const buildGrammarActivity = (overrides: Partial<GrammarActivity> = {}): 
   kind: "answer",
   sectionKey: "alpha.one",
   studyDate: TODAY,
+  userId: USER.id,
   createdAt: FIXED_NOW,
+  updatedAt: FIXED_NOW,
   ...overrides,
 })
 
@@ -58,12 +60,16 @@ export const buildAnswer = (exerciseKey: string, isCorrect: boolean, id = 1): Gr
 })
 
 export const buildProgress = (overrides: Partial<GrammarSectionProgress> = {}): GrammarSectionProgress => ({
+  id: 300,
   completedActivityId: null,
   completedAt: null,
   completedStudyDate: null,
   correctCount: null,
   exerciseCount: 3,
   sectionKey: "alpha.one",
+  userId: USER.id,
+  createdAt: FIXED_NOW,
+  updatedAt: FIXED_NOW,
   ...overrides,
 })
 
@@ -78,7 +84,7 @@ export const createMockGrammarProgressRepository = () => ({
   findProgressList: vi.fn<GrammarProgressRepository["findProgressList"]>().mockResolvedValue([]),
   findSectionAnswers: vi.fn<GrammarProgressRepository["findSectionAnswers"]>().mockResolvedValue([]),
   findTestSubmissions: vi.fn<GrammarProgressRepository["findTestSubmissions"]>().mockResolvedValue([]),
-  insertActivity: vi.fn<GrammarProgressRepository["insertActivity"]>().mockImplementation(async ({ userId: _userId, ...input }) => ({ id: 200, ...input })),
+  insertActivity: vi.fn<GrammarProgressRepository["insertActivity"]>().mockImplementation(async (input) => ({ id: 200, ...input, updatedAt: input.createdAt })),
   insertProgressIfAbsent: vi.fn<GrammarProgressRepository["insertProgressIfAbsent"]>().mockResolvedValue(undefined),
   markCompleted: vi.fn<GrammarProgressRepository["markCompleted"]>().mockResolvedValue(true),
   saveTestProgress: vi.fn<GrammarProgressRepository["saveTestProgress"]>().mockResolvedValue(undefined),

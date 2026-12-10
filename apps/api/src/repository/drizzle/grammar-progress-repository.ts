@@ -58,16 +58,22 @@ const convertActivityRowToDomain = (row: GrammarActivityRow): GrammarActivity =>
   kind: row.kind,
   sectionKey: row.sectionKey,
   studyDate: row.studyDate,
+  userId: row.userId,
   createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
 })
 
 const convertProgressRowToDomain = (row: GrammarSectionProgressRow): GrammarSectionProgress => ({
+  id: row.id,
   completedActivityId: row.completedActivityId,
   completedAt: row.completedAt,
   completedStudyDate: row.completedStudyDate,
   correctCount: row.correctCount,
   exerciseCount: row.exerciseCount,
   sectionKey: row.sectionKey,
+  userId: row.userId,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
 })
 
 export class DrizzleGrammarProgressRepository implements GrammarProgressRepository {

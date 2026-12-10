@@ -60,4 +60,7 @@ export type LearningPathCompletion = PathCompletion & {
   celebratedAt: Date | null
   grammarActivityId: number | null
   tileKind: PathTileKind
+  userId: number
+  createdAt: Date
+  updatedAt: Date
 }
