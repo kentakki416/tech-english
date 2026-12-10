@@ -25,9 +25,9 @@ Postgres の ORM とマイグレーションツール（`drizzle-orm` / `drizzle
 | --- | --- |
 | スキーマ定義（1 テーブル 1 ファイル） | `packages/db/src/drizzle/schema/` |
 | マイグレーションの生成・適用（`drizzle-kit`） | `packages/db/drizzle/migrations/`。ローカル・CI・AWS の migration イメージで同じコマンドを使う |
-| クエリ | 各 app（と、repository を移した `packages/features` の package）の `src/repository/drizzle/`（Repository の実装） |
+| クエリ | 各 app（と、repository を移した `packages/` の package）の `src/repository/drizzle/`（Repository の実装） |
 
-テーブル定義と演算子を使ってよいのは各 app（と、repository を移した `packages/features` の package）の `src/repository/**` だけで、service 層は Repository の interface しか知らない
+テーブル定義と演算子を使ってよいのは各 app（と、repository を移した `packages/` の package）の `src/repository/**` だけで、service 層は Repository の interface しか知らない
 （`@repo/eslint-config/db-boundary` が lint で強制）。
 
 ## 採用した理由（Prisma から移った理由）
@@ -119,7 +119,7 @@ drizzle-kit は `migration.sql` を 1 つのトランザクションで流すの
 
 ### enum 的な列は const から CHECK 制約を作る
 
-会員種別のような値の集合は `@repo/domain` が唯一の定義元（[`packages/domain/README.md`](../../packages/domain/README.md)）。domain の定数から **列の型と DB の `CHECK` 制約の両方**を作り、値を書き写さない。Postgres の `enum` 型（`pgEnum`）は値の削除・リネームが難しいので使わない。
+会員種別のような値の集合は `@repo/domain` が唯一の定義元（[`domain/core/README.md`](../../domain/core/README.md)）。domain の定数から **列の型と DB の `CHECK` 制約の両方**を作り、値を書き写さない。Postgres の `enum` 型（`pgEnum`）は値の削除・リネームが難しいので使わない。
 
 ```ts
 /** src/drizzle/schema/user.ts（@repo/db の dependencies に @repo/domain を足す） */
@@ -152,7 +152,7 @@ CONSTRAINT "users_membership_tier_check" CHECK ("membership_tier" IN ('bronze', 
 - **値を足したら `db:generate` する。** `CHECK` を差し替える SQL（`DROP CONSTRAINT ..., ADD CONSTRAINT ...`）が自動で生成される。差し替え時に既存の全行を検査するので、行数の多いテーブルでは [`NOT VALID` を使う書き方](#行数の多いテーブルで書き込みを止める変更)にする
 - 値を消すときは、その値を持つ行が残っているとマイグレーションが失敗する（不正な状態のまま進まない）
 - DB が値を保証するので、Repository で `isMembershipTier` による検証は不要
-- **domain に値を足すと API 契約も変わる。** 値の追加は API 契約の変更としてレビューする（`packages/domain/README.md`）
+- **domain に値を足すと API 契約も変わる。** 値の追加は API 契約の変更としてレビューする（`domain/core/README.md`）
 
 ### リードレプリカ
 
@@ -175,6 +175,5 @@ const [fresh] = await db.$primary.select().from(users).where(eq(users.id, id))
 ## 関連ドキュメント
 
 - [`packages/db/README.md`](../../packages/db/README.md) — ディレクトリ構成・コマンド・マイグレーションの手順・ローカル DB の作り直し・client の生成と DI
-- [`packages/domain/README.md`](../../packages/domain/README.md) — enum 的な値の集合の定義元
-- [`docs/onboarding/architecture.md`](../onboarding/architecture.md) — Repository の層と DI
+- [`domain/core/README.md`](../../domain/core/README.md) — enum 的な値の集合の定義元
 - [Drizzle 公式ドキュメント](https://orm.drizzle.team/)
