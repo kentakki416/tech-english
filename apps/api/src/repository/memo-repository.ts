@@ -1,14 +1,8 @@
-import { Memo } from "@repo/domain"
+import type { Memo } from "@repo/domain"
 
-export type CreateMemoInput = {
-  body: string
-  title: string
-}
+export type CreateMemoInput = Pick<Memo, "body" | "title">
 
-export type UpdateMemoInput = {
-  body: string
-  title: string
-}
+export type UpdateMemoInput = Pick<Memo, "body" | "title">
 
 export interface MemoRepository {
   create(data: CreateMemoInput): Promise<Memo>
