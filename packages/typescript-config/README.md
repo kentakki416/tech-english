@@ -35,19 +35,20 @@
 
 ## 使い方（新規 package / app 追加時）
 
-標準的な package（`src` のみ・test 無し）は **extends と `outDir`**:
+標準的な package（`src` のみ・test 無し。`tsconfig.json` で build する）は **extends と `outDir`・`rootDir`**:
 
 ```jsonc
 // packages/<new-pkg>/tsconfig.json
 {
   "extends": "@repo/typescript-config/base.json",
   "compilerOptions": {
-    "outDir": "./dist"
+    "outDir": "./dist",
+    "rootDir": "./src"
   }
 }
 ```
 
-`test` も型チェックしたい app（cron / worker 等）は **`include` だけ上書き**する（`outDir` / `exclude` は base から継承）:
+`test` も型チェックしたい app（cron / worker 等）は **`include` を上書き**し、`outDir` も書く（`exclude` は base から継承。`rootDir` は `tsconfig.build.json` に書く）:
 
 ```jsonc
 // apps/<app>/tsconfig.json
@@ -62,11 +63,16 @@
 
 ## `outDir` は継承先にも書く
 
-base を extends する `tsconfig.json` には、base と同じ `"outDir": "./dist"` も書く。
+build に使う tsconfig（`noEmit` でないもの）には、base と同じ `"outDir": "./dist"` も書く。`tsconfig.build.json` を持たずに `tsconfig.json` で build する package は、`"rootDir": "./src"` も書く。
 
-その package に `node_modules` が無い（main を取り込んで package が増えた・移った後に、`pnpm install` より先に build した）と、`tsc` は `@repo/typescript-config/base.json` を見つけられず（`TS6053`）、base の設定を使わずに動く。`node_modules/.bin/tsc` も無いので、PATH にある別の版の `tsc` が動くこともある。base の `outDir` が効かないと、`src` の `.ts` の隣に `.js` を書き出してしまう。vitest は `.ts` より `.js` を先に解決するので、残った `.js` をテストが読む。継承先に `outDir` があれば、build は `TS6053` で失敗したうえで、書き出すのは `dist` だけになる（次の正しい build で上書きされる）。
+その package に `node_modules` が無い（main を取り込んで package が増えた・移った後に、`pnpm install` より先に build した）と、`tsc` は `@repo/typescript-config/base.json` を見つけられず（`TS6053`）、base の設定を使わずに動く。`node_modules/.bin/tsc` も無いので、PATH にある別の版の `tsc` が動くこともある。
 
-`noEmitOnError` では防げない。`TS6053` は `noEmitOnError` の判定に入らず、ほかに型エラーが無ければ書き出すため。
+- base の `outDir` が効かないと、`src` の `.ts` の隣に `.js` を書き出す。vitest は `.ts` より `.js` を先に解決するので、残った `.js` をテストが読む
+- `rootDir` が無いと、`dist/src/*.js` に書き出す。正しい build は `dist/*.js` に書くので、`dist/src/` が消えずに残る（TypeScript 6.0.3 で確かめた）
+
+継承先に `outDir`・`rootDir` があれば、build は `TS6053` で失敗し、書き出すのは正しい build と同じパスの `dist/*.js` だけになる。ただしその `.js` は base の設定を使っていない壊れた出力で、`.d.ts` は前の build のまま残る。install してから build し直すと、同じパスのファイルが書き直される。
+
+`noEmitOnError` では防げない。`TS6053` は `noEmitOnError` の判定に入らず、ほかに型エラーが無ければ書き出すため（TypeScript 6.0.3 で確かめた）。
 
 ## `tsconfig.json` と `tsconfig.build.json` の使い分け
 

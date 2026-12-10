@@ -127,5 +127,5 @@ lint 設定自体を触るときの注意:
 ## Important Notes
 
 - スキーマパッケージは依存アプリより先にビルドする必要がある。スキーマ変更時は `cd domain/api-schema && pnpm build`
-- **main を取り込んで package が増えた・移ったら、build の前に `pnpm install` する。** install するまで、その package の `node_modules` が無く、ほかの package からのリンクも古い場所を指したまま（各 package の tsconfig に `outDir` を書く理由は `packages/typescript-config/README.md`）
+- **main を取り込んで package が増えた・移ったら、build・test・lint・typecheck の前に `pnpm install` する**（turbo はこれらの前に依存先を build する）。 install するまで、その package の `node_modules` が無く、ほかの package からのリンクも古い場所を指したまま（各 package の tsconfig に `outDir` を書く理由は `packages/typescript-config/README.md`）
 - Terraform state は S3 + S3 ネイティブロック（`use_lockfile = true`、Terraform 1.10+）構成（bootstrap で構成済み）
