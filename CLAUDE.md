@@ -22,7 +22,7 @@ Turborepo + pnpm モノレポ。
 | `domain/core` | 業務の型・定数・判定と計算（`@repo/domain`）。依存ゼロで、ブラウザでも動くコードだけ。enum 的な値の集合はここが正本で、api-schema の `z.enum` と DB の `CHECK` はここの定数から作る |
 | `domain/api-schema` | API の契約（`@repo/api-schema`） |
 | `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査）。使う app が 1 つでもここに置く |
-| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`content-extractor`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す |
+| `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`・`content-extractor`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
 | `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 
 `domain/` に置くのは、業務の言葉で書かれていて、かつ外部サービス（DB・Redis・S3・ClickHouse・HTTP・Queue）を呼ばないものだけ。どちらかを満たさなければ `packages/` に置く（errors は外部サービスを呼ばないが業務を知らないので `packages/`）。package ごとの説明は各 package の README にある。package の名前（`@repo/...`）は置き場所に依らないので、移しても import は変わらない。
@@ -34,6 +34,17 @@ Turborepo + pnpm モノレポ。
 - `domain/core` と `domain/api-schema` は web・mobile のバンドルに入るので、Node 専用の API を使わない
 - web・admin・mobile が import してよい `@repo/*` は `@repo/api-schema` だけ
 - import は lint（`packages/eslint-config` の `domain-boundary.js`・`frontend-boundary.js`）が package ごとの許可リストで止める。`package.json` の `dependencies` は lint が見ないので、レビューで確かめる
+
+### packages/ の決まり
+
+`packages/` は技術の部品の置き場所。用途や業務のまとまりで package を作らない。
+
+1. 1 つの package には、1 つの技術・外部サービス、または業務に依らない道具だけを入れ、名前も技術で付ける（`db`・`redis`・`queue`・`storage`・`logger`）。用途や機能の名前（〜-extractor・collection・import）になるものは置かない。業務なら `domain/feature`、手順なら app の service に置く
+2. 業務の判定・計算を書かない。テーブルの定義・ジョブの payload のような、外部サービスに渡す業務の形は置いてよいが、値の集合（enum 的な定数）の正本は `@repo/domain` に置いて import する
+3. 用途の流れ（取得 → 切り分け → 保存）を package にしない。流れは app の service に書き、部品（I/O は `packages/` か app の client、判定は domain）を呼ぶ
+4. 2 つ以上の app が使うときだけ置く。1 つの app だけが使う外部サービスの client は、その app の `src/client/` に置く（使う app が 1 つでも置いてよいのは `domain/feature` だけ）
+
+迷ったら、package の名前を技術の名前で言えるか、package の中に業務の値で分岐する `if` や計算が無いかを確かめる。
 
 ### 置き場所の決め方
 
