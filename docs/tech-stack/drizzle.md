@@ -25,9 +25,9 @@ Postgres の ORM とマイグレーションツール（`drizzle-orm` / `drizzle
 | --- | --- |
 | スキーマ定義（1 テーブル 1 ファイル） | `packages/db/src/drizzle/schema/` |
 | マイグレーションの生成・適用（`drizzle-kit`） | `packages/db/drizzle/migrations/`。ローカル・CI・AWS の migration イメージで同じコマンドを使う |
-| クエリ | 各 app（と、repository を移した `packages/` の package）の `src/repository/drizzle/`（Repository の実装） |
+| クエリ | 各 app の `src/repository/drizzle/`（Repository の実装） |
 
-テーブル定義と演算子を使ってよいのは各 app（と、repository を移した `packages/` の package）の `src/repository/**` だけで、service 層は Repository の interface しか知らない
+テーブル定義と演算子を使ってよいのは各 app の `src/repository/**` だけで、service 層は Repository の interface しか知らない
 （`@repo/eslint-config/db-boundary` が lint で強制）。
 
 ## 採用した理由（Prisma から移った理由）

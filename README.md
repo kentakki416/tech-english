@@ -199,6 +199,7 @@ graph TB
     Worker --> DWH
 
     Events --> Queue
+    Events --> Domain
     Queue --> RedisPkg
     DB --> PostgreSQL
     RedisPkg --> Redis
