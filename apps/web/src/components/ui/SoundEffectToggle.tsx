@@ -2,7 +2,8 @@ import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "./tap-target-class-name"
 
 /**
- * 名前は「効果音」に固定し、オン / オフは aria-pressed で伝える（文字を出さないときも読み上げで分かるように aria-label を付ける）
+ * 効果音のオン・オフを切り替えるボタン。スピーカーのアイコン（オンなら音の波、オフなら ×）と、showsLabel なら 640px 以上で「効果音」の文字を出し、
+ * 押すと onToggle を呼ぶ。読み上げの名前は「効果音」に固定し、オン・オフは aria-pressed で伝える
  */
 export function SoundEffectToggle({
   className = "",
@@ -17,6 +18,9 @@ export function SoundEffectToggle({
 }) {
   return (
     <button
+      /**
+       * 文字を出さないときも読み上げで分かるように付ける
+       */
       aria-label="効果音"
       aria-pressed={isEnabled}
       className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS} ${className}`}

@@ -5,6 +5,9 @@ import { LOAD_ERROR_TITLE } from "@/libs/page-title"
 import { Panel } from "./Panel"
 import { RetryButton } from "./RetryButton"
 
+/**
+ * エラー・見つからないときの画面。画面の真ん中のパネルに、状態コード（あれば）・見出し・説明・エラー ID（あれば）と、children の操作を出す
+ */
 export function FallbackScreen({ children, description, digest, statusCode, title }: {
   children: ReactNode
   description: string
@@ -34,6 +37,9 @@ export function FallbackScreen({ children, description, digest, statusCode, titl
   )
 }
 
+/**
+ * 読み込みに失敗したときの画面。決まった見出しと説明・エラー ID と「もう一度読み込む」ボタン（押すと onRetry を呼ぶ）を出し、タブの題名も見出しと同じにする
+ */
 export function LoadErrorScreen({ children, digest, onRetry }: {
   children?: ReactNode
   digest?: string

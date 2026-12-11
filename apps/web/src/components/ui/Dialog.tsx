@@ -1,5 +1,6 @@
 /**
- * 背面の操作を止めるのは呼び出し側（背面を inert にする）。閉じ方（Esc・ボタン）も呼び出し側が持つ
+ * 背面を暗くぼかし、画面の中央にモーダルの対話の枠を出して children を入れる。名前は labelledBy の id の要素から取る。
+ * 背面を操作できなくする（inert）ことと、閉じる操作（Esc・ボタン）は持たない
  */
 export function Dialog({ children, labelledBy }: { children: React.ReactNode, labelledBy: string }) {
   return (

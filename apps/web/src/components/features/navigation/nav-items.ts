@@ -24,12 +24,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
 export const DESIGN_GALLERY_NAV_ITEM: NavItem = { href: "/design", key: "design", label: "デザイン", match: "prefix" }
 
 /**
+ * 今のパスが item の項目のページなら true を返す。exact は href と同じパスだけ、prefix は href とその下のパス（`/passages/42`）を当てる。
  * 前方一致は `/` の区切りで見る（`/passages-archive` は読解にしない）
  */
 export const isNavItemActive = (pathname: string, item: NavItem): boolean =>
   item.match === "exact" ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
 
 /**
- * 文法の節のページ（`/grammar/{章}/{節}`）は目次と頁を横に並べるので、1024px 以上でもナビをアイコンだけにする
+ * 1024px 以上でもナビをアイコンだけにするページなら true を返す。文法の節のページ（`/grammar/{章}/{節}`）が当たり、目次と頁を横に並べるためにナビを狭くする
  */
 export const isCompactNavPath = (pathname: string): boolean => /^\/grammar\/[^/]+\/[^/]+$/.test(pathname)

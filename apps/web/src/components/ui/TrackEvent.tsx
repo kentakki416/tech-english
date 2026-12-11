@@ -10,24 +10,24 @@ type Props = {
 }
 
 /**
- * マウント時に 1 回送出する。**イベントごとに専用コンポーネントを作らない。**
- * 命令的に送りたい場合は `trackEvent()` を直接呼ぶ。
- *
- * Client Component なのは、Server Component 側で送るとプリフェッチや
- * キャッシュヒットでも記録され、実際には見ていない閲覧が混入するため。
+ * 何も描かず、表示したときに name と properties の分析のイベントを 1 回だけ送る（送信はためてまとめて行う）。
+ * name か properties の中身が変わると、もう 1 回送る
  */
 export function TrackEvent({ name, properties }: Props) {
-  const key = JSON.stringify({ name, properties })
+  const eventKey = JSON.stringify({ name, properties })
   /**
    * Strict Mode は useEffect を 2 回実行するため、ref でガードしないと 2 件記録される
    */
-  const sentKey = useRef<string | null>(null)
+  const sentEventKeyRef = useRef<string | null>(null)
 
+  /**
+   * Server Component の側で送ると、プリフェッチやキャッシュヒットでも記録され、実際には見ていない閲覧が混ざるので、表示した後に端末で送る
+   */
   useEffect(() => {
-    if (sentKey.current === key) return
-    sentKey.current = key
-    trackEvent(JSON.parse(key) as Omit<EventInput, "occurredAt">)
-  }, [key])
+    if (sentEventKeyRef.current === eventKey) return
+    sentEventKeyRef.current = eventKey
+    trackEvent(JSON.parse(eventKey) as Omit<EventInput, "occurredAt">)
+  }, [eventKey])
 
   return null
 }

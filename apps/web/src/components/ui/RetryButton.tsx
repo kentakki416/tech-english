@@ -5,7 +5,8 @@ import { useTransition } from "react"
 import { Button } from "./Button"
 
 /**
- * onRetry の中の更新（onRetry が transition の中で始めた取得を含む）が終わるまで、待っている状態にして押せなくする
+ * 「もう一度読み込む」のボタン。押すと onRetry を transition の中で呼び、その中の更新（onRetry が始めた取得を含む）が終わるまで、
+ * 「読み込んでいます…」と出して押せなくする
  */
 export function RetryButton({ onRetry }: { onRetry: () => void }) {
   const [isPending, startTransition] = useTransition()

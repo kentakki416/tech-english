@@ -8,12 +8,16 @@ import { NavLinks } from "./NavLinks"
 import { NavStatus, NavStatusPlaceholder } from "./NavStatus"
 
 /**
- * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブ。
- * 1024px 以上でも、isCompactNavPath のページではアイコンだけのサイドバーにする（文字つきに広げるクラスは `nav-wide:` で書く）。
- * 枠は待たずに描き、API を待つのは連続学習日数とアバターだけにする（枠ごと待つと、本文の読み込み中の表示も出なくなる）。
- * 640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、バーの高さに合わせる部品と余白はどれもこの変数を読む
+ * アプリの枠として、ナビ（ロゴ・連続学習日数と XP・学習の入口のリンク・アバター）と本文（children）を出す。
+ * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブにし、
+ * 1024px 以上でも isCompactNavPath のページではアイコンだけのサイドバーにする。連続学習日数とアバターは、読み込む間は仮の表示を出す
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
+  /**
+   * 枠は待たずに描き、API を待つのは連続学習日数とアバターだけにする（枠ごと待つと、本文の読み込み中の表示も出なくなる）。
+   * AppShell は Server Component で今のパスを知らないので、パスを見る外枠だけを Client の AppShellFrame にする（children は Server のまま）。
+   * 文字つきに広げるクラスは `nav-wide:` で書く。640px 未満のバーの高さは `--nav-bar-h` の 1 か所で決め、バーの高さに合わせる部品と余白はどれもこの変数を読む
+   */
   return (
     <AppShellFrame className="min-h-dvh [--nav-bar-h:3.5rem] sm:pl-[72px] nav-wide:pl-60">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-canvas/80 px-3 py-4 backdrop-blur-md sm:flex nav-wide:w-60">

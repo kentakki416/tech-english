@@ -4,6 +4,9 @@ import { startTransition, Suspense, use, useState } from "react"
 
 import { RetryButton } from "@/components/ui/RetryButton"
 
+/**
+ * promise が終わるまで描くのを止め（Suspense の fallback を出させ）、終わったらその文字を出す
+ */
 function PendingContent({ promise }: { promise: Promise<string> }) {
   return <p>{use(promise)}</p>
 }
@@ -13,6 +16,9 @@ function PendingContent({ promise }: { promise: Promise<string> }) {
  */
 function RetryHarness({ onRetry, promise }: { onRetry: () => void, promise: Promise<string> }) {
   const [isRetried, setIsRetried] = useState(false)
+  /**
+   * transition の中で onRetry を呼び、取得の終わりを待つ PendingContent を出す
+   */
   const retry = () => {
     startTransition(() => {
       onRetry()
