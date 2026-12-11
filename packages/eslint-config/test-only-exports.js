@@ -22,18 +22,36 @@ const TEST_FILE_PATTERNS = [
   "**/*.spec.tsx",
 ]
 
-const getName = (node) => (node.type === "Identifier" ? node.name : node.value)
+/**
+ * import / export の指定子の名前を返す（識別子なら name、文字列リテラルなら value）
+ */
+const readSpecifierName = (node) => (node.type === "Identifier" ? node.name : node.value)
 
 const noForTestingImport = {
+  /**
+   * テスト以外のファイルで、forTesting を re-export・import・プロパティ参照する箇所を報告するリスナを返す
+   */
   create: (context) => {
+    /**
+     * node を restricted のメッセージで報告する
+     */
     const report = (node) => context.report({ messageId: "restricted", node })
     return {
+      /**
+       * `export { forTesting } from "./x"` を報告する
+       */
       "ExportNamedDeclaration[source] > ExportSpecifier": (node) => {
-        if (getName(node.local) === FOR_TESTING_NAME) report(node)
+        if (readSpecifierName(node.local) === FOR_TESTING_NAME) report(node)
       },
+      /**
+       * `import { forTesting }` を報告する
+       */
       ImportSpecifier: (node) => {
-        if (getName(node.imported) === FOR_TESTING_NAME) report(node)
+        if (readSpecifierName(node.imported) === FOR_TESTING_NAME) report(node)
       },
+      /**
+       * `x.forTesting` の参照を報告する（`x["forTesting"]` は見ない）
+       */
       MemberExpression: (node) => {
         if (!node.computed && node.property.name === FOR_TESTING_NAME) report(node)
       },

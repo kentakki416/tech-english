@@ -23,10 +23,16 @@ type SetUserPlanOutcome =
   | { status: "user_not_found" }
   | { status: "users_ambiguous" }
 
+/**
+ * プランと期限を出力の文にする（期限が無ければプランだけ、あれば `pro until {ISO 8601}`）
+ */
 const formatPlanPeriod = (plan: ResolvedPlan): string =>
   plan.endsAt === null ? plan.plan : `${plan.plan} until ${plan.endsAt.toISOString()}`
 
-const main = async () => {
+/**
+ * 引数のユーザーのプランを切り替え、結果を出力する。引数が不正・ユーザーが見つからない・email が 2 人に合うときは終了コード 1 で終わる
+ */
+const setUserPlan = async () => {
   const now = new Date()
   const args = parseSetUserPlanArgs(process.argv.slice(2), now)
   if (!args) {
@@ -96,7 +102,7 @@ const main = async () => {
   }
 }
 
-main().catch((e: unknown) => {
-  console.error(formatCommandFailure("Failed to set plan", e))
+setUserPlan().catch((error: unknown) => {
+  console.error(formatCommandFailure("Failed to set plan", error))
   process.exit(1)
 })

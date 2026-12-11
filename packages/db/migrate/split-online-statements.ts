@@ -16,8 +16,14 @@ type SplitResult = {
   onlineStatements: string[]
 }
 
+/**
+ * 文の末尾に ; が無ければ足す
+ */
 const terminateStatement = (statement: string): string => (statement.endsWith(";") ? statement : `${statement};`)
 
+/**
+ * migration.sql の文が CREATE INDEX CONCURRENTLY なら、IF NOT EXISTS を付けて ; で終わる online.sql の文にする。それ以外の文は undefined
+ */
 const convertToOnlineStatement = (statement: string): string | undefined => {
   if (CREATE_INDEX_CONCURRENTLY_IF_NOT_EXISTS_PATTERN.test(statement)) return terminateStatement(statement)
   if (CREATE_INDEX_CONCURRENTLY_PATTERN.test(statement)) {
@@ -27,7 +33,8 @@ const convertToOnlineStatement = (statement: string): string | undefined => {
 }
 
 /**
- * drizzle-kit が生成した migration.sql から、CREATE INDEX CONCURRENTLY を取り出す（IF NOT EXISTS を付ける）
+ * drizzle-kit が生成した migration.sql から、CREATE INDEX CONCURRENTLY を取り出す（IF NOT EXISTS を付ける）。
+ * 残りの文の migration.sql と、取り出した文を返す
  */
 const splitOnlineStatements = (migrationSql: string): SplitResult => {
   const keptStatements: string[] = []
@@ -54,7 +61,7 @@ const splitOnlineStatements = (migrationSql: string): SplitResult => {
 }
 
 /**
- * すべてのフォルダの migration.sql を見て、取り出す文があれば online.sql に書き足す。
+ * すべてのフォルダの migration.sql を見て、取り出す文があれば online.sql に書き足し、書き足したフォルダの名前を返す。
  * 取り出した後の migration.sql には取り出す文が残らないので、何度実行しても同じ結果になる。
  */
 export const moveOnlineStatements = async (migrationsDir: string): Promise<string[]> => {

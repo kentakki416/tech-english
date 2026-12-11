@@ -12,10 +12,7 @@ type ApplyViewsParams = {
 }
 
 /**
- * CDC の view を全部作り直し（CREATE OR REPLACE VIEW）、作らなかったテーブルの一覧を返す。
- *
- * view はデータを持たないため、作り直しても過去のデータは消えない。
- * ClickHouse の view の列は作成時に固定されるため、毎回作り直して Postgres 側の列の増減に追いつく。
+ * CDC の view を全部作り直し（CREATE OR REPLACE VIEW）、元テーブルが無くて作らなかったテーブルの一覧を返す。
  *
  * 元テーブルが無いとき:
  * - clickpipes: CDC の対象に足した直後で、ClickPipe の初回の取り込みが終わっていない。作らずに返す
@@ -30,6 +27,10 @@ export const applyViews = async (client: ClickHouseClient, params: ApplyViewsPar
     throw new Error(`${missingTables.map((table) => `${CDC_DATABASE}.${table}`).join(", ")} does not exist`)
   }
 
+  /**
+   * view はデータを持たないため、作り直しても過去のデータは消えない。
+   * ClickHouse の view の列は作成時に固定されるため、毎回作り直して Postgres 側の列の増減に追いつく。
+   */
   for (const view of params.views.filter((view) => existingTables.includes(view.table))) {
     await client.command({ query: renderViewSql(view.sql, CDC_VIEW_VARIABLES[params.cdcMode]) })
   }

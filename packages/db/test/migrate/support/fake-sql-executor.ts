@@ -17,6 +17,9 @@ type FakeState = {
   indexes?: Record<string, boolean>
 }
 
+/**
+ * スキーマと index の名前から、DB にある index を引くキー（`{schema}.{indexName}`）を作る
+ */
 const buildIndexKey = (schema: string, indexName: string): string => `${schema}.${indexName}`
 
 /**
@@ -28,6 +31,9 @@ export const createFakeSqlExecutor = (state: FakeState = {}) => {
   const queries: string[] = []
 
   const executor: SqlExecutor = {
+    /**
+     * 実行した SQL を記録し、index の作成中・有効か・適用済みのフォルダを state から答える。履歴の INSERT と index の作成・削除は state に反映する
+     */
     query: async (sql, params = []) => {
       queries.push(sql)
       if (sql.includes("pg_stat_progress_create_index")) {

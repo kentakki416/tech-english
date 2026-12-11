@@ -15,7 +15,10 @@ import { admins } from "../src/drizzle/schema"
 import { formatCommandFailure } from "./command-failure"
 import { EMAIL_PATTERN } from "./email-pattern"
 
-const main = async () => {
+/**
+ * --email の email を正規化して admins に登録し、作った id か、既にあることを出力する。email の形が違えば使い方を出して終了コード 1 で終わる
+ */
+const createAdmin = async () => {
   const { values } = parseArgs({ options: { email: { type: "string" } } })
   if (!values.email || !EMAIL_PATTERN.test(values.email)) {
     console.error("Usage: admin:create --email <email>")
@@ -36,7 +39,7 @@ const main = async () => {
   }
 }
 
-main().catch((e: unknown) => {
-  console.error(formatCommandFailure("Failed to create admin", e))
+createAdmin().catch((error: unknown) => {
+  console.error(formatCommandFailure("Failed to create admin", error))
   process.exit(1)
 })

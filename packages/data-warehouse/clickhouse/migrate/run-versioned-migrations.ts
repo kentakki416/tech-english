@@ -9,13 +9,15 @@ type VersionedMigrationParams = {
 }
 
 /**
- * 未適用の migration を clickhouse-migrations で適用する。database が無ければ作る（ENGINE は指定しない）。
- *
- * ライブラリの関数（migration()）は呼ばず、CLI を子プロセスで起動する。
- * ライブラリはエラー時に process.exit(1) するため、呼び出し元でログや後始末を制御できない。
+ * 未適用の migration を clickhouse-migrations の CLI（子プロセス）で適用する。database が無ければ作る（ENGINE は指定しない）。
+ * CLI が 0 以外で終わったら reject する
  */
 export const runVersionedMigrations = async (params: VersionedMigrationParams): Promise<void> =>
   new Promise((resolve, reject) => {
+    /**
+     * ライブラリの関数（migration()）は呼ばず、CLI を子プロセスで起動する。
+     * ライブラリはエラー時に process.exit(1) するため、呼び出し元でログや後始末を制御できない。
+     */
     const child = spawn(process.execPath, [require.resolve("clickhouse-migrations/lib/cli.js"), "migrate"], {
       env: {
         /**

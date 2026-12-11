@@ -1,7 +1,7 @@
 const DEFAULT_URL = "postgresql://postgres:password@localhost:5433/tech-english_dev"
 
 /**
- * DATABASE_URL の DB 名を、DB_NAME が指定されていればそれに置き換える
+ * 接続先の Postgres の URL を作る。DATABASE_URL（無ければローカルの開発用 DB）の DB 名を、DB_NAME が指定されていればそれに置き換える
  * （テスト実行時に DB_NAME=tech-english_test で DB を切り替えるため）
  */
 export const buildConnectionString = (): string => {
