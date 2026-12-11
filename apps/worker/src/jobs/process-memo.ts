@@ -8,7 +8,8 @@ export type ProcessMemoDeps = {
 }
 
 /**
- * サンプルなので memo をログに出すだけ。読み取りしかしないので、再実行されても結果は変わらない
+ * memo を ID で読み、ログに出すだけのサンプルのジョブの処理を作る。memo が無ければ warn を出して終える。
+ * 読み取りしかしないので、再実行されても結果は変わらない
  */
 export const processMemo = (
   deps: ProcessMemoDeps,

@@ -3,6 +3,9 @@ import type { DataWarehouse } from "@repo/data-warehouse"
 import type { EventRow } from "../../src/repository"
 import { DataWarehouseEventRepository } from "../../src/repository/data-warehouse"
 
+/**
+ * テスト用の行動イベント（api の memo_deleted）を作る。overrides で項目を上書きする
+ */
 const buildRow = (overrides: Partial<EventRow> = {}): EventRow => ({
   eventId: "11111111-1111-4111-8111-111111111111",
   name: "memo_deleted",

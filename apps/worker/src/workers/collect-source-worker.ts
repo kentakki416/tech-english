@@ -7,6 +7,9 @@ export type StartCollectSourceWorkerArgs = CollectSourceDeps & {
   redis: Redis
 }
 
+/**
+ * collect-source の queue のジョブでソースを収集する BullMQ の worker を起動し、consumer を返す
+ */
 export const startCollectSourceWorker = ({ redis, ...deps }: StartCollectSourceWorkerArgs): JobConsumer =>
   startBullMQWorker(redis, {
     /**

@@ -6,6 +6,9 @@ import { createFakeRepo, NOW } from "./helpers"
 
 vi.mock("@repo/logger", () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() } }))
 
+/**
+ * 見出しから本文と content_hash を決めた、切り分けた本文候補の塊を作る
+ */
 const buildCandidate = (title: string): PassageChunk => ({
   blocks: [{ text: `${title} text.`, type: "paragraph" }],
   contentHash: `hash-${title}`,
@@ -14,6 +17,9 @@ const buildCandidate = (title: string): PassageChunk => ({
   wordCount: 250,
 })
 
+/**
+ * 文書（id 10）の本文候補を candidates で置き換える replacePassageCandidates の入力を作る
+ */
 const buildInput = (candidates: PassageChunk[]) => ({
   candidates,
   documentId: 10,

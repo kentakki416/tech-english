@@ -9,6 +9,9 @@ export class DrizzlePassageRepository implements PassageRepository {
     this._db = db
   }
 
+  /**
+   * `passages` テーブルから、文書の draft・generating・published の行と、`generated_at` カラムのある rejected の行の見出しを、重複を除いて読む
+   */
   public async findGeneratedOrGeneratingTitles(sourceDocumentId: number): Promise<string[]> {
     const rows = await this._db
       .selectDistinct({ title: passages.title })
@@ -23,6 +26,9 @@ export class DrizzlePassageRepository implements PassageRepository {
     return rows.map((row) => row.title)
   }
 
+  /**
+   * 本文候補を `passages` テーブルに 1 回の INSERT で入れ、`content_hash` カラムが既にある行は飛ばして、入れた件数を返す。0 件なら DB に問い合わせない
+   */
   public async insertIgnoringDuplicates(inputs: CreatePassageInput[]): Promise<number> {
     if (inputs.length === 0) return 0
     const rows = await this._db
@@ -34,7 +40,8 @@ export class DrizzlePassageRepository implements PassageRepository {
   }
 
   /**
-   * keepContentHashes が空なら NOT IN を付けない（文書の collected をすべて却下する）
+   * 文書（sourceDocumentIds）の collected の行のうち、`content_hash` カラムが keepContentHashes に無いものを rejected にして
+   * `reject_reason` カラムに reason を書き、件数を返す。keepContentHashes が空なら NOT IN を付けず、文書の collected をすべて却下する
    */
   public async rejectCollected(input: {
     keepContentHashes: string[]

@@ -16,12 +16,18 @@ const NOW = new Date("2026-10-22T04:00:00.000Z")
 
 const CLAIM: SourceCollectionRunClaim = { runId: 10, sourceId: 3, startedAt: NOW }
 
+/**
+ * 収集の記録（runId）を指す collect-source のジョブのメッセージを作る
+ */
 const buildMessage = (runId: number): JobMessage<CollectSourceJobData> => ({
   attemptsMade: 0,
   data: { runId },
   id: `collect-source-run-${runId}`,
 })
 
+/**
+ * collectSource の deps を作る。記録の確保・結果の書き込みと収集の結果を options で差し替え、呼ばれ方を確かめるため Repository と収集の偽物も返す
+ */
 const createDeps = (options: {
   claim?: SourceCollectionRunClaim | null
   collect?: CollectionRuntime["collectSourceById"]
