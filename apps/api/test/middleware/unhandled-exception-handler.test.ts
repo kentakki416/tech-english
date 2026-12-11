@@ -8,7 +8,10 @@ import { LoggerFactory } from "@repo/logger"
 
 import { unhandledExceptionHandler } from "../../src/middleware/unhandled-exception-handler"
 
-const buildApp = (): express.Express => {
+/**
+ * 送る前・送っている途中・送り終えた後に例外を投げるルートと、unhandledExceptionHandler を登録したテスト用の app を作る
+ */
+const buildAppThrowingErrors = (): express.Express => {
   const app = express()
   app.get("/before-send", () => {
     throw new Error("db down")
@@ -45,7 +48,7 @@ afterEach(() => {
 describe("unhandledExceptionHandler", () => {
   describe("正常系", () => {
     it("レスポンスを送る前の例外は 500 を返す", async () => {
-      const res = await request(buildApp()).get("/before-send")
+      const res = await request(buildAppThrowingErrors()).get("/before-send")
 
       expect(res.status).toBe(500)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 500 })
@@ -54,7 +57,7 @@ describe("unhandledExceptionHandler", () => {
     it("レスポンスを送っている途中の例外は、ログに残して接続を切る", async () => {
       const error = vi.spyOn(LoggerFactory.getLogger(), "error")
 
-      await expect(request(buildApp()).get("/while-sending")).rejects.toThrow()
+      await expect(request(buildAppThrowingErrors()).get("/while-sending")).rejects.toThrow()
 
       expect(error).toHaveBeenCalledTimes(1)
       expect(error).toHaveBeenCalledWith(expect.any(String), expect.any(Error), { method: "GET", path: "/while-sending" })
@@ -62,7 +65,7 @@ describe("unhandledExceptionHandler", () => {
 
     it("レスポンスを送り終えた後の例外は、ログに残すだけで、同じ接続で次のリクエストも受ける", async () => {
       const error = vi.spyOn(LoggerFactory.getLogger(), "error")
-      const server = buildApp().listen(0)
+      const server = buildAppThrowingErrors().listen(0)
       const agent = new http.Agent({ keepAlive: true, maxSockets: 1 })
       let connectionCount = 0
       server.on("connection", () => {

@@ -3,7 +3,7 @@ import request from "supertest"
 import { HealthReadinessController } from "../../../src/controller/health/readiness"
 import { DrizzleDatabaseHealthRepository } from "../../../src/repository/drizzle/healthcheck-repository"
 import { IoRedisHealthRepository } from "../../../src/repository/redis/healthcheck-repository"
-import { healthRouter } from "../../../src/routes/health-router"
+import { createHealthRouter } from "../../../src/routes/health-router"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import { disconnectTestDb, disconnectTestRedis, testDb, testRedis } from "../setup"
 
@@ -17,7 +17,7 @@ const readinessController = new HealthReadinessController(
   redisHealthRepository,
 )
 
-app.use("/api/health", healthRouter({ readiness: readinessController }))
+app.use("/api/health", createHealthRouter({ readiness: readinessController }))
 attachUnhandledExceptionHandler(app)
 
 afterAll(async () => {

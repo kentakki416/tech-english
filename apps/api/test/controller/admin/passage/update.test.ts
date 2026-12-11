@@ -6,7 +6,7 @@ import { asc, eq, passageGlossaryEntries, passages, questions } from "@repo/db"
 import { AdminPassageDetailController } from "../../../../src/controller/admin/passage/detail"
 import { AdminPassageUpdateController } from "../../../../src/controller/admin/passage/update"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../../fixture/passage"
 import { PASSAGE_BLOCKS } from "../../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -18,7 +18,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   passage: {
     detail: new AdminPassageDetailController(passageRepository),
     update: new AdminPassageUpdateController(passageRepository),
@@ -28,11 +28,17 @@ attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
+/**
+ * admin として問題の詳細を取得し、レスポンスのボディを返す（ステータスは確かめない）
+ */
 const fetchDetail = async (id: number): Promise<AdminPassageDetailResponse> => {
   const res = await request(app).get(`/api/admin/passage/${id}`).set("Authorization", `Bearer ${adminToken}`)
   return res.body
 }
 
+/**
+ * 問題の設問の行（`questions` テーブル）を設問の順に読む
+ */
 const selectQuestions = async (passageId: number) =>
   testDb.select().from(questions).where(eq(questions.passageId, passageId)).orderBy(asc(questions.orderIndex))
 

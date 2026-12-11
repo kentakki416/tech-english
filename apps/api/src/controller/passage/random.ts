@@ -14,6 +14,9 @@ export class PassageRandomController {
     private _readingAttemptRepository: ReadingAttemptRepository,
   ) {}
 
+  /**
+   * 難易度・タグで絞り込んだ公開中の問題から、まだ提出していない問題を 1 つ選んで ID を返す。無ければ提出済みも含めて選び、それも無ければ 404 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const query = parseRequest(getRandomPassageQueryStringSchema, req.query)
 

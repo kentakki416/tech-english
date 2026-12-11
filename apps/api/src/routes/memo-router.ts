@@ -14,7 +14,10 @@ type MemoRouterControllers = {
   update?: MemoUpdateController
 }
 
-export const memoRouter = (controllers: MemoRouterControllers): Router => {
+/**
+ * メモの API（一覧・詳細・作成・更新・削除）の router を作る。渡された Controller のルートだけを登録する
+ */
+export const createMemoRouter = (controllers: MemoRouterControllers): Router => {
   const router = Router()
 
   if (controllers.list) {

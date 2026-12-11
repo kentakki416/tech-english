@@ -11,6 +11,9 @@ import * as service from "../../service"
 export class UserGetReminderController {
   constructor(private _reminderSettingRepository: ReminderSettingRepository) {}
 
+  /**
+   * 自分のリマインダーの設定（有効か・時刻・曜日）を返す。保存していなければ既定値を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.reminder.getReminderSetting(req.userId!, {
       reminderSettingRepository: this._reminderSettingRepository,

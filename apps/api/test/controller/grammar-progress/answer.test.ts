@@ -9,7 +9,10 @@ import { createGrammarProgressTestApp } from "./app"
 
 const app = createGrammarProgressTestApp()
 
-const buildBody = (overrides: Record<string, unknown> = {}) => ({
+/**
+ * alpha-choice に 1 番を選んだ答えのリクエストのボディを作る。client_activity_id は毎回変え、overrides で項目を上書きする
+ */
+const buildAnswerRequestBody = (overrides: Record<string, unknown> = {}) => ({
   active_seconds: 42,
   answer: { choice_index: 1, type: "choice" },
   client_activity_id: crypto.randomUUID(),
@@ -32,7 +35,7 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
     it("間違えた答えに、正誤・正しい答え・解説・よくある間違いと完了の状態を返し、答えと進みの行を入れる", async () => {
       const { token, user } = await createTestUser()
 
-      const res = await request(app).post("/api/grammar-progress/sections/alpha.one/answers").set("Authorization", `Bearer ${token}`).send(buildBody())
+      const res = await request(app).post("/api/grammar-progress/sections/alpha.one/answers").set("Authorization", `Bearer ${token}`).send(buildAnswerRequestBody())
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
@@ -58,11 +61,11 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
       const reorder = await request(app)
         .post("/api/grammar-progress/sections/alpha.one/answers")
         .set("Authorization", `Bearer ${token}`)
-        .send(buildBody({ answer: { tokens: ["This", "setting", "is", "ignored."], type: "reorder" }, exercise_key: "alpha-reorder" }))
+        .send(buildAnswerRequestBody({ answer: { tokens: ["This", "setting", "is", "ignored."], type: "reorder" }, exercise_key: "alpha-reorder" }))
       const fill = await request(app)
         .post("/api/grammar-progress/sections/alpha.one/answers")
         .set("Authorization", `Bearer ${token}`)
-        .send(buildBody({ answer: { text: "  Is Called. ", type: "fill_blank" }, exercise_key: "alpha-fill" }))
+        .send(buildAnswerRequestBody({ answer: { text: "  Is Called. ", type: "fill_blank" }, exercise_key: "alpha-fill" }))
 
       expect(reorder.body.result).toMatchObject({ correct_answer: { tokens: ["This", "setting", "is", "ignored."], type: "reorder" }, is_correct: true })
       expect(fill.body.result).toMatchObject({ correct_answer: { text: "is called", type: "fill_blank" }, is_correct: true })
@@ -74,11 +77,11 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
       const correct = await request(app)
         .post("/api/grammar-progress/sections/alpha.one/answers")
         .set("Authorization", `Bearer ${token}`)
-        .send(buildBody({ answer: { text: "Ｉｓ\u3000Ｃａｌｌｅｄ．", type: "fill_blank" }, exercise_key: "alpha-fill" }))
+        .send(buildAnswerRequestBody({ answer: { text: "Ｉｓ\u3000Ｃａｌｌｅｄ．", type: "fill_blank" }, exercise_key: "alpha-fill" }))
       const wrong = await request(app)
         .post("/api/grammar-progress/sections/alpha.one/answers")
         .set("Authorization", `Bearer ${token}`)
-        .send(buildBody({ answer: { text: "ｗａｓ\u3000ｃａｌｌｅｄ", type: "fill_blank" }, exercise_key: "alpha-fill" }))
+        .send(buildAnswerRequestBody({ answer: { text: "ｗａｓ\u3000ｃａｌｌｅｄ", type: "fill_blank" }, exercise_key: "alpha-fill" }))
 
       expect(correct.body.result).toMatchObject({ is_correct: true })
       expect(wrong.body.result).toMatchObject({ is_correct: false })
@@ -86,7 +89,7 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
 
     it("同じ client_activity_id で 2 回送っても答えの行は 1 つで、同じ返事を返す", async () => {
       const { token, user } = await createTestUser()
-      const body = buildBody()
+      const body = buildAnswerRequestBody()
 
       const first = await request(app).post("/api/grammar-progress/sections/alpha.one/answers").set("Authorization", `Bearer ${token}`).send(body)
       const second = await request(app).post("/api/grammar-progress/sections/alpha.one/answers").set("Authorization", `Bearer ${token}`).send(body)
@@ -99,22 +102,22 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
 
   describe("異常系", () => {
     it("トークンが無ければ 401", async () => {
-      const res = await request(app).post("/api/grammar-progress/sections/alpha.one/answers").send(buildBody())
+      const res = await request(app).post("/api/grammar-progress/sections/alpha.one/answers").send(buildAnswerRequestBody())
 
       expect(res.status).toBe(401)
     })
 
     it.each([
-      ["節のキーの形が違う", "/api/grammar-progress/sections/Alpha.One/answers", buildBody()],
-      ["答えに type が無い", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { choice_index: 0 } })],
-      ["choice_index が整数でない", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { choice_index: 0.5, type: "choice" } })],
-      ["client_activity_id が UUID でない", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ client_activity_id: "not-uuid" })],
-      ["active_seconds が負", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ active_seconds: -1 })],
-      ["答えの形式が設問と違う", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: "is called", type: "fill_blank" } })],
-      ["4 択の番号が範囲外", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { choice_index: 4, type: "choice" } })],
-      ["穴埋めが空白だけ", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: " \u3000 ", type: "fill_blank" }, exercise_key: "alpha-fill" })],
-      ["穴埋めが全角のピリオドだけ", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: "．", type: "fill_blank" }, exercise_key: "alpha-fill" })],
-      ["穴埋めに NUL 文字がある", "/api/grammar-progress/sections/alpha.one/answers", buildBody({ answer: { text: "is\u0000called", type: "fill_blank" }, exercise_key: "alpha-fill" })],
+      ["節のキーの形が違う", "/api/grammar-progress/sections/Alpha.One/answers", buildAnswerRequestBody()],
+      ["答えに type が無い", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ answer: { choice_index: 0 } })],
+      ["choice_index が整数でない", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ answer: { choice_index: 0.5, type: "choice" } })],
+      ["client_activity_id が UUID でない", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ client_activity_id: "not-uuid" })],
+      ["active_seconds が負", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ active_seconds: -1 })],
+      ["答えの形式が設問と違う", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ answer: { text: "is called", type: "fill_blank" } })],
+      ["4 択の番号が範囲外", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ answer: { choice_index: 4, type: "choice" } })],
+      ["穴埋めが空白だけ", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ answer: { text: " \u3000 ", type: "fill_blank" }, exercise_key: "alpha-fill" })],
+      ["穴埋めが全角のピリオドだけ", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ answer: { text: "．", type: "fill_blank" }, exercise_key: "alpha-fill" })],
+      ["穴埋めに NUL 文字がある", "/api/grammar-progress/sections/alpha.one/answers", buildAnswerRequestBody({ answer: { text: "is\u0000called", type: "fill_blank" }, exercise_key: "alpha-fill" })],
     ])("%s なら 400 で、何も記録しない", async (_label, path, body) => {
       const { token, user } = await createTestUser()
 
@@ -134,7 +137,7 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
       const res = await request(app)
         .post(`/api/grammar-progress/sections/${sectionKey}/answers`)
         .set("Authorization", `Bearer ${token}`)
-        .send(buildBody({ exercise_key: exerciseKey }))
+        .send(buildAnswerRequestBody({ exercise_key: exerciseKey }))
 
       expect(res.status).toBe(404)
     })
@@ -142,12 +145,12 @@ describe("POST /api/grammar-progress/sections/:section_key/answers", () => {
     it("同じ client_activity_id を別の設問に使うと 409", async () => {
       const { token } = await createTestUser()
       const clientActivityId = crypto.randomUUID()
-      await request(app).post("/api/grammar-progress/sections/alpha.one/answers").set("Authorization", `Bearer ${token}`).send(buildBody({ client_activity_id: clientActivityId }))
+      await request(app).post("/api/grammar-progress/sections/alpha.one/answers").set("Authorization", `Bearer ${token}`).send(buildAnswerRequestBody({ client_activity_id: clientActivityId }))
 
       const res = await request(app)
         .post("/api/grammar-progress/sections/alpha.one/answers")
         .set("Authorization", `Bearer ${token}`)
-        .send(buildBody({ answer: { text: "is called", type: "fill_blank" }, client_activity_id: clientActivityId, exercise_key: "alpha-fill" }))
+        .send(buildAnswerRequestBody({ answer: { text: "is called", type: "fill_blank" }, client_activity_id: clientActivityId, exercise_key: "alpha-fill" }))
 
       expect(res.status).toBe(409)
     })

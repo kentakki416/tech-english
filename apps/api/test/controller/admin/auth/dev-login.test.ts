@@ -6,7 +6,7 @@ import { AdminAuthDevLoginController } from "../../../../src/controller/admin/au
 import { verifyAdminAccessToken, verifyAdminRefreshToken } from "../../../../src/lib/admin-jwt"
 import { DrizzleAdminRepository } from "../../../../src/repository/drizzle/admin-repository"
 import { IoRedisRefreshTokenRepository } from "../../../../src/repository/redis"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import {
   cleanupTestData,
@@ -22,7 +22,7 @@ const adminRefreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis,
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   auth: { devLogin: new AdminAuthDevLoginController(adminRepository, adminRefreshTokenRepository) },
 }))
 attachUnhandledExceptionHandler(app)
@@ -98,7 +98,7 @@ describe("POST /api/admin/auth/dev-login", () => {
 
     /**
      * ADMIN_PUBLIC_PATHS は import したときの NODE_ENV（test）で決まっているので、ここで production にしても
-     * adminAuthMiddleware は通り、controller の NODE_ENV のガードまで届く
+     * authenticateAdmin は通り、controller の NODE_ENV のガードまで届く
      */
     it("NODE_ENV=production なら（router に登録されていても）admin@dev.local でも 404 で、トークンを発行しない", async () => {
       await createTestAdmin({ email: "admin@dev.local" })

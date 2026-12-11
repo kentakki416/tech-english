@@ -6,7 +6,7 @@ import { GrammarCatalogController } from "../../../src/controller/grammar/catalo
 import { GrammarSectionController } from "../../../src/controller/grammar/section"
 import { GrammarTestController } from "../../../src/controller/grammar/test"
 import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
-import { grammarRouter } from "../../../src/routes/grammar-router"
+import { createGrammarRouter } from "../../../src/routes/grammar-router"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 
 /**
@@ -18,7 +18,7 @@ const grammarContentRepository = new PackageGrammarContentRepository({ catalog, 
 const app = createTestApp()
 app.use(
   "/api/grammar",
-  grammarRouter({
+  createGrammarRouter({
     catalog: new GrammarCatalogController(grammarContentRepository),
     section: new GrammarSectionController(grammarContentRepository),
     test: new GrammarTestController(grammarContentRepository),

@@ -3,7 +3,7 @@ import { z } from "zod"
 const apiEnvSchema = z.object({
   /**
    * 読み上げの音声の URL の base（本番は CloudFront の URL）。
-   * 未設定なら、開発では http://localhost:${PORT}/media（mediaRouter）、production では null（音声 API は pending を返し、起動時に warn）。
+   * 未設定なら、開発では http://localhost:${PORT}/media（createMediaRouter）、production では null（音声 API は pending を返し、起動時に warn）。
    * infra より先に本番へ出しても起動が止まらないよう必須にしない。空文字は未設定と同じ。
    * mobile の実機で確かめるときは http://<PC の LAN の IP>:8080/media にする
    */

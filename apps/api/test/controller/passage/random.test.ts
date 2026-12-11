@@ -4,7 +4,7 @@ import { PassageDetailController } from "../../../src/controller/passage/detail"
 import { PassageRandomController } from "../../../src/controller/passage/random"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
-import { passageRouter } from "../../../src/routes/passage-router"
+import { createPassageRouter } from "../../../src/routes/passage-router"
 import {
   insertGeneratedPassage,
   insertPassageDocument,
@@ -26,13 +26,16 @@ const app = createTestApp()
  */
 app.use(
   "/api/passage",
-  passageRouter({
+  createPassageRouter({
     detail: new PassageDetailController(passageRepository, readingAttemptRepository),
     random: new PassageRandomController(passageRepository, readingAttemptRepository),
   }),
 )
 attachUnhandledExceptionHandler(app)
 
+/**
+ * tags（既定は react）を付けたソースに、公開中の問題を count 個入れ、入れた行を返す
+ */
 const insertPublishedPassages = async (count: number, tags = ["react"]) => {
   const source = await insertPassageSource({ tags })
   const document = await insertPassageDocument(source.id)

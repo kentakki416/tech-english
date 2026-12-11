@@ -15,6 +15,9 @@ export class PathCelebrateController {
     private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * 学習パスの埋めたマスの演出を見たことを記録し、記録したマスごとに path_celebration_viewed のイベントを送って 204 を返す。演出済み・知らない・埋まっていないマスのキーは無視する
+   */
   public async execute(req: AuthRequest, res: Response) {
     const body = parseRequest(acknowledgePathCelebrationsRequestSchema, req.body)
 

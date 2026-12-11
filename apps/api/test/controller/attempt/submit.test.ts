@@ -15,8 +15,8 @@ import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/s
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { attemptRouter } from "../../../src/routes/attempt-router"
-import { userRouter } from "../../../src/routes/user-router"
+import { createAttemptRouter } from "../../../src/routes/attempt-router"
+import { createUserRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
@@ -35,7 +35,7 @@ const app = createTestApp()
 
 app.use(
   "/api/attempt",
-  attemptRouter({
+  createAttemptRouter({
     submit: new AttemptSubmitController(
       learningRecordRepository,
       passageRepository,
@@ -52,7 +52,7 @@ app.use(
  */
 app.use(
   "/api/user",
-  userRouter({ stats: new UserStatsController(
+  createUserRouter({ stats: new UserStatsController(
     new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
     learningRecordRepository,
     streakRescueRepository,
@@ -75,7 +75,7 @@ const EXPECTED_EVIDENCES = [
 ]
 
 /**
- * その時点のタイムゾーンでの日付（YYYY-MM-DD。sv-SE の日付の書式は ISO 8601 と同じ）
+ * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
  */
 const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
@@ -91,7 +91,7 @@ const setupAttempt = async (attemptOverrides: Partial<typeof readingAttempts.$in
 }
 
 /**
- * 設問 1 は正解（B）、設問 2 は不正解（A）、設問 3 は未回答。調べた単語は用語集 1 件・辞書 2 件（同じ effect を 2 回）
+ * 挑戦の提出のリクエストのボディを作る。設問 1 は正解（B）、設問 2 は不正解（A）、設問 3 は未回答で、調べた単語は用語集 1 件・辞書 2 件（同じ effect を 2 回）
  */
 const buildRequestBody = (questionIds: number[], glossaryEntryId: number) => ({
   active_seconds: 150,
@@ -109,17 +109,29 @@ const buildRequestBody = (questionIds: number[], glossaryEntryId: number) => ({
   ],
 })
 
+/**
+ * 挑戦の行（`reading_attempts` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectAttempt = async (id: number) => {
   const [row] = await testDb.select().from(readingAttempts).where(eq(readingAttempts.id, id))
   return row
 }
 
+/**
+ * 挑戦の回答の行（`attempt_answers` テーブル）を id の順に読む
+ */
 const selectAnswers = async (attemptId: number) =>
   testDb.select().from(attemptAnswers).where(eq(attemptAnswers.attemptId, attemptId)).orderBy(attemptAnswers.id)
 
+/**
+ * 挑戦で調べた単語の行（`attempt_word_lookups` テーブル）を id の順に読む
+ */
 const selectWordLookups = async (attemptId: number) =>
   testDb.select().from(attemptWordLookups).where(eq(attemptWordLookups.attemptId, attemptId)).orderBy(attemptWordLookups.id)
 
+/**
+ * ユーザーの学習パスの埋めたマスの行（`learning_path_completions` テーブル）を id の順に読む
+ */
 const selectPathCompletions = async (userId: number) =>
   testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, userId)).orderBy(learningPathCompletions.id)
 

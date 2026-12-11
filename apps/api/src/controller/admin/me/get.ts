@@ -12,6 +12,9 @@ import * as service from "../../../service"
 export class AdminMeGetController {
   constructor(private _adminRepository: AdminRepository) {}
 
+  /**
+   * ログイン中の admin の情報（名前・email・アイコン・最後にログインした日時）を返す。`admins` テーブルから消されていれば 401 を返す
+   */
   public async execute(req: AdminAuthRequest, res: Response) {
     logger.info("AdminMeGetController: Fetching signed-in admin")
 

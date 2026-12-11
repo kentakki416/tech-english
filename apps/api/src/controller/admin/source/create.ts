@@ -17,6 +17,9 @@ export class AdminSourceCreateController {
     private _policy: SourceWritePolicy,
   ) {}
 
+  /**
+   * ソースを登録し、登録したソースを 201 で返す。同じ取得元があれば 409、無いタグを指定したか、許されていないサイトのソースなら 400 を返す
+   */
   public async execute(req: Request, res: Response) {
     const data = parseRequest(createSourceRequestSchema, req.body)
 

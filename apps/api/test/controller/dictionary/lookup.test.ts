@@ -4,13 +4,13 @@ import { dictionaryEntries } from "@repo/db"
 
 import { DictionaryLookupController } from "../../../src/controller/dictionary/lookup"
 import { DrizzleDictionaryRepository } from "../../../src/repository/drizzle/dictionary-repository"
-import { dictionaryRouter } from "../../../src/routes/dictionary-router"
+import { createDictionaryRouter } from "../../../src/routes/dictionary-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const app = createTestApp()
 
-app.use("/api/dictionary", dictionaryRouter({ lookup: new DictionaryLookupController(new DrizzleDictionaryRepository(testDb)) }))
+app.use("/api/dictionary", createDictionaryRouter({ lookup: new DictionaryLookupController(new DrizzleDictionaryRepository(testDb)) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

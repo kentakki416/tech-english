@@ -14,6 +14,9 @@ import * as service from "../../../service"
 export class AdminPassageRejectController {
   constructor(private _passageRepository: PassageRepository) {}
 
+  /**
+   * 下書きの問題を、送られた理由を付けて却下する。下書きでなければ 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(rejectAdminPassagePathParamSchema, req.params)
     const { reason } = parseRequest(rejectAdminPassageRequestSchema, req.body)

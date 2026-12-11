@@ -6,14 +6,14 @@ import { NoopEventTracker } from "@repo/events"
 
 import { PathCelebrateController } from "../../../src/controller/path/celebrate"
 import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
-import { pathRouter } from "../../../src/routes/path-router"
+import { createPathRouter } from "../../../src/routes/path-router"
 import { insertPathCompletion } from "../../fixture/learning-path"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const app = createTestApp()
 
-app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb), new NoopEventTracker()) }))
+app.use("/api/path", createPathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb), new NoopEventTracker()) }))
 attachUnhandledExceptionHandler(app)
 
 /**
@@ -26,6 +26,9 @@ const insertGrammarTileCompletions = async (userId: number, count: 1 | 2) => {
   }
 }
 
+/**
+ * ユーザーの学習パスの埋めたマスごとの、演出を見た日時（まだなら null）を、マスのキーを鍵にしたオブジェクトで返す
+ */
 const selectCelebratedAt = async (userId: number) => {
   const rows = await testDb
     .select({ celebratedAt: learningPathCompletions.celebratedAt, tileKey: learningPathCompletions.tileKey })

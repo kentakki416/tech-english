@@ -11,9 +11,10 @@ type GrammarRouterControllers = {
 }
 
 /**
+ * 文法の教材（目次・節・章末テスト）を読む API の router を作る。渡された Controller のルートだけを登録する。
  * 公開（PUBLIC_PATHS に入れる）。token が無くても通るので、中身を読む GET だけを置く（自分の進みの記録は /api/grammar-progress）
  */
-export const grammarRouter = (controllers: GrammarRouterControllers): Router => {
+export const createGrammarRouter = (controllers: GrammarRouterControllers): Router => {
   const router = Router()
 
   if (controllers.catalog) {

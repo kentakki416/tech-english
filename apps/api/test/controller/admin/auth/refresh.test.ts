@@ -8,7 +8,7 @@ import { generateAdminRefreshToken, verifyAdminAccessToken, verifyAdminRefreshTo
 import { generateRefreshToken } from "../../../../src/lib/jwt"
 import { DrizzleAdminRepository } from "../../../../src/repository/drizzle/admin-repository"
 import { IoRedisRefreshTokenRepository } from "../../../../src/repository/redis"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import {
   cleanupTestData,
@@ -27,7 +27,7 @@ const userRefreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   auth: { refresh: new AdminAuthRefreshController(adminRepository, adminRefreshTokenRepository) },
 }))
 attachUnhandledExceptionHandler(app)

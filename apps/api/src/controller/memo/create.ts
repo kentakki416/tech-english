@@ -15,6 +15,9 @@ export class MemoCreateController {
     private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * メモを作り、作ったメモを 201 で返す。ログイン中なら memo_created のイベントを記録する
+   */
   public async execute(req: Request, res: Response) {
     const userId = findUserId(req)
     const data = parseRequest(createMemoRequestSchema, req.body)

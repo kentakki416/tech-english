@@ -36,18 +36,21 @@ export class GrammarTestSubmitController {
     private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * 章末テストの答えをまとめて採点して記録し、正答数・合格したか・最高点と設問ごとの正誤を、その活動で得た報酬（XP・連続日数・学習パスで埋めたマス）と合わせて返す。同じ client_activity_id の再送は採点し直さない
+   */
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(submitGrammarTestPathParamSchema, req.params)
-    const data = parseRequest(submitGrammarTestRequestSchema, req.body)
+    const body = parseRequest(submitGrammarTestRequestSchema, req.body)
     const now = new Date()
 
-    const result = await service.grammarTest.submitGrammarTest(
+    const submission = await service.grammarTest.submitGrammarTest(
       req.userId!,
       {
-        activeSeconds: data.active_seconds,
-        answers: data.answers.map((item) => ({ answer: convertGrammarAnswerFromRequest(item.answer), exerciseKey: item.exercise_key })),
+        activeSeconds: body.active_seconds,
+        answers: body.answers.map((item) => ({ answer: convertGrammarAnswerFromRequest(item.answer), exerciseKey: item.exercise_key })),
         chapterKey: params.chapter_key,
-        clientActivityId: data.client_activity_id,
+        clientActivityId: body.client_activity_id,
       },
       {
         grammarContentRepository: this._grammarContentRepository,
@@ -60,13 +63,13 @@ export class GrammarTestSubmitController {
       },
       { eventTracker: this._eventTracker, now },
     )
-    if (!result.ok) {
-      return sendError(req, res, result.error)
+    if (!submission.ok) {
+      return sendError(req, res, submission.error)
     }
 
     const rewards = await service.learningActivity.getGrammarPathActivityRewards(
       req.userId!,
-      { clientActivityId: data.client_activity_id, kind: "grammar_test_submission" },
+      { clientActivityId: body.client_activity_id, kind: "grammar_test_submission" },
       {
         grammarContentRepository: this._grammarContentRepository,
         learningPathRepository: this._learningPathRepository,
@@ -81,13 +84,13 @@ export class GrammarTestSubmitController {
     }
 
     const response = parseResponse(submitGrammarTestResponseSchema, {
-      best_correct_count: result.value.bestCorrectCount,
-      correct_count: result.value.correctCount,
-      exercise_count: result.value.exerciseCount,
-      is_best_passed: result.value.isBestPassed,
-      is_first_submission: result.value.isFirstSubmission,
-      is_passed: result.value.isPassed,
-      results: result.value.items.map(convertGrammarTestResultItemToResponse),
+      best_correct_count: submission.value.bestCorrectCount,
+      correct_count: submission.value.correctCount,
+      exercise_count: submission.value.exerciseCount,
+      is_best_passed: submission.value.isBestPassed,
+      is_first_submission: submission.value.isFirstSubmission,
+      is_passed: submission.value.isPassed,
+      results: submission.value.items.map(convertGrammarTestResultItemToResponse),
       rewards: convertLearningActivityRewardsToResponse(rewards.value),
     })
     return res.status(200).json(response)

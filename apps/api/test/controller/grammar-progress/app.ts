@@ -19,15 +19,15 @@ import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/s
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { grammarProgressRouter } from "../../../src/routes/grammar-progress-router"
-import { pathRouter } from "../../../src/routes/path-router"
-import { userRouter } from "../../../src/routes/user-router"
+import { createGrammarProgressRouter } from "../../../src/routes/grammar-progress-router"
+import { createPathRouter } from "../../../src/routes/path-router"
+import { createUserRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import { testDb } from "../setup"
 
 /**
- * 本物の authMiddleware の後に、fixture のカタログ（下書きは出さない）で文法の進みの router と、XP を確かめる統計の router と、マスを確かめるパスの router を置く。
+ * 文法の進みのテスト用の app を作る。本物の authenticateUser の後に、fixture のカタログ（下書きは出さない）で文法の進みの router と、XP を確かめる統計の router と、マスを確かめるパスの router を置く。
  * testExerciseCount は章 alpha の章末テストの問題の数（4 択。正解はどれも 0）
  */
 export const createGrammarProgressTestApp = ({
@@ -45,7 +45,7 @@ export const createGrammarProgressTestApp = ({
   const app = createTestApp()
   app.use(
     "/api/grammar-progress",
-    grammarProgressRouter({
+    createGrammarProgressRouter({
       answer: new GrammarAnswerController(
         grammarContentRepository,
         grammarProgressRepository,
@@ -82,13 +82,13 @@ export const createGrammarProgressTestApp = ({
   )
   app.use(
     "/api/user",
-    userRouter({
+    createUserRouter({
       stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, new DrizzleUserGoalRepository(testDb), userRepository),
     }),
   )
   app.use(
     "/api/path",
-    pathRouter({
+    createPathRouter({
       celebrate: new PathCelebrateController(learningPathRepository, eventTracker),
       get: new PathGetController(grammarContentRepository, learningPathRepository),
     }),

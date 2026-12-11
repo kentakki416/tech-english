@@ -17,9 +17,10 @@ const USER_ID = 1
 const OTHER_USER_ID = 2
 
 /**
- * 本番と同じく trust proxy 1・express.json() の後ろにレート制限を置く。X-Forwarded-For でクライアントの IP を決める
+ * 1 分 LIMIT 回のレート制限を掛け、GET・POST /api/test と POST /api/auth/refresh に 200 を返すテスト用の app を作る。
+ * 本番と同じく trust proxy 1・express.json() の後ろにレート制限を置くので、X-Forwarded-For でクライアントの IP が決まる
  */
-const buildApp = (): express.Express => {
+const buildRateLimitedApp = (): express.Express => {
   const app = express()
   app.set("trust proxy", 1)
   app.use(express.json())
@@ -36,6 +37,9 @@ const buildApp = (): express.Express => {
   return app
 }
 
+/**
+ * GET /api/test を options.ip（既定は CLIENT_IP）から、options.authorization があれば付けて送り、ステータスを返す
+ */
 const sendGet = async (app: express.Express, options: { authorization?: string; ip?: string } = {}): Promise<number> => {
   const req = request(app).get("/api/test").set("X-Forwarded-For", options.ip ?? CLIENT_IP)
   if (options.authorization !== undefined) req.set("Authorization", options.authorization)
@@ -43,6 +47,9 @@ const sendGet = async (app: express.Express, options: { authorization?: string; 
   return res.status
 }
 
+/**
+ * refresh token を body に入れて CLIENT_IP から path（既定は POST /api/auth/refresh）に送り、ステータスを返す
+ */
 const sendRefresh = async (app: express.Express, refreshToken: string, path = "/api/auth/refresh"): Promise<number> => {
   const res = await request(app).post(path).set("X-Forwarded-For", CLIENT_IP).send({ refresh_token: refreshToken })
   return res.status
@@ -58,13 +65,13 @@ const exhaustIpLimit = async (app: express.Express): Promise<void> => {
 }
 
 /**
- * 期限切れの access token（署名は正しい）
+ * 1 秒前に期限が切れた、署名の正しい access token を作る
  */
 const buildExpiredAccessToken = (userId: number): string =>
   jwt.sign({ exp: Math.floor(Date.now() / 1000) - 1, userId }, process.env.JWT_ACCESS_SECRET as string)
 
 /**
- * resolveRateLimitKey に渡す最小のリクエスト
+ * resolveRateLimitKey に渡す、CLIENT_IP からの GET /api/test の最小のリクエストを作る。overrides で項目を上書きする
  */
 const buildRequest = (overrides: Partial<Pick<Request, "body" | "headers" | "method" | "path">> = {}): Request =>
   ({
@@ -133,7 +140,7 @@ describe("resolveRateLimitKey", () => {
 describe("createApiRateLimiter", () => {
   describe("正常系", () => {
     it("同じ IP の別のユーザーは別に数える", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
       const userAuthorization = `Bearer ${generateAccessToken(USER_ID)}`
 
       for (let i = 0; i < LIMIT; i++) {
@@ -145,7 +152,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("検証できる access token のリクエストは IP の上限に含めない", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       await exhaustIpLimit(app)
 
@@ -154,7 +161,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("refresh の body の refresh token が検証できれば、IP ではなくそのユーザーで数える", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       await exhaustIpLimit(app)
 
@@ -162,7 +169,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("refresh token と access token が同じユーザーなら同じ上限で数える", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
       const userAuthorization = `Bearer ${generateAccessToken(USER_ID)}`
 
       for (let i = 0; i < LIMIT; i++) {
@@ -174,7 +181,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("トークンが無ければ IP ごとに数える（IP が違えば別に数える）", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       await exhaustIpLimit(app)
 
@@ -184,7 +191,7 @@ describe("createApiRateLimiter", () => {
 
   describe("異常系", () => {
     it("トークンが無ければ IP で数え、上限を超えたら 429 を返す（境界値）", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       await exhaustIpLimit(app)
 
@@ -192,7 +199,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("署名の合わない access token はトークン無しと同じ IP の上限で数える", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       await exhaustIpLimit(app)
 
@@ -200,7 +207,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("不正なトークンを変えながら送っても IP の上限で止まる", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       for (let i = 0; i < LIMIT; i++) {
         expect(await sendGet(app, { authorization: `Bearer invalid-${i}` })).toBe(200)
@@ -210,7 +217,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("期限切れの access token は IP の上限で数える", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       await exhaustIpLimit(app)
 
@@ -218,7 +225,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("refresh の body の refresh token が不正なら IP の上限で数える", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       await exhaustIpLimit(app)
 
@@ -226,7 +233,7 @@ describe("createApiRateLimiter", () => {
     })
 
     it("refresh 以外のパスの body の refresh token では IP の上限を逃れられない", async () => {
-      const app = buildApp()
+      const app = buildRateLimitedApp()
 
       await exhaustIpLimit(app)
 

@@ -10,6 +10,9 @@ import * as service from "../../service"
 export class MemoListController {
   constructor(private _memoRepository: MemoRepository) {}
 
+  /**
+   * メモをすべて返す
+   */
   public async execute(req: Request, res: Response) {
     const result = await service.memo.getAllMemos({ memoRepository: this._memoRepository })
 

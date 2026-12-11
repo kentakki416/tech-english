@@ -16,6 +16,9 @@ export class GrammarTestGetController {
     private _grammarProgressRepository: GrammarProgressRepository,
   ) {}
 
+  /**
+   * 自分の章末テストの成績（最高点・合格したか・提出の回数）と、最後の提出の設問ごとの答えと正誤を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(getGrammarTestProgressPathParamSchema, req.params)
 

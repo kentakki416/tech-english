@@ -1,5 +1,8 @@
 import type { PassageAudioRepository, PassageRepository, ReadingAttemptRepository } from "../../src/repository"
 
+/**
+ * PassageAudioRepository のメソッドを vi.fn にしたモックを作る。戻り値は決めていないので、テストごとに mockResolvedValue で決める
+ */
 export const createMockPassageAudioRepository = () => ({
   findByPassageId: vi.fn<PassageAudioRepository["findByPassageId"]>(),
   findByPassageIds: vi.fn<PassageAudioRepository["findByPassageIds"]>(),
@@ -7,6 +10,9 @@ export const createMockPassageAudioRepository = () => ({
   resetFailed: vi.fn<PassageAudioRepository["resetFailed"]>(),
 })
 
+/**
+ * PassageRepository のメソッドを vi.fn にしたモックを作る。戻り値は決めていないので、テストごとに mockResolvedValue で決める
+ */
 export const createMockPassageRepository = () => ({
   clearAttention: vi.fn<PassageRepository["clearAttention"]>(),
   countByStatus: vi.fn<PassageRepository["countByStatus"]>(),
@@ -25,6 +31,9 @@ export const createMockPassageRepository = () => ({
   updateDraftContent: vi.fn<PassageRepository["updateDraftContent"]>(),
 })
 
+/**
+ * ReadingAttemptRepository のメソッドを vi.fn にしたモックを作る。戻り値は決めていないので、テストごとに mockResolvedValue で決める
+ */
 export const createMockReadingAttemptRepository = () => ({
   countNewPassagesStartedOn: vi.fn<ReadingAttemptRepository["countNewPassagesStartedOn"]>(),
   createInProgress: vi.fn<ReadingAttemptRepository["createInProgress"]>(),

@@ -10,6 +10,9 @@ import * as service from "../../../service"
 export class AdminPassageRegenerateAudioController {
   constructor(private _passageAudioRepository: PassageAudioRepository) {}
 
+  /**
+   * 問題の読み上げの音声の作り直しを依頼し、依頼した日時を返す。問題が無ければ 404、音声が作成済み（ready）でなければ 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(regenerateAdminPassageAudioPathParamSchema, req.params)
 

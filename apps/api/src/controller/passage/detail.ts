@@ -16,6 +16,9 @@ export class PassageDetailController {
     private _readingAttemptRepository: ReadingAttemptRepository,
   ) {}
 
+  /**
+   * 問題の挑戦を始める前の概要（題名・難易度・語数・設問の数・制限時間・出典）を、始められるかと期限内の挑戦中と合わせて返す。非公開に戻された問題は、期限内の挑戦中があるときだけ返し、無ければ 404 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(getPassagePathParamSchema, req.params)
 

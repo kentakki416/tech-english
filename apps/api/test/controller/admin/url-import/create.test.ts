@@ -8,7 +8,7 @@ import { DrizzleSourceRepository } from "../../../../src/repository/drizzle/sour
 import { DrizzleTransactionRunner } from "../../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUrlImportRepository } from "../../../../src/repository/drizzle/url-import-repository"
 import { IoRedisUrlImportPageCacheRepository } from "../../../../src/repository/redis/url-import-page-cache-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertPassage } from "../../../fixture/passage"
 import { buildChunk, buildFetchedPage } from "../../../fixture/url-import"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -25,7 +25,7 @@ const PAGE_URL = "https://go.dev/doc/tutorial/getting-started"
 const PATH = "/doc/tutorial/getting-started"
 
 const app = createTestApp()
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   urlImport: {
     create: new AdminUrlImportCreateController(
       new DrizzleSourceRepository(testDb),
@@ -54,6 +54,9 @@ afterAll(async () => {
   await disconnectTestRedis()
 })
 
+/**
+ * 問題の行（`passages` テーブル）をすべて id の順に読む
+ */
 const findPassageRows = async () => testDb.select().from(passages).orderBy(asc(passages.id))
 
 describe("POST /api/admin/url-import", () => {
@@ -113,11 +116,14 @@ describe("POST /api/admin/url-import", () => {
     it("同じ URL を 2 回保存すると、2 回目は作った件数が 0 で、同じ本文候補を優先したまま返す", async () => {
       await insertWebsiteSource()
       mockFetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
-      const send = async () => request(app).post("/api/admin/url-import").set("Authorization", `Bearer ${adminToken}`).send({ url: PAGE_URL })
+      /**
+       * admin の access token を付けて、PAGE_URL を URL からの取り込みの API に送る
+       */
+      const importPageUrl = async () => request(app).post("/api/admin/url-import").set("Authorization", `Bearer ${adminToken}`).send({ url: PAGE_URL })
 
-      const first = await send()
+      const first = await importPageUrl()
       const prioritizedAt = (await findPassageRows())[0].generationPrioritizedAt
-      const second = await send()
+      const second = await importPageUrl()
 
       expect(first.body.created_count).toBe(1)
       expect(second.status).toBe(201)

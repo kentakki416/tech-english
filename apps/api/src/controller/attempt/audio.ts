@@ -17,6 +17,9 @@ export class AttemptAudioController {
     private _audioPublicUrlBase: string | null,
   ) {}
 
+  /**
+   * 自分の挑戦の問題の読み上げの音声（段落ごとの mp3 の URL と単語の時刻）を返す。音声ができていなければ状態だけを返す。他人の挑戦・無い ID は 404 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(getAttemptAudioPathParamSchema, req.params)
 

@@ -4,7 +4,7 @@ import { eq, passageAudios } from "@repo/db"
 
 import { AdminPassageRegenerateAudioController } from "../../../../src/controller/admin/passage/regenerate-audio"
 import { DrizzlePassageAudioRepository } from "../../../../src/repository/drizzle/passage-audio-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertPassageAudio } from "../../../fixture/passage"
 import { buildAudioManifest } from "../../../fixture/passage-audio"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -14,7 +14,7 @@ const passageAudioRepository = new DrizzlePassageAudioRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({ passage: { regenerateAudio: new AdminPassageRegenerateAudioController(passageAudioRepository) } }))
+mountAdminApi(app, createAdminRouter({ passage: { regenerateAudio: new AdminPassageRegenerateAudioController(passageAudioRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string
@@ -26,11 +26,17 @@ const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")
  */
 const AUDIO_UPDATED_AT = new Date("2026-10-12T04:00:00.000Z")
 
+/**
+ * PUBLISHED_AT に公開した、生成済みの問題（設問・用語集つき）を入れ、問題の行を返す
+ */
 const insertPublishedPassage = async () => {
   const { passage } = await insertGeneratedPassage({ publishedAt: PUBLISHED_AT, status: "published" })
   return passage
 }
 
+/**
+ * 問題の読み上げの音声の行（`passage_audios` テーブル）を読む。無ければ undefined を返す
+ */
 const selectAudio = async (passageId: number) => {
   const [row] = await testDb.select().from(passageAudios).where(eq(passageAudios.passageId, passageId))
   return row

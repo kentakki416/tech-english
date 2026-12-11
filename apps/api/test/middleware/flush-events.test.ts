@@ -8,12 +8,18 @@ import { flushEventsBeforeResponse, forTesting } from "../../src/middleware/flus
 
 const { FLUSH_TIMEOUT_MS, waitForFlush } = forTesting
 
+/**
+ * flush を渡した実装で動かし、track・trackAll は何もしない EventTracker を作る
+ */
 const buildTracker = (flush: () => Promise<void>): EventTracker => ({
   flush: vi.fn(flush),
   track: vi.fn(),
   trackAll: vi.fn(),
 })
 
+/**
+ * 外から resolve を呼ぶまで終わらない Promise と、その resolve を作る
+ */
 const createDeferred = (): { promise: Promise<void>; resolve: () => void } => {
   let resolve: () => void = () => undefined
   const promise = new Promise<void>((r) => {
@@ -22,7 +28,10 @@ const createDeferred = (): { promise: Promise<void>; resolve: () => void } => {
   return { promise, resolve }
 }
 
-const buildApp = (eventTracker: EventTracker): express.Express => {
+/**
+ * flushEventsBeforeResponse を掛け、GET /test に 201 と x-test ヘッダを返すテスト用の app を作る
+ */
+const buildAppFlushingEvents = (eventTracker: EventTracker): express.Express => {
   const app = express()
   app.use(flushEventsBeforeResponse(eventTracker))
   app.get("/test", (_req, res) => {
@@ -43,7 +52,7 @@ describe("flushEventsBeforeResponse", () => {
       const tracker = buildTracker(async () => deferred.promise)
 
       let responded = false
-      const pending = request(buildApp(tracker))
+      const pending = request(buildAppFlushingEvents(tracker))
         .get("/test")
         .then((res) => {
           responded = true
@@ -65,7 +74,7 @@ describe("flushEventsBeforeResponse", () => {
     it("ステータス・ヘッダー・ボディを変えずに返す", async () => {
       const tracker = buildTracker(async () => undefined)
 
-      const res = await request(buildApp(tracker)).get("/test")
+      const res = await request(buildAppFlushingEvents(tracker)).get("/test")
 
       expect(res.status).toBe(201)
       expect(res.headers["x-test"]).toBe("1")
@@ -80,7 +89,7 @@ describe("flushEventsBeforeResponse", () => {
         throw new Error("unexpected")
       })
 
-      const res = await request(buildApp(tracker)).get("/test")
+      const res = await request(buildAppFlushingEvents(tracker)).get("/test")
 
       expect(res.status).toBe(201)
       expect(res.body).toEqual({ ok: true })

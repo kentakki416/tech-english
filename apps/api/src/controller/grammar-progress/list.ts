@@ -16,6 +16,9 @@ export class GrammarProgressListController {
     private _grammarProgressRepository: GrammarProgressRepository,
   ) {}
 
+  /**
+   * 自分の文法の進み（節ごとの正解の数と完了した日時、章末テストごとの最高点・合格・提出の回数）を返す。今の教材に無い節・章末テストの記録は返さない
+   */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.grammarProgress.getGrammarProgress(req.userId!, {
       grammarContentRepository: this._grammarContentRepository,

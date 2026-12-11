@@ -19,6 +19,9 @@ export class AuthRefreshController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * ユーザーの refresh token を、新しい access token・refresh token に取り替えて返す。検証できない・失効した token と、退会したユーザーの token は 401 を返す
+   */
   public async execute(req: Request, res: Response) {
     logger.info("AuthRefreshController: Rotating refresh token")
 

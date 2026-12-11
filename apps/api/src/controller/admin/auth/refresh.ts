@@ -19,6 +19,9 @@ export class AdminAuthRefreshController {
     private _adminRefreshTokenRepository: RefreshTokenRepository,
   ) {}
 
+  /**
+   * admin の refresh token を、新しい access token・refresh token に取り替えて返す。検証できない・失効した token と、`admins` テーブルから消された admin の token は 401 を返す
+   */
   public async execute(req: Request, res: Response) {
     logger.info("AdminAuthRefreshController: Rotating refresh token")
 

@@ -29,7 +29,8 @@ export const insertGrammarAnswer = async (userId: number, overrides: Partial<Gra
 }
 
 /**
- * 節の完了（kind = 'complete'）か章末テストの採点（kind = 'test'）の活動を入れる
+ * 節の完了（kind = 'complete'）か章末テストの採点（kind = 'test'）の活動を入れ、入れた行を返す。
+ * test のときは、CHECK が求める採点の列（answer・correctCount・exerciseCount）を渡されなければ 0 問の採点で埋める
  */
 export const insertGrammarActivity = async (userId: number, values: Pick<GrammarActivityInsert, "kind" | "sectionKey" | "studyDate"> & Partial<GrammarActivityInsert>) => {
   const testColumns = values.kind === "test" ? { answer: { items: [] }, correctCount: 0, exerciseCount: 0 } : {}
@@ -41,7 +42,8 @@ export const insertGrammarActivity = async (userId: number, values: Pick<Grammar
 }
 
 /**
- * 節の進みの行を入れる。completedAt を渡すと完了の行（完了の列はまとめて入れる）
+ * 節の進み（`grammar_section_progress` テーブルの行）を入れ、入れた行を返す。exerciseCount の既定は 3。
+ * completedAt を渡すと完了の行になる（CHECK があるので、完了の列はまとめて渡す）
  */
 export const insertGrammarProgress = async (
   userId: number,

@@ -12,6 +12,9 @@ import { convertTagToResponse } from "./tag-mapper"
 export class AdminTagCreateController {
   constructor(private _tagRepository: TagRepository) {}
 
+  /**
+   * タグを作り、作ったタグを 201 で返す。色が送られなければ、使っているタグがいちばん少ない色にする。同じ名前（大文字小文字を区別しない）があれば 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const data = parseRequest(createTagRequestSchema, req.body)
 

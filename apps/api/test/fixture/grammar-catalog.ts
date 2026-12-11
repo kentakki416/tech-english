@@ -13,8 +13,14 @@ import type {
  */
 export const GRAMMAR_ANSWER_KEYS = ["accepted", "answer", "answers", "explanationJa", "explanation_ja", "mistakeJa", "mistake_ja"]
 
-const run = (text: string, overrides: { bold?: boolean; code?: boolean } = {}) => ({ bold: false, code: false, text, ...overrides })
+/**
+ * 本文の段落・表などに入れる文字の連なり（GrammarCatalogRun）を作る。既定は太字でも code でもない
+ */
+const buildTextRun = (text: string, overrides: { bold?: boolean; code?: boolean } = {}) => ({ bold: false, code: false, text, ...overrides })
 
+/**
+ * id を埋め込んだ英文と和訳の例文を作る。"is used" を強調した区切り（enSegments）を持ち、code・場面の説明は無い
+ */
 const buildExample = (id: string, source: GrammarCatalogExample["source"]): GrammarCatalogExample => ({
   id,
   code: null,
@@ -51,6 +57,9 @@ const ILLUSTRATION: GrammarCatalogFigure = {
   width: 320,
 }
 
+/**
+ * 正解が 0 番（"is called"）の 4 択の設問を作る。解説・よくある間違いは key を埋め込んだ文で、ヒント・場面の説明は無い
+ */
 const buildChoiceExercise = (key: string): GrammarCatalogExercise => ({
   answer: 0,
   choices: ["is called", "calls", "called", "calling"],
@@ -93,8 +102,11 @@ const ALPHA_ONE_EXERCISES: GrammarCatalogExercise[] = [
   },
 ]
 
+/**
+ * 公開した読む節を作る。既定は段落 1 つの本文と、4 択の設問 1 つ（key は `{節の key}-q`）を持つ。overrides で項目を上書きする
+ */
 const buildSection = (overrides: Partial<GrammarCatalogSection> & Pick<GrammarCatalogSection, "chapterKey" | "key" | "name">): GrammarCatalogSection => ({
-  blocks: [{ runs: [run("本文")], type: "paragraph" }],
+  blocks: [{ runs: [buildTextRun("本文")], type: "paragraph" }],
   examples: [],
   exercises: [buildChoiceExercise(`${overrides.key}-q`)],
   figures: [],
@@ -107,6 +119,9 @@ const buildSection = (overrides: Partial<GrammarCatalogSection> & Pick<GrammarCa
   ...overrides,
 })
 
+/**
+ * 章の章末テストを、正解が 0 番の 4 択の設問 exerciseCount 問（key は q-1 から）で作る
+ */
 const buildTest = (chapterKey: string, exerciseCount: number, status: GrammarCatalogTest["status"]): GrammarCatalogTest => ({
   chapterKey,
   exercises: Array.from({ length: exerciseCount }, (_, index) => buildChoiceExercise(`q-${index + 1}`)),
@@ -116,6 +131,10 @@ const buildTest = (chapterKey: string, exerciseCount: number, status: GrammarCat
   title: `章末テスト：${chapterKey}`,
 })
 
+/**
+ * 公開した第 1 章 alpha を作る。1 つめの節（読む）は本文のブロックの全種類と設問の 3 形式を、2 つめの節（練習）は 4 択の設問 2 つを持つ。
+ * 章末テストは 4 択の設問 testExerciseCount 問
+ */
 const buildAlphaChapter = (testExerciseCount: number): GrammarCatalogChapter => {
   const alphaOneExamples = [buildExample("alpha-docs-1", "docs"), buildExample("alpha-docs-2", "docs"), buildExample("alpha-error", "error_message")]
   return {
@@ -128,15 +147,15 @@ const buildAlphaChapter = (testExerciseCount: number): GrammarCatalogChapter => 
       buildSection({
         blocks: [
           { anchor: "alpha-heading", level: 2, text: "見出し", type: "heading" },
-          { runs: [run("本文の "), run("太字", { bold: true }), run("code", { code: true })], type: "paragraph" },
-          { items: [[run("1 つめ")], [run("2 つめ")]], ordered: false, type: "list" },
-          { header: [[run("形")], [run("意味")]], rows: [[[run("is called")], [run("呼ばれる")]]], type: "table" },
+          { runs: [buildTextRun("本文の "), buildTextRun("太字", { bold: true }), buildTextRun("code", { code: true })], type: "paragraph" },
+          { items: [[buildTextRun("1 つめ")], [buildTextRun("2 つめ")]], ordered: false, type: "list" },
+          { header: [[buildTextRun("形")], [buildTextRun("意味")]], rows: [[[buildTextRun("is called")], [buildTextRun("呼ばれる")]]], type: "table" },
           { lang: "ts", text: "handler()", type: "code" },
           { example: alphaOneExamples[0], type: "example" },
           { figure: SENTENCE_DIAGRAM, type: "figure" },
           { figure: ILLUSTRATION, type: "figure" },
           {
-            blocks: [{ runs: [run("注意の段落")], type: "paragraph" }, { items: [[run("注意の項目")]], ordered: true, type: "list" }],
+            blocks: [{ runs: [buildTextRun("注意の段落")], type: "paragraph" }, { items: [[buildTextRun("注意の項目")]], ordered: true, type: "list" }],
             tone: "pitfall",
             type: "note",
           },
