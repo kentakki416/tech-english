@@ -19,6 +19,9 @@ export const EMPTY_PASSAGE_FILTER: PassageFilterQuery = {
   unattemptedOnly: false,
 }
 
+/**
+ * 問題一覧の絞り込みの条件（未挑戦のみ・難易度・タグ）が 1 つでも付いているかを判定する
+ */
 export const isPassageFilterActive = (filter: PassageFilterQuery): boolean =>
   filter.unattemptedOnly || filter.difficulty.length > 0 || filter.tag.length > 0
 

@@ -28,12 +28,14 @@ export type GitHubAuthSessionResult =
   | { kind: "failed" }
 
 /**
- * 端末のブラウザ（ASWebAuthenticationSession / Custom Tabs）で GitHub の認可画面を開き、戻ってきた code を返す
- *
- * custom scheme は他の app に横取りされうるため PKCE（S256）を使う。横取りされた code だけでは code_verifier が無いのでトークンに交換できない
+ * 端末のブラウザ（ASWebAuthenticationSession / Custom Tabs）で GitHub の認可画面を開き、戻ってきた code と PKCE の code_verifier を返す。
+ * 認可画面を閉じられたら cancelled、エラー・state の不一致・code が無いときは failed を返す
  */
 export const openGitHubAuthSession = async (): Promise<GitHubAuthSessionResult> => {
   const state = Crypto.randomUUID()
+  /**
+   * custom scheme は他の app に横取りされうるため PKCE（S256）を使う。横取りされた code だけでは code_verifier が無いのでトークンに交換できない
+   */
   const { codeChallenge, codeVerifier } = await createPkcePair()
   const authorizeUrl = `${GITHUB_AUTHORIZE_URL}?${buildQueryString({
     client_id: env.EXPO_PUBLIC_GITHUB_OAUTH_CLIENT_ID,
@@ -64,7 +66,13 @@ const createPkcePair = async (): Promise<{ codeChallenge: string, codeVerifier: 
   return { codeChallenge: convertBase64ToBase64Url(digest), codeVerifier }
 }
 
+/**
+ * バイト列を base64 の文字列にする
+ */
 const convertBytesToBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes))
 
+/**
+ * base64 の文字列を、URL にそのまま置ける base64url（`+` を `-`、`/` を `_` にし、末尾の `=` を除く）にする
+ */
 const convertBase64ToBase64Url = (base64: string): string =>
   base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")

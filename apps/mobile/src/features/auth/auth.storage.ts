@@ -45,6 +45,9 @@ export const getStoredTokens = async (): Promise<StoredTokens | null> => {
   return { accessToken, refreshToken }
 }
 
+/**
+ * access token と refresh token を端末の保管場所（secure-store。開発中の web 表示では localStorage）に保存する
+ */
 export const saveTokens = async (tokens: StoredTokens): Promise<void> => {
   await Promise.all([
     tokenStore.setItemAsync(ACCESS_TOKEN_KEY, tokens.accessToken),
@@ -52,6 +55,9 @@ export const saveTokens = async (tokens: StoredTokens): Promise<void> => {
   ])
 }
 
+/**
+ * 保存した access token と refresh token を、端末の保管場所から消す
+ */
 export const clearStoredTokens = async (): Promise<void> => {
   await Promise.all([
     tokenStore.deleteItemAsync(ACCESS_TOKEN_KEY),

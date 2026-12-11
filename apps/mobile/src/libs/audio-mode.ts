@@ -18,27 +18,26 @@ const AUDIO_MODES = {
 export type AudioModeKind = keyof typeof AUDIO_MODES
 
 /**
- * 最後に頼んだモードと、その設定の Promise（同じモードなら setAudioModeAsync を呼ばない）
+ * 最後に頼んだモードと、その設定の Promise（同じモードなら setAudioModeAsync を呼ばない）。
+ * モードの切り替えをここに集めるのは、効果音・発音・読み上げを鳴らす側がそれぞれ setAudioModeAsync を呼ぶと、
+ * 後から呼んだ方のモードが残って取り違えるため（発音を聞いた後のめくる音が消音モードでも鳴る、など）
  */
-let current: { kind: AudioModeKind, ready: Promise<void> } | null = null
+let requestedAudioMode: { kind: AudioModeKind, ready: Promise<void> } | null = null
 
 /**
- * 音声のモードを 1 か所で切り替える。効果音・発音・読み上げはそれぞれ違うモードで鳴らすので、鳴らす側は必ずこれを通す
- * （それぞれが setAudioModeAsync を呼ぶと、後から呼んだ方のモードが残って取り違える。発音を聞いた後のめくる音が消音モードでも鳴る、など）。
- *
- * 鳴らす前に呼び、返る Promise を待ってから play する（setAudioModeAsync は後から効くので、待たないと前のモードで鳴る）。
- * 読み上げだけは待たない（パートの mp3 を読み込む間に設定が終わる。use-read-aloud.ts）。
- * 失敗しても再生は続ける（warn だけ）。web 表示では setAudioModeAsync が何もしない
+ * 音声のモードを kind（効果音・発音・読み上げ）に切り替え、設定が効いたら解決する Promise を返す（setAudioModeAsync は後から効くので、
+ * 待たずに play すると前のモードで鳴る）。最後に頼んだモードと同じなら設定し直さずに、そのときの Promise を返す。
+ * 失敗しても投げずに警告を出す。web 表示では setAudioModeAsync が何もしない
  */
 export const requestAudioMode = async (kind: AudioModeKind): Promise<void> => {
-  if (current?.kind === kind) return current.ready
+  if (requestedAudioMode?.kind === kind) return requestedAudioMode.ready
   /**
    * 失敗したら覚えたモードを捨てる（次に同じモードを頼んだときに設定し直す）
    */
   const ready = setAudioModeAsync(AUDIO_MODES[kind]).catch((error: unknown) => {
     console.warn("Failed to set audio mode:", error)
-    if (current?.ready === ready) current = null
+    if (requestedAudioMode?.ready === ready) requestedAudioMode = null
   })
-  current = { kind, ready }
+  requestedAudioMode = { kind, ready }
   return ready
 }

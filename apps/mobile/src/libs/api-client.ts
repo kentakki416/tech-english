@@ -56,9 +56,12 @@ apiClient.interceptors.response.use(undefined, async (error: unknown) => {
 let refreshPromise: Promise<boolean> | null = null
 
 /**
- * 同時に複数の 401 が来ても refresh は 1 回だけ（refresh token はローテーションで 1 回しか使えない）
+ * トークンを refresh し、更新できたら true を返す。同時に何度呼ばれても refresh は 1 回だけ行い、その結果を返す
  */
 const refreshOnce = async (): Promise<boolean> => {
+  /**
+   * refresh token はローテーションで 1 回しか使えないので、同時に複数の 401 が来ても refresh は 1 回だけにする
+   */
   refreshPromise ??= tryRefresh().finally(() => {
     refreshPromise = null
   })
@@ -66,7 +69,7 @@ const refreshOnce = async (): Promise<boolean> => {
 }
 
 /**
- * refresh token でトークンを更新して保存する。更新できたら true
+ * refresh token でトークンを更新して保存し、更新できたら true を返す。refresh token が失効していた（401）ときは強制ログアウトする
  */
 const tryRefresh = async (): Promise<boolean> => {
   const tokens = await getStoredTokens()
@@ -76,9 +79,9 @@ const tryRefresh = async (): Promise<boolean> => {
     /**
      * interceptor を通さないよう素の axios で呼ぶ
      */
-    const res = await axios.post(`${env.EXPO_PUBLIC_API_URL}/api/auth/refresh`, body, { timeout: REFRESH_TIMEOUT_MS })
-    const data = authRefreshResponseSchema.parse(res.data)
-    await saveTokens({ accessToken: data.access_token, refreshToken: data.refresh_token })
+    const refreshResponse = await axios.post(`${env.EXPO_PUBLIC_API_URL}/api/auth/refresh`, body, { timeout: REFRESH_TIMEOUT_MS })
+    const refreshedTokens = authRefreshResponseSchema.parse(refreshResponse.data)
+    await saveTokens({ accessToken: refreshedTokens.access_token, refreshToken: refreshedTokens.refresh_token })
     return true
   } catch (error) {
     /**
@@ -92,13 +95,14 @@ const tryRefresh = async (): Promise<boolean> => {
 }
 
 /**
- * refresh token が失効したときの強制ログアウト。トークンとメモリに持つ挑戦（attempt.store）を消してログイン画面に戻す
- *
- * ユーザーが押すログアウト（`src/features/auth/auth.session.ts` の `signOut`）とは別の経路にしている。
- * 強制ログアウトでは通知の予約を取り消さない（ログインが切れても通知は届き、タップでログイン画面に進む仕様）。
- * リマインダーの設定の store は、ログイン状態の変化を見て useStudyReminderSync が空にする
+ * 強制ログアウトする。保存したトークンとメモリに持つ挑戦（attempt.store）を消して、未ログインにする（ログイン画面に戻る）。リマインダーの予約は残す
  */
 const expireSession = async (): Promise<void> => {
+  /**
+   * ユーザーが押すログアウト（`src/features/auth/auth.session.ts` の `signOut`）とは別の経路にしている。
+   * 強制ログアウトでは通知の予約を取り消さない（ログインが切れても通知は届き、タップでログイン画面に進む仕様）。
+   * リマインダーの設定の store は、ログイン状態の変化を見て useStudyReminderSync が空にする
+   */
   await clearStoredTokens()
   useAttemptStore.getState().clearStoreAttempts()
   useAuthStore.getState().setStatus("signedOut")

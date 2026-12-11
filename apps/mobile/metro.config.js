@@ -29,7 +29,8 @@ const singletonPkgs = {
 }
 
 /**
- * react・react-native は、どのモジュールから require しても同じ実体のファイルに解決されるように、ファイルのパスをそのまま返す
+ * Metro のモジュールの解決を差し替える。react・react-native とその下のファイルは、どのモジュールから require しても同じ実体のファイルの
+ * パスを返し、それ以外は Metro の既定の解決に任せる
  */
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (singletonPkgs[moduleName]) {

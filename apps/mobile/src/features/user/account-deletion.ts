@@ -15,9 +15,7 @@ import { userApi } from "./user.api"
 const DEVICE_CLEANUP_LABELS = ["study reminders", "stored tokens", "async storage"] as const
 
 /**
- * アカウントを削除し、この端末に残るものを消す。
- * トークンは消すが、ログイン状態（useAuthStore）はまだ変えない。
- * 変えると Stack.Protected がすぐにログイン画面へ移り、完了の表示を出せないため。
+ * アカウントを api で削除し、この端末に残るもの（挑戦の store・リマインダー・トークン・AsyncStorage）を消す。ログイン状態（useAuthStore）は変えない。
  * api の呼び出しに失敗したら（通信エラーなど）何も消さずに throw する（そのまま再試行できる）
  */
 export const deleteAccount = async (): Promise<void> => {
@@ -29,15 +27,21 @@ export const deleteAccount = async (): Promise<void> => {
      */
     refresh_token: tokens?.refreshToken,
   })
+  /**
+   * トークンは消すが、ログイン状態（useAuthStore）はまだ変えない。変えると Stack.Protected がすぐにログイン画面へ移り、完了の表示を出せないため
+   */
   await clearDeviceData()
 }
 
 /**
- * サーバー側は削除済みなので、1 つ失敗しても残りは続け、完了の表示に進む
+ * この端末の挑戦の store・リマインダー・保存したトークン・AsyncStorage をすべて消す。1 つ失敗しても残りは続け、失敗はログに出すだけで投げない
  */
 const clearDeviceData = async (): Promise<void> => {
   useAttemptStore.getState().clearStoreAttempts()
-  const results = await Promise.allSettled([
+  /**
+   * サーバー側は削除済みなので、1 つ失敗しても残りは続け、完了の表示に進む
+   */
+  const cleanupResults = await Promise.allSettled([
     clearStudyReminders(),
     clearStoredTokens(),
     /**
@@ -45,13 +49,13 @@ const clearDeviceData = async (): Promise<void> => {
      */
     AsyncStorage.clear(),
   ])
-  results.forEach((result, index) => {
+  cleanupResults.forEach((result, index) => {
     if (result.status === "rejected") console.warn(`Failed to clear ${DEVICE_CLEANUP_LABELS[index]}:`, result.reason)
   })
 }
 
 /**
- * ここで初めてログイン画面に移る（Stack.Protected が移す）
+ * アカウントの削除を終え、ログイン状態を未ログインにする（ここで初めてログイン画面に移る）
  */
 export const finishAccountDeletion = (): void => {
   useAuthStore.getState().setStatus("signedOut")

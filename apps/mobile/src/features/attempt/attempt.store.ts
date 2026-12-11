@@ -4,7 +4,13 @@ import type { GetAttemptResponse } from "@repo/api-schema"
 
 type AttemptState = {
   attemptsById: Record<number, GetAttemptResponse>
+  /**
+   * 持っている挑戦をすべて捨てる
+   */
   clearStoreAttempts: () => void
+  /**
+   * 挑戦を、その挑戦 ID のところに入れる（同じ ID の挑戦があれば置き換える）
+   */
   setStoreAttempt: (attempt: GetAttemptResponse) => void
 }
 
