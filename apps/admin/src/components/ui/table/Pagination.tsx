@@ -5,7 +5,8 @@ type PaginationProps = {
 }
 
 /**
- * 画面の中で行う表のページ送り（Previous・今のページの前後の番号・Next）。押すと onPageChange に移る先のページを渡す。番号の外にページが残っていれば「...」を出す
+ * 画面の中で行う表のページ送り（Previous・今のページの 1 つ前から 3 つの番号・Next）。押すと onPageChange に移る先のページを渡す。
+ * 4 ページ目以降なら番号の前に、最後から 3 ページ目より前なら番号の後ろに「...」を出す
  */
 export default function Pagination({
   currentPage,

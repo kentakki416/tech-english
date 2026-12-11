@@ -8,7 +8,7 @@ import Label from "@/components/ui/form/Label"
 import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "@/icons"
 
 /**
- * デモの登録のフォーム（Google・X のボタン、名前・メールアドレス・パスワード・規約の同意）。パスワードの目のボタンで表示と伏せ字を切り替える。送信はしない
+ * デモの登録のフォーム（Google・X のボタン、名前・メールアドレス・パスワード・規約の同意）。パスワードの目のボタンで表示と伏せ字を切り替える。送り先の処理は無い（見た目だけ）
  */
 export default function SignUpForm() {
   const [showPassword, setShowPassword] = useState(false)

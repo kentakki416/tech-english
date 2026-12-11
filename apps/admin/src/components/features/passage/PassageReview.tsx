@@ -139,7 +139,7 @@ function Notice({ action, items, title, tone }: {
 }
 
 /**
- * 問題の状態（公開中・却下・生成の失敗・生成待ち・生成中）ごとに、編集できない理由と、できる操作（却下を取り消す・再生成など）を知らせる。
+ * 問題の状態（公開中・却下・生成の失敗・生成待ち・生成中）ごとに、今の状態の説明と、できる操作（非公開に戻す・却下を取り消す・再生成など）を知らせる。
  * 下書きでは何も出さない
  */
 function StatusNotice({ detail }: { detail: GetAdminPassageResponse }) {
@@ -310,7 +310,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
   const marks = feedback?.kind === "error" ? feedback.marks : EMPTY_MARKS
 
   /**
-   * 操作を startTransition の中で useActionState の action に送る
+   * 画面の操作（保存・公開・却下など）を、transition の中で useActionState の action（executeReviewCommand）に送る
    */
   const dispatchReviewCommand = (command: ReviewCommand) => startTransition(() => dispatch(command))
 
