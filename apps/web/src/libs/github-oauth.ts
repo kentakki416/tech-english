@@ -12,7 +12,7 @@ const GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
 const GITHUB_SCOPE = "read:user user:email"
 
 /**
- * web のログインで GitHub から戻る先。GitHub OAuth App に登録する callback URL と一致させる
+ * web のログインで GitHub から戻る先の URL（NEXT_PUBLIC_APP_URL の `/api/auth/callback/github`）を返す。GitHub OAuth App に登録する callback URL と一致させる
  */
 export const buildGitHubCallbackUrl = (): string => `${env.NEXT_PUBLIC_APP_URL}/api/auth/callback/github`
 
@@ -27,6 +27,9 @@ export const createPkcePair = (): { codeChallenge: string, codeVerifier: string 
   }
 }
 
+/**
+ * GitHub の認可画面の URL を作る。client_id・PKCE の challenge（S256）・戻る先・scope（プロフィールとメールの読み取り）・state をクエリに付ける
+ */
 export const buildGitHubAuthorizeUrl = (input: { codeChallenge: string, redirectUri: string, state: string }): string => {
   const params = new URLSearchParams({
     client_id: env.GITHUB_OAUTH_CLIENT_ID,

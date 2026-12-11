@@ -8,17 +8,21 @@ const FLUSH_INTERVAL_MS = 5000
 
 const EVENTS_ENDPOINT = "/api/events"
 
-let buffer: EventInput[] = []
-let timer: ReturnType<typeof setTimeout> | null = null
+let pendingEvents: EventInput[] = []
+let flushTimer: ReturnType<typeof setTimeout> | null = null
 
+/**
+ * 送信待ちの分析イベントをまとめて /api/events へ送り、送信待ちとタイマーを空にする。送信待ちが空なら何もしない。
+ * sendBeacon で送れなければ keepalive の fetch で送り、失敗は無視する
+ */
 const flushEvents = (): void => {
-  if (buffer.length === 0) return
+  if (pendingEvents.length === 0) return
 
-  const payload = JSON.stringify({ events: buffer })
-  buffer = []
-  if (timer !== null) {
-    clearTimeout(timer)
-    timer = null
+  const payload = JSON.stringify({ events: pendingEvents })
+  pendingEvents = []
+  if (flushTimer !== null) {
+    clearTimeout(flushTimer)
+    flushTimer = null
   }
 
   const blob = new Blob([payload], { type: "application/json" })
@@ -40,29 +44,34 @@ const flushEvents = (): void => {
 }
 
 /**
- * すぐには送らずバッファに積む。FLUSH_THRESHOLD 件たまるか、FLUSH_INTERVAL_MS が経つか、
- * タブが hidden になると送る
+ * 分析イベントに今の時刻（occurredAt）を付けて送信待ちに積む。FLUSH_THRESHOLD 件たまるとすぐ送り、
+ * そうでなければ FLUSH_INTERVAL_MS 後に送るタイマーを（まだ無ければ）掛ける
  */
 export const trackEvent = (event: Omit<EventInput, "occurredAt">): void => {
-  buffer.push({ ...event, occurredAt: new Date().toISOString() })
+  pendingEvents.push({ ...event, occurredAt: new Date().toISOString() })
 
-  if (buffer.length >= FLUSH_THRESHOLD) {
+  if (pendingEvents.length >= FLUSH_THRESHOLD) {
     flushEvents()
     return
   }
-  timer ??= setTimeout(flushEvents, FLUSH_INTERVAL_MS)
+  flushTimer ??= setTimeout(flushEvents, FLUSH_INTERVAL_MS)
 }
 
 /**
- * **pagehide も購読する。** iOS Safari は visibilitychange が発火しないことがあり、
- * それだけではモバイル閲覧を取りこぼす。flushEvents はバッファが空なら即 return
- * するので二重送信にはならない。
+ * タブが hidden になったときとページを離れるとき（pagehide）に、送信待ちの分析イベントを送るよう購読し、購読を解く関数を返す
  */
 export const setupEventFlushOnHide = (): (() => void) => {
+  /**
+   * タブが hidden になったときだけ、送信待ちの分析イベントを送る
+   */
   const flushWhenHidden = (): void => {
     if (document.visibilityState === "hidden") flushEvents()
   }
   document.addEventListener("visibilitychange", flushWhenHidden)
+  /**
+   * iOS Safari は visibilitychange が発火しないことがあり、それだけではモバイル閲覧を取りこぼすので pagehide も購読する。
+   * flushEvents は送信待ちが空なら何もしないので、二重送信にはならない
+   */
   window.addEventListener("pagehide", flushEvents)
   return () => {
     document.removeEventListener("visibilitychange", flushWhenHidden)
