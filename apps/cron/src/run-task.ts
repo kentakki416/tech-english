@@ -54,9 +54,6 @@ export const runTask = (name: string, task: (context: TaskContext) => Promise<vo
     isInterrupted = true
     logger.warn(`${name} interrupted`, { signal })
     await disconnect()
-    /**
-     * 中断はタスク未完了なので、exit 0 にするとスケジューラが成功と誤認する。よって非 0 で終了する
-     */
     process.exit(SIGNAL_EXIT_CODES[signal])
   }
   process.on("SIGTERM", () => void exitOnSignal("SIGTERM"))
