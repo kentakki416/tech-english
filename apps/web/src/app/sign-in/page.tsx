@@ -22,6 +22,10 @@ type Props = {
   searchParams: Promise<{ error?: string }>
 }
 
+/**
+ * ログインの頁。アプリの説明、ログインの失敗の理由（error クエリがあれば）、GitHub でログインするボタン（startGitHubOAuth を呼ぶ）、
+ * 動きの見本を表示する。本番でなければ開発用のログインのリンクも出す
+ */
 export default async function SignInPage({ searchParams }: Props) {
   const { error } = await searchParams
   const errorMessage = error

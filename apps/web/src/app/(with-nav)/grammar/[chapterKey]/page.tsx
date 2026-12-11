@@ -36,20 +36,24 @@ type Props = {
 const NO_SECTION_STATES: ReadonlyMap<string, GrammarSectionState> = new Map()
 
 /**
- * 形の合わないキー・目次に無い章（下書きで隠れた章を含む）は null。cache で包み、generateMetadata とページで 1 回の取得にする
+ * 章のトップの頁に要る、文法の目次と、その中の章とその部の難易度を取得する。形の合わないキー・目次に無い章（下書きで隠れた章を含む）は null。
+ * cache で包み、同じリクエストの中では 1 回だけ取得する
  */
 const loadChapterPage = cache(async (chapterKey: string) => {
   if (!getGrammarChapterPathParamSchema.safeParse({ chapter_key: chapterKey }).success) return null
   const catalog = await grammarContentApi.getCatalog()
-  const found = findGrammarChapter(catalog, chapterKey)
-  return found && { ...found, catalog }
+  const foundChapter = findGrammarChapter(catalog, chapterKey)
+  return foundChapter && { ...foundChapter, catalog }
 })
 
 /**
- * 主要ボタンと節の目次の 2 か所の Suspense から読むので、cache で 1 回の取得にする
+ * 自分の文法の進みを api から取得する。api が期限内の access token を拒んだらログイン画面へ移す。cache で包み、同じリクエストの中では 1 回だけ取得する
  */
-const loadProgress = cache(async () => grammarProgressApi.get().catch(redirectIfSessionRejected))
+const loadGrammarProgress = cache(async () => grammarProgressApi.get().catch(redirectIfSessionRejected))
 
+/**
+ * 章のトップの頁の題名（「第 N 章 {題} | 文法」）を決める。章が無ければ「章が見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { chapterKey } = await params
   return {
@@ -60,16 +64,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+/**
+ * 章のトップの主要ボタン（始める・続きから・章末テストを受ける など）と、行き先の説明を、自分の文法の進みから決めて表示する
+ */
 async function ChapterPrimaryAction({ chapter }: { chapter: GrammarChapter }) {
-  const action = resolveGrammarChapterPrimaryAction(chapter, await loadProgress())
+  const primaryAction = resolveGrammarChapterPrimaryAction(chapter, await loadGrammarProgress())
   return (
     <>
-      <ButtonLink isBlock href={action.href} size="lg" variant="primary">{action.label}</ButtonLink>
-      <p className="mt-1 text-center text-xs text-fg-muted">{action.caption}</p>
+      <ButtonLink isBlock href={primaryAction.href} size="lg" variant="primary">{primaryAction.label}</ButtonLink>
+      <p className="mt-1 text-center text-xs text-fg-muted">{primaryAction.caption}</p>
     </>
   )
 }
 
+/**
+ * 章のトップの主要ボタンと説明を読み込む間の骨組み（灰色のボタンと 1 行）を表示する
+ */
 function ChapterPrimaryActionSkeleton() {
   return (
     <>
@@ -82,8 +92,11 @@ function ChapterPrimaryActionSkeleton() {
   )
 }
 
+/**
+ * 章の節の目次（自分の節の状態付き）と、章末テストのカード（自分の記録付き）を表示する
+ */
 async function ChapterSectionsWithProgress({ chapter }: { chapter: GrammarChapter }) {
-  const progress = await loadProgress()
+  const progress = await loadGrammarProgress()
   return (
     <>
       <GrammarChapterSections chapter={chapter} sectionStates={buildGrammarSectionStateMap(progress)} />
@@ -93,15 +106,21 @@ async function ChapterSectionsWithProgress({ chapter }: { chapter: GrammarChapte
 }
 
 /**
- * 無い章の 404 は目次（キャッシュ）だけで決め、Suspense の外で notFound() にする（骨組みを先に流すと、HTTP の status が 200 のまま送られるため）。
- * 扉・身に付くこと・節の目次は目次から描き、自分の記録で変わる主要ボタン・節の状態・章末テストの記録だけを Suspense の中で読む
+ * 文法の章のトップの頁。パンくずと難易度、章の扉、主要ボタン、この章で身に付くこと、節の目次と章末テストのカード、次の章へのリンクを表示する。
+ * 目次に無い章は 404 にする
  */
 export default async function GrammarChapterPage({ params }: Props) {
   const { chapterKey } = await params
-  const page = await loadChapterPage(chapterKey)
-  if (page === null) notFound()
+  const chapterPage = await loadChapterPage(chapterKey)
+  /**
+   * 無い章の 404 は目次（キャッシュ）だけで決め、Suspense の外で notFound() にする（骨組みを先に流すと、HTTP の status が 200 のまま送られるため）
+   */
+  if (chapterPage === null) notFound()
 
-  const { catalog, chapter, level } = page
+  const { catalog, chapter, level } = chapterPage
+  /**
+   * 扉・身に付くこと・節の目次は目次から描き、自分の記録で変わる主要ボタン・節の状態・章末テストの記録だけを Suspense の中で読む
+   */
   const nextChapter = findNextGrammarChapter(catalog, chapter.key)
 
   return (

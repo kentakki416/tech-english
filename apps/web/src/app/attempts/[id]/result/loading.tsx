@@ -1,6 +1,9 @@
 import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 挑戦の結果を読み込む間に出す骨組み。上のバーと、本文・結果の数・設問の行の形を灰色で並べ、待ちの明かりを出す
+ */
 export default function ResultLoading() {
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">

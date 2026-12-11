@@ -20,8 +20,7 @@ type Props = {
 }
 
 /**
- * 不正な id と API の 404（他人の挑戦・存在しない）は null。
- * cache で包み、generateMetadata とページで 1 回の取得にする
+ * 挑戦（rawId）を api から取得する。不正な id と api の 404（他人の挑戦・存在しない）は null。cache で包み、同じリクエストの中では 1 回だけ取得する
  */
 const loadAttempt = cache(async (rawId: string): Promise<GetAttemptResponse | null> => {
   const parsed = getAttemptPathParamSchema.safeParse({ id: rawId })
@@ -34,6 +33,9 @@ const loadAttempt = cache(async (rawId: string): Promise<GetAttemptResponse | nu
   }
 })
 
+/**
+ * 結果画面の題名（「結果：{問題の題}」）を決める。挑戦が無ければ「挑戦が見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: await resolveLoadedPageTitle(loadAttempt((await params).id), {
@@ -43,12 +45,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+/**
+ * 挑戦の結果の頁。提出済みなら結果画面（XP の累計を含む）を表示して、端末の途中経過を消す。解答中なら解答画面へ、
+ * 期限切れなら問題の頁か期限切れの知らせへ移す
+ */
 export default async function AttemptResultPage({ params, searchParams }: Props) {
   const [{ id }, { from }] = await Promise.all([params, searchParams])
   /**
    * 統計は累計を出すためだけに取る。取れなくても結果は出す（累計を出さないだけ）
    */
-  const [attempt, stats] = await Promise.all([
+  const [attempt, userStats] = await Promise.all([
     loadAttempt(id),
     getUserStats().catch(() => null),
   ]).catch(redirectIfSessionRejected)
@@ -58,7 +64,7 @@ export default async function AttemptResultPage({ params, searchParams }: Props)
   case "submitted":
     return (
       <>
-        <ResultScreen isJustSubmitted={isJustSubmittedResult(from)} result={attempt} xpTotal={stats?.xp.total ?? null} />
+        <ResultScreen isJustSubmitted={isJustSubmittedResult(from)} result={attempt} xpTotal={userStats?.xp.total ?? null} />
         <ClearAttemptProgress attemptId={attempt.id} />
       </>
     )

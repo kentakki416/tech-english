@@ -1,6 +1,9 @@
 import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 単語帳のトップの数 1 つ（項目名と枚数）の骨組みを灰色で表示する
+ */
 function CountStatSkeleton() {
   return (
     <div>
@@ -10,6 +13,9 @@ function CountStatSkeleton() {
   )
 }
 
+/**
+ * 単語帳のトップを読み込む間に出す骨組み。見出しと説明、今日の数と単語の数・カードの束・始めるボタンの形を灰色で並べ、待ちのルミを出す
+ */
 export default function VocabularyLoading() {
   return (
     <main className="relative mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">

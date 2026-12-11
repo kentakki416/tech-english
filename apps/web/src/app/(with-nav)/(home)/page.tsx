@@ -33,17 +33,24 @@ export const metadata: Metadata = {
   title: "ホーム",
 }
 
+/**
+ * 文法の目次と自分の文法の進みを取得し、見える章をすべて終えた後の章末テストの受け直しの行き先を返す（無ければ null）
+ */
 const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
   const [catalog, progress] = await Promise.all([grammarContentApi.getCatalog(), grammarProgressApi.get()])
   return findGrammarRetakeTestAfterAllChapters(catalog, progress)
 }
 
+/**
+ * ホームの頁。今日の記録のパネル（連続学習日数・単語の復習・週の目標・挑戦中の読解の再開の知らせ）と、学習パスのボード（読み込めない・章が無いときはその案内）を表示する。
+ * ボードの主要ボタンで次のマスへ進み、演出を見せたマスは acknowledgePathCelebrationsAction で api に記録する
+ */
 export default async function HomePage() {
   /**
    * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
    * ボードの場所に読み込めなかったことを出すだけにする。ユーザーは夜のルミの姿勢を決めるタイムゾーンにだけ使うので、取れなければルミを `idle` にする
    */
-  const [stats, vocabularySummary, inProgress, path, user] = await Promise.all([
+  const [userStats, vocabularySummary, inProgressAttempts, path, user] = await Promise.all([
     getUserStats(),
     vocabularyApi.getSummary().catch(() => null),
     attemptApi.getInProgressList().catch(() => null),
@@ -54,7 +61,7 @@ export default async function HomePage() {
   /**
    * ナビの明かりの点と同じ判定を使い、ナビとパネルで「今日学習したか」が食い違わないようにする
    */
-  const isTodayStudied = hasStudiedToday(stats.streak)
+  const isTodayStudied = hasStudiedToday(userStats.streak)
   const vocabularyDueCount = vocabularySummary?.due_count ?? null
   const pathStatus = resolveHomePathStatus(path)
   /**
@@ -64,7 +71,7 @@ export default async function HomePage() {
    */
   const retakeTest = pathStatus === "completed" ? await loadGrammarRetakeTest().catch(() => null) : null
   const state = determineHomeState({
-    hasStarted: path ? countCompletedTiles(path.units) > 0 : stats.totals.attempt_count > 0,
+    hasStarted: path ? countCompletedTiles(path.units) > 0 : userStats.totals.attempt_count > 0,
     hasStudiedToday: isTodayStudied,
     vocabularyDueCount,
   })
@@ -74,8 +81,8 @@ export default async function HomePage() {
     retakeTest,
     state,
   })
-  const resumable = inProgress ? findResumableAttempt(inProgress) : null
-  const resumeNotice = resumable ? describeResumableAttempt(resumable) : null
+  const resumableAttempt = inProgressAttempts ? findResumableAttempt(inProgressAttempts) : null
+  const resumeNotice = resumableAttempt ? describeResumableAttempt(resumableAttempt) : null
   const cardFooter = resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="card-footer" />
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
@@ -89,9 +96,9 @@ export default async function HomePage() {
         className="lg:col-start-2 lg:row-start-1"
         hasStudiedToday={isTodayStudied}
         resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
-        streakDays={stats.streak.current}
+        streakDays={userStats.streak.current}
         vocabularyDueCount={vocabularyDueCount}
-        weeklyGoal={summarizeWeeklyGoal(stats.goal)}
+        weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
       />
       {/**
         * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める

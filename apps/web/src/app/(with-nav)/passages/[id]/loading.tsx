@@ -2,6 +2,9 @@ import { BottomActionBar } from "@/components/features/navigation/BottomActionBa
 import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 開始確認の数の表の 1 マス（項目名と値）の骨組みを灰色で表示する
+ */
 function StatCellSkeleton({ className }: { className: string }) {
   return (
     <div className={`px-6 py-4 sm:px-5 ${className}`}>
@@ -11,6 +14,9 @@ function StatCellSkeleton({ className }: { className: string }) {
   )
 }
 
+/**
+ * 問題の開始確認を読み込む間に出す骨組み。戻るリンク・出典と題・数の表・説明・開始のボタンの形を灰色で並べ、待ちの明かりを出す
+ */
 export default function PassageStartLoading() {
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">

@@ -20,8 +20,7 @@ type Props = {
 }
 
 /**
- * 不正な id と API の 404（他人の挑戦・存在しない）は null。
- * cache で包み、generateMetadata とページで 1 回の取得にする
+ * 挑戦（rawId）を api から取得する。不正な id と api の 404（他人の挑戦・存在しない）は null。cache で包み、同じリクエストの中では 1 回だけ取得する
  */
 const loadAttempt = cache(async (rawId: string): Promise<GetAttemptResponse | null> => {
   const parsed = getAttemptPathParamSchema.safeParse({ id: rawId })
@@ -34,6 +33,9 @@ const loadAttempt = cache(async (rawId: string): Promise<GetAttemptResponse | nu
   }
 })
 
+/**
+ * 解答画面の題名（問題の題）を決める。挑戦が無ければ「挑戦が見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: await resolveLoadedPageTitle(loadAttempt((await params).id), {
@@ -43,6 +45,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
+/**
+ * 挑戦の頁。解答中なら解答画面（提出で submitAttemptAction）を表示し、提出済みなら結果画面へ移す。
+ * 期限切れなら端末の途中経過を消し、期限切れの知らせと次の行き先をナビの中に表示する
+ */
 export default async function AttemptPage({ params }: Props) {
   const attempt = await loadAttempt((await params).id).catch(redirectIfSessionRejected)
   if (attempt === null) notFound()

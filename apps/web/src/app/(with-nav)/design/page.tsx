@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "デザイン",
 }
 
+/**
+ * デザインの見本の頁。ルミのポーズと演出の部品の見本を表示する。見本を出さない環境では 404 にする
+ */
 export default function DesignGalleryPage() {
   if (!isDesignGalleryEnabled()) notFound()
 

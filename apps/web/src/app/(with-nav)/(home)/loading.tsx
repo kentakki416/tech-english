@@ -23,6 +23,10 @@ const WAIT_LUMI_INSET = (LOADING_WAIT_LUMI_SIZE - PATH_LUMI_SIZE) / 2
 
 const WAIT_LUMI_TOP = calculateTileTop(0) - LUMI_LIFT - PATH_LUMI_HEAD_HEIGHT - WAIT_LUMI_INSET
 
+/**
+ * ホームを読み込む間に出す骨組み。今日の記録のパネルと、ボードのカード・5 つのマスの形を灰色で並べ、1 つめのマスの上に待ちのルミと文を出す
+ * （1024px 未満は本文の上に札で重ねる）
+ */
 export default function HomeLoading() {
   return (
     <main className="relative mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
