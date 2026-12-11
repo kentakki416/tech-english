@@ -16,6 +16,10 @@ const STATES = [
   { href: "/mock/dashboard?state=empty", key: "empty", label: "まだ誰も学習していない" },
 ]
 
+/**
+ * ダッシュボードのモックを表示する。URL の期間のダミーの全体の利用状況と問題ごとの成績を出し、期間のタブと右下のパネルで
+ * 期間と、まだ誰も学習していない状態を切り替える
+ */
 export default async function MockDashboardPage({ searchParams }: { searchParams: Promise<{ period?: string, state?: string }> }) {
   const { period: rawPeriod, state } = await searchParams
   const isEmpty = state === "empty"

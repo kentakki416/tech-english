@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   title: "Bar Chart",
 }
 
+/**
+ * TailAdmin のデモの棒グラフを、種類ごとのカードに並べて表示する
+ */
 export default function page() {
   return (
     <div>

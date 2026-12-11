@@ -8,6 +8,9 @@ const ASSISTS: { key: keyof AssistRates, label: string }[] = [
   { key: "listened", label: "読み上げ" },
 ]
 
+/**
+ * アシストの利用率のカードを表示する。段落の和訳・単語の意味・読み上げを、解いたうち 1 回以上使った割合の数字と棒で出す
+ */
 export function AssistCard({ rates }: { rates: AssistRates }) {
   return (
     <div className="h-full rounded-2xl border border-gray-200 bg-white px-5 py-5 sm:px-6 sm:py-6 dark:border-gray-800 dark:bg-white/3">

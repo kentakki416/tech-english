@@ -14,6 +14,9 @@ const STATES = [
   { href: "/mock/sources?state=empty", key: "empty", label: "ソースが 0 件" },
 ]
 
+/**
+ * ソース一覧のモックを表示する。「ソースを登録」で登録のモックに移り、右下のパネルでソースが 0 件の状態を切り替える
+ */
 export default async function MockSourcesPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
   const isEmpty = state === "empty"

@@ -30,8 +30,8 @@ export const tableCellClass = "px-5 py-4 text-theme-sm whitespace-nowrap text-gr
 const searchInputClass = "h-10 w-full rounded-lg border border-gray-300 bg-white pr-4 pl-10 text-sm text-gray-700 focus:border-brand-500 focus:outline-none sm:w-[250px] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
 
 /**
- * 押すと、その列で並べ替える（同じ列なら向きを逆にする）。
- * 今の列には向きの矢印と aria-sort を付け、読み上げにも並べ替えの状態を伝える
+ * 表の並べ替えられる列の見出しを表示する。押すと onClick を呼ぶ。
+ * 今並べ替えている列（isActive）には向きの矢印と aria-sort を付け、読み上げにも並べ替えの状態を伝える
  */
 export function SortableHeaderCell({ isActive, label, order, onClick }: { isActive: boolean, label: string, order: SortOrder, onClick: () => void }) {
   return (
@@ -50,6 +50,9 @@ export function SortableHeaderCell({ isActive, label, order, onClick }: { isActi
   )
 }
 
+/**
+ * 表の絞り込みの検索欄を表示する。入力するたびに、入力した文字を onChange に渡す
+ */
 export function SearchField({ placeholder, value, onChange }: { placeholder: string, value: string, onChange: (value: string) => void }) {
   return (
     <div className="relative w-full sm:w-auto">

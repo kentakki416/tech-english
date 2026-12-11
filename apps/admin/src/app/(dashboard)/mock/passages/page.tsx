@@ -10,19 +10,22 @@ const STATES = [
   { href: "/mock/passages?state=empty", key: "empty", label: "絞り込み結果が 0 件" },
 ]
 
+/**
+ * 問題一覧のモックを表示する。右下のパネルで、下書き・公開・絞り込み結果が 0 件の状態を切り替える
+ */
 export default async function MockPassagesPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
-  const current = state === "published" || state === "empty" ? state : "draft"
+  const mockState = state === "published" || state === "empty" ? state : "draft"
 
   return (
     <>
       <PageBreadcrumb pageTitle="問題" />
       <PassageTable
-        key={current}
-        initialStatus={current === "published" ? "published" : "draft"}
-        isEmpty={current === "empty"}
+        key={mockState}
+        initialStatus={mockState === "published" ? "published" : "draft"}
+        isEmpty={mockState === "empty"}
       />
-      <MockStatePanel current={current} states={STATES} />
+      <MockStatePanel current={mockState} states={STATES} />
     </>
   )
 }

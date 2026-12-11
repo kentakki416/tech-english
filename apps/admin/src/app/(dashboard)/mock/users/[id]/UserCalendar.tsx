@@ -9,7 +9,8 @@ const LEVEL_CLASSES = [
 const WEEKDAY_LABELS = ["月", "", "水", "", "金", "", ""]
 
 /**
- * 学習カレンダーの草（直近 53 週、月曜始まり）。マイページと同じ並びを admin の色で出す
+ * 学習カレンダーの草（直近 53 週、月曜始まり）を表示する。日ごとの学習の量（level 0〜4）を色の濃さで出し、上に学習した日数（studiedDayCount）を出す。
+ * 並びはマイページと同じで、色は admin のもの
  */
 export function UserCalendar({ days, studiedDayCount }: { days: { date: string, level: number }[], studiedDayCount: number }) {
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, index) => days.slice(index * 7, index * 7 + 7))

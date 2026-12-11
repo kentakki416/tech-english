@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "URL から追加",
 }
 
+/**
+ * URL から追加の画面（UrlImportForm）を表示する。ローカル以外では 404
+ */
 export default function UrlImportPage() {
   if (!isLocalEnvironment) notFound()
 

@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "Images",
 }
 
+/**
+ * TailAdmin のデモの画像の並べ方（1 枚・2 列・3 列）を表示する
+ */
 export default function Images() {
   return (
     <div>

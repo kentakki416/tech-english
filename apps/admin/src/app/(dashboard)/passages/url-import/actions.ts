@@ -56,7 +56,8 @@ const URL_IMPORT_ERROR_MESSAGES: Record<Exclude<UrlImportErrorCode, "http_error"
 }
 
 /**
- * details の message は、http_error ならページが返した HTTP のステータス、out_of_target_path なら当たったソースの表示名
+ * 取り込めない理由（code）の画面の文言を返す。http_error と out_of_target_path は details の message を文言に入れる
+ * （http_error ならページが返した HTTP のステータス、out_of_target_path なら当たったソースの表示名）
  */
 const buildErrorMessage = (code: UrlImportErrorCode, detailMessage: string): string => {
   if (code === "http_error") return `ページが HTTP ${detailMessage} を返しました。`
@@ -67,37 +68,41 @@ const buildErrorMessage = (code: UrlImportErrorCode, detailMessage: string): str
 }
 
 /**
- * api の 400 のうち取り込めない理由（details[0].code）は理由ごとの文言にし、それ以外の失敗は再試行を促す
+ * URL から追加の API の失敗を、画面に出す失敗にする。api の 400 のうち取り込めない理由（details[0].code）は理由ごとの文言にし、
+ * それ以外の失敗はログに出して、再試行を促す文言にする
  */
 const convertApiErrorToFailure = (error: unknown): UrlImportFailure => {
   if (error instanceof ApiClientError && error.status === 400) {
-    const body = errorResponseSchema.safeParse(error.body)
-    const detail = body.success ? body.data.details?.[0] : undefined
-    const code = urlImportErrorCodeSchema.safeParse(detail?.code)
-    if (detail !== undefined && code.success) {
-      return { errorCode: code.data, message: buildErrorMessage(code.data, detail.message) }
+    const parsedErrorBody = errorResponseSchema.safeParse(error.body)
+    const detail = parsedErrorBody.success ? parsedErrorBody.data.details?.[0] : undefined
+    const parsedErrorCode = urlImportErrorCodeSchema.safeParse(detail?.code)
+    if (detail !== undefined && parsedErrorCode.success) {
+      return { errorCode: parsedErrorCode.data, message: buildErrorMessage(parsedErrorCode.data, detail.message) }
     }
   }
   console.error("URL import request failed", error)
   return { errorCode: null, message: UNEXPECTED_ERROR_MESSAGE }
 }
 
+/**
+ * フォームの url の欄の値を返す。未送信（null）とファイルは空文字にする
+ */
 const readUrlField = (formData: FormData): string => {
   const value = formData.get("url")
   return typeof value === "string" ? value : ""
 }
 
 /**
- * DB には書かない
+ * フォームの URL のページを保存したときにどうなるかを確かめ、確認の結果（previewed）か失敗（error）の状態を返す。DB には書かない
  */
 export const previewUrlImportAction = async (_state: UrlImportState, formData: FormData): Promise<UrlImportState> => {
   const url = readUrlField(formData)
-  const parsed = previewUrlImportRequestSchema.safeParse({ url })
-  if (!parsed.success) return { errorCode: null, message: INVALID_URL_MESSAGE, status: "error" }
+  const parsedRequest = previewUrlImportRequestSchema.safeParse({ url })
+  if (!parsedRequest.success) return { errorCode: null, message: INVALID_URL_MESSAGE, status: "error" }
 
   try {
-    const preview = await urlImportApi.preview(parsed.data)
-    return { preview, saveFailure: null, status: "previewed", url: parsed.data.url }
+    const preview = await urlImportApi.preview(parsedRequest.data)
+    return { preview, saveFailure: null, status: "previewed", url: parsedRequest.data.url }
   } catch (error) {
     unstable_rethrow(error)
     return { ...convertApiErrorToFailure(error), status: "error" }
@@ -105,22 +110,24 @@ export const previewUrlImportAction = async (_state: UrlImportState, formData: F
 }
 
 /**
- * 確認の結果を出しているときはそれを残す（一時的な失敗なら、もう一度保存を押せばよい）
+ * 保存の失敗の状態を作る。確認の結果を出しているとき（previewed）は確認の結果を残して saveFailure に失敗を入れ
+ * （一時的な失敗なら、そのままもう一度保存を押せる）、それ以外は error の状態にする
  */
 const buildSaveFailureState = (state: UrlImportState, failure: UrlImportFailure): UrlImportState =>
   state.status === "previewed" ? { ...state, saveFailure: failure } : { ...failure, status: "error" }
 
 /**
- * 保存できたら問題一覧（収集済み）を作り直させる
+ * フォームの URL のページを本文候補として保存し、保存の結果（imported）の状態を返す。保存できたら問題一覧を作り直させ、
+ * 失敗は buildSaveFailureState の状態で返す
  */
 export const createUrlImportAction = async (state: UrlImportState, formData: FormData): Promise<UrlImportState> => {
   const url = readUrlField(formData)
-  const parsed = createUrlImportRequestSchema.safeParse({ url })
-  if (!parsed.success) return buildSaveFailureState(state, { errorCode: null, message: INVALID_URL_MESSAGE })
+  const parsedRequest = createUrlImportRequestSchema.safeParse({ url })
+  if (!parsedRequest.success) return buildSaveFailureState(state, { errorCode: null, message: INVALID_URL_MESSAGE })
 
   let result: CreateUrlImportResponse
   try {
-    result = await urlImportApi.create(parsed.data)
+    result = await urlImportApi.create(parsedRequest.data)
   } catch (error) {
     unstable_rethrow(error)
     return buildSaveFailureState(state, convertApiErrorToFailure(error))

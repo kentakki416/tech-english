@@ -7,11 +7,15 @@ import { markAllAsReadAction } from "@/features/notification/notification.action
 import { notificationApi } from "@/features/notification/notification.api"
 
 /**
- * proxy は cookie の期限しか見ないので、ここで api の /api/admin/me を呼び、画面を直接開いたとき・再読み込みのとき
- * （router.refresh を含む）は api が token を確かめる。クライアント側の遷移では layout は描き直されないので、
- * 機密を出す画面は自分で api を呼ぶ
+ * サインイン中の admin（/api/admin/me）と通知を取得し、サイドバー・ヘッダー・本文の枠（AdminShell）の中に画面を表示する。
+ * 通知が取れなければ空にして続ける
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  /**
+   * proxy は cookie の期限しか見ないので、ここで api の /api/admin/me を呼び、画面を直接開いたとき・再読み込みのとき
+   * （router.refresh を含む）は api が token を確かめる。クライアント側の遷移では layout は描き直されないので、
+   * 機密を出す画面は自分で api を呼ぶ
+   */
   const [admin, notifications] = await Promise.all([
     adminApi.getMe(),
     /**

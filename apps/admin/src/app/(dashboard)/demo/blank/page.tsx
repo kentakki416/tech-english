@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: "Blank Page",
 }
 
+/**
+ * TailAdmin のデモの空のページ（見出しと説明の文だけのカード）を表示する
+ */
 export default function BlankPage() {
   return (
     <div>

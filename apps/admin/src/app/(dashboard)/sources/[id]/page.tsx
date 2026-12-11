@@ -23,7 +23,7 @@ type Props = {
 }
 
 /**
- * 正の整数でない id（`abc`・`0`・`1e3` など）と、API が 404 を返す id は notFound
+ * URL のパスの id のソースの詳細を取得して返す。正の整数でない id（`abc`・`0`・`1e3` など）と、API が 404 を返す id は notFound にする
  */
 const loadSource = async (id: string) => {
   if (!/^\d+$/.test(id)) notFound()
@@ -39,6 +39,9 @@ const loadSource = async (id: string) => {
   }
 }
 
+/**
+ * ソースの編集の画面を表示する。URL の id のソースの詳細と技術タグの一覧を、編集のフォーム（SourceEditForm）に渡す
+ */
 export default async function EditSourcePage({ params }: Props) {
   const { id } = await params
   const [detail, { tags }] = await Promise.all([loadSource(id), tagApi.getList()])
