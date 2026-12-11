@@ -44,8 +44,8 @@ export type CompleteStatus = "failed" | "idle" | "not_ready" | "sending"
 export type CompletedResult = Extract<CompleteGrammarSectionActionResult, { status: "completed" }> & { activeSeconds: number }
 
 /**
- * 確認問題の区画の状態。答えは 1 問ごとに送り、送れなかった答え・完了は同じ client_activity_id と秒数のまま送り直す。
- * web のサーバーに届かず Server Action が投げたときも、送れなかったとして扱う
+ * 節の確認問題を解く状態（答えた記録・完了の条件・今出す問題・送信の状態・完了の結果）を持ち、答える・送り直す・次へ進む・解き直す・完了する操作を返す。
+ * 答えは 1 問ごとに送り、送れなかった答え・完了は同じ client_activity_id と秒数のまま送り直す。web のサーバーに届かず Server Action が投げたときも、送れなかったとして扱う
  */
 export function useExerciseSession({
   completedAt,
@@ -85,7 +85,7 @@ export function useExerciseSession({
   const flow = resolveExerciseFlowState({ completedAt, completion, exerciseKeys, feedback, records, reviewIndex })
 
   /**
-   * 前に送ってからの秒数を返し、前に送った秒数（ref）を今に進める。答え・完了を新しく送るときに 1 回だけ呼ぶ
+   * 前に送ってから数えた秒数を返し、前に送った秒数（ref）を今に進める。呼ぶたびに進めるので、同じ秒数を 2 回は返さない
    */
   const takeActiveSeconds = (): number => {
     const seconds = Math.max(0, activeSeconds - sentSecondsRef.current)
@@ -93,31 +93,38 @@ export function useExerciseSession({
     return seconds
   }
 
-  const sendAnswer = async (target: PendingAnswer) => {
+  /**
+   * 答えを Server Action で送り、返事が届いたら答えた記録と完了の条件を更新して正誤の帯を出し、正誤の音を鳴らす。
+   * 送れなかったら sendStatus を failed にし、送った答えを送り直すために残す。送信中は何もしない
+   */
+  const sendAnswer = async (answerToSend: PendingAnswer) => {
     if (isSendingRef.current) return
     isSendingRef.current = true
-    setPendingAnswer(target)
+    setPendingAnswer(answerToSend)
     setSendStatus("sending")
     const response = await answerGrammarExerciseAction(sectionKey, {
-      active_seconds: target.activeSeconds,
-      answer: target.answer,
-      client_activity_id: target.clientActivityId,
-      exercise_key: target.exerciseKey,
+      active_seconds: answerToSend.activeSeconds,
+      answer: answerToSend.answer,
+      client_activity_id: answerToSend.clientActivityId,
+      exercise_key: answerToSend.exerciseKey,
     }).catch((): AnswerGrammarExerciseActionResult => ({ status: "failed" }))
     isSendingRef.current = false
     if (response.status === "failed") {
       setSendStatus("failed")
       return
     }
-    setRecords(previous => applyAnswerToRecords(previous, { answer: target.answer, exerciseKey: target.exerciseKey, result: response.result }))
+    setRecords(previous => applyAnswerToRecords(previous, { answer: answerToSend.answer, exerciseKey: answerToSend.exerciseKey, result: response.result }))
     setCompletion(response.completion)
-    setFeedback({ answer: target.answer, exerciseKey: target.exerciseKey, phase: target.phase, result: response.result })
+    setFeedback({ answer: answerToSend.answer, exerciseKey: answerToSend.exerciseKey, phase: answerToSend.phase, result: response.result })
     setPendingAnswer(null)
     setSendStatus("idle")
     if (response.result.is_correct) sound.playCorrect()
     else sound.playWrong()
   }
 
+  /**
+   * 今出している問題の答えを、新しい client_activity_id と前に送ってから数えた秒数を付けて送る。答えている問題が無いとき・送信中・送れなかった答えが残っているときは何もしない
+   */
   const submitAnswer = (answer: GrammarAnswerResponse) => {
     if (flow.kind !== "answering" || sendStatus !== "idle" || isSendingRef.current) return
     void sendAnswer({
@@ -129,10 +136,16 @@ export function useExerciseSession({
     })
   }
 
+  /**
+   * 送れなかった答えを、同じ client_activity_id と秒数のまま送り直す。送れなかった答えが無ければ何もしない
+   */
   const resendAnswer = () => {
     if (pendingAnswer && sendStatus === "failed") void sendAnswer(pendingAnswer)
   }
 
+  /**
+   * 正誤の帯を閉じて次の問題へ進み、進んだこと（hasAdvanced）を記録する。解き直しの中なら、解き直す位置を 1 つ進める。帯が出ていなければ何もしない
+   */
   const goNext = () => {
     if (flow.kind !== "feedback") return
     setFeedback(null)
@@ -140,21 +153,28 @@ export function useExerciseSession({
     if (reviewIndex !== null) setReviewIndex(reviewIndex + 1)
   }
 
+  /**
+   * 完了済みの節を、節の最初の問題から解き直し始める。帯を閉じ、進んだこと（hasAdvanced）を記録する
+   */
   const startReview = () => {
     setFeedback(null)
     setHasAdvanced(true)
     setReviewIndex(0)
   }
 
+  /**
+   * 節の完了を Server Action で記録し、記録できたら完了の結果（節を開いてから数えた秒数を含む）を持って、ページのサーバーの描画を取り直す（router.refresh）。
+   * 記録できなかったら completeStatus を failed か not_ready にし、次に呼んだときは同じ client_activity_id と秒数で送り直す。送信中は何もしない
+   */
   const complete = async () => {
     if (isSendingRef.current) return
     isSendingRef.current = true
-    const target = pendingComplete ?? { activeSeconds: takeActiveSeconds(), clientActivityId: crypto.randomUUID() }
-    setPendingComplete(target)
+    const completionToSend = pendingComplete ?? { activeSeconds: takeActiveSeconds(), clientActivityId: crypto.randomUUID() }
+    setPendingComplete(completionToSend)
     setCompleteStatus("sending")
     const response = await completeGrammarSectionAction(sectionKey, {
-      active_seconds: target.activeSeconds,
-      client_activity_id: target.clientActivityId,
+      active_seconds: completionToSend.activeSeconds,
+      client_activity_id: completionToSend.clientActivityId,
     }).catch((): CompleteGrammarSectionActionResult => ({ status: "failed" }))
     isSendingRef.current = false
     if (response.status !== "completed") {

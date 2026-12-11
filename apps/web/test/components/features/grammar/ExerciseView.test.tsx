@@ -54,6 +54,9 @@ const FEEDBACK: ExerciseFeedback = {
   },
 }
 
+/**
+ * ExerciseView を、4 択の問題（表示の順は ORDER）・採点の前・送っていない状態で描き、props で上書きする。onNext・onResend・onSubmit のモックを返す
+ */
 const renderView = (props: Partial<Parameters<typeof ExerciseView>[0]> = {}) => {
   const handlers = { onNext: vi.fn(), onResend: vi.fn(), onSubmit: vi.fn() }
   render(
