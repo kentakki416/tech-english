@@ -68,28 +68,33 @@ export type SourceDeleteResult =
 
 export interface SourceRepository {
   /**
-   * sourceId を省略すると全ソース分
+   * ソースごと・問題の状態ごとの問題の件数を返す。sourceId を省略すると全ソース分
    */
   countPassagesBySource(sourceId?: number, options?: ReadOptions): Promise<PassageCountRow[]>
   /**
-   * ソースと source_tags（input.tagIds）を 1 トランザクションで作る
+   * ソースと source_tags（input.tagIds）を 1 トランザクションで作り、作ったソースをタグ付きで返す。
+   * 取得元の重複・タグの消失は throw せず、duplicate・missing_tags で返す
    */
   create(input: SourceCreateInput): Promise<SourceCreateResult>
   /**
-   * 収集中かの判定と、挑戦記録・問題（状態を問わない）・文書・ソースの削除を 1 トランザクションで行う
+   * ソースを、挑戦記録・問題（状態を問わない）・文書ごと消し、消した挑戦記録と問題の件数を返す。収集中なら何も消さずに collecting、
+   * ソースが無ければ not_found を返す。収集中かの判定と削除は 1 トランザクションで行う
    */
   deleteWithContent(id: number): Promise<SourceDeleteResult>
   /**
-   * id の昇順
+   * すべてのソースをタグ付きで id の昇順に返す
    */
   findAll(options?: ReadOptions): Promise<SourceWithTags[]>
+  /**
+   * ソースをタグ付きで返す。無ければ null
+   */
   findById(id: number, options?: ReadOptions): Promise<SourceWithTags | null>
   /**
-   * 重複の検査に使うだけなのでタグは読まない
+   * GitHub のリポジトリ（repository カラム）が一致するソースを、タグを読まずに返す。無ければ null
    */
   findByRepository(repository: string): Promise<Source | null>
   /**
-   * 重複の検査に使うだけなのでタグは読まない
+   * サイトの URL（site_url カラム）が一致するソースを、タグを読まずに返す。無ければ null
    */
   findBySiteUrl(siteUrl: string): Promise<Source | null>
   /**

@@ -52,17 +52,17 @@ export class DrizzleUserRepository implements UserRepository {
     const reader = options?.fromPrimary ? this._db.$primary : this._db
     const [row] = await reader.select().from(users).where(eq(users.id, id))
     if (!row) return null
-    return this._toDomainUser(row)
+    return this._convertUserRowToDomain(row)
   }
 
-  /**
-   * users に、提出の数と最後の study_date・単語帳の最後の study_date・ログイン方法を、それぞれユーザーごとに束ねて left join する
-   */
   public async findForAdmin(query: FindUsersForAdminQuery): Promise<{ items: AdminUserListItem[]; total: number }> {
-    const condition = query.q === undefined
+    const searchCondition = query.q === undefined
       ? sql`TRUE`
       : sql`(u.name ILIKE ${buildContainsLikePattern(query.q)} ESCAPE '\\' OR u.email ILIKE ${buildContainsLikePattern(query.q)} ESCAPE '\\')`
-    const select = sql`
+    /**
+     * users に、提出の数と最後の study_date・単語帳の最後の study_date・ログイン方法を、それぞれユーザーごとに束ねて left join する
+     */
+    const userListSelect = sql`
       SELECT u.id, u.avatar_url, u.email, u.name, u.timezone,
              u.created_at::text AS created_at, u.updated_at::text AS updated_at,
              coalesce(a.solved_attempts, 0) AS solved_attempts,
@@ -78,35 +78,35 @@ export class DrizzleUserRepository implements UserRepository {
         LEFT JOIN (
           SELECT user_id, array_agg(DISTINCT provider ORDER BY provider) AS providers FROM auth_accounts GROUP BY user_id
         ) p ON p.user_id = u.id
-       WHERE ${condition}
+       WHERE ${searchCondition}
     `
     const direction = query.order === "asc" ? sql`ASC` : sql`DESC`
-    const result = await this._db.execute<AdminUserListRow>(sql`
-      ${select}
+    const userListResult = await this._db.execute<AdminUserListRow>(sql`
+      ${userListSelect}
        ORDER BY ${ADMIN_USER_SORT_EXPRESSIONS[query.sort]} ${direction} NULLS LAST, u.id
        LIMIT ${query.limit} OFFSET ${query.offset}
     `)
-    if (result.rows.length > 0) {
-      return { items: result.rows.map((row) => this._toAdminUserListItem(row)), total: Number(result.rows[0].total) }
+    if (userListResult.rows.length > 0) {
+      return { items: userListResult.rows.map((row) => this._convertAdminUserListRowToItem(row)), total: Number(userListResult.rows[0].total) }
     }
     if (query.offset === 0) return { items: [], total: 0 }
     /**
      * 範囲外のページ（offset が 1 以上で行が 0 件）では count(*) OVER () が取れないので、件数だけ数え直す。
      * 結ぶ集計はどれもユーザーに 1 対 1 なので、件数は users だけで数えられる
      */
-    const counted = await this._db.execute<{ total: string }>(sql`SELECT count(*) AS total FROM users u WHERE ${condition}`)
-    return { items: [], total: Number(counted.rows[0]?.total ?? 0) }
+    const userCountResult = await this._db.execute<{ total: string }>(sql`SELECT count(*) AS total FROM users u WHERE ${searchCondition}`)
+    return { items: [], total: Number(userCountResult.rows[0]?.total ?? 0) }
   }
 
-  /**
-   * FOR NO KEY UPDATE にするのは、同じユーザーのほかのテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
-   * FOR NO KEY UPDATE 同士はぶつかるので、同じ行を取るトランザクションどうしが直列になる
-   */
   public async lockUser(userId: number, tx: TransactionContext): Promise<boolean> {
     const rows = await resolveDrizzleClient(this._db, tx)
       .select({ id: users.id })
       .from(users)
       .where(eq(users.id, userId))
+      /**
+       * FOR NO KEY UPDATE にするのは、同じユーザーのほかのテーブルへの insert（外部キーの確認が取る FOR KEY SHARE）を待たせないため。
+       * FOR NO KEY UPDATE 同士はぶつかるので、同じ行を取るトランザクションどうしが直列になる
+       */
       .for("no key update")
     return rows.length > 0
   }
@@ -114,7 +114,7 @@ export class DrizzleUserRepository implements UserRepository {
   public async findByEmail(email: string): Promise<User | null> {
     const [row] = await this._db.select().from(users).where(eq(users.email, email))
     if (!row) return null
-    return this._toDomainUser(row)
+    return this._convertUserRowToDomain(row)
   }
 
   public async create(data: CreateUserInput, tx?: TransactionContext): Promise<User> {
@@ -128,7 +128,7 @@ export class DrizzleUserRepository implements UserRepository {
         timezone: data.timezone,
       })
       .returning()
-    return this._toDomainUser(row)
+    return this._convertUserRowToDomain(row)
   }
 
   public async updateProfile(id: number, data: UpdateUserProfileInput): Promise<User> {
@@ -141,7 +141,7 @@ export class DrizzleUserRepository implements UserRepository {
       .where(eq(users.id, id))
       .returning()
     if (!row) throw new Error(`User not found: id=${id}`)
-    return this._toDomainUser(row)
+    return this._convertUserRowToDomain(row)
   }
 
   public async updateTimezone(id: number, timezone: string): Promise<User> {
@@ -151,14 +151,17 @@ export class DrizzleUserRepository implements UserRepository {
       .where(eq(users.id, id))
       .returning()
     if (!row) throw new Error(`User not found: id=${id}`)
-    return this._toDomainUser(row)
+    return this._convertUserRowToDomain(row)
   }
 
   public async deleteById(id: number): Promise<void> {
     await this._db.delete(users).where(eq(users.id, id))
   }
 
-  private _toAdminUserListItem(row: AdminUserListRow): AdminUserListItem {
+  /**
+   * admin のユーザー一覧のクエリの行（列名は snake_case、日時は ::text）を AdminUserListItem の形にする
+   */
+  private _convertAdminUserListRowToItem(row: AdminUserListRow): AdminUserListItem {
     return {
       avatarUrl: row.avatar_url,
       createdAt: convertUtcTimestampTextToDate(row.created_at),
@@ -173,7 +176,10 @@ export class DrizzleUserRepository implements UserRepository {
     }
   }
 
-  private _toDomainUser(row: UserRow): User {
+  /**
+   * users テーブルの行を domain の User の形に写す
+   */
+  private _convertUserRowToDomain(row: UserRow): User {
     return {
       avatarUrl: row.avatarUrl,
       createdAt: row.createdAt,

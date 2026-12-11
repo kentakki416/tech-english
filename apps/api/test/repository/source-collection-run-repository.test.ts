@@ -10,6 +10,9 @@ const sourceCollectionRunRepository = new DrizzleSourceCollectionRunRepository(t
 const NOW = new Date("2026-10-22T04:00:00.000Z")
 const STALE_BEFORE = new Date("2026-10-22T03:30:00.000Z")
 
+/**
+ * source_collection_runs テーブルの行を、repository を通さずにそのまま読む。無ければ undefined
+ */
 const selectRun = async (id: number) => {
   const [row] = await testDb.select().from(sourceCollectionRuns).where(eq(sourceCollectionRuns.id, id))
   return row

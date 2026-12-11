@@ -1,6 +1,9 @@
 import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 
+/**
+ * テスト用のカタログの PackageGrammarContentRepository を作る。includeDrafts で下書きの章も見せるかを決める
+ */
 const buildRepository = (includeDrafts: boolean) =>
   new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts })
 
@@ -48,6 +51,9 @@ describe("PackageGrammarContentRepository", () => {
   describe("getCatalog", () => {
     describe("正常系", () => {
       it("下書きを含めないなら公開した章だけ、含めるなら全部の章を本の順で返す", async () => {
+        /**
+         * カタログの章のキーを、部・章の順に並べて返す
+         */
         const listChapterKeys = async (includeDrafts: boolean) =>
           (await buildRepository(includeDrafts).getCatalog()).parts.flatMap((part) => part.chapters.map((chapter) => chapter.key))
 

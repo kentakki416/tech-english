@@ -10,11 +10,17 @@ const transactionRunner = new DrizzleTransactionRunner(testDb)
 
 class RollbackForTest extends Error {}
 
+/**
+ * ユーザーの救済の行を、増えた日（と使った日）を指定して 1 行入れて返す
+ */
 const insertRescue = async (userId: number, values: { earnedOn: string; usedOn?: string | null }) => {
   const [row] = await testDb.insert(streakRescues).values({ userId, ...values }).returning()
   return row
 }
 
+/**
+ * ユーザーの救済の行を、DB から直接 id の順に読んで返す
+ */
 const selectRescues = async (userId: number) =>
   testDb.select().from(streakRescues).where(eq(streakRescues.userId, userId)).orderBy(asc(streakRescues.id))
 

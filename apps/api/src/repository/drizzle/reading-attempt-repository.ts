@@ -44,6 +44,9 @@ type ReadingAttemptRow = typeof readingAttempts.$inferSelect
 type AttemptAnswerRow = typeof attemptAnswers.$inferSelect
 type AttemptWordLookupRow = typeof attemptWordLookups.$inferSelect
 
+/**
+ * reading_attempts テーブルの行を、domain の挑戦（ReadingAttempt）に写す
+ */
 const convertReadingAttemptRowToDomain = (row: ReadingAttemptRow): ReadingAttempt => ({
   id: row.id,
   correctCount: row.correctCount,
@@ -65,6 +68,9 @@ const convertReadingAttemptRowToDomain = (row: ReadingAttemptRow): ReadingAttemp
   updatedAt: row.updatedAt,
 })
 
+/**
+ * attempt_answers テーブルの行を、domain の挑戦の回答（AttemptAnswer）に写す
+ */
 const convertAttemptAnswerRowToDomain = (row: AttemptAnswerRow): AttemptAnswer => ({
   id: row.id,
   attemptId: row.attemptId,
@@ -75,6 +81,9 @@ const convertAttemptAnswerRowToDomain = (row: AttemptAnswerRow): AttemptAnswer =
   updatedAt: row.updatedAt,
 })
 
+/**
+ * attempt_word_lookups テーブルの行を、domain の挑戦で調べた単語（AttemptWordLookup）に写す
+ */
 const convertAttemptWordLookupRowToDomain = (row: AttemptWordLookupRow): AttemptWordLookup => ({
   id: row.id,
   attemptId: row.attemptId,
@@ -89,39 +98,53 @@ const convertAttemptWordLookupRowToDomain = (row: AttemptWordLookupRow): Attempt
 })
 
 /**
- * 期限内の挑戦中の条件（日時は列の型で変換させるため、生の SQL に Date を埋め込まない）
+ * 期限内の挑戦中（status が in_progress で、started_at が aliveSince より後）に当てはまる条件を作る
  */
 const buildAliveInProgressCondition = (aliveSince: Date) =>
-  and(eq(readingAttempts.status, "in_progress"), gt(readingAttempts.startedAt, aliveSince))
+  and(
+    eq(readingAttempts.status, "in_progress"),
+    /**
+     * 日時は列の型で変換させるため、生の SQL に Date を埋め込まない
+     */
+    gt(readingAttempts.startedAt, aliveSince),
+  )
 
 const UTC_OFFSET_PATTERN = /^[+-]\d{2}:\d{2}$/
 
 /**
- * AT TIME ZONE に渡すタイムゾーン。ユーザーのタイムゾーンは Intl が受ける名前で保存していて、ほかの機能は今日を Intl で求める。
- * Postgres は Intl の別名を知らない（AET）か別の地域として読み（IST はイスラエル）、`+09:00` の文字列は POSIX の符号（西が正）で読むので、
+ * ユーザーのタイムゾーン（Intl が受ける名前か `+09:00` の形のオフセット）を、AT TIME ZONE に渡す値にする。
  * 名前は Intl の正規の名前に、オフセットは interval（東が正）にして、Intl と同じ地域・向きにそろえる
  */
-const toPostgresTimeZone = (timeZone: string): SQL => {
+const convertTimeZoneForPostgres = (timeZone: string): SQL => {
   /**
    * Intl は +0900・+09 も受けて +09:00 にするので、正規の名前にしてからオフセットかを見る。Node 20 の Intl はオフセットを受けないので、オフセットの形はそのまま使う
    */
-  const resolved = UTC_OFFSET_PATTERN.test(timeZone) ? timeZone : new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone
-  return UTC_OFFSET_PATTERN.test(resolved) ? sql`${resolved}::interval` : sql`${resolved}`
+  const canonicalTimeZone = UTC_OFFSET_PATTERN.test(timeZone) ? timeZone : new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone
+  /**
+   * ユーザーのタイムゾーンは Intl が受ける名前で保存していて、ほかの機能は今日を Intl で求める。
+   * Postgres は Intl の別名を知らない（AET）か別の地域として読み（IST はイスラエル）、`+09:00` の文字列は POSIX の符号（西が正）で読むので、
+   * Intl の正規の名前と interval にして渡す
+   */
+  return UTC_OFFSET_PATTERN.test(canonicalTimeZone) ? sql`${canonicalTimeZone}::interval` : sql`${canonicalTimeZone}`
 }
 
 /**
- * その地域の date の始まり（最初の 0 時）を UTC の timestamp without time zone にする。
- * 0 時が 2 回ある日（America/Havana の 2025-11-02）は Postgres が 0 時を後の方で読むので、前の日の 23 時の 1 時間後にする
+ * その地域の date の始まり（最初の 0 時）を、UTC の timestamp without time zone にする SQL を作る
  */
 const convertLocalStartOfDayToUtc = (date: SQL, zone: SQL): SQL =>
+  /**
+   * 0 時が 2 回ある日（America/Havana の 2025-11-02）は Postgres が 0 時を後の方で読むので、前の日の 23 時の 1 時間後にする
+   */
   sql`((((${date})::timestamp - interval '1 hour') AT TIME ZONE ${zone}) + interval '1 hour') AT TIME ZONE 'UTC'`
 
 /**
- * now を timeZone の地域で見た日の始まりと次の日の始まりを、started_at と同じ UTC の timestamp without time zone で返す。
- * 境目は Postgres の AT TIME ZONE で求める（夏時間の日も 1 日の長さがずれない）
+ * now を timeZone の地域で見た日の始まりと次の日の始まりを、started_at と同じ UTC の timestamp without time zone で返す
  */
 const buildLocalDayRange = (now: Date, timeZone: string): { end: SQL, start: SQL } => {
-  const zone = toPostgresTimeZone(timeZone)
+  const zone = convertTimeZoneForPostgres(timeZone)
+  /**
+   * 境目は Postgres の AT TIME ZONE で求める（夏時間の日も 1 日の長さがずれない）
+   */
   const localDate = sql`((${convertInstantToUtcTimestamp(now)} AT TIME ZONE 'UTC') AT TIME ZONE ${zone})::date`
   return {
     end: convertLocalStartOfDayToUtc(sql`${localDate} + 1`, zone),
@@ -141,7 +164,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
     today: { now: Date, timeZone: string },
     options?: ReadOptions,
   ): Promise<number> {
-    const day = buildLocalDayRange(today.now, today.timeZone)
+    const localDayRange = buildLocalDayRange(today.now, today.timeZone)
     /**
      * notExists は渡した SQL を括弧で包まないので、括弧を付ける
      */
@@ -149,7 +172,7 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
       SELECT 1 FROM ${readingAttempts} AS previous_attempts
       WHERE previous_attempts.user_id = ${readingAttempts.userId}
         AND previous_attempts.passage_id = ${readingAttempts.passageId}
-        AND previous_attempts.started_at < ${day.start}
+        AND previous_attempts.started_at < ${localDayRange.start}
     )`
     const [row] = await this._resolveReader(options)
       .select({ count: countDistinct(readingAttempts.passageId) })
@@ -157,17 +180,14 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
       .where(
         and(
           eq(readingAttempts.userId, userId),
-          gte(readingAttempts.startedAt, day.start),
-          lt(readingAttempts.startedAt, day.end),
+          gte(readingAttempts.startedAt, localDayRange.start),
+          lt(readingAttempts.startedAt, localDayRange.end),
           notExists(previousAttemptQuery),
         ),
       )
     return row?.count ?? 0
   }
 
-  /**
-   * 部分 unique index（(user_id, passage_id) WHERE status = 'in_progress'）を ON CONFLICT の対象にするため、index と同じ条件を付ける
-   */
   public async createInProgress(input: CreateReadingAttemptInput): Promise<ReadingAttempt | null> {
     const [row] = await this._db
       .insert(readingAttempts)
@@ -178,6 +198,9 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         timeLimitSeconds: input.timeLimitSeconds,
         userId: input.userId,
       })
+      /**
+       * 部分 unique index（(user_id, passage_id) WHERE status = 'in_progress'）を ON CONFLICT の対象にするため、index と同じ条件を付ける
+       */
       .onConflictDoNothing({ target: [readingAttempts.userId, readingAttempts.passageId], where: sql`status = 'in_progress'` })
       .returning()
     return row ? convertReadingAttemptRowToDomain(row) : null
@@ -258,9 +281,6 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
     return row ? convertReadingAttemptRowToDomain(row) : null
   }
 
-  /**
-   * 意味の出どころは source で決まるので、用語集・辞書の join にそれぞれ source の条件を付ける
-   */
   public async findWordLookupsWithMeaning(attemptId: number, options?: ReadOptions): Promise<WordLookupWithMeaning[]> {
     const rows = await this._resolveReader(options)
       .select({
@@ -269,6 +289,9 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
         lookup: attemptWordLookups,
       })
       .from(attemptWordLookups)
+      /**
+       * 意味の出どころは source で決まるので、用語集・辞書の join にそれぞれ source の条件を付ける
+       */
       .leftJoin(
         passageGlossaryEntries,
         and(eq(attemptWordLookups.source, "glossary"), eq(passageGlossaryEntries.id, attemptWordLookups.glossaryEntryId)),
@@ -360,6 +383,9 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
     return rows
   }
 
+  /**
+   * options.fromPrimary が true なら primary の client を、そうでなければ既定の client（read replica があればそちらに流れる）を返す
+   */
   private _resolveReader(options?: ReadOptions): DrizzleClient["$primary"] {
     return options?.fromPrimary ? this._db.$primary : this._db
   }

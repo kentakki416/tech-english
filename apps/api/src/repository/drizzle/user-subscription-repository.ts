@@ -14,10 +14,13 @@ export class DrizzleUserSubscriptionRepository implements UserSubscriptionReposi
 
   public async findByUserId(userId: number): Promise<UserSubscription | null> {
     const [row] = await this._db.select().from(userSubscriptions).where(eq(userSubscriptions.userId, userId))
-    return row ? this._toDomainUserSubscription(row) : null
+    return row ? this._convertUserSubscriptionRowToDomain(row) : null
   }
 
-  private _toDomainUserSubscription(row: UserSubscriptionRow): UserSubscription {
+  /**
+   * user_subscriptions テーブルの行を domain の UserSubscription の形に写す
+   */
+  private _convertUserSubscriptionRowToDomain(row: UserSubscriptionRow): UserSubscription {
     return {
       id: row.id,
       endsAt: row.endsAt,

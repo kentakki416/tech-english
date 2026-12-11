@@ -10,6 +10,9 @@ const KEY = {
   url: "https://go.dev/doc/tutorial/getting-started",
 }
 
+/**
+ * Redis に置いた URL の取り込みのページのキーを、すべて返す
+ */
 const findCacheKeys = async () => testRedis.keys("url_import_page:*")
 
 beforeEach(async () => {

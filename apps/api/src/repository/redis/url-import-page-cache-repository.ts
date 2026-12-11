@@ -48,10 +48,10 @@ export class IoRedisUrlImportPageCacheRepository implements UrlImportPageCacheRe
   }
 
   public async find(key: UrlImportPageCacheKey): Promise<FetchedPage | null> {
-    const raw = await this._redis.get(this._keyOf(key))
-    if (raw === null) return null
+    const cachedJson = await this._redis.get(this._buildRedisKey(key))
+    if (cachedJson === null) return null
     try {
-      const parsed = fetchedPageSchema.safeParse(JSON.parse(raw))
+      const parsed = fetchedPageSchema.safeParse(JSON.parse(cachedJson))
       return parsed.success ? parsed.data : null
     } catch {
       return null
@@ -59,10 +59,13 @@ export class IoRedisUrlImportPageCacheRepository implements UrlImportPageCacheRe
   }
 
   public async save(key: UrlImportPageCacheKey, page: FetchedPage): Promise<void> {
-    await this._redis.set(this._keyOf(key), JSON.stringify(page), "EX", TTL_SECONDS)
+    await this._redis.set(this._buildRedisKey(key), JSON.stringify(page), "EX", TTL_SECONDS)
   }
 
-  private _keyOf(key: UrlImportPageCacheKey): string {
+  /**
+   * ページを置く Redis のキーを、ソースの id・ソースの更新日時・URL のハッシュから作る
+   */
+  private _buildRedisKey(key: UrlImportPageCacheKey): string {
     const urlHash = createHash("sha256").update(key.url).digest("hex")
     return `${KEY_PREFIX}:${key.sourceId}:${key.sourceUpdatedAt.getTime()}:${urlHash}`
   }

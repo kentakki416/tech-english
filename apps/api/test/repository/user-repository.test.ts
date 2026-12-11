@@ -164,6 +164,9 @@ describe("UserRepository", () => {
 describe("UserRepository.findForAdmin", () => {
   const query = { limit: 50, offset: 0, order: "desc" as const, sort: "created_at" as const }
 
+  /**
+   * 作った日時を指定してユーザーを 1 人入れて返す。メールアドレスと名前は省くと既定の値、null を渡すと空にする
+   */
   const insertUser = async (values: { createdAt: string; email?: string | null; name?: string | null }) => {
     const [user] = await testDb
       .insert(users)

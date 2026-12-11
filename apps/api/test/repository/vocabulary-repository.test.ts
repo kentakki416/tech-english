@@ -19,7 +19,10 @@ const REVIEW_BASE = {
   studyDate: "2026-10-14",
 }
 
-const at = (iso: string): Date => new Date(iso)
+/**
+ * ISO 8601 の文字列を Date にする
+ */
+const parseIsoDate = (iso: string): Date => new Date(iso)
 
 beforeEach(async () => {
   await cleanupTestData()
@@ -39,13 +42,13 @@ describe("VocabularyRepository", () => {
         const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
         await insertDictionaryEntry("logic", "論理")
         await insertWordLookup(read.attempt, {
-          createdAt: at("2026-10-10T02:00:00.000Z"),
+          createdAt: parseIsoDate("2026-10-10T02:00:00.000Z"),
           glossaryEntryId: read.glossaryIdByLemma.get("escape hatch"),
           lemma: "escape hatch",
           source: "glossary",
           surface: "escape hatch",
         })
-        await insertWordLookup(read.attempt, { createdAt: at("2026-10-10T02:30:00.000Z"), lemma: "logic", source: "dictionary", surface: "logic" })
+        await insertWordLookup(read.attempt, { createdAt: parseIsoDate("2026-10-10T02:30:00.000Z"), lemma: "logic", source: "dictionary", surface: "logic" })
 
         const encounters = await vocabularyRepository.findNewEncounters(user.id, 10)
 
@@ -71,8 +74,8 @@ describe("VocabularyRepository", () => {
         const older = await insertReadPassage(user.id, "2026-10-09T03:00:00.000Z")
         const newer = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
         await insertDictionaryEntry("render", "表現する")
-        await insertWordLookup(older.attempt, { createdAt: at("2026-10-09T02:00:00.000Z"), lemma: "render", source: "dictionary", surface: "rendered" })
-        await insertWordLookup(newer.attempt, { createdAt: at("2026-10-10T02:00:00.000Z"), lemma: "render", source: "dictionary", surface: "rendering" })
+        await insertWordLookup(older.attempt, { createdAt: parseIsoDate("2026-10-09T02:00:00.000Z"), lemma: "render", source: "dictionary", surface: "rendered" })
+        await insertWordLookup(newer.attempt, { createdAt: parseIsoDate("2026-10-10T02:00:00.000Z"), lemma: "render", source: "dictionary", surface: "rendering" })
 
         const [encounter] = await vocabularyRepository.findNewEncounters(user.id, 1)
 
@@ -83,8 +86,8 @@ describe("VocabularyRepository", () => {
         const user = await insertAttemptUser()
         const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
         await insertDictionaryEntry("effect", "効果")
-        await insertWordLookup(read.attempt, { createdAt: at("2026-10-10T02:00:00.000Z"), lemma: "Effect", source: "dictionary", surface: "Effect" })
-        await insertWordLookup(read.attempt, { createdAt: at("2026-10-10T02:10:00.000Z"), lemma: "effect", source: "dictionary", surface: "effect" })
+        await insertWordLookup(read.attempt, { createdAt: parseIsoDate("2026-10-10T02:00:00.000Z"), lemma: "Effect", source: "dictionary", surface: "Effect" })
+        await insertWordLookup(read.attempt, { createdAt: parseIsoDate("2026-10-10T02:10:00.000Z"), lemma: "effect", source: "dictionary", surface: "effect" })
 
         const encounters = await vocabularyRepository.findNewEncounters(user.id, 10)
 

@@ -5,6 +5,9 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const tagRepository = new DrizzleTagRepository(testDb)
 
+/**
+ * GitHub のリポジトリのソースを、repository の名前で 1 つ入れて返す
+ */
 const insertSource = async (repository: string) => {
   const [row] = await testDb
     .insert(sources)
@@ -25,11 +28,17 @@ const insertSource = async (repository: string) => {
   return row
 }
 
+/**
+ * 名前と色を指定してタグを 1 つ入れて返す
+ */
 const insertTag = async (name: string, color: typeof tags.$inferInsert.color = "blue") => {
   const [row] = await testDb.insert(tags).values({ color, name }).returning()
   return row
 }
 
+/**
+ * tags テーブルの行の数を返す
+ */
 const countTags = async () => (await testDb.select().from(tags)).length
 
 beforeEach(async () => {
