@@ -70,7 +70,7 @@ admin は DB を直接触らず、必ず Express API を経由する。tech-engl
 - 土台からデモを import しない（lint の `import/no-restricted-paths` で強制）。デモだけの CSS は `components/demo/demo.css` に置き、`globals.css` に足さない
 - デザインモック（`/mock`）はサイドバーに出さず、URL を直接開いて見る
 
-左上のロゴとそのリンク先は `components/layout/AppLogo.tsx`（`src/config/app.ts` の `name` の頭文字のアイコンと `name` の文字。サイドバー・スマホ幅のヘッダー・サインイン画面で使い、サインイン画面の暗い背景では `tone="inverse"`）。favicon は `public/favicon.svg`（同じアイコン）。
+左上のロゴとそのリンク先は `components/layout/AppLogo.tsx`（`src/config/app.ts` の `name` の頭文字のアイコンと `name` の文字。サイドバー・スマホ幅のヘッダー・サインイン画面で使い、サインイン画面の暗い背景では `tone="inverse"`）。favicon は `public/favicon.svg`（同じアイコン）。画像のロゴにするときは `AppLogo.tsx` の中身だけを `<Image>` に替える（呼び出し側は変えない）。ブランドの色は `src/app/globals.css` の `@theme` の `--color-brand-*` で変える。
 
 アプリ名・説明・言語・タイムゾーンは `src/config/app.ts`（`appConfig`）で変える。タブのタイトルは root の `app/layout.tsx` の `metadata.title.template`（`%s | tech-english admin`）で組み立てるので、各ページの `metadata.title` にはページ名だけを書く（アプリ名を付けない）。
 

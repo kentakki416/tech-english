@@ -27,7 +27,7 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 | Controller | `src/controller/{feature}/` | API と 1 対 1。**try-catch を書かない**。`Result` は必ず `sendError` 経由で返す |
 | Service | `src/service/` | `export const` のアロー関数。**戻り値は必ず `Promise<Result<T>>`** |
 | Repository | interface は `src/repository/`、実装は `src/repository/drizzle/` `src/repository/redis/`（package の中身をメモリに持つものは `src/repository/content/`） | **service / controller は `src/repository` バレルから interface だけ import する**（実装ディレクトリから import しない）。**DB の repository を足すときは `test/repository/` に実 DB で検証するテストを加える** |
-| Domain 型 | `@repo/domain` | api / cron / worker で共有。`@repo/api-schema` にも Drizzle にも依存しない |
+| Domain 型 | `@repo/domain` | 業務が決める形の型と、業務の判定・計算。`@repo/api-schema` にも Drizzle にも依存しない |
 
 - **Service の Repository 引数は単一でも `repo: { xxxRepository }` のオブジェクトにまとめる**。将来 Repository が増えてもシグネチャを変えずに済むため
 - **DI は `src/index.ts`** で Repository → Controller → Router の順に組み立てる。実装クラスを import してよいのはここと Controller インテグレーションテストだけ
@@ -73,6 +73,9 @@ try/catch を許容するのは次の 3 つだけ。
 - **アサーションは最終状態まで含める**。呼び出し回数だけでなく DB / Redis の結果まで確認する
 - **オブジェクトは一括 assertion にする**。API レスポンス（外部契約）は `toEqual` + `expect.any(...)`（フィールド増減で落ちる方が望ましい）、DB 行（内部状態）は `toMatchObject`
 - **境界値テストは必須**（日付フィルタの境界、条件分岐の境界）
+- **Service のテストで自作の Fake（`InMemoryXxxRepository` など）を使うのは、1 つのテストの中で状態の読み書きが何度も絡むときだけ**。`vi.mock()` はテストをモジュールのパスに結びつけるので使わない
+- **Service のテストは、正常系・業務エラー（`Result` の err）・想定外の throw がそのまま伝わること（`rejects.toThrow`）・依存を正しい引数で呼んだことを確かめる**
+- **Controller のテストは、ルートを登録した後に `attachUnhandledExceptionHandler(app)` を呼ぶ**。本番と同じく、リクエストのスキーマ違反を 400、レスポンスのスキーマ違反と想定外の throw を 500 に変えた状態で確かめるため
 - **足したテストは、実装を壊すと落ちることを確かめる**。実装と同じ思い込みで書いたテストは、実装が間違っていても通るため
   - 壊す前に、作業中の変更をコミットしておく（戻すときに作業中の変更まで消さないため）
   - 足したテストが確かめている振る舞いごとに、実装を 1 か所だけ壊す（比べる演算子を `<` から `<=` に、Drizzle の `gt` を `gte` にする、返す値を変える、条件を 1 つ外す など）。同じ振る舞いを見るテストはまとめて 1 回でよい
@@ -133,7 +136,7 @@ admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は 
 - fetch はグローバルではなく undici のもの（npm の undici の `Agent` をグローバルの fetch に渡すと版の違いで動かないことがあるため）。undici は Node 20 で動く v7 に固定している（v8 は Node 22.19 以上が必要）
 - `@repo/passage-extractor`（jsdom）と `web-page/`（undici）は、`page-fetcher.ts` の中で使うときに `import()` で読む。重く、ほかの API のコールドスタートを遅くしないため。service・Repository は型だけを import する
 - `@repo/passage-extractor` は CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:20-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンを変えるときはビルドした dist で読めることを確かめる
-- 取得は始めてから 15 秒で打ち切る（API Gateway と Lambda の 29 秒に、抽出・DB・コールドスタートの分を残して収めるため）。期限・Crawl-delay の上限・リクエストの間隔は `page-fetcher.ts` の定数
+- 取得は始めてから 15 秒で打ち切る（Lambda のタイムアウトの 29 秒に、抽出・DB・コールドスタートの分を残して収めるため）。期限・Crawl-delay の上限・リクエストの間隔は `page-fetcher.ts` の定数
 - 取得・抽出したページは Redis（`url_import_page:*`、10 分）に置き、確認と保存で使い回す（`IoRedisUrlImportPageCacheRepository`）。キャッシュの読み書きに失敗しても取得して進める
 - テストは実在のサイトにリクエストを送らない（`fetch`・`sleep`・`now` を差し替える。`localhost` を名前解決で弾くテストだけは実物の undici を使い、外部には接続しない）
 
