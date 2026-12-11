@@ -8,7 +8,7 @@ import { verifyAdminAccessToken } from "../lib/admin-jwt"
 
 export interface AdminAuthRequest extends Request {
   /**
-   * ADMIN_PUBLIC_PATHS に無いパスでは、authenticateAdmin を通った時点で必ずある
+   * ADMIN_PUBLIC_PATHS に無いパスでは、adminAuthMiddleware を通った時点で必ずある
    */
   adminId?: number
 }
@@ -41,7 +41,7 @@ const rejectAdminRequest = (req: Request, res: Response, error: string) => {
  * `/api/admin` の下のリクエストを admin の access token（Bearer）で認証する。公開のパス（ADMIN_PUBLIC_PATHS）はそのまま通し、
  * それ以外はトークンが無い・検証できなければ 401 を返す。通したら `req.adminId` を埋め、以降のログのコンテキストに adminId を足す
  */
-export const authenticateAdmin = (req: AdminAuthRequest, res: Response, next: NextFunction) => {
+export const adminAuthMiddleware = (req: AdminAuthRequest, res: Response, next: NextFunction) => {
   /**
    * ここでの req.path は mount からの相対（/auth/google など）
    */

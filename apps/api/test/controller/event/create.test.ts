@@ -3,14 +3,14 @@ import request from "supertest"
 import { FakeEventTracker } from "@repo/events"
 
 import { EventCreateController } from "../../../src/controller/event/create"
-import { createEventRouter } from "../../../src/routes/event-router"
+import { eventRouter } from "../../../src/routes/event-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis } from "../setup"
 
 const eventTracker = new FakeEventTracker()
 
 const app = createTestApp()
-app.use("/api/events", createEventRouter({ create: new EventCreateController(eventTracker) }))
+app.use("/api/events", eventRouter({ create: new EventCreateController(eventTracker) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

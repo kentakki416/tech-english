@@ -1,6 +1,8 @@
 import { Anthropic } from "@anthropic-ai/sdk"
 import type { Message, MessageCreateParamsNonStreaming, OutputConfig } from "@anthropic-ai/sdk/resources/messages"
 
+import { convertErrorToMessage } from "@repo/errors"
+
 import { LlmInvalidJsonError, LlmOutputTruncatedError, LlmRefusalError } from "./errors"
 
 export type LlmEffort = NonNullable<OutputConfig["effort"]>
@@ -99,7 +101,7 @@ const parseTextBlocksAsJson = (content: Message["content"]): unknown => {
   try {
     return JSON.parse(textBlocks.join(""))
   } catch (error) {
-    throw new LlmInvalidJsonError(error instanceof Error ? error.message : String(error))
+    throw new LlmInvalidJsonError(convertErrorToMessage(error))
   }
 }
 

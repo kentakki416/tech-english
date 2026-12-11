@@ -142,6 +142,7 @@ ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し�
 - **関数名は動詞から始める**。boolean を返す判定関数は `is` / `should` / `can` / `has` で始める
   - 例外: 複数条件をまとめて検証するものは `check` / `verify` / `validate` 可（`checkOrderPreconditions`）
   - 例外: 処理を実行して成否を返すものは動作の動詞のまま（`tryRefresh`）
+  - 例外: router・middleware のように、作るもの・役割の種類を名前で表すものは名詞のまま（`memoRouter`・`authMiddleware`）
   - 抽象的すぎる名前を避ける（`parseAmount` ✗ → `convertCommaAmountToNumber` ✓）
 
 ### 並び順

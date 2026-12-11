@@ -1,4 +1,5 @@
 import { buildCollectorUserAgent, type PassageChunk, type UrlImportErrorCode, type WebsiteSource } from "@repo/domain"
+import { convertErrorToMessage } from "@repo/errors"
 import type { ExtractedDocument } from "@repo/passage-extractor"
 
 import type { FetchPageResult, IWebPageClient } from "./web-page"
@@ -63,11 +64,6 @@ type PageFetchFailure = Extract<PageFetchResult, { kind: "failed" }>
  * 取り込めない理由のコードと、admin に出す補足から、取り込めなかった結果を作る
  */
 const buildFailure = (code: PageFetchErrorCode, detail: string | null): PageFetchFailure => ({ code, detail, kind: "failed" })
-
-/**
- * 投げられた値のメッセージを返す。Error でなければ文字列にして返す
- */
-const convertErrorToMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 /**
  * サイトの取得が投げたエラーを、取り込めない理由のコード（取得先の制限・Crawl-delay が長すぎる・期限切れ・サイトに断られた）にする。

@@ -8,7 +8,7 @@ import { verifyAccessToken } from "../lib/jwt"
 
 export interface AuthRequest extends Request {
   /**
-   * PUBLIC_PATHS（未ログインでも呼べる）と ADMIN_PATH_PREFIX の下では無いことがある。それ以外のパスでは、authenticateUser を通った時点で必ずある
+   * PUBLIC_PATHS（未ログインでも呼べる）と ADMIN_PATH_PREFIX の下では無いことがある。それ以外のパスでは、authMiddleware を通った時点で必ずある
    */
   userId?: number
 }
@@ -30,12 +30,12 @@ const findAccessTokenUserId = (authHeader: string | undefined): number | undefin
  * 公開のパス（PUBLIC_PATHS）はトークンがあれば userId を埋めて、無くても通す。それ以外のパスは、トークンが無い・検証できなければ 401、
  * 検証で throw したら 500 を返す
  */
-export const authenticateUser = (req: AuthRequest, res: Response, next: NextFunction) => {
+export const authMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
   /**
-   * admin の API は、/api/admin の mount の中の authenticateAdmin が認証する。
+   * admin の API は、/api/admin の mount の中の adminAuthMiddleware が認証する。
    * ここで一般ユーザーのトークンとして検証すると、admin のトークンが 401 になる。
    * 大文字小文字の違うパス（/API/ADMIN/...）もここで素通りするが、admin の Router に届く前に
-   * mount の中の authenticateAdmin を必ず通るので、一般ユーザーのトークンでは入れない
+   * mount の中の adminAuthMiddleware を必ず通るので、一般ユーザーのトークンでは入れない
    */
   if (isPathUnderPrefix(req.path, ADMIN_PATH_PREFIX)) {
     return next()

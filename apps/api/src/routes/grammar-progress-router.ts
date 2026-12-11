@@ -20,7 +20,7 @@ type GrammarProgressRouterControllers = {
  * 文法の進みの API（進みの一覧・節の進み・確認問題への答え・節の完了・章末テストの成績と提出）の router を作る。渡された Controller のルートだけを登録する。
  * 認証必須（PUBLIC_PATHS に入れない）
  */
-export const createGrammarProgressRouter = (controllers: GrammarProgressRouterControllers): Router => {
+export const grammarProgressRouter = (controllers: GrammarProgressRouterControllers): Router => {
   const router = Router()
 
   if (controllers.list) {

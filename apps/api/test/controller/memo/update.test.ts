@@ -6,7 +6,7 @@ import { FakeEventTracker } from "@repo/events"
 import { MemoDetailController } from "../../../src/controller/memo/detail"
 import { MemoUpdateController } from "../../../src/controller/memo/update"
 import { DrizzleMemoRepository } from "../../../src/repository/drizzle/memo-repository"
-import { createMemoRouter } from "../../../src/routes/memo-router"
+import { memoRouter } from "../../../src/routes/memo-router"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -14,7 +14,7 @@ const memoRepository = new DrizzleMemoRepository(testDb)
 
 const app = createTestApp()
 
-app.use("/api/memo", createMemoRouter({
+app.use("/api/memo", memoRouter({
   detail: new MemoDetailController(memoRepository),
   update: new MemoUpdateController(memoRepository, new FakeEventTracker()),
 }))

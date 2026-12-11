@@ -4,7 +4,7 @@ import { UserGetReminderController } from "../../../src/controller/user/get-remi
 import { UserPutReminderController } from "../../../src/controller/user/put-reminder"
 import { DrizzleReminderSettingRepository } from "../../../src/repository/drizzle/reminder-setting-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { insertReminderSetting } from "../../fixture/reminder"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
@@ -15,7 +15,7 @@ const reminderSettingRepository = new DrizzleReminderSettingRepository(testDb)
 
 app.use(
   "/api/user",
-  createUserRouter({
+  userRouter({
     getReminder: new UserGetReminderController(reminderSettingRepository),
     putReminder: new UserPutReminderController(reminderSettingRepository, new DrizzleUserRepository(testDb)),
   }),

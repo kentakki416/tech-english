@@ -5,7 +5,7 @@ import request from "supertest"
 import { generateAdminAccessToken } from "../../src/lib/admin-jwt"
 import { generateAccessToken } from "../../src/lib/jwt"
 import { AdminAuthRequest } from "../../src/middleware/admin-auth"
-import { authenticateUser } from "../../src/middleware/auth"
+import { authMiddleware } from "../../src/middleware/auth"
 import { mountAdminApi } from "../../src/routes/admin-router"
 
 const echoRouter = Router()
@@ -14,14 +14,14 @@ echoRouter.all(/.*/, (req: AdminAuthRequest, res: express.Response) => {
 })
 
 /**
- * 本番の index.ts と同じく、authenticateUser を全体に掛けてから mountAdminApi で mount する
+ * 本番の index.ts と同じく、authMiddleware を全体に掛けてから mountAdminApi で mount する
  */
 const app = express()
 app.use(express.json())
-app.use(authenticateUser)
+app.use(authMiddleware)
 mountAdminApi(app, echoRouter)
 
-describe("authenticateAdmin", () => {
+describe("adminAuthMiddleware", () => {
   describe("正常系", () => {
     it("admin の access token なら通し、req.adminId を入れる", async () => {
       const res = await request(app)

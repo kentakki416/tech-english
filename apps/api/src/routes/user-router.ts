@@ -29,7 +29,7 @@ type UserRouterControllers = {
 /**
  * ログイン中のユーザー自身の API（プロフィール・退会・学習の成績と記録・目標・プラン・リマインダー）の router を作る。渡された Controller のルートだけを登録する
  */
-export const createUserRouter = (controllers: UserRouterControllers): Router => {
+export const userRouter = (controllers: UserRouterControllers): Router => {
   const router = Router()
 
   if (controllers.get) {

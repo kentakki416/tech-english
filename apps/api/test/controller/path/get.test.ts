@@ -13,8 +13,8 @@ import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createAttemptRouter } from "../../../src/routes/attempt-router"
-import { createPathRouter } from "../../../src/routes/path-router"
+import { attemptRouter } from "../../../src/routes/attempt-router"
+import { pathRouter } from "../../../src/routes/path-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertPathCompletion } from "../../fixture/learning-path"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
@@ -29,13 +29,13 @@ const createPathController = (catalog = buildGrammarCatalogFixture()) =>
 
 const app = createTestApp()
 
-app.use("/api/path", createPathRouter({ get: createPathController() }))
+app.use("/api/path", pathRouter({ get: createPathController() }))
 /**
  * 読解の提出でパスが変わらないことを確かめる
  */
 app.use(
   "/api/attempt",
-  createAttemptRouter({
+  attemptRouter({
     submit: new AttemptSubmitController(
       new DrizzleLearningRecordRepository(testDb),
       new DrizzlePassageRepository(testDb),
@@ -193,7 +193,7 @@ describe("GET /api/path", () => {
         parts: fixture.parts.map((part) => ({ ...part, chapters: part.chapters.map((chapter) => ({ ...chapter, status: "draft" as const })) })),
       }
       const draftApp = createTestApp()
-      draftApp.use("/api/path", createPathRouter({ get: createPathController(allDraft) }))
+      draftApp.use("/api/path", pathRouter({ get: createPathController(allDraft) }))
       attachUnhandledExceptionHandler(draftApp)
       const { token } = await createTestUser()
 

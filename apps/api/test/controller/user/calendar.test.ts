@@ -6,7 +6,7 @@ import { UserCalendarController } from "../../../src/controller/user/calendar"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
@@ -17,7 +17,7 @@ const app = createTestApp()
 
 app.use(
   "/api/user",
-  createUserRouter({
+  userRouter({
     calendar: new UserCalendarController(new DrizzleLearningRecordRepository(testDb), new DrizzleUserRepository(testDb)),
   }),
 )

@@ -1,4 +1,5 @@
 import { calculateQuestionCount } from "@repo/domain"
+import { describeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import {
@@ -9,7 +10,6 @@ import {
   LlmOutputTruncatedError,
   type LlmUsage,
 } from "../../client/anthropic"
-import { describeError } from "../../lib/describe-error"
 import {
   buildDraftContent,
   findVerificationMismatches,

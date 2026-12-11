@@ -2,6 +2,7 @@ import { resolve } from "node:path"
 
 import { PollyClient } from "@aws-sdk/client-polly"
 
+import { convertErrorToMessage } from "@repo/errors"
 import { logger } from "@repo/logger"
 import { createStorage, type Storage } from "@repo/storage"
 
@@ -30,7 +31,7 @@ export const createTtsClient = async (taskName: string): Promise<TtsClient | nul
     if (env.NODE_ENV === "production") throw error
     logger.warn(
       `AWS credentials are not available, so ${taskName} does nothing (unset TTS_PROVIDER or set it to fake to generate silent audio locally)`,
-      { error: error instanceof Error ? error.message : String(error) },
+      { error: convertErrorToMessage(error) },
     )
     return null
   }

@@ -4,7 +4,7 @@ import { eq, tags } from "@repo/db"
 
 import { AdminTagUpdateController } from "../../../../src/controller/admin/tag/update"
 import { DrizzleTagRepository } from "../../../../src/repository/drizzle/tag-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
 
@@ -12,7 +12,7 @@ import { insertTag } from "./fixtures"
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({
+mountAdminApi(app, adminRouter({
   tag: { update: new AdminTagUpdateController(new DrizzleTagRepository(testDb)) },
 }))
 attachUnhandledExceptionHandler(app)

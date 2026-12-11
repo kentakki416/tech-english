@@ -6,7 +6,7 @@ import { AdminPassagePublishController } from "../../../../src/controller/admin/
 import { DrizzlePassageAudioRepository } from "../../../../src/repository/drizzle/passage-audio-repository"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
 import { DrizzleTransactionRunner } from "../../../../src/repository/drizzle/transaction-runner"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertPassageAudio } from "../../../fixture/passage"
 import { buildAudioManifest } from "../../../fixture/passage-audio"
 import { PASSAGE_BLOCKS } from "../../../fixture/passage-content"
@@ -19,7 +19,7 @@ const passageAudioRepository = new DrizzlePassageAudioRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({
+mountAdminApi(app, adminRouter({
   passage: { publish: new AdminPassagePublishController(passageRepository, passageAudioRepository, new DrizzleTransactionRunner(testDb)) },
 }))
 attachUnhandledExceptionHandler(app)

@@ -6,7 +6,7 @@ import { AttemptStartController } from "../../../src/controller/attempt/start"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createPassageRouter } from "../../../src/routes/passage-router"
+import { passageRouter } from "../../../src/routes/passage-router"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
@@ -20,7 +20,7 @@ const app = createTestApp()
 
 app.use(
   "/api/passage",
-  createPassageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
+  passageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
 )
 attachUnhandledExceptionHandler(app)
 

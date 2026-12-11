@@ -15,8 +15,8 @@ import { DrizzleStreakRescueRepository } from "../../../../src/repository/drizzl
 import { DrizzleUserGoalRepository } from "../../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../../src/repository/drizzle/vocabulary-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
-import { createUserRouter } from "../../../../src/routes/user-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { userRouter } from "../../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../../fixture/grammar-catalog"
 import { createSubmittedAttempt } from "../../../fixture/learning-record"
 import { insertAttemptUser, insertGeneratedPassage } from "../../../fixture/passage"
@@ -35,7 +35,7 @@ const app = createTestApp()
 
 mountAdminApi(
   app,
-  createAdminRouter({
+  adminRouter({
     user: {
       attempts: new AdminUserAttemptsController(learningRecordRepository, userRepository),
       calendar: new AdminUserCalendarController(learningRecordRepository, userRepository),
@@ -60,7 +60,7 @@ let adminToken: string
  * 比べる相手のマイページの API（GET /api/user/stats）
  */
 const userApp = createTestApp()
-userApp.use("/api/user", createUserRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository) }))
+userApp.use("/api/user", userRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository) }))
 attachUnhandledExceptionHandler(userApp)
 
 /**

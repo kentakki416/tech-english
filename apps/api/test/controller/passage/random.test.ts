@@ -4,7 +4,7 @@ import { PassageDetailController } from "../../../src/controller/passage/detail"
 import { PassageRandomController } from "../../../src/controller/passage/random"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
-import { createPassageRouter } from "../../../src/routes/passage-router"
+import { passageRouter } from "../../../src/routes/passage-router"
 import {
   insertGeneratedPassage,
   insertPassageDocument,
@@ -26,7 +26,7 @@ const app = createTestApp()
  */
 app.use(
   "/api/passage",
-  createPassageRouter({
+  passageRouter({
     detail: new PassageDetailController(passageRepository, readingAttemptRepository),
     random: new PassageRandomController(passageRepository, readingAttemptRepository),
   }),

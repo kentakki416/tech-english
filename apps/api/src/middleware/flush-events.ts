@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express"
 
+import { convertErrorToMessage } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
@@ -40,7 +41,7 @@ export const flushEventsBeforeResponse = (eventTracker: EventTracker) =>
            * イベントは副次処理なので warn に留める
            */
           logger.warn("event flush failed before response", {
-            error: err instanceof Error ? err.message : String(err),
+            error: convertErrorToMessage(err),
           })
         })
         .finally(() => originalEnd(...args))

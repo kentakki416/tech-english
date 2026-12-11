@@ -1,4 +1,5 @@
 import type { PassageAudioPart } from "@repo/domain"
+import { describeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 import type { Storage } from "@repo/storage"
 
@@ -17,7 +18,6 @@ import {
   measureMp3DurationMs,
   splitSpeechText,
 } from "../../lib/audio"
-import { describeError } from "../../lib/describe-error"
 import type {
   AudioClaimOutcome,
   AudioClaimResult,

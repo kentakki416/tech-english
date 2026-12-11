@@ -15,8 +15,8 @@ import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/s
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createAttemptRouter } from "../../../src/routes/attempt-router"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { attemptRouter } from "../../../src/routes/attempt-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
@@ -35,7 +35,7 @@ const app = createTestApp()
 
 app.use(
   "/api/attempt",
-  createAttemptRouter({
+  attemptRouter({
     submit: new AttemptSubmitController(
       learningRecordRepository,
       passageRepository,
@@ -52,7 +52,7 @@ app.use(
  */
 app.use(
   "/api/user",
-  createUserRouter({ stats: new UserStatsController(
+  userRouter({ stats: new UserStatsController(
     new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
     learningRecordRepository,
     streakRescueRepository,

@@ -100,7 +100,7 @@ import { VocabularySessionController } from "./controller/vocabulary/session"
 import { VocabularySummaryController } from "./controller/vocabulary/summary"
 import { env } from "./env"
 import { resolveAudioPublicUrlBase } from "./lib/passage-audio"
-import { authenticateUser } from "./middleware/auth"
+import { authMiddleware } from "./middleware/auth"
 import { flushEventsBeforeResponse } from "./middleware/flush-events"
 import { apiRateLimiter } from "./middleware/rate-limit"
 import { logRequest } from "./middleware/request-logger"
@@ -133,20 +133,20 @@ import {
   DrizzleWordAudioRepository,
 } from "./repository/drizzle"
 import { IoRedisHealthRepository, IoRedisRefreshTokenRepository, IoRedisUrlImportPageCacheRepository } from "./repository/redis"
-import { createAdminRouter, mountAdminApi } from "./routes/admin-router"
-import { createAttemptRouter } from "./routes/attempt-router"
-import { createAuthRouter } from "./routes/auth-router"
-import { createDictionaryRouter } from "./routes/dictionary-router"
-import { createEventRouter } from "./routes/event-router"
-import { createGrammarProgressRouter } from "./routes/grammar-progress-router"
-import { createGrammarRouter } from "./routes/grammar-router"
-import { createHealthRouter } from "./routes/health-router"
-import { createMediaRouter } from "./routes/media-router"
-import { createMemoRouter } from "./routes/memo-router"
-import { createPassageRouter } from "./routes/passage-router"
-import { createPathRouter } from "./routes/path-router"
-import { createUserRouter } from "./routes/user-router"
-import { createVocabularyRouter } from "./routes/vocabulary-router"
+import { adminRouter, mountAdminApi } from "./routes/admin-router"
+import { attemptRouter } from "./routes/attempt-router"
+import { authRouter } from "./routes/auth-router"
+import { dictionaryRouter } from "./routes/dictionary-router"
+import { eventRouter } from "./routes/event-router"
+import { grammarProgressRouter } from "./routes/grammar-progress-router"
+import { grammarRouter } from "./routes/grammar-router"
+import { healthRouter } from "./routes/health-router"
+import { mediaRouter } from "./routes/media-router"
+import { memoRouter } from "./routes/memo-router"
+import { passageRouter } from "./routes/passage-router"
+import { pathRouter } from "./routes/path-router"
+import { userRouter } from "./routes/user-router"
+import { vocabularyRouter } from "./routes/vocabulary-router"
 
 const db = createDrizzleClient({
   onError: (error) => {
@@ -477,7 +477,7 @@ app.use(
 
 app.use(express.json())
 
-app.use(authenticateUser)
+app.use(authMiddleware)
 
 app.use(logRequest)
 
@@ -487,7 +487,7 @@ if (env.FLUSH_EVENTS_BEFORE_RESPONSE) {
 
 app.use(
   "/api/health",
-  createHealthRouter({
+  healthRouter({
     liveness: healthLivenessController,
     readiness: healthReadinessController,
   })
@@ -497,7 +497,7 @@ app.use(
  * <audio> は 1 ファイルに Range のリクエストを何度も送るので、レート制限より前に登録する
  */
 if (env.NODE_ENV !== "production") {
-  app.use("/media", createMediaRouter({ audioDir: resolve(env.AUDIO_STORAGE_LOCAL_DIR) }))
+  app.use("/media", mediaRouter({ audioDir: resolve(env.AUDIO_STORAGE_LOCAL_DIR) }))
 }
 /**
  * refresh の body の refresh token でユーザーを見分けるため、express.json() より後に登録する。
@@ -507,7 +507,7 @@ if (env.NODE_ENV !== "production") {
 app.use(apiRateLimiter)
 mountAdminApi(
   app,
-  createAdminRouter({
+  adminRouter({
     auth: {
       devLogin: adminAuthDevLoginController,
       google: adminAuthGoogleController,
@@ -562,7 +562,7 @@ mountAdminApi(
 )
 app.use(
   "/api/auth",
-  createAuthRouter({
+  authRouter({
     devLogin: authDevLoginController,
     github: authGitHubController,
     google: authGoogleController,
@@ -572,7 +572,7 @@ app.use(
 )
 app.use(
   "/api/user",
-  createUserRouter({
+  userRouter({
     attempts: userAttemptsController,
     calendar: userCalendarController,
     delete: userDeleteController,
@@ -588,13 +588,13 @@ app.use(
 )
 app.use(
   "/api/events",
-  createEventRouter({
+  eventRouter({
     create: eventCreateController,
   })
 )
 app.use(
   "/api/memo",
-  createMemoRouter({
+  memoRouter({
     create: memoCreateController,
     delete: memoDeleteController,
     detail: memoDetailController,
@@ -604,7 +604,7 @@ app.use(
 )
 app.use(
   "/api/passage",
-  createPassageRouter({
+  passageRouter({
     detail: passageDetailController,
     list: passageListController,
     random: passageRandomController,
@@ -613,7 +613,7 @@ app.use(
 )
 app.use(
   "/api/attempt",
-  createAttemptRouter({
+  attemptRouter({
     audio: attemptAudioController,
     detail: attemptDetailController,
     inProgress: attemptInProgressListController,
@@ -622,20 +622,20 @@ app.use(
 )
 app.use(
   "/api/path",
-  createPathRouter({
+  pathRouter({
     celebrate: pathCelebrateController,
     get: pathGetController,
   })
 )
 app.use(
   "/api/dictionary",
-  createDictionaryRouter({
+  dictionaryRouter({
     lookup: dictionaryLookupController,
   })
 )
 app.use(
   "/api/grammar",
-  createGrammarRouter({
+  grammarRouter({
     catalog: grammarCatalogController,
     section: grammarSectionController,
     test: grammarTestController,
@@ -643,7 +643,7 @@ app.use(
 )
 app.use(
   "/api/grammar-progress",
-  createGrammarProgressRouter({
+  grammarProgressRouter({
     answer: grammarAnswerController,
     complete: grammarCompleteController,
     list: grammarProgressListController,
@@ -654,7 +654,7 @@ app.use(
 )
 app.use(
   "/api/vocabulary",
-  createVocabularyRouter({
+  vocabularyRouter({
     review: vocabularyReviewController,
     session: vocabularySessionController,
     summary: vocabularySummaryController,

@@ -18,8 +18,8 @@ import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
-import { createVocabularyRouter } from "../../../src/routes/vocabulary-router"
+import { userRouter } from "../../../src/routes/user-router"
+import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarAnswer } from "../../fixture/grammar-progress"
 import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
@@ -35,7 +35,7 @@ const app = createTestApp()
 
 app.use(
   "/api/vocabulary",
-  createVocabularyRouter({
+  vocabularyRouter({
     review: new VocabularyReviewController(
       learningRecordRepository,
       streakRescueRepository,
@@ -62,7 +62,7 @@ app.use(
  */
 app.use(
   "/api/user",
-  createUserRouter({ stats: new UserStatsController(
+  userRouter({ stats: new UserStatsController(
     new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
     learningRecordRepository,
     streakRescueRepository,

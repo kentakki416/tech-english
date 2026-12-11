@@ -6,7 +6,7 @@ import type { CollectSourceJobData } from "@repo/queue"
 import { AdminSourceCollectController } from "../../../../src/controller/admin/source/collect"
 import { DrizzleSourceCollectionRunRepository } from "../../../../src/repository/drizzle/source-collection-run-repository"
 import { DrizzleSourceRepository } from "../../../../src/repository/drizzle/source-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { FakeJobQueue } from "../../../fixture/fake-job-queue"
 import { insertSourceCollectionRun } from "../../../fixture/source-collection-run"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -18,7 +18,7 @@ const collectSourceQueue = new FakeJobQueue<CollectSourceJobData>()
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({
+mountAdminApi(app, adminRouter({
   source: {
     collect: new AdminSourceCollectController(
       new DrizzleSourceRepository(testDb),

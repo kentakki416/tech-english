@@ -13,8 +13,8 @@ import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createAttemptRouter } from "../../../src/routes/attempt-router"
-import { createPassageRouter } from "../../../src/routes/passage-router"
+import { attemptRouter } from "../../../src/routes/attempt-router"
+import { passageRouter } from "../../../src/routes/passage-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
@@ -31,11 +31,11 @@ const app = createTestApp()
 
 app.use(
   "/api/passage",
-  createPassageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
+  passageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
 )
 app.use(
   "/api/attempt",
-  createAttemptRouter({
+  attemptRouter({
     detail: new AttemptDetailController(
       learningRecordRepository,
       passageRepository,

@@ -1,3 +1,4 @@
+import { describeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 import type { Storage } from "@repo/storage"
 
@@ -9,7 +10,6 @@ import {
   getBillingMonthStart,
   isFatalAudioGenerationError,
 } from "../../lib/audio"
-import { describeError } from "../../lib/describe-error"
 import type {
   AudioSynthesisUsageRepository,
   ClaimedWordAudio,

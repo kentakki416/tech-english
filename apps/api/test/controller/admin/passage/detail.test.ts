@@ -2,7 +2,7 @@ import request from "supertest"
 
 import { AdminPassageDetailController } from "../../../../src/controller/admin/passage/detail"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertPassageAudio, insertReadingAttempt } from "../../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -12,7 +12,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({ passage: { detail: new AdminPassageDetailController(passageRepository) } }))
+mountAdminApi(app, adminRouter({ passage: { detail: new AdminPassageDetailController(passageRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string

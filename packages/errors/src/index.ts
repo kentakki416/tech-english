@@ -1,3 +1,4 @@
+export { convertErrorToMessage, describeError } from "./error-message"
 export {
   badRequestError,
   conflictError,

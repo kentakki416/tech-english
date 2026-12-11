@@ -6,7 +6,7 @@ import { AdminStatsOverviewController } from "../../../../src/controller/admin/s
 import { AdminPassageStatsDetailController } from "../../../../src/controller/admin/stats/passage-detail"
 import { AdminPassageStatsListController } from "../../../../src/controller/admin/stats/passage-list"
 import { DrizzleAdminStatsRepository } from "../../../../src/repository/drizzle/admin-stats-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { createSubmittedAttempt } from "../../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -18,7 +18,7 @@ const app = createTestApp()
 
 mountAdminApi(
   app,
-  createAdminRouter({
+  adminRouter({
     stats: {
       overview: new AdminStatsOverviewController(adminStatsRepository),
       passageDetail: new AdminPassageStatsDetailController(adminStatsRepository),

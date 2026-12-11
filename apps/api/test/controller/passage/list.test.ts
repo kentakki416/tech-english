@@ -3,7 +3,7 @@ import request from "supertest"
 import { PassageListController } from "../../../src/controller/passage/list"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
-import { createPassageRouter } from "../../../src/routes/passage-router"
+import { passageRouter } from "../../../src/routes/passage-router"
 import {
   buildWebsiteSourceValues,
   insertGeneratedPassage,
@@ -23,7 +23,7 @@ const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 
 const app = createTestApp()
 
-app.use("/api/passage", createPassageRouter({ list: new PassageListController(passageRepository, readingAttemptRepository) }))
+app.use("/api/passage", passageRouter({ list: new PassageListController(passageRepository, readingAttemptRepository) }))
 attachUnhandledExceptionHandler(app)
 
 /**

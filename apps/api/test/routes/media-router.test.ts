@@ -5,7 +5,7 @@ import { join } from "node:path"
 import helmet from "helmet"
 import request from "supertest"
 
-import { createMediaRouter } from "../../src/routes/media-router"
+import { mediaRouter } from "../../src/routes/media-router"
 import { createTestApp } from "../controller/helper"
 
 const audioDir = mkdtempSync(join(tmpdir(), "media-router-"))
@@ -28,7 +28,7 @@ writeFileSync(outsideFile, "secret")
 const app = createTestApp()
 
 app.use(helmet())
-app.use("/media", createMediaRouter({ audioDir }))
+app.use("/media", mediaRouter({ audioDir }))
 
 afterEach(() => {
   vi.unstubAllEnvs()

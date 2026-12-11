@@ -40,7 +40,7 @@ export const logRequest = (req: Request, res: Response, next: NextFunction) => {
        */
       logger.info("API Request Completed", {
         /**
-         * admin の認証（authenticateAdmin）はこのミドルウェアより後に動くので、終わった時点で読む
+         * admin の認証（adminAuthMiddleware）はこのミドルウェアより後に動くので、終わった時点で読む
          */
         adminId: (req as AdminAuthRequest).adminId,
         duration,

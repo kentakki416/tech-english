@@ -4,7 +4,7 @@ import { VocabularySummaryController } from "../../../src/controller/vocabulary/
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
-import { createVocabularyRouter } from "../../../src/routes/vocabulary-router"
+import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
@@ -13,7 +13,7 @@ const app = createTestApp()
 
 app.use(
   "/api/vocabulary",
-  createVocabularyRouter({ summary: new VocabularySummaryController(new DrizzleUserRepository(testDb), new DrizzleVocabularyRepository(testDb)) }),
+  vocabularyRouter({ summary: new VocabularySummaryController(new DrizzleUserRepository(testDb), new DrizzleVocabularyRepository(testDb)) }),
 )
 attachUnhandledExceptionHandler(app)
 
