@@ -23,9 +23,9 @@ Repository 実装が「DB row → domain」を変換し、Controller が「domai
 
 | 層 | 定義場所 | 例（`Memo.createdAt`） |
 | --- | --- | --- |
-| DB row | `packages/db/src/drizzle/schema/`（`typeof memos.$inferSelect`） | `createdAt: Date`（列は `created_at`） |
+| DB row | `@repo/db` のテーブル定義（`typeof memos.$inferSelect`） | `createdAt: Date`（列は `created_at`） |
 | **domain** | **`domain/core`（このパッケージ）** | `createdAt: Date` |
-| API 契約 | `domain/api-schema/src/api-schema/` | `created_at: string`（JSON 直列化 + snake_case） |
+| API 契約 | `@repo/api-schema` | `created_at: string`（JSON 直列化 + snake_case） |
 
 ## 値の集合は domain が SSOT
 

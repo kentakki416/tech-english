@@ -1,6 +1,6 @@
-# Web Application
+# apps/web
 
-Next.js 16 (App Router) を使用した Web アプリケーション
+利用者が使う Next.js 16（App Router）の web アプリ。画面と、api を呼ぶサーバー側の薄い処理だけを持ち、業務の処理は api に任せる。作業するときの決まり（API の呼び方・Server Action の置き方・動作確認）は [`CLAUDE.md`](./CLAUDE.md)。
 
 ## 目次
 
@@ -26,56 +26,29 @@ Next.js 16 (App Router) を使用した Web アプリケーション
 ```
 src/
   app/                        # ルーティング + ページ構成（薄く保つ）
-    (auth)/                   # Route Group（認証関連）
-    dashboard/                # ダッシュボード
-      categories/             #   1 route = 1 ディレクトリ
-        page.tsx              #     ページ（薄いグルー。componentsを組むだけ）
-        actions.ts            #     Server Action（このページ専用・featuresに委譲）
+    {route}/                  # 1 route = 1 ディレクトリ
+      page.tsx                #   ページ（薄いグルー。componentsを組むだけ）
+      actions.ts              #   Server Action（このページ専用・featuresに委譲）
     api/                      # Route Handler（認証cookie/redirect・Client fetch用のprivate BFFのみ）
   components/
-    ui/                       # 汎用UIコンポーネント（Button, Input等）
-    layout/                   # レイアウト系（Header, Footer等）
-    features/                 # 機能固有のUIコンポーネント
-      {feature}/              #   例: auth/LoginForm.tsx
-  features/                   # ロジックのみ（レンダリングなし）
-    {feature}/
-      {feature}.api.ts        #   API通信（Server Component側でのfetch）
-      {feature}.entity.ts     #   型・エンティティ
-      {feature}.store.ts      #   状態管理（zustand）
-  hooks/                      # カスタムフック（基本はここ。UI挙動系が中心）
+    ui/                       # 汎用UIコンポーネント（ドメイン知識なしで動く）
+    features/{feature}/       # 機能固有のUIコンポーネント
+  features/{feature}/         # ロジックのみ（API通信・型・状態。レンダリングなし）
   libs/                       # ユーティリティ（APIクライアント等）
-  constants/                  # 定数
-  middleware.ts               # ミドルウェア（認証チェック等）
+  proxy.ts                    # リクエストの前の認証の確認
 ```
 
 ### 依存の方向
 
 ```
 app/ → components/ → features/(ロジック)
-                   → hooks/
-                   → constants/
 ```
 
 上位から下位への一方向のみ。`features/`（ロジック）はUIに依存しない。
 
 ### API型の利用ルール
 
-- APIのリクエスト・レスポンスの型は、ローカルで独自定義せず `@repo/api-schema` からインポートして使用する
-- `@repo/api-schema` には Zod スキーマと推論された TypeScript 型がエクスポートされているため、バリデーションと型安全性の両方が得られる
-- これにより API とフロントエンドの型が常に一致し、型の不整合によるバグを防げる
-
-```typescript
-// OK: @repo/api-schema から型をインポート
-import { GetUserResponse } from "@repo/api-schema"
-type User = GetUserResponse
-
-// NG: ローカルで独自に型を定義
-type User = {
-  id: number
-  email: string | null
-  name: string | null
-}
-```
+API のリクエスト・レスポンスの型は、ローカルで定義せず `@repo/api-schema` から使う。API とフロントの型が食い違ったまま動くバグを防ぐため。`@repo/api-schema` は Zod のスキーマと、そこから作った型を持つので、検証と型の両方に使える。
 
 ### 設計原則
 
@@ -98,7 +71,7 @@ type User = {
 
 ### Server Action の配置
 
-- 対応するページと同じディレクトリに `actions.ts` として置く（例: `app/(dashboard)/categories/actions.ts`）。中身は 検証 → `features/*.api.ts` に委譲 → revalidate/redirect のみの薄いグルーに保つ。
+- 対応するページと同じディレクトリに `actions.ts` として置く。中身は 検証 → `features/*.api.ts` に委譲 → revalidate/redirect のみの薄いグルーに保つ。
 - 複数ページで完全に同一の action だけは `features/{feature}/{feature}.actions.ts` に置いて import する。
 - **グローバルな共通 actions ディレクトリ（`src/actions/` / `app/actions/`）は作らない。** 再利用したいロジックは `features/*.api.ts` にあり、action は revalidate/redirect が route 固有の薄いグルーなので、共通化しても feature の凝集を横断で割るだけでメリットが無い。
 
@@ -119,10 +92,10 @@ type User = {
 4. `Client Fetch`
 
 ### 前提
-基本的にはAPIサーバー（apps/api）が外部通信を行うので、Route Handler（apps/web/src/app/api）では主に以下の２つが主な役割
+外部との通信は API サーバー（apps/api）が行うので、Route Handler の役割は次の 2 つだけ。
 
-1. 認証系の cookie セット + redirect（`app/api/auth/callback/google`・`app/api/dev/login`）
-2. 自分の Client Component（SWR / TanStack Query）専用の private エンドポイント
+1. 認証の cookie を書いて redirect する（OAuth の callback・開発用のログイン）
+2. 自分の Client Component（SWR / TanStack Query）専用の private なエンドポイント
 
 ### 4つの手段は2ペアで捉える
 

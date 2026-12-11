@@ -1,45 +1,38 @@
 # domain/feature/passage-extractor（`@repo/passage-extractor`）
 
-Markdown / MDX / HTML から本文を抽出して、問題の題材の候補（本文候補）に切り分ける処理と、対象パスの判定。worker の収集（`collect-source`。admin の今すぐ収集。GitHub の Markdown）と api の URL からの取り込み（サイトの HTML）が使う。外部サービスは呼ばず、env も DB も知らない（文字列を受け取って切り分けるだけ。サイトの取得は api の `src/client/web-page/`）。
+Markdown / MDX / HTML の文書から本文を取り出し、問題の題材の候補（本文候補）に切り分ける package。収集の対象にするパス・URL の判定も持つ。worker の収集（GitHub の Markdown）と、api の URL からの取り込み（サイトの HTML）が同じ規則で使う。
 
-## ファイル
+## 目次
 
-### `src/document/`（文書パーサー）
+- [設計思想](#設計思想)
+- [使い方](#使い方)
+- [切り分けの流れ](#切り分けの流れ)
+- [Node のバージョン](#node-のバージョン)
+- [テスト](#テスト)
 
-外から呼ぶのは `extractDocument` だけ（`src/document/index.ts`）。
+## 設計思想
 
-| ファイル | 役割 |
-| --- | --- |
-| `parse-markdown.ts` | unified + remark-parse / frontmatter / gfm（`.mdx` は remark-mdx）で mdast に。タイトルは frontmatter の `title` → 最初の h1 |
-| `site-syntax.ts` | Markdown として読む前に、サイトのビルドが処理する記法を消す（`:::`・`///`・`::` の囲みの行、MDC の属性、`:read-more{...}`・`{* ... *}`・`[[TOC]]`・`{ #id }` だけの行、見出しの `{#id}`・`:badge[...]{...}`）。空白の無い `{{<note>}}` には空白を入れる。コードブロックの中は変えない |
-| `markdown-jsx.ts` | `.md` に混ざった MDX の書き方の処理（react.dev の `.md` など）。MDX のコメント（`{/* ... */}`。見出しのアンカーなど）をコード・インラインコードの外で消し、HTML ブロックで書かれたコンポーネントの開始タグから終了タグまでを `mdxJsxFlowElement` にまとめる（HTML ブロックの中の Markdown は読み直す。自己終了のタグは中身の無い `mdxJsxFlowElement` にする） |
-| `parse-html.ts` | jsdom（スクリプトは実行しない）で DOM に → 本文の CSS セレクタ or Readability で本文を取り出す → rehype-remark で mdast に（`<figcaption>` は捨て、コードか引用を含まない `<figure>` は画像のノードにする） |
-| `convert-mdast-to-blocks.ts` | mdast → `PassageBlock[]`（見出しの深さつき）。JSX のコンポーネントは `const.ts` の `PROSE_COMPONENT_NAMES`（`<Intro>` / `<Note>` / `<Pitfall>` / `<DeepDive>`）だけタグを除いて中身を残し、それ以外（`<Sandpack>` / `<Diagram>` / `<Challenges>` / `<YouWillLearn>` / `<Recap>` など）は中身ごと捨てる。続き（コンポーネント・表・HTML・画像）を捨てて「:」で終わる段落は、末尾を「.」にする。`.mdx` と `.md` で同じ規則 |
-| `convert-uppercase-headings.ts` | 大文字だけの見出し（`EVAL DESIGN`）を、その文書の本文の書き方に合わせて文頭だけ大文字にする（`Eval design`。`HTTPS` のような略語は残す） |
-| `split-into-chunks.ts` / `passage-rules.ts` | 見出し単位の切り分けと結合（分けた節の 2 つめ以降の塊は、見出しが無ければタイトルに「 (2)」のような番号を付ける）、本文候補の条件（英単語数・コードの割合・英語・文章。文章には段落・引用と `MIN_PROSE_LIST_ITEM_WORDS` 語以上の箇条書きの項目を数える） |
-| `content-hash.ts` | 正規化テキストの SHA-256（`passages.content_hash` / `source_documents.content_hash`） |
+- **文字列を受け取って切り分けるだけにする。** 外部サービスは呼ばず、env も DB も知らない。サイトの取得は api の client が、GitHub からの取得は worker が持つ。取得の仕方が違っても、切り分けの規則は 1 か所で同じにするため
+- **業務の規則だが依存を持つので `domain/feature` に置く。** 文書を構文木にする処理がパーサー（unified・jsdom）と Node の API に依存するので、`domain/core` には置けない。本文候補の条件（英単語の数・コードの割合・文章であること）は、変えたら抽出の版を上げて切り分け直すので、切り分けと同じ package に置く
+- **抽出の版を持つ。** ブロック・切り分け・本文候補の条件を変えたら、抽出の版（`EXTRACTION_VERSION`）を上げる。版が変わると、取得済みの文書を次の収集で切り分け直す。規則を直しても、古い規則で切った本文候補が残らないようにするため
 
-壊れた MDX と不正な CSS セレクタは throw する。呼び出し側（task / service）が文書単位の失敗として扱う。`.md` は素の Markdown として読むので、閉じられていないコンポーネントは throw せず、タグだけ無かったことにして中身を残す。
+## 使い方
 
-- **抽出の版（`EXTRACTION_VERSION`、`src/document/const.ts`）**：`src/document` の変更のうち、ブロック・切り分け・本文候補の条件が変わるものをしたら上げる（実装した日の日付）。上げると、取得済みの文書を次の収集で切り分け直す
+- 文書の切り分けは `extractDocument`、サイトのページ（HTML）は `extractWebPage`。本文候補（条件を満たした塊）と、試し実行の表示用の全部の塊を返す
+- 収集の対象かどうかは `isTargetPath`（対象パス・除外パスの glob）・`isPassageTargetUrl`（ページの URL）、ページの URL の正規化は `normalizePageUrl`
+- 壊れた MDX と不正な CSS セレクタは throw する。呼び出し側は、文書 1 件の失敗として扱う
 
-### 対象パス・URL
+## 切り分けの流れ
 
-| ファイル | 役割 |
-| --- | --- |
-| `src/path-filter.ts` | 対象パス / 除外パスの glob 判定（picomatch）と、glob の固定部分のディレクトリ |
-| `src/url.ts` | ページの URL の正規化（クエリ・フラグメントを除く。https のみ）と取得しない拡張子 |
-| `src/website-pages.ts` | 取得したページ（リダイレクトの行き先）が本文候補を作ってよい URL か（ページの拡張子・対象パス）と、HTML の抽出 |
+1. 文書を構文木にする。Markdown・MDX は、サイトのビルドが処理する独自の記法を消してから unified（remark）で構文木にする。HTML は jsdom で DOM にしてから本文を取り出す（本文の CSS セレクタか Readability。スクリプトは実行しない）
+2. 本文でないコンポーネント（コードの実行例・図など）を除き、本文の段落・見出し・箇条書きの項目・コード・引用をブロックにする
+3. 見出しの単位で塊に分け、長すぎる節は分け、短すぎる塊は結合する
+4. 塊ごとに本文候補の条件を確かめ、満たすものを本文候補にする。本文の正規化したテキストのハッシュで、同じ内容を見分ける
 
-## ESM 専用の依存（require(esm)）
+## Node のバージョン
 
-このパッケージは CommonJS でビルドするが、unified / remark / rehype は ESM 専用で配布されている。そのため:
-
-- `tsconfig.json` は `"module": "nodenext"` / `"moduleResolution": "nodenext"`（TypeScript 5.8 以降は CommonJS から ESM の import を許す）
-- 実行時は Node の `require(esm)` で読む。**使う側（worker・api）は Node 20.19 以上 / 22.13 以上が必要**（22 系の `require(esm)` は 22.12 から使えるが、下の jsdom 29 の `engines` が 22.13 以上）
-- `jsdom` は v29 に固定している。v30 は Node `^22.22.2 || ^24.15.0 || >=26` を要求し、CI（Node 20）で動かないため
-- ビルド後に読めるかの確認: `pnpm build && node -e "require('./dist')"`
+この package は CommonJS でビルドするが、unified・remark・rehype は ESM だけで配布されているので、Node の `require(esm)` で読む（`tsconfig.json` を `"module": "nodenext"` にしているのは、TypeScript 5.8 以降は CommonJS から ESM の import を許すため）。そのため、使う側（worker・api）は Node 20.19 以上・22.13 以上が要る。jsdom は Node 20 で動く v29 に固定している。
 
 ## テスト
 
-- `pnpm test`（Vitest）。`test/document/` は `test/fixtures/document/` の fixture を使う。**fixture の英文は自作する**（実在のドキュメントをコピーしない。ライセンスのため）
+テストの fixture の英文は自作する。実在のドキュメントをコピーしない（ライセンスのため）。
