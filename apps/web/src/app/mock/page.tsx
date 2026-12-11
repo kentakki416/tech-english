@@ -77,6 +77,9 @@ const SCREENS: { description: string, href: string, spec: string, states?: { hre
   },
 ]
 
+/**
+ * モックの画面一覧の頁。画面ごとに名前（その画面へのリンク）・設計の名前・説明と、状態を変えて開くリンクを並べて表示する
+ */
 export default function MockIndexPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">

@@ -10,6 +10,9 @@ const STATES = [
   { key: "no-results", label: "絞り込み結果が 0 件" },
 ]
 
+/**
+ * 問題一覧のモックの頁。見出しとランダムに 1 問解くリンク、問題一覧を表示する。?state=no-results では、絞り込み結果が 0 件の状態で始める
+ */
 export default async function MockPassagesPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
   const isNoResults = state === "no-results"

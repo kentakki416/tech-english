@@ -10,6 +10,9 @@ const DEMO_BLOCKS = [MOCK_BLOCKS[0], MOCK_BLOCKS[5]]
 
 const DEMO_GLOSSARY = MOCK_GLOSSARY.filter(entry => entry.blockIndex === 5).map(entry => ({ ...entry, blockIndex: 1 }))
 
+/**
+ * ログインの頁に置く本文の見本。2 つの段落を、単語の意味と段落の「訳」が使える本文として表示する
+ */
 export function SignInDemo() {
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
 
@@ -29,10 +32,10 @@ export function SignInDemo() {
           translatedBlocks={translatedBlocks}
           onToggleTranslation={(blockIndex) => {
             setTranslatedBlocks((value) => {
-              const next = new Set(value)
-              if (next.has(blockIndex)) next.delete(blockIndex)
-              else next.add(blockIndex)
-              return next
+              const nextTranslatedBlocks = new Set(value)
+              if (nextTranslatedBlocks.has(blockIndex)) nextTranslatedBlocks.delete(blockIndex)
+              else nextTranslatedBlocks.add(blockIndex)
+              return nextTranslatedBlocks
             })
           }}
         />

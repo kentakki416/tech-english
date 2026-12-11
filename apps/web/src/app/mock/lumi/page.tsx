@@ -15,6 +15,9 @@ const GROUNDS = [
   { className: "bg-paper text-ink-muted", label: "紙の地" },
 ]
 
+/**
+ * ルミのポーズの見本の頁。動く版と、地の色ごとの静止画を大きさ別に並べて表示する
+ */
 export default function LumiPosesPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">

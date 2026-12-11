@@ -14,13 +14,16 @@ const STATES: { key: VocabularySessionMockState, label: string }[] = [
   { key: "done", label: "今日の分が終わった" },
 ]
 
+/**
+ * 単語帳の 1 回分のモックの頁。?state= のモックの状態で 1 回分を表示し、状態を切り替える札を出す
+ */
 export default async function MockVocabularySessionPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
-  const current = STATES.find(item => item.key === state)?.key ?? "front"
+  const currentState = STATES.find(item => item.key === state)?.key ?? "front"
   return (
     <>
-      <VocabularySessionMock initialState={current} key={current} />
-      <MockStatePanel basePath="/mock/vocabulary/session" current={current} states={STATES} />
+      <VocabularySessionMock initialState={currentState} key={currentState} />
+      <MockStatePanel basePath="/mock/vocabulary/session" current={currentState} states={STATES} />
     </>
   )
 }

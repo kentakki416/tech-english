@@ -14,13 +14,19 @@ const STATES = [
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"]
 
+/**
+ * `YYYY-MM-DD` を、`10月10日（土）` の形にする
+ */
 const formatDayLabel = (date: string): string => {
-  const value = new Date(`${date}T00:00:00Z`)
-  return `${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[value.getUTCDay()]}）`
+  const utcDate = new Date(`${date}T00:00:00Z`)
+  return `${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[utcDate.getUTCDay()]}）`
 }
 
 const INTERVAL_STEPS = ["翌日", "3 日後", "7 日後", "30 日後"]
 
+/**
+ * カードの束の見本（後ろの 2 枚と、1 枚目の表）を表示する。isDimmed なら薄くする
+ */
 function DeckPreview({ isDimmed = false }: { isDimmed?: boolean }) {
   return (
     <div aria-hidden className={`relative mx-auto w-full max-w-[260px] pt-2 pb-7 sm:max-w-[320px] ${isDimmed ? "opacity-45 saturate-50" : ""}`}>
@@ -36,6 +42,9 @@ function DeckPreview({ isDimmed = false }: { isDimmed?: boolean }) {
   )
 }
 
+/**
+ * 単語帳の数 1 つ（項目名・数・単位）を表示する
+ */
 function CountStat({ label, unit, value }: { label: string, unit: string, value: number }) {
   return (
     <div>
@@ -48,12 +57,16 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
   )
 }
 
+/**
+ * 単語帳のトップのモックの頁。今日の分（復習と新しい単語の数・はじめるリンク）か今日の分が終わったこと、束の見本、復習中と覚えた単語の数、復習の間隔を表示する。
+ * ?state=empty では、まだ単語が無いときの案内を出す
+ */
 export default async function MockVocabularyPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
-  const current = STATES.find(item => item.key === state)?.key ?? "normal"
-  const summary = current === "done"
+  const currentState = STATES.find(item => item.key === state)?.key ?? "normal"
+  const summary = currentState === "done"
     ? { ...MOCK_VOCABULARY_SUMMARY, dueCount: 0, newCount: 0 }
-    : current === "empty"
+    : currentState === "empty"
       ? { ...MOCK_VOCABULARY_SUMMARY, dueCount: 0, learningCount: 0, masteredCount: 0, newCount: 0 }
       : MOCK_VOCABULARY_SUMMARY
   const todayCount = Math.min(summary.dueCount + summary.newCount, MOCK_VOCABULARY_SESSION_SIZE)
@@ -65,7 +78,7 @@ export default async function MockVocabularyPage({ searchParams }: { searchParam
         <h1 className="text-xl font-semibold text-fg">単語帳</h1>
         <p className="mt-1 text-sm text-fg-muted">長文で出会った単語を、カードをめくって覚えます。</p>
 
-        {current === "empty" ? (
+        {currentState === "empty" ? (
           <section className="mt-8 rounded-xl border border-primary/40 bg-primary-wash px-6 py-6">
             <h2 className="text-base font-semibold text-fg">まだ単語がありません</h2>
             <p className="mt-2 text-sm leading-relaxed text-fg-muted">
@@ -112,7 +125,7 @@ export default async function MockVocabularyPage({ searchParams }: { searchParam
           </section>
         )}
 
-        {current !== "empty" && (
+        {currentState !== "empty" && (
           <section className="mt-8 grid gap-6 border-t border-line pt-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-12">
             <div className="flex gap-8">
               <CountStat label="復習中" unit="語" value={summary.learningCount} />
@@ -136,7 +149,7 @@ export default async function MockVocabularyPage({ searchParams }: { searchParam
           </section>
         )}
       </main>
-      <MockStatePanel basePath="/mock/vocabulary" current={current} states={STATES} />
+      <MockStatePanel basePath="/mock/vocabulary" current={currentState} states={STATES} />
     </>
   )
 }

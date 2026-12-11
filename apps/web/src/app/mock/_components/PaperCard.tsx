@@ -121,6 +121,9 @@ function WordHeading({ card, pronunciation, size }: { card: MockVocabularyCard, 
   )
 }
 
+/**
+ * 単語帳のカードの表。新しい単語の印、語句（発音のボタン付き）、単語を含む本文の 1 文（聞くボタン付き）、出てきた問題の題を表示する
+ */
 export function PaperCardFront({ card, pronunciation }: { card: MockVocabularyCard, pronunciation?: MockPronunciation }) {
   return (
     <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10 sm:pt-12">
@@ -147,6 +150,9 @@ export function PaperCardFront({ card, pronunciation }: { card: MockVocabularyCa
   )
 }
 
+/**
+ * 単語帳のカードの裏。語句（発音のボタン付き）、本文の 1 文、日本語の意味（辞書の意味は「 / 」で分けた行ごと）と補足、意味の出どころを表示する
+ */
 export function PaperCardBack({ card, pronunciation }: { card: MockVocabularyCard, pronunciation?: MockPronunciation }) {
   const senses = card.meaningSource === "dictionary" ? card.meaningJa.split(" / ") : [card.meaningJa]
   return (
@@ -188,7 +194,7 @@ const STACK_LAYERS = [
 ]
 
 /**
- * 残りの枚数に合わせて出す枚数を減らす（残り 1 枚なら 1 枚、0 枚なら出さない）
+ * カードの束の、手前のカードの後ろに重ねる紙（最大 2 枚）を表示する。残りの枚数に合わせて出す枚数を減らす（残り 1 枚なら 1 枚、0 枚なら出さない）
  */
 export function CardStackBehind({ count }: { count: number }) {
   const layers = STACK_LAYERS.slice(STACK_LAYERS.length - Math.min(count, STACK_LAYERS.length))
