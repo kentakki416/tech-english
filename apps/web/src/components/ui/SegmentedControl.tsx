@@ -6,8 +6,7 @@ type SegmentedOption<T extends string> = {
 }
 
 /**
- * 2〜4 個から 1 つを選ぶ。選んだ項目は地の色に加えて太字と下の厚みで示し、色だけで伝えない。
- * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする
+ * 2〜4 個の項目から 1 つを選ぶ切り替えのボタンの組。value の項目を選んだ見た目にし、項目を押すとその値を onChange に渡す
  */
 export function SegmentedControl<T extends string>({
   label,
@@ -29,6 +28,10 @@ export function SegmentedControl<T extends string>({
         <button
           key={option.value}
           aria-pressed={option.value === value}
+          /**
+           * 選んだ項目は、地の色に加えて太字と下の厚みで示し、色だけで伝えない。
+           * 項目は高さ 32px なので、透明な広がり（before）で押せる範囲を 44px にする
+           */
           className={`relative h-8 cursor-pointer rounded-[9px] px-3.5 text-[13px] transition-[color,background-color] duration-[160ms] before:absolute before:inset-x-0 before:-inset-y-1.5 ${FOCUS_RING_CLASS} ${
             option.value === value ? "bg-overlay font-bold text-fg shadow-[0_2px_0_var(--color-line-strong)]" : "font-medium text-fg-muted hover:text-fg"
           }`}

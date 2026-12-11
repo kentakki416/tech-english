@@ -3,6 +3,9 @@ import type { ComponentProps } from "react"
 
 import { PathTile } from "@/components/features/path/PathTile"
 
+/**
+ * 完了した章末テストの報酬のマス（籠は左）を描く。overrides で props を差し替える
+ */
 const renderRewardTile = (overrides: Partial<ComponentProps<typeof PathTile>> = {}) => render(
   <PathTile
     ariaLabel="ユニット 1 マス 5 章末テスト 受動態 完了 約 9 分"
@@ -20,9 +23,12 @@ const renderRewardTile = (overrides: Partial<ComponentProps<typeof PathTile>> = 
 )
 
 /**
- * ✓ は飾り（aria-hidden）で、完了はリンクの読み上げのラベルで伝えている
+ * 報酬のマスのリンクの中から、完了の ✓ の要素を探す。無ければ undefined
  */
 const findDoneBadge = (): HTMLElement | undefined =>
+  /**
+   * ✓ は飾り（aria-hidden）で、完了はリンクの読み上げのラベルで伝えているので、役割と名前でなく文字で探す
+   */
   Array.from(screen.getByRole("link").querySelectorAll<HTMLElement>("span")).find(span => span.textContent === "✓")
 
 describe("PathTile", () => {

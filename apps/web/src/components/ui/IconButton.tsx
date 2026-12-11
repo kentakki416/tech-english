@@ -38,6 +38,9 @@ type IconButtonProps = Omit<ComponentProps<"button">, "aria-label" | "children" 
   variant?: IconButtonVariant
 }
 
+/**
+ * アイコンだけの丸いボタン。label を読み上げの名前とツールチップにし、size と variant の大きさ・色で描く。type を渡さなければ button になる
+ */
 export function IconButton({ children, className = "", label, size = "md", type = "button", variant = "ghost", ...props }: IconButtonProps) {
   return (
     <button

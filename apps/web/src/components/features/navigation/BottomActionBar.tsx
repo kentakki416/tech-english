@@ -59,7 +59,7 @@ const FADE_PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineCla
 })
 
 /**
- * 下のタブなど固定の層の中の要素は、ページを送っても動かない
+ * 要素か、その祖先のどれかが position: fixed なら true を返す
  */
 const isInsideFixedLayer = (element: Element): boolean => {
   for (let node: Element | null = element; node !== null; node = node.parentElement) {
@@ -69,7 +69,8 @@ const isInsideFixedLayer = (element: Element): boolean => {
 }
 
 /**
- * 640px 未満（`stickyBelow="lg"` では 1024px 未満）で、主要ボタンの区画を下のタブの上（`page-bottom` では画面の下端）に張り付かせる。
+ * 主要ボタン（children）の区画を出し、640px 未満（`stickyBelow="lg"` では 1024px 未満）で下のタブの上（`page-bottom` では画面の下端）に張り付かせる。
+ * 張り付いている間は区画の上に淡い地を重ね、Tab で移った要素が区画や下のタブの裏に隠れたら区画の上まで送る。
  * sticky の区画は親の要素の外に出ないので、親の要素が低いと止まる位置まで上がらない
  */
 export function BottomActionBar({
@@ -98,6 +99,9 @@ export function BottomActionBar({
     const parent = bar?.parentElement
     if (!bar || !parent) return
     let frame = 0
+    /**
+     * 区画の今の下端と、親の要素の内側の下端（区画の本来の位置）を比べ、張り付いていなければ `data-resting` を付け、張り付いていれば外す
+     */
     const updateRestingAttribute = () => {
       frame = 0
       const parentStyle = getComputedStyle(parent)
@@ -156,8 +160,14 @@ export function BottomActionBar({
   useEffect(() => {
     const bar = barRef.current
     if (!bar) return
-    const handleFocusIn = (event: FocusEvent) => {
+    /**
+     * フォーカスした要素が区画や下のタブの裏に隠れていれば、区画の上に出るまでページを送る。区画の中・固定の層の中の要素と、区画が張り付かない幅では送らない
+     */
+    const scrollFocusedElementAboveBar = (event: FocusEvent) => {
       const target = event.target
+      /**
+       * 下のタブなど固定の層の中の要素は、ページを送っても動かないので送らない
+       */
       if (!(target instanceof Element) || bar.contains(target) || isInsideFixedLayer(target)) return
       const barStyle = getComputedStyle(bar)
       if (barStyle.position !== "sticky") return
@@ -171,12 +181,12 @@ export function BottomActionBar({
         barTop: barRect.top,
         tabTop: window.innerHeight - Number.parseFloat(barStyle.bottom),
       })
-      const top = calculateFocusScroll({ coverTop, targetBottom: target.getBoundingClientRect().bottom })
-      if (top === 0) return
-      window.scrollBy({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", top })
+      const scrollDistance = calculateFocusScroll({ coverTop, targetBottom: target.getBoundingClientRect().bottom })
+      if (scrollDistance === 0) return
+      window.scrollBy({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", top: scrollDistance })
     }
-    document.addEventListener("focusin", handleFocusIn)
-    return () => document.removeEventListener("focusin", handleFocusIn)
+    document.addEventListener("focusin", scrollFocusedElementAboveBar)
+    return () => document.removeEventListener("focusin", scrollFocusedElementAboveBar)
   }, [])
 
   return (

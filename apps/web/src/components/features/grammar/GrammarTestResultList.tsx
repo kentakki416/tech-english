@@ -7,7 +7,7 @@ import { listTestResultRows } from "@/features/grammar/test-flow"
 import { GrammarTestResultItem } from "./GrammarTestResultItem"
 
 /**
- * 問題ごとの結果の一覧
+ * 章末テストの問題ごとの結果を、heading の見出しの下に並べる。今の問題に無い結果は出さず、各問の選択肢の並びは choiceOrders から引く
  */
 export function GrammarTestResultList({
   choiceOrders,

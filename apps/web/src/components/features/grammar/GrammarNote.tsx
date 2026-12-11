@@ -17,6 +17,9 @@ const NOTE_TITLE: Record<GrammarNoteTone, string> = {
   tip: "ポイント",
 }
 
+/**
+ * 「気をつけること」の見出しに付ける注意の三角のアイコンを描く。読み上げからは外す
+ */
 function WarningIcon() {
   return (
     <svg aria-hidden className="size-4 shrink-0 text-wrong-deep" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
@@ -25,6 +28,9 @@ function WarningIcon() {
   )
 }
 
+/**
+ * 教材の注記（ポイント・気をつけること）を左に線の付いた枠で出す。見出しに種類の名前（気をつけることには注意のアイコンも）を出し、中の段落とリストを描く
+ */
 export function GrammarNote({ blocks, tone }: Pick<GrammarNoteBlock, "blocks" | "tone">) {
   return (
     <div aria-label={NOTE_TITLE[tone]} className={`my-6 rounded-r-control border-l-4 px-4 py-3 ${NOTE_CLASS[tone]}`} role="note">

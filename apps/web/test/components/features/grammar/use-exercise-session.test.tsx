@@ -26,6 +26,9 @@ const COMPLETED = {
   status: "completed",
 }
 
+/**
+ * useExerciseSession を、設問 a・b にまだ答えていない（記録が無い）未完了の節で、initialCompletion の完了の条件から始める
+ */
 const renderSession = (initialCompletion: GrammarSectionCompletionStateResponse) =>
   renderHook(() => useExerciseSession({
     completedAt: null,

@@ -17,32 +17,39 @@ import {
 import { GrammarChapterCard } from "./GrammarChapterCard"
 
 /**
- * 絞り込みは URL の `?state=` を正にし、手元で絞る（章は多くても 30 ほどで、全部を描いても重くない）
+ * 文法の章を部ごとにカードで並べ、章の状態（すべて・未着手・途中・完了）で絞り込む。絞り込みは URL の `?state=` から読み、
+ * 当てはまる章が無ければ、絞り込みを解除するボタンを出す
  */
 export function GrammarChapterList({ parts }: { parts: GrammarPartValue[] }) {
   const pathname = usePathname()
-  const filter = parseGrammarChapterStateFilter(useSearchParams().get("state"))
+  const stateFilter = parseGrammarChapterStateFilter(useSearchParams().get("state"))
+  /**
+   * 章は多くても 30 ほどで、全部を描いても重くないので、手元で絞る
+   */
   const visibleParts = parts
-    .map(part => ({ ...part, chapters: filterGrammarChapters(part.chapters, filter) }))
+    .map(part => ({ ...part, chapters: filterGrammarChapters(part.chapters, stateFilter) }))
     .filter(part => part.chapters.length > 0)
-  const visibleCount = visibleParts.reduce((sum, part) => sum + part.chapters.length, 0)
+  const visibleChapterCount = visibleParts.reduce((sum, part) => sum + part.chapters.length, 0)
 
   /**
-   * router.push は Server Component を取り直すので、履歴だけを積む（Next.js は history.pushState を useSearchParams に映す）。
-   * 戻るボタンで前の絞り込みに戻れるよう、replaceState でなく pushState にする
+   * 章の状態の絞り込みを替え、URL の `?state=` を書き換えた履歴を積む（すべてなら `?state=` を外す）。今と同じ値なら何もしない
    */
-  const changeFilter = (next: GrammarChapterStateFilter) => {
-    if (next === filter) return
+  const changeStateFilter = (next: GrammarChapterStateFilter) => {
+    if (next === stateFilter) return
+    /**
+     * router.push は Server Component を取り直すので、履歴だけを積む（Next.js は history.pushState を useSearchParams に映す）。
+     * 戻るボタンで前の絞り込みに戻れるよう、replaceState でなく pushState にする
+     */
     window.history.pushState(null, "", next === "all" ? pathname : `${pathname}?state=${next}`)
   }
 
   return (
     <div className="mt-6 sm:mt-8">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <SegmentedControl label="章の状態" options={GRAMMAR_CHAPTER_STATE_FILTER_OPTIONS} value={filter} onChange={changeFilter} />
-        <p aria-live="polite" className="text-sm text-fg-muted tabular-nums">{visibleCount} 章</p>
+        <SegmentedControl label="章の状態" options={GRAMMAR_CHAPTER_STATE_FILTER_OPTIONS} value={stateFilter} onChange={changeStateFilter} />
+        <p aria-live="polite" className="text-sm text-fg-muted tabular-nums">{visibleChapterCount} 章</p>
       </div>
-      {visibleCount === 0
+      {visibleChapterCount === 0
         ? (
       /**
              * 640px 未満はルミを文の左に置いて高さを詰め、375×667 でも「続きから」の下で解除のボタンを最初の画面に入れる
@@ -51,7 +58,7 @@ export function GrammarChapterList({ parts }: { parts: GrammarPartValue[] }) {
             <EmptyStateLumi pose="think" />
             <div>
               <p className="text-base font-medium text-fg sm:mt-4">この状態の章はありません</p>
-              <Button className="mt-2 sm:mt-5" variant="secondary" onClick={() => changeFilter("all")}>絞り込みを解除する</Button>
+              <Button className="mt-2 sm:mt-5" variant="secondary" onClick={() => changeStateFilter("all")}>絞り込みを解除する</Button>
             </div>
           </div>
         )

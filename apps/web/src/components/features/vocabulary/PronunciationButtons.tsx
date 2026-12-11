@@ -11,7 +11,7 @@ export type PronunciationControls = {
 }
 
 /**
- * マウスで押したときにボタンへフォーカスを移さない（Chrome などはクリックでボタンにフォーカスが残り、次の Space がめくりではなくボタンの操作になるため）。
+ * マウスで押したボタンにフォーカスを残さず、次の Space でカードをめくれるようにする（mousedown の既定の動きを止める）。
  * Tab で移ったときはボタンの操作のまま
  */
 const preventMouseFocus = (event: React.MouseEvent) => event.preventDefault()
@@ -29,6 +29,9 @@ function SpeakerIcon({ className, isPlaying }: { className: string, isPlaying: b
   )
 }
 
+/**
+ * 単語の発音を聞くボタン（スピーカーのアイコン）を出し、押すと単語の発音を鳴らす・止める（controls.onToggle）。音声が準備中（isReady が false）なら押せない
+ */
 export function WordSoundButton({
   controls,
   isReady,
@@ -72,8 +75,8 @@ export function WordSoundButton({
 }
 
 /**
- * 表は中央、裏は左寄せで三角を 1 文の頭にそろえる。
- * 文字は再生中も「この文を聞く」のまま（見えている文字と読み上げの名前をそろえる）
+ * 「この文を聞く」のボタンを出し、押すと例文の発音を鳴らす・止める（controls.onToggle）。再生中は三角の代わりにスピーカーのアイコンを出す。
+ * align が center（表）なら中央、start（裏）なら左寄せで三角を 1 文の頭にそろえる
  */
 export function SentenceSoundButton({ align, controls }: { align: "center" | "start", controls: PronunciationControls }) {
   const isPlaying = controls.playing === "sentence"
@@ -98,6 +101,9 @@ export function SentenceSoundButton({ align, controls }: { align: "center" | "st
             <path d="M3 1.8v8.4L10 6 3 1.8Z" />
           </svg>
         )}
+        {/**
+          * 文字は再生中も「この文を聞く」のまま（見えている文字と読み上げの名前をそろえる）
+          */}
         この文を聞く
       </button>
     </div>

@@ -11,7 +11,7 @@ import { GrammarExerciseSlot } from "./GrammarExerciseSlot"
 import { GrammarExerciseUnavailable } from "./GrammarExerciseUnavailable"
 
 /**
- * 設問は本文と同じ取得（キャッシュ）から読む。取れなかったときは本文の側がエラーか 404 を出すので、ここは読み込み直しだけを出す
+ * 節の設問を、本文と同じ取得（キャッシュ）の節の中身から取り出して返す。取れなかったら null を返し、Next.js の内部の例外は投げ直す
  */
 const loadExercises = async (sectionKey: string) => {
   try {
@@ -29,6 +29,9 @@ export async function GrammarExerciseLoader({ position }: { position: GrammarSec
   const { chapter, section } = position
   const [exercises, learner] = await Promise.all([loadExercises(section.key), loadSectionLearnerState(section.key)])
   if (learner.status === "signed_out") return <GrammarExerciseSlot exerciseCount={section.exercise_count} />
+  /**
+   * 設問が取れなかったときは本文の側がエラーか 404 を出すので、ここは読み込み直しだけを出す
+   */
   if (exercises === null || learner.status === "unavailable") return <GrammarExerciseUnavailable />
 
   const { completed_at: completedAt } = learner.sectionProgress

@@ -24,13 +24,21 @@ const PLACEHOLDER_SIZE_CLASS: Record<NavStatusLayout, string> = defineClassNames
   "top": "h-11 w-44",
 })
 
+/**
+ * NavStatus を取得する間、layout ごとに取得後と同じ大きさの空の場所を出す（読み上げない）
+ */
 export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
   return <div aria-hidden className={PLACEHOLDER_SIZE_CLASS[layout]} />
 }
 
+/**
+ * ナビに、連続学習日数・XP の累計・アカウントのメニューを layout に合わせて並べる。
+ * side はサイドバーの下に縦に並べ（サイドバーを広げたときはアバターだけ）、side-header は連続学習日数と XP、top は 3 つを横に並べる。
+ * 学習の記録を取れなかったときは連続学習日数と XP を出さず、ユーザーを取れなかったときはアバターを名前と画像なしで出す
+ */
 export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   const [user, stats] = await Promise.all([getUser().catch(ignoreUnlessNavigation), getUserStats().catch(ignoreUnlessNavigation)])
-  const streak = stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />
+  const streakIndicator = stats && <StreakIndicator current={stats.streak.current} hasStudiedToday={hasStudiedToday(stats.streak)} />
 
   switch (layout) {
   case "side":
@@ -38,7 +46,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
       <div className="flex flex-col items-center gap-3 nav-wide:items-end nav-wide:px-2">
         {stats && (
           <div className="flex flex-col items-center gap-3 nav-wide:hidden">
-            {streak}
+            {streakIndicator}
             <XpIndicator isUnitBelow total={stats.xp.total} />
           </div>
         )}
@@ -48,14 +56,14 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   case "side-header":
     return (
       <div className="flex h-6 items-center gap-4">
-        {streak}
+        {streakIndicator}
         {stats && <XpIndicator total={stats.xp.total} />}
       </div>
     )
   case "top":
     return (
       <div className="flex items-center gap-3">
-        {streak}
+        {streakIndicator}
         {stats && <XpIndicator total={stats.xp.total} />}
         <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="bottom" />
       </div>

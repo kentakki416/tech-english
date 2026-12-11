@@ -4,6 +4,10 @@ import { buildLumiMotionSrc, buildLumiStillSrc, type LumiPose } from "./lumi-pos
 
 const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)"
 
+/**
+ * キャラクターのルミを、pose の姿・size の大きさの画像で描く。isAnimated なら動く版を出し、動きを減らす設定では静止画に替える。
+ * isEager でなければ、見える近くに来るまで読み込みを遅らせる
+ */
 export function Lumi({
   alt = "",
   className = "",
@@ -50,6 +54,9 @@ export function Lumi({
   )
 }
 
+/**
+ * 空の状態（まだ何も無い画面）に出すルミを、640px 未満は 64px・640px 以上は 120px の大きさで、読み込みを遅らせずに描く
+ */
 export function EmptyStateLumi({ className = "", pose }: { className?: string, pose: LumiPose }) {
   /**
    * 空の状態は出るときは必ずファーストビューにあり、640px 以上ではルミが LCP の要素になるので、遅らせずに読む。

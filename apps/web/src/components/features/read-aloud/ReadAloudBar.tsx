@@ -15,19 +15,28 @@ const UNAVAILABLE_MESSAGES: Record<Extract<ReadAloudAvailability, "failed" | "pe
   pending: "読み上げの音声を準備中です",
 }
 
+/**
+ * 再生速度のボタンを出し、押すと速度（READ_ALOUD_RATES）を選ぶメニューを開く。選ぶと onChange に速度を渡して閉じ、メニューの外を押すか Esc でも閉じる
+ */
 function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: ReadAloudRate) => void }) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!isOpen) return
+    /**
+     * メニューの外でマウスを押したら、メニューを閉じる
+     */
     const closeOnOutside = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) setIsOpen(false)
     }
     /**
-     * Esc は単語のカードの Esc と同時に効いてよい
+     * Esc を押したら、メニューを閉じる
      */
     const closeOnEscape = (event: KeyboardEvent) => {
+      /**
+       * Esc は単語のカードの Esc と同時に効いてよい
+       */
       if (event.key === "Escape") setIsOpen(false)
     }
     window.addEventListener("mousedown", closeOnOutside)
@@ -80,6 +89,10 @@ function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: R
   )
 }
 
+/**
+ * 本文の読み上げの操作のバーを出す。再生・一時停止のボタン（onToggle）、読み上げ中の段落の番号と全文か段落だけか、進みの線、
+ * 停止のボタン（onStop）、再生速度のメニュー（onRateChange）を並べる。音声が準備中・利用できないときは、その文言だけを出す
+ */
 export function ReadAloudBar({
   availability,
   blocks,
@@ -120,7 +133,7 @@ export function ReadAloudBar({
   const isActive = playback !== null
   const isPlaying = playback?.isPlaying ?? false
   const paragraphNumber = playback ? (blocks[playback.blockIndex]?.paragraph_number ?? null) : null
-  const label = availability === "error"
+  const playbackLabel = availability === "error"
     ? "読み上げを読み込めませんでした"
     : !isActive
       ? "全文を読み上げ"
@@ -145,7 +158,7 @@ export function ReadAloudBar({
       </IconButton>
 
       <div className="min-w-0 shrink-0">
-        <p className="text-[13px] leading-tight text-fg">{label}</p>
+        <p className="text-[13px] leading-tight text-fg">{playbackLabel}</p>
         {isActive && <p className="text-[11px] leading-tight text-fg-faint">{playback.mode === "all" ? "全文" : "この段落だけ"}</p>}
       </div>
 
@@ -169,6 +182,9 @@ export function ReadAloudBar({
   )
 }
 
+/**
+ * 「読み上げ中の位置に戻る」のボタンを出し、押すと onClick を呼ぶ
+ */
 export function ReturnToReadingButton({ onClick }: { onClick: () => void }) {
   return (
     <button

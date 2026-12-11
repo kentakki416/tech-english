@@ -36,14 +36,15 @@ const isEditableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName))
 
 /**
- * `1`〜`4` 回答、`J` / `K` 設問の移動、`T` 全文訳、`R` 読み上げ、`?` ショートカット一覧、`Ctrl` / `⌘` + `Enter` 提出の確認、`Esc` ダイアログを閉じる。
- * 単語のカードの `Esc` は PassageReader、速度のメニューの `Esc` は ReadAloudBar が持つ
+ * 解答画面のキーボードショートカットを window の keydown に登録し、押したキーに応じて options のコールバックを呼ぶ。
+ * `1`〜`4` 回答、`J` / `K` 設問の移動、`T` 全文訳、`R` 読み上げ、`?` ショートカット一覧、`Ctrl` / `⌘` + `Enter` 提出の確認、`Esc` ダイアログを閉じる
  */
 export function useAttemptShortcuts(options: AttemptShortcutOptions): void {
   /**
+   * 押したキーに当たるショートカットのコールバックを呼ぶ。変換中の入力と入力欄で打った文字は無視し、ダイアログが開いている間は Esc で閉じるだけにする。
    * 毎秒描き直されても keydown の登録をやり直さないよう、最新の options を読む Effect Event にする
    */
-  const handleKeydown = useEffectEvent((event: KeyboardEvent) => {
+  const dispatchShortcutKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing || isEditableTarget(event.target)) return
 
     if (options.isDialogOpen) {
@@ -72,8 +73,11 @@ export function useAttemptShortcuts(options: AttemptShortcutOptions): void {
   })
 
   useEffect(() => {
-    const listener = (event: KeyboardEvent) => handleKeydown(event)
-    window.addEventListener("keydown", listener)
-    return () => window.removeEventListener("keydown", listener)
+    /**
+     * window の keydown を dispatchShortcutKey に渡す
+     */
+    const forwardKeydown = (event: KeyboardEvent) => dispatchShortcutKey(event)
+    window.addEventListener("keydown", forwardKeydown)
+    return () => window.removeEventListener("keydown", forwardKeydown)
   }, [])
 }

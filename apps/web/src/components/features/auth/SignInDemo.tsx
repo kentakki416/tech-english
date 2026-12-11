@@ -19,11 +19,15 @@ const TILT_CARD_CLASS = defineClassNames("transition-transform duration-500 ease
 const TILT_GLARE_CLASS = defineClassNames("pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_var(--tilt-glare-x)_var(--tilt-glare-y),rgb(255_255_255/0.07),transparent_55%)] opacity-0 transition-opacity duration-500 group-data-[tilting=true]/tilt:opacity-100")
 
 /**
- * マウスに合わせてカードが傾く（単語のカードを開いている間は止める）
+ * 英文を解く画面の見本を、マウスに合わせて傾くカードで出す。単語を押すとその文での意味のカードを出し、段落の「訳」で和訳に切り替える。
+ * 単語のカードを開いている間は傾きを止める
  */
 export function SignInDemo() {
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
   const [isWordCardOpen, setIsWordCardOpen] = useState(false)
+  /**
+   * 傾きで単語が動くと、押した位置に出したカードとずれるので、単語のカードを開いている間は傾きを止める
+   */
   const tiltRef = useCardTilt<HTMLDivElement>(isWordCardOpen)
 
   return (
@@ -41,11 +45,11 @@ export function SignInDemo() {
             translatedBlocks={translatedBlocks}
             onLookupDictionary={lookUpDemoDictionary}
             onToggleTranslation={(blockIndex) => {
-              setTranslatedBlocks((value) => {
-                const next = new Set(value)
-                if (next.has(blockIndex)) next.delete(blockIndex)
-                else next.add(blockIndex)
-                return next
+              setTranslatedBlocks((previousBlocks) => {
+                const nextBlocks = new Set(previousBlocks)
+                if (nextBlocks.has(blockIndex)) nextBlocks.delete(blockIndex)
+                else nextBlocks.add(blockIndex)
+                return nextBlocks
               })
             }}
             onWordCardOpenChange={setIsWordCardOpen}

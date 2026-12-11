@@ -60,6 +60,10 @@ type PathTileProps = {
   onUnavailablePress: () => void
 }
 
+/**
+ * ボードの 1 マスを、状態（完了・現在地・未到達・鍵・取り残し）の見た目とアイコンで出す。href があればその画面へのリンクにし、
+ * 無ければ押すと onUnavailablePress を呼ぶボタンにする。完了した報酬のマスには ✓ を付ける
+ */
 export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, state, tileKey, top, onUnavailablePress }: PathTileProps) {
   const className = `${TILE_BASE_CLASS} ${isReward ? REWARD_TILE_SIZE_CLASS : TILE_SIZE_CLASS} ${isLighting ? TILE_LIGHTING_CLASS : TILE_STATE_CLASS[state]}`
   const style = { left: buildTileLeft(offset), top }
@@ -75,7 +79,7 @@ export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, 
     "data-tile-key": tileKey,
     "data-tile-state": state,
   }
-  const content = (
+  const tileContent = (
     <>
       <span aria-hidden className={TILE_LIGHT_CLASS} data-tile-part="light" />
       <PathTileIcon className={state === "current" && !isLighting ? "-translate-y-1" : ""} name={icon} />
@@ -86,14 +90,14 @@ export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, 
   if (href === null) {
     return (
       <button aria-label={ariaLabel} className={`${className} cursor-pointer`} style={style} type="button" onClick={onUnavailablePress} {...dataProps}>
-        {content}
+        {tileContent}
       </button>
     )
   }
 
   return (
     <Link aria-label={ariaLabel} className={className} href={href} style={style} {...dataProps}>
-      {content}
+      {tileContent}
     </Link>
   )
 }

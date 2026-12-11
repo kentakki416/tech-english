@@ -26,8 +26,8 @@ const CHIME_DELAY_MS = 420
 const AFTER_STATS_DELAY_MS = 1000
 
 /**
- * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 足すもの）。
- * isAnimated のときは 1.5 秒以内の出る順で出し、画面のどこかを押すかキーを押すとその時点で最後の状態にする
+ * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 間違えた問題を見るボタン → 足すもの）を出し、出たときに見出しへ focus を移す。
+ * isAnimated のときは 1.5 秒以内の出る順で出して効果音（hasChime のとき）を鳴らし、画面のどこかを押すかキーを押すとその時点で最後の状態にする
  */
 export function CompletionHero({
   children,
@@ -79,13 +79,16 @@ export function CompletionHero({
    */
   useEffect(() => {
     if (!isMoving) return
-    const finish = () => setIsFinished(true)
-    window.addEventListener("pointerdown", finish)
-    window.addEventListener("keydown", finish)
-    const timer = window.setTimeout(finish, COMPLETION_DURATION_MS)
+    /**
+     * 出る順の動きをやめ、区画を最後の状態にする
+     */
+    const finishCompletionMotion = () => setIsFinished(true)
+    window.addEventListener("pointerdown", finishCompletionMotion)
+    window.addEventListener("keydown", finishCompletionMotion)
+    const timer = window.setTimeout(finishCompletionMotion, COMPLETION_DURATION_MS)
     return () => {
-      window.removeEventListener("pointerdown", finish)
-      window.removeEventListener("keydown", finish)
+      window.removeEventListener("pointerdown", finishCompletionMotion)
+      window.removeEventListener("keydown", finishCompletionMotion)
       window.clearTimeout(timer)
     }
   }, [isMoving])

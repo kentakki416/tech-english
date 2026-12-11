@@ -54,6 +54,9 @@ function BoardBeforeBottomNav() {
   )
 }
 
+/**
+ * 描いたリンクのうち、今いる項目の印（aria-current="page"）が付いたものを返す
+ */
 const findCurrentLinks = (): HTMLElement[] =>
   screen.getAllByRole("link").filter(link => link.getAttribute("aria-current") === "page")
 

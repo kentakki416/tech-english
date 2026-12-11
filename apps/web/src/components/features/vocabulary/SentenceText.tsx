@@ -7,14 +7,16 @@ import { splitInlineCode } from "@/components/features/passage/passage-text"
 type VocabularySentence = NonNullable<GetVocabularySessionResponse["cards"][number]["sentence"]>
 
 /**
- * バッククォートのインラインコードを、紙の上のコードの見た目（生成りの地・墨色）で描く。
- * 本文の InlineCode は暗い地の見た目なので、紙のカードでは使わない
+ * text のうちバッククォートで囲んだインラインコードを、紙の上のコードの見た目（生成りの地・墨色）で描き、ほかはそのままの文字で出す
  */
 function InkText({ text }: { text: string }) {
   return (
     <>
       {splitInlineCode(text).map((part, index) =>
         part.isCode ? (
+          /**
+           * 本文の InlineCode は暗い地の見た目なので、紙のカードでは使わない
+           */
           <code key={index} className="rounded-[3px] bg-paper-edge/60 px-1 py-px font-code text-[0.84em] text-ink">
             {part.text}
           </code>
@@ -27,7 +29,7 @@ function InkText({ text }: { text: string }) {
 }
 
 /**
- * 行数で切る（overflow: hidden の）ところでは外側の光が切れるので、isGlowInset で光を内側に出す
+ * 単語カードの例文を出し、単語の出てきた範囲（highlight_start〜highlight_end）に蛍光ペンの印を付ける。isPlaying の間は印を光らせ、isGlowInset なら光を内側に出す
  */
 export function SentenceText({
   className = "",
@@ -36,6 +38,9 @@ export function SentenceText({
   sentence,
 }: {
   className?: string
+  /**
+   * 行数で切る（overflow: hidden の）ところでは外側の光が切れるので、光を内側に出す
+   */
   isGlowInset?: boolean
   isPlaying?: boolean
   sentence: VocabularySentence

@@ -26,10 +26,13 @@ const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"]
 
 const LOAD_FAILED_MESSAGE = "読み込めませんでした。時間をおいて再度お試しください。"
 
+/**
+ * `YYYY-MM-DD` の日の曜日を、月曜を 0・日曜を 6 とする番号で返す
+ */
 const getMondayBasedWeekday = (date: string): number => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7
 
 /**
- * `YYYY-MM` の日数
+ * `YYYY-MM` の月が何日まであるか（28〜31）を返す
  */
 const countDaysInMonth = (month: string): number => {
   const [year, monthNumber] = month.split("-").map(Number)
@@ -37,7 +40,7 @@ const countDaysInMonth = (month: string): number => {
 }
 
 /**
- * `YYYY-MM` を offset か月ずらす
+ * `YYYY-MM` の月から offset か月（負なら前へ）ずらした月を `YYYY-MM` で返す。年をまたぐときは年も進める・戻す
  */
 const shiftMonth = (month: string, offset: number): string => {
   const [year, monthNumber] = month.split("-").map(Number)
@@ -45,10 +48,19 @@ const shiftMonth = (month: string, offset: number): string => {
   return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, "0")}`
 }
 
+/**
+ * `YYYY-MM` の月と日の番号から、その日の `YYYY-MM-DD` を作る
+ */
 const buildMonthDate = (month: string, day: number): string => `${month}-${String(day).padStart(2, "0")}`
 
+/**
+ * 学習量の段階（0〜4）のマスの色の class を返す。範囲の外の段階は 0 の色にする
+ */
 const getLevelClass = (level: number): string => LEVEL_CLASSES[level] ?? LEVEL_CLASSES[0]
 
+/**
+ * 年表示の 1 列（7 日）に、月の 1 日が入っているかを返す
+ */
 const hasFirstOfMonth = (week: (CalendarDay | null)[]): boolean => week.some(day => day?.date.endsWith("-01"))
 
 /**
@@ -60,7 +72,9 @@ const buildDayCellLabel = (date: string, day: CalendarDay | undefined, separator
 }
 
 /**
- * 年表示のデータは Server Component から受け取り、それより前の月と選んだ日の挑戦は Route Handler から取得する
+ * 学習カレンダーを、1 年（日のマスを月曜始まりの週の列で並べる）と今月（日付のマスの月の表）の表示で切り替えて出す。
+ * マスを押すとその日の挑戦と単語帳の枚数を下に出し、今月の表示では前後の月へ送れる。
+ * 年表示のデータより前の月は `/api/user/calendar` から、選んだ日の挑戦は `/api/user/attempts` から取得する
  */
 export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCalendarResponse }) {
   const { today } = initialCalendar
@@ -70,7 +84,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
   const [fetchedMonths, setFetchedMonths] = useState<Record<string, FetchedMonth>>({})
   const [selectedDate, setSelectedDate] = useState(today)
   const [dayAttempts, setDayAttempts] = useState<DayAttempts | null>(null)
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const yearScrollAreaRef = useRef<HTMLDivElement>(null)
   const pendingMonthsRef = useRef(new Set<string>())
 
   /**
@@ -104,11 +118,18 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
     return result
   }, [fetchedMonths, initialCalendar])
 
+  /**
+   * `YYYY-MM` の月が、年表示で受け取ったデータ（from 以降）に入っているかを返す
+   */
   const isMonthInYearData = (target: string): boolean => `${target}-01` >= initialCalendar.from
   const monthState: "error" | "loaded" | "loading" = isMonthInYearData(month)
     ? "loaded"
     : fetchedMonths[month] === undefined ? "loading" : fetchedMonths[month] === "error" ? "error" : "loaded"
 
+  /**
+   * `YYYY-MM` の月の日ごとの学習を `/api/user/calendar` から取得し、fetchedMonths に月ごとに入れる。失敗したら "error" を入れる。
+   * 同じ月を取得している途中なら何もしない
+   */
   const loadMonth = async (target: string) => {
     if (pendingMonthsRef.current.has(target)) return
     pendingMonthsRef.current.add(target)
@@ -126,7 +147,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
   }
 
   /**
-   * 年表示のデータより前の月は、表示するときに 1 回だけ取得して月ごとに保持する
+   * 今月の表示で見せる月を target に変える。年表示のデータより前の月は、まだ取得していないか前回失敗したときだけ取得する
    */
   const showMonth = (target: string) => {
     setMonth(target)
@@ -157,7 +178,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
   }, [isKnownNoAttemptDay, selectedDate])
 
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollLeft = scrollRef.current.scrollWidth
+    if (yearScrollAreaRef.current) yearScrollAreaRef.current.scrollLeft = yearScrollAreaRef.current.scrollWidth
   }, [view])
 
   const monthLeadingBlanks = getMondayBasedWeekday(buildMonthDate(month, 1))
@@ -193,7 +214,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
       </div>
 
       {view === "year" ? (
-        <div className="mt-4 overflow-x-auto pb-2" ref={scrollRef}>
+        <div className="mt-4 overflow-x-auto pb-2" ref={yearScrollAreaRef}>
           <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2">
             <span />
             <div className="flex gap-[3px] text-[10px] text-fg-faint">

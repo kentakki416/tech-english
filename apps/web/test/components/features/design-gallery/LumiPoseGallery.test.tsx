@@ -4,6 +4,9 @@ import userEvent from "@testing-library/user-event"
 import { LumiPoseGallery } from "@/components/features/design-gallery/LumiPoseGallery"
 import { LUMI_POSES } from "@/components/ui/lumi-poses"
 
+/**
+ * 見出しが pose のポーズのカード（li）を返す。無ければ例外を投げる
+ */
 const findPoseCard = (pose: string): HTMLElement => {
   const card = screen.getByRole("heading", { name: pose }).closest("li")
   if (!card) throw new Error(`${pose} の札が無い`)

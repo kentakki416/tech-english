@@ -24,7 +24,7 @@ const stubDialogMethods = () => {
 }
 
 /**
- * 幅の変化を後から起こせるよう、登録された listener を呼ぶ関数を返す
+ * window.matchMedia を、change の listener を覚えるだけの偽物に差し替える。登録された listener を matches で呼び、幅の変化を起こす関数を返す
  */
 const stubMatchMedia = (): { fireChange: (matches: boolean) => void } => {
   const listeners = new Set<MediaChangeListener>()
