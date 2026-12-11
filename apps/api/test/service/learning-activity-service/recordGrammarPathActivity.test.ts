@@ -12,7 +12,7 @@ const DEPS = { tx: TX, userId: USER.id }
 const EARLIER = new Date("2026-12-01T00:00:00.000Z")
 
 /**
- * 活動は FIXED_NOW に保存した行
+ * 節を完了した活動（kind = complete）を、ID と節のキーを指定して作る。FIXED_NOW に保存した行にする
  */
 const buildCompleteActivity = (id: number, sectionKey: string): GrammarActivity =>
   buildGrammarActivity({ id, answer: null, exerciseKey: null, isCorrect: null, kind: "complete", sectionKey, createdAt: FIXED_NOW })
@@ -45,6 +45,9 @@ const setup = ({ completedKeys = [], filledKeys = [] }: { completedKeys?: string
   return { grammarContentRepository: createMockGrammarContentRepository(), grammarProgressRepository, learningPathRepository }
 }
 
+/**
+ * insertCompletions に渡した学習パスの埋まったマスの入力を、呼んだ順に 1 つの配列にして返す
+ */
 const listInsertedRows = (repo: ReturnType<typeof setup>) =>
   repo.learningPathRepository.insertCompletions.mock.calls.flatMap(([inputs]) => inputs)
 
@@ -178,6 +181,9 @@ describe("recordGrammarPathActivity", () => {
 })
 
 describe("recordGrammarPathActivity（行動イベント）", () => {
+  /**
+   * テストのユーザーが章 alpha のマスを埋めたときに送る path_tile_completed のイベントを作る
+   */
   const buildTileEvent = (activity: string, tileKey: string, tileKind: string) => ({
     name: "path_tile_completed",
     properties: { activity, tile_key: tileKey, tile_kind: tileKind, unit_key: "alpha" },

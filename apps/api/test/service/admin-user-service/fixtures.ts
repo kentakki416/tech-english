@@ -14,12 +14,18 @@ import { createMockVocabularyRepository } from "../vocabulary-service/fixtures"
 
 export { FIXED_NOW, USER } from "../learning-record-service/fixtures"
 
+/**
+ * AuthAccountRepository のモックを作る。findProvidersByUserId は既定で空の配列を返す
+ */
 export const createMockAuthAccountRepository = () => ({
   create: vi.fn<AuthAccountRepository["create"]>(),
   findByProvider: vi.fn<AuthAccountRepository["findByProvider"]>(),
   findProvidersByUserId: vi.fn<AuthAccountRepository["findProvidersByUserId"]>().mockResolvedValue([]),
 })
 
+/**
+ * admin のユーザー管理の service に渡す Repository のモックを、まとめて作る
+ */
 export const createMockAdminUserRepo = () => ({
   authAccountRepository: createMockAuthAccountRepository(),
   grammarContentRepository: createMockGrammarContentRepository(),

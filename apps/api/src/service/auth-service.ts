@@ -32,6 +32,9 @@ export type TokenGenerators = {
 
 export const REFRESH_TTL_SECONDS = 60 * 60 * 24 * 7
 
+/**
+ * ユーザーの access token と refresh token を発行し、refresh token の jti を有効期限（REFRESH_TTL_SECONDS）付きで保存する
+ */
 const issueTokens = async (
   userId: number,
   repo: { refreshTokenRepository: RefreshTokenRepository },
@@ -46,6 +49,10 @@ const issueTokens = async (
   return { accessToken, refreshToken }
 }
 
+/**
+ * Google の認可コードでユーザーをログインさせ、トークンとユーザーを返す。
+ * その Google のアカウントでログインしたことが無ければ、ユーザーとログイン方法を作る（isNewUser: true）
+ */
 export const authenticateWithGoogle = async (
   input: { code: string; redirectUri: string },
   repo: Repositories,
@@ -115,6 +122,10 @@ export type AuthenticateWithGitHubSuccess = {
   user: User
 }
 
+/**
+ * GitHub の認可コードでユーザーをログインさせ、トークンとユーザーを返す。登録済みならプロフィール（表示名・アイコン）を GitHub の今の値に更新し、
+ * 未登録ならユーザーとログイン方法を作る（isNewUser: true）。認可コードが無効なら 401
+ */
 export const authenticateWithGitHub = async (
   input: { code: string; codeVerifier: string; redirectUri: string; timezone?: string },
   repo: Repositories,
@@ -195,6 +206,9 @@ export type LoginAsDevUserSuccess = {
   user: User
 }
 
+/**
+ * email のユーザーに OAuth を通さずにログインし、トークンとユーザーを返す。ユーザーが居なければ 404
+ */
 export const loginAsDevUser = async (
   input: { email: string },
   repo: {
@@ -235,6 +249,9 @@ export type RefreshVerifier = (token: string) => { jti: string; userId: number }
  * 一般ユーザーは UserRepository、admin は AdminRepository を渡し、admin の refresh でも同じ持ち主の確かめと猶予を使う
  */
 export type TokenOwnerRepository = {
+  /**
+   * refresh token の持ち主（ユーザーか admin）を ID で引く。居なければ null
+   */
   findById(id: number): Promise<{ id: number } | null>
 }
 
@@ -244,26 +261,20 @@ export type TokenOwnerRepository = {
 const ROTATION_GRACE_SECONDS = 30
 
 /**
- * 猶予の間に、ローテーション済みの旧 refresh token がもう一度来たときの処理。新しく発行せず、発行済みの同じペアを返す。
- *
- * 次の場合に、2 回目の更新が 401 になってログアウトさせないため:
- * - 応答を受け取れなかったクライアント（web の timeout・通信断）。api はローテーションを終えているが、クライアントには旧 token が残る
- * - 同じ token での同時の更新（ページと prefetch など）
- * - web を複数台にしたとき（web のプロセス内のまとめ役は台をまたがない）
- *
- * 猶予の記録が無い（猶予を過ぎた・ローテーションしていない）、発行したペアが失効した（ログアウト）、ユーザーが削除済みはすべて 401。
+ * ローテーション済みの旧 refresh token に、猶予の間だけ、そのときに発行したペア（access token と refresh token）を返す。新しくは発行しない。
+ * 猶予の記録が無い（猶予を過ぎた・ローテーションしていない）、発行したペアが失効した（ログアウト）、ユーザーが削除済みはすべて 401
  */
 const reuseRotatedTokens = async (
   payload: { jti: string; userId: number },
   repo: { refreshTokenRepository: RefreshTokenRepository; tokenOwnerRepository: TokenOwnerRepository },
   verifier: RefreshVerifier
 ): Promise<Result<RefreshTokensSuccess>> => {
-  const rotated = await repo.refreshTokenRepository.findRotatedTokens(payload.jti)
-  if (!rotated) {
+  const rotatedTokens = await repo.refreshTokenRepository.findRotatedTokens(payload.jti)
+  if (!rotatedTokens) {
     return err(unauthorizedError("Refresh token has been revoked"))
   }
 
-  const rotatedPayload = verifier(rotated.refreshToken)
+  const rotatedPayload = verifier(rotatedTokens.refreshToken)
   const rotatedUserId = rotatedPayload ? await repo.refreshTokenRepository.findUserId(rotatedPayload.jti) : null
   if (rotatedUserId === null || rotatedUserId !== payload.userId) {
     return err(unauthorizedError("Refresh token has been revoked"))
@@ -276,9 +287,13 @@ const reuseRotatedTokens = async (
 
   logger.debug("AuthService: Rotated tokens reused within grace period", { userId: payload.userId })
 
-  return ok({ accessToken: rotated.accessToken, refreshToken: rotated.refreshToken })
+  return ok({ accessToken: rotatedTokens.accessToken, refreshToken: rotatedTokens.refreshToken })
 }
 
+/**
+ * refresh token を検証して新しい access token と refresh token を発行し、古い refresh token を失効させる（ローテーション）。
+ * ローテーション済みの古い token には、猶予の間だけそのときに発行したペアを返す。token が無効・失効済み・持ち主が居なければ 401
+ */
 export const refreshTokens = async (
   input: { refreshToken: string },
   repo: { refreshTokenRepository: RefreshTokenRepository; tokenOwnerRepository: TokenOwnerRepository },
@@ -293,6 +308,14 @@ export const refreshTokens = async (
   }
 
   const userId = await repo.refreshTokenRepository.findUserId(payload.jti)
+  /**
+   * 猶予の間に、ローテーション済みの旧 refresh token がもう一度来たときは、新しく発行せず、発行済みの同じペアを返す。
+   *
+   * 次の場合に、2 回目の更新が 401 になってログアウトさせないため:
+   * - 応答を受け取れなかったクライアント（web の timeout・通信断）。api はローテーションを終えているが、クライアントには旧 token が残る
+   * - 同じ token での同時の更新（ページと prefetch など）
+   * - web を複数台にしたとき（web のプロセス内のまとめ役は台をまたがない）
+   */
   if (userId === null) {
     return reuseRotatedTokens(payload, repo, verifier)
   }
@@ -325,6 +348,9 @@ export const refreshTokens = async (
   return ok({ accessToken, refreshToken })
 }
 
+/**
+ * refresh token を失効させる。token が無効でも成功を返す
+ */
 export const logout = async (
   input: { refreshToken: string },
   repo: { refreshTokenRepository: RefreshTokenRepository },

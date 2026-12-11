@@ -21,6 +21,9 @@ export const EMPTY_TOTALS: OverviewTotals = {
   translatedQuestionAttempts: 0,
 }
 
+/**
+ * 問題ごとの集計の行（誰も解いていない公開中の問題）を作る。overrides の項目で上書きする
+ */
 export const buildPassageStatsRow = (overrides: Partial<PassageStatsRow> = {}): PassageStatsRow => ({
   id: 57,
   correctCount: 0,
@@ -42,6 +45,9 @@ export const buildPassageStatsRow = (overrides: Partial<PassageStatsRow> = {}): 
   ...overrides,
 })
 
+/**
+ * 設問ごとの集計の行（誰も答えていない 4 択の設問）を作る。overrides の項目で上書きする
+ */
 export const buildQuestionStatsRow = (overrides: Partial<QuestionStatsRow> = {}): QuestionStatsRow => ({
   id: 571,
   answerCount: 0,
@@ -57,7 +63,7 @@ export const buildQuestionStatsRow = (overrides: Partial<QuestionStatsRow> = {})
 })
 
 /**
- * 既定は誰も学習していないときの値を返す
+ * AdminStatsRepository のモックを作る。どのメソッドも、既定では誰も学習していないときの値を返す
  */
 export const createMockAdminStatsRepository = () => ({
   findFirstUserCreatedAt: vi.fn<AdminStatsRepository["findFirstUserCreatedAt"]>().mockResolvedValue(null),

@@ -7,15 +7,19 @@ import type { UpsertUserGoalInput, UserGoalRepository, UserRepository } from "..
 type GoalRepo = { userGoalRepository: UserGoalRepository; userRepository: UserRepository }
 
 /**
- * 読み取りなのでユーザーの存在は確かめない（削除済みなら行が無く null になる）
+ * ユーザーの週の目標を返す。目標を決めていなければ null
  */
 export const getUserGoal = async (
   userId: number,
   repo: { userGoalRepository: UserGoalRepository },
-): Promise<Result<UserGoal | null>> => ok(await repo.userGoalRepository.findByUserId(userId))
+): Promise<Result<UserGoal | null>> =>
+  /**
+   * 読み取りなのでユーザーの存在は確かめない（削除済みなら行が無く null になる）
+   */
+  ok(await repo.userGoalRepository.findByUserId(userId))
 
 /**
- * 週の目標の指標と値の組み合わせは API の入力時に検証済みの前提
+ * ユーザーの週の目標を作るか上書きして、保存した目標を返す。ユーザーが居なければ 401。指標と値の組み合わせは検証しない
  */
 export const saveUserGoal = async (
   userId: number,

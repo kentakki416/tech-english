@@ -7,6 +7,9 @@ import { createMockPassageRepository, EMPTY_STATUS_COUNTS } from "./fixtures"
 
 const passageRepository = createMockPassageRepository()
 
+/**
+ * admin の問題の一覧の 1 件（挑戦 0 件・設問 3 つ）を作る。問題の ID と、要確認・更新日時を指定できる
+ */
 const buildItem = (id: number, overrides: { needsAttention?: boolean; updatedAt?: Date } = {}): AdminPassageListItem => ({
   attemptCount: 0,
   passage: buildPassage({ id, ...overrides }),
@@ -22,8 +25,8 @@ describe("getAdminPassageList", () => {
 
   describe("正常系", () => {
     it("limit + 1 件返ると hasMore: true で、limit 件目から次の cursor を作る（境界値）", async () => {
-      const last = buildItem(2, { needsAttention: true, updatedAt: new Date("2026-10-12T05:00:00.123Z") })
-      passageRepository.findAdminList.mockResolvedValue([buildItem(1), last, buildItem(3)])
+      const lastItemOnPage = buildItem(2, { needsAttention: true, updatedAt: new Date("2026-10-12T05:00:00.123Z") })
+      passageRepository.findAdminList.mockResolvedValue([buildItem(1), lastItemOnPage, buildItem(3)])
 
       const result = await getAdminPassageList({ limit: 2, status: "draft" }, { passageRepository })
 
@@ -31,7 +34,7 @@ describe("getAdminPassageList", () => {
         ok: true,
         value: {
           hasMore: true,
-          items: [buildItem(1), last],
+          items: [buildItem(1), lastItemOnPage],
           nextCursor: expect.any(String),
           statusCounts: { ...EMPTY_STATUS_COUNTS, draft: 3 },
         },

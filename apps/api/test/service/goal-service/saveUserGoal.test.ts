@@ -2,6 +2,9 @@ import { saveUserGoal } from "../../../src/service/goal-service"
 
 import { buildUserGoal, createMockUserGoalRepository, createMockUserRepository, GOAL_INPUT, USER } from "./fixtures"
 
+/**
+ * saveUserGoal に渡す repo（UserGoalRepository と UserRepository の mock）を作る
+ */
 const setup = () => ({ userGoalRepository: createMockUserGoalRepository(), userRepository: createMockUserRepository() })
 
 describe("saveUserGoal", () => {

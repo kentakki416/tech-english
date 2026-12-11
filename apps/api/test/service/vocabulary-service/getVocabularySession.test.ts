@@ -10,6 +10,9 @@ import { buildEncounter, createMockUserRepository, createMockVocabularyRepositor
 
 const AUDIO_BASE = "https://cdn.example.com"
 
+/**
+ * 今日の復習のカードを count 枚作る。見出し語は due-{番号}
+ */
 const buildDueCards = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
     card: { dueDate: "2026-10-15", id: index + 1, lemma: `due-${index}`, stage: index % 4 },
@@ -42,6 +45,9 @@ const READY_AUDIO: PassageAudioWithPassage = {
   passage: { publishedAt: new Date("2026-10-12T03:00:00.000Z"), status: "published" },
 }
 
+/**
+ * getVocabularySession に渡す repo の mock を作る。読み上げの音声は無い
+ */
 const setup = () => {
   const userRepository = createMockUserRepository()
   const vocabularyRepository = createMockVocabularyRepository()
