@@ -5,7 +5,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 import { MOCK_COLORS } from "@/const/mock-theme"
 
 /**
- * 製品の UI ではないことが分かるよう破線の枠にし、普段は畳んで画面の隅に置く。
+ * モックの画面の状態を切り替えるパネルを、画面の隅に畳んで表示する。開くと states を並べ、押した状態の href に置き換える。
+ * 「画面一覧」を押すとモックの画面一覧を開く
  */
 export function MockStatePanel({
   bottom = 96,
@@ -91,6 +92,9 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: 8,
   },
+  /**
+   * 製品の UI ではないことが分かるよう破線の枠にする
+   */
   panel: {
     backgroundColor: "rgba(18, 22, 31, 0.96)",
     borderColor: MOCK_COLORS.fgFaint,

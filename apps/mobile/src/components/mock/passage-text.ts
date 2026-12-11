@@ -12,6 +12,9 @@ export type Segment = {
 
 const WORD_PATTERN = /([A-Za-z][A-Za-z'’-]*)|(\s+)|([^A-Za-z\s]+)/g
 
+/**
+ * 文を単語・空白・記号のセグメントに分ける
+ */
 const tokenizeWords = (text: string): Segment[] => {
   const tokens: Segment[] = []
   for (const match of text.matchAll(WORD_PATTERN)) {
@@ -26,25 +29,25 @@ const tokenizeWords = (text: string): Segment[] => {
  * 用語集の語句（熟語を含む）を 1 つのセグメントにまとめ、残りを単語に分ける
  */
 const segmentProse = (text: string, entries: MockGlossaryEntry[]): Segment[] => {
-  const matches = entries
+  const glossaryMatches = entries
     .map(entry => ({ entry, index: text.indexOf(entry.surface) }))
     .filter(match => match.index >= 0)
     .sort((a, b) => a.index - b.index)
 
   const segments: Segment[] = []
-  let cursor = 0
-  for (const match of matches) {
-    if (match.index < cursor) continue
-    segments.push(...tokenizeWords(text.slice(cursor, match.index)))
+  let unsegmentedStart = 0
+  for (const match of glossaryMatches) {
+    if (match.index < unsegmentedStart) continue
+    segments.push(...tokenizeWords(text.slice(unsegmentedStart, match.index)))
     segments.push({ glossaryId: match.entry.id, kind: "word", text: match.entry.surface })
-    cursor = match.index + match.entry.surface.length
+    unsegmentedStart = match.index + match.entry.surface.length
   }
-  segments.push(...tokenizeWords(text.slice(cursor)))
+  segments.push(...tokenizeWords(text.slice(unsegmentedStart)))
   return segments
 }
 
 /**
- * ブロックの本文をセグメントに分ける。バッククォートで囲まれた部分はインラインコード
+ * ブロックの本文をセグメントに分ける。バッククォートで囲まれた部分はインラインコードにし、それ以外は用語集の語句・単語・空白・記号に分ける
  */
 export const segmentText = (text: string, entries: MockGlossaryEntry[]): Segment[] =>
   text
@@ -57,24 +60,24 @@ export const segmentText = (text: string, entries: MockGlossaryEntry[]): Segment
     )
 
 /**
- * 英和辞書を引く。見出し語そのまま → 語尾の規則を外した候補の順に試す
+ * dictionary で word を引く。小文字にした語そのまま → 語尾の規則を外した候補の順に試し、見つからなければ null を返す
  */
 export const lookUpDictionary = (
   word: string,
   dictionary: Record<string, string>,
 ): { lemma: string, meaningJa: string } | null => {
-  const lower = word.toLowerCase().replace(/['’]s$/, "")
-  const candidates = [
-    lower,
-    lower.replace(/ies$/, "y"),
-    lower.replace(/es$/, ""),
-    lower.replace(/s$/, ""),
-    lower.replace(/ed$/, ""),
-    lower.replace(/ed$/, "e"),
-    lower.replace(/ing$/, ""),
-    lower.replace(/ing$/, "e"),
-    lower.replace(/d$/, ""),
+  const lowerWord = word.toLowerCase().replace(/['’]s$/, "")
+  const lemmaCandidates = [
+    lowerWord,
+    lowerWord.replace(/ies$/, "y"),
+    lowerWord.replace(/es$/, ""),
+    lowerWord.replace(/s$/, ""),
+    lowerWord.replace(/ed$/, ""),
+    lowerWord.replace(/ed$/, "e"),
+    lowerWord.replace(/ing$/, ""),
+    lowerWord.replace(/ing$/, "e"),
+    lowerWord.replace(/d$/, ""),
   ]
-  const lemma = candidates.find(candidate => dictionary[candidate])
+  const lemma = lemmaCandidates.find(candidate => dictionary[candidate])
   return lemma ? { lemma, meaningJa: dictionary[lemma] } : null
 }
