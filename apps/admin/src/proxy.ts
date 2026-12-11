@@ -6,9 +6,9 @@ import { env } from "@/env"
 import {
   ACCESS_TOKEN_COOKIE,
   ACCESS_TOKEN_COOKIE_OPTIONS,
-  isAccessTokenExpiringSoon,
   REFRESH_TOKEN_COOKIE,
   REFRESH_TOKEN_COOKIE_OPTIONS,
+  shouldRefreshAccessToken,
 } from "@/libs/auth-cookies"
 import { getErrorName } from "@/libs/error-name"
 import { resolveSafeRedirectPath } from "@/libs/safe-redirect"
@@ -40,8 +40,8 @@ const PUBLIC_PATHS = [
 ]
 
 /**
- * 完全一致か、`/` 区切り（path segment 境界）の下にあるか。
- * `pathname.startsWith(p)` だと `/signin` が `/signin-foo` も通してしまう
+ * pathname が prefix そのものか、prefix の下のパス（`/` で区切った先）なら true を返す。
+ * `/signin` に対して `/signin/x` は下のパスで、`/signin-foo` は下のパスではない
  */
 const isPathUnderPrefix = (pathname: string, prefix: string): boolean =>
   pathname === prefix || pathname.startsWith(`${prefix}/`)
@@ -57,7 +57,8 @@ type RefreshResult =
   | { status: "failed" }
 
 /**
- * 401（refresh token が無効・使用済み、admin が消された）と、それ以外の失敗（api の障害など）を分けて返す
+ * refresh token で api の /api/admin/auth/refresh を呼び、新しい access token と refresh token を返す。
+ * api の 401（refresh token が無効・使用済み、admin が消された）は unauthorized、ほかの失敗（api の障害・5 秒のタイムアウト）は failed を返す
  */
 const requestTokenRefresh = async (refreshToken: string): Promise<RefreshResult> => {
   try {
@@ -81,25 +82,28 @@ const requestTokenRefresh = async (refreshToken: string): Promise<RefreshResult>
 }
 
 /**
- * サインインが要るのに使える token が無いリクエストに返す応答。画面はサインイン画面に redirect する。
- *
- * /api/ の下（Route Handler）は 401 の JSON を返す。ブラウザの fetch から呼ばれるので、
- * redirect にすると fetch がそれを辿り、サインイン画面の HTML を受け取ってしまう。
- *
- * Server Action はそのまま通す。Next.js のクライアントは Server Action の応答を自分の形式で読むので、
- * redirect を辿ってサインイン画面を受け取ると扱えず、エラー画面（global-error）になる。
- * 認証の境界は api なので、通しても守りは変わらない。admin の Server Action は api を中継するだけで、
- * token が無ければ api の 401 で apiClient が /api/auth/signout に redirect し、そこからサインイン画面に移る
- * （Server Action の中の redirect は、Next.js のクライアントが画面の遷移として扱える）。
- * access token が要らない Server Action（logoutAction が呼ぶ api の logout は access token を求めない。
- * startGoogleOAuth は api を呼ばない）は、サインインしていなくても動いて困らない。
- * その代わり、更新の競合や api の一時的な障害で token を取れなかったときも、Server Action では api の 401 で
- * cookie が消え、サインインし直しになる
+ * サインインが要るのに使える token が無いリクエストへの応答を返す。/api/ の下（Route Handler）は 401 の JSON を返し、
+ * Server Action は止めずに通し、画面はサインイン画面に redirect する（`?redirect=` に元のパスとクエリを付ける）
  */
 const respondToUnauthenticated = (req: NextRequest): NextResponse => {
+  /**
+   * Route Handler はブラウザの fetch から呼ばれるので、redirect にすると fetch がそれを辿り、
+   * サインイン画面の HTML を受け取ってしまう
+   */
   if (req.nextUrl.pathname.startsWith(API_PATH_PREFIX)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  /**
+   * Server Action はそのまま通す。Next.js のクライアントは Server Action の応答を自分の形式で読むので、
+   * redirect を辿ってサインイン画面を受け取ると扱えず、エラー画面（global-error）になる。
+   * 認証の境界は api なので、通しても守りは変わらない。admin の Server Action は api を中継するだけで、
+   * token が無ければ api の 401 で apiClient が /api/auth/signout に redirect し、そこからサインイン画面に移る
+   * （Server Action の中の redirect は、Next.js のクライアントが画面の遷移として扱える）。
+   * access token が要らない Server Action（logoutAction が呼ぶ api の logout は access token を求めない。
+   * startGoogleOAuth は api を呼ばない）は、サインインしていなくても動いて困らない。
+   * その代わり、更新の競合や api の一時的な障害で token を取れなかったときも、Server Action では api の 401 で
+   * cookie が消え、サインインし直しになる
+   */
   if (req.method === "POST" && req.headers.has(SERVER_ACTION_HEADER)) {
     return NextResponse.next()
   }
@@ -109,16 +113,13 @@ const respondToUnauthenticated = (req: NextRequest): NextResponse => {
 }
 
 /**
- * 認証ガードと access token の更新を行う。
- *
- * **更新（refresh）はここでだけ行う。** Server Component の中では cookie を書けないため、
- * api-client で refresh すると api 側だけ refresh token が作り直され、cookie は古いままになる。
- * ここなら、レスポンスに新しい cookie を付けると同時に、同じリクエストの Cookie ヘッダーも
- * 書き換えて先に渡せるので、その画面の Server Component が新しい access token で api を呼べる。
+ * admin へのリクエストごとに、サインインしているかを cookie で確かめ、access token を refresh すべきなら refresh token で更新する。
+ * 更新できたら新しい token をレスポンスの cookie とこのリクエストの Cookie ヘッダーに書き、使える token が無ければ
+ * respondToUnauthenticated の応答を返す。サインイン画面以外の PUBLIC_PATHS は何もせずに通す
  */
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
-  const isPublicPath = PUBLIC_PATHS.some(p => isPathUnderPrefix(pathname, p))
+  const isPublicPath = PUBLIC_PATHS.some(publicPath => isPathUnderPrefix(pathname, publicPath))
   /**
    * サインイン画面でも更新する。api の一時的な障害でサインイン画面に送られた後、開き直せば元の画面に戻れるように
    */
@@ -127,7 +128,7 @@ export const proxy = async (req: NextRequest) => {
   }
 
   const accessToken = req.cookies.get(ACCESS_TOKEN_COOKIE)?.value
-  if (accessToken !== undefined && !isAccessTokenExpiringSoon(accessToken)) {
+  if (accessToken !== undefined && !shouldRefreshAccessToken(accessToken)) {
     return NextResponse.next()
   }
 
@@ -136,14 +137,20 @@ export const proxy = async (req: NextRequest) => {
     return isPublicPath ? NextResponse.next() : respondToUnauthenticated(req)
   }
 
-  const result = await requestTokenRefresh(refreshToken)
+  /**
+   * **更新（refresh）はここでだけ行う。** Server Component の中では cookie を書けないため、
+   * api-client で refresh すると api 側だけ refresh token が作り直され、cookie は古いままになる。
+   * ここなら、レスポンスに新しい cookie を付けると同時に、同じリクエストの Cookie ヘッダーも
+   * 書き換えて先に渡せるので、その画面の Server Component が新しい access token で api を呼べる。
+   */
+  const refreshResult = await requestTokenRefresh(refreshToken)
 
-  if (result.status === "refreshed") {
-    req.cookies.set(ACCESS_TOKEN_COOKIE, result.accessToken)
-    req.cookies.set(REFRESH_TOKEN_COOKIE, result.refreshToken)
+  if (refreshResult.status === "refreshed") {
+    req.cookies.set(ACCESS_TOKEN_COOKIE, refreshResult.accessToken)
+    req.cookies.set(REFRESH_TOKEN_COOKIE, refreshResult.refreshToken)
     const res = NextResponse.next({ request: { headers: req.headers } })
-    res.cookies.set(ACCESS_TOKEN_COOKIE, result.accessToken, ACCESS_TOKEN_COOKIE_OPTIONS)
-    res.cookies.set(REFRESH_TOKEN_COOKIE, result.refreshToken, REFRESH_TOKEN_COOKIE_OPTIONS)
+    res.cookies.set(ACCESS_TOKEN_COOKIE, refreshResult.accessToken, ACCESS_TOKEN_COOKIE_OPTIONS)
+    res.cookies.set(REFRESH_TOKEN_COOKIE, refreshResult.refreshToken, REFRESH_TOKEN_COOKIE_OPTIONS)
     return res
   }
 
@@ -161,7 +168,7 @@ export const proxy = async (req: NextRequest) => {
    * そのまま通すと画面の api 呼び出しが 401 になり、api-client が cookie を消してしまう
    * （一時的な障害でログアウトされる）。サインイン画面を開き直せば、そこでもう一度更新を試みる。
    */
-  if (result.status === "unauthorized" || accessToken === undefined) {
+  if (refreshResult.status === "unauthorized" || accessToken === undefined) {
     return respondToUnauthenticated(req)
   }
 

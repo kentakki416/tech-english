@@ -6,7 +6,7 @@ import type { SuggestSourceResponse } from "@repo/api-schema"
  */
 
 /**
- * 未送信（null）やファイルは空文字にする
+ * formData の key の値を文字列で返す。未送信（null）とファイルは空文字にする
  */
 const getText = (formData: FormData, key: string): string => {
   const value = formData.get(key)
@@ -14,7 +14,7 @@ const getText = (formData: FormData, key: string): string => {
 }
 
 /**
- * 必須の選択肢（セレクト・hidden）。未選択なら undefined にして、Zod に「Required」を出させる
+ * 必須の選択肢（セレクト・hidden）の値を返す。未選択（空文字・未送信）なら undefined にして、Zod に「Required」を出させる
  */
 const getChoice = (formData: FormData, key: string): string | undefined => {
   const value = formData.get(key)
@@ -22,7 +22,7 @@ const getChoice = (formData: FormData, key: string): string | undefined => {
 }
 
 /**
- * 任意の 1 行の項目。空なら null
+ * 任意の 1 行の項目の値を、前後の空白を除いて返す。空なら null
  */
 const getNullableText = (formData: FormData, key: string): string | null => {
   const value = getText(formData, key).trim()
@@ -30,7 +30,7 @@ const getNullableText = (formData: FormData, key: string): string | null => {
 }
 
 /**
- * テキストエリア（1 行に 1 つ）。改行で分けて trim し、空行を捨てる
+ * 1 行に 1 つ書くテキストエリアの値を、改行で分けて trim し、空行を捨てた配列で返す
  */
 const splitLines = (formData: FormData, key: string): string[] =>
   getText(formData, key)
@@ -39,14 +39,14 @@ const splitLines = (formData: FormData, key: string): string[] =>
     .filter((line) => line !== "")
 
 /**
- * 同じ name の hidden の input（タグの選択）の id。数値にできない値は NaN のまま残し、Zod に弾かせる
+ * 同じ name の hidden の input（タグの選択）の値を、id の数値の配列で返す。数値にできない値は NaN のまま残し、Zod に弾かせる
  */
 const getIds = (formData: FormData, key: string): number[] =>
   formData.getAll(key).map((value) => (typeof value === "string" && value !== "" ? Number(value) : Number.NaN))
 
 /**
- * 取得方法（fetch_type）に応じて、もう一方の取得方法の項目は入れない。編集のフォームに無い欄（取得元・GitHub のライセンス）の
- * 項目は空の値で入るが、更新のスキーマが捨てる
+ * ソースの登録・編集フォームの FormData を、API のリクエストの形のオブジェクトにする。共通の項目に、取得方法（fetch_type）の項目だけを足し、
+ * もう一方の取得方法の項目は入れない。編集のフォームに無い欄（取得元・GitHub のライセンス）の項目は空の値で入るが、更新のスキーマが捨てる
  */
 export const convertFormDataToSourceRequest = (formData: FormData): Record<string, unknown> => {
   const fetchType = getText(formData, "fetch_type")
@@ -85,8 +85,8 @@ export const convertFormDataToSourceRequest = (formData: FormData): Record<strin
 }
 
 /**
- * GitHub の検出か確認済みの一覧のライセンスを確かめられたか（許可リストのライセンスで、そのファイルの URL があり、対象パスに別のライセンスが無い）。サイトは常に確かめられたものとして扱う。
- * 確かめられないリポジトリは登録させない。手で選べると、確かめていないライセンスの文章を公開できてしまうため
+ * 登録の初期値（suggestion）のライセンスを確かめられたかを返す。GitHub は、検出か確認済みの一覧のライセンスが許可リストにあり、
+ * そのファイルの URL があり、対象パスに別のライセンス（conflict_url）が無いときに true。サイトは常に true
  */
 export const isLicenseResolved = (suggestion: SuggestSourceResponse): boolean =>
   suggestion.fetch_type === "website"

@@ -16,6 +16,9 @@ type SidebarContextType = {
 
 const SidebarContext = createContext<SidebarContextType | undefined>(undefined)
 
+/**
+ * SidebarProvider が渡すサイドバーの状態と操作を返す。SidebarProvider の外で呼ぶと例外を投げる
+ */
 export const useSidebar = () => {
   const context = useContext(SidebarContext)
   if (!context) {
@@ -24,6 +27,10 @@ export const useSidebar = () => {
   return context
 }
 
+/**
+ * サイドバーの状態（広い画面での展開・スマホ幅での開閉・マウスが乗っているか・選択中の項目・開いているサブメニュー）と、
+ * それを変える操作を子に渡す。画面の幅が 768px 未満の間は展開しない扱いにし、768px 以上に戻るとスマホ幅のサイドバーを閉じる
+ */
 export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -35,30 +42,42 @@ export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null)
 
   useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth < 768
-      setIsMobile(mobile)
-      if (!mobile) {
+    /**
+     * 今の画面の幅がスマホ幅（768px 未満）かを isMobile に入れ、スマホ幅でなければスマホ幅のサイドバーを閉じる
+     */
+    const syncSidebarWithWindowWidth = () => {
+      const isMobileWidth = window.innerWidth < 768
+      setIsMobile(isMobileWidth)
+      if (!isMobileWidth) {
         setIsMobileOpen(false)
       }
     }
 
-    handleResize()
-    window.addEventListener("resize", handleResize)
+    syncSidebarWithWindowWidth()
+    window.addEventListener("resize", syncSidebarWithWindowWidth)
 
     return () => {
-      window.removeEventListener("resize", handleResize)
+      window.removeEventListener("resize", syncSidebarWithWindowWidth)
     }
   }, [])
 
+  /**
+   * 広い画面のサイドバーの展開と折りたたみを切り替える
+   */
   const toggleSidebar = () => {
     setIsExpanded((prev) => !prev)
   }
 
+  /**
+   * スマホ幅のサイドバーの開閉を切り替える
+   */
   const toggleMobileSidebar = () => {
     setIsMobileOpen((prev) => !prev)
   }
 
+  /**
+   * item のサブメニューを開く。すでに開いていれば閉じる（開くサブメニューは 1 つだけ）
+   */
   const toggleSubmenu = (item: string) => {
     setOpenSubmenu((prev) => (prev === item ? null : item))
   }

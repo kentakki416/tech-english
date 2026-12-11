@@ -26,20 +26,32 @@ const BASE_PATH = "/api/admin/source"
  * 404 / 409 は apiClient の ApiClientError（status）で呼び出し側が見分ける
  */
 export const sourceApi = {
+  /**
+   * ソースを登録し、登録したソースを返す
+   */
   create: async (input: CreateSourceRequest): Promise<CreateSourceResponse> => {
     const raw = await apiClient.post<unknown>(BASE_PATH, input)
     return createSourceResponseSchema.parse(raw)
   },
 
+  /**
+   * ソースを削除する
+   */
   delete: async (id: number): Promise<void> => {
     await apiClient.delete(`${BASE_PATH}/${id}`)
   },
 
+  /**
+   * ソースの詳細（編集の画面に出す設定と、最後の収集の状態）を取得する
+   */
   getDetail: async (id: number): Promise<GetSourceResponse> => {
     const raw = await apiClient.get<unknown>(`${BASE_PATH}/${id}`)
     return getSourceResponseSchema.parse(raw)
   },
 
+  /**
+   * ソースの一覧を取得する
+   */
   getList: async (): Promise<GetSourceListResponse> => {
     const raw = await apiClient.get<unknown>(BASE_PATH)
     return getSourceListResponseSchema.parse(raw)
@@ -62,6 +74,9 @@ export const sourceApi = {
     return suggestSourceResponseSchema.parse(raw)
   },
 
+  /**
+   * ソースの設定を更新し、更新したソースを返す
+   */
   update: async (id: number, input: UpdateSourceRequest): Promise<UpdateSourceResponse> => {
     const raw = await apiClient.put<unknown>(`${BASE_PATH}/${id}`, input)
     return updateSourceResponseSchema.parse(raw)

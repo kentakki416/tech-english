@@ -5,7 +5,7 @@ import GoogleSignInButton from "@/components/features/auth/GoogleSignInButton"
 import Alert from "@/components/ui/alert/Alert"
 import { SIGN_IN_ERROR_MESSAGES, SignInError } from "@/features/auth/sign-in-errors"
 import { getAccessToken } from "@/libs/auth"
-import { isAccessTokenExpiringSoon } from "@/libs/auth-cookies"
+import { shouldRefreshAccessToken } from "@/libs/auth-cookies"
 import { resolveSafeRedirectPath } from "@/libs/safe-redirect"
 
 import { startGoogleOAuth } from "./actions"
@@ -20,10 +20,15 @@ type Props = {
   searchParams: Promise<{ error?: string; redirect?: string }>
 }
 
+/**
+ * サインイン画面を表示する。「Google でサインイン」で startGoogleOAuth から Google の認可画面に送り、production 以外は「dev admin でログイン」も出す。
+ * `?error=` の理由があれば囲みで出し、理由が無く使える access token の cookie があれば、画面を出さずに戻り先（`?redirect=`）に移る
+ */
 export default async function SignIn({ searchParams }: Props) {
   const { error, redirect: redirectParam } = await searchParams
   const redirectPath = resolveSafeRedirectPath(redirectParam)
 
+  const accessToken = await getAccessToken()
   /**
    * 有効な access の cookie があれば元の画面に戻す。proxy の更新が、同時に来た別のリクエストに
    * 先を越されて 401 になった場合（新しい cookie は先のリクエストで届いている）の受け口。
@@ -33,8 +38,7 @@ export default async function SignIn({ searchParams }: Props) {
    * 戻すと、画面 → api の 401 → signout → ここ → 画面…と往復が止まらない。
    * サインインしたままの人にサインイン画面を見せても害はない
    */
-  const accessToken = await getAccessToken()
-  if (!error && accessToken && !isAccessTokenExpiringSoon(accessToken)) {
+  if (!error && accessToken && !shouldRefreshAccessToken(accessToken)) {
     redirect(redirectPath)
   }
 

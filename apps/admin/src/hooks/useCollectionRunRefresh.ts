@@ -6,6 +6,9 @@ import { useEffect } from "react"
  */
 const COLLECTION_RUN_REFRESH_INTERVAL_MS = 3_000
 
+/**
+ * 収集中（isCollecting が true）の間、3 秒ごとに router.refresh() で画面のデータ（収集の状態）を取り直す。収集中でなくなれば止める
+ */
 export function useCollectionRunRefresh(isCollecting: boolean) {
   const router = useRouter()
 

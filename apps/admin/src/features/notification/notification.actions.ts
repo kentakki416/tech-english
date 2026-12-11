@@ -8,7 +8,7 @@ import { unstable_rethrow } from "next/navigation"
 import { notificationApi } from "./notification.api"
 
 /**
- * 失敗しても画面はエラーにしない（未読のまま残るだけ）
+ * admin への通知をすべて既読にし、layout（ヘッダーの通知）を取り直させる。失敗しても画面はエラーにせず、ログに出して未読のまま残す
  */
 export const markAllAsReadAction = async () => {
   try {
