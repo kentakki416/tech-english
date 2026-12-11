@@ -10,10 +10,13 @@ import { EMPTY_VALUE, formatCount, formatStudyTime } from "@/libs/format-stats"
 type UserStats = GetAdminUserResponse["stats"]
 
 /**
- * 整数の % を「74%」に（マイページの accuracy_percent は 0〜100 の整数）。null は EMPTY_VALUE
+ * 正答率の整数の %（accuracy_percent。0〜100）を「74%」の文字にする。null なら値が無い印（EMPTY_VALUE）
  */
 const formatPercent = (percent: number | null): string => (percent === null ? EMPTY_VALUE : `${percent}%`)
 
+/**
+ * ユーザーの詳細の数字のカード 1 枚。項目名・値・補足を縦に並べる
+ */
 function StatCard({ label, note, value }: { label: string, note: string, value: string }) {
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
@@ -24,6 +27,9 @@ function StatCard({ label, note, value }: { label: string, note: string, value: 
   )
 }
 
+/**
+ * ユーザーの詳細の、見出し付きのカードの枠
+ */
 function SectionCard({ children, title }: { children: ReactNode, title: string }) {
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
@@ -34,7 +40,7 @@ function SectionCard({ children, title }: { children: ReactNode, title: string }
 }
 
 /**
- * 学習のまとめの数字のカード 4 枚（マイページと同じ数字）
+ * ユーザーの学習のまとめの数字（連続学習日数・解いた回数・正答率・学習時間）のカード 4 枚を並べる。数字はユーザーのマイページと同じ
  */
 export function UserStatCards({ stats }: { stats: UserStats }) {
   return (
@@ -47,6 +53,9 @@ export function UserStatCards({ stats }: { stats: UserStats }) {
   )
 }
 
+/**
+ * ユーザーの設問の種類ごとの正答率を、数字と横棒で並べるカード
+ */
 export function UserTypeAccuracyCard({ typeAccuracy }: { typeAccuracy: UserStats["type_accuracy"] }) {
   return (
     <SectionCard title="設問の種類ごとの正答率">
@@ -66,39 +75,42 @@ export function UserTypeAccuracyCard({ typeAccuracy }: { typeAccuracy: UserStats
 }
 
 /**
- * 週の目標と今週の進み具合。単位は目標の種類で「問」か「分」、棒は 100% で止める
+ * ユーザーの週の目標と今週の進み具合のカード。単位は目標の種類で「問」か「分」、棒は 100% で止め、達成していれば印を付ける。目標が無ければ設定されていないと出す
  */
 export function UserGoalCard({ goal }: { goal: UserStats["goal"] }) {
-  const metric = goal?.weekly_metric ?? null
-  const target = goal?.weekly_target ?? null
-  if (goal === null || metric === null || target === null) {
+  const weeklyMetric = goal?.weekly_metric ?? null
+  const weeklyTarget = goal?.weekly_target ?? null
+  if (goal === null || weeklyMetric === null || weeklyTarget === null) {
     return (
       <SectionCard title="週の目標">
         <p className="text-sm text-gray-500 dark:text-gray-400">目標は設定されていません</p>
       </SectionCard>
     )
   }
-  const progress = goal.weekly_progress ?? 0
+  const weeklyProgress = goal.weekly_progress ?? 0
   return (
     <SectionCard title="週の目標">
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          今週 {target} {GOAL_METRIC_UNITS[metric]}
+          今週 {weeklyTarget} {GOAL_METRIC_UNITS[weeklyMetric]}
         </p>
         {goal.is_weekly_achieved && <Badge color="success" size="sm">達成</Badge>}
       </div>
       <p className="mt-1 text-title-sm font-bold text-gray-800 tabular-nums dark:text-white/90">
-        {progress} / {target}
+        {weeklyProgress} / {weeklyTarget}
       </p>
       <div className="mt-3 h-2 rounded-full bg-gray-100 dark:bg-gray-800">
-        <div className="h-2 rounded-full bg-success-500" style={{ width: `${Math.min(100, Math.round((progress / target) * 100))}%` }} />
+        <div className="h-2 rounded-full bg-success-500" style={{ width: `${Math.min(100, Math.round((weeklyProgress / weeklyTarget) * 100))}%` }} />
       </div>
     </SectionCard>
   )
 }
 
+/**
+ * ユーザーの単語帳の枚数（今日やる・学習中・覚えた・まだ出ていない）と、次に出る日のカード
+ */
 export function UserVocabularyCard({ vocabulary }: { vocabulary: GetAdminUserResponse["vocabulary"] }) {
-  const items = [
+  const vocabularyCounts = [
     { label: "今日やる", value: vocabulary.due_count },
     { label: "学習中", value: vocabulary.learning_count },
     { label: "覚えた", value: vocabulary.mastered_count },
@@ -107,7 +119,7 @@ export function UserVocabularyCard({ vocabulary }: { vocabulary: GetAdminUserRes
   return (
     <SectionCard title="単語帳">
       <dl className="grid grid-cols-2 gap-4">
-        {items.map(item => (
+        {vocabularyCounts.map(item => (
           <div key={item.label}>
             <dt className="text-theme-xs text-gray-500 dark:text-gray-400">{item.label}</dt>
             <dd className="mt-1 text-lg font-semibold text-gray-800 tabular-nums dark:text-white/90">{formatCount(item.value)} 枚</dd>

@@ -43,11 +43,17 @@ type EditingState = { entry: PassageFormGlossaryEntry | null } | null
 const errorTextClass = "mt-1 text-theme-xs text-error-600 dark:text-error-500"
 
 /**
- * 語句・見出し語・文脈での意味が入っていれば追加・保存できる（本文に無い語句は保存の API が 400 にする）
+ * 語句のダイアログの入力が、追加・変更できるだけそろっているかを判定する。語句・見出し語・文脈での意味が空白だけでなければ true
  */
 const isCompleteDraft = (draft: GlossaryDraft): boolean =>
+  /**
+   * 本文に無い語句はここでは止めない（保存の API が 400 にする）
+   */
   draft.surface.trim().length > 0 && draft.lemma.trim().length > 0 && draft.meaningJa.trim().length > 0
 
+/**
+ * 用語集の語句を、ダイアログの入力の値に変える。entry が null（追加）なら、段落を defaultBlockIndex にした空の入力を返す
+ */
 const convertEntryToDraft = (entry: PassageFormGlossaryEntry | null, defaultBlockIndex: number): GlossaryDraft => ({
   blockIndex: entry?.block_index ?? defaultBlockIndex,
   lemma: entry?.lemma ?? "",
@@ -58,7 +64,8 @@ const convertEntryToDraft = (entry: PassageFormGlossaryEntry | null, defaultBloc
 })
 
 /**
- * 語句の追加・編集のダイアログ（却下のダイアログと同じ枠）。語句は本文と同じ表記で入力する
+ * 用語集の語句を追加・編集するダイアログ。語句・段落・見出し語・品詞・意味・補足を入力し、語句が選んだ段落の本文に見つからなければ警告を出す。
+ * 語句・見出し語・意味がそろっていれば、送信で入力を onSubmit に渡す
  */
 function GlossaryEntryModal({
   blocks,
@@ -85,16 +92,22 @@ function GlossaryEntryModal({
    */
   const isSurfaceMissing = draft.surface.length > 0 && findSurfaceRange(blockText, draft.surface) === null
 
+  /**
+   * ダイアログの入力のうち patch に含む項目だけを書き換える
+   */
   const updateDraft = (patch: Partial<GlossaryDraft>) => setDraft((current) => ({ ...current, ...patch }))
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  /**
+   * フォームの送信を止め、語句・見出し語・意味がそろっていれば入力を onSubmit に渡す
+   */
+  const submitGlossaryDraft = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (isCompleteDraft(draft)) onSubmit(draft)
   }
 
   return (
     <Modal className="m-4 max-w-[560px] p-6 lg:p-8" isOpen onClose={onClose}>
-      <form noValidate onSubmit={submit}>
+      <form noValidate onSubmit={submitGlossaryDraft}>
         <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">{editing.entry ? "語句を編集" : "語句を追加"}</h4>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">語句は本文と同じ表記で入力します。保存時に本文中の位置を再計算します。</p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -141,8 +154,8 @@ function GlossaryEntryModal({
 }
 
 /**
- * DataTable の行はフォームの語句。保存・公開の 400 の details（["glossary", i, "surface"]、["glossary", i, "meaning_ja"] など）は該当の語句の行に出す。
- * 下書き以外では親の fieldset が操作のボタンを無効にする
+ * 問題の確認・修正の画面の用語集のタブ。フォームの語句を表に並べ、保存・公開のエラー（details の ["glossary", i, ...]）と語義設問の対象の印を語句の行に出す。
+ * 語句の追加・編集はダイアログで行い、削除は行のボタンで行う
  */
 export function GlossaryTab({
   blocks,
@@ -175,10 +188,13 @@ export function GlossaryTab({
       questions: current.questions.map((question) => (question.targetGlossaryKey === clientKey ? { ...question, targetGlossaryKey: null } : question)),
     }))
 
+  /**
+   * ダイアログの入力をフォームの用語集に入れて、ダイアログを閉じる。編集なら該当の語句を書き換え、追加なら新しい clientKey で末尾に足す
+   */
   const saveDraft = (draft: GlossaryDraft) => {
     const editingEntry = editing?.entry ?? null
     onChange((current) => {
-      const values = {
+      const entryFields = {
         block_index: draft.blockIndex,
         lemma: draft.lemma.trim(),
         meaning_ja: draft.meaningJa.trim(),
@@ -190,16 +206,16 @@ export function GlossaryTab({
         /**
          * 語句か段落を変えたら、保存済みの位置はもう指していないので捨てる（プレビューは保存時と同じ規則で探し直す）
          */
-        const isMoved = values.surface !== editingEntry.surface || values.block_index !== editingEntry.block_index
+        const isMoved = entryFields.surface !== editingEntry.surface || entryFields.block_index !== editingEntry.block_index
         return {
           ...current,
           glossary: current.glossary.map((entry) => (entry.clientKey === editingEntry.clientKey
-            ? { ...entry, ...values, ...(isMoved ? { end_offset: null, start_offset: null } : {}) }
+            ? { ...entry, ...entryFields, ...(isMoved ? { end_offset: null, start_offset: null } : {}) }
             : entry)),
         }
       }
       const clientKey = createNewClientKey(current.glossary.map((entry) => entry.clientKey))
-      return { ...current, glossary: [...current.glossary, { id: null, ...values, clientKey, end_offset: null, start_offset: null }] }
+      return { ...current, glossary: [...current.glossary, { id: null, ...entryFields, clientKey, end_offset: null, start_offset: null }] }
     })
     setEditing(null)
   }
