@@ -10,11 +10,15 @@ type GoalProgress = NonNullable<GetUserStatsResponse["goal"]>
 const SEGMENTED_TARGET_MAX = 10
 
 /**
- * どの項目も空なら目標が無いのと同じに扱う（設定画面ですべて空欄にして保存した場合）
+ * 目標の文・目標日・週の目標の指標のどれかが入っているかを返す。設定画面ですべて空欄にして保存した目標は、どれも null なので false になる
  */
 const hasGoalContent = (goal: GoalProgress): boolean =>
   goal.goal_text !== null || goal.target_date !== null || goal.weekly_metric !== null
 
+/**
+ * 今週の週の目標の進みを「進み / 目標値 単位」と線で出し、達成したか・あと何問（何分）で達成かを添える。
+ * 問題数で目標値が SEGMENTED_TARGET_MAX 以下なら 1 問 1 本の線を並べ、それ以外は 1 本の線を割合で塗る。週の目標が無ければ何も出さない
+ */
 function WeeklyProgress({ goal }: { goal: GoalProgress }) {
   const { is_weekly_achieved: isAchieved, weekly_metric: metric, weekly_progress: progress, weekly_target: target } = goal
   if (metric === null || target === null || progress === null) return null
@@ -48,6 +52,9 @@ function WeeklyProgress({ goal }: { goal: GoalProgress }) {
   )
 }
 
+/**
+ * 目標の文、目標日と残りの日数、今週の目標の進みを出し、「編集」で設定画面へ進む。目標が無ければ、設定画面へ目標を設定するリンクを出す
+ */
 export function GoalPanel({ goal }: { goal: GetUserStatsResponse["goal"] }) {
   return (
     <section className="p-5">

@@ -10,21 +10,21 @@ import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { formatDateHeading, formatSeconds } from "@/libs/format"
 
 /**
- * 並びは受け取った順（提出日時の新しい順）のまま
+ * 挑戦を学習日（study_date）ごとにまとめ、日付とその日の挑戦の組の並びを返す。日付の並びと各日の挑戦の並びは、受け取った順（提出日時の新しい順）のまま
  */
 const groupAttemptsByStudyDate = (attempts: LearningRecordAttemptResponse[]): { attempts: LearningRecordAttemptResponse[], date: string }[] => {
-  const groups = new Map<string, LearningRecordAttemptResponse[]>()
+  const attemptsByStudyDate = new Map<string, LearningRecordAttemptResponse[]>()
   for (const attempt of attempts) {
-    const group = groups.get(attempt.study_date)
-    if (group) group.push(attempt)
-    else groups.set(attempt.study_date, [attempt])
+    const sameDateAttempts = attemptsByStudyDate.get(attempt.study_date)
+    if (sameDateAttempts) sameDateAttempts.push(attempt)
+    else attemptsByStudyDate.set(attempt.study_date, [attempt])
   }
-  return Array.from(groups, ([date, items]) => ({ attempts: items, date }))
+  return Array.from(attemptsByStudyDate, ([date, dateAttempts]) => ({ attempts: dateAttempts, date }))
 }
 
 /**
- * 1 ページ目は Server Component から受け取り、続きは「さらに表示」で
- * Route Handler（`/api/user/attempts`）から取得して後ろに足す
+ * 提出した挑戦を学習日の見出しごとに、時刻・題名・正誤のマス・かかった時間・アシストの有無の行で並べ、行を押すとその挑戦の結果画面へ進む。
+ * 「さらに表示」を押すと、Route Handler（`/api/user/attempts`）から続きを取得して後ろに足す。挑戦が 1 つも無ければ、問題一覧へのボタンだけを出す
  */
 export function HistoryList({
   initialAttempts,
@@ -37,9 +37,13 @@ export function HistoryList({
   const [nextCursor, setNextCursor] = useState(initialNextCursor)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const groups = useMemo(() => groupAttemptsByStudyDate(attempts), [attempts])
+  const studyDateGroups = useMemo(() => groupAttemptsByStudyDate(attempts), [attempts])
 
-  const loadMore = async () => {
+  /**
+   * nextCursor の続きの挑戦を `/api/user/attempts` から取得して attempts の後ろに足し、nextCursor を次の値にする。
+   * 失敗したら loadError に文言を入れる。続きが無い（nextCursor が null）ときは何もしない
+   */
+  const loadMoreAttempts = async () => {
     if (nextCursor === null) return
     setIsLoadingMore(true)
     setLoadError(null)
@@ -68,7 +72,7 @@ export function HistoryList({
   return (
     <>
       <div className="mt-8 space-y-8">
-        {groups.map(group => (
+        {studyDateGroups.map(group => (
           <section key={group.date}>
             <h2 className="text-sm text-fg-muted">{formatDateHeading(group.date)}</h2>
             <ul className="mt-2 divide-y divide-line border-y border-line">
@@ -101,7 +105,7 @@ export function HistoryList({
       </div>
       {nextCursor !== null && (
         <div className="mt-6 flex flex-col items-center gap-2">
-          <Button isBusy={isLoadingMore} variant="secondary" onClick={loadMore}>
+          <Button isBusy={isLoadingMore} variant="secondary" onClick={loadMoreAttempts}>
             {isLoadingMore ? "読み込み中…" : "さらに表示"}
           </Button>
           {loadError && <p className="text-sm text-wrong" role="alert">{loadError}</p>}

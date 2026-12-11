@@ -38,11 +38,18 @@ const GOAL_TEXT_MAX = 200
 
 const inputClass = defineClassNames("rounded-lg border-2 border-line-control bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-focus focus:ring-4 focus:ring-focus/15")
 
+/**
+ * 週の目標の指標を metric にしたときに、目標値の入力欄へ入れる値を文字列で返す。保存済みの目標が同じ指標ならその目標値、違えば DEFAULT_WEEKLY_TARGETS の値
+ */
 const resolveWeeklyTarget = (goal: Goal, metric: GoalMetric): string =>
   String(goal?.weekly_metric === metric && goal.weekly_target !== null ? goal.weekly_target : DEFAULT_WEEKLY_TARGETS[metric])
 
+/**
+ * 目標の文・目標日・週の目標（指標と目標値）を入力するフォームを出す。「目標を保存」で action に送って保存し、保存できた・失敗の文言を出す。
+ * 週の目標の指標を別の指標に切り替えると、目標値を resolveWeeklyTarget の値に入れ替える
+ */
 export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal }) {
-  const [state, formAction] = useActionState(action, { status: "idle" })
+  const [saveState, formAction] = useActionState(action, { status: "idle" })
   const [goalText, setGoalText] = useState(goal?.goal_text ?? "")
   const [targetDate, setTargetDate] = useState(goal?.target_date ?? "")
   const [metric, setMetric] = useState<WeeklyMetricOption>(goal?.weekly_metric ?? "none")
@@ -52,6 +59,9 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
    */
   const [isEditedAfterSubmit, setIsEditedAfterSubmit] = useState(false)
 
+  /**
+   * 入力のどれかを変えたことを isEditedAfterSubmit に記録する（次に保存するまで残る）
+   */
   const markEdited = () => setIsEditedAfterSubmit(true)
 
   return (
@@ -140,8 +150,8 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
       </fieldset>
       <BottomActionBar className="flex flex-wrap items-center gap-3 border-t border-line pt-5 max-sm:-mx-5 max-sm:px-5">
         <SubmitButton pendingLabel="保存しています…">目標を保存</SubmitButton>
-        {state.status === "saved" && !isEditedAfterSubmit && <p className="text-sm text-correct" role="status">目標を保存しました</p>}
-        {state.status === "error" && <p className="text-sm text-wrong" role="alert">{state.message}</p>}
+        {saveState.status === "saved" && !isEditedAfterSubmit && <p className="text-sm text-correct" role="status">目標を保存しました</p>}
+        {saveState.status === "error" && <p className="text-sm text-wrong" role="alert">{saveState.message}</p>}
       </BottomActionBar>
     </form>
   )

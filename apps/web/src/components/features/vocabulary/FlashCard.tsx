@@ -31,15 +31,15 @@ const LEAVE_DURATION_MS = 300
  */
 const INPUT_GUARD_MS = 250
 
+/**
+ * 利用者が視差効果を減らす設定（prefers-reduced-motion: reduce）にしているかを返す
+ */
 const isReducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
- * 1 枚分（key でカードごとに作り直す）。めくる・答える・見ていた秒数・キーボードを持つ。
- * めくると横に回り、真横を向いた瞬間に表と裏を差し替える。めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため）。
- *
- * カードの中身はボタンに入れず、そのまま読み上げられるようにする（クリックでもめくれる。キーボードは「めくる」ボタンと Space）。
- * めくったら意味を常に置いてある live region で伝え、2 枚目からは出たときにカードへフォーカスを移す。
- * 発音（pronunciation）は 1 回分の画面で 1 つだけ持つものを受け取り、出たときに単語の mp3 を読んでおき、めくる・答えると止める
+ * 単語カードを 1 枚出す。カードを押すか「めくる」・Space で表と裏をめくり（横に回り、真横を向いた瞬間に面を差し替える）、
+ * めくった後は「まだ」「覚えた」（← →）で答える。答えるとカードを横に飛ばしてから、見ていた秒数と合わせて onAnswer に渡す。
+ * めくると意味を live region で読み上げ、2 枚目からは出たときにカードへフォーカスを移す。出たときに単語の発音の mp3 を読んでおき、めくる・答えると発音を止める
  */
 export function FlashCard({
   card,
@@ -63,7 +63,7 @@ export function FlashCard({
   onFlip: () => void
 }) {
   const [isFlipped, setIsFlipped] = useState(false)
-  const [shownFlipped, setShownFlipped] = useState(false)
+  const [isBackShown, setIsBackShown] = useState(false)
   const [flipCount, setFlipCount] = useState(0)
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null)
   const activeSeconds = useActiveSeconds({ initialSeconds: 0, isRunning: leaving === null })
@@ -83,9 +83,12 @@ export function FlashCard({
 
   const pronunciationControls: PronunciationControls = {
     /**
-     * 答えて飛んでいく間は鳴らさない（次のカードに前のカードの再生中の表示が残らないように）
+     * target（単語か 1 文）の発音を、鳴っていなければ鳴らし、鳴っていれば止める
      */
     onToggle: (target: PronunciationTarget) => {
+      /**
+       * 答えて飛んでいく間は鳴らさない（次のカードに前のカードの再生中の表示が残らないように）
+       */
       if (leaving) return
       const { sentence } = card.pronunciation
       if (target === "word" && wordUrl) pronunciation.toggle("word", { url: wordUrl })
@@ -94,16 +97,20 @@ export function FlashCard({
     playing: pronunciation.playing,
   }
 
+  /**
+   * カードを表と裏でめくる。発音を止め、めくる動きの真ん中（FLIP_HALF_MS 後）で見える面を差し替えて、カードへフォーカスを移し onFlip を呼ぶ。
+   * 答えて飛んでいく間と、出てすぐ（INPUT_GUARD_MS の間）は何もしない
+   */
   const flip = () => {
     if (leaving || performance.now() < readyAtRef.current) return
     stopPronunciation()
-    const next = !isFlipped
-    setIsFlipped(next)
+    const nextIsFlipped = !isFlipped
+    setIsFlipped(nextIsFlipped)
     if (isReducedMotion()) {
-      setShownFlipped(next)
+      setIsBackShown(nextIsFlipped)
     } else {
       setFlipCount(count => count + 1)
-      window.setTimeout(() => setShownFlipped(next), FLIP_HALF_MS)
+      window.setTimeout(() => setIsBackShown(nextIsFlipped), FLIP_HALF_MS)
     }
     /**
      * 「めくる」ボタンはめくると消えるので、フォーカスをカードに移す（Tab で次に答えのボタンへ進めるように）
@@ -112,6 +119,10 @@ export function FlashCard({
     onFlip()
   }
 
+  /**
+   * めくった後のカードに grade（覚えた・まだ）で答える。発音を止め、覚えたなら右・まだなら左へカードを飛ばしてから、
+   * 見ていた秒数と合わせて onAnswer に渡す。視差効果を減らす設定ではすぐ渡す
+   */
   const answer = (grade: Grade) => {
     if (!isFlipped || leaving) return
     stopPronunciation()
@@ -127,7 +138,7 @@ export function FlashCard({
 
   return (
     <div className="mx-auto w-full max-w-[560px]">
-      <p aria-live="polite" className="sr-only">{shownFlipped ? `意味：${card.meaning_ja}` : ""}</p>
+      <p aria-live="polite" className="sr-only">{isBackShown ? `意味：${card.meaning_ja}` : ""}</p>
       <div className="relative">
         <CardStackBehind count={remainingCount} />
         <div className="relative motion-safe:animate-card-rise">
@@ -136,6 +147,9 @@ export function FlashCard({
               leaving === "right" ? "translate-x-[115%] rotate-12 opacity-0" : leaving === "left" ? "translate-x-[-115%] -rotate-12 opacity-0" : ""
             }`}
           >
+            {/**
+              * カードの中身はボタンに入れず、そのまま読み上げられるようにする（クリックでもめくれる。キーボードは「めくる」ボタンと Space）
+              */}
             <div
               ref={cardRef}
               aria-roledescription="単語カード"
@@ -144,9 +158,12 @@ export function FlashCard({
               role="group"
               tabIndex={-1}
             >
+              {/**
+                * めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため）
+                */}
               <div key={flipCount} className={flipCount > 0 ? "motion-safe:animate-card-flip" : ""}>
-                <PaperSheet className="relative h-[440px] sm:h-[380px]" tone={shownFlipped ? "back" : "front"}>
-                  {shownFlipped
+                <PaperSheet className="relative h-[440px] sm:h-[380px]" tone={isBackShown ? "back" : "front"}>
+                  {isBackShown
                     ? <PaperCardBack card={card} pronunciation={pronunciationControls} />
                     : <PaperCardFront card={card} pronunciation={pronunciationControls} />}
                 </PaperSheet>
