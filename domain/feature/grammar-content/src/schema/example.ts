@@ -8,6 +8,9 @@ import { addContentIssue, LOCAL_ID_PATTERN, requiredText } from "./exercise"
 
 const BRACKET_PAIR_PATTERN = /\[\[|\]\]/
 
+/**
+ * 例文の英文の [[ ]] の書き方を検査し、問題があればその説明を返す（対応が取れていない・[[ ]] が無い・[[ ]] の中が空）。問題が無ければ null
+ */
 const findHighlightProblem = (en: string): string | null => {
   const segments = splitHighlightedText(en)
   if (segments.some((segment) => !segment.highlight && BRACKET_PAIR_PATTERN.test(segment.text))) {

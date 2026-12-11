@@ -8,7 +8,11 @@ import { summarizeGrammarCatalog } from "../src/builder/summarize-grammar-catalo
 
 const PACKAGE_DIR = path.join(__dirname, "..")
 
-const runBuild = (): void => {
+/**
+ * 教材を検査してエラー・注意を出力し、エラーが無ければ集計を出して dist/catalog.json に書く。
+ * --check なら挿絵も検査し、ファイルは書かない。エラーがあれば終了コードを 1 にする
+ */
+const buildCatalogJson = (): void => {
   const isCheckOnly = process.argv.includes("--check")
   const { catalog, issues } = buildGrammarCatalog({ files: readContentFiles(path.join(PACKAGE_DIR, "content")) })
   /**
@@ -29,4 +33,4 @@ const runBuild = (): void => {
   writeFileSync(path.join(PACKAGE_DIR, "dist/catalog.json"), JSON.stringify(catalog))
 }
 
-runBuild()
+buildCatalogJson()

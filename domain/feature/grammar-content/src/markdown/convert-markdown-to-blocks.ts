@@ -32,27 +32,43 @@ type ConvertContext = {
 }
 
 /**
- * remark の行は本文の中の行なので、本文の 1 行目のファイルの行を足して、エディタの行番号と合わせる
+ * 本文の中の行番号から、エラーの場所（`{ファイル}:{行}行`）を作る。行が分からなければファイルだけを返す
  */
 const locateBodyLine = (context: ConvertContext, bodyLineNumber: number | undefined): string =>
+  /**
+   * remark の行は本文の中の行なので、本文の 1 行目のファイルの行を足して、エディタの行番号と合わせる
+   */
   bodyLineNumber === undefined ? context.where : `${context.where}:${bodyLineNumber + context.firstLine - 1}行`
 
+/**
+ * 本文の行に使えない記法があることを、unsupported_syntax のエラーとして context.issues に足す
+ */
 const reportUnsupportedLine = (context: ConvertContext, bodyLineNumber: number | undefined, label: string): void => {
   context.issues.push(createContentError("unsupported_syntax", locateBodyLine(context, bodyLineNumber), `使えない記法: ${label}`))
 }
 
+/**
+ * Markdown の木のノードに使えない記法があることを、ノードの開始行の unsupported_syntax のエラーとして context.issues に足す
+ */
 const reportUnsupported = (context: ConvertContext, node: { position?: { start: { line: number } } }, label: string): void =>
   reportUnsupportedLine(context, node.position?.start.line, label)
 
+/**
+ * 続く文字の並び（run）のうち、太字とコードの別が同じものをつないで 1 つにする
+ */
 const mergeRuns = (runs: GrammarCatalogRun[]): GrammarCatalogRun[] =>
   runs.reduce<GrammarCatalogRun[]>((merged, run) => {
-    const last = merged[merged.length - 1]
-    if (last && last.bold === run.bold && last.code === run.code) {
-      return [...merged.slice(0, -1), { ...last, text: last.text + run.text }]
+    const lastRun = merged[merged.length - 1]
+    if (lastRun && lastRun.bold === run.bold && lastRun.code === run.code) {
+      return [...merged.slice(0, -1), { ...lastRun, text: lastRun.text + run.text }]
     }
     return [...merged, run]
   }, [])
 
+/**
+ * 段落の中のノード（文字・インラインコード・太字）を、カタログの文字の並び（run）にする。bold は太字の中か。
+ * 斜体・リンクなど使えない記法と本文の [[ ]] は、エラーを context.issues に足す
+ */
 const convertPhrasing = (nodes: PhrasingContent[], context: ConvertContext, bold = false): GrammarCatalogRun[] =>
   mergeRuns(
     nodes.flatMap((node): GrammarCatalogRun[] => {
@@ -86,8 +102,14 @@ const convertPhrasing = (nodes: PhrasingContent[], context: ConvertContext, bold
     }),
   )
 
+/**
+ * 文字の並び（run）の文字をつないだ文字列を返す
+ */
 const convertRunsToText = (runs: GrammarCatalogRun[]): string => runs.map((run) => run.text).join("")
 
+/**
+ * 箇条書きのノードを、カタログの箇条書きのブロックにする。入れ子や 2 段落以上の項目は、エラーを足して空の項目にする
+ */
 const convertList = (node: List, context: ConvertContext): GrammarCatalogInlineBlock => ({
   items: node.children.map((item) => {
     const [paragraph, ...rest] = item.children
@@ -101,6 +123,9 @@ const convertList = (node: List, context: ConvertContext): GrammarCatalogInlineB
   type: "list",
 })
 
+/**
+ * 表のノードを、カタログの表のブロック（1 行目を見出しの行）にする
+ */
 const convertTable = (node: Table, context: ConvertContext): GrammarCatalogBlock => {
   const [headerRow, ...bodyRows] = node.children
   return {
@@ -110,11 +135,21 @@ const convertTable = (node: Table, context: ConvertContext): GrammarCatalogBlock
   }
 }
 
+/**
+ * ディレクティブの id 属性（`{#id}`）を返す。無ければ null
+ */
 const findDirectiveId = (node: ContainerDirective | LeafDirective): string | null => node.attributes?.id ?? null
 
+/**
+ * ディレクティブの属性が key のほかに無いかを判定する（属性が無いときも true）
+ */
 const hasOnlyAttribute = (node: ContainerDirective | LeafDirective, key: string): boolean =>
   Object.keys(node.attributes ?? {}).every((attributeKey) => attributeKey === key)
 
+/**
+ * `::example{#id}`・`::figure{#id}` を frontmatter の例文・図のブロックにして、使った ID を context に記録する。
+ * ほかの名前・ラベル・id 以外の属性は使えない記法として、frontmatter に無い ID は reference_not_found としてエラーを足す
+ */
 const convertReference = (node: LeafDirective, context: ConvertContext): GrammarCatalogBlock[] => {
   if (node.name !== "example" && node.name !== "figure") {
     reportUnsupported(context, node, `::${node.name}`)
@@ -142,9 +177,16 @@ const convertReference = (node: LeafDirective, context: ConvertContext): Grammar
   return [{ figure, type: "figure" }]
 }
 
+/**
+ * 値が囲みの種類（GRAMMAR_NOTE_TONES）のどれかかを判定し、GrammarNoteTone に絞り込む
+ */
 const isNoteTone = (value: string | null | undefined): value is GrammarNoteTone =>
   (GRAMMAR_NOTE_TONES as readonly (string | null | undefined)[]).includes(value)
 
+/**
+ * `:::note{tone="..."}` の囲みを、カタログの囲みのブロックにする。中は段落と箇条書きだけを変換する。
+ * note 以外の名前・使えない tone は空にし、ラベル・tone 以外の属性・段落と箇条書き以外の中身とともに、使えない記法としてエラーを足す
+ */
 const convertNote = (node: ContainerDirective, context: ConvertContext): GrammarCatalogBlock[] => {
   const tone = node.attributes?.tone
   if (node.name !== "note" || !isNoteTone(tone)) {
@@ -168,6 +210,10 @@ const convertNote = (node: ContainerDirective, context: ConvertContext): Grammar
   return [{ blocks, tone, type: "note" }]
 }
 
+/**
+ * 本文の最上位のノードを、カタログのブロックにする。見出しは ## と ### だけで、出てきた順に `heading-{番号}` のアンカーを振る。
+ * 使えない記法はエラーを足して空にする
+ */
 const convertNode = (node: RootContent, context: ConvertContext): GrammarCatalogBlock[] => {
   switch (node.type) {
   case "heading": {
@@ -211,8 +257,14 @@ const convertNode = (node: RootContent, context: ConvertContext): GrammarCatalog
   }
 }
 
+/**
+ * start から end までの行番号を並べる
+ */
 const listLineNumbers = (start: number, end: number): number[] => Array.from({ length: end - start + 1 }, (_, index) => start + index)
 
+/**
+ * Markdown の木のノードを、自分と子孫をすべて前順に並べる
+ */
 const listNodes = (node: Nodes): Nodes[] => {
   const children: Nodes[] = "children" in node ? node.children : []
   return [node, ...children.flatMap(listNodes)]
@@ -223,23 +275,31 @@ const HEADING_DIRECTIVE_NODE_TYPES: ReadonlySet<Nodes["type"]> = new Set(["conta
 const HEADING_MARK_PATTERN = /^[#＃]/
 
 /**
- * remark は `##形`・`##　形`（全角の空白）・`＃＃　形`（全角の ＃）・`:::note {tone="tip"}`（`{` の前に空白）を見出しやディレクティブと読まずに段落の文字にするので、木を見ても見つからない。
- * そのため、remark が見出し・ディレクティブ・コードと読まなかった行のうち、`#` か `:` で始まるものを書き損じとして止める。
- * 行の先頭から見出し・ディレクティブが始まる行は、木の側（`convertNode`・`convertPhrasing`）で検査するので重ねない。
- * 正しい形の見出しとディレクティブはかならず木に入るので、ここに来る正しい行は note を閉じる `:::` だけ
+ * 見出し・ディレクティブの書き損じの行を、使えない記法として context.issues に足す。
+ * remark が見出し・ディレクティブ・コードと読まなかった行のうち、`#`・`＃` か `:` で始まるもの（note を閉じる `:::` は除く）を書き損じとする
  */
 const reportMalformedLines = (body: string, root: Root, context: ConvertContext): void => {
   const nodes = listNodes(root)
   const codeLineNumbers = new Set(
     nodes.flatMap((node) => (node.type === "code" && node.position ? listLineNumbers(node.position.start.line, node.position.end.line) : [])),
   )
+  /**
+   * 行の先頭から見出し・ディレクティブが始まる行は、木の側（`convertNode`・`convertPhrasing`）で検査するので重ねない
+   */
   const headingDirectiveStartPositions = new Set(
     nodes.flatMap((node) => (HEADING_DIRECTIVE_NODE_TYPES.has(node.type) && node.position ? [`${node.position.start.line}:${node.position.start.column}`] : [])),
   )
+  /**
+   * remark は `##形`・`##　形`（全角の空白）・`＃＃　形`（全角の ＃）・`:::note {tone="tip"}`（`{` の前に空白）を見出しやディレクティブと読まずに段落の文字にするので、
+   * 木を見ても見つからない。そのため行で見る
+   */
   body.split("\n").forEach((line, index) => {
     const lineNumber = index + 1
     const trimmed = line.trim()
     const firstColumn = line.length - line.trimStart().length + 1
+    /**
+     * 正しい形の見出しとディレクティブはかならず木に入るので、ここに来る正しい行は note を閉じる `:::` だけ
+     */
     if (codeLineNumbers.has(lineNumber) || headingDirectiveStartPositions.has(`${lineNumber}:${firstColumn}`) || trimmed === ":::") return
     if (HEADING_MARK_PATTERN.test(trimmed)) {
       reportUnsupportedLine(context, lineNumber, "見出しと読めない # で始まる行（半角の ## か ### の後に半角の空白を入れる）")
@@ -249,6 +309,9 @@ const reportMalformedLines = (body: string, root: Root, context: ConvertContext)
   })
 }
 
+/**
+ * 節の本文の Markdown を、カタログのブロックに変換する。使えない記法・参照の誤り・本文で使われていない例文と図をエラーとして返す
+ */
 export const convertMarkdownToBlocks = ({
   body,
   examples,
@@ -275,7 +338,7 @@ export const convertMarkdownToBlocks = ({
   const root = unified().use(remarkParse).use(remarkGfm).use(remarkDirective).parse(body)
   const blocks = root.children.flatMap((node) => convertNode(node, context))
   reportMalformedLines(body, root, context)
-  const unusedIssues = [
+  const unusedReferenceIssues = [
     ...[...examples.keys()]
       .filter((id) => !context.usedExampleIds.has(id))
       .map((id) => createContentError("reference_unused", where, `例文 ${id} が本文で使われていない`)),
@@ -283,5 +346,5 @@ export const convertMarkdownToBlocks = ({
       .filter((id) => !context.usedFigureIds.has(id))
       .map((id) => createContentError("reference_unused", where, `図 ${id} が本文で使われていない`)),
   ]
-  return { blocks, issues: [...context.issues, ...unusedIssues] }
+  return { blocks, issues: [...context.issues, ...unusedReferenceIssues] }
 }

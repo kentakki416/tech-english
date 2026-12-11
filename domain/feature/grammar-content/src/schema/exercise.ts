@@ -18,6 +18,9 @@ export const BLANK = "____"
 
 export const requiredText = z.string().trim().min(1)
 
+/**
+ * Zod の検査に、教材の検査のエラーのコード（params.code）を付けた custom の issue を足す
+ */
 export const addContentIssue = (ctx: z.RefinementCtx, code: ContentIssueCode, message: string, path: (number | string)[]): void => {
   ctx.addIssue({ code: z.ZodIssueCode.custom, message, params: { code }, path })
 }
@@ -32,13 +35,25 @@ const exerciseBaseShape = {
   source: z.enum(GRAMMAR_EXAMPLE_SOURCES),
 }
 
+/**
+ * 文の中の空所（`____`）の数を数える
+ */
 const countBlanks = (sentence: string): number => sentence.split(BLANK).length - 1
 
+/**
+ * answer が tokens の並べ替え（同じ語を同じ数ずつ含む）かを判定する
+ */
 const isPermutation = (tokens: readonly string[], answer: readonly string[]): boolean =>
   tokens.length === answer.length && [...tokens].sort().join("\n") === [...answer].sort().join("\n")
 
+/**
+ * 値の並びに同じ値が 2 つ以上あるかを判定する
+ */
 const hasDuplicates = (values: readonly string[]): boolean => new Set(values).size !== values.length
 
+/**
+ * 値の並びのうち、前に同じ値があるもの（2 つめ以降）を並べる
+ */
 export const findDuplicates = (values: readonly string[]): string[] =>
   values.filter((value, index) => values.indexOf(value) !== index)
 
@@ -68,6 +83,10 @@ const exerciseUnionSchema = z.discriminatedUnion("type", [choiceExerciseSchema, 
 
 export type ExerciseInput = z.infer<typeof exerciseUnionSchema>
 
+/**
+ * 設問の形式ごとに、フィールドをまたぐ書き方を検査して issue を足す。選択は選択肢の重複、並べ替えは答えが tokens の並べ替えか・答えの重複・
+ * tokens が最初から正解か、穴埋めは空所が 1 つか・正解の候補の重複・かなや漢字を含む候補を見る
+ */
 const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => {
   switch (exercise.type) {
   case "choice":
