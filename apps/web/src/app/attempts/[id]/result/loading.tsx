@@ -2,7 +2,8 @@ import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
- * 挑戦の結果を読み込む間に出す骨組み。上のバーと、本文・結果の数・設問の行の形を灰色で並べ、待ちの明かりを出す
+ * 挑戦の結果を読み込む間に出す骨組み。上のバー、本文、完了の区画・結果の数・設問の行・下のボタンの形を灰色で並べ、
+ * 完了の区画のルミの場所に「結果を読み込んでいます」の待ちのルミを出す
  */
 export default function ResultLoading() {
   return (

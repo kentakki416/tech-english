@@ -12,7 +12,7 @@ const TIMEZONE_MAX_LENGTH = 64
 /**
  * GitHub のログインを始める。state と PKCE の組を作って、端末のタイムゾーン（フォームの値。64 文字まで）と一緒に cookie に保存し、GitHub の認可画面へ移す
  */
-export const startGitHubOAuth = async (formData: FormData) => {
+export const startGitHubOAuthAction = async (formData: FormData) => {
   const timezone = formData.get("timezone")
   const state = randomBytes(16).toString("hex")
   const { codeChallenge, codeVerifier } = createPkcePair()
