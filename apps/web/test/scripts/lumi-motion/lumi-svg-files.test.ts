@@ -31,21 +31,29 @@ const MOTION_MAX_GZIP_BYTES = 4096
 
 const PUBLIC_DIR = join(LUMI_DIR, "..", "..")
 
-const css = readFileSync(LUMI_MOTION_CSS_PATH, "utf8")
+const lumiMotionCss = readFileSync(LUMI_MOTION_CSS_PATH, "utf8")
 
+/**
+ * ルミの絵のフォルダのファイルを、文字列で読む
+ */
 const readLumiFile = (fileName: string): string => readFileSync(join(LUMI_DIR, fileName), "utf8")
 
+/**
+ * 静止画のファイル名（`lumi-{ポーズ}.svg`）から、ポーズの名前を取り出す
+ */
 const extractPose = (stillFileName: string): string => stillFileName.replace(/^lumi-/, "").replace(/\.svg$/, "")
 
+/**
+ * SVG の g に付いた class を、全部並べて返す
+ */
 const listGroupClasses = (svg: string): string[] =>
   [...svg.matchAll(/<g\b[^>]*\bclass="([^"]*)"/g)].flatMap(match => match[1].split(/\s+/))
 
 const KEYFRAMES_PATTERN = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g
 
 /**
- * CSS の transform（keyframes の中を含む）は要素の transform 属性を上書きし、静止の形が崩れるので、
- * transform を当てる規則（transform の宣言か、transform を含む keyframes の animation）の class を CSS から集める。
- * 規則の最後の単純セレクタの class を取る
+ * CSS で transform を当てる規則（transform の宣言か、transform を含む keyframes の animation）の class を集め、名前順に重ならないように返す。
+ * 規則の最後の単純セレクタの class を取る（CSS の transform は、keyframes の中を含めて要素の transform 属性を上書きし、静止の形を崩す）
  */
 const listCssTransformedClasses = (motionCss: string): string[] => {
   const cssWithoutComments = motionCss.replace(/\/\*[\s\S]*?\*\//g, "")
@@ -63,25 +71,37 @@ const listCssTransformedClasses = (motionCss: string): string[] => {
   return [...new Set(classes)].sort()
 }
 
+/**
+ * SVG の中で transform 属性を持つ要素の class を、全部並べて返す
+ */
 const listClassesWithTransformAttribute = (svg: string): string[] =>
   [...svg.matchAll(/<[a-zA-Z][^>]*>/g)]
     .map(match => match[0])
     .filter(tag => /\stransform="/.test(tag))
     .flatMap(tag => tag.match(/\sclass="([^"]*)"/)?.[1].split(/\s+/) ?? [])
 
-const cssTransformedClasses = listCssTransformedClasses(css)
+const cssTransformedClasses = listCssTransformedClasses(lumiMotionCss)
 
+/**
+ * SVG の中の id を、全部並べて返す
+ */
 const listIds = (svg: string): string[] => [...svg.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])
 
+/**
+ * SVG の中で参照している id（`url(#…)`・`href="#…"`・aria-labelledby）を、全部並べて返す
+ */
 const listReferences = (svg: string): string[] => [
   ...[...svg.matchAll(/url\(#([^)]+)\)/g)].map(match => match[1]),
   ...[...svg.matchAll(/\bhref="#([^"]+)"/g)].map(match => match[1]),
   ...[...svg.matchAll(/\baria-labelledby="([^"]+)"/g)].flatMap(match => match[1].split(/\s+/)),
 ]
 
+/**
+ * SVG のルミの足（lumi-feet の g の中の楕円）の下端の y（cy + ry の最大）を返す
+ */
 const calculateFeetBottom = (svg: string): number => {
-  const feet = svg.match(/<g class="lumi-feet"[^>]*>([\s\S]*?)<\/g>/)?.[1] ?? ""
-  return Math.max(...[...feet.matchAll(/<ellipse\b[^>]*>/g)].map(match =>
+  const feetGroupMarkup = svg.match(/<g class="lumi-feet"[^>]*>([\s\S]*?)<\/g>/)?.[1] ?? ""
+  return Math.max(...[...feetGroupMarkup.matchAll(/<ellipse\b[^>]*>/g)].map(match =>
     Number(match[0].match(/\scy="([^"]+)"/)?.[1]) + Number(match[0].match(/\sry="([^"]+)"/)?.[1])))
 }
 
@@ -130,7 +150,7 @@ describe("public/characters/lumi のルミの SVG", () => {
     const motion = readLumiFile(buildLumiMotionFileName(stillFileName))
 
     it("コミットした動く版が、静止画からその場で作った動く版と一致する（作り直し忘れが無い）", () => {
-      expect(motion).toBe(buildLumiMotionSvg(still, css))
+      expect(motion).toBe(buildLumiMotionSvg(still, lumiMotionCss))
     })
 
     it("ルートの class が lumi lumi--{ポーズ}", () => {

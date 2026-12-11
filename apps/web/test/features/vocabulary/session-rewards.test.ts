@@ -2,6 +2,9 @@ import type { LearningActivityRewards } from "@repo/api-schema"
 
 import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
 
+/**
+ * XP（xp）だけを変えた報酬を作る（連続日数と埋まったマスは固定）
+ */
 const buildRewards = (xp: LearningActivityRewards["xp"]): LearningActivityRewards => ({
   path: { completed_tiles: [] },
   streak: { current: 3, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
@@ -50,6 +53,9 @@ describe("summarizeSessionXp", () => {
   })
 })
 
+/**
+ * 単語 1 枚の報酬の、連続日数（current）とその日の最初の学習か（isFirstOfDay）だけを変えたものを作る
+ */
 const buildStreakRewards = ({ current, isFirstOfDay }: { current: number, isFirstOfDay: boolean }): LearningActivityRewards => ({
   ...ONE_CARD,
   streak: { current, earned_rescue: false, is_first_of_day: isFirstOfDay, milestone: null, rescued_dates: [] },

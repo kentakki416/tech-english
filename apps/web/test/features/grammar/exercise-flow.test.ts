@@ -23,6 +23,9 @@ const correctResult = {
 
 const wrongResult = { ...correctResult, is_correct: false }
 
+/**
+ * 設問の答えの記録（既定は 1 回答えて 1 回目で正解）を作る。overrides で項目を上書きする
+ */
 const buildRecord = (overrides: Partial<ExerciseRecord> & { exercise_key: string }): ExerciseRecord => ({
   answer_count: 1,
   first_is_correct: true,
@@ -31,6 +34,9 @@ const buildRecord = (overrides: Partial<ExerciseRecord> & { exercise_key: string
   ...overrides,
 })
 
+/**
+ * 節の完了の状態（既定はまだ完了できず、未回答も解き直しも無い）を作る。overrides で項目を上書きする
+ */
 const buildCompletion = (overrides: Partial<GrammarSectionCompletionStateResponse> = {}): GrammarSectionCompletionStateResponse => ({
   can_complete: false,
   retry_exercise_keys: [],
@@ -38,6 +44,9 @@ const buildCompletion = (overrides: Partial<GrammarSectionCompletionStateRespons
   ...overrides,
 })
 
+/**
+ * 答えの帯の内容（4 択の答えと、正解か不正解の結果）を作る
+ */
 const buildFeedback = (exerciseKey: string, phase: ExerciseFeedback["phase"], isCorrect = true): ExerciseFeedback => ({
   answer: { choice_index: 0, type: "choice" },
   exerciseKey,
@@ -45,6 +54,9 @@ const buildFeedback = (exerciseKey: string, phase: ExerciseFeedback["phase"], is
   result: isCorrect ? correctResult : wrongResult,
 })
 
+/**
+ * 節の練習問題の状態を、既定の入力（未完了・帯なし・記録なし・復習でない）を input で上書きして求める
+ */
 const resolveFlow = (input: Partial<Parameters<typeof resolveExerciseFlowState>[0]>) =>
   resolveExerciseFlowState({
     completedAt: null,

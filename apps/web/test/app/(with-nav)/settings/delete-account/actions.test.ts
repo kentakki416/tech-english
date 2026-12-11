@@ -9,6 +9,9 @@ vi.mock("@/features/user/user.api", () => ({ userApi: { delete: deleteUser } }))
 vi.mock("@/libs/auth", () => ({ clearAuthCookies: async () => undefined, getRefreshToken: async () => "refresh-1" }))
 vi.mock("next/navigation", () => ({ redirect }))
 
+/**
+ * 確認の文言を正しく入れたフォームで、アカウントの削除の Server Action を呼ぶ
+ */
 const submitConfirmed = async () => {
   const formData = new FormData()
   formData.set("confirmation", DELETE_ACCOUNT_CONFIRMATION_TEXT)

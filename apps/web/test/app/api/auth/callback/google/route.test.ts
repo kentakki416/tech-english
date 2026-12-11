@@ -11,6 +11,9 @@ vi.mock("next/headers", () => ({
 }))
 vi.mock("@/libs/auth", () => ({ OAUTH_STATE_COOKIE: "app_oauth_state", setAuthCookies }))
 
+/**
+ * Google から code と state を付けて戻ったときの、callback の Route Handler を呼ぶ
+ */
 const requestCallback = async () => GET(new NextRequest("http://localhost:3000/api/auth/callback/google?code=code-1&state=state-1"))
 
 describe("GET /api/auth/callback/google", () => {

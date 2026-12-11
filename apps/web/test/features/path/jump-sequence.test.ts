@@ -19,11 +19,17 @@ const TILE_KEYS = [...SECTION_NAMES.map(name => `passive-voice.${name}`), "passi
 
 const TILE_TITLES = ["受動態の基本", "時制と助動詞の受動態", "by と決まった言い回し", "練習", "章末テスト"]
 
+/**
+ * マスのキーから、マスの行き先（章末テストか、読む節・解く節）を作る
+ */
 const buildTarget = (key: string): LearningPathTile["target"] => {
   if (key === "passive-voice.test") return { chapter_key: "passive-voice", type: "grammar_test" }
   return { section_key: key, section_type: key.endsWith(".practice") ? "practice" : "read", type: "grammar_section" }
 }
 
+/**
+ * 受動態のユニット（5 マス）を、先頭から completedCount マスを完了、その次のマスを現在地にして作る
+ */
 const buildUnit = (completedCount: number): LearningPathUnit => ({
   chapter_key: "passive-voice",
   completed_tile_count: completedCount,
@@ -187,6 +193,9 @@ describe("buildCelebrationAnnouncement", () => {
 })
 
 describe("chunkTileKeys", () => {
+  /**
+   * count 個のマスのキー（`unit.tile-0` から）を作る
+   */
   const buildKeys = (count: number): string[] => Array.from({ length: count }, (_, index) => `unit.tile-${index}`)
 
   describe("正常系", () => {

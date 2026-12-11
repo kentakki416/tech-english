@@ -11,6 +11,9 @@ vi.mock("@/libs/auth", () => ({
   takeOAuthSession: async () => ({ codeVerifier: "verifier-1", state: "state-1", timezone: "Asia/Tokyo" }),
 }))
 
+/**
+ * GitHub から code と state を付けて戻ったときの、callback の Route Handler を呼ぶ
+ */
 const requestCallback = async () => GET(new NextRequest("http://localhost:3000/api/auth/callback/github?code=code-1&state=state-1"))
 
 describe("GET /api/auth/callback/github", () => {

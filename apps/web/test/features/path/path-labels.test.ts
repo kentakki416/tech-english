@@ -12,6 +12,9 @@ import {
   resolveTileIcon,
 } from "@/features/path/path-labels"
 
+/**
+ * 学習パスのマス（既定は受動態の基本の、現在地の読む節）を作る。overrides で項目を上書きする
+ */
 const buildTile = (overrides: Partial<LearningPathTile> = {}): LearningPathTile => ({
   completed_at: null,
   key: "passive-voice.basics",
@@ -31,6 +34,9 @@ const TEST_TILE = buildTile({
   title: "章末テスト：受動態",
 })
 
+/**
+ * マスの並び（tiles）から受動態のユニットを作る。完了したマスの数と、ユニットを終えたかは、マスの状態から決める
+ */
 const buildUnit = (tiles: LearningPathTile[]): LearningPathUnit => ({
   chapter_key: "passive-voice",
   completed_tile_count: tiles.filter(tile => tile.state === "completed").length,

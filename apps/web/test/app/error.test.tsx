@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event"
 
 import RootError from "@/app/error"
 
+/**
+ * ナビの外の画面のエラー（RootError）を digest 付きのエラーで描き、reset と unstable_retry のモックを返す
+ */
 const renderRootError = () => {
   const reset = vi.fn()
   const retry = vi.fn()
