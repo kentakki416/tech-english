@@ -4,6 +4,9 @@ import React, { useState } from "react"
 import ComponentCard from "@/components/layout/ComponentCard"
 import Checkbox from "@/components/ui/form/Checkbox"
 
+/**
+ * チェックボックスの見本。ラベルなし・ラベルあり・押せないものを並べる
+ */
 export default function CheckboxComponents() {
   const [isChecked, setIsChecked] = useState(false)
   const [isCheckedTwo, setIsCheckedTwo] = useState(true)

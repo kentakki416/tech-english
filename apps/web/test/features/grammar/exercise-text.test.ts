@@ -258,6 +258,9 @@ describe("resolveChoiceDisplayState", () => {
 
 describe("buildChoiceAnswerView", () => {
   const choices = ["throws", "is thrown", "is throwing", "has thrown"]
+  /**
+   * 4 択の問題（正解は 1 番目）に choiceIndex で答えたときの、答えの帯の内容を作る
+   */
   const buildFeedback = (choiceIndex: number): ExerciseFeedback => ({
     answer: { choice_index: choiceIndex, type: "choice" },
     exerciseKey: "error-thrown",

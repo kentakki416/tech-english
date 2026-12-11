@@ -20,9 +20,13 @@ const GOAL_TEXT_MAX = 200
 
 const inputClass = defineClassNames("rounded-lg border border-line-strong bg-canvas px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-faint focus:border-primary/70 focus:ring-2 focus:ring-focus/30")
 
+/**
+ * 設定のフォーム（モック）。目標（文字数付き）・目標日・週の目標の指標と値、タイムゾーン、リマインダーの案内、ログアウト、アカウントの削除へのリンクを表示する。
+ * 目標を保存すると、保存したことを出す（送信はしない）
+ */
 export function SettingsForm() {
   const [goalText, setGoalText] = useState(MOCK_STATS.goal.goalText)
-  const [metric, setMetric] = useState<WeeklyMetric>(MOCK_STATS.goal.weeklyMetric)
+  const [weeklyMetric, setWeeklyMetric] = useState<WeeklyMetric>(MOCK_STATS.goal.weeklyMetric)
   const [isSaved, setIsSaved] = useState(false)
 
   return (
@@ -67,12 +71,12 @@ export function SettingsForm() {
                 {METRIC_OPTIONS.map(option => (
                   <button
                     key={option.key}
-                    aria-checked={metric === option.key}
+                    aria-checked={weeklyMetric === option.key}
                     className={`rounded px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
-                      metric === option.key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
+                      weeklyMetric === option.key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
                     }`}
                     onClick={() => {
-                      setMetric(option.key)
+                      setWeeklyMetric(option.key)
                       setIsSaved(false)
                     }}
                     role="radio"
@@ -82,18 +86,18 @@ export function SettingsForm() {
                   </button>
                 ))}
               </div>
-              {metric !== "none" && (
+              {weeklyMetric !== "none" && (
                 <span className="flex items-center gap-2 text-sm whitespace-nowrap text-fg-muted">
                   週に
                   <input
                     aria-label="週の目標値"
                     className={`${inputClass} w-20 text-right tabular-nums`}
-                    defaultValue={metric === "passages" ? MOCK_STATS.goal.weeklyTarget : 60}
-                    key={metric}
+                    defaultValue={weeklyMetric === "passages" ? MOCK_STATS.goal.weeklyTarget : 60}
+                    key={weeklyMetric}
                     min={1}
                     type="number"
                   />
-                  {metric === "passages" ? "問" : "分"}
+                  {weeklyMetric === "passages" ? "問" : "分"}
                 </span>
               )}
             </div>

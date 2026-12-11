@@ -23,6 +23,9 @@ const MOCK_LISTENED_BLOCK_COUNT = 2
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
+/**
+ * 設問の結果の選択肢 1 行。正解の選択肢と、選んで間違えた選択肢を色で分け、「正解」「あなたの回答」の印と、translation があれば選択肢の和訳を表示する
+ */
 function ChoiceRow({
   choice,
   index,
@@ -62,12 +65,17 @@ function ChoiceRow({
   )
 }
 
+/**
+ * 結果・解説の画面（モック）。上のバー（問題一覧・マイページ・もう一度解く・次の問題）、根拠をハイライトした本文（単語の意味・訳・読み上げ）、
+ * 正解数・かかった時間・読む速さ・アシストの使用、設問ごとの正誤と解説（押すと開閉）、調べた単語、出典を表示する。
+ * 「本文の根拠を見る」で、その設問の根拠をハイライトして本文をスクロールする
+ */
 export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
   const results = MOCK_QUESTIONS.map(question => MOCK_SUBMITTED_ANSWERS[question.id] === question.correctChoiceIndex)
   const correctCount = results.filter(Boolean).length
-  const firstWrong = MOCK_QUESTIONS.find(question => MOCK_SUBMITTED_ANSWERS[question.id] !== question.correctChoiceIndex)
+  const firstWrongQuestion = MOCK_QUESTIONS.find(question => MOCK_SUBMITTED_ANSWERS[question.id] !== question.correctChoiceIndex)
 
-  const [highlightQuestionId, setHighlightQuestionId] = useState<number | null>(firstWrong?.id ?? null)
+  const [highlightQuestionId, setHighlightQuestionId] = useState<number | null>(firstWrongQuestion?.id ?? null)
   const [openQuestionIds, setOpenQuestionIds] = useState<Set<number>>(
     new Set(MOCK_QUESTIONS.filter(question => MOCK_SUBMITTED_ANSWERS[question.id] !== question.correctChoiceIndex).map(question => question.id)),
   )
@@ -83,15 +91,21 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
     document.getElementById(`block-${readingBlockIndex}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
   }, [isFollowing, readingBlockIndex])
 
+  /**
+   * 読み上げ中に利用者が自分でスクロールしたら、読み上げの位置への自動スクロールを止める
+   */
   const stopFollowing = () => {
     if (isReading && isFollowing) setIsFollowing(false)
   }
 
-  const highlight = MOCK_QUESTIONS.find(question => question.id === highlightQuestionId)?.evidence ?? null
+  const evidenceHighlight = MOCK_QUESTIONS.find(question => question.id === highlightQuestionId)?.evidence ?? null
   const isOvertime = elapsedSeconds > MOCK_PASSAGE.timeLimitSeconds
-  const wpm = Math.round(MOCK_PASSAGE.wordCount / (elapsedSeconds / 60))
+  const wordsPerMinute = Math.round(MOCK_PASSAGE.wordCount / (elapsedSeconds / 60))
   const timeRatio = Math.min(elapsedSeconds / MOCK_PASSAGE.timeLimitSeconds, 1.25)
 
+  /**
+   * 設問（questionId）の根拠を本文でハイライトし、根拠の段落を画面の中央へスクロールする
+   */
   const showEvidence = (questionId: number, blockIndex: number) => {
     setHighlightQuestionId(questionId)
     window.requestAnimationFrame(() => {
@@ -99,21 +113,27 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
     })
   }
 
+  /**
+   * 設問（questionId）の解説の開閉を切り替える
+   */
   const toggleQuestion = (questionId: number) => {
     setOpenQuestionIds((value) => {
-      const next = new Set(value)
-      if (next.has(questionId)) next.delete(questionId)
-      else next.add(questionId)
-      return next
+      const nextOpenQuestionIds = new Set(value)
+      if (nextOpenQuestionIds.has(questionId)) nextOpenQuestionIds.delete(questionId)
+      else nextOpenQuestionIds.add(questionId)
+      return nextOpenQuestionIds
     })
   }
 
+  /**
+   * 段落（blockIndex）の和訳の表示・非表示を切り替える
+   */
   const toggleTranslation = (blockIndex: number) => {
     setTranslatedBlocks((value) => {
-      const next = new Set(value)
-      if (next.has(blockIndex)) next.delete(blockIndex)
-      else next.add(blockIndex)
-      return next
+      const nextTranslatedBlocks = new Set(value)
+      if (nextTranslatedBlocks.has(blockIndex)) nextTranslatedBlocks.delete(blockIndex)
+      else nextTranslatedBlocks.add(blockIndex)
+      return nextTranslatedBlocks
     })
   }
 
@@ -157,7 +177,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
               blocks={MOCK_BLOCKS}
               dictionary={MOCK_DICTIONARY}
               glossary={MOCK_GLOSSARY}
-              highlight={highlight}
+              highlight={evidenceHighlight}
               readAloud={readAloud.state}
               translatedBlocks={translatedBlocks}
               onPlayBlock={(blockIndex) => {
@@ -221,7 +241,7 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
               <div>
                 <dt className="text-xs text-fg-muted">読む速さ</dt>
                 <dd className="mt-1 text-fg tabular-nums">
-                  <span className="text-lg font-semibold">{wpm}</span> WPM
+                  <span className="text-lg font-semibold">{wordsPerMinute}</span> WPM
                   <p className="text-xs text-fg-faint">設問を解く時間を含む</p>
                 </dd>
               </div>
@@ -268,10 +288,10 @@ export function ResultScreen({ elapsedSeconds }: { elapsedSeconds: number }) {
                             isTranslated ? "border-primary/50 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
                           }`}
                           onClick={() => setTranslatedQuestionIds((current) => {
-                            const next = new Set(current)
-                            if (next.has(question.id)) next.delete(question.id)
-                            else next.add(question.id)
-                            return next
+                            const nextTranslatedQuestionIds = new Set(current)
+                            if (nextTranslatedQuestionIds.has(question.id)) nextTranslatedQuestionIds.delete(question.id)
+                            else nextTranslatedQuestionIds.add(question.id)
+                            return nextTranslatedQuestionIds
                           })}
                           type="button"
                         >

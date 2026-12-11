@@ -48,47 +48,48 @@ const PUBLIC_TOKEN_REFRESH_SKIP_PATHS = [
 ]
 
 /**
- * 完全一致 or path セグメント境界での prefix 一致をチェックする。
- *
- * 単純な `pathname.startsWith(p)` は `/sign-in` が `/sign-in-foo` も通してしまうため、
- * 登録されたページと意図しないパスが衝突するリスクがある。`/` 区切り
- * (= path segment 境界) で一致するもののみ通す。
- *
- * 例 (p = "/sign-in"):
- * - "/sign-in"           → true (完全一致)
- * - "/sign-in/google"    → true (segment 境界の prefix)
- * - "/sign-in-foo"       → false (segment 境界ではない)
+ * pathname が登録したパスと同じか、その下（`/` の区切りで続くパス）かを返す。例（登録したパスが "/sign-in"）: "/sign-in" と "/sign-in/google" は true、
+ * "/sign-in-foo" は false。単純な `pathname.startsWith` だと `/sign-in-foo` も通し、登録したページと意図しないパスが衝突しうるため、`/` の区切りで見る
  */
-const matchesPathPrefix = (pathname: string, p: string): boolean =>
-  pathname === p || pathname.startsWith(`${p}/`)
+const matchesPathPrefix = (pathname: string, registeredPath: string): boolean =>
+  pathname === registeredPath || pathname.startsWith(`${registeredPath}/`)
 
+/**
+ * ログイン画面へ移すレスポンスを作る。今のパスを redirect のクエリに付ける
+ */
 const redirectToSignIn = (req: NextRequest): NextResponse => {
-  const url = new URL("/sign-in", req.url)
-  url.searchParams.set("redirect", req.nextUrl.pathname)
-  return NextResponse.redirect(url)
+  const signInUrl = new URL("/sign-in", req.url)
+  signInUrl.searchParams.set("redirect", req.nextUrl.pathname)
+  return NextResponse.redirect(signInUrl)
 }
 
-const deleteAuthCookies = (res: NextResponse): NextResponse => {
-  res.cookies.delete(ACCESS_TOKEN_COOKIE)
-  res.cookies.delete(REFRESH_TOKEN_COOKIE)
-  return res
+/**
+ * レスポンスに、access token と refresh token の cookie を消す指示を足して返す
+ */
+const deleteAuthCookies = (response: NextResponse): NextResponse => {
+  response.cookies.delete(ACCESS_TOKEN_COOKIE)
+  response.cookies.delete(REFRESH_TOKEN_COOKIE)
+  return response
 }
 
+/**
+ * 更新した access token と refresh token を、このリクエストの cookie（以降の Server Component などが読む）と、レスポンスの cookie（ブラウザに保存させる）の両方に入れて先へ通す
+ */
 const forwardRefreshedTokens = (req: NextRequest, tokens: { accessToken: string, refreshToken: string }): NextResponse => {
   /**
    * req.cookies.set はリクエストの cookie ヘッダーも書き換えるので、それを next に渡す
    */
   req.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken)
   req.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken)
-  const res = NextResponse.next({ request: { headers: req.headers } })
-  res.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, AUTH_COOKIE_OPTIONS.access)
-  res.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, AUTH_COOKIE_OPTIONS.refresh)
-  return res
+  const response = NextResponse.next({ request: { headers: req.headers } })
+  response.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, AUTH_COOKIE_OPTIONS.access)
+  response.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, AUTH_COOKIE_OPTIONS.refresh)
+  return response
 }
 
 /**
- * public なパスで refresh token が使えなかったとき。ログインを求めないのでリダイレクトせず、cookie を消して通す。
- * このリクエストの cookie からも消し、以降の処理（Route Handler など）が使えない token を api に送らないようにする
+ * access token と refresh token の cookie を、このリクエストとブラウザの両方から消して先へ通す（ログイン画面へは移さない）。
+ * このリクエストからも消すので、以降の処理（Route Handler など）が使えない token を api に送らない
  */
 const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
   req.cookies.delete(ACCESS_TOKEN_COOKIE)
@@ -97,18 +98,16 @@ const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
 }
 
 /**
- * access token が無い（ブラウザが期限で消した）か期限が近ければ、ここで refresh する。
- * Server Component は cookie を書き換えられないので、描画より前のここで更新し、
- * 新しい cookie をこのリクエスト（Server Component / Server Action / Route Handler が読む）とブラウザの両方に渡す。
- * public なパス（`/api/events` など）でも、refresh cookie があれば更新だけは行う（ログインは求めない）。
- * - refresh token が使えない（refresh API が 401 / 400）: cookie を消してログイン画面へ（Route Handler は 401）。public なパスは cookie を消すだけで通す
- * - api の障害・レート制限（429）・timeout: 更新せずに通す（ログアウトさせず、ページ側のエラー表示に任せる）
+ * ページと Route Handler の前に、ログインを確かめて access token を更新する。ログインが要るパスで cookie が無ければログイン画面へ移す。
+ * access token が無い（ブラウザが期限で消した）か期限が近ければ refresh token で更新し、新しい cookie をこのリクエスト（Server Component / Server Action / Route Handler が読む）とブラウザの両方に渡す。
+ * public なパス（`/api/events` など）でも、refresh token があれば更新だけは行う（ログインは求めない）。
+ * refresh token が使えない（refresh API が 401 / 400）ときは cookie を消してログイン画面へ移す（Route Handler は 401、public なパスは cookie を消すだけで通す）
  */
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
-  const isPublic = PUBLIC_PATHS.some(p => matchesPathPrefix(pathname, p))
+  const isPublic = PUBLIC_PATHS.some(publicPath => matchesPathPrefix(pathname, publicPath))
 
-  if (isPublic && PUBLIC_TOKEN_REFRESH_SKIP_PATHS.some(p => matchesPathPrefix(pathname, p))) {
+  if (isPublic && PUBLIC_TOKEN_REFRESH_SKIP_PATHS.some(skipPath => matchesPathPrefix(pathname, skipPath))) {
     return NextResponse.next()
   }
 
@@ -120,9 +119,15 @@ export const proxy = async (req: NextRequest) => {
   const now = Date.now()
   if (!refreshToken || isAccessTokenUsable(accessToken, now)) return NextResponse.next()
 
-  const result = await refreshAuthTokens(refreshToken, now)
-  if (result.kind === "unavailable") return NextResponse.next()
-  if (result.kind === "refreshed") return forwardRefreshedTokens(req, result)
+  /**
+   * Server Component は cookie を書き換えられないので、描画より前のここで更新する
+   */
+  const refreshResult = await refreshAuthTokens(refreshToken, now)
+  /**
+   * api の障害・レート制限（429）・timeout のときは、更新せずに通す（ログアウトさせず、ページ側のエラー表示に任せる）
+   */
+  if (refreshResult.kind === "unavailable") return NextResponse.next()
+  if (refreshResult.kind === "refreshed") return forwardRefreshedTokens(req, refreshResult)
 
   if (isPublic) return forwardWithoutAuthCookies(req)
   return deleteAuthCookies(

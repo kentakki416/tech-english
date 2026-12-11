@@ -61,13 +61,22 @@ const INPUT = {
 
 type SubmitInput = Parameters<typeof submitAttempt>[0]
 
+/**
+ * 提出の入力を作る（既定は INPUT）。overrides の項目で上書きする
+ */
 const buildInput = (overrides: Partial<SubmitInput> = {}): SubmitInput => ({ ...INPUT, ...overrides })
 
+/**
+ * submitAttempt の結果から結果の形を取り出す。ok でなければ throw する
+ */
 const extractView = (result: Awaited<ReturnType<typeof submitAttempt>>): SubmittedAttemptView => {
   if (!result.ok) throw new Error("Expected ok result")
   return result.value
 }
 
+/**
+ * 1 回目の markSubmitted に渡された入力を返す。呼ばれていなければ undefined
+ */
 const extractSubmitInput = () => readingAttemptRepository.markSubmitted.mock.calls[0]?.[0]
 
 describe("submitAttempt", () => {
@@ -139,9 +148,9 @@ describe("submitAttempt", () => {
         [103],
       ])
       expect(view.glossary.map((entry) => entry.id)).toEqual([101, 102, 103])
-      const paragraph = view.blocks[1]?.segments ?? []
-      expect(paragraph.slice(15, 31).map((segment) => segment.text).join("")).toBe("Effects are an escape hatch from the React paradigm.")
-      expect(paragraph.slice(15, 22).map((segment) => segment.text).join("")).toBe("Effects are an escape hatch")
+      const firstParagraphSegments = view.blocks[1]?.segments ?? []
+      expect(firstParagraphSegments.slice(15, 31).map((segment) => segment.text).join("")).toBe("Effects are an escape hatch from the React paradigm.")
+      expect(firstParagraphSegments.slice(15, 22).map((segment) => segment.text).join("")).toBe("Effects are an escape hatch")
     })
 
     it.each([

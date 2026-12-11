@@ -9,6 +9,9 @@ import {
 
 const DOWNWARD = { dx: 70, dy: 125, lift: 100 }
 
+/**
+ * keyframe の offset を小数第 4 位に丸める（無ければ NaN）
+ */
 const roundOffset = (offset: number | null | undefined): number => Number(offset?.toFixed(4))
 
 describe("calculateJumpVector", () => {

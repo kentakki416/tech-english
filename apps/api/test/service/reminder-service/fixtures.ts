@@ -18,6 +18,9 @@ export const REMINDER_INPUT: UpsertReminderSettingInput = {
   weekdays: [1, 3, 5],
 }
 
+/**
+ * テストのユーザーのリマインダーの設定を、REMINDER_INPUT の値で作る
+ */
 export const buildReminderSetting = (overrides: Partial<ReminderSetting> = {}): ReminderSetting => ({
   id: 1,
   ...REMINDER_INPUT,
@@ -27,6 +30,9 @@ export const buildReminderSetting = (overrides: Partial<ReminderSetting> = {}): 
   ...overrides,
 })
 
+/**
+ * UserRepository の mock を作る。lockUser はロックを取れた（true）を返す
+ */
 export const createMockUserRepository = () => ({
   create: vi.fn<UserRepository["create"]>(),
   deleteById: vi.fn<UserRepository["deleteById"]>(),
@@ -38,6 +44,9 @@ export const createMockUserRepository = () => ({
   updateTimezone: vi.fn<UserRepository["updateTimezone"]>(),
 })
 
+/**
+ * ReminderSettingRepository の mock を作る
+ */
 export const createMockReminderSettingRepository = () => ({
   findByUserId: vi.fn<ReminderSettingRepository["findByUserId"]>(),
   upsertByUserId: vi.fn<ReminderSettingRepository["upsertByUserId"]>(),

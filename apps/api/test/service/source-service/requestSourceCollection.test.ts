@@ -15,6 +15,9 @@ const collectSourceQueue = createMockCollectSourceQueue()
 
 const NOW = new Date("2026-10-22T04:00:00.000Z")
 
+/**
+ * requestSourceCollection を、ファイルの mock の repo・Queue と固定の今の時刻で呼ぶ
+ */
 const callRequestSourceCollection = async (sourceId: number) =>
   requestSourceCollection(sourceId, { sourceCollectionRunRepository, sourceRepository }, { collectSourceQueue, now: NOW })
 

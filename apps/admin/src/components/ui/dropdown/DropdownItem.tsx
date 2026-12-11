@@ -11,6 +11,9 @@ interface DropdownItemProps {
   children: React.ReactNode;
 }
 
+/**
+ * メニューの項目 1 つ。tag が a で href があればリンク、それ以外はボタンにし、押すと onClick と onItemClick を呼ぶ
+ */
 export function DropdownItem({
   tag = "button",
   href,
@@ -22,7 +25,10 @@ export function DropdownItem({
 }: DropdownItemProps) {
   const combinedClasses = `${baseClassName} ${className}`.trim()
 
-  const handleClick = (event: React.MouseEvent) => {
+  /**
+   * 項目を押したことを onClick と onItemClick に伝える。ボタンのときはクリックの既定の動作を止める
+   */
+  const notifyItemClick = (event: React.MouseEvent) => {
     /**
      * button は既定の動作を止めるので、form の submit には使えない（submit は素の button にする）
      */
@@ -35,14 +41,14 @@ export function DropdownItem({
 
   if (tag === "a" && href) {
     return (
-      <Link href={href} className={combinedClasses} onClick={handleClick}>
+      <Link href={href} className={combinedClasses} onClick={notifyItemClick}>
         {children}
       </Link>
     )
   }
 
   return (
-    <button onClick={handleClick} className={combinedClasses}>
+    <button onClick={notifyItemClick} className={combinedClasses}>
       {children}
     </button>
   )

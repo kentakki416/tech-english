@@ -22,12 +22,13 @@ const DELETED_ITEMS: { description: string, label: string }[] = [
 ]
 
 /**
- * 成功すると action が完了画面へ redirect するので、ここは失敗だけを表示する
+ * アカウントの削除のフォーム。消えるデータの一覧と確認の入力欄を出し、確認の文字と一致すると削除のボタンが押せるようになり、押すと action を呼ぶ。
+ * 失敗したときは、その理由を出す
  */
 export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
-  const [state, formAction, isPending] = useActionState(action, { failure: null })
+  const [deleteAccountState, formAction, isPending] = useActionState(action, { failure: null })
   const [confirmation, setConfirmation] = useState("")
-  const isMatched = confirmation.trim() === DELETE_ACCOUNT_CONFIRMATION_TEXT
+  const isConfirmationMatched = confirmation.trim() === DELETE_ACCOUNT_CONFIRMATION_TEXT
 
   return (
     <>
@@ -57,12 +58,15 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
           spellCheck={false}
           value={confirmation}
         />
-        {state.failure && (
-          <p className="mt-4 text-sm text-wrong" role="alert">{FAILURE_MESSAGES[state.failure]}</p>
+        {/**
+          * 成功すると action が完了画面へ redirect するので、ここは失敗だけを表示する
+          */}
+        {deleteAccountState.failure && (
+          <p className="mt-4 text-sm text-wrong" role="alert">{FAILURE_MESSAGES[deleteAccountState.failure]}</p>
         )}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <ButtonLink href="/settings" variant="ghost">キャンセル</ButtonLink>
-          <Button disabled={!isMatched} isBusy={isPending} type="submit" variant="danger">
+          <Button disabled={!isConfirmationMatched} isBusy={isPending} type="submit" variant="danger">
             {isPending ? "削除しています…" : "アカウントを削除する"}
           </Button>
         </div>

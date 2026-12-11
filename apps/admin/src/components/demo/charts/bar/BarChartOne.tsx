@@ -7,6 +7,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの縦の棒グラフ。売上（Sales）の 1 系列
+ */
 export default function BarChartOne() {
   const options: ApexOptions = {
     colors: ["#465fff"],

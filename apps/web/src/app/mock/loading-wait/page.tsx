@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "読み込み中の待ち",
 }
 
+/**
+ * 読み込み中の待ちの見本の頁
+ */
 export default function LoadingWaitPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">

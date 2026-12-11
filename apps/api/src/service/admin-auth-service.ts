@@ -20,6 +20,9 @@ type Repositories = {
   refreshTokenRepository: RefreshTokenRepository
 }
 
+/**
+ * admin の access token と refresh token を発行し、refresh token の jti を有効期限（REFRESH_TTL_SECONDS）付きで保存する
+ */
 const issueAdminTokens = async (
   adminId: number,
   repo: { refreshTokenRepository: RefreshTokenRepository },
@@ -32,8 +35,8 @@ const issueAdminTokens = async (
 }
 
 /**
- * email が Google で未確認か、admins に登録されていなければ 403。admins の行はここでは作らない（事前登録制。admin:create コマンドで作る）。
- * email は PII なのでログに出さず、googleId だけを出す
+ * Google の認可コードで admin をログインさせ、ログインの日時と Google のプロフィール（名前・アイコン）を記録して、トークンと admin を返す。
+ * email が Google で未確認か、admins に登録されていなければ 403 で、admins の行は作らない
  */
 export const authenticateAdminWithGoogle = async (
   input: { code: string; redirectUri: string },
@@ -45,11 +48,17 @@ export const authenticateAdminWithGoogle = async (
 
   const googleUser = await googleAuthClient.getUserInfo(input.code, input.redirectUri)
   if (!googleUser.emailVerified) {
+    /**
+     * email は PII なのでログに出さず、googleId だけを出す
+     */
     logger.info("AdminAuthService: Google email is not verified", { googleId: googleUser.id })
     return err(forbiddenError("Google email is not verified"))
   }
 
   const admin = await repo.adminRepository.findByEmail(normalizeEmail(googleUser.email))
+  /**
+   * admin は事前登録制（admin:create コマンドで作る）なので、ここでは admins の行を作らない
+   */
   if (!admin) {
     logger.info("AdminAuthService: Google account is not an admin", { googleId: googleUser.id })
     return err(forbiddenError("Not an admin"))
@@ -66,6 +75,10 @@ export const authenticateAdminWithGoogle = async (
   return ok({ ...tokens, admin: signedInAdmin })
 }
 
+/**
+ * email のドメインが @dev.local の admin に Google を通さずにログインし、ログインの日時を記録して、トークンと admin を返す。
+ * email が @dev.local で終わらないか、admins に登録されていなければ 404
+ */
 export const loginAsDevAdmin = async (
   input: { email: string },
   repo: Repositories,

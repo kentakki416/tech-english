@@ -2,6 +2,9 @@ import { getUserAttempts } from "../../../src/service/learning-record-service"
 
 import { buildSubmittedAttempt, createMockLearningRecordRepository, createMockUserRepository, USER } from "./fixtures"
 
+/**
+ * LearningRecordRepository と UserRepository の mock を持つ repo を作る。ユーザーは居る
+ */
 const setup = () => {
   const learningRecordRepository = createMockLearningRecordRepository()
   const userRepository = createMockUserRepository()

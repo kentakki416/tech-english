@@ -14,6 +14,9 @@ type Props = {
   size: keyof typeof AVATAR_SIZES
 }
 
+/**
+ * admin のアイコン。画像があれば size の丸い画像を、無ければ名前の頭文字（AvatarText）を出す
+ */
 export default function UserAvatar({ avatarUrl, name, size }: Props) {
   const { className, pixels } = AVATAR_SIZES[size]
   if (avatarUrl) {

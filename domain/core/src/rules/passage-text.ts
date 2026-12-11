@@ -13,13 +13,13 @@ const ALPHANUMERIC_PATTERN = /[A-Za-z0-9]/
 const BACKQUOTE_PATTERN = /`/g
 
 /**
- * text の index の文字が英数字かどうか。範囲の外は英数字ではない扱い
+ * text の index の文字が英数字かを判定する。範囲の外は英数字ではない扱いにする
  */
 const isAlphanumericAt = (text: string, index: number): boolean =>
   index >= 0 && index < text.length && ALPHANUMERIC_PATTERN.test(text.charAt(index))
 
 /**
- * surface を text から探し、前後が英数字でない（単語の途中でない）すべての出現の位置を出現順に返す。
+ * 本文（text）で語句（surface）が単語として出てくる位置を求める。前後が英数字でない（単語の途中でない）すべての出現の位置を出現順に返す。
  * 大文字小文字は区別する。surface が空文字のときは []
  */
 export const findSurfaceRanges = (text: string, surface: string): { endOffset: number; startOffset: number }[] => {
@@ -36,17 +36,20 @@ export const findSurfaceRanges = (text: string, surface: string): { endOffset: n
   return ranges
 }
 
+/**
+ * 本文（text）で語句（surface）が単語として最初に出てくる位置を返す。出てこなければ null
+ */
 export const findSurfaceRange = (text: string, surface: string): { endOffset: number; startOffset: number } | null =>
   findSurfaceRanges(text, surface)[0] ?? null
 
 /**
- * 保存済みの位置に、本文と同じ表記で surface があるか
+ * 用語集の項目の保存済みの位置（startOffset・endOffset）に、本文と同じ表記で surface があるかを判定する
  */
-export const isSurfaceAt = (text: string, entry: Pick<GlossaryEntry, "endOffset" | "startOffset" | "surface">): boolean =>
-  text.slice(entry.startOffset, entry.endOffset) === entry.surface
+export const isSurfaceAt = (text: string, glossaryEntry: Pick<GlossaryEntry, "endOffset" | "startOffset" | "surface">): boolean =>
+  text.slice(glossaryEntry.startOffset, glossaryEntry.endOffset) === glossaryEntry.surface
 
 /**
- * 根拠の引用がブロックの本文に含まれるか。バッククォートを除いた文字列同士で比べる。
+ * 設問の根拠の引用（quote）がブロックの本文に含まれるかを判定する。バッククォートを除いた文字列同士で比べる。
  * バッククォートを除いて空になる引用は、どこも指していないので含まれない扱いにする
  */
 export const hasQuote = (text: string, quote: string): boolean => {
@@ -56,8 +59,8 @@ export const hasQuote = (text: string, quote: string): boolean => {
 }
 
 /**
- * ブロックごとの見出しの番号（1 始まり）。heading だけを数え、それ以外は null。
- * 要確認の理由・公開の条件の「見出し 2」と対応する（和訳の無い見出しが複数あっても理由を区別できるように）
+ * ブロックごとに見出しの番号（1 始まり）を振る。heading だけを数え、それ以外は null。
+ * 番号は要確認の理由・公開の条件で「見出し 2」のように見出しを指す番号
  */
 export const numberHeadings = (blocks: Pick<PassageBlock, "type">[]): (number | null)[] => {
   let headingNumber = 0
@@ -69,8 +72,8 @@ export const numberHeadings = (blocks: Pick<PassageBlock, "type">[]): (number | 
 }
 
 /**
- * ブロックごとの段落番号（1 始まり）。heading と code は数えず null。
- * 設問文の "paragraph 2"、要確認の理由・公開の条件の「段落 2」と対応する
+ * ブロックごとに段落番号（1 始まり）を振る。heading と code は数えず null。
+ * 番号は設問文の "paragraph 2"、要確認の理由・公開の条件の「段落 2」で段落を指す番号
  */
 export const numberParagraphs = (blocks: Pick<PassageBlock, "type">[]): (number | null)[] => {
   let paragraphNumber = 0

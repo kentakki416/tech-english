@@ -16,7 +16,8 @@ import { ApiClientError } from "@/libs/api-client"
 export type SubmitAttemptActionResult = { error: "expired" | "failed" }
 
 /**
- * 回答の提出 → 結果画面へ。端末の途中経過は消さない（失敗したときに回答を失わないよう、結果画面が消す）
+ * 挑戦（attemptId）の答えを api に提出し、提出の直後の印を付けた結果画面へ移す。期限切れ（api の 409）なら expired、
+ * 入力が不正なとき・ほかの失敗は failed を返す。端末の途中経過は消さない（失敗したときに回答を失わないよう、結果画面が消す）
  */
 export const submitAttemptAction = async (attemptId: number, input: SubmitAttemptRequest): Promise<SubmitAttemptActionResult> => {
   /**

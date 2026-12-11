@@ -48,13 +48,19 @@ export type AttemptProgress = {
 
 export type WordLookupRecord = AttemptProgress["wordLookups"][number]
 
-const buildKey = (attemptId: number): string => `${ATTEMPT_PROGRESS_KEY_PREFIX}${attemptId}`
+/**
+ * 挑戦の途中経過を保存する localStorage のキー（`attempt-progress:42`）を作る
+ */
+const buildAttemptProgressKey = (attemptId: number): string => `${ATTEMPT_PROGRESS_KEY_PREFIX}${attemptId}`
 
+/**
+ * 値が、配列でないオブジェクトかを返す
+ */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
 /**
- * 保存の形が今の版と合っているか（古い版・壊れた値は読まない）
+ * localStorage から読んだ値が、今の版の挑戦の途中経過の形かを返す（古い版・壊れた値は false）
  */
 const isAttemptProgress = (value: unknown): value is AttemptProgress =>
   isRecord(value)
@@ -72,11 +78,11 @@ const isAttemptProgress = (value: unknown): value is AttemptProgress =>
   && value.wordLookups.every(lookup => isRecord(lookup) && typeof lookup.lemma === "string" && typeof lookup.surface === "string")
 
 /**
- * 保存が無い・版が違う・JSON が壊れている・localStorage が使えないときは null
+ * 挑戦の途中経過を localStorage から読む。保存が無い・版が違う・JSON が壊れている・localStorage が使えないときは null
  */
 export const readAttemptProgress = (attemptId: number): AttemptProgress | null => {
   try {
-    const raw = window.localStorage.getItem(buildKey(attemptId))
+    const raw = window.localStorage.getItem(buildAttemptProgressKey(attemptId))
     if (raw === null) return null
     const parsed: unknown = JSON.parse(raw)
     return isAttemptProgress(parsed) ? parsed : null
@@ -86,12 +92,12 @@ export const readAttemptProgress = (attemptId: number): AttemptProgress | null =
 }
 
 /**
- * 版は書き込むときに付ける（呼び出し側は今の版を知らなくてよい）
+ * 挑戦の途中経過を、今の版を付けて localStorage に保存する。保存できなくても何もしない
  */
 export const writeAttemptProgress = (attemptId: number, progress: Omit<AttemptProgress, "version">): void => {
-  const value: AttemptProgress = { ...progress, version: ATTEMPT_PROGRESS_VERSION }
+  const savedProgress: AttemptProgress = { ...progress, version: ATTEMPT_PROGRESS_VERSION }
   try {
-    window.localStorage.setItem(buildKey(attemptId), JSON.stringify(value))
+    window.localStorage.setItem(buildAttemptProgressKey(attemptId), JSON.stringify(savedProgress))
   } catch {
     /**
      * 保存できなくても解答は続けられる（別の端末で再開したときと同じく 0 からになるだけ）
@@ -99,9 +105,12 @@ export const writeAttemptProgress = (attemptId: number, progress: Omit<AttemptPr
   }
 }
 
+/**
+ * localStorage の挑戦の途中経過を消す。消せなくても何もしない
+ */
 export const removeAttemptProgress = (attemptId: number): void => {
   try {
-    window.localStorage.removeItem(buildKey(attemptId))
+    window.localStorage.removeItem(buildAttemptProgressKey(attemptId))
   } catch {
     /**
      * 消せなくても次に同じ挑戦 ID を読むことは無いので無視する

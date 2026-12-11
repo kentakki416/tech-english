@@ -22,7 +22,8 @@ export type VocabularyCardView = {
 }
 
 /**
- * 用語集の行が無いとき、本文のブロック（code 以外）を前から探して、語句が最初に見つかった位置の 1 文とそのブロックの index
+ * 単語に出会った問題の本文のブロック（code 以外）を前から探し、語句（surface）が最初に見つかった位置の 1 文とそのブロックの index を返す。
+ * どのブロックにも無ければ null を返す
  */
 const findSentenceBySurface = (encounter: VocabularyEncounter): { blockIndex: number; sentence: ExtractedSentence } | null => {
   for (const [blockIndex, block] of (encounter.passage.blocks ?? []).entries()) {
@@ -34,8 +35,8 @@ const findSentenceBySurface = (encounter: VocabularyEncounter): { blockIndex: nu
 }
 
 /**
- * 用語集の行があれば文脈での意味と位置を使い、無ければ英和辞書の意味と本文の検索で作る。
- * 意味が無ければ null（Repository が意味のある見出し語だけを返すので、通常は来ない）
+ * 単語のカードの表示（意味・品詞・出てきた 1 文）を、単語に出会った問題から作る。
+ * 用語集の行があれば文脈での意味と位置を使い、無ければ英和辞書の意味と本文の検索で作る。意味が無ければ null を返す
  */
 export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: number | null): VocabularyCardView | null => {
   const base = { lemma: encounter.lemma, passage: { id: encounter.passage.id, title: encounter.passage.title }, stage }
@@ -53,6 +54,9 @@ export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: numbe
       surface: glossary.surface,
     }
   }
+  /**
+   * Repository が意味のある見出し語だけを返すので、通常は来ない
+   */
   if (encounter.dictionaryMeaningJa === null) return null
   const found = findSentenceBySurface(encounter)
   return {

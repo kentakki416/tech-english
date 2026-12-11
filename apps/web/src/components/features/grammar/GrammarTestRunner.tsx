@@ -28,7 +28,7 @@ type Phase =
   | { kind: "result", previousBestCorrectCount: number | null, submitted: GrammarTestSubmitted, xpTotalBefore: number | null }
 
 /**
- * 使えない保存は無いものとする（次に始めたときに消す）
+ * 端末に保存した章末テストの途中の答えを読み、今の問題（fingerprint）と同じで期限内なら返す。無い・使えないときは消さずに null を返す
  */
 const readFreshSavedProgress = (storageKey: string, fingerprint: string): SavedGrammarTestProgress | null => {
   const stored = readGrammarTestProgress(storageKey)
@@ -38,7 +38,8 @@ const readFreshSavedProgress = (storageKey: string, fingerprint: string): SavedG
 }
 
 /**
- * 章末テストの画面の全体（始める前 → 答えている → 結果）。答えている途中の答えは端末に 24 時間保存し、閉じても続きから受けられる
+ * 章末テストの画面を、始める前・答えている・結果の順に切り替えて出す。始める前は、端末に保存した途中の答えがあれば続きから受けられるようにし、
+ * 始める・やり直す・受け直すで新しく答え始め、提出すると結果を出す。答えている途中の答えは端末に 24 時間保存され、閉じても続きから受けられる
  */
 export function GrammarTestRunner({
   chapter,
@@ -86,11 +87,17 @@ export function GrammarTestRunner({
    */
   const [currentXpTotal, setCurrentXpTotal] = useState(xpTotal)
 
+  /**
+   * 端末に保存した途中の答えを消し、新しい clientActivityId で 1 問目から答え始める
+   */
   const startNew = () => {
     clearGrammarTestProgress(storageKey)
     setPhase({ kind: "answering", start: { activeSeconds: 0, answers: {}, clientActivityId: crypto.randomUUID(), currentIndex: 0, exercisesFingerprint: fingerprint, isSubmitPending: false } })
   }
 
+  /**
+   * 端末に保存した途中の答え（from）の経過時間・答え・開いていた問題・提出待ちのまま、答える画面を出す
+   */
   const resume = (from: SavedGrammarTestProgress) => {
     setPhase({
       kind: "answering",
@@ -105,6 +112,9 @@ export function GrammarTestRunner({
     })
   }
 
+  /**
+   * 提出した回の結果の画面に切り替えてページの先頭へ戻し、次に受け直したときに比べる最高点と XP の累計を、この回の後の値に替える
+   */
   const showResult = (submitted: GrammarTestSubmitted) => {
     setPhase({ kind: "result", previousBestCorrectCount: bestCorrectCount, submitted, xpTotalBefore: currentXpTotal })
     setBestCorrectCount(submitted.response.best_correct_count)
@@ -112,7 +122,10 @@ export function GrammarTestRunner({
     window.scrollTo({ top: 0 })
   }
 
-  const submit = async (input: SubmitGrammarTestRequest) => submitGrammarTestAction(test.chapter_key, input)
+  /**
+   * 章末テストの答えを、この章の Server Action で提出し、その結果を返す
+   */
+  const submitGrammarTest = async (input: SubmitGrammarTestRequest) => submitGrammarTestAction(test.chapter_key, input)
 
   if (phase.kind === "answering") {
     return (
@@ -124,7 +137,7 @@ export function GrammarTestRunner({
         storageKey={storageKey}
         test={test}
         title={title}
-        onSubmit={submit}
+        onSubmit={submitGrammarTest}
         onSubmitted={showResult}
       />
     )

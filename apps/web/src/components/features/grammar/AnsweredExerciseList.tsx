@@ -7,7 +7,8 @@ import { GrammarInlineText } from "./GrammarInlineText"
 import { ResultMark } from "./ResultMark"
 
 /**
- * 答えた問題の一覧（たたむ）。records は節の順に並べたもの。中身は答えたときに受けた結果を描くだけで、新しく取得しない
+ * 答えた問題の一覧を、開閉（「答えた問題 n」）の中に records の順（節の順）で出す。問題ごとに 1 回目の正誤（2 回以上答えたら最後の正誤も）・問い・自分の答え・正しい答え・解説を、
+ * 答えたときに受けた結果から描き、新しく取得しない。records が空なら何も出さない
  */
 export function AnsweredExerciseList({
   choiceOrders,

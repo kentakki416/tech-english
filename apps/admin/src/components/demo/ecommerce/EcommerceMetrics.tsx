@@ -4,6 +4,9 @@ import React from "react"
 import Badge from "@/components/ui/badge/Badge"
 import { ArrowDownIcon, ArrowUpIcon, BoxIconLine, GroupIcon } from "@/icons"
 
+/**
+ * デモの数字のカード 2 枚（顧客数・注文数と、前と比べた増減）
+ */
 export const EcommerceMetrics = () => {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">

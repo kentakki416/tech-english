@@ -3,7 +3,7 @@ import { Panel } from "@/components/ui/Panel"
 import type { GrammarStepAfterAllChapters } from "@/features/grammar/grammar-toc"
 
 /**
- * 見える章をすべて終えた後も、次にやることを 1 つ出して一覧を行き止まりにしない
+ * 見える章をすべて終えた後も文法の章の一覧を行き止まりにしないためのカード。次にやること（step）の名前と説明を出し、ボタンでその行き先へ進ませる
  */
 export function GrammarAllChaptersFinishedCard({ step }: { step: GrammarStepAfterAllChapters }) {
   return (

@@ -7,6 +7,9 @@ const sourceCollectionRunRepository = createMockSourceCollectionRunRepository()
 
 const NOW = new Date("2026-10-22T04:00:00.000Z")
 
+/**
+ * deleteSource を、ファイルの mock の repo と固定の今の時刻で呼ぶ
+ */
 const callDeleteSource = async (id: number) =>
   deleteSource(id, { sourceCollectionRunRepository, sourceRepository }, { now: NOW })
 

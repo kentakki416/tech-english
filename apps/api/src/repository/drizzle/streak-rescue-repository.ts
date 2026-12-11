@@ -9,6 +9,9 @@ import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner
 
 type StreakRescueRow = typeof streakRescues.$inferSelect
 
+/**
+ * streak_rescues テーブルの行を domain の StreakRescue の形に写す
+ */
 const convertStreakRescueRowToDomain = (row: StreakRescueRow): StreakRescue => ({
   id: row.id,
   earnedOn: row.earnedOn,
@@ -43,11 +46,11 @@ export class DrizzleStreakRescueRepository implements StreakRescueRepository {
     return inserted.length > 0
   }
 
-  /**
-   * 救済は最大 2 つなので 1 行ずつ更新する
-   */
   public async markUsed(uses: readonly StreakRescueUse[], tx: TransactionContext): Promise<void> {
     const client = resolveDrizzleClient(this._db, tx)
+    /**
+     * 救済は最大 2 つなので 1 行ずつ更新する
+     */
     for (const use of uses) {
       await client
         .update(streakRescues)

@@ -7,6 +7,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの面グラフ。売上（Sales）と収益（Revenue）の 2 系列を直線でつなぐ
+ */
 export default function LineChartOne() {
   const options: ApexOptions = {
     legend: {

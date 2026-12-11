@@ -13,15 +13,21 @@ export type ResultLink = {
 export const BOARD_HREF = "/"
 
 /**
- * tiles はマスの順（api の completed_tiles の順）。どれかがユニットを終えたら、ユニットの完了を優先する（ホームのジャンプと数が食い違わないように）。
- * 2 つ以上は、先に終えていた節のマスを続けて埋めたとき。
- * 章末テストは合格の印がまだでも採点でユニットを終える（先へ進めなくしない）ので、そのときは「ユニットを完了しました」と言わず、印は後から付けられることを書く
+ * 学習を終えて埋まった学習パスのマス（tiles。api の completed_tiles の順）から、結果の画面の知らせの見出しと本文を作る。
+ * どれかのマスでユニットを終えたらユニットの完了を、そうでなければ進めたマスの数と最後のマスを伝え、マスが無ければ null を返す。
+ * 章末テストに合格していない（isTestPassed が false）ときは「ユニットを完了しました」と言わず、合格の印は後から付けられることを書く
  */
 export const describeCompletedTiles = (
   tiles: readonly CompletedPathTile[],
   { isTestPassed = true }: { isTestPassed?: boolean } = {},
 ): PathNoteContent | null => {
+  /**
+   * ユニットの完了を、ほかのマスより優先して伝える（ホームのジャンプと数が食い違わないように）
+   */
   const unitCompletedTile = tiles.find(tile => tile.is_unit_completed)
+  /**
+   * 章末テストは合格の印がまだでも、採点でユニットを終える（先へ進めなくしない）
+   */
   if (unitCompletedTile && !isTestPassed) {
     return {
       detail: "合格の印は、もう一度受けるといつでも付けられます。ボードに戻ると、進んだマスを確かめられます",
@@ -34,6 +40,9 @@ export const describeCompletedTiles = (
       heading: "ユニットを完了しました",
     }
   }
+  /**
+   * マスが 2 つ以上になるのは、先に終えていた節のマスを続けて埋めたとき
+   */
   const lastTile = tiles.at(-1)
   if (!lastTile) return null
   return {

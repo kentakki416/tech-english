@@ -60,9 +60,6 @@ export class DrizzleUrlImportRepository implements UrlImportRepository {
       .returning({ id: passages.id, contentHash: passages.contentHash, title: passages.title })
   }
 
-  /**
-   * keepContentHashes が空なら NOT IN を付けない（文書の collected をすべて却下する）
-   */
   public async rejectCollected(
     input: { keepContentHashes: string[]; reason: string; sourceDocumentId: number },
     tx: TransactionContext,
@@ -80,7 +77,7 @@ export class DrizzleUrlImportRepository implements UrlImportRepository {
   }
 
   public async upsertFetchedDocument(input: FetchedDocumentInput, tx: TransactionContext): Promise<{ id: number }> {
-    const values = {
+    const fetchResultValues = {
       blobSha: null,
       commitSha: null,
       contentHash: input.contentHash,
@@ -90,8 +87,8 @@ export class DrizzleUrlImportRepository implements UrlImportRepository {
     }
     const [row] = await resolveDrizzleClient(this._db, tx)
       .insert(sourceDocuments)
-      .values({ ...values, path: input.path, sourceId: input.sourceId })
-      .onConflictDoUpdate({ set: { ...values, updatedAt: input.fetchedAt }, target: [sourceDocuments.sourceId, sourceDocuments.path] })
+      .values({ ...fetchResultValues, path: input.path, sourceId: input.sourceId })
+      .onConflictDoUpdate({ set: { ...fetchResultValues, updatedAt: input.fetchedAt }, target: [sourceDocuments.sourceId, sourceDocuments.path] })
       .returning({ id: sourceDocuments.id })
     return row
   }

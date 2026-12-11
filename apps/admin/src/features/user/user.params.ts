@@ -20,7 +20,7 @@ const USER_LIST_KEYWORD_MAX_LENGTH = QUERY_FIELDS.q.unwrap().maxLength
 const DEFAULT_QUERY: UserListQuery = getAdminUserListQueryStringSchema.omit({ limit: true }).parse({})
 
 /**
- * 不正・未指定は既定値、絞り込みの文字は API の上限で切り詰める
+ * ユーザー一覧の URL のクエリを、一覧の取得の条件にする。不正・未指定の項目は既定値、絞り込みの文字は API の上限で切り詰める
  */
 export const convertSearchParamsToUserListQuery = (params: SearchParams): UserListQuery => ({
   order: convertSearchParamBySchema(QUERY_FIELDS.order, params.order, DEFAULT_QUERY.order),
@@ -30,7 +30,7 @@ export const convertSearchParamsToUserListQuery = (params: SearchParams): UserLi
 })
 
 /**
- * 既定値の項目は省く
+ * ユーザー一覧の条件を URL のクエリにする。既定値の項目はクエリに入れない
  */
 const buildUserListSearchParams = (query: UserListQuery): URLSearchParams => {
   const params = new URLSearchParams()
@@ -41,13 +41,16 @@ const buildUserListSearchParams = (query: UserListQuery): URLSearchParams => {
   return params
 }
 
+/**
+ * query の条件のユーザー一覧の URL（`/users?sort=...`）を返す。条件がすべて既定値なら `/users`
+ */
 export const buildUserListHref = (query: UserListQuery): string => {
-  const search = buildUserListSearchParams(query).toString()
-  return search ? `/users?${search}` : "/users"
+  const searchString = buildUserListSearchParams(query).toString()
+  return searchString ? `/users?${searchString}` : "/users"
 }
 
 /**
- * 絞り込みのフォームで残すクエリ（並べ替え。既定値は省く。ページは 1 に戻す）
+ * 絞り込みのフォームで一緒に送るクエリ（並べ替え）を、名前と値の組で返す。既定値の項目は省き、ページは 1 に戻す
  */
 export const buildUserListSearchFormValues = (query: UserListQuery): Record<string, string> =>
   Object.fromEntries(buildUserListSearchParams({ ...query, page: DEFAULT_QUERY.page, q: undefined }))

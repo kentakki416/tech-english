@@ -1,7 +1,7 @@
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
- * 本文の取得を待つ間。読み込み後の最初の見出し・段落・例文のカードと同じ間と行の高さにする
+ * 文法の節の本文を取る間に出す骨組み。読み込み後の最初の見出し・段落・例文のカードと同じ間と行の高さで灰色の箱を並べ、読み込み中であることを読み上げる
  */
 export function GrammarSectionBodySkeleton() {
   return (

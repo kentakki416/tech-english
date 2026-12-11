@@ -9,6 +9,9 @@ interface SwitchProps {
   color?: "blue" | "gray";
 }
 
+/**
+ * 入・切のスイッチとラベル。押すと入・切を切り替えて onChange に渡し、disabled なら何もしない。color で入のときの色を変える
+ */
 export default function Switch({
   label,
   defaultChecked = false,
@@ -18,12 +21,15 @@ export default function Switch({
 }: SwitchProps) {
   const [isChecked, setIsChecked] = useState(defaultChecked)
 
-  const handleToggle = () => {
+  /**
+   * disabled でなければ入・切を切り替え、新しい状態を onChange に渡す
+   */
+  const toggleChecked = () => {
     if (disabled) return
-    const newCheckedState = !isChecked
-    setIsChecked(newCheckedState)
+    const nextChecked = !isChecked
+    setIsChecked(nextChecked)
     if (onChange) {
-      onChange(newCheckedState)
+      onChange(nextChecked)
     }
   }
 
@@ -51,7 +57,7 @@ export default function Switch({
       className={`flex cursor-pointer select-none items-center gap-3 text-sm font-medium ${
         disabled ? "text-gray-400" : "text-gray-700 dark:text-gray-400"
       }`}
-      onClick={handleToggle}
+      onClick={toggleChecked}
     >
       <div className="relative">
         <div

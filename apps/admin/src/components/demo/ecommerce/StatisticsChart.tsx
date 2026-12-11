@@ -11,6 +11,9 @@ import { CalenderIcon } from "@/icons"
 
 const Chart = dynamic(async () => import("react-apexcharts"), { ssr: false })
 
+/**
+ * デモの統計（Statistics）の面グラフのカード。期間の切り替え（ChartTab）を添える
+ */
 export default function StatisticsChart() {
   const datePickerRef = useRef<HTMLInputElement>(null)
 

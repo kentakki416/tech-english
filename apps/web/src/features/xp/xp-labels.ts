@@ -8,8 +8,14 @@ type XpBreakdownLine = {
 
 const XP_AMOUNT_FORMAT = new Intl.NumberFormat("ja-JP")
 
+/**
+ * XP の量を、桁を区切った文字（1,234）にする
+ */
 export const formatXpAmount = (amount: number): string => XP_AMOUNT_FORMAT.format(amount)
 
+/**
+ * XP の内訳の 1 項目の名前（「節を完了」「正解 3 問」など）を返す。章末テストの正解の項目は、初めての採点なら「正解 N 問」、受け直しなら「最高点の更新 N 問」
+ */
 const describeXpBreakdownItem = (item: XpBreakdownItemResponse, isFirstGrammarTest: boolean): string => {
   switch (item.kind) {
   case "grammar_section_completed":
@@ -34,10 +40,12 @@ const describeXpBreakdownItem = (item: XpBreakdownItemResponse, isFirstGrammarTe
 }
 
 /**
- * 0 XP の項目（正解 0 問）は出さない。並びは api の順のまま。
- * 章末テストの正解の XP は最高点の伸びの分で、初めての採点（完了の項目がある）は 0 からの伸びなので、正解の数として名前を付ける
+ * XP の内訳を、表示する行（名前と XP）にする。0 XP の項目（正解 0 問）は除き、並びは api の順のまま
  */
 const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): XpBreakdownLine[] => {
+  /**
+   * 章末テストの正解の XP は最高点の伸びの分で、初めての採点（完了の項目がある）は 0 からの伸びなので、正解の数として名前を付ける
+   */
   const isFirstGrammarTest = breakdown.some(item => item.kind === "grammar_test_completed")
   return breakdown
     .filter(item => item.amount > 0)
@@ -45,7 +53,8 @@ const buildXpBreakdownLines = (breakdown: readonly XpBreakdownItemResponse[]): X
 }
 
 /**
- * 累計は統計を取れたときだけ括弧で足す
+ * 得た XP の内訳を 1 文（「節を完了 +10、正解 3 問 +30（累計 1,234 XP）」）にする。項目が無ければ「この回で得た XP はありません」。
+ * 累計は total があるとき（統計を取れたとき）だけ括弧で足す
  */
 export const describeXpBreakdownSummary = ({
   breakdown,
@@ -54,9 +63,9 @@ export const describeXpBreakdownSummary = ({
   breakdown: readonly XpBreakdownItemResponse[]
   total: number | null
 }): string => {
-  const items = buildXpBreakdownLines(breakdown).map(line => `${line.label} +${formatXpAmount(line.amount)}`)
-  const earned = items.length > 0 ? items.join("、") : "この回で得た XP はありません"
-  return total === null ? earned : `${earned}（累計 ${formatXpAmount(total)} XP）`
+  const breakdownTexts = buildXpBreakdownLines(breakdown).map(line => `${line.label} +${formatXpAmount(line.amount)}`)
+  const earnedText = breakdownTexts.length > 0 ? breakdownTexts.join("、") : "この回で得た XP はありません"
+  return total === null ? earnedText : `${earnedText}（累計 ${formatXpAmount(total)} XP）`
 }
 
 export const forTesting = { buildXpBreakdownLines }

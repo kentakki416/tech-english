@@ -21,13 +21,13 @@ const HUGO_SHORTCODE_PATTERN = /\{\{[<%].*?[%>]\}\}/g
 const GLOSSARY_TOOLTIP_PATTERN = /\{\{[<%]\s*glossary_tooltip\b(.*?)[%>]\}\}/g
 
 /**
- * ショートコードの引数（`name="value"`）の値
+ * ショートコードの引数の並び（args）から、name の引数（`name="value"`）の値を返す。無ければ null
  */
 const findShortcodeArgument = (args: string, name: string): string | null =>
   new RegExp(`\\b${name}="([^"]*)"`).exec(args)?.[1] ?? null
 
 /**
- * glossary_tooltip を表示される語に置き換える。text が無ければ term_id（用語集の見出しの代わり）にする
+ * テキストの glossary_tooltip のショートコードを、表示される語（text）に置き換える。text が無ければ term_id（用語集の見出しの代わり）、どちらも無ければ空にする
  */
 const replaceGlossaryTooltips = (text: string): string =>
   text.replace(GLOSSARY_TOOLTIP_PATTERN, (_match, args: string) =>
@@ -39,10 +39,12 @@ const replaceGlossaryTooltips = (text: string): string =>
 const GITHUB_ALERT_MARKER_PATTERN = /^\[![A-Za-z]+\]\s*/
 
 /**
- * コード以外のテキストを整える。ショートコードが改行をまたぐこともあるので、空白をまとめてから処理する。
- * glossary_tooltip は語に置き換え、それ以外のショートコードは消す
+ * コード以外のテキストを本文の形に整える。glossary_tooltip は語に置き換え、それ以外のショートコードは消し、空白の連続を 1 つにして前後の空白を除く
  */
 const normalizeProseText = (text: string): string =>
+  /**
+   * ショートコードが改行をまたぐこともあるので、空白をまとめてからショートコードを処理する
+   */
   replaceGlossaryTooltips(text.replace(/\s+/g, " ")).replace(HUGO_SHORTCODE_PATTERN, "").replace(/\s+/g, " ").trim()
 
 /**
@@ -70,19 +72,31 @@ const convertInlineToText = (node: PhrasingContent): string => {
   }
 }
 
+/**
+ * 段落・見出しの中のインラインのノードを、整えた本文のテキストにする
+ */
 export const convertPhrasingToText = (nodes: PhrasingContent[]): string =>
   normalizeProseText(nodes.map(convertInlineToText).join(""))
 
+/**
+ * 見出しのノードを、見出しの深さを持つ heading のブロックにする。テキストが空なら捨てる
+ */
 const convertHeading = (node: Heading): DocumentBlock[] => {
   const text = convertPhrasingToText(node.children)
   return text ? [{ headingDepth: node.depth, text, type: "heading" }] : []
 }
 
+/**
+ * 段落のノードを paragraph のブロックにする。テキストが空なら捨てる
+ */
 const convertParagraph = (node: Paragraph): DocumentBlock[] => {
   const text = convertPhrasingToText(node.children)
   return text ? [{ text, type: "paragraph" }] : []
 }
 
+/**
+ * コードブロックのノードを、末尾の改行を除いた code のブロック（言語があれば lang つき）にする。空白だけなら捨てる
+ */
 const convertCode = (node: Code): DocumentBlock[] => {
   const text = node.value.replace(/\n+$/, "")
   if (text.trim() === "") return []
@@ -90,7 +104,7 @@ const convertCode = (node: Code): DocumentBlock[] => {
 }
 
 /**
- * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ、
+ * 箇条書きの項目・引用の子を変換する。続けて並んだ paragraph は 1 つの `type` のブロックにつなぎ（引用では GitHub の注記のマーカーを除く）、
  * それ以外の子（入れ子の list / code など）は再帰で変換する。入れ子の list は list_item として続けて並ぶ（1 段に平坦化）
  */
 const convertContainerChildren = (
@@ -99,9 +113,15 @@ const convertContainerChildren = (
 ): DocumentBlock[] => {
   const blocks: DocumentBlock[] = []
   let paragraphTexts: string[] = []
+  /**
+   * ためた段落のテキストを 1 つの type のブロックにして blocks に足し、ためた段落を空にする。テキストが空なら足さない
+   */
   const flushParagraphs = (): void => {
-    const joined = normalizeProseText(paragraphTexts.join(" "))
-    const text = type === "quote" ? joined.replace(GITHUB_ALERT_MARKER_PATTERN, "") : joined
+    const joinedText = normalizeProseText(paragraphTexts.join(" "))
+    const text = type === "quote" ? joinedText.replace(GITHUB_ALERT_MARKER_PATTERN, "") : joinedText
+    /**
+     * 段落をつないで 1 つのブロックにするので、末尾の「:」は「.」にしない（convertSiblingsFixingDanglingColons の対象にしない）
+     */
     if (text) blocks.push({ text, type })
     paragraphTexts = []
   }
@@ -117,8 +137,14 @@ const convertContainerChildren = (
   return blocks
 }
 
+/**
+ * 箇条書きの項目を list_item のブロックにする（入れ子の箇条書きは続く list_item に平坦化する）
+ */
 const convertListItem = (node: ListItem): DocumentBlock[] => convertContainerChildren(node.children, "list_item")
 
+/**
+ * 引用を quote のブロックにする
+ */
 const convertBlockquote = (node: Blockquote): DocumentBlock[] => convertContainerChildren(node.children, "quote")
 
 /**
@@ -133,15 +159,18 @@ const HTML_TAG_PATTERN = /<[^>]*>/g
 const HTML_MEDIA_TAG_PATTERN = /<(?:iframe|img|picture|svg|table|video)\b/i
 
 /**
- * テキストかメディアの要素を持つ HTML か。囲みのタグだけの HTML（`<div class="tabs">`）は、間の Markdown が兄弟のノードに残るので内容に数えない
+ * HTML がテキストかメディアの要素を持つかを判定する。コメントは除いて見る
  */
 const hasHtmlContent = (html: string): boolean => {
   const withoutComments = html.replace(HTML_COMMENT_PATTERN, "")
+  /**
+   * 囲みのタグだけの HTML（`<div class="tabs">`）は、間の Markdown が兄弟のノードに残るので内容に数えない
+   */
   return HTML_MEDIA_TAG_PATTERN.test(withoutComments) || withoutComments.replace(HTML_TAG_PATTERN, "").trim() !== ""
 }
 
 /**
- * 画像か、画像をリンクで包んだもの（`[![diagram](d.png)](d.png)`・サイトの `<a><img></a>`）
+ * インラインのノードが、画像か、画像をリンクで包んだもの（`[![diagram](d.png)](d.png)`・サイトの `<a><img></a>`）かを判定する
  */
 const isImageContent = (node: PhrasingContent): boolean => {
   switch (node.type) {
@@ -157,7 +186,7 @@ const isImageContent = (node: PhrasingContent): boolean => {
 }
 
 /**
- * 内容があるのに本文に残さないノード（文章を包むもの以外のコンポーネント・表・テキストかメディアのある HTML・画像のある段落）
+ * 内容があるのに本文に残さないノード（文章を包むもの以外のコンポーネント・表・テキストかメディアのある HTML・画像のある段落）かを判定する
  */
 const isDroppedContentNode = (node: RootContent): boolean => {
   switch (node.type) {
@@ -174,11 +203,14 @@ const isDroppedContentNode = (node: RootContent): boolean => {
 }
 
 /**
- * index の段落の続きが本文に残らないか。後ろの兄弟をブロックを作るノードまで順に見て、その手前で内容のあるノードを捨てていたか、
- * 後ろにブロックを作るノードが無ければ true。空になって捨てられる内容の無いノード（ショートコード・コメントだけの段落、区切り線）は
- * 飛ばして先を見る（Kubernetes の `{{< tabs >}}` の後ろのコードを続きとみなすため）
+ * index の段落の続きが本文に残らないかを判定する。後ろの兄弟をブロックを作るノードまで順に見て、その手前で内容のあるノードを捨てていたか、
+ * 後ろにブロックを作るノードが無ければ true
  */
 const isContinuationMissing = (nodes: RootContent[], convertedBlocks: DocumentBlock[][], index: number): boolean => {
+  /**
+   * 空になって捨てられる内容の無いノード（ショートコード・コメントだけの段落、区切り線）は飛ばして先を見る
+   * （Kubernetes の `{{< tabs >}}` の後ろのコードを続きとみなすため）
+   */
   for (let nextIndex = index + 1; nextIndex < nodes.length; nextIndex++) {
     if ((convertedBlocks[nextIndex]?.length ?? 0) > 0) return false
     const nextNode = nodes[nextIndex]
@@ -188,25 +220,28 @@ const isContinuationMissing = (nodes: RootContent[], convertedBlocks: DocumentBl
 }
 
 /**
- * 兄弟のノード列を変換する。続きが本文に残らない段落は、末尾の「:」を「.」にする（指す先の無い「:」で文が終わらないように。
- * 文は消さない）。箇条書きの項目・引用の中は、段落をつないで 1 つのブロックにするので対象にしない
+ * 兄弟のノード列をブロックに変換する。続きが本文に残らない段落は、末尾の「:」を「.」にする（文は消さない）
  */
 const convertSiblingsFixingDanglingColons = (nodes: RootContent[]): DocumentBlock[] => {
   const convertedBlocks = nodes.map(convertNode)
   return convertedBlocks.flatMap((blocks, index) =>
+    /**
+     * 指す先の無い「:」で文が終わらないようにする
+     */
     nodes[index]?.type === "paragraph" && isContinuationMissing(nodes, convertedBlocks, index)
       ? blocks.map((block) => ({ ...block, text: block.text.replace(DANGLING_COLON_PATTERN, ".") }))
       : blocks)
 }
 
 /**
- * 文章を包むコンポーネント（PROSE_COMPONENT_NAMES）はタグだけ除いて中身を変換し、それ以外のコンポーネントは中身ごと捨てる。
- * 名前の無いもの（フラグメント `<>`）も捨てる
+ * JSX のコンポーネントのノードを変換する。文章を包むコンポーネント（PROSE_COMPONENT_NAMES）はタグだけ除いて中身を変換し、
+ * それ以外のコンポーネントと、名前の無いもの（フラグメント `<>`）は中身ごと捨てる
  */
 const convertJsxElement = (node: MdxJsxFlowElement): DocumentBlock[] =>
   node.name !== null && PROSE_COMPONENT_NAMES.has(node.name) ? convertSiblingsFixingDanglingColons(node.children) : []
 
 /**
+ * 本文のブロックを作るノード（引用・コード・見出し・箇条書き・文章を包む JSX のコンポーネント・段落）をブロックに変換する。
  * table / image / html / thematicBreak / yaml / toml / definition / footnoteDefinition / MDX の ESM・式と、
  * 文章を包むもの以外の JSX のコンポーネントは捨てる
  */
@@ -232,6 +267,6 @@ const convertNode = (node: RootContent): DocumentBlock[] => {
 }
 
 /**
- * Markdown と HTML のどちらから作った mdast も同じ規則で変換する
+ * mdast の木を、本文のブロックの列に変換する。Markdown と HTML のどちらから作った mdast も同じ規則で変換する
  */
 export const convertMdastToBlocks = (root: Root): DocumentBlock[] => convertSiblingsFixingDanglingColons(root.children)

@@ -26,22 +26,37 @@ interface TableCellProps {
   className?: string;
 }
 
+/**
+ * 表の table 要素。幅いっぱいに広げる
+ */
 function Table({ children, className }: TableProps) {
   return <table className={`min-w-full  ${className}`}>{children}</table>
 }
 
+/**
+ * 表の見出しの行をまとめる thead 要素
+ */
 function TableHeader({ children, className }: TableHeaderProps) {
   return <thead className={className}>{children}</thead>
 }
 
+/**
+ * 表の本体の行をまとめる tbody 要素
+ */
 function TableBody({ children, className }: TableBodyProps) {
   return <tbody className={className}>{children}</tbody>
 }
 
+/**
+ * 表の行（tr 要素）
+ */
 function TableRow({ children, className }: TableRowProps) {
   return <tr className={className}>{children}</tr>
 }
 
+/**
+ * 表のセル。isHeader なら th、それ以外は td にする
+ */
 function TableCell({
   children,
   isHeader = false,

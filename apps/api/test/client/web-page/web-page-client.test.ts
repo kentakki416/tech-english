@@ -12,17 +12,27 @@ const ROBOTS_URL = `${ORIGIN}/robots.txt`
 
 type Route = () => Response | Promise<Response>
 
+/**
+ * body を本文にした text/html のレスポンスを、headers を足して status で作る
+ */
 const createHtmlResponse = (body: string, headers: Record<string, string> = {}, status = 200): Response =>
   new Response(body, { headers: { "content-type": "text/html; charset=utf-8", ...headers }, status })
 
+/**
+ * Location が location の、リダイレクトのレスポンスを作る
+ */
 const createRedirect = (location: string, status = 301): Response =>
   new Response(null, { headers: { location }, status })
 
+/**
+ * content を本文にした robots.txt のレスポンス（200・text/plain）を作る
+ */
 const createRobotsResponse = (content: string): Response =>
   new Response(content, { headers: { "content-type": "text/plain" }, status: 200 })
 
 /**
- * 外部のサイトに接続しないよう fetch を差し替える。routes に無い URL を取りに来たら throw する（client は network_error にする）。
+ * 外部のサイトに接続しないよう fetch を差し替えた WebPageClient を作り、client と、fetch・sleep の mock、送ったヘッダーと URL を読む関数、
+ * リクエストを始めた時刻の並びを返す。routes に無い URL を取りに来たら throw する（client は network_error にする）。
  * robots.txt は routes に無ければ 404（全許可）。時計は sleep と elapsedPerRequestMs でだけ進む
  */
 const createHarness = (
@@ -54,7 +64,13 @@ const createHarness = (
   return {
     client,
     fetchMock,
+    /**
+     * index 番目のリクエストのヘッダーを返す
+     */
     readHeaders: (index: number) => (fetchMock.mock.calls[index][1]?.headers ?? {}) as Record<string, string>,
+    /**
+     * 送ったリクエストの URL を送った順に返す
+     */
     requestedUrls: () => fetchMock.mock.calls.map(([url]) => String(url)),
     requestStartedAt,
     sleep,

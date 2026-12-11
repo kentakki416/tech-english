@@ -35,6 +35,9 @@ const ALL_PASSIVE_SECTIONS = ["passive-voice.basics", "passive-voice.tenses-and-
 
 const ALL_CORE_SECTIONS = ["sentence-core.svo", "sentence-core.svc", "sentence-core.svoo", "sentence-core.practice"]
 
+/**
+ * 目次から章（key）を探して返す。無ければ throw する
+ */
 const findChapter = (catalog: GetGrammarCatalogResponse, key: string): GrammarChapter => {
   const found = findGrammarChapter(catalog, key)
   if (!found) throw new Error(`目次に ${key} が無い`)

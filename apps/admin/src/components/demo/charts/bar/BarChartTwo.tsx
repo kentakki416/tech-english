@@ -8,6 +8,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの縦の積み上げ棒グラフ。流入元（Direct・Referral・Organic Search など）ごとの値を積む
+ */
 export default function BarChartTwo() {
   const options: ApexOptions = {
     colors: ["#2a3bff", "#465fff", "#7f96ff", "#c2d0ff"],

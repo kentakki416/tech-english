@@ -110,6 +110,9 @@ const tableData: Order[] = [
   },
 ]
 
+/**
+ * デモの表の見本 1。利用者・プロジェクト・チーム・状態・予算を並べる
+ */
 export default function BasicTableOne() {
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/5 dark:bg-white/3">

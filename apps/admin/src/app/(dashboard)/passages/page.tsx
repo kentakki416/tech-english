@@ -17,11 +17,15 @@ type Props = {
   searchParams: Promise<{ status?: string | string[] }>
 }
 
+/**
+ * 問題一覧を表示する。URL の `?status=` の状態（不正・未指定は下書き）の問題を表に出し、状態ごとの件数のカードで状態を切り替える。
+ * ローカルでは「URL から追加」のボタンも出す
+ */
 export default async function PassagesPage({ searchParams }: Props) {
   const { status: rawStatus } = await searchParams
-  const parsed = adminPassageStatusSchema.safeParse(rawStatus)
-  const status = parsed.success ? parsed.data : "draft"
-  const list = await passageApi.getListByStatus(status)
+  const parsedStatus = adminPassageStatusSchema.safeParse(rawStatus)
+  const status = parsedStatus.success ? parsedStatus.data : "draft"
+  const passageList = await passageApi.getListByStatus(status)
 
   return (
     <>
@@ -31,7 +35,7 @@ export default async function PassagesPage({ searchParams }: Props) {
           <Link className={primaryButtonClass} href="/passages/url-import">URL から追加</Link>
         </div>
       )}
-      <PassageTable isTruncated={list.isTruncated} passages={list.passages} status={status} statusCounts={list.statusCounts} />
+      <PassageTable isTruncated={passageList.isTruncated} passages={passageList.passages} status={status} statusCounts={passageList.statusCounts} />
     </>
   )
 }

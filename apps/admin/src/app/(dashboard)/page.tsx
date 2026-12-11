@@ -19,10 +19,14 @@ type Props = {
   searchParams: Promise<SearchParams>
 }
 
+/**
+ * ダッシュボードを表示する。URL のクエリの期間の全体の利用状況（数字のカード・推移のグラフ・アシストの利用率）と、問題ごとの成績の表を出す。
+ * 期間のタブで期間を切り替え（ページは 1 に戻す）、表の並べ替え・絞り込み・ページ送りも URL のクエリで行う
+ */
 export default async function DashboardPage({ searchParams }: Props) {
   await connection()
   const query = convertSearchParamsToDashboardQuery(await searchParams)
-  const [overview, list] = await Promise.all([statsApi.getOverview(query.period), statsApi.getPassageList(query)])
+  const [overview, passageStatsList] = await Promise.all([statsApi.getOverview(query.period), statsApi.getPassageList(query)])
 
   return (
     <>
@@ -43,7 +47,7 @@ export default async function DashboardPage({ searchParams }: Props) {
             <AssistCard rates={overview.assist_rates} />
           </div>
         </div>
-        <PassageStatsTable list={list} query={query} />
+        <PassageStatsTable list={passageStatsList} query={query} />
       </div>
     </>
   )

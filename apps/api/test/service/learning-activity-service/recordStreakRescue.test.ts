@@ -10,15 +10,18 @@ const TODAY = "2026-12-10"
 
 const DEPS = { today: TODAY, tx: TX, userId: USER.id }
 
+/**
+ * テストのユーザーが rescuedDate の日に救済を使ったときに送る streak_rescue_used のイベントを作る
+ */
 const buildUsedEvent = (rescuedDate: string) => ({ name: "streak_rescue_used", properties: { rescued_date: rescuedDate }, source: "api", userId: USER.id })
 
 /**
- * streak は救済を使った後のその日の連続日数
+ * テストのユーザーが救済を得たときに送る streak_rescue_earned のイベントを作る。streak は救済を使った後のその日の連続日数
  */
 const buildEarnedEvent = (streak: number) => ({ name: "streak_rescue_earned", properties: { streak }, source: "api", userId: USER.id })
 
 /**
- * from から to までの毎日（両端を含む）
+ * from から to までの毎日（両端を含む）の日付を並べて返す
  */
 const listDates = (from: string, to: string): string[] => {
   const dates: string[] = []
@@ -26,6 +29,9 @@ const listDates = (from: string, to: string): string[] => {
   return dates
 }
 
+/**
+ * 学習した日と救済の行を返し、ユーザーのロックを取れる repo の mock を作る
+ */
 const setup = ({ rescues = [], studyDates }: { rescues?: ReturnType<typeof buildStreakRescue>[]; studyDates: string[] }) => {
   const learningRecordRepository = createMockLearningRecordRepository()
   learningRecordRepository.findStudyDates.mockResolvedValue(studyDates)

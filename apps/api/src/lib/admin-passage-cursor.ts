@@ -15,7 +15,7 @@ const cursorPayloadSchema = z.object({
 })
 
 /**
- * JSON として読めなければ null を返す（壊れたカーソルを例外ではなく値で扱うため）
+ * 文字列を JSON として読んだ値を返す。JSON として読めなければ、例外を投げずに null を返す
  */
 const tryParseJson = (text: string): unknown => {
   try {
@@ -25,6 +25,9 @@ const tryParseJson = (text: string): unknown => {
   }
 }
 
+/**
+ * admin の問題の一覧の続きの位置（id・要対応か・updatedAt）を、キーを短くした JSON にして base64url の文字列にする
+ */
 export const encodeAdminPassageCursor = (cursor: AdminPassageListCursor): string =>
   Buffer.from(
     JSON.stringify({ id: cursor.id, na: cursor.needsAttention, ua: cursor.updatedAt.toISOString() }),
@@ -32,10 +35,10 @@ export const encodeAdminPassageCursor = (cursor: AdminPassageListCursor): string
   ).toString("base64url")
 
 /**
- * encodeAdminPassageCursor の逆。壊れている（base64url・JSON・形のどれかが不正）なら null（service が 400 にする）
+ * encodeAdminPassageCursor で作ったカーソルの文字列を、admin の問題の一覧の続きの位置に戻す。base64url・JSON・形のどれかが不正なら null を返す
  */
-export const decodeAdminPassageCursor = (value: string): AdminPassageListCursor | null => {
-  const parsed = cursorPayloadSchema.safeParse(tryParseJson(Buffer.from(value, "base64url").toString("utf8")))
+export const decodeAdminPassageCursor = (encodedCursor: string): AdminPassageListCursor | null => {
+  const parsed = cursorPayloadSchema.safeParse(tryParseJson(Buffer.from(encodedCursor, "base64url").toString("utf8")))
   if (!parsed.success) return null
   return { id: parsed.data.id, needsAttention: parsed.data.na, updatedAt: new Date(parsed.data.ua) }
 }

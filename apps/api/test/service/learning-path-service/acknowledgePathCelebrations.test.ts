@@ -7,8 +7,14 @@ const USER_ID = 7
 
 const NOW = new Date("2026-12-04T03:00:00.000Z")
 
+/**
+ * LearningPathRepository の mock を持つ repo を作る
+ */
 const setup = () => ({ learningPathRepository: createMockLearningPathRepository() })
 
+/**
+ * FakeEventTracker と固定の今の時刻（NOW）を持つ deps を作る
+ */
 const createDeps = () => ({ eventTracker: new FakeEventTracker(), now: NOW })
 
 describe("acknowledgePathCelebrations", () => {

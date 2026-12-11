@@ -7,6 +7,9 @@ import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
  */
 const WEAK_ACCURACY_PERCENT = 70
 
+/**
+ * 設問の種類ごとの正答率を、種類の名前・割合の棒・% の行で並べ、WEAK_ACCURACY_PERCENT 未満の種類は棒を淡くする。一番苦手な種類があれば、その名前を添える
+ */
 export function TypeAccuracy({
   typeAccuracy,
   weakestQuestionType,

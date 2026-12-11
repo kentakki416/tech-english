@@ -23,7 +23,7 @@ const SPARKS = [
 ]
 
 /**
- * 出る動き（拡大と不透明度）は外の要素、反応（跳ねる・かしげる・うなずく）は内の要素にかけ、絵の中の動き（まばたきなど）とぶつけない
+ * 問題を解いた後のルミの反応を出す。celebrate は 2 回跳ねて光の粒を散らし、cheer は 1 回跳ね、encourage は困った顔からやる気の顔に替えてかしげてうなずく
  */
 export function LumiReaction({
   isAnimated,
@@ -39,6 +39,7 @@ export function LumiReaction({
     <div className="relative mx-auto size-28 motion-safe:animate-completion-pop sm:size-32">
       <span aria-hidden className="absolute inset-x-[18%] bottom-0 h-[12%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-primary)_22%,transparent),transparent)]" />
       {/**
+        * 出る動き（拡大と不透明度）は外の要素、反応（跳ねる・かしげる・うなずく）はこの内の要素にかけ、絵の中の動き（まばたきなど）とぶつけない。
         * 足元（240 の枠の y = 208）を支点にかしげる
         */}
       <div className={`relative size-full origin-[50%_86.67%] ${REACTION_CLASS[reaction.motion]}`}>

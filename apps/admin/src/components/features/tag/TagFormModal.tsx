@@ -17,7 +17,8 @@ type TagListItem = GetTagListResponse["tags"][number]
 type ColorChoice = TagColor | "auto"
 
 /**
- * tag が null なら追加
+ * タグの追加・編集のダイアログ（tag が null なら追加）。名前と色（追加のときは「自動」も選べる）を入力し、送信で Server Action に送って、成功したら閉じる。
+ * 失敗したら理由を出す
  */
 export function TagFormModal({ colors, onClose, tag }: { colors: readonly TagColor[], onClose: () => void, tag: TagListItem | null }) {
   const [name, setName] = useState(tag?.name ?? "")
@@ -26,13 +27,20 @@ export function TagFormModal({ colors, onClose, tag }: { colors: readonly TagCol
   const [isPending, startTransition] = useTransition()
 
   /**
-   * 送信中に閉じると、遅れて届いた成功が別のモーダルを閉じてしまうので、送信中は閉じさせない
+   * ダイアログを閉じる。保存を送っている間は閉じずに何もしない
    */
-  const handleClose = () => {
+  const closeUnlessPending = () => {
+    /**
+     * 送信中に閉じると、遅れて届いた成功が別のモーダルを閉じてしまうので、送信中は閉じさせない
+     */
     if (!isPending) onClose()
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  /**
+   * 名前と色を、編集なら更新・追加なら作成の Server Action に送る。「自動」は、編集では今の色のまま、追加では色を指定せずに送る。
+   * 成功したらダイアログを閉じ、失敗したら理由を出す
+   */
+  const submitTag = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     startTransition(async () => {
       const result = tag
@@ -50,8 +58,8 @@ export function TagFormModal({ colors, onClose, tag }: { colors: readonly TagCol
   const nameError = failure?.errors?.name?.[0]
 
   return (
-    <Modal className="m-4 max-w-[520px] p-6 lg:p-8" isOpen onClose={handleClose}>
-      <form noValidate onSubmit={handleSubmit}>
+    <Modal className="m-4 max-w-[520px] p-6 lg:p-8" isOpen onClose={closeUnlessPending}>
+      <form noValidate onSubmit={submitTag}>
         <h4 className="text-lg font-semibold text-gray-800 dark:text-white/90">{tag ? "タグを編集" : "タグを追加"}</h4>
 
         {failure?.message && (
@@ -103,7 +111,7 @@ export function TagFormModal({ colors, onClose, tag }: { colors: readonly TagCol
         </div>
 
         <div className="mt-6 flex justify-end gap-3">
-          <button className={outlineButtonClass} onClick={handleClose} type="button">キャンセル</button>
+          <button className={outlineButtonClass} onClick={closeUnlessPending} type="button">キャンセル</button>
           <button className={primaryButtonClass} disabled={isPending} type="submit">{isPending ? "保存中…" : tag ? "保存する" : "追加する"}</button>
         </div>
       </form>

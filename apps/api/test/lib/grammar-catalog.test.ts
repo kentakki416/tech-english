@@ -2,6 +2,9 @@ import { type GrammarExampleSource, countGrammarSectionExercises, filterVisibleG
 
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
 
+/**
+ * fixture のカタログから key の章を探して返す。無ければ throw する
+ */
 const findChapter = (key: string) => {
   const chapter = buildGrammarCatalogFixture().parts.flatMap((part) => part.chapters).find((candidate) => candidate.key === key)
   if (!chapter) throw new Error(`chapter not found: ${key}`)
@@ -27,9 +30,9 @@ describe("filterVisibleGrammarCatalog", () => {
 })
 
 /**
- * alpha の章の例文の出どころだけを、節ごとに置き換える
+ * fixture の alpha の章の例文を、節ごとに sourcesBySection の出どころを持つ例文に置き換えた章を返す
  */
-const withExampleSources = (sourcesBySection: GrammarExampleSource[][]) => {
+const replaceAlphaExampleSources = (sourcesBySection: GrammarExampleSource[][]) => {
   const chapter = findChapter("alpha")
   const example = chapter.sections[0].examples[0]
   return {
@@ -44,16 +47,16 @@ const withExampleSources = (sourcesBySection: GrammarExampleSource[][]) => {
 describe("findTopGrammarExampleSources", () => {
   describe("正常系", () => {
     it("章の全部の節の例文の出どころを数え、多い順に 2 つまで返す", () => {
-      expect(findTopGrammarExampleSources(withExampleSources([["log", "chat"], ["log", "docs", "log"]]))).toEqual(["log", "chat"])
+      expect(findTopGrammarExampleSources(replaceAlphaExampleSources([["log", "chat"], ["log", "docs", "log"]]))).toEqual(["log", "chat"])
     })
 
     it("同じ数なら、例文に出てくる順ではなく GRAMMAR_EXAMPLE_SOURCES の順（境界値）", () => {
-      expect(findTopGrammarExampleSources(withExampleSources([["log", "chat"], ["chat", "log"]]))).toEqual(["chat", "log"])
+      expect(findTopGrammarExampleSources(replaceAlphaExampleSources([["log", "chat"], ["chat", "log"]]))).toEqual(["chat", "log"])
       expect(findTopGrammarExampleSources(findChapter("alpha"))).toEqual(["docs", "error_message"])
     })
 
     it("出どころが 1 種類なら 1 つ", () => {
-      expect(findTopGrammarExampleSources(withExampleSources([["docs"], ["docs"]]))).toEqual(["docs"])
+      expect(findTopGrammarExampleSources(replaceAlphaExampleSources([["docs"], ["docs"]]))).toEqual(["docs"])
     })
   })
 

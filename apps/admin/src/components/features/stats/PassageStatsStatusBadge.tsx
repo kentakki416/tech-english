@@ -8,6 +8,9 @@ import { PASSAGE_STATUS_LABELS } from "@/features/passage/passage.labels"
  */
 const UNPUBLISHED_LABEL = "非公開"
 
+/**
+ * ダッシュボードの問題の状態のバッジ。公開中なら公開のラベル、それ以外の状態はまとめて「非公開」と出す
+ */
 export function PassageStatsStatusBadge({ status }: { status: AdminPassageStatus }) {
   const isPublished = status === "published"
   return (

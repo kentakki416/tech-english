@@ -3,6 +3,9 @@ import React from "react"
 import ComponentCard from "@/components/layout/ComponentCard"
 import YouTubeEmbed from "@/components/ui/video/YouTubeEmbed"
 
+/**
+ * YouTube の埋め込みの見本。16:9・4:3・21:9・1:1 の比率の動画を並べる
+ */
 export default function VideosExample() {
   return (
     <div>

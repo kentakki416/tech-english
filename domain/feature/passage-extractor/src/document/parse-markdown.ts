@@ -28,11 +28,17 @@ const findFrontmatterTitle = (root: Root): string | null => {
   }
 }
 
+/**
+ * 最上位の見出しのうち、深さが depth の最初のもののテキストを返す。無いか空なら null
+ */
 const findFirstHeadingText = (root: Root, depth: Heading["depth"]): string | null => {
   const heading = root.children.find((node): node is Heading => node.type === "heading" && node.depth === depth)
   return (heading && convertPhrasingToText(heading.children)) || null
 }
 
+/**
+ * MDX の文書（frontmatter と GFM を含む）を mdast の木に読む
+ */
 const parseMdx = (source: string): Root =>
   unified().use(remarkParse).use(remarkFrontmatter, ["yaml", "toml"]).use(remarkGfm).use(remarkMdx).parse(source)
 
@@ -41,24 +47,27 @@ const parseMdx = (source: string): Root =>
  *
  * 1. MDX のコメント（見出しのアンカーなど）を消して読み直す（コードの中は消さない）
  * 2. HTML ブロックで書かれたコンポーネントを mdxJsxFlowElement にまとめる（HTML ブロックの中の Markdown は断片として同じ手順で読む）
- *
- * 断片はファイルの先頭ではないので frontmatter を読まない
  */
 const parsePlainMarkdown = (source: string, options: { isFragment: boolean }): Root => {
   const processor = unified().use(remarkParse)
+  /**
+   * 断片はファイルの先頭ではないので frontmatter を読まない
+   */
   if (!options.isFragment) processor.use(remarkFrontmatter, ["yaml", "toml"])
   processor.use(remarkGfm)
-  const parsed = processor.parse(source)
-  const sourceWithoutComments = removeMdxComments(source, parsed)
-  const root = sourceWithoutComments === source ? parsed : processor.parse(sourceWithoutComments)
+  const rootWithComments = processor.parse(source)
+  const sourceWithoutComments = removeMdxComments(source, rootWithComments)
+  const root = sourceWithoutComments === source ? rootWithComments : processor.parse(sourceWithoutComments)
+  /**
+   * HTML ブロックの中の Markdown の断片を、frontmatter を読まずに同じ手順で読み、ノード列を返す
+   */
   const parseFragment = (fragment: string) => parsePlainMarkdown(fragment, { isFragment: true }).children
   return { ...root, children: convertHtmlComponentsToJsx(root.children, parseFragment) }
 }
 
 /**
- * タイトルは frontmatter の title → 最初の h1 の順
- *
- * MDX の構文エラーは remark-mdx が throw する。ここでは握りつぶさず、呼び出し元が文書単位の失敗として扱う
+ * Markdown / MDX の文書を、サイトのビルドが処理する記法を消してから mdast の木に読み、タイトルと返す。
+ * タイトルは frontmatter の title → 最初の h1 の順で、どちらも無ければ null。MDX の構文エラーは remark-mdx が throw する（ここでは握りつぶさない）
  */
 export const parseMarkdown = (source: string, options: { isMdx: boolean }): { root: Root; title: string | null } => {
   const sourceWithoutSiteSyntax = removeSiteSyntax(source)

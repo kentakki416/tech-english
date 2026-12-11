@@ -57,6 +57,9 @@ const insertPassage = async () => {
   return passage
 }
 
+/**
+ * 問題の本文の opt out of を指す用語集の行を、overrides で上書きして insert し、入った行を返す
+ */
 const insertGlossaryEntry = async (passageId: number, overrides: Partial<GlossaryEntryInsert> = {}) => {
   const [row] = await testDb
     .insert(passageGlossaryEntries)
@@ -74,6 +77,9 @@ const insertGlossaryEntry = async (passageId: number, overrides: Partial<Glossar
   return row
 }
 
+/**
+ * 問題の telemetry について聞く設問の行を、overrides で上書きして insert し、入った行を返す
+ */
 const insertQuestion = async (passageId: number, overrides: Partial<QuestionInsert> = {}) => {
   const [row] = await testDb
     .insert(questions)

@@ -1,6 +1,9 @@
 import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 進捗を読み込む間に出す骨組み。アバターと名前・ボタン・学習カレンダー・累計と正答率・連続日数と目標のパネルの形を灰色で並べ、待ちのルミを出す
+ */
 export default function ProgressLoading() {
   return (
     <main className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">

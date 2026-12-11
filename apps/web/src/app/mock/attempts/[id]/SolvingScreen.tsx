@@ -58,6 +58,9 @@ const SHORTCUTS: { keys: string[], label: string }[] = [
   { keys: ["?"], label: "この一覧を表示" },
 ]
 
+/**
+ * 解答の残り時間を「残り m:ss」、超えたら「超過 +m:ss」で表示する（残りが制限時間の 20% 以下なら注意の色）
+ */
 function TimerReadout({ remaining }: { remaining: number }) {
   const isOvertime = remaining < 0
   const isWarning = !isOvertime && remaining <= MOCK_PASSAGE.timeLimitSeconds * 0.2
@@ -74,6 +77,10 @@ function TimerReadout({ remaining }: { remaining: number }) {
   )
 }
 
+/**
+ * 設問の区画（モック）。設問の番号のボタン（回答済みには印）、今の設問の問いと選択肢 A〜D、前後の設問へのボタンを表示する。
+ * 番号と前後のボタンで onMove、選択肢で onChoose、「訳」で onToggleTranslation を呼び、和訳を出している設問は問いと選択肢の和訳も表示する
+ */
 function QuestionPanel({
   answers,
   currentIndex,
@@ -196,6 +203,9 @@ function QuestionPanel({
   )
 }
 
+/**
+ * 画面の上に重ねるダイアログの枠。children を、labelledBy の見出しの付いたダイアログとして表示する
+ */
 function Dialog({ children, labelledBy }: { children: React.ReactNode, labelledBy: string }) {
   return (
     <div aria-labelledby={labelledBy} aria-modal className="fixed inset-0 z-[60] grid place-items-center bg-black/60 p-4 backdrop-blur-sm" role="dialog">
@@ -204,6 +214,11 @@ function Dialog({ children, labelledBy }: { children: React.ReactNode, labelledB
   )
 }
 
+/**
+ * 問題を解く画面（モック）。上のバー（中断・題と出典・残り時間・文字サイズ・効果音・全文訳・一時停止・提出）、本文（単語の意味・段落の訳・読み上げ）、
+ * 読み上げのミニプレーヤー、設問の区画（1024px 未満は下のシート）、下の状態の行を表示する。提出で確認のダイアログを、? でショートカットの一覧を開き、
+ * キーで選択肢・設問の移動・訳・読み上げを操作する。initialState でモックの状態を決める
+ */
 export function SolvingScreen({ initialState }: { initialState: SolvingMockState }) {
   const [answers, setAnswers] = useState<Record<number, number | null>>(
     initialState === "confirm" ? { 1: 1, 2: 2, 3: 1 } : { 1: 1, 2: 2 },
@@ -245,16 +260,22 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
     return () => window.clearInterval(timer)
   }, [isPaused])
 
+  /**
+   * 設問（questionId）の和訳の表示・非表示を切り替え、その設問の和訳を見たことに数える
+   */
   const toggleQuestionTranslation = useCallback((questionId: number) => {
     setTranslatedQuestions((current) => {
-      const next = new Set(current)
-      if (next.has(questionId)) next.delete(questionId)
-      else next.add(questionId)
-      return next
+      const nextTranslatedQuestions = new Set(current)
+      if (nextTranslatedQuestions.has(questionId)) nextTranslatedQuestions.delete(questionId)
+      else nextTranslatedQuestions.add(questionId)
+      return nextTranslatedQuestions
     })
     setViewedQuestionTranslations(current => new Set(current).add(questionId))
   }, [])
 
+  /**
+   * 全文訳の表示・非表示を切り替える。表示にしたら、全部の段落の和訳を見たことに数える
+   */
   const toggleAllTranslations = useCallback(() => {
     setShowAllTranslations((value) => {
       if (!value) setViewedTranslations(new Set(PROSE_BLOCK_INDEXES))
@@ -270,22 +291,34 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
     document.getElementById(`block-${readingBlockIndex}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
   }, [isFollowing, readingBlockIndex])
 
+  /**
+   * 一時停止と再開を切り替える。一時停止にするときは読み上げも止める
+   */
   const togglePause = () => {
     if (!isPaused) readAloud.pause()
     setIsPaused(value => !value)
   }
 
+  /**
+   * 読み上げの再生と一時停止を切り替える。音声が無ければ何もせず、始めるときは読み上げの位置への自動スクロールを戻す
+   */
   const toggleReadAloud = useCallback(() => {
     if (!isAudioAvailable) return
     if (!isReading) setIsFollowing(true)
     readAloud.togglePlay()
   }, [isAudioAvailable, isReading, readAloud])
 
+  /**
+   * 段落（blockIndex）だけを読み上げる。読み上げの位置への自動スクロールを戻す
+   */
   const playBlock = (blockIndex: number) => {
     setIsFollowing(true)
     readAloud.playBlock(blockIndex)
   }
 
+  /**
+   * 読み上げの位置への自動スクロールを戻す
+   */
   const returnToReading = () => setIsFollowing(true)
 
   /**
@@ -295,11 +328,18 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
     if (isReading && isFollowing) setIsFollowing(false)
   }, [isFollowing, isReading])
 
+  /**
+   * 設問（questionId）の答えに、選択肢（choiceIndex）を入れる
+   */
   const chooseAnswer = useCallback((questionId: number, choiceIndex: number) => {
     setAnswers(value => ({ ...value, [questionId]: choiceIndex }))
   }, [])
 
   useEffect(() => {
+    /**
+     * キーで解答を操作する。⌘ / Ctrl + Enter で提出の確認、1〜4 で選択肢、J・K で設問の移動、T で全文訳、R で読み上げ、? でショートカットの一覧、Esc でダイアログを閉じる。
+     * スクロールのキーでは自動スクロールを止め、入力欄にいるときと一時停止中は何もしない
+     */
     const handleKeydown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return
@@ -325,12 +365,15 @@ export function SolvingScreen({ initialState }: { initialState: SolvingMockState
     return () => window.removeEventListener("keydown", handleKeydown)
   }, [chooseAnswer, currentIndex, isPaused, stopFollowing, toggleAllTranslations, toggleReadAloud])
 
+  /**
+   * 段落（blockIndex）の和訳の表示・非表示を切り替え、その段落の和訳を見たことに数える
+   */
   const toggleTranslation = (blockIndex: number) => {
     setTranslatedBlocks((value) => {
-      const next = new Set(value)
-      if (next.has(blockIndex)) next.delete(blockIndex)
-      else next.add(blockIndex)
-      return next
+      const nextTranslatedBlocks = new Set(value)
+      if (nextTranslatedBlocks.has(blockIndex)) nextTranslatedBlocks.delete(blockIndex)
+      else nextTranslatedBlocks.add(blockIndex)
+      return nextTranslatedBlocks
     })
     setViewedTranslations(value => new Set(value).add(blockIndex))
   }

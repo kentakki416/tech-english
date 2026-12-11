@@ -10,13 +10,19 @@ import { insertAttemptUser } from "../fixture/passage"
 const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
 
-const at = (iso: string): Date => new Date(iso)
+/**
+ * ISO 8601 の文字列を Date にする
+ */
+const parseIsoDate = (iso: string): Date => new Date(iso)
 
 /**
  * トランザクションの中の読み取りを確かめた後に、書いた行を巻き戻すため
  */
 class RollbackForTest extends Error {}
 
+/**
+ * 文法の活動の答え（kind = answer）を 1 つ書く入力を作る。clientActivityId は毎回別の UUID
+ */
 const buildAnswerInput = (userId: number, overrides: Partial<InsertGrammarActivityInput> = {}): InsertGrammarActivityInput => ({
   activeSeconds: 42,
   answer: { choiceIndex: 1, type: "choice" },
@@ -29,13 +35,19 @@ const buildAnswerInput = (userId: number, overrides: Partial<InsertGrammarActivi
   sectionKey: "alpha.one",
   studyDate: "2026-10-07",
   userId,
-  createdAt: at("2026-10-07T03:00:00.000Z"),
+  createdAt: parseIsoDate("2026-10-07T03:00:00.000Z"),
   ...overrides,
 })
 
+/**
+ * 文法の活動をトランザクションの中で 1 行書き、書いた活動を返す
+ */
 const insertInTransaction = async (input: InsertGrammarActivityInput) =>
   transactionRunner.run(async (tx) => grammarProgressRepository.insertActivity(input, tx))
 
+/**
+ * ユーザーの節の進み具合の行を、DB から直接読んで返す。無ければ undefined
+ */
 const selectProgress = async (userId: number, sectionKey: string) => {
   const [row] = await testDb
     .select()
@@ -64,7 +76,7 @@ describe("GrammarProgressRepository", () => {
         const inserted = await insertInTransaction(answer)
         const completed = await insertInTransaction(buildAnswerInput(user.id, {
           answer: null,
-          createdAt: at("2026-10-07T03:05:00.000Z"),
+          createdAt: parseIsoDate("2026-10-07T03:05:00.000Z"),
           exerciseKey: null,
           isCorrect: null,
           kind: "complete",
@@ -80,7 +92,7 @@ describe("GrammarProgressRepository", () => {
         }))
 
         expect(inserted).toEqual({ ...answer, id: expect.any(Number), updatedAt: expect.any(Date) })
-        expect(completed).toMatchObject({ createdAt: at("2026-10-07T03:05:00.000Z"), kind: "complete" })
+        expect(completed).toMatchObject({ createdAt: parseIsoDate("2026-10-07T03:05:00.000Z"), kind: "complete" })
         expect(tested).toMatchObject({ correctCount: 1, exerciseCount: 1, kind: "test", sectionKey: "alpha.test" })
       })
     })
@@ -108,7 +120,10 @@ describe("GrammarProgressRepository", () => {
 
       it("章末テストの採点の正答数は 0〜問題の数で、超えると CHECK 制約で入らない（境界値）", async () => {
         const user = await insertAttemptUser()
-        const testInput = (correctCount: number) => buildAnswerInput(user.id, {
+        /**
+         * 章末テストの採点（kind = test）の活動を書く入力を、正答数を correctCount にして作る
+         */
+        const buildTestActivityInput = (correctCount: number) => buildAnswerInput(user.id, {
           answer: { items: [] },
           correctCount,
           exerciseCount: 3,
@@ -118,8 +133,8 @@ describe("GrammarProgressRepository", () => {
           sectionKey: "alpha.test",
         })
 
-        await expect(insertInTransaction(testInput(3))).resolves.toMatchObject({ correctCount: 3 })
-        await expect(insertInTransaction(testInput(4))).rejects.toThrow()
+        await expect(insertInTransaction(buildTestActivityInput(3))).resolves.toMatchObject({ correctCount: 3 })
+        await expect(insertInTransaction(buildTestActivityInput(4))).rejects.toThrow()
       })
 
       it("active_seconds が 1,800 を超えると CHECK 制約で入らない（境界値）", async () => {
@@ -135,12 +150,12 @@ describe("GrammarProgressRepository", () => {
     describe("正常系", () => {
       it("その節の答えだけを id の順に返す（created_at が id と逆でも id の順）", async () => {
         const user = await insertAttemptUser()
-        const first = await insertGrammarAnswer(user.id, { createdAt: at("2026-10-07T03:10:00.000Z"), isCorrect: false })
-        const second = await insertGrammarAnswer(user.id, { answer: { text: "is called", type: "fill_blank" }, createdAt: at("2026-10-07T03:00:00.000Z"), exerciseKey: "alpha-fill" })
+        const first = await insertGrammarAnswer(user.id, { createdAt: parseIsoDate("2026-10-07T03:10:00.000Z"), isCorrect: false })
+        const second = await insertGrammarAnswer(user.id, { answer: { text: "is called", type: "fill_blank" }, createdAt: parseIsoDate("2026-10-07T03:00:00.000Z"), exerciseKey: "alpha-fill" })
 
         expect(await grammarProgressRepository.findSectionAnswers(user.id, "alpha.one")).toEqual([
-          { id: first.id, answer: { choiceIndex: 0, type: "choice" }, exerciseKey: "alpha-choice", isCorrect: false, createdAt: at("2026-10-07T03:10:00.000Z") },
-          { id: second.id, answer: { text: "is called", type: "fill_blank" }, exerciseKey: "alpha-fill", isCorrect: true, createdAt: at("2026-10-07T03:00:00.000Z") },
+          { id: first.id, answer: { choiceIndex: 0, type: "choice" }, exerciseKey: "alpha-choice", isCorrect: false, createdAt: parseIsoDate("2026-10-07T03:10:00.000Z") },
+          { id: second.id, answer: { text: "is called", type: "fill_blank" }, exerciseKey: "alpha-fill", isCorrect: true, createdAt: parseIsoDate("2026-10-07T03:00:00.000Z") },
         ])
       })
 
@@ -200,13 +215,13 @@ describe("GrammarProgressRepository", () => {
       it("kind を問わず、そのユーザーの活動の created_at の最大を返す（後に入れた行ではなく時刻の最大。ほかのユーザーの行は見ない）", async () => {
         const user = await insertAttemptUser()
         const other = await insertAttemptUser()
-        await insertGrammarAnswer(user.id, { createdAt: at("2026-10-07T03:00:00.005Z") })
-        await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07", createdAt: at("2026-10-07T03:00:00.004Z") })
-        await insertGrammarActivity(other.id, { kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07", createdAt: at("2026-10-07T03:00:00.009Z") })
+        await insertGrammarAnswer(user.id, { createdAt: parseIsoDate("2026-10-07T03:00:00.005Z") })
+        await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07", createdAt: parseIsoDate("2026-10-07T03:00:00.004Z") })
+        await insertGrammarActivity(other.id, { kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07", createdAt: parseIsoDate("2026-10-07T03:00:00.009Z") })
 
         const latest = await transactionRunner.run(async (tx) => grammarProgressRepository.findLatestActivityCreatedAt(user.id, tx))
 
-        expect(latest).toEqual(at("2026-10-07T03:00:00.005Z"))
+        expect(latest).toEqual(parseIsoDate("2026-10-07T03:00:00.005Z"))
       })
     })
 
@@ -234,9 +249,12 @@ describe("GrammarProgressRepository", () => {
   })
 
   describe("markCompleted", () => {
-    const buildInput = (userId: number, activityId: number) => ({
+    /**
+     * 節 alpha.one を完了にする入力を、完了させた活動を activityId にして作る
+     */
+    const buildMarkCompletedInput = (userId: number, activityId: number) => ({
       activityId,
-      completedAt: at("2026-10-07T03:30:00.000Z"),
+      completedAt: parseIsoDate("2026-10-07T03:30:00.000Z"),
       completedStudyDate: "2026-10-07",
       correctCount: 2,
       exerciseCount: 3,
@@ -249,12 +267,12 @@ describe("GrammarProgressRepository", () => {
         const user = await insertAttemptUser()
         await insertGrammarProgress(user.id, { sectionKey: "alpha.one" })
 
-        const isUpdated = await transactionRunner.run(async (tx) => grammarProgressRepository.markCompleted(buildInput(user.id, 77), tx))
+        const isUpdated = await transactionRunner.run(async (tx) => grammarProgressRepository.markCompleted(buildMarkCompletedInput(user.id, 77), tx))
 
         expect(isUpdated).toBe(true)
         expect(await selectProgress(user.id, "alpha.one")).toMatchObject({
           completedActivityId: 77,
-          completedAt: at("2026-10-07T03:30:00.000Z"),
+          completedAt: parseIsoDate("2026-10-07T03:30:00.000Z"),
           completedStudyDate: "2026-10-07",
           correctCount: 2,
           exerciseCount: 3,
@@ -264,7 +282,7 @@ describe("GrammarProgressRepository", () => {
       it("行が無ければ完了の状態で作って true", async () => {
         const user = await insertAttemptUser()
 
-        const isUpdated = await transactionRunner.run(async (tx) => grammarProgressRepository.markCompleted(buildInput(user.id, 77), tx))
+        const isUpdated = await transactionRunner.run(async (tx) => grammarProgressRepository.markCompleted(buildMarkCompletedInput(user.id, 77), tx))
 
         expect(isUpdated).toBe(true)
         expect(await selectProgress(user.id, "alpha.one")).toMatchObject({ completedActivityId: 77, correctCount: 2 })
@@ -274,9 +292,9 @@ describe("GrammarProgressRepository", () => {
     describe("異常系", () => {
       it("完了済みの行は変えずに false（2 つの完了が同時に届いても 1 つだけが完了させる）", async () => {
         const user = await insertAttemptUser()
-        await transactionRunner.run(async (tx) => grammarProgressRepository.markCompleted(buildInput(user.id, 77), tx))
+        await transactionRunner.run(async (tx) => grammarProgressRepository.markCompleted(buildMarkCompletedInput(user.id, 77), tx))
 
-        const isUpdated = await transactionRunner.run(async (tx) => grammarProgressRepository.markCompleted({ ...buildInput(user.id, 88), correctCount: 3 }, tx))
+        const isUpdated = await transactionRunner.run(async (tx) => grammarProgressRepository.markCompleted({ ...buildMarkCompletedInput(user.id, 88), correctCount: 3 }, tx))
 
         expect(isUpdated).toBe(false)
         expect(await selectProgress(user.id, "alpha.one")).toMatchObject({ completedActivityId: 77, correctCount: 2 })
@@ -291,7 +309,7 @@ describe("GrammarProgressRepository", () => {
 
         await expect(insertGrammarProgress(user.id, {
           completedActivityId: 1,
-          completedAt: at("2026-10-07T03:30:00.000Z"),
+          completedAt: parseIsoDate("2026-10-07T03:30:00.000Z"),
           completedStudyDate: "2026-10-07",
           correctCount: 3,
           exerciseCount: 3,
@@ -302,9 +320,9 @@ describe("GrammarProgressRepository", () => {
 
     describe("異常系", () => {
       it.each([
-        ["完了の時刻だけがある", { completedAt: at("2026-10-07T03:30:00.000Z") }],
+        ["完了の時刻だけがある", { completedAt: parseIsoDate("2026-10-07T03:30:00.000Z") }],
         ["1 回目の正解の数だけがある", { correctCount: 1 }],
-        ["完了の列のうち活動の ID が無い", { completedAt: at("2026-10-07T03:30:00.000Z"), completedStudyDate: "2026-10-07", correctCount: 1 }],
+        ["完了の列のうち活動の ID が無い", { completedAt: parseIsoDate("2026-10-07T03:30:00.000Z"), completedStudyDate: "2026-10-07", correctCount: 1 }],
       ])("完了の列がそろっていない（%s）と入らない", async (_label, values) => {
         const user = await insertAttemptUser()
 
@@ -316,7 +334,7 @@ describe("GrammarProgressRepository", () => {
 
         await expect(insertGrammarProgress(user.id, {
           completedActivityId: 1,
-          completedAt: at("2026-10-07T03:30:00.000Z"),
+          completedAt: parseIsoDate("2026-10-07T03:30:00.000Z"),
           completedStudyDate: "2026-10-07",
           correctCount: 4,
           exerciseCount: 3,
@@ -332,14 +350,14 @@ describe("GrammarProgressRepository", () => {
         const user = await insertAttemptUser()
         const other = await insertAttemptUser()
         await insertGrammarProgress(user.id, { sectionKey: "alpha.two" })
-        await insertGrammarProgress(user.id, { completedActivityId: 5, completedAt: at("2026-10-07T03:30:00.000Z"), completedStudyDate: "2026-10-07", correctCount: 3, sectionKey: "alpha.one" })
+        await insertGrammarProgress(user.id, { completedActivityId: 5, completedAt: parseIsoDate("2026-10-07T03:30:00.000Z"), completedStudyDate: "2026-10-07", correctCount: 3, sectionKey: "alpha.one" })
         await insertGrammarProgress(other.id, { sectionKey: "alpha.one" })
 
         expect((await grammarProgressRepository.findProgressList(user.id)).map((progress) => progress.sectionKey)).toEqual(["alpha.one", "alpha.two"])
         expect(await grammarProgressRepository.findProgress(user.id, "alpha.one")).toEqual({
           id: expect.any(Number),
           completedActivityId: 5,
-          completedAt: at("2026-10-07T03:30:00.000Z"),
+          completedAt: parseIsoDate("2026-10-07T03:30:00.000Z"),
           completedStudyDate: "2026-10-07",
           correctCount: 3,
           exerciseCount: 3,
@@ -382,6 +400,9 @@ describe("GrammarProgressRepository", () => {
   })
 
   describe("findTestSubmissions", () => {
+    /**
+     * 章 alpha の章末テストの採点（kind = test。2 問のうち 1 問正解）の活動を書く入力を作る
+     */
     const buildTestInput = (userId: number, overrides: Partial<InsertGrammarActivityInput> = {}) => buildAnswerInput(userId, {
       answer: { items: [{ answer: { choiceIndex: 0, type: "choice" }, exerciseKey: "q-1", isCorrect: true }, { answer: { text: "calls", type: "fill_blank" }, exerciseKey: "q-2", isCorrect: false }] },
       correctCount: 1,
@@ -396,8 +417,8 @@ describe("GrammarProgressRepository", () => {
     describe("正常系", () => {
       it("insertActivity で入れた採点の行を、答えの items・正答数・問題の数を持つ形で id の順に返す（created_at が id と逆でも id の順）", async () => {
         const user = await insertAttemptUser()
-        const first = await insertInTransaction(buildTestInput(user.id, { createdAt: at("2026-10-07T03:00:01.000Z") }))
-        const second = await insertInTransaction(buildTestInput(user.id, { correctCount: 2, createdAt: at("2026-10-07T03:00:00.000Z") }))
+        const first = await insertInTransaction(buildTestInput(user.id, { createdAt: parseIsoDate("2026-10-07T03:00:01.000Z") }))
+        const second = await insertInTransaction(buildTestInput(user.id, { correctCount: 2, createdAt: parseIsoDate("2026-10-07T03:00:00.000Z") }))
 
         const submissions = await grammarProgressRepository.findTestSubmissions(user.id, "alpha.test")
 
@@ -413,7 +434,7 @@ describe("GrammarProgressRepository", () => {
           exerciseCount: 2,
           sectionKey: "alpha.test",
           studyDate: "2026-10-07",
-          createdAt: at("2026-10-07T03:00:01.000Z"),
+          createdAt: parseIsoDate("2026-10-07T03:00:01.000Z"),
         })
       })
     })
@@ -433,7 +454,10 @@ describe("GrammarProgressRepository", () => {
   })
 
   describe("saveTestProgress", () => {
-    const buildInput = (userId: number, overrides: { activityId: number; bestCorrectCount: number; completedAt: Date; studyDate: string }) => ({
+    /**
+     * 章末テスト alpha.test の採点を節の進み具合に書く入力を作る。問題の数は 3
+     */
+    const buildSaveTestProgressInput = (userId: number, overrides: { activityId: number; bestCorrectCount: number; completedAt: Date; studyDate: string }) => ({
       bestExerciseCount: 3,
       sectionKey: "alpha.test",
       userId,
@@ -445,24 +469,24 @@ describe("GrammarProgressRepository", () => {
         const user = await insertAttemptUser()
 
         await transactionRunner.run(async (tx) => grammarProgressRepository.saveTestProgress(
-          buildInput(user.id, { activityId: 11, bestCorrectCount: 2, completedAt: at("2026-10-07T03:00:00.000Z"), studyDate: "2026-10-07" }),
+          buildSaveTestProgressInput(user.id, { activityId: 11, bestCorrectCount: 2, completedAt: parseIsoDate("2026-10-07T03:00:00.000Z"), studyDate: "2026-10-07" }),
           tx,
         ))
         expect(await selectProgress(user.id, "alpha.test")).toMatchObject({
           completedActivityId: 11,
-          completedAt: at("2026-10-07T03:00:00.000Z"),
+          completedAt: parseIsoDate("2026-10-07T03:00:00.000Z"),
           completedStudyDate: "2026-10-07",
           correctCount: 2,
           exerciseCount: 3,
         })
 
         await transactionRunner.run(async (tx) => grammarProgressRepository.saveTestProgress(
-          { ...buildInput(user.id, { activityId: 12, bestCorrectCount: 4, completedAt: at("2026-10-08T03:00:00.000Z"), studyDate: "2026-10-08" }), bestExerciseCount: 4 },
+          { ...buildSaveTestProgressInput(user.id, { activityId: 12, bestCorrectCount: 4, completedAt: parseIsoDate("2026-10-08T03:00:00.000Z"), studyDate: "2026-10-08" }), bestExerciseCount: 4 },
           tx,
         ))
         expect(await selectProgress(user.id, "alpha.test")).toMatchObject({
           completedActivityId: 11,
-          completedAt: at("2026-10-07T03:00:00.000Z"),
+          completedAt: parseIsoDate("2026-10-07T03:00:00.000Z"),
           completedStudyDate: "2026-10-07",
           correctCount: 4,
           exerciseCount: 4,

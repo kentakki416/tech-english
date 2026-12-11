@@ -23,6 +23,9 @@ const KIND_OPTIONS: { key: KindFilter, label: string }[] = [
 
 const ALL_TAGS = Array.from(new Set(MOCK_PASSAGE_LIST.flatMap(passage => passage.tags))).sort()
 
+/**
+ * 絞り込みの札のボタン。押すと onClick を呼び、選んでいる間（isActive）は押した状態で表示する
+ */
 function FilterChip({ children, isActive, onClick }: { children: React.ReactNode, isActive: boolean, onClick: () => void }) {
   return (
     <button
@@ -38,6 +41,10 @@ function FilterChip({ children, isActive, onClick }: { children: React.ReactNode
   )
 }
 
+/**
+ * 問題一覧（モック）。種別・難易度・未挑戦のみ・技術タグで絞り込み、件数と問題の行（題・出典・タグ・難易度・語数・制限時間・自分の成績）を表示する。
+ * 合う問題が無ければ、絞り込みを解除するボタンを出す。initialNoResults なら、合う問題が無い絞り込みで始める
+ */
 export function PassageList({ initialNoResults }: { initialNoResults: boolean }) {
   const [kind, setKind] = useState<KindFilter>("all")
   const [difficulties, setDifficulties] = useState<MockDifficulty[]>(initialNoResults ? [3] : [])
@@ -54,10 +61,19 @@ export function PassageList({ initialNoResults }: { initialNoResults: boolean })
     [difficulties, isUnattemptedOnly, kind, tags],
   )
 
+  /**
+   * 難易度（level）の絞り込みを付け外しする
+   */
   const toggleDifficulty = (level: MockDifficulty) =>
     setDifficulties(value => (value.includes(level) ? value.filter(item => item !== level) : [...value, level]))
+  /**
+   * 技術タグ（tag）の絞り込みを付け外しする
+   */
   const toggleTag = (tag: string) =>
     setTags(value => (value.includes(tag) ? value.filter(item => item !== tag) : [...value, tag]))
+  /**
+   * 絞り込みを全部解除する
+   */
   const clearFilters = () => {
     setKind("all")
     setDifficulties([])

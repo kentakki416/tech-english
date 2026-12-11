@@ -25,8 +25,8 @@ import { ReorderExercise, type ReorderExerciseHandle } from "./ReorderExercise"
 import type { SendStatus } from "./use-exercise-session"
 
 /**
- * 1 問のカード。答えの途中の値（選んだ選択肢・並べた語・入力）を持ち、答えると下に正誤の帯を出す。
- * ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受け、本文を読んでいるときのキーを奪わない
+ * 1 問のカードに、問い・問題の種類ごとの答える部品・「答える」のボタン（答えられないときはその理由）を出し、答えの途中の値（選んだ選択肢・並べた語・入力）を持つ。
+ * 「答える」で onSubmit を呼び、採点が返ると下に正誤の帯を、送れなかったら「もう一度送る」（onResend）を出す。ショートカット（1〜4・Enter・Backspace・Esc）はカードの中だけで受ける
  */
 export function ExerciseView({
   choiceOrder,
@@ -58,15 +58,15 @@ export function ExerciseView({
   const [draft, setDraft] = useState<ExerciseDraft>(EMPTY_EXERCISE_DRAFT)
   const [isHintOpen, setIsHintOpen] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const submitRef = useRef<HTMLButtonElement>(null)
+  const submitButtonRef = useRef<HTMLButtonElement>(null)
   const reorderRef = useRef<ReorderExerciseHandle>(null)
-  const resendRef = useRef<HTMLButtonElement>(null)
-  const missingRef = useRef<HTMLParagraphElement>(null)
+  const resendButtonRef = useRef<HTMLButtonElement>(null)
+  const missingAnswerReasonRef = useRef<HTMLParagraphElement>(null)
   /**
    * 並べ替えで最後の語を置いた後に「答える」へフォーカスを移す。ボタンが押せるようになる描き直しの後で移すので ref に残す
    */
   const shouldFocusSubmitRef = useRef(false)
-  const missingId = useId()
+  const missingAnswerReasonId = useId()
   const answer = buildGrammarAnswer(exercise, draft)
   const isLocked = feedback !== null || sendStatus !== "idle"
 
@@ -78,15 +78,18 @@ export function ExerciseView({
    * 送信中に「答える」が押せなくなってフォーカスが外れるので、送れなかったら「もう一度送る」へ移す
    */
   useEffect(() => {
-    if (sendStatus === "failed") resendRef.current?.focus()
+    if (sendStatus === "failed") resendButtonRef.current?.focus()
   }, [sendStatus])
 
   useEffect(() => {
     if (!shouldFocusSubmitRef.current || answer === null) return
     shouldFocusSubmitRef.current = false
-    submitRef.current?.focus()
+    submitButtonRef.current?.focus()
   })
 
+  /**
+   * 組み立てた答えを onSubmit に渡し、ヒントを閉じる。送信中・採点の後は何もせず、答えがそろっていなければ送らない（穴埋めは答えられない理由の行までスクロールする）
+   */
   const submit = () => {
     if (isLocked) return
     if (answer === null) {
@@ -94,7 +97,7 @@ export function ExerciseView({
        * 穴埋めは入力欄の中で Enter を押すので、答えられない理由が画面の外（375px では下のタブの裏）にあると何も起きないように見える。
        * 4 択・並べ替えは選ぶ前の Enter で問いの見出しを画面の外へ送らないよう、スクロールしない
        */
-      if (exercise.type === "fill_blank") missingRef.current?.scrollIntoView({ block: "nearest" })
+      if (exercise.type === "fill_blank") missingAnswerReasonRef.current?.scrollIntoView({ block: "nearest" })
       return
     }
     setIsHintOpen(false)
@@ -102,20 +105,30 @@ export function ExerciseView({
   }
 
   /**
-   * 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で答えた選択肢からフォーカスが外れる）、選び直しだけを止める
+   * 4 択の選択肢（元の番号）を選んだ値にして、選ぶ音を鳴らす。送信中・採点の後は何もしない
    */
   const selectChoice = (choiceIndex: number) => {
+    /**
+     * 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で答えた選択肢からフォーカスが外れる）、選び直しだけを止める
+     */
     if (isLocked) return
     setDraft(previous => ({ ...previous, choiceIndex }))
     sound.playChoice()
   }
 
+  /**
+   * 並べ替えの欄に置いた語の並びを持ち直す。語が増えたら選ぶ音を鳴らし、全部の語を置いたら次の描き直しで「答える」へフォーカスを移す印を付ける
+   */
   const changePlaced = (placed: number[]) => {
     if (placed.length > draft.placed.length) sound.playChoice()
     shouldFocusSubmitRef.current = exercise.type === "reorder" && placed.length === exercise.tokens.length
     setDraft(previous => ({ ...previous, placed }))
   }
 
+  /**
+   * カードの中で押したキーをショートカットにする。Esc で開いたヒントを閉じ、入力欄の外では、数字で表示の位置の選択肢を選んでそこへフォーカスを移し、
+   * Backspace で並べ替えの最後の語を戻し、Enter で答える（帯が出ていれば onNext を呼ぶ）。変換中・修飾キー付きのキーは扱わず、ボタンなどの上の Enter は、選んだ選択肢の上を除いてその要素の働きに任せる
+   */
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
     if (!(event.target instanceof HTMLElement)) return
@@ -154,6 +167,9 @@ export function ExerciseView({
   }
 
   return (
+    /**
+     * ショートカットはカードの中だけで受け、本文を読んでいるときのキーを奪わない
+     */
     <div onKeyDown={handleKeyDown}>
       <ExercisePrompt
         exercise={exercise}
@@ -177,7 +193,7 @@ export function ExerciseView({
       )}
       {exercise.type === "fill_blank" && (
         <FillBlankExercise
-          describedById={answer === null && draft.text !== "" ? missingId : undefined}
+          describedById={answer === null && draft.text !== "" ? missingAnswerReasonId : undefined}
           exercise={exercise}
           feedback={feedback}
           text={draft.text}
@@ -193,13 +209,13 @@ export function ExerciseView({
       ) : sendStatus === "failed" ? (
         <div className="mt-5 flex flex-wrap items-center gap-3 rounded-control border border-wrong px-4 py-3" role="alert">
           <p className="text-sm text-fg">送れませんでした。通信を確かめてもう一度送ってください</p>
-          <Button ref={resendRef} size="sm" variant="secondary" onClick={onResend}>もう一度送る</Button>
+          <Button ref={resendButtonRef} size="sm" variant="secondary" onClick={onResend}>もう一度送る</Button>
         </div>
       ) : (
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button
-            ref={submitRef}
-            aria-describedby={answer === null ? missingId : undefined}
+            ref={submitButtonRef}
+            aria-describedby={answer === null ? missingAnswerReasonId : undefined}
             className="w-full sm:w-auto"
             disabled={answer === null}
             isBusy={sendStatus === "sending"}
@@ -210,7 +226,7 @@ export function ExerciseView({
             答える
             <span className="hidden lg:inline-flex"><Keycap isInButton>Enter</Keycap></span>
           </Button>
-          {answer === null && <p ref={missingRef} className="text-[13px] text-fg-muted" id={missingId}>{describeMissingAnswer(exercise, draft)}</p>}
+          {answer === null && <p ref={missingAnswerReasonRef} className="text-[13px] text-fg-muted" id={missingAnswerReasonId}>{describeMissingAnswer(exercise, draft)}</p>}
         </div>
       )}
     </div>

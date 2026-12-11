@@ -11,6 +11,10 @@ const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
 const MOVE_BUTTON_CLASS = defineClassNames(`inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} disabled:pointer-events-none disabled:opacity-40 ${TAP_TARGET_CLASS}`)
 
+/**
+ * 解答中の設問の区画。設問の番号のボタン（回答済みには印）・今の設問の問いと選択肢 A〜D・前後の設問へのボタンを表示する。
+ * 番号と前後のボタンで onMove、選択肢で onChoose、「訳」で onToggleTranslation を呼び、和訳を出している設問は問いと選択肢の和訳も表示する
+ */
 export function QuestionPanel({
   answers,
   currentIndex,
@@ -41,11 +45,11 @@ export function QuestionPanel({
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-1 border-b border-line px-4 py-3">
         {isLabelVisible && <span className="mr-2 text-xs text-fg-muted">設問</span>}
-        {questions.map((item, index) => {
-          const isAnswered = answers[item.id] !== undefined
+        {questions.map((listedQuestion, index) => {
+          const isAnswered = answers[listedQuestion.id] !== undefined
           return (
             <button
-              key={item.id}
+              key={listedQuestion.id}
               aria-current={index === currentIndex ? "step" : undefined}
               aria-label={`Q${index + 1}${isAnswered ? "（回答済み）" : ""}`}
               className={`grid h-8 w-11 place-items-center rounded-md text-sm tabular-nums transition-colors ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS} ${

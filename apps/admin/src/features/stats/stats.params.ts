@@ -18,13 +18,13 @@ const QUERY_FIELDS = getAdminPassageStatsListQueryStringSchema.shape
 const DEFAULT_QUERY: DashboardQuery = getAdminPassageStatsListQueryStringSchema.omit({ limit: true }).parse({})
 
 /**
- * 不正・未指定は既定値
+ * URL のクエリの `period` を集計の期間にする。不正・未指定は既定値（直近 30 日）
  */
 export const convertSearchParamToPeriod = (value: SearchParamValue): AdminStatsPeriod =>
   convertSearchParamBySchema(QUERY_FIELDS.period, value, DEFAULT_QUERY.period)
 
 /**
- * 不正・未指定は既定値、絞り込みの文字は API の上限で切り詰める
+ * ダッシュボードの URL のクエリを、問題ごとの成績の取得の条件にする。不正・未指定の項目は既定値、絞り込みの文字は API の上限で切り詰める
  */
 export const convertSearchParamsToDashboardQuery = (params: SearchParams): DashboardQuery => ({
   order: convertSearchParamBySchema(QUERY_FIELDS.order, params.order, DEFAULT_QUERY.order),
@@ -35,7 +35,7 @@ export const convertSearchParamsToDashboardQuery = (params: SearchParams): Dashb
 })
 
 /**
- * 既定値の項目は省く（渡さなかった項目は既定値）
+ * ダッシュボードの条件を URL のクエリにする。渡さなかった項目は既定値とし、既定値の項目はクエリに入れない
  */
 const buildDashboardSearchParams = (query: Partial<DashboardQuery>): URLSearchParams => {
   const merged = { ...DEFAULT_QUERY, ...query }
@@ -48,16 +48,22 @@ const buildDashboardSearchParams = (query: Partial<DashboardQuery>): URLSearchPa
   return params
 }
 
+/**
+ * query の条件のダッシュボードの URL（`/?period=...`）を返す。条件がすべて既定値なら `/`
+ */
 export const buildDashboardHref = (query: Partial<DashboardQuery>): string => {
-  const search = buildDashboardSearchParams(query).toString()
-  return search ? `/?${search}` : "/"
+  const searchString = buildDashboardSearchParams(query).toString()
+  return searchString ? `/?${searchString}` : "/"
 }
 
 /**
- * 絞り込みのフォームで残すクエリ（期間・並べ替え。既定値は省く。ページは 1 に戻す）
+ * 絞り込みのフォームで一緒に送るクエリ（期間・並べ替え）を、名前と値の組で返す。既定値の項目は省き、ページは 1 に戻す
  */
 export const buildDashboardSearchFormValues = (query: DashboardQuery): Record<string, string> =>
   Object.fromEntries(buildDashboardSearchParams({ ...query, page: DEFAULT_QUERY.page, q: undefined }))
 
+/**
+ * 問題の分析の画面の URL を返す。期間が既定値（直近 30 日）なら `?period=` を付けない
+ */
 export const buildPassageAnalyticsHref = (passageId: number, period: AdminStatsPeriod): string =>
   period === DEFAULT_QUERY.period ? `/analytics/passages/${passageId}` : `/analytics/passages/${passageId}?period=${period}`

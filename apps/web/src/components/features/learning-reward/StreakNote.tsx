@@ -1,7 +1,7 @@
 import { describeStreakDay } from "@/features/learning-reward/completion-reaction"
 
 /**
- * 明かりの点が灯る時刻は、置く側が --completion-delay で決める
+ * 連続学習日数と「今日の学習を記録しました」を、灯る明かりの点と並べて出す。点が灯る時刻は、置く側が CSS 変数 --completion-delay で決める（無ければすぐ）
  */
 export function StreakNote({ days }: { days: number }) {
   return (

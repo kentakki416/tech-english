@@ -19,18 +19,20 @@ import { ExerciseView } from "./ExerciseView"
 import { useExerciseSession } from "./use-exercise-session"
 
 /**
- * 完了の区画（ルミの絵と動き）は完了した後にしか出さないので、ページを開いたときの JavaScript に含めない。
- * 完了できるようになった時点で読み始め、押したときには読み終えているようにする
+ * 完了の区画（SectionCompletePanel）のモジュールを読み込む
  */
 const loadSectionCompletePanel = async () => import("./SectionCompletePanel")
+/**
+ * 完了の区画（ルミの絵と動き）は完了した後にしか出さないので、ページを開いたときの JavaScript に含めない
+ */
 const SectionCompletePanel = lazy(async () => ({ default: (await loadSectionCompletePanel()).SectionCompletePanel }))
 
 const HEADING_ID = "exercises-heading"
 const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
 
 /**
- * 確認問題の区画。1 問ずつ出し、全問に 1 回答えたら 1 回目に間違えた問題だけをもう一度出し、条件がそろったら節を完了できる。
- * 答えている間はルミと XP の数を出さない（完了の区画だけに出す）
+ * 節の確認問題の区画。問題を 1 問ずつ出し、全問に 1 回答えたら 1 回目に間違えた問題だけをもう一度出し、条件がそろったら「この節を完了する」で完了を記録して完了の区画に替える。
+ * 完了済みの節は「もう一度解く」で解き直せる。答えている間はルミと XP の数を出さない（完了の区画だけに出す）
  */
 export function GrammarExerciseArea({
   completedDateLabel,
@@ -83,6 +85,9 @@ export function GrammarExerciseArea({
     if (session.hasAdvanced && (flow.kind === "ready" || flow.kind === "review_done")) (completeButtonRef.current ?? nextLinkRef.current)?.focus()
   }, [flow.kind, session.hasAdvanced])
 
+  /**
+   * 完了できるようになった時点で完了の区画を読み始め、押したときには読み終えているようにする
+   */
   useEffect(() => {
     if (flow.kind === "ready") void loadSectionCompletePanel()
   }, [flow.kind])
@@ -108,7 +113,7 @@ export function GrammarExerciseArea({
   const shownExerciseKey = flow.kind === "answering" ? flow.exerciseKey : flow.kind === "feedback" ? flow.feedback.exerciseKey : null
   const shownExercise = exercises.find(exercise => exercise.key === shownExerciseKey)
   const shownPhase = flow.kind === "answering" ? flow.phase : flow.kind === "feedback" ? flow.feedback.phase : null
-  const blocker = describeCompletionBlocker(session.completion)
+  const completionBlocker = describeCompletionBlocker(session.completion)
   const listedRecords = listAnsweredRecords({ exerciseKeys, flow, records: session.records })
   const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
 
@@ -164,7 +169,7 @@ export function GrammarExerciseArea({
           <>
             <Button
               ref={completeButtonRef}
-              aria-describedby={blocker ? COMPLETE_BLOCKER_ID : undefined}
+              aria-describedby={completionBlocker ? COMPLETE_BLOCKER_ID : undefined}
               className="w-full sm:w-auto"
               disabled={!session.completion.can_complete || flow.kind !== "ready"}
               isBusy={session.completeStatus === "sending"}
@@ -174,7 +179,7 @@ export function GrammarExerciseArea({
             >
               {session.completeStatus === "sending" ? "記録しています" : "この節を完了する"}
             </Button>
-            {blocker && <p className="mt-2 text-[13px] text-fg-muted" id={COMPLETE_BLOCKER_ID}>{blocker}</p>}
+            {completionBlocker && <p className="mt-2 text-[13px] text-fg-muted" id={COMPLETE_BLOCKER_ID}>{completionBlocker}</p>}
             {session.completeStatus === "failed" && (
               <p className="mt-2 text-[13px] text-wrong" role="alert">完了を記録できませんでした。もう一度押してください</p>
             )}

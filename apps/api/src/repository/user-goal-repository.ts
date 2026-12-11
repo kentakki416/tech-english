@@ -11,7 +11,7 @@ export type UpsertUserGoalInput = Pick<UserGoal, "goalText" | "targetDate" | "we
  */
 export interface UserGoalRepository {
   /**
-   * 目標が未設定なら null
+   * そのユーザーの目標を返す。未設定なら null
    */
   findByUserId(userId: number): Promise<UserGoal | null>
   /**

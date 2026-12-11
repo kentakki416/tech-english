@@ -20,6 +20,9 @@ import { EMPTY_VALUE, formatCount, formatRowRange } from "@/libs/format-stats"
 import { LoginMethodColumnLabel } from "./LoginMethodColumnLabel"
 import { UserAvatar } from "./UserAvatar"
 
+/**
+ * ユーザー一覧の表が空のときの見出しと説明を返す。件数はあるのにこのページに無いとき・絞り込みの文字があるとき・それ以外で文を変える
+ */
 const buildEmptyMessage = (total: number, q: string | undefined): { description: string, title: string } => {
   if (total > 0) return { description: "Previous で最後のページに戻れます。", title: "このページにはユーザーがいません" }
   if (q) return { description: "名前かメールアドレスの一部で絞り込めます。", title: "条件に合うユーザーがいません" }
@@ -27,11 +30,14 @@ const buildEmptyMessage = (total: number, q: string | undefined): { description:
 }
 
 /**
- * 並べ替え・絞り込み・ページ送りは URL のクエリを変えて API に任せる
+ * ユーザー一覧の表。並べ替え・絞り込み・ページ送りは URL のクエリを変えるリンクで行い、API が返した 1 ページ分を出す。ユーザーを押すと詳細を開く
  */
 export function UserTable({ list, query }: { list: GetAdminUserListResponse, query: UserListQuery }) {
   const totalPages = Math.max(1, Math.ceil(list.total / list.limit))
   const emptyMessage = buildEmptyMessage(list.total, query.q)
+  /**
+   * 並べ替えのできる列の見出しのセルを作る。押すと、今その列の降順なら昇順、それ以外は降順で 1 ページ目を開く
+   */
   const renderSortableHeader = (sort: AdminUserSort, label: string) => (
     <SortableHeaderCell
       href={buildUserListHref({ ...query, order: query.sort === sort && query.order === "desc" ? "asc" : "desc", page: 1, sort })}

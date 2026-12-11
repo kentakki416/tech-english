@@ -107,6 +107,9 @@ const PASSAGE_STATS_SORT_EXPRESSIONS: Record<AdminPassageStatsSort, SQL> = {
   solved_users: sql`coalesce(s.solved_users, 0)`,
 }
 
+/**
+ * 問題ごとの成績のクエリの行（列名は snake_case、数は文字列）を PassageStatsRow の形にする
+ */
 const convertPassageStatsRow = (row: PassageStatsQueryRow): PassageStatsRow => ({
   id: row.id,
   ...convertAttemptTotalsRow(row),
@@ -130,36 +133,36 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
 
   public async findFirstUserCreatedAt(): Promise<Date | null> {
     const result = await this._db.execute<{ first_created_at: string | null }>(sql`SELECT min(created_at)::text AS first_created_at FROM users`)
-    const value = result.rows[0]?.first_created_at ?? null
-    return value === null ? null : convertUtcTimestampTextToDate(value)
+    const firstCreatedAtText = result.rows[0]?.first_created_at ?? null
+    return firstCreatedAtText === null ? null : convertUtcTimestampTextToDate(firstCreatedAtText)
   }
 
-  /**
-   * 日（週）の系列を generate_series で作り、日本時間の日（週）で束ねた提出・単語帳の答え・登録を left join する（0 の日も返す）
-   */
   public async findOverviewSeries(range: { bucket: "day" | "week"; fromDate: string; toDate: string }): Promise<SeriesPoint[]> {
-    const step = range.bucket === "week" ? "1 week" : "1 day"
+    const bucketInterval = range.bucket === "week" ? "1 week" : "1 day"
     const lastBucketDays = range.bucket === "week" ? 7 : 1
-    const start = convertTokyoDateToUtcStart(sql`${range.fromDate}::date`)
-    const end = convertTokyoDateToUtcStart(sql`${range.toDate}::date + ${lastBucketDays}::integer`)
-    const result = await this._db.execute<{ active_users: string; date: string; new_users: string; solved_attempts: string }>(sql`
+    const rangeStartUtc = convertTokyoDateToUtcStart(sql`${range.fromDate}::date`)
+    const rangeEndUtc = convertTokyoDateToUtcStart(sql`${range.toDate}::date + ${lastBucketDays}::integer`)
+    /**
+     * 日（週）の系列を generate_series で作り、日本時間の日（週）で束ねた提出・単語帳の答え・登録を left join する（0 の日も返す）
+     */
+    const seriesResult = await this._db.execute<{ active_users: string; date: string; new_users: string; solved_attempts: string }>(sql`
       WITH buckets AS (
-        SELECT generate_series(${range.fromDate}::date::timestamp, ${range.toDate}::date::timestamp, ${step}::interval)::date AS bucket
+        SELECT generate_series(${range.fromDate}::date::timestamp, ${range.toDate}::date::timestamp, ${bucketInterval}::interval)::date AS bucket
       ),
       solved AS (
         SELECT ${truncateToTokyoBucket(sql`ra.submitted_at`, range.bucket)} AS bucket, ra.user_id
           FROM reading_attempts ra
-         WHERE ra.status = 'submitted' AND ra.submitted_at >= ${start} AND ra.submitted_at < ${end}
+         WHERE ra.status = 'submitted' AND ra.submitted_at >= ${rangeStartUtc} AND ra.submitted_at < ${rangeEndUtc}
       ),
       reviewed AS (
         SELECT ${truncateToTokyoBucket(sql`vr.created_at`, range.bucket)} AS bucket, vr.user_id
           FROM vocabulary_reviews vr
-         WHERE vr.created_at >= ${start} AND vr.created_at < ${end}
+         WHERE vr.created_at >= ${rangeStartUtc} AND vr.created_at < ${rangeEndUtc}
       ),
       registered AS (
         SELECT ${truncateToTokyoBucket(sql`u.created_at`, range.bucket)} AS bucket
           FROM users u
-         WHERE u.created_at >= ${start} AND u.created_at < ${end}
+         WHERE u.created_at >= ${rangeStartUtc} AND u.created_at < ${rangeEndUtc}
       ),
       solved_counts AS (SELECT bucket, count(*) AS solved_attempts FROM solved GROUP BY bucket),
       active_counts AS (
@@ -178,7 +181,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
         LEFT JOIN registered_counts rc ON rc.bucket = b.bucket
        ORDER BY b.bucket
     `)
-    return result.rows.map((row) => ({
+    return seriesResult.rows.map((row) => ({
       activeUsers: Number(row.active_users),
       date: row.date,
       newUsers: Number(row.new_users),
@@ -187,24 +190,24 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
   }
 
   public async findPassageStats(query: FindPassageStatsQuery): Promise<{ items: PassageStatsRow[]; total: number }> {
-    const filter = sql`(p.status = 'published' OR s.solved_attempts > 0)${query.q === undefined ? sql`` : sql` AND p.title ILIKE ${buildContainsLikePattern(query.q)} ESCAPE '\\'`}`
+    const passageCondition = sql`(p.status = 'published' OR s.solved_attempts > 0)${query.q === undefined ? sql`` : sql` AND p.title ILIKE ${buildContainsLikePattern(query.q)} ESCAPE '\\'`}`
     const direction = query.order === "asc" ? sql`ASC` : sql`DESC`
-    const result = await this._db.execute<PassageStatsQueryRow>(sql`
-      ${this._buildPassageStatsSelect(query, filter)}
+    const passageStatsResult = await this._db.execute<PassageStatsQueryRow>(sql`
+      ${this._buildPassageStatsSelect(query, passageCondition)}
        ORDER BY ${PASSAGE_STATS_SORT_EXPRESSIONS[query.sort]} ${direction} NULLS LAST, p.id
        LIMIT ${query.limit} OFFSET ${query.offset}
     `)
-    if (result.rows.length > 0) {
-      return { items: result.rows.map(convertPassageStatsRow), total: Number(result.rows[0].total) }
+    if (passageStatsResult.rows.length > 0) {
+      return { items: passageStatsResult.rows.map(convertPassageStatsRow), total: Number(passageStatsResult.rows[0].total) }
     }
     if (query.offset === 0) return { items: [], total: 0 }
     /**
      * 範囲外のページ（offset が 1 以上で行が 0 件）では count(*) OVER () が取れないので、件数だけ数え直す
      */
-    const counted = await this._db.execute<{ total: string }>(sql`
-      SELECT count(*) AS total FROM (${this._buildPassageStatsSelect(query, filter)}) counted
+    const passageCountResult = await this._db.execute<{ total: string }>(sql`
+      SELECT count(*) AS total FROM (${this._buildPassageStatsSelect(query, passageCondition)}) counted
     `)
-    return { items: [], total: Number(counted.rows[0]?.total ?? 0) }
+    return { items: [], total: Number(passageCountResult.rows[0]?.total ?? 0) }
   }
 
   public async findPassageStatsById(passageId: number, range: StatsTimeRange): Promise<PassageStatsRow | null> {
@@ -213,11 +216,11 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
     return row ? convertPassageStatsRow(row) : null
   }
 
-  /**
-   * 設問の一覧と、(設問, 選んだ選択肢, 正誤) ごとの解答の数を別々に引き、設問ごとに足し合わせる
-   */
   public async findQuestionStats(passageId: number, range: StatsTimeRange): Promise<QuestionStatsRow[]> {
-    const [questionResult, answerResult] = await Promise.all([
+    /**
+     * 設問の一覧と、(設問, 選んだ選択肢, 正誤) ごとの解答の数を別々に引き、設問ごとに足し合わせる
+     */
+    const [questionResult, answerGroupResult] = await Promise.all([
       this._db.execute<{ id: number; choices: string[]; correct_choice_index: number; order_index: number; prompt: string; type: QuestionType }>(sql`
         SELECT q.id, q.choices, q.correct_choice_index, q.order_index, q.prompt, q.type
           FROM questions q
@@ -232,7 +235,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
          GROUP BY aa.question_id, aa.selected_choice_index, aa.is_correct
       `),
     ])
-    const byQuestionId = new Map<number, QuestionStatsRow>(
+    const questionStatsById = new Map<number, QuestionStatsRow>(
       questionResult.rows.map((row) => [
         row.id,
         {
@@ -249,30 +252,30 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
         },
       ]),
     )
-    for (const answer of answerResult.rows) {
-      const question = byQuestionId.get(answer.question_id)
+    for (const answerGroup of answerGroupResult.rows) {
+      const question = questionStatsById.get(answerGroup.question_id)
       if (!question) continue
-      const answers = Number(answer.answers)
-      question.answerCount += answers
-      if (answer.is_correct) question.correctCount += answers
-      if (answer.selected_choice_index === null) {
-        question.unansweredCount += answers
-      } else if (answer.selected_choice_index < question.choiceCounts.length) {
+      const groupAnswerCount = Number(answerGroup.answers)
+      question.answerCount += groupAnswerCount
+      if (answerGroup.is_correct) question.correctCount += groupAnswerCount
+      if (answerGroup.selected_choice_index === null) {
+        question.unansweredCount += groupAnswerCount
+      } else if (answerGroup.selected_choice_index < question.choiceCounts.length) {
         /**
          * 選択肢は生成と admin の保存の検査でいつも QUESTION_CHOICE_COUNT 個あるので、範囲外の番号は起きない（起きても選択肢には数えない）
          */
-        question.choiceCounts[answer.selected_choice_index] += answers
+        question.choiceCounts[answerGroup.selected_choice_index] += groupAnswerCount
       }
     }
-    return [...byQuestionId.values()]
+    return [...questionStatsById.values()]
   }
 
-  /**
-   * 提出・単語帳の答え・登録をそれぞれ期間で絞り、1 行にまとめる。学習したユーザーは提出と単語帳の user_id の和集合
-   * （CTE は使う列だけにし、和集合の前にそれぞれ重複を除いて、並べ替える行を減らす）
-   */
   public async summarizeOverview(range: StatsTimeRange): Promise<OverviewTotals> {
-    const result = await this._db.execute<AttemptTotalsRow & { active_users: string; new_users: string; total_users: string }>(sql`
+    /**
+     * 提出・単語帳の答え・登録をそれぞれ期間で絞り、1 行にまとめる。学習したユーザーは提出と単語帳の user_id の和集合
+     * （CTE は使う列だけにし、和集合の前にそれぞれ重複を除いて、並べ替える行を減らす）
+     */
+    const overviewResult = await this._db.execute<AttemptTotalsRow & { active_users: string; new_users: string; total_users: string }>(sql`
       WITH solved AS (
         SELECT ra.user_id, ra.correct_count, ra.question_count, ra.elapsed_seconds, ra.is_overtime,
                ra.translated_block_count, ra.translated_question_count, ra.word_lookup_count, ra.listened_block_count
@@ -289,7 +292,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
              ) studied) AS active_users
         FROM solved ra
     `)
-    const row = result.rows[0]
+    const row = overviewResult.rows[0]
     return {
       ...convertAttemptTotalsRow(row),
       activeUsers: Number(row.active_users),

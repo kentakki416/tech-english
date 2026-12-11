@@ -17,6 +17,9 @@ const CRUMB_LINK_CLASS = defineClassNames(
   `rounded-sm underline-offset-2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${TAP_TARGET_CLASS}`,
 )
 
+/**
+ * 文法の節の見出し。パンくず（文法・章）と和訳の切り替え、節の番号・種類・所要時間、節の名前と要約を出す
+ */
 export function GrammarSectionHeader({
   chapter,
   section,

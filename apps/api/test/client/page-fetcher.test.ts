@@ -52,6 +52,9 @@ const PAGE_HTML = `<!doctype html><html lang="en"><head><title>Tutorial: Get sta
 </article></main>
 </body></html>`
 
+/**
+ * Go のチュートリアルのページの HTML を取得できた結果を、overrides で上書きして作る
+ */
 const buildOkResult = (overrides: Partial<Extract<FetchPageResult, { kind: "ok" }>> = {}): FetchPageResult => ({
   body: PAGE_HTML,
   finalUrl: PAGE_URL,
@@ -62,6 +65,9 @@ const buildOkResult = (overrides: Partial<Extract<FetchPageResult, { kind: "ok" 
 
 const pageFetcher = new PageFetcher("https://tech-english.example.com")
 
+/**
+ * テストのサイトのソースで、url のページを NOW の時刻に取得して抽出する
+ */
 const fetchAndExtract = async (url = PAGE_URL) => pageFetcher.fetchAndExtractPage({ now: NOW, source: SOURCE, url })
 
 describe("PageFetcher.fetchAndExtractPage", () => {

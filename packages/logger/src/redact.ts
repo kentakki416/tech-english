@@ -21,29 +21,32 @@ const REDACT_KEYS_LOWER = new Set<string>(
 )
 
 /**
- * top-level（例: `password`）と 1 階層ネスト（例: `*.password`）の両方をカバーする。
+ * pino の redact に渡す、機密キー（REDACT_KEYS）のパスを作る。top-level（例: `password`）と 1 階層ネスト（例: `*.password`）の両方をカバーする
  */
 export const buildPinoRedactPaths = (): string[] =>
   REDACT_KEYS.flatMap((key) => [key, `*.${key}`])
 
+/**
+ * 値の中の機密キー（REDACT_KEYS。大文字小文字を区別しない）の値を、配列・オブジェクトの中までたどって `[REDACTED]` にした写しを返す
+ */
 const redactValue = (value: unknown): unknown => {
   if (Array.isArray(value)) {
     return value.map((item) => redactValue(item))
   }
   if (value !== null && typeof value === "object") {
-    const result: Record<string, unknown> = {}
+    const redactedObject: Record<string, unknown> = {}
     for (const [key, child] of Object.entries(value)) {
-      result[key] = REDACT_KEYS_LOWER.has(key.toLowerCase())
+      redactedObject[key] = REDACT_KEYS_LOWER.has(key.toLowerCase())
         ? REDACTED
         : redactValue(child)
     }
-    return result
+    return redactedObject
   }
   return value
 }
 
 /**
- * metadata の中の機密キーをマスクしたコピーを返す。
+ * metadata の中の機密キーをマスクしたコピーを返す。metadata が無ければそのまま返す
  */
 export const redactMetadata = (
   metadata?: LogMetadata,

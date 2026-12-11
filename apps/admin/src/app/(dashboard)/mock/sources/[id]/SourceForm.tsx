@@ -27,6 +27,9 @@ const FETCH_TYPE_OPTIONS: { description: string, key: AdminFetchType, label: str
 
 const PERSONAL_USE_LICENSE_LABEL = "個人の学習用（ライセンスなし）"
 
+/**
+ * フォームの区切りのカードを表示する。見出し・説明（desc）と、中に入力欄（children）を並べる
+ */
 function Section({ children, desc, title }: { children: React.ReactNode, desc?: string, title: string }) {
   return (
     <section className={cardClass}>
@@ -39,6 +42,9 @@ function Section({ children, desc, title }: { children: React.ReactNode, desc?: 
   )
 }
 
+/**
+ * 入力欄 1 つを表示する。ラベル・入力欄（children）と、下に補足（hint）を出す
+ */
 function Field({ children, hint, htmlFor, label }: { children: React.ReactNode, hint?: string, htmlFor?: string, label: string }) {
   return (
     <div>
@@ -49,6 +55,10 @@ function Field({ children, hint, htmlFor, label }: { children: React.ReactNode, 
   )
 }
 
+/**
+ * ソースの登録・編集のフォームのモックを表示する。取得方法（GitHub・サイト）のボタンで入力欄を切り替え、「ライセンスを検出」で検出したライセンスを出し、
+ * 収集のスイッチで有効・無効を切り替える。横に、編集なら収集の状況と今すぐ収集、登録なら登録の前に確認することを出す。送信しても何もしない
+ */
 export function SourceForm({ initialFetchType, source }: { initialFetchType: AdminFetchType, source: AdminSource | null }) {
   const isEdit = source !== null
   const [fetchType, setFetchType] = useState<AdminFetchType>(source?.fetchType ?? initialFetchType)

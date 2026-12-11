@@ -19,7 +19,7 @@ const PASSAGE_SOURCE: PassageSource = {
 }
 
 /**
- * 公開中の問題の概要（id と公開日時だけ変えられる）
+ * 公開中の問題の概要を作る（id と公開日時だけ変えられる）
  */
 export const buildPublishedSummary = (
   id: number,
@@ -61,6 +61,9 @@ export const buildUnpublishedAttemptContent = (overrides: Partial<Passage> = {})
   }
 }
 
+/**
+ * 問題 1 の挑戦中の挑戦（ID 301）を作る
+ */
 export const buildInProgressAttempt = (overrides: Partial<ReadingAttempt> = {}): ReadingAttempt => ({
   id: 301,
   correctCount: null,

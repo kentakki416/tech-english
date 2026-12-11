@@ -26,7 +26,7 @@ const SILENT_GAIN = 0.0001
 export const CHOICE_POP_SECONDS = RING_END_SECONDS
 
 /**
- * Web Audio の exponentialRampToValueAtTime と同じ式。progress は 0〜1 に収める
+ * from から to へ指数で変わる値の、progress（0〜1 に収める）の時点の値を返す。式は Web Audio の exponentialRampToValueAtTime と同じ
  */
 const rampExponentially = (from: number, to: number, progress: number): number =>
   from * (to / from) ** Math.min(Math.max(progress, 0), 1)
@@ -41,11 +41,13 @@ const calculateEnvelope = (elapsed: number, peakGain: number, endSeconds: number
 }
 
 /**
- * ポキンのサンプルの列（-1〜1）。高さを下げる「ポ」と、少し遅れて始まる高い「キン」を足す。pitchRatio はすべての高さに掛ける倍率。
- *
- * Web Audio のノードで組まずにサンプルを計算するのは、mobile の WAV を Node のスクリプト（scripts/write-choice-pop-wav.ts）で同じ関数から書き出すため
+ * 選択肢を選んだときの「ポキン」のサンプルの列（-1〜1）を作る。高さを下げる「ポ」と、少し遅れて始まる高い「キン」を足し、
+ * pitchRatio をすべての高さに掛ける
  */
 export const buildChoicePopSamples = (sampleRate: number, pitchRatio: number): Float32Array<ArrayBuffer> => {
+  /**
+   * Web Audio のノードで組まずにサンプルを計算するのは、mobile の WAV を Node のスクリプト（scripts/write-choice-pop-wav.ts）で同じ関数から書き出すため
+   */
   const samples = new Float32Array(Math.ceil(sampleRate * CHOICE_POP_SECONDS))
   let popPhase = 0
   let ringPhase = 0

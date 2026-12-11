@@ -23,9 +23,12 @@ const LEVEL_CLASS: Record<MockCalendarLevel, string> = defineClassNames({
 
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"]
 
+/**
+ * `YYYY-MM-DD` を、`10月10日（土）` の形にする
+ */
 const formatDayLabel = (date: string): string => {
-  const value = new Date(`${date}T00:00:00Z`)
-  return `${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[(value.getUTCDay() + 6) % 7]}）`
+  const utcDate = new Date(`${date}T00:00:00Z`)
+  return `${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[(utcDate.getUTCDay() + 6) % 7]}）`
 }
 
 /**
@@ -40,11 +43,11 @@ const formatDaySummary = (day: MockCalendarDay): string => {
 }
 
 /**
- * 選んだ日の挑戦。モックでは履歴にある日はそれを、無い日は学習量に合わせて作る
+ * 学習カレンダーで選んだ日の挑戦を返す。モックでは履歴にある日はそれを、無い日は学習量（問題の数と時間）に合わせて作る
  */
 const listAttemptsOfDay = (day: MockCalendarDay) => {
-  const recorded = MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === day.date)
-  if (recorded.length > 0 || day.attemptCount === 0) return recorded
+  const recordedAttempts = MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === day.date)
+  if (recordedAttempts.length > 0 || day.attemptCount === 0) return recordedAttempts
   return Array.from({ length: day.attemptCount }, (_, index) => {
     const passage = MOCK_PASSAGE_LIST[(day.date.charCodeAt(9) + index) % MOCK_PASSAGE_LIST.length]
     return {
@@ -61,6 +64,10 @@ const listAttemptsOfDay = (day: MockCalendarDay) => {
   })
 }
 
+/**
+ * 学習カレンダー（モック）。1 年（週ごとの列のマス）と今月（日ごとのマス）を切り替えて、学習時間の濃さで色を付けた日を表示する。
+ * 日を押すとその日の要約と挑戦・単語帳の記録を下に出す。isEmpty なら全部の日を学習なしで出す
+ */
 export function StudyCalendar({ days, isEmpty = false }: { days: MockCalendarDay[], isEmpty?: boolean }) {
   const [view, setView] = useState<"month" | "year">("year")
   const [selectedDate, setSelectedDate] = useState<string>(MOCK_TODAY)

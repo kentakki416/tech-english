@@ -29,22 +29,26 @@ export type SectionLearnerState =
   | { status: "unavailable" }
 
 /**
- * 1 回の表示の中で何度呼んでも、api には 1 回だけ取りに行く。
- * 期限内の token を api が拒んだ 401 だけはログイン画面へ移し、ほかの失敗（期限の近い token の 401 を含む）は unavailable にして、本文を読めるままにする
+ * 文法の節の頁に出す、学習している人の状態（自分の ID・タイムゾーン・文法の進み・この節の進み・XP の累計）を api から取得する。
+ * ログインしていなければ signed_out、取得に失敗したら unavailable を返し、期限内の token を api が拒んだ 401 だけはログイン画面へ移す。
+ * 1 回の表示の中で何度呼んでも、api には 1 回だけ取りに行く
  */
 export const loadSectionLearnerState = cache(async (sectionKey: string): Promise<SectionLearnerState> => {
   if ((await getAccessToken()) === null) return { status: "signed_out" }
   try {
-    const [user, progress, sectionProgress, stats] = await Promise.all([
+    const [user, progress, sectionProgress, userStats] = await Promise.all([
       getUser(),
       grammarProgressApi.get(),
       grammarProgressApi.getSection(sectionKey),
       getUserStats().catch(() => null),
     ])
-    return { learnerId: user.id, progress, sectionProgress, status: "signed_in", timeZone: user.timezone, xpTotal: stats?.xp.total ?? null }
+    return { learnerId: user.id, progress, sectionProgress, status: "signed_in", timeZone: user.timezone, xpTotal: userStats?.xp.total ?? null }
   } catch (error) {
     unstable_rethrow(error)
     if (error instanceof ApiClientError && error.status === 401) await redirectIfSessionRejected(error).catch(unstable_rethrow)
+    /**
+     * ほかの失敗（期限の近い token の 401 を含む）は unavailable にして、本文を読めるままにする
+     */
     return { status: "unavailable" }
   }
 })

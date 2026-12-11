@@ -20,8 +20,8 @@ import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import type { CompletedResult } from "./use-exercise-session"
 
 /**
- * 節を完了した直後の区画。確認問題のカードの場所（ページの下の方）に出るので、出したら区画の上端までスクロールする。
- * もう一度完了した（XP なし）ときは、札を「1 回目の正解」と「時間」の 2 つにする
+ * 節を完了した直後の区画に、ルミの反応・埋めたマス・次の節の案内と、1 回目の正解・得た XP・時間の札、次へ進むボタン（ボードに戻る・次の節へ など）を出す。
+ * 出したら区画の上端までスクロールし、もう一度完了した（XP なし）ときは、札を「1 回目の正解」と「時間」の 2 つにする
  */
 export function SectionCompletePanel({
   exerciseKeys,
@@ -54,6 +54,9 @@ export function SectionCompletePanel({
   const hasCompletedTile = rewards.path.completed_tiles.length > 0
   const actions = resolveSectionCompleteActions({ hasCompletedTile, isNextGradedTest, next, nextUp })
 
+  /**
+   * 確認問題のカードの場所（ページの下の方）に出るので、区画の上端までスクロールする
+   */
   useEffect(() => {
     panelRef.current?.scrollIntoView({ block: "start" })
   }, [])

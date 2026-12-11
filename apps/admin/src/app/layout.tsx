@@ -24,6 +24,9 @@ export const metadata: Metadata = {
   },
 }
 
+/**
+ * admin のすべての画面の html と body を作り、テーマとサイドバーの状態（ThemeProvider・SidebarProvider）で包んで表示する
+ */
 export default function RootLayout({
   children,
 }: Readonly<{

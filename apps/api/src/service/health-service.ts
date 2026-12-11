@@ -14,7 +14,7 @@ export type ReadinessResult = {
 }
 
 /**
- * 個別のサービスの失敗は status: "error" として結果に含め、業務エラーにはしない
+ * DB と Redis に ping して、それぞれの成否と応答までの時間（ms）を返す。ping の失敗は status: "error" として結果に含め、業務エラーにはしない
  */
 export const checkReadiness = async (
   repo: {
@@ -23,8 +23,8 @@ export const checkReadiness = async (
   },
 ): Promise<Result<ReadinessResult>> => {
   const [database, redis] = await Promise.all([
-    checkService("Database", repo.databaseHealthRepository),
-    checkService("Redis", repo.redisHealthRepository),
+    measureServiceStatus("Database", repo.databaseHealthRepository),
+    measureServiceStatus("Redis", repo.redisHealthRepository),
   ])
 
   return ok({
@@ -33,7 +33,10 @@ export const checkReadiness = async (
   })
 }
 
-const checkService = async (
+/**
+ * repo に ping して、成否と応答までの時間（ms）を返す。失敗しても throw せず、error のログを残して status: "error" を返す
+ */
+const measureServiceStatus = async (
   name: string,
   repo: { ping(): Promise<void> },
 ): Promise<ServiceStatus> => {

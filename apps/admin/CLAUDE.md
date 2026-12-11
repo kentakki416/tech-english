@@ -83,7 +83,7 @@ admin は DB を直接触らず、必ず Express API を経由する。tech-engl
 | --- | --- |
 | `src/env.ts` | `API_URL` / `GOOGLE_CLIENT_ID` / `NEXT_PUBLIC_APP_URL` / `NODE_ENV` を Zod で検証。`server-only`。proxy・`api-client.ts` などから import され、読み込み時に検証が走る |
 | `src/libs/api-client.ts` | `env.API_URL` を叩く `get` / `post` / `put` / `delete`。cookie の admin の access token を `Authorization: Bearer` で付ける。401 は `/api/auth/signout` に redirect（`get` に `{ onUnauthorized: "throw" }` を渡すと `ApiClientError`）、それ以外の `!res.ok` は `ApiClientError`（`status` / `body`）を投げる。204 は `undefined` を返す（JSON をパースしない）。`server-only` |
-| `src/libs/auth-cookies.ts` | 認証の cookie の名前と属性、`isAccessTokenExpiringSoon`（`exp` まで 30 秒を切ったか。署名は見ない）。proxy からも使うので `next/headers` を import しない |
+| `src/libs/auth-cookies.ts` | 認証の cookie の名前と属性、`shouldRefreshAccessToken`（`exp` まで 30 秒を切ったか読めなければ true。署名は見ない）。proxy からも使うので `next/headers` を import しない |
 | `src/libs/auth.ts` | cookie の読み書き（`setAuthCookies` / `clearAuthCookies` / `getAccessToken` / `getRefreshToken`）。書き込みは Server Action と Route Handler からだけ。`server-only` |
 | `src/libs/safe-redirect.ts` | `resolveSafeRedirectPath`。サインイン後の戻り先を自分の origin の中のパスに限る（外を指すもの・解釈できないものは `/`） |
 | `src/libs/app-origin.ts` | `APP_ORIGIN`（`NEXT_PUBLIC_APP_URL` を origin にそろえた値）と `GOOGLE_REDIRECT_URI` |

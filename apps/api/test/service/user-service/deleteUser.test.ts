@@ -36,6 +36,9 @@ const verifier = (token: string): { jti: string; userId: number } | null => {
   return null
 }
 
+/**
+ * ID 1 のユーザー（Asia/Tokyo）を作る
+ */
 const buildUser = (overrides?: Partial<User>): User => ({
   id: 1,
   avatarUrl: null,

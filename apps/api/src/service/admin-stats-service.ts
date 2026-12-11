@@ -63,8 +63,14 @@ export type AdminQuestionStats = Pick<Question, "id" | "choices" | "correctChoic
 
 export type AdminPassageStatsDetail = { passage: AdminPassageStats; period: AdminStatsPeriod; questions: AdminQuestionStats[] }
 
+/**
+ * numerator / denominator を返す。分母が 0 なら null
+ */
 const divideOrNull = (numerator: number, denominator: number): number | null => (denominator === 0 ? null : numerator / denominator)
 
+/**
+ * 解いた挑戦の合計から、正答率・補助（読み上げ・単語を調べる・本文と設問の和訳）を使った挑戦の割合・平均の解答時間・時間超過の割合を求める。分母が 0 の値は null
+ */
 const convertAttemptTotalsToRates = (totals: AttemptTotals): AttemptRates => ({
   assistRates: {
     listened: divideOrNull(totals.listenedAttempts, totals.solvedAttempts),
@@ -77,6 +83,9 @@ const convertAttemptTotalsToRates = (totals: AttemptTotals): AttemptRates => ({
   overtimeRate: divideOrNull(totals.overtimeAttempts, totals.solvedAttempts),
 })
 
+/**
+ * 問題ごとの集計の行を、合計を比率に置き換えた問題の成績にする
+ */
 const convertPassageStatsRowToStats = (row: PassageStatsRow): AdminPassageStats => ({
   id: row.id,
   ...convertAttemptTotalsToRates(row),
@@ -91,8 +100,8 @@ const convertPassageStatsRowToStats = (row: PassageStatsRow): AdminPassageStats 
 })
 
 /**
+ * ダッシュボードの数字（ユーザー数・解いた挑戦の数・正答率・補助を使った割合）と、日ごとか週ごとの推移を、期間で集計して返す。
  * 全期間の始まりは最初のユーザーの登録日（いなければ今日）。週ごとの推移は始まりと終わりを月曜にそろえる
- * （date_trunc('week') の月曜と系列の日付を合わせるため）
  */
 export const getAdminStatsOverview = async (
   period: AdminStatsPeriod,
@@ -108,6 +117,9 @@ export const getAdminStatsOverview = async (
   const [totals, points] = await Promise.all([
     repo.adminStatsRepository.summarizeOverview({ from: range.from, to: range.to }),
     repo.adminStatsRepository.findOverviewSeries(
+      /**
+       * date_trunc('week') の月曜と系列の日付を合わせるため、週ごとは始まりと終わりを月曜にそろえる
+       */
       range.bucket === "week"
         ? { bucket: "week", fromDate: getWeekRange(fromDate).start, toDate: getWeekRange(range.toDate).start }
         : { bucket: "day", fromDate, toDate: range.toDate },
@@ -130,6 +142,7 @@ export const getAdminStatsOverview = async (
 }
 
 /**
+ * 問題ごとの成績の一覧の 1 ページ分を、期間で集計し、検索（q）で絞り込み、並べ替えて返す。
  * page は 1 始まり。範囲外のページは空の配列で、total は全体の件数
  */
 export const getAdminPassageStatsList = async (
@@ -150,6 +163,9 @@ export const getAdminPassageStatsList = async (
   return ok({ items: items.map(convertPassageStatsRowToStats), limit: query.limit, page: query.page, total })
 }
 
+/**
+ * 1 問の成績と、設問ごとの成績（選択肢ごとの選ばれた割合・正答率・答えなかった割合・要確認か）を、期間で集計して返す。問題が無ければ 404
+ */
 export const getAdminPassageStats = async (
   passageId: number,
   period: AdminStatsPeriod,

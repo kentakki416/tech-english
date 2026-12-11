@@ -33,6 +33,9 @@ const FIGURE: GrammarCatalogSentenceDiagram = {
  */
 const BODY_FIRST_LINE = 71
 
+/**
+ * 見本の節の本文として、例文・図（既定は無し）を渡して本文の Markdown をブロックに変換する
+ */
 const convertBody = (
   body: string,
   { examples = [], figures = [] }: { examples?: GrammarCatalogExample[], figures?: GrammarCatalogSentenceDiagram[] } = {},
@@ -45,6 +48,9 @@ const convertBody = (
     where: "passive-voice/01-basics.md",
   })
 
+/**
+ * 例文・図の無い節の本文として Markdown を変換し、検査のエラーのコードを並べる
+ */
 const findErrorCodes = (body: string): string[] => convertBody(body).issues.map((issue) => issue.code)
 
 describe("convertMarkdownToBlocks", () => {

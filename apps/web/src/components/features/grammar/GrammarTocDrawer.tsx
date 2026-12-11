@@ -18,27 +18,37 @@ const DRAWER_CLASS = defineClassNames(
 const TOC_SIDEBAR_MEDIA_QUERY = "(min-width: 64rem)"
 
 /**
- * showModal() の既定で、開いている間は背面が inert になってフォーカスが外に出ず、Esc で閉じると「目次」ボタンにフォーカスが戻る
+ * 「目次」のボタンと、押すと開く目次の引き出しを出す。引き出しは閉じるボタン・幕・中のリンクを押すと閉じ、画面を 1024px 以上に広げたときも閉じる。
+ * showModal() で開くので、開いている間は背面が inert になってフォーカスが外に出ず、Esc で閉じると「目次」ボタンにフォーカスが戻る
  */
 export function GrammarTocDrawer({ children, label }: { children: React.ReactNode, label: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const close = () => dialogRef.current?.close()
+  /**
+   * 目次の引き出し（dialog）を閉じる。開いていないときは何もしない
+   */
+  const closeDrawer = () => dialogRef.current?.close()
   /**
    * lg の幅では引き出しが lg:hidden で隠れる。開いたまま広げると隠れたモーダルが開いたまま残って背面が inert になり、タッチだけの端末では閉じる手段が無い
    */
   useEffect(() => {
-    const media = window.matchMedia(TOC_SIDEBAR_MEDIA_QUERY)
+    const tocSidebarMediaQuery = window.matchMedia(TOC_SIDEBAR_MEDIA_QUERY)
+    /**
+     * 画面の幅が目次を横に出す幅（1024px）以上に変わったら、引き出しを閉じる
+     */
     const closeWhenSidebarShown = (event: MediaQueryListEvent) => {
       if (event.matches) dialogRef.current?.close()
     }
-    media.addEventListener("change", closeWhenSidebarShown)
-    return () => media.removeEventListener("change", closeWhenSidebarShown)
+    tocSidebarMediaQuery.addEventListener("change", closeWhenSidebarShown)
+    return () => tocSidebarMediaQuery.removeEventListener("change", closeWhenSidebarShown)
   }, [])
   /**
-   * 幕を押したときは target が dialog 自身になる
+   * 引き出しの幕か中のリンクを押したときに引き出しを閉じる。中身のほかの場所を押したときは閉じない
    */
   const closeOnLinkOrBackdrop = (event: React.MouseEvent<HTMLDialogElement>) => {
-    if (event.target === dialogRef.current || (event.target as Element).closest("a")) close()
+    /**
+     * 幕を押したときは target が dialog 自身になる
+     */
+    if (event.target === dialogRef.current || (event.target as Element).closest("a")) closeDrawer()
   }
   return (
     <>
@@ -59,7 +69,7 @@ export function GrammarTocDrawer({ children, label }: { children: React.ReactNod
         <div className="min-h-full">
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface py-1 pr-2 pl-5">
             <p className="text-sm font-bold text-fg">目次</p>
-            <IconButton label="目次を閉じる" onClick={close}>
+            <IconButton label="目次を閉じる" onClick={closeDrawer}>
               <svg aria-hidden className="size-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" viewBox="0 0 24 24">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
@@ -72,6 +82,9 @@ export function GrammarTocDrawer({ children, label }: { children: React.ReactNod
   )
 }
 
+/**
+ * 目次のボタンに出す、横線 3 本のアイコン（読み上げない）
+ */
 function TocIcon() {
   return (
     <svg aria-hidden className="size-5 shrink-0 text-fg-muted" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" viewBox="0 0 24 24">

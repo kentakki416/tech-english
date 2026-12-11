@@ -32,6 +32,10 @@ const LIST_TITLE_TOOLTIPS = {
   ],
 }
 
+/**
+ * ソース一覧を表示する。上の [GitHub] [サイト] のタブ（件数付き）で取得方法を切り替え、その取得方法のソースを表に出す。
+ * 「ソースを登録」でその取得方法の登録の画面に移る
+ */
 export default async function SourcesPage({ searchParams }: Props) {
   /**
    * リクエストごとに API から取る（build 時に静的生成させない）
@@ -39,7 +43,7 @@ export default async function SourcesPage({ searchParams }: Props) {
   await connection()
   const [{ fetch_type: rawFetchType }, { sources }] = await Promise.all([searchParams, sourceApi.getList()])
   const fetchType = parseSourceListFetchType(rawFetchType)
-  const counts = {
+  const sourceCountsByFetchType = {
     github_repository: sources.filter((source) => source.fetch_type === "github_repository").length,
     website: sources.filter((source) => source.fetch_type === "website").length,
   }
@@ -50,7 +54,7 @@ export default async function SourcesPage({ searchParams }: Props) {
       <div className="space-y-6">
         <ComponentCard title={<SourceListTitle tooltips={LIST_TITLE_TOOLTIPS[fetchType]} />}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <SourceFetchTypeTabs counts={counts} current={fetchType} hrefs={SOURCE_LIST_PATHS} />
+            <SourceFetchTypeTabs counts={sourceCountsByFetchType} current={fetchType} hrefs={SOURCE_LIST_PATHS} />
             <Link className={primaryButtonClass} href={SOURCE_CREATE_PATHS[fetchType]}>ソースを登録</Link>
           </div>
           <SourceTable

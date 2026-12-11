@@ -1,5 +1,8 @@
 import { Panel } from "@/components/ui/Panel"
 
+/**
+ * ログインしていないときの確認問題の区画で、見出しと問題の数（「n 問」）だけを出す
+ */
 export function GrammarExerciseSlot({ exerciseCount }: { exerciseCount: number }) {
   return (
     <Panel aria-labelledby="exercises-heading" className="mt-8 scroll-mt-24" id="exercises">

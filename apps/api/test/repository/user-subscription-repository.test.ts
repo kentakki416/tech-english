@@ -22,6 +22,9 @@ const buildViolationMatcher = (code: string, constraint: string) => ({
   cause: expect.objectContaining({ code, constraint }),
 })
 
+/**
+ * ユーザーのプランの行の数を返す
+ */
 const countSubscriptions = async (userId: number) => testDb.$count(userSubscriptions, eq(userSubscriptions.userId, userId))
 
 beforeEach(async () => {

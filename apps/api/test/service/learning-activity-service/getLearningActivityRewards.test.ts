@@ -3,6 +3,9 @@ import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixtu
 
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
 
+/**
+ * getLearningActivityRewards に渡す repo の mock を作る。ユーザーは居る
+ */
 const setup = () => {
   const learningRecordRepository = createMockLearningRecordRepository()
   const userRepository = createMockUserRepository()
@@ -20,6 +23,9 @@ const GRAMMAR_SECTION_COMPLETION = { clientActivityId: "5b1f2c4e-1a2b-4c3d-8e9f-
 
 const GRAMMAR_TEST_SUBMISSION = { clientActivityId: "7c2d3e4f-2b3c-4d5e-9f0a-1b2c3d4e5f60", kind: "grammar_test_submission" } as const
 
+/**
+ * 今日の章末テストの採点（活動 ID 41）の事実を、正答数・初めての採点か・前の最高点を指定して作る
+ */
 const buildGrammarTestFacts = (overrides: { correctCount: number; isFirstSubmission: boolean; previousBestCorrectCount: number | null }) => ({
   activityId: 41,
   studyDate: TODAY,
@@ -27,6 +33,9 @@ const buildGrammarTestFacts = (overrides: { correctCount: number; isFirstSubmiss
   ...overrides,
 })
 
+/**
+ * 今日の節 passive-voice.basics の完了（活動 ID 31）の事実を、1 回目の正解の数を指定して作る
+ */
 const buildGrammarFacts = (completedCorrectCount: number | null) => ({
   activityId: 31,
   completedCorrectCount,
@@ -325,6 +334,9 @@ describe("getLearningActivityRewards", () => {
 describe("getLearningActivityRewards（連続日数の救済）", () => {
   const SEVEN_DAYS = ["2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", TODAY]
 
+  /**
+   * 提出した挑戦（解き直し・0 問正解）の事実を返す repo の mock を作る。isFirstOfDay で、その日の最初の活動かを決める
+   */
   const setupReadingSubmission = ({ isFirstOfDay, studyDate = TODAY }: { isFirstOfDay: boolean; studyDate?: string }) => {
     const repo = setup()
     repo.learningRecordRepository.findReadingSubmissionFacts.mockResolvedValue({

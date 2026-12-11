@@ -4,6 +4,9 @@ import type { ILogger, LogMetadata } from "./interface"
 import { redactMetadata } from "./redact"
 
 export class ConsoleLogger implements ILogger {
+  /**
+   * ログ 1 件を、レベル・文・時刻・ログのコンテキスト（logContext）と、機密キーをマスクした metadata をまとめた JSON の文字列にする
+   */
   private _formatLog(level: string, message: string, metadata?: LogMetadata): string {
     const timestamp = new Date().toISOString()
     const context = logContext.getStore()
@@ -23,18 +26,30 @@ export class ConsoleLogger implements ILogger {
     return JSON.stringify(baseLog)
   }
 
+  /**
+   * debug のログを console.log に JSON で出す
+   */
   public debug(message: string, metadata?: LogMetadata): void {
     console.log(this._formatLog("debug", message, metadata))
   }
 
+  /**
+   * info のログを console.log に JSON で出す
+   */
   public info(message: string, metadata?: LogMetadata): void {
     console.log(this._formatLog("info", message, metadata))
   }
 
+  /**
+   * warn のログを console.warn に JSON で出す
+   */
   public warn(message: string, metadata?: LogMetadata): void {
     console.warn(this._formatLog("warn", message, metadata))
   }
 
+  /**
+   * error のログを console.error に JSON で出す。error を渡すと、その message と stack も metadata に入れる
+   */
   public error(message: string, error?: Error, metadata?: LogMetadata): void {
     if (error) {
       const errorMetadata = {

@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   title: "Basic Tables",
 }
 
+/**
+ * TailAdmin のデモの表 5 種を、カードに並べて表示する
+ */
 export default function BasicTables() {
   return (
     <div>

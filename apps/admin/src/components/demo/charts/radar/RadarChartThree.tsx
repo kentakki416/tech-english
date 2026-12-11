@@ -10,6 +10,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモのレーダーチャート。曜日ごとの売上（Sales）の 1 系列で、各頂点に値を出す
+ */
 export default function RadarChartThree() {
   const { theme } = useTheme()
   const isDark = theme === "dark"

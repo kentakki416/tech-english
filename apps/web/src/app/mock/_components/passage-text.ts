@@ -12,6 +12,9 @@ export type Segment = {
 
 const WORD_PATTERN = /([A-Za-z][A-Za-z'’-]*)|(\s+)|([^A-Za-z\s]+)/g
 
+/**
+ * 文字列を、単語・空白・記号のセグメントに分ける
+ */
 const tokenizeWords = (text: string): Segment[] => {
   const tokens: Segment[] = []
   for (const match of text.matchAll(WORD_PATTERN)) {
@@ -57,23 +60,23 @@ export const segmentText = (text: string, entries: MockGlossaryEntry[]): Segment
     )
 
 /**
- * 英和辞書を引く。見出し語そのまま → 語尾の規則を外した候補の順に試す
+ * 英単語を英和辞書で引き、見つかった見出し語と意味を返す（無ければ null）。小文字にして所有格の 's を外した形 → 語尾の規則を外した候補の順に試す
  */
 export const lookUpDictionary = (
   word: string,
   dictionary: Record<string, string>,
 ): { lemma: string, meaningJa: string } | null => {
-  const lower = word.toLowerCase().replace(/['’]s$/, "")
+  const normalizedWord = word.toLowerCase().replace(/['’]s$/, "")
   const candidates = [
-    lower,
-    lower.replace(/ies$/, "y"),
-    lower.replace(/es$/, ""),
-    lower.replace(/s$/, ""),
-    lower.replace(/ed$/, ""),
-    lower.replace(/ed$/, "e"),
-    lower.replace(/ing$/, ""),
-    lower.replace(/ing$/, "e"),
-    lower.replace(/d$/, ""),
+    normalizedWord,
+    normalizedWord.replace(/ies$/, "y"),
+    normalizedWord.replace(/es$/, ""),
+    normalizedWord.replace(/s$/, ""),
+    normalizedWord.replace(/ed$/, ""),
+    normalizedWord.replace(/ed$/, "e"),
+    normalizedWord.replace(/ing$/, ""),
+    normalizedWord.replace(/ing$/, "e"),
+    normalizedWord.replace(/d$/, ""),
   ]
   const lemma = candidates.find(candidate => dictionary[candidate])
   return lemma ? { lemma, meaningJa: dictionary[lemma] } : null

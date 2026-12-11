@@ -20,16 +20,20 @@ export type LoadMoreUserAttemptsFailureReason = "not_found" | "unavailable"
 export type LoadMoreUserAttemptsResult = { ok: false, reason: LoadMoreUserAttemptsFailureReason } | { ok: true, page: GetAdminUserAttemptsResponse }
 
 /**
- * 引数はブラウザから届くので、API と同じスキーマで検証する。
- * 読むだけだが、admin の API はトークンが要りブラウザから直接呼べないので Server Action にする
+ * ユーザーの学習履歴の続き（cursor の続きから 10 件）を読んで返す。引数が不正かユーザーが居なければ not_found、
+ * API の一時的な失敗は throw せずにログに出して unavailable を返す
  */
 export const loadMoreUserAttemptsAction = async (userId: number, cursor: number): Promise<LoadMoreUserAttemptsResult> => {
-  const path = getAdminUserAttemptsPathParamSchema.safeParse({ id: userId })
-  const query = getAdminUserAttemptsQueryStringSchema.safeParse({ cursor })
-  if (!path.success || !query.success || query.data.cursor === undefined) return { ok: false, reason: "not_found" }
+  /**
+   * 読むだけだが、admin の API はトークンが要りブラウザから直接呼べないので Server Action にしている。
+   * 引数はブラウザから届くので、API と同じスキーマで検証する
+   */
+  const parsedPathParams = getAdminUserAttemptsPathParamSchema.safeParse({ id: userId })
+  const parsedQuery = getAdminUserAttemptsQueryStringSchema.safeParse({ cursor })
+  if (!parsedPathParams.success || !parsedQuery.success || parsedQuery.data.cursor === undefined) return { ok: false, reason: "not_found" }
   try {
-    const page = await userApi.getAttempts(path.data.id, { cursor: query.data.cursor, limit: USER_ATTEMPTS_PAGE_SIZE })
-    return page === null ? { ok: false, reason: "not_found" } : { ok: true, page }
+    const attemptsPage = await userApi.getAttempts(parsedPathParams.data.id, { cursor: parsedQuery.data.cursor, limit: USER_ATTEMPTS_PAGE_SIZE })
+    return attemptsPage === null ? { ok: false, reason: "not_found" } : { ok: true, page: attemptsPage }
   } catch (error) {
     unstable_rethrow(error)
     console.error("Loading user attempts failed", error)

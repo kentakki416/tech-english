@@ -21,7 +21,7 @@ type Props = {
 }
 
 /**
- * 正の整数でない id（`abc`・`0`・`1e3`・`0x10` など）と、DB の ID の上限を超える id は null（問題の確認・修正の画面と同じ読み方）
+ * URL のパスの id をユーザーの ID の数値にする。正の整数でない id（`abc`・`0`・`1e3`・`0x10` など）と、DB の ID の上限を超える id は null
  */
 const convertPathIdToUserId = (id: string): number | null => {
   if (!/^\d+$/.test(id)) return null
@@ -30,7 +30,8 @@ const convertPathIdToUserId = (id: string): number | null => {
 }
 
 /**
- * 学習のまとめ・カレンダー・学習履歴・単語帳はマイページと同じ数字
+ * ユーザーの詳細を表示する。基本の情報・学習のまとめ・学習カレンダー・設問の種類ごとの正答率・週の目標・単語帳と、
+ * 学習履歴の最初の 10 件（「さらに読み込む」で続き）を出す。数字はユーザーのマイページと同じ。ユーザーが居なければ 404
  */
 export default async function UserDetailPage({ params }: Props) {
   await connection()

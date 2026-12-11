@@ -22,6 +22,9 @@ import {
 
 const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW }
 
+/**
+ * 章 alpha の章末テストに、先頭の correctCount 問を正解にして答えた提出の入力を作る
+ */
 const buildInput = (correctCount: number, overrides: { activeSeconds?: number } = {}) => ({
   activeSeconds: overrides.activeSeconds ?? 412,
   answers: buildTestAnswers(correctCount),
@@ -230,6 +233,9 @@ describe("submitGrammarTest", () => {
  * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
  */
 describe("submitGrammarTest（連続日数の救済）", () => {
+  /**
+   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo の mock を作る
+   */
   const setupRescue = () => {
     const repo = createGrammarTestRepo()
     repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])

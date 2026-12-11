@@ -17,10 +17,13 @@ export const formatAuthProvider = (provider: string): string => AUTH_PROVIDER_LA
 const NO_NAME_LABEL = "（名前なし）"
 
 /**
- * 名前があるか（null・空白だけなら false。Google の名前は空文字のことがある）
+ * ユーザーの名前があるかを返す。null・空文字・空白だけなら false（Google の名前は空文字のことがある）
  */
 export const hasUserName = (name: string | null): name is string => (name?.trim() ?? "") !== ""
 
+/**
+ * ユーザーの名前の表示を返す。名前があれば前後の空白を除いた名前、無ければ「（名前なし）」
+ */
 export const formatUserName = (name: string | null): string => (hasUserName(name) ? name.trim() : NO_NAME_LABEL)
 
 type GoalMetric = NonNullable<NonNullable<GetAdminUserResponse["stats"]["goal"]>["weekly_metric"]>

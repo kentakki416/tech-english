@@ -7,6 +7,9 @@ import PageBreadcrumb from "@/components/layout/PageBreadCrumb"
 export const metadata: Metadata = {
   title: "Calendar",
 }
+/**
+ * TailAdmin のデモのカレンダー（Calendar）を表示する
+ */
 export default function page() {
   return (
     <div>

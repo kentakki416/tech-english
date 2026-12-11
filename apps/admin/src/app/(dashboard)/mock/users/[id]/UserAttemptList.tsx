@@ -22,6 +22,9 @@ const formatAssists = (assists: MockUserAttempt["assists"]): string => {
   return parts.length > 0 ? parts.join("・") : "なし"
 }
 
+/**
+ * 学習履歴の表を表示する。解いた問題を新しい順に 10 件ずつ出し、「さらに読み込む」で次の 10 件を足す
+ */
 export function UserAttemptList({ attempts }: { attempts: MockUserAttempt[] }) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const visibleAttempts = attempts.slice(0, visibleCount)

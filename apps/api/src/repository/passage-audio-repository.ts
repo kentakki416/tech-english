@@ -19,7 +19,8 @@ export type PassageAudioWithPassage = {
  */
 export interface PassageAudioRepository {
   /**
-   * passages に passage_audios を left join して読む（passages の状態と公開日時も）。問題が無ければ null
+   * 問題の読み上げの音声を、問題の状態と公開日時と合わせて返す（passages に passage_audios を left join して読む）。
+   * 音声の行が無ければ audio は null、問題が無ければ null
    */
   findByPassageId(passageId: number): Promise<PassageAudioWithPassage | null>
   /**
@@ -28,7 +29,7 @@ export interface PassageAudioRepository {
   findByPassageIds(passageIds: number[]): Promise<Map<number, PassageAudioWithPassage>>
   /**
    * status = 'ready' のときだけ作り直しを依頼する（regenerate_requested_at = now、attempt_count = 0、last_error = null）。
-   * updated_at は変えない（公開し直しの判定〈updated_at < published_at〉を崩さないため）。行が無い・ready でないときは何もせず false
+   * updated_at は変えない。行が無い・ready でないときは何もせず false
    */
   requestRegeneration(passageId: number, now: Date): Promise<boolean>
   /**

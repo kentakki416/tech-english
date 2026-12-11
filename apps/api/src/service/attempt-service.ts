@@ -170,6 +170,9 @@ export type AttemptAudioView =
   | { status: "failed" | "pending" }
   | { blocks: { blockIndex: number; parts: AttemptAudioPartView[] }[]; status: "ready" }
 
+/**
+ * 挑戦の画面に出す問題の項目（タイトル・語数・難易度・公開中か）を作る。問題に難易度が無ければ throw する
+ */
 const buildPassageView = ({ isPublished, passage }: AttemptContent): AttemptPassageView => {
   /**
    * 挑戦がある問題は一度公開されているので難易度を必ず持つ（公開の条件。非公開に戻しても消えない）
@@ -179,7 +182,8 @@ const buildPassageView = ({ isPublished, passage }: AttemptContent): AttemptPass
 }
 
 /**
- * 位置は根拠のハイライトの計算に使い、レスポンスには出さない
+ * 本文のセグメントから位置を除き、レスポンスに出す項目（種類・文字列・辞書を引けるか・用語集の ID）だけにする。
+ * 辞書を引けるかと用語集の ID は、値があるときだけ持たせる
  */
 const stripSegmentRange = ({ canLookUp, glossaryEntryId, kind, text }: SegmentWithRange): PassageSegment => ({
   ...(canLookUp === undefined ? {} : { canLookUp }),
@@ -188,6 +192,9 @@ const stripSegmentRange = ({ canLookUp, glossaryEntryId, kind, text }: SegmentWi
   text,
 })
 
+/**
+ * 本文のブロックを、段落番号・セグメント・和訳を付けた画面用のブロックにする。code のブロックの和訳は null
+ */
 const buildBlockViews = (blocks: PassageBlock[], segmentsByBlock: SegmentWithRange[][]): AttemptBlockView[] => {
   const paragraphNumbers = numberParagraphs(blocks)
   return blocks.map((block, index) => ({
@@ -200,6 +207,9 @@ const buildBlockViews = (blocks: PassageBlock[], segmentsByBlock: SegmentWithRan
   }))
 }
 
+/**
+ * 用語集の項目を、画面に出す項目（見出し語・表記・意味・補足・品詞）だけにする
+ */
 const buildGlossaryViews = (glossary: GlossaryEntry[]): AttemptGlossaryEntryView[] =>
   glossary.map((entry) => ({
     id: entry.id,
@@ -211,7 +221,7 @@ const buildGlossaryViews = (glossary: GlossaryEntry[]): AttemptGlossaryEntryView
   }))
 
 /**
- * 正解が混ざらないよう明示的に取り出す
+ * 解答中に見せる設問の項目（問い・選択肢とその和訳・種類・順番）を作る。正解・解説・根拠は含めない
  */
 const buildQuestionView = (question: Question): AttemptQuestionView => ({
   id: question.id,
@@ -224,8 +234,8 @@ const buildQuestionView = (question: Question): AttemptQuestionView => ({
 })
 
 /**
- * 語義設問の対象語句を用語集から外してからセグメントに分けるので、その語句はどの出現も普通の単語になる（押すと辞書を引く）。
- * 対象の項目と表記が同じ別の項目も外す（残すと、その項目のほかの出現として対象語句の位置にも意味が出るため）
+ * 挑戦中の解答画面に返す内容（本文・用語集・設問・期限）を作る。語義設問の対象語句と、それと表記が同じ別の項目を用語集から外してから
+ * セグメントに分けるので、その語句はどの出現も普通の単語になる（押すと辞書を引く）
  */
 const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, now: Date): InProgressAttemptView => {
   /**
@@ -234,6 +244,9 @@ const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, n
   const hiddenGlossaryEntryIds = new Set(
     content.questions.flatMap((question) => (question.targetGlossaryEntryId === null ? [] : [question.targetGlossaryEntryId])),
   )
+  /**
+   * 対象の項目と表記が同じ別の項目も外す（残すと、その項目のほかの出現として対象語句の位置にも意味が出るため）
+   */
   const hiddenSurfaces = new Set(content.glossary.filter((entry) => hiddenGlossaryEntryIds.has(entry.id)).map((entry) => entry.surface))
   const glossary = content.glossary.filter((entry) => !hiddenSurfaces.has(entry.surface))
   const { blocks } = content.passage
@@ -254,7 +267,7 @@ const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, n
 }
 
 /**
- * ブロックが無い・code のブロック・引用が見つからなければ null
+ * 設問の根拠の引用が、本文のどのブロックのどのセグメントの範囲にあるかを求める。ブロックが無い・code のブロック・引用が見つからなければ null
  */
 const locateEvidence = (question: Question, blocks: PassageBlock[], segmentsByBlock: SegmentWithRange[][]): EvidenceView | null => {
   const block = blocks[question.evidenceBlockIndex]
@@ -266,7 +279,7 @@ const locateEvidence = (question: Question, blocks: PassageBlock[], segmentsByBl
 }
 
 /**
- * 最初に調べた順（lookups は id の昇順）に並べる。
+ * 調べた単語を、用語集の項目（ID）か、辞書の見出し語ごとに重複を除き、最初に調べた順（lookups は id の昇順）で返す。
  * 用語集の項目が消された（ID が null になった）ものは見出し語で重複を除く
  */
 const dedupeWordLookups = (lookups: WordLookupWithMeaning[]): ResultWordLookupView[] => {
@@ -281,6 +294,10 @@ const dedupeWordLookups = (lookups: WordLookupWithMeaning[]): ResultWordLookupVi
   })
 }
 
+/**
+ * 提出済みの挑戦の結果画面に返す内容（本文・用語集・設問ごとの正誤と根拠・調べた単語・読む速さ）を作る。
+ * 採点結果が無い・回答の無い設問があれば throw する
+ */
 const buildSubmittedView = (
   attempt: ReadingAttempt,
   content: AttemptContent,
@@ -345,6 +362,9 @@ const buildSubmittedView = (
   }
 }
 
+/**
+ * 挑戦の回答と調べた単語を読み、提出済みの挑戦の結果画面に返す内容を作る
+ */
 const loadSubmittedView = async (
   attempt: ReadingAttempt,
   content: AttemptContent,
@@ -358,6 +378,9 @@ const loadSubmittedView = async (
   return buildSubmittedView(attempt, content, answers, lookups)
 }
 
+/**
+ * 期限切れの挑戦に返す内容（挑戦の ID・開始日時・問題）を作る
+ */
 const buildExpiredView = (attempt: ReadingAttempt, content: AttemptContent): ExpiredAttemptView => ({
   id: attempt.id,
   passage: buildPassageView(content),
@@ -371,12 +394,15 @@ export type InProgressAttemptListView = {
 }
 
 /**
- * 期限内かは started_at で判定するので、期限の過ぎた行を expired に書き換えなくても結果は変わらない。読むだけにする
+ * ユーザーの期限内の挑戦中を、先に期限が切れる順に、期限・問題のタイトル・設問の数を付けて返す
  */
 export const listInProgressAttempts = async (
   input: { now: Date; userId: number },
   repo: { readingAttemptRepository: ReadingAttemptRepository },
 ): Promise<Result<InProgressAttemptListView>> => {
+  /**
+   * 期限内かは started_at で判定するので、期限の過ぎた行を expired に書き換えなくても結果は変わらない。読むだけにする
+   */
   const attempts = await repo.readingAttemptRepository.findAliveInProgressByUser(input.userId, calculateAliveSince(input.now))
   return ok({
     attempts: attempts.map((attempt) => ({
@@ -392,7 +418,8 @@ export const listInProgressAttempts = async (
 
 /**
  * そのユーザーの期限切れの挑戦中を expired にしてから、期限内の挑戦中があればそれを返し（isCreated: false）、
- * 無ければ新しく作る（isCreated: true）。新しく始められるのは公開中の問題だけで、非公開に戻された問題でも挑戦中なら再開できる
+ * 無ければ新しく作る（isCreated: true）。新しく始められるのは公開中の問題だけで、非公開に戻された問題でも挑戦中なら再開できる。
+ * ユーザーが居なければ 401、問題が無い・新しく作るときに公開中でなければ 404
  */
 export const startAttempt = async (
   input: { now: Date; passageId: number; userId: number },
@@ -432,7 +459,7 @@ export const startAttempt = async (
    */
   if (passage.timeLimitSeconds === null) throw new Error(`Published passage has no time limit: id=${passage.id}`)
 
-  const created = await repo.readingAttemptRepository.createInProgress({
+  const createdAttempt = await repo.readingAttemptRepository.createInProgress({
     passageId: input.passageId,
     startedAt: input.now,
     timeLimitSeconds: passage.timeLimitSeconds,
@@ -442,18 +469,19 @@ export const startAttempt = async (
    * 同時に開始されて部分 unique index に当たったときは、先に作られた方を返す。
    * 作られたばかりの行は read replica にまだ届いていないことがあるので primary から読む
    */
-  const attempt = created ?? await repo.readingAttemptRepository.findAliveInProgress(
+  const attempt = createdAttempt ?? await repo.readingAttemptRepository.findAliveInProgress(
     input.userId,
     input.passageId,
     aliveSince,
     PRIMARY_READ,
   )
   if (!attempt) throw new Error(`In-progress attempt disappeared after conflict: passageId=${input.passageId}, userId=${input.userId}`)
-  if (created) logger.info("AttemptService: Attempt started", { attemptId: created.id, passageId: input.passageId, userId: input.userId })
-  return ok({ isCreated: created !== null, view: buildInProgressView(attempt, content, input.now) })
+  if (createdAttempt) logger.info("AttemptService: Attempt started", { attemptId: createdAttempt.id, passageId: input.passageId, userId: input.userId })
+  return ok({ isCreated: createdAttempt !== null, view: buildInProgressView(attempt, content, input.now) })
 }
 
 /**
+ * ユーザーの挑戦を、状態に合わせて挑戦中・提出済みの結果・期限切れの内容にして返す。先にそのユーザーの期限の過ぎた挑戦中を expired にする。
  * 他人の挑戦・存在しない ID は 404（存在を明かさない）
  */
 export const getAttempt = async (
@@ -492,6 +520,9 @@ export const getAttempt = async (
   return ok(buildInProgressView(attempt, content, input.now))
 }
 
+/**
+ * 送られた回答を問題の設問と照らし、問題に無い設問への回答と、同じ設問への 2 つ目以降の回答を、回答の位置（path）付きのエラーにして返す。空なら正しい
+ */
 const validateAnswers = (answers: AnswerInput[], questions: Question[]): ApiErrorDetail[] => {
   const questionIds = new Set(questions.map((question) => question.id))
   const answeredIds = new Set<number>()
@@ -508,6 +539,10 @@ const validateAnswers = (answers: AnswerInput[], questions: Question[]): ApiErro
   })
 }
 
+/**
+ * 調べた単語を保存する形にそろえる。辞書の単語は見出し語を小文字にし、用語集の単語は見出し語を用語集の項目の lemma にする。
+ * 問題の用語集に無い項目を指す単語は除き、warn のログを残す
+ */
 const resolveWordLookups = (lookups: WordLookupInput[], glossary: GlossaryEntry[], attemptId: number): WordLookupInput[] => {
   const glossaryById = new Map(glossary.map((entry) => [entry.id, entry]))
   const droppedGlossaryEntryIds: (number | null)[] = []
@@ -527,8 +562,8 @@ const resolveWordLookups = (lookups: WordLookupInput[], glossary: GlossaryEntry[
 }
 
 /**
- * 採点は提出時点の設問で行い、かかった時間を壁時計で切り詰め、study_date をユーザーのタイムゾーンで決めて、
- * 挑戦・回答（全設問）・調べた単語を 1 トランザクションで保存する
+ * 挑戦を提出し、結果画面に返す内容を返す。採点は提出時点の設問で行い、かかった時間を壁時計で切り詰め、study_date をユーザーのタイムゾーンで決めて、
+ * 挑戦・回答（全設問）・調べた単語の保存と連続学習日数の救済を 1 トランザクションで行い、コミットの後にイベントを送る。提出済みなら保存済みの結果を返す
  */
 export const submitAttempt = async (
   input: {
@@ -596,7 +631,7 @@ export const submitAttempt = async (
     return err(badRequestError("Invalid answers", invalidAnswers))
   }
 
-  const graded = gradeAnswers(content.questions, input.answers)
+  const gradingResult = gradeAnswers(content.questions, input.answers)
   const elapsedSeconds = clampElapsedSeconds(input.activeSeconds, attempt.startedAt, input.now)
   /**
    * 和訳と読み上げはどちらも code 以外のブロックにだけあるので、その数で上限をかける（超えても 400 にせず、提出を失敗させない）
@@ -605,7 +640,7 @@ export const submitAttempt = async (
   const wordLookups = resolveWordLookups(input.wordLookups, content.glossary, attempt.id)
 
   const studyDate = formatDateInTimeZone(input.now, user.timezone)
-  const submitted = await repo.transactionRunner.run(async (tx) => {
+  const submitResult = await repo.transactionRunner.run(async (tx) => {
     /**
      * 挑戦の行より先に users の行を取る。アカウントの削除は users の行を取ってから cascade で挑戦の行を待つので、逆の順に取るとデッドロックになる。
      * 取れなければ（削除された）何も書かず、下で読み直して 404 にする
@@ -615,7 +650,7 @@ export const submitAttempt = async (
     const marked = await repo.readingAttemptRepository.markSubmitted(
       {
         attemptId: attempt.id,
-        correctCount: graded.correctCount,
+        correctCount: gradingResult.correctCount,
         elapsedSeconds,
         /**
          * 開始時点の制限時間で判定する
@@ -636,7 +671,7 @@ export const submitAttempt = async (
      */
     if (!marked) return null
     await repo.readingAttemptRepository.insertAnswers(
-      graded.answers.map((answer) => ({
+      gradingResult.answers.map((answer) => ({
         attemptId: attempt.id,
         isCorrect: answer.isCorrect,
         questionId: answer.questionId,
@@ -660,32 +695,32 @@ export const submitAttempt = async (
     return { events: rescue.events, marked }
   })
 
-  if (!submitted) {
-    const latest = await repo.readingAttemptRepository.findByIdForUser(attempt.id, input.userId, PRIMARY_READ)
-    if (latest?.status === "submitted") {
+  if (!submitResult) {
+    const latestAttempt = await repo.readingAttemptRepository.findByIdForUser(attempt.id, input.userId, PRIMARY_READ)
+    if (latestAttempt?.status === "submitted") {
       logger.debug("AttemptService: Attempt was submitted concurrently", { attemptId: attempt.id })
-      return ok(await loadSubmittedView(latest, content, repo.readingAttemptRepository, PRIMARY_READ))
+      return ok(await loadSubmittedView(latestAttempt, content, repo.readingAttemptRepository, PRIMARY_READ))
     }
     /**
      * 提出の間に期限切れにされた（アカウントごと削除されたなら 404）
      */
-    logger.debug("AttemptService: Attempt could not be submitted", { attemptId: attempt.id, status: latest?.status })
-    return latest ? err(conflictError("Attempt has expired")) : err(notFoundError("Attempt not found"))
+    logger.debug("AttemptService: Attempt could not be submitted", { attemptId: attempt.id, status: latestAttempt?.status })
+    return latestAttempt ? err(conflictError("Attempt has expired")) : err(notFoundError("Attempt not found"))
   }
 
-  deps.eventTracker.trackAll(submitted.events)
+  deps.eventTracker.trackAll(submitResult.events)
   logger.info("AttemptService: Attempt submitted", {
-    attemptId: submitted.marked.id,
-    correctCount: submitted.marked.correctCount,
-    elapsedSeconds: submitted.marked.elapsedSeconds,
+    attemptId: submitResult.marked.id,
+    correctCount: submitResult.marked.correctCount,
+    elapsedSeconds: submitResult.marked.elapsedSeconds,
     userId: input.userId,
   })
-  return ok(await loadSubmittedView(submitted.marked, content, repo.readingAttemptRepository, PRIMARY_READ))
+  return ok(await loadSubmittedView(submitResult.marked, content, repo.readingAttemptRepository, PRIMARY_READ))
 }
 
 /**
- * 他人の挑戦・存在しない ID は 404 で、挑戦の状態は問わない（解答画面と結果画面の両方で使う）。
- * audioPublicUrlBase が null（production で AUDIO_PUBLIC_URL_BASE が未設定）なら、音声があっても pending にする
+ * 挑戦の問題の読み上げの音声の状態と、作成済み（ready）ならブロックごとの音声の URL・長さ・単語の時刻を返す。
+ * 他人の挑戦・存在しない ID は 404 で、挑戦の状態は問わない。audioPublicUrlBase が null（production で AUDIO_PUBLIC_URL_BASE が未設定）なら、音声があっても pending にする
  */
 export const getAttemptAudio = async (
   input: { attemptId: number; userId: number },
@@ -701,13 +736,13 @@ export const getAttemptAudio = async (
   /**
    * reading_attempts の外部キーが restrict なので、挑戦があれば問題もある。それでも無ければ、取得 API なので 404 にする
    */
-  const found = await repo.passageAudioRepository.findByPassageId(attempt.passageId)
-  if (!found) {
+  const passageAudio = await repo.passageAudioRepository.findByPassageId(attempt.passageId)
+  if (!passageAudio) {
     logger.warn("AttemptService: Passage of attempt not found", { attemptId: attempt.id, passageId: attempt.passageId })
     return err(notFoundError("Passage not found"))
   }
 
-  const status = convertToUserAudioStatus(resolveAudioStatus(found.audio, found.passage))
+  const status = convertToUserAudioStatus(resolveAudioStatus(passageAudio.audio, passageAudio.passage))
   if (status !== "ready") return ok({ status })
   if (deps.audioPublicUrlBase === null) {
     logger.debug("AttemptService: Audio URL base is not configured", { passageId: attempt.passageId })
@@ -716,7 +751,7 @@ export const getAttemptAudio = async (
   /**
    * resolveAudioStatus はマニフェストがあるときだけ ready を返す
    */
-  const manifest = found.audio?.manifest
+  const manifest = passageAudio.audio?.manifest
   if (!manifest) throw new Error(`Ready passage audio has no manifest: passageId=${attempt.passageId}`)
 
   const baseUrl = deps.audioPublicUrlBase

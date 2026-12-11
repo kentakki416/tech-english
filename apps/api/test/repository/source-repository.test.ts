@@ -100,19 +100,28 @@ const WEBSITE_UPDATE_INPUT: WebsiteUpdateInput = {
 
 const NO_RESET: SourceUpdateOptions = { shouldResetCollectedCommit: false }
 
+/**
+ * 登録の入力から tagIds を外した、sources テーブルに書く項目を返す
+ */
 const omitTagIds = ({ tagIds, ...columns }: SourceCreateInput) => columns
 
 /**
- * 編集の入力のうち、書き換わるソースの列（tagIds と、変わらない fetchType を外したもの）
+ * 編集の入力から、書き換わるソースの列（tagIds と、変わらない fetchType を外したもの）を返す
  */
 const pickUpdatedColumns = ({ fetchType, tagIds, ...columns }: SourceUpdateInput) => columns
 
+/**
+ * repository でソースを登録し、登録したソースを返す。saved でなければ throw する
+ */
 const createSource = async (repository: SourceRepository, input: SourceCreateInput): Promise<SourceWithTags> => {
   const result = await repository.create(input)
   if (result.kind !== "saved") throw new Error(`Unexpected ${result.kind}: ${input.name}`)
   return result.source
 }
 
+/**
+ * repository でソースを編集し、編集したソースを返す。saved でなければ throw する
+ */
 const updateSource = async (
   repository: SourceRepository,
   id: number,
@@ -124,11 +133,17 @@ const updateSource = async (
   return result.source
 }
 
+/**
+ * tags テーブルにタグを入れ、入れた行を返す
+ */
 const insertTag = async (name: string, color: TagColor = "blue") => {
   const [row] = await testDb.insert(tags).values({ color, name }).returning()
   return row
 }
 
+/**
+ * ソースに付いたタグの id を、repository を通さずに source_tags テーブルから id の昇順に読む
+ */
 const selectSourceTagIds = async (sourceId: number): Promise<number[]> => {
   const rows = await testDb
     .select({ tagId: sourceTags.tagId })
@@ -138,6 +153,9 @@ const selectSourceTagIds = async (sourceId: number): Promise<number[]> => {
   return rows.map((row) => row.tagId)
 }
 
+/**
+ * source_documents テーブルにソースの文書を入れ、入れた行を返す
+ */
 const insertSourceDocument = async (sourceId: number, path: string) => {
   const [row] = await testDb.insert(sourceDocuments).values({ path, sourceId }).returning()
   return row
@@ -146,10 +164,13 @@ const insertSourceDocument = async (sourceId: number, path: string) => {
 let passageSequence = 0
 
 /**
- * passages を必須列と状態だけで入れる（content_hash は unique なので連番にする）
+ * 文書の問題を、必須列と状態だけで times 件入れる。content_hash に使う passageSequence を 1 件ごとに増やす
  */
 const insertPassages = async (sourceDocumentId: number, status: PassageStatus, times: number) => {
   for (let index = 0; index < times; index++) {
+    /**
+     * content_hash は unique なので連番にする
+     */
     passageSequence++
     await testDb.insert(passages).values({
       blocks: [{ text: "Body", type: "paragraph" }],
@@ -165,7 +186,7 @@ const insertPassages = async (sourceDocumentId: number, status: PassageStatus, t
 }
 
 /**
- * 集計の行は順序を決めていないので、比べる前に並べる
+ * 順序を決めていない集計の行を比べられるように、sourceId → status の順に並べた配列を返す
  */
 const sortCountRows = <Row extends { sourceId: number; status?: string }>(rows: Row[]): Row[] =>
   [...rows].sort((left, right) =>
@@ -305,14 +326,14 @@ describe("SourceRepository", () => {
       const frontend = await insertTag("frontend", "rose")
       const hooks = await insertTag("hooks", "emerald")
       const created = await createSource(sourceRepository, { ...GITHUB_INPUT, tagIds: [react.id, frontend.id] })
-      const other = await createSource(sourceRepository, { ...WEBSITE_INPUT, tagIds: [react.id, frontend.id] })
+      const otherSource = await createSource(sourceRepository, { ...WEBSITE_INPUT, tagIds: [react.id, frontend.id] })
 
       const updated = await updateSource(sourceRepository, created.id, { ...GITHUB_UPDATE_INPUT, tagIds: [react.id, hooks.id] }, NO_RESET)
 
       expect(updated.tags).toEqual([hooks, react])
       expect(await selectSourceTagIds(created.id)).toEqual([react.id, hooks.id])
-      expect(await selectSourceTagIds(other.id)).toEqual([react.id, frontend.id])
-      expect(await sourceRepository.findById(other.id)).toEqual(other)
+      expect(await selectSourceTagIds(otherSource.id)).toEqual([react.id, frontend.id])
+      expect(await sourceRepository.findById(otherSource.id)).toEqual(otherSource)
     })
 
     it("tagIds: [] で update するとタグが全部外れる（タグ自体は残る）", async () => {
@@ -442,12 +463,18 @@ describe("SourceRepository", () => {
 })
 
 describe("SourceRepository.deleteWithContent", () => {
+  /**
+   * ソースとその文書が残っていて、問題が passageCount 件のままであることを確かめる
+   */
   const expectNothingDeleted = async (sourceId: number, passageCount: number) => {
     expect(await testDb.select().from(sources).where(eq(sources.id, sourceId))).toHaveLength(1)
     expect(await testDb.select().from(sourceDocuments).where(eq(sourceDocuments.sourceId, sourceId))).toHaveLength(1)
     expect(await testDb.select().from(passages)).toHaveLength(passageCount)
   }
 
+  /**
+   * ソースとその文書を 1 つずつ入れ、両方を返す
+   */
   const insertSourceWithDocument = async () => {
     const source = await insertPassageSource()
     const document = await insertPassageDocument(source.id)
@@ -459,8 +486,8 @@ describe("SourceRepository.deleteWithContent", () => {
       const { document, source } = await insertGeneratedPassage()
       await insertPassage(document.id, { status: "rejected" })
       await insertSourceCollectionRun({ sourceId: source.id, status: "completed" })
-      const other = await insertSourceWithDocument()
-      const otherPassage = await insertPassage(other.document.id)
+      const otherSourceWithDocument = await insertSourceWithDocument()
+      const otherPassage = await insertPassage(otherSourceWithDocument.document.id)
 
       const result = await sourceRepository.deleteWithContent(source.id)
 
@@ -473,7 +500,7 @@ describe("SourceRepository.deleteWithContent", () => {
       expect(await testDb.select().from(sourceCollectionRuns)).toHaveLength(0)
       expect(await testDb.select().from(sourceTags).where(eq(sourceTags.sourceId, source.id))).toHaveLength(0)
       expect(await testDb.select().from(tags)).toHaveLength(1)
-      expect(await testDb.select().from(sources).where(eq(sources.id, other.source.id))).toHaveLength(1)
+      expect(await testDb.select().from(sources).where(eq(sources.id, otherSourceWithDocument.source.id))).toHaveLength(1)
     })
 
     it("本文候補の無いソースも消す", async () => {
@@ -496,8 +523,8 @@ describe("SourceRepository.deleteWithContent", () => {
       const attempt = await insertReadingAttempt(passage.id)
       await testDb.insert(attemptAnswers).values({ attemptId: attempt.id, isCorrect: true, questionId: passageQuestions[0].id, selectedChoiceIndex: 1 })
       await insertWordLookup(attempt, { lemma: "effect", source: "dictionary", surface: "effect" })
-      const other = await insertSourceWithDocument()
-      const otherPassage = await insertPublishedPassage(other.document.id)
+      const otherSourceWithDocument = await insertSourceWithDocument()
+      const otherPassage = await insertPublishedPassage(otherSourceWithDocument.document.id)
       const otherAttempt = await insertReadingAttempt(otherPassage.id)
 
       const result = await sourceRepository.deleteWithContent(source.id)

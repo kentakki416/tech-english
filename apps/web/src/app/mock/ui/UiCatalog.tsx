@@ -40,10 +40,16 @@ const CHOICE_SAMPLES: { isUserChoice: boolean, label: string, state: ChoiceOptio
 
 const PLAY_ICON = <svg aria-hidden className="size-3.5 translate-x-px" fill="currentColor" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" /></svg>
 
+/**
+ * UI の部品の見本。ボタン・4 択の選択肢・アイコンのボタン・チップとセグメント・難易度の札と進み具合のバーなどを、状態ごとに並べて表示する
+ */
 export function UiCatalog() {
   const [selectedTags, setSelectedTags] = useState<string[]>(["React"])
   const [range, setRange] = useState<(typeof RANGE_OPTIONS)[number]["value"]>("year")
 
+  /**
+   * 見本のチップの選択を付け外しする
+   */
   const toggleTag = (tag: string) =>
     setSelectedTags(current => (current.includes(tag) ? current.filter(item => item !== tag) : [...current, tag]))
 

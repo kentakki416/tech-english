@@ -12,14 +12,20 @@ import { GrammarInlineText } from "./GrammarInlineText"
 import { ReorderExercise } from "./ReorderExercise"
 import { ResultMark } from "./ResultMark"
 
+/**
+ * 何も変えずに undefined を返す
+ */
 const doNothing = () => undefined
 
 /**
- * 答えの部品を押せない形で出し、答えた選択肢・語・入力に正誤を付ける。
- * 今の問題の形で出せない答え（教材が直って語や選択肢が変わった）は、部品に戻すと一部が消えるので、送った答えを文で出す
+ * 答えた 1 問を、選択・並べ替え・穴埋めの部品のまま押せない形で出し、答えた選択肢・語・入力に正誤を付ける。
+ * 答えが今の問題の形に合わない（教材が直って語や選択肢が変わった）ときは、送った答えを文で出す
  */
 function AnsweredExercise({ choiceOrder, exercise, feedback }: { choiceOrder: readonly number[], exercise: GrammarPublicExercise, feedback: ExerciseFeedback }) {
   const { answer } = feedback
+  /**
+   * 今の問題の形に合わない答えは、部品に戻すと一部が消えるので、文で出す
+   */
   if (!isAnswerForExercise(exercise, answer)) {
     return (
       <p className="mt-4 text-sm text-fg">
@@ -41,7 +47,8 @@ function AnsweredExercise({ choiceOrder, exercise, feedback }: { choiceOrder: re
 }
 
 /**
- * 問題ごとの結果の 1 問。間違えた問題は開いた状態、正解した問題はたたむ
+ * 章末テストの結果の 1 問を、問の番号・正誤の印・問題文の見出しで開閉できる形で出す。開くと出典・問題文・自分の答え・採点の結果を出す。
+ * 間違えた問題は開いた状態、正解した問題はたたんだ状態で始める
  */
 export function GrammarTestResultItem({
   choiceOrder,

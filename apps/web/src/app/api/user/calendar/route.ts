@@ -11,7 +11,8 @@ import { ApiClientError } from "@/libs/api-client"
 const calendarRangeSchema = getUserCalendarQueryStringSchema.required()
 
 /**
- * 学習カレンダーの月表示で、年表示のデータより前の月を Client Component から取得する BFF
+ * 学習カレンダーの月表示で、年表示のデータより前の月の学習を、from〜to の範囲で api から取って返す BFF。
+ * 範囲が無い・不正なら 400、api の失敗はその status（api に届かなければ 500）で返す
  */
 export const GET = async (req: NextRequest) => {
   const parsed = calendarRangeSchema.safeParse(Object.fromEntries(req.nextUrl.searchParams))

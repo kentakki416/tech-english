@@ -9,8 +9,7 @@ const BAND_CLASS = defineClassNames("relative flex h-12 items-center gap-2 round
 const HIDDEN_CLASS = defineClassNames("pointer-events-none -translate-y-2 opacity-0 motion-reduce:translate-y-0")
 
 /**
- * 元の帯が上に隠れたときに、ボードの列の上に留める 1 行の帯。
- * 見た目の複製なので読み上げから外し、キーボードと読み上げは元の帯のボタンを使う。隠している間は押せないようにする
+ * 元の帯が上に隠れたときに、ボードの列の上に留める 1 行の帯。ユニットの番号・題・進みと文法ガイドへのボタンを出し、isShown が false の間は隠して押せないようにする
  */
 export function PathUnitStickyBand({
   completedTileCount,
@@ -26,6 +25,9 @@ export function PathUnitStickyBand({
   const tileCount = unit.tiles.length
 
   return (
+    /**
+     * 見た目の複製なので読み上げから外し、キーボードと読み上げは元の帯のボタンを使う
+     */
     <div aria-hidden className={`${BAND_CLASS} ${isShown ? "" : HIDDEN_CLASS} ${isCelebrating ? "ring-primary after:opacity-100" : "ring-select/25 after:opacity-0"}`} inert={!isShown}>
       <p className="shrink-0 font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">
         ユニット {unit.order}

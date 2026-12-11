@@ -2,9 +2,12 @@ import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
- * 行の箱の高さは読み込み後の文字の行の高さと同じにし、読み込んだときに下の段がずれないようにする
+ * 文字の 1 行の骨組み。行の箱（boxClassName）の中に、灰色の棒（className）を縦の中央に置いて表示する
  */
 function SkeletonLine({ boxClassName, className }: { boxClassName: string, className: string }) {
+  /**
+   * 行の箱の高さは読み込み後の文字の行の高さと同じにし、読み込んだときに下の段がずれないようにする
+   */
   return (
     <div className={`flex items-center ${boxClassName}`}>
       <Skeleton className={className} />
@@ -12,6 +15,9 @@ function SkeletonLine({ boxClassName, className }: { boxClassName: string, class
   )
 }
 
+/**
+ * 文法の目次の章のカード 1 枚の骨組み（番号・題・説明・札・進み具合の形）を灰色で表示する
+ */
 function GrammarChapterCardSkeleton() {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface">
@@ -40,6 +46,9 @@ function GrammarChapterCardSkeleton() {
   )
 }
 
+/**
+ * 文法の目次を読み込む間に出す骨組み。見出しと説明、「続きから」のカード、絞り込み、部の見出しと章のカード 6 枚の形を灰色で並べ、待ちのルミを出す
+ */
 export default function GrammarChaptersLoading() {
   return (
     <main className="relative mx-auto max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10">

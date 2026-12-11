@@ -11,18 +11,22 @@ export const metadata: Metadata = {
   title: "単語帳",
 }
 
+/**
+ * 単語帳の 1 回分の頁。今日のカードを 1 枚ずつめくって答える画面（答えで reviewVocabularyCardAction）を表示する。
+ * カードが無ければ、今日の分は終わったことと次の復習の日を出す
+ */
 export default async function VocabularySessionPage() {
   /**
    * 統計は、ふりかえりの累計（1 回分の前の累計 + この回で得た XP）を出すためだけに取る。取れなくても 1 回分は始める
    */
-  const [session, stats] = await Promise.all([
+  const [vocabularySession, userStats] = await Promise.all([
     vocabularyApi.getSession(),
     getUserStats().catch(() => null),
   ]).catch(redirectIfSessionRejected)
   /**
    * カードが無ければ「今日の分は終わりました」を出す（次の復習の日を出すため summary も取る）
    */
-  const summary = session.cards.length === 0 ? await vocabularyApi.getSummary().catch(redirectIfSessionRejected) : null
+  const summary = vocabularySession.cards.length === 0 ? await vocabularyApi.getSummary().catch(redirectIfSessionRejected) : null
 
   return (
     <VocabularySession
@@ -30,11 +34,11 @@ export default async function VocabularySessionPage() {
        * 描くたびに変えて、ふりかえりの「次の N 枚へ」の router.refresh() で VocabularySession を作り直す（前の回の state を持ち越さない）
        */
       key={crypto.randomUUID()}
-      cards={session.cards}
-      initialXpTotal={stats?.xp.total ?? null}
+      cards={vocabularySession.cards}
+      initialXpTotal={userStats?.xp.total ?? null}
       nextDueDate={summary?.next_due_date ?? null}
       reviewAction={reviewVocabularyCardAction}
-      todayRemainingCount={session.remaining_count}
+      todayRemainingCount={vocabularySession.remaining_count}
     />
   )
 }

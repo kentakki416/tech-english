@@ -12,6 +12,9 @@ const SHORTCUTS: { keys: string[], label: string }[] = [
   { keys: ["?"], label: "この一覧を表示" },
 ]
 
+/**
+ * 解答画面で使えるキーボードショートカットの一覧をダイアログで表示する。「閉じる」を押すと onClose を呼ぶ
+ */
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog labelledBy="shortcuts-title">

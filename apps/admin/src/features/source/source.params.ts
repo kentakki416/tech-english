@@ -8,7 +8,7 @@ import { convertSearchParamBySchema, type SearchParamValue } from "@/libs/search
 type SourceFetchType = GetSourceResponse["source"]["fetch_type"]
 
 /**
- * ソース一覧の `?fetch_type=`。不正・未指定と、ローカル以外のサイト（サイトのソースはローカルだけ）は GitHub
+ * ソース一覧の `?fetch_type=` から、一覧に出す取得方法を返す。不正・未指定と、ローカル以外のサイト（サイトのソースはローカルだけ）は GitHub
  */
 export const parseSourceListFetchType = (value: SearchParamValue): SourceFetchType => {
   const fetchType = convertSearchParamBySchema(sourceFetchTypeSchema, value, "github_repository")

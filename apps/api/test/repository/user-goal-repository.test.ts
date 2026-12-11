@@ -14,6 +14,9 @@ const GOAL_INPUT = {
   weeklyTarget: 5,
 }
 
+/**
+ * ユーザーの週の目標の行を、DB から直接読んで返す
+ */
 const selectGoalRows = async (userId: number) => testDb.select().from(userGoals).where(eq(userGoals.userId, userId))
 
 beforeEach(async () => {

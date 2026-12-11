@@ -39,6 +39,9 @@ const LEAVE_DURATION_MS = 300
  */
 const FLIP_HALF_MS = 220
 
+/**
+ * モックの状態から、最初に答え終えたカードの答えと、カードをめくった状態で始めるかを決める
+ */
 const buildInitialProgress = (state: VocabularySessionMockState): { answers: Grade[], isFlipped: boolean } => {
   if (state === "review" || state === "save_failed") return { answers: REVIEWED_GRADES, isFlipped: false }
   return { answers: ["remembered", "forgot"], isFlipped: state === "back" || state === "pron_sentence" }
@@ -50,20 +53,29 @@ const buildInitialProgress = (state: VocabularySessionMockState): { answers: Gra
 const isInteractiveTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && ["A", "BUTTON", "INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)
 
+/**
+ * ブラウザの音声合成を返す。無いブラウザでは null
+ */
 const getSpeechSynthesis = (): SpeechSynthesis | null => (typeof window.speechSynthesis === "undefined" ? null : window.speechSynthesis)
 
 /**
- * モック：発音の再生。本番は mp3（単語は見出し語ごとの音声、1 文は読み上げの音声の区間）を鳴らすが、モックはブラウザの音声合成で代わりに読む。
- * 同じボタンをもう一度押すと止め、もう一方を押すと切り替える
+ * 発音の再生（モック）。単語・1 文の発音をブラウザの音声合成で読み、再生中のもの（playing）と、止める関数・切り替える関数を返す。
+ * 同じボタンをもう一度押すと止め、もう一方を押すと切り替える。音声合成が無いブラウザでは、少し待って再生を終えたことにする
  */
 function usePronunciationMock(initialPlaying: PronunciationTarget | null) {
   const [playing, setPlaying] = useState<PronunciationTarget | null>(initialPlaying)
 
+  /**
+   * 発音の再生を止める
+   */
   const stop = () => {
     getSpeechSynthesis()?.cancel()
     setPlaying(null)
   }
 
+  /**
+   * target（単語か 1 文）の text の発音を再生する。同じものを再生中なら止める
+   */
   const toggle = (target: PronunciationTarget, text: string) => {
     const synthesis = getSpeechSynthesis()
     synthesis?.cancel()
@@ -72,15 +84,18 @@ function usePronunciationMock(initialPlaying: PronunciationTarget | null) {
       return
     }
     setPlaying(target)
-    const finish = () => setPlaying(current => (current === target ? null : current))
+    /**
+     * 再生を終えたことにする（その間に別のものへ切り替えていなければ、再生中を空にする）
+     */
+    const endPlayback = () => setPlaying(current => (current === target ? null : current))
     if (!synthesis) {
-      window.setTimeout(finish, target === "word" ? 900 : 3000)
+      window.setTimeout(endPlayback, target === "word" ? 900 : 3000)
       return
     }
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = "en-US"
     utterance.rate = target === "word" ? 0.9 : 1
-    utterance.onend = finish
+    utterance.onend = endPlayback
     synthesis.speak(utterance)
   }
 
@@ -88,7 +103,7 @@ function usePronunciationMock(initialPlaying: PronunciationTarget | null) {
 }
 
 /**
- * 1 枚のカード。めくると横に回り、真横を向いた瞬間に表と裏を差し替える（差し替えは親が FLIP_HALF_MS 後に行う）。
+ * 単語帳のカード 1 枚。押すと onFlip を呼び、めくると横に回る。表と裏のどちらを出すかは shownFlipped で決まり、親が真横を向いた瞬間（FLIP_HALF_MS 後）に差し替える。
  * めくり終わった後は変形を残さない（3D の変形が残ると文字がぼやけるため）
  */
 function FlipCard({
@@ -121,45 +136,57 @@ function FlipCard({
 }
 
 /**
+ * 単語帳の 1 回分（モック）。上のバー、カードの束、めくる・答えるボタンを表示し、全部答えたらふりかえり、カードが無ければ今日の分が終わったことを出す。
  * Space / Enter でめくり、めくった後は → で覚えた、← でまだ。答えたカードは横に飛んで、次のカードが束から上がってくる。
- * めくるたびに紙をめくる音を鳴らす（上部バーで消せる）
+ * めくるたびに紙をめくる音を鳴らす（上のバーで消せる）
  */
 export function VocabularySessionMock({ initialState }: { initialState: VocabularySessionMockState }) {
   const cards = initialState === "done" ? [] : MOCK_VOCABULARY_CARDS
-  const initial = buildInitialProgress(initialState)
-  const [answers, setAnswers] = useState<Grade[]>(initial.answers)
-  const [isFlipped, setIsFlipped] = useState(initial.isFlipped)
-  const [shownFlipped, setShownFlipped] = useState(initial.isFlipped)
+  const initialProgress = buildInitialProgress(initialState)
+  const [answers, setAnswers] = useState<Grade[]>(initialProgress.answers)
+  const [isFlipped, setIsFlipped] = useState(initialProgress.isFlipped)
+  const [shownFlipped, setShownFlipped] = useState(initialProgress.isFlipped)
   const [flipCount, setFlipCount] = useState(0)
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null)
   const sound = usePaperSound()
   const speech = usePronunciationMock(initialState === "pron_word" ? "word" : initialState === "pron_sentence" ? "sentence" : null)
-  const current = cards[answers.length]
+  const currentCard = cards[answers.length]
   const pronunciation: MockPronunciation = {
     hasSentence: initialState !== "no_sentence",
     isWordReady: initialState !== "word_pending",
-    onToggle: target => current && speech.toggle(target, target === "word" ? current.lemma : current.sentence?.text.replace(/`/g, "") ?? ""),
+    onToggle: target => currentCard && speech.toggle(target, target === "word" ? currentCard.lemma : currentCard.sentence?.text.replace(/`/g, "") ?? ""),
     playing: speech.playing,
   }
 
+  /**
+   * カードをめくる（表と裏を切り替える）。発音を止めて紙をめくる音を鳴らし、真横を向く瞬間（FLIP_HALF_MS 後）に面を差し替える。
+   * 動きを減らす設定ではすぐ差し替える。カードが飛んでいく途中は何もしない
+   */
   const flip = () => {
     if (leaving) return
     speech.stop()
-    const next = !isFlipped
-    setIsFlipped(next)
+    const nextIsFlipped = !isFlipped
+    setIsFlipped(nextIsFlipped)
     sound.play()
     if (isReducedMotion()) {
-      setShownFlipped(next)
+      setShownFlipped(nextIsFlipped)
       return
     }
     setFlipCount(count => count + 1)
-    window.setTimeout(() => setShownFlipped(next), FLIP_HALF_MS)
+    window.setTimeout(() => setShownFlipped(nextIsFlipped), FLIP_HALF_MS)
   }
 
+  /**
+   * めくった後のカードに答え（覚えた・まだ）を付ける。発音を止め、カードを答えの向きへ飛ばしてから次のカードへ進める（動きを減らす設定ではすぐ進める）。
+   * めくる前と、飛んでいく途中は何もしない
+   */
   const answer = (grade: Grade) => {
     if (!isFlipped || leaving) return
     speech.stop()
-    const finish = () => {
+    /**
+     * 答えを記録して、次のカードを表で出す状態に戻す
+     */
+    const recordAnswerAndShowNext = () => {
       setAnswers(previous => [...previous, grade])
       setIsFlipped(false)
       setShownFlipped(false)
@@ -167,16 +194,19 @@ export function VocabularySessionMock({ initialState }: { initialState: Vocabula
       setLeaving(null)
     }
     if (isReducedMotion()) {
-      finish()
+      recordAnswerAndShowNext()
       return
     }
     setLeaving(grade === "remembered" ? "right" : "left")
-    window.setTimeout(finish, LEAVE_DURATION_MS)
+    window.setTimeout(recordAnswerAndShowNext, LEAVE_DURATION_MS)
   }
 
   useEffect(() => {
+    /**
+     * キーでカードを操作する。Space / Enter でめくり（入力欄・ボタン・リンクにフォーカスがあるときはその要素に任せる）、→ で覚えた、← でまだを付ける
+     */
     const handleKeydown = (event: KeyboardEvent) => {
-      if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || !current) return
+      if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || !currentCard) return
       if (event.key === " " || event.key === "Enter") {
         if (isInteractiveTarget(event.target)) return
         event.preventDefault()
@@ -198,7 +228,7 @@ export function VocabularySessionMock({ initialState }: { initialState: Vocabula
       <main className="relative flex flex-1 flex-col justify-center overflow-x-clip px-4 py-8 sm:py-12">
         {cards.length === 0 ? (
           <SessionDone />
-        ) : !current ? (
+        ) : !currentCard ? (
           <SessionReview answers={answers} cards={cards} hasSaveFailure={initialState === "save_failed"} />
         ) : (
           <div className="mx-auto w-full max-w-[560px]">
@@ -210,7 +240,7 @@ export function VocabularySessionMock({ initialState }: { initialState: Vocabula
                     leaving === "right" ? "translate-x-[115%] rotate-12 opacity-0" : leaving === "left" ? "translate-x-[-115%] -rotate-12 opacity-0" : ""
                   }`}
                 >
-                  <FlipCard card={current} flipCount={flipCount} pronunciation={pronunciation} shownFlipped={shownFlipped} onFlip={flip} />
+                  <FlipCard card={currentCard} flipCount={flipCount} pronunciation={pronunciation} shownFlipped={shownFlipped} onFlip={flip} />
                 </div>
               </div>
             </div>

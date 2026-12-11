@@ -10,11 +10,13 @@ type Run = {
 }
 
 /**
- * ブロックの本文を、インラインコード・用語集の語句・根拠のハイライトごとの連続区間に分ける
- *
- * 用語集の語句と根拠の引用は重なりうる（引用の中に語句がある）ため、1 文字ずつ属性を付けてからまとめる。
+ * ブロックの本文を、インラインコード・用語集の語句・根拠のハイライトの属性が同じ連続区間（Run）の配列に分ける。
+ * バッククォートは除き、語句と引用はバッククォートを除いた本文の最初の出現に付ける
  */
 const buildRuns = (text: string, entries: AdminGlossaryEntry[], quote: string | null): Run[] => {
+  /**
+   * 用語集の語句と根拠の引用は重なりうる（引用の中に語句がある）ため、1 文字ずつ属性を付けてからまとめる
+   */
   let plain = ""
   const codeFlags: boolean[] = []
   let isInCode = false
@@ -53,7 +55,7 @@ const buildRuns = (text: string, entries: AdminGlossaryEntry[], quote: string | 
 }
 
 /**
- * 段落番号（見出しとコードは数えない）。設問の "paragraph 1" と対応する
+ * ブロックごとの段落番号（1 始まり）を返す。見出しとコードは数えず null。設問の "paragraph 1" と対応する
  */
 const numberParagraphs = (blocks: AdminBlock[]): (number | null)[] => {
   let count = 0

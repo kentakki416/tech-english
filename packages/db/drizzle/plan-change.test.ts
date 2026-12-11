@@ -11,6 +11,9 @@ import { decideUserPlanChange } from "./plan-change"
 const NOW = new Date("2026-12-10T03:00:00.000Z")
 const ENDS_AT = new Date("2027-01-31T00:00:00.000Z")
 
+/**
+ * 2026-12-01 に始まった期限なしの Pro の購読を作り、overrides の項目で上書きする
+ */
 const buildSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription => ({
   id: 1,
   endsAt: null,

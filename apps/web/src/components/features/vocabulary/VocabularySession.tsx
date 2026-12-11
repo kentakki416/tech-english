@@ -22,6 +22,9 @@ type Grade = ReviewVocabularyCardRequest["grade"]
 
 type ReviewAction = (input: ReviewVocabularyCardRequest) => Promise<ReviewVocabularyCardActionResult>
 
+/**
+ * 単語の復習の画面の上のバーを出す。単語帳へ戻るリンク、何枚目か（答えた数 + 1 / total）と進み具合のマス、効果音のオン・オフ（onToggleSound）を並べる
+ */
 function SessionTopBar({
   answers,
   isSoundEnabled,
@@ -58,6 +61,9 @@ function SessionTopBar({
   )
 }
 
+/**
+ * 今日の復習のカードが無いときの画面を出す。次の復習の日（あれば）を伝え、問題を解くボタンと単語帳のトップへのボタンを並べる
+ */
 function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
   return (
     <div className="mx-auto max-w-md text-center">
@@ -81,9 +87,8 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
 }
 
 /**
- * 答えたら保存を待たずに次のカードへ進む。保存は Server Action で 1 枚ずつ行い、失敗したカードはふりかえりで送り直せる。
- * Server Action の呼び出し自体が失敗した（通信が切れた・デプロイで action が変わった）ときも失敗として扱い、エラー画面にしない。
- * カードの発音の再生はここで 1 つだけ持ち、カードに渡す
+ * 単語の復習の 1 回分を出す。カードを 1 枚ずつ出し、答えたら保存を待たずに次のカードへ進み、全部答えたらふりかえりを出す。
+ * 答えは reviewAction で 1 枚ずつ保存し、保存できなかったカードはふりかえりで送り直せる。カードが無ければ、今日の分が終わったことを出す
  */
 export function VocabularySession({
   cards,
@@ -104,36 +109,51 @@ export function VocabularySession({
   const [answers, setAnswers] = useState<CardAnswer[]>([])
   const [, startSaving] = useTransition()
   const sound = useSoundEffects()
+  /**
+   * カードの発音の再生はここで 1 つだけ持ち、カードに渡す
+   */
   const pronunciation = usePronunciation()
-  const current = cards[answers.length]
+  const currentCard = cards[answers.length]
 
-  const save = (target: CardAnswer) => {
+  /**
+   * 答えを reviewAction で保存し、保存できたか・失敗したかと得た報酬を、clientReviewId が同じ答えに入れる
+   */
+  const saveAnswer = (cardAnswer: CardAnswer) => {
     startSaving(async () => {
+      /**
+       * Server Action の呼び出し自体が失敗した（通信が切れた・デプロイで action が変わった）ときも失敗として扱い、エラー画面にしない
+       */
       const result = await reviewAction({
-        active_seconds: target.activeSeconds,
-        client_review_id: target.clientReviewId,
-        grade: target.grade,
-        lemma: target.lemma,
+        active_seconds: cardAnswer.activeSeconds,
+        client_review_id: cardAnswer.clientReviewId,
+        grade: cardAnswer.grade,
+        lemma: cardAnswer.lemma,
       }).catch((): ReviewVocabularyCardActionResult => ({ status: "failed" }))
       startSaving(() => {
-        setAnswers(previous => previous.map(item => (item.clientReviewId === target.clientReviewId
+        setAnswers(previous => previous.map(item => (item.clientReviewId === cardAnswer.clientReviewId
           ? { ...item, rewards: result.status === "saved" ? result.rewards : item.rewards, saveStatus: result.status }
           : item)))
       })
     })
   }
 
-  const answer = (grade: Grade, activeSeconds: number) => {
-    if (!current) return
-    const next: CardAnswer = { activeSeconds, clientReviewId: crypto.randomUUID(), grade, lemma: current.lemma, rewards: null, saveStatus: "saving" }
-    setAnswers(previous => [...previous, next])
-    save(next)
+  /**
+   * 今のカードへの答え（grade と見ていた秒数）を保存中として answers の後ろに足し（次のカードへ進む）、保存を始める
+   */
+  const answerCurrentCard = (grade: Grade, activeSeconds: number) => {
+    if (!currentCard) return
+    const newAnswer: CardAnswer = { activeSeconds, clientReviewId: crypto.randomUUID(), grade, lemma: currentCard.lemma, rewards: null, saveStatus: "saving" }
+    setAnswers(previous => [...previous, newAnswer])
+    saveAnswer(newAnswer)
   }
 
-  const retryFailed = () => {
-    const failed = answers.filter(item => item.saveStatus === "failed")
+  /**
+   * 保存に失敗した答えを保存中に戻し、同じ clientReviewId でもう一度保存する
+   */
+  const retryFailedSaves = () => {
+    const failedAnswers = answers.filter(item => item.saveStatus === "failed")
     setAnswers(previous => previous.map(item => (item.saveStatus === "failed" ? { ...item, saveStatus: "saving" } : item)))
-    for (const item of failed) save(item)
+    for (const failedAnswer of failedAnswers) saveAnswer(failedAnswer)
   }
 
   return (
@@ -142,18 +162,18 @@ export function VocabularySession({
       <main className="relative flex flex-1 flex-col justify-center overflow-x-clip px-4 py-8 sm:py-12">
         {cards.length === 0 ? (
           <SessionDone nextDueDate={nextDueDate} />
-        ) : current ? (
+        ) : currentCard ? (
           <FlashCard
-            key={current.lemma}
-            card={current}
+            key={currentCard.lemma}
+            card={currentCard}
             isFirst={answers.length === 0}
             pronunciation={pronunciation}
             remainingCount={cards.length - answers.length - 1}
-            onAnswer={answer}
+            onAnswer={answerCurrentCard}
             onFlip={sound.playFlip}
           />
         ) : (
-          <SessionReview answers={answers} cards={cards} initialXpTotal={initialXpTotal} todayRemainingCount={todayRemainingCount} onRetrySave={retryFailed} />
+          <SessionReview answers={answers} cards={cards} initialXpTotal={initialXpTotal} todayRemainingCount={todayRemainingCount} onRetrySave={retryFailedSaves} />
         )}
       </main>
     </div>

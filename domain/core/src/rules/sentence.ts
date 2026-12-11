@@ -28,7 +28,7 @@ const SENTENCE_END_PATTERN = /[.!?](?=\s)/g
 const ABBREVIATIONS = ["e.g.", "i.e.", "etc.", "vs."]
 
 /**
- * 文の終わりの位置（記号の次の index）の一覧。インラインコードの中と略語は除く
+ * 本文の文の終わりの位置（記号の次の index）を並べる。インラインコードの中と略語（ABBREVIATIONS）の終わりは除く
  */
 const findSentenceEnds = (text: string): number[] => {
   const codeRanges = [...text.matchAll(INLINE_CODE_PATTERN)].map((match) => ({
@@ -42,15 +42,16 @@ const findSentenceEnds = (text: string): number[] => {
 }
 
 /**
- * 単語の位置 [start, end) を含む 1 文を切り出す。前後の空白は除き、長すぎれば単語の前後を残して … で切る
+ * 単語の位置 [start, end) を含む 1 文を本文から切り出し、ブロックの中での文の位置と、切り出した文の中での単語の位置も返す。
+ * 前後の空白は除き、MAX_SENTENCE_LENGTH より長ければ単語の前後を残して … で切る
  */
 export const extractSentence = (text: string, range: { end: number; start: number }): ExtractedSentence => {
-  const ends = findSentenceEnds(text)
-  const startCandidates = ends.filter((end) => end <= range.start)
+  const sentenceEnds = findSentenceEnds(text)
+  const startCandidates = sentenceEnds.filter((end) => end <= range.start)
   const rawStart = startCandidates.length > 0 ? startCandidates[startCandidates.length - 1] : 0
-  const rawEnd = ends.find((end) => end >= range.end) ?? text.length
-  const raw = text.slice(rawStart, rawEnd)
-  const sentenceStart = rawStart + (raw.length - raw.trimStart().length)
+  const rawEnd = sentenceEnds.find((end) => end >= range.end) ?? text.length
+  const rawSentence = text.slice(rawStart, rawEnd)
+  const sentenceStart = rawStart + (rawSentence.length - rawSentence.trimStart().length)
   const sentence = text.slice(sentenceStart, rawEnd).trimEnd()
   const highlightStart = range.start - sentenceStart
   const highlightEnd = range.end - sentenceStart

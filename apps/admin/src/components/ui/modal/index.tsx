@@ -10,6 +10,10 @@ interface ModalProps {
   isFullscreen?: boolean;
 }
 
+/**
+ * 画面の中央に出すダイアログ。isOpen の間だけ出して背景のスクロールを止め、Esc・背景・右上の閉じるボタン（showCloseButton）で onClose を呼ぶ。
+ * isFullscreen なら背景を敷かずに画面いっぱいに出す
+ */
 export function Modal({
   isOpen,
   onClose,
@@ -21,18 +25,21 @@ export function Modal({
   const modalRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
+    /**
+     * Esc を押したら onClose を呼ぶ
+     */
+    const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose()
       }
     }
 
     if (isOpen) {
-      document.addEventListener("keydown", handleEscape)
+      document.addEventListener("keydown", closeOnEscape)
     }
 
     return () => {
-      document.removeEventListener("keydown", handleEscape)
+      document.removeEventListener("keydown", closeOnEscape)
     }
   }, [isOpen, onClose])
 

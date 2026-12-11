@@ -7,6 +7,9 @@ interface YouTubeEmbedProps {
   className?: string;
 }
 
+/**
+ * YouTube の動画（videoId）を、aspectRatio の比率の枠に埋め込んで出す
+ */
 export default function YouTubeEmbed({
   videoId,
   aspectRatio = "16:9",

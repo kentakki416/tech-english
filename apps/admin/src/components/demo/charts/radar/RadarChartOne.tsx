@@ -10,6 +10,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモのレーダーチャート。国ごとの点数（Score）の 1 系列
+ */
 export default function RadarChartOne() {
   const { theme } = useTheme()
   const isDark = theme === "dark"

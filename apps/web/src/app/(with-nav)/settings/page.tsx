@@ -16,13 +16,17 @@ export const metadata: Metadata = {
 }
 
 /**
- * タイムゾーンの候補。現在の値が一覧に無ければ（UTC や別名）先頭に足す
+ * タイムゾーンの選択肢を、Intl.supportedValuesOf が返すタイムゾーンの一覧で返す。今の値が一覧に無ければ（UTC や別名）先頭に足す
  */
 const listTimezoneOptions = (current: string): string[] => {
-  const zones = Intl.supportedValuesOf("timeZone")
-  return zones.includes(current) ? zones : [current, ...zones]
+  const timeZones = Intl.supportedValuesOf("timeZone")
+  return timeZones.includes(current) ? timeZones : [current, ...timeZones]
 }
 
+/**
+ * 設定の頁。目標のフォーム（保存で saveGoalAction）、タイムゾーンの選択（変えると updateTimezoneAction）、リマインダーの案内、
+ * ログアウトのボタン（logoutAction）、アカウントの削除の頁へのリンクを表示する
+ */
 export default async function SettingsPage() {
   const [user, { goal }] = await Promise.all([getUser(), learningRecordApi.getGoal()]).catch(redirectIfSessionRejected)
 

@@ -84,10 +84,13 @@ const STATUS_LABEL: Record<TimerPhase, string> = {
 
 const HEADER_BUTTON_CLASS = defineClassNames(`${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`)
 
+/**
+ * 単語の記録の文字（表層形・見出し語）が、空白だけでない、提出で受け付ける長さ（SUBMIT_ATTEMPT_MAX_WORD_LENGTH）以内の文字列かを判定する
+ */
 const isValidWordText = (text: unknown): boolean => typeof text === "string" && text.trim().length > 0 && text.trim().length <= SUBMIT_ATTEMPT_MAX_WORD_LENGTH
 
 /**
- * 提出の検証（source が glossary のときだけ glossary_entry_id を持つ）を通る形か
+ * 単語を調べた記録が、提出の検証を通る形かを判定する。表層形と見出し語が有効で、source が glossary なら正の glossaryEntryId を、dictionary なら null を持つときに true を返す
  */
 const isValidWordLookup = (lookup: WordLookupRecord): boolean =>
   isValidWordText(lookup.surface)
@@ -97,8 +100,7 @@ const isValidWordLookup = (lookup: WordLookupRecord): boolean =>
     : lookup.source === "dictionary" && lookup.glossaryEntryId === null)
 
 /**
- * 端末に保存した途中経過を読み、いまの挑戦に無い設問・選択肢・ブロックと提出の検証を通らない記録を除く
- * （古い保存や壊れた値のせいで提出できなくならないように）。聞いた段落は読み上げより前の保存に、和訳を出した設問は設問の和訳より前の保存には無い
+ * 端末に保存した途中経過を読み、いまの挑戦に無い設問・選択肢・ブロックと提出の検証を通らない単語の記録を除いて返す。保存が無いときは null を返す
  */
 const restoreProgress = (
   attempt: InProgressAttempt,
@@ -115,6 +117,9 @@ const restoreProgress = (
       answers[question.id] = choiceIndex
     }
   }
+  /**
+   * 古い保存や壊れた値のせいで提出できなくならないよう、どの値も今の挑戦と提出の検証に合うものだけを残す
+   */
   return {
     answers,
     elapsedSeconds: Number.isFinite(saved.elapsedSeconds) ? Math.max(0, Math.floor(saved.elapsedSeconds)) : 0,
@@ -126,14 +131,21 @@ const restoreProgress = (
 }
 
 /**
- * 端末（localStorage）の途中経過は hydration が終わってから読む（サーバーの HTML とのずれを防ぐ）。
- * 読めるようになったら key を変えて作り直し、保存していた回答・経過秒数・アシストの記録を初期値にする（それまでタイマーは動かさない）
+ * 読解の挑戦の解答画面。hydration が終わったら key を変えて解答の本体を作り直し、端末（localStorage）に保存した回答・経過秒数・アシストの記録を初期値にする。
+ * 作り直すまでタイマーは動かさない
  */
 export function SolvingScreen({ attempt, submitAction }: { attempt: InProgressAttempt, submitAction: SubmitAttemptAction }) {
   const isHydrated = useIsClient()
+  /**
+   * サーバーの HTML とのずれを防ぐため、途中経過は hydration が終わってから読む
+   */
   return <SolvingSession key={isHydrated ? "hydrated" : "server"} attempt={attempt} isHydrated={isHydrated} submitAction={submitAction} />
 }
 
+/**
+ * 解答画面の本体。本文（単語のカード・和訳・読み上げ付き）・設問・タイマーを表示し、回答・設問の移動・和訳・読み上げ・一時停止・提出を、ボタンとキーボードショートカットで受け付ける。
+ * 途中経過を端末に保存し続け、期限が切れたら期限切れのダイアログを出す
+ */
 function SolvingSession({
   attempt,
   isHydrated,
@@ -201,6 +213,9 @@ function SolvingSession({
   const [fontSize, setFontSize] = useReaderFontSize()
   const lookupDictionary = useDictionaryLookup()
 
+  /**
+   * 読み上げを聞いた段落を、聞いた段落の集合（提出の listened_block_count）に足す
+   */
   const recordListenedBlock = useCallback((blockIndex: number) => {
     setListenedBlocks(current => (current.has(blockIndex) ? current : new Set(current).add(blockIndex)))
   }, [])
@@ -243,11 +258,14 @@ function SolvingSession({
       wordLookups,
     }
     writeAttemptProgress(attempt.id, progress)
-    const writeOnHide = () => {
+    /**
+     * 画面が非表示になったときに、途中経過を端末に書く
+     */
+    const writeProgressOnHide = () => {
       if (document.visibilityState === "hidden") writeAttemptProgress(attempt.id, progress)
     }
-    document.addEventListener("visibilitychange", writeOnHide)
-    return () => document.removeEventListener("visibilitychange", writeOnHide)
+    document.addEventListener("visibilitychange", writeProgressOnHide)
+    return () => document.removeEventListener("visibilitychange", writeProgressOnHide)
   }, [answers, attempt.id, elapsedSeconds, isExpired, isHydrated, listenedBlocks, viewedTranslationBlocks, viewedTranslationQuestions, wordLookups])
 
   /**
@@ -257,18 +275,21 @@ function SolvingSession({
     if (!isHydrated) return
     const serverOffsetMs = Date.parse(attempt.server_now) - Date.now()
     const expiresAtMs = Date.parse(attempt.expires_at)
-    const checkExpiry = () => {
+    /**
+     * 端末の時計を server_now で補正した今が期限を過ぎていたら、期限切れにして開いているダイアログを閉じ、読み上げを止める
+     */
+    const expireIfOverdue = () => {
       if (Date.now() + serverOffsetMs < expiresAtMs) return
       setIsExpired(true)
       setIsConfirmOpen(false)
       setIsShortcutsOpen(false)
       stopReadAloud()
     }
-    const timer = window.setInterval(checkExpiry, EXPIRY_CHECK_INTERVAL_MS)
-    document.addEventListener("visibilitychange", checkExpiry)
+    const timer = window.setInterval(expireIfOverdue, EXPIRY_CHECK_INTERVAL_MS)
+    document.addEventListener("visibilitychange", expireIfOverdue)
     return () => {
       window.clearInterval(timer)
-      document.removeEventListener("visibilitychange", checkExpiry)
+      document.removeEventListener("visibilitychange", expireIfOverdue)
     }
   }, [attempt.expires_at, attempt.server_now, isHydrated, stopReadAloud])
 
@@ -276,6 +297,9 @@ function SolvingSession({
   const { playChoice } = sound
   const isReadAloudPlaying = readAloud.playback?.isPlaying ?? false
 
+  /**
+   * 設問の回答に選択肢を記録し、前と違う選択肢を選んだときは選んだ音を鳴らす
+   */
   const chooseAnswer = useCallback((questionId: number, choiceIndex: number) => {
     /**
      * 読み上げの再生中は鳴らさない（読み上げと重なって聞き取りにくくなるため）
@@ -284,11 +308,17 @@ function SolvingSession({
     setAnswers(current => ({ ...current, [questionId]: choiceIndex }))
   }, [answers, isReadAloudPlaying, playChoice])
 
+  /**
+   * 表示する設問を、最初から最後の設問の範囲に収めた添字の設問へ移す
+   */
   const moveQuestion = useCallback((index: number) => {
     setCurrentIndex(Math.min(Math.max(index, 0), questions.length - 1))
   }, [questions.length])
 
-  const toggleTranslation = useCallback((blockIndex: number) => {
+  /**
+   * 本文の段落の和訳を出し入れし、和訳を一度でも見た段落（提出の translated_block_count）に足す
+   */
+  const toggleBlockTranslation = useCallback((blockIndex: number) => {
     setTranslatedBlocks((current) => {
       const next = new Set(current)
       if (next.has(blockIndex)) next.delete(blockIndex)
@@ -298,6 +328,9 @@ function SolvingSession({
     setViewedTranslationBlocks(current => (current.has(blockIndex) ? current : new Set(current).add(blockIndex)))
   }, [])
 
+  /**
+   * 設問の和訳を出し入れし、和訳を一度でも出した設問（提出の translated_question_count）に足す
+   */
   const toggleQuestionTranslation = useCallback((questionId: number) => {
     setTranslatedQuestions((current) => {
       const next = new Set(current)
@@ -308,51 +341,70 @@ function SolvingSession({
     setViewedTranslationQuestions(current => (current.has(questionId) ? current : new Set(current).add(questionId)))
   }, [])
 
+  /**
+   * 全文訳の表示を切り替える。表示にするときは、和訳のある段落を全部、和訳を一度でも見た段落に足す
+   */
   const toggleAllTranslations = () => {
     if (!showAllTranslations) setViewedTranslationBlocks(current => new Set([...current, ...translatableBlockIndexes]))
     setShowAllTranslations(!showAllTranslations)
   }
 
   /**
-   * 同じ単語でも毎回足す（結果画面の一覧はサーバーが重複を除く）
+   * 単語を調べた記録を足す。提出の検証を通らない記録と、提出できる件数（SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS）を超える分は足さない
    */
   const recordWordLookup = useCallback((lookup: WordLookupRecord) => {
     if (!isValidWordLookup(lookup)) return
+    /**
+     * 同じ単語でも毎回足す（結果画面の一覧はサーバーが重複を除く）
+     */
     setWordLookups(current => (current.length >= SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS ? current : [...current, lookup]))
   }, [])
 
   /**
-   * 待機中に再生を始めるときは、読み上げ中の段落を追うスクロールを再開する
+   * 全文の読み上げを再生・一時停止する。待機中に再生を始めるときは、読み上げ中の段落を追うスクロールも再開する
    */
   const toggleReadAloud = () => {
     if (readAloud.playback === null) resumeFollowing()
     readAloud.togglePlay()
   }
 
+  /**
+   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する
+   */
   const playBlock = useCallback((blockIndex: number) => {
     resumeFollowing()
     playReadAloudBlock(blockIndex)
   }, [playReadAloudBlock, resumeFollowing])
 
   /**
-   * 一時停止で読み上げも止める。再開しても読み上げは自動で再開しない（再生ボタンで再開する）
+   * 解答を一時停止・再開する。一時停止するときは読み上げも止め、再開しても読み上げは自動で再開しない（再生ボタンで再開する）
    */
   const togglePause = () => {
     if (!isPaused) pauseReadAloud()
     setIsPaused(value => !value)
   }
 
+  /**
+   * 前の提出の失敗の文を消して、提出の確認のダイアログを開く
+   */
   const openSubmitConfirm = () => {
     setSubmitError(null)
     setIsConfirmOpen(true)
   }
 
+  /**
+   * 提出の確認とショートカットの一覧のダイアログを閉じる
+   */
   const closeDialogs = () => {
     setIsConfirmOpen(false)
     setIsShortcutsOpen(false)
   }
 
-  const submit = () => {
+  /**
+   * 回答とアシストの記録を Server Action で提出し、読み上げを止める。提出中は何もしない。
+   * 期限切れが返ったら期限切れのダイアログに切り替え、ほかの失敗では確認のダイアログに失敗の文を出す
+   */
+  const submitAttempt = () => {
     if (isSubmitting) return
     setSubmitError(null)
     stopReadAloud()
@@ -395,8 +447,8 @@ function SolvingSession({
     isEnabled: isRunning,
     isSubmitting,
     onChoose: (choiceIndex) => {
-      const question = questions[currentIndex]
-      if (question && choiceIndex < question.choices.length) chooseAnswer(question.id, choiceIndex)
+      const currentQuestion = questions[currentIndex]
+      if (currentQuestion && choiceIndex < currentQuestion.choices.length) chooseAnswer(currentQuestion.id, choiceIndex)
     },
     onCloseDialog: closeDialogs,
     onMoveQuestion: delta => moveQuestion(currentIndex + delta),
@@ -515,7 +567,7 @@ function SolvingSession({
                 translatedBlocks={translatedBlocks}
                 onLookupDictionary={lookupDictionary}
                 onLookupWord={recordWordLookup}
-                onToggleTranslation={toggleTranslation}
+                onToggleTranslation={toggleBlockTranslation}
               />
               <AttributionNote attribution={attempt.attribution} />
             </div>
@@ -605,7 +657,7 @@ function SolvingSession({
           isSubmitting={isSubmitting}
           unansweredCount={questions.length - answeredCount}
           onCancel={() => setIsConfirmOpen(false)}
-          onSubmit={submit}
+          onSubmit={submitAttempt}
         />
       )}
       {isShortcutsOpen && <ShortcutsDialog onClose={() => setIsShortcutsOpen(false)} />}

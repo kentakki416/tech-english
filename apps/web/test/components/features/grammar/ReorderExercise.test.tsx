@@ -18,6 +18,9 @@ const EXERCISE: ReorderData = {
   type: "reorder",
 }
 
+/**
+ * ReorderExercise を、置いた語の並びを state に持って描く。チップを押して並びが変わると、state を更新して onChange にも渡す
+ */
 function ControlledReorder({ onChange }: { onChange: (placed: number[]) => void }) {
   const [placed, setPlaced] = useState<number[]>([])
   return (

@@ -13,13 +13,22 @@ export const REVIEWED_GRADES: Grade[] = ["remembered", "forgot", "remembered", "
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"]
 
+/**
+ * `YYYY-MM-DD` を、`10月10日（土）` の形にする
+ */
 const formatDayLabel = (date: string): string => {
-  const value = new Date(`${date}T00:00:00Z`)
-  return `${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[value.getUTCDay()]}）`
+  const utcDate = new Date(`${date}T00:00:00Z`)
+  return `${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[utcDate.getUTCDay()]}）`
 }
 
+/**
+ * 利用者が OS で動きを減らす設定（prefers-reduced-motion: reduce）にしているかを返す
+ */
 export const isReducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
+/**
+ * 単語帳の 1 回分の進みを、カードごとの四角（覚えたは灯す、まだは赤、次に答えるカードは枠付き）で表示する
+ */
 export function ProgressSquares({ answers, total }: { answers: Grade[], total: number }) {
   return (
     <span aria-hidden className="flex gap-1">
@@ -44,6 +53,9 @@ export function ProgressSquares({ answers, total }: { answers: Grade[], total: n
   )
 }
 
+/**
+ * 効果音のオン / オフのボタン。押すと onToggle を呼び、オンの間は押した状態で表示する
+ */
 function SoundToggle({ isEnabled, onToggle }: { isEnabled: boolean, onToggle: () => void }) {
   return (
     <button
@@ -62,6 +74,9 @@ function SoundToggle({ isEnabled, onToggle }: { isEnabled: boolean, onToggle: ()
   )
 }
 
+/**
+ * 単語帳の 1 回分の上のバー。単語帳のトップへ戻るリンク、今のカードの番号と進みの四角、効果音のボタン（onToggleSound）を表示する
+ */
 export function SessionTopBar({
   answers,
   isSoundEnabled,
@@ -92,6 +107,9 @@ export function SessionTopBar({
   )
 }
 
+/**
+ * カードの答えのボタン「まだ」（←）と「覚えた」（→）。押すと onAnswer にその答えを渡す
+ */
 export function AnswerButtons({ onAnswer }: { onAnswer: (grade: Grade) => void }) {
   return (
     <>
@@ -113,6 +131,9 @@ export function AnswerButtons({ onAnswer }: { onAnswer: (grade: Grade) => void }
   )
 }
 
+/**
+ * カードをめくるボタン（Space）と、その下の案内の文（hint）を表示する。押すと onFlip を呼ぶ
+ */
 export function FlipButton({ hint, onFlip }: { hint: string, onFlip: () => void }) {
   return (
     <div className="text-center">
@@ -128,6 +149,10 @@ export function FlipButton({ hint, onFlip }: { hint: string, onFlip: () => void 
   )
 }
 
+/**
+ * 単語帳の 1 回分のふりかえり。覚えた数とまだの数、進みの四角、保存できなかったカードの知らせ（hasSaveFailure）、まだの単語の一覧、
+ * もう 1 回・単語帳のトップへのリンクを表示する
+ */
 export function SessionReview({ answers, cards, hasSaveFailure }: { answers: Grade[], cards: MockVocabularyCard[], hasSaveFailure: boolean }) {
   const rememberedCount = answers.filter(grade => grade === "remembered").length
   const forgotCards = cards.filter((_, index) => answers[index] === "forgot")
@@ -178,6 +203,9 @@ export function SessionReview({ answers, cards, hasSaveFailure }: { answers: Gra
   )
 }
 
+/**
+ * 今日の単語を終えたときの画面。束の絵と、今日の分が終わったこと・次の復習の日、問題を解く・単語帳のトップへのリンクを表示する
+ */
 export function SessionDone() {
   return (
     <div className="mx-auto max-w-md text-center">

@@ -7,7 +7,8 @@ import { Panel } from "@/components/ui/Panel"
 import type { HomePrimaryAction } from "@/features/home/home-state"
 
 /**
- * パスを読み込めなかったときのボードの場所。ホームは落とさず、同じカードの主要ボタン（おすすめの 1 問）で学習を続けられるようにする
+ * 学習パスを読み込めなかったときのボードの場所。読み込めなかったことと開き直すリンクを出し、primaryAction の主要ボタン（おすすめの 1 問）で学習を続けられるようにする。
+ * 1024px 未満では footer を下に出す
  */
 export function PathBoardUnavailable({ footer, primaryAction }: { footer?: ReactNode, primaryAction: HomePrimaryAction }) {
   return (

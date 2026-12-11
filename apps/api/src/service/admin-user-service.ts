@@ -37,23 +37,27 @@ export type AdminUserDetail = {
 }
 
 /**
- * マイページの Service はユーザーが居ないと 401（本人のトークンの検査の一部）を返すので、
- * admin では先にこれで確かめて 404 にする
+ * admin が見るユーザーを ID で返す。居なければ 404
  */
 const findUserForAdmin = async (userId: number, repo: { userRepository: UserRepository }): Promise<Result<User>> => {
   const user = await repo.userRepository.findById(userId)
+  /**
+   * マイページの Service はユーザーが居ないと 401（本人のトークンの検査の一部）を返すので、
+   * admin では使い回す前にここで確かめて 404 にする
+   */
   if (!user) return err(notFoundError("User not found"))
   return ok(user)
 }
 
 /**
- * マイページの Service の 401（確かめた後に退会してユーザーが消えたとき）を、admin では 404 に読み替える
+ * マイページの Service の結果の 401（ユーザーの存在を確かめた後に退会して消えたとき）を 404 に置き換え、ほかの結果はそのまま返す
  */
 const convertMissingUserToNotFound = <T>(result: Result<T>): Result<T> =>
   !result.ok && result.error.statusCode === 401 ? err(notFoundError("User not found")) : result
 
 /**
- * page は 1 始まり。範囲外のページは空の配列で、total は全体の件数
+ * ユーザーの一覧の 1 ページ分を、検索（q）で絞り込み、並べ替えて返す。
+ * page は 1 始まり。範囲外のページは空の配列で、total は絞り込んだ全体の件数
  */
 export const getAdminUserList = async (
   query: { limit: number; order: "asc" | "desc"; page: number; q?: string; sort: AdminUserSort },
@@ -69,6 +73,9 @@ export const getAdminUserList = async (
   return ok({ items, limit: query.limit, page: query.page, total })
 }
 
+/**
+ * ユーザーの詳細（プロフィール・ログイン方法・最後に学習した日・学習の成績・単語帳の件数）を返す。ユーザーが居なければ 404
+ */
 export const getAdminUser = async (
   userId: number,
   repo: AdminUserRepo,
@@ -93,6 +100,9 @@ export const getAdminUser = async (
   })
 }
 
+/**
+ * ユーザーの学習のカレンダー（from〜to の日ごとの学習量）を返す。ユーザーが居なければ 404
+ */
 export const getAdminUserCalendar = async (
   userId: number,
   range: { from?: string; to?: string },
@@ -104,6 +114,9 @@ export const getAdminUserCalendar = async (
   return convertMissingUserToNotFound(await getUserCalendar(userId, range, repo, deps))
 }
 
+/**
+ * ユーザーの提出済みの挑戦を新しい順に cursor で区切って返す（date を渡すとその日の分だけ）。ユーザーが居なければ 404
+ */
 export const getAdminUserAttempts = async (
   userId: number,
   query: { cursor?: number; date?: string; limit: number },

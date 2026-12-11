@@ -1,6 +1,9 @@
 import Image from "next/image"
 import React from "react"
 
+/**
+ * 背景の飾りとして、格子の画像を右上と左下（逆向き）に置く
+ */
 export default function GridShape() {
   return (
     <>

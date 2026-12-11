@@ -26,15 +26,18 @@ export type FetchPageResult =
 
 export interface IWebPageClient {
   /**
+   * ページを取得し、HTML の本文とリダイレクトをたどった後の URL を返す。HTML でない・大きすぎる・robots.txt で禁止・
+   * たどれないリダイレクトは skipped、HTTP のエラーは http_error、タイムアウト・接続エラーは network_error で返す。
    * 429 / 503 は WebSourceThrottledError、取得先の制限に掛かった URL は BlockedUrlError、期限（deadlineAt）を過ぎたら WebDeadlineExceededError を throw する
    */
   fetchPage(url: string): Promise<FetchPageResult>
   /**
-   * robots.txt で許可されている URL か。loadRobots の前は false
+   * URL が、読み込んだ robots.txt でこのクローラーに許可されているかを判定する。loadRobots の前は false
    */
   isAllowedByRobots(url: string): boolean
   /**
-   * robots.txt を読む。読めない（5xx・ネットワークエラー）なら throw する（読めないまま取得しない）。
+   * サイトの robots.txt を読み、許可の判定とリクエストの間隔（Crawl-delay）に使うために持つ。4xx（robots.txt が無い）なら全部許可にする。
+   * 読めない（5xx・ネットワークエラー）なら throw する（読めないまま取得しない）。
    * Crawl-delay が maxCrawlDelaySeconds（既定は MAX_CRAWL_DELAY_SECONDS）を超えていれば CrawlDelayTooLongError、
    * 期限（deadlineAt）を過ぎたら WebDeadlineExceededError を throw する
    */
@@ -98,15 +101,25 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
 const THROTTLED_STATUSES = new Set([429, 503])
 
+/**
+ * ms ミリ秒待つ
+ */
 const sleepWithTimer = async (ms: number): Promise<void> => {
   await delay(ms)
 }
 
 /**
- * Error の cause（tsconfig の lib が ES2020 で型に無いため取り出す）
+ * Error の cause を返す
  */
-const readCause = (error: Error): unknown => (error as Error & { cause?: unknown }).cause
+const readCause = (error: Error): unknown =>
+  /**
+   * tsconfig の lib が ES2020 で cause が型に無いため、型を足して取り出す
+   */
+  (error as Error & { cause?: unknown }).cause
 
+/**
+ * 取得の結果に残すエラーのメッセージを作る。cause が Error なら、そのメッセージを `: ` でつなぐ。Error でなければ文字列にする
+ */
 const formatErrorMessage = (error: unknown): string => {
   if (!(error instanceof Error)) return String(error)
   const cause = readCause(error)
@@ -114,10 +127,13 @@ const formatErrorMessage = (error: unknown): string => {
 }
 
 /**
- * undici は lookup のエラーを `TypeError: fetch failed` の cause に包むので、cause をたどって BlockedUrlError を探す
+ * エラーとその cause を 5 段までたどって BlockedUrlError を探して返す。無ければ null を返す
  */
 const findBlockedUrlError = (error: unknown): BlockedUrlError | null => {
   let current: unknown = error
+  /**
+   * undici は lookup のエラーを `TypeError: fetch failed` の cause に包むので、cause をたどる
+   */
   for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
     if (current instanceof BlockedUrlError) return current
     current = readCause(current)
@@ -133,7 +149,7 @@ const discardBody = async (response: Response): Promise<void> => {
 }
 
 /**
- * 本文を maxBytes まで読む。超えたら読むのをやめて too_large、途中で切れたら（タイムアウトなど）network_error
+ * レスポンスの本文を maxBytes まで読んでバイト列を返す。超えたら読むのをやめて too_large、途中で切れたら（タイムアウトなど）network_error を返す
  */
 const readBodyWithLimit = async (response: Response, maxBytes: number): Promise<ReadBodyResult> => {
   if (!response.body) return { bytes: new Uint8Array(0), kind: "ok" }
@@ -158,12 +174,12 @@ const readBodyWithLimit = async (response: Response, maxBytes: number): Promise<
 }
 
 /**
- * Content-Type のメディアタイプ（`text/html; charset=utf-8` → `text/html`）
+ * Content-Type からメディアタイプ（`text/html; charset=utf-8` → `text/html`）を小文字で取り出す。Content-Type が無ければ空文字を返す
  */
 const parseMediaType = (contentType: string | null): string => (contentType ?? "").split(";")[0].trim().toLowerCase()
 
 /**
- * Content-Type の charset（無ければ UTF-8）で復号する。対応していない charset は UTF-8 にする
+ * 本文のバイト列を、Content-Type の charset（無ければ UTF-8）で文字列に復号する。対応していない charset は UTF-8 にする
  */
 const decodeBody = (bytes: Uint8Array, contentType: string | null): string => {
   const charset = /charset\s*=\s*"?([^";\s]+)"?/i.exec(contentType ?? "")?.[1] ?? "utf-8"
@@ -175,7 +191,7 @@ const decodeBody = (bytes: Uint8Array, contentType: string | null): string => {
 }
 
 /**
- * Content-Length が maxBytes を超えるか。無い・数値でなければ false（読みながら確かめる）
+ * レスポンスの Content-Length が maxBytes を超えるかを判定する。無い・数値でなければ false（読みながら確かめる）
  */
 const isDeclaredTooLarge = (response: Response, maxBytes: number): boolean => {
   const contentLength = Number(response.headers.get("content-length") ?? "")
@@ -211,6 +227,9 @@ export class WebPageClient implements IWebPageClient {
   constructor(options: WebPageClientOptions) {
     this._origin = new URL(options.allowedOrigin).origin
     this._deadlineAt = options.deadlineAt ?? null
+    /**
+     * 事前に名前解決してから fetch すると、その間に DNS の応答が変わる DNS rebinding を防げないので、接続のときに名前解決したアドレスを検査する
+     */
     this._dispatcher = new Agent({ connect: { lookup: createSafeLookup() } })
     this._fetch = options.fetch ?? undiciFetch
     this._maxCrawlDelaySeconds = options.maxCrawlDelaySeconds ?? MAX_CRAWL_DELAY_SECONDS
@@ -221,9 +240,9 @@ export class WebPageClient implements IWebPageClient {
   }
 
   public async fetchPage(url: string): Promise<FetchPageResult> {
-    const result = await this._requestFollowingRedirects(url, { accept: HTML_ACCEPT, checkRobots: true })
-    if (result.kind !== "response") return result
-    const { finalUrl, response } = result
+    const requestResult = await this._requestFollowingRedirects(url, { accept: HTML_ACCEPT, checkRobots: true })
+    if (requestResult.kind !== "response") return requestResult
+    const { finalUrl, response } = requestResult
     await this._throwIfThrottled(response, finalUrl)
     if (!response.ok) {
       await discardBody(response)
@@ -238,14 +257,14 @@ export class WebPageClient implements IWebPageClient {
       await discardBody(response)
       return { kind: "skipped", reason: "too_large", status: response.status }
     }
-    const body = await readBodyWithLimit(response, MAX_HTML_BYTES)
-    if (body.kind === "too_large") return { kind: "skipped", reason: "too_large", status: response.status }
-    if (body.kind === "network_error") {
+    const bodyReadResult = await readBodyWithLimit(response, MAX_HTML_BYTES)
+    if (bodyReadResult.kind === "too_large") return { kind: "skipped", reason: "too_large", status: response.status }
+    if (bodyReadResult.kind === "network_error") {
       this._throwIfDeadlinePassed(url)
-      return body
+      return bodyReadResult
     }
     return {
-      body: decodeBody(body.bytes, contentType),
+      body: decodeBody(bodyReadResult.bytes, contentType),
       finalUrl,
       kind: "ok",
       status: response.status,
@@ -258,11 +277,11 @@ export class WebPageClient implements IWebPageClient {
 
   public async loadRobots(): Promise<void> {
     const robotsUrl = `${this._origin}/robots.txt`
-    const result = await this._requestFollowingRedirects(robotsUrl, { accept: ROBOTS_ACCEPT, checkRobots: false })
-    if (result.kind === "network_error") throw new Error(`Failed to fetch robots.txt: ${result.errorMessage} (${robotsUrl})`)
-    if (result.kind === "skipped") throw new Error(`Failed to fetch robots.txt: ${result.reason} (${robotsUrl})`)
+    const requestResult = await this._requestFollowingRedirects(robotsUrl, { accept: ROBOTS_ACCEPT, checkRobots: false })
+    if (requestResult.kind === "network_error") throw new Error(`Failed to fetch robots.txt: ${requestResult.errorMessage} (${robotsUrl})`)
+    if (requestResult.kind === "skipped") throw new Error(`Failed to fetch robots.txt: ${requestResult.reason} (${robotsUrl})`)
 
-    const { response } = result
+    const { response } = requestResult
     await this._throwIfThrottled(response, robotsUrl)
     /**
      * 4xx（robots.txt が無い）は全許可。5xx などそれ以外の失敗は、読めないまま取得しないよう throw する
@@ -276,31 +295,41 @@ export class WebPageClient implements IWebPageClient {
       await discardBody(response)
       throw new Error(`Failed to fetch robots.txt: ${response.status} (${robotsUrl})`)
     }
-    const body = await readBodyWithLimit(response, MAX_ROBOTS_TXT_BYTES)
-    if (body.kind === "network_error") throw new Error(`Failed to fetch robots.txt: ${body.errorMessage} (${robotsUrl})`)
-    if (body.kind === "too_large") throw new Error(`robots.txt is too large (${robotsUrl})`)
-    this._setRobots(robotsUrl, new TextDecoder("utf-8").decode(body.bytes))
+    const bodyReadResult = await readBodyWithLimit(response, MAX_ROBOTS_TXT_BYTES)
+    if (bodyReadResult.kind === "network_error") throw new Error(`Failed to fetch robots.txt: ${bodyReadResult.errorMessage} (${robotsUrl})`)
+    if (bodyReadResult.kind === "too_large") throw new Error(`robots.txt is too large (${robotsUrl})`)
+    this._setRobots(robotsUrl, new TextDecoder("utf-8").decode(bodyReadResult.bytes))
   }
 
+  /**
+   * URL が取得してよいもの（https で、ソースのサイトと同じオリジンで、接続しない範囲の IP アドレスのホストでない）かを確かめる。
+   * そうでなければ BlockedUrlError を throw する
+   */
   private _assertAllowedUrl(url: string): void {
-    let parsed: URL
+    let parsedUrl: URL
     try {
-      parsed = new URL(url)
+      parsedUrl = new URL(url)
     } catch {
       throw new BlockedUrlError(url)
     }
-    if (parsed.protocol !== "https:" || parsed.origin !== this._origin || isBlockedIpLiteral(parsed.hostname)) {
+    /**
+     * IP アドレスのホストには net.connect が lookup を呼ばない（createSafeLookup を通らない）ので、ここで範囲を確かめる
+     */
+    if (parsedUrl.protocol !== "https:" || parsedUrl.origin !== this._origin || isBlockedIpLiteral(parsedUrl.hostname)) {
       throw new BlockedUrlError(url)
     }
   }
 
+  /**
+   * リクエストのヘッダー（Accept と User-Agent）を作る
+   */
   private _buildHeaders(accept: string): Record<string, string> {
     return { Accept: accept, "User-Agent": this._userAgent }
   }
 
   /**
-   * URL を検査し、リダイレクトを同じオリジンの中で最大 MAX_REDIRECTS 回たどる。
-   * 最初の URL が制限に掛かれば BlockedUrlError を throw し、リダイレクト先が掛かれば redirect_not_allowed で止める
+   * URL を検査してリクエストを送り、リダイレクトを同じオリジンの中で最大 MAX_REDIRECTS 回たどって、最後のレスポンスとその URL を返す。
+   * checkRobots なら送る前に毎回 robots.txt の許可を確かめ、禁止なら robots_disallowed で止める。最初の URL が制限に掛かれば BlockedUrlError を throw し、リダイレクト先が掛かれば redirect_not_allowed で止める
    */
   private async _requestFollowingRedirects(
     url: string,
@@ -312,26 +341,30 @@ export class WebPageClient implements IWebPageClient {
       if (options.checkRobots && !this.isAllowedByRobots(currentUrl)) {
         return { kind: "skipped", reason: "robots_disallowed", status: null }
       }
-      const response = await this._send(currentUrl, this._buildHeaders(options.accept))
-      if (response.kind === "network_error") return response
-      const location = REDIRECT_STATUSES.has(response.value.status) ? response.value.headers.get("location") : null
-      if (location === null) return { finalUrl: currentUrl, kind: "response", response: response.value }
+      const sendResult = await this._send(currentUrl, this._buildHeaders(options.accept))
+      if (sendResult.kind === "network_error") return sendResult
+      const location = REDIRECT_STATUSES.has(sendResult.value.status) ? sendResult.value.headers.get("location") : null
+      if (location === null) return { finalUrl: currentUrl, kind: "response", response: sendResult.value }
 
-      await discardBody(response.value)
+      await discardBody(sendResult.value)
       if (redirectCount >= MAX_REDIRECTS) {
-        return { kind: "skipped", reason: "too_many_redirects", status: response.value.status }
+        return { kind: "skipped", reason: "too_many_redirects", status: sendResult.value.status }
       }
       const nextUrl = this._resolveRedirectUrl(location, currentUrl)
-      if (nextUrl === null) return { kind: "skipped", reason: "redirect_not_allowed", status: response.value.status }
+      if (nextUrl === null) return { kind: "skipped", reason: "redirect_not_allowed", status: sendResult.value.status }
       currentUrl = nextUrl
     }
   }
 
+  /**
+   * リダイレクトの Location を、今の URL を基準に絶対 URL にして返す。https で、ソースのサイトと同じオリジンで、
+   * 接続しない範囲の IP アドレスのホストでないときだけ返し、それ以外と URL として読めないときは null を返す
+   */
   private _resolveRedirectUrl(location: string, base: string): string | null {
     try {
-      const url = new URL(location, base)
-      return url.protocol === "https:" && url.origin === this._origin && !isBlockedIpLiteral(url.hostname)
-        ? url.toString()
+      const redirectUrl = new URL(location, base)
+      return redirectUrl.protocol === "https:" && redirectUrl.origin === this._origin && !isBlockedIpLiteral(redirectUrl.hostname)
+        ? redirectUrl.toString()
         : null
     } catch {
       return null
@@ -339,7 +372,7 @@ export class WebPageClient implements IWebPageClient {
   }
 
   /**
-   * 間隔を空けてから 1 リクエストを送る（リダイレクトはたどらない）。
+   * 間隔を空けてから 1 リクエストを送り、レスポンスを返す（リダイレクトはたどらない）。
    * タイムアウト・接続エラーは network_error にし、取得先の制限（lookup の BlockedUrlError）は throw する
    */
   private async _send(
@@ -357,8 +390,8 @@ export class WebPageClient implements IWebPageClient {
       })
       return { kind: "response", value: response }
     } catch (error) {
-      const blocked = findBlockedUrlError(error)
-      if (blocked) throw blocked
+      const blockedUrlError = findBlockedUrlError(error)
+      if (blockedUrlError) throw blockedUrlError
       this._throwIfDeadlinePassed(url)
       return { errorMessage: formatErrorMessage(error), kind: "network_error" }
     }
@@ -383,7 +416,7 @@ export class WebPageClient implements IWebPageClient {
   }
 
   /**
-   * robots.txt の内容を持つ。Crawl-delay が maxCrawlDelaySeconds を超えていれば CrawlDelayTooLongError を throw する
+   * robots.txt の内容を読み、許可の判定とリクエストの間隔（Crawl-delay）に使うために持つ。Crawl-delay が maxCrawlDelaySeconds を超えていれば CrawlDelayTooLongError を throw する
    */
   private _setRobots(robotsUrl: string, content: string): void {
     const robots = robotsParser(robotsUrl, content)
@@ -395,6 +428,9 @@ export class WebPageClient implements IWebPageClient {
     this._crawlDelayMs = crawlDelay !== undefined && Number.isFinite(crawlDelay) && crawlDelay > 0 ? crawlDelay * 1000 : 0
   }
 
+  /**
+   * レスポンスが 429 / 503 なら、本文を捨てて WebSourceThrottledError を throw する
+   */
   private async _throwIfThrottled(response: Response, url: string): Promise<void> {
     if (!THROTTLED_STATUSES.has(response.status)) return
     await discardBody(response)

@@ -1,5 +1,6 @@
 /**
- * null は未挑戦
+ * 問題ごとの結果を四角の並びで描く。正解は塗り、不正解は枠だけ、未挑戦（null）は薄い地にし、それぞれ「Q1 正解」のように読み上げる。
+ * animate なら左から順に灯す（動きを減らす設定では灯さない）
  */
 export function ScoreSquares({
   animate = false,

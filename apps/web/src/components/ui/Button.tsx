@@ -13,8 +13,8 @@ type ButtonProps = Omit<ComponentProps<"button">, "className" | "disabled"> & Om
 }
 
 /**
- * type の既定は button（form の中に置いても、押しただけで送信しない）。
- * 送信中は、1 秒を超えたら文字の左に明かりの点を灯し、押した場所で止まっていないことを伝える
+ * variant・size の見た目のボタン。type を渡さなければ button になり、form の中に置いても押しただけでは送信しない。
+ * isBusy の間は押せなくし、1 秒を超えたら文字の左に明かりの点を灯す
  */
 export function Button({ children, className = "", disabled = false, isBlock, isBusy = false, size, type = "button", variant, ...props }: ButtonProps) {
   return (
@@ -25,12 +25,18 @@ export function Button({ children, className = "", disabled = false, isBlock, is
       disabled={disabled || isBusy}
       type={type}
     >
+      {/**
+        * 押した場所で止まっていないことを伝える
+        */}
       {isBusy && <LightDots className="loading-wait-inline" />}
       {children}
     </button>
   )
 }
 
+/**
+ * `<a>` には `:disabled` が効かないので、無効の状態を受けない。押せないときは `<Button disabled>` を描く
+ */
 type ButtonLinkProps = Omit<ComponentProps<typeof Link>, "className"> & Pick<ButtonStyle, "isBlock" | "size" | "variant"> & {
   /**
    * Button の className と同じ（余白・幅・並びだけ）
@@ -39,7 +45,7 @@ type ButtonLinkProps = Omit<ComponentProps<typeof Link>, "className"> & Pick<But
 }
 
 /**
- * `<a>` には `:disabled` が効かないので無効の状態を持たない。押せないときは `<Button disabled>` を描く
+ * ボタンと同じ見た目（variant・size）で、href へ移るリンクを描く
  */
 export function ButtonLink({ className = "", isBlock, size, variant, ...props }: ButtonLinkProps) {
   return <Link {...props} className={`${buildButtonClassName({ isBlock, size, variant })} ${className}`} />

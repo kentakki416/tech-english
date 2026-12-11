@@ -60,6 +60,9 @@ const WEBSITE_UPDATE_REQUEST = {
   tag_ids: [],
 }
 
+/**
+ * 1 から count までの整数の並びを作る
+ */
 const buildSequence = (count: number): number[] => Array.from({ length: count }, (_, index) => index + 1)
 
 describe("admin source schema", () => {

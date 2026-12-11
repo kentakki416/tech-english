@@ -10,6 +10,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモのドーナツグラフ。AI のサービス（ChatGPT・Gemini・xAI）ごとの API のトークンの使用量の割合と、真ん中に合計を出す
+ */
 export default function PieChartThree() {
   const { theme } = useTheme()
   const isDark = theme === "dark"

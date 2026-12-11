@@ -27,50 +27,60 @@ type TextRange = {
  */
 const INLINE_CODE_PATTERN = /`[^`\n]+`/g
 
+/**
+ * 例文の英文の区切り（en_segments）をつないで、1 つの英文にする
+ */
 const joinExampleText = (segments: ExampleSegments): string => segments.map(segment => segment.text).join("")
 
 /**
- * 例文の英文がそのまま入っている行だけに、学ぶ部分の印を付ける。英文が入っていない `code`（教材の検査で注意を出す）は印なしで出す
+ * 例文のコード（code）を行に分け、英文がそのまま入っている行だけを、学ぶ部分の印（en_segments の highlight）を付けた区切りにする。
+ * 英文が入っていない行は segments を null にし、code が無ければ空の配列を返す
  */
 export const buildExampleCodeLines = (example: Pick<GrammarExample, "code" | "en_segments">): ExampleCodeLine[] => {
   if (example.code === null) return []
-  const plain = joinExampleText(example.en_segments)
+  const exampleText = joinExampleText(example.en_segments)
   return example.code.split("\n").map(line => {
-    const start = line.indexOf(plain)
-    if (start < 0) return { segments: null, text: line }
+    const exampleStart = line.indexOf(exampleText)
+    if (exampleStart < 0) return { segments: null, text: line }
     return {
       segments: [
-        { highlight: false, text: line.slice(0, start) },
+        { highlight: false, text: line.slice(0, exampleStart) },
         ...example.en_segments,
-        { highlight: false, text: line.slice(start + plain.length) },
+        { highlight: false, text: line.slice(exampleStart + exampleText.length) },
       ].filter(segment => segment.text !== ""),
       text: line,
     }
   })
 }
 
+/**
+ * 文字列の中のインラインコード（バッククォートで囲んだ所）の範囲を、両端のバッククォートを含めて返す
+ */
 const findInlineCodeRanges = (text: string): TextRange[] =>
   [...text.matchAll(INLINE_CODE_PATTERN)].map(match => ({ end: match.index + match[0].length, start: match.index }))
 
 /**
- * 英文全体の中で offset から始まる区切りの文字を、コードの範囲の端で切る。範囲の両端のバッククォートは捨てる
+ * 英文全体の中で offset から始まる区切りの文字を、コードの範囲の端で切り、コードかどうかの印を付けた部分の並びにする。範囲の両端のバッククォートは捨てる
  */
 const splitSegmentByInlineCode = (text: string, offset: number, codeRanges: TextRange[]): ExampleTextPart[] => {
-  const end = offset + text.length
-  const cuts = [...new Set([offset, end, ...codeRanges.flatMap(range => [range.start, range.start + 1, range.end - 1, range.end])])]
-    .filter(cut => cut >= offset && cut <= end)
+  const segmentEnd = offset + text.length
+  const cutOffsets = [...new Set([offset, segmentEnd, ...codeRanges.flatMap(codeRange => [codeRange.start, codeRange.start + 1, codeRange.end - 1, codeRange.end])])]
+    .filter(cut => cut >= offset && cut <= segmentEnd)
     .sort((a, b) => a - b)
-  return cuts.slice(0, -1).flatMap((cut, index) => {
-    const range = codeRanges.find(candidate => candidate.start <= cut && cut < candidate.end)
-    if (range && (cut === range.start || cut === range.end - 1)) return []
-    return [{ isCode: range !== undefined, text: text.slice(cut - offset, cuts[index + 1] - offset) }]
+  return cutOffsets.slice(0, -1).flatMap((cut, index) => {
+    const codeRange = codeRanges.find(candidate => candidate.start <= cut && cut < candidate.end)
+    if (codeRange && (cut === codeRange.start || cut === codeRange.end - 1)) return []
+    return [{ isCode: codeRange !== undefined, text: text.slice(cut - offset, cutOffsets[index + 1] - offset) }]
   })
 }
 
 /**
- * バッククォートの対は `[[ ]]` の区切りをまたぐ（`` The `[[legacy]]` option ``）ので、区切りごとでなく英文全体でコードの範囲を探す
+ * 例文の英文の区切り（学ぶ部分の印付き）を、インラインコードとそれ以外の部分に分ける。バッククォートは捨て、文字の無くなった区切りは除く
  */
 export const buildExampleTextSegments = (segments: ExampleSegments): ExampleTextSegment[] => {
+  /**
+   * バッククォートの対は `[[ ]]` の区切りをまたぐ（`` The `[[legacy]]` option ``）ので、区切りごとでなく英文全体でコードの範囲を探す
+   */
   const codeRanges = findInlineCodeRanges(joinExampleText(segments))
   const textSegments: ExampleTextSegment[] = []
   let offset = 0
@@ -82,4 +92,7 @@ export const buildExampleTextSegments = (segments: ExampleSegments): ExampleText
   return textSegments
 }
 
+/**
+ * 例文のコードの行のどれかに、英文がそのまま入っているかを返す
+ */
 export const isExampleTextInCode = (codeLines: ExampleCodeLine[]): boolean => codeLines.some(line => line.segments !== null)

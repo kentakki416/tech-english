@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: "Radar Chart",
 }
 
+/**
+ * TailAdmin のデモのレーダーチャート 3 種を、カードに並べて表示する
+ */
 export default function RadarChart() {
   return (
     <div>

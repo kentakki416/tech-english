@@ -2,6 +2,9 @@ import React from "react"
 
 import { useTheme } from "@/features/theme/theme.context"
 
+/**
+ * ライトとダークの表示を切り替える丸いボタン。今の表示に合わせたアイコンを出す
+ */
 export function ThemeToggleButton() {
   const { toggleTheme } = useTheme()
 

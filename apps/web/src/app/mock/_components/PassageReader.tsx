@@ -28,6 +28,9 @@ const FONT_SIZE_CLASS: Record<ReaderFontSize, string> = defineClassNames({
 
 const CODE_TOKEN_PATTERN = /(\/\/.*$)|("[^"]*")|\b(function|const|let|return|import|from|export)\b|\b([A-Za-z_]\w*)(?=\()/gm
 
+/**
+ * コードブロックの中身を、コメント・文字列・キーワード・関数名に色を付けて表示する
+ */
 function HighlightedCode({ code }: { code: string }) {
   const nodes: React.ReactNode[] = []
   let cursor = 0
@@ -53,6 +56,10 @@ function HighlightedCode({ code }: { code: string }) {
  */
 const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]")
 
+/**
+ * 本文のセグメントの並びを表示する。interactive なら単語を押せる span（用語集の ID と単語を data 属性に持つ）にし、
+ * 読み上げ中の単語（readingWordIndex。wordOffset から数えた単語の通し番号）を印で目立たせる。インラインコードは code で出す
+ */
 function SegmentList({
   interactive,
   readingWordIndex = null,
@@ -106,6 +113,10 @@ function SegmentList({
   )
 }
 
+/**
+ * 押した単語の意味のカード（単語・見出し語・品詞・意味・補足・意味の出どころ）を、単語の下（入らなければ上）に表示する（640px 未満は画面の下）。
+ * 辞書に無ければ見つからなかったことを出す。閉じるボタンで onClose を呼ぶ
+ */
 function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void }) {
   /**
    * カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
@@ -167,10 +178,13 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
   )
 }
 
+/**
+ * セグメントのうち、単語の数を数える
+ */
 const countWords = (segments: Segment[]) => segments.filter(segment => segment.kind === "word").length
 
 /**
- * 根拠のハイライトを含む段落。前・根拠・後の 3 つに分けても、読み上げ中の単語の位置が通しで合うようにする
+ * 根拠（quote）をハイライトした段落を、前・根拠・後に分けて表示する。分けても、読み上げ中の単語の位置が通しで合うようにする
  */
 function HighlightedParagraph({
   glossary,
@@ -183,10 +197,10 @@ function HighlightedParagraph({
   readingWordIndex: number | null
   text: string
 }) {
-  const start = text.indexOf(quote)
-  const before = segmentText(text.slice(0, start), glossary)
+  const quoteStart = text.indexOf(quote)
+  const before = segmentText(text.slice(0, quoteStart), glossary)
   const middle = segmentText(quote, glossary)
-  const after = segmentText(text.slice(start + quote.length), glossary)
+  const after = segmentText(text.slice(quoteStart + quote.length), glossary)
   return (
     <>
       <SegmentList interactive readingWordIndex={readingWordIndex} segments={before} />
@@ -198,6 +212,10 @@ function HighlightedParagraph({
   )
 }
 
+/**
+ * 読解の本文（モック）。段落ごとに番号と「訳」・読み上げのボタンを付けて表示し、単語を押すと意味のカード（用語集 → 英和辞書の順に引く）を開く。
+ * 「訳」で onToggleTranslation、読み上げで onPlayBlock、単語を引けたら onLookup を呼ぶ。根拠（highlight）をハイライトし、読み上げ中の単語を目立たせる
+ */
 export function PassageReader({
   blocks,
   dictionary,
@@ -237,9 +255,15 @@ export function PassageReader({
 
   useEffect(() => {
     if (!card) return
+    /**
+     * Escape キーで、単語の意味のカードを閉じる
+     */
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setCard(null)
     }
+    /**
+     * カードと単語の外を押したら、単語の意味のカードを閉じる
+     */
     const closeOnOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement
       if (!target.closest("[data-word-card]") && !target.closest("[data-word]")) setCard(null)
@@ -256,6 +280,9 @@ export function PassageReader({
     if (activeWordRef.current) activeWordRef.current.dataset.active = card ? "true" : "false"
   }, [card])
 
+  /**
+   * 押した単語の意味のカードを開く。用語集にあればその意味、無ければ英和辞書で引いた意味、どちらにも無ければ見つからなかったことを出し、引けたら onLookup を呼ぶ
+   */
   const openWordCard = (event: React.MouseEvent<HTMLElement>) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>("[data-word]")
     if (!target) return
@@ -272,10 +299,10 @@ export function PassageReader({
       onLookup?.({ meaningJa: entry.meaningJa, source: "glossary", surface })
       return
     }
-    const result = lookUpDictionary(surface, dictionary)
-    if (result) {
-      setCard({ anchor, lemma: result.lemma, meaningJa: result.meaningJa, source: "dictionary", surface })
-      onLookup?.({ meaningJa: result.meaningJa, source: "dictionary", surface })
+    const dictionaryResult = lookUpDictionary(surface, dictionary)
+    if (dictionaryResult) {
+      setCard({ anchor, lemma: dictionaryResult.lemma, meaningJa: dictionaryResult.meaningJa, source: "dictionary", surface })
+      onLookup?.({ meaningJa: dictionaryResult.meaningJa, source: "dictionary", surface })
       return
     }
     setCard({ anchor, source: "not_found", surface })

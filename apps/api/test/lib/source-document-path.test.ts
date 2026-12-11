@@ -8,9 +8,15 @@ import {
   listDirectoryAndAncestors,
 } from "../../src/lib/source-document-path"
 
+/**
+ * ディレクトリの下に、count 個の Markdown のパス（page-0.md から）を作る
+ */
 const buildPaths = (directory: string, count: number): string[] =>
   Array.from({ length: count }, (_, index) => `${directory}/page-${index}.md`)
 
+/**
+ * ファイルが、documentsPath を対象パスにしたソースで既定の除外パスに掛からず、収集の対象になるかを判定する
+ */
 const isKept = (filePath: string, documentsPath: string, options = { hasReadmePages: false }): boolean =>
   isTargetPath(filePath, {
     excludeGlobs: buildDefaultExcludeGlobs(documentsPath, options),

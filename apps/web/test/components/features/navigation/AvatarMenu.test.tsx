@@ -8,6 +8,9 @@ const { logoutAction, pathname } = vi.hoisted(() => ({ logoutAction: vi.fn(), pa
 vi.mock("@/features/auth/auth.actions", () => ({ logoutAction }))
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }))
 
+/**
+ * 名前が Alice で画像の無いアバターのメニューを、下に開く置き方で描く
+ */
 const renderMenu = () => render(<AvatarMenu avatarUrl={null} name="Alice" placement="bottom" />)
 
 describe("AvatarMenu", () => {
