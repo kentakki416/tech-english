@@ -57,26 +57,34 @@ export type ReadAloudPosition = {
   positionMs: number
 }
 
+/**
+ * パート・ブロックの長さ（durationMs）を合計する
+ */
 const sumDurations = (items: { durationMs: number }[]): number => items.reduce((sum, item) => sum + item.durationMs, 0)
 
+/**
+ * 2 つの文字の範囲 [start, end) が重なるかを返す
+ */
 const isOverlapping = (left: TextRange, right: TextRange): boolean => left.start < right.end && right.start < left.end
 
 /**
- * セグメントの元の本文（blocks[].text）での位置 [start, end)。
- * api はインラインコードのセグメントからバッククォートを除いて返すので、code は 2 文字を足す（順に連結すると text に戻る）
+ * 本文のブロックのセグメントごとに、元の本文（blocks[].text）での位置 [start, end) を求める
  */
 const buildSegmentRanges = (segments: PassageSegmentResponse[]): TextRange[] => {
-  let cursor = 0
+  let textOffset = 0
   return segments.map((segment) => {
-    const length = segment.text.length + (segment.kind === "code" ? 2 : 0)
-    const range = { end: cursor + length, start: cursor }
-    cursor += length
-    return range
+    /**
+     * api はインラインコードのセグメントからバッククォートを除いて返すので、code は 2 文字を足す（順に連結すると text に戻る）
+     */
+    const segmentLength = segment.text.length + (segment.kind === "code" ? 2 : 0)
+    const segmentRange = { end: textOffset + segmentLength, start: textOffset }
+    textOffset += segmentLength
+    return segmentRange
   })
 }
 
 /**
- * 単語の時刻の位置 [startOffset, endOffset)（blocks[].text 上の UTF-16 の位置）と重なる、単語・インラインコードのセグメントの範囲。
+ * 読み上げの単語の位置 [startOffset, endOffset)（blocks[].text 上の UTF-16 の位置）と重なる、単語・インラインコードのセグメントの添字の範囲を返す。
  * 空白・記号だけと重なるもの（無いはず）は null にして、ハイライトしない
  */
 const convertOffsetsToSegmentRange = (
@@ -84,21 +92,22 @@ const convertOffsetsToSegmentRange = (
   segmentRanges: TextRange[],
   offsets: TextRange,
 ): { segmentEnd: number, segmentStart: number } | null => {
-  let first = -1
-  let last = -1
+  let firstSegmentIndex = -1
+  let lastSegmentIndex = -1
   segments.forEach((segment, index) => {
     if (segment.kind !== "word" && segment.kind !== "code") return
-    const range = segmentRanges[index]
-    if (range === undefined || !isOverlapping(range, offsets)) return
-    if (first === -1) first = index
-    last = index
+    const segmentRange = segmentRanges[index]
+    if (segmentRange === undefined || !isOverlapping(segmentRange, offsets)) return
+    if (firstSegmentIndex === -1) firstSegmentIndex = index
+    lastSegmentIndex = index
   })
-  return first === -1 ? null : { segmentEnd: last + 1, segmentStart: first }
+  return firstSegmentIndex === -1 ? null : { segmentEnd: lastSegmentIndex + 1, segmentStart: firstSegmentIndex }
 }
 
 /**
- * マニフェストの block_index が範囲外・コードブロックのものは捨てる。単語は位置がセグメントに重ならないものを捨てる
- * （時刻表から抜けるだけで、その単語の間は前の単語のハイライトが残る）。パートが 0 のブロックは含めず、blockIndex の昇順に並べる
+ * 挑戦の本文（blocks）と読み上げの音声のマニフェストから、再生に使う時刻表（ブロックごとのパートの URL と長さ、単語ごとの時刻とハイライトするセグメント）を作る。
+ * マニフェストの block_index が範囲外・コードブロックのものと、パートが 0 のブロックは含めず、blockIndex の昇順に並べる。
+ * 単語は位置がセグメントに重ならないものを捨てる（時刻表から抜けるだけで、その単語の間は前の単語のハイライトが残る）
  */
 export const buildReadAloudTimeline = (blocks: AttemptBlock[], audio: ReadyAudio): ReadAloudTimeline => {
   const timelineBlocks = audio.blocks
@@ -110,8 +119,8 @@ export const buildReadAloudTimeline = (blocks: AttemptBlock[], audio: ReadyAudio
         durationMs: part.duration_ms,
         url: part.url,
         words: part.words.flatMap(([startMs, endMs, startOffset, endOffset]): TimelineWord[] => {
-          const range = convertOffsetsToSegmentRange(block.segments, segmentRanges, { end: endOffset, start: startOffset })
-          return range === null ? [] : [{ endMs, segmentEnd: range.segmentEnd, segmentStart: range.segmentStart, startMs }]
+          const segmentRange = convertOffsetsToSegmentRange(block.segments, segmentRanges, { end: endOffset, start: startOffset })
+          return segmentRange === null ? [] : [{ endMs, segmentEnd: segmentRange.segmentEnd, segmentStart: segmentRange.segmentStart, startMs }]
         }),
       }))
       return [{ blockIndex: manifestBlock.block_index, durationMs: sumDurations(parts), parts }]
@@ -121,30 +130,34 @@ export const buildReadAloudTimeline = (blocks: AttemptBlock[], audio: ReadyAudio
 }
 
 /**
- * 再生位置（パートの先頭からのミリ秒）で読んでいる単語の添字。startMs が位置以下の最後の単語を二分探索で引く。最初の単語より前は -1
+ * 再生位置（パートの先頭からのミリ秒）で読んでいる単語の添字を返す。startMs が位置以下の最後の単語を二分探索で引き、最初の単語より前は -1
  */
 export const findWordIndexAt = (words: TimelineWord[], positionMs: number): number => {
   let low = 0
   let high = words.length - 1
-  let found = -1
+  let foundIndex = -1
   while (low <= high) {
     const middle = Math.floor((low + high) / 2)
     const word = words[middle]
     if (word !== undefined && word.startMs <= positionMs) {
-      found = middle
+      foundIndex = middle
       low = middle + 1
     } else {
       high = middle - 1
     }
   }
-  return found
+  return foundIndex
 }
 
+/**
+ * ブロックの中のパート（partIndex）の再生位置（positionMs）を、ブロックの先頭からのミリ秒にする
+ */
 export const calculateBlockPositionMs = (block: TimelineBlock, partIndex: number, positionMs: number): number =>
   sumDurations(block.parts.slice(0, partIndex)) + positionMs
 
 /**
- * ミニプレーヤーの進捗（0〜1）。全文は本文全体、段落はそのブロックの中での位置
+ * 読み上げのミニプレーヤーの進み（0〜1）を返す。全文の再生（mode が all）は本文全体の中での位置、段落の再生（block）はそのブロックの中での位置。
+ * ブロックが時刻表に無ければ 0
  */
 export const calculateReadAloudProgress = (timeline: ReadAloudTimeline, position: ReadAloudPosition): number => {
   const blockOrder = timeline.blocks.findIndex(block => block.blockIndex === position.blockIndex)

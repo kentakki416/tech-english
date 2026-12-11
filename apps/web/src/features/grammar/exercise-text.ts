@@ -40,44 +40,64 @@ export type ExerciseDraft = {
 
 export const EMPTY_EXERCISE_DRAFT: ExerciseDraft = { choiceIndex: null, placed: [], text: "" }
 
+/**
+ * 穴埋めの文を、空所（____）の前と後に分ける。空所が無ければ null
+ */
 export const splitSentenceAtBlank = (sentence: string): SentenceAroundBlank | null => {
-  const index = sentence.indexOf(BLANK_MARK)
-  if (index === -1) return null
-  return { after: sentence.slice(index + BLANK_MARK.length), before: sentence.slice(0, index) }
+  const blankIndex = sentence.indexOf(BLANK_MARK)
+  if (blankIndex === -1) return null
+  return { after: sentence.slice(blankIndex + BLANK_MARK.length), before: sentence.slice(0, blankIndex) }
 }
 
 /**
- * ひらがな・カタカナ・漢字を 1 字でも含むか（`orders` テーブル のように英語が混ざっても和文）
+ * 文字列が和文か（ひらがな・カタカナ・漢字を 1 字でも含むか）を返す。`orders` テーブル のように英語が混ざっても和文
  */
 export const isJapaneseText = (text: string): boolean => JAPANESE_PATTERN.test(text)
 
 /**
- * 全角の文字は size の約 1.5 字分の幅で描かれるので 2 字に数え、打っている間も採点の後も答えの全体が見えるようにする
+ * 穴埋めの入力欄の size（字数）を、入れた答えが全部見える幅にして返す。全角の文字は 2 字に数えて 2 字の余白を足し、MIN_FILL_BLANK_INPUT_SIZE より小さくしない
  */
 export const calculateFillBlankInputSize = (text: string): number => {
-  const columns = Array.from(text).reduce((sum, character) => sum + (WIDE_CHARACTER_PATTERN.test(character) ? 2 : 1), 0)
-  return Math.max(MIN_FILL_BLANK_INPUT_SIZE, columns + 2)
+  /**
+   * 全角の文字は size の約 1.5 字分の幅で描かれるので 2 字に数え、打っている間も採点の後も答えの全体が見えるようにする
+   */
+  const columnCount = Array.from(text).reduce((sum, character) => sum + (WIDE_CHARACTER_PATTERN.test(character) ? 2 : 1), 0)
+  return Math.max(MIN_FILL_BLANK_INPUT_SIZE, columnCount + 2)
 }
 
+/**
+ * 穴埋めの答えに含まれる日本語の文字（全角を半角にならしても日本語のもの）を、重複を除いて出てきた順に返す
+ */
 const listJapaneseInputCharacters = (text: string): string[] =>
   [...new Set(Array.from(text).filter(character => GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(character.normalize("NFKC"))))]
 
 /**
- * api は全角を半角にならし（NFKC）、前後の空白と末尾の 1 つのピリオドを除いて採点し、何も残らない答えを 400 にする。同じならしで判定し、それと同じ答えを送らない
+ * 穴埋めの答えに、採点できる中身があるかを返す。全角を半角にならし（NFKC）、空白と 1 つのピリオドだけなら false。
+ * api はこのならしで前後の空白と末尾の 1 つのピリオドを除き、何も残らない答えを 400 にするので、それと同じ答えを送らない
  */
 const hasFillBlankAnswerText = (text: string): boolean => !BLANK_ANSWER_TEXT_PATTERN.test(text.normalize("NFKC"))
 
+/**
+ * 並べ替えの語を、空白でつないで 1 文にする
+ */
 export const joinReorderTokens = (tokens: readonly string[]): string => tokens.join(" ")
 
 /**
+ * 並べ替えで、語（tokens の添字）を置いた順の最後に足した新しい並びを返す。もう置いた語なら並びを変えない。
  * 同じ語が 2 つある並べ替えもあるので、語ではなく tokens の添字で置いた順を持つ
  */
 export const placeReorderToken = (placed: readonly number[], tokenIndex: number): number[] =>
   placed.includes(tokenIndex) ? [...placed] : [...placed, tokenIndex]
 
+/**
+ * 並べ替えで置いた順から、position 番目の語を外した新しい並びを返す
+ */
 export const removeReorderToken = (placed: readonly number[], position: number): number[] =>
   placed.filter((_, index) => index !== position)
 
+/**
+ * 並べ替えでまだ置いていない語の、tokens の添字を順に返す
+ */
 export const listRemainingReorderTokens = (tokenCount: number, placed: readonly number[]): number[] =>
   Array.from({ length: tokenCount }, (_, index) => index).filter(index => !placed.includes(index))
 
@@ -85,17 +105,17 @@ export const listRemainingReorderTokens = (tokenCount: number, placed: readonly 
  * 答えの語の並びから tokens の添字の並びに戻す。同じ語が 2 つあれば、前から順に使っていない添字を当てる。tokens に無い語は落とす
  */
 export const restoreReorderPlacement = (tokens: readonly string[], answerTokens: readonly string[]): number[] => {
-  const used = new Set<number>()
+  const usedTokenIndexes = new Set<number>()
   return answerTokens.flatMap(token => {
-    const index = tokens.findIndex((candidate, candidateIndex) => candidate === token && !used.has(candidateIndex))
-    if (index === -1) return []
-    used.add(index)
-    return [index]
+    const tokenIndex = tokens.findIndex((candidate, candidateIndex) => candidate === token && !usedTokenIndexes.has(candidateIndex))
+    if (tokenIndex === -1) return []
+    usedTokenIndexes.add(tokenIndex)
+    return [tokenIndex]
   })
 }
 
 /**
- * 答えが今の問題の形で答えられるものか（形式が同じで、4 択は選択肢の範囲の中、並べ替えは全部の語を使っている）
+ * 保存した答えが、今の問題で答えられる形かを返す（形式が同じで、4 択は選択肢の範囲の中、並べ替えは全部の語を使っている）
  */
 export const isAnswerForExercise = (exercise: GrammarPublicExercise, answer: GrammarAnswerResponse): boolean => {
   switch (exercise.type) {
@@ -110,7 +130,7 @@ export const isAnswerForExercise = (exercise: GrammarPublicExercise, answer: Gra
 }
 
 /**
- * 前に答えた問題に戻ったときの途中の値。形式の違う答え（教材が直った）は空にする
+ * 前に答えた問題に戻ったときの、答えの途中の値を答えから作る。答えが無い・形式の違う答え（教材が直った）なら空にする
  */
 export const restoreExerciseDraft = (exercise: GrammarPublicExercise, answer: GrammarAnswerResponse | undefined): ExerciseDraft => {
   if (exercise.type === "choice" && answer?.type === "choice") return { ...EMPTY_EXERCISE_DRAFT, choiceIndex: answer.choice_index }
@@ -119,6 +139,10 @@ export const restoreExerciseDraft = (exercise: GrammarPublicExercise, answer: Gr
   return EMPTY_EXERCISE_DRAFT
 }
 
+/**
+ * 答えの途中の値から、問題の形式に合わせた答えを作る。4 択は選んでいなければ、穴埋めは中身が無いか日本語の文字を含めば、
+ * 並べ替えは全部の語を置いていなければ null
+ */
 const buildAnswerCandidate = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
   switch (exercise.type) {
   case "choice":
@@ -136,14 +160,21 @@ const buildAnswerCandidate = (exercise: GrammarPublicExercise, draft: ExerciseDr
 }
 
 /**
- * 答えがそろっていなければ null（並べ替えは全部の語を置くまで、穴埋めは空白とピリオドだけか、日本語の文字を含むなら）。
- * 答えのスキーマ（穴埋めの長さなど）に合わない答えも null にする。送ると何度送り直しても通らず、答えも直せなくなるため
+ * 答えの途中の値から、api に送る答えを作る。答えがそろっていなければ null（並べ替えは全部の語を置くまで、穴埋めは空白とピリオドだけか、日本語の文字を含むなら）。
+ * 答えのスキーマ（穴埋めの長さなど）に合わない答えも null にする
  */
 export const buildGrammarAnswer = (exercise: GrammarPublicExercise, draft: ExerciseDraft): GrammarAnswerResponse | null => {
   const candidate = buildAnswerCandidate(exercise, draft)
+  /**
+   * スキーマに合わない答えを送ると、何度送り直しても通らず、答えも直せなくなるため
+   */
   return candidate !== null && grammarAnswerSchema.safeParse(candidate).success ? candidate : null
 }
 
+/**
+ * 答えを送れないときに出す案内の文を返す。4 択は選択肢を選ぶこと、並べ替えは全部の語を並べること、穴埋めは中身が無ければ入力すること、
+ * 日本語の文字を含めばその文字（MAX_LISTED_JAPANESE_CHARACTERS 字まで）を挙げて英字で入れること、どれでもなければ長すぎること
+ */
 export const describeMissingAnswer = (exercise: GrammarPublicExercise, draft: ExerciseDraft): string => {
   switch (exercise.type) {
   case "choice":
@@ -152,8 +183,8 @@ export const describeMissingAnswer = (exercise: GrammarPublicExercise, draft: Ex
     if (!hasFillBlankAnswerText(draft.text)) return "空所に入る語を入力してください"
     const japaneseCharacters = listJapaneseInputCharacters(draft.text)
     if (japaneseCharacters.length === 0) return "答えが長すぎます。空所に入る語だけを入力してください"
-    const shown = japaneseCharacters.slice(0, MAX_LISTED_JAPANESE_CHARACTERS).map(character => `「${character}」`).join("")
-    return `${shown}${japaneseCharacters.length > MAX_LISTED_JAPANESE_CHARACTERS ? "など" : ""}は日本語の文字です。英字で入力してください`
+    const listedCharacters = japaneseCharacters.slice(0, MAX_LISTED_JAPANESE_CHARACTERS).map(character => `「${character}」`).join("")
+    return `${listedCharacters}${japaneseCharacters.length > MAX_LISTED_JAPANESE_CHARACTERS ? "など" : ""}は日本語の文字です。英字で入力してください`
   }
   case "reorder":
     return "すべての語を並べてください"
@@ -161,7 +192,7 @@ export const describeMissingAnswer = (exercise: GrammarPublicExercise, draft: Ex
 }
 
 /**
- * 4 択は表示の位置の記号と選択肢の文（choiceOrder は表示の位置ごとの元の番号）。並べ替えは語を空白でつなぎ、穴埋めは文字のまま
+ * 答えを表示の文にする。4 択は表示の位置の記号と選択肢の文（choiceOrder は表示の位置ごとの元の番号）、並べ替えは語を空白でつないだ文、穴埋めは入れた文字のまま
  */
 export const describeGrammarAnswer = ({
   answer,
@@ -174,9 +205,9 @@ export const describeGrammarAnswer = ({
 }): string => {
   switch (answer.type) {
   case "choice": {
-    const choice = exercise.type === "choice" ? exercise.choices[answer.choice_index] ?? "" : ""
-    const position = choiceOrder.indexOf(answer.choice_index)
-    return `${formatChoiceLetter(position === -1 ? answer.choice_index : position)} ${choice}`
+    const choiceText = exercise.type === "choice" ? exercise.choices[answer.choice_index] ?? "" : ""
+    const displayPosition = choiceOrder.indexOf(answer.choice_index)
+    return `${formatChoiceLetter(displayPosition === -1 ? answer.choice_index : displayPosition)} ${choiceText}`
   }
   case "fill_blank":
     return answer.text
@@ -188,7 +219,8 @@ export const describeGrammarAnswer = ({
 export type ChoiceDisplayState = "correct" | "default" | "muted" | "selected" | "wrong"
 
 /**
- * choiceIndex は元の番号。採点の後は、正解の選択肢を correct、選んだ不正解を wrong、ほかを muted にする
+ * 4 択の選択肢 1 つの見せ方を決める（番号はどれも元の番号）。採点の前は選んだ選択肢を selected、ほかを default に、
+ * 採点の後は正解の選択肢を correct、選んだ不正解を wrong、ほかを muted にする
  */
 export const resolveChoiceDisplayState = ({
   answeredIndex,
@@ -220,7 +252,8 @@ export type ChoiceAnswerView = {
 }
 
 /**
- * 番号はどれも元の番号。採点の前は選んだ選択肢を空所に入れ、採点の後は答えた選択肢を正誤の色で入れる
+ * 4 択の空所に入れる選択肢とその色、答えた番号・正解の番号を決める（番号はどれも元の番号）。採点の前は選んだ選択肢を色なし（open）で空所に入れ、
+ * 採点の後は答えた選択肢を正誤の色で入れる
  */
 export const buildChoiceAnswerView = ({
   choices,

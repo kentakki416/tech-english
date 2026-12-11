@@ -27,55 +27,77 @@ export type TestResultActions = {
 export type GrammarTestChapter = Pick<GrammarChapter, "number" | "title">
 
 /**
+ * 章末テストの答えから、問題（exerciseKey）の答えを返す。答えていなければ undefined。
  * 問題のキーは教材が決める任意の文字列なので、`constructor` のような継承した名前を答えと取り違えないよう、自分の値だけを見る
  */
 export const findTestAnswer = (answers: GrammarTestAnswers, exerciseKey: string): GrammarAnswerResponse | undefined =>
   Object.hasOwn(answers, exerciseKey) ? answers[exerciseKey] : undefined
 
+/**
+ * 章末テストの問題のうち、答えた問題の数を数える
+ */
 export const countAnsweredTestExercises = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): number =>
   exerciseKeys.filter(key => findTestAnswer(answers, key) !== undefined).length
 
+/**
+ * 章末テストを採点に出せるか（問題が 1 つ以上あり、全部に答えたか）を返す
+ */
 export const canSubmitGrammarTest = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): boolean =>
   exerciseKeys.length > 0 && countAnsweredTestExercises(exerciseKeys, answers) === exerciseKeys.length
 
+/**
+ * 章末テストをまだ採点に出せない理由の文（「あと N 問答えると採点できます」）を返す。全部に答えていれば null
+ */
 export const describeTestSubmitBlocker = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): string | null => {
-  const unanswered = exerciseKeys.length - countAnsweredTestExercises(exerciseKeys, answers)
-  return unanswered === 0 ? null : `あと ${unanswered} 問答えると採点できます`
+  const unansweredCount = exerciseKeys.length - countAnsweredTestExercises(exerciseKeys, answers)
+  return unansweredCount === 0 ? null : `あと ${unansweredCount} 問答えると採点できます`
 }
 
 /**
- * 端末に保存した番号は、教材が直って問題が減っていると範囲の外になる
+ * 章末テストの今の問題の番号を、0 から最後の問題までに収める。端末に保存した番号は、教材が直って問題が減っていると範囲の外になる
  */
 export const clampTestIndex = (index: number, exerciseCount: number): number =>
   Math.min(Math.max(0, Math.trunc(index)), Math.max(0, exerciseCount - 1))
 
+/**
+ * 章末テストで、最初に答えていない問題の番号を返す。全部に答えていれば null
+ */
 export const findFirstUnansweredIndex = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): number | null => {
   const index = exerciseKeys.findIndex(key => findTestAnswer(answers, key) === undefined)
   return index === -1 ? null : index
 }
 
 /**
- * null は答えを消す（並べ替えの語を戻した・穴埋めを空にした）
+ * 章末テストの答えに、問題（exerciseKey）の答えを入れた新しい答えを返す。answer が null なら答えを消す（並べ替えの語を戻した・穴埋めを空にした）
  */
 export const updateTestAnswer = (answers: GrammarTestAnswers, exerciseKey: string, answer: GrammarAnswerResponse | null): GrammarTestAnswers => {
   if (answer !== null) return { ...answers, [exerciseKey]: answer }
   return Object.fromEntries(Object.entries(answers).filter(([key]) => key !== exerciseKey))
 }
 
+/**
+ * 章末テストの答えを、問題の順に採点のリクエストの answers の形にする。答えていない問題は入れない
+ */
 export const buildTestSubmitAnswers = (exerciseKeys: readonly string[], answers: GrammarTestAnswers): GrammarTestSubmitAnswer[] =>
   exerciseKeys.flatMap(key => {
     const answer = findTestAnswer(answers, key)
     return answer ? [{ answer, exercise_key: key }] : []
   })
 
+/**
+ * 章末テストの点を「正解の数 / 問題の数」にする
+ */
 export const formatTestScore = ({ correctCount, exerciseCount }: { correctCount: number, exerciseCount: number }): string =>
   `${correctCount} / ${exerciseCount}`
 
+/**
+ * 章末テストの正答率を、四捨五入した「N%」にする。問題が 0 なら「0%」
+ */
 export const formatTestRate = ({ correctCount, exerciseCount }: { correctCount: number, exerciseCount: number }): string =>
   exerciseCount === 0 ? "0%" : `${Math.round((correctCount / exerciseCount) * 100)}%`
 
 /**
- * 分母は前回の採点の時点の問題の数（教材の更新で今の問題の数と違うことがある）
+ * 章末テストの前回の採点を「前回 7 / 10（日付）」の文にする。分母は前回の採点の時点の問題の数（教材の更新で今の問題の数と違うことがある）
  */
 export const describeLastTestSubmission = ({
   correctCount,
@@ -87,10 +109,14 @@ export const describeLastTestSubmission = ({
   submittedDateLabel: string
 }): string => `前回 ${formatTestScore({ correctCount, exerciseCount })}（${submittedDateLabel}）`
 
+/**
+ * 章末テストの答えた数を「N 問中 M 問に答えています」の文にする
+ */
 export const describeTestAnsweredCount = ({ answeredCount, exerciseCount }: { answeredCount: number, exerciseCount: number }): string =>
   `${exerciseCount} 問中 ${answeredCount} 問に答えています`
 
 /**
+ * 章末テストを採点した後の画面に出す、ルミの動き・見出し・ひとこと・画像の代わりの文を決める。全問正解なら celebrate、合格なら cheer、不合格なら encourage。
  * 合格は api の判定（この回の合格）をそのまま使い、web で正答率から決めない
  */
 export const resolveGrammarTestReaction = ({
@@ -114,12 +140,15 @@ export const resolveGrammarTestReaction = ({
   return { alt: "うなずいて手を握り、励ますルミ", heading: "おつかれさまでした", message: "解説を読んで、もう一度挑戦しましょう", motion: "encourage" }
 }
 
+/**
+ * 次の章の案内の文（「次は 3 章 {題} の 3-1 から」）を作る。次の章が無ければ null
+ */
 export const describeNextChapterUp = (nextChapter: GrammarTestChapter | null): string | null =>
   nextChapter === null ? null : `次は ${nextChapter.number} 章 ${nextChapter.title} の ${nextChapter.number}-1 から`
 
 /**
- * マスが埋まったらボードに戻るのを主にし、次の章（無ければ章のトップ）を補助に回す。
- * 「もう一度受ける」はリンクではなく状態を戻すボタンなので、ここには入れない
+ * 章末テストの結果の画面のリンクを決める。学習パスのマスが埋まったらボードに戻るのを主にして、次の章（無ければ章のトップ）を補助に回し、
+ * 埋まっていなければ次の章（無ければ章のトップ）を主にする。「もう一度受ける」はリンクではなく状態を戻すボタンなので入れない
  */
 export const resolveTestResultActions = ({
   chapterHref,
@@ -130,14 +159,14 @@ export const resolveTestResultActions = ({
   nextChapter: ResultLink | null
   rewards: LearningActivityRewards
 }): TestResultActions => {
-  const chapterTop = { href: chapterHref, label: "章のトップへ" }
-  const afterTest = nextChapter ?? chapterTop
-  if (rewards.path.completed_tiles.length > 0) return { primary: { href: BOARD_HREF, label: "ボードに戻る" }, secondary: [afterTest] }
-  return { primary: afterTest, secondary: nextChapter ? [chapterTop] : [] }
+  const chapterTopLink = { href: chapterHref, label: "章のトップへ" }
+  const afterTestLink = nextChapter ?? chapterTopLink
+  if (rewards.path.completed_tiles.length > 0) return { primary: { href: BOARD_HREF, label: "ボードに戻る" }, secondary: [afterTestLink] }
+  return { primary: afterTestLink, secondary: nextChapter ? [chapterTopLink] : [] }
 }
 
 /**
- * 初めての採点（受ける前の最高点が無い）は更新と言わない
+ * 章末テストのこの採点で、最高点を更新したかを返す。初めての採点（受ける前の最高点が無い）は更新と言わない
  */
 export const isNewGrammarTestBest = ({
   correctCount,
@@ -148,12 +177,13 @@ export const isNewGrammarTestBest = ({
 }): boolean => previousBestCorrectCount !== null && correctCount > previousBestCorrectCount
 
 /**
- * 問題の中身をそのまま使い、選択肢の並べ替えのような、キーも形式も変わらない教材の直しも見分ける
+ * 章末テストの問題の中身から、教材が直ったかを見分ける指紋（問題の JSON）を作る。選択肢の並べ替えのような、キーも形式も変わらない教材の直しも見分ける
  */
 export const buildGrammarTestFingerprint = (exercises: readonly GrammarPublicExercise[]): string => JSON.stringify(exercises)
 
 /**
- * 教材が直った後の保存は、同じキーでも選択肢の番号や形式が今の問題とずれて、選んでいない答えで採点されうるので捨てる
+ * 端末に保存した章末テストの答えている途中を、続きに使えるかを返す。保存から GRAMMAR_TEST_PROGRESS_TTL_MS 以内で、保存したときの問題の指紋が今と同じときに true。
+ * 教材が直った後の保存は、同じキーでも選択肢の番号や形式が今の問題とずれて、選んでいない答えで採点されうるので使わない
  */
 export const isGrammarTestProgressFresh = ({
   fingerprint,
@@ -177,7 +207,7 @@ export type GrammarTestResultRow = {
 }
 
 /**
- * 結果を今の問題と結びつける。今の問題に無い結果（教材が直った）は出さない
+ * 章末テストの採点の結果を、今の問題と、その中での番号（1 から）に結びつけた行にする。今の問題に無い結果（教材が直った）は出さない
  */
 export const listTestResultRows = (
   exercises: readonly GrammarPublicExercise[],

@@ -59,6 +59,9 @@ export const GRAMMAR_ROLE_DISPLAY: Record<GrammarFigureRole, { letter: string | 
   verb: { letter: "V", name: "動詞", tone: "verb" },
 }
 
+/**
+ * 例文の出どころが、等幅の字で出すもの（コマンド・エラーメッセージ・ログ）かを返す
+ */
 export const isMonospaceSource = (source: GrammarExampleSource): boolean =>
   source === "cli" || source === "error_message" || source === "log"
 

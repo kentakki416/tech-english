@@ -24,7 +24,8 @@ export type SectionCompleteActions = {
 }
 
 /**
- * 章の最後の節の次は章末テスト
+ * 文法の節を完了した後の次の行き先を決める。章の次の節があれば「次の節へ」、章の最後の節なら「章末テストへ」のリンクと、
+ * 次の節・章末テストの名前と所要時間を返す。次が章末テストで、採点したことがあれば isGradedTest を true にする
  */
 export const resolveSectionNextStep = (position: GrammarSectionPosition, progress: GrammarProgress): SectionNextStep => {
   const { chapter, sectionIndex } = position
@@ -37,6 +38,10 @@ export const resolveSectionNextStep = (position: GrammarSectionPosition, progres
   }
 }
 
+/**
+ * 文法の節を完了した後の画面に出す、ルミの動き・見出し・ひとこと・画像の代わりの文を、1 回目で正解した問題の数で決める。
+ * 見出しは、初めての完了か、もう完了していた節かで変える
+ */
 export const resolveGrammarSectionReaction = ({
   exerciseCount,
   firstCorrectCount,
@@ -61,8 +66,8 @@ export const resolveGrammarSectionReaction = ({
 }
 
 /**
- * マスが埋まったらボードに戻るのを主にし、次の節（章末テスト）を補助に回す。
- * 採点済みの章末テストは、補助のボタンにも「次は」の一言にも出さない（受け直しの入口は章末テストの結果と章のトップにある）
+ * 文法の節の完了の画面のボタンを決める。学習パスのマスが埋まっていなければ次の節（章末テスト）を主にし、
+ * 埋まっていればボードに戻るのを主にして次の節を補助に回す。次が採点済みの章末テストなら、補助のボタンにも「次は」の一言にも出さない
  */
 export const resolveSectionCompleteActions = ({
   hasCompletedTile,
@@ -76,13 +81,16 @@ export const resolveSectionCompleteActions = ({
   nextUp: NextUp
 }): SectionCompleteActions => {
   if (!hasCompletedTile) return { nextUp, primary: next, secondary: [] }
-  const board = { href: BOARD_HREF, label: "ボードに戻る" }
-  return isNextGradedTest ? { nextUp: null, primary: board, secondary: [] } : { nextUp, primary: board, secondary: [next] }
+  const boardLink = { href: BOARD_HREF, label: "ボードに戻る" }
+  /**
+   * 採点済みの章末テストの受け直しの入口は、章末テストの結果と章のトップにある
+   */
+  return isNextGradedTest ? { nextUp: null, primary: boardLink, secondary: [] } : { nextUp, primary: boardLink, secondary: [next] }
 }
 
 /**
- * 完了の後の描き直し（router.refresh）で取り直した累計は、この完了の XP とほかの画面で得た XP を含む確かな値なので、それを使う。
- * 描き直しの前（開いたときの値のまま）は、開いたときの累計にこの完了の XP を足す。どちらも取れなければ null（累計を出さない）
+ * 文法の節を完了した後に出す XP の累計を決める。描き直しで取り直した累計（latestTotal）が開いたときの累計と違えばそれを返し、
+ * 同じ（まだ描き直していない）なら開いたときの累計にこの完了の XP を足して返す。どちらも無ければ null（累計を出さない）
  */
 export const resolveXpTotalAfterCompletion = ({
   earned,
@@ -93,6 +101,9 @@ export const resolveXpTotalAfterCompletion = ({
   latestTotal: number | null
   totalAtOpen: number | null
 }): number | null => {
+  /**
+   * 完了の後の描き直し（router.refresh）で取り直した累計は、この完了の XP とほかの画面で得た XP を含む確かな値なので、そのまま使う
+   */
   if (latestTotal !== null && latestTotal !== totalAtOpen) return latestTotal
   return totalAtOpen === null ? latestTotal : totalAtOpen + earned
 }

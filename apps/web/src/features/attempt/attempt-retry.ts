@@ -1,7 +1,7 @@
 import type { AttemptPassage, ExpiredAttempt } from "@repo/api-schema"
 
 /**
- * 公開中でない問題は開始確認が 404 になるので、もう一度解く先を作らない
+ * 問題をもう一度解く先（問題の頁 `/passages/{id}`）を返す。公開中でない問題は開始確認が 404 になるので null を返す
  */
 export const buildRetryHref = (passage: Pick<AttemptPassage, "id" | "is_published">): string | null =>
   passage.is_published ? `/passages/${passage.id}` : null
@@ -15,6 +15,9 @@ export type ExpiredAttemptGuide = {
 
 const EXPIRED_REASON = "開始から 24 時間が過ぎたため、この挑戦は提出できません。"
 
+/**
+ * 期限切れの挑戦の頁に出す、知らせの文と次の行き先を作る。問題が公開中なら問題を開くリンク、公開を終えていれば問題一覧へのリンクにする
+ */
 export const buildExpiredAttemptGuide = (passage: Pick<AttemptPassage, "id" | "is_published">): ExpiredAttemptGuide => {
   const retryHref = buildRetryHref(passage)
   return retryHref === null
@@ -23,7 +26,8 @@ export const buildExpiredAttemptGuide = (passage: Pick<AttemptPassage, "id" | "i
 }
 
 /**
- * 公開を終了した問題は、問題一覧へ直接送らず、期限切れと公開の終了を伝える解答の URL（知らせ）へ送る。一覧に着くだけでは結果が見られない理由が分からないため
+ * 期限切れの挑戦の結果を開こうとしたときの移し先を返す。問題が公開中なら問題の頁、公開を終えていれば、期限切れと公開の終了を伝える解答の頁（`/attempts/{id}`）。
+ * 問題一覧へ直接送ると、着くだけでは結果が見られない理由が分からないため
  */
 export const buildExpiredResultRedirectHref = (attempt: Pick<ExpiredAttempt, "id" | "passage">): string =>
   buildRetryHref(attempt.passage) ?? `/attempts/${attempt.id}`
