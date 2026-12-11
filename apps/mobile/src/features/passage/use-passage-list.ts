@@ -37,8 +37,8 @@ export type PassageListState = {
 }
 
 /**
- * 問題一覧の取得（cursor ページング）。絞り込みが変わったら 1 ページ目から取り直す。
- * 呼び出し側は絞り込みが変わったときだけ filter の参照を変える（同じ条件で参照が変わると取り直してしまう）
+ * 問題一覧を cursor ページングで取得し、一覧・タグ・件数・読み込みの状態と、続きを読む・取り直す関数を返す。
+ * filter の参照が変わるたびに 1 ページ目から取り直す（同じ条件でも参照が変われば取り直す）
  */
 export function usePassageList(filter: PassageFilterQuery): PassageListState {
   const [items, setItems] = useState<PassageListItemResponse[]>([])
@@ -76,8 +76,12 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
     itemsRef.current = items
   }, [items])
 
+  /**
+   * 今の絞り込みで 1 ページ目を取得し、mode に合わせて一覧を置き換える（silent で読み込み済みなら、1 ページ目にある問題だけを id で差し替える）。
+   * 後から別の 1 ページ目の取得を始めていたら、結果を捨てる
+   */
   const fetchFirstPage = useCallback(async (mode: FirstPageMode) => {
-    const seq = ++requestSeqRef.current
+    const requestSeq = ++requestSeqRef.current
     isLoadingMoreRef.current = false
     isSilentRefreshingRef.current = mode === "silent"
     setIsLoadingMore(false)
@@ -85,14 +89,14 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
     if (mode === "refresh") setIsRefreshing(true)
     try {
       const page = await passageApi.getList(filterRef.current)
-      if (seq !== requestSeqRef.current) return
+      if (requestSeq !== requestSeqRef.current) return
       if (mode === "silent" && itemsRef.current.length > 0) {
         /**
          * 画面に戻ったときは読み込み済みのページを消さない（60 件読んでいた一覧が 20 件に縮んでスクロールが飛ばないように）。
          * 1 ページ目にある問題だけを id で差し替え、続きの cursor はそのまま使う
          */
-        const freshById = new Map(page.passages.map(passage => [passage.id, passage]))
-        setItems(current => current.map(passage => freshById.get(passage.id) ?? passage))
+        const freshPassageById = new Map(page.passages.map(passage => [passage.id, passage]))
+        setItems(current => current.map(passage => freshPassageById.get(passage.id) ?? passage))
       } else {
         setItems(page.passages)
         setNextCursor(page.next_cursor)
@@ -101,7 +105,7 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
       setTotalCount(page.total_count)
       setHasError(false)
     } catch (error) {
-      if (seq !== requestSeqRef.current) return
+      if (requestSeq !== requestSeqRef.current) return
       console.warn("Failed to fetch passages:", error)
       setHasError(true)
       /**
@@ -113,7 +117,7 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
         setTotalCount(0)
       }
     } finally {
-      if (seq === requestSeqRef.current) {
+      if (requestSeq === requestSeqRef.current) {
         isSilentRefreshingRef.current = false
         setIsLoading(false)
         setIsRefreshing(false)
@@ -126,26 +130,36 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
     void fetchFirstPage("initial")
   }, [fetchFirstPage, filter])
 
+  /**
+   * isSilent なら silent、そうでなければ引っ張って更新（refresh）の取り方で、1 ページ目から取り直す
+   */
   const refresh = useCallback((options?: { isSilent?: boolean }) => {
     void fetchFirstPage(options?.isSilent ? "silent" : "refresh")
   }, [fetchFirstPage])
 
+  /**
+   * 続きの cursor で次のページを取得し、一覧の最後に足す。続きが無い・読み込み中・取り直し中・次のページを取得中なら何もしない
+   */
   const loadMore = useCallback(() => {
     if (nextCursor === null || isLoading || isRefreshing || isLoadingMoreRef.current || isSilentRefreshingRef.current) return
-    const seq = requestSeqRef.current
+    const requestSeq = requestSeqRef.current
     isLoadingMoreRef.current = true
     setIsLoadingMore(true)
 
+    /**
+     * 次のページを取得し、一覧にまだ無い問題だけを最後に足して、続きの cursor と件数を置き換える。
+     * その間に 1 ページ目の取得を始めていたら、結果を捨てる
+     */
     const fetchNextPage = async () => {
       try {
         const page = await passageApi.getList({ ...filterRef.current, cursor: nextCursor })
-        if (seq !== requestSeqRef.current) return
+        if (requestSeq !== requestSeqRef.current) return
         /**
          * ページの間に公開された問題で行が重なっても、同じ問題を 2 回出さない
          */
         setItems(current => {
-          const ids = new Set(current.map(passage => passage.id))
-          return [...current, ...page.passages.filter(passage => !ids.has(passage.id))]
+          const loadedPassageIds = new Set(current.map(passage => passage.id))
+          return [...current, ...page.passages.filter(passage => !loadedPassageIds.has(passage.id))]
         })
         setNextCursor(page.next_cursor)
         setTotalCount(page.total_count)
@@ -153,9 +167,9 @@ export function usePassageList(filter: PassageFilterQuery): PassageListState {
         /**
          * 失敗しても一覧はそのまま。もう一度下端までスクロールすると onEndReached から再び取りに行く
          */
-        if (seq === requestSeqRef.current) console.warn("Failed to fetch more passages:", error)
+        if (requestSeq === requestSeqRef.current) console.warn("Failed to fetch more passages:", error)
       } finally {
-        if (seq === requestSeqRef.current) {
+        if (requestSeq === requestSeqRef.current) {
           isLoadingMoreRef.current = false
           setIsLoadingMore(false)
         }

@@ -5,6 +5,9 @@ import { useAuthStore } from "@/features/auth/auth.store"
 import { ensureStudyReminderChannel } from "@/features/study-reminder/study-reminder.notification"
 import { discardStudyReminderSetting, refreshStudyReminders } from "@/features/study-reminder/study-reminder.sync"
 
+/**
+ * 学習のリマインダーの設定を読み直して、この端末の予約を作り直す。失敗しても投げずに警告を出す
+ */
 const syncStudyReminders = (): void => {
   refreshStudyReminders().catch((error: unknown) => console.warn("Failed to sync study reminders:", error))
 }
@@ -33,15 +36,15 @@ export function useStudyReminderSync() {
       return
     }
     syncStudyReminders()
-    let previous = AppState.currentState
-    const subscription = AppState.addEventListener("change", (next) => {
+    let previousAppState = AppState.currentState
+    const subscription = AppState.addEventListener("change", (nextAppState) => {
       /**
        * background → active だけで同期する。iOS の許可のダイアログは active → inactive → active なので同期しないが、
        * Android は AppState に inactive が無く、許可のダイアログでも background → active になって同期が走る
        * （オンにして許可を待っている間の画面の値は、study-reminder.sync.ts が編集中として扱い、取得した値で戻さない）
        */
-      if (previous === "background" && next === "active") syncStudyReminders()
-      previous = next
+      if (previousAppState === "background" && nextAppState === "active") syncStudyReminders()
+      previousAppState = nextAppState
     })
     return () => subscription.remove()
   }, [isSignedIn])

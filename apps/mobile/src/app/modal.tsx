@@ -4,6 +4,9 @@ import { StyleSheet } from "react-native"
 import { ThemedText } from "@/components/ui/ThemedText"
 import { ThemedView } from "@/components/ui/ThemedView"
 
+/**
+ * モーダルの見本の画面。「This is a modal」と、最初の画面に戻るリンクを表示する
+ */
 export default function ModalScreen() {
   return (
     <ThemedView style={styles.container}>

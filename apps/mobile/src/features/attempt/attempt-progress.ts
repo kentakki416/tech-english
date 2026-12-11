@@ -49,13 +49,20 @@ export type AttemptProgress = {
 
 export type WordLookupRecord = AttemptProgress["wordLookups"][number]
 
-const buildKey = (attemptId: number): string => `${ATTEMPT_PROGRESS_KEY_PREFIX}${attemptId}`
+/**
+ * 挑戦の途中経過を保存する AsyncStorage のキー（`attempt-progress:42`）を、挑戦 ID から作る
+ */
+const buildAttemptProgressKey = (attemptId: number): string => `${ATTEMPT_PROGRESS_KEY_PREFIX}${attemptId}`
 
+/**
+ * 値が、配列でも null でもないオブジェクトかを判定する
+ */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
 /**
- * 保存の形が今の版と合っているか（古い版・壊れた値は読まない）
+ * AsyncStorage から読んだ値が、今の版の途中経過の形（回答・経過秒数・ブロックの添字・設問の ID・単語の記録）かを判定する。
+ * 古い版・壊れた値では false を返す
  */
 const isAttemptProgress = (value: unknown): value is AttemptProgress =>
   isRecord(value)
@@ -73,11 +80,11 @@ const isAttemptProgress = (value: unknown): value is AttemptProgress =>
   && value.wordLookups.every(lookup => isRecord(lookup) && typeof lookup.lemma === "string" && typeof lookup.surface === "string")
 
 /**
- * 保存が無い・版が違う・JSON が壊れている・AsyncStorage が読めないときは null
+ * 挑戦の途中経過を端末（AsyncStorage）から読む。保存が無い・版が違う・JSON が壊れている・AsyncStorage が読めないときは null を返す
  */
 export const readAttemptProgress = async (attemptId: number): Promise<AttemptProgress | null> => {
   try {
-    const raw = await AsyncStorage.getItem(buildKey(attemptId))
+    const raw = await AsyncStorage.getItem(buildAttemptProgressKey(attemptId))
     if (raw === null) return null
     const parsed: unknown = JSON.parse(raw)
     return isAttemptProgress(parsed) ? parsed : null
@@ -87,12 +94,15 @@ export const readAttemptProgress = async (attemptId: number): Promise<AttemptPro
 }
 
 /**
- * 版は書き込むときに付ける（呼び出し側は今の版を知らなくてよい）
+ * 挑戦の途中経過に今の版を付けて、端末（AsyncStorage）に保存する。保存できなくても投げない
  */
 export const writeAttemptProgress = async (attemptId: number, progress: Omit<AttemptProgress, "version">): Promise<void> => {
+  /**
+   * 呼び出し側が今の版を知らなくてよいよう、版は書き込むときに付ける
+   */
   const value: AttemptProgress = { ...progress, version: ATTEMPT_PROGRESS_VERSION }
   try {
-    await AsyncStorage.setItem(buildKey(attemptId), JSON.stringify(value))
+    await AsyncStorage.setItem(buildAttemptProgressKey(attemptId), JSON.stringify(value))
   } catch {
     /**
      * 保存できなくても解答は続けられる（別の端末で再開したときと同じく 0 からになるだけ）
@@ -100,9 +110,12 @@ export const writeAttemptProgress = async (attemptId: number, progress: Omit<Att
   }
 }
 
+/**
+ * 挑戦の途中経過を端末（AsyncStorage）から消す。消せなくても投げない
+ */
 export const removeAttemptProgress = async (attemptId: number): Promise<void> => {
   try {
-    await AsyncStorage.removeItem(buildKey(attemptId))
+    await AsyncStorage.removeItem(buildAttemptProgressKey(attemptId))
   } catch {
     /**
      * 消せなくても次に同じ挑戦 ID を読むことは無いので無視する

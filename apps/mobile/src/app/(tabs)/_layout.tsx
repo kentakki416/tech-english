@@ -13,7 +13,7 @@ import { THEME_COLORS } from "@/const/design-theme"
 const TAB_ANIMATION = Platform.OS === "web" ? "fade" : "none"
 
 /**
- * 各画面が自分の上部を持つので共通のヘッダーは出さない
+ * 下部のタブ（マイページ・問題・単語帳・設定）を表示し、押したタブの画面に切り替える
  */
 export default function TabLayout() {
   return (
@@ -22,6 +22,9 @@ export default function TabLayout() {
       <Tabs
         screenOptions={{
           animation: TAB_ANIMATION,
+          /**
+           * 各画面が自分の上部を持つので共通のヘッダーは出さない
+           */
           headerShown: false,
           sceneStyle: { backgroundColor: "transparent" },
           tabBarActiveTintColor: THEME_COLORS.amber,

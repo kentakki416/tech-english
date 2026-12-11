@@ -9,7 +9,8 @@ import { MOCK_COLORS, MOCK_FONTS } from "@/const/mock-theme"
 import { formatSeconds, MOCK_PASSAGE_LIST } from "@/libs/mock-data"
 
 /**
- * モーダルで出し、本文はまだ見せない
+ * 開始確認のモックの画面（モーダル）。題名・難易度・英単語数・制限時間・設問の数と、注意書きか再開の案内を表示し、本文はまだ見せない。
+ * 「開始する」「再開する」で解答のモックに置き換え、下のパネルで新規・再開の状態を切り替える
  */
 export default function MockPassageStartScreen() {
   const router = useRouter()

@@ -9,31 +9,31 @@ const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"]
  */
 export const formatSeconds = (totalSeconds: number): string => {
   const sign = totalSeconds < 0 ? "-" : ""
-  const abs = Math.abs(totalSeconds)
-  return `${sign}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, "0")}`
+  const absoluteSeconds = Math.abs(totalSeconds)
+  return `${sign}${Math.floor(absoluteSeconds / 60)}:${String(absoluteSeconds % 60).padStart(2, "0")}`
 }
 
 const SECONDS_PER_MINUTE = 60
 
 /**
- * 学習時間の分の表示はすべてここを通し、端数は切り捨てる（api の週の目標の進捗と同じ）
+ * 学習秒数を分にする。端数は切り捨てる（api の週の目標の進捗と同じ）
  */
 const convertStudySecondsToMinutes = (studySeconds: number): number => Math.floor(studySeconds / SECONDS_PER_MINUTE)
 
 /**
- * 学習はしているが切り捨てると 0 分になる（0 秒より多く 60 秒未満）か。このときは「1 分未満」と出す
+ * 学習はしているが、分に切り捨てると 0 分になる（0 秒より多く 60 秒未満）かを返す
  */
 const isUnderOneMinute = (studySeconds: number): boolean => studySeconds > 0 && studySeconds < SECONDS_PER_MINUTE
 
 /**
- * 学習秒数を `12 分` にする（カレンダーのマス・選んだ日）。0 秒より多く 60 秒未満は `1 分未満`
+ * 学習秒数を `12 分` にする。0 秒より多く 60 秒未満は `1 分未満`
  */
 export const formatStudyMinutes = (studySeconds: number): string =>
   isUnderOneMinute(studySeconds) ? "1 分未満" : `${convertStudySecondsToMinutes(studySeconds)} 分`
 
 /**
  * 学習カレンダーの 1 日の要約。「1 問、単語 12 枚、7 分」のように、0 の項目は出さない。学習していない日は空文字。
- * 学習した日の秒数が 0（単語帳を 1 秒未満ずつ答えた）でも「0 分」にせず「1 分未満」と出す（web と同じ）
+ * 学習した日の秒数が 0（単語帳を 1 秒未満ずつ答えた）でも「0 分」にせず「1 分未満」と出す
  */
 export const formatStudyDaySummary = (day: { attempt_count: number, card_count: number, study_seconds: number }): string => {
   const items = [
@@ -55,7 +55,7 @@ export const formatStudyTime = (studySeconds: number): string => {
 }
 
 /**
- * `YYYY-MM-DD` を UTC の Date にする（曜日を端末のタイムゾーンに左右されずに求めるため）
+ * `YYYY-MM-DD` を、その日の 0 時（UTC）の Date にする。曜日を端末のタイムゾーンに左右されずに求められる
  */
 const convertDateStringToUtcDate = (date: string): Date => new Date(`${date}T00:00:00Z`)
 
@@ -63,8 +63,8 @@ const convertDateStringToUtcDate = (date: string): Date => new Date(`${date}T00:
  * `YYYY-MM-DD` を `10月10日（土）` にする
  */
 export const formatDayLabel = (date: string): string => {
-  const value = convertDateStringToUtcDate(date)
-  return `${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[value.getUTCDay()]}）`
+  const utcDate = convertDateStringToUtcDate(date)
+  return `${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[utcDate.getUTCDay()]}）`
 }
 
 /**

@@ -32,23 +32,27 @@ type LoadState =
   | { kind: "notFound" }
   | { kind: "ready", passage: GetPassageResponse, resume: ResumeSummary | null }
 
+/**
+ * 問題に期限内の挑戦中があれば、端末に保存した途中経過から再開の案内（回答した数・経過秒数・期限までの残り）を作る。挑戦中が無ければ null を返す
+ */
 const buildResumeSummary = async (passage: GetPassageResponse): Promise<ResumeSummary | null> => {
-  const attempt = passage.in_progress_attempt
-  if (!attempt) return null
-  const progress = await readAttemptProgress(attempt.id)
+  const inProgressAttempt = passage.in_progress_attempt
+  if (!inProgressAttempt) return null
+  const attemptProgress = await readAttemptProgress(inProgressAttempt.id)
   return {
-    answeredCount: progress ? Object.keys(progress.answers).length : 0,
-    elapsedSeconds: progress?.elapsedSeconds ?? 0,
+    answeredCount: attemptProgress ? Object.keys(attemptProgress.answers).length : 0,
+    elapsedSeconds: attemptProgress?.elapsedSeconds ?? 0,
     /**
      * 端末の時計のずれを補正した現在時刻は `Date.now() + (server_now − 取得時の Date.now())` で、
      * 取得した直後は server_now そのものになる（端末の時計に依存しない）
      */
-    expiryRemainingMs: Date.parse(attempt.expires_at) - Date.parse(passage.server_now),
+    expiryRemainingMs: Date.parse(inProgressAttempt.expires_at) - Date.parse(passage.server_now),
   }
 }
 
 /**
- * 本文はまだ見せない。
+ * 問題の開始確認の画面。出典・題名・難易度・英単語数・制限時間・設問の数と、注意書きか挑戦中の再開の案内を表示し、本文はまだ見せない。
+ * 「開始する」「再開する」で挑戦を始めて解答画面に置き換え、「閉じる」で閉じる。
  * 公開を終了した問題（can_start が false。API は自分の挑戦中があるときだけ返す）は「再開する」だけを出し、開始のボタンは出さない
  */
 export default function PassageStartScreen() {
@@ -65,7 +69,10 @@ export default function PassageStartScreen() {
   useEffect(() => {
     if (passageId === null) return
     let isActive = true
-    const load = async () => {
+    /**
+     * 問題の詳細と、挑戦中なら再開の案内を取得して表示する。存在しない（404）なら notFound、ほかの失敗は error にする。画面を離れた後に届いた結果は捨てる
+     */
+    const fetchPassage = async () => {
       try {
         const passage = await passageApi.getDetail(passageId)
         const resume = await buildResumeSummary(passage)
@@ -80,25 +87,34 @@ export default function PassageStartScreen() {
         setLoadState({ kind: "error" })
       }
     }
-    void load()
+    void fetchPassage()
     return () => {
       isActive = false
     }
   }, [passageId, reloadCount])
 
   /**
-   * 通知などから直接開いて戻り先が無いときは問題タブへ
+   * 開始確認を閉じて前の画面に戻る。戻り先が無ければ問題タブに置き換える
    */
-  const close = () => {
+  const closePassageStart = () => {
     if (router.canGoBack()) router.back()
+    /**
+     * 通知などから直接開いて戻り先が無いときは問題タブへ
+     */
     else router.replace("/passages")
   }
 
-  const reload = () => {
+  /**
+   * 読み込み中の表示に戻して、問題を取り直す
+   */
+  const reloadPassage = () => {
     setLoadState({ kind: "loading" })
     setReloadCount(count => count + 1)
   }
 
+  /**
+   * 問題の挑戦を始め（期限内の挑戦中があればそれを受け取り）、store に入れて解答画面に置き換える。失敗したらアラートを出す
+   */
   const startAttempt = async (id: number) => {
     setIsStarting(true)
     try {
@@ -116,75 +132,78 @@ export default function PassageStartScreen() {
   /**
    * 不正な ID は API の 404 と同じ表示にする
    */
-  const state: LoadState = passageId === null ? { kind: "notFound" } : loadState
+  const screenState: LoadState = passageId === null ? { kind: "notFound" } : loadState
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={appStyles.screen}>
       <AppBackdrop />
       <View style={styles.grabber} />
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={close}>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={closePassageStart}>
           <Text style={styles.close}>閉じる</Text>
         </Pressable>
       </View>
 
-      {state.kind === "loading" && (
+      {screenState.kind === "loading" && (
         <View style={styles.center}>
           <ActivityIndicator color={THEME_COLORS.amber} />
         </View>
       )}
 
-      {state.kind === "notFound" && (
+      {screenState.kind === "notFound" && (
         <View style={styles.center}>
           <Text style={styles.message}>この問題は表示できません。</Text>
           <View style={styles.messageAction}>
-            <SecondaryButton label="閉じる" onPress={close} />
+            <SecondaryButton label="閉じる" onPress={closePassageStart} />
           </View>
         </View>
       )}
 
-      {state.kind === "error" && (
+      {screenState.kind === "error" && (
         <View style={styles.center}>
           <Text style={styles.message}>問題を読み込めませんでした。</Text>
           <View style={styles.messageAction}>
-            <SecondaryButton label="再読み込み" onPress={reload} />
+            <SecondaryButton label="再読み込み" onPress={reloadPassage} />
           </View>
         </View>
       )}
 
-      {state.kind === "ready" && (
+      {screenState.kind === "ready" && (
         <>
           <ScrollView contentContainerStyle={styles.content}>
-            <SourceMeta name={state.passage.attribution.source_name} />
-            <Text accessibilityRole="header" style={styles.title}>{state.passage.title}</Text>
+            <SourceMeta name={screenState.passage.attribution.source_name} />
+            <Text accessibilityRole="header" style={styles.title}>{screenState.passage.title}</Text>
 
             <View style={styles.facts}>
               <View style={styles.fact}>
                 <Text style={appStyles.caption}>難易度</Text>
-                <View style={styles.factMeter}><DifficultyMeter level={state.passage.difficulty} /></View>
+                <View style={styles.factMeter}><DifficultyMeter level={screenState.passage.difficulty} /></View>
               </View>
               <View style={styles.fact}>
                 <Text style={appStyles.caption}>英単語数</Text>
-                <Text style={styles.factValue}>{state.passage.word_count}<Text style={styles.factUnit}> 語</Text></Text>
+                <Text style={styles.factValue}>{screenState.passage.word_count}<Text style={styles.factUnit}> 語</Text></Text>
               </View>
               <View style={styles.fact}>
                 <Text style={appStyles.caption}>制限時間</Text>
-                <Text style={styles.factValue}>{formatSeconds(state.passage.time_limit_seconds)}</Text>
+                <Text style={styles.factValue}>{formatSeconds(screenState.passage.time_limit_seconds)}</Text>
               </View>
               <View style={styles.fact}>
                 <Text style={appStyles.caption}>設問</Text>
-                <Text style={styles.factValue}>{state.passage.question_count}<Text style={styles.factUnit}> 問</Text></Text>
+                <Text style={styles.factValue}>{screenState.passage.question_count}<Text style={styles.factUnit}> 問</Text></Text>
               </View>
             </View>
 
-            {state.resume ? (
+            {screenState.resume ? (
+              /**
+               * 経過秒数と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので 0）
+               */
               <ResumeNotice
-                answeredCount={state.resume.answeredCount}
-                canStart={state.passage.can_start}
-                elapsedSeconds={state.resume.elapsedSeconds}
-                expiryRemainingMs={state.resume.expiryRemainingMs}
-                questionCount={state.passage.question_count}
-                timeLimitSeconds={state.passage.time_limit_seconds}
+                answeredCount={screenState.resume.answeredCount}
+                canStart={screenState.passage.can_start}
+                elapsedSeconds={screenState.resume.elapsedSeconds}
+                expiryRemainingMs={screenState.resume.expiryRemainingMs}
+                questionCount={screenState.passage.question_count}
+                timeLimitSeconds={screenState.passage.time_limit_seconds}
               />
             ) : (
               <View style={styles.notes}>
@@ -194,15 +213,15 @@ export default function PassageStartScreen() {
               </View>
             )}
             <Text style={styles.attribution}>
-              出典：{state.passage.attribution.source_name}（{state.passage.attribution.license_spdx}）。一部を抜粋・改変しています。
+              出典：{screenState.passage.attribution.source_name}（{screenState.passage.attribution.license_spdx}）。一部を抜粋・改変しています。
             </Text>
           </ScrollView>
-          {(state.passage.can_start || state.resume) && (
+          {(screenState.passage.can_start || screenState.resume) && (
             <View style={styles.footer}>
               <PrimaryButton
                 isDisabled={isStarting}
-                label={state.resume ? "再開する" : "開始する"}
-                onPress={async () => startAttempt(state.passage.id)}
+                label={screenState.resume ? "再開する" : "開始する"}
+                onPress={async () => startAttempt(screenState.passage.id)}
               />
             </View>
           )}

@@ -12,6 +12,10 @@ type KindFilter = "all" | MockSourceKind
 
 const ALL_TAGS = Array.from(new Set(MOCK_PASSAGE_LIST.flatMap(passage => passage.tags))).sort()
 
+/**
+ * 問題一覧のモックの画面。種類・未挑戦のみ・難易度・タグでダミーの問題を絞り込み、件数と一覧を表示する。行を押すと開始確認のモック
+ * （挑戦中なら再開の状態）を開き、下のパネルで通常・絞り込み結果が 0 件の状態を切り替える
+ */
 export default function MockPassagesScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ state?: string }>()
@@ -31,7 +35,10 @@ export default function MockPassagesScreen() {
     [difficulties, isUnattemptedOnly, kind, tags],
   )
 
-  const toggle = <T, >(list: T[], item: T): T[] => (list.includes(item) ? list.filter(value => value !== item) : [...list, item])
+  /**
+   * 配列に item があれば外し、無ければ最後に足した配列を返す
+   */
+  const toggleItem = <T, >(list: T[], item: T): T[] => (list.includes(item) ? list.filter(value => value !== item) : [...list, item])
 
   return (
     <SafeAreaView edges={["top"]} style={mockStyles.screen}>
@@ -61,10 +68,10 @@ export default function MockPassagesScreen() {
         </View>
         <ScrollView contentContainerStyle={styles.chips} horizontal showsHorizontalScrollIndicator={false}>
           {([1, 2, 3] as const).map(level => (
-            <Chip key={level} isActive={difficulties.includes(level)} label={DIFFICULTY_LABELS[level]} onPress={() => setDifficulties(value => toggle(value, level))} />
+            <Chip key={level} isActive={difficulties.includes(level)} label={DIFFICULTY_LABELS[level]} onPress={() => setDifficulties(value => toggleItem(value, level))} />
           ))}
           <View style={styles.chipDivider} />
-          {ALL_TAGS.map(tag => <Chip key={tag} isActive={tags.includes(tag)} label={tag} onPress={() => setTags(value => toggle(value, tag))} />)}
+          {ALL_TAGS.map(tag => <Chip key={tag} isActive={tags.includes(tag)} label={tag} onPress={() => setTags(value => toggleItem(value, tag))} />)}
         </ScrollView>
       </View>
 

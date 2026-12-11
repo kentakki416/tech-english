@@ -15,11 +15,11 @@ type StudyReminderState = {
    */
   applySavedSetting: (setting: GetUserReminderResponse, isEditing: boolean) => void
   /**
-   * ログインが切れたとき（強制ログアウトを含む）に設定と権限を空にする。通知のタップの遷移待ち（pendingHref）は残す
+   * 設定と権限を空にする。通知のタップの遷移待ち（pendingHref）は残す
    */
   clearSetting: () => void
   /**
-   * 画面の値を先に変える（保存の完了を待たない）
+   * 画面に出す値（setting）だけを変える。最後に API と一致した値（savedSetting）は変えない
    */
   editSetting: (setting: GetUserReminderResponse) => void
   /**
@@ -28,18 +28,24 @@ type StudyReminderState = {
   pendingHref: StudyReminderHref | null
   permission: NotificationPermission | null
   /**
-   * ログアウト・アカウント削除で空にする
+   * 設定・権限・通知のタップの遷移待ちをすべて null に戻す
    */
   reset: () => void
   /**
-   * 保存に失敗したとき、画面の値を最後に API と一致した値へ戻す
+   * 画面に出す値を、最後に API と一致した値（savedSetting）へ戻す
    */
   revertSetting: () => void
   /**
    * 最後に API と一致した値
    */
   savedSetting: GetUserReminderResponse | null
+  /**
+   * 通知のタップ後にログインを待つ遷移先を置き換える（null で消す）
+   */
   setPendingHref: (href: StudyReminderHref | null) => void
+  /**
+   * 通知の権限を置き換える
+   */
   setPermission: (permission: NotificationPermission | null) => void
   /**
    * 画面に出す値。取得前は null
@@ -55,8 +61,7 @@ const INITIAL_STATE = {
 } satisfies Partial<StudyReminderState>
 
 /**
- * リマインダーの設定・権限・通知タップ後の遷移待ち。
- * API の値の反映は study-reminder.sync.ts の直列キューから行う
+ * 学習のリマインダーの設定・通知の権限・通知のタップ後の遷移待ちを持つ store
  */
 export const useStudyReminderStore = create<StudyReminderState>((set) => ({
   ...INITIAL_STATE,

@@ -49,6 +49,10 @@ const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
 const VISIBLE_GLOSSARY = MOCK_GLOSSARY.filter(entry => !MOCK_HIDDEN_GLOSSARY_IDS.includes(entry.id))
 
+/**
+ * 解答のモックの画面。上部バー（中断・残り時間・効果音・全文訳・一時停止）、本文（単語のカード・和訳・長押しの和訳・読み上げ）、読み上げのバー、
+ * 設問のシート、一時停止の覆い、提出の確認をダミーデータで表示し、操作は画面の中だけで動く。下のパネルで状態（長押しの和訳・時間超過など）を切り替える
+ */
 export default function MockAttemptScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ state?: string }>()
@@ -100,36 +104,51 @@ export default function MockAttemptScreen() {
    */
   useEffect(() => {
     if (readingBlockIndex === null || !isFollowing) return
-    const y = blockOffsets.current[readingBlockIndex]
-    if (y !== undefined) scrollRef.current?.scrollTo({ animated: true, y: Math.max(0, y - 120) })
+    const blockOffsetY = blockOffsets.current[readingBlockIndex]
+    if (blockOffsetY !== undefined) scrollRef.current?.scrollTo({ animated: true, y: Math.max(0, blockOffsetY - 120) })
   }, [isFollowing, readingBlockIndex])
 
+  /**
+   * 一時停止と再開を切り替える。止めるときは読み上げも一時停止する
+   */
   const togglePause = () => {
     if (!isPaused) readAloud.pause()
     setIsPaused(value => !value)
   }
 
+  /**
+   * 全文の読み上げを再生・一時停止する。待機中から始めるときは、読み上げ中の段落を追うスクロールを再開する
+   */
   const toggleReadAloud = () => {
     if (!isReading) setIsFollowing(true)
     readAloud.togglePlay()
   }
 
+  /**
+   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する
+   */
   const playBlock = (blockIndex: number) => {
     setIsFollowing(true)
     readAloud.playBlock(blockIndex)
   }
 
+  /**
+   * 長押しした段落の和訳を出し、iOS / Android では軽く振動させる
+   */
   const startPeek = (blockIndex: number) => {
     setPeekBlock(blockIndex)
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
   }
 
-  const toggleTranslation = (blockIndex: number) =>
-    setTranslatedBlocks((value) => {
-      const next = new Set(value)
-      if (next.has(blockIndex)) next.delete(blockIndex)
-      else next.add(blockIndex)
-      return next
+  /**
+   * 段落の和訳を出し入れする（和訳を出している段落の添字の集合に足す・から外す）
+   */
+  const toggleBlockTranslation = (blockIndex: number) =>
+    setTranslatedBlocks((currentTranslatedBlocks) => {
+      const nextTranslatedBlocks = new Set(currentTranslatedBlocks)
+      if (nextTranslatedBlocks.has(blockIndex)) nextTranslatedBlocks.delete(blockIndex)
+      else nextTranslatedBlocks.add(blockIndex)
+      return nextTranslatedBlocks
     })
 
   return (
@@ -198,7 +217,7 @@ export default function MockAttemptScreen() {
           onPeekEnd={() => setPeekBlock(null)}
           onPeekStart={startPeek}
           onPlayBlock={playBlock}
-          onToggleTranslation={toggleTranslation}
+          onToggleTranslation={toggleBlockTranslation}
           onWordPress={setWordCard}
         />
         <Text style={styles.attribution}>出典：{MOCK_PASSAGE.sourceName}（{MOCK_PASSAGE.license}）。一部を抜粋・改変しています。</Text>

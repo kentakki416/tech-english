@@ -19,36 +19,51 @@ let isEnabled = true
  */
 let loading: Promise<void> | null = null
 
+/**
+ * 購読している画面すべてに、効果音の設定が変わったことを知らせる
+ */
 const notifyListeners = () => {
   for (const listener of listeners) listener()
 }
 
-const loadSetting = () => {
+/**
+ * 端末（AsyncStorage）に保存した効果音の設定を読み、off ならオフにして購読している画面に知らせる。何度呼んでも読みに行くのは 1 回だけ
+ */
+const loadSoundEffectSetting = () => {
   loading ??= AsyncStorage.getItem(SOUND_EFFECT_STORAGE_KEY)
-    .then((stored) => {
-      if (stored !== "off") return
+    .then((storedSetting) => {
+      if (storedSetting !== "off") return
       isEnabled = false
       notifyListeners()
     })
     .catch((error: unknown) => console.warn("Failed to read sound effect setting:", error))
 }
 
+/**
+ * 効果音の設定が変わったときに listener を呼ぶよう登録し、登録を外す関数を返す。最初の登録のときに保存した設定を読みに行く
+ */
 export const subscribeSoundEffectSetting = (listener: () => void) => {
-  loadSetting()
+  loadSoundEffectSetting()
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
   }
 }
 
+/**
+ * 効果音がオンかを返す
+ */
 export const readSoundEffectSetting = (): boolean => isEnabled
 
 /**
- * 保存に失敗しても、開いている画面では切り替えた設定で鳴らす
+ * 効果音のオン / オフを切り替えて購読している画面に知らせ、端末（AsyncStorage）に保存する
  */
 export const toggleSoundEffectSetting = () => {
   isEnabled = !isEnabled
   notifyListeners()
+  /**
+   * 保存に失敗しても、開いている画面では切り替えた設定で鳴らす
+   */
   void AsyncStorage.setItem(SOUND_EFFECT_STORAGE_KEY, isEnabled ? "on" : "off")
     .catch((error: unknown) => console.warn("Failed to save sound effect setting:", error))
 }

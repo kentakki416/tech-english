@@ -21,16 +21,26 @@ const WEEKDAYS = [
 
 const GOAL_TEXT_MAX = 200
 
+/**
+ * 時刻 "HH:mm" を minutes 分ずらした時刻を返す（0:00 をまたいで循環する）
+ */
 const shiftTime = (time: string, minutes: number): string => {
   const [hour, minute] = time.split(":").map(Number)
-  const total = (hour * 60 + minute + minutes + 24 * 60) % (24 * 60)
-  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`
+  const shiftedMinutesOfDay = (hour * 60 + minute + minutes + 24 * 60) % (24 * 60)
+  return `${String(Math.floor(shiftedMinutesOfDay / 60)).padStart(2, "0")}:${String(shiftedMinutesOfDay % 60).padStart(2, "0")}`
 }
 
+/**
+ * 設定の区画の見出しを表示する
+ */
 function SectionTitle({ children }: { children: string }) {
   return <Text style={styles.sectionTitle}>{children}</Text>
 }
 
+/**
+ * 設定のモックの画面。目標・リマインダー・タイムゾーン・アカウントの設定をダミーの値で表示し、目標の入力・リマインダーのオン / オフ・曜日・時刻を画面の中だけで変える。
+ * 「アカウントを削除」で削除のモックを開き、下のパネルで通常・通知が許可されていない状態を切り替える
+ */
 export default function MockSettingsScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ state?: string }>()

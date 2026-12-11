@@ -22,15 +22,22 @@ type LoadState =
   | { attempt: GetAttemptResponse, kind: "ready" }
 
 /**
- * 開始確認が入れた挑戦（attempt.store）があればそれで描画する（通信を待たない）。
- * ストアの値は開いたときに 1 回だけ読む（提出でストアが結果に変わっても、この画面は描き直さない）
+ * 解答画面の最初の読み込みの状態を決める。挑戦 ID が不正なら notFound、store（attempt.store）に挑戦があれば ready（通信を待たずに描画する）、
+ * 無ければ loading を返す
  */
-const readInitialState = (attemptId: number | null): LoadState => {
+const readInitialLoadState = (attemptId: number | null): LoadState => {
   if (attemptId === null) return { kind: "notFound" }
+  /**
+   * ストアの値は開いたときに 1 回だけ読む（提出でストアが結果に変わっても、この画面は描き直さない）
+   */
   const attempt = useAttemptStore.getState().attemptsById[attemptId]
   return attempt ? { attempt, kind: "ready" } : { kind: "loading" }
 }
 
+/**
+ * 挑戦の解答画面。挑戦中なら解答（SolvingScreen）を表示し、提出済みなら結果画面に置き換え、期限切れなら期限切れの知らせと問題一覧へのボタンを出す。
+ * 表示できない・読み込めないときはその知らせと、問題一覧へ・再読み込みのボタンを出す
+ */
 export default function AttemptScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ id: string }>()
@@ -38,12 +45,15 @@ export default function AttemptScreen() {
   const attemptId = parsedId.success ? parsedId.data.id : null
   const setStoreAttempt = useAttemptStore(state => state.setStoreAttempt)
 
-  const [loadState, setLoadState] = useState<LoadState>(() => readInitialState(attemptId))
+  const [loadState, setLoadState] = useState<LoadState>(() => readInitialLoadState(attemptId))
 
   useEffect(() => {
     if (attemptId === null || loadState.kind !== "loading") return
     let isActive = true
-    const load = async () => {
+    /**
+     * 挑戦を取得して store と画面に入れる。存在しない（404）なら notFound、ほかの失敗は error にする。画面を離れた後に届いた結果は捨てる
+     */
+    const fetchAttempt = async () => {
       try {
         const attempt = await attemptApi.getDetail(attemptId)
         if (!isActive) return
@@ -59,7 +69,7 @@ export default function AttemptScreen() {
         setLoadState({ kind: "error" })
       }
     }
-    void load()
+    void fetchAttempt()
     return () => {
       isActive = false
     }
@@ -79,9 +89,15 @@ export default function AttemptScreen() {
     if (isExpired && attemptId !== null) void removeAttemptProgress(attemptId)
   }, [attemptId, isExpired])
 
-  const backToList = () => router.dismissTo("/passages")
+  /**
+   * 上に積んだ画面を閉じて、問題一覧のタブに戻る
+   */
+  const goBackToPassageList = () => router.dismissTo("/passages")
 
-  const reload = () => setLoadState({ kind: "loading" })
+  /**
+   * 読み込みの状態を loading に戻して、挑戦を取り直す
+   */
+  const reloadAttempt = () => setLoadState({ kind: "loading" })
 
   if (loadState.kind === "ready" && loadState.attempt.status === "in_progress") {
     return <SolvingScreen attempt={loadState.attempt} />
@@ -89,7 +105,7 @@ export default function AttemptScreen() {
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={appStyles.screen}>
-      {isExpired && <ExpiredNotice onBackToList={backToList} />}
+      {isExpired && <ExpiredNotice onBackToList={goBackToPassageList} />}
 
       {(loadState.kind === "loading" || isSubmitted) && (
         <View style={styles.center}>
@@ -101,7 +117,7 @@ export default function AttemptScreen() {
         <View style={styles.center}>
           <Text style={styles.message}>この挑戦は表示できません。</Text>
           <View style={styles.action}>
-            <SecondaryButton label="問題一覧へ" onPress={backToList} />
+            <SecondaryButton label="問題一覧へ" onPress={goBackToPassageList} />
           </View>
         </View>
       )}
@@ -110,7 +126,7 @@ export default function AttemptScreen() {
         <View style={styles.center}>
           <Text style={styles.message}>挑戦を読み込めませんでした。</Text>
           <View style={styles.action}>
-            <SecondaryButton label="再読み込み" onPress={reload} />
+            <SecondaryButton label="再読み込み" onPress={reloadAttempt} />
           </View>
         </View>
       )}

@@ -12,9 +12,12 @@ export type DictionaryLookupResult = {
 
 export type LookupDictionary = (word: string) => Promise<DictionaryLookupResult | null>
 
+/**
+ * 英和辞書で単語を引き、見つかった見出し語と和訳を返す。辞書に無ければ null を返す
+ */
 const fetchDictionaryEntry = async (word: string): Promise<DictionaryLookupResult | null> => {
-  const result = await dictionaryApi.lookup(word)
-  return result === null ? null : { headword: result.headword, meaningJa: result.meaning_ja }
+  const dictionaryEntry = await dictionaryApi.lookup(word)
+  return dictionaryEntry === null ? null : { headword: dictionaryEntry.headword, meaningJa: dictionaryEntry.meaning_ja }
 }
 
 /**

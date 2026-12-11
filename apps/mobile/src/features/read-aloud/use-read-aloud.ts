@@ -137,7 +137,8 @@ const RESUMED_POSITION_MARGIN_MS = 200
 const PITCH_CORRECTION_QUALITY: PitchCorrectionQuality = Platform.OS === "web" ? "high" : "medium"
 
 /**
- * 挑戦の音声のマニフェストを取り、時刻表にする。通信・検証の失敗は throw（呼び出し側が error にする）
+ * 挑戦の読み上げの音声のマニフェストを取得し、時刻表にして返す。音声が ready でなければその状態を、読み上げるブロックが無ければ failed を返す。
+ * 通信・検証の失敗は throw する
  */
 const fetchAudio = async (attemptId: number, blocks: AttemptBlock[]): Promise<FetchedAudio> => {
   const audio = await attemptApi.getAudio(attemptId)
@@ -147,9 +148,8 @@ const fetchAudio = async (attemptId: number, blocks: AttemptBlock[]): Promise<Fe
 }
 
 /**
- * expo-audio の player での再生。
- * player を 1 つ使い回してパートごとに replace し、playbackStatusUpdate（100ms ごと）で読み上げ中の単語を追う。
- * React の state は events.onPlaybackChange で更新し、単語が変わったときだけ呼ぶ（画面全体を 100ms ごとに描き直さない）。
+ * expo-audio の player 1 つで読み上げの時刻表を再生する操作（開始・一時停止・再開・停止・速度の変更・再生の状態の反映）を作る。
+ * パートごとに player を replace し、playbackStatusUpdate（100ms ごと）で読み上げ中の単語を追い、React の state は events.onPlaybackChange で変える。
  * 次のパートの先読みはしない（段落の間に短い間が空くのは許容する）
  */
 const createReadAloudController = (player: AudioPlayer, events: ControllerEvents) => {
@@ -203,21 +203,36 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
    */
   const listenedBlocks = new Set<number>()
 
+  /**
+   * 時刻表から、blockIndex のブロックを返す。無ければ undefined
+   */
   const findBlock = (blockIndex: number): TimelineBlock | undefined => timeline?.blocks.find(block => block.blockIndex === blockIndex)
 
+  /**
+   * 時刻表から、blockIndex より後の最初のブロックを返す。無ければ undefined
+   */
   const findNextBlock = (blockIndex: number): TimelineBlock | undefined => timeline?.blocks.find(block => block.blockIndex > blockIndex)
 
-  const updateIsPlaying = (next: boolean) => {
-    if (isPlaying === next) return
-    isPlaying = next
-    events.onPlaybackChange(current => current && { ...current, isPlaying: next })
+  /**
+   * 表示している「再生中」を nextIsPlaying に変え、変わったときだけ events.onPlaybackChange で知らせる
+   */
+  const updateIsPlaying = (nextIsPlaying: boolean) => {
+    if (isPlaying === nextIsPlaying) return
+    isPlaying = nextIsPlaying
+    events.onPlaybackChange(current => current && { ...current, isPlaying: nextIsPlaying })
   }
 
+  /**
+   * 読み込みを打ち切るタイマーを止める
+   */
   const clearLoadTimer = () => {
     if (loadTimer !== null) clearTimeout(loadTimer)
     loadTimer = null
   }
 
+  /**
+   * 再生を止めて待機に戻す。再生位置・読み上げ中の単語・外から止めた印を消し、events.onPlaybackChange に null を渡す
+   */
   const stop = () => {
     clearLoadTimer()
     cursor = null
@@ -265,8 +280,8 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   }
 
   /**
-   * 同じブロックの次のパート → 全文なら次のブロック → 終わり の順。外から止めた後に届いたパートの終わりなら、次のパートを一時停止のまま用意する。
-   * 次が無ければ（段落の再生の最後・全文の最後）止めたかに関わらず待機に戻す
+   * 今のパートの次を最初から鳴らす。同じブロックの次のパート → 全文なら次のブロック → 終わり の順。
+   * 外から止めた後に届いたパートの終わりなら、次のパートを一時停止のまま用意する。次が無ければ（段落の再生の最後・全文の最後）止めたかに関わらず待機に戻す
    */
   const startNextPart = (current: PlaybackCursor) => {
     const shouldPlay = !isPauseRequested
@@ -299,12 +314,17 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   }
 
   /**
-   * player の今の再生位置が、今のパートの終わりにあるか。iOS の expo-audio は終わりの更新の currentTime を player の長さに書き換えて送るので、
-   * status ではなく player から読む（他の player の終わりの通知を受けても、この player の位置で見分けられるように）。
-   * 終わりは player の長さとマニフェストの長さの短いほう（mp3 の長さの見積もりがずれる端末でも、本当の終わりを取りこぼさない）
+   * player の今の再生位置が、今のパートの終わり（player の長さとマニフェストの長さの短いほう）にあるかを判定する
    */
   const isPlayerAtPartEnd = (partDurationMs: number): boolean => {
+    /**
+     * iOS の expo-audio は終わりの更新の currentTime を player の長さに書き換えて送るので、
+     * status ではなく player から読む（他の player の終わりの通知を受けても、この player の位置で見分けられるように）
+     */
     const playerDurationMs = player.duration * 1000
+    /**
+     * 短いほうを終わりにするのは、mp3 の長さの見積もりがずれる端末でも、本当の終わりを取りこぼさないため
+     */
     const endMs = Number.isFinite(playerDurationMs) && playerDurationMs > 0 ? Math.min(playerDurationMs, partDurationMs) : partDurationMs
     return player.currentTime * 1000 >= endMs - PART_END_TOLERANCE_MS
   }
@@ -320,12 +340,16 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
     && status.currentTime * 1000 > pausedPositionMs + RESUMED_POSITION_MARGIN_MS
 
   /**
-   * 読み上げ中の単語と聞いた段落。単語が変わったときだけ state を変える
+   * 再生位置から読み上げ中の単語を求め、変わったときだけ state を変える。ブロックの中の再生位置が 1 秒を超えたら、
+   * そのブロックを聞いた段落として 1 回だけ events.onListened で知らせる
    */
   const trackPosition = (block: TimelineBlock, current: PlaybackCursor, positionMs: number) => {
     const { blockIndex, partIndex } = current
     const words = block.parts[partIndex]?.words ?? []
     const nextWordIndex = findWordIndexAt(words, positionMs)
+    /**
+     * 画面全体を 100ms ごとに描き直さないよう、単語が変わったときだけ state を変える
+     */
     if (nextWordIndex !== wordIndex) {
       wordIndex = nextWordIndex
       events.onPlaybackChange(playback =>
@@ -339,7 +363,7 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   }
 
   /**
-   * 外から止める（一時停止の操作・上部バーの一時停止・アプリが前面でなくなった・上に画面を積んだ）。待機中は何もしない
+   * 再生を一時停止し、外から止めた印と、止めた時刻・位置を残す。待機中は何もしない
    */
   const pause = () => {
     if (!cursor) return
@@ -352,10 +376,10 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   }
 
   /**
-   * playbackStatusUpdate。単語の追跡・聞いた段落・パートの終わり・再生中の表示を status に合わせる
-   * （電話・ほかのアプリの音声で OS が止めたときも、status.playing で表示を一時停止にする）
+   * player の再生の状態の更新（playbackStatusUpdate）に、読み上げ中の単語・聞いた段落・パートの終わり・再生中の表示を合わせる。
+   * 前のパートの更新は捨てる。電話・ほかのアプリの音声で OS が止めたときも、status.playing で表示を一時停止にする
    */
-  const handleStatus = (status: AudioStatus) => {
+  const applyPlaybackStatus = (status: AudioStatus) => {
     if (!cursor) return
     const block = findBlock(cursor.blockIndex)
     if (!block) return
@@ -402,8 +426,9 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
   }
 
   return {
+    applyPlaybackStatus,
     /**
-     * 画面を離れる（アンマウントする）ときに呼ぶ。React の state は更新しない
+     * 再生を止め、読み込みを打ち切るタイマーと再生位置を捨てる。React の state は更新しない
      */
     dispose: () => {
       clearLoadTimer()
@@ -416,12 +441,17 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
          */
       }
     },
+    /**
+     * 今の再生位置（ブロック・パート・全文か段落か）を返す。待機中は null
+     */
     getCursor: (): PlaybackCursor | null => cursor,
-    handleStatus,
     pause,
-    setRate: (next: ReadAloudRate) => {
-      rate = next
-      if (cursor) player.setPlaybackRate(next, PITCH_CORRECTION_QUALITY)
+    /**
+     * 再生の速度を nextRate に変える。再生中なら player にもすぐ設定する
+     */
+    setRate: (nextRate: ReadAloudRate) => {
+      rate = nextRate
+      if (cursor) player.setPlaybackRate(nextRate, PITCH_CORRECTION_QUALITY)
     },
     /**
      * blockIndex のブロックの最初から読む。全文は最後のブロックまで、段落はそのブロックだけ
@@ -440,7 +470,7 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
     },
     stop,
     /**
-     * 再生中なら一時停止、一時停止中なら続きから
+     * 再生中なら一時停止し、一時停止中なら続きから鳴らす。待機中は何もしない
      */
     toggle: () => {
       if (!cursor) return
@@ -475,11 +505,8 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
 }
 
 /**
- * 返す値・操作は web の同名の hook と同じ（速度は setRate の代わりに cycleRate）。返す関数はすべて参照が変わらない
- *
- * - 再生は expo-audio。web 表示では HTML の audio で動く
- * - アプリが前面でなくなったら一時停止する（タイマーが止まるのと合わせる）
- * - 画面の上に別の画面を積んだときも一時停止する（結果画面の「もう一度解く」「次の問題を解く」は push なので、結果画面が残って鳴り続けるため）
+ * 挑戦の本文の読み上げを、音声の情報の取得から再生・一時停止・速度の切り替えまで扱い、状態（音声の状態・再生位置・進み・速度・読み上げ中の単語）と
+ * 操作の関数を返す。返す関数はすべて参照が変わらない。アプリが前面でなくなったときと、画面の上に別の画面を積んだときは一時停止する
  */
 export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAloudOptions): {
   availability: ReadAloudAvailability
@@ -493,9 +520,6 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
    * 読み上げ中の単語のハイライト。単語が無いとき null
    */
   reading: ReadAloudReading | null
-  /**
-   * 押すたびに 0.75 → 1 → 1.25 → 0.75。保存して、再生中なら速度も変える（再生は止めない）
-   */
   cycleRate: () => void
   pause: () => void
   playBlock: (blockIndex: number) => void
@@ -540,9 +564,12 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
     onBlockListenedRef.current = onBlockListened
   }, [onBlockListened])
 
-  const updateAvailability = useCallback((next: ReadAloudAvailability) => {
-    availabilityRef.current = next
-    setAvailability(next)
+  /**
+   * 音声の情報の状態を nextAvailability に変え、操作の関数から読む ref にも入れる
+   */
+  const updateAvailability = useCallback((nextAvailability: ReadAloudAvailability) => {
+    availabilityRef.current = nextAvailability
+    setAvailability(nextAvailability)
   }, [])
 
   /**
@@ -551,18 +578,21 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
    */
   useEffect(() => {
     let isActive = true
-    const load = async () => {
+    /**
+     * 挑戦の読み上げの時刻表を取得して state と ref に入れ、音声の情報の状態を変える。失敗したら error にする。画面を離れた後に届いた結果は捨てる
+     */
+    const loadReadAloudTimeline = async () => {
       try {
-        const fetched = await fetchAudio(attemptId, blocks)
+        const fetchedAudio = await fetchAudio(attemptId, blocks)
         if (!isActive) return
-        timelineRef.current = fetched.timeline
-        setTimeline(fetched.timeline)
-        updateAvailability(fetched.availability)
+        timelineRef.current = fetchedAudio.timeline
+        setTimeline(fetchedAudio.timeline)
+        updateAvailability(fetchedAudio.availability)
       } catch {
         if (isActive) updateAvailability("error")
       }
     }
-    void load()
+    void loadReadAloudTimeline()
     return () => {
       isActive = false
     }
@@ -570,11 +600,11 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
 
   useEffect(() => {
     let isActive = true
-    void readReadAloudRate().then((stored) => {
+    void readReadAloudRate().then((storedRate) => {
       if (!isActive || hasChosenRateRef.current) return
-      rateRef.current = stored
-      setRate(stored)
-      controllerRef.current?.setRate(stored)
+      rateRef.current = storedRate
+      setRate(storedRate)
+      controllerRef.current?.setRate(storedRate)
     })
     return () => {
       isActive = false
@@ -582,15 +612,20 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
   }, [])
 
   /**
-   * 取得・再生の失敗。時刻表を捨てて、次の再生ボタンでマニフェストを取り直す（再公開で音声が作り直されて古い mp3 が消えていると、
-   * 同じ時刻表の URL では失敗し続けるため）
+   * 取得・再生に失敗したときに、時刻表を捨てて音声の情報の状態を error にする（次の再生ボタンでマニフェストを取り直す）
    */
   const markPlaybackFailed = useCallback(() => {
+    /**
+     * 再公開で音声が作り直されて古い mp3 が消えていると、同じ時刻表の URL では失敗し続けるため、時刻表を捨てる
+     */
     timelineRef.current = null
     setTimeline(null)
     updateAvailability("error")
   }, [updateAvailability])
 
+  /**
+   * 再生の操作（controller）を返す。初めて呼んだときに作る
+   */
   const getController = useCallback((): ReadAloudController => {
     controllerRef.current ??= createReadAloudController(player, {
       onError: markPlaybackFailed,
@@ -606,13 +641,19 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
    */
   useEventListener(player, "playbackStatusUpdate", (status) => {
     if (!isFocusedRef.current) return
-    controllerRef.current?.handleStatus(status)
+    controllerRef.current?.applyPlaybackStatus(status)
   })
 
+  /**
+   * 時刻表の blockIndex のブロックから、mode（全文・段落）の読み上げを今の速度で始める
+   */
   const startPlayback = useCallback((currentTimeline: ReadAloudTimeline, blockIndex: number, mode: ReadAloudMode) => {
     getController().start({ blockIndex, mode, rate: rateRef.current, timeline: currentTimeline })
   }, [getController])
 
+  /**
+   * 全文の読み上げを再生・一時停止する。待機中なら最初のブロックから始め、取得・再生の失敗の後は音声の情報を取り直すだけにする
+   */
   const togglePlay = useCallback(() => {
     /**
      * 取得・再生の失敗の後は取り直すだけ（取り直したら待機に戻り、もう一度押すと再生する）
@@ -630,32 +671,45 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
     else controller.toggle()
   }, [getController, startPlayback, updateAvailability])
 
+  /**
+   * 段落 1 つ（blockIndex のブロック）の読み上げを始める。その段落を段落の再生で鳴らしている・一時停止しているなら、再生と一時停止を切り替える。
+   * 時刻表に無いブロックでは何もしない
+   */
   const playBlock = useCallback((blockIndex: number) => {
     const currentTimeline = timelineRef.current
     if (availabilityRef.current !== "ready" || !currentTimeline) return
     if (!currentTimeline.blocks.some(block => block.blockIndex === blockIndex)) return
     const controller = getController()
-    const cursor = controller.getCursor()
-    if (cursor?.blockIndex === blockIndex && cursor.mode === "block") controller.toggle()
+    const playbackCursor = controller.getCursor()
+    if (playbackCursor?.blockIndex === blockIndex && playbackCursor.mode === "block") controller.toggle()
     else startPlayback(currentTimeline, blockIndex, "block")
   }, [getController, startPlayback])
 
+  /**
+   * 読み上げを一時停止する。待機中は何もしない
+   */
   const pause = useCallback(() => {
     controllerRef.current?.pause()
   }, [])
 
+  /**
+   * 読み上げを止めて待機に戻す
+   */
   const stop = useCallback(() => {
     controllerRef.current?.stop()
     setPlayback(null)
   }, [])
 
+  /**
+   * 押すたびに読み上げの速度を 0.75 → 1 → 1.25 → 0.75 と変えて端末に保存し、再生中なら速度も変える（再生は止めない）
+   */
   const cycleRate = useCallback(() => {
-    const next = findNextReadAloudRate(rateRef.current)
+    const nextRate = findNextReadAloudRate(rateRef.current)
     hasChosenRateRef.current = true
-    rateRef.current = next
-    setRate(next)
-    void writeReadAloudRate(next)
-    controllerRef.current?.setRate(next)
+    rateRef.current = nextRate
+    setRate(nextRate)
+    void writeReadAloudRate(nextRate)
+    controllerRef.current?.setRate(nextRate)
   }, [])
 
   /**
@@ -669,7 +723,8 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
   }, [])
 
   /**
-   * 上に画面を積んで見えなくなったとき。アンマウントでは呼ばない（解放した player を触らないよう、下の dispose に任せる）
+   * 上に画面を積んで見えなくなったとき（結果画面の「もう一度解く」「次の問題を解く」は push なので、結果画面が残って鳴り続けるため）。
+   * アンマウントでは呼ばない（解放した player を触らないよう、下の dispose に任せる）
    */
   useEffect(() => {
     isFocusedRef.current = isFocused
@@ -684,16 +739,16 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
     controllerRef.current = null
   }, [])
 
-  const part = playback && timeline ? timeline.blocks.find(block => block.blockIndex === playback.blockIndex)?.parts[playback.partIndex] : undefined
-  const word = playback && playback.wordIndex >= 0 ? part?.words[playback.wordIndex] : undefined
-  const reading: ReadAloudReading | null = playback && word
-    ? { blockIndex: playback.blockIndex, segmentEnd: word.segmentEnd, segmentStart: word.segmentStart }
+  const playingPart = playback && timeline ? timeline.blocks.find(block => block.blockIndex === playback.blockIndex)?.parts[playback.partIndex] : undefined
+  const readingWord = playback && playback.wordIndex >= 0 ? playingPart?.words[playback.wordIndex] : undefined
+  const reading: ReadAloudReading | null = playback && readingWord
+    ? { blockIndex: playback.blockIndex, segmentEnd: readingWord.segmentEnd, segmentStart: readingWord.segmentStart }
     : null
   /**
    * 単語の単位で進める
    */
   const progress = playback && timeline
-    ? calculateReadAloudProgress(timeline, { blockIndex: playback.blockIndex, mode: playback.mode, partIndex: playback.partIndex, positionMs: word?.startMs ?? 0 })
+    ? calculateReadAloudProgress(timeline, { blockIndex: playback.blockIndex, mode: playback.mode, partIndex: playback.partIndex, positionMs: readingWord?.startMs ?? 0 })
     : 0
 
   return { availability, cycleRate, pause, playback, playBlock, progress, rate, reading, stop, togglePlay }

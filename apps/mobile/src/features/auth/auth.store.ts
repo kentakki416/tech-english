@@ -6,10 +6,16 @@ import { create } from "zustand"
 export type AuthStatus = "loading" | "signedIn" | "signedOut"
 
 type AuthState = {
+  /**
+   * ログイン状態を status に置き換える
+   */
   setStatus: (status: AuthStatus) => void
   status: AuthStatus
 }
 
+/**
+ * この端末のログイン状態を持つ store。起動直後は loading で始まる
+ */
 export const useAuthStore = create<AuthState>((set) => ({
   setStatus: (status) => set({ status }),
   status: "loading",

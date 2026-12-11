@@ -3,6 +3,9 @@ import { Tabs } from "expo-router"
 
 import { MOCK_COLORS } from "@/const/mock-theme"
 
+/**
+ * デザインモックの下部のタブ（マイページ・問題・単語帳・設定）を表示し、押したタブの画面に切り替える
+ */
 export default function MockTabLayout() {
   return (
     <Tabs

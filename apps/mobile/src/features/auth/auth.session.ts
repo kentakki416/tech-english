@@ -27,7 +27,8 @@ export const restoreSession = async (): Promise<void> => {
 }
 
 /**
- * GitHub でログインする。成功するとトークンを保存し、リマインダーの予約を取り消してからログイン中にする（Stack.Protected がタブへ移す）
+ * GitHub でログインする。認可画面で得た code をトークンに交換して保存し、この端末のリマインダーの予約を取り消してからログイン中にする。
+ * 認可画面を閉じられたら cancelled、交換・保存に失敗したら failed を返す
  */
 export const signInWithGitHub = async (): Promise<SignInResult> => {
   try {
@@ -52,8 +53,8 @@ export const signInWithGitHub = async (): Promise<SignInResult> => {
 }
 
 /**
- * 開発用のログイン（ログイン画面の「Dev Login」）。api の dev-login で seed 済みの dev ユーザーのトークンを受け取り、
- * GitHub でログインしたときと同じく保存し、リマインダーの予約を取り消してからログイン中にする。`__DEV__` でなければ何もしない
+ * 開発用に、seed 済みの dev ユーザーとしてログインする。api の dev-login で受け取ったトークンを GitHub でログインしたときと同じく保存し、
+ * リマインダーの予約を取り消してからログイン中にする。`__DEV__` でなければ何もせずに failed を返す
  */
 export const signInAsDevUser = async (email: string): Promise<SignInResult> => {
   if (!__DEV__) return "failed"
@@ -71,7 +72,8 @@ export const signInAsDevUser = async (email: string): Promise<SignInResult> => {
 }
 
 /**
- * ユーザーが押したログアウト。この端末のログイン状態と、リマインダーの予約・通知センターに届き済みのリマインダーを消す（他の端末はログインしたまま）
+ * この端末からログアウトする。refresh token を api 側で失効させ、リマインダーの予約・通知センターに届き済みのリマインダー・保存したトークン・
+ * 挑戦の store を消してから未ログインにする（他の端末はログインしたまま）
  */
 export const signOut = async (): Promise<void> => {
   await revokeRefreshToken()
@@ -82,18 +84,21 @@ export const signOut = async (): Promise<void> => {
 }
 
 /**
- * 失敗してもログアウトは続ける（次にログインしたときの同期で、そのユーザーの設定に作り直される）
+ * この端末のリマインダーの予約と、通知センターに届き済みのリマインダーを消し、リマインダーの store を空にする。失敗しても投げずに警告を出す
  */
 const cancelStudyReminders = async (): Promise<void> => {
   try {
     await clearStudyReminders()
   } catch (error) {
+    /**
+     * 失敗してもログアウトは続ける（次にログインしたときの同期で、そのユーザーの設定に作り直される）
+     */
     console.warn("Failed to cancel study reminders:", error)
   }
 }
 
 /**
- * ログインの成功時、ログイン中にする前に（リマインダーの同期より先に）この端末の予約を取り消す。失敗してもログインは続ける
+ * ログインしたユーザーのリマインダーを同期する前に、この端末に残っているリマインダーの予約を取り消す。失敗しても投げずに警告を出す
  */
 const cancelStudyRemindersBeforeSync = async (): Promise<void> => {
   try {
@@ -104,7 +109,7 @@ const cancelStudyRemindersBeforeSync = async (): Promise<void> => {
 }
 
 /**
- * この端末の refresh token を api 側で失効させる。失敗してもログアウトは続ける（web の logoutAction と同じ）
+ * この端末に保存した refresh token を api 側で失効させる。トークンが保存されていなければ何もせず、失敗しても投げずに警告を出す
  */
 const revokeRefreshToken = async (): Promise<void> => {
   const tokens = await getStoredTokens()
@@ -115,8 +120,8 @@ const revokeRefreshToken = async (): Promise<void> => {
      * access token の期限切れで途中に refresh が挟まると、送った refresh token はローテーションで失効済みになり、
      * 新しい refresh token が api 側に残る。その場合は新しい方も失効させる
      */
-    const latest = await getStoredTokens()
-    if (latest && latest.refreshToken !== tokens.refreshToken) await authApi.logout(latest.refreshToken)
+    const latestTokens = await getStoredTokens()
+    if (latestTokens && latestTokens.refreshToken !== tokens.refreshToken) await authApi.logout(latestTokens.refreshToken)
   } catch (error) {
     console.warn("Failed to revoke refresh token:", error)
   }
