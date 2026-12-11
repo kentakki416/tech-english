@@ -49,7 +49,7 @@ export class GrammarAnswerController {
         clientActivityId: body.client_activity_id,
         exerciseKey: body.exercise_key,
       },
-      this._buildRepo(),
+      this._buildAnswerRepositories(),
       { eventTracker: this._eventTracker, now: new Date() },
     )
     if (!result.ok) {
@@ -66,7 +66,7 @@ export class GrammarAnswerController {
   /**
    * 確認問題の答えの記録に使う Repository とトランザクションをまとめる
    */
-  private _buildRepo() {
+  private _buildAnswerRepositories() {
     return {
       grammarContentRepository: this._grammarContentRepository,
       grammarProgressRepository: this._grammarProgressRepository,

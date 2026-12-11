@@ -46,7 +46,7 @@ export class GrammarCompleteController {
       req.userId!,
       params.section_key,
       { activeSeconds: body.active_seconds, clientActivityId: body.client_activity_id },
-      this._buildRepo(),
+      this._buildCompletionRepositories(),
       { eventTracker: this._eventTracker, now },
     )
     if (!completion.ok) {
@@ -79,7 +79,7 @@ export class GrammarCompleteController {
   /**
    * 節の完了の記録に使う Repository とトランザクションをまとめる
    */
-  private _buildRepo() {
+  private _buildCompletionRepositories() {
     return {
       grammarContentRepository: this._grammarContentRepository,
       grammarProgressRepository: this._grammarProgressRepository,
