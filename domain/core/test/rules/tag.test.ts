@@ -3,7 +3,7 @@ import { isTagColor, selectTagColor } from "../../src/rules/tag"
 import type { TagColor } from "../../src/types/tag"
 
 /**
- * 指定した色を指定した回数ずつ使った一覧を作る。指定が無い色は defaultCount 回
+ * タグの色の一覧を、counts で指定した色は指定した回数ずつ、指定が無い色は defaultCount 回ずつ使った形で作る
  */
 const buildUsedColors = (counts: Partial<Record<TagColor, number>>, defaultCount: number): TagColor[] =>
   TAG_COLORS.flatMap((color) => Array.from({ length: counts[color] ?? defaultCount }, () => color))

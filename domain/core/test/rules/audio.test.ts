@@ -7,7 +7,7 @@ const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")
 const PUBLISHED_PASSAGE = { publishedAt: PUBLISHED_AT, status: "published" as const }
 
 /**
- * 問題の公開の 1 時間後に作った ready の音声
+ * 問題の公開の 1 時間後に作った ready の音声を作り、overrides の項目で上書きする
  */
 const buildAudio = (
   overrides: Partial<Pick<PassageAudio, "manifest" | "status" | "updatedAt">> = {},

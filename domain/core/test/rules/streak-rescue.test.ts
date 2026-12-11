@@ -9,6 +9,9 @@ import type { StreakRescue } from "../../src/types/streak-rescue"
 
 const TODAY = "2026-12-10"
 
+/**
+ * 2026-12-01 に増えた未使用の救済を作り、overrides の項目で上書きする
+ */
 const buildRescue = (overrides: Partial<StreakRescue> = {}): StreakRescue => ({
   id: 1,
   earnedOn: "2026-12-01",

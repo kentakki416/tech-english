@@ -1,18 +1,27 @@
 import { ALLOWED_LICENSES, SOURCE_FETCH_TYPES, SOURCE_KINDS } from "../const/source"
 import type { AllowedLicense, Source, SourceCollectability, SourceFetchType, SourceKind } from "../types/source"
 
+/**
+ * 文字列がソースの種類（SOURCE_KINDS）のどれかかを判定し、SourceKind に絞り込む
+ */
 export const isSourceKind = (value: string): value is SourceKind =>
   (SOURCE_KINDS as readonly string[]).includes(value)
 
+/**
+ * 文字列がソースの取得の方法（SOURCE_FETCH_TYPES）のどれかかを判定し、SourceFetchType に絞り込む
+ */
 export const isSourceFetchType = (value: string): value is SourceFetchType =>
   (SOURCE_FETCH_TYPES as readonly string[]).includes(value)
 
+/**
+ * 文字列が収集してよいライセンス（ALLOWED_LICENSES）のどれかかを判定し、AllowedLicense に絞り込む
+ */
 export const isAllowedLicense = (value: string): value is AllowedLicense =>
   (ALLOWED_LICENSES as readonly string[]).includes(value)
 
 /**
- * ソースを収集できるか確かめる（無い・サイト・無効）。
- * api（依頼を 404 / 400 にする）と worker（収集を始める前に確かめる）が同じ条件で判定するため、ここに 1 か所だけ置く
+ * 英文のソースを収集できるかを確かめる。ソースが無い（not_found）・取得の方法がサイト（website）・無効（disabled）なら収集できない理由を返し、
+ * 収集できればソースを返す
  */
 export const checkSourceCollectability = (source: Source | null): SourceCollectability => {
   if (source === null) return { isCollectable: false, reason: "not_found" }
