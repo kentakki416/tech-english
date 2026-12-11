@@ -4,6 +4,9 @@ import { logger } from "@repo/logger"
 
 import type { DictionaryRepository } from "../repository"
 
+/**
+ * 単語を辞書で引き、語形を戻した候補（generateLookupCandidates）の順で最初に辞書にあった項目を返す。どの候補も辞書に無ければ 404
+ */
 export const lookupWord = async (
   input: { word: string },
   repo: { dictionaryRepository: DictionaryRepository },

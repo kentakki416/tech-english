@@ -12,6 +12,9 @@ import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner
 
 type LearningPathCompletionRow = typeof learningPathCompletions.$inferSelect
 
+/**
+ * learning_path_completions テーブルの行を domain の LearningPathCompletion の形に写す
+ */
 const convertCompletionRowToDomain = (row: LearningPathCompletionRow): LearningPathCompletion => ({
   id: row.id,
   celebratedAt: row.celebratedAt,

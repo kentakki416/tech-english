@@ -20,6 +20,9 @@ const CHOICE = { answer: { choiceIndex: 1, type: "choice" as const }, exerciseKe
 const REORDER = { answer: { tokens: ["This", "setting", "is", "ignored."], type: "reorder" as const }, exerciseKey: "alpha-reorder" }
 const FILL = { answer: { text: "is called", type: "fill_blank" as const }, exerciseKey: "alpha-fill" }
 
+/**
+ * alpha の章末テスト（3 問）の採点の記録を、id と正答数を変えて作る
+ */
 const buildSubmission = (id: number, correctCount: number): GrammarTestSubmission => ({
   id,
   answerItems: [],

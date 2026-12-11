@@ -14,7 +14,7 @@ const cursorPayloadSchema = z.object({
 })
 
 /**
- * JSON として読めなければ null を返す（壊れたカーソルを例外ではなく値で扱うため）
+ * 文字列を JSON として読んだ値を返す。JSON として読めなければ、例外を投げずに null を返す
  */
 const tryParseJson = (text: string): unknown => {
   try {
@@ -24,14 +24,17 @@ const tryParseJson = (text: string): unknown => {
   }
 }
 
+/**
+ * 公開中の問題の一覧の続きの位置（id・publishedAt）を、キーを短くした JSON にして base64url の文字列にする
+ */
 export const encodePassageCursor = (cursor: PassageCursor): string =>
   Buffer.from(JSON.stringify({ id: cursor.id, pa: cursor.publishedAt.toISOString() }), "utf8").toString("base64url")
 
 /**
- * encodePassageCursor の逆。壊れている（base64url・JSON・形のどれかが不正）なら null（service が 400 にする）
+ * encodePassageCursor で作ったカーソルの文字列を、公開中の問題の一覧の続きの位置に戻す。base64url・JSON・形のどれかが不正なら null を返す
  */
-export const decodePassageCursor = (value: string): PassageCursor | null => {
-  const parsed = cursorPayloadSchema.safeParse(tryParseJson(Buffer.from(value, "base64url").toString("utf8")))
+export const decodePassageCursor = (encodedCursor: string): PassageCursor | null => {
+  const parsed = cursorPayloadSchema.safeParse(tryParseJson(Buffer.from(encodedCursor, "base64url").toString("utf8")))
   if (!parsed.success) return null
   return { id: parsed.data.id, publishedAt: new Date(parsed.data.pa) }
 }

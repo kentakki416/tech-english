@@ -4,6 +4,9 @@ import { buildPathCompletion, createMockLearningPathRepository } from "../../fix
 
 const USER_ID = 7
 
+/**
+ * GrammarContentRepository と LearningPathRepository の mock を持つ repo を作る
+ */
 const setup = () => ({
   grammarContentRepository: createMockGrammarContentRepository(),
   learningPathRepository: createMockLearningPathRepository(),

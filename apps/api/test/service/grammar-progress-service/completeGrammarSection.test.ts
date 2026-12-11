@@ -194,6 +194,9 @@ describe("completeGrammarSection", () => {
  * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
  */
 describe("completeGrammarSection（連続日数の救済）", () => {
+  /**
+   * 節の答えがそろい、学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo の mock を作る
+   */
   const setupRescue = () => {
     const repo = createGrammarProgressRepo()
     repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue(READY_ANSWERS)
@@ -229,6 +232,9 @@ describe("completeGrammarSection（連続日数の救済）", () => {
 })
 
 describe("completeGrammarSection（行動イベント）", () => {
+  /**
+   * 節の答えがそろった状態の repo と deps を作る。transactionRunner は、トランザクションの中でイベントを送ったら落とす
+   */
   const setupEvents = () => {
     const eventTracker = new FakeEventTracker()
     const repo = { ...createGrammarProgressRepo(), transactionRunner: createTransactionRunnerExpectingNoEvents(TX, eventTracker) }

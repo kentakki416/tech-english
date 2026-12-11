@@ -27,7 +27,7 @@ const TODAY = "2026-10-14"
 const WAIT_BEFORE_COMMIT_MS = 200
 
 /**
- * open を呼ぶまで opened が解決しない
+ * テストの中で処理を待ち合わせる門を作る。opened は open を呼ぶまで解決しない
  */
 const createGate = () => {
   let resolveOpened: () => void = () => undefined

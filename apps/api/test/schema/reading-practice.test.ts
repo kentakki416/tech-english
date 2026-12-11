@@ -48,7 +48,7 @@ const SUBMITTED_COLUMNS = {
 } satisfies Partial<ReadingAttemptInsert>
 
 /**
- * 挑戦が参照するユーザーと問題（ソース・取得文書・用語集の項目・設問つき）を作る
+ * 挑戦が参照するユーザーと問題（ソース・取得文書・用語集の項目・設問つき）を作り、それぞれの id を返す
  */
 const setupUserAndPassage = async () => {
   const [user] = await testDb.insert(users).values({ email: "reader@example.com", name: "Reader" }).returning()
@@ -108,6 +108,9 @@ const setupUserAndPassage = async () => {
   return { glossaryEntryId: glossaryEntry.id, passageId: passage.id, questionId: question.id, userId: user.id }
 }
 
+/**
+ * ユーザーの問題への挑戦の行を、overrides で上書きして insert し、入った行を返す
+ */
 const insertAttempt = async (
   refs: { passageId: number; userId: number },
   overrides: Partial<ReadingAttemptInsert> = {},
@@ -125,6 +128,9 @@ const insertAttempt = async (
   return row
 }
 
+/**
+ * 挑戦で用語集の opt out of を調べた記録の行を insert して、入った行を返す
+ */
 const insertWordLookup = async (refs: { attemptId: number; glossaryEntryId: number; passageId: number; userId: number }) => {
   const [row] = await testDb
     .insert(attemptWordLookups)
@@ -182,8 +188,8 @@ describe("reading_attempts", () => {
 
     it("in_progress を expired にすると、同じユーザー × 問題の in_progress をもう 1 つ入れられる", async () => {
       const refs = await setupUserAndPassage()
-      const first = await insertAttempt(refs)
-      await testDb.update(readingAttempts).set({ status: "expired" }).where(eq(readingAttempts.id, first.id))
+      const firstAttempt = await insertAttempt(refs)
+      await testDb.update(readingAttempts).set({ status: "expired" }).where(eq(readingAttempts.id, firstAttempt.id))
 
       await insertAttempt(refs)
 
@@ -280,10 +286,10 @@ describe("attempt_answers", () => {
     it("同じ (attempt_id, question_id) の 2 行目は失敗する", async () => {
       const refs = await setupUserAndPassage()
       const attempt = await insertAttempt(refs)
-      const values = { attemptId: attempt.id, isCorrect: true, questionId: refs.questionId, selectedChoiceIndex: 0 }
-      await testDb.insert(attemptAnswers).values(values)
+      const answerValues = { attemptId: attempt.id, isCorrect: true, questionId: refs.questionId, selectedChoiceIndex: 0 }
+      await testDb.insert(attemptAnswers).values(answerValues)
 
-      await expect(testDb.insert(attemptAnswers).values({ ...values, selectedChoiceIndex: 1 })).rejects.toMatchObject(
+      await expect(testDb.insert(attemptAnswers).values({ ...answerValues, selectedChoiceIndex: 1 })).rejects.toMatchObject(
         buildViolationMatcher(UNIQUE_VIOLATION, "attempt_answers_attempt_id_question_id_key"),
       )
     })

@@ -32,7 +32,7 @@ export const buildUserSubscription = (overrides: Partial<UserSubscription> = {})
 })
 
 /**
- * 既定は USER がいる
+ * UserRepository の mock を作る。既定は USER が居る
  */
 export const createMockUserRepository = () => ({
   create: vi.fn<UserRepository["create"]>(),
@@ -46,14 +46,14 @@ export const createMockUserRepository = () => ({
 })
 
 /**
- * 既定は行が無い（Free）
+ * UserSubscriptionRepository の mock を作る。既定は行が無い（Free）
  */
 export const createMockUserSubscriptionRepository = () => ({
   findByUserId: vi.fn<UserSubscriptionRepository["findByUserId"]>().mockResolvedValue(null),
 })
 
 /**
- * 既定は今日始めた新しい問題が 0
+ * ReadingAttemptRepository の mock を作る。既定は今日始めた新しい問題が 0
  */
 export const createMockReadingAttemptRepository = () => {
   const repository = createBaseMockReadingAttemptRepository()

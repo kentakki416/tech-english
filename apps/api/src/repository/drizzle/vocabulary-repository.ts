@@ -43,13 +43,17 @@ type SummaryRow = {
 }
 
 /**
- * 用語集の列は glossary_id が NULL でなければすべてある（LEFT JOIN の行があるとき）
+ * 用語集を LEFT JOIN した行の、用語集の列の値を非 NULL の型にして返す。NULL なら throw する
+ * （glossary_id が NULL でなければ、用語集の列はすべてある）
  */
 const requireGlossaryValue = <T>(value: T | null, column: string, lemma: string): T => {
   if (value === null) throw new Error(`Glossary row has null ${column}: lemma=${lemma}`)
   return value
 }
 
+/**
+ * 出会った場所の SQL の 1 行を、domain の VocabularyEncounter（見出し語・辞書の意味・用語集・問題）の形に写す。用語集が無い行は glossary を null にする
+ */
 const convertEncounterRowToDomain = (row: EncounterRow): VocabularyEncounter => ({
   dictionaryMeaningJa: row.dictionary_meaning_ja,
   glossary: row.glossary_id === null
@@ -71,6 +75,9 @@ const convertEncounterRowToDomain = (row: EncounterRow): VocabularyEncounter => 
 
 type VocabularyCardRow = typeof vocabularyCards.$inferSelect
 
+/**
+ * vocabulary_cards テーブルの行を、domain の単語帳のカードの形に写す
+ */
 const convertVocabularyCardRowToDomain = (row: VocabularyCardRow): VocabularyCard => ({
   id: row.id,
   dueDate: row.dueDate,
@@ -234,7 +241,8 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   }
 
   /**
-   * encounters の 1 行を中身の材料に変える列（呼び出し側が FROM encounters e に passages p と用語集 g を join して使う）
+   * encounters の 1 行を新しい単語の中身の材料に変える、SELECT の列の SQL を返す。
+   * 列は別名 e（encounters）・p（passages）・g（用語集）で書いているので、その別名で FROM・JOIN したクエリの中でだけ使える
    */
   private _selectEncounterColumns(): SQL {
     return sql`

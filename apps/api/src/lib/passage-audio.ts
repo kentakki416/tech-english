@@ -1,11 +1,11 @@
 /**
- * 末尾のスラッシュを除いた base と、先頭のスラッシュを除いたキーをつなぐ
+ * 読み上げの音声の URL を、base の URL とストレージのキーから作る。base の末尾とキーの先頭のスラッシュを除いてつなぐ
  */
 export const buildAudioUrl = (baseUrl: string, key: string): string =>
   `${baseUrl.replace(/\/+$/, "")}/${key.replace(/^\/+/, "")}`
 
 /**
- * production の api は /media を配信しないので、AUDIO_PUBLIC_URL_BASE が無ければローカルにフォールバックせず null にする
+ * 読み上げの音声の URL の base を決める。AUDIO_PUBLIC_URL_BASE があればそれを、無ければ production 以外では api の /media の URL を、production では null を返す
  */
 export const resolveAudioPublicUrlBase = (input: {
   audioPublicUrlBase: string | undefined
@@ -13,5 +13,8 @@ export const resolveAudioPublicUrlBase = (input: {
   port: number
 }): string | null => {
   if (input.audioPublicUrlBase) return input.audioPublicUrlBase
+  /**
+   * production の api は /media を配信しないので、ローカルにフォールバックしない
+   */
   return input.nodeEnv === "production" ? null : `http://localhost:${input.port}/media`
 }

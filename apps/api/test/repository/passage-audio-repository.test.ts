@@ -17,18 +17,24 @@ const AUDIO_UPDATED_AT = new Date("2026-10-12T04:00:00.000Z")
 
 const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")
 
+/**
+ * 設問・用語集つきの公開中の問題を PUBLISHED_AT の公開日時で入れ、その問題を返す
+ */
 const insertPublishedPassage = async () => {
   const { passage } = await insertGeneratedPassage({ publishedAt: PUBLISHED_AT, status: "published" })
   return passage
 }
 
+/**
+ * 問題の passage_audios テーブルの行を、repository を通さずにそのまま読む。無ければ undefined
+ */
 const selectAudio = async (passageId: number) => {
   const [row] = await testDb.select().from(passageAudios).where(eq(passageAudios.passageId, passageId))
   return row
 }
 
 /**
- * 状態ごとに CHECK 制約を満たす列
+ * 音声の状態と、その状態で CHECK 制約を満たす generation_started_at（generating のときだけ値を入れる）を作る
  */
 const buildStatusValues = (status: AudioStatus) => ({
   generationStartedAt: status === "generating" ? new Date("2026-10-12T05:00:00.000Z") : null,
@@ -159,13 +165,13 @@ describe("PassageAudioRepository", () => {
 
       it("ほかの問題の音声は変えない", async () => {
         const passage = await insertPublishedPassage()
-        const other = await insertPublishedPassage()
+        const otherPassage = await insertPublishedPassage()
         await insertPassageAudio(passage.id, { attemptCount: 3, lastError: "error", status: "failed" })
-        await insertPassageAudio(other.id, { attemptCount: 3, lastError: "error", status: "failed" })
+        await insertPassageAudio(otherPassage.id, { attemptCount: 3, lastError: "error", status: "failed" })
 
         await passageAudioRepository.resetFailed(passage.id)
 
-        expect(await selectAudio(other.id)).toMatchObject({ attemptCount: 3, lastError: "error", status: "failed" })
+        expect(await selectAudio(otherPassage.id)).toMatchObject({ attemptCount: 3, lastError: "error", status: "failed" })
       })
 
       it("tx を渡すとそのトランザクションで書き、ロールバックすると戻らない（公開と同じトランザクションで使う）", async () => {

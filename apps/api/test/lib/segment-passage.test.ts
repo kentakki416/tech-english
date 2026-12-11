@@ -11,19 +11,28 @@ import { PASSAGE_BLOCKS } from "../fixture/passage-content"
 
 const { segmentBlockText } = forTesting
 
+/**
+ * テストの本文で surface が最初に出てくる位置を持つ、用語集の列を作る。本文に無ければ throw する
+ */
 const buildGlossarySpan = (id: number, text: string, surface: string, blockIndex = 0): GlossarySpan => {
   const startOffset = text.indexOf(surface)
   if (startOffset === -1) throw new Error(`Surface not found in test text: ${surface}`)
   return { id, blockIndex, endOffset: startOffset + surface.length, startOffset, surface }
 }
 
+/**
+ * セグメントを、比べやすいように種類と文字列だけにする
+ */
 const summarizeSegments = (segments: SegmentWithRange[]) => segments.map(({ kind, text }) => ({ kind, text }))
 
+/**
+ * ブロックごとのセグメントから、用語集の語句のセグメントの用語集の id を、ブロックごとに並べて返す
+ */
 const listGlossaryEntryIdsByBlock = (segmentsByBlock: SegmentWithRange[][]): number[][] =>
   segmentsByBlock.map((segments) => segments.flatMap((segment) => segment.glossaryEntryId ?? []))
 
 /**
- * code だけバッククォートで囲み直して連結する（不変条件の確認用）
+ * セグメントを、code だけバッククォートで囲み直して連結し、元の本文に戻す（不変条件の確認用）
  */
 const restoreText = (segments: SegmentWithRange[]): string =>
   segments.map((segment) => (segment.kind === "code" ? `\`${segment.text}\`` : segment.text)).join("")

@@ -34,6 +34,7 @@ const buildPublicPageUrl = (template: string, stripPrefix: string | null, source
 }
 
 /**
+ * 問題の出典の表示（ソースの名前・ライセンス・ページのリンク・GitHub のコミットに固定したリンク）を作る。
  * リンクはソースの今の設定と、問題が取得した時点の値（パス・コミット・取得日時）から作る
  */
 export const buildAttribution = (

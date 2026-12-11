@@ -33,20 +33,22 @@ export type GitHubRepository = {
 
 export interface IGitHubRepositoryClient {
   /**
+   * リポジトリの ref の時点のライセンスのファイル（URL・blob SHA）と、GitHub が判定したライセンスの種類を返す。
    * ライセンスのファイルが無い・リポジトリやブランチが無い（非公開を含む）なら null。通信障害や rate limit は throw
    */
   detectLicense(repository: string, ref: string): Promise<DetectedLicense | null>
   /**
-   * リポジトリが無い（非公開を含む）なら null。改名したリポジトリは GitHub の redirect を fetch がたどり、改名後の名前を返す。
+   * リポジトリの default branch と名前（owner/name）を返す。リポジトリが無い（非公開を含む）なら null。改名したリポジトリは GitHub の redirect を fetch がたどり、改名後の名前を返す。
    * 通信障害や rate limit は throw
    */
   findRepository(repository: string): Promise<GitHubRepository | null>
   /**
-   * ディレクトリの直下のファイル。ディレクトリやブランチが無い（ファイルを渡したときも含む）なら空。通信障害や rate limit は throw
+   * リポジトリの ref の時点の、ディレクトリの直下のファイル（名前・URL・blob SHA）を返す。ディレクトリやブランチが無い（ファイルを渡したときも含む）なら空。
+   * 通信障害や rate limit は throw
    */
   listDirectoryFiles(repository: string, ref: string, directory: string): Promise<GitHubDirectoryFile[]>
   /**
-   * リポジトリの .md / .mdx のパス。リポジトリやブランチが無ければ空。大きなリポジトリは GitHub が切り詰めた分だけを返す。
+   * リポジトリの ref の時点の .md / .mdx のパスを返す。リポジトリやブランチが無ければ空。大きなリポジトリは GitHub が切り詰めた分だけを返す。
    * 通信障害や rate limit は throw
    */
   listMarkdownPaths(repository: string, ref: string): Promise<string[]>
@@ -93,6 +95,9 @@ const githubDirectoryResponseSchema = z.array(z.object({
   type: z.string(),
 }))
 
+/**
+ * GitHub の API のリポジトリのパス（/repos/{owner}/{name}）を、owner/name のそれぞれを URL エンコードして作る
+ */
 const buildRepositoryPath = (repository: string): string => {
   const [owner, name] = repository.split("/").map(encodeURIComponent)
   return `/repos/${owner}/${name}`
@@ -113,9 +118,9 @@ export class GitHubRepositoryClient implements IGitHubRepositoryClient {
     if (response.status === 404) return null
     if (!response.ok) throw new Error(`GitHub license request failed: ${response.status}`)
 
-    const body = githubLicenseResponseSchema.parse(await response.json())
-    const spdxId = body.license?.spdx_id ?? null
-    return { licenseSpdx: spdxId === NO_ASSERTION_SPDX_ID ? null : spdxId, licenseUrl: body.html_url, sha: body.sha }
+    const licenseResponse = githubLicenseResponseSchema.parse(await response.json())
+    const spdxId = licenseResponse.license?.spdx_id ?? null
+    return { licenseSpdx: spdxId === NO_ASSERTION_SPDX_ID ? null : spdxId, licenseUrl: licenseResponse.html_url, sha: licenseResponse.sha }
   }
 
   public async findRepository(repository: string): Promise<GitHubRepository | null> {
@@ -123,8 +128,8 @@ export class GitHubRepositoryClient implements IGitHubRepositoryClient {
     if (response.status === 404) return null
     if (!response.ok) throw new Error(`GitHub repository request failed: ${response.status}`)
 
-    const body = githubRepositoryResponseSchema.parse(await response.json())
-    return { defaultBranch: body.default_branch, fullName: body.full_name }
+    const repositoryResponse = githubRepositoryResponseSchema.parse(await response.json())
+    return { defaultBranch: repositoryResponse.default_branch, fullName: repositoryResponse.full_name }
   }
 
   public async listDirectoryFiles(repository: string, ref: string, directory: string): Promise<GitHubDirectoryFile[]> {
@@ -133,12 +138,12 @@ export class GitHubRepositoryClient implements IGitHubRepositoryClient {
     if (response.status === 404) return []
     if (!response.ok) throw new Error(`GitHub contents request failed: ${response.status}`)
 
-    const body: unknown = await response.json()
+    const contentsResponse: unknown = await response.json()
     /**
      * ファイルのパスにはオブジェクトが返る。配列の中の想定外の形は、別のライセンスを見落とさないよう throw する
      */
-    if (!Array.isArray(body)) return []
-    return githubDirectoryResponseSchema.parse(body).flatMap((entry) =>
+    if (!Array.isArray(contentsResponse)) return []
+    return githubDirectoryResponseSchema.parse(contentsResponse).flatMap((entry) =>
       entry.type === "file" && entry.html_url !== null ? [{ htmlUrl: entry.html_url, name: entry.name, sha: entry.sha }] : [],
     )
   }
@@ -155,6 +160,9 @@ export class GitHubRepositoryClient implements IGitHubRepositoryClient {
     return tree.filter((entry) => entry.type === "blob" && MARKDOWN_PATH_PATTERN.test(entry.path)).map((entry) => entry.path)
   }
 
+  /**
+   * GitHub の API に、User-Agent・API の版・token（あれば）を付けて GET し、レスポンスを返す。timeoutMs を過ぎたら中断する
+   */
   private async _request(path: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
     return fetch(`${GITHUB_API_BASE_URL}${path}`, {
       headers: {

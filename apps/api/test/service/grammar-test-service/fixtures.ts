@@ -20,9 +20,15 @@ export const buildTestAnswers = (correctCount: number) =>
     exerciseKey: exercise.key,
   }))
 
+/**
+ * 章 alpha の章末テストの採点の明細を、先頭の correctCount 問を正解にして作る
+ */
 export const buildTestItems = (correctCount: number): GrammarTestAnswerItem[] =>
   buildTestAnswers(correctCount).map((item, index) => ({ ...item, isCorrect: index < correctCount }))
 
+/**
+ * 章 alpha の章末テストの採点の活動（3 問中 correctCount 問正解）を作る
+ */
 export const buildTestActivity = (overrides: Partial<GrammarActivity> & { correctCount: number }): GrammarActivity =>
   buildGrammarActivity({
     answer: { items: buildTestItems(overrides.correctCount) },
@@ -34,6 +40,9 @@ export const buildTestActivity = (overrides: Partial<GrammarActivity> & { correc
     ...overrides,
   })
 
+/**
+ * 章 alpha の章末テストの採点（3 問中 correctCount 問正解）を、2026-10-0{id} に採点したものとして作る
+ */
 export const buildTestSubmission = (id: number, correctCount: number, overrides: Partial<GrammarTestSubmission> = {}): GrammarTestSubmission => ({
   id,
   answerItems: buildTestItems(correctCount),
@@ -47,7 +56,7 @@ export const buildTestSubmission = (id: number, correctCount: number, overrides:
 })
 
 /**
- * 章 alpha の章末テストだけを引ける
+ * 文法の repo の mock を作る。章末テストは章 alpha のものだけを引ける
  */
 export const createGrammarTestRepo = () => {
   const repo = createGrammarProgressRepo()

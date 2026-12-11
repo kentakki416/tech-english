@@ -4,17 +4,20 @@ import { getGrammarSectionProgress } from "../../../src/service/grammar-progress
 
 import { ALPHA_ONE, buildProgress, createGrammarProgressRepo, FIXED_NOW, USER } from "./fixtures"
 
-const answerOf = (id: number, exerciseKey: string, isCorrect: boolean, answer: GrammarAnswer) => ({ id, answer, exerciseKey, isCorrect, createdAt: FIXED_NOW })
+/**
+ * 節の答えの活動を、ID・設問のキー・正誤・答えを指定して作る
+ */
+const buildAnswerActivity = (id: number, exerciseKey: string, isCorrect: boolean, answer: GrammarAnswer) => ({ id, answer, exerciseKey, isCorrect, createdAt: FIXED_NOW })
 
 describe("getGrammarSectionProgress", () => {
   describe("正常系", () => {
     it("答えた設問だけを今の中身の順に、回数・1 回目の正誤・最後の答えと記録した正誤で返し、消えた設問の答えは返さない", async () => {
       const repo = createGrammarProgressRepo()
       repo.grammarProgressRepository.findSectionAnswers.mockResolvedValue([
-        answerOf(1, "alpha-fill", true, { text: "is called", type: "fill_blank" }),
-        answerOf(2, "alpha-choice", false, { choiceIndex: 1, type: "choice" }),
-        answerOf(3, "removed-exercise", true, { choiceIndex: 0, type: "choice" }),
-        answerOf(4, "alpha-choice", true, { choiceIndex: 0, type: "choice" }),
+        buildAnswerActivity(1, "alpha-fill", true, { text: "is called", type: "fill_blank" }),
+        buildAnswerActivity(2, "alpha-choice", false, { choiceIndex: 1, type: "choice" }),
+        buildAnswerActivity(3, "removed-exercise", true, { choiceIndex: 0, type: "choice" }),
+        buildAnswerActivity(4, "alpha-choice", true, { choiceIndex: 0, type: "choice" }),
       ])
       repo.grammarProgressRepository.findProgress.mockResolvedValue(buildProgress())
 

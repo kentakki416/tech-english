@@ -3,6 +3,9 @@ import type { Tag } from "@repo/domain"
 
 export type TagRow = typeof tags.$inferSelect
 
+/**
+ * tags テーブルの行を domain の Tag の形に写す
+ */
 export const convertTagRowToDomain = (row: TagRow): Tag => ({
   id: row.id,
   color: row.color,

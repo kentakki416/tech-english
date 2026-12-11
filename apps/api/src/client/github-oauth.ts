@@ -24,7 +24,8 @@ export type GetGitHubUserInfoInput = {
 
 export interface IGitHubOAuthClient {
   /**
-   * code が使えない（期限切れ・使用済み・verifier 不一致）ときは null。通信障害や設定ミスは throw
+   * 認可の code（PKCE の verifier 付き）を GitHub の access token に交換し、GitHub のユーザー情報（id・login・名前・アバター・
+   * primary かつ verified のメール）を返す。code が使えない（期限切れ・使用済み・verifier 不一致）ときは null。通信障害や設定ミスは throw
    */
   getUserInfo(input: GetGitHubUserInfoInput): Promise<GitHubUserInfo | null>
 }
@@ -111,7 +112,7 @@ export class GitHubOAuthClient implements IGitHubOAuthClient {
   }
 
   /**
-   * code が使えないときは null
+   * 認可の code を GitHub の access token に交換して返す。code が使えないときは null を返し、通信の失敗と Client ID / Secret の設定ミスは throw する
    */
   private async _exchangeCodeForAccessToken(input: GetGitHubUserInfoInput): Promise<string | null> {
     const response = await fetch(GITHUB_ACCESS_TOKEN_URL, {
@@ -132,18 +133,18 @@ export class GitHubOAuthClient implements IGitHubOAuthClient {
       throw new Error(`GitHub access token request failed: ${response.status}`)
     }
 
-    const data = accessTokenResponseSchema.parse(await response.json())
-    if ("error" in data) {
-      if (data.error === INCORRECT_CLIENT_CREDENTIALS_ERROR) {
+    const accessTokenResponse = accessTokenResponseSchema.parse(await response.json())
+    if ("error" in accessTokenResponse) {
+      if (accessTokenResponse.error === INCORRECT_CLIENT_CREDENTIALS_ERROR) {
         throw new Error("GitHub OAuth client credentials are incorrect")
       }
       /**
        * bad_verification_code など。code は秘密情報なので出さず、GitHub のエラー種別だけを残す
        */
-      logger.info("GitHubOAuthClient: Authorization code was rejected", { error: data.error })
+      logger.info("GitHubOAuthClient: Authorization code was rejected", { error: accessTokenResponse.error })
       return null
     }
 
-    return data.access_token
+    return accessTokenResponse.access_token
   }
 }

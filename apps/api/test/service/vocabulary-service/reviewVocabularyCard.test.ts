@@ -13,10 +13,16 @@ const TX = {} as TransactionContext
 
 const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW }
 
+/**
+ * 渡した関数を TX で呼ぶだけの transactionRunner の mock を作る
+ */
 const createTransactionRunner = () => ({
   run: vi.fn(async <T>(fn: (tx: TransactionContext) => Promise<T>) => fn(TX)) as TransactionRunner["run"],
 })
 
+/**
+ * テストのユーザーの見出し語 opt out of のカード（段階 1）を作る
+ */
 const buildCard = (overrides: Partial<VocabularyCard> = {}): VocabularyCard => ({
   id: 11,
   dueDate: "2026-10-18",
@@ -31,6 +37,9 @@ const buildCard = (overrides: Partial<VocabularyCard> = {}): VocabularyCard => (
 
 const INPUT = { activeSeconds: 8, clientReviewId: "7f1c1f9e-3c1f-4b8a-9d55-0a4c1d2e3f40", grade: "remembered" as const, lemma: "opt out of" }
 
+/**
+ * reviewVocabularyCard に渡す repo の mock を作る。saveReview は、答えた後の段階・次に出す日のカードを返す
+ */
 const setup = () => {
   const userRepository = createMockUserRepository()
   const vocabularyRepository = createMockVocabularyRepository()
@@ -196,6 +205,9 @@ describe("reviewVocabularyCard", () => {
  * Asia/Tokyo の今日（2026-10-15）の前の日 2026-10-14 を休んでいて、救済が 1 つある
  */
 describe("reviewVocabularyCard（連続日数の救済）", () => {
+  /**
+   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo の mock を作る
+   */
   const setupRescue = () => {
     const context = setup()
     context.repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-13", "2026-10-15"])
@@ -232,6 +244,9 @@ describe("reviewVocabularyCard（連続日数の救済）", () => {
 })
 
 describe("reviewVocabularyCard（行動イベント）", () => {
+  /**
+   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo と deps を作る。transactionRunner は、トランザクションの中でイベントを送ったら落とす
+   */
   const setupEvents = () => {
     const context = setup()
     const eventTracker = new FakeEventTracker()

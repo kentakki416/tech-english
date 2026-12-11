@@ -4,7 +4,7 @@ import { buildAdminPassageDetail, buildEditInput, PASSAGE_BLOCKS } from "../fixt
 const detail = buildAdminPassageDetail()
 
 /**
- * 何も変えない保存の入力に上書きする
+ * 保存済みの問題を何も変えない編集の入力を作り、overrides で上書きして返す
  */
 const buildInput = (overrides: Partial<AdminPassageEditInput> = {}): AdminPassageEditInput => ({
   ...buildEditInput(detail),

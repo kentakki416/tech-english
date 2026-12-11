@@ -13,27 +13,33 @@ import type { AdminPassageDetail } from "../repository"
 import { formatBlockLabel, joinBlockLabel } from "./passage-block-label"
 
 /**
- * 選択肢がちょうど 4 つで、空が無く、重複しない（前後の空白を除き小文字で比較）
+ * 設問の選択肢が公開の条件を満たすかを判定する。ちょうど 4 つで、空が無く、重複しない（前後の空白を除き小文字で比べる）なら true を返す
  */
 const hasValidChoices = (choices: string[]): boolean => {
   if (choices.length !== QUESTION_CHOICE_COUNT) return false
-  const normalized = choices.map((choice) => choice.trim().toLowerCase())
-  return normalized.every((choice) => choice.length > 0) && new Set(normalized).size === normalized.length
+  const normalizedChoices = choices.map((choice) => choice.trim().toLowerCase())
+  return normalizedChoices.every((choice) => choice.length > 0) && new Set(normalizedChoices).size === normalizedChoices.length
 }
 
+/**
+ * 正解の選択肢の index が、選択肢の範囲（0 以上 4 未満）の整数かを判定する
+ */
 const isCorrectChoiceIndex = (index: number): boolean =>
   Number.isInteger(index) && index >= 0 && index < QUESTION_CHOICE_COUNT
 
 /**
- * 空白だけの文字列も空とみなす
+ * 文字列が未入力（null・undefined・空文字・空白だけ）かを判定する
  */
 const isBlank = (value: string | null | undefined): boolean => (value ?? "").trim().length === 0
 
+/**
+ * 選択肢の和訳が 4 つそろい、どれも空白だけでないかを判定する
+ */
 const hasChoiceTranslations = (choicesJa: string[] | null): boolean =>
   choicesJa !== null && choicesJa.length === QUESTION_CHOICE_COUNT && choicesJa.every((choice) => !isBlank(choice))
 
 /**
- * 公開の条件を満たさない項目を返す。空なら公開できる。
+ * admin の問題が公開の条件を満たすかを検査し、満たさない項目を返す。空なら公開できる。
  * cron の生成時の検査と同じ判定を @repo/domain の関数で行い、admin が修正で壊した場合を防ぐ。
  * message の段落の表記は numberParagraphs（「Q2：根拠の引用が段落 2 の本文に見つかりません」）
  */
