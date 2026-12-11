@@ -35,7 +35,7 @@ const createSilentMp3 = (frameCount: number): Buffer => {
  */
 export class FakeTtsClient implements TtsClient {
   /**
-   * 単語の数 × 300 ms（FAKE_MS_PER_WORD）を 36 ms のフレームに切り上げた長さ（最短 1 フレーム）の無音の mp3 と、音声の長さを単語の数で等分した単語の開始時刻を返す
+   * 単語の数 × 300 ms（FAKE_MS_PER_WORD）を SILENT_FRAME_MS のフレームに切り上げた長さ（最短 1 フレーム）の無音の mp3 と、音声の長さを単語の数で等分した単語の開始時刻を返す
    * （start / end は Polly と同じく UTF-8 のバイト位置）。課金文字数は 0
    */
   public async synthesize(input: SynthesizeInput): Promise<SynthesizeResult> {
