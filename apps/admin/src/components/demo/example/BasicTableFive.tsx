@@ -77,6 +77,9 @@ const tableData: Product[] = [
   },
 ]
 
+/**
+ * デモの表の見本 5。最近の注文（Recent Orders）を並べる
+ */
 export default function BasicTableFive() {
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/5 dark:bg-white/3">

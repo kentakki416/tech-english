@@ -62,12 +62,18 @@ const tableData: Campaign[] = [
   },
 ]
 
-const statusColor = (status: Campaign["status"]) => {
+/**
+ * キャンペーンの状態を、バッジの色（Success は success、Pending は warning、それ以外は error）にする
+ */
+const resolveStatusBadgeColor = (status: Campaign["status"]) => {
   if (status === "Success") return "success"
   if (status === "Pending") return "warning"
   return "error"
 }
 
+/**
+ * デモの表の見本 4。注目のキャンペーン（Featured Campaigns）を、状態のバッジ付きで並べる
+ */
 export default function BasicTableFour() {
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/5 dark:bg-white/3">
@@ -140,7 +146,7 @@ export default function BasicTableFour() {
                     </div>
                   </TableCell>
                   <TableCell className="px-5 py-4 text-start">
-                    <Badge size="sm" color={statusColor(row.status)}>
+                    <Badge size="sm" color={resolveStatusBadgeColor(row.status)}>
                       {row.status}
                     </Badge>
                   </TableCell>

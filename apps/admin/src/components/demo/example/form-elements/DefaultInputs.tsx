@@ -8,6 +8,9 @@ import Label from "@/components/ui/form/Label"
 import Select from "@/components/ui/form/Select"
 import { ChevronDownIcon, EyeCloseIcon, EyeIcon, TimeIcon } from "@/icons"
 
+/**
+ * 入力欄の見本。文字・メールアドレス・選択・パスワード（目のボタンで表示と伏せ字を切り替える）・日付・時刻などの欄を並べる
+ */
 export default function DefaultInputs() {
   const [showPassword, setShowPassword] = useState(false)
   const options = [
@@ -15,7 +18,10 @@ export default function DefaultInputs() {
     { value: "template", label: "Template" },
     { value: "development", label: "Development" },
   ]
-  const handleSelectChange = (value: string) => {
+  /**
+   * 選んだ値をログに出す
+   */
+  const logSelectedValue = (value: string) => {
     console.log("Selected value:", value)
   }
   return (
@@ -35,7 +41,7 @@ export default function DefaultInputs() {
             <Select
               options={options}
               placeholder="Select an option"
-              onChange={handleSelectChange}
+              onChange={logSelectedValue}
               className="dark:bg-gray-900"
             />
             <span className="absolute text-gray-500 -translate-y-1/2 pointer-events-none right-3 top-1/2 dark:text-gray-400">

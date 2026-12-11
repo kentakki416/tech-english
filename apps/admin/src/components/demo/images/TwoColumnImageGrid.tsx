@@ -1,6 +1,9 @@
 import Image from "next/image"
 import React from "react"
 
+/**
+ * 画像を 2 列に並べる見本（狭い画面では 1 列）
+ */
 export default function TwoColumnImageGrid() {
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">

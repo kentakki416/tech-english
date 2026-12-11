@@ -10,6 +10,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモのドーナツグラフ。容量の内訳（Downloads・Apps・Documents・Media）
+ */
 export default function PieChartTwo() {
   const { theme } = useTheme()
   const isDark = theme === "dark"

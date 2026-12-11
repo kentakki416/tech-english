@@ -10,6 +10,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの円グラフ。ファイルの種類（Image・Video・Audio・Documents）の割合
+ */
 export default function PieChartFour() {
   const { theme } = useTheme()
   const isDark = theme === "dark"

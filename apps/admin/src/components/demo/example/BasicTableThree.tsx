@@ -68,12 +68,18 @@ const tableData: Transaction[] = [
   },
 ]
 
-const statusColor = (status: Transaction["status"]) => {
+/**
+ * 取引の状態を、バッジの色（Success は success、Pending は warning、それ以外は error）にする
+ */
+const resolveStatusBadgeColor = (status: Transaction["status"]) => {
   if (status === "Success") return "success"
   if (status === "Pending") return "warning"
   return "error"
 }
 
+/**
+ * デモの表の見本 3。最近の取引（Latest Transactions）を、状態のバッジ付きで並べる
+ */
 export default function BasicTableThree() {
   return (
     <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/5 dark:bg-white/3">
@@ -152,7 +158,7 @@ export default function BasicTableThree() {
                     {tx.category}
                   </TableCell>
                   <TableCell className="px-5 py-4 text-start">
-                    <Badge size="sm" color={statusColor(tx.status)}>
+                    <Badge size="sm" color={resolveStatusBadgeColor(tx.status)}>
                       {tx.status}
                     </Badge>
                   </TableCell>

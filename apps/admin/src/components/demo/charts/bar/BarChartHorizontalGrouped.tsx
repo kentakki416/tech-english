@@ -8,6 +8,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの横の棒グラフ。2 系列（Category A・Category B）の棒を並べる
+ */
 export default function BarChartHorizontalGrouped() {
   const options: ApexOptions = {
     colors: ["#465fff", "#e5e7eb"],

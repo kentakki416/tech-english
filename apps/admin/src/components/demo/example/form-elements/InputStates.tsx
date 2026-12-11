@@ -5,10 +5,16 @@ import ComponentCard from "@/components/layout/ComponentCard"
 import Input from "@/components/ui/form/InputField"
 import Label from "@/components/ui/form/Label"
 
+/**
+ * 入力欄の状態（エラー・成功・押せない）の見本。メールアドレスの欄は、入力するたびに形を確かめて、エラーか成功の見た目にする
+ */
 export default function InputStates() {
   const [email, setEmail] = useState("")
   const [error, setError] = useState(false)
 
+  /**
+   * value がメールアドレスの形かを確かめ、形でなければエラーの状態にする。形なら true を返す
+   */
   const validateEmail = (value: string) => {
     const isValidEmail =
       /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value)
@@ -16,8 +22,11 @@ export default function InputStates() {
     return isValidEmail
   }
 
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value
+  /**
+   * 入力したメールアドレスを覚え、メールアドレスの形かを確かめる
+   */
+  const changeEmail = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value
     setEmail(value)
     validateEmail(value)
   }
@@ -33,7 +42,7 @@ export default function InputStates() {
             type="email"
             defaultValue={email}
             error={error}
-            onChange={handleEmailChange}
+            onChange={changeEmail}
             placeholder="Enter your email"
             hint={error ? "This is an invalid email address." : ""}
           />
@@ -45,7 +54,7 @@ export default function InputStates() {
             type="email"
             defaultValue={email}
             success={!error}
-            onChange={handleEmailChange}
+            onChange={changeEmail}
             placeholder="Enter your email"
             hint={!error ? "Valid email!" : ""}
           />

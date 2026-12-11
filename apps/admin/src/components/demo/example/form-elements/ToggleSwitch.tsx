@@ -4,8 +4,14 @@ import React from "react"
 import ComponentCard from "@/components/layout/ComponentCard"
 import Switch from "@/components/ui/form/Switch"
 
+/**
+ * スイッチの見本。入・切が変わるたびにログに出す
+ */
 export default function ToggleSwitch() {
-  const handleSwitchChange = (checked: boolean) => {
+  /**
+   * スイッチの入・切をログに出す
+   */
+  const logSwitchState = (checked: boolean) => {
     console.log("Switch is now:", checked ? "ON" : "OFF")
   }
   return (
@@ -14,12 +20,12 @@ export default function ToggleSwitch() {
         <Switch
           label="Default"
           defaultChecked={true}
-          onChange={handleSwitchChange}
+          onChange={logSwitchState}
         />
         <Switch
           label="Checked"
           defaultChecked={true}
-          onChange={handleSwitchChange}
+          onChange={logSwitchState}
         />
         <Switch label="Disabled" disabled={true} />
       </div>{" "}
@@ -27,13 +33,13 @@ export default function ToggleSwitch() {
         <Switch
           label="Default"
           defaultChecked={true}
-          onChange={handleSwitchChange}
+          onChange={logSwitchState}
           color="gray"
         />
         <Switch
           label="Checked"
           defaultChecked={true}
-          onChange={handleSwitchChange}
+          onChange={logSwitchState}
           color="gray"
         />
         <Switch label="Disabled" disabled={true} color="gray" />

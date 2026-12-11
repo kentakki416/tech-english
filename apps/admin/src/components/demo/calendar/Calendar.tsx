@@ -20,6 +20,9 @@ interface CalendarEvent extends EventInput {
   };
 }
 
+/**
+ * デモのカレンダー（FullCalendar）。日付を選ぶと予定の追加、予定を押すと編集のダイアログを開く。予定は画面の中でだけ持つ
+ */
 export default function Calendar() {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(
     null
@@ -49,14 +52,20 @@ export default function Calendar() {
     Warning: "warning",
   }
 
-  const handleDateSelect = (selectInfo: DateSelectArg) => {
+  /**
+   * カレンダーで選んだ期間を開始日・終了日に入れ、ほかの入力を空にして予定の追加のダイアログを開く
+   */
+  const openNewEventModal = (selectInfo: DateSelectArg) => {
     resetModalFields()
     setEventStartDate(selectInfo.startStr)
     setEventEndDate(selectInfo.endStr || selectInfo.startStr)
     openModal()
   }
 
-  const handleEventClick = (clickInfo: EventClickArg) => {
+  /**
+   * 押した予定を選び、その内容を入力に入れて予定の編集のダイアログを開く
+   */
+  const openEventEditModal = (clickInfo: EventClickArg) => {
     const event = clickInfo.event
     setSelectedEvent(event as unknown as CalendarEvent)
     setEventTitle(event.title)
@@ -66,7 +75,10 @@ export default function Calendar() {
     openModal()
   }
 
-  const handleAddOrUpdateEvent = () => {
+  /**
+   * ダイアログの入力で、選んでいる予定があれば書き換え、無ければ終日の予定として足す。ダイアログを閉じて入力を空にする
+   */
+  const saveEventFromModal = () => {
     if (selectedEvent) {
       setEvents((prevEvents) =>
         prevEvents.map((event) =>
@@ -96,6 +108,9 @@ export default function Calendar() {
     resetModalFields()
   }
 
+  /**
+   * 予定のダイアログの入力と、選んでいる予定を空にする
+   */
   const resetModalFields = () => {
     setEventTitle("")
     setEventStartDate("")
@@ -118,8 +133,8 @@ export default function Calendar() {
           }}
           events={events}
           selectable={true}
-          select={handleDateSelect}
-          eventClick={handleEventClick}
+          select={openNewEventModal}
+          eventClick={openEventEditModal}
           eventContent={renderEventContent}
           customButtons={{
             addEventButton: {
@@ -238,7 +253,7 @@ export default function Calendar() {
               Close
             </button>
             <button
-              onClick={handleAddOrUpdateEvent}
+              onClick={saveEventFromModal}
               type="button"
               className="btn btn-success btn-update-event flex w-full justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 sm:w-auto"
             >
@@ -251,6 +266,9 @@ export default function Calendar() {
   )
 }
 
+/**
+ * カレンダーの予定 1 件の中身（点・時刻・タイトル）を、予定の色の種類（extendedProps.calendar）の色で描く
+ */
 const renderEventContent = (eventInfo: EventContentArg) => {
   const colorClass = `fc-bg-${eventInfo.event.extendedProps.calendar.toLowerCase()}`
   return (

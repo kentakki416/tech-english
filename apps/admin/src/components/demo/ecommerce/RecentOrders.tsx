@@ -67,6 +67,9 @@ const tableData: Product[] = [
   },
 ]
 
+/**
+ * デモの最近の注文（Recent Orders）の表。商品・分類・価格・状態を並べる
+ */
 export default function RecentOrders() {
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pb-3 pt-4 dark:border-gray-800 dark:bg-white/3 sm:px-6">
