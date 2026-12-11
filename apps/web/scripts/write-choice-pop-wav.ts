@@ -10,7 +10,7 @@ const OUTPUT_PATH = resolve(import.meta.dirname, "../../mobile/assets/sounds/cho
 const PCM_MAX = 0x7fff
 
 /**
- * 16bit・モノラルの PCM の WAV にする（-1〜1 を外れたサンプルは切り詰める）
+ * サンプルの列を、16bit・モノラルの PCM の WAV のバイト列にする（-1〜1 を外れたサンプルは切り詰める）
  */
 const encodeWav = (samples: Float32Array, sampleRate: number): Buffer => {
   const dataSize = samples.length * 2
