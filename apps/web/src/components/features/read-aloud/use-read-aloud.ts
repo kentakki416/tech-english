@@ -85,7 +85,7 @@ const LISTENED_THRESHOLD_MS = 1000
 
 /**
  * 挑戦の音声のマニフェストを `/api/attempts/{attemptId}/audio` から取得し、blocks と合わせた時刻表を返す。
- * 音声がまだ無い・作れないときはその状態だけを返し、時刻表に入るブロックが無ければ failed にする。通信の失敗は throw する
+ * 応答が失敗なら error、音声がまだ無い・作れないときはその状態だけを返し、時刻表に入るブロックが無ければ failed にする。通信できなかったとき（中断を含む）は throw する
  */
 const fetchAudioTimeline = async (attemptId: number, blocks: AttemptBlock[], signal: AbortSignal): Promise<FetchedAudio> => {
   const res = await fetch(`/api/attempts/${attemptId}/audio`, { signal })

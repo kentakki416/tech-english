@@ -10,7 +10,7 @@ import { NavStatus, NavStatusPlaceholder } from "./NavStatus"
 /**
  * アプリの枠として、ナビ（ロゴ・連続学習日数と XP・学習の入口のリンク・アバター）と本文（children）を出す。
  * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブにし、
- * 1024px 以上でも isCompactNavPath のページではアイコンだけのサイドバーにする。連続学習日数とアバターは、読み込む間は仮の表示を出す
+ * 1024px 以上でも isCompactNavPath のページではアイコンだけのサイドバーにする。連続学習日数とアバターは、読み込む間は取得後と同じ大きさの空の場所を出す
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   /**

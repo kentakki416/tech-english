@@ -24,7 +24,7 @@ const TOC_SIDEBAR_MEDIA_QUERY = "(min-width: 64rem)"
 export function GrammarTocDrawer({ children, label }: { children: React.ReactNode, label: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   /**
-   * 目次の引き出しを閉じる
+   * 目次の引き出し（dialog）を閉じる。開いていないときは何もしない
    */
   const closeDrawer = () => dialogRef.current?.close()
   /**
