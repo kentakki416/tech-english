@@ -82,7 +82,7 @@ export interface MemoRepository {
 }
 ```
 
-「`interface` の引数・戻り値を domain 型にする」規約は各 app の `CLAUDE.md` とコードレビューで担保する。
+「`interface` の引数・戻り値に Drizzle の型を出さない」規約は各 app の `CLAUDE.md` とコードレビューで担保する（どの型を使うかはルートの `CLAUDE.md` の「型の置き場所」）。
 
 ## フロントの @repo import 境界
 
@@ -183,5 +183,5 @@ module.exports = [...baseConfig, { ignores: ["generated/**"] }]
 
 ## 関連
 
-- ルートの [CLAUDE.md](../../CLAUDE.md) — Code Style 全体の正本
+- ルートの [CLAUDE.md](../../CLAUDE.md) — コーディング規約（「コーディング規約」の節）全体の正本
 - 各 app の `eslint.config.js` — このパッケージの使用例
