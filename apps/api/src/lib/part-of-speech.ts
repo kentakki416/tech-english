@@ -17,15 +17,15 @@ const nlp = winkNLP(model)
  */
 export const findLookupTargetRanges = (text: string): { end: number; start: number }[] => {
   const tokens = nlp.readDoc(text).tokens()
-  const values = tokens.out(nlp.its.value)
-  const tags = tokens.out(nlp.its.pos)
+  const tokenTexts = tokens.out(nlp.its.value)
+  const posTags = tokens.out(nlp.its.pos)
   const ranges: { end: number; start: number }[] = []
   let cursor = 0
-  values.forEach((value, index) => {
-    const start = text.indexOf(value, cursor)
+  tokenTexts.forEach((tokenText, index) => {
+    const start = text.indexOf(tokenText, cursor)
     if (start === -1) return
-    cursor = start + value.length
-    if (LOOKUP_TARGET_TAGS.has(tags[index] ?? "")) ranges.push({ end: cursor, start })
+    cursor = start + tokenText.length
+    if (LOOKUP_TARGET_TAGS.has(posTags[index] ?? "")) ranges.push({ end: cursor, start })
   })
   return ranges
 }

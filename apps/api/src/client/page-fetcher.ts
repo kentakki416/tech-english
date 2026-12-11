@@ -49,7 +49,8 @@ export type PageFetchResult =
 
 export interface IPageFetcher {
   /**
-   * 取り込めない理由は failed で返す。それ以外の想定外のエラーは throw する
+   * サイトのソースの 1 ページを取得して本文の候補の塊に切り分け、ページの内容（塊・タイトル・語数・ハッシュ・パス）を返す。
+   * 取り込めない理由（対象パスの外・robots.txt で禁止・HTTP のエラーなど）は failed で返す。それ以外の想定外のエラーは throw する
    */
   fetchAndExtractPage(input: { now: Date; source: WebsiteSource; url: string }): Promise<PageFetchResult>
 }
@@ -58,10 +59,20 @@ type WebPageModule = typeof import("./web-page")
 
 type PageFetchFailure = Extract<PageFetchResult, { kind: "failed" }>
 
+/**
+ * 取り込めない理由のコードと、admin に出す補足から、取り込めなかった結果を作る
+ */
 const buildFailure = (code: PageFetchErrorCode, detail: string | null): PageFetchFailure => ({ code, detail, kind: "failed" })
 
+/**
+ * 投げられた値のメッセージを返す。Error でなければ文字列にして返す
+ */
 const convertErrorToMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
+/**
+ * サイトの取得が投げたエラーを、取り込めない理由のコード（取得先の制限・Crawl-delay が長すぎる・期限切れ・サイトに断られた）にする。
+ * どれにも当たらなければ null を返す
+ */
 const findThrownErrorCode = (error: unknown, webPage: WebPageModule): PageFetchErrorCode | null => {
   if (error instanceof webPage.BlockedUrlError) return "blocked_url"
   if (error instanceof webPage.CrawlDelayTooLongError) return "crawl_delay_too_long"
@@ -71,7 +82,8 @@ const findThrownErrorCode = (error: unknown, webPage: WebPageModule): PageFetchE
 }
 
 /**
- * robots.txt を読めなければ（5xx・ネットワークエラーなど）robots_unavailable
+ * サイトの robots.txt を読み込む。読めたら null を返し、読めなければ取り込めなかった結果を返す。
+ * 理由は投げられたエラーに当たるコード、どれにも当たらない（5xx・ネットワークエラーなど）なら robots_unavailable にする
  */
 const loadRobotsOrFailure = async (
   client: IWebPageClient,
@@ -86,7 +98,7 @@ const loadRobotsOrFailure = async (
 }
 
 /**
- * ページを条件なしで取得する。取り込めない理由に当たらないエラーは throw し直す
+ * ページを取得して、取得の結果を返す。投げられたエラーが取り込めない理由に当たれば取り込めなかった結果にし、当たらなければ throw し直す
  */
 const fetchPageOrFailure = async (
   client: IWebPageClient,

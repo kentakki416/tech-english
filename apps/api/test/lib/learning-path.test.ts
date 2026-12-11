@@ -13,7 +13,7 @@ const { buildLearningPathUnits } = forTesting
 const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = []
 
 /**
- * fixture の章の status を書き換え、本番と同じく下書きを出さずに組む
+ * fixture の章の status を statuses で書き換え、本番と同じく下書きを出さずに学習パスのユニットを組んで、ユニットの key の並びを返す
  */
 const listVisibleUnitKeys = (statuses: Partial<Record<string, GrammarContentStatus>>) => {
   const fixture = buildGrammarCatalogFixture()

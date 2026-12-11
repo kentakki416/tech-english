@@ -1,7 +1,7 @@
 import { findLookupTargetRanges } from "../../src/lib/part-of-speech"
 
 /**
- * 位置が指す本文の文字列（位置がずれていれば別の文字列になる）
+ * 位置ごとに、本文のその範囲の文字列を取り出す（位置がずれていれば別の文字列になる）
  */
 const sliceRanges = (text: string, ranges: { end: number; start: number }[]): string[] =>
   ranges.map((range) => text.slice(range.start, range.end))

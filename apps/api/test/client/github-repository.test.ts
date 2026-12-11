@@ -8,11 +8,14 @@ const HTML_URL = "https://github.com/reactjs/react.dev/blob/main/LICENSE-DOCS.md
 
 const LICENSE_SHA = "f1da7e1a"
 
+/**
+ * body を JSON にした本文を持つ、status のレスポンスを作る
+ */
 const createJsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" }, status })
 
 /**
- * GitHub の API（GET /repos/{owner}/{repo} と /license）への fetch を差し替える（外部 SaaS なのでモックする）
+ * fetch を、どの URL にも response を返すように差し替え、spy を返す（GitHub の API は外部 SaaS なのでモックする）
  */
 const stubFetch = (response: Response) => vi.spyOn(globalThis, "fetch").mockResolvedValue(response)
 

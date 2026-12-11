@@ -27,16 +27,25 @@ export type RefreshTokenPayload = {
   userId: number
 }
 
+/**
+ * 一般ユーザーの access token を `{ userId }` に署名して発行する。期限は JWT_ACCESS_EXPIRATION
+ */
 export const generateAccessToken = (userId: number): string => {
   return jwt.sign({ userId }, JWT_ACCESS_SECRET, { expiresIn: JWT_ACCESS_EXPIRATION })
 }
 
+/**
+ * 一般ユーザーの refresh token を、新しい jti（UUID）を付けて署名して発行し、jti とトークンを返す。期限は JWT_REFRESH_EXPIRATION
+ */
 export const generateRefreshToken = (userId: number): { jti: string; token: string } => {
   const jti = randomUUID()
   const token = jwt.sign({ jti, userId }, JWT_REFRESH_SECRET, { expiresIn: JWT_REFRESH_EXPIRATION })
   return { jti, token }
 }
 
+/**
+ * 一般ユーザーの access token の署名と期限を検証して payload を返す。検証できなければ null を返す。payload の形は確かめない
+ */
 export const verifyAccessToken = (token: string): AccessTokenPayload | null => {
   try {
     return jwt.verify(token, JWT_ACCESS_SECRET) as AccessTokenPayload
@@ -45,6 +54,9 @@ export const verifyAccessToken = (token: string): AccessTokenPayload | null => {
   }
 }
 
+/**
+ * 一般ユーザーの refresh token の署名と期限を検証して payload を返す。検証できなければ null を返す。payload の形は確かめない
+ */
 export const verifyRefreshToken = (token: string): RefreshTokenPayload | null => {
   try {
     return jwt.verify(token, JWT_REFRESH_SECRET) as RefreshTokenPayload

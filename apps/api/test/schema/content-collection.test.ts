@@ -54,16 +54,25 @@ const BLOCKS: PassageBlock[] = [
   { text: "A plain code block", type: "code" },
 ]
 
+/**
+ * ソースの行を values で insert して、入った行を返す
+ */
 const insertSource = async (values: SourceInsert) => {
   const [row] = await testDb.insert(sources).values(values).returning()
   return row
 }
 
+/**
+ * ソースの取得文書の行を insert して、入った行を返す
+ */
 const insertSourceDocument = async (sourceId: number, path = "src/content/learn/index.md") => {
   const [row] = await testDb.insert(sourceDocuments).values({ path, sourceId }).returning()
   return row
 }
 
+/**
+ * 取得文書の下に、BLOCKS を本文にした問題の行を overrides で上書きして insert し、入った行を返す
+ */
 const insertPassage = async (sourceDocumentId: number, overrides: Partial<PassageInsert> = {}) => {
   const [row] = await testDb
     .insert(passages)
@@ -270,6 +279,9 @@ describe("source_documents", () => {
 })
 
 describe("passages", () => {
+  /**
+   * GitHub のソースとその取得文書を insert して、取得文書の行を返す
+   */
   const setupSourceDocument = async () => {
     const source = await insertSource(GITHUB_SOURCE)
     return insertSourceDocument(source.id)
