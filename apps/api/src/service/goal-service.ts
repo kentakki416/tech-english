@@ -1,5 +1,5 @@
 import type { UserGoal } from "@repo/domain"
-import { err, ok, Result, createUnauthorizedError } from "@repo/errors"
+import { err, ok, Result, unauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import type { UpsertUserGoalInput, UserGoalRepository, UserRepository } from "../repository"
@@ -35,7 +35,7 @@ export const saveUserGoal = async (
     logger.debug("GoalService: User not found", {
       userId,
     })
-    return err(createUnauthorizedError("User not found"))
+    return err(unauthorizedError("User not found"))
   }
 
   const goal = await repo.userGoalRepository.upsertByUserId(userId, data)

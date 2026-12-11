@@ -11,7 +11,7 @@ import {
   type SourceNotCollectableReason,
   type SourceSuggestionErrorCode,
 } from "@repo/domain"
-import { createBadRequestError, createConflictError, err, createNotFoundError, ok, Result } from "@repo/errors"
+import { badRequestError, conflictError, err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 import { buildCollectSourceJobId, type CollectSourceJobData, type JobQueue } from "@repo/queue"
 
@@ -110,7 +110,7 @@ const findDuplicateSource = async (
  * 存在しないタグを指定されたときの 400 のエラーを、details にタグの欄（path: ["tag_ids"]）の誤りとして載せて作る
  */
 const buildTagNotFoundError = (message: string) =>
-  createBadRequestError(TAG_NOT_FOUND_MESSAGE, [{ code: TAG_NOT_FOUND_CODE, message, path: ["tag_ids"] }])
+  badRequestError(TAG_NOT_FOUND_MESSAGE, [{ code: TAG_NOT_FOUND_CODE, message, path: ["tag_ids"] }])
 
 /**
  * 渡したタグの id のうち、存在しないものを渡した順で返す
@@ -194,7 +194,7 @@ export const getSourceById = async (
   const source = await repo.sourceRepository.findById(id, { fromPrimary: true })
   if (!source) {
     logger.debug("SourceService: Source not found", { id })
-    return err(createNotFoundError("Source not found"))
+    return err(notFoundError("Source not found"))
   }
   await failTimedOutCollectionRuns(deps.now, repo, id)
   const [passageCountRows, latestCollectionRun] = await Promise.all([
@@ -215,7 +215,7 @@ export const createSource = async (
 ): Promise<Result<SourceWithTags>> => {
   if (input.fetchType === "website" && !policy.isWebsiteSourceAllowed) {
     logger.debug("SourceService: Website source is not available", { fetchType: input.fetchType })
-    return err(createBadRequestError(WEBSITE_SOURCE_UNAVAILABLE_MESSAGE))
+    return err(badRequestError(WEBSITE_SOURCE_UNAVAILABLE_MESSAGE))
   }
   /**
    * 入力の誤りなので、重複（409）より先に確かめる
@@ -227,7 +227,7 @@ export const createSource = async (
   }
   if (await findDuplicateSource(input, repo)) {
     logger.debug("SourceService: Source already registered", { fetchType: input.fetchType })
-    return err(createConflictError(DUPLICATE_SOURCE_MESSAGE))
+    return err(conflictError(DUPLICATE_SOURCE_MESSAGE))
   }
   const createResult = await repo.sourceRepository.create(disableWebsiteSource(input))
   /**
@@ -235,7 +235,7 @@ export const createSource = async (
    */
   if (createResult.kind === "duplicate") {
     logger.debug("SourceService: Source registered concurrently", { fetchType: input.fetchType })
-    return err(createConflictError(DUPLICATE_SOURCE_MESSAGE))
+    return err(conflictError(DUPLICATE_SOURCE_MESSAGE))
   }
   /**
    * 事前の確認の後にタグが消された（同時のリクエスト）。外部キーで弾かれたので、存在しないタグと同じ 400 にする
@@ -260,14 +260,14 @@ export const updateSource = async (
 ): Promise<Result<SourceWithTags>> => {
   if (input.fetchType === "website" && !policy.isWebsiteSourceAllowed) {
     logger.debug("SourceService: Website source is not available", { id })
-    return err(createBadRequestError(WEBSITE_SOURCE_UNAVAILABLE_MESSAGE))
+    return err(badRequestError(WEBSITE_SOURCE_UNAVAILABLE_MESSAGE))
   }
   const existingSource = await repo.sourceRepository.findById(id)
   if (!existingSource) {
     logger.debug("SourceService: Source not found for update", { id })
-    return err(createNotFoundError("Source not found"))
+    return err(notFoundError("Source not found"))
   }
-  if (existingSource.fetchType !== input.fetchType) return err(createBadRequestError("fetch_type cannot be changed"))
+  if (existingSource.fetchType !== input.fetchType) return err(badRequestError("fetch_type cannot be changed"))
 
   const missingTagIds = await findMissingTagIds(input.tagIds, repo)
   if (missingTagIds.length > 0) {
@@ -340,7 +340,7 @@ const LICENSE_FILE_NAME_PATTERN = /^(LICENSE|LICENCE|COPYING)([-._].*)?$/
  * URL から登録の初期値を作れないときの 400 のエラーを、理由の code を details に載せて作る
  */
 const buildSourceSuggestionError = (code: SourceSuggestionErrorCode) =>
-  createBadRequestError(SOURCE_SUGGESTION_ERROR_MESSAGE, [{ code, message: code, path: ["url"] }])
+  badRequestError(SOURCE_SUGGESTION_ERROR_MESSAGE, [{ code, message: code, path: ["url"] }])
 
 /**
  * GitHub が検出したライセンスから、登録の初期値のライセンス（確認済みの一覧の値ではない）を作る。許可リストにあるかも求める
@@ -514,11 +514,11 @@ export const deleteSource = async (
   const deleteResult = await repo.sourceRepository.deleteWithContent(id)
   if (deleteResult.kind === "not_found") {
     logger.debug("SourceService: Source not found for deletion", { id })
-    return err(createNotFoundError("Source not found"))
+    return err(notFoundError("Source not found"))
   }
   if (deleteResult.kind === "collecting") {
     logger.debug("SourceService: Source deletion was blocked by a running collection", { id })
-    return err(createConflictError("Source cannot be deleted while it is being collected"))
+    return err(conflictError("Source cannot be deleted while it is being collected"))
   }
   logger.info("SourceService: Source deleted", {
     id,
@@ -532,9 +532,9 @@ export const deleteSource = async (
  * 収集できない理由から、収集の依頼に返すエラーを作る。ソースが無ければ 404、サイトのソース・無効のソースなら 400
  */
 const buildSourceNotCollectableError = (reason: SourceNotCollectableReason) => {
-  if (reason === "not_found") return createNotFoundError("Source not found")
-  if (reason === "website") return createBadRequestError("Website sources are not collected")
-  return createBadRequestError("Disabled sources are not collected")
+  if (reason === "not_found") return notFoundError("Source not found")
+  if (reason === "website") return badRequestError("Website sources are not collected")
+  return badRequestError("Disabled sources are not collected")
 }
 
 /**
@@ -557,7 +557,7 @@ export const requestSourceCollection = async (
   const createRunResult = await repo.sourceCollectionRunRepository.create(sourceId)
   if (createRunResult.kind === "active_exists") {
     logger.debug("SourceService: Source collection is already running", { sourceId })
-    return err(createConflictError(SOURCE_COLLECTION_RUNNING_MESSAGE))
+    return err(conflictError(SOURCE_COLLECTION_RUNNING_MESSAGE))
   }
 
   /**

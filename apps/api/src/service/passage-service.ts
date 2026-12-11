@@ -1,5 +1,5 @@
 import { calculateAliveSince, calculateExpiresAt } from "@repo/domain"
-import { createBadRequestError, err, createNotFoundError, ok, Result } from "@repo/errors"
+import { badRequestError, err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { buildAttribution, type PassageAttribution } from "../lib/build-attribution"
@@ -75,7 +75,7 @@ export const getPassageList = async (
   repo: PassageRepo,
 ): Promise<Result<PassageListView>> => {
   const cursor = input.cursor === undefined ? null : decodePassageCursor(input.cursor)
-  if (input.cursor !== undefined && !cursor) return err(createBadRequestError("Invalid cursor"))
+  if (input.cursor !== undefined && !cursor) return err(badRequestError("Invalid cursor"))
 
   const filter: PublishedPassageFilter = { ...input.filter, unattemptedByUserId: input.unattemptedOnly ? input.userId : null }
   const [fetchedSummaries, totalCount, tags, incompletePublishedIds] = await Promise.all([
@@ -125,7 +125,7 @@ export const getRandomPassageId = async (
   const anyPassageId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: null })
   if (anyPassageId === null) {
     logger.debug("PassageService: No published passage matches the filter", { filter: input.filter })
-    return err(createNotFoundError("No passage matches the filter"))
+    return err(notFoundError("No passage matches the filter"))
   }
   return ok({ id: anyPassageId })
 }
@@ -161,7 +161,7 @@ export const getPassageOverview = async (
    */
   if (!aliveInProgressAttempt) {
     logger.debug("PassageService: Passage is not published and has no in-progress attempt", { passageId: input.passageId, userId: input.userId })
-    return err(createNotFoundError("Passage not found"))
+    return err(notFoundError("Passage not found"))
   }
 
   /**

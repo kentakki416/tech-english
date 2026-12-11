@@ -6,7 +6,7 @@ import { Admin, User } from "@repo/domain"
 import { generateAdminAccessToken } from "../../src/lib/admin-jwt"
 import { generateAccessToken } from "../../src/lib/jwt"
 import { authenticateUser } from "../../src/middleware/auth"
-import { handleUnhandledException } from "../../src/middleware/unhandled-exception-handler"
+import { unhandledExceptionHandler } from "../../src/middleware/unhandled-exception-handler"
 
 import { testDb } from "./setup"
 
@@ -21,11 +21,11 @@ export const createTestApp = (): express.Express => {
 }
 
 /**
- * テスト用の app に handleUnhandledException を登録し、Controller が投げた例外・スキーマ違反をレスポンスにする。
+ * テスト用の app に unhandledExceptionHandler を登録し、Controller が投げた例外・スキーマ違反をレスポンスにする。
  * Express のエラーハンドラはルートの後に登録しないと届かないので、ルートを登録してから呼ぶ
  */
 export const attachUnhandledExceptionHandler = (app: express.Express): void => {
-  app.use(handleUnhandledException)
+  app.use(unhandledExceptionHandler)
 }
 
 /**

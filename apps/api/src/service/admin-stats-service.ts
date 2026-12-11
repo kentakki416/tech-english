@@ -6,7 +6,7 @@ import {
   getWeekRange,
   type Question,
 } from "@repo/domain"
-import { err, createNotFoundError, ok, Result } from "@repo/errors"
+import { err, notFoundError, ok, Result } from "@repo/errors"
 
 import { resolveStatsPeriod } from "../lib/resolve-stats-period"
 import { formatDateInTimeZone } from "../lib/time-zone"
@@ -178,7 +178,7 @@ export const getAdminPassageStats = async (
     repo.adminStatsRepository.findPassageStatsById(passageId, timeRange),
     repo.adminStatsRepository.findQuestionStats(passageId, timeRange),
   ])
-  if (passage === null) return err(createNotFoundError("Passage not found"))
+  if (passage === null) return err(notFoundError("Passage not found"))
   return ok({
     passage: convertPassageStatsRowToStats(passage),
     period,

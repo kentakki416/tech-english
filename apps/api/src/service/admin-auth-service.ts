@@ -1,5 +1,5 @@
 import { Admin, normalizeEmail } from "@repo/domain"
-import { err, createForbiddenError, createNotFoundError, ok, Result } from "@repo/errors"
+import { err, forbiddenError, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { type IGoogleOAuthClient } from "../client/google-oauth"
@@ -52,7 +52,7 @@ export const authenticateAdminWithGoogle = async (
      * email は PII なのでログに出さず、googleId だけを出す
      */
     logger.info("AdminAuthService: Google email is not verified", { googleId: googleUser.id })
-    return err(createForbiddenError("Google email is not verified"))
+    return err(forbiddenError("Google email is not verified"))
   }
 
   const admin = await repo.adminRepository.findByEmail(normalizeEmail(googleUser.email))
@@ -61,7 +61,7 @@ export const authenticateAdminWithGoogle = async (
    */
   if (!admin) {
     logger.info("AdminAuthService: Google account is not an admin", { googleId: googleUser.id })
-    return err(createForbiddenError("Not an admin"))
+    return err(forbiddenError("Not an admin"))
   }
 
   const signedInAdmin = await repo.adminRepository.recordSignIn(admin.id, {
@@ -89,12 +89,12 @@ export const loginAsDevAdmin = async (
    * production 以外でも、@dev.local 以外の admin（admin:create で登録した実在の人）には Google を通さずにはなれない
    */
   if (!email.endsWith(DEV_ADMIN_EMAIL_DOMAIN)) {
-    return err(createNotFoundError("Dev admin not found"))
+    return err(notFoundError("Dev admin not found"))
   }
 
   const admin = await repo.adminRepository.findByEmail(email)
   if (!admin) {
-    return err(createNotFoundError("Dev admin not found"))
+    return err(notFoundError("Dev admin not found"))
   }
 
   const signedInAdmin = await repo.adminRepository.recordSignIn(admin.id, { signedInAt: new Date() })

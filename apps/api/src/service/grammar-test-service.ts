@@ -7,7 +7,7 @@ import {
   isGrammarTestPassed,
   resolveGrammarActivityTime,
 } from "@repo/domain"
-import { createBadRequestError, createConflictError, err, createNotFoundError, ok, Result, createUnauthorizedError } from "@repo/errors"
+import { badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
@@ -110,16 +110,16 @@ export const submitGrammarTest = async (
   deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<GrammarTestSubmissionView>> => {
   const user = await findUserForStudyDate(userId, repo)
-  if (!user) return err(createUnauthorizedError("User not found"))
+  if (!user) return err(unauthorizedError("User not found"))
   const test = await repo.grammarContentRepository.findTest(input.chapterKey)
-  if (!test) return err(createNotFoundError("Grammar test not found"))
+  if (!test) return err(notFoundError("Grammar test not found"))
 
   const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarTestSubmissionView }>> => {
     /**
      * users の行のロックで、同じユーザーの答え・完了・採点を直列にする
      */
     const isLocked = await repo.userRepository.lockUser(userId, tx)
-    if (!isLocked) return err(createUnauthorizedError("User not found"))
+    if (!isLocked) return err(unauthorizedError("User not found"))
 
     const [submissions, existing, latestCreatedAt] = await Promise.all([
       repo.grammarProgressRepository.findTestSubmissions(userId, test.key, { tx }),
@@ -127,7 +127,7 @@ export const submitGrammarTest = async (
       repo.grammarProgressRepository.findLatestActivityCreatedAt(userId, tx),
     ])
     if (existing) {
-      if (!isSameTestActivity(existing, test.key)) return err(createConflictError("Client activity id is already used"))
+      if (!isSameTestActivity(existing, test.key)) return err(conflictError("Client activity id is already used"))
       return ok({
         events: [],
         view: buildSubmissionView(test, submissions.filter((submission) => submission.id <= existing.id), convertActivityToTestSubmission(existing)),
@@ -135,7 +135,7 @@ export const submitGrammarTest = async (
     }
 
     const graded = gradeGrammarTestAnswers(test, input.answers)
-    if (graded.details.length > 0) return err(createBadRequestError("Invalid grammar test answers", graded.details))
+    if (graded.details.length > 0) return err(badRequestError("Invalid grammar test answers", graded.details))
 
     const occurredAt = resolveGrammarActivityTime({ latestCreatedAt, now: deps.now })
     const studyDate = formatDateInTimeZone(occurredAt, user.timezone)
@@ -190,7 +190,7 @@ export const getGrammarTestProgress = async (
   repo: GrammarTestReadRepo,
 ): Promise<Result<GrammarTestDetailView>> => {
   const test = await repo.grammarContentRepository.findTest(chapterKey)
-  if (!test) return err(createNotFoundError("Grammar test not found"))
+  if (!test) return err(notFoundError("Grammar test not found"))
 
   const submissions = await repo.grammarProgressRepository.findTestSubmissions(userId, test.key, PRIMARY_READ)
   const lastSubmission = submissions[submissions.length - 1]

@@ -1,5 +1,5 @@
 import { type Entitlements, getEntitlements, type ResolvedPlan, resolvePlan } from "@repo/domain"
-import { err, ok, Result, createUnauthorizedError } from "@repo/errors"
+import { err, ok, Result, unauthorizedError } from "@repo/errors"
 
 import type { ReadingAttemptRepository, UserRepository, UserSubscriptionRepository } from "../repository"
 
@@ -29,7 +29,7 @@ export const getUserPlan = async (
    * 「今日」を決めるのにタイムゾーンが要るので、先にユーザーを読む
    */
   const user = await repo.userRepository.findById(userId)
-  if (!user) return err(createUnauthorizedError("User not found"))
+  if (!user) return err(unauthorizedError("User not found"))
 
   const [subscription, newPassageCountStartedToday] = await Promise.all([
     repo.userSubscriptionRepository.findByUserId(userId),

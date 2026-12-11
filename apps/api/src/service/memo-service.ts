@@ -1,5 +1,5 @@
 import { Memo } from "@repo/domain"
-import { err, createNotFoundError, ok, Result } from "@repo/errors"
+import { err, notFoundError, ok, Result } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
@@ -55,7 +55,7 @@ export const getMemoById = async (
   const memo = await repo.memoRepository.findById(id)
   if (!memo) {
     logger.debug("MemoService: Memo not found", { id })
-    return err(createNotFoundError("Memo not found"))
+    return err(notFoundError("Memo not found"))
   }
   return ok(memo)
 }
@@ -90,7 +90,7 @@ export const updateMemo = async (
   const existing = await repo.memoRepository.findById(id)
   if (!existing) {
     logger.debug("MemoService: Memo not found for update", { id })
-    return err(createNotFoundError("Memo not found"))
+    return err(notFoundError("Memo not found"))
   }
   const memo = await repo.memoRepository.update(id, data)
   logger.debug("MemoService: Memo updated", { id: memo.id })
@@ -112,7 +112,7 @@ export const deleteMemo = async (
   const existing = await repo.memoRepository.findById(id)
   if (!existing) {
     logger.debug("MemoService: Memo not found for deletion", { id })
-    return err(createNotFoundError("Memo not found"))
+    return err(notFoundError("Memo not found"))
   }
   await repo.memoRepository.deleteById(id)
   logger.debug("MemoService: Memo deleted", { id })

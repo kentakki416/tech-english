@@ -1,5 +1,5 @@
 import { isVocabularyCardDue, normalizeVocabularyLemma, scheduleVocabularyReview, type User, VOCABULARY_MAX_CARD_SECONDS, VOCABULARY_SESSION_SIZE, type VocabularyCard, type VocabularyGrade, buildSentenceClip, resolveAudioStatus } from "@repo/domain"
-import { err, createNotFoundError, ok, Result, createUnauthorizedError } from "@repo/errors"
+import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 
 import { buildVocabularyCard, type VocabularyCardView } from "../lib/build-vocabulary-card"
@@ -43,7 +43,7 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
   /**
    * 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
    */
-  if (!user) return err(createUnauthorizedError("User not found"))
+  if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
 }
 
@@ -176,7 +176,7 @@ export const reviewVocabularyCard = async (
   deps: { eventTracker: EventTracker; now: Date },
 ): Promise<Result<VocabularyReviewResult>> => {
   const user = await findUserForStudyDate(userId, repo)
-  if (!user) return err(createUnauthorizedError("User not found"))
+  if (!user) return err(unauthorizedError("User not found"))
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const lemma = normalizeVocabularyLemma(input.lemma)
   const activeSeconds = Math.min(input.activeSeconds, VOCABULARY_MAX_CARD_SECONDS)
@@ -187,14 +187,14 @@ export const reviewVocabularyCard = async (
      * ここでユーザーの有無も確かめ直す（その間に削除されたら 401。外部キー違反の 500 にしない）
      */
     const isLocked = await repo.userRepository.lockUser(userId, tx)
-    if (!isLocked) return err(createUnauthorizedError("User not found"))
+    if (!isLocked) return err(unauthorizedError("User not found"))
 
     const reviewedCard = await repo.vocabularyRepository.findReviewedCard(userId, input.clientReviewId, tx)
     if (reviewedCard) return ok({ card: convertCardToReviewResult(reviewedCard), events: [] })
 
     const card = await repo.vocabularyRepository.findCardByLemma(userId, lemma, tx)
     if (!card && !(await repo.vocabularyRepository.hasEncounter(userId, lemma, tx))) {
-      return err(createNotFoundError("Word not found in the vocabulary"))
+      return err(notFoundError("Word not found in the vocabulary"))
     }
     /**
      * 今日の分ではないカードへの答えは保存しない。戻るボタンで古い 1 回分を開き直して答えた・別の端末で先に答えた、

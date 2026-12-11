@@ -6,10 +6,10 @@ import request from "supertest"
 
 import { LoggerFactory } from "@repo/logger"
 
-import { handleUnhandledException } from "../../src/middleware/unhandled-exception-handler"
+import { unhandledExceptionHandler } from "../../src/middleware/unhandled-exception-handler"
 
 /**
- * 送る前・送っている途中・送り終えた後に例外を投げるルートと、handleUnhandledException を登録したテスト用の app を作る
+ * 送る前・送っている途中・送り終えた後に例外を投げるルートと、unhandledExceptionHandler を登録したテスト用の app を作る
  */
 const buildAppThrowingErrors = (): express.Express => {
   const app = express()
@@ -24,7 +24,7 @@ const buildAppThrowingErrors = (): express.Express => {
     res.status(200).json({ ok: true })
     throw new Error("after response")
   })
-  app.use(handleUnhandledException)
+  app.use(unhandledExceptionHandler)
   return app
 }
 
@@ -45,7 +45,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe("handleUnhandledException", () => {
+describe("unhandledExceptionHandler", () => {
   describe("正常系", () => {
     it("レスポンスを送る前の例外は 500 を返す", async () => {
       const res = await request(buildAppThrowingErrors()).get("/before-send")

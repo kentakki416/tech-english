@@ -16,7 +16,7 @@ import {
   type UserGoal,
   type WeekRange,
 } from "@repo/domain"
-import { createBadRequestError, err, ok, Result, createUnauthorizedError } from "@repo/errors"
+import { badRequestError, err, ok, Result, unauthorizedError } from "@repo/errors"
 
 import { listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
 import { formatDateInTimeZone, formatTimeInTimeZone } from "../lib/time-zone"
@@ -139,7 +139,7 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
    * 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
    * （削除済みユーザーの access token）
    */
-  if (!user) return err(createUnauthorizedError("User not found"))
+  if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
 }
 
@@ -325,12 +325,12 @@ export const getUserCalendar = async (
   deps: { now: Date },
 ): Promise<Result<UserCalendar>> => {
   if ((range.from === undefined) !== (range.to === undefined)) {
-    return err(createBadRequestError("from and to must be specified together"))
+    return err(badRequestError("from and to must be specified together"))
   }
   if (range.from !== undefined && range.to !== undefined) {
     const dayCount = countDaysBetween(range.from, range.to) + 1
-    if (dayCount < 1) return err(createBadRequestError("from must be on or before to"))
-    if (dayCount > CALENDAR_MAX_DAYS) return err(createBadRequestError(`The range must be at most ${CALENDAR_MAX_DAYS} days`))
+    if (dayCount < 1) return err(badRequestError("from must be on or before to"))
+    if (dayCount > CALENDAR_MAX_DAYS) return err(badRequestError(`The range must be at most ${CALENDAR_MAX_DAYS} days`))
   }
 
   const userResult = await findUser(userId, repo)

@@ -104,7 +104,7 @@ import { authenticateUser } from "./middleware/auth"
 import { flushEventsBeforeResponse } from "./middleware/flush-events"
 import { apiRateLimiter } from "./middleware/rate-limit"
 import { logRequest } from "./middleware/request-logger"
-import { handleUnhandledException } from "./middleware/unhandled-exception-handler"
+import { unhandledExceptionHandler } from "./middleware/unhandled-exception-handler"
 import { PackageGrammarContentRepository } from "./repository/content/grammar-content-repository"
 import {
   DrizzleAdminRepository,
@@ -664,7 +664,7 @@ app.use(
 /**
  * すべてのルートの後に登録しないと、ルートで投げられた例外を受け取れない
  */
-app.use(handleUnhandledException)
+app.use(unhandledExceptionHandler)
 
 const server = app.listen(env.PORT, () => {
   logger.info("API server running", {
