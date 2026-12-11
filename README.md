@@ -154,7 +154,7 @@ graph TB
 
     subgraph DomainDir["domain/（業務を知り、外部サービスを呼ばない）"]
         Schema["api-schema<br/>Zod スキーマ"]
-        Domain["core<br/>共有ドメイン型"]
+        Domain["core<br/>業務の型・判定"]
     end
 
     subgraph Packages["packages/（外部サービスにつなぐもの・業務に依らない道具）"]
@@ -211,7 +211,7 @@ graph TB
 | パッケージ | 役割 |
 |---|---|
 | [domain/api-schema](domain/api-schema/README.md) | API のリクエスト / レスポンスの Zod スキーマ（`@repo/api-schema`）。フロントと API で共有する |
-| [domain/core](domain/core/README.md) | api / cron / worker が共有するドメイン型と純粋関数 |
+| [domain/core](domain/core/README.md) | 業務が決める形の型と、業務の判定・計算（純粋関数） |
 | [domain/feature/grammar-content](domain/feature/grammar-content/README.md) | 文法の教材の正本と、build のときの検査・カタログの書き出し |
 | [domain/feature/passage-extractor](domain/feature/passage-extractor/README.md) | 英文の文書（Markdown / MDX / HTML）の本文の抽出と、本文候補への切り分け |
 | [packages/db](packages/db/README.md) | DB スキーマ / migration / client factory（Drizzle） |
@@ -337,4 +337,4 @@ npx dotenvx get -f apps/<app>/.env.local               # 復号した値を確�
 
 ### コーディング規約
 
-命名・コメント・関数の書き方など、lint で強制できない規約は [CLAUDE.md](CLAUDE.md#code-style) にまとめています。ファイルを変更したら `pnpm lint:fix` を実行してください。
+命名・コメント・関数の書き方など、lint で強制できない規約は [CLAUDE.md の「コーディング規約」](CLAUDE.md#コーディング規約) にまとめています。ファイルを変更したら `pnpm lint:fix` を実行してください。
