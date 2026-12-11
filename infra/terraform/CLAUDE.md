@@ -79,3 +79,14 @@ secret 更新後は次回以降の変更を `terraform-aws-account-apply.yml` �
 - **AWS CLI で `aws configure` を済ませた上で実行**する
 - Terraform state は S3 + S3 ネイティブロック（`use_lockfile = true`、Terraform 1.10+）構成（bootstrap で構成済み）
 - `tflint` および `trivy` でセキュリティ/ポリシーチェックを行う
+
+## prd の Blue/Green の承認
+
+prd の Blue/Green 承認は GitHub Actions UI の "Review pending deployments" から行う（`Deploy to AWS prd` workflow の `approve-api` job）。UI が使えない緊急時のみ、ローカル CLI から直接 SSM を書き換えて承認 / 拒否する:
+
+```bash
+# 承認
+aws ssm put-parameter --name "/tech-english-prd-api/deploy/approval" --value "approved"  --overwrite
+# 拒否してロールバック
+aws ssm put-parameter --name "/tech-english-prd-api/deploy/approval" --value "rejected" --overwrite
+```

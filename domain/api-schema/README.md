@@ -1,6 +1,6 @@
 # @repo/api-schema
 
-API のリクエスト・レスポンススキーマを Zod で定義する共有パッケージです。
+API の契約（リクエスト・レスポンスのスキーマ）を Zod で定義する package。api と web・admin・mobile の両方が使い、画面が import してよい唯一の `@repo/*`。
 
 ## 目次
 
@@ -12,17 +12,12 @@ API のリクエスト・レスポンススキーマを Zod で定義する共�
   - [web での利用](#web-での利用)
 - [Zod エラーのハンドリング](#zod-エラーのハンドリング)
 - [開発ルール](#開発ルール)
-  - [命名規則](#命名規則)
-  - [コーディング規則](#コーディング規則)
-  - [ファイル構成](#ファイル構成)
-  - [コメントスタイル](#コメントスタイル)
-- [注意事項](#注意事項)
 
 ## 設計の意図
 
 **Zod スキーマを単一の正本にし、TypeScript 型は `z.infer` で自動生成する**（手書きの interface は持たない）。リクエスト / レスポンス契約を API とフロント間で型安全に共有する。
 
-> 💡 スキーマ変更後は **`pnpm build` が必須**（依存アプリが古い型を見ないように）。エンドポイント種別ごとに個別スキーマを定義する。
+> 💡 エンドポイントの種類ごとに個別のスキーマを定義する（共通のスキーマを作らない）。エンドポイントごとに独立して検証でき、片方の変更がもう片方に漏れないため。
 
 ## 概要
 
@@ -33,7 +28,7 @@ API のリクエスト・レスポンススキーマを Zod で定義する共�
 
 ### スキーマの定義
 
-`src/api-schema/` に Zod スキーマを定義し、`src/api-schema/index.ts` からエクスポートします。
+API ごとに Zod のスキーマを定義し、package の入口から export する。型は `z.infer` でスキーマから作る。
 
 ### API (controller) での利用
 
@@ -85,44 +80,4 @@ Zod 検証の失敗は **API と web で扱いが異なる**。
 
 ## 開発ルール
 
-### 命名規則
-**パラメータ種別ごとに個別のスキーマを定義する**（共通スキーマは作らない。エンドポイントごとに独立した検証を行うため）。
-
-| 種類 | 命名 | 例 |
-|---|---|---|
-| URL パラメータ（`/resource/:id` や `?foo=bar`） | `{action}{Domain}PathParamSchema` | `deleteMemoPathParamSchema` / `authGoogleCallbackPathParamSchema` |
-| リクエストボディ（POST/PUT/PATCH） | `{action}{Domain}RequestSchema` | `createMemoRequestSchema` |
-| レスポンス | `{action}{Domain}ResponseSchema` | `createMemoResponseSchema` |
-
-### コーディング規則
-- **型は `z.infer` で自動生成**し、手書きの interface は使わない
-- **URL パラメータの ID 検証は `z.coerce.number().int().positive()`** で string → number の変換を Zod 側で行う（Controller で `Number()` しない）
-- **すべてのリクエスト入力（body / params / query）は Zod で検証**する。`Number()` + `isNaN` や `parseInt` の inline 検証は使わない
-- 一貫性のため例外を作らない。1 フィールドでも必ず Zod を通す
-
-### ファイル構成
-
-- API（エンドポイント）と 1 対 1 でファイルを作成する。アプリ固有のスキーマはサブディレクトリに分割する
-  - 例: `api-schema/memo.ts`, `api-schema/admin/user.ts`
-- Admin とアプリケーションでリクエスト・レスポンスが異なる場合、同じドメインでもアプリごとにファイルを分ける
-
-### コメントスタイル
-
-- `// ===...` でエンドポイントのセクション区切り
-- `/** */` でスキーマ説明
-
-```typescript
-// ========================================================
-// GET /api/memos - メモ一覧取得
-// ========================================================
-
-/**
- * メモ一覧取得のレスポンススキーマ
- */
-export const getMemoListResponseSchema = z.object({ ... })
-```
-
-## 注意事項
-
-- スキーマを変更した場合は `pnpm build` で再ビルドが必要です
-- 新しい API エンドポイントを追加する際は、先にこのパッケージでスキーマを定義してください
+スキーマの命名・ファイルの分け方・コメントの形・Zod で検証する範囲は [`CLAUDE.md`](./CLAUDE.md)。

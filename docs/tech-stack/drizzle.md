@@ -57,7 +57,7 @@ Prisma に戻す予定が無く、残すと次の手間だけが続くため。
 
 ### マイグレーション
 
-- **テーブルを変えるときは `src/drizzle/schema/` を変える。** `db:generate` でマイグレーションを作り、`db:migrate` で適用する（コマンドは [`packages/db/README.md`](../../packages/db/README.md#コマンド)）
+- **テーブルを変えるときは `src/drizzle/schema/` を変える。** `db:generate` でマイグレーションを作り、`db:migrate` で適用する（コマンドは [`packages/db/CLAUDE.md`](../../packages/db/CLAUDE.md#コマンド)）
 - `db:migrate` は**未適用の `migration.sql` をまとめて 1 つのトランザクションで流す**。途中で失敗すると全部ロールバックされるので、直して再実行すればよい。未適用分に `online.sql` を持つフォルダがあるときは、そのフォルダごとに区切って commit する（[後述](#行数の多いテーブルの-index-は-onlinesql-で作る)）
 - 適用済みかどうかは**マイグレーション名**で判定する（`drizzle.__drizzle_migrations`）
 - `db:generate` は列のリネームなど判断が要る差分で対話的に確認を求める。生成された SQL は必ず目で確認してからコミットする
@@ -174,6 +174,7 @@ const [fresh] = await db.$primary.select().from(users).where(eq(users.id, id))
 
 ## 関連ドキュメント
 
-- [`packages/db/README.md`](../../packages/db/README.md) — ディレクトリ構成・コマンド・マイグレーションの手順・ローカル DB の作り直し・client の生成と DI
+- [`packages/db/README.md`](../../packages/db/README.md) — ディレクトリの分け方・マイグレーションの分け方・client の生成と DI
+- [`packages/db/CLAUDE.md`](../../packages/db/CLAUDE.md) — コマンド・テーブルを変える手順・ローカル DB の作り直し
 - [`domain/core/README.md`](../../domain/core/README.md) — enum 的な値の集合の定義元
 - [Drizzle 公式ドキュメント](https://orm.drizzle.team/)
