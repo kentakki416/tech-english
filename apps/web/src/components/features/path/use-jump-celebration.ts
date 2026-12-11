@@ -162,6 +162,9 @@ export function useJumpCelebration({
        */
       if (!isReduced) setHasJumpPose(true)
       setIsPreloadingPoses(true)
+      /**
+       * 動きの途中で初めて AudioContext を作ると、作る間はコマが止まるので、跳び始める前に作っておく
+       */
       soundRef.current.prepareAudioContext()
       await waitUnlessSkipped(START_DELAY_MS)
       if (isCancelled) return

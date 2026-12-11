@@ -322,9 +322,6 @@ export function useSoundEffects() {
    * 効果音がオンなら、鳴らす前に AudioContext を作っておく
    */
   const prepareAudioContext = useCallback(() => {
-    /**
-     * 動きの途中で初めて作ると、作る間はコマが止まるため
-     */
     if (isEnabled) getAudioContext()
   }, [isEnabled])
 
