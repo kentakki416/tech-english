@@ -1,38 +1,34 @@
 # apps/worker
 
-BullMQ ベースの常駐 worker。`packages/queue` の Queue 抽象を介してジョブを処理するため、別の Queue 実装 (SQS / Cloud Tasks / pg-boss 等) に乗り換える際もハンドラ側のコードは変更不要 (詳細は [`CLAUDE.md`](./CLAUDE.md) 参照)。
+Queue に積まれたジョブを取り出して処理する、常駐の worker。リクエストの中で終わらせなくてよい処理・時間がかかる処理・失敗したらやり直したい処理を、api から受け取って処理する。ジョブの一覧・環境変数・作業するときの決まりは [`CLAUDE.md`](./CLAUDE.md)。
 
 ## 目次
 
-- [サンプルジョブ](#サンプルジョブ)
-- [セットアップ](#セットアップ)
-- [enqueue する側のサンプル (api 等から)](#enqueue-する側のサンプル-api-等から)
+- [設計思想](#設計思想)
+  - [Queue の実装を差し替えられるようにする](#queue-の実装を差し替えられるようにする)
+  - [同じジョブが何度届いても壊れない](#同じジョブが何度届いても壊れない)
+  - [止めるときは処理中のジョブを待つ](#止めるときは処理中のジョブを待つ)
+  - [役割の分け方](#役割の分け方)
 
-## サンプルジョブ
+## 設計思想
 
-| Queue 名 | ペイロード | 処理内容 |
-| --- | --- | --- |
-| `process-memo` | `{ memoId: number }` | memo を id で fetch してログ出力（メール送信 / 通知などへの差し替えの起点） |
+### Queue の実装を差し替えられるようにする
 
-## セットアップ
+ジョブの処理（ハンドラ）は `@repo/queue` が公開する抽象だけを知り、BullMQ の型を直接使わない。SQS・Cloud Tasks などに乗り換えるときは、`@repo/queue` に同じ抽象の実装を足して結線を替えるだけで、ハンドラは変えずに済む。
 
-```bash
-# ルートで一度だけ
-pnpm install
-```
+### 同じジョブが何度届いても壊れない
 
-## enqueue する側のサンプル (api 等から)
+Queue の配送は at-least-once で、リトライ・止まったジョブの取り直し・デプロイ時の強制終了で、同じジョブが 2 回以上動くことがある。ハンドラは、何度動いても DB が壊れない書き方（冪等）にする。
 
-```ts
-import { BullMQJobQueue, PROCESS_MEMO_QUEUE_NAME, buildProcessMemoJobId } from "@repo/queue"
-import { createRedisClient } from "@repo/redis"
+### 止めるときは処理中のジョブを待つ
 
-const redis = createRedisClient({ url: process.env.REDIS_URL })
-const queue = new BullMQJobQueue<{ memoId: number }>(redis, PROCESS_MEMO_QUEUE_NAME)
+終了のシグナルを受けたら、新しいジョブを取らずに処理中のジョブの完了を待ってから接続を切る。1 つのジョブの処理時間は、停止の猶予を超えないように作る。超えうる長いジョブは、殺されても次の worker が続きから処理できるようにする。
 
-await queue.enqueue(
-  { memoId: 42 },
-  { jobId: buildProcessMemoJobId(42) },  // 重複 enqueue を防ぐ決定的 ID
-)
-```
+### 役割の分け方
 
+- **ハンドラ**：ジョブ 1 件の処理。依存を引数で受け取る関数にし、Queue の実装を知らない
+- **結線**：Queue の実装とハンドラをつなぐだけ。Queue を替えるときに変わるのはここだけ
+- **service（任意）・repository**：手順と、データの出し入れ。業務の判定と計算は `@repo/domain` の関数を呼ぶ（api・cron と同じ）
+- **起動**：接続を作り、Repository を組み立て、worker を起動し、終了の処理を登録する。どのデータウェアハウスに書くかもここだけで決める
+
+ジョブを積む側の使い方は [`@repo/queue`](../../packages/queue/README.md)。

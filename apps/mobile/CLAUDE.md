@@ -49,3 +49,70 @@ pnpm ios          # iOS で起動
   3. `EXPO_PUBLIC_API_URL` を `http://localhost:8080` にして起動する。dev のバンドルは `.env*` ファイルの値がシェルの環境変数より優先されるため、一時的な `apps/mobile/.env.development.local`（`EXPO_PUBLIC_API_URL=http://localhost:8080`）で上書きし、終わったら消す（git 管理外にしていないのでコミットしない）
   4. `npx expo start --web --port 8085` → ログイン画面の「Dev Login: alice」
 - web 表示で確かめられないこと: 振動（`expo-haptics`）、`Alert.alert`（react-native-web では何も出ない）、Android の戻るボタン、描画性能、引っ張って更新（`RefreshControl`）、日付の選択（`@react-native-community/datetimepicker` は web の実装が無い。設定画面の目標日は web 表示だけ `YYYY-MM-DD` の入力欄で代用する。`TargetDateField.tsx`）、Modal の `pageSheet`（web では全面に出る）、ローカル通知（`expo-notifications` の権限・予約・タップ。web 表示では OS の通知に触れず、リマインダーの設定の保存だけを行う。権限は null として扱うので「通知が許可されていません」の案内も出ない。`features/study-reminder/study-reminder.notification.ts`）。本文の長押し（`Pressable` の `onLongPress`）はマウスを押し続けると和訳が重なるが、離すと単語のカードも出る（react-native-web の `Text` の `onPress` は click で、長押しで取り消されないため。iOS / Android の Responder は長押しが成立すると `onPress` を呼ばない）。読み上げ・単語帳の発音（`expo-audio`。web 表示では HTML の audio で動く）の消音モードでの再生・ほかのアプリの音声との切り替え（`setAudioModeAsync` は web では何もしない。モードの切り替えは `src/libs/audio-mode.ts` の `requestAudioMode` に集める）、VoiceOver / TalkBack のカスタムアクション（単語帳のカードの「発音を聞く」）、アプリを閉じたときの一時停止（`AppState`。web 表示ではタブを隠したときに同じく止まる）、本文を指で動かしたときの自動スクロールの停止（react-native-web の `ScrollView` は `onScrollBeginDrag` を出さないので、web 表示ではホイールで動かしても追い続ける）。読み込めない mp3 では、web 表示だけ expo-audio の `play()` の Promise の失敗がコンソールのエラーに出る（画面は 10 秒後に「読み上げを読み込めませんでした」になる）
+
+## EAS によるビルド・公開
+
+[EAS (Expo Application Services)](https://docs.expo.dev/eas/) を使ってアプリをビルド・公開できます。
+
+### セットアップ
+
+```bash
+# EAS CLI をグローバルにインストール
+npm install -g eas-cli
+
+# Expo アカウントにログイン
+eas login
+
+# プロジェクトを Expo に紐付け（初回のみ）
+eas init
+```
+
+### ビルドプロファイル
+
+`eas.json` に3つのプロファイルが定義されています。
+
+| プロファイル | 用途 | 配布方法 |
+|---|---|---|
+| `development` | 開発ビルド（dev client） | 内部配布 |
+| `preview` | テスト・レビュー用ビルド | 内部配布 |
+| `production` | ストア公開用ビルド | ストア |
+
+### ビルド
+
+```bash
+# 開発ビルド（iOS + Android）
+pnpm eas:build:dev
+
+# プレビュービルド（iOS + Android）
+pnpm eas:build:preview
+
+# 本番ビルド（iOS + Android）
+pnpm eas:build:prod
+
+# プラットフォーム別ビルド
+pnpm eas:build:ios
+pnpm eas:build:android
+```
+
+### ストアへの提出
+
+```bash
+# iOS（App Store Connect）
+pnpm eas:submit:ios
+
+# Android（Google Play Console）
+pnpm eas:submit:android
+```
+
+提出前に `eas.json` の `submit.production` セクションを設定してください。
+
+- **iOS**: `appleId`, `ascAppId`, `appleTeamId` を設定
+- **Android**: `serviceAccountKeyPath` に Google Play サービスアカウントキーのパスを設定
+
+### OTA アップデート (EAS Update)
+
+JavaScript バンドルのみの変更であれば、ストアを経由せずにアップデートを配信できます。
+
+```bash
+pnpm eas:update
+```
