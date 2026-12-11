@@ -13,6 +13,9 @@ import { convertGrammarCatalogToResponse } from "./mapper"
 export class GrammarCatalogController {
   constructor(private _grammarContentRepository: GrammarContentRepository) {}
 
+  /**
+   * 文法の教材の目次（部・章・節・章末テストと、それぞれの設問の数・かかる分数）を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.grammarContent.getGrammarCatalog({ grammarContentRepository: this._grammarContentRepository })
     if (!result.ok) {

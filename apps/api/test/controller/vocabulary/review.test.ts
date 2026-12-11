@@ -18,8 +18,8 @@ import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
-import { userRouter } from "../../../src/routes/user-router"
-import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
+import { createUserRouter } from "../../../src/routes/user-router"
+import { createVocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarAnswer } from "../../fixture/grammar-progress"
 import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
@@ -35,7 +35,7 @@ const app = createTestApp()
 
 app.use(
   "/api/vocabulary",
-  vocabularyRouter({
+  createVocabularyRouter({
     review: new VocabularyReviewController(
       learningRecordRepository,
       streakRescueRepository,
@@ -62,7 +62,7 @@ app.use(
  */
 app.use(
   "/api/user",
-  userRouter({ stats: new UserStatsController(
+  createUserRouter({ stats: new UserStatsController(
     new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
     learningRecordRepository,
     streakRescueRepository,
@@ -81,14 +81,23 @@ const FIRST_REVIEW_REWARDS = {
   xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
 }
 
+/**
+ * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
+ */
 const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
+/**
+ * ユーザーの学習パスの埋めたマスの行（`learning_path_completions` テーブル）を id の順に読む
+ */
 const selectPathCompletions = async (userId: number) =>
   testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, userId)).orderBy(learningPathCompletions.id)
 
 const GLOSSARY_LEMMAS = ["stay in sync with", "escape hatch", "opt out of"]
 
-const buildBody = (overrides: Record<string, unknown> = {}) => ({
+/**
+ * opt out of を覚えていた（remembered）単語の復習のリクエストのボディを作る。client_review_id は毎回変え、overrides で項目を上書きする
+ */
+const buildReviewRequestBody = (overrides: Record<string, unknown> = {}) => ({
   active_seconds: 8,
   client_review_id: crypto.randomUUID(),
   grade: "remembered",
@@ -113,7 +122,7 @@ describe("POST /api/vocabulary/review", () => {
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
       const today = formatToday(user.timezone)
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ due_date: addDaysToDate(today, 3), lemma: "opt out of", rewards: FIRST_REVIEW_REWARDS, stage: 1 })
@@ -127,7 +136,7 @@ describe("POST /api/vocabulary/review", () => {
       const today = formatToday(user.timezone)
       await insertVocabularyCard(user.id, { dueDate: today, lemma: "opt out of", stage: 2 })
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ grade: "forgot" }))
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ grade: "forgot" }))
 
       expect(res.body).toEqual({ due_date: addDaysToDate(today, 1), lemma: "opt out of", rewards: FIRST_REVIEW_REWARDS, stage: 0 })
       expect(await testDb.select().from(vocabularyReviews)).toMatchObject([{ stageAfter: 0, stageBefore: 2 }])
@@ -136,9 +145,9 @@ describe("POST /api/vocabulary/review", () => {
     it("答えたカード（次に出す日が今日より後）に別の client_review_id でもう一度答えても、段階は変わらず答えは 1 行で、XP は付かない（戻るボタンで古い 1 回分を答え直したとき）", async () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
-      const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+      const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
 
-      const second = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ grade: "forgot" }))
+      const second = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ grade: "forgot" }))
       const stats = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(second.status).toBe(200)
@@ -154,7 +163,7 @@ describe("POST /api/vocabulary/review", () => {
     it("冪等: 同じ client_review_id で 2 回送ると 2 回目も同じ状態と報酬が返り、段階は 1 つしか進まず答えは 1 行で、XP の累計は 1 回分だけ増える", async () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
-      const body = buildBody()
+      const body = buildReviewRequestBody()
       const before = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body)
@@ -174,7 +183,7 @@ describe("POST /api/vocabulary/review", () => {
     it("同じ client_review_id の 2 つのリクエストを同時に送っても、答えは 1 行・段階は 1 つだけ進む", async () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
-      const body = buildBody()
+      const body = buildReviewRequestBody()
 
       const responses = await Promise.all([
         request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body),
@@ -191,9 +200,9 @@ describe("POST /api/vocabulary/review", () => {
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
       const today = formatToday(user.timezone)
       await insertVocabularyCard(user.id, { dueDate: today, lemma: "escape hatch", stage: 1 })
-      await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+      await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ lemma: "escape hatch" }))
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ lemma: "escape hatch" }))
 
       expect(res.status).toBe(200)
       expect(res.body.rewards).toEqual({ ...FIRST_REVIEW_REWARDS, streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] } })
@@ -205,7 +214,7 @@ describe("POST /api/vocabulary/review", () => {
 
       const responses = []
       for (const lemma of GLOSSARY_LEMMAS) {
-        responses.push(await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ lemma })))
+        responses.push(await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ lemma })))
       }
 
       expect(responses.map((res) => res.status)).toEqual([200, 200, 200])
@@ -217,7 +226,7 @@ describe("POST /api/vocabulary/review", () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ active_seconds: 999 }))
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ active_seconds: 999 }))
 
       expect(res.status).toBe(200)
       expect(await testDb.select().from(vocabularyReviews)).toMatchObject([{ activeSeconds: 60 }])
@@ -228,7 +237,7 @@ describe("POST /api/vocabulary/review", () => {
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
       const before = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
 
-      await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+      await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
 
       const session = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
       const after = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
@@ -240,12 +249,12 @@ describe("POST /api/vocabulary/review", () => {
 
   describe("異常系", () => {
     it("トークンなし・無効なトークンは 401", async () => {
-      expect((await request(app).post("/api/vocabulary/review").send(buildBody())).status).toBe(401)
-      expect((await request(app).post("/api/vocabulary/review").set("Authorization", "Bearer invalid").send(buildBody())).status).toBe(401)
+      expect((await request(app).post("/api/vocabulary/review").send(buildReviewRequestBody())).status).toBe(401)
+      expect((await request(app).post("/api/vocabulary/review").set("Authorization", "Bearer invalid").send(buildReviewRequestBody())).status).toBe(401)
     })
 
     it("トークンのユーザーが存在しなければ 401 で、行は作られない", async () => {
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${generateAccessToken(999999)}`).send(buildBody())
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${generateAccessToken(999999)}`).send(buildReviewRequestBody())
 
       expect(res.status).toBe(401)
       expect(await testDb.$count(vocabularyCards)).toBe(0)
@@ -255,7 +264,7 @@ describe("POST /api/vocabulary/review", () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ lemma: "unknown" }))
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ lemma: "unknown" }))
 
       expect(res.status).toBe(404)
       expect(await testDb.$count(vocabularyCards)).toBe(0)
@@ -275,7 +284,7 @@ describe("POST /api/vocabulary/review", () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody(overrides))
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody(overrides))
 
       expect(res.status).toBe(400)
       expect(await testDb.$count(vocabularyCards)).toBe(0)
@@ -284,6 +293,9 @@ describe("POST /api/vocabulary/review", () => {
 })
 
 describe("POST /api/vocabulary/review（連続日数の救済）", () => {
+  /**
+   * ユーザーの連続学習の救済の行（`streak_rescues` テーブル）を id の順に読む
+   */
   const selectRescues = async (userId: number) =>
     testDb.select().from(streakRescues).where(eq(streakRescues.userId, userId)).orderBy(streakRescues.id)
 
@@ -302,7 +314,7 @@ describe("POST /api/vocabulary/review（連続日数の救済）", () => {
       await insertStudyDays(user.id, today, [3, 2])
       await testDb.insert(streakRescues).values({ earnedOn: addDaysToDate(today, -10), userId: user.id })
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
 
       expect(res.status).toBe(200)
       expect(res.body.rewards.streak).toEqual({
@@ -321,8 +333,8 @@ describe("POST /api/vocabulary/review（連続日数の救済）", () => {
       const today = formatToday(user.timezone)
       await insertStudyDays(user.id, today, [6, 5, 4, 3, 2, 1])
 
-      const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
-      const second = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody({ lemma: "escape hatch" }))
+      const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+      const second = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ lemma: "escape hatch" }))
 
       expect(first.body.rewards.streak).toEqual({ current: 7, earned_rescue: true, is_first_of_day: true, milestone: 7, rescued_dates: [] })
       expect(second.body.rewards.streak).toEqual({ current: 7, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] })
@@ -338,7 +350,7 @@ describe("POST /api/vocabulary/review（連続日数の救済）", () => {
       await insertStudyDays(user.id, today, [4, 3])
       await testDb.insert(streakRescues).values({ earnedOn: addDaysToDate(today, -10), userId: user.id })
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
 
       expect(res.body.rewards.streak).toEqual({ current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] })
       expect(await selectRescues(user.id)).toMatchObject([{ usedOn: null }])
@@ -354,7 +366,7 @@ describe("POST /api/vocabulary/review（連続日数の救済）", () => {
         { earnedOn: addDaysToDate(today, -13), userId: user.id },
       ])
 
-      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildBody())
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
 
       expect(res.body.rewards.streak).toEqual({ current: 7, earned_rescue: false, is_first_of_day: true, milestone: 7, rescued_dates: [] })
       expect(await selectRescues(user.id)).toHaveLength(2)

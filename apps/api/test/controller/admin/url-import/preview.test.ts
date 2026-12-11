@@ -7,7 +7,7 @@ import { AdminUrlImportPreviewController } from "../../../../src/controller/admi
 import { DrizzleSourceRepository } from "../../../../src/repository/drizzle/source-repository"
 import { DrizzleUrlImportRepository } from "../../../../src/repository/drizzle/url-import-repository"
 import { IoRedisUrlImportPageCacheRepository } from "../../../../src/repository/redis/url-import-page-cache-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertPassage } from "../../../fixture/passage"
 import { buildChunk, buildFetchedPage } from "../../../fixture/url-import"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -23,7 +23,7 @@ const fakePageFetcher: IPageFetcher = { fetchAndExtractPage: mockFetchAndExtract
 const PAGE_URL = "https://go.dev/doc/tutorial/getting-started"
 
 const app = createTestApp()
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   urlImport: {
     preview: new AdminUrlImportPreviewController(
       new DrizzleSourceRepository(testDb),
@@ -118,10 +118,13 @@ describe("POST /api/admin/url-import/preview", () => {
     it("同じ URL を続けて確認すると、2 回目はサイトに取りに行かない", async () => {
       await insertWebsiteSource()
       mockFetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
-      const send = async () => request(app).post("/api/admin/url-import/preview").set("Authorization", `Bearer ${adminToken}`).send({ url: PAGE_URL })
+      /**
+       * admin の access token を付けて、PAGE_URL を URL からの取り込みの確認の API に送る
+       */
+      const previewPageUrl = async () => request(app).post("/api/admin/url-import/preview").set("Authorization", `Bearer ${adminToken}`).send({ url: PAGE_URL })
 
-      const first = await send()
-      const second = await send()
+      const first = await previewPageUrl()
+      const second = await previewPageUrl()
 
       expect(second.status).toBe(200)
       expect(second.body).toEqual(first.body)

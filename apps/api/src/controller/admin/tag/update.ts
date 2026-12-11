@@ -12,6 +12,9 @@ import { convertTagToResponse } from "./tag-mapper"
 export class AdminTagUpdateController {
   constructor(private _tagRepository: TagRepository) {}
 
+  /**
+   * タグの名前と色を書き換え、書き換えた後のタグを返す。タグが無ければ 404、同じ名前のタグがあれば 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(updateTagPathParamSchema, req.params)
     const data = parseRequest(updateTagRequestSchema, req.body)

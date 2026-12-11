@@ -4,7 +4,7 @@ import { AdminAuthLogoutController } from "../../../../src/controller/admin/auth
 import { generateAdminRefreshToken } from "../../../../src/lib/admin-jwt"
 import { generateRefreshToken } from "../../../../src/lib/jwt"
 import { IoRedisRefreshTokenRepository } from "../../../../src/repository/redis"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { attachUnhandledExceptionHandler, createTestApp } from "../../helper"
 import { cleanupTestRedis, disconnectTestDb, disconnectTestRedis, testRedis } from "../../setup"
 
@@ -15,7 +15,7 @@ const userRefreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   auth: { logout: new AdminAuthLogoutController(adminRefreshTokenRepository) },
 }))
 attachUnhandledExceptionHandler(app)

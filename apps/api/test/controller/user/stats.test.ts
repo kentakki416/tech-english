@@ -10,7 +10,7 @@ import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { userRouter } from "../../../src/routes/user-router"
+import { createUserRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarActivity, insertGrammarAnswer, insertGrammarProgress } from "../../fixture/grammar-progress"
 import { insertPathCompletion } from "../../fixture/learning-path"
@@ -24,7 +24,7 @@ const app = createTestApp()
 
 app.use(
   "/api/user",
-  userRouter({
+  createUserRouter({
     stats: new UserStatsController(
       new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
       new DrizzleLearningRecordRepository(testDb),
@@ -37,7 +37,7 @@ app.use(
 attachUnhandledExceptionHandler(app)
 
 /**
- * その時点のタイムゾーンでの日付（YYYY-MM-DD。sv-SE の日付の書式は ISO 8601 と同じ）
+ * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
  */
 const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 

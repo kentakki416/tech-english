@@ -3,7 +3,8 @@ import type { PassageAudio, PassageAudioManifest } from "@repo/domain"
 export const AUDIO_TEXT_HASH = "3dd12695a4c5039773bbd6cb2e2f0223c3e95233ad3ae35986420cb1656f7565"
 
 /**
- * PASSAGE_BLOCKS（見出し・段落・段落・code・段落）のマニフェスト。code のブロック（3）は含まない。第 2 段落は 2 パート
+ * PASSAGE_BLOCKS（見出し・段落・段落・code・段落）の読み上げの音声のマニフェストを、passageId を含むキーで作る。
+ * code のブロック（3）は含まない。第 2 段落は 2 パートに分かれる
  */
 export const buildAudioManifest = (passageId = 1): PassageAudioManifest => {
   const keyPrefix = `passages/${passageId}/${AUDIO_TEXT_HASH}`
@@ -24,7 +25,8 @@ export const buildAudioManifest = (passageId = 1): PassageAudioManifest => {
 }
 
 /**
- * 作成済みの音声（問題の公開〈2026-10-12T03:00Z〉の 1 時間後に作った）
+ * 問題の読み上げの音声（PassageAudio）を作る。既定は問題 1 の作成済み（ready）の音声で、問題の公開〈2026-10-12T03:00Z〉の 1 時間後に作ったもの。
+ * overrides で項目を上書きする
  */
 export const buildPassageAudio = (overrides: Partial<PassageAudio> = {}): PassageAudio => ({
   id: 601,

@@ -9,7 +9,10 @@ const app = createGrammarProgressTestApp()
 
 const EXERCISE_KEYS = ["q-1", "q-2", "q-3"]
 
-const submit = async (token: string, correctCount: number) =>
+/**
+ * 章 alpha の章末テストに、先頭から correctCount 問だけ正解した答えを提出する
+ */
+const submitAlphaTest = async (token: string, correctCount: number) =>
   request(app)
     .post("/api/grammar-progress/tests/alpha")
     .set("Authorization", `Bearer ${token}`)
@@ -42,8 +45,8 @@ describe("GET /api/grammar-progress/tests/:chapter_key", () => {
 
     it("採点 2 回の後は、最高点とその合格・最後の採点の結果と時刻・回数を返す", async () => {
       const { token } = await createTestUser()
-      await submit(token, 3)
-      await submit(token, 1)
+      await submitAlphaTest(token, 3)
+      await submitAlphaTest(token, 1)
 
       const res = await request(app).get("/api/grammar-progress/tests/alpha").set("Authorization", `Bearer ${token}`)
 

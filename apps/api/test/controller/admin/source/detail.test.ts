@@ -5,7 +5,7 @@ import { eq, sourceCollectionRuns } from "@repo/db"
 import { AdminSourceDetailController } from "../../../../src/controller/admin/source/detail"
 import { DrizzleSourceCollectionRunRepository } from "../../../../src/repository/drizzle/source-collection-run-repository"
 import { DrizzleSourceRepository } from "../../../../src/repository/drizzle/source-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertSourceCollectionRun } from "../../../fixture/source-collection-run"
 import { insertSourceTags } from "../../../fixture/source-tag"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -18,7 +18,7 @@ const sourceCollectionRunRepository = new DrizzleSourceCollectionRunRepository(t
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   source: { detail: new AdminSourceDetailController(sourceRepository, sourceCollectionRunRepository) },
 }))
 attachUnhandledExceptionHandler(app)

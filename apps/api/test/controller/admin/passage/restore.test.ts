@@ -4,7 +4,7 @@ import { asc, eq, passageGlossaryEntries, passages, questions } from "@repo/db"
 
 import { AdminPassageRestoreController } from "../../../../src/controller/admin/passage/restore"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertPassage, insertPassageDocument, insertPassageSource, insertReadingAttempt } from "../../../fixture/passage"
 import { PASSAGE_BLOCKS } from "../../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -14,24 +14,33 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({ passage: { restore: new AdminPassageRestoreController(passageRepository) } }))
+mountAdminApi(app, createAdminRouter({ passage: { restore: new AdminPassageRestoreController(passageRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
+/**
+ * 問題の行（`passages` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectPassage = async (id: number) => {
   const [row] = await testDb.select().from(passages).where(eq(passages.id, id))
   return row
 }
 
+/**
+ * 問題の設問の行（`questions` テーブル）を設問の順に読む
+ */
 const selectQuestions = async (passageId: number) =>
   testDb.select().from(questions).where(eq(questions.passageId, passageId)).orderBy(asc(questions.orderIndex))
 
+/**
+ * 問題の用語集の行（`passage_glossary_entries` テーブル）を読む
+ */
 const selectGlossary = async (passageId: number) =>
   testDb.select().from(passageGlossaryEntries).where(eq(passageGlossaryEntries.passageId, passageId))
 
 /**
- * LLM が題材に不向きと判定した行（設問・用語集・和訳なし）
+ * LLM が題材に不向きと判定して却下した問題（設問・用語集・和訳なし）を入れ、入れた行を返す
  */
 const insertRejectedByLlm = async () => {
   const source = await insertPassageSource()

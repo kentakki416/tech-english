@@ -8,18 +8,21 @@ import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
-import { userRouter } from "../../../src/routes/user-router"
+import { createUserRouter } from "../../../src/routes/user-router"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const PROMO_PRO_UNTIL = new Date("2099-01-31T00:00:00.000Z")
 
-const buildApp = (promoProUntil: Date | null) => {
+/**
+ * プランの取得の API だけを登録したテスト用の app を作る。全員 Pro の期間の終わりを promoProUntil にする
+ */
+const buildPlanApp = (promoProUntil: Date | null) => {
   const app = createTestApp()
   app.use(
     "/api/user",
-    userRouter({
+    createUserRouter({
       getPlan: new UserGetPlanController(
         new DrizzleReadingAttemptRepository(testDb),
         new DrizzleUserRepository(testDb),
@@ -32,12 +35,12 @@ const buildApp = (promoProUntil: Date | null) => {
   return app
 }
 
-const app = buildApp(null)
+const app = buildPlanApp(null)
 
 /**
  * 全員 Pro の期間の中で動いている api
  */
-const promoApp = buildApp(PROMO_PRO_UNTIL)
+const promoApp = buildPlanApp(PROMO_PRO_UNTIL)
 
 const FREE_ENTITLEMENTS = {
   can_change_playback_rate: false,

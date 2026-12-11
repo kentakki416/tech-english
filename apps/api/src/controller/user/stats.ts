@@ -19,6 +19,9 @@ export class UserStatsController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * 自分の学習の成績（今日と累計・連続学習日数と救済・目標の進み・設問の形式ごとの正答率・XP・最近の挑戦）を返す。「今日」「今週」はユーザーのタイムゾーンで決める
+   */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.learningRecord.getUserStats(
       req.userId!,

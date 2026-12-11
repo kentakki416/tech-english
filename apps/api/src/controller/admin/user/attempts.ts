@@ -14,6 +14,9 @@ export class AdminUserAttemptsController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * admin が見るユーザーの挑戦の記録を、日付で絞り込み、cursor で区切って返す。ユーザーが居なければ 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getAdminUserAttemptsPathParamSchema, req.params)
     const query = parseRequest(getAdminUserAttemptsQueryStringSchema, req.query)

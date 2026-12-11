@@ -6,7 +6,7 @@ import { AdminPassagePublishController } from "../../../../src/controller/admin/
 import { DrizzlePassageAudioRepository } from "../../../../src/repository/drizzle/passage-audio-repository"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
 import { DrizzleTransactionRunner } from "../../../../src/repository/drizzle/transaction-runner"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertPassageAudio } from "../../../fixture/passage"
 import { buildAudioManifest } from "../../../fixture/passage-audio"
 import { PASSAGE_BLOCKS } from "../../../fixture/passage-content"
@@ -19,18 +19,24 @@ const passageAudioRepository = new DrizzlePassageAudioRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   passage: { publish: new AdminPassagePublishController(passageRepository, passageAudioRepository, new DrizzleTransactionRunner(testDb)) },
 }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
+/**
+ * 問題の行（`passages` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectPassage = async (id: number) => {
   const [row] = await testDb.select().from(passages).where(eq(passages.id, id))
   return row
 }
 
+/**
+ * 問題の読み上げの音声の行（`passage_audios` テーブル）を読む。無ければ undefined を返す
+ */
 const selectAudio = async (passageId: number) => {
   const [row] = await testDb.select().from(passageAudios).where(eq(passageAudios.passageId, passageId))
   return row

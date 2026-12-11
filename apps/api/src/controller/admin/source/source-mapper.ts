@@ -11,6 +11,9 @@ import type { SourceCreateInput, SourceUpdateInput, SourceWithTags } from "../..
 import type { SourceSuggestion } from "../../../service/source-service"
 import { convertTagToResponse } from "../tag/tag-mapper"
 
+/**
+ * ソースの登録のリクエストを、取得方法（GitHub・サイト）ごとの登録の入力に詰め替える。サイトのソースは送られた値に依らず無効にする
+ */
 export const convertCreateSourceRequestToInput = (request: CreateSourceRequest): SourceCreateInput => {
   const base = {
     excludeGlobs: request.exclude_globs,
@@ -41,6 +44,9 @@ export const convertCreateSourceRequestToInput = (request: CreateSourceRequest):
   }
 }
 
+/**
+ * ソースの更新のリクエストを、取得方法ごとの更新の入力に詰め替える。GitHub のソースはライセンスを入力に入れない
+ */
 export const convertUpdateSourceRequestToInput = (request: UpdateSourceRequest): SourceUpdateInput => {
   const base = {
     excludeGlobs: request.exclude_globs,
@@ -65,6 +71,9 @@ export const convertUpdateSourceRequestToInput = (request: UpdateSourceRequest):
   }
 }
 
+/**
+ * ソース（タグを含む）を API のレスポンスの形にする。取得方法が GitHub ならリポジトリ・ブランチ・最後に収集したコミットを、サイトならサイトの URL と本文を選ぶセレクタを載せる
+ */
 export const convertSourceToResponse = (source: SourceWithTags): SourceResponse => {
   const base = {
     id: source.id,
@@ -99,6 +108,9 @@ export const convertSourceToResponse = (source: SourceWithTags): SourceResponse 
   }
 }
 
+/**
+ * ソースの収集の実行の記録（状態・取得した文書の数・作った問題の数・エラー・始めた日時と終えた日時）を API のレスポンスの形にする
+ */
 export const convertSourceCollectionRunToResponse = (run: SourceCollectionRun): SourceCollectionRunResponse => ({
   id: run.id,
   created_passage_count: run.createdPassageCount,
@@ -110,6 +122,9 @@ export const convertSourceCollectionRunToResponse = (run: SourceCollectionRun): 
   created_at: run.createdAt.toISOString(),
 })
 
+/**
+ * URL から作ったソースの登録の初期値を、取得方法ごとの API のレスポンスの形にする。GitHub なら default branch と検出したライセンスも載せる
+ */
 export const convertSourceSuggestionToResponse = (suggestion: SourceSuggestion): SuggestSourceResponse => {
   if (suggestion.fetchType === "website") {
     return {

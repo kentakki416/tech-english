@@ -2,7 +2,7 @@ import request from "supertest"
 
 import { AdminPassageDetailController } from "../../../../src/controller/admin/passage/detail"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertPassageAudio, insertReadingAttempt } from "../../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -12,7 +12,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({ passage: { detail: new AdminPassageDetailController(passageRepository) } }))
+mountAdminApi(app, createAdminRouter({ passage: { detail: new AdminPassageDetailController(passageRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string
@@ -140,6 +140,9 @@ describe("GET /api/admin/passage/:id", () => {
     describe("読み上げの音声（audio）", () => {
       const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")
 
+      /**
+       * admin として問題の詳細を取得し、200 であることを確かめてから、レスポンスの audio を返す
+       */
       const requestAudio = async (passageId: number) => {
         const res = await request(app).get(`/api/admin/passage/${passageId}`).set("Authorization", `Bearer ${adminToken}`)
         expect(res.status).toBe(200)

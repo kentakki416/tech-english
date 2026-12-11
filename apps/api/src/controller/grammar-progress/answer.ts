@@ -33,18 +33,21 @@ export class GrammarAnswerController {
     private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * 文法の節の確認問題 1 問への答えを採点して記録し、正誤・正しい答え・解説と、節を完了できるかを返す。同じ client_activity_id の再送は採点し直さず、記録した正誤を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(answerGrammarExercisePathParamSchema, req.params)
-    const data = parseRequest(answerGrammarExerciseRequestSchema, req.body)
+    const body = parseRequest(answerGrammarExerciseRequestSchema, req.body)
 
     const result = await service.grammarProgress.answerGrammarExercise(
       req.userId!,
       params.section_key,
       {
-        activeSeconds: data.active_seconds,
-        answer: convertGrammarAnswerFromRequest(data.answer),
-        clientActivityId: data.client_activity_id,
-        exerciseKey: data.exercise_key,
+        activeSeconds: body.active_seconds,
+        answer: convertGrammarAnswerFromRequest(body.answer),
+        clientActivityId: body.client_activity_id,
+        exerciseKey: body.exercise_key,
       },
       this._buildRepo(),
       { eventTracker: this._eventTracker, now: new Date() },
@@ -60,6 +63,9 @@ export class GrammarAnswerController {
     return res.status(200).json(response)
   }
 
+  /**
+   * 確認問題の答えの記録に使う Repository とトランザクションをまとめる
+   */
   private _buildRepo() {
     return {
       grammarContentRepository: this._grammarContentRepository,

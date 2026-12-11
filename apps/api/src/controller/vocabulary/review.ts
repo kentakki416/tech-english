@@ -20,13 +20,16 @@ export class VocabularyReviewController {
     private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * 単語のカードの復習の答え（覚えていたか）を記録してカードの段階と次に出す日を進め、その結果をその活動で得た報酬（XP・連続日数）と合わせて返す。同じ client_review_id の再送と今日の分でないカードへの答えは記録せず、カードの今の状態を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
-    const data = parseRequest(reviewVocabularyCardRequestSchema, req.body)
+    const body = parseRequest(reviewVocabularyCardRequestSchema, req.body)
     const now = new Date()
 
-    const result = await service.vocabulary.reviewVocabularyCard(
+    const reviewedCard = await service.vocabulary.reviewVocabularyCard(
       req.userId!,
-      { activeSeconds: data.active_seconds, clientReviewId: data.client_review_id, grade: data.grade, lemma: data.lemma },
+      { activeSeconds: body.active_seconds, clientReviewId: body.client_review_id, grade: body.grade, lemma: body.lemma },
       {
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
@@ -36,13 +39,13 @@ export class VocabularyReviewController {
       },
       { eventTracker: this._eventTracker, now },
     )
-    if (!result.ok) {
-      return sendError(req, res, result.error)
+    if (!reviewedCard.ok) {
+      return sendError(req, res, reviewedCard.error)
     }
 
     const rewards = await service.learningActivity.getLearningActivityRewards(
       req.userId!,
-      { clientReviewId: data.client_review_id, kind: "vocabulary_review" },
+      { clientReviewId: body.client_review_id, kind: "vocabulary_review" },
       {
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
@@ -55,10 +58,10 @@ export class VocabularyReviewController {
     }
 
     const response = parseResponse(reviewVocabularyCardResponseSchema, {
-      due_date: result.value.dueDate,
-      lemma: result.value.lemma,
+      due_date: reviewedCard.value.dueDate,
+      lemma: reviewedCard.value.lemma,
       rewards: convertLearningActivityRewardsToResponse(rewards.value),
-      stage: result.value.stage,
+      stage: reviewedCard.value.stage,
     })
     return res.status(200).json(response)
   }

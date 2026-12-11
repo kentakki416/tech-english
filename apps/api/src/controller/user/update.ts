@@ -12,6 +12,9 @@ import * as service from "../../service"
 export class UserUpdateController {
   constructor(private _userRepository: UserRepository) {}
 
+  /**
+   * ログイン中のユーザーのタイムゾーンを書き換え、書き換えた後のプロフィールを返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     logger.info("UserUpdateController: Updating authenticated user", {
       requestedUserId: req.userId,

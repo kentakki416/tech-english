@@ -6,7 +6,7 @@ import { AdminStatsOverviewController } from "../../../../src/controller/admin/s
 import { AdminPassageStatsDetailController } from "../../../../src/controller/admin/stats/passage-detail"
 import { AdminPassageStatsListController } from "../../../../src/controller/admin/stats/passage-list"
 import { DrizzleAdminStatsRepository } from "../../../../src/repository/drizzle/admin-stats-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { createSubmittedAttempt } from "../../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -18,7 +18,7 @@ const app = createTestApp()
 
 mountAdminApi(
   app,
-  adminRouter({
+  createAdminRouter({
     stats: {
       overview: new AdminStatsOverviewController(adminStatsRepository),
       passageDetail: new AdminPassageStatsDetailController(adminStatsRepository),
@@ -31,11 +31,13 @@ attachUnhandledExceptionHandler(app)
 let adminToken: string
 
 /**
- * 1 時間前に提出した挑戦つきの公開中の問題（Q1 で 0 を選んで不正解、ほかは正解）。ユーザーは 2 時間前に登録した
- * （DB の now() と API の new Date() の時計のずれで、登録が期間の終わりより後にならないよう、登録日時を明示する）
+ * 2 時間前に登録したユーザーが 1 時間前に提出した挑戦（Q1 で 0 を選んで不正解、ほかは正解）つきの公開中の問題を入れ、問題の id と設問の id を返す
  */
 const insertSolvedPassage = async () => {
   const generated = await insertGeneratedPassage({ publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published" })
+  /**
+   * DB の now() と API の new Date() の時計のずれで、登録が期間の終わりより後にならないよう、登録日時を明示する
+   */
   const [user] = await testDb
     .insert(users)
     .values({ createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), email: "stats-learner@example.com", name: "Learner" })

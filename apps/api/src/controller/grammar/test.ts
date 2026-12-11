@@ -13,6 +13,9 @@ import { convertGrammarTestToResponse } from "./mapper"
 export class GrammarTestController {
   constructor(private _grammarContentRepository: GrammarContentRepository) {}
 
+  /**
+   * 章末テストの問題（正解を除いた確認問題）を返す。章末テストが無ければ 404 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const { chapter_key: chapterKey } = parseRequest(getGrammarTestPathParamSchema, req.params)
 

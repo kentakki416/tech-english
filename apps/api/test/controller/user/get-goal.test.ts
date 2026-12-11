@@ -2,14 +2,14 @@ import request from "supertest"
 
 import { UserGetGoalController } from "../../../src/controller/user/get-goal"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
-import { userRouter } from "../../../src/routes/user-router"
+import { createUserRouter } from "../../../src/routes/user-router"
 import { insertUserGoal } from "../../fixture/learning-record"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const app = createTestApp()
 
-app.use("/api/user", userRouter({ getGoal: new UserGetGoalController(new DrizzleUserGoalRepository(testDb)) }))
+app.use("/api/user", createUserRouter({ getGoal: new UserGetGoalController(new DrizzleUserGoalRepository(testDb)) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

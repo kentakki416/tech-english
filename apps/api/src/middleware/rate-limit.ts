@@ -35,20 +35,26 @@ const findRefreshTokenUserId = (req: Request): number | undefined => {
 }
 
 /**
- * レート制限のキー。検証できたトークンがあればユーザー（`user:<userId>`）、無ければ IP（`ip:<IP>`）で数える。
- *
- * web の Server Component・Route Handler・proxy からの呼び出しはすべて web サーバーの IP から来るため、
- * IP だけで数えると全ユーザーで 1 つの上限を分け合ってしまう。そのためトークンで利用者を見分ける。
- * トークンが無い・検証できないリクエストは今までどおり IP で数え、総当たりへの備えは弱めない。
- *
- * IP は `req.ip`（`trust proxy` を反映した値）をそのまま使う。express-rate-limit 7.x の既定の keyGenerator と同じで、
- * IPv6 をサブネットでまとめる `ipKeyGenerator` は 8.x からのため、この版では使えない
+ * リクエストをレート制限で数えるキーを決める。検証できた access token か refresh token があればユーザー（`user:<userId>`）、
+ * 無ければ IP（`ip:<IP>`）を返す
  */
 const resolveRateLimitKey = (req: Request): string => {
+  /**
+   * web の Server Component・Route Handler・proxy からの呼び出しはすべて web サーバーの IP から来るため、
+   * IP だけで数えると全ユーザーで 1 つの上限を分け合ってしまう。そのためトークンで利用者を見分ける。
+   * トークンが無い・検証できないリクエストは IP で数え、総当たりへの備えは弱めない
+   */
   const userId = findAccessTokenUserId(req.headers.authorization) ?? findRefreshTokenUserId(req)
+  /**
+   * IP は `req.ip`（`trust proxy` を反映した値）をそのまま使う。express-rate-limit 7.x の既定の keyGenerator と同じで、
+   * IPv6 をサブネットでまとめる `ipKeyGenerator` は 8.x からのため、この版では使えない
+   */
   return userId === undefined ? `ip:${req.ip ?? "unknown"}` : `user:${userId}`
 }
 
+/**
+ * API の呼び出しを、resolveRateLimitKey のキーごとに 1 分 `limit` 回までに制限する middleware を作る。超えたら 429 を返す
+ */
 const createApiRateLimiter = (limit: number): RateLimitRequestHandler =>
   rateLimit({
     keyGenerator: resolveRateLimitKey,

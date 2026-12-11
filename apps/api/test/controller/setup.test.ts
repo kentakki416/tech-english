@@ -5,23 +5,37 @@ import { resolveTestConnection } from "../test-connection"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb, testRedis } from "./setup"
 
 /**
- * 守りが壊れていても消えるものが無いよう、テーブルの無い使い捨ての DB に繋ぐ。名前はテストの DB 名から作り、
- * 並行で流すほかの worktree の使い捨ての DB と重ねない。63 バイトを超えると Postgres が切り詰めるので、元の名前を縮める
+ * 接続先の確認を試すための使い捨ての DB の名前を、テストの DB 名の `_test` を suffix に替えて作る。並行で流すほかの worktree の使い捨ての DB と重ねない
  */
 const buildGuardCheckDatabaseName = (suffix: string): string => {
   const prefix = resolveTestConnection(process.env).dbName.replace(/_test$/, "")
+  /**
+   * 63 バイトを超えると Postgres が切り詰めるので、元の名前を縮める
+   */
   return `${prefix.slice(0, 63 - suffix.length)}${suffix}`
 }
 
+/**
+ * 接続先の確認を試すための DB を、あれば消してから作り直す
+ */
 const createGuardCheckDatabase = async (name: string): Promise<void> => {
   await testDb.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}"`))
+  /**
+   * 守りが壊れていても TRUNCATE で消えるものが無いよう、テーブルの無い使い捨ての DB を作る
+   */
   await testDb.execute(sql.raw(`CREATE DATABASE "${name}"`))
 }
 
+/**
+ * 接続先の確認を試すための DB を、あれば消す
+ */
 const dropGuardCheckDatabase = async (name: string): Promise<void> => {
   await testDb.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}"`))
 }
 
+/**
+ * DB_NAME を databaseName に差し替えて setup.ts を読み直し、その DB に繋いだ setup.ts のモジュールを返す。読み直した後は env を元に戻す
+ */
 const importSetupConnectedTo = async (databaseName: string) => {
   /**
    * setup.ts は読み込んだときの env で client を作るので、DB_NAME を差し替えてから読み直す

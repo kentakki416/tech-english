@@ -6,7 +6,7 @@ import { UserCalendarController } from "../../../src/controller/user/calendar"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { userRouter } from "../../../src/routes/user-router"
+import { createUserRouter } from "../../../src/routes/user-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
@@ -17,14 +17,14 @@ const app = createTestApp()
 
 app.use(
   "/api/user",
-  userRouter({
+  createUserRouter({
     calendar: new UserCalendarController(new DrizzleLearningRecordRepository(testDb), new DrizzleUserRepository(testDb)),
   }),
 )
 attachUnhandledExceptionHandler(app)
 
 /**
- * その時点のタイムゾーンでの日付（YYYY-MM-DD。sv-SE の日付の書式は ISO 8601 と同じ）
+ * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
  */
 const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 

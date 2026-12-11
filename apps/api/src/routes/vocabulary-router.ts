@@ -11,9 +11,10 @@ type VocabularyRouterControllers = {
 }
 
 /**
+ * 単語の復習の API（復習の答え・今日のカード・カードの数のまとめ）の router を作る。渡された Controller のルートだけを登録する。
  * 認証必須（PUBLIC_PATHS に入れない）
  */
-export const vocabularyRouter = (controllers: VocabularyRouterControllers): Router => {
+export const createVocabularyRouter = (controllers: VocabularyRouterControllers): Router => {
   const router = Router()
 
   if (controllers.review) {

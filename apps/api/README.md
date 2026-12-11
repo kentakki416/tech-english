@@ -83,7 +83,7 @@ Service 層は **業務エラー（4xx 系で返すべきエラー）は `Result
 | ルート内の throw（想定外） | DB 障害 / Drizzle・pg の例外 | `unhandledExceptionHandler` が `logger.error` + スタック | 500 |
 | リクエストスキーマ違反 | `RequestSchemaMismatchError` | `unhandledExceptionHandler` が `logger.warn` | 400 |
 | レスポンススキーマ違反 | `ResponseSchemaMismatchError` | `unhandledExceptionHandler` が `logger.error` | 500 |
-| アクセスログ | 全リクエスト | `requestLogger` が `info` / `warn` | - |
+| アクセスログ | 全リクエスト | `logRequest` が `info` / `warn` | - |
 
 ### 設計方針
 
@@ -361,7 +361,7 @@ expect(res.body).toEqual({ error: expect.any(String), status_code: 404 })
 
 ```typescript
 const app = createTestApp()
-app.use("/api/memo", memoRouter({ detail: new MemoDetailController(memoRepository) }))
+app.use("/api/memo", createMemoRouter({ detail: new MemoDetailController(memoRepository) }))
 attachUnhandledExceptionHandler(app)  // ルート登録後に呼び出すこと
 ```
 

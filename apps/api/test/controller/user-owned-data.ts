@@ -28,6 +28,9 @@ import { testDb } from "./setup"
  * users から cascade でたどれるテーブル（users 自身を除く）1 つ分の、テストデータの入れ方と数え方
  */
 type UserOwnedTable = {
+  /**
+   * そのユーザーに紐づく行の数を返す
+   */
   countRows: (userId: number) => Promise<number>
   /**
    * そのユーザーに紐づく行を 1 行以上入れる
@@ -92,7 +95,7 @@ const insertPassageWithQuestion = async (userId: number): Promise<number> => {
 }
 
 /**
- * reading_attempts の seed が作ったそのユーザーの挑戦と、その問題の設問・用語集の項目
+ * reading_attempts の seed が作ったそのユーザーの挑戦と、その問題の設問・用語集の項目の id を読む。挑戦が無ければ throw する
  */
 const findSeededAttempt = async (userId: number) => {
   const [row] = await testDb
@@ -112,7 +115,7 @@ const findSeededAttempt = async (userId: number) => {
 }
 
 /**
- * そのユーザーの挑戦の id（attempt_answers を数えるための副問い合わせ）
+ * そのユーザーの挑戦の id を選ぶ副問い合わせを作る
  */
 const selectAttemptIds = (userId: number) =>
   testDb.select({ id: readingAttempts.id }).from(readingAttempts).where(eq(readingAttempts.userId, userId))
@@ -303,16 +306,19 @@ export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
 ]
 
 /**
- * 後のテーブルが前のテーブルの行に依存できるよう、順番に入れる
+ * USER_OWNED_TABLES のテーブルに、そのユーザーの行を表の順に入れる
  */
 export const seedUserOwnedData = async (userId: number): Promise<void> => {
+  /**
+   * 後のテーブルが前のテーブルの行に依存できるよう、順番に入れる
+   */
   for (const table of USER_OWNED_TABLES) {
     await table.seed(userId)
   }
 }
 
 /**
- * USER_OWNED_TABLES のテーブルごとの、そのユーザーの行数（テーブル名 → 行数）
+ * USER_OWNED_TABLES のテーブルごとに、そのユーザーの行を数え、テーブル名 → 行数で返す
  */
 export const countUserOwnedRows = async (userId: number): Promise<Record<string, number>> => {
   const entries = await Promise.all(

@@ -18,6 +18,9 @@ export class AuthDevLoginController {
     private _refreshTokenRepository: RefreshTokenRepository,
   ) {}
 
+  /**
+   * 開発用に、email で選んだユーザーとして OAuth を通さずにログインし、access token・refresh token とユーザーの情報を返す。ユーザーが居なければ 404、production では 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     /**
      * production では index.ts がこの Controller を生成しないが、誤って登録されても動かないように、ここでも 404 を返す

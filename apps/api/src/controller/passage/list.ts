@@ -9,6 +9,9 @@ import { PassageRepository, ReadingAttemptRepository } from "../../repository"
 import * as service from "../../service"
 import type { PassageListItem } from "../../service/passage-service"
 
+/**
+ * 問題の一覧の 1 件（題名・難易度・語数・ソース）を、自分の挑戦の状況（挑戦の数・最高の正解数・挑戦中の挑戦）と合わせて API のレスポンスの形にする
+ */
 const convertPassageListItemToResponse = (item: PassageListItem): PassageListItemResponse => ({
   id: item.passage.id,
   difficulty: item.passage.difficulty,
@@ -34,6 +37,9 @@ export class PassageListController {
     private _readingAttemptRepository: ReadingAttemptRepository,
   ) {}
 
+  /**
+   * 公開中の問題の一覧を、難易度・タグ・未挑戦だけで絞り込み、cursor で区切って返す。絞り込んだ全体の件数と、公開中の問題に付いているタグも返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const query = parseRequest(getPassageListQueryStringSchema, req.query)
 

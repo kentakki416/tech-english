@@ -4,7 +4,7 @@ import { eq, passages } from "@repo/db"
 
 import { AdminPassageResolveAttentionController } from "../../../../src/controller/admin/passage/resolve-attention"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage } from "../../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
@@ -13,11 +13,14 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({ passage: { resolveAttention: new AdminPassageResolveAttentionController(passageRepository) } }))
+mountAdminApi(app, createAdminRouter({ passage: { resolveAttention: new AdminPassageResolveAttentionController(passageRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
+/**
+ * 問題の行（`passages` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectPassage = async (id: number) => {
   const [row] = await testDb.select().from(passages).where(eq(passages.id, id))
   return row

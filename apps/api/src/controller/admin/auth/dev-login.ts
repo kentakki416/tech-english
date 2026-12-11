@@ -15,6 +15,9 @@ export class AdminAuthDevLoginController {
     private _adminRefreshTokenRepository: RefreshTokenRepository,
   ) {}
 
+  /**
+   * 開発用に、`@dev.local` の admin として Google を通さずにログインし、admin の access token・refresh token と admin の情報を返す。production では 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     /**
      * production では index.ts がこの Controller を生成しないが、誤って登録されても動かないように、ここでも 404 を返す

@@ -15,6 +15,9 @@ export class MemoDeleteController {
     private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * メモを消す。メモが無ければ 404 を返す。ログイン中なら memo_deleted のイベントを記録する
+   */
   public async execute(req: Request, res: Response) {
     const userId = findUserId(req)
     const { id } = parseRequest(deleteMemoPathParamSchema, req.params)

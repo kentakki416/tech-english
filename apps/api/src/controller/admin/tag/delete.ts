@@ -10,6 +10,9 @@ import * as service from "../../../service"
 export class AdminTagDeleteController {
   constructor(private _tagRepository: TagRepository) {}
 
+  /**
+   * タグを消して 204 を返す。タグが無ければ 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(deleteTagPathParamSchema, req.params)
 

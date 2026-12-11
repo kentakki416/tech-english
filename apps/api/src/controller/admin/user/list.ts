@@ -12,6 +12,9 @@ import { convertAdminUserToResponse } from "./convert-user-to-response"
 export class AdminUserListController {
   constructor(private _userRepository: UserRepository) {}
 
+  /**
+   * admin のユーザーの一覧を、ページに区切って全体の件数と合わせて返す。ユーザーごとに解いた挑戦の数も載せる
+   */
   public async execute(req: Request, res: Response) {
     const query = parseRequest(getAdminUserListQueryStringSchema, req.query)
 

@@ -3,14 +3,14 @@ import request from "supertest"
 import { FakeEventTracker } from "@repo/events"
 
 import { EventCreateController } from "../../../src/controller/event/create"
-import { eventRouter } from "../../../src/routes/event-router"
+import { createEventRouter } from "../../../src/routes/event-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis } from "../setup"
 
 const eventTracker = new FakeEventTracker()
 
 const app = createTestApp()
-app.use("/api/events", eventRouter({ create: new EventCreateController(eventTracker) }))
+app.use("/api/events", createEventRouter({ create: new EventCreateController(eventTracker) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {
@@ -24,6 +24,9 @@ afterAll(async () => {
   await disconnectTestRedis()
 })
 
+/**
+ * POST /api/events に送る行動イベント（memo_viewed）を作る。overrides で項目を上書きする
+ */
 const buildEvent = (overrides: Record<string, unknown> = {}) => ({
   name: "memo_viewed",
   occurredAt: "2026-01-01T00:00:00.000Z",

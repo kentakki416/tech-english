@@ -17,6 +17,9 @@ export class AdminSourceCollectController {
     private _collectSourceQueue: JobQueue<CollectSourceJobData>,
   ) {}
 
+  /**
+   * ソースの今すぐ収集を依頼する。収集の実行の記録を queued で作って収集の Queue に積み、その記録を 202 で返す。同じソースを収集中なら 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(createSourceCollectionRunPathParamSchema, req.params)
 
