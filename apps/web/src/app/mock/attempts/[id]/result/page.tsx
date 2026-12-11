@@ -9,13 +9,16 @@ const STATES = [
   { key: "overtime", label: "時間超過" },
 ]
 
+/**
+ * 結果・解説のモックの頁。?state= で時間内か時間超過の結果を表示し、状態を切り替える札を出す
+ */
 export default async function MockResultPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
-  const current = STATES.find(item => item.key === state)?.key ?? "normal"
+  const currentState = STATES.find(item => item.key === state)?.key ?? "normal"
   return (
     <>
-      <ResultScreen key={current} elapsedSeconds={current === "overtime" ? 402 : MOCK_RESULT.elapsedSeconds} />
-      <MockStatePanel basePath="/mock/attempts/42/result" current={current} states={STATES} />
+      <ResultScreen key={currentState} elapsedSeconds={currentState === "overtime" ? 402 : MOCK_RESULT.elapsedSeconds} />
+      <MockStatePanel basePath="/mock/attempts/42/result" current={currentState} states={STATES} />
     </>
   )
 }

@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 /**
- * ロゴ。学習した日を表す「灯ったマス」をブランドの印にする
+ * ロゴ（灯ったマスと tech-english の文字）を、href へのリンクとして表示する。学習した日を表す「灯ったマス」をブランドの印にする
  */
 export function Wordmark({ href = "/mock/home" }: { href?: string }) {
   return (

@@ -18,45 +18,50 @@ const SWISH_ATTACK_SECONDS = 0.025
  */
 const playSwish = (context: AudioContext) => {
   const now = context.currentTime
-  const length = Math.ceil(context.sampleRate * SWISH_SECONDS)
-  const buffer = context.createBuffer(1, length, context.sampleRate)
-  const data = buffer.getChannelData(0)
-  for (let index = 0; index < length; index += 1) data[index] = Math.random() * 2 - 1
+  const noiseSampleCount = Math.ceil(context.sampleRate * SWISH_SECONDS)
+  const noiseBuffer = context.createBuffer(1, noiseSampleCount, context.sampleRate)
+  const noiseSamples = noiseBuffer.getChannelData(0)
+  for (let index = 0; index < noiseSampleCount; index += 1) noiseSamples[index] = Math.random() * 2 - 1
 
   const source = context.createBufferSource()
-  source.buffer = buffer
+  source.buffer = noiseBuffer
   source.playbackRate.value = 0.95 + Math.random() * 0.1
 
   const highpass = context.createBiquadFilter()
   highpass.type = "highpass"
   highpass.frequency.value = 1400
 
-  const band = context.createBiquadFilter()
-  band.type = "bandpass"
-  band.Q.value = 1.1
-  band.frequency.setValueAtTime(2800, now)
-  band.frequency.exponentialRampToValueAtTime(5600, now + SWISH_SECONDS)
+  const bandpass = context.createBiquadFilter()
+  bandpass.type = "bandpass"
+  bandpass.Q.value = 1.1
+  bandpass.frequency.setValueAtTime(2800, now)
+  bandpass.frequency.exponentialRampToValueAtTime(5600, now + SWISH_SECONDS)
 
   const gain = context.createGain()
   gain.gain.setValueAtTime(0.0001, now)
   gain.gain.linearRampToValueAtTime(SWISH_PEAK_GAIN, now + SWISH_ATTACK_SECONDS)
   gain.gain.exponentialRampToValueAtTime(0.0001, now + SWISH_SECONDS)
 
-  source.connect(highpass).connect(band).connect(gain).connect(context.destination)
+  source.connect(highpass).connect(bandpass).connect(gain).connect(context.destination)
   source.start(now)
   source.stop(now + SWISH_SECONDS)
 }
 
 /**
- * 紙をめくる効果音（モック）。音声ファイルを持たず、Web Audio でノイズから短い「シュッ」を作る。
- * AudioContext は最初にめくったとき（ユーザーの操作の中）に作る（自動再生の制限のため）
+ * 紙をめくる効果音（モック）のオン / オフと、鳴らす関数・切り替える関数を返す。音声ファイルを持たず、Web Audio でノイズから短い「シュッ」を作る
  */
 export function usePaperSound() {
   const [isEnabled, setIsEnabled] = useState(true)
   const contextRef = useRef<AudioContext | null>(null)
 
+  /**
+   * 効果音がオンなら、AudioContext を（無ければ作り、止まっていれば再開して）「シュッ」を 1 回鳴らす
+   */
   const play = () => {
     if (!isEnabled) return
+    /**
+     * 自動再生の制限があるので、AudioContext は最初にめくったとき（利用者の操作の中）に作る
+     */
     const context = contextRef.current ?? new AudioContext()
     contextRef.current = context
     if (context.state === "suspended") void context.resume()

@@ -19,6 +19,9 @@ const STATES = [
   { key: "empty", label: "まだ 1 問も解いていない" },
 ]
 
+/**
+ * 学習した分数を「N時間M分」にする
+ */
 const formatStudyTime = (minutes: number): string => `${Math.floor(minutes / 60)}時間${minutes % 60}分`
 
 /**
@@ -26,6 +29,9 @@ const formatStudyTime = (minutes: number): string => `${Math.floor(minutes / 60)
  */
 const RECENT_DAYS = createMockCalendar().slice(-14)
 
+/**
+ * 問題一覧と、ランダムに 1 問解くへのリンクのボタンを表示する
+ */
 function PrimaryActions() {
   return (
     <div className="flex flex-wrap gap-2">
@@ -39,6 +45,10 @@ function PrimaryActions() {
   )
 }
 
+/**
+ * マイページのモックの頁。アバターと名前、学習カレンダー、累計と設問の種類別の正答率、連続学習日数・目標・最近の挑戦を表示する。
+ * ?state=empty では、まだ 1 問も解いていないときの案内を出す
+ */
 export default async function MockHomePage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
   const isEmpty = state === "empty"

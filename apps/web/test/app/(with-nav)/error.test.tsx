@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event"
 
 import WithNavError from "@/app/(with-nav)/error"
 
+/**
+ * ナビのある画面のエラー（WithNavError）を digest 付きのエラーで描き、reset と unstable_retry のモックを返す
+ */
 const renderWithNavError = () => {
   const reset = vi.fn()
   const retry = vi.fn()

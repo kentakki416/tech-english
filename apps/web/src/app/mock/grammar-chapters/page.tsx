@@ -51,6 +51,9 @@ const CARDS: GrammarChapterCardValue[] = [
   },
 ]
 
+/**
+ * 文法の章のカードの見本の頁。未着手・途中・章末テストが残る途中・完了・合格の印がまだの完了・Pro のカードを並べて表示する
+ */
 export default function GrammarChaptersMockPage() {
   return (
     <main className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6">

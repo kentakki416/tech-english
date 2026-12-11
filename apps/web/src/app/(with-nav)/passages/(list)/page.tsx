@@ -16,11 +16,12 @@ type Props = {
 }
 
 /**
- * 絞り込みは URL のクエリで持ち、変わるたびにこの Server Component が 1 ページ目を取り直す
+ * 問題一覧の頁。URL のクエリの絞り込みで 1 ページ目の問題を取得し、見出し・ランダムに 1 問解くボタン（問題が 0 なら押せない）・絞り込み・件数・問題の一覧を表示する。
+ * 絞り込みは URL のクエリで持ち、変わるたびに 1 ページ目を取り直す
  */
 export default async function PassagesPage({ searchParams }: Props) {
   const filter = parsePassageSearchParams(await searchParams)
-  const page = await passageApi.getList(filter).catch(redirectIfSessionRejected)
+  const firstPage = await passageApi.getList(filter).catch(redirectIfSessionRejected)
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -29,15 +30,15 @@ export default async function PassagesPage({ searchParams }: Props) {
           <h1 className="text-xl font-semibold text-fg">問題</h1>
           <p className="mt-1 text-sm text-fg-muted">GitHub と公式ドキュメントの英文から作った長文読解の問題です。</p>
         </div>
-        {page.total_count === 0 ? (
+        {firstPage.total_count === 0 ? (
           <Button disabled>ランダムに 1 問解く</Button>
         ) : (
           <ButtonLink href={buildRandomPassagePath(filter)}>ランダムに 1 問解く</ButtonLink>
         )}
       </div>
-      <PassageFilters filter={filter} tags={page.tags}>
-        <p className="mt-4 text-xs text-fg-muted tabular-nums">{page.total_count} 問</p>
-        <PassageList key={buildPassageSearchParams(filter).toString()} initialPage={page} query={filter} />
+      <PassageFilters filter={filter} tags={firstPage.tags}>
+        <p className="mt-4 text-xs text-fg-muted tabular-nums">{firstPage.total_count} 問</p>
+        <PassageList key={buildPassageSearchParams(filter).toString()} initialPage={firstPage} query={filter} />
       </PassageFilters>
     </main>
   )

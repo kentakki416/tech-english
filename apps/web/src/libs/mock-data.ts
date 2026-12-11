@@ -545,7 +545,10 @@ const STUDY_MINUTES_BY_LEVEL: Record<MockCalendarLevel, number> = {
   4: 38,
 }
 
-const formatDate = (date: Date): string => date.toISOString().slice(0, 10)
+/**
+ * Date を、UTC の日付の `YYYY-MM-DD` にする
+ */
+const formatIsoDate = (date: Date): string => date.toISOString().slice(0, 10)
 
 /**
  * 単語帳で答えた日（今日は挑戦と単語帳の両方、5 日前は単語帳だけ）
@@ -555,46 +558,53 @@ const MOCK_VOCABULARY_DAYS: Record<string, { cardCount: number, minutes: number,
   "2026-10-10": { cardCount: 12, minutes: 2, rememberedCount: 9 },
 }
 
-const convertMinutesToLevel = (minutes: number): MockCalendarLevel =>
+/**
+ * 学習した分数を、カレンダーのマスの色の段階にする（0 分は 0、5 分までは 1、15 分までは 2、30 分までは 3、それより長ければ 4）
+ */
+const convertStudyMinutesToLevel = (minutes: number): MockCalendarLevel =>
   minutes === 0 ? 0 : minutes <= 5 ? 1 : minutes <= 15 ? 2 : minutes <= 30 ? 3 : 4
 
 /**
- * 直近 53 週（月曜始まり）の学習カレンダーを決定的に作る
- *
- * サーバーとクライアントで同じ結果になるよう、Math.random ではなく固定シードの LCG を使う。
- * 直近 12 日は連続で学習し、13 日前は休んだことにする（連続日数 12 日と合わせる）。
+ * MOCK_TODAY までの直近 53 週（月曜始まり）の学習カレンダーを、毎回同じ中身で作る。挑戦の履歴（MOCK_ATTEMPT_HISTORY）と単語帳（MOCK_VOCABULARY_DAYS）の
+ * ある日はそこから集計し、ほかの日は乱数で段階を決める。直近 12 日は連続で学習し、13 日前は休んだことにする
  */
 export const createMockCalendar = (): MockCalendarDay[] => {
   const today = new Date(`${MOCK_TODAY}T00:00:00Z`)
   const mondayOffset = (today.getUTCDay() + 6) % 7
-  const start = new Date(today)
-  start.setUTCDate(today.getUTCDate() - mondayOffset - 52 * 7)
+  const calendarStart = new Date(today)
+  calendarStart.setUTCDate(today.getUTCDate() - mondayOffset - 52 * 7)
 
+  /**
+   * サーバーとクライアントで同じ結果になるよう、Math.random ではなく固定シードの LCG を使う
+   */
   let seed = 20261010
-  const generateNext = (): number => {
+  /**
+   * 固定シードの線形合同法で seed を進め、0 以上 1 未満の乱数を返す
+   */
+  const generateNextRandom = (): number => {
     seed = (seed * 1103515245 + 12345) % 2147483648
     return seed / 2147483648
   }
 
-  const days: MockCalendarDay[] = []
-  for (let cursor = new Date(start); cursor <= today; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+  const calendarDays: MockCalendarDay[] = []
+  for (let cursor = new Date(calendarStart); cursor <= today; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
     const daysAgo = Math.round((today.getTime() - cursor.getTime()) / 86400000)
-    const date = formatDate(cursor)
-    const recorded = MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === date)
-    const roll = generateNext()
+    const date = formatIsoDate(cursor)
+    const recordedAttempts = MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === date)
+    const levelRoll = generateNextRandom()
 
     /**
      * 履歴にある日は履歴から集計する（カレンダーと一覧の数字を揃える）
      */
-    if (recorded.length > 0) {
-      const cards = MOCK_VOCABULARY_DAYS[date] ?? { cardCount: 0, minutes: 0, rememberedCount: 0 }
-      const studyMinutes = Math.round(recorded.reduce((sum, attempt) => sum + attempt.elapsedSeconds, 0) / 60) + cards.minutes
-      days.push({
-        attemptCount: recorded.length,
-        cardCount: cards.cardCount,
+    if (recordedAttempts.length > 0) {
+      const vocabularyDay = MOCK_VOCABULARY_DAYS[date] ?? { cardCount: 0, minutes: 0, rememberedCount: 0 }
+      const studyMinutes = Math.round(recordedAttempts.reduce((sum, attempt) => sum + attempt.elapsedSeconds, 0) / 60) + vocabularyDay.minutes
+      calendarDays.push({
+        attemptCount: recordedAttempts.length,
+        cardCount: vocabularyDay.cardCount,
         date,
-        level: convertMinutesToLevel(studyMinutes),
-        rememberedCount: cards.rememberedCount,
+        level: convertStudyMinutesToLevel(studyMinutes),
+        rememberedCount: vocabularyDay.rememberedCount,
         studyMinutes,
       })
       continue
@@ -603,23 +613,26 @@ export const createMockCalendar = (): MockCalendarDay[] => {
     /**
      * 単語帳だけの日（挑戦は 0 で、単語帳の時間だけで色が付く）
      */
-    const vocabularyOnly = MOCK_VOCABULARY_DAYS[date]
-    if (vocabularyOnly) {
-      days.push({
+    const vocabularyOnlyDay = MOCK_VOCABULARY_DAYS[date]
+    if (vocabularyOnlyDay) {
+      calendarDays.push({
         attemptCount: 0,
-        cardCount: vocabularyOnly.cardCount,
+        cardCount: vocabularyOnlyDay.cardCount,
         date,
-        level: convertMinutesToLevel(vocabularyOnly.minutes),
-        rememberedCount: vocabularyOnly.rememberedCount,
-        studyMinutes: vocabularyOnly.minutes,
+        level: convertStudyMinutesToLevel(vocabularyOnlyDay.minutes),
+        rememberedCount: vocabularyOnlyDay.rememberedCount,
+        studyMinutes: vocabularyOnlyDay.minutes,
       })
       continue
     }
 
-    let level: MockCalendarLevel = roll < 0.42 ? 0 : roll < 0.62 ? 1 : roll < 0.8 ? 2 : roll < 0.93 ? 3 : 4
+    let level: MockCalendarLevel = levelRoll < 0.42 ? 0 : levelRoll < 0.62 ? 1 : levelRoll < 0.8 ? 2 : levelRoll < 0.93 ? 3 : 4
+    /**
+     * 連続日数 12 日と合わせる
+     */
     if (daysAgo < 12 && level === 0) level = 2
     if (daysAgo === 12) level = 0
-    days.push({
+    calendarDays.push({
       attemptCount: level === 0 ? 0 : Math.max(1, Math.round(level * 0.8)),
       cardCount: 0,
       date,
@@ -628,7 +641,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
       studyMinutes: STUDY_MINUTES_BY_LEVEL[level],
     })
   }
-  return days
+  return calendarDays
 }
 
 /**
@@ -662,7 +675,7 @@ export type MockVocabularyCard = {
 }
 
 /**
- * 1 文の中から語句の位置を求めて、カードの 1 文を作る（モックのデータを書きやすくするため）
+ * 単語帳のカードの 1 文を作る。text の中で surface が最初に出る位置を、ハイライトの範囲にする
  */
 const buildMockSentence = (text: string, surface: string): MockVocabularyCard["sentence"] => {
   const highlightStart = text.indexOf(surface)

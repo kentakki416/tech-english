@@ -46,6 +46,9 @@ describe("apiClient", () => {
     it("見出しが届いた後に本文が 15 秒たっても届き終わらないときも、TimeoutError で失敗する", async () => {
       vi.stubGlobal("fetch", vi.fn(async (_input: string, init?: RequestInit) => {
         const body = new ReadableStream({
+          /**
+           * 本文の始めの一部だけを流し、signal が中断されたら本文の読み込みを失敗にする
+           */
           start(stream) {
             stream.enqueue(new TextEncoder().encode("{\"id\":"))
             init?.signal?.addEventListener("abort", () => stream.error(init.signal?.reason))

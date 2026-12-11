@@ -9,14 +9,15 @@ import { apiClient } from "@/libs/api-client"
  */
 export const userApi = {
   /**
-   * 成功は 204（ボディなし）。確認の文言が違えば API が 400（ApiClientError）
+   * 自分のアカウントを、確認の文言（input）を付けて api で削除する。確認の文言が違えば api が 400 を返し、ApiClientError を投げる
    */
   delete: async (input: DeleteUserRequest): Promise<void> => {
     await apiClient.delete("/api/user", input)
   },
 
   /**
-   * 記録済みの学習日は動かない（API は users.timezone だけを変える）。不正な名前は API が 400（ApiClientError）
+   * 自分のタイムゾーン（`users` テーブルの `timezone` カラム）を変え、更新後の利用者を返す。記録済みの学習日は動かない。
+   * 不正な名前は api が 400 を返し、ApiClientError を投げる
    */
   updateTimezone: async (timezone: string): Promise<UpdateUserResponse> => {
     const raw = await apiClient.patch<unknown>("/api/user", { timezone })

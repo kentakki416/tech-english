@@ -31,7 +31,8 @@ const LISTENED_WORD_THRESHOLD = 3
 const IDLE_STATE: ReadAloudState = { blockIndex: null, isPlaying: false, mode: "all", wordIndex: 0 }
 
 /**
- * 読み上げの擬似再生（モック用）。本実装は音声の再生位置と単語の時刻から今の単語を求める
+ * 本文の読み上げを擬似的に再生する（モック用）。速度に合わせて今の単語を進め、全文の再生なら次の段落へ続け、画面を離れたら止める。
+ * 読み上げの状態・進み（0〜1）・速度・聞いた段落と、操作の関数を返す
  */
 export function useReadAloudMock({
   blocks,
@@ -63,16 +64,16 @@ export function useReadAloudMock({
     const blockIndex = state.blockIndex
     const timer = window.setTimeout(() => {
       const nextBlockIndex = readableIndexes.find(index => index > blockIndex)
-      const next: ReadAloudState =
+      const nextState: ReadAloudState =
         state.wordIndex + 1 < wordCounts[blockIndex]
           ? { ...state, wordIndex: state.wordIndex + 1 }
           : state.mode === "block" || nextBlockIndex === undefined
             ? IDLE_STATE
             : { ...state, blockIndex: nextBlockIndex, wordIndex: 0 }
-      setState(next)
-      if (next.blockIndex !== null && next.wordIndex >= LISTENED_WORD_THRESHOLD) {
-        const listened = next.blockIndex
-        setListenedBlocks(current => (current.has(listened) ? current : new Set(current).add(listened)))
+      setState(nextState)
+      if (nextState.blockIndex !== null && nextState.wordIndex >= LISTENED_WORD_THRESHOLD) {
+        const listenedBlockIndex = nextState.blockIndex
+        setListenedBlocks(current => (current.has(listenedBlockIndex) ? current : new Set(current).add(listenedBlockIndex)))
       }
     }, 60_000 / (WORDS_PER_MINUTE * rate))
     return () => window.clearTimeout(timer)
@@ -82,6 +83,9 @@ export function useReadAloudMock({
    * 画面を離れたら止める（タイマーが止まるのと合わせる）
    */
   useEffect(() => {
+    /**
+     * 画面が非表示になったら、読み上げを一時停止にする
+     */
     const pauseOnHidden = () => {
       if (document.visibilityState === "hidden") setState(current => ({ ...current, isPlaying: false }))
     }
@@ -89,10 +93,16 @@ export function useReadAloudMock({
     return () => document.removeEventListener("visibilitychange", pauseOnHidden)
   }, [])
 
+  /**
+   * 全文の読み上げを、最初の段落から始める
+   */
   const playAll = useCallback(() => {
     setState({ blockIndex: readableIndexes[0] ?? null, isPlaying: true, mode: "all", wordIndex: 0 })
   }, [readableIndexes])
 
+  /**
+   * 段落（blockIndex）だけの読み上げを始める。その段落だけを読み上げている途中なら、一時停止と再開を切り替える
+   */
   const playBlock = useCallback((blockIndex: number) => {
     setState(current =>
       current.blockIndex === blockIndex && current.mode === "block"
@@ -101,11 +111,20 @@ export function useReadAloudMock({
     )
   }, [])
 
+  /**
+   * 読み上げの一時停止と再開を切り替える。まだ始めていなければ、全文を最初から読み上げる
+   */
   const togglePlay = useCallback(() => {
     setState(current => (current.blockIndex === null ? { blockIndex: readableIndexes[0] ?? null, isPlaying: true, mode: "all", wordIndex: 0 } : { ...current, isPlaying: !current.isPlaying }))
   }, [readableIndexes])
 
+  /**
+   * 読み上げを一時停止にする
+   */
   const pause = useCallback(() => setState(current => ({ ...current, isPlaying: false })), [])
+  /**
+   * 読み上げを止めて、始める前の状態に戻す
+   */
   const stop = useCallback(() => setState(IDLE_STATE), [])
 
   const wordsBefore = state.blockIndex === null ? 0 : wordCounts.slice(0, state.blockIndex).reduce((sum, count) => sum + count, 0)
@@ -119,12 +138,18 @@ export function useReadAloudMock({
   return { listenedBlocks, pause, playAll, playBlock, progress, rate, setRate, state, stop, togglePlay }
 }
 
+/**
+ * 読み上げの再生速度のメニュー。今の速度のボタンを押すと 0.75・1・1.25 倍の選択肢を開き、選ぶと onChange を呼んで閉じる。外を押しても閉じる
+ */
 function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: ReadAloudRate) => void }) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!isOpen) return
+    /**
+     * メニューの外を押したら、メニューを閉じる
+     */
     const closeOnOutside = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) setIsOpen(false)
     }
@@ -174,6 +199,10 @@ function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: R
   )
 }
 
+/**
+ * 読み上げのミニプレーヤー。再生・一時停止のボタン、今の段落と全文か段落だけか、進みの棒、停止のボタン、速度のメニュー、キーの印（R）を表示する。
+ * ボタンで onToggle・onStop・onRateChange を呼ぶ。音声が無ければ、準備中であることだけを出す
+ */
 export function ReadAloudBar({
   blocks,
   isAvailable,
@@ -256,6 +285,9 @@ export function ReadAloudBar({
   )
 }
 
+/**
+ * 「読み上げ中の位置に戻る」ボタン。押すと onClick を呼ぶ
+ */
 export function ReturnToReadingButton({ onClick }: { onClick: () => void }) {
   return (
     <button

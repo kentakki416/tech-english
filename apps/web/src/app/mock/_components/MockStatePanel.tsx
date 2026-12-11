@@ -1,7 +1,8 @@
 import Link from "next/link"
 
 /**
- * 製品の UI ではないことが分かるよう破線の枠にし、普段は畳んで画面の隅に置く。
+ * モックの状態を切り替える札。今の状態の名前を出し、開くと状態ごとのリンク（basePath に ?state= を付けたもの。最初の状態は basePath のまま）と画面一覧へのリンクを出す。
+ * 製品の UI ではないことが分かるよう破線の枠にし、普段は畳んで画面の隅に置く
  */
 export function MockStatePanel({
   basePath,

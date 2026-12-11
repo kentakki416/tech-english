@@ -26,28 +26,35 @@ export class ApiClientError extends Error {
   }
 }
 
+/**
+ * api へのリクエストの header を作る。cookie に access token があれば Authorization（Bearer）を付け、Content-Type を JSON にし、extra で上書きする
+ */
 const buildHeaders = async (extra?: HeadersInit): Promise<HeadersInit> => {
-  const token = await getAccessToken()
+  const accessToken = await getAccessToken()
   return {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     "Content-Type": "application/json",
     ...extra,
   }
 }
 
+/**
+ * api の失敗の応答を、status と JSON の本文（読めなければ undefined）を持つ ApiClientError にして投げる
+ */
 const throwApiError = async (res: Response): Promise<never> => {
   const body = await res.json().catch(() => undefined)
   throw new ApiClientError(res.status, body)
 }
 
 /**
- * 204 No Content はボディが無いので json() を呼ばない
+ * api の応答の本文を JSON として読んで返す。本文の無い 204 No Content のときは json() を呼ばずに undefined を返す
  */
 const readJson = async <T>(res: Response): Promise<T> =>
   (res.status === 204 ? undefined : await res.json()) as T
 
 /**
- * token は付けない。上限で打ち切り、api の失敗は ApiClientError にする
+ * api の path を init のとおりに呼び、応答の JSON を返す。access token は付けない。API_TIMEOUT_MS で打ち切り（TimeoutError で中断する）、
+ * 失敗の status は ApiClientError にして投げる。development では DEV_API_DELAY_MS 待ってから呼ぶ
  */
 export const fetchApiJsonWithTimeout = async <T>(path: string, init: RequestInit): Promise<T> => {
   await waitForDevApiDelay(DEV_API_DELAY_MS)
@@ -55,7 +62,7 @@ export const fetchApiJsonWithTimeout = async <T>(path: string, init: RequestInit
   /**
    * AbortSignal.timeout はテストの偽のタイマー（vi.useFakeTimers）で進まないので、setTimeout で中断する
    */
-  const timer = setTimeout(() => controller.abort(new DOMException(`API timeout: ${init.method} ${path.split("?")[0]} (${API_TIMEOUT_MS}ms)`, "TimeoutError")), API_TIMEOUT_MS)
+  const timeoutTimer = setTimeout(() => controller.abort(new DOMException(`API timeout: ${init.method} ${path.split("?")[0]} (${API_TIMEOUT_MS}ms)`, "TimeoutError")), API_TIMEOUT_MS)
   try {
     /**
      * signal を渡すと Next.js の fetch の重複の除去（同じ描画の中の同じ GET を 1 回にまとめる）が効かないので、同じ描画の中で何度も呼ぶ取得は React の cache で包む
@@ -64,12 +71,12 @@ export const fetchApiJsonWithTimeout = async <T>(path: string, init: RequestInit
     if (!res.ok) await throwApiError(res)
     return await readJson<T>(res)
   } finally {
-    clearTimeout(timer)
+    clearTimeout(timeoutTimer)
   }
 }
 
 /**
- * access token の更新はここでは行わない。更新は描画より前に proxy（src/libs/token-refresh.ts）が行い、ここに届く cookie は更新済み
+ * cookie の access token を Authorization に付けて api の path を呼び、応答の JSON を返す。access token の期限が近くても更新しない
  */
 const requestApiJson = async <T>(path: string, init: RequestInit): Promise<T> =>
   fetchApiJsonWithTimeout<T>(path, { ...init, headers: await buildHeaders(init.headers) })
@@ -82,12 +89,24 @@ const requestApiJson = async <T>(path: string, init: RequestInit): Promise<T> =>
  */
 export const apiClient = {
   /**
-   * body は省略できる（`DELETE /api/user` のように確認の値を送る API だけが渡す）
+   * access token を付けて path を DELETE し、応答の JSON を返す。body を渡したときだけ JSON にして送る
    */
   delete: async <T = unknown>(path: string, body?: unknown): Promise<T> =>
     requestApiJson<T>(path, { ...(body === undefined ? {} : { body: JSON.stringify(body) }), method: "DELETE" }),
+  /**
+   * access token を付けて path を GET し、応答の JSON を返す
+   */
   get: async <T>(path: string): Promise<T> => requestApiJson<T>(path, { method: "GET" }),
+  /**
+   * access token を付けて body を JSON で PATCH し、応答の JSON を返す
+   */
   patch: async <T>(path: string, body: unknown): Promise<T> => requestApiJson<T>(path, { body: JSON.stringify(body), method: "PATCH" }),
+  /**
+   * access token を付けて body を JSON で POST し、応答の JSON を返す
+   */
   post: async <T>(path: string, body: unknown): Promise<T> => requestApiJson<T>(path, { body: JSON.stringify(body), method: "POST" }),
+  /**
+   * access token を付けて body を JSON で PUT し、応答の JSON を返す
+   */
   put: async <T>(path: string, body: unknown): Promise<T> => requestApiJson<T>(path, { body: JSON.stringify(body), method: "PUT" }),
 }

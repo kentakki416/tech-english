@@ -14,6 +14,9 @@ const NAV_ITEMS: { href: string, key: NavKey, label: string }[] = [
   { href: "/mock/settings", key: "settings", label: "設定" },
 ]
 
+/**
+ * モックの上のバー。ロゴ、画面へのナビ（今の画面 current に印）、利用者のアバターの頭文字を表示する
+ */
 export function AppHeader({ current }: { current: NavKey }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-canvas/60 backdrop-blur-md">

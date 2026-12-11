@@ -33,6 +33,10 @@ function SpeakerIcon({ className = "", isPlaying }: { className?: string, isPlay
  */
 const preventMouseFocus = (event: React.MouseEvent) => event.preventDefault()
 
+/**
+ * 単語の発音を聞くボタン。押すと（カードのクリックには伝えずに）pronunciation.onToggle("word") を呼び、再生中は押した状態で音の波を動かす。
+ * 単語の音声が準備中なら押せない
+ */
 export function WordSoundButton({ lemma, pronunciation, size }: { lemma: string, pronunciation: MockPronunciation, size: "lg" | "sm" }) {
   const isPlaying = pronunciation.playing === "word"
   const label = pronunciation.isWordReady ? `${lemma} の発音を聞く` : `${lemma} の発音は準備中です`
@@ -67,7 +71,8 @@ export function WordSoundButton({ lemma, pronunciation, size }: { lemma: string,
 }
 
 /**
- * 文字は再生中も「この文を聞く」のまま
+ * 本文の 1 文を聞くボタン。押すと pronunciation.onToggle("sentence") を呼び、再生中は押した状態でスピーカーの波を動かす。
+ * 1 文の音声が無ければ何も表示しない。文字は再生中も「この文を聞く」のまま
  */
 export function SentenceSoundButton({ align, pronunciation }: { align: "center" | "start", pronunciation: MockPronunciation }) {
   if (!pronunciation.hasSentence) return null

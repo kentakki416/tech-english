@@ -2,7 +2,7 @@ import { GitHubSignInButton } from "@/components/features/auth/GitHubSignInButto
 import { SignInDemo } from "@/components/features/auth/SignInDemo"
 import { Wordmark } from "@/components/ui/Wordmark"
 
-import { startGitHubOAuth } from "./actions"
+import { startGitHubOAuthAction } from "./actions"
 
 const isProduction = process.env.NODE_ENV === "production"
 
@@ -22,6 +22,10 @@ type Props = {
   searchParams: Promise<{ error?: string }>
 }
 
+/**
+ * ログインの頁。アプリの説明、ログインの失敗の理由（error クエリがあれば）、GitHub でログインするボタン（startGitHubOAuthAction を呼ぶ）、
+ * 動きの見本を表示する。本番でなければ開発用のログインのリンクも出す
+ */
 export default async function SignInPage({ searchParams }: Props) {
   const { error } = await searchParams
   const errorMessage = error
@@ -48,7 +52,7 @@ export default async function SignInPage({ searchParams }: Props) {
               {errorMessage}
             </p>
           )}
-          <GitHubSignInButton action={startGitHubOAuth} />
+          <GitHubSignInButton action={startGitHubOAuthAction} />
           <p className="mt-3 text-xs text-fg-faint">初回はアカウントが自動で作られます。GitHub のリポジトリにはアクセスしません。</p>
           {!isProduction && (
             <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-faint">

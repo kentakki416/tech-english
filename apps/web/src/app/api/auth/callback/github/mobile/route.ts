@@ -12,10 +12,10 @@ const FORWARDED_PARAMS = ["code", "error", "state"] as const
  * web は code を使わない（app が PKCE の code_verifier と一緒に api へ送る）
  */
 export const GET = (req: NextRequest) => {
-  const params = new URLSearchParams()
+  const forwardedParams = new URLSearchParams()
   for (const key of FORWARDED_PARAMS) {
     const value = req.nextUrl.searchParams.get(key)
-    if (value) params.set(key, value)
+    if (value) forwardedParams.set(key, value)
   }
-  return NextResponse.redirect(`${APP_CALLBACK_URL}?${params.toString()}`, 302)
+  return NextResponse.redirect(`${APP_CALLBACK_URL}?${forwardedParams.toString()}`, 302)
 }

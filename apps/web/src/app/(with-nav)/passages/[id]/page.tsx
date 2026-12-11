@@ -26,8 +26,8 @@ type Props = {
 }
 
 /**
- * 不正な id と API の 404（公開中でなく自分の挑戦中も無い・存在しない）は null。
- * cache で包み、generateMetadata とページで 1 回の取得にする
+ * 問題（rawId）の開始確認の概要を api から取得する。不正な id と api の 404（公開中でなく自分の挑戦中も無い・存在しない）は null。
+ * cache で包み、同じリクエストの中では 1 回だけ取得する
  */
 const loadPassage = cache(async (rawId: string): Promise<GetPassageResponse | null> => {
   const parsed = getPassagePathParamSchema.safeParse({ id: rawId })
@@ -40,6 +40,9 @@ const loadPassage = cache(async (rawId: string): Promise<GetPassageResponse | nu
   }
 })
 
+/**
+ * 問題の開始確認の頁の題名（問題の題）を決める。問題が無ければ「問題が見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: await resolveLoadedPageTitle(loadPassage((await params).id), {
@@ -50,8 +53,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 本文はまだ見せない。
- * 公開を終了した問題（can_start が false。API は自分の挑戦中があるときだけ返す）は「再開する」だけを出し、開始のボタンは出さない
+ * 問題の開始確認の頁。本文はまだ見せず、出典・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（挑戦中があれば再開の知らせ）、
+ * 開始（再開）のボタンを表示する。ボタンで startAttemptAction を呼ぶ。公開を終了した問題（can_start が false。api は自分の挑戦中があるときだけ返す）は、
+ * 「再開する」だけを出して開始のボタンは出さない
  */
 export default async function PassageStartPage({ params }: Props) {
   const passage = await loadPassage((await params).id).catch(redirectIfSessionRejected)

@@ -7,8 +7,8 @@ import { setAuthCookies, takeOAuthSession } from "@/libs/auth"
 import { buildGitHubCallbackUrl } from "@/libs/github-oauth"
 
 /**
- * GitHub OAuth コールバックを受け取り、state を照合して code と code_verifier を Express API に渡し、
- * 返ってきた Access/Refresh Token を Cookie に保存した上でリダイレクトする
+ * web のログインで GitHub から戻ったときに、cookie に保存した state と照合して code と code_verifier を api に渡し、
+ * 返ってきた access token と refresh token を cookie に保存してホームへ移す。拒否・パラメータ不足・state の不一致・api の失敗は、理由をクエリに付けてログイン画面へ移す
  */
 export const GET = async (req: NextRequest) => {
   const code = req.nextUrl.searchParams.get("code")
@@ -23,16 +23,16 @@ export const GET = async (req: NextRequest) => {
     return NextResponse.redirect(new URL("/sign-in?error=invalid_request", req.url))
   }
 
-  const session = await takeOAuthSession()
-  if (!session.state || session.state !== state || !session.codeVerifier) {
+  const oauthSession = await takeOAuthSession()
+  if (!oauthSession.state || oauthSession.state !== state || !oauthSession.codeVerifier) {
     return NextResponse.redirect(new URL("/sign-in?error=state_mismatch", req.url))
   }
 
   const body: AuthGitHubRequest = {
     code,
-    code_verifier: session.codeVerifier,
+    code_verifier: oauthSession.codeVerifier,
     redirect_uri: buildGitHubCallbackUrl(),
-    timezone: session.timezone,
+    timezone: oauthSession.timezone,
   }
   const responseBody: unknown = await fetchApiJsonWithTimeout("/api/auth/github", {
     body: JSON.stringify(body),
@@ -44,8 +44,8 @@ export const GET = async (req: NextRequest) => {
     return NextResponse.redirect(new URL("/sign-in?error=auth_failed", req.url))
   }
 
-  const json = authGitHubResponseSchema.parse(responseBody)
-  await setAuthCookies(json.access_token, json.refresh_token)
+  const tokens = authGitHubResponseSchema.parse(responseBody)
+  await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
   return NextResponse.redirect(new URL("/", req.url))
 }

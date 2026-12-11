@@ -18,13 +18,17 @@ export const metadata: Metadata = {
   title: "進捗",
 }
 
+/**
+ * 進捗の頁。アバターと名前、学習カレンダー、累計と問題の種類ごとの正答率、連続学習日数・目標・最近の挑戦のパネルを表示する。
+ * まだ 1 問も提出していなければ、最初の一歩の案内を出し、累計・正答率・最近の挑戦と主要ボタンは出さない
+ */
 export default async function ProgressPage() {
   /**
-   * 削除済みユーザーの access token では stats / calendar も 401 になる。getUser より先に返っても、ログイン画面へ移す
+   * 削除済みユーザーの access token では userStats / calendar も 401 になる。getUser より先に返っても、ログイン画面へ移す
    */
-  const [user, stats, calendar] = await Promise.all([getUser(), getUserStats(), learningRecordApi.getCalendar()])
+  const [user, userStats, calendar] = await Promise.all([getUser(), getUserStats(), learningRecordApi.getCalendar()])
     .catch(redirectIfSessionRejected)
-  const isEmpty = stats.totals.attempt_count === 0
+  const isEmpty = userStats.totals.attempt_count === 0
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -46,8 +50,8 @@ export default async function ProgressPage() {
 
           {!isEmpty && (
             <section className="grid gap-8 border-t border-line pt-8 sm:grid-cols-2">
-              <StudyTotals noAssist={stats.no_assist} totals={stats.totals} />
-              <TypeAccuracy typeAccuracy={stats.type_accuracy} weakestQuestionType={stats.weakest_question_type} />
+              <StudyTotals noAssist={userStats.no_assist} totals={userStats.totals} />
+              <TypeAccuracy typeAccuracy={userStats.type_accuracy} weakestQuestionType={userStats.weakest_question_type} />
             </section>
           )}
         </div>
@@ -56,9 +60,9 @@ export default async function ProgressPage() {
           * 1024px 未満ではパネルを先に並べる（続ける動機になる連続日数と目標を先に見せる）
           */}
         <aside className="order-first divide-y divide-line self-start rounded-xl border border-line bg-surface lg:order-none">
-          <StreakPanel isEmpty={isEmpty} streak={stats.streak} />
-          <GoalPanel goal={stats.goal} />
-          {!isEmpty && <RecentAttempts attempts={stats.recent_attempts} />}
+          <StreakPanel isEmpty={isEmpty} streak={userStats.streak} />
+          <GoalPanel goal={userStats.goal} />
+          {!isEmpty && <RecentAttempts attempts={userStats.recent_attempts} />}
         </aside>
       </div>
     </main>

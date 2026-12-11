@@ -36,17 +36,23 @@ type SectionPage = {
 }
 
 /**
- * 目次に無い節（形の合わないキー・下書きで隠れた節を含む）は、本文の api を呼ばずに null（存在しない URL の連打で api の IP の枠を使わない）。
- * cache で包み、generateMetadata とページで 1 回の取得にする
+ * 節の頁に要る、文法の目次とその中の節の位置を取得する。形の合わないキー・目次に無い節（下書きで隠れた節を含む）は null。
+ * cache で包み、同じリクエストの中では 1 回だけ取得する
  */
 const loadSectionPage = cache(async (chapterKey: string, sectionName: string): Promise<SectionPage | null> => {
   const sectionKey = buildGrammarSectionKey(chapterKey, sectionName)
   if (!getGrammarSectionPathParamSchema.safeParse({ section_key: sectionKey }).success) return null
   const catalog = await grammarContentApi.getCatalog()
+  /**
+   * 目次に無い節は、本文の api を呼ばずに null にする（存在しない URL の連打で api の IP の枠を使わない）
+   */
   const position = findGrammarSectionPosition(catalog, sectionKey)
   return position && { catalog, position }
 })
 
+/**
+ * 節の頁の題名（「{節の題} | 文法」）を決める。節が無ければ「節が見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { chapterKey, sectionName } = await params
   return {
@@ -58,18 +64,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 無い節の 404 は目次（キャッシュ）だけで決め、Suspense の外で notFound() にする。骨組みを先に流すと、HTTP の status が 200 のまま送られるため。
- * 見出し・目次・前後の節も目次から描き、本文と自分の進み（確認問題・目次の完了の印）だけを Suspense の中で取得する
+ * 文法の節の頁。見出し・章の目次（1024px 未満は「目次」ボタンで開く引き出し）・本文・確認問題・前後の節へのリンクを表示し、
+ * 和訳を隠しているかを cookie から引き継ぐ。目次に無い節は 404 にする
  */
 export default async function GrammarSectionPage({ params }: Props) {
   const { chapterKey, sectionName } = await params
-  const [page, cookieStore] = await Promise.all([loadSectionPage(chapterKey, sectionName), cookies()])
-  if (page === null) notFound()
+  const [sectionPage, cookieStore] = await Promise.all([loadSectionPage(chapterKey, sectionName), cookies()])
+  /**
+   * 無い節の 404 は目次（キャッシュ）だけで決め、Suspense の外で notFound() にする。骨組みを先に流すと、HTTP の status が 200 のまま送られるため
+   */
+  if (sectionPage === null) notFound()
 
-  const { catalog, position } = page
+  const { catalog, position } = sectionPage
   const { chapter, section } = position
   const sectionNumber = formatGrammarSectionNumber(chapter.number, section.number)
-  const adjacent = resolveAdjacentGrammarPages(position)
+  const adjacentPages = resolveAdjacentGrammarPages(position)
+  /**
+   * 見出し・目次・前後の節も目次から描き、本文と自分の進み（確認問題・目次の完了の印）だけを Suspense の中で取得する
+   */
   const toc = (
     <Suspense fallback={<GrammarToc catalog={catalog} chapter={chapter} currentKey={section.key} />}>
       <GrammarProgressToc catalog={catalog} chapter={chapter} currentKey={section.key} />
@@ -97,7 +109,7 @@ export default async function GrammarSectionPage({ params }: Props) {
             <Suspense fallback={<GrammarExerciseSkeleton />}>
               <GrammarExerciseLoader position={position} />
             </Suspense>
-            <GrammarSectionNav next={adjacent.next} previous={adjacent.previous} />
+            <GrammarSectionNav next={adjacentPages.next} previous={adjacentPages.previous} />
           </main>
         </GrammarTranslationScope>
       </div>

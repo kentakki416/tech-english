@@ -6,8 +6,8 @@ import { dictionaryApi } from "@/features/dictionary/dictionary.api"
 import { ApiClientError } from "@/libs/api-client"
 
 /**
- * 解答画面・結果画面で、用語集に無い単語を押したときの辞書検索を Client Component から api に中継する BFF。
- * 見つかれば { headword, meaning_ja }、辞書に無ければ null を 200 で返す
+ * 英単語（word）を api の英和辞書で引いて返す BFF。見つかれば { headword, meaning_ja }、辞書に無ければ null を 200 で返す。
+ * word が不正なら 400、ほかの api の失敗はその status と本文で返す
  */
 export const GET = async (req: NextRequest) => {
   const parsed = lookupDictionaryQueryStringSchema.safeParse({ word: req.nextUrl.searchParams.get("word") })

@@ -27,13 +27,13 @@ export const GET = async (req: NextRequest) => {
     return new NextResponse("Not Found", { status: 404 })
   }
 
-  const as = req.nextUrl.searchParams.get("as")
-  if (!as || !(as in DEV_USERS)) {
+  const devUserName = req.nextUrl.searchParams.get("as")
+  if (!devUserName || !(devUserName in DEV_USERS)) {
     const usage = `Usage: /api/dev/login?as=${Object.keys(DEV_USERS).join("|")}`
     return new NextResponse(usage, { status: 400 })
   }
 
-  const email = DEV_USERS[as]
+  const email = DEV_USERS[devUserName]
 
   let responseBody: unknown
   try {
@@ -50,8 +50,8 @@ export const GET = async (req: NextRequest) => {
     return new NextResponse(`dev-login failed (${String(error)}). Is the api running?`, { status: 504 })
   }
 
-  const json = authDevLoginResponseSchema.parse(responseBody)
-  await setAuthCookies(json.access_token, json.refresh_token)
+  const tokens = authDevLoginResponseSchema.parse(responseBody)
+  await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
   return NextResponse.redirect(new URL("/", req.url))
 }

@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "部品の一覧",
 }
 
+/**
+ * UI の部品の見本の頁
+ */
 export default function UiCatalogPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
