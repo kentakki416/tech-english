@@ -1,6 +1,6 @@
 # apps/api
 
-Express.js + TypeScript の API サーバー。web・admin・mobile のすべてが呼ぶ、業務の処理の入口。作業するときの決まり（コマンド・層ごとの規約・テストの書き方）は [`CLAUDE.md`](./CLAUDE.md)、ローカルの環境構築は [`docs/setup/api.md`](../../docs/setup/api.md)。
+Express.js + TypeScript の API サーバー。web・admin・mobile のすべてが呼ぶ、業務の処理の入口。API の一覧は [`src/controller/README.md`](./src/controller/README.md)、作業するときの決まり（コマンド・層ごとの規約・テストの書き方）は [`CLAUDE.md`](./CLAUDE.md)、ローカルの環境構築は [`docs/setup/api.md`](../../docs/setup/api.md)。
 
 ## 目次
 

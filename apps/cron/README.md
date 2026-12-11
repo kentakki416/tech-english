@@ -1,6 +1,6 @@
 # apps/cron
 
-時刻で決まる処理（定期実行のタスク）を置く app。タスクの一覧・環境変数・作業するときの決まりは [`CLAUDE.md`](./CLAUDE.md)。
+時刻で決まる処理（定期実行のタスク）を置く app。タスクの一覧といつ実行されるかは [`src/task/README.md`](./src/task/README.md)、環境変数と作業するときの決まりは [`CLAUDE.md`](./CLAUDE.md)。
 
 ## 目次
 

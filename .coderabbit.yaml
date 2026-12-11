@@ -8,6 +8,10 @@
 # `**/CLAUDE.md` を含むため、設定なしで既存の CLAUDE.md を読む。
 # ここに規約を再記述すると CLAUDE.md と二重管理になるので書かない。
 #
+# path_instructions は規約を書き写すためではなく、規約（ルートの CLAUDE.md の
+# 「ドキュメントの書き方」）が対象にする一覧の README と、それを直すきっかけになる
+# ファイルの対応だけを書く。CodeRabbit はパスの対応を CLAUDE.md から推測できないため。
+#
 # filePatterns を明示すると `**/AGENTS.md` などデフォルト側のパターンを
 # 上書きして無効化してしまうため、あえて宣言しない。
 #
@@ -28,6 +32,27 @@ reviews:
   # ゲートにならない。true にすると指摘ありで Request changes、解消後に
   # Approve を出すため、GitHub の review state として機能する。
   request_changes_workflow: true
+
+  path_instructions:
+    - path: "apps/api/src/{routes/**,index.ts}"
+      instructions: |
+        API を足した・消した、またはパス・HTTP メソッド・認証（PUBLIC_PATHS などで不要 / ユーザー / admin が変わる）・
+        何をする API か・登録する環境の条件を変えたのに、同じ PR で `apps/api/src/controller/README.md` の一覧が
+        直っていなければ指摘する。一覧の行がコードと食い違っていても指摘する。
+    - path: "apps/api/src/const/index.ts"
+      instructions: |
+        PUBLIC_PATHS・ADMIN_PUBLIC_PATHS を変えたのに、同じ PR で `apps/api/src/controller/README.md` の
+        認証の列が直っていなければ指摘する。
+    - path: "apps/cron/{src/task/**,package.json,Dockerfile}"
+      instructions: |
+        cron のタスクを足した・消した、起動の名前（package.json の scripts）や何をするかを変えた、
+        またはスケジュールで起動するタスク（Dockerfile の CMD）を変えたのに、同じ PR で
+        `apps/cron/src/task/README.md` の一覧が直っていなければ指摘する。
+    - path: "infra/terraform/aws/{env/*/main.tf,env/*/variables.tf,modules/ecs-schedule-task/**}"
+      instructions: |
+        cron のスケジュール（EventBridge Scheduler の式・タイムゾーン・有効か・起動するタスク）を足した・変えた・
+        消したのに、同じ PR で `apps/cron/src/task/README.md` の「いつ実行されるか」とスケジュールの表が
+        直っていなければ指摘する。
 
 tone_instructions: |
   日本語でレビューする。指摘には根拠と具体的な修正案を添える。
