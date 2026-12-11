@@ -22,7 +22,7 @@ import {
   resolveAudioStatus,
   type SubmittedReadingAttempt,
 } from "@repo/domain"
-import { type ApiErrorDetail, badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import { type ApiErrorDetail, createBadRequestError, createConflictError, err, createNotFoundError, ok, Result, createUnauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
@@ -431,7 +431,7 @@ export const startAttempt = async (
   const user = await repo.userRepository.findById(input.userId)
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
-    return err(unauthorizedError("User not found"))
+    return err(createUnauthorizedError("User not found"))
   }
 
   const aliveSince = calculateAliveSince(input.now)
@@ -440,7 +440,7 @@ export const startAttempt = async (
   const content = await repo.passageRepository.findAttemptContentById(input.passageId)
   if (!content) {
     logger.debug("AttemptService: Passage not found", { passageId: input.passageId })
-    return err(notFoundError("Passage not found"))
+    return err(createNotFoundError("Passage not found"))
   }
 
   /**
@@ -452,7 +452,7 @@ export const startAttempt = async (
   const { passage } = content
   if (!content.isPublished) {
     logger.debug("AttemptService: Passage is not published", { passageId: input.passageId, status: passage.status })
-    return err(notFoundError("Passage not found"))
+    return err(createNotFoundError("Passage not found"))
   }
   /**
    * 公開中の問題は制限時間を必ず持つ（公開の条件）
@@ -496,7 +496,7 @@ export const getAttempt = async (
   const attempt = await repo.readingAttemptRepository.findByIdForUser(input.attemptId, input.userId, PRIMARY_READ)
   if (!attempt) {
     logger.debug("AttemptService: Attempt not found", { attemptId: input.attemptId, userId: input.userId })
-    return err(notFoundError("Attempt not found"))
+    return err(createNotFoundError("Attempt not found"))
   }
 
   /**
@@ -590,7 +590,7 @@ export const submitAttempt = async (
   const user = await findUserForStudyDate(input.userId, repo)
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
-    return err(unauthorizedError("User not found"))
+    return err(createUnauthorizedError("User not found"))
   }
 
   /**
@@ -599,7 +599,7 @@ export const submitAttempt = async (
   const attempt = await repo.readingAttemptRepository.findByIdForUser(input.attemptId, input.userId, PRIMARY_READ)
   if (!attempt) {
     logger.debug("AttemptService: Attempt not found", { attemptId: input.attemptId, userId: input.userId })
-    return err(notFoundError("Attempt not found"))
+    return err(createNotFoundError("Attempt not found"))
   }
 
   /**
@@ -617,18 +617,18 @@ export const submitAttempt = async (
   }
   if (attempt.status === "expired") {
     logger.debug("AttemptService: Attempt is expired", { attemptId: attempt.id })
-    return err(conflictError("Attempt has expired"))
+    return err(createConflictError("Attempt has expired"))
   }
   if (isAttemptExpired(attempt.startedAt, input.now)) {
     await repo.readingAttemptRepository.expireStale(input.userId, calculateAliveSince(input.now))
     logger.debug("AttemptService: Attempt is expired on submit", { attemptId: attempt.id, startedAt: attempt.startedAt })
-    return err(conflictError("Attempt has expired"))
+    return err(createConflictError("Attempt has expired"))
   }
 
   const invalidAnswers = validateAnswers(input.answers, content.questions)
   if (invalidAnswers.length > 0) {
     logger.debug("AttemptService: Invalid answers", { attemptId: attempt.id, invalidAnswers })
-    return err(badRequestError("Invalid answers", invalidAnswers))
+    return err(createBadRequestError("Invalid answers", invalidAnswers))
   }
 
   const gradingResult = gradeAnswers(content.questions, input.answers)
@@ -705,7 +705,7 @@ export const submitAttempt = async (
      * 提出の間に期限切れにされた（アカウントごと削除されたなら 404）
      */
     logger.debug("AttemptService: Attempt could not be submitted", { attemptId: attempt.id, status: latestAttempt?.status })
-    return latestAttempt ? err(conflictError("Attempt has expired")) : err(notFoundError("Attempt not found"))
+    return latestAttempt ? err(createConflictError("Attempt has expired")) : err(createNotFoundError("Attempt not found"))
   }
 
   deps.eventTracker.trackAll(submitResult.events)
@@ -730,7 +730,7 @@ export const getAttemptAudio = async (
   const attempt = await repo.readingAttemptRepository.findByIdForUser(input.attemptId, input.userId)
   if (!attempt) {
     logger.debug("AttemptService: Attempt not found", { attemptId: input.attemptId, userId: input.userId })
-    return err(notFoundError("Attempt not found"))
+    return err(createNotFoundError("Attempt not found"))
   }
 
   /**
@@ -739,7 +739,7 @@ export const getAttemptAudio = async (
   const passageAudio = await repo.passageAudioRepository.findByPassageId(attempt.passageId)
   if (!passageAudio) {
     logger.warn("AttemptService: Passage of attempt not found", { attemptId: attempt.id, passageId: attempt.passageId })
-    return err(notFoundError("Passage not found"))
+    return err(createNotFoundError("Passage not found"))
   }
 
   const status = convertToUserAudioStatus(resolveAudioStatus(passageAudio.audio, passageAudio.passage))

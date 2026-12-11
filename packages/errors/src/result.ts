@@ -63,7 +63,7 @@ export const err = <T = never>(error: ApiError): Result<T> => ({ error, ok: fals
 /**
  * 入力が不正な業務エラー（400 BAD_REQUEST）を作る。details を渡すとレスポンスにも含める（渡さなければキー自体を持たない）
  */
-export const badRequestError = (message: string, details?: ApiErrorDetail[]): ApiError => ({
+export const createBadRequestError = (message: string, details?: ApiErrorDetail[]): ApiError => ({
   ...(details === undefined ? {} : { details }),
   message,
   statusCode: 400,
@@ -73,7 +73,7 @@ export const badRequestError = (message: string, details?: ApiErrorDetail[]): Ap
 /**
  * 対象が見つからない業務エラー（404 NOT_FOUND）を作る
  */
-export const notFoundError = (message: string): ApiError => ({
+export const createNotFoundError = (message: string): ApiError => ({
   message,
   statusCode: 404,
   type: "NOT_FOUND",
@@ -82,7 +82,7 @@ export const notFoundError = (message: string): ApiError => ({
 /**
  * 今の状態と食い違う業務エラー（409 CONFLICT）を作る
  */
-export const conflictError = (message: string): ApiError => ({
+export const createConflictError = (message: string): ApiError => ({
   message,
   statusCode: 409,
   type: "CONFLICT",
@@ -91,7 +91,7 @@ export const conflictError = (message: string): ApiError => ({
 /**
  * 認証されていない業務エラー（401 UNAUTHORIZED）を作る
  */
-export const unauthorizedError = (message: string): ApiError => ({
+export const createUnauthorizedError = (message: string): ApiError => ({
   message,
   statusCode: 401,
   type: "UNAUTHORIZED",
@@ -100,7 +100,7 @@ export const unauthorizedError = (message: string): ApiError => ({
 /**
  * 権限の無い業務エラー（403 FORBIDDEN）を作る
  */
-export const forbiddenError = (message: string): ApiError => ({
+export const createForbiddenError = (message: string): ApiError => ({
   message,
   statusCode: 403,
   type: "FORBIDDEN",

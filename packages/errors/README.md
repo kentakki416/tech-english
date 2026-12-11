@@ -22,7 +22,7 @@
 ### 成功と業務エラーを返す
 
 ```ts
-import { err, notFoundError, ok, type Result } from "@repo/errors"
+import { createNotFoundError, err, ok, type Result } from "@repo/errors"
 import type { Memo } from "@repo/domain"
 
 export const getMemoById = async (
@@ -30,7 +30,7 @@ export const getMemoById = async (
   { memoRepository }: { memoRepository: MemoRepository },
 ): Promise<Result<Memo>> => {
   const memo = await memoRepository.findById(id)
-  if (!memo) return err(notFoundError(`memo ${id} not found`))
+  if (!memo) return err(createNotFoundError(`memo ${id} not found`))
   return ok(memo)
 }
 ```
@@ -39,11 +39,11 @@ export const getMemoById = async (
 
 | 関数 | ステータス | 使うとき |
 | --- | --- | --- |
-| `badRequestError(message, details?)` | 400 | 入力が業務の条件を満たさない。原因が複数あるときは `details`（`code`・`message`・`path` を持つ `ApiErrorDetail[]`）で並べる |
-| `unauthorizedError(message)` | 401 | 本人を確かめられない |
-| `forbiddenError(message)` | 403 | 本人だが、その操作を許されていない |
-| `notFoundError(message)` | 404 | 対象が無い |
-| `conflictError(message)` | 409 | 今の状態と食い違う（重複・同時の操作） |
+| `createBadRequestError(message, details?)` | 400 | 入力が業務の条件を満たさない。原因が複数あるときは `details`（`code`・`message`・`path` を持つ `ApiErrorDetail[]`）で並べる |
+| `createUnauthorizedError(message)` | 401 | 本人を確かめられない |
+| `createForbiddenError(message)` | 403 | 本人だが、その操作を許されていない |
+| `createNotFoundError(message)` | 404 | 対象が無い |
+| `createConflictError(message)` | 409 | 今の状態と食い違う（重複・同時の操作） |
 
 ### 呼び出し側で分ける
 

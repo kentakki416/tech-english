@@ -36,7 +36,7 @@ export const logRequest = (req: Request, res: Response, next: NextFunction) => {
     res.on("finish", () => {
       const duration = Date.now() - startTime
       /**
-       * エラーの内容は sendError（業務 4xx）と unhandledExceptionHandler（想定外の例外）がログに残すので、ここでは出さない
+       * エラーの内容は sendError（業務 4xx）と handleUnhandledException（想定外の例外）がログに残すので、ここでは出さない
        */
       logger.info("API Request Completed", {
         /**

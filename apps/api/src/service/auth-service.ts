@@ -1,5 +1,5 @@
 import { User } from "@repo/domain"
-import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import { err, createNotFoundError, ok, Result, createUnauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { type IGitHubOAuthClient } from "../client/github-oauth"
@@ -140,7 +140,7 @@ export const authenticateWithGitHub = async (
     redirectUri: input.redirectUri,
   })
   if (!gitHubUser) {
-    return err(unauthorizedError("GitHub authorization code is invalid"))
+    return err(createUnauthorizedError("GitHub authorization code is invalid"))
   }
   /**
    * email (PII) はログに残さず、突合に必要な githubId のみ出力する。
@@ -225,7 +225,7 @@ export const loginAsDevUser = async (
 
   const user = await repo.userRepository.findByEmail(input.email)
   if (!user) {
-    return err(notFoundError("Dev user not found"))
+    return err(createNotFoundError("Dev user not found"))
   }
 
   const accessToken = tokenGenerators.generateAccessToken(user.id)
@@ -271,18 +271,18 @@ const reuseRotatedTokens = async (
 ): Promise<Result<RefreshTokensSuccess>> => {
   const rotatedTokens = await repo.refreshTokenRepository.findRotatedTokens(payload.jti)
   if (!rotatedTokens) {
-    return err(unauthorizedError("Refresh token has been revoked"))
+    return err(createUnauthorizedError("Refresh token has been revoked"))
   }
 
   const rotatedPayload = verifier(rotatedTokens.refreshToken)
   const rotatedUserId = rotatedPayload ? await repo.refreshTokenRepository.findUserId(rotatedPayload.jti) : null
   if (rotatedUserId === null || rotatedUserId !== payload.userId) {
-    return err(unauthorizedError("Refresh token has been revoked"))
+    return err(createUnauthorizedError("Refresh token has been revoked"))
   }
 
   const user = await repo.tokenOwnerRepository.findById(payload.userId)
   if (!user) {
-    return err(unauthorizedError("User not found"))
+    return err(createUnauthorizedError("User not found"))
   }
 
   logger.debug("AuthService: Rotated tokens reused within grace period", { userId: payload.userId })
@@ -304,7 +304,7 @@ export const refreshTokens = async (
 
   const payload = verifier(input.refreshToken)
   if (!payload) {
-    return err(unauthorizedError("Invalid refresh token"))
+    return err(createUnauthorizedError("Invalid refresh token"))
   }
 
   const userId = await repo.refreshTokenRepository.findUserId(payload.jti)
@@ -320,7 +320,7 @@ export const refreshTokens = async (
     return reuseRotatedTokens(payload, repo, verifier)
   }
   if (userId !== payload.userId) {
-    return err(unauthorizedError("Refresh token has been revoked"))
+    return err(createUnauthorizedError("Refresh token has been revoked"))
   }
 
   /**
@@ -330,7 +330,7 @@ export const refreshTokens = async (
   const user = await repo.tokenOwnerRepository.findById(userId)
   if (!user) {
     await repo.refreshTokenRepository.delete(payload.jti)
-    return err(unauthorizedError("User not found"))
+    return err(createUnauthorizedError("User not found"))
   }
 
   const accessToken = generators.generateAccessToken(userId)

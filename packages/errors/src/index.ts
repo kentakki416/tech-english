@@ -1,10 +1,10 @@
 export {
-  badRequestError,
-  conflictError,
+  createBadRequestError,
+  createConflictError,
+  createForbiddenError,
+  createNotFoundError,
+  createUnauthorizedError,
   err,
-  forbiddenError,
-  notFoundError,
   ok,
-  unauthorizedError,
 } from "./result"
 export type { ApiError, ApiErrorDetail, ApiErrorType, Result } from "./result"

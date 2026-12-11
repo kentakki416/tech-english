@@ -75,7 +75,7 @@ Zod 検証の失敗は **API と web で扱いが異なる**。
 | **API: レスポンス** | `parseResponse`（`safeParse`）で返却前の値 | `ResponseSchemaMismatchError` を throw → **500**（サーバ起因の契約違反、`logger.error`） |
 | **web** | Route Handler で API レスポンスを `.parse()` | `ZodError` を throw → Next.js のエラー境界で処理（型用途では runtime 検証しない） |
 
-- **API は Controller で try/catch しない。** Zod 失敗は専用エラーにラップして throw し、`unhandledExceptionHandler` が 400 / 500 に一元的に振り分ける（詳細は [`apps/api/CLAUDE.md`](../../apps/api/CLAUDE.md)）。
+- **API は Controller で try/catch しない。** Zod 失敗は専用エラーにラップして throw し、`handleUnhandledException` が 400 / 500 に一元的に振り分ける（詳細は [`apps/api/CLAUDE.md`](../../apps/api/CLAUDE.md)）。
 - web は `@repo/api-schema` の **型を信頼して使う**のが基本で、runtime 検証は「契約をその場で固めたい Route Handler」に限定する。
 
 ## 開発ルール

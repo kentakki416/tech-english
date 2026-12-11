@@ -1,5 +1,5 @@
 import { type Passage, type PassageStatus, type Question, resolveAudioStatus } from "@repo/domain"
-import { badRequestError, conflictError, err, notFoundError, ok, Result } from "@repo/errors"
+import { createBadRequestError, createConflictError, err, createNotFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { decodeAdminPassageCursor, encodeAdminPassageCursor } from "../lib/admin-passage-cursor"
@@ -66,7 +66,7 @@ const findDetailInStatus = async (
   const detail = await repo.passageRepository.findAdminDetail(id)
   if (!detail) {
     logger.debug("AdminPassageService: Passage not found", { id })
-    return err(notFoundError("Passage not found"))
+    return err(createNotFoundError("Passage not found"))
   }
   if (!allowedStatuses.includes(detail.passage.status)) {
     logger.debug("AdminPassageService: Passage status does not allow the operation", {
@@ -74,7 +74,7 @@ const findDetailInStatus = async (
       id,
       status: detail.passage.status,
     })
-    return err(conflictError(`Passage status must be one of: ${allowedStatuses.join(", ")}`))
+    return err(createConflictError(`Passage status must be one of: ${allowedStatuses.join(", ")}`))
   }
   return ok(detail)
 }
@@ -88,7 +88,7 @@ export const getAdminPassageList = async (
   repo: PassageRepo,
 ): Promise<Result<AdminPassageList>> => {
   const cursor = input.cursor === undefined ? null : decodeAdminPassageCursor(input.cursor)
-  if (input.cursor !== undefined && !cursor) return err(badRequestError("Invalid cursor"))
+  if (input.cursor !== undefined && !cursor) return err(createBadRequestError("Invalid cursor"))
 
   const [rows, statusCounts] = await Promise.all([
     repo.passageRepository.findAdminList({
@@ -123,7 +123,7 @@ export const getAdminPassageDetail = async (id: number, repo: PassageRepo): Prom
   const detail = await repo.passageRepository.findAdminDetail(id)
   if (!detail) {
     logger.debug("AdminPassageService: Passage not found", { id })
-    return err(notFoundError("Passage not found"))
+    return err(createNotFoundError("Passage not found"))
   }
   return ok(detail)
 }
@@ -149,23 +149,23 @@ export const updateAdminPassage = async (
       attemptCount: detail.attemptCount,
       id,
     })
-    return err(conflictError("Questions of an attempted passage cannot be added or removed"))
+    return err(createConflictError("Questions of an attempted passage cannot be added or removed"))
   }
 
   const draftContentResult = buildDraftEditContent(detail, input)
   if (!draftContentResult.ok) {
     logger.debug("AdminPassageService: Invalid draft content", { codes: draftContentResult.details.map((detail) => detail.code), id })
-    return err(badRequestError("Invalid draft content", draftContentResult.details))
+    return err(createBadRequestError("Invalid draft content", draftContentResult.details))
   }
 
   if (!await repo.passageRepository.updateDraftContent(id, draftContentResult.content)) {
     logger.debug("AdminPassageService: Passage is no longer a draft", { id })
-    return err(conflictError("Passage is no longer a draft"))
+    return err(createConflictError("Passage is no longer a draft"))
   }
   logger.info("AdminPassageService: Draft updated", { id })
 
   const updatedDetail = await repo.passageRepository.findAdminDetail(id)
-  if (!updatedDetail) return err(notFoundError("Passage not found"))
+  if (!updatedDetail) return err(createNotFoundError("Passage not found"))
   return ok(updatedDetail)
 }
 
@@ -187,7 +187,7 @@ export const publishAdminPassage = async (
       codes: violations.map((violation) => violation.code),
       id,
     })
-    return err(badRequestError("Passage does not meet the publish conditions", violations))
+    return err(createBadRequestError("Passage does not meet the publish conditions", violations))
   }
 
   const publishResult = await repo.transactionRunner.run(async (tx) => {
@@ -202,7 +202,7 @@ export const publishAdminPassage = async (
   })
   if (!publishResult.isPublished) {
     logger.debug("AdminPassageService: Passage status changed during publish", { id })
-    return err(conflictError("Passage status changed"))
+    return err(createConflictError("Passage status changed"))
   }
   logger.info("AdminPassageService: Passage published", { id, isAudioReset: publishResult.isAudioReset })
   return ok({ id, status: "published" })
@@ -222,7 +222,7 @@ export const rejectAdminPassage = async (
 
   if (!await repo.passageRepository.transitionStatus(id, { from: ["draft"], rejectReason: reason, reviewedAt: now, to: "rejected" })) {
     logger.debug("AdminPassageService: Passage status changed during reject", { id })
-    return err(conflictError("Passage status changed"))
+    return err(createConflictError("Passage status changed"))
   }
   logger.info("AdminPassageService: Passage rejected", { id })
   return ok({ id, status: "rejected" })
@@ -237,7 +237,7 @@ export const unpublishAdminPassage = async (id: number, repo: PassageRepo): Prom
 
   if (!await repo.passageRepository.transitionStatus(id, { from: ["published"], to: "draft" })) {
     logger.debug("AdminPassageService: Passage status changed during unpublish", { id })
-    return err(conflictError("Passage status changed"))
+    return err(createConflictError("Passage status changed"))
   }
   logger.info("AdminPassageService: Passage unpublished", { id })
   return ok({ id, status: "draft" })
@@ -253,12 +253,12 @@ export const regenerateAdminPassage = async (id: number, repo: PassageRepo): Pro
 
   if (detailResult.value.attemptCount > 0) {
     logger.debug("AdminPassageService: Attempted passage cannot be regenerated", { attemptCount: detailResult.value.attemptCount, id })
-    return err(conflictError("Attempted passage cannot be regenerated"))
+    return err(createConflictError("Attempted passage cannot be regenerated"))
   }
 
   if (!await repo.passageRepository.resetForRegeneration(id, REGENERATABLE_STATUSES)) {
     logger.debug("AdminPassageService: Passage changed during regenerate", { id })
-    return err(conflictError("Passage status changed or an attempt was started"))
+    return err(createConflictError("Passage status changed or an attempt was started"))
   }
   logger.info("AdminPassageService: Passage reset for regeneration", { id })
   return ok({ id, status: "collected" })
@@ -275,7 +275,7 @@ export const restoreAdminPassage = async (id: number, repo: PassageRepo): Promis
   const status = await repo.passageRepository.restoreRejected(id)
   if (status === null) {
     logger.debug("AdminPassageService: Passage status changed during restore", { id })
-    return err(conflictError("Passage status changed"))
+    return err(createConflictError("Passage status changed"))
   }
   logger.info("AdminPassageService: Rejected passage restored", { id, status })
   return ok({ id, status })
@@ -290,7 +290,7 @@ export const resolveAdminPassageAttention = async (
 ): Promise<Result<AdminPassageAttentionResolution>> => {
   if (!await repo.passageRepository.clearAttention(id)) {
     logger.debug("AdminPassageService: Passage not found", { id })
-    return err(notFoundError("Passage not found"))
+    return err(createNotFoundError("Passage not found"))
   }
   logger.info("AdminPassageService: Passage attention resolved", { id })
   return ok({ id, attentionReasons: [], needsAttention: false })
@@ -307,16 +307,16 @@ export const retryAdminPassageAudio = async (
   const passageAudio = await repo.passageAudioRepository.findByPassageId(id)
   if (!passageAudio) {
     logger.debug("AdminPassageService: Passage not found", { id })
-    return err(notFoundError("Passage not found"))
+    return err(createNotFoundError("Passage not found"))
   }
   if (passageAudio.audio?.status !== "failed") {
     logger.debug("AdminPassageService: Passage audio is not failed", { id, status: passageAudio.audio?.status ?? null })
-    return err(conflictError("Passage audio can be retried only when it has failed"))
+    return err(createConflictError("Passage audio can be retried only when it has failed"))
   }
 
   if (!await repo.passageAudioRepository.resetFailed(id)) {
     logger.debug("AdminPassageService: Passage audio changed during retry", { id })
-    return err(conflictError("Passage audio status changed"))
+    return err(createConflictError("Passage audio status changed"))
   }
   logger.info("AdminPassageService: Passage audio reset for retry", { id })
   return ok({ passageId: id, status: "pending" })
@@ -335,17 +335,17 @@ export const regenerateAdminPassageAudio = async (
   const passageAudio = await repo.passageAudioRepository.findByPassageId(id)
   if (!passageAudio) {
     logger.debug("AdminPassageService: Passage not found", { id })
-    return err(notFoundError("Passage not found"))
+    return err(createNotFoundError("Passage not found"))
   }
   const audioStatus = resolveAudioStatus(passageAudio.audio, passageAudio.passage)
   if (audioStatus !== "ready") {
     logger.debug("AdminPassageService: Passage audio is not ready", { id, status: audioStatus })
-    return err(conflictError("Passage audio can be regenerated only when it is ready"))
+    return err(createConflictError("Passage audio can be regenerated only when it is ready"))
   }
 
   if (!await repo.passageAudioRepository.requestRegeneration(id, now)) {
     logger.debug("AdminPassageService: Passage audio changed during regenerate", { id })
-    return err(conflictError("Passage audio status changed"))
+    return err(createConflictError("Passage audio status changed"))
   }
   logger.info("AdminPassageService: Passage audio regeneration requested", { id })
   return ok({ passageId: id, regenerateRequestedAt: now })

@@ -1,5 +1,5 @@
 import { type DictionaryEntry, generateLookupCandidates, pickFirstEntry } from "@repo/domain"
-import { err, notFoundError, ok, Result } from "@repo/errors"
+import { err, createNotFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import type { DictionaryRepository } from "../repository"
@@ -16,7 +16,7 @@ export const lookupWord = async (
   const entry = pickFirstEntry(candidates, entries)
   if (!entry) {
     logger.debug("DictionaryService: Word not found", { candidates, word: input.word })
-    return err(notFoundError("Word not found in the dictionary"))
+    return err(createNotFoundError("Word not found in the dictionary"))
   }
   return ok(entry)
 }

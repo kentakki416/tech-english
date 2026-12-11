@@ -1,5 +1,5 @@
 import type { AdminUserSort, User } from "@repo/domain"
-import { err, notFoundError, ok, Result } from "@repo/errors"
+import { err, createNotFoundError, ok, Result } from "@repo/errors"
 
 import type {
   AdminUserListItem,
@@ -45,7 +45,7 @@ const findUserForAdmin = async (userId: number, repo: { userRepository: UserRepo
    * マイページの Service はユーザーが居ないと 401（本人のトークンの検査の一部）を返すので、
    * admin では使い回す前にここで確かめて 404 にする
    */
-  if (!user) return err(notFoundError("User not found"))
+  if (!user) return err(createNotFoundError("User not found"))
   return ok(user)
 }
 
@@ -53,7 +53,7 @@ const findUserForAdmin = async (userId: number, repo: { userRepository: UserRepo
  * マイページの Service の結果の 401（ユーザーの存在を確かめた後に退会して消えたとき）を 404 に置き換え、ほかの結果はそのまま返す
  */
 const convertMissingUserToNotFound = <T>(result: Result<T>): Result<T> =>
-  !result.ok && result.error.statusCode === 401 ? err(notFoundError("User not found")) : result
+  !result.ok && result.error.statusCode === 401 ? err(createNotFoundError("User not found")) : result
 
 /**
  * ユーザーの一覧の 1 ページ分を、検索（q）で絞り込み、並べ替えて返す。

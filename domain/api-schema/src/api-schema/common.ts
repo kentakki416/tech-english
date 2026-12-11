@@ -71,9 +71,9 @@ export type CursorPaginationMeta = z.infer<typeof cursorPaginationMetaSchema>
  * 要素のスキーマから、カーソルで次のページを取る一覧のレスポンスのスキーマ（data・has_more・next_cursor）を作る
  *
  * @example
- * const getStreamListResponseSchema = paginatedResponseSchema(streamSchema)
+ * const getStreamListResponseSchema = buildPaginatedResponseSchema(streamSchema)
  */
-export const paginatedResponseSchema = <ItemSchema extends z.ZodTypeAny>(itemSchema: ItemSchema) =>
+export const buildPaginatedResponseSchema = <ItemSchema extends z.ZodTypeAny>(itemSchema: ItemSchema) =>
   z.object({
     data: z.array(itemSchema),
     has_more: z.boolean(),

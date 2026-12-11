@@ -509,7 +509,7 @@ function SolvingSession({
                 </button>
               ))}
             </div>
-            <SoundEffectToggle className="h-8" isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggle} />
+            <SoundEffectToggle className="h-8" isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggleSoundEnabled} />
             <button
               aria-pressed={showAllTranslations}
               className={`h-8 rounded-md border px-2.5 text-sm transition-colors disabled:pointer-events-none disabled:opacity-40 ${HEADER_BUTTON_CLASS} ${

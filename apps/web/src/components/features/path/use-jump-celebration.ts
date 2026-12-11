@@ -105,6 +105,9 @@ export function useJumpCelebration({
   )
   const settledDisplay = useMemo(() => buildSettledDisplay({ currentTileKey, units }), [currentTileKey, units])
   const hasCelebration = plan.steps.length > 0
+  /**
+   * サーバーで描く HTML も演出の前の状態にして、完了の色から灰色へ戻るちらつきを出さない
+   */
   const [playingDisplay, setPlayingDisplay] = useState<PathDisplayState>(() => rewindPendingTiles({ currentTileKey, plan, units }))
   const [playingLumiTileKey, setPlayingLumiTileKey] = useState(playingDisplay.currentTileKey)
   const [isPlaying, setIsPlaying] = useState(hasCelebration)
@@ -159,7 +162,7 @@ export function useJumpCelebration({
        */
       if (!isReduced) setHasJumpPose(true)
       setIsPreloadingPoses(true)
-      soundRef.current.prepare()
+      soundRef.current.prepareAudioContext()
       await waitUnlessSkipped(START_DELAY_MS)
       if (isCancelled) return
       if (plan.instantTileKeys.length > 0) {

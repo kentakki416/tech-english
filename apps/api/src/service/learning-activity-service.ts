@@ -21,7 +21,7 @@ import {
   splitGrammarSectionKey,
   type XpAward,
 } from "@repo/domain"
-import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import { err, createNotFoundError, ok, Result, createUnauthorizedError } from "@repo/errors"
 import type { TrackEventInput } from "@repo/events"
 
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
@@ -188,7 +188,7 @@ export const getLearningActivityRewards = async (
   deps: { now: Date },
 ): Promise<Result<LearningActivityRewardsView>> => {
   const user = await findUserForStudyDate(userId, repo)
-  if (!user) return err(unauthorizedError("User not found"))
+  if (!user) return err(createUnauthorizedError("User not found"))
   const today = formatDateInTimeZone(deps.now, user.timezone)
 
   const [occurrence, studyDates, rescues] = await Promise.all([
@@ -196,9 +196,9 @@ export const getLearningActivityRewards = async (
     repo.learningRecordRepository.findStudyDates(userId, PRIMARY_READ),
     repo.streakRescueRepository.findByUserId(userId, PRIMARY_READ),
   ])
-  if (!occurrence && activity.kind === "reading_submission") return err(notFoundError("Submitted attempt not found"))
+  if (!occurrence && activity.kind === "reading_submission") return err(createNotFoundError("Submitted attempt not found"))
   if (!occurrence && (activity.kind === "grammar_section_completion" || activity.kind === "grammar_test_submission")) {
-    return err(notFoundError("Grammar activity not found"))
+    return err(createNotFoundError("Grammar activity not found"))
   }
 
   const streakSummary = calculateStreakWithRescues({ rescues, studyDates, today })

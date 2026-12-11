@@ -168,6 +168,9 @@ export function SourceCreateForm({
 
   const suggestion = loadedSuggestion?.suggestion ?? null
   const isLoadedUrl = loadedSuggestion !== null && loadedSuggestion.url === url.trim()
+  /**
+   * ライセンスを確かめられないリポジトリは登録させない。ライセンスを手で選べると、確かめていないライセンスの文章を公開できてしまうため
+   */
   const canRegister = isLoadedUrl && suggestion !== null && isLicenseResolved(suggestion)
   const urlFieldTexts = URL_FIELD_TEXTS[fetchType]
   /**

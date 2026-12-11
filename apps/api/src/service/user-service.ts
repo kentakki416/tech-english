@@ -1,5 +1,5 @@
 import { User } from "@repo/domain"
-import { err, ok, Result, unauthorizedError } from "@repo/errors"
+import { err, ok, Result, createUnauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { RefreshTokenRepository, UserRepository } from "../repository"
@@ -24,7 +24,7 @@ export const getUserById = async (
     logger.debug("UserService: User not found", {
       userId,
     })
-    return err(unauthorizedError("User not found"))
+    return err(createUnauthorizedError("User not found"))
   }
   logger.debug("UserService: User found", {
     userId: user.id,
@@ -48,7 +48,7 @@ export const updateUserTimezone = async (
     logger.debug("UserService: User not found", {
       userId,
     })
-    return err(unauthorizedError("User not found"))
+    return err(createUnauthorizedError("User not found"))
   }
 
   const updatedUser = await repo.userRepository.updateTimezone(userId, input.timezone)

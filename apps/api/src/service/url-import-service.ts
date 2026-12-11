@@ -7,7 +7,7 @@ import {
   type UrlImportErrorCode,
   type WebsiteSource,
 } from "@repo/domain"
-import { badRequestError, err, ok, Result } from "@repo/errors"
+import { createBadRequestError, err, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import type { FetchedPage, IPageFetcher } from "../client/page-fetcher"
@@ -70,7 +70,7 @@ const GENERATED_OR_GENERATING_STATUSES: readonly PassageStatus[] = ["draft", "ge
  * URL の取り込みの失敗を、code と詳細を details[0] に入れた 400 のエラーにする。detail が無ければ code を詳細の message にする
  */
 const buildUrlImportError = (code: UrlImportErrorCode, detail: string | null) =>
-  badRequestError(URL_IMPORT_ERROR_MESSAGE, [{ code, message: detail ?? code, path: ["url"] }])
+  createBadRequestError(URL_IMPORT_ERROR_MESSAGE, [{ code, message: detail ?? code, path: ["url"] }])
 
 /**
  * URL のオリジン（scheme・host・port）を返す。URL として読めなければ null

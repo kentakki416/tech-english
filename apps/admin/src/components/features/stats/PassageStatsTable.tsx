@@ -25,9 +25,14 @@ import { PassageStatsStatusBadge } from "./PassageStatsStatusBadge"
 const LOW_CORRECT_RATE_PERCENT = 50
 
 /**
- * 問題の正答率が低いかを判定する。表示と同じく丸めた整数の % が LOW_CORRECT_RATE_PERCENT 未満なら true（49.5% は 50% として扱う）で、正答率が無ければ false
+ * 問題の正答率が低いかを判定する。丸めた整数の % が LOW_CORRECT_RATE_PERCENT 未満なら true（49.5% は 50% として扱う）で、正答率が無ければ false
  */
-const isLowCorrectRate = (rate: number | null): boolean => rate !== null && convertRateToPercent(rate) < LOW_CORRECT_RATE_PERCENT
+const isLowCorrectRate = (rate: number | null): boolean =>
+  rate !== null
+  /**
+   * 色分けの判定も、表示（formatRate）と同じ丸めた値でする。丸める前の比率で比べると、50% と表示した問題が橙になるため
+   */
+  && convertRateToPercent(rate) < LOW_CORRECT_RATE_PERCENT
 
 /**
  * 並べ替えのできる列（見出しの順）

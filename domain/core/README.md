@@ -147,7 +147,7 @@ export const canCreateMemo = (tier: MembershipTier, monthlyMemoCount: number): b
 /** apps/api/src/service/memo-service.ts ── 取得して rules を呼ぶ */
 const monthlyMemoCount = await repo.memoRepository.countCreatedSince(userId, startOfMonth)
 if (!canCreateMemo(user.membershipTier, monthlyMemoCount)) {
-  return err(forbiddenError("Monthly memo limit exceeded"))
+  return err(createForbiddenError("Monthly memo limit exceeded"))
 }
 ```
 

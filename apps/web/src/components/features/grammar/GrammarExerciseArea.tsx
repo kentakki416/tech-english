@@ -126,7 +126,7 @@ export function GrammarExerciseArea({
             {(flow.kind === "answering" || flow.kind === "feedback") && (
               <span className="font-display text-sm font-extrabold text-fg-muted tabular-nums">{flow.position.label}</span>
             )}
-            <SoundEffectToggle isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggle} />
+            <SoundEffectToggle isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggleSoundEnabled} />
           </div>
         </div>
         {session.records.length === 0 && flow.kind === "answering" && (

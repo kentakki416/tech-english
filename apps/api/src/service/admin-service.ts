@@ -1,5 +1,5 @@
 import { Admin } from "@repo/domain"
-import { err, ok, Result, unauthorizedError } from "@repo/errors"
+import { err, ok, Result, createUnauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { AdminRepository } from "../repository"
@@ -17,7 +17,7 @@ export const getAdminById = async (
    */
   if (!admin) {
     logger.debug("AdminService: Admin not found", { adminId })
-    return err(unauthorizedError("Admin no longer exists"))
+    return err(createUnauthorizedError("Admin no longer exists"))
   }
   return ok(admin)
 }

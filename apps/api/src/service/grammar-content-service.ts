@@ -1,5 +1,5 @@
 import type { GrammarCatalog, GrammarCatalogSection, GrammarCatalogTest } from "@repo/domain"
-import { err, notFoundError, ok, Result } from "@repo/errors"
+import { err, createNotFoundError, ok, Result } from "@repo/errors"
 
 import type { GrammarContentRepository } from "../repository"
 
@@ -16,7 +16,7 @@ export const getGrammarCatalog = async (repo: GrammarContentRepo): Promise<Resul
  */
 export const getGrammarSection = async (sectionKey: string, repo: GrammarContentRepo): Promise<Result<GrammarCatalogSection>> => {
   const section = await repo.grammarContentRepository.findSection(sectionKey)
-  if (!section) return err(notFoundError("Grammar section not found"))
+  if (!section) return err(createNotFoundError("Grammar section not found"))
   return ok(section)
 }
 
@@ -25,6 +25,6 @@ export const getGrammarSection = async (sectionKey: string, repo: GrammarContent
  */
 export const getGrammarTest = async (chapterKey: string, repo: GrammarContentRepo): Promise<Result<GrammarCatalogTest>> => {
   const test = await repo.grammarContentRepository.findTest(chapterKey)
-  if (!test) return err(notFoundError("Grammar test not found"))
+  if (!test) return err(createNotFoundError("Grammar test not found"))
   return ok(test)
 }

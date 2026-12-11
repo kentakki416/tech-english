@@ -7,7 +7,7 @@ import type { LumiReactionContent } from "@/features/learning-reward/completion-
 const playChime = vi.fn()
 
 vi.mock("@/libs/sound-effects", () => ({
-  useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), toggle: vi.fn() }),
+  useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), toggleSoundEnabled: vi.fn() }),
 }))
 
 const CELEBRATE: LumiReactionContent = { alt: "全問正解して跳ねて喜ぶルミ", heading: "全問正解", message: "根拠まで正しく読めています", motion: "celebrate" }

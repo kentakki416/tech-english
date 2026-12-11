@@ -10,7 +10,7 @@ import { createUserRouter } from "../../../src/routes/user-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
-import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const app = createTestApp()
@@ -22,11 +22,6 @@ app.use(
   }),
 )
 attachUnhandledExceptionHandler(app)
-
-/**
- * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
- */
-const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
 /**
  * 設問 3 問の問題と、その日の提出済みの挑戦（2 問正解・学習秒数 elapsedSeconds）を入れる

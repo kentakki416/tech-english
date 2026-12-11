@@ -1,5 +1,5 @@
 import { selectTagColor, type Tag, type TagColor } from "@repo/domain"
-import { conflictError, err, notFoundError, ok, Result } from "@repo/errors"
+import { createConflictError, err, createNotFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { TagInput, TagRepository, TagWithSourceCount } from "../repository"
@@ -34,7 +34,7 @@ export const createTag = async (input: CreateTagInput, repo: TagRepo): Promise<R
   const result = await repo.tagRepository.create({ color, name: input.name })
   if (result.kind === "duplicate") {
     logger.debug("TagService: Tag already exists")
-    return err(conflictError(DUPLICATE_TAG_MESSAGE))
+    return err(createConflictError(DUPLICATE_TAG_MESSAGE))
   }
   logger.info("TagService: Tag created", { color, id: result.tag.id })
   return ok(result.tag)
@@ -48,11 +48,11 @@ export const updateTag = async (id: number, input: TagInput, repo: TagRepo): Pro
   const result = await repo.tagRepository.update(id, input)
   if (result.kind === "not_found") {
     logger.debug("TagService: Tag not found for update", { id })
-    return err(notFoundError("Tag not found"))
+    return err(createNotFoundError("Tag not found"))
   }
   if (result.kind === "duplicate") {
     logger.debug("TagService: Tag already exists", { id })
-    return err(conflictError(DUPLICATE_TAG_MESSAGE))
+    return err(createConflictError(DUPLICATE_TAG_MESSAGE))
   }
   logger.info("TagService: Tag updated", { id })
   return ok(result.tag)
@@ -64,7 +64,7 @@ export const updateTag = async (id: number, input: TagInput, repo: TagRepo): Pro
 export const deleteTag = async (id: number, repo: TagRepo): Promise<Result<{ deleted: true }>> => {
   if (!(await repo.tagRepository.delete(id))) {
     logger.debug("TagService: Tag not found for deletion", { id })
-    return err(notFoundError("Tag not found"))
+    return err(createNotFoundError("Tag not found"))
   }
   logger.info("TagService: Tag deleted", { id })
   return ok({ deleted: true })

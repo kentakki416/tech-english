@@ -17,7 +17,7 @@ import { createAttemptRouter } from "../../../src/routes/attempt-router"
 import { createPassageRouter } from "../../../src/routes/passage-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
-import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
@@ -57,11 +57,6 @@ app.use(
 attachUnhandledExceptionHandler(app)
 
 const DAY_MS = 24 * 60 * 60 * 1000
-
-/**
- * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
- */
-const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
 /**
  * 2026-10-12T03:00Z に公開した、生成済みの問題（設問・用語集つき）を入れ、入れた行をまとめて返す
