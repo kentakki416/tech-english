@@ -11,20 +11,30 @@ import { STUDY_REMINDER_HREF } from "@/features/study-reminder/study-reminder.sc
 import { useStudyReminderStore } from "@/features/study-reminder/study-reminder.store"
 
 /**
- * 公開中の問題が無い・取得に失敗したときは問題タブへ戻す（`replace` だとルートのスタックにタブがもう 1 つ積まれるので `dismissTo`。
- * 通知から開いてスタックにタブが無いときは、dismissTo が置き換えにしてくれる）。
  * 静的なルートの `passages/random` は動的な `passages/[id]` より優先して照合される（expo-router の仕様）
+ */
+
+/**
+ * 公開中の問題からランダムに選んだ 1 問の開始確認に置き換える画面。選ぶ間は読み込み中を表示し、公開中の問題が無い・取得に失敗したときは問題タブへ戻る。
+ * 取得の間に強制ログアウトになったら、ログイン後にもう一度開くよう遷移先を残す
  */
 export default function RandomPassageScreen() {
   const router = useRouter()
 
   useEffect(() => {
     let isActive = true
-    const pickRandom = async () => {
+    /**
+     * 公開中の問題からランダムに 1 問選んで、その開始確認に置き換える。無い・選べないときは問題タブへ戻る（強制ログアウトでは遷移先を残すだけにする）
+     */
+    const openRandomPassage = async () => {
       try {
         const id = await passageApi.getRandom(EMPTY_PASSAGE_FILTER)
         if (!isActive) return
         if (id === null) {
+          /**
+           * `replace` だとルートのスタックにタブがもう 1 つ積まれるので `dismissTo`。
+           * 通知から開いてスタックにタブが無いときは、dismissTo が置き換えにしてくれる
+           */
           router.dismissTo("/passages")
           return
         }
@@ -43,7 +53,7 @@ export default function RandomPassageScreen() {
         if (isActive) router.dismissTo("/passages")
       }
     }
-    void pickRandom()
+    void openRandomPassage()
     return () => {
       isActive = false
     }

@@ -14,47 +14,57 @@ type SessionState =
   | { kind: "loading" }
   | { cards: VocabularyCard[], kind: "ready", nextDueDate: string | null }
 
+/**
+ * 単語帳の 1 回分の画面。取得したカードをめくって答える画面（VocabularySession）を表示し、読み込み中・読み込めないときは上部バーと、
+ * 読み込み中の表示か再読み込みのボタンを出す
+ */
 export default function VocabularySessionScreen() {
-  const [state, setState] = useState<SessionState>({ kind: "loading" })
+  const [sessionState, setSessionState] = useState<SessionState>({ kind: "loading" })
 
-  const load = useCallback(async () => {
+  /**
+   * 1 回分のカードを取得して表示する。カードが 0 枚なら、次に復習のカードが出る日も取得する。失敗したらエラーの表示にする
+   */
+  const fetchVocabularySession = useCallback(async () => {
     try {
       const session = await vocabularyApi.getSession()
       const nextDueDate = session.cards.length === 0 ? (await vocabularyApi.getSummary()).next_due_date : null
-      setState({ cards: session.cards, kind: "ready", nextDueDate })
+      setSessionState({ cards: session.cards, kind: "ready", nextDueDate })
     } catch (error) {
       console.warn("Failed to fetch vocabulary session:", error)
-      setState({ kind: "error" })
+      setSessionState({ kind: "error" })
     }
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    void fetchVocabularySession()
+  }, [fetchVocabularySession])
 
   /**
-   * 読み込み中は VocabularySession を外すので、前の回の state は持ち越さない
+   * 読み込み中の表示に戻して、1 回分のカードを取り直す
    */
-  const reload = () => {
-    setState({ kind: "loading" })
-    void load()
+  const reloadVocabularySession = () => {
+    /**
+     * 読み込み中は VocabularySession を外すので、前の回の state は持ち越さない
+     */
+    setSessionState({ kind: "loading" })
+    void fetchVocabularySession()
   }
 
-  if (state.kind === "ready") {
-    return <VocabularySession cards={state.cards} nextDueDate={state.nextDueDate} onRestart={reload} />
+  if (sessionState.kind === "ready") {
+    return <VocabularySession cards={sessionState.cards} nextDueDate={sessionState.nextDueDate} onRestart={reloadVocabularySession} />
   }
 
   return (
     <SafeAreaView edges={["top"]} style={appStyles.screen}>
       <SessionTopBar answeredCount={0} total={0} />
       <View style={styles.center}>
-        {state.kind === "loading" ? (
+        {sessionState.kind === "loading" ? (
           <ActivityIndicator color={THEME_COLORS.amber} />
         ) : (
           <>
             <Text style={styles.message}>読み込めませんでした。</Text>
             <View style={styles.reload}>
-              <SecondaryButton label="再読み込み" onPress={reload} />
+              <SecondaryButton label="再読み込み" onPress={reloadVocabularySession} />
             </View>
           </>
         )}

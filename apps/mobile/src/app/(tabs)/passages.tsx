@@ -13,12 +13,22 @@ import { EMPTY_PASSAGE_FILTER, isPassageFilterActive, type PassageFilterQuery } 
 import { passageApi } from "@/features/passage/passage.api"
 import { usePassageList } from "@/features/passage/use-passage-list"
 
+/**
+ * 配列に item があれば外し、無ければ最後に足した配列を返す
+ */
 const toggleItem = <T, >(list: T[], item: T): T[] => (list.includes(item) ? list.filter(value => value !== item) : [...list, item])
 
+/**
+ * 問題一覧の行の間に区切り線を表示する
+ */
 function ItemSeparator() {
   return <View style={appStyles.divider} />
 }
 
+/**
+ * 問題一覧のタブ。未挑戦のみ・難易度・タグの絞り込みと、絞り込み後の件数・問題の一覧を表示する。行を押すとその問題の開始確認を、
+ * 「ランダムに 1 問」で条件に合う問題から選んだ 1 問の開始確認を開く。下端までスクロールすると続きを読み、引っ張ると取り直す
+ */
 export default function PassagesScreen() {
   const router = useRouter()
   const [filter, setFilter] = useState<PassageFilterQuery>(EMPTY_PASSAGE_FILTER)
@@ -47,19 +57,32 @@ export default function PassagesScreen() {
     }, [refresh]),
   )
 
+  /**
+   * 絞り込みの条件に patch を重ね、「ランダムに 1 問」を押せる状態に戻す
+   */
   const updateFilter = (patch: Partial<PassageFilterQuery>) => {
     setFilter(current => ({ ...current, ...patch }))
     setIsRandomUnavailable(false)
   }
 
+  /**
+   * 絞り込みを解除し、「ランダムに 1 問」を押せる状態に戻す
+   */
   const clearFilter = () => {
     setFilter(EMPTY_PASSAGE_FILTER)
     setIsRandomUnavailable(false)
   }
 
+  /**
+   * 問題の開始確認を開く
+   */
   const openPassage = useCallback((id: number) => router.push(`/passages/${id}`), [router])
 
-  const pickRandom = async () => {
+  /**
+   * 絞り込みの条件に合う問題からランダムに 1 問選んで、その開始確認を開く。条件に合う問題が無ければ「ランダムに 1 問」を押せなくし、
+   * 選べなかったらアラートを出す
+   */
+  const openRandomPassage = async () => {
     setIsPickingRandom(true)
     try {
       const id = await passageApi.getRandom(filter)
@@ -86,7 +109,7 @@ export default function PassagesScreen() {
           accessibilityRole="button"
           accessibilityState={{ busy: isPickingRandom, disabled: isRandomDisabled }}
           disabled={isRandomDisabled}
-          onPress={pickRandom}
+          onPress={openRandomPassage}
           style={({ pressed }) => [styles.randomButton, pressed && styles.randomButtonPressed, isRandomDisabled && styles.disabled]}
         >
           <Text style={styles.randomText}>ランダムに 1 問</Text>

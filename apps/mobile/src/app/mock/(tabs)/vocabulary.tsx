@@ -16,11 +16,17 @@ const STATES: { href: Href, key: string, label: string }[] = [
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"]
 
+/**
+ * `YYYY-MM-DD` を `10月10日（土）` にする
+ */
 const formatDayLabel = (date: string): string => {
-  const value = new Date(`${date}T00:00:00Z`)
-  return `${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[value.getUTCDay()]}）`
+  const utcDate = new Date(`${date}T00:00:00Z`)
+  return `${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[utcDate.getUTCDay()]}）`
 }
 
+/**
+ * 単語帳の束の見本を、ダミーの 1 枚目の単語と例文で表示する。isDimmed なら暗くする
+ */
 function DeckPreview({ isDimmed }: { isDimmed: boolean }) {
   const card = MOCK_VOCABULARY_CARDS[0]
   return (
@@ -36,6 +42,9 @@ function DeckPreview({ isDimmed }: { isDimmed: boolean }) {
   )
 }
 
+/**
+ * 単語の数の項目（見出しと、数・単位）を表示する
+ */
 function CountStat({ label, unit, value }: { label: string, unit: string, value: number }) {
   return (
     <View>
@@ -48,13 +57,17 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
   )
 }
 
+/**
+ * 単語帳のモックの画面。今日の分（復習・新しい単語の数と束の見本）・復習中と覚えた単語の数・復習の間隔をダミーデータで表示する。
+ * 「はじめる」で 1 回分のモックを開き、下のパネルで今日の分がある・終わった・単語が無いの状態を切り替える
+ */
 export default function MockVocabularyScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ state?: string }>()
-  const current = STATES.find(item => item.key === params.state)?.key ?? "normal"
-  const summary = current === "done"
+  const currentStateKey = STATES.find(item => item.key === params.state)?.key ?? "normal"
+  const summary = currentStateKey === "done"
     ? { ...MOCK_VOCABULARY_SUMMARY, dueCount: 0, newCount: 0 }
-    : current === "empty"
+    : currentStateKey === "empty"
       ? { ...MOCK_VOCABULARY_SUMMARY, dueCount: 0, learningCount: 0, masteredCount: 0, newCount: 0 }
       : MOCK_VOCABULARY_SUMMARY
   const todayCount = Math.min(summary.dueCount + summary.newCount, MOCK_VOCABULARY_SESSION_SIZE)
@@ -67,7 +80,7 @@ export default function MockVocabularyScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.lead}>長文で出会った単語を、カードをめくって覚えます。</Text>
 
-        {current === "empty" ? (
+        {currentStateKey === "empty" ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>まだ単語がありません</Text>
             <Text style={styles.emptyText}>問題を解くと、読んだ本文の単語と調べた単語がここに並びます。解答中に単語をタップして意味を調べると、その単語から先に出ます。</Text>
@@ -97,7 +110,7 @@ export default function MockVocabularyScreen() {
           </View>
         )}
 
-        {current !== "empty" && (
+        {currentStateKey !== "empty" && (
           <View style={styles.counts}>
             <View style={styles.stats}>
               <CountStat label="復習中" unit="語" value={summary.learningCount} />
@@ -111,7 +124,7 @@ export default function MockVocabularyScreen() {
           </View>
         )}
       </ScrollView>
-      <MockStatePanel current={current} states={STATES} />
+      <MockStatePanel current={currentStateKey} states={STATES} />
     </SafeAreaView>
   )
 }

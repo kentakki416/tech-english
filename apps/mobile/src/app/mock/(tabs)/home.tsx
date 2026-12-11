@@ -18,10 +18,14 @@ import {
 const CALENDAR = createMockCalendar()
 const RECENT_DAYS = CALENDAR.slice(-14)
 
+/**
+ * 学習した分数を `9時間12分` にする
+ */
 const formatStudyTime = (minutes: number): string => `${Math.floor(minutes / 60)}時間${minutes % 60}分`
 
 /**
- * 続ける動機になる連続日数と目標を先に、次にカレンダーと統計を並べる
+ * マイページのモックの画面。名前、問題一覧とランダムに 1 問解くボタン（まだ解いていなければ最初の 1 問の案内）、連続学習日数・目標・最近の挑戦、
+ * 学習カレンダー・累計・種類別の正答率をダミーデータで並べる。ボタン・行を押すと対応するモックの画面を開き、下のパネルで通常・未挑戦の状態を切り替える
  */
 export default function MockHomeScreen() {
   const router = useRouter()
@@ -52,6 +56,9 @@ export default function MockHomeScreen() {
           </View>
         )}
 
+        {/**
+          * 続ける動機になる連続日数と目標を、カレンダーと統計より先に置く
+          */}
         <View style={[mockStyles.card, { marginTop: 20 }]}>
           <View style={styles.panelSection}>
             <Text style={mockStyles.caption}>連続学習日数</Text>

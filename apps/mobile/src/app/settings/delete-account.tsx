@@ -20,7 +20,8 @@ const DELETED_ITEMS = [
 ]
 
 /**
- * App Store の要件どおり、web に誘導せずアプリ内で完結させる
+ * アカウントの削除の画面。消えるデータの一覧と確認の文言の入力欄を表示し、文言が合うと「アカウントを削除する」を押せる。
+ * 削除できたら戻れない完了の表示に変え、「ログイン画面へ」で未ログインにする。失敗したらその知らせを出し、「キャンセル」で設定に戻る
  */
 export default function DeleteAccountScreen() {
   const router = useRouter()
@@ -42,7 +43,10 @@ export default function DeleteAccountScreen() {
     }, [isDone]),
   )
 
-  const handleDelete = async () => {
+  /**
+   * アカウントを削除し、できたら完了の表示に変える。失敗したら失敗の知らせを出す
+   */
+  const submitAccountDeletion = async () => {
     setIsSubmitting(true)
     setIsFailed(false)
     try {
@@ -107,11 +111,14 @@ export default function DeleteAccountScreen() {
           {isFailed && (
             <Text accessibilityLiveRegion="polite" style={styles.error}>削除できませんでした。通信状況を確認して、もう一度お試しください。</Text>
           )}
+          {/**
+            * App Store の要件どおり、web に誘導せずアプリ内で削除まで完結させる
+            */}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ busy: isSubmitting, disabled: isDeleteDisabled }}
             disabled={isDeleteDisabled}
-            onPress={() => void handleDelete()}
+            onPress={() => void submitAccountDeletion()}
             style={[styles.deleteButton, isDeleteDisabled && styles.deleteButtonDisabled]}
           >
             {isSubmitting ? (

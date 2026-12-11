@@ -63,9 +63,12 @@ const PLAY_SENTENCE_ACTION = "この文を聞く"
  */
 const MOCK_PLAY_MS: Record<PronunciationTarget, number> = { sentence: 3200, word: 900 }
 
+/**
+ * `YYYY-MM-DD` を `10月10日（土）` にする
+ */
 const formatDayLabel = (date: string): string => {
-  const value = new Date(`${date}T00:00:00Z`)
-  return `${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[value.getUTCDay()]}）`
+  const utcDate = new Date(`${date}T00:00:00Z`)
+  return `${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[utcDate.getUTCDay()]}）`
 }
 
 /**
@@ -100,6 +103,9 @@ function usePronunciationMock(initialPlaying: PronunciationTarget | null) {
   const [playing, setPlaying] = useState<PronunciationTarget | null>(initialPlaying)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  /**
+   * 再生中を終えるタイマーを止める
+   */
   const clearTimer = () => {
     if (timer.current) clearTimeout(timer.current)
     timer.current = null
@@ -107,11 +113,17 @@ function usePronunciationMock(initialPlaying: PronunciationTarget | null) {
 
   useEffect(() => clearTimer, [])
 
+  /**
+   * 再生中をやめる
+   */
   const stop = () => {
     clearTimer()
     setPlaying(null)
   }
 
+  /**
+   * target を決まった時間だけ再生中にする。target を再生中ならやめる
+   */
   const toggle = (target: PronunciationTarget) => {
     clearTimer()
     if (playing === target) {
@@ -157,16 +169,19 @@ function FlipCard({
     Animated.timing(rise, { duration: 280, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: Platform.OS !== "web" }).start()
   }, [rise])
 
+  /**
+   * カードをめくる。onFlip を呼び、動きを減らす設定なら面をすぐ差し替え、そうでなければ横に回して真横で面を差し替える
+   */
   const flip = () => {
     onFlip()
-    const next = !isFlipped
+    const nextIsFlipped = !isFlipped
     if (isReducedMotion) {
-      setShownFlipped(next)
+      setShownFlipped(nextIsFlipped)
       return
     }
     flipProgress.setValue(0)
     Animated.timing(flipProgress, { duration: FLIP_DURATION_MS, easing: Easing.bezier(0.45, 0, 0.25, 1), toValue: 1, useNativeDriver: Platform.OS !== "web" }).start()
-    setTimeout(() => setShownFlipped(next), FLIP_HALF_MS)
+    setTimeout(() => setShownFlipped(nextIsFlipped), FLIP_HALF_MS)
   }
 
   const panResponder = useRef(
@@ -222,6 +237,10 @@ function FlipCard({
   )
 }
 
+/**
+ * 1 回分を答え終えたふりかえり。覚えた・まだの数と、まだの単語の一覧を表示する。保存できなかったときはその知らせと「もう一度送る」を出し、
+ * 「もう 1 回」で onRetry を呼び、「単語帳のトップへ」で前の画面に戻る
+ */
 function SessionReview({ answers, cards, hasSaveFailure, onRetry }: { answers: Grade[], cards: MockVocabularyCard[], hasSaveFailure: boolean, onRetry: () => void }) {
   const router = useRouter()
   const rememberedCount = answers.filter(grade => grade === "remembered").length
@@ -270,7 +289,7 @@ function SessionReview({ answers, cards, hasSaveFailure, onRetry }: { answers: G
 }
 
 /**
- * 今日の分が無いとき
+ * 今日の分が無いときの表示。次の復習の日と、問題を解く・単語帳のトップへのボタンを表示する
  */
 function SessionDone() {
   const router = useRouter()
@@ -319,6 +338,9 @@ export default function MockVocabularySessionScreen() {
     playing: speech.playing,
   }
 
+  /**
+   * 今のカードの表と裏を切り替える。発音を止めてめくる音を鳴らす。カードが飛んでいく途中なら何もしない
+   */
   const flip = () => {
     if (isLeaving) return
     speech.stop()
@@ -326,25 +348,34 @@ export default function MockVocabularySessionScreen() {
     setIsFlipped(value => !value)
   }
 
+  /**
+   * めくった後のカードに grade で答える。発音を止めて軽く振動させ、カードを横に飛ばしてから次のカードに進む。めくる前・飛んでいく途中なら何もしない
+   */
   const answer = (grade: Grade) => {
     if (!isFlipped || isLeaving) return
     speech.stop()
     if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    const finish = () => {
+    /**
+     * 答えを足して次のカードを表にし、飛んでいく動きを戻す
+     */
+    const advanceToNextCard = () => {
       setAnswers(previous => [...previous, grade])
       setIsFlipped(false)
       setIsLeaving(false)
       leave.setValue(0)
     }
     if (isReducedMotion) {
-      finish()
+      advanceToNextCard()
       return
     }
     setIsLeaving(true)
-    Animated.timing(leave, { duration: LEAVE_DURATION_MS, easing: Easing.out(Easing.quad), toValue: grade === "remembered" ? 1 : -1, useNativeDriver: Platform.OS !== "web" }).start(finish)
+    Animated.timing(leave, { duration: LEAVE_DURATION_MS, easing: Easing.out(Easing.quad), toValue: grade === "remembered" ? 1 : -1, useNativeDriver: Platform.OS !== "web" }).start(advanceToNextCard)
   }
 
-  const retry = () => {
+  /**
+   * 答えを空にして、1 枚目の表から答え直す
+   */
+  const restartSession = () => {
     setAnswers([])
     setIsFlipped(false)
   }
@@ -381,7 +412,7 @@ export default function MockVocabularySessionScreen() {
         {cards.length === 0 ? (
           <SessionDone />
         ) : !current ? (
-          <SessionReview answers={answers} cards={cards} hasSaveFailure={state === "save_failed"} onRetry={retry} />
+          <SessionReview answers={answers} cards={cards} hasSaveFailure={state === "save_failed"} onRetry={restartSession} />
         ) : (
           <>
             <View style={styles.stage}>

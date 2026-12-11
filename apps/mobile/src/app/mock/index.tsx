@@ -48,6 +48,9 @@ const SCREENS: { href: Href, spec: string, states?: { href: Href, label: string 
   { href: "/mock/delete-account", spec: "github-auth", states: [{ href: "/mock/delete-account?state=done", label: "削除完了" }], title: "アカウント削除" },
 ]
 
+/**
+ * デザインモックの画面の一覧。画面の名前・設計の名前・状態のリンクを並べ、押すとその画面（その状態）を開く
+ */
 export default function MockIndexScreen() {
   const router = useRouter()
   return (

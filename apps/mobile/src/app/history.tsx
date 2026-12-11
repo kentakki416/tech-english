@@ -24,18 +24,22 @@ type HistorySection = { data: LearningRecordAttemptResponse[], date: string }
 const HEADER_SIDE_WIDTH = 100
 
 /**
- * 並びは受け取った順（提出日時の新しい順）のまま
+ * 提出した挑戦を、学習した日ごとの区切り（SectionList の section）にまとめる。日の並びも日の中の並びも、受け取った順（提出日時の新しい順）のまま
  */
 const groupAttemptsByStudyDate = (attempts: LearningRecordAttemptResponse[]): HistorySection[] => {
-  const groups = new Map<string, LearningRecordAttemptResponse[]>()
+  const attemptsByStudyDate = new Map<string, LearningRecordAttemptResponse[]>()
   for (const attempt of attempts) {
-    const group = groups.get(attempt.study_date)
-    if (group) group.push(attempt)
-    else groups.set(attempt.study_date, [attempt])
+    const attemptsOnDate = attemptsByStudyDate.get(attempt.study_date)
+    if (attemptsOnDate) attemptsOnDate.push(attempt)
+    else attemptsByStudyDate.set(attempt.study_date, [attempt])
   }
-  return Array.from(groups, ([date, data]) => ({ data, date }))
+  return Array.from(attemptsByStudyDate, ([date, attemptsOnDate]) => ({ data: attemptsOnDate, date }))
 }
 
+/**
+ * 学習履歴の画面。提出した挑戦を学習した日ごとに、提出時刻・題名・正誤・時間・アシストの有無の行で表示する。
+ * 行を押すとその結果画面を開き、下端までスクロールすると続きを読み、「‹ マイページ」で前の画面に戻る
+ */
 export default function HistoryScreen() {
   const router = useRouter()
   const [attempts, setAttempts] = useState<LearningRecordAttemptResponse[]>([])
@@ -48,6 +52,9 @@ export default function HistoryScreen() {
   const isLoadingMoreRef = useRef(false)
   const sections = useMemo(() => groupAttemptsByStudyDate(attempts), [attempts])
 
+  /**
+   * 提出した挑戦の一覧の 1 ページ目を取得して表示する。失敗したらエラーの表示にする
+   */
   const loadFirstPage = useCallback(async () => {
     try {
       const page = await learningRecordApi.getAttempts()
@@ -64,12 +71,18 @@ export default function HistoryScreen() {
     void loadFirstPage()
   }, [loadFirstPage])
 
-  const reload = () => {
+  /**
+   * 読み込み中の表示に戻して、1 ページ目を取り直す
+   */
+  const reloadHistory = () => {
     setLoadState("loading")
     void loadFirstPage()
   }
 
-  const loadMore = async () => {
+  /**
+   * 続きの cursor で次のページを取得し、一覧にまだ無い挑戦だけを最後に足す。続きが無い・次のページを取得中なら何もしない
+   */
+  const loadMoreAttempts = async () => {
     if (nextCursor === null || isLoadingMoreRef.current) return
     isLoadingMoreRef.current = true
     setIsLoadingMore(true)
@@ -79,8 +92,8 @@ export default function HistoryScreen() {
        * 同じ挑戦を 2 回出さない（念のため id で重複を除く）
        */
       setAttempts(current => {
-        const ids = new Set(current.map(attempt => attempt.id))
-        return [...current, ...page.attempts.filter(attempt => !ids.has(attempt.id))]
+        const loadedAttemptIds = new Set(current.map(attempt => attempt.id))
+        return [...current, ...page.attempts.filter(attempt => !loadedAttemptIds.has(attempt.id))]
       })
       setNextCursor(page.next_cursor)
     } catch (error) {
@@ -115,7 +128,7 @@ export default function HistoryScreen() {
         <View style={styles.center}>
           <Text style={styles.message}>読み込めませんでした。</Text>
           <View style={styles.reload}>
-            <SecondaryButton label="再読み込み" onPress={reload} />
+            <SecondaryButton label="再読み込み" onPress={reloadHistory} />
           </View>
         </View>
       )}
@@ -149,7 +162,7 @@ export default function HistoryScreen() {
           renderSectionHeader={({ section }) => <Text style={styles.sectionHeader}>{formatDateHeading(section.date)}</Text>}
           sections={sections}
           stickySectionHeadersEnabled={false}
-          onEndReached={() => void loadMore()}
+          onEndReached={() => void loadMoreAttempts()}
           onEndReachedThreshold={0.5}
         />
       )}

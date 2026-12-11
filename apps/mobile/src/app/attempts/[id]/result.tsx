@@ -21,15 +21,19 @@ type LoadState =
   | { attempt: GetAttemptResponse, kind: "ready" }
 
 /**
- * 提出が入れた結果（attempt.store）があればそれで描画する（提出の直後は通信を待たない）。
- * ストアに無い・まだ挑戦中の値しか無いとき（学習履歴から開いた・アプリを再起動した）は取得する
+ * 結果画面の最初の読み込みの状態を決める。挑戦 ID が不正なら notFound、store（attempt.store）に提出済みの挑戦があれば ready
+ * （提出の直後は通信を待たない）、無い・まだ挑戦中の値しか無いとき（学習履歴から開いた・アプリを再起動した）は loading を返す
  */
-const readInitialState = (attemptId: number | null): LoadState => {
+const readInitialLoadState = (attemptId: number | null): LoadState => {
   if (attemptId === null) return { kind: "notFound" }
   const attempt = useAttemptStore.getState().attemptsById[attemptId]
   return attempt?.status === "submitted" ? { attempt, kind: "ready" } : { kind: "loading" }
 }
 
+/**
+ * 提出した挑戦の結果画面。提出済みなら結果（ResultScreen）を表示し、まだ挑戦中なら解答画面に置き換え、期限切れなら問題一覧に戻る。
+ * 表示できない・読み込めないときはその知らせと、問題一覧へ・再読み込みのボタンを出す
+ */
 export default function AttemptResultScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ id: string }>()
@@ -37,12 +41,15 @@ export default function AttemptResultScreen() {
   const attemptId = parsedId.success ? parsedId.data.id : null
   const setStoreAttempt = useAttemptStore(state => state.setStoreAttempt)
 
-  const [loadState, setLoadState] = useState<LoadState>(() => readInitialState(attemptId))
+  const [loadState, setLoadState] = useState<LoadState>(() => readInitialLoadState(attemptId))
 
   useEffect(() => {
     if (attemptId === null || loadState.kind !== "loading") return
     let isActive = true
-    const load = async () => {
+    /**
+     * 挑戦を取得して store と画面に入れる。存在しない（404）なら notFound、ほかの失敗は error にする。画面を離れた後に届いた結果は捨てる
+     */
+    const fetchAttemptResult = async () => {
       try {
         const attempt = await attemptApi.getDetail(attemptId)
         if (!isActive) return
@@ -58,7 +65,7 @@ export default function AttemptResultScreen() {
         setLoadState({ kind: "error" })
       }
     }
-    void load()
+    void fetchAttemptResult()
     return () => {
       isActive = false
     }
@@ -76,9 +83,15 @@ export default function AttemptResultScreen() {
     else router.dismissTo("/passages")
   }, [attemptId, router, status])
 
-  const backToList = () => router.dismissTo("/passages")
+  /**
+   * 上に積んだ画面を閉じて、問題一覧のタブに戻る
+   */
+  const goBackToPassageList = () => router.dismissTo("/passages")
 
-  const reload = () => setLoadState({ kind: "loading" })
+  /**
+   * 読み込みの状態を loading に戻して、挑戦を取り直す
+   */
+  const reloadAttempt = () => setLoadState({ kind: "loading" })
 
   if (loadState.kind === "ready" && loadState.attempt.status === "submitted") {
     return <ResultScreen result={loadState.attempt} />
@@ -96,7 +109,7 @@ export default function AttemptResultScreen() {
         <View style={styles.center}>
           <Text style={styles.message}>この結果は表示できません。</Text>
           <View style={styles.action}>
-            <SecondaryButton label="問題一覧へ" onPress={backToList} />
+            <SecondaryButton label="問題一覧へ" onPress={goBackToPassageList} />
           </View>
         </View>
       )}
@@ -105,7 +118,7 @@ export default function AttemptResultScreen() {
         <View style={styles.center}>
           <Text style={styles.message}>結果を読み込めませんでした。</Text>
           <View style={styles.action}>
-            <SecondaryButton label="再読み込み" onPress={reload} />
+            <SecondaryButton label="再読み込み" onPress={reloadAttempt} />
           </View>
         </View>
       )}
