@@ -1,34 +1,5 @@
 # API の一覧
 
-api が受け付ける API の一覧。パスと、何をする API かだけを書く。リクエストとレスポンスの形は `@repo/api-schema`、作業の決まりは [`apps/api/CLAUDE.md`](../../CLAUDE.md) にある。
-
-API を足す・パスや認証や役割を変える・消すときは、同じ PR でこの表も直す。
-
-認証の列の意味は次のとおり。
-
-- **不要**：トークンが無くても呼べる。`/api/admin` の下でなければ、一般ユーザーのトークンが付いているときはログイン中のユーザーとして扱う
-- **ユーザー**：一般ユーザーの access token（Bearer）が要る。無い・検証できなければ 401
-- **admin**：admin の access token（Bearer）が要る。一般ユーザーのトークンでは呼べない
-
-「ローカルだけ」は `NODE_ENV` が `production` でない環境だけで、dev・min・prd には無い（404）。
-
-## 目次
-
-- [health](#health)
-- [media](#media)
-- [auth](#auth)
-- [user](#user)
-- [events](#events)
-- [memo](#memo)
-- [passage](#passage)
-- [attempt](#attempt)
-- [path](#path)
-- [dictionary](#dictionary)
-- [grammar](#grammar)
-- [grammar-progress](#grammar-progress)
-- [vocabulary](#vocabulary)
-- [admin](#admin)
-
 ## health
 
 | メソッド | パス | 認証 | 何をするか |
