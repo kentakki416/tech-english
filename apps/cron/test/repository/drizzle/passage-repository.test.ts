@@ -7,6 +7,9 @@ const NOW = new Date("2026-10-13T03:00:00.000Z")
 
 const CLAIM: PassageClaim = { generationStartedAt: new Date("2026-10-13T02:50:00.123Z"), id: 7 }
 
+/**
+ * 和訳入りの 1 ブロックと、用語集 2 項目・設問 2 問（2 問目は用語集の 2 項目目を指す語義設問）を持つ、保存する下書きの内容を作る。overrides で項目を上書きする
+ */
 const buildDraftContent = (overrides: Partial<DraftContent> = {}): DraftContent => ({
   attentionReasons: ["Q2：検証モデルは C を選択（正解は B）"],
   blocks: [{ text: "You can opt in to retries.", translationJa: "リトライを有効にできる。", type: "paragraph" }],
@@ -57,27 +60,33 @@ const buildDraftContent = (overrides: Partial<DraftContent> = {}): DraftContent 
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 
 /**
- * バインド変数の番号（$1, $2, ...）は値の数で変わるので $? にそろえる
+ * SQL の文字列のバインド変数の番号（$1, $2, ...）を、値の数で変わらないように $? にそろえる
  */
 const normalizeParams = (text: string): string => text.replace(/\$\d+/g, "$?")
 
 /**
- * await でき、returning などのメソッドも続けて呼べる値（Drizzle のクエリビルダーと同じ形）。Promise にすると lint が async を付けて形が崩れるので thenable にする
+ * await すると result になり、returning などのメソッドも続けて呼べる値（Drizzle のクエリビルダーと同じ形）を作る
  */
 const buildAwaitableQuery = <T>(result: T, methods: Record<string, unknown>) => ({
   ...methods,
+  /**
+   * Promise にすると lint が async を付けて形が崩れるので thenable にする
+   */
   then: async (onFulfilled: (value: T) => unknown, onRejected?: (reason: unknown) => unknown) =>
     Promise.resolve(result).then(onFulfilled, onRejected),
 })
 
 /**
- * select はクエリを組み立てるだけの実物を使う
+ * UPDATE の set・where・returning を記録する偽の DB client を作る。where は rows の件数を rowCount に持ち、returning で rows を返す
  */
 const createFakeUpdateDb = (rows: unknown[]) => {
   const returning = vi.fn(async (_selection: unknown) => rows)
   const where = vi.fn((_condition: unknown) => buildAwaitableQuery({ rowCount: rows.length }, { returning }))
   const set = vi.fn((_values: unknown) => ({ where }))
   const update = vi.fn((_table: unknown) => ({ set }))
+  /**
+   * select はクエリを組み立てるだけの実物の client に渡す
+   */
   const select = (...args: Parameters<DrizzleClient["select"]>) => renderClient.select(...args)
   return { db: { select, update } as unknown as DrizzleClient, returning, set, update, where }
 }
@@ -97,6 +106,9 @@ const CLAIM_CONDITION_SQL =
 
 const CLAIM_CONDITION_PARAMS = [7, "generating", "2026-10-13T02:50:00.123Z"]
 
+/**
+ * select・from・where を記録する偽の DB client を作る。where は rows を返す
+ */
 const createFakeSelectDb = (rows: unknown[]) => {
   const where = vi.fn(async (_condition: unknown) => rows)
   const from = vi.fn((_table: unknown) => ({ where }))
@@ -104,6 +116,9 @@ const createFakeSelectDb = (rows: unknown[]) => {
   return { db: { select } as unknown as DrizzleClient, from, select, where }
 }
 
+/**
+ * トランザクションの中の UPDATE（returning は updatedRows）・DELETE・INSERT（用語集の returning は glossaryRows）を記録する偽の DB client を作る
+ */
 const createFakeTransactionDb = (options: { glossaryRows?: unknown[]; updatedRows: unknown[] }) => {
   const updateReturning = vi.fn(async (_selection: unknown) => options.updatedRows)
   const updateWhere = vi.fn((_condition: unknown) => ({ returning: updateReturning }))

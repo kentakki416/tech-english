@@ -21,7 +21,7 @@ const FAKE_MS_PER_WORD = 300
 const FAKE_WORD_PATTERN = /[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g
 
 /**
- * 無音のフレームを frameCount 個並べた mp3（ID3 タグも Xing ヘッダも無い CBR）
+ * 無音のフレームを frameCount 個並べた mp3（ID3 タグも Xing ヘッダも無い CBR）を作る
  */
 const createSilentMp3 = (frameCount: number): Buffer => {
   const frame = Buffer.alloc(SILENT_FRAME_BYTES)
@@ -31,11 +31,13 @@ const createSilentMp3 = (frameCount: number): Buffer => {
 
 /**
  * 外部に通信せず、同じ入力には同じ結果を返す。
- * 音声は単語の数 × 300 ms の無音の mp3、単語の時刻は音声の長さを単語の数で等分した開始時刻（start / end は Polly と同じく UTF-8 のバイト位置）。
- * synthesizeAudio（単語の発音）は同じ長さの無音の mp3 だけを返す。
  * 課金されないので recordBilledCharacters は呼ばない（月の上限の集計に数えない）
  */
 export class FakeTtsClient implements TtsClient {
+  /**
+   * 単語の数 × 300 ms（FAKE_MS_PER_WORD）を SILENT_FRAME_MS のフレームに切り上げた長さ（最短 1 フレーム）の無音の mp3 と、音声の長さを単語の数で等分した単語の開始時刻を返す
+   * （start / end は Polly と同じく UTF-8 のバイト位置）。課金文字数は 0
+   */
   public async synthesize(input: SynthesizeInput): Promise<SynthesizeResult> {
     const words = [...input.text.matchAll(FAKE_WORD_PATTERN)]
     const frameCount = Math.max(1, Math.ceil((words.length * FAKE_MS_PER_WORD) / SILENT_FRAME_MS))
@@ -52,6 +54,9 @@ export class FakeTtsClient implements TtsClient {
     return { audio: createSilentMp3(frameCount), billedCharacters: 0, marks }
   }
 
+  /**
+   * 単語の発音として、synthesize と同じ長さの無音の mp3 だけを返す。課金文字数は 0
+   */
   public async synthesizeAudio(input: SynthesizeInput): Promise<SynthesizeAudioResult> {
     const { audio } = await this.synthesize(input)
     return { audio, billedCharacters: 0 }

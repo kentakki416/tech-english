@@ -3,12 +3,18 @@ import type { JobMessage, ProcessMemoJobData } from "@repo/queue"
 
 import { processMemo } from "../../src/jobs/process-memo"
 
+/**
+ * memoId を持つ process-memo のジョブのメッセージを作る
+ */
 const buildMessage = (memoId: number): JobMessage<ProcessMemoJobData> => ({
   attemptsMade: 0,
   data: { memoId },
   id: `job-${memoId}`,
 })
 
+/**
+ * テスト用の memo を作る。overrides で項目を上書きする
+ */
 const buildMemo = (overrides: Partial<Memo> = {}): Memo => ({
   body: "body",
   createdAt: new Date("2026-01-01T00:00:00.000Z"),

@@ -1,5 +1,8 @@
 import { describeRunFailure, type GenerateQuestionsRunCounts } from "../../../src/lib/question-generation"
 
+/**
+ * すべて 0 件の、問題の生成の実行の件数を作る。overrides で件数を上書きする
+ */
 const buildCounts = (overrides: Partial<GenerateQuestionsRunCounts> = {}): GenerateQuestionsRunCounts => ({
   draftCount: 0,
   failedCount: 0,

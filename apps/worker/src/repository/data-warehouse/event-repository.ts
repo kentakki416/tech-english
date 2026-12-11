@@ -16,19 +16,23 @@ export class DataWarehouseEventRepository implements EventRepository {
     this._dataWarehouse = dataWarehouse
   }
 
+  /**
+   * 行動イベントを `events` テーブルの行の形（snake_case のカラム・DateTime64 の時刻・JSON の文字列の properties）に変え、
+   * 受け取った時刻を `received_at` カラムに入れて 1 回の INSERT で書き込む。0 件なら何もしない
+   */
   public async insertAll(events: EventRow[]): Promise<void> {
     if (events.length === 0) return
 
     /**
      * `received_at` カラムは、送出側が入れた `occurred_at` カラムと比べて、書き込みまでの遅延や時計のずれを調べるために入れる
      */
-    const receivedAt = this._toClickHouseDateTime(new Date())
+    const receivedAt = this._formatClickHouseDateTime(new Date())
     await this._dataWarehouse.insertAll(
       EVENTS_TABLE,
       events.map((event) => ({
         event_id: event.eventId,
         event_name: event.name,
-        occurred_at: this._toClickHouseDateTime(new Date(event.occurredAt)),
+        occurred_at: this._formatClickHouseDateTime(new Date(event.occurredAt)),
         properties: JSON.stringify(event.properties),
         received_at: receivedAt,
         schema_version: SCHEMA_VERSION,
@@ -42,7 +46,7 @@ export class DataWarehouseEventRepository implements EventRepository {
    * DateTime64(3) が受け付ける `YYYY-MM-DD HH:mm:ss.SSS` 形式に変換する。
    * ISO 8601 の `T` と `Z` をそのまま渡すとパースに失敗する。
    */
-  private _toClickHouseDateTime(date: Date): string {
+  private _formatClickHouseDateTime(date: Date): string {
     return date.toISOString().replace("T", " ").slice(0, 23)
   }
 }

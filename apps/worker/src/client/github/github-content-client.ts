@@ -81,6 +81,10 @@ const treeResponseSchema = z.object({
   truncated: z.boolean(),
 })
 
+/**
+ * GitHub API の URL のリポジトリの部分（`/repos/{owner}/{name}`）を、owner と name をそれぞれ URL エンコードして作る。
+ * repository が `owner/name` の形でなければ throw する
+ */
 const buildRepositoryPath = (repository: string): string => {
   const segments = repository.split("/")
   if (segments.length !== 2 || segments.some((segment) => segment === "")) {
@@ -89,6 +93,9 @@ const buildRepositoryPath = (repository: string): string => {
   return `/repos/${segments.map(encodeURIComponent).join("/")}`
 }
 
+/**
+ * リポジトリの中のファイルのパスを、`/` は残してセグメントごとに URL エンコードする
+ */
 const encodeFilePath = (path: string): string => path.split("/").map(encodeURIComponent).join("/")
 
 export class GitHubContentClient implements IGitHubContentClient {
@@ -103,6 +110,9 @@ export class GitHubContentClient implements IGitHubContentClient {
     this._userAgent = options.userAgent
   }
 
+  /**
+   * contents API から、ref の時点のファイルの本文を raw の文字列で取得する
+   */
   public async getFileContent(repository: string, path: string, ref: string): Promise<string> {
     const response = await this._request(
       `${buildRepositoryPath(repository)}/contents/${encodeFilePath(path)}?ref=${encodeURIComponent(ref)}`,
@@ -111,6 +121,9 @@ export class GitHubContentClient implements IGitHubContentClient {
     return response.text()
   }
 
+  /**
+   * commits API から、ブランチの最新コミットの SHA を取得する。返った本文が SHA（16 進数の 40 桁か 64 桁）でなければ throw する
+   */
   public async getLatestCommitSha(repository: string, branch: string): Promise<string> {
     const response = await this._request(
       `${buildRepositoryPath(repository)}/commits/${encodeURIComponent(branch)}`,
@@ -119,10 +132,16 @@ export class GitHubContentClient implements IGitHubContentClient {
     return commitShaSchema.parse((await response.text()).trim())
   }
 
+  /**
+   * 最後に受けたレスポンスの x-ratelimit-remaining（_request が記録した値）を返す
+   */
   public getRateLimitRemaining(): number | null {
     return this._rateLimitRemaining
   }
 
+  /**
+   * trees API から tree のエントリを取得する。isRecursive なら配下のディレクトリもたどり、結果が切り詰められたかを isTruncated で返す
+   */
   public async getTree(
     repository: string,
     treeSha: string,
@@ -153,13 +172,13 @@ export class GitHubContentClient implements IGitHubContentClient {
       },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
-    const remaining = response.headers.get("x-ratelimit-remaining")
-    if (remaining !== null) this._rateLimitRemaining = Number(remaining)
+    const rateLimitRemaining = response.headers.get("x-ratelimit-remaining")
+    if (rateLimitRemaining !== null) this._rateLimitRemaining = Number(rateLimitRemaining)
     if (response.status === 404) throw new GitHubNotFoundError(path)
     /**
      * 403 は権限不足でも返るので、残りが 0 か Retry-After（secondary rate limit）があるときだけ rate limit とみなす
      */
-    if ((response.status === 403 || response.status === 429) && (remaining === "0" || response.headers.has("retry-after"))) {
+    if ((response.status === 403 || response.status === 429) && (rateLimitRemaining === "0" || response.headers.has("retry-after"))) {
       throw new GitHubRateLimitError(path)
     }
     if (!response.ok) throw new Error(`GitHub request failed: ${response.status} ${path}`)

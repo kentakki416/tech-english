@@ -12,7 +12,7 @@ import { splitSpeechText } from "./split-speech-text"
 const BILLED_REQUESTS_PER_PART = 2
 
 /**
- * 1 問の音声を作るときに Polly で課金される文字数の見込み。
+ * 1 問の音声を作るときに Polly で課金される文字数の見込みを返す。
  * 文字数は UTF-16 の長さで数えるので、Polly の数え方（コードポイント）以上になり、見込みは実際より少なくならない
  */
 export const estimateBilledCharacters = (blocks: PassageBlock[]): number => {
@@ -26,6 +26,6 @@ export const estimateBilledCharacters = (blocks: PassageBlock[]): number => {
 }
 
 /**
- * now を含む月（UTC の暦月。AWS の請求の月）の初め
+ * now を含む月（UTC の暦月。AWS の請求の月）の初めの時刻を返す
  */
 export const getBillingMonthStart = (now: Date): Date => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))

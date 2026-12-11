@@ -39,15 +39,18 @@ export type BuildDraftContentResult = {
 }
 
 /**
- * 末尾が数字の表記（「段落 2」「見出し 1」）の後ろには空白を入れて続ける（「段落 2 の本文」「コードの本文」）
+ * ブロックの表記に続きの文をつなぐ。末尾が数字の表記（「段落 2」「見出し 1」）の後ろには空白を入れる（「段落 2 の本文」「コードの本文」）
  */
 const joinLabel = (label: string, rest: string): string => (/\d$/.test(label) ? `${label} ${rest}` : `${label}${rest}`)
 
 /**
- * 要確認の理由でのブロックの表記（「段落 2」「見出し 1」「コード」、範囲外は「ブロック n」）。
- * api の formatBlockLabel（公開の条件のメッセージ）と同じ規則。見出しにも番号を付け、和訳の無い見出しが複数あっても理由を区別できるようにする
+ * blockIndex から、要確認の理由でのブロックの表記（「段落 2」「見出し 1」「コード」、範囲外は「ブロック n」）を返す関数を作る。
+ * api の formatBlockLabel（公開の条件のメッセージ）と同じ規則
  */
 const createBlockLabeler = (blocks: PassageBlock[]): ((blockIndex: number) => string) => {
+  /**
+   * 見出しにも番号を付け、和訳の無い見出しが複数あっても理由を区別できるようにする
+   */
   const headingNumbers = numberHeadings(blocks)
   const paragraphNumbers = numberParagraphs(blocks)
   return (blockIndex) => {
@@ -72,10 +75,16 @@ const findProseSurfaceRange = (
   return findSurfaceRange(block.text, surface)
 }
 
+/**
+ * 用語集の項目の位置（ブロック・開始・終わり）を、同じ位置の重複を見分けるキーの文字列にする
+ */
 const buildPositionKey = (entry: Pick<DraftGlossaryEntry, "blockIndex" | "endOffset" | "startOffset">): string =>
   `${entry.blockIndex}:${entry.startOffset}:${entry.endOffset}`
 
-const normalizeNote = (noteJa: string | null): string | null => (noteJa === null || noteJa.trim() === "" ? null : noteJa)
+/**
+ * 用語集の補足（noteJa）が空白だけなら null にし、それ以外はそのまま返す
+ */
+const normalizeGlossaryNote = (noteJa: string | null): string | null => (noteJa === null || noteJa.trim() === "" ? null : noteJa)
 
 /**
  * 和訳をブロックに入れる（code・範囲外・空白だけの和訳は無視）。前回の生成の和訳が残っていても入れ直す
@@ -119,7 +128,7 @@ const locateGlossary = (
       endOffset: range.endOffset,
       lemma: item.lemma,
       meaningJa: item.meaningJa,
-      noteJa: normalizeNote(item.noteJa),
+      noteJa: normalizeGlossaryNote(item.noteJa),
       partOfSpeech: item.partOfSpeech,
       startOffset: range.startOffset,
       surface: item.surface,
@@ -168,42 +177,44 @@ export const buildDraftContent = (input: BuildDraftContentInput): BuildDraftCont
     }
 
     let targetEntry: DraftGlossaryEntry | null = null
-    const target = question.vocabularyTarget
-    if (question.type === "vocabulary" && target) {
-      targetEntry = glossary.find((entry) => entry.blockIndex === target.blockIndex && entry.surface === target.surface) ?? null
+    const vocabularyTarget = question.vocabularyTarget
+    if (question.type === "vocabulary" && vocabularyTarget) {
+      targetEntry = glossary.find(
+        (entry) => entry.blockIndex === vocabularyTarget.blockIndex && entry.surface === vocabularyTarget.surface,
+      ) ?? null
       if (!targetEntry) {
-        const range = findProseSurfaceRange(input.blocks, target.blockIndex, target.surface)
+        const range = findProseSurfaceRange(input.blocks, vocabularyTarget.blockIndex, vocabularyTarget.surface)
         if (range) {
           targetEntry = {
-            blockIndex: target.blockIndex,
+            blockIndex: vocabularyTarget.blockIndex,
             endOffset: range.endOffset,
-            lemma: target.surface,
+            lemma: vocabularyTarget.surface,
             meaningJa: "",
             noteJa: null,
             partOfSpeech: null,
             startOffset: range.startOffset,
-            surface: target.surface,
+            surface: vocabularyTarget.surface,
           }
           glossary.push(targetEntry)
           attentionReasons.push(
-            `${questionLabel}：対象の語句「${target.surface}」を用語集に追加しました。意味を入力してください`,
+            `${questionLabel}：対象の語句「${vocabularyTarget.surface}」を用語集に追加しました。意味を入力してください`,
           )
         } else {
           attentionReasons.push(
-            `${questionLabel}：対象の語句「${target.surface}」が${joinLabel(labelBlock(target.blockIndex), "に見つかりません")}`,
+            `${questionLabel}：対象の語句「${vocabularyTarget.surface}」が${joinLabel(labelBlock(vocabularyTarget.blockIndex), "に見つかりません")}`,
           )
         }
       }
     }
 
-    const shuffled = shuffleChoices(
+    const shuffledChoices = shuffleChoices(
       { choices: question.choices, choicesJa: question.choicesJa, correctChoiceIndex: question.correctChoiceIndex },
       input.random,
     )
     const draftQuestion: Omit<DraftQuestion, "targetGlossaryIndex"> = {
-      choices: shuffled.choices,
-      choicesJa: shuffled.choicesJa,
-      correctChoiceIndex: shuffled.correctChoiceIndex,
+      choices: shuffledChoices.choices,
+      choicesJa: shuffledChoices.choicesJa,
+      correctChoiceIndex: shuffledChoices.correctChoiceIndex,
       evidenceBlockIndex: question.evidence.blockIndex,
       evidenceQuote: question.evidence.quote,
       explanationJa: question.explanationJa,

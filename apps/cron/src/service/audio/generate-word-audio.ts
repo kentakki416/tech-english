@@ -64,7 +64,7 @@ type GenerateWordAudioDeps = {
 }
 
 /**
- * 1 語分の音声を作る（トランザクションの外）。
+ * 1 語分の発音の mp3 を作って保存し、mp3 のキーと課金文字数を ready の outcome で返す（トランザクションの外）。
  * 課金された文字数は word_audio_id つきで記録する（失敗した語の分も数える）。
  * 設定の誤り（isFatalAudioGenerationError。Polly の資格情報・権限・voice、保存先の権限・bucket など）は throw し、それ以外の失敗は failed の outcome にする
  */
@@ -76,6 +76,9 @@ const generateOneWordAudio = async (
 ): Promise<WordAudioClaimOutcome> => {
   const textHash = calculateWordTextHash({ lemma: claim.lemma, voiceId: options.voiceId })
   const audioKey = buildWordAudioKey(textHash)
+  /**
+   * 課金された文字数を、この語の分として audio_synthesis_usages に 1 行記録する。0 以下なら記録しない
+   */
   const recordBilledCharacters = async (characters: number): Promise<void> => {
     /**
      * CHECK 制約（characters > 0）に合わせ、課金の無い応答は記録しない
@@ -84,9 +87,9 @@ const generateOneWordAudio = async (
     await repo.audioSynthesisUsageRepository.record({ characters, now: options.now(), target: { wordAudioId: claim.id } })
   }
   try {
-    const result = await deps.ttsClient.synthesizeAudio({ recordBilledCharacters, text: claim.lemma, voiceId: options.voiceId })
-    await deps.audioStorage.save(audioKey, result.audio)
-    return { audioKey, billedCharacters: result.billedCharacters, kind: "ready", textHash, voiceId: options.voiceId }
+    const synthesized = await deps.ttsClient.synthesizeAudio({ recordBilledCharacters, text: claim.lemma, voiceId: options.voiceId })
+    await deps.audioStorage.save(audioKey, synthesized.audio)
+    return { audioKey, billedCharacters: synthesized.billedCharacters, kind: "ready", textHash, voiceId: options.voiceId }
   } catch (error) {
     if (isFatalAudioGenerationError(error)) throw error
     return { error: describeAudioError(error), kind: "failed", maxAttempts: MAX_AUDIO_ATTEMPTS }
@@ -95,15 +98,18 @@ const generateOneWordAudio = async (
 
 /**
  * voice の変更で作り直して ready にしたら、前の mp3 を消す（キーが同じなら消さない）。保存先の設定の誤りは throw して止め、
- * それ以外の失敗は warn だけ（次に voice を変えるまで残るだけで、実害は無い）。lost_claim は何も消さない（取り直した実行が同じキーを使う）
+ * それ以外の失敗は warn を出すだけにする。ready にできなかったとき（lost_claim など）は何も消さない
  */
 const deletePreviousWordAudio = async (
   claim: ClaimedWordAudio,
   outcome: WordAudioClaimOutcome,
-  result: WordAudioClaimResult,
+  claimResult: WordAudioClaimResult,
   deps: GenerateWordAudioDeps,
 ): Promise<void> => {
-  if (outcome.kind !== "ready" || result !== "ready") return
+  /**
+   * lost_claim は何も消さない（取り直した実行が同じキーを使う）
+   */
+  if (outcome.kind !== "ready" || claimResult !== "ready") return
   if (claim.previousAudioKey === null || claim.previousAudioKey === outcome.audioKey) return
   try {
     await deps.audioStorage.delete(claim.previousAudioKey)
@@ -112,6 +118,9 @@ const deletePreviousWordAudio = async (
       logger.error("failed to delete a word audio file because of a storage configuration error", error, { key: claim.previousAudioKey })
       throw error
     }
+    /**
+     * 消せなかった mp3 は次に voice を変えるまで残るだけで、実害は無い
+     */
     logger.warn("failed to delete a word audio file", { error: describeAudioError(error), key: claim.previousAudioKey })
   }
 }
@@ -130,7 +139,7 @@ export const generateWordAudio = async (
   repo: GenerateWordAudioRepo,
   deps: GenerateWordAudioDeps,
 ): Promise<GenerateWordAudioResult> => {
-  const result: GenerateWordAudioResult = {
+  const runResult: GenerateWordAudioResult = {
     failedCount: 0,
     isMonthlyLimitReached: false,
     lostClaimCount: 0,
@@ -166,8 +175,8 @@ export const generateWordAudio = async (
       /**
        * この語と残りの確保を、失敗回数を増やさずに外す（generating は pending に戻り、ready のまま確保した行は前の音声のまま）
        */
-      for (const remaining of claims.slice(index)) await repo.wordAudioRepository.releaseClaim(remaining)
-      result.isMonthlyLimitReached = true
+      for (const remainingClaim of claims.slice(index)) await repo.wordAudioRepository.releaseClaim(remainingClaim)
+      runResult.isMonthlyLimitReached = true
       break
     }
 
@@ -193,13 +202,13 @@ export const generateWordAudio = async (
     }
     await deletePreviousWordAudio(claim, outcome, claimResult, deps)
 
-    if (claimResult === "failed") result.failedCount++
+    if (claimResult === "failed") runResult.failedCount++
     if (claimResult === "lost_claim") {
-      result.lostClaimCount++
+      runResult.lostClaimCount++
       logger.warn("word audio was reclaimed by another run; the result was discarded", { lemma: claim.lemma })
     }
-    if (claimResult === "ready") result.readyCount++
-    if (claimResult === "retry_later") result.retryLaterCount++
+    if (claimResult === "ready") runResult.readyCount++
+    if (claimResult === "retry_later") runResult.retryLaterCount++
   }
-  return result
+  return runResult
 }

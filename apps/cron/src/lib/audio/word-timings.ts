@@ -30,12 +30,15 @@ export const convertSpeechMarksToWordTimings = (input: {
 }): AudioWordTiming[] => {
   const indexMap = createUtf8ToUtf16IndexMap(input.part.text)
   const lastByte = indexMap.length - 1
-  const toSpeechIndex = (byteOffset: number): number =>
+  /**
+   * パートのテキストの UTF-8 のバイト位置を、読み上げ用テキストの UTF-16 の位置にする。範囲外のバイト位置はパートの端にそろえる
+   */
+  const convertByteOffsetToSpeechIndex = (byteOffset: number): number =>
     (indexMap[Math.min(Math.max(byteOffset, 0), lastByte)] ?? 0) + input.part.start
 
   const words = input.marks
     .map((mark) => ({
-      ...mapSpeechRangeToSource(input.speech, toSpeechIndex(mark.start), toSpeechIndex(mark.end)),
+      ...mapSpeechRangeToSource(input.speech, convertByteOffsetToSpeechIndex(mark.start), convertByteOffsetToSpeechIndex(mark.end)),
       time: mark.time,
     }))
     .filter((word) => word.endOffset > word.startOffset)

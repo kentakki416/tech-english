@@ -110,6 +110,9 @@ export type GenerateQuestionsPromptInput = Pick<Passage, "blocks" | "title" | "w
   retryErrors: string[]
 }
 
+/**
+ * 生成の user message を作る。番号つきのブロックの XML と設問数の指示を並べ、再生成のときは前回の出力が不合格だった理由も足す
+ */
 export const buildGenerateQuestionsUserContent = (input: GenerateQuestionsPromptInput): string => {
   const sections = [
     buildPassagePrompt({

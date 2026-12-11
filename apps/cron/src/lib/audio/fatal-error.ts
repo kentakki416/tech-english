@@ -46,8 +46,8 @@ const FATAL_STORAGE_ERROR_NAMES = [
 const FATAL_AUDIO_GENERATION_ERROR_NAMES: ReadonlySet<string> = new Set([...FATAL_STORAGE_ERROR_NAMES, ...FATAL_TTS_ERROR_NAMES])
 
 /**
- * 音声の生成（音声合成・mp3 の保存・使わなくなった mp3 の削除）で、再試行しても直らない設定の誤りか。
- * true なら生成タスクは失敗回数を増やさずに確保を戻して止める（全件が failed にならないように。保存の失敗は Polly の料金もかかるので早く止める）
+ * 音声の生成（音声合成・mp3 の保存・使わなくなった mp3 の削除）のエラーが、再試行しても直らない設定の誤り
+ * （FATAL_TTS_ERROR_NAMES・FATAL_STORAGE_ERROR_NAMES の name のエラー）かを判定する
  */
 export const isFatalAudioGenerationError = (error: unknown): error is Error =>
   error instanceof Error && FATAL_AUDIO_GENERATION_ERROR_NAMES.has(error.name)

@@ -20,6 +20,9 @@ const NOW = new Date("2026-10-14T03:00:00.000Z")
 
 const VOICE_ID = "Joanna"
 
+/**
+ * generating で確保した、前の mp3 の無い見出し語（escape hatch）を作る。overrides で項目を上書きする
+ */
 const buildClaim = (overrides: Partial<ClaimedWordAudio> = {}): ClaimedWordAudio => ({
   claimedStatus: "generating",
   generationStartedAt: NOW,
@@ -29,6 +32,9 @@ const buildClaim = (overrides: Partial<ClaimedWordAudio> = {}): ClaimedWordAudio
   ...overrides,
 })
 
+/**
+ * generateWordAudio の入力（1 回 300 語・月の上限 1,800,000 文字・voice は VOICE_ID）を作る。overrides で項目を上書きする
+ */
 const buildInput = (overrides: Partial<GenerateWordAudioInput> = {}): GenerateWordAudioInput => ({
   maxWordsPerRun: 300,
   monthlyCharacterLimit: 1_800_000,
@@ -37,6 +43,9 @@ const buildInput = (overrides: Partial<GenerateWordAudioInput> = {}): GenerateWo
   ...overrides,
 })
 
+/**
+ * Repository の偽物を作る。claimTargets は options.claims（既定は buildClaim() の 1 件）、completeClaim は options.completeResult（既定は ready）、今月の課金文字数は options.usedCharacters（既定は 0）を返す
+ */
 const createFakeRepo = (options: { claims?: ClaimedWordAudio[]; completeResult?: WordAudioClaimResult; usedCharacters?: number } = {}) => {
   const wordAudioRepository = {
     claimTargets: vi.fn<WordAudioRepository["claimTargets"]>(async () => options.claims ?? [buildClaim()]),
@@ -57,16 +66,25 @@ const createFakeRepo = (options: { claims?: ClaimedWordAudio[]; completeResult?:
 class BilledFakeTtsClient implements TtsClient {
   private _fake = new FakeTtsClient()
 
+  /**
+ * FakeTtsClient の読み上げの結果をそのまま返す（課金文字数は記録しない）
+ */
   public async synthesize(input: SynthesizeInput) {
     return this._fake.synthesize(input)
   }
 
+  /**
+ * mp3 の 1 リクエスト分として、テキストの長さを記録してから、FakeTtsClient の mp3 を課金文字数つきで返す
+ */
   public async synthesizeAudio(input: SynthesizeInput) {
     await input.recordBilledCharacters(input.text.length)
     return { audio: (await this._fake.synthesizeAudio(input)).audio, billedCharacters: input.text.length }
   }
 }
 
+/**
+ * synthesizeAudio が error を throw する音声合成の偽物を作る
+ */
 const createFailingTtsClient = (error: Error): TtsClient => ({
   synthesize: vi.fn(),
   synthesizeAudio: vi.fn(async () => {
@@ -74,13 +92,22 @@ const createFailingTtsClient = (error: Error): TtsClient => ({
   }),
 })
 
+/**
+ * save・delete を記録する mp3 の保存先の偽物を作る。save は `/media/{key}` を返す
+ */
 const createFakeStorage = () => ({
   delete: vi.fn<Storage["delete"]>(async () => undefined),
   save: vi.fn<Storage["save"]>(async (key) => `/media/${key}`),
 })
 
+/**
+ * generateWordAudio の deps（保存先の偽物と音声合成）を作る。音声合成の既定は FakeTtsClient
+ */
 const createDeps = (ttsClient: TtsClient = new FakeTtsClient()) => ({ audioStorage: createFakeStorage(), ttsClient })
 
+/**
+ * call 回目の completeClaim に渡された生成の結果を返す。呼ばれていなければ throw する
+ */
 const readOutcome = (repo: ReturnType<typeof createFakeRepo>, call = 0): WordAudioClaimOutcome => {
   const outcome = repo.wordAudioRepository.completeClaim.mock.calls[call]?.[1]
   if (!outcome) throw new Error("completeClaim was not called")

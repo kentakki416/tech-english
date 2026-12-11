@@ -29,6 +29,9 @@ import {
 const { warnMock } = vi.hoisted(() => ({ warnMock: vi.fn() }))
 vi.mock("@repo/logger", () => ({ logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: warnMock } }))
 
+/**
+ * collectGitHubSource の入力（上限は文書 100・本文候補 200、rate limit の閾値は 100）を作る。overrides で項目を上書きする
+ */
 const buildInput = (overrides: Partial<CollectGitHubSourceInput> = {}): CollectGitHubSourceInput => ({
   maxDocuments: 100,
   maxPassages: 200,
@@ -39,7 +42,8 @@ const buildInput = (overrides: Partial<CollectGitHubSourceInput> = {}): CollectG
 })
 
 /**
- * docs/ に Markdown（本文候補 2 件ずつ。ファイルごとに単語を変えて content_hash を分ける）を並べたコミット
+ * docs/ の paths に Markdown（本文候補 2 件ずつ。ファイルごとに単語を変えて content_hash を分ける）を置いたコミットを返す、
+ * GitHub の client の偽物の設定を作る。overrides で設定を上書きする
  */
 const buildGitHubOptions = (paths: string[], overrides: Partial<FakeGitHubOptions> = {}): FakeGitHubOptions => ({
   contents: Object.fromEntries(paths.map((path, index) => {
