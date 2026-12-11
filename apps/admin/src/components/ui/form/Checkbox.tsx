@@ -7,6 +7,9 @@ interface CheckboxProps {
   disabled?: boolean;
 }
 
+/**
+ * チェックボックスとラベル。押すと onChange にチェックの有無を渡し、disabled なら押せない見た目にする
+ */
 export default function Checkbox({
   label,
   checked,

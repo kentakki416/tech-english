@@ -5,6 +5,9 @@ interface BreadcrumbProps {
   pageTitle: string;
 }
 
+/**
+ * ページの見出しと、パンくず（Home へのリンクと今のページの名前）を横に並べる
+ */
 export default function PageBreadcrumb({ pageTitle }: BreadcrumbProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-6">

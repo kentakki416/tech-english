@@ -4,6 +4,9 @@ type PaginationProps = {
   onPageChange: (page: number) => void;
 }
 
+/**
+ * 画面の中で行う表のページ送り（Previous・今のページの前後の番号・Next）。押すと onPageChange に移る先のページを渡す。番号の外にページが残っていれば「...」を出す
+ */
 export default function Pagination({
   currentPage,
   totalPages,
@@ -11,7 +14,7 @@ export default function Pagination({
 }: PaginationProps) {
   const pagesAroundCurrent = Array.from(
     { length: Math.min(3, totalPages) },
-    (_, i) => i + Math.max(currentPage - 1, 1)
+    (_, index) => index + Math.max(currentPage - 1, 1)
   )
 
   return (

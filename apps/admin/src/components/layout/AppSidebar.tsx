@@ -29,8 +29,8 @@ const MENU_PATHS = navSections.flatMap((section) =>
 )
 
 /**
- * 今のページに対応するメニューのリンク先。下の階層のページ（/sources/new など）は、前方一致するうち最も長いものにする
- * （`/` は `${path}/` の前方一致が `//` になるので、完全一致のときだけ当たる）。MENU_PATH_ALIASES のページはその寄せ先
+ * 今のページ（pathname）で選択中にするメニューのリンク先を返す。下の階層のページ（/sources/new など）は、前方一致するうち最も長いものにする
+ * （`/` は `${path}/` の前方一致が `//` になるので、完全一致のときだけ当たる）。MENU_PATH_ALIASES のページはその寄せ先で、当たるものが無ければ null
  */
 const findActiveMenuPath = (pathname: string): string | null =>
   MENU_PATH_ALIASES.find((alias) => pathname.startsWith(alias.prefix))?.menuPath
@@ -38,6 +38,9 @@ const findActiveMenuPath = (pathname: string): string | null =>
     .filter((path) => pathname === path || pathname.startsWith(`${path}/`))
     .reduce<string | null>((longest, path) => (longest === null || path.length > longest.length ? path : longest), null)
 
+/**
+ * 今のページで選択中にするメニューを持つサブメニューの位置（セクションと項目の番号）を返す。サブメニューの中に無ければ null
+ */
 const findSubmenuByPathname = (pathname: string): SubmenuState => {
   const activePath = findActiveMenuPath(pathname)
   for (const [sectionIndex, section] of navSections.entries()) {
@@ -47,22 +50,35 @@ const findSubmenuByPathname = (pathname: string): SubmenuState => {
   return null
 }
 
+/**
+ * サブメニューの要素と高さを覚えるときのキー（「セクションの番号-項目の番号」）を作る
+ */
 const buildSubmenuKey = (sectionIndex: number, itemIndex: number): string => `${sectionIndex}-${itemIndex}`
 
+/**
+ * 左のサイドバー。ロゴと、メニュー・デモのセクションを並べ、今のページのメニューを選択中にする。サブメニューは押して開閉し、ページを移ると今のページのサブメニューを開き直す。
+ * 畳んでいるときはマウスを乗せると広げる
+ */
 export default function AppSidebar() {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar()
   const pathname = usePathname()
 
+  /**
+   * セクションと項目の番号のサブメニューが開いているかを判定する
+   */
   const isSubmenuOpen = (sectionIndex: number, itemIndex: number): boolean =>
     openSubmenu?.sectionIndex === sectionIndex && openSubmenu?.itemIndex === itemIndex
 
+  /**
+   * セクションのメニューの項目を並べる。サブメニューを持つ項目は開閉のボタンとサブメニュー、ほかはページへのリンクにする
+   */
   const renderMenuItems = (items: NavItem[], sectionIndex: number) => (
     <ul className="flex flex-col gap-4">
       {items.map((nav, itemIndex) => (
         <li key={nav.name}>
           {nav.subItems ? (
             <button
-              onClick={() => handleSubmenuToggle(sectionIndex, itemIndex)}
+              onClick={() => toggleSubmenu(sectionIndex, itemIndex)}
               className={`menu-item group  ${
                 isSubmenuOpen(sectionIndex, itemIndex)
                   ? "menu-item-active"
@@ -154,6 +170,9 @@ export default function AppSidebar() {
   )
 
   const activePath = findActiveMenuPath(pathname)
+  /**
+   * path が選択中のメニューのリンク先かを判定する
+   */
   const isActive = useCallback((path: string) => path === activePath, [activePath])
 
   const [openSubmenu, setOpenSubmenu] = useState<SubmenuState>(() =>
@@ -185,7 +204,10 @@ export default function AppSidebar() {
     }
   }, [openSubmenu])
 
-  const handleSubmenuToggle = (sectionIndex: number, itemIndex: number) => {
+  /**
+   * セクションと項目の番号のサブメニューを開く。既に開いていれば閉じる（開けるのは 1 つだけ）
+   */
+  const toggleSubmenu = (sectionIndex: number, itemIndex: number) => {
     setOpenSubmenu((prevOpenSubmenu) =>
       prevOpenSubmenu?.sectionIndex === sectionIndex && prevOpenSubmenu.itemIndex === itemIndex
         ? null

@@ -7,6 +7,9 @@ interface ComponentCardProps {
   desc?: string;
 }
 
+/**
+ * 見出しと説明（desc があるとき）の付いたカード。children を本文に縦に並べる
+ */
 export default function ComponentCard({
   title,
   children,

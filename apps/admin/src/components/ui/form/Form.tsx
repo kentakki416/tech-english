@@ -6,6 +6,9 @@ interface FormProps {
   className?: string;
 }
 
+/**
+ * 送信の既定の動作（ページの移動）を止めてから onSubmit を呼ぶ form
+ */
 const Form: FC<FormProps> = ({ onSubmit, children, className }) => {
   return (
     <form

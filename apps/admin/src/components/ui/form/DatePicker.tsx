@@ -18,6 +18,9 @@ type PropsType = {
   placeholder?: string;
 }
 
+/**
+ * 日付の入力欄。id の input に flatpickr を付け（mode・defaultDate・onChange を渡す）、外すときに片付ける。label があれば上に出す
+ */
 export default function DatePicker({
   id,
   mode,
@@ -27,7 +30,7 @@ export default function DatePicker({
   placeholder,
 }: PropsType) {
   useEffect(() => {
-    const flatPickr = flatpickr(`#${id}`, {
+    const flatpickrInstance = flatpickr(`#${id}`, {
       mode: mode || "single",
       static: true,
       monthSelectorType: "static",
@@ -37,8 +40,8 @@ export default function DatePicker({
     })
 
     return () => {
-      if (!Array.isArray(flatPickr)) {
-        flatPickr.destroy()
+      if (!Array.isArray(flatpickrInstance)) {
+        flatpickrInstance.destroy()
       }
     }
   }, [mode, onChange, id, defaultDate])

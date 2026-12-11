@@ -11,6 +11,9 @@ interface TextareaProps {
   hint?: string;
 }
 
+/**
+ * 複数行の入力欄。disabled・error で見た目を変え、hint を下に出す（error なら赤）。入力したら onChange に文字を渡す
+ */
 export default function TextArea({
   placeholder = "Enter your message",
   rows = 3,
@@ -21,9 +24,12 @@ export default function TextArea({
   error = false,
   hint = "",
 }: TextareaProps) {
-  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+  /**
+   * 入力した文字を onChange に渡す
+   */
+  const changeText = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (onChange) {
-      onChange(e.target.value)
+      onChange(event.target.value)
     }
   }
 
@@ -43,7 +49,7 @@ export default function TextArea({
         placeholder={placeholder}
         rows={rows}
         value={value}
-        onChange={handleChange}
+        onChange={changeText}
         disabled={disabled}
         className={textareaClasses}
       />

@@ -8,6 +8,9 @@ interface DropdownProps {
   className?: string;
 }
 
+/**
+ * isOpen の間だけ出すメニューの枠。枠の外（開閉のボタン .dropdown-toggle を除く）を押すと onClose を呼ぶ
+ */
 export function Dropdown({
   isOpen,
   onClose,
@@ -17,7 +20,10 @@ export function Dropdown({
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    /**
+     * メニューの枠と開閉のボタン（.dropdown-toggle）の外を押したら onClose を呼ぶ
+     */
+    const closeOnOutsideClick = (event: MouseEvent) => {
       if (
         dropdownRef.current &&
       !dropdownRef.current.contains(event.target as Node) &&
@@ -27,9 +33,9 @@ export function Dropdown({
       }
     }
 
-    document.addEventListener("mousedown", handleClickOutside)
+    document.addEventListener("mousedown", closeOnOutsideClick)
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside)
+      document.removeEventListener("mousedown", closeOnOutsideClick)
     }
   }, [onClose])
 
