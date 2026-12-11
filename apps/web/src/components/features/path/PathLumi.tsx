@@ -5,10 +5,8 @@ import { buildTileLeft, PATH_LUMI_HEAD_HEIGHT, PATH_LUMI_SIZE, type TilePoint } 
 const SQUASH_STYLE = { transformOrigin: `50% ${LUMI_GROUND_RATIO * 100}%` }
 
 /**
- * 現在地のマスに立つルミと影。情報はマスの読み上げのラベルで伝えるので飾りにする。
- * ジャンプの演出が別々に動かせるよう、動かす箱（影を含む）・跳ねる箱・つぶれる箱（足元を支点）を入れ子にし、いちばん内側に idle と jump の 2 枚を重ねる。
- * jump の絵（ふだんは不透明度 0）は演出の間だけ置く。fadingPose は替える前の絵で、idle の上に重ねて消し、下の新しい絵に替える。
- * preloadPoses は演出の途中で替える絵で、隠して先に読む
+ * 現在地のマスに立つルミと影を、読み上げない飾りとして出す。動かす箱（影を含む）・跳ねる箱・つぶれる箱（足元を支点）を入れ子にし、いちばん内側に今の絵（pose）を置く。
+ * その上に、替える前の絵（fadingPose）と、hasJumpPose のときは jump の絵（ふだんは不透明度 0）を重ね、preloadPoses（演出の途中で替える絵）は隠して先に読む
  */
 export function PathLumi({
   fadingPose,
@@ -28,7 +26,13 @@ export function PathLumi({
   top: number
 }) {
   return (
+    /**
+     * 情報はマスの読み上げのラベルで伝えるので、飾りにする
+     */
     <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: `calc(${buildTileLeft(offset)} + ${stand.x}px)`, top: top + stand.y }}>
+      {/**
+        * ジャンプの演出が部品を別々に動かせるよう、箱を入れ子にする
+        */}
       <div
         className="absolute"
         data-lumi-part="mover"

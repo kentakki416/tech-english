@@ -8,7 +8,7 @@ import { formatBlockLabel, type PassageErrorMarks, type PassageForm } from "@/fe
 import { labelClass, textareaClass } from "@/libs/ui-classes"
 
 /**
- * ブロックの数と種類は変えられない
+ * 問題の確認・修正の画面の本文のタブ。ブロックごとの英文を編集し、保存で空と指摘されたブロックに印を付ける。ブロックの数と種類は変えられない
  */
 export function BodyTab({
   blocks,
@@ -21,7 +21,10 @@ export function BodyTab({
   marks: PassageErrorMarks
   onChange: Dispatch<SetStateAction<PassageForm>>
 }) {
-  const updateText = (blockIndex: number, text: string) =>
+  /**
+   * blockIndex 番目のブロックの英文を text に書き換える
+   */
+  const updateBlockText = (blockIndex: number, text: string) =>
     onChange((current) => ({
       ...current,
       blocks: current.blocks.map((block, index) => (index === blockIndex ? { ...block, text } : block)),
@@ -41,7 +44,7 @@ export function BodyTab({
             <textarea
               className={`${textareaClass} ${block.type === "code" ? "font-mono text-theme-xs" : ""} ${isBlank ? "border-error-500 dark:border-error-500" : ""}`}
               id={`body-${blockIndex}`}
-              onChange={(event) => updateText(blockIndex, event.target.value)}
+              onChange={(event) => updateBlockText(blockIndex, event.target.value)}
               rows={block.type === "heading" ? 1 : block.type === "code" ? 7 : 5}
               value={text}
             />

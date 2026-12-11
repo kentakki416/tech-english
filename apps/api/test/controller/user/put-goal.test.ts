@@ -6,7 +6,7 @@ import { UserPutGoalController } from "../../../src/controller/user/put-goal"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { userRouter } from "../../../src/routes/user-router"
+import { createUserRouter } from "../../../src/routes/user-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -14,7 +14,7 @@ const app = createTestApp()
 
 app.use(
   "/api/user",
-  userRouter({ putGoal: new UserPutGoalController(new DrizzleUserGoalRepository(testDb), new DrizzleUserRepository(testDb)) }),
+  createUserRouter({ putGoal: new UserPutGoalController(new DrizzleUserGoalRepository(testDb), new DrizzleUserRepository(testDb)) }),
 )
 attachUnhandledExceptionHandler(app)
 
@@ -25,6 +25,9 @@ const VALID_BODY = {
   weekly_target: 5,
 }
 
+/**
+ * ユーザーの学習の目標の行（`user_goals` テーブル）を読む
+ */
 const selectGoalRows = async (userId: number) => testDb.select().from(userGoals).where(eq(userGoals.userId, userId))
 
 beforeEach(async () => {

@@ -18,13 +18,20 @@ const LOAD_FAILURE_MESSAGES: Record<LoadMoreUserAttemptsFailureReason, string> =
   unavailable: "続きを読み込めませんでした。もう一度押してください。",
 }
 
+/**
+ * ユーザーの学習履歴（解いた問題）の表。提出日時はユーザーのタイムゾーンで出し、「さらに読み込む」で続きを Server Action で読んで末尾に足す。
+ * 読み込めなかったら理由を出す
+ */
 export function UserAttemptList({ initialPage, timeZone, userId }: { initialPage: GetAdminUserAttemptsResponse, timeZone: string, userId: number }) {
   const [attempts, setAttempts] = useState<Attempt[]>(initialPage.attempts)
   const [nextCursor, setNextCursor] = useState<number | null>(initialPage.next_cursor)
   const [failureReason, setFailureReason] = useState<LoadMoreUserAttemptsFailureReason | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  const loadMore = () => {
+  /**
+   * 学習履歴の続き（nextCursor から）を Server Action で読み、表の末尾に足して次の cursor を覚える。失敗したら理由を出し、続きが無ければ何もしない
+   */
+  const loadMoreAttempts = () => {
     if (nextCursor === null) return
     startTransition(async () => {
       /**
@@ -36,7 +43,7 @@ export function UserAttemptList({ initialPage, timeZone, userId }: { initialPage
         return
       }
       setFailureReason(null)
-      setAttempts(previous => [...previous, ...result.page.attempts])
+      setAttempts(loadedAttempts => [...loadedAttempts, ...result.page.attempts])
       setNextCursor(result.page.next_cursor)
     })
   }
@@ -88,7 +95,7 @@ export function UserAttemptList({ initialPage, timeZone, userId }: { initialPage
       <div className="flex flex-col items-center gap-2 px-5 py-4 sm:px-6">
         {failureReason !== null && <p className="text-theme-xs text-error-600 dark:text-error-500">{LOAD_FAILURE_MESSAGES[failureReason]}</p>}
         {nextCursor !== null && (
-          <button className={`${outlineButtonClass} disabled:cursor-not-allowed disabled:opacity-50`} disabled={isPending} type="button" onClick={loadMore}>
+          <button className={`${outlineButtonClass} disabled:cursor-not-allowed disabled:opacity-50`} disabled={isPending} type="button" onClick={loadMoreAttempts}>
             {isPending ? "読み込み中…" : "さらに読み込む"}
           </button>
         )}

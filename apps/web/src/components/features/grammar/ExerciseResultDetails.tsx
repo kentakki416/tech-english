@@ -5,7 +5,7 @@ import { describeGrammarAnswer, isJapaneseText } from "@/features/grammar/exerci
 import { GrammarInlineText } from "./GrammarInlineText"
 
 /**
- * 1 問の正誤・正しい答え・解説・よくある間違い。不正解は責める言葉にせず、正しい答えと理由で学べるようにする
+ * 1 問の採点の結果（正誤・正しい答え・解説）を出し、不正解ならよくある間違いも出す。正しい答えは、日本語でなければ英文の書体で出す
  */
 export function ExerciseResultDetails({
   choiceOrder,
@@ -23,6 +23,9 @@ export function ExerciseResultDetails({
       <div>
         <p className={`flex items-center gap-2 text-base font-bold ${result.is_correct ? "text-correct" : "text-wrong"}`}>
           <span aria-hidden>{result.is_correct ? "✓" : "✕"}</span>
+          {/**
+            * 不正解は責める言葉にせず、正しい答えと理由で学べるようにする
+            */}
           {result.is_correct ? "正解" : "もう一度見てみましょう"}
         </p>
         <p className="mt-2 text-sm text-fg">

@@ -17,6 +17,9 @@ interface InputProps {
   hint?: string;
 }
 
+/**
+ * 1 行の入力欄。disabled・error・success で見た目を変え、hint を下に出す（error なら赤、success なら緑）
+ */
 const Input: FC<InputProps> = ({
   type = "text",
   id,

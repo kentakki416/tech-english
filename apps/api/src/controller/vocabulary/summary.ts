@@ -16,6 +16,9 @@ export class VocabularySummaryController {
     private _vocabularyRepository: VocabularyRepository,
   ) {}
 
+  /**
+   * 自分の単語のカードの段階ごとの数（新しい・覚えている途中・覚えた）と、今日復習する数・次に出す日を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.vocabulary.getVocabularySummary(
       req.userId!,

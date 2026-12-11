@@ -26,7 +26,7 @@ const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.
 const renderDialect = (renderClient as unknown as { dialect: { sqlToQuery: (query: unknown) => { params: unknown[]; sql: string } } }).dialect
 
 /**
- * バインド変数の番号（$1, $2, ...）は値の数で変わるので $? にそろえ、生の sql の改行と空白は 1 つの空白にする
+ * SQL の文字列のバインド変数の番号（$1, $2, ...）を、値の数で変わらないように $? にそろえ、生の sql の改行と空白は 1 つの空白にする
  */
 const normalizeSql = (text: string): string => text.replace(/\$\d+/g, "$?").replace(/\s+/g, " ").trim()
 
@@ -56,6 +56,9 @@ const createRecordingQuery = (result: unknown, calls: RecordedCall[]): object =>
  */
 const createFakeDb = (results: unknown[]) => {
   const queries: RecordedCall[][] = []
+  /**
+ * method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を queries に足し、results の次の値を返す記録するクエリの偽物を返す
+ */
   const startQuery = (method: string) => (...args: unknown[]) => {
     const calls: RecordedCall[] = [{ args, method }]
     const result = results[queries.length] ?? []
@@ -85,6 +88,9 @@ const renderQuery = (calls: RecordedCall[] | undefined) => {
   return { params: query.params, sql: normalizeSql(query.sql) }
 }
 
+/**
+ * 記録した呼び出しから、最初の method の呼び出しの引数を返す。無ければ undefined
+ */
 const findArgs = (calls: RecordedCall[] | undefined, method: string): unknown[] | undefined =>
   calls?.find((call) => call.method === method)?.args
 

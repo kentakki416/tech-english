@@ -17,6 +17,9 @@ export class AdminAuthGoogleController {
     private _googleOAuthClient: IGoogleOAuthClient,
   ) {}
 
+  /**
+   * Google の認可コードで admin としてログインし、admin の access token・refresh token と admin の情報を返す。email が Google で未確認か、`admins` テーブルに無ければ 403 を返す
+   */
   public async execute(req: Request, res: Response) {
     logger.info("AdminAuthGoogleController: Verifying Google authorization code")
 

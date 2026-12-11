@@ -15,6 +15,9 @@ import { formatSeconds } from "@/libs/format"
 import { DifficultyMeter } from "./DifficultyMeter"
 import { SourceMeta } from "./SourceMeta"
 
+/**
+ * 問題一覧の 1 行に、自分の挑戦の状態（挑戦中・未挑戦、挑戦したことがあれば最高の正解数のマスと数）を表示する
+ */
 function MyStatus({ passage }: { passage: PassageListItemResponse }) {
   const { attempt_count: attemptCount, best_correct_count: bestCorrectCount, in_progress_attempt_id: inProgressAttemptId } = passage.my_status
   if (inProgressAttemptId !== null) {
@@ -36,8 +39,8 @@ function MyStatus({ passage }: { passage: PassageListItemResponse }) {
 }
 
 /**
- * 1 ページ目は Server Component から受け取り、2 ページ目以降は「さらに表示」で
- * Route Handler（`/api/passages`）から取得して後ろに足す。絞り込みが変わったら親が key を変えて状態を捨てる
+ * 問題の一覧（題名・取得元・タグ・難しさ・語数・制限時間・自分の状態）を表示する。「さらに表示」で 2 ページ目以降を取得して後ろに足し、
+ * 1 件も無いときは空の案内（絞り込み中なら解除のボタン）を表示する
  */
 export function PassageList({ initialPage, query }: { initialPage: GetPassageListResponse, query: PassageFilterQuery }) {
   const router = useRouter()
@@ -47,6 +50,9 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isClearing, startClearing] = useTransition()
 
+  /**
+   * 次のページの問題を Route Handler（`/api/passages`）から取得して一覧の後ろに足す。次のページが無ければ何もせず、失敗したら失敗の文を出す
+   */
   const loadMore = async () => {
     if (nextCursor === null) return
     setIsLoadingMore(true)

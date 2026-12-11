@@ -14,6 +14,9 @@ export type ClickHouseConfig = {
 export class ClickHouseDataWarehouse implements DataWarehouse {
   private readonly _client: ClickHouseClient
 
+  /**
+   * ClickHouse の client を作る。INSERT は async_insert で送り、確定を待ってから返す
+   */
   constructor(config: ClickHouseConfig) {
     this._client = createClient({
       clickhouse_settings: {
@@ -33,6 +36,9 @@ export class ClickHouseDataWarehouse implements DataWarehouse {
     })
   }
 
+  /**
+   * 行を JSONEachRow で table に INSERT する。空なら何もしない。失敗したら error のログを出して throw し直す
+   */
   public async insertAll(table: string, rows: Record<string, unknown>[]): Promise<void> {
     if (rows.length === 0) return
 
@@ -53,6 +59,9 @@ export class ClickHouseDataWarehouse implements DataWarehouse {
     }
   }
 
+  /**
+   * ClickHouse の client を閉じる
+   */
   public async close(): Promise<void> {
     await this._client.close()
   }

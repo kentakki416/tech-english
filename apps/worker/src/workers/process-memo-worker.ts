@@ -10,6 +10,9 @@ export type StartProcessMemoWorkerArgs = {
   redis: Redis
 }
 
+/**
+ * process-memo の queue のジョブを、concurrency 件まで同時に処理する BullMQ の worker を起動し、consumer を返す
+ */
 export const startProcessMemoWorker = (
   args: StartProcessMemoWorkerArgs,
 ): JobConsumer =>

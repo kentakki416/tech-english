@@ -13,8 +13,8 @@ import { DrizzleAuthAccountRepository } from "../../../src/repository/drizzle/au
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { IoRedisRefreshTokenRepository } from "../../../src/repository/redis"
-import { authRouter } from "../../../src/routes/auth-router"
-import { userRouter } from "../../../src/routes/user-router"
+import { createAuthRouter } from "../../../src/routes/auth-router"
+import { createUserRouter } from "../../../src/routes/user-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import {
   cleanupTestData,
@@ -38,7 +38,7 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 
 const app = createTestApp()
 
-app.use("/api/auth", authRouter({
+app.use("/api/auth", createAuthRouter({
   github: new AuthGitHubController(
     authAccountRepository,
     userRepository,
@@ -48,7 +48,7 @@ app.use("/api/auth", authRouter({
   ),
   refresh: new AuthRefreshController(refreshTokenRepository, userRepository),
 }))
-app.use("/api/user", userRouter({
+app.use("/api/user", createUserRouter({
   delete: new UserDeleteController(userRepository, refreshTokenRepository),
   get: new UserGetController(userRepository),
   update: new UserUpdateController(userRepository),
@@ -75,6 +75,9 @@ const createRefreshToken = async (userId: number): Promise<{ jti: string; token:
   return refreshToken
 }
 
+/**
+ * ユーザーの行（`users` テーブル）が残っているかを返す
+ */
 const hasUserRow = async (userId: number): Promise<boolean> =>
   (await testDb.$count(users, eq(users.id, userId))) > 0
 

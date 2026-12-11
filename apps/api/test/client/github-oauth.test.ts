@@ -12,11 +12,14 @@ const INPUT = {
 
 const client = new GitHubOAuthClient("client-id", "client-secret")
 
+/**
+ * body を JSON にした本文を持つ、status のレスポンスを作る
+ */
 const createJsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" }, status })
 
 /**
- * GitHub の 3 つのエンドポイントへの fetch を URL ごとに差し替える
+ * GitHub の 3 つのエンドポイントへの fetch を URL ごとに差し替え、差し替えた fetch の spy を返す。responses に無い URL は throw する
  */
 const stubGitHubFetch = (responses: { emails?: Response; token: Response; user?: Response }) =>
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {

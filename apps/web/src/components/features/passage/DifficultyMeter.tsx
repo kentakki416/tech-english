@@ -8,6 +8,9 @@ const LEVEL_BAR_CLASS: Record<PassageDifficulty, string> = defineClassNames({
   3: "bg-level-hard",
 })
 
+/**
+ * 問題の難しさを、高さの違う 3 本の棒のうち level 本までを色付けしたメーターと、名前（Easy・Normal・Hard）で表示する。showLabel が false なら名前は読み上げにだけ出す
+ */
 export function DifficultyMeter({ level, showLabel = true }: { level: PassageDifficulty, showLabel?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-fg-muted">

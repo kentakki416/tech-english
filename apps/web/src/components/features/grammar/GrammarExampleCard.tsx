@@ -21,6 +21,9 @@ const PAPER_MARK_CLASS = defineClassNames(
  */
 const CODE_MARK_CLASS = defineClassNames("rounded-[2px] bg-primary font-semibold text-on-primary")
 
+/**
+ * 紙の上に出す例文の英文を描く。学ぶ部分（highlight の区切り）は蛍光ペンの mark で囲み、バッククォートで囲んだ所はインラインコードにする
+ */
 function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"] }) {
   return buildExampleTextSegments(segments).map((segment, index) => {
     const parts = segment.parts.map((part, partIndex) =>
@@ -33,9 +36,12 @@ function PaperExampleText({ segments }: { segments: GrammarExample["en_segments"
 }
 
 /**
- * コードの箱の中のバッククォートはコードの一部なので、インラインコードにせず書かれたとおりに出す
+ * コードの箱の中の、例文の英文が入った 1 行を描く。学ぶ部分（highlight の区切り）は黄緑の地の mark で囲み、文字は書かれたとおりに出す
  */
 function CodeExampleText({ segments }: { segments: GrammarExample["en_segments"] }) {
+  /**
+   * コードの箱の中のバッククォートはコードの一部なので、インラインコードにしない
+   */
   return segments.map((segment, index) =>
     segment.highlight
       ? <mark key={index} className={CODE_MARK_CLASS}>{segment.text}</mark>
@@ -44,7 +50,8 @@ function CodeExampleText({ segments }: { segments: GrammarExample["en_segments"]
 }
 
 /**
- * 英文のすぐ下に和訳を置き、どの英文の訳かをカードで対応させる
+ * 教材の例文 1 つをカードで出す。出典の札と場面、コードがあればコードの箱、コードの中に英文が無ければ英文、その下に和訳を並べる。
+ * 和訳は、外側の GrammarTranslationScope で和訳を隠しているときは CSS で隠す
  */
 export function GrammarExampleCard({ example }: { example: GrammarExample }) {
   const codeLines = buildExampleCodeLines(example)
@@ -78,6 +85,9 @@ export function GrammarExampleCard({ example }: { example: GrammarExample }) {
           <PaperExampleText segments={example.en_segments} />
         </p>
       )}
+      {/**
+        * 英文のすぐ下に和訳を置き、どの英文の訳かをカードで対応させる
+        */}
       <p className="mt-2 flex gap-2 text-[15px] leading-[1.8] text-ink-muted group-data-[translation-hidden=true]/translation:hidden">
         <span aria-hidden className="mt-[5px] h-fit shrink-0 rounded-sm border border-ink-faint px-1 text-[11px] leading-4">訳</span>
         <span className="sr-only">和訳：</span>

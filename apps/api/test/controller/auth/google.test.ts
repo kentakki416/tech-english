@@ -9,7 +9,7 @@ import { DrizzleAuthAccountRepository } from "../../../src/repository/drizzle/au
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { IoRedisRefreshTokenRepository } from "../../../src/repository/redis"
-import { authRouter } from "../../../src/routes/auth-router"
+import { createAuthRouter } from "../../../src/routes/auth-router"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import {
   cleanupTestData,
@@ -40,7 +40,7 @@ const authGoogleController = new AuthGoogleController(
   mockGoogleOAuthClient,
 )
 
-app.use("/api/auth", authRouter({ google: authGoogleController }))
+app.use("/api/auth", createAuthRouter({ google: authGoogleController }))
 attachUnhandledExceptionHandler(app)
 
 const REDIRECT_URI = "http://localhost:3000/api/auth/callback/google"

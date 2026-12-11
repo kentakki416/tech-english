@@ -8,9 +8,15 @@ import Label from "@/components/ui/form/Label"
 import { Modal } from "@/components/ui/modal"
 import { useModal } from "@/hooks/useModal"
 
+/**
+ * デモのプロフィールの先頭のカード（アイコン・名前・SNS のリンク）。「Edit」で編集のダイアログを開き、「Save Changes」でログを出して閉じる
+ */
 export default function UserMetaCard() {
   const { isOpen, openModal, closeModal } = useModal()
-  const handleSave = () => {
+  /**
+   * 保存の代わりにログを出して、ダイアログを閉じる
+   */
+  const logSaveAndCloseModal = () => {
     console.log("Saving changes...")
     closeModal()
   }
@@ -220,7 +226,7 @@ export default function UserMetaCard() {
               <Button size="sm" variant="outline" onClick={closeModal}>
                 Close
               </Button>
-              <Button size="sm" onClick={handleSave}>
+              <Button size="sm" onClick={logSaveAndCloseModal}>
                 Save Changes
               </Button>
             </div>

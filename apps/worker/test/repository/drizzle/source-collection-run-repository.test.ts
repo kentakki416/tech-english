@@ -13,10 +13,13 @@ const CLAIM: SourceCollectionRunClaim = { runId: 10, sourceId: 3, startedAt: new
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 
 /**
- * バインド変数の番号（$1, $2, ...）は値の数で変わるので $? にそろえる
+ * SQL の文字列のバインド変数の番号（$1, $2, ...）を、値の数で変わらないように $? にそろえる
  */
 const normalizeParams = (text: string): string => text.replace(/\$\d+/g, "$?")
 
+/**
+ * UPDATE の set・where・returning を記録する偽の DB client を作る。returning は rows を返す
+ */
 const createFakeUpdateDb = (rows: unknown[]) => {
   const returning = vi.fn(async (_selection: unknown) => rows)
   const where = vi.fn((_condition: unknown) => ({ returning }))

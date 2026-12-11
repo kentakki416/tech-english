@@ -30,13 +30,14 @@ type Run = {
 }
 
 /**
- * ブロックの本文を、インラインコード・用語集の語句・根拠のハイライトごとの連続区間に分ける
- *
- * 用語集の語句と根拠の引用は重なりうる（引用の中に語句がある）ため、1 文字（UTF-16 の 1 単位）ずつ属性を付けてからまとめる。
- * 用語集の位置は保存される位置と同じく生の本文（バッククォートを含む）上で付けてからバッククォートを除き、
- * 根拠の引用は API の hasQuote と同じくバッククォートを除いた本文で探す。
+ * プレビューの 1 ブロックの本文を、インラインコードか・どの用語集の語句か・根拠のハイライトかが同じ文字の連続区間に分けて返す。
+ * 区間の文字からバッククォートは除く
  */
 const buildRuns = (text: string, entries: PreviewGlossaryEntry[], quote: string | null): Run[] => {
+  /**
+   * 用語集の語句と根拠の引用は重なりうる（引用の中に語句がある）ため、1 文字（UTF-16 の 1 単位）ずつ属性を付けてからまとめる。
+   * 用語集の位置は保存される位置と同じく生の本文（バッククォートを含む）上で付けてからバッククォートを除く
+   */
   const rawGlossaryKeys: (string | null)[] = Array.from({ length: text.length }, () => null)
   for (const entry of entries) {
     if (!entry.range) continue
@@ -61,6 +62,9 @@ const buildRuns = (text: string, entries: PreviewGlossaryEntry[], quote: string 
   }
 
   const highlightFlags: boolean[] = Array.from({ length: plain.length }, () => false)
+  /**
+   * 根拠の引用は API の hasQuote と同じくバッククォートを除いた本文で探す
+   */
   const normalizedQuote = quote?.replaceAll("`", "") ?? ""
   const quoteStart = normalizedQuote.length > 0 ? plain.indexOf(normalizedQuote) : -1
   if (quoteStart >= 0) {
@@ -69,9 +73,9 @@ const buildRuns = (text: string, entries: PreviewGlossaryEntry[], quote: string 
 
   const runs: Run[] = []
   for (let index = 0; index < plain.length; index++) {
-    const last = runs[runs.length - 1]
-    if (last && last.isCode === codeFlags[index] && last.glossaryKey === glossaryKeys[index] && last.isHighlight === highlightFlags[index]) {
-      last.text += plain[index]
+    const lastRun = runs[runs.length - 1]
+    if (lastRun && lastRun.isCode === codeFlags[index] && lastRun.glossaryKey === glossaryKeys[index] && lastRun.isHighlight === highlightFlags[index]) {
+      lastRun.text += plain[index]
     } else {
       runs.push({ glossaryKey: glossaryKeys[index], isCode: codeFlags[index], isHighlight: highlightFlags[index], text: plain[index] })
     }
@@ -80,7 +84,8 @@ const buildRuns = (text: string, entries: PreviewGlossaryEntry[], quote: string 
 }
 
 /**
- * ユーザーの解答画面と同じ見た目のプレビュー（ダーク・Literata）。管理者向けに用語集の語句に下線を引き、開いている設問の根拠をハイライトする
+ * ユーザーの解答画面と同じ見た目のプレビュー（ダーク・Literata）。管理者向けに用語集の語句に下線を引き、開いている設問の根拠をハイライトする。
+ * ブロックの「訳」を押すと、そのブロックの英文と和訳の表示を切り替える
  */
 export function PassagePreview({
   blocks,

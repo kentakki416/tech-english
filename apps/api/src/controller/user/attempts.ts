@@ -16,6 +16,9 @@ export class UserAttemptsController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * 自分の提出済みの挑戦の記録を、日付で絞り込み、cursor で区切って返す。ユーザーが居なければ 401 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const query = parseRequest(getUserAttemptsQueryStringSchema, req.query)
 

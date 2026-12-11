@@ -13,8 +13,8 @@ import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { attemptRouter } from "../../../src/routes/attempt-router"
-import { passageRouter } from "../../../src/routes/passage-router"
+import { createAttemptRouter } from "../../../src/routes/attempt-router"
+import { createPassageRouter } from "../../../src/routes/passage-router"
 import {
   insertGeneratedPassage,
   insertPassage,
@@ -37,11 +37,11 @@ const app = createTestApp()
 
 app.use(
   "/api/passage",
-  passageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
+  createPassageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
 )
 app.use(
   "/api/attempt",
-  attemptRouter({
+  createAttemptRouter({
     detail: new AttemptDetailController(
       learningRecordRepository,
       passageRepository,
@@ -65,6 +65,9 @@ attachUnhandledExceptionHandler(app)
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+/**
+ * 同じ取得文書に、公開中・公開中だが公開日時が無い（列がそろっていない）・下書きの 3 つの問題を入れて返す
+ */
 const insertPassages = async () => {
   const source = await insertPassageSource()
   const document = await insertPassageDocument(source.id)

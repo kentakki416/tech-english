@@ -16,7 +16,8 @@ type TagOption = GetTagListResponse["tags"][number]
 const MAX_SOURCE_TAGS = 10
 
 /**
- * 選んだ id は hidden の input（name="tag_ids"）でフォームに乗せる
+ * ソースに付ける技術タグを選ぶ部品。タグを押すと選択を切り替え、MAX_SOURCE_TAGS 個まで選べる。選んだ id は hidden の input（name="tag_ids"）でフォームに乗せる。
+ * タグが 1 つも無ければ、タグの画面への案内を出す
  */
 export function TagPicker({ defaultSelectedIds, tags }: { defaultSelectedIds: number[], tags: TagOption[] }) {
   const [selectedIds, setSelectedIds] = useState<number[]>(defaultSelectedIds)
@@ -36,6 +37,9 @@ export function TagPicker({ defaultSelectedIds, tags }: { defaultSelectedIds: nu
    */
   const validSelectedIds = selectedIds.filter((id) => tags.some((tag) => tag.id === id))
   const isFull = validSelectedIds.length >= MAX_SOURCE_TAGS
+  /**
+   * タグの id を選択に足す。選んでいれば外す
+   */
   const toggleTag = (id: number) =>
     setSelectedIds((current) => (current.includes(id) ? current.filter((selectedId) => selectedId !== id) : [...current, id]))
 

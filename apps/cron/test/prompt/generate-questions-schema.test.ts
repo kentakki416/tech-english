@@ -70,6 +70,9 @@ const buildValidOutput = (): GenerateQuestionsOutput => ({
   unsuitableReason: null,
 })
 
+/**
+ * JSON Schema をたどり、配列でないオブジェクトのノードをすべて（node 自身を含む）並べる
+ */
 const collectSchemaNodes = (node: unknown): Record<string, unknown>[] => {
   if (typeof node !== "object" || node === null) return []
   if (Array.isArray(node)) return node.flatMap(collectSchemaNodes)

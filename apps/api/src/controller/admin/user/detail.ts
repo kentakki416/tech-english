@@ -30,6 +30,9 @@ export class AdminUserDetailController {
     private _vocabularyRepository: VocabularyRepository,
   ) {}
 
+  /**
+   * admin が見るユーザーの詳細（プロフィール・学習の成績・覚えた単語の数）を返す。ユーザーが居なければ 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getAdminUserPathParamSchema, req.params)
 

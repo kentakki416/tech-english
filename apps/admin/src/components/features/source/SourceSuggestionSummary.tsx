@@ -6,6 +6,10 @@ import { formatLicenseLabel } from "@/features/source/source.labels"
 
 type DetectedLicense = Extract<SuggestSourceResponse, { fetch_type: "github_repository" }>["detected_license"]
 
+/**
+ * GitHub で検出したライセンスの表示の文を返す。確認できない・ドキュメントに別のライセンスがある・許可リストに無いときは登録できない理由を、
+ * 登録できるときは SPDX と、確認済みか GitHub の検出のままかを返す
+ */
 const describeDetectedLicense = ({ conflict_url: conflictUrl, is_allowed: isAllowed, is_verified: isVerified, license_spdx: licenseSpdx, license_url: licenseUrl }: DetectedLicense): string => {
   if (licenseSpdx === null || licenseUrl === null) return "ライセンスを確認できませんでした"
   if (conflictUrl !== null) return `${licenseSpdx}：ドキュメントに別のライセンスがあるので登録できません`
@@ -13,6 +17,9 @@ const describeDetectedLicense = ({ conflict_url: conflictUrl, is_allowed: isAllo
   return `${licenseSpdx}（${isVerified ? "確認済みのライセンス" : "GitHub が検出したライセンス"}）`
 }
 
+/**
+ * 読み込んだ内容の 1 行。左に項目名、右に値を出す
+ */
 function SummaryRow({ children, label }: { children: React.ReactNode, label: string }) {
   return (
     <div className="grid gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
@@ -22,13 +29,16 @@ function SummaryRow({ children, label }: { children: React.ReactNode, label: str
   )
 }
 
+/**
+ * ライセンスの記載がある URL を、新しいタブで開くリンクにする。URL が無ければ「―」を出す
+ */
 function LicenseUrlLink({ url }: { url: string | null }) {
   if (url === null) return <>―</>
   return <a className="font-mono text-brand-500 hover:text-brand-600" href={url} rel="noreferrer" target="_blank">{url}</a>
 }
 
 /**
- * ライセンスと「詳細」を直す前の値（読み込んだときの値）を出す
+ * ソースの登録で URL を読み込んだ内容（取得元・対象パス・除外パス・ライセンスとその URL）を、「詳細」で直す前の値で出す。登録できないライセンスは赤で出す
  */
 export function SourceSuggestionSummary({ suggestion }: { suggestion: SuggestSourceResponse }) {
   const isGitHub = suggestion.fetch_type === "github_repository"

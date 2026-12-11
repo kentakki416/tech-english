@@ -15,8 +15,8 @@ import { DrizzleStreakRescueRepository } from "../../../../src/repository/drizzl
 import { DrizzleUserGoalRepository } from "../../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../../src/repository/drizzle/vocabulary-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
-import { userRouter } from "../../../../src/routes/user-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createUserRouter } from "../../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../../fixture/grammar-catalog"
 import { createSubmittedAttempt } from "../../../fixture/learning-record"
 import { insertAttemptUser, insertGeneratedPassage } from "../../../fixture/passage"
@@ -35,7 +35,7 @@ const app = createTestApp()
 
 mountAdminApi(
   app,
-  adminRouter({
+  createAdminRouter({
     user: {
       attempts: new AdminUserAttemptsController(learningRecordRepository, userRepository),
       calendar: new AdminUserCalendarController(learningRecordRepository, userRepository),
@@ -60,9 +60,12 @@ let adminToken: string
  * 比べる相手のマイページの API（GET /api/user/stats）
  */
 const userApp = createTestApp()
-userApp.use("/api/user", userRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository) }))
+userApp.use("/api/user", createUserRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository) }))
 attachUnhandledExceptionHandler(userApp)
 
+/**
+ * GitHub でログインしたユーザーを入れ、公開中の問題 1 つを 2026-10-12 に提出した挑戦を足して、ユーザーの行を返す
+ */
 const insertLearner = async () => {
   const user = await insertAttemptUser()
   await testDb.insert(authAccounts).values({ provider: "github", providerAccountId: `gh-${user.id}`, userId: user.id })

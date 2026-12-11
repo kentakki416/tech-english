@@ -5,6 +5,9 @@ import type { LearningRecordAttemptResponse } from "@repo/api-schema"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { formatSeconds } from "@/libs/format"
 
+/**
+ * 最近の挑戦を、題名・正誤のマス・正解数・かかった時間の行で並べる。行を押すとその挑戦の結果画面へ、「すべて見る」で挑戦の履歴へ進む
+ */
 export function RecentAttempts({ attempts }: { attempts: LearningRecordAttemptResponse[] }) {
   return (
     <section className="p-5">

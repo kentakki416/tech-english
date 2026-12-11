@@ -59,6 +59,10 @@ const UNATTEMPTED_STATUS: PassageMyStatus = { attemptCount: 0, bestCorrectCount:
  */
 const INCOMPLETE_PUBLISHED_LOG_LIMIT = 10
 
+/**
+ * 公開中の問題の一覧を、絞り込みと cursor で 1 ページ分読み、問題ごとにそのユーザーの挑戦の状況（提出済みの数・最高正答数・期限内の挑戦中）を付けて返す。
+ * 絞り込み後の件数と、公開中の問題があるソースのタグも返す。cursor が読めなければ 400。公開中なのに必要な列が欠けた問題があれば warn に残す
+ */
 export const getPassageList = async (
   input: {
     cursor: string | undefined
@@ -74,22 +78,22 @@ export const getPassageList = async (
   if (input.cursor !== undefined && !cursor) return err(badRequestError("Invalid cursor"))
 
   const filter: PublishedPassageFilter = { ...input.filter, unattemptedByUserId: input.unattemptedOnly ? input.userId : null }
-  const [rows, totalCount, tags, incompleteIds] = await Promise.all([
+  const [fetchedSummaries, totalCount, tags, incompletePublishedIds] = await Promise.all([
     repo.passageRepository.findPublishedPage(filter, { cursor, limit: input.limit + 1 }),
     repo.passageRepository.countPublished(filter),
     repo.passageRepository.findPublishedTags(),
     repo.passageRepository.findIncompletePublishedIds(INCOMPLETE_PUBLISHED_LOG_LIMIT),
   ])
-  if (incompleteIds.length > 0) {
-    logger.warn("PassageService: Published passages missing required columns are excluded from the list", { passageIds: incompleteIds })
+  if (incompletePublishedIds.length > 0) {
+    logger.warn("PassageService: Published passages missing required columns are excluded from the list", { passageIds: incompletePublishedIds })
   }
   /**
    * limit + 1 件を頼み、余った 1 件があれば次のページがある
    */
-  const summaries = rows.slice(0, input.limit)
-  const last = summaries[summaries.length - 1]
-  const nextCursor = rows.length > input.limit && last
-    ? encodePassageCursor({ id: last.passage.id, publishedAt: last.passage.publishedAt })
+  const summaries = fetchedSummaries.slice(0, input.limit)
+  const lastSummary = summaries[summaries.length - 1]
+  const nextCursor = fetchedSummaries.length > input.limit && lastSummary
+    ? encodePassageCursor({ id: lastSummary.passage.id, publishedAt: lastSummary.passage.publishedAt })
     : null
 
   const attemptSummaries = await repo.readingAttemptRepository.summarizeByPassageIds(
@@ -108,50 +112,54 @@ export const getPassageList = async (
 }
 
 /**
- * 未挑戦（提出済みが 0 件）から選び、無ければ挑戦済みも含めて選ぶ
+ * 絞り込みに合う公開中の問題を 1 つ無作為に選び、その ID を返す。そのユーザーの未挑戦（提出済みが 0 件）から選び、無ければ挑戦済みも含めて選ぶ。
+ * 合う問題が無ければ 404
  */
 export const getRandomPassageId = async (
   input: { filter: PassageFilterInput; userId: number },
   repo: PassageRepo,
 ): Promise<Result<{ id: number }>> => {
-  const unattemptedId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: input.userId })
-  if (unattemptedId !== null) return ok({ id: unattemptedId })
+  const unattemptedPassageId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: input.userId })
+  if (unattemptedPassageId !== null) return ok({ id: unattemptedPassageId })
 
-  const anyId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: null })
-  if (anyId === null) {
+  const anyPassageId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: null })
+  if (anyPassageId === null) {
     logger.debug("PassageService: No published passage matches the filter", { filter: input.filter })
     return err(notFoundError("No passage matches the filter"))
   }
-  return ok({ id: anyId })
+  return ok({ id: anyPassageId })
 }
 
 /**
- * 公開中でない問題（非公開に戻された問題）は、そのユーザーの期限内の挑戦中があるときだけ再開用に返し（canStart: false）、
- * 無ければ 404（挑戦の開始 API は非公開に戻された問題の挑戦中を再開できるので、その入口を残す）
+ * 問題の概要（出典・難易度・制限時間・設問の数）と、そのユーザーの期限内の挑戦中を返す。公開中の問題は新しく始められる（canStart: true）。
+ * 公開中でない問題（非公開に戻された問題）は、期限内の挑戦中があるときだけ再開用に返し（canStart: false）、無ければ 404
  */
 export const getPassageOverview = async (
   input: { now: Date; passageId: number; userId: number },
   repo: PassageRepo,
 ): Promise<Result<PassageOverviewView>> => {
-  const [summary, attempt] = await Promise.all([
+  const [publishedSummary, aliveInProgressAttempt] = await Promise.all([
     repo.passageRepository.findPublishedById(input.passageId),
     repo.readingAttemptRepository.findAliveInProgress(input.userId, input.passageId, calculateAliveSince(input.now)),
   ])
-  const inProgressAttempt = attempt
-    ? { expiresAt: calculateExpiresAt(attempt.startedAt), id: attempt.id, startedAt: attempt.startedAt }
+  const inProgressAttempt = aliveInProgressAttempt
+    ? { expiresAt: calculateExpiresAt(aliveInProgressAttempt.startedAt), id: aliveInProgressAttempt.id, startedAt: aliveInProgressAttempt.startedAt }
     : null
 
-  if (summary) {
+  if (publishedSummary) {
     return ok({
-      attribution: buildAttribution(summary.source, summary.passage),
+      attribution: buildAttribution(publishedSummary.source, publishedSummary.passage),
       canStart: true,
       inProgressAttempt,
-      passage: summary.passage,
-      questionCount: summary.questionCount,
+      passage: publishedSummary.passage,
+      questionCount: publishedSummary.questionCount,
       serverNow: input.now,
     })
   }
-  if (!attempt) {
+  /**
+   * 挑戦の開始 API は非公開に戻された問題の挑戦中を再開できるので、挑戦中があるときはその入口を残す
+   */
+  if (!aliveInProgressAttempt) {
     logger.debug("PassageService: Passage is not published and has no in-progress attempt", { passageId: input.passageId, userId: input.userId })
     return err(notFoundError("Passage not found"))
   }
@@ -159,16 +167,16 @@ export const getPassageOverview = async (
   /**
    * reading_attempts の外部キーが restrict なので、挑戦があれば問題もある
    */
-  const content = await repo.passageRepository.findAttemptContentById(input.passageId)
-  if (!content) throw new Error(`Passage of attempt not found: attemptId=${attempt.id}, passageId=${input.passageId}`)
-  const { passage } = content
+  const attemptContent = await repo.passageRepository.findAttemptContentById(input.passageId)
+  if (!attemptContent) throw new Error(`Passage of attempt not found: attemptId=${aliveInProgressAttempt.id}, passageId=${input.passageId}`)
+  const { passage } = attemptContent
   /**
    * 挑戦がある問題は一度公開されているので難易度を必ず持つ（公開の条件。非公開に戻しても消えない）
    */
   if (passage.difficulty === null) throw new Error(`Passage with an attempt has no difficulty: id=${passage.id}`)
-  logger.debug("PassageService: Overview of unpublished passage for resuming", { attemptId: attempt.id, passageId: passage.id })
+  logger.debug("PassageService: Overview of unpublished passage for resuming", { attemptId: aliveInProgressAttempt.id, passageId: passage.id })
   return ok({
-    attribution: buildAttribution(content.source, passage),
+    attribution: buildAttribution(attemptContent.source, passage),
     canStart: false,
     inProgressAttempt,
     passage: {
@@ -177,11 +185,11 @@ export const getPassageOverview = async (
       /**
        * 非公開の間に問題の制限時間が直されていることがあるので、解答画面と同じ挑戦の開始時点の制限時間を出す
        */
-      timeLimitSeconds: attempt.timeLimitSeconds,
+      timeLimitSeconds: aliveInProgressAttempt.timeLimitSeconds,
       title: passage.title,
       wordCount: passage.wordCount,
     },
-    questionCount: content.questions.length,
+    questionCount: attemptContent.questions.length,
     serverNow: input.now,
   })
 }

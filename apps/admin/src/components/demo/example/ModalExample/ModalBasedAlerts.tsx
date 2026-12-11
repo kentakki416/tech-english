@@ -5,6 +5,9 @@ import ComponentCard from "@/components/layout/ComponentCard"
 import { Modal } from "@/components/ui/modal"
 import { useModal } from "@/hooks/useModal"
 
+/**
+ * ダイアログで出す知らせの見本。成功・お知らせ・注意・エラーのボタンで、それぞれのダイアログを開く
+ */
 export default function ModalBasedAlerts() {
   const successModal = useModal()
   const infoModal = useModal()

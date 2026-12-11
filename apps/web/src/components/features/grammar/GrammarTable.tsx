@@ -5,10 +5,13 @@ import { hasRowHeaderColumn } from "@/features/grammar/grammar-table"
 import { GrammarRuns } from "./GrammarRuns"
 
 /**
- * 375px では表の枠の中だけを横にスクロールさせ、頁を横にはみ出させない
+ * 教材の表を、見出しの行と本文の行で描く。見出しの行の左上が空の表は、左の列を行の見出しにする
  */
 export function GrammarTable({ header, rows }: { header: GrammarRun[][], rows: GrammarRun[][][] }) {
   const hasRowHeaders = hasRowHeaderColumn(header)
+  /**
+   * 375px では表の枠の中だけを横にスクロールさせ、頁を横にはみ出させない
+   */
   return (
     <div className="mt-5 overflow-x-auto rounded-control border border-paper-edge">
       <table className="w-full border-collapse text-left text-[15px] leading-[1.7] text-ink">

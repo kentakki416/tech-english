@@ -11,6 +11,9 @@ type AdminShellProps = AppHeaderProps & {
   children: React.ReactNode
 }
 
+/**
+ * ダッシュボードの画面の枠。サイドバー・スマホ幅の背景・ヘッダーを置き、本文の左の余白をサイドバーの開閉に合わせる
+ */
 export default function AdminShell({ children, ...headerProps }: AdminShellProps) {
   const { isExpanded, isHovered, isMobileOpen } = useSidebar()
 

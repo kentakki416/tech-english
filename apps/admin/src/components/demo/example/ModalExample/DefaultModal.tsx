@@ -6,9 +6,15 @@ import Button from "@/components/ui/button/Button"
 import { Modal } from "@/components/ui/modal"
 import { useModal } from "@/hooks/useModal"
 
+/**
+ * ダイアログの見本（標準）。ボタンで開き、「Save Changes」でログを出して閉じる
+ */
 export default function DefaultModal() {
   const { isOpen, openModal, closeModal } = useModal()
-  const handleSave = () => {
+  /**
+   * 保存の代わりにログを出して、ダイアログを閉じる
+   */
+  const logSaveAndCloseModal = () => {
     console.log("Saving changes...")
     closeModal()
   }
@@ -41,7 +47,7 @@ export default function DefaultModal() {
             <Button size="sm" variant="outline" onClick={closeModal}>
               Close
             </Button>
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={logSaveAndCloseModal}>
               Save Changes
             </Button>
           </div>

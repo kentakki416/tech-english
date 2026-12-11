@@ -1,10 +1,16 @@
 import { useState } from "react"
 
+/**
+ * デモの期間の切り替え（3 つのボタン）。押したボタンを選んだ見た目にするだけで、グラフは変えない
+ */
 export default function ChartTab() {
   const [selected, setSelected] = useState<
     "optionOne" | "optionTwo" | "optionThree"
   >("optionOne")
 
+  /**
+   * 切り替えのボタンのクラスを返す。選んでいるボタンなら白い背景と影を付ける
+   */
   const getButtonClass = (option: "optionOne" | "optionTwo" | "optionThree") =>
     selected === option
       ? "shadow-theme-xs text-gray-900 dark:text-white bg-white dark:bg-gray-800"

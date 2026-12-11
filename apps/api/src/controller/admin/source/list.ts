@@ -16,6 +16,9 @@ export class AdminSourceListController {
     private _sourceCollectionRunRepository: SourceCollectionRunRepository,
   ) {}
 
+  /**
+   * ソースの一覧を、ソースごとの状態ごとの問題の数と最新の収集の実行の記録と合わせて返す。時間切れの収集の記録は先に failed にする
+   */
   public async execute(req: Request, res: Response) {
     const result = await service.source.getSources(
       { sourceCollectionRunRepository: this._sourceCollectionRunRepository, sourceRepository: this._sourceRepository },

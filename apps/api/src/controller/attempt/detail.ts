@@ -19,6 +19,9 @@ export class AttemptDetailController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * 自分の挑戦を、状態（挑戦中・期限切れ・提出済み）に合った形で返す。提出済みなら、採点の結果をその提出で得た報酬（XP・連続日数）と合わせて返す。他人の挑戦・無い ID は 404 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(getAttemptPathParamSchema, req.params)
     const now = new Date()
@@ -32,18 +35,18 @@ export class AttemptDetailController {
       return sendError(req, res, result.error)
     }
 
-    const view = result.value
-    if (view.status !== "submitted") {
+    const attempt = result.value
+    if (attempt.status !== "submitted") {
       const response = parseResponse(
         getAttemptResponseSchema,
-        view.status === "in_progress" ? convertInProgressAttemptToResponse(view) : convertExpiredAttemptToResponse(view),
+        attempt.status === "in_progress" ? convertInProgressAttemptToResponse(attempt) : convertExpiredAttemptToResponse(attempt),
       )
       return res.status(200).json(response)
     }
 
     const rewards = await service.learningActivity.getLearningActivityRewards(
       req.userId!,
-      { attemptId: view.id, kind: "reading_submission" },
+      { attemptId: attempt.id, kind: "reading_submission" },
       {
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
@@ -55,7 +58,7 @@ export class AttemptDetailController {
       return sendError(req, res, rewards.error)
     }
 
-    const response = parseResponse(getAttemptResponseSchema, convertSubmittedAttemptToResponse(view, rewards.value))
+    const response = parseResponse(getAttemptResponseSchema, convertSubmittedAttemptToResponse(attempt, rewards.value))
     return res.status(200).json(response)
   }
 }

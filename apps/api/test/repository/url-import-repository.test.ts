@@ -15,6 +15,9 @@ const FETCHED_AT = new Date("2026-10-20T03:00:00.000Z")
 const PRIORITIZED_AT = new Date("2026-10-20T03:00:00.123Z")
 const EARLIER_PRIORITIZED_AT = new Date("2026-10-18T03:00:00.000Z")
 
+/**
+ * PATH の文書を取得した結果の入力を作る。overrides で項目を上書きする
+ */
 const buildDocumentInput = (sourceId: number, overrides: Partial<FetchedDocumentInput> = {}): FetchedDocumentInput => ({
   contentHash: "hash-page-1",
   extractionVersion: "2026-10-18",
@@ -25,6 +28,9 @@ const buildDocumentInput = (sourceId: number, overrides: Partial<FetchedDocument
   ...overrides,
 })
 
+/**
+ * 文書から切り出した本文候補の入力を作る。overrides で項目を上書きする
+ */
 const buildCandidateInput = (sourceDocumentId: number, overrides: Partial<CandidateInput> = {}): CandidateInput => ({
   blocks: PASSAGE_BLOCKS,
   contentHash: "hash-new",
@@ -37,12 +43,18 @@ const buildCandidateInput = (sourceDocumentId: number, overrides: Partial<Candid
   ...overrides,
 })
 
+/**
+ * サイトのソースと、その PATH の文書を入れ、両方を返す
+ */
 const insertWebsiteDocument = async () => {
   const source = await insertPassageSource(buildWebsiteSourceValues())
   const document = await insertPassageDocument(source.id, PATH)
   return { document, source }
 }
 
+/**
+ * passages テーブルの全行を、repository を通さずに id の昇順に読む
+ */
 const findPassageRows = async () => testDb.select().from(passages).orderBy(asc(passages.id))
 
 beforeEach(async () => {
@@ -60,17 +72,17 @@ describe("UrlImportRepository", () => {
     it("upsertFetchedDocument は文書が無ければ作り、同じ (source_id, path) の 2 回目は同じ行の取得の結果を更新する", async () => {
       const source = await insertPassageSource(buildWebsiteSourceValues())
 
-      const first = await transactionRunner.run(async (tx) => urlImportRepository.upsertFetchedDocument(buildDocumentInput(source.id), tx))
-      await testDb.update(sourceDocuments).set({ blobSha: "blob", commitSha: "commit" }).where(eq(sourceDocuments.id, first.id))
+      const firstDocument = await transactionRunner.run(async (tx) => urlImportRepository.upsertFetchedDocument(buildDocumentInput(source.id), tx))
+      await testDb.update(sourceDocuments).set({ blobSha: "blob", commitSha: "commit" }).where(eq(sourceDocuments.id, firstDocument.id))
       const refetchedAt = new Date("2026-10-21T03:00:00.000Z")
-      const second = await transactionRunner.run(async (tx) => urlImportRepository.upsertFetchedDocument(buildDocumentInput(source.id, {
+      const refetchedDocument = await transactionRunner.run(async (tx) => urlImportRepository.upsertFetchedDocument(buildDocumentInput(source.id, {
         contentHash: "hash-page-2",
         extractionVersion: "2026-10-19",
         fetchedAt: refetchedAt,
         title: "Tutorial: Get started with Go (updated)",
       }), tx))
 
-      expect(second.id).toBe(first.id)
+      expect(refetchedDocument.id).toBe(firstDocument.id)
       const rows = await testDb.select().from(sourceDocuments).where(eq(sourceDocuments.sourceId, source.id))
       expect(rows).toHaveLength(1)
       expect(rows[0]).toMatchObject({

@@ -12,6 +12,9 @@ import { convertPassageStatsToResponse } from "./convert-stats-to-response"
 export class AdminPassageStatsListController {
   constructor(private _adminStatsRepository: AdminStatsRepository) {}
 
+  /**
+   * 指定した期間の問題ごとの成績を、ページに区切って全体の件数と合わせて返す
+   */
   public async execute(req: Request, res: Response) {
     const query = parseRequest(getAdminPassageStatsListQueryStringSchema, req.query)
 

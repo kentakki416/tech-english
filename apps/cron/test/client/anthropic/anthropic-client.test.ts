@@ -33,6 +33,9 @@ const JSON_SCHEMA = {
   type: "object",
 }
 
+/**
+ * 生成のモデル・JSON Schema・system・user message を入れた createStructuredMessage のリクエストを作る。overrides で項目を上書きする
+ */
 const buildRequest = (overrides: Partial<StructuredMessageRequest> = {}): StructuredMessageRequest => ({
   jsonSchema: JSON_SCHEMA,
   maxTokens: 16000,
@@ -43,7 +46,7 @@ const buildRequest = (overrides: Partial<StructuredMessageRequest> = {}): Struct
 })
 
 /**
- * 既定は思考ブロックの後ろに JSON の text が続く正常な応答
+ * Messages API の応答を作る。既定は思考ブロックの後ろに JSON の text が続く正常な応答
  */
 const buildMessage = (overrides: Partial<Message> = {}): Message => ({
   id: "msg_01",
@@ -73,6 +76,9 @@ const buildMessage = (overrides: Partial<Message> = {}): Message => ({
   ...overrides,
 })
 
+/**
+ * messages.create だけを持つ SDK の偽物を作る。create は result を返し、result が Error なら throw する
+ */
 const createFakeSdk = (result: Message | Error) => {
   const create = vi.fn<(params: MessageCreateParamsNonStreaming) => Promise<Message>>(async () => {
     if (result instanceof Error) throw result
@@ -82,8 +88,14 @@ const createFakeSdk = (result: Message | Error) => {
   return { create, sdk }
 }
 
+/**
+ * Claude API のエラーのレスポンスの本文を、エラーの type を入れて作る
+ */
 const buildApiErrorBody = (type: string) => ({ error: { message: "error", type }, type: "error" })
 
+/**
+ * fetch の偽物が返す JSON のレスポンスを作る。retry-after-ms を 1 にして SDK のリトライの待ち時間を縮める
+ */
 const createJsonResponse = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), {
     headers: { "content-type": "application/json", "retry-after-ms": "1" },

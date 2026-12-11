@@ -17,6 +17,9 @@ export const USER: User = {
   updatedAt: new Date("2026-09-01T00:00:00.000Z"),
 }
 
+/**
+ * UserRepository の mock を作る。lockUser はロックを取れた（true）を返す
+ */
 export const createMockUserRepository = () => ({
   create: vi.fn<UserRepository["create"]>(),
   deleteById: vi.fn<UserRepository["deleteById"]>(),
@@ -29,7 +32,7 @@ export const createMockUserRepository = () => ({
 })
 
 /**
- * 既定は挑戦が 0 件のときの値を返す
+ * LearningRecordRepository の mock を作る。既定は挑戦が 0 件のときの値を返す
  */
 export const createMockLearningRecordRepository = () => ({
   countXpActivities: vi.fn<LearningRecordRepository["countXpActivities"]>().mockResolvedValue({
@@ -63,13 +66,16 @@ export const createMockLearningRecordRepository = () => ({
 })
 
 /**
- * 既定は目標が未設定
+ * UserGoalRepository の mock を作る。既定は目標が未設定
  */
 export const createMockUserGoalRepository = () => ({
   findByUserId: vi.fn<UserGoalRepository["findByUserId"]>().mockResolvedValue(null),
   upsertByUserId: vi.fn<UserGoalRepository["upsertByUserId"]>(),
 })
 
+/**
+ * 提出した挑戦の一覧の 1 件（ID 301・4 問中 3 問正解・補助なし）を作る
+ */
 export const buildSubmittedAttempt = (overrides: Partial<SubmittedAttempt> = {}): SubmittedAttempt => ({
   id: 301,
   correctCount: 3,
@@ -87,6 +93,9 @@ export const buildSubmittedAttempt = (overrides: Partial<SubmittedAttempt> = {})
   ...overrides,
 })
 
+/**
+ * テストのユーザーの週の目標（週に 5 問）を作る
+ */
 export const buildUserGoal = (overrides: Partial<UserGoal> = {}): UserGoal => ({
   id: 1,
   goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",

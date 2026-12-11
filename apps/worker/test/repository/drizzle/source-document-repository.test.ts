@@ -6,6 +6,9 @@ type SourceDocumentRow = typeof sourceDocuments.$inferSelect
 
 const CREATED_AT = new Date("2026-10-01T00:00:00.000Z")
 
+/**
+ * テスト用の `source_documents` テーブルの行を作る。overrides で列を上書きする
+ */
 const buildRow = (overrides: Partial<SourceDocumentRow> = {}): SourceDocumentRow => ({
   id: 10,
   blobSha: "blob-sha",
@@ -21,6 +24,9 @@ const buildRow = (overrides: Partial<SourceDocumentRow> = {}): SourceDocumentRow
   ...overrides,
 })
 
+/**
+ * upsert（insert・values・onConflictDoUpdate・returning）と UPDATE（set・where）を記録する偽の DB client を作る。returning は rows を返す
+ */
 const createFakeDb = (rows: SourceDocumentRow[]) => {
   const returning = vi.fn(async () => rows)
   const onConflictDoUpdate = vi.fn((_options: unknown) => ({ returning }))
@@ -38,7 +44,7 @@ const createFakeDb = (rows: SourceDocumentRow[]) => {
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 
 /**
- * バインド変数の番号（$1, $2, ...）は値の数で変わるので $? にそろえる
+ * SQL の文字列のバインド変数の番号（$1, $2, ...）を、値の数で変わらないように $? にそろえる
  */
 const normalizeParams = (text: string): string => text.replace(/\$\d+/g, "$?")
 

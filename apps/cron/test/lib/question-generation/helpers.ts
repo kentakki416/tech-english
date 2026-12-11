@@ -11,6 +11,9 @@ export const PASSAGE: PassageFixture = readPassageFixture("retrying-requests.jso
 
 export const PROSE_BLOCK_INDEXES = PASSAGE.blocks.flatMap((block: PassageBlock, index) => (block.type === "code" ? [] : [index]))
 
+/**
+ * fixture の本文に合う、正解が 0 番目の main_idea の設問（生成モデルの出力の形）を作る。overrides で項目を上書きする
+ */
 export const buildQuestion = (overrides: Partial<GeneratedQuestion> = {}): GeneratedQuestion => ({
   choices: [
     "To explain when automatic retries are safe and how they work",

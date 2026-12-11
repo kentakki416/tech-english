@@ -7,9 +7,15 @@ import { buildPassageListPath, type PassageFilterQuery } from "@/features/passag
 
 import { DIFFICULTY_LABELS, DIFFICULTY_ORDER, type PassageDifficulty } from "./labels"
 
+/**
+ * 配列に item があれば除いた配列を、無ければ末尾に足した配列を返す
+ */
 const toggleItem = <T,>(items: T[], item: T): T[] =>
   items.includes(item) ? items.filter(value => value !== item) : [...items, item]
 
+/**
+ * 絞り込みの条件 1 つのチップ。選んでいる間は押した状態で表示し、押すと onClick を呼ぶ
+ */
 function FilterChip({ children, isActive, onClick }: { children: React.ReactNode, isActive: boolean, onClick: () => void }) {
   return (
     <button
@@ -26,7 +32,7 @@ function FilterChip({ children, isActive, onClick }: { children: React.ReactNode
 }
 
 /**
- * 押したらすぐ URL のクエリを書き換える（適用ボタンは無い）。
+ * 問題一覧の絞り込み（難易度・未挑戦のみ・技術タグ）のチップを表示する。押したらすぐ URL のクエリを書き換えて一覧を取り直し（適用ボタンは無い）、
  * 取り直している間は children（件数と一覧）を薄くする
  */
 export function PassageFilters({
@@ -50,6 +56,9 @@ export function PassageFilters({
    */
   const tagOptions = Array.from(new Set([...tags, ...optimisticFilter.tag])).sort()
 
+  /**
+   * 絞り込みの条件を、URL の反映を待たずにチップへ映し、一覧の URL を書き換えて取り直す
+   */
   const applyFilter = (next: PassageFilterQuery) => {
     startTransition(() => {
       setOptimisticFilter(next)
@@ -57,8 +66,14 @@ export function PassageFilters({
     })
   }
 
+  /**
+   * 難易度の絞り込みに level を足す・から外す
+   */
   const toggleDifficulty = (level: PassageDifficulty) =>
     applyFilter({ ...optimisticFilter, difficulty: toggleItem(optimisticFilter.difficulty, level) })
+  /**
+   * 技術タグの絞り込みに tag を足す・から外す
+   */
   const toggleTag = (tag: string) =>
     applyFilter({ ...optimisticFilter, tag: toggleItem(optimisticFilter.tag, tag) })
 

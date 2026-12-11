@@ -17,6 +17,9 @@ type TagListItem = GetTagListResponse["tags"][number]
  */
 type OpenModal = { kind: "create" } | { kind: "delete", tag: TagListItem } | { kind: "edit", tag: TagListItem } | null
 
+/**
+ * タグの表の列（タグ・使っているソースの件数・編集と削除のボタン）を作る。ボタンを押すと、開くダイアログを openModal に渡す
+ */
 const buildColumns = (openModal: (modal: OpenModal) => void): Column<TagListItem>[] => [
   { header: "タグ", render: (row) => <TagChip color={row.color} name={row.name} /> },
   {
@@ -36,8 +39,14 @@ const buildColumns = (openModal: (modal: OpenModal) => void): Column<TagListItem
   },
 ]
 
+/**
+ * タグの画面の一覧。タグの表と「タグを追加」を出し、「タグを追加」と行の「編集」「削除」で、それぞれのダイアログを開く
+ */
 export function TagTable({ colors, tags }: { colors: readonly TagColor[], tags: TagListItem[] }) {
   const [openModal, setOpenModal] = useState<OpenModal>(null)
+  /**
+   * 開いているダイアログを閉じる
+   */
   const closeModal = () => setOpenModal(null)
 
   return (

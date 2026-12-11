@@ -24,6 +24,9 @@ export class AuthGoogleController {
     private _googleOAuthClient: IGoogleOAuthClient
   ) {}
 
+  /**
+   * Google の認可コードでログインし、access token・refresh token とユーザーの情報を返す。初めての Google アカウントならユーザーを作る（is_new_user が true）
+   */
   public async execute(req: Request, res: Response) {
     logger.info("AuthGoogleController: Verifying Google authorization code")
 

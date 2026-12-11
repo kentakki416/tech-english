@@ -31,6 +31,9 @@ export type ExtractedDocument = {
   wordCount: number
 }
 
+/**
+ * 文書を形式（HTML / Markdown / MDX）ごとに読み、mdast の木とタイトル（見つからなければ null）を返す
+ */
 const parseDocument = (input: ExtractDocumentInput): ReturnType<typeof parseHtml> => {
   if (input.format === "html") {
     return parseHtml(input.content, {
@@ -43,10 +46,8 @@ const parseDocument = (input: ExtractDocumentInput): ReturnType<typeof parseHtml
 }
 
 /**
- * 文書（Markdown / MDX / HTML）から本文を抽出し、本文候補に切り分ける。DB も外部 API も使わない純関数
- *
- * 取得方法（GitHub / サイト）ごとの違いは呼び出し元に閉じ込め、ここから先は共通にする。
- * 壊れた MDX・不正な CSS セレクタは throw するので、呼び出し元が文書単位の失敗として扱う
+ * 文書（Markdown / MDX / HTML）から本文を抽出し、本文候補に切り分ける。条件を満たした本文候補と全部の塊、タイトル（見つからなければ fallbackTitle）、
+ * 文書全体のブロックのハッシュと英単語数を返す。DB も外部 API も使わない。壊れた MDX・不正な CSS セレクタは throw する
  */
 export const extractDocument = (input: ExtractDocumentInput): ExtractedDocument => {
   const { root, title: parsedTitle } = parseDocument(input)

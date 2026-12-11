@@ -13,12 +13,18 @@ import type {
   UserStats,
 } from "../../service/learning-record-service"
 
+/**
+ * 設問の正答率（正解の数・設問の数・百分率）を API のレスポンスの形にする
+ */
 export const convertAccuracyToResponse = (accuracy: Accuracy) => ({
   accuracy_percent: accuracy.accuracyPercent,
   correct_count: accuracy.correctCount,
   question_count: accuracy.questionCount,
 })
 
+/**
+ * 提出済みの挑戦の記録の 1 件（問題の題名・正解の数・かかった時間・補助を使ったか・学習した日）を API のレスポンスの形にする
+ */
 export const convertLearningRecordAttemptToResponse = (attempt: LearningRecordAttemptView): LearningRecordAttemptResponse => ({
   id: attempt.id,
   correct_count: attempt.correctCount,
@@ -33,6 +39,9 @@ export const convertLearningRecordAttemptToResponse = (attempt: LearningRecordAt
   used_assist: attempt.usedAssist,
 })
 
+/**
+ * ユーザーの学習の成績（今日と累計・連続学習日数と救済・目標の進み・設問の形式ごとの正答率・XP・最近の挑戦）を API のレスポンスの形にする
+ */
 export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsResponse => ({
   goal: stats.goal === null
     ? null
@@ -69,6 +78,9 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
   },
 })
 
+/**
+ * 日ごとの学習の記録（挑戦・正解・単語の復習の数・学習時間・濃さ）と期間を API のレスポンスの形にする
+ */
 export const convertUserCalendarToResponse = (calendar: UserCalendar): GetUserCalendarResponse => ({
   days: calendar.days.map((day) => ({
     attempt_count: day.attemptCount,
@@ -85,6 +97,9 @@ export const convertUserCalendarToResponse = (calendar: UserCalendar): GetUserCa
   today: calendar.today,
 })
 
+/**
+ * 提出済みの挑戦の記録の 1 ページと次の cursor を API のレスポンスの形にする
+ */
 export const convertUserAttemptsToResponse = (page: UserAttempts): GetUserAttemptsResponse => ({
   attempts: page.attempts.map(convertLearningRecordAttemptToResponse),
   next_cursor: page.nextCursor,

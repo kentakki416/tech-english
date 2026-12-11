@@ -12,6 +12,9 @@ import { convertAdminPassageDetailToResponse } from "./convert-detail-to-respons
 export class AdminPassageDetailController {
   constructor(private _passageRepository: PassageRepository) {}
 
+  /**
+   * admin の問題の詳細（本文・用語集・設問・取得元・読み上げの音声）を返す。問題が無ければ 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getAdminPassagePathParamSchema, req.params)
 

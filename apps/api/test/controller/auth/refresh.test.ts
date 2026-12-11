@@ -4,7 +4,7 @@ import { AuthRefreshController } from "../../../src/controller/auth/refresh"
 import { generateRefreshToken, verifyRefreshToken } from "../../../src/lib/jwt"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { IoRedisRefreshTokenRepository } from "../../../src/repository/redis"
-import { authRouter } from "../../../src/routes/auth-router"
+import { createAuthRouter } from "../../../src/routes/auth-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import {
   cleanupTestData,
@@ -22,7 +22,7 @@ const userRepository = new DrizzleUserRepository(testDb)
 
 const app = createTestApp()
 const authRefreshController = new AuthRefreshController(refreshTokenRepository, userRepository)
-app.use("/api/auth", authRouter({ refresh: authRefreshController }))
+app.use("/api/auth", createAuthRouter({ refresh: authRefreshController }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

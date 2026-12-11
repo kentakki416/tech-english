@@ -133,9 +133,15 @@ const RESET_TO_COLLECTED_VALUES = {
   timeLimitSeconds: null,
 } satisfies Partial<typeof passages.$inferInsert>
 
+/**
+ * 問題の段落（blocks）から和訳（translationJa）を外した段落を返す
+ */
 const removeTranslations = (blocks: PassageRow["blocks"]): PassageRow["blocks"] =>
   blocks.map(({ translationJa: _translationJa, ...block }) => block)
 
+/**
+ * passages テーブルの行を、domain の問題（Passage）に写す
+ */
 const convertPassageRowToDomain = (row: PassageRow): Passage => ({
   id: row.id,
   attentionReasons: row.attentionReasons,
@@ -165,6 +171,9 @@ const convertPassageRowToDomain = (row: PassageRow): Passage => ({
   updatedAt: row.updatedAt,
 })
 
+/**
+ * passage_glossary_entries テーブルの行を、domain の用語集の項目（GlossaryEntry）に写す
+ */
 const convertGlossaryEntryRowToDomain = (row: GlossaryEntryRow): GlossaryEntry => ({
   id: row.id,
   blockIndex: row.blockIndex,
@@ -180,6 +189,9 @@ const convertGlossaryEntryRowToDomain = (row: GlossaryEntryRow): GlossaryEntry =
   updatedAt: row.updatedAt,
 })
 
+/**
+ * questions テーブルの行を、domain の設問（Question）に写す
+ */
 const convertQuestionRowToDomain = (row: QuestionRow): Question => ({
   id: row.id,
   choices: row.choices,
@@ -202,16 +214,19 @@ const convertQuestionRowToDomain = (row: QuestionRow): Question => ({
 const PUBLISHED_REQUIRED_COLUMNS = [passages.publishedAt, passages.difficulty, passages.timeLimitSeconds] as const
 
 /**
- * 状態が公開中でも、公開中なら必ずある列が NULL の行は除く。
- * DB に CHECK 制約が無く、状態だけを公開中に変えた行が 1 つあると、変換で throw してその行を含む一覧の全体が 500 になるため
+ * 公開中の問題に当てはまる条件（状態が公開中で、公開日時・難易度・制限時間がどれも NULL でない）を作る
  */
 const buildPublishedPassageCondition = () => and(
   eq(passages.status, "published"),
+  /**
+   * DB に CHECK 制約が無く、状態だけを公開中に変えた行が 1 つあると、変換で throw してその行を含む一覧の全体が 500 になるので、
+   * 公開中なら必ずある列が NULL の行は除く
+   */
   ...PUBLISHED_REQUIRED_COLUMNS.map((column) => isNotNull(column)),
 )
 
 /**
- * 公開中なら必ずある列が NULL なら throw する
+ * 一覧用に読んだ問題の列を、公開中の問題の概要（PassageOverview）にする。公開中なら必ずある列（難易度・公開日時・制限時間）が NULL なら throw する
  */
 const convertPassageOverviewRowToDomain = (row: PassageOverviewRow): PassageOverview => {
   if (row.difficulty === null || row.publishedAt === null || row.timeLimitSeconds === null) {
@@ -231,7 +246,8 @@ const convertPassageOverviewRowToDomain = (row: PassageOverviewRow): PassageOver
 }
 
 /**
- * 取得方法ごとの必須の列が NULL なら throw する（CHECK 制約で保証している）
+ * 問題と結合して読んだソースの列を、取得方法（GitHub のリポジトリ・サイト）ごとの PassageSource にする。
+ * 取得方法ごとの必須の列が NULL か、GitHub のライセンスが許可されたものでなければ throw する
  */
 const convertPassageSourceRowToDomain = (row: PassageSourceRow): PassageSource => {
   const base = {
@@ -240,6 +256,9 @@ const convertPassageSourceRowToDomain = (row: PassageSourceRow): PassageSource =
     name: row.name,
     tags: row.tags,
   }
+  /**
+   * 取得方法ごとの必須の列は CHECK 制約で保証しているので、NULL なら壊れた行として throw する
+   */
   if (row.fetchType === "github_repository") {
     const licenseSpdx = row.licenseSpdx
     if (row.repository === null || row.branch === null || !isAllowedLicense(licenseSpdx)) {
@@ -259,6 +278,9 @@ const convertPassageSourceRowToDomain = (row: PassageSourceRow): PassageSource =
   return { ...base, fetchType: row.fetchType, licenseSpdx: row.licenseSpdx, siteUrl: row.siteUrl }
 }
 
+/**
+ * 公開中の問題の一覧の行（問題の概要・設問の数・ソース）を PublishedPassageSummary にする。公開中なら必ずある列・取得方法ごとの必須の列が NULL なら throw する
+ */
 const convertPublishedSummaryRowToDomain = (row: {
   passage: PassageOverviewRow
   questionCount: number
@@ -290,9 +312,9 @@ export class DrizzlePassageRepository implements PassageRepository {
       .select({ count: count(), status: passages.status })
       .from(passages)
       .groupBy(passages.status)
-    const counts = Object.fromEntries(PASSAGE_STATUSES.map((status) => [status, 0])) as Record<PassageStatus, number>
-    for (const row of rows) counts[row.status] = row.count
-    return counts
+    const countsByStatus = Object.fromEntries(PASSAGE_STATUSES.map((status) => [status, 0])) as Record<PassageStatus, number>
+    for (const row of rows) countsByStatus[row.status] = row.count
+    return countsByStatus
   }
 
   public async countPublished(filter: PublishedPassageFilter): Promise<number> {
@@ -307,10 +329,10 @@ export class DrizzlePassageRepository implements PassageRepository {
 
   public async findAdminDetail(id: number): Promise<AdminPassageDetail | null> {
     /**
-     * 保存・状態の遷移の前の検査と、保存した直後の再取得に使うので、read replica の遅延を避けて primary から読む
+     * 書き込んだ直後に読んでも古い内容を返さないよう、read replica の遅延を避けて primary から読む
      */
-    const db = this._db.$primary
-    const [row] = await db
+    const primaryDb = this._db.$primary
+    const [passageRow] = await primaryDb
       .select({
         attemptCount: ATTEMPT_COUNT_SQL,
         audio: passageAudios,
@@ -323,23 +345,23 @@ export class DrizzlePassageRepository implements PassageRepository {
       .innerJoin(sources, eq(sourceDocuments.sourceId, sources.id))
       .leftJoin(passageAudios, eq(passageAudios.passageId, passages.id))
       .where(eq(passages.id, id))
-    if (!row) return null
+    if (!passageRow) return null
 
     const [glossaryRows, questionRows] = await Promise.all([
-      db
+      primaryDb
         .select()
         .from(passageGlossaryEntries)
         .where(eq(passageGlossaryEntries.passageId, id))
         .orderBy(asc(passageGlossaryEntries.blockIndex), asc(passageGlossaryEntries.startOffset), asc(passageGlossaryEntries.id)),
-      db.select().from(questions).where(eq(questions.passageId, id)).orderBy(asc(questions.orderIndex)),
+      primaryDb.select().from(questions).where(eq(questions.passageId, id)).orderBy(asc(questions.orderIndex)),
     ])
     return {
-      attemptCount: row.attemptCount,
-      audio: row.audio ? convertPassageAudioRowToDomain(row.audio) : null,
+      attemptCount: passageRow.attemptCount,
+      audio: passageRow.audio ? convertPassageAudioRowToDomain(passageRow.audio) : null,
       glossary: glossaryRows.map(convertGlossaryEntryRowToDomain),
-      passage: convertPassageRowToDomain(row.passage),
+      passage: convertPassageRowToDomain(passageRow.passage),
       questions: questionRows.map(convertQuestionRowToDomain),
-      source: { id: row.sourceId, name: row.sourceName },
+      source: { id: passageRow.sourceId, name: passageRow.sourceName },
     }
   }
 
@@ -379,13 +401,13 @@ export class DrizzlePassageRepository implements PassageRepository {
   }
 
   public async findAttemptContentById(passageId: number): Promise<AttemptContent | null> {
-    const [row] = await this._db
+    const [passageRow] = await this._db
       .select({ isPublished: sql<boolean>`${buildPublishedPassageCondition()}`, passage: passages, source: PASSAGE_SOURCE_COLUMNS })
       .from(passages)
       .innerJoin(sourceDocuments, eq(passages.sourceDocumentId, sourceDocuments.id))
       .innerJoin(sources, eq(sourceDocuments.sourceId, sources.id))
       .where(eq(passages.id, passageId))
-    if (!row) return null
+    if (!passageRow) return null
 
     const [glossaryRows, questionRows] = await Promise.all([
       this._db
@@ -397,10 +419,10 @@ export class DrizzlePassageRepository implements PassageRepository {
     ])
     return {
       glossary: glossaryRows.map(convertGlossaryEntryRowToDomain),
-      isPublished: row.isPublished,
-      passage: convertPassageRowToDomain(row.passage),
+      isPublished: passageRow.isPublished,
+      passage: convertPassageRowToDomain(passageRow.passage),
       questions: questionRows.map(convertQuestionRowToDomain),
-      source: convertPassageSourceRowToDomain(row.source),
+      source: convertPassageSourceRowToDomain(passageRow.source),
     }
   }
 
@@ -488,13 +510,9 @@ export class DrizzlePassageRepository implements PassageRepository {
     return row?.id ?? null
   }
 
-  /**
-   * 1 トランザクションで ① 状態と挑戦の有無を確かめて passages の行をロックする（挑戦の insert は FK で同じ行の
-   * FOR KEY SHARE を取るので、ここで FOR UPDATE すると同時に始まった挑戦と直列になる）② 設問・用語集を消す ③ passages を戻す
-   */
   public async resetForRegeneration(id: number, from: PassageStatus[]): Promise<boolean> {
     return this._db.transaction(async (tx) => {
-      const [row] = await tx
+      const [lockedPassage] = await tx
         .select({ blocks: passages.blocks })
         .from(passages)
         .where(
@@ -504,32 +522,33 @@ export class DrizzlePassageRepository implements PassageRepository {
             notExists(tx.select({ id: readingAttempts.id }).from(readingAttempts).where(eq(readingAttempts.passageId, passages.id))),
           ),
         )
+        /**
+         * 挑戦の insert は FK で同じ行の FOR KEY SHARE を取るので、ここで FOR UPDATE すると同時に始まった挑戦と直列になる
+         */
         .for("update")
-      if (!row) return false
+      if (!lockedPassage) return false
 
       await tx.delete(questions).where(eq(questions.passageId, id))
       await tx.delete(passageGlossaryEntries).where(eq(passageGlossaryEntries.passageId, id))
       await tx
         .update(passages)
-        .set({ ...RESET_TO_COLLECTED_VALUES, blocks: removeTranslations(row.blocks) })
+        .set({ ...RESET_TO_COLLECTED_VALUES, blocks: removeTranslations(lockedPassage.blocks) })
         .where(eq(passages.id, id))
       return true
     })
   }
 
-  /**
-   * 1 トランザクションで ① rejected の行をロックする（再生成の resetForRegeneration も同じ行を FOR UPDATE するので、
-   * 設問の有無の確認と書き込みの間に設問が消されない）② 設問の有無で戻す状態を決める ③ passages を書く。
-   * collected に戻すときは resetForRegeneration と同じ状態にする（用語集が残っていれば消し、和訳を外す）
-   */
   public async restoreRejected(id: number): Promise<RestoredPassageStatus | null> {
     return this._db.transaction(async (tx) => {
-      const [row] = await tx
+      const [lockedPassage] = await tx
         .select({ blocks: passages.blocks })
         .from(passages)
         .where(and(eq(passages.id, id), eq(passages.status, "rejected")))
+        /**
+         * 再生成の resetForRegeneration も同じ行を FOR UPDATE するので、設問の有無の確認と書き込みの間に設問が消されない
+         */
         .for("update")
-      if (!row) return null
+      if (!lockedPassage) return null
 
       const [question] = await tx.select({ id: questions.id }).from(questions).where(eq(questions.passageId, id)).limit(1)
       if (question) {
@@ -537,10 +556,13 @@ export class DrizzlePassageRepository implements PassageRepository {
         return "draft"
       }
 
+      /**
+       * collected に戻すときは resetForRegeneration と同じ状態にする（用語集が残っていれば消し、和訳を外す）
+       */
       await tx.delete(passageGlossaryEntries).where(eq(passageGlossaryEntries.passageId, id))
       await tx
         .update(passages)
-        .set({ ...RESET_TO_COLLECTED_VALUES, blocks: removeTranslations(row.blocks) })
+        .set({ ...RESET_TO_COLLECTED_VALUES, blocks: removeTranslations(lockedPassage.blocks) })
         .where(eq(passages.id, id))
       return "collected"
     })
@@ -560,15 +582,9 @@ export class DrizzlePassageRepository implements PassageRepository {
     return rows.length > 0
   }
 
-  /**
-   * 1 トランザクションで ① passages を draft のガード付きで更新（0 行なら false で終える）② 用語集：リクエストに無いものを消し、
-   * 既存を更新、新規を insert して index → id の配列を作る ③ 設問：リクエストに無いものを消し、残す行の order_index を
-   * -(order_index + 1) に退避してから最終値で更新（(passage_id, order_index) の unique 違反を避ける）、新規を insert する。
-   * 新規の行は RETURNING の順序に頼らず id を対応づけるため 1 件ずつ insert する
-   */
   public async updateDraftContent(id: number, content: DraftEditContent): Promise<boolean> {
     return this._db.transaction(async (tx) => {
-      const updated = await tx
+      const updatedPassageRows = await tx
         .update(passages)
         .set({
           blocks: content.blocks,
@@ -578,58 +594,66 @@ export class DrizzlePassageRepository implements PassageRepository {
         })
         .where(and(eq(passages.id, id), eq(passages.status, "draft")))
         .returning({ id: passages.id })
-      if (updated.length === 0) return false
+      if (updatedPassageRows.length === 0) return false
 
       const keptGlossaryIds = content.glossary.flatMap((entry) => (entry.id === null ? [] : [entry.id]))
       await tx
         .delete(passageGlossaryEntries)
         .where(and(eq(passageGlossaryEntries.passageId, id), notInArray(passageGlossaryEntries.id, keptGlossaryIds)))
+      /**
+       * 設問の targetGlossaryIndex を id に変えるための、リクエストの用語集の index → id。
+       * 新規の行は RETURNING の順序に頼らず id を対応づけるため 1 件ずつ insert する
+       */
       const glossaryIds: number[] = []
-      for (const { id: entryId, ...values } of content.glossary) {
+      for (const { id: entryId, ...glossaryValues } of content.glossary) {
         if (entryId === null) {
-          const [inserted] = await tx
+          const [insertedEntry] = await tx
             .insert(passageGlossaryEntries)
-            .values({ ...values, passageId: id })
+            .values({ ...glossaryValues, passageId: id })
             .returning({ id: passageGlossaryEntries.id })
-          glossaryIds.push(inserted.id)
+          glossaryIds.push(insertedEntry.id)
           continue
         }
-        const rows = await tx
+        const updatedGlossaryRows = await tx
           .update(passageGlossaryEntries)
-          .set(values)
+          .set(glossaryValues)
           .where(and(eq(passageGlossaryEntries.id, entryId), eq(passageGlossaryEntries.passageId, id)))
           .returning({ id: passageGlossaryEntries.id })
-        if (rows.length === 0) throw new Error(`Glossary entry not found: passageId=${id}, id=${entryId}`)
+        if (updatedGlossaryRows.length === 0) throw new Error(`Glossary entry not found: passageId=${id}, id=${entryId}`)
         glossaryIds.push(entryId)
       }
 
       const keptQuestionIds = content.questions.flatMap((question) => (question.id === null ? [] : [question.id]))
       await tx.delete(questions).where(and(eq(questions.passageId, id), notInArray(questions.id, keptQuestionIds)))
+      /**
+       * 残す行の order_index を -(order_index + 1) に退避してから最終値で更新し、(passage_id, order_index) の unique 違反を避ける
+       */
       if (keptQuestionIds.length > 0) {
         await tx
           .update(questions)
           .set({ orderIndex: sql`-(${questions.orderIndex} + 1)` })
           .where(and(eq(questions.passageId, id), inArray(questions.id, keptQuestionIds)))
       }
-      for (const { id: questionId, targetGlossaryIndex, ...values } of content.questions) {
+      for (const { id: questionId, targetGlossaryIndex, ...questionValues } of content.questions) {
         const targetGlossaryEntryId = targetGlossaryIndex === null ? null : glossaryIds[targetGlossaryIndex] ?? null
         if (questionId === null) {
-          await tx.insert(questions).values({ ...values, passageId: id, targetGlossaryEntryId })
+          await tx.insert(questions).values({ ...questionValues, passageId: id, targetGlossaryEntryId })
           continue
         }
-        const rows = await tx
+        const updatedQuestionRows = await tx
           .update(questions)
-          .set({ ...values, targetGlossaryEntryId })
+          .set({ ...questionValues, targetGlossaryEntryId })
           .where(and(eq(questions.id, questionId), eq(questions.passageId, id)))
           .returning({ id: questions.id })
-        if (rows.length === 0) throw new Error(`Question not found: passageId=${id}, id=${questionId}`)
+        if (updatedQuestionRows.length === 0) throw new Error(`Question not found: passageId=${id}, id=${questionId}`)
       }
       return true
     })
   }
 
   /**
-   * passages → source_documents → sources を結合したクエリで使う
+   * 公開中の問題を filter（難易度・タグ・提出済みを除くユーザー）で絞る条件を作る。
+   * sources.id を参照するので、passages → source_documents → sources を結合したクエリの where に渡す
    */
   private _buildPublishedCondition(filter: PublishedPassageFilter) {
     const { unattemptedByUserId } = filter
@@ -665,6 +689,10 @@ export class DrizzlePassageRepository implements PassageRepository {
     )
   }
 
+  /**
+   * admin の問題一覧で cursor の行より後ろに当たる条件を作る。並びは draft なら needs_attention DESC → updated_at ASC → id ASC、
+   * それ以外は updated_at DESC → id DESC。cursor が無ければ undefined（絞らない）
+   */
   private _buildCursorCondition(query: AdminPassageListQuery) {
     const { cursor } = query
     if (!cursor) return undefined

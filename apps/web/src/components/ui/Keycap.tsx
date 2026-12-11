@@ -9,6 +9,9 @@ const IN_BUTTON_CLASS = defineClassNames("border-current/50")
 
 const STANDALONE_CLASS = defineClassNames("border-line-strong bg-raised text-fg-muted")
 
+/**
+ * キーボードのキーの形の札（kbd）で children を描く。isInButton なら地を持たずに文字の色の枠で描き、そうでなければ地のある札にする
+ */
 export function Keycap({ children, isInButton = false }: { children: React.ReactNode, isInButton?: boolean }) {
   return <kbd className={`${BASE_CLASS} ${isInButton ? IN_BUTTON_CLASS : STANDALONE_CLASS}`}>{children}</kbd>
 }

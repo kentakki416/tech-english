@@ -3,7 +3,7 @@ import type { StreakRescue } from "@repo/domain"
 import type { StreakRescueRepository } from "../../src/repository"
 
 /**
- * 既定は救済の行が無い。insertEarned は入ったものとして true を返す
+ * StreakRescueRepository のメソッドを vi.fn にしたモックを作る。既定では findByUserId が救済の無い空の配列を、insertEarned が入ったものとして true を返す
  */
 export const createMockStreakRescueRepository = () => ({
   findByUserId: vi.fn<StreakRescueRepository["findByUserId"]>().mockResolvedValue([]),
@@ -12,7 +12,7 @@ export const createMockStreakRescueRepository = () => ({
 })
 
 /**
- * 既定は 2026-11-20 に増えた未使用の救済
+ * 連続学習の救済（StreakRescue）を作る。既定はユーザー 7 に 2026-11-20 に増えた未使用の救済で、overrides で項目を上書きする
  */
 export const buildStreakRescue = (overrides: Partial<StreakRescue> = {}): StreakRescue => ({
   id: 1,

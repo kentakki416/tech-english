@@ -68,16 +68,22 @@ const CHECKLISTS: Record<SourceFetchType, string[]> = {
 }
 
 /**
- * 「詳細」の外の欄は表示名だけなので、表示名以外の欄の入力エラーは「詳細」の中にある（読み込んだ値のエラーは欄が無いので読み込んだ内容の下に出す）
+ * 登録の結果に、「詳細」の中の欄の入力エラー（表示名のほかの欄のエラー）があるかを判定する
  */
 const hasDetailFieldErrors = (state: SourceFormState): boolean =>
+  /**
+   * 「詳細」の外の欄は表示名だけなので、表示名以外の欄の入力エラーは「詳細」の中にある（読み込んだ値のエラーは欄が無いので読み込んだ内容の下に出す）
+   */
   Object.entries(state.errors ?? {}).some(([key, messages]) => key !== "name" && (messages?.length ?? 0) > 0)
 
+/**
+ * value が、URL の読み込みの失敗の理由として文言を持つ値（SOURCE_SUGGESTION_FAILURE_MESSAGES のキー）かを判定する
+ */
 const isSourceSuggestionFailureReason = (value: unknown): value is SourceSuggestionFailureReason =>
   typeof value === "string" && Object.hasOwn(SOURCE_SUGGESTION_FAILURE_MESSAGES, value)
 
 /**
- * Route Handler の失敗のボディの理由。読めない・知らない値なら failed
+ * URL の読み込みの Route Handler が失敗で返したボディから、失敗の理由を読む。ボディを読めない・知らない理由なら failed を返す
  */
 const readFailureReason = async (res: Response): Promise<SourceSuggestionFailureReason> => {
   const body = (await res.json().catch(() => null)) as { reason?: unknown } | null
@@ -85,11 +91,14 @@ const readFailureReason = async (res: Response): Promise<SourceSuggestionFailure
 }
 
 /**
- * 401 は proxy（セッション切れで refresh もできない）が Route Handler より先に返すことがあり、そのボディには reason が無いので status で見分ける
+ * ソースの URL を Route Handler（/api/sources/suggestion）で読み込み、自動で決めた登録の値を返す。失敗なら理由（セッション切れは unauthorized）を返す
  */
 const fetchSourceSuggestion = async (fetchType: SourceFetchType, url: string): Promise<SuggestionResult> => {
   const params = new URLSearchParams({ fetch_type: fetchType, url })
   const res = await fetch(`/api/sources/suggestion?${params.toString()}`)
+  /**
+   * 401 は proxy（セッション切れで refresh もできない）が Route Handler より先に返すことがあり、そのボディには reason が無いので status で見分ける
+   */
   if (res.status === 401) return { ok: false, reason: "unauthorized" }
   if (!res.ok) return { ok: false, reason: await readFailureReason(res) }
   /**
@@ -99,13 +108,15 @@ const fetchSourceSuggestion = async (fetchType: SourceFetchType, url: string): P
 }
 
 /**
- * リポジトリ・サイトの URL と GitHub のブランチ・ライセンスは読み込んだ値を送る（「詳細」でも直せない。変えるときは URL を読み込み直す）。
- * ライセンスは読み込んだブランチで検出するので、ブランチだけを直せると確かめていないライセンスで登録できてしまう
+ * 読み込んだ取得元を hidden で送る欄。サイトはサイトの URL、GitHub はリポジトリ・ブランチ・ライセンス（SPDX と URL）を送り、画面では直せない（変えるときは URL を読み込み直す）
  */
 function SuggestionHiddenFields({ suggestion }: { suggestion: SuggestSourceResponse }) {
   if (suggestion.fetch_type === "website") return <input name="site_url" type="hidden" value={suggestion.site_url} />
   return (
     <>
+      {/**
+        * ライセンスは読み込んだブランチで検出するので、ブランチだけを直せると確かめていないライセンスで登録できてしまう
+        */}
       <input name="branch" type="hidden" value={suggestion.branch} />
       <input name="license_spdx" type="hidden" value={suggestion.detected_license.license_spdx ?? ""} />
       <input name="license_url" type="hidden" value={suggestion.detected_license.license_url ?? ""} />
@@ -115,11 +126,8 @@ function SuggestionHiddenFields({ suggestion }: { suggestion: SuggestSourceRespo
 }
 
 /**
- * 表示名と URL を読み込み、自動で決めた値を見て登録する。直すときは「詳細」を開く。
- * 登録の検証は Server Action と api が行う。
- *
- * allowedLicenses はライセンス欄の選択肢（@repo/api-schema の許可リスト）、personalUseLicense はサイトのソースだけが選べる個人の学習用の値。
- * Client Component で Zod のスキーマを import すると bundle に入るため、Server Component から渡す
+ * ソースの登録の画面のフォーム。表示名と URL を入れて「読み込む」で取得元・対象パス・ライセンスを自動で決め、読み込んだ内容を見て登録する。
+ * 技術タグ・取得元・ライセンス・収集は「詳細」を開いて直し、「登録する」で Server Action に送る（入力の検証は Server Action と api が行う）
  */
 export function SourceCreateForm({
   allowedLicenses,
@@ -127,8 +135,14 @@ export function SourceCreateForm({
   personalUseLicense,
   tags,
 }: {
+  /**
+   * ライセンス欄の選択肢（@repo/api-schema の許可リスト）。Client Component で Zod のスキーマを import すると bundle に入るため、Server Component から受け取る
+   */
   allowedLicenses: readonly string[]
   fetchType: SourceFetchType
+  /**
+   * サイトのソースだけが選べる個人の学習用の値。allowedLicenses と同じく Server Component から受け取る
+   */
   personalUseLicense: string
   tags: GetTagListResponse["tags"]
 }) {
@@ -136,8 +150,8 @@ export function SourceCreateForm({
   const [prevState, setPrevState] = useState(state)
   const [url, setUrl] = useState("")
   const [loadStatus, setLoadStatus] = useState<LoadStatus>({ status: "idle" })
-  const [loaded, setLoaded] = useState<LoadedSuggestion | null>(null)
-  const [revision, setRevision] = useState(0)
+  const [loadedSuggestion, setLoadedSuggestion] = useState<LoadedSuggestion | null>(null)
+  const [loadRevision, setLoadRevision] = useState(0)
   const [submission, setSubmission] = useState<{ revision: number, stateAtSubmit: SourceFormState } | null>(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
   const [isEnabled, setIsEnabled] = useState(true)
@@ -152,15 +166,18 @@ export function SourceCreateForm({
     if (hasDetailFieldErrors(state)) setIsDetailsOpen(true)
   }
 
-  const suggestion = loaded?.suggestion ?? null
-  const isLoadedUrl = loaded !== null && loaded.url === url.trim()
+  const suggestion = loadedSuggestion?.suggestion ?? null
+  const isLoadedUrl = loadedSuggestion !== null && loadedSuggestion.url === url.trim()
   const canRegister = isLoadedUrl && suggestion !== null && isLicenseResolved(suggestion)
   const urlFieldTexts = URL_FIELD_TEXTS[fetchType]
   /**
    * 登録の結果（入力エラー・重複など）は、いま読み込んでいる内容で送った結果だけを出す。
    * 読み込み直したら前の結果は合わず、送り直している間の state は前の送信の結果のままなので、どちらも出さない
    */
-  const formState: SourceFormState = submission?.revision === revision && state !== submission.stateAtSubmit ? state : {}
+  const formState: SourceFormState = submission?.revision === loadRevision && state !== submission.stateAtSubmit ? state : {}
+  /**
+   * いま出す登録の結果から、key の欄の最初の入力エラーを返す
+   */
   const getFieldError = (key: string): string | undefined => formState.errors?.[key]?.[0]
   const hasFieldErrors = Object.values(formState.errors ?? {}).some((messages) => (messages?.length ?? 0) > 0)
   const loadedValueError = suggestion?.fetch_type === "github_repository"
@@ -168,25 +185,26 @@ export function SourceCreateForm({
     : undefined
 
   /**
-   * 読み込みに失敗しても前に読み込んだ内容は消さない（URL の欄が違うので、そのままでは登録できない）。
+   * URL の欄の URL を読み込み、自動で決めた取得元・対象パス・ライセンスを読み込んだ内容として持つ。空・失敗のときは理由を URL の欄に出し、
+   * 前に読み込んだ内容は消さない（URL の欄が違うので、そのままでは登録できない）。
    * 読み込み直すと、取得元の欄は key を変えて作り直し、サイトのライセンスの欄は読み込んだ値に置き換える。開いている「詳細」は閉じない
    */
   const loadSuggestion = async () => {
-    const target = url.trim()
-    if (target === "") {
+    const trimmedUrl = url.trim()
+    if (trimmedUrl === "") {
       setLoadStatus({ message: SOURCE_SUGGESTION_FAILURE_MESSAGES.invalid_url, status: "failed" })
       return
     }
 
     setLoadStatus({ status: "loading" })
     try {
-      const result = await fetchSourceSuggestion(fetchType, target)
+      const result = await fetchSourceSuggestion(fetchType, trimmedUrl)
       if (!result.ok) {
         setLoadStatus({ message: SOURCE_SUGGESTION_FAILURE_MESSAGES[result.reason], status: "failed" })
         return
       }
-      setLoaded({ suggestion: result.suggestion, url: target })
-      setRevision((value) => value + 1)
+      setLoadedSuggestion({ suggestion: result.suggestion, url: trimmedUrl })
+      setLoadRevision((value) => value + 1)
       if (result.suggestion.fetch_type === "website") {
         setLicenseSpdx(result.suggestion.license_spdx)
         setLicenseUrl(result.suggestion.license_url)
@@ -198,28 +216,31 @@ export function SourceCreateForm({
   }
 
   /**
-   * Enter でフォームを送信せずに読み込む
+   * URL の欄で Enter を押したら、フォームを送信せずに URL を読み込む。読み込み中なら何もしない
    */
-  const handleUrlKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const loadSuggestionOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter") return
     event.preventDefault()
     if (loadStatus.status !== "loading") void loadSuggestion()
   }
 
   /**
-   * `<form action>` に渡すと、React が送信後にフォームをリセットして入力エラーのときに値が消える。送信は onSubmit から Server Action を呼ぶ
+   * フォームの入力を登録の Server Action に送る。読み込んだ URL で登録できるときだけ送り、送ったときの読み込みの回数と state を覚えておく
    */
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const submitSourceForm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!canRegister) return
     const formData = new FormData(event.currentTarget)
-    setSubmission({ revision, stateAtSubmit: state })
+    setSubmission({ revision: loadRevision, stateAtSubmit: state })
+    /**
+     * `<form action>` に渡すと、React が送信後にフォームをリセットして入力エラーのときに値が消えるので、onSubmit から Server Action を呼ぶ
+     */
     startTransition(() => formAction(formData))
   }
 
   return (
     <div className="grid gap-6 xl:grid-cols-3">
-      <form className="space-y-6 xl:col-span-2" noValidate onSubmit={handleSubmit}>
+      <form className="space-y-6 xl:col-span-2" noValidate onSubmit={submitSourceForm}>
         <input name="fetch_type" type="hidden" value={fetchType} />
         {suggestion && <SuggestionHiddenFields suggestion={suggestion} />}
         {fetchType === "github_repository" && <input name="is_enabled" type="hidden" value={String(isEnabled)} />}
@@ -252,7 +273,7 @@ export function SourceCreateForm({
                 placeholder={urlFieldTexts.placeholder}
                 value={url}
                 onChange={(event) => setUrl(event.target.value)}
-                onKeyDown={handleUrlKeyDown}
+                onKeyDown={loadSuggestionOnEnter}
               />
               <button className={`${outlineButtonClass} shrink-0`} disabled={loadStatus.status === "loading"} type="button" onClick={loadSuggestion}>
                 {loadStatus.status === "loading" ? "読み込んでいます…" : "読み込む"}
@@ -279,7 +300,7 @@ export function SourceCreateForm({
                 <h4 className={detailGroupTitleClass}>取得元</h4>
                 {suggestion.fetch_type === "github_repository" ? (
                   <GitHubTargetFields
-                    key={revision}
+                    key={loadRevision}
                     defaults={{
                       excludeGlobs: suggestion.exclude_globs,
                       includeGlobs: suggestion.include_globs,
@@ -288,7 +309,7 @@ export function SourceCreateForm({
                   />
                 ) : (
                   <WebsiteTargetFields
-                    key={revision}
+                    key={loadRevision}
                     defaults={{ contentSelector: null, excludeGlobs: [], excludeSelectors: [], includeGlobs: suggestion.include_globs }}
                     getFieldError={getFieldError}
                   />

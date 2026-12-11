@@ -1,5 +1,8 @@
 import { hasStudiedToday } from "@/components/features/navigation/streak-status"
 
+/**
+ * 直近の日ごとに学習したか（studiedFlags）を並べた、連続学習日数の値を作る。日付は 2026-12-01 から 1 日ずつ進め、連続と最長の日数は 0 にする
+ */
 const buildStreak = (studiedFlags: boolean[]) => ({
   current: 0,
   longest: 0,

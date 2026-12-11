@@ -31,6 +31,9 @@ const BLOCKS: PassageBlock[] = [
 
 const TEXT_HASH = calculateAudioTextHash({ blocks: BLOCKS, voiceId: VOICE_ID })
 
+/**
+ * 本文 BLOCKS を generating で確保した、前の音声の無い問題（passageId 42）を作る。overrides で項目を上書きする
+ */
 const buildTarget = (overrides: Partial<ClaimedAudioTarget> = {}): ClaimedAudioTarget => ({
   blocks: BLOCKS,
   claimedStatus: "generating",
@@ -43,6 +46,9 @@ const buildTarget = (overrides: Partial<ClaimedAudioTarget> = {}): ClaimedAudioT
 
 const MONTHLY_CHARACTER_LIMIT = 1_800_000
 
+/**
+ * generateAudio の入力（1 回 20 件・月の上限 MONTHLY_CHARACTER_LIMIT・voice は VOICE_ID）を作る。overrides で項目を上書きする
+ */
 const buildInput = (overrides: Partial<GenerateAudioInput> = {}): GenerateAudioInput => ({
   maxPassagesPerRun: 20,
   monthlyCharacterLimit: MONTHLY_CHARACTER_LIMIT,
@@ -61,6 +67,9 @@ const PREVIOUS_MANIFEST: PassageAudioManifest = {
   ],
 }
 
+/**
+ * Repository の偽物を作る。claimTargets は options.targets（既定は buildTarget() の 1 件）、completeClaim は options.completeResult（既定は ready）、今月の課金文字数は options.usedCharacters（既定は 0）を返す
+ */
 const createFakeRepo = (
   options: {
     completeResult?: AudioClaimResult
@@ -92,6 +101,9 @@ const createFakeRepo = (
 class BilledFakeTtsClient implements TtsClient {
   private _fake = new FakeTtsClient()
 
+  /**
+ * 音声と単語の時刻の 2 リクエスト分として、テキストの長さを 2 回記録してから、FakeTtsClient の結果を課金文字数（テキストの長さ × 2）つきで返す
+ */
   public async synthesize(input: SynthesizeInput) {
     await input.recordBilledCharacters(input.text.length)
     await input.recordBilledCharacters(input.text.length)
@@ -99,19 +111,31 @@ class BilledFakeTtsClient implements TtsClient {
     return { ...result, billedCharacters: input.text.length * 2 }
   }
 
+  /**
+ * mp3 の 1 リクエスト分として、テキストの長さを記録してから、FakeTtsClient の mp3 を課金文字数つきで返す
+ */
   public async synthesizeAudio(input: SynthesizeInput) {
     await input.recordBilledCharacters(input.text.length)
     return { audio: (await this._fake.synthesizeAudio(input)).audio, billedCharacters: input.text.length }
   }
 }
 
+/**
+ * save・delete を記録する mp3 の保存先の偽物を作る。save は `/media/{key}` を返す
+ */
 const createFakeStorage = () => ({
   delete: vi.fn<Storage["delete"]>(async () => undefined),
   save: vi.fn<Storage["save"]>(async (key) => `/media/${key}`),
 })
 
+/**
+ * generateAudio の deps（保存先の偽物と音声合成）を作る。音声合成の既定は FakeTtsClient
+ */
 const createDeps = (ttsClient: TtsClient = new FakeTtsClient()) => ({ audioStorage: createFakeStorage(), ttsClient })
 
+/**
+ * call 回目の completeClaim に渡された生成の結果を返す。呼ばれていなければ throw する
+ */
 const readOutcome = (repo: ReturnType<typeof createFakeRepo>, call = 0): AudioClaimOutcome => {
   const outcome = repo.passageAudioRepository.completeClaim.mock.calls[call]?.[1]
   if (!outcome) throw new Error("completeClaim was not called")

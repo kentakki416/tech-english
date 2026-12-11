@@ -5,6 +5,9 @@ import { DELETE_ACCOUNT_CONFIRMATION_TEXT } from "@repo/api-schema"
 
 import { DeleteAccountForm } from "@/components/features/user/DeleteAccountForm"
 
+/**
+ * action が failure を返す削除のフォームを描き、確認の文字を入れて削除を押し、出た警告（alert）を返す
+ */
 const submitWithFailure = async (failure: "failed" | "unconfirmed") => {
   const user = userEvent.setup()
   render(<DeleteAccountForm action={async () => ({ failure })} />)

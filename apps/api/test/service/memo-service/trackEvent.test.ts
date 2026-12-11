@@ -3,6 +3,9 @@ import { FakeEventTracker } from "@repo/events"
 import { MemoRepository } from "../../../src/repository"
 import { createMemo, deleteMemo, updateMemo } from "../../../src/service/memo-service"
 
+/**
+ * ID 5 のメモを作る
+ */
 const buildMemo = () => ({
   id: 5,
   body: "body",
@@ -11,6 +14,9 @@ const buildMemo = () => ({
   updatedAt: new Date("2026-01-01T00:00:00.000Z"),
 })
 
+/**
+ * MemoRepository の mock を作る。作成・取得・更新は buildMemo のメモを返し、overrides でメソッドを差し替えられる
+ */
 const buildRepo = (overrides: Partial<MemoRepository> = {}): MemoRepository => ({
   create: vi.fn(async () => buildMemo()),
   deleteById: vi.fn(async () => undefined),

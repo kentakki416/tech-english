@@ -8,19 +8,19 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 const SCROLL_KEYS = ["ArrowDown", "ArrowUp", "End", "Home", "PageDown", "PageUp", " "]
 
 /**
- * 入力欄で打ったキーはスクロールではない
+ * キーを押した先が、文字を入力する要素（input・select・textarea・contenteditable）かを返す
  */
 const isEditableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName))
 
 /**
- * ボタン・リンクにフォーカスがあるときの Space は押す操作で、スクロールしない
+ * キーを押した先が、ボタン・リンク・メニューの項目のような押せる要素か、その中の要素かを返す
  */
 const isActivatableTarget = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && target.closest("a, button, [role='button'], [role='menuitemradio']") !== null
 
 /**
- * 段落の始まりが画面の上の方に来るまでスクロールする（section の scroll-mt-24 で上に余白が残る）。
+ * blockIndex の段落（id が `block-{blockIndex}` の要素）の始まりが画面の上の方に来るまで、本文をスクロールする。
  * 視差効果を減らす設定のときはアニメーションさせない
  */
 const scrollToBlock = (blockIndex: number) => {
@@ -29,8 +29,8 @@ const scrollToBlock = (blockIndex: number) => {
 }
 
 /**
- * 読み上げ中の段落を追ってスクロールする。ユーザーが本文を動かしたら止め、「読み上げ中の位置に戻る」で再開する。
- * scrollIntoView が起こすスクロールは scroll イベントだけなので、wheel / touchmove / キーで見分ける
+ * 読み上げ中の段落（activeBlockIndex）を追って本文をスクロールし、利用者がホイール・タッチ・キーで本文を動かしたら追うのをやめる。
+ * 追っているか、本文に付ける wheel・touchmove の handler、追うのを再開する関数を返す。読み上げが終わると追う状態に戻す
  */
 export function useReadingAutoScroll(activeBlockIndex: number | null): {
   isFollowing: boolean
@@ -57,10 +57,22 @@ export function useReadingAutoScroll(activeBlockIndex: number | null): {
     scrollToBlock(activeBlockIndex)
   }, [activeBlockIndex, isFollowing])
 
+  /**
+   * scrollIntoView が起こすスクロールは scroll イベントだけなので、利用者が動かしたことは wheel / touchmove / キーで見分ける
+   */
   useEffect(() => {
     if (!isReading) return
+    /**
+     * 本文をスクロールするキー（SCROLL_KEYS）が押されたら、段落を追うのをやめる。IME の変換中・修飾キーつき・入力欄のキーと、押せる要素での Space は見ない
+     */
     const stopOnScrollKey = (event: KeyboardEvent) => {
+      /**
+       * 入力欄で打ったキーはスクロールではない
+       */
       if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || isEditableTarget(event.target)) return
+      /**
+       * ボタン・リンクにフォーカスがあるときの Space は押す操作で、スクロールしない
+       */
       if (event.key === " " && isActivatableTarget(event.target)) return
       if (SCROLL_KEYS.includes(event.key)) setIsFollowing(false)
     }
@@ -69,6 +81,9 @@ export function useReadingAutoScroll(activeBlockIndex: number | null): {
   }, [isReading])
 
   const scrollHandlers = useMemo(() => {
+    /**
+     * 読み上げ中なら、段落を追うのをやめる
+     */
     const stopFollowing = () => {
       if (isReading) setIsFollowing(false)
     }
@@ -76,7 +91,7 @@ export function useReadingAutoScroll(activeBlockIndex: number | null): {
   }, [isReading])
 
   /**
-   * 追うのを再開する。追っていなかったときは、上の Effect がすぐに読み上げ中の段落までスクロールする
+   * 段落を追う状態に戻す。追っていなかったときは、上の Effect がすぐに読み上げ中の段落までスクロールする
    */
   const resumeFollowing = useCallback(() => setIsFollowing(true), [])
 

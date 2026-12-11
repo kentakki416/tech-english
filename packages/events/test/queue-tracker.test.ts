@@ -4,19 +4,28 @@ import { QueueEventTracker } from "../src/queue-tracker"
 
 type Enqueue = JobQueue<TrackEventJobData>["enqueue"]
 
+/**
+ * enqueue だけを差し替えた、イベントのジョブの queue を作る
+ */
 const buildQueue = (enqueue: Enqueue): JobQueue<TrackEventJobData> => ({
   close: vi.fn(async () => undefined),
   enqueue,
 })
 
+/**
+ * resolve を外から呼ぶまで終わらない Promise と、その resolve を作る
+ */
 const createDeferred = (): { promise: Promise<void>; resolve: () => void } => {
   let resolve: () => void = () => undefined
-  const promise = new Promise<void>((r) => {
-    resolve = r
+  const promise = new Promise<void>((resolvePromise) => {
+    resolve = resolvePromise
   })
   return { promise, resolve }
 }
 
+/**
+ * いま待っている Promise のコールバック（then・catch・finally）が走り終わるまで、イベントループを 1 周待つ
+ */
 const waitForPendingCallbacks = async (): Promise<void> => {
   await new Promise((resolve) => setImmediate(resolve))
 }

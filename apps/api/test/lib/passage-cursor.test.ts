@@ -1,5 +1,8 @@
 import { decodePassageCursor, encodePassageCursor } from "../../src/lib/passage-cursor"
 
+/**
+ * 値を JSON にして base64url の文字列にする。形の違うカーソルを作るのに使う
+ */
 const encodeJson = (value: unknown): string => Buffer.from(JSON.stringify(value), "utf8").toString("base64url")
 
 describe("encodePassageCursor / decodePassageCursor", () => {

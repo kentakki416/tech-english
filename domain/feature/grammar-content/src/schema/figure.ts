@@ -6,6 +6,9 @@ import { addContentIssue, LOCAL_ID_PATTERN, requiredText } from "./exercise"
 
 const ILLUSTRATION_SRC_PATTERN = /^\/grammar\/illustrations\/[a-z0-9-]+\.(png|svg|webp)$/
 
+/**
+ * 文の末尾のピリオドを 1 つ除く
+ */
 const trimFinalPeriod = (sentence: string): string => sentence.replace(/\.$/, "")
 
 export const figureSchema = z

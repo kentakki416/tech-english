@@ -27,27 +27,26 @@ const MAPPED_HEX_PATTERN = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i
  * IPv4 射影アドレス（`::ffff:127.0.0.1`、URL が正規化した `::ffff:7f00:1`）を IPv4 にする。射影アドレスでなければ null
  */
 const convertMappedAddressToIpv4 = (address: string): string | null => {
-  const dotted = MAPPED_DOTTED_PATTERN.exec(address)?.[1]
-  if (dotted) return dotted
-  const hex = MAPPED_HEX_PATTERN.exec(address)
-  if (!hex) return null
-  const high = Number.parseInt(hex[1], 16)
-  const low = Number.parseInt(hex[2], 16)
+  const dottedIpv4 = MAPPED_DOTTED_PATTERN.exec(address)?.[1]
+  if (dottedIpv4) return dottedIpv4
+  const hexMatch = MAPPED_HEX_PATTERN.exec(address)
+  if (!hexMatch) return null
+  const high = Number.parseInt(hexMatch[1], 16)
+  const low = Number.parseInt(hexMatch[2], 16)
   return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".")
 }
 
 /**
- * family は dns.lookup の値（4 / 6）
+ * アドレスが、接続しないアドレスの範囲にあるかを判定する。IPv4 射影アドレスは IPv4 にして見る。family は dns.lookup の値（4 / 6）
  */
 export const isBlockedAddress = (address: string, family: number): boolean => {
-  const mapped = convertMappedAddressToIpv4(address)
-  if (mapped) return blockList.check(mapped, "ipv4")
+  const mappedIpv4 = convertMappedAddressToIpv4(address)
+  if (mappedIpv4) return blockList.check(mappedIpv4, "ipv4")
   return blockList.check(address, family === 6 ? "ipv6" : "ipv4")
 }
 
 /**
- * URL のホストが IP アドレスそのもので、接続してはいけない範囲か。
- * IP アドレスのホストには net.connect が lookup を呼ばない（createSafeLookup を通らない）ので、リクエストの前にこれで弾く
+ * URL のホストが IP アドレスそのもので、接続しないアドレスの範囲にあるかを判定する。ホストが名前なら false を返す
  */
 export const isBlockedIpLiteral = (hostname: string): boolean => {
   /**
@@ -67,15 +66,16 @@ export type LookupAll = (
   callback: (error: NodeJS.ErrnoException | null, addresses: dns.LookupAddress[]) => void,
 ) => void
 
+/**
+ * ホスト名を dns.lookup で名前解決し、結果を callback に渡す
+ */
 const lookupAllWithDns: LookupAll = (hostname, options, callback) => {
   dns.lookup(hostname, options, callback)
 }
 
 /**
- * net.connect の lookup と同じシグネチャの、接続してはいけないアドレスを弾く lookup。
- * undici の Agent の connect.lookup に渡し、**接続のときに** 名前解決した全アドレスを検査する
- * （事前に解決してから fetch すると、その間に DNS の応答が変わる DNS rebinding を防げないため）。
- * 解決結果に 1 つでも弾くアドレスがあれば BlockedUrlError で失敗させる。lookup はテストで差し替える
+ * 接続してはいけないアドレスを弾く lookup（net.connect の lookup と同じシグネチャ）を作る。名前解決した全アドレスを検査し、
+ * 解決結果が空か、1 つでも弾くアドレスがあれば BlockedUrlError で失敗させる。名前解決は引数の lookup（既定は dns.lookup）で行う
  */
 export const createSafeLookup = (lookup: LookupAll = lookupAllWithDns): LookupFunction => (hostname, options, callback) => {
   lookup(hostname, { ...options, all: true }, (error, addresses) => {

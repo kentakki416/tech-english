@@ -2,13 +2,16 @@ import type { LookupAddress } from "node:dns"
 
 import { BlockedUrlError, createSafeLookup, isBlockedAddress, isBlockedIpLiteral, type LookupAll } from "../../../src/client/web-page"
 
+/**
+ * どのホスト名にも、callback に error と addresses を渡す fake の lookup を作る
+ */
 const createLookup = (addresses: LookupAddress[], error: NodeJS.ErrnoException | null = null) =>
   vi.fn<LookupAll>((_hostname, _options, callback) => {
     callback(error, addresses)
   })
 
 /**
- * createSafeLookup が callback に渡した引数を受け取る
+ * lookup を使う createSafeLookup で docs.example.com を名前解決し、callback に渡された引数の並びを返す
  */
 const runLookup = async (lookup: LookupAll, options: { all?: boolean }) =>
   new Promise<unknown[]>((resolve) => {

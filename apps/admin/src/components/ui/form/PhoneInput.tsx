@@ -13,6 +13,9 @@ interface PhoneInputProps {
   selectPosition?: "start" | "end";
 }
 
+/**
+ * 国番号の選択と電話番号の入力欄。国を選ぶと番号をその国番号に置き換え、番号が変わるたびに onChange に渡す。selectPosition で国の選択を左右どちらに置くかを変える
+ */
 export default function PhoneInput({
   countries,
   placeholder = "+1 (555) 000-0000",
@@ -22,25 +25,31 @@ export default function PhoneInput({
   const [selectedCountry, setSelectedCountry] = useState<string>("US")
   const [phoneNumber, setPhoneNumber] = useState<string>("+1")
 
-  const countryCodes: Record<string, string> = countries.reduce(
-    (acc, { code, label }) => ({ ...acc, [code]: label }),
+  const dialCodesByCountry: Record<string, string> = countries.reduce(
+    (dialCodes, { code, label }) => ({ ...dialCodes, [code]: label }),
     {}
   )
 
-  const handleCountryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newCountry = e.target.value
-    setSelectedCountry(newCountry)
-    setPhoneNumber(countryCodes[newCountry])
+  /**
+   * 国を選び、電話番号をその国番号に置き換えて onChange に渡す
+   */
+  const selectCountry = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    const nextCountry = event.target.value
+    setSelectedCountry(nextCountry)
+    setPhoneNumber(dialCodesByCountry[nextCountry])
     if (onChange) {
-      onChange(countryCodes[newCountry])
+      onChange(dialCodesByCountry[nextCountry])
     }
   }
 
-  const handlePhoneNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newPhoneNumber = e.target.value
-    setPhoneNumber(newPhoneNumber)
+  /**
+   * 入力した電話番号を覚えて onChange に渡す
+   */
+  const changePhoneNumber = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const nextPhoneNumber = event.target.value
+    setPhoneNumber(nextPhoneNumber)
     if (onChange) {
-      onChange(newPhoneNumber)
+      onChange(nextPhoneNumber)
     }
   }
 
@@ -50,7 +59,7 @@ export default function PhoneInput({
         <div className="absolute">
           <select
             value={selectedCountry}
-            onChange={handleCountryChange}
+            onChange={selectCountry}
             className="appearance-none bg-none rounded-l-lg border-0 border-r border-gray-200 bg-transparent py-3 pl-3.5 pr-8 leading-tight text-gray-700 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:text-gray-400"
           >
             {countries.map((country) => (
@@ -87,7 +96,7 @@ export default function PhoneInput({
       <input
         type="tel"
         value={phoneNumber}
-        onChange={handlePhoneNumberChange}
+        onChange={changePhoneNumber}
         placeholder={placeholder}
         className={`h-11 w-full ${
           selectPosition === "start" ? "pl-[84px]" : "pr-[84px]"
@@ -98,7 +107,7 @@ export default function PhoneInput({
         <div className="absolute right-0">
           <select
             value={selectedCountry}
-            onChange={handleCountryChange}
+            onChange={selectCountry}
             className="appearance-none bg-none rounded-r-lg border-0 border-l border-gray-200 bg-transparent py-3 pl-3.5 pr-8 leading-tight text-gray-700 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-800 dark:text-gray-400"
           >
             {countries.map((country) => (

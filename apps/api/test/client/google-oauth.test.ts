@@ -13,9 +13,15 @@ const GOOGLE_USER = {
   picture: "https://example.com/a.png",
 }
 
+/**
+ * body を JSON にした本文を持つ、status のレスポンスを作る
+ */
 const createJsonResponse = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" }, status })
 
+/**
+ * Google の code の交換を固定の token で成功させ、userinfo への fetch が userInfo を返すように差し替える。差し替えた fetch の spy を返す
+ */
 const stubGoogle = (userInfo: Response) => {
   vi.spyOn(OAuth2Client.prototype, "getToken").mockImplementation(async () => ({
     res: null,

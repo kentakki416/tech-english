@@ -9,7 +9,7 @@ export class LoggerFactory {
   private static _instance: ILogger | null = null
 
   /**
-   * 初回に環境変数 LOGGER_TYPE（既定は pino）で生成し、以降は同じインスタンスを返す
+   * アプリで使うロガーを返す。初回に環境変数 LOGGER_TYPE（既定は pino）で生成し、以降は同じインスタンスを返す
    */
   public static getLogger(): ILogger {
     if (this._instance) {
@@ -22,6 +22,9 @@ export class LoggerFactory {
     return this._instance
   }
 
+  /**
+   * type のロガーを作る（console・pino・silent・winston。知らない type は winston）
+   */
   public static createLogger(type: LoggerType): ILogger {
     switch (type) {
     case LOGGER_TYPE.CONSOLE:
@@ -37,6 +40,9 @@ export class LoggerFactory {
     }
   }
 
+  /**
+   * 作ったロガーを捨て、次の getLogger で作り直させる
+   */
   public static reset(): void {
     this._instance = null
   }
@@ -50,6 +56,9 @@ export class LoggerFactory {
  * オープンハンドルや初期化コストを負わずに済む。
  */
 export const logger: ILogger = new Proxy({} as ILogger, {
+  /**
+   * logger のプロパティを読むたびに、LoggerFactory のロガーの同じプロパティを返す（メソッドはそのロガーに bind する）
+   */
   get(target, property, receiver) {
     const instance = LoggerFactory.getLogger()
     const value = Reflect.get(instance, property, receiver)

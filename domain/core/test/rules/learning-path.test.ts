@@ -8,7 +8,10 @@ import {
 } from "../../src/rules/learning-path"
 import type { PathCompletion, PathTileDefinition, PathUnitDefinition } from "../../src/types/learning-path"
 
-const at = (iso: string): Date => new Date(iso)
+/**
+ * ISO 8601 の文字列を Date にする
+ */
+const parseDate = (iso: string): Date => new Date(iso)
 
 const SECTION_1: PathTileDefinition = { key: "c1.basics", kind: "grammar_section", minutes: 9, sectionKey: "c1.basics", sectionKind: "read", title: "S1" }
 const TEST_1: PathTileDefinition = { chapterKey: "c1", key: "c1.test", kind: "grammar_test", minutes: 10, title: "T1" }
@@ -30,66 +33,75 @@ const UNITS: PathUnitDefinition[] = [
 
 const NO_LOCKED_UNITS: ReadonlySet<string> = new Set()
 
-const resolve = (completions: PathCompletion[] = [], options: { lockedUnitKeys?: ReadonlySet<string>; units?: PathUnitDefinition[] } = {}) =>
+/**
+ * マスの完了の記録から、テストの学習パス（既定は UNITS・鍵のユニットなし）の進み具合を求める
+ */
+const resolveProgress = (completions: PathCompletion[] = [], options: { lockedUnitKeys?: ReadonlySet<string>; units?: PathUnitDefinition[] } = {}) =>
   resolvePathProgress({ completions, lockedUnitKeys: options.lockedUnitKeys ?? NO_LOCKED_UNITS, units: options.units ?? UNITS })
 
-const listStates = (progress: ReturnType<typeof resolvePathProgress>) =>
+/**
+ * 学習パスの進み具合から、全ユニットのマスの状態を定義の順に並べる
+ */
+const listTileStates = (progress: ReturnType<typeof resolvePathProgress>) =>
   progress.units.flatMap((unit) => unit.tiles.map((tile) => tile.state))
 
-const complete = (tileKey: string, iso: string): PathCompletion => ({ completedAt: at(iso), tileKey })
+/**
+ * tileKey のマスを iso の時刻に埋めた完了の記録を作る
+ */
+const buildCompletion = (tileKey: string, iso: string): PathCompletion => ({ completedAt: parseDate(iso), tileKey })
 
 describe("resolvePathProgress", () => {
   describe("正常系", () => {
     it("何も埋まっていなければ最初のマスが現在地で、始まった時刻は null", () => {
-      const progress = resolve()
+      const progress = resolveProgress()
 
       expect(progress.currentTile).toEqual(SECTION_1)
       expect(progress.currentTileStartedAt).toBeNull()
       expect(progress.isCompleted).toBe(false)
-      expect(listStates(progress)).toEqual(["current", "upcoming", "upcoming", "upcoming"])
+      expect(listTileStates(progress)).toEqual(["current", "upcoming", "upcoming", "upcoming"])
     })
 
     it("途中なら一番後ろの埋まったマスの次が現在地で、始まった時刻はそのマスの完了の時刻", () => {
-      const progress = resolve([complete("c1.basics", "2026-12-04T01:00:00Z")])
+      const progress = resolveProgress([buildCompletion("c1.basics", "2026-12-04T01:00:00Z")])
 
       expect(progress.currentTile).toEqual(TEST_1)
-      expect(progress.currentTileStartedAt).toEqual(at("2026-12-04T01:00:00Z"))
-      expect(listStates(progress)).toEqual(["completed", "current", "upcoming", "upcoming"])
+      expect(progress.currentTileStartedAt).toEqual(parseDate("2026-12-04T01:00:00Z"))
+      expect(listTileStates(progress)).toEqual(["completed", "current", "upcoming", "upcoming"])
       expect(progress.units[0]).toEqual(expect.objectContaining({ completedAt: null, isCompleted: false }))
-      expect(progress.units[0]?.tiles[0]?.completedAt).toEqual(at("2026-12-04T01:00:00Z"))
+      expect(progress.units[0]?.tiles[0]?.completedAt).toEqual(parseDate("2026-12-04T01:00:00Z"))
     })
 
     it("ユニットの最後のマスを埋めると次のユニットの最初が現在地になり、ユニットは最後に埋まった時刻で完了する", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T02:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
       ])
 
       expect(progress.currentTile?.key).toBe("c2.basics")
-      expect(progress.units[0]).toEqual(expect.objectContaining({ completedAt: at("2026-12-04T02:00:00Z"), isCompleted: true }))
+      expect(progress.units[0]).toEqual(expect.objectContaining({ completedAt: parseDate("2026-12-04T02:00:00Z"), isCompleted: true }))
       expect(progress.units[1]).toEqual(expect.objectContaining({ completedAt: null, isCompleted: false }))
     })
 
     it("最後のマスまで埋まっていれば現在地は無く、全部完了", () => {
-      const progress = resolve(
+      const progress = resolveProgress(
         ["c1.basics", "c1.test", "c2.basics", "c2.test"].map((tileKey, index) =>
-          complete(tileKey, `2026-12-0${index + 1}T00:00:00Z`)),
+          buildCompletion(tileKey, `2026-12-0${index + 1}T00:00:00Z`)),
       )
 
       expect(progress.currentTile).toBeNull()
-      expect(progress.currentTileStartedAt).toEqual(at("2026-12-04T00:00:00Z"))
+      expect(progress.currentTileStartedAt).toEqual(parseDate("2026-12-04T00:00:00Z"))
       expect(progress.isCompleted).toBe(true)
-      expect(listStates(progress)).toEqual(["completed", "completed", "completed", "completed"])
+      expect(listTileStates(progress)).toEqual(["completed", "completed", "completed", "completed"])
     })
 
     it("完了の並びが定義の順と違っても、定義の順で一番後ろの埋まったマスの次が現在地", () => {
-      const progress = resolve([
-        complete("c1.test", "2026-12-04T01:00:00Z"),
-        complete("c1.basics", "2026-12-04T02:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.test", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.basics", "2026-12-04T02:00:00Z"),
       ])
 
       expect(progress.currentTile?.key).toBe("c2.basics")
-      expect(progress.currentTileStartedAt).toEqual(at("2026-12-04T01:00:00Z"))
+      expect(progress.currentTileStartedAt).toEqual(parseDate("2026-12-04T01:00:00Z"))
     })
 
     it("定義を変えて現在地より前にマスを差し込んでも、埋まったマスは残り、差し込んだマスは取り残しになる（現在地は引き戻さない）", () => {
@@ -98,70 +110,70 @@ describe("resolvePathProgress", () => {
         UNITS[1],
       ]
 
-      const progress = resolve([complete("c1.basics", "2026-12-04T01:00:00Z")], { units: inserted })
+      const progress = resolveProgress([buildCompletion("c1.basics", "2026-12-04T01:00:00Z")], { units: inserted })
 
-      expect(listStates(progress)).toEqual(["stranded", "completed", "current", "upcoming", "upcoming"])
+      expect(listTileStates(progress)).toEqual(["stranded", "completed", "current", "upcoming", "upcoming"])
       expect(progress.currentTile).toEqual(TEST_1)
     })
 
     it("取り残しのマスを後から埋めると完了になり、ユニットはそのマスの時刻で完了する", () => {
       const inserted: PathUnitDefinition[] = [{ ...UNITS[0], tiles: [INSERTED_SECTION, SECTION_1, TEST_1] }]
 
-      const progress = resolve(
+      const progress = resolveProgress(
         [
-          complete("c1.basics", "2026-12-04T01:00:00Z"),
-          complete("c1.test", "2026-12-04T02:00:00Z"),
-          complete("c1.inserted", "2026-12-05T01:00:00Z"),
+          buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+          buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
+          buildCompletion("c1.inserted", "2026-12-05T01:00:00Z"),
         ],
         { units: inserted },
       )
 
-      expect(listStates(progress)).toEqual(["completed", "completed", "completed"])
-      expect(progress.units[0]).toEqual(expect.objectContaining({ completedAt: at("2026-12-05T01:00:00Z"), isCompleted: true }))
+      expect(listTileStates(progress)).toEqual(["completed", "completed", "completed"])
+      expect(progress.units[0]).toEqual(expect.objectContaining({ completedAt: parseDate("2026-12-05T01:00:00Z"), isCompleted: true }))
     })
 
     it("鍵のユニットのマスは現在地にせず飛ばし、鍵の状態にする", () => {
-      const progress = resolve([], { lockedUnitKeys: new Set(["c1"]) })
+      const progress = resolveProgress([], { lockedUnitKeys: new Set(["c1"]) })
 
-      expect(listStates(progress)).toEqual(["locked", "locked", "current", "upcoming"])
+      expect(listTileStates(progress)).toEqual(["locked", "locked", "current", "upcoming"])
       expect(progress.currentTile?.key).toBe("c2.basics")
     })
 
     it("鍵のユニットより後のマスを埋めたら、鍵のマスは取り残しではなく鍵のまま", () => {
-      const progress = resolve([complete("c2.basics", "2026-12-04T01:00:00Z")], { lockedUnitKeys: new Set(["c1"]) })
+      const progress = resolveProgress([buildCompletion("c2.basics", "2026-12-04T01:00:00Z")], { lockedUnitKeys: new Set(["c1"]) })
 
-      expect(listStates(progress)).toEqual(["locked", "locked", "completed", "current"])
+      expect(listTileStates(progress)).toEqual(["locked", "locked", "completed", "current"])
     })
 
     it("鍵のユニットで埋まっているマスは完了のまま", () => {
-      const progress = resolve([complete("c1.basics", "2026-12-04T01:00:00Z")], { lockedUnitKeys: new Set(["c1"]) })
+      const progress = resolveProgress([buildCompletion("c1.basics", "2026-12-04T01:00:00Z")], { lockedUnitKeys: new Set(["c1"]) })
 
-      expect(listStates(progress)).toEqual(["completed", "locked", "current", "upcoming"])
+      expect(listTileStates(progress)).toEqual(["completed", "locked", "current", "upcoming"])
     })
 
     it("残りのマスがすべて鍵なら現在地は無く、全部完了とする", () => {
-      const progress = resolve(
-        [complete("c1.basics", "2026-12-04T01:00:00Z"), complete("c1.test", "2026-12-04T02:00:00Z")],
+      const progress = resolveProgress(
+        [buildCompletion("c1.basics", "2026-12-04T01:00:00Z"), buildCompletion("c1.test", "2026-12-04T02:00:00Z")],
         { lockedUnitKeys: new Set(["c2"]) },
       )
 
       expect(progress.currentTile).toBeNull()
       expect(progress.isCompleted).toBe(true)
-      expect(listStates(progress)).toEqual(["completed", "completed", "locked", "locked"])
+      expect(listTileStates(progress)).toEqual(["completed", "completed", "locked", "locked"])
     })
   })
 
   describe("異常系", () => {
     it("定義から消えたキーの完了は無視する（状態にも現在地にも効かない）", () => {
-      const progress = resolve([complete("removed.basics", "2026-12-04T01:00:00Z")])
+      const progress = resolveProgress([buildCompletion("removed.basics", "2026-12-04T01:00:00Z")])
 
       expect(progress.currentTile).toEqual(SECTION_1)
       expect(progress.currentTileStartedAt).toBeNull()
-      expect(listStates(progress)).toEqual(["current", "upcoming", "upcoming", "upcoming"])
+      expect(listTileStates(progress)).toEqual(["current", "upcoming", "upcoming", "upcoming"])
     })
 
     it("ユニットが 1 つも無ければ現在地が無く、全部完了にしない（定義に無いキーの完了があっても）", () => {
-      const progress = resolve([complete("removed.basics", "2026-12-04T01:00:00Z")], { units: [] })
+      const progress = resolveProgress([buildCompletion("removed.basics", "2026-12-04T01:00:00Z")], { units: [] })
 
       expect(progress.currentTile).toBeNull()
       expect(progress.isCompleted).toBe(false)
@@ -169,14 +181,14 @@ describe("resolvePathProgress", () => {
     })
 
     it("マスの無いユニットしか無ければ、全部完了にしない", () => {
-      const progress = resolve([], { units: [{ chapterKey: "empty", description: "", key: "empty", tiles: [], title: "E" }] })
+      const progress = resolveProgress([], { units: [{ chapterKey: "empty", description: "", key: "empty", tiles: [], title: "E" }] })
 
       expect(progress.currentTile).toBeNull()
       expect(progress.isCompleted).toBe(false)
     })
 
     it("マスの無いユニットは完了にしない", () => {
-      const progress = resolve([], { units: [{ chapterKey: "empty", description: "", key: "empty", tiles: [], title: "E" }, ...UNITS] })
+      const progress = resolveProgress([], { units: [{ chapterKey: "empty", description: "", key: "empty", tiles: [], title: "E" }, ...UNITS] })
 
       expect(progress.units[0]).toEqual(expect.objectContaining({ completedAt: null, isCompleted: false }))
       expect(progress.currentTile).toEqual(SECTION_1)
@@ -187,9 +199,9 @@ describe("resolvePathProgress", () => {
 describe("findUnitCompletedByTile", () => {
   describe("正常系", () => {
     it("ユニットの中で最後に埋まったマスのときだけ、そのユニットを返す", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T02:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
       ])
 
       expect(findUnitCompletedByTile({ progress, tileKey: "c1.test" })?.unit.key).toBe("c1")
@@ -198,11 +210,11 @@ describe("findUnitCompletedByTile", () => {
 
     it("取り残しを後から埋めてユニットが終わったら、最後に埋めた取り残しのマスで終わる", () => {
       const units: PathUnitDefinition[] = [{ ...UNITS[0], tiles: [INSERTED_SECTION, SECTION_1, TEST_1] }]
-      const progress = resolve(
+      const progress = resolveProgress(
         [
-          complete("c1.basics", "2026-12-04T01:00:00Z"),
-          complete("c1.test", "2026-12-04T02:00:00Z"),
-          complete("c1.inserted", "2026-12-05T01:00:00Z"),
+          buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+          buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
+          buildCompletion("c1.inserted", "2026-12-05T01:00:00Z"),
         ],
         { units },
       )
@@ -212,9 +224,9 @@ describe("findUnitCompletedByTile", () => {
     })
 
     it("同じ時刻に埋まったマス（1 つの活動で続けて埋めたマス）が最後なら、どちらのマスでも終わる", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T01:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T01:00:00Z"),
       ])
 
       expect(findUnitCompletedByTile({ progress, tileKey: "c1.basics" })?.unit.key).toBe("c1")
@@ -223,15 +235,15 @@ describe("findUnitCompletedByTile", () => {
 
   describe("異常系", () => {
     it("ユニットが終わっていなければ null", () => {
-      const progress = resolve([complete("c1.basics", "2026-12-04T01:00:00Z")])
+      const progress = resolveProgress([buildCompletion("c1.basics", "2026-12-04T01:00:00Z")])
 
       expect(findUnitCompletedByTile({ progress, tileKey: "c1.basics" })).toBeNull()
     })
 
     it("定義に無いキーなら null", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T02:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
       ])
 
       expect(findUnitCompletedByTile({ progress, tileKey: "removed.basics" })).toBeNull()
@@ -240,30 +252,33 @@ describe("findUnitCompletedByTile", () => {
 })
 
 describe("findUnitsCompletedByTiles", () => {
+  /**
+   * ユニットを終えたマスのキーと、そのユニットのキーの組を並べる
+   */
   const listUnitKeys = (completed: ReturnType<typeof findUnitsCompletedByTiles>) =>
     [...completed].map(([tileKey, unit]) => [tileKey, unit.unit.key])
 
   describe("正常系", () => {
     it("ユニットの最後のマスを埋めたら、そのマスにユニットを返す", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T02:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
       ])
 
       expect(listUnitKeys(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.test"]) }))).toEqual([["c1.test", "c1"]])
     })
 
     it("1 つの活動でユニットのマスを全部埋めたら、定義の順で最後のマスにだけユニットを返す", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T01:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T01:00:00Z"),
       ])
 
       expect(listUnitKeys(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.basics", "c1.test"]) }))).toEqual([["c1.test", "c1"]])
     })
 
     it("1 つの活動で 2 つのユニットを終えたら、ユニットごとに返す", () => {
-      const progress = resolve(["c1.basics", "c1.test", "c2.basics", "c2.test"].map((key) => complete(key, "2026-12-04T01:00:00Z")))
+      const progress = resolveProgress(["c1.basics", "c1.test", "c2.basics", "c2.test"].map((key) => buildCompletion(key, "2026-12-04T01:00:00Z")))
 
       expect(listUnitKeys(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.basics", "c1.test", "c2.basics", "c2.test"]) }))).toEqual([
         ["c1.test", "c1"],
@@ -274,24 +289,24 @@ describe("findUnitsCompletedByTiles", () => {
 
   describe("異常系", () => {
     it("ユニットを終えていなければ空", () => {
-      const progress = resolve([complete("c1.basics", "2026-12-04T01:00:00Z")])
+      const progress = resolveProgress([buildCompletion("c1.basics", "2026-12-04T01:00:00Z")])
 
       expect(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.basics"]) }).size).toBe(0)
     })
 
     it("終えたユニットでも、ユニットの最後に埋まったマスでなければ空", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T02:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
       ])
 
       expect(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["c1.basics"]) }).size).toBe(0)
     })
 
     it("定義に無いキー・空の集合なら空", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T02:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
       ])
 
       expect(findUnitsCompletedByTiles({ progress, tileKeys: new Set(["removed.basics"]) }).size).toBe(0)
@@ -303,10 +318,10 @@ describe("findUnitsCompletedByTiles", () => {
 describe("listCompletedUnits", () => {
   describe("正常系", () => {
     it("全部のマスが埋まったユニットだけを定義の順に返す", () => {
-      const progress = resolve([
-        complete("c1.basics", "2026-12-04T01:00:00Z"),
-        complete("c1.test", "2026-12-04T02:00:00Z"),
-        complete("c2.basics", "2026-12-04T03:00:00Z"),
+      const progress = resolveProgress([
+        buildCompletion("c1.basics", "2026-12-04T01:00:00Z"),
+        buildCompletion("c1.test", "2026-12-04T02:00:00Z"),
+        buildCompletion("c2.basics", "2026-12-04T03:00:00Z"),
       ])
 
       expect(listCompletedUnits({ progress }).map((unit) => unit.unit.key)).toEqual(["c1"])
@@ -315,7 +330,7 @@ describe("listCompletedUnits", () => {
 
   describe("異常系", () => {
     it("何も埋まっていなければ空", () => {
-      expect(listCompletedUnits({ progress: resolve() })).toEqual([])
+      expect(listCompletedUnits({ progress: resolveProgress() })).toEqual([])
     })
   })
 })

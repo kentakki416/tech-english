@@ -13,14 +13,20 @@ const NODE_BUILTIN_MESSAGE = "@repo/domain と @repo/api-schema は api-schema �
 const NODE_BUILTIN_PATHS = builtinModules.filter((name) => !name.startsWith("_")).map((name) => ({ message: NODE_BUILTIN_MESSAGE, name }))
 
 /**
- * 禁止リストではなく許可リストにしている。`packages/` に package を足したときに、ここを直さなくても制限の対象になるようにするため
+ * no-restricted-imports の patterns に入れる、`@repo/*` のうち allowedRepoPackages 以外の import を禁じる設定を作る
  */
 const buildRepoPackagePattern = (allowedRepoPackages) => ({
+  /**
+   * 禁止リストではなく許可リストにしている。`packages/` に package を足したときに、ここを直さなくても制限の対象になるようにするため
+   */
   group: ["@repo/*", ...allowedRepoPackages.map((name) => `!${name}`)],
   message: "domain/ は packages/（外部サービスにつなぐもの・業務に依らない道具）と app に依存しない。domain/ の中でも、package ごとに許可したものだけを import する",
 })
 
-const buildConfig = ({ allowedRepoPackages, isBundledForBrowser }) => [
+/**
+ * `domain/` の package の import を制限する flat config を作る。allowedRepoPackages 以外の `@repo/*` を禁じ、isBundledForBrowser なら Node の組み込みモジュールも禁じる
+ */
+const buildDomainBoundaryConfig = ({ allowedRepoPackages, isBundledForBrowser }) => [
   {
     files: ["**/*.ts"],
     rules: {
@@ -38,7 +44,7 @@ const buildConfig = ({ allowedRepoPackages, isBundledForBrowser }) => [
 ]
 
 module.exports = {
-  apiSchemaBoundary: buildConfig({ allowedRepoPackages: ["@repo/domain"], isBundledForBrowser: true }),
-  domainCoreBoundary: buildConfig({ allowedRepoPackages: [], isBundledForBrowser: true }),
-  domainFeatureBoundary: buildConfig({ allowedRepoPackages: ["@repo/domain"], isBundledForBrowser: false }),
+  apiSchemaBoundary: buildDomainBoundaryConfig({ allowedRepoPackages: ["@repo/domain"], isBundledForBrowser: true }),
+  domainCoreBoundary: buildDomainBoundaryConfig({ allowedRepoPackages: [], isBundledForBrowser: true }),
+  domainFeatureBoundary: buildDomainBoundaryConfig({ allowedRepoPackages: ["@repo/domain"], isBundledForBrowser: false }),
 }

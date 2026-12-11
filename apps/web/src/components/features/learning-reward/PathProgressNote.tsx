@@ -3,7 +3,8 @@ import type { CompletedPathTile } from "@repo/api-schema"
 import { describeCompletedTiles } from "@/features/learning-reward/path-progress"
 
 /**
- * 埋まったマスだけを出す。連続日数は CompletionHero が札の下に出すので、ここでは出さない
+ * 問題を解いて埋まったボードのマスを、見出しと詳しい文で知らせる（ユニットを終えたらユニットの完了を、章末テストで合格の印がまだならそのことを出す）。
+ * 埋まったマスが無ければ何も出さない
  */
 export function PathProgressNote({ completedTiles, isTestPassed }: { completedTiles: readonly CompletedPathTile[], isTestPassed?: boolean }) {
   const tileNote = describeCompletedTiles(completedTiles, { isTestPassed })

@@ -13,6 +13,9 @@ import * as service from "../../../service"
 export class AdminPassageResolveAttentionController {
   constructor(private _passageRepository: PassageRepository) {}
 
+  /**
+   * 問題の要確認の印と理由を外し、外した後の要確認の状態を返す。問題が無ければ 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(resolveAdminPassageAttentionPathParamSchema, req.params)
 

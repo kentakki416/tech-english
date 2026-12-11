@@ -5,8 +5,7 @@ import { ApiError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 /**
- * Controller の `if (!result.ok)` ブロックは必ずこのヘルパ経由で返却すること。
- * inline で res.status().json() を書くとログ漏れが発生する。
+ * 業務エラー（ApiError）を warn のログに残してから、そのステータスコードで、エラーのレスポンス（details があれば含める）を返す
  */
 export const sendError = (req: Request, res: Response, error: ApiError) => {
   logger.warn("API business error", {

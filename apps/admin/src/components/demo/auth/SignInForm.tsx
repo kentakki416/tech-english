@@ -8,6 +8,9 @@ import Input from "@/components/ui/form/InputField"
 import Label from "@/components/ui/form/Label"
 import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "@/icons"
 
+/**
+ * デモのサインインのフォーム（Google・X のボタン、メールアドレス・パスワード・ログインしたままにする）。パスワードの目のボタンで表示と伏せ字を切り替える。送り先の処理は無い（見た目だけ）
+ */
 export default function SignInForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [isChecked, setIsChecked] = useState(false)

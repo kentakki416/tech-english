@@ -10,6 +10,9 @@ const LINK_CLASS = defineClassNames(`underline decoration-line-strong underline-
  */
 const SHORT_SHA_LENGTH = 7
 
+/**
+ * 出典の文字を、別のタブで開くリンクとして表示する
+ */
 function ExternalLink({ children, href }: { children: React.ReactNode, href: string }) {
   /**
    * 解答中の画面を離れないよう別のタブで開く（タブを離れている間はタイマーが止まる）
@@ -21,6 +24,9 @@ function ExternalLink({ children, href }: { children: React.ReactNode, href: str
   )
 }
 
+/**
+ * 読解の本文の出典を、取得元の頁・ライセンス・時点（コミットの SHA が分かればそのコミット、無ければ取得した日）へのリンク付きの注記で表示する
+ */
 export function AttributionNote({ attribution }: { attribution: PassageAttributionResponse }) {
   const { commit_sha: commitSha, permalink_url: permalinkUrl } = attribution
   return (

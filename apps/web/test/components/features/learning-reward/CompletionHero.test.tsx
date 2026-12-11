@@ -12,6 +12,9 @@ vi.mock("@/libs/sound-effects", () => ({
 
 const CELEBRATE: LumiReactionContent = { alt: "全問正解して跳ねて喜ぶルミ", heading: "全問正解", message: "根拠まで正しく読めています", motion: "celebrate" }
 
+/**
+ * 動きを減らす設定かどうか（matches）を返す matchMedia に差し替える
+ */
 const stubReducedMotion = (matches: boolean) => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener: () => undefined,
@@ -21,6 +24,9 @@ const stubReducedMotion = (matches: boolean) => {
   }))
 }
 
+/**
+ * 全問正解の反応と正解の札 1 つで完了の区画を描く。効果音・動かすか・連続日数・間違えた問題は引数で差し替える
+ */
 const renderHero = ({
   hasChime = false,
   isAnimated = true,
@@ -34,6 +40,9 @@ const renderHero = ({
   </CompletionHero>,
 )
 
+/**
+ * 見出し「全問正解」を名前にした完了の区画を探す
+ */
 const findSection = () => screen.getByRole("region", { name: "全問正解" })
 
 /**

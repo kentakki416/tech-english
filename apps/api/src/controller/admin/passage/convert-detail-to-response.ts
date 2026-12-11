@@ -13,6 +13,9 @@ const TIME_LIMIT_FORMULA: AdminPassageDetailResponse["time_limit_formula"] = {
   wpm_by_difficulty: PASSAGE_DIFFICULTIES.map((difficulty) => ({ difficulty, wpm: READING_WPM_BY_DIFFICULTY[difficulty] })),
 }
 
+/**
+ * admin の問題の一覧の 1 件（状態・要確認の理由・設問の数・挑戦の数など）を API のレスポンスの形にする
+ */
 export const convertAdminPassageListItemToResponse = (item: AdminPassageListItem): AdminPassageListItemResponse => ({
   id: item.passage.id,
   attempt_count: item.attemptCount,
@@ -30,8 +33,7 @@ export const convertAdminPassageListItemToResponse = (item: AdminPassageListItem
 })
 
 /**
- * 読み上げの音声の状態。音声の行があるか公開中なら返し（公開中で行がまだ無ければ pending）、それ以外（下書きなどで行も無い）は null。
- * generating はそのまま返す。非公開に戻した問題の ready は、本文を直したかもしれないので pending にする（resolveAudioStatus。再公開すると生成タスクが確かめる）
+ * 問題の詳細に載せる読み上げの音声（状態・作った日時・最後のエラー・作り直しの依頼日時）を作る。音声の行が無く公開中でもない（下書きなど）ときは null を返す。状態は resolveAudioStatus で決め、generating もそのまま返す
  */
 const convertAudioToResponse = ({ audio, passage }: AdminPassageDetail): AdminPassageDetailResponse["audio"] => {
   if (!audio && passage.status !== "published") return null
@@ -43,6 +45,9 @@ const convertAudioToResponse = ({ audio, passage }: AdminPassageDetail): AdminPa
   }
 }
 
+/**
+ * admin の問題の詳細（本文・用語集・設問・取得元・読み上げの音声）を API のレスポンスの形にする。推奨の設問の数と、制限時間を計算し直すための定数も載せる
+ */
 export const convertAdminPassageDetailToResponse = (detail: AdminPassageDetail): AdminPassageDetailResponse => {
   const { passage } = detail
   return {
@@ -108,6 +113,9 @@ export const convertAdminPassageDetailToResponse = (detail: AdminPassageDetail):
   }
 }
 
+/**
+ * admin の問題の編集のリクエスト（本文・用語集・設問・難易度・制限時間・題名）を、下書きの編集の入力に詰め替える
+ */
 export const convertUpdateAdminPassageRequestToInput = (request: UpdateAdminPassageRequest): AdminPassageEditInput => ({
   blocks: request.blocks.map((block) => ({ text: block.text, translationJa: block.translation_ja })),
   difficulty: request.difficulty,

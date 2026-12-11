@@ -21,6 +21,9 @@ export class AdminSourceUpdateController {
     private _policy: SourceWritePolicy,
   ) {}
 
+  /**
+   * ソースの編集で変えられる項目を書き換え、書き換えた後のソースを返す。ソースが無ければ 404、取得方法を変えようとしたか無いタグを指定したときは 400 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(updateSourcePathParamSchema, req.params)
     const data = parseRequest(updateSourceRequestSchema, req.body)

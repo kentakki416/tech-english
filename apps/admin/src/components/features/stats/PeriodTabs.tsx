@@ -5,7 +5,7 @@ import type { AdminStatsPeriod } from "@repo/api-schema"
 import { formatPeriodLabel, STATS_PERIOD_ORDER } from "@/features/stats/stats.labels"
 
 /**
- * テンプレートの ChartTab と同じ見た目のリンクで、押すと buildHref の URL（?period= を変えたもの）へ移る
+ * 集計の期間の切り替え。期間ごとのリンクを並べ、押すと buildHref の URL（?period= を変えたもの）へ、スクロールの位置を変えずに移る
  */
 export function PeriodTabs({ buildHref, current }: { buildHref: (period: AdminStatsPeriod) => string, current: AdminStatsPeriod }) {
   return (

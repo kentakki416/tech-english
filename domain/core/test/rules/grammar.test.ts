@@ -280,11 +280,14 @@ describe("findGrammarCorrectAnswer", () => {
 
 describe("resolveGrammarSectionCompletion", () => {
   const exerciseKeys = ["q1", "q2", "q3"]
-  const record = (exerciseKey: string, isCorrect: boolean) => ({ exerciseKey, isCorrect })
+  /**
+   * 設問のキーと正誤だけを持つ、節の設問への答えの記録を作る
+   */
+  const buildAnswerRecord = (exerciseKey: string, isCorrect: boolean) => ({ exerciseKey, isCorrect })
 
   describe("正常系", () => {
     it("全問 1 回目で正解なら完了でき、1 回目の正解は全部", () => {
-      expect(resolveGrammarSectionCompletion({ answers: [record("q1", true), record("q2", true), record("q3", true)], exerciseKeys })).toEqual({
+      expect(resolveGrammarSectionCompletion({ answers: [buildAnswerRecord("q1", true), buildAnswerRecord("q2", true), buildAnswerRecord("q3", true)], exerciseKeys })).toEqual({
         canComplete: true,
         firstCorrectCount: 3,
         retryExerciseKeys: [],
@@ -293,7 +296,7 @@ describe("resolveGrammarSectionCompletion", () => {
     })
 
     it("1 回目に間違えた設問は、2 回目に間違えても完了でき、2 回目に正解しても 1 回目の正解に入らない", () => {
-      const answers = [record("q1", false), record("q2", true), record("q3", false), record("q1", false), record("q3", true)]
+      const answers = [buildAnswerRecord("q1", false), buildAnswerRecord("q2", true), buildAnswerRecord("q3", false), buildAnswerRecord("q1", false), buildAnswerRecord("q3", true)]
 
       expect(resolveGrammarSectionCompletion({ answers, exerciseKeys })).toEqual({
         canComplete: true,
@@ -304,7 +307,7 @@ describe("resolveGrammarSectionCompletion", () => {
     })
 
     it("今の中身に無い設問の答えは数えない", () => {
-      const answers = [record("q1", true), record("q2", true), record("q3", true), record("removed", false)]
+      const answers = [buildAnswerRecord("q1", true), buildAnswerRecord("q2", true), buildAnswerRecord("q3", true), buildAnswerRecord("removed", false)]
 
       expect(resolveGrammarSectionCompletion({ answers, exerciseKeys })).toEqual({
         canComplete: true,
@@ -326,7 +329,7 @@ describe("resolveGrammarSectionCompletion", () => {
     })
 
     it("1 回目に間違えて 2 回目を答えていなければ解き直しが残り、完了できない（境界値）", () => {
-      expect(resolveGrammarSectionCompletion({ answers: [record("q1", false), record("q2", true), record("q3", true)], exerciseKeys })).toEqual({
+      expect(resolveGrammarSectionCompletion({ answers: [buildAnswerRecord("q1", false), buildAnswerRecord("q2", true), buildAnswerRecord("q3", true)], exerciseKeys })).toEqual({
         canComplete: false,
         firstCorrectCount: 2,
         retryExerciseKeys: ["q1"],
@@ -335,7 +338,7 @@ describe("resolveGrammarSectionCompletion", () => {
     })
 
     it("中身に足された設問は未回答になり、完了できない", () => {
-      const answers = [record("q1", true), record("q2", true), record("q3", true)]
+      const answers = [buildAnswerRecord("q1", true), buildAnswerRecord("q2", true), buildAnswerRecord("q3", true)]
 
       expect(resolveGrammarSectionCompletion({ answers, exerciseKeys: [...exerciseKeys, "q4"] })).toEqual({
         canComplete: false,
@@ -369,6 +372,9 @@ describe("isGrammarTestPassed", () => {
   })
 })
 
+/**
+ * 章末テストの採点の記録を作る。章は既定で passive-voice の章末テスト、study_date は既定で 2026-12-07
+ */
 const buildTestRecord = (id: number, correctCount: number, overrides: { createdAt?: Date; sectionKey?: string; studyDate?: string } = {}) => ({
   id,
   correctCount,

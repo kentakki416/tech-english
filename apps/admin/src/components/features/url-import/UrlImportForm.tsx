@@ -31,7 +31,8 @@ type UrlImportIntent = "create" | "preview"
 const bodyCellClass = "px-5 py-4 align-top text-theme-sm text-gray-700 dark:text-gray-300"
 
 /**
- * 確認と保存のどちらも 1 つの状態に書く（保存の結果を出したら確認の結果は消える）。form の hidden の intent で Server Action を選ぶ
+ * URL から追加のフォームの送信を、hidden の intent に合わせて保存（create）か確認（preview）の Server Action に送り、次の状態を返す。
+ * 確認と保存のどちらも 1 つの状態に書く（保存の結果を出したら確認の結果は消える）
  */
 const dispatchUrlImportAction = async (state: UrlImportState, formData: FormData): Promise<UrlImportState> =>
   formData.get("intent") === "create"
@@ -40,6 +41,9 @@ const dispatchUrlImportAction = async (state: UrlImportState, formData: FormData
 
 const errorLinkClass = "mt-2 inline-block text-brand-500 hover:text-brand-600"
 
+/**
+ * URL から追加の失敗の知らせ。ソースが無いときはソースの登録へ、対象パスの外のときはソースの一覧へのリンクを添える
+ */
 function ErrorMessage({ failure }: { failure: UrlImportFailure }) {
   return (
     <div className="rounded-xl border border-error-500 bg-error-50 p-4 text-sm dark:border-error-500/30 dark:bg-error-500/15" role="alert">
@@ -50,6 +54,10 @@ function ErrorMessage({ failure }: { failure: UrlImportFailure }) {
   )
 }
 
+/**
+ * URL から追加の確認の結果。ソース・ページと、切り分けた塊ごとの見出し・英単語数・保存したときにどうなるか・冒頭の文を出し、「本文候補として保存」で保存を送る。
+ * 本文候補になる塊が無ければ保存できない
+ */
 function PreviewResult({ isPending, isSaving, preview, saveFailure, url, onSubmit }: {
   isPending: boolean
   isSaving: boolean
@@ -138,9 +146,12 @@ function PreviewResult({ isPending, isSaving, preview, saveFailure, url, onSubmi
 }
 
 /**
- * 確認の後にページが変わった・本文候補の生成が始まったなどで、保存の時点で優先した本文候補が無いことがある
+ * URL から追加の保存の結果。作った・却下した本文候補の件数と、優先して生成する本文候補へのリンクを出す
  */
 function ImportResult({ result }: { result: CreateUrlImportResponse }) {
+  /**
+   * 確認の後にページが変わった・本文候補の生成が始まったなどで、保存の時点で優先した本文候補が無いことがある
+   */
   const hasPrioritizedPassage = result.passages.length > 0
   return (
     <ComponentCard
@@ -168,17 +179,23 @@ function ImportResult({ result }: { result: CreateUrlImportResponse }) {
   )
 }
 
+/**
+ * URL から追加の画面。ページの URL を入れて「確認する」で切り分けた結果を出し、「本文候補として保存」で保存して結果を出す。失敗したら理由を出す
+ */
 export function UrlImportForm() {
   const [state, formAction, isPending] = useActionState(dispatchUrlImportAction, INITIAL_STATE)
   const [submittedIntent, setSubmittedIntent] = useState<UrlImportIntent>("preview")
 
   /**
-   * `<form action>` に渡すと、React が送信後にフォームをリセットして入れた URL が消える。送信は onSubmit から Server Action を呼ぶ
+   * フォームの入力を Server Action に送る。押したのが確認か保存か（intent）を覚えておき、送っている間のボタンの文言に使う
    */
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const submitUrlImport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
     setSubmittedIntent(formData.get("intent") === "create" ? "create" : "preview")
+    /**
+     * `<form action>` に渡すと、React が送信後にフォームをリセットして入れた URL が消えるので、onSubmit から Server Action を呼ぶ
+     */
     startTransition(() => formAction(formData))
   }
 
@@ -189,7 +206,7 @@ export function UrlImportForm() {
         title="URL から追加"
       >
         <div>
-          <form className="flex flex-col gap-3 sm:flex-row sm:items-end" noValidate onSubmit={handleSubmit}>
+          <form className="flex flex-col gap-3 sm:flex-row sm:items-end" noValidate onSubmit={submitUrlImport}>
             <input name="intent" type="hidden" value="preview" />
             <div className="flex-1">
               <label className={labelClass} htmlFor="url-import-url">ページの URL</label>
@@ -217,7 +234,7 @@ export function UrlImportForm() {
           preview={state.preview}
           saveFailure={state.saveFailure}
           url={state.url}
-          onSubmit={handleSubmit}
+          onSubmit={submitUrlImport}
         />
       )}
       {state.status === "imported" && <ImportResult result={state.result} />}

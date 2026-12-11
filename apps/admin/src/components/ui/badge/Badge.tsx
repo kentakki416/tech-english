@@ -20,6 +20,9 @@ interface BadgeProps {
   children: React.ReactNode;
 }
 
+/**
+ * 状態などを示す丸い札。variant（light・solid）と color で色を、size で文字の大きさを変え、文字の前後にアイコンを置ける
+ */
 export default function Badge({
   variant = "light",
   color = "primary",

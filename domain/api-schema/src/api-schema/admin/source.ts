@@ -21,10 +21,12 @@ import { tagSchema } from "./tag"
 // ========================================================
 
 /**
- * URL として解釈できなければ null を返す。
- * Zod の refine / superRefine は前段の検査（.url() など）が失敗しても実行されるため、new URL を直接呼ぶと throw しうる
+ * 文字列を URL として解釈する。解釈できなければ throw せず null を返す
  */
 const tryParseUrl = (value: string): URL | null => {
+  /**
+   * Zod の refine / superRefine は前段の検査（.url() など）が失敗しても実行されるため、new URL を直接呼ぶと throw しうる
+   */
   try {
     return new URL(value)
   } catch {
@@ -33,7 +35,7 @@ const tryParseUrl = (value: string): URL | null => {
 }
 
 /**
- * http / https の URL かどうか。出典表示のリンクに出すため javascript: などのスキームを弾く
+ * 出典表示のリンクに出せる URL かを判定する。http / https の URL なら true で、javascript: などのスキームは false
  */
 const isWebUrl = (value: string): boolean => {
   const protocol = tryParseUrl(value)?.protocol
@@ -155,13 +157,15 @@ type SourceUpdateInput =
   | z.infer<typeof websiteUpdateInputSchema>
 
 /**
- * リポジトリの中のファイルの URL（https://github.com/{owner}/{repo}/blob/{ref}/{path}）か。ブランチ・タグ・コミットは問わない。
- * owner・name は GitHub が大文字・小文字を区別しないので小文字で比べる（repository はスキーマで小文字にそろえてある）
+ * URL が repository の中のファイルの URL（https://github.com/{owner}/{repo}/blob/{ref}/{path}）かを判定する。ブランチ・タグ・コミットは問わない
  */
 const isRepositoryFileUrl = (url: string, repository: string): boolean => {
-  const parsed = tryParseUrl(url)
-  if (parsed === null || parsed.protocol !== "https:" || parsed.hostname !== "github.com") return false
-  const [owner, name, kind, ref, ...path] = parsed.pathname.split("/").slice(1)
+  const parsedUrl = tryParseUrl(url)
+  if (parsedUrl === null || parsedUrl.protocol !== "https:" || parsedUrl.hostname !== "github.com") return false
+  const [owner, name, kind, ref, ...path] = parsedUrl.pathname.split("/").slice(1)
+  /**
+   * owner・name は GitHub が大文字・小文字を区別しないので小文字で比べる（repository はスキーマで小文字にそろえてある）
+   */
   return `${owner}/${name}`.toLowerCase() === repository
     && kind === "blob"
     && ref !== undefined && ref !== ""
@@ -169,7 +173,8 @@ const isRepositoryFileUrl = (url: string, repository: string): boolean => {
 }
 
 /**
- * 対象パス・除外パスの glob の書き方。github はリポジトリ内の相対パスなので "/" で始めない。website は URL のパスなので "/" で始める
+ * ソースの対象パス・除外パスの glob の書き方を検査し、合わない glob ごとに issue を足す。
+ * github はリポジトリ内の相対パスなので "/" で始めない。website は URL のパスなので "/" で始める
  */
 const validateSourceGlobs = (value: SourceCreateInput | SourceUpdateInput, ctx: z.RefinementCtx): void => {
   const shouldStartWithSlash = value.fetch_type === "website"
@@ -186,7 +191,8 @@ const validateSourceGlobs = (value: SourceCreateInput | SourceUpdateInput, ctx: 
 }
 
 /**
- * 登録の、取得方法ごとのフィールドをまたぐ検証
+ * ソースの登録の入力を、取得方法ごとのフィールドをまたいで検査する。glob の書き方と、github_repository ではライセンスの URL（license_url）が
+ * リポジトリの中のファイルの URL かを確かめ、合わなければ issue を足す
  */
 const validateCreateSourceInput = (value: SourceCreateInput, ctx: z.RefinementCtx): void => {
   validateSourceGlobs(value, ctx)

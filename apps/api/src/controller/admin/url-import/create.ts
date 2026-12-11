@@ -17,6 +17,9 @@ export class AdminUrlImportCreateController {
     private _pageFetcher: IPageFetcher,
   ) {}
 
+  /**
+   * URL のページを取得して本文候補に切り分け、1 トランザクションで問題の生成待ち（collected）として保存する。作った問題の数・却下した数と、保存した問題を 201 で返す
+   */
   public async execute(req: Request, res: Response) {
     const { url } = parseRequest(createUrlImportRequestSchema, req.body)
 

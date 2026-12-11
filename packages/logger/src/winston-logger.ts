@@ -12,6 +12,9 @@ const { combine, timestamp, errors, json, simple, colorize } = format
 export class WinstonLogger implements ILogger {
   private _logger: ReturnType<typeof createLogger>
 
+  /**
+   * winston のロガーを作る。NODE_ENV が production なら info 以上を JSON で、それ以外は debug 以上を人が読む形で、Console に出す
+   */
   constructor() {
     const env = (process.env.NODE_ENV || NODE_ENV.DEV) as NodeEnv
     const logLevel = env === NODE_ENV.PRD ? LOG_LEVEL.INFO : LOG_LEVEL.DEBUG
@@ -40,6 +43,9 @@ export class WinstonLogger implements ILogger {
     })
   }
 
+  /**
+   * いまのログのコンテキスト（logContext）があれば、それを付けた子のロガーを返す。無ければ元のロガーを返す
+   */
   private _getLogger(): ReturnType<typeof createLogger> {
     const context = logContext.getStore()
     if (context) {
@@ -48,18 +54,30 @@ export class WinstonLogger implements ILogger {
     return this._logger
   }
 
+  /**
+   * debug のログを、機密キーをマスクした metadata を付けて winston で出す
+   */
   public debug(message: string, metadata?: LogMetadata): void {
     this._getLogger().debug(message, redactMetadata(metadata))
   }
 
+  /**
+   * info のログを、機密キーをマスクした metadata を付けて winston で出す
+   */
   public info(message: string, metadata?: LogMetadata): void {
     this._getLogger().info(message, redactMetadata(metadata))
   }
 
+  /**
+   * warn のログを、機密キーをマスクした metadata を付けて winston で出す
+   */
   public warn(message: string, metadata?: LogMetadata): void {
     this._getLogger().warn(message, redactMetadata(metadata))
   }
 
+  /**
+   * error のログを、機密キーをマスクした metadata を付けて winston で出す。error を渡すと、その message と stack も metadata に入れる
+   */
   public error(message: string, error?: Error, metadata?: LogMetadata): void {
     if (error) {
       this._getLogger().error(message, redactMetadata({

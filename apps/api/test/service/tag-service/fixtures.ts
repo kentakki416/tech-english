@@ -2,6 +2,9 @@ import type { Tag } from "@repo/domain"
 
 import type { TagRepository } from "../../../src/repository"
 
+/**
+ * TagRepository の mock を作る
+ */
 export const createMockTagRepository = () => ({
   create: vi.fn<TagRepository["create"]>(),
   delete: vi.fn<TagRepository["delete"]>(),
@@ -11,6 +14,9 @@ export const createMockTagRepository = () => ({
   update: vi.fn<TagRepository["update"]>(),
 })
 
+/**
+ * タグ React（青）を作る
+ */
 export const buildTag = (overrides: Partial<Tag> = {}): Tag => ({
   id: 1,
   color: "blue",

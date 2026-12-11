@@ -23,12 +23,15 @@ const LETTER_CLASS: Record<GrammarRoleTone, string> = defineClassNames({
 })
 
 /**
- * 箱は折り返せるよう HTML で並べる（座標を決めた SVG は 375px で折り返せない）。
+ * 文を役割（主語・動詞など）ごとの箱に分けて並べ、箱の下に役割の札（文字と日本語の名前）を、最後に図の説明を出す。
  * 札の文字は読み上げず、役割の名前を箱の英語の前に読ませる（「主語 The request」）
  */
 export function SentenceDiagram({ figure }: { figure: GrammarSentenceDiagram }) {
   return (
     <figure className="my-8">
+      {/**
+        * 箱は折り返せるよう HTML で並べる（座標を決めた SVG は 375px で折り返せない）
+        */}
       <ol className="flex flex-wrap items-start gap-x-2.5 gap-y-4">
         {figure.segments.map((segment, index) => {
           const display = GRAMMAR_ROLE_DISPLAY[segment.role]

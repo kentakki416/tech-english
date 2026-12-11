@@ -2,7 +2,7 @@ import request from "supertest"
 
 import { AdminTagListController } from "../../../../src/controller/admin/tag/list"
 import { DrizzleTagRepository } from "../../../../src/repository/drizzle/tag-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
 
@@ -10,7 +10,7 @@ import { attachTag, insertSource, insertTag } from "./fixtures"
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   tag: { list: new AdminTagListController(new DrizzleTagRepository(testDb)) },
 }))
 attachUnhandledExceptionHandler(app)

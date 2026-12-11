@@ -19,32 +19,36 @@ const SHORT_VOWEL_ENDING_PATTERN = /(?:^|[^aeiou])[aeiou][^aeiouwxy]$/
 const DOUBLED_CONSONANT_PATTERN = /([^aeiou])\1$/
 
 /**
- * 小文字化し、’ を ' に、末尾の 's と ' を除く（React's → react、users' → users）
+ * 辞書を引く語を見出し語の形にそろえる。前後の空白を除いて小文字にし、’ を ' に、末尾の 's と ' を除いた語を返す（React's → react、users' → users）
  */
 const normalizeWord = (word: string): string =>
   word.trim().toLowerCase().replace(/’/g, "'").replace(/'s$/, "").replace(/'+$/, "")
 
 /**
- * 不規則変化の表の原形。Object.prototype のキー（constructor など）を拾わないよう、自分のプロパティだけを見る
+ * 変化した語の原形を、不規則変化の表（IRREGULAR_WORD_FORMS）から引く。表に無ければ null
  */
 const findIrregularBase = (word: string): string | null =>
+  /**
+   * Object.prototype のキー（constructor など）を拾わないよう、自分のプロパティだけを見る
+   */
   Object.prototype.hasOwnProperty.call(IRREGULAR_WORD_FORMS, word) ? IRREGULAR_WORD_FORMS[word] ?? null : null
 
 /**
- * e で始まる語尾（-es / -ed / -er / -est）と -ing を外した語幹から候補を作る。
+ * e で始まる語尾（-es / -ed / -er / -est）と -ing を外した語幹から、辞書を引く原形の候補を並べる。語幹が MIN_STEM_LENGTH より短ければ空。
  * 外したままの語幹と e を補った語幹のどちらを先にするかは語幹の形で決め（SHORT_VOWEL_ENDING_PATTERN なら e を先に。
  * それ以外は外したままを先に: singing → sing、doing → do）、undoubleConsonant なら重なった子音を 1 つにしたものを最後に足す（running → run）
  */
 const generateStemCandidates = (stem: string, undoubleConsonant: boolean): string[] => {
   if (stem.length < MIN_STEM_LENGTH) return []
   const withE = `${stem}e`
-  const ordered = SHORT_VOWEL_ENDING_PATTERN.test(stem) ? [withE, stem] : [stem, withE]
-  const undoubled = undoubleConsonant && DOUBLED_CONSONANT_PATTERN.test(stem) ? [stem.slice(0, -1)] : []
-  return [...ordered, ...undoubled]
+  const stemWithAndWithoutE = SHORT_VOWEL_ENDING_PATTERN.test(stem) ? [withE, stem] : [stem, withE]
+  const undoubledStems = undoubleConsonant && DOUBLED_CONSONANT_PATTERN.test(stem) ? [stem.slice(0, -1)] : []
+  return [...stemWithAndWithoutE, ...undoubledStems]
 }
 
 /**
- * -ies / -ied / -ier / -iest を外して y を付けた候補（libraries → library）
+ * 語が suffix（-ies / -ied / -ier / -iest）で終わるとき、suffix を外して y を付けた原形の候補を返す（libraries → library）。
+ * suffix で終わらない・語幹が MIN_STEM_LENGTH より短いときは空
  */
 const generateYCandidates = (word: string, suffix: string): string[] => {
   if (!word.endsWith(suffix)) return []
@@ -53,7 +57,7 @@ const generateYCandidates = (word: string, suffix: string): string[] => {
 }
 
 /**
- * 語尾の規則で原形に戻した候補。
+ * 変化した語を、語尾の規則で原形に戻した候補を、辞書を引く順に並べる。
  * -ies → y / -es → なし・e（= -s を外したもの）/ -s → なし（-ss は除く）/ -ied → y / -ed → なし・e・子音の重なりを 1 つに /
  * -ing → なし・e・子音の重なりを 1 つに / -ier・-iest → y / -er・-est → なし・e・子音の重なりを 1 つに
  */
@@ -77,7 +81,7 @@ const generateSuffixCandidates = (word: string): string[] => {
 }
 
 /**
- * 1 語の候補：見出し語そのまま → 不規則変化の表 → 語尾の規則
+ * 1 語の辞書を引く候補を、見出し語そのまま → 不規則変化の表の原形 → 語尾の規則で戻した原形の順に並べる
  */
 const generateWordCandidates = (word: string): string[] => {
   const irregularBase = findIrregularBase(word)
@@ -90,20 +94,20 @@ const generateWordCandidates = (word: string): string[] => {
 const HYPHEN_PREFIXES = new Set(["anti", "co", "cross", "de", "inter", "multi", "non", "post", "pre", "re", "self", "sub", "un"])
 
 /**
- * 辞書を引く順の候補（重複なし）。最初に辞書にあったものを使う。
+ * 単語を辞書で引く候補を、引く順（前ほど優先する）に重複なく並べる。語は normalizeWord でそろえてから候補を作る。
  * ハイフンつきの語は、全体の候補 → 各部分の候補（前から。接頭辞の部分は除く）の順につなげる（re-render → re-render …、render …）
  */
 export const generateLookupCandidates = (word: string): string[] => {
-  const normalized = normalizeWord(word)
-  const parts = normalized.includes("-")
-    ? normalized.split("-").filter((part) => part.length > 0 && !HYPHEN_PREFIXES.has(part))
+  const normalizedWord = normalizeWord(word)
+  const hyphenParts = normalizedWord.includes("-")
+    ? normalizedWord.split("-").filter((part) => part.length > 0 && !HYPHEN_PREFIXES.has(part))
     : []
-  const candidates = [normalized, ...parts].flatMap(generateWordCandidates).filter((candidate) => candidate.length > 0)
+  const candidates = [normalizedWord, ...hyphenParts].flatMap(generateWordCandidates).filter((candidate) => candidate.length > 0)
   return [...new Set(candidates)]
 }
 
 /**
- * 辞書の項目のうち、候補の順で最初に見つかったもの。どれも無ければ null
+ * 引いた単語に出す辞書の項目を決める。entries のうち、見出し語が candidates の順で最初に合ったものを返し、どれも無ければ null
  */
 export const pickFirstEntry = (candidates: string[], entries: DictionaryEntry[]): DictionaryEntry | null => {
   const entryByHeadword = new Map(entries.map((entry) => [entry.headword, entry]))

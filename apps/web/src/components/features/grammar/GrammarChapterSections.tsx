@@ -14,13 +14,16 @@ const ROW_CLASS = defineClassNames(
   `flex min-h-14 items-start gap-3 rounded-control px-3 py-3 transition-[background-color] duration-[160ms] hover:bg-raised sm:px-4 ${FOCUS_RING_CLASS}`,
 )
 
+/**
+ * 文法の章のトップに、章の節を番号順のリンクの行で並べる。行には節の番号・名前・要約・種類・所要時間を出し、始めた節には状態の札を付ける
+ */
 export function GrammarChapterSections({ chapter, sectionStates }: { chapter: GrammarChapter, sectionStates: ReadonlyMap<string, GrammarSectionState> }) {
   return (
     <section aria-labelledby="grammar-sections-heading" className="mt-10">
       <h2 className="text-xl font-bold text-fg" id="grammar-sections-heading">節</h2>
       <ol className="mt-3 space-y-1 rounded-card border border-line bg-surface p-1.5">
         {chapter.sections.map(section => {
-          const state = sectionStates.get(section.key) ?? "not_started"
+          const sectionState = sectionStates.get(section.key) ?? "not_started"
           return (
             <li key={section.key}>
               <Link className={ROW_CLASS} href={buildGrammarSectionHref(section.key)}>
@@ -37,7 +40,7 @@ export function GrammarChapterSections({ chapter, sectionStates }: { chapter: Gr
                 {/**
                   * 全部の行に「未着手」が並ぶと始めた節が目に入りにくいので、まだ始めていない節には札を出さない
                   */}
-                {state !== "not_started" && <GrammarStateBadge state={state} />}
+                {sectionState !== "not_started" && <GrammarStateBadge state={sectionState} />}
               </Link>
             </li>
           )

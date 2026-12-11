@@ -11,8 +11,8 @@ import { env } from "../env"
 import { isAudioStorageAllowed } from "../lib/audio"
 
 /**
- * TTS_PROVIDER の音声合成のクライアントを作る。polly で AWS の資格情報を解決できなければ、
- * production では throw、それ以外は null を返す（ローカルに資格情報が無くてもタスクを失敗にしない）
+ * TTS_PROVIDER の音声合成のクライアントを作る。fake なら FakeTtsClient、polly なら PollyTtsClient を返す（TTS_VOICE_ID が Polly の voice でなければ throw）。
+ * polly で AWS の資格情報を解決できなければ、production では throw し、それ以外は warn のログを出して null を返す
  */
 export const createTtsClient = async (taskName: string): Promise<TtsClient | null> => {
   if (env.TTS_PROVIDER === "fake") return new FakeTtsClient()
@@ -24,6 +24,9 @@ export const createTtsClient = async (taskName: string): Promise<TtsClient | nul
     await polly.config.credentials()
   } catch (error) {
     polly.destroy()
+    /**
+     * production 以外は、ローカルに資格情報が無くてもタスクを失敗にしない
+     */
     if (env.NODE_ENV === "production") throw error
     logger.warn(
       `AWS credentials are not available, so ${taskName} does nothing (unset TTS_PROVIDER or set it to fake to generate silent audio locally)`,
@@ -34,6 +37,9 @@ export const createTtsClient = async (taskName: string): Promise<TtsClient | nul
   return new PollyTtsClient(polly)
 }
 
+/**
+ * env の mp3 の保存先を今の環境で使ってよいかを確かめ、production で AUDIO_STORAGE_TYPE=local なら throw する
+ */
 export const assertAudioStorageAllowed = (taskName: string): void => {
   if (isAudioStorageAllowed({ nodeEnv: env.NODE_ENV, storageType: env.AUDIO_STORAGE_TYPE })) return
   throw new Error(
@@ -42,6 +48,10 @@ export const assertAudioStorageAllowed = (taskName: string): void => {
   )
 }
 
+/**
+ * AUDIO_STORAGE_TYPE の mp3 の保存先を作る。s3 で bucket があれば S3（Cache-Control は AUDIO_CACHE_CONTROL）、
+ * それ以外は AUDIO_STORAGE_LOCAL_DIR に保存して /media で配信するローカルの保存先
+ */
 export const createAudioStorage = (): Storage => {
   if (env.AUDIO_STORAGE_TYPE === "s3" && env.AUDIO_STORAGE_S3_BUCKET) {
     const bucket = env.AUDIO_STORAGE_S3_BUCKET

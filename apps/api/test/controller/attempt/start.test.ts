@@ -6,7 +6,7 @@ import { AttemptStartController } from "../../../src/controller/attempt/start"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { passageRouter } from "../../../src/routes/passage-router"
+import { createPassageRouter } from "../../../src/routes/passage-router"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
@@ -20,16 +20,22 @@ const app = createTestApp()
 
 app.use(
   "/api/passage",
-  passageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
+  createPassageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
 )
 attachUnhandledExceptionHandler(app)
 
 const COMMIT_SHA = "3f9c2a1b4d5e6f708192a3b4c5d6e7f809102a3b"
 const DAY_MS = 24 * 60 * 60 * 1000
 
+/**
+ * 2026-10-12T03:00Z に公開した、制限時間 240 秒の生成済みの問題（設問・用語集つき）を入れ、入れた行をまとめて返す
+ */
 const insertPublishedGeneratedPassage = async () =>
   insertGeneratedPassage({ publishedAt: new Date("2026-10-12T03:00:00.000Z"), status: "published", timeLimitSeconds: 240 })
 
+/**
+ * ユーザーの挑戦の行（`reading_attempts` テーブル）を id の順に読む
+ */
 const selectAttemptsByUser = async (userId: number) =>
   testDb.select().from(readingAttempts).where(eq(readingAttempts.userId, userId)).orderBy(readingAttempts.id)
 

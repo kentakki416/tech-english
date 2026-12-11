@@ -2,6 +2,9 @@
 
 import { useFormStatus } from "react-dom"
 
+/**
+ * 「GitHub でログイン」のボタンを出す。押すと、端末のタイムゾーンを timezone に入れたフォームの値を action に送る
+ */
 export function GitHubSignInButton({ action }: { action: (formData: FormData) => Promise<void> }) {
   return (
     <form
@@ -16,6 +19,9 @@ export function GitHubSignInButton({ action }: { action: (formData: FormData) =>
   )
 }
 
+/**
+ * 「GitHub でログイン」の送信ボタンを出す。フォームを送っている間は押せなくする
+ */
 function SubmitButton() {
   const { pending } = useFormStatus()
   return (

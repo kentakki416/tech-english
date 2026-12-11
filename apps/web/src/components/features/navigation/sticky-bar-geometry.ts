@@ -5,6 +5,7 @@
 const FOCUS_CLEARANCE = 8
 
 /**
+ * 下に張り付く区画が、今張り付いているかを返す。sticky で、本来の下端（naturalBottom）が今の下端（barBottom）より 1px を超えて下にあれば true。
  * ずれが 1px 以下なら、小数の丸めのずれとみなして張り付いていない扱いにする
  */
 export const isStuckToBottom = ({
@@ -18,7 +19,7 @@ export const isStuckToBottom = ({
 }): boolean => isSticky && naturalBottom - barBottom > 1
 
 /**
- * フォーカスした要素を隠す線。区画が下のタブの上に重なっていれば、張り付いた位置での区画の上端（下のタブの上端 − 区画の高さ）、
+ * フォーカスした要素を隠す線の上端の位置を返す。区画が下のタブの上に重なっていれば、張り付いた位置での区画の上端（下のタブの上端 − 区画の高さ）、
  * そうでなければ下のタブの上端。区画の今の上端を使わないのは、低い画面では区画が親の要素の上端に押されて張り付く位置より下にあり、
  * 送ると区画も一緒に上がって、送った分が足りなくなるため
  */
@@ -35,6 +36,7 @@ export const resolveCoverTop = ({
 }): number => (barTop < tabTop && barBottom >= tabTop - 1 ? tabTop - barHeight : tabTop)
 
 /**
+ * フォーカスした要素の下端（targetBottom）を、隠す線（coverTop）より FOCUS_CLEARANCE だけ上に出すために送る量（px）を返す。送らなくてよければ 0。
  * 小数は切り上げ、1px 足りずに線に触れないようにする
  */
 export const calculateFocusScroll = ({ coverTop, targetBottom }: { coverTop: number, targetBottom: number }): number =>

@@ -10,6 +10,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの月の目標（Monthly Target）のカード。達成率の半円のグラフと、目標・収益・今日の値を出し、右上のメニューを開閉できる
+ */
 export default function MonthlyTarget() {
   const series = [75.55]
   const options: ApexOptions = {
@@ -62,10 +65,16 @@ export default function MonthlyTarget() {
 
   const [isOpen, setIsOpen] = useState(false)
 
+  /**
+   * 右上のメニューの開閉を切り替える
+   */
   function toggleDropdown() {
     setIsOpen(!isOpen)
   }
 
+  /**
+   * 右上のメニューを閉じる
+   */
   function closeDropdown() {
     setIsOpen(false)
   }

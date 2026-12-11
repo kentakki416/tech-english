@@ -14,6 +14,9 @@ export class AdminPassagePublishController {
     private _transactionRunner: TransactionRunner,
   ) {}
 
+  /**
+   * 下書きの問題を公開する。公開の条件を満たさなければ 400（理由を details に載せる）、下書きでなければ 409 を返す。読み上げの音声が failed なら pending に戻す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(publishAdminPassagePathParamSchema, req.params)
 

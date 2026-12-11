@@ -22,6 +22,9 @@ const isDictionaryResponse = (value: unknown): value is { headword: string, mean
   && typeof (value as Record<string, unknown>).headword === "string"
   && typeof (value as Record<string, unknown>).meaning_ja === "string"
 
+/**
+ * Route Handler（/api/dictionary）で単語を英和辞書から引き、見つかれば見出し語と意味を返す。辞書に無い・単語として受け付けない形なら null を返し、ほかの失敗は例外を投げる
+ */
 const fetchDictionaryEntry = async (word: string): Promise<DictionaryLookupResult | null> => {
   const res = await fetch(`/api/dictionary?${new URLSearchParams({ word })}`)
   /**
@@ -39,7 +42,7 @@ const fetchDictionaryEntry = async (word: string): Promise<DictionaryLookupResul
 }
 
 /**
- * 結果（見つからなかった null も含む）は画面を開いている間だけメモリに持ち、同じ単語の 2 回目は通信しない。
+ * 単語を英和辞書で引く関数を返す。結果（見つからなかった null も含む）は画面を開いている間だけメモリに持ち、同じ単語の 2 回目は通信しない。
  * 通信中の Promise ごと持つので、結果を待つ間に同じ単語を押しても 1 回しか通信しない。通信の失敗はキャッシュしない
  */
 export function useDictionaryLookup(): LookupDictionary {

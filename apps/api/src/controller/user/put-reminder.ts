@@ -14,6 +14,9 @@ export class UserPutReminderController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * 自分のリマインダーの設定（有効か・時刻・曜日）を保存し、保存した設定を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const body = parseRequest(updateUserReminderRequestSchema, req.body)
 

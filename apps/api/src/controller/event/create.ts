@@ -9,6 +9,9 @@ import { parseRequest, parseResponse } from "../../lib/parse-schema"
 export class EventCreateController {
   constructor(private _eventTracker: EventTracker) {}
 
+  /**
+   * web から送られた行動イベントを、ログイン中のユーザーのものとして記録に回し、受け付けた件数を返す
+   */
   public async execute(req: Request, res: Response) {
     const userId = findUserId(req)
     /**

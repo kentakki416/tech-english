@@ -154,6 +154,9 @@ export const locateGlossaryItem = (
   return range
 }
 
+/**
+ * 問題（Passage）を作る。既定は ID 1 の、PASSAGE_BLOCKS の本文を持つ生成済みの下書きで、overrides で項目を上書きする
+ */
 export const buildPassage = (overrides: Partial<Passage> = {}): Passage => ({
   id: 1,
   attentionReasons: [],
@@ -212,7 +215,7 @@ export const buildQuestions = (glossary: GlossaryEntry[], passageId = 1): Questi
   }))
 
 /**
- * 公開の条件をすべて満たす下書きの詳細
+ * admin の問題の詳細（AdminPassageDetail）を作る。既定は公開の条件をすべて満たす下書き（用語集・設問つき、音声なし）で、overrides で項目を上書きする
  */
 export const buildAdminPassageDetail = (overrides: Partial<AdminPassageDetail> = {}): AdminPassageDetail => {
   const glossary = buildGlossaryEntries()
@@ -228,7 +231,7 @@ export const buildAdminPassageDetail = (overrides: Partial<AdminPassageDetail> =
 }
 
 /**
- * 詳細をそのまま保存し直す入力（何も変えない保存）
+ * admin の問題の詳細から、何も変えずに保存し直す編集の入力（AdminPassageEditInput）を作る
  */
 export const buildEditInput = (detail: AdminPassageDetail): AdminPassageEditInput => ({
   blocks: detail.passage.blocks.map((block) => ({ text: block.text, translationJa: block.translationJa ?? null })),

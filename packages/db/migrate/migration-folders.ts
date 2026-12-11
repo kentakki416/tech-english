@@ -11,12 +11,18 @@ export type MigrationFolder = {
   onlineSql: string | undefined
 }
 
+/**
+ * ファイルを読む。無ければ undefined を返し、それ以外の失敗は throw する
+ */
 const readFileIfExists = async (filePath: string): Promise<string | undefined> =>
   readFile(filePath, "utf8").catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return undefined
     throw error
   })
 
+/**
+ * migrationsDir の直下のフォルダの名前を、名前順に並べる
+ */
 const readFolderNames = async (migrationsDir: string): Promise<string[]> => {
   const entries = await readdir(migrationsDir, { withFileTypes: true })
   return entries
@@ -26,15 +32,15 @@ const readFolderNames = async (migrationsDir: string): Promise<string[]> => {
 }
 
 /**
- * マイグレーションのフォルダを、drizzle-kit が適用するのと同じ名前順で読む
+ * マイグレーションのフォルダを、drizzle-kit が適用するのと同じ名前順で読み、フォルダごとに migration.sql と online.sql（無ければ undefined）の中身を返す
  */
 export const readMigrationFolders = async (migrationsDir: string): Promise<MigrationFolder[]> => {
-  const names = await readFolderNames(migrationsDir)
+  const folderNames = await readFolderNames(migrationsDir)
   return Promise.all(
-    names.map(async (name) => ({
-      migrationSql: await readFile(path.join(migrationsDir, name, MIGRATION_FILE_NAME), "utf8"),
-      name,
-      onlineSql: await readFileIfExists(path.join(migrationsDir, name, ONLINE_FILE_NAME)),
+    folderNames.map(async (folderName) => ({
+      migrationSql: await readFile(path.join(migrationsDir, folderName, MIGRATION_FILE_NAME), "utf8"),
+      name: folderName,
+      onlineSql: await readFileIfExists(path.join(migrationsDir, folderName, ONLINE_FILE_NAME)),
     })),
   )
 }

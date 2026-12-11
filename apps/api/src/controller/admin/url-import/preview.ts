@@ -16,6 +16,9 @@ export class AdminUrlImportPreviewController {
     private _pageFetcher: IPageFetcher,
   ) {}
 
+  /**
+   * URL のページを取得して本文候補に切り分け、候補ごとの扱い（新しい・同じ内容の問題がある・候補にならない理由など）と、ページ・ソースの情報を返す。DB には書かない
+   */
   public async execute(req: Request, res: Response) {
     const { url } = parseRequest(previewUrlImportRequestSchema, req.body)
 

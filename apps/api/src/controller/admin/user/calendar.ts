@@ -14,6 +14,9 @@ export class AdminUserCalendarController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * admin が見るユーザーの、指定した期間の日ごとの学習の記録を返す。ユーザーが居なければ 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getAdminUserCalendarPathParamSchema, req.params)
     const query = parseRequest(getAdminUserCalendarQueryStringSchema, req.query)

@@ -38,6 +38,9 @@ const TEXT_CLASS = defineClassNames({
   ja: "font-ui text-[15px] leading-relaxed",
 })
 
+/**
+ * 正解の印（✓）のアイコンを描く。読み上げからは外す
+ */
 function CheckIcon() {
   return (
     <svg aria-hidden className="size-3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" viewBox="0 0 16 16">
@@ -46,6 +49,9 @@ function CheckIcon() {
   )
 }
 
+/**
+ * 不正解の印（×）のアイコンを描く。読み上げからは外す
+ */
 function CrossIcon() {
   return (
     <svg aria-hidden className="size-3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 16 16">
@@ -55,10 +61,14 @@ function CrossIcon() {
 }
 
 /**
- * 正誤を色だけで伝えないよう、印と「正解」「あなたの回答」の文字を添える
+ * 採点の後の選択肢の右端に、正解なら ✓ と「正解」、自分の答えなら「あなたの回答」（不正解なら × も）を出す。
+ * 正解でも、自分が選んだ不正解でもない選択肢には何も出さない
  */
 function ChoiceMarks({ isUserChoice, state }: { isUserChoice: boolean, state: ChoiceOptionState }) {
   if (state !== "correct" && !(state === "wrong" && isUserChoice)) return null
+  /**
+   * 正誤を色だけで伝えないよう、印と文字を添える
+   */
   return (
     <span className="flex shrink-0 flex-col items-end gap-0.5 pt-0.5 text-[12px] font-bold">
       {state === "correct" && (
@@ -78,7 +88,8 @@ function ChoiceMarks({ isUserChoice, state }: { isUserChoice: boolean, state: Ch
 }
 
 /**
- * 4 択の選択肢。index は表示の位置（記号 A〜）。onSelect を渡さないと押せない表示（採点の後・結果）になる
+ * 4 択の選択肢を、記号（index から A〜）・文・正誤の印と、state の色で描く。
+ * onSelect を渡すと押せるボタンになり、押すと onSelect を呼ぶ。渡さないと押せない表示（採点の後・結果）になる
  */
 export function ChoiceOption({
   children,

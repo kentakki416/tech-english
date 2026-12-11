@@ -12,12 +12,15 @@ type ReminderSchedule = Pick<ReminderSetting, "isEnabled" | "time" | "weekdays">
 const DEFAULT_REMINDER_SCHEDULE: ReminderSchedule = { isEnabled: false, time: "21:00", weekdays: [1, 2, 3, 4, 5, 6, 7] }
 
 /**
- * 読み取りなのでユーザーの存在は確かめない（削除済みなら行が無く既定値になる）
+ * ユーザーのリマインダーの設定（オン・オフ・時刻・曜日）を返す。保存した設定が無ければ既定値（オフ・21:00・毎日）を返す
  */
 export const getReminderSetting = async (
   userId: number,
   repo: { reminderSettingRepository: ReminderSettingRepository },
 ): Promise<Result<ReminderSchedule>> => {
+  /**
+   * 読み取りなのでユーザーの存在は確かめない（削除済みなら行が無く既定値になる）
+   */
   const setting = await repo.reminderSettingRepository.findByUserId(userId)
   if (!setting) {
     /**
@@ -29,7 +32,8 @@ export const getReminderSetting = async (
 }
 
 /**
- * 値域（曜日 1〜7・重複なし・時刻の 15 分刻み）は API の入力時に検証済みの前提
+ * ユーザーのリマインダーの設定を、曜日を昇順に並べて保存し、保存した設定を返す。ユーザーが居なければ 401。
+ * 値域（曜日 1〜7・重複なし・時刻の 15 分刻み）は検証しない
  */
 export const saveReminderSetting = async (
   userId: number,

@@ -16,9 +16,15 @@ type Unit = {
   wordCount: number
 }
 
+/**
+ * ブロックが節の区切りにする見出し（深さが SECTION_HEADING_MAX_DEPTH 以下）かを判定する
+ */
 const isSectionHeading = (block: DocumentBlock): boolean =>
   block.type === "heading" && block.headingDepth !== undefined && block.headingDepth <= SECTION_HEADING_MAX_DEPTH
 
+/**
+ * ブロックの列から切り分けの途中の塊を作り、英単語数を数えておく
+ */
 const buildUnit = (blocks: DocumentBlock[], sectionTitle: string | null, partNumber = 1): Unit => ({
   blocks,
   partNumber,
@@ -32,16 +38,16 @@ const buildUnit = (blocks: DocumentBlock[], sectionTitle: string | null, partNum
 const groupIntoSections = (blocks: DocumentBlock[]): Unit[] => {
   const sections: DocumentBlock[][] = []
   for (const block of blocks) {
-    const current = sections[sections.length - 1]
-    if (!current || isSectionHeading(block)) {
+    const currentSection = sections[sections.length - 1]
+    if (!currentSection || isSectionHeading(block)) {
       sections.push([block])
       continue
     }
-    current.push(block)
+    currentSection.push(block)
   }
   return sections.map((sectionBlocks) => {
-    const [first] = sectionBlocks
-    return buildUnit(sectionBlocks, first && isSectionHeading(first) ? first.text : null)
+    const [firstBlock] = sectionBlocks
+    return buildUnit(sectionBlocks, firstBlock && isSectionHeading(firstBlock) ? firstBlock.text : null)
   })
 }
 
@@ -51,21 +57,21 @@ const groupIntoSections = (blocks: DocumentBlock[]): Unit[] => {
  */
 const splitLongSection = (section: Unit): Unit[] => {
   if (section.wordCount <= PASSAGE_MAX_WORDS) return [section]
-  const groups: DocumentBlock[][] = []
-  let current: DocumentBlock[] = []
+  const blockGroups: DocumentBlock[][] = []
+  let currentBlocks: DocumentBlock[] = []
   let currentWordCount = 0
   for (const block of section.blocks) {
-    const wordCount = countEnglishWords([block])
-    if (current.length > 0 && currentWordCount + wordCount > PASSAGE_MAX_WORDS) {
-      groups.push(current)
-      current = []
+    const blockWordCount = countEnglishWords([block])
+    if (currentBlocks.length > 0 && currentWordCount + blockWordCount > PASSAGE_MAX_WORDS) {
+      blockGroups.push(currentBlocks)
+      currentBlocks = []
       currentWordCount = 0
     }
-    current.push(block)
-    currentWordCount += wordCount
+    currentBlocks.push(block)
+    currentWordCount += blockWordCount
   }
-  if (current.length > 0) groups.push(current)
-  return groups.map((blocks, index) => buildUnit(blocks, section.sectionTitle, index + 1))
+  if (currentBlocks.length > 0) blockGroups.push(currentBlocks)
+  return blockGroups.map((blocks, index) => buildUnit(blocks, section.sectionTitle, index + 1))
 }
 
 /**
@@ -74,13 +80,13 @@ const splitLongSection = (section: Unit): Unit[] => {
 const mergeShortUnits = (units: Unit[]): Unit[] => {
   const merged: Unit[] = []
   for (const unit of units) {
-    const current = merged[merged.length - 1]
-    if (current && current.wordCount < PASSAGE_MIN_WORDS && current.wordCount + unit.wordCount <= PASSAGE_MAX_WORDS) {
+    const lastMergedUnit = merged[merged.length - 1]
+    if (lastMergedUnit && lastMergedUnit.wordCount < PASSAGE_MIN_WORDS && lastMergedUnit.wordCount + unit.wordCount <= PASSAGE_MAX_WORDS) {
       merged[merged.length - 1] = {
-        blocks: [...current.blocks, ...unit.blocks],
-        partNumber: current.partNumber,
-        sectionTitle: current.sectionTitle ?? unit.sectionTitle,
-        wordCount: current.wordCount + unit.wordCount,
+        blocks: [...lastMergedUnit.blocks, ...unit.blocks],
+        partNumber: lastMergedUnit.partNumber,
+        sectionTitle: lastMergedUnit.sectionTitle ?? unit.sectionTitle,
+        wordCount: lastMergedUnit.wordCount + unit.wordCount,
       }
       continue
     }
@@ -89,19 +95,28 @@ const mergeShortUnits = (units: Unit[]): Unit[] => {
   return merged
 }
 
+/**
+ * 切り分けにだけ使う見出しの深さを除いて、保存する形のブロックにする
+ */
 const convertToPassageBlock = ({ headingDepth: _headingDepth, ...block }: DocumentBlock): PassageBlock => block
 
 /**
- * タイトルは塊の中の最初の見出し → 節の見出し → 文書のタイトルの順。長い節を分けた 2 つめ以降の塊で、塊の中に見出しが無ければ
- * 「 (2)」のように番号を付ける（同じ見出しの本文候補が並ばないように。収集では、下書き・公開済みと同じ見出しの塊を作らないため、
- * 番号が無いと前の塊に下書きがあるときに後ろの塊が作られない）
+ * 本文候補のタイトルを決める。塊の中の最初の見出し → 節の見出し → 文書のタイトルの順。
+ * 長い節を分けた 2 つめ以降の塊で、塊の中に見出しが無ければ「 (2)」のように番号を付ける
  */
 const buildChunkTitle = (unit: Unit, firstHeadingText: string | undefined, documentTitle: string): string => {
   if (firstHeadingText !== undefined) return firstHeadingText
   const title = unit.sectionTitle ?? documentTitle
+  /**
+   * 同じ見出しの本文候補が並ばないように番号を付ける。収集では、下書き・公開済みと同じ見出しの塊を作らないため、
+   * 番号が無いと前の塊に下書きがあるときに後ろの塊が作られない
+   */
   return unit.partNumber > 1 ? `${title} (${unit.partNumber})` : title
 }
 
+/**
+ * 切り分けの途中の塊を本文候補の形にする。ブロックから見出しの深さを除き、ハッシュ・条件を満たさない理由・タイトルを付ける
+ */
 const buildChunk = (unit: Unit, documentTitle: string): PassageChunk => {
   const blocks = unit.blocks.map(convertToPassageBlock)
   const firstHeading = blocks.find((block) => block.type === "heading")

@@ -24,14 +24,21 @@ const POPOVER_PLACEMENT_CLASS: Record<PopoverPlacement, string> = defineClassNam
   top: "bottom-full left-0 mb-2 nav-wide:right-0 nav-wide:left-auto",
 })
 
+/**
+ * メニューの枠（popover）の中の項目（role="menuitem"）を、並んだ順の配列で返す。枠が無ければ空の配列を返す
+ */
 const listMenuItems = (popover: HTMLElement | null): HTMLElement[] =>
   Array.from(popover?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [])
 
 /**
- * 送信中は文言で知らせ、押しても送らない。disabled にするとフォーカスが body に飛ぶので、押したときに止める
+ * メニューの「ログアウト」の項目を出し、押すとフォームを送る。送信中は「ログアウトしています…」と出し、押しても送らない
  */
 function LogoutMenuItem() {
   const { pending } = useFormStatus()
+  /**
+   * 送信中に押されたら、フォームを送り直さないよう押した動きを止める。
+   * disabled にするとフォーカスが body に飛ぶので、押したときに止める
+   */
   const preventResubmit = (event: MouseEvent<HTMLButtonElement>) => {
     if (pending) event.preventDefault()
   }
@@ -49,13 +56,14 @@ function LogoutMenuItem() {
 }
 
 /**
- * 開くと最初の項目にフォーカスする。Esc で閉じたときはアバターにフォーカスを戻し、外を押して閉じたときはフォーカスを動かさない
+ * アバターのボタンと、押すと開くアカウントのメニュー（名前・設定・ログアウト）を出す。開くと最初の項目にフォーカスし、上下・Tab・Home・End で項目を移る。
+ * Esc で閉じたときはアバターにフォーカスを戻す。外を押したときとページが移ったときも閉じ、外を押して閉じたときはフォーカスを動かさない
  */
 export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string | null, name: string | null, placement: PopoverPlacement }) {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
   const [previousPathname, setPreviousPathname] = useState(pathname)
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  const avatarButtonRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
 
@@ -70,33 +78,39 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
   useEffect(() => {
     if (!isOpen) return
     listMenuItems(popoverRef.current)[0]?.focus()
+    /**
+     * メニューとアバターのボタンの外を押したら、メニューを閉じる
+     */
     const closeOnOutsidePointer = (event: PointerEvent) => {
       const target = event.target as Node
-      if (popoverRef.current?.contains(target) || buttonRef.current?.contains(target)) return
+      if (popoverRef.current?.contains(target) || avatarButtonRef.current?.contains(target)) return
       setIsOpen(false)
     }
     document.addEventListener("pointerdown", closeOnOutsidePointer)
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer)
   }, [isOpen])
 
+  /**
+   * メニューで押したキーが Esc なら、メニューを閉じてアバターにフォーカスを戻す。項目を移るキーなら、moveMenuFocusIndex が決めた項目にフォーカスを移す
+   */
   const moveFocusOrCloseMenu = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault()
       setIsOpen(false)
-      buttonRef.current?.focus()
+      avatarButtonRef.current?.focus()
       return
     }
-    const items = listMenuItems(popoverRef.current)
-    const next = moveMenuFocusIndex(items.indexOf(document.activeElement as HTMLElement), items.length, event.key, event.shiftKey)
-    if (next === null) return
+    const menuItems = listMenuItems(popoverRef.current)
+    const nextFocusIndex = moveMenuFocusIndex(menuItems.indexOf(document.activeElement as HTMLElement), menuItems.length, event.key, event.shiftKey)
+    if (nextFocusIndex === null) return
     event.preventDefault()
-    items[next]?.focus()
+    menuItems[nextFocusIndex]?.focus()
   }
 
   return (
     <div className="relative">
       <IconButton
-        ref={buttonRef}
+        ref={avatarButtonRef}
         aria-controls={isOpen ? menuId : undefined}
         aria-expanded={isOpen}
         aria-haspopup="menu"

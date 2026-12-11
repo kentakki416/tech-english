@@ -16,13 +16,13 @@ describe("updateAdminPassage", () => {
   describe("正常系", () => {
     it("下書きの内容を updateDraftContent に渡し、保存後の詳細を返す", async () => {
       const detail = buildAdminPassageDetail()
-      const updated = buildAdminPassageDetail({ passage: buildPassage({ title: "Effects" }) })
-      passageRepository.findAdminDetail.mockResolvedValueOnce(detail).mockResolvedValueOnce(updated)
+      const updatedDetail = buildAdminPassageDetail({ passage: buildPassage({ title: "Effects" }) })
+      passageRepository.findAdminDetail.mockResolvedValueOnce(detail).mockResolvedValueOnce(updatedDetail)
       const input = { ...buildEditInput(detail), title: "Effects" }
 
       const result = await updateAdminPassage(1, input, { passageRepository })
 
-      expect(result).toEqual({ ok: true, value: updated })
+      expect(result).toEqual({ ok: true, value: updatedDetail })
       expect(passageRepository.updateDraftContent).toHaveBeenCalledWith(1, expect.objectContaining({
         blocks: detail.passage.blocks,
         difficulty: 2,

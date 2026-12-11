@@ -12,18 +12,22 @@ export class DrizzleSourceRepository implements SourceRepository {
     this._db = db
   }
 
+  /**
+   * `sources` テーブルからソースを ID で読み、取得方法ごとの domain の Source に変えて返す。無ければ null
+   */
   public async findById(id: number): Promise<Source | null> {
     const [row] = await this._db.select().from(sources).where(eq(sources.id, id))
-    return row ? this._toDomain(row) : null
+    return row ? this._convertRowToSource(row) : null
   }
 
   /**
-   * commit SHA を渡したときは、WHERE に収集を始めたときの last_collected_commit_sha を足す（null は IS NULL で比べる）
+   * `sources` テーブルの `last_collected_at` カラムを書き、行を更新できたら true を返す。commit SHA を渡したときは、
+   * `last_collected_commit_sha` カラムが収集を始めたときの値（null は IS NULL で比べる）のままのときだけ、commit SHA と抽出の版も一緒に書く
    */
   public async markCollected(id: number, input: MarkCollectedInput): Promise<boolean> {
     const commit = input.lastCollectedCommit
-    const isTarget = eq(sources.id, id)
-    const result = await this._db
+    const sourceIdCondition = eq(sources.id, id)
+    const updateResult = await this._db
       .update(sources)
       .set({
         lastCollectedAt: input.lastCollectedAt,
@@ -32,21 +36,22 @@ export class DrizzleSourceRepository implements SourceRepository {
           : { lastCollectedCommitSha: commit.nextSha, lastCollectedExtractionVersion: commit.extractionVersion }),
       })
       .where(commit === undefined
-        ? isTarget
+        ? sourceIdCondition
         : and(
-          isTarget,
+          sourceIdCondition,
           commit.expectedSha === null
             ? isNull(sources.lastCollectedCommitSha)
             : eq(sources.lastCollectedCommitSha, commit.expectedSha),
         ))
-    return (result.rowCount ?? 0) > 0
+    return (updateResult.rowCount ?? 0) > 0
   }
 
   /**
-   * 取得方法ごとの必須列は CHECK 制約で保証しているが、念のため検証する
+   * `sources` テーブルの行を、取得方法（`fetch_type` カラム）ごとの domain の Source に変える。
+   * 取得方法の必須の列が null か、GitHub リポジトリのライセンスが許可したものでなければ throw する
    */
-  private _toDomain(row: SourceRow): Source {
-    const base = {
+  private _convertRowToSource(row: SourceRow): Source {
+    const commonSourceFields = {
       id: row.id,
       excludeGlobs: row.excludeGlobs,
       includeGlobs: row.includeGlobs,
@@ -60,11 +65,14 @@ export class DrizzleSourceRepository implements SourceRepository {
     }
     if (row.fetchType === "github_repository") {
       const licenseSpdx = row.licenseSpdx
+      /**
+       * 取得方法ごとの必須列は CHECK 制約で保証しているが、念のため検証する（下のサイトの検証も同じ）
+       */
       if (row.repository === null || row.branch === null || !isAllowedLicense(licenseSpdx)) {
         throw new Error(`Invalid github_repository source: id=${row.id}`)
       }
       return {
-        ...base,
+        ...commonSourceFields,
         branch: row.branch,
         fetchType: row.fetchType,
         lastCollectedCommitSha: row.lastCollectedCommitSha,
@@ -77,7 +85,7 @@ export class DrizzleSourceRepository implements SourceRepository {
     }
     if (row.siteUrl === null) throw new Error(`Invalid website source: id=${row.id}`)
     return {
-      ...base,
+      ...commonSourceFields,
       contentSelector: row.contentSelector,
       excludeSelectors: row.excludeSelectors,
       fetchType: row.fetchType,

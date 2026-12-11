@@ -25,8 +25,12 @@ const RETAKE_LINK_CLASS = defineClassNames(`z-10 rounded-sm text-xs font-bold te
 
 const DOOR_CLASS = defineClassNames("relative flex h-24 items-end bg-linear-to-br from-raised to-select-wash px-5 pb-3")
 
+/**
+ * 文法の章の一覧に出す章 1 つ分のカード。章の番号・名前・説明・難易度・出典・節の種類の数・所要時間を出し、カードのどこを押しても章のトップへ行かせる。
+ * 自分の進みがあれば（completedSectionCount が null でない）、進みのバー・状態の札・章末テストの合格と受け直すリンクも出す
+ */
 export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardValue }) {
-  const level = GRAMMAR_LEVEL_DISPLAY[chapter.level]
+  const levelDisplay = GRAMMAR_LEVEL_DISPLAY[chapter.level]
   return (
     <article className={CARD_CLASS}>
       {/**
@@ -44,7 +48,7 @@ export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardVal
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-fg-muted"><GrammarInlineText text={chapter.description} /></p>
         {chapter.isPro && <p className="mt-1 text-xs text-select">解説は読めます。問題は Pro</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <DifficultyBadge label={level.label} level={level.level} />
+          <DifficultyBadge label={levelDisplay.label} level={levelDisplay.level} />
           {chapter.topSources.map(source => (
             <span key={source} className="inline-flex h-6 items-center rounded-full border border-line-strong px-2.5 text-xs text-fg-muted">{GRAMMAR_SOURCE_LABELS[source]}</span>
           ))}

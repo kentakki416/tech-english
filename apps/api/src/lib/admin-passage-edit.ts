@@ -41,6 +41,9 @@ export type BuildDraftEditContentResult =
   | { content: DraftEditContent; ok: true }
   | { details: ApiErrorDetail[]; ok: false }
 
+/**
+ * 空白だけの文字列を未入力として null にする。空白以外を含む文字列と null はそのまま返す
+ */
 const convertBlankToNull = (value: string | null): string | null =>
   (value === null || value.trim().length === 0 ? null : value)
 
@@ -94,6 +97,9 @@ const checkExistingIds = (
 }
 
 /**
+ * admin の問題の編集の入力から、下書きに保存する内容（ブロック・用語集・設問）を作る。
+ * 入力が保存済みの問題と合わない（ブロックの数・保存済みでない id・本文に無い語句・範囲の外の index）ときは、不合格の項目を返す
+ *
  * - 用語集：新しい英文に対して findSurfaceRange で位置を求め直す（見つからなければ glossary_surface_not_found）。
  *   code のブロックは指せない（cron の生成と同じく、用語集は文章のブロックだけ）
  * - 設問：配列の順を orderIndex にする。vocabulary 以外の対象の語句は null。根拠は位置を持たない列なので、引用をそのまま保存する（公開時に検査）

@@ -11,6 +11,9 @@ import {
   USER,
 } from "./fixtures"
 
+/**
+ * ReadingAttemptRepository・UserRepository・UserSubscriptionRepository の mock を持つ repo を作る
+ */
 const setup = () => ({
   readingAttemptRepository: createMockReadingAttemptRepository(),
   userRepository: createMockUserRepository(),

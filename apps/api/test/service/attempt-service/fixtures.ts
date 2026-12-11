@@ -20,6 +20,9 @@ export const USER: User = {
   updatedAt: new Date("2026-10-01T00:00:00.000Z"),
 }
 
+/**
+ * UserRepository のモックを作る。lockUser は既定で true（行を取れた）を返す
+ */
 export const createMockUserRepository = () => ({
   create: vi.fn<UserRepository["create"]>(),
   deleteById: vi.fn<UserRepository["deleteById"]>(),
@@ -32,7 +35,8 @@ export const createMockUserRepository = () => ({
 })
 
 /**
- * 公開中の問題の内容（test/fixture/passage-content.ts の本文・用語集 101〜103・設問 201〜203。設問 203 は用語集 102 の語義設問）
+ * 公開中の問題の挑戦用の内容（test/fixture/passage-content.ts の本文・用語集 101〜103・設問 201〜203。設問 203 は用語集 102 の語義設問）を作る。
+ * overrides の項目で問題を上書きする
  */
 export const buildAttemptContent = (overrides: Partial<Passage> = {}): AttemptContent => {
   const glossary = buildGlossaryEntries()
@@ -63,7 +67,7 @@ export const buildAttemptContent = (overrides: Partial<Passage> = {}): AttemptCo
 }
 
 /**
- * 挑戦（既定は FIXED_NOW の 14 時間前に開始した挑戦中）
+ * 挑戦を作る（既定は FIXED_NOW の 14 時間前に開始した挑戦中）。overrides の項目で上書きする
  */
 export const buildAttempt = (overrides: Partial<ReadingAttempt> = {}): ReadingAttempt => ({
   id: 301,
@@ -103,7 +107,8 @@ export const EXPECTED_ATTRIBUTION = {
 }
 
 /**
- * 提出済みの挑戦（FIXED_NOW の 14 時間前に開始し、150 秒で 3 問中 1 問正解。和訳 2 段落・設問の和訳 1 問・単語 3 回・読み上げ 1 段落）
+ * 提出済みの挑戦を作る（FIXED_NOW の 14 時間前に開始し、150 秒で 3 問中 1 問正解。和訳 2 段落・設問の和訳 1 問・単語 3 回・読み上げ 1 段落）。
+ * overrides の項目で上書きする
  */
 export const buildSubmittedAttempt = (overrides: Partial<ReadingAttempt> = {}): ReadingAttempt =>
   buildAttempt({
@@ -122,7 +127,7 @@ export const buildSubmittedAttempt = (overrides: Partial<ReadingAttempt> = {}): 
   })
 
 /**
- * 保存済みの回答（設問 201 は正解、202 は不正解、203 は未回答）
+ * 挑戦の保存済みの回答を作る（設問 201 は正解、202 は不正解、203 は未回答）
  */
 export const buildStoredAnswers = (attemptId = 301): AttemptAnswer[] => [
   { id: 401, attemptId, isCorrect: true, questionId: 201, selectedChoiceIndex: 1, createdAt: FIXED_NOW, updatedAt: FIXED_NOW },
@@ -131,16 +136,16 @@ export const buildStoredAnswers = (attemptId = 301): AttemptAnswer[] => [
 ]
 
 /**
- * 保存済みの調べた単語と意味（用語集 101 を 2 回、辞書の effect を 2 回、用語集が消された 1 件）
+ * 挑戦の保存済みの調べた単語と意味を作る（用語集 101 を 2 回、辞書の effect を 2 回、用語集が消された 1 件）
  */
 export const buildStoredWordLookups = (attemptId = 301): WordLookupWithMeaning[] => {
-  const common = { attemptId, passageId: 1, userId: 7, createdAt: FIXED_NOW, updatedAt: FIXED_NOW }
+  const commonFields = { attemptId, passageId: 1, userId: 7, createdAt: FIXED_NOW, updatedAt: FIXED_NOW }
   return [
-    { ...common, id: 501, glossaryEntryId: 101, lemma: "stay in sync with", meaningJa: "〜と同期した状態を保つ", source: "glossary", surface: "stay in sync with" },
-    { ...common, id: 502, glossaryEntryId: null, lemma: "effect", meaningJa: "結果、効果", source: "dictionary", surface: "Effects" },
-    { ...common, id: 503, glossaryEntryId: 101, lemma: "stay in sync with", meaningJa: "〜と同期した状態を保つ", source: "glossary", surface: "stay in sync with" },
-    { ...common, id: 504, glossaryEntryId: null, lemma: "effect", meaningJa: "結果、効果", source: "dictionary", surface: "Effect" },
-    { ...common, id: 505, glossaryEntryId: null, lemma: "paradigm", meaningJa: null, source: "glossary", surface: "paradigm" },
+    { ...commonFields, id: 501, glossaryEntryId: 101, lemma: "stay in sync with", meaningJa: "〜と同期した状態を保つ", source: "glossary", surface: "stay in sync with" },
+    { ...commonFields, id: 502, glossaryEntryId: null, lemma: "effect", meaningJa: "結果、効果", source: "dictionary", surface: "Effects" },
+    { ...commonFields, id: 503, glossaryEntryId: 101, lemma: "stay in sync with", meaningJa: "〜と同期した状態を保つ", source: "glossary", surface: "stay in sync with" },
+    { ...commonFields, id: 504, glossaryEntryId: null, lemma: "effect", meaningJa: "結果、効果", source: "dictionary", surface: "Effect" },
+    { ...commonFields, id: 505, glossaryEntryId: null, lemma: "paradigm", meaningJa: null, source: "glossary", surface: "paradigm" },
   ]
 }
 
@@ -191,7 +196,7 @@ export const EXPECTED_EVIDENCES = [
 ]
 
 /**
- * buildSubmittedAttempt・buildStoredAnswers・buildStoredWordLookups から作った結果の形
+ * buildSubmittedAttempt・buildStoredAnswers・buildStoredWordLookups から作られるはずの、提出済みの挑戦の結果の形を返す
  */
 export const buildExpectedSubmittedView = () => ({
   id: 301,

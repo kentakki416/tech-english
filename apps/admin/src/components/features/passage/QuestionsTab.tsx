@@ -24,7 +24,7 @@ const MAX_QUESTIONS = 5
 const MIN_SAVABLE_QUESTIONS = 1
 
 /**
- * 根拠の段落は最初の段落（無ければ先頭のブロック）
+ * 設問を追加するときの空の設問を作る。種類は詳細（detail）、選択肢は空の 4 つで正解は A、根拠は evidenceBlockIndex のブロックを指す
  */
 const createEmptyQuestion = (clientKey: string, evidenceBlockIndex: number): PassageFormQuestion => ({
   id: null,
@@ -42,13 +42,17 @@ const createEmptyQuestion = (clientKey: string, evidenceBlockIndex: number): Pas
 })
 
 /**
- * 和訳がまだ無い（null）なら、選択肢と同じ数の空の和訳から始める
+ * 設問の choiceIndex 番目の選択肢の和訳を value に変えた設問を返す。和訳がまだ無い（null）なら、選択肢と同じ数の空の和訳から始める
  */
 const updateChoiceTranslation = (question: PassageFormQuestion, choiceIndex: number, value: string): PassageFormQuestion => {
   const choicesJa = question.choices_ja ?? question.choices.map(() => "")
   return { ...question, choices_ja: choicesJa.map((current, index) => (index === choiceIndex ? value : current)) }
 }
 
+/**
+ * 問題の確認・修正の画面の設問のタブ。設問ごとに開閉する欄で種類・設問文・選択肢と正解・解説・根拠・語義設問の対象を編集し、設問を追加・削除する。
+ * 検証モデルの回答が正解と食い違う設問と、根拠の引用が本文に見つからない設問に印を付ける
+ */
 export function QuestionsTab({
   attemptCount,
   blocks,
@@ -84,20 +88,32 @@ export function QuestionsTab({
    * 挑戦がある問題は設問の数を変えられない（API も 409 を返す）
    */
   const canChangeCount = isEditable && attemptCount === 0
+  /**
+   * 追加する設問の根拠の段落は最初の段落（無ければ先頭のブロック）
+   */
   const defaultEvidenceBlockIndex = Math.max(0, blocks.findIndex((block) => block.type !== "code" && block.type !== "heading"))
 
+  /**
+   * clientKey が key の設問だけを update で書き換える
+   */
   const updateQuestion = (key: string, update: (question: PassageFormQuestion) => PassageFormQuestion) =>
     onChange((current) => ({
       ...current,
       questions: current.questions.map((question) => (question.clientKey === key ? update(question) : question)),
     }))
 
+  /**
+   * 空の設問を末尾に足して開き、プレビューをその根拠のブロックまでスクロールする
+   */
   const addQuestion = () => {
     const key = createNewClientKey(form.questions.map((question) => question.clientKey))
     onChange((current) => ({ ...current, questions: [...current.questions, createEmptyQuestion(key, defaultEvidenceBlockIndex)] }))
     onOpenQuestionChange(key, defaultEvidenceBlockIndex)
   }
 
+  /**
+   * clientKey が key の設問を消し、開いている設問を閉じる
+   */
   const deleteQuestion = (key: string) => {
     onChange((current) => ({ ...current, questions: current.questions.filter((question) => question.clientKey !== key) }))
     onOpenQuestionChange(null)

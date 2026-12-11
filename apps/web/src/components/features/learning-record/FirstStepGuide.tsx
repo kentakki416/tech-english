@@ -1,7 +1,7 @@
 import { PrimaryActions } from "./PrimaryActions"
 
 /**
- * まだ 1 問も解いていないときの案内。上段の導線のボタンはここに移す
+ * まだ 1 問も解いていない人に、英文を読んで 4 択の設問に答える流れと 1 問の時間を伝え、問題一覧とランダムに 1 問解くボタンを出す
  */
 export function FirstStepGuide() {
   return (

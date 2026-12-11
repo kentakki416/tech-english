@@ -1,5 +1,8 @@
 import { Button } from "@/components/ui/Button"
 
+/**
+ * 1024px 未満で画面の下に出す設問のシート。閉じているときは回答数と開くボタンだけを出し、押すと onToggle で開閉する。開いているときは設問（children）と提出ボタンを出し、提出ボタンで onOpenSubmitConfirm を呼ぶ
+ */
 export function QuestionSheet({
   answeredCount,
   children,

@@ -10,9 +10,12 @@ import { GrammarTable } from "./GrammarTable"
 import { SentenceDiagram } from "./SentenceDiagram"
 
 /**
- * 教材の HTML は差し込まず、ブロックの種類ごとに部品で描く。switch に default を書かないので、ブロックの種類が増えると型エラーで気付ける
+ * 文法の教材のブロック 1 つを、種類（見出し・段落・リスト・表・コード・例文・図・注記）ごとの部品で描く。教材の HTML は差し込まない
  */
 function GrammarBlockView({ block }: { block: GrammarBlock }) {
+  /**
+   * default を書かないので、ブロックの種類が増えると型エラーで気付ける
+   */
   switch (block.type) {
   case "heading":
     return block.level === 2
@@ -50,6 +53,9 @@ function GrammarBlockView({ block }: { block: GrammarBlock }) {
   }
 }
 
+/**
+ * 文法の節の本文を、教材のブロックの順に上から描く
+ */
 export function GrammarBlocks({ blocks }: { blocks: GrammarBlock[] }) {
   return blocks.map((block, index) => <GrammarBlockView key={index} block={block} />)
 }

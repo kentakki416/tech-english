@@ -5,6 +5,9 @@ interface FileInputProps {
   onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
+/**
+ * ファイルを選ぶ入力欄。選んだら onChange を呼ぶ
+ */
 const FileInput: FC<FileInputProps> = ({ className, onChange }) => {
   return (
     <input

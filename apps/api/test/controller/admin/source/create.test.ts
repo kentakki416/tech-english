@@ -5,7 +5,7 @@ import { eq, sources, sourceTags } from "@repo/db"
 import { AdminSourceCreateController } from "../../../../src/controller/admin/source/create"
 import { DrizzleSourceRepository } from "../../../../src/repository/drizzle/source-repository"
 import { DrizzleTagRepository } from "../../../../src/repository/drizzle/tag-repository"
-import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertTags } from "../../../fixture/source-tag"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
@@ -17,7 +17,7 @@ const tagRepository = new DrizzleTagRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, adminRouter({
+mountAdminApi(app, createAdminRouter({
   source: { create: new AdminSourceCreateController(sourceRepository, tagRepository, { isWebsiteSourceAllowed: true }) },
 }))
 attachUnhandledExceptionHandler(app)
@@ -27,7 +27,7 @@ attachUnhandledExceptionHandler(app)
  */
 const productionApp = createTestApp()
 
-mountAdminApi(productionApp, adminRouter({
+mountAdminApi(productionApp, createAdminRouter({
   source: { create: new AdminSourceCreateController(sourceRepository, tagRepository, { isWebsiteSourceAllowed: false }) },
 }))
 attachUnhandledExceptionHandler(productionApp)

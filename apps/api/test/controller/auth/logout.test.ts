@@ -3,7 +3,7 @@ import request from "supertest"
 import { AuthLogoutController } from "../../../src/controller/auth/logout"
 import { generateAccessToken, generateRefreshToken } from "../../../src/lib/jwt"
 import { IoRedisRefreshTokenRepository } from "../../../src/repository/redis"
-import { authRouter } from "../../../src/routes/auth-router"
+import { createAuthRouter } from "../../../src/routes/auth-router"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import {
   cleanupTestRedis,
@@ -17,7 +17,7 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 
 const app = createTestApp()
 const authLogoutController = new AuthLogoutController(refreshTokenRepository)
-app.use("/api/auth", authRouter({ logout: authLogoutController }))
+app.use("/api/auth", createAuthRouter({ logout: authLogoutController }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

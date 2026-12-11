@@ -3,10 +3,13 @@ import type { GetUserStatsResponse } from "@repo/api-schema"
 import { formatStudyTime } from "@/libs/format"
 
 /**
- * 設問が 0 問（null）なら `—`
+ * 正答率を `85%` の形の文字列にする。設問が 0 問で正答率が無い（null）ときは `—` を返す
  */
 const formatAccuracy = (accuracyPercent: number | null): string => (accuracyPercent === null ? "—" : `${accuracyPercent}%`)
 
+/**
+ * 累計の解いた問題の数・挑戦した回数・学習時間・正答率を並べ、正答率にはアシストなしの正答率を添える
+ */
 export function StudyTotals({
   noAssist,
   totals,

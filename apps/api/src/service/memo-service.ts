@@ -13,6 +13,9 @@ type MemoRepo = { memoRepository: MemoRepository }
  */
 type EventDeps = { eventTracker: EventTracker; userId: number | undefined }
 
+/**
+ * メモの操作のイベントを、ログインしているユーザー（deps.userId がある）のときだけ送る
+ */
 const trackIfSignedIn = (
   deps: EventDeps,
   event: { name: "memo_created" | "memo_deleted" | "memo_updated"; memoId: number },
@@ -29,6 +32,9 @@ const trackIfSignedIn = (
   })
 }
 
+/**
+ * メモを全件、作った日時の新しい順に返す
+ */
 export const getAllMemos = async (
   repo: MemoRepo
 ): Promise<Result<Memo[]>> => {
@@ -38,6 +44,9 @@ export const getAllMemos = async (
   return ok(memos)
 }
 
+/**
+ * id のメモを返す。無ければ 404
+ */
 export const getMemoById = async (
   id: number,
   repo: MemoRepo
@@ -51,6 +60,9 @@ export const getMemoById = async (
   return ok(memo)
 }
 
+/**
+ * メモを作って返し、ログインしていれば memo_created を送る
+ */
 export const createMemo = async (
   data: CreateMemoInput,
   repo: MemoRepo,
@@ -65,6 +77,9 @@ export const createMemo = async (
   return ok(memo)
 }
 
+/**
+ * id のメモのタイトルと本文を書き換えて返し、ログインしていれば memo_updated を送る。無ければ 404
+ */
 export const updateMemo = async (
   id: number,
   data: UpdateMemoInput,
@@ -85,6 +100,9 @@ export const updateMemo = async (
   return ok(memo)
 }
 
+/**
+ * id のメモを物理削除し、ログインしていれば memo_deleted を送る。無ければ 404
+ */
 export const deleteMemo = async (
   id: number,
   repo: MemoRepo,

@@ -36,7 +36,8 @@ const mockGenerators = {
 }
 
 /**
- * 旧 refresh token（valid.token → old-jti）と、ローテーションで発行した refresh token（new.refresh → new-jti）を検証する
+ * 旧 refresh token（valid.token → old-jti）と、ローテーションで発行した refresh token（new.refresh → new-jti）を検証して jti と userId を返す。
+ * ほかの token は null
  */
 const verifyRefreshTokenStub = (token: string): { jti: string; userId: number } | null => {
   if (token === "valid.token") return { jti: "old-jti", userId: 1 }
@@ -45,7 +46,8 @@ const verifyRefreshTokenStub = (token: string): { jti: string; userId: number } 
 }
 
 /**
- * Redis に残っている jti → userId。載っていない jti は null（失効済み）
+ * findUserId のモックが、userIdByJti（Redis に残っている jti → userId）に載っている jti にはその userId を、
+ * 載っていない jti には null（失効済み）を返すようにする
  */
 const stubFindUserId = (userIdByJti: Record<string, number>): void => {
   mockFindUserId.mockImplementation(async (jti) => userIdByJti[jti] ?? null)
@@ -53,6 +55,9 @@ const stubFindUserId = (userIdByJti: Record<string, number>): void => {
 
 const ROTATED_TOKENS: RotatedTokens = { accessToken: "new.access", refreshToken: "new.refresh" }
 
+/**
+ * id 1 のユーザーを作る。overrides の項目で上書きする
+ */
 const buildUser = (overrides?: Partial<User>): User => ({
   id: 1,
   avatarUrl: null,

@@ -19,24 +19,27 @@ export type CollectGitHubSourceInput = {
 }
 
 /**
- * 文書ごとのループの頭で、打ち切るかどうかを決める。続けるなら null。
- * 上限は文書の単位で判定し、1 文書の本文候補は途中で切らない（切ると blob SHA が記録され、残りが二度と取り込まれないため）
+ * 収集を打ち切るかを決める。取得した文書数か作った本文候補の数が上限に達していれば limit_reached、
+ * GitHub の rate limit の残りが閾値を切っていれば rate_limited、続けるなら null を返す
  */
 const findStopStatus = (
   progress: { createdPassageCount: number; fetchedDocumentCount: number },
   input: CollectGitHubSourceInput,
   deps: CollectionDeps,
 ): Exclude<SourceCollectionStatus, "completed" | "up_to_date"> | null => {
+  /**
+   * 上限は文書の単位で判定し、1 文書の本文候補は途中で切らない（切ると blob SHA が記録され、残りが二度と取り込まれないため）
+   */
   if (progress.fetchedDocumentCount >= input.maxDocuments || progress.createdPassageCount >= input.maxPassages) {
     return "limit_reached"
   }
-  const remaining = deps.githubContentClient.getRateLimitRemaining()
-  if (remaining !== null && remaining < input.minRateLimitRemaining) return "rate_limited"
+  const rateLimitRemaining = deps.githubContentClient.getRateLimitRemaining()
+  if (rateLimitRemaining !== null && rateLimitRemaining < input.minRateLimitRemaining) return "rate_limited"
   return null
 }
 
 /**
- * 本文を抽出する。壊れた MDX など throw した文書は warn を出して null（本文候補 0 件として扱い、ファイルが変わるまで再試行しない）
+ * GitHub のファイルの本文を抽出して本文候補に切り分ける。壊れた MDX など抽出が throw したら、warn のログを出して null を返す
  */
 const extractFileSafely = (file: GitHubTreeEntry, content: string, sourceId: number): ExtractedDocument | null => {
   try {
@@ -51,13 +54,15 @@ const extractFileSafely = (file: GitHubTreeEntry, content: string, sourceId: num
   }
 }
 
-const isFileToExtract = (file: GitHubTreeEntry, document: SourceDocument | undefined): boolean =>
+/**
+ * ファイルを取得して抽出し直すかを決める。文書の記録がまだ無い・blob SHA が変わった・抽出の版が古いときに true
+ */
+const shouldExtractFile = (file: GitHubTreeEntry, document: SourceDocument | undefined): boolean =>
   document === undefined || document.blobSha !== file.sha || document.extractionVersion !== EXTRACTION_VERSION
 
 /**
- * 1 ファイルを取得して本文候補を保存し、作った本文候補の件数を返す。
- * markFetched（blob SHA・抽出の版の記録）は本文候補の保存の後に呼ぶ。途中で落ちても blob SHA・版が古いままなので次回やり直され、
- * 挿入済みの本文候補は content_hash の unique で弾かれる（冪等）。抽出に失敗したファイルも版を記録する（ファイルか版が変わるまで再試行しない）
+ * 1 ファイルを取得して本文候補を保存し、文書の記録（source_documents）に blob SHA・抽出の版を書いて、作った本文候補の件数を返す。
+ * 抽出に失敗したファイルも本文候補 0 件として版を記録する（ファイルか版が変わるまで再試行しない）
  */
 const collectFile = async (
   input: { commitSha: string; file: GitHubTreeEntry; now: Date; source: GitHubRepositorySource },
@@ -65,24 +70,28 @@ const collectFile = async (
   deps: CollectionDeps,
 ): Promise<number> => {
   const { commitSha, file, now, source } = input
-  const content = await deps.githubContentClient.getFileContent(source.repository, file.path, commitSha)
-  const extracted = extractFileSafely(file, content, source.id)
-  const title = extracted?.title ?? null
+  const fileContent = await deps.githubContentClient.getFileContent(source.repository, file.path, commitSha)
+  const extractedDocument = extractFileSafely(file, fileContent, source.id)
+  const title = extractedDocument?.title ?? null
   const document = await repo.sourceDocumentRepository.upsertByPath({ path: file.path, sourceId: source.id, title })
-  const createdPassageCount = extracted === null
+  const createdPassageCount = extractedDocument === null
     ? 0
     : await replacePassageCandidates({
-      candidates: extracted.candidates,
+      candidates: extractedDocument.candidates,
       documentId: document.id,
       now,
       sourceCommitSha: commitSha,
       sourceId: source.id,
       sourcePath: file.path,
     }, repo)
+  /**
+   * 本文候補の保存の後に記録する。途中で落ちても blob SHA・版が古いままなので次回やり直され、
+   * 挿入済みの本文候補は content_hash の unique で弾かれる（冪等）
+   */
   await repo.sourceDocumentRepository.markFetched(document.id, {
     blobSha: file.sha,
     commitSha,
-    contentHash: extracted?.contentHash ?? null,
+    contentHash: extractedDocument?.contentHash ?? null,
     extractionVersion: EXTRACTION_VERSION,
     fetchedAt: now,
     title,
@@ -124,7 +133,7 @@ export const collectGitHubSource = async (
   }, repo)
   const documents = await repo.sourceDocumentRepository.findBySourceId(source.id)
   const documentByPath = new Map(documents.map((document) => [document.path, document]))
-  const changedFiles = files.filter((file) => isFileToExtract(file, documentByPath.get(file.path)))
+  const changedFiles = files.filter((file) => shouldExtractFile(file, documentByPath.get(file.path)))
   logger.info("GitHub source files listed", {
     changedFileCount: changedFiles.length,
     commitSha,

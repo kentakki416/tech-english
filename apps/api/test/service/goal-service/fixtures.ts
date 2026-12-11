@@ -19,6 +19,9 @@ export const GOAL_INPUT: UpsertUserGoalInput = {
   weeklyTarget: 5,
 }
 
+/**
+ * USER の週の目標（内容は GOAL_INPUT）を作る。overrides の項目で上書きする
+ */
 export const buildUserGoal = (overrides: Partial<UserGoal> = {}): UserGoal => ({
   id: 1,
   ...GOAL_INPUT,
@@ -28,6 +31,9 @@ export const buildUserGoal = (overrides: Partial<UserGoal> = {}): UserGoal => ({
   ...overrides,
 })
 
+/**
+ * UserRepository のモックを作る。lockUser は既定で true（行を取れた）を返す
+ */
 export const createMockUserRepository = () => ({
   create: vi.fn<UserRepository["create"]>(),
   deleteById: vi.fn<UserRepository["deleteById"]>(),
@@ -39,6 +45,9 @@ export const createMockUserRepository = () => ({
   updateTimezone: vi.fn<UserRepository["updateTimezone"]>(),
 })
 
+/**
+ * UserGoalRepository のモックを作る
+ */
 export const createMockUserGoalRepository = () => ({
   findByUserId: vi.fn<UserGoalRepository["findByUserId"]>(),
   upsertByUserId: vi.fn<UserGoalRepository["upsertByUserId"]>(),

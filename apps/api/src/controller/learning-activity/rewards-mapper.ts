@@ -2,6 +2,9 @@ import type { LearningActivityRewards } from "@repo/api-schema"
 
 import type { LearningActivityRewardsView } from "../../service/learning-activity-service"
 
+/**
+ * 学習の活動で得た報酬（XP の内訳・連続学習日数とその達成・学習パスで完了したタイル）を API のレスポンスの形にする
+ */
 export const convertLearningActivityRewardsToResponse = (rewards: LearningActivityRewardsView): LearningActivityRewards => ({
   path: {
     completed_tiles: rewards.path.completedTiles.map((tile) => ({

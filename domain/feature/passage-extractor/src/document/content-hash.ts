@@ -3,9 +3,9 @@ import { createHash } from "node:crypto"
 import type { PassageBlock } from "@repo/domain"
 
 /**
- * 本文の正規化テキスト（空白の連続を 1 つにし、小文字化したもの）の SHA-256。
+ * 本文候補が同じ本文かを比べるハッシュを求める。ブロックのテキストをつなぎ、空白の連続を 1 つにして前後の空白を除き、小文字にしたものの SHA-256（16 進）を返す
  */
 export const calculateContentHash = (blocks: PassageBlock[]): string => {
-  const normalized = blocks.map((block) => block.text).join(" ").replace(/\s+/g, " ").trim().toLowerCase()
-  return createHash("sha256").update(normalized).digest("hex")
+  const normalizedText = blocks.map((block) => block.text).join(" ").replace(/\s+/g, " ").trim().toLowerCase()
+  return createHash("sha256").update(normalizedText).digest("hex")
 }

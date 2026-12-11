@@ -64,6 +64,9 @@ export type SaveVocabularyReviewInput = Pick<VocabularyReview, "activeSeconds" |
  * 候補は attempt_word_lookups と、提出した挑戦の問題の passage_glossary_entries から都度集める
  */
 export interface VocabularyRepository {
+  /**
+   * ユーザーの見出し語のカードを返す。まだカードが無ければ null
+   */
   findCardByLemma(userId: number, lemma: string, tx: TransactionContext): Promise<VocabularyCard | null>
   /**
    * 今日の復習（due_date <= today）を due_date, id の昇順で limit 枚。中身の材料が無い（意味が用意できない）カードは飛ばす
@@ -87,6 +90,7 @@ export interface VocabularyRepository {
    */
   saveReview(input: SaveVocabularyReviewInput, tx: TransactionContext): Promise<VocabularyCard>
   /**
+   * 単語帳の数（今日の復習・新しい単語・覚えている途中・覚えた）と、今日より後で一番近い次に出す日を返す。
    * 今日の復習と新しい単語は、意味が用意できる見出し語だけを数える。
    * tx を渡すと、そのトランザクションで保存したばかりの答え・提出（新しい単語の候補）も数える
    */

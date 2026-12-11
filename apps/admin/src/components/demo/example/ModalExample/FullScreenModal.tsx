@@ -5,13 +5,19 @@ import Button from "@/components/ui/button/Button"
 import { Modal } from "@/components/ui/modal"
 import { useModal } from "@/hooks/useModal"
 
+/**
+ * 画面いっぱいのダイアログの見本。ボタンで開き、「Save Changes」でログを出して閉じる
+ */
 export default function FullScreenModal() {
   const {
     isOpen: isFullscreenModalOpen,
     openModal: openFullscreenModal,
     closeModal: closeFullscreenModal,
   } = useModal()
-  const handleSave = () => {
+  /**
+   * 保存の代わりにログを出して、ダイアログを閉じる
+   */
+  const logSaveAndCloseModal = () => {
     console.log("Saving changes...")
     closeFullscreenModal()
   }
@@ -54,7 +60,7 @@ export default function FullScreenModal() {
             <Button size="sm" variant="outline" onClick={closeFullscreenModal}>
               Close
             </Button>
-            <Button size="sm" onClick={handleSave}>
+            <Button size="sm" onClick={logSaveAndCloseModal}>
               Save Changes
             </Button>
           </div>

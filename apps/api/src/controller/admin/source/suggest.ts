@@ -16,6 +16,9 @@ export class AdminSourceSuggestController {
     private _policy: SourceWritePolicy,
   ) {}
 
+  /**
+   * 登録の画面で入力した URL から、ソースの登録のフォームの初期値（GitHub なら default branch とライセンス）を返す。登録の検証はせず、URL を読めなければ理由のコードを付けた 400 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { fetch_type: fetchType, url } = parseRequest(suggestSourceQueryStringSchema, req.query)
 

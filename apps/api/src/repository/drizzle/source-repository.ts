@@ -36,7 +36,7 @@ import { convertTagRowToDomain } from "./tag-row"
 type SourceRow = typeof sources.$inferSelect
 
 /**
- * fetch_type は含めない
+ * 登録の入力から、取得方法ごとに sources テーブルに書く列の値を作る。fetch_type は含めない
  */
 const buildCreateColumnValues = (input: SourceCreateInput) => {
   const common = {
@@ -64,7 +64,7 @@ const buildCreateColumnValues = (input: SourceCreateInput) => {
 }
 
 /**
- * fetch_type は含めない
+ * 編集の入力から、取得方法ごとに sources テーブルで書き換える列の値を作る。fetch_type は含めない
  */
 const buildUpdateColumnValues = (input: SourceUpdateInput) => {
   const common = {
@@ -88,7 +88,7 @@ const buildUpdateColumnValues = (input: SourceUpdateInput) => {
 }
 
 /**
- * ソースごとのタグ（lower(name) → id の順）。1 回のクエリで全ソース分を取る（一覧で N+1 にしない）
+ * ソースの id → そのソースのタグ（lower(name) → id の順）の Map を返す。タグの無いソースは空配列
  */
 const findTagsBySourceIds = async (
   db: DrizzleClient["$primary"] | DrizzleTransaction,
@@ -96,6 +96,9 @@ const findTagsBySourceIds = async (
 ): Promise<Map<number, Tag[]>> => {
   const tagsBySourceId = new Map<number, Tag[]>(sourceIds.map((sourceId) => [sourceId, []]))
   if (sourceIds.length === 0) return tagsBySourceId
+  /**
+   * 一覧で N+1 にしないよう、1 回のクエリで全ソース分を取る
+   */
   const rows = await db
     .select({ sourceId: sourceTags.sourceId, tag: tags })
     .from(sourceTags)
@@ -106,6 +109,9 @@ const findTagsBySourceIds = async (
   return tagsBySourceId
 }
 
+/**
+ * ソースに、そのソースのタグ（lower(name) → id の順）を付けて返す
+ */
 const attachTags = async (
   db: DrizzleClient["$primary"] | DrizzleTransaction,
   sourcesWithoutTags: Source[],
@@ -124,14 +130,19 @@ const replaceSourceTags = async (tx: DrizzleTransaction, sourceId: number, tagId
 }
 
 /**
- * create の書き込みの失敗を結果に変換する。どちらでもなければ throw し直す。
- * - unique 制約違反は重複の登録（duplicate）とみなせる。sources の unique 制約は主キーと repository / site_url だけで、
- *   source_tags はこのソースの分を消してから入れ直す（tag_ids の重複は api-schema が弾く）ため
- * - 外部キー制約違反はタグが消された（missing_tags）とみなせる。sources は外部キーを持たず、
- *   source_tags の source_id は同じトランザクションで作った・確かめた行を指すので、違反するのは tag_id だけのため
+ * ソースの登録の書き込みで起きたエラーを結果にする。unique 制約違反は duplicate、外部キー制約違反は missing_tags にし、
+ * どちらでもなければ throw し直す
  */
 const convertWriteErrorToResult = (error: unknown): SourceCreateResult => {
+  /**
+   * unique 制約違反は重複の登録とみなせる。sources の unique 制約は主キーと repository / site_url だけで、
+   * source_tags はこのソースの分を消してから入れ直す（tag_ids の重複は api-schema が弾く）ため
+   */
   if (isUniqueViolation(error)) return { kind: "duplicate" }
+  /**
+   * 外部キー制約違反はタグが消されたとみなせる。sources は外部キーを持たず、
+   * source_tags の source_id は同じトランザクションで作った・確かめた行を指すので、違反するのは tag_id だけのため
+   */
   if (isForeignKeyViolation(error)) return { kind: "missing_tags" }
   throw error
 }
@@ -160,8 +171,8 @@ export class DrizzleSourceRepository implements SourceRepository {
           .values({ ...buildCreateColumnValues(input), fetchType: input.fetchType })
           .returning()
         await replaceSourceTags(tx, row.id, input.tagIds)
-        const [created] = await attachTags(tx, [this._toDomain(row)])
-        return created
+        const [createdSource] = await attachTags(tx, [this._convertRowToDomain(row)])
+        return createdSource
       })
       return { kind: "saved", source }
     } catch (error) {
@@ -169,16 +180,15 @@ export class DrizzleSourceRepository implements SourceRepository {
     }
   }
 
-  /**
-   * 行をロックするのは、判定の後に収集の記録が、消している間に挑戦が作られないようにするため（INSERT は外部キーの検査で親の行のロックを待つ）。
-   * 消す順は外部キーの RESTRICT に合わせる。回答・調べた単語は挑戦記録の、設問・用語集は問題の、source_tags・収集の記録はソースの CASCADE で消える
-   */
   public async deleteWithContent(id: number): Promise<SourceDeleteResult> {
     return this._db.transaction(async (tx): Promise<SourceDeleteResult> => {
+      /**
+       * 行をロックするのは、判定の後に収集の記録が、消している間に挑戦が作られないようにするため（INSERT は外部キーの検査で親の行のロックを待つ）
+       */
       const [source] = await tx.select({ id: sources.id }).from(sources).where(eq(sources.id, id)).for("update")
       if (!source) return { kind: "not_found" }
 
-      const [collectionRun] = await tx
+      const [activeCollectionRun] = await tx
         .select({ id: sourceCollectionRuns.id })
         .from(sourceCollectionRuns)
         .where(and(
@@ -186,18 +196,21 @@ export class DrizzleSourceRepository implements SourceRepository {
           inArray(sourceCollectionRuns.status, ACTIVE_SOURCE_COLLECTION_RUN_STATUSES),
         ))
         .limit(1)
-      if (collectionRun) return { kind: "collecting" }
+      if (activeCollectionRun) return { kind: "collecting" }
 
-      const documentIds = tx.select({ id: sourceDocuments.id }).from(sourceDocuments).where(eq(sourceDocuments.sourceId, id))
-      await tx.select({ id: passages.id }).from(passages).where(inArray(passages.sourceDocumentId, documentIds)).for("update")
-      const passageIds = tx.select({ id: passages.id }).from(passages).where(inArray(passages.sourceDocumentId, documentIds))
+      const documentIdsQuery = tx.select({ id: sourceDocuments.id }).from(sourceDocuments).where(eq(sourceDocuments.sourceId, id))
+      await tx.select({ id: passages.id }).from(passages).where(inArray(passages.sourceDocumentId, documentIdsQuery)).for("update")
+      const passageIdsQuery = tx.select({ id: passages.id }).from(passages).where(inArray(passages.sourceDocumentId, documentIdsQuery))
+      /**
+       * 消す順は外部キーの RESTRICT に合わせる。回答・調べた単語は挑戦記録の、設問・用語集は問題の、source_tags・収集の記録はソースの CASCADE で消える
+       */
       const deletedAttempts = await tx
         .delete(readingAttempts)
-        .where(inArray(readingAttempts.passageId, passageIds))
+        .where(inArray(readingAttempts.passageId, passageIdsQuery))
         .returning({ id: readingAttempts.id })
       const deletedPassages = await tx
         .delete(passages)
-        .where(inArray(passages.sourceDocumentId, documentIds))
+        .where(inArray(passages.sourceDocumentId, documentIdsQuery))
         .returning({ id: passages.id })
       await tx.delete(sourceDocuments).where(eq(sourceDocuments.sourceId, id))
       await tx.delete(sources).where(eq(sources.id, id))
@@ -208,25 +221,25 @@ export class DrizzleSourceRepository implements SourceRepository {
   public async findAll(options?: ReadOptions): Promise<SourceWithTags[]> {
     const reader = this._resolveReader(options)
     const rows = await reader.select().from(sources).orderBy(asc(sources.id))
-    return attachTags(reader, rows.map((row) => this._toDomain(row)))
+    return attachTags(reader, rows.map((row) => this._convertRowToDomain(row)))
   }
 
   public async findById(id: number, options?: ReadOptions): Promise<SourceWithTags | null> {
     const reader = this._resolveReader(options)
     const [row] = await reader.select().from(sources).where(eq(sources.id, id))
     if (!row) return null
-    const [source] = await attachTags(reader, [this._toDomain(row)])
+    const [source] = await attachTags(reader, [this._convertRowToDomain(row)])
     return source
   }
 
   public async findByRepository(repository: string): Promise<Source | null> {
     const [row] = await this._db.select().from(sources).where(eq(sources.repository, repository))
-    return row ? this._toDomain(row) : null
+    return row ? this._convertRowToDomain(row) : null
   }
 
   public async findBySiteUrl(siteUrl: string): Promise<Source | null> {
     const [row] = await this._db.select().from(sources).where(eq(sources.siteUrl, siteUrl))
-    return row ? this._toDomain(row) : null
+    return row ? this._convertRowToDomain(row) : null
   }
 
   public async update(
@@ -236,7 +249,7 @@ export class DrizzleSourceRepository implements SourceRepository {
   ): Promise<SourceUpdateResult> {
     try {
       const source = await this._db.transaction(async (tx) => {
-        const [updated] = await tx
+        const [updatedRow] = await tx
           .update(sources)
           .set({
             ...buildUpdateColumnValues(input),
@@ -244,10 +257,10 @@ export class DrizzleSourceRepository implements SourceRepository {
           })
           .where(and(eq(sources.id, id), eq(sources.fetchType, input.fetchType)))
           .returning()
-        if (!updated) throw new Error(`Source not found: id=${id}, fetchType=${input.fetchType}`)
+        if (!updatedRow) throw new Error(`Source not found: id=${id}, fetchType=${input.fetchType}`)
         await replaceSourceTags(tx, id, input.tagIds)
-        const [saved] = await attachTags(tx, [this._toDomain(updated)])
-        return saved
+        const [savedSource] = await attachTags(tx, [this._convertRowToDomain(updatedRow)])
+        return savedSource
       })
       return { kind: "saved", source }
     } catch (error) {
@@ -259,14 +272,18 @@ export class DrizzleSourceRepository implements SourceRepository {
     }
   }
 
+  /**
+   * options.fromPrimary が true なら primary の client を、そうでなければ既定の client（read replica があればそちらに流れる）を返す
+   */
   private _resolveReader(options?: ReadOptions): DrizzleClient["$primary"] {
     return options?.fromPrimary ? this._db.$primary : this._db
   }
 
   /**
-   * 取得方法ごとの必須列は CHECK 制約で保証しているが、念のため検証する
+   * sources テーブルの行を、取得方法（GitHub のリポジトリ・サイト）ごとの Source にする。
+   * 取得方法ごとの必須の列が NULL か、GitHub のライセンスが許可されたものでなければ throw する
    */
-  private _toDomain(row: SourceRow): Source {
+  private _convertRowToDomain(row: SourceRow): Source {
     const base = {
       id: row.id,
       excludeGlobs: row.excludeGlobs,
@@ -279,6 +296,9 @@ export class DrizzleSourceRepository implements SourceRepository {
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }
+    /**
+     * 取得方法ごとの必須列は CHECK 制約で保証しているが、念のため検証する
+     */
     if (row.fetchType === "github_repository") {
       const licenseSpdx = row.licenseSpdx
       if (row.repository === null || row.branch === null || !isAllowedLicense(licenseSpdx)) {

@@ -88,6 +88,9 @@ const PASSAGE_COUNTS_COLUMN: Column<SourceRow> = {
   ),
 }
 
+/**
+ * ソース一覧の表の操作の列（編集へのリンクと削除のボタン）を作る。削除を押すと、その行を openDeleteModal に渡す
+ */
 const buildActionColumn = (openDeleteModal: (source: SourceRow) => void): Column<SourceRow> => ({
   className: "px-5 py-4 text-right text-theme-sm whitespace-nowrap",
   header: "",
@@ -102,10 +105,13 @@ const buildActionColumn = (openDeleteModal: (source: SourceRow) => void): Column
 })
 
 /**
- * サイトのソースは収集しない（常に「収集しない」・最終収集は無い）ので、状態と最終収集の列を出さない
+ * ソース一覧の表の列を、取得方法に合わせて作る。サイトのソースは状態と最終収集の列を出さない
  */
 const buildColumns = (fetchType: SourceFetchType, openDeleteModal: (source: SourceRow) => void): Column<SourceRow>[] => {
   const actionColumn = buildActionColumn(openDeleteModal)
+  /**
+   * サイトのソースは収集しない（常に「収集しない」・最終収集は無い）ので、状態と最終収集の列を出さない
+   */
   return fetchType === "website"
     ? [SOURCE_COLUMN, LICENSE_COLUMN, PASSAGE_COUNTS_COLUMN, actionColumn]
     : [SOURCE_COLUMN, LICENSE_COLUMN, STATUS_COLUMN, LAST_COLLECTED_COLUMN, PASSAGE_COUNTS_COLUMN, actionColumn]
@@ -127,30 +133,37 @@ const SEARCH_PLACEHOLDERS: Record<SourceFetchType, string> = {
 }
 
 /**
- * サイトのソースは収集しない（常に無効）ので、有効・無効ではなく「収集しない」と出す
+ * ソース一覧の状態の列の文言を返す。GitHub のソースは有効・無効、サイトのソースは「収集しない」
  */
 const buildStatusLabel = (source: SourceListItem): string => {
+  /**
+   * サイトのソースは収集しない（常に無効）ので、有効・無効ではなく「収集しない」と出す
+   */
   if (source.fetch_type === "website") return "収集しない"
   return source.is_enabled ? "有効" : "無効"
 }
 
 /**
- * 取得元は取得方法でないほうが null なので、ある方を使う
+ * API のソース 1 件を、表の行（取得元・状態の文言・最終収集の日時の表示を足したもの）に変える
  */
 const convertSourceToRow = (source: SourceListItem): SourceRow => ({
   ...source,
   lastCollectedLabel: source.last_collected_at ? formatDateTime(source.last_collected_at) : null,
+  /**
+   * 取得元は取得方法でないほうが null なので、ある方を使う
+   */
   origin: source.repository ?? source.site_url ?? "",
   statusLabel: buildStatusLabel(source),
 })
 
 /**
- * ソース一覧の表（1 つの取得方法のソース）。Basic Tables と同じ DataTable（検索・Filter つき、ページ送りなし）。
- * [GitHub] [サイト] はクエリだけが変わる遷移でこの部品が作り直されないので、取得方法を key にして検索の文字と Filter を消す。
- * 収集中のソースがある間は画面を読み直し、結果に切り替える。activeStatuses は収集中の状態の値（Server Component が @repo/api-schema から渡す）。
- * 削除のモーダルには読み直した最新の行を渡す（開いている間に収集が終わったら削除できるように）。ほかの管理者が消して行が無くなったら、開いた時点の行のまま理由を出す
+ * ソース一覧の表（1 つの取得方法のソース）。検索・Filter で絞り込み（ページ送りなし）、行の「削除」で確認のモーダルを開く。
+ * 収集中のソースがある間は画面を読み直し、結果に切り替える
  */
 export function SourceTable({ activeStatuses, fetchType, sources }: {
+  /**
+   * 収集中の状態の値（@repo/api-schema の値を Server Component から受け取る）
+   */
   activeStatuses: readonly SourceCollectionRunStatus[]
   fetchType: SourceFetchType
   sources: SourceListItem[]
@@ -161,6 +174,9 @@ export function SourceTable({ activeStatuses, fetchType, sources }: {
 
   return (
     <>
+      {/**
+        * [GitHub] [サイト] はクエリだけが変わる遷移でこの部品が作り直されないので、取得方法を key にして検索の文字と Filter を消す
+        */}
       <DataTable
         key={fetchType}
         columns={buildColumns(fetchType, setDeletingSource)}
@@ -175,6 +191,9 @@ export function SourceTable({ activeStatuses, fetchType, sources }: {
         getRowKey={(row) => row.id}
         search={{ filterKeys: ["name", "origin"], placeholder: SEARCH_PLACEHOLDERS[fetchType] }}
       />
+      {/**
+        * 削除のモーダルには読み直した最新の行を渡す（開いている間に収集が終わったら削除できるように）。ほかの管理者が消して行が無くなったら、開いた時点の行のまま理由を出す
+        */}
       {deletingSource && (
         <SourceDeleteModal
           key={deletingSource.id}

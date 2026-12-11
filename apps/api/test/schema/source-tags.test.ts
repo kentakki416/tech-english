@@ -24,6 +24,9 @@ const buildViolationMatcher = (code: string, constraint: string) => ({
   cause: expect.objectContaining({ code, constraint }),
 })
 
+/**
+ * name を名前とリポジトリ（example/{name}）に入れた GitHub のソースの、insert する値を作る
+ */
 const buildSource = (name: string): SourceInsert => ({
   branch: "main",
   fetchType: "github_repository",
@@ -35,11 +38,17 @@ const buildSource = (name: string): SourceInsert => ({
   repository: `example/${name}`,
 })
 
+/**
+ * name の GitHub のソースを insert して、入った行を返す
+ */
 const insertSource = async (name: string) => {
   const [row] = await testDb.insert(sources).values(buildSource(name)).returning()
   return row
 }
 
+/**
+ * タグを insert して、入った行を返す（色の既定は blue）
+ */
 const insertTag = async (name: string, color: "blue" | "rose" = "blue") => {
   const [row] = await testDb.insert(tags).values({ color, name }).returning()
   return row
@@ -54,6 +63,9 @@ const insertRawTag = async (columns: { color: string; name: string }) =>
     VALUES (${columns.color}, ${columns.name}, now())
   `)
 
+/**
+ * ソースにタグを付ける（source_tags に行を insert する）
+ */
 const linkTag = async (sourceId: number, tagId: number) =>
   testDb.insert(sourceTags).values({ sourceId, tagId })
 

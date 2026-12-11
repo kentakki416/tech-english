@@ -9,9 +9,10 @@ type PathRouterControllers = {
 }
 
 /**
+ * 学習パスの API（取得・埋めたマスの演出を見たことの記録）の router を作る。渡された Controller のルートだけを登録する。
  * 認証必須（PUBLIC_PATHS に入れない）
  */
-export const pathRouter = (controllers: PathRouterControllers): Router => {
+export const createPathRouter = (controllers: PathRouterControllers): Router => {
   const router = Router()
 
   if (controllers.get) {

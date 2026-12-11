@@ -13,6 +13,9 @@ import { convertGrammarSectionToResponse } from "./mapper"
 export class GrammarSectionController {
   constructor(private _grammarContentRepository: GrammarContentRepository) {}
 
+  /**
+   * 文法の節の中身（本文のブロックと、正解を除いた確認問題）を返す。節が無ければ 404 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const { section_key: sectionKey } = parseRequest(getGrammarSectionPathParamSchema, req.params)
 

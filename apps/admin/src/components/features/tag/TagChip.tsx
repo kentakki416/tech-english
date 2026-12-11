@@ -20,7 +20,7 @@ export const TAG_COLOR_CLASSES: Record<TagColor, { chip: string, swatch: string 
 }
 
 /**
- * isMuted は選んでいないタグ（ソースのタグの選択）を薄く出す
+ * タグの名前を、タグの色の丸い札で出す。isMuted なら薄く出す
  */
 export function TagChip({ color, isMuted = false, name }: { color: TagColor, isMuted?: boolean, name: string }) {
   return (

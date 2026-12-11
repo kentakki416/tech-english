@@ -68,23 +68,26 @@ type GrammarTestSubmitRepo = GrammarTestReadRepo & {
  */
 const PRIMARY_READ: ReadOptions = { fromPrimary: true }
 
+/**
+ * 記録済みの活動が、sectionKey の章末テストの採点（kind が test）なら true を返す
+ */
 const isSameTestActivity = (activity: GrammarActivity, sectionKey: string): boolean =>
   activity.kind === "test" && activity.sectionKey === sectionKey
 
 /**
- * submissions は target を含むこの章の採点を id の順に
+ * 章末テストの 1 回の採点（target）の結果を、正答数・合格したか・設問ごとの正誤と、この章の採点（submissions。target を含み id の順）の最高点・最高点で合格したか・初めての採点かにまとめる
  */
 const buildSubmissionView = (
   test: GrammarCatalogTest,
   submissions: readonly GrammarTestSubmission[],
   target: GrammarTestSubmission,
 ): GrammarTestSubmissionView => {
-  const best = findBestGrammarTestSubmission(submissions) ?? target
+  const bestSubmission = findBestGrammarTestSubmission(submissions) ?? target
   return {
-    bestCorrectCount: best.correctCount,
+    bestCorrectCount: bestSubmission.correctCount,
     correctCount: target.correctCount,
     exerciseCount: target.exerciseCount,
-    isBestPassed: isGrammarTestPassed({ correctCount: best.correctCount, exerciseCount: best.exerciseCount }),
+    isBestPassed: isGrammarTestPassed({ correctCount: bestSubmission.correctCount, exerciseCount: bestSubmission.exerciseCount }),
     isFirstSubmission: submissions[0]?.id === target.id,
     isPassed: isGrammarTestPassed({ correctCount: target.correctCount, exerciseCount: target.exerciseCount }),
     items: attachGrammarTestExercises(test, target.answerItems),
@@ -92,8 +95,8 @@ const buildSubmissionView = (
 }
 
 /**
- * 同じ要求の再送は、記録した答え・正誤・正答数と、その採点までの最高点から結果を作る（答えの検査より前に探すので、中身が更新されて答えが無効になっても 400 にならない）。
- * 正しい答え・解説は今の中身から出す。users の行のロックで同じユーザーの答え・完了・採点を直列にし、採点の行と最高点を同じトランザクションで書く
+ * 文法の章末テストの答えを採点して、採点の活動と章末テストの最高点を記録し、正答数・最高点・合格したか・設問ごとの正誤を返す。学習パスのマスを埋め、連続学習日数の救済を処理して、コミットの後にイベントを送る。
+ * 同じ要求の再送は記録せず、記録した答え・正誤・正答数と、その採点までの最高点から結果を作る（答えの検査より前に探すので、中身が更新されて答えが無効になっても 400 にならない）。正しい答え・解説は今の中身から出す
  */
 export const submitGrammarTest = async (
   userId: number,
@@ -112,6 +115,9 @@ export const submitGrammarTest = async (
   if (!test) return err(notFoundError("Grammar test not found"))
 
   const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarTestSubmissionView }>> => {
+    /**
+     * users の行のロックで、同じユーザーの答え・完了・採点を直列にする
+     */
     const isLocked = await repo.userRepository.lockUser(userId, tx)
     if (!isLocked) return err(unauthorizedError("User not found"))
 
@@ -150,14 +156,14 @@ export const submitGrammarTest = async (
       },
       tx,
     )
-    const inserted = convertActivityToTestSubmission(activity)
-    const allSubmissions = [...submissions, inserted]
-    const best = findBestGrammarTestSubmission(allSubmissions) ?? inserted
+    const insertedSubmission = convertActivityToTestSubmission(activity)
+    const allSubmissions = [...submissions, insertedSubmission]
+    const bestSubmission = findBestGrammarTestSubmission(allSubmissions) ?? insertedSubmission
     await repo.grammarProgressRepository.saveTestProgress(
       {
-        activityId: inserted.id,
-        bestCorrectCount: best.correctCount,
-        bestExerciseCount: best.exerciseCount,
+        activityId: insertedSubmission.id,
+        bestCorrectCount: bestSubmission.correctCount,
+        bestExerciseCount: bestSubmission.exerciseCount,
         completedAt: occurredAt,
         sectionKey: test.key,
         studyDate,
@@ -165,9 +171,9 @@ export const submitGrammarTest = async (
       },
       tx,
     )
-    const path = await recordGrammarPathActivity(activity, repo, { tx, userId })
-    const rescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
-    return ok({ events: [...path.events, ...rescue.events], view: buildSubmissionView(test, allSubmissions, inserted) })
+    const pathActivity = await recordGrammarPathActivity(activity, repo, { tx, userId })
+    const streakRescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
+    return ok({ events: [...pathActivity.events, ...streakRescue.events], view: buildSubmissionView(test, allSubmissions, insertedSubmission) })
   })
   if (!outcome.ok) return outcome
   deps.eventTracker.trackAll(outcome.value.events)
@@ -175,6 +181,7 @@ export const submitGrammarTest = async (
 }
 
 /**
+ * 章末テストのユーザーの結果（最高点・合格したか・最後の採点の設問ごとの正誤・採点の回数）を返す。
  * isPassed は最高点で決める。採点が無ければ bestCorrectCount は null、exerciseCount は今の章末テストの問題の数
  */
 export const getGrammarTestProgress = async (
@@ -186,22 +193,22 @@ export const getGrammarTestProgress = async (
   if (!test) return err(notFoundError("Grammar test not found"))
 
   const submissions = await repo.grammarProgressRepository.findTestSubmissions(userId, test.key, PRIMARY_READ)
-  const last = submissions[submissions.length - 1]
-  const best = findBestGrammarTestSubmission(submissions)
-  if (!last || !best) {
+  const lastSubmission = submissions[submissions.length - 1]
+  const bestSubmission = findBestGrammarTestSubmission(submissions)
+  if (!lastSubmission || !bestSubmission) {
     return ok({ bestCorrectCount: null, chapterKey, exerciseCount: test.exercises.length, isPassed: false, lastSubmission: null, submissionCount: 0 })
   }
   return ok({
-    bestCorrectCount: best.correctCount,
+    bestCorrectCount: bestSubmission.correctCount,
     chapterKey,
-    exerciseCount: best.exerciseCount,
-    isPassed: isGrammarTestPassed({ correctCount: best.correctCount, exerciseCount: best.exerciseCount }),
+    exerciseCount: bestSubmission.exerciseCount,
+    isPassed: isGrammarTestPassed({ correctCount: bestSubmission.correctCount, exerciseCount: bestSubmission.exerciseCount }),
     lastSubmission: {
-      correctCount: last.correctCount,
-      exerciseCount: last.exerciseCount,
-      isPassed: isGrammarTestPassed({ correctCount: last.correctCount, exerciseCount: last.exerciseCount }),
-      items: attachGrammarTestExercises(test, last.answerItems),
-      submittedAt: last.createdAt,
+      correctCount: lastSubmission.correctCount,
+      exerciseCount: lastSubmission.exerciseCount,
+      isPassed: isGrammarTestPassed({ correctCount: lastSubmission.correctCount, exerciseCount: lastSubmission.exerciseCount }),
+      items: attachGrammarTestExercises(test, lastSubmission.answerItems),
+      submittedAt: lastSubmission.createdAt,
     },
     submissionCount: submissions.length,
   })

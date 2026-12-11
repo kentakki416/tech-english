@@ -3,6 +3,9 @@ import type { PathTileDefinition } from "@repo/domain"
 
 import type { LearningPathView } from "../../service/learning-path-service"
 
+/**
+ * マスの行き先（文法の節か章末テスト）を API のレスポンスの形にする
+ */
 const convertTileTargetToResponse = (tile: PathTileDefinition): PathTileTarget => {
   switch (tile.kind) {
   case "grammar_section":
@@ -12,6 +15,9 @@ const convertTileTargetToResponse = (tile: PathTileDefinition): PathTileTarget =
   }
 }
 
+/**
+ * 学習パスの進み（ユニットごとのマスの状態と埋めたマスの数・今のマス）と演出待ちのマスのキーを API のレスポンスの形にする。ユニットの order は 1 から振る
+ */
 export const convertLearningPathToResponse = (view: LearningPathView): GetLearningPathResponse => ({
   current_tile_key: view.progress.currentTile?.key ?? null,
   is_completed: view.progress.isCompleted,

@@ -3,6 +3,9 @@ import { act, render, screen, within } from "@testing-library/react"
 import { CompletionMotionContext } from "@/components/features/learning-reward/completion-motion"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 
+/**
+ * 動きを減らす設定かどうか（matches）を返す matchMedia に差し替える
+ */
 const stubReducedMotion = (matches: boolean) => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener: () => undefined,
@@ -12,6 +15,9 @@ const stubReducedMotion = (matches: boolean) => {
   }))
 }
 
+/**
+ * 正解 3 / 4 の札 1 つと内訳の 1 行を描く
+ */
 const renderCorrectCard = () => render(
   <CompletionStats footnote="初めての問題 +10、正解 3 問 +15">
     <CompletionStatCard format="count" label="正解" order={0} suffix=" / 4" tone="correct" value={3} />

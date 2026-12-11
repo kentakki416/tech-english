@@ -36,8 +36,8 @@ function PunchHole() {
 }
 
 /**
- * 紙の 1 枚（表と裏で共通の地）。読書灯が上から当たっているように、上ほど明るくする。
- * position（relative / absolute）は呼び出し側が className で決める
+ * 単語カードの紙の 1 枚（表と裏で共通の地）を、読書灯が上から当たっているように上ほど明るくして描き、リングの穴と children を載せる。
+ * tone で表と裏の紙の色を分ける。position（relative / absolute）は付けないので、className で渡す
  */
 export function PaperSheet({ children, className = "", tone = "front" }: { children: React.ReactNode, className?: string, tone?: "back" | "front" }) {
   return (
@@ -56,7 +56,7 @@ export function PaperSheet({ children, className = "", tone = "front" }: { child
 }
 
 /**
- * 表は左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す）
+ * カードの語句と、原形（語句と違うときだけ）・品詞を出し、pronunciation があれば単語の発音のボタンを添える。lg は表の大きな中央寄せ、sm は裏の小さな見出し
  */
 function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pronunciation?: PronunciationControls, size: "lg" | "sm" }) {
   const wordButton = pronunciation && (
@@ -66,6 +66,9 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
     <div className={size === "lg" ? "text-center" : `flex flex-wrap gap-x-2 ${pronunciation ? "items-center" : "items-baseline"}`}>
       {size === "lg" ? (
         <div className="flex items-center justify-center gap-2">
+          {/**
+            * 左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す）
+            */}
           {pronunciation && <span aria-hidden className="w-9 shrink-0" />}
           <p className="min-w-0 font-reading text-[30px] leading-tight font-semibold text-ink [overflow-wrap:anywhere] sm:text-[34px]">{card.surface}</p>
           {wordButton}
@@ -86,6 +89,9 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
   )
 }
 
+/**
+ * 単語カードの表を出す。語句・原形・品詞と発音のボタン、例文（あれば）と例文の発音のボタン、出典の記事の題名を並べ、初めて出る単語には「新しい単語」の印を付ける
+ */
 export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
   return (
     <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10">
@@ -112,6 +118,9 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
   )
 }
 
+/**
+ * 単語カードの裏を出す。小さな見出しの語句と例文、意味（辞書の語義は MAX_SENSES 個まで、残りは「…」）、補足、意味の出どころ（この文での意味か英和辞書か）を並べる
+ */
 export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
   const allSenses = card.meaning_source === "dictionary" ? splitDictionarySenses(card.meaning_ja) : [card.meaning_ja]
   const senses = allSenses.length > MAX_SENSES ? [...allSenses.slice(0, MAX_SENSES), "…"] : allSenses
@@ -147,7 +156,7 @@ export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, p
 }
 
 /**
- * 残りの枚数に合わせて出す枚数を減らす（残り 1 枚なら 1 枚、0 枚なら出さない）
+ * 手前のカードの後ろに、束に見える紙を残りの枚数（count）だけ、2 枚まで重ねて出す（残り 1 枚なら 1 枚、0 枚なら出さない）
  */
 export function CardStackBehind({ count }: { count: number }) {
   const layers = STACK_LAYERS.slice(STACK_LAYERS.length - Math.min(Math.max(count, 0), STACK_LAYERS.length))

@@ -13,23 +13,36 @@ export class QueueEventTracker implements EventTracker {
   private readonly _pending = new Set<Promise<void>>()
   private readonly _queue: JobQueue<TrackEventJobData>
 
+  /**
+   * イベントのジョブを queue に入れて送出する tracker を作る
+   */
   constructor(queue: JobQueue<TrackEventJobData>) {
     this._queue = queue
   }
 
+  /**
+   * 送出中の enqueue がすべて終わるまで待つ。失敗は catch 済みなので reject しない
+   */
   public async flush(): Promise<void> {
     await Promise.all(this._pending)
   }
 
+  /**
+   * イベントを 1 件、trackAll で queue に入れる
+   */
   public track(input: TrackEventInput): void {
     this.trackAll([input])
   }
 
+  /**
+   * イベントに eventId と送出の時刻（occurredAt）を付け、1 つのジョブにまとめて queue に入れる。空の配列なら何もしない。
+   * enqueue を待たずに戻り、flush で待てるよう送出中の enqueue（_pending）に持つ。enqueue の失敗は error のログに出す
+   */
   public trackAll(inputs: TrackEventInput[]): void {
     if (inputs.length === 0) return
 
     const occurredAt = new Date().toISOString()
-    const pending = this._queue
+    const enqueuePromise = this._queue
       .enqueue({
         events: inputs.map((input) => ({
           eventId: randomUUID(),
@@ -51,7 +64,7 @@ export class QueueEventTracker implements EventTracker {
           { count: inputs.length },
         )
       })
-    this._pending.add(pending)
-    void pending.finally(() => this._pending.delete(pending))
+    this._pending.add(enqueuePromise)
+    void enqueuePromise.finally(() => this._pending.delete(enqueuePromise))
   }
 }

@@ -22,6 +22,9 @@ const INPUT = { now: FIXED_NOW, passageId: 1, userId: 7 }
 
 const PRIMARY = { fromPrimary: true }
 
+/**
+ * startAttempt の結果から解答中の形を取り出す。ok でなければ throw する
+ */
 const extractView = (result: Awaited<ReturnType<typeof startAttempt>>): InProgressAttemptView => {
   if (!result.ok) throw new Error("Expected ok result")
   return result.value.view
@@ -163,9 +166,9 @@ describe("startAttempt", () => {
       const blocks = content.passage.blocks.map((block, index) =>
         index === 2 ? { ...block, text: "Use an escape hatch only when you need it." } : block,
       )
-      const target = content.glossary.find((entry) => entry.id === 102)
-      if (!target) throw new Error("Expected glossary entry 102")
-      const sameSurfaceEntry = { ...target, id: 104, blockIndex: 2, endOffset: 19, startOffset: 7 }
+      const vocabularyTargetEntry = content.glossary.find((entry) => entry.id === 102)
+      if (!vocabularyTargetEntry) throw new Error("Expected glossary entry 102")
+      const sameSurfaceEntry = { ...vocabularyTargetEntry, id: 104, blockIndex: 2, endOffset: 19, startOffset: 7 }
       passageRepository.findAttemptContentById.mockResolvedValue({
         ...content,
         glossary: [...content.glossary, sameSurfaceEntry],

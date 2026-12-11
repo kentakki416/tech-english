@@ -70,6 +70,9 @@ export const createSubmittedAttempt = async (input: CreateSubmittedAttemptInput)
   return attempt
 }
 
+/**
+ * ユーザーの目標（`user_goals` テーブルの行）を入れ、入れた行を返す。既定は 2027-03-31 までの、週に 5 問読む目標
+ */
 export const insertUserGoal = async (userId: number, overrides: Partial<typeof userGoals.$inferInsert> = {}) => {
   const [row] = await testDb
     .insert(userGoals)

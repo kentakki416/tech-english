@@ -6,17 +6,19 @@ export type GenerateQuestionsRunCounts = {
 }
 
 /**
- * 実行を失敗（exit 1）として通知すべきなら、その理由を返す。通知しないなら null。
+ * 問題の生成の実行を失敗（exit 1）として知らせる理由を返す。知らせないなら null。
  *
  * - 失敗の回数が上限に達して failed になった件がある
- * - 取得した全件が一時的な失敗で collected に戻った（下書き・却下が 0 件）。JSON Schema が API に受け付けられないなど、
- *   設定や実装の誤りで毎回全件が失敗するのを、3 回目の failed まで待たずに知らせるため
+ * - 取得した全件が一時的な失敗で collected に戻った（下書き・却下が 0 件）
  */
 export const describeRunFailure = (counts: GenerateQuestionsRunCounts): string | null => {
   const reasons: string[] = []
   if (counts.failedCount > 0) {
     reasons.push(`${counts.failedCount} passage(s) reached the attempt limit and were marked as failed`)
   }
+  /**
+   * JSON Schema が API に受け付けられないなど、設定や実装の誤りで毎回全件が失敗するのを、3 回目の failed まで待たずに知らせるため
+   */
   if (counts.draftCount + counts.rejectedCount === 0 && counts.retryLaterCount > 0) {
     reasons.push(`no passage was generated; ${counts.retryLaterCount} passage(s) failed and were returned to collected`)
   }

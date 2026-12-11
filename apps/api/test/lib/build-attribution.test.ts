@@ -4,6 +4,9 @@ import type { PassageSource } from "../../src/repository"
 const RETRIEVED_AT = new Date("2026-10-10T03:00:00.000Z")
 const COMMIT_SHA = "3f9c2a1b4d5e6f708192a3b4c5d6e7f809102a3b"
 
+/**
+ * 公開ページの URL 規則がある GitHub のソース（React の公式ドキュメント）を、overrides で上書きして作る
+ */
 const buildGitHubSource = (overrides: Partial<Extract<PassageSource, { fetchType: "github_repository" }>> = {}): PassageSource => ({
   branch: "main",
   fetchType: "github_repository",

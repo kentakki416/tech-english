@@ -12,6 +12,9 @@ import { convertAssistRatesToResponse } from "./convert-stats-to-response"
 export class AdminStatsOverviewController {
   constructor(private _adminStatsRepository: AdminStatsRepository) {}
 
+  /**
+   * admin のダッシュボードの、指定した期間の全体の集計（ユーザーの数・解いた挑戦の数・正答率・補助を使った割合）と、日ごとまたは週ごとの推移を返す
+   */
   public async execute(req: Request, res: Response) {
     const { period } = parseRequest(getAdminStatsOverviewQueryStringSchema, req.query)
 

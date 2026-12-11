@@ -48,7 +48,7 @@ const RECENT_ATTEMPT_LIMIT = 5
 /**
  * 連続学習日数の区画に並べる直近の日数（今日を含む）
  */
-const RECENT_DAY_COUNT = 14
+const STREAK_CALENDAR_DAY_COUNT = 14
 
 const SECONDS_PER_MINUTE = 60
 
@@ -131,21 +131,30 @@ type LearningRecordRepo = {
 type UserStatsRepo = LearningRecordRepo & { grammarContentRepository: GrammarContentRepository; streakRescueRepository: StreakRescueRepository }
 
 /**
- * 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
- * （削除済みユーザーの access token）
+ * ユーザーを引いて返す。無ければ 401
  */
 const findUser = async (userId: number, repo: { userRepository: UserRepository }): Promise<Result<User>> => {
   const user = await repo.userRepository.findById(userId)
+  /**
+   * 「今日」を求めるのにタイムゾーンが要るため、読み取りの API でもユーザーが無ければ 401 にする
+   * （削除済みユーザーの access token）
+   */
   if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
 }
 
+/**
+ * 正答数と設問の数に、正答率（四捨五入した整数 %）を足して返す。設問が 0 問なら正答率は null
+ */
 const calculateAccuracy = (count: AccuracyCount): Accuracy => ({
   accuracyPercent: count.questionCount === 0 ? null : Math.round((count.correctCount / count.questionCount) * 100),
   correctCount: count.correctCount,
   questionCount: count.questionCount,
 })
 
+/**
+ * 提出済みの挑戦を学習記録の 1 行にする。提出時刻は timeZone の HH:mm にし、訳・単語の意味・読み上げのどれかを使ったかを usedAssist にする
+ */
 const convertSubmittedAttemptToView = (attempt: SubmittedAttempt, timeZone: string): LearningRecordAttemptView => ({
   id: attempt.id,
   correctCount: attempt.correctCount,
@@ -164,6 +173,9 @@ const convertSubmittedAttemptToView = (attempt: SubmittedAttempt, timeZone: stri
     || attempt.listenedBlockCount > 0,
 })
 
+/**
+ * 目標の進み具合（目標日までの日数・今週の進み・週の目標を達成したか）を、今週の日ごとの集計（weekDays）から求める。週の目標が無ければ weeklyProgress は null で未達成
+ */
 const calculateGoalProgress = (goal: UserGoal, weekDays: DailyStudySummary[], today: string): GoalProgressView => {
   const daysLeft = goal.targetDate === null ? null : countDaysBetween(today, goal.targetDate)
   const base = {
@@ -192,22 +204,22 @@ const calculateGoalProgress = (goal: UserGoal, weekDays: DailyStudySummary[], to
 }
 
 /**
- * 設問のある種類だけを丸める前の比で比べ、一番低い比の種類が複数あれば QUESTION_TYPES の順で先のもの。
+ * 正答率が一番低い設問の種類を返す。設問のある種類だけを丸める前の比で比べ、一番低い比の種類が複数あれば QUESTION_TYPES の順で先のもの。
  * 他の種類より低いと言えないときは null（設問のある種類が 2 つ未満・設問のある種類がすべて同率。すべて 100% もここに入る）
  */
 const findWeakestQuestionType = (counts: (AccuracyCount & { type: QuestionType })[]): QuestionType | null => {
-  const answered = counts
+  const answeredTypeRatios = counts
     .filter((count) => count.questionCount > 0)
     .map((count) => ({ ratio: count.correctCount / count.questionCount, type: count.type }))
-  if (answered.length < MIN_COMPARED_QUESTION_TYPE_COUNT) return null
-  const ratios = answered.map((entry) => entry.ratio)
-  const lowest = Math.min(...ratios)
-  if (lowest === Math.max(...ratios)) return null
-  return answered.find((entry) => entry.ratio === lowest)?.type ?? null
+  if (answeredTypeRatios.length < MIN_COMPARED_QUESTION_TYPE_COUNT) return null
+  const ratios = answeredTypeRatios.map((entry) => entry.ratio)
+  const lowestRatio = Math.min(...ratios)
+  if (lowestRatio === Math.max(...ratios)) return null
+  return answeredTypeRatios.find((entry) => entry.ratio === lowestRatio)?.type ?? null
 }
 
 /**
- * ユニットが終わった日は、最後のマスが埋まった時刻の users.timezone での日付
+ * week の週に終えた学習パスのユニットを数える。ユニットが終わった日は、最後のマスが埋まった時刻の timeZone での日付
  */
 const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone: string, week: WeekRange): number =>
   units.filter((unit) => {
@@ -217,6 +229,7 @@ const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone:
   }).length
 
 /**
+ * マイページの学習の統計（連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・XP）を返す。ユーザーが無ければ 401。
  * 「今日」「今週」はリクエスト時点の users.timezone で求める。集計そのものは study_date だけで決まり、タイムゾーン変換はしない
  */
 export const getUserStats = async (
@@ -230,7 +243,7 @@ export const getUserStats = async (
 
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const week = getWeekRange(today)
-  const [studyDates, weekDays, totals, noAssist, byType, recent, goal, xpActivities, weekXpActivities, pathCompletions, pathUnits, rescues] = await Promise.all([
+  const [studyDates, weekDays, totals, noAssist, accuracyCountsByType, recentAttempts, goal, xpActivities, weekXpActivities, pathCompletions, pathUnits, rescues] = await Promise.all([
     repo.learningRecordRepository.findStudyDates(userId),
     repo.learningRecordRepository.summarizeByDate(userId, { from: week.start, to: week.end }),
     repo.learningRecordRepository.summarizeTotals(userId),
@@ -246,31 +259,31 @@ export const getUserStats = async (
   ])
   const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress({ completions: pathCompletions, units: pathUnits }) })
 
-  const streak = calculateStreakWithRescues({ rescues, studyDates, today })
+  const streakSummary = calculateStreakWithRescues({ rescues, studyDates, today })
   const studyDateSet = new Set(studyDates)
-  const rescuedDateSet = new Set(streak.rescuedDates)
-  const recentDays = Array.from({ length: RECENT_DAY_COUNT }, (_, index) => {
-    const date = addDaysToDate(today, index - (RECENT_DAY_COUNT - 1))
+  const streakRescuedDateSet = new Set(streakSummary.rescuedDates)
+  const streakCalendarDays = Array.from({ length: STREAK_CALENDAR_DAY_COUNT }, (_, index) => {
+    const date = addDaysToDate(today, index - (STREAK_CALENDAR_DAY_COUNT - 1))
     const hasStudied = studyDateSet.has(date)
-    return { date, hasStudied, isRescued: !hasStudied && rescuedDateSet.has(date) }
+    return { date, hasStudied, isRescued: !hasStudied && streakRescuedDateSet.has(date) }
   })
 
-  const countByType = new Map(byType.map((count) => [count.type, count]))
+  const accuracyCountByType = new Map(accuracyCountsByType.map((count) => [count.type, count]))
   const typeCounts = QUESTION_TYPES.map((type) => ({
-    correctCount: countByType.get(type)?.correctCount ?? 0,
-    questionCount: countByType.get(type)?.questionCount ?? 0,
+    correctCount: accuracyCountByType.get(type)?.correctCount ?? 0,
+    questionCount: accuracyCountByType.get(type)?.questionCount ?? 0,
     type,
   }))
 
   return ok({
     goal: goal === null ? null : calculateGoalProgress(goal, weekDays, today),
     noAssist: calculateAccuracy(noAssist),
-    recentAttempts: recent.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
+    recentAttempts: recentAttempts.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
     streak: {
-      current: streak.current,
-      longest: streak.longest,
-      recentDays,
-      rescuesAvailable: streak.availableRescueCount,
+      current: streakSummary.current,
+      longest: streakSummary.longest,
+      recentDays: streakCalendarDays,
+      rescuesAvailable: streakSummary.availableRescueCount,
       rescuesMax: STREAK_RESCUE_MAX,
     },
     today,
@@ -290,18 +303,20 @@ export const getUserStats = async (
 }
 
 /**
- * 期間の省略時は年表示の範囲（今日まで、月曜始まりの 53 列に収まる日数）。
- * 最初の列の月曜から数えると 367〜371 日になりうるので、366 日を超えないよう今日の 365 日前より前には広げない
- * （最初の列の範囲外の日はクライアントが空のマスにする）
+ * 学習カレンダーの期間を省略したときの範囲（年表示。今日まで、月曜始まりの 53 列に収まる日数）を返す。from は最初の列の月曜と今日の 365 日前の遅い方
  */
 const resolveDefaultCalendarRange = (today: string): { from: string; to: string } => {
   const firstColumnStart = addDaysToDate(getWeekRange(today).start, -7 * (CALENDAR_YEAR_WEEK_COUNT - 1))
-  const earliest = addDaysToDate(today, -(CALENDAR_MAX_DAYS - 1))
-  return { from: firstColumnStart > earliest ? firstColumnStart : earliest, to: today }
+  /**
+   * 最初の列の月曜から数えると 367〜371 日になりうるので、366 日を超えないよう今日の 365 日前より前には広げない
+   */
+  const earliestFrom = addDaysToDate(today, -(CALENDAR_MAX_DAYS - 1))
+  return { from: firstColumnStart > earliestFrom ? firstColumnStart : earliestFrom, to: today }
 }
 
 /**
- * from〜to の全日を、学習していない日も level 0 で返す（to が未来でもよい。月表示が月末まで要求するため）
+ * 学習カレンダーとして、from〜to の全日の学習の集計と色の段階（level）を、学習していない日も level 0 で返す。to は未来でもよい。
+ * 期間を省略すれば年表示の範囲にする。from・to の片方だけ・from が to より後・366 日を超える期間は 400、ユーザーが無ければ 401
  */
 export const getUserCalendar = async (
   userId: number,
@@ -351,6 +366,9 @@ export const getUserCalendar = async (
   return ok({ days, from, to, today })
 }
 
+/**
+ * ユーザーの提出済みの挑戦を新しい順に limit 件（date を渡せばその学習日だけ、cursor を渡せばその続き）返し、続きがあれば次の cursor（返した最後の挑戦の ID）も返す。ユーザーが無ければ 401
+ */
 export const getUserAttempts = async (
   userId: number,
   query: { cursor?: number; date?: string; limit: number },
@@ -360,13 +378,13 @@ export const getUserAttempts = async (
   if (!userResult.ok) return userResult
   const user = userResult.value
 
-  const rows = await repo.learningRecordRepository.findSubmittedAttempts(userId, {
+  const submittedAttempts = await repo.learningRecordRepository.findSubmittedAttempts(userId, {
     cursor: query.cursor,
     date: query.date,
     limit: query.limit + 1,
   })
-  const page = rows.slice(0, query.limit)
-  const hasNext = rows.length > query.limit
+  const page = submittedAttempts.slice(0, query.limit)
+  const hasNext = submittedAttempts.length > query.limit
 
   return ok({
     attempts: page.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
