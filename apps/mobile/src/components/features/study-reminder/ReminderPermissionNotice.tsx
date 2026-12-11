@@ -3,6 +3,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 
 import { THEME_COLORS } from "@/const/design-theme"
 
+/**
+ * 通知が許可されていないことと、OS の設定で許可するよう案内を表示する。「設定を開く」を押すと onOpenSettings を呼ぶ
+ */
 export function ReminderPermissionNotice({ onOpenSettings }: { onOpenSettings: () => void }) {
   return (
     <View style={styles.permission}>

@@ -173,20 +173,26 @@ const LONG_PRESS_DELAY_MS = 300
 
 const CODE_TOKEN_PATTERN = /(\/\/.*$)|("[^"]*")|\b(function|const|let|return|import|from|export)\b|\b([A-Za-z_]\w*)(?=\()/gm
 
+/**
+ * コードのブロックの中身を、コメント・文字列・キーワード・関数名で色を分けて表示する
+ */
 function HighlightedCode({ code }: { code: string }) {
   const nodes: React.ReactNode[] = []
-  let cursor = 0
+  let plainTextStart = 0
   for (const match of code.matchAll(CODE_TOKEN_PATTERN)) {
     const index = match.index ?? 0
-    nodes.push(code.slice(cursor, index))
+    nodes.push(code.slice(plainTextStart, index))
     const color = match[1] ? THEME_COLORS.codeComment : match[2] ? THEME_COLORS.codeString : match[3] ? THEME_COLORS.codeKeyword : THEME_COLORS.codeFn
     nodes.push(<Text key={index} style={{ color }}>{match[0]}</Text>)
-    cursor = index + match[0].length
+    plainTextStart = index + match[0].length
   }
-  nodes.push(code.slice(cursor))
+  nodes.push(code.slice(plainTextStart))
   return <Text style={styles.code}>{nodes}</Text>
 }
 
+/**
+ * 段落の和訳を、本文より少し小さい文字で表示する。インラインコードはコードの見た目にし、isHeading のときは見出しの見た目にする
+ */
 function TranslationText({ fontSize, isHeading, text }: { fontSize: number, isHeading: boolean, text: string }) {
   return (
     <Text style={[styles.translation, isHeading && styles.translationHeading, { fontSize: fontSize * 0.92, lineHeight: Math.round(fontSize * 1.8) }]}>
@@ -199,10 +205,8 @@ function TranslationText({ fontSize, isHeading, text }: { fontSize: number, isHe
 }
 
 /**
- * 本文の 1 セグメント。押せる単語（can_look_up が false でない単語）だけ押せる（入れ子の <Text onPress>。RN の Text は選択範囲を取得できないため、
- * 単語単位で押させる）。can_look_up が無い（古い api）ときは押せる単語にする。
- * 単語の上の長押しは、押せない単語でも段落の和訳にする（RN の Responder は長押しが成立すると onPress を呼ばないので、カードは出ない）。
- * 読み上げ中の印は単語とインラインコードに付ける（web と同じ）
+ * 本文の 1 セグメントを表示する。押せる単語（can_look_up が false でない単語）を押すと onPressWord を呼び、単語の上の長押しは押せない単語でも段落の和訳にする。
+ * 根拠の範囲はハイライトし、読み上げ中の印は単語とインラインコードに付ける（web と同じ）
  */
 function SegmentText({ blockIndex, fontSize, isHighlighted, isReading, segment, onPeekEnd, onPeekStart, onPressWord }: SegmentTextProps) {
   if (segment.kind === "code") {
@@ -215,7 +219,14 @@ function SegmentText({ blockIndex, fontSize, isHighlighted, isReading, segment, 
   if (segment.kind !== "word") {
     return isHighlighted ? <Text style={styles.highlight}>{segment.text}</Text> : segment.text
   }
+  /**
+   * can_look_up が無い（古い api）ときも押せる単語にする
+   */
   const canLookUp = segment.can_look_up !== false
+  /**
+   * RN の Text は選択範囲を取得できないので、単語ごとの入れ子の <Text onPress> で押させる。
+   * RN の Responder は長押しが成立すると onPress を呼ばないので、長押しではカードは出ない
+   */
   return (
     <Text
       style={[isHighlighted && styles.highlight, isReading && styles.readingWord]}
@@ -231,8 +242,8 @@ function SegmentText({ blockIndex, fontSize, isHighlighted, isReading, segment, 
 const MemoizedSegmentText = memo(SegmentText)
 
 /**
- * 行ごとの値だけを受け取り memo する（1 段落の切り替えや毎秒のタイマーで全行を描き直さないため）。
- * 読み上げもブロックごとの値だけを受け取るので、単語が変わっても描き直すのは読み上げ中の行だけになる
+ * 本文の 1 ブロック（段落・見出し・コード）を、左の欄（段落番号・訳のボタン・段落の再生ボタン）と本文に分けて表示する。
+ * 訳のボタンで英文と和訳を切り替え（onToggleTranslation）、再生ボタンでその段落を読み上げ（onPlayBlock）、本文を長押ししている間は和訳を重ねる
  */
 function BlockRow({
   block,
@@ -262,6 +273,9 @@ function BlockRow({
   const translation = isCode ? null : block.translation_ja
   const isPeekVisible = isPeeking && !isTranslated && translation !== null
 
+  /**
+   * 重ねた和訳の高さを peekHeight に覚える
+   */
   const measurePeek = useCallback((event: LayoutChangeEvent) => setPeekHeight(event.nativeEvent.layout.height), [])
 
   return (
@@ -345,15 +359,21 @@ function BlockRow({
   )
 }
 
+/**
+ * 行ごとの値だけを受け取り memo する（1 段落の切り替えや毎秒のタイマーで全行を描き直さないため）。
+ * 読み上げもブロックごとの値だけを受け取るので、単語が変わっても描き直すのは読み上げ中の行だけになる
+ */
 const MemoizedBlockRow = memo(BlockRow)
 
+/**
+ * 本文の行の key を、ブロックの添字の文字列で返す
+ */
 const extractBlockKey = (_block: AttemptBlock, index: number): string => String(index)
 
 /**
- * セグメントは api が分割したもの（blocks[].segments）をそのまま描画する（分割は api の 1 か所だけ）
+ * 問題の本文を、ブロックごとに FlatList の 1 行にして表示する。セグメントは api が分割したもの（blocks[].segments）をそのまま描画する（分割は api の 1 か所だけ）
  *
- * - ブロックごとに FlatList の 1 行にして、画面外のブロックは描画しない（600 語で入れ子の <Text> が 1,500 程度になるため）
- * - 単語を押すと、用語集の語句（glossary_entry_id）は「この文での意味」、それ以外は onLookupDictionary で英和辞書を引く
+ * - 単語を押すと onWordCard で単語のカードを出す。用語集の語句（glossary_entry_id）は「この文での意味」、それ以外は onLookupDictionary で英和辞書を引く
  * - 長押しはブロックの本文を包む Pressable と単語の <Text> の両方で受け、押している間だけ和訳を重ねる。読み上げ中の段落でも重ねる
  */
 export function PassageReader({
@@ -403,12 +423,18 @@ export function PassageReader({
     if (retryTimerRef.current !== null) clearTimeout(retryTimerRef.current)
   }, [])
 
+  /**
+   * FlatList を listRef と props の ref の両方に入れる
+   */
   const setListRef = useCallback((instance: FlatList<AttemptBlock> | null) => {
     listRef.current = instance
     if (typeof ref === "function") ref(instance)
     else if (ref) ref.current = instance
   }, [ref])
 
+  /**
+   * 本文より上の区画の高さを headerHeightRef に覚える
+   */
   const measureHeader = useCallback((event: LayoutChangeEvent) => {
     headerHeightRef.current = event.nativeEvent.layout.height
   }, [])
@@ -419,50 +445,63 @@ export function PassageReader({
   )
 
   /**
-   * まだ描画していない遠いブロックへの scrollToIndex は失敗する（高さが行ごとに違い getItemLayout を渡せないため）。
-   * 描画済みのブロックの平均の高さから見積もった位置まで先にスクロールして描画させ、100ms 後にもう一度 scrollToIndex する
+   * 失敗した scrollToIndex をやり直す。描画済みのブロックの平均の高さから見積もった位置まで先にスクロールして描画させ、
+   * 100ms 後にもう一度 scrollToIndex する。やり直すのは MAX_SCROLL_TO_INDEX_RETRIES 回まで
    */
   const retryScrollToIndex = useCallback((info: { averageItemLength: number, index: number }) => {
-    const attempt = retryAttemptRef.current + 1
-    if (attempt > MAX_SCROLL_TO_INDEX_RETRIES) return
+    const retryAttempt = retryAttemptRef.current + 1
+    if (retryAttempt > MAX_SCROLL_TO_INDEX_RETRIES) return
+    /**
+     * まだ描画していない遠いブロックへの scrollToIndex は失敗する（高さが行ごとに違い getItemLayout を渡せないため）ので、先に描画させる
+     */
     listRef.current?.scrollToOffset({ animated: false, offset: headerHeightRef.current + info.averageItemLength * info.index })
     if (retryTimerRef.current !== null) clearTimeout(retryTimerRef.current)
     retryTimerRef.current = setTimeout(() => {
       retryTimerRef.current = null
-      retryAttemptRef.current = attempt
+      retryAttemptRef.current = retryAttempt
       listRef.current?.scrollToIndex({ animated: true, index: info.index, viewOffset: BLOCK_SCROLL_VIEW_OFFSET })
       retryAttemptRef.current = 0
     }, SCROLL_TO_INDEX_RETRY_DELAY_MS)
   }, [])
 
+  /**
+   * 英和辞書で surface を引き、単語のカードの意味を埋める（見つからない・失敗したときはその状態にする）。意味が見つかったときは onLookupWord で記録する。
+   * 結果が届く前に別の単語を押していたら何もしない
+   */
   const showDictionaryMeaning = useCallback(async (requestId: number, surface: string) => {
-    const isCurrent = () => requestIdRef.current === requestId
+    /**
+     * requestId が、最後に押した単語の番号のままか
+     */
+    const isLatestRequest = () => requestIdRef.current === requestId
     try {
-      const result = await onLookupDictionary(surface)
-      if (!isCurrent()) return
-      if (result === null) {
+      const dictionaryResult = await onLookupDictionary(surface)
+      if (!isLatestRequest()) return
+      if (dictionaryResult === null) {
         onWordCard({ meaning: { status: "not_found" }, requestId, surface })
         return
       }
-      onWordCard({ meaning: { lemma: result.headword, meaningJa: result.meaningJa, status: "dictionary" }, requestId, surface })
-      onLookupWord?.({ glossaryEntryId: null, lemma: result.headword, source: "dictionary", surface })
+      onWordCard({ meaning: { lemma: dictionaryResult.headword, meaningJa: dictionaryResult.meaningJa, status: "dictionary" }, requestId, surface })
+      onLookupWord?.({ glossaryEntryId: null, lemma: dictionaryResult.headword, source: "dictionary", surface })
     } catch {
-      if (isCurrent()) onWordCard({ meaning: { status: "failed" }, requestId, surface })
+      if (isLatestRequest()) onWordCard({ meaning: { status: "failed" }, requestId, surface })
     }
   }, [onLookupDictionary, onLookupWord, onWordCard])
 
+  /**
+   * 押された単語のカードを出す。用語集の語句はその意味をすぐ出して onLookupWord で記録し、それ以外は読み込み中のカードを出してから英和辞書を引く
+   */
   const pressWord = useCallback((segment: PassageSegmentResponse) => {
     requestIdRef.current += 1
     const requestId = requestIdRef.current
     const surface = segment.text
-    const entry = segment.glossary_entry_id === undefined ? undefined : glossaryById.get(segment.glossary_entry_id)
-    if (entry) {
+    const glossaryEntry = segment.glossary_entry_id === undefined ? undefined : glossaryById.get(segment.glossary_entry_id)
+    if (glossaryEntry) {
       onWordCard({
-        meaning: { lemma: entry.lemma, meaningJa: entry.meaning_ja, noteJa: entry.note_ja, partOfSpeech: entry.part_of_speech, status: "glossary" },
+        meaning: { lemma: glossaryEntry.lemma, meaningJa: glossaryEntry.meaning_ja, noteJa: glossaryEntry.note_ja, partOfSpeech: glossaryEntry.part_of_speech, status: "glossary" },
         requestId,
         surface,
       })
-      onLookupWord?.({ glossaryEntryId: entry.id, lemma: entry.lemma, source: "glossary", surface })
+      onLookupWord?.({ glossaryEntryId: glossaryEntry.id, lemma: glossaryEntry.lemma, source: "glossary", surface })
       return
     }
     /**
@@ -483,8 +522,11 @@ export function PassageReader({
   const readingSegmentStart = readAloud?.reading?.segmentStart ?? null
   const onPlayBlock = readAloud?.onPlayBlock
 
+  /**
+   * 本文の 1 ブロックの行を描く。根拠・読み上げ・長押し・和訳の表示を、そのブロックの値に絞って渡す
+   */
   const renderItem = useCallback<ListRenderItem<AttemptBlock>>(({ index, item }) => {
-    const isHighlighted = highlight?.blockIndex === index
+    const isHighlightBlock = highlight?.blockIndex === index
     const isReadingBlock = activeBlockIndex === index
     const isReadingWordBlock = readingBlockIndex === index
     return (
@@ -492,8 +534,8 @@ export function PassageReader({
         block={item}
         blockIndex={index}
         fontSize={fontSize}
-        highlightEnd={isHighlighted ? highlight.segmentEnd : null}
-        highlightStart={isHighlighted ? highlight.segmentStart : null}
+        highlightEnd={isHighlightBlock ? highlight.segmentEnd : null}
+        highlightStart={isHighlightBlock ? highlight.segmentStart : null}
         isPeeking={peekBlock === index}
         isPlayingBlock={playingBlockIndex === index}
         isReadAloudAvailable={isReadAloudAvailable}
@@ -530,6 +572,9 @@ export function PassageReader({
     translatedBlocks,
   ])
 
+  /**
+   * 画面外のブロックは描画しない（600 語で入れ子の <Text> が 1,500 程度になるため）
+   */
   return (
     <FlatList
       ref={setListRef}

@@ -26,7 +26,7 @@ const DOT_GRID_SIZE = 24
  *
  * 下から順に、上ほど明るい下地・周辺減光・夜の色（右下に青、左下に紫）・読書灯（上の中央から琥珀の光）・
  * ドットの方眼（下ほど消す）・星を重ねる。画面に固定して、スクロールしても動かない。
- * 操作は受けない（pointerEvents="none"）ので、画面の一番後ろに置く
+ * 操作は受けない（pointerEvents="none"）
  */
 export function AppBackdrop() {
   const { height, width } = useWindowDimensions()

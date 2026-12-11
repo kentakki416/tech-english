@@ -33,6 +33,9 @@ type ResultQuestionItemProps = {
   onToggleTranslation: (questionId: number) => void
 }
 
+/**
+ * 結果の設問の選択肢を 1 行で表示する。正解の選択肢と、自分が選んだ不正解の選択肢を色分けして「正解」「あなたの回答」の印を付け、translation があれば和訳も出す
+ */
 function ChoiceRow({
   choice,
   index,
@@ -68,8 +71,8 @@ function ChoiceRow({
 }
 
 /**
- * 根拠が本文に見つからなかった設問（evidence が null）は「本文の根拠を見る」を出さない。
- * 正解はいまの値、正誤は提出時の値なので、提出後に正解が直された設問（is_answer_key_changed）は選択肢の下に注記する
+ * 結果画面の設問 1 問を、正誤と設問の種類の見出しで表示し、開いているときは設問文・選択肢・解説も出す。
+ * 見出しで onToggle、「訳」で onToggleTranslation、「本文の根拠を見る」で onShowEvidence を呼ぶ。根拠が本文に見つからなかった設問（evidence が null）は「本文の根拠を見る」を出さない
  */
 export function ResultQuestionItem({
   isHighlighted,
@@ -118,6 +121,9 @@ export function ResultQuestionItem({
               translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : null}
             />
           ))}
+          {/**
+            * 正解はいまの値、正誤は提出時の値なので、提出後に正解が直された設問（is_answer_key_changed）は選択肢の下に注記する
+            */}
           {question.is_answer_key_changed && <Text style={[appStyles.caption, styles.answerKeyNote]}>{ANSWER_KEY_CHANGED_NOTE}</Text>}
           <Text style={styles.explanation}>{question.explanation_ja}</Text>
           {question.evidence !== null && (

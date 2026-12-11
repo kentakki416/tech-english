@@ -42,14 +42,25 @@ const DEFAULT_WEEKLY_TARGETS: Record<GoalMetric, number> = {
  */
 const GOAL_TEXT_MAX = 200
 
+/**
+ * 週の目標の指標を metric にしたときの、目標値の入力欄の値を返す。保存済みの指標が metric と同じならその目標値、違えば DEFAULT_WEEKLY_TARGETS の値
+ */
 const resolveWeeklyTarget = (goal: Goal, metric: GoalMetric): string =>
   String(goal?.weekly_metric === metric && goal.weekly_target !== null ? goal.weekly_target : DEFAULT_WEEKLY_TARGETS[metric])
 
 /**
- * 空欄・空白だけの入力は null にする（API は空文字を受け付けない）
+ * 入力の前後の空白を除いて返す。空欄・空白だけなら null を返す
  */
-const convertBlankToNull = (value: string): string | null => (value.trim() === "" ? null : value.trim())
+const convertBlankToNull = (value: string): string | null =>
+  /**
+   * API は空文字を受け付けないので、空欄は null にする
+   */
+  (value.trim() === "" ? null : value.trim())
 
+/**
+ * 学習の目標（目標の文・目標日・週の目標）の入力欄を表示し、「目標を保存」で API に保存する。
+ * 入力が検証を通らない・保存に失敗したときはその文を、保存できたら「目標を保存しました」を出す
+ */
 export function GoalForm({ goal }: { goal: Goal }) {
   const [goalText, setGoalText] = useState(goal?.goal_text ?? "")
   const [targetDate, setTargetDate] = useState(goal?.target_date ?? "")
@@ -59,38 +70,44 @@ export function GoalForm({ goal }: { goal: Goal }) {
   const isSaving = saveState.kind === "saving"
 
   /**
-   * 保存後に入力を変えたら「目標を保存しました」とエラーを消す
+   * 入力を変えたときに、「目標を保存しました」とエラーの表示を消す。保存している間は何もしない
    */
   const markEdited = () => {
     if (!isSaving) setSaveState({ kind: "idle" })
   }
 
-  const changeMetric = (next: WeeklyMetricOption) => {
-    if (next !== metric && next !== "none") setWeeklyTarget(resolveWeeklyTarget(goal, next))
-    setMetric(next)
+  /**
+   * 週の目標の指標を変える。別の指標を選んだら、目標値の入力をその指標の初期値（保存済みの指標なら保存した値）にする
+   */
+  const changeMetric = (nextMetric: WeeklyMetricOption) => {
+    if (nextMetric !== metric && nextMetric !== "none") setWeeklyTarget(resolveWeeklyTarget(goal, nextMetric))
+    setMetric(nextMetric)
     markEdited()
   }
 
+  /**
+   * 入力を検証して目標を API に保存する。空欄は null にして送り、保存できたら目標の文と目標日を保存後の値に揃える
+   */
   const saveGoal = async () => {
-    const parsed = updateUserGoalRequestSchema.safeParse({
+    const parsedGoalRequest = updateUserGoalRequestSchema.safeParse({
       goal_text: convertBlankToNull(goalText),
       target_date: convertBlankToNull(targetDate),
       weekly_metric: metric === "none" ? null : metric,
       weekly_target: metric === "none" ? null : Number(weeklyTarget),
     })
-    if (!parsed.success) {
+    if (!parsedGoalRequest.success) {
       setSaveState({ kind: "error", message: "入力内容を確認してください。" })
       return
     }
 
     setSaveState({ kind: "saving" })
     try {
-      const saved = await learningRecordApi.saveGoal(parsed.data)
+      const saveResponse = await learningRecordApi.saveGoal(parsedGoalRequest.data)
       /**
        * 前後の空白を除いた保存後の値に揃える
        */
-      setGoalText(saved.goal.goal_text ?? "")
-      setTargetDate(saved.goal.target_date ?? "")
+      setGoalText(saveResponse.goal.goal_text ?? "")
+      setTargetDate(saveResponse.goal.target_date ?? "")
       setSaveState({ kind: "saved" })
     } catch (error) {
       console.warn("Failed to save goal:", error)

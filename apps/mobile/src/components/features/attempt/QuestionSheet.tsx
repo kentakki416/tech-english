@@ -24,13 +24,14 @@ const SHEET_ANIMATION_MS = 300
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
+/**
+ * 閉じた設問シートの高さ（バーの高さに下端の安全領域を足した値）を返す
+ */
 export const calculateClosedSheetHeight = (bottomInset: number): number => SHEET_BAR_HEIGHT + bottomInset
 
 /**
- * 設問シート。閉じた状態は下端のバー（「設問　回答 2 / 4　Q3 を開く」）、バーを押すと画面の高さの 78% まで開く（「本文に戻る」）。
- * 高さは Reanimated で 300ms かけて変える（ドラッグは要らないので @gorhom/bottom-sheet は使わない）。
- * 中身は閉じている間も描画したまま透明にして（バーの下に開いたときの高さで置き、シートの外は画面の外になる）、開閉の途中で中身が出入りしないようにする。
- * 毎秒のタイマーで画面が描き直されるので memo する（回答・設問の移動のときだけ描き直す）
+ * 設問シートを表示する。閉じた状態は下端のバー（「設問　回答 2 / 4　Q3 を開く」）で、バーを押すと onToggle を呼び、画面の高さの 78% まで 300ms かけて開く（「本文に戻る」）。
+ * 開いた中では、設問のタブと前後のボタンで onMove、選択肢で onChoose、「訳」で onToggleTranslation、「提出する」で onOpenSubmitConfirm を呼ぶ
  */
 function QuestionSheet({
   answers,
@@ -62,20 +63,26 @@ function QuestionSheet({
   const { height: windowHeight } = useWindowDimensions()
   const closedHeight = calculateClosedSheetHeight(insets.bottom)
   const openHeight = Math.max(closedHeight, Math.round(windowHeight * SHEET_OPEN_RATIO))
-  const progress = useSharedValue(isOpen ? 1 : 0)
+  const openProgress = useSharedValue(isOpen ? 1 : 0)
 
   useEffect(() => {
-    progress.value = withTiming(isOpen ? 1 : 0, { duration: SHEET_ANIMATION_MS })
-  }, [isOpen, progress])
+    openProgress.value = withTiming(isOpen ? 1 : 0, { duration: SHEET_ANIMATION_MS })
+  }, [isOpen, openProgress])
 
-  const sheetStyle = useAnimatedStyle(() => ({ height: closedHeight + (openHeight - closedHeight) * progress.value }))
-  const bodyStyle = useAnimatedStyle(() => ({ opacity: progress.value }))
+  /**
+   * 高さは Reanimated で変える（ドラッグは要らないので @gorhom/bottom-sheet は使わない）
+   */
+  const sheetStyle = useAnimatedStyle(() => ({ height: closedHeight + (openHeight - closedHeight) * openProgress.value }))
+  /**
+   * 中身は閉じている間も描画したまま透明にして（バーの下に開いたときの高さで置き、シートの外は画面の外になる）、開閉の途中で中身が出入りしないようにする
+   */
+  const bodyStyle = useAnimatedStyle(() => ({ opacity: openProgress.value }))
 
   const answeredCount = questions.filter(question => answers[question.id] !== undefined).length
-  const question = questions[currentIndex]
-  const isTranslated = question !== undefined && question.prompt_ja !== null && translatedQuestionIds.has(question.id)
-  const isFirst = currentIndex === 0
-  const isLast = currentIndex === questions.length - 1
+  const currentQuestion = questions[currentIndex]
+  const isTranslated = currentQuestion !== undefined && currentQuestion.prompt_ja !== null && translatedQuestionIds.has(currentQuestion.id)
+  const isFirstQuestion = currentIndex === 0
+  const isLastQuestion = currentIndex === questions.length - 1
 
   return (
     <Animated.View style={[styles.sheet, sheetStyle]}>
@@ -98,12 +105,12 @@ function QuestionSheet({
         style={[styles.body, { height: openHeight - closedHeight, pointerEvents: isOpen ? "auto" : "none" }, bodyStyle]}
       >
         <View style={styles.tabs}>
-          {questions.map((item, index) => {
+          {questions.map((question, index) => {
             const isCurrent = index === currentIndex
-            const isAnswered = answers[item.id] !== undefined
+            const isAnswered = answers[question.id] !== undefined
             return (
               <Pressable
-                key={item.id}
+                key={question.id}
                 accessibilityLabel={`Q${index + 1}${isAnswered ? "（回答済み）" : ""}`}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isCurrent }}
@@ -117,43 +124,43 @@ function QuestionSheet({
           })}
         </View>
 
-        {question && (
-          <ScrollView key={question.id} contentContainerStyle={styles.questionBody} style={styles.questionScroll}>
+        {currentQuestion && (
+          <ScrollView key={currentQuestion.id} contentContainerStyle={styles.questionBody} style={styles.questionScroll}>
             <View style={styles.questionHeader}>
               <Text style={styles.questionLabel}>Q{currentIndex + 1}</Text>
-              {question.prompt_ja !== null && (
-                <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => onToggleTranslation(question.id)} />
+              {currentQuestion.prompt_ja !== null && (
+                <QuestionTranslationToggle isTranslated={isTranslated} onToggle={() => onToggleTranslation(currentQuestion.id)} />
               )}
             </View>
-            <Text style={styles.prompt}>{question.prompt}</Text>
-            {isTranslated && <Text style={styles.promptTranslation}>{question.prompt_ja}</Text>}
-            {question.choices.map((choice, choiceIndex) => {
-              const isSelected = answers[question.id] === choiceIndex
+            <Text style={styles.prompt}>{currentQuestion.prompt}</Text>
+            {isTranslated && <Text style={styles.promptTranslation}>{currentQuestion.prompt_ja}</Text>}
+            {currentQuestion.choices.map((choice, choiceIndex) => {
+              const isSelected = answers[currentQuestion.id] === choiceIndex
               return (
                 <Pressable
                   key={choiceIndex}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: isSelected }}
                   style={[styles.choice, isSelected && styles.choiceSelected]}
-                  onPress={() => onChoose(question.id, choiceIndex)}
+                  onPress={() => onChoose(currentQuestion.id, choiceIndex)}
                 >
                   <View style={[styles.choiceLetter, isSelected && styles.choiceLetterSelected]}>
                     <Text style={[styles.choiceLetterText, isSelected && styles.choiceLetterTextSelected]}>{CHOICE_LETTERS[choiceIndex]}</Text>
                   </View>
                   <View style={styles.choiceTexts}>
                     <Text style={styles.choiceText}>{choice}</Text>
-                    {isTranslated && question.choices_ja !== null && (
-                      <Text style={styles.choiceTranslation}>{question.choices_ja[choiceIndex]}</Text>
+                    {isTranslated && currentQuestion.choices_ja !== null && (
+                      <Text style={styles.choiceTranslation}>{currentQuestion.choices_ja[choiceIndex]}</Text>
                     )}
                   </View>
                 </Pressable>
               )
             })}
             <View style={styles.nav}>
-              <Pressable accessibilityRole="button" disabled={isFirst} hitSlop={8} style={isFirst && styles.navDisabled} onPress={() => onMove(currentIndex - 1)}>
+              <Pressable accessibilityRole="button" disabled={isFirstQuestion} hitSlop={8} style={isFirstQuestion && styles.navDisabled} onPress={() => onMove(currentIndex - 1)}>
                 <Text style={styles.navText}>前の設問</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" disabled={isLast} hitSlop={8} style={isLast && styles.navDisabled} onPress={() => onMove(currentIndex + 1)}>
+              <Pressable accessibilityRole="button" disabled={isLastQuestion} hitSlop={8} style={isLastQuestion && styles.navDisabled} onPress={() => onMove(currentIndex + 1)}>
                 <Text style={styles.navText}>次の設問</Text>
               </Pressable>
             </View>
@@ -168,6 +175,9 @@ function QuestionSheet({
   )
 }
 
+/**
+ * 毎秒のタイマーで画面が描き直されるので memo する（回答・設問の移動のときだけ描き直す）
+ */
 const MemoizedQuestionSheet = memo(QuestionSheet)
 
 export { MemoizedQuestionSheet as QuestionSheet }

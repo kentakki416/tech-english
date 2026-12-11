@@ -12,10 +12,12 @@ export type TranslationPart = {
 const INLINE_CODE_PATTERN = /(`[^`\n]+`)/
 
 /**
- * 和訳は単語を押せないので api はセグメントに分けずに返す。コードの見た目にするためだけの表示の処理
+ * 和訳の文のインラインコードをコードの見た目で表示するために、文をインラインコードとそれ以外の部品に分ける。
+ * インラインコードはバッククォートを除いて isCode: true にし、空の部品は除く
  */
 export const splitInlineCode = (text: string): TranslationPart[] =>
   /**
+   * 和訳は単語を押せないので、api はセグメントに分けずに返す。そのためインラインコードはここで切り出す。
    * 捕捉グループつきの split は、奇数番目に区切り（= インラインコード）が入る
    */
   text
@@ -24,7 +26,7 @@ export const splitInlineCode = (text: string): TranslationPart[] =>
     .filter(part => part.text.length > 0)
 
 /**
- * 英和辞書（EJDict-hand）の意味は語義を ` / ` で区切って 1 行に並べている。カードでは語義ごとに行を分けて読みやすくする（表示だけの処理）
+ * 英和辞書（EJDict-hand）の意味（語義を ` / ` で区切って 1 行に並べたもの）を、語義ごとに分ける。前後の空白を除き、空の語義は除く
  */
 export const splitDictionarySenses = (meaningJa: string): string[] =>
   meaningJa

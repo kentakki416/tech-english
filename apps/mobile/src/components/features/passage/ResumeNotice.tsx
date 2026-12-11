@@ -15,11 +15,15 @@ const buildExpiryText = (remainingMs: number): string =>
 
 const UNPUBLISHED_TEXT = "この問題は公開を終了しています。この挑戦は再開して提出できますが、新しく始めることはできません。"
 
+/**
+ * 制限時間の残り秒数を「残り m:ss」の文にする。制限時間を過ぎている（負の値）ときは、過ぎた時間を「超過 +m:ss」にする
+ */
 const buildRemainingText = (remainingSeconds: number): string =>
   remainingSeconds < 0 ? `超過 +${formatSeconds(-remainingSeconds)}` : `残り ${formatSeconds(remainingSeconds)}`
 
 /**
- * 経過秒数と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので 0）
+ * 途中の挑戦を再開できることを知らせる。制限時間の残り（過ぎていれば超過）・回答数・挑戦の期限までの残りを出し、
+ * canStart でないときは、問題の公開が終わっていて新しくは始められないことも出す
  */
 export function ResumeNotice({
   answeredCount,

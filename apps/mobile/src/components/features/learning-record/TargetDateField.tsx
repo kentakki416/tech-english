@@ -5,18 +5,24 @@ import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from "r
 import { THEME_COLORS } from "@/const/design-theme"
 
 /**
- * `YYYY-MM-DD` を端末のタイムゾーンの 0 時の Date にする（日付の選択は端末のローカル時刻で日付を扱うため）
+ * `YYYY-MM-DD` を、端末のタイムゾーンでその日の 0 時の Date にする
  */
 const convertDateStringToLocalDate = (value: string): Date => {
   const [year, month, day] = value.split("-").map(Number)
+  /**
+   * 日付の選択は端末のローカル時刻で日付を扱うので、端末のタイムゾーンで作る
+   */
   return new Date(year, month - 1, day)
 }
 
+/**
+ * Date を、端末のタイムゾーンでの日付の `YYYY-MM-DD` にする
+ */
 const convertLocalDateToDateString = (value: Date): string =>
   `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
 
 /**
- * 目標日の入力欄。押すと日付の選択を出す（iOS はモーダルの中のカレンダー、Android は標準のダイアログ）。
+ * 目標日の入力欄を表示する。押すと日付の選択を出し（iOS はモーダルの中のカレンダー、Android は標準のダイアログ）、選んだ日付で onChange を呼ぶ。
  * 目標日は空欄にできるので、日付が入っているときは横に「日付を消す」を置く。value は `YYYY-MM-DD`（空欄は ""）
  */
 export function TargetDateField({ value, onChange }: { value: string, onChange: (value: string) => void }) {
@@ -26,6 +32,9 @@ export function TargetDateField({ value, onChange }: { value: string, onChange: 
    */
   const [draftDate, setDraftDate] = useState(() => new Date())
 
+  /**
+   * 日付の選択を、入力済みの日付（空欄なら今日）で開く。Android は標準のダイアログで選んだ日付を onChange に渡し、iOS はモーダルを出す
+   */
   const openPicker = () => {
     const initialDate = value ? convertDateStringToLocalDate(value) : new Date()
     if (Platform.OS === "android") {
@@ -42,6 +51,9 @@ export function TargetDateField({ value, onChange }: { value: string, onChange: 
     setIsIosPickerVisible(true)
   }
 
+  /**
+   * iOS のモーダルで選んでいる日付を onChange に渡し、モーダルを閉じる
+   */
   const confirmIosPicker = () => {
     onChange(convertLocalDateToDateString(draftDate))
     setIsIosPickerVisible(false)

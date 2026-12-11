@@ -26,7 +26,8 @@ import { type CardAnswer, ProgressSquares, SessionReview } from "./SessionReview
 const HEADER_SIDE_WIDTH = 100
 
 /**
- * 読み込み中は進み具合と効果音を出さない
+ * 単語帳の 1 回分の上部バーに、「単語帳」の戻るボタン（押すと前の画面に戻る）と、何枚目か（total が 0 なら出さない）、
+ * 効果音のボタン（sound を渡したときだけ）を表示する
  */
 export function SessionTopBar({
   answeredCount,
@@ -58,6 +59,9 @@ export function SessionTopBar({
   )
 }
 
+/**
+ * 今日の分を終えたことと、次の復習の日（あれば）を表示する。「問題を解く」で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
+ */
 function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
   const router = useRouter()
   return (
@@ -85,6 +89,7 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
 }
 
 /**
+ * 単語帳の 1 回分を表示する。カードを 1 枚ずつ出して答えさせ、全部答えたらふりかえりを、カードが無ければ今日の分が終わったことを出す。
  * 答えたら保存を待たずに次のカードへ進む。保存は 1 枚ずつ行い、失敗したカードはふりかえりで同じ clientReviewId で送り直せる
  */
 export function VocabularySession({
@@ -98,53 +103,62 @@ export function VocabularySession({
 }) {
   const [answers, setAnswers] = useState<CardAnswer[]>([])
   const isReducedMotion = useReducedMotion()
-  const sound = useSoundEffects()
+  const soundEffects = useSoundEffects()
   const pronunciation = usePronunciation()
-  const current = cards[answers.length]
+  const currentCard = cards[answers.length]
 
-  const save = async (target: CardAnswer) => {
-    let status: CardAnswer["saveStatus"] = "saved"
+  /**
+   * 1 枚の答えを API に保存し、結果（saved か failed）をその答えの saveStatus に入れる
+   */
+  const save = async (cardAnswer: CardAnswer) => {
+    let saveStatus: CardAnswer["saveStatus"] = "saved"
     try {
       await vocabularyApi.review({
-        active_seconds: target.activeSeconds,
-        client_review_id: target.clientReviewId,
-        grade: target.grade,
-        lemma: target.lemma,
+        active_seconds: cardAnswer.activeSeconds,
+        client_review_id: cardAnswer.clientReviewId,
+        grade: cardAnswer.grade,
+        lemma: cardAnswer.lemma,
       })
     } catch (error) {
       console.warn("Failed to save vocabulary review:", error)
-      status = "failed"
+      saveStatus = "failed"
     }
-    setAnswers(previous => previous.map(item => (item.clientReviewId === target.clientReviewId ? { ...item, saveStatus: status } : item)))
+    setAnswers(previous => previous.map(item => (item.clientReviewId === cardAnswer.clientReviewId ? { ...item, saveStatus } : item)))
   }
 
+  /**
+   * 今のカードに grade で答える。答えを保存中として足して次のカードへ進め、保存を始める
+   */
   const answer = (grade: CardAnswer["grade"], activeSeconds: number) => {
-    if (!current) return
-    const next: CardAnswer = { activeSeconds, clientReviewId: Crypto.randomUUID(), grade, lemma: current.lemma, saveStatus: "saving" }
-    setAnswers(previous => [...previous, next])
-    void save(next)
+    if (!currentCard) return
+    const newAnswer: CardAnswer = { activeSeconds, clientReviewId: Crypto.randomUUID(), grade, lemma: currentCard.lemma, saveStatus: "saving" }
+    setAnswers(previous => [...previous, newAnswer])
+    void save(newAnswer)
   }
 
-  const retryFailed = () => {
-    const failed = answers.filter(item => item.saveStatus === "failed")
+  /**
+   * 保存に失敗した答えを保存中に戻して、同じ clientReviewId でもう一度送る
+   */
+  const retryFailedSaves = () => {
+    const failedAnswers = answers.filter(item => item.saveStatus === "failed")
     setAnswers(previous => previous.map(item => (item.saveStatus === "failed" ? { ...item, saveStatus: "saving" } : item)))
-    for (const item of failed) void save(item)
+    for (const failedAnswer of failedAnswers) void save(failedAnswer)
   }
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={appStyles.screen}>
-      <SessionTopBar answeredCount={answers.length} sound={sound} total={cards.length} />
+      <SessionTopBar answeredCount={answers.length} sound={soundEffects} total={cards.length} />
       {cards.length === 0 ? (
         <View style={styles.body}>
           <SessionDone nextDueDate={nextDueDate} />
         </View>
-      ) : current ? (
+      ) : currentCard ? (
         <>
           <View style={styles.progress}><ProgressSquares answers={answers} total={cards.length} /></View>
           <View style={styles.body}>
             <FlashCard
-              key={current.lemma}
-              card={current}
+              key={currentCard.lemma}
+              card={currentCard}
               isFirst={answers.length === 0}
               isReducedMotion={isReducedMotion}
               position={answers.length + 1}
@@ -152,13 +166,13 @@ export function VocabularySession({
               remainingCount={cards.length - answers.length - 1}
               total={cards.length}
               onAnswer={answer}
-              onFlip={sound.playFlip}
+              onFlip={soundEffects.playFlip}
             />
           </View>
         </>
       ) : (
         <ScrollView contentContainerStyle={styles.reviewContent}>
-          <SessionReview answers={answers} cards={cards} onRestart={onRestart} onRetrySave={retryFailed} />
+          <SessionReview answers={answers} cards={cards} onRestart={onRestart} onRetrySave={retryFailedSaves} />
         </ScrollView>
       )}
     </SafeAreaView>

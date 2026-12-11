@@ -19,19 +19,25 @@ import { ReminderPermissionNotice } from "./ReminderPermissionNotice"
 import { ReminderTimeStepper } from "./ReminderTimeStepper"
 import { WeekdaySelector } from "./WeekdaySelector"
 
+/**
+ * 通知の権限とリマインダーの設定を取り直して、通知の予約を作り直す。失敗したら警告のログだけ出す
+ */
 const syncStudyReminders = (): void => {
   refreshStudyReminders().catch((error: unknown) => console.warn("Failed to sync study reminders:", error))
 }
 
 /**
- * 変更はその場で保存して予約を作り直す（保存ボタンは置かない）。PUT の失敗は saveStudyReminder が知らせて元に戻す
+ * リマインダーの設定を保存して、通知の予約を作り直す。失敗したら警告のログだけ出す
  */
 const saveSetting = (setting: UpdateUserReminderRequest): void => {
+  /**
+   * PUT の失敗は saveStudyReminder が知らせて元に戻す
+   */
   saveStudyReminder(setting).catch((error: unknown) => console.warn("Failed to schedule study reminders:", error))
 }
 
 /**
- * 許可を求めて store に反映し、求めた後の権限を返す。失敗しても（OS の不具合など）設定の保存は続ける（null を返す）
+ * 通知の許可を求めて store に反映し、求めた後の権限を返す。求めるのに失敗したら（OS の不具合など）null を返す
  */
 const requestPermission = async (): Promise<NotificationPermission | null> => {
   try {
@@ -40,12 +46,17 @@ const requestPermission = async (): Promise<NotificationPermission | null> => {
     return permission
   } catch (error) {
     console.warn("Failed to request notification permission:", error)
+    /**
+     * 求めるのに失敗しても、設定の保存は続ける
+     */
     return null
   }
 }
 
 /**
- * 値はログイン直後・前面復帰の同期（useStudyReminderSync）で取得済みの store から読む。取得前はスイッチを押せない
+ * 学習のリマインダーの区画に、オン・オフのスイッチと、オンのときは曜日と時刻を表示する。通知が許可されていなければ案内を出す。
+ * 変更はその場で保存して予約を作り直す（保存ボタンは置かない）。
+ * 値はログイン直後・前面復帰の同期（useStudyReminderSync）で取得済みの store から読み、取得前はスイッチを押せない
  */
 export function ReminderSection() {
   const setting = useStudyReminderStore((state) => state.setting)
@@ -70,54 +81,56 @@ export function ReminderSection() {
    * オフは許可を求めずに保存する
    */
   const changeEnabled = async (isEnabled: boolean) => {
-    const current = useStudyReminderStore.getState().setting
-    if (!current) return
+    const currentSetting = useStudyReminderStore.getState().setting
+    if (!currentSetting) return
     if (!isEnabled) {
-      saveSetting({ ...current, is_enabled: false })
+      saveSetting({ ...currentSetting, is_enabled: false })
       return
     }
-    useStudyReminderStore.getState().editSetting({ ...current, is_enabled: true })
+    useStudyReminderStore.getState().editSetting({ ...currentSetting, is_enabled: true })
     setIsRequestingPermission(true)
     await runWhileAwaitingPermission(requestPermission)
     setIsRequestingPermission(false)
     /**
      * 待っている間にログアウトした（画面の値が空になった）なら保存しない
      */
-    const latest = useStudyReminderStore.getState().setting
-    if (latest) saveSetting({ ...latest, is_enabled: true })
+    const latestSetting = useStudyReminderStore.getState().setting
+    if (latestSetting) saveSetting({ ...latestSetting, is_enabled: true })
   }
 
   /**
-   * 最後の 1 つは外せない（toggleWeekday が同じ配列を返す）ので保存しない
+   * 通知する曜日に isoWeekday を入れる・外すを切り替えて保存する。最後の 1 つは外せない（toggleWeekday が同じ配列を返す）ので保存しない
    */
   const changeWeekday = (isoWeekday: number) => {
-    const current = useStudyReminderStore.getState().setting
-    if (!current) return
-    const weekdays = toggleWeekday(current.weekdays, isoWeekday)
-    if (weekdays === current.weekdays) return
-    saveSetting({ ...current, weekdays })
+    const currentSetting = useStudyReminderStore.getState().setting
+    if (!currentSetting) return
+    const nextWeekdays = toggleWeekday(currentSetting.weekdays, isoWeekday)
+    if (nextWeekdays === currentSetting.weekdays) return
+    saveSetting({ ...currentSetting, weekdays: nextWeekdays })
   }
 
   /**
-   * 連打されても store の最新の値から計算する（保存は saveStudyReminder が最後の値にまとめる）
+   * 通知の時刻を minutes 分ずらして保存する。連打されても store の最新の値から計算する（保存は saveStudyReminder が最後の値にまとめる）
    */
   const shiftTime = (minutes: number) => {
-    const current = useStudyReminderStore.getState().setting
-    if (!current) return
-    saveSetting({ ...current, time: shiftReminderTime(current.time, minutes) })
+    const currentSetting = useStudyReminderStore.getState().setting
+    if (!currentSetting) return
+    saveSetting({ ...currentSetting, time: shiftReminderTime(currentSetting.time, minutes) })
   }
 
   /**
-   * まだ求められる端末（別の端末でオンにした場合など）ならその場で求め、許可されたら予約し直す。
-   * 許可されなければ OS のこのアプリの設定画面を開く（許可して戻ると前面復帰の同期で案内が消える）。
-   * Android 13 以上で実行時の権限はあるのに通知をオフにしているときは、canAskAgain が true のまま
-   * 求めてもダイアログが出ずに拒否で返るため、ここで設定画面に進める
+   * 通知を許可してもらう。まだ求められる端末（別の端末でオンにした場合など）ならその場で求め、許可されたら予約し直す。
+   * 許可されなければ OS のこのアプリの設定画面を開く（許可して戻ると前面復帰の同期で案内が消える）
    */
   const openNotificationSettings = async () => {
     if (permission?.canAskAgain && isNotificationPermissionGranted(await requestPermission())) {
       syncStudyReminders()
       return
     }
+    /**
+     * Android 13 以上で実行時の権限はあるのに通知をオフにしているときは、canAskAgain が true のまま
+     * 求めてもダイアログが出ずに拒否で返るため、ここで設定画面に進める
+     */
     Linking.openSettings().catch((error: unknown) => console.warn("Failed to open settings:", error))
   }
 

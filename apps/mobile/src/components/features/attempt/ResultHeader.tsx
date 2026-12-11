@@ -28,9 +28,13 @@ type ResultHeaderProps = {
   onShowEvidence: (question: ResultQuestion) => void
 }
 
+/**
+ * 挑戦の結果の要約を表示する。問題のタイトル、設問ごとの正誤の四角と正答数、かかった時間と制限時間（超過していればその時間）と時間のバー、
+ * 読む速さ（WPM）とアシストの使用の回数を出す
+ */
 function ResultSummary({ result }: { result: SubmittedAttempt }) {
   const { elapsed_seconds: elapsedSeconds, time_limit_seconds: timeLimitSeconds } = result
-  const timeRatio = timeLimitSeconds > 0 ? Math.min(elapsedSeconds / timeLimitSeconds, TIME_BAR_MAX_RATIO) : TIME_BAR_MAX_RATIO
+  const elapsedTimeRatio = timeLimitSeconds > 0 ? Math.min(elapsedSeconds / timeLimitSeconds, TIME_BAR_MAX_RATIO) : TIME_BAR_MAX_RATIO
 
   return (
     <View style={styles.summary}>
@@ -53,7 +57,7 @@ function ResultSummary({ result }: { result: SubmittedAttempt }) {
         <View
           style={[
             styles.timeFill,
-            { backgroundColor: result.is_overtime ? THEME_COLORS.wrong : THEME_COLORS.amber, width: `${(timeRatio / TIME_BAR_MAX_RATIO) * 100}%` },
+            { backgroundColor: result.is_overtime ? THEME_COLORS.wrong : THEME_COLORS.amber, width: `${(elapsedTimeRatio / TIME_BAR_MAX_RATIO) * 100}%` },
           ]}
         />
         <View style={[styles.timeLimitMark, { left: `${(1 / TIME_BAR_MAX_RATIO) * 100}%` }]} />
@@ -78,7 +82,8 @@ function ResultSummary({ result }: { result: SubmittedAttempt }) {
 }
 
 /**
- * 調べた単語（サーバーが重複を除いた一覧）。語句・意味・出どころ（用語集は「文脈」、辞書は「辞書」）。1 つ以上あれば見出しの行に「単語帳で復習する」
+ * この挑戦で調べた単語（サーバーが重複を除いた一覧）を、語句・意味・出どころ（用語集は「文脈」、辞書は「辞書」）の行で表示する。
+ * 1 つ以上あれば見出しの行に「単語帳で復習する」を出し、押すと単語帳のタブを開く
  */
 function WordLookupSection({ lookups }: { lookups: ResultWordLookup[] }) {
   const router = useRouter()
@@ -113,7 +118,8 @@ function WordLookupSection({ lookups }: { lookups: ResultWordLookup[] }) {
 }
 
 /**
- * 出典。ページ・取得時点（GitHub はコミットへの固定リンク、サイトは取得日）・ライセンス・改変の表示
+ * 本文の出典を、出典の名前・ページ・取得時点（GitHub はコミットへの固定リンク、サイトは取得日）・ライセンス・改変したことの順に表示する。
+ * リンクは押すと OS のブラウザで開く
  */
 function AttributionSection({ attribution }: { attribution: PassageAttributionResponse }) {
   const { commit_sha: commitSha, permalink_url: permalinkUrl } = attribution
@@ -143,6 +149,10 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
   )
 }
 
+/**
+ * 結果画面の本文より上の区画に、結果の要約・設問ごとの結果・調べた単語・出典を表示する。設問は不正解のものを開いた状態で始め、
+ * 設問の開閉と和訳の表示はこの中で切り替える。設問の「本文の根拠を見る」を押すと onShowEvidence を呼ぶ
+ */
 export function ResultHeader({ highlightQuestionId, result, onShowEvidence }: ResultHeaderProps) {
   const [openQuestionIds, setOpenQuestionIds] = useState<Set<number>>(
     () => new Set(result.questions.filter(question => !question.is_correct).map(question => question.id)),
@@ -153,6 +163,9 @@ export function ResultHeader({ highlightQuestionId, result, onShowEvidence }: Re
    */
   const [translatedQuestionIds, setTranslatedQuestionIds] = useState<Set<number>>(() => new Set())
 
+  /**
+   * 設問を開く・閉じるを切り替える
+   */
   const toggleQuestion = (questionId: number) => {
     setOpenQuestionIds((current) => {
       const next = new Set(current)
@@ -162,6 +175,9 @@ export function ResultHeader({ highlightQuestionId, result, onShowEvidence }: Re
     })
   }
 
+  /**
+   * 設問の和訳を出す・隠すを切り替える
+   */
   const toggleQuestionTranslation = (questionId: number) => {
     setTranslatedQuestionIds((current) => {
       const next = new Set(current)

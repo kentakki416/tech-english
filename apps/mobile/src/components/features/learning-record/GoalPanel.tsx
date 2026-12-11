@@ -13,11 +13,14 @@ type GoalProgress = NonNullable<GetUserStatsResponse["goal"]>
 const SEGMENTED_TARGET_MAX = 10
 
 /**
- * どの項目も空なら目標が無いのと同じに扱う（設定画面ですべて空欄にして保存した場合）
+ * 目標に、目標の文・目標日・週の目標のどれかが入っているか。どれも空なら目標が無いのと同じに扱う（設定画面ですべて空欄にして保存した場合）
  */
 const hasGoalContent = (goal: GoalProgress): boolean =>
   goal.goal_text !== null || goal.target_date !== null || goal.weekly_metric !== null
 
+/**
+ * 今週の目標の進捗（「今週 2 / 5 問」・進捗の線・達成したか、あといくつか）を表示する。週の目標が無ければ何も出さない
+ */
 function WeeklyProgress({ goal }: { goal: GoalProgress }) {
   const { is_weekly_achieved: isAchieved, weekly_metric: metric, weekly_progress: progress, weekly_target: target } = goal
   if (metric === null || target === null || progress === null) return null
@@ -49,6 +52,9 @@ function WeeklyProgress({ goal }: { goal: GoalProgress }) {
   )
 }
 
+/**
+ * 目標の区画に、目標の文・目標日までの残り日数・今週の進捗を表示し、目標が無ければ「目標を設定する」を出す。「編集」「目標を設定する」を押すと onEdit を呼ぶ
+ */
 export function GoalPanel({ goal, onEdit }: { goal: GetUserStatsResponse["goal"], onEdit: () => void }) {
   return (
     <View style={styles.section}>

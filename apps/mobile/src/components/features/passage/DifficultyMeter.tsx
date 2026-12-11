@@ -4,6 +4,9 @@ import { THEME_COLORS } from "@/const/design-theme"
 
 import { DIFFICULTY_LABELS, DIFFICULTY_ORDER, type PassageDifficulty } from "./labels"
 
+/**
+ * 問題の難易度（level）を、高さの違う 3 本の棒と名前（Easy / Normal / Hard）で表示する。level までの棒を琥珀色に塗る
+ */
 export function DifficultyMeter({ level }: { level: PassageDifficulty }) {
   return (
     <View accessibilityLabel={`難易度 ${DIFFICULTY_LABELS[level]}`} style={styles.difficulty}>

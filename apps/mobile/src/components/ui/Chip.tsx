@@ -2,6 +2,9 @@ import { Pressable, StyleSheet, Text } from "react-native"
 
 import { THEME_COLORS } from "@/const/design-theme"
 
+/**
+ * 選択肢の 1 つを、丸い枠のラベルで表示する。isActive のときは琥珀色にして選択中と読み上げ、押すと onPress を呼ぶ
+ */
 export function Chip({ isActive, label, onPress }: { isActive: boolean, label: string, onPress: () => void }) {
   return (
     <Pressable

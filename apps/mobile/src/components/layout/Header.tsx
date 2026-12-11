@@ -10,6 +10,9 @@ type Props = {
   back: { title?: string, href?: string } | undefined
 }
 
+/**
+ * 画面の上のヘッダーを表示する。中央に options.title、右に options.headerRight を出し、前の画面があるとき（back）は左の「戻る」を押すと前の画面に戻る
+ */
 export default function Header({ navigation, options, back }: Props) {
   const insets = useSafeAreaInsets()
 
