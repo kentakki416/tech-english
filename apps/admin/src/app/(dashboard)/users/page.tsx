@@ -15,15 +15,18 @@ type Props = {
   searchParams: Promise<SearchParams>
 }
 
+/**
+ * ユーザー一覧を表示する。URL のクエリの並べ替え・絞り込み（名前・メール）・ページで、ユーザーを表に出す
+ */
 export default async function UsersPage({ searchParams }: Props) {
   await connection()
   const query = convertSearchParamsToUserListQuery(await searchParams)
-  const list = await userApi.getList(query)
+  const userList = await userApi.getList(query)
 
   return (
     <>
       <PageBreadcrumb pageTitle="ユーザー" />
-      <UserTable list={list} query={query} />
+      <UserTable list={userList} query={query} />
     </>
   )
 }

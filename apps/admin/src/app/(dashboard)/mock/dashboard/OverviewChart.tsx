@@ -17,6 +17,10 @@ const Chart = dynamic(async () => import("react-apexcharts"), { ssr: false })
  */
 const MAX_X_LABELS = 8
 
+/**
+ * 推移の折れ線グラフ（学習したユーザー・解いた回数・新規登録）を表示する。7 日・30 日は日ごと、全期間は週ごとの点で、
+ * 点が多いときは横軸のラベルを MAX_X_LABELS までに間引く
+ */
 export function OverviewChart({ overview }: { overview: MockOverview }) {
   const categories = overview.points.map(point => (overview.bucket === "week" ? `${formatShortDate(point.date)}〜` : formatShortDate(point.date)))
   const options: ApexOptions = {

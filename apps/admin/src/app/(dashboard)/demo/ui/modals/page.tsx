@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: "Modals",
 }
 
+/**
+ * TailAdmin のデモのモーダル（通常・中央寄せ・フォーム入り・全画面・お知らせ）を、開くボタンとともに並べて表示する
+ */
 export default function Modals() {
   return (
     <div>

@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: "Ecommerce",
 }
 
+/**
+ * TailAdmin のデモの EC のダッシュボード（数字・月ごとの売上・目標・統計・地域・最近の注文）を表示する
+ */
 export default function Ecommerce() {
   return (
     <div className="grid grid-cols-12 gap-4 md:gap-6">

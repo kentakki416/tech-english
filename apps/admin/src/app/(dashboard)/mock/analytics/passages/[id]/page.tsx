@@ -26,7 +26,8 @@ import { QuestionStatsCard, REVIEW_MIN_ATTEMPTS } from "./QuestionStatsCard"
 const FEW_STATE_SOLVED_ATTEMPTS = REVIEW_MIN_ATTEMPTS - 2
 
 /**
- * 設問は What Is Ownership? のものを、どの問題でも出す
+ * 問題の分析の画面のモックを表示する。URL の id の問題のダミーの成績と設問ごとの成績のカードを出し、期間のタブと右下のパネルで
+ * 期間と状態（通常・解いた回数が少ない・解かれていない・見つからない）を切り替える。設問はどの問題でも What Is Ownership? のものを出す
  */
 export default async function MockPassageAnalyticsPage({
   params,
@@ -38,7 +39,7 @@ export default async function MockPassageAnalyticsPage({
   const { id } = await params
   const { period: rawPeriod, state } = await searchParams
   const period = convertToStatsPeriod(rawPeriod)
-  const current = state === "few" || state === "unsolved" || state === "not-found" ? state : "normal"
+  const mockState = state === "few" || state === "unsolved" || state === "not-found" ? state : "normal"
   const basePath = `/mock/analytics/passages/${id}`
   const passageRow = MOCK_PASSAGE_STATS[period].find(row => row.id === Number(id))
 
@@ -49,7 +50,7 @@ export default async function MockPassageAnalyticsPage({
     { href: `${basePath}?period=${period}&state=not-found`, key: "not-found", label: "問題が見つからない" },
   ]
 
-  if (current === "not-found" || !passageRow) {
+  if (mockState === "not-found" || !passageRow) {
     return (
       <>
         <PageBreadcrumb pageTitle="問題の分析" />
@@ -63,12 +64,12 @@ export default async function MockPassageAnalyticsPage({
     )
   }
 
-  const solvedAttempts = current === "unsolved" ? 0 : current === "few" ? FEW_STATE_SOLVED_ATTEMPTS : passageRow.solvedAttempts
+  const solvedAttempts = mockState === "unsolved" ? 0 : mockState === "few" ? FEW_STATE_SOLVED_ATTEMPTS : passageRow.solvedAttempts
   const isSolved = solvedAttempts > 0
   const passage = {
     ...passageRow,
     solvedAttempts,
-    solvedUsers: current === "unsolved" ? 0 : current === "few" ? FEW_STATE_SOLVED_ATTEMPTS : passageRow.solvedUsers,
+    solvedUsers: mockState === "unsolved" ? 0 : mockState === "few" ? FEW_STATE_SOLVED_ATTEMPTS : passageRow.solvedUsers,
   }
   const summaryItems = [
     { label: "解いた人数", value: formatCount(passage.solvedUsers) },
@@ -92,7 +93,7 @@ export default async function MockPassageAnalyticsPage({
           <Link className="text-theme-sm font-medium text-brand-500 hover:text-brand-600" href={`/mock/dashboard?period=${period}`}>
             ← ダッシュボードに戻る
           </Link>
-          <PeriodTabs basePath={basePath} current={period} extraQuery={current === "normal" ? undefined : `state=${current}`} />
+          <PeriodTabs basePath={basePath} current={period} extraQuery={mockState === "normal" ? undefined : `state=${mockState}`} />
         </div>
 
         <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-white/3">
@@ -134,7 +135,7 @@ export default async function MockPassageAnalyticsPage({
           ))}
         </div>
       </div>
-      <MockStatePanel current={current} states={states} />
+      <MockStatePanel current={mockState} states={states} />
     </>
   )
 }

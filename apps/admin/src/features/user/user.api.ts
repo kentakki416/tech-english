@@ -24,7 +24,7 @@ const BASE_PATH = "/api/admin/user"
 export const USER_ATTEMPTS_PAGE_SIZE = 10
 
 /**
- * 404（ユーザーが居ない・退会した）を null にして返す
+ * api の path に GET を送り、応答を parse で検証して返す。404（ユーザーが居ない・退会した）なら null を返す
  */
 const fetchOrNullOnNotFound = async <T>(path: string, parse: (raw: unknown) => T): Promise<T | null> => {
   try {

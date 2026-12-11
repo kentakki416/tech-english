@@ -42,6 +42,10 @@ const NOTE_HEADER: Record<AdminPassageStatus, string> = {
 
 const NOWRAP_CELL = "px-5 py-4 text-theme-sm whitespace-nowrap text-gray-500 dark:text-gray-400"
 
+/**
+ * status の状態の問題一覧の表の列（タイトル・状態・難易度・英単語数・設問・メモ・更新日時・開くリンク）を返す。
+ * メモの列は状態で見出しと中身を変える（公開は挑戦の件数、下書きは要確認の理由、そのほかはメモの 1 行目）
+ */
 const createColumns = (status: AdminPassageStatus): Column<PassageTableRow>[] => [
   {
     header: "タイトル",
@@ -93,6 +97,9 @@ const createColumns = (status: AdminPassageStatus): Column<PassageTableRow>[] =>
   },
 ]
 
+/**
+ * 問題一覧の表の絞り込み（ソース。下書きなら要確認の有無も）を返す
+ */
 const createFilters = (status: AdminPassageStatus): FilterConfig<PassageTableRow>[] => [
   { key: "sourceName", label: "ソース", options: MOCK_SOURCES.map(source => ({ label: source.name, value: source.name })) },
   ...(status === "draft"
@@ -100,6 +107,10 @@ const createFilters = (status: AdminPassageStatus): FilterConfig<PassageTableRow
     : []),
 ]
 
+/**
+ * 問題一覧のモックを表示する。状態ごとの件数のカードを押して状態を切り替え、その状態のダミーの問題を表（検索・絞り込み・ページ送り）に出す。
+ * isEmpty なら表を空にする
+ */
 export function PassageTable({ initialStatus, isEmpty }: { initialStatus: AdminPassageStatus, isEmpty: boolean }) {
   const [status, setStatus] = useState<AdminPassageStatus>(initialStatus)
 

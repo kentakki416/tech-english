@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "マイページ",
 }
 
+/**
+ * マイページを表示する。サインイン中の admin（/api/admin/me）の情報をカードに出す
+ */
 export default async function ProfilePage() {
   const admin = await adminApi.getMe()
 

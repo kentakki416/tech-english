@@ -5,8 +5,8 @@ import { type AdminStatsPeriod, STATS_PERIOD_LABELS } from "@/libs/mock-data"
 const PERIODS: AdminStatsPeriod[] = ["7d", "30d", "all"]
 
 /**
- * テンプレートの ChartTab と同じ見た目で、押すと URL の ?period= を変える。
- * extraQuery（例 "state=few"）は切り替えても残す
+ * 集計の期間（直近 7 日・直近 30 日・全期間）のタブを、テンプレートの ChartTab と同じ見た目で表示する。
+ * 押すと basePath の ?period= をその期間にした URL に移り、extraQuery（例 "state=few"）は切り替えても残す
  */
 export function PeriodTabs({ basePath, current, extraQuery }: { basePath: string, current: AdminStatsPeriod, extraQuery?: string }) {
   return (

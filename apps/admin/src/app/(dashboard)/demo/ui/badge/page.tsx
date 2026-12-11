@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Badge",
 }
 
+/**
+ * TailAdmin のデモのバッジを、色と見た目（淡い背景・塗り・アイコンの位置）ごとに並べて表示する
+ */
 export default function BadgePage() {
   return (
     <div>

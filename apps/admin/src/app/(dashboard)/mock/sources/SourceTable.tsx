@@ -86,11 +86,17 @@ const FILTERS: FilterConfig<SourceRow>[] = [
   },
 ]
 
+/**
+ * ソースの状態の表示を返す。サイトは「収集しない」、GitHub は有効なら「有効」、無効なら「無効」
+ */
 const buildStatusLabel = (source: AdminSource): string => {
   if (source.fetchType === "website") return "収集しない"
   return source.isEnabled ? "有効" : "無効"
 }
 
+/**
+ * ソース一覧のモックの表を表示する。ソース名・リポジトリ・URL での検索と、取得方法・状態の絞り込みができる。ソースが無ければ登録を促す文を出す
+ */
 export function SourceTable({ sources }: { sources: AdminSource[] }) {
   const rows: SourceRow[] = sources.map(source => ({
     ...source,

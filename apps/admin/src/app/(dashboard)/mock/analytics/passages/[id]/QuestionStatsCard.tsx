@@ -18,6 +18,10 @@ const isMisleadingChoice = (question: QuestionStats, index: number): boolean =>
   && question.choiceRates[index] > 0
   && question.choiceRates[index] >= question.choiceRates[question.correctChoiceIndex]
 
+/**
+ * 設問の選択肢 1 つの行を表示する。記号・選択肢の文・選ばれた割合（rate。null なら ―）と割合の棒を出し、
+ * 棒は正解なら緑、要確認の選択肢なら注意の色にする
+ */
 function ChoiceRow({ isCorrect, isMisleading, label, rate, text }: { isCorrect: boolean, isMisleading: boolean, label: string, rate: number | null, text: string }) {
   const barColor = isCorrect ? "bg-success-500" : isMisleading ? "bg-warning-500" : "bg-gray-300 dark:bg-gray-600"
   return (
@@ -38,7 +42,8 @@ function ChoiceRow({ isCorrect, isMisleading, label, rate, text }: { isCorrect: 
 }
 
 /**
- * answerCount はこの設問の期間内の解答の数
+ * 問題の分析の設問 1 つのカードを表示する。設問の番号・種類・正答率・設問文と、選択肢ごとの選ばれた割合・未回答の割合を出す。
+ * 正解でない選択肢が正解と同じかそれ以上選ばれていれば要確認の印を付ける（期間内の解答の数 answerCount が REVIEW_MIN_ATTEMPTS より少なければ付けない）
  */
 export function QuestionStatsCard({ isSolved, answerCount, question }: { isSolved: boolean, answerCount: number, question: QuestionStats }) {
   const needsReview = isSolved && answerCount >= REVIEW_MIN_ATTEMPTS && question.choices.some((_, index) => isMisleadingChoice(question, index))

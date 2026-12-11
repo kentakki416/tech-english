@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "Videos",
 }
 
+/**
+ * TailAdmin のデモの動画の埋め込みの例（VideosExample）を表示する
+ */
 export default function VideoPage() {
   return (
     <div>

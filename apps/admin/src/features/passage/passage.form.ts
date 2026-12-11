@@ -88,7 +88,7 @@ const BACKQUOTE_PATTERN = /`/g
 const ALPHANUMERIC_PATTERN = /[A-Za-z0-9]/
 
 /**
- * 空白だけの文字列は null にする（API も空白だけの和訳・補足・品詞を未入力として保存する）
+ * 和訳・補足・品詞の入力を保存のリクエストの値にする。null と空白だけの文字列は、API と同じく未入力として null にし、それ以外はそのまま返す
  */
 const convertBlankToNull = (value: string | null): string | null =>
   (value === null || value.trim().length === 0 ? null : value)
@@ -144,17 +144,19 @@ export const joinBlockLabel = (label: string, rest: string): string =>
   (/\d$/.test(label) ? `${label} ${rest}` : `${label}${rest}`)
 
 /**
- * 範囲の外は英数字ではない扱い
+ * text の index の文字が英数字なら true を返す。index が text の範囲の外なら false
  */
 const isAlphanumericAt = (text: string, index: number): boolean =>
   index >= 0 && index < text.length && ALPHANUMERIC_PATTERN.test(text.charAt(index))
 
 /**
  * surface を生の本文から探し、前後が英数字でない（単語の途中でない）最初の出現の位置を返す。大文字小文字は区別し、見つからなければ null。
- * API が保存時に用語集の位置を求める @repo/domain の findSurfaceRange と同じ規則（admin は @repo/domain を import できないため写している。
- * 規則を変えるときは domain と一緒に変える）。"It is cached in the cache." の cache は cached ではなく 2 つ目の cache を指す
+ * "It is cached in the cache." の cache は cached ではなく 2 つ目の cache を指す。規則は API が保存時に用語集の位置を求める @repo/domain の findSurfaceRange と同じ
  */
 export const findSurfaceRange = (text: string, surface: string): SurfaceRange | null => {
+  /**
+   * admin は @repo/domain を import できないため、domain の findSurfaceRange を写している。規則を変えるときは domain と一緒に変える
+   */
   if (surface.length === 0) return null
   let startOffset = text.indexOf(surface)
   while (startOffset !== -1) {
@@ -231,6 +233,10 @@ export const createNewClientKey = (existingKeys: string[]): string => {
   return `new-${maxNumber + 1}`
 }
 
+/**
+ * 問題の詳細（API のレスポンス）から、確認・修正の画面のフォームの状態を作る。語句と設問には保存済みの印の clientKey（`id-12`）を付け、
+ * 設問の対象の語句は id から clientKey に直す。難易度が未設定なら Normal、制限時間が未設定なら空の入力にする
+ */
 export const convertDetailToForm = (detail: GetAdminPassageResponse): PassageForm => {
   const glossaryKeyById = new Map(detail.glossary.map((entry) => [entry.id, `id-${entry.id}`]))
   return {
@@ -248,8 +254,8 @@ export const convertDetailToForm = (detail: GetAdminPassageResponse): PassageFor
 }
 
 /**
- * 設問の targetGlossaryKey は glossary 配列の位置（target_glossary_index）に直す。
- * 制限時間の形が違うときは 0 秒にして、Server Action のスキーマ検証で不合格にする
+ * 確認・修正の画面のフォームの状態を、保存のリクエストにする。設問の targetGlossaryKey は glossary 配列の位置（target_glossary_index）に直し、
+ * 空白だけの和訳・補足・品詞は null にする。制限時間の形が違うときは 0 秒にして、Server Action のスキーマ検証で不合格にする
  */
 export const convertFormToRequest = (form: PassageForm): UpdateAdminPassageRequest => {
   const glossaryIndexByKey = new Map(form.glossary.map((entry, index) => [entry.clientKey, index]))
@@ -286,7 +292,7 @@ export const convertFormToRequest = (form: PassageForm): UpdateAdminPassageReque
 }
 
 /**
- * 保存の前に画面で見つけられる入力の誤り（タイトル・制限時間・空の英文）。形は API の details と同じ
+ * 保存の前に画面で見つけられる入力の誤り（タイトルが空・制限時間の形が違う・空の英文）を、API の details と同じ形の配列で返す。誤りが無ければ空の配列
  */
 export const listFormProblems = (form: PassageForm, blocks: Pick<DetailBlock, "lang" | "type">[]): ErrorDetail[] => {
   const problems: ErrorDetail[] = []
@@ -304,7 +310,8 @@ export const listFormProblems = (form: PassageForm, blocks: Pick<DetailBlock, "l
 }
 
 /**
- * path の位置は snapshot（リクエストを作ったときのフォーム）の配列の位置
+ * 保存・公開の 400 の details を、画面の項目に付けるエラーの印にする。設問と語句の位置（path の 2 つ目）は、
+ * snapshot（リクエストを作ったときのフォーム）の配列の位置として clientKey に直す
  */
 export const convertDetailsToMarks = (details: ErrorDetail[], snapshot: PassageForm): PassageErrorMarks => {
   const marks: PassageErrorMarks = {

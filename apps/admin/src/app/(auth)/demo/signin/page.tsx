@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "Sign In",
 }
 
+/**
+ * TailAdmin のデモのサインイン画面（SignInForm）を表示する
+ */
 export default function SignIn() {
   return <SignInForm />
 }

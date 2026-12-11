@@ -10,15 +10,18 @@ const STATES = [
   { href: "/mock/users?state=empty", key: "empty", label: "絞り込み結果が 0 件" },
 ]
 
+/**
+ * ユーザー一覧のモックを表示する。右下のパネルで、絞り込み結果が 0 件の状態を切り替える
+ */
 export default async function MockUsersPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
-  const current = state === "empty" ? "empty" : "normal"
+  const mockState = state === "empty" ? "empty" : "normal"
 
   return (
     <>
       <PageBreadcrumb pageTitle="ユーザー" />
-      <UserTable key={current} initialQuery={current === "empty" ? "zzz" : ""} users={MOCK_USERS} />
-      <MockStatePanel current={current} states={STATES} />
+      <UserTable key={mockState} initialQuery={mockState === "empty" ? "zzz" : ""} users={MOCK_USERS} />
+      <MockStatePanel current={mockState} states={STATES} />
     </>
   )
 }
