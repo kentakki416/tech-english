@@ -24,7 +24,8 @@ const SIDE_CLASS = defineClassNames({
 })
 
 /**
- * 「次の 1 マス」のカード。ホームの主要ボタンを現在地のマスに付け、ボードと主要ボタンを離さない（「スタート」の吹き出しの代わり）
+ * 現在地のマスに付ける「次の 1 マス」のカード。小見出し（eyebrow）・action の見出しと説明・ホームの主要ボタンを出し、ボードの列の幅でマスの下か横に置く。
+ * 1024px 未満では footer をカードの下の段に出す
  */
 export function PathNextCard({
   action,
@@ -48,6 +49,9 @@ export function PathNextCard({
   const style = { "--tile-half": isReward ? "48px" : "39px", "--tile-top": `${top}px`, "--tile-x": buildTileX(offset) } as CSSProperties
 
   return (
+    /**
+     * ホームの主要ボタンを現在地のマスに付け、ボードと主要ボタンを離さない（「スタート」の吹き出しの代わり）
+     */
     <section aria-labelledby="next-tile-heading" className={`${BASE_CLASS} ${SIDE_CLASS[side]}`} data-next-card-side={side} style={style}>
       <p className="font-display text-[11px] leading-none font-extrabold tracking-[0.08em] text-select">{eyebrow}</p>
       <h2 className="mt-1.5 text-[15px] leading-snug font-bold text-balance text-fg [word-break:auto-phrase]" id="next-tile-heading">{action.heading}</h2>

@@ -17,11 +17,13 @@ const CONNECTOR_TODO_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-li
  */
 const CONNECTOR_REVEAL_CLASS = defineClassNames("fill-none stroke-16 [stroke-linecap:butt]")
 
+/**
+ * マスの key から、そのマスから出る光る点線のマスクの id を作る。id に使えない文字は - に替える
+ */
 const buildMaskId = (tileKey: string): string => `path-reveal-${tileKey.replace(/[^a-zA-Z0-9_-]/g, "-")}`
 
 /**
- * 灰色の点線の上に光る点線を重ね、前のマスが完了なら光る点線を見せる。
- * 飾りで場所を取らない（absolute）ので、幅を測ってから重ねてもずれない
+ * ユニットの中の隣り合うマスを結ぶ点線を描く。灰色の点線の上に光る点線を重ね、前のマスが完了なら光る点線を見せる
  */
 export function PathConnectors({
   boardWidth,
@@ -34,14 +36,17 @@ export function PathConnectors({
   tiles: LearningPathTile[]
   unitIndex: number
 }) {
-  const points = calculateTilePoints({ boardWidth, tileCount: tiles.length, unitIndex })
+  const tilePoints = calculateTilePoints({ boardWidth, tileCount: tiles.length, unitIndex })
 
   return (
+    /**
+     * 飾りで場所を取らない（absolute）ので、幅を測ってから重ねてもずれない
+     */
     <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
-      {points.slice(1).map((point, index) => {
+      {tilePoints.slice(1).map((point, index) => {
         const fromTileKey = tiles[index].key
         const maskId = buildMaskId(fromTileKey)
-        const d = buildConnectorPath(points[index], point)
+        const d = buildConnectorPath(tilePoints[index], point)
         return (
           <g key={fromTileKey}>
             <mask id={maskId} maskUnits="userSpaceOnUse">

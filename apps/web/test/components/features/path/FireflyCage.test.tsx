@@ -11,8 +11,14 @@ const MAX_GZIP_BYTES = 6144
 
 const GLOBALS_CSS_PATH = resolve(import.meta.dirname, "../../../../src/app/globals.css")
 
+/**
+ * root の中の要素が持つ id を並べる
+ */
 const listIds = (root: Element): string[] => [...root.querySelectorAll("[id]")].map(element => element.id)
 
+/**
+ * root の中の要素の fill・stroke・filter が url(#…) で指す id を並べる
+ */
 const listReferences = (root: Element): string[] =>
   [...root.querySelectorAll("*")]
     .flatMap(element => ["fill", "stroke", "filter"].map(name => element.getAttribute(name) ?? ""))
@@ -62,10 +68,10 @@ describe("FireflyCage", () => {
     it("部品が読む色（var(--cage-*)）はすべて globals.css で決めてある", () => {
       const { container } = render(<FireflyCage state="closed" />)
 
-      const used = [...new Set([...container.innerHTML.matchAll(/var\(--(cage-[a-z0-9-]+)\)/g)].map(match => match[1]))]
-      const declared = [...readFileSync(GLOBALS_CSS_PATH, "utf8").matchAll(/--(cage-[a-z0-9-]+):/g)].map(match => match[1])
-      expect(used.length).toBeGreaterThan(0)
-      expect(used.filter(name => !declared.includes(name))).toEqual([])
+      const usedColorNames = [...new Set([...container.innerHTML.matchAll(/var\(--(cage-[a-z0-9-]+)\)/g)].map(match => match[1]))]
+      const declaredColorNames = [...readFileSync(GLOBALS_CSS_PATH, "utf8").matchAll(/--(cage-[a-z0-9-]+):/g)].map(match => match[1])
+      expect(usedColorNames.length).toBeGreaterThan(0)
+      expect(usedColorNames.filter(name => !declaredColorNames.includes(name))).toEqual([])
     })
 
     it("使う側が籠を探す data-firefly-cage を持つ", () => {

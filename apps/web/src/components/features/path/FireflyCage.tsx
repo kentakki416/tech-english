@@ -48,9 +48,15 @@ const STATE_CLASS: Record<FireflyCageState, string> = defineClassNames({
   opening: "is-opening",
 })
 
+/**
+ * 籠の骨 1 本の style を作る。開き切ったときの角度を CSS 変数 --open に入れ、下の端（originX, 128）を回す支点にする
+ */
 const buildBarStyle = (bar: CageBar): CSSProperties =>
   ({ "--open": `${bar.openDeg}deg`, transformOrigin: `${bar.originX}px 128px` }) as CSSProperties
 
+/**
+ * 絵の色も globals.css に集めるため、色の値は .firefly-cage に --cage-* として置き、ここには名前だけを並べる
+ */
 type CageColor =
   | "indigo-400"
   | "indigo-500"
@@ -69,18 +75,22 @@ type CageColor =
   | "white"
 
 /**
- * 絵の色も globals.css に集めるため、色は .firefly-cage に --cage-* として置き、ここでは var() で読む
+ * 籠の色の名前から、CSS 変数 --cage-{名前} を読む var() を作る
  */
 const buildCageColor = (name: CageColor): string => `var(--cage-${name})`
 
 /**
- * useId の値から、id と url(#…) に使える英数字・_・- 以外を除く（React の版で値の形が変わっても使えるように）
+ * 籠の SVG の中の id に付ける頭の文字列を、useId の値から英数字・_・- 以外を除いて作る
  */
-const buildSvgIdPrefix = (reactId: string): string => `cage${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`
+const buildSvgIdPrefix = (reactId: string): string =>
+  /**
+   * useId の値の形は React の版で変わることがあるので、id と url(#…) に使える文字だけを残す
+   */
+  `cage${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`
 
 /**
- * 蛍籠（ユニットを終えたときに開く報酬の箱）。ページに直接置く SVG で、state に合わせて globals.css の CSS が開く。
- * 時計は持たないので、opening の後に open にするのは使う側
+ * 蛍籠（ユニットを終えたときに開く報酬の箱）を、ページに直接置く SVG で描く。state のクラスに合わせて globals.css の CSS が籠を開き、
+ * 時計は持たないので opening から open へは自分では進めない
  */
 export function FireflyCage({
   className = "",
@@ -91,8 +101,14 @@ export function FireflyCage({
   ref?: Ref<SVGSVGElement>
   state: FireflyCageState
 }) {
-  const prefix = buildSvgIdPrefix(useId())
-  const buildId = (name: string): string => `${prefix}-${name}`
+  const svgIdPrefix = buildSvgIdPrefix(useId())
+  /**
+   * 籠の SVG の中の id を、この籠に固有の頭を付けて作る
+   */
+  const buildId = (name: string): string => `${svgIdPrefix}-${name}`
+  /**
+   * 籠の SVG の中の id を指す url(#…) を作る
+   */
   const buildUrl = (name: string): string => `url(#${buildId(name)})`
 
   return (
