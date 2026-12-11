@@ -20,35 +20,46 @@ type IndexedTile = {
   unitIndex: number
 }
 
+/**
+ * 学習パスの全ユニットのマスを定義の順に 1 列に並べ、パス全体での順（index）・属するユニットの番号・鍵のユニット（lockedUnitKeys）のマスかを付ける
+ */
 const indexTiles = (units: readonly PathUnitDefinition[], lockedUnitKeys: ReadonlySet<string>): IndexedTile[] =>
   units
     .flatMap((unit, unitIndex) => unit.tiles.map((tile) => ({ isLocked: lockedUnitKeys.has(unit.key), tile, unitIndex })))
     .map((entry, index) => ({ ...entry, index }))
 
+/**
+ * 日時の並びのうち、いちばん遅い日時を返す
+ */
 const findLatestDate = (dates: readonly Date[]): Date => new Date(Math.max(...dates.map((date) => date.getTime())))
 
+/**
+ * 学習パスのマス 1 つの状態を決める。埋まっていれば completed、現在地なら current、鍵のユニットのまだのマスなら locked、
+ * 一番後ろの埋まったマスより前のまだのマスなら stranded（取り残し）、それ以外は upcoming を返す
+ */
 const resolveTileState = ({
   completedAt,
   currentIndex,
-  entry,
+  indexedTile,
   lastCompletedIndex,
 }: {
   completedAt: Date | null
   currentIndex: number | null
-  entry: IndexedTile
+  indexedTile: IndexedTile
   lastCompletedIndex: number
 }): PathTileState => {
   if (completedAt !== null) return "completed"
-  if (entry.index === currentIndex) return "current"
+  if (indexedTile.index === currentIndex) return "current"
   /**
    * 取り残しより先に見る（鍵のユニットのまだのマスは、現在地より前でも鍵のまま）
    */
-  if (entry.isLocked) return "locked"
-  if (entry.index < lastCompletedIndex) return "stranded"
+  if (indexedTile.isLocked) return "locked"
+  if (indexedTile.index < lastCompletedIndex) return "stranded"
   return "upcoming"
 }
 
 /**
+ * 学習パスの進み具合を、マスの完了の記録から求める。ユニットとマスごとの状態、現在地のマスとその開始の時刻、パスを終えたかを返す。
  * 現在地は、定義の順で一番後ろの埋まったマスの次の、鍵でないマス。その前のまだのマス（取り残し）へは引き戻さない。
  * 定義に無いキーの完了は無視する
  */
@@ -62,23 +73,23 @@ export const resolvePathProgress = ({
   units: readonly PathUnitDefinition[]
 }): PathProgress => {
   const completedAtByKey = new Map(completions.map((completion) => [completion.tileKey, completion.completedAt]))
-  const entries = indexTiles(units, lockedUnitKeys)
-  const lastCompleted = entries.reduce<IndexedTile | null>(
+  const indexedTiles = indexTiles(units, lockedUnitKeys)
+  const lastCompletedTile = indexedTiles.reduce<IndexedTile | null>(
     (last, entry) => (completedAtByKey.has(entry.tile.key) ? entry : last),
     null,
   )
-  const lastCompletedIndex = lastCompleted?.index ?? -1
-  const current = entries.find((entry) => entry.index > lastCompletedIndex && !entry.isLocked) ?? null
+  const lastCompletedIndex = lastCompletedTile?.index ?? -1
+  const currentTile = indexedTiles.find((entry) => entry.index > lastCompletedIndex && !entry.isLocked) ?? null
 
   const unitProgresses = units.map((unit, unitIndex): PathUnitProgress => {
-    const tiles = entries
+    const tiles = indexedTiles
       .filter((entry) => entry.unitIndex === unitIndex)
-      .map((entry) => {
-        const completedAt = completedAtByKey.get(entry.tile.key) ?? null
+      .map((indexedTile) => {
+        const completedAt = completedAtByKey.get(indexedTile.tile.key) ?? null
         return {
           completedAt,
-          state: resolveTileState({ completedAt, currentIndex: current?.index ?? null, entry, lastCompletedIndex }),
-          tile: entry.tile,
+          state: resolveTileState({ completedAt, currentIndex: currentTile?.index ?? null, indexedTile, lastCompletedIndex }),
+          tile: indexedTile.tile,
         }
       })
     const completedDates = tiles.flatMap((tile) => (tile.completedAt === null ? [] : [tile.completedAt]))
@@ -87,15 +98,16 @@ export const resolvePathProgress = ({
   })
 
   return {
-    currentTile: current?.tile ?? null,
-    currentTileStartedAt: lastCompleted ? completedAtByKey.get(lastCompleted.tile.key) ?? null : null,
-    isCompleted: entries.length > 0 && current === null,
+    currentTile: currentTile?.tile ?? null,
+    currentTileStartedAt: lastCompletedTile ? completedAtByKey.get(lastCompletedTile.tile.key) ?? null : null,
+    isCompleted: indexedTiles.length > 0 && currentTile === null,
     units: unitProgresses,
   }
 }
 
 /**
- * そのマスがユニットの中で最後に埋まったときだけ、そのユニットを返す（取り残しを後から埋めてユニットが終わったときは、その取り残しのマスで終わる）。
+ * マスを埋めたことで終わったユニットを返す。そのマスがユニットの中で最後に埋まったときだけユニットを返し、それ以外は null
+ * （取り残しを後から埋めてユニットが終わったときは、その取り残しのマスで終わる）。
  * 同じ時刻に埋まったマス（1 つの活動で続けて埋めたマス）はどれも最後とみなす
  */
 export const findUnitCompletedByTile = ({ progress, tileKey }: { progress: PathProgress; tileKey: string }): PathUnitProgress | null => {
@@ -109,8 +121,8 @@ export const findUnitCompletedByTile = ({ progress, tileKey }: { progress: PathP
 }
 
 /**
- * 1 つの活動で埋めたマス（tileKeys）のうち、ユニットを終えたマスごとにそのユニットを返す。
- * 同じユニットのマスを 2 つ以上埋めると、どれも同じ時刻なので findUnitCompletedByTile はどれにもユニットを返す。ユニットの完了を 1 つに数えるため、定義の順で最後のマスだけにする
+ * 1 つの活動で埋めたマス（tileKeys）で終わったユニットを、ユニットを終えたマスのキーごとに返す。
+ * 同じユニットのマスを 2 つ以上埋めたときは、定義の順で最後のマスにだけユニットを付ける
  */
 export const findUnitsCompletedByTiles = ({
   progress,
@@ -121,21 +133,32 @@ export const findUnitsCompletedByTiles = ({
 }): Map<string, PathUnitProgress> =>
   new Map(progress.units.flatMap((unit): [string, PathUnitProgress][] => {
     const filledTiles = unit.tiles.filter((tile) => tileKeys.has(tile.tile.key))
+    /**
+     * 同じユニットのマスを 2 つ以上埋めると、どれも同じ時刻なので findUnitCompletedByTile はどれにもユニットを返す。
+     * ユニットの完了を 1 つに数えるため、定義の順で最後のマスだけで確かめる
+     */
     const lastTile = filledTiles[filledTiles.length - 1]
     if (!lastTile || findUnitCompletedByTile({ progress, tileKey: lastTile.tile.key }) === null) return []
     return [[lastTile.tile.key, unit]]
   }))
 
+/**
+ * 学習パスの進み具合から、全部のマスが埋まったユニットだけを返す
+ */
 export const listCompletedUnits = ({ progress }: { progress: PathProgress }): PathUnitProgress[] =>
   progress.units.filter((unit) => unit.isCompleted)
 
+/**
+ * 文法の活動でマスを埋めるかを決める。節の完了なら同じ節のマス、章末テストの採点なら同じ章の章末テストのマスで true を返す
+ */
 export const shouldCompleteTile = ({ activity, tile }: { activity: PathActivityFacts; tile: PathTileDefinition }): boolean => {
   if (activity.kind === "grammar_section_completion") return tile.kind === "grammar_section" && tile.sectionKey === activity.sectionKey
   return tile.kind === "grammar_test" && tile.chapterKey === activity.chapterKey
 }
 
 /**
- * completedGrammarKeys は完了した節のキーと、採点した章末テストのキー（{章のキー}.test）
+ * すでに完了した節・採点した章末テストのマスを、その活動が無くても埋めるかを決める。
+ * 節のマスは節のキー、章末テストのマスは章末テストのキー（`{章のキー}.test`）が completedGrammarKeys（完了した節のキーと、採点した章末テストのキー）にあれば true
  */
 export const shouldAutoCompleteGrammarTile = ({
   completedGrammarKeys,

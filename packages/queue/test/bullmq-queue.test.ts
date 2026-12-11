@@ -30,7 +30,7 @@ afterEach(async () => {
 })
 
 /**
- * BullMQ は failed のジョブを sorted set で持つ
+ * テストの queue で failed になったジョブの数を数える（BullMQ は failed のジョブを sorted set で持つ）
  */
 const countFailedJobs = async (client: Redis): Promise<number> =>
   client.zcard(`bull:${QUEUE_NAME}:failed`)

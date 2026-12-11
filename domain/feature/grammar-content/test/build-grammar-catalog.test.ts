@@ -30,6 +30,9 @@ const ILLUSTRATION: FigureInput = {
   width: 320,
 }
 
+/**
+ * key の選択の設問（受け身の is called を選ぶもの）の入力を作る
+ */
 const buildChoiceExercise = (key: string): ExerciseInput => ({
   answer: 0,
   choices: ["is called", "calls", "called", "calling"],
@@ -42,14 +45,23 @@ const buildChoiceExercise = (key: string): ExerciseInput => ({
   type: "choice",
 })
 
+/**
+ * 設問の並びのうち、穴埋めを同じ key の選択の設問に置き換える
+ */
 const replaceFillBlankWithChoice = (exercises: ExerciseInput[]): ExerciseInput[] =>
   exercises.map((exercise) => (exercise.type === "fill_blank" ? buildChoiceExercise(exercise.key) : exercise))
 
+/**
+ * 教材のファイルからカタログを作り、エラー（level が error）のコードを並べる
+ */
 const findErrorCodes = (files: Map<string, string>): string[] =>
   buildGrammarCatalog({ files }).issues
     .filter((issue) => issue.level === "error")
     .map((issue) => issue.code)
 
+/**
+ * 見本の 1 つめの節（BASICS）の frontmatter に挿絵（ILLUSTRATION）を足し、本文の図の後ろに挿絵の参照を足した教材のファイルを返す
+ */
 const addIllustration = (files: Map<string, string>): Map<string, string> =>
   replaceInFile(
     rewriteYaml<SectionFrontmatterInput>(files, BASICS, (section) => ({ ...section, figures: [...section.figures, ILLUSTRATION] })),
@@ -351,7 +363,7 @@ describe("buildGrammarCatalog", () => {
 
 describe("findGrammarIllustrationIssues", () => {
   /**
-   * 見本の章の 1 つめの節に挿絵を足したカタログ
+   * 見本の章の 1 つめの節に挿絵を足したカタログを作る。カタログが作れなければ throw する
    */
   const buildCatalogWithIllustration = () => {
     const { catalog } = buildGrammarCatalog({ files: addIllustration(readSampleFiles()) })

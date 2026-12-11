@@ -47,6 +47,9 @@ const HEADING_ANCHOR_PATTERN = /^\{\s*#[^\s{}]+\s*\}$/
  */
 const HEADING_BADGE_PATTERN = /:[a-zA-Z][\w-]*\[[^\]]*\]\{[^}]*\}\s*$/
 
+/**
+ * 行がまるごと消すサイトの記法（囲みの印・MDC・取り込み・目次・見出しのアンカーだけの行）かを判定する
+ */
 const isSiteSyntaxLine = (line: string): boolean =>
   CONTAINER_MARKER_PATTERN.test(line)
   || MDC_LINE_PATTERN.test(line)
@@ -55,7 +58,7 @@ const isSiteSyntaxLine = (line: string): boolean =>
   || HEADING_ANCHOR_PATTERN.test(line.trim())
 
 /**
- * 見出しの末尾の `{#id}`・`{ #id }` と、`:badge[...]{...}` を消す
+ * 見出しの行なら、末尾の `{#id}`・`{ #id }` と `:badge[...]{...}` を消す。見出しでない行はそのまま返す
  */
 const removeHeadingSuffix = (line: string): string => {
   if (!HEADING_LINE_PATTERN.test(line)) return line
@@ -85,13 +88,13 @@ export const removeSiteSyntax = (source: string): string => {
         return []
       }
       mdcPropsState = "outside"
-      const marker = CODE_FENCE_PATTERN.exec(line)?.[1] ?? null
+      const fenceMarker = CODE_FENCE_PATTERN.exec(line)?.[1] ?? null
       if (openFence !== null) {
-        if (marker !== null && marker[0] === openFence[0] && marker.length >= openFence.length) openFence = null
+        if (fenceMarker !== null && fenceMarker[0] === openFence[0] && fenceMarker.length >= openFence.length) openFence = null
         return [line]
       }
-      if (marker !== null) {
-        openFence = marker
+      if (fenceMarker !== null) {
+        openFence = fenceMarker
         return [line]
       }
       if (MDC_BLOCK_OPENING_PATTERN.test(line)) mdcPropsState = "after_opening"

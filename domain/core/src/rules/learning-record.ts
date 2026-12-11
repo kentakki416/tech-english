@@ -13,19 +13,22 @@ const MILLISECONDS_PER_DAY = 86_400_000
  */
 const LEVEL_UPPER_SECONDS = [300, 900, 1800] as const
 
+/**
+ * `YYYY-MM-DD` の日付を、その日の 0 時（UTC）のエポックミリ秒にする
+ */
 const convertDateToUtcMilliseconds = (date: string): number => {
   const [year, month, day] = date.split("-").map(Number)
   return Date.UTC(year, month - 1, day)
 }
 
 /**
- * 日付に日数を足す（負の数で過去へ）
+ * 日付（`YYYY-MM-DD`）に日数を足した日付を返す（負の数で過去へ）
  */
 export const addDaysToDate = (date: string, days: number): string =>
   new Date(convertDateToUtcMilliseconds(date) + days * MILLISECONDS_PER_DAY).toISOString().slice(0, 10)
 
 /**
- * from から to までの日数（同じ日なら 0、to が前なら負）
+ * 日付 from から to までの日数を返す（同じ日なら 0、to が前なら負）
  */
 export const countDaysBetween = (from: string, to: string): number =>
   Math.round((convertDateToUtcMilliseconds(to) - convertDateToUtcMilliseconds(from)) / MILLISECONDS_PER_DAY)
@@ -40,42 +43,42 @@ export const calculateStreak = (
   today: string,
   rescuedDates: readonly string[] = [],
 ): StreakSummary => {
-  const studied = new Set(studyDates)
-  const dates = [...new Set([...studyDates, ...rescuedDates])].sort()
-  if (dates.length === 0) return { current: 0, longest: 0 }
+  const studyDateSet = new Set(studyDates)
+  const coveredDates = [...new Set([...studyDates, ...rescuedDates])].sort()
+  if (coveredDates.length === 0) return { current: 0, longest: 0 }
 
   let longest = 0
-  let run = 0
+  let runDays = 0
   let hasStudiedInRun = false
-  let latestRun: { end: string, run: number } | null = null
-  for (let index = 0; index < dates.length; index++) {
-    const isContinued = index > 0 && countDaysBetween(dates[index - 1], dates[index]) === 1
-    const base = isContinued ? run : 0
-    run = studied.has(dates[index]) ? base + 1 : base
-    hasStudiedInRun = studied.has(dates[index]) || (isContinued && hasStudiedInRun)
-    if (hasStudiedInRun) latestRun = { end: dates[index], run }
-    longest = Math.max(longest, run)
+  let latestRun: { end: string, runDays: number } | null = null
+  for (let index = 0; index < coveredDates.length; index++) {
+    const isContinued = index > 0 && countDaysBetween(coveredDates[index - 1], coveredDates[index]) === 1
+    const previousRunDays = isContinued ? runDays : 0
+    runDays = studyDateSet.has(coveredDates[index]) ? previousRunDays + 1 : previousRunDays
+    hasStudiedInRun = studyDateSet.has(coveredDates[index]) || (isContinued && hasStudiedInRun)
+    if (hasStudiedInRun) latestRun = { end: coveredDates[index], runDays }
+    longest = Math.max(longest, runDays)
   }
   if (latestRun === null) return { current: 0, longest }
 
   /**
    * 今日より後の日付（タイムゾーンを西に変えた直後に起こりうる）は今日と同じく「続いている」扱い
    */
-  const isAlive = latestRun.end >= addDaysToDate(today, -1)
-  return { current: isAlive ? latestRun.run : 0, longest }
+  const isStreakAlive = latestRun.end >= addDaysToDate(today, -1)
+  return { current: isStreakAlive ? latestRun.runDays : 0, longest }
 }
 
 /**
- * 1 日の学習秒数をカレンダーの色の段階にする（0 / 〜5 分 / 〜15 分 / 〜30 分 / 30 分超）
+ * 1 日の学習秒数を、カレンダーに塗る色の段階（0〜4）にする（0 / 〜5 分 / 〜15 分 / 〜30 分 / 30 分超）
  */
 export const convertStudySecondsToLevel = (seconds: number): CalendarLevel => {
   if (seconds <= 0) return 0
-  const index = LEVEL_UPPER_SECONDS.findIndex((upper) => seconds <= upper)
-  return (index === -1 ? 4 : index + 1) as CalendarLevel
+  const upperIndex = LEVEL_UPPER_SECONDS.findIndex((upper) => seconds <= upper)
+  return (upperIndex === -1 ? 4 : upperIndex + 1) as CalendarLevel
 }
 
 /**
- * 今日を含む週（月曜始まり）の範囲
+ * 今日を含む週（月曜始まり）の、最初の月曜と最後の日曜の日付を返す
  */
 export const getWeekRange = (today: string): WeekRange => {
   const mondayOffset = (new Date(convertDateToUtcMilliseconds(today)).getUTCDay() + 6) % 7

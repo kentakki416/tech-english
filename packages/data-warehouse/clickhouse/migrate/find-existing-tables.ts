@@ -1,5 +1,8 @@
 import type { ClickHouseClient } from "@clickhouse/client"
 
+/**
+ * ClickHouse の database にあるテーブルのうち、tables に含まれるものの名前を返す
+ */
 export const findExistingTables = async (
   client: ClickHouseClient,
   database: string,

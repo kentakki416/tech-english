@@ -42,6 +42,9 @@ type HtmlToken =
  */
 type OpenComponent = { children: RootContent[]; name: string | null }
 
+/**
+ * mdast の木をたどり、コメントを消さないノード（PROTECTED_NODE_TYPES）のソース上の範囲を ranges に足して返す
+ */
 const collectProtectedRanges = (node: Root | RootContent, ranges: SourceRange[] = []): SourceRange[] => {
   if (PROTECTED_NODE_TYPES.has(node.type)) {
     const start = node.position?.start.offset
@@ -55,30 +58,37 @@ const collectProtectedRanges = (node: Root | RootContent, ranges: SourceRange[] 
   return ranges
 }
 
+/**
+ * ソース上の位置 offset が、範囲のどれかに入るかを判定する
+ */
 const isInRanges = (offset: number, ranges: SourceRange[]): boolean =>
   ranges.some(({ end, start }) => start <= offset && offset < end)
 
 /**
- * `.md` のソースから MDX のコメントを消す。`.md` は素の Markdown として読むのでコメントが文字として残り、
- * 見出しのアンカーがタイトルや本文に入ってしまうため。
+ * `.md` のソースから MDX のコメントを消す。
  * root は同じソースを読んだもので、コメントの始まりか終わりがコード・インラインコード・HTML の中にあれば消さない
  */
 export const removeMdxComments = (source: string, root: Root): string => {
-  const ranges = collectProtectedRanges(root)
+  const protectedRanges = collectProtectedRanges(root)
+  /**
+   * `.md` は素の Markdown として読むのでコメントが文字として残り、見出しのアンカーがタイトルや本文に入ってしまう
+   */
   return source.replace(MDX_COMMENT_PATTERN, (comment: string, offset: number) => (
-    isInRanges(offset, ranges) || isInRanges(offset + comment.length - 1, ranges) ? comment : ""
+    isInRanges(offset, protectedRanges) || isInRanges(offset + comment.length - 1, protectedRanges) ? comment : ""
   ))
 }
 
 /**
  * HTML ブロックを、コンポーネントの開始タグ・終了タグと、その間の Markdown に分ける。コンポーネントのタグが無ければ null。
  * 自己終了タグ（`<Diagram />`）は開始タグと終了タグの組にし、中身の無いコンポーネントとして残す
- * （捨てる内容があったことを、convertMdastToBlocks の「:」で終わる段落の判定に使うため）
  */
 const tokenizeHtml = (html: string): HtmlToken[] | null => {
   const matches = [...html.matchAll(COMPONENT_TAG_PATTERN)]
   if (matches.length === 0) return null
   const tokens: HtmlToken[] = []
+  /**
+   * 空白だけでない Markdown の断片を tokens に足す
+   */
   const pushMarkdown = (source: string): void => {
     if (source.trim()) tokens.push({ kind: "markdown", source })
   }
@@ -86,6 +96,9 @@ const tokenizeHtml = (html: string): HtmlToken[] | null => {
   for (const match of matches) {
     const [tag, closingSlash, name, selfClosingSlash] = match
     pushMarkdown(html.slice(lastIndex, match.index))
+    /**
+     * 捨てる内容があったことを、convertMdastToBlocks の「:」で終わる段落の判定に使うため、自己終了タグも組で残す
+     */
     if (selfClosingSlash) tokens.push({ kind: "open", name }, { kind: "close", name })
     else tokens.push({ kind: closingSlash ? "close" : "open", name })
     lastIndex = match.index + tag.length
@@ -94,6 +107,9 @@ const tokenizeHtml = (html: string): HtmlToken[] | null => {
   return tokens
 }
 
+/**
+ * 名前と子から、属性の無い mdxJsxFlowElement を作る
+ */
 const buildJsxElement = (name: string, children: RootContent[]): MdxJsxFlowElement => ({
   attributes: [],
   children: children as MdxJsxFlowElement["children"],
@@ -104,17 +120,27 @@ const buildJsxElement = (name: string, children: RootContent[]): MdxJsxFlowEleme
 /**
  * 兄弟のノード列の中で、HTML ブロックのコンポーネントの開始タグから対応する終了タグまでを 1 つの mdxJsxFlowElement にまとめる。
  * HTML ブロックの中にタグと一緒に書かれた Markdown（空行を挟まずに書いた中身）は parseFragment で読み直す。
- * 対応する開始タグの無い終了タグは無視し、閉じられていない開始タグは無かったことにする（中身は残す。壊れた `.md` で残りを全部捨てないため）
+ * 対応する開始タグの無い終了タグは無視し、閉じられていない開始タグは無かったことにする（中身は残す）
  */
 const groupHtmlComponents = (children: RootContent[], parseFragment: ParseFragment): RootContent[] => {
   const stack: OpenComponent[] = [{ children: [], name: null }]
+  /**
+   * ノードを、いちばん内側の開いているコンポーネント（stack の最後）の子に足す
+   */
   const appendToInnermost = (nodes: RootContent[]): void => {
     stack[stack.length - 1].children.push(...nodes)
   }
+  /**
+   * いちばん内側の開いているコンポーネントを stack から外し、その子を 1 つ外側の子に移す
+   */
   const unwrapInnermost = (): void => {
     const component = stack.pop()
     if (component) appendToInnermost(component.children)
   }
+  /**
+   * name の終了タグで、いちばん内側の同じ名前の開いているコンポーネントを閉じ、mdxJsxFlowElement にして外側の子に足す。
+   * その内側の閉じていないコンポーネントは外して子を残す。同じ名前が開いていなければ何もしない
+   */
   const closeComponent = (name: string): void => {
     let index = stack.length - 1
     while (index > 0 && stack[index].name !== name) index -= 1
@@ -136,12 +162,15 @@ const groupHtmlComponents = (children: RootContent[], parseFragment: ParseFragme
       else closeComponent(token.name)
     }
   }
+  /**
+   * 壊れた `.md` で残りを全部捨てないよう、閉じられていない開始タグは外して中身を残す
+   */
   while (stack.length > 1) unwrapInnermost()
   return stack[0].children
 }
 
 /**
- * 引用・箇条書きの項目の中の HTML ブロックも処理する
+ * 引用・箇条書きの項目の中の HTML ブロックのコンポーネントも mdxJsxFlowElement にする。それ以外のノードはそのまま返す
  */
 const convertComponentsInContainer = (node: RootContent, parseFragment: ParseFragment): RootContent => {
   switch (node.type) {
@@ -161,9 +190,11 @@ const convertComponentsInContainer = (node: RootContent, parseFragment: ParseFra
 }
 
 /**
- * `.md` の HTML ブロックで書かれたコンポーネント（`<Note>` … `</Note>`）を mdxJsxFlowElement にする。
- * remark-parse はタグの行と中身を別の兄弟のノードにする（空行を挟まなければ中身ごと 1 つの HTML ブロックにする）ので、
- * 開始タグから終了タグまでをまとめ直す。中身を残すかどうかは convertMdastToBlocks が決める
+ * `.md` の HTML ブロックで書かれたコンポーネント（`<Note>` … `</Note>`）を、引用・箇条書きの項目の中も含めて mdxJsxFlowElement にする
  */
 export const convertHtmlComponentsToJsx = (children: RootContent[], parseFragment: ParseFragment): RootContent[] =>
+  /**
+   * remark-parse はタグの行と中身を別の兄弟のノードにする（空行を挟まなければ中身ごと 1 つの HTML ブロックにする）ので、
+   * 開始タグから終了タグまでをまとめ直す
+   */
   groupHtmlComponents(children.map((child) => convertComponentsInContainer(child, parseFragment)), parseFragment)

@@ -23,15 +23,24 @@ const PRO_ENTITLEMENTS: Entitlements = {
   vocabularyDailyReviewLimit: null,
 }
 
+/**
+ * 文字列がプラン（PLANS）のどれかかを判定し、Plan に絞り込む
+ */
 export const isPlan = (value: string): value is Plan => (PLANS as readonly string[]).includes(value)
 
+/**
+ * plan が required 以上のプラン（PLANS の順で同じか後ろ）かを判定する
+ */
 export const isPlanAtLeast = (plan: Plan, required: Plan): boolean => PLANS.indexOf(plan) >= PLANS.indexOf(required)
 
+/**
+ * 購読の期間に now が入っているかを判定する。startsAt 以降で、endsAt が無いか endsAt より前なら true
+ */
 const isPeriodActive = (period: { endsAt: Date | null, startsAt: Date }, now: Date): boolean =>
   period.startsAt <= now && (period.endsAt === null || now < period.endsAt)
 
 /**
- * 行と全員 Pro の期間（promoProUntil の直前まで）のどちらかで Pro なら Pro。
+ * 利用者の今のプランとその期限を決める。購読の行と全員 Pro の期間（promoProUntil の直前まで）のどちらかで Pro なら Pro、どちらでもなければ期限なしの free。
  * 両方で Pro なら、期限の遅い方（どちらかが期限なしなら期限なし）を endsAt にする
  */
 export const resolvePlan = ({
@@ -56,12 +65,16 @@ export const resolvePlan = ({
 }
 
 /**
- * 期限は時刻で比べる（別の Date でも同じ時刻なら同じ）
+ * 2 つの決めたプランが、同じプランで同じ期限かを判定する。期限は時刻で比べる（別の Date でも同じ時刻なら同じ）
  */
 export const isSamePlanPeriod = (a: ResolvedPlan, b: ResolvedPlan): boolean =>
   a.plan === b.plan && (a.endsAt === null || b.endsAt === null ? a.endsAt === b.endsAt : a.endsAt.getTime() === b.endsAt.getTime())
 
 /**
- * 呼び出し側が書き換えても定数に響かないよう、毎回写しを返す
+ * プランで使える機能と上限（Entitlements）を返す。pro なら Pro の、それ以外は無料の機能と上限を返す
  */
-export const getEntitlements = (plan: Plan): Entitlements => ({ ...(plan === "pro" ? PRO_ENTITLEMENTS : FREE_ENTITLEMENTS) })
+export const getEntitlements = (plan: Plan): Entitlements =>
+  /**
+   * 呼び出し側が書き換えても定数に響かないよう、毎回写しを返す
+   */
+  ({ ...(plan === "pro" ? PRO_ENTITLEMENTS : FREE_ENTITLEMENTS) })

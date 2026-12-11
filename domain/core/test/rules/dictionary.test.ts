@@ -3,6 +3,9 @@ import type { DictionaryEntry } from "../../src/types/dictionary"
 
 const FIXED_DATE = new Date("2026-10-12T00:00:00.000Z")
 
+/**
+ * 見出し語 headword の辞書の項目を作る。意味は「{headword} の意味」
+ */
 const buildEntry = (id: number, headword: string): DictionaryEntry => ({
   id,
   headword,

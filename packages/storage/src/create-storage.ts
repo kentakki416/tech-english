@@ -19,6 +19,9 @@ export type StorageConfig =
     type: "s3"
   }
 
+/**
+ * 設定の type に合わせて、S3 かローカルの filesystem に保存する Storage を作る
+ */
 export const createStorage = (config: StorageConfig): Storage => {
   switch (config.type) {
   case "s3":

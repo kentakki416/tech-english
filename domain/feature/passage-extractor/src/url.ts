@@ -37,9 +37,9 @@ const NON_PAGE_EXTENSIONS = new Set([
  * ページの URL を正規化する。base を基準に相対 URL を解決し、クエリとフラグメントを除いた `origin + pathname` を返す。
  * 解決できない URL と https 以外は null
  */
-export const normalizePageUrl = (raw: string, base: string): string | null => {
+export const normalizePageUrl = (rawUrl: string, base: string): string | null => {
   try {
-    const url = new URL(raw, base)
+    const url = new URL(rawUrl, base)
     return url.protocol === "https:" ? `${url.origin}${url.pathname}` : null
   } catch {
     return null
@@ -47,7 +47,7 @@ export const normalizePageUrl = (raw: string, base: string): string | null => {
 }
 
 /**
- * ページとして取得してよいパスか（.pdf / .zip / 画像などのファイルは false）。拡張子の大文字・小文字は区別しない
+ * ページとして取得してよいパスかを判定する。.pdf / .zip / 画像などのファイル（NON_PAGE_EXTENSIONS）は false。拡張子の大文字・小文字は区別しない
  */
 export const isFetchablePath = (pathname: string): boolean =>
   !NON_PAGE_EXTENSIONS.has(path.posix.extname(pathname).toLowerCase())

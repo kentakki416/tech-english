@@ -5,6 +5,6 @@ export type CollectSourceJobData = {
 }
 
 /**
- * 同じ記録に対する重複 enqueue を防ぐための決定的 jobId
+ * 英文の収集のジョブの jobId を、収集の実行の記録（runId）から作る。同じ記録の重複 enqueue を防ぐため、同じ runId なら同じ jobId にする
  */
 export const buildCollectSourceJobId = (runId: number): string => `collect-source-run-${runId}`

@@ -2,11 +2,12 @@ import { z } from "zod"
 
 /**
  * Intl.DateTimeFormat が受け付けるタイムゾーン名かを判定する
- *
- * Intl.supportedValuesOf("timeZone") の一覧では検証しない。ICU の正規名だけの一覧で、
- * UTC が含まれず、Asia/Kolkata のような新しい名前も欠けることがあるため（ブラウザや端末が返す名前と食い違う）
  */
 const isValidTimeZone = (value: string): boolean => {
+  /**
+   * Intl.supportedValuesOf("timeZone") の一覧では検証しない。ICU の正規名だけの一覧で、
+   * UTC が含まれず、Asia/Kolkata のような新しい名前も欠けることがあるため（ブラウザや端末が返す名前と食い違う）
+   */
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: value })
     return true

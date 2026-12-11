@@ -1,5 +1,8 @@
 import type { GrammarCatalogExample } from "@repo/domain"
 
+/**
+ * 例文の英文を、[[ ]] で囲んだ強調の部分とそれ以外の部分に、並びの順に分ける。空の部分は除く
+ */
 export const splitHighlightedText = (en: string): GrammarCatalogExample["enSegments"] =>
   en
     .split(/(\[\[[^[\]]+\]\])/)

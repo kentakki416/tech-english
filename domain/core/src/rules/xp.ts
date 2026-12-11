@@ -1,14 +1,21 @@
 import { XP_RULES } from "../const/xp"
 import type { XpAward, XpBreakdownItem, XpSourceCounts } from "../types/xp"
 
+/**
+ * XP の内訳から、内訳と獲得した XP の合計（earned）をまとめた XpAward を作る
+ */
 const buildXpAward = (breakdown: XpBreakdownItem[]): XpAward => ({
   breakdown,
   earned: breakdown.reduce((sum, item) => sum + item.amount, 0),
 })
 
+/**
+ * 内訳の無い、獲得した XP が 0 の XpAward を作る
+ */
 export const createEmptyXpAward = (): XpAward => buildXpAward([])
 
 /**
+ * 英文の問題を提出したときの XP を求める。初めての提出か繰り返しかで、基本の XP と 1 問正解ごとの XP を変える。
  * 正解が 0 問なら正解の内訳を出さない
  */
 export const calculateReadingAttemptXp = ({
@@ -33,6 +40,7 @@ export const calculateReadingAttemptXp = ({
 }
 
 /**
+ * 文法の節を完了したときの XP を求める。完了の基本の XP に、1 回目で正解した設問の数の分を足す。
  * 正解が 0 問なら正解の内訳を出さない
  */
 export const calculateGrammarSectionXp = ({ firstCorrectCount }: { firstCorrectCount: number }): XpAward => {
@@ -45,7 +53,8 @@ export const calculateGrammarSectionXp = ({ firstCorrectCount }: { firstCorrectC
 }
 
 /**
- * 正解の内訳は、それより前の最高点を上回った問題の数だけ（下回る・同じなら出さない）
+ * 章末テストを採点したときの XP を求める。初めての採点なら完了の XP を出す。
+ * 正解の内訳は、それより前の最高点を上回った問題の数だけ出す（下回る・同じなら出さない）
  */
 export const calculateGrammarTestSubmissionXp = ({
   correctCount,
@@ -68,18 +77,27 @@ export const calculateGrammarTestSubmissionXp = ({
   return buildXpAward(breakdown)
 }
 
+/**
+ * 単語カードを 1 枚復習したときの XP を求める
+ */
 export const calculateVocabularyReviewXp = (): XpAward =>
   buildXpAward([{ amount: XP_RULES.vocabularyReview, count: 1, kind: "vocabulary_review" }])
 
+/**
+ * 学習パスのユニットを終えたときの XP を求める
+ */
 export const calculateUnitCompletionXp = (): XpAward =>
   buildXpAward([{ amount: XP_RULES.unitCompleted, count: 1, kind: "unit_completed" }])
 
 /**
- * 内訳は渡した順につなぐ
+ * 複数の XpAward を 1 つにまとめる。内訳は渡した順につなぎ、合計を求め直す
  */
 export const mergeXpAwards = (awards: readonly XpAward[]): XpAward =>
   buildXpAward(awards.flatMap((award) => award.breakdown))
 
+/**
+ * XP の元になる活動の数（XpSourceCounts）から、獲得した XP の合計を求める
+ */
 export const calculateXpTotal = (counts: XpSourceCounts): number =>
   counts.readingFirstSubmissions.submissionCount * XP_RULES.readingFirstSubmission.base
   + counts.readingFirstSubmissions.correctCount * XP_RULES.readingFirstSubmission.perCorrectAnswer
