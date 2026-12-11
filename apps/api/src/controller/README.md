@@ -1,0 +1,220 @@
+# API の一覧
+
+api が受け付ける API の一覧。パスと、何をする API かだけを書く。リクエストとレスポンスの形は `@repo/api-schema`、作業の決まりは [`apps/api/CLAUDE.md`](../../CLAUDE.md) にある。
+
+API を足す・パスや認証や役割を変える・消すときは、同じ PR でこの表も直す。
+
+認証の列の意味は次のとおり。
+
+- **不要**：トークンが無くても呼べる。`/api/admin` の下でなければ、一般ユーザーのトークンが付いているときはログイン中のユーザーとして扱う
+- **ユーザー**：一般ユーザーの access token（Bearer）が要る。無い・検証できなければ 401
+- **admin**：admin の access token（Bearer）が要る。一般ユーザーのトークンでは呼べない
+
+「ローカルだけ」は `NODE_ENV` が `production` でない環境だけで、dev・min・prd には無い（404）。
+
+## 目次
+
+- [health](#health)
+- [media](#media)
+- [auth](#auth)
+- [user](#user)
+- [events](#events)
+- [memo](#memo)
+- [passage](#passage)
+- [attempt](#attempt)
+- [path](#path)
+- [dictionary](#dictionary)
+- [grammar](#grammar)
+- [grammar-progress](#grammar-progress)
+- [vocabulary](#vocabulary)
+- [admin](#admin)
+
+## health
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/health` | 不要 | プロセスが動いているかを返す（DB・Redis は見ない） |
+| GET | `/api/health/ready` | 不要 | DB と Redis に繋がるかを返す。どちらかが落ちていれば 503 |
+
+## media
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/media/*` | 不要 | cron が手元に書いた読み上げの mp3 を配信する。ローカルだけ（本番は S3 + CloudFront） |
+
+## auth
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| POST | `/api/auth/github` | 不要 | GitHub でログインする。初めてのアカウントならユーザーを作る |
+| POST | `/api/auth/google` | 不要 | Google でログインする。初めてのアカウントならユーザーを作る |
+| POST | `/api/auth/dev-login` | 不要 | email で選んだユーザーとして OAuth を通さずにログインする。ローカルだけ |
+| POST | `/api/auth/refresh` | 不要 | refresh token を新しい access token・refresh token に取り替える |
+| POST | `/api/auth/logout` | ユーザー | refresh token を失効させる |
+
+## user
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/user` | ユーザー | 自分のプロフィール（名前・email・アイコン・タイムゾーン）を返す |
+| PATCH | `/api/user` | ユーザー | 自分のタイムゾーンを変える |
+| DELETE | `/api/user` | ユーザー | 退会する |
+| GET | `/api/user/stats` | ユーザー | 自分の学習の成績（今日と累計・連続学習日数・目標の進み・正答率・XP・最近の挑戦）を返す |
+| GET | `/api/user/calendar` | ユーザー | 自分の日ごとの学習の記録を返す |
+| GET | `/api/user/attempts` | ユーザー | 自分の提出済みの挑戦の記録を返す |
+| GET | `/api/user/goal` | ユーザー | 自分の学習の目標を返す |
+| PUT | `/api/user/goal` | ユーザー | 自分の学習の目標を保存する |
+| GET | `/api/user/plan` | ユーザー | 自分のプランとできること、今日始めた新しい問題の数と上限を返す |
+| GET | `/api/user/reminder` | ユーザー | 自分のリマインダーの設定を返す |
+| PUT | `/api/user/reminder` | ユーザー | 自分のリマインダーの設定を保存する |
+
+## events
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| POST | `/api/events` | ユーザー | web・mobile から送られた行動イベントを記録に回す |
+
+## memo
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/memo` | 不要 | メモをすべて返す |
+| GET | `/api/memo/:id` | 不要 | メモを 1 件返す |
+| POST | `/api/memo` | 不要 | メモを作る |
+| PUT | `/api/memo/:id` | 不要 | メモの題名と本文を書き換える |
+| DELETE | `/api/memo/:id` | 不要 | メモを消す |
+
+## passage
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/passage` | ユーザー | 公開中の問題の一覧を、難易度・タグ・未挑戦で絞り込んで返す |
+| GET | `/api/passage/random` | ユーザー | 絞り込んだ公開中の問題から、まだ提出していない問題を 1 つ選ぶ |
+| GET | `/api/passage/:id` | ユーザー | 挑戦を始める前の問題の概要を返す |
+| POST | `/api/passage/:id/attempt` | ユーザー | 問題の挑戦を始める。期限内の挑戦中があればそれを返す |
+
+## attempt
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/attempt/in-progress` | ユーザー | 自分の期限内の挑戦中の一覧を返す |
+| GET | `/api/attempt/:id` | ユーザー | 自分の挑戦を返す。提出済みなら採点の結果と得た報酬も返す |
+| GET | `/api/attempt/:id/audio` | ユーザー | 挑戦の問題の読み上げの音声（段落ごとの mp3 の URL と単語の時刻）を返す |
+| POST | `/api/attempt/:id/submit` | ユーザー | 挑戦の回答を提出して採点し、採点の結果と得た報酬（XP・連続日数）を返す |
+
+## path
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/path` | ユーザー | 自分の学習パス（ユニットとマスの状態・今のマス）を返す |
+| POST | `/api/path/celebrations` | ユーザー | 埋めたマスの演出を見たことを記録する |
+
+## dictionary
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/dictionary` | ユーザー | 英単語を辞書で引き、見出し語と日本語の意味を返す |
+
+## grammar
+
+文法の教材の中身。進みの記録は [grammar-progress](#grammar-progress)。
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/grammar` | 不要 | 文法の教材の目次（部・章・節・章末テスト）を返す |
+| GET | `/api/grammar/sections/:section_key` | 不要 | 文法の節の本文と、正解を除いた確認問題を返す |
+| GET | `/api/grammar/tests/:chapter_key` | 不要 | 章末テストの問題（正解を除く）を返す |
+
+## grammar-progress
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/grammar-progress` | ユーザー | 自分の文法の進み（節ごとの正解の数・完了、章末テストの最高点・合格）を返す |
+| GET | `/api/grammar-progress/sections/:section_key` | ユーザー | 自分の節の進み（確認問題ごとの答えと正誤・完了できるか）を返す |
+| POST | `/api/grammar-progress/sections/:section_key/answers` | ユーザー | 確認問題 1 問の答えを採点して記録する |
+| POST | `/api/grammar-progress/sections/:section_key/complete` | ユーザー | 節を完了にし、得た報酬（XP・連続日数・学習パスのマス）を返す |
+| GET | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 自分の章末テストの成績と、最後の提出の答えを返す |
+| POST | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 章末テストの答えをまとめて採点して記録し、得た報酬を返す |
+
+## vocabulary
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/vocabulary/session` | ユーザー | 今日復習する単語のカードを返す（足りなければ新しい単語で埋める） |
+| POST | `/api/vocabulary/review` | ユーザー | カードの復習の答えを記録し、次に出す日を決め直す |
+| GET | `/api/vocabulary/summary` | ユーザー | 自分のカードの段階ごとの数と、今日復習する数・次に出す日を返す |
+
+## admin
+
+管理画面（`apps/admin`）のサーバー側だけが呼ぶ API。
+
+### 認証と admin
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| POST | `/api/admin/auth/google` | 不要 | Google で admin としてログインする。登録済みの admin でなければ 403 |
+| POST | `/api/admin/auth/dev-login` | 不要 | `@dev.local` の admin として Google を通さずにログインする。ローカルだけ |
+| POST | `/api/admin/auth/refresh` | 不要 | admin の refresh token を新しい access token・refresh token に取り替える |
+| POST | `/api/admin/auth/logout` | 不要 | admin の refresh token を失効させる（refresh token で本人を確かめる） |
+| GET | `/api/admin/me` | admin | ログイン中の admin の情報を返す |
+
+### ソース
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/admin/source` | admin | ソースの一覧を、状態ごとの問題の数と最新の収集の記録と合わせて返す |
+| GET | `/api/admin/source/suggestion` | admin | 入力した URL から、ソースの登録のフォームの初期値を返す |
+| GET | `/api/admin/source/:id` | admin | ソースの詳細を返す |
+| POST | `/api/admin/source` | admin | ソースを登録する |
+| PUT | `/api/admin/source/:id` | admin | ソースの編集で変えられる項目を書き換える |
+| DELETE | `/api/admin/source/:id` | admin | ソースを、その問題と解答の記録ごと消す |
+| POST | `/api/admin/source/:id/collection-runs` | admin | ソースの今すぐ収集を依頼する（収集は worker が行う）。worker のある環境だけ |
+
+### 問題
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/admin/passage` | admin | 問題の一覧を、状態・ソース・要確認で絞り込んで返す |
+| GET | `/api/admin/passage/:id` | admin | 問題の詳細（本文・用語集・設問・取得元・読み上げの音声）を返す |
+| PUT | `/api/admin/passage/:id` | admin | 下書きの問題の内容を書き換える |
+| POST | `/api/admin/passage/:id/publish` | admin | 下書きの問題を公開する |
+| POST | `/api/admin/passage/:id/reject` | admin | 下書きの問題を、理由を付けて却下する |
+| POST | `/api/admin/passage/:id/unpublish` | admin | 公開中の問題を下書きに戻す |
+| POST | `/api/admin/passage/:id/regenerate` | admin | 公開中でない問題の生成した内容を消し、生成待ちに戻す |
+| POST | `/api/admin/passage/:id/restore` | admin | 却下を取り消す |
+| POST | `/api/admin/passage/:id/attention/resolve` | admin | 問題の要確認の印を外す |
+| POST | `/api/admin/passage/:id/audio/retry` | admin | 作るのに失敗した読み上げの音声を作り直させる |
+| POST | `/api/admin/passage/:id/audio/regenerate` | admin | 作成済みの読み上げの音声の作り直しを依頼する |
+
+### 集計
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/admin/stats/overview` | admin | 期間の全体の集計（ユーザー数・挑戦の数・正答率など）と推移を返す |
+| GET | `/api/admin/stats/passage` | admin | 期間の問題ごとの成績を返す |
+| GET | `/api/admin/stats/passage/:id` | admin | 期間の 1 問の成績と、設問ごとの選択肢を選んだ割合を返す |
+
+### タグ
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/admin/tag` | admin | タグの一覧を、付いているソースの数と合わせて返す |
+| POST | `/api/admin/tag` | admin | タグを作る |
+| PUT | `/api/admin/tag/:id` | admin | タグの名前と色を書き換える |
+| DELETE | `/api/admin/tag/:id` | admin | タグを消す |
+
+### URL からの取り込み
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| POST | `/api/admin/url-import/preview` | admin | URL のページを本文候補に切り分け、候補ごとの扱いを返す（保存しない）。ローカルだけ |
+| POST | `/api/admin/url-import` | admin | URL のページを本文候補に切り分け、生成待ちの問題として保存する。ローカルだけ |
+
+### ユーザー
+
+| メソッド | パス | 認証 | 何をするか |
+| --- | --- | --- | --- |
+| GET | `/api/admin/user` | admin | ユーザーの一覧を返す |
+| GET | `/api/admin/user/:id` | admin | ユーザーの詳細（プロフィール・学習の成績・覚えた単語の数）を返す |
+| GET | `/api/admin/user/:id/calendar` | admin | ユーザーの日ごとの学習の記録を返す |
+| GET | `/api/admin/user/:id/attempts` | admin | ユーザーの挑戦の記録を返す |

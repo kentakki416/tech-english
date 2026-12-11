@@ -195,10 +195,12 @@ pnpm typecheck    # 型チェック（tsc --noEmit。web / admin は next typege
 各ディレクトリでの作業時は **対応する `CLAUDE.md` を参照してください**:
 
 - API → `apps/api/CLAUDE.md`（レイヤードアーキテクチャ / Result型 / テスト戦略 / dotenvx / Admin方針 / DI assembly）
+- API の一覧 → `apps/api/src/controller/README.md`（メソッド・パス・認証・何をする API か）
 - Web → `apps/web/CLAUDE.md`
 - Admin → `apps/admin/CLAUDE.md`
 - Mobile → `apps/mobile/CLAUDE.md`
 - Cron → `apps/cron/CLAUDE.md`（task / repository 構造 / env 検証 / runTask と終了コード / Docker / 本番起動想定）
+- cron のタスクの一覧 → `apps/cron/src/task/README.md`（起動の名前・何をするか・いつ実行されるか）
 - Worker → `apps/worker/CLAUDE.md`（Queue 抽象 / BullMQ → 他実装への切り替え方 / 新 Queue の追加手順 / 冪等性）
 - スキーマ → `domain/api-schema/CLAUDE.md`（スキーマ命名規則）
 - DB → `packages/db/CLAUDE.md`（コマンド / テーブルを変える手順）
@@ -209,6 +211,7 @@ pnpm typecheck    # 型チェック（tsc --noEmit。web / admin は next typege
 - 仕様書・設計書は **main には置かず、`kentakki416` ブランチの `docs/kentakki416/tasks/{feature}/` にだけ置く**（main に merge しないブランチ。読むときは `git fetch origin kentakki416` してから `git show origin/kentakki416:docs/kentakki416/tasks/...`）。**コードのコメントや main のドキュメントから、設計書へのリンク・パスと、設計書の名前・節名での参照（「〜 README「〜」」など）を書かない**（設計書が変わったときに更新漏れが起きるため。辿り方はルートの `README.md` に 1 か所だけ書いてある）。**実装前に必ず `design-feature` skill で作成する**（構成・テンプレート・step の書き方は同 skill が持つ）。デザインモックは `design-mock` skill
 - ドキュメントは日本語で書く
 - **ディレクトリの `README.md` には、そのディレクトリが何か・設計思想（なぜその形にしたか、採らなかった案）・使い方・ディレクトリの分け方だけを書く。** 実装の細部・具体的なファイルのパス・タスクやエンドポイントの一覧は書かない（関係の無い PR で README の差分が増え、更新漏れで古くなるため）。それらはコードの説明コメントか、そのコードの近くに書く
+- **例外として、API の一覧（`apps/api/src/controller/README.md`）と cron のタスクの一覧（`apps/cron/src/task/README.md`）は、一覧として保守する。** コードを読まずに、どの API・タスクがあり、いつ動くかを分かるようにするため。API を足す・パスや認証や役割を変える・消すときは API の一覧を、cron のタスクを足す・スケジュール（`infra/terraform` の EventBridge Scheduler）を変える・消すときはタスクの一覧を、同じ PR で直す。一覧はこの 2 か所にだけ置き、ほかの md からはここを指す
 - **`CLAUDE.md` には、そのディレクトリで作業するときの決まり（コマンド・規約・手順）を書く。** ルートの `README.md` はプロジェクト全体の案内・オンボーディング・環境構築の手順で、役割が違う
 - **図は Mermaid で書く**（フロー図 / シーケンス図 / ER 図 / 状態遷移図）。ASCII アートは使わない
 
