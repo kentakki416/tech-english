@@ -11,7 +11,7 @@ const API_BASE_URL = env.API_URL
 const SIGN_OUT_PATH = "/api/auth/signout"
 
 /**
- * api が 2xx 以外を返したときのエラー。HTTP の status と、api が返したエラーのボディ（JSON として読めなければ undefined）を持つ
+ * api が 2xx 以外を返したときのエラー（401 は onUnauthorized が "throw" のときだけ）。HTTP の status と、api が返したエラーのボディ（JSON として読めなければ undefined）を持つ
  */
 export class ApiClientError extends Error {
   constructor(
