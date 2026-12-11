@@ -6,10 +6,12 @@ import { formatGrammarSectionKindCounts, formatGrammarMinutes } from "@/features
 import { GrammarInlineText } from "./GrammarInlineText"
 
 /**
- * 難易度の札は紙の上でコントラストが足りないので、扉の外に置く。
- * 640px 未満はルミを番号の行の右に重ね、375×667 でも扉の下の主要ボタンを最初の画面に入れる
+ * 文法の章のトップの扉（紙の地の見出し）。章の番号・名前・説明・節の数と種類・所要時間・章末テストの問題の数と、読んでいるルミを出す
  */
 export function GrammarChapterCover({ chapter }: { chapter: GrammarChapter }) {
+  /**
+   * 難易度の札は紙の上でコントラストが足りないので、扉には入れず外に置く
+   */
   return (
     <header className="relative rounded-card bg-linear-to-b from-paper to-paper-deep px-5 py-6 text-ink shadow-[0_2px_0_var(--color-paper-edge)] sm:flex sm:items-center sm:gap-6 sm:px-10 sm:py-8">
       <div className="min-w-0 flex-1">
@@ -25,6 +27,9 @@ export function GrammarChapterCover({ chapter }: { chapter: GrammarChapter }) {
           <span>章末テスト {chapter.test.exercise_count} 問</span>
         </p>
       </div>
+      {/**
+        * 640px 未満はルミを番号の行の右に重ね、375×667 でも扉の下の主要ボタンを最初の画面に入れる
+        */}
       <Lumi isEager className="absolute top-4 right-4 size-[72px] sm:static sm:size-40" pose="read" size={160} />
     </header>
   )

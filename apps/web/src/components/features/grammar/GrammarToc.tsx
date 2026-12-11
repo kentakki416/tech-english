@@ -29,6 +29,9 @@ const CURRENT_ROW_CLASS = defineClassNames(
 
 const IDLE_ROW_CLASS = defineClassNames("text-fg-muted hover:bg-raised/60 hover:text-fg")
 
+/**
+ * 目次の節の状態の印を出す。完了はチェック（読み上げは完了の名前）、途中は途中の文字を出し、まだ始めていない節には何も出さない
+ */
 function SectionStateMark({ state }: { state: GrammarSectionState }) {
   switch (state) {
   case "completed":
@@ -48,8 +51,8 @@ function SectionStateMark({ state }: { state: GrammarSectionState }) {
 }
 
 /**
- * 種類（読む / 解く）はアイコンと文字の両方で出す。名前の幅を取るため、番号の右に名前、その下に種類と分を並べる。
- * sectionStates を渡さないときは、完了と途中の印を出さない
+ * 章の目次を出す。章の名前・節ごとの番号と名前と種類（読む / 解く。アイコンと文字）と分・章末テスト・ほかの章（開閉）を、それぞれのページへのリンクで並べる。
+ * currentKey の節は今の節として示し、sectionStates を渡したときだけ節に完了と途中の印を付ける
  */
 export function GrammarToc({
   catalog,
@@ -80,6 +83,9 @@ export function GrammarToc({
                 href={buildGrammarSectionHref(section.key)}
               >
                 <span className="w-7 shrink-0 pt-px font-display text-xs leading-5 tabular-nums">{formatGrammarSectionNumber(chapter.number, section.number)}</span>
+                {/**
+                  * 名前の幅を取るため、番号の右に名前、その下に種類と分を並べる
+                  */}
                 <span className="min-w-0 flex-1">
                   <span className="block leading-5 [word-break:auto-phrase]">{section.title}</span>
                   <span className="mt-1 flex items-center gap-1 text-xs font-normal text-fg-faint">

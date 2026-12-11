@@ -6,6 +6,9 @@ const ICON_PATHS: Record<GrammarSectionKind, string> = {
   read: NAV_ICON_PATHS.grammar,
 }
 
+/**
+ * 節の種類（読む / 解く）のアイコンを描く。読み上げからは外す
+ */
 export function GrammarKindIcon({ kind }: { kind: GrammarSectionKind }) {
   return (
     <svg aria-hidden className="size-4 shrink-0" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">

@@ -13,7 +13,7 @@ import { formatMonthDayInTimeZone } from "@/libs/format"
 import { GrammarTestResultList } from "./GrammarTestResultList"
 
 /**
- * 始める前のカードの枠（章の名前・問題の数・所要時間・決まり）。自分の結果とボタンは children
+ * 章末テストを始める前のカードの枠。章の名前・問題の数・所要時間・合格の決まり・途中の答えを端末に保存することを出し、自分の結果とボタンは children で受ける
  */
 export function GrammarTestIntroFrame({ chapterLabel, children, exerciseCount, minutes }: { chapterLabel: string, children: ReactNode, exerciseCount: number, minutes: number }) {
   return (
@@ -33,9 +33,19 @@ export function GrammarTestIntroFrame({ chapterLabel, children, exerciseCount, m
 
 type LastSubmission = NonNullable<GetGrammarTestProgressResponse["last_submission"]>
 
-const describeLastSubmission = (last: LastSubmission, timeZone: string): string =>
-  describeLastTestSubmission({ correctCount: last.correct_count, exerciseCount: last.exercise_count, submittedDateLabel: formatMonthDayInTimeZone(last.submitted_at, timeZone) })
+/**
+ * 前回の採点の点と、採点した日（timeZone での月日）を「前回 3 / 5（…）」の文にする
+ */
+const describeLastSubmission = (lastSubmission: LastSubmission, timeZone: string): string =>
+  describeLastTestSubmission({
+    correctCount: lastSubmission.correct_count,
+    exerciseCount: lastSubmission.exercise_count,
+    submittedDateLabel: formatMonthDayInTimeZone(lastSubmission.submitted_at, timeZone),
+  })
 
+/**
+ * 章末テストの自分の記録として、最高点と合格の印、前回の点と日付、前回の結果を開閉するボタンを出す。まだ採点していなければ「まだ受けていません」を出す
+ */
 function GrammarTestRecord({
   isLastShown,
   lastResultsId,
@@ -49,8 +59,8 @@ function GrammarTestRecord({
   timeZone: string
   onToggleLast: () => void
 }) {
-  const last = progress.last_submission
-  if (progress.best_correct_count === null || last === null) return <p className="text-sm text-fg-muted">まだ受けていません</p>
+  const lastSubmission = progress.last_submission
+  if (progress.best_correct_count === null || lastSubmission === null) return <p className="text-sm text-fg-muted">まだ受けていません</p>
 
   return (
     <div className="space-y-2 text-sm text-fg tabular-nums">
@@ -61,7 +71,7 @@ function GrammarTestRecord({
           : <span className="inline-flex h-6 items-center rounded-full border border-line-strong px-2.5 text-xs font-bold text-fg-muted">合格の印はまだです</span>}
       </p>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-fg-muted">{describeLastSubmission(last, timeZone)}</span>
+        <span className="text-fg-muted">{describeLastSubmission(lastSubmission, timeZone)}</span>
         <Button aria-controls={isLastShown ? lastResultsId : undefined} aria-expanded={isLastShown} size="sm" variant="ghost" onClick={onToggleLast}>
           前回の結果を見る
         </Button>
@@ -71,7 +81,8 @@ function GrammarTestRecord({
 }
 
 /**
- * 始める前。端末に途中の答えがあれば「続きから」を主にし、「最初から」で消して始められるようにする
+ * 章末テストを始める前の画面。自分の記録と、端末に途中の答えがあれば答えた数・「続きから」・「最初から」を、無ければ「始める」を出す。
+ * 「前回の結果を見る」で前回の問題ごとの結果を開閉し、開いたら結果の一覧までスクロールする
  */
 export function GrammarTestIntro({
   chapterLabel,
@@ -97,7 +108,7 @@ export function GrammarTestIntro({
   const [isLastShown, setIsLastShown] = useState(false)
   const lastResultsId = useId()
   const lastResultsRef = useRef<HTMLDivElement>(null)
-  const last = progress.last_submission
+  const lastSubmission = progress.last_submission
   const exerciseKeys = test.exercises.map(exercise => exercise.key)
 
   /**
@@ -135,9 +146,9 @@ export function GrammarTestIntro({
           </div>
         )}
       </GrammarTestIntroFrame>
-      {isLastShown && last && (
+      {isLastShown && lastSubmission && (
         <div ref={lastResultsRef} className="mt-10 scroll-mt-4" id={lastResultsId}>
-          <GrammarTestResultList choiceOrders={choiceOrders} exercises={test.exercises} heading={`${describeLastSubmission(last, timeZone)}の結果`} results={last.results} />
+          <GrammarTestResultList choiceOrders={choiceOrders} exercises={test.exercises} heading={`${describeLastSubmission(lastSubmission, timeZone)}の結果`} results={lastSubmission.results} />
         </div>
       )}
     </>

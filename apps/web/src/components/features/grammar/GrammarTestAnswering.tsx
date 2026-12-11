@@ -60,8 +60,8 @@ const CHOICE_KEY_PATTERN = /^[1-4]$/
 const NUMBER_TAB_CLASS = `relative grid size-11 shrink-0 place-items-center rounded-control border font-display text-sm font-extrabold tabular-nums disabled:cursor-default ${FOCUS_RING_CLASS}`
 
 /**
- * 答えている画面（番号のタブ・問題のカード・前後と採点のボタン）。正誤は出さず、答えるたびに端末へ保存する。
- * ショートカット（1〜4・J / K・Enter・Backspace）は画面全体で受ける（問題を解くだけの画面なので）。入力欄の中の文字は奪わない
+ * 章末テストで答えている画面。番号のタブ・問題のカード・前後と採点のボタンを出し、正誤は出さずに答えるたびに端末へ保存して、全問そろえば採点に送る（通れば onSubmitted に渡す）。
+ * ショートカット（1〜4・J / K・Enter・Backspace）を画面全体で受け、入力欄の中の打鍵は奪わない
  */
 export function GrammarTestAnswering({
   chapterHref,
@@ -118,7 +118,7 @@ export function GrammarTestAnswering({
    * 採点が通った後と、問題が更新されて採点できなかった後は、残っていた保存の Effect が端末に書き戻さないようにする
    */
   const isSavingStoppedRef = useRef(false)
-  const blockerId = useId()
+  const submitBlockerId = useId()
   const fillBlankReasonId = useId()
   const fillBlankReasonRef = useRef<HTMLParagraphElement>(null)
   const isSending = submitStatus === "sending"
@@ -126,9 +126,9 @@ export function GrammarTestAnswering({
    * 送れなかった後も答えを変えさせない。送り直しは同じ client_activity_id なので、1 回目が api に届いていれば 1 回目の答えで採点されるため
    */
   const isAnswerLocked = isSending || submitStatus === "failed"
-  const isLast = currentIndex === exercises.length - 1
+  const isLastExercise = currentIndex === exercises.length - 1
   const canSubmit = canSubmitGrammarTest(exerciseKeys, answers)
-  const blocker = describeTestSubmitBlocker(exerciseKeys, answers)
+  const submitBlocker = describeTestSubmitBlocker(exerciseKeys, answers)
   const firstUnansweredIndex = findFirstUnansweredIndex(exerciseKeys, answers)
   const choiceOrder = choiceOrders.get(currentExercise.key) ?? []
 
@@ -166,33 +166,49 @@ export function GrammarTestAnswering({
     if (submitStatus === "failed" || submitStatus === "invalid") retryRef.current?.focus()
   }, [submitStatus])
 
-  const moveTo = (index: number) => {
+  /**
+   * 指定した番号の問題へ移ってヒントを閉じ、描き直した後に問いの見出しへフォーカスを移す。送信中・範囲の外・今の問題を指したときは何もしない
+   */
+  const moveToExercise = (index: number) => {
     if (isSending || index < 0 || index >= exercises.length || index === currentIndex) return
     shouldFocusHeadingRef.current = true
     setCurrentIndex(index)
     setIsHintOpen(false)
   }
 
+  /**
+   * 今の問題の答えの途中の値を替え、そこから作った答えを答えの一覧に入れる（答えにならない値なら一覧から消す）
+   */
   const changeDraft = (next: ExerciseDraft) => {
     setDrafts(previous => new Map(previous).set(currentExercise.key, next))
     setAnswers(previous => updateTestAnswer(previous, currentExercise.key, buildGrammarAnswer(currentExercise, next)))
   }
 
   /**
-   * 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で採点した選択肢からフォーカスが外れる）、選び直しだけを止める
+   * 4 択の選択肢を選んで答えにし、選ぶ音を鳴らす。送信中と送れなかった後は何もしない
    */
   const selectChoice = (choiceIndex: number) => {
+    /**
+     * 送信中も選択肢はボタンのまま残し（押せない部品に替えると、Enter で採点した選択肢からフォーカスが外れる）、選び直しだけをここで止める
+     */
     if (isAnswerLocked) return
     changeDraft({ ...draft, choiceIndex })
     sound.playChoice()
   }
 
-  const changePlaced = (placed: number[]) => {
+  /**
+   * 並べ替えで置いた語の並びを替えて答えにする。語を置いて増えたときだけ選ぶ音を鳴らす
+   */
+  const changePlacedTokens = (placed: number[]) => {
     if (placed.length > draft.placed.length) sound.playChoice()
     changeDraft({ ...draft, placed })
   }
 
-  const submit = async () => {
+  /**
+   * 全問の答えを採点に送る。送る前に送信中として端末へ保存し、採点が通れば保存を消して onSubmitted に渡す。
+   * 問題が更新されていた（invalid）ときは保存を消し、通らなかったときは結果（invalid・failed）を画面に出す。送信中と全問そろっていないときは何もしない
+   */
+  const submitAnswers = async () => {
     if (isSending || !canSubmitGrammarTest(exerciseKeys, answers)) return
     setSubmitStatus("sending")
     const submittedSeconds = activeSeconds
@@ -227,9 +243,9 @@ export function GrammarTestAnswering({
   }
 
   /**
-   * 答えていなければ進まない。最後の問題では採点する（全問そろっていなければ何もしない）
+   * 次の問題へ進み、最後の問題では採点に送る（全問そろっていなければ送らない）。今の問題に答えていなければ進まず、答えにならない理由が出ていればそれを画面に入れる
    */
-  const advance = () => {
+  const advanceOrSubmit = () => {
     if (findTestAnswer(answers, currentExercise.key) === undefined) {
       /**
        * 640px 未満は下端に張り付く前後のボタンの区画があり、入力欄の下の理由がその裏に入ることがある
@@ -237,18 +253,22 @@ export function GrammarTestAnswering({
       fillBlankReasonRef.current?.scrollIntoView({ block: "nearest" })
       return
     }
-    if (isLast) void submit()
-    else moveTo(currentIndex + 1)
+    if (isLastExercise) void submitAnswers()
+    else moveToExercise(currentIndex + 1)
   }
 
-  const handleKeydown = useEffectEvent((event: KeyboardEvent) => {
+  /**
+   * 押したキーをショートカットとして扱う。J / K で前後の問題へ移り、4 択では 1〜4 で選んでその選択肢にフォーカスを移し、並べ替えでは Backspace で最後に置いた語を戻し、
+   * Enter で次へ進む（最後の問題では採点に送る）。IME の変換中・修飾キー付き・送信中・入力欄の中のキーは扱わない
+   */
+  const applyKeyboardShortcut = useEffectEvent((event: KeyboardEvent) => {
     if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || isSending) return
     const target = event.target instanceof HTMLElement ? event.target : null
     if (target && (target.isContentEditable || target.matches(TEXT_FIELD_SELECTOR))) return
     const key = event.key.toLowerCase()
     if (key === "j" || key === "k") {
       event.preventDefault()
-      moveTo(currentIndex + (key === "j" ? 1 : -1))
+      moveToExercise(currentIndex + (key === "j" ? 1 : -1))
       return
     }
     if (currentExercise.type === "choice" && CHOICE_KEY_PATTERN.test(key)) {
@@ -275,13 +295,19 @@ export function GrammarTestAnswering({
     const isSelectedChoice = target !== null && cardRef.current?.contains(target) === true && target.getAttribute("aria-pressed") === "true"
     if (target?.closest(SELF_ACTIVATING_SELECTOR) && !isSelectedChoice) return
     event.preventDefault()
-    advance()
+    advanceOrSubmit()
   })
 
+  /**
+   * 問題を解くだけの画面なので、ショートカットは画面全体（window）で受ける
+   */
   useEffect(() => {
-    const listener = (event: KeyboardEvent) => handleKeydown(event)
-    window.addEventListener("keydown", listener)
-    return () => window.removeEventListener("keydown", listener)
+    /**
+     * window で受けた keydown を applyKeyboardShortcut に渡す
+     */
+    const forwardKeydown = (event: KeyboardEvent) => applyKeyboardShortcut(event)
+    window.addEventListener("keydown", forwardKeydown)
+    return () => window.removeEventListener("keydown", forwardKeydown)
   }, [])
 
   return (
@@ -292,7 +318,7 @@ export function GrammarTestAnswering({
           canSubmit,
           currentNumber: currentIndex + 1,
           isSubmitting: isSending,
-          onSubmit: () => void submit(),
+          onSubmit: () => void submitAnswers(),
         }}
         chapterHref={chapterHref}
         exerciseCount={exercises.length}
@@ -315,7 +341,7 @@ export function GrammarTestAnswering({
                     aria-label={isAnswered ? `問 ${index + 1}（回答済み）` : `問 ${index + 1}`}
                     className={`${NUMBER_TAB_CLASS} ${isCurrent ? "border-line-strong bg-raised text-fg" : "border-line text-fg-muted hover:bg-raised hover:text-fg"}`}
                     disabled={isSending}
-                    onClick={() => moveTo(index)}
+                    onClick={() => moveToExercise(index)}
                     type="button"
                   >
                     {index + 1}
@@ -345,7 +371,7 @@ export function GrammarTestAnswering({
               exercise={currentExercise}
               feedback={null}
               placed={draft.placed}
-              onPlacedChange={isAnswerLocked ? undefined : changePlaced}
+              onPlacedChange={isAnswerLocked ? undefined : changePlacedTokens}
             />
           )}
           {currentExercise.type === "fill_blank" && (
@@ -355,7 +381,7 @@ export function GrammarTestAnswering({
                 exercise={currentExercise}
                 feedback={null}
                 text={draft.text}
-                onSubmitRequest={advance}
+                onSubmitRequest={advanceOrSubmit}
                 onTextChange={isAnswerLocked ? undefined : text => changeDraft({ ...draft, text })}
               />
               {/**
@@ -371,36 +397,36 @@ export function GrammarTestAnswering({
           */}
         <BottomActionBar className="mx-[calc(50%-50vw)] mt-6 px-[calc(50vw-50%)] sm:mx-0 sm:px-0" placement="page-bottom">
           <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-between">
-            <Button disabled={currentIndex === 0 || isSending} size="md" variant="secondary" onClick={() => moveTo(currentIndex - 1)}>
+            <Button disabled={currentIndex === 0 || isSending} size="md" variant="secondary" onClick={() => moveToExercise(currentIndex - 1)}>
               前の問題
               <span className="hidden lg:inline-flex"><Keycap isInButton>K</Keycap></span>
             </Button>
-            {isLast ? (
+            {isLastExercise ? (
               <Button
-                aria-describedby={blocker === null ? undefined : blockerId}
+                aria-describedby={submitBlocker === null ? undefined : submitBlockerId}
                 disabled={!canSubmit}
                 isBusy={isSending}
                 size="lg"
                 variant="primary"
-                onClick={() => void submit()}
+                onClick={() => void submitAnswers()}
               >
                 {isSending ? "採点しています" : "採点する"}
                 <span className="hidden lg:inline-flex"><Keycap isInButton>Enter</Keycap></span>
               </Button>
             ) : (
-              <Button disabled={isSending} size="md" variant="secondary" onClick={() => moveTo(currentIndex + 1)}>
+              <Button disabled={isSending} size="md" variant="secondary" onClick={() => moveToExercise(currentIndex + 1)}>
                 次の問題
                 <span className="hidden lg:inline-flex"><Keycap isInButton>J</Keycap></span>
               </Button>
             )}
           </div>
-          {isLast && blocker !== null && (
-            <p className="mt-3 flex flex-wrap items-center justify-end gap-x-3 text-[13px] text-fg-muted" id={blockerId}>
-              {blocker}
+          {isLastExercise && submitBlocker !== null && (
+            <p className="mt-3 flex flex-wrap items-center justify-end gap-x-3 text-[13px] text-fg-muted" id={submitBlockerId}>
+              {submitBlocker}
               {firstUnansweredIndex !== null && firstUnansweredIndex !== currentIndex && (
                 <button
                   className={`font-semibold text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}
-                  onClick={() => moveTo(firstUnansweredIndex)}
+                  onClick={() => moveToExercise(firstUnansweredIndex)}
                   type="button"
                 >
                   問 {firstUnansweredIndex + 1} へ
@@ -412,7 +438,7 @@ export function GrammarTestAnswering({
         {submitStatus === "failed" && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-control border border-wrong px-4 py-3" role="alert">
             <p className="text-sm text-fg">採点できませんでした。通信を確かめてもう一度送ってください（答えは送ったときのままです）</p>
-            <Button ref={retryRef} size="sm" variant="secondary" onClick={() => void submit()}>もう一度送る</Button>
+            <Button ref={retryRef} size="sm" variant="secondary" onClick={() => void submitAnswers()}>もう一度送る</Button>
           </div>
         )}
         {submitStatus === "invalid" && (

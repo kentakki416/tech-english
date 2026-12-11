@@ -6,12 +6,19 @@ import { renderToString } from "react-dom/server"
 import { GrammarTranslationScope } from "@/components/features/grammar/GrammarTranslationScope"
 import { GrammarTranslationToggle } from "@/components/features/grammar/GrammarTranslationToggle"
 
+/**
+ * isInitiallyHidden を渡した GrammarTranslationScope の中に、和訳の切り替えボタンを置いた要素を作る
+ */
 const buildScope = (isInitiallyHidden: boolean) => (
   <GrammarTranslationScope isInitiallyHidden={isInitiallyHidden}>
     <GrammarTranslationToggle />
   </GrammarTranslationScope>
 )
 
+/**
+ * サーバーで描いた HTML を document に置き、setCookieBeforeHydration で cookie を変えてから hydration する。
+ * hydration の食い違いで呼ばれる onRecoverableError のモックを返す
+ */
 const hydrateScope = async (isInitiallyHidden: boolean, setCookieBeforeHydration: () => void) => {
   const container = document.createElement("div")
   container.innerHTML = renderToString(buildScope(isInitiallyHidden))

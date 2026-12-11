@@ -6,16 +6,16 @@ import { loadSectionLearnerState } from "@/features/grammar/load-section-learner
 import { GrammarToc } from "./GrammarToc"
 
 /**
- * 進みを読めなかったときは印なしで出す
+ * 開いている章の目次を、ログインしていれば自分の進み（節の完了・途中の印）を付けて出す。ログインしていないときと、進みを読めなかったときは印なしで出す
  */
 export async function GrammarProgressToc({ catalog, chapter, currentKey }: { catalog: GetGrammarCatalogResponse, chapter: GrammarChapter, currentKey: string }) {
-  const learner = await loadSectionLearnerState(currentKey)
+  const learnerState = await loadSectionLearnerState(currentKey)
   return (
     <GrammarToc
       catalog={catalog}
       chapter={chapter}
       currentKey={currentKey}
-      sectionStates={learner.status === "signed_in" ? buildGrammarSectionStateMap(learner.progress) : undefined}
+      sectionStates={learnerState.status === "signed_in" ? buildGrammarSectionStateMap(learnerState.progress) : undefined}
     />
   )
 }

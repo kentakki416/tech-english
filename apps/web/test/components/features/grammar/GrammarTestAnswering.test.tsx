@@ -46,12 +46,18 @@ const RESPONSE: SubmitGrammarTestResponse = {
 
 const STORAGE_KEY = "grammar-test-progress:1:passive-voice"
 
+/**
+ * 3 問の TEST の答える画面を、start で上書きした始まりの状態で描く。onSubmit・onSubmitted のモックと、問題を差し替えて描き直す関数を返す
+ */
 const renderAnswering = (
   onSubmit = vi.fn().mockResolvedValue({ response: RESPONSE, status: "submitted" }),
   start: Partial<GrammarTestSessionStart> = {},
 ) => {
   const onSubmitted = vi.fn()
   const sessionStart = { activeSeconds: 0, answers: {}, clientActivityId: CLIENT_ACTIVITY_ID, currentIndex: 0, exercisesFingerprint: "fingerprint", isSubmitPending: false, ...start }
+  /**
+   * test の問題で、答える画面の要素を作る
+   */
   const buildAnswering = (test: GetGrammarTestResponse) => (
     <GrammarTestAnswering
       chapterHref="/grammar/passive-voice"
@@ -68,6 +74,9 @@ const renderAnswering = (
   return { onSubmit, onSubmitted, rerenderWithTest: (test: GetGrammarTestResponse) => rerender(buildAnswering(test)) }
 }
 
+/**
+ * 3 問すべてに答える。1 問目は数字のキーで選び、2 問目は語を順に押して並べ、3 問目は空所に入力する（問題は j のキーで次へ移る）
+ */
 const answerAll = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.keyboard("2")
   await user.keyboard("j")
