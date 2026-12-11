@@ -5,8 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 import { THEME_COLORS } from "@/const/design-theme"
 
 /**
- * 結果画面はタブの上のスタックに積まれているので、スタックにあるタブまで戻してそのタブを開く
- * （replace だとタブがスタックに 2 つ積まれる）
+ * 結果画面の上に「問題一覧」と「マイページへ」のボタンを表示する。押すと、スタックにあるタブまで戻してそのタブを開く
  */
 export function ResultTopBar() {
   const router = useRouter()

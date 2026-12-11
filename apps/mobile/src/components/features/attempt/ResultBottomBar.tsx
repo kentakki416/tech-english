@@ -10,7 +10,8 @@ import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
 
 /**
- * どちらのボタンも開始確認を開く（新しい挑戦は開始確認から始める）
+ * 結果画面の下に「もう一度解く」と「次の問題を解く」のボタンを表示する。どちらも問題の開始確認を開き、
+ * 「もう一度解く」は同じ問題を、「次の問題を解く」は無作為に選んだ問題を開く
  */
 export function ResultBottomBar({ passageId }: { passageId: number }) {
   const router = useRouter()
@@ -20,23 +21,29 @@ export function ResultBottomBar({ passageId }: { passageId: number }) {
    */
   const isPickingRef = useRef(false)
 
-  const retry = () => router.push(`/passages/${passageId}`)
+  /**
+   * 同じ問題の開始確認を開く
+   */
+  const openSamePassage = () => router.push(`/passages/${passageId}`)
 
   /**
-   * finally を使わない（React Compiler が try / finally の関数を含むコンポーネントを最適化しないため）
+   * 無作為に選んだ問題の開始確認を開く。選んでいる間は押せなくし、問題が無い・選べなかったときはダイアログで知らせる
    */
   const openNextPassage = async () => {
     if (isPickingRef.current) return
     isPickingRef.current = true
     setIsPicking(true)
     try {
-      const id = await passageApi.getRandom(EMPTY_PASSAGE_FILTER)
-      if (id === null) Alert.alert("問題がありません", "解ける問題が見つかりませんでした。")
-      else router.push(`/passages/${id}`)
+      const randomPassageId = await passageApi.getRandom(EMPTY_PASSAGE_FILTER)
+      if (randomPassageId === null) Alert.alert("問題がありません", "解ける問題が見つかりませんでした。")
+      else router.push(`/passages/${randomPassageId}`)
     } catch (error) {
       console.warn("Failed to pick a random passage:", error)
       Alert.alert("問題を選べませんでした", "時間をおいて再度お試しください。")
     }
+    /**
+     * finally を使わない（React Compiler が try / finally の関数を含むコンポーネントを最適化しないため）
+     */
     isPickingRef.current = false
     setIsPicking(false)
   }
@@ -44,7 +51,7 @@ export function ResultBottomBar({ passageId }: { passageId: number }) {
   return (
     <SafeAreaView edges={{ bottom: "maximum" }} style={styles.bar}>
       <View style={styles.button}>
-        <SecondaryButton label="もう一度解く" onPress={retry} />
+        <SecondaryButton label="もう一度解く" onPress={openSamePassage} />
       </View>
       <View style={styles.button}>
         <PrimaryButton isDisabled={isPicking} label="次の問題を解く" onPress={openNextPassage} />

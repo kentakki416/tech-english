@@ -3,7 +3,7 @@ import { Linking, type StyleProp, StyleSheet, Text, type TextStyle } from "react
 import { THEME_COLORS } from "@/const/design-theme"
 
 /**
- * OS のブラウザで開くのでアプリを離れる。解答画面では、その間タイマーが止まる（AppState が active でなくなるため）
+ * children を、押すと url を OS のブラウザで開く（アプリを離れる）リンクの文字で表示する。開けなかったときは警告のログだけ出す
  */
 export function ExternalLinkText({ children, style, url }: { children: React.ReactNode, style?: StyleProp<TextStyle>, url: string }) {
   return (

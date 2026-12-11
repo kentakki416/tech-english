@@ -8,6 +8,9 @@ import { THEME_COLORS } from "@/const/design-theme"
  */
 const TIME_STEP_MINUTES = 15
 
+/**
+ * 通知の時刻を表示し、「−」「＋」を押すと 15 分早める・遅らせる分（-15・15）で onShift を呼ぶ
+ */
 export function ReminderTimeStepper({ time, onShift }: { time: string, onShift: (minutes: number) => void }) {
   return (
     <View style={styles.timeRow}>

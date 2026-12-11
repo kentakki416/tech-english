@@ -4,7 +4,8 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { THEME_COLORS } from "@/const/design-theme"
 
 /**
- * 失敗したらダイアログの中に理由を出す（web と同じ。回答は端末に残っているので再送できる）
+ * 回答を提出する前の確認のダイアログを表示する。未回答の設問があればその数と、不正解として採点されることを出し、errorMessage があれば中に出す。
+ * 「提出する」で onSubmit、「戻る」で onCancel を呼び、提出している間は閉じられない
  */
 export function SubmitConfirmModal({
   errorMessage,

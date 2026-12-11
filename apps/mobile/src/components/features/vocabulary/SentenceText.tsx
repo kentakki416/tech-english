@@ -29,8 +29,7 @@ function InkText({ text }: { text: string }) {
 }
 
 /**
- * 本文の 1 文。単語に蛍光ペンのような琥珀の塗りを付ける（本文の根拠の強調と同じ考え方で、紙の上なので少し濃くする）。
- * 1 文を再生している間は塗りを濃くする（入れ子の Text は影を付けられず、ネイティブで動かせないため、web のように光らせない）
+ * 単語を含む本文の 1 文を表示し、単語（highlight_start〜highlight_end）に蛍光ペンのような琥珀の塗りを付ける。1 文を再生している（isPlaying）間は塗りを濃くする
  */
 export function SentenceText({
   isPlaying = false,
@@ -55,10 +54,16 @@ export function SentenceText({
 }
 
 const styles = StyleSheet.create({
+  /**
+   * 本文の根拠の強調と同じ考え方で、紙の上なので少し濃くする
+   */
   highlight: {
     backgroundColor: "rgba(243, 178, 76, 0.45)",
     color: THEME_COLORS.ink,
   },
+  /**
+   * 入れ子の Text は影を付けられず、ネイティブで動かせないので、web のように光らせずに塗りを濃くする
+   */
   highlightPlaying: {
     backgroundColor: "rgba(243, 178, 76, 0.8)",
   },

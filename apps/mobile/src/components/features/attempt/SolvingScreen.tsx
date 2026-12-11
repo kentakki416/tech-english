@@ -60,10 +60,13 @@ const SUBMIT_FAILED_MESSAGE = "提出できませんでした。時間をおい�
  */
 const CONTENT_BOTTOM_SPACE = 60
 
+/**
+ * 調べた単語の文字（surface・lemma）が、提出の検証を通る文字列（前後の空白を除いて 1 文字以上 SUBMIT_ATTEMPT_MAX_WORD_LENGTH 文字以下）か
+ */
 const isValidWordText = (text: unknown): boolean => typeof text === "string" && text.trim().length > 0 && text.trim().length <= SUBMIT_ATTEMPT_MAX_WORD_LENGTH
 
 /**
- * 提出の検証（source が glossary のときだけ glossary_entry_id を持つ）を通る形か
+ * 調べた単語の記録が、提出の検証を通る形か。surface・lemma の長さと、source が glossary のときだけ正の glossaryEntryId を持つことを確かめる
  */
 const isValidWordLookup = (lookup: WordLookupRecord): boolean =>
   isValidWordText(lookup.surface)
@@ -73,43 +76,48 @@ const isValidWordLookup = (lookup: WordLookupRecord): boolean =>
     : lookup.source === "dictionary" && lookup.glossaryEntryId === null)
 
 /**
- * 端末に保存した途中経過を読み、いまの挑戦に無い設問・選択肢・ブロックと提出の検証を通らない記録を除く
- * （古い保存や壊れた値のせいで提出できなくならないように。web と同じ）。聞いた段落は読み上げより前の保存に、和訳を出した設問は設問の和訳より前の保存には無い
+ * 端末に保存した途中経過を読み、いまの挑戦に無い設問・選択肢・ブロックと、提出の検証を通らない調べた単語の記録を除いて返す。
+ * 経過秒数は 0 以上の整数にし、保存が無ければ null を返す
  */
 const restoreProgress = async (
   attempt: InProgressAttempt,
   blockIndexes: { readable: Set<number>, translatable: Set<number> },
 ): Promise<RestoredProgress | null> => {
-  const saved = await readAttemptProgress(attempt.id)
-  if (saved === null) return null
+  const savedProgress = await readAttemptProgress(attempt.id)
+  if (savedProgress === null) return null
 
+  /**
+   * 古い保存や壊れた値のせいで提出できなくならないように、いまの挑戦で使えない値を除く（web と同じ）
+   */
   const translatableQuestionIds = new Set(attempt.questions.flatMap(question => (question.prompt_ja !== null ? [question.id] : [])))
   const answers: Record<number, number> = {}
   for (const question of attempt.questions) {
-    const choiceIndex = saved.answers[question.id]
+    const choiceIndex = savedProgress.answers[question.id]
     if (Number.isInteger(choiceIndex) && choiceIndex >= 0 && choiceIndex < question.choices.length) {
       answers[question.id] = choiceIndex
     }
   }
   return {
     answers,
-    elapsedSeconds: Number.isFinite(saved.elapsedSeconds) ? Math.max(0, Math.floor(saved.elapsedSeconds)) : 0,
-    listenedBlockIndexes: [...new Set(saved.listenedBlockIndexes)].filter(index => blockIndexes.readable.has(index)),
-    translatedBlockIndexes: [...new Set(saved.translatedBlockIndexes)].filter(index => blockIndexes.translatable.has(index)),
-    translatedQuestionIds: [...new Set(saved.translatedQuestionIds)].filter(id => translatableQuestionIds.has(id)),
-    wordLookups: saved.wordLookups.filter(isValidWordLookup).slice(0, SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS),
+    elapsedSeconds: Number.isFinite(savedProgress.elapsedSeconds) ? Math.max(0, Math.floor(savedProgress.elapsedSeconds)) : 0,
+    /**
+     * 聞いた段落は読み上げより前の保存に、和訳を出した設問は設問の和訳より前の保存には無い
+     */
+    listenedBlockIndexes: [...new Set(savedProgress.listenedBlockIndexes)].filter(index => blockIndexes.readable.has(index)),
+    translatedBlockIndexes: [...new Set(savedProgress.translatedBlockIndexes)].filter(index => blockIndexes.translatable.has(index)),
+    translatedQuestionIds: [...new Set(savedProgress.translatedQuestionIds)].filter(id => translatableQuestionIds.has(id)),
+    wordLookups: savedProgress.wordLookups.filter(isValidWordLookup).slice(0, SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS),
   }
 }
 
 /**
- * 問題を解く画面の本体（挑戦中の挑戦を受け取ってから描画する）。上部バー・本文・設問シート・一時停止・提出の確認を並べる。
+ * 挑戦中の問題を解く画面の本体。上部バー・本文・設問シート・一時停止・提出の確認を並べ、提出に成功したら結果画面に置き換える。
  *
  * - タイマーはアプリが前面にあり、端末の途中経過を戻し終え、一時停止・期限切れ・提出中でない間だけ進む
  * - 途中経過（回答・経過秒数・和訳を見た段落・調べた単語・読み上げを聞いた段落）は AsyncStorage に保存する。
- *   回答・アシストが変わったとき、経過秒数が 5 秒進むごと、アプリが前面でなくなったとき、画面を離れるときに書く。
- *   消すのは結果画面（提出に失敗しても回答が残るように）と、期限切れになったとき（もう提出できないので）
+ *   回答・アシストが変わったとき、経過秒数が 5 秒進むごと、アプリが前面でなくなったとき、画面を離れるときに書き、期限切れになったら消す
  * - 読み上げのミニプレーヤーは閉じた設問シートの上に浮かべる（設問シートを開いている間は出さない）。
- *   上部バーの一時停止・期限切れ・提出で読み上げも止める（再開しても読み上げは自動で再開しない）
+ *   上部バーの一時停止・期限切れ・提出で読み上げも止める
  */
 export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   const router = useRouter()
@@ -179,6 +187,9 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   const [listenedBlocks, setListenedBlocks] = useState<Set<number>>(() => new Set())
   const readerRef = useRef<FlatList<AttemptBlock>>(null)
 
+  /**
+   * 聞いた段落に blockIndex を足す（もう入っていれば何もしない）
+   */
   const recordListenedBlock = useCallback((blockIndex: number) => {
     setListenedBlocks(current => (current.has(blockIndex) ? current : new Set(current).add(blockIndex)))
   }, [])
@@ -208,20 +219,23 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
    */
   useEffect(() => {
     let isActive = true
+    /**
+     * 端末の途中経過を読んで画面の状態に戻し、isHydrated を true にする。effect を片付けた後に読み終えたら何もしない
+     */
     const hydrate = async () => {
-      const saved = await restoreProgress(attempt, { readable: readableBlockIndexes, translatable: translatableBlockIndexes })
+      const restoredProgress = await restoreProgress(attempt, { readable: readableBlockIndexes, translatable: translatableBlockIndexes })
       if (!isActive) return
-      if (saved) {
-        setAnswers(saved.answers)
-        setSavedSeconds(saved.elapsedSeconds)
-        setListenedBlocks(new Set(saved.listenedBlockIndexes))
-        setViewedTranslationBlocks(new Set(saved.translatedBlockIndexes))
-        setViewedTranslationQuestions(new Set(saved.translatedQuestionIds))
-        setWordLookups(saved.wordLookups)
+      if (restoredProgress) {
+        setAnswers(restoredProgress.answers)
+        setSavedSeconds(restoredProgress.elapsedSeconds)
+        setListenedBlocks(new Set(restoredProgress.listenedBlockIndexes))
+        setViewedTranslationBlocks(new Set(restoredProgress.translatedBlockIndexes))
+        setViewedTranslationQuestions(new Set(restoredProgress.translatedQuestionIds))
+        setWordLookups(restoredProgress.wordLookups)
         /**
          * 再開したときは最初の未回答の設問から
          */
-        setCurrentIndex(Math.max(0, attempt.questions.findIndex(question => saved.answers[question.id] === undefined)))
+        setCurrentIndex(Math.max(0, attempt.questions.findIndex(question => restoredProgress.answers[question.id] === undefined)))
       }
       setIsHydrated(true)
     }
@@ -244,6 +258,9 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
       : null
   })
 
+  /**
+   * 最新の途中経過（progressRef）を端末に書く。提出した後と、progressRef が null の間は書かない
+   */
   const saveProgress = useCallback(() => {
     if (isSubmittedRef.current || progressRef.current === null) return
     void writeAttemptProgress(attempt.id, progressRef.current)
@@ -291,6 +308,9 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   useEffect(() => {
     const serverOffsetMs = Date.parse(attempt.server_now) - Date.now()
     const expiresAtMs = Date.parse(attempt.expires_at)
+    /**
+     * server_now で補正した今が挑戦の期限を過ぎていれば、期限切れにして提出の確認を閉じ、読み上げを止める
+     */
     const checkExpiry = () => {
       if (Date.now() + serverOffsetMs < expiresAtMs) return
       setIsExpired(true)
@@ -298,19 +318,18 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
       stopReadAloud()
     }
     checkExpiry()
-    const timer = setInterval(checkExpiry, EXPIRY_CHECK_INTERVAL_MS)
+    const expiryCheckTimer = setInterval(checkExpiry, EXPIRY_CHECK_INTERVAL_MS)
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") checkExpiry()
     })
     return () => {
-      clearInterval(timer)
+      clearInterval(expiryCheckTimer)
       subscription.remove()
     }
   }, [attempt.expires_at, attempt.server_now, stopReadAloud])
 
   /**
-   * 中断。問題一覧へ戻る（挑戦は残り、24 時間以内なら再開できる。途中経過は unmount で保存する）。
-   * 解答画面は開始確認から replace で開くので、スタックにあるタブまで戻して問題タブを開く
+   * 挑戦を中断し、スタックにあるタブまで戻して問題一覧のタブを開く。挑戦は残り、24 時間以内なら再開できる（途中経過は画面を離れるときに保存する）
    */
   const interrupt = useCallback(() => router.dismissTo("/passages"), [router])
 
@@ -325,30 +344,42 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     return () => subscription.remove()
   }, [interrupt])
 
-  const sound = useSoundEffects()
-  const { playChoice } = sound
+  const soundEffects = useSoundEffects()
+  const { playChoice } = soundEffects
   const isReadAloudPlaying = readAloud.playback?.isPlaying ?? false
 
   /**
-   * 読み上げの再生中は鳴らさない（効果音のために音声のモードを変えると、再生中の読み上げが消音モードで聞こえなくなるおそれがあるため）
+   * 設問の回答に選択肢を選ぶ。前と違う選択肢を選んだときは、読み上げの再生中でなければ効果音を鳴らす
    */
   const chooseAnswer = useCallback((questionId: number, choiceIndex: number) => {
+    /**
+     * 効果音のために音声のモードを変えると、再生中の読み上げが消音モードで聞こえなくなるおそれがあるので、読み上げの再生中は鳴らさない
+     */
     if (answers[questionId] !== choiceIndex && !isReadAloudPlaying) playChoice()
     setAnswers(current => ({ ...current, [questionId]: choiceIndex }))
   }, [answers, isReadAloudPlaying, playChoice])
 
+  /**
+   * 表示する設問を index の設問に移す。範囲の外なら最初か最後の設問にする
+   */
   const moveQuestion = useCallback((index: number) => {
     setCurrentIndex(Math.min(Math.max(index, 0), questions.length - 1))
   }, [questions.length])
 
   /**
-   * 開くときは単語のカードを閉じる（カードが設問の上に重ならないように）
+   * 設問シートを開閉する。開くときは単語のカードを閉じる
    */
   const toggleSheet = useCallback(() => {
+    /**
+     * カードが設問の上に重ならないように
+     */
     if (!isSheetOpen) closeWordCard()
     setIsSheetOpen(!isSheetOpen)
   }, [closeWordCard, isSheetOpen])
 
+  /**
+   * 設問の和訳を出す・隠すを切り替え、和訳を一度でも出した設問に足す
+   */
   const toggleQuestionTranslation = useCallback((questionId: number) => {
     setTranslatedQuestions((current) => {
       const next = new Set(current)
@@ -359,11 +390,17 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     setViewedTranslationQuestions(current => (current.has(questionId) ? current : new Set(current).add(questionId)))
   }, [])
 
+  /**
+   * 和訳を一度でも見た段落に blockIndex を足す（もう入っていれば何もしない）
+   */
   const addViewedTranslationBlock = useCallback((blockIndex: number) => {
     setViewedTranslationBlocks(current => (current.has(blockIndex) ? current : new Set(current).add(blockIndex)))
   }, [])
 
-  const toggleTranslation = useCallback((blockIndex: number) => {
+  /**
+   * 段落の和訳を出す・隠すを切り替え、和訳を一度でも見た段落に足す
+   */
+  const toggleBlockTranslation = useCallback((blockIndex: number) => {
     setTranslatedBlocks((current) => {
       const next = new Set(current)
       if (next.has(blockIndex)) next.delete(blockIndex)
@@ -373,13 +410,16 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     addViewedTranslationBlock(blockIndex)
   }, [addViewedTranslationBlock])
 
+  /**
+   * 全文訳を出す・隠すを切り替える。出すときは、和訳のある段落をすべて和訳を見た段落に足す
+   */
   const toggleAllTranslations = () => {
     if (!showAllTranslations) setViewedTranslationBlocks(current => new Set([...current, ...translatableBlockIndexes]))
     setShowAllTranslations(!showAllTranslations)
   }
 
   /**
-   * 長押しで見た段落も「和訳を見た段落」に数える
+   * 長押しした段落に和訳を重ね、和訳を見た段落に数える。和訳の無い段落では何もしない。web 以外では軽く振動させる
    */
   const startPeek = useCallback((blockIndex: number) => {
     if (!translatableBlockIndexes.has(blockIndex)) return
@@ -388,18 +428,24 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
   }, [addViewedTranslationBlock, translatableBlockIndexes])
 
+  /**
+   * 長押しで重ねた和訳を消す
+   */
   const endPeek = useCallback(() => setPeekBlock(null), [])
 
   /**
-   * 同じ単語でも毎回足す（結果画面の一覧はサーバーが重複を除く）
+   * 調べた単語の記録を足す。提出の検証を通らない記録は捨て、SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS 件に達したら足さない
    */
   const recordWordLookup = useCallback((lookup: WordLookupRecord) => {
     if (!isValidWordLookup(lookup)) return
+    /**
+     * 同じ単語でも毎回足す（結果画面の一覧はサーバーが重複を除く）
+     */
     setWordLookups(current => (current.length >= SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS ? current : [...current, lookup]))
   }, [])
 
   /**
-   * 待機中に再生を始めるときは、読み上げ中の段落を追うスクロールを再開する
+   * 読み上げを再生・一時停止する。待機中から再生を始めるときは、読み上げ中の段落を追うスクロールも再開する
    */
   const toggleReadAloud = () => {
     if (readAloud.playback === null) resumeFollowing()
@@ -407,7 +453,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   }
 
   /**
-   * 本文の行は memo されているので、参照を変えないよう useCallback にする
+   * 段落だけを読み上げ、読み上げ中の段落を追うスクロールを再開する
    */
   const playBlock = useCallback((blockIndex: number) => {
     resumeFollowing()
@@ -415,18 +461,24 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   }, [playReadAloudBlock, resumeFollowing])
 
   /**
-   * 一時停止で読み上げも止める。再開しても読み上げは自動で再開しない（再生ボタンで再開する）
+   * 一時停止と再開を切り替える。一時停止するときは読み上げも止め、再開しても読み上げは自動で再開しない（再生ボタンで再開する）
    */
   const togglePause = () => {
     if (!isPaused) pauseReadAloud()
     setIsPaused(value => !value)
   }
 
+  /**
+   * 前の提出の失敗の文を消して、提出の確認のダイアログを開く
+   */
   const openSubmitConfirm = useCallback(() => {
     setSubmitError(null)
     setIsConfirmOpen(true)
   }, [])
 
+  /**
+   * 提出のリクエストを、今の回答・経過秒数・アシストの使用（聞いた段落・和訳を見た段落と設問の数、調べた単語）から作る。未回答の設問は selected_choice_index を null にする
+   */
   const buildSubmitInput = (): SubmitAttemptRequest => ({
     active_seconds: elapsedSeconds,
     answers: questions.map(question => ({ question_id: question.id, selected_choice_index: answers[question.id] ?? null })),
@@ -442,9 +494,8 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   })
 
   /**
-   * 提出する。成功したら結果画面に置き換える（途中経過は結果画面が消す）。期限切れ（409）は期限切れの表示、
-   * それ以外の失敗は確認のダイアログを閉じずに中へ理由を出す（web と同じ。回答は残り、提出 API は冪等なので再送してよい）。
-   * ダイアログを閉じて Alert を出すと、iOS では Modal を閉じている途中の Alert が出ないことがある
+   * 回答を提出する。成功したら結果画面に置き換え、期限切れ（409）なら期限切れの表示にし、それ以外の失敗は確認のダイアログを閉じずに中へ理由を出す。
+   * 提出の間は読み上げを止め、提出中にもう一度呼んでも送らない
    */
   const submit = async () => {
     if (isSubmitting) return
@@ -452,10 +503,13 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     stopReadAloud()
     setSubmitError(null)
     try {
-      const result = await attemptApi.submit(attempt.id, buildSubmitInput())
+      const attemptResult = await attemptApi.submit(attempt.id, buildSubmitInput())
       isSubmittedRef.current = true
-      setStoreAttempt(result)
+      setStoreAttempt(attemptResult)
       setIsConfirmOpen(false)
+      /**
+       * 途中経過は結果画面が消す（提出に失敗しても回答が残るように）
+       */
       router.replace(`/attempts/${attempt.id}/result`)
     } catch (error) {
       setIsSubmitting(false)
@@ -465,6 +519,10 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
         return
       }
       console.warn("Failed to submit attempt:", error)
+      /**
+       * ダイアログを閉じずに中へ理由を出す（web と同じ。回答は残り、提出 API は冪等なので再送してよい）。
+       * ダイアログを閉じて Alert を出すと、iOS では Modal を閉じている途中の Alert が出ないことがある
+       */
       setSubmitError(SUBMIT_FAILED_MESSAGE)
     }
   }
@@ -504,7 +562,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     <SafeAreaView edges={["top"]} style={styles.screen}>
       <SolvingTopBar
         isPaused={isPaused}
-        isSoundEnabled={sound.isEnabled}
+        isSoundEnabled={soundEffects.isEnabled}
         isTimerPending={!isHydrated}
         remainingSeconds={timeLimitSeconds - elapsedSeconds}
         showAllTranslations={showAllTranslations}
@@ -512,7 +570,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
         onInterrupt={interrupt}
         onToggleAllTranslations={toggleAllTranslations}
         onTogglePause={togglePause}
-        onToggleSound={sound.toggle}
+        onToggleSound={soundEffects.toggle}
       />
 
       <View style={styles.body}>
@@ -531,7 +589,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
           onPeekEnd={endPeek}
           onPeekStart={startPeek}
           onScrollBeginDrag={autoScroll.onScrollBeginDrag}
-          onToggleTranslation={toggleTranslation}
+          onToggleTranslation={toggleBlockTranslation}
           onWordCard={showWordCard}
         />
 
@@ -574,6 +632,9 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
           onToggleTranslation={toggleQuestionTranslation}
         />
 
+        {/**
+          * 本文・設問シート・単語のカードを覆い隠し（透かさない）、上部バーは隠さない（再開のボタンがあるため）
+          */}
         {isPaused && <PauseOverlay onResume={() => setIsPaused(false)} />}
       </View>
 

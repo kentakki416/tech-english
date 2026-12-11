@@ -16,7 +16,7 @@ const WEEKDAYS = [
 ] as const
 
 /**
- * 外せるかどうか（最後の 1 つ）は親が決める
+ * 通知する曜日を月〜日のボタンで表示し、選んでいる曜日を明るくする。押しても選択は変えず、その ISO の曜日番号で onToggle を呼ぶ
  */
 export function WeekdaySelector({ weekdays, onToggle }: { weekdays: number[], onToggle: (isoWeekday: number) => void }) {
   return (

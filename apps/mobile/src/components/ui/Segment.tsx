@@ -2,6 +2,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 
 import { THEME_COLORS } from "@/const/design-theme"
 
+/**
+ * options から 1 つを選ぶ切り替えを表示する。value の選択肢を明るく塗り、選択肢を押すとその key で onChange を呼ぶ
+ */
 export function Segment<T extends string>({ options, value, onChange }: { options: { key: T, label: string }[], value: T, onChange: (value: T) => void }) {
   return (
     <View style={styles.segment}>

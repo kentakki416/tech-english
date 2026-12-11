@@ -26,7 +26,8 @@ const UNAVAILABLE_MESSAGES: Record<Extract<ReadAloudAvailability, "failed" | "pe
 }
 
 /**
- * 速度はメニューを開かず、押すたびに切り替わる
+ * 読み上げのミニプレーヤーを表示する。再生・一時停止（onToggle）・停止（onStop）・再生速度（onRateCycle）のボタンと、読み上げ中の段落・進み具合の線を出す。
+ * 速度はメニューを開かず、押すたびに切り替わる。音声の準備中・利用できないときは、その案内だけを出す
  */
 export function ReadAloudBar({
   availability,
@@ -64,7 +65,7 @@ export function ReadAloudBar({
   const isPlaying = playback?.isPlaying ?? false
   const isLoading = availability === "loading"
   const paragraphNumber = playback ? (blocks[playback.blockIndex]?.paragraph_number ?? null) : null
-  const label = availability === "error"
+  const playbackLabel = availability === "error"
     ? "読み上げを読み込めませんでした"
     : !isActive
       ? "全文を読み上げ"
@@ -86,7 +87,7 @@ export function ReadAloudBar({
       </Pressable>
 
       <View style={styles.labels}>
-        <Text numberOfLines={1} style={styles.label}>{label}</Text>
+        <Text numberOfLines={1} style={styles.label}>{playbackLabel}</Text>
         {isActive && <Text style={styles.subLabel}>{playback.mode === "all" ? "全文" : "この段落だけ"}</Text>}
       </View>
 
@@ -112,6 +113,9 @@ export function ReadAloudBar({
   )
 }
 
+/**
+ * 「読み上げ中の位置に戻る」のボタンを表示し、押すと onPress を呼ぶ
+ */
 export function ReturnToReadingButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" style={styles.returnButton} onPress={onPress}>

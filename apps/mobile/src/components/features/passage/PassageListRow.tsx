@@ -10,7 +10,8 @@ import { DifficultyMeter } from "./DifficultyMeter"
 import { SourceMeta } from "./SourceMeta"
 
 /**
- * 行の右端の挑戦状況（挑戦中 / 未挑戦 / 最高正答数。判定は web の問題一覧と同じ）
+ * 問題一覧の行の右端に、自分の挑戦状況を表示する。途中の挑戦があれば「挑戦中」、挑戦していなければ「未挑戦」、
+ * それ以外は最高正答数を四角の列と「正答数/問題数」で出す（判定は web の問題一覧と同じ）
  */
 function MyStatus({ passage }: { passage: PassageListItemResponse }) {
   const { attempt_count: attemptCount, best_correct_count: bestCorrectCount, in_progress_attempt_id: inProgressAttemptId } = passage.my_status
@@ -26,6 +27,9 @@ function MyStatus({ passage }: { passage: PassageListItemResponse }) {
   )
 }
 
+/**
+ * 問題一覧の 1 行に、問題のタイトル・出典・難易度・語数・制限時間・自分の挑戦状況を表示する。押すとその問題の ID で onPress を呼ぶ
+ */
 export function PassageListRow({ passage, onPress }: { passage: PassageListItemResponse, onPress: (id: number) => void }) {
   return (
     <Pressable

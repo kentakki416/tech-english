@@ -36,8 +36,7 @@ function InkText({ text }: { text: string }) {
 }
 
 /**
- * 本文の 1 文。単語に蛍光ペンのような琥珀の塗りを付ける。1 文を再生している間は塗りを濃くする
- * （入れ子の Text は影を付けられず、ネイティブで動かせないため、web のように光らせずに色だけ変える）
+ * 単語を含む本文の 1 文を表示し、単語（highlightStart〜highlightEnd）に蛍光ペンのような琥珀の塗りを付ける。1 文を再生している（isPlaying）間は塗りを濃くする
  */
 export function SentenceText({
   isPlaying = false,
@@ -62,7 +61,7 @@ export function SentenceText({
 }
 
 /**
- * 単語帳のリングを通す穴（パンチで開けた穴から、後ろの暗い画面が見える）
+ * 紙に、単語帳のリングを通す穴を表示する（パンチで開けた穴から、後ろの暗い画面が見える）
  */
 function PunchHole() {
   return (
@@ -73,7 +72,8 @@ function PunchHole() {
 }
 
 /**
- * 紙の 1 枚（表と裏で共通の地）。読書灯が上から当たっているように、上ほど明るくする
+ * カードの紙の 1 枚（表と裏で共通の地）を表示し、リングの穴を開けて children を載せる。
+ * 読書灯が上から当たっているように上ほど明るくし、tone で表と裏の紙の色を変える
  */
 export function PaperSheet({ children, style, tone = "front" }: { children: React.ReactNode, style?: StyleProp<ViewStyle>, tone?: "back" | "front" }) {
   const gradientId = `paper-${tone}`
@@ -96,21 +96,24 @@ export function PaperSheet({ children, style, tone = "front" }: { children: Reac
 }
 
 /**
- * 語句と、見出し語が違うときの見出し語・品詞。発音のボタンは語句のすぐ右。
- * 表は左にボタンと同じ幅の空きを置き、語句を中央に保ったまま長い語句を折り返せるようにする
+ * カードの語句と、見出し語（語句と違うとき）・品詞を表示する。pronunciation を渡すと語句のすぐ右に発音のボタンを置く。
+ * size が lg なら語句を大きく中央に、sm なら小さく横に並べて出す
  */
 function WordHeading({ card, pronunciation, size }: { card: MockVocabularyCard, pronunciation?: MockPronunciation, size: "lg" | "sm" }) {
-  const hasLemma = card.lemma !== card.surface.toLowerCase()
+  const isLemmaVisible = card.lemma !== card.surface.toLowerCase()
   if (size === "lg") {
     return (
       <View style={styles.headingLarge}>
         <View style={styles.surfaceRow}>
+          {/**
+            * 左にボタンと同じ幅の空きを置き、語句を中央に保ったまま長い語句を折り返せるようにする
+            */}
           {pronunciation && <View style={styles.surfaceSpacer} />}
           <Text style={styles.surfaceLarge}>{card.surface}</Text>
           {pronunciation && <WordSoundButton lemma={card.lemma} pronunciation={pronunciation} size="lg" />}
         </View>
         <View style={styles.headingMeta}>
-          {hasLemma && <Text style={styles.lemma}>{card.lemma}</Text>}
+          {isLemmaVisible && <Text style={styles.lemma}>{card.lemma}</Text>}
           {card.partOfSpeech && <Text style={styles.partOfSpeech}>{card.partOfSpeech}</Text>}
         </View>
       </View>
@@ -121,13 +124,16 @@ function WordHeading({ card, pronunciation, size }: { card: MockVocabularyCard, 
       <Text style={styles.surfaceSmall}>{card.surface}</Text>
       {pronunciation && <WordSoundButton lemma={card.lemma} pronunciation={pronunciation} size="sm" />}
       <View style={styles.headingMeta}>
-        {hasLemma && <Text style={styles.lemma}>{card.lemma}</Text>}
+        {isLemmaVisible && <Text style={styles.lemma}>{card.lemma}</Text>}
         {card.partOfSpeech && <Text style={styles.partOfSpeech}>{card.partOfSpeech}</Text>}
       </View>
     </View>
   )
 }
 
+/**
+ * カードの表を表示する。新しい単語なら「新しい単語」の印、語句と発音のボタン、単語を含む 1 文とその発音のボタン、出典の問題のタイトルを出す
+ */
 export function PaperCardFront({ card, pronunciation }: { card: MockVocabularyCard, pronunciation?: MockPronunciation }) {
   return (
     <View style={styles.face}>
@@ -146,6 +152,9 @@ export function PaperCardFront({ card, pronunciation }: { card: MockVocabularyCa
   )
 }
 
+/**
+ * カードの裏を表示する。語句、単語を含む 1 文（2 行まで）とその発音のボタン、意味（辞書は語義ごとに行を分ける）と注記、意味の出どころを出す
+ */
 export function PaperCardBack({ card, pronunciation }: { card: MockVocabularyCard, pronunciation?: MockPronunciation }) {
   const senses = card.meaningSource === "dictionary" ? card.meaningJa.split(" / ") : [card.meaningJa]
   return (
@@ -169,7 +178,7 @@ export function PaperCardBack({ card, pronunciation }: { card: MockVocabularyCar
 }
 
 /**
- * 残りの枚数に合わせて出す枚数を減らす（残り 1 枚なら 1 枚、0 枚なら出さない）
+ * 手前のカードの後ろに、束の紙を最大 2 枚重ねて表示する。残りの枚数に合わせて出す枚数を減らす（残り 1 枚なら 1 枚、0 枚なら出さない）
  */
 export function CardStackBehind({ count }: { count: number }) {
   const layers = STACK_LAYERS.slice(STACK_LAYERS.length - Math.min(Math.max(count, 0), STACK_LAYERS.length))
@@ -239,6 +248,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(243, 178, 76, 0.45)",
     color: MOCK_COLORS.ink,
   },
+  /**
+   * 入れ子の Text は影を付けられず、ネイティブで動かせないので、web のように光らせずに色だけ変える
+   */
   highlightPlaying: {
     backgroundColor: "rgba(243, 178, 76, 0.8)",
   },

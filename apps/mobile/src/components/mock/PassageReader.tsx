@@ -19,22 +19,25 @@ export type WordCardContent = {
 
 const CODE_TOKEN_PATTERN = /(\/\/.*$)|("[^"]*")|\b(function|const|let|return|import|from|export)\b|\b([A-Za-z_]\w*)(?=\()/gm
 
+/**
+ * コードのブロックの中身を、コメント・文字列・キーワード・関数名で色を分けて表示する
+ */
 function HighlightedCode({ code }: { code: string }) {
   const nodes: React.ReactNode[] = []
-  let cursor = 0
+  let plainTextStart = 0
   for (const match of code.matchAll(CODE_TOKEN_PATTERN)) {
     const index = match.index ?? 0
-    nodes.push(code.slice(cursor, index))
+    nodes.push(code.slice(plainTextStart, index))
     const color = match[1] ? MOCK_COLORS.codeComment : match[2] ? MOCK_COLORS.codeString : match[3] ? MOCK_COLORS.codeKeyword : MOCK_COLORS.codeFn
     nodes.push(<Text key={index} style={{ color }}>{match[0]}</Text>)
-    cursor = index + match[0].length
+    plainTextStart = index + match[0].length
   }
-  nodes.push(code.slice(cursor))
+  nodes.push(code.slice(plainTextStart))
   return <Text style={styles.code}>{nodes}</Text>
 }
 
 /**
- * 段落番号（見出しとコードは数えない）。設問の "paragraph 1" と対応する
+ * ブロックごとの段落番号を返す。見出しとコードは数えずに null にする（設問の "paragraph 1" と対応する）
  */
 const numberParagraphs = (blocks: MockPassageBlock[]): (number | null)[] => {
   let count = 0
@@ -42,17 +45,21 @@ const numberParagraphs = (blocks: MockPassageBlock[]): (number | null)[] => {
 }
 
 /**
- * 単語だけに通し番号を振る（読み上げ中の単語の位置と対応させる）
+ * セグメントのうち単語だけに offset からの通し番号を振り、単語以外は null にした配列を返す（読み上げ中の単語の位置と対応させる）
  */
 const numberWords = (segments: Segment[], offset: number): (number | null)[] => {
-  let next = offset
-  return segments.map(segment => (segment.kind === "word" ? next++ : null))
+  let nextWordNumber = offset
+  return segments.map(segment => (segment.kind === "word" ? nextWordNumber++ : null))
 }
 
+/**
+ * セグメントのうち単語の数を返す
+ */
 const countWords = (segments: Segment[]) => segments.filter(segment => segment.kind === "word").length
 
 /**
- * 単語は入れ子の <Text onPress> にする（RN の Text は選択範囲を取得できないため、単語単位で押させる）。
+ * モックの本文をブロックごとに表示する。単語を押すと用語集の語句か英和辞書の意味で onWordPress を呼び、長押しの間は段落の和訳を重ねる。
+ * 段落の「訳」・再生のボタンで onToggleTranslation・onPlayBlock を呼び、根拠の引用（highlight）と読み上げ中の単語に印を付ける
  */
 export function PassageReader({
   blocks,
@@ -95,28 +102,38 @@ export function PassageReader({
   const paragraphNumbers = useMemo(() => numberParagraphs(blocks), [blocks])
   const lineHeight = Math.round(fontSize * 1.75)
 
+  /**
+   * 押された単語の意味で onWordPress を呼ぶ。用語集の語句ならその意味、それ以外は英和辞書を引き、見つからなければ not_found にする
+   */
   const pressWord = (segment: Segment) => {
-    const entry = visibleGlossary.find(item => item.id === segment.glossaryId)
-    if (entry) {
-      onWordPress?.({ lemma: entry.lemma, meaningJa: entry.meaningJa, noteJa: entry.noteJa, partOfSpeech: entry.partOfSpeech, source: "glossary", surface: segment.text })
+    const glossaryEntry = visibleGlossary.find(item => item.id === segment.glossaryId)
+    if (glossaryEntry) {
+      onWordPress?.({ lemma: glossaryEntry.lemma, meaningJa: glossaryEntry.meaningJa, noteJa: glossaryEntry.noteJa, partOfSpeech: glossaryEntry.partOfSpeech, source: "glossary", surface: segment.text })
       return
     }
-    const result = lookUpDictionary(segment.text, dictionary)
-    onWordPress?.(result ? { lemma: result.lemma, meaningJa: result.meaningJa, source: "dictionary", surface: segment.text } : { source: "not_found", surface: segment.text })
+    const dictionaryResult = lookUpDictionary(segment.text, dictionary)
+    onWordPress?.(dictionaryResult ? { lemma: dictionaryResult.lemma, meaningJa: dictionaryResult.meaningJa, source: "dictionary", surface: segment.text } : { source: "not_found", surface: segment.text })
   }
 
+  /**
+   * セグメントを本文の文字として描く。単語は押す・長押しできるようにし、isHighlighted なら根拠のハイライトを、読み上げ中の単語には印を付ける。
+   * wordOffset は segments の最初の単語の通し番号
+   */
   const renderSegments = (segments: Segment[], blockIndex: number, isHighlighted = false, wordOffset = 0) => {
-    const ordinals = numberWords(segments, wordOffset)
+    const wordNumbers = numberWords(segments, wordOffset)
     const readingWordIndex = readAloud?.blockIndex === blockIndex ? readAloud.wordIndex : null
     return segments.map((segment, index) => {
       const highlightStyle = isHighlighted ? styles.highlight : undefined
-      const readingStyle = ordinals[index] !== null && ordinals[index] === readingWordIndex ? styles.readingWord : undefined
+      const readingStyle = wordNumbers[index] !== null && wordNumbers[index] === readingWordIndex ? styles.readingWord : undefined
       if (segment.kind === "code") {
         return <Text key={index} style={[styles.inlineCode, { fontSize: fontSize * 0.82 }]}>{segment.text}</Text>
       }
       if (segment.kind !== "word") {
         return <Text key={index} style={highlightStyle}>{segment.text}</Text>
       }
+      /**
+       * 単語は入れ子の <Text onPress> にする（RN の Text は選択範囲を取得できないため、単語単位で押させる）
+       */
       return (
         <Text
           key={index}
@@ -223,7 +240,8 @@ export function PassageReader({
 }
 
 /**
- * 根拠のハイライトを含む段落。前・根拠・後の 3 つに分けても、読み上げ中の単語の位置が通しで合うようにする
+ * 根拠の引用（quote）を含む段落を、前・根拠・後の 3 つに分けて描き、根拠をハイライトする。
+ * 分けても読み上げ中の単語の位置が通しで合うよう、単語の通し番号をずらして渡す
  */
 function QuotedSegments({
   blockIndex,
@@ -238,10 +256,10 @@ function QuotedSegments({
   renderSegments: (segments: Segment[], blockIndex: number, isHighlighted?: boolean, wordOffset?: number) => React.ReactNode
   text: string
 }) {
-  const start = text.indexOf(quote)
-  const before = segmentText(text.slice(0, start), glossary)
+  const quoteStart = text.indexOf(quote)
+  const before = segmentText(text.slice(0, quoteStart), glossary)
   const middle = segmentText(quote, glossary)
-  const after = segmentText(text.slice(start + quote.length), glossary)
+  const after = segmentText(text.slice(quoteStart + quote.length), glossary)
   return (
     <>
       {renderSegments(before, blockIndex)}
@@ -251,6 +269,9 @@ function QuotedSegments({
   )
 }
 
+/**
+ * 単語のカードを表示する。押した語と見出し語・品詞、意味と注記（辞書に無ければその案内）、意味の出どころを出し、× を押すと onClose を呼ぶ
+ */
 export function WordCard({ content, onClose }: { content: WordCardContent, onClose: () => void }) {
   return (
     <View style={styles.card}>

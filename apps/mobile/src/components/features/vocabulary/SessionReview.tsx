@@ -22,6 +22,9 @@ export type CardAnswer = {
   saveStatus: "failed" | "saved" | "saving"
 }
 
+/**
+ * 答えた結果を、total の数だけ並べた四角で表示する。覚えた・まだで色を分け、次に答えるカードの四角に印を付ける
+ */
 export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, "grade">[], total: number }) {
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.squares}>
@@ -44,7 +47,8 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
 }
 
 /**
- * 保存中のカードが残っている間は「もう 1 回」を押せない（取り直した 1 回分に、保存前のカードがまた出ないように）。
+ * 単語帳の 1 回分のふりかえりに、覚えた・まだの数と四角、保存できなかったカードの数、まだの単語の一覧を表示する。
+ * 「もう一度送る」で onRetrySave、「もう 1 回」で onRestart を呼び、「単語帳のトップへ」で前の画面に戻る。保存中のカードが残っている間は「もう 1 回」を押せない。
  * 出たときに読み上げのフォーカスを見出しへ移し、保存できなかったカードが増えたら iOS でも読み上げる（Android は accessibilityLiveRegion）
  */
 export function SessionReview({
@@ -115,6 +119,9 @@ export function SessionReview({
       )}
 
       <View style={styles.actions}>
+        {/**
+          * 保存中は押せなくする（取り直した 1 回分に、保存前のカードがまた出ないように）
+          */}
         <PrimaryButton isDisabled={isSaving} label={isSaving ? "保存しています…" : "もう 1 回"} onPress={onRestart} />
         <SecondaryButton label="単語帳のトップへ" onPress={() => router.back()} />
       </View>

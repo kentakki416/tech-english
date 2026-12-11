@@ -12,6 +12,9 @@ export type TimerPhase = "normal" | "overtime" | "warning"
 
 const WARNING_RATIO = 0.2
 
+/**
+ * 残り秒数と制限時間から、タイマーの表示の状態（TimerPhase）を決める
+ */
 export const determineTimerPhase = (remainingSeconds: number, timeLimitSeconds: number): TimerPhase =>
   remainingSeconds < 0 ? "overtime" : remainingSeconds <= timeLimitSeconds * WARNING_RATIO ? "warning" : "normal"
 
@@ -28,8 +31,8 @@ const PROGRESS_COLORS: Record<TimerPhase, string> = {
 }
 
 /**
- * タイトル・出典・文字サイズは出さない（mobile の画面）。
- * isTimerPending の間（端末の経過を戻す前）は数字を出さない（保存していた値に飛ぶのを見せない）
+ * 解答画面の上部バーに、残り時間（過ぎたら超過）とその割合のバー、「中断」・効果音・「全文訳」・一時停止のボタンを表示する。
+ * ボタンはそれぞれ onInterrupt・onToggleSound・onToggleAllTranslations・onTogglePause を呼び、一時停止中は「全文訳」を押せない
  */
 export function SolvingTopBar({
   isPaused,
@@ -54,8 +57,8 @@ export function SolvingTopBar({
   onTogglePause: () => void
   onToggleSound: () => void
 }) {
-  const phase = determineTimerPhase(remainingSeconds, timeLimitSeconds)
-  const isOvertime = phase === "overtime"
+  const timerPhase = determineTimerPhase(remainingSeconds, timeLimitSeconds)
+  const isOvertime = timerPhase === "overtime"
   const remainingRatio = timeLimitSeconds > 0 ? Math.max(0, Math.min(1, remainingSeconds / timeLimitSeconds)) : 0
 
   return (
@@ -73,7 +76,10 @@ export function SolvingTopBar({
         </Pressable>
         <View accessibilityRole="timer" style={styles.timer}>
           <Text style={styles.timerLabel}>{isOvertime ? "超過" : "残り"}</Text>
-          <Text style={[styles.timerValue, { color: TIMER_COLORS[phase] }, isTimerPending && styles.hidden]}>
+          {/**
+            * isTimerPending の間（端末の経過を戻す前）は数字を出さない（保存していた値に飛ぶのを見せない）
+            */}
+          <Text style={[styles.timerValue, { color: TIMER_COLORS[timerPhase] }, isTimerPending && styles.hidden]}>
             {isOvertime ? `+${formatSeconds(-remainingSeconds)}` : formatSeconds(remainingSeconds)}
           </Text>
         </View>
@@ -101,7 +107,7 @@ export function SolvingTopBar({
           <View
             style={[
               styles.progressFill,
-              { backgroundColor: PROGRESS_COLORS[phase], width: isOvertime ? "100%" : `${remainingRatio * 100}%` },
+              { backgroundColor: PROGRESS_COLORS[timerPhase], width: isOvertime ? "100%" : `${remainingRatio * 100}%` },
             ]}
           />
         )}

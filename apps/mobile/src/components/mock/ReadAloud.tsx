@@ -31,7 +31,8 @@ const LISTENED_WORD_THRESHOLD = 3
 const IDLE_STATE: ReadAloudState = { blockIndex: null, isPlaying: false, mode: "all", wordIndex: 0 }
 
 /**
- * 読み上げの擬似再生（モック用）。本実装は expo-audio の再生位置と単語の時刻から今の単語を求める
+ * 読み上げを音を出さずに擬似再生する（モック用）。再生中は WORDS_PER_MINUTE と速度で決まる間隔で読んでいる単語を 1 つずつ進め、
+ * 全文なら次の段落へ進み、段落だけならその段落の終わりで止める。読み上げの状態・速度・聞いた段落・進み具合と、操作の関数を返す
  */
 export function useReadAloudMock({
   blocks,
@@ -60,16 +61,16 @@ export function useReadAloudMock({
     const blockIndex = state.blockIndex
     const timer = setTimeout(() => {
       const nextBlockIndex = readableIndexes.find(index => index > blockIndex)
-      const next: ReadAloudState =
+      const nextState: ReadAloudState =
         state.wordIndex + 1 < wordCounts[blockIndex]
           ? { ...state, wordIndex: state.wordIndex + 1 }
           : state.mode === "block" || nextBlockIndex === undefined
             ? IDLE_STATE
             : { ...state, blockIndex: nextBlockIndex, wordIndex: 0 }
-      setState(next)
-      if (next.blockIndex !== null && next.wordIndex >= LISTENED_WORD_THRESHOLD) {
-        const listened = next.blockIndex
-        setListenedBlocks(current => (current.has(listened) ? current : new Set(current).add(listened)))
+      setState(nextState)
+      if (nextState.blockIndex !== null && nextState.wordIndex >= LISTENED_WORD_THRESHOLD) {
+        const listenedBlockIndex = nextState.blockIndex
+        setListenedBlocks(current => (current.has(listenedBlockIndex) ? current : new Set(current).add(listenedBlockIndex)))
       }
     }, 60_000 / (WORDS_PER_MINUTE * rate))
     return () => clearTimeout(timer)
@@ -79,12 +80,15 @@ export function useReadAloudMock({
    * アプリが背面に回ったら止める（タイマーが止まるのと合わせる）
    */
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState !== "active") setState(current => ({ ...current, isPlaying: false }))
+    const subscription = AppState.addEventListener("change", (nextAppState) => {
+      if (nextAppState !== "active") setState(current => ({ ...current, isPlaying: false }))
     })
     return () => subscription.remove()
   }, [])
 
+  /**
+   * 段落だけの読み上げを始める。同じ段落を段落だけで読んでいるときは、再生と一時停止を切り替える
+   */
   const playBlock = useCallback((blockIndex: number) => {
     setState(current =>
       current.blockIndex === blockIndex && current.mode === "block"
@@ -93,28 +97,44 @@ export function useReadAloudMock({
     )
   }, [])
 
+  /**
+   * 読み上げを再生・一時停止する。待機中なら最初の読める段落から全文を読み始める
+   */
   const togglePlay = useCallback(() => {
     setState(current => (current.blockIndex === null ? { blockIndex: readableIndexes[0] ?? null, isPlaying: true, mode: "all", wordIndex: 0 } : { ...current, isPlaying: !current.isPlaying }))
   }, [readableIndexes])
 
+  /**
+   * 再生速度を 0.75 → 1 → 1.25 → 0.75 の順に切り替える
+   */
   const cycleRate = useCallback(() => {
     setRate(current => READ_ALOUD_RATES[(READ_ALOUD_RATES.indexOf(current) + 1) % READ_ALOUD_RATES.length])
   }, [])
 
+  /**
+   * 読み上げを一時停止する
+   */
   const pause = useCallback(() => setState(current => ({ ...current, isPlaying: false })), [])
+  /**
+   * 読み上げを止めて待機中に戻す
+   */
   const stop = useCallback(() => setState(IDLE_STATE), [])
 
-  const wordsBefore = state.blockIndex === null ? 0 : wordCounts.slice(0, state.blockIndex).reduce((sum, count) => sum + count, 0)
+  const wordsBeforeBlock = state.blockIndex === null ? 0 : wordCounts.slice(0, state.blockIndex).reduce((sum, count) => sum + count, 0)
   const progress =
     state.blockIndex === null
       ? 0
       : state.mode === "block"
         ? (state.wordIndex + 1) / wordCounts[state.blockIndex]
-        : (wordsBefore + state.wordIndex + 1) / totalWords
+        : (wordsBeforeBlock + state.wordIndex + 1) / totalWords
 
   return { cycleRate, listenedBlocks, pause, playBlock, progress, rate, state, stop, togglePlay }
 }
 
+/**
+ * 読み上げのミニプレーヤーを表示する。再生・一時停止（onToggle）・停止（onStop）・再生速度（onRatePress）のボタンと、読み上げ中の段落・進み具合の線を出す。
+ * 音声が使えない（isAvailable でない）ときは準備中の案内だけを出す
+ */
 export function ReadAloudBar({
   blocks,
   isAvailable,
@@ -140,7 +160,7 @@ export function ReadAloudBar({
     return blocks.map(block => (block.type === "code" || block.type === "heading" ? null : ++count))
   }, [blocks])
   const paragraphCount = paragraphNumbers.filter(number => number !== null).length
-  const currentNumber = state.blockIndex === null ? null : paragraphNumbers[state.blockIndex]
+  const currentParagraphNumber = state.blockIndex === null ? null : paragraphNumbers[state.blockIndex]
 
   if (!isAvailable) {
     return (
@@ -163,7 +183,7 @@ export function ReadAloudBar({
         <Ionicons color={MOCK_COLORS.amberInk} name={state.isPlaying ? "pause" : "play"} size={14} style={state.isPlaying ? undefined : { marginLeft: 2 }} />
       </Pressable>
       <View>
-        <Text style={styles.label}>{!isActive ? "全文を読み上げ" : currentNumber === null ? "見出し" : `段落 ${currentNumber} / ${paragraphCount}`}</Text>
+        <Text style={styles.label}>{!isActive ? "全文を読み上げ" : currentParagraphNumber === null ? "見出し" : `段落 ${currentParagraphNumber} / ${paragraphCount}`}</Text>
         {isActive && <Text style={styles.subLabel}>{state.mode === "all" ? "全文" : "この段落だけ"}</Text>}
       </View>
       <View style={styles.track}>
@@ -181,6 +201,9 @@ export function ReadAloudBar({
   )
 }
 
+/**
+ * 「読み上げ中の位置に戻る」のボタンを表示し、押すと onPress を呼ぶ
+ */
 export function ReturnToReadingButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={styles.returnButton}>

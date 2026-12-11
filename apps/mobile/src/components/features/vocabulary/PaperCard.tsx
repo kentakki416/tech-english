@@ -26,7 +26,7 @@ const STACK_LAYERS: { color: string, transform: ViewStyle["transform"] }[] = [
 ]
 
 /**
- * 単語帳のリングを通す穴（パンチで開けた穴から、後ろの暗い画面が見える）
+ * 紙に、単語帳のリングを通す穴を表示する（パンチで開けた穴から、後ろの暗い画面が見える）
  */
 function PunchHole() {
   return (
@@ -37,14 +37,19 @@ function PunchHole() {
 }
 
 /**
- * 紙の 1 枚（表と裏で共通の地）。読書灯が上から当たっているように、上ほど明るくする。
- * 影は外側、角の切り取りは内側の View に分ける（同じ View に overflow: hidden と影を付けると、iOS では影も切られる）。
- * グラデーションの id は 1 枚ごとに変える（web 表示では同じ DOM に複数の紙が並ぶため）
+ * カードの紙の 1 枚（表と裏で共通の地）を表示し、リングの穴を開けて children を載せる。
+ * 読書灯が上から当たっているように上ほど明るくし、tone で表と裏の紙の色を変える
  */
 export function PaperSheet({ children, style, tone = "front" }: { children: React.ReactNode, style?: StyleProp<ViewStyle>, tone?: "back" | "front" }) {
+  /**
+   * グラデーションの id は 1 枚ごとに変える（web 表示では同じ DOM に複数の紙が並ぶため）
+   */
   const gradientId = `paper-${tone}-${useId().replace(/[^\w-]/g, "")}`
   return (
     <View style={[styles.sheet, style]}>
+      {/**
+        * 影は外側、角の切り取りは内側の View に分ける（同じ View に overflow: hidden と影を付けると、iOS では影も切られる）
+        */}
       <View style={styles.sheetClip}>
         <Svg height="100%" pointerEvents="none" style={StyleSheet.absoluteFill} width="100%">
           <Defs>
@@ -64,10 +69,11 @@ export function PaperSheet({ children, style, tone = "front" }: { children: Reac
 }
 
 /**
- * 表は左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す）
+ * カードの語句と、見出し語（語句と違うとき）・品詞を表示する。pronunciation を渡すと語句の右に発音のボタンを置く。
+ * size が lg なら語句を大きく中央に、sm なら小さく横に並べて出す
  */
 function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pronunciation?: PronunciationControls, size: "lg" | "sm" }) {
-  const hasLemma = card.lemma !== card.surface.toLowerCase()
+  const isLemmaVisible = card.lemma !== card.surface.toLowerCase()
   const wordButton = pronunciation && (
     <WordSoundButton controls={pronunciation} isReady={card.pronunciation.word_url !== null} lemma={card.lemma} size={size} />
   )
@@ -75,6 +81,9 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
     <View style={size === "lg" ? styles.headingLarge : [styles.headingSmall, pronunciation && styles.headingSmallWithSound]}>
       {size === "lg" ? (
         <View style={styles.surfaceRow}>
+          {/**
+            * 左にボタンと同じ幅の空きを置いて語句を中央に保つ（長い語句はボタンの左で折り返す）
+            */}
           {pronunciation && <View style={styles.surfaceSpacer} />}
           <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.surfaceLarge}>{card.surface}</Text>
           {wordButton}
@@ -85,9 +94,9 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
           {wordButton}
         </>
       )}
-      {(hasLemma || card.part_of_speech) && (
+      {(isLemmaVisible || card.part_of_speech) && (
         <View style={styles.headingMeta}>
-          {hasLemma && <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.lemma}>{card.lemma}</Text>}
+          {isLemmaVisible && <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.lemma}>{card.lemma}</Text>}
           {card.part_of_speech && <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.partOfSpeech}>{card.part_of_speech}</Text>}
         </View>
       )}
@@ -95,6 +104,9 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
   )
 }
 
+/**
+ * カードの表を表示する。新しい単語なら「新しい単語」の印、語句と発音のボタン、単語を含む 1 文とその発音のボタン、出典の問題のタイトルを出す
+ */
 export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
   return (
     <View style={styles.face}>
@@ -113,6 +125,9 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
   )
 }
 
+/**
+ * カードの裏を表示する。語句、単語を含む 1 文（2 行まで）とその発音のボタン、意味（辞書の語義は MAX_SENSES 個まで）と注記、意味の出どころを出す
+ */
 export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
   const allSenses = card.meaning_source === "dictionary" ? splitDictionarySenses(card.meaning_ja) : [card.meaning_ja]
   const senses = allSenses.length > MAX_SENSES ? [...allSenses.slice(0, MAX_SENSES), "…"] : allSenses
@@ -139,7 +154,7 @@ export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, p
 }
 
 /**
- * 残りの枚数に合わせて出す枚数を減らす（残り 1 枚なら 1 枚、0 枚なら出さない）
+ * 手前のカードの後ろに、束の紙を最大 2 枚重ねて表示する。残りの枚数に合わせて出す枚数を減らす（残り 1 枚なら 1 枚、0 枚なら出さない）
  */
 export function CardStackBehind({ count }: { count: number }) {
   const layers = STACK_LAYERS.slice(STACK_LAYERS.length - Math.min(Math.max(count, 0), STACK_LAYERS.length))

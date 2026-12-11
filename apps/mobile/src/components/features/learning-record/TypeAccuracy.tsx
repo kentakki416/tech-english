@@ -11,6 +11,9 @@ import { THEME_COLORS } from "@/const/design-theme"
  */
 const WEAK_ACCURACY_PERCENT = 70
 
+/**
+ * 設問の種類ごとの正答率を棒と数字で表示し、一番苦手な種類（weakestQuestionType）があればその案内も出す。設問が無い種類は `—` にする
+ */
 export function TypeAccuracy({
   typeAccuracy,
   weakestQuestionType,
