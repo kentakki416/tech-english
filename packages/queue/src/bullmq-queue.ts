@@ -13,6 +13,10 @@ import type {
 export class BullMQJobQueue<T> implements JobQueue<T> {
   private _queue: Queue<T>
 
+  /**
+   * queueName の BullMQ の Queue を作る（3 回まで間隔を指数的に空けてリトライし、完了・失敗したジョブは期限で消す）。
+   * Queue の error をログに出すリスナも登録する
+   */
   constructor(redis: Redis, queueName: string) {
     this._queue = new Queue<T>(queueName, {
       connection: redis,
@@ -37,6 +41,9 @@ export class BullMQJobQueue<T> implements JobQueue<T> {
     })
   }
 
+  /**
+   * ジョブを BullMQ の Queue に add する。delayMs は delay、jobId は BullMQ の jobId に渡す
+   */
   public async enqueue(data: T, options?: EnqueueOptions): Promise<void> {
     /**
      * BullMQ 5.x の `Queue.add` は jobName / data を discriminated union で絞る
@@ -54,31 +61,39 @@ export class BullMQJobQueue<T> implements JobQueue<T> {
     )
   }
 
+  /**
+   * BullMQ の Queue の接続を閉じる
+   */
   public async close(): Promise<void> {
     await this._queue.close()
   }
 }
 
 /**
- * 失敗がもうリトライされない「終局」かを判定する。
- *
- * `attemptsMade` は **`failed` イベントの発火時点で既に加算済み**（1 オリジン）。
- * JobProcessor に渡る `attemptsMade` は初回実行時 0 なので混同しないこと。
- * ここで `+1` すると最終失敗を 1 回早く error にしてしまう。
- *
- * 試行回数だけでは判定できない終局もある。ハンドラが `UnrecoverableError` を
- * 投げた場合、BullMQ は `attempts` の上限を待たず即 failed set に移すため、
- * 回数だけで見ると初回失敗が「リトライされる」に誤判定される。
+ * ジョブの失敗がもうリトライされない「終局」かを判定する。failed の時点の試行回数（attemptsMade）が上限に届いたか、
+ * ハンドラが UnrecoverableError を投げたなら true
  */
 const isTerminalJobFailure = (params: {
   attemptsMade: number
   error: Error
   maxAttempts: number
 }): boolean =>
+  /**
+   * `attemptsMade` は **`failed` イベントの発火時点で既に加算済み**（1 オリジン）。
+   * JobProcessor に渡る `attemptsMade` は初回実行時 0 なので混同しないこと。
+   * ここで `+1` すると最終失敗を 1 回早く error にしてしまう。
+   */
   params.attemptsMade >= params.maxAttempts
+  /**
+   * 試行回数だけでは判定できない終局もある。ハンドラが `UnrecoverableError` を
+   * 投げた場合、BullMQ は `attempts` の上限を待たず即 failed set に移すため、
+   * 回数だけで見ると初回失敗が「リトライされる」に誤判定される。
+   */
   || params.error instanceof UnrecoverableError
 
 /**
+ * queueName のジョブを processor で処理する BullMQ の Worker を起動し、止めるための JobConsumer を返す。
+ * Worker の error・ジョブの失敗（終局は error、リトライされるものは warn）・完了をログに出す。
  * 渡す Redis は `maxRetriesPerRequest: null` が必須（BullMQ 5.x の要件）
  */
 export const startBullMQWorker = <T>(
@@ -145,6 +160,9 @@ export const startBullMQWorker = <T>(
   })
 
   return {
+    /**
+     * 新規取得を止め、処理中のジョブが終わるのを待って Worker を閉じる
+     */
     close: async (): Promise<void> => {
       await worker.close()
     },
