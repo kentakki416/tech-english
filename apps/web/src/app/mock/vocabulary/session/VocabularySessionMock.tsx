@@ -87,15 +87,15 @@ function usePronunciationMock(initialPlaying: PronunciationTarget | null) {
     /**
      * 再生を終えたことにする（その間に別のものへ切り替えていなければ、再生中を空にする）
      */
-    const finish = () => setPlaying(current => (current === target ? null : current))
+    const endPlayback = () => setPlaying(current => (current === target ? null : current))
     if (!synthesis) {
-      window.setTimeout(finish, target === "word" ? 900 : 3000)
+      window.setTimeout(endPlayback, target === "word" ? 900 : 3000)
       return
     }
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = "en-US"
     utterance.rate = target === "word" ? 0.9 : 1
-    utterance.onend = finish
+    utterance.onend = endPlayback
     synthesis.speak(utterance)
   }
 
@@ -186,7 +186,7 @@ export function VocabularySessionMock({ initialState }: { initialState: Vocabula
     /**
      * 答えを記録して、次のカードを表で出す状態に戻す
      */
-    const finish = () => {
+    const recordAnswerAndShowNext = () => {
       setAnswers(previous => [...previous, grade])
       setIsFlipped(false)
       setShownFlipped(false)
@@ -194,11 +194,11 @@ export function VocabularySessionMock({ initialState }: { initialState: Vocabula
       setLeaving(null)
     }
     if (isReducedMotion()) {
-      finish()
+      recordAnswerAndShowNext()
       return
     }
     setLeaving(grade === "remembered" ? "right" : "left")
-    window.setTimeout(finish, LEAVE_DURATION_MS)
+    window.setTimeout(recordAnswerAndShowNext, LEAVE_DURATION_MS)
   }
 
   useEffect(() => {

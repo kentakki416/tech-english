@@ -172,7 +172,7 @@ export const resolveHomePrimaryAction = ({
 
 /**
  * ホームに出す、挑戦中の読解の再開の知らせ（題・設問の数・期限までの残り・行き先）を作る。期限まで 1 時間未満なら時間を出さずに「期限まで 1 時間以内」とし、
- * 急ぎの印（isUrgent）を付ける（開始確認の再開の 1 行と同じ数え方）
+ * 急ぎの印（isUrgent）を付ける
  */
 export const describeResumableAttempt = (resumable: ResumableAttempt): ResumeNoticeContent => {
   const expirySummary = summarizeExpiry(resumable.remainingMs)
