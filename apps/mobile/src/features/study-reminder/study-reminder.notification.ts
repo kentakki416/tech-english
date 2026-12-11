@@ -91,7 +91,7 @@ export const dismissPresentedStudyReminders = async (): Promise<void> => {
 export const rescheduleStudyReminders = async (setting: GetUserReminderResponse, permission: NotificationPermission | null): Promise<void> => {
   await cancelScheduledStudyReminders()
   /**
-   * 許可されていなければ作らない。許可されたら、前面に戻したときの同期で作られる
+   * オフ、または許可されていなければ作らない。あとから許可されたら、前面に戻したときの同期で作られる
    */
   if (!setting.is_enabled || !isNotificationPermissionGranted(permission)) return
   for (const request of buildStudyReminderRequests(setting)) {
