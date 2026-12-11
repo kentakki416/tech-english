@@ -21,7 +21,8 @@ const PHASE_LABEL: Record<TimerPhase, string> = {
 }
 
 /**
- * isPending の間（端末の経過を戻す前）は数字を出さない（保存していた値に飛ぶのを見せない）
+ * 解答の残り時間（0 を過ぎたら超過した時間）を、段階（残り・残りわずか・超過）ごとの色と文字で表示し、残りわずかになったら読み上げで 1 回知らせる。
+ * isPending の間は数字を隠す
  */
 export function TimerReadout({
   isPending,
@@ -48,6 +49,9 @@ export function TimerReadout({
     <>
       <div aria-live="off" className={`flex items-baseline gap-1.5 tabular-nums ${PHASE_TEXT_CLASS[phase]}`} role="timer">
         <span className="text-[11px] text-fg-muted">{PHASE_LABEL[phase]}</span>
+        {/**
+          * isPending の間（端末の経過を戻す前）は、保存していた値に飛ぶのを見せないよう数字を隠す
+          */}
         <span className={`text-lg font-semibold tracking-tight ${isPending ? "invisible" : ""}`}>
           {isOvertime ? `+${formatSeconds(-remainingSeconds)}` : formatSeconds(remainingSeconds)}
         </span>
