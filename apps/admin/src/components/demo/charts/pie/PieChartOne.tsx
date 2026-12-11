@@ -10,6 +10,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモのドーナツグラフ。端末（Desktop・Mobile・Tablet）の割合
+ */
 export default function PieChartOne() {
   const { theme } = useTheme()
   const isDark = theme === "dark"

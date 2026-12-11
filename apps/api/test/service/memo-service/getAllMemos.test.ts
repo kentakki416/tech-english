@@ -21,17 +21,17 @@ describe("getAllMemos", () => {
   it("成功時は ok: true とメモ一覧を返す", async () => {
     const mockMemos: Memo[] = [
       {
-        body: "Body 1",
-        createdAt: new Date(),
         id: 1,
+        body: "Body 1",
         title: "Title 1",
+        createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
-        body: "Body 2",
-        createdAt: new Date(),
         id: 2,
+        body: "Body 2",
         title: "Title 2",
+        createdAt: new Date(),
         updatedAt: new Date(),
       },
     ]

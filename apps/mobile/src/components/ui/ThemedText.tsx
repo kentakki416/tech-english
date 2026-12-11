@@ -8,6 +8,9 @@ export type ThemedTextProps = TextProps & {
   type?: "default" | "title" | "defaultSemiBold" | "subtitle" | "link";
 }
 
+/**
+ * 文章を、今のテーマ（ライト・ダーク）の文字色で表示する。type で大きさ・太さを選び、lightColor・darkColor を渡すと今のテーマの側の色にする
+ */
 export function ThemedText({
   style,
   lightColor,

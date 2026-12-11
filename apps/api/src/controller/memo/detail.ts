@@ -10,6 +10,9 @@ import * as service from "../../service"
 export class MemoDetailController {
   constructor(private _memoRepository: MemoRepository) {}
 
+  /**
+   * メモを 1 件返す。メモが無ければ 404 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getMemoPathParamSchema, req.params)
 

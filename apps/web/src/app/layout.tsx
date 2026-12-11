@@ -50,6 +50,9 @@ export const metadata: Metadata = {
   title: "tech-english",
 }
 
+/**
+ * 全部の頁の共通の枠。本文・UI・コード・数字の書体を CSS 変数で渡した body の中に頁を表示し、タブが隠れたときに分析イベントを送る購読を置く
+ */
 export default function RootLayout({
   children,
 }: Readonly<{

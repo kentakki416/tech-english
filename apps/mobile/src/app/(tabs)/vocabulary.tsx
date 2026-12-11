@@ -22,7 +22,8 @@ type VocabularyTopData = {
 }
 
 /**
- * 今日の分があるのに 1 枚目を取れなかったときは、何も書いていない紙にする
+ * 単語帳の束の見本を表示する。1 枚目の単語と例文を紙のカードに載せ、isDimmed なら暗くして「All done.」を出す。
+ * card が無い（今日の分があるのに 1 枚目を取れなかった）ときは、何も書いていない紙にする
  */
 function DeckPreview({ card, isDimmed }: { card: VocabularyCard | undefined, isDimmed: boolean }) {
   return (
@@ -42,6 +43,9 @@ function DeckPreview({ card, isDimmed }: { card: VocabularyCard | undefined, isD
   )
 }
 
+/**
+ * 単語の数の項目（見出しと、数・単位）を表示する
+ */
 function CountStat({ label, unit, value }: { label: string, unit: string, value: number }) {
   return (
     <View>
@@ -54,9 +58,13 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
   )
 }
 
+/**
+ * 単語帳のタブ。今日の分（復習・新しい単語の数と束の見本）・復習中と覚えた単語の数・復習の間隔を表示する。
+ * 「はじめる」で 1 回分の画面を開き、単語がまだ無ければ問題一覧への案内を出す。画面を開くたび・アプリが前面に戻るたびに取り直す
+ */
 export default function VocabularyScreen() {
   const router = useRouter()
-  const [data, setData] = useState<VocabularyTopData | null>(null)
+  const [vocabularyTopData, setVocabularyTopData] = useState<VocabularyTopData | null>(null)
   const [hasError, setHasError] = useState(false)
   /**
    * 取得のたびに進める連番。古い取得の結果が後から届いたら捨てる。
@@ -64,8 +72,11 @@ export default function VocabularyScreen() {
    */
   const requestSeqRef = useRef(0)
 
-  const load = useCallback(async () => {
-    const seq = ++requestSeqRef.current
+  /**
+   * 単語帳のトップの数と、束の見本に出す今日の 1 枚目を取得して表示する。後から別の取得を始めていたら結果を捨てる
+   */
+  const fetchVocabularyTop = useCallback(async () => {
+    const requestSeq = ++requestSeqRef.current
     try {
       /**
        * 束の見本に今日の 1 枚目を出すため、1 回分も一緒に取る（読み取りだけで何も書き込まない）。1 回分の取得に失敗しても見本の 1 枚目を出さないだけ（web と同じ）
@@ -77,11 +88,11 @@ export default function VocabularyScreen() {
           return null
         }),
       ])
-      if (seq !== requestSeqRef.current) return
-      setData({ firstCard: session?.cards[0], summary })
+      if (requestSeq !== requestSeqRef.current) return
+      setVocabularyTopData({ firstCard: session?.cards[0], summary })
       setHasError(false)
     } catch (error) {
-      if (seq !== requestSeqRef.current) return
+      if (requestSeq !== requestSeqRef.current) return
       /**
        * 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
        */
@@ -95,20 +106,23 @@ export default function VocabularyScreen() {
    */
   useFocusEffect(
     useCallback(() => {
-      void load()
-      const subscription = AppState.addEventListener("change", (state) => {
-        if (state === "active") void load()
+      void fetchVocabularyTop()
+      const subscription = AppState.addEventListener("change", (appState) => {
+        if (appState === "active") void fetchVocabularyTop()
       })
       return () => subscription.remove()
-    }, [load]),
+    }, [fetchVocabularyTop]),
   )
 
-  const reload = () => {
+  /**
+   * エラーの表示を消して、単語帳のトップを取り直す
+   */
+  const reloadVocabularyTop = () => {
     setHasError(false)
-    void load()
+    void fetchVocabularyTop()
   }
 
-  const summary = data?.summary
+  const summary = vocabularyTopData?.summary
   const todayCount = summary ? Math.min(summary.due_count + summary.new_count, VOCABULARY_SESSION_SIZE) : 0
   const hasAnyWord = summary !== undefined && (todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0)
 
@@ -118,12 +132,12 @@ export default function VocabularyScreen() {
         <Text accessibilityRole="header" style={styles.title}>単語帳</Text>
       </View>
 
-      {data === null || summary === undefined ? (
+      {vocabularyTopData === null || summary === undefined ? (
         hasError ? (
           <View style={styles.center}>
             <Text style={styles.message}>読み込めませんでした。</Text>
             <View style={styles.reload}>
-              <SecondaryButton label="再読み込み" onPress={reload} />
+              <SecondaryButton label="再読み込み" onPress={reloadVocabularyTop} />
             </View>
           </View>
         ) : (
@@ -153,7 +167,7 @@ export default function VocabularyScreen() {
                       <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
                       <CountStat label="新しい単語" unit="語" value={summary.new_count} />
                     </View>
-                    <DeckPreview card={data.firstCard} isDimmed={false} />
+                    <DeckPreview card={vocabularyTopData.firstCard} isDimmed={false} />
                     {/**
                       * navigate にして、素早く 2 回押しても 1 回分の画面を 2 枚積まない
                       */}

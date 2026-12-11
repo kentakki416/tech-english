@@ -7,6 +7,9 @@ export type ThemedViewProps = ViewProps & {
   darkColor?: string;
 }
 
+/**
+ * View を、今のテーマ（ライト・ダーク）の背景色で塗って表示する。lightColor・darkColor を渡すと今のテーマの側の色で塗る
+ */
 export function ThemedView({ style, lightColor, darkColor, ...otherProps }: ThemedViewProps) {
   const backgroundColor = useThemeColor({ light: lightColor, dark: darkColor }, "background")
 

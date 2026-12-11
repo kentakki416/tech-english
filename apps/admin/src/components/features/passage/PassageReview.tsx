@@ -91,6 +91,10 @@ const NOTICE_TONE_CLASSES = {
   warning: "border-warning-500 bg-warning-50 dark:border-warning-500/30 dark:bg-warning-500/15",
 }
 
+/**
+ * Server Action の失敗の結果を、画面に出すエラーの知らせ（見出し・メッセージの並び・該当の項目に付ける印）に変える。
+ * 印は snapshot（リクエストを作ったときのフォーム）の設問・語句に付ける
+ */
 const convertFailureToFeedback = (failure: PassageActionFailure, snapshot: PassageForm): ReviewFeedback => ({
   kind: "error",
   marks: convertDetailsToMarks(failure.details ?? [], snapshot),
@@ -99,7 +103,7 @@ const convertFailureToFeedback = (failure: PassageActionFailure, snapshot: Passa
 })
 
 /**
- * 検証モデルと食い違う設問を最初に開く（無ければ先頭の設問）
+ * 画面を開いたときに開いておく設問の clientKey を返す。検証モデルの回答が正解と食い違う最初の設問、無ければ先頭の設問で、設問が無ければ null
  */
 const findInitialQuestionKey = (form: PassageForm): string | null => {
   const mismatch = form.questions.find((question) =>
@@ -107,6 +111,10 @@ const findInitialQuestionKey = (form: PassageForm): string | null => {
   return (mismatch ?? form.questions[0])?.clientKey ?? null
 }
 
+/**
+ * 問題の画面に出す囲みの知らせ。見出しと箇条書きの項目を tone（error・info・warning）の色で出し、右上に action（ボタンなど）を置く。
+ * error のときは role="alert" にする
+ */
 function Notice({ action, items, title, tone }: {
   action?: ReactNode
   items: string[]
@@ -131,7 +139,8 @@ function Notice({ action, items, title, tone }: {
 }
 
 /**
- * 下書きの要確認と公開できない理由は別に出す
+ * 問題の状態（公開中・却下・生成の失敗・生成待ち・生成中）ごとに、今の状態の説明と、できる操作（非公開に戻す・却下を取り消す・再生成など）を知らせる。
+ * 下書きでは何も出さない
  */
 function StatusNotice({ detail }: { detail: GetAdminPassageResponse }) {
   switch (detail.status) {
@@ -174,11 +183,18 @@ function StatusNotice({ detail }: { detail: GetAdminPassageResponse }) {
     return <Notice items={["次回の生成タスク（generate:questions）で設問・和訳・用語集が作られます。"]} title="生成待ちです" tone="info" />
   case "generating":
     return <Notice items={["生成タスクが処理しています。完了すると下書きになります。"]} title="生成中です" tone="info" />
+  /**
+   * 下書きの要確認と公開できない理由は別に出す
+   */
   default:
     return null
   }
 }
 
+/**
+ * 問題 1 件の確認・修正の画面。状態と操作のボタン（保存・公開・却下・再生成など）、ユーザーの解答画面と同じプレビュー、設問・和訳・用語集・本文・基本情報のタブを出す。
+ * 操作は Server Action に送り、結果に応じて保存の知らせかエラーの印を出す
+ */
 export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
   const router = useRouter()
   const [form, setForm] = useState<PassageForm>(() => convertDetailToForm(detail))
@@ -215,7 +231,8 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
   const canRegenerate = ["draft", "failed", "rejected"].includes(detail.status) && detail.attempt_count === 0
 
   /**
-   * 画面で見つけられる誤りを先に検査してから保存する
+   * フォームの内容を下書きとして保存する。画面で見つけられる誤り（タイトル・制限時間・空の英文）があれば保存せずにエラーの知らせを返し、
+   * 無ければ Server Action で保存して保存後の詳細を返す
    */
   const saveForm = async (snapshot: PassageForm): Promise<SaveOutcome> => {
     const problems = listFormProblems(snapshot, detail.blocks)
@@ -231,7 +248,8 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
   }
 
   /**
-   * 成否にかかわらずダイアログを閉じ、成功したら却下の理由を消して詳細を取り直す
+   * 問題の状態を変える操作（却下・再生成・要確認の解除・却下の取り消し・非公開に戻す）を実行する。成否にかかわらず確認のダイアログを閉じ、
+   * 成功したら却下の理由の入力を消して詳細を取り直し、失敗したらエラーの知らせを返す
    */
   const changeStatus = async (execute: () => Promise<{ ok: true } | PassageActionFailure>): Promise<ReviewState> => {
     const result = await execute()
@@ -244,7 +262,10 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
     return { feedback: null }
   }
 
-  const runCommand = async (_previous: ReviewState, command: ReviewCommand): Promise<ReviewState> => {
+  /**
+   * 画面の操作（command）を 1 つ実行し、次に出す知らせ（保存した・エラー・なし）を返す。公開と要確認の解除は、未保存の修正があれば先に保存する
+   */
+  const executeReviewCommand = async (_previous: ReviewState, command: ReviewCommand): Promise<ReviewState> => {
     switch (command.type) {
     case "save": {
       const saved = await saveForm(command.form)
@@ -284,14 +305,17 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
     }
   }
 
-  const [state, dispatch, isPending] = useActionState<ReviewState, ReviewCommand>(runCommand, { feedback: null })
+  const [state, dispatch, isPending] = useActionState<ReviewState, ReviewCommand>(executeReviewCommand, { feedback: null })
   const feedback = state.feedback
   const marks = feedback?.kind === "error" ? feedback.marks : EMPTY_MARKS
 
-  const runInTransition = (command: ReviewCommand) => startTransition(() => dispatch(command))
+  /**
+   * 画面の操作（保存・公開・却下など）を、transition の中で useActionState の action（executeReviewCommand）に送る
+   */
+  const dispatchReviewCommand = (command: ReviewCommand) => startTransition(() => dispatch(command))
 
   const openQuestion = form.questions.find((question) => question.clientKey === openQuestionKey)
-  const highlight = tab === "questions" && openQuestion
+  const evidenceHighlight = tab === "questions" && openQuestion
     ? { blockIndex: openQuestion.evidence.block_index, quote: openQuestion.evidence.quote }
     : null
   const previewBlocks: PreviewBlock[] = detail.blocks.map((block, index) => ({
@@ -318,14 +342,20 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
     { key: "basics", label: "基本情報" },
   ]
 
+  /**
+   * プレビューのブロック 1 つの和訳の表示を切り替える。和訳を出しているブロックの集合（translatedBlocks）にあれば外し、無ければ足す
+   */
   const toggleTranslation = (blockIndex: number) =>
-    setTranslatedBlocks((value) => {
-      const next = new Set(value)
-      if (next.has(blockIndex)) next.delete(blockIndex)
-      else next.add(blockIndex)
-      return next
+    setTranslatedBlocks((currentTranslatedBlocks) => {
+      const nextTranslatedBlocks = new Set(currentTranslatedBlocks)
+      if (nextTranslatedBlocks.has(blockIndex)) nextTranslatedBlocks.delete(blockIndex)
+      else nextTranslatedBlocks.add(blockIndex)
+      return nextTranslatedBlocks
     })
 
+  /**
+   * 開く設問を key に切り替える（null なら閉じる）。evidenceBlockIndex を渡したら、次の描画の後にプレビューをその根拠のブロックまでスクロールする
+   */
   const openQuestionAndShowEvidence = (key: string | null, evidenceBlockIndex?: number) => {
     setOpenQuestionKey(key)
     if (key === null || evidenceBlockIndex === undefined) return
@@ -333,7 +363,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
       document.getElementById(`preview-block-${evidenceBlockIndex}`)?.scrollIntoView({ behavior: "smooth", block: "center" }))
   }
 
-  const sourceRecord = [
+  const generationInfoItems = [
     { label: "生成モデル", mono: true, value: detail.generation_model },
     { label: "プロンプトの版", mono: true, value: detail.generation_prompt_version },
     { label: "生成日時", mono: false, value: detail.generated_at ? formatDateTime(detail.generated_at) : null },
@@ -364,7 +394,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
           </div>
           <div className="flex flex-wrap gap-2">
             {isPublished && (
-              <button className={outlineButtonClass} disabled={isPending} onClick={() => runInTransition({ type: "unpublish" })} type="button">
+              <button className={outlineButtonClass} disabled={isPending} onClick={() => dispatchReviewCommand({ type: "unpublish" })} type="button">
                 非公開に戻す
               </button>
             )}
@@ -388,8 +418,8 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
             {isDraft && (
               <>
                 <button className={dangerOutlineButtonClass} disabled={isPending} onClick={() => setIsRejectOpen(true)} type="button">却下</button>
-                <button className={outlineButtonClass} disabled={isPending} onClick={() => runInTransition({ form, type: "save" })} type="button">保存</button>
-                <button className={primaryButtonClass} disabled={isPending} onClick={() => runInTransition({ form, isDirty, type: "publish" })} type="button">
+                <button className={outlineButtonClass} disabled={isPending} onClick={() => dispatchReviewCommand({ form, type: "save" })} type="button">保存</button>
+                <button className={primaryButtonClass} disabled={isPending} onClick={() => dispatchReviewCommand({ form, isDirty, type: "publish" })} type="button">
                   公開する
                 </button>
               </>
@@ -414,7 +444,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
             <dt className="text-gray-400">英単語数</dt>
             <dd className="mt-0.5 text-gray-800 tabular-nums dark:text-white/90">{detail.word_count} 語</dd>
           </div>
-          {sourceRecord.map((item) => (
+          {generationInfoItems.map((item) => (
             <div key={item.label}>
               <dt className="text-gray-400">{item.label}</dt>
               <dd className={`mt-0.5 text-gray-800 dark:text-white/90 ${item.mono ? "font-mono text-theme-xs" : "tabular-nums"}`}>{item.value ?? "―"}</dd>
@@ -445,7 +475,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
                 className={`${outlineButtonClass} shrink-0`}
                 disabled={isPending}
                 type="button"
-                onClick={() => runInTransition({ form, isDirty, type: "resolveAttention" })}
+                onClick={() => dispatchReviewCommand({ form, isDirty, type: "resolveAttention" })}
               >
                 要確認を解除
               </button>
@@ -479,7 +509,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
             <PassagePreview
               blocks={previewBlocks}
               glossary={previewGlossary}
-              highlight={highlight}
+              highlight={evidenceHighlight}
               showAllTranslations={showAllTranslations}
               showGlossary={showGlossary}
               translatedBlocks={translatedBlocks}
@@ -512,6 +542,9 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
             ))}
           </div>
 
+          {/**
+            * 設問のタブは、下書きでなくても設問を開いて見られるよう外す（入力は QuestionsTab が isEditable で止める）
+            */}
           <fieldset className="min-w-0 space-y-4 p-4 sm:p-6" disabled={!isDraft && tab !== "questions"}>
             {tab === "questions" && (
               <QuestionsTab
@@ -562,7 +595,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
           <button
             className="inline-flex items-center justify-center rounded-lg bg-error-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-error-600 disabled:cursor-not-allowed disabled:bg-error-300"
             disabled={isPending || rejectReason.trim().length === 0}
-            onClick={() => runInTransition({ reason: rejectReason, type: "reject" })}
+            onClick={() => dispatchReviewCommand({ reason: rejectReason, type: "reject" })}
             type="button"
           >
             却下する
@@ -577,7 +610,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <button className={outlineButtonClass} onClick={() => setIsRegenerateOpen(false)} type="button">キャンセル</button>
-          <button className={primaryButtonClass} disabled={isPending} onClick={() => runInTransition({ type: "regenerate" })} type="button">再生成する</button>
+          <button className={primaryButtonClass} disabled={isPending} onClick={() => dispatchReviewCommand({ type: "regenerate" })} type="button">再生成する</button>
         </div>
       </Modal>
 
@@ -590,7 +623,7 @@ export function PassageReview({ detail }: { detail: GetAdminPassageResponse }) {
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <button className={outlineButtonClass} onClick={() => setIsRestoreOpen(false)} type="button">キャンセル</button>
-          <button className={primaryButtonClass} disabled={isPending} onClick={() => runInTransition({ type: "restore" })} type="button">却下を取り消す</button>
+          <button className={primaryButtonClass} disabled={isPending} onClick={() => dispatchReviewCommand({ type: "restore" })} type="button">却下を取り消す</button>
         </div>
       </Modal>
     </div>

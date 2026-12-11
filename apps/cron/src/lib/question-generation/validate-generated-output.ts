@@ -6,9 +6,15 @@ export type ValidateGeneratedOutputResult =
   | { ok: true; output: GenerateQuestionsOutput }
   | { errors: string[]; ok: false }
 
+/**
+ * Zod の検証の問題を `path: message` の 1 行にする（path が無ければ message だけ）
+ */
 const formatIssue = (issue: { message: string; path: PropertyKey[] }): string =>
   issue.path.length === 0 ? issue.message : `${issue.path.map(String).join(".")}: ${issue.message}`
 
+/**
+ * 選択肢に、前後の空白を除いて小文字にすると同じになるものがあるかを判定する
+ */
 const hasDuplicateChoices = (choices: string[]): boolean =>
   new Set(choices.map((choice) => choice.trim().toLowerCase())).size !== choices.length
 
@@ -25,15 +31,15 @@ const checkProseBlockIndex = (path: string, blockIndex: number, blocks: PassageB
 }
 
 /**
- * LLM の出力が保存できる形かを検査する。不合格の理由は英語で、そのまま再生成の指示（retryErrors）に使う。
+ * LLM の出力が保存できる形かを検査し、合格なら出力を、不合格なら英語の理由を返す。
  *
  * - Zod（`generateQuestionsOutputSchema`）に合う
- * - `isSuitable = false` なら以降を検査せず合格（task が却下にする）
+ * - `isSuitable = false` なら以降を検査せず合格
  * - 設問数が `calculateQuestionCount(wordCount)` と一致する
  * - 各設問の選択肢が、前後の空白を除いて小文字にしても重複しない
  * - 根拠と `vocabularyTarget` の blockIndex が範囲内で、code ブロックでない
  *
- * 根拠の引用が本文に無い・和訳の欠け・用語集の語句が見つからないなどは不合格にせず、`buildDraftContent` が要確認の理由にする
+ * 根拠の引用が本文に無い・和訳の欠け・用語集の語句が見つからないなどは不合格にしない
  */
 export const validateGeneratedOutput = (
   json: unknown,

@@ -9,6 +9,9 @@ import Tooltip from "@/components/ui/tooltip/Tooltip"
  */
 const TRIGGER_CLASS_NAME = "bg-brand-500 shadow-theme-xs inline-flex rounded-lg px-4 py-3 text-sm font-medium text-white"
 
+/**
+ * Tooltip の見本 1 種類の枠。見出しの下に見本を置く
+ */
 function ExampleCard({ children, title }: { children: React.ReactNode; title: string }) {
   return (
     <div className="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
@@ -20,6 +23,9 @@ function ExampleCard({ children, title }: { children: React.ReactNode; title: st
   )
 }
 
+/**
+ * Tooltip の見本。4 種類の見た目と 4 つの向きのボタンを並べ、マウスを乗せると吹き出しを出す
+ */
 export default function TooltipExample() {
   return (
     <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-2">

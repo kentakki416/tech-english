@@ -2,11 +2,12 @@ import { z } from "zod"
 
 /**
  * URL の protocol を返す。URL として読めなければ undefined
- *
- * 形式の誤りは z.string().url() が報告する。Zod 3 は url() が失敗しても superRefine を実行するため、
- * ここで new URL() の例外を投げると検証のエラーにならずに落ちる。
  */
 const readUrlProtocol = (value: string): string | undefined => {
+  /**
+   * 形式の誤りは z.string().url() が報告する。Zod 3 は url() が失敗しても superRefine を実行するため、
+   * ここで new URL() の例外を投げると検証のエラーにならずに落ちる。
+   */
   try {
     return new URL(value).protocol
   } catch {

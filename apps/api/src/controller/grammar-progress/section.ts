@@ -16,6 +16,9 @@ export class GrammarSectionProgressController {
     private _grammarProgressRepository: GrammarProgressRepository,
   ) {}
 
+  /**
+   * 自分の文法の節の進み（答えた確認問題ごとの最後の答えと正誤・正しい答え、完了した日時、完了できるか）を返す。答えていない確認問題は返さない
+   */
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(getGrammarSectionProgressPathParamSchema, req.params)
 

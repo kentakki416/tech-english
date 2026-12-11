@@ -25,7 +25,7 @@ runTask("generate-questions", async ({ db }) => {
     verificationModel: env.VERIFICATION_MODEL,
   })
 
-  const result = await service.passage.generateQuestions(
+  const questionRunResult = await service.passage.generateQuestions(
     {
       generationModel: env.GENERATION_MODEL,
       maxPassagesPerRun: env.GENERATE_MAX_PASSAGES_PER_RUN,
@@ -38,7 +38,7 @@ runTask("generate-questions", async ({ db }) => {
     { passageRepository: new DrizzlePassageRepository(db) },
     { llmClient: createAnthropicClient({ apiKey }) },
   )
-  logger.info("generate-questions completed", result)
-  const failure = describeRunFailure(result)
-  if (failure !== null) throw new Error(failure)
+  logger.info("generate-questions completed", questionRunResult)
+  const runFailureReason = describeRunFailure(questionRunResult)
+  if (runFailureReason !== null) throw new Error(runFailureReason)
 })

@@ -5,7 +5,7 @@ import { buildGrammarChapterHref } from "@/features/grammar/grammar-toc"
 import type { LearningPathUnit } from "@/features/path/path-labels"
 
 /**
- * ユニット（文法の 1 章）の見出しの帯
+ * ユニット（文法の 1 章）の見出しの帯。ユニットの番号（全部埋まれば ✓）・題・説明・埋まったマスの数と進みのバーと、その章の文法ガイドへのボタンを出す
  */
 export function PathUnitHeader({
   completedTileCount,

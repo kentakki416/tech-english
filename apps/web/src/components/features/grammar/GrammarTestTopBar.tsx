@@ -20,7 +20,8 @@ export type GrammarTestTopBarAnswering = {
 }
 
 /**
- * 章末テストの専用の上部バー（ナビの代わり）。下の線は答えた数の割合で、数は番号のタブの「回答済み」で伝えるので読み上げない
+ * 章末テストの上のバーを出す。章へ戻るリンク（結果では「章のトップへ」、それ以外は「やめる」）・題名・効果音の切り替えを並べ、
+ * 答えている間は今の問題の番号・採点するボタン（1024px 以上）・下の線で答えた数の割合も出す
  */
 export function GrammarTestTopBar({
   answering,
@@ -60,7 +61,7 @@ export function GrammarTestTopBar({
             <span className="sr-only">{exerciseCount} 問中 {answering.currentNumber} 問目</span>
           </p>
         )}
-        <SoundEffectToggle className="h-8" isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggle} />
+        <SoundEffectToggle className="h-8" isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggleSoundEnabled} />
         {answering && (
           <div className="hidden lg:block">
             <Button disabled={!answering.canSubmit} isBusy={answering.isSubmitting} size="sm" onClick={answering.onSubmit}>
@@ -69,6 +70,9 @@ export function GrammarTestTopBar({
           </div>
         )}
       </div>
+      {/**
+        * 答えた数は番号のタブの「回答済み」で伝えるので、線は読み上げない
+        */}
       {answering && (
         <div aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-line">
           <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${(answering.answeredCount / Math.max(exerciseCount, 1)) * 100}%` }} />

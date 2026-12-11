@@ -24,11 +24,12 @@
 
 "packages":
   - changed-files:
-      - any-glob-to-any-file: 'packages/**'
+      - any-glob-to-any-file: ['packages/**', 'domain/**']
 
-# apps/ にも packages/ にも該当しない変更のみ chore
+# apps/・packages/・domain/ のどれにも該当しない変更のみ chore
 "chore":
   - changed-files:
       - all-globs-to-all-files:
           - '!apps/**'
           - '!packages/**'
+          - '!domain/**'

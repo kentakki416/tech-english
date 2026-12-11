@@ -5,9 +5,12 @@ import { splitInlineCode } from "@/components/features/passage/passage-text"
 import { InkCode } from "./GrammarRuns"
 
 /**
- * 教材は Markdown でなく文字のまま届き、英語をバッククォートで囲んでいるので、そこだけコードの見た目にする
+ * 教材の文（説明・和訳など）を描き、バッククォートで囲んだ英語だけを、行の途中で折り返さないコードの見た目にする。isOnPaper なら紙の上の墨色のコードにする
  */
 export function GrammarInlineText({ isOnPaper = false, text }: { isOnPaper?: boolean, text: string }) {
+  /**
+   * 教材は Markdown でなく文字のまま届き、英語をバッククォートで囲んでいるので、バッククォートで分ける
+   */
   return splitInlineCode(text).map((part, index) => {
     if (!part.isCode) return <Fragment key={index}>{part.text}</Fragment>
     /**

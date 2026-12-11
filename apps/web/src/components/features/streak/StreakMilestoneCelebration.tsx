@@ -28,6 +28,9 @@ export function StreakMilestoneCelebration({ milestone, onClose }: { milestone: 
   const close = useEffectEvent(onClose)
 
   useEffect(() => {
+    /**
+     * お祝いを閉じる。時間切れ・押す・キーのどれでも同じ
+     */
     const handleClose = () => close()
     const timer = window.setTimeout(handleClose, MILESTONE_CELEBRATION_MS)
     window.addEventListener("pointerdown", handleClose)

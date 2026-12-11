@@ -11,6 +11,9 @@ import { ExternalLinkText } from "./ExternalLinkText"
  */
 export const SHORT_SHA_LENGTH = 7
 
+/**
+ * 本文の出典を 1 文で表示する。出典の名前・ライセンス・取得したコミットは押すと OS のブラウザで開き、コミットが分からないときは取得した日を出す
+ */
 export function AttributionNote({ attribution }: { attribution: PassageAttributionResponse }) {
   const { commit_sha: commitSha, permalink_url: permalinkUrl } = attribution
   return (

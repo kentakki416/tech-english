@@ -33,6 +33,10 @@ type TodayPanelProps = {
   weeklyGoal: WeeklyGoalSummary | null
 }
 
+/**
+ * 週の目標の行（進みのバーと数。無ければ設定へのリンク）と、今日の単語の復習の行（枚数と単語帳へのリンク。0 枚なら無いこと）を出す。
+ * 復習の枚数が取れなかった（null）ときは、単語の復習の行を出さない
+ */
 function TodayDetailRows({ vocabularyDueCount, weeklyGoal }: Pick<TodayPanelProps, "vocabularyDueCount" | "weeklyGoal">) {
   return (
     <>
@@ -69,9 +73,8 @@ function TodayDetailRows({ vocabularyDueCount, weeklyGoal }: Pick<TodayPanelProp
 }
 
 /**
- * 今日の記録（主要ボタンは持たない）。1024px 以上は右の列で全部の行を出し、ボードを送っても見えるよう張り付かせる。
- * 1024px 未満はボードの上に来るので、連続学習日数と読解の行だけを出し、週の目標と単語の復習は開閉にする
- * （同じ行を 2 か所に描き、見えない方は display: none で読み上げからも外れる）
+ * 今日の記録の区画（主要ボタンは持たない）。連続学習日数・読解の一覧への入口・週の目標・今日の単語の復習の行を出す。
+ * 1024px 以上は全部の行を出して張り付き、1024px 未満は週の目標と単語の復習を開閉の中に入れる
  */
 export function TodayPanel({
   className = "",
@@ -82,6 +85,9 @@ export function TodayPanel({
   vocabularyDueCount,
   weeklyGoal,
 }: TodayPanelProps) {
+  /**
+   * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる
+   */
   return (
     <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 ${className}`}>
       <h2 className="text-base font-bold text-fg" id="today-panel-heading">今日の記録</h2>
@@ -108,6 +114,10 @@ export function TodayPanel({
         </div>
       </dl>
 
+      {/**
+        * 1024px 未満はボードの上に来るので、週の目標と単語の復習は開閉に入れる。
+        * 同じ行を 2 か所に描き、見えない方は display: none で読み上げからも外れる
+        */}
       <dl className="hidden lg:block">
         <TodayDetailRows vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} />
       </dl>

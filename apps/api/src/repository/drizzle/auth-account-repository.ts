@@ -1,7 +1,7 @@
 import { and, asc, authAccounts, DrizzleClient, eq, users } from "@repo/db"
-import { AuthAccount, AuthAccountWithUser, User } from "@repo/domain"
+import { AuthAccount, User } from "@repo/domain"
 
-import type { AuthAccountRepository, CreateAuthAccountInput } from "../auth-account-repository"
+import type { AuthAccountRepository, AuthAccountWithUser, CreateAuthAccountInput } from "../auth-account-repository"
 import type { TransactionContext } from "../transaction"
 
 import { resolveDrizzleClient } from "./transaction-runner"
@@ -37,8 +37,8 @@ export class DrizzleAuthAccountRepository implements AuthAccountRepository {
     if (!row) return null
 
     return {
-      ...this._toDomainAuthAccount(row.authAccount),
-      user: this._toDomainUser(row.user),
+      ...this._convertAuthAccountRowToDomain(row.authAccount),
+      user: this._convertUserRowToDomain(row.user),
     }
   }
 
@@ -62,10 +62,13 @@ export class DrizzleAuthAccountRepository implements AuthAccountRepository {
       })
       .returning()
 
-    return this._toDomainAuthAccount(row)
+    return this._convertAuthAccountRowToDomain(row)
   }
 
-  private _toDomainUser(row: UserRow): User {
+  /**
+   * users テーブルの行を domain の User の形に写す
+   */
+  private _convertUserRowToDomain(row: UserRow): User {
     return {
       avatarUrl: row.avatarUrl,
       createdAt: row.createdAt,
@@ -77,7 +80,10 @@ export class DrizzleAuthAccountRepository implements AuthAccountRepository {
     }
   }
 
-  private _toDomainAuthAccount(row: AuthAccountRow): AuthAccount {
+  /**
+   * auth_accounts テーブルの行を domain の AuthAccount の形に写す
+   */
+  private _convertAuthAccountRowToDomain(row: AuthAccountRow): AuthAccount {
     return {
       createdAt: row.createdAt,
       id: row.id,

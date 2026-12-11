@@ -7,7 +7,7 @@ import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 
 /**
- * 本物の authMiddleware の後に、fixture のカタログ（下書きは出さない）を読む文法の中身の router を置く
+ * 文法の中身のテスト用の app を作る。本物の authMiddleware の後に、fixture のカタログ（下書きは出さない）を読む文法の中身の router を置く
  */
 export const createGrammarTestApp = () => {
   const grammarContentRepository = new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false })

@@ -55,8 +55,7 @@ export const unstable_settings = {
 }
 
 /**
- * リマインダーの予約の同期と、通知のタップの遷移。
- * Stack より後に置き、ナビゲーションの準備ができてから遷移させる（エフェクトは前の兄弟から順に実行される）
+ * 何も表示せず、学習のリマインダーの予約の同期と、通知のタップからの遷移を行う
  */
 function StudyReminderEffects() {
   useStudyReminderSync()
@@ -64,6 +63,10 @@ function StudyReminderEffects() {
   return null
 }
 
+/**
+ * アプリ全体のレイアウト。フォントの読み込みとログイン状態の復元が終わるまでスプラッシュを出したままにし、終わったら共通の背景の上に画面のスタックを表示する。
+ * ログイン中はタブ・解答・結果などの画面を、未ログインではログイン画面だけを開けるようにする
+ */
 export default function RootLayout() {
   const status = useAuthStore((state) => state.status)
   const [isFontLoaded, fontError] = useFonts({
@@ -127,6 +130,9 @@ export default function RootLayout() {
             */}
           <Stack.Screen name="mock" options={{ headerShown: false }} />
         </Stack>
+        {/**
+          * Stack より後に置き、ナビゲーションの準備ができてから遷移させる（エフェクトは前の兄弟から順に実行される）
+          */}
         <StudyReminderEffects />
         <StatusBar style="auto" />
       </ThemeProvider>

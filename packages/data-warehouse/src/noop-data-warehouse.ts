@@ -12,6 +12,9 @@ import type { DataWarehouse } from "./data-warehouse"
  * 設定を間違えるとイベントが無言で消える。気付けるように debug ログを出す。
  */
 export class NoopDataWarehouse implements DataWarehouse {
+  /**
+   * 書き込まずに、捨てた行の数と table を debug のログに出す
+   */
   public async insertAll(table: string, rows: Record<string, unknown>[]): Promise<void> {
     logger.debug("data warehouse is disabled, skipped insert", {
       count: rows.length,
@@ -19,6 +22,9 @@ export class NoopDataWarehouse implements DataWarehouse {
     })
   }
 
+  /**
+   * 閉じる接続が無いので、すぐに終わる
+   */
   public async close(): Promise<void> {
     /**
      * 接続を持たないので閉じるものが無い

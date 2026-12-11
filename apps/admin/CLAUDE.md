@@ -39,7 +39,7 @@ npx dotenvx set API_URL "http://localhost:8080" -f apps/admin/.env.local
 
 ## 認証
 
-一般ユーザー（web）とは別の、admin 専用の認証。`admins` に email を登録した Google アカウントだけがサインインできる（流れは [`docs/onboarding/auth.md` の「admin の認証」](../../docs/onboarding/auth.md#admin-の認証)）。
+一般ユーザー（web）とは別の、admin 専用の認証。`admins` に email を登録した Google アカウントだけがサインインできる。
 
 - **サインイン**: `/signin` の「Google でサインイン」（`app/(auth)/signin/actions.ts` の `startGoogleOAuth`）で Google に送り、`/api/auth/callback/google` が api の `/api/admin/auth/google` で code を検証して cookie に保存する。production 以外は「dev admin でログイン」（`/api/dev/login`。seed の `admin@dev.local` で入る）も出す。production の `/api/dev/login` は公開のパスではないので、サインインしていなければ proxy が 401、サインインしていれば Route Handler が 404 を返す
 - **cookie**: `admin_access_token` / `admin_refresh_token` / `admin_oauth_state` / `admin_oauth_redirect`（名前と属性は `src/libs/auth-cookies.ts`、読み書きは `src/libs/auth.ts`）。web の `app_*` とはポートが違っても同じホストなら共有されるので、名前を分けている
@@ -70,7 +70,7 @@ admin は DB を直接触らず、必ず Express API を経由する。tech-engl
 - 土台からデモを import しない（lint の `import/no-restricted-paths` で強制）。デモだけの CSS は `components/demo/demo.css` に置き、`globals.css` に足さない
 - デザインモック（`/mock`）はサイドバーに出さず、URL を直接開いて見る
 
-左上のロゴとそのリンク先は `components/layout/AppLogo.tsx`（`src/config/app.ts` の `name` の頭文字のアイコンと `name` の文字。サイドバー・スマホ幅のヘッダー・サインイン画面で使い、サインイン画面の暗い背景では `tone="inverse"`）。favicon は `public/favicon.svg`（同じアイコン）。
+左上のロゴとそのリンク先は `components/layout/AppLogo.tsx`（`src/config/app.ts` の `name` の頭文字のアイコンと `name` の文字。サイドバー・スマホ幅のヘッダー・サインイン画面で使い、サインイン画面の暗い背景では `tone="inverse"`）。favicon は `public/favicon.svg`（同じアイコン）。画像のロゴにするときは `AppLogo.tsx` の中身だけを `<Image>` に替える（呼び出し側は変えない）。ブランドの色は `src/app/globals.css` の `@theme` の `--color-brand-*` で変える。
 
 アプリ名・説明・言語・タイムゾーンは `src/config/app.ts`（`appConfig`）で変える。タブのタイトルは root の `app/layout.tsx` の `metadata.title.template`（`%s | tech-english admin`）で組み立てるので、各ページの `metadata.title` にはページ名だけを書く（アプリ名を付けない）。
 
@@ -83,7 +83,7 @@ admin は DB を直接触らず、必ず Express API を経由する。tech-engl
 | --- | --- |
 | `src/env.ts` | `API_URL` / `GOOGLE_CLIENT_ID` / `NEXT_PUBLIC_APP_URL` / `NODE_ENV` を Zod で検証。`server-only`。proxy・`api-client.ts` などから import され、読み込み時に検証が走る |
 | `src/libs/api-client.ts` | `env.API_URL` を叩く `get` / `post` / `put` / `delete`。cookie の admin の access token を `Authorization: Bearer` で付ける。401 は `/api/auth/signout` に redirect（`get` に `{ onUnauthorized: "throw" }` を渡すと `ApiClientError`）、それ以外の `!res.ok` は `ApiClientError`（`status` / `body`）を投げる。204 は `undefined` を返す（JSON をパースしない）。`server-only` |
-| `src/libs/auth-cookies.ts` | 認証の cookie の名前と属性、`isAccessTokenExpiringSoon`（`exp` まで 30 秒を切ったか。署名は見ない）。proxy からも使うので `next/headers` を import しない |
+| `src/libs/auth-cookies.ts` | 認証の cookie の名前と属性、`shouldRefreshAccessToken`（`exp` まで 30 秒を切ったか読めなければ true。署名は見ない）。proxy からも使うので `next/headers` を import しない |
 | `src/libs/auth.ts` | cookie の読み書き（`setAuthCookies` / `clearAuthCookies` / `getAccessToken` / `getRefreshToken`）。書き込みは Server Action と Route Handler からだけ。`server-only` |
 | `src/libs/safe-redirect.ts` | `resolveSafeRedirectPath`。サインイン後の戻り先を自分の origin の中のパスに限る（外を指すもの・解釈できないものは `/`） |
 | `src/libs/app-origin.ts` | `APP_ORIGIN`（`NEXT_PUBLIC_APP_URL` を origin にそろえた値）と `GOOGLE_REDIRECT_URI` |

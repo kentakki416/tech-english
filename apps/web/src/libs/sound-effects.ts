@@ -68,7 +68,7 @@ const LANDING_PEAK_GAIN = 0.1
  */
 const CHOICE_POP_PITCH_JITTER = 0.03
 
-const listeners = new Set<() => void>()
+const soundSettingListeners = new Set<() => void>()
 
 /**
  * localStorage に書けなかったときの値（プライベートブラウズなど）。書けないときも、開いている間は切り替えた値で動かす
@@ -78,21 +78,25 @@ let fallbackIsEnabled: boolean | null = null
 /**
  * 画面をまたいで 1 つだけ使う AudioContext（1 回分を開き直すたびに作ると、閉じない context が増えるため）
  */
-let sharedContext: AudioContext | null = null
+let sharedAudioContext: AudioContext | null = null
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener)
+/**
+ * 効果音のオン / オフの変化（この画面での切り替えと、別のタブでの localStorage の書き換え）を購読し、購読を解く関数を返す
+ */
+const subscribeSoundSetting = (listener: () => void) => {
+  soundSettingListeners.add(listener)
   window.addEventListener("storage", listener)
   return () => {
-    listeners.delete(listener)
+    soundSettingListeners.delete(listener)
     window.removeEventListener("storage", listener)
   }
 }
 
 /**
- * localStorage が使えない（プライベートブラウズなど）ときは、切り替えた値か、まだ切り替えていなければオン
+ * 効果音がオンかを返す。localStorage の値が "off" のときだけオフ。localStorage が使えない（プライベートブラウズなど）ときは、
+ * 切り替えた値か、まだ切り替えていなければオン
  */
-const readIsEnabled = (): boolean => {
+const readIsSoundEnabled = (): boolean => {
   if (fallbackIsEnabled !== null) return fallbackIsEnabled
   try {
     return window.localStorage.getItem(SOUND_EFFECT_STORAGE_KEY) !== "off"
@@ -102,19 +106,23 @@ const readIsEnabled = (): boolean => {
 }
 
 /**
- * 最初に鳴らすとき（ユーザーの操作の中）に作る（自動再生の制限のため）。AudioContext が無い・作れないブラウザでは null（鳴らさない）。
- * ページでまだ一度も操作していないとき（URL を直接開いた直後など）も null。作っても自動再生の制限で鳴らず、作るのに 100ms ほどかかって、その間は画面の動きが止まるため
+ * 効果音を鳴らす AudioContext を返す。画面をまたいで 1 つだけ作って sharedAudioContext に置き、
+ * AudioContext が無い・作れないブラウザと、ページでまだ一度も操作していないとき（URL を直接開いた直後など）は null を返す
  */
 const getAudioContext = (): AudioContext | null => {
-  if (sharedContext) return sharedContext
+  if (sharedAudioContext) return sharedAudioContext
   if (typeof window.AudioContext !== "function") return null
+  /**
+   * 自動再生の制限があるので、最初に鳴らすとき（利用者の操作の中）に作る。まだ操作していないページで作っても自動再生の制限で鳴らず、
+   * 作るのに 100ms ほどかかって、その間は画面の動きが止まるため
+   */
   if (navigator.userActivation?.hasBeenActive === false) return null
   try {
-    sharedContext = new AudioContext()
+    sharedAudioContext = new AudioContext()
   } catch {
     return null
   }
-  return sharedContext
+  return sharedAudioContext
 }
 
 /**
@@ -123,35 +131,38 @@ const getAudioContext = (): AudioContext | null => {
  */
 const playSwish = (context: AudioContext) => {
   const now = context.currentTime
-  const length = Math.ceil(context.sampleRate * SWISH_SECONDS)
-  const buffer = context.createBuffer(1, length, context.sampleRate)
-  const data = buffer.getChannelData(0)
-  for (let index = 0; index < length; index += 1) data[index] = Math.random() * 2 - 1
+  const noiseSampleCount = Math.ceil(context.sampleRate * SWISH_SECONDS)
+  const noiseBuffer = context.createBuffer(1, noiseSampleCount, context.sampleRate)
+  const noiseSamples = noiseBuffer.getChannelData(0)
+  for (let index = 0; index < noiseSampleCount; index += 1) noiseSamples[index] = Math.random() * 2 - 1
 
   const source = context.createBufferSource()
-  source.buffer = buffer
+  source.buffer = noiseBuffer
   source.playbackRate.value = 0.95 + Math.random() * 0.1
 
   const highpass = context.createBiquadFilter()
   highpass.type = "highpass"
   highpass.frequency.value = 1400
 
-  const band = context.createBiquadFilter()
-  band.type = "bandpass"
-  band.Q.value = 1.1
-  band.frequency.setValueAtTime(2800, now)
-  band.frequency.exponentialRampToValueAtTime(5600, now + SWISH_SECONDS)
+  const bandpass = context.createBiquadFilter()
+  bandpass.type = "bandpass"
+  bandpass.Q.value = 1.1
+  bandpass.frequency.setValueAtTime(2800, now)
+  bandpass.frequency.exponentialRampToValueAtTime(5600, now + SWISH_SECONDS)
 
   const gain = context.createGain()
   gain.gain.setValueAtTime(0.0001, now)
   gain.gain.linearRampToValueAtTime(SWISH_PEAK_GAIN, now + SWISH_ATTACK_SECONDS)
   gain.gain.exponentialRampToValueAtTime(0.0001, now + SWISH_SECONDS)
 
-  source.connect(highpass).connect(band).connect(gain).connect(context.destination)
+  source.connect(highpass).connect(bandpass).connect(gain).connect(context.destination)
   source.start(now)
   source.stop(now + SWISH_SECONDS)
 }
 
+/**
+ * 全問正解の 1 音を鳴らす。三角波を CHIME_START_HZ から CHIME_PEAK_HZ へ上げ、CHIME_SECONDS で消す
+ */
 const playCompletionChime = (context: AudioContext) => {
   const now = context.currentTime
   const oscillator = context.createOscillator()
@@ -169,6 +180,9 @@ const playCompletionChime = (context: AudioContext) => {
   oscillator.stop(now + CHIME_SECONDS)
 }
 
+/**
+ * 1 つの音を、startAt から seconds の間、type の波形・frequency の高さで鳴らす。TONE_ATTACK_SECONDS で peakGain まで上げ、終わりまでに指数で消す
+ */
 const playTone = (
   context: AudioContext,
   { frequency, peakGain, seconds, startAt, type }: { frequency: number, peakGain: number, seconds: number, startAt: number, type: OscillatorType },
@@ -187,6 +201,9 @@ const playTone = (
   oscillator.stop(startAt + seconds)
 }
 
+/**
+ * 正解の 2 音（ソとレの正弦波）を、CORRECT_NOTE_GAP_SECONDS ずらして重ねて鳴らす
+ */
 const playCorrectChime = (context: AudioContext) => {
   CORRECT_NOTE_HZ.forEach((frequency, index) => {
     playTone(context, {
@@ -199,10 +216,16 @@ const playCorrectChime = (context: AudioContext) => {
   })
 }
 
+/**
+ * 不正解の 1 音（低めの三角波）を短く鳴らす
+ */
 const playWrongTone = (context: AudioContext) => {
   playTone(context, { frequency: WRONG_TONE_HZ, peakGain: WRONG_PEAK_GAIN, seconds: WRONG_TONE_SECONDS, startAt: context.currentTime, type: "triangle" })
 }
 
+/**
+ * 学習パスのマスが灯る 2 音（B5 と E6 の正弦波）を、TILE_LIGHT_NOTES の遅れで重ねて鳴らす
+ */
 const playTileLightTones = (context: AudioContext) => {
   for (const note of TILE_LIGHT_NOTES) {
     playTone(context, {
@@ -215,36 +238,44 @@ const playTileLightTones = (context: AudioContext) => {
   }
 }
 
+/**
+ * 学習パスでマスに着地したときの、低い三角波の 1 音を短く鳴らす
+ */
 const playLandingTone = (context: AudioContext) => {
   playTone(context, { frequency: LANDING_TONE_HZ, peakGain: LANDING_PEAK_GAIN, seconds: LANDING_TONE_SECONDS, startAt: context.currentTime, type: "triangle" })
 }
 
+/**
+ * 選択肢を選んだときの「ポキン」を、鳴らすたびに高さを ±CHOICE_POP_PITCH_JITTER の幅で変えて鳴らす
+ */
 const playChoicePop = (context: AudioContext) => {
   const pitchRatio = 1 - CHOICE_POP_PITCH_JITTER + Math.random() * CHOICE_POP_PITCH_JITTER * 2
   const samples = buildChoicePopSamples(context.sampleRate, pitchRatio)
-  const buffer = context.createBuffer(1, samples.length, context.sampleRate)
-  buffer.copyToChannel(samples, 0)
+  const popBuffer = context.createBuffer(1, samples.length, context.sampleRate)
+  popBuffer.copyToChannel(samples, 0)
   const source = context.createBufferSource()
-  source.buffer = buffer
+  source.buffer = popBuffer
   source.connect(context.destination)
   source.start()
 }
 
 /**
- * オン / オフは 1 つの設定を localStorage に覚え、開いている画面と別のタブにすぐ効く。
- * 鳴らせなくても（AudioContext が無い・失敗した）呼び出し元の操作は止めない。
- * 返す関数は、オン / オフが変わるまで同じ参照
+ * 効果音のオン / オフと、場面ごとの効果音を鳴らす関数・オン / オフを切り替える関数を返す。オン / オフは localStorage に 1 つ覚え、
+ * 開いている画面と別のタブにすぐ効く。鳴らせない（AudioContext が無い・失敗した）ときは何もしない。返す関数は、オン / オフが変わるまで同じ参照
  */
 export function useSoundEffects() {
-  const isEnabled = useSyncExternalStore(subscribe, readIsEnabled, () => true)
+  const isEnabled = useSyncExternalStore(subscribeSoundSetting, readIsSoundEnabled, () => true)
 
-  const playWith = useCallback((render: (context: AudioContext) => void) => {
+  /**
+   * 効果音がオンのとき、AudioContext を（止まっていれば再開して）playSound に渡して鳴らす。オフ・AudioContext が無い・鳴らすのに失敗したときは何もしない
+   */
+  const playWith = useCallback((playSound: (context: AudioContext) => void) => {
     if (!isEnabled) return
     const context = getAudioContext()
     if (!context) return
     try {
       if (context.state === "suspended") context.resume().catch(() => undefined)
-      render(context)
+      playSound(context)
     } catch {
       /**
        * 効果音は飾りなので、鳴らせなくても何もしない
@@ -252,37 +283,61 @@ export function useSoundEffects() {
     }
   }, [isEnabled])
 
+  /**
+   * 全問正解の 1 音を鳴らす
+   */
   const playChime = useCallback(() => playWith(playCompletionChime), [playWith])
 
+  /**
+   * 選択肢を選んだときの「ポキン」を鳴らす
+   */
   const playChoice = useCallback(() => playWith(playChoicePop), [playWith])
 
+  /**
+   * 正解の 2 音を鳴らす
+   */
   const playCorrect = useCallback(() => playWith(playCorrectChime), [playWith])
 
+  /**
+   * カードをめくる「シュッ」を鳴らす
+   */
   const playFlip = useCallback(() => playWith(playSwish), [playWith])
 
+  /**
+   * 学習パスでマスに着地した音を鳴らす
+   */
   const playLanding = useCallback(() => playWith(playLandingTone), [playWith])
 
+  /**
+   * 学習パスのマスが灯る 2 音を鳴らす
+   */
   const playTileLight = useCallback(() => playWith(playTileLightTones), [playWith])
 
+  /**
+   * 不正解の 1 音を鳴らす
+   */
   const playWrong = useCallback(() => playWith(playWrongTone), [playWith])
 
   /**
-   * 鳴らす前に AudioContext を作っておく。動きの途中で初めて作ると、作る間はコマが止まるため
+   * 効果音がオンなら、鳴らす前に AudioContext を作っておく
    */
-  const prepare = useCallback(() => {
+  const prepareAudioContext = useCallback(() => {
     if (isEnabled) getAudioContext()
   }, [isEnabled])
 
-  const toggle = useCallback(() => {
-    const next = !isEnabled
+  /**
+   * 効果音のオン / オフを切り替えて localStorage に覚え、購読している画面に知らせる。localStorage に書けなければ、開いている間だけ fallbackIsEnabled に覚える
+   */
+  const toggleSoundEnabled = useCallback(() => {
+    const nextIsEnabled = !isEnabled
     try {
-      window.localStorage.setItem(SOUND_EFFECT_STORAGE_KEY, next ? "on" : "off")
+      window.localStorage.setItem(SOUND_EFFECT_STORAGE_KEY, nextIsEnabled ? "on" : "off")
       fallbackIsEnabled = null
     } catch {
-      fallbackIsEnabled = next
+      fallbackIsEnabled = nextIsEnabled
     }
-    for (const listener of listeners) listener()
+    for (const listener of soundSettingListeners) listener()
   }, [isEnabled])
 
-  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playLanding, playTileLight, playWrong, prepare, toggle }
+  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playLanding, playTileLight, playWrong, prepareAudioContext, toggleSoundEnabled }
 }

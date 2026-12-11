@@ -17,6 +17,9 @@ export class AttemptStartController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * 問題の挑戦を始める。期限内の挑戦中があればそれを 200 で、無ければ新しく作って 201 で返す（期限切れの挑戦中は先に expired にする）
+   */
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(startAttemptPathParamSchema, req.params)
 

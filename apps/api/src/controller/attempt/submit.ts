@@ -1,6 +1,7 @@
 import { Response } from "express"
 
 import { submitAttemptPathParamSchema, submitAttemptRequestSchema, submitAttemptResponseSchema } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -25,14 +26,18 @@ export class AttemptSubmitController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * 挑戦の回答を提出して採点し、挑戦・回答・調べた単語を保存する。採点の結果を、その提出で得た報酬（XP・連続日数）と合わせて返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(submitAttemptPathParamSchema, req.params)
     const body = parseRequest(submitAttemptRequestSchema, req.body)
     const now = new Date()
 
-    const result = await service.attempt.submitAttempt(
+    const submission = await service.attempt.submitAttempt(
       {
         activeSeconds: body.active_seconds,
         answers: body.answers.map((answer) => ({
@@ -60,15 +65,16 @@ export class AttemptSubmitController {
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
       },
+      { eventTracker: this._eventTracker },
     )
 
-    if (!result.ok) {
-      return sendError(req, res, result.error)
+    if (!submission.ok) {
+      return sendError(req, res, submission.error)
     }
 
     const rewards = await service.learningActivity.getLearningActivityRewards(
       req.userId!,
-      { attemptId: result.value.id, kind: "reading_submission" },
+      { attemptId: submission.value.id, kind: "reading_submission" },
       {
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
@@ -80,7 +86,7 @@ export class AttemptSubmitController {
       return sendError(req, res, rewards.error)
     }
 
-    const response = parseResponse(submitAttemptResponseSchema, convertSubmittedAttemptToResponse(result.value, rewards.value))
+    const response = parseResponse(submitAttemptResponseSchema, convertSubmittedAttemptToResponse(submission.value, rewards.value))
     return res.status(200).json(response)
   }
 }

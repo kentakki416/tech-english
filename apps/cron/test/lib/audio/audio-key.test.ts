@@ -2,6 +2,9 @@ import type { PassageAudioManifest } from "@repo/domain"
 
 import { buildAudioKey, listUnusedAudioKeys } from "../../../src/lib/audio"
 
+/**
+ * blockIndexes のブロックに、textHash のキーの mp3 を 1 パートずつ持つ音声のマニフェストを作る
+ */
 const buildManifest = (textHash: string, blockIndexes: number[]): PassageAudioManifest => ({
   blocks: blockIndexes.map((blockIndex) => ({
     blockIndex,

@@ -12,17 +12,17 @@ const STATES: { href: string, key: ReviewMockState, label: string }[] = [
 ]
 
 /**
- * どの id でも同じ問題を表示する
+ * 問題の確認・修正の画面のモックを表示する。どの id でも同じ問題を出し、右下のパネルで状態（下書き・公開できない・公開中・却下の確認）を切り替える
  */
 export default async function MockPassageReviewPage({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
   const { state } = await searchParams
-  const current = STATES.find(item => item.key === state)?.key ?? "draft"
+  const mockState = STATES.find(item => item.key === state)?.key ?? "draft"
 
   return (
     <>
       <PageBreadcrumb pageTitle="問題の確認・修正" />
-      <PassageReview key={current} initialState={current} />
-      <MockStatePanel current={current} states={STATES} />
+      <PassageReview key={mockState} initialState={mockState} />
+      <MockStatePanel current={mockState} states={STATES} />
     </>
   )
 }

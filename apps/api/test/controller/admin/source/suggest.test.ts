@@ -47,6 +47,9 @@ attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
+/**
+ * admin の access token を付けて、query の URL からソースの登録の初期値を求める API を呼ぶ
+ */
 const requestSuggestion = (query: Record<string, string>) =>
   request(app)
     .get("/api/admin/source/suggestion")

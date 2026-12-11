@@ -7,13 +7,20 @@ import type {
   GrammarSectionCompletionStateResponse,
   GrammarTestResultItemResponse,
 } from "@repo/api-schema"
-import { findGrammarCorrectAnswer, type GrammarAnswer, type GrammarSectionCompletion } from "@repo/domain"
-import type { GrammarCatalogExercise } from "@repo/grammar-content"
+import {
+  findGrammarCorrectAnswer,
+  type GrammarAnswer,
+  type GrammarCatalogExercise,
+  type GrammarSectionCompletion,
+} from "@repo/domain"
 
 import type { GrammarTestResultItem } from "../../lib/grammar-test"
 import type { GrammarProgressView, GrammarSectionProgressView } from "../../service/grammar-progress-service"
 import type { GrammarTestDetailView } from "../../service/grammar-test-service"
 
+/**
+ * 確認問題の答え（選択肢の番号・入れた語・並べた語）を、形式ごとの API のレスポンスの形にする
+ */
 export const convertGrammarAnswerToResponse = (answer: GrammarAnswer): GrammarAnswerResponse => {
   switch (answer.type) {
   case "choice":
@@ -25,6 +32,9 @@ export const convertGrammarAnswerToResponse = (answer: GrammarAnswer): GrammarAn
   }
 }
 
+/**
+ * リクエストの確認問題の答えを、形式ごとの GrammarAnswer に詰め替える
+ */
 export const convertGrammarAnswerFromRequest = (answer: GrammarAnswerResponse): GrammarAnswer => {
   switch (answer.type) {
   case "choice":
@@ -37,7 +47,7 @@ export const convertGrammarAnswerFromRequest = (answer: GrammarAnswerResponse): 
 }
 
 /**
- * 正しい答え・解説・よくある間違いは今の中身から作る（is_correct は答えた時点の正誤を渡す）
+ * 確認問題の採点の結果を API のレスポンスの形にする。正しい答え・解説・よくある間違いは今の中身から作り、is_correct は渡された答えた時点の正誤にする
  */
 export const convertGrammarAnswerResultToResponse = (exercise: GrammarCatalogExercise, isCorrect: boolean): GrammarAnswerResultResponse => ({
   correct_answer: convertGrammarAnswerToResponse(findGrammarCorrectAnswer(exercise)),
@@ -46,12 +56,18 @@ export const convertGrammarAnswerResultToResponse = (exercise: GrammarCatalogExe
   mistake_ja: exercise.mistakeJa,
 })
 
+/**
+ * 節を完了できるかと、まだ答えていない・正解し直す確認問題のキーを API のレスポンスの形にする
+ */
 export const convertGrammarCompletionToResponse = (completion: GrammarSectionCompletion): GrammarSectionCompletionStateResponse => ({
   can_complete: completion.canComplete,
   retry_exercise_keys: completion.retryExerciseKeys,
   unanswered_exercise_keys: completion.unansweredExerciseKeys,
 })
 
+/**
+ * 文法の節の進み（答えた確認問題ごとの答えた回数・最初の正誤・最後の答えと採点の結果、完了した日時と完了できるか）を API のレスポンスの形にする
+ */
 export const convertGrammarSectionProgressToResponse = (view: GrammarSectionProgressView): GetGrammarSectionProgressResponse => ({
   completed_at: view.completedAt?.toISOString() ?? null,
   completion: convertGrammarCompletionToResponse(view.completion),
@@ -65,6 +81,9 @@ export const convertGrammarSectionProgressToResponse = (view: GrammarSectionProg
   section_key: view.sectionKey,
 })
 
+/**
+ * 文法の進みの一覧（節ごとの正解の数と完了した日時、章末テストごとの最高点・合格・提出の回数）を API のレスポンスの形にする
+ */
 export const convertGrammarProgressToResponse = (view: GrammarProgressView): GetGrammarProgressResponse => ({
   sections: view.sections.map((section) => ({
     completed_at: section.completedAt?.toISOString() ?? null,
@@ -82,12 +101,18 @@ export const convertGrammarProgressToResponse = (view: GrammarProgressView): Get
   })),
 })
 
+/**
+ * 章末テストの 1 問の答えと採点の結果を API のレスポンスの形にする
+ */
 export const convertGrammarTestResultItemToResponse = (item: GrammarTestResultItem): GrammarTestResultItemResponse => ({
   answer: convertGrammarAnswerToResponse(item.answer),
   exercise_key: item.exercise.key,
   result: convertGrammarAnswerResultToResponse(item.exercise, item.isCorrect),
 })
 
+/**
+ * 章末テストの成績（最高点・合格したか・提出の回数）と、最後の提出の結果（無ければ null）を API のレスポンスの形にする
+ */
 export const convertGrammarTestDetailToResponse = (view: GrammarTestDetailView): GetGrammarTestProgressResponse => ({
   best_correct_count: view.bestCorrectCount,
   chapter_key: view.chapterKey,

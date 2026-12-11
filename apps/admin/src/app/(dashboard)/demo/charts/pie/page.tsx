@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: "Pie Chart",
 }
 
+/**
+ * TailAdmin のデモのドーナツグラフ 4 種を、カードに並べて表示する
+ */
 export default function PieChart() {
   return (
     <div>

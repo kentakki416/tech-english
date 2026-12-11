@@ -16,6 +16,9 @@ export class UserCalendarController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * 自分の from〜to の日ごとの学習の記録（挑戦・単語の復習・学習時間と濃さ）を、学習していない日も含めて返す。ユーザーが居なければ 401 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const query = parseRequest(getUserCalendarQueryStringSchema, req.query)
 

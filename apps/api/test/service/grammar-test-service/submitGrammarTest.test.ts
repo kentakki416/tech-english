@@ -1,4 +1,7 @@
+import { FakeEventTracker, NoopEventTracker } from "@repo/events"
+
 import { submitGrammarTest } from "../../../src/service/grammar-test-service"
+import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
 import { buildPathCompletion } from "../../fixture/learning-path-repository-mock"
 import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
 import { buildGrammarActivity } from "../grammar-progress-service/fixtures"
@@ -17,8 +20,11 @@ import {
   USER,
 } from "./fixtures"
 
-const DEPS = { now: FIXED_NOW }
+const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW }
 
+/**
+ * 章 alpha の章末テストに、先頭の correctCount 問を正解にして答えた提出の入力を作る
+ */
 const buildInput = (correctCount: number, overrides: { activeSeconds?: number } = {}) => ({
   activeSeconds: overrides.activeSeconds ?? 412,
   answers: buildTestAnswers(correctCount),
@@ -156,7 +162,7 @@ describe("submitGrammarTest", () => {
       const occurredAt = new Date("2026-10-10T15:00:00.000Z")
       repo.grammarProgressRepository.findLatestActivityCreatedAt.mockResolvedValue(now)
 
-      await submitGrammarTest(USER.id, buildInput(2), repo, { now })
+      await submitGrammarTest(USER.id, buildInput(2), repo, { ...DEPS, now })
 
       expect(repo.grammarProgressRepository.findLatestActivityCreatedAt).toHaveBeenCalledWith(USER.id, TX)
       expect(repo.userRepository.lockUser.mock.invocationCallOrder[0])
@@ -227,6 +233,9 @@ describe("submitGrammarTest", () => {
  * TODAY（2026-10-11）の前の日 2026-10-10 を休んでいて、救済が 1 つある
  */
 describe("submitGrammarTest（連続日数の救済）", () => {
+  /**
+   * 学習した日に休んだ日（昨日）があり、未使用の救済が 1 つある状態の repo の mock を作る
+   */
   const setupRescue = () => {
     const repo = createGrammarTestRepo()
     repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])
@@ -254,6 +263,61 @@ describe("submitGrammarTest（連続日数の救済）", () => {
       await submitGrammarTest(USER.id, buildInput(3), repo, DEPS)
 
       expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("submitGrammarTest（行動イベント）", () => {
+  /**
+   * 節のマスは採点より前（FIXED_NOW より前）に埋まっていて、現在地は章末テストのマス
+   */
+  const setupEvents = () => {
+    const eventTracker = new FakeEventTracker()
+    const repo = { ...createGrammarTestRepo(), transactionRunner: createTransactionRunnerExpectingNoEvents(TX, eventTracker) }
+    const earlier = new Date("2026-10-09T00:00:00.000Z")
+    repo.learningPathRepository.findCompletions.mockResolvedValue([
+      buildPathCompletion({ id: 1, completedAt: earlier, tileKey: "alpha.one" }),
+      buildPathCompletion({ id: 2, completedAt: earlier, tileKey: "alpha.two" }),
+    ])
+    return { deps: { eventTracker, now: FIXED_NOW }, eventTracker, repo }
+  }
+
+  describe("正常系", () => {
+    it("章末テストのマスでユニットを終えたら、コミットの後に path_tile_completed と path_unit_completed を送る", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+
+      const result = await submitGrammarTest(USER.id, buildInput(0), repo, deps)
+
+      expect(result.ok).toBe(true)
+      expect(eventTracker.inputs).toEqual([
+        {
+          name: "path_tile_completed",
+          properties: { activity: "grammar_test_submission", tile_key: "alpha.test", tile_kind: "grammar_test", unit_key: "alpha" },
+          source: "api",
+          userId: USER.id,
+        },
+        { name: "path_unit_completed", properties: { unit_key: "alpha" }, source: "api", userId: USER.id },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("同じ client_activity_id の再送ではイベントを送らない", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildTestActivity({ correctCount: 3 }))
+
+      await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("マスを埋めた後にトランザクションの中で失敗したら throw し、イベントを送らない", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.streakRescueRepository.findByUserId.mockRejectedValue(new Error("db down"))
+
+      await expect(submitGrammarTest(USER.id, buildInput(3), repo, deps)).rejects.toThrow("db down")
+      expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([])
     })
   })
 })

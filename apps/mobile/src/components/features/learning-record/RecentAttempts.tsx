@@ -7,6 +7,10 @@ import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { formatSeconds } from "@/libs/format"
 
+/**
+ * 最近の挑戦を、問題のタイトル・正答数の四角と「正答数 / 問題数」・かかった時間の行で表示する。
+ * 行を押すとその挑戦の ID で onPressAttempt を、「すべて見る」を押すと onShowAll を呼ぶ
+ */
 export function RecentAttempts({
   attempts,
   onPressAttempt,

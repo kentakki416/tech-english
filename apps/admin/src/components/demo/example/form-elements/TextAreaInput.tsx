@@ -5,6 +5,9 @@ import ComponentCard from "@/components/layout/ComponentCard"
 import Label from "@/components/ui/form/Label"
 import TextArea from "@/components/ui/form/TextArea"
 
+/**
+ * 複数行の入力欄の見本。標準・押せない・エラーの欄を並べる
+ */
 export default function TextAreaInput() {
   const [message, setMessage] = useState("")
   const [messageTwo, setMessageTwo] = useState("")

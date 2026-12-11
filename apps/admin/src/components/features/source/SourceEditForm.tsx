@@ -35,6 +35,9 @@ import {
 
 const externalLinkClass = "font-mono text-brand-500 hover:text-brand-600"
 
+/**
+ * 「収集の状況」の 1 行。左に項目名、右に値を出す
+ */
 function StatusRow({ children, label }: { children: React.ReactNode, label: string }) {
   return (
     <div className="flex justify-between gap-4">
@@ -45,18 +48,17 @@ function StatusRow({ children, label }: { children: React.ReactNode, label: stri
 }
 
 /**
- * 並びを揃えて比べる。タグを外して付け直すと tag_ids の順序だけが変わり、変更が無いのに未保存になるため
+ * フォームの入力の値を、未保存の変更があるかを比べるための文字列にする。フォームが無ければ空文字を返す
  */
 const serializeFormValues = (form: HTMLFormElement | null): string =>
+  /**
+   * 並びを揃えて比べる。タグを外して付け直すと tag_ids の順序だけが変わり、変更が無いのに未保存になるため
+   */
   form === null ? "" : JSON.stringify([...new FormData(form).entries()].map(String).sort())
 
 /**
- * 取得方法・取得元（リポジトリとブランチ・サイトの URL）・GitHub のライセンスは登録で決まって変えられないので、
- * 欄にせず「収集の状況」に出す。
- *
- * allowedLicenses と personalUseLicense はサイトのライセンス欄の選択肢（@repo/api-schema の許可リストと個人の学習用）、
- * activeCollectionRunStatuses は収集中の状態の値。
- * Client Component で Zod のスキーマを import すると bundle に入るため、Server Component から渡す
+ * ソースの編集の画面のフォーム。表示名・技術タグ・取得元の対象パス・（サイトの）ライセンス・（GitHub の）収集の有無を編集し、「保存する」で Server Action に送る。
+ * 変えられない取得方法・取得元・GitHub のライセンスと最後の収集は「収集の状況」に出す
  */
 export function SourceEditForm({
   activeCollectionRunStatuses,
@@ -65,9 +67,18 @@ export function SourceEditForm({
   personalUseLicense,
   tags,
 }: {
+  /**
+   * 収集中の状態の値。Client Component で Zod のスキーマを import すると bundle に入るため、ほかの選択肢の値と同じく Server Component から受け取る
+   */
   activeCollectionRunStatuses: readonly SourceCollectionRunStatus[]
+  /**
+   * サイトのライセンス欄の選択肢（@repo/api-schema の許可リスト）
+   */
   allowedLicenses: readonly string[]
   detail: GetSourceResponse
+  /**
+   * サイトのライセンス欄で選べる個人の学習用の値
+   */
   personalUseLicense: string
   tags: GetTagListResponse["tags"]
 }) {
@@ -87,24 +98,33 @@ export function SourceEditForm({
     savedFormValuesRef.current = serializeFormValues(formRef.current)
   }, [])
 
+  /**
+   * フォームの今の入力が、画面を開いたときの値から変わっているかを判定する
+   */
   const hasUnsavedChanges = (): boolean => serializeFormValues(formRef.current) !== savedFormValuesRef.current
 
+  /**
+   * 保存の結果から、key の欄の最初の入力エラーを返す
+   */
   const getFieldError = (key: string): string | undefined => state.errors?.[key]?.[0]
   const hasFieldErrors = Object.values(state.errors ?? {}).some((messages) => (messages?.length ?? 0) > 0)
 
   /**
-   * `<form action>` に渡すと、React が送信後にフォームをリセットして入力エラーのときに値が消える
-   * （state で持つライセンス欄とも表示がずれる）。送信は onSubmit から Server Action を呼ぶ
+   * フォームの入力を更新の Server Action に送る
    */
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const submitSourceForm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const formData = new FormData(event.currentTarget)
+    /**
+     * `<form action>` に渡すと、React が送信後にフォームをリセットして入力エラーのときに値が消える
+     * （state で持つライセンス欄とも表示がずれる）ので、onSubmit から Server Action を呼ぶ
+     */
     startTransition(() => formAction(formData))
   }
 
   return (
     <div className="grid gap-6 xl:grid-cols-3">
-      <form ref={formRef} className="space-y-6 xl:col-span-2" noValidate onSubmit={handleSubmit}>
+      <form ref={formRef} className="space-y-6 xl:col-span-2" noValidate onSubmit={submitSourceForm}>
         <input name="fetch_type" type="hidden" value={source.fetch_type} />
         {githubSource && <input name="is_enabled" type="hidden" value={String(isEnabled)} />}
 

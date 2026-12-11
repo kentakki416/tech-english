@@ -12,7 +12,7 @@ import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { insertPassageAudio } from "../../fixture/passage"
 import { PASSAGE_BLOCKS } from "../../fixture/passage-content"
 import { insertDictionaryEntry, insertReadPassage, insertVocabularyCard, insertWordAudio, insertWordLookup } from "../../fixture/vocabulary"
-import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const app = createTestApp()
@@ -32,11 +32,6 @@ app.use(
   }),
 )
 attachUnhandledExceptionHandler(app)
-
-/**
- * その時点のタイムゾーンでの日付（YYYY-MM-DD）
- */
-const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
 beforeEach(async () => {
   await cleanupTestData()

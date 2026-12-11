@@ -30,6 +30,9 @@ const USAGE = { cacheCreationInputTokens: 0, cacheReadInputTokens: 1200, inputTo
 
 const API_ERROR_HEADERS = new Headers()
 
+/**
+ * Claude API のエラーのレスポンスの本文を、エラーの type を入れて作る
+ */
 const buildApiErrorBody = (type: string) => ({ error: { message: "error", type }, type: "error" })
 
 /**
@@ -37,6 +40,9 @@ const buildApiErrorBody = (type: string) => ({ error: { message: "error", type }
  */
 const SHUFFLED_CORRECT_CHOICE_INDEXES = [3, 0, 1]
 
+/**
+ * fixture の本文を持つ、id の確保した本文候補（STARTED_AT に確保）を作る
+ */
 const buildPassage = (id: number): ClaimedPassage => ({
   id,
   blocks: PASSAGE.blocks,
@@ -46,6 +52,9 @@ const buildPassage = (id: number): ClaimedPassage => ({
   wordCount: PASSAGE.wordCount,
 })
 
+/**
+ * generateQuestions の入力（1 回 10 件・下書きの上限 50・random は常に 0）を作る。overrides で項目を上書きする
+ */
 const buildInput = (overrides: Partial<GenerateQuestionsInput> = {}): GenerateQuestionsInput => ({
   generationModel: GENERATION_MODEL,
   maxPassagesPerRun: 10,
@@ -57,7 +66,7 @@ const buildInput = (overrides: Partial<GenerateQuestionsInput> = {}): GenerateQu
 })
 
 /**
- * claimed は取れる collected の行（claimNextCollected が 1 回ごとに先頭から 1 件ずつ返し、無くなったら null）
+ * Repository の偽物を作る。claimed は取れる collected の行（claimNextCollected が 1 回ごとに先頭から 1 件ずつ返し、無くなったら null）
  */
 const createFakeRepo = (options: {
   claimed?: ClaimedPassage[]
@@ -101,11 +110,17 @@ const createFakeLlmClient = (generations: FakeResponse[], verification: FakeResp
     if (next instanceof Error) throw next
     return { json: next, model: `${request.model}-20261013`, usage: USAGE }
   })
-  const requestsOf = (model: string): StructuredMessageRequest[] =>
+  /**
+ * model に送られたリクエストを、送った順に並べる
+ */
+  const listRequestsByModel = (model: string): StructuredMessageRequest[] =>
     createStructuredMessage.mock.calls.map(([request]) => request).filter((request) => request.model === model)
-  return { createStructuredMessage, requestsOf }
+  return { createStructuredMessage, listRequestsByModel }
 }
 
+/**
+ * 最初の saveDraft に渡された下書きの内容を返す
+ */
 const readSavedDraft = (repo: ReturnType<typeof createFakeRepo>): DraftContent => {
   const [call] = repo.passageRepository.saveDraft.mock.calls
   return call[1]
@@ -152,11 +167,11 @@ describe("generateQuestions", () => {
 
       await generateQuestions(buildInput(), repo, { llmClient })
 
-      const [generationRequest] = llmClient.requestsOf(GENERATION_MODEL)
+      const [generationRequest] = llmClient.listRequestsByModel(GENERATION_MODEL)
       expect(generationRequest.maxTokens).toBe(16000)
       expect(generationRequest.adaptiveThinking).toEqual({ effort: "high" })
       expect(generationRequest.userContent).toContain("Create exactly 3 questions for this passage.")
-      const [verificationRequest] = llmClient.requestsOf(VERIFICATION_MODEL)
+      const [verificationRequest] = llmClient.listRequestsByModel(VERIFICATION_MODEL)
       expect(verificationRequest.maxTokens).toBe(2000)
       expect(verificationRequest.adaptiveThinking).toBeUndefined()
       const output = buildGeneratedOutput()
@@ -202,6 +217,9 @@ describe("generateQuestions", () => {
         return claimCount <= 2 ? { ...buildPassage(claimCount), generationStartedAt: now } : null
       })
       let clock = 0
+      /**
+ * saveDraft が呼ばれた回数に応じて、claimedAt の時刻を順に返す（最後の時刻で止まる）
+ */
       const now = () => claimedAt[Math.min(clock, claimedAt.length - 1)]
       repo.passageRepository.saveDraft.mockImplementation(async () => {
         clock++
@@ -280,7 +298,7 @@ describe("generateQuestions", () => {
       const result = await generateQuestions(buildInput(), repo, { llmClient })
 
       expect(result.draftCount).toBe(1)
-      const [first, second] = llmClient.requestsOf(GENERATION_MODEL)
+      const [first, second] = llmClient.listRequestsByModel(GENERATION_MODEL)
       expect(first.userContent).not.toContain("previous_attempt_errors")
       expect(second.userContent).toContain("- questions: expected 3 questions but got 2")
       expect(repo.passageRepository.recordGenerationFailure).not.toHaveBeenCalled()
@@ -293,7 +311,7 @@ describe("generateQuestions", () => {
       const result = await generateQuestions(buildInput(), repo, { llmClient })
 
       expect(result.draftCount).toBe(1)
-      const [, second] = llmClient.requestsOf(GENERATION_MODEL)
+      const [, second] = llmClient.listRequestsByModel(GENERATION_MODEL)
       expect(second.userContent).toContain("- LLM output is not valid JSON: Unexpected end of JSON input")
     })
 
@@ -310,7 +328,7 @@ describe("generateQuestions", () => {
         { generationModel: "claude-sonnet-5-5-20261013", generationPromptVersion: PROMPT_VERSION, reason: "LLM が題材に不向きと判定" },
         NOW,
       )
-      expect(llmClient.requestsOf(VERIFICATION_MODEL)).toEqual([])
+      expect(llmClient.listRequestsByModel(VERIFICATION_MODEL)).toEqual([])
       expect(repo.passageRepository.saveDraft).not.toHaveBeenCalled()
     })
 
@@ -349,8 +367,8 @@ describe("generateQuestions", () => {
       /**
        * 1 件目は 1 回だけ呼んで次の件に進む（同じ上限での作り直しはしない）。検証モデルは 2 件目でだけ呼ぶ
        */
-      expect(llmClient.requestsOf(GENERATION_MODEL)).toHaveLength(2)
-      expect(llmClient.requestsOf(VERIFICATION_MODEL)).toHaveLength(1)
+      expect(llmClient.listRequestsByModel(GENERATION_MODEL)).toHaveLength(2)
+      expect(llmClient.listRequestsByModel(VERIFICATION_MODEL)).toHaveLength(1)
       expect(repo.passageRepository.saveDraft.mock.calls.map(([claim]) => claim.id)).toEqual([2])
     })
 
@@ -376,8 +394,8 @@ describe("generateQuestions", () => {
         { generationStartedAt: STARTED_AT, id: 1 },
         { error: "validation failed: questions: expected 3 questions but got 2", maxAttempts: 3 },
       )
-      expect(llmClient.requestsOf(GENERATION_MODEL)).toHaveLength(2)
-      expect(llmClient.requestsOf(VERIFICATION_MODEL)).toEqual([])
+      expect(llmClient.listRequestsByModel(GENERATION_MODEL)).toHaveLength(2)
+      expect(llmClient.listRequestsByModel(VERIFICATION_MODEL)).toEqual([])
       expect(warnMock).toHaveBeenCalledWith("passage generation failed", expect.objectContaining({
         errors: ["questions: expected 3 questions but got 2"],
         outcome: "retry_later",
@@ -413,7 +431,7 @@ describe("generateQuestions", () => {
       const result = await generateQuestions(buildInput(), repo, { llmClient })
 
       expect(result.retryLaterCount).toBe(1)
-      expect(llmClient.requestsOf(GENERATION_MODEL)).toHaveLength(1)
+      expect(llmClient.listRequestsByModel(GENERATION_MODEL)).toHaveLength(1)
       expect(repo.passageRepository.recordGenerationFailure.mock.calls[0][1].error)
         .toBe("LlmRefusalError: LLM refused the request (category: cyber)")
     })
@@ -455,7 +473,7 @@ describe("generateQuestions", () => {
 
       expect(repo.passageRepository.releaseClaim).toHaveBeenCalledWith({ generationStartedAt: STARTED_AT, id: 1 })
       expect(repo.passageRepository.recordGenerationFailure).not.toHaveBeenCalled()
-      expect(llmClient.requestsOf(GENERATION_MODEL)).toHaveLength(1)
+      expect(llmClient.listRequestsByModel(GENERATION_MODEL)).toHaveLength(1)
       expect(repo.passageRepository.claimNextCollected).toHaveBeenCalledTimes(1)
     })
 

@@ -14,19 +14,22 @@ import { getErrorName } from "@/libs/error-name"
 import { resolveSafeRedirectPath } from "@/libs/safe-redirect"
 
 /**
- * サインインし直した後に元の画面へ戻れるよう、戻り先も付ける
+ * サインイン画面に、失敗の理由（`?error=`）と戻り先（`?redirect=`。/ なら付けない）を付けて redirect する応答を返す
  */
 const redirectToSignInWithError = (req: NextRequest, error: SignInError, redirectTo: string): NextResponse => {
   const url = new URL("/signin", req.url)
   url.searchParams.set("error", error)
+  /**
+   * サインインし直した後に元の画面へ戻れるよう、戻り先も付ける
+   */
   if (redirectTo !== "/") url.searchParams.set("redirect", redirectTo)
   return NextResponse.redirect(url)
 }
 
 /**
- * api の admin の Google 認証で code を検証し、
+ * Google からの callback を受け、api の admin の Google 認証で code を検証し、
  * access / refresh token を cookie に保存して、サインイン前に開こうとしていた画面に戻す。
- * admins に登録されていない Google アカウント（api が 403）は、サインイン画面に権限が無い旨を出す
+ * Google での拒否・state の不一致・admins に登録されていない Google アカウント（api が 403）・api の失敗は、サインイン画面に理由を付けて戻す
  */
 export const GET = async (req: NextRequest) => {
   const url = new URL(req.url)

@@ -1,10 +1,11 @@
-import { filterVisibleGrammarCatalog } from "../../src/lib/grammar-catalog"
+import { filterVisibleGrammarCatalog } from "@repo/domain"
+
 import type { GrammarContentRepository } from "../../src/repository"
 
 import { buildGrammarCatalogFixture } from "./grammar-catalog"
 
 /**
- * 既定の getCatalog は fixture の公開した章だけ。findSection・findTest は null
+ * GrammarContentRepository のメソッドを vi.fn にしたモックを作る。既定では getCatalog が fixture の目録の公開した章だけを返し、findSection・findTest は null を返す
  */
 export const createMockGrammarContentRepository = () => ({
   findSection: vi.fn<GrammarContentRepository["findSection"]>().mockResolvedValue(null),

@@ -12,6 +12,9 @@ import { convertAdminPassageListItemToResponse } from "./convert-detail-to-respo
 export class AdminPassageListController {
   constructor(private _passageRepository: PassageRepository) {}
 
+  /**
+   * admin の問題の一覧を、状態・ソース・要確認で絞り込み、cursor で区切って返す。状態ごとの件数も返す
+   */
   public async execute(req: Request, res: Response) {
     const query = parseRequest(getAdminPassageListQueryStringSchema, req.query)
 

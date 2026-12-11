@@ -1,6 +1,8 @@
-import type * as ContentExtractor from "@repo/content-extractor"
-import type { PassageChunk } from "@repo/content-extractor"
-import type { UrlImportErrorCode, WebsiteSource } from "@repo/domain"
+import { buildCollectorUserAgent, type PassageChunk, type UrlImportErrorCode, type WebsiteSource } from "@repo/domain"
+import { convertErrorToMessage } from "@repo/errors"
+import type { ExtractedDocument } from "@repo/passage-extractor"
+
+import type { FetchPageResult, IWebPageClient } from "./web-page"
 
 /**
  * 取得を始めてから打ち切るまで。API Gateway と Lambda の 29 秒に、抽出・DB・コールドスタートの分を残して収める
@@ -9,7 +11,7 @@ import type { UrlImportErrorCode, WebsiteSource } from "@repo/domain"
 const URL_IMPORT_FETCH_DEADLINE_MS = 15_000
 
 /**
- * robots.txt の Crawl-delay の上限。`@repo/content-extractor` の既定の上限（30 秒）だと、1 回待つだけで取得の期限を過ぎる
+ * robots.txt の Crawl-delay の上限。`web-page/const.ts` の既定の上限（30 秒）だと、1 回待つだけで取得の期限を過ぎる
  */
 const URL_IMPORT_MAX_CRAWL_DELAY_SECONDS = 10
 
@@ -48,61 +50,68 @@ export type PageFetchResult =
 
 export interface IPageFetcher {
   /**
-   * 取り込めない理由は failed で返す。それ以外の想定外のエラーは throw する
+   * サイトのソースの 1 ページを取得して本文の候補の塊に切り分け、ページの内容（塊・タイトル・語数・ハッシュ・パス）を返す。
+   * 取り込めない理由（対象パスの外・robots.txt で禁止・HTTP のエラーなど）は failed で返す。それ以外の想定外のエラーは throw する
    */
   fetchAndExtractPage(input: { now: Date; source: WebsiteSource; url: string }): Promise<PageFetchResult>
 }
 
-type ContentExtractorModule = typeof ContentExtractor
+type WebPageModule = typeof import("./web-page")
 
 type PageFetchFailure = Extract<PageFetchResult, { kind: "failed" }>
 
+/**
+ * 取り込めない理由のコードと、admin に出す補足から、取り込めなかった結果を作る
+ */
 const buildFailure = (code: PageFetchErrorCode, detail: string | null): PageFetchFailure => ({ code, detail, kind: "failed" })
 
-const convertErrorToMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-
-const findThrownErrorCode = (error: unknown, extractor: ContentExtractorModule): PageFetchErrorCode | null => {
-  if (error instanceof extractor.BlockedUrlError) return "blocked_url"
-  if (error instanceof extractor.CrawlDelayTooLongError) return "crawl_delay_too_long"
-  if (error instanceof extractor.WebDeadlineExceededError) return "deadline_exceeded"
-  if (error instanceof extractor.WebSourceThrottledError) return "throttled"
+/**
+ * サイトの取得が投げたエラーを、取り込めない理由のコード（取得先の制限・Crawl-delay が長すぎる・期限切れ・サイトに断られた）にする。
+ * どれにも当たらなければ null を返す
+ */
+const findThrownErrorCode = (error: unknown, webPage: WebPageModule): PageFetchErrorCode | null => {
+  if (error instanceof webPage.BlockedUrlError) return "blocked_url"
+  if (error instanceof webPage.CrawlDelayTooLongError) return "crawl_delay_too_long"
+  if (error instanceof webPage.WebDeadlineExceededError) return "deadline_exceeded"
+  if (error instanceof webPage.WebSourceThrottledError) return "throttled"
   return null
 }
 
 /**
- * robots.txt を読めなければ（5xx・ネットワークエラーなど）robots_unavailable
+ * サイトの robots.txt を読み込む。読めたら null を返し、読めなければ取り込めなかった結果を返す。
+ * 理由は投げられたエラーに当たるコード、どれにも当たらない（5xx・ネットワークエラーなど）なら robots_unavailable にする
  */
 const loadRobotsOrFailure = async (
-  client: ContentExtractor.IWebPageClient,
-  extractor: ContentExtractorModule,
+  client: IWebPageClient,
+  webPage: WebPageModule,
 ): Promise<PageFetchFailure | null> => {
   try {
     await client.loadRobots()
     return null
   } catch (error) {
-    return buildFailure(findThrownErrorCode(error, extractor) ?? "robots_unavailable", convertErrorToMessage(error))
+    return buildFailure(findThrownErrorCode(error, webPage) ?? "robots_unavailable", convertErrorToMessage(error))
   }
 }
 
 /**
- * ページを条件なしで取得する。取り込めない理由に当たらないエラーは throw し直す
+ * ページを取得して、取得の結果を返す。投げられたエラーが取り込めない理由に当たれば取り込めなかった結果にし、当たらなければ throw し直す
  */
 const fetchPageOrFailure = async (
-  client: ContentExtractor.IWebPageClient,
+  client: IWebPageClient,
   url: string,
-  extractor: ContentExtractorModule,
-): Promise<ContentExtractor.FetchPageResult | PageFetchFailure> => {
+  webPage: WebPageModule,
+): Promise<FetchPageResult | PageFetchFailure> => {
   try {
     return await client.fetchPage(url)
   } catch (error) {
-    const code = findThrownErrorCode(error, extractor)
+    const code = findThrownErrorCode(error, webPage)
     if (code === null) throw error
     return buildFailure(code, convertErrorToMessage(error))
   }
 }
 
 /**
- * `@repo/content-extractor` で、サイトのソースの 1 ページを取得して抽出する（取得先の制限・robots.txt・本文の抽出は `@repo/content-extractor` の規則）
+ * サイトのソースの 1 ページを取得して抽出する（取得先の制限・robots.txt は `./web-page`、本文の抽出は `@repo/passage-extractor` の規則）
  */
 export class PageFetcher implements IPageFetcher {
   private _contactUrl: string | undefined
@@ -113,26 +122,26 @@ export class PageFetcher implements IPageFetcher {
 
   public async fetchAndExtractPage(input: { now: Date; source: WebsiteSource; url: string }): Promise<PageFetchResult> {
     /**
-     * パッケージは使うときに import() で読む。jsdom などが重く、ほかの API のコールドスタートを遅くしないため
+     * 本文の抽出（jsdom）とサイトの取得（undici）は使うときに import() で読む。重く、ほかの API のコールドスタートを遅くしないため
      */
-    const extractor = await import("@repo/content-extractor")
+    const [extractor, webPage] = await Promise.all([import("@repo/passage-extractor"), import("./web-page/index.js")])
     const { source } = input
     const normalizedUrl = extractor.normalizePageUrl(input.url, source.siteUrl)
     if (normalizedUrl === null) return buildFailure("blocked_url", null)
     if (!extractor.isPassageTargetUrl(normalizedUrl, source)) return buildFailure("out_of_target_path", source.name)
 
-    const client = new extractor.WebPageClient({
+    const client = new webPage.WebPageClient({
       allowedOrigin: source.siteUrl,
       deadlineAt: input.now.getTime() + URL_IMPORT_FETCH_DEADLINE_MS,
       maxCrawlDelaySeconds: URL_IMPORT_MAX_CRAWL_DELAY_SECONDS,
       requestIntervalMs: URL_IMPORT_REQUEST_INTERVAL_MS,
-      userAgent: extractor.buildCollectorUserAgent(this._contactUrl),
+      userAgent: buildCollectorUserAgent(this._contactUrl),
     })
-    const robotsFailure = await loadRobotsOrFailure(client, extractor)
+    const robotsFailure = await loadRobotsOrFailure(client, webPage)
     if (robotsFailure !== null) return robotsFailure
     if (!client.isAllowedByRobots(normalizedUrl)) return buildFailure("robots_disallowed", null)
 
-    const fetched = await fetchPageOrFailure(client, normalizedUrl, extractor)
+    const fetched = await fetchPageOrFailure(client, normalizedUrl, webPage)
     switch (fetched.kind) {
     case "failed":
       return fetched
@@ -148,7 +157,7 @@ export class PageFetcher implements IPageFetcher {
     if (!extractor.isPassageTargetUrl(fetched.finalUrl, source)) return buildFailure("redirected_out_of_target", fetched.finalUrl)
 
     const path = new URL(normalizedUrl).pathname
-    let extracted: ContentExtractor.ExtractedDocument
+    let extracted: ExtractedDocument
     try {
       extracted = extractor.extractWebPage(source, { body: fetched.body, finalUrl: fetched.finalUrl, path })
     } catch (error) {

@@ -11,6 +11,9 @@ const STATS_PERIOD_LABELS: Record<AdminStatsPeriod, string> = {
  */
 export const STATS_PERIOD_ORDER = ["7d", "30d", "all"] as const satisfies readonly AdminStatsPeriod[]
 
+/**
+ * 集計の期間の表示名（「直近 7 日」「直近 30 日」「全期間」）を返す
+ */
 export const formatPeriodLabel = (period: AdminStatsPeriod): string => STATS_PERIOD_LABELS[period]
 
 /**

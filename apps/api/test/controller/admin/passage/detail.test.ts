@@ -140,6 +140,9 @@ describe("GET /api/admin/passage/:id", () => {
     describe("読み上げの音声（audio）", () => {
       const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")
 
+      /**
+       * admin として問題の詳細を取得し、200 であることを確かめてから、レスポンスの audio を返す
+       */
       const requestAudio = async (passageId: number) => {
         const res = await request(app).get(`/api/admin/passage/${passageId}`).set("Authorization", `Bearer ${adminToken}`)
         expect(res.status).toBe(200)

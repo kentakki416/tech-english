@@ -1,8 +1,8 @@
+import type { GrammarActivity, GrammarSectionProgress } from "@repo/domain"
+
 import type {
-  GrammarActivity,
   GrammarAnswerActivity,
   GrammarProgressRepository,
-  GrammarSectionProgress,
   TransactionContext,
   TransactionRunner,
 } from "../../../src/repository"
@@ -33,6 +33,9 @@ export const CLIENT_ACTIVITY_ID = "0d6e0f3a-6c1c-4d5e-9f0e-7a3a9a1b2c3d"
  */
 export const TX = { fake: "tx" } as unknown as TransactionContext
 
+/**
+ * 文法の活動の行を作る。既定は USER が節 alpha.one の設問 alpha-choice に TODAY に正しく答えた活動（id 100）で、overrides で項目を上書きする
+ */
 export const buildGrammarActivity = (overrides: Partial<GrammarActivity> = {}): GrammarActivity => ({
   id: 100,
   activeSeconds: 30,
@@ -45,10 +48,15 @@ export const buildGrammarActivity = (overrides: Partial<GrammarActivity> = {}): 
   kind: "answer",
   sectionKey: "alpha.one",
   studyDate: TODAY,
+  userId: USER.id,
   createdAt: FIXED_NOW,
+  updatedAt: FIXED_NOW,
   ...overrides,
 })
 
+/**
+ * 節の答えの行（4 択の 0 番を選んだ答え）を、設問のキー・正誤・id を指定して作る
+ */
 export const buildAnswer = (exerciseKey: string, isCorrect: boolean, id = 1): GrammarAnswerActivity => ({
   id,
   answer: { choiceIndex: 0, type: "choice" },
@@ -57,18 +65,25 @@ export const buildAnswer = (exerciseKey: string, isCorrect: boolean, id = 1): Gr
   createdAt: FIXED_NOW,
 })
 
+/**
+ * 節の進み具合の行を作る。既定は USER の節 alpha.one（設問 3 つ）の未完了の行（id 300）で、overrides で項目を上書きする
+ */
 export const buildProgress = (overrides: Partial<GrammarSectionProgress> = {}): GrammarSectionProgress => ({
+  id: 300,
   completedActivityId: null,
   completedAt: null,
   completedStudyDate: null,
   correctCount: null,
   exerciseCount: 3,
   sectionKey: "alpha.one",
+  userId: USER.id,
+  createdAt: FIXED_NOW,
+  updatedAt: FIXED_NOW,
   ...overrides,
 })
 
 /**
- * 既定は記録が何も無く、insertActivity は渡した行に id 200 を振って返す
+ * GrammarProgressRepository のモックを作る。既定は記録が何も無く、insertActivity は渡した行に id 200 を振って返す
  */
 export const createMockGrammarProgressRepository = () => ({
   countTestSubmissions: vi.fn<GrammarProgressRepository["countTestSubmissions"]>().mockResolvedValue([]),
@@ -78,12 +93,15 @@ export const createMockGrammarProgressRepository = () => ({
   findProgressList: vi.fn<GrammarProgressRepository["findProgressList"]>().mockResolvedValue([]),
   findSectionAnswers: vi.fn<GrammarProgressRepository["findSectionAnswers"]>().mockResolvedValue([]),
   findTestSubmissions: vi.fn<GrammarProgressRepository["findTestSubmissions"]>().mockResolvedValue([]),
-  insertActivity: vi.fn<GrammarProgressRepository["insertActivity"]>().mockImplementation(async ({ userId: _userId, ...input }) => ({ id: 200, ...input })),
+  insertActivity: vi.fn<GrammarProgressRepository["insertActivity"]>().mockImplementation(async (input) => ({ id: 200, ...input, updatedAt: input.createdAt })),
   insertProgressIfAbsent: vi.fn<GrammarProgressRepository["insertProgressIfAbsent"]>().mockResolvedValue(undefined),
   markCompleted: vi.fn<GrammarProgressRepository["markCompleted"]>().mockResolvedValue(true),
   saveTestProgress: vi.fn<GrammarProgressRepository["saveTestProgress"]>().mockResolvedValue(undefined),
 })
 
+/**
+ * 文法の答え・完了の service に渡す Repository のモックをまとめて作る。節は alpha.one だけがあり、ユーザーは USER で、トランザクションは TX を渡して callback を実行する
+ */
 export const createGrammarProgressRepo = () => {
   const grammarContentRepository = createMockGrammarContentRepository()
   grammarContentRepository.findSection.mockImplementation(async (sectionKey) => (sectionKey === ALPHA_ONE.key ? ALPHA_ONE : null))

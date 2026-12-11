@@ -17,9 +17,12 @@ const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"]
 const CELL = 11
 const GAP = 3
 
+/**
+ * `YYYY-MM-DD` を「10月10日（土）」の形の文字にする
+ */
 const formatDayLabel = (date: string): string => {
-  const value = new Date(`${date}T00:00:00Z`)
-  return `${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[(value.getUTCDay() + 6) % 7]}）`
+  const utcDate = new Date(`${date}T00:00:00Z`)
+  return `${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[(utcDate.getUTCDay() + 6) % 7]}）`
 }
 
 /**
@@ -33,6 +36,10 @@ const formatDaySummary = (day: MockCalendarDay): string => {
   return items.length === 0 ? "" : [...items, `${day.studyMinutes} 分`].join("、")
 }
 
+/**
+ * 学習カレンダーのモックを表示する。年表示（草）と今月の表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数を出す。
+ * 挑戦の行を押すと結果画面のモックを、単語帳の行を押すと単語帳のモックを開く。isEmpty なら記録が無い状態で出す
+ */
 export function StudyCalendar({ days, isEmpty = false }: { days: MockCalendarDay[], isEmpty?: boolean }) {
   const router = useRouter()
   const scrollRef = useRef<ScrollView>(null)

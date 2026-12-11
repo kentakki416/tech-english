@@ -1,10 +1,12 @@
-import type { DictionaryEntry } from "@repo/domain"
+import { type DictionaryEntry, generateLookupCandidates, pickFirstEntry } from "@repo/domain"
 import { err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import { generateLookupCandidates, pickFirstEntry } from "../lib/lookup-dictionary"
 import type { DictionaryRepository } from "../repository"
 
+/**
+ * 単語を辞書で引き、語形を戻した候補（generateLookupCandidates）の順で最初に辞書にあった項目を返す。どの候補も辞書に無ければ 404
+ */
 export const lookupWord = async (
   input: { word: string },
   repo: { dictionaryRepository: DictionaryRepository },

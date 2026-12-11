@@ -13,6 +13,7 @@ type AttemptRouterControllers = {
 }
 
 /**
+ * 挑戦の API（挑戦中の一覧・詳細・読み上げの音声・提出）の router を作る。渡された Controller のルートだけを登録する。
  * 認証必須（PUBLIC_PATHS に入れない）
  */
 export const attemptRouter = (controllers: AttemptRouterControllers): Router => {

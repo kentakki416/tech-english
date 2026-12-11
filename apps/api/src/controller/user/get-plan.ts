@@ -16,6 +16,9 @@ export class UserGetPlanController {
     private _promoProUntil: Date | null,
   ) {}
 
+  /**
+   * 自分の今のプラン・その終わりの日時・プランでできることと、今日始めた新しい問題の数と上限を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.plan.getUserPlan(
       req.userId!,

@@ -1,10 +1,10 @@
 import { logger } from "@repo/logger"
 
 /**
- * `pnpm dev` の起動確認用。本番では起動されない（スケジューラは `task/<name>` を直接起動する）。
+ * `pnpm dev` で cron の package が起動できたことを確かめるため、NODE_ENV を添えて info のログを出す
  */
-const main = (): void => {
+const logCronBooted = (): void => {
   logger.info("cron package booted", { env: process.env.NODE_ENV ?? "local" })
 }
 
-main()
+logCronBooted()

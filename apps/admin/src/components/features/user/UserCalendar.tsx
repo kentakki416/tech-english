@@ -14,10 +14,13 @@ const LEVEL_CLASSES = [
 
 const WEEKDAY_LABELS = ["月", "", "水", "", "金", "", ""]
 
+/**
+ * 日付（YYYY-MM-DD）の曜日を、月曜を 0・日曜を 6 にした番号で返す
+ */
 const getMondayBasedWeekday = (date: string): number => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7
 
 /**
- * 月曜始まりの週に並べる。始まりの日の前は空のマス（null）で埋める（API の既定の期間は月曜始まりの 53 列に収まる）
+ * カレンダーの日を、月曜始まりの週ごとの 7 マスの並びに分ける。最初の日の前は空のマス（null）で埋める（API の既定の期間は月曜始まりの 53 列に収まる）
  */
 const groupDaysIntoWeeks = (days: CalendarDay[]): (CalendarDay | null)[][] => {
   if (days.length === 0) return []
@@ -26,12 +29,17 @@ const groupDaysIntoWeeks = (days: CalendarDay[]): (CalendarDay | null)[][] => {
 }
 
 /**
- * マスのツールチップ（「2026-10-15・1 問・12 枚・7 分」。色の段階は学習時間で決まるので時間も出す）
+ * カレンダーのマスのツールチップの文を返す（「2026-10-15・1 問・12 枚・7 分」）
  */
-const formatDayTitle = (day: CalendarDay): string => `${day.date}・${day.attempt_count} 問・${day.card_count} 枚・${formatStudyTime(day.study_seconds)}`
+const formatDayTitle = (day: CalendarDay): string =>
+  /**
+   * 色の段階は学習時間で決まるので時間も出す
+   */
+  `${day.date}・${day.attempt_count} 問・${day.card_count} 枚・${formatStudyTime(day.study_seconds)}`
 
 /**
- * 学習カレンダーの草（マイページと同じ範囲・段階。月曜始まり）を admin の色で出す。月のラベル・今日の強調・日を選ぶ操作は出さない。
+ * ユーザーの学習カレンダーの草（マイページと同じ範囲・段階。月曜始まり）を admin の色で出し、学習した日数を添える。マスに乗せると日ごとの数字を出す。
+ * 月のラベル・今日の強調・日を選ぶ操作は出さない
  */
 export function UserCalendar({ calendar }: { calendar: GetAdminUserCalendarResponse }) {
   const weeks = groupDaysIntoWeeks(calendar.days)

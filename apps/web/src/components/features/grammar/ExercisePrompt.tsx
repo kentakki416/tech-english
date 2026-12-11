@@ -8,7 +8,8 @@ import { GRAMMAR_SOURCE_LABELS } from "@/features/grammar/grammar-labels"
 import { GrammarInlineText } from "./GrammarInlineText"
 
 /**
- * 問いの共通部分（出どころの札・場面・問い・ヒント）。答えた後はヒントを閉じ、ボタンも出さない
+ * 問題の種類によらない問いの部分（解き直しの札・出どころの札・場面・問いの見出し）を出す。答える前でヒントがあれば「ヒント」のボタンを出し、
+ * 押すと onHintToggle を呼んでヒントを開閉する。答えた後はヒントもボタンも出さない
  */
 export function ExercisePrompt({
   exercise,

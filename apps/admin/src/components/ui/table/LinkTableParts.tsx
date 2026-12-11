@@ -18,7 +18,7 @@ export const tableCellClass = "px-5 py-4 text-theme-sm whitespace-nowrap text-gr
 const searchInputClass = "h-10 w-full rounded-lg border border-gray-300 bg-white pr-4 pl-10 text-sm text-gray-700 focus:border-brand-500 focus:outline-none sm:w-[250px] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
 
 /**
- * 中身は href へのリンク（並べ替えの向きは呼び出し側が href で決める）
+ * 並べ替えのできる列の見出しのセル。押すと href へ、スクロールの位置を変えずに移る。選んでいる列には今の向き（▲ 昇順・▼ 降順）を、ほかの列には薄い ▼ を出す
  */
 export function SortableHeaderCell({ href, isActive, label, order }: { href: string, isActive: boolean, label: string, order: "asc" | "desc" }) {
   return (
@@ -38,8 +38,8 @@ export function SortableHeaderCell({ href, isActive, label, order }: { href: str
 }
 
 /**
- * next/form で action の URL にクエリを付けて移る（ページ全体は読み直さない）。
- * 今の期間・並べ替えは hiddenValues で残し、ページは送らない（1 ページ目に戻る）
+ * 表の絞り込みの文字の欄。送ると next/form で action の URL に絞り込みの文字（q）と hiddenValues を付けて移る（ページ全体は読み直さない）。
+ * ページは送らないので 1 ページ目に戻る
  */
 export function TableSearchForm({ action, hiddenValues, placeholder, query }: { action: string, hiddenValues: Record<string, string>, placeholder: string, query?: string }) {
   return (
@@ -58,12 +58,15 @@ export function TableSearchForm({ action, hiddenValues, placeholder, query }: { 
 const pageButtonClass = "flex h-10 min-w-10 items-center justify-center rounded-lg px-3 text-sm font-medium"
 
 /**
- * テンプレートの Pagination と同じ見た目のリンク。
+ * ページ送りのリンク（Previous・今のページと前後 1 ページの番号・Next）。最初・最後のページでは Previous・Next を押せなくする。
  * 範囲外のページ（件数が減った後の古い URL など）では、Previous を最後のページへのリンクにする
  */
 export function PaginationLinks({ buildHref, page, totalPages }: { buildHref: (page: number) => string, page: number, totalPages: number }) {
-  const pages = Array.from({ length: totalPages }, (_, index) => index + 1).filter(item => Math.abs(item - page) <= 1)
-  const renderEdge = (target: number, label: string, isDisabled: boolean): ReactNode =>
+  const nearbyPages = Array.from({ length: totalPages }, (_, index) => index + 1).filter(item => Math.abs(item - page) <= 1)
+  /**
+   * Previous・Next の 1 つを作る。isDisabled なら押せない見た目の文字、それ以外は targetPage のページへのリンクにする
+   */
+  const renderEdgeLink = (targetPage: number, label: string, isDisabled: boolean): ReactNode =>
     isDisabled ? (
       <span className="mr-2.5 flex h-10 items-center rounded-lg border border-gray-300 bg-white px-3.5 text-sm text-gray-700 opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400">
         {label}
@@ -71,7 +74,7 @@ export function PaginationLinks({ buildHref, page, totalPages }: { buildHref: (p
     ) : (
       <Link
         className="mr-2.5 flex h-10 items-center rounded-lg border border-gray-300 bg-white px-3.5 text-sm text-gray-700 shadow-theme-xs hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/3"
-        href={buildHref(target)}
+        href={buildHref(targetPage)}
         scroll={false}
       >
         {label}
@@ -79,9 +82,9 @@ export function PaginationLinks({ buildHref, page, totalPages }: { buildHref: (p
     )
   return (
     <nav aria-label="ページ送り" className="flex items-center">
-      {renderEdge(Math.min(page - 1, totalPages), "Previous", page <= 1)}
+      {renderEdgeLink(Math.min(page - 1, totalPages), "Previous", page <= 1)}
       <div className="flex items-center gap-2">
-        {pages.map(item => (
+        {nearbyPages.map(item => (
           <Link
             key={item}
             aria-current={item === page ? "page" : undefined}
@@ -93,7 +96,7 @@ export function PaginationLinks({ buildHref, page, totalPages }: { buildHref: (p
           </Link>
         ))}
       </div>
-      <span className="ml-2.5">{renderEdge(page + 1, "Next", page >= totalPages)}</span>
+      <span className="ml-2.5">{renderEdgeLink(page + 1, "Next", page >= totalPages)}</span>
     </nav>
   )
 }

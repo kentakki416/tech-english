@@ -1,6 +1,6 @@
-import { findGlobBaseDirectories, isTargetPath } from "@repo/content-extractor"
 import type { GitHubRepositorySource } from "@repo/domain"
 import { logger } from "@repo/logger"
+import { findGlobBaseDirectories, isTargetPath } from "@repo/passage-extractor"
 
 import type { GitHubTreeEntry, IGitHubContentClient } from "../../client/github"
 import { MAX_MARKDOWN_FILE_BYTES } from "../../const/collection"
@@ -18,11 +18,18 @@ export type GitHubTargetFiles = {
 
 const MARKDOWN_EXTENSION_PATTERN = /\.mdx?$/i
 
+/**
+ * tree のエントリを path の昇順に並べるための比較関数。a の path が前なら負、後なら正、同じなら 0 を返す
+ */
 const comparePath = (a: GitHubTreeEntry, b: GitHubTreeEntry): number => {
   if (a.path === b.path) return 0
   return a.path < b.path ? -1 : 1
 }
 
+/**
+ * tree のエントリから、収集の対象のファイル（Markdown・MDX の blob で、ソースの対象パスに入り、MAX_MARKDOWN_FILE_BYTES 以下のもの）だけを残し、
+ * path の昇順に並べて返す
+ */
 const filterTargetFiles = (entries: GitHubTreeEntry[], source: GitHubRepositorySource): GitHubTreeEntry[] =>
   entries
     .filter(

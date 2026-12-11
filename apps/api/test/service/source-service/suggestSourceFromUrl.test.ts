@@ -23,9 +23,15 @@ const LEARN_URL = "https://github.com/reactjs/react.dev/tree/main/src/content/le
 
 const RELEASE_BRANCH_URL = "https://github.com/reactjs/react.dev/tree/release/v2/docs"
 
+/**
+ * GitHub のリポジトリの取得方法で、本番のソースの書き込みの方針（PRODUCTION_POLICY）で suggestSourceFromUrl を呼ぶ
+ */
 const suggestGitHub = async (url: string) =>
   suggestSourceFromUrl({ fetchType: "github_repository", url }, { githubRepositoryClient }, PRODUCTION_POLICY)
 
+/**
+ * 結果が 400 で、details が code と path（url）の 1 件だけであることを確かめる
+ */
 const expectSuggestionError = (result: Awaited<ReturnType<typeof suggestSourceFromUrl>>, code: string) => {
   expect(result.ok).toBe(false)
   if (!result.ok) {

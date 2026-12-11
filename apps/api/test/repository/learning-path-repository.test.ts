@@ -10,15 +10,21 @@ import { insertAttemptUser } from "../fixture/passage"
 const learningPathRepository = new DrizzleLearningPathRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
 
-const at = (iso: string): Date => new Date(iso)
+/**
+ * ISO 8601 の文字列を Date にする
+ */
+const parseIsoDate = (iso: string): Date => new Date(iso)
 
 /**
  * トランザクションの中の読み取りを確かめた後に、書いた行を巻き戻すため
  */
 class RollbackForTest extends Error {}
 
+/**
+ * 学習パスの節のマス（passive-voice.basics）を埋める入力を作る
+ */
 const buildSectionInput = (userId: number, overrides: Partial<InsertLearningPathCompletionInput> = {}): InsertLearningPathCompletionInput => ({
-  completedAt: at("2026-12-04T01:00:00.000Z"),
+  completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"),
   grammarActivityId: null,
   tileKey: "passive-voice.basics",
   tileKind: "grammar_section",
@@ -26,9 +32,15 @@ const buildSectionInput = (userId: number, overrides: Partial<InsertLearningPath
   ...overrides,
 })
 
+/**
+ * 学習パスの埋まったマスをトランザクションの中で書き、insertCompletions の結果を返す
+ */
 const insertInTransaction = async (inputs: InsertLearningPathCompletionInput[]) =>
   transactionRunner.run(async (tx) => learningPathRepository.insertCompletions(inputs, tx))
 
+/**
+ * ユーザーの学習パスの埋まったマスの行を、DB から直接 id の順に読んで返す
+ */
 const selectCompletions = async (userId: number) =>
   testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, userId)).orderBy(learningPathCompletions.id)
 
@@ -57,22 +69,28 @@ describe("LearningPathRepository", () => {
           {
             id: expect.any(Number),
             celebratedAt: null,
-            completedAt: at("2026-12-04T01:00:00.000Z"),
+            completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"),
             grammarActivityId: null,
             tileKey: "passive-voice.basics",
             tileKind: "grammar_section",
+            userId: user.id,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
           },
           {
             id: expect.any(Number),
             celebratedAt: null,
-            completedAt: at("2026-12-04T01:00:00.000Z"),
+            completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"),
             grammarActivityId: null,
             tileKey: "passive-voice.test",
             tileKind: "grammar_test",
+            userId: user.id,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
           },
         ])
         expect(await selectCompletions(user.id)).toMatchObject([
-          { completedAt: at("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", userId: user.id },
+          { completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", userId: user.id },
           { tileKey: "passive-voice.test", tileKind: "grammar_test", userId: user.id },
         ])
       })
@@ -84,12 +102,12 @@ describe("LearningPathRepository", () => {
         const other = await insertAttemptUser()
         await insertInTransaction([buildSectionInput(user.id)])
 
-        const second = await insertInTransaction([buildSectionInput(user.id, { completedAt: at("2026-12-04T02:00:00.000Z") })])
+        const second = await insertInTransaction([buildSectionInput(user.id, { completedAt: parseIsoDate("2026-12-04T02:00:00.000Z") })])
         const otherUser = await insertInTransaction([buildSectionInput(other.id)])
 
         expect(second).toEqual([])
         expect(otherUser).toHaveLength(1)
-        expect(await selectCompletions(user.id)).toMatchObject([{ completedAt: at("2026-12-04T01:00:00.000Z") }])
+        expect(await selectCompletions(user.id)).toMatchObject([{ completedAt: parseIsoDate("2026-12-04T01:00:00.000Z") }])
       })
 
       it("同じ grammar_activity_id の 2 行目は別のマスでも入れず、空を返す（1 つの活動で埋めるマスは 1 つ。NULL は何行でも入る）", async () => {
@@ -132,18 +150,18 @@ describe("LearningPathRepository", () => {
       it("completed_at, id の順に返す", async () => {
         const user = await insertAttemptUser()
         const second = await insertPathCompletion(user.id, {
-          completedAt: at("2026-12-04T02:00:00.000Z"),
+          completedAt: parseIsoDate("2026-12-04T02:00:00.000Z"),
           tileKey: "passive-voice.tenses-and-modals",
           tileKind: "grammar_section",
         })
         const first = await insertPathCompletion(user.id, {
-          celebratedAt: at("2026-12-04T01:05:00.000Z"),
-          completedAt: at("2026-12-04T01:00:00.000Z"),
+          celebratedAt: parseIsoDate("2026-12-04T01:05:00.000Z"),
+          completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"),
           tileKey: "passive-voice.basics",
           tileKind: "grammar_section",
         })
         const sameTime = await insertPathCompletion(user.id, {
-          completedAt: at("2026-12-04T02:00:00.000Z"),
+          completedAt: parseIsoDate("2026-12-04T02:00:00.000Z"),
           tileKey: "passive-voice.by-and-phrases",
           tileKind: "grammar_section",
         })
@@ -153,11 +171,14 @@ describe("LearningPathRepository", () => {
         expect(completions).toEqual([
           {
             id: first.id,
-            celebratedAt: at("2026-12-04T01:05:00.000Z"),
-            completedAt: at("2026-12-04T01:00:00.000Z"),
+            celebratedAt: parseIsoDate("2026-12-04T01:05:00.000Z"),
+            completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"),
             grammarActivityId: null,
             tileKey: "passive-voice.basics",
             tileKind: "grammar_section",
+            userId: user.id,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
           },
           expect.objectContaining({ id: second.id }),
           expect.objectContaining({ id: sameTime.id }),
@@ -166,7 +187,7 @@ describe("LearningPathRepository", () => {
 
       it("primary から読むことを指定しても同じ行を返す", async () => {
         const user = await insertAttemptUser()
-        await insertPathCompletion(user.id, { completedAt: at("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
+        await insertPathCompletion(user.id, { completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
 
         expect(await learningPathRepository.findCompletions(user.id, { fromPrimary: true })).toEqual([
           expect.objectContaining({ tileKey: "passive-voice.basics" }),
@@ -194,7 +215,7 @@ describe("LearningPathRepository", () => {
       it("ほかのユーザーの行は返さない", async () => {
         const user = await insertAttemptUser()
         const other = await insertAttemptUser()
-        await insertPathCompletion(other.id, { completedAt: at("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
+        await insertPathCompletion(other.id, { completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
 
         expect(await learningPathRepository.findCompletions(user.id)).toEqual([])
       })
@@ -205,9 +226,9 @@ describe("LearningPathRepository", () => {
     describe("正常系", () => {
       it("演出待ちでキーが合う行だけに時刻を入れ、更新した行を返す", async () => {
         const user = await insertAttemptUser()
-        await insertPathCompletion(user.id, { completedAt: at("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
-        await insertPathCompletion(user.id, { completedAt: at("2026-12-04T02:00:00.000Z"), tileKey: "passive-voice.test", tileKind: "grammar_test" })
-        const celebratedAt = at("2026-12-04T03:00:00.000Z")
+        await insertPathCompletion(user.id, { completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
+        await insertPathCompletion(user.id, { completedAt: parseIsoDate("2026-12-04T02:00:00.000Z"), tileKey: "passive-voice.test", tileKind: "grammar_test" })
+        const celebratedAt = parseIsoDate("2026-12-04T03:00:00.000Z")
 
         const marked = await learningPathRepository.markCelebrated(user.id, ["passive-voice.basics", "passive-voice.practice"], celebratedAt)
 
@@ -222,28 +243,28 @@ describe("LearningPathRepository", () => {
     describe("異常系", () => {
       it("2 回目は何も更新せず空を返し、時刻は 1 回目のまま", async () => {
         const user = await insertAttemptUser()
-        await insertPathCompletion(user.id, { completedAt: at("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
-        await learningPathRepository.markCelebrated(user.id, ["passive-voice.basics"], at("2026-12-04T03:00:00.000Z"))
+        await insertPathCompletion(user.id, { completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
+        await learningPathRepository.markCelebrated(user.id, ["passive-voice.basics"], parseIsoDate("2026-12-04T03:00:00.000Z"))
 
-        const second = await learningPathRepository.markCelebrated(user.id, ["passive-voice.basics"], at("2026-12-04T04:00:00.000Z"))
+        const second = await learningPathRepository.markCelebrated(user.id, ["passive-voice.basics"], parseIsoDate("2026-12-04T04:00:00.000Z"))
 
         expect(second).toEqual([])
-        expect(await selectCompletions(user.id)).toMatchObject([{ celebratedAt: at("2026-12-04T03:00:00.000Z") }])
+        expect(await selectCompletions(user.id)).toMatchObject([{ celebratedAt: parseIsoDate("2026-12-04T03:00:00.000Z") }])
       })
 
       it("ほかのユーザーの同じキーの行は更新しない", async () => {
         const user = await insertAttemptUser()
         const other = await insertAttemptUser()
-        await insertPathCompletion(other.id, { completedAt: at("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
+        await insertPathCompletion(other.id, { completedAt: parseIsoDate("2026-12-04T01:00:00.000Z"), tileKey: "passive-voice.basics", tileKind: "grammar_section" })
 
-        expect(await learningPathRepository.markCelebrated(user.id, ["passive-voice.basics"], at("2026-12-04T03:00:00.000Z"))).toEqual([])
+        expect(await learningPathRepository.markCelebrated(user.id, ["passive-voice.basics"], parseIsoDate("2026-12-04T03:00:00.000Z"))).toEqual([])
         expect(await selectCompletions(other.id)).toMatchObject([{ celebratedAt: null }])
       })
 
       it("キーが無ければ DB を読まずに空を返す", async () => {
         const user = await insertAttemptUser()
 
-        expect(await learningPathRepository.markCelebrated(user.id, [], at("2026-12-04T03:00:00.000Z"))).toEqual([])
+        expect(await learningPathRepository.markCelebrated(user.id, [], parseIsoDate("2026-12-04T03:00:00.000Z"))).toEqual([])
       })
     })
   })

@@ -17,6 +17,9 @@ type WebsiteUpdateInput = Extract<SourceUpdateInput, { fetchType: "website" }>
 type GitHubRepositorySourceWithTags = Extract<SourceWithTags, { fetchType: "github_repository" }>
 type WebsiteSourceWithTags = Extract<SourceWithTags, { fetchType: "website" }>
 
+/**
+ * SourceRepository の mock を作る
+ */
 export const createMockSourceRepository = () => ({
   countPassagesBySource: vi.fn<SourceRepository["countPassagesBySource"]>(),
   create: vi.fn<SourceRepository["create"]>(),
@@ -28,6 +31,9 @@ export const createMockSourceRepository = () => ({
   update: vi.fn<SourceRepository["update"]>(),
 })
 
+/**
+ * SourceCollectionRunRepository の mock を作る
+ */
 export const createMockSourceCollectionRunRepository = () => ({
   create: vi.fn<SourceCollectionRunRepository["create"]>(),
   failTimedOut: vi.fn<SourceCollectionRunRepository["failTimedOut"]>(),
@@ -36,11 +42,17 @@ export const createMockSourceCollectionRunRepository = () => ({
   markQueuedAsFailed: vi.fn<SourceCollectionRunRepository["markQueuedAsFailed"]>(),
 })
 
+/**
+ * 収集の Queue（collect-source）の mock を作る
+ */
 export const createMockCollectSourceQueue = () => ({
   close: vi.fn<JobQueue<CollectSourceJobData>["close"]>(),
   enqueue: vi.fn<JobQueue<CollectSourceJobData>["enqueue"]>(),
 })
 
+/**
+ * ソース 1 の、依頼したばかり（queued）の収集の実行の記録を作る
+ */
 export const buildSourceCollectionRun = (overrides: Partial<SourceCollectionRun> = {}): SourceCollectionRun => ({
   id: 10,
   createdPassageCount: null,
@@ -69,6 +81,9 @@ export const createMockTagRepository = () => ({
   findByIds: vi.fn<TagRepository["findByIds"]>(),
 })
 
+/**
+ * タグ react（青）を作る
+ */
 export const buildTag = (overrides: Partial<Tag> = {}): Tag => ({
   id: 1,
   color: "blue",
@@ -78,6 +93,9 @@ export const buildTag = (overrides: Partial<Tag> = {}): Tag => ({
   ...overrides,
 })
 
+/**
+ * React の公式ドキュメントのリポジトリを、GitHub のソースとして登録する入力を作る
+ */
 export const buildGitHubInput = (overrides: Partial<GitHubRepositoryInput> = {}): GitHubRepositoryInput => ({
   branch: "main",
   excludeGlobs: [],
@@ -93,6 +111,9 @@ export const buildGitHubInput = (overrides: Partial<GitHubRepositoryInput> = {})
   ...overrides,
 })
 
+/**
+ * Go の公式ドキュメントを、サイトのソース（無効）として登録する入力を作る
+ */
 export const buildWebsiteInput = (overrides: Partial<WebsiteInput> = {}): WebsiteInput => ({
   contentSelector: "main article",
   excludeGlobs: ["/doc/devel/**"],
@@ -122,6 +143,9 @@ export const buildGitHubUpdateInput = (overrides: Partial<GitHubRepositoryUpdate
   ...overrides,
 })
 
+/**
+ * Go の公式ドキュメントのサイトのソースを更新する入力を作る
+ */
 export const buildWebsiteUpdateInput = (overrides: Partial<WebsiteUpdateInput> = {}): WebsiteUpdateInput => ({
   contentSelector: "main article",
   excludeGlobs: ["/doc/devel/**"],
@@ -155,6 +179,9 @@ export const buildGitHubSource = (overrides: Partial<GitHubRepositorySourceWithT
   }
 }
 
+/**
+ * buildWebsiteInput の値で登録した、ID 2 のサイトのソース（タグなし・未収集）を作る
+ */
 export const buildWebsiteSource = (overrides: Partial<WebsiteSourceWithTags> = {}): WebsiteSourceWithTags => {
   const { tagIds, ...input } = buildWebsiteInput()
   return {

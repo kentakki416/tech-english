@@ -2,7 +2,7 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 
 /**
- * 設問の「訳」。見た目は段落の「訳」と同じで、段落と違いホバーしなくても常に出す（設問は 1 つずつしか見えず、置き場所を探させないため）
+ * 設問の和訳を出し入れする「訳」のボタン。見た目は段落の「訳」と同じで、押すと onToggle を呼び、和訳を出している間は押した状態で表示する
  */
 export function QuestionTranslationToggle({
   isTranslated,
@@ -11,6 +11,9 @@ export function QuestionTranslationToggle({
   isTranslated: boolean
   onToggle: () => void
 }) {
+  /**
+   * 段落の「訳」と違い、ホバーしなくても常に出す。設問は 1 つずつしか見えず、置き場所を探させないため
+   */
   return (
     <button
       aria-label={isTranslated ? "設問の和訳を隠す" : "設問の和訳を表示"}

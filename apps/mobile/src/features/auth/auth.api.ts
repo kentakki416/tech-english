@@ -26,7 +26,7 @@ export const authApi = {
   },
 
   /**
-   * この端末の refresh token を api 側で失効させる（access token が必要）
+   * この端末の refresh token を api 側で失効させる（access token が必要）。応答が 15 秒無ければ打ち切る
    */
   logout: async (refreshToken: string): Promise<void> => {
     const body: AuthLogoutRequest = { refresh_token: refreshToken }

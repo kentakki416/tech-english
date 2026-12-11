@@ -14,13 +14,13 @@ export class DrizzleMemoRepository implements MemoRepository {
 
   public async findAll(): Promise<Memo[]> {
     const rows = await this._db.select().from(memos).orderBy(desc(memos.createdAt))
-    return rows.map((row) => this._toDomainMemo(row))
+    return rows.map((row) => this._convertMemoRowToDomain(row))
   }
 
   public async findById(id: number): Promise<Memo | null> {
     const [row] = await this._db.select().from(memos).where(eq(memos.id, id))
     if (!row) return null
-    return this._toDomainMemo(row)
+    return this._convertMemoRowToDomain(row)
   }
 
   public async create(data: CreateMemoInput): Promise<Memo> {
@@ -31,12 +31,9 @@ export class DrizzleMemoRepository implements MemoRepository {
         title: data.title,
       })
       .returning()
-    return this._toDomainMemo(row)
+    return this._convertMemoRowToDomain(row)
   }
 
-  /**
-   * 対象が無いときは throw する
-   */
   public async update(id: number, data: UpdateMemoInput): Promise<Memo> {
     const [row] = await this._db
       .update(memos)
@@ -47,23 +44,23 @@ export class DrizzleMemoRepository implements MemoRepository {
       .where(eq(memos.id, id))
       .returning()
     if (!row) throw new Error(`Memo not found: id=${id}`)
-    return this._toDomainMemo(row)
+    return this._convertMemoRowToDomain(row)
   }
 
-  /**
-   * 対象が無いときは throw する
-   */
   public async deleteById(id: number): Promise<void> {
     const [row] = await this._db.delete(memos).where(eq(memos.id, id)).returning({ id: memos.id })
     if (!row) throw new Error(`Memo not found: id=${id}`)
   }
 
-  private _toDomainMemo(row: MemoRow): Memo {
+  /**
+   * memos テーブルの行を domain の Memo の形に写す
+   */
+  private _convertMemoRowToDomain(row: MemoRow): Memo {
     return {
-      body: row.body,
-      createdAt: row.createdAt,
       id: row.id,
+      body: row.body,
       title: row.title,
+      createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }
   }

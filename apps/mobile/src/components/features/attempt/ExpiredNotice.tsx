@@ -4,8 +4,8 @@ import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS } from "@/const/design-theme"
 
 /**
- * 期限（開始から 24 時間）を過ぎた挑戦の表示。
- * この挑戦はもう提出できないので、問題一覧から新しく始めてもらう
+ * 期限（開始から 24 時間）を過ぎて提出できなくなった挑戦であることを知らせ、問題を開き直せば新しく挑戦できると案内する。
+ * 「問題一覧へ」を押すと onBackToList を呼ぶ
  */
 export function ExpiredNotice({ onBackToList }: { onBackToList: () => void }) {
   return (

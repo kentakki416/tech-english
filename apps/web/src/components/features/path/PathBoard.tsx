@@ -68,9 +68,12 @@ const LUMI_TOP_GAP = Math.ceil(calculateLumiJumpRise({
 const TRACK_WITH_CARD_CLASS = defineClassNames("[--next-card-footer-space:var(--next-card-footer-height)] [--next-card-space:var(--next-card-side-space)] lg:[--next-card-footer-space:0px] @max-[624px]/board-column:[--next-card-space:var(--next-card-below-space)]")
 
 /**
- * 今の位置ではなく、張り付いたときの位置を返す。上端は画面の幅で変わるので、CSS の top から読む
+ * 縮めた帯が張り付いたときの上端と下端（画面の上からの px）を、張り付く要素の CSS の top と帯の高さから返す。今の位置ではなく、張り付いたときの位置を返す
  */
-const readStickyBand = (anchor: HTMLElement): VerticalSpan => {
+const readStuckStickyBandSpan = (anchor: HTMLElement): VerticalSpan => {
+  /**
+   * 上端は画面の幅で変わるので、CSS の top から読む
+   */
   const top = Number.parseFloat(getComputedStyle(anchor).top) || 0
   return { bottom: top + ((anchor.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0), top }
 }
@@ -90,13 +93,14 @@ type PathBoardProps = {
 }
 
 /**
- * 演出待ちのマスがあれば、巻き戻した状態から描き始め、ルミが 1 マスずつ跳んで api の状態にそろえる
+ * 学習パスのボード（ユニットごとのマス・つなぎの点線・報酬の籠・ルミ・次の 1 マスのカードと、張り付く縮めた帯）を出し、開いたときに現在地へ送る。
+ * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし、まだ開かないマスを押すと、その理由を 2.5 秒出す
  */
 export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, pendingCelebrationTileKeys, primaryAction, units, acknowledgeAction }: PathBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
   const stickyBandRef = useRef<HTMLDivElement>(null)
   const boardWidth = useElementWidth(boardRef)
-  const [hint, setHint] = useState<{ message: string, tileKey: string } | null>(null)
+  const [unavailableTileHint, setUnavailableTileHint] = useState<{ message: string, tileKey: string } | null>(null)
   /**
    * 隠すときも中身を残して消すので、出していたユニットを覚えておく
    */
@@ -120,7 +124,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
    */
   const lumiTileKey = celebration.lumiTileKey ?? findLastTileKey(units)
   const cardTileKey = currentTileKey ?? findLastTileKey(units)
-  const pose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
+  const displayedLumiPose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
   const lastUnitOrder = units.at(-1)?.order ?? 0
   /**
    * 現在地へ送る先は、開いたときのマスに決めておく（演出の途中で 1 マスごとに画面が動かないように）
@@ -131,6 +135,9 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   useEffect(() => {
     const board = boardRef.current
     if (!board) return
+    /**
+     * 見出しが縮めた帯の下に隠れたユニットを探し、そのユニットの縮めた帯を出す。無ければ帯を隠し、出していたユニットは残す
+     */
     const updateStickyBand = () => {
       const anchor = stickyBandRef.current
       if (!anchor) return
@@ -140,7 +147,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
           headerBottom: unit.querySelector("header")?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
           key: unit.dataset.unitKey ?? "",
         })),
-        readStickyBand(anchor).bottom,
+        readStuckStickyBandSpan(anchor).bottom,
       )
       setStickyBand((current) => {
         if (unitKey === null) return current.isShown ? { ...current, isShown: false } : current
@@ -159,6 +166,9 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   useEffect(() => {
     const tileKey = initialLumiTileKeyRef.current
     if (tileKey === null) return
+    /**
+     * 開いたときのマス（tileKey）とカードが画面に入る位置へ、画面をすぐに送る。今の位置のままでよいときは動かさない
+     */
     const scrollToCurrentTile = () => {
       const tile = boardRef.current?.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)
       if (!tile) return
@@ -170,7 +180,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       const cardStyle = getComputedStyle(card)
       const cardRect = card.getBoundingClientRect()
       const anchor = stickyBandRef.current
-      const top = calculateScrollTarget({
+      const scrollTargetTop = calculateScrollTarget({
         actionBottom: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect().bottom,
         bottomInset: calculateCardBottomInset({
           card: cardRect,
@@ -184,12 +194,12 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
         lumiTop: hasCelebration ? lumi.getBoundingClientRect().top : undefined,
         maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
         scrollY: window.scrollY,
-        stickyBand: anchor ? readStickyBand(anchor) : undefined,
+        stickyBand: anchor ? readStuckStickyBandSpan(anchor) : undefined,
         topInset: (Number.parseFloat(cardStyle.scrollMarginTop) || 0) + LUMI_TOP_GAP,
         unitHeader: tile.closest("[data-unit-key]")?.querySelector("header")?.getBoundingClientRect(),
         viewportHeight: window.innerHeight,
       })
-      if (top !== null) window.scrollTo({ behavior: "instant", top })
+      if (scrollTargetTop !== null) window.scrollTo({ behavior: "instant", top: scrollTargetTop })
     }
     scrollToCurrentTile()
     /**
@@ -205,10 +215,10 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   }, [hasCelebration])
 
   useEffect(() => {
-    if (!hint) return
-    const timer = window.setTimeout(() => setHint(null), HINT_DURATION_MS)
+    if (!unavailableTileHint) return
+    const timer = window.setTimeout(() => setUnavailableTileHint(null), HINT_DURATION_MS)
     return () => window.clearTimeout(timer)
-  }, [hint])
+  }, [unavailableTileHint])
 
   return (
     /**
@@ -239,7 +249,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       </div>
       <div ref={boardRef} className="@container relative">
         {units.map((unit, unitIndex) => {
-          const lastIndex = unit.tiles.length - 1
+          const lastTileIndex = unit.tiles.length - 1
           const cardTileIndex = unit.tiles.findIndex(tile => tile.key === cardTileKey)
           return (
             <div key={unit.key} className="mt-10 first:mt-0" data-unit-key={unit.key}>
@@ -259,7 +269,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                   "--next-card-footer-height": cardFooter ? `${NEXT_CARD_FOOTER_SPACE}px` : "0px",
                   "--next-card-side-space": `${NEXT_CARD_SIDE_SPACE}px`,
                   "height": calculateTrackHeight(unit.tiles.length),
-                  "marginBottom": cardTileIndex >= 0 ? buildNextCardTrackMargin(lastIndex - cardTileIndex) : undefined,
+                  "marginBottom": cardTileIndex >= 0 ? buildNextCardTrackMargin(lastTileIndex - cardTileIndex) : undefined,
                 } as CSSProperties}
               >
                 {boardWidth !== null && (
@@ -272,23 +282,23 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                       key={tile.key}
                       ariaLabel={buildTileAriaLabel({ tile: displayedTile, tileIndex, unitOrder: unit.order })}
                       href={resolveTileHref(displayedTile)}
-                      icon={resolveTileIcon({ isLastOfUnit: tileIndex === lastIndex, tile: displayedTile })}
+                      icon={resolveTileIcon({ isLastOfUnit: tileIndex === lastTileIndex, tile: displayedTile })}
                       isLighting={celebration.lightingTileKey === tile.key}
-                      isReward={tileIndex === lastIndex}
+                      isReward={tileIndex === lastTileIndex}
                       offset={resolveTileOffset(tileIndex, unitIndex)}
                       state={displayedTile.state}
                       tileKey={tile.key}
                       top={calculateTileTop(tileIndex)}
-                      onUnavailablePress={() => setHint({ message: buildUnavailableTileHint(displayedTile), tileKey: tile.key })}
+                      onUnavailablePress={() => setUnavailableTileHint({ message: buildUnavailableTileHint(displayedTile), tileKey: tile.key })}
                     />
                   )
                 })}
-                {lastIndex >= 0 && (
+                {lastTileIndex >= 0 && (
                   <PathRewardCage
                     isBursting={celebration.celebratingUnitKey === unit.key}
-                    offset={resolveTileOffset(lastIndex, unitIndex)}
-                    state={resolveCageState({ display, isOpening: celebration.openingUnitKey === unit.key, lastTileKey: unit.tiles[lastIndex].key })}
-                    top={calculateTileTop(lastIndex)}
+                    offset={resolveTileOffset(lastTileIndex, unitIndex)}
+                    state={resolveCageState({ display, isOpening: celebration.openingUnitKey === unit.key, lastTileKey: unit.tiles[lastTileIndex].key })}
+                    top={calculateTileTop(lastTileIndex)}
                   />
                 )}
                 {unit.tiles.map((tile, tileIndex) => {
@@ -300,9 +310,9 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                       fadingPose={celebration.fadingLumiPose}
                       hasJumpPose={celebration.hasJumpPose}
                       offset={offset}
-                      pose={pose}
+                      pose={displayedLumiPose}
                       preloadPoses={celebration.preloadPoses}
-                      stand={resolveLumiStand({ isReward: tileIndex === lastIndex, offset })}
+                      stand={resolveLumiStand({ isReward: tileIndex === lastTileIndex, offset })}
                       top={calculateTileTop(tileIndex)}
                     />
                   )
@@ -316,20 +326,20 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                       action={primaryAction}
                       eyebrow={buildNextCardEyebrow({ isPathCompleted: isCompleted, tileCount: unit.tiles.length, tileIndex, unitOrder: lastUnitOrder })}
                       footer={cardFooter}
-                      isReward={tileIndex === lastIndex}
+                      isReward={tileIndex === lastTileIndex}
                       offset={offset}
                       top={calculateTileTop(tileIndex)}
                     />
                   )
                 })}
-                {unit.tiles.map((tile, tileIndex) => hint?.tileKey === tile.key && (
+                {unit.tiles.map((tile, tileIndex) => unavailableTileHint?.tileKey === tile.key && (
                   <p
                     key={tile.key}
                     aria-hidden
                     className="absolute z-30 w-[min(100cqw-16px,280px)] -translate-x-1/2 rounded-control border border-line-strong bg-overlay px-3 py-2 text-center text-xs text-balance text-fg shadow-float [word-break:auto-phrase]"
                     style={{ left: `clamp(calc(min(100cqw - 16px, 280px) / 2 + 8px), ${buildTileLeft(resolveTileOffset(tileIndex, unitIndex))}, calc(100cqw - min(100cqw - 16px, 280px) / 2 - 8px))`, top: calculateTileTop(tileIndex) + 52 }}
                   >
-                    {hint.message}
+                    {unavailableTileHint.message}
                   </p>
                 ))}
               </div>
@@ -337,7 +347,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
           )
         })}
       </div>
-      <p className="sr-only" role="status">{hint?.message}</p>
+      <p className="sr-only" role="status">{unavailableTileHint?.message}</p>
       {isCompleted && !celebration.isPlaying && (
         <p className="mt-4 flex items-center justify-center gap-2.5 text-[13px] text-fg-muted">
           <span aria-hidden className="size-2.5 rounded-full bg-line-strong" />

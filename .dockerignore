@@ -1,4 +1,4 @@
-# .dockerignore のパターンはビルドのコンテキストの直下から照合するので、apps/* や packages/* の中にも効かせるものは **/ を付ける
+# .dockerignore のパターンはビルドのコンテキストの直下から照合するので、apps/*・packages/*・domain/* の中にも効かせるものは **/ を付ける
 
 # Dependencies
 **/node_modules/

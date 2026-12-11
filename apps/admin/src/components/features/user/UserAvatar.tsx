@@ -1,7 +1,7 @@
 import Image from "next/image"
 
 /**
- * 画像が無ければ名前の頭文字（絵文字なども 1 文字として扱う。名前が無い・空なら「?」）を丸に出す
+ * ユーザー管理の画面のユーザーのアイコン。画像があれば size の丸い画像を、無ければ名前の頭文字（絵文字なども 1 文字として扱う。名前が無い・空なら「?」）を丸に出す
  */
 export function UserAvatar({ avatarUrl, name, size }: { avatarUrl: string | null, name: string | null, size: number }) {
   if (avatarUrl) {

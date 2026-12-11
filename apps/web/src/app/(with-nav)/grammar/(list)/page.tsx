@@ -19,6 +19,10 @@ export const metadata: Metadata = {
   title: "文法",
 }
 
+/**
+ * 文法の目次の頁。章と節の数、「続きから」のカード（見える章をすべて終えていれば、受け直しか読解の案内）と、部ごとの章のカードの一覧を表示する。
+ * 公開している章が無ければその案内を出す
+ */
 export default async function GrammarChaptersPage() {
   const [catalog, progress] = await Promise.all([
     grammarContentApi.getCatalog(),

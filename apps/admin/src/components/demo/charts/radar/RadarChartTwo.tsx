@@ -10,6 +10,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモのレーダーチャート。Desktop と Mobile の 2 系列を重ねる
+ */
 export default function RadarChartTwo() {
   const { theme } = useTheme()
   const isDark = theme === "dark"

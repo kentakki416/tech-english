@@ -18,7 +18,8 @@ const DELETED_ITEMS = [
 ]
 
 /**
- * App Store の要件どおり、web に誘導せずアプリ内で完結させる
+ * アカウントの削除のモックの画面。消えるデータの一覧と確認の文言の入力欄を表示し、文言が合うと削除を押せて完了の表示に変わる（API は呼ばない）。
+ * 下のパネルで確認・削除完了の状態を切り替える
  */
 export default function MockDeleteAccountScreen() {
   const router = useRouter()
@@ -66,6 +67,9 @@ export default function MockDeleteAccountScreen() {
             style={styles.input}
             value={confirmation}
           />
+          {/**
+            * App Store の要件どおり、web に誘導せずアプリ内で削除まで完結させる
+            */}
           <Pressable
             disabled={!isMatched}
             onPress={() => setIsDone(true)}

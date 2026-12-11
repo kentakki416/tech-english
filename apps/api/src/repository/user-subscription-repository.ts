@@ -6,7 +6,7 @@ import type { UserSubscription } from "@repo/domain"
  */
 export interface UserSubscriptionRepository {
   /**
-   * 行が無ければ null。期限切れの行もそのまま返す（今のプランは、全員 Pro の期間も含めて resolvePlan が決める）
+   * ユーザーのプランの行を返す。行が無ければ null。期限切れの行もそのまま返す（今のプランは、全員 Pro の期間も含めて resolvePlan が決める）
    */
   findByUserId(userId: number): Promise<UserSubscription | null>
 }

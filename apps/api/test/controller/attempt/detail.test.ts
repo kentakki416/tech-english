@@ -2,6 +2,7 @@ import request from "supertest"
 
 import { eq, questions as questionsTable, readingAttempts } from "@repo/db"
 import { addDaysToDate } from "@repo/domain"
+import { NoopEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
@@ -16,7 +17,7 @@ import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
-import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
@@ -49,6 +50,7 @@ app.use(
       streakRescueRepository,
       transactionRunner,
       userRepository,
+      new NoopEventTracker(),
     ),
   }),
 )
@@ -57,13 +59,14 @@ attachUnhandledExceptionHandler(app)
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /**
- * その時点のタイムゾーンでの日付（YYYY-MM-DD。sv-SE の日付の書式は ISO 8601 と同じ）
+ * 2026-10-12T03:00Z に公開した、生成済みの問題（設問・用語集つき）を入れ、入れた行をまとめて返す
  */
-const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
-
 const insertPublishedGeneratedPassage = async () =>
   insertGeneratedPassage({ publishedAt: new Date("2026-10-12T03:00:00.000Z"), status: "published" })
 
+/**
+ * 挑戦の行（`reading_attempts` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectAttempt = async (id: number) => {
   const [row] = await testDb.select().from(readingAttempts).where(eq(readingAttempts.id, id))
   return row

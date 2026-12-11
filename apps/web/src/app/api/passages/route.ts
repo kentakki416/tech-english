@@ -5,8 +5,8 @@ import { passageApi } from "@/features/passage/passage.api"
 import { ApiClientError } from "@/libs/api-client"
 
 /**
- * 問題一覧の 2 ページ目以降（「さらに表示」）を Client Component から取得する BFF。
- * 絞り込みは画面の URL と同じく parsePassageSearchParams で解釈し、cursor は API がそのまま検証する
+ * 問題一覧の続き（cursor より後）を、画面の URL と同じ絞り込みで api から取って返す BFF。絞り込みは parsePassageSearchParams で解釈し、
+ * cursor は api がそのまま検証する。api の失敗はその status で返す
  */
 export const GET = async (req: NextRequest) => {
   const filter = parsePassageSearchParams(req.nextUrl.searchParams)

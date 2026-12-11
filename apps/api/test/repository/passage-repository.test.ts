@@ -31,16 +31,28 @@ const transactionRunner = new DrizzleTransactionRunner(testDb)
 type GlossaryRow = typeof passageGlossaryEntries.$inferSelect
 type QuestionRow = typeof questions.$inferSelect
 
-const at = (iso: string): Date => new Date(iso)
+/**
+ * ISO 8601 の文字列を Date にする
+ */
+const parseIsoDate = (iso: string): Date => new Date(iso)
 
+/**
+ * passages テーブルの行を、repository を通さずにそのまま読む。無ければ undefined
+ */
 const selectPassage = async (id: number) => {
   const [row] = await testDb.select().from(passages).where(eq(passages.id, id))
   return row
 }
 
+/**
+ * 問題の設問の行を、repository を通さずに order_index の順に読む
+ */
 const selectQuestions = async (passageId: number) =>
   testDb.select().from(questions).where(eq(questions.passageId, passageId)).orderBy(asc(questions.orderIndex))
 
+/**
+ * 問題の用語集の行を、repository を通さずに block_index → start_offset の順に読む
+ */
 const selectGlossary = async (passageId: number) =>
   testDb
     .select()
@@ -49,7 +61,8 @@ const selectGlossary = async (passageId: number) =>
     .orderBy(asc(passageGlossaryEntries.blockIndex), asc(passageGlossaryEntries.startOffset))
 
 /**
- * 保存済みの内容をそのまま置き換える DraftEditContent
+ * 保存済みの用語集・設問の行から、同じ内容（id 付き）で置き換える下書きの内容（DraftEditContent）を作る。
+ * 本文・難易度・制限時間・タイトルは固定の値にする
  */
 const buildUnchangedContent = (glossary: GlossaryRow[], questionRows: QuestionRow[]): DraftEditContent => ({
   blocks: PASSAGE_BLOCKS,
@@ -86,7 +99,7 @@ const buildUnchangedContent = (glossary: GlossaryRow[], questionRows: QuestionRo
 })
 
 /**
- * cursor をたどって全ページを読む（各ページは limit + 1 件まで返るので、limit 件だけ使って次の cursor を作る）
+ * admin の問題一覧を cursor をたどって最後まで読み、ページごとの問題の id の並びを返す
  */
 const readAllPages = async (
   passageRepository: PassageRepository,
@@ -96,18 +109,21 @@ const readAllPages = async (
   let cursor: AdminPassageListQuery["cursor"] = null
   for (;;) {
     const rows = await passageRepository.findAdminList({ ...query, cursor })
+    /**
+     * 各ページは limit + 1 件まで返るので、limit 件だけ使って次の cursor を作る
+     */
     const page = rows.slice(0, query.limit)
     pages.push(page.map((row) => row.passage.id))
-    const last = page[page.length - 1]
-    if (rows.length <= query.limit || !last) return pages
-    cursor = { id: last.passage.id, needsAttention: last.passage.needsAttention, updatedAt: last.passage.updatedAt }
+    const lastItem = page[page.length - 1]
+    if (rows.length <= query.limit || !lastItem) return pages
+    cursor = { id: lastItem.passage.id, needsAttention: lastItem.passage.needsAttention, updatedAt: lastItem.passage.updatedAt }
   }
 }
 
 const NO_FILTER: PublishedPassageFilter = { difficulties: [], tags: [], unattemptedByUserId: null }
 
 /**
- * ユーザー向けの API の確認に使う問題。公開中 3 件（ソース・種別・タグ・難易度・公開日時がすべて違う）と、下書き・却下を 1 件ずつ入れる
+ * 公開中の問題 3 件（ソース・種別・タグ・難易度・公開日時がすべて違う）と、下書き・却下を 1 件ずつ入れ、公開中の問題とそのソースを返す
  *
  * - react：React 公式ドキュメント（GitHub・docs・react / frontend）、難易度 1、10/10 公開、設問 3 問
  * - rust：Rust RFCs（GitHub・github・rust）、難易度 3、10/11 公開
@@ -131,16 +147,16 @@ const insertPublishedSet = async () => {
   const goDocument = await insertPassageDocument(goSource.id, "/doc/effective_go")
   const draftOnlyDocument = await insertPassageDocument(draftOnlySource.id)
 
-  const react = await insertPublishedPassage(reactDocument.id, { difficulty: 1, publishedAt: at("2026-10-10T00:00:00.000Z") })
+  const react = await insertPublishedPassage(reactDocument.id, { difficulty: 1, publishedAt: parseIsoDate("2026-10-10T00:00:00.000Z") })
   await insertPassageContent(react.id)
   const rust = await insertPublishedPassage(rustDocument.id, {
     difficulty: 3,
-    publishedAt: at("2026-10-11T00:00:00.000Z"),
+    publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z"),
     sourcePath: "text/2094-nll.md",
   })
   const go = await insertPublishedPassage(goDocument.id, {
     difficulty: 2,
-    publishedAt: at("2026-10-12T00:00:00.000Z"),
+    publishedAt: parseIsoDate("2026-10-12T00:00:00.000Z"),
     sourceCommitSha: null,
     sourcePath: "/doc/effective_go",
   })
@@ -186,7 +202,7 @@ describe("PassageRepository", () => {
       })
 
       it("読み上げの音声の行があれば audio に返す（マニフェストも読める）", async () => {
-        const { passage } = await insertGeneratedPassage({ publishedAt: at("2026-10-12T03:00:00.000Z"), status: "published" })
+        const { passage } = await insertGeneratedPassage({ publishedAt: parseIsoDate("2026-10-12T03:00:00.000Z"), status: "published" })
         const audio = await insertPassageAudio(passage.id, {
           attemptCount: 3,
           lastError: "ServiceFailureException: Polly is unavailable",
@@ -199,7 +215,7 @@ describe("PassageRepository", () => {
           id: audio.id,
           attemptCount: 3,
           billedCharacters: 4800,
-          generatedAt: at("2026-10-12T04:00:00.000Z"),
+          generatedAt: parseIsoDate("2026-10-12T04:00:00.000Z"),
           generationStartedAt: null,
           lastError: "ServiceFailureException: Polly is unavailable",
           manifest: buildAudioManifest(passage.id),
@@ -226,12 +242,12 @@ describe("PassageRepository", () => {
       it("draft は「要確認 → 更新が古い順（同時刻は id の昇順）」、limit + 1 件まで返す", async () => {
         const source = await insertPassageSource()
         const document = await insertPassageDocument(source.id)
-        const newerAttention = await insertPassage(document.id, { needsAttention: true, updatedAt: at("2026-10-12T03:00:00.000Z") })
-        const old = await insertPassage(document.id, { updatedAt: at("2026-10-10T03:00:00.000Z") })
-        const olderAttention = await insertPassage(document.id, { needsAttention: true, updatedAt: at("2026-10-11T03:00:00.000Z") })
-        const sameTimeFirst = await insertPassage(document.id, { updatedAt: at("2026-10-11T03:00:00.000Z") })
-        const sameTimeSecond = await insertPassage(document.id, { updatedAt: at("2026-10-11T03:00:00.000Z") })
-        await insertPassage(document.id, { status: "published", updatedAt: at("2026-10-09T03:00:00.000Z") })
+        const newerAttention = await insertPassage(document.id, { needsAttention: true, updatedAt: parseIsoDate("2026-10-12T03:00:00.000Z") })
+        const old = await insertPassage(document.id, { updatedAt: parseIsoDate("2026-10-10T03:00:00.000Z") })
+        const olderAttention = await insertPassage(document.id, { needsAttention: true, updatedAt: parseIsoDate("2026-10-11T03:00:00.000Z") })
+        const sameTimeFirst = await insertPassage(document.id, { updatedAt: parseIsoDate("2026-10-11T03:00:00.000Z") })
+        const sameTimeSecond = await insertPassage(document.id, { updatedAt: parseIsoDate("2026-10-11T03:00:00.000Z") })
+        await insertPassage(document.id, { status: "published", updatedAt: parseIsoDate("2026-10-09T03:00:00.000Z") })
 
         const rows = await passageRepository.findAdminList({ cursor: null, limit: 10, status: "draft" })
 
@@ -248,10 +264,10 @@ describe("PassageRepository", () => {
       it("draft 以外は「更新が新しい順（同時刻は id の降順）」", async () => {
         const source = await insertPassageSource()
         const document = await insertPassageDocument(source.id)
-        const oldest = await insertPassage(document.id, { status: "published", updatedAt: at("2026-10-10T03:00:00.000Z") })
-        const newest = await insertPassage(document.id, { needsAttention: true, status: "published", updatedAt: at("2026-10-12T03:00:00.000Z") })
-        const sameTimeFirst = await insertPassage(document.id, { status: "published", updatedAt: at("2026-10-11T03:00:00.000Z") })
-        const sameTimeSecond = await insertPassage(document.id, { status: "published", updatedAt: at("2026-10-11T03:00:00.000Z") })
+        const oldest = await insertPassage(document.id, { status: "published", updatedAt: parseIsoDate("2026-10-10T03:00:00.000Z") })
+        const newest = await insertPassage(document.id, { needsAttention: true, status: "published", updatedAt: parseIsoDate("2026-10-12T03:00:00.000Z") })
+        const sameTimeFirst = await insertPassage(document.id, { status: "published", updatedAt: parseIsoDate("2026-10-11T03:00:00.000Z") })
+        const sameTimeSecond = await insertPassage(document.id, { status: "published", updatedAt: parseIsoDate("2026-10-11T03:00:00.000Z") })
 
         const rows = await passageRepository.findAdminList({ cursor: null, limit: 10, status: "published" })
 
@@ -266,14 +282,14 @@ describe("PassageRepository", () => {
         const document = await insertPassageDocument(source.id)
         const times = ["2026-10-10", "2026-10-11", "2026-10-11", "2026-10-12", "2026-10-12"]
         for (const [index, day] of times.entries()) {
-          await insertPassage(document.id, { needsAttention: index % 2 === 0, status, updatedAt: at(`${day}T03:00:00.000Z`) })
+          await insertPassage(document.id, { needsAttention: index % 2 === 0, status, updatedAt: parseIsoDate(`${day}T03:00:00.000Z`) })
         }
-        const all = (await passageRepository.findAdminList({ cursor: null, limit: 10, status })).map((row) => row.passage.id)
+        const allPassageIds = (await passageRepository.findAdminList({ cursor: null, limit: 10, status })).map((row) => row.passage.id)
 
         const pages = await readAllPages(passageRepository, { limit: 2, status })
 
         expect(pages.map((page) => page.length)).toEqual([2, 2, 1])
-        expect(pages.flat()).toEqual(all)
+        expect(pages.flat()).toEqual(allPassageIds)
         expect(new Set(pages.flat()).size).toBe(5)
       })
 
@@ -353,7 +369,7 @@ describe("PassageRepository", () => {
     describe("正常系", () => {
       it("状態が from にあれば遷移し、渡した列だけを書く", async () => {
         const { passage } = await insertGeneratedPassage()
-        const now = at("2026-10-13T09:00:00.000Z")
+        const now = parseIsoDate("2026-10-13T09:00:00.000Z")
 
         expect(await passageRepository.transitionStatus(passage.id, { from: ["draft"], publishedAt: now, reviewedAt: now, to: "published" })).toBe(true)
         expect(await selectPassage(passage.id)).toMatchObject({ publishedAt: now, rejectReason: null, reviewedAt: now, status: "published" })
@@ -364,7 +380,7 @@ describe("PassageRepository", () => {
 
       it("tx を渡すとそのトランザクションで書き、ロールバックすると戻らない（公開と音声の再試行を 1 つのトランザクションにするため）", async () => {
         const { passage } = await insertGeneratedPassage()
-        const now = at("2026-10-13T09:00:00.000Z")
+        const now = parseIsoDate("2026-10-13T09:00:00.000Z")
 
         await expect(transactionRunner.run(async (tx) => {
           expect(await passageRepository.transitionStatus(passage.id, { from: ["draft"], publishedAt: now, to: "published" }, tx)).toBe(true)
@@ -493,11 +509,11 @@ describe("PassageRepository", () => {
           attentionReasons: ["Q3：検証モデルは A を選択（正解は B）"],
           generationAttemptCount: 2,
           generationError: "timeout",
-          generationPrioritizedAt: at("2026-10-12T01:00:00.000Z"),
-          generationStartedAt: at("2026-10-12T02:59:00.000Z"),
+          generationPrioritizedAt: parseIsoDate("2026-10-12T01:00:00.000Z"),
+          generationStartedAt: parseIsoDate("2026-10-12T02:59:00.000Z"),
           needsAttention: true,
           rejectReason: "不向き",
-          reviewedAt: at("2026-10-12T05:00:00.000Z"),
+          reviewedAt: parseIsoDate("2026-10-12T05:00:00.000Z"),
           status: "rejected",
         })
 
@@ -510,7 +526,7 @@ describe("PassageRepository", () => {
           generationAttemptCount: 0,
           generationError: null,
           generationModel: null,
-          generationPrioritizedAt: at("2026-10-12T01:00:00.000Z"),
+          generationPrioritizedAt: parseIsoDate("2026-10-12T01:00:00.000Z"),
           generationPromptVersion: null,
           generationStartedAt: null,
           needsAttention: false,
@@ -561,10 +577,10 @@ describe("PassageRepository", () => {
           passage: {
             id: go.id,
             difficulty: 2,
-            publishedAt: at("2026-10-12T00:00:00.000Z"),
+            publishedAt: parseIsoDate("2026-10-12T00:00:00.000Z"),
             sourceCommitSha: null,
             sourcePath: "/doc/effective_go",
-            sourceRetrievedAt: at("2026-10-10T03:00:00.000Z"),
+            sourceRetrievedAt: parseIsoDate("2026-10-10T03:00:00.000Z"),
             timeLimitSeconds: 180,
             title: "Synchronizing with Effects",
             wordCount: 60,
@@ -605,8 +621,8 @@ describe("PassageRepository", () => {
         ["difficulties と tags の組み合わせ", { difficulties: [3] as (1 | 3)[], tags: ["react", "rust"] }, ["rust"]],
         ["当てはまらない tags", { tags: ["kubernetes"] }, []],
       ])("%sで絞り込める", async (_label, filter, expected) => {
-        const set = await insertPublishedSet()
-        const idByName: Record<string, number> = { go: set.go.id, react: set.react.id, rust: set.rust.id }
+        const publishedSet = await insertPublishedSet()
+        const idByName: Record<string, number> = { go: publishedSet.go.id, react: publishedSet.react.id, rust: publishedSet.rust.id }
 
         const rows = await passageRepository.findPublishedPage({ ...NO_FILTER, ...filter }, { cursor: null, limit: 10 })
 
@@ -625,11 +641,11 @@ describe("PassageRepository", () => {
       it("unattemptedByUserId を指定すると、そのユーザーが提出済みの問題だけを除く（挑戦中・期限切れ・他人の提出は除かない）", async () => {
         const { go, react, rust } = await insertPublishedSet()
         const user = await insertAttemptUser()
-        const other = await insertAttemptUser()
+        const otherUser = await insertAttemptUser()
         await insertSubmittedAttempt(rust.id, user.id, 2)
         await insertReadingAttempt(react.id, { userId: user.id })
-        await insertReadingAttempt(go.id, { startedAt: at("2026-10-01T00:00:00.000Z"), status: "expired", userId: user.id })
-        await insertSubmittedAttempt(go.id, other.id, 3)
+        await insertReadingAttempt(go.id, { startedAt: parseIsoDate("2026-10-01T00:00:00.000Z"), status: "expired", userId: user.id })
+        await insertSubmittedAttempt(go.id, otherUser.id, 3)
 
         const rows = await passageRepository.findPublishedPage(
           { ...NO_FILTER, unattemptedByUserId: user.id },
@@ -642,10 +658,10 @@ describe("PassageRepository", () => {
       it("limit 件まで返し、cursor の行より後ろ（公開日時が同じなら id の小さい方）から続きを返す", async () => {
         const source = await insertPassageSource()
         const document = await insertPassageDocument(source.id)
-        const sameTime = at("2026-10-12T00:00:00.000Z")
+        const sameTime = parseIsoDate("2026-10-12T00:00:00.000Z")
         const first = await insertPublishedPassage(document.id, { publishedAt: sameTime })
         const second = await insertPublishedPassage(document.id, { publishedAt: sameTime })
-        const oldest = await insertPublishedPassage(document.id, { publishedAt: at("2026-10-11T00:00:00.000Z") })
+        const oldest = await insertPublishedPassage(document.id, { publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z") })
 
         const page1 = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 2 })
         const page2 = await passageRepository.findPublishedPage(NO_FILTER, {
@@ -744,10 +760,10 @@ describe("PassageRepository", () => {
           passage: {
             id: rust.id,
             difficulty: 3,
-            publishedAt: at("2026-10-11T00:00:00.000Z"),
+            publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z"),
             sourceCommitSha: "3f9c2a1b4d5e6f708192a3b4c5d6e7f809102a3b",
             sourcePath: "text/2094-nll.md",
-            sourceRetrievedAt: at("2026-10-10T03:00:00.000Z"),
+            sourceRetrievedAt: parseIsoDate("2026-10-10T03:00:00.000Z"),
             timeLimitSeconds: 180,
             title: "Synchronizing with Effects",
             wordCount: 60,
@@ -844,8 +860,8 @@ describe("PassageRepository", () => {
         ["難易度", { difficulty: null }],
         ["制限時間", { timeLimitSeconds: null }],
       ] as const)("%sが NULL の公開中の行は、一覧・開始確認と同じく公開中にしない（そろった公開中の行と比べる）", async (_label, missing) => {
-        const { passage: published } = await insertGeneratedPassage({ publishedAt: at("2026-10-12T03:00:00.000Z"), status: "published" })
-        const { passage: incomplete } = await insertGeneratedPassage({ publishedAt: at("2026-10-12T03:00:00.000Z"), status: "published", ...missing })
+        const { passage: published } = await insertGeneratedPassage({ publishedAt: parseIsoDate("2026-10-12T03:00:00.000Z"), status: "published" })
+        const { passage: incomplete } = await insertGeneratedPassage({ publishedAt: parseIsoDate("2026-10-12T03:00:00.000Z"), status: "published", ...missing })
 
         expect((await passageRepository.findAttemptContentById(published.id))?.isPublished).toBe(true)
         expect((await passageRepository.findAttemptContentById(incomplete.id))?.isPublished).toBe(false)
@@ -915,7 +931,7 @@ describe("PassageRepository", () => {
   describe("restoreRejected", () => {
     describe("正常系", () => {
       it("設問があれば draft に戻して却下の理由だけを消し、draft を返す（設問・用語集・和訳・要確認・確認の記録は残す）", async () => {
-        const reviewedAt = at("2026-10-13T05:00:00.000Z")
+        const reviewedAt = parseIsoDate("2026-10-13T05:00:00.000Z")
         const { passage } = await insertGeneratedPassage({
           attentionReasons: ["Q3：検証モデルは A を選択（正解は B）"],
           needsAttention: true,
@@ -945,8 +961,8 @@ describe("PassageRepository", () => {
         const document = await insertPassageDocument(source.id)
         const passage = await insertPassage(document.id, {
           generationAttemptCount: 2,
-          generationPrioritizedAt: at("2026-10-12T01:00:00.000Z"),
-          generationStartedAt: at("2026-10-12T02:59:00.000Z"),
+          generationPrioritizedAt: parseIsoDate("2026-10-12T01:00:00.000Z"),
+          generationStartedAt: parseIsoDate("2026-10-12T02:59:00.000Z"),
           rejectReason: "目次だけ",
           status: "rejected",
         })
@@ -959,7 +975,7 @@ describe("PassageRepository", () => {
           generatedAt: null,
           generationAttemptCount: 0,
           generationModel: null,
-          generationPrioritizedAt: at("2026-10-12T01:00:00.000Z"),
+          generationPrioritizedAt: parseIsoDate("2026-10-12T01:00:00.000Z"),
           generationPromptVersion: null,
           generationStartedAt: null,
           needsAttention: false,

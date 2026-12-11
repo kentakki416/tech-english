@@ -1,6 +1,9 @@
 import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 単語帳の 1 回分を読み込む間に出す骨組み。上のバーと、カード・答えるボタンの形を灰色で並べ、「カードを用意しています」の待ちの明かりを出す
+ */
 export default function VocabularySessionLoading() {
   return (
     <div className="flex min-h-dvh flex-col">

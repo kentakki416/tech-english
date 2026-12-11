@@ -10,6 +10,9 @@ import * as service from "../../../service"
 export class AdminPassageRetryAudioController {
   constructor(private _passageAudioRepository: PassageAudioRepository) {}
 
+  /**
+   * 作るのに失敗した（failed）読み上げの音声を pending に戻し、生成タスクに作り直させる。問題が無ければ 404、音声が failed でなければ 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(retryAdminPassageAudioPathParamSchema, req.params)
 

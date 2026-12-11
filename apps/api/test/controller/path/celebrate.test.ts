@@ -2,6 +2,7 @@ import request from "supertest"
 
 import { ACKNOWLEDGE_PATH_CELEBRATIONS_MAX_TILES } from "@repo/api-schema"
 import { eq, learningPathCompletions } from "@repo/db"
+import { NoopEventTracker } from "@repo/events"
 
 import { PathCelebrateController } from "../../../src/controller/path/celebrate"
 import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
@@ -12,7 +13,7 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const app = createTestApp()
 
-app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb)) }))
+app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb), new NoopEventTracker()) }))
 attachUnhandledExceptionHandler(app)
 
 /**
@@ -25,6 +26,9 @@ const insertGrammarTileCompletions = async (userId: number, count: 1 | 2) => {
   }
 }
 
+/**
+ * ユーザーの学習パスの埋めたマスごとの、演出を見た日時（まだなら null）を、マスのキーを鍵にしたオブジェクトで返す
+ */
 const selectCelebratedAt = async (userId: number) => {
   const rows = await testDb
     .select({ celebratedAt: learningPathCompletions.celebratedAt, tileKey: learningPathCompletions.tileKey })

@@ -11,6 +11,9 @@ import * as service from "../../service"
 export class DictionaryLookupController {
   constructor(private _dictionaryRepository: DictionaryRepository) {}
 
+  /**
+   * 英単語を辞書で引き、見つかった見出し語と日本語の意味を返す。活用形・ハイフンでつないだ語は元の形の候補も順に引き、どれも無ければ 404 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const { word } = parseRequest(lookupDictionaryQueryStringSchema, req.query)
 

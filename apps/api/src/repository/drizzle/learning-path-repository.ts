@@ -1,8 +1,8 @@
 import { and, asc, DrizzleClient, eq, inArray, isNull, learningPathCompletions } from "@repo/db"
+import type { LearningPathCompletion } from "@repo/domain"
 
 import type {
   InsertLearningPathCompletionInput,
-  LearningPathCompletion,
   LearningPathReadOptions,
   LearningPathRepository,
 } from "../learning-path-repository"
@@ -12,6 +12,9 @@ import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner
 
 type LearningPathCompletionRow = typeof learningPathCompletions.$inferSelect
 
+/**
+ * learning_path_completions テーブルの行を domain の LearningPathCompletion の形に写す
+ */
 const convertCompletionRowToDomain = (row: LearningPathCompletionRow): LearningPathCompletion => ({
   id: row.id,
   celebratedAt: row.celebratedAt,
@@ -19,6 +22,9 @@ const convertCompletionRowToDomain = (row: LearningPathCompletionRow): LearningP
   grammarActivityId: row.grammarActivityId,
   tileKey: row.tileKey,
   tileKind: row.tileKind,
+  userId: row.userId,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
 })
 
 export class DrizzleLearningPathRepository implements LearningPathRepository {

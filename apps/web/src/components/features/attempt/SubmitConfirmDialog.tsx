@@ -2,7 +2,8 @@ import { Button } from "@/components/ui/Button"
 import { Dialog } from "@/components/ui/Dialog"
 
 /**
- * 失敗したらダイアログの中に理由を出す（回答は端末に残っているので再送できる）
+ * 回答を提出する前の確認のダイアログ。未回答の設問があればその数と不正解になることを、提出に失敗したら errorMessage を表示する。
+ * 「戻る」で onCancel、「提出する」で onSubmit を呼び、提出中は「提出する」を送信中の表示にする
  */
 export function SubmitConfirmDialog({
   errorMessage,
@@ -26,6 +27,9 @@ export function SubmitConfirmDialog({
       <p className="mt-2 text-sm leading-relaxed text-fg-muted">
         {hasUnanswered ? "未回答の設問は不正解として採点されます。" : ""}提出すると回答は変更できません。
       </p>
+      {/**
+        * 失敗しても回答は端末に残っていて送り直せるので、ダイアログを閉じずに中に理由を出す
+        */}
       {errorMessage && <p className="mt-3 text-sm text-wrong" role="alert">{errorMessage}</p>}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button disabled={isSubmitting} variant="secondary" onClick={onCancel}>

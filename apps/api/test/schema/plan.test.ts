@@ -23,6 +23,9 @@ const buildViolationMatcher = (code: string, constraint: string) => ({
 const CHANGED_AT = new Date("2026-12-01T00:00:00.000Z")
 const ENDS_AT = new Date("2027-01-31T00:00:00.000Z")
 
+/**
+ * ユーザーのプランの変更の記録（user_plan_changes の行）の数を返す
+ */
 const countPlanChanges = async (userId: number) => testDb.$count(userPlanChanges, eq(userPlanChanges.userId, userId))
 
 beforeEach(async () => {

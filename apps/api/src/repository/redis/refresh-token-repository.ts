@@ -23,40 +23,43 @@ export class IoRedisRefreshTokenRepository implements RefreshTokenRepository {
     this._redis = redis
   }
 
-  private _keyOf(jti: string): string {
+  /**
+   * jti の refresh token の持ち主を記録する Redis のキー（`{keyPrefix}:{jti}`）を作る
+   */
+  private _buildTokenKey(jti: string): string {
     return `${this._keyPrefix}:${jti}`
   }
 
   /**
-   * ローテーション済みの旧 jti → 発行したペア。`{keyPrefix}:*` と混ざらないよう別の接頭辞にする
+   * ローテーション済みの旧 jti の代わりに発行したペアを記録する Redis のキー（`{keyPrefix}_rotated:{jti}`）を作る
    */
-  private _rotatedKeyOf(jti: string): string {
+  private _buildRotatedTokensKey(jti: string): string {
+    /**
+     * `{keyPrefix}:*` と混ざらないよう別の接頭辞にする
+     */
     return `${this._keyPrefix}_rotated:${jti}`
   }
 
   public async save(jti: string, userId: number, ttlSeconds: number): Promise<void> {
-    await this._redis.set(this._keyOf(jti), String(userId), "EX", ttlSeconds)
+    await this._redis.set(this._buildTokenKey(jti), String(userId), "EX", ttlSeconds)
   }
 
   public async findUserId(jti: string): Promise<number | null> {
-    const raw = await this._redis.get(this._keyOf(jti))
+    const raw = await this._redis.get(this._buildTokenKey(jti))
     return raw === null ? null : Number(raw)
   }
 
   public async delete(jti: string): Promise<void> {
-    await this._redis.del(this._keyOf(jti))
+    await this._redis.del(this._buildTokenKey(jti))
   }
 
   public async saveRotatedTokens(jti: string, tokens: RotatedTokens, ttlSeconds: number): Promise<void> {
     const value: RotatedTokens = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }
-    await this._redis.set(this._rotatedKeyOf(jti), JSON.stringify(value), "EX", ttlSeconds)
+    await this._redis.set(this._buildRotatedTokensKey(jti), JSON.stringify(value), "EX", ttlSeconds)
   }
 
-  /**
-   * 猶予を過ぎた（TTL で消えた）・形が合わない値は null
-   */
   public async findRotatedTokens(jti: string): Promise<RotatedTokens | null> {
-    const raw = await this._redis.get(this._rotatedKeyOf(jti))
+    const raw = await this._redis.get(this._buildRotatedTokensKey(jti))
     if (raw === null) return null
     const parsed = rotatedTokensSchema.safeParse(JSON.parse(raw))
     return parsed.success ? parsed.data : null

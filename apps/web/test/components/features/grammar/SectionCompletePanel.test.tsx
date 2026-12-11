@@ -6,13 +6,16 @@ import { SectionCompletePanel } from "@/components/features/grammar/SectionCompl
 import type { CompletedResult } from "@/components/features/grammar/use-exercise-session"
 
 vi.mock("@/libs/sound-effects", () => ({
-  useSoundEffects: () => ({ isEnabled: true, playChime: vi.fn(), playChoice: vi.fn(), playFlip: vi.fn(), toggle: vi.fn() }),
+  useSoundEffects: () => ({ isEnabled: true, playChime: vi.fn(), playChoice: vi.fn(), playFlip: vi.fn(), toggleSoundEnabled: vi.fn() }),
 }))
 
 const TILE: CompletedPathTile = { is_unit_completed: false, key: "passive-voice.basics", title: "受動態の基本", unit_title: "受動態" }
 
 const NEXT_SECTION = { href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }
 
+/**
+ * SectionCompletePanel を、設問 1 問の節を初めて完了した（5 XP・300 秒）結果で描く。completedTiles は埋めたマスで、次が採点済みの章末テストか・次へ進むリンクは引数で変える
+ */
 const renderPanel = (completedTiles: CompletedPathTile[], { isNextGradedTest = false, next = NEXT_SECTION } = {}) => {
   const result: CompletedResult = {
     activeSeconds: 300,
@@ -40,7 +43,8 @@ const renderPanel = (completedTiles: CompletedPathTile[], { isNextGradedTest = f
 }
 
 /**
- * jsdom はメディアクエリを効かせず、640px 以上で出すボタンも同時に描くので、張り付く区画の中にあるものを見分ける
+ * jsdom はメディアクエリを効かせず、640px 以上で出すボタンも同時に描くので、リンクが 640px 未満で張り付く区画（max-sm:sticky のクラスを持つ要素）の中にあるかを見分ける。
+ * 中ならその区画を、外なら null を返す
  */
 const findStickyBar = (link: HTMLElement): HTMLElement | null => link.closest("[class*='max-sm:sticky']")
 

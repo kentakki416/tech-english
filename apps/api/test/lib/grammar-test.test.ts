@@ -1,5 +1,4 @@
-import type { GrammarTestAnswerItem } from "@repo/domain"
-import type { GrammarCatalogTest } from "@repo/grammar-content"
+import type { GrammarActivity, GrammarCatalogTest, GrammarTestAnswerItem } from "@repo/domain"
 
 import {
   attachGrammarTestExercises,
@@ -7,7 +6,7 @@ import {
   findBestGrammarTestSubmission,
   gradeGrammarTestAnswers,
 } from "../../src/lib/grammar-test"
-import type { GrammarActivity, GrammarTestSubmission } from "../../src/repository"
+import type { GrammarTestSubmission } from "../../src/repository"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
 
 const ALPHA_ONE = buildGrammarCatalogFixture().parts[0].chapters[0].sections[0]
@@ -21,6 +20,9 @@ const CHOICE = { answer: { choiceIndex: 1, type: "choice" as const }, exerciseKe
 const REORDER = { answer: { tokens: ["This", "setting", "is", "ignored."], type: "reorder" as const }, exerciseKey: "alpha-reorder" }
 const FILL = { answer: { text: "is called", type: "fill_blank" as const }, exerciseKey: "alpha-fill" }
 
+/**
+ * alpha の章末テスト（3 問）の採点の記録を、id と正答数を変えて作る
+ */
 const buildSubmission = (id: number, correctCount: number): GrammarTestSubmission => ({
   id,
   answerItems: [],
@@ -122,7 +124,9 @@ describe("convertActivityToTestSubmission", () => {
     kind: "test",
     sectionKey: "alpha.test",
     studyDate: "2026-12-07",
+    userId: 1,
     createdAt: new Date("2026-12-07T00:00:00.000Z"),
+    updatedAt: new Date("2026-12-07T00:00:00.000Z"),
   }
 
   describe("正常系", () => {

@@ -1,5 +1,8 @@
 import { buildRescueNoticeMessage, describeRecentDays, findRecentRescuedDates } from "@/features/streak/streak-rescue"
 
+/**
+ * 直近の日の並びを、12-01 から 1 日ずつ、flags の学習した・救済した印で作る
+ */
 const buildDays = (flags: { has_studied?: boolean, is_rescued?: boolean }[]) =>
   flags.map((flag, index) => ({
     date: `2026-12-${String(index + 1).padStart(2, "0")}`,
@@ -7,6 +10,9 @@ const buildDays = (flags: { has_studied?: boolean, is_rescued?: boolean }[]) =>
     is_rescued: flag.is_rescued ?? false,
   }))
 
+/**
+ * 直近の日の並び（buildDays）と救済の上限（rescuesMax）だけを持つ連続日数を作る
+ */
 const buildStreak = (flags: { has_studied?: boolean, is_rescued?: boolean }[], rescuesMax = 2) => ({
   recent_days: buildDays(flags),
   rescues_max: rescuesMax,

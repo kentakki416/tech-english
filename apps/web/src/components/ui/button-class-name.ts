@@ -57,15 +57,22 @@ const DISABLED_LIPPED_CLASS = defineClassNames(`${LIP_CLASS} cursor-not-allowed 
 const DISABLED_GHOST_CLASS = defineClassNames("cursor-not-allowed bg-transparent text-fg-faint")
 
 /**
- * 無効は `disabled:` の変種で書かず、ここで種類の色と入れ替える。`bg-raised` と `bg-primary` のように同じ性質のクラスを
- * 2 つ付けると、勝つのは CSS の中の順で決まり、書いた順にならないため
+ * ボタンの色と押したときの動きのクラスを、種類と状態から選ぶ。送信中は種類の色のまま待ちのカーソルにし、
+ * 無効なら種類によらず無効の色（ghost は地なし、ほかは厚みのある無効の色）を返す
  */
 const resolveStateClass = (variant: ButtonVariant, isBusy: boolean, isDisabled: boolean): string => {
   if (isBusy) return BUSY_VARIANT_CLASS[variant]
   if (!isDisabled) return VARIANT_CLASS[variant]
+  /**
+   * 無効は `disabled:` の変種で書かず、ここで種類の色と入れ替える。`bg-raised` と `bg-primary` のように同じ性質のクラスを
+   * 2 つ付けると、勝つのは CSS の中の順で決まり、書いた順にならないため
+   */
   return variant === "ghost" ? DISABLED_GHOST_CLASS : DISABLED_LIPPED_CLASS
 }
 
+/**
+ * ボタンの見た目のクラスを、大きさ・種類と送信中・無効の状態から組み立てて返す。isBlock なら幅いっぱいにする
+ */
 export const buildButtonClassName = ({
   isBlock = false,
   isBusy = false,

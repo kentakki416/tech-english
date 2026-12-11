@@ -1,7 +1,7 @@
 # ==============================================================================
 # Stage 1: base - pnpm をインストールしたベースイメージ
 # ==============================================================================
-# Node 20.19 以上: CommonJS でビルドした dist から、@repo/content-extractor が使う ESM 専用の
+# Node 20.19 以上: CommonJS でビルドした dist から、@repo/passage-extractor が使う ESM 専用の
 # unified / remark / rehype を require(esm) で読む（22 系なら、同じく使う jsdom 29 の engines で 22.13 以上）。
 # runner も同じバージョンにそろえる。
 FROM node:20-slim AS base
@@ -18,6 +18,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY apps ./apps
 COPY packages ./packages
+COPY domain ./domain
 
 RUN npx -y turbo@2.6.1 prune worker --docker
 

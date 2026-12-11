@@ -33,6 +33,9 @@ app.use(
 )
 attachUnhandledExceptionHandler(app)
 
+/**
+ * tags（既定は react）を付けたソースに、公開中の問題を count 個入れ、入れた行を返す
+ */
 const insertPublishedPassages = async (count: number, tags = ["react"]) => {
   const source = await insertPassageSource({ tags })
   const document = await insertPassageDocument(source.id)

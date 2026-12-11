@@ -11,7 +11,7 @@ export type UpsertReminderSettingInput = Pick<ReminderSetting, "isEnabled" | "ti
  */
 export interface ReminderSettingRepository {
   /**
-   * 未保存なら null
+   * そのユーザーのリマインダーの設定を返す。未保存なら null
    */
   findByUserId(userId: number): Promise<ReminderSetting | null>
   /**

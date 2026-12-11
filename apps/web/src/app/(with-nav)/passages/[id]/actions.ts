@@ -12,7 +12,8 @@ export type StartAttemptState = { message?: string }
 const START_FAILED_MESSAGE = "開始できませんでした。時間をおいて再度お試しください。"
 
 /**
- * 挑戦の開始（期限内の挑戦中があれば API がそれを返すので「再開」も同じ）→ 解答画面へ
+ * 問題（passageId）の挑戦を api で始め、解答画面へ移す。期限内の挑戦中があれば api がそれを返すので、再開も同じ。
+ * ID が不正なとき・api が失敗したときは、移らずに失敗の文を返す
  */
 export const startAttemptAction = async (
   passageId: number,

@@ -13,6 +13,9 @@ export class HealthReadinessController {
     private _redisHealthRepository: RedisHealthRepository,
   ) {}
 
+  /**
+   * DB と Redis に繋がるかを確かめ、両方 ok なら 200、どちらかが落ちていれば warn を残して 503 で、サービスごとの状態を返す
+   */
   public async execute(_req: Request, res: Response) {
     const result = await service.health.checkReadiness({
       databaseHealthRepository: this._databaseHealthRepository,

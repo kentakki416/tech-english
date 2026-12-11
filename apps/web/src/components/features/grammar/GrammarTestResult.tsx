@@ -22,7 +22,7 @@ import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { GrammarTestResultList } from "./GrammarTestResultList"
 
 /**
- * 採点の直後の結果（完了の区画・主要ボタン・問題ごとの結果）。
+ * 章末テストの採点の直後の結果。完了の区画（ルミ・正解の数・得た XP・時間）・主要ボタン・問題ごとの結果を出し、「もう一度受ける」で onRetake を呼ぶ。
  * 合格の印（✓ 合格・合格の印はまだです・マスの文）は最高点の合格で、ルミ・チャイム・間違えた問題の案内はこの回の合格で決める（受け直して下回っても印は消えない）
  */
 export function GrammarTestResult({
@@ -62,15 +62,18 @@ export function GrammarTestResult({
   const isNewBest = isNewGrammarTestBest({ correctCount: result.correct_count, previousBestCorrectCount })
   const unitXp = result.rewards.xp.breakdown.find(item => item.kind === "unit_completed")
   const wrongItems = result.results.filter(item => !item.result.is_correct)
-  const nextUp = describeNextChapterUp(nextChapterUp)
+  const nextChapterUpText = describeNextChapterUp(nextChapterUp)
   const secondaryLinks = actions.secondary.map(link => (
     <ButtonLink key={link.href} href={link.href} size="md" variant="ghost">{link.label}</ButtonLink>
   ))
 
-  const showWrongAnswers = () => {
-    const first = wrongItems[0]
-    if (!first) return
-    const target = document.getElementById(`test-result-${first.exercise_key}`)
+  /**
+   * 最初に間違えた問題の結果までスクロールし、その開閉の見出し（summary）にフォーカスを移す。間違えた問題が無ければ何もしない
+   */
+  const scrollToFirstWrongAnswer = () => {
+    const firstWrongItem = wrongItems[0]
+    if (!firstWrongItem) return
+    const target = document.getElementById(`test-result-${firstWrongItem.exercise_key}`)
     target?.scrollIntoView({ block: "start" })
     target?.querySelector("summary")?.focus({ preventScroll: true })
   }
@@ -88,14 +91,14 @@ export function GrammarTestResult({
                 </p>
               )}
               <PathProgressNote completedTiles={result.rewards.path.completed_tiles} isTestPassed={result.is_best_passed} />
-              {nextUp !== null && <p className="text-[13px] text-fg-muted">{nextUp}</p>}
+              {nextChapterUpText !== null && <p className="text-[13px] text-fg-muted">{nextChapterUpText}</p>}
             </div>
           )}
           hasChime={result.is_passed}
           isAnimated
           reaction={reaction}
           streak={summarizeStreakRewards([result.rewards.streak])}
-          wrongAnswers={result.is_passed || wrongItems.length === 0 ? null : { count: wrongItems.length, onShow: showWrongAnswers }}
+          wrongAnswers={result.is_passed || wrongItems.length === 0 ? null : { count: wrongItems.length, onShow: scrollToFirstWrongAnswer }}
         >
           <CompletionStats
             footnote={describeXpBreakdownSummary({

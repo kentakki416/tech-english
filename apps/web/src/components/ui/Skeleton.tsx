@@ -14,14 +14,26 @@ const RADIUS_CLASS: Record<SkeletonRadius, string> = defineClassNames({
 })
 
 /**
- * 読み込み中の灰色の箱。読み上げは LoadingStatus に任せるので、箱は読ませない。
- * 箱は block なので、flex の子でない箱に margin を付けると、上下の隣の要素の margin と重なって読み込み後より詰まる。
- * 読み込み後のリンクやボタン（inline の要素）が上下に行の余白や厚みを持つ分は、flex の子でなければ包みの padding で取る
+ * 読み込み中に中身の場所を取る灰色の箱を block で描き、動きを減らす設定でなければ明滅させる。isOnPaper なら紙の地に合う色にする
  */
-export function Skeleton({ className, isOnPaper = false, radius = "md" }: { className: string, isOnPaper?: boolean, radius?: SkeletonRadius }) {
+export function Skeleton({ className, isOnPaper = false, radius = "md" }: {
+  /**
+   * 箱は block なので、flex の子でない箱に margin を付けると、上下の隣の要素の margin と重なって読み込み後より詰まる。
+   * 読み込み後のリンクやボタン（inline の要素）が上下に行の余白や厚みを持つ分は、flex の子でなければ包みの padding で取る
+   */
+  className: string
+  isOnPaper?: boolean
+  radius?: SkeletonRadius
+}) {
+  /**
+   * 読み上げは LoadingStatus に任せるので、箱は読ませない
+   */
   return <span aria-hidden className={`block motion-safe:animate-pulse ${isOnPaper ? "bg-paper-edge/70" : "bg-raised"} ${RADIUS_CLASS[radius]} ${className}`} />
 }
 
+/**
+ * 読み込み中であることを、見えない status の領域で「読み込んでいます」と読み上げる
+ */
 export function LoadingStatus() {
   return <p className="sr-only" role="status">読み込んでいます</p>
 }

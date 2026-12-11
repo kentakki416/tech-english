@@ -10,6 +10,10 @@ type NodeEnv = typeof NODE_ENV[keyof typeof NODE_ENV]
 export class PinoLogger implements ILogger {
   private _logger: pino.Logger
 
+  /**
+   * pino のロガーを作る。NODE_ENV が production なら info 以上、それ以外は debug 以上を出し、development だけ pino-pretty で整えて出す。
+   * ログごとにログのコンテキスト（logContext）を足し、機密キーをマスクする
+   */
   constructor() {
     const env = (process.env.NODE_ENV || NODE_ENV.DEV) as NodeEnv
     const logLevel = env === NODE_ENV.PRD ? LOG_LEVEL.INFO : LOG_LEVEL.DEBUG
@@ -26,6 +30,9 @@ export class PinoLogger implements ILogger {
           env: env,
         },
         level: logLevel,
+        /**
+         * ログ 1 件ごとに、いまのログのコンテキスト（logContext）を足す
+         */
         mixin: () => {
           return logContext.getStore() || {}
         },
@@ -52,18 +59,30 @@ export class PinoLogger implements ILogger {
     )
   }
 
+  /**
+   * debug のログを pino で出す
+   */
   public debug(message: string, metadata?: LogMetadata): void {
     this._logger.debug(metadata || {}, message)
   }
 
+  /**
+   * info のログを pino で出す
+   */
   public info(message: string, metadata?: LogMetadata): void {
     this._logger.info(metadata || {}, message)
   }
 
+  /**
+   * warn のログを pino で出す
+   */
   public warn(message: string, metadata?: LogMetadata): void {
     this._logger.warn(metadata || {}, message)
   }
 
+  /**
+   * error のログを pino で出す。error を渡すと、その message と stack を err に入れる
+   */
   public error(message: string, error?: Error, metadata?: LogMetadata): void {
     if (error) {
       this._logger.error(

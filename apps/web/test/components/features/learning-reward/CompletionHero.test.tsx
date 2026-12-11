@@ -13,11 +13,14 @@ const playChime = vi.fn()
 vi.mock("@/components/features/path/LightBurst", () => ({ LightBurst: () => null }))
 
 vi.mock("@/libs/sound-effects", () => ({
-  useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), toggle: vi.fn() }),
+  useSoundEffects: () => ({ isEnabled: true, playChime, playChoice: vi.fn(), playFlip: vi.fn(), toggleSoundEnabled: vi.fn() }),
 }))
 
 const CELEBRATE: LumiReactionContent = { alt: "全問正解して跳ねて喜ぶルミ", heading: "全問正解", message: "根拠まで正しく読めています", motion: "celebrate" }
 
+/**
+ * 動きを減らす設定かどうか（matches）を返す matchMedia に差し替える
+ */
 const stubReducedMotion = (matches: boolean) => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     addEventListener: () => undefined,
@@ -27,6 +30,9 @@ const stubReducedMotion = (matches: boolean) => {
   }))
 }
 
+/**
+ * 連続日数の報酬を、5 日目・その日の最初の学習・節目と救済なしで作る。override で項目を差し替える
+ */
 const buildStreak = (override: Partial<StreakRewardSummary> = {}): StreakRewardSummary => ({
   current: 5,
   earnedRescue: false,
@@ -38,6 +44,9 @@ const buildStreak = (override: Partial<StreakRewardSummary> = {}): StreakRewardS
 
 const MILESTONE_TEXT = "7 日連続で学習しました"
 
+/**
+ * 全問正解の反応と正解の札 1 つで完了の区画を描く。効果音・動かすか・連続日数・間違えた問題は引数で差し替える
+ */
 const renderHero = ({
   hasChime = false,
   isAnimated = true,
@@ -51,6 +60,9 @@ const renderHero = ({
   </CompletionHero>,
 )
 
+/**
+ * 見出し「全問正解」を名前にした完了の区画を探す
+ */
 const findSection = () => screen.getByRole("region", { name: "全問正解" })
 
 /**
@@ -220,6 +232,9 @@ describe("CompletionHero", () => {
     })
 
     it("閉じたお祝いは、保存のし直しで連続日数がいったん消えて戻っても、もう一度出さない", () => {
+      /**
+       * 動かさず効果音なしの完了の区画を、連続日数の報酬（streak）を差し替えて描く要素を作る
+       */
       const renderWithStreak = (streak: StreakRewardSummary | null) => (
         <CompletionHero hasChime={false} isAnimated={false} reaction={CELEBRATE} streak={streak} wrongAnswers={null}>
           <CompletionStats footnote={null}>

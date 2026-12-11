@@ -12,6 +12,9 @@ import {
   USER,
 } from "./fixtures"
 
+/**
+ * getUserStats に渡す repo の mock を作る。ユーザーは居る
+ */
 const setup = () => {
   const learningRecordRepository = createMockLearningRecordRepository()
   const userGoalRepository = createMockUserGoalRepository()
@@ -441,6 +444,9 @@ describe("getUserStats", () => {
  * FIXED_NOW の今日は、Asia/Tokyo で 2026-10-11、UTC で 2026-10-10
  */
 describe("getUserStats（連続日数の救済）", () => {
+  /**
+   * 直近の日の並びから date の日を返す。無ければ undefined
+   */
   const findRecentDay = (days: { date: string; hasStudied: boolean; isRescued: boolean }[], date: string) =>
     days.find((day) => day.date === date)
 

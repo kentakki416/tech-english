@@ -29,6 +29,9 @@ export type CardAnswer = {
   saveStatus: "failed" | "saved" | "saving"
 }
 
+/**
+ * 1 回分のカードの数（total）だけマスを並べ、覚えたカードのマスは光らせ、まだのカードのマスは朱にし、次に答えるカードのマスを枠で示す。読み上げからは外す
+ */
 export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, "grade">[], total: number }) {
   return (
     <span aria-hidden className="flex gap-1">
@@ -53,6 +56,10 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
   )
 }
 
+/**
+ * ふりかえりのボタンを出す。単語帳のトップへのリンクと、今日の残りが 0 枚で保存も終わっていればホームへのリンク、
+ * それ以外は次の 1 回分へ進むボタン（押すと onNext）を並べ、保存中・読み込み中はそのボタンを待ちの表示にする
+ */
 function SessionReviewActions({
   isRefreshing,
   isSaving,
@@ -81,6 +88,10 @@ function SessionReviewActions({
   )
 }
 
+/**
+ * 1 回分を答え終えた後のふりかえりを出す。覚えた・まだの枚数と得た XP、その日の最初なら連続学習日数を出し、保存できなかったカードがあれば
+ * 「もう一度送る」（onRetrySave）を、まだの単語があればその一覧を出す。次の 1 回分へ進むボタンを押すと、画面のデータを取り直す
+ */
 export function SessionReview({
   answers,
   cards,
@@ -100,13 +111,13 @@ export function SessionReview({
   const forgotCards = cards.filter((_, index) => answers[index]?.grade === "forgot")
   const failedCount = answers.filter(item => item.saveStatus === "failed").length
   const isSaving = answers.some(item => item.saveStatus === "saving")
-  const xp = summarizeSessionXp(answers)
+  const sessionXp = summarizeSessionXp(answers)
   const reaction = resolveSessionReaction({ answerCount: answers.length, rememberedCount })
   /**
    * 保存中はその日の最初かがまだ分からないので、連続日数は保存の後に出す
    */
-  const streak = isSaving ? null : summarizeSessionStreak(answers)
-  const actions = (
+  const sessionStreak = isSaving ? null : summarizeSessionStreak(answers)
+  const reviewActions = (
     <SessionReviewActions
       isRefreshing={isRefreshing}
       isSaving={isSaving}
@@ -126,18 +137,18 @@ export function SessionReview({
           isAnimated
           hasChime={reaction.motion === "celebrate"}
           reaction={reaction}
-          streak={streak}
+          streak={sessionStreak}
           wrongAnswers={null}
         >
           <CompletionStats
             footnote={isSaving ? null : describeXpBreakdownSummary({
-              breakdown: xp.breakdown,
-              total: initialXpTotal === null ? null : initialXpTotal + xp.earned,
+              breakdown: sessionXp.breakdown,
+              total: initialXpTotal === null ? null : initialXpTotal + sessionXp.earned,
             })}
           >
             <CompletionStatCard format="count" label="覚えた" order={0} tone="primary" value={rememberedCount} />
             <CompletionStatCard format="count" label="まだ" order={1} tone="muted" value={answers.length - rememberedCount} />
-            <CompletionStatCard format="xp" isPending={isSaving} label="得た XP" order={2} tone="xp" value={xp.earned} />
+            <CompletionStatCard format="xp" isPending={isSaving} label="得た XP" order={2} tone="xp" value={sessionXp.earned} />
           </CompletionStats>
         </CompletionHero>
       </div>
@@ -147,7 +158,7 @@ export function SessionReview({
         * 640px 以上はボタンを区画のすぐ下に置く。「まだ」が多いと一覧が長くなり、一覧の下では 1280×800 でもファーストビューから外れるため。
         * 640px 未満は一覧の下の張り付く区画（下の BottomActionBar）に置く
         */}
-      <div className="mt-6 grid grid-cols-2 gap-2 max-sm:hidden">{actions}</div>
+      <div className="mt-6 grid grid-cols-2 gap-2 max-sm:hidden">{reviewActions}</div>
 
       {failedCount > 0 && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-wrong/50 bg-wrong-wash px-4 py-3" role="alert">
@@ -178,7 +189,7 @@ export function SessionReview({
         * ふりかえりの幅のままだと、左右に後ろの光が残り、暗い箱の縁が見えるため
         */}
       <BottomActionBar className="mx-[calc(50%-50vw)] mt-8 grid grid-cols-2 gap-2 px-[calc(50vw-50%)] sm:hidden" placement="page-bottom">
-        {actions}
+        {reviewActions}
       </BottomActionBar>
     </div>
   )

@@ -15,11 +15,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@repo/content-extractor": "workspace:^",
     "@repo/data-warehouse": "workspace:^",
     "@repo/db": "workspace:^",
     "@repo/domain": "workspace:^",
+    "@repo/errors": "workspace:^",
     "@repo/logger": "workspace:^",
+    "@repo/passage-extractor": "workspace:^",
     "@repo/queue": "workspace:^",
     "@repo/redis": "workspace:^",
     "zod": "^3.25.76"

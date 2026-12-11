@@ -55,6 +55,10 @@ type DataTableProps<T> = {
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [5, 10, 20]
 
+/**
+ * 行の検索・絞り込み（Filter）・ページ送りを画面の中で行う表。search・filters・pagination を渡したときだけ、それぞれの欄を表の上下に出す。
+ * 表示する行が 0 件なら emptyMessage を出す
+ */
 export default function DataTable<T>({
   columns,
   data,
@@ -77,41 +81,44 @@ export default function DataTable<T>({
   const activeFilterCount = Object.values(filterValues).filter(Boolean).length
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    /**
+     * Filter の欄の外を押したら、Filter の欄を閉じる
+     */
+    const closeFilterOnOutsideClick = (event: MouseEvent) => {
       if (
         filterPanelRef.current &&
-        !filterPanelRef.current.contains(e.target as Node)
+        !filterPanelRef.current.contains(event.target as Node)
       ) {
         setIsFilterOpen(false)
       }
     }
     if (isFilterOpen) {
-      document.addEventListener("mousedown", handleClickOutside)
+      document.addEventListener("mousedown", closeFilterOnOutsideClick)
     }
-    return () => document.removeEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", closeFilterOnOutsideClick)
   }, [isFilterOpen])
 
   const filterAppliedData = useMemo(() => {
     if (!filters) return data
     return data.filter((row) =>
-      filters.every((f) => {
-        const selected = filterValues[String(f.key)]
+      filters.every((filterConfig) => {
+        const selected = filterValues[String(filterConfig.key)]
         if (!selected) return true
-        return String(row[f.key]) === selected
+        return String(row[filterConfig.key]) === selected
       })
     )
   }, [data, filters, filterValues])
 
   const filteredData = useMemo(() => {
     if (!search || !searchQuery) return filterAppliedData
-    const lower = searchQuery.toLowerCase()
+    const lowerSearchQuery = searchQuery.toLowerCase()
     return filterAppliedData.filter((row) =>
       search.filterKeys.some((key) => {
         const value = row[key]
         return (
           value !== null &&
           value !== undefined &&
-          String(value).toLowerCase().includes(lower)
+          String(value).toLowerCase().includes(lowerSearchQuery)
         )
       })
     )
@@ -127,22 +134,34 @@ export default function DataTable<T>({
     return filteredData.slice(start, start + perPage)
   }, [filteredData, pagination, currentPage, perPage])
 
-  const handleSearchChange = (query: string) => {
+  /**
+   * 検索の文字を変え、1 ページ目に戻す
+   */
+  const changeSearchQuery = (query: string) => {
     setSearchQuery(query)
     setCurrentPage(1)
   }
 
-  const handlePerPageChange = (size: number) => {
+  /**
+   * 1 ページに出す件数を変え、1 ページ目に戻す
+   */
+  const changePerPage = (size: number) => {
     setPerPage(size)
     setCurrentPage(1)
   }
 
-  const handleFilterChange = (key: string, value: string) => {
+  /**
+   * key の列の絞り込みの値を変え（空ならすべて）、1 ページ目に戻す
+   */
+  const changeFilterValue = (key: string, value: string) => {
     setFilterValues((prev) => ({ ...prev, [key]: value }))
     setCurrentPage(1)
   }
 
-  const handleFilterReset = () => {
+  /**
+   * 絞り込みをすべて外し、1 ページ目に戻す
+   */
+  const resetFilters = () => {
     setFilterValues({})
     setCurrentPage(1)
   }
@@ -162,7 +181,7 @@ export default function DataTable<T>({
               <select
                 className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
                 value={perPage}
-                onChange={(e) => handlePerPageChange(Number(e.target.value))}
+                onChange={(e) => changePerPage(Number(e.target.value))}
               >
                 {pageSizeOptions.map((size) => (
                   <option key={size} value={size}>
@@ -198,7 +217,7 @@ export default function DataTable<T>({
                   placeholder={search.placeholder ?? "検索..."}
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => handleSearchChange(e.target.value)}
+                  onChange={(e) => changeSearchQuery(e.target.value)}
                 />
               </div>
             )}
@@ -242,32 +261,32 @@ export default function DataTable<T>({
                       {activeFilterCount > 0 && (
                         <button
                           className="text-xs text-brand-500 hover:text-brand-600"
-                          onClick={handleFilterReset}
+                          onClick={resetFilters}
                         >
                           リセット
                         </button>
                       )}
                     </div>
                     <div className="space-y-3">
-                      {filters.map((f) => (
-                        <div key={String(f.key)}>
+                      {filters.map((filterConfig) => (
+                        <div key={String(filterConfig.key)}>
                           <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">
-                            {f.label}
+                            {filterConfig.label}
                           </label>
                           <select
                             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
-                            value={filterValues[String(f.key)] ?? ""}
+                            value={filterValues[String(filterConfig.key)] ?? ""}
                             onChange={(e) =>
-                              handleFilterChange(
-                                String(f.key),
+                              changeFilterValue(
+                                String(filterConfig.key),
                                 e.target.value
                               )
                             }
                           >
                             <option value="">すべて</option>
-                            {f.options.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
+                            {filterConfig.options.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
                               </option>
                             ))}
                           </select>

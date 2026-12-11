@@ -9,6 +9,9 @@ interface AlertProps {
   linkText?: string;
 }
 
+/**
+ * 成功・エラー・注意・お知らせの囲み。variant の色とアイコンで見出しと本文を出し、showLink ならリンクを添える
+ */
 export default function Alert({
   variant,
   title,

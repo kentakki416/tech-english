@@ -15,24 +15,36 @@ const app = createGrammarProgressTestApp({ testExerciseCount: 10 })
 const EXERCISE_KEYS = Array.from({ length: 10 }, (_, index) => `q-${index + 1}`)
 
 /**
- * correctCount 問目までを正解（0）、残りを不正解（1）にした答え
+ * 章末テストの答えを、correctCount 問目までを正解（0）、残りを不正解（1）にして作る
  */
 const buildAnswers = (correctCount: number) =>
   EXERCISE_KEYS.map((key, index) => ({ answer: { choice_index: index < correctCount ? 0 : 1, type: "choice" }, exercise_key: key }))
 
-const submit = async (token: string, body: Record<string, unknown>, chapterKey = "alpha") =>
+/**
+ * 章 chapterKey（既定は alpha）の章末テストの提出の API を、body で呼ぶ
+ */
+const submitGrammarTest = async (token: string, body: Record<string, unknown>, chapterKey = "alpha") =>
   request(app).post(`/api/grammar-progress/tests/${chapterKey}`).set("Authorization", `Bearer ${token}`).send(body)
 
-const buildBody = (correctCount: number, overrides: Record<string, unknown> = {}) => ({
+/**
+ * 先頭から correctCount 問だけ正解した、章末テストの提出のリクエストのボディを作る。client_activity_id は毎回変え、overrides で項目を上書きする
+ */
+const buildSubmitRequestBody = (correctCount: number, overrides: Record<string, unknown> = {}) => ({
   active_seconds: 412,
   answers: buildAnswers(correctCount),
   client_activity_id: crypto.randomUUID(),
   ...overrides,
 })
 
+/**
+ * ユーザーの章末テストの採点の行（`grammar_activities` テーブルの kind = 'test'）を読む
+ */
 const selectTestRows = async (userId: number) =>
   testDb.select().from(grammarActivities).where(and(eq(grammarActivities.userId, userId), eq(grammarActivities.kind, "test")))
 
+/**
+ * ユーザーの章 alpha の章末テストの進み（`grammar_section_progress` テーブルの alpha.test の行）を読む。無ければ undefined を返す
+ */
 const selectTestProgress = async (userId: number) => {
   const [row] = await testDb
     .select()
@@ -41,13 +53,25 @@ const selectTestProgress = async (userId: number) => {
   return row
 }
 
+/**
+ * ユーザーの学習パスの埋めたマスの行（`learning_path_completions` テーブル）の数を返す
+ */
 const countPathRows = async (userId: number) => testDb.$count(learningPathCompletions, eq(learningPathCompletions.userId, userId))
 
-const getPath = async (token: string) => request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
+/**
+ * ユーザーの access token を付けて、学習パスの取得の API を呼ぶ
+ */
+const fetchLearningPath = async (token: string) => request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
 
+/**
+ * 節 alpha.two の完了の API を、body で呼ぶ
+ */
 const completeAlphaTwo = async (token: string, body: Record<string, unknown>) =>
   request(app).post("/api/grammar-progress/sections/alpha.two/complete").set("Authorization", `Bearer ${token}`).send(body)
 
+/**
+ * ユーザーの学習の成績を取得し、累計の XP を返す
+ */
 const getXpTotal = async (token: string): Promise<number> =>
   (await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)).body.xp.total
 
@@ -78,7 +102,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
     it("初めての採点に、中身の順の結果・合格・完了の 10 + 正解 × 2 の XP を返し、採点の行と完了の行を入れる", async () => {
       const { token, user } = await createTestUser()
 
-      const res = await submit(token, buildBody(7, { answers: [...buildAnswers(7)].reverse() }))
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(7, { answers: [...buildAnswers(7)].reverse() }))
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
@@ -126,7 +150,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       await completeSectionWithCorrectAnswers(app, token, "alpha.two")
       const xpBefore = await getXpTotal(token)
 
-      const res = await submit(token, buildBody(0))
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(0))
 
       expect(res.status).toBe(200)
       expect(res.body.rewards).toEqual({
@@ -135,7 +159,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         xp: { breakdown: [{ amount: 10, count: 1, kind: "grammar_test_completed" }, UNIT_COMPLETED_XP], earned: 30 },
       })
       expect(await countPathRows(user.id)).toBe(3)
-      expect((await getPath(token)).body).toMatchObject({ current_tile_key: null, is_completed: true })
+      expect((await fetchLearningPath(token)).body).toMatchObject({ current_tile_key: null, is_completed: true })
       expect(await getXpTotal(token)).toBe(xpBefore + 10 + 20)
     })
 
@@ -144,7 +168,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       await completeSectionWithCorrectAnswers(app, token, "alpha.one")
       await testDb.delete(learningPathCompletions).where(eq(learningPathCompletions.userId, user.id))
 
-      const res = await submit(token, buildBody(7))
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(7))
 
       expect(res.body.rewards.path).toEqual({
         completed_tiles: [{ is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章" }],
@@ -152,15 +176,15 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       expect(await testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, user.id))).toMatchObject([
         { grammarActivityId: null, tileKey: "alpha.one" },
       ])
-      expect((await getPath(token)).body.current_tile_key).toBe("alpha.two")
+      expect((await fetchLearningPath(token)).body.current_tile_key).toBe("alpha.two")
     })
 
     it("同じ body を 2 回送っても同じ返事で、採点の行は 1 つ（E4）", async () => {
       const { token, user } = await createTestUser()
-      const body = buildBody(7)
+      const body = buildSubmitRequestBody(7)
 
-      const first = await submit(token, body)
-      const second = await submit(token, body)
+      const first = await submitGrammarTest(token, body)
+      const second = await submitGrammarTest(token, body)
 
       expect(second.status).toBe(200)
       expect(second.body).toEqual(first.body)
@@ -175,17 +199,17 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         await answerSectionCorrectly(app, token, "alpha.two")
         const xpBefore = await getXpTotal(token)
         const completeBody = { active_seconds: 20, client_activity_id: crypto.randomUUID() }
-        const testBody = buildBody(7)
+        const testBody = buildSubmitRequestBody(7)
         /**
          * 2 つの Controller の now を同じミリ秒にする（数ミリ秒以内に届いたときのいちばん近い場合）
          */
         vi.useFakeTimers({ toFake: ["Date"] })
 
         const [completed, submitted] = order === "節の完了から"
-          ? await Promise.all([completeAlphaTwo(token, completeBody), submit(token, testBody)])
-          : await Promise.all([submit(token, testBody), completeAlphaTwo(token, completeBody)]).then(([test, complete]) => [complete, test])
+          ? await Promise.all([completeAlphaTwo(token, completeBody), submitGrammarTest(token, testBody)])
+          : await Promise.all([submitGrammarTest(token, testBody), completeAlphaTwo(token, completeBody)]).then(([test, complete]) => [complete, test])
         const completedAgain = await completeAlphaTwo(token, completeBody)
-        const submittedAgain = await submit(token, testBody)
+        const submittedAgain = await submitGrammarTest(token, testBody)
 
         expect([completed.status, submitted.status]).toEqual([200, 200])
         const rewardsList = [completed.body.rewards, submitted.body.rewards]
@@ -196,18 +220,18 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         expect(completedAgain.body).toEqual(completed.body)
         expect(submittedAgain.body).toEqual(submitted.body)
         expect(await countPathRows(user.id)).toBe(3)
-        expect((await getPath(token)).body).toMatchObject({ current_tile_key: null, is_completed: true })
+        expect((await fetchLearningPath(token)).body).toMatchObject({ current_tile_key: null, is_completed: true })
         expect(await getXpTotal(token)).toBe(xpBefore + completed.body.rewards.xp.earned + submitted.body.rewards.xp.earned)
       },
     )
 
     it("2 回目で上回ると最高点と伸びの XP、completed_at は 1 回目のまま。下回ると最高点と最高点の合格は前のままで XP 0", async () => {
       const { token, user } = await createTestUser()
-      await submit(token, buildBody(7))
+      await submitGrammarTest(token, buildSubmitRequestBody(7))
       const completedAt = (await selectTestProgress(user.id)).completedAt
 
-      const higher = await submit(token, buildBody(8))
-      const lower = await submit(token, buildBody(5))
+      const higher = await submitGrammarTest(token, buildSubmitRequestBody(8))
+      const lower = await submitGrammarTest(token, buildSubmitRequestBody(5))
 
       expect(higher.body).toMatchObject({ best_correct_count: 8, correct_count: 8, is_first_submission: false, rewards: { xp: { breakdown: [{ amount: 2, count: 1, kind: "grammar_test_correct_answers" }], earned: 2 } } })
       expect(lower.body).toMatchObject({ best_correct_count: 8, correct_count: 5, is_best_passed: true, is_first_submission: false, is_passed: false, rewards: { xp: { breakdown: [], earned: 0 } } })
@@ -220,7 +244,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
     ])("10 問中 %i 問の正解の合格は %s（70% ちょうどは合格の境界値）", async (correctCount, isPassed) => {
       const { token } = await createTestUser()
 
-      const res = await submit(token, buildBody(correctCount))
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(correctCount))
 
       expect(res.body).toMatchObject({ is_best_passed: isPassed, is_passed: isPassed })
     })
@@ -228,16 +252,16 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
     it("active_seconds の 1,801 秒は 1,800 秒で保存する（境界値）", async () => {
       const { token, user } = await createTestUser()
 
-      await submit(token, buildBody(7, { active_seconds: 1801 }))
+      await submitGrammarTest(token, buildSubmitRequestBody(7, { active_seconds: 1801 }))
 
       expect(await selectTestRows(user.id)).toMatchObject([{ activeSeconds: 1800 }])
     })
 
     it("採点の後の統計の XP に、完了の 10 と最高点 × 2 が入る", async () => {
       const { token } = await createTestUser()
-      await submit(token, buildBody(7))
-      await submit(token, buildBody(9))
-      await submit(token, buildBody(4))
+      await submitGrammarTest(token, buildSubmitRequestBody(7))
+      await submitGrammarTest(token, buildSubmitRequestBody(9))
+      await submitGrammarTest(token, buildSubmitRequestBody(4))
 
       const stats = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
@@ -249,7 +273,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
     it("現在地が節のうちに採点してもマスは埋まらず、後で節を埋めて現在地が章末テストに来た活動（節の完了）で続けて埋まる", async () => {
       const { token, user } = await createTestUser()
 
-      const early = await submit(token, buildBody(7))
+      const early = await submitGrammarTest(token, buildSubmitRequestBody(7))
       await completeSectionWithCorrectAnswers(app, token, "alpha.one")
       const last = await completeSectionWithCorrectAnswers(app, token, "alpha.two")
 
@@ -259,7 +283,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         xp: { breakdown: [{ kind: "grammar_section_completed" }, { kind: "grammar_section_correct_answers" }, UNIT_COMPLETED_XP] },
       })
       expect(await countPathRows(user.id)).toBe(3)
-      expect((await getPath(token)).body.is_completed).toBe(true)
+      expect((await fetchLearningPath(token)).body.is_completed).toBe(true)
     })
 
     it.each([
@@ -270,7 +294,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
     ])("%s なら 400 と details の code と path で、何も記録しない", async (_label, answers, details) => {
       const { token, user } = await createTestUser()
 
-      const res = await submit(token, buildBody(0, { answers }))
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(0, { answers }))
 
       expect(res.status).toBe(400)
       expect(res.body.details.map(({ code, path }: { code: string; path: unknown }) => ({ code, path }))).toEqual(details)
@@ -278,14 +302,14 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
     })
 
     it.each([
-      ["client_activity_id が UUID でない", buildBody(7, { client_activity_id: "not-uuid" }), "alpha"],
-      ["active_seconds が負", buildBody(7, { active_seconds: -1 }), "alpha"],
-      ["answers が空", buildBody(7, { answers: [] }), "alpha"],
-      ["章のキーの形が違う", buildBody(7), "Alpha"],
+      ["client_activity_id が UUID でない", buildSubmitRequestBody(7, { client_activity_id: "not-uuid" }), "alpha"],
+      ["active_seconds が負", buildSubmitRequestBody(7, { active_seconds: -1 }), "alpha"],
+      ["answers が空", buildSubmitRequestBody(7, { answers: [] }), "alpha"],
+      ["章のキーの形が違う", buildSubmitRequestBody(7), "Alpha"],
     ])("%s なら 400", async (_label, body, chapterKey) => {
       const { token } = await createTestUser()
 
-      const res = await submit(token, body, chapterKey)
+      const res = await submitGrammarTest(token, body, chapterKey)
 
       expect(res.status).toBe(400)
     })
@@ -296,7 +320,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
     ])("%s なら 404", async (_label, chapterKey) => {
       const { token } = await createTestUser()
 
-      const res = await submit(token, buildBody(7), chapterKey)
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(7), chapterKey)
 
       expect(res.status).toBe(404)
     })
@@ -309,14 +333,14 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
         .set("Authorization", `Bearer ${token}`)
         .send({ active_seconds: 30, answer: { choice_index: 0, type: "choice" }, client_activity_id: clientActivityId, exercise_key: "alpha-choice" })
 
-      const res = await submit(token, buildBody(7, { client_activity_id: clientActivityId }))
+      const res = await submitGrammarTest(token, buildSubmitRequestBody(7, { client_activity_id: clientActivityId }))
 
       expect(res.status).toBe(409)
       expect(await selectTestRows(user.id)).toHaveLength(0)
     })
 
     it("トークンが無ければ 401", async () => {
-      const res = await request(app).post("/api/grammar-progress/tests/alpha").send(buildBody(7))
+      const res = await request(app).post("/api/grammar-progress/tests/alpha").send(buildSubmitRequestBody(7))
 
       expect(res.status).toBe(401)
     })

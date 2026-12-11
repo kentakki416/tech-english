@@ -31,11 +31,13 @@ attachUnhandledExceptionHandler(app)
 let adminToken: string
 
 /**
- * 1 時間前に提出した挑戦つきの公開中の問題（Q1 で 0 を選んで不正解、ほかは正解）。ユーザーは 2 時間前に登録した
- * （DB の now() と API の new Date() の時計のずれで、登録が期間の終わりより後にならないよう、登録日時を明示する）
+ * 2 時間前に登録したユーザーが 1 時間前に提出した挑戦（Q1 で 0 を選んで不正解、ほかは正解）つきの公開中の問題を入れ、問題の id と設問の id を返す
  */
 const insertSolvedPassage = async () => {
   const generated = await insertGeneratedPassage({ publishedAt: new Date("2026-10-01T03:00:00.000Z"), status: "published" })
+  /**
+   * DB の now() と API の new Date() の時計のずれで、登録が期間の終わりより後にならないよう、登録日時を明示する
+   */
   const [user] = await testDb
     .insert(users)
     .values({ createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000), email: "stats-learner@example.com", name: "Learner" })

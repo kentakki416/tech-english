@@ -1,4 +1,5 @@
-import type { LearningPathCompletion } from "../../../src/repository"
+import type { LearningPathCompletion } from "@repo/domain"
+
 import { getGrammarPathActivityRewards } from "../../../src/service/learning-activity-service"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
@@ -23,8 +24,14 @@ const SECTION_XP = [
 
 const UNIT_XP = { amount: 20, count: 1, kind: "unit_completed" }
 
+/**
+ * 章 alpha の学習パスのマスを、キー・見出しと、そのマスでユニットを終えたかを指定して作る
+ */
 const buildTile = (key: string, title: string, isUnitCompleted = false) => ({ isUnitCompleted, key, title, unitTitle: "alpha の章" })
 
+/**
+ * 学習パスの埋まったマスを作る。キーが .test で終われば章末テストのマス、ほかは節のマスにする
+ */
 const buildCompletion = (tileKey: string, grammarActivityId: number | null, completedAt: Date, id: number): LearningPathCompletion =>
   buildPathCompletion({ id, completedAt, grammarActivityId, tileKey, tileKind: tileKey.endsWith(".test") ? "grammar_test" : "grammar_section" })
 

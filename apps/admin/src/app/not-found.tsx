@@ -5,6 +5,9 @@ import React from "react"
 import GridShape from "@/components/layout/GridShape"
 import { appConfig } from "@/config/app"
 
+/**
+ * 見つからないページの画面を表示する。ERROR の見出しと 404 の画像、ダッシュボード（/）に戻るリンクを出す
+ */
 export default function NotFound() {
   return (
     <div className="relative flex flex-col items-center justify-center min-h-screen p-6 overflow-hidden z-1">

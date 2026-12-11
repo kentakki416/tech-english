@@ -16,6 +16,9 @@ import { convertPassageStatsToResponse } from "./convert-stats-to-response"
 export class AdminPassageStatsDetailController {
   constructor(private _adminStatsRepository: AdminStatsRepository) {}
 
+  /**
+   * 指定した期間の 1 問の成績と、設問ごとの選択肢を選んだ割合・正答率・見直しが要るかを返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(getAdminPassageStatsPathParamSchema, req.params)
     const { period } = parseRequest(getAdminPassageStatsQueryStringSchema, req.query)

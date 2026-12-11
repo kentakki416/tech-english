@@ -14,6 +14,9 @@ interface MultiSelectProps {
   disabled?: boolean;
 }
 
+/**
+ * 選択肢から複数を選ぶ欄。押すと選択肢の一覧を開閉し、選んだものを札で並べて、札の × で外せる。選択が変わるたびに onChange に渡し、disabled なら開かない
+ */
 export default function MultiSelect({
   label,
   options,
@@ -25,24 +28,33 @@ export default function MultiSelect({
     useState<string[]>(defaultSelected)
   const [isOpen, setIsOpen] = useState(false)
 
+  /**
+   * disabled でなければ、選択肢の一覧を開閉する
+   */
   const toggleDropdown = () => {
     if (disabled) return
     setIsOpen((prev) => !prev)
   }
 
-  const handleSelect = (optionValue: string) => {
-    const newSelectedOptions = selectedOptions.includes(optionValue)
+  /**
+   * 選択肢を選ぶ（選んでいれば外す）。新しい選択を onChange に渡す
+   */
+  const toggleOption = (optionValue: string) => {
+    const nextSelectedOptions = selectedOptions.includes(optionValue)
       ? selectedOptions.filter((value) => value !== optionValue)
       : [...selectedOptions, optionValue]
 
-    setSelectedOptions(newSelectedOptions)
-    if (onChange) onChange(newSelectedOptions)
+    setSelectedOptions(nextSelectedOptions)
+    if (onChange) onChange(nextSelectedOptions)
   }
 
+  /**
+   * 選んだ選択肢（value）を外し、新しい選択を onChange に渡す
+   */
   const removeOption = (index: number, value: string) => {
-    const newSelectedOptions = selectedOptions.filter((opt) => opt !== value)
-    setSelectedOptions(newSelectedOptions)
-    if (onChange) onChange(newSelectedOptions)
+    const nextSelectedOptions = selectedOptions.filter((selectedValue) => selectedValue !== value)
+    setSelectedOptions(nextSelectedOptions)
+    if (onChange) onChange(nextSelectedOptions)
   }
 
   const selectedValuesText = selectedOptions.map(
@@ -138,7 +150,7 @@ export default function MultiSelect({
                   <div key={index}>
                     <div
                       className={"hover:bg-brand-500/5 w-full cursor-pointer rounded-t border-b border-gray-200 dark:border-gray-800"}
-                      onClick={() => handleSelect(option.value)}
+                      onClick={() => toggleOption(option.value)}
                     >
                       <div
                         className={`relative flex w-full items-center p-2 pl-2 ${

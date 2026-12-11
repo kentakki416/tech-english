@@ -33,10 +33,13 @@ const LOAD_FAILED_MESSAGE = "読み込めませんでした。"
 const CELL = 11
 const GAP = 3
 
+/**
+ * `YYYY-MM-DD` の曜日を、月曜を 0、日曜を 6 にした番号で返す
+ */
 const getMondayBasedWeekday = (date: string): number => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7
 
 /**
- * `YYYY-MM` の日数
+ * `YYYY-MM` の月の日数（28〜31）を返す
  */
 const countDaysInMonth = (month: string): number => {
   const [year, monthNumber] = month.split("-").map(Number)
@@ -44,20 +47,26 @@ const countDaysInMonth = (month: string): number => {
 }
 
 /**
- * `YYYY-MM` を offset か月ずらす
+ * `YYYY-MM` から offset か月ずらした月を `YYYY-MM` で返す。負の offset は前の月で、年をまたいでもよい
  */
 const shiftMonth = (month: string, offset: number): string => {
   const [year, monthNumber] = month.split("-").map(Number)
-  const value = new Date(Date.UTC(year, monthNumber - 1 + offset, 1))
-  return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, "0")}`
+  const shiftedMonthStart = new Date(Date.UTC(year, monthNumber - 1 + offset, 1))
+  return `${shiftedMonthStart.getUTCFullYear()}-${String(shiftedMonthStart.getUTCMonth() + 1).padStart(2, "0")}`
 }
 
+/**
+ * `YYYY-MM` とその月の日から `YYYY-MM-DD` を作る
+ */
 const buildMonthDate = (month: string, day: number): string => `${month}-${String(day).padStart(2, "0")}`
 
+/**
+ * 学習量の段階（level）のマスの色を返す。HEAT_COLORS に無い段階は学習していない日の色にする
+ */
 const getHeatColor = (level: number): string => HEAT_COLORS[level] ?? HEAT_COLORS[0]
 
 /**
- * マスの読み上げのラベル（`10月10日（土） 1 問、単語 12 枚、7 分`）。学習していない日は日付だけ
+ * カレンダーのマスの読み上げのラベル（`10月10日（土） 1 問、単語 12 枚、7 分`）を作る。学習していない日は日付だけを返す
  */
 const buildDayCellLabel = (date: string, day: CalendarDay | undefined): string => {
   const summary = day ? formatStudyDaySummary(day) : ""
@@ -66,7 +75,8 @@ const buildDayCellLabel = (date: string, day: CalendarDay | undefined): string =
 
 /**
  * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数を出す（データの作り方は web と同じ）。
- * 年表示のデータは親（マイページ）が取得したものを受け取り、それより前の月と選んだ日の挑戦はここで取得する
+ * 年表示のデータは親（マイページ）が取得したものを受け取り、それより前の月と選んだ日の挑戦はここで取得する。
+ * 挑戦の行を押すとその挑戦の ID で onPressAttempt を、単語帳の行を押すと onPressVocabulary を呼ぶ
  */
 export function StudyCalendar({
   calendar,
@@ -132,40 +142,52 @@ export function StudyCalendar({
     return result
   }, [calendar, fetchedMonths])
 
-  const isMonthInYearData = (target: string): boolean => `${target}-01` >= calendar.from
+  /**
+   * targetMonth（`YYYY-MM`）が、年表示のデータ（calendar.from 以降）に入っているか
+   */
+  const isMonthInYearData = (targetMonth: string): boolean => `${targetMonth}-01` >= calendar.from
   const monthState: "error" | "loaded" | "loading" = isMonthInYearData(month)
     ? "loaded"
     : fetchedMonths[month] === undefined ? "loading" : fetchedMonths[month] === "error" ? "error" : "loaded"
 
-  const loadMonth = async (target: string) => {
-    if (pendingMonthsRef.current.has(target)) return
-    pendingMonthsRef.current.add(target)
+  /**
+   * targetMonth の月のカレンダーを取得して fetchedMonths に入れる。失敗したら "error" を入れ、同じ月を取得している間は何もしない
+   */
+  const loadMonth = async (targetMonth: string) => {
+    if (pendingMonthsRef.current.has(targetMonth)) return
+    pendingMonthsRef.current.add(targetMonth)
     try {
-      const result = await learningRecordApi.getCalendar({ from: buildMonthDate(target, 1), to: buildMonthDate(target, countDaysInMonth(target)) })
-      setFetchedMonths(current => ({ ...current, [target]: result.days }))
+      const monthCalendar = await learningRecordApi.getCalendar({ from: buildMonthDate(targetMonth, 1), to: buildMonthDate(targetMonth, countDaysInMonth(targetMonth)) })
+      setFetchedMonths(current => ({ ...current, [targetMonth]: monthCalendar.days }))
     } catch (error) {
       console.warn("Failed to fetch calendar month:", error)
-      setFetchedMonths(current => ({ ...current, [target]: "error" }))
+      setFetchedMonths(current => ({ ...current, [targetMonth]: "error" }))
     } finally {
-      pendingMonthsRef.current.delete(target)
+      pendingMonthsRef.current.delete(targetMonth)
     }
   }
 
   /**
-   * 年表示のデータより前の月は、表示するときに 1 回だけ取得して月ごとに保持する（失敗した月は取り直す）
+   * 月表示で targetMonth の月を出す。年表示のデータより前の月は、まだ取得していない月と取得に失敗した月だけ取得する
    */
-  const showMonth = (target: string) => {
-    setMonth(target)
-    if (!isMonthInYearData(target) && (fetchedMonths[target] === undefined || fetchedMonths[target] === "error")) {
-      void loadMonth(target)
+  const showMonth = (targetMonth: string) => {
+    setMonth(targetMonth)
+    if (!isMonthInYearData(targetMonth) && (fetchedMonths[targetMonth] === undefined || fetchedMonths[targetMonth] === "error")) {
+      void loadMonth(targetMonth)
     }
   }
 
-  const changeView = (next: CalendarView) => {
-    setView(next)
-    if (next === "month") showMonth(currentMonth)
+  /**
+   * 年表示と月表示を切り替える。月表示にするときは今月を出す
+   */
+  const changeView = (nextView: CalendarView) => {
+    setView(nextView)
+    if (nextView === "month") showMonth(currentMonth)
   }
 
+  /**
+   * 挑戦を出す日を date にする。取得の結果を捨てるかの判定に使う selectedDateRef にもすぐ入れる
+   */
   const selectDate = (date: string) => {
     selectedDateRef.current = date
     setSelectedDate(date)
@@ -183,10 +205,13 @@ export function StudyCalendar({
   useEffect(() => {
     if (isKnownNoAttemptDay) return
     const date = selectedDate
+    /**
+     * date の挑戦を取得して dayAttempts に入れる（失敗したら attempts を null にする）。取得の間に別の日を選んでいたら捨てる
+     */
     const fetchDayAttempts = async () => {
       try {
-        const page = await learningRecordApi.getAttempts({ date })
-        if (selectedDateRef.current === date) setDayAttempts({ attempts: page.attempts, date })
+        const attemptsPage = await learningRecordApi.getAttempts({ date })
+        if (selectedDateRef.current === date) setDayAttempts({ attempts: attemptsPage.attempts, date })
       } catch (error) {
         console.warn("Failed to fetch attempts of the day:", error)
         if (selectedDateRef.current === date) setDayAttempts({ attempts: null, date })

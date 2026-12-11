@@ -9,6 +9,9 @@ export const COMMIT_SHA = "commit-sha-latest"
 
 const CREATED_AT = new Date("2026-10-01T00:00:00.000Z")
 
+/**
+ * テスト用の GitHub リポジトリのソース（owner/repo の main の docs/** が対象で、まだ収集していないもの）を作る。overrides で項目を上書きする
+ */
 export const buildGitHubSource = (overrides: Partial<GitHubRepositorySource> = {}): GitHubRepositorySource => ({
   id: 1,
   branch: "main",
@@ -31,6 +34,9 @@ export const buildGitHubSource = (overrides: Partial<GitHubRepositorySource> = {
   ...overrides,
 })
 
+/**
+ * テスト用のサイトのソースを作る。overrides で項目を上書きする
+ */
 export const buildWebsiteSource = (overrides: Partial<WebsiteSource> = {}): WebsiteSource => ({
   id: 2,
   contentSelector: null,
@@ -50,6 +56,9 @@ export const buildWebsiteSource = (overrides: Partial<WebsiteSource> = {}): Webs
   ...overrides,
 })
 
+/**
+ * テスト用の、まだ取得していない文書の記録（docs/a.md）を作る。overrides で項目を上書きする
+ */
 export const buildSourceDocument = (overrides: Partial<SourceDocument> = {}): SourceDocument => ({
   id: 100,
   blobSha: null,
@@ -65,14 +74,23 @@ export const buildSourceDocument = (overrides: Partial<SourceDocument> = {}): So
   ...overrides,
 })
 
+/**
+ * tree のファイル（blob）のエントリを作る
+ */
 export const buildBlob = (path: string, sha: string, size = 1_000): GitHubTreeEntry => ({ path, sha, size, type: "blob" })
 
+/**
+ * tree のディレクトリ（tree）のエントリを作る
+ */
 export const buildTree = (path: string, sha: string): GitHubTreeEntry => ({ path, sha, size: null, type: "tree" })
 
+/**
+ * word を count 個、空白でつないだ文字列を作る
+ */
 const buildWords = (word: string, count: number): string => Array.from({ length: count }, () => word).join(" ")
 
 /**
- * h1 のタイトルと、見出し + 300 語の節を並べた Markdown。節ごとに 1 つの本文候補になる（h1 は最初の節に結合される）
+ * h1 のタイトルと、sectionTitles の見出し + 300 語の節を並べた Markdown を作る。節ごとに 1 つの本文候補になる（h1 は最初の節に結合される）
  */
 export const buildMarkdown = (sectionTitles: string[]): string =>
   [
@@ -104,27 +122,30 @@ export type FakeGitHubOptions = {
 }
 
 /**
- * 登録されていないファイル・ツリーを取りに来たら throw する
+ * GitHub の client の偽物を作る。options に登録したコミットの SHA・ツリー・本文を返し、登録されていないファイル・ツリーを取りに来たら throw する
  */
 export const createFakeGitHubClient = (options: FakeGitHubOptions = {}) => {
-  let remaining = options.rateLimitRemaining ?? null
-  const consume = (): void => {
-    if (remaining !== null) remaining -= 1
+  let rateLimitRemaining = options.rateLimitRemaining ?? null
+  /**
+   * リクエスト 1 回分、rate limit の残りを 1 減らす。残りが null なら何もしない
+   */
+  const consumeRateLimit = (): void => {
+    if (rateLimitRemaining !== null) rateLimitRemaining -= 1
   }
   return {
     getFileContent: vi.fn<IGitHubContentClient["getFileContent"]>(async (_repository, path) => {
-      consume()
+      consumeRateLimit()
       const content = options.contents?.[path]
       if (content === undefined) throw new Error(`Unexpected file: ${path}`)
       return content
     }),
     getLatestCommitSha: vi.fn<IGitHubContentClient["getLatestCommitSha"]>(async () => {
-      consume()
+      consumeRateLimit()
       return options.commitSha ?? COMMIT_SHA
     }),
-    getRateLimitRemaining: vi.fn<IGitHubContentClient["getRateLimitRemaining"]>(() => remaining),
+    getRateLimitRemaining: vi.fn<IGitHubContentClient["getRateLimitRemaining"]>(() => rateLimitRemaining),
     getTree: vi.fn<IGitHubContentClient["getTree"]>(async (_repository, treeSha, { isRecursive }) => {
-      consume()
+      consumeRateLimit()
       const tree = options.trees?.[isRecursive ? `${treeSha}?recursive=1` : treeSha]
       if (!tree) throw new Error(`Unexpected tree: ${treeSha} (recursive: ${isRecursive})`)
       return { entries: tree.entries, isTruncated: tree.isTruncated ?? false }
@@ -174,6 +195,9 @@ export const createFakeRepo = (options: {
   }
 }
 
+/**
+ * 収集の service に渡す deps を、GitHub の client の偽物で作る
+ */
 export const createDeps = (githubContentClient: ReturnType<typeof createFakeGitHubClient>) => ({
   githubContentClient,
 })

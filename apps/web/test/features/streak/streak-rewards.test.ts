@@ -7,6 +7,9 @@ import {
   summarizeStreakRewards,
 } from "@/features/streak/streak-rewards"
 
+/**
+ * 1 つの活動の連続日数の報酬を、6 日目・その日の 2 回目以降・節目と救済なしで作る。override で項目を差し替える
+ */
 const buildStreak = (override: Partial<LearningActivityRewards["streak"]> = {}): LearningActivityRewards["streak"] => ({
   current: 6,
   earned_rescue: false,

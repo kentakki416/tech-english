@@ -18,6 +18,9 @@ type Props = PropsWithChildren<{
   headerBackgroundColor: { dark: string; light: string };
 }>
 
+/**
+ * 上に headerImage を置いたスクロールの画面を表示する。下へスクロールするとヘッダーを本文より遅く動かし、上端より下に引っ張るとヘッダーを拡大する
+ */
 export default function ParallaxScrollView({
   children,
   headerImage,

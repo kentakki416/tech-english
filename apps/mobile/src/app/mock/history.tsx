@@ -9,9 +9,12 @@ import { formatSeconds, MOCK_ATTEMPT_HISTORY } from "@/libs/mock-data"
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"]
 
+/**
+ * `YYYY-MM-DD` を `2026年10月10日（土）` にする
+ */
 const formatDateHeading = (date: string): string => {
-  const value = new Date(`${date}T00:00:00Z`)
-  return `${value.getUTCFullYear()}年${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[value.getUTCDay()]}）`
+  const utcDate = new Date(`${date}T00:00:00Z`)
+  return `${utcDate.getUTCFullYear()}年${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[utcDate.getUTCDay()]}）`
 }
 
 const SECTIONS = Array.from(new Set(MOCK_ATTEMPT_HISTORY.map(attempt => attempt.date))).map(date => ({
@@ -19,6 +22,9 @@ const SECTIONS = Array.from(new Set(MOCK_ATTEMPT_HISTORY.map(attempt => attempt.
   title: formatDateHeading(date),
 }))
 
+/**
+ * 学習履歴のモックの画面。ダミーの挑戦を日ごとに並べて表示し、行を押すと結果のモックを開き、「‹ マイページ」で前の画面に戻る
+ */
 export default function MockHistoryScreen() {
   const router = useRouter()
   return (

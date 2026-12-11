@@ -97,24 +97,29 @@ export type FindPassageStatsQuery = StatsTimeRange & {
  */
 export interface AdminStatsRepository {
   /**
-   * 最初のユーザーの登録日時（全期間の推移の始まり）。ユーザーがいなければ null
+   * 一番早く登録したユーザーの登録日時を返す。ユーザーがいなければ null
    */
   findFirstUserCreatedAt(): Promise<Date | null>
   /**
-   * 日本時間の日（週）ごとの推移。fromDate〜toDate のすべての日（週）を 0 埋めで返す。週ごとのときは fromDate・toDate を月曜にそろえて渡す
+   * 日本時間の日（週）ごとに、提出された挑戦の数・学習したユーザー（提出か単語帳の答えがある）の数・登録したユーザーの数を返す。
+   * fromDate〜toDate のすべての日（週）を日付の順に、無い日（週）も 0 で返す。週ごとのときは fromDate・toDate を月曜にそろえて渡す
    */
   findOverviewSeries(range: { bucket: "day" | "week"; fromDate: string; toDate: string }): Promise<SeriesPoint[]>
   /**
-   * 公開中の問題と、期間内に解かれた問題の成績。並べ替え・絞り込み・ページ分けまでする
+   * 公開中の問題と期間内に解かれた問題の、期間内の成績の一覧の 1 ページ分を返す。q でタイトルを絞り込み、sort・order で並べ
+   * （値の無い問題は最後、同じなら id の順）、offset・limit で切り出す。total は絞り込んだ全体の件数
    */
   findPassageStats(query: FindPassageStatsQuery): Promise<{ items: PassageStatsRow[]; total: number }>
   /**
-   * 1 つの問題の成績（状態を問わない）。問題が無ければ null
+   * 1 つの問題の、期間内の成績を返す（問題の状態を問わない）。問題が無ければ null
    */
   findPassageStatsById(passageId: number, range: StatsTimeRange): Promise<PassageStatsRow | null>
   /**
-   * 1 つの問題の設問ごとの集計（order_index の順。解かれていない設問も返す）
+   * 1 つの問題の設問ごとに、期間内に提出された挑戦での解答を集計して order_index の順に返す。解かれていない設問も 0 で返す
    */
   findQuestionStats(passageId: number, range: StatsTimeRange): Promise<QuestionStatsRow[]>
+  /**
+   * 期間内に提出された挑戦の合計と、期間内に学習したユーザー（提出か単語帳の答えがある）・登録したユーザーの数、今のユーザーの総数を返す
+   */
   summarizeOverview(range: StatsTimeRange): Promise<OverviewTotals>
 }

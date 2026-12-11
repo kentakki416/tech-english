@@ -5,8 +5,11 @@ import type { GetUserStatsResponse } from "@repo/api-schema"
 import { appStyles } from "@/components/ui/app-styles"
 import { THEME_COLORS } from "@/const/design-theme"
 
+/**
+ * 連続学習日数（今の連続と最長）と、直近の日ごとに学習したかを灯したマスで表示する。記録が無い（isEmpty）ときは「まだ記録がありません。」だけ出す
+ */
 export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: GetUserStatsResponse["streak"] }) {
-  const lastIndex = streak.recent_days.length - 1
+  const todayIndex = streak.recent_days.length - 1
 
   return (
     <View style={styles.section}>
@@ -24,7 +27,7 @@ export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: Get
             {streak.recent_days.map((day, index) => (
               <View
                 key={day.date}
-                style={[styles.lamp, day.has_studied ? styles.lampOn : styles.lampOff, index === lastIndex && day.has_studied && styles.lampToday]}
+                style={[styles.lamp, day.has_studied ? styles.lampOn : styles.lampOff, index === todayIndex && day.has_studied && styles.lampToday]}
               />
             ))}
           </View>

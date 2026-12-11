@@ -6,6 +6,9 @@ import { PathBoard } from "@/components/features/path/PathBoard"
 import type { LearningPathTile, LearningPathUnit } from "@/features/path/path-labels"
 import { bottomNoticeStore } from "@/libs/bottom-notice"
 
+/**
+ * 受動態の章の 1 マスを作る。key が test なら章末テスト、practice なら解く節、それ以外は読む節のマスにし、完了なら終えた日時を入れる
+ */
 const buildTile = (key: string, state: LearningPathTile["state"], title: string): LearningPathTile => ({
   completed_at: state === "completed" ? "2026-12-04T03:00:00.000Z" : null,
   key: `passive-voice.${key}`,
@@ -18,6 +21,9 @@ const buildTile = (key: string, state: LearningPathTile["state"], title: string)
   title,
 })
 
+/**
+ * 受動態の章のユニット（読む節 3 つ・練習・章末テストの 5 マス）を、マスの状態を順に並べて作る
+ */
 const buildUnit = (states: LearningPathTile["state"][]): LearningPathUnit => {
   const tiles = [
     buildTile("basics", states[0], "受動態の基本"),
@@ -40,6 +46,9 @@ const buildUnit = (states: LearningPathTile["state"][]): LearningPathUnit => {
 
 const ACTION = { caption: "by と決まった言い回し（約 9 分）", heading: "今日の 1 マスを進めましょう", href: "/grammar/passive-voice/by-and-phrases", label: "続きから" }
 
+/**
+ * 受動態のユニットの 3 マス目が現在地で、演出待ちの無いボードを描く。overrides で props を差し替える
+ */
 const renderBoard = (overrides: Partial<ComponentProps<typeof PathBoard>> = {}) => render(
   <PathBoard
     currentTileKey="passive-voice.by-and-phrases"
@@ -156,6 +165,9 @@ describe("PathBoard", () => {
   })
 
   describe("画面の下の知らせ", () => {
+    /**
+     * element の getBoundingClientRect を、上下左右の端から作った矩形を返すように差し替える
+     */
     const mockRect = (element: Element, rect: { bottom: number, left: number, right: number, top: number }) =>
       vi.spyOn(element, "getBoundingClientRect").mockReturnValue({ ...rect, height: rect.bottom - rect.top, width: rect.right - rect.left, x: rect.left, y: rect.top, toJSON: () => ({}) })
 
@@ -201,16 +213,22 @@ describe("PathBoard", () => {
 
   describe("縮めた帯", () => {
     /**
-     * jsdom は位置を計算しないので、帯とユニットの位置を与えてからスクロールを知らせる
+     * 受動態のユニットの帯が画面の上に隠れた位置にして、スクロールを知らせる
      */
     const scrollUnitHeaderAbove = () => {
       const header = screen.getByRole("heading", { level: 3, name: "受動態" }).closest("header")
       if (!header?.parentElement) throw new Error("ユニットの帯が無い")
+      /**
+       * jsdom は位置を計算しないので、帯とユニットの位置を与える
+       */
       vi.spyOn(header, "getBoundingClientRect").mockReturnValue({ bottom: -60, height: 200, left: 0, right: 360, top: -260, width: 360, x: 0, y: -260, toJSON: () => ({}) })
       vi.spyOn(header.parentElement, "getBoundingClientRect").mockReturnValue({ bottom: 600, height: 860, left: 0, right: 360, top: -260, width: 360, x: 0, y: -260, toJSON: () => ({}) })
       fireEvent.scroll(window)
     }
 
+    /**
+     * 受動態の名前を持つ、読み上げから外した縮めた帯を探す。無ければ null
+     */
     const findStickyBand = (): HTMLElement | null => screen.getAllByText("受動態").find(element => element.closest("[aria-hidden='true']"))?.closest<HTMLElement>("[aria-hidden='true']") ?? null
 
     it("帯が上に隠れたら、縮めた帯にユニットの番号・名前・進み・文法ガイドを出す", () => {
@@ -236,13 +254,13 @@ describe("PathBoard", () => {
       expect(screen.getAllByRole("link", { name: "受動態の文法ガイド" })).toHaveLength(1)
       const bandLink = findStickyBand()?.querySelector("a")
       expect(bandLink).toBeTruthy()
-      const focused: Element[] = []
+      const focusedElements: Element[] = []
       for (let index = 0; index < 9; index += 1) {
         await user.tab()
-        if (document.activeElement) focused.push(document.activeElement)
+        if (document.activeElement) focusedElements.push(document.activeElement)
       }
-      expect(focused).toContain(screen.getByRole("link", { name: "受動態の文法ガイド" }))
-      expect(focused).not.toContain(bandLink)
+      expect(focusedElements).toContain(screen.getByRole("link", { name: "受動態の文法ガイド" }))
+      expect(focusedElements).not.toContain(bandLink)
     })
 
     it("全部の章を終えて帯が上に隠れたら、縮めた帯に ✓ と 5 / 5 を出す", () => {
@@ -262,6 +280,9 @@ describe("PathBoard", () => {
   describe("ユニットを終えた後のルミ", () => {
     const ALL_DONE_ACTION = { caption: "", heading: "見える章をすべて終えました", href: "/passages", label: "読みたい記事を選ぶ" }
 
+    /**
+     * 現在地のルミの今の絵（idle の img）の src を読む
+     */
     const readLumiSrc = () => document.querySelector("[data-lumi-part='idle'] img")?.getAttribute("src")
 
     /**
@@ -280,9 +301,12 @@ describe("PathBoard", () => {
     })
 
     /**
-     * 記録が saved だと、同じタブでは同じマスをもう演出しないので、ほかのテストのために failed を返す
+     * 全部の章を終え、章末テストのマスが演出待ちのボードを描く
      */
     const renderUnitCompletion = () => renderBoard({
+      /**
+       * 記録が saved だと、同じタブでは同じマスをもう演出しないので、ほかのテストのために failed を返す
+       */
       acknowledgeAction: vi.fn().mockResolvedValue({ status: "failed" }),
       currentTileKey: null,
       isCompleted: true,

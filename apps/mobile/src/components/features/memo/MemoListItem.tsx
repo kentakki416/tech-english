@@ -10,8 +10,11 @@ type Props = {
   onDelete: (id: string) => void
 }
 
+/**
+ * メモ一覧の 1 行に、タイトルと作成日を表示する。押すと onPress を呼び、左へスワイプして出る「削除」を押すとそのメモの ID で onDelete を呼ぶ
+ */
 export default function MemoListItem({ memo, onPress, onDelete }: Props) {
-  const formatedDate = new Date(memo.created_at).toLocaleDateString("ja-JP")
+  const createdDateLabel = new Date(memo.created_at).toLocaleDateString("ja-JP")
   return (
     <ReanimatedSwipeable renderRightActions={() => (
       <TouchableOpacity style={styles.deleteButton} onPress={() => { onDelete(memo.id) }}>
@@ -25,7 +28,7 @@ export default function MemoListItem({ memo, onPress, onDelete }: Props) {
           <Text style={styles.itemTitle} numberOfLines={1}>
             {memo.title}
           </Text>
-          <Text style={styles.itemDate}>{formatedDate}</Text>
+          <Text style={styles.itemDate}>{createdDateLabel}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </TouchableOpacity>

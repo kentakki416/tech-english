@@ -16,9 +16,12 @@ const SIZE_OPTIONS = [
 
 type LumiSizeOption = (typeof SIZE_OPTIONS)[number]["value"]
 
+/**
+ * ルミのポーズごとに、動く版と静止画を並べて出す。大きさを切り替えると、すべての絵の大きさを変える
+ */
 export function LumiPoseGallery() {
   const [sizeOption, setSizeOption] = useState<LumiSizeOption>("120")
-  const size = Number(sizeOption)
+  const lumiSize = Number(sizeOption)
 
   return (
     <section aria-labelledby="lumi-pose-gallery-heading" className="mt-8">
@@ -38,11 +41,11 @@ export function LumiPoseGallery() {
               <h3 className="font-code text-sm text-fg">{pose}</h3>
               <div className="mt-3 flex flex-wrap justify-around gap-4">
                 <figure className="flex flex-col items-center gap-2">
-                  <Lumi pose={pose} size={size} />
+                  <Lumi pose={pose} size={lumiSize} />
                   <figcaption className="text-xs text-fg-muted">動く版</figcaption>
                 </figure>
                 <figure className="flex flex-col items-center gap-2">
-                  <Lumi isAnimated={false} pose={pose} size={size} />
+                  <Lumi isAnimated={false} pose={pose} size={lumiSize} />
                   <figcaption className="text-xs text-fg-muted">静止画</figcaption>
                 </figure>
               </div>

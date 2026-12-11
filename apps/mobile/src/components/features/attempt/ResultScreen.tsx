@@ -37,11 +37,9 @@ const PASSAGE_PADDING_RIGHT = 18
 const CONTENT_BOTTOM_SPACE = 32
 
 /**
- * 結果・解説画面の本体（提出済みの挑戦を受け取ってから描画する）。
- * 本文の FlatList（PassageReader）1 つに全体を載せ、本文より上の区画（スコアと時間・設問ごとの結果・調べた単語・出典）を
- * ListHeaderComponent にする（ScrollView の中に FlatList を入れると画面外のブロックも描画されてしまうため）。
+ * 提出した挑戦の結果・解説画面の本体。本文の上にスコアと時間・設問ごとの結果・調べた単語・出典の区画を置き、下端に次の操作を出す。
  *
- * - 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない。画面の上から読み始めるため）
+ * - 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない）
  * - 「本文の根拠を見る」でその設問の根拠をハイライトし、根拠のブロックまで scrollToIndex する
  * - 本文は解答画面と同じ部品で、単語のカード・段落の「訳」・長押しの和訳・読み上げが使える。
  *   調べた単語・聞いた段落は記録しない（onLookupWord・onBlockListened を渡さない）。開いただけでは再生しない
@@ -57,6 +55,9 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   const autoScroll = useReadingAutoScroll(readerRef, readAloud.playback?.blockIndex ?? null)
   const { resumeFollowing } = autoScroll
 
+  /**
+   * 開いたときはスクロールしない（画面の上から読み始めるため）
+   */
   const [highlightQuestionId, setHighlightQuestionId] = useState<number | null>(
     () => questions.find(question => !question.is_correct && question.evidence !== null)?.id ?? null,
   )
@@ -80,17 +81,23 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   }, [highlightQuestionId, questions])
 
   /**
-   * まだ描画していない遠いブロックへの scrollToIndex は PassageReader がやり直す（onScrollToIndexFailed）
+   * 設問の根拠を本文でハイライトし、根拠のブロックまでスクロールする。根拠の無い設問では何もせず、根拠のブロックが本文の外ならハイライトだけする
    */
   const showEvidence = useCallback((question: ResultQuestion) => {
     if (!question.evidence) return
     setHighlightQuestionId(question.id)
     const blockIndex = question.evidence.block_index
     if (blockIndex < 0 || blockIndex >= blocks.length) return
+    /**
+     * まだ描画していない遠いブロックへの scrollToIndex は PassageReader がやり直す（onScrollToIndexFailed）
+     */
     readerRef.current?.scrollToIndex({ animated: true, index: blockIndex, viewOffset: BLOCK_SCROLL_VIEW_OFFSET })
   }, [blocks.length])
 
-  const toggleTranslation = useCallback((blockIndex: number) => {
+  /**
+   * 段落の和訳を出す・隠すを切り替える
+   */
+  const toggleBlockTranslation = useCallback((blockIndex: number) => {
     setTranslatedBlocks((current) => {
       const next = new Set(current)
       if (next.has(blockIndex)) next.delete(blockIndex)
@@ -99,16 +106,22 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
     })
   }, [])
 
+  /**
+   * 長押しした段落に和訳を重ねる。和訳の無い段落では何もしない。web 以外では軽く振動させる
+   */
   const startPeek = useCallback((blockIndex: number) => {
     if (!translatableBlockIndexes.has(blockIndex)) return
     setPeekBlock(blockIndex)
     if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
   }, [translatableBlockIndexes])
 
+  /**
+   * 長押しで重ねた和訳を消す
+   */
   const endPeek = useCallback(() => setPeekBlock(null), [])
 
   /**
-   * 待機中に再生を始めるときは、読み上げ中の段落を追うスクロールを再開する
+   * 読み上げを再生・一時停止する。待機中から再生を始めるときは、読み上げ中の段落を追うスクロールも再開する
    */
   const toggleReadAloud = () => {
     if (readAloud.playback === null) resumeFollowing()
@@ -116,7 +129,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
   }
 
   /**
-   * 本文の行は memo されているので、参照を変えないよう useCallback にする
+   * 段落だけを読み上げ、読み上げ中の段落を追うスクロールを再開する
    */
   const playBlock = useCallback((blockIndex: number) => {
     resumeFollowing()
@@ -145,6 +158,9 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
       <ResultTopBar />
 
       <View style={styles.body}>
+        {/**
+          * 画面全体を本文の FlatList 1 つに載せ、本文より上の区画は ListHeaderComponent にする（ScrollView の中に FlatList を入れると画面外のブロックも描画されてしまうため）
+          */}
         <PassageReader
           ref={readerRef}
           ListHeaderComponent={header}
@@ -159,7 +175,7 @@ export function ResultScreen({ result }: { result: SubmittedAttempt }) {
           onPeekEnd={endPeek}
           onPeekStart={startPeek}
           onScrollBeginDrag={autoScroll.onScrollBeginDrag}
-          onToggleTranslation={toggleTranslation}
+          onToggleTranslation={toggleBlockTranslation}
           onWordCard={showWordCard}
         />
 

@@ -19,8 +19,8 @@ const BLANK_TONE_CLASS: Record<ChoiceBlankTone, string> = defineClassNames({
 })
 
 /**
- * 選択肢は order（表示の位置ごとの元の番号）の順に出し、選ぶ・正誤を照らすのは元の番号で行う。
- * onSelect を渡さない（採点の後・送信中）と押せない
+ * 4 択の問題の文と選択肢を出す。文に空所があれば、選んだ（答えた）語を空所に入れ、採点の後は正誤の色にする。
+ * 選択肢は order（表示の位置ごとの元の番号）の順に出し、押すと元の番号で onSelect を呼ぶ。正誤を照らすのも元の番号で行い、onSelect を渡さないと押せない
  */
 export function ChoiceExercise({
   exercise,
@@ -35,18 +35,18 @@ export function ChoiceExercise({
   selectedIndex: number | null
   onSelect?: (choiceIndex: number) => void
 }) {
-  const sentence = splitSentenceAtBlank(exercise.sentence)
+  const sentenceAroundBlank = splitSentenceAtBlank(exercise.sentence)
   const { answeredIndex, blankChoice, blankTone, correctIndex } = buildChoiceAnswerView({ choices: exercise.choices, feedback, selectedIndex })
 
   return (
     <div className="mt-4">
-      {sentence ? (
+      {sentenceAroundBlank ? (
         <p className="font-reading text-[18px] leading-relaxed text-fg" lang="en">
-          <GrammarInlineText text={sentence.before} />
+          <GrammarInlineText text={sentenceAroundBlank.before} />
           <span className={`mx-1 inline-block min-w-[5ch] border-b-2 px-1 text-center ${BLANK_TONE_CLASS[blankTone]}`}>
             {blankChoice === null ? <span className="sr-only">空所</span> : <GrammarInlineText text={blankChoice} />}
           </span>
-          <GrammarInlineText text={sentence.after} />
+          <GrammarInlineText text={sentenceAroundBlank.after} />
         </p>
       ) : (
         <blockquote className="border-l-2 border-line-strong pl-4 font-reading text-[18px] leading-relaxed text-fg" lang="en">

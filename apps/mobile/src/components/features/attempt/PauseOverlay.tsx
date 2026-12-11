@@ -4,7 +4,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { THEME_COLORS } from "@/const/design-theme"
 
 /**
- * 本文・設問シート・単語のカードを覆い隠す（透かさない）。上部バーは隠さない（再開のボタンがあるため）
+ * 解答の一時停止中に、置いた区画を不透明に覆って中身を隠し、「一時停止中」と案内する。「再開する」を押すと onResume を呼ぶ
  */
 export function PauseOverlay({ onResume }: { onResume: () => void }) {
   return (

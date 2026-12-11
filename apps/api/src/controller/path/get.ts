@@ -16,6 +16,9 @@ export class PathGetController {
     private _learningPathRepository: LearningPathRepository,
   ) {}
 
+  /**
+   * 自分の学習パス（ユニットとマスごとの状態・今のマス）と、演出がまだの埋めたマスのキーを返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.learningPath.getLearningPath(req.userId!, {
       grammarContentRepository: this._grammarContentRepository,

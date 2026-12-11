@@ -236,7 +236,7 @@ PR の変更パスに応じて以下のラベルが自動付与される:
 | `apps/mobile/**` | `mobile` | `#006b75` |
 | `apps/cron/**` | `cron` | `#d93f0b` |
 | `apps/worker/**` | `worker` | `#fbca04` |
-| `packages/**` | `packages` | `#0052cc` |
+| `packages/**`・`domain/**` | `packages` | `#0052cc` |
 | 上記いずれにも該当しない変更のみ | `chore` | `#cfd3d7` |
 
 特徴:

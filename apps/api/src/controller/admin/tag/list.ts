@@ -12,6 +12,9 @@ import { convertTagWithSourceCountToResponse } from "./tag-mapper"
 export class AdminTagListController {
   constructor(private _tagRepository: TagRepository) {}
 
+  /**
+   * タグの一覧を、タグごとに付いているソースの数と合わせて返す
+   */
   public async execute(req: Request, res: Response) {
     const result = await service.tag.getTags({ tagRepository: this._tagRepository })
 

@@ -2,6 +2,9 @@ import { getUserCalendar } from "../../../src/service/learning-record-service"
 
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, USER } from "./fixtures"
 
+/**
+ * LearningRecordRepository と UserRepository の mock を持つ repo を作る。ユーザーは居る
+ */
 const setup = () => {
   const learningRecordRepository = createMockLearningRecordRepository()
   const userRepository = createMockUserRepository()

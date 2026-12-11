@@ -3,6 +3,9 @@
 import Tooltip from "@/components/ui/tooltip/Tooltip"
 import { InfoIcon } from "@/icons"
 
+/**
+ * ソース一覧のカードの見出し。「ソース一覧」の横に、tooltips の項目ごとに、マウスを乗せると説明が出るラベルを並べる
+ */
 export function SourceListTitle({ tooltips }: { tooltips: { label: string, text: string }[] }) {
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

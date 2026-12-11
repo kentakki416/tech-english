@@ -41,10 +41,7 @@ export type ViewDefinition = {
 }
 
 /**
- * migrations/ のファイル名を検査し、問題の一覧を返す（問題が無ければ空）。
- *
- * clickhouse-migrations は形式の誤りは弾くが、同じ版番号のファイルが 2 つあっても
- * 検知せずに両方を適用してしまうため、実行前にここで止める。
+ * migrations/ のファイル名を検査し、問題（形式の誤り・版番号が UInt32 を超える・同じ版番号のファイルが 2 つ以上）の一覧を返す（問題が無ければ空）
  */
 export const verifyMigrationFileNames = (fileNames: string[]): string[] => {
   const problems: string[] = []
@@ -64,9 +61,13 @@ export const verifyMigrationFileNames = (fileNames: string[]): string[] => {
     fileNamesByVersion.set(version, [...(fileNamesByVersion.get(version) ?? []), fileName])
   }
 
-  for (const [version, names] of fileNamesByVersion) {
-    if (names.length > 1) {
-      problems.push(`duplicate migration version ${version}: ${names.join(", ")}`)
+  /**
+   * clickhouse-migrations は形式の誤りは弾くが、同じ版番号のファイルが 2 つあっても
+   * 検知せずに両方を適用してしまうため、実行前にここで止める。
+   */
+  for (const [version, versionFileNames] of fileNamesByVersion) {
+    if (versionFileNames.length > 1) {
+      problems.push(`duplicate migration version ${version}: ${versionFileNames.join(", ")}`)
     }
   }
 
@@ -87,21 +88,31 @@ export const verifyViewsMatchCdcTables = (cdcTables: string[], viewTables: strin
 
 /**
  * pg_cdc を参照する migration を検査し、問題の一覧を返す（問題が無ければ空）。
- *
- * CDC の無い環境（DATA_WAREHOUSE_CDC=none）や ClickPipe の初回の取り込みの前には pg_cdc が無く、
- * 参照する migration は失敗して deploy-worker まで止まるため、実行前にここで止める。
- * CDC のテーブルを消す DROP TABLE IF EXISTS pg_cdc.<table> だけは許す。
+ * SQL のコメントは除いて見て、CDC のテーブルを消す DROP TABLE IF EXISTS pg_cdc.<table> だけは許す。
  */
 export const verifyMigrationsDoNotReferenceCdc = (migrations: MigrationDefinition[]): string[] =>
+  /**
+   * CDC の無い環境（DATA_WAREHOUSE_CDC=none）や ClickPipe の初回の取り込みの前には pg_cdc が無く、
+   * 参照する migration は失敗して deploy-worker まで止まるため、実行前にここで止める。
+   */
   migrations
     .filter(({ sql }) => CDC_REFERENCE.test(sql.replace(SQL_COMMENT, "").replace(ALLOWED_CDC_STATEMENT, "")))
     .map(({ fileName }) => `migration must not reference ${CDC_DATABASE} (except DROP TABLE IF EXISTS ${CDC_DATABASE}.<table>): ${fileName}`)
 
+/**
+ * CDC の対象テーブルの JSON を、テーブル名の配列として検査して返す。形式が違えば throw する
+ */
 const parseCdcTablesJson = (text: string): string[] => cdcTablesSchema.parse(JSON.parse(text))
 
+/**
+ * migrations/ のディレクトリの `.sql` のファイル名を並べる
+ */
 export const readMigrationFileNames = async (dir: string): Promise<string[]> =>
   (await readdir(dir)).filter((fileName) => fileName.endsWith(".sql"))
 
+/**
+ * migrations/ の `.sql` を、ファイル名の順に、ファイル名と SQL の組として読む
+ */
 export const readMigrationDefinitions = async (dir: string): Promise<MigrationDefinition[]> => {
   const fileNames = (await readMigrationFileNames(dir)).sort()
   return Promise.all(
@@ -109,11 +120,14 @@ export const readMigrationDefinitions = async (dir: string): Promise<MigrationDe
   )
 }
 
+/**
+ * CDC の対象テーブルの一覧（cdc-tables.json）を読み、検査して返す
+ */
 export const readCdcTables = async (filePath: string): Promise<string[]> =>
   parseCdcTablesJson(await readFile(filePath, "utf8"))
 
 /**
- * views/ の SQL を読む。ファイル名（拡張子を除く）が CDC の対象テーブル名になる。
+ * views/ の SQL を、ファイル名の順に読む。ファイル名（拡張子を除く）が CDC の対象テーブル名になる。
  */
 export const readViewDefinitions = async (dir: string): Promise<ViewDefinition[]> => {
   const fileNames = (await readdir(dir)).filter((fileName) => fileName.endsWith(".sql")).sort()

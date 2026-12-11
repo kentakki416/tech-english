@@ -11,6 +11,9 @@ type PanelProps = Omit<ComponentPropsWithoutRef<"section">, "className"> & {
   className?: string
 }
 
+/**
+ * 角丸・枠・影のあるパネルで children を囲む。要素は as（既定は section）で選ぶ
+ */
 export function Panel({ as: Element = "section", className = "", ...props }: PanelProps) {
   return <Element {...props} className={`rounded-card border border-line bg-surface p-5 shadow-card ${className}`} />
 }

@@ -59,6 +59,9 @@ const PLAY_SENTENCE_ACTION = "この文を聞く"
  */
 const FOCUS_DELAY_MS = 100
 
+/**
+ * カードの表の読み上げのラベルを作る。何枚目か・新しい単語か・語句・1 文・出典を「。」でつなぐ
+ */
 const buildFrontLabel = (card: VocabularyCard, positionLabel: string): string =>
   [
     positionLabel,
@@ -68,6 +71,9 @@ const buildFrontLabel = (card: VocabularyCard, positionLabel: string): string =>
     `${card.passage.title} より`,
   ].filter((item): item is string => item !== null).join("。")
 
+/**
+ * カードの意味の読み上げのラベルを作る。語義・注記・意味の出どころを「。」でつなぐ
+ */
 const buildMeaningLabel = (card: VocabularyCard): string =>
   [
     card.meaning_source === "dictionary" ? splitDictionarySenses(card.meaning_ja).join("、") : card.meaning_ja,
@@ -76,14 +82,13 @@ const buildMeaningLabel = (card: VocabularyCard): string =>
   ].filter((item): item is string => item !== null).join("。")
 
 /**
- * 1 枚分（key でカードごとに作り直す）。
+ * 単語帳のカード 1 枚と、答えるボタンを表示する。
  *
  * タップでめくり（横に回って真横で面を差し替える）、めくった後はボタンか左右のスワイプ（右が覚えた、左がまだ）で答える。
  * 答えると軽く振動し、カードが横に飛んでから onAnswer を呼ぶ。視差効果を減らす設定では動きを省いて切り替えだけにする。
  * 2 枚目からは、出たときに読み上げのフォーカスをカードへ移し、何枚目かを読み上げる。
  *
- * 発音（pronunciation）は 1 回分の画面で 1 つだけ持つものを受け取り、めくる・答えると止める。読み上げではカードが 1 つのボタンなので
- * （中のボタンは読み上げの要素にならない）、発音はカスタムアクション「発音を聞く」「この文を聞く」で鳴らす
+ * 発音（pronunciation）は 1 回分の画面で 1 つだけ持つものを受け取り、めくる・答えると止める。読み上げでは、発音はカスタムアクション「発音を聞く」「この文を聞く」で鳴らす
  */
 export function FlashCard({
   card,
@@ -121,18 +126,21 @@ export function FlashCard({
   const [isLeaving, setIsLeaving] = useState(false)
   const activeSeconds = useActiveSeconds({ initialSeconds: 0, isRunning: !isLeaving })
   const flipProgress = useRef(new Animated.Value(0)).current
-  const rise = useRef(new Animated.Value(isReducedMotion ? 1 : 0)).current
-  const drag = useRef(new Animated.Value(0)).current
-  const leave = useRef(new Animated.Value(0)).current
+  const riseProgress = useRef(new Animated.Value(isReducedMotion ? 1 : 0)).current
+  const dragX = useRef(new Animated.Value(0)).current
+  const leaveProgress = useRef(new Animated.Value(0)).current
   const cardRef = useRef<View>(null)
   const cardHeight = Math.min(CARD_MAX_HEIGHT, Math.round(height * CARD_HEIGHT_RATIO))
   const positionLabel = `${total} 枚中 ${position} 枚目`
   const { sentence: sentenceAudio, word_url: wordUrl } = card.pronunciation
 
   /**
-   * 答えて飛んでいく間は鳴らさない（次のカードに前のカードの再生が続かないように）
+   * 単語か 1 文の発音を鳴らす・止める。音声が無いときと、答えて飛んでいく間は何もしない
    */
   const togglePronunciation = (target: PronunciationTarget) => {
+    /**
+     * 次のカードに前のカードの再生が続かないように
+     */
     if (isLeaving) return
     if (target === "word" && wordUrl) pronunciation.toggle("word", { url: wordUrl })
     if (target === "sentence" && sentenceAudio) {
@@ -141,53 +149,59 @@ export function FlashCard({
   }
   const pronunciationControls: PronunciationControls = { onToggle: togglePronunciation, playing: pronunciation.playing }
   /**
-   * 読み上げのカスタムアクション。音声が無いもの（単語が準備中・1 文の音声が無い）は出さない
+   * 読み上げのカスタムアクション。読み上げではカードが 1 つのボタンで、中の発音のボタンは読み上げの要素にならないので、発音はこれで鳴らす。
+   * 音声が無いもの（単語が準備中・1 文の音声が無い）は出さない
    */
   const accessibilityActions = [
     ...(wordUrl ? [{ label: PLAY_WORD_ACTION, name: PLAY_WORD_ACTION }] : []),
     ...(card.sentence && sentenceAudio ? [{ label: PLAY_SENTENCE_ACTION, name: PLAY_SENTENCE_ACTION }] : []),
   ]
 
+  /**
+   * めくった後のカードに grade で答える。発音を止めて軽く振動させ、カードを横に飛ばしてから、見ていた秒数とともに onAnswer を呼ぶ。
+   * 視差効果を減らす設定では飛ばさずにすぐ呼ぶ。めくる前と飛んでいく間は何もしない
+   */
   const answer = (grade: Grade) => {
     if (!isFlipped || isLeaving) return
     pronunciation.stop()
     if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    const seconds = activeSeconds
+    const activeSecondsAtAnswer = activeSeconds
     if (isReducedMotion) {
-      onAnswer(grade, seconds)
+      onAnswer(grade, activeSecondsAtAnswer)
       return
     }
     setIsLeaving(true)
-    Animated.timing(leave, {
+    Animated.timing(leaveProgress, {
       duration: LEAVE_DURATION_MS,
       easing: Easing.out(Easing.quad),
       toValue: grade === "remembered" ? 1 : -1,
       useNativeDriver: USE_NATIVE_DRIVER,
-    }).start(() => onAnswer(grade, seconds))
+    }).start(() => onAnswer(grade, activeSecondsAtAnswer))
   }
 
   /**
-   * 真横（進み具合 0.5）まで回し切ってから面を差し替え、反対側から戻す。途中でもう一度めくったら、前の動きの差し替えは取り消す
+   * カードをめくる・表に戻す。発音を止めて onFlip を呼び、真横（進み具合 0.5）まで回し切ってから面を差し替え、反対側から戻す。
+   * 途中でもう一度めくったら、前の動きの差し替えは取り消す。飛んでいく間は何もしない
    */
   const flip = () => {
     if (isLeaving) return
     pronunciation.stop()
-    const next = !isFlipped
-    setIsFlipped(next)
+    const isFlippingToBack = !isFlipped
+    setIsFlipped(isFlippingToBack)
     onFlip()
     /**
      * Android はカードの accessibilityLiveRegion が、変わったラベル（語句と意味）を読み上げる
      */
-    if (next && Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(buildMeaningLabel(card), { queue: true })
+    if (isFlippingToBack && Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(buildMeaningLabel(card), { queue: true })
     if (isReducedMotion) {
-      setShownFlipped(next)
+      setShownFlipped(isFlippingToBack)
       return
     }
     flipProgress.stopAnimation()
     flipProgress.setValue(0)
     Animated.timing(flipProgress, { duration: FLIP_HALF_MS, easing: FLIP_EASING, toValue: 0.5, useNativeDriver: USE_NATIVE_DRIVER }).start(({ finished }) => {
       if (!finished) return
-      setShownFlipped(next)
+      setShownFlipped(isFlippingToBack)
       Animated.timing(flipProgress, { duration: FLIP_HALF_MS, easing: FLIP_EASING, toValue: 1, useNativeDriver: USE_NATIVE_DRIVER }).start()
     })
   }
@@ -210,22 +224,22 @@ export function FlashCard({
         && !latestRef.current.isLeaving
         && Math.abs(gesture.dx) > SWIPE_START_DISTANCE
         && Math.abs(gesture.dx) > Math.abs(gesture.dy),
-      onPanResponderMove: (_, gesture) => drag.setValue(gesture.dx),
+      onPanResponderMove: (_, gesture) => dragX.setValue(gesture.dx),
       onPanResponderRelease: (_, gesture) => {
         if (Math.abs(gesture.dx) < latestRef.current.swipeThreshold) {
-          Animated.spring(drag, { friction: 6, toValue: 0, useNativeDriver: USE_NATIVE_DRIVER }).start()
+          Animated.spring(dragX, { friction: 6, toValue: 0, useNativeDriver: USE_NATIVE_DRIVER }).start()
           return
         }
         latestRef.current.answer(gesture.dx > 0 ? "remembered" : "forgot")
       },
-      onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: USE_NATIVE_DRIVER }).start(),
+      onPanResponderTerminate: () => Animated.spring(dragX, { toValue: 0, useNativeDriver: USE_NATIVE_DRIVER }).start(),
     }),
   ).current
 
   useEffect(() => {
     if (isReducedMotion) return
-    Animated.timing(rise, { duration: RISE_DURATION_MS, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: USE_NATIVE_DRIVER }).start()
-  }, [isReducedMotion, rise])
+    Animated.timing(riseProgress, { duration: RISE_DURATION_MS, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: USE_NATIVE_DRIVER }).start()
+  }, [isReducedMotion, riseProgress])
 
   /**
    * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
@@ -245,12 +259,12 @@ export function FlashCard({
     () => flipProgress.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: ["0deg", "90deg", "-90deg", "0deg"] }),
     [flipProgress],
   )
-  const tilt = useMemo(() => drag.interpolate({ extrapolate: "clamp", inputRange: [-300, 0, 300], outputRange: ["-10deg", "0deg", "10deg"] }), [drag])
-  const riseY = useMemo(() => rise.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }), [rise])
-  const riseScale = useMemo(() => rise.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }), [rise])
-  const leaveX = useMemo(() => leave.interpolate({ inputRange: [-1, 0, 1], outputRange: [-width * 1.2, 0, width * 1.2] }), [leave, width])
-  const leaveRotate = useMemo(() => leave.interpolate({ inputRange: [-1, 0, 1], outputRange: ["-12deg", "0deg", "12deg"] }), [leave])
-  const leaveOpacity = useMemo(() => leave.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), [leave])
+  const tilt = useMemo(() => dragX.interpolate({ extrapolate: "clamp", inputRange: [-300, 0, 300], outputRange: ["-10deg", "0deg", "10deg"] }), [dragX])
+  const riseY = useMemo(() => riseProgress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }), [riseProgress])
+  const riseScale = useMemo(() => riseProgress.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }), [riseProgress])
+  const leaveX = useMemo(() => leaveProgress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-width * 1.2, 0, width * 1.2] }), [leaveProgress, width])
+  const leaveRotate = useMemo(() => leaveProgress.interpolate({ inputRange: [-1, 0, 1], outputRange: ["-12deg", "0deg", "12deg"] }), [leaveProgress])
+  const leaveOpacity = useMemo(() => leaveProgress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), [leaveProgress])
 
   return (
     <View>
@@ -259,7 +273,7 @@ export function FlashCard({
         <Animated.View style={{ opacity: leaveOpacity, transform: [{ translateX: leaveX }, { rotate: leaveRotate }] }}>
           <Animated.View
             {...panResponder.panHandlers}
-            style={{ transform: [{ translateY: riseY }, { scale: riseScale }, { translateX: drag }, { rotate: tilt }] }}
+            style={{ transform: [{ translateY: riseY }, { scale: riseScale }, { translateX: dragX }, { rotate: tilt }] }}
           >
             {/**
               * web 表示では react-native-web が button の役割を <button> にし、中の発音のボタンと入れ子になるので役割を付けない

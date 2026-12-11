@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   title: "Buttons",
 }
 
+/**
+ * TailAdmin のデモのボタンを、種類（primary・outline）・大きさ・アイコンの位置ごとに並べて表示する
+ */
 export default function Buttons() {
   return (
     <div>

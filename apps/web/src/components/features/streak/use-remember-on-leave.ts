@@ -19,6 +19,9 @@ export function useRememberOnLeave({ isActive, store, value }: { isActive: boole
       window.clearTimeout(pendingRef.current)
       pendingRef.current = null
     }
+    /**
+     * value を見たものとして store に書く
+     */
     const remember = () => store.recordSeen(value)
     window.addEventListener("pagehide", remember)
     return () => {

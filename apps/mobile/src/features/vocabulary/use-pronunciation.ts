@@ -58,89 +58,96 @@ const WORD_FALLBACK_MS = 3000
 const STATUS_UPDATE_INTERVAL_MS = 100
 
 /**
- * カードの発音の再生。1 回分の画面で 1 つだけ持ち、expo-audio の player を 1 つ使い回す。
- *
- * 押したら音声のモード（消音モードでも鳴らし、ほかのアプリの音楽は小さくする）を待って replace し、読み込めたら区間の始めに合わせて鳴らす。
- * 止めるのはタイマー。鳴り始めた（player.playing で、再生位置が区間の始めより進んだ）ときの再生位置から、区間の終わり（単語は mp3 の終わり + 余白）
- * までの時間で置く（play() の時点から数えると、seek した先の読み込みが遅いときに文の最後が切れるため。web の expo-audio は play() の時点で
- * player.playing を true にするので、再生位置が進んだかでも確かめる。読み上げと同じ）。
- * 終わりの通知（didJustFinish）は前の再生のものが遅れて届くことがあるので使わない。
- *
- * expo-audio は、アプリが背面に移ったとき・一時的に音声を取られたときに止めた player を、前面に戻ったときに鳴らし直す。
- * 止めた後に鳴っているのを見つけたら止め直す（止めたのに段落の続きが鳴り続けないように）
+ * 単語帳のカードの発音（単語の発音・1 文）を、expo-audio の player 1 つで鳴らす。再生中のもの・止める関数・鳴らすと止めるを切り替える関数を返す。
+ * 押したら音声のモード（消音モードでも鳴らし、ほかのアプリの音楽は小さくする）を待って replace し、読み込めたら区間の始めに合わせて鳴らし、
+ * 区間の終わり（単語は mp3 の終わり + 余白）で止める。アプリが前面でなくなったとき・画面を離れるときも止める
  */
 export function usePronunciation(): Pronunciation {
   const player = useAudioPlayer(null, { updateInterval: STATUS_UPDATE_INTERVAL_MS })
   const [playing, setPlaying] = useState<PronunciationTarget | null>(null)
   const activeRef = useRef<ActivePlayback | null>(null)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const clearTimer = () => {
-    if (timerRef.current !== null) clearTimeout(timerRef.current)
-    timerRef.current = null
+  /**
+   * 発音を止めるタイマー（読み込み・鳴り始めの見張り、区間の終わり）を止める
+   */
+  const clearStopTimer = () => {
+    if (stopTimerRef.current !== null) clearTimeout(stopTimerRef.current)
+    stopTimerRef.current = null
   }
 
   /**
-   * useAudioPlayer が先に player を解放していたら（画面を離れたとき）pause は投げるので無視する（解放で再生も止まっている）
+   * player を一時停止する。player が解放済みなら何もしない
    */
   const pausePlayer = useCallback(() => {
     try {
       player.pause()
     } catch {
       /**
-       * 解放済み
+       * useAudioPlayer が先に player を解放していたら（画面を離れたとき）pause は投げるので無視する（解放で再生も止まっている）
        */
     }
   }, [player])
 
   /**
-   * 止めて、押す前の状態に戻す。OS が鳴らし直した後でも止まるよう、再生中かに関わらず pause する
+   * 発音を止めて、押す前の状態（再生中のものが無い）に戻す
    */
   const stop = useCallback(() => {
-    clearTimer()
+    clearStopTimer()
     activeRef.current = null
     setPlaying(null)
+    /**
+     * OS が鳴らし直した後でも止まるよう、再生中かに関わらず pause する
+     */
     pausePlayer()
   }, [pausePlayer])
 
   /**
-   * ms 後に、同じ再生のままなら止める（読み込み・鳴り始めの見張りと、区間の終わりに使う）
+   * 前のタイマーを止めて、ms 後に同じ再生（token）のままなら発音を止めるタイマーを置く
    */
   const scheduleStop = (token: symbol, ms: number) => {
-    clearTimer()
-    timerRef.current = setTimeout(() => {
+    clearStopTimer()
+    stopTimerRef.current = setTimeout(() => {
       if (activeRef.current?.token === token) stop()
     }, ms)
   }
 
   /**
-   * 読み込めたら、区間の始めに seek して鳴らす。鳴り始めるまでは失敗の見張りのタイマーだけを置く
+   * 読み込めた mp3 を、区間の始めに seek して鳴らす。鳴り始めるまでは失敗の見張りのタイマーだけを置き、seek に失敗したら止める
    */
   const playFromSegmentStart = (active: ActivePlayback) => {
     active.phase = "starting"
     const startMs = active.source.startMs ?? 0
-    const begin = () => {
+    /**
+     * まだ同じ再生なら鳴らし、鳴り始めるまでの失敗の見張りのタイマーを置く
+     */
+    const playIfStillActive = () => {
       if (activeRef.current?.token !== active.token) return
       player.play()
       scheduleStop(active.token, LOAD_TIMEOUT_MS)
     }
     if (startMs === 0) {
-      begin()
+      playIfStillActive()
       return
     }
     /**
      * iOS は許容誤差を省くと速さを優先して前後にずれた位置へ seek するので、0 にして区間の始めに合わせる（Android は無視する）
      */
-    player.seekTo(startMs / 1000, 0, 0).then(begin).catch(() => {
+    player.seekTo(startMs / 1000, 0, 0).then(playIfStillActive).catch(() => {
       if (activeRef.current?.token === active.token) stop()
     })
   }
 
   /**
-   * 鳴り始めたら、今の再生位置から終わりまでの時間でタイマーを置く
+   * 鳴り始めた再生を playing にし、今の再生位置から区間の終わり（単語は mp3 の終わり + 余白。長さが分からなければ今の位置 + 3 秒 + 余白）
+   * までの時間で、発音を止めるタイマーを置く
    */
-  const scheduleEnd = (active: ActivePlayback) => {
+  const scheduleStopAtSegmentEnd = (active: ActivePlayback) => {
     active.phase = "playing"
+    /**
+     * play() の時点から数えると、seek した先の読み込みが遅いときに文の最後が切れるため、鳴り始めたときの再生位置から数える。
+     * 終わりの通知（didJustFinish）は前の再生のものが遅れて届くことがあるので使わない
+     */
     const positionMs = player.currentTime * 1000
     const durationMs = player.duration * 1000
     const endMs = active.source.endMs
@@ -154,19 +161,29 @@ export function usePronunciation(): Pronunciation {
   useEventListener(player, "playbackStatusUpdate", (status) => {
     const active = activeRef.current
     if (!active || active.phase === "mode") {
+      /**
+       * expo-audio は、アプリが背面に移ったとき・一時的に音声を取られたときに止めた player を、前面に戻ったときに鳴らし直す。
+       * 止めた後に鳴っているのを見つけたら止め直す（止めたのに段落の続きが鳴り続けないように）
+       */
       if (status.playing) pausePlayer()
       return
     }
     if (active.phase === "loading" && player.isLoaded) playFromSegmentStart(active)
-    else if (active.phase === "starting" && player.playing && player.currentTime * 1000 > (active.source.startMs ?? 0)) scheduleEnd(active)
+    /**
+     * web の expo-audio は play() の時点で player.playing を true にするので、再生位置が区間の始めより進んだかでも確かめる
+     */
+    else if (active.phase === "starting" && player.playing && player.currentTime * 1000 > (active.source.startMs ?? 0)) scheduleStopAtSegmentEnd(active)
   })
 
+  /**
+   * 今の再生を止めてから、target の発音を鳴らし始める（音声のモードを待って source の mp3 を読み込む）。同じものを再生中だったら止めるだけにする
+   */
   const toggle = (target: PronunciationTarget, source: PronunciationSource) => {
     /**
      * 同じ段落の mp3 を別のカードの 1 文で鳴らすこともあるので、URL に加えて始めの位置でも比べる
      */
-    const current = activeRef.current
-    const isSame = current?.target === target && current.source.url === source.url && current.source.startMs === source.startMs
+    const currentPlayback = activeRef.current
+    const isSame = currentPlayback?.target === target && currentPlayback.source.url === source.url && currentPlayback.source.startMs === source.startMs
     stop()
     if (isSame) return
 

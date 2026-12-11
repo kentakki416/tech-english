@@ -1,4 +1,5 @@
 import { calculateQuestionCount } from "@repo/domain"
+import { describeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import {
@@ -130,6 +131,9 @@ type VerificationResult = {
 
 const EMPTY_USAGE: LlmUsage = { cacheCreationInputTokens: 0, cacheReadInputTokens: 0, inputTokens: 0, outputTokens: 0 }
 
+/**
+ * 2 つのトークン数を項目ごとに足す
+ */
 const sumUsage = (left: LlmUsage, right: LlmUsage): LlmUsage => ({
   cacheCreationInputTokens: left.cacheCreationInputTokens + right.cacheCreationInputTokens,
   cacheReadInputTokens: left.cacheReadInputTokens + right.cacheReadInputTokens,
@@ -137,16 +141,9 @@ const sumUsage = (left: LlmUsage, right: LlmUsage): LlmUsage => ({
   outputTokens: left.outputTokens + right.outputTokens,
 })
 
-const describeError = (error: unknown): string => {
-  if (!(error instanceof Error)) return String(error)
-  const kind = error.name === "Error" ? error.constructor.name : error.name
-  return `${kind}: ${error.message}`
-}
-
 /**
- * 生成して検証する。不合格（JSON でない出力を含む）なら不合格の理由を付けて 1 回だけ再生成する。
- * 出力が max_tokens で切れたら再生成せずに返す（思考のトークンも上限に含まれるので、同じ上限ですぐに作り直しても切れやすく、
- * 費用だけが増える。一時的な失敗として次の実行に回す）。API エラー・拒否はそのまま throw する
+ * 生成して検証し、合格した出力を返す。不合格（JSON でない出力を含む）なら不合格の理由を付けて 1 回だけ再生成し、それでも不合格なら最後の理由を返す。
+ * 出力が max_tokens で切れたら再生成せずに truncated を返す。API エラー・拒否はそのまま throw する
  */
 const generateValidOutput = async (
   passage: ClaimedPassage,
@@ -176,6 +173,9 @@ const generateValidOutput = async (
       if (validation.ok) return { model: response.model, ok: true, output: validation.output, usage }
       retryErrors = validation.errors
     } catch (error) {
+      /**
+       * 思考のトークンも上限に含まれるので、同じ上限ですぐに作り直しても切れやすく、費用だけが増える。一時的な失敗として次の実行に回す
+       */
       if (error instanceof LlmOutputTruncatedError) return { error, ok: false, reason: "truncated", usage }
       if (!(error instanceof LlmInvalidJsonError)) throw error
       retryErrors = [error.message]
@@ -185,6 +185,9 @@ const generateValidOutput = async (
   return { errors: retryErrors, ok: false, reason: "invalid", usage }
 }
 
+/**
+ * 検証の回答が、1〜questionCount の設問番号に 1 つずつ答えているかを判定する
+ */
 const hasOneAnswerPerQuestion = (answers: { questionNumber: number }[], questionCount: number): boolean => {
   const questionNumbers = new Set(answers.map((answer) => answer.questionNumber))
   return (
@@ -195,7 +198,7 @@ const hasOneAnswerPerQuestion = (answers: { questionNumber: number }[], question
 }
 
 /**
- * 解答キーを見ない検証。本文とシャッフル後の設問・選択肢だけを検証モデルに渡し、正解と食い違った設問を要確認にする。
+ * 解答キーを見ない検証をする。本文とシャッフル後の設問・選択肢だけを検証モデルに渡し、正解と食い違った設問を要確認にする。
  * API エラー・出力の不備では生成を捨てず、検証なし（verificationChoiceIndex = null）で要確認の理由を返す
  */
 const verifyDraft = async (
@@ -204,7 +207,10 @@ const verifyDraft = async (
   input: GenerateQuestionsInput,
   deps: GenerateQuestionsDeps,
 ): Promise<VerificationResult> => {
-  const unverified = (usage: LlmUsage | null, fatalError: unknown = null): VerificationResult => ({
+  /**
+   * 検証できなかったときの結果（全設問の verificationChoiceIndex が null で、要確認の理由つき）を作る
+   */
+  const buildUnverifiedResult = (usage: LlmUsage | null, fatalError: unknown = null): VerificationResult => ({
     attentionReasons: [VERIFICATION_FAILED_REASON],
     fatalError,
     usage,
@@ -228,31 +234,34 @@ const verifyDraft = async (
       logger.warn("verification output does not answer each question once; saved without verification", {
         passageId: passage.id,
       })
-      return unverified(response.usage)
+      return buildUnverifiedResult(response.usage)
     }
     const mismatches = findVerificationMismatches(draft.questions, parsed.data.answers)
     return { ...mismatches, fatalError: null, usage: response.usage }
   } catch (error) {
     logger.warn("verification failed; saved without verification", { error: describeError(error), passageId: passage.id })
-    return unverified(null, isFatalLlmError(error) ? error : null)
+    return buildUnverifiedResult(null, isFatalLlmError(error) ? error : null)
   }
 }
 
+/**
+ * 生成の失敗を記録し、失敗回数が上限に達したら failed、それ以外は retry_later を返す。確保が古く書けなければ stale
+ */
 const recordFailure = async (
   claim: PassageClaim,
   error: string,
   repo: GenerateQuestionsRepo,
 ): Promise<PassageOutcome> => {
-  const status = await repo.passageRepository.recordGenerationFailure(claim, { error, maxAttempts: MAX_GENERATION_ATTEMPTS })
-  if (status === null) return "stale"
-  return status === "failed" ? "failed" : "retry_later"
+  const passageStatus = await repo.passageRepository.recordGenerationFailure(claim, { error, maxAttempts: MAX_GENERATION_ATTEMPTS })
+  if (passageStatus === null) return "stale"
+  return passageStatus === "failed" ? "failed" : "retry_later"
 }
 
 /**
- * 1 件分。生成 → 検証と後処理 → 解答キーを見ない検証 → 保存。
- * 生成の API エラー・拒否などは throw する
+ * 1 件の本文候補から設問・和訳・用語集を生成して下書きに保存し、結果（draft・rejected・失敗など）を返す。
+ * 生成 → 検証と後処理 → 解答キーを見ない検証 → 保存の順に進め、題材に不向きと判定されたら rejected にする。生成の API エラー・拒否などは throw する
  */
-const processPassage = async (
+const generatePassageDraft = async (
   passage: ClaimedPassage,
   claim: PassageClaim,
   input: GenerateQuestionsInput,
@@ -261,13 +270,13 @@ const processPassage = async (
 ): Promise<PassageOutcome> => {
   const generation = await generateValidOutput(passage, input, deps)
   if (!generation.ok && generation.reason === "truncated") {
-    const error = describeError(generation.error)
-    const outcome = await recordFailure(claim, error, repo)
+    const errorDescription = describeError(generation.error)
+    const outcome = await recordFailure(claim, errorDescription, repo)
     /**
      * 出力が上限で切れた（思考が長引いたか、出力が長すぎる）。output_tokens と上限を出して頻度を追えるようにする
      */
     logger.warn("passage generation failed", {
-      error,
+      error: errorDescription,
       generationUsage: generation.usage,
       maxTokens: GENERATION_MAX_TOKENS,
       outcome,
@@ -289,13 +298,13 @@ const processPassage = async (
   }
 
   if (!generation.output.isSuitable) {
-    const reason = generation.output.unsuitableReason?.trim()
+    const unsuitableReason = generation.output.unsuitableReason?.trim()
     const isUpdated = await repo.passageRepository.markRejectedByLlm(
       claim,
       {
         generationModel: generation.model,
         generationPromptVersion: PROMPT_VERSION,
-        reason: reason ? reason : DEFAULT_UNSUITABLE_REASON,
+        reason: unsuitableReason ? unsuitableReason : DEFAULT_UNSUITABLE_REASON,
       },
       input.now(),
     )
@@ -348,7 +357,8 @@ const processPassage = async (
 }
 
 /**
- * 取得する件数。0 なら下書きが上限に達している
+ * 1 回の実行で取得する件数を返す。passageId の指定時は 1、それ以外は maxPassagesPerRun と、下書きの上限（maxPendingDrafts）までの残りの小さいほう。
+ * 0 なら下書きが上限に達している
  */
 const calculateClaimLimit = async (input: GenerateQuestionsInput, repo: GenerateQuestionsRepo): Promise<number> => {
   if (input.passageId !== undefined) return 1
@@ -362,8 +372,6 @@ const calculateClaimLimit = async (input: GenerateQuestionsInput, repo: Generate
  * 1. 下書きの件数が上限以上なら何もせず終える（passageId の指定時は見ない）
  * 2. generating のまま 30 分以上たった行を collected に戻す
  * 3. 上限の件数まで、1 件ずつ「collected のうち生成を優先したもの → 古いものの順で 1 行を generating にしながら取る（FOR UPDATE SKIP LOCKED）→ 処理する」を繰り返す。
- *    まとめて取らないのは、全件に同じ generation_started_at が入り、実行が 30 分を超えたときに後半の行が別の実行に回収・再取得されて
- *    LLM の費用が二重にかかるため（1 件ずつ取れば、各行の generation_started_at はその行を取った時刻になる）。
  *    passageId の指定で取れなければ throw
  * 4. 1 件の失敗で他の件は止めない
  */
@@ -372,17 +380,17 @@ export const generateQuestions = async (
   repo: GenerateQuestionsRepo,
   deps: GenerateQuestionsDeps,
 ): Promise<GenerateQuestionsResult> => {
-  const result: GenerateQuestionsResult = {
+  const runResult: GenerateQuestionsResult = {
     draftCount: 0,
     failedCount: 0,
     rejectedCount: 0,
     retryLaterCount: 0,
     skippedReason: null,
   }
-  const limit = await calculateClaimLimit(input, repo)
-  if (limit === 0) {
+  const claimLimit = await calculateClaimLimit(input, repo)
+  if (claimLimit === 0) {
     logger.info("pending drafts reached the limit; generation is skipped", { maxPendingDrafts: input.maxPendingDrafts })
-    return { ...result, skippedReason: "pending_drafts_limit" }
+    return { ...runResult, skippedReason: "pending_drafts_limit" }
   }
 
   const releasedCount = await repo.passageRepository.releaseStaleGenerating(
@@ -390,15 +398,19 @@ export const generateQuestions = async (
   )
   if (releasedCount > 0) logger.warn("stale generating passages were released", { releasedCount })
 
-  for (let claimedCount = 0; claimedCount < limit; claimedCount++) {
+  for (let claimedCount = 0; claimedCount < claimLimit; claimedCount++) {
+    /**
+     * まとめて取らないのは、全件に同じ generation_started_at が入り、実行が 30 分を超えたときに後半の行が別の実行に回収・再取得されて
+     * LLM の費用が二重にかかるため（1 件ずつ取れば、各行の generation_started_at はその行を取った時刻になる）
+     */
     const passage = await repo.passageRepository.claimNextCollected({ now: input.now(), passageId: input.passageId })
     if (!passage) {
       if (input.passageId === undefined) break
-      const status = await repo.passageRepository.findStatusById(input.passageId)
+      const passageStatus = await repo.passageRepository.findStatusById(input.passageId)
       throw new Error(
-        status === null
+        passageStatus === null
           ? `Passage not found: id=${input.passageId}`
-          : `Passage is not collected: id=${input.passageId}, status=${status} (a collected passage may also be locked by another run)`,
+          : `Passage is not collected: id=${input.passageId}, status=${passageStatus} (a collected passage may also be locked by another run)`,
       )
     }
     logger.info("passage claimed", { generationStartedAt: passage.generationStartedAt, passageId: passage.id })
@@ -406,7 +418,7 @@ export const generateQuestions = async (
     const claim: PassageClaim = { generationStartedAt: passage.generationStartedAt, id: passage.id }
     let outcome: PassageOutcome
     try {
-      outcome = await processPassage(passage, claim, input, repo, deps)
+      outcome = await generatePassageDraft(passage, claim, input, repo, deps)
     } catch (error) {
       /**
        * 設定の誤りで全件の失敗回数を増やさないよう、失敗を記録せずに戻して止める（まだ取っていない行はそのまま残る）。
@@ -416,15 +428,15 @@ export const generateQuestions = async (
         await repo.passageRepository.releaseClaim(claim)
         throw error
       }
-      const description = describeError(error)
-      outcome = await recordFailure(claim, description, repo)
-      logger.warn("passage generation failed", { error: description, outcome, passageId: passage.id })
+      const errorDescription = describeError(error)
+      outcome = await recordFailure(claim, errorDescription, repo)
+      logger.warn("passage generation failed", { error: errorDescription, outcome, passageId: passage.id })
     }
-    if (outcome === "draft") result.draftCount++
-    if (outcome === "failed") result.failedCount++
-    if (outcome === "rejected") result.rejectedCount++
-    if (outcome === "retry_later") result.retryLaterCount++
+    if (outcome === "draft") runResult.draftCount++
+    if (outcome === "failed") runResult.failedCount++
+    if (outcome === "rejected") runResult.rejectedCount++
+    if (outcome === "retry_later") runResult.retryLaterCount++
     if (outcome === "stale") logger.warn("passage was reclaimed by another run; the result was discarded", { passageId: passage.id })
   }
-  return result
+  return runResult
 }

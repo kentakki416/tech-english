@@ -7,6 +7,10 @@ import { ErrorResponse } from "@repo/api-schema"
  */
 const NOT_FOUND_RESPONSE: ErrorResponse = { error: "Not found", status_code: 404 }
 
+/**
+ * 開発環境で、`options.audioDir` の読み上げの mp3 を Range に対応して配信する router を作る。
+ * 無いファイル・`..` を含むパスと、production では 404 を返す
+ */
 export const mediaRouter = (options: { audioDir: string }): Router => {
   const router = Router()
 

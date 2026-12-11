@@ -29,6 +29,9 @@ type HomeData = {
 
 const RECENT_ATTEMPT_COUNT = 3
 
+/**
+ * ユーザーのアバターを丸で表示する。画像が無ければ名前の頭文字を出す
+ */
 function UserAvatar({ user }: { user: GetUserResponse | null }) {
   const label = user?.name ?? "ユーザー"
   if (user?.avatar_url) {
@@ -42,11 +45,12 @@ function UserAvatar({ user }: { user: GetUserResponse | null }) {
 }
 
 /**
- * 続ける動機になる連続日数と目標のパネルを先に、次にカレンダー・累計・種類別を縦に並べる
+ * マイページ。名前・アバター、問題一覧とランダムに 1 問解くボタン（まだ解いていなければ最初の 1 問の案内）、連続学習日数・目標・直近の挑戦のパネル、
+ * 学習カレンダー・累計・種類別の正答率を縦に並べて表示する。直近の挑戦・カレンダーの日を押すとその結果や単語帳を、目標の編集で設定を開き、引っ張ると取り直す
  */
 export default function HomeScreen() {
   const router = useRouter()
-  const [data, setData] = useState<HomeData | null>(null)
+  const [homeData, setHomeData] = useState<HomeData | null>(null)
   const [hasError, setHasError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   /**
@@ -54,23 +58,26 @@ export default function HomeScreen() {
    */
   const requestSeqRef = useRef(0)
 
-  const load = useCallback(async (options?: { isPullToRefresh?: boolean }) => {
-    const seq = ++requestSeqRef.current
+  /**
+   * ユーザー・統計・学習カレンダーをまとめて取得して表示する。isPullToRefresh なら引っ張って更新の表示を出す。後から別の取得を始めていたら結果を捨てる
+   */
+  const fetchMyPage = useCallback(async (options?: { isPullToRefresh?: boolean }) => {
+    const requestSeq = ++requestSeqRef.current
     if (options?.isPullToRefresh) setIsRefreshing(true)
     try {
       const [user, stats, calendar] = await Promise.all([userApi.get(), learningRecordApi.getStats(), learningRecordApi.getCalendar()])
-      if (seq !== requestSeqRef.current) return
-      setData({ calendar, stats, user })
+      if (requestSeq !== requestSeqRef.current) return
+      setHomeData({ calendar, stats, user })
       setHasError(false)
     } catch (error) {
-      if (seq !== requestSeqRef.current) return
+      if (requestSeq !== requestSeqRef.current) return
       /**
        * 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
        */
       console.warn("Failed to fetch my page:", error)
       setHasError(true)
     } finally {
-      if (seq === requestSeqRef.current) setIsRefreshing(false)
+      if (requestSeq === requestSeqRef.current) setIsRefreshing(false)
     }
   }, [])
 
@@ -80,38 +87,50 @@ export default function HomeScreen() {
    */
   useFocusEffect(
     useCallback(() => {
-      void load()
-      const subscription = AppState.addEventListener("change", (state) => {
-        if (state === "active") void load()
+      void fetchMyPage()
+      const subscription = AppState.addEventListener("change", (appState) => {
+        if (appState === "active") void fetchMyPage()
       })
       return () => subscription.remove()
-    }, [load]),
+    }, [fetchMyPage]),
   )
 
-  const reload = () => {
+  /**
+   * エラーの表示を消して、マイページを取り直す
+   */
+  const reloadMyPage = () => {
     setHasError(false)
-    void load()
+    void fetchMyPage()
   }
 
+  /**
+   * 設定のタブを開く
+   */
   const openSettings = () => router.navigate("/settings")
+  /**
+   * 提出した挑戦の結果画面を開く
+   */
   const openAttemptResult = (id: number) => router.push(`/attempts/${id}/result`)
-  const solveRandom = () => router.push("/passages/random")
+  /**
+   * ランダムに 1 問の開始確認を開く
+   */
+  const openRandomPassage = () => router.push("/passages/random")
 
-  const isEmpty = data?.stats.totals.attempt_count === 0
+  const isEmpty = homeData?.stats.totals.attempt_count === 0
 
   return (
     <SafeAreaView edges={["top"]} style={appStyles.screen}>
       <View style={styles.header}>
         <Wordmark />
-        <UserAvatar user={data?.user ?? null} />
+        <UserAvatar user={homeData?.user ?? null} />
       </View>
 
-      {data === null ? (
+      {homeData === null ? (
         hasError ? (
           <View style={styles.center}>
             <Text style={styles.message}>読み込めませんでした。</Text>
             <View style={styles.reload}>
-              <SecondaryButton label="再読み込み" onPress={reload} />
+              <SecondaryButton label="再読み込み" onPress={reloadMyPage} />
             </View>
           </View>
         ) : (
@@ -127,11 +146,11 @@ export default function HomeScreen() {
               colors={[THEME_COLORS.amber]}
               refreshing={isRefreshing}
               tintColor={THEME_COLORS.amber}
-              onRefresh={() => void load({ isPullToRefresh: true })}
+              onRefresh={() => void fetchMyPage({ isPullToRefresh: true })}
             />
           }
         >
-          <Text style={styles.name}>{data.user.name ?? "ユーザー"}</Text>
+          <Text style={styles.name}>{homeData.user.name ?? "ユーザー"}</Text>
 
           {isEmpty ? (
             <View style={styles.emptyCard}>
@@ -140,7 +159,7 @@ export default function HomeScreen() {
                 公式ドキュメントや GitHub の英文を読んで、4 択の設問に答えます。1 問 5〜10 分ほどです。解くと、今日のマスに色が付きます。
               </Text>
               <View style={styles.emptyAction}>
-                <PrimaryButton label="ランダムに 1 問解く" onPress={solveRandom} />
+                <PrimaryButton label="ランダムに 1 問解く" onPress={openRandomPassage} />
               </View>
             </View>
           ) : (
@@ -149,20 +168,23 @@ export default function HomeScreen() {
                 <SecondaryButton label="問題一覧" onPress={() => router.navigate("/passages")} />
               </View>
               <View style={styles.randomAction}>
-                <PrimaryButton label="ランダムに 1 問解く" onPress={solveRandom} />
+                <PrimaryButton label="ランダムに 1 問解く" onPress={openRandomPassage} />
               </View>
             </View>
           )}
 
+          {/**
+            * 続ける動機になる連続日数と目標のパネルを、カレンダー・累計・種類別より先に置く
+            */}
           <View style={[appStyles.card, styles.panel]}>
-            <StreakPanel isEmpty={isEmpty} streak={data.stats.streak} />
+            <StreakPanel isEmpty={isEmpty} streak={homeData.stats.streak} />
             <View style={appStyles.divider} />
-            <GoalPanel goal={data.stats.goal} onEdit={openSettings} />
+            <GoalPanel goal={homeData.stats.goal} onEdit={openSettings} />
             {!isEmpty && (
               <>
                 <View style={appStyles.divider} />
                 <RecentAttempts
-                  attempts={data.stats.recent_attempts.slice(0, RECENT_ATTEMPT_COUNT)}
+                  attempts={homeData.stats.recent_attempts.slice(0, RECENT_ATTEMPT_COUNT)}
                   onPressAttempt={openAttemptResult}
                   onShowAll={() => router.push("/history")}
                 />
@@ -171,16 +193,16 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.section}>
-            <StudyCalendar calendar={data.calendar} onPressAttempt={openAttemptResult} onPressVocabulary={() => router.navigate("/vocabulary")} />
+            <StudyCalendar calendar={homeData.calendar} onPressAttempt={openAttemptResult} onPressVocabulary={() => router.navigate("/vocabulary")} />
           </View>
 
           {!isEmpty && (
             <>
               <View style={styles.section}>
-                <StudyTotals noAssist={data.stats.no_assist} totals={data.stats.totals} />
+                <StudyTotals noAssist={homeData.stats.no_assist} totals={homeData.stats.totals} />
               </View>
               <View style={styles.section}>
-                <TypeAccuracy typeAccuracy={data.stats.type_accuracy} weakestQuestionType={data.stats.weakest_question_type} />
+                <TypeAccuracy typeAccuracy={homeData.stats.type_accuracy} weakestQuestionType={homeData.stats.weakest_question_type} />
               </View>
             </>
           )}

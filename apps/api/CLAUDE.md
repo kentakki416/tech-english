@@ -21,15 +21,13 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 
 `Router → Controller → Service → Repository → (Drizzle / Redis)`
 
-**新機能は必ず既存実装を読んでパターンを合わせる**: `src/routes/memo-router.ts` / `src/controller/memo/` / `src/service/memo-service.ts` / `src/repository/drizzle/memo-repository.ts`。
-
 | レイヤー | 場所 | 守ること |
 | --- | --- | --- |
 | Router | `src/routes/` | controllers は optional なオブジェクトで受け、存在する場合のみルート登録 |
 | Controller | `src/controller/{feature}/` | API と 1 対 1。**try-catch を書かない**。`Result` は必ず `sendError` 経由で返す |
 | Service | `src/service/` | `export const` のアロー関数。**戻り値は必ず `Promise<Result<T>>`** |
 | Repository | interface は `src/repository/`、実装は `src/repository/drizzle/` `src/repository/redis/`（package の中身をメモリに持つものは `src/repository/content/`） | **service / controller は `src/repository` バレルから interface だけ import する**（実装ディレクトリから import しない）。**DB の repository を足すときは `test/repository/` に実 DB で検証するテストを加える** |
-| Domain 型 | `@repo/domain` | api / cron / worker で共有。`@repo/api-schema` にも Drizzle にも依存しない |
+| Domain 型 | `@repo/domain` | 業務が決める形の型と、業務の判定・計算。`@repo/api-schema` にも Drizzle にも依存しない |
 
 - **Service の Repository 引数は単一でも `repo: { xxxRepository }` のオブジェクトにまとめる**。将来 Repository が増えてもシグネチャを変えずに済むため
 - **DI は `src/index.ts`** で Repository → Controller → Router の順に組み立てる。実装クラスを import してよいのはここと Controller インテグレーションテストだけ
@@ -41,6 +39,7 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 `@repo/events` の `EventTracker` を service の第 3 引数（`deps`）で受け取り、**操作が成功したときだけ**記録する。失敗を記録したい場合は別イベントにする（成功イベントに成否フラグを混ぜると集計時に事故る）。
 
 - **送出は `await` しない。** `EventTracker.track()` の戻り値は `void` で、失敗は実装側が catch する
+- **トランザクションを持つ service は、イベントをトランザクションの中で作って戻り値に入れ、`Result` が ok で戻った後（コミットの後）に送る。** トランザクションの中で送ると、後で巻き戻した活動のイベントが残るため。トランザクションの中で呼ぶ補助（`recordGrammarPathActivity`・`recordStreakRescue`）は、作ったイベントを戻り値の `events`（`PendingActivityEvents`）で返す
 - **`userId` は `findUserId(req)` で取り出す。** `/api/memo` のように `PUBLIC_PATHS` に含まれるパスは未ログインでも呼べるため `undefined` になりうる。**匿名ユーザーは追跡しない方針**なので、その場合は送出をスキップする
 - **auth middleware は公開パスでも optional 認証を行う。** トークンがあれば `req.userId` を埋め、無くても 401 にしない。早期 return すると公開パスで有効なトークンを渡しても userId が入らず、イベントが永久に記録されない
 - `POST /api/events` は `PUBLIC_PATHS` に含めない（認証必須）。`userId` はボディから受け取らず server 側で解決する
@@ -74,10 +73,13 @@ try/catch を許容するのは次の 3 つだけ。
 - **アサーションは最終状態まで含める**。呼び出し回数だけでなく DB / Redis の結果まで確認する
 - **オブジェクトは一括 assertion にする**。API レスポンス（外部契約）は `toEqual` + `expect.any(...)`（フィールド増減で落ちる方が望ましい）、DB 行（内部状態）は `toMatchObject`
 - **境界値テストは必須**（日付フィルタの境界、条件分岐の境界）
+- **Service のテストで自作の Fake（`InMemoryXxxRepository` など）を使うのは、1 つのテストの中で状態の読み書きが何度も絡むときだけ**。`vi.mock()` はテストをモジュールのパスに結びつけるので使わない
+- **Service のテストは、正常系・業務エラー（`Result` の err）・想定外の throw がそのまま伝わること（`rejects.toThrow`）・依存を正しい引数で呼んだことを確かめる**
+- **Controller のテストは、ルートを登録した後に `attachUnhandledExceptionHandler(app)` を呼ぶ**。本番と同じく、リクエストのスキーマ違反を 400、レスポンスのスキーマ違反と想定外の throw を 500 に変えた状態で確かめるため
 - **足したテストは、実装を壊すと落ちることを確かめる**。実装と同じ思い込みで書いたテストは、実装が間違っていても通るため
   - 壊す前に、作業中の変更をコミットしておく（戻すときに作業中の変更まで消さないため）
   - 足したテストが確かめている振る舞いごとに、実装を 1 か所だけ壊す（比べる演算子を `<` から `<=` に、Drizzle の `gt` を `gte` にする、返す値を変える、条件を 1 つ外す など）。同じ振る舞いを見るテストはまとめて 1 回でよい
-  - `apps/api` で `pnpm test <足したテストのファイル>`（ルートからは `pnpm --filter api test <ファイル>`）を流し、落ちるのを見る。壊したのが `packages/*` なら、流す前にその package を build し直す（api は package の `dist` を読む）
+  - `apps/api` で `pnpm test <足したテストのファイル>`（ルートからは `pnpm --filter api test <ファイル>`）を流し、落ちるのを見る。壊したのが `packages/*`・`domain/*` なら、流す前にその package を build し直す（api は package の `dist` を読む）
   - 落ちなければ、テストがその振る舞いを確かめていない。テストを直す（境界ちょうどの値を作る、時刻を固定する など）か、確かめていない振る舞いとして PR に書く
   - 戻したら `git status` で差分が無いことを確かめる（package を壊したときは build し直す）
   - 壊した箇所と落ちたテストは PR に書く（本文か、本文からリンクした動作確認のコメント）
@@ -124,16 +126,19 @@ npx dotenvx set KEY "value" -f apps/api/.env.local
 | `AUDIO_PUBLIC_URL_BASE` | なし（任意の URL。空文字は未設定と同じ） | `GET /api/attempt/:id/audio` が返す mp3 の URL の base（マニフェストのキーとつなぐ）。本番は CloudFront の URL。未設定なら、開発では `http://localhost:${PORT}/media`、`production` では null（音声 API は `pending` を返し、起動時に warn。infra より先に出しても起動は止めない）。mobile の実機で確かめるときは `http://<PC の LAN の IP>:8080/media` |
 | `AUDIO_STORAGE_LOCAL_DIR` | `../../.storage/audio` | `/media` の配信元（`apps/api` からの相対。cron の `generate:audio` の保存先と同じリポジトリ直下の `.storage/audio/`） |
 
-**`/media/*` は開発環境だけ**の配信（cron が書いた mp3。本番は S3 + CloudFront）。dev-login と同じくガードを 1 か所に集めない：`src/index.ts` は `production` で `mediaRouter` を登録せず、`DEV_ONLY_PUBLIC_PATHS`（`<audio>` は Authorization ヘッダを付けられないので認証の対象外にする）も `production` では `/media` を含めず、`src/routes/media-router.ts` も先頭で `production` なら 404 にする。Range のリクエストが続くので `apiRateLimiter` より前に登録し、helmet の `Cross-Origin-Resource-Policy` はこの router だけ `cross-origin` に上書きする（別オリジンの web の `<audio>` が読めるように）。
+**`/media/*` は開発環境だけ**の配信（cron が書いた mp3。本番は S3 + CloudFront）。dev-login と同じくガードを 1 か所に集めない：`src/index.ts` は `production` で `/media` の router（`mediaRouter`）を登録せず、`DEV_ONLY_PUBLIC_PATHS`（`<audio>` は Authorization ヘッダを付けられないので認証の対象外にする）も `production` では `/media` を含めず、`src/routes/media-router.ts` も先頭で `production` なら 404 にする。Range のリクエストが続くので `apiRateLimiter` より前に登録し、helmet の `Cross-Origin-Resource-Policy` はこの router だけ `cross-origin` に上書きする（別オリジンの web の `<audio>` が読めるように）。
 
-## サイトのページの取得（`@repo/content-extractor`）
+## サイトのページの取得（`src/client/web-page/`）
 
-admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は **ローカルだけ**（`src/index.ts` は production で Controller を作らないので、ルートが登録されず 404）。`@repo/content-extractor` でページを取得・抽出する（本文の抽出の規則は cron の収集と同じ。cron はサイトを収集しない）。
+admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は **ローカルだけ**（`src/index.ts` は production で Controller を作らないので、ルートが登録されず 404）。`src/client/page-fetcher.ts` が、`src/client/web-page/` でページを取得し、`@repo/passage-extractor` で本文候補に切り分ける（切り分けの規則は worker の収集と同じ。worker はサイトを収集しない）。
 
-- パッケージは `src/client/page-fetcher.ts` の中で、使うときに `import()` で読む。jsdom などが重く、ほかの API のコールドスタートを遅くしないため。service・Repository は型だけを import する
-- パッケージは CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:20-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンを変えるときはビルドした dist で読めることを確かめる
-- 取得は始めてから 15 秒で打ち切る（API Gateway と Lambda の 29 秒に、抽出・DB・コールドスタートの分を残して収めるため）。期限・Crawl-delay の上限・リクエストの間隔は `page-fetcher.ts` の定数
+- サイトの取得（`WebPageClient`）は api だけが使うので、package にせず api の client に置く（ルートの `CLAUDE.md` の「packages/ の決まり」）。robots.txt・取得先の制限（SSRF 対策。`safe-lookup.ts` が名前解決したアドレスを接続のときに検査する）・リクエストの間隔・HTML の大きさの上限は `web-page-client.ts` と `const.ts`。User-Agent と robots.txt で照らす名前は `@repo/domain`
+- fetch はグローバルではなく undici のもの（npm の undici の `Agent` をグローバルの fetch に渡すと版の違いで動かないことがあるため）。undici は Node 20 で動く v7 に固定している（v8 は Node 22.19 以上が必要）
+- `@repo/passage-extractor`（jsdom）と `web-page/`（undici）は、`page-fetcher.ts` の中で使うときに `import()` で読む。重く、ほかの API のコールドスタートを遅くしないため。service・Repository は型だけを import する
+- `@repo/passage-extractor` は CommonJS で、ESM だけで配布されている unified などを Node の `require(esm)` で読むので、**Node 20.19 以上**が要る（Docker は `node:20-slim`）。vitest と tsx はこの経路を通らないので、Node のバージョンを変えるときはビルドした dist で読めることを確かめる
+- 取得は始めてから 15 秒で打ち切る（Lambda のタイムアウトの 29 秒に、抽出・DB・コールドスタートの分を残して収めるため）。期限・Crawl-delay の上限・リクエストの間隔は `page-fetcher.ts` の定数
 - 取得・抽出したページは Redis（`url_import_page:*`、10 分）に置き、確認と保存で使い回す（`IoRedisUrlImportPageCacheRepository`）。キャッシュの読み書きに失敗しても取得して進める
+- テストは実在のサイトにリクエストを送らない（`fetch`・`sleep`・`now` を差し替える。`localhost` を名前解決で弾くテストだけは実物の undici を使い、外部には接続しない）
 
 ## レート制限
 
@@ -147,7 +152,8 @@ admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は 
 
 ## 新エンドポイント追加の手順
 
-1. `@repo/api-schema` にスキーマを定義（命名規則は `packages/schema/CLAUDE.md`）
+1. `@repo/api-schema` にスキーマを定義（命名規則は `domain/api-schema/CLAUDE.md`）
 2. Domain 型 → Repository → Service → Controller → Router の順に実装
 3. `src/index.ts` の DI 組み立てに追加
 4. Service のユニットテストと Controller のインテグレーションテストを書く
+5. `src/controller/README.md` の一覧に足す（パス・認証・役割を変える・消すときも、同じ PR で直す）

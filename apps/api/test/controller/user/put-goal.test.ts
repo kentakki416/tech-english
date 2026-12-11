@@ -25,6 +25,9 @@ const VALID_BODY = {
   weekly_target: 5,
 }
 
+/**
+ * ユーザーの学習の目標の行（`user_goals` テーブル）を読む
+ */
 const selectGoalRows = async (userId: number) => testDb.select().from(userGoals).where(eq(userGoals.userId, userId))
 
 beforeEach(async () => {

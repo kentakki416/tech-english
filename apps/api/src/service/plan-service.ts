@@ -1,12 +1,10 @@
-import { type Entitlements, getEntitlements, type Plan, resolvePlan } from "@repo/domain"
+import { type Entitlements, getEntitlements, type ResolvedPlan, resolvePlan } from "@repo/domain"
 import { err, ok, Result, unauthorizedError } from "@repo/errors"
 
 import type { ReadingAttemptRepository, UserRepository, UserSubscriptionRepository } from "../repository"
 
-export type UserPlanView = {
-  endsAt: Date | null
+export type UserPlanView = ResolvedPlan & {
   entitlements: Entitlements
-  plan: Plan
   usage: {
     dailyNewPassages: { limit: number | null, used: number }
   }
@@ -19,8 +17,8 @@ type PlanRepo = {
 }
 
 /**
- * 今のプラン・できること・今日（ユーザーのタイムゾーン）始めた新しい問題の数。
- * promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ * ユーザーの今のプランと終わる日時、プランでできること、今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限を返す。
+ * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める。ユーザーが居なければ 401
  */
 export const getUserPlan = async (
   userId: number,
@@ -33,17 +31,17 @@ export const getUserPlan = async (
   const user = await repo.userRepository.findById(userId)
   if (!user) return err(unauthorizedError("User not found"))
 
-  const [subscription, usedToday] = await Promise.all([
+  const [subscription, newPassageCountStartedToday] = await Promise.all([
     repo.userSubscriptionRepository.findByUserId(userId),
     repo.readingAttemptRepository.countNewPassagesStartedOn(userId, { now: deps.now, timeZone: user.timezone }),
   ])
 
-  const resolved = resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription })
-  const entitlements = getEntitlements(resolved.plan)
+  const resolvedPlan = resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription })
+  const entitlements = getEntitlements(resolvedPlan.plan)
   return ok({
-    endsAt: resolved.endsAt,
+    endsAt: resolvedPlan.endsAt,
     entitlements,
-    plan: resolved.plan,
-    usage: { dailyNewPassages: { limit: entitlements.dailyNewPassageLimit, used: usedToday } },
+    plan: resolvedPlan.plan,
+    usage: { dailyNewPassages: { limit: entitlements.dailyNewPassageLimit, used: newPassageCountStartedToday } },
   })
 }

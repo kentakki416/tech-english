@@ -26,6 +26,9 @@ const QUESTIONS = [
   },
 ]
 
+/**
+ * fixture の本文と QUESTIONS の設問で、検証の user message の入力を作る
+ */
 const buildInput = () => ({ blocks: fixture.blocks, questions: QUESTIONS, title: fixture.title, wordCount: fixture.wordCount })
 
 describe("buildVerifyQuestionsUserContent", () => {

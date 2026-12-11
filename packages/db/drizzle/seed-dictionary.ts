@@ -34,9 +34,15 @@ const BATCH_SIZE = 1000
 
 const db = createDrizzleClient()
 
+/**
+ * EJDict-hand のコミットの、letter で始まる見出し語のファイル（src/{letter}.txt）の raw の URL を作る
+ */
 const buildEjdictFileUrl = (commitSha: string, letter: string): string =>
   `https://raw.githubusercontent.com/kujirahand/EJDict/${commitSha}/src/${letter}.txt`
 
+/**
+ * EJDict-hand のコミットの a.txt〜z.txt を取得し、全ファイルの行を並べる。取得に失敗したら throw する
+ */
 const fetchEjdictLines = async (commitSha: string): Promise<string[]> => {
   const texts = await Promise.all(
     EJDICT_FILE_LETTERS.map(async (letter) => {
@@ -49,6 +55,9 @@ const fetchEjdictLines = async (commitSha: string): Promise<string[]> => {
   return texts.flatMap((text) => text.split(/\r?\n/))
 }
 
+/**
+ * 辞書の項目を size 件ずつの組に分ける
+ */
 const splitIntoBatches = (entries: EjdictEntry[], size: number): EjdictEntry[][] => {
   const batches: EjdictEntry[][] = []
   for (let index = 0; index < entries.length; index += size) {
@@ -58,9 +67,12 @@ const splitIntoBatches = (entries: EjdictEntry[], size: number): EjdictEntry[][]
 }
 
 /**
- * 全件を 1 トランザクションで upsert する（途中で失敗したときに新旧の版が混ざらないように）
+ * 辞書の項目を、BATCH_SIZE 件ずつ dictionary_entries に headword で upsert する（意味が変わった行だけ更新する）
  */
 const upsertDictionaryEntries = async (entries: EjdictEntry[]): Promise<void> => {
+  /**
+   * 途中で失敗したときに新旧の版が混ざらないように、全件を 1 トランザクションで書く
+   */
   await db.transaction(async (tx) => {
     for (const batch of splitIntoBatches(entries, BATCH_SIZE)) {
       await tx
@@ -75,18 +87,21 @@ const upsertDictionaryEntries = async (entries: EjdictEntry[]): Promise<void> =>
   })
 }
 
-const main = async () => {
+/**
+ * EJDict-hand を取得して dictionary_entries に upsert し、取得した行数・項目数と、投入後の行数を出力する
+ */
+const seedDictionary = async () => {
   const lines = await fetchEjdictLines(EJDICT_COMMIT_SHA)
   const entries = convertEjdictLinesToEntries(lines)
   console.log(`Fetched EJDict-hand (${EJDICT_COMMIT_SHA}): ${lines.length} lines -> ${entries.length} entries`)
   await upsertDictionaryEntries(entries)
-  const total = await db.$count(dictionaryEntries)
-  console.log(`Seed dictionary completed: dictionary_entries has ${total} rows`)
+  const dictionaryEntryCount = await db.$count(dictionaryEntries)
+  console.log(`Seed dictionary completed: dictionary_entries has ${dictionaryEntryCount} rows`)
 }
 
-main()
-  .catch((e) => {
-    console.error(e)
+seedDictionary()
+  .catch((error) => {
+    console.error(error)
     process.exitCode = 1
   })
   .finally(async () => {

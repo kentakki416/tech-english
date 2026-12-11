@@ -5,6 +5,9 @@ import type { DictionaryRepository } from "../dictionary-repository"
 
 type DictionaryEntryRow = typeof dictionaryEntries.$inferSelect
 
+/**
+ * dictionary_entries テーブルの行を domain の DictionaryEntry の形に写す
+ */
 const convertDictionaryEntryRowToDomain = (row: DictionaryEntryRow): DictionaryEntry => ({
   id: row.id,
   headword: row.headword,

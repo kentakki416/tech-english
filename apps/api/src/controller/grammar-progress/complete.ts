@@ -5,6 +5,7 @@ import {
   completeGrammarSectionRequestSchema,
   completeGrammarSectionResponseSchema,
 } from "@repo/api-schema"
+import type { EventTracker } from "@repo/events"
 
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -30,27 +31,31 @@ export class GrammarCompleteController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * 文法の節を完了にして学習時間を記録し、初めての完了かと、その活動で得た報酬（XP・連続日数・学習パスで埋めたマス）を返す。完了の条件を満たさない初めての完了は 409 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(completeGrammarSectionPathParamSchema, req.params)
-    const data = parseRequest(completeGrammarSectionRequestSchema, req.body)
+    const body = parseRequest(completeGrammarSectionRequestSchema, req.body)
     const now = new Date()
 
-    const result = await service.grammarProgress.completeGrammarSection(
+    const completion = await service.grammarProgress.completeGrammarSection(
       req.userId!,
       params.section_key,
-      { activeSeconds: data.active_seconds, clientActivityId: data.client_activity_id },
-      this._buildRepo(),
-      { now },
+      { activeSeconds: body.active_seconds, clientActivityId: body.client_activity_id },
+      this._buildCompletionRepositories(),
+      { eventTracker: this._eventTracker, now },
     )
-    if (!result.ok) {
-      return sendError(req, res, result.error)
+    if (!completion.ok) {
+      return sendError(req, res, completion.error)
     }
 
     const rewards = await service.learningActivity.getGrammarPathActivityRewards(
       req.userId!,
-      { clientActivityId: data.client_activity_id, kind: "grammar_section_completion" },
+      { clientActivityId: body.client_activity_id, kind: "grammar_section_completion" },
       {
         grammarContentRepository: this._grammarContentRepository,
         learningPathRepository: this._learningPathRepository,
@@ -65,13 +70,16 @@ export class GrammarCompleteController {
     }
 
     const response = parseResponse(completeGrammarSectionResponseSchema, {
-      is_first_completion: result.value.isFirstCompletion,
+      is_first_completion: completion.value.isFirstCompletion,
       rewards: convertLearningActivityRewardsToResponse(rewards.value),
     })
     return res.status(200).json(response)
   }
 
-  private _buildRepo() {
+  /**
+   * 節の完了の記録に使う Repository とトランザクションをまとめる
+   */
+  private _buildCompletionRepositories() {
     return {
       grammarContentRepository: this._grammarContentRepository,
       grammarProgressRepository: this._grammarProgressRepository,

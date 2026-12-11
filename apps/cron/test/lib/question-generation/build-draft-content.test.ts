@@ -2,6 +2,9 @@ import { buildDraftContent, type BuildDraftContentInput } from "../../../src/lib
 
 import { buildGeneratedOutput, buildQuestion, PASSAGE, PROSE_BLOCK_INDEXES } from "./helpers"
 
+/**
+ * fixture の本文と合格する生成の出力を使った buildDraftContent の入力を作る。random は 0.999 で、overrides で項目を上書きする
+ */
 const buildInput = (overrides: Partial<BuildDraftContentInput> = {}): BuildDraftContentInput => ({
   blocks: PASSAGE.blocks,
   output: buildGeneratedOutput(),
@@ -10,6 +13,9 @@ const buildInput = (overrides: Partial<BuildDraftContentInput> = {}): BuildDraft
   ...overrides,
 })
 
+/**
+ * fixture のブロックの本文で surface が最初に現れる位置（startOffset・endOffset）を返す
+ */
 const locate = (blockIndex: number, surface: string) => {
   const startOffset = PASSAGE.blocks[blockIndex].text.indexOf(surface)
   return { endOffset: startOffset + surface.length, startOffset }

@@ -28,11 +28,17 @@ attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
+/**
+ * admin として問題の詳細を取得し、レスポンスのボディを返す（ステータスは確かめない）
+ */
 const fetchDetail = async (id: number): Promise<AdminPassageDetailResponse> => {
   const res = await request(app).get(`/api/admin/passage/${id}`).set("Authorization", `Bearer ${adminToken}`)
   return res.body
 }
 
+/**
+ * 問題の設問の行（`questions` テーブル）を設問の順に読む
+ */
 const selectQuestions = async (passageId: number) =>
   testDb.select().from(questions).where(eq(questions.passageId, passageId)).orderBy(asc(questions.orderIndex))
 

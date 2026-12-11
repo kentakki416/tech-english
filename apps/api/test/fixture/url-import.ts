@@ -1,7 +1,10 @@
-import type { PassageChunk } from "@repo/content-extractor"
+import type { PassageChunk } from "@repo/domain"
 
 import type { FetchedPage } from "../../src/client/page-fetcher"
 
+/**
+ * URL の取り込みで切り分けた本文候補（PassageChunk）を作る。既定は見出しと段落 1 つの 150 語の「Getting started」で、overrides で項目を上書きする
+ */
 export const buildChunk = (overrides: Partial<PassageChunk> = {}): PassageChunk => ({
   blocks: [
     { text: "Getting started", type: "heading" },
@@ -14,6 +17,9 @@ export const buildChunk = (overrides: Partial<PassageChunk> = {}): PassageChunk 
   ...overrides,
 })
 
+/**
+ * URL の取り込みで取得したページ（FetchedPage）を作る。既定は Go のチュートリアルのページで、本文候補は buildChunk の既定の 1 つ。overrides で項目を上書きする
+ */
 export const buildFetchedPage = (overrides: Partial<FetchedPage> = {}): FetchedPage => ({
   chunks: [buildChunk()],
   contentHash: "hash-page",

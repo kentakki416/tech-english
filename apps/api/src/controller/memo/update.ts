@@ -15,6 +15,9 @@ export class MemoUpdateController {
     private _eventTracker: EventTracker,
   ) {}
 
+  /**
+   * メモの題名と本文を書き換え、書き換えた後のメモを返す。メモが無ければ 404 を返す。ログイン中なら memo_updated のイベントを記録する
+   */
   public async execute(req: Request, res: Response) {
     const userId = findUserId(req)
     const { id } = parseRequest(updateMemoPathParamSchema, req.params)

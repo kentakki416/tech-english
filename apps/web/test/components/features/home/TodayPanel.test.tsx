@@ -3,6 +3,9 @@ import type { ComponentProps } from "react"
 
 import { TodayPanel } from "@/components/features/home/TodayPanel"
 
+/**
+ * 今日の記録の区画を、まだ学んでいない・連続 3 日・復習 0 枚・週の目標なしで描く。overrides で props を差し替える
+ */
 const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {}) => render(
   <TodayPanel
     hasStudiedToday={false}

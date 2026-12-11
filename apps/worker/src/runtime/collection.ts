@@ -1,4 +1,5 @@
 import type { DrizzleClient } from "@repo/db"
+import { buildCollectorUserAgent } from "@repo/domain"
 
 import { GitHubContentClient } from "../client/github"
 import {
@@ -17,19 +18,22 @@ export type CollectionRuntime = {
 }
 
 /**
- * 収集の service（@repo/content-extractor を値として読む）を、collect-source のジョブで初めて使うときに import() で読む。
- * @repo/content-extractor の index は jsdom（サイトの取得）も読むので、起動時に読むと worker の他のジョブと起動が重くなり、メモリも使い続けるため。
- * 返す関数は何度呼んでも import() を 1 回しかしない（2 回目からは同じ Promise を返す）
+ * 収集の service を、Repository と GitHub の client を結線して読み込む関数を作る。返す関数は初めて呼ばれたときに
+ * 収集の service（@repo/passage-extractor を値として読む）を import() し、何度呼んでも import() は 1 回だけ（2 回目からは同じ Promise を返す）
  */
 export const createCollectionRuntimeLoader = (input: {
   contactUrl: string | undefined
   db: DrizzleClient
   token: string | undefined
 }): (() => Promise<CollectionRuntime>) => {
-  let runtime: Promise<CollectionRuntime> | null = null
+  let collectionRuntime: Promise<CollectionRuntime> | null = null
   return async () => {
-    runtime ??= Promise.all([import("../service/collection/collect-source-by-id.js"), import("@repo/content-extractor")]).then(
-      ([collection, contentExtractor]) => {
+    /**
+     * @repo/passage-extractor は jsdom を読むので、起動時に読むと worker の他のジョブと起動が重くなり、メモリも使い続けるため、
+     * 初めて使うときに読む
+     */
+    collectionRuntime ??= import("../service/collection/collect-source-by-id.js").then(
+      (collectionModule) => {
         const repo = {
           passageRepository: new DrizzlePassageRepository(input.db),
           sourceDocumentRepository: new DrizzleSourceDocumentRepository(input.db),
@@ -38,12 +42,12 @@ export const createCollectionRuntimeLoader = (input: {
         const deps = {
           githubContentClient: new GitHubContentClient({
             token: input.token,
-            userAgent: contentExtractor.buildCollectorUserAgent(input.contactUrl),
+            userAgent: buildCollectorUserAgent(input.contactUrl),
           }),
         }
-        return { collectSourceById: async (collectInput) => collection.collectSourceById(collectInput, repo, deps) }
+        return { collectSourceById: async (collectInput) => collectionModule.collectSourceById(collectInput, repo, deps) }
       },
     )
-    return runtime
+    return collectionRuntime
   }
 }

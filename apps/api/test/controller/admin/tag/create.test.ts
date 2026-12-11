@@ -19,7 +19,10 @@ attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
-const post = (body: unknown) => request(app).post("/api/admin/tag").set("Authorization", `Bearer ${adminToken}`).send(body as object)
+/**
+ * admin の access token を付けて、body でタグの作成の API を呼ぶ
+ */
+const createTagAsAdmin = (body: unknown) => request(app).post("/api/admin/tag").set("Authorization", `Bearer ${adminToken}`).send(body as object)
 
 beforeEach(async () => {
   await cleanupTestData()
@@ -35,7 +38,7 @@ afterAll(async () => {
 describe("POST /api/admin/tag", () => {
   describe("正常系", () => {
     it("color を省くと 201 で自動で割り当てた色（タグが 0 個なら blue）が返り、DB に保存される", async () => {
-      const res = await post({ name: "React" })
+      const res = await createTagAsAdmin({ name: "React" })
 
       expect(res.status).toBe(201)
       expect(res.body).toEqual({ id: expect.any(Number), color: "blue", name: "React" })
@@ -47,14 +50,14 @@ describe("POST /api/admin/tag", () => {
     it("color を省くと、すでに使われている色を避けて割り当てる", async () => {
       await insertTag({ color: "blue", name: "Vue" })
 
-      const res = await post({ name: "React" })
+      const res = await createTagAsAdmin({ name: "React" })
 
       expect(res.status).toBe(201)
       expect(res.body.color).toBe("rose")
     })
 
     it("color: pink を送ると pink で保存される", async () => {
-      const res = await post({ color: "pink", name: "React" })
+      const res = await createTagAsAdmin({ color: "pink", name: "React" })
 
       expect(res.status).toBe(201)
       expect(res.body).toEqual({ id: expect.any(Number), color: "pink", name: "React" })
@@ -63,7 +66,7 @@ describe("POST /api/admin/tag", () => {
     })
 
     it("name の前後の空白を除いて保存する", async () => {
-      const res = await post({ name: "  React  " })
+      const res = await createTagAsAdmin({ name: "  React  " })
 
       expect(res.status).toBe(201)
       expect(res.body.name).toBe("React")
@@ -72,7 +75,7 @@ describe("POST /api/admin/tag", () => {
     })
 
     it("name が 30 文字ちょうどなら 201 を返す", async () => {
-      const res = await post({ name: "a".repeat(30) })
+      const res = await createTagAsAdmin({ name: "a".repeat(30) })
 
       expect(res.status).toBe(201)
     })
@@ -87,7 +90,7 @@ describe("POST /api/admin/tag", () => {
       ["color が選択肢に無い", { color: "red", name: "React" }],
       ["name が無い", { color: "blue" }],
     ])("%sなら 400 を返し、DB に保存しない", async (_label, body) => {
-      const res = await post(body)
+      const res = await createTagAsAdmin(body)
 
       expect(res.status).toBe(400)
       expect(await testDb.select().from(tags)).toHaveLength(0)
@@ -96,7 +99,7 @@ describe("POST /api/admin/tag", () => {
     it.each(["react", "REACT"])("React があるときの %s は 409 を返し、行は増えない", async (name) => {
       await insertTag({ name: "React" })
 
-      const res = await post({ name })
+      const res = await createTagAsAdmin({ name })
 
       expect(res.status).toBe(409)
       expect(await testDb.select().from(tags)).toHaveLength(1)

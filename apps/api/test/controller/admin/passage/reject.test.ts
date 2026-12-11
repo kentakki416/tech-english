@@ -18,6 +18,9 @@ attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
+/**
+ * 問題の行（`passages` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectPassage = async (id: number) => {
   const [row] = await testDb.select().from(passages).where(eq(passages.id, id))
   return row

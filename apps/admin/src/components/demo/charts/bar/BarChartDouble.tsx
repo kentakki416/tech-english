@@ -8,6 +8,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの縦の棒グラフ。2 系列（Series 1・Series 2）の棒を並べる
+ */
 export default function BarChartDouble() {
   const options: ApexOptions = {
     colors: ["#465fff", "#c2d0ff"],

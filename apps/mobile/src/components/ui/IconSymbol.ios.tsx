@@ -1,6 +1,9 @@
 import { SymbolView, SymbolViewProps, SymbolWeight } from "expo-symbols"
 import { StyleProp, ViewStyle } from "react-native"
 
+/**
+ * SF Symbols のアイコンを、一辺 size の正方形に color で塗って表示する（iOS 用）
+ */
 export function IconSymbol({
   name,
   size = 24,

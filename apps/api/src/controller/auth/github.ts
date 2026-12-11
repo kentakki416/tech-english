@@ -24,6 +24,9 @@ export class AuthGitHubController {
     private _gitHubOAuthClient: IGitHubOAuthClient
   ) {}
 
+  /**
+   * GitHub の認可コードでログインし、access token・refresh token とユーザーの情報を返す。初めての GitHub アカウントならユーザーを作り（is_new_user が true）、既にあれば表示名とアイコンを GitHub の今の値にする。認可コードが不正なら 401 を返す
+   */
   public async execute(req: Request, res: Response) {
     logger.info("AuthGitHubController: Verifying GitHub authorization code")
 

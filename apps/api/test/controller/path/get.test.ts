@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { eq, learningPathCompletions } from "@repo/db"
+import { NoopEventTracker } from "@repo/events"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { PathGetController } from "../../../src/controller/path/get"
@@ -21,7 +22,7 @@ import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 /**
- * 渡したカタログ（既定は fixture）を、本番と同じく下書きを出さずに読む
+ * 渡したカタログ（既定は fixture）を本番と同じく下書きを出さずに読む、学習パスの取得の Controller を作る
  */
 const createPathController = (catalog = buildGrammarCatalogFixture()) =>
   new PathGetController(new PackageGrammarContentRepository({ catalog, includeDrafts: false }), new DrizzleLearningPathRepository(testDb))
@@ -42,6 +43,7 @@ app.use(
       new DrizzleStreakRescueRepository(testDb),
       new DrizzleTransactionRunner(testDb),
       new DrizzleUserRepository(testDb),
+      new NoopEventTracker(),
     ),
   }),
 )
@@ -82,6 +84,9 @@ const ALPHA_TILES = [
   },
 ]
 
+/**
+ * 学習パスの取得のレスポンスで期待するユニット alpha（最初のマスが今のマスで、どのマスも埋まっていない）を作る。overrides で埋めたマスの数・完了・マスを上書きする
+ */
 const buildAlphaUnit = (overrides: { completed_tile_count?: number; is_completed?: boolean; tiles?: unknown[] } = {}) => ({
   chapter_key: "alpha",
   completed_tile_count: 0,
@@ -95,7 +100,7 @@ const buildAlphaUnit = (overrides: { completed_tile_count?: number; is_completed
 })
 
 /**
- * 公開中の問題の挑戦中（開始から 10 分）を入れて提出する
+ * 公開中の問題の挑戦中（開始から 10 分）を入れて提出し、200 であることを確かめる
  */
 const submitNewAttempt = async (token: string, userId: number) => {
   const generated = await insertGeneratedPassage({ publishedAt: new Date("2026-10-12T03:00:00.000Z"), status: "published" })

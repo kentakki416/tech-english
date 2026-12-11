@@ -1,0 +1,66 @@
+import type { PATH_TILE_KINDS, PATH_TILE_STATES } from "../const/learning-path"
+
+import type { GrammarSectionKind } from "./grammar"
+
+export type PathTileKind = (typeof PATH_TILE_KINDS)[number]
+
+export type PathTileState = (typeof PATH_TILE_STATES)[number]
+
+export type PathTileDefinition =
+  | { key: string; kind: "grammar_section"; minutes: number; sectionKey: string; sectionKind: GrammarSectionKind; title: string }
+  | { chapterKey: string; key: string; kind: "grammar_test"; minutes: number; title: string }
+
+export type PathUnitDefinition = {
+  chapterKey: string
+  description: string
+  key: string
+  tiles: readonly PathTileDefinition[]
+  title: string
+}
+
+export type PathActivityFacts =
+  | { kind: "grammar_section_completion"; sectionKey: string }
+  | { chapterKey: string; kind: "grammar_test_submission" }
+
+export type PathCompletion = {
+  completedAt: Date
+  tileKey: string
+}
+
+export type PathTileProgress = {
+  completedAt: Date | null
+  state: PathTileState
+  tile: PathTileDefinition
+}
+
+/**
+ * completedAt はユニットのマスのうち最後に埋まった時刻（全部のマスが埋まったときだけ）
+ */
+export type PathUnitProgress = {
+  completedAt: Date | null
+  isCompleted: boolean
+  tiles: PathTileProgress[]
+  unit: PathUnitDefinition
+}
+
+/**
+ * currentTileStartedAt は定義の順で一番後ろの埋まったマスの完了の時刻。埋まったマスが無ければ null。
+ * isCompleted は現在地が無い（定義の順で一番後ろの埋まったマスより後に、鍵でないマスが無い。取り残しが残っていても true）。
+ * マスが 1 つも無ければ false
+ */
+export type PathProgress = {
+  currentTile: PathTileDefinition | null
+  currentTileStartedAt: Date | null
+  isCompleted: boolean
+  units: PathUnitProgress[]
+}
+
+export type LearningPathCompletion = PathCompletion & {
+  id: number
+  celebratedAt: Date | null
+  grammarActivityId: number | null
+  tileKind: PathTileKind
+  userId: number
+  createdAt: Date
+  updatedAt: Date
+}

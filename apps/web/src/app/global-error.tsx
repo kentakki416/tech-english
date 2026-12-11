@@ -1,9 +1,8 @@
 "use client"
 
 /**
- * root layout 自体が落ちたときのフォールバック。
- * root layout を置き換えるため globals.css / フォントが効かない前提で、
- * スタイルは self-contained（インライン）にする。<html>/<body> を自前で持つ必要がある。
+ * root layout 自体が落ちたときに、500 とサーバーエラーの知らせ・エラー ID・「再読み込み」ボタンを表示する。ボタンを押すと reset で描き直す。
+ * root layout を置き換えるので <html>・<body> を自前で持ち、globals.css・フォントが効かない前提でスタイルはインラインにする
  */
 export default function GlobalError({
   error,

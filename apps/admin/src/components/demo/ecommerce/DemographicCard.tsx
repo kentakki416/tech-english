@@ -8,13 +8,22 @@ import { MoreDotIcon } from "@/icons"
 
 import CountryMap from "./CountryMap"
 
+/**
+ * デモの顧客の分布（Customers Demographic）のカード。世界地図と国ごとの顧客の数・割合を出し、右上のメニューを開閉できる
+ */
 export default function DemographicCard() {
   const [isOpen, setIsOpen] = useState(false)
 
+  /**
+   * 右上のメニューの開閉を切り替える
+   */
   function toggleDropdown() {
     setIsOpen(!isOpen)
   }
 
+  /**
+   * 右上のメニューを閉じる
+   */
   function closeDropdown() {
     setIsOpen(false)
   }

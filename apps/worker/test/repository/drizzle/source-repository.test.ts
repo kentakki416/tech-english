@@ -6,6 +6,9 @@ type SourceRow = typeof sources.$inferSelect
 
 const CREATED_AT = new Date("2026-10-01T00:00:00.000Z")
 
+/**
+ * テスト用の `sources` テーブルの行（GitHub リポジトリのソース）を作る。overrides で列を上書きする
+ */
 const buildRow = (overrides: Partial<SourceRow> = {}): SourceRow => ({
   id: 1,
   branch: "main",
@@ -32,7 +35,7 @@ const buildRow = (overrides: Partial<SourceRow> = {}): SourceRow => ({
 })
 
 /**
- * update は条件に合った行数（updatedCount）を rowCount で返す
+ * select で rows を返し、update で条件に合った行数（updatedCount）を rowCount で返す偽の DB client を作る。呼ばれ方を確かめるため各メソッドの mock も返す
  */
 const createFakeDb = (rows: SourceRow[], updatedCount = 1) => {
   const orderBy = vi.fn(async (..._columns: unknown[]) => rows)

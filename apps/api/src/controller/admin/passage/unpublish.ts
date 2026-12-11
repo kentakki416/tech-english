@@ -10,6 +10,9 @@ import * as service from "../../../service"
 export class AdminPassageUnpublishController {
   constructor(private _passageRepository: PassageRepository) {}
 
+  /**
+   * 公開中の問題を非公開（下書き）に戻す。公開中でなければ 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(unpublishAdminPassagePathParamSchema, req.params)
 

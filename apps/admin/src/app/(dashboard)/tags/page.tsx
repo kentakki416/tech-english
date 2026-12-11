@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: "タグ",
 }
 
+/**
+ * タグ一覧を表示する。タグの追加・編集・削除は表（TagTable）のボタンから行う
+ */
 export default async function TagsPage() {
   /**
    * リクエストごとに API から取る（build 時に静的生成させない）

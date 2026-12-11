@@ -13,7 +13,7 @@ export interface StreakRescueRepository {
    */
   insertEarned(userId: number, earnedOn: string, tx: TransactionContext): Promise<boolean>
   /**
-   * used_on が NULL の行だけを更新する。同じユーザーの同じ日、または増えた日かそれより前の日に使おうとすると throw する
+   * 救済を使った日（used_on）を書く。used_on が NULL の行だけを更新する。同じユーザーの同じ日、または増えた日かそれより前の日に使おうとすると throw する
    */
   markUsed(uses: readonly StreakRescueUse[], tx: TransactionContext): Promise<void>
 }

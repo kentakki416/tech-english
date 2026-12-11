@@ -18,6 +18,9 @@ type Props = {
   memo?: Memo
 }
 
+/**
+ * メモのタイトルと本文の入力欄を表示する（memo を渡すとその値から始める）。ヘッダーの右の「保存」を押すと入力で onSave を呼び、タイトルが空白だけのときは押せない
+ */
 export default function MemoForm({ onSave, memo }: Props) {
   const [title, setTitle] = useState(memo?.title || "")
   const [body, setBody] = useState(memo?.body || "")

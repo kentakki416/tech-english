@@ -63,6 +63,9 @@ const userApp = createTestApp()
 userApp.use("/api/user", userRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository) }))
 attachUnhandledExceptionHandler(userApp)
 
+/**
+ * GitHub でログインしたユーザーを入れ、公開中の問題 1 つを 2026-10-12 に提出した挑戦を足して、ユーザーの行を返す
+ */
 const insertLearner = async () => {
   const user = await insertAttemptUser()
   await testDb.insert(authAccounts).values({ provider: "github", providerAccountId: `gh-${user.id}`, userId: user.id })

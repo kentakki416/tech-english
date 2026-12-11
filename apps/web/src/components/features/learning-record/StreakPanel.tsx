@@ -3,8 +3,12 @@ import type { GetUserStatsResponse } from "@repo/api-schema"
 import { RescuePips } from "@/components/features/streak/RescuePips"
 import { describeRecentDays } from "@/features/streak/streak-rescue"
 
+/**
+ * 連続学習日数と最長の日数、直近の日ごとに学習したか・救済でお休みにしたかのマスと救済の残りを出し、最後の日のマスは学習していれば光らせる。
+ * isEmpty なら、まだ記録が無いことだけを出す
+ */
 export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: GetUserStatsResponse["streak"] }) {
-  const lastIndex = streak.recent_days.length - 1
+  const lastRecentDayIndex = streak.recent_days.length - 1
 
   return (
     <section className="p-5">
@@ -24,7 +28,7 @@ export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: Get
                 key={day.date}
                 className={`h-5 flex-1 rounded-[3px] ${
                   day.has_studied ? "bg-primary" : day.is_rescued ? "border border-select bg-select-wash" : "border border-line-strong"
-                } ${day.has_studied && index === lastIndex ? "shadow-glow-primary-sm" : ""}`}
+                } ${day.has_studied && index === lastRecentDayIndex ? "shadow-glow-primary-sm" : ""}`}
               />
             ))}
           </div>

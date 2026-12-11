@@ -7,10 +7,13 @@ import { THEME_COLORS } from "@/const/design-theme"
 import { formatStudyTime } from "@/libs/format"
 
 /**
- * 正答率の表示。設問が 0 問（null）なら `—`
+ * 正答率を `80%` の形の文字にする。設問が 0 問（null）なら `—` を返す
  */
 const formatAccuracy = (accuracyPercent: number | null): string => (accuracyPercent === null ? "—" : `${accuracyPercent}%`)
 
+/**
+ * 学習の累計（解いた問題・挑戦した回数・学習時間・正答率）と、アシストなしの正答率を表示する
+ */
 export function StudyTotals({
   noAssist,
   totals,

@@ -6,6 +6,9 @@ import { readMigrationFolders, selectFoldersThrough } from "../../migrate/migrat
 
 let migrationsDir: string
 
+/**
+ * テストのマイグレーションのディレクトリに、name のフォルダと files のファイルを書く
+ */
 const writeFolder = async (name: string, files: Record<string, string>): Promise<void> => {
   await mkdir(path.join(migrationsDir, name))
   for (const [fileName, content] of Object.entries(files)) {

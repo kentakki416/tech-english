@@ -7,13 +7,19 @@ import { ScoreSquares } from "../_components/parts"
 
 const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"]
 
+/**
+ * `YYYY-MM-DD` を、`2026年10月10日（土）` の形にする
+ */
 const formatDateHeading = (date: string): string => {
-  const value = new Date(`${date}T00:00:00Z`)
-  return `${value.getUTCFullYear()}年${value.getUTCMonth() + 1}月${value.getUTCDate()}日（${WEEKDAY_LABELS[value.getUTCDay()]}）`
+  const utcDate = new Date(`${date}T00:00:00Z`)
+  return `${utcDate.getUTCFullYear()}年${utcDate.getUTCMonth() + 1}月${utcDate.getUTCDate()}日（${WEEKDAY_LABELS[utcDate.getUTCDay()]}）`
 }
 
+/**
+ * 学習履歴のモックの頁。提出した挑戦を日ごとに分け、時刻・題・設問ごとの正誤・時間・アシストの有無の行（結果の頁へのリンク）で表示する
+ */
 export default function MockHistoryPage() {
-  const dates = Array.from(new Set(MOCK_ATTEMPT_HISTORY.map(attempt => attempt.date)))
+  const submittedDates = Array.from(new Set(MOCK_ATTEMPT_HISTORY.map(attempt => attempt.date)))
 
   return (
     <>
@@ -23,7 +29,7 @@ export default function MockHistoryPage() {
         <p className="mt-1 text-sm text-fg-muted">提出した挑戦を新しい順に表示しています。</p>
 
         <div className="mt-8 space-y-8">
-          {dates.map(date => (
+          {submittedDates.map(date => (
             <section key={date}>
               <h2 className="text-sm text-fg-muted">{formatDateHeading(date)}</h2>
               <ul className="mt-2 divide-y divide-line border-y border-line">

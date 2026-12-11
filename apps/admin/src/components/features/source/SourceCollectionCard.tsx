@@ -17,6 +17,10 @@ import { useCollectionRunRefresh } from "@/hooks/useCollectionRunRefresh"
 import { formatDateTime } from "@/libs/date"
 import { cardBodyClass, cardClass, descClass, primaryButtonClass, titleClass } from "@/libs/ui-classes"
 
+/**
+ * 最後の収集の結果を 1 文で説明する。状態に合わせて、押した・始めた時刻、取得した文書と作った本文候補の件数、打ち切った理由、失敗の理由のどれかを返し、
+ * 終わった収集には終わった日時を添える
+ */
 const describeCollectionRun = (run: SourceCollectionRun): string => {
   const finishedAt = run.finished_at ? formatDateTime(run.finished_at) : ""
   switch (run.status) {
@@ -38,13 +42,18 @@ const describeCollectionRun = (run: SourceCollectionRun): string => {
 }
 
 /**
- * 依頼が通ったらソース一覧へ戻る。収集中の間は画面を読み直し、結果に切り替える。
- * 未保存の変更があれば依頼しない。一覧に移ると編集が消え、収集も保存前の対象パスで走るため。
- * activeStatuses は収集中の状態の値（Server Component が @repo/api-schema から渡す）、isEnabled は保存済みの有効 / 無効
+ * ソースの編集の画面の「今すぐ収集」のカード。最後の収集の状態を出し、ボタンで収集を依頼して、通ったらソース一覧へ戻る。
+ * 収集中の間は画面を読み直し、結果に切り替える
  */
 export function SourceCollectionCard({ activeStatuses, hasUnsavedChanges, isEnabled, run, sourceId }: {
+  /**
+   * 収集中の状態の値（@repo/api-schema の値を Server Component から受け取る）
+   */
   activeStatuses: readonly SourceCollectionRunStatus[]
   hasUnsavedChanges: () => boolean
+  /**
+   * 保存済みの有効 / 無効
+   */
   isEnabled: boolean
   run: SourceCollectionRun | null
   sourceId: number
@@ -65,7 +74,13 @@ export function SourceCollectionCard({ activeStatuses, hasUnsavedChanges, isEnab
     ? null
     : SOURCE_COLLECTION_REQUEST_FAILURE_MESSAGES[failureReason]
 
+  /**
+   * このソースの収集を Server Action で依頼する。未保存の変更があれば依頼せずに理由を出し、通ったらソース一覧へ移り、通らなければ理由を出す
+   */
   const requestCollection = () => {
+    /**
+     * 未保存の変更があれば依頼しない。一覧に移ると編集が消え、収集も保存前の対象パスで走るため
+     */
     if (hasUnsavedChanges()) {
       setFailureReason("unsaved")
       return

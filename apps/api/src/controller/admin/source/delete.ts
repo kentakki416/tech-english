@@ -13,6 +13,9 @@ export class AdminSourceDeleteController {
     private _sourceCollectionRunRepository: SourceCollectionRunRepository,
   ) {}
 
+  /**
+   * ソースを、そのソースの問題と解答の記録ごと物理削除し、204 を返す。ソースが無ければ 404、収集中なら 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(deleteSourcePathParamSchema, req.params)
 

@@ -6,17 +6,21 @@ import type {
   GrammarFigure,
   GrammarPublicExercise,
 } from "@repo/api-schema"
-import type {
-  GrammarCatalog,
-  GrammarCatalogBlock,
-  GrammarCatalogExercise,
-  GrammarCatalogFigure,
-  GrammarCatalogSection,
-  GrammarCatalogTest,
-} from "@repo/grammar-content"
+import {
+  countGrammarSectionExercises,
+  findTopGrammarExampleSources,
+  type GrammarCatalog,
+  type GrammarCatalogBlock,
+  type GrammarCatalogExercise,
+  type GrammarCatalogFigure,
+  type GrammarCatalogSection,
+  type GrammarCatalogTest,
+  sumGrammarSectionMinutes,
+} from "@repo/domain"
 
-import { countGrammarSectionExercises, findTopGrammarExampleSources, sumGrammarSectionMinutes } from "../../lib/grammar-catalog"
-
+/**
+ * 確認問題を、答える前に出してよい項目（問い・場面の説明・ヒント・選択肢や並べ替える語）だけの API のレスポンスの形にする。正しい答え・解説は載せない
+ */
 const convertExerciseToPublicResponse = (exercise: GrammarCatalogExercise): GrammarPublicExercise => {
   const base = {
     context_ja: exercise.contextJa,
@@ -38,6 +42,9 @@ const convertExerciseToPublicResponse = (exercise: GrammarCatalogExercise): Gram
   }
 }
 
+/**
+ * 本文の図（文の構造の図かイラスト）を API のレスポンスの形にする
+ */
 const convertFigureToResponse = (figure: GrammarCatalogFigure): GrammarFigure => {
   if (figure.kind === "sentence_diagram") {
     return {
@@ -59,6 +66,9 @@ const convertFigureToResponse = (figure: GrammarCatalogFigure): GrammarFigure =>
   }
 }
 
+/**
+ * 文法の節の本文の 1 ブロック（見出し・段落・リスト・表・コード・例文・図・注意）を、種類ごとの API のレスポンスの形にする
+ */
 const convertGrammarBlockToResponse = (block: GrammarCatalogBlock): GrammarBlock => {
   switch (block.type) {
   case "code":
@@ -97,6 +107,9 @@ const convertGrammarBlockToResponse = (block: GrammarCatalogBlock): GrammarBlock
   }
 }
 
+/**
+ * 文法の教材の目次を API のレスポンスの形にする。章ごとに設問の数・かかる分数・例文のおもな出典を、節と章末テストごとに設問の数を数えて載せる
+ */
 export const convertGrammarCatalogToResponse = (catalog: GrammarCatalog): GetGrammarCatalogResponse => ({
   parts: catalog.parts.map((part) => ({
     chapters: part.chapters.map((chapter) => ({
@@ -132,6 +145,9 @@ export const convertGrammarCatalogToResponse = (catalog: GrammarCatalog): GetGra
   })),
 })
 
+/**
+ * 文法の節（本文のブロックと、正解を除いた確認問題）を API のレスポンスの形にする
+ */
 export const convertGrammarSectionToResponse = (section: GrammarCatalogSection): GetGrammarSectionResponse => ({
   blocks: section.blocks.map(convertGrammarBlockToResponse),
   chapter_key: section.chapterKey,
@@ -145,6 +161,9 @@ export const convertGrammarSectionToResponse = (section: GrammarCatalogSection):
   title: section.title,
 })
 
+/**
+ * 章末テスト（正解を除いた確認問題）を API のレスポンスの形にする
+ */
 export const convertGrammarTestToResponse = (test: GrammarCatalogTest): GetGrammarTestResponse => ({
   chapter_key: test.chapterKey,
   exercises: test.exercises.map(convertExerciseToPublicResponse),

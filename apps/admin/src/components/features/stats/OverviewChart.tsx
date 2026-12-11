@@ -34,6 +34,9 @@ const SERIES_STYLES = [
   { color: "#F79009", dotClass: "bg-warning-500", key: "new_users", name: "新規登録" },
 ] as const satisfies readonly { color: string, dotClass: string, key: keyof Omit<SeriesPoint, "date">, name: string }[]
 
+/**
+ * ダッシュボードの推移のグラフ。学習したユーザー・解いた回数・新規登録を、日ごとか週ごと（series.bucket）の折れ線で出し、凡例はグラフの外に出す
+ */
 export function OverviewChart({ series }: { series: GetAdminStatsOverviewResponse["series"] }) {
   const categories = series.points.map(point => (series.bucket === "week" ? `${formatShortDate(point.date)}〜` : formatShortDate(point.date)))
   const chartSeries = SERIES_STYLES.map(style => ({ data: series.points.map(point => point[style.key]), name: style.name }))
@@ -43,9 +46,12 @@ export function OverviewChart({ series }: { series: GetAdminStatsOverviewRespons
    */
   const yAxisScale = maxValue < MIN_NICE_SCALE_MAX ? { max: Math.max(1, maxValue), tickAmount: Math.max(1, maxValue) } : { forceNiceScale: true }
   /**
-   * ツールチップの見出し。横軸のラベルは年を省くので、年の付いた日付（週ごとは「2026-10-12 の週」。月曜の日付）を出す
+   * グラフのツールチップの見出しを、マウスを乗せた点の年の付いた日付にする。週ごとは「2026-10-12 の週」（月曜の日付）
    */
   const formatTooltipDate = (_value: number, options?: { dataPointIndex?: number }): string => {
+    /**
+     * 横軸のラベルは年を省くので、ツールチップには年の付いた日付を出す
+     */
     const date = series.points[options?.dataPointIndex ?? -1]?.date ?? ""
     return series.bucket === "week" ? `${date} の週` : date
   }

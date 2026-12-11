@@ -12,6 +12,9 @@ type PublicGetOptions = {
  * ログインしている人の情報を返す API には使わない（token を付けないので取れず、付けるとキャッシュが人をまたいで共有される）
  */
 export const publicApiClient = {
+  /**
+   * path を token を付けずに GET し、応答の JSON を返す。options の revalidate（秒）と tags で Next のデータキャッシュに置く
+   */
   get: async <T>(path: string, options: PublicGetOptions): Promise<T> =>
     fetchApiJsonWithTimeout<T>(path, {
       headers: { Accept: "application/json" },

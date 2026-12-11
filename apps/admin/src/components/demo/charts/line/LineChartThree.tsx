@@ -8,6 +8,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの面グラフ。日付の横軸で、価格（Price）の推移を出す
+ */
 export default function LineChartThree() {
   const options: ApexOptions = {
     legend: {

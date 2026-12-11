@@ -7,6 +7,9 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildExpiredAttemptGuide } from "@/features/attempt/attempt-retry"
 
+/**
+ * 期限が切れた挑戦の頁に、期限切れの知らせと次の行き先（問題が公開中なら問題を開く、公開を終えていれば問題一覧）へのボタンを表示する
+ */
 export function ExpiredAttemptNotice({ attempt }: { attempt: ExpiredAttempt }) {
   const guide = buildExpiredAttemptGuide(attempt.passage)
   return (

@@ -28,7 +28,7 @@ const calculateTextHash = vi.fn((blocks: PassageBlock[]) => `hash:${blocks.map((
 const renderClient = createDrizzleClient({ url: "postgresql://user:password@127.0.0.1:1/unused" })
 
 /**
- * バインド変数の番号（$1, $2, ...）は値の数で変わるので $? にそろえる
+ * SQL の文字列のバインド変数の番号（$1, $2, ...）を、値の数で変わらないように $? にそろえる
  */
 const normalizeParams = (text: string): string => text.replace(/\$\d+/g, "$?")
 
@@ -58,6 +58,9 @@ const createRecordingQuery = (result: unknown, calls: RecordedCall[]): object =>
  */
 const createFakeDb = (results: unknown[]) => {
   const queries: RecordedCall[][] = []
+  /**
+ * method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を queries に足し、results の次の値を返す記録するクエリの偽物を返す
+ */
   const startQuery = (method: string) => (...args: unknown[]) => {
     const calls: RecordedCall[] = [{ args, method }]
     const result = results[queries.length] ?? []
@@ -83,8 +86,14 @@ const renderQuery = (calls: RecordedCall[] | undefined) => {
   return { params: query.params, sql: normalizeParams(query.sql) }
 }
 
+/**
+ * UPDATE 文の SQL から、where より前（SET 句まで）を取り出す
+ */
 const readSetClause = (sql: string): string => sql.slice(0, sql.indexOf(" where "))
 
+/**
+ * 記録した呼び出しから、最初の method の呼び出しの引数を返す。無ければ undefined
+ */
 const findArgs = (calls: RecordedCall[] | undefined, method: string): unknown[] | undefined =>
   calls?.find((call) => call.method === method)?.args
 

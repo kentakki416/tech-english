@@ -1,0 +1,1 @@
+export { loadGrammarCatalog } from "./catalog"

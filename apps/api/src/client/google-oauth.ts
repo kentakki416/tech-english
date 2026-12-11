@@ -32,6 +32,10 @@ const googleUserInfoResponseSchema = z.object({
  * 求めるので、getUserInfo の引数で受け取る
  */
 export interface IGoogleOAuthClient {
+  /**
+   * 認可の code を、redirectUri を付けて Google の token に交換し、Google のユーザー情報（id・メール・メールが確認済みか・名前・画像）を返す。
+   * 交換・取得に失敗したときと、ユーザー情報が想定外の形のときは throw する
+   */
   getUserInfo(code: string, redirectUri: string): Promise<GoogleUserInfo>
 }
 
@@ -62,14 +66,14 @@ export class GoogleOAuthClient implements IGoogleOAuthClient {
       throw new Error(`Google userinfo request failed: ${response.status}`)
     }
 
-    const data = googleUserInfoResponseSchema.parse(await response.json())
+    const userInfoResponse = googleUserInfoResponseSchema.parse(await response.json())
 
     return {
-      email: data.email,
-      emailVerified: data.verified_email === true,
-      id: data.id,
-      name: data.name,
-      picture: data.picture
+      email: userInfoResponse.email,
+      emailVerified: userInfoResponse.verified_email === true,
+      id: userInfoResponse.id,
+      name: userInfoResponse.name,
+      picture: userInfoResponse.picture
     }
   }
 }

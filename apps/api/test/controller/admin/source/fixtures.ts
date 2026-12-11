@@ -58,10 +58,13 @@ export const WEBSITE_UPDATE_REQUEST = {
 }
 
 /**
- * リクエストのうちレスポンスにそのまま返る項目（tag_ids はレスポンスでは tags になるので外す）
+ * ソースの登録のリクエストから tag_ids を除き、レスポンスにそのまま返る項目だけにする（tag_ids はレスポンスでは tags になる）
  */
 export const omitTagIds = <Body extends { tag_ids: number[] }>({ tag_ids: tagIds, ...fields }: Body) => fields
 
+/**
+ * React 公式ドキュメントの GitHub のソース（`sources` テーブルの行）を入れ、入れた行を返す。overrides で列を上書きする
+ */
 export const insertGitHubSource = async (overrides: Partial<SourceInsert> = {}) => {
   const [row] = await testDb
     .insert(sources)
@@ -84,6 +87,9 @@ export const insertGitHubSource = async (overrides: Partial<SourceInsert> = {}) 
   return row
 }
 
+/**
+ * Go 公式ドキュメントのサイトのソース（`sources` テーブルの行）を入れ、入れた行を返す。overrides で列を上書きする
+ */
 export const insertWebsiteSource = async (overrides: Partial<SourceInsert> = {}) => {
   const [row] = await testDb
     .insert(sources)
@@ -104,6 +110,9 @@ export const insertWebsiteSource = async (overrides: Partial<SourceInsert> = {})
   return row
 }
 
+/**
+ * ソースの取得文書（`source_documents` テーブルの行）を、まだ取得していない状態で入れ、入れた行を返す
+ */
 export const insertSourceDocument = async (sourceId: number, path: string) => {
   const [row] = await testDb.insert(sourceDocuments).values({ path, sourceId }).returning()
   return row
@@ -112,7 +121,7 @@ export const insertSourceDocument = async (sourceId: number, path: string) => {
 let passageSequence = 0
 
 /**
- * passages を必須列と状態だけで入れる（content_hash は unique なので連番にする）
+ * 取得文書に、status の問題（`passages` テーブルの行）を必須の列だけで times 個入れる。content_hash は unique なので連番にする
  */
 export const insertPassages = async (sourceDocumentId: number, status: PassageStatus, times: number) => {
   for (let index = 0; index < times; index++) {

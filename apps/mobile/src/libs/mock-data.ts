@@ -547,7 +547,10 @@ const STUDY_MINUTES_BY_LEVEL: Record<MockCalendarLevel, number> = {
   4: 38,
 }
 
-const formatDate = (date: Date): string => date.toISOString().slice(0, 10)
+/**
+ * Date を UTC の日付の `YYYY-MM-DD` にする
+ */
+const formatIsoDate = (date: Date): string => date.toISOString().slice(0, 10)
 
 /**
  * 単語帳で答えた日（今日は挑戦と単語帳の両方、5 日前は単語帳だけ）
@@ -557,14 +560,15 @@ const MOCK_VOCABULARY_DAYS: Record<string, { cardCount: number, minutes: number,
   "2026-10-10": { cardCount: 12, minutes: 2, rememberedCount: 9 },
 }
 
+/**
+ * 学習した分数を、カレンダーのマスの濃さ（0 分は 0、5 分以下は 1、15 分以下は 2、30 分以下は 3、それより長ければ 4）にする
+ */
 const convertMinutesToLevel = (minutes: number): MockCalendarLevel =>
   minutes === 0 ? 0 : minutes <= 5 ? 1 : minutes <= 15 ? 2 : minutes <= 30 ? 3 : 4
 
 /**
- * 直近 53 週（月曜始まり）の学習カレンダーを決定的に作る
- *
- * サーバーとクライアントで同じ結果になるよう、Math.random ではなく固定シードの LCG を使う。
- * 直近 12 日は連続で学習し、13 日前は休んだことにする（連続日数 12 日と合わせる）。
+ * 直近 53 週（月曜始まり）の学習カレンダーのモックを、毎回同じ結果になるように作る。挑戦の履歴・単語帳で答えた日はその記録から数え、
+ * ほかの日は乱数で決める。直近 12 日は連続で学習し、13 日前は休んだことにする（連続日数 12 日と合わせる）
  */
 export const createMockCalendar = (): MockCalendarDay[] => {
   const today = new Date(`${MOCK_TODAY}T00:00:00Z`)
@@ -572,8 +576,14 @@ export const createMockCalendar = (): MockCalendarDay[] => {
   const start = new Date(today)
   start.setUTCDate(today.getUTCDate() - mondayOffset - 52 * 7)
 
+  /**
+   * サーバーとクライアントで同じ結果になるよう、Math.random ではなく固定シードの LCG を使う
+   */
   let seed = 20261010
-  const generateNext = (): number => {
+  /**
+   * 固定シードの LCG で、次の乱数（0 以上 1 未満）を返す。外側の seed を書き換える
+   */
+  const generateNextRandom = (): number => {
     seed = (seed * 1103515245 + 12345) % 2147483648
     return seed / 2147483648
   }
@@ -581,22 +591,22 @@ export const createMockCalendar = (): MockCalendarDay[] => {
   const days: MockCalendarDay[] = []
   for (let cursor = new Date(start); cursor <= today; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
     const daysAgo = Math.round((today.getTime() - cursor.getTime()) / 86400000)
-    const date = formatDate(cursor)
-    const recorded = MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === date)
-    const roll = generateNext()
+    const date = formatIsoDate(cursor)
+    const attemptsOnDate = MOCK_ATTEMPT_HISTORY.filter(attempt => attempt.date === date)
+    const randomValue = generateNextRandom()
 
     /**
      * 履歴にある日は履歴から集計する（カレンダーと一覧の数字を揃える）
      */
-    if (recorded.length > 0) {
-      const cards = MOCK_VOCABULARY_DAYS[date] ?? { cardCount: 0, minutes: 0, rememberedCount: 0 }
-      const studyMinutes = Math.round(recorded.reduce((sum, attempt) => sum + attempt.elapsedSeconds, 0) / 60) + cards.minutes
+    if (attemptsOnDate.length > 0) {
+      const vocabularyDay = MOCK_VOCABULARY_DAYS[date] ?? { cardCount: 0, minutes: 0, rememberedCount: 0 }
+      const studyMinutes = Math.round(attemptsOnDate.reduce((sum, attempt) => sum + attempt.elapsedSeconds, 0) / 60) + vocabularyDay.minutes
       days.push({
-        attemptCount: recorded.length,
-        cardCount: cards.cardCount,
+        attemptCount: attemptsOnDate.length,
+        cardCount: vocabularyDay.cardCount,
         date,
         level: convertMinutesToLevel(studyMinutes),
-        rememberedCount: cards.rememberedCount,
+        rememberedCount: vocabularyDay.rememberedCount,
         studyMinutes,
       })
       continue
@@ -618,7 +628,7 @@ export const createMockCalendar = (): MockCalendarDay[] => {
       continue
     }
 
-    let level: MockCalendarLevel = roll < 0.42 ? 0 : roll < 0.62 ? 1 : roll < 0.8 ? 2 : roll < 0.93 ? 3 : 4
+    let level: MockCalendarLevel = randomValue < 0.42 ? 0 : randomValue < 0.62 ? 1 : randomValue < 0.8 ? 2 : randomValue < 0.93 ? 3 : 4
     if (daysAgo < 12 && level === 0) level = 2
     if (daysAgo === 12) level = 0
     days.push({
@@ -634,12 +644,12 @@ export const createMockCalendar = (): MockCalendarDay[] => {
 }
 
 /**
- * 秒を `m:ss` にする
+ * 秒を `m:ss` にする（負の値は `-m:ss`）
  */
 export const formatSeconds = (totalSeconds: number): string => {
   const sign = totalSeconds < 0 ? "-" : ""
-  const abs = Math.abs(totalSeconds)
-  return `${sign}${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, "0")}`
+  const absoluteSeconds = Math.abs(totalSeconds)
+  return `${sign}${Math.floor(absoluteSeconds / 60)}:${String(absoluteSeconds % 60).padStart(2, "0")}`
 }
 
 /**

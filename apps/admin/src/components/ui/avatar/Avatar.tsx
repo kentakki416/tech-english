@@ -31,6 +31,9 @@ const statusColorClasses = {
   busy: "bg-warning-500",
 }
 
+/**
+ * 丸いアイコンの画像。size で大きさを変え、status（online・offline・busy）を渡すと右下に状態の点を付ける
+ */
 export default function Avatar({
   src,
   alt = "User Avatar",

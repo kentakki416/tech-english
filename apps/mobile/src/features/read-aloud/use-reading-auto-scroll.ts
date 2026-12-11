@@ -7,11 +7,8 @@ import type { AttemptBlock } from "@repo/api-schema"
 import { BLOCK_SCROLL_VIEW_OFFSET } from "@/components/features/passage/PassageReader"
 
 /**
- * 読み上げ中の段落を追ってスクロールする。ユーザーが本文を指で動かし始めたら止め、「読み上げ中の位置に戻る」で再開する（web の同名の hook と同じ振る舞い）
- *
- * - 段落の始まりを「本文の根拠を見る」と同じ位置（BLOCK_SCROLL_VIEW_OFFSET）に合わせる。まだ描画していない遠いブロックは PassageReader の onScrollToIndexFailed がやり直す
- * - OS の「視差効果を減らす」のときはアニメーションさせない
- * - scrollToIndex は drag を起こさないので、自動スクロールでは止まらない
+ * 読み上げ中の段落（activeBlockIndex）を追って本文のリストをスクロールする。ユーザーが本文を指で動かし始めたら追うのを止め、
+ * resumeFollowing で再開する。読み上げが終わったら追う状態に戻す。追っているかと、指で動かし始めたとき・再開するときに呼ぶ関数を返す
  */
 export function useReadingAutoScroll(
   listRef: React.RefObject<FlatList<AttemptBlock> | null>,
@@ -36,9 +33,17 @@ export function useReadingAutoScroll(
 
   useEffect(() => {
     if (activeBlockIndex === null || !isFollowing) return
+    /**
+     * 段落の始まりを「本文の根拠を見る」と同じ位置（BLOCK_SCROLL_VIEW_OFFSET）に合わせる。まだ描画していない遠いブロックは
+     * PassageReader の onScrollToIndexFailed がやり直す。OS の「視差効果を減らす」のときはアニメーションさせない。
+     * scrollToIndex は drag を起こさないので、自動スクロールでは止まらない
+     */
     listRef.current?.scrollToIndex({ animated: !isReducedMotion, index: activeBlockIndex, viewOffset: BLOCK_SCROLL_VIEW_OFFSET })
   }, [activeBlockIndex, isFollowing, isReducedMotion, listRef])
 
+  /**
+   * 読み上げ中に本文を指で動かし始めたら、追うのを止める
+   */
   const onScrollBeginDrag = useCallback(() => {
     if (isReading) setIsFollowing(false)
   }, [isReading])

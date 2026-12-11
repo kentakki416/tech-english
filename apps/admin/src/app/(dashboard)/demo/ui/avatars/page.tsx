@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Avatars",
 }
 
+/**
+ * TailAdmin のデモのアバターを、大きさと状態の印（オンライン・オフライン・取り込み中）ごとに並べて表示する
+ */
 export default function AvatarPage() {
   return (
     <div>

@@ -70,38 +70,45 @@ const REWARD_LUMI_STAND = { x: 24, y: 6 }
 const REWARD_CAGE_POINT = { x: 22, y: -12 }
 
 /**
- * 振れ幅を画面幅に合わせて縮める倍率。buildTileLeft の CSS の式と同じ値にする
+ * マスの横のずれ（振れ幅）を、ボードの幅に合わせて縮める倍率（0〜1）を返す。buildTileLeft の CSS の式と同じ値にする
  */
 export const calculateSwing = (boardWidth: number): number =>
   Math.max(0, Math.min(1, (boardWidth - SWING_MIN_WIDTH) / SWING_RANGE))
 
 /**
- * ユニットが変わるたびに左右を反転する
+ * マスの、中央からの横のずれ（px）を返す。TILE_OFFSETS を繰り返して使い、ユニットが変わるたびに左右を反転する
  */
 export const resolveTileOffset = (tileIndex: number, unitIndex: number): number => {
   const offset = TILE_OFFSETS[tileIndex % TILE_OFFSETS.length]
   return unitIndex % 2 === 0 ? offset : -offset
 }
 
+/**
+ * ユニットのトラックの中での、マス（tileIndex）の縦の位置（px）を返す
+ */
 export const calculateTileTop = (tileIndex: number): number => TRACK_PADDING_TOP + tileIndex * TILE_SPACING
 
+/**
+ * マスの数から、ユニットのトラックの高さ（上下の余白を含む px）を返す
+ */
 export const calculateTrackHeight = (tileCount: number): number =>
   TRACK_PADDING_TOP + Math.max(0, tileCount - 1) * TILE_SPACING + TRACK_PADDING_BOTTOM
 
 /**
- * マスの横の位置を CSS（コンテナの幅の単位）で決める。JS で幅を測ってから並べると、サーバーで描いた HTML の位置と違い、読み込みの後にずれる
+ * マスの横の位置（CSS の left）を、コンテナの幅の単位（cqw）の式で作る。ずれ（offset）は calculateSwing と同じ倍率で縮む。
+ * JS で幅を測ってから並べると、サーバーで描いた HTML の位置と違い、読み込みの後にずれる
  */
 export const buildTileLeft = (offset: number): string =>
   `calc(50% + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
 
 /**
- * buildTileLeft の 50% を 50cqw にしたもの。疑似要素の中では % がその要素の幅になるので、カードの三角の中でも同じ値になるようにする
+ * マスの横の位置を、buildTileLeft の 50% を 50cqw にした CSS の式で作る。疑似要素の中では % がその要素の幅になるので、カードの三角の中でも同じ値になる
  */
 export const buildTileX = (offset: number): string =>
   `calc(50cqw + ${offset} * min(1px, (100cqw - ${SWING_MIN_WIDTH}px) / ${SWING_RANGE}))`
 
 /**
- * SVG の道の座標は cqw で書けないので、測った幅から CSS と同じ式で出す
+ * ユニットのマスの位置（横の中心 x と縦の位置 y）を、測ったボードの幅から CSS と同じ式で求める（SVG の道の座標は cqw で書けないため）
  */
 export const calculateTilePoints = ({
   boardWidth,
@@ -118,7 +125,7 @@ export const calculateTilePoints = ({
   }))
 
 /**
- * 前のマスの下端から次のマスの上端へ、進む向きに膨らむ弧でつなぐ
+ * 前のマスの下端から次のマスの上端へ、進む向きに膨らむ弧の SVG の path を作る
  */
 export const buildConnectorPath = (from: TilePoint, to: TilePoint): string => {
   const controlX = (from.x + to.x) / 2 + (to.x > from.x ? 26 : -26)
@@ -127,38 +134,41 @@ export const buildConnectorPath = (from: TilePoint, to: TilePoint): string => {
 }
 
 /**
- * カードのあるトラックの下に足す空き。カードより後ろのマスがあれば、その分だけはみ出しが減る。
- * はみ出す分は置き場所（マスの下か横か）と下の段の有無で変わり、どちらも CSS で決まるので、トラックの CSS 変数で受ける
+ * 次の 1 マスのカードがあるトラックの下に足す空き（CSS の式）を作る。カードのはみ出し（CSS 変数）から、カードより後ろのマスの分を引き、0 未満にはしない。
+ * はみ出しは置き場所（マスの下か横か）と下の段の有無で変わり、どちらも CSS で決まるので、トラックの CSS 変数で受ける
  */
 export const buildNextCardTrackMargin = (tilesAfterCard: number): string =>
   `max(0px, calc(var(--next-card-space) + var(--next-card-footer-space) - ${tilesAfterCard * TILE_SPACING}px))`
 
 /**
- * 中央より右のマスはカードを左に出し、画面の端で切れないようにする
+ * 次の 1 マスのカードを、マスの左に出すかを返す。中央より右のマスは、画面の端で切れないようカードを左に出す
  */
 export const isNextCardOnLeft = (offset: number): boolean => offset > NEXT_CARD_LEFT_THRESHOLD
 
 /**
- * 籠は外側（画面の端の側）に置く。境目を次の 1 マスのカードと同じにして、カードがいつも籠と反対側に出るようにする
+ * 報酬のマスの蛍籠を置く側を決める。籠は外側（画面の端の側）に置き、境目を次の 1 マスのカードと同じにして、カードがいつも籠と反対側に出るようにする
  */
 export const resolveCageSide = (offset: number): CageSide => (isNextCardOnLeft(offset) ? "right" : "left")
 
 /**
- * 報酬のマスでは、籠に重ならないよう籠の内側の手前に立たせる
+ * マスの上でルミが立つ位置（マスの中心からのずれ）を決める。ふつうのマスは LUMI_LIFT だけ奥に、報酬のマスは籠に重ならないよう籠の内側の手前に立たせる
  */
 export const resolveLumiStand = ({ isReward, offset }: { isReward: boolean, offset: number }): TilePoint => {
   if (!isReward) return { x: 0, y: -LUMI_LIFT }
   return { x: resolveCageSide(offset) === "left" ? REWARD_LUMI_STAND.x : -REWARD_LUMI_STAND.x, y: REWARD_LUMI_STAND.y }
 }
 
+/**
+ * 報酬のマスの中心から、蛍籠を置く位置へのずれを返す。籠を置く側（resolveCageSide）で左右を変える
+ */
 export const resolveCagePoint = (offset: number): TilePoint => ({
   x: resolveCageSide(offset) === "left" ? -REWARD_CAGE_POINT.x : REWARD_CAGE_POINT.x,
   y: REWARD_CAGE_POINT.y,
 })
 
 /**
- * 現在地へ送るときにカードの下に空ける高さ。下のタブ（marginBottom）に加え、画面の下に重ねた知らせがカードと横に重なるなら、
- * 知らせの上端から gap だけ空ける
+ * ボードで現在地へ送るとき、カードの下に空ける高さを返す。下のタブの高さ（marginBottom）と、画面の下に重ねた知らせがカードと横に重なるなら
+ * 知らせの上端から画面の下端までの高さの、大きいほうに gap を足す
  */
 export const calculateCardBottomInset = ({
   card,
@@ -178,7 +188,7 @@ export const calculateCardBottomInset = ({
 }
 
 /**
- * 画面の下に重ねた知らせが、カードの下端から gap までを覆うか
+ * 画面の下に重ねた知らせがカードを隠すかを決める。知らせがカードと横に重なり、カードの下端から gap 下までが知らせの上端より下に出るときに true を返す
  */
 export const isCardCoveredByNotice = ({
   card,
@@ -190,14 +200,15 @@ export const isCardCoveredByNotice = ({
   notice: HorizontalSpan & { top: number }
 }): boolean => isOverlappingHorizontally(card, notice) && card.bottom + gap > notice.top
 
+/**
+ * 2 つの横の範囲（left〜right）が重なるかを返す。端が接するだけなら重ならないとする
+ */
 const isOverlappingHorizontally = (a: HorizontalSpan, b: HorizontalSpan): boolean => a.left < b.right && a.right > b.left
 
 /**
- * 現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置。全部は入らないときは、
- * カードの主要ボタン（actionBottom）> ルミの頭（lumiTop。上のバー topInset に隠さない）> カードの下端 > マスの 40% の順に優先する。
- * lumiTop はジャンプの演出があるときだけ渡す。演出ではカードが跳び終える先のマスにあり、跳ぶ前のルミとカードの両方が 375px の画面に入らないことがあるため。
- * マスとカードがもう画面に入っていても 40% まで送る。今の位置がもうその位置か、それより下なら動かさない（null）。
- * 長いページから戻ってルミが上に隠れているときだけは戻す。
+ * ボードで、現在地のマスとカードを見せるスクロールの位置を返す。現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置にし、
+ * 全部は入らないときは、カードの主要ボタン（actionBottom）> ルミの頭（lumiTop。上のバー topInset に隠さない）> カードの下端 > マスの 40% の順に優先する。
+ * マスとカードがもう画面に入っていても 40% まで送るが、今の位置がもうその位置か、それより下なら動かさない（null）。長いページから戻ってルミが上に隠れているときだけは戻す。
  * 送った位置でユニットの帯（unitHeader）が上で途中から切れるなら、帯を丸ごと隠して縮めた帯（stickyBand）を出す位置まで送る。
  * 隠すとルミの頭が隠れるとき・ページの終わり（maxScrollY）まで送っても隠れないときは帯が丸ごと見える位置まで戻し、
  * 戻すとカード（入らないときは主要ボタン）が下に出るときは切れたままにする
@@ -227,8 +238,15 @@ export const calculateScrollTarget = ({
   unitHeader?: VerticalSpan
   viewportHeight: number
 }): number | null => {
+  /**
+   * 画面の中の位置 bottom を、画面の下端（下のタブの上）に合わせるスクロールの位置を返す
+   */
   const calculateTargetShowing = (bottom: number): number => scrollY + bottom - (viewportHeight - bottomInset)
   const tileTarget = scrollY + elementTop - viewportHeight * SCROLL_ANCHOR_RATIO
+  /**
+   * ルミの頭は、ジャンプの演出があるとき（lumiTop を渡したとき）だけ見る。演出ではカードが跳び終える先のマスにあり、
+   * 跳ぶ前のルミとカードの両方が 375px の画面に入らないことがあるため
+   */
   const lumiLimit = lumiTop === undefined ? Number.POSITIVE_INFINITY : scrollY + lumiTop - topInset
   const cardTarget = calculateTargetShowing(cardBottom)
   const actionTarget = calculateTargetShowing(actionBottom)
@@ -241,6 +259,10 @@ export const calculateScrollTarget = ({
   return rounded === Math.round(scrollY) ? null : rounded
 }
 
+/**
+ * スクロールの位置 target でユニットの帯（unitHeader）が上で途中から切れるなら、位置を直して返す。帯を丸ごと隠す位置が hideLimit 以下ならそこへ送り、
+ * そうでなければ帯が丸ごと見える位置が bottomLimit 以上ならそこへ戻し、どちらもだめなら target のまま
+ */
 const snapToUnitHeader = ({
   bottomLimit,
   hideLimit,
@@ -261,14 +283,14 @@ const snapToUnitHeader = ({
    */
   const hiddenTarget = Math.ceil(scrollY + unitHeader.bottom - stickyBand.bottom)
   const shownTarget = Math.floor(scrollY + unitHeader.top - stickyBand.top)
-  const isCut = target > shownTarget && target < hiddenTarget
-  if (!isCut) return target
+  const isUnitHeaderCut = target > shownTarget && target < hiddenTarget
+  if (!isUnitHeaderCut) return target
   if (hiddenTarget <= hideLimit) return hiddenTarget
   return shownTarget >= bottomLimit ? shownTarget : target
 }
 
 /**
- * 縮めた帯に出すユニット。帯の下端が縮めた帯の下端（revealBottom）より上に出て、まだ終わりが縮めた帯より下にあるユニット。
+ * 縮めた帯に出すユニットのキーを返す。帯の下端が縮めた帯の下端（revealBottom）より上に出て、まだ終わりが縮めた帯より下にあるユニット。
  * 帯が見えている間と、ユニットを通り過ぎて次のユニットの帯がまだ見えている間は null
  */
 export const findStuckUnitKey = (

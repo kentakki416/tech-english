@@ -25,9 +25,14 @@ import { PassageStatsStatusBadge } from "./PassageStatsStatusBadge"
 const LOW_CORRECT_RATE_PERCENT = 50
 
 /**
- * 表示と同じく丸めた % で比べる（49.5% は「50%」と出るので橙にしない）
+ * 問題の正答率が低いかを判定する。丸めた整数の % が LOW_CORRECT_RATE_PERCENT 未満なら true（49.5% は 50% として扱う）で、正答率が無ければ false
  */
-const isLowCorrectRate = (rate: number | null): boolean => rate !== null && convertRateToPercent(rate) < LOW_CORRECT_RATE_PERCENT
+const isLowCorrectRate = (rate: number | null): boolean =>
+  rate !== null
+  /**
+   * 色分けの判定も、表示（formatRate）と同じ丸めた値でする。丸める前の比率で比べると、50% と表示した問題が橙になるため
+   */
+  && convertRateToPercent(rate) < LOW_CORRECT_RATE_PERCENT
 
 /**
  * 並べ替えのできる列（見出しの順）
@@ -40,6 +45,9 @@ const SORTABLE_COLUMNS: { label: string, sort: AdminPassageStatsSort }[] = [
   { label: PASSAGE_STATS_LABELS.overtimeRate, sort: "overtime_rate" },
 ]
 
+/**
+ * 問題ごとの成績の表が空のときの見出しと説明を返す。件数はあるのにこのページに無いとき・絞り込みの文字があるとき・それ以外で文を変える
+ */
 const buildEmptyMessage = (total: number, q: string | undefined): { description: string, title: string } => {
   if (total > 0) return { description: "Previous で最後のページに戻れます。", title: "このページには問題がありません" }
   if (q) return { description: "絞り込みの文字を変えてください。", title: "条件に合う問題がありません" }
@@ -47,13 +55,20 @@ const buildEmptyMessage = (total: number, q: string | undefined): { description:
 }
 
 /**
- * 並べ替え・絞り込み・ページ送りは URL のクエリを変えて API に任せる
+ * ダッシュボードの問題ごとの成績の表。並べ替え・絞り込み・ページ送りは URL のクエリを変えるリンクで行い、API が返した 1 ページ分を出す。
+ * タイトルを押すと、同じ期間の問題の分析を開く
  */
 export function PassageStatsTable({ list, query }: { list: GetAdminPassageStatsListResponse, query: DashboardQuery }) {
   const totalPages = Math.max(1, Math.ceil(list.total / list.limit))
   const emptyMessage = buildEmptyMessage(list.total, query.q)
+  /**
+   * sort の列で並べ替える URL を返す。今その列の降順なら昇順、それ以外は降順にし、1 ページ目に戻す
+   */
   const buildSortHref = (sort: AdminPassageStatsSort) =>
     buildDashboardHref({ ...query, order: query.sort === sort && query.order === "desc" ? "asc" : "desc", page: 1, sort })
+  /**
+   * 並べ替えのできる列の見出しのセルを作る。今の並べ替えの列なら向きの印を付ける
+   */
   const renderSortableHeader = (sort: AdminPassageStatsSort, label: string) => (
     <SortableHeaderCell key={sort} href={buildSortHref(sort)} isActive={query.sort === sort} label={label} order={query.order} />
   )

@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { eq, passages } from "@repo/db"
+import { NoopEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptInProgressListController } from "../../../src/controller/attempt/in-progress"
@@ -56,6 +57,7 @@ app.use(
       streakRescueRepository,
       new DrizzleTransactionRunner(testDb),
       userRepository,
+      new NoopEventTracker(),
     ),
   }),
 )
@@ -63,6 +65,9 @@ attachUnhandledExceptionHandler(app)
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+/**
+ * 同じ取得文書に、公開中・公開中だが公開日時が無い（列がそろっていない）・下書きの 3 つの問題を入れて返す
+ */
 const insertPassages = async () => {
   const source = await insertPassageSource()
   const document = await insertPassageDocument(source.id)

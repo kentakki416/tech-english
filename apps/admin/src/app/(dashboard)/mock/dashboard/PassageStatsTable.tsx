@@ -28,23 +28,33 @@ const PAGE_SIZE = 50
  */
 const LOW_CORRECT_RATE = 0.5
 
+/**
+ * 問題ごとの成績の表を表示する。タイトルでの絞り込み、列の見出しでの並べ替え、50 件ごとのページ送りを画面の中で行い、
+ * タイトルを押すと period の期間の問題の分析を開く
+ */
 export function PassageStatsTable({ period, rows }: { period: AdminStatsPeriod, rows: PassageStatsRow[] }) {
   const [sort, setSort] = useState<{ key: SortKey, order: SortOrder }>({ key: "solvedUsers", order: "desc" })
   const [query, setQuery] = useState("")
   const [page, setPage] = useState(1)
 
-  const filtered = sortRowsWithNullsLast(
+  const matchingRows = sortRowsWithNullsLast(
     rows.filter(row => row.title.toLowerCase().includes(query.trim().toLowerCase())),
     sort.key,
     sort.order,
   )
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const totalPages = Math.max(1, Math.ceil(matchingRows.length / PAGE_SIZE))
+  const pageRows = matchingRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
+  /**
+   * key の列で並べ替える。同じ列で降順なら昇順に、それ以外は降順にし、ページは 1 に戻す
+   */
   const changeSort = (key: SortKey) => {
     setSort(previous => ({ key, order: previous.key === key && previous.order === "desc" ? "asc" : "desc" }))
     setPage(1)
   }
+  /**
+   * key の列の、押すと changeSort で並べ替える見出しを返す
+   */
   const renderSortableHeader = (key: SortKey, label: string) => (
     <SortableHeaderCell isActive={sort.key === key} label={label} order={sort.order} onClick={() => changeSort(key)} />
   )
@@ -57,7 +67,7 @@ export function PassageStatsTable({ period, rows }: { period: AdminStatsPeriod, 
       </div>
       <div className={tableFrameClass}>
         <div className={tableToolbarClass}>
-          <span className="text-theme-sm text-gray-500 dark:text-gray-400">{formatCount(filtered.length)} 件</span>
+          <span className="text-theme-sm text-gray-500 dark:text-gray-400">{formatCount(matchingRows.length)} 件</span>
           <SearchField
             placeholder="タイトルで絞り込む"
             value={query}
@@ -122,7 +132,7 @@ export function PassageStatsTable({ period, rows }: { period: AdminStatsPeriod, 
         )}
         <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-100 px-5 py-4 xl:flex-row dark:border-white/5">
           <span className="text-theme-sm text-gray-500 dark:text-gray-400">
-            {filtered.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}〜{Math.min(page * PAGE_SIZE, filtered.length)} 件目 / {formatCount(filtered.length)} 件
+            {matchingRows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}〜{Math.min(page * PAGE_SIZE, matchingRows.length)} 件目 / {formatCount(matchingRows.length)} 件
           </span>
           <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
         </div>

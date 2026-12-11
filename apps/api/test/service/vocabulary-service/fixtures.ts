@@ -18,6 +18,9 @@ export const USER: User = {
   updatedAt: new Date("2026-09-01T00:00:00.000Z"),
 }
 
+/**
+ * UserRepository の mock を作る。findById はテストのユーザーを、lockUser はロックを取れた（true）を返す
+ */
 export const createMockUserRepository = () => ({
   create: vi.fn<UserRepository["create"]>(),
   deleteById: vi.fn<UserRepository["deleteById"]>(),
@@ -30,7 +33,7 @@ export const createMockUserRepository = () => ({
 })
 
 /**
- * 既定は候補もカードも無い
+ * VocabularyRepository の mock を作る。既定は候補もカードも無い
  */
 export const createMockVocabularyRepository = () => ({
   findCardByLemma: vi.fn<VocabularyRepository["findCardByLemma"]>().mockResolvedValue(null),

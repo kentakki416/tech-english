@@ -38,8 +38,9 @@ export type ReorderExerciseHandle = {
 }
 
 /**
- * placed は置いた語の tokens の添字の並び。onPlacedChange を渡さない（採点の後・送信中）とチップを押せない。
- * 置いた・戻したら、Tab を押し直さずに続けられるよう、フォーカスを近くのチップへ移す
+ * 並べ替えの問題で、並べた語の欄（placed は置いた語の tokens の添字の並び）と残りの語のチップを出し、採点の後は欄を正誤の色にして ✓ / ✕ を添える。
+ * 残りのチップを押すと欄の末尾に置き、欄のチップを押すと残りへ戻し、「やり直す」で全部戻して、そのたびに onPlacedChange に新しい並びを渡す。
+ * 置いた・戻したらフォーカスを近くのチップへ移し、onPlacedChange を渡さないとチップを押せない
  */
 export function ReorderExercise({
   exercise,
@@ -64,6 +65,9 @@ export function ReorderExercise({
   const isLocked = !onPlacedChange
   const slotTone = feedback ? (feedback.result.is_correct ? "correct" : "wrong") : "open"
 
+  /**
+   * 置いた・戻したら、Tab を押し直さずに続けられるよう、フォーカスを近くのチップへ移す
+   */
   useEffect(() => {
     const target = focusTargetRef.current
     if (!target) return
@@ -74,24 +78,33 @@ export function ReorderExercise({
     else if (target.area === "placed") remainingRefs.current[0]?.focus()
   })
 
-  const place = (tokenIndex: number, remainingPosition: number) => {
+  /**
+   * 残りの語（tokenIndex）を欄の末尾に置き、置いた後は残りの同じ位置（無ければ最後）のチップへフォーカスを移す。最後の 1 語を置いたときは移さない
+   */
+  const placeToken = (tokenIndex: number, remainingPosition: number) => {
     focusTargetRef.current = remaining.length > 1 ? { area: "remaining", position: remainingPosition } : null
     onPlacedChange?.(placeReorderToken(placed, tokenIndex))
   }
 
-  const remove = (position: number) => {
+  /**
+   * 欄の position 番目の語を残りへ戻し、戻した後は欄の同じ位置（無ければ最後）のチップへ、欄が空になったら残りの先頭のチップへフォーカスを移す
+   */
+  const removeToken = (position: number) => {
     focusTargetRef.current = { area: "placed", position }
     onPlacedChange?.(removeReorderToken(placed, position))
   }
 
-  const removeAll = () => {
+  /**
+   * 欄の語を全部残りへ戻し、残りの先頭のチップへフォーカスを移す
+   */
+  const removeAllTokens = () => {
     focusTargetRef.current = { area: "remaining", position: 0 }
     onPlacedChange?.([])
   }
 
   useImperativeHandle(ref, () => ({
     removeLast: () => {
-      if (placed.length > 0) remove(placed.length - 1)
+      if (placed.length > 0) removeToken(placed.length - 1)
     },
   }))
 
@@ -107,7 +120,7 @@ export function ReorderExercise({
             aria-label={isLocked ? exercise.tokens[tokenIndex] : `${exercise.tokens[tokenIndex]}（押すと戻す）`}
             className={CHIP_CLASS}
             disabled={isLocked}
-            onClick={() => remove(position)}
+            onClick={() => removeToken(position)}
             type="button"
           >
             {exercise.tokens[tokenIndex]}
@@ -126,7 +139,7 @@ export function ReorderExercise({
               }}
               className={CHIP_CLASS}
               disabled={isLocked}
-              onClick={() => place(tokenIndex, position)}
+              onClick={() => placeToken(tokenIndex, position)}
               type="button"
             >
               {exercise.tokens[tokenIndex]}
@@ -135,7 +148,7 @@ export function ReorderExercise({
         </div>
       )}
       {!feedback && placed.length > 0 && (
-        <Button className="mt-3" disabled={isLocked} size="sm" variant="ghost" onClick={removeAll}>やり直す</Button>
+        <Button className="mt-3" disabled={isLocked} size="sm" variant="ghost" onClick={removeAllTokens}>やり直す</Button>
       )}
     </div>
   )

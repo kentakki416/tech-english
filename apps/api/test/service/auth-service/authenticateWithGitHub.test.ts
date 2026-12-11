@@ -1,8 +1,9 @@
-import { AuthAccountWithUser, User } from "@repo/domain"
+import { User } from "@repo/domain"
 
 import { GetGitHubUserInfoInput, GitHubUserInfo, IGitHubOAuthClient } from "../../../src/client/github-oauth"
 import {
   AuthAccountRepository,
+  type AuthAccountWithUser,
   RefreshTokenRepository,
   type TransactionContext,
   type TransactionRunner,
@@ -79,6 +80,9 @@ const INPUT = {
   timezone: "America/New_York",
 }
 
+/**
+ * GitHub から取れるユーザーの情報（octocat）を作る。overrides の項目で上書きする
+ */
 const buildGitHubUser = (overrides?: Partial<GitHubUserInfo>): GitHubUserInfo => ({
   id: "12345",
   avatarUrl: "https://avatars.githubusercontent.com/u/12345",
@@ -88,6 +92,9 @@ const buildGitHubUser = (overrides?: Partial<GitHubUserInfo>): GitHubUserInfo =>
   ...overrides,
 })
 
+/**
+ * octocat の GitHub の情報で登録した id 1 のユーザーを作る。overrides の項目で上書きする
+ */
 const buildUser = (overrides?: Partial<User>): User => ({
   id: 1,
   avatarUrl: "https://avatars.githubusercontent.com/u/12345",
@@ -99,6 +106,9 @@ const buildUser = (overrides?: Partial<User>): User => ({
   ...overrides,
 })
 
+/**
+ * user に紐づいた GitHub のログイン方法（octocat の GitHub の ID）を作る
+ */
 const buildAuthAccount = (user: User): AuthAccountWithUser => ({
   id: 10,
   provider: "github",

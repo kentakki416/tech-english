@@ -12,6 +12,9 @@ import * as service from "../../service"
 export class UserGetController {
   constructor(private _userRepository: UserRepository) {}
 
+  /**
+   * ログイン中のユーザーのプロフィール（名前・email・アイコン・タイムゾーン）を返す。ユーザーが居なければ 401 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     logger.info("UserGetController: Fetching authenticated user", {
       requestedUserId: req.userId,

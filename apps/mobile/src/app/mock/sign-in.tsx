@@ -14,7 +14,8 @@ const DEMO_BLOCKS = [MOCK_BLOCKS[5]]
 const DEMO_GLOSSARY = MOCK_GLOSSARY.filter(entry => entry.blockIndex === 5).map(entry => ({ ...entry, blockIndex: 0 }))
 
 /**
- * 最初の画面で、単語の意味が出る体験をそのまま試せるようにする
+ * ログインのモックの画面。見出し・説明と、単語をタップすると意味が出て段落を長押しすると和訳になる本文を表示し、最初の画面でその体験を試せるようにする。
+ * 「GitHub でログイン」でマイページのモックに移る
  */
 export default function MockSignInScreen() {
   const router = useRouter()

@@ -6,7 +6,7 @@ import type { MockOverview } from "@/libs/mock-data"
 import { formatCount, formatRate } from "../_components/stats-format"
 
 /**
- * 数字のカード 1 枚（テンプレートの EcommerceMetrics と同じ見た目）
+ * 数字のカード 1 枚を、テンプレートの EcommerceMetrics と同じ見た目で表示する。アイコン・見出し・数字と、下に補足（note）を出す
  */
 function MetricCard({ icon, label, note, value }: { icon: ReactNode, label: string, note: string, value: string }) {
   return (
@@ -19,6 +19,9 @@ function MetricCard({ icon, label, note, value }: { icon: ReactNode, label: stri
   )
 }
 
+/**
+ * 全体の利用状況の数字のカード（登録ユーザー・学習したユーザー・解いた回数・正答率）を並べて表示する
+ */
 export function OverviewCards({ overview }: { overview: MockOverview }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">

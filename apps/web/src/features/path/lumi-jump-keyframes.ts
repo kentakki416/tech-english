@@ -57,13 +57,23 @@ const EASE_RISE = "cubic-bezier(0.2, 0.6, 0.35, 1)"
  */
 export const EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.55, 1)"
 
+/**
+ * 飛ぶ区間（踏み切りから着地まで）の中の割合（ratio）を、跳ぶ動き全体の中の offset（0〜1）にする
+ */
 const calculateFlightOffset = (ratio: number): number => TAKEOFF_OFFSET + (LANDING_OFFSET - TAKEOFF_OFFSET) * ratio
 
+/**
+ * 着地してから終わりまでの区間の中の割合（ratio）を、跳ぶ動き全体の中の offset（0〜1）にする
+ */
 const calculateLandingOffset = (ratio: number): number => LANDING_OFFSET + (1 - LANDING_OFFSET) * ratio
 
+/**
+ * transform の scale の値（`scale(x, y)`）を作る
+ */
 const buildScale = (x: number, y: number): string => `scale(${x}, ${y})`
 
 /**
+ * ルミの立つ絵（isJumpPose が false）か跳ぶ絵（true）の不透明度の keyframes を作る。跳ぶ絵は踏み切りから着地までだけ、立つ絵はそれ以外で見せる。
  * 踏み切りと着地の同じ offset に 2 つの値を置き、間を補わずに段で切り替える
  */
 const buildPoseOpacity = (isJumpPose: boolean): Keyframe[] => {
@@ -79,18 +89,25 @@ const buildPoseOpacity = (isJumpPose: boolean): Keyframe[] => {
 }
 
 /**
- * 弧の箱は直線からの持ち上げなので、頂点（高いほうの足 + 40px）と、直線の頂点の時刻の点との差を持ち上げる。
+ * ルミがマスからマスへ跳ぶときの、横と縦の移動（dx・dy）と弧の持ち上げ（lift）を求める。弧の頂点は高いほうのマスの足の位置から JUMP_APEX_MARGIN 上にし、
  * 下のマスへ跳ぶときも頂点が始点より下にならない
  */
 export const calculateJumpVector = ({ from, to }: { from: TilePoint, to: TilePoint }): JumpVector => {
   const dy = to.y - from.y
+  /**
+   * 弧の箱は直線からの持ち上げなので、頂点と、直線の上で頂点の時刻にいる点との差を持ち上げる
+   */
   return { dx: to.x - from.x, dy, lift: dy * APEX_RATIO + Math.max(0, -dy) + JUMP_APEX_MARGIN }
 }
 
+/**
+ * ルミが 1 マス跳ぶ動きの keyframes を、入れ子の箱ごと（横と直線の縦・弧の持ち上げ・伸び縮み・影・2 枚の絵の不透明度）に作る。
+ * 踏み切りまでかがみ、弧を描いて飛び、着地で縮んでから戻る
+ */
 export const buildLumiJumpKeyframes = ({ dx, dy, lift }: JumpVector): LumiJumpKeyframes => {
   const apexOffset = calculateFlightOffset(APEX_RATIO)
-  const start = "translate(0px, 0px)"
-  const end = `translate(${dx}px, ${dy}px)`
+  const startTransform = "translate(0px, 0px)"
+  const endTransform = `translate(${dx}px, ${dy}px)`
   return {
     hop: [
       { offset: 0, transform: "translateY(0px)" },
@@ -102,10 +119,10 @@ export const buildLumiJumpKeyframes = ({ dx, dy, lift }: JumpVector): LumiJumpKe
     idle: buildPoseOpacity(false),
     jump: buildPoseOpacity(true),
     mover: [
-      { offset: 0, transform: start },
-      { easing: EASE_TRAVEL, offset: TAKEOFF_OFFSET, transform: start },
-      { offset: LANDING_OFFSET, transform: end },
-      { offset: 1, transform: end },
+      { offset: 0, transform: startTransform },
+      { easing: EASE_TRAVEL, offset: TAKEOFF_OFFSET, transform: startTransform },
+      { offset: LANDING_OFFSET, transform: endTransform },
+      { offset: 1, transform: endTransform },
     ],
     shadow: [
       { offset: 0, opacity: 1, transform: "scale(1)" },
@@ -127,14 +144,20 @@ export const buildLumiJumpKeyframes = ({ dx, dy, lift }: JumpVector): LumiJumpKe
   }
 }
 
+/**
+ * 値（transform や cubic-bezier の文字）に含まれる数を、出てきた順に返す
+ */
 const readNumbers = (value: unknown): number[] => String(value).match(/-?\d*\.?\d+/g)?.map(Number) ?? []
 
 /**
- * cubic-bezier の y を、時間の割合 x から二分法で解く。曲線の無い区間は直線
+ * keyframe の easing（cubic-bezier）を、時間の割合から進みの割合を返す関数にする。y は時間の割合 x から二分法で解き、easing が無い区間は直線にする
  */
 const buildEasing = (easing: string | undefined): (progress: number) => number => {
   const [x1, y1, x2, y2] = readNumbers(easing)
   if (y2 === undefined) return progress => progress
+  /**
+   * 始点 0・終点 1・制御点 p1 と p2 の 3 次ベジェ曲線の、媒介変数 t での座標を返す
+   */
   const calculateBezier = (t: number, p1: number, p2: number): number => 3 * p1 * t * (1 - t) ** 2 + 3 * p2 * t ** 2 * (1 - t) + t ** 3
   return (progress) => {
     let low = 0
@@ -149,27 +172,37 @@ const buildEasing = (easing: string | undefined): (progress: number) => number =
 }
 
 /**
- * transform の最後の数（translate と scale の縦）を読む。Web Animations と同じく、keyframe の easing はその keyframe から次の keyframe までにかかる
+ * keyframes の offset の時点の、transform の縦の値（translate と scale の縦。transform の最後の数）を、前後の keyframe から easing で補って求める。
+ * Web Animations と同じく、keyframe の easing はその keyframe から次の keyframe までにかかる
  */
 const sampleTransformY = (frames: Keyframe[], offset: number): number => {
+  /**
+   * keyframe の transform の最後の数（縦の値）を返す。無ければ 0
+   */
   const readY = (frame: Keyframe): number => readNumbers(frame.transform).at(-1) ?? 0
   const nextIndex = frames.findIndex(frame => (frame.offset ?? 0) > offset)
   if (nextIndex === -1) return readY(frames[frames.length - 1])
   if (nextIndex === 0) return readY(frames[0])
-  const from = frames[nextIndex - 1]
-  const to = frames[nextIndex]
-  const fromOffset = from.offset ?? 0
-  const progress = (offset - fromOffset) / ((to.offset ?? 1) - fromOffset)
-  return readY(from) + (readY(to) - readY(from)) * buildEasing(from.easing)(progress)
+  const fromFrame = frames[nextIndex - 1]
+  const toFrame = frames[nextIndex]
+  const fromOffset = fromFrame.offset ?? 0
+  const progress = (offset - fromOffset) / ((toFrame.offset ?? 1) - fromOffset)
+  return readY(fromFrame) + (readY(toFrame) - readY(fromFrame)) * buildEasing(fromFrame.easing)(progress)
 }
 
 /**
- * 跳ぶ間に、ルミの絵の上端が始点から最も上がる高さ。上がり（EASE_RISE）が横と縦の移動（EASE_TRAVEL）より先に進むので、
- * 下のマスへ跳ぶと頂点の時刻の高さより上がる。伸びると足を支点に上端が上がるので、支点から上端までの高さ（headHeight）を掛けて足す
+ * 跳ぶ間に、ルミの絵の上端が始点から最も上がる高さを、1 ミリ秒ごとに keyframes を読んで求める。
+ * 足の上がり（横と直線の縦・弧の持ち上げ）に、伸びた分（縦の scale − 1）× 支点から上端までの高さ（headHeight）を足す
  */
 export const calculateLumiJumpRise = ({ headHeight, keyframes }: { headHeight: number, keyframes: LumiJumpKeyframes }): number =>
   Math.max(...Array.from({ length: LUMI_JUMP_MS + 1 }, (_, index) => {
     const offset = index / LUMI_JUMP_MS
+    /**
+     * 上がり（EASE_RISE）が横と縦の移動（EASE_TRAVEL）より先に進み、下のマスへ跳ぶと頂点の時刻の高さより上がるので、頂点の時刻だけでなく全部の時刻を見る
+     */
     const footRise = -(sampleTransformY(keyframes.mover, offset) + sampleTransformY(keyframes.hop, offset))
+    /**
+     * 伸びると足を支点に上端が上がるので、支点から上端までの高さを掛けて足す
+     */
     return footRise + (sampleTransformY(keyframes.squash, offset) - 1) * headHeight
   }))

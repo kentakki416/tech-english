@@ -12,32 +12,35 @@ export type SessionXpSummary = {
 }
 
 /**
- * 同じ種類の項目は 1 行にまとめ、最初に出た順に並べる
+ * 答えごとの XP の内訳を 1 つにまとめる。同じ種類（kind）の項目は XP と数を足して 1 行にし、最初に出た順に並べる
  */
-const mergeXpBreakdowns = (lists: readonly (readonly XpBreakdownItemResponse[])[]): XpBreakdownItemResponse[] => {
-  const merged = new Map<XpBreakdownItemResponse["kind"], XpBreakdownItemResponse>()
-  for (const item of lists.flat()) {
-    const current = merged.get(item.kind)
-    merged.set(item.kind, current
-      ? { amount: current.amount + item.amount, count: current.count + item.count, kind: item.kind }
+const mergeXpBreakdowns = (breakdownLists: readonly (readonly XpBreakdownItemResponse[])[]): XpBreakdownItemResponse[] => {
+  const mergedByKind = new Map<XpBreakdownItemResponse["kind"], XpBreakdownItemResponse>()
+  for (const item of breakdownLists.flat()) {
+    const mergedItem = mergedByKind.get(item.kind)
+    mergedByKind.set(item.kind, mergedItem
+      ? { amount: mergedItem.amount + item.amount, count: mergedItem.count + item.count, kind: item.kind }
       : { ...item })
   }
-  return [...merged.values()]
+  return [...mergedByKind.values()]
 }
 
 /**
- * 報酬が返ってきた答え（rewards がある）だけを足す。報酬が返っていない答えは XP が分からない（送り直すと api が同じ答えの報酬を返す）
+ * 単語帳の 1 回分で得た XP の合計と内訳を、報酬が返ってきた答え（rewards がある）だけから求める
  */
 export const summarizeSessionXp = (answers: readonly SessionAnswerRewards[]): SessionXpSummary => {
-  const saved = answers.flatMap(answer => (answer.rewards ? [answer.rewards] : []))
+  /**
+   * 報酬が返っていない答えは XP が分からないので足さない（送り直すと api が同じ答えの報酬を返す）
+   */
+  const savedRewards = answers.flatMap(answer => (answer.rewards ? [answer.rewards] : []))
   return {
-    breakdown: mergeXpBreakdowns(saved.map(rewards => rewards.xp.breakdown)),
-    earned: saved.reduce((sum, rewards) => sum + rewards.xp.earned, 0),
+    breakdown: mergeXpBreakdowns(savedRewards.map(rewards => rewards.xp.breakdown)),
+    earned: savedRewards.reduce((sum, rewards) => sum + rewards.xp.earned, 0),
   }
 }
 
 /**
- * 1 回分の答えのうち、報酬が返ってきた答えの連続日数をまとめる
+ * 単語帳の 1 回分の連続学習日数の報酬（日数・節目・救済）を、報酬が返ってきた答えからまとめる。報酬が 1 つも無ければ null
  */
 export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[]): StreakRewardSummary | null =>
   summarizeStreakRewards(answers.flatMap(answer => (answer.rewards ? [answer.rewards.streak] : [])))

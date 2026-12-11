@@ -1,4 +1,4 @@
-import type { PassageBlock } from "@repo/domain"
+import type { Passage } from "@repo/domain"
 
 import { convertChoiceIndexToLetter } from "../lib/question-generation/choice-letter"
 
@@ -48,14 +48,12 @@ export type VerifyQuestionsPromptQuestion = {
   prompt: string
 }
 
-export type VerifyQuestionsPromptInput = {
-  blocks: PassageBlock[]
+export type VerifyQuestionsPromptInput = Pick<Passage, "blocks" | "title" | "wordCount"> & {
   questions: VerifyQuestionsPromptQuestion[]
-  title: string
-  wordCount: number
 }
 
 /**
+ * 解答キーを見ない検証の user message を作る。番号つきのブロックの XML と、設問（1 始まりの番号）ごとの設問文と A〜D の選択肢を並べる。
  * 設問文と選択肢は本文と同じくエスケープしない
  */
 export const buildVerifyQuestionsUserContent = (input: VerifyQuestionsPromptInput): string => {

@@ -27,11 +27,20 @@ type FakeState = {
 export const createFakeClickHouseClient = (state: FakeState) => {
   const calls: RecordedCall[] = []
   const client = {
+    /**
+     * 実行した command の SQL を記録する
+     */
     command: async ({ query }: { query: string }) => {
       calls.push({ kind: "command", query })
     },
+    /**
+     * 実行した query の SQL を記録し、system.databases は state の pg_cdc と database から、system.tables は state の CDC のテーブルから答える
+     */
     query: async ({ query, query_params }: { query: string, query_params?: Record<string, unknown> }) => {
       calls.push({ kind: "query", query })
+      /**
+       * system.databases への name で絞った問い合わせに、state から答える行を作る
+       */
       const findDatabaseRows = () => {
         const name = query_params?.name
         if (name === CDC_DATABASE) return state.cdcEngineFull === undefined ? [] : [{ engine_full: state.cdcEngineFull }]

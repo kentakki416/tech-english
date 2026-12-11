@@ -10,10 +10,12 @@ const findErrorCode = (error: unknown): string | undefined => {
 }
 
 /**
- * コマンドが失敗したときの出力。error の message は出さず、code だけを付ける。
- * DrizzleQueryError は message に params（email などの入力）を含み、pg のエラーの message も入力の値を含むことがある
+ * コマンドが失敗したときに出す文を作る。summary に、エラーの code があれば `(code=...)` を付け、error の message は出さない
  */
 export const formatCommandFailure = (summary: string, error: unknown): string => {
+  /**
+   * DrizzleQueryError は message に params（email などの入力）を含み、pg のエラーの message も入力の値を含むことがあるので、code だけを付ける
+   */
   const code = findErrorCode(error)
   return code ? `${summary} (code=${code})` : summary
 }

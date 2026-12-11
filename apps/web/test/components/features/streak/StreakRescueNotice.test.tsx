@@ -8,6 +8,9 @@ const STORAGE_KEY = "tech-english:streak-rescue-notice"
 
 const MESSAGE = "昨日はお休みにして、連続日数をつなぎました。救済は残り 1 つです"
 
+/**
+ * 昨日を救済した知らせを、開発の Strict Mode で描く
+ */
 const renderNotice = () => render(
   <StrictMode>
     <StreakRescueNotice message={MESSAGE} rescuedDate="2026-12-05" />

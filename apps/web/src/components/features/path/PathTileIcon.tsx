@@ -9,11 +9,16 @@ const ICON_PATHS: Record<Exclude<PathTileIconName, "reward">, string> = {
 }
 
 /**
- * 線の太さはナビのアイコンと同じ 2 にし、同じ形がナビとマスで違う太さに見えないようにする（✓ だけは太く 3）。
- * ユニットの最後（reward）はアイコンの代わりに蛍籠の絵を置くので、何も描かない
+ * マスのアイコン（文法・練習・星・✓）を線の SVG で描く。reward（ユニットの最後）は何も描かない
  */
 export function PathTileIcon({ className = "", name }: { className?: string, name: PathTileIconName }) {
+  /**
+   * ユニットの最後は、アイコンの代わりに蛍籠の絵を置くので描かない
+   */
   if (name === "reward") return null
+  /**
+   * 線の太さはナビのアイコンと同じ 2 にし、同じ形がナビとマスで違う太さに見えないようにする（✓ だけは太く 3）
+   */
   return (
     <svg
       aria-hidden

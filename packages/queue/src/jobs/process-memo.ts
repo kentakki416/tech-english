@@ -5,9 +5,11 @@ export type ProcessMemoJobData = {
 }
 
 /**
- * 同じ memoId に対する重複 enqueue を防ぐための決定的 jobId。
- * BullMQ では同じ jobId のジョブを add しようとしても黙って捨てられる
- * (他の Queue 実装では best-effort)。
+ * メモの処理のジョブの jobId を memoId から作る。同じ memoId の重複 enqueue を防ぐため、同じ memoId なら同じ jobId にする
  */
 export const buildProcessMemoJobId = (memoId: number): string =>
+  /**
+   * BullMQ では同じ jobId のジョブを add しようとしても黙って捨てられる
+   * (他の Queue 実装では best-effort)。
+   */
   `process-memo-${memoId}`

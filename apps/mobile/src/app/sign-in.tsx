@@ -21,9 +21,8 @@ const DEV_LOGIN_USERS = [
 ] as const
 
 /**
- * ログイン。最初の画面で、単語の意味が出る体験をそのまま試せるようにする
- *
- * ログインに成功するとログイン状態が変わり、ルートレイアウトの Stack.Protected がタブへ移す（ここでは遷移しない）。
+ * ログイン画面。見出し・説明と、単語をタップすると意味が出て段落を長押しすると和訳になる本文を表示し、最初の画面でその体験を試せるようにする。
+ * 「GitHub でログイン」でログインし、失敗したらその知らせを出す。開発中は dev ユーザーでログインするリンクも出す
  */
 export default function SignInScreen() {
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
@@ -32,29 +31,41 @@ export default function SignInScreen() {
   const [isSigningIn, setIsSigningIn] = useState(false)
   const [isFailed, setIsFailed] = useState(false)
 
+  /**
+   * 長押しで出した段落の和訳を消す
+   */
   const endPeek = useCallback(() => setPeekBlock(null), [])
 
-  const toggleTranslation = useCallback((blockIndex: number) => {
-    setTranslatedBlocks(value => (value.has(blockIndex) ? new Set() : new Set([blockIndex])))
+  /**
+   * 段落の和訳を出し入れする。出せる段落は 1 つだけで、別の段落を押すとそちらに替わる
+   */
+  const toggleBlockTranslation = useCallback((blockIndex: number) => {
+    setTranslatedBlocks(currentTranslatedBlocks => (currentTranslatedBlocks.has(blockIndex) ? new Set() : new Set([blockIndex])))
   }, [])
 
+  /**
+   * GitHub でログインする。終わるまでボタンを押せなくし、失敗したら失敗の知らせを出す。取り消したときは知らせを出さずにボタンを戻す
+   */
   const pressSignIn = async () => {
     setIsSigningIn(true)
     setIsFailed(false)
-    const result = await signInWithGitHub()
+    const signInResult = await signInWithGitHub()
     /**
      * 成功したときはこの画面が外れるので、状態を戻すのは失敗・取り消しのときだけ
      */
-    if (result === "signedIn") return
-    setIsFailed(result === "failed")
+    if (signInResult === "signedIn") return
+    setIsFailed(signInResult === "failed")
     setIsSigningIn(false)
   }
 
+  /**
+   * 開発用に、email の dev ユーザーでログインする。終わるまでボタンを押せなくし、失敗したら失敗の知らせを出す
+   */
   const pressDevSignIn = async (email: string) => {
     setIsSigningIn(true)
     setIsFailed(false)
-    const result = await signInAsDevUser(email)
-    if (result === "signedIn") return
+    const signInResult = await signInAsDevUser(email)
+    if (signInResult === "signedIn") return
     setIsFailed(true)
     setIsSigningIn(false)
   }
@@ -85,7 +96,7 @@ export default function SignInScreen() {
               onLookupDictionary={lookUpDemoDictionary}
               onPeekEnd={endPeek}
               onPeekStart={setPeekBlock}
-              onToggleTranslation={toggleTranslation}
+              onToggleTranslation={toggleBlockTranslation}
               onWordCard={showWordCard}
             />
           </View>

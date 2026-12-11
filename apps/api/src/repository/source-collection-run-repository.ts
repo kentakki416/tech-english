@@ -14,7 +14,7 @@ export type CreateSourceCollectionRunResult =
  */
 export interface SourceCollectionRunRepository {
   /**
-   * queued の記録を作る
+   * ソースの収集の実行の記録を queued で作って返す。そのソースの収集中（queued / running）の記録が既にあれば、作らずに active_exists を返す
    */
   create(sourceId: number): Promise<CreateSourceCollectionRunResult>
   /**
@@ -23,15 +23,15 @@ export interface SourceCollectionRunRepository {
    */
   failTimedOut(input: { error: string; now: Date; sourceId?: number; staleBefore: Date }): Promise<number>
   /**
-   * そのソースの最新の記録（id の降順で 1 件）
+   * そのソースの最新の収集の実行の記録（id が最大の 1 件）を返す。記録が無ければ null
    */
   findLatestBySourceId(sourceId: number, options?: ReadOptions): Promise<SourceCollectionRun | null>
   /**
-   * ソースごとの最新の記録（ソースごとに id の降順で 1 件。記録の無いソースは含まない）
+   * ソースごとの最新の収集の実行の記録（ソースごとに id が最大の 1 件）を返す。記録の無いソースは含まない
    */
   findLatestPerSource(options?: ReadOptions): Promise<SourceCollectionRun[]>
   /**
-   * queued のままの記録を failed にする（Queue に積めなかったとき）。終わった時刻は DB の今の時刻（依頼の時刻より前にならないように）
+   * queued のままの記録を failed にして error を書く。queued でなければ何もしない。終わった時刻は DB の今の時刻にする
    */
   markQueuedAsFailed(input: { error: string; id: number }): Promise<void>
 }

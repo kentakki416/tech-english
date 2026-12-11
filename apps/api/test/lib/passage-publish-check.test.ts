@@ -2,6 +2,9 @@ import { listPublishViolations } from "../../src/lib/passage-publish-check"
 import type { AdminPassageDetail } from "../../src/repository"
 import { buildAdminPassageDetail, buildPassage, PASSAGE_BLOCKS } from "../fixture/passage-content"
 
+/**
+ * 問題の詳細の index 番目の設問を、overrides で上書きした詳細を返す
+ */
 const replaceQuestion = (
   detail: AdminPassageDetail,
   index: number,

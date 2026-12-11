@@ -14,6 +14,9 @@ export class UserPutGoalController {
     private _userRepository: UserRepository,
   ) {}
 
+  /**
+   * 自分の学習の目標（目標の文・期日・週の指標と値）を保存し、保存した目標を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     const body = parseRequest(updateUserGoalRequestSchema, req.body)
 

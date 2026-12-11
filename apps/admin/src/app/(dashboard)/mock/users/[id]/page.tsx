@@ -34,6 +34,9 @@ const UNSTUDIED_USER_STATS = {
  */
 const GOAL_METRIC_UNITS = { minutes: "分", passages: "問" }
 
+/**
+ * 学習のまとめの数字のカード 1 枚を表示する。見出し・数字と、下に補足（note）を出す
+ */
 function StatCard({ label, note, value }: { label: string, note: string, value: string }) {
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
@@ -44,6 +47,9 @@ function StatCard({ label, note, value }: { label: string, note: string, value: 
   )
 }
 
+/**
+ * 見出し（title）付きのカードの中に children を表示する
+ */
 function SideCard({ children, title }: { children: ReactNode, title: string }) {
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
@@ -54,14 +60,15 @@ function SideCard({ children, title }: { children: ReactNode, title: string }) {
 }
 
 /**
- * 学習のまとめ・カレンダー・学習履歴・単語帳はマイページと同じ数字
+ * ユーザーの詳細のモックを表示する。基本の情報・学習のまとめ・学習カレンダー・設問の種類ごとの正答率・週の目標・単語帳・学習履歴を出し、
+ * 右下のパネルで状態（通常・まだ学習していない・見つからない）を切り替える。数字はユーザーのマイページと同じ
  */
 export default async function MockUserDetailPage({ params, searchParams }: { params: Promise<{ id: string }>, searchParams: Promise<{ state?: string }> }) {
   const { id } = await params
   const { state } = await searchParams
-  const current = state === "unstudied" || state === "not-found" ? state : "normal"
+  const mockState = state === "unstudied" || state === "not-found" ? state : "normal"
   const user = MOCK_USERS.find(item => item.id === Number(id))
-  const isStudied = current === "normal" && user !== undefined && user.solvedAttempts > 0
+  const isStudied = mockState === "normal" && user !== undefined && user.solvedAttempts > 0
   /**
    * 学習のまとめはどのユーザーも alice の数字を使い、解いた回数だけ一覧の値に合わせる
    */
@@ -83,7 +90,7 @@ export default async function MockUserDetailPage({ params, searchParams }: { par
     { href: `/mock/users/${id}?state=not-found`, key: "not-found", label: "ユーザーが見つからない" },
   ]
 
-  if (current === "not-found" || !user) {
+  if (mockState === "not-found" || !user) {
     return (
       <>
         <PageBreadcrumb pageTitle="ユーザーの詳細" />
@@ -195,9 +202,9 @@ export default async function MockUserDetailPage({ params, searchParams }: { par
           </div>
         </div>
 
-        <UserAttemptList key={current} attempts={isStudied ? MOCK_USER_ATTEMPTS : []} />
+        <UserAttemptList key={mockState} attempts={isStudied ? MOCK_USER_ATTEMPTS : []} />
       </div>
-      <MockStatePanel current={current} states={states} />
+      <MockStatePanel current={mockState} states={states} />
     </>
   )
 }

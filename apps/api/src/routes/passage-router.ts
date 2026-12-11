@@ -13,6 +13,7 @@ type PassageRouterControllers = {
 }
 
 /**
+ * 問題の API（一覧・ランダムな 1 問・概要・挑戦を始める）の router を作る。渡された Controller のルートだけを登録する。
  * 認証必須（PUBLIC_PATHS に入れない）
  */
 export const passageRouter = (controllers: PassageRouterControllers): Router => {

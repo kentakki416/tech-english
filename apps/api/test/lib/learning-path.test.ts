@@ -1,7 +1,6 @@
-import type { GrammarContentStatus } from "@repo/domain"
+import { type GrammarContentStatus, filterVisibleGrammarCatalog } from "@repo/domain"
 import { loadGrammarCatalog } from "@repo/grammar-content"
 
-import { filterVisibleGrammarCatalog } from "../../src/lib/grammar-catalog"
 import { forTesting, isDefinedPathTileKey } from "../../src/lib/learning-path"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
 
@@ -14,7 +13,7 @@ const { buildLearningPathUnits } = forTesting
 const RELEASED_UNIT_TILE_KEYS: { chapterKey: string; tileKeys: string[] }[] = []
 
 /**
- * fixture の章の status を書き換え、本番と同じく下書きを出さずに組む
+ * fixture の章の status を statuses で書き換え、本番と同じく下書きを出さずに学習パスのユニットを組んで、ユニットの key の並びを返す
  */
 const listVisibleUnitKeys = (statuses: Partial<Record<string, GrammarContentStatus>>) => {
   const fixture = buildGrammarCatalogFixture()

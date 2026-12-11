@@ -28,7 +28,7 @@ type PassageSourceOverrides = Partial<SourceInsert> & { tags?: string[] }
 let sequence = 0
 
 /**
- * 連番（content_hash・メールアドレスなど unique な列に使う）
+ * unique な列（content_hash・メールアドレスなど）に入れる連番を返す。ファイルの中の sequence を 1 つ進める
  */
 const issueSequence = (): number => {
   sequence++
@@ -36,7 +36,8 @@ const issueSequence = (): number => {
 }
 
 /**
- * ソースを入れ、tags（既定は react）を付ける
+ * React 公式ドキュメントの GitHub のソース（`sources` テーブルの行）を入れて tags（既定は react）を付け、入れた行を返す。
+ * repository は連番を付けて毎回変える
  */
 export const insertPassageSource = async ({ tags: tagNames = ["react"], ...overrides }: PassageSourceOverrides = {}) => {
   const [row] = await testDb
@@ -60,6 +61,9 @@ export const insertPassageSource = async ({ tags: tagNames = ["react"], ...overr
   return row
 }
 
+/**
+ * ソースの取得文書（`source_documents` テーブルの行）を入れ、入れた行を返す。path の既定は React の Effects の文書
+ */
 export const insertPassageDocument = async (sourceId: number, path = "src/content/learn/synchronizing-with-effects.md") => {
   const [row] = await testDb.insert(sourceDocuments).values({ path, sourceId }).returning()
   return row
@@ -119,7 +123,7 @@ export const insertPassageContent = async (passageId: number) => {
 }
 
 /**
- * ソース・取得文書・下書き（設問・用語集つき）をまとめて入れる
+ * ソース・取得文書・下書き（設問・用語集つき）をまとめて入れ、入れた行（source・document・passage・glossary・questions）を返す
  */
 export const insertGeneratedPassage = async (overrides: Partial<PassageInsert> = {}) => {
   const source = await insertPassageSource()
@@ -130,7 +134,7 @@ export const insertGeneratedPassage = async (overrides: Partial<PassageInsert> =
 }
 
 /**
- * サイト（website）のソースの列。insertPassageSource の overrides に渡す
+ * サイト（website）の Go 公式ドキュメントのソースの列を作る。siteUrl は連番を付けて毎回変える
  */
 export const buildWebsiteSourceValues = (overrides: PassageSourceOverrides = {}): PassageSourceOverrides => ({
   branch: null,
@@ -160,6 +164,9 @@ export const insertPublishedPassage = async (sourceDocumentId: number, overrides
     ...overrides,
   })
 
+/**
+ * 挑戦するユーザー（`users` テーブルの行）を、連番のメールアドレスで入れ、入れた行を返す
+ */
 export const insertAttemptUser = async () => {
   const [user] = await testDb
     .insert(users)
@@ -180,6 +187,9 @@ export const insertReadingAttempt = async (passageId: number, overrides: Partial
   return attempt
 }
 
+/**
+ * ユーザーが 2026-10-12 に 3 問中 correctCount 問正解で提出した挑戦（150 秒・時間内）を入れ、入れた行を返す。overrides で列を上書きする
+ */
 export const insertSubmittedAttempt = async (
   passageId: number,
   userId: number,

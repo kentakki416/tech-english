@@ -7,6 +7,7 @@ export const metadata: Metadata = {
 }
 
 /**
+ * アカウントの削除の完了の頁。削除したことと GitHub 側の連携の解除のしかた、ログイン画面へのリンクを表示する。
  * cookie を消した後に開くので、データを取得せずナビも出さない
  */
 export default function DeleteAccountDonePage() {

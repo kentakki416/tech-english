@@ -12,6 +12,10 @@ const DELETED_ITEMS: { description: string, label: string }[] = [
   { description: "設定と、各端末に予約された通知", label: "リマインダー" },
 ]
 
+/**
+ * アカウントの削除のフォーム（モック）。削除されるデータの説明と確認の文言の入力欄を表示し、文言が合っているときだけ削除のボタンを押せる。
+ * 押すと削除の完了の表示に切り替える（送信はしない）。initialDone なら完了の表示で始める
+ */
 export function DeleteAccountForm({ initialDone }: { initialDone: boolean }) {
   const [confirmation, setConfirmation] = useState("")
   const [isDone, setIsDone] = useState(initialDone)

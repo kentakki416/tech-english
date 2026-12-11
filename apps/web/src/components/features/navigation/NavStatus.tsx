@@ -24,10 +24,18 @@ const PLACEHOLDER_SIZE_CLASS: Record<NavStatusLayout, string> = defineClassNames
   "top": "h-11 w-46",
 })
 
+/**
+ * NavStatus を取得する間、layout ごとに取得後と同じ大きさの空の場所を出す（読み上げない）
+ */
 export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
   return <div aria-hidden className={PLACEHOLDER_SIZE_CLASS[layout]} />
 }
 
+/**
+ * ナビに、連続学習日数と救済の残り・XP の累計・アカウントのメニューを layout に合わせて並べる。
+ * side はサイドバーの下に縦に並べ（サイドバーを広げたときはアバターだけ）、side-header は連続学習日数と XP、top は 3 つを横に並べる。
+ * 学習の記録を取れなかったときは連続学習日数と XP を出さず、ユーザーを取れなかったときはアバターを名前と画像なしで出す
+ */
 export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   const [user, stats] = await Promise.all([getUser().catch(ignoreUnlessNavigation), getUserStats().catch(ignoreUnlessNavigation)])
   const streakProps = stats && {
@@ -35,7 +43,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
     hasStudiedToday: hasStudiedToday(stats.streak),
     rescues: { available: stats.streak.rescues_available, max: stats.streak.rescues_max },
   }
-  const streak = streakProps && <StreakIndicator {...streakProps} />
+  const streakIndicator = streakProps && <StreakIndicator {...streakProps} />
 
   switch (layout) {
   case "side":
@@ -53,14 +61,14 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   case "side-header":
     return (
       <div className="flex h-6 items-center gap-4">
-        {streak}
+        {streakIndicator}
         {stats && <XpIndicator total={stats.xp.total} />}
       </div>
     )
   case "top":
     return (
       <div className="flex items-center gap-3">
-        {streak}
+        {streakIndicator}
         {stats && <XpIndicator total={stats.xp.total} />}
         <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="bottom" />
       </div>

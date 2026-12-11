@@ -3,6 +3,9 @@ import type { JobMessage, TrackEventJobData } from "@repo/queue"
 import { trackEvent } from "../../src/jobs/track-event"
 import type { EventRepository } from "../../src/repository"
 
+/**
+ * events を持つ track-event のジョブのメッセージを作る
+ */
 const buildMessage = (
   events: TrackEventJobData["events"],
 ): JobMessage<TrackEventJobData> => ({
@@ -11,6 +14,9 @@ const buildMessage = (
   id: "job-1",
 })
 
+/**
+ * テスト用の行動イベント（web の memo_viewed）を作る。overrides で項目を上書きする
+ */
 const buildEvent = (
   overrides: Partial<TrackEventJobData["events"][number]> = {},
 ): TrackEventJobData["events"][number] => ({

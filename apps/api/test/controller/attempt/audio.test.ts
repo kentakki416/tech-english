@@ -34,6 +34,9 @@ attachUnhandledExceptionHandler(appWithoutBase)
 
 const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")
 
+/**
+ * PUBLISHED_AT に公開した問題と、それに挑戦中のテスト用のユーザーを入れ、挑戦・問題・ユーザーの access token・ユーザーを返す
+ */
 const setupAttempt = async () => {
   const { passage } = await insertGeneratedPassage({ publishedAt: PUBLISHED_AT, status: "published" })
   const { token, user } = await createTestUser()
@@ -42,7 +45,7 @@ const setupAttempt = async () => {
 }
 
 /**
- * ready のマニフェスト（test/fixture/passage-audio.ts の buildAudioManifest）の URL の形
+ * ready の読み上げの音声で期待するレスポンスを作る。URL は test/fixture/passage-audio.ts の buildAudioManifest のマニフェストのキーを AUDIO_PUBLIC_URL_BASE につないだ形
  */
 const buildExpectedReadyResponse = (passageId: number) => {
   const urlPrefix = `https://audio.example.com/passages/${passageId}/${AUDIO_TEXT_HASH}`

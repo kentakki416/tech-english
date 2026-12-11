@@ -11,6 +11,10 @@ type ThemeContextType = {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
+/**
+ * 画面のテーマ（light / dark）と切り替える操作を子に渡す。テーマは localStorage の theme に保存して次に開いたときも使い、
+ * dark のときは html 要素に dark のクラスを付ける
+ */
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -39,6 +43,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [theme])
 
+  /**
+   * light と dark を切り替える
+   */
   const toggleTheme = () => {
     setTheme((prevTheme) => (prevTheme === "light" ? "dark" : "light"))
   }
@@ -50,6 +57,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
   )
 }
 
+/**
+ * ThemeProvider が渡すテーマと切り替える操作を返す。ThemeProvider の外で呼ぶと例外を投げる
+ */
 export const useTheme = () => {
   const context = useContext(ThemeContext)
   if (context === undefined) {

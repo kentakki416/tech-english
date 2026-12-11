@@ -118,10 +118,13 @@ describe("POST /api/admin/url-import/preview", () => {
     it("同じ URL を続けて確認すると、2 回目はサイトに取りに行かない", async () => {
       await insertWebsiteSource()
       mockFetchAndExtractPage.mockResolvedValue({ kind: "ok", page: buildFetchedPage() })
-      const send = async () => request(app).post("/api/admin/url-import/preview").set("Authorization", `Bearer ${adminToken}`).send({ url: PAGE_URL })
+      /**
+       * admin の access token を付けて、PAGE_URL を URL からの取り込みの確認の API に送る
+       */
+      const previewPageUrl = async () => request(app).post("/api/admin/url-import/preview").set("Authorization", `Bearer ${adminToken}`).send({ url: PAGE_URL })
 
-      const first = await send()
-      const second = await send()
+      const first = await previewPageUrl()
+      const second = await previewPageUrl()
 
       expect(second.status).toBe(200)
       expect(second.body).toEqual(first.body)

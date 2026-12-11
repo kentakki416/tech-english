@@ -205,22 +205,25 @@ const DEMO_DICTIONARY: Record<string, string> = {
 }
 
 /**
- * 見出し語そのまま → 語尾の規則を外した候補の順に試す。
- * 本番は api が引く（ログイン前は api を呼べないため、デモだけ手元の抜粋で引く）
+ * 単語を手元の英和辞書の抜粋（DEMO_DICTIONARY）で引き、見つかった見出し語と意味を返す。
+ * 小文字にして所有格の 's を外した語、語尾の規則（-ies・-es・-s・-ed・-ing など）を外した語の順に試し、どれも無ければ null を返す
  */
 export const lookUpDemoDictionary = async (word: string): Promise<DictionaryLookupResult | null> => {
-  const lower = word.toLowerCase().replace(/['’]s$/, "")
+  const normalizedWord = word.toLowerCase().replace(/['’]s$/, "")
   const candidates = [
-    lower,
-    lower.replace(/ies$/, "y"),
-    lower.replace(/es$/, ""),
-    lower.replace(/s$/, ""),
-    lower.replace(/ed$/, ""),
-    lower.replace(/ed$/, "e"),
-    lower.replace(/ing$/, ""),
-    lower.replace(/ing$/, "e"),
-    lower.replace(/d$/, ""),
+    normalizedWord,
+    normalizedWord.replace(/ies$/, "y"),
+    normalizedWord.replace(/es$/, ""),
+    normalizedWord.replace(/s$/, ""),
+    normalizedWord.replace(/ed$/, ""),
+    normalizedWord.replace(/ed$/, "e"),
+    normalizedWord.replace(/ing$/, ""),
+    normalizedWord.replace(/ing$/, "e"),
+    normalizedWord.replace(/d$/, ""),
   ]
+  /**
+   * ログイン前は api を呼べないので、手元の抜粋で引く
+   */
   const headword = candidates.find(candidate => DEMO_DICTIONARY[candidate])
   return headword ? { headword, meaningJa: DEMO_DICTIONARY[headword] } : null
 }

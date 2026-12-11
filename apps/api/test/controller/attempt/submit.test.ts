@@ -3,6 +3,7 @@ import request from "supertest"
 import { SUBMIT_ATTEMPT_MAX_WORD_LENGTH, SUBMIT_ATTEMPT_MAX_WORD_LOOKUPS } from "@repo/api-schema"
 import { attemptAnswers, attemptWordLookups, dictionaryEntries, eq, learningPathCompletions, readingAttempts, users } from "@repo/db"
 import { addDaysToDate, MAX_QUESTIONS_PER_PASSAGE } from "@repo/domain"
+import { NoopEventTracker } from "@repo/events"
 
 import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { UserStatsController } from "../../../src/controller/user/stats"
@@ -20,7 +21,7 @@ import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
-import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
@@ -42,6 +43,7 @@ app.use(
       streakRescueRepository,
       transactionRunner,
       userRepository,
+      new NoopEventTracker(),
     ),
   }),
 )
@@ -73,11 +75,6 @@ const EXPECTED_EVIDENCES = [
 ]
 
 /**
- * その時点のタイムゾーンでの日付（YYYY-MM-DD。sv-SE の日付の書式は ISO 8601 と同じ）
- */
-const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
-
-/**
  * 設問・用語集つきの公開中の問題と、ログインしたユーザーの開始から 10 分たった挑戦中を入れる
  */
 const setupAttempt = async (attemptOverrides: Partial<typeof readingAttempts.$inferInsert> = {}) => {
@@ -89,7 +86,7 @@ const setupAttempt = async (attemptOverrides: Partial<typeof readingAttempts.$in
 }
 
 /**
- * 設問 1 は正解（B）、設問 2 は不正解（A）、設問 3 は未回答。調べた単語は用語集 1 件・辞書 2 件（同じ effect を 2 回）
+ * 挑戦の提出のリクエストのボディを作る。設問 1 は正解（B）、設問 2 は不正解（A）、設問 3 は未回答で、調べた単語は用語集 1 件・辞書 2 件（同じ effect を 2 回）
  */
 const buildRequestBody = (questionIds: number[], glossaryEntryId: number) => ({
   active_seconds: 150,
@@ -107,17 +104,29 @@ const buildRequestBody = (questionIds: number[], glossaryEntryId: number) => ({
   ],
 })
 
+/**
+ * 挑戦の行（`reading_attempts` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectAttempt = async (id: number) => {
   const [row] = await testDb.select().from(readingAttempts).where(eq(readingAttempts.id, id))
   return row
 }
 
+/**
+ * 挑戦の回答の行（`attempt_answers` テーブル）を id の順に読む
+ */
 const selectAnswers = async (attemptId: number) =>
   testDb.select().from(attemptAnswers).where(eq(attemptAnswers.attemptId, attemptId)).orderBy(attemptAnswers.id)
 
+/**
+ * 挑戦で調べた単語の行（`attempt_word_lookups` テーブル）を id の順に読む
+ */
 const selectWordLookups = async (attemptId: number) =>
   testDb.select().from(attemptWordLookups).where(eq(attemptWordLookups.attemptId, attemptId)).orderBy(attemptWordLookups.id)
 
+/**
+ * ユーザーの学習パスの埋めたマスの行（`learning_path_completions` テーブル）を id の順に読む
+ */
 const selectPathCompletions = async (userId: number) =>
   testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, userId)).orderBy(learningPathCompletions.id)
 

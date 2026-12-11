@@ -4,6 +4,9 @@ import type { ExpiredAttempt } from "@repo/api-schema"
 
 import { ExpiredAttemptNotice } from "@/components/features/attempt/ExpiredAttemptNotice"
 
+/**
+ * 期限が切れた挑戦を作る。問題（ID 119）が公開中かを isPublished で決める
+ */
 const buildExpiredAttempt = (isPublished: boolean): ExpiredAttempt => ({
   id: 160,
   passage: { id: 119, difficulty: 1, is_published: isPublished, title: "Responding to events", word_count: 325 },

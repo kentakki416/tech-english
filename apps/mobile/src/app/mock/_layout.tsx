@@ -9,6 +9,9 @@ import { View } from "react-native"
 
 import { MOCK_COLORS } from "@/const/mock-theme"
 
+/**
+ * デザインモックの画面のレイアウト。フォントを読み込むまで背景だけを表示し、読み込んだらモックの画面のスタックを表示する（開始確認は下から出るモーダル）
+ */
 export default function MockLayout() {
   const [isFontLoaded] = useFonts({
     IBMPlexMono_400Regular,

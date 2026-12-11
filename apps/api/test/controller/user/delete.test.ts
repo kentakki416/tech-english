@@ -75,6 +75,9 @@ const createRefreshToken = async (userId: number): Promise<{ jti: string; token:
   return refreshToken
 }
 
+/**
+ * ユーザーの行（`users` テーブル）が残っているかを返す
+ */
 const hasUserRow = async (userId: number): Promise<boolean> =>
   (await testDb.$count(users, eq(users.id, userId))) > 0
 

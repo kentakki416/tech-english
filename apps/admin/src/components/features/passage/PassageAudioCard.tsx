@@ -26,21 +26,23 @@ type Props = {
 const MAX_AUDIO_ATTEMPTS = 3
 
 /**
- * 状態ごとの本文。準備中・生成中は、前に作った音声があれば前回の作成日時も出す
- * （公開し直した後の確認待ち。非公開に戻した問題の作成済みの音声も、API が準備中として返す）。
- * 作成済みで作り直しの依頼があれば、依頼の日時も出す
+ * 音声のカードに状態と並べて出す文を返す。準備中・生成中は前に作った音声があれば前回の作成日時、作成済みは作成日時と作り直しの依頼の日時（依頼があるときだけ）、
+ * 失敗は失敗した回数を出す
  */
 const listAudioMessages = (audio: AdminPassageAudio): string[] => {
-  const previous = audio.generated_at ? [`前回の作成：${formatDateTime(audio.generated_at)}`] : []
+  /**
+   * 準備中・生成中で前に作った音声があるのは、公開し直した後の確認待ちのとき（非公開に戻した問題の作成済みの音声も、API が準備中として返す）
+   */
+  const previousGeneratedMessages = audio.generated_at ? [`前回の作成：${formatDateTime(audio.generated_at)}`] : []
   switch (audio.status) {
   case "pending":
-    return ["公開から最大 1 時間で作成されます。", ...previous]
+    return ["公開から最大 1 時間で作成されます。", ...previousGeneratedMessages]
   case "generating":
-    return ["生成タスクが音声を作成しています。", ...previous]
+    return ["生成タスクが音声を作成しています。", ...previousGeneratedMessages]
   case "ready": {
-    const created = `作成日時：${audio.generated_at ? formatDateTime(audio.generated_at) : "―"}`
-    if (!audio.regenerate_requested_at) return [created]
-    return [created, `作り直しを待っています（依頼：${formatDateTime(audio.regenerate_requested_at)}）`]
+    const generatedMessage = `作成日時：${audio.generated_at ? formatDateTime(audio.generated_at) : "―"}`
+    if (!audio.regenerate_requested_at) return [generatedMessage]
+    return [generatedMessage, `作り直しを待っています（依頼：${formatDateTime(audio.regenerate_requested_at)}）`]
   }
   case "failed":
     return [`音声の作成に ${MAX_AUDIO_ATTEMPTS} 回失敗しました。`]
@@ -48,8 +50,8 @@ const listAudioMessages = (audio: AdminPassageAudio): string[] => {
 }
 
 /**
- * 作成済みでエラーがあるのは、voice の変更・作り直しに失敗して前の音声を出し続けているとき。
- * 再試行は下書きに戻した問題でも押せる（音声が作られるのは公開し直した後）
+ * 問題の読み上げの音声のカード。状態と作成日時、作成の失敗・作り直しの失敗のエラーを出す。
+ * 失敗なら「再試行」、作成済みなら確認のダイアログの後に「作り直す」を Server Action に送り、成功したら詳細を取り直す
  */
 export function PassageAudioCard({ audio, passageId }: Props) {
   const router = useRouter()
@@ -57,11 +59,20 @@ export function PassageAudioCard({ audio, passageId }: Props) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isRegenerateOpen, setIsRegenerateOpen] = useState(false)
   const { color, label } = AUDIO_STATUS_LABELS[audio.status]
+  /**
+   * 再試行は下書きに戻した問題でも押せる（音声が作られるのは公開し直した後）
+   */
   const isFailed = audio.status === "failed"
   const canRegenerate = audio.status === "ready" && audio.regenerate_requested_at === null
+  /**
+   * 作成済みでエラーがあるのは、voice の変更・作り直しに失敗して前の音声を出し続けているとき
+   */
   const hasReadyError = audio.status === "ready" && audio.last_error !== null
 
-  const runAudioAction = (action: (id: number) => Promise<PassageActionResult>) => {
+  /**
+   * 音声の操作（再試行・作り直し）の Server Action を transition の中で呼ぶ。成否にかかわらずダイアログを閉じ、失敗ならエラーを出し、成功なら詳細を取り直す
+   */
+  const executeAudioAction = (action: (id: number) => Promise<PassageActionResult>) => {
     setErrorMessage(null)
     startTransition(async () => {
       const result = await action(passageId)
@@ -86,7 +97,7 @@ export function PassageAudioCard({ audio, passageId }: Props) {
             <button
               className={`${outlineButtonClass} disabled:cursor-not-allowed disabled:opacity-50`}
               disabled={isPending}
-              onClick={() => runAudioAction(retryPassageAudioAction)}
+              onClick={() => executeAudioAction(retryPassageAudioAction)}
               type="button"
             >
               {isPending ? "再試行中…" : "再試行"}
@@ -127,7 +138,7 @@ export function PassageAudioCard({ audio, passageId }: Props) {
           <button
             className={primaryButtonClass}
             disabled={isPending}
-            onClick={() => runAudioAction(regeneratePassageAudioAction)}
+            onClick={() => executeAudioAction(regeneratePassageAudioAction)}
             type="button"
           >
             {isPending ? "依頼中…" : "作り直す"}

@@ -3,6 +3,9 @@ import React from "react"
 
 import { useTheme } from "@/features/theme/theme.context"
 
+/**
+ * ライトとダークの表示を切り替える、ブランドの色の大きめの丸いボタン。今の表示に合わせたアイコンを出す
+ */
 export default function ThemeTogglerTwo() {
   const { toggleTheme } = useTheme()
   return (

@@ -1,6 +1,9 @@
 import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 学習履歴を読み込む間に出す骨組み。見出しと説明、日ごとの見出しと挑戦の行の形を灰色で並べ、待ちのルミを出す
+ */
 export default function HistoryLoading() {
   return (
     <main className="relative mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">

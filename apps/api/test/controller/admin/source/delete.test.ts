@@ -29,7 +29,10 @@ attachUnhandledExceptionHandler(app)
 
 let adminToken: string
 
-const del = (id: number | string) => request(app).delete(`/api/admin/source/${id}`).set("Authorization", `Bearer ${adminToken}`)
+/**
+ * admin の access token を付けて、ソースの削除の API を呼ぶ
+ */
+const deleteSourceAsAdmin = (id: number | string) => request(app).delete(`/api/admin/source/${id}`).set("Authorization", `Bearer ${adminToken}`)
 
 beforeEach(async () => {
   await cleanupTestData()
@@ -51,7 +54,7 @@ describe("DELETE /api/admin/source/:id", () => {
       await insertPassages(document.id, "draft", 1)
       await insertPassages(document.id, "rejected", 1)
 
-      const res = await del(source.id)
+      const res = await deleteSourceAsAdmin(source.id)
 
       expect(res.status).toBe(204)
       expect(res.text).toBe("")
@@ -67,7 +70,7 @@ describe("DELETE /api/admin/source/:id", () => {
       const [passage] = await testDb.select().from(passages)
       await insertReadingAttempt(passage.id)
 
-      const res = await del(source.id)
+      const res = await deleteSourceAsAdmin(source.id)
 
       expect(res.status).toBe(204)
       expect(await testDb.select().from(sources)).toHaveLength(0)
@@ -78,7 +81,7 @@ describe("DELETE /api/admin/source/:id", () => {
     it("サイトのソースも消せる", async () => {
       const source = await insertWebsiteSource()
 
-      const res = await del(source.id)
+      const res = await deleteSourceAsAdmin(source.id)
 
       expect(res.status).toBe(204)
       expect(await testDb.select().from(sources)).toHaveLength(0)
@@ -88,7 +91,7 @@ describe("DELETE /api/admin/source/:id", () => {
       const source = await insertGitHubSource()
       await insertSourceCollectionRun({ sourceId: source.id, startedAt: new Date("2020-01-01T00:00:00.000Z"), status: "running" })
 
-      const res = await del(source.id)
+      const res = await deleteSourceAsAdmin(source.id)
 
       expect(res.status).toBe(204)
       expect(await testDb.select().from(sources)).toHaveLength(0)
@@ -96,7 +99,7 @@ describe("DELETE /api/admin/source/:id", () => {
 
     it("消した同じリポジトリをもう一度登録できる", async () => {
       const source = await insertGitHubSource({ repository: GITHUB_REQUEST.repository })
-      await del(source.id)
+      await deleteSourceAsAdmin(source.id)
 
       const res = await request(app)
         .post("/api/admin/source")
@@ -114,7 +117,7 @@ describe("DELETE /api/admin/source/:id", () => {
       await insertPassages(document.id, "published", 1)
       await insertSourceCollectionRun({ sourceId: source.id, startedAt: new Date(), status: "running" })
 
-      const res = await del(source.id)
+      const res = await deleteSourceAsAdmin(source.id)
 
       expect(res.status).toBe(409)
       expect(await testDb.select().from(passages)).toHaveLength(1)
@@ -123,13 +126,13 @@ describe("DELETE /api/admin/source/:id", () => {
     })
 
     it("存在しない id なら 404 を返す", async () => {
-      const res = await del(999999)
+      const res = await deleteSourceAsAdmin(999999)
 
       expect(res.status).toBe(404)
     })
 
     it("id が数値でないと 400 を返す", async () => {
-      const res = await del("abc")
+      const res = await deleteSourceAsAdmin("abc")
 
       expect(res.status).toBe(400)
     })

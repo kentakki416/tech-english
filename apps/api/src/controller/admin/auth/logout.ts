@@ -12,6 +12,9 @@ import * as service from "../../../service"
 export class AdminAuthLogoutController {
   constructor(private _adminRefreshTokenRepository: RefreshTokenRepository) {}
 
+  /**
+   * admin の refresh token を失効させる（Redis から消す）。検証できない token でも 200 を返す
+   */
   public async execute(req: Request, res: Response) {
     logger.info("AdminAuthLogoutController: Logging out")
 

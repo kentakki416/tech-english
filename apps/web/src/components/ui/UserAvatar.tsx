@@ -1,7 +1,7 @@
 import Image from "next/image"
 
 /**
- * 表示の大きさは className の size-* で、size（px）は画像の取得サイズ
+ * 利用者のアイコンを丸く描く。avatarUrl があればその画像を、無ければ名前の頭文字（大文字）を出し、名前（無ければ「ユーザー」）で読み上げる
  */
 export function UserAvatar({
   avatarUrl,
@@ -10,8 +10,14 @@ export function UserAvatar({
   size,
 }: {
   avatarUrl: string | null
+  /**
+   * 表示の大きさ（size-*）はここで決める
+   */
   className: string
   name: string | null
+  /**
+   * 画像の取得の大きさ（px）
+   */
   size: number
 }) {
   const label = name ?? "ユーザー"

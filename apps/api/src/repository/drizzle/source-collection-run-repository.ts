@@ -18,7 +18,7 @@ export class DrizzleSourceCollectionRunRepository implements SourceCollectionRun
   public async create(sourceId: number): Promise<CreateSourceCollectionRunResult> {
     try {
       const [row] = await this._db.insert(sourceCollectionRuns).values({ sourceId, status: "queued" }).returning()
-      return { kind: "created", run: this._toDomain(row) }
+      return { kind: "created", run: this._convertRowToDomain(row) }
     } catch (error) {
       /**
        * このテーブルの unique は主キーと、収集中の記録の部分 unique index だけなので、違反はそのソースが収集中であることを表す
@@ -53,7 +53,7 @@ export class DrizzleSourceCollectionRunRepository implements SourceCollectionRun
       .where(eq(sourceCollectionRuns.sourceId, sourceId))
       .orderBy(desc(sourceCollectionRuns.id))
       .limit(1)
-    return row ? this._toDomain(row) : null
+    return row ? this._convertRowToDomain(row) : null
   }
 
   public async findLatestPerSource(options?: ReadOptions): Promise<SourceCollectionRun[]> {
@@ -62,17 +62,23 @@ export class DrizzleSourceCollectionRunRepository implements SourceCollectionRun
       .selectDistinctOn([sourceCollectionRuns.sourceId])
       .from(sourceCollectionRuns)
       .orderBy(sourceCollectionRuns.sourceId, desc(sourceCollectionRuns.id))
-    return rows.map((row) => this._toDomain(row))
+    return rows.map((row) => this._convertRowToDomain(row))
   }
 
   public async markQueuedAsFailed(input: { error: string; id: number }): Promise<void> {
     await this._db
       .update(sourceCollectionRuns)
+      /**
+       * 終わった時刻が依頼の時刻より前にならないように、DB の今の時刻にする
+       */
       .set({ error: input.error, finishedAt: sql`now()`, status: "failed" })
       .where(and(eq(sourceCollectionRuns.id, input.id), eq(sourceCollectionRuns.status, "queued")))
   }
 
-  private _toDomain(row: SourceCollectionRunRow): SourceCollectionRun {
+  /**
+   * source_collection_runs テーブルの行を、domain の収集の実行の記録（SourceCollectionRun）に写す
+   */
+  private _convertRowToDomain(row: SourceCollectionRunRow): SourceCollectionRun {
     return {
       id: row.id,
       createdPassageCount: row.createdPassageCount,

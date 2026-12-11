@@ -26,7 +26,13 @@ export type EnqueueOptions = {
 }
 
 export interface JobQueue<T> {
+  /**
+   * queue の接続を閉じる
+   */
   close(): Promise<void>
+  /**
+   * ジョブを queue に入れる。delayMs だけ遅らせて処理し、同じ jobId のジョブが既にあれば入れない（実装によっては無視される）
+   */
   enqueue(data: T, options?: EnqueueOptions): Promise<void>
 }
 
@@ -39,9 +45,9 @@ export type StartWorkerOptions<T> = {
   queueName: string
 }
 
-/**
- * close() は新規取得を止め、in-flight ジョブの完了を待ってから resolve する
- */
 export interface JobConsumer {
+  /**
+   * 新規取得を止め、in-flight ジョブの完了を待ってから resolve する
+   */
   close(): Promise<void>
 }

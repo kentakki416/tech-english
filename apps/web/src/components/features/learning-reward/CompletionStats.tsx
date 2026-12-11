@@ -30,7 +30,7 @@ const CARD_STAGGER_MS = 120
 const FOOTNOTE_DELAY_MS = 760
 
 /**
- * 札の数（文法の節をもう一度完了したときは 2 つ）にかかわらず、等しい幅で 1 行に並べる
+ * 得たものの札（CompletionStatCard）を、札の数（文法の節をもう一度完了したときは 2 つ）にかかわらず等しい幅で 1 行に並べ、下に内訳の 1 行（footnote）を出す
  */
 export function CompletionStats({ children, footnote }: { children: ReactNode, footnote: string | null }) {
   return (
@@ -42,7 +42,7 @@ export function CompletionStats({ children, footnote }: { children: ReactNode, f
 }
 
 /**
- * 数は 0 から増えるが、読み上げには数える途中の値を渡さず、最後の値だけを読ませる
+ * 得たもの 1 つの札（名前・値・補足）を出す。動かすときは値を 0 から数え上げて見せ、計算中（isPending）は値の代わりに「…」と「計算しています」を出す
  */
 export function CompletionStatCard({
   format,
@@ -79,6 +79,9 @@ export function CompletionStatCard({
       <dd className={`mt-1 font-display text-[26px] leading-none font-extrabold whitespace-nowrap tabular-nums ${tone === "xp" ? "text-select" : "text-fg"}`}>
         {isPending ? "…" : (
           <>
+            {/**
+              * 数は 0 から増えるが、読み上げには数える途中の値を渡さず、最後の値だけを読ませる
+              */}
             <span aria-hidden>{formatCompletionStatValue(format, shownValue)}{suffix}</span>
             <span className="sr-only">{formatCompletionStatValue(format, value)}{suffix}</span>
           </>

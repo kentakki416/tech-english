@@ -19,17 +19,9 @@ export type PassageAttemptSummary = {
   passageId: number
 }
 
-export type CreateReadingAttemptInput = {
-  passageId: number
-  startedAt: Date
-  /**
-   * 開始時点の問題の制限時間
-   */
-  timeLimitSeconds: number
-  userId: number
-}
+export type CreateReadingAttemptInput = Pick<ReadingAttempt, "passageId" | "startedAt" | "timeLimitSeconds" | "userId">
 
-export type SubmitReadingAttemptInput = {
+export type SubmitReadingAttemptInput = Pick<ReadingAttempt, "translatedBlockCount" | "wordLookupCount"> & {
   attemptId: number
   correctCount: number
   elapsedSeconds: number
@@ -44,12 +36,10 @@ export type SubmitReadingAttemptInput = {
    */
   studyDate: string
   submittedAt: Date
-  translatedBlockCount: number
   /**
    * 和訳を出した設問の数（設問の数で切り詰めた値）
    */
   translatedQuestionCount: number
-  wordLookupCount: number
 }
 
 export type InsertAttemptAnswerInput = Omit<AttemptAnswer, "createdAt" | "id" | "updatedAt">
@@ -84,6 +74,9 @@ export interface ReadingAttemptRepository {
    * そのユーザーの started_at <= aliveSince の in_progress を expired にし、更新した件数を返す
    */
   expireStale(userId: number, aliveSince: Date): Promise<number>
+  /**
+   * そのユーザーのその問題の期限内の挑戦中（started_at > aliveSince の in_progress）を返す。無ければ null
+   */
   findAliveInProgress(userId: number, passageId: number, aliveSince: Date, options?: ReadOptions): Promise<ReadingAttempt | null>
   /**
    * そのユーザーの期限内の挑戦中を、問題の状態を問わず started_at → id の昇順（先に期限が切れる順）で返す。難易度の無い問題の挑戦は除く
@@ -103,11 +96,11 @@ export interface ReadingAttemptRepository {
    */
   findWordLookupsWithMeaning(attemptId: number, options?: ReadOptions): Promise<WordLookupWithMeaning[]>
   /**
-   * 空配列なら何もしない
+   * 挑戦の設問ごとの回答を書く。空配列なら何もしない。tx を渡すとそのトランザクションで書く
    */
   insertAnswers(answers: InsertAttemptAnswerInput[], tx?: TransactionContext): Promise<void>
   /**
-   * 空配列なら何もしない
+   * 挑戦の中で調べた単語を書く。空配列なら何もしない。tx を渡すとそのトランザクションで書く
    */
   insertWordLookups(lookups: InsertAttemptWordLookupInput[], tx?: TransactionContext): Promise<void>
   /**

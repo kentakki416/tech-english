@@ -3,7 +3,8 @@ import { eq, reminderSettings } from "@repo/db"
 import { testDb } from "../controller/setup"
 
 /**
- * リマインダーの設定を入れる（time は Postgres の time 型にそのまま渡す。"21:15" でよい）
+ * ユーザーのリマインダーの設定（`reminder_settings` テーブルの行）を入れ、入れた行を返す。既定は有効・21:15・weekdays [1, 3, 5]。
+ * time は Postgres の time 型にそのまま渡すので "21:15" の形でよい
  */
 export const insertReminderSetting = async (
   userId: number,
@@ -23,7 +24,7 @@ export const insertReminderSetting = async (
 }
 
 /**
- * そのユーザーのリマインダーの設定の行（Drizzle の行。time は "21:15:00" の形）
+ * ユーザーのリマインダーの設定の行を DB から読む（Drizzle の行のまま。time は "21:15:00" の形で返る）
  */
 export const selectReminderSettingRows = async (userId: number) =>
   testDb.select().from(reminderSettings).where(eq(reminderSettings.userId, userId))

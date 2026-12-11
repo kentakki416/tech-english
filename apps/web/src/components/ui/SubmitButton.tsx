@@ -10,9 +10,12 @@ type SubmitButtonProps = Omit<ComponentProps<typeof Button>, "isBusy" | "type"> 
 }
 
 /**
- * <form> の子孫として描画する。form の外に置くと、useFormStatus の pending が常に false になる
+ * 囲んでいる form を送信するボタン。送信中は pendingLabel（既定は「送信中...」）を出し、待っている状態にして押せなくする
  */
 export function SubmitButton({ children, pendingLabel = "送信中...", ...props }: SubmitButtonProps) {
+  /**
+   * pending は、このボタンを子孫に持つ form の送信中だけ true になる。form の外に置くと常に false
+   */
   const { pending } = useFormStatus()
   return (
     <Button {...props} isBusy={pending} type="submit">

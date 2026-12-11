@@ -2,6 +2,9 @@ import React from "react"
 
 import { useSidebar } from "@/features/sidebar/sidebar.context"
 
+/**
+ * スマホ幅でサイドバーを開いている間だけ、画面を覆う半透明の背景を出す。押すとサイドバーを閉じる
+ */
 export default function Backdrop() {
   const { isMobileOpen, toggleMobileSidebar } = useSidebar()
 

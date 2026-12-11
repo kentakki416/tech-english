@@ -2,6 +2,9 @@ import { type SpeechPart, splitSpeechText } from "../../../src/lib/audio"
 
 const MAX_LENGTH = 3000
 
+/**
+ * 各パートが maxLength 以下で空でなく、前後に空白が無く、speechText の start からの文字列と一致することを確かめる
+ */
 const expectValidParts = (speechText: string, parts: SpeechPart[], maxLength: number): void => {
   for (const part of parts) {
     expect(part.text.length).toBeLessThanOrEqual(maxLength)
@@ -11,6 +14,9 @@ const expectValidParts = (speechText: string, parts: SpeechPart[], maxLength: nu
   }
 }
 
+/**
+ * 番号つきの英文を count 文、空白でつないだ読み上げ用テキストを作る
+ */
 const buildSentences = (count: number): string =>
   Array.from({ length: count }, (_, index) => `Sentence ${index + 1} explains how retries work.`).join(" ")
 

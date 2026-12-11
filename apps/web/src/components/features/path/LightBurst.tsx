@@ -26,7 +26,7 @@ const WHITE_POINT_COLOR_CLASS = defineClassNames("bg-fg shadow-[0_0_8px_1px_var(
 const STRIP_CLASS = defineClassNames("pointer-events-none absolute top-0 left-0 mt-[-5.5px] -ml-0.5 h-[11px] w-1 rounded-[2px] bg-select")
 
 /**
- * 乱数を使わず粒の番号から決め、毎回同じ形に飛ばす
+ * 光の粒 1 つの見た目（点か帯か・色・大きさ）と、飛ぶ先・遅れ・回転を、粒の番号と大きさの倍率から決める。乱数を使わないので、毎回同じ形に飛ぶ
  */
 const buildParticle = (index: number, scale: number) => {
   const isStrip = index % 3 === 2
@@ -43,8 +43,8 @@ const buildParticle = (index: number, scale: number) => {
 }
 
 /**
- * 光の粒（ホタル）を全周に飛ばして消す。isPlaying が true になるたびに 1 回出す。動きを減らす設定では出さない。
- * scale はルミを 160px で出すときを 1 とした大きさ。遅れは setTimeout でなく delay で付け、finish したときに消えた状態で終わるようにする
+ * 光の粒（ホタル）を全周に飛ばして消す。isPlaying が true になるたびに 1 回出し、動きを減らす設定では出さない。
+ * scale はルミを 160px で出すときを 1 とした大きさ
  */
 export function LightBurst({ delayMs = 0, isPlaying, scale }: { delayMs?: number, isPlaying: boolean, scale: number }) {
   const layerRef = useRef<HTMLSpanElement>(null)
@@ -52,7 +52,7 @@ export function LightBurst({ delayMs = 0, isPlaying, scale }: { delayMs?: number
   useEffect(() => {
     const layer = layerRef.current
     if (!layer || !isPlaying || readPrefersReducedMotion()) return
-    const elements = Array.from({ length: PARTICLE_COUNT }, (_, index) => {
+    const particleElements = Array.from({ length: PARTICLE_COUNT }, (_, index) => {
       const particle = buildParticle(index, scale)
       const element = document.createElement("i")
       element.className = particle.className
@@ -69,12 +69,15 @@ export function LightBurst({ delayMs = 0, isPlaying, scale }: { delayMs?: number
           { offset: 0.55, opacity: 1, transform: `translate(${particle.x}px, ${particle.y}px) rotate(${particle.turn * 0.6}deg) scale(1)` },
           { opacity: 0, transform: `translate(${particle.x}px, ${particle.y + FALL_PX * scale}px) rotate(${particle.turn}deg) scale(0.7)` },
         ],
+        /**
+         * 遅れは setTimeout でなく delay で付け、finish したときに消えた状態で終わるようにする
+         */
         { delay: delayMs + particle.delayMs, duration: PARTICLE_MS, easing: EASE_OUT_SOFT, fill: "both" },
       )
       return element
     })
     return () => {
-      for (const element of elements) element.remove()
+      for (const element of particleElements) element.remove()
     }
   }, [delayMs, isPlaying, scale])
 

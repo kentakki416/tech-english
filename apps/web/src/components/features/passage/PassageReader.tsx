@@ -83,6 +83,9 @@ const WORD_CARD_WIDTH = 340
  */
 const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]")
 
+/**
+ * コードのブロックを、コメント・文字列・予約語・関数の呼び出しを色分けして表示する
+ */
 function HighlightedCode({ code }: { code: string }) {
   const nodes: React.ReactNode[] = []
   let cursor = 0
@@ -103,6 +106,9 @@ function HighlightedCode({ code }: { code: string }) {
   return <>{nodes}</>
 }
 
+/**
+ * インラインコードをコードの見た目で表示する。isReading なら読み上げ中の印を付ける
+ */
 function InlineCode({ children, isReading = false }: { children: string, isReading?: boolean }) {
   return (
     <code className={`rounded border border-line px-1 py-px font-code text-[0.82em] text-fg ${isReading ? READING_WORD_CLASS : "bg-surface"}`}>
@@ -117,7 +123,7 @@ function InlineCode({ children, isReading = false }: { children: string, isReadi
 type ReadingRange = { end: number, start: number } | null
 
 /**
- * セグメントを描画する。押せる単語（can_look_up が false でない単語）だけ押せる（クリックは article で data-word を拾う）。
+ * 英文のセグメントを、表示する要素の並びにして返す。押せる単語（can_look_up が false でない単語）だけ押せる（クリックは article で data-word を拾う）。
  * can_look_up が無い（古い api）ときは押せる単語にする。key は添字を offset からの通し番号にする。
  * 読み上げの印は通しの添字が reading の範囲にある単語とインラインコードに付ける（根拠の <mark> で分けた中でも通しで判定する）
  */
@@ -145,7 +151,7 @@ const renderSegments = (segments: PassageSegmentResponse[], offset: number, read
   })
 
 /**
- * 英文のセグメント。根拠の範囲 [highlightStart, highlightEnd) があれば <mark> で包む
+ * ブロック 1 つの英文のセグメントを表示し、根拠の範囲 [highlightStart, highlightEnd) があればその範囲を <mark> で包む。読み上げ中の範囲の単語には印を付ける
  */
 function SegmentList({
   highlightEnd,
@@ -175,6 +181,9 @@ function SegmentList({
   )
 }
 
+/**
+ * 和訳の文を、インラインコードの部分だけコードの見た目にして表示する
+ */
 function TranslationText({ text }: { text: string }) {
   return (
     <>
@@ -186,8 +195,8 @@ function TranslationText({ text }: { text: string }) {
 }
 
 /**
- * 解答画面はタイマーで毎秒描き直すので memo して、表示が変わったブロックだけを描き直す。
- * 読み上げはブロックごとの値だけを受け取るので、単語が変わっても描き直すのは読み上げ中のブロックだけになる
+ * 本文のブロック 1 つ（見出し・段落・コード）を、段落番号・「訳」のボタン・段落の読み上げボタンと並べて表示する。isTranslated なら和訳を表示する。
+ * 「訳」で onToggleTranslation、読み上げボタンで onPlayBlock を呼び、どちらのボタンも渡されたときだけ出す
  */
 function ReaderBlock({
   block,
@@ -318,8 +327,16 @@ function ReaderBlock({
   )
 }
 
+/**
+ * 解答画面はタイマーで毎秒描き直すので memo して、表示が変わったブロックだけを描き直す。
+ * 読み上げはブロックごとの値だけを受け取るので、単語が変わっても描き直すのは読み上げ中のブロックだけになる
+ */
 const MemoizedReaderBlock = memo(ReaderBlock)
 
+/**
+ * 押した単語の意味のカード。用語集の語句なら「この文での意味」を、それ以外は英和辞書の意味（調べている間・見つからない・失敗の表示を含む）を、
+ * 押した単語の近く（640px 未満は画面の下）に表示する。閉じるボタンで onClose を呼ぶ
+ */
 function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void }) {
   /**
    * カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
@@ -408,13 +425,11 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
 }
 
 /**
- * セグメントは api が分割したもの（blocks[].segments）をそのまま描画する（分割は api の 1 か所だけ）
+ * 読解の本文をブロックごとに表示する。セグメントは api が分割したもの（blocks[].segments）をそのまま描き、ここでは分けない（分割は api の 1 か所だけ）
  *
- * - 単語を押すと、用語集の語句（glossary_entry_id）は「この文での意味」、それ以外は onLookupDictionary で英和辞書を引く
- * - onLookupWord は意味が見つかったときだけ呼ぶ（解答画面が調べた単語として記録する）
+ * - 単語を押すと単語のカードを開き、用語集の語句（glossary_entry_id）は「この文での意味」を、それ以外は onLookupDictionary で英和辞書を引いて表示する
+ * - onLookupWord は意味が見つかったときだけ呼ぶ
  * - readAloud を渡すと段落の再生ボタンと読み上げ中の単語の印を出す
- * - 単語のカードは body に描画する（祖先に transform があると fixed の位置の基準がその祖先になり、位置がずれて切れるため。ログイン画面のデモはカードを傾ける）。
- *   カードは押した後にだけ描画するので、document はブラウザで必ずある
  */
 export function PassageReader({
   blocks,
@@ -450,6 +465,9 @@ export function PassageReader({
 
   const glossaryById = useMemo(() => new Map(glossary.map(entry => [entry.id, entry])), [glossary])
 
+  /**
+   * 単語のカードを閉じ、待っている辞書の結果を捨てる（requestIdRef を進める）
+   */
   const closeCard = useCallback(() => {
     requestIdRef.current += 1
     setCard(null)
@@ -457,9 +475,15 @@ export function PassageReader({
 
   useEffect(() => {
     if (!card) return
+    /**
+     * Esc を押したら単語のカードを閉じる
+     */
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeCard()
     }
+    /**
+     * カードと単語の外を押したら単語のカードを閉じる
+     */
     const closeOnOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement
       if (!target.closest("[data-word-card]") && !target.closest("[data-word]")) closeCard()
@@ -484,11 +508,18 @@ export function PassageReader({
     onWordCardOpenChange?.(isCardOpen)
   }, [isCardOpen, onWordCardOpenChange])
 
+  /**
+   * 英和辞書で surface を引き、結果をカードの意味に入れる（見つからなければ not_found、失敗したら failed）。見つかったら onLookupWord を呼ぶ。
+   * 引いている間に別の単語を押した・カードを閉じたときは、結果を捨てる
+   */
   const showDictionaryMeaning = async (requestId: number, surface: string) => {
-    const isCurrent = () => requestIdRef.current === requestId
+    /**
+     * この問い合わせが、いま開いているカードのものか（後から別の単語を押した・カードを閉じたなら false）を判定する
+     */
+    const isLatestRequest = () => requestIdRef.current === requestId
     try {
       const result = await onLookupDictionary(surface)
-      if (!isCurrent()) return
+      if (!isLatestRequest()) return
       if (result === null) {
         setCard(current => current && { ...current, meaning: { status: "not_found" } })
         return
@@ -496,34 +527,38 @@ export function PassageReader({
       setCard(current => current && { ...current, meaning: { lemma: result.headword, meaningJa: result.meaningJa, status: "dictionary" } })
       onLookupWord?.({ glossaryEntryId: null, lemma: result.headword, source: "dictionary", surface })
     } catch {
-      if (isCurrent()) setCard(current => current && { ...current, meaning: { status: "failed" } })
+      if (isLatestRequest()) setCard(current => current && { ...current, meaning: { status: "failed" } })
     }
   }
 
+  /**
+   * 押した所が単語なら、その単語の意味のカードを単語の位置に開く。用語集の語句ならすぐ意味を出して onLookupWord を呼び、
+   * それ以外は調べている間のカードを出して英和辞書を引く。文字列を選択しているときは開かない
+   */
   const openWordCard = (event: React.MouseEvent<HTMLElement>) => {
-    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-word]")
-    if (!target) return
+    const wordElement = (event.target as HTMLElement).closest<HTMLElement>("[data-word]")
+    if (!wordElement) return
     /**
      * ドラッグで文字列を選択した（コピーしようとしている）ときはカードを出さない
      */
     if (window.getSelection()?.toString()) return
 
     if (activeWordRef.current) activeWordRef.current.dataset.active = "false"
-    activeWordRef.current = target
+    activeWordRef.current = wordElement
 
-    const rect = target.getBoundingClientRect()
+    const rect = wordElement.getBoundingClientRect()
     const anchor = { bottom: rect.bottom, left: rect.left, top: rect.top }
-    const surface = target.dataset.word ?? ""
-    const entry = glossaryById.get(Number(target.dataset.glossaryEntryId))
+    const surface = wordElement.dataset.word ?? ""
+    const glossaryEntry = glossaryById.get(Number(wordElement.dataset.glossaryEntryId))
     requestIdRef.current += 1
 
-    if (entry) {
+    if (glossaryEntry) {
       setCard({
         anchor,
-        meaning: { lemma: entry.lemma, meaningJa: entry.meaning_ja, noteJa: entry.note_ja, partOfSpeech: entry.part_of_speech, status: "glossary" },
+        meaning: { lemma: glossaryEntry.lemma, meaningJa: glossaryEntry.meaning_ja, noteJa: glossaryEntry.note_ja, partOfSpeech: glossaryEntry.part_of_speech, status: "glossary" },
         surface,
       })
-      onLookupWord?.({ glossaryEntryId: entry.id, lemma: entry.lemma, source: "glossary", surface })
+      onLookupWord?.({ glossaryEntryId: glossaryEntry.id, lemma: glossaryEntry.lemma, source: "glossary", surface })
       return
     }
     /**
@@ -562,6 +597,10 @@ export function PassageReader({
           )
         })}
       </article>
+      {/**
+        * 祖先に transform があると（傾けたカードの中に置いたときなど）fixed の位置の基準がその祖先になり、位置がずれて切れるので、単語のカードは body に描画する。
+        * カードは押した後にだけ描画するので、document はブラウザで必ずある
+        */}
       {card && createPortal(<WordCard card={card} onClose={closeCard} />, document.body)}
     </>
   )

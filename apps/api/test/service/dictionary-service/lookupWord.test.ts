@@ -8,6 +8,9 @@ const repo = { dictionaryRepository }
 
 const FIXED_DATE = new Date("2026-10-12T00:00:00.000Z")
 
+/**
+ * ID と見出し語を指定して、意味が「{見出し語} の意味」の辞書の項目を作る
+ */
 const buildEntry = (id: number, headword: string): DictionaryEntry => ({
   id,
   headword,

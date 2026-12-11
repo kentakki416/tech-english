@@ -27,6 +27,9 @@ import type { LearningActivityRewardsView } from "../../service/learning-activit
 import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
 import { convertAttributionToResponse } from "../passage/mapper"
 
+/**
+ * 挑戦の画面に出す問題の概要（題名・難易度・語数・公開中か）を API のレスポンスの形にする
+ */
 const convertAttemptPassageToResponse = (passage: AttemptPassageView): AttemptPassage => ({
   id: passage.id,
   difficulty: passage.difficulty,
@@ -36,7 +39,7 @@ const convertAttemptPassageToResponse = (passage: AttemptPassageView): AttemptPa
 })
 
 /**
- * can_look_up は単語のときだけ、glossary_entry_id は用語集の語句のときだけ付ける（キーごと省く）
+ * 本文の段落を切り分けた 1 片（単語・空白・記号・コード）を API のレスポンスの形にする。can_look_up は単語のときだけ、glossary_entry_id は用語集の語句のときだけ付ける（キーごと省く）
  */
 const convertSegmentToResponse = (segment: PassageSegment): PassageSegmentResponse => ({
   ...(segment.canLookUp === undefined ? {} : { can_look_up: segment.canLookUp }),
@@ -45,6 +48,9 @@ const convertSegmentToResponse = (segment: PassageSegment): PassageSegmentRespon
   text: segment.text,
 })
 
+/**
+ * 本文の 1 段落（本文・和訳・切り分けた片）を API のレスポンスの形にする
+ */
 const convertBlockToResponse = (block: AttemptBlockView): AttemptBlock => ({
   lang: block.lang,
   paragraph_number: block.paragraphNumber,
@@ -54,6 +60,9 @@ const convertBlockToResponse = (block: AttemptBlockView): AttemptBlock => ({
   type: block.type,
 })
 
+/**
+ * 用語集の 1 語（本文での形・見出し語・意味・品詞・補足）を API のレスポンスの形にする
+ */
 const convertGlossaryEntryToResponse = (entry: AttemptGlossaryEntryView): AttemptGlossaryEntry => ({
   id: entry.id,
   lemma: entry.lemma,
@@ -64,7 +73,7 @@ const convertGlossaryEntryToResponse = (entry: AttemptGlossaryEntryView): Attemp
 })
 
 /**
- * 設問の、解答中にも出してよい列だけを詰め替える（正解・解説・根拠を持たない）
+ * 設問のうち、挑戦中にも出してよい項目（問い・選択肢とその和訳）だけを API のレスポンスの形にする。正解・解説・根拠は載せない
  */
 const convertQuestionToResponse = (question: AttemptQuestionView): AttemptQuestion => ({
   id: question.id,
@@ -76,6 +85,9 @@ const convertQuestionToResponse = (question: AttemptQuestionView): AttemptQuesti
   type: question.type,
 })
 
+/**
+ * 挑戦中の挑戦（本文・用語集・正解を除いた設問・出典・期限）を API のレスポンスの形にする
+ */
 export const convertInProgressAttemptToResponse = (view: InProgressAttemptView): InProgressAttempt => ({
   id: view.id,
   attribution: convertAttributionToResponse(view.attribution),
@@ -90,6 +102,9 @@ export const convertInProgressAttemptToResponse = (view: InProgressAttemptView):
   time_limit_seconds: view.timeLimitSeconds,
 })
 
+/**
+ * 提出済みの挑戦（採点の結果・設問ごとの正解と解説・調べた単語・かかった時間）を、その提出で得た報酬と合わせて API のレスポンスの形にする
+ */
 export const convertSubmittedAttemptToResponse = (
   view: SubmittedAttemptView,
   rewards: LearningActivityRewardsView,
@@ -138,6 +153,9 @@ export const convertSubmittedAttemptToResponse = (
   words_per_minute: view.wordsPerMinute,
 })
 
+/**
+ * 期限切れの挑戦（問題の概要と始めた日時だけ）を API のレスポンスの形にする
+ */
 export const convertExpiredAttemptToResponse = (view: ExpiredAttemptView): ExpiredAttempt => ({
   id: view.id,
   passage: convertAttemptPassageToResponse(view.passage),
@@ -145,6 +163,9 @@ export const convertExpiredAttemptToResponse = (view: ExpiredAttemptView): Expir
   status: view.status,
 })
 
+/**
+ * 期限内の挑戦中の一覧（問題の題名・設問の数・期限）を、サーバーの今の時刻と合わせて API のレスポンスの形にする
+ */
 export const convertInProgressAttemptListToResponse = (view: InProgressAttemptListView): GetInProgressAttemptsResponse => ({
   attempts: view.attempts.map((attempt) => ({
     id: attempt.id,
@@ -156,6 +177,9 @@ export const convertInProgressAttemptListToResponse = (view: InProgressAttemptLi
   server_now: view.serverNow.toISOString(),
 })
 
+/**
+ * 挑戦の読み上げの音声を API のレスポンスの形にする。ready なら段落ごとの mp3（URL・長さ・単語の時刻）を載せ、それ以外は状態だけにする
+ */
 export const convertAttemptAudioToResponse = (view: AttemptAudioView): GetAttemptAudioResponse =>
   view.status === "ready"
     ? {

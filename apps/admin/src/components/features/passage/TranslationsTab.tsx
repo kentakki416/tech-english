@@ -7,6 +7,9 @@ import type { GetAdminPassageResponse } from "@repo/api-schema"
 import { formatBlockLabel, type PassageErrorMarks, type PassageForm } from "@/features/passage/passage.form"
 import { labelClass, textareaClass } from "@/libs/ui-classes"
 
+/**
+ * 問題の確認・修正の画面の和訳のタブ。コード以外のブロックごとに英文の冒頭と和訳の欄を出し、保存・公開で和訳が空と指摘されたブロックに印を付ける
+ */
 export function TranslationsTab({
   blocks,
   form,
@@ -18,6 +21,9 @@ export function TranslationsTab({
   marks: PassageErrorMarks
   onChange: Dispatch<SetStateAction<PassageForm>>
 }) {
+  /**
+   * blockIndex 番目のブロックの和訳を translationJa に書き換える
+   */
   const updateTranslation = (blockIndex: number, translationJa: string) =>
     onChange((current) => ({
       ...current,

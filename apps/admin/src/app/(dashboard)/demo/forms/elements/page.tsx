@@ -17,6 +17,9 @@ export const metadata: Metadata = {
   title: "Form Elements",
 }
 
+/**
+ * TailAdmin のデモのフォームの部品（入力欄・セレクト・テキストエリア・チェックボックス・ラジオ・トグル・ファイル）を並べて表示する
+ */
 export default function FormElements() {
   return (
     <div>

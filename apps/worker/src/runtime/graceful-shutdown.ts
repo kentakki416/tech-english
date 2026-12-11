@@ -12,18 +12,25 @@ export type ShutdownDeps = {
 }
 
 /**
- * ECS は SIGTERM から `stop_timeout_seconds` 以内に終了しないと SIGKILL を送るので、
- * 1 ジョブの最大処理時間がこの値を超えないようにする。超えて止められたジョブは
- * BullMQ の stalled 検出で別の worker がもう一度実行する（ジョブが冪等なら問題ない）。
+ * SIGTERM・SIGINT を受けたら、全 queue の consumer を閉じて（処理中のジョブの完了を待つ）データウェアハウス・DB・Redis を切断し、
+ * exit 0 で終えるように登録する。閉じる・切断するのに失敗したら exit 1
  */
 export const setupGracefulShutdown = (deps: ShutdownDeps): void => {
-  let shuttingDown = false
+  let isShuttingDown = false
+  /**
+   * consumer を閉じて接続を切り、exit する。シグナルを何度受けても 1 回しか動かない
+   */
   const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
-    if (shuttingDown) return
-    shuttingDown = true
+    if (isShuttingDown) return
+    isShuttingDown = true
     logger.warn("worker shutdown initiated", { signal })
     try {
-      await Promise.all(deps.consumers.map(async (c) => c.close()))
+      /**
+       * ECS は SIGTERM から `stop_timeout_seconds` 以内に終了しないと SIGKILL を送るので、
+       * 1 ジョブの最大処理時間がこの値を超えないようにする。超えて止められたジョブは
+       * BullMQ の stalled 検出で別の worker がもう一度実行する（ジョブが冪等なら問題ない）。
+       */
+      await Promise.all(deps.consumers.map(async (consumer) => consumer.close()))
       await Promise.all([
         deps.dataWarehouse.close(),
         deps.db.$disconnect(),

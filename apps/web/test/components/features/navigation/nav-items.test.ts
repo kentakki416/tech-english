@@ -1,5 +1,8 @@
 import { DESIGN_GALLERY_NAV_ITEM, isCompactNavPath, isNavItemActive, NAV_ITEMS, type NavItem, type NavItemKey } from "@/components/features/navigation/nav-items"
 
+/**
+ * NAV_ITEMS から key の項目を返す。無ければ例外を投げる
+ */
 const findItem = (key: NavItemKey): NavItem => {
   const item = NAV_ITEMS.find(candidate => candidate.key === key)
   if (!item) throw new Error(`NAV_ITEMS に ${key} が無い`)

@@ -40,11 +40,17 @@ attachUnhandledExceptionHandler(productionApp)
 
 let adminToken: string
 
+/**
+ * ソースの行（`sources` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectSource = async (id: number) => {
   const [row] = await testDb.select().from(sources).where(eq(sources.id, id))
   return row
 }
 
+/**
+ * 取得済み（content_hash と取得した日時がある）のソースの取得文書（`source_documents` テーブルの行）を入れ、入れた行を返す
+ */
 const insertFetchedDocument = async (sourceId: number, path: string) => {
   const [row] = await testDb.insert(sourceDocuments).values({
     contentHash: "content-hash",
@@ -56,7 +62,7 @@ const insertFetchedDocument = async (sourceId: number, path: string) => {
 }
 
 /**
- * ソースに付いているタグの id（昇順）
+ * ソースに付いているタグの id を昇順で返す
  */
 const selectSourceTagIds = async (sourceId: number): Promise<number[]> => {
   const rows = await testDb
@@ -67,6 +73,9 @@ const selectSourceTagIds = async (sourceId: number): Promise<number[]> => {
   return rows.map((row) => row.tagId)
 }
 
+/**
+ * ソースの取得文書の行（`source_documents` テーブル）を id で読む。無ければ undefined を返す
+ */
 const selectSourceDocument = async (id: number) => {
   const [row] = await testDb.select().from(sourceDocuments).where(eq(sourceDocuments.id, id))
   return row

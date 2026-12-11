@@ -8,6 +8,9 @@ import {
   USER,
 } from "./fixtures"
 
+/**
+ * ReminderSettingRepository と UserRepository の mock を持つ repo を作る
+ */
 const setup = () => ({
   reminderSettingRepository: createMockReminderSettingRepository(),
   userRepository: createMockUserRepository(),

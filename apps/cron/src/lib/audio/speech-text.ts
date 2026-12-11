@@ -19,17 +19,20 @@ export type SpeechText = {
 export const buildSpeechText = (text: string): SpeechText => {
   const sourceOffsets: number[] = []
   const pieces: string[] = []
-  const appendSource = (start: number, end: number): void => {
+  /**
+   * 元の本文の [start, end) を読み上げ用テキストに足し、その各文字の元の本文での位置を sourceOffsets に足す（外側の pieces と sourceOffsets を書き換える）
+   */
+  const appendSourceRange = (start: number, end: number): void => {
     pieces.push(text.slice(start, end))
     for (let index = start; index < end; index++) sourceOffsets.push(index)
   }
   let cursor = 0
   for (const match of text.matchAll(INLINE_CODE_PATTERN)) {
-    appendSource(cursor, match.index)
-    appendSource(match.index + 1, match.index + match[0].length - 1)
+    appendSourceRange(cursor, match.index)
+    appendSourceRange(match.index + 1, match.index + match[0].length - 1)
     cursor = match.index + match[0].length
   }
-  appendSource(cursor, text.length)
+  appendSourceRange(cursor, text.length)
   sourceOffsets.push(text.length)
   return { sourceOffsets, speechText: pieces.join("") }
 }

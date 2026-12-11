@@ -10,6 +10,7 @@
   - [このルールの限界](#このルールの限界)
 - [フロントの @repo import 境界](#フロントの-repo-import-境界)
   - [client bundle への混入は lint だけでは防げない](#client-bundle-への混入は-lint-だけでは防げない)
+- [domain の import 境界](#domain-の-import-境界)
 - [使い方（新規 app 追加時）](#使い方新規-app-追加時)
   - [framework を使わない package](#framework-を使わない-package)
 - [関連](#関連)
@@ -66,7 +67,7 @@ module.exports = [...baseConfig, ...dbBoundary]
 | 許可する export | client の factory / その options 型 / client 型のみ（`createDrizzleClient` / `CreateDrizzleClientOptions` / `DrizzleClient`） |
 | 制限する export | 上記以外すべて。Drizzle のテーブル定義（`memos` / `users` …）と演算子（`eq` / `and` …）が対象。`import type` と `import * as` も検出する。テーブルが増えても設定変更は不要 |
 | 許可する層 | `src/repository/**/*.ts` のみ。Repository 実装だけが「DB row → domain 型」の変換責務を持つ |
-| 業務ロジックが使う型 | `@repo/domain`（`packages/domain`） |
+| 業務ロジックが使う型 | `@repo/domain`（`domain/core`） |
 
 ### このルールの限界
 
@@ -81,7 +82,7 @@ export interface MemoRepository {
 }
 ```
 
-「`interface` の引数・戻り値を domain 型にする」規約は各 app の `CLAUDE.md` とコードレビューで担保する。
+「`interface` の引数・戻り値に Drizzle の型を出さない」規約は各 app の `CLAUDE.md` とコードレビューで担保する（どの型を使うかはルートの `CLAUDE.md` の「型の置き場所」）。
 
 ## フロントの @repo import 境界
 
@@ -110,6 +111,28 @@ import "server-only"
 ```
 
 client component から import されると Turbopack / webpack がビルドを落とし、import チェーンを表示する。**なお `server-only` は共有パッケージ側には入れられない**（`react-server` condition を持たない plain Node では無条件に throw するため、api / cron / worker が起動できなくなる）。各 app の server 用モジュール側に置く。
+
+## domain の import 境界
+
+`domain/` の package が spread する。依存の向きを `apps → packages → domain` と `apps → domain` だけにするため（ルートの `CLAUDE.md` の「依存の向き」）。
+
+```js
+// domain/core/eslint.config.js
+const baseConfig = require("@repo/eslint-config")
+const { domainCoreBoundary } = require("@repo/eslint-config/domain-boundary")
+
+module.exports = [...baseConfig, ...domainCoreBoundary]
+```
+
+| export | 使う package | import してよい `@repo/*` | Node の組み込みモジュール |
+| --- | --- | --- | --- |
+| `domainCoreBoundary` | `domain/core` | なし（どの package にも依存しない） | 使えない |
+| `apiSchemaBoundary` | `domain/api-schema` | `@repo/domain` | 使えない |
+| `domainFeatureBoundary` | `domain/feature/*` | `@repo/domain` | 使える（api・worker・cron だけが読む） |
+
+- `domain/core` と `domain/api-schema` は api-schema を通して web・mobile のバンドルに入るので、Node の組み込みモジュール（`node:*`・`fs`・`path` など）を止める
+- 許可リストにしている。`packages/` に package を足しても設定を変えずに制限の対象になる。feature の package がほかの domain の package を使うようになったら、`domain-boundary.js` の許可リストに足す
+- 止められるのは直接の import だけ。`package.json` の依存に `packages/` の package を足すことは止められないので、レビューで確かめる
 
 ## 使い方（新規 app 追加時）
 
@@ -160,5 +183,5 @@ module.exports = [...baseConfig, { ignores: ["generated/**"] }]
 
 ## 関連
 
-- ルートの [CLAUDE.md](../../CLAUDE.md) — Code Style 全体の正本
+- ルートの [CLAUDE.md](../../CLAUDE.md) — コーディング規約（「コーディング規約」の節）全体の正本
 - 各 app の `eslint.config.js` — このパッケージの使用例

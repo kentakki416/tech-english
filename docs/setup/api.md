@@ -1,6 +1,6 @@
 # apps/api セットアップ手順
 
-`apps/api`（Express.js + TypeScript の API サーバー）のローカル開発環境セットアップ手順。設計思想・テスト戦略は [`apps/api/README.md`](../../apps/api/README.md) を参照。
+`apps/api`（Express.js + TypeScript の API サーバー）のローカル開発環境セットアップ手順。設計思想・テストの方針は [`apps/api/README.md`](../../apps/api/README.md) を参照。
 
 ## 目次
 
@@ -67,7 +67,7 @@ docker compose ps           # postgres / redis が healthy か確認
 
 ## 5. マイグレーションとシードデータ
 
-スキーマとマイグレーションは `packages/db` にあり（Drizzle）、`apps/api` 側のスクリプトから `.env.local` を読み込んで委譲する。詳細は [`packages/db/README.md`](../../packages/db/README.md)。
+スキーマとマイグレーションは `packages/db` にあり（Drizzle）、`apps/api` 側のスクリプトから `.env.local` を読み込んで委譲する。コマンドと手順は [`packages/db/CLAUDE.md`](../../packages/db/CLAUDE.md)。
 
 ```bash
 cd apps/api
@@ -86,7 +86,7 @@ cd <project-root>
 pnpm --filter @repo/data-warehouse dwh:migrate
 ```
 
-ローカル DB を空から作り直す手順は [`packages/db/README.md`](../../packages/db/README.md#ローカル-db-の作り直し) を参照。
+ローカル DB を空から作り直す手順は [`packages/db/CLAUDE.md`](../../packages/db/CLAUDE.md#ローカル-db-の作り直し) を参照。
 
 ## 6. 開発サーバー起動
 
@@ -110,6 +110,27 @@ pnpm test:watch             # watch モード
 pnpm test:coverage          # カバレッジ計測 (coverage/ に出力)
 ```
 
-> インテグレーションテストはテスト用 DB (`tech-english_test`) を使う。DB は Postgres コンテナの初回起動時に `infra/postgres/init/` が作り、`pnpm test` が毎回 `db:migrate` を流す。worktree ごとに DB を分けて並行で流すときは [testing.md](../onboarding/testing.md#worktree-ごとに分けて流す) の手順で `TEST_DB_NAME`・`TEST_REDIS_DB` を付ける。
+> インテグレーションテストはテスト用 DB (`tech-english_test`) を使う。DB は Postgres コンテナの初回起動時に `infra/postgres/init/` が作り、`pnpm test` が毎回 `db:migrate` を流す。worktree ごとに DB を分けて並行で流すときは、下の「worktree ごとに分けて流す」の手順で `TEST_DB_NAME`・`TEST_REDIS_DB` を付ける。
 
-テストの設計方針（mock の使い分け、describe の分類ルール、最終状態アサーション等）は [`apps/api/README.md`](../../apps/api/README.md) の「テスト戦略」を参照。
+### worktree ごとに分けて流す
+
+Postgres と Redis は全員で 1 つのコンテナを使う。既定のまま 2 つの worktree が同時にテストを流すと、互いの TRUNCATE と FLUSHDB でテストのデータを消し合って、関係の無いテストが落ちる。branch ごとに migration が違うと、ほかの branch が足したテーブルも DB に残る。並行で作業する（AI のエージェントを含む）ときは、worktree ごとに DB 名と Redis の DB の番号を分ける。
+
+```bash
+# 1. 初回だけ、自分のテストの DB を作る（Postgres のコンテナが作るのは tech-english_test だけ。migration は pnpm test が毎回流す）
+docker exec tech-english-postgres psql -U postgres -c 'CREATE DATABASE "tech-english_<名前>_test"'
+
+# 2. env を前に付けて流す。Redis の番号は 2〜15 から、ほかの worktree と重ならないものを選ぶ
+cd apps/api
+TEST_DB_NAME=tech-english_<名前>_test TEST_REDIS_DB=<番号> pnpm test
+
+# 3. worktree を消すときに、DB も消す。migration を作り直したときや、同じ worktree で別の branch に移ったときは、消してから 1 で作り直す
+docker exec tech-english-postgres psql -U postgres -c 'DROP DATABASE IF EXISTS "tech-english_<名前>_test" WITH (FORCE)'
+```
+
+- 3 で作り直すのは、DB に前の migration の適用履歴とテーブルが残るため。Drizzle は適用済みかを migration の名前で照合するので、作り直した migration が `already exists` で止まったり、残ったテーブルでテーブルの一覧を見るテスト（`user-delete-cascade.test.ts` など）が落ちたりする
+- DB を作らずに流すと、migration が `database "tech-english_<名前>_test" does not exist` で止まる
+- `TEST_REDIS_DB` は付け忘れたり 1 にしたりすると止まる。DB だけを分けると、Redis は既定で流す worktree と DB 1 を共有したまま、互いの FLUSHDB で refresh token などを使うテストが落ちるため
+- ルートの `pnpm test`（turbo）から流しても、2 つの env は api のテストに渡る（`turbo.json` の `passThroughEnv`）
+
+テストの方針は [`apps/api/README.md`](../../apps/api/README.md) の「テストの方針」、書き方の決まり（describe の分け方・アサーションの方針）は [`apps/api/CLAUDE.md`](../../apps/api/CLAUDE.md) の「テスト戦略」を参照。

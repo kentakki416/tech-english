@@ -25,7 +25,7 @@ export type WordCardContent = {
 }
 
 /**
- * 単語のカードの状態。
+ * 単語のカードに出す中身を持つ。showWordCard でカードを開くか中身を差し替え、closeWordCard で閉じる。
  * 辞書の結果を待つ間にカードを閉じた・別の単語を押したら、後から届いた結果でカードを開き直さない
  */
 export function useWordCard(): {
@@ -35,24 +35,34 @@ export function useWordCard(): {
 } {
   const [wordCard, setWordCard] = useState<WordCardContent | null>(null)
 
+  /**
+   * content でカードを開く。辞書の結果（loading・glossary 以外）は、開いているカードと requestId が同じときだけ差し替える
+   */
   const showWordCard = useCallback((content: WordCardContent) => {
     const isFirstContent = content.meaning.status === "loading" || content.meaning.status === "glossary"
     setWordCard(current => (isFirstContent || current?.requestId === content.requestId ? content : current))
   }, [])
 
+  /**
+   * カードを閉じる
+   */
   const closeWordCard = useCallback(() => setWordCard(null), [])
 
   return { closeWordCard, showWordCard, wordCard }
 }
 
+/**
+ * 単語のカードを表示する。押した語と見出し語・品詞、意味（調べている間は読み込み中、見つからない・失敗したときはその案内）、
+ * 意味の出どころ（この文での意味か英和辞書か）を出し、× を押すと onClose を呼ぶ
+ */
 export function WordCard({ content, onClose }: { content: WordCardContent, onClose: () => void }) {
   const { meaning, surface } = content
-  const subline = meaning.status === "glossary"
+  const lemmaLine = meaning.status === "glossary"
     ? { lemma: meaning.lemma, partOfSpeech: meaning.partOfSpeech }
     : meaning.status === "dictionary"
       ? { lemma: meaning.lemma, partOfSpeech: null }
       : null
-  const isLemmaVisible = subline !== null && subline.lemma.toLowerCase() !== surface.toLowerCase()
+  const isLemmaVisible = lemmaLine !== null && lemmaLine.lemma.toLowerCase() !== surface.toLowerCase()
   const isGlossary = meaning.status === "glossary"
 
   return (
@@ -60,10 +70,10 @@ export function WordCard({ content, onClose }: { content: WordCardContent, onClo
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={styles.surface}>{surface}</Text>
-          {subline !== null && (isLemmaVisible || subline.partOfSpeech) && (
+          {lemmaLine !== null && (isLemmaVisible || lemmaLine.partOfSpeech) && (
             <Text style={styles.meta}>
-              {isLemmaVisible ? `${subline.lemma}  ` : ""}
-              {subline.partOfSpeech ?? ""}
+              {isLemmaVisible ? `${lemmaLine.lemma}  ` : ""}
+              {lemmaLine.partOfSpeech ?? ""}
             </Text>
           )}
         </View>

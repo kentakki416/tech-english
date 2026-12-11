@@ -4,17 +4,29 @@ const USER_AGENT = "TechEnglishBot/1.0"
 
 const COMMIT_SHA = "c0ffee0123456789abcdef0123456789abcdef01"
 
+/**
+ * 本文と、任意のヘッダー・ステータス（既定は 200）を持つ fetch のレスポンスを作る
+ */
 const createResponse = (body: string, init: { headers?: Record<string, string>; status?: number } = {}): Response =>
   new Response(body, { headers: init.headers, status: init.status ?? 200 })
 
+/**
+ * body を JSON にした本文と Content-Type: application/json を持つ fetch のレスポンスを作る
+ */
 const createJsonResponse = (body: unknown, init: { headers?: Record<string, string>; status?: number } = {}): Response =>
   createResponse(JSON.stringify(body), { ...init, headers: { "Content-Type": "application/json", ...init.headers } })
 
+/**
+ * どのリクエストにも response を返す fetch の偽物を渡した GitHubContentClient を作り、client と fetch の偽物を返す
+ */
 const createClient = (response: Response, token: string | undefined = undefined) => {
   const fetchMock = vi.fn<typeof fetch>(async () => response)
   return { client: new GitHubContentClient({ fetch: fetchMock, token, userAgent: USER_AGENT }), fetchMock }
 }
 
+/**
+ * fetch の偽物が最初に受けたリクエストの URL とヘッダーを返す
+ */
 const readRequest = (fetchMock: ReturnType<typeof vi.fn<typeof fetch>>) => {
   const [url, init] = fetchMock.mock.calls[0]
   return { headers: (init?.headers ?? {}) as Record<string, string>, url: String(url) }

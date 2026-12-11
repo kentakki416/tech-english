@@ -1,14 +1,13 @@
-import type { PassageChunk } from "@repo/content-extractor"
 import {
-  type ChunkRejectReason,
   normalizePassageTitle,
+  type PassageChunk,
   type PassageStatus,
   SUPERSEDED_PASSAGE_REJECT_REASON,
   type UrlImportChunkStatus,
   type UrlImportErrorCode,
   type WebsiteSource,
 } from "@repo/domain"
-import { badRequestError, err, ok, Result } from "@repo/errors"
+import { badRequestError, convertErrorToMessage, err, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import type { FetchedPage, IPageFetcher } from "../client/page-fetcher"
@@ -32,19 +31,16 @@ type UrlImportDeps = { pageFetcher: IPageFetcher }
 /**
  * 塊ごとの「保存したときにどうなるか」
  */
-export type UrlImportChunk = {
+export type UrlImportChunk = Pick<PassageChunk, "rejectReasons" | "title" | "wordCount"> & {
   /**
    * 最初の見出しでないブロックの先頭（EXCERPT_LENGTH 文字。超えたら切って「…」を付ける）
    */
   excerpt: string
-  rejectReasons: ChunkRejectReason[]
   /**
    * 同じ内容（content_hash）の本文候補（状態を問わない）。admin はその本文候補へのリンクを出す
    */
   sameContentPassage: Pick<ImportPassage, "id" | "status"> | null
   status: UrlImportChunkStatus
-  title: string
-  wordCount: number
 }
 
 export type UrlImportPreview = {
@@ -71,11 +67,14 @@ const URL_IMPORT_ERROR_MESSAGE = "URL could not be imported"
 const GENERATED_OR_GENERATING_STATUSES: readonly PassageStatus[] = ["draft", "generating", "published"]
 
 /**
- * admin は details[0].code で文言を分ける
+ * URL の取り込みの失敗を、code と詳細を details[0] に入れた 400 のエラーにする。detail が無ければ code を詳細の message にする
  */
 const buildUrlImportError = (code: UrlImportErrorCode, detail: string | null) =>
   badRequestError(URL_IMPORT_ERROR_MESSAGE, [{ code, message: detail ?? code, path: ["url"] }])
 
+/**
+ * URL のオリジン（scheme・host・port）を返す。URL として読めなければ null
+ */
 const findOrigin = (url: string): string | null => {
   try {
     return new URL(url).origin
@@ -91,16 +90,22 @@ const findOrigin = (url: string): string | null => {
 const isGeneratedOrGenerating = (passage: ImportPassage): boolean =>
   GENERATED_OR_GENERATING_STATUSES.includes(passage.status) || (passage.status === "rejected" && passage.generatedAt !== null)
 
+/**
+ * 文書の本文候補のうち、生成中か生成した本文候補の見出しを、normalizePassageTitle で正規化して返す
+ */
 const findNormalizedGeneratedOrGeneratingTitles = (documentPassages: ImportPassage[]): Set<string> =>
   new Set(documentPassages.filter(isGeneratedOrGenerating).map((passage) => normalizePassageTitle(passage.title)))
 
+/**
+ * 塊の最初の見出しでないブロックから、先頭 EXCERPT_LENGTH 文字の抜粋を作る。超えたら切って「…」を付け、見出しでないブロックが無ければ空文字
+ */
 const buildExcerpt = (chunk: PassageChunk): string => {
   const text = chunk.blocks.find((block) => block.type !== "heading")?.text ?? ""
   return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH)}…` : text
 }
 
 /**
- * 保存（importUrl）と同じ順で判定する。同じ見出しの問題がある塊は、同じ内容の collected があっても挿入も優先もしない（その collected が同じ文書のものなら、前の切り分けとして却下する）
+ * 塊を保存したときにどうなるか（候補にならない・生成した見出し・新規・既存の collected・重複）を決める。保存（importUrl）と同じ順で判定する。同じ見出しの問題がある塊は、同じ内容の collected があっても挿入も優先もしない（その collected が同じ文書のものなら、前の切り分けとして却下する）
  */
 const classifyChunk = (
   chunk: PassageChunk,
@@ -114,6 +119,9 @@ const classifyChunk = (
   return sameContentPassage.status === "collected" ? "existing" : "duplicated"
 }
 
+/**
+ * 塊と同じ内容（content_hash）の本文候補の ID と状態を返す。無ければ null
+ */
 const findSameContentPassage = (
   chunk: PassageChunk,
   passagesByContentHash: Map<string, ImportPassage>,
@@ -141,6 +149,7 @@ const findImportSource = async (url: string, repo: UrlImportRepo): Promise<Resul
 const PAGE_CACHE_TIMEOUT_MS = 500
 
 /**
+ * キャッシュの読み書きの promise を PAGE_CACHE_TIMEOUT_MS まで待ち、終われば done と値を返す。
  * 上限までに終わらなければ timeout を返して先に進む（promise は止めずに走らせたままにする）
  */
 const waitWithPageCacheTimeout = async <T>(promise: Promise<T>): Promise<{ kind: "done"; value: T } | { kind: "timeout" }> => {
@@ -155,12 +164,13 @@ const waitWithPageCacheTimeout = async <T>(promise: Promise<T>): Promise<{ kind:
   }
 }
 
-const convertErrorToMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-
 /**
- * キャッシュの読み書きの失敗・時間切れでは止めない（取得して進める）。キャッシュはサイトへのリクエストを減らすためだけのもの
+ * 取得・抽出したページをキャッシュから読む。無い・読めない・時間切れなら null を返し、読めない・時間切れは warn に残す
  */
 const findCachedPage = async (key: UrlImportPageCacheKey, repo: UrlImportRepo): Promise<FetchedPage | null> => {
+  /**
+   * キャッシュの読み書きの失敗・時間切れでは止めない（取得して進める）。キャッシュはサイトへのリクエストを減らすためだけのもの
+   */
   try {
     const result = await waitWithPageCacheTimeout(repo.urlImportPageCacheRepository.find(key))
     if (result.kind === "done") return result.value
@@ -172,6 +182,9 @@ const findCachedPage = async (key: UrlImportPageCacheKey, repo: UrlImportRepo): 
   }
 }
 
+/**
+ * 取得・抽出したページをキャッシュに置く。書けない・時間切れなら warn に残して進み、throw しない
+ */
 const cachePage = async (key: UrlImportPageCacheKey, page: FetchedPage, repo: UrlImportRepo): Promise<void> => {
   try {
     const result = await waitWithPageCacheTimeout(repo.urlImportPageCacheRepository.save(key, page))
@@ -182,16 +195,19 @@ const cachePage = async (key: UrlImportPageCacheKey, page: FetchedPage, repo: Ur
 }
 
 /**
- * 取得のときの正規化と同じくクエリとフラグメントを除き、#... だけが違う同じページで取り直さない
+ * ページのキャッシュのキーにする URL（オリジンとパス）を作る
  */
 const buildPageCacheUrl = (url: string): string => {
   const parsed = new URL(url)
+  /**
+   * 取得のときの正規化と同じくクエリとフラグメントを除き、#... だけが違う同じページで取り直さない
+   */
   return `${parsed.origin}${parsed.pathname}`
 }
 
 /**
- * 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す
- * （Crawl-delay を守り、保存の内容を確認した内容とそろえるため。取得に失敗したときは置かない）
+ * URL のオリジンのサイトのソースを引き、そのページを取得・抽出してソースと一緒に返す。キャッシュにあればそれを使い、取得したらキャッシュに置く。
+ * ソースが無い・取得に失敗したら 400
  */
 const fetchImportPage = async (
   url: string,
@@ -201,6 +217,10 @@ const fetchImportPage = async (
 ): Promise<Result<{ page: FetchedPage; source: WebsiteSource }>> => {
   const source = await findImportSource(url, repo)
   if (!source.ok) return source
+  /**
+   * 確認と保存で同じページを取り直さないよう、取得・抽出したページはキャッシュに置いて使い回す
+   * （Crawl-delay を守り、保存の内容を確認した内容とそろえるため。取得に失敗したときは置かない）
+   */
   const cacheKey: UrlImportPageCacheKey = { sourceId: source.value.id, sourceUpdatedAt: source.value.updatedAt, url: buildPageCacheUrl(url) }
   const cachedPage = await findCachedPage(cacheKey, repo)
   if (cachedPage !== null) return ok({ page: cachedPage, source: source.value })
@@ -218,7 +238,7 @@ const fetchImportPage = async (
 }
 
 /**
- * DB には書かない
+ * URL のページを取得・抽出し、塊ごとに保存したときにどうなるか（状態・抜粋・同じ内容の本文候補）を返す。DB には書かない
  */
 export const previewUrlImport = async (
   url: string,
@@ -303,19 +323,19 @@ export const importUrl = async (
     return { createdIds, documentId: document.id, keepContentHashes, prioritized, rejectedCount }
   })
 
-  const createdIds = new Set(saved.createdIds)
+  const createdPassageIdSet = new Set(saved.createdIds)
   const passages = [...saved.prioritized]
     .sort((a, b) => saved.keepContentHashes.indexOf(a.contentHash) - saved.keepContentHashes.indexOf(b.contentHash))
-    .map((passage) => ({ id: passage.id, isNew: createdIds.has(passage.id), title: passage.title }))
+    .map((passage) => ({ id: passage.id, isNew: createdPassageIdSet.has(passage.id), title: passage.title }))
   logger.info("url was imported", {
-    createdCount: createdIds.size,
+    createdCount: createdPassageIdSet.size,
     path: page.path,
     prioritizedCount: passages.length,
     rejectedCount: saved.rejectedCount,
     sourceId: source.id,
   })
   return ok({
-    createdCount: createdIds.size,
+    createdCount: createdPassageIdSet.size,
     passages,
     rejectedCount: saved.rejectedCount,
     sourceDocumentId: saved.documentId,

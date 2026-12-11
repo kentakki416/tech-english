@@ -23,18 +23,19 @@ const devUsers: DevUserSeed[] = [
 const SEED_PLAN_NOTE = "seed"
 
 /**
+ * 開発用ユーザーに、plan の購読の行と、free から変えた履歴を足す。free なら何もしない。
  * 行があれば何もしない（何度流しても行が増えない）。コマンドで Free に戻した（行を消した）後に流すと Pro に戻る
  */
 const seedDevPlan = async (userId: number, plan: Plan) => {
   if (plan === "free") return
   await db.transaction(async (tx) => {
     const now = new Date()
-    const [created] = await tx
+    const [createdSubscription] = await tx
       .insert(userSubscriptions)
       .values({ note: SEED_PLAN_NOTE, plan, source: "manual", startsAt: now, userId })
       .onConflictDoNothing({ target: userSubscriptions.userId })
       .returning({ id: userSubscriptions.id })
-    if (!created) return
+    if (!createdSubscription) return
     await tx.insert(userPlanChanges).values({
       changedAt: now,
       fromPlan: "free",
@@ -46,6 +47,9 @@ const seedDevPlan = async (userId: number, plan: Plan) => {
   })
 }
 
+/**
+ * 開発用ユーザー（devUsers）を email で upsert し、dev-login 用の認証アカウント（provider が dev）とプランの購読の行を足す
+ */
 const seedDevUsers = async () => {
   for (const devUser of devUsers) {
     const [user] = await db
@@ -75,6 +79,9 @@ const seedDevUsers = async () => {
  */
 const DEV_ADMIN_EMAIL = "admin@dev.local"
 
+/**
+ * 開発用の admin（DEV_ADMIN_EMAIL）を、無ければ admins に足す
+ */
 const seedDevAdmin = async () => {
   await db
     .insert(admins)
@@ -83,7 +90,10 @@ const seedDevAdmin = async () => {
   console.log(`Seeded dev admin: ${DEV_ADMIN_EMAIL}`)
 }
 
-const main = async () => {
+/**
+ * NODE_ENV が production なら何もせず、それ以外は開発用ユーザーと admin を投入する
+ */
+const seedDevData = async () => {
   if (process.env.NODE_ENV === "production") {
     console.log("Skip seeding: NODE_ENV=production")
     return
@@ -93,9 +103,9 @@ const main = async () => {
   console.log("Seed completed (PostgreSQL)")
 }
 
-main()
-  .catch((e) => {
-    console.error(e)
+seedDevData()
+  .catch((error) => {
+    console.error(error)
     process.exit(1)
   })
   .finally(async () => {

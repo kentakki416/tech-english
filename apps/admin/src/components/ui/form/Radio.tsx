@@ -9,6 +9,9 @@ interface RadioProps {
   disabled?: boolean;
 }
 
+/**
+ * ラジオボタンとラベル。選ぶと onChange に value を渡し、disabled なら選べない見た目にして渡さない
+ */
 export default function Radio({
   id,
   name,

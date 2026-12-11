@@ -28,10 +28,8 @@ const POSITION_CLASS: Record<LoadingWaitPosition, string> = defineClassNames({
 })
 
 /**
- * 骨組みの上に、待ちが 1 秒を超えたときだけ出す待ちの表示。5 秒で文を替え、10 秒で「もう一度読み込む」を足す。
- * 出す・替える時刻は globals.css の animation-delay で決めるので、JS が読み込まれる前（初めて開いたとき）でも同じに動き、
- * 中身が来たら Suspense の fallback ごと消える（最短の表示時間を置かず、中身を遅らせない）。
- * 親は position: relative にする。骨組みの高さを変えないので、出ても中身の位置はずれない
+ * 骨組みの上に重ねる待ちの表示。待ちが 1 秒を超えたときだけ、ルミ（variant が lumi のとき）と明かりの点と label の文を出し、
+ * 5 秒で文を「時間がかかっています」に替え、10 秒で「もう一度読み込む」のリンク（今の URL を開き直す）を足す
  */
 export function LoadingWait({
   className = "",
@@ -47,7 +45,14 @@ export function LoadingWait({
   variant: LoadingWaitVariant
 }) {
   return (
+    /**
+     * 親（position: relative にする）の全面に重ね、骨組みの高さを変えない。出ても中身の位置はずれない
+     */
     <div className={`pointer-events-none absolute inset-0 z-10 flex justify-center ${POSITION_CLASS[position]} ${className}`}>
+      {/**
+        * 出す・替える時刻は globals.css の animation-delay で決める。JS が読み込まれる前（初めて開いたとき）でも同じに動き、
+        * 最短の表示時間を置かないので、中身が来たら Suspense の fallback ごと消えて中身を遅らせない
+        */}
       <div className={`loading-wait flex flex-col items-center ${placement === "card" ? "rounded-card bg-surface/95 px-5 py-4 shadow-float" : ""}`}>
         {variant === "lumi" && (
           <div aria-hidden className="loading-wait-float mb-2">

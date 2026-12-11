@@ -39,6 +39,9 @@ const MIN_TOUCH_SIZE = 44
 
 const PRESSED_BACKGROUND = "rgba(216, 201, 172, 0.6)"
 
+/**
+ * スピーカーの音の波 1 本を表示する。isAnimated の間は delay ミリ秒遅れて明滅を繰り返し、止めると不透明に戻す
+ */
 function SoundWave({ color, d, delay, isAnimated, size }: { color: string, d: string, delay: number, isAnimated: boolean, size: number }) {
   const opacity = useRef(new Animated.Value(1)).current
 
@@ -68,7 +71,7 @@ function SoundWave({ color, d, delay, isAnimated, size }: { color: string, d: st
 }
 
 /**
- * スピーカーと音の波。波は 1 本ずつ重ねて別々に明滅させる（視差効果を減らす設定では動かさず、色だけ変える）
+ * スピーカーと音の波のアイコンを表示する。isPlaying の間は波を 1 本ずつ重ねて別々に明滅させる（視差効果を減らす設定では動かさず、色だけ変える）
  */
 function SpeakerIcon({ color, isPlaying, size }: { color: string, isPlaying: boolean, size: number }) {
   const isReducedMotion = useReducedMotion()
@@ -85,8 +88,7 @@ function SpeakerIcon({ color, isPlaying, size }: { color: string, isPlaying: boo
 }
 
 /**
- * カード（Pressable）の中の Pressable なので、押してもカードの onPress（めくる）は呼ばれない。
- * 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれてしまうため）。onPress を外して押せなくする
+ * 単語の発音を聞くスピーカーのボタンを表示する。押すと controls.onToggle("word") を呼び、再生中は琥珀色にする。準備中（isReady でない）は薄くして押せなくする
  */
 export function WordSoundButton({
   controls,
@@ -100,35 +102,41 @@ export function WordSoundButton({
   size: "lg" | "sm"
 }) {
   const isPlaying = controls.playing === "word"
-  const dimension = size === "lg" ? 36 : 28
-  const color = isPlaying ? THEME_COLORS.inkAmber : isReady ? THEME_COLORS.inkMuted : "rgba(153, 140, 118, 0.6)"
+  const buttonSize = size === "lg" ? 36 : 28
+  const iconColor = isPlaying ? THEME_COLORS.inkAmber : isReady ? THEME_COLORS.inkMuted : "rgba(153, 140, 118, 0.6)"
   return (
     <Pressable
       accessibilityLabel={isReady ? `${lemma} の発音を聞く` : `${lemma} の発音は準備中です`}
       accessibilityRole="button"
       accessibilityState={{ disabled: !isReady, selected: isPlaying }}
-      hitSlop={(MIN_TOUCH_SIZE - dimension) / 2}
+      hitSlop={(MIN_TOUCH_SIZE - buttonSize) / 2}
       style={({ pressed }) => [
         styles.wordButton,
-        { borderRadius: dimension / 2, height: dimension, width: dimension },
+        { borderRadius: buttonSize / 2, height: buttonSize, width: buttonSize },
         isPlaying && styles.wordButtonPlaying,
         pressed && isReady && !isPlaying && styles.pressed,
       ]}
+      /**
+       * カード（Pressable）の中の Pressable なので、押してもカードの onPress（めくる）は呼ばれない。
+       * 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれてしまうため）。onPress を外して押せなくする
+       */
       onPress={isReady ? () => controls.onToggle("word") : undefined}
     >
-      <SpeakerIcon color={color} isPlaying={isPlaying} size={size === "lg" ? 20 : 16} />
+      <SpeakerIcon color={iconColor} isPlaying={isPlaying} size={size === "lg" ? 20 : 16} />
     </Pressable>
   )
 }
 
 /**
- * 表は中央、裏は左寄せで三角を 1 文の頭にそろえる。
- * 文字は再生中も「この文を聞く」のまま（見えている文字と読み上げの名前をそろえる）
+ * 1 文の発音を聞く「この文を聞く」のボタンを、align で中央か左寄せに表示する。押すと controls.onToggle("sentence") を呼び、再生中は三角の代わりに音の波のアイコンにする
  */
 export function SentenceSoundButton({ align, controls }: { align: "center" | "start", controls: PronunciationControls }) {
   const isPlaying = controls.playing === "sentence"
   return (
     <Pressable
+      /**
+       * 文字は再生中も「この文を聞く」のまま（見えている文字と読み上げの名前をそろえる）
+       */
       accessibilityLabel="この文を聞く"
       accessibilityRole="button"
       accessibilityState={{ selected: isPlaying }}

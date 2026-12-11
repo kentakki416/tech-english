@@ -13,6 +13,9 @@ interface SelectProps {
   defaultValue?: string;
 }
 
+/**
+ * 選択肢から 1 つ選ぶ欄。選んだ値を覚えて onChange に渡し、未選択なら placeholder を薄く出す
+ */
 export default function Select({
   options,
   placeholder = "Select an option",
@@ -22,8 +25,11 @@ export default function Select({
 }: SelectProps) {
   const [selectedValue, setSelectedValue] = useState<string>(defaultValue)
 
-  const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const value = e.target.value
+  /**
+   * 選んだ値を覚えて onChange に渡す
+   */
+  const changeSelectedValue = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = event.target.value
     setSelectedValue(value)
     onChange(value)
   }
@@ -36,7 +42,7 @@ export default function Select({
           : "text-gray-400 dark:text-gray-400"
       } ${className}`}
       value={selectedValue}
-      onChange={handleChange}
+      onChange={changeSelectedValue}
     >
       <option
         value=""

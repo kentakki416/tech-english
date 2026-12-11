@@ -4,15 +4,15 @@ import React from "react"
 
 const VectorMap = dynamic(
   async () => {
-    const mod = await import("@react-jvectormap/core")
+    const vectorMapModule = await import("@react-jvectormap/core")
     /**
      * jvectormap は jQuery の $.isArray を使うが、同梱の jQuery の代用には無いので足す
      */
-    const w = window as unknown as { jvm?: { $?: Record<string, unknown> } }
-    if (w.jvm?.$ && !w.jvm.$.isArray) {
-      w.jvm.$.isArray = Array.isArray
+    const jvectormapWindow = window as unknown as { jvm?: { $?: Record<string, unknown> } }
+    if (jvectormapWindow.jvm?.$ && !jvectormapWindow.jvm.$.isArray) {
+      jvectormapWindow.jvm.$.isArray = Array.isArray
     }
-    return mod.VectorMap
+    return vectorMapModule.VectorMap
   },
   { ssr: false }
 )
@@ -40,6 +40,9 @@ type Marker = {
   };
 }
 
+/**
+ * デモの世界地図（jvectormap）。国を mapColor（無ければグレー）で塗り、決めた国の位置に印を置く
+ */
 export default function CountryMap({ mapColor }: CountryMapProps) {
   return (
     <VectorMap

@@ -103,7 +103,7 @@ import { resolveAudioPublicUrlBase } from "./lib/passage-audio"
 import { authMiddleware } from "./middleware/auth"
 import { flushEventsBeforeResponse } from "./middleware/flush-events"
 import { apiRateLimiter } from "./middleware/rate-limit"
-import { requestLogger } from "./middleware/request-logger"
+import { logRequest } from "./middleware/request-logger"
 import { unhandledExceptionHandler } from "./middleware/unhandled-exception-handler"
 import { PackageGrammarContentRepository } from "./repository/content/grammar-content-repository"
 import {
@@ -391,9 +391,10 @@ const attemptSubmitController = new AttemptSubmitController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  eventTracker,
 )
 
-const pathCelebrateController = new PathCelebrateController(learningPathRepository)
+const pathCelebrateController = new PathCelebrateController(learningPathRepository, eventTracker)
 const pathGetController = new PathGetController(grammarContentRepository, learningPathRepository)
 
 const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
@@ -411,6 +412,7 @@ const grammarAnswerController = new GrammarAnswerController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  eventTracker,
 )
 const grammarCompleteController = new GrammarCompleteController(
   grammarContentRepository,
@@ -420,6 +422,7 @@ const grammarCompleteController = new GrammarCompleteController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  eventTracker,
 )
 const grammarTestGetController = new GrammarTestGetController(grammarContentRepository, grammarProgressRepository)
 const grammarTestSubmitController = new GrammarTestSubmitController(
@@ -430,6 +433,7 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  eventTracker,
 )
 
 const vocabularyReviewController = new VocabularyReviewController(
@@ -438,6 +442,7 @@ const vocabularyReviewController = new VocabularyReviewController(
   transactionRunner,
   userRepository,
   vocabularyRepository,
+  eventTracker,
 )
 const vocabularySessionController = new VocabularySessionController(
   userRepository,
@@ -474,7 +479,7 @@ app.use(express.json())
 
 app.use(authMiddleware)
 
-app.use(requestLogger)
+app.use(logRequest)
 
 if (env.FLUSH_EVENTS_BEFORE_RESPONSE) {
   app.use(flushEventsBeforeResponse(eventTracker))
@@ -669,6 +674,10 @@ const server = app.listen(env.PORT, () => {
   })
 })
 
+/**
+ * API サーバーを止める。新しい接続を受け付けなくし、処理中のリクエストが終わってから DB と Redis の接続を閉じて、
+ * exit 0 でプロセスを終える。受けた signal はログに残す
+ */
 const shutdown = async (signal: string): Promise<void> => {
   logger.info("Shutdown initiated", { signal })
   server.close(async () => {

@@ -26,6 +26,6 @@ export const CHUNK_REJECT_REASON_LABELS: Record<UrlImportChunk["reject_reasons"]
 }
 
 /**
- * 保存すると本文候補になる・生成を優先する塊か
+ * 保存すると本文候補になる（new）か、生成を優先する（existing）塊なら true を返す
  */
 export const isImportableChunk = (chunk: UrlImportChunk): boolean => chunk.status === "new" || chunk.status === "existing"

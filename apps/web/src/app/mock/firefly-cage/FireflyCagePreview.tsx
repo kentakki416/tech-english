@@ -25,7 +25,8 @@ const STAGE = { height: 240, width: 240 }
 type Side = "left" | "right"
 
 /**
- * 報酬のマスの上面の中心からのずれ（左のマスの値。右のマスは x の符号を逆にする）に、足元（groundRatio）を合わせて置く
+ * 報酬のマスの上に置く絵（籠・ルミ）の位置と大きさの style を返す。マスの上面の中心からのずれ（左のマスの値。右のマスは x の符号を逆にする）に、
+ * 足元（groundRatio）を合わせて置く
  */
 const buildPosition = (side: Side, x: number, y: number, width: number, height: number, groundRatio: number): CSSProperties => {
   const sign = side === "left" ? 1 : -1
@@ -37,6 +38,9 @@ const buildPosition = (side: Side, x: number, y: number, width: number, height: 
   }
 }
 
+/**
+ * 報酬のマス 1 つと、その上の蛍籠（state の形）とルミを、左右のマス（side）の置き方で表示する
+ */
 function RewardTile({ side, state }: { side: Side, state: FireflyCageState }) {
   const cageWidth = CAGE_HEIGHT * FIREFLY_CAGE_ASPECT
   return (
@@ -55,17 +59,22 @@ function RewardTile({ side, state }: { side: Side, state: FireflyCageState }) {
   )
 }
 
+/**
+ * 蛍籠の見本。「開く」ボタンで開く動きを繰り返し見られる籠と、閉じた形・開いた形、報酬のマスの上に置いた形を表示する
+ */
 export function FireflyCagePreview() {
   const [state, setState] = useState<FireflyCageState>("closed")
   const timerRef = useRef<number | null>(null)
 
   /**
-   * 前の再生の open への切り替え（timerRef）を取り消して閉じた形に戻し、次の描画で opening にする。
-   * 同じ class を付け直しても CSS のアニメーションは最初から流れないので、1 度外す。
-   * 動きを減らす設定では、ボードと同じく closed から直接 open にする（屋根と胴が 200ms で消える）
+   * 籠の開く動きを最初から流し直す。前の再生の open への切り替え（timerRef）を取り消して閉じた形に戻し、次の描画で opening にして、
+   * FIREFLY_CAGE_OPEN_MS 後に open にする。動きを減らす設定では、ボードと同じく closed から直接 open にする（屋根と胴が 200ms で消える）
    */
   const replayOpening = () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    /**
+     * 同じ class を付け直しても CSS のアニメーションは最初から流れないので、1 度外す
+     */
     setState("closed")
     requestAnimationFrame(() => {
       if (readPrefersReducedMotion()) {

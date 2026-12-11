@@ -12,6 +12,9 @@ export type CollectSourceByIdInput = {
   sourceId: number
 }
 
+/**
+ * ソースを ID で読み、収集できる GitHub リポジトリのソースなら返す。無い・無効・サイトのソースなら、理由つきの SourceNotCollectableError を throw する
+ */
 const findCollectableSource = async (sourceId: number, repo: CollectionRepo): Promise<GitHubRepositorySource> => {
   const collectability = checkSourceCollectability(await repo.sourceRepository.findById(sourceId))
   if (!collectability.isCollectable) throw new SourceNotCollectableError(collectability.reason, sourceId)

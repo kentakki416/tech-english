@@ -17,6 +17,9 @@ const mockUserRepository: UserRepository = {
   updateTimezone: mockUpdateTimezone,
 }
 
+/**
+ * ID 1 のユーザー（Asia/Tokyo）を作る
+ */
 const buildUser = (overrides?: Partial<User>): User => ({
   id: 1,
   avatarUrl: "https://example.com/avatar.jpg",

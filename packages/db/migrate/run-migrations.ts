@@ -4,11 +4,17 @@ import { type OnlineStatement, parseOnlineSql, quoteIdentifier } from "./online-
 const HISTORY_TABLE = "\"drizzle\".\"__online_migrations\""
 
 export type SqlExecutor = {
+  /**
+   * SQL を params を渡して流し、結果の行を返す
+   */
   query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
 }
 
 type RunMigrationsParams = {
   folders: MigrationFolder[]
+  /**
+   * online.sql の文を流す前と、無効な index を消す前に、何をするかの文を出力する
+   */
   log: (message: string) => void
   /**
    * 指定したフォルダまで（省略したら全フォルダ）の、未適用の migration.sql を適用する
@@ -16,6 +22,9 @@ type RunMigrationsParams = {
   migrateThrough: (lastFolderName?: string) => Promise<void>
 }
 
+/**
+ * online.sql を適用したフォルダの履歴のテーブル（drizzle.__online_migrations）を、無ければ作る
+ */
 const createHistoryTable = async (executor: SqlExecutor): Promise<void> => {
   await executor.query("CREATE SCHEMA IF NOT EXISTS \"drizzle\"")
   await executor.query(
@@ -23,6 +32,9 @@ const createHistoryTable = async (executor: SqlExecutor): Promise<void> => {
   )
 }
 
+/**
+ * online.sql を適用済みのフォルダの名前を、履歴のテーブルから読む
+ */
 const findAppliedFolderNames = async (executor: SqlExecutor): Promise<Set<string>> => {
   const { rows } = await executor.query(`SELECT "name" FROM ${HISTORY_TABLE}`)
   return new Set(rows.map((row) => String(row.name)))
@@ -43,6 +55,9 @@ const findIndexValidity = async (executor: SqlExecutor, statement: OnlineStateme
   return rows.length > 0 ? rows[0].valid === true : undefined
 }
 
+/**
+ * index がいま別のセッションで作成中（pg_stat_progress_create_index にある）かを判定する
+ */
 const isIndexBeingBuilt = async (executor: SqlExecutor, qualifiedName: string): Promise<boolean> => {
   const { rows } = await executor.query(
     "SELECT 1 FROM pg_catalog.pg_stat_progress_create_index WHERE index_relid = pg_catalog.to_regclass($1)",
@@ -51,6 +66,10 @@ const isIndexBeingBuilt = async (executor: SqlExecutor, qualifiedName: string): 
   return rows.length > 0
 }
 
+/**
+ * online.sql の CREATE INDEX CONCURRENTLY を流し、作った index が有効かを確かめる。前の失敗で無効な index が残っていれば消してから作り直す。
+ * 別のセッションが作成中のとき・作った後も無効なときは throw する
+ */
 const createIndex = async (executor: SqlExecutor, statement: OnlineStatement, log: (message: string) => void): Promise<void> => {
   const qualifiedName = `${quoteIdentifier(statement.schema)}.${quoteIdentifier(statement.indexName)}`
   /**
@@ -77,8 +96,6 @@ const createIndex = async (executor: SqlExecutor, statement: OnlineStatement, lo
  *
  * online.sql を持つ未適用のフォルダごとに、そこまでの migration.sql を適用してから、
  * そのフォルダの online.sql をトランザクションの外で 1 文ずつ流す。
- * online.sql を、書かれた時点のスキーマに対して流すため（先の migration.sql まで適用してから流すと、
- * カラムの rename などでスキーマが変わっていて失敗する）。
  *
  * フォルダの全文が成功したら履歴に記録する。途中で失敗したフォルダは記録されず、次の実行で先頭から流し直す
  * （どの文も何度流しても同じ結果になる）。online.sql を適用したフォルダの名前を返す。
@@ -91,6 +108,10 @@ export const runMigrations = async (executor: SqlExecutor, params: RunMigrations
   for (const folder of params.folders) {
     if (folder.onlineSql === undefined || appliedFolderNames.has(folder.name)) continue
 
+    /**
+     * online.sql を、書かれた時点のスキーマに対して流すため（先の migration.sql まで適用してから流すと、
+     * カラムの rename などでスキーマが変わっていて失敗する）
+     */
     await params.migrateThrough(folder.name)
     for (const statement of parseOnlineSql(folder.onlineSql)) {
       params.log(`running: ${statement.sql}`)

@@ -35,13 +35,19 @@ const EXERCISES: GrammarPublicExercise[] = [
   { ...BASE, key: "c", sentence: "____", type: "fill_blank" },
 ]
 
-const choice = (index: number) => ({ choice_index: index, type: "choice" as const })
+/**
+ * 4 択の答え（index 番目を選んだ）を作る
+ */
+const buildChoiceAnswer = (index: number) => ({ choice_index: index, type: "choice" as const })
 
 const CHAPTER = { number: 6, title: "受動態" }
 
 const UNIT_TILE: CompletedPathTile = { is_unit_completed: true, key: "passive-voice.test", title: "章末テスト：受動態", unit_title: "受動態" }
 
-const rewardsWith = (completedTiles: CompletedPathTile[]): LearningActivityRewards => ({
+/**
+ * 埋まったマス（completedTiles）だけを変えた報酬を作る（連続日数と XP は固定）
+ */
+const buildRewardsWithCompletedTiles = (completedTiles: CompletedPathTile[]): LearningActivityRewards => ({
   path: { completed_tiles: completedTiles },
   streak: { current: 3, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
   xp: { breakdown: [], earned: 0 },
@@ -52,25 +58,25 @@ const NEXT_CHAPTER = { href: "/grammar/participles", label: "次の章へ" }
 describe("test-flow", () => {
   describe("正常系", () => {
     it("全問そろうと採点でき、採点できない理由は出ない", () => {
-      const answers = { a: choice(0), b: choice(1), c: choice(2) }
+      const answers = { a: buildChoiceAnswer(0), b: buildChoiceAnswer(1), c: buildChoiceAnswer(2) }
       expect(canSubmitGrammarTest(KEYS, answers)).toBe(true)
       expect(describeTestSubmitBlocker(KEYS, answers)).toBeNull()
       expect(findFirstUnansweredIndex(KEYS, answers)).toBeNull()
     })
 
     it("送る答えは答えた順ではなく問題の順に並ぶ", () => {
-      expect(buildTestSubmitAnswers(KEYS, { b: choice(1), a: choice(0), c: choice(2) }).map(item => item.exercise_key)).toEqual(KEYS)
+      expect(buildTestSubmitAnswers(KEYS, { b: buildChoiceAnswer(1), a: buildChoiceAnswer(0), c: buildChoiceAnswer(2) }).map(item => item.exercise_key)).toEqual(KEYS)
     })
 
     it("答えを足す・替える・消す（null）", () => {
-      const answered = updateTestAnswer({ a: choice(0) }, "b", choice(3))
-      expect(answered).toEqual({ a: choice(0), b: choice(3) })
-      expect(updateTestAnswer(answered, "a", choice(2))).toEqual({ a: choice(2), b: choice(3) })
-      expect(updateTestAnswer(answered, "a", null)).toEqual({ b: choice(3) })
+      const answered = updateTestAnswer({ a: buildChoiceAnswer(0) }, "b", buildChoiceAnswer(3))
+      expect(answered).toEqual({ a: buildChoiceAnswer(0), b: buildChoiceAnswer(3) })
+      expect(updateTestAnswer(answered, "a", buildChoiceAnswer(2))).toEqual({ a: buildChoiceAnswer(2), b: buildChoiceAnswer(3) })
+      expect(updateTestAnswer(answered, "a", null)).toEqual({ b: buildChoiceAnswer(3) })
     })
 
     it("答えた数は今の問題にある答えだけを数える", () => {
-      expect(countAnsweredTestExercises(KEYS, { a: choice(0), removed: choice(1) })).toBe(1)
+      expect(countAnsweredTestExercises(KEYS, { a: buildChoiceAnswer(0), removed: buildChoiceAnswer(1) })).toBe(1)
       expect(describeTestAnsweredCount({ answeredCount: 3, exerciseCount: 9 })).toBe("9 問中 3 問に答えています")
     })
 
@@ -96,24 +102,24 @@ describe("test-flow", () => {
     })
 
     it("マスが埋まったら主要ボタンはボードに戻る、補助に次の章", () => {
-      const actions = resolveTestResultActions({ chapterHref: "/grammar/passive-voice", nextChapter: NEXT_CHAPTER, rewards: rewardsWith([UNIT_TILE]) })
+      const actions = resolveTestResultActions({ chapterHref: "/grammar/passive-voice", nextChapter: NEXT_CHAPTER, rewards: buildRewardsWithCompletedTiles([UNIT_TILE]) })
       expect(actions).toEqual({ primary: { href: "/", label: "ボードに戻る" }, secondary: [NEXT_CHAPTER] })
     })
 
     it("マスが埋まり次の章が無ければ、補助は章のトップ", () => {
-      const actions = resolveTestResultActions({ chapterHref: "/grammar/passive-voice", nextChapter: null, rewards: rewardsWith([UNIT_TILE]) })
+      const actions = resolveTestResultActions({ chapterHref: "/grammar/passive-voice", nextChapter: null, rewards: buildRewardsWithCompletedTiles([UNIT_TILE]) })
       expect(actions.secondary).toEqual([{ href: "/grammar/passive-voice", label: "章のトップへ" }])
     })
 
     it("マスが埋まらず次の章があれば、主要が次の章・補助が章のトップ", () => {
-      expect(resolveTestResultActions({ chapterHref: "/grammar/passive-voice", nextChapter: NEXT_CHAPTER, rewards: rewardsWith([]) })).toEqual({
+      expect(resolveTestResultActions({ chapterHref: "/grammar/passive-voice", nextChapter: NEXT_CHAPTER, rewards: buildRewardsWithCompletedTiles([]) })).toEqual({
         primary: NEXT_CHAPTER,
         secondary: [{ href: "/grammar/passive-voice", label: "章のトップへ" }],
       })
     })
 
     it("マスが埋まらず次の章も無ければ、主要が章のトップで補助は無い", () => {
-      expect(resolveTestResultActions({ chapterHref: "/grammar/passive-voice", nextChapter: null, rewards: rewardsWith([]) })).toEqual({
+      expect(resolveTestResultActions({ chapterHref: "/grammar/passive-voice", nextChapter: null, rewards: buildRewardsWithCompletedTiles([]) })).toEqual({
         primary: { href: "/grammar/passive-voice", label: "章のトップへ" },
         secondary: [],
       })
@@ -138,24 +144,24 @@ describe("test-flow", () => {
     })
 
     it("答えは自分の値だけを見て、継承した名前（constructor）を答えと取り違えない", () => {
-      expect(findTestAnswer({ a: choice(1) }, "a")).toEqual(choice(1))
+      expect(findTestAnswer({ a: buildChoiceAnswer(1) }, "a")).toEqual(buildChoiceAnswer(1))
       expect(findTestAnswer({}, "constructor")).toBeUndefined()
       expect(canSubmitGrammarTest(["constructor"], {})).toBe(false)
-      expect(buildTestSubmitAnswers(["constructor", "a"], { a: choice(1) })).toEqual([{ answer: choice(1), exercise_key: "a" }])
+      expect(buildTestSubmitAnswers(["constructor", "a"], { a: buildChoiceAnswer(1) })).toEqual([{ answer: buildChoiceAnswer(1), exercise_key: "a" }])
     })
 
     it("結果を今の問題の番号と結びつける", () => {
-      const result = { correct_answer: choice(0), explanation_ja: "解説", is_correct: true, mistake_ja: "間違い" }
-      const items = [{ answer: choice(0), exercise_key: "c", result }, { answer: choice(0), exercise_key: "a", result }]
+      const result = { correct_answer: buildChoiceAnswer(0), explanation_ja: "解説", is_correct: true, mistake_ja: "間違い" }
+      const items = [{ answer: buildChoiceAnswer(0), exercise_key: "c", result }, { answer: buildChoiceAnswer(0), exercise_key: "a", result }]
       expect(listTestResultRows(EXERCISES, items).map(row => [row.exercise.key, row.number])).toEqual([["c", 3], ["a", 1]])
     })
   })
 
   describe("異常系", () => {
     it("未回答があると採点できず、残りの数と最初の未回答の番号を出す", () => {
-      expect(canSubmitGrammarTest(KEYS, { a: choice(0) })).toBe(false)
-      expect(describeTestSubmitBlocker(KEYS, { a: choice(0) })).toBe("あと 2 問答えると採点できます")
-      expect(findFirstUnansweredIndex(KEYS, { a: choice(0), c: choice(1) })).toBe(1)
+      expect(canSubmitGrammarTest(KEYS, { a: buildChoiceAnswer(0) })).toBe(false)
+      expect(describeTestSubmitBlocker(KEYS, { a: buildChoiceAnswer(0) })).toBe("あと 2 問答えると採点できます")
+      expect(findFirstUnansweredIndex(KEYS, { a: buildChoiceAnswer(0), c: buildChoiceAnswer(1) })).toBe(1)
     })
 
     it("問題が 0 問なら採点できない", () => {

@@ -16,15 +16,24 @@ type UserDropdownProps = {
 const MENU_ITEM_CLASS_NAME =
   "flex items-center gap-3 px-3 py-2 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
 
+/**
+ * ヘッダーの、サインイン中の admin のメニュー。アイコンと表示名のボタンで開閉し、表示名・メールアドレス・マイページへのリンク・ログアウトを出す
+ */
 export default function UserDropdown({ admin }: UserDropdownProps) {
   const [isOpen, setIsOpen] = useState(false)
   const displayName = resolveAdminDisplayName(admin)
 
-  function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
-    e.stopPropagation()
+  /**
+   * メニューの開閉を切り替える。クリックは外側に伝えない
+   */
+  function toggleDropdown(event: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
+    event.stopPropagation()
     setIsOpen((prev) => !prev)
   }
 
+  /**
+   * メニューを閉じる
+   */
   function closeDropdown() {
     setIsOpen(false)
   }

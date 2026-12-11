@@ -6,6 +6,9 @@ type EventRouterControllers = {
   create?: EventCreateController
 }
 
+/**
+ * web から行動イベントを受け取る API の router を作る。渡された Controller のルートだけを登録する
+ */
 export const eventRouter = (controllers: EventRouterControllers): Router => {
   const router = Router()
 

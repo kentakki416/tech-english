@@ -13,7 +13,10 @@ export interface AuthRequest extends Request {
   userId?: number
 }
 
-const tryResolveUserId = (authHeader: string | undefined): number | undefined => {
+/**
+ * Authorization の Bearer の access token を検証し、userId を返す。ヘッダが無い・Bearer でない・検証できない（検証で throw したときも）ときは undefined を返す
+ */
+const findAccessTokenUserId = (authHeader: string | undefined): number | undefined => {
   if (!authHeader?.startsWith("Bearer ")) return undefined
   try {
     return verifyAccessToken(authHeader.substring(7))?.userId
@@ -22,6 +25,11 @@ const tryResolveUserId = (authHeader: string | undefined): number | undefined =>
   }
 }
 
+/**
+ * 一般ユーザーのリクエストを access token（Bearer）で認証し、`req.userId` を埋める。`/api/admin` の下は見ずに通し、
+ * 公開のパス（PUBLIC_PATHS）はトークンがあれば userId を埋めて、無くても通す。それ以外のパスは、トークンが無い・検証できなければ 401、
+ * 検証で throw したら 500 を返す
+ */
 export const authMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
   /**
    * admin の API は、/api/admin の mount の中の adminAuthMiddleware が認証する。
@@ -38,7 +46,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
    * ここで早期 return すると、有効なトークンを渡しても userId が入らず、行動イベントが記録されない
    */
   if (PUBLIC_PATHS.some(p => isPathUnderPrefix(req.path, p))) {
-    const optionalUserId = tryResolveUserId(req.headers.authorization)
+    const optionalUserId = findAccessTokenUserId(req.headers.authorization)
     if (optionalUserId !== undefined) {
       req.userId = optionalUserId
     }

@@ -28,6 +28,10 @@ const STATES: { href: Href, key: string, label: string }[] = [
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
+/**
+ * 結果のモックの画面。正解数・かかった時間・読む速さ・アシストの使用、設問ごとの正誤と解説、調べた単語、根拠をハイライトした本文（読み上げ付き）を
+ * ダミーデータで表示する。設問の行を押すと開閉し、「本文の根拠を見る」で根拠の段落へスクロールする。下のパネルで時間内・時間超過を切り替える
+ */
 export default function MockResultScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ state?: string }>()
@@ -38,10 +42,10 @@ export default function MockResultScreen() {
   const passageY = useRef(0)
   const blockY = useRef<Record<number, number>>({})
 
-  const results = MOCK_QUESTIONS.map(question => MOCK_SUBMITTED_ANSWERS[question.id] === question.correctChoiceIndex)
-  const firstWrong = MOCK_QUESTIONS.find(question => MOCK_SUBMITTED_ANSWERS[question.id] !== question.correctChoiceIndex)
-  const [openIds, setOpenIds] = useState<Set<number>>(new Set(firstWrong ? [firstWrong.id] : []))
-  const [highlightId, setHighlightId] = useState<number | null>(firstWrong?.id ?? null)
+  const correctnessByQuestion = MOCK_QUESTIONS.map(question => MOCK_SUBMITTED_ANSWERS[question.id] === question.correctChoiceIndex)
+  const firstWrongQuestion = MOCK_QUESTIONS.find(question => MOCK_SUBMITTED_ANSWERS[question.id] !== question.correctChoiceIndex)
+  const [openIds, setOpenIds] = useState<Set<number>>(new Set(firstWrongQuestion ? [firstWrongQuestion.id] : []))
+  const [highlightId, setHighlightId] = useState<number | null>(firstWrongQuestion?.id ?? null)
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
   const [translatedQuestions, setTranslatedQuestions] = useState<Set<number>>(new Set())
   const [wordCard, setWordCard] = useState<WordCardContent | null>(null)
@@ -63,6 +67,9 @@ export default function MockResultScreen() {
   const wpm = Math.round(MOCK_PASSAGE.wordCount / (elapsedSeconds / 60))
   const timeRatio = Math.min(elapsedSeconds / MOCK_PASSAGE.timeLimitSeconds, 1.25) / 1.25
 
+  /**
+   * 設問の根拠を本文でハイライトし、根拠の段落までスクロールする
+   */
   const showEvidence = (questionId: number, blockIndex: number) => {
     setHighlightId(questionId)
     scrollRef.current?.scrollTo({ animated: true, y: passageY.current + (blockY.current[blockIndex] ?? 0) - 80 })
@@ -90,10 +97,10 @@ export default function MockResultScreen() {
         <View style={styles.summary}>
           <Text numberOfLines={1} style={styles.passageTitle}>{MOCK_PASSAGE.title}</Text>
           <View style={{ marginTop: 16 }}>
-            <ScoreSquares isAnimated results={results} size={36} />
+            <ScoreSquares isAnimated results={correctnessByQuestion} size={36} />
           </View>
           <View style={styles.scoreRow}>
-            <Text style={styles.score}>{results.filter(Boolean).length} / {results.length}</Text>
+            <Text style={styles.score}>{correctnessByQuestion.filter(Boolean).length} / {correctnessByQuestion.length}</Text>
             <Text style={mockStyles.caption}>問正解</Text>
           </View>
 

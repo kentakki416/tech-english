@@ -1,5 +1,8 @@
 import { renderHook } from "@testing-library/react"
 
+/**
+ * Web Audio のノード（Gain・Oscillator）の偽物を作る。connect は渡した先をそのまま返す
+ */
 const buildAudioNode = () => ({
   connect: vi.fn((target: unknown) => target),
   frequency: { setValueAtTime: vi.fn() },
@@ -10,10 +13,13 @@ const buildAudioNode = () => ({
 })
 
 /**
- * AudioContext は 1 つをモジュールに持つので、テストごとに読み直す
+ * useSoundEffects を、モジュールを読み直して取り出す（AudioContext は 1 つをモジュールに持つので、テストごとに読み直す）
  */
 const loadUseSoundEffects = async () => (await import("@/libs/sound-effects")).useSoundEffects
 
+/**
+ * AudioContext を偽物に差し替え、その偽物と、オシレーターを作るモックを返す
+ */
 const stubAudioContext = () => {
   const createOscillator = vi.fn(buildAudioNode)
   const AudioContextMock = vi.fn(function AudioContextMock(this: Record<string, unknown>) {
@@ -43,7 +49,7 @@ describe("useSoundEffects", () => {
       vi.stubGlobal("navigator", { ...window.navigator, userActivation: { hasBeenActive: true } })
       const { result } = renderHook(await loadUseSoundEffects())
 
-      result.current.prepare()
+      result.current.prepareAudioContext()
       result.current.playTileLight()
       result.current.playLanding()
 
@@ -58,7 +64,7 @@ describe("useSoundEffects", () => {
       vi.stubGlobal("navigator", { ...window.navigator, userActivation: { hasBeenActive: false } })
       const { result } = renderHook(await loadUseSoundEffects())
 
-      result.current.prepare()
+      result.current.prepareAudioContext()
       result.current.playTileLight()
 
       expect(AudioContextMock).not.toHaveBeenCalled()
@@ -70,7 +76,7 @@ describe("useSoundEffects", () => {
       window.localStorage.setItem("tech-english:vocabulary-sound", "off")
       const { result } = renderHook(await loadUseSoundEffects())
 
-      result.current.prepare()
+      result.current.prepareAudioContext()
       result.current.playTileLight()
 
       expect(AudioContextMock).not.toHaveBeenCalled()

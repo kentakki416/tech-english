@@ -1,4 +1,12 @@
-import type { GrammarActivityKind, PathCompletion, QuestionType, XpSourceCounts } from "@repo/domain"
+import type {
+  GrammarActivityKind,
+  GrammarTestSubmissionSummary,
+  PathCompletion,
+  QuestionType,
+  SubmittedReadingAttempt,
+  VocabularyReview,
+  XpSourceCounts,
+} from "@repo/domain"
 
 import type { ReadOptions, TransactionReadOptions } from "./read-options"
 import type { TransactionContext } from "./transaction"
@@ -43,24 +51,21 @@ export type AccuracyCount = { correctCount: number; questionCount: number }
 
 export type QuestionTypeAccuracyCount = AccuracyCount & { type: QuestionType }
 
-export type SubmittedAttempt = {
-  id: number
-  correctCount: number
-  elapsedSeconds: number
-  isOvertime: boolean
-  listenedBlockCount: number
-  passageId: number
-  passageTitle: string
-  questionCount: number
-  /**
-   * 学習した日（YYYY-MM-DD）
-   */
-  studyDate: string
-  submittedAt: Date
-  translatedBlockCount: number
-  translatedQuestionCount: number
-  wordLookupCount: number
-}
+export type SubmittedAttempt = Pick<
+  SubmittedReadingAttempt,
+  | "id"
+  | "correctCount"
+  | "elapsedSeconds"
+  | "isOvertime"
+  | "listenedBlockCount"
+  | "passageId"
+  | "questionCount"
+  | "studyDate"
+  | "submittedAt"
+  | "translatedBlockCount"
+  | "translatedQuestionCount"
+  | "wordLookupCount"
+> & { passageTitle: string }
 
 /**
  * cursor はその id の挑戦より後ろ（古い側）を返す
@@ -72,17 +77,11 @@ export type FindSubmittedAttemptsOptions = { cursor?: number; date?: string; lim
  */
 export type XpActivityCounts = Omit<XpSourceCounts, "completedUnitCount">
 
-export type ReadingSubmissionFacts = {
-  correctCount: number
+export type ReadingSubmissionFacts = Pick<SubmittedReadingAttempt, "correctCount" | "studyDate" | "submittedAt"> & {
   isFirstSubmission: boolean
-  studyDate: string
-  submittedAt: Date
 }
 
-export type VocabularyReviewFacts = {
-  studyDate: string
-  createdAt: Date
-}
+export type VocabularyReviewFacts = Pick<VocabularyReview, "studyDate" | "createdAt">
 
 export type GrammarActivityFacts = {
   activityId: number
@@ -96,12 +95,8 @@ export type GrammarActivityFacts = {
   createdAt: Date
 }
 
-export type GrammarTestSubmissionFacts = {
+export type GrammarTestSubmissionFacts = Pick<GrammarTestSubmissionSummary, "correctCount" | "isFirstSubmission" | "previousBestCorrectCount" | "studyDate"> & {
   activityId: number
-  correctCount: number
-  isFirstSubmission: boolean
-  previousBestCorrectCount: number | null
-  studyDate: string
   createdAt: Date
 }
 
@@ -114,6 +109,7 @@ export type GrammarTestSubmissionFacts = {
  */
 export interface LearningRecordRepository {
   /**
+   * XP の元になる活動（読解の初めての提出と解き直し・単語帳の答え・文法の節の完了・章末テストの採点）を数える。range を省くと全期間。
    * 読解の「初めて」は問題ごとに (submitted_at, id) が一番早い提出で、全期間で決めてから range（study_date。from と to を含む）で絞る。
    * そのため range の前に初めて解いた問題を range の中で解き直した提出は、解き直しに数える
    * 文法の節は完了した日（completed_study_date）で range に入れ、章末テストの行（{章のキー}.test）は数えない。
@@ -121,19 +117,20 @@ export interface LearningRecordRepository {
    */
   countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
   /**
-   * 他のユーザーの活動なら null
+   * クライアントが付けた活動の ID の文法の活動の、種類・節・学習した日と、節を完了させた活動ならその節の 1 回目の正解の数を返す。
+   * 他のユーザーの活動・存在しない ID なら null
    */
   findGrammarActivityFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarActivityFacts | null>
   /**
-   * 同じ章の採点を id の順に並べ、それより前の最高点と初めてかを求める。kind = 'test' でない・他のユーザーの ID なら null
+   * クライアントが付けた活動の ID の章末テストの採点の、正答数と、初めての採点か・それより前の最高点を返す。同じ章の採点を id の順に並べ、それより前の最高点と初めてかを求める。kind = 'test' でない・他のユーザーの ID なら null
    */
   findGrammarTestSubmissionFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarTestSubmissionFacts | null>
   /**
-   * 順は決めない
+   * ユーザーが学習パスで埋めたマス（マスのキーと埋めた日時）を全部返す。順は決めない
    */
   findPathCompletions(userId: number): Promise<PathCompletion[]>
   /**
-   * 同じ問題のそれより (submitted_at, id) が前の提出が無ければ初めて（countXpActivities と同じ順）。
+   * 提出した挑戦の正答数・学習した日・提出日時と、その問題の初めての提出かを返す。同じ問題のそれより (submitted_at, id) が前の提出が無ければ初めて（countXpActivities と同じ順）。
    * 提出済みでない・他のユーザーの挑戦なら null
    */
   findReadingSubmissionFacts(userId: number, attemptId: number, options?: ReadOptions): Promise<ReadingSubmissionFacts | null>
@@ -146,6 +143,9 @@ export interface LearningRecordRepository {
    * cursor が他のユーザーの挑戦・存在しない id なら 0 件
    */
   findSubmittedAttempts(userId: number, options: FindSubmittedAttemptsOptions): Promise<SubmittedAttempt[]>
+  /**
+   * クライアントが付けた答えの ID の単語帳の答えの、学習した日と作った日時を返す。他のユーザーの答え・存在しない ID なら null
+   */
   findVocabularyReviewFacts(userId: number, clientReviewId: string, options?: ReadOptions): Promise<VocabularyReviewFacts | null>
   /**
    * study_date の日に、before より前の提出（submitted_at）か単語帳の答え（created_at）か、文法の節の完了・章末テストの採点（created_at。答えは比べない）があるか。
@@ -158,7 +158,7 @@ export interface LearningRecordRepository {
    */
   hasMultipleActivitiesOn(userId: number, studyDate: string, tx: TransactionContext): Promise<boolean>
   /**
-   * attempt_answers を設問の種類でまとめる。設問の無い種類は返さない
+   * ユーザーの提出した挑戦の回答（attempt_answers）の正答数と設問数を、設問の種類ごとに数える。設問の無い種類は返さない
    */
   summarizeAccuracyByQuestionType(userId: number): Promise<QuestionTypeAccuracyCount[]>
   /**
@@ -166,13 +166,13 @@ export interface LearningRecordRepository {
    */
   summarizeByDate(userId: number, range: { from: string; to: string }): Promise<DailyStudySummary[]>
   /**
-   * 段落の和訳・設問の和訳・単語・読み上げをどれも使っていない
+   * 補助を使わずに解いた挑戦の正答数と設問数を合計する。補助を使わない挑戦は、段落の和訳・設問の和訳・単語・読み上げをどれも使っていない
    * （translated_block_count = 0 かつ translated_question_count = 0 かつ word_lookup_count = 0 かつ listened_block_count = 0）
-   * 挑戦だけの正答数と設問数
+   * 提出した挑戦
    */
   summarizeNoAssistAccuracy(userId: number): Promise<AccuracyCount>
   /**
-   * 累計。studySeconds だけ単語帳と文法の秒数を含み、他は挑戦だけ
+   * ユーザーの学習の累計（挑戦の数・解いた問題の数・正答数・設問数・学習時間）を返す。studySeconds だけ単語帳と文法の秒数を含み、他は提出した挑戦だけ
    */
   summarizeTotals(userId: number): Promise<StudyTotals>
 }

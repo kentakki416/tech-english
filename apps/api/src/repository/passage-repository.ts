@@ -3,10 +3,10 @@ import type {
   GlossaryEntry,
   Passage,
   PassageAudio,
-  PassageBlock,
   PassageDifficulty,
   PassageStatus,
   Question,
+  Source,
   WebsiteSource,
 } from "@repo/domain"
 
@@ -16,7 +16,7 @@ import type { TransactionContext } from "./transaction"
  * admin の問題一覧のカーソル（並びのキー）。draft は needsAttention DESC, updatedAt ASC, id ASC、
  * それ以外は updatedAt DESC, id DESC の並びで、この行より後ろを返す（それ以外の状態では needsAttention を使わない）
  */
-export type AdminPassageListCursor = { id: number; needsAttention: boolean; updatedAt: Date }
+export type AdminPassageListCursor = Pick<Passage, "id" | "needsAttention" | "updatedAt">
 
 export type AdminPassageListQuery = {
   cursor: AdminPassageListCursor | null
@@ -29,7 +29,7 @@ export type AdminPassageListQuery = {
   status: PassageStatus
 }
 
-export type AdminPassageSource = { id: number; name: string }
+export type AdminPassageSource = Pick<Source, "id" | "name">
 
 export type AdminPassageListItem = {
   /**
@@ -62,8 +62,7 @@ export type AdminPassageDetail = {
 /**
  * id が null の用語集・設問は新規
  */
-export type DraftEditContent = {
-  blocks: PassageBlock[]
+export type DraftEditContent = Pick<Passage, "blocks" | "title"> & {
   difficulty: PassageDifficulty
   glossary: (Pick<
     GlossaryEntry,
@@ -89,7 +88,6 @@ export type DraftEditContent = {
     targetGlossaryIndex: number | null
   })[]
   timeLimitSeconds: number
-  title: string
 }
 
 /**
@@ -173,13 +171,16 @@ export interface PassageRepository {
    * 状態ごとの件数（絞り込みなしの全体）。行が無い状態は 0 で埋める
    */
   countByStatus(): Promise<Record<PassageStatus, number>>
+  /**
+   * 公開中の問題のうち、filter（難易度・タグ・提出済みを除くユーザー）に当てはまるものの件数を返す
+   */
   countPublished(filter: PublishedPassageFilter): Promise<number>
   /**
-   * admin の問題の詳細（読み上げの音声の行も読む）。存在しなければ null
+   * admin の問題の詳細（読み上げの音声の行も読む）を、read replica ではなく primary から読んで返す。存在しなければ null
    */
   findAdminDetail(id: number): Promise<AdminPassageDetail | null>
   /**
-   * limit + 1 件まで返す（has_more の判定は service）
+   * admin の問題一覧を、query の状態・ソース・要確認で絞って、cursor の行より後ろから limit + 1 件まで返す（has_more の判定は service）
    */
   findAdminList(query: AdminPassageListQuery): Promise<AdminPassageListItem[]>
   /**
@@ -192,7 +193,7 @@ export interface PassageRepository {
    */
   findIncompletePublishedIds(limit: number): Promise<number[]>
   /**
-   * 公開中でなければ null
+   * 公開中の問題の概要（blocks を読まない列）・設問の数・ソースを返す。存在しないか公開中でなければ null
    */
   findPublishedById(id: number): Promise<PublishedPassageSummary | null>
   /**
@@ -203,6 +204,9 @@ export interface PassageRepository {
    * 公開中の問題があるソースのタグの名前を、重複なしで lower(name) → id の順に返す
    */
   findPublishedTags(): Promise<string[]>
+  /**
+   * 公開中の問題のうち、filter に当てはまるものから 1 つを無作為に選んで id を返す。当てはまる問題が無ければ null
+   */
   findRandomPublishedId(filter: PublishedPassageFilter): Promise<number | null>
   /**
    * 生成した内容（設問・用語集・和訳・難易度・制限時間・生成の記録・却下の理由・確認の記録・要確認）を消して collected に戻し、

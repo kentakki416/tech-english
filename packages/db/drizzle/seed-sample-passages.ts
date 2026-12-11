@@ -298,7 +298,7 @@ const QUESTION_INFERENCE: SampleQuestion = {
 }
 
 /**
- * BLOCKS の [start, end) を切り出した問題の内容（ブロックの位置を切り出した先頭からの index に直す）
+ * サンプルの本文（BLOCKS）の [start, end) を切り出した問題の内容を作る。用語集と設問の根拠のブロックの位置を、切り出した先頭からの index に直す
  */
 const sliceSampleContent = (start: number, end: number, sampleQuestions: SampleQuestion[]) => ({
   blocks: BLOCKS.slice(start, end),
@@ -359,7 +359,7 @@ const INLINE_CODE_PATTERN = /`[^`]*`/g
 const WORD_CHARACTER_PATTERN = /[A-Za-z0-9]/
 
 /**
- * 英単語数（@repo/content-extractor の countEnglishWords と同じ数え方：code のブロックとインラインコードを除き、英数字を含むトークンを数える）
+ * サンプルの本文の英単語数を数える（@repo/passage-extractor の countEnglishWords と同じ数え方：code のブロックとインラインコードを除き、英数字を含むトークンを数える）
  */
 const countEnglishWords = (blocks: PassageBlock[]): number =>
   blocks
@@ -368,11 +368,11 @@ const countEnglishWords = (blocks: PassageBlock[]): number =>
     .reduce((sum, text) => sum + text.split(/\s+/).filter((token) => WORD_CHARACTER_PATTERN.test(token)).length, 0)
 
 /**
- * 本文の正規化テキストの SHA-256（@repo/content-extractor の calculateContentHash と同じ）
+ * サンプルの本文が同じ本文かを比べるハッシュを求める（@repo/passage-extractor の calculateContentHash と同じ）
  */
 const calculateContentHash = (blocks: PassageBlock[]): string => {
-  const normalized = blocks.map((block) => block.text).join(" ").replace(/\s+/g, " ").trim().toLowerCase()
-  return createHash("sha256").update(normalized).digest("hex")
+  const normalizedText = blocks.map((block) => block.text).join(" ").replace(/\s+/g, " ").trim().toLowerCase()
+  return createHash("sha256").update(normalizedText).digest("hex")
 }
 
 /**
@@ -422,23 +422,25 @@ const verifySampleQuestions = (sample: SamplePassage): void => {
 const db = createDrizzleClient()
 
 /**
- * サンプルのソースにタグを付ける。tags は lower(name) の unique index に当たれば何もしない（既存のタグを使う）。
- * onConflictDoNothing に target を付けないのは、lower(name) が式の index で列を target に書けないため
+ * サンプルのソースにタグを付ける。tags は lower(name) の unique index に当たれば何もしない（既存のタグを使う）
  */
 const ensureSourceTags = async (tx: DrizzleTransaction, sourceId: number): Promise<void> => {
+  /**
+   * onConflictDoNothing に target を付けないのは、lower(name) が式の index で列を target に書けないため
+   */
   await tx.insert(tags).values(SOURCE_TAGS).onConflictDoNothing()
-  const rows = await tx
+  const tagRows = await tx
     .select({ id: tags.id })
     .from(tags)
     .where(inArray(sql`lower(${tags.name})`, SOURCE_TAGS.map((tag) => tag.name.toLowerCase())))
   await tx
     .insert(sourceTags)
-    .values(rows.map((row) => ({ sourceId, tagId: row.id })))
+    .values(tagRows.map((row) => ({ sourceId, tagId: row.id })))
     .onConflictDoNothing()
 }
 
 /**
- * ソースと取得文書は既存があればそれを使う（admin から同じリポジトリを登録していても壊さない）
+ * サンプルのソースと取得文書を、無ければ作って取得文書の id を返す。既存があればそれを使う（admin から同じリポジトリを登録していても壊さない）
  */
 const ensureSourceDocument = async (tx: DrizzleTransaction): Promise<number> => {
   await tx.insert(sources).values(SOURCE).onConflictDoNothing({ target: sources.repository })
@@ -458,6 +460,9 @@ const ensureSourceDocument = async (tx: DrizzleTransaction): Promise<number> => 
   return document.id
 }
 
+/**
+ * サンプルの問題を検査してから、1 トランザクションで passages に content_hash で upsert し、用語集を入れ直し、設問を order_index で upsert する
+ */
 const seedSamplePassages = async (): Promise<void> => {
   for (const sample of SAMPLE_PASSAGES) verifySampleQuestions(sample)
 
@@ -466,7 +471,7 @@ const seedSamplePassages = async (): Promise<void> => {
 
     for (const sample of SAMPLE_PASSAGES) {
       const wordCount = countEnglishWords(sample.blocks)
-      const values = {
+      const passageValues = {
         attentionReasons: sample.attentionReasons,
         blocks: sample.blocks,
         difficulty: 2 as const,
@@ -492,8 +497,8 @@ const seedSamplePassages = async (): Promise<void> => {
       }
       const [passage] = await tx
         .insert(passages)
-        .values({ ...values, contentHash: calculateContentHash(sample.blocks) })
-        .onConflictDoUpdate({ set: values, target: passages.contentHash })
+        .values({ ...passageValues, contentHash: calculateContentHash(sample.blocks) })
+        .onConflictDoUpdate({ set: passageValues, target: passages.contentHash })
         .returning({ id: passages.id })
       if (!passage) throw new Error(`Failed to upsert passage: ${sample.title}`)
 
@@ -503,12 +508,12 @@ const seedSamplePassages = async (): Promise<void> => {
       await tx.delete(passageGlossaryEntries).where(eq(passageGlossaryEntries.passageId, passage.id))
       const glossaryIdBySurface = new Map<string, number>()
       for (const item of sample.glossary) {
-        const [entry] = await tx
+        const [glossaryEntry] = await tx
           .insert(passageGlossaryEntries)
           .values({ ...item, ...locateGlossaryItem(sample, item), passageId: passage.id })
           .returning({ id: passageGlossaryEntries.id })
-        if (!entry) throw new Error(`Failed to insert glossary entry: ${item.surface}`)
-        glossaryIdBySurface.set(item.surface, entry.id)
+        if (!glossaryEntry) throw new Error(`Failed to insert glossary glossaryEntry: ${item.surface}`)
+        glossaryIdBySurface.set(item.surface, glossaryEntry.id)
       }
 
       /**
@@ -544,7 +549,10 @@ const seedSamplePassages = async (): Promise<void> => {
   })
 }
 
-const main = async () => {
+/**
+ * NODE_ENV が production なら投入を拒んで終了コード 1 にし、それ以外はサンプルの問題を投入する
+ */
+const seedSamplePassagesOutsideProduction = async () => {
   if (process.env.NODE_ENV === "production") {
     console.error("Refuse to seed sample passages: NODE_ENV=production")
     process.exitCode = 1
@@ -554,9 +562,9 @@ const main = async () => {
   console.log("Sample passages seed completed (PostgreSQL)")
 }
 
-main()
-  .catch((e) => {
-    console.error(e)
+seedSamplePassagesOutsideProduction()
+  .catch((error) => {
+    console.error(error)
     process.exit(1)
   })
   .finally(async () => {

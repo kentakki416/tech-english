@@ -6,10 +6,16 @@ import { useState } from "react"
  */
 const FLIP_SOUND = require("../../../assets/sounds/page-flip.wav")
 
+/**
+ * めくる音を鳴らす play と、効果音のオン・オフ（isEnabled・toggle。最初はオン）を返す
+ */
 export function useFlipSound() {
   const player = useAudioPlayer(FLIP_SOUND)
   const [isEnabled, setIsEnabled] = useState(true)
 
+  /**
+   * 効果音がオンのときだけ、めくる音を頭から鳴らす
+   */
   const play = () => {
     if (!isEnabled) return
     void player.seekTo(0)

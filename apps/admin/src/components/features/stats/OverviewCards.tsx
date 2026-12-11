@@ -6,7 +6,7 @@ import { BoltIcon, CheckCircleIcon, GroupIcon, PieChartIcon } from "@/icons"
 import { formatCount, formatRate } from "@/libs/format-stats"
 
 /**
- * 数字のカード 1 枚（テンプレートの EcommerceMetrics と同じ見た目）
+ * ダッシュボードの数字のカード 1 枚。アイコン・項目名・値・補足を縦に並べる
  */
 function MetricCard({ icon, label, note, value }: { icon: ReactNode, label: string, note: string, value: string }) {
   return (
@@ -19,6 +19,9 @@ function MetricCard({ icon, label, note, value }: { icon: ReactNode, label: stri
   )
 }
 
+/**
+ * ダッシュボードの期間の概要の数字（登録ユーザー・学習したユーザー・解いた回数・正答率）のカードを並べる
+ */
 export function OverviewCards({ overview }: { overview: GetAdminStatsOverviewResponse }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">

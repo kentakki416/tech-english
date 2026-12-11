@@ -21,11 +21,17 @@ let adminToken: string
 
 const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")
 
+/**
+ * PUBLISHED_AT に公開した、生成済みの問題（設問・用語集つき）を入れ、問題の行を返す
+ */
 const insertPublishedPassage = async () => {
   const { passage } = await insertGeneratedPassage({ publishedAt: PUBLISHED_AT, status: "published" })
   return passage
 }
 
+/**
+ * 問題の読み上げの音声の行（`passage_audios` テーブル）を読む。無ければ undefined を返す
+ */
 const selectAudio = async (passageId: number) => {
   const [row] = await testDb.select().from(passageAudios).where(eq(passageAudios.passageId, passageId))
   return row

@@ -19,8 +19,8 @@ const INPUT_CLASS = defineClassNames({
 })
 
 /**
- * 送るのは入力のまま（ならしは api が採点のときに行う）。
- * Enter は入力欄の中でも「答える」にする（変換の確定の Enter は除く）。onTextChange を渡さない（採点の後・送信中）と読み取りだけ
+ * 穴埋めの問題の文を、空所の場所に入力欄を置いて出し（空所が無ければ文の後ろに置く）、採点の後は入力欄を正誤の色にして ✓ / ✕ を添える。
+ * 入力は入力のまま onTextChange に渡し、入力欄の中の Enter（変換の確定の Enter は除く）で onSubmitRequest を呼ぶ。onTextChange を渡さないと読み取りだけ
  */
 export function FillBlankExercise({
   describedById,
@@ -37,12 +37,15 @@ export function FillBlankExercise({
   onSubmitRequest: () => void
   onTextChange?: (text: string) => void
 }) {
-  const sentence = splitSentenceAtBlank(exercise.sentence)
+  const sentenceAroundBlank = splitSentenceAtBlank(exercise.sentence)
   const tone = feedback ? (feedback.result.is_correct ? "correct" : "wrong") : "open"
 
   return (
     <p className="mt-4 font-reading text-[18px] leading-[2.2] text-fg" lang="en">
-      <GrammarInlineText text={sentence ? sentence.before : `${exercise.sentence} `} />
+      <GrammarInlineText text={sentenceAroundBlank ? sentenceAroundBlank.before : `${exercise.sentence} `} />
+      {/**
+        * 入力はならさずに渡す（ならしは api が採点のときに行う）
+        */}
       <input
         aria-describedby={describedById}
         aria-label="空所に入る語"
@@ -61,7 +64,7 @@ export function FillBlankExercise({
         }}
       />
       {feedback && <ResultMark className="mr-1" isCorrect={feedback.result.is_correct} />}
-      {sentence && <GrammarInlineText text={sentence.after} />}
+      {sentenceAroundBlank && <GrammarInlineText text={sentenceAroundBlank.after} />}
     </p>
   )
 }

@@ -93,6 +93,9 @@ const GLOSSARY_COLUMNS: Column<AdminGlossaryEntry>[] = [
   },
 ]
 
+/**
+ * お知らせの囲みを表示する。title の見出しと items の箇条書きを、tone（エラー・案内・注意）の色で出す
+ */
 function Notice({ items, title, tone }: { items: string[], title: string, tone: "error" | "info" | "warning" }) {
   const toneClass = {
     error: "border-error-500 bg-error-50 dark:border-error-500/30 dark:bg-error-500/15",
@@ -109,6 +112,11 @@ function Notice({ items, title, tone }: { items: string[], title: string, tone: 
   )
 }
 
+/**
+ * 問題の確認・修正の画面のモックを表示する。上に状態・タイトル・操作のボタン（下書きは再生成・却下・保存・公開する、公開中は非公開に戻す）と
+ * 生成の情報、下にユーザーと同じ見た目のプレビューと、設問・和訳・用語集・本文・基本情報のタブを出す。
+ * ダミーデータで動き、API は呼ばない（保存は保存済みのお知らせを出し、再生成・却下は確認のダイアログを開くだけ）
+ */
 export function PassageReview({ initialState }: { initialState: ReviewMockState }) {
   const isPublished = initialState === "published"
   const [tab, setTab] = useState<TabKey>("questions")
@@ -119,22 +127,28 @@ export function PassageReview({ initialState }: { initialState: ReviewMockState 
   const [isRejectOpen, setIsRejectOpen] = useState(initialState === "reject")
   const [isRegenerateOpen, setIsRegenerateOpen] = useState(false)
   const [savedMessage, setSavedMessage] = useState<string | null>(null)
-  const [recalculated, setRecalculated] = useState(false)
+  const [isRecalculated, setIsRecalculated] = useState(false)
 
   const detail = MOCK_PASSAGE_DETAIL
   const openQuestion = MOCK_QUESTIONS.find(question => question.id === openQuestionId)
-  const highlight = tab === "questions" && openQuestion ? openQuestion.evidence : null
-  const calculated = calculateTimeLimitSeconds(detail.wordCount, 2, MOCK_QUESTIONS.length)
+  const highlightedEvidence = tab === "questions" && openQuestion ? openQuestion.evidence : null
+  const calculatedTimeLimitSeconds = calculateTimeLimitSeconds(detail.wordCount, 2, MOCK_QUESTIONS.length)
 
+  /**
+   * プレビューの blockIndex の段落の和訳を、出していれば隠し、隠していれば出す（translatedBlocks に出し入れする）
+   */
   const toggleTranslation = (blockIndex: number) =>
-    setTranslatedBlocks((value) => {
-      const next = new Set(value)
-      if (next.has(blockIndex)) next.delete(blockIndex)
-      else next.add(blockIndex)
-      return next
+    setTranslatedBlocks((previousBlocks) => {
+      const nextBlocks = new Set(previousBlocks)
+      if (nextBlocks.has(blockIndex)) nextBlocks.delete(blockIndex)
+      else nextBlocks.add(blockIndex)
+      return nextBlocks
     })
 
-  const openQuestionAndShowEvidence = (questionId: number) => {
+  /**
+   * 設問 questionId を開き、プレビューのその根拠の段落までスクロールする。すでに開いていれば閉じる
+   */
+  const toggleQuestionAndShowEvidence = (questionId: number) => {
     const isClosing = openQuestionId === questionId
     setOpenQuestionId(isClosing ? null : questionId)
     if (isClosing) return
@@ -234,7 +248,7 @@ export function PassageReview({ initialState }: { initialState: ReviewMockState 
             <PassagePreview
               blocks={MOCK_BLOCKS}
               glossary={MOCK_GLOSSARY}
-              highlight={highlight}
+              highlight={highlightedEvidence}
               showAllTranslations={showAllTranslations}
               showGlossary={showGlossary}
               translatedBlocks={translatedBlocks}
@@ -279,7 +293,7 @@ export function PassageReview({ initialState }: { initialState: ReviewMockState 
                       <button
                         aria-expanded={isOpen}
                         className="flex w-full items-center gap-2 px-4 py-3 text-left"
-                        onClick={() => openQuestionAndShowEvidence(question.id)}
+                        onClick={() => toggleQuestionAndShowEvidence(question.id)}
                         type="button"
                       >
                         <span className="text-sm font-semibold text-gray-800 dark:text-white/90">Q{index + 1}</span>
@@ -469,12 +483,12 @@ export function PassageReview({ initialState }: { initialState: ReviewMockState 
                   <div>
                     <label className={labelClass} htmlFor="time-limit">制限時間</label>
                     <div className="flex gap-2">
-                      <input className={`${inputClass} tabular-nums`} defaultValue={formatSeconds(detail.timeLimitSeconds)} id="time-limit" key={String(recalculated)} />
-                      <button className={`${outlineButtonClass} shrink-0`} onClick={() => setRecalculated(true)} type="button">計算式で再計算</button>
+                      <input className={`${inputClass} tabular-nums`} defaultValue={formatSeconds(detail.timeLimitSeconds)} id="time-limit" key={String(isRecalculated)} />
+                      <button className={`${outlineButtonClass} shrink-0`} onClick={() => setIsRecalculated(true)} type="button">計算式で再計算</button>
                     </div>
-                    {recalculated && (
+                    {isRecalculated && (
                       <p className={hintClass}>
-                        332 語 ÷ 120 WPM × 60 ＋ 4 問 × 40 秒 ＝ 326 秒 → 30 秒単位に切り上げて {formatSeconds(calculated)}
+                        332 語 ÷ 120 WPM × 60 ＋ 4 問 × 40 秒 ＝ 326 秒 → 30 秒単位に切り上げて {formatSeconds(calculatedTimeLimitSeconds)}
                       </p>
                     )}
                   </div>

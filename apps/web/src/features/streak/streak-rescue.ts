@@ -41,6 +41,9 @@ export const buildRescueNoticeMessage = ({
     : `${target}お休みにして、連続日数をつなぎました。救済は残り ${available} つです`
 }
 
+/**
+ * 直近の日のマスの読み上げの文を作る。学習した日の数と、救済でお休みにした日があればその数を入れる
+ */
 export const describeRecentDays = (recentDays: readonly RecentDay[]): string => {
   const studied = recentDays.filter(day => day.has_studied).length
   const rescued = recentDays.filter(day => day.is_rescued).length

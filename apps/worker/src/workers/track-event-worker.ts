@@ -10,6 +10,9 @@ export type StartTrackEventWorkerArgs = {
   redis: Redis
 }
 
+/**
+ * track-event の queue のジョブを、concurrency 件まで同時に処理する BullMQ の worker を起動し、consumer を返す
+ */
 export const startTrackEventWorker = (
   args: StartTrackEventWorkerArgs,
 ): JobConsumer =>

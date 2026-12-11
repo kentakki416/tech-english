@@ -95,8 +95,7 @@ type AdminRouterControllers = {
 }
 
 /**
- * /api/admin の下のルートは必ずこのルーターに足し、mountAdminApi で mount する（adminAuthMiddleware を通すため）。
- * ルートを足すときは、既存の router と同じく optional なコントローラーを受け取り、渡されたものだけを登録する。
+ * admin の API（admin の認証・自分の情報・ソース・問題・成績・タグ・URL からの取り込み・ユーザー）の router を作る。渡された Controller のルートだけを登録する
  */
 export const adminRouter = (controllers: AdminRouterControllers): Router => {
   const router = Router()
@@ -304,10 +303,13 @@ export const adminRouter = (controllers: AdminRouterControllers): Router => {
 }
 
 /**
- * adminAuthMiddleware は全体ではなく mount の中に置く。Express 5 の mount と Router は大文字小文字を区別しないので、
- * 全体に適用して req.path を文字列で比べると、/API/Admin/... が admin の判定をすり抜けて Router に届くため。
- * mount の中なら、Router に届くリクエストは必ず adminAuthMiddleware を通る
+ * admin の API の router を `/api/admin` に mount し、router より前に adminAuthMiddleware を掛ける
  */
 export const mountAdminApi = (app: Express, router: Router): void => {
+  /**
+   * adminAuthMiddleware は全体ではなく mount の中に置く。Express 5 の mount と Router は大文字小文字を区別しないので、
+   * 全体に適用して req.path を文字列で比べると、/API/Admin/... が admin の判定をすり抜けて Router に届くため。
+   * mount の中なら、Router に届くリクエストは必ず adminAuthMiddleware を通る
+   */
   app.use(ADMIN_PATH_PREFIX, adminAuthMiddleware, router)
 }

@@ -13,6 +13,7 @@ const CHOICE_SOUND = require("../../../assets/sounds/choice-pop.wav")
 const FLIP_SOUND = require("../../../assets/sounds/page-flip.wav")
 
 /**
+ * 効果音（カードをめくる音・選択肢を選んだ音）を鳴らす関数と、効果音がオンか・オン / オフを切り替える関数を返す。
  * 返す関数は、オン / オフが変わるまで同じ参照
  */
 export function useSoundEffects() {
@@ -28,6 +29,9 @@ export function useSoundEffects() {
     void requestAudioMode("effect")
   }, [])
 
+  /**
+   * 効果音がオンなら、効果音の音声のモードにしてから、めくる音を最初から鳴らす
+   */
   const playFlip = useCallback(() => {
     if (!isEnabled) return
     void requestAudioMode("effect").then(() => {
@@ -36,6 +40,9 @@ export function useSoundEffects() {
     })
   }, [flipPlayer, isEnabled])
 
+  /**
+   * 効果音がオンなら、効果音の音声のモードにしてから、選択肢を選んだ音を最初から鳴らす
+   */
   const playChoice = useCallback(() => {
     if (!isEnabled) return
     void requestAudioMode("effect").then(() => {

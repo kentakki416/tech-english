@@ -61,23 +61,41 @@ const BURST_CLASS = defineClassNames("pointer-events-none absolute inset-0 round
 
 const SPARK_CLASS = defineClassNames("pointer-events-none absolute top-[calc(50%-10px)] left-1/2 -mt-1 -ml-1 size-2 rounded-full bg-primary-bright shadow-glow-primary-sm")
 
-const waitFor = async (animation: Animation | undefined): Promise<void> =>
+/**
+ * アニメーションが終わるか取り消されるまで待つ。アニメーションが無ければすぐに戻る
+ */
+const waitForAnimation = async (animation: Animation | undefined): Promise<void> =>
   animation ? animation.finished.then(() => undefined, () => undefined) : Promise.resolve()
 
+/**
+ * アニメーションを作れたか（undefined でないか）を判定する
+ */
 const isAnimation = (animation: Animation | undefined): animation is Animation => animation !== undefined
 
 /**
- * 繰り返す動き（現在地の輪の脈打ちなど）を除く。finish すると例外になり、待つと終わらないため
+ * 終わりのある動きか（繰り返しの回数が Infinity でないか）を判定する
  */
 const isFiniteAnimation = (animation: Animation): boolean =>
+  /**
+   * 繰り返す動き（現在地の輪の脈打ちなど）は、finish すると例外になり、待つと終わらないので除く
+   */
   animation.effect?.getComputedTiming().iterations !== Infinity
 
+/**
+ * ボードの中から、tileKey のマスの要素を探す。無ければ null
+ */
 const queryTile = (board: HTMLElement, tileKey: string): HTMLElement | null =>
   board.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)
 
+/**
+ * ボードの中から、ルミの部品（data-lumi-part）の要素を探す。無ければ null
+ */
 const queryLumiPart = (board: HTMLElement, part: LumiPart): HTMLElement | null =>
   board.querySelector<HTMLElement>(`[data-lumi-part="${part}"]`)
 
+/**
+ * 跳ぶのに使うルミの部品（動かす箱・跳ねる箱・つぶれる箱・影・idle と jump の絵）をまとめて探す。jump の絵のほかに 1 つでも無ければ null
+ */
 const queryLumiParts = (board: HTMLElement): LumiParts | null => {
   const hop = queryLumiPart(board, "hop")
   const idle = queryLumiPart(board, "idle")
@@ -88,15 +106,21 @@ const queryLumiParts = (board: HTMLElement): LumiParts | null => {
   return { hop, idle, jump: queryLumiPart(board, "jump"), mover, shadow, squash }
 }
 
+/**
+ * 部品の中の img が読み込み済みで、描ける（幅が 0 でない）かを判定する
+ */
 const isImageReady = (part: HTMLElement): boolean => {
   const image = part.querySelector("img")
   return Boolean(image?.complete && image.naturalWidth > 0)
 }
 
 /**
- * マスの中心に、ルミの足のずれ（マスの data 属性）を足した点。画面の幅でマスの位置が変わるので、跳ぶたびに測る
+ * マスの中心に、ルミの足のずれ（マスの data 属性）を足した、ルミが立つ点を画面の座標で返す
  */
 const readStandPoint = (tile: HTMLElement): TilePoint => {
+  /**
+   * 画面の幅でマスの位置が変わるので、跳ぶたびに測る
+   */
   const rect = tile.getBoundingClientRect()
   return {
     x: rect.left + rect.width / 2 + Number(tile.dataset.lumiStandX ?? 0),
@@ -104,6 +128,9 @@ const readStandPoint = (tile: HTMLElement): TilePoint => {
   }
 }
 
+/**
+ * 要素にかかっているアニメーションをすべて取り消す。要素が null なら何もしない
+ */
 const cancelAnimations = (element: Element | null) => {
   for (const animation of element?.getAnimations() ?? []) animation.cancel()
 }
@@ -116,6 +143,9 @@ const startTogether = (animations: Animation[]) => {
   for (const animation of animations) animation.startTime = startTime
 }
 
+/**
+ * マスの塗りの層を、足元から円を広げて黄緑に塗る。isReduced のときは広げずに不透明度で現す。塗りの層が無ければ undefined を返す
+ */
 const animateTileLight = (tile: HTMLElement, isReduced: boolean, delay = 0): Animation | undefined =>
   tile.querySelector("[data-tile-part=\"light\"]")?.animate(
     isReduced
@@ -124,27 +154,39 @@ const animateTileLight = (tile: HTMLElement, isReduced: boolean, delay = 0): Ani
     { delay, duration: isReduced ? REDUCED_LIGHT_MS : LIGHT_MS, easing: EASE_OUT_SOFT, fill: "forwards" },
   )
 
+/**
+ * ボードの中から、tileKey のマスから出る光る点線のマスクの線を探す。無ければ null
+ */
 const queryConnectorReveal = (board: HTMLElement, tileKey: string): Element | null =>
   board.querySelector(`[data-connector-reveal="${tileKey}"]`)
 
+/**
+ * tileKey のマスから次のマスへの光る点線を、踏み切りから着地までの間に手前から現す
+ */
 const animateConnector = (board: HTMLElement, tileKey: string): Animation | undefined =>
   queryConnectorReveal(board, tileKey)?.animate(
     [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
     { delay: LUMI_TAKEOFF_MS, duration: LUMI_LANDING_MS - LUMI_TAKEOFF_MS, easing: EASE_TRAVEL, fill: "forwards" },
   )
 
+/**
+ * マスに光の輪を足し、踏み切りの時刻から広げて消す。消え終わったら輪の要素を外す
+ */
 const animateBurst = (tile: HTMLElement): Animation => {
-  const burst = document.createElement("span")
-  burst.className = BURST_CLASS
-  tile.append(burst)
-  const animation = burst.animate(
+  const burstRing = document.createElement("span")
+  burstRing.className = BURST_CLASS
+  tile.append(burstRing)
+  const animation = burstRing.animate(
     [{ opacity: 0.9, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.55)" }],
     { delay: LUMI_TAKEOFF_MS, duration: BURST_MS, easing: EASE_OUT_SOFT },
   )
-  void waitFor(animation).then(() => burst.remove())
+  void waitForAnimation(animation).then(() => burstRing.remove())
   return animation
 }
 
+/**
+ * 着地したマスから、光の粒を真上を中心に扇形に飛ばして消し、消え終わった粒の要素を外す
+ */
 const emitLandingSparks = (tile: HTMLElement) => {
   for (let index = 0; index < LANDING_SPARK_COUNT; index += 1) {
     const spark = document.createElement("span")
@@ -153,7 +195,7 @@ const emitLandingSparks = (tile: HTMLElement) => {
     const degrees = -90 + (index - (LANDING_SPARK_COUNT - 1) / 2) * (LANDING_SPARK_SPREAD_DEGREES / (LANDING_SPARK_COUNT - 1))
     const radians = (degrees * Math.PI) / 180
     const distance = LANDING_SPARK_RADIUS + (index % 2) * 12
-    void waitFor(spark.animate(
+    void waitForAnimation(spark.animate(
       [
         { opacity: 1, transform: "translate(0, 0) scale(1)" },
         { opacity: 0, transform: `translate(${Math.cos(radians) * distance}px, ${Math.sin(radians) * distance}px) scale(0.4)` },
@@ -170,22 +212,25 @@ export const finishBoardAnimations = (board: HTMLElement) => {
   for (const animation of board.getAnimations({ subtree: true }).filter(isFiniteAnimation)) animation.finish()
 }
 
+/**
+ * tileKeys のマスを、円を広げずに不透明度でいっせいに黄緑に塗り、全部塗り終わるまで待つ
+ */
 export const playInstantLights = async (board: HTMLElement, tileKeys: string[]): Promise<void> => {
   await Promise.all(tileKeys.map(async (tileKey) => {
     const tile = queryTile(board, tileKey)
-    return waitFor(tile ? animateTileLight(tile, true) : undefined)
+    return waitForAnimation(tile ? animateTileLight(tile, true) : undefined)
   }))
 }
 
 /**
- * 状態が完了になった後に呼ぶ。塗りの層を外しても、完了の見た目と同じなので変わらない
+ * tileKeys のマスの塗りの層の動きを取り消す。完了の状態のマスなら、塗りの層を外しても見た目は変わらない
  */
 export const clearTileLights = (board: HTMLElement, tileKeys: string[]) => {
   for (const tileKey of tileKeys) cancelAnimations(queryTile(board, tileKey)?.querySelector("[data-tile-part=\"light\"]") ?? null)
 }
 
 /**
- * jump の絵を読めなければ（失敗も）待たずに戻る。読めたかは跳ぶときに見る
+ * ルミの jump の絵の読み込み（decode）が終わるまで待つ。jump の絵が無いときと、読めなかったときは待たずに戻る
  */
 export const waitForJumpPose = async (board: HTMLElement): Promise<void> => {
   const image = queryLumiPart(board, "jump")?.querySelector("img")
@@ -193,17 +238,17 @@ export const waitForJumpPose = async (board: HTMLElement): Promise<void> => {
 }
 
 /**
- * 籠の CSS の開く動きが終わるのを待つ。動きを取れなければ null
+ * 報酬のマスの蛍籠の、CSS の開く動きが終わるのを待つ Promise を返す。動きを取れなければ null
  */
 export const waitForCageOpen = (board: HTMLElement, rewardTileKey: string): Promise<void> | null => {
   const cage = queryTile(board, rewardTileKey)?.parentElement?.querySelector("[data-firefly-cage]")
   const animations = cage?.getAnimations({ subtree: true }).filter(isFiniteAnimation) ?? []
-  return animations.length === 0 ? null : Promise.all(animations.map(waitFor)).then(() => undefined)
+  return animations.length === 0 ? null : Promise.all(animations.map(waitForAnimation)).then(() => undefined)
 }
 
 /**
- * 960ms の 1 つの時計で、ルミの部品と、160ms 遅れのマスの塗り・光の輪・点線を同時に動かす。
- * 踏み切り（160ms）と着地（680ms）は同じ時計の空のアニメーションの終わりで知らせ、setTimeout で時刻を合わせない
+ * ルミを step の元のマスから次のマスへ跳ばす 1 歩を動かし、踏み切り・着地・終わりで callbacks を呼ぶ。960ms の 1 つの時計で、ルミの部品と、160ms 遅れのマスの塗り・光の輪・点線を同時に動かし、
+ * 着地では着いたマスから光の粒を飛ばして弾ませる。部品が見つからなければ動かさずに callbacks だけを順に呼ぶ
  */
 export const playJumpStep = async ({
   board,
@@ -215,8 +260,8 @@ export const playJumpStep = async ({
   step: JumpStep
 }): Promise<void> => {
   const fromTile = queryTile(board, step.fromTileKey)
-  const parts = queryLumiParts(board)
-  if (!fromTile || !parts) {
+  const lumiParts = queryLumiParts(board)
+  if (!fromTile || !lumiParts) {
     callbacks.onTakeoff()
     callbacks.onLand()
     callbacks.onSettle()
@@ -225,22 +270,25 @@ export const playJumpStep = async ({
   const toTile = (step.toTileKey === null ? null : queryTile(board, step.toTileKey)) ?? fromTile
   const keyframes = buildLumiJumpKeyframes(calculateJumpVector({ from: readStandPoint(fromTile), to: readStandPoint(toTile) }))
   const timing: KeyframeAnimationOptions = { duration: LUMI_JUMP_MS, fill: "forwards" }
-  const moving = parts.mover.animate(keyframes.mover, timing)
+  const moverAnimation = lumiParts.mover.animate(keyframes.mover, timing)
   /**
    * jump の絵が読めていなければ 2 枚を切り替えず、idle のまま跳ぶ（ルミが消えるコマを出さない）
    */
-  const poseAnimations = parts.jump && isImageReady(parts.jump)
-    ? [parts.idle.animate(keyframes.idle, timing), parts.jump.animate(keyframes.jump, timing)]
+  const poseAnimations = lumiParts.jump && isImageReady(lumiParts.jump)
+    ? [lumiParts.idle.animate(keyframes.idle, timing), lumiParts.jump.animate(keyframes.jump, timing)]
     : []
   const lumiAnimations = [
-    moving,
-    parts.hop.animate(keyframes.hop, timing),
-    parts.squash.animate(keyframes.squash, timing),
-    parts.shadow.animate(keyframes.shadow, timing),
+    moverAnimation,
+    lumiParts.hop.animate(keyframes.hop, timing),
+    lumiParts.squash.animate(keyframes.squash, timing),
+    lumiParts.shadow.animate(keyframes.shadow, timing),
     ...poseAnimations,
   ]
-  const takeoff = parts.mover.animate([], { duration: LUMI_TAKEOFF_MS })
-  const landing = parts.mover.animate([], { duration: LUMI_LANDING_MS })
+  /**
+   * 踏み切り（160ms）と着地（680ms）は同じ時計の空のアニメーションの終わりで知らせ、setTimeout で時刻を合わせない
+   */
+  const takeoff = lumiParts.mover.animate([], { duration: LUMI_TAKEOFF_MS })
+  const landing = lumiParts.mover.animate([], { duration: LUMI_LANDING_MS })
   startTogether([
     ...lumiAnimations,
     takeoff,
@@ -249,10 +297,10 @@ export const playJumpStep = async ({
     ...[animateTileLight(fromTile, false, LUMI_TAKEOFF_MS), animateConnector(board, step.fromTileKey)].filter(isAnimation),
   ])
 
-  await waitFor(takeoff)
+  await waitForAnimation(takeoff)
   callbacks.onTakeoff()
 
-  await waitFor(landing)
+  await waitForAnimation(landing)
   callbacks.onLand()
   clearTileLights(board, [step.fromTileKey])
   cancelAnimations(queryConnectorReveal(board, step.fromTileKey))
@@ -260,7 +308,7 @@ export const playJumpStep = async ({
    * 現在地になったマスはボタンからリンクに替わって作り直されるので、取り直す。飛ばしたとき（時計が終わっている）は足さない
    */
   const landedTile = queryTile(board, step.toTileKey ?? step.fromTileKey)
-  if (landedTile && moving.playState !== "finished") {
+  if (landedTile && moverAnimation.playState !== "finished") {
     emitLandingSparks(landedTile)
     landedTile.animate(
       [{ transform: "translateY(0)" }, { offset: 0.35, transform: "translateY(4px)" }, { transform: "translateY(0)" }],
@@ -268,7 +316,7 @@ export const playJumpStep = async ({
     )
   }
 
-  await waitFor(moving)
+  await waitForAnimation(moverAnimation)
   callbacks.onSettle()
   /**
    * onSettle でルミを着いたマスに描き直した後に外す。同じタスクの中なので、元の位置に戻るコマは描かれない
@@ -277,14 +325,17 @@ export const playJumpStep = async ({
 }
 
 /**
- * 不透明度だけを変えるので、動きを減らす設定でも同じに替える
+ * 替える前のルミの絵（fading の部品）を不透明度で消し、消え終わるまで待つ
  */
 export const fadeOutLumiPose = async (board: HTMLElement): Promise<void> =>
-  waitFor(queryLumiPart(board, "fading")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LUMI_POSE_FADE_MS, easing: "ease-out", fill: "forwards" }))
+  /**
+   * 不透明度だけを変えるので、動きを減らす設定でも同じに消す
+   */
+  waitForAnimation(queryLumiPart(board, "fading")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LUMI_POSE_FADE_MS, easing: "ease-out", fill: "forwards" }))
 
 /**
- * 動きを減らす設定：ルミが消え、マスの黄緑が濃くなり、ルミが次のマスに現れる。
- * 3 つの動きを順に作るので、飛ばした後（isSkipped）は次の動きを作らずに最後の状態にする
+ * 動きを減らす設定で 1 歩を進める。ルミを消して（踏み切り）、元のマスを黄緑に塗り（着地）、ルミを次のマスに現す（終わり）の順に callbacks を呼ぶ。
+ * 3 つの動きを順に作るので、飛ばした後（isSkipped が true）は次の動きを作らずに最後の状態にする
  */
 export const playReducedJumpStep = async ({
   board,
@@ -298,16 +349,16 @@ export const playReducedJumpStep = async ({
   step: JumpStep
 }): Promise<void> => {
   const fromTile = queryTile(board, step.fromTileKey)
-  await waitFor(queryLumiPart(board, "mover")?.animate(
+  await waitForAnimation(queryLumiPart(board, "mover")?.animate(
     [{ opacity: 1 }, { opacity: 0 }],
     { duration: REDUCED_FADE_MS, fill: "forwards" },
   ))
   callbacks.onTakeoff()
-  if (fromTile && !isSkipped()) await waitFor(animateTileLight(fromTile, true))
+  if (fromTile && !isSkipped()) await waitForAnimation(animateTileLight(fromTile, true))
   callbacks.onLand()
   clearTileLights(board, [step.fromTileKey])
   callbacks.onSettle()
   const mover = queryLumiPart(board, "mover")
   cancelAnimations(mover)
-  if (!isSkipped()) await waitFor(mover?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED_FADE_MS }))
+  if (!isSkipped()) await waitForAnimation(mover?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED_FADE_MS }))
 }

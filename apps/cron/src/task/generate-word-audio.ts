@@ -25,7 +25,7 @@ runTask("generate-word-audio", async ({ db }) => {
     voiceId,
   })
 
-  const result = await service.audio.generateWordAudio(
+  const wordAudioRunResult = await service.audio.generateWordAudio(
     {
       maxWordsPerRun: env.WORD_AUDIO_MAX_PER_RUN,
       monthlyCharacterLimit: env.AUDIO_MONTHLY_CHARACTER_LIMIT,
@@ -38,14 +38,14 @@ runTask("generate-word-audio", async ({ db }) => {
     },
     { audioStorage: createAudioStorage(), ttsClient },
   )
-  logger.info("generate-word-audio completed", result)
-  if (result.isMonthlyLimitReached) {
+  logger.info("generate-word-audio completed", wordAudioRunResult)
+  if (wordAudioRunResult.isMonthlyLimitReached) {
     throw new Error(
       `generate-word-audio: stopped at the monthly Polly character limit (AUDIO_MONTHLY_CHARACTER_LIMIT=${env.AUDIO_MONTHLY_CHARACTER_LIMIT})`,
     )
   }
-  const failureCount = result.failedCount + result.retryLaterCount
+  const failureCount = wordAudioRunResult.failedCount + wordAudioRunResult.retryLaterCount
   if (failureCount > 0) {
-    throw new Error(`generate-word-audio: ${failureCount} word(s) failed (${result.failedCount} reached the attempt limit)`)
+    throw new Error(`generate-word-audio: ${failureCount} word(s) failed (${wordAudioRunResult.failedCount} reached the attempt limit)`)
   }
 })

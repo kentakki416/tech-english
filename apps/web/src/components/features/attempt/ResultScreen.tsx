@@ -42,6 +42,9 @@ const LINK_CLASS = defineClassNames(`text-fg underline decoration-line-strong un
 
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
 
+/**
+ * 正解の印のチェックを、読み上げない SVG で表示する
+ */
 function CheckIcon() {
   return (
     <svg aria-hidden className="size-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" viewBox="0 0 16 16">
@@ -50,6 +53,9 @@ function CheckIcon() {
   )
 }
 
+/**
+ * 不正解の印の × を、読み上げない SVG で表示する
+ */
 function CrossIcon() {
   return (
     <svg aria-hidden className="size-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 16 16">
@@ -58,6 +64,9 @@ function CrossIcon() {
   )
 }
 
+/**
+ * 設問の結果の選択肢 1 行。正解の選択肢と、選んで間違えた選択肢を色で分け、「正解」「あなたの回答」の印と、translation があれば選択肢の和訳を表示する
+ */
 function ChoiceRow({
   choice,
   index,
@@ -111,9 +120,12 @@ function ChoiceRow({
 }
 
 /**
- * 結果画面を離れないよう別のタブで開く
+ * 出典の文字を、別のタブで開くリンクとして表示する
  */
 function ExternalLink({ children, href }: { children: React.ReactNode, href: string }) {
+  /**
+   * 結果画面を離れないよう別のタブで開く
+   */
   return (
     <a className={LINK_CLASS} href={href} rel="noopener noreferrer" target="_blank">
       {children}
@@ -121,6 +133,9 @@ function ExternalLink({ children, href }: { children: React.ReactNode, href: str
   )
 }
 
+/**
+ * 結果画面の出典の区画。取得元の名前・頁の URL・取得時点（コミットの SHA が分かればそのコミット、無ければ取得した日）・ライセンスを、リンク付きで表示する
+ */
 function AttributionSection({ attribution }: { attribution: PassageAttributionResponse }) {
   const { commit_sha: commitSha, permalink_url: permalinkUrl } = attribution
   return (
@@ -163,6 +178,10 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
   )
 }
 
+/**
+ * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
+ * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の問題へのリンクも出す
+ */
 export function ResultScreen({
   isJustSubmitted,
   result,
@@ -173,8 +192,8 @@ export function ResultScreen({
   xpTotal: number | null
 }) {
   const { questions } = result
-  const results = questions.map(question => question.is_correct)
-  const firstWrong = questions.find(question => !question.is_correct && question.evidence !== null)
+  const correctnessByQuestion = questions.map(question => question.is_correct)
+  const firstWrongQuestionWithEvidence = questions.find(question => !question.is_correct && question.evidence !== null)
   const wrongQuestions = questions.filter(question => !question.is_correct)
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
   const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
@@ -186,7 +205,7 @@ export function ResultScreen({
   /**
    * 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない。画面の上から読み始めるため）
    */
-  const [highlightQuestionId, setHighlightQuestionId] = useState<number | null>(firstWrong?.id ?? null)
+  const [highlightQuestionId, setHighlightQuestionId] = useState<number | null>(firstWrongQuestionWithEvidence?.id ?? null)
   const [openQuestionIds, setOpenQuestionIds] = useState<Set<number>>(
     () => new Set(questions.filter(question => !question.is_correct).map(question => question.id)),
   )
@@ -218,32 +237,40 @@ export function ResultScreen({
   const retryHref = buildRetryHref(result.passage)
 
   /**
-   * 間違えた設問を全部開き、最初の 1 つへ送ってその設問のボタンにフォーカスを移す。
-   * フォーカスを先に移す。後にすると、下の張り付く区画がフォーカスした要素を区画の上へ送るスクロールで、設問へ送るスクロールが止まるため
+   * 間違えた設問を全部開き、最初の 1 つへスクロールしてその設問のボタンにフォーカスを移す
    */
   const showWrongAnswers = () => {
     setOpenQuestionIds(current => new Set([...current, ...wrongQuestions.map(question => question.id)]))
-    const [first] = wrongQuestions
-    if (!first) return
+    const [firstWrongQuestion] = wrongQuestions
+    if (!firstWrongQuestion) return
     window.requestAnimationFrame(() => {
-      const target = document.getElementById(`question-${first.id}`)
+      const target = document.getElementById(`question-${firstWrongQuestion.id}`)
+      /**
+       * フォーカスを先に移す。後にすると、下の張り付く区画がフォーカスした要素を区画の上へ送るスクロールで、設問へ送るスクロールが止まるため
+       */
       target?.querySelector("button")?.focus({ preventScroll: true })
       target?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "instant" : "smooth", block: "start" })
     })
   }
 
   /**
-   * PC 幅では本文の列の中で、スマホ幅ではページ全体で、根拠の段落を中央に合わせる（どちらも同じ呼び出しでよい）
+   * 設問の根拠を本文でハイライトし、根拠の段落を画面の中央へスクロールする。根拠の無い設問では何もしない
    */
   const showEvidence = (question: ResultQuestion) => {
     if (!question.evidence) return
     setHighlightQuestionId(question.id)
     const blockIndex = question.evidence.block_index
     window.requestAnimationFrame(() => {
+      /**
+       * PC 幅では本文の列の中で、スマホ幅ではページ全体で、根拠の段落を中央に合わせる（どちらも同じ呼び出しでよい）
+       */
       document.getElementById(`block-${blockIndex}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
     })
   }
 
+  /**
+   * 設問の結果の行を開閉する（開いている設問の ID の集合に足す・から外す）
+   */
   const toggleQuestion = (questionId: number) => {
     setOpenQuestionIds((current) => {
       const next = new Set(current)
@@ -253,6 +280,9 @@ export function ResultScreen({
     })
   }
 
+  /**
+   * 設問の和訳を出し入れする（和訳を出している設問の ID の集合に足す・から外す）
+   */
   const toggleQuestionTranslation = (questionId: number) => {
     setTranslatedQuestionIds((current) => {
       const next = new Set(current)
@@ -262,7 +292,10 @@ export function ResultScreen({
     })
   }
 
-  const toggleTranslation = useCallback((blockIndex: number) => {
+  /**
+   * 本文の段落の和訳を出し入れする（和訳を出している段落の添字の集合に足す・から外す）
+   */
+  const toggleBlockTranslation = useCallback((blockIndex: number) => {
     setTranslatedBlocks((current) => {
       const next = new Set(current)
       if (next.has(blockIndex)) next.delete(blockIndex)
@@ -272,13 +305,16 @@ export function ResultScreen({
   }, [])
 
   /**
-   * 待機中に再生を始めるときは、読み上げ中の段落を追うスクロールを再開する
+   * 全文の読み上げを再生・一時停止する。待機中に再生を始めるときは、読み上げ中の段落を追うスクロールも再開する
    */
   const toggleReadAloud = () => {
     if (readAloud.playback === null) resumeFollowing()
     readAloud.togglePlay()
   }
 
+  /**
+   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する
+   */
   const playBlock = useCallback((blockIndex: number) => {
     resumeFollowing()
     playReadAloudBlock(blockIndex)
@@ -335,7 +371,7 @@ export function ResultScreen({
               readAloud={readerReadAloud}
               translatedBlocks={translatedBlocks}
               onLookupDictionary={lookupDictionary}
-              onToggleTranslation={toggleTranslation}
+              onToggleTranslation={toggleBlockTranslation}
             />
           </div>
           {/**
@@ -375,7 +411,7 @@ export function ResultScreen({
                 <CompletionStatCard
                   format="count"
                   label="正解"
-                  note={<ScoreSquares animate results={results} size="sm" />}
+                  note={<ScoreSquares animate results={correctnessByQuestion} size="sm" />}
                   order={0}
                   suffix={` / ${result.question_count}`}
                   tone="correct"

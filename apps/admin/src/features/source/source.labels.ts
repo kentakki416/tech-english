@@ -27,7 +27,7 @@ export const SOURCE_FETCH_TYPE_TAB_LABELS: Record<SourceFetchType, string> = {
 }
 
 /**
- * 個人の学習用だけ日本語の名前にし、ほかは SPDX 識別子のまま出す
+ * ソースのライセンスの表示名を返す。個人の学習用（LicenseRef-personal-use）だけ日本語の名前にし、ほかは SPDX 識別子のまま返す
  */
 export const formatLicenseLabel = (license: string): string =>
   license === PERSONAL_USE_LICENSE ? "個人の学習用（ライセンスなし）" : license

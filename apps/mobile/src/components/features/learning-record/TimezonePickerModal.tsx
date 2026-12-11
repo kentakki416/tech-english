@@ -25,12 +25,16 @@ const listTimezoneCandidates = (current: string): string[] => {
   return uniqueZones.includes(current) ? uniqueZones : [current, ...uniqueZones]
 }
 
+/**
+ * タイムゾーンの一覧の行の間に区切り線を表示する
+ */
 function ItemSeparator() {
   return <View style={appStyles.divider} />
 }
 
 /**
- * タイムゾーンの選択（RN の Modal の pageSheet。新しいルートは足さない）
+ * タイムゾーンを選ぶシートを、RN の Modal の pageSheet で表示する。入力した文字で候補を絞り込み、行を押すとそのタイムゾーンで onSelect を呼ぶ。
+ * 保存している（isSaving）間は選べず、閉じられない
  */
 export function TimezonePickerModal({
   currentTimezone,
@@ -46,10 +50,13 @@ export function TimezonePickerModal({
   onSelect: (timezone: string) => void
 }) {
   const [query, setQuery] = useState("")
-  const candidates = useMemo(() => listTimezoneCandidates(currentTimezone), [currentTimezone])
+  const timezoneCandidates = useMemo(() => listTimezoneCandidates(currentTimezone), [currentTimezone])
   const normalizedQuery = query.trim().toLowerCase()
-  const filteredZones = normalizedQuery === "" ? candidates : candidates.filter(zone => zone.toLowerCase().includes(normalizedQuery))
+  const filteredZones = normalizedQuery === "" ? timezoneCandidates : timezoneCandidates.filter(zone => zone.toLowerCase().includes(normalizedQuery))
 
+  /**
+   * 絞り込みの入力を空にして onClose を呼ぶ。保存している間は何もしない
+   */
   const close = () => {
     if (isSaving) return
     setQuery("")

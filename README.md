@@ -22,7 +22,6 @@ Web / Admin / Mobile のフロントエンド、Express の API、定期実行�
 - [構成](#構成)
   - [技術スタック](#技術スタック)
 - [ドキュメント案内](#ドキュメント案内)
-  - [アーキテクチャと規約（まずここから）](#アーキテクチャと規約まずここから)
   - [技術スタックの採用理由と挙動](#技術スタックの採用理由と挙動)
   - [セットアップ・運用](#セットアップ運用)
   - [各 app](#各-app)
@@ -153,9 +152,12 @@ graph TB
         Worker["apps/worker<br/>常駐 worker"]
     end
 
-    subgraph Packages
-        Schema["schema<br/>Zod スキーマ"]
-        Domain["domain<br/>共有ドメイン型"]
+    subgraph DomainDir["domain/（業務を知り、外部サービスを呼ばない）"]
+        Schema["api-schema<br/>Zod スキーマ"]
+        Domain["core<br/>業務の型・判定"]
+    end
+
+    subgraph Packages["packages/（外部サービスにつなぐもの・業務に依らない道具）"]
         DB["db<br/>Drizzle"]
         Logger["logger"]
         Errors["errors<br/>Result&lt;T&gt;"]
@@ -176,10 +178,13 @@ graph TB
     Admin --> API
     Mobile --> API
 
-    Schema --> Web
-    Schema --> Admin
-    Schema --> Mobile
-    Schema --> API
+    Web --> Schema
+    Admin --> Schema
+    Mobile --> Schema
+    API --> Schema
+
+    Schema --> Domain
+    DB --> Domain
 
     API --> Domain
     API --> DB
@@ -194,6 +199,7 @@ graph TB
     Worker --> DWH
 
     Events --> Queue
+    Events --> Domain
     Queue --> RedisPkg
     DB --> PostgreSQL
     RedisPkg --> Redis
@@ -204,8 +210,10 @@ graph TB
 
 | パッケージ | 役割 |
 |---|---|
-| [packages/schema](packages/schema/README.md) | API のリクエスト / レスポンスの Zod スキーマ（`@repo/api-schema`）。フロントと API で共有する |
-| [packages/domain](packages/domain/README.md) | api / cron / worker が共有するドメイン型と純粋関数 |
+| [domain/api-schema](domain/api-schema/README.md) | API のリクエスト / レスポンスの Zod スキーマ（`@repo/api-schema`）。フロントと API で共有する |
+| [domain/core](domain/core/README.md) | 業務が決める形の型と、業務の判定・計算（純粋関数） |
+| [domain/feature/grammar-content](domain/feature/grammar-content/README.md) | 文法の教材の正本と、build のときの検査・カタログの書き出し |
+| [domain/feature/passage-extractor](domain/feature/passage-extractor/README.md) | 英文の文書（Markdown / MDX / HTML）の本文の抽出と、本文候補への切り分け |
 | [packages/db](packages/db/README.md) | DB スキーマ / migration / client factory（Drizzle） |
 | [packages/logger](packages/logger/README.md) | `ILogger` と pino / winston / console / silent 実装 |
 | [packages/errors](packages/errors/README.md) | `Result<T>` / `ApiError` / 業務エラー生成ヘルパ |
@@ -264,19 +272,6 @@ graph TB
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 
 ## ドキュメント案内
-
-### アーキテクチャと規約（まずここから）
-
-初めて参加する人が、アーキテクチャとコーディング規約を最短でキャッチアップするためのドキュメントです。[docs/onboarding/README.md](docs/onboarding/README.md) から読む順番に沿って進めてください。
-
-| ドキュメント | 内容 |
-|---|---|
-| [architecture.md](docs/onboarding/architecture.md) | ディレクトリ構成（モノレポ全体 / API レイヤード / フロントの features 分離） |
-| [infrastructure.md](docs/onboarding/infrastructure.md) | インフラ構成（AWS / ECS / RDS / Terraform 3 層 / デプロイフロー） |
-| [naming.md](docs/onboarding/naming.md) | ファイル名 / 変数名 / 関数名の命名規則 |
-| [error-handling.md](docs/onboarding/error-handling.md) | エラーハンドリング（`Result<T>` / 業務エラーと想定外エラー） |
-| [testing.md](docs/onboarding/testing.md) | テスト戦略 / 正常系・異常系の分類 / モック方針 |
-| [auth.md](docs/onboarding/auth.md) | 認証（JWT / httpOnly cookie / middleware ガード） |
 
 ### 技術スタックの採用理由と挙動
 
@@ -342,4 +337,4 @@ npx dotenvx get -f apps/<app>/.env.local               # 復号した値を確�
 
 ### コーディング規約
 
-命名・コメント・関数の書き方など、lint で強制できない規約は [CLAUDE.md](CLAUDE.md#code-style) と [docs/onboarding/](docs/onboarding/README.md) にまとめています。ファイルを変更したら `pnpm lint:fix` を実行してください。
+命名・コメント・関数の書き方など、lint で強制できない規約は [CLAUDE.md の「コーディング規約」](CLAUDE.md#コーディング規約) にまとめています。ファイルを変更したら `pnpm lint:fix` を実行してください。

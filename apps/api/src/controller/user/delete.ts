@@ -16,6 +16,9 @@ export class UserDeleteController {
     private _refreshTokenRepository: RefreshTokenRepository,
   ) {}
 
+  /**
+   * ログイン中のユーザーを退会させ（ユーザーを消す）、送られた本人の refresh token を失効させて 204 を返す。既に居ないユーザーでも 204 を返す
+   */
   public async execute(req: AuthRequest, res: Response) {
     logger.info("UserDeleteController: Deleting authenticated user", {
       requestedUserId: req.userId,

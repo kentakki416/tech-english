@@ -18,6 +18,9 @@ type NotificationDropdownProps = {
 const ITEM_CLASS_NAME =
   "flex gap-3 rounded-lg border-b border-gray-100 p-3 px-4.5 py-3 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-white/5"
 
+/**
+ * 通知のベルのアイコン。size の正方形で、色は文字の色に合わせる
+ */
 function BellIcon({ className, size }: { className?: string; size: number }) {
   return (
     <svg className={`fill-current ${className ?? ""}`} height={size} viewBox="0 0 20 20" width={size} xmlns="http://www.w3.org/2000/svg">
@@ -31,14 +34,24 @@ function BellIcon({ className, size }: { className?: string; size: number }) {
   )
 }
 
+/**
+ * ヘッダーの通知のメニュー。ベルのボタンで開閉し、未読があれば印を付ける。通知を並べ（無ければ「通知はありません」）、リンクのある通知は押すとその画面へ移る。
+ * 未読があり markAllAsReadAction を渡したときは「すべて既読にする」を出す
+ */
 export default function NotificationDropdown({ markAllAsReadAction, notifications }: NotificationDropdownProps) {
   const [isOpen, setIsOpen] = useState(false)
   const hasUnread = notifications.some((notification) => !notification.isRead)
 
+  /**
+   * 通知のメニューの開閉を切り替える
+   */
   function toggleDropdown() {
     setIsOpen(!isOpen)
   }
 
+  /**
+   * 通知のメニューを閉じる
+   */
   function closeDropdown() {
     setIsOpen(false)
   }
@@ -95,7 +108,7 @@ export default function NotificationDropdown({ markAllAsReadAction, notification
         ) : (
           <ul className="flex flex-col h-auto overflow-y-auto custom-scrollbar">
             {notifications.map((notification) => {
-              const content = (
+              const notificationContent = (
                 <>
                   <span className="relative block w-full h-10 rounded-full z-1 max-w-10">
                     {notification.avatarUrl ? (
@@ -134,11 +147,11 @@ export default function NotificationDropdown({ markAllAsReadAction, notification
                 <li key={notification.id}>
                   {notification.href ? (
                     <DropdownItem className={ITEM_CLASS_NAME} href={notification.href} tag="a" onItemClick={closeDropdown}>
-                      {content}
+                      {notificationContent}
                     </DropdownItem>
                   ) : (
                     <DropdownItem className={ITEM_CLASS_NAME} onItemClick={closeDropdown}>
-                      {content}
+                      {notificationContent}
                     </DropdownItem>
                   )}
                 </li>

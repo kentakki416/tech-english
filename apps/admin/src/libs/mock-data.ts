@@ -469,10 +469,13 @@ export const MOCK_QUESTIONS: AdminQuestion[] = [
  */
 export const calculateTimeLimitSeconds = (wordCount: number, difficulty: 1 | 2 | 3, questionCount: number): number => {
   const wpm = { 1: 100, 2: 120, 3: 140 }[difficulty]
-  const raw = (wordCount / wpm) * 60 + questionCount * 40
-  return Math.ceil(raw / 30) * 30
+  const rawSeconds = (wordCount / wpm) * 60 + questionCount * 40
+  return Math.ceil(rawSeconds / 30) * 30
 }
 
+/**
+ * 秒を `5:30` の形にする
+ */
 export const formatSeconds = (totalSeconds: number): string =>
   `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`
 
@@ -551,6 +554,9 @@ const buildWeeklyPoints = (): OverviewPoint[] =>
     solvedAttempts: Math.round(150 + index * 22 + 30 * Math.sin(index / 2.4)),
   }))
 
+/**
+ * 推移の点の、key（新規登録か解いた回数）の合計を返す
+ */
 const sumPoints = (points: OverviewPoint[], key: "newUsers" | "solvedAttempts"): number =>
   points.reduce((total, point) => total + point[key], 0)
 

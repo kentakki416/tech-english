@@ -18,13 +18,16 @@ import { apiClient, ApiClientError } from "@/libs/api-client"
 const BASE_PATH = "/api/admin/stats"
 
 export const statsApi = {
+  /**
+   * ダッシュボードの全体の利用状況（期間の数字と推移）を、period の期間で取得する
+   */
   getOverview: async (period: AdminStatsPeriod): Promise<GetAdminStatsOverviewResponse> => {
     const raw = await apiClient.get<unknown>(`${BASE_PATH}/overview?period=${period}`)
     return getAdminStatsOverviewResponseSchema.parse(raw)
   },
 
   /**
-   * 問題の分析。問題が無ければ null（404）
+   * 問題の分析（問題の成績と、設問ごとの正答率・選択肢ごとの選ばれた割合）を、period の期間で取得する。問題が無ければ（404）null
    */
   getPassage: async (id: number, period: AdminStatsPeriod): Promise<GetAdminPassageStatsResponse | null> => {
     try {
@@ -38,7 +41,7 @@ export const statsApi = {
   },
 
   /**
-   * 問題ごとの成績（1 ページ。件数は API の既定値）
+   * ダッシュボードの問題ごとの成績を、query の期間・並べ替え・絞り込みで 1 ページ取得する（件数は API の既定値）
    */
   getPassageList: async (query: DashboardQuery): Promise<GetAdminPassageStatsListResponse> => {
     const params = new URLSearchParams({ order: query.order, page: String(query.page), period: query.period, sort: query.sort })

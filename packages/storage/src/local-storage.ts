@@ -9,11 +9,17 @@ import type { Storage } from "./storage"
  * （本番の別コンテナ構成では S3Storage を使う）。
  */
 export class LocalStorage implements Storage {
+  /**
+   * baseDir に保存し、publicUrlPrefix の URL で配信する LocalStorage を作る
+   */
   constructor(
     private readonly _baseDir: string,
     private readonly _publicUrlPrefix: string,
   ) {}
 
+  /**
+   * body を baseDir の下の key のパスに書き（親のディレクトリも作る）、`{publicUrlPrefix}/{key}` を返す。baseDir の外を指す key は throw する
+   */
   public async save(key: string, body: Buffer): Promise<string> {
     const fullPath = this._resolveSafePath(key)
     /**
@@ -25,6 +31,9 @@ export class LocalStorage implements Storage {
     return `${this._publicUrlPrefix}/${key}`
   }
 
+  /**
+   * baseDir の下の key のファイルを消す。ファイルが無ければ何もしない。baseDir の外を指す key は throw する
+   */
   public async delete(key: string): Promise<void> {
     try {
       await fs.unlink(this._resolveSafePath(key))
@@ -37,14 +46,15 @@ export class LocalStorage implements Storage {
   }
 
   /**
-   * key を baseDir 配下の絶対パスへ解決する。`../` や絶対パスで baseDir の外へ
-   * 出るような key（path traversal）は拒否する。storage は generic で key の
-   * 出所を限定しないため、呼び出し側由来の値が混入しても安全側に倒す。
+   * key を baseDir 配下の絶対パスへ解決する。`../` や絶対パスで baseDir の外へ出るような key（path traversal）と、baseDir そのものを指す key は throw する
    */
   private _resolveSafePath(key: string): string {
     const fullPath = join(this._baseDir, key)
-    const rel = relative(this._baseDir, fullPath)
-    if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) {
+    const relativePath = relative(this._baseDir, fullPath)
+    /**
+     * storage は generic で key の出所を限定しないため、呼び出し側由来の値が混入しても安全側に倒す
+     */
+    if (relativePath === "" || relativePath.startsWith("..") || isAbsolute(relativePath)) {
       throw new Error(`Invalid storage key (path traversal detected): ${key}`)
     }
     return fullPath

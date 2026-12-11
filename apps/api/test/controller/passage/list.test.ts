@@ -26,7 +26,10 @@ const app = createTestApp()
 app.use("/api/passage", passageRouter({ list: new PassageListController(passageRepository, readingAttemptRepository) }))
 attachUnhandledExceptionHandler(app)
 
-const at = (iso: string): Date => new Date(iso)
+/**
+ * ISO 8601 の文字列を Date にする
+ */
+const parseIsoDate = (iso: string): Date => new Date(iso)
 
 /**
  * 公開中 3 件（ソース・種別・タグ・難易度・公開日時がすべて違う）と、下書き・却下を 1 件ずつ入れる
@@ -45,16 +48,19 @@ const insertPublishedSet = async () => {
   const rustDocument = await insertPassageDocument(rustSource.id, "text/2094-nll.md")
   const goDocument = await insertPassageDocument(goSource.id, "/doc/effective_go")
 
-  const react = await insertPublishedPassage(reactDocument.id, { difficulty: 1, publishedAt: at("2026-10-10T00:00:00.000Z") })
+  const react = await insertPublishedPassage(reactDocument.id, { difficulty: 1, publishedAt: parseIsoDate("2026-10-10T00:00:00.000Z") })
   await insertPassageContent(react.id)
-  const rust = await insertPublishedPassage(rustDocument.id, { difficulty: 3, publishedAt: at("2026-10-11T00:00:00.000Z") })
-  const go = await insertPublishedPassage(goDocument.id, { difficulty: 2, publishedAt: at("2026-10-12T00:00:00.000Z") })
+  const rust = await insertPublishedPassage(rustDocument.id, { difficulty: 3, publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z") })
+  const go = await insertPublishedPassage(goDocument.id, { difficulty: 2, publishedAt: parseIsoDate("2026-10-12T00:00:00.000Z") })
   await insertPassage(reactDocument.id, { status: "draft" })
   await insertPassage(rustDocument.id, { rejectReason: "題材に不向き", status: "rejected" })
   return { go, react, rust }
 }
 
-const pickIds = (body: { passages: { id: number }[] }): number[] => body.passages.map((passage) => passage.id)
+/**
+ * 問題の一覧のレスポンスのボディから、問題の id を並びのまま取り出す
+ */
+const pickPassageIds = (body: { passages: { id: number }[] }): number[] => body.passages.map((passage) => passage.id)
 
 beforeEach(async () => {
   await cleanupTestData()
@@ -115,7 +121,7 @@ describe("GET /api/passage", () => {
       const res = await request(app).get(`/api/passage?${query}`).set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(pickIds(res.body)).toEqual(expected.map((name) => idByName[name]))
+      expect(pickPassageIds(res.body)).toEqual(expected.map((name) => idByName[name]))
       expect(res.body.total_count).toBe(totalCount)
       expect(res.body.tags).toEqual(["frontend", "go", "react", "rust"])
     })
@@ -129,7 +135,7 @@ describe("GET /api/passage", () => {
       const res = await request(app).get("/api/passage?unattempted_only=true").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(pickIds(res.body)).toEqual([go.id, react.id])
+      expect(pickPassageIds(res.body)).toEqual([go.id, react.id])
       expect(res.body.total_count).toBe(2)
     })
 
@@ -144,16 +150,16 @@ describe("GET /api/passage", () => {
         .set("Authorization", `Bearer ${token}`)
 
       expect(page1.status).toBe(200)
-      expect(pickIds(page1.body)).toEqual([go.id, rust.id])
+      expect(pickPassageIds(page1.body)).toEqual([go.id, rust.id])
       expect(page1.body).toMatchObject({ next_cursor: expect.any(String), total_count: 3 })
       expect(page2.status).toBe(200)
-      expect(pickIds(page2.body)).toEqual([react.id])
+      expect(pickPassageIds(page2.body)).toEqual([react.id])
       expect(page2.body).toMatchObject({ next_cursor: null, total_count: 3 })
     })
 
     it("my_status は自分の提出済みの数と最高正答数、期限内の挑戦中を返す（他人の挑戦と 24 時間たった挑戦中は数えない）", async () => {
-      const { passage } = await insertGeneratedPassage({ publishedAt: at("2026-10-12T00:00:00.000Z"), status: "published" })
-      const { passage: stale } = await insertGeneratedPassage({ publishedAt: at("2026-10-11T00:00:00.000Z"), status: "published" })
+      const { passage } = await insertGeneratedPassage({ publishedAt: parseIsoDate("2026-10-12T00:00:00.000Z"), status: "published" })
+      const { passage: stale } = await insertGeneratedPassage({ publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z"), status: "published" })
       const { token, user } = await createTestUser()
       const { user: other } = await createTestUser({ email: "other@example.com" })
       await insertSubmittedAttempt(passage.id, user.id, 2)
@@ -208,8 +214,8 @@ describe("GET /api/passage", () => {
       const { go, react, rust } = await insertPublishedSet()
       const document = await insertPassageDocument((await insertPassageSource({ tags: ["incomplete-only"] })).id)
       await insertPassage(document.id, { publishedAt: null, status: "published" })
-      await insertPublishedPassage(document.id, { difficulty: null, publishedAt: at("2026-10-11T12:00:00.000Z") })
-      await insertPublishedPassage(document.id, { publishedAt: at("2026-10-10T12:00:00.000Z"), timeLimitSeconds: null })
+      await insertPublishedPassage(document.id, { difficulty: null, publishedAt: parseIsoDate("2026-10-11T12:00:00.000Z") })
+      await insertPublishedPassage(document.id, { publishedAt: parseIsoDate("2026-10-10T12:00:00.000Z"), timeLimitSeconds: null })
       const { token } = await createTestUser()
 
       const page1 = await request(app).get("/api/passage?limit=2").set("Authorization", `Bearer ${token}`)

@@ -7,7 +7,6 @@ AWS デプロイ用の Infrastructure as Code (Terraform)。本ドキュメン�
 - [構成](#構成)
 - [dev / prd の差分](#dev--prd-の差分)
 - [デプロイフロー](#デプロイフロー)
-- [日常運用コマンド](#日常運用コマンド)
 - [関連ドキュメント](#関連ドキュメント)
 
 ## 構成
@@ -16,10 +15,8 @@ AWS デプロイ用の Infrastructure as Code (Terraform)。本ドキュメン�
 infra/terraform/aws/
 ├── bootstrap/   # S3 backend のみ (state lock は S3 ネイティブの use_lockfile)。一度だけローカル apply (local state)
 ├── account/     # OIDC provider / GitHub Actions IAM role / ECR (アカウント単位、remote state)
-├── env/
-│   ├── dev/     # dev 環境 (rolling デプロイ、api.dev.<domain>)
-│   └── prd/     # prd 環境 (Blue/Green デプロイ、api.<domain>)
-└── modules/     # 再利用可能な module (vpc / alb / ecs-cluster / ecs-workload / rds / elasticache / acm / route53 / secrets / clickhouse-service / clickpipes-postgres-cdc)
+├── env/         # 環境ごと（dev: rolling デプロイ、prd: Blue/Green デプロイ、min: 固定費を抑えた本番構成）
+└── modules/     # 再利用する module（ネットワーク・ECS・DB・キャッシュ・証明書・DNS・secret など）
 ```
 
 Route 53 hosted zone は Terraform 管理外。Route 53 Domains でドメインを購入すると AWS が同名 hosted zone を自動作成し、Registrar 側の NS もその hosted zone に自動で向くため、env/{dev,prd} は `data "aws_route53_zone"` で参照するだけで済む（[公式ドキュメント](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/domain-register.html)）。
@@ -56,31 +53,7 @@ Route 53 hosted zone は Terraform 管理外。Route 53 Domains でドメイン�
 - **dev**: `build → migrate → deploy-api / deploy-worker (rolling 完走)` の素直なフロー。承認ゲートなし
 - **prd**: `build → migrate → deploy-api (Blue/Green 投入) → approve-api (GitHub UI で Required reviewers が承認) → 本番トラフィックシフト + 5 分 bake` という Blue/Green フロー。承認 reject 時は `reject-api` job が SSM を `rejected` に書き換えて自動 rollback
 
-詳細な job 構成はワークフロー本体（`.github/workflows/deploy-aws-{dev,prd}.yml`）のヘッダコメントを参照。
-
-## 日常運用コマンド
-
-```bash
-# env apply (ローカルから流す場合)
-cd infra/terraform/aws/env/<dev|prd>
-terraform plan
-terraform apply
-
-# fmt / lint / security
-cd infra/terraform
-terraform fmt -check -recursive -diff
-tflint --init && tflint --chdir=aws/env/dev --config=$(pwd)/.tflint.hcl --recursive
-trivy config aws/env/dev -c .trivy.yml
-```
-
-prd の Blue/Green 承認は GitHub Actions UI の "Review pending deployments" から行う（`Deploy to AWS prd` workflow の `approve-api` job）。UI が使えない緊急時のみ、ローカル CLI から直接 SSM を書き換えて承認 / 拒否する:
-
-```bash
-# 承認
-aws ssm put-parameter --name "/my-app-prd-api/deploy/approval" --value "approved"  --overwrite
-# 拒否してロールバック
-aws ssm put-parameter --name "/my-app-prd-api/deploy/approval" --value "rejected" --overwrite
-```
+job の細かい構成は、それぞれのワークフローの先頭のコメントにある。prd の承認の操作は [`terraform/CLAUDE.md`](terraform/CLAUDE.md)。
 
 ## 関連ドキュメント
 
@@ -88,6 +61,5 @@ aws ssm put-parameter --name "/my-app-prd-api/deploy/approval" --value "rejected
 |---|---|
 | [`../docs/setup/infra.md`](../docs/setup/infra.md) | **初回セットアップ手順** (bootstrap → account → GitHub Environments → env apply → DNS 委任 → seed-secrets → image push) |
 | [`terraform/CLAUDE.md`](terraform/CLAUDE.md) | Terraform 層構造 / CI ワークフロー / OIDC role 復旧手順 |
-| [`../docs/onboarding/architecture.md`](../docs/onboarding/architecture.md) | server-side app が共有する `@repo/db` / `logger` / `errors` / `redis` / `queue` の一覧と責務 |
-| [`../apps/api/README.md`](../apps/api/README.md) | API サーバーの設計思想・テスト戦略 |
+| [`../apps/api/README.md`](../apps/api/README.md) | API サーバーの設計思想・テストの方針 |
 | [`../docs/setup/api.md`](../docs/setup/api.md) | API サーバーのローカル起動手順 |

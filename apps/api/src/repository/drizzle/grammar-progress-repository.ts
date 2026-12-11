@@ -9,15 +9,13 @@ import {
   isNull,
   max,
 } from "@repo/db"
-import type { GrammarActivityAnswerValue, GrammarAnswer } from "@repo/domain"
+import type { GrammarActivity, GrammarActivityAnswerValue, GrammarAnswer, GrammarSectionProgress } from "@repo/domain"
 
 import { convertActivityToTestSubmission } from "../../lib/grammar-test"
 import type {
-  GrammarActivity,
   GrammarAnswerActivity,
   GrammarProgressReadOptions,
   GrammarProgressRepository,
-  GrammarSectionProgress,
   GrammarTestSubmission,
   InsertGrammarActivityInput,
   MarkGrammarSectionCompletedInput,
@@ -32,7 +30,7 @@ type GrammarActivityRow = typeof grammarActivities.$inferSelect
 type GrammarSectionProgressRow = typeof grammarSectionProgress.$inferSelect
 
 /**
- * grammar_activities_shape_check で kind = 'answer' の行に必ずある列を、非 NULL の型にする
+ * kind = 'answer' の行に grammar_activities_shape_check で必ずある列の値を、非 NULL の型にして返す。NULL なら throw する
  */
 const requireValue = <T>(value: T | null, column: string, activityId: number): T => {
   if (value === null) throw new Error(`grammar_activities.${column} is null for answer activity ${activityId}`)
@@ -40,7 +38,7 @@ const requireValue = <T>(value: T | null, column: string, activityId: number): T
 }
 
 /**
- * 答えの行の answer は 1 問の答え（items を持つのは章末テストの採点の行）
+ * 答えの行の answer カラムの値を、1 問の答えとして返す。NULL か、章末テストの採点の形（items を持つ）なら throw する
  */
 const requireAnswerValue = (value: GrammarActivityAnswerValue | null, activityId: number): GrammarAnswer => {
   const answer = requireValue(value, "answer", activityId)
@@ -48,6 +46,9 @@ const requireAnswerValue = (value: GrammarActivityAnswerValue | null, activityId
   return answer
 }
 
+/**
+ * grammar_activities テーブルの行を、domain の文法の活動の形に写す
+ */
 const convertActivityRowToDomain = (row: GrammarActivityRow): GrammarActivity => ({
   id: row.id,
   activeSeconds: row.activeSeconds,
@@ -60,16 +61,25 @@ const convertActivityRowToDomain = (row: GrammarActivityRow): GrammarActivity =>
   kind: row.kind,
   sectionKey: row.sectionKey,
   studyDate: row.studyDate,
+  userId: row.userId,
   createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
 })
 
+/**
+ * grammar_section_progress テーブルの行を、domain の節の進み具合の形に写す
+ */
 const convertProgressRowToDomain = (row: GrammarSectionProgressRow): GrammarSectionProgress => ({
+  id: row.id,
   completedActivityId: row.completedActivityId,
   completedAt: row.completedAt,
   completedStudyDate: row.completedStudyDate,
   correctCount: row.correctCount,
   exerciseCount: row.exerciseCount,
   sectionKey: row.sectionKey,
+  userId: row.userId,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
 })
 
 export class DrizzleGrammarProgressRepository implements GrammarProgressRepository {

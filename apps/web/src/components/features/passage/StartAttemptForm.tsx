@@ -7,6 +7,9 @@ import { SubmitButton } from "@/components/ui/SubmitButton"
 
 type StartAttemptAction = (prev: StartAttemptState, formData: FormData) => Promise<StartAttemptState>
 
+/**
+ * 問題の挑戦を開始する（isResume なら再開する）ボタンのフォーム。押すと action を送り、送信中は送信中の文言にし、action が文を返したら失敗として表示する
+ */
 export function StartAttemptForm({ action, isResume }: { action: StartAttemptAction, isResume: boolean }) {
   const [state, formAction] = useActionState(action, {})
 

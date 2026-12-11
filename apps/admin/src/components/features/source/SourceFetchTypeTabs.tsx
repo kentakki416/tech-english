@@ -13,7 +13,7 @@ type SourceFetchType = GetSourceResponse["source"]["fetch_type"]
 const AVAILABLE_FETCH_TYPES = (["github_repository", "website"] as const).filter((fetchType) => isLocalEnvironment || fetchType !== "website")
 
 /**
- * ダッシュボードの期間の切り替え（PeriodTabs）と同じ見た目のリンクで、押すと hrefs の画面へ移る
+ * ソースの一覧・登録の取得方法（GitHub・サイト）の切り替え。押すと hrefs のその取得方法の画面へ移り、counts を渡せば件数も出す。サイトはローカルだけ出す
  */
 export function SourceFetchTypeTabs({
   counts,

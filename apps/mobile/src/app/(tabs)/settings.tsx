@@ -22,13 +22,20 @@ type SettingsData = {
   timezone: string
 }
 
+/**
+ * 設定の区画の見出しを表示する
+ */
 function SectionTitle({ children }: { children: string }) {
   return <Text accessibilityRole="header" style={styles.sectionTitle}>{children}</Text>
 }
 
+/**
+ * 設定のタブ。目標・リマインダー・タイムゾーンの設定と、ログアウト・アカウントの削除のボタンを表示する。タイムゾーンを押すと選ぶモーダルを開いて保存し、
+ * ログアウトを押すとログアウトし、アカウントを削除を押すと削除の確認の画面を開く。画面を開くたびに目標とタイムゾーンを取り直す
+ */
 export default function SettingsScreen() {
   const router = useRouter()
-  const [data, setData] = useState<SettingsData | null>(null)
+  const [settingsData, setSettingsData] = useState<SettingsData | null>(null)
   const [hasError, setHasError] = useState(false)
   /**
    * 取得のたびに進める。目標のフォームの key にして、取得した値を初期値に作り直す
@@ -39,16 +46,19 @@ export default function SettingsScreen() {
   const [isSigningOut, setIsSigningOut] = useState(false)
   const requestSeqRef = useRef(0)
 
-  const load = useCallback(async () => {
-    const seq = ++requestSeqRef.current
+  /**
+   * 目標とユーザーのタイムゾーンを取得して表示し、目標のフォームを取得した値で作り直す。後から別の取得を始めていたら結果を捨てる
+   */
+  const fetchSettings = useCallback(async () => {
+    const requestSeq = ++requestSeqRef.current
     try {
       const [{ goal }, user] = await Promise.all([learningRecordApi.getGoal(), userApi.get()])
-      if (seq !== requestSeqRef.current) return
-      setData({ goal, timezone: user.timezone })
+      if (requestSeq !== requestSeqRef.current) return
+      setSettingsData({ goal, timezone: user.timezone })
       setLoadCount(count => count + 1)
       setHasError(false)
     } catch (error) {
-      if (seq !== requestSeqRef.current) return
+      if (requestSeq !== requestSeqRef.current) return
       /**
        * 表示中のデータがあれば残す（エラーの表示は初回の取得に失敗したときだけ）
        */
@@ -59,31 +69,38 @@ export default function SettingsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void load()
-    }, [load]),
+      void fetchSettings()
+    }, [fetchSettings]),
   )
 
-  const reload = () => {
+  /**
+   * エラーの表示を消して、設定を取り直す
+   */
+  const reloadSettings = () => {
     setHasError(false)
-    void load()
+    void fetchSettings()
   }
 
-  const changeTimezone = async (next: string) => {
-    if (data === null) return
-    const previous = data.timezone
-    if (next === previous) {
+  /**
+   * タイムゾーンを保存する。画面の値を先に変え、保存できたらモーダルを閉じ、失敗したら元の値に戻してアラートを出す。
+   * 今と同じタイムゾーンならモーダルを閉じるだけにする
+   */
+  const changeTimezone = async (nextTimezone: string) => {
+    if (settingsData === null) return
+    const previousTimezone = settingsData.timezone
+    if (nextTimezone === previousTimezone) {
       setIsTimezonePickerVisible(false)
       return
     }
-    setData({ ...data, timezone: next })
+    setSettingsData({ ...settingsData, timezone: nextTimezone })
     setIsSavingTimezone(true)
     try {
-      const user = await userApi.updateTimezone(next)
-      setData(current => (current ? { ...current, timezone: user.timezone } : current))
+      const user = await userApi.updateTimezone(nextTimezone)
+      setSettingsData(current => (current ? { ...current, timezone: user.timezone } : current))
       setIsTimezonePickerVisible(false)
     } catch (error) {
       console.warn("Failed to update timezone:", error)
-      setData(current => (current ? { ...current, timezone: previous } : current))
+      setSettingsData(current => (current ? { ...current, timezone: previousTimezone } : current))
       Alert.alert("タイムゾーンを保存できませんでした", "時間をおいて再度お試しください。")
     } finally {
       setIsSavingTimezone(false)
@@ -91,7 +108,7 @@ export default function SettingsScreen() {
   }
 
   /**
-   * ログアウトするとログイン状態が変わり、ルートレイアウトの Stack.Protected がログイン画面へ移す
+   * ログアウトし、終わるまでボタンをログアウト中の表示にする（ログイン状態が変わるとログイン画面へ移る）
    */
   const pressSignOut = async () => {
     setIsSigningOut(true)
@@ -108,12 +125,12 @@ export default function SettingsScreen() {
         <Text accessibilityRole="header" style={styles.title}>設定</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {data === null ? (
+        {settingsData === null ? (
           hasError ? (
             <View style={styles.status}>
               <Text style={styles.message}>読み込めませんでした。</Text>
               <View style={styles.reload}>
-                <SecondaryButton label="再読み込み" onPress={reload} />
+                <SecondaryButton label="再読み込み" onPress={reloadSettings} />
               </View>
             </View>
           ) : (
@@ -124,7 +141,7 @@ export default function SettingsScreen() {
         ) : (
           <>
             <SectionTitle>目標</SectionTitle>
-            <GoalForm key={loadCount} goal={data.goal} />
+            <GoalForm key={loadCount} goal={settingsData.goal} />
 
             <SectionTitle>リマインダー</SectionTitle>
             <ReminderSection />
@@ -137,17 +154,17 @@ export default function SettingsScreen() {
               onPress={() => setIsTimezonePickerVisible(true)}
             >
               <View style={styles.flex}>
-                <Text style={styles.rowTitle}>{data.timezone}</Text>
+                <Text style={styles.rowTitle}>{settingsData.timezone}</Text>
                 <Text style={styles.hint}>学習した日付はこのタイムゾーンで決まります。</Text>
               </View>
               <Ionicons color={THEME_COLORS.fgFaint} name="chevron-forward" size={18} />
             </Pressable>
             <TimezonePickerModal
-              currentTimezone={data.timezone}
+              currentTimezone={settingsData.timezone}
               isSaving={isSavingTimezone}
               isVisible={isTimezonePickerVisible}
               onClose={() => setIsTimezonePickerVisible(false)}
-              onSelect={next => void changeTimezone(next)}
+              onSelect={timezone => void changeTimezone(timezone)}
             />
           </>
         )}

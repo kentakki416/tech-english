@@ -10,6 +10,9 @@ import * as service from "../../../service"
 export class AdminPassageRegenerateController {
   constructor(private _passageRepository: PassageRepository) {}
 
+  /**
+   * 生成済みで公開中でない問題（下書き・却下・生成の失敗）の生成した内容を消して、生成待ち（collected）に戻す。挑戦がある問題は 409 を返す
+   */
   public async execute(req: Request, res: Response) {
     const { id } = parseRequest(regenerateAdminPassagePathParamSchema, req.params)
 

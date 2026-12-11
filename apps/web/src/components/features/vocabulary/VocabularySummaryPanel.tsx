@@ -7,6 +7,9 @@ import { formatDayLabel } from "@/libs/format"
 
 import { CardStackBehind, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
 
+/**
+ * 単語帳の束の見た目を出し、一番上に card の表を縮めて載せる。card が無ければ「All done.」の紙を出し、isDimmed なら薄くする。読み上げからは外す
+ */
 function DeckPreview({ card, isDimmed }: { card: VocabularyCard | undefined, isDimmed: boolean }) {
   return (
     <div aria-hidden className={`relative mx-auto w-full max-w-[260px] pt-2 pb-7 sm:max-w-[320px] ${isDimmed ? "opacity-45 saturate-50" : ""}`}>
@@ -26,6 +29,9 @@ function DeckPreview({ card, isDimmed }: { card: VocabularyCard | undefined, isD
   )
 }
 
+/**
+ * 数の項目を、名前（label）の下に大きな数と単位で出す
+ */
 function CountStat({ label, unit, value }: { label: string, unit: string, value: number }) {
   return (
     <div>
@@ -38,9 +44,13 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
   )
 }
 
+/**
+ * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と問題一覧への案内）、
+ * 最初のカードの見本、復習中・覚えた単語の数と復習の間隔を並べる。単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
+ */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
-  const todayCount = Math.min(summary.due_count + summary.new_count, VOCABULARY_SESSION_SIZE)
-  const hasAnyWord = todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
+  const todayCardCount = Math.min(summary.due_count + summary.new_count, VOCABULARY_SESSION_SIZE)
+  const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
 
   if (!hasAnyWord) {
     return (
@@ -64,7 +74,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
       <section className="mt-8 grid items-center gap-8 overflow-hidden rounded-xl border border-line bg-surface px-6 py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,320px)] sm:px-8">
         <div>
           <h2 className="text-sm font-medium text-fg-muted">今日の分</h2>
-          {todayCount > 0 ? (
+          {todayCardCount > 0 ? (
             <>
               <div className="mt-3 flex gap-8">
                 <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
@@ -72,7 +82,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
               </div>
               <ButtonLink className="mt-6" href="/vocabulary/session">
                 はじめる
-                <span className="font-normal opacity-80">（{todayCount} 枚）</span>
+                <span className="font-normal opacity-80">（{todayCardCount} 枚）</span>
               </ButtonLink>
               <p className="mt-3 text-xs text-fg-faint">1〜2 分で終わります。途中でやめても、答えた分は残ります。</p>
             </>
@@ -88,7 +98,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
             </>
           )}
         </div>
-        <DeckPreview card={todayCount > 0 ? firstCard : undefined} isDimmed={todayCount === 0} />
+        <DeckPreview card={todayCardCount > 0 ? firstCard : undefined} isDimmed={todayCardCount === 0} />
       </section>
 
       <section className="mt-8 grid gap-6 border-t border-line pt-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-12">
