@@ -6,7 +6,7 @@ import { SectionCompletePanel } from "@/components/features/grammar/SectionCompl
 import type { CompletedResult } from "@/components/features/grammar/use-exercise-session"
 
 vi.mock("@/libs/sound-effects", () => ({
-  useSoundEffects: () => ({ isEnabled: true, playChime: vi.fn(), playChoice: vi.fn(), playFlip: vi.fn(), toggle: vi.fn() }),
+  useSoundEffects: () => ({ isEnabled: true, playChime: vi.fn(), playChoice: vi.fn(), playFlip: vi.fn(), toggleSoundEnabled: vi.fn() }),
 }))
 
 const TILE: CompletedPathTile = { is_unit_completed: false, key: "passive-voice.basics", title: "受動態の基本", unit_title: "受動態" }

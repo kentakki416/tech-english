@@ -7,7 +7,7 @@ import { AdminSourceDeleteController } from "../../../../src/controller/admin/so
 import { DrizzleSourceCollectionRunRepository } from "../../../../src/repository/drizzle/source-collection-run-repository"
 import { DrizzleSourceRepository } from "../../../../src/repository/drizzle/source-repository"
 import { DrizzleTagRepository } from "../../../../src/repository/drizzle/tag-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertReadingAttempt } from "../../../fixture/passage"
 import { insertSourceCollectionRun } from "../../../fixture/source-collection-run"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -19,7 +19,7 @@ const app = createTestApp()
 
 const sourceRepository = new DrizzleSourceRepository(testDb)
 
-mountAdminApi(app, createAdminRouter({
+mountAdminApi(app, adminRouter({
   source: {
     create: new AdminSourceCreateController(sourceRepository, new DrizzleTagRepository(testDb), { isWebsiteSourceAllowed: true }),
     delete: new AdminSourceDeleteController(sourceRepository, new DrizzleSourceCollectionRunRepository(testDb)),

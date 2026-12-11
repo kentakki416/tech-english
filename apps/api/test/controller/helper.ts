@@ -5,18 +5,18 @@ import { Admin, User } from "@repo/domain"
 
 import { generateAdminAccessToken } from "../../src/lib/admin-jwt"
 import { generateAccessToken } from "../../src/lib/jwt"
-import { authenticateUser } from "../../src/middleware/auth"
+import { authMiddleware } from "../../src/middleware/auth"
 import { unhandledExceptionHandler } from "../../src/middleware/unhandled-exception-handler"
 
 import { testDb } from "./setup"
 
 /**
- * JSON のボディを読み、一般ユーザーの認証（authenticateUser）を掛けたテスト用の Express の app を作る
+ * JSON のボディを読み、一般ユーザーの認証（authMiddleware）を掛けたテスト用の Express の app を作る
  */
 export const createTestApp = (): express.Express => {
   const app = express()
   app.use(express.json())
-  app.use(authenticateUser)
+  app.use(authMiddleware)
   return app
 }
 
@@ -87,3 +87,8 @@ export const createTestAdmin = async (overrides?: {
 
   return { admin, token: generateAdminAccessToken(admin.id) }
 }
+
+/**
+ * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
+ */
+export const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())

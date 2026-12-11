@@ -4,7 +4,7 @@ import { eq, passages } from "@repo/db"
 
 import { AdminPassageUnpublishController } from "../../../../src/controller/admin/passage/unpublish"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage } from "../../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
@@ -13,7 +13,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({ passage: { unpublish: new AdminPassageUnpublishController(passageRepository) } }))
+mountAdminApi(app, adminRouter({ passage: { unpublish: new AdminPassageUnpublishController(passageRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string

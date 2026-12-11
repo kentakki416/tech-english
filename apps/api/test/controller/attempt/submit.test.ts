@@ -15,13 +15,13 @@ import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/s
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createAttemptRouter } from "../../../src/routes/attempt-router"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { attemptRouter } from "../../../src/routes/attempt-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
-import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
@@ -35,7 +35,7 @@ const app = createTestApp()
 
 app.use(
   "/api/attempt",
-  createAttemptRouter({
+  attemptRouter({
     submit: new AttemptSubmitController(
       learningRecordRepository,
       passageRepository,
@@ -52,7 +52,7 @@ app.use(
  */
 app.use(
   "/api/user",
-  createUserRouter({ stats: new UserStatsController(
+  userRouter({ stats: new UserStatsController(
     new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
     learningRecordRepository,
     streakRescueRepository,
@@ -73,11 +73,6 @@ const EXPECTED_EVIDENCES = [
   { block_index: 2, quote: "it belongs in an event handler, not in an Effect", segment_end: 45, segment_start: 25 },
   { block_index: 1, quote: "Effects are an escape hatch", segment_end: 22, segment_start: 15 },
 ]
-
-/**
- * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
- */
-const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
 /**
  * 設問・用語集つきの公開中の問題と、ログインしたユーザーの開始から 10 分たった挑戦中を入れる

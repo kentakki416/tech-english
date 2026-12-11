@@ -7,7 +7,7 @@ import { AdminAuthGoogleController } from "../../../../src/controller/admin/auth
 import { verifyAdminRefreshToken } from "../../../../src/lib/admin-jwt"
 import { DrizzleAdminRepository } from "../../../../src/repository/drizzle/admin-repository"
 import { IoRedisRefreshTokenRepository } from "../../../../src/repository/redis"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { attachUnhandledExceptionHandler, createTestApp } from "../../helper"
 import {
   cleanupTestData,
@@ -26,7 +26,7 @@ const adminRefreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis,
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({
+mountAdminApi(app, adminRouter({
   auth: { google: new AdminAuthGoogleController(adminRepository, adminRefreshTokenRepository, mockGoogleOAuthClient) },
 }))
 attachUnhandledExceptionHandler(app)

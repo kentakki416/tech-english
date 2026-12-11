@@ -7,7 +7,7 @@ import {
   type UrlImportErrorCode,
   type WebsiteSource,
 } from "@repo/domain"
-import { badRequestError, err, ok, Result } from "@repo/errors"
+import { badRequestError, convertErrorToMessage, err, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import type { FetchedPage, IPageFetcher } from "../client/page-fetcher"
@@ -163,11 +163,6 @@ const waitWithPageCacheTimeout = async <T>(promise: Promise<T>): Promise<{ kind:
     clearTimeout(timer)
   }
 }
-
-/**
- * Error ならそのメッセージを、それ以外は文字列にした値を返す
- */
-const convertErrorToMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 /**
  * 取得・抽出したページをキャッシュから読む。無い・読めない・時間切れなら null を返し、読めない・時間切れは warn に残す

@@ -5,7 +5,7 @@ import { admins, eq } from "@repo/db"
 
 import { AdminMeGetController } from "../../../../src/controller/admin/me/get"
 import { DrizzleAdminRepository } from "../../../../src/repository/drizzle/admin-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp, createTestUser } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
 
@@ -13,7 +13,7 @@ const adminRepository = new DrizzleAdminRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({ me: { get: new AdminMeGetController(adminRepository) } }))
+mountAdminApi(app, adminRouter({ me: { get: new AdminMeGetController(adminRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

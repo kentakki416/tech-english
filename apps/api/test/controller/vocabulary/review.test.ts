@@ -18,12 +18,12 @@ import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
-import { createVocabularyRouter } from "../../../src/routes/vocabulary-router"
+import { userRouter } from "../../../src/routes/user-router"
+import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarAnswer } from "../../fixture/grammar-progress"
 import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
-import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
@@ -35,7 +35,7 @@ const app = createTestApp()
 
 app.use(
   "/api/vocabulary",
-  createVocabularyRouter({
+  vocabularyRouter({
     review: new VocabularyReviewController(
       learningRecordRepository,
       streakRescueRepository,
@@ -62,7 +62,7 @@ app.use(
  */
 app.use(
   "/api/user",
-  createUserRouter({ stats: new UserStatsController(
+  userRouter({ stats: new UserStatsController(
     new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
     learningRecordRepository,
     streakRescueRepository,
@@ -80,11 +80,6 @@ const FIRST_REVIEW_REWARDS = {
   streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
   xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
 }
-
-/**
- * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
- */
-const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
 /**
  * ユーザーの学習パスの埋めたマスの行（`learning_path_completions` テーブル）を id の順に読む

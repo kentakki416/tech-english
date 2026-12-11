@@ -61,7 +61,7 @@ export function GrammarTestTopBar({
             <span className="sr-only">{exerciseCount} 問中 {answering.currentNumber} 問目</span>
           </p>
         )}
-        <SoundEffectToggle className="h-8" isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggle} />
+        <SoundEffectToggle className="h-8" isEnabled={sound.isEnabled} showsLabel={false} onToggle={sound.toggleSoundEnabled} />
         {answering && (
           <div className="hidden lg:block">
             <Button disabled={!answering.canSubmit} isBusy={answering.isSubmitting} size="sm" onClick={answering.onSubmit}>

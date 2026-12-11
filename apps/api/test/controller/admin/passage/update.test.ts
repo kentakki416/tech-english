@@ -6,7 +6,7 @@ import { asc, eq, passageGlossaryEntries, passages, questions } from "@repo/db"
 import { AdminPassageDetailController } from "../../../../src/controller/admin/passage/detail"
 import { AdminPassageUpdateController } from "../../../../src/controller/admin/passage/update"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../../fixture/passage"
 import { PASSAGE_BLOCKS } from "../../../fixture/passage-content"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -18,7 +18,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({
+mountAdminApi(app, adminRouter({
   passage: {
     detail: new AdminPassageDetailController(passageRepository),
     update: new AdminPassageUpdateController(passageRepository),

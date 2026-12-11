@@ -4,7 +4,7 @@ import { eq, passages } from "@repo/db"
 
 import { AdminPassageResolveAttentionController } from "../../../../src/controller/admin/passage/resolve-attention"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage } from "../../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
@@ -13,7 +13,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({ passage: { resolveAttention: new AdminPassageResolveAttentionController(passageRepository) } }))
+mountAdminApi(app, adminRouter({ passage: { resolveAttention: new AdminPassageResolveAttentionController(passageRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string

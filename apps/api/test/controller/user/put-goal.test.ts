@@ -6,7 +6,7 @@ import { UserPutGoalController } from "../../../src/controller/user/put-goal"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -14,7 +14,7 @@ const app = createTestApp()
 
 app.use(
   "/api/user",
-  createUserRouter({ putGoal: new UserPutGoalController(new DrizzleUserGoalRepository(testDb), new DrizzleUserRepository(testDb)) }),
+  userRouter({ putGoal: new UserPutGoalController(new DrizzleUserGoalRepository(testDb), new DrizzleUserRepository(testDb)) }),
 )
 attachUnhandledExceptionHandler(app)
 

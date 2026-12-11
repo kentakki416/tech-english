@@ -13,8 +13,8 @@ import { DrizzleAuthAccountRepository } from "../../../src/repository/drizzle/au
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { IoRedisRefreshTokenRepository } from "../../../src/repository/redis"
-import { createAuthRouter } from "../../../src/routes/auth-router"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { authRouter } from "../../../src/routes/auth-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import {
   cleanupTestData,
@@ -38,7 +38,7 @@ const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
 
 const app = createTestApp()
 
-app.use("/api/auth", createAuthRouter({
+app.use("/api/auth", authRouter({
   github: new AuthGitHubController(
     authAccountRepository,
     userRepository,
@@ -48,7 +48,7 @@ app.use("/api/auth", createAuthRouter({
   ),
   refresh: new AuthRefreshController(refreshTokenRepository, userRepository),
 }))
-app.use("/api/user", createUserRouter({
+app.use("/api/user", userRouter({
   delete: new UserDeleteController(userRepository, refreshTokenRepository),
   get: new UserGetController(userRepository),
   update: new UserUpdateController(userRepository),

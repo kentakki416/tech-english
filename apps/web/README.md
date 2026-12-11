@@ -106,6 +106,8 @@ API のリクエスト・レスポンスの型は、ローカルで定義せず 
 
 - **Client fetch と Route Handler がペアな理由** 
   - ブラウザは httpOnly cookie の JWT を JS から読めず、Express APIを認証付きで直接叩けないから、同一オリジンの Route Handler にサーバー側で Bearer 付与を代行させる必要があるから
+- **Route Handler では `redirectIfSessionRejected`（`src/libs/session.ts`）を使わない**
+  - Server Component と違い、呼び出し元の Client Component に api の status を返すため。`ApiClientError` の status をそのままレスポンスにする
 
 ### 読み取りの分岐点
 

@@ -5,7 +5,7 @@ import { eq, users } from "@repo/db"
 import { UserUpdateController } from "../../../src/controller/user/update"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -13,7 +13,7 @@ const userRepository = new DrizzleUserRepository(testDb)
 
 const app = createTestApp()
 
-app.use("/api/user", createUserRouter({ update: new UserUpdateController(userRepository) }))
+app.use("/api/user", userRouter({ update: new UserUpdateController(userRepository) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

@@ -1,4 +1,5 @@
 import type { PassageAudioPart } from "@repo/domain"
+import { describeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 import type { Storage } from "@repo/storage"
 
@@ -9,7 +10,6 @@ import {
   buildSpeechText,
   calculateAudioTextHash,
   convertSpeechMarksToWordTimings,
-  describeAudioError,
   estimateBilledCharacters,
   getBillingMonthStart,
   isFatalAudioGenerationError,
@@ -161,7 +161,7 @@ const generatePassageAudio = async (
     return { billedCharacters, kind: "ready", manifest: { blocks: manifestBlocks }, textHash: plan.textHash, voiceId: options.voiceId }
   } catch (error) {
     if (isFatalAudioGenerationError(error)) throw error
-    return { error: describeAudioError(error), kind: "failed", maxAttempts: MAX_AUDIO_ATTEMPTS }
+    return { error: describeError(error), kind: "failed", maxAttempts: MAX_AUDIO_ATTEMPTS }
   }
 }
 
@@ -182,7 +182,7 @@ const deleteAudioKeys = async (keys: string[], passageId: number, audioStorage: 
         logger.error("failed to delete an audio file because of a storage configuration error", error, { key, passageId })
         throw error
       }
-      logger.warn("failed to delete an audio file", { error: describeAudioError(error), key, passageId })
+      logger.warn("failed to delete an audio file", { error: describeError(error), key, passageId })
       isAllDeleted = false
     }
   }

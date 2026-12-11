@@ -574,6 +574,9 @@ importers:
       '@repo/domain':
         specifier: workspace:^
         version: link:../../domain/core
+      '@repo/errors':
+        specifier: workspace:^
+        version: link:../../packages/errors
       '@repo/logger':
         specifier: workspace:^
         version: link:../../packages/logger

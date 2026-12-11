@@ -6,14 +6,14 @@ import { NoopEventTracker } from "@repo/events"
 
 import { PathCelebrateController } from "../../../src/controller/path/celebrate"
 import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
-import { createPathRouter } from "../../../src/routes/path-router"
+import { pathRouter } from "../../../src/routes/path-router"
 import { insertPathCompletion } from "../../fixture/learning-path"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const app = createTestApp()
 
-app.use("/api/path", createPathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb), new NoopEventTracker()) }))
+app.use("/api/path", pathRouter({ celebrate: new PathCelebrateController(new DrizzleLearningPathRepository(testDb), new NoopEventTracker()) }))
 attachUnhandledExceptionHandler(app)
 
 /**

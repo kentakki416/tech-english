@@ -17,7 +17,7 @@ type AuthRouterControllers = {
 /**
  * ユーザーのログイン（GitHub・Google・開発用）・token の更新・ログアウトの API の router を作る。渡された Controller のルートだけを登録する
  */
-export const createAuthRouter = (controllers: AuthRouterControllers): Router => {
+export const authRouter = (controllers: AuthRouterControllers): Router => {
   const router = Router()
 
   if (controllers.github) {

@@ -4,7 +4,7 @@ import { UserAttemptsController } from "../../../src/controller/user/attempts"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
@@ -14,7 +14,7 @@ const app = createTestApp()
 
 app.use(
   "/api/user",
-  createUserRouter({
+  userRouter({
     attempts: new UserAttemptsController(new DrizzleLearningRecordRepository(testDb), new DrizzleUserRepository(testDb)),
   }),
 )

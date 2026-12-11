@@ -6,7 +6,7 @@ import { UserGetController } from "../../../src/controller/user/get"
 import { generateAdminAccessToken } from "../../../src/lib/admin-jwt"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -16,7 +16,7 @@ const app = createTestApp()
 
 const userGetController = new UserGetController(userRepository)
 
-app.use("/api/user", createUserRouter({ get: userGetController }))
+app.use("/api/user", userRouter({ get: userGetController }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {

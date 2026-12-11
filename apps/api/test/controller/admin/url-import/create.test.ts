@@ -8,7 +8,7 @@ import { DrizzleSourceRepository } from "../../../../src/repository/drizzle/sour
 import { DrizzleTransactionRunner } from "../../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUrlImportRepository } from "../../../../src/repository/drizzle/url-import-repository"
 import { IoRedisUrlImportPageCacheRepository } from "../../../../src/repository/redis/url-import-page-cache-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertPassage } from "../../../fixture/passage"
 import { buildChunk, buildFetchedPage } from "../../../fixture/url-import"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -25,7 +25,7 @@ const PAGE_URL = "https://go.dev/doc/tutorial/getting-started"
 const PATH = "/doc/tutorial/getting-started"
 
 const app = createTestApp()
-mountAdminApi(app, createAdminRouter({
+mountAdminApi(app, adminRouter({
   urlImport: {
     create: new AdminUrlImportCreateController(
       new DrizzleSourceRepository(testDb),

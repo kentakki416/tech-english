@@ -158,7 +158,7 @@ export function VocabularySession({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <SessionTopBar answers={answers} isSoundEnabled={sound.isEnabled} total={cards.length} onToggleSound={sound.toggle} />
+      <SessionTopBar answers={answers} isSoundEnabled={sound.isEnabled} total={cards.length} onToggleSound={sound.toggleSoundEnabled} />
       <main className="relative flex flex-1 flex-col justify-center overflow-x-clip px-4 py-8 sm:py-12">
         {cards.length === 0 ? (
           <SessionDone nextDueDate={nextDueDate} />

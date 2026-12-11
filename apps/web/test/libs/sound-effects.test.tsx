@@ -49,7 +49,7 @@ describe("useSoundEffects", () => {
       vi.stubGlobal("navigator", { ...window.navigator, userActivation: { hasBeenActive: true } })
       const { result } = renderHook(await loadUseSoundEffects())
 
-      result.current.prepare()
+      result.current.prepareAudioContext()
       result.current.playTileLight()
       result.current.playLanding()
 
@@ -64,7 +64,7 @@ describe("useSoundEffects", () => {
       vi.stubGlobal("navigator", { ...window.navigator, userActivation: { hasBeenActive: false } })
       const { result } = renderHook(await loadUseSoundEffects())
 
-      result.current.prepare()
+      result.current.prepareAudioContext()
       result.current.playTileLight()
 
       expect(AudioContextMock).not.toHaveBeenCalled()
@@ -76,7 +76,7 @@ describe("useSoundEffects", () => {
       window.localStorage.setItem("tech-english:vocabulary-sound", "off")
       const { result } = renderHook(await loadUseSoundEffects())
 
-      result.current.prepare()
+      result.current.prepareAudioContext()
       result.current.playTileLight()
 
       expect(AudioContextMock).not.toHaveBeenCalled()

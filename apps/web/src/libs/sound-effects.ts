@@ -321,17 +321,14 @@ export function useSoundEffects() {
   /**
    * 効果音がオンなら、鳴らす前に AudioContext を作っておく
    */
-  const prepare = useCallback(() => {
-    /**
-     * 動きの途中で初めて作ると、作る間はコマが止まるため
-     */
+  const prepareAudioContext = useCallback(() => {
     if (isEnabled) getAudioContext()
   }, [isEnabled])
 
   /**
    * 効果音のオン / オフを切り替えて localStorage に覚え、購読している画面に知らせる。localStorage に書けなければ、開いている間だけ fallbackIsEnabled に覚える
    */
-  const toggle = useCallback(() => {
+  const toggleSoundEnabled = useCallback(() => {
     const nextIsEnabled = !isEnabled
     try {
       window.localStorage.setItem(SOUND_EFFECT_STORAGE_KEY, nextIsEnabled ? "on" : "off")
@@ -342,5 +339,5 @@ export function useSoundEffects() {
     for (const listener of soundSettingListeners) listener()
   }, [isEnabled])
 
-  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playLanding, playTileLight, playWrong, prepare, toggle }
+  return { isEnabled, playChime, playChoice, playCorrect, playFlip, playLanding, playTileLight, playWrong, prepareAudioContext, toggleSoundEnabled }
 }

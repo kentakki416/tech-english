@@ -1,3 +1,4 @@
+import { describeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 import type { Storage } from "@repo/storage"
 
@@ -6,7 +7,6 @@ import { MAX_AUDIO_ATTEMPTS, STALE_CLAIM_MINUTES } from "../../const/audio"
 import {
   buildWordAudioKey,
   calculateWordTextHash,
-  describeAudioError,
   getBillingMonthStart,
   isFatalAudioGenerationError,
 } from "../../lib/audio"
@@ -92,7 +92,7 @@ const generateOneWordAudio = async (
     return { audioKey, billedCharacters: synthesized.billedCharacters, kind: "ready", textHash, voiceId: options.voiceId }
   } catch (error) {
     if (isFatalAudioGenerationError(error)) throw error
-    return { error: describeAudioError(error), kind: "failed", maxAttempts: MAX_AUDIO_ATTEMPTS }
+    return { error: describeError(error), kind: "failed", maxAttempts: MAX_AUDIO_ATTEMPTS }
   }
 }
 
@@ -121,7 +121,7 @@ const deletePreviousWordAudio = async (
     /**
      * 消せなかった mp3 は次に voice を変えるまで残るだけで、実害は無い
      */
-    logger.warn("failed to delete a word audio file", { error: describeAudioError(error), key: claim.previousAudioKey })
+    logger.warn("failed to delete a word audio file", { error: describeError(error), key: claim.previousAudioKey })
   }
 }
 

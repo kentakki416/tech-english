@@ -11,7 +11,7 @@ Turborepo + pnpm モノレポ。このファイルは「ディレクトリ戦略
 コードを **業務**・**技術**・**手順** に分け、別の場所に置く。
 
 - **業務は `domain/` に置く。** 業務の言葉で書かれていて、かつ外部サービス（DB・Redis・S3・ClickHouse・HTTP・Queue）を呼ばないもの（型・値の集合・判定・計算）。I/O から切り離すので、どの app からも同じ判定を使え、モック無しでテストできる
-- **技術は `packages/` か app に置く。** 外部サービスにつなぐ部品と、業務を知らない道具（errors など）。基盤（DB・キャッシュ・Queue など）と 2 つ以上の app が使う部品は `packages/`、1 つの app だけが使う client と repository はその app に置く（「packages/ の決まり」の 4）。業務を混ぜないので、実装を差し替えても業務のコードは変わらない
+- **技術は `packages/` か app に置く。** 外部サービスにつなぐ部品と、業務を知らない道具（errors など）。基盤（DB・キャッシュ・Queue など）と、関心ごとが package にまとまるもの・ほかの app でも使いうる部品は `packages/`、その app の手順にしか関わらない client と repository はその app に置く（「packages/ の決まり」の 4）。業務を混ぜないので、実装を差し替えても業務のコードは変わらない
 - **手順は `apps/` に置く。** 入口（HTTP・ジョブ・定期実行・画面）と、「取得 → domain の関数で判定・計算 → 保存 → イベントの送出」の流れ
 
 業務の判定と外部サービスの呼び出しが混ざるものは、判定を domain に、呼び出しを `packages/` か app の client に分ける。依存は `apps → packages → domain` の一方向にする（「依存の向き」）。
@@ -50,7 +50,8 @@ package ごとの説明は各 package の README にある。package の名前�
 1. 1 つの package には、1 つの技術・外部サービス、または業務に依らない道具だけを入れ、名前も技術で付ける（`db`・`redis`・`queue`・`storage`・`logger`）。用途や機能の名前（〜-extractor・collection・import）になるものは置かない。業務なら `domain/feature`、手順なら app の service に置く
 2. 業務の判定・計算を書かない。外部サービスに渡す形（テーブルの定義・ジョブの payload。「型の置き場所」の外部が決める形）は置いてよいが、業務の値の集合（enum 的な定数）の正本は `@repo/domain` に置いて import する。送り元の app の名前のような、業務でない値はその package に置いてよい
 3. 用途の流れ（取得 → 切り分け → 保存）を package にしない。流れは app の service に書き、部品（I/O は `packages/` か app の client、判定は domain）を呼ぶ
-4. 特定の外部 API を呼ぶ client（GitHub・Google・サイトの取得など）は、2 つ以上の app が使うときだけ置き、1 つの app だけが使うなら、その app の `src/client/` に置く。DB・キャッシュ・Queue・ストレージ・分析の書き込み先のような基盤（実装を差し替えられるようにした抽象と factory）は、使う app の数に依らず `packages/` に置く
+4. 特定の外部 API を呼ぶ client（GitHub・Google・サイトの取得など）は、ほかの app でも使いうるなら置き、その app の手順にしか関わらないなら、その app の `src/client/` に置く。今使っている app の数では決めない。DB・キャッシュ・Queue・ストレージ・分析の書き込み先のような基盤（実装を差し替えられるようにした抽象と factory）は、使う app の数に依らず `packages/` に置く
+5. 今使っている app が 1 つでも、関心ごとが既存の package に入るもの（errors・logger など）と、ほかの app でも使いうるものは `packages/` に置いてよい。同じ関心ごとのコードを 1 か所にまとめ、app ごとに散らばらないようにするため（エラーを文字列にする `describeError` は、cron だけが使っていてもエラーの関心ごとなので `packages/errors` に置く）
 
 迷ったら、package の名前を技術の名前で言えるか、package の中に業務の値で分岐する `if` や計算が無いかを確かめる。
 
@@ -58,9 +59,9 @@ package ごとの説明は各 package の README にある。package の名前�
 
 server-side の app（api・cron・worker）でコードを書くときは、次の順に問う。「使う app が 1 つか」では決めない。
 
-1. 外部サービスを呼ぶか → 呼ぶなら、その app の service（手順）・repository・client。2 つ以上の app で同じ client が要るなら `packages/{名前}`（「packages/ の決まり」の 4）
+1. 外部サービスを呼ぶか → 呼ぶなら、その app の service（手順）・repository・client。ほかの app でも使いうる client は `packages/{名前}`（「packages/ の決まり」の 4）
 2. 業務の言葉で説明できるか（採点する・期限を決める・公開してよいかを判定する）→ できるなら `domain/core`。依存を持つもの・名前で呼べるひとまとまりの機能なら `domain/feature/{名前}`
-3. どちらでもない（JWT・エラーの返し方・cursor）→ その app の `src/lib`。2 つ以上の app で要るなら `packages/{名前}`
+3. どちらでもない（JWT・エラーの返し方・cursor）→ 既存の package の関心ごと（errors・logger など）に入るものと、ほかの app でも使いうるものは `packages/{名前}`、その app の事情にしか関わらないものはその app の `src/lib`。今使っている app の数では決めない。同じ関心ごとのコードを 1 か所にまとめ、散らばらないようにするため
 
 service には「取得 → domain の関数で判定・計算 → 保存 → イベントの送出」の手順だけを書く。業務の値で分岐する `if` や計算は domain に置く。
 
@@ -142,6 +143,7 @@ ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し�
 - **関数名は動詞から始める**。boolean を返す判定関数は `is` / `should` / `can` / `has` で始める
   - 例外: 複数条件をまとめて検証するものは `check` / `verify` / `validate` 可（`checkOrderPreconditions`）
   - 例外: 処理を実行して成否を返すものは動作の動詞のまま（`tryRefresh`）
+  - 例外: router・middleware のように、作るもの・役割の種類を名前で表すものは名詞のまま（`memoRouter`・`authMiddleware`）
   - 抽象的すぎる名前を避ける（`parseAmount` ✗ → `convertCommaAmountToNumber` ✓）
 
 ### 並び順

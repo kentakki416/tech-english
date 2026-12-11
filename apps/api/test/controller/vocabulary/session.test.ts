@@ -8,11 +8,11 @@ import { DrizzlePassageAudioRepository } from "../../../src/repository/drizzle/p
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
-import { createVocabularyRouter } from "../../../src/routes/vocabulary-router"
+import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { insertPassageAudio } from "../../fixture/passage"
 import { PASSAGE_BLOCKS } from "../../fixture/passage-content"
 import { insertDictionaryEntry, insertReadPassage, insertVocabularyCard, insertWordAudio, insertWordLookup } from "../../fixture/vocabulary"
-import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const app = createTestApp()
@@ -21,7 +21,7 @@ const AUDIO_BASE = "https://cdn.example.com"
 
 app.use(
   "/api/vocabulary",
-  createVocabularyRouter({
+  vocabularyRouter({
     session: new VocabularySessionController(
       new DrizzleUserRepository(testDb),
       new DrizzleVocabularyRepository(testDb),
@@ -32,11 +32,6 @@ app.use(
   }),
 )
 attachUnhandledExceptionHandler(app)
-
-/**
- * timeZone での今日の日付を YYYY-MM-DD で返す（sv-SE の日付の書式は ISO 8601 と同じ）
- */
-const formatToday = (timeZone: string): string => new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date())
 
 beforeEach(async () => {
   await cleanupTestData()

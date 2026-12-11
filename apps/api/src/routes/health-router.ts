@@ -11,7 +11,7 @@ type HealthRouterControllers = {
 /**
  * 死活監視（liveness）と、DB・Redis に繋がるかの確認（readiness）の API の router を作る。渡された Controller のルートだけを登録する
  */
-export const createHealthRouter = (controllers: HealthRouterControllers): Router => {
+export const healthRouter = (controllers: HealthRouterControllers): Router => {
   const router = Router()
 
   if (controllers.liveness) {

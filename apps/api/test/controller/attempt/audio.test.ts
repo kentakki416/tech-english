@@ -5,7 +5,7 @@ import { eq, passages } from "@repo/db"
 import { AttemptAudioController } from "../../../src/controller/attempt/audio"
 import { DrizzlePassageAudioRepository } from "../../../src/repository/drizzle/passage-audio-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
-import { createAttemptRouter } from "../../../src/routes/attempt-router"
+import { attemptRouter } from "../../../src/routes/attempt-router"
 import { insertGeneratedPassage, insertPassageAudio, insertReadingAttempt, insertSubmittedAttempt } from "../../fixture/passage"
 import { AUDIO_TEXT_HASH } from "../../fixture/passage-audio"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
@@ -20,7 +20,7 @@ const app = createTestApp()
 
 app.use(
   "/api/attempt",
-  createAttemptRouter({ audio: new AttemptAudioController(passageAudioRepository, readingAttemptRepository, AUDIO_PUBLIC_URL_BASE) }),
+  attemptRouter({ audio: new AttemptAudioController(passageAudioRepository, readingAttemptRepository, AUDIO_PUBLIC_URL_BASE) }),
 )
 attachUnhandledExceptionHandler(app)
 
@@ -29,7 +29,7 @@ attachUnhandledExceptionHandler(app)
  */
 const appWithoutBase = createTestApp()
 
-appWithoutBase.use("/api/attempt", createAttemptRouter({ audio: new AttemptAudioController(passageAudioRepository, readingAttemptRepository, null) }))
+appWithoutBase.use("/api/attempt", attemptRouter({ audio: new AttemptAudioController(passageAudioRepository, readingAttemptRepository, null) }))
 attachUnhandledExceptionHandler(appWithoutBase)
 
 const PUBLISHED_AT = new Date("2026-10-12T03:00:00.000Z")

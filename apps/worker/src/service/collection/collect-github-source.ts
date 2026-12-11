@@ -1,4 +1,5 @@
 import type { GitHubRepositorySource, SourceDocument } from "@repo/domain"
+import { convertErrorToMessage } from "@repo/errors"
 import { logger } from "@repo/logger"
 import { type ExtractedDocument, EXTRACTION_VERSION, isTargetPath } from "@repo/passage-extractor"
 
@@ -46,7 +47,7 @@ const extractFileSafely = (file: GitHubTreeEntry, content: string, sourceId: num
     return extractGitHubFile(file.path, content)
   } catch (error) {
     logger.warn("failed to extract document", {
-      error: error instanceof Error ? error.message : String(error),
+      error: convertErrorToMessage(error),
       path: file.path,
       sourceId,
     })

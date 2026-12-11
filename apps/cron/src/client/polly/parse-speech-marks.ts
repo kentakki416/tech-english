@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { convertErrorToMessage } from "@repo/errors"
+
 import type { SpeechMark } from "../../lib/audio"
 
 /**
@@ -26,7 +28,7 @@ export const parseSpeechMarks = (ndjson: string): SpeechMark[] =>
       try {
         json = JSON.parse(line)
       } catch (error) {
-        throw new Error(`Invalid speech mark #${index + 1}: ${error instanceof Error ? error.message : String(error)}`)
+        throw new Error(`Invalid speech mark #${index + 1}: ${convertErrorToMessage(error)}`)
       }
       const parsed = speechMarkLineSchema.safeParse(json)
       if (!parsed.success) throw new Error(`Invalid speech mark #${index + 1}: ${parsed.error.message}`)

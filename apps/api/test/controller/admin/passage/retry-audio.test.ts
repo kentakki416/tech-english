@@ -4,7 +4,7 @@ import { eq, passageAudios } from "@repo/db"
 
 import { AdminPassageRetryAudioController } from "../../../../src/controller/admin/passage/retry-audio"
 import { DrizzlePassageAudioRepository } from "../../../../src/repository/drizzle/passage-audio-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { insertGeneratedPassage, insertPassageAudio } from "../../../fixture/passage"
 import { buildAudioManifest } from "../../../fixture/passage-audio"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
@@ -14,7 +14,7 @@ const passageAudioRepository = new DrizzlePassageAudioRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({ passage: { retryAudio: new AdminPassageRetryAudioController(passageAudioRepository) } }))
+mountAdminApi(app, adminRouter({ passage: { retryAudio: new AdminPassageRetryAudioController(passageAudioRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string

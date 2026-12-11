@@ -2,7 +2,7 @@ import request from "supertest"
 
 import { AdminPassageListController } from "../../../../src/controller/admin/passage/list"
 import { DrizzlePassageRepository } from "../../../../src/repository/drizzle/passage-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import {
   insertGeneratedPassage,
   insertPassage,
@@ -17,7 +17,7 @@ const passageRepository = new DrizzlePassageRepository(testDb)
 
 const app = createTestApp()
 
-mountAdminApi(app, createAdminRouter({ passage: { list: new AdminPassageListController(passageRepository) } }))
+mountAdminApi(app, adminRouter({ passage: { list: new AdminPassageListController(passageRepository) } }))
 attachUnhandledExceptionHandler(app)
 
 let adminToken: string

@@ -8,7 +8,7 @@ import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
@@ -22,7 +22,7 @@ const buildPlanApp = (promoProUntil: Date | null) => {
   const app = createTestApp()
   app.use(
     "/api/user",
-    createUserRouter({
+    userRouter({
       getPlan: new UserGetPlanController(
         new DrizzleReadingAttemptRepository(testDb),
         new DrizzleUserRepository(testDb),

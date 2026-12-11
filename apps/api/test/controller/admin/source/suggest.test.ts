@@ -6,7 +6,7 @@ import { AdminSourceSuggestController } from "../../../../src/controller/admin/s
 import { buildDefaultExcludeGlobs } from "../../../../src/lib/source-document-path"
 import { DrizzleSourceCollectionRunRepository } from "../../../../src/repository/drizzle/source-collection-run-repository"
 import { DrizzleSourceRepository } from "../../../../src/repository/drizzle/source-repository"
-import { createAdminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
+import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import type { SourceWritePolicy } from "../../../../src/service/source-service"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp } from "../../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../setup"
@@ -37,7 +37,7 @@ const app = createTestApp()
 /**
  * /suggestion が /:id に吸われないことも確かめるため、詳細のコントローラーも登録する
  */
-mountAdminApi(app, createAdminRouter({
+mountAdminApi(app, adminRouter({
   source: {
     detail: new AdminSourceDetailController(new DrizzleSourceRepository(testDb), new DrizzleSourceCollectionRunRepository(testDb)),
     suggest: new AdminSourceSuggestController(fakeGitHubRepositoryClient, policy),

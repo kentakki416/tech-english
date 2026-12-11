@@ -37,7 +37,7 @@ import { AdminUserAttemptsController } from "../controller/admin/user/attempts"
 import { AdminUserCalendarController } from "../controller/admin/user/calendar"
 import { AdminUserDetailController } from "../controller/admin/user/detail"
 import { AdminUserListController } from "../controller/admin/user/list"
-import { authenticateAdmin } from "../middleware/admin-auth"
+import { adminAuthMiddleware } from "../middleware/admin-auth"
 
 type AdminRouterControllers = {
   auth?: {
@@ -97,7 +97,7 @@ type AdminRouterControllers = {
 /**
  * admin の API（admin の認証・自分の情報・ソース・問題・成績・タグ・URL からの取り込み・ユーザー）の router を作る。渡された Controller のルートだけを登録する
  */
-export const createAdminRouter = (controllers: AdminRouterControllers): Router => {
+export const adminRouter = (controllers: AdminRouterControllers): Router => {
   const router = Router()
 
   const auth = controllers.auth ?? {}
@@ -303,13 +303,13 @@ export const createAdminRouter = (controllers: AdminRouterControllers): Router =
 }
 
 /**
- * admin の API の router を `/api/admin` に mount し、router より前に authenticateAdmin を掛ける
+ * admin の API の router を `/api/admin` に mount し、router より前に adminAuthMiddleware を掛ける
  */
 export const mountAdminApi = (app: Express, router: Router): void => {
   /**
-   * authenticateAdmin は全体ではなく mount の中に置く。Express 5 の mount と Router は大文字小文字を区別しないので、
+   * adminAuthMiddleware は全体ではなく mount の中に置く。Express 5 の mount と Router は大文字小文字を区別しないので、
    * 全体に適用して req.path を文字列で比べると、/API/Admin/... が admin の判定をすり抜けて Router に届くため。
-   * mount の中なら、Router に届くリクエストは必ず authenticateAdmin を通る
+   * mount の中なら、Router に届くリクエストは必ず adminAuthMiddleware を通る
    */
-  app.use(ADMIN_PATH_PREFIX, authenticateAdmin, router)
+  app.use(ADMIN_PATH_PREFIX, adminAuthMiddleware, router)
 }

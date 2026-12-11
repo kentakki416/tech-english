@@ -1,4 +1,5 @@
 import { calculateQuestionCount } from "@repo/domain"
+import { describeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import {
@@ -139,15 +140,6 @@ const sumUsage = (left: LlmUsage, right: LlmUsage): LlmUsage => ({
   inputTokens: left.inputTokens + right.inputTokens,
   outputTokens: left.outputTokens + right.outputTokens,
 })
-
-/**
- * 失敗を、記録とログに残す `エラーの種類: message` の文字列にする。name が Error のままならクラス名を種類にし、Error でない値は String にする
- */
-const describeError = (error: unknown): string => {
-  if (!(error instanceof Error)) return String(error)
-  const kind = error.name === "Error" ? error.constructor.name : error.name
-  return `${kind}: ${error.message}`
-}
 
 /**
  * 生成して検証し、合格した出力を返す。不合格（JSON でない出力を含む）なら不合格の理由を付けて 1 回だけ再生成し、それでも不合格なら最後の理由を返す。

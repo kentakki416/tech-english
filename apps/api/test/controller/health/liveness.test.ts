@@ -1,7 +1,7 @@
 import request from "supertest"
 
 import { HealthLivenessController } from "../../../src/controller/health/liveness"
-import { createHealthRouter } from "../../../src/routes/health-router"
+import { healthRouter } from "../../../src/routes/health-router"
 import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import { disconnectTestDb, disconnectTestRedis } from "../setup"
 
@@ -9,7 +9,7 @@ const app = createTestApp()
 
 const livenessController = new HealthLivenessController()
 
-app.use("/api/health", createHealthRouter({ liveness: livenessController }))
+app.use("/api/health", healthRouter({ liveness: livenessController }))
 attachUnhandledExceptionHandler(app)
 
 afterAll(async () => {

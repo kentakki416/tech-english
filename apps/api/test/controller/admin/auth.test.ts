@@ -6,8 +6,8 @@ import { LoggerFactory } from "@repo/logger"
 import { UserGetController } from "../../../src/controller/user/get"
 import { generateAdminRefreshToken } from "../../../src/lib/admin-jwt"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
-import { createAdminRouter, mountAdminApi } from "../../../src/routes/admin-router"
-import { createUserRouter } from "../../../src/routes/user-router"
+import { adminRouter, mountAdminApi } from "../../../src/routes/admin-router"
+import { userRouter } from "../../../src/routes/user-router"
 import { attachUnhandledExceptionHandler, createTestAdmin, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -18,8 +18,8 @@ const app = createTestApp()
 /**
  * コントローラーを渡さないのでルートは無く、admin の認証を通れば Express の 404 になる
  */
-mountAdminApi(app, createAdminRouter({}))
-app.use("/api/user", createUserRouter({ get: new UserGetController(userRepository) }))
+mountAdminApi(app, adminRouter({}))
+app.use("/api/user", userRouter({ get: new UserGetController(userRepository) }))
 attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {
@@ -36,7 +36,7 @@ afterAll(async () => {
   await disconnectTestRedis()
 })
 
-describe("/api/admin/*（mountAdminApi の authenticateAdmin）", () => {
+describe("/api/admin/*（mountAdminApi の adminAuthMiddleware）", () => {
   describe("正常系", () => {
     it("admin の access token なら認証を通過し、ルートが無いので 404 を返す", async () => {
       const { token } = await createTestAdmin()
@@ -131,7 +131,7 @@ describe("/api/admin/*（mountAdminApi の authenticateAdmin）", () => {
   })
 })
 
-describe("authenticateUser（一般ユーザーの認証）と /api/admin の境界", () => {
+describe("authMiddleware（一般ユーザーの認証）と /api/admin の境界", () => {
   describe("異常系", () => {
     it("/api/user は一般ユーザーの access token が無ければ 401 を返す", async () => {
       const res = await request(app).get("/api/user")
