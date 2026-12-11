@@ -1,6 +1,9 @@
 import Image from "next/image"
 import React from "react"
 
+/**
+ * 画面の幅に合わせて縮む画像の見本
+ */
 export default function ResponsiveImage() {
   return (
     <div className="relative">

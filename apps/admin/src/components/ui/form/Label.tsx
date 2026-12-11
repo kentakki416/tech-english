@@ -7,6 +7,9 @@ interface LabelProps {
   className?: string;
 }
 
+/**
+ * 入力欄のラベル。className で見た目を足す・上書きする
+ */
 const Label: FC<LabelProps> = ({ htmlFor, children, className }) => {
   return (
     <label

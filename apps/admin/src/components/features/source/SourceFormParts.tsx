@@ -24,6 +24,9 @@ export const LICENSE_NOTE = "コードとドキュメントでライセンスが
 
 export const errorHintClass = "mt-1.5 text-xs text-error-500"
 
+/**
+ * ソースの登録・編集のフォームのカード。見出しと説明（desc があるとき）の下に欄を並べる
+ */
 export function Section({ children, desc, title }: { children: React.ReactNode, desc?: string, title: string }) {
   return (
     <section className={cardClass}>
@@ -36,6 +39,9 @@ export function Section({ children, desc, title }: { children: React.ReactNode, 
   )
 }
 
+/**
+ * ソースの登録・編集のフォームの欄 1 つ。ラベル（tooltip があれば横に説明の吹き出しのアイコン）・入力・補足（hint）・入力エラーを縦に並べる
+ */
 export function Field({
   children,
   error,
@@ -72,6 +78,9 @@ export function Field({
   )
 }
 
+/**
+ * GitHub のソースの取得元の欄（対象パスと除外パス。1 行に 1 つのパス）。defaults を初期値にする
+ */
 export function GitHubTargetFields({
   defaults,
   getFieldError,
@@ -94,6 +103,9 @@ export function GitHubTargetFields({
   )
 }
 
+/**
+ * サイトのソースの取得元の欄（対象パス・除外パス・本文の CSS セレクタ・除外する CSS セレクタ）。defaults を初期値にする
+ */
 export function WebsiteTargetFields({
   defaults,
   getFieldError,
@@ -129,7 +141,8 @@ export function WebsiteTargetFields({
 }
 
 /**
- * サイトのソースのライセンスとライセンスの記載がある URL。値は呼び出し側の state（読み込みで値を入れるため）
+ * サイトのソースのライセンスの欄（ライセンスとライセンスの記載がある URL）と、ローカルでだけ使う案内。
+ * 値は props で受け取り、変えたら onLicenseSpdxChange・onLicenseUrlChange で返す
  */
 export function WebsiteLicenseFields({
   getFieldError,
@@ -177,7 +190,7 @@ export function WebsiteLicenseFields({
 }
 
 /**
- * 「このソースを収集する」のスイッチ。値は呼び出し側が hidden の is_enabled で送る
+ * 「このソースを収集する」のスイッチ。isEnabled で入・切を出し、押すと onToggle を呼ぶ（フォームの値は持たない）
  */
 export function CollectionToggle({ isEnabled, onToggle }: { isEnabled: boolean, onToggle: () => void }) {
   return (

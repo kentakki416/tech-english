@@ -18,12 +18,13 @@ import { hintClass, inputClass, labelClass, outlineButtonClass, selectClass } fr
 const errorBorderClass = "border-error-500 dark:border-error-500"
 
 /**
- * 切り上げ前の秒数の表示（割り切れないときは小数 1 桁）
+ * 制限時間の計算の過程に出す、切り上げ前の秒数を文字にする。整数ならそのまま、そうでなければ小数 1 桁
  */
 const formatRawSeconds = (seconds: number): string => (Number.isInteger(seconds) ? String(seconds) : seconds.toFixed(1))
 
 /**
- * 「計算式で再計算」は API から受け取った式の定数で計算し、過程を出す
+ * 問題の確認・修正の画面の基本情報のタブ。タイトル・難易度・制限時間を編集する。
+ * 「計算式で再計算」を押すと、API から受け取った式の定数で制限時間を計算して欄に入れ、計算の過程を出す
  */
 export function BasicsTab({
   form,
@@ -42,6 +43,9 @@ export function BasicsTab({
   const hasTitleError = marks.hasTitleError && form.title.trim().length === 0
   const hasTimeLimitError = marks.hasTimeLimitError && convertTimeLimitTextToSeconds(form.timeLimitText) === null
 
+  /**
+   * 今の設問の数・難易度と英単語数から制限時間を計算し、制限時間の欄を計算した値に書き換えて計算の過程を出す。計算できない（null）ときは何もしない
+   */
   const recalculateTimeLimit = () => {
     const questionCount = form.questions.length
     const result = calculateTimeLimit(formula, { difficulty: form.difficulty, questionCount, wordCount })

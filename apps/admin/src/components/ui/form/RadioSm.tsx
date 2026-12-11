@@ -8,6 +8,9 @@ interface RadioProps {
   className?: string;
 }
 
+/**
+ * 小さいラジオボタンとラベル。選ぶと onChange に value を渡す
+ */
 export default function RadioSm({
   id,
   name,

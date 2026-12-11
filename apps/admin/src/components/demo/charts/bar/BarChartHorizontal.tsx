@@ -8,6 +8,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの横の積み上げ棒グラフ。流入元（Direct・Referral・Organic Search・Campaign・Social）の値を 1 本に積む
+ */
 export default function BarChartHorizontal() {
   const options: ApexOptions = {
     colors: ["#465fff", "#38bdf8", "#c4b5fd", "#f9a8d4", "#34d399", "#d1d5db"],

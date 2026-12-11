@@ -7,6 +7,9 @@ import Label from "@/components/ui/form/Label"
 import PhoneInput from "@/components/ui/form/PhoneInput"
 import { EnvelopeIcon } from "@/icons"
 
+/**
+ * アイコン付きの入力欄と、国番号付きの電話番号の欄の見本。電話番号はログに出す
+ */
 export default function InputGroup() {
   const countries = [
     { code: "US", label: "+1" },
@@ -14,7 +17,10 @@ export default function InputGroup() {
     { code: "CA", label: "+1" },
     { code: "AU", label: "+61" },
   ]
-  const handlePhoneNumberChange = (phoneNumber: string) => {
+  /**
+   * 電話番号をログに出す
+   */
+  const logPhoneNumber = (phoneNumber: string) => {
     console.log("Updated phone number:", phoneNumber)
   }
   return (
@@ -39,7 +45,7 @@ export default function InputGroup() {
             selectPosition="start"
             countries={countries}
             placeholder="+1 (555) 000-0000"
-            onChange={handlePhoneNumberChange}
+            onChange={logPhoneNumber}
           />
         </div>{" "}
         <div>
@@ -48,7 +54,7 @@ export default function InputGroup() {
             selectPosition="end"
             countries={countries}
             placeholder="+1 (555) 000-0000"
-            onChange={handlePhoneNumberChange}
+            onChange={logPhoneNumber}
           />
         </div>
       </div>

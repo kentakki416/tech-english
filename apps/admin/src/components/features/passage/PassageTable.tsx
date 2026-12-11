@@ -39,7 +39,8 @@ const NOWRAP_CELL = "px-5 py-4 text-theme-sm whitespace-nowrap text-gray-500 dar
 const EMPTY_MARK = <span className="text-gray-300 dark:text-gray-600">―</span>
 
 /**
- * 状態ごとの列（下書き＝要確認の理由、公開＝挑戦の件数、却下＝却下の理由、失敗＝エラー、それ以外＝「―」）
+ * 問題一覧の、状態ごとに中身が変わる列のセル。下書きは要確認の理由、公開は挑戦の件数、却下は却下の理由、失敗はエラーを出し、
+ * それ以外の状態と値が無いときは「―」
  */
 function PassageNote({ row }: { row: PassageRow }) {
   if (row.status === "published") return <span className="tabular-nums">{row.attempt_count} 件</span>
@@ -58,6 +59,9 @@ function PassageNote({ row }: { row: PassageRow }) {
   )
 }
 
+/**
+ * 問題一覧の表の列を作る。状態ごとに中身が変わる列の見出しは status で決める
+ */
 const createColumns = (status: AdminPassageStatus): Column<PassageRow>[] => [
   {
     header: "タイトル",
@@ -96,7 +100,7 @@ const createColumns = (status: AdminPassageStatus): Column<PassageRow>[] => [
 ]
 
 /**
- * Filter：ソース（取得した行のソース名から作る）と、下書きのときだけ要確認
+ * 問題一覧の表の絞り込みを作る。ソースの選択肢は取得した行のソース名から作り、下書きのときだけ要確認の有無を足す
  */
 const createFilters = (status: AdminPassageStatus, rows: PassageRow[]): FilterConfig<PassageRow>[] => {
   const sourceNames = [...new Set(rows.map((row) => row.sourceName))].sort((a, b) => a.localeCompare(b, "ja"))
@@ -108,6 +112,9 @@ const createFilters = (status: AdminPassageStatus, rows: PassageRow[]): FilterCo
   ]
 }
 
+/**
+ * API の問題 1 件を、表の行（ソース名・要確認の有無・更新日時の表示を足したもの）に変える
+ */
 const convertPassageToRow = (passage: PassageListItem): PassageRow => ({
   ...passage,
   attentionLabel: passage.needs_attention ? "あり" : "なし",
@@ -116,8 +123,8 @@ const convertPassageToRow = (passage: PassageListItem): PassageRow => ({
 })
 
 /**
- * 問題一覧の状態ごとの件数のカードと表。表は Basic Table と同じ DataTable を使い、並びは API の順のまま
- * （下書きは要確認 → 更新が古い順、それ以外は更新が新しい順）
+ * 問題一覧の画面。状態ごとの件数のカードと、選んだ状態の問題の表を出し、カードを押すとその状態の一覧（?status=）に移る。
+ * 表の並びは API の順のまま（下書きは要確認 → 更新が古い順、それ以外は更新が新しい順）
  */
 export function PassageTable({
   isTruncated,
@@ -135,9 +142,12 @@ export function PassageTable({
   const rows = passages.map(convertPassageToRow)
   const orderDescription = status === "draft" ? "要確認の印が付いたものを先頭に、古い順に並べています。" : "新しい順に並べています。"
 
-  const selectStatus = (next: AdminPassageStatus) => {
-    if (next === status) return
-    startTransition(() => router.push(`/passages?status=${next}`))
+  /**
+   * status の問題一覧に移る。今の状態と同じなら何もしない
+   */
+  const selectStatus = (nextStatus: AdminPassageStatus) => {
+    if (nextStatus === status) return
+    startTransition(() => router.push(`/passages?status=${nextStatus}`))
   }
 
   return (

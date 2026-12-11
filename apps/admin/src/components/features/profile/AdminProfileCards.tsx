@@ -11,7 +11,8 @@ type Props = {
 }
 
 /**
- * 見た目は TailAdmin のデモのプロフィール画面に合わせる（編集のボタンとモーダルは置かない）
+ * マイページの、サインイン中の admin のカード。アイコン・表示名・メールアドレスと、基本情報（名前・メールアドレス・登録日時・最終サインイン日時）を出す。
+ * 編集のボタンとモーダルは置かない
  */
 export default function AdminProfileCards({ admin }: Props) {
   const displayName = resolveAdminDisplayName(admin)
@@ -22,6 +23,9 @@ export default function AdminProfileCards({ admin }: Props) {
     { label: "最終サインイン日時", value: admin.last_signed_in_at ? formatDateTime(admin.last_signed_in_at) : "-" },
   ]
 
+  /**
+   * 見た目は TailAdmin のデモのプロフィール画面に合わせる
+   */
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-5 lg:p-6 dark:border-gray-800 dark:bg-white/3">
       <h3 className="mb-5 text-lg font-semibold text-gray-800 lg:mb-7 dark:text-white/90">マイページ</h3>

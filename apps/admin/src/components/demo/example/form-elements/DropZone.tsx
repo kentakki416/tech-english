@@ -4,13 +4,19 @@ import { useDropzone } from "react-dropzone"
 
 import ComponentCard from "@/components/layout/ComponentCard"
 
+/**
+ * 画像のファイルを落として選ぶ欄の見本。落とした・選んだファイルはログに出すだけ
+ */
 export default function DropzoneComponent() {
-  const onDrop = (acceptedFiles: File[]) => {
+  /**
+   * 落とした・選んだファイルをログに出す
+   */
+  const logDroppedFiles = (acceptedFiles: File[]) => {
     console.log("Files dropped:", acceptedFiles)
   }
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
+    onDrop: logDroppedFiles,
     accept: {
       "image/png": [],
       "image/jpeg": [],

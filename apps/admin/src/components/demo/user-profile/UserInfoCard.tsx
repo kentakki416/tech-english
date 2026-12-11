@@ -7,9 +7,15 @@ import Label from "@/components/ui/form/Label"
 import { Modal } from "@/components/ui/modal"
 import { useModal } from "@/hooks/useModal"
 
+/**
+ * デモのプロフィールの個人情報のカード。「Edit」で編集のダイアログを開き、「Save Changes」でログを出して閉じる
+ */
 export default function UserInfoCard() {
   const { isOpen, openModal, closeModal } = useModal()
-  const handleSave = () => {
+  /**
+   * 保存の代わりにログを出して、ダイアログを閉じる
+   */
+  const logSaveAndCloseModal = () => {
     console.log("Saving changes...")
     closeModal()
   }
@@ -177,7 +183,7 @@ export default function UserInfoCard() {
               <Button size="sm" variant="outline" onClick={closeModal}>
                 Close
               </Button>
-              <Button size="sm" onClick={handleSave}>
+              <Button size="sm" onClick={logSaveAndCloseModal}>
                 Save Changes
               </Button>
             </div>

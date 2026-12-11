@@ -1,8 +1,10 @@
 /**
- * TailAdmin のサインイン画面の Google のボタンと同じ見た目。
- * Google OAuth を始める Server Action の form の中に置く
+ * サインイン画面の「Google でサインイン」のボタン。submit のボタンなので、押すと囲んでいる form を送る
  */
 export default function GoogleSignInButton() {
+  /**
+   * 見た目は TailAdmin のサインイン画面の Google のボタンに合わせる
+   */
   return (
     <button
       className="inline-flex w-full items-center justify-center gap-3 rounded-lg bg-gray-100 px-7 py-3 text-sm font-normal text-gray-700 transition-colors hover:bg-gray-200 hover:text-gray-800 dark:bg-white/5 dark:text-white/90 dark:hover:bg-white/10"

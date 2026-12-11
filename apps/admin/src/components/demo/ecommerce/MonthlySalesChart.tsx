@@ -11,6 +11,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
   ssr: false,
 })
 
+/**
+ * デモの月ごとの売上（Monthly Sales）の棒グラフのカード。右上のメニューを開閉できる
+ */
 export default function MonthlySalesChart() {
   const options: ApexOptions = {
     colors: ["#465fff"],
@@ -99,10 +102,16 @@ export default function MonthlySalesChart() {
   ]
   const [isOpen, setIsOpen] = useState(false)
 
+  /**
+   * 右上のメニューの開閉を切り替える
+   */
   function toggleDropdown() {
     setIsOpen(!isOpen)
   }
 
+  /**
+   * 右上のメニューを閉じる
+   */
   function closeDropdown() {
     setIsOpen(false)
   }

@@ -17,9 +17,12 @@ type AppLogoProps = {
 }
 
 /**
- * 画像のロゴにしたいときは、この部品の中身を <Image> に差し替える（呼び出し側は変えない）
+ * 左上のロゴ。アプリ名の頭文字のアイコンとアプリ名（isCompact なら出さない）を、トップへのリンクにして出す
  */
 export function AppLogo({ className, isCompact = false, tone = "default" }: AppLogoProps) {
+  /**
+   * 画像のロゴにしたいときは、ここで返す中身を <Image> に差し替える（呼び出し側は変えない）
+   */
   return (
     <Link aria-label={isCompact ? appConfig.name : undefined} className={`flex items-center gap-2.5 ${className ?? ""}`} href={HOME_PATH}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-lg font-bold text-white">

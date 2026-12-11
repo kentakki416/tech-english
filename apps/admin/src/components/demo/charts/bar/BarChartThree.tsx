@@ -11,9 +11,9 @@ const ReactApexChart = dynamic(async () => import("react-apexcharts"), {
 const BAR_COUNT = 30
 
 /**
- * 2 つの値を ratio (0〜1) で線形補間する
+ * start から end へ ratio（0〜1）の位置の値を、整数に丸めて返す（線形補間）
  */
-const lerp = (start: number, end: number, ratio: number) =>
+const interpolateLinearly = (start: number, end: number, ratio: number) =>
   Math.round(start + (end - start) * ratio)
 
 /**
@@ -22,9 +22,12 @@ const lerp = (start: number, end: number, ratio: number) =>
  */
 const barColors = Array.from({ length: BAR_COUNT }, (_, index) => {
   const ratio = index / (BAR_COUNT - 1)
-  return `rgb(${lerp(70, 209, ratio)}, ${lerp(95, 213, ratio)}, ${lerp(255, 219, ratio)})`
+  return `rgb(${interpolateLinearly(70, 209, ratio)}, ${interpolateLinearly(95, 213, ratio)}, ${interpolateLinearly(255, 219, ratio)})`
 })
 
+/**
+ * デモの縦の棒グラフ。30 本の棒を、左端の青から右端のグレーへ色を変えて並べる
+ */
 export default function BarChartThree() {
   const options: ApexOptions = {
     colors: barColors,
