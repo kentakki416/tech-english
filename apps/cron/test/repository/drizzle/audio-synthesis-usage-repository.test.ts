@@ -35,6 +35,9 @@ const createRecordingQuery = (result: unknown, calls: RecordedCall[]): object =>
  */
 const createFakeDb = (result: unknown) => {
   const queries: { calls: RecordedCall[]; target: "primary" | "replica" }[] = []
+  /**
+ * db 直下か $primary の method でクエリを始める関数を作る。呼ばれたら、呼び出しの記録を target と一緒に queries に足して、記録するクエリの偽物を返す
+ */
   const startQuery = (target: "primary" | "replica", method: string) => (...args: unknown[]) => {
     const calls: RecordedCall[] = [{ args, method }]
     queries.push({ calls, target })

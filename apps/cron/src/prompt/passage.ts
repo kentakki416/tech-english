@@ -1,12 +1,14 @@
 import { numberParagraphs, type Passage } from "@repo/domain"
 
 /**
- * 属性値のエスケープ。ブロックの本文はエスケープしない（コードの `<` `&` をそのままモデルに見せる）が、
- * 属性値は引用符や `<` で要素の区切りと紛れないようにエスケープする
+ * XML の属性値に入れる文字列の `&` `"` `<` `>` を文字参照にし、引用符や `<` が要素の区切りと紛れないようにする
  */
 const escapeAttributeValue = (value: string): string =>
   value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 
+/**
+ * 属性の並びを ` name="value"` をつないだ文字列にする。値が undefined の属性は付けず、値はエスケープする
+ */
 const buildAttributes = (attributes: [string, number | string | undefined][]): string =>
   attributes
     .flatMap(([name, value]) => (value === undefined ? [] : [` ${name}="${escapeAttributeValue(String(value))}"`]))
@@ -38,6 +40,9 @@ export const buildPassagePrompt = (input: PassagePromptInput): string => {
       ["lang", isCode && block.lang ? block.lang : undefined],
       ["translate", isCode ? "no" : undefined],
     ])
+    /**
+     * ブロックの本文はエスケープしない（コードの `<` `&` をそのままモデルに見せる）
+     */
     return `<block${attributes}>${block.text}</block>`
   })
   const passageAttributes = buildAttributes([

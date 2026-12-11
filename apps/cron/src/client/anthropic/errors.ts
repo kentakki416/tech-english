@@ -46,7 +46,7 @@ export class LlmInvalidJsonError extends Error {
 }
 
 /**
- * 再試行しても直らない設定の誤りか。true ならタスク全体を止める（全件の失敗回数を無駄に増やさない）。
+ * Claude API のエラーが、再試行しても直らない設定の誤り（次のどれか）かを判定する。
  *
  * - キーが無効（401）・権限が無い（403）
  * - モデル ID が存在しない（404。`GENERATION_MODEL` / `VERIFICATION_MODEL` の誤り）

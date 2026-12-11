@@ -8,6 +8,9 @@ import {
 
 const WORD_PATTERN = /[A-Za-z0-9]+/g
 
+/**
+ * パートのテキストの英単語ごとに、msPerWord ミリ秒ずつずらした Speech Marks（start / end は UTF-8 のバイト位置）を作る
+ */
 const buildMarks = (part: SpeechPart, msPerWord = 250): SpeechMark[] =>
   [...part.text.matchAll(WORD_PATTERN)].map((match, index) => {
     const start = Buffer.byteLength(part.text.slice(0, match.index))

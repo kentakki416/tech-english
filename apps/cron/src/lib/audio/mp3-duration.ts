@@ -82,18 +82,24 @@ const readFrameHeader = (audio: Buffer, offset: number): FrameHeader | null => {
 }
 
 /**
- * Xing / Info はサイド情報の直後にある
+ * offset のフレームが、音声ではない VBR のヘッダ（Xing / Info / VBRI）のフレームかを判定する
  */
 const isVbrHeaderFrame = (audio: Buffer, offset: number, header: FrameHeader): boolean => {
   const hasCrc = ((audio[offset + 1] ?? 0) & 0b1) === 0
   const sideInfoBytes = header.isMpeg1 ? (header.isMono ? 17 : 32) : header.isMono ? 9 : 17
+  /**
+   * Xing / Info はサイド情報の直後にある
+   */
   const xingOffset = offset + FRAME_HEADER_BYTES + (hasCrc ? 2 : 0) + sideInfoBytes
+  /**
+   * tagOffset から 4 バイトを、タグの文字列として読む
+   */
   const readTag = (tagOffset: number): string => audio.toString("latin1", tagOffset, tagOffset + 4)
   return [readTag(xingOffset), readTag(offset + VBRI_TAG_OFFSET)].some((tag) => VBR_HEADER_TAGS.includes(tag))
 }
 
 /**
- * 先頭の ID3v2 タグのバイト数（無ければ 0）。サイズは syncsafe 整数（各バイトの下位 7 bit）で、フッタがあれば 10 バイト足す
+ * 先頭の ID3v2 タグのバイト数を返す（無ければ 0）。サイズは syncsafe 整数（各バイトの下位 7 bit）で、フッタがあれば 10 バイト足す
  */
 const measureId3v2Bytes = (audio: Buffer): number => {
   if (audio.length < ID3V2_HEADER_BYTES || audio.toString("latin1", 0, 3) !== "ID3") return 0
@@ -103,7 +109,7 @@ const measureId3v2Bytes = (audio: Buffer): number => {
 }
 
 /**
- * mp3 の長さ（ミリ秒）。Polly は音声の長さを返さないので、フレームを数えて求める。
+ * mp3 の長さ（ミリ秒）を、フレームを数えて求める（Polly は音声の長さを返さない）。先頭の VBR のヘッダのフレームは数えず、
  * フレームが続かなくなった位置（末尾の ID3v1 タグなど）で止める。フレームが 1 つも読めなければ throw
  */
 export const measureMp3DurationMs = (audio: Buffer): number => {

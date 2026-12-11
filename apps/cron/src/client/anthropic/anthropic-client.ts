@@ -88,9 +88,12 @@ export const ANTHROPIC_REQUEST_TIMEOUT_MS = 10 * 60 * 1000
 const TRUNCATED_STOP_REASONS: ReadonlySet<string> = new Set(["max_tokens", "model_context_window_exceeded"])
 
 /**
- * adaptive thinking のモデルは thinking ブロックも返すので text だけを見る
+ * 応答の text ブロックをつないで JSON.parse した値を返す。text ブロックが無い・JSON として読めなければ LlmInvalidJsonError を throw する
  */
 const parseTextBlocksAsJson = (content: Message["content"]): unknown => {
+  /**
+   * adaptive thinking のモデルは thinking ブロックも返すので text だけを見る
+   */
   const textBlocks = content.flatMap((block) => (block.type === "text" ? [block.text] : []))
   if (textBlocks.length === 0) throw new LlmInvalidJsonError("no text block in the response")
   try {
@@ -107,6 +110,10 @@ export class AnthropicClient implements ILlmClient {
     this._sdk = sdk
   }
 
+  /**
+   * 出力の JSON Schema を指定して Messages API を 1 回呼び、text を JSON.parse した値・応答のモデル ID・トークン数を返す。
+   * モデルが拒否したら LlmRefusalError、max_tokens などで出力が切れたら LlmOutputTruncatedError を throw する
+   */
   public async createStructuredMessage(request: StructuredMessageRequest): Promise<StructuredMessageResponse> {
     const { adaptiveThinking } = request
     /**
@@ -151,6 +158,9 @@ export type CreateAnthropicClientOptions = {
   fetch?: typeof fetch
 }
 
+/**
+ * Claude API の SDK を、リトライ ANTHROPIC_MAX_RETRIES 回・タイムアウト ANTHROPIC_REQUEST_TIMEOUT_MS で作り、AnthropicClient に包んで返す
+ */
 export const createAnthropicClient = (options: CreateAnthropicClientOptions): AnthropicClient =>
   new AnthropicClient(
     new Anthropic({

@@ -19,12 +19,18 @@ const SENTENCE_BOUNDARY_PATTERN = /[.!?]["')\]]*\s+/g
 
 const WHITESPACE_PATTERN = /\s/
 
+/**
+ * UTF-16 のコード単位が、サロゲートペアの前半（上位サロゲート）かを判定する
+ */
 const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff
 
+/**
+ * UTF-16 のコード単位が、サロゲートペアの後半（下位サロゲート）かを判定する
+ */
 const isLowSurrogate = (code: number): boolean => code >= 0xdc00 && code <= 0xdfff
 
 /**
- * position から maxLength 以内で切る位置（パートの終わり。この位置の文字は含まない）と、次のパートを探し始める位置。
+ * position から maxLength 以内で切る位置（パートの終わり。この位置の文字は含まない）と、次のパートを探し始める位置を返す。
  * ① 最も遠い文の区切り ② 最後の空白 ③ maxLength（サロゲートペアの間では切らない）の順に探す
  */
 const findCut = (speechText: string, position: number, maxLength: number): { end: number; next: number } => {
@@ -52,8 +58,7 @@ const findCut = (speechText: string, position: number, maxLength: number): { end
 
 /**
  * 読み上げ用テキストを maxLength 文字（UTF-16）以下のパートに分ける。maxLength 以下なら 1 パート。
- * 各パートは前後の空白を除き、除いた分 start を進める。Polly の上限（課金対象 3,000 文字）は文字数なので、
- * UTF-16 の長さ（コードポイント数以上）で比べれば必ず収まる
+ * 各パートは前後の空白を除き、除いた分 start を進める
  */
 export const splitSpeechText = (speechText: string, maxLength: number): SpeechPart[] => {
   const parts: SpeechPart[] = []
@@ -62,11 +67,14 @@ export const splitSpeechText = (speechText: string, maxLength: number): SpeechPa
     while (position < speechText.length && WHITESPACE_PATTERN.test(speechText[position] ?? "")) position++
     if (position >= speechText.length) break
 
+    /**
+     * Polly の上限（課金対象 3,000 文字）は文字数なので、UTF-16 の長さ（コードポイント数以上）で比べれば必ず収まる
+     */
     const cut = speechText.length - position <= maxLength
       ? { end: speechText.length, next: speechText.length }
       : findCut(speechText, position, maxLength)
-    const text = speechText.slice(position, cut.end).trimEnd()
-    if (text.length > 0) parts.push({ start: position, text })
+    const partText = speechText.slice(position, cut.end).trimEnd()
+    if (partText.length > 0) parts.push({ start: position, text: partText })
     position = cut.next
   }
   return parts

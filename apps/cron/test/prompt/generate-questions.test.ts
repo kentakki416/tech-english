@@ -11,6 +11,9 @@ import { readPassageFixture } from "./helpers"
 
 const fixture = readPassageFixture("retrying-requests.json")
 
+/**
+ * fixture の本文と、その語数から求めた設問数で、生成の user message の入力を作る。retryErrors を渡すと再生成の入力になる
+ */
 const buildInput = (retryErrors: string[] = []) => ({
   blocks: fixture.blocks,
   questionCount: calculateQuestionCount(fixture.wordCount),

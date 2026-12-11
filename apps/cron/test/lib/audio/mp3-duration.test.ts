@@ -20,6 +20,9 @@ const createId3v2Tag = (bodyBytes: number): Buffer => {
   return Buffer.concat([header, Buffer.alloc(bodyBytes, 0x20)])
 }
 
+/**
+ * 固定の seed から、毎回同じ並びの疑似乱数のバイト列を length バイト作る
+ */
 const createPseudoRandomBytes = (length: number): Buffer => {
   let seed = 42
   return Buffer.from(Array.from({ length }, () => {
