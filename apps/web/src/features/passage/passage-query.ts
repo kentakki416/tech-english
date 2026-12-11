@@ -21,21 +21,27 @@ export const EMPTY_PASSAGE_FILTER: PassageFilterQuery = {
   unattemptedOnly: false,
 }
 
+/**
+ * 問題一覧の絞り込みの条件が、1 つでも付いているかを返す
+ */
 export const isPassageFilterActive = (filter: PassageFilterQuery): boolean =>
   filter.unattemptedOnly || filter.difficulty.length > 0 || filter.tag.length > 0
 
 /**
- * 検証に失敗したら絞り込みなしにする（URL を手で壊しても 400 の画面にしない）
+ * 画面の URL のクエリを、問題一覧の絞り込みの条件にする。同じ名前のクエリが複数あれば最初の値を使い、検証に失敗したら絞り込みなし（EMPTY_PASSAGE_FILTER）にする
  */
 export const parsePassageSearchParams = (
   searchParams: Record<string, string | string[] | undefined> | URLSearchParams,
 ): PassageFilterQuery => {
-  const entries = searchParams instanceof URLSearchParams
+  const queryEntries = searchParams instanceof URLSearchParams
     ? Object.fromEntries(searchParams)
     : Object.fromEntries(
       Object.entries(searchParams).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]),
     )
-  const parsed = getPassageListQueryStringSchema.safeParse(entries)
+  const parsed = getPassageListQueryStringSchema.safeParse(queryEntries)
+  /**
+   * URL を手で壊しても 400 の画面にしない
+   */
   if (!parsed.success) return EMPTY_PASSAGE_FILTER
   return {
     difficulty: parsed.data.difficulty,
@@ -58,15 +64,18 @@ export const buildPassageSearchParams = (query: PassageListQuery): URLSearchPara
   return params
 }
 
+/**
+ * 問題一覧の頁の URL を、絞り込みの条件をクエリに付けて作る
+ */
 export const buildPassageListPath = (filter: PassageFilterQuery): string => {
-  const search = buildPassageSearchParams(filter).toString()
-  return search ? `/passages?${search}` : "/passages"
+  const queryString = buildPassageSearchParams(filter).toString()
+  return queryString ? `/passages?${queryString}` : "/passages"
 }
 
 /**
- * 絞り込みの条件を付けた「ランダムに 1 問」の URL。未挑戦のみは使わない（API が未挑戦から優先して選ぶ）
+ * 絞り込みの条件を付けた「ランダムに 1 問」の頁の URL を作る。未挑戦のみの条件は付けない（api が未挑戦から優先して選ぶ）
  */
 export const buildRandomPassagePath = (filter: PassageFilterQuery): string => {
-  const search = buildPassageSearchParams({ ...filter, unattemptedOnly: false }).toString()
-  return search ? `/passages/random?${search}` : "/passages/random"
+  const queryString = buildPassageSearchParams({ ...filter, unattemptedOnly: false }).toString()
+  return queryString ? `/passages/random?${queryString}` : "/passages/random"
 }

@@ -85,6 +85,9 @@ const SCREENS: { description: string, href: string, spec: string, states: { href
   },
 ]
 
+/**
+ * モックの画面の一覧を表示する。画面ごとに名前（押すとその画面）・仕様の名前・説明と、状態を指定して開くリンクを並べる
+ */
 export default function MockIndexPage() {
   return (
     <>

@@ -1,5 +1,8 @@
 import type { GetGrammarCatalogResponse, GrammarChapter, GrammarSectionSummary } from "@repo/api-schema"
 
+/**
+ * 目次の節（キーは `{章のキー}.{節の名前}`）を作る
+ */
 const buildSection = (chapterKey: string, number: number, name: string, title: string, kind: GrammarSectionSummary["kind"] = "read"): GrammarSectionSummary => ({
   exercise_count: 3,
   key: `${chapterKey}.${name}`,
@@ -11,6 +14,9 @@ const buildSection = (chapterKey: string, number: number, name: string, title: s
   title,
 })
 
+/**
+ * 目次の章を作る。節は sections の順に番号を振り、最後の節だけを解く節にする
+ */
 const buildChapter = (key: string, number: number, title: string, sections: [string, string][]): GrammarChapter => ({
   description: `${title}の説明`,
   exercise_count: 12,

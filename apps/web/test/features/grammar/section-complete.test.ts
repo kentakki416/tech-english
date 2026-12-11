@@ -33,6 +33,9 @@ describe("resolveGrammarSectionReaction", () => {
 
 describe("resolveSectionNextStep", () => {
   const catalog = buildGrammarCatalog()
+  /**
+   * 目次の受動態の章の、最後の節の位置を返す
+   */
   const findLastPassivePosition = () => {
     const chapter = catalog.parts[0].chapters.find(candidate => candidate.key === "passive-voice")
     const lastSection = chapter?.sections.at(-1)

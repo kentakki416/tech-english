@@ -104,7 +104,8 @@ const NO_TILE_ACTIONS: Record<"completed" | "empty", HomePrimaryAction> = {
 }
 
 /**
- * マスが無い（units が空）ときを全部完了と言わない
+ * ホームに出す学習パスの状態を決める。読み込めなければ unavailable、ユニットが無ければ empty（全部完了と言わない）、
+ * 全部のマスを終えていれば completed、それ以外は available
  */
 export const resolveHomePathStatus = (path: GetLearningPathResponse | null): HomePathStatus => {
   if (!path) return "unavailable"
@@ -113,9 +114,8 @@ export const resolveHomePathStatus = (path: GetLearningPathResponse | null): Hom
 }
 
 /**
- * 「初めて」はボードのマスが 1 つも埋まっていないこと（読解を解いていても、文法の 1 マス目の前なら初めて）。
- * 1 日の予定（分数）がまだ無いので、「今日の分を終えた」は「今日学習した かつ 今日の単語の復習を残していない」で表す。
- * 復習の枚数が取れなかったときは終えたと言えないので、学習中にする
+ * ホームの状態を決める。ボードのマスが 1 つも埋まっていなければ first_time（読解を解いていても、文法の 1 マス目の前なら初めて）、
+ * 今日学習して今日の単語の復習を残していなければ finished_today、それ以外は studying
  */
 export const determineHomeState = ({
   hasStarted,
@@ -127,14 +127,17 @@ export const determineHomeState = ({
   vocabularyDueCount: number | null
 }): HomeState => {
   if (!hasStarted) return "first_time"
+  /**
+   * 1 日の予定（分数）がまだ無いので、「今日の分を終えた」は「今日学習した かつ 今日の単語の復習を残していない」で表す。
+   * 復習の枚数が取れなかった（null）ときは終えたと言えないので、学習中にする
+   */
   if (hasStudiedToday && vocabularyDueCount === 0) return "finished_today"
   return "studying"
 }
 
 /**
- * 主要ボタンはいつもボードの次の文法のマスにする。挑戦中の読解があっても挑戦に替えない（文法のマスに付いたカードから読解へ行くと、
- * マスと行き先が食い違うため。挑戦中は知らせの副のボタンで戻す）。
- * 全部の章を終えても合格の印がまだの章があれば、読解の案内より先にその章末テストの受け直しへ向ける
+ * ホームの主要ボタン（見出し・説明・ボタンの文・行き先）を決める。いつもボードの次の文法のマス（現在地）へ向け、全部の章を終えたら、
+ * 合格の印がまだの章末テストの受け直しを、無ければ読解の記事を選ぶ案内を出す。パスを読み込めなかった・現在地が無いときは、ランダムな 1 問へ向ける
  */
 export const resolveHomePrimaryAction = ({
   currentTile,
@@ -157,6 +160,9 @@ export const resolveHomePrimaryAction = ({
   }
   if (pathStatus === "completed" || pathStatus === "empty") return NO_TILE_ACTIONS[pathStatus]
   if (pathStatus === "unavailable" || !currentTile) return HOME_PRIMARY_ACTIONS[state]
+  /**
+   * 挑戦中の読解があっても挑戦に替えない（文法のマスに付いたカードから読解へ行くと、マスと行き先が食い違うため。挑戦中は知らせの副のボタンで戻す）
+   */
   return {
     ...TILE_ACTION_TEXTS[state],
     caption: formatTileCaption(currentTile),
@@ -165,29 +171,36 @@ export const resolveHomePrimaryAction = ({
 }
 
 /**
- * 期限の数え方は開始確認の再開の 1 行と同じ（1 時間未満は時間を出さず、近いことを文字でも伝える）
+ * ホームに出す、挑戦中の読解の再開の知らせ（題・設問の数・期限までの残り・行き先）を作る。期限まで 1 時間未満なら時間を出さずに「期限まで 1 時間以内」とし、
+ * 急ぎの印（isUrgent）を付ける
  */
 export const describeResumableAttempt = (resumable: ResumableAttempt): ResumeNoticeContent => {
-  const expiry = summarizeExpiry(resumable.remainingMs)
+  const expirySummary = summarizeExpiry(resumable.remainingMs)
   return {
     attemptId: resumable.attemptId,
-    deadline: expiry.isSoon ? "期限まで 1 時間以内" : `期限まであと ${expiry.hours} 時間`,
+    deadline: expirySummary.isSoon ? "期限まで 1 時間以内" : `期限まであと ${expirySummary.hours} 時間`,
     href: `/attempts/${resumable.attemptId}`,
-    isUrgent: expiry.isSoon,
+    isUrgent: expirySummary.isSoon,
     questionCount: resumable.questionCount,
     title: `「${resumable.title}」`,
   }
 }
 
 /**
- * 学習記録と同じユーザーのタイムゾーンで見た時（0〜23）。ブラウザの時計は使わない
+ * now を、利用者のタイムゾーン（学習記録と同じ）で見た時（0〜23）にする。ブラウザの時計のタイムゾーンは使わない
  */
 export const getHourInTimeZone = (now: Date, timeZone: string): number =>
   Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone }).format(now))
 
+/**
+ * ホームのルミを眠らせるかを返す。今日まだ学習しておらず、HOME_EVENING_HOUR 時を過ぎていれば true
+ */
 export const shouldLumiSleep = ({ hasStudiedToday, hour }: { hasStudiedToday: boolean, hour: number }): boolean =>
   !hasStudiedToday && hour >= HOME_EVENING_HOUR
 
+/**
+ * 目標の週の進み（進んだ量・目標の量・単位の「問」か「分」）を返す。目標が無い・週の目標が無いときは null
+ */
 export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyGoalSummary | null => {
   if (!goal || goal.weekly_metric === null || goal.weekly_target === null || goal.weekly_progress === null) return null
   return {
@@ -198,16 +211,19 @@ export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyG
 }
 
 /**
- * 挑戦中は問題ごとに 1 つずつ、合わせて 2 つ以上ありうる。案内されないまま黙って切れる挑戦を作らないよう、先に期限が切れるものを返す。
- * API が先に期限が切れる順に返すので先頭になる。残りは端末の時計ではなく API の server_now から測る
+ * ホームで再開を案内する挑戦中の読解を選ぶ。先に期限が切れるもの（api の並びの先頭）を返し、残りは端末の時計ではなく api の server_now から測る。
+ * 挑戦中が無ければ null
  */
 export const findResumableAttempt = (response: GetInProgressAttemptsResponse): ResumableAttempt | null => {
-  const [first] = response.attempts
-  if (!first) return null
+  /**
+   * 挑戦中は問題ごとに 1 つずつ、合わせて 2 つ以上ありうる。案内されないまま黙って切れる挑戦を作らないよう、先に期限が切れるものを選ぶ
+   */
+  const [firstExpiringAttempt] = response.attempts
+  if (!firstExpiringAttempt) return null
   return {
-    attemptId: first.id,
-    questionCount: first.question_count,
-    remainingMs: Date.parse(first.expires_at) - Date.parse(response.server_now),
-    title: first.passage.title,
+    attemptId: firstExpiringAttempt.id,
+    questionCount: firstExpiringAttempt.question_count,
+    remainingMs: Date.parse(firstExpiringAttempt.expires_at) - Date.parse(response.server_now),
+    title: firstExpiringAttempt.passage.title,
   }
 }

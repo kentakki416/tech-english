@@ -14,6 +14,9 @@ import type { LearningPathTile } from "@/features/path/path-labels"
 
 const SERVER_NOW = "2026-12-04T03:00:00.000Z"
 
+/**
+ * 期限（expiresAt）が切れる、挑戦中の一覧の 1 件を作る（始めたのは期限の 24 時間前）
+ */
 const buildInProgressAttempt = (id: number, expiresAt: string): GetInProgressAttemptsResponse["attempts"][number] => ({
   id,
   expires_at: expiresAt,
@@ -22,6 +25,9 @@ const buildInProgressAttempt = (id: number, expiresAt: string): GetInProgressAtt
   started_at: new Date(Date.parse(expiresAt) - 24 * 60 * 60 * 1000).toISOString(),
 })
 
+/**
+ * 目標（既定は週に 5 問の目標で、2 問進んだ）を作る。overrides で項目を上書きする
+ */
 const buildGoal = (overrides: Partial<NonNullable<GetUserStatsResponse["goal"]>>): GetUserStatsResponse["goal"] => ({
   days_left: null,
   goal_text: null,
@@ -45,6 +51,9 @@ const SECTION_TILE: LearningPathTile = {
 
 const RETAKE_TEST = { bestScore: "最高 3 / 9", chapterLabel: "第 1 章 受動態", chapterNumber: 1, href: "/grammar/passive-voice/test", minutes: 10 }
 
+/**
+ * 受動態のユニット 1 つ（今のマスは受動態の基本）の学習パスを作る。overrides で項目を上書きする
+ */
 const buildPath = (overrides: Partial<GetLearningPathResponse> = {}): GetLearningPathResponse => ({
   current_tile_key: SECTION_TILE.key,
   is_completed: false,

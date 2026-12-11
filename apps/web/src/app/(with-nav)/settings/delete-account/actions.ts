@@ -14,10 +14,8 @@ import { clearAuthCookies, getRefreshToken } from "@/libs/auth"
 export type DeleteAccountState = { failure: "failed" | "unconfirmed" | null }
 
 /**
- * アカウントの削除。成功したらこの端末の cookie を消し、ログアウト状態で開ける完了画面へ移る。
- *
- * 完了を同じページ（useActionState の戻り値）で出さずに別のパスへ redirect するのは、cookie を変えた Server Action の後は
- * 現在のページ（ユーザーを取得するナビを含む）がサーバーで描画し直され、削除済みのユーザーで失敗するため
+ * 確認の文言が合えば、自分のアカウントを api で削除し（この端末の refresh token もその場で失効させる）、この端末の cookie を消して、
+ * ログアウト状態で開ける完了画面へ移す。文言が違うとき・api が 4xx のときは failed、削除が済んだか分からないとき（応答が届かない・5xx）は unconfirmed を返す
  */
 export const deleteAccountAction = async (
   _prevState: DeleteAccountState,
@@ -40,6 +38,8 @@ export const deleteAccountAction = async (
 
   await clearAuthCookies()
   /**
+   * 完了を同じページ（useActionState の戻り値）で出さずに別のパスへ redirect するのは、cookie を変えた Server Action の後は
+   * 現在のページ（ユーザーを取得するナビを含む）がサーバーで描画し直され、削除済みのユーザーで失敗するため。
    * redirect は例外で遷移するので try の外に置く
    */
   redirect("/settings/delete-account/done")

@@ -5,6 +5,9 @@ import GridShape from "@/components/layout/GridShape"
 import ThemeTogglerTwo from "@/components/layout/ThemeTogglerTwo"
 import { appConfig } from "@/config/app"
 
+/**
+ * サインイン画面などの枠を表示する。左に画面（children）、広い画面では右にロゴとアプリの説明、右下にテーマの切り替えボタンを出す
+ */
 export default function AuthLayout({
   children,
 }: {

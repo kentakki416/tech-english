@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Alerts",
 }
 
+/**
+ * TailAdmin のデモのお知らせの囲み（成功・注意・エラー・案内）を、リンクの有無ごとに並べて表示する
+ */
 export default function Alerts() {
   return (
     <div>

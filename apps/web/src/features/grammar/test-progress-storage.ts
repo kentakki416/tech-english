@@ -31,14 +31,20 @@ export type SavedGrammarTestProgress = {
 }
 
 /**
- * ユーザーの ID を入れ、同じ端末でほかの人の答えを出さない
+ * 章末テストの答えている途中を保存する localStorage のキーを作る。利用者の ID を入れ、同じ端末でほかの人の答えを出さない
  */
 export const buildGrammarTestProgressKey = (userId: number, chapterKey: string): string =>
   `${GRAMMAR_TEST_PROGRESS_KEY_PREFIX}${userId}:${chapterKey}`
 
+/**
+ * 値が、配列でないオブジェクトかを返す
+ */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
+/**
+ * localStorage から読んだ値が、今の版の章末テストの答えている途中の形（答えの形も含む）かを返す
+ */
 const isSavedGrammarTestProgress = (value: unknown): value is SavedGrammarTestProgress =>
   isRecord(value)
   && value.version === GRAMMAR_TEST_PROGRESS_VERSION
@@ -52,7 +58,7 @@ const isSavedGrammarTestProgress = (value: unknown): value is SavedGrammarTestPr
   && typeof value.savedAt === "number"
 
 /**
- * 保存が無い・版が違う・JSON が壊れている・答えの形が違う・localStorage が使えないときは null
+ * localStorage から章末テストの答えている途中を読む。保存が無い・版が違う・JSON が壊れている・答えの形が違う・localStorage が使えないときは null
  */
 export const readGrammarTestProgress = (key: string): SavedGrammarTestProgress | null => {
   try {
@@ -65,6 +71,9 @@ export const readGrammarTestProgress = (key: string): SavedGrammarTestProgress |
   }
 }
 
+/**
+ * 章末テストの答えている途中を、今の版を付けて localStorage に保存する。保存できなくても何もしない
+ */
 export const writeGrammarTestProgress = (key: string, progress: Omit<SavedGrammarTestProgress, "version">): void => {
   try {
     window.localStorage.setItem(key, JSON.stringify({ ...progress, version: GRAMMAR_TEST_PROGRESS_VERSION }))
@@ -74,7 +83,7 @@ export const writeGrammarTestProgress = (key: string, progress: Omit<SavedGramma
 }
 
 /**
- * clientActivityId を渡すと、その受験の保存のときだけ消す（別のタブで始めた受験の保存を消さない）
+ * localStorage の章末テストの答えている途中を消す。clientActivityId を渡すと、その受験の保存のときだけ消す（別のタブで始めた受験の保存を消さない）
  */
 export const clearGrammarTestProgress = (key: string, clientActivityId?: string): void => {
   if (clientActivityId !== undefined && readGrammarTestProgress(key)?.clientActivityId !== clientActivityId) return

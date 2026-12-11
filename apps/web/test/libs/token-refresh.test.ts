@@ -2,10 +2,19 @@ import { isAccessTokenUsable } from "@/libs/token-refresh"
 
 const NOW = Date.parse("2026-12-01T00:00:00Z")
 
+/**
+ * 文字列を base64url にする
+ */
 const encodeBase64Url = (value: string): string => Buffer.from(value).toString("base64url")
 
+/**
+ * payload を持つ JWT の形の文字列を作る（署名は検証されないので固定の文字）
+ */
 const buildToken = (payload: string): string => `${encodeBase64Url("{\"alg\":\"HS256\"}")}.${encodeBase64Url(payload)}.signature`
 
+/**
+ * NOW から milliseconds 後に期限が切れる access token を作る
+ */
 const buildTokenExpiringIn = (milliseconds: number): string => buildToken(JSON.stringify({ exp: (NOW + milliseconds) / 1000 }))
 
 describe("isAccessTokenUsable", () => {

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * サイトのソースはローカルだけなので、ローカル以外では 404
+ * サイトのソースの登録の画面（SourceCreatePage）を表示する。サイトのソースはローカルだけなので、ローカル以外では 404
  */
 export default function NewWebsiteSourcePage() {
   if (!isLocalEnvironment) notFound()

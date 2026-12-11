@@ -10,6 +10,9 @@ import PageBreadcrumb from "@/components/layout/PageBreadCrumb"
 export const metadata: Metadata = {
   title: "Line Chart",
 }
+/**
+ * TailAdmin のデモの折れ線グラフ 3 種を、カードに並べて表示する
+ */
 export default function LineChart() {
   return (
     <div>

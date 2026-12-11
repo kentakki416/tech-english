@@ -1,5 +1,8 @@
 import { DIFFICULTY_LABELS, type MockDifficulty, type MockSourceKind, SOURCE_KIND_LABELS } from "@/libs/mock-data"
 
+/**
+ * キーボードのキー（children）を、キーの形の印で表示する
+ */
 export function Keycap({ children }: { children: React.ReactNode }) {
   return (
     <kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-b-2 border-line-strong bg-raised px-1 font-code text-[11px] leading-none text-fg-muted">
@@ -8,6 +11,9 @@ export function Keycap({ children }: { children: React.ReactNode }) {
   )
 }
 
+/**
+ * 問題の出典の種類（GitHub か公式ドキュメント）の札と、出典の名前を表示する
+ */
 export function SourceMeta({ kind, name }: { kind: MockSourceKind, name: string }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-2 text-sm text-fg-muted">
@@ -23,6 +29,9 @@ export function SourceMeta({ kind, name }: { kind: MockSourceKind, name: string 
   )
 }
 
+/**
+ * 問題の難易度を 3 本の棒（level の本数まで色を付ける）と名前で表示する。showLabel が false なら名前は読み上げにだけ出す
+ */
 export function DifficultyMeter({ level, showLabel = true }: { level: MockDifficulty, showLabel?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-fg-muted">
@@ -40,6 +49,9 @@ export function DifficultyMeter({ level, showLabel = true }: { level: MockDiffic
   )
 }
 
+/**
+ * 設問ごとの正誤を、正解・不正解・未挑戦で色を変えた四角の並びで表示する。animate なら左から順に灯す
+ */
 export function ScoreSquares({
   animate = false,
   results,

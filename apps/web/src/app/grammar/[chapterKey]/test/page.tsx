@@ -26,23 +26,29 @@ type TestPage = {
 }
 
 /**
- * 形の合わないキー・目次に無い章（下書きで隠れた章を含む）は、問題の api を呼ばずに null（存在しない URL の連打で api の IP の枠を使わない）。
- * 問題が 1 問も無いテストは受けられないので、無い章と同じに扱う。cache で包み、generateMetadata とページで 1 回の取得にする
+ * 章末テストの頁に要る、章と次の章と章末テストの問題を取得する。形の合わないキー・目次に無い章（下書きで隠れた章を含む）・
+ * 問題が 1 問も無いテスト（受けられないので無い章と同じに扱う）は null。cache で包み、同じリクエストの中では 1 回だけ取得する
  */
 const loadTestPage = cache(async (chapterKey: string): Promise<TestPage | null> => {
   if (!getGrammarTestPathParamSchema.safeParse({ chapter_key: chapterKey }).success) return null
   const catalog = await grammarContentApi.getCatalog()
-  const found = findGrammarChapter(catalog, chapterKey)
-  if (!found) return null
+  /**
+   * 目次に無い章は、問題の api を呼ばずに null にする（存在しない URL の連打で api の IP の枠を使わない）
+   */
+  const foundChapter = findGrammarChapter(catalog, chapterKey)
+  if (!foundChapter) return null
   try {
     const test = await grammarContentApi.getTest(chapterKey)
-    return test.exercises.length > 0 ? { chapter: found.chapter, nextChapter: findNextGrammarChapter(catalog, chapterKey), test } : null
+    return test.exercises.length > 0 ? { chapter: foundChapter.chapter, nextChapter: findNextGrammarChapter(catalog, chapterKey), test } : null
   } catch (error) {
     if (error instanceof ApiClientError && error.status === 404) return null
     throw error
   }
 })
 
+/**
+ * 章末テストの頁の題名（「第 N 章 {題} 章末テスト | 文法」）を決める。無ければ「章末テストが見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { chapterKey } = await params
   return {
@@ -54,11 +60,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 自分の結果が読めないと受けられないので、401 のほかの失敗はページのエラーに任せる
+ * 自分のユーザーと章末テストの記録と XP の累計を取得し、章末テストを受ける画面（答える・採点・結果）を表示する
  */
 async function GrammarTestLoader({ page }: { page: TestPage }) {
   const { chapter, nextChapter, test } = page
-  const [user, progress, stats] = await Promise.all([
+  /**
+   * 自分の結果が読めないと受けられないので、401 のほかの失敗はページのエラーに任せる
+   */
+  const [user, progress, userStats] = await Promise.all([
     getUser(),
     grammarProgressApi.getTest(chapter.key).catch(redirectIfSessionRejected),
     getUserStats().catch(() => null),
@@ -74,21 +83,23 @@ async function GrammarTestLoader({ page }: { page: TestPage }) {
       test={test}
       timeZone={user.timezone}
       userId={user.id}
-      xpTotal={stats?.xp.total ?? null}
+      xpTotal={userStats?.xp.total ?? null}
     />
   )
 }
 
 /**
- * ナビを出さない画面（問題を解くだけ）。無い章の 404 は目次と問題（キャッシュ）だけで決め、Suspense の外で notFound() にする
- * （loading.tsx で骨組みを先に流すと、HTTP の status が 200 のまま送られるため）。自分の結果だけを Suspense の中で読む
+ * 章末テストの頁。ナビを出さずに問題を解く画面を表示し、自分の記録を読む間は章末テストの骨組みを出す。目次に無い章・問題の無いテストは 404 にする
  */
 export default async function GrammarChapterTestPage({ params }: Props) {
   const { chapterKey } = await params
-  const page = await loadTestPage(chapterKey)
-  if (page === null) notFound()
+  const testPage = await loadTestPage(chapterKey)
+  /**
+   * 無い章の 404 は目次と問題（キャッシュ）だけで決め、Suspense の外で notFound() にする（loading.tsx で骨組みを先に流すと、HTTP の status が 200 のまま送られるため）
+   */
+  if (testPage === null) notFound()
 
-  const { chapter, test } = page
+  const { chapter, test } = testPage
   return (
     <div className="min-h-dvh bg-canvas">
       <Suspense
@@ -101,7 +112,7 @@ export default async function GrammarChapterTestPage({ params }: Props) {
           />
         )}
       >
-        <GrammarTestLoader page={page} />
+        <GrammarTestLoader page={testPage} />
       </Suspense>
     </div>
   )

@@ -47,33 +47,47 @@ export const AUTH_COOKIE_OPTIONS = {
 } as const
 
 /**
- * Server Action / Route Handler からだけ呼べる（Server Component では cookie を書き換えられない）
+ * ログインで受け取った access token と refresh token を、AUTH_COOKIE_OPTIONS の属性で cookie に保存する。
+ * cookie を書き換えるので、Server Component では呼べない（Server Action と Route Handler でだけ呼べる）
  */
 export const setAuthCookies = async (accessToken: string, refreshToken: string) => {
-  const store = await cookies()
-  store.set(ACCESS_TOKEN_COOKIE, accessToken, AUTH_COOKIE_OPTIONS.access)
-  store.set(REFRESH_TOKEN_COOKIE, refreshToken, AUTH_COOKIE_OPTIONS.refresh)
+  const cookieStore = await cookies()
+  cookieStore.set(ACCESS_TOKEN_COOKIE, accessToken, AUTH_COOKIE_OPTIONS.access)
+  cookieStore.set(REFRESH_TOKEN_COOKIE, refreshToken, AUTH_COOKIE_OPTIONS.refresh)
 }
 
+/**
+ * access token と refresh token の cookie を消し、ログインしていない状態にする
+ */
 export const clearAuthCookies = async () => {
-  const store = await cookies()
-  store.delete(ACCESS_TOKEN_COOKIE)
-  store.delete(REFRESH_TOKEN_COOKIE)
+  const cookieStore = await cookies()
+  cookieStore.delete(ACCESS_TOKEN_COOKIE)
+  cookieStore.delete(REFRESH_TOKEN_COOKIE)
 }
 
+/**
+ * cookie に保存した access token を返す。無ければ null
+ */
 export const getAccessToken = async (): Promise<string | null> => {
-  const store = await cookies()
-  return store.get(ACCESS_TOKEN_COOKIE)?.value ?? null
+  const cookieStore = await cookies()
+  return cookieStore.get(ACCESS_TOKEN_COOKIE)?.value ?? null
 }
 
+/**
+ * cookie に保存した refresh token を返す。無ければ null
+ */
 export const getRefreshToken = async (): Promise<string | null> => {
-  const store = await cookies()
-  return store.get(REFRESH_TOKEN_COOKIE)?.value ?? null
+  const cookieStore = await cookies()
+  return cookieStore.get(REFRESH_TOKEN_COOKIE)?.value ?? null
 }
 
+/**
+ * OAuth の認可画面へ行く前に、state・PKCE の code verifier・タイムゾーンを、5 分で切れる cookie に保存する。
+ * タイムゾーンが無ければ、前に保存したタイムゾーンの cookie を消す
+ */
 export const saveOAuthSession = async (session: OAuthSession) => {
-  const store = await cookies()
-  const options = {
+  const cookieStore = await cookies()
+  const oauthCookieOptions = {
     httpOnly: true,
     maxAge: OAUTH_COOKIE_MAX_AGE,
     path: "/",
@@ -83,27 +97,30 @@ export const saveOAuthSession = async (session: OAuthSession) => {
     sameSite: "lax",
     secure: isProduction,
   } as const
-  store.set(OAUTH_STATE_COOKIE, session.state, options)
-  store.set(OAUTH_CODE_VERIFIER_COOKIE, session.codeVerifier, options)
+  cookieStore.set(OAUTH_STATE_COOKIE, session.state, oauthCookieOptions)
+  cookieStore.set(OAUTH_CODE_VERIFIER_COOKIE, session.codeVerifier, oauthCookieOptions)
   if (session.timezone) {
-    store.set(OAUTH_TIMEZONE_COOKIE, session.timezone, options)
+    cookieStore.set(OAUTH_TIMEZONE_COOKIE, session.timezone, oauthCookieOptions)
   } else {
-    store.delete(OAUTH_TIMEZONE_COOKIE)
+    cookieStore.delete(OAUTH_TIMEZONE_COOKIE)
   }
 }
 
 /**
- * callback で 1 回だけ読み、その場で 3 つとも消す（使い回させない）。無い cookie は undefined
+ * OAuth の認可の前に保存した state・code verifier・タイムゾーンを cookie から読み、3 つとも消してから返す。無い cookie の値は undefined
  */
 export const takeOAuthSession = async (): Promise<{ codeVerifier?: string, state?: string, timezone?: string }> => {
-  const store = await cookies()
+  const cookieStore = await cookies()
   const session = {
-    codeVerifier: store.get(OAUTH_CODE_VERIFIER_COOKIE)?.value,
-    state: store.get(OAUTH_STATE_COOKIE)?.value,
-    timezone: store.get(OAUTH_TIMEZONE_COOKIE)?.value,
+    codeVerifier: cookieStore.get(OAUTH_CODE_VERIFIER_COOKIE)?.value,
+    state: cookieStore.get(OAUTH_STATE_COOKIE)?.value,
+    timezone: cookieStore.get(OAUTH_TIMEZONE_COOKIE)?.value,
   }
-  store.delete(OAUTH_STATE_COOKIE)
-  store.delete(OAUTH_CODE_VERIFIER_COOKIE)
-  store.delete(OAUTH_TIMEZONE_COOKIE)
+  /**
+   * 同じ値で callback を 2 回通させないよう、読んだらすぐに消す
+   */
+  cookieStore.delete(OAUTH_STATE_COOKIE)
+  cookieStore.delete(OAUTH_CODE_VERIFIER_COOKIE)
+  cookieStore.delete(OAUTH_TIMEZONE_COOKIE)
   return session
 }

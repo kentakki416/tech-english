@@ -57,7 +57,7 @@ export type AdminPassageList = {
  */
 export const passageApi = {
   /**
-   * 404 は null
+   * 問題の詳細（確認・修正の画面に出す本文・設問・語句・音声など）を取得する。問題が無ければ（404）null
    */
   getDetail: async (id: number): Promise<GetAdminPassageResponse | null> => {
     try {
@@ -83,13 +83,13 @@ export const passageApi = {
     while (hasMore && passages.length < MAX_LIST_ROWS) {
       const params = new URLSearchParams({ limit: String(LIST_PAGE_SIZE), status })
       if (cursor !== null) params.set("cursor", cursor)
-      const page: GetAdminPassageListResponse = getAdminPassageListResponseSchema.parse(
+      const listPage: GetAdminPassageListResponse = getAdminPassageListResponseSchema.parse(
         await apiClient.get<unknown>(`${BASE_PATH}?${params.toString()}`),
       )
-      passages.push(...page.passages)
-      statusCounts ??= page.status_counts
-      cursor = page.next_cursor
-      hasMore = page.has_more && cursor !== null
+      passages.push(...listPage.passages)
+      statusCounts ??= listPage.status_counts
+      cursor = listPage.next_cursor
+      hasMore = listPage.has_more && cursor !== null
     }
 
     return {
@@ -99,11 +99,17 @@ export const passageApi = {
     }
   },
 
+  /**
+   * 問題を公開する
+   */
   publish: async (id: number): Promise<PublishAdminPassageResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/publish`, {})
     return publishAdminPassageResponseSchema.parse(raw)
   },
 
+  /**
+   * 問題を再生成する。生成した内容を消して収集済み（collected）に戻す（挑戦が 1 件でもあれば 409）
+   */
   regenerate: async (id: number): Promise<RegenerateAdminPassageResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/regenerate`, {})
     return regenerateAdminPassageResponseSchema.parse(raw)
@@ -118,6 +124,9 @@ export const passageApi = {
     return regenerateAdminPassageAudioResponseSchema.parse(raw)
   },
 
+  /**
+   * 問題を reason の理由で却下する
+   */
   reject: async (id: number, reason: string): Promise<RejectAdminPassageResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/reject`, { reason })
     return rejectAdminPassageResponseSchema.parse(raw)
@@ -147,11 +156,17 @@ export const passageApi = {
     return retryAdminPassageAudioResponseSchema.parse(raw)
   },
 
+  /**
+   * 公開した問題を非公開に戻す
+   */
   unpublish: async (id: number): Promise<UnpublishAdminPassageResponse> => {
     const raw = await apiClient.post<unknown>(`${BASE_PATH}/${id}/unpublish`, {})
     return unpublishAdminPassageResponseSchema.parse(raw)
   },
 
+  /**
+   * 問題の確認・修正の画面で直した内容（タイトル・難易度・制限時間・本文・設問・語句）を保存する
+   */
   update: async (id: number, input: UpdateAdminPassageRequest): Promise<UpdateAdminPassageResponse> => {
     const raw = await apiClient.put<unknown>(`${BASE_PATH}/${id}`, input)
     return updateAdminPassageResponseSchema.parse(raw)

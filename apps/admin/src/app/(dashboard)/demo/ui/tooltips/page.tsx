@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "Tooltips",
 }
 
+/**
+ * TailAdmin のデモのツールチップの例（TooltipExample）を表示する
+ */
 export default function TooltipsPage() {
   return (
     <div>

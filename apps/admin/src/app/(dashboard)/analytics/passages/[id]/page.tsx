@@ -29,7 +29,7 @@ type Props = {
 }
 
 /**
- * 正の整数でない id（`abc`・`0`・`1e3`・`0x10` など）と、DB の ID の上限を超える id は null（問題の確認・修正の画面と同じ読み方）
+ * URL のパスの id を問題の ID の数値にする。正の整数でない id（`abc`・`0`・`1e3`・`0x10` など）と、DB の ID の上限を超える id は null
  */
 const convertPathIdToPassageId = (id: string): number | null => {
   if (!/^\d+$/.test(id)) return null
@@ -37,15 +37,19 @@ const convertPathIdToPassageId = (id: string): number | null => {
   return parsed.success ? parsed.data.id : null
 }
 
+/**
+ * 問題の分析を表示する。URL の期間での問題の成績（解いた人数・正答率など）と、設問ごとの成績のカードを出し、期間のタブで期間を切り替える。
+ * 「確認・修正を開く」で問題の確認・修正の画面に移る。問題が無ければ 404
+ */
 export default async function PassageAnalyticsPage({ params, searchParams }: Props) {
   await connection()
   const passageId = convertPathIdToPassageId((await params).id)
   if (passageId === null) notFound()
   const period = convertSearchParamToPeriod((await searchParams).period)
-  const stats = await statsApi.getPassage(passageId, period)
-  if (!stats) notFound()
+  const passageStats = await statsApi.getPassage(passageId, period)
+  if (!passageStats) notFound()
 
-  const { passage, questions } = stats
+  const { passage, questions } = passageStats
   const summaryItems = [
     { label: PASSAGE_STATS_LABELS.solvedUsers, value: formatCount(passage.solved_users) },
     { label: PASSAGE_STATS_LABELS.solvedAttempts, value: formatCount(passage.solved_attempts) },
@@ -66,7 +70,7 @@ export default async function PassageAnalyticsPage({ params, searchParams }: Pro
           <Link className="text-theme-sm font-medium text-brand-500 hover:text-brand-600" href={buildDashboardHref({ period })}>
             ← ダッシュボードに戻る
           </Link>
-          <PeriodTabs buildHref={item => buildPassageAnalyticsHref(passageId, item)} current={period} />
+          <PeriodTabs buildHref={tabPeriod => buildPassageAnalyticsHref(passageId, tabPeriod)} current={period} />
         </div>
 
         <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-white/3">

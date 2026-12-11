@@ -12,6 +12,10 @@ const STATES = [
   { href: "/mock/sources/7", key: "edit-website", label: "編集（サイト）" },
 ]
 
+/**
+ * ソースの登録・編集のフォームのモックを表示する。URL の id のソースがあれば編集、無ければ登録（`?state=website` ならサイト）にし、
+ * 右下のパネルで切り替える
+ */
 export default async function MockSourceFormPage({
   params,
   searchParams,
@@ -22,15 +26,15 @@ export default async function MockSourceFormPage({
   const { id } = await params
   const { state } = await searchParams
   const source = MOCK_SOURCES.find(item => String(item.id) === id) ?? null
-  const current = source
+  const mockState = source
     ? source.fetchType === "website" ? "edit-website" : "edit-github"
     : state === "website" ? "new-website" : "new-github"
 
   return (
     <>
       <PageBreadcrumb pageTitle={source ? `ソースの編集：${source.name}` : "ソースの登録"} />
-      <SourceForm key={current} initialFetchType={state === "website" ? "website" : "github_repository"} source={source} />
-      <MockStatePanel current={current} states={STATES} />
+      <SourceForm key={mockState} initialFetchType={state === "website" ? "website" : "github_repository"} source={source} />
+      <MockStatePanel current={mockState} states={STATES} />
     </>
   )
 }

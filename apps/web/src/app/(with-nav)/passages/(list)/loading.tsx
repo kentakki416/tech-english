@@ -1,6 +1,9 @@
 import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 問題一覧を読み込む間に出す骨組み。見出しと説明・ランダムのボタン・絞り込みの札・件数・問題の 6 行の形を灰色で並べ、待ちのルミを出す
+ */
 export default function PassagesLoading() {
   return (
     <main className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">

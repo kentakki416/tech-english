@@ -52,10 +52,12 @@ export const OAUTH_COOKIE_OPTIONS = {
 const ACCESS_TOKEN_REFRESH_MARGIN_SECONDS = 30
 
 /**
- * access token の期限が近い（または読めない）か。
- * 署名は検証しない（検証は api が行う）。payload の exp を読むだけ
+ * access token を refresh するかを決める。payload の exp まで 30 秒を切っているか、exp を読めないときに true を返す。署名は検証しない
  */
-export const isAccessTokenExpiringSoon = (token: string): boolean => {
+export const shouldRefreshAccessToken = (token: string): boolean => {
+  /**
+   * 署名の検証は api が行うので、ここでは payload の exp を読むだけにする
+   */
   try {
     const payload = token.split(".")[1] ?? ""
     const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"))

@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Profile",
 }
 
+/**
+ * TailAdmin のデモのプロフィール（ユーザーの概要・情報・住所のカード）を表示する
+ */
 export default function Profile() {
   return (
     <div>

@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/Button"
 import { LoadingWait } from "@/components/ui/LoadingWait"
 import { Skeleton } from "@/components/ui/Skeleton"
 
+/**
+ * 骨組みの見本の箱（灰色の行 3 本とボタン）に、children（待ちの表示）を重ねて表示する
+ */
 function SkeletonBox({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative flex h-72 flex-col gap-3 rounded-xl border border-line bg-surface p-6">
@@ -18,6 +21,9 @@ function SkeletonBox({ children }: { children: React.ReactNode }) {
   )
 }
 
+/**
+ * 読み込み中の待ちの見本。ルミ（札で重ねる・ルミの場所）・明かりの点・送信中のボタンを並べ、「最初から」ボタンで待ちの表示を最初から流し直す
+ */
 export function LoadingWaitPreview() {
   const [round, setRound] = useState(0)
 
