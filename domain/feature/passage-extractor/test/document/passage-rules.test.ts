@@ -6,12 +6,18 @@ import { buildParagraph, buildWords } from "./helpers"
 
 const { calculateCodeLineRatio, calculateEnglishLetterRatio, calculateProseWordRatio } = forTesting
 
+/**
+ * lineCount 行の TypeScript のコードブロックを作る
+ */
 const buildCode = (lineCount: number): PassageBlock => ({
   lang: "ts",
   text: Array.from({ length: lineCount }, (_, index) => `const value${index} = ${index}`).join("\n"),
   type: "code",
 })
 
+/**
+ * 英単語をちょうど wordCount 語並べた箇条書きの項目のブロックを作る
+ */
 const buildListItem = (wordCount: number): PassageBlock => ({ text: buildWords(wordCount), type: "list_item" })
 
 describe("passage-rules", () => {

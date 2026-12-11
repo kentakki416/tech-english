@@ -14,7 +14,7 @@ const GO_DOC_INPUT: ExtractDocumentInput = {
 }
 
 /**
- * 見出し（1 語）と段落で、見出しを含めて wordCount 語の節を Markdown で作る
+ * 1 語の見出し（##）と段落で、見出しを含めてちょうど wordCount 語の節を Markdown で作る
  */
 const buildMarkdownSection = (title: string, wordCount: number): string => `## ${title}\n\n${buildWords(wordCount - 1)}.\n`
 

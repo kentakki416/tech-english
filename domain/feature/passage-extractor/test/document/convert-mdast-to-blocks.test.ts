@@ -1,6 +1,9 @@
 import { convertMdastToBlocks } from "../../src/document/convert-mdast-to-blocks"
 import { parseMarkdown } from "../../src/document/parse-markdown"
 
+/**
+ * Markdown（isMdx なら MDX）の文書を読み、本文のブロックの列に変換する
+ */
 const convertMarkdown = (source: string, isMdx = false) => convertMdastToBlocks(parseMarkdown(source, { isMdx }).root)
 
 describe("convertMdastToBlocks", () => {

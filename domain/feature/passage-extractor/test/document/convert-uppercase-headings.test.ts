@@ -2,6 +2,9 @@ import { convertUppercaseHeadings } from "../../src/document/convert-uppercase-h
 
 import { buildHeading } from "./helpers"
 
+/**
+ * h2 の見出し heading と、本文の段落 prose の文書で大文字の見出しを変換し、変換後の見出しのテキストを返す
+ */
 const convertHeading = (heading: string, prose: string): string | undefined =>
   convertUppercaseHeadings([buildHeading(heading, 2), { text: prose, type: "paragraph" }])[0]?.text
 
