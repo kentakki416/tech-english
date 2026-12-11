@@ -4,11 +4,17 @@ import { type OnlineStatement, parseOnlineSql, quoteIdentifier } from "./online-
 const HISTORY_TABLE = "\"drizzle\".\"__online_migrations\""
 
 export type SqlExecutor = {
+  /**
+   * SQL を params を渡して流し、結果の行を返す
+   */
   query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
 }
 
 type RunMigrationsParams = {
   folders: MigrationFolder[]
+  /**
+   * online.sql の文を流す前と、無効な index を消す前に、何をするかの文を出力する
+   */
   log: (message: string) => void
   /**
    * 指定したフォルダまで（省略したら全フォルダ）の、未適用の migration.sql を適用する

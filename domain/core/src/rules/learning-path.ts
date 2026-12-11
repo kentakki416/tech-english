@@ -84,12 +84,12 @@ export const resolvePathProgress = ({
   const unitProgresses = units.map((unit, unitIndex): PathUnitProgress => {
     const tiles = indexedTiles
       .filter((entry) => entry.unitIndex === unitIndex)
-      .map((entry) => {
-        const completedAt = completedAtByKey.get(entry.tile.key) ?? null
+      .map((indexedTile) => {
+        const completedAt = completedAtByKey.get(indexedTile.tile.key) ?? null
         return {
           completedAt,
-          state: resolveTileState({ completedAt, currentIndex: currentTile?.index ?? null, indexedTile: entry, lastCompletedIndex }),
-          tile: entry.tile,
+          state: resolveTileState({ completedAt, currentIndex: currentTile?.index ?? null, indexedTile, lastCompletedIndex }),
+          tile: indexedTile.tile,
         }
       })
     const completedDates = tiles.flatMap((tile) => (tile.completedAt === null ? [] : [tile.completedAt]))

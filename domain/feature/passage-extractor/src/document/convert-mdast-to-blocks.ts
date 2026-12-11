@@ -114,12 +114,14 @@ const convertContainerChildren = (
   const blocks: DocumentBlock[] = []
   let paragraphTexts: string[] = []
   /**
-   * ためた段落のテキストを 1 つの type のブロックにして blocks に足し、ためた段落を空にする。テキストが空なら足さない。
-   * 段落をつないで 1 つのブロックにするので、末尾の「:」は「.」にしない（convertSiblingsFixingDanglingColons の対象にしない）
+   * ためた段落のテキストを 1 つの type のブロックにして blocks に足し、ためた段落を空にする。テキストが空なら足さない
    */
   const flushParagraphs = (): void => {
     const joinedText = normalizeProseText(paragraphTexts.join(" "))
     const text = type === "quote" ? joinedText.replace(GITHUB_ALERT_MARKER_PATTERN, "") : joinedText
+    /**
+     * 段落をつないで 1 つのブロックにするので、末尾の「:」は「.」にしない（convertSiblingsFixingDanglingColons の対象にしない）
+     */
     if (text) blocks.push({ text, type })
     paragraphTexts = []
   }
