@@ -317,8 +317,7 @@ const buildPathCompletionEvents = ({
 
 /**
  * 文法の活動で学習パスのマスを埋め、埋めたマスを埋めた順に、コミットの後に送るイベントと合わせて返す。
- * 現在地が活動の節・章のマスなら活動で埋め、棚で先に終えていた節・章末テストのマスなら活動なしで埋める、を続ける（活動のマスの前でも後でも）。
- * 埋めたマスの completed_at はどれも活動の created_at にする
+ * 現在地が活動の節・章のマスなら活動で埋め、棚で先に終えていた節・章末テストのマスなら活動なしで埋める、を続ける（活動のマスの前でも後でも）
  */
 export const recordGrammarPathActivity = async (
   activity: GrammarActivity,
@@ -345,7 +344,7 @@ export const recordGrammarPathActivity = async (
     const isActivityTile = shouldCompleteTile({ activity: pathActivityFacts, tile: currentTile })
     if (!isActivityTile && !shouldAutoCompleteGrammarTile({ completedGrammarKeys, tile: currentTile })) break
     /**
-     * 活動なしで埋めるマスも completed_at を活動の created_at にする（報酬で、活動のマスまで届かなかったときも活動の時刻で引けるように）
+     * 活動なしで埋めるマスも、completed_at を活動の created_at にする（報酬で、活動のマスまで届かなかったときも活動の時刻で引けるように）
      */
     const [insertedCompletion] = await repo.learningPathRepository.insertCompletions(
       [{ completedAt: activity.createdAt, grammarActivityId: isActivityTile ? activity.id : null, tileKey: currentTile.key, tileKind: currentTile.kind, userId: deps.userId }],
