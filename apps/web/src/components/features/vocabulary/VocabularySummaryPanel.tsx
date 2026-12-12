@@ -5,7 +5,7 @@ import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { EmptyStateLumi } from "@/components/ui/Lumi"
-import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
+import { hasReachedDailyNewWordLimit, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
 import { CardStackBehind, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
@@ -49,11 +49,13 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 
 /**
  * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と問題一覧への案内）、
- * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
+ * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
+ * 単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
   const todayCardCount = Math.min(summary.due_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
   const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
+  const isNewWordLimitReached = hasReachedDailyNewWordLimit(summary)
 
   if (!hasAnyWord) {
     return (
@@ -83,6 +85,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
                 <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
               </div>
+              {isNewWordLimitReached && <p className="mt-3 text-sm text-fg-muted">新しい単語は明日また出ます。今日は復習だけです。</p>}
               <ButtonLink className="mt-6" href="/vocabulary/session">
                 はじめる
                 <span className="font-normal opacity-80">（{todayCardCount} 枚）</span>
@@ -92,12 +95,16 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
           ) : (
             <>
               <p className="mt-3 text-lg font-semibold text-fg">今日の分は終わりました</p>
+              {isNewWordLimitReached && <p className="mt-1 text-sm text-fg-muted">新しい単語は明日また出ます。</p>}
               {summary.next_due_date && (
                 <p className="mt-1 text-sm text-fg-muted">
                   次の復習は <span className="text-fg">{formatDayLabel(summary.next_due_date)}</span> です。
                 </p>
               )}
-              <ButtonLink className="mt-5" href="/passages" variant="secondary">問題を解いて単語を増やす</ButtonLink>
+              {/**
+                * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
+                */}
+              <ButtonLink className="mt-5" href="/passages" variant="secondary">{isNewWordLimitReached ? "問題一覧へ" : "問題を解いて単語を増やす"}</ButtonLink>
             </>
           )}
         </div>

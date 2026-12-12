@@ -62,9 +62,10 @@ function SessionTopBar({
 }
 
 /**
- * 今日の復習のカードが無いときの画面を出す。次の復習の日（あれば）を伝え、問題を解くボタンと単語帳のトップへのボタンを並べる
+ * 今日の復習のカードが無いときの画面を出す。次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを伝え、
+ * 問題一覧へ行くボタンと単語帳のトップへのボタンを並べる
  */
-function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
+function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitReached: boolean, nextDueDate: string | null }) {
   return (
     <div className="mx-auto max-w-md text-center">
       <div aria-hidden className="relative mx-auto h-36 w-56">
@@ -76,10 +77,10 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
       <h1 className="mt-8 text-lg font-semibold text-fg">今日の分は終わりました</h1>
       <p className="mt-2 text-sm text-fg-muted">
         {nextDueDate && <>次の復習は <span className="text-fg">{formatDayLabel(nextDueDate)}</span> です。</>}
-        問題を解くと、新しい単語が増えます。
+        {isNewWordLimitReached ? "新しい単語は明日また出ます。" : "問題を解くと、新しい単語が増えます。"}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <ButtonLink href="/passages">問題を解く</ButtonLink>
+        <ButtonLink href="/passages">{isNewWordLimitReached ? "問題一覧へ" : "問題を解く"}</ButtonLink>
         <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
       </div>
     </div>
@@ -93,6 +94,7 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
 export function VocabularySession({
   cards,
   initialXpTotal,
+  isNewWordLimitReached,
   nextDueDate,
   reviewAction,
   todayRemainingCount,
@@ -102,6 +104,10 @@ export function VocabularySession({
    * 1 回分を始める前の XP の累計（統計を取れなかったら null）
    */
   initialXpTotal: number | null
+  /**
+   * カードが無いときに、新しい単語を 1 日の上限まで出し終えた日か（まだ出ていない単語は明日また出る）
+   */
+  isNewWordLimitReached: boolean
   nextDueDate: string | null
   reviewAction: ReviewAction
   todayRemainingCount: number
@@ -161,7 +167,7 @@ export function VocabularySession({
       <SessionTopBar answers={answers} isSoundEnabled={sound.isEnabled} total={cards.length} onToggleSound={sound.toggleSoundEnabled} />
       <main className="relative flex flex-1 flex-col justify-center overflow-x-clip px-4 py-8 sm:py-12">
         {cards.length === 0 ? (
-          <SessionDone nextDueDate={nextDueDate} />
+          <SessionDone isNewWordLimitReached={isNewWordLimitReached} nextDueDate={nextDueDate} />
         ) : currentCard ? (
           <FlashCard
             key={currentCard.lemma}
