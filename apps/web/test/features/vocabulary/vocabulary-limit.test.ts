@@ -48,7 +48,7 @@ describe("buildVocabularyLimitNotices", () => {
       const notices = buildVocabularyLimitNotices({ due_count: 3, new_count: 40, today_review_count: 3, usage: buildFreeUsage(200, 0) })
 
       expect(notices.dailyReviews).toBeNull()
-      expect(notices.cards).toEqual({ heading: "単語帳のカードは 200 枚まで", message: expect.stringContaining("今あるカードの復習は続けられます") })
+      expect(notices.cards).toEqual({ heading: "単語帳のカードは 200 枚まで", message: expect.stringContaining("今あるカードの復習は明日以降も続けられます") })
     })
 
     it("上限に達していても、止めている復習・まだ出ていない単語が無ければ出さない", () => {

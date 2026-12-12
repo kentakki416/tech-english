@@ -34,9 +34,9 @@ const buildDailyReviewLimitNotice = (limit: number): VocabularyLimitNoticeConten
 const buildCardLimitNotice = (limit: number): VocabularyLimitNoticeContent => ({
   heading: `単語帳のカードは ${limit} 枚まで`,
   /**
-   * 行き止まりに読めないよう、今あるカードの復習は続けられることを伝える
+   * 行き止まりに読めないよう、今あるカードの復習は続けられることを伝える。1 日の復習の上限と同じ日にも出るので「今日」とは言わない
    */
-  message: "新しい単語は増やせませんが、今あるカードの復習は続けられます。",
+  message: "新しい単語は増やせませんが、今あるカードの復習は明日以降も続けられます。",
 })
 
 /**
