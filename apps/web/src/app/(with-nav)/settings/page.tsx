@@ -47,7 +47,6 @@ export default async function SettingsPage() {
           <h2 className="text-base font-semibold text-fg" id="character-motion-heading">キャラクターの動き</h2>
           <p className="mt-1 text-sm text-fg-muted">オンにすると、ルミのまばたきや揺れを止め、どの画面でも止まった絵で出します。この端末のブラウザに保存します。</p>
           <CharacterMotionSwitch action={updateCharacterMotionAction} />
-          <p className="mt-1 text-xs text-pretty text-fg-faint">跳ねるなどの 1.5 秒以内の演出は残ります。演出も止めるときは、端末の「動きを減らす」をオンにしてください。</p>
         </section>
 
         <section aria-labelledby="reminder-heading">

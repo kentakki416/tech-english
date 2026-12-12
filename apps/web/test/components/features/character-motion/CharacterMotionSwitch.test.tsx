@@ -16,6 +16,14 @@ describe("CharacterMotionSwitch", () => {
       expect(screen.getByRole<HTMLInputElement>("switch", { name: "キャラクターの動きを止める" }).checked).toBe(true)
     })
 
+    it("短い演出は残ることの注記を、スイッチの説明として読み上げる", () => {
+      render(<CharacterMotionSwitch action={vi.fn()} />)
+
+      const noteId = screen.getByRole("switch", { name: "キャラクターの動きを止める" }).getAttribute("aria-describedby") ?? ""
+      expect(document.getElementById(noteId)?.textContent)
+        .toBe("跳ねるなどの 1.5 秒以内の演出は残ります。演出も止めるときは、端末の「動きを減らす」をオンにしてください。")
+    })
+
     it("オンに切り替えると action に true を送り、保存できたら知らせる", async () => {
       const action = vi.fn(async () => ({ status: "saved" as const }))
       render(
