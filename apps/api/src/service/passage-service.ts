@@ -1,4 +1,4 @@
-import { calculateAliveSince, calculateExpiresAt, type PassageListSort } from "@repo/domain"
+import { calculateAliveSince, calculateExpiresAt, type Passage, type PassageListSort } from "@repo/domain"
 import { badRequestError, err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
@@ -119,7 +119,7 @@ export const getPassageList = async (
 export const getRandomPassageId = async (
   input: { filter: PassageFilterInput; userId: number },
   repo: PassageRepo,
-): Promise<Result<{ id: number; isAttempted: boolean }>> => {
+): Promise<Result<Pick<Passage, "id"> & { isAttempted: boolean }>> => {
   const unattemptedPassageId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: input.userId })
   if (unattemptedPassageId !== null) return ok({ id: unattemptedPassageId, isAttempted: false })
 

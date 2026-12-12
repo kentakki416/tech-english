@@ -45,7 +45,8 @@ const HOME_EVENING_HOUR = 18
 const PASSAGE_LIST_PATH = "/passages"
 
 /**
- * パスを読み込めなかった・現在地が無いときの主要ボタン。行き先はおすすめの 1 問で、ボードが無くても学習を続けられるようにする
+ * パスを読み込めなかった・現在地が無いときの主要ボタン。行き先はおすすめの 1 問（選べなければ問題一覧）で、ボードが無くても学習を続けられるようにする。
+ * 説明はどちらの行き先でも合う文にする
  */
 const HOME_PRIMARY_ACTIONS: Record<HomeState, Omit<HomePrimaryAction, "href">> = {
   finished_today: {
@@ -54,12 +55,12 @@ const HOME_PRIMARY_ACTIONS: Record<HomeState, Omit<HomePrimaryAction, "href">> =
     label: "もう 1 問解く",
   },
   first_time: {
-    caption: "おすすめの 1 問を開きます",
+    caption: "英文を 1 つ読んで、4 択の設問に答えます",
     heading: "最初の 1 問から始めましょう",
     label: "最初の 1 問を解く",
   },
   studying: {
-    caption: "おすすめの 1 問を開きます",
+    caption: "英文を 1 つ読んで、4 択の設問に答えます",
     heading: "今日の 1 問を解きましょう",
     label: "続きから",
   },
@@ -163,7 +164,10 @@ export const resolveHomePrimaryAction = ({
     }
   }
   if (pathStatus === "completed" || pathStatus === "empty") return NO_TILE_ACTIONS[pathStatus]
-  if (pathStatus === "unavailable" || !currentTile) {
+  /**
+   * `!currentTile` は後ろで currentTile を使うために型を絞るだけで、条件は shouldRecommendPassage に含まれる
+   */
+  if (shouldRecommendPassage({ currentTile, pathStatus }) || !currentTile) {
     return { ...HOME_PRIMARY_ACTIONS[state], href: recommendedPassageId === null ? PASSAGE_LIST_PATH : `/passages/${recommendedPassageId}` }
   }
   /**
