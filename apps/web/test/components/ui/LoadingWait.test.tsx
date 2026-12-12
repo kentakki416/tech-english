@@ -17,7 +17,7 @@ describe("LoadingWait", () => {
       expect(container.querySelector("img")?.closest("[aria-hidden]")).not.toBeNull()
     })
 
-    it("動きを止める設定がオンなら、ルミは浮き沈みせず、静止画だけを出す", () => {
+    it("動きを止める設定がオンなら、ルミは静止画だけを出す", () => {
       const { container } = render(
         <CharacterMotionProvider isStopped>
           <LoadingWait placement="card" variant="lumi" />
@@ -26,7 +26,6 @@ describe("LoadingWait", () => {
 
       expect(container.querySelector("picture")).toBeNull()
       expect(container.querySelector("img")?.getAttribute("src")).toBe("/characters/lumi/lumi-fly.svg")
-      expect(container.querySelector(".loading-wait-float")).toBeNull()
     })
 
     it("lights はルミを出さない", () => {

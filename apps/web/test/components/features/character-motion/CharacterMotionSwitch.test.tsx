@@ -67,5 +67,21 @@ describe("CharacterMotionSwitch", () => {
       expect((await screen.findByRole("alert")).textContent).toBe("保存に失敗しました。時間をおいて再度お試しください。")
       expect(screen.getByRole<HTMLInputElement>("switch", { name: "キャラクターの動きを止める" }).checked).toBe(false)
     })
+
+    it("通信に失敗して action が reject しても、失敗の文を出して画面を残す", async () => {
+      const action = vi.fn(async () => {
+        throw new Error("network")
+      })
+      render(
+        <CharacterMotionProvider isStopped={false}>
+          <CharacterMotionSwitch action={action} />
+        </CharacterMotionProvider>,
+      )
+
+      await userEvent.click(screen.getByRole("switch", { name: "キャラクターの動きを止める" }))
+
+      expect((await screen.findByRole("alert")).textContent).toBe("保存に失敗しました。時間をおいて再度お試しください。")
+      expect(screen.getByRole("switch", { name: "キャラクターの動きを止める" })).toBeTruthy()
+    })
   })
 })

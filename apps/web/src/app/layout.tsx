@@ -4,9 +4,7 @@ import type { Metadata } from "next"
 import { IBM_Plex_Mono, IBM_Plex_Sans_JP, Literata, Rubik } from "next/font/google"
 
 import { ScrollToTopOnPathChange } from "@/components/features/navigation/ScrollToTopOnPathChange"
-import { CharacterMotionProvider } from "@/components/ui/character-motion"
 import { EventFlushOnHide } from "@/components/ui/EventFlushOnHide"
-import { readIsCharacterMotionStopped } from "@/features/character-motion/character-motion-cookie"
 
 /**
  * 本文（英文）の書体
@@ -55,18 +53,13 @@ export const metadata: Metadata = {
 
 /**
  * 全部の頁の共通の枠。本文・UI・コード・数字の書体を CSS 変数で渡した body の中に頁を表示し、タブが隠れたときに分析イベントを送る購読と、
- * 頁を移ったら上から開く処理を置く。設定の「キャラクターの動きを止める」を cookie から読み、中の頁のルミに渡す
+ * 頁を移ったら上から開く処理を置く
  */
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  /**
-   * 最初の描画から静止画にするため、ブラウザで読み直さずにサーバーで読む
-   */
-  const isCharacterMotionStopped = await readIsCharacterMotionStopped()
-
   return (
     <html lang="ja">
       <body
@@ -77,7 +70,7 @@ export default async function RootLayout({
           * 頁の中の layout effect（Next.js が # の先へ送るなど）より先に動き、その位置を上へ戻さないよう、頁より前に置く
           */}
         <ScrollToTopOnPathChange />
-        <CharacterMotionProvider isStopped={isCharacterMotionStopped}>{children}</CharacterMotionProvider>
+        {children}
       </body>
     </html>
   )

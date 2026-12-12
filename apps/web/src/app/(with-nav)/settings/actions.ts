@@ -80,7 +80,7 @@ export const updateCharacterMotionAction = async (isStopped: boolean): Promise<U
 
   await saveIsCharacterMotionStopped(parsed.data)
   /**
-   * どの画面のルミも cookie を読む root layout の下にあるので、layout ごと描き直させる
+   * cookie はナビのある画面・読解・章末テスト・単語帳・はじめの設定の layout がそれぞれ読むので、全部の layout を描き直させる
    */
   revalidatePath("/", "layout")
   return { status: "saved" }
