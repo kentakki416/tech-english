@@ -23,6 +23,7 @@ import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
+import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { defineClassNames } from "@/libs/class-names"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
@@ -197,9 +198,9 @@ export function ResultScreen({
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
   const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
   /**
-   * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す
+   * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す（節目のお祝いも開き直しで 2 回出さない）
    */
-  const streakDays = isFirstViewAfterSubmit && result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
+  const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards.streak]) : null
 
   /**
    * 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない。画面の上から読み始めるため）
@@ -400,7 +401,7 @@ export function ResultScreen({
               hasChime={reaction.motion === "celebrate"}
               isAnimated={isFirstViewAfterSubmit}
               reaction={reaction}
-              streakDays={streakDays}
+              streak={streak}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
             >
               {/**

@@ -2,8 +2,11 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react"
 
+import { rescueNoticeStore } from "@/components/features/streak/rescue-notice-store"
+import { StreakMilestoneCelebration } from "@/components/features/streak/StreakMilestoneCelebration"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { describeWrongAnswersLink, type LumiReactionContent } from "@/features/learning-reward/completion-reaction"
+import { describeStreakRewardLines, shouldCelebrateMilestone, type StreakRewardSummary } from "@/features/streak/streak-rewards"
 import { useSoundEffects } from "@/libs/sound-effects"
 
 import { CompletionMotionContext } from "./completion-motion"
@@ -27,7 +30,8 @@ const AFTER_STATS_DELAY_MS = 1000
 
 /**
  * 問題を解いた後の画面の一番上の区画（ルミの反応 → 見出し → 一言 → 得たもの → 連続日数 → 間違えた問題を見るボタン → 足すもの）を出し、出たときに見出しへ focus を移す。
- * isAnimated のときは 1.5 秒以内の出る順で出して効果音（hasChime のとき）を鳴らし、画面のどこかを押すかキーを押すとその時点で最後の状態にする
+ * isAnimated のときは 1.5 秒以内の出る順で出して効果音（hasChime のとき）を鳴らし、画面のどこかを押すかキーを押すとその時点で最後の状態にする。
+ * 連続日数の節目の日は、得たものを見せ終えてから（出る順の後か、押して飛ばした後に）お祝いを重ねる
  */
 export function CompletionHero({
   children,
@@ -35,7 +39,7 @@ export function CompletionHero({
   hasChime,
   isAnimated,
   reaction,
-  streakDays,
+  streak,
   wrongAnswers,
 }: {
   /**
@@ -50,16 +54,22 @@ export function CompletionHero({
   isAnimated: boolean
   reaction: LumiReactionContent
   /**
-   * その日の最初の学習のときだけ連続日数。それ以外は null
+   * isFirstOfDay のときだけ連続日数・救済・節目を出す
    */
-  streakDays: number | null
+  streak: StreakRewardSummary | null
   wrongAnswers: { count: number, onShow: () => void } | null
 }) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [isFinished, setIsFinished] = useState(false)
   const { playChime } = useSoundEffects()
+  /**
+   * 保存のし直しの間は streak が null になってお祝いが外れるので、閉じたことは区画の側で覚え、戻ったときにもう一度出さない
+   */
+  const [isCelebrated, setIsCelebrated] = useState(false)
   const isMoving = isAnimated && !isFinished
+  const streakDay = streak?.isFirstOfDay ? streak : null
+  const lastRescuedDate = streakDay?.rescuedDates.at(-1) ?? null
 
   /**
    * 読み上げを区画の見出しから始め、Tab で区画の下へ進めるようにする。区画は画面の一番上にあるのでスクロールはしない
@@ -67,6 +77,13 @@ export function CompletionHero({
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true })
   }, [])
+
+  /**
+   * 救済が効いた 1 行を見た後に、ホームで同じ救済の日を知らせ直さない
+   */
+  useEffect(() => {
+    if (lastRescuedDate !== null) rescueNoticeStore.recordSeen(lastRescuedDate)
+  }, [lastRescuedDate])
 
   useEffect(() => {
     if (!isAnimated || !hasChime) return
@@ -108,12 +125,18 @@ export function CompletionHero({
         </h2>
         <p className="mt-1 text-sm text-fg-muted motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
         <div className="mt-5 text-left">{children}</div>
-        {streakDays !== null && (
+        {streakDay !== null && (
           <div
-            className="mt-3 flex justify-center motion-safe:animate-completion-rise"
+            className="mt-3 flex flex-col items-center gap-1 motion-safe:animate-completion-rise"
             style={{ "--completion-delay": `${AFTER_STATS_DELAY_MS}ms`, animationDelay: `${AFTER_STATS_DELAY_MS}ms` } as CSSProperties}
           >
-            <StreakNote days={streakDays} />
+            <StreakNote days={streakDay.current} />
+            {describeStreakRewardLines(streakDay).map(line => (
+              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted">
+                <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />
+                {line}
+              </p>
+            ))}
           </div>
         )}
         {wrongAnswers !== null && (
@@ -128,6 +151,9 @@ export function CompletionHero({
         )}
         {extra}
       </section>
+      {!isMoving && !isCelebrated && shouldCelebrateMilestone(streak) && (
+        <StreakMilestoneCelebration milestone={streak.milestone} onClose={() => setIsCelebrated(true)} />
+      )}
     </CompletionMotionContext>
   )
 }
