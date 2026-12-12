@@ -118,7 +118,7 @@ describe("buildStarterVocabularyCatalog", () => {
       ["例文に日本語が入っている", { sentence: "Ensure that the port is not used（使われていない）." }, "sentence"],
       ["例文が文の終わりの記号で終わらない", { sentence: "Ensure that the port is not used" }, "sentence"],
       ["例文のバッククォートが閉じていない", { sentence: "Ensure that `port is free." }, "sentence"],
-      ["知らない項目がある", { meaning_en: "make sure" }, ""],
+      ["知らない項目がある", { meaning_en: "make sure" }, "Unrecognized key"],
     ])("%s は schema_invalid", (_, override, path) => {
       const { catalog, issues } = buildStarterVocabularyCatalog({
         files: new Map([["01-action-verbs.yaml", buildFile("action-verbs", [{ ...ENSURE, ...override }])]]),
