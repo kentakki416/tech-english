@@ -244,7 +244,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
 
   public async summarize(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyCounts> {
     /**
-     * findWords・findDueCards は意味が用意できないカードを返さないので、カードの数と次に出す日も encounters と JOIN した usable_cards から出し、件数をずらさない
+     * findWords・findDueCards は意味が用意できないカードを返さないので、カードの数と次に出す日も encounters と JOIN した usable_cards から出し、一覧・1 回分と食い違わないようにする
      */
     const result = await resolveDrizzleClient(this._db, tx).execute<SummaryRow>(sql`
       ${this._buildEncountersCte(userId)},
