@@ -3,6 +3,7 @@ import Link from "next/link"
 
 import { GoalForm } from "@/components/features/learning-record/GoalForm"
 import { TimezoneSelect } from "@/components/features/learning-record/TimezoneSelect"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { SubmitButton } from "@/components/ui/SubmitButton"
 import { logoutAction } from "@/features/auth/auth.actions"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
@@ -66,7 +67,7 @@ export default async function SettingsPage() {
               <p className="mt-1 text-xs text-fg-muted">学習の記録・目標・リマインダーの設定がすべて削除され、元に戻せません。</p>
             </div>
             <Link
-              className="grid h-9 place-items-center rounded-lg border border-wrong/60 px-4 text-sm text-wrong outline-none hover:bg-wrong-wash focus-visible:ring-2 focus-visible:ring-wrong/60"
+              className={`grid h-9 place-items-center rounded-lg border border-wrong/60 px-4 text-sm text-wrong hover:bg-wrong-wash ${FOCUS_RING_CLASS}`}
               href="/settings/delete-account"
             >
               アカウントを削除

@@ -2,6 +2,8 @@
 
 import { useFormStatus } from "react-dom"
 
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+
 /**
  * 「GitHub でログイン」のボタンを出す。押すと、端末のタイムゾーンを timezone に入れたフォームの値を action に送る
  */
@@ -26,7 +28,7 @@ function SubmitButton() {
   const { pending } = useFormStatus()
   return (
     <button
-      className="inline-flex h-12 items-center gap-3 rounded-lg bg-fg px-5 text-[15px] font-semibold text-canvas outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-focus/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:opacity-70"
+      className={`inline-flex h-12 items-center gap-3 rounded-lg bg-fg px-5 text-[15px] font-semibold text-canvas transition-colors hover:bg-white disabled:opacity-70 ${FOCUS_RING_CLASS}`}
       disabled={pending}
       type="submit"
     >

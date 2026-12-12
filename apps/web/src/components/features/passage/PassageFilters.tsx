@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useOptimistic, useTransition } from "react"
 
+import { FOCUS_RING_CLASS, PEER_FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { buildPassageListPath, type PassageFilterQuery } from "@/features/passage/passage-query"
 
 import { DIFFICULTY_LABELS, DIFFICULTY_ORDER, type PassageDifficulty } from "./labels"
@@ -20,7 +21,7 @@ function FilterChip({ children, isActive, onClick }: { children: React.ReactNode
   return (
     <button
       aria-pressed={isActive}
-      className={`shrink-0 rounded-full border px-3 py-1 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus/60 ${
+      className={`shrink-0 rounded-full border px-3 py-1 text-xs transition-colors ${FOCUS_RING_CLASS} ${
         isActive ? "border-primary/60 bg-primary-wash text-primary" : "border-line text-fg-muted hover:border-line-strong hover:text-fg"
       }`}
       onClick={onClick}
@@ -101,7 +102,7 @@ export function PassageFilters({
             />
             <span
               aria-hidden
-              className="relative h-5 w-9 rounded-full bg-heat-0 ring-1 ring-line-control transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-focus/60 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-fg after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-on-primary"
+              className={`relative h-5 w-9 rounded-full bg-heat-0 ring-1 ring-line-control transition-colors peer-checked:bg-primary after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-fg after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-on-primary ${PEER_FOCUS_RING_CLASS}`}
             />
             未挑戦のみ
           </label>

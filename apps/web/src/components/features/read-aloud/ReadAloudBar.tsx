@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { AttemptBlock } from "@repo/api-schema"
 
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { IconButton } from "@/components/ui/IconButton"
 import { Keycap } from "@/components/ui/Keycap"
 
@@ -53,7 +54,7 @@ function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: R
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={`再生速度 ${rate} 倍`}
-        className="flex h-8 items-center gap-1 rounded-md px-2 font-code text-[12px] text-fg-muted tabular-nums outline-none hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
+        className={`flex h-8 items-center gap-1 rounded-md px-2 font-code text-[12px] text-fg-muted tabular-nums hover:bg-surface hover:text-fg ${FOCUS_RING_CLASS}`}
         onClick={() => setIsOpen(value => !value)}
         type="button"
       >
@@ -169,7 +170,7 @@ export function ReadAloudBar({
       {isActive && (
         <button
           aria-label="読み上げを停止"
-          className="grid size-8 shrink-0 place-items-center rounded-md text-fg-muted outline-none hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
+          className={`grid size-8 shrink-0 place-items-center rounded-md text-fg-muted hover:bg-surface hover:text-fg ${FOCUS_RING_CLASS}`}
           onClick={onStop}
           type="button"
         >
@@ -188,7 +189,7 @@ export function ReadAloudBar({
 export function ReturnToReadingButton({ onClick }: { onClick: () => void }) {
   return (
     <button
-      className="mx-auto mb-2 flex items-center gap-1.5 rounded-full border border-primary/40 bg-raised/95 px-3 py-1.5 text-[12px] text-primary shadow-[0_6px_20px_rgb(0_0_0/0.35)] outline-none backdrop-blur hover:border-primary/70 focus-visible:ring-2 focus-visible:ring-focus/60"
+      className={`mx-auto mb-2 flex items-center gap-1.5 rounded-full border border-primary/40 bg-raised/95 px-3 py-1.5 text-[12px] text-primary shadow-[0_6px_20px_rgb(0_0_0/0.35)] backdrop-blur hover:border-primary/70 ${FOCUS_RING_CLASS}`}
       onClick={onClick}
       type="button"
     >

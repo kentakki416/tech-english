@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { GetUserAttemptsResponse, GetUserCalendarResponse, LearningRecordAttemptResponse } from "@repo/api-schema"
 
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { defineClassNames } from "@/libs/class-names"
 import { formatDayLabel, formatSeconds, formatStudyDaySummary } from "@/libs/format"
 
@@ -198,7 +199,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             <button
               key={option}
               aria-pressed={view === option}
-              className={`rounded px-2.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
+              className={`rounded px-2.5 py-1 ${FOCUS_RING_CLASS} ${
                 view === option ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
               }`}
               onClick={() => {
@@ -215,7 +216,10 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
 
       {view === "year" ? (
         <div className="mt-4 overflow-x-auto pb-2" ref={yearScrollAreaRef}>
-          <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2">
+          {/**
+            * 右端の列のフォーカスの輪が、横のスクロールの端で切れないように右を空ける
+            */}
+          <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2 pr-1">
             <span />
             <div className="flex gap-[3px] text-[10px] text-fg-faint">
               {monthLabels.map((label, index) => (
@@ -235,7 +239,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                       key={day.date}
                       aria-label={buildDayCellLabel(day.date, day, " ")}
                       aria-pressed={day.date === selectedDate}
-                      className={`size-[11px] rounded-[2px] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-focus/60 ${getLevelClass(day.level)} ${
+                      className={`size-[11px] rounded-[2px] transition-shadow ${FOCUS_RING_CLASS} ${getLevelClass(day.level)} ${
                         day.date === selectedDate ? "ring-1 ring-fg ring-offset-1 ring-offset-canvas" : ""
                       } ${day.date === today && day.level > 0 ? "shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
                       onClick={() => setSelectedDate(day.date)}
@@ -253,7 +257,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
           <div className="flex items-center gap-1">
             <button
               aria-label="前の月"
-              className="grid size-7 place-items-center rounded-md text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
+              className={`grid size-7 place-items-center rounded-md text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS}`}
               onClick={() => showMonth(shiftMonth(month, -1))}
               type="button"
             >
@@ -262,7 +266,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             <p aria-live="polite" className="min-w-14 text-center text-sm text-fg-muted">{monthLabel}</p>
             <button
               aria-label="次の月"
-              className="grid size-7 place-items-center rounded-md text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted"
+              className={`grid size-7 place-items-center rounded-md text-fg-muted hover:bg-raised hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted ${FOCUS_RING_CLASS}`}
               disabled={month >= currentMonth}
               onClick={() => showMonth(shiftMonth(month, 1))}
               type="button"
@@ -291,7 +295,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                   key={date}
                   aria-label={buildDayCellLabel(date, day, " ")}
                   aria-pressed={date === selectedDate}
-                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60 sm:aspect-[4/3] ${
+                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left sm:aspect-[4/3] ${FOCUS_RING_CLASS} ${
                     date === selectedDate ? "border-fg/60" : "border-line"
                   } ${isFuture ? "opacity-35" : "hover:border-line-strong"}`}
                   disabled={isFuture}

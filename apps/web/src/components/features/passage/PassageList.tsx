@@ -7,6 +7,7 @@ import { useState, useTransition } from "react"
 import type { GetPassageListResponse, PassageListItemResponse } from "@repo/api-schema"
 
 import { Button } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { EmptyStateLumi } from "@/components/ui/Lumi"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { buildPassageSearchParams, isPassageFilterActive, type PassageFilterQuery } from "@/features/passage/passage-query"
@@ -97,7 +98,7 @@ export function PassageList({ initialPage, query }: { initialPage: GetPassageLis
         {passages.map(passage => (
           <li key={passage.id}>
             <Link
-              className="group -mx-3 grid gap-x-6 gap-y-2 rounded-lg px-3 py-4 outline-none transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60 md:grid-cols-[minmax(0,1fr)_auto]"
+              className={`group -mx-3 grid gap-x-6 gap-y-2 rounded-lg px-3 py-4 transition-colors hover:bg-surface md:grid-cols-[minmax(0,1fr)_auto] ${FOCUS_RING_CLASS}`}
               href={`/passages/${passage.id}`}
             >
               <div className="min-w-0">
