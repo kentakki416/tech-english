@@ -36,14 +36,14 @@ export class VocabularyWordsController {
   ) {}
 
   /**
-   * 自分の単語（まだ出ていない・復習中・覚えた のどれか 1 つの区分）を、意味と出会った 1 文と合わせて見出し語の順に cursor で区切って返す
+   * 自分の単語（まだ出ていない・復習中・覚えた のどれか 1 つの区分。q があればその文字で始まる見出し語だけ）を、意味と出会った 1 文と合わせて見出し語の順に cursor で区切って返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const query = parseRequest(getVocabularyWordsQueryStringSchema, req.query)
 
     const result = await service.vocabulary.getVocabularyWords(
       req.userId!,
-      { cursor: query.cursor, limit: query.limit, status: query.status },
+      { cursor: query.cursor, lemmaPrefix: query.q, limit: query.limit, status: query.status },
       { userRepository: this._userRepository, vocabularyRepository: this._vocabularyRepository },
     )
     if (!result.ok) {

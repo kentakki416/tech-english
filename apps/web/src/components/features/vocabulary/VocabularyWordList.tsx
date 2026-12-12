@@ -105,10 +105,14 @@ function WordRow({ word }: { word: VocabularyWordResponse }) {
 }
 
 /**
- * 区分 status の単語の一覧を、1 枚の枠の中に行を線で区切って出す。「さらに表示」で 2 ページ目以降を取得して後ろに足し、
- * 1 語も無いときは区分ごとの空の案内を出す
+ * 区分 status（searchQuery があればその文字で始まる見出し語）の単語の一覧を、1 枚の枠の中に行を線で区切って出す。
+ * 「さらに表示」で 2 ページ目以降を同じ条件で取得して後ろに足し、1 語も無いときは区分ごと（探しているときは探し方）の空の案内を出す
  */
-export function VocabularyWordList({ initialPage, status }: { initialPage: GetVocabularyWordsResponse, status: VocabularyWordStatus }) {
+export function VocabularyWordList({ initialPage, searchQuery = null, status }: {
+  initialPage: GetVocabularyWordsResponse
+  searchQuery?: string | null
+  status: VocabularyWordStatus
+}) {
   const [words, setWords] = useState(initialPage.words)
   const [nextCursor, setNextCursor] = useState(initialPage.next_cursor)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
@@ -122,7 +126,7 @@ export function VocabularyWordList({ initialPage, status }: { initialPage: GetVo
     setIsLoadingMore(true)
     setLoadError(null)
     try {
-      const res = await fetch(`/api/vocabulary/words?${buildVocabularyWordsSearchParams({ cursor: nextCursor, status })}`)
+      const res = await fetch(`/api/vocabulary/words?${buildVocabularyWordsSearchParams({ cursor: nextCursor, q: searchQuery ?? undefined, status })}`)
       if (!res.ok) throw new Error(`status ${res.status}`)
       const page = await res.json() as GetVocabularyWordsResponse
       setWords(current => [...current, ...page.words])
@@ -135,10 +139,10 @@ export function VocabularyWordList({ initialPage, status }: { initialPage: GetVo
   }
 
   if (words.length === 0) {
-    const emptyGuide = describeEmptyVocabularyWordList(status)
+    const emptyGuide = describeEmptyVocabularyWordList(status, searchQuery)
     return (
       <div className="mt-6 rounded-xl border border-dashed border-line-strong px-6 pt-3 pb-8 text-center sm:py-12">
-        <EmptyStateLumi className="mx-auto" pose={status === "mastered" ? "think" : "read"} />
+        <EmptyStateLumi className="mx-auto" pose={status === "mastered" || searchQuery !== null ? "think" : "read"} />
         <p className="mt-2 text-base font-medium text-fg sm:mt-4">{emptyGuide.title}</p>
         <p className="mt-2 text-sm text-fg-muted">{emptyGuide.body}</p>
         <ButtonLink className="mt-3 sm:mt-5" href={emptyGuide.actionHref} variant="secondary">{emptyGuide.actionLabel}</ButtonLink>

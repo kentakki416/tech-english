@@ -49,9 +49,9 @@ export type VocabularyWord = {
 }
 
 /**
- * cursor は前のページの最後の見出し語。null なら先頭から
+ * cursor は前のページの最後の見出し語で、null なら先頭から。lemmaPrefix は見出し語の始まり（小文字）で、null なら絞らない
  */
-export type FindVocabularyWordsQuery = { cursor: string | null; limit: number; status: VocabularyWordStatus }
+export type FindVocabularyWordsQuery = { cursor: string | null; lemmaPrefix: string | null; limit: number; status: VocabularyWordStatus }
 
 export type VocabularyCounts = {
   dueCount: number
@@ -100,7 +100,7 @@ export interface VocabularyRepository {
    */
   findReviewedCard(userId: number, clientReviewId: string, tx: TransactionContext): Promise<VocabularyCard | null>
   /**
-   * 単語の一覧を、区分で絞って見出し語の昇順（バイト順）に、cursor の見出し語より後ろから limit 件返す。
+   * 単語の一覧を、区分（と lemmaPrefix があればその文字で始まる見出し語）で絞って見出し語の昇順（バイト順）に、cursor の見出し語より後ろから limit 件返す。
    * new はカードの無い見出し語、learning は段階が VOCABULARY_MASTERED_STAGE より前のカード、mastered は VOCABULARY_MASTERED_STAGE のカード。
    * 中身の材料が無い（意味が用意できない）見出し語は返さない
    */
