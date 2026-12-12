@@ -5,9 +5,13 @@ import { buildVocabularyWordListPath, VOCABULARY_WORD_STATUS_TABS, type Vocabula
 
 /**
  * 単語の一覧の区分（これから・復習中・覚えた単語）を、語数の付いた下線のタブで並べる。今の区分（current）は太字と下の黄緑の線で示し、
- * ほかのタブはその区分の一覧へのリンクにする
+ * ほかのタブはその区分の一覧へのリンクにする。searchQuery で探している間は、区分を変えても同じ文字で探したままにする
  */
-export function VocabularyWordStatusTabs({ counts, current }: { counts: Record<VocabularyWordStatus, number>, current: VocabularyWordStatus }) {
+export function VocabularyWordStatusTabs({ counts, current, searchQuery = null }: {
+  counts: Record<VocabularyWordStatus, number>
+  current: VocabularyWordStatus
+  searchQuery?: string | null
+}) {
   return (
     <nav aria-label="単語の区分" className="mt-6 border-b border-line">
       <ul className="flex">
@@ -22,7 +26,7 @@ export function VocabularyWordStatusTabs({ counts, current }: { counts: Record<V
                     ? "font-bold text-fg after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primary"
                     : "text-fg-muted hover:text-fg"
                 }`}
-                href={buildVocabularyWordListPath(tab.status)}
+                href={buildVocabularyWordListPath(tab.status, searchQuery)}
                 scroll={false}
               >
                 {tab.label}

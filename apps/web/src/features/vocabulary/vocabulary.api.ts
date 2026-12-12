@@ -32,7 +32,7 @@ export const vocabularyApi = {
     return getVocabularySummaryResponseSchema.parse(raw)
   },
   /**
-   * 自分の単語のうち query の区分の 1 ページ分（見出し語の順に api の既定の 20 語）を、cursor より後から api で取得する
+   * 自分の単語のうち query の区分（q があればその文字で始まる見出し語）の 1 ページ分（見出し語の順に api の既定の 20 語）を、cursor より後から api で取得する
    */
   getWords: async (query: VocabularyWordsQuery): Promise<GetVocabularyWordsResponse> => {
     const raw = await apiClient.get<unknown>(`/api/vocabulary/words?${buildVocabularyWordsSearchParams(query)}`)

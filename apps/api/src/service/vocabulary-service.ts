@@ -239,11 +239,12 @@ export type VocabularyWordPage = { nextCursor: string | null; words: VocabularyW
 
 /**
  * 単語帳の単語の一覧を、区分（まだ出ていない・復習中・覚えた）で絞って見出し語の順に limit 語まで、カードと同じ中身（意味・1 文）で返す。
+ * lemmaPrefix があれば、見出し語と同じ形（小文字）にそろえて、それで始まる見出し語だけにする。
  * 続きがあれば次の cursor（このページの最後の見出し語）も返す。何も書き込まない。ユーザーが居なければ 401
  */
 export const getVocabularyWords = async (
   userId: number,
-  query: Pick<FindVocabularyWordsQuery, "limit" | "status"> & { cursor?: string },
+  query: Pick<FindVocabularyWordsQuery, "limit" | "status"> & { cursor?: string; lemmaPrefix?: string },
   repo: VocabularyReadRepo,
 ): Promise<Result<VocabularyWordPage>> => {
   const userResult = await findUser(userId, repo)
@@ -251,6 +252,7 @@ export const getVocabularyWords = async (
 
   const fetchedWords = await repo.vocabularyRepository.findWords(userId, {
     cursor: query.cursor ?? null,
+    lemmaPrefix: query.lemmaPrefix === undefined ? null : normalizeVocabularyLemma(query.lemmaPrefix),
     limit: query.limit + 1,
     status: query.status,
   })

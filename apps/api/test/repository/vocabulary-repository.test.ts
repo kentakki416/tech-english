@@ -301,7 +301,7 @@ describe("VocabularyRepository", () => {
         await insertStarterVocabularyEntry({ lemma: "option", position: 1, sentence: "Pass the option to the CLI.", surface: "option" })
         await insertVocabularyCard(user.id, { lemma: "escape hatch" })
 
-        const words = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "new" })
+        const words = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "new" })
 
         /**
          * 「opt out of」が「option」より前なのは、空白を飛ばさずに比べるバイト順だから（言語の照合順序なら後になる）
@@ -319,8 +319,8 @@ describe("VocabularyRepository", () => {
         await insertVocabularyCard(user.id, { dueDate: "2026-11-13", lemma: "escape hatch", stage: 3 })
         await insertVocabularyCard(user.id, { dueDate: null, lemma: "opt out of", stage: 4 })
 
-        const learning = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "learning" })
-        const mastered = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "mastered" })
+        const learning = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "learning" })
+        const mastered = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "mastered" })
 
         expect(learning.map(({ card }) => card)).toEqual([
           { dueDate: "2026-11-13", id: expect.any(Number), lemma: "escape hatch", stage: 3 },
@@ -334,8 +334,8 @@ describe("VocabularyRepository", () => {
         const user = await insertAttemptUser()
         await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
 
-        const afterListed = await vocabularyRepository.findWords(user.id, { cursor: "escape hatch", limit: 1, status: "new" })
-        const afterUnlisted = await vocabularyRepository.findWords(user.id, { cursor: "p", limit: 10, status: "new" })
+        const afterListed = await vocabularyRepository.findWords(user.id, { cursor: "escape hatch", lemmaPrefix: null, limit: 1, status: "new" })
+        const afterUnlisted = await vocabularyRepository.findWords(user.id, { cursor: "p", lemmaPrefix: null, limit: 10, status: "new" })
 
         expect(afterListed.map(({ encounter }) => encounter.lemma)).toEqual(["opt out of"])
         expect(afterUnlisted.map(({ encounter }) => encounter.lemma)).toEqual(["stay in sync with"])
@@ -347,20 +347,51 @@ describe("VocabularyRepository", () => {
         await insertVocabularyCard(user.id, { dueDate: null, lemma: "escape hatch", stage: 4 })
         await insertVocabularyCard(user.id, { dueDate: null, lemma: "opt out of", stage: 4 })
 
-        const words = await vocabularyRepository.findWords(user.id, { cursor: "escape hatch", limit: 10, status: "mastered" })
+        const words = await vocabularyRepository.findWords(user.id, { cursor: "escape hatch", lemmaPrefix: null, limit: 10, status: "mastered" })
 
         expect(words.map(({ encounter }) => encounter.lemma)).toEqual(["opt out of"])
+      })
+
+      it("lemmaPrefix で始まる見出し語（その文字と同じ見出し語も入る）だけを、区分と cursor の条件と一緒に返す", async () => {
+        const user = await insertAttemptUser()
+        await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        await insertStarterVocabularyEntry({ lemma: "option", sentence: "Pass the option to the CLI.", surface: "option" })
+        await insertVocabularyCard(user.id, { dueDate: null, lemma: "escape hatch", stage: 4 })
+        await insertVocabularyCard(user.id, { dueDate: null, lemma: "stay in sync with", stage: 4 })
+
+        const newWords = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: "opt", limit: 10, status: "new" })
+        const afterCursor = await vocabularyRepository.findWords(user.id, { cursor: "opt out of", lemmaPrefix: "opt", limit: 10, status: "new" })
+        const wholeLemma = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: "opt out of", limit: 10, status: "new" })
+        const mastered = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: "e", limit: 10, status: "mastered" })
+
+        expect(newWords.map(({ encounter }) => encounter.lemma)).toEqual(["opt out of", "option"])
+        expect(afterCursor.map(({ encounter }) => encounter.lemma)).toEqual(["option"])
+        expect(wholeLemma.map(({ encounter }) => encounter.lemma)).toEqual(["opt out of"])
+        expect(mastered.map(({ card }) => card?.lemma)).toEqual(["escape hatch"])
       })
     })
 
     describe("異常系（出さないもの）", () => {
+      it("lemmaPrefix の % と _ は任意の文字として効かず、その文字で始まる見出し語が無ければ何も返さない", async () => {
+        const user = await insertAttemptUser()
+        await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+
+        const percent = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: "%", limit: 10, status: "new" })
+        const underscore = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: "_scape", limit: 10, status: "new" })
+        const longer = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: "opt out of it", limit: 10, status: "new" })
+
+        expect(percent).toEqual([])
+        expect(underscore).toEqual([])
+        expect(longer).toEqual([])
+      })
+
       it("中身の材料が無いカード（候補から消えた見出し語）は返さない", async () => {
         const user = await insertAttemptUser()
         await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
         await insertVocabularyCard(user.id, { dueDate: null, lemma: "vanished", stage: 4 })
         await insertVocabularyCard(user.id, { dueDate: null, lemma: "opt out of", stage: 4 })
 
-        const words = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "mastered" })
+        const words = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "mastered" })
 
         expect(words.map(({ encounter }) => encounter.lemma)).toEqual(["opt out of"])
       })
@@ -372,8 +403,8 @@ describe("VocabularyRepository", () => {
         await insertReadPassage(otherUser.id, "2026-10-10T03:00:00.000Z")
         await insertVocabularyCard(otherUser.id, { lemma: "escape hatch", stage: 1 })
 
-        const learning = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "learning" })
-        const newWords = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "new" })
+        const learning = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "learning" })
+        const newWords = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "new" })
 
         expect(learning).toEqual([])
         expect(newWords.map(({ encounter }) => encounter.lemma)).toEqual(["escape hatch", "opt out of", "stay in sync with"])
@@ -440,8 +471,8 @@ describe("VocabularyRepository", () => {
       await testDb.update(passages).set({ status: "draft" }).where(eq(passages.id, read.passage.id))
 
       const summary = await vocabularyRepository.summarize(user.id, "2026-10-14")
-      const learning = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "learning" })
-      const mastered = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "mastered" })
+      const learning = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "learning" })
+      const mastered = await vocabularyRepository.findWords(user.id, { cursor: null, lemmaPrefix: null, limit: 10, status: "mastered" })
       const due = await vocabularyRepository.findDueCards(user.id, "2026-10-14", 10)
 
       expect(summary).toEqual({ dueCount: 0, learningCount: 1, masteredCount: 1, newCount: 0, newStartedTodayCount: 0, nextDueDate: "2026-10-20" })

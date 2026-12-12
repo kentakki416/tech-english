@@ -123,6 +123,19 @@ describe("VocabularyWordList", () => {
       expect(fetchMock).toHaveBeenCalledWith("/api/vocabulary/words?status=learning&cursor=by+default")
       expect(screen.queryByRole("button", { name: "さらに表示" })).toBeNull()
     })
+
+    it("探している間の「さらに表示」は、同じ文字で探した続きを取る", async () => {
+      const user = userEvent.setup()
+      const bypassWord = { ...DICTIONARY_WORD, lemma: "bypass", surface: "bypass" }
+      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ next_cursor: null, words: [bypassWord] })))
+      vi.stubGlobal("fetch", fetchMock)
+      render(<VocabularyWordList initialPage={{ next_cursor: "by default", words: [STARTER_WORD] }} searchQuery="by" status="learning" />)
+
+      await user.click(screen.getByRole("button", { name: "さらに表示" }))
+
+      expect(await screen.findByRole("button", { name: /bypass/ })).toBeTruthy()
+      expect(fetchMock).toHaveBeenCalledWith("/api/vocabulary/words?status=learning&q=by&cursor=by+default")
+    })
   })
 
   describe("異常系", () => {
@@ -142,6 +155,13 @@ describe("VocabularyWordList", () => {
 
       expect(screen.getByText("覚えた単語はまだありません")).toBeTruthy()
       expect(screen.getByRole("link", { name: "単語帳へ" }).getAttribute("href")).toBe("/vocabulary")
+    })
+
+    it("探して見つからなければ、探し方の案内と、探すのをやめるリンクを出す", () => {
+      render(<VocabularyWordList initialPage={{ next_cursor: null, words: [] }} searchQuery="xyz" status="new" />)
+
+      expect(screen.getByText("「xyz」で始まる単語はありません")).toBeTruthy()
+      expect(screen.getByRole("link", { name: "探すのをやめる" }).getAttribute("href")).toBe("/vocabulary/words?status=new")
     })
   })
 })

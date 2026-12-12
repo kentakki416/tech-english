@@ -133,6 +133,38 @@ describe("GET /api/vocabulary/words", () => {
       expect(second.body).toEqual({ next_cursor: null, words: [expect.objectContaining({ lemma: "stay in sync with" })] })
     })
 
+    it("q を付けると、区分の中でその文字で始まる見出し語だけを、大文字小文字を区別せずに返す", async () => {
+      const { token, user } = await createTestUser()
+      await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      await insertStarterVocabularyEntry({ lemma: "option", sentence: "Pass the option to the CLI.", surface: "option" })
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-20", lemma: "escape hatch", stage: 1 })
+
+      const newWords = await request(app).get("/api/vocabulary/words").query({ q: "OPT", status: "new" }).set("Authorization", `Bearer ${token}`)
+      const learning = await request(app).get("/api/vocabulary/words").query({ q: "es", status: "learning" }).set("Authorization", `Bearer ${token}`)
+      const unmatched = await request(app).get("/api/vocabulary/words").query({ q: "st", status: "learning" }).set("Authorization", `Bearer ${token}`)
+
+      expect(newWords.status).toBe(200)
+      expect(newWords.body.words.map((word: { lemma: string }) => word.lemma)).toEqual(["opt out of", "option"])
+      expect(learning.body.words.map((word: { lemma: string }) => word.lemma)).toEqual(["escape hatch"])
+      expect(unmatched.body).toEqual({ next_cursor: null, words: [] })
+    })
+
+    it("q と cursor を一緒に渡すと、q で絞った語の続きを返す", async () => {
+      const { token, user } = await createTestUser()
+      await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      await insertStarterVocabularyEntry({ lemma: "option", sentence: "Pass the option to the CLI.", surface: "option" })
+
+      const first = await request(app).get("/api/vocabulary/words").query({ limit: 1, q: "opt", status: "new" }).set("Authorization", `Bearer ${token}`)
+      const second = await request(app)
+        .get("/api/vocabulary/words")
+        .query({ cursor: first.body.next_cursor, limit: 1, q: "opt", status: "new" })
+        .set("Authorization", `Bearer ${token}`)
+
+      expect(first.body.words.map((word: { lemma: string }) => word.lemma)).toEqual(["opt out of"])
+      expect(first.body.next_cursor).toBe("opt out of")
+      expect(second.body).toEqual({ next_cursor: null, words: [expect.objectContaining({ lemma: "option" })] })
+    })
+
     it("ちょうど limit 語なら next_cursor は null（境界値）", async () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
@@ -161,6 +193,8 @@ describe("GET /api/vocabulary/words", () => {
       ["limit が 51", "status=new&limit=51"],
       ["cursor が空", "status=new&cursor="],
       ["cursor が 201 文字", `status=new&cursor=${"a".repeat(201)}`],
+      ["q が空白だけ", "status=new&q=%20%20"],
+      ["q が 201 文字", `status=new&q=${"a".repeat(201)}`],
     ])("%s なら 400", async (_label, queryString) => {
       const { token } = await createTestUser()
 
