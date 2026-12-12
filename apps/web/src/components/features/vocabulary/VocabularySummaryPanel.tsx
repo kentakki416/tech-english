@@ -1,6 +1,9 @@
+import Link from "next/link"
+
 import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
 import { ButtonLink } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { EmptyStateLumi } from "@/components/ui/Lumi"
 import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
@@ -46,7 +49,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 
 /**
  * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と問題一覧への案内）、
- * 最初のカードの見本、復習中・覚えた単語の数と復習の間隔を並べる。単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
+ * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
   const todayCardCount = Math.min(summary.due_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
@@ -102,9 +105,17 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
       </section>
 
       <section className="mt-8 grid gap-6 border-t border-line pt-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-12">
-        <div className="flex gap-8">
-          <CountStat label="復習中" unit="語" value={summary.learning_count} />
-          <CountStat label="覚えた単語" unit="語" value={summary.mastered_count} />
+        <div>
+          <div className="flex gap-8">
+            <CountStat label="復習中" unit="語" value={summary.learning_count} />
+            <CountStat label="覚えた単語" unit="語" value={summary.mastered_count} />
+          </div>
+          <Link
+            className={`mt-1 inline-flex min-h-11 items-center text-sm font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary ${FOCUS_RING_CLASS}`}
+            href="/vocabulary/words"
+          >
+            単語の一覧を見る
+          </Link>
         </div>
         <div>
           <p className="text-xs text-fg-muted">復習の間隔</p>

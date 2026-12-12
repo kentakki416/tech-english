@@ -1,0 +1,37 @@
+import Link from "next/link"
+
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { buildVocabularyWordListPath, VOCABULARY_WORD_STATUS_TABS, type VocabularyWordStatus } from "@/features/vocabulary/vocabulary-word-list"
+
+/**
+ * 単語の一覧の区分（まだ・復習中・覚えた）を、語数の付いた下線のタブで並べる。今の区分（current）は太字と下の黄緑の線で示し、
+ * ほかのタブはその区分の一覧へのリンクにする
+ */
+export function VocabularyWordStatusTabs({ counts, current }: { counts: Record<VocabularyWordStatus, number>, current: VocabularyWordStatus }) {
+  return (
+    <nav aria-label="単語の区分" className="mt-6 border-b border-line">
+      <ul className="flex">
+        {VOCABULARY_WORD_STATUS_TABS.map(tab => {
+          const isCurrent = tab.status === current
+          return (
+            <li key={tab.status} className="flex-1 sm:flex-none">
+              <Link
+                aria-current={isCurrent ? "page" : undefined}
+                className={`relative flex h-12 items-center justify-center gap-1.5 rounded-t-control px-4 text-[15px] transition-[color] duration-[160ms] sm:px-5 ${FOCUS_RING_CLASS} ${
+                  isCurrent
+                    ? "font-bold text-fg after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primary"
+                    : "text-fg-muted hover:text-fg"
+                }`}
+                href={buildVocabularyWordListPath(tab.status)}
+                scroll={false}
+              >
+                {tab.label}
+                <span className={`rounded-full px-1.5 text-xs tabular-nums ${isCurrent ? "bg-raised text-fg" : "text-fg-faint"}`}>{counts[tab.status]}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
