@@ -15,14 +15,14 @@ describe("VocabularyWordStatusTabs", () => {
       ])
     })
 
-    it("探している間は、どの区分のタブも同じ文字で探したままの一覧へのリンクにする", () => {
+    it("探している間は、区分の全体の語数を出さず、どの区分のタブも同じ文字で探したままの一覧へのリンクにする", () => {
       render(<VocabularyWordStatusTabs counts={{ learning: 12, mastered: 3, new: 297 }} current="new" searchQuery="dep" />)
 
       const links = within(screen.getByRole("navigation", { name: "単語の区分" })).getAllByRole("link")
-      expect(links.map(link => link.getAttribute("href"))).toEqual([
-        "/vocabulary/words?status=new&q=dep",
-        "/vocabulary/words?status=learning&q=dep",
-        "/vocabulary/words?status=mastered&q=dep",
+      expect(links.map(link => [link.textContent, link.getAttribute("href")])).toEqual([
+        ["これから", "/vocabulary/words?status=new&q=dep"],
+        ["復習中", "/vocabulary/words?status=learning&q=dep"],
+        ["覚えた単語", "/vocabulary/words?status=mastered&q=dep"],
       ])
     })
 
