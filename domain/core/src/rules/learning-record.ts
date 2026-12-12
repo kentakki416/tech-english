@@ -8,6 +8,8 @@ import type { CalendarLevel, StreakSummary, WeekRange } from "../types/goal"
 
 const MILLISECONDS_PER_DAY = 86_400_000
 
+const DAYS_PER_WEEK = 7
+
 /**
  * 色の段階が上がる学習秒数の上限（5 分 / 15 分 / 30 分。上限ちょうどは下の段階）
  */
@@ -84,4 +86,15 @@ export const getWeekRange = (today: string): WeekRange => {
   const mondayOffset = (new Date(convertDateToUtcMilliseconds(today)).getUTCDay() + 6) % 7
   const start = addDaysToDate(today, -mondayOffset)
   return { end: addDaysToDate(start, 6), start }
+}
+
+/**
+ * today の週（月曜始まり）で終わる、直近 weekCount 週の範囲を古い順に返す
+ */
+export const listRecentWeeks = (today: string, weekCount: number): WeekRange[] => {
+  const thisWeekStart = getWeekRange(today).start
+  return Array.from({ length: weekCount }, (_, index) => {
+    const start = addDaysToDate(thisWeekStart, -DAYS_PER_WEEK * (weekCount - 1 - index))
+    return { end: addDaysToDate(start, DAYS_PER_WEEK - 1), start }
+  })
 }

@@ -177,7 +177,7 @@ const resolveSavedStudySchedule = (goal: UserGoal | null, timeZone: string): Sav
 /**
  * 正答数と設問の数に、正答率（四捨五入した整数 %）を足して返す。設問が 0 問なら正答率は null
  */
-const calculateAccuracy = (count: AccuracyCount): Accuracy => ({
+export const calculateAccuracy = (count: AccuracyCount): Accuracy => ({
   accuracyPercent: count.questionCount === 0 ? null : Math.round((count.correctCount / count.questionCount) * 100),
   correctCount: count.correctCount,
   questionCount: count.questionCount,

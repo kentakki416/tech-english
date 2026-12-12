@@ -1,5 +1,6 @@
 import { XP_RULES } from "../const/xp"
-import type { XpAward, XpBreakdownItem, XpSourceCounts } from "../types/xp"
+import type { WeekRange } from "../types/goal"
+import type { DailyXpActivityCounts, WeeklyXp, XpAward, XpBreakdownItem, XpSourceCounts } from "../types/xp"
 
 /**
  * XP の内訳から、内訳と獲得した XP の合計（earned）をまとめた XpAward を作る
@@ -109,3 +110,24 @@ export const calculateXpTotal = (counts: XpSourceCounts): number =>
   + counts.grammarSections.firstCorrectCount * XP_RULES.grammarSectionCompleted.perCorrectAnswer
   + counts.grammarTests.completedCount * XP_RULES.grammarTestCompleted.base
   + counts.grammarTests.gainedCorrectCount * XP_RULES.grammarTestCompleted.perCorrectAnswer
+
+/**
+ * 週（weeks）ごとに、その週に得た XP を weeks の順に求める。activityCounts は日ごとの XP の元になる活動の数、
+ * unitCompletionDates はユニットを終えた日（終えたユニット 1 つにつき 1 つ）。どの週にも入らない日は数えない
+ */
+export const summarizeWeeklyXp = ({
+  activityCounts,
+  unitCompletionDates,
+  weeks,
+}: {
+  activityCounts: readonly DailyXpActivityCounts[]
+  unitCompletionDates: readonly string[]
+  weeks: readonly WeekRange[]
+}): WeeklyXp[] =>
+  weeks.map((week) => {
+    const activityXp = activityCounts
+      .filter((counts) => counts.date >= week.start && counts.date <= week.end)
+      .reduce((sum, counts) => sum + calculateXpTotal({ ...counts, completedUnitCount: 0 }), 0)
+    const completedUnitCount = unitCompletionDates.filter((date) => date >= week.start && date <= week.end).length
+    return { ...week, xp: activityXp + completedUnitCount * XP_RULES.unitCompleted }
+  })

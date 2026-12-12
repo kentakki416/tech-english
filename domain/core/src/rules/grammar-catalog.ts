@@ -1,8 +1,9 @@
 import { GRAMMAR_EXAMPLE_SOURCES } from "../const/grammar"
-import type { GrammarExampleSource } from "../types/grammar"
+import type { GrammarExampleSource, GrammarSectionProgress } from "../types/grammar"
 import type { GrammarCatalog, GrammarCatalogChapter } from "../types/grammar-catalog"
 import type { Plan } from "../types/plan"
 
+import { buildGrammarTestKey } from "./grammar"
 import { isPlanAtLeast } from "./plan"
 
 const TOP_SOURCE_COUNT = 2
@@ -66,3 +67,20 @@ export const listLockedGrammarChapterKeys = (catalog: GrammarCatalog, plan: Plan
     .flatMap((part) => part.chapters)
     .filter((chapter) => isGrammarChapterLocked({ chapter, plan }))
     .map((chapter) => chapter.key))
+
+/**
+ * 文法の章の数と、そのうち全部の節を完了して章末テストを採点した章（合格は問わない）の数を返す。
+ * progressList はユーザーの節と章末テストの進み（章末テストの行のキーは `{章のキー}.test`）。完了の時刻のある行を終えたとみなす
+ */
+export const summarizeGrammarChapterCompletion = (
+  catalog: GrammarCatalog,
+  progressList: readonly Pick<GrammarSectionProgress, "completedAt" | "sectionKey">[],
+): { chapterCount: number; completedChapterCount: number } => {
+  const completedKeys = new Set(progressList.filter((progress) => progress.completedAt !== null).map((progress) => progress.sectionKey))
+  const chapters = catalog.parts.flatMap((part) => part.chapters)
+  const completedChapters = chapters.filter((chapter) =>
+    chapter.sections.length > 0
+    && chapter.sections.every((section) => completedKeys.has(section.key))
+    && completedKeys.has(buildGrammarTestKey(chapter.key)))
+  return { chapterCount: chapters.length, completedChapterCount: completedChapters.length }
+}

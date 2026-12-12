@@ -42,6 +42,7 @@ export const createMockLearningRecordRepository = () => ({
     readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
     vocabularyReviewCount: 0,
   }),
+  countXpActivitiesByDate: vi.fn<LearningRecordRepository["countXpActivitiesByDate"]>().mockResolvedValue([]),
   findGrammarActivityFacts: vi.fn<LearningRecordRepository["findGrammarActivityFacts"]>().mockResolvedValue(null),
   findGrammarTestSubmissionFacts: vi.fn<LearningRecordRepository["findGrammarTestSubmissionFacts"]>().mockResolvedValue(null),
   findPathCompletions: vi.fn<LearningRecordRepository["findPathCompletions"]>().mockResolvedValue([]),
@@ -56,6 +57,7 @@ export const createMockLearningRecordRepository = () => ({
   summarizeNoAssistAccuracy: vi
     .fn<LearningRecordRepository["summarizeNoAssistAccuracy"]>()
     .mockResolvedValue({ correctCount: 0, questionCount: 0 }),
+  summarizeReadingByDifficulty: vi.fn<LearningRecordRepository["summarizeReadingByDifficulty"]>().mockResolvedValue([]),
   summarizeTotals: vi.fn<LearningRecordRepository["summarizeTotals"]>().mockResolvedValue({
     attemptCount: 0,
     correctCount: 0,

@@ -4,6 +4,7 @@ import {
   convertStudySecondsToLevel,
   countDaysBetween,
   getWeekRange,
+  listRecentWeeks,
 } from "../../src/rules/learning-record"
 
 describe("convertStudySecondsToLevel", () => {
@@ -196,6 +197,37 @@ describe("countDaysBetween", () => {
       ["to が前なら負", "2026-10-11", "2026-10-01", -10],
     ])("%s: %s → %s は %d 日", (_label, from, to, expected) => {
       expect(countDaysBetween(from, to)).toBe(expected)
+    })
+  })
+})
+
+describe("listRecentWeeks", () => {
+  describe("正常系", () => {
+    it("今日の週で終わる直近の週を、月曜〜日曜の範囲で古い順に返す", () => {
+      expect(listRecentWeeks("2026-12-13", 3)).toEqual([
+        { end: "2026-11-29", start: "2026-11-23" },
+        { end: "2026-12-06", start: "2026-11-30" },
+        { end: "2026-12-13", start: "2026-12-07" },
+      ])
+    })
+  })
+
+  describe("境界値", () => {
+    it("今日が月曜なら、今日から始まる週が最後", () => {
+      expect(listRecentWeeks("2026-12-07", 2)).toEqual([
+        { end: "2026-12-06", start: "2026-11-30" },
+        { end: "2026-12-13", start: "2026-12-07" },
+      ])
+    })
+
+    it("年をまたぐ週も 7 日の範囲にする", () => {
+      expect(listRecentWeeks("2027-01-01", 1)).toEqual([{ end: "2027-01-03", start: "2026-12-28" }])
+    })
+  })
+
+  describe("異常系", () => {
+    it("週の数が 0 なら空", () => {
+      expect(listRecentWeeks("2026-12-13", 0)).toEqual([])
     })
   })
 })

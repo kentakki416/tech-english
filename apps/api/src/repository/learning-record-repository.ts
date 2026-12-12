@@ -1,6 +1,8 @@
 import type {
+  DailyXpActivityCounts,
   GrammarActivityKind,
   GrammarTestSubmissionSummary,
+  PassageDifficulty,
   PathCompletion,
   QuestionType,
   SubmittedReadingAttempt,
@@ -50,6 +52,11 @@ export type StudyTotals = {
 export type AccuracyCount = { correctCount: number; questionCount: number }
 
 export type QuestionTypeAccuracyCount = AccuracyCount & { type: QuestionType }
+
+/**
+ * 難易度の無い問題は difficulty が null。passageCount は解いた問題の数（同じ問題を 2 回解いても 1）
+ */
+export type ReadingDifficultySummary = AccuracyCount & { difficulty: PassageDifficulty | null; passageCount: number }
 
 export type SubmittedAttempt = Pick<
   SubmittedReadingAttempt,
@@ -117,6 +124,11 @@ export interface LearningRecordRepository {
    */
   countXpActivities(userId: number, range?: { from: string; to: string }, options?: ReadOptions): Promise<XpActivityCounts>
   /**
+   * countXpActivities と同じ数え方で、range（from と to を含む）の XP の元になる活動を日ごとに数え、活動のある日だけを日付の昇順で返す。
+   * 日は、読解と単語帳と章末テストは study_date、文法の節は完了した日（completed_study_date）
+   */
+  countXpActivitiesByDate(userId: number, range: { from: string; to: string }): Promise<DailyXpActivityCounts[]>
+  /**
    * クライアントが付けた活動の ID の文法の活動の、種類・節・学習した日と、節を完了させた活動ならその節の 1 回目の正解の数を返す。
    * 他のユーザーの活動・存在しない ID なら null
    */
@@ -171,6 +183,10 @@ export interface LearningRecordRepository {
    * 提出した挑戦
    */
   summarizeNoAssistAccuracy(userId: number): Promise<AccuracyCount>
+  /**
+   * 提出した挑戦の解いた問題の数・正答数・設問数を、問題の難易度ごとに難易度の昇順（難易度の無い問題は最後）で返す。挑戦の無い難易度は返さない
+   */
+  summarizeReadingByDifficulty(userId: number): Promise<ReadingDifficultySummary[]>
   /**
    * ユーザーの学習の累計（挑戦の数・解いた問題の数・正答数・設問数・学習時間）を返す。studySeconds だけ単語帳と文法の秒数を含み、他は提出した挑戦だけ
    */
