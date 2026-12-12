@@ -204,10 +204,7 @@ describe("GET /api/vocabulary/session", () => {
     ])("今日の分が %s なら、1 回分を選んだ後の残りの枚数を返す（次に出す日が先のカードは数えない）", async (_label, lookupCount, remainingCount) => {
       const { token, user } = await createTestUser()
       const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
-      for (const index of Array.from({ length: lookupCount }, (_, i) => i)) {
-        await insertDictionaryEntry(`word${index}`, `意味 ${index}`)
-        await insertWordLookup(read.attempt, { lemma: `word${index}`, source: "dictionary", surface: `word${index}` })
-      }
+      await insertLookedUpWords(read.attempt, lookupCount)
       await insertVocabularyCard(user.id, { dueDate: "2999-01-01", lemma: "opt out of", stage: 2 })
 
       const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
