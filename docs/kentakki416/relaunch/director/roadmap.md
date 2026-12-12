@@ -405,7 +405,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：画面によって 2 通り（outline と `ring`〈box-shadow〉）出ているフォーカスの輪を 1 つにし、Windows のハイコントラスト（`forced-colors: active`）でも輪が消えないようにする。M1-12e でまとめた定数の外に同じ文字列が戻らないようにする
 - 範囲：web。`focus-visible:ring-2 focus-visible:ring-focus/60` などの `ring` の輪（`app/mock/` を除き 11 ファイル・19 か所ほど。`StudyCalendar.tsx`・`ReadAloudBar.tsx`・`PronunciationButtons.tsx`・`PassageFilters.tsx`・`GoalForm.tsx`・設定の `page.tsx` など）を `FOCUS_RING_CLASS` に置き換える。同じ要素の `outline-none` は外す（Tailwind v4 の `outline-none` は輪まで消す）。色の濃さと太さはデザイナ（画面）が決める。web の eslint の設定に `no-restricted-syntax` を足し、`Literal` と `TemplateElement` の値が輪の 3 つのクラスや `focus-visible:ring` を含むものを、`focus-ring-class-name.ts` を除いて止める
 - 完了条件：置き換えた画面で、Tab で移ったときに outline の輪が出る（375px と 1280px のスクリーンショットの before / after）。`forced-colors: active` を emulate して輪が見える。lint の規則が、定数の外に文字列を書いた行を落とす（E7）
-- 依存：M1-12e（#205）、デザイナ（画面）の輪の見た目 ／ 並行：△（多くの画面のファイルを触る。M1-12e と同じく小さな PR の合間に入れる）。lint の規則だけを先に小さな PR にしてもよい
+- 依存：M1-12e（#205）、デザイナ（画面）の輪の見た目 ／ 並行：△（多くの画面のファイルを触る。M1-12e と同じく小さな PR の合間に入れる）。lint の規則だけを先に小さな PR にしてもよい。**#262 でマージ済み（2026-12-12 17:08。合格。D114）**
 
 ### M1-13 3D のルミの書き出しの仕組み（O12・O14）——閉じた（O17）
 
