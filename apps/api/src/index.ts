@@ -98,6 +98,7 @@ import { UserUpdateController } from "./controller/user/update"
 import { VocabularyReviewController } from "./controller/vocabulary/review"
 import { VocabularySessionController } from "./controller/vocabulary/session"
 import { VocabularySummaryController } from "./controller/vocabulary/summary"
+import { VocabularyWordsController } from "./controller/vocabulary/words"
 import { env } from "./env"
 import { resolveAudioPublicUrlBase } from "./lib/passage-audio"
 import { authMiddleware } from "./middleware/auth"
@@ -452,6 +453,7 @@ const vocabularySessionController = new VocabularySessionController(
   audioPublicUrlBase,
 )
 const vocabularySummaryController = new VocabularySummaryController(userRepository, vocabularyRepository)
+const vocabularyWordsController = new VocabularyWordsController(userRepository, vocabularyRepository)
 
 const app = express()
 
@@ -658,6 +660,7 @@ app.use(
     review: vocabularyReviewController,
     session: vocabularySessionController,
     summary: vocabularySummaryController,
+    words: vocabularyWordsController,
   })
 )
 

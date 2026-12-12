@@ -78,6 +78,7 @@ export {
   VOCABULARY_PARTS_OF_SPEECH,
   VOCABULARY_REVIEW_INTERVAL_DAYS,
   VOCABULARY_SESSION_SIZE,
+  VOCABULARY_WORD_STATUSES,
 } from "./const/vocabulary"
 export { XP_BREAKDOWN_KINDS, XP_RULES } from "./const/xp"
 export { findMisleadingChoiceIndexes, isQuestionNeedingReview } from "./rules/admin-stats"
@@ -284,6 +285,7 @@ export type {
   VocabularyPartOfSpeech,
   VocabularyReview,
   VocabularySchedule,
+  VocabularyWordStatus,
 } from "./types/vocabulary"
 export type {
   GrammarSectionCounts,

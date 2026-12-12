@@ -1,4 +1,4 @@
-import type { VOCABULARY_GRADES, VOCABULARY_MEANING_SOURCES, VOCABULARY_PARTS_OF_SPEECH } from "../const/vocabulary"
+import type { VOCABULARY_GRADES, VOCABULARY_MEANING_SOURCES, VOCABULARY_PARTS_OF_SPEECH, VOCABULARY_WORD_STATUSES } from "../const/vocabulary"
 
 import type { GrammarContentStatus, GrammarExampleSource } from "./grammar"
 import type { PassageDifficulty } from "./passage"
@@ -8,6 +8,8 @@ export type VocabularyGrade = (typeof VOCABULARY_GRADES)[number]
 export type VocabularyMeaningSource = (typeof VOCABULARY_MEANING_SOURCES)[number]
 
 export type VocabularyPartOfSpeech = (typeof VOCABULARY_PARTS_OF_SPEECH)[number]
+
+export type VocabularyWordStatus = (typeof VOCABULARY_WORD_STATUSES)[number]
 
 /**
  * 単語帳のカード（復習の状態だけ。表と裏の中身は出すたびに組み立てる）。1 ユーザー・1 見出し語で 1 行
