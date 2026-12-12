@@ -14,7 +14,7 @@ const REWARD_DONE_BADGE_CLASS = defineClassNames("absolute bottom-2.5 grid size-
 /**
  * 鍵のマスの印。未到達のマスと同じ地なので、Pro の色の錠前で見分ける
  */
-const LOCK_BADGE_CLASS = defineClassNames("absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full bg-select text-on-select ring-2 ring-canvas")
+const LOCK_BADGE_CLASS = defineClassNames("absolute -top-1.5 grid size-6 place-items-center rounded-full bg-select text-on-select ring-2 ring-canvas")
 
 /**
  * 籠の側の下の角に置く。籠はマスの上、ルミは内側に立つので、ここはどの状態でも空いている（右上に置くと、全部の章を終えたときにルミか籠に隠れる）
@@ -90,7 +90,10 @@ export function PathTile({ ariaLabel, href, icon, isLighting, isReward, offset, 
       <PathTileIcon className={state === "current" && !isLighting ? "-translate-y-1" : ""} name={icon} />
       {isReward && state === "completed" && <span aria-hidden className={`${REWARD_DONE_BADGE_CLASS} ${REWARD_DONE_BADGE_SIDE_CLASS[cageSide]}`}>✓</span>}
       {state === "locked" && (
-        <span aria-hidden className={LOCK_BADGE_CLASS}>
+        /**
+          * 報酬のマスは右上に籠が載るとき錠前が隠れるので、そのときだけ左上に置く
+          */
+        <span aria-hidden className={`${LOCK_BADGE_CLASS} ${isReward && cageSide === "right" ? "-left-1.5" : "-right-1.5"}`}>
           <svg className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><rect height="10" rx="2" width="14" x="5" y="11" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
         </span>
       )}
