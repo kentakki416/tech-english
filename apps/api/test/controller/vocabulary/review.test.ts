@@ -22,7 +22,7 @@ import { userRouter } from "../../../src/routes/user-router"
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarAnswer } from "../../fixture/grammar-progress"
-import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
+import { insertReadPassage, insertStarterVocabularyEntry, insertVocabularyCard } from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -123,6 +123,18 @@ describe("POST /api/vocabulary/review", () => {
       expect(res.body).toEqual({ due_date: addDaysToDate(today, 3), lemma: "opt out of", rewards: FIRST_REVIEW_REWARDS, stage: 1 })
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ lemma: "opt out of", stage: 1, userId: user.id }])
       expect(await testDb.select().from(vocabularyReviews)).toMatchObject([{ activeSeconds: 8, stageBefore: null, studyDate: today, userId: user.id }])
+    })
+
+    it("問題を解いていないユーザーが最初の束の語に答えると、200 でカードができる", async () => {
+      const { token, user } = await createTestUser()
+      await insertStarterVocabularyEntry()
+      const today = formatToday(user.timezone)
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ lemma: "ensure" }))
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ due_date: addDaysToDate(today, 3), lemma: "ensure", stage: 1 })
+      expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ lemma: "ensure", stage: 1, userId: user.id }])
     })
 
     it("今日の分の段階 2 のカードにまだを付けると段階 0・翌日になり、答えが 1 行増える", async () => {

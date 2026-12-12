@@ -7,6 +7,7 @@ import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 import { splitDictionarySenses } from "@/components/features/passage/passage-text"
 import { THEME_COLORS } from "@/const/design-theme"
 import type { Pronunciation, PronunciationTarget } from "@/features/vocabulary/use-pronunciation"
+import { describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 
 import { CardStackBehind, PaperCardBack, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
@@ -60,7 +61,7 @@ const PLAY_SENTENCE_ACTION = "この文を聞く"
 const FOCUS_DELAY_MS = 100
 
 /**
- * カードの表の読み上げのラベルを作る。何枚目か・新しい単語か・語句・1 文・出典を「。」でつなぐ
+ * カードの表の読み上げのラベルを作る。何枚目か・新しい単語か・語句・1 文・出どころを「。」でつなぐ
  */
 const buildFrontLabel = (card: VocabularyCard, positionLabel: string): string =>
   [
@@ -68,7 +69,7 @@ const buildFrontLabel = (card: VocabularyCard, positionLabel: string): string =>
     card.stage === null ? "新しい単語" : null,
     card.surface,
     card.sentence ? card.sentence.text.replaceAll("`", "") : null,
-    `${card.passage.title} より`,
+    describeCardSource(card),
   ].filter((item): item is string => item !== null).join("。")
 
 /**
@@ -78,7 +79,7 @@ const buildMeaningLabel = (card: VocabularyCard): string =>
   [
     card.meaning_source === "dictionary" ? splitDictionarySenses(card.meaning_ja).join("、") : card.meaning_ja,
     card.note_ja,
-    card.meaning_source === "glossary" ? "この文での意味" : "英和辞書（一般的な意味）",
+    describeMeaningSource(card.meaning_source),
   ].filter((item): item is string => item !== null).join("。")
 
 /**

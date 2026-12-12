@@ -1,4 +1,4 @@
-import type { GlossaryEntry, PassageBlock, VocabularyCard, VocabularyReview } from "@repo/domain"
+import type { GlossaryEntry, PassageBlock, StarterVocabularyEntry, VocabularyCard, VocabularyReview } from "@repo/domain"
 
 import type { TransactionContext } from "./transaction"
 
@@ -22,11 +22,15 @@ export type VocabularyEncounter = {
    */
   lemma: string
   /**
-   * 出会った問題。本文は公開中のときだけ（公開中でなければ null）
+   * 出会った問題。本文は公開中のときだけ（公開中でなければ null）。最初の束の語は null
    */
-  passage: { blocks: PassageBlock[] | null; id: number; title: string }
+  passage: { blocks: PassageBlock[] | null; id: number; title: string } | null
   /**
-   * 調べたとき・用語集の本文中の表記
+   * 最初の束の語のとき、その語の中身。調べた単語・用語集の語は null
+   */
+  starter: Pick<StarterVocabularyEntry, "citation" | "id" | "meaningJa" | "noteJa" | "partOfSpeech" | "sentence"> | null
+  /**
+   * 調べたとき・用語集の本文中の表記。最初の束の語は例文の中の表記
    */
   surface: string
 }
@@ -61,7 +65,7 @@ export type SaveVocabularyReviewInput = Pick<VocabularyReview, "activeSeconds" |
 
 /**
  * 単語帳（vocabulary_cards / vocabulary_reviews と、出題の候補）のリポジトリ。
- * 候補は attempt_word_lookups と、提出した挑戦の問題の passage_glossary_entries から都度集める
+ * 候補は attempt_word_lookups と、提出した挑戦の問題の passage_glossary_entries と、starter_vocabulary_entries（最初の束）から都度集める
  */
 export interface VocabularyRepository {
   /**
@@ -74,7 +78,7 @@ export interface VocabularyRepository {
   findDueCards(userId: number, today: string, limit: number): Promise<DueVocabularyCard[]>
   /**
    * 新しい単語（カードの無い見出し語）を優先順に limit 件。
-   * 調べた単語（調べたのが新しい順）→ 読んだ本文の用語集（提出したのが新しい問題から、本文に出てくる順）
+   * 調べた単語（調べたのが新しい順）→ 読んだ本文の用語集（提出したのが新しい問題から、本文に出てくる順）→ 最初の束（出す順）
    */
   findNewEncounters(userId: number, limit: number): Promise<VocabularyEncounter[]>
   /**

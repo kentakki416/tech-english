@@ -1,17 +1,24 @@
-import { findSurfaceRange, type WordLookupSource, type ExtractedSentence, extractSentence } from "@repo/domain"
+import { findSurfaceRange, type ExtractedSentence, extractSentence, type VocabularyMeaningSource } from "@repo/domain"
 
 import type { VocabularyEncounter } from "../repository"
 
 export type VocabularyCardView = {
+  /**
+   * 最初の束の例文の出典（自作の例文は「自作」）。問題の本文の 1 文は null（passage が出どころ）
+   */
+  citation: string | null
   lemma: string
   meaningJa: string
-  meaningSource: WordLookupSource
+  meaningSource: VocabularyMeaningSource
   noteJa: string | null
   partOfSpeech: string | null
-  passage: { id: number; title: string }
+  /**
+   * 単語に出会った問題。最初の束の語は null
+   */
+  passage: { id: number; title: string } | null
   sentence: ExtractedSentence | null
   /**
-   * 1 文を切り出したブロックの index（1 文の読み上げの区間を求めるのに使う。レスポンスには出さない）。1 文が無ければ null
+   * 1 文を切り出したブロックの index（1 文の読み上げの区間を求めるのに使う。レスポンスには出さない）。1 文が無い・最初の束の例文なら null
    */
   sentenceBlockIndex: number | null
   /**
@@ -26,7 +33,7 @@ export type VocabularyCardView = {
  * どのブロックにも無ければ null を返す
  */
 const findSentenceBySurface = (encounter: VocabularyEncounter): { blockIndex: number; sentence: ExtractedSentence } | null => {
-  for (const [blockIndex, block] of (encounter.passage.blocks ?? []).entries()) {
+  for (const [blockIndex, block] of (encounter.passage?.blocks ?? []).entries()) {
     if (block.type === "code") continue
     const range = findSurfaceRange(block.text, encounter.surface)
     if (range) return { blockIndex, sentence: extractSentence(block.text, { end: range.endOffset, start: range.startOffset }) }
@@ -35,14 +42,31 @@ const findSentenceBySurface = (encounter: VocabularyEncounter): { blockIndex: nu
 }
 
 /**
- * 単語のカードの表示（意味・品詞・出てきた 1 文）を、単語に出会った問題から作る。
- * 用語集の行があれば文脈での意味と位置を使い、無ければ英和辞書の意味と本文の検索で作る。意味が無ければ null を返す
+ * 最初の束の例文を、表記（surface）の最初の出現を強調の範囲にしたカードの 1 文にする。表記が見つからなければ null
+ */
+const buildStarterSentence = (sentence: string, surface: string): ExtractedSentence | null => {
+  const range = findSurfaceRange(sentence, surface)
+  if (!range) return null
+  /**
+   * 例文は 2 文のこともあり、extractSentence で 1 文に切り出すと前後の文脈が欠けるので、例文の全体を使う
+   */
+  return { blockEndOffset: sentence.length, blockStartOffset: 0, highlightEnd: range.endOffset, highlightStart: range.startOffset, text: sentence }
+}
+
+/**
+ * 単語のカードの表示（意味・品詞・1 文）を作る。用語集の行があれば文脈での意味と位置を、最初の束の語ならその意味と例文を、
+ * どちらも無ければ英和辞書の意味と本文の検索を使う。意味が無ければ null を返す
  */
 export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: number | null): VocabularyCardView | null => {
-  const base = { lemma: encounter.lemma, passage: { id: encounter.passage.id, title: encounter.passage.title }, stage }
-  const { glossary } = encounter
+  const base = {
+    citation: null,
+    lemma: encounter.lemma,
+    passage: encounter.passage && { id: encounter.passage.id, title: encounter.passage.title },
+    stage,
+  }
+  const { glossary, starter } = encounter
   if (glossary) {
-    const block = encounter.passage.blocks?.[glossary.blockIndex]
+    const block = encounter.passage?.blocks?.[glossary.blockIndex]
     return {
       ...base,
       meaningJa: glossary.meaningJa,
@@ -52,6 +76,19 @@ export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: numbe
       sentence: block ? extractSentence(block.text, { end: glossary.endOffset, start: glossary.startOffset }) : null,
       sentenceBlockIndex: block ? glossary.blockIndex : null,
       surface: glossary.surface,
+    }
+  }
+  if (starter) {
+    return {
+      ...base,
+      citation: starter.citation,
+      meaningJa: starter.meaningJa,
+      meaningSource: "starter",
+      noteJa: starter.noteJa,
+      partOfSpeech: starter.partOfSpeech,
+      sentence: buildStarterSentence(starter.sentence, encounter.surface),
+      sentenceBlockIndex: null,
+      surface: encounter.surface,
     }
   }
   /**

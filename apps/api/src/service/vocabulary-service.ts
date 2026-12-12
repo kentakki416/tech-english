@@ -22,7 +22,7 @@ import { type PendingActivityEvents, recordStreakRescue } from "./learning-activ
 
 /**
  * wordUrl は見出し語の mp3、sentence は元の問題の読み上げの音声の 1 文の区間。
- * 音声ができていない・区間が求まらなければ null
+ * 音声ができていない・区間が求まらない・最初の束の例文（問題の音声が無い）なら null
  */
 export type VocabularyCardPronunciation = {
   sentence: { endMs: number; startMs: number; url: string } | null
@@ -98,14 +98,14 @@ const attachPronunciations = async (
    */
   const [wordAudioKeys, passageAudios] = await Promise.all([
     repo.wordAudioRepository.findReadyKeysByLemmas(cards.map((card) => card.lemma)),
-    repo.passageAudioRepository.findByPassageIds([...new Set(cards.map((card) => card.passage.id))]),
+    repo.passageAudioRepository.findByPassageIds([...new Set(cards.flatMap((card) => (card.passage ? [card.passage.id] : [])))]),
   ])
   return cards.map((card) => {
     const wordAudioKey = wordAudioKeys.get(card.lemma)
     return {
       ...card,
       pronunciation: {
-        sentence: buildSentencePronunciation(card, passageAudios.get(card.passage.id), audioPublicUrlBase),
+        sentence: buildSentencePronunciation(card, card.passage ? passageAudios.get(card.passage.id) : undefined, audioPublicUrlBase),
         wordUrl: wordAudioKey === undefined ? null : buildAudioUrl(audioPublicUrlBase, wordAudioKey),
       },
     }

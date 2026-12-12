@@ -147,7 +147,7 @@ export default function VocabularyScreen() {
         )
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.lead}>長文で出会った単語を、カードをめくって覚えます。</Text>
+          <Text style={styles.lead}>技術文書でよく出る単語と、長文で出会った単語を、カードをめくって覚えます。</Text>
 
           {!hasAnyWord ? (
             <View style={styles.empty}>

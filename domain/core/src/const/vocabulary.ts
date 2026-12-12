@@ -1,3 +1,6 @@
+import { WORD_LOOKUP_SOURCES } from "./attempt"
+import { GRAMMAR_CONTENT_STATUSES, GRAMMAR_EXAMPLE_SOURCES } from "./grammar"
+
 /**
  * - remembered: 覚えた
  * - forgot: まだ
@@ -24,3 +27,23 @@ export const VOCABULARY_SESSION_SIZE = 10
  * 1 枚の見ていた秒数の上限。これを超えた申告は切り詰める
  */
 export const VOCABULARY_MAX_CARD_SECONDS = 60
+
+/**
+ * カードの意味の出どころ。単語を引いた先（用語集・英和辞書）に、最初の束（starter。問題を解く前から出す単語）を足したもの
+ */
+export const VOCABULARY_MEANING_SOURCES = [...WORD_LOOKUP_SOURCES, "starter"] as const
+
+/**
+ * 最初の束の例文がどんな文書の文の形か。文法の例文と同じ種類にそろえる
+ */
+export const STARTER_VOCABULARY_SOURCES = GRAMMAR_EXAMPLE_SOURCES
+
+/**
+ * 最初の束の分野のファイルの状態。文法の教材と同じく、下書きは本番に出さない
+ */
+export const STARTER_VOCABULARY_STATUSES = GRAMMAR_CONTENT_STATUSES
+
+/**
+ * 最初の束の語の品詞
+ */
+export const VOCABULARY_PARTS_OF_SPEECH = ["名詞", "動詞", "形容詞", "副詞", "前置詞", "接続詞", "句動詞", "熟語"] as const

@@ -76,6 +76,14 @@ const cronEnvSchema = z
       .string()
       .optional()
       .transform((value) => (value === "" ? undefined : value)),
+    /**
+     * import-starter-vocabulary が下書き（status: draft）の分野の語も取り込むか。無ければ NODE_ENV が production でないときだけ取り込む
+     * （ローカルで下書きを単語帳で確かめるため）
+     */
+    STARTER_VOCABULARY_INCLUDE_DRAFTS: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== "test" && !env.DATABASE_URL) {
@@ -95,6 +103,7 @@ const cronEnvSchema = z
   })
   .transform((env) => ({
     ...env,
+    STARTER_VOCABULARY_INCLUDE_DRAFTS: env.STARTER_VOCABULARY_INCLUDE_DRAFTS ?? env.NODE_ENV !== "production",
     TTS_PROVIDER: env.TTS_PROVIDER ?? (env.NODE_ENV === "production" ? "polly" : "fake"),
   }))
 

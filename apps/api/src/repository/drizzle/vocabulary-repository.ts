@@ -1,5 +1,5 @@
 import { and, DrizzleClient, eq, type SQL, sql, vocabularyCards, vocabularyReviews } from "@repo/db"
-import { type PassageBlock, type VocabularyCard, VOCABULARY_MASTERED_STAGE } from "@repo/domain"
+import { type PassageBlock, type VocabularyCard, VOCABULARY_MASTERED_STAGE, type VocabularyPartOfSpeech } from "@repo/domain"
 
 import type { TransactionContext } from "../transaction"
 import type {
@@ -13,7 +13,7 @@ import type {
 import { resolveDrizzleClient } from "./transaction-runner"
 
 /**
- * encounters に passages と用語集の行を join した 1 行（列名は SQL の snake_case のまま）
+ * encounters に passages・用語集・最初の束の行を join した 1 行（列名は SQL の snake_case のまま）
  */
 type EncounterRow = {
   dictionary_meaning_ja: string | null
@@ -27,8 +27,14 @@ type EncounterRow = {
   glossary_surface: string | null
   lemma: string
   passage_blocks: PassageBlock[] | null
-  passage_id: number
-  passage_title: string
+  passage_id: number | null
+  passage_title: string | null
+  starter_citation: string | null
+  starter_id: number | null
+  starter_meaning_ja: string | null
+  starter_note_ja: string | null
+  starter_part_of_speech: VocabularyPartOfSpeech | null
+  starter_sentence: string | null
   surface: string
 }
 
@@ -43,33 +49,46 @@ type SummaryRow = {
 }
 
 /**
- * 用語集を LEFT JOIN した行の、用語集の列の値を非 NULL の型にして返す。NULL なら throw する
- * （glossary_id が NULL でなければ、用語集の列はすべてある）
+ * LEFT JOIN した行の、NOT NULL の列の値を非 NULL の型にして返す。NULL なら throw する
+ * （join した行の id が NULL でなければ、その行の NOT NULL の列はすべてある）
  */
-const requireGlossaryValue = <T>(value: T | null, column: string, lemma: string): T => {
-  if (value === null) throw new Error(`Glossary row has null ${column}: lemma=${lemma}`)
+const requireJoinedValue = <T>(value: T | null, column: string, lemma: string): T => {
+  if (value === null) throw new Error(`Joined row has null ${column}: lemma=${lemma}`)
   return value
 }
 
 /**
- * 出会った場所の SQL の 1 行を、domain の VocabularyEncounter（見出し語・辞書の意味・用語集・問題）の形に写す。用語集が無い行は glossary を null にする
+ * 出会った場所の SQL の 1 行を、domain の VocabularyEncounter（見出し語・辞書の意味・用語集・問題・最初の束）の形に写す。
+ * join した行が無いものは null にする
  */
 const convertEncounterRowToDomain = (row: EncounterRow): VocabularyEncounter => ({
   dictionaryMeaningJa: row.dictionary_meaning_ja,
   glossary: row.glossary_id === null
     ? null
     : {
-      blockIndex: requireGlossaryValue(row.glossary_block_index, "block_index", row.lemma),
-      endOffset: requireGlossaryValue(row.glossary_end_offset, "end_offset", row.lemma),
+      blockIndex: requireJoinedValue(row.glossary_block_index, "glossary_block_index", row.lemma),
+      endOffset: requireJoinedValue(row.glossary_end_offset, "glossary_end_offset", row.lemma),
       id: row.glossary_id,
-      meaningJa: requireGlossaryValue(row.glossary_meaning_ja, "meaning_ja", row.lemma),
+      meaningJa: requireJoinedValue(row.glossary_meaning_ja, "glossary_meaning_ja", row.lemma),
       noteJa: row.glossary_note_ja,
       partOfSpeech: row.glossary_part_of_speech,
-      startOffset: requireGlossaryValue(row.glossary_start_offset, "start_offset", row.lemma),
-      surface: requireGlossaryValue(row.glossary_surface, "surface", row.lemma),
+      startOffset: requireJoinedValue(row.glossary_start_offset, "glossary_start_offset", row.lemma),
+      surface: requireJoinedValue(row.glossary_surface, "glossary_surface", row.lemma),
     },
   lemma: row.lemma,
-  passage: { blocks: row.passage_blocks, id: row.passage_id, title: row.passage_title },
+  passage: row.passage_id === null
+    ? null
+    : { blocks: row.passage_blocks, id: row.passage_id, title: requireJoinedValue(row.passage_title, "passage_title", row.lemma) },
+  starter: row.starter_id === null
+    ? null
+    : {
+      id: row.starter_id,
+      citation: requireJoinedValue(row.starter_citation, "starter_citation", row.lemma),
+      meaningJa: requireJoinedValue(row.starter_meaning_ja, "starter_meaning_ja", row.lemma),
+      noteJa: row.starter_note_ja,
+      partOfSpeech: requireJoinedValue(row.starter_part_of_speech, "starter_part_of_speech", row.lemma),
+      sentence: requireJoinedValue(row.starter_sentence, "starter_sentence", row.lemma),
+    },
   surface: row.surface,
 })
 
@@ -114,8 +133,9 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
       SELECT c.id AS card_id, c.stage AS card_stage, c.due_date::text AS card_due_date, ${this._selectEncounterColumns()}
         FROM vocabulary_cards c
         JOIN encounters e ON e.lemma = c.lemma
-        JOIN passages p ON p.id = e.passage_id
+        LEFT JOIN passages p ON p.id = e.passage_id
         LEFT JOIN passage_glossary_entries g ON g.id = e.usable_glossary_id
+        LEFT JOIN starter_vocabulary_entries s ON s.id = e.starter_entry_id
        WHERE c.user_id = ${userId} AND c.due_date <= ${today}
        ORDER BY c.due_date, c.id
        LIMIT ${limit}
@@ -131,8 +151,9 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
       ${this._buildEncountersCte(userId)}
       SELECT ${this._selectEncounterColumns()}
         FROM encounters e
-        JOIN passages p ON p.id = e.passage_id
+        LEFT JOIN passages p ON p.id = e.passage_id
         LEFT JOIN passage_glossary_entries g ON g.id = e.usable_glossary_id
+        LEFT JOIN starter_vocabulary_entries s ON s.id = e.starter_entry_id
        WHERE NOT EXISTS (SELECT 1 FROM vocabulary_cards c WHERE c.user_id = ${userId} AND c.lemma = e.lemma)
        ORDER BY e.origin_rank, e.encountered_at DESC, e.block_index, e.start_offset, e.tie_id DESC
        LIMIT ${limit}
@@ -203,34 +224,39 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   /**
    * 見出し語ごとの、意味が用意できる最後に出会った場所（encounters）までの CTE。
    *
-   * 1. candidates：調べた単語（origin_rank 0）と、提出した挑戦の公開中の問題の用語集（origin_rank 1）を並べる
-   * 2. resolved：用語集の行が使えるか（残っていて問題が公開中）と、辞書の意味を付け、どちらも無い行を捨てる
-   * 3. encounters：見出し語ごとに、調べた単語を優先し、その中で新しいもの（用語集は本文に出てくる順）を 1 つ選ぶ
+   * 1. candidates：調べた単語（origin_rank 0）と、提出した挑戦の公開中の問題の用語集（origin_rank 1）と、最初の束（origin_rank 2）を並べる。
+   *    最初の束は出会った時刻も本文の位置も無いので、出す順（position）を block_index に入れ、ほかと同じ並べ方で出す順になるようにする
+   * 2. resolved：用語集の行が使えるか（残っていて問題が公開中）と、辞書の意味を付け、どちらも無い行を捨てる。最初の束の行は自分の意味を持つので残す
+   * 3. encounters：見出し語ごとに、調べた単語 → 用語集 → 最初の束の順に優先し、その中で新しいもの（用語集は本文に出てくる順）を 1 つ選ぶ
    *
    * 意味の無い行を捨ててから選ぶので、最後に調べた場所に意味が無くても、別の場所に意味があればそちらを使う
    */
   private _buildEncountersCte(userId: number): SQL {
     return sql`
       WITH candidates AS (
-        SELECT lower(btrim(l.lemma)) AS lemma, l.surface, l.passage_id, l.glossary_entry_id,
+        SELECT lower(btrim(l.lemma)) AS lemma, l.surface, l.passage_id, l.glossary_entry_id, NULL::int AS starter_entry_id,
                0 AS origin_rank, l.created_at AS encountered_at, 0 AS block_index, 0 AS start_offset, l.id AS tie_id
           FROM attempt_word_lookups l
          WHERE l.user_id = ${userId}
         UNION ALL
-        SELECT lower(btrim(g.lemma)), g.surface, g.passage_id, g.id,
+        SELECT lower(btrim(g.lemma)), g.surface, g.passage_id, g.id, NULL,
                1, a.submitted_at, g.block_index, g.start_offset, g.id
           FROM reading_attempts a
           JOIN passages p ON p.id = a.passage_id AND p.status = 'published'
           JOIN passage_glossary_entries g ON g.passage_id = a.passage_id
          WHERE a.user_id = ${userId} AND a.status = 'submitted'
+        UNION ALL
+        SELECT s.lemma, s.surface, NULL, NULL, s.id,
+               2, NULL, s.position, 0, s.id
+          FROM starter_vocabulary_entries s
       ),
       resolved AS (
         SELECT c.*, g.id AS usable_glossary_id, d.meaning_ja AS dictionary_meaning_ja
           FROM candidates c
-          JOIN passages p ON p.id = c.passage_id
+          LEFT JOIN passages p ON p.id = c.passage_id
           LEFT JOIN passage_glossary_entries g ON g.id = c.glossary_entry_id AND p.status = 'published'
           LEFT JOIN dictionary_entries d ON d.headword = c.lemma
-         WHERE g.id IS NOT NULL OR d.id IS NOT NULL
+         WHERE c.starter_entry_id IS NOT NULL OR (p.id IS NOT NULL AND (g.id IS NOT NULL OR d.id IS NOT NULL))
       ),
       encounters AS (
         SELECT DISTINCT ON (lemma) *
@@ -242,7 +268,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
 
   /**
    * encounters の 1 行を新しい単語の中身の材料に変える、SELECT の列の SQL を返す。
-   * 列は別名 e（encounters）・p（passages）・g（用語集）で書いているので、その別名で FROM・JOIN したクエリの中でだけ使える
+   * 列は別名 e（encounters）・p（passages）・g（用語集）・s（最初の束）で書いているので、その別名で FROM・JOIN したクエリの中でだけ使える
    */
   private _selectEncounterColumns(): SQL {
     return sql`
@@ -251,7 +277,9 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
       CASE WHEN p.status = 'published' THEN p.blocks END AS passage_blocks,
       g.id AS glossary_id, g.block_index AS glossary_block_index, g.start_offset AS glossary_start_offset,
       g.end_offset AS glossary_end_offset, g.surface AS glossary_surface, g.meaning_ja AS glossary_meaning_ja,
-      g.note_ja AS glossary_note_ja, g.part_of_speech AS glossary_part_of_speech
+      g.note_ja AS glossary_note_ja, g.part_of_speech AS glossary_part_of_speech,
+      s.id AS starter_id, s.citation AS starter_citation, s.meaning_ja AS starter_meaning_ja, s.note_ja AS starter_note_ja,
+      s.part_of_speech AS starter_part_of_speech, s.sentence AS starter_sentence
     `
   }
 }

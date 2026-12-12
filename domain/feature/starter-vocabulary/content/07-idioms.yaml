@@ -1,0 +1,334 @@
+category: idioms
+title_ja: 決まった言い回し
+description_ja: 単語を 1 つずつ訳しても意味が取れない、まとまりで覚える言い回し。ドキュメント・Issue・チャットで決まり文句として出てくるものを集めた。
+status: draft
+entries:
+  - lemma: under the hood
+    part_of_speech: 熟語
+    meaning_ja: "内部では、裏側の仕組みとしては"
+    note_ja: "車のボンネット（hood）の下、から。使う側からは見えない仕組みを説明するときの決まり文句。"
+    difficulty: 2
+    surface: Under the hood
+    sentence: "Under the hood, the client keeps a pool of open connections."
+    sentence_ja: "内部では、クライアントは開いた接続をいくつかまとめて保持しています。"
+    source: docs
+    citation: 自作
+
+  - lemma: out of the box
+    part_of_speech: 熟語
+    meaning_ja: "追加の設定なしで（入れてすぐに）"
+    note_ja: "箱から出してすぐ使える、から。名詞の前では out-of-the-box とハイフンでつなぐ。"
+    difficulty: 2
+    surface: out of the box
+    sentence: "The library works out of the box with TypeScript; no extra setup is needed."
+    sentence_ja: "このライブラリは、追加の設定なしで TypeScript と一緒に使えます。"
+    source: docs
+    citation: 自作
+
+  - lemma: on the fly
+    part_of_speech: 熟語
+    meaning_ja: "その場で（必要になったときに）"
+    note_ja: "前もって用意しておくのではなく、要るときに作ることを表す。"
+    difficulty: 2
+    surface: on the fly
+    sentence: "Thumbnails are generated on the fly when a page first requests them."
+    sentence_ja: "サムネイルは、ページが最初に求めたときに、その場で作られます。"
+    source: docs
+    citation: 自作
+
+  - lemma: in place
+    part_of_speech: 熟語
+    meaning_ja: "（新しく作らずに）元のものを直接"
+    note_ja: "「（仕組みが）用意されている」の意味もある（a fix is already in place ＝ 対策はもう入っている）。"
+    difficulty: 3
+    surface: in place
+    sentence: "The `sort` method sorts the array in place and returns the same array."
+    sentence_ja: "`sort` メソッドは、新しい配列を作らずに元の配列を並べ替え、同じ配列を返します。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: as is
+    part_of_speech: 熟語
+    meaning_ja: "そのままで、手を加えずに"
+    note_ja: "ライセンスの文の as is は「現状のまま（何も保証しない）」。"
+    difficulty: 3
+    surface: as is
+    sentence: "If the input is already a string, the function returns it as is."
+    sentence_ja: "入力がすでに文字列なら、この関数はそのまま返します。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: by default
+    part_of_speech: 熟語
+    meaning_ja: "既定では（何も指定しなければ）"
+    note_ja: null
+    difficulty: 1
+    surface: By default
+    sentence: "By default, logs are written to standard output."
+    sentence_ja: "既定では、ログは標準出力に書き出されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: up to date
+    part_of_speech: 熟語
+    meaning_ja: "最新の状態で"
+    note_ja: "名詞の前では up-to-date とハイフンでつなぐ。反対は out of date（古い）。"
+    difficulty: 1
+    surface: up to date
+    sentence: "Make sure your local branch is up to date with main."
+    sentence_ja: "手元のブランチが、main と同じ最新の状態になっているか確かめてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: for now
+    part_of_speech: 熟語
+    meaning_ja: "今のところは"
+    note_ja: "「今後は変わるかもしれない」という含みがある。"
+    difficulty: 1
+    surface: For now
+    sentence: "For now, only PostgreSQL is supported; MySQL support is planned."
+    sentence_ja: "今のところ対応しているのは PostgreSQL だけです。MySQL への対応も予定しています。"
+    source: docs
+    citation: 自作
+
+  - lemma: going forward
+    part_of_speech: 熟語
+    meaning_ja: "今後は、これからは"
+    note_ja: null
+    difficulty: 2
+    surface: Going forward
+    sentence: "Going forward, please open an issue before starting large changes."
+    sentence_ja: "今後は、大きな変更を始める前に Issue を作ってください。"
+    source: chat
+    citation: 自作
+
+  - lemma: in the meantime
+    part_of_speech: 熟語
+    meaning_ja: "それまでの間"
+    note_ja: "meanwhile とほぼ同じ意味。"
+    difficulty: 2
+    surface: in the meantime
+    sentence: "A fix is on the way; in the meantime, you can disable the plugin."
+    sentence_ja: "修正は準備中です。それまでの間は、プラグインを無効にしておけます。"
+    source: issue
+    citation: 自作
+
+  - lemma: at the cost of
+    part_of_speech: 熟語
+    meaning_ja: "〜と引き換えに、〜を犠牲にして"
+    note_ja: null
+    difficulty: 3
+    surface: at the cost of
+    sentence: "Compression saves disk space at the cost of more CPU time."
+    sentence_ja: "圧縮すると、CPU の時間が多くかかる代わりに、ディスクの容量を節約できます。"
+    source: docs
+    citation: 自作
+
+  - lemma: in the wild
+    part_of_speech: 熟語
+    meaning_ja: "実際の環境で（実験ではなく現実に）"
+    note_ja: "セキュリティの知らせでは、実際の攻撃に使われているかどうかを言うときに使う。"
+    difficulty: 3
+    surface: in the wild
+    sentence: "There are no known attacks in the wild that use this vulnerability."
+    sentence_ja: "この脆弱性を使った攻撃は、実際にはまだ確認されていません。"
+    source: docs
+    citation: 自作
+
+  - lemma: from scratch
+    part_of_speech: 熟語
+    meaning_ja: "一から、最初から"
+    note_ja: null
+    difficulty: 1
+    surface: from scratch
+    sentence: "Instead of fixing the old script, I rewrote it from scratch."
+    sentence_ja: "古いスクリプトを直す代わりに、一から書き直しました。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: on behalf of
+    part_of_speech: 熟語
+    meaning_ja: "〜の代わりに、〜の代理として"
+    note_ja: "OAuth で、アプリがユーザーの代わりに操作することの説明によく出る。"
+    difficulty: 2
+    surface: on behalf of
+    sentence: "The app uses the token to call the API on behalf of the user."
+    sentence_ja: "アプリは、そのトークンを使ってユーザーの代わりに API を呼び出します。"
+    source: docs
+    citation: 自作
+
+  - lemma: in sync
+    part_of_speech: 熟語
+    meaning_ja: "（〜と）同じ状態で、そろって"
+    note_ja: "keep A in sync with B で「A を B と同じ状態に保つ」。反対は out of sync（ずれている）。"
+    difficulty: 2
+    surface: in sync
+    sentence: "Run this script to keep the generated types in sync with the schema."
+    sentence_ja: "生成した型をスキーマとそろえておくために、このスクリプトを実行してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: take effect
+    part_of_speech: 熟語
+    meaning_ja: "効力を持つ、反映される"
+    note_ja: null
+    difficulty: 2
+    surface: take effect
+    sentence: "Changes to environment variables take effect only after a restart."
+    sentence_ja: "環境変数の変更は、再起動した後に初めて反映されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: take into account
+    part_of_speech: 熟語
+    meaning_ja: "考慮に入れる"
+    note_ja: "take 〜 into account のように、間に目的語が入ることも多い。"
+    difficulty: 2
+    surface: takes into account
+    sentence: "The scheduler takes into account the time zone of each user."
+    sentence_ja: "スケジューラーは、ユーザーごとのタイムゾーンを考慮に入れます。"
+    source: docs
+    citation: 自作
+
+  - lemma: keep track of
+    part_of_speech: 熟語
+    meaning_ja: "（変化を）把握し続ける、記録しておく"
+    note_ja: "lose track of 〜 は「〜が分からなくなる」。"
+    difficulty: 2
+    surface: keeps track of
+    sentence: "The worker keeps track of which jobs it has already processed."
+    sentence_ja: "ワーカーは、どのジョブをもう処理したかを記録しておきます。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: get rid of
+    part_of_speech: 熟語
+    meaning_ja: "取り除く、なくす"
+    note_ja: null
+    difficulty: 1
+    surface: get rid of
+    sentence: "Let's get rid of this unused helper."
+    sentence_ja: "この使われていない補助関数は消しましょう。"
+    source: code_review
+    citation: 自作
+
+  - lemma: go live
+    part_of_speech: 熟語
+    meaning_ja: "（本番で）公開される"
+    note_ja: "live は「本番で動いている」。"
+    difficulty: 2
+    surface: goes live
+    sentence: "The new pricing page goes live on Monday."
+    sentence_ja: "新しい料金のページは、月曜日に公開されます。"
+    source: chat
+    citation: 自作
+
+  - lemma: heads-up
+    part_of_speech: 名詞
+    meaning_ja: "事前の知らせ、注意の呼びかけ"
+    note_ja: "Heads up! は「気をつけて」。"
+    difficulty: 2
+    surface: heads-up
+    sentence: "Just a heads-up: the staging server will be down for maintenance tonight."
+    sentence_ja: "お知らせです。今夜、ステージングのサーバーはメンテナンスで止まります。"
+    source: chat
+    citation: 自作
+
+  - lemma: sanity check
+    part_of_speech: 名詞
+    meaning_ja: "（明らかにおかしくないかの）簡単な確認"
+    note_ja: "sanity は「正気」。細かい検証ではなく、大きな間違いが無いかをざっと見ること。"
+    difficulty: 2
+    surface: sanity check
+    sentence: "As a quick sanity check, run the tests locally before you push."
+    sentence_ja: "大きな間違いが無いかの簡単な確認として、push する前に手元でテストを走らせてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: rule of thumb
+    part_of_speech: 名詞
+    meaning_ja: "経験から来た目安"
+    note_ja: "厳密な決まりではなく、だいたいの目安。"
+    difficulty: 2
+    surface: rule of thumb
+    sentence: "As a rule of thumb, keep each pull request under 400 lines."
+    sentence_ja: "目安として、プルリクエストは 1 つ 400 行以内にしてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: best effort
+    part_of_speech: 熟語
+    meaning_ja: "できる範囲で（必ずとは保証しない）"
+    note_ja: "名詞の前では best-effort とハイフンでつなぐ。「全力で」ではなく「保証はしない」という含み。"
+    difficulty: 3
+    surface: best effort
+    sentence: "Delivery is best effort, so a few events may be lost during an outage."
+    sentence_ja: "配信はできる範囲で行うもので、停止中にはいくつかのイベントが失われることがあります。"
+    source: docs
+    citation: 自作
+
+  - lemma: first-class
+    part_of_speech: 形容詞
+    meaning_ja: "（後付けでなく）正式に扱われた"
+    note_ja: "一般の英語では「一流の」「（乗り物の）一等の」。first-class function は「値として扱える関数」。"
+    difficulty: 3
+    surface: first-class
+    sentence: "The framework has first-class support for TypeScript."
+    sentence_ja: "このフレームワークは、TypeScript に（後付けではなく）正式に対応しています。"
+    source: docs
+    citation: 自作
+
+  - lemma: out of scope
+    part_of_speech: 熟語
+    meaning_ja: "範囲外の（今回は扱わない）"
+    note_ja: "反対は in scope（範囲内）。"
+    difficulty: 2
+    surface: out of scope
+    sentence: "Supporting Windows is out of scope for this PR."
+    sentence_ja: "Windows への対応は、この PR の範囲外です。"
+    source: code_review
+    citation: 自作
+
+  - lemma: on hold
+    part_of_speech: 熟語
+    meaning_ja: "保留中で、止まっている"
+    note_ja: "電話の「保留」と同じ。"
+    difficulty: 2
+    surface: on hold
+    sentence: "The feature is on hold until the new API is ready."
+    sentence_ja: "新しい API ができるまで、この機能は保留にしています。"
+    source: issue
+    citation: 自作
+
+  - lemma: the other way around
+    part_of_speech: 熟語
+    meaning_ja: "逆に（その反対で）"
+    note_ja: null
+    difficulty: 2
+    surface: the other way around
+    sentence: "The test expects the header to be written before the body, but the code does it the other way around."
+    sentence_ja: "テストはヘッダーを本文より先に書くと期待していますが、コードは逆の順で書いています。"
+    source: code_review
+    citation: 自作
+
+  - lemma: ahead of time
+    part_of_speech: 熟語
+    meaning_ja: "前もって"
+    note_ja: "ahead-of-time compilation は「実行の前にコンパイルしておくこと」。"
+    difficulty: 2
+    surface: ahead of time
+    sentence: "The pages are rendered ahead of time, so the server only sends static files."
+    sentence_ja: "ページは前もって描画されているので、サーバーは静的なファイルを送るだけです。"
+    source: docs
+    citation: 自作
+
+  - lemma: by design
+    part_of_speech: 熟語
+    meaning_ja: "（不具合ではなく）意図した仕様で"
+    note_ja: "Issue への返事で「バグではなく、わざとそうしている」と伝える決まり文句。"
+    difficulty: 2
+    surface: by design
+    sentence: "This is by design: drafts are hidden from search results."
+    sentence_ja: "これは意図した仕様です。下書きは検索の結果に出しません。"
+    source: issue
+    citation: 自作

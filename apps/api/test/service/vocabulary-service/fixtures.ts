@@ -59,6 +59,7 @@ export const buildEncounter = (lemma: string, overrides: Partial<VocabularyEncou
   glossary: null,
   lemma,
   passage: { blocks: PASSAGE_BLOCKS, id: 5, title: "Synchronizing with Effects" },
+  starter: null,
   surface: lemma,
   ...overrides,
 })

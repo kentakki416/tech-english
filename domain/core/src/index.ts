@@ -72,9 +72,13 @@ export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } fro
 export { TAG_COLORS } from "./const/tag"
 export { URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES } from "./const/url-import"
 export {
+  STARTER_VOCABULARY_SOURCES,
+  STARTER_VOCABULARY_STATUSES,
   VOCABULARY_GRADES,
   VOCABULARY_MASTERED_STAGE,
   VOCABULARY_MAX_CARD_SECONDS,
+  VOCABULARY_MEANING_SOURCES,
+  VOCABULARY_PARTS_OF_SPEECH,
   VOCABULARY_REVIEW_INTERVAL_DAYS,
   VOCABULARY_SESSION_SIZE,
 } from "./const/vocabulary"
@@ -144,7 +148,13 @@ export {
   shouldEarnStreakRescue,
 } from "./rules/streak-rescue"
 export { isTagColor, selectTagColor } from "./rules/tag"
-export { isVocabularyCardDue, isVocabularyGrade, normalizeVocabularyLemma, scheduleVocabularyReview } from "./rules/vocabulary"
+export {
+  filterVisibleStarterVocabulary,
+  isVocabularyCardDue,
+  isVocabularyGrade,
+  normalizeVocabularyLemma,
+  scheduleVocabularyReview,
+} from "./rules/vocabulary"
 export {
   calculateGrammarSectionXp,
   calculateGrammarTestSubmissionXp,
@@ -268,7 +278,19 @@ export type { RescuedStreakSummary, StreakRescue, StreakRescueUse } from "./type
 export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"
-export type { VocabularyCard, VocabularyGrade, VocabularyReview, VocabularySchedule } from "./types/vocabulary"
+export type {
+  StarterVocabularyCatalog,
+  StarterVocabularyCatalogEntry,
+  StarterVocabularyEntry,
+  StarterVocabularySource,
+  StarterVocabularyStatus,
+  VocabularyCard,
+  VocabularyGrade,
+  VocabularyMeaningSource,
+  VocabularyPartOfSpeech,
+  VocabularyReview,
+  VocabularySchedule,
+} from "./types/vocabulary"
 export type {
   GrammarSectionCounts,
   GrammarTestCounts,
