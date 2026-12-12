@@ -416,13 +416,13 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
             {/**
               * 辞書は語義が多い語があるので、カードの高さを抑えて中だけスクロールする
               */}
-            <ul
-              className="mt-3 max-h-44 space-y-1 overflow-y-auto overscroll-contain pr-1 text-[14px] leading-relaxed text-fg"
+            <ol
+              className="mt-3 max-h-44 list-decimal space-y-1 overflow-y-auto overscroll-contain pr-1 pl-5 text-[14px] leading-relaxed text-fg marker:text-fg-faint"
               hidden={isShortened && !isAllShown}
               id={sensesId}
             >
               {splitDictionarySenses(meaning.meaningJa).map((sense, index) => <li key={index}>{sense}</li>)}
-            </ul>
+            </ol>
           </>
         ) : (
           <>
