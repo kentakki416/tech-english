@@ -176,9 +176,6 @@ export function PaperCardBack({
             accessibilityState={{ expanded: isAllMeaningsShown }}
             hitSlop={(MIN_TOUCH_SIZE - ALL_MEANINGS_BUTTON_HEIGHT) / 2}
             style={({ pressed }) => [styles.allMeaningsButton, pressed && styles.allMeaningsButtonPressed]}
-            /**
-             * カード（Pressable）の中の Pressable なので、押してもカードの onPress（めくる）は呼ばれない
-             */
             onPress={onToggleAllMeanings}
           >
             <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.allMeaningsLabel}>{isAllMeaningsShown ? "短い意味に戻す" : "全部の意味"}</Text>
