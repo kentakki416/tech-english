@@ -1,14 +1,14 @@
-import { describeRescueRule } from "@/features/streak/streak-rescue"
+import { describeRescueRule, type StreakRescueRule } from "@/features/streak/streak-rescue"
 
 import { RescuePips } from "./RescuePips"
 
 /**
  * 救済のしくみの文と、印の見方（塗った印は使える救済、枠だけの印は空きの枠）を出す
  */
-export function RescueExplanation({ className = "", id, max }: { className?: string, id?: string, max: number }) {
+export function RescueExplanation({ className = "", earnIntervalDays, id, max }: { className?: string, id?: string } & StreakRescueRule) {
   return (
     <div className={`text-xs leading-relaxed text-fg-muted ${className}`} id={id}>
-      <p>{describeRescueRule(max)}</p>
+      <p>{describeRescueRule({ earnIntervalDays, max })}</p>
       {/**
         * 印は読み上げないので、印の見方も読み上げない
         */}

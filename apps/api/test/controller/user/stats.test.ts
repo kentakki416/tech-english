@@ -128,6 +128,7 @@ describe("GET /api/user/stats", () => {
             const date = addDaysToDate(today, index - 13)
             return { date, has_studied: date === today || date === yesterday, is_rescued: false }
           }),
+          rescue_earn_interval_days: 7,
           rescues_available: 0,
           rescues_max: 2,
         },
@@ -277,7 +278,7 @@ describe("GET /api/user/stats", () => {
         goal: null,
         no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
         recent_attempts: [],
-        streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescues_available: 0, rescues_max: 2 },
+        streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescue_earn_interval_days: 7, rescues_available: 0, rescues_max: 2 },
         today,
         totals: { accuracy_percent: null, attempt_count: 0, correct_count: 0, passage_count: 0, question_count: 0, study_seconds: 0 },
         type_accuracy: expect.any(Array),

@@ -10,7 +10,7 @@ import { TodayPanel } from "@/components/features/home/TodayPanel"
 const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {}) => render(
   <TodayPanel
     hasStudiedToday={false}
-    rescues={{ available: 2, max: 2 }}
+    rescues={{ available: 2, earnIntervalDays: 7, max: 2 }}
     streakDays={3}
     vocabularyDueCount={0}
     weeklyGoal={null}
@@ -43,14 +43,14 @@ describe("TodayPanel", () => {
     })
 
     it("連続学習日数の行に救済の残りを、ナビの読み上げと同じ言い方で出す", () => {
-      renderPanel({ rescues: { available: 1, max: 2 } })
+      renderPanel({ rescues: { available: 1, earnIntervalDays: 7, max: 2 } })
 
       expect(within(findRowValue("連続学習日数")).getByText("救済は残り 1 つです")).toBeTruthy()
     })
 
     it("「救済とは」を押すと救済のしくみの説明を開き、もう一度押すと閉じる", async () => {
       const user = userEvent.setup()
-      renderPanel({ rescues: { available: 0, max: 2 } })
+      renderPanel({ rescues: { available: 0, earnIntervalDays: 7, max: 2 } })
 
       const button = screen.getByRole("button", { name: "救済とは" })
       expect(button.getAttribute("aria-expanded")).toBe("false")
@@ -60,7 +60,7 @@ describe("TodayPanel", () => {
       expect(button.getAttribute("aria-expanded")).toBe("true")
       const explanation = screen.getByText(/自動でお休みにして/).parentElement
       expect(explanation?.id).toBe(button.getAttribute("aria-controls"))
-      expect(explanation?.textContent).toContain("2 つまで持てます")
+      expect(explanation?.textContent).toContain("連続 7 日ごとに 1 つ増え、2 つまで持てます")
 
       await user.click(button)
       expect(screen.queryByText(/自動でお休みにして/)).toBeNull()
@@ -123,7 +123,7 @@ describe("TodayPanel", () => {
 
   describe("異常系", () => {
     it("救済の上限が 0 なら、救済の残りと「救済とは」を出さない", () => {
-      renderPanel({ rescues: { available: 0, max: 0 } })
+      renderPanel({ rescues: { available: 0, earnIntervalDays: 7, max: 0 } })
 
       expect(findRowValue("連続学習日数").textContent).not.toContain("救済")
       expect(screen.queryByRole("button", { name: "救済とは" })).toBeNull()

@@ -42,7 +42,7 @@ export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: Get
               </span>
             )}
           </div>
-          {streak.rescues_max > 0 && <RescueExplanation className="mt-3 border-t border-line pt-3" max={streak.rescues_max} />}
+          {streak.rescues_max > 0 && <RescueExplanation className="mt-3 border-t border-line pt-3" earnIntervalDays={streak.rescue_earn_interval_days} max={streak.rescues_max} />}
         </>
       )}
     </section>
