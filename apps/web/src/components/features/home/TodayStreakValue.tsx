@@ -6,13 +6,13 @@ import { StreakIndicator } from "@/components/features/navigation/StreakIndicato
 import { RescueExplanation } from "@/components/features/streak/RescueExplanation"
 import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { IconButton } from "@/components/ui/IconButton"
-import { describeRescuesLeft } from "@/features/streak/streak-rescue"
+import { describeRescuesLeft, type StreakRescueRule } from "@/features/streak/streak-rescue"
 
 /**
  * 今日のパネルの連続学習日数の行の値（dd）。連続学習日数と救済の印を出し、救済の上限が 1 以上なら残りを文で出して、
  * 「救済とは」のボタンで救済のしくみの説明を開閉する
  */
-export function TodayStreakValue({ current, hasStudiedToday, rescues }: { current: number, hasStudiedToday: boolean, rescues: StreakRescueCount }) {
+export function TodayStreakValue({ current, hasStudiedToday, rescues }: { current: number, hasStudiedToday: boolean, rescues: StreakRescueCount & StreakRescueRule }) {
   const [isExplanationOpen, setIsExplanationOpen] = useState(false)
   const explanationId = useId()
 
@@ -47,7 +47,7 @@ export function TodayStreakValue({ current, hasStudiedToday, rescues }: { curren
         */}
       {rescues.max > 0 && isExplanationOpen && (
         <dd className="basis-full pb-1.5">
-          <RescueExplanation className="rounded-control bg-select-wash px-3 py-2" id={explanationId} max={rescues.max} />
+          <RescueExplanation className="rounded-control bg-select-wash px-3 py-2" earnIntervalDays={rescues.earnIntervalDays} id={explanationId} max={rescues.max} />
         </dd>
       )}
     </>

@@ -97,7 +97,11 @@ export default async function HomePage() {
   const resumableAttempt = inProgressAttempts ? findResumableAttempt(inProgressAttempts) : null
   const resumeNotice = resumableAttempt ? describeResumableAttempt(resumableAttempt) : null
   const cardFooter = resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="card-footer" />
-  const rescues = { available: userStats.streak.rescues_available, max: userStats.streak.rescues_max }
+  const rescues = {
+    available: userStats.streak.rescues_available,
+    earnIntervalDays: userStats.streak.rescue_earn_interval_days,
+    max: userStats.streak.rescues_max,
+  }
   /**
    * どの活動で救済が効いても userStats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは userStats から決める
    */

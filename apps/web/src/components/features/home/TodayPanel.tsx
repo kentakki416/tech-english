@@ -6,6 +6,7 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import type { WeeklyGoalSummary } from "@/features/home/home-state"
+import type { StreakRescueRule } from "@/features/streak/streak-rescue"
 import { defineClassNames } from "@/libs/class-names"
 
 import { TodayStreakValue } from "./TodayStreakValue"
@@ -24,7 +25,7 @@ const ROW_LINK_CLASS = defineClassNames(`-mr-2 inline-flex min-h-11 shrink-0 ite
 type TodayPanelProps = {
   className?: string
   hasStudiedToday: boolean
-  rescues: StreakRescueCount
+  rescues: StreakRescueCount & StreakRescueRule
   /**
    * 1024px 以上でだけ、見出しの下に出す
    */

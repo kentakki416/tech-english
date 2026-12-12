@@ -10,6 +10,7 @@ import {
   type PathUnitProgress,
   QUESTION_TYPES,
   type QuestionType,
+  STREAK_RESCUE_EARN_INTERVAL,
   STREAK_RESCUE_MAX,
   type SubmittedReadingAttempt,
   type User,
@@ -95,6 +96,7 @@ export type UserStats = {
      * 直近 14 日（今日が末尾）
      */
     recentDays: { date: string; hasStudied: boolean; isRescued: boolean }[]
+    rescueEarnIntervalDays: number
     rescuesAvailable: number
     rescuesMax: number
   }
@@ -283,6 +285,7 @@ export const getUserStats = async (
       current: streakSummary.current,
       longest: streakSummary.longest,
       recentDays: streakCalendarDays,
+      rescueEarnIntervalDays: STREAK_RESCUE_EARN_INTERVAL,
       rescuesAvailable: streakSummary.availableRescueCount,
       rescuesMax: STREAK_RESCUE_MAX,
     },

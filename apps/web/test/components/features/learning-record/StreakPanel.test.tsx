@@ -16,6 +16,7 @@ const renderPanel = ({ available, max }: { available: number, max: number }) => 
         { date: "2026-12-11", has_studied: false, is_rescued: true },
         { date: "2026-12-12", has_studied: true, is_rescued: false },
       ],
+      rescue_earn_interval_days: 7,
       rescues_available: available,
       rescues_max: max,
     }}
@@ -33,7 +34,7 @@ describe("StreakPanel", () => {
     it("救済のしくみの説明を、開かなくても読める形で出す", () => {
       renderPanel({ available: 1, max: 2 })
 
-      expect(screen.getByText(/自動でお休みにして/).textContent).toContain("2 つまで持てます")
+      expect(screen.getByText(/自動でお休みにして/).textContent).toContain("連続 7 日ごとに 1 つ増え、2 つまで持てます")
     })
   })
 

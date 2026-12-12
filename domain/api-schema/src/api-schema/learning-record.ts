@@ -90,6 +90,10 @@ export const getUserStatsResponseSchema = z.object({
      */
     recent_days: z.array(z.object({ date: z.string(), has_studied: z.boolean(), is_rescued: z.boolean() })),
     /**
+     * 救済が 1 つ増える連続日数の間隔（日）
+     */
+    rescue_earn_interval_days: z.number().int(),
+    /**
      * 今使える救済の数（見込みの分を引いた数）
      */
     rescues_available: z.number().int(),
