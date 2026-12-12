@@ -36,7 +36,14 @@ export function VocabularyWordStatusTabs({ counts, current, searchQuery = null }
                 href={buildVocabularyWordListPath(tab.status, searchQuery)}
                 scroll={false}
               >
-                {tab.label}
+                {/**
+                  * 名前を 1 つの span に入れ、見えているときの続き（「単語」）との間に gap が入らないようにする。
+                  * 360px より狭いと語数によって 1 行に収まらないので、続きを外す（一覧の段階の表示の「覚えた」ともそろう）
+                  */}
+                <span>
+                  {tab.label}
+                  {tab.narrowHiddenSuffix && <span className="max-[360px]:sr-only">{tab.narrowHiddenSuffix}</span>}
+                </span>
                 {isCountShown && (
                   <>
                     {/**
