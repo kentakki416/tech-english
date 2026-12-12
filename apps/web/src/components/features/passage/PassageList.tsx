@@ -6,7 +6,7 @@ import { useState, useTransition } from "react"
 import type { GetPassageListResponse } from "@repo/api-schema"
 
 import { Button } from "@/components/ui/Button"
-import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import {
   buildPassageListPath,
   buildPassageSearchParams,

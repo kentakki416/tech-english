@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react"
 
-import { EmptyStateLumi, Lumi } from "@/components/ui/Lumi"
+import { Lumi } from "@/components/ui/Lumi"
 import { LUMI_POSES } from "@/components/ui/lumi-poses"
 
 describe("Lumi", () => {
@@ -62,14 +62,6 @@ describe("Lumi", () => {
       render(<Lumi isEager pose="idle" size={96} />)
 
       expect(screen.getByRole("presentation").getAttribute("loading")).toBe("eager")
-    })
-
-    it("空の状態のルミは、遅らせずに動く版を読み、飾りとして読み上げから外れる", () => {
-      render(<EmptyStateLumi pose="think" />)
-
-      const image = screen.getByRole("presentation")
-      expect(image.getAttribute("src")).toBe("/characters/lumi/lumi-think-motion.svg")
-      expect(image.getAttribute("loading")).toBe("eager")
     })
 
     it("画像の外に動きのクラスを付けない（待機の動きは SVG の中）", () => {

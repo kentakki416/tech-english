@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 
-import { Lumi } from "@/components/ui/Lumi"
 import { LUMI_POSES } from "@/components/ui/lumi-poses"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Panel } from "@/components/ui/Panel"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 
@@ -29,7 +29,7 @@ export function LumiPoseGallery() {
         <div>
           <h2 className="text-base font-semibold text-fg" id="lumi-pose-gallery-heading">ルミのポーズ</h2>
           <p className="mt-1 text-sm text-fg-muted">
-            ポーズごとに動く版と静止画を並べています。静止画は「動きを減らす」設定のときに出る絵で、その設定では動く版も静止画に替わります。
+            ポーズごとに動く版と静止画を並べています。静止画は「動きを減らす」設定と、設定の画面の「キャラクターの動きを止める」がオンのときに出る絵で、そのときは動く版も静止画に替わります。
           </p>
         </div>
         <SegmentedControl label="ルミの大きさ" options={SIZE_OPTIONS} value={sizeOption} onChange={setSizeOption} />
@@ -41,11 +41,11 @@ export function LumiPoseGallery() {
               <h3 className="font-code text-sm text-fg">{pose}</h3>
               <div className="mt-3 flex flex-wrap justify-around gap-4">
                 <figure className="flex flex-col items-center gap-2">
-                  <Lumi pose={pose} size={lumiSize} />
+                  <MotionSettingLumi pose={pose} size={lumiSize} />
                   <figcaption className="text-xs text-fg-muted">動く版</figcaption>
                 </figure>
                 <figure className="flex flex-col items-center gap-2">
-                  <Lumi isAnimated={false} pose={pose} size={lumiSize} />
+                  <MotionSettingLumi isAnimated={false} pose={pose} size={lumiSize} />
                   <figcaption className="text-xs text-fg-muted">静止画</figcaption>
                 </figure>
               </div>

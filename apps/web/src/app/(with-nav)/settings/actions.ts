@@ -1,9 +1,11 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 
 import { updateUserGoalRequestSchema, updateUserRequestSchema } from "@repo/api-schema"
 
+import { saveIsCharacterMotionStopped } from "@/features/character-motion/character-motion-cookie"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
 import { readStudyScheduleFromFormData } from "@/features/learning-record/study-schedule"
 import { userApi } from "@/features/user/user.api"
@@ -11,6 +13,8 @@ import { userApi } from "@/features/user/user.api"
 export type GoalFormState = { message?: string, status: "error" | "idle" | "saved" }
 
 export type UpdateTimezoneResult = { status: "error" | "saved" }
+
+export type UpdateCharacterMotionResult = { status: "error" | "saved" }
 
 /**
  * フォームの値を、前後の空白を除いた文字にする。空欄・空白だけ・文字でない値は null にする（api は空文字を受け付けない）
@@ -60,5 +64,24 @@ export const updateTimezoneAction = async (timezone: string): Promise<UpdateTime
   revalidatePath("/")
   revalidatePath("/progress")
   revalidatePath("/settings")
+  return { status: "saved" }
+}
+
+/**
+ * 設定の「キャラクターの動きを止める」のオン・オフ（isStopped）をこの端末のブラウザの cookie に保存し、全部の画面を描き直させる。
+ * 値が boolean でなければ保存せずに error を返す
+ */
+export const updateCharacterMotionAction = async (isStopped: boolean): Promise<UpdateCharacterMotionResult> => {
+  /**
+   * 引数はクライアントから届くので検証する
+   */
+  const parsed = z.boolean().safeParse(isStopped)
+  if (!parsed.success) return { status: "error" }
+
+  await saveIsCharacterMotionStopped(parsed.data)
+  /**
+   * どの画面のルミも cookie を読む root layout の下にあるので、layout ごと描き直させる
+   */
+  revalidatePath("/", "layout")
   return { status: "saved" }
 }
