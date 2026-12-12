@@ -1,11 +1,13 @@
 import "server-only"
 
-import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
 import { AdSlot } from "@/components/features/ad/AdSlot"
 import { loadSectionLearnerState } from "@/features/grammar/load-section-learner"
 
+import { GrammarSectionAdFrame } from "./GrammarSectionAdFrame"
+
 /**
- * 文法の節の頁の末尾の広告の枠（grammar_chapter_end）。api が今のプランで問題に鍵をかけると返した章（locked_chapter_keys）では、何も描かない
+ * 文法の節の頁の末尾の広告の枠（grammar_chapter_end）。api が今のプランで問題に鍵をかけると返した章（locked_chapter_keys）では、何も描かない。
+ * 確認問題を解いている間は出さない
  */
 export async function GrammarSectionAdSlot({ chapterKey, sectionKey }: { chapterKey: string, sectionKey: string }) {
   const learner = await loadSectionLearnerState(sectionKey)
@@ -14,12 +16,9 @@ export async function GrammarSectionAdSlot({ chapterKey, sectionKey }: { chapter
    */
   if (learner.status === "signed_in" && learner.progress.locked_chapter_keys.includes(chapterKey)) return null
 
-  /**
-   * 「次の節へ」の押し間違いを招かないよう、前後の節へのリンクとの間を広く空ける
-   */
   return (
-    <div className={`mt-12 ${AD_SLOT_CONTAINER_CLASS}`}>
+    <GrammarSectionAdFrame isSolvingAtOpen={learner.status === "signed_in" && learner.sectionProgress.completed_at === null}>
       <AdSlot placement="grammar_chapter_end" />
-    </div>
+    </GrammarSectionAdFrame>
   )
 }

@@ -13,6 +13,7 @@ import { GrammarSectionBody } from "@/components/features/grammar/GrammarSection
 import { GrammarSectionBodySkeleton } from "@/components/features/grammar/GrammarSectionBodySkeleton"
 import { GrammarSectionHeader } from "@/components/features/grammar/GrammarSectionHeader"
 import { GrammarSectionNav } from "@/components/features/grammar/GrammarSectionNav"
+import { GrammarSolvingScope } from "@/components/features/grammar/GrammarSolvingScope"
 import { GrammarToc } from "@/components/features/grammar/GrammarToc"
 import { GrammarTocDrawer } from "@/components/features/grammar/GrammarTocDrawer"
 import { GrammarTranslationScope } from "@/components/features/grammar/GrammarTranslationScope"
@@ -100,24 +101,26 @@ export default async function GrammarSectionPage({ params }: Props) {
           <GrammarTocDrawer label={`${sectionNumber} / ${chapter.sections.length} ${chapter.title}`}>{toc}</GrammarTocDrawer>
         </div>
         <GrammarTranslationScope isInitiallyHidden={isTranslationHiddenCookie(cookieStore.get(GRAMMAR_TRANSLATION_COOKIE)?.value)}>
-          <main className="mx-auto max-w-[720px] px-2 py-4 sm:px-6 sm:py-8">
-            <article className="rounded-card bg-linear-to-b from-paper to-paper-deep px-5 py-6 text-ink shadow-[0_2px_0_var(--color-paper-edge)] sm:px-14 sm:py-12">
-              <GrammarSectionHeader chapter={chapter} section={section} sectionNumber={sectionNumber} />
-              <Suspense fallback={<GrammarSectionBodySkeleton />}>
-                <GrammarSectionBody sectionKey={section.key} />
+          <GrammarSolvingScope>
+            <main className="mx-auto max-w-[720px] px-2 py-4 sm:px-6 sm:py-8">
+              <article className="rounded-card bg-linear-to-b from-paper to-paper-deep px-5 py-6 text-ink shadow-[0_2px_0_var(--color-paper-edge)] sm:px-14 sm:py-12">
+                <GrammarSectionHeader chapter={chapter} section={section} sectionNumber={sectionNumber} />
+                <Suspense fallback={<GrammarSectionBodySkeleton />}>
+                  <GrammarSectionBody sectionKey={section.key} />
+                </Suspense>
+              </article>
+              <Suspense fallback={<GrammarExerciseSkeleton />}>
+                <GrammarExerciseLoader position={position} />
               </Suspense>
-            </article>
-            <Suspense fallback={<GrammarExerciseSkeleton />}>
-              <GrammarExerciseLoader position={position} />
-            </Suspense>
-            <GrammarSectionNav next={adjacentPages.next} previous={adjacentPages.previous} />
-            {/**
-              * 鍵の章かは自分の進みで決まるので、本文と確認問題と同じく骨組みの後に流す。枠は頁の末尾なので、後から出ても上の要素はずれない
-              */}
-            <Suspense fallback={null}>
-              <GrammarSectionAdSlot chapterKey={chapter.key} sectionKey={section.key} />
-            </Suspense>
-          </main>
+              <GrammarSectionNav next={adjacentPages.next} previous={adjacentPages.previous} />
+              {/**
+                * 鍵の章かは自分の進みで決まるので、本文と確認問題と同じく骨組みの後に流す。枠は頁の末尾なので、後から出ても上の要素はずれない
+                */}
+              <Suspense fallback={null}>
+                <GrammarSectionAdSlot chapterKey={chapter.key} sectionKey={section.key} />
+              </Suspense>
+            </main>
+          </GrammarSolvingScope>
         </GrammarTranslationScope>
       </div>
     </div>
