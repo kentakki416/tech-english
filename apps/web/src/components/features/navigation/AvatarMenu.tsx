@@ -127,11 +127,12 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
       </IconButton>
       {isOpen && (
         /**
-         * tabIndex は、中の押せない所（名前・余白）を押したときにフォーカスを body に逃がさず、ここで Esc と Tab を受け続けるため
+         * tabIndex は、中の押せない所（名前・余白）を押したときにフォーカスを body に逃がさず、ここで Esc と Tab を受け続けるため。
+         * 高さの低い画面（スマホの横向き）でも端の項目が画面の外に出ないよう、上下のバーとアバターの分（8rem）を画面の高さから引いた高さで止め、中をスクロールさせる
          */
         <div
           ref={popoverRef}
-          className={`absolute z-40 w-52 rounded-control border border-line-strong bg-overlay p-1 shadow-float outline-none ${POPOVER_PLACEMENT_CLASS[placement]}`}
+          className={`absolute z-40 max-h-[calc(100dvh-8rem)] w-52 overflow-y-auto rounded-control border border-line-strong bg-overlay p-1 shadow-float outline-none ${POPOVER_PLACEMENT_CLASS[placement]}`}
           tabIndex={-1}
           onKeyDown={moveFocusOrCloseMenu}
         >
