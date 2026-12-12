@@ -117,6 +117,9 @@ const eslintConfig = defineConfig([
      */
     ignores: [FOCUS_RING_FILE, "src/app/mock/**"],
     rules: {
+      /**
+       * 後ろの設定が同じ規則に選択子を渡すと、この配列は置き換わる。web でほかの選択子を足すときは、この配列に入れる
+       */
       "no-restricted-syntax": [
         "error",
         {
