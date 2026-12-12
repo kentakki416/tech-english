@@ -19,9 +19,12 @@ import {
   resolveHomePathStatus,
   resolveHomePrimaryAction,
   shouldLumiSleep,
+  shouldRecommendPassage,
   summarizeWeeklyGoal,
 } from "@/features/home/home-state"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
+import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
+import { passageApi } from "@/features/passage/passage.api"
 import { countCompletedTiles, findCurrentTile } from "@/features/path/path-labels"
 import { pathApi } from "@/features/path/path.api"
 import { buildRescueNoticeMessage, findRecentRescuedDates } from "@/features/streak/streak-rescue"
@@ -77,9 +80,17 @@ export default async function HomePage() {
     hasStudiedToday: isTodayStudied,
     vocabularyDueCount,
   })
+  const currentTile = path ? findCurrentTile(path.units, path.current_tile_key) : null
+  /**
+   * おすすめの 1 問は主要ボタンをボードのマスへ向けられないときだけ使うので、そのときだけ選ぶ（ほかの状態のホームの読み込みを増やさない）
+   */
+  const recommendedPassage = shouldRecommendPassage({ currentTile, pathStatus })
+    ? await passageApi.getRandom(EMPTY_PASSAGE_FILTER).catch(ignoreUnlessNavigation)
+    : null
   const primaryAction = resolveHomePrimaryAction({
-    currentTile: path ? findCurrentTile(path.units, path.current_tile_key) : null,
+    currentTile,
     pathStatus,
+    recommendedPassageId: recommendedPassage?.id ?? null,
     retakeTest,
     state,
   })

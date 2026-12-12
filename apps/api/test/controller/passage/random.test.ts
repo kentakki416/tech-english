@@ -65,7 +65,7 @@ describe("GET /api/passage/random", () => {
       const res = await request(app).get("/api/passage/random").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ id: inProgress.id })
+      expect(res.body).toEqual({ id: inProgress.id, is_attempted: false })
     })
 
     it("全部提出済みなら提出済みの問題から返す", async () => {
@@ -78,6 +78,7 @@ describe("GET /api/passage/random", () => {
 
       expect(res.status).toBe(200)
       expect([first.id, second.id]).toContain(res.body.id)
+      expect(res.body.is_attempted).toBe(true)
     })
 
     it("絞り込み（kind・tag・difficulty）に合う問題から選ぶ", async () => {
@@ -90,7 +91,7 @@ describe("GET /api/passage/random", () => {
         .set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ id: rust.id })
+      expect(res.body).toEqual({ id: rust.id, is_attempted: false })
     })
   })
 

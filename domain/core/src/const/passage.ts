@@ -18,6 +18,11 @@ export const PASSAGE_DIFFICULTIES = [1, 2, 3] as const
 export const PASSAGE_BLOCK_TYPES = ["heading", "paragraph", "list_item", "code", "quote"] as const
 
 /**
+ * 問題一覧の並べ替え（newest: 新しい順 / easiest: 易しい順 / shortest: 短い順）
+ */
+export const PASSAGE_LIST_SORTS = ["newest", "easiest", "shortest"] as const
+
+/**
  * 難易度ごとの想定の読む速さ（WPM）。「日本人の中級者が技術文書を精読する速さ」として仮置きした値
  */
 export const READING_WPM_BY_DIFFICULTY = { 1: 100, 2: 120, 3: 140 } as const

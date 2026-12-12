@@ -5,7 +5,7 @@ import { PassageList } from "@/components/features/passage/PassageList"
 import { Button, ButtonLink } from "@/components/ui/Button"
 import { buildPassageSearchParams, buildRandomPassagePath, parsePassageSearchParams } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
-import { redirectIfSessionRejected } from "@/libs/session"
+import { ignoreUnlessNavigation, redirectIfSessionRejected } from "@/libs/session"
 
 export const metadata: Metadata = {
   title: "問題",
@@ -16,12 +16,18 @@ type Props = {
 }
 
 /**
- * 問題一覧の頁。URL のクエリの絞り込みで 1 ページ目の問題を取得し、見出し・ランダムに 1 問解くボタン（問題が 0 なら押せない）・絞り込み・件数・問題の一覧を表示する。
- * 絞り込みは URL のクエリで持ち、変わるたびに 1 ページ目を取り直す
+ * 問題一覧の頁。URL のクエリの絞り込みで 1 ページ目の問題と、同じ絞り込みのおすすめの 1 問を取得し、見出し・ランダムに 1 問解くボタン（問題が 0 なら押せない）・
+ * 絞り込み・件数・問題の一覧を表示する。絞り込みは URL のクエリで持ち、変わるたびに 1 ページ目を取り直す
  */
 export default async function PassagesPage({ searchParams }: Props) {
   const filter = parsePassageSearchParams(await searchParams)
-  const firstPage = await passageApi.getList(filter).catch(redirectIfSessionRejected)
+  /**
+   * おすすめの 1 問を選べなければ、ボタンは押したときに選ぶ頁へ送る（一覧は出す）
+   */
+  const [firstPage, recommendedPassage] = await Promise.all([
+    passageApi.getList(filter),
+    passageApi.getRandom(filter).catch(ignoreUnlessNavigation),
+  ]).catch(redirectIfSessionRejected)
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -33,7 +39,7 @@ export default async function PassagesPage({ searchParams }: Props) {
         {firstPage.total_count === 0 ? (
           <Button disabled>ランダムに 1 問解く</Button>
         ) : (
-          <ButtonLink href={buildRandomPassagePath(filter)}>ランダムに 1 問解く</ButtonLink>
+          <ButtonLink href={recommendedPassage ? `/passages/${recommendedPassage.id}` : buildRandomPassagePath(filter)}>ランダムに 1 問解く</ButtonLink>
         )}
       </div>
       <PassageFilters filter={filter} tags={firstPage.tags}>

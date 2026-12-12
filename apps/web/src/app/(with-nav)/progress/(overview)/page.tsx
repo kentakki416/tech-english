@@ -11,8 +11,10 @@ import { TypeAccuracy } from "@/components/features/learning-record/TypeAccuracy
 import { UserAvatar } from "@/components/ui/UserAvatar"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
+import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
+import { passageApi } from "@/features/passage/passage.api"
 import { getUser } from "@/features/user/get-user"
-import { redirectIfSessionRejected } from "@/libs/session"
+import { ignoreUnlessNavigation, redirectIfSessionRejected } from "@/libs/session"
 
 export const metadata: Metadata = {
   title: "進捗",
@@ -26,9 +28,14 @@ export default async function ProgressPage() {
   /**
    * 削除済みユーザーの access token では userStats / calendar も 401 になる。getUser より先に返っても、ログイン画面へ移す
    */
-  const [user, userStats, calendar] = await Promise.all([getUser(), getUserStats(), learningRecordApi.getCalendar()])
-    .catch(redirectIfSessionRejected)
+  const [user, userStats, calendar, recommendedPassage] = await Promise.all([
+    getUser(),
+    getUserStats(),
+    learningRecordApi.getCalendar(),
+    passageApi.getRandom(EMPTY_PASSAGE_FILTER).catch(ignoreUnlessNavigation),
+  ]).catch(redirectIfSessionRejected)
   const isEmpty = userStats.totals.attempt_count === 0
+  const recommendedPassageHref = recommendedPassage ? `/passages/${recommendedPassage.id}` : "/passages/random"
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -37,10 +44,10 @@ export default async function ProgressPage() {
           <UserAvatar avatarUrl={user.avatar_url} className="size-11 text-lg" name={user.name} size={44} />
           <h1 className="text-xl font-semibold text-fg">{user.name ?? "ユーザー"}</h1>
         </div>
-        {!isEmpty && <PrimaryActions />}
+        {!isEmpty && <PrimaryActions recommendedPassageHref={recommendedPassageHref} />}
       </div>
 
-      {isEmpty && <FirstStepGuide />}
+      {isEmpty && <FirstStepGuide recommendedPassageHref={recommendedPassageHref} />}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-10">
