@@ -115,7 +115,7 @@ export interface VocabularyRepository {
   saveReview(input: SaveVocabularyReviewInput, tx: TransactionContext): Promise<VocabularyCard>
   /**
    * 単語帳の数（今日の復習・新しい単語・今日始めた新しい単語・覚えている途中・覚えた）と、今日より後で一番近い次に出す日を返す。
-   * 今日の復習と新しい単語は、意味が用意できる見出し語だけを数える。今日始めた新しい単語は、study_date が today の答えのうちカードを作ったもの（stage_before が NULL）を数える。
+   * 今日始めた新しい単語のほかの数と次に出す日は、意味が用意できる見出し語のカード・候補だけで出す。今日始めた新しい単語は、study_date が today の答えのうちカードを作ったもの（stage_before が NULL）を数える。
    * tx を渡すと、そのトランザクションで保存したばかりの答え・提出（新しい単語の候補）も数える
    */
   summarize(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyCounts>

@@ -57,9 +57,10 @@ describe("GET /api/vocabulary/summary", () => {
     it("今日の復習・新しい単語・復習中・覚えた単語の数と次の復習の日を返す", async () => {
       const { token, user } = await createTestUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      await insertStarterVocabularyEntry()
       await insertVocabularyCard(user.id, { dueDate: "2026-01-01", lemma: "opt out of", stage: 1 })
       await insertVocabularyCard(user.id, { dueDate: "2999-12-31", lemma: "escape hatch", stage: 3 })
-      await insertVocabularyCard(user.id, { dueDate: null, lemma: "resilient", stage: 4 })
+      await insertVocabularyCard(user.id, { dueDate: null, lemma: "ensure", stage: 4 })
 
       const res = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
 

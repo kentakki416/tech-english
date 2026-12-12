@@ -243,18 +243,23 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   }
 
   public async summarize(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyCounts> {
+    /**
+     * findWords・findDueCards は意味が用意できないカードを返さないので、カードの数と次に出す日も encounters と JOIN した usable_cards から出し、一覧・1 回分と食い違わないようにする
+     */
     const result = await resolveDrizzleClient(this._db, tx).execute<SummaryRow>(sql`
-      ${this._buildEncountersCte(userId)}
+      ${this._buildEncountersCte(userId)},
+      usable_cards AS (
+        SELECT c.* FROM vocabulary_cards c JOIN encounters e ON e.lemma = c.lemma WHERE c.user_id = ${userId}
+      )
       SELECT
-        (SELECT count(*)::int FROM vocabulary_cards c JOIN encounters e ON e.lemma = c.lemma
-          WHERE c.user_id = ${userId} AND c.due_date <= ${today}) AS due_count,
+        (SELECT count(*)::int FROM usable_cards WHERE due_date <= ${today}) AS due_count,
         (SELECT count(*)::int FROM encounters e
           WHERE NOT EXISTS (SELECT 1 FROM vocabulary_cards c WHERE c.user_id = ${userId} AND c.lemma = e.lemma)) AS new_count,
         (SELECT count(*)::int FROM vocabulary_reviews
           WHERE user_id = ${userId} AND study_date = ${today} AND stage_before IS NULL) AS new_started_today_count,
-        (SELECT count(*)::int FROM vocabulary_cards WHERE user_id = ${userId} AND stage < ${VOCABULARY_MASTERED_STAGE}) AS learning_count,
-        (SELECT count(*)::int FROM vocabulary_cards WHERE user_id = ${userId} AND stage = ${VOCABULARY_MASTERED_STAGE}) AS mastered_count,
-        (SELECT min(due_date)::text FROM vocabulary_cards WHERE user_id = ${userId} AND due_date > ${today}) AS next_due_date
+        (SELECT count(*)::int FROM usable_cards WHERE stage < ${VOCABULARY_MASTERED_STAGE}) AS learning_count,
+        (SELECT count(*)::int FROM usable_cards WHERE stage = ${VOCABULARY_MASTERED_STAGE}) AS mastered_count,
+        (SELECT min(due_date)::text FROM usable_cards WHERE due_date > ${today}) AS next_due_date
     `)
     const [row] = result.rows
     return {

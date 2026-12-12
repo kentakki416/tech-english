@@ -385,9 +385,10 @@ describe("VocabularyRepository", () => {
     it("今日の復習・新しい単語・復習中・覚えた単語の数と、今日より後で一番近い次の復習の日を返す", async () => {
       const user = await insertAttemptUser()
       await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      await insertStarterVocabularyEntry()
       await insertVocabularyCard(user.id, { dueDate: "2026-10-14", lemma: "opt out of", stage: 1 })
       await insertVocabularyCard(user.id, { dueDate: "2026-10-20", lemma: "escape hatch", stage: 2 })
-      await insertVocabularyCard(user.id, { dueDate: null, lemma: "resilient", stage: 4 })
+      await insertVocabularyCard(user.id, { dueDate: null, lemma: "ensure", stage: 4 })
 
       expect(await vocabularyRepository.summarize(user.id, "2026-10-14")).toEqual({
         dueCount: 1,
@@ -424,6 +425,27 @@ describe("VocabularyRepository", () => {
       await insertVocabularyCard(user.id, { dueDate: "2026-10-14", lemma: "omit", stage: 1 })
 
       expect(await vocabularyRepository.summarize(user.id, "2026-10-14")).toMatchObject({ dueCount: 1, learningCount: 1, newCount: 2 })
+    })
+
+    it("問題が公開中でなくなり意味が用意できなくなったカードは、今日の復習・復習中・覚えた単語の数と次の復習の日に入れず、数が一覧・1 回分の件数と同じになる", async () => {
+      const user = await insertAttemptUser()
+      const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      await insertStarterVocabularyEntry()
+      await insertStarterVocabularyEntry({ lemma: "omit", position: 1, sentence: "You can omit the slash.", surface: "omit" })
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-14", lemma: "opt out of", stage: 1 })
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "escape hatch", stage: 2 })
+      await insertVocabularyCard(user.id, { dueDate: null, lemma: "stay in sync with", stage: 4 })
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-20", lemma: "ensure", stage: 3 })
+      await insertVocabularyCard(user.id, { dueDate: null, lemma: "omit", stage: 4 })
+      await testDb.update(passages).set({ status: "draft" }).where(eq(passages.id, read.passage.id))
+
+      const summary = await vocabularyRepository.summarize(user.id, "2026-10-14")
+      const learning = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "learning" })
+      const mastered = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "mastered" })
+      const due = await vocabularyRepository.findDueCards(user.id, "2026-10-14", 10)
+
+      expect(summary).toEqual({ dueCount: 0, learningCount: 1, masteredCount: 1, newCount: 0, newStartedTodayCount: 0, nextDueDate: "2026-10-20" })
+      expect(summary).toMatchObject({ dueCount: due.length, learningCount: learning.length, masteredCount: mastered.length })
     })
 
     it("何も無いユーザーはすべて 0 で、次の復習の日は null", async () => {
