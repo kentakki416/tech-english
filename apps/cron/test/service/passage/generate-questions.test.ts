@@ -1,5 +1,7 @@
 import { AuthenticationError, InternalServerError, NotFoundError } from "@anthropic-ai/sdk"
 
+import { QUESTION_CHOICE_COUNT, shuffleQuestionChoices } from "@repo/domain"
+
 import {
   LlmInvalidJsonError,
   LlmOutputTruncatedError,
@@ -7,6 +9,7 @@ import {
   type StructuredMessageRequest,
   type StructuredMessageResponse,
 } from "../../../src/client/anthropic"
+import { convertChoiceIndexToLetter } from "../../../src/lib/question-generation"
 import { PROMPT_VERSION } from "../../../src/prompt"
 import type { ClaimedPassage, DraftContent, PassageRepository } from "../../../src/repository"
 import { generateQuestions, type GenerateQuestionsInput } from "../../../src/service/passage"
@@ -36,9 +39,18 @@ const API_ERROR_HEADERS = new Headers()
 const buildApiErrorBody = (type: string) => ({ error: { message: "error", type }, type: "error" })
 
 /**
- * 本文 1 の設問の正解の位置（domain の shuffleQuestionChoices で並べ替えた後）。Q1: 0 → 3、Q2: 1 → 2、Q3: 2 → 2
+ * 本文 1 の生成の出力の設問を、domain の規則で並べ替えた選択肢と正解の位置
  */
-const SHUFFLED_CORRECT_CHOICE_INDEXES = [3, 2, 2]
+const SHUFFLED_QUESTIONS = buildGeneratedOutput().questions.map((question, orderIndex) =>
+  shuffleQuestionChoices({ ...question, orderIndex, passageId: 1 }),
+)
+
+const SHUFFLED_CORRECT_CHOICE_INDEXES = SHUFFLED_QUESTIONS.map((question) => question.correctChoiceIndex)
+
+/**
+ * 並べ替えた後の Q3 の正解の次の選択肢（Q3 だけ検証モデルが間違えたときの答え）
+ */
+const Q3_WRONG_CHOICE_INDEX = (SHUFFLED_CORRECT_CHOICE_INDEXES[2] + 1) % QUESTION_CHOICE_COUNT
 
 /**
  * fixture の本文を持つ、id の確保した本文候補（STARTED_AT に確保）を作る
@@ -135,9 +147,9 @@ describe("generateQuestions", () => {
       const repo = createFakeRepo()
       const llmClient = createFakeLlmClient([buildGeneratedOutput()], {
         answers: [
-          { choiceIndex: 3, questionNumber: 1 },
-          { choiceIndex: 2, questionNumber: 2 },
-          { choiceIndex: 1, questionNumber: 3 },
+          { choiceIndex: SHUFFLED_CORRECT_CHOICE_INDEXES[0], questionNumber: 1 },
+          { choiceIndex: SHUFFLED_CORRECT_CHOICE_INDEXES[1], questionNumber: 2 },
+          { choiceIndex: Q3_WRONG_CHOICE_INDEX, questionNumber: 3 },
         ],
       })
 
@@ -154,10 +166,20 @@ describe("generateQuestions", () => {
       expect(content.blocks[1].translationJa).toBe("ネットワークの呼び出しは、コードとは無関係な多くの理由で失敗する。")
       expect(content.glossary.map((entry) => entry.surface)).toEqual(["opt in to", "idempotent", "Under the hood", "caveat"])
       expect(content.questions.map((question) => question.correctChoiceIndex)).toEqual(SHUFFLED_CORRECT_CHOICE_INDEXES)
-      expect(content.questions[0].choices[3]).toBe(buildQuestion().choices[0])
-      expect(content.questions.map((question) => question.verificationChoiceIndex)).toEqual([3, 2, 1])
+      const output = buildGeneratedOutput()
+      content.questions.forEach((question, index) => {
+        const original = output.questions[index]
+        expect(question.choices[question.correctChoiceIndex]).toBe(original.choices[original.correctChoiceIndex])
+      })
+      expect(content.questions.map((question) => question.verificationChoiceIndex)).toEqual([
+        SHUFFLED_CORRECT_CHOICE_INDEXES[0],
+        SHUFFLED_CORRECT_CHOICE_INDEXES[1],
+        Q3_WRONG_CHOICE_INDEX,
+      ])
       expect(content.glossary[content.questions[1].targetGlossaryIndex ?? -1].surface).toBe("idempotent")
-      expect(content.attentionReasons).toEqual(["Q3：検証モデルは B を選択（正解は C）"])
+      expect(content.attentionReasons).toEqual([
+        `Q3：検証モデルは ${convertChoiceIndexToLetter(Q3_WRONG_CHOICE_INDEX)} を選択（正解は ${convertChoiceIndexToLetter(SHUFFLED_CORRECT_CHOICE_INDEXES[2])}）`,
+      ])
     })
 
     it("検証モデルには並べ替えた後の選択肢を渡し、verificationChoiceIndex は並べ替えた後の番号のまま保存する", async () => {
@@ -167,7 +189,11 @@ describe("generateQuestions", () => {
       await generateQuestions(buildInput(), repo, { llmClient })
 
       const [verificationRequest] = llmClient.listRequestsByModel(VERIFICATION_MODEL)
-      expect(verificationRequest.userContent).toContain(`<choice letter="D">${buildQuestion().choices[0]}</choice>`)
+      for (const question of SHUFFLED_QUESTIONS) {
+        expect(verificationRequest.userContent).toContain(
+          question.choices.map((choice, choiceIndex) => `<choice letter="${convertChoiceIndexToLetter(choiceIndex)}">${choice}</choice>`).join("\n"),
+        )
+      }
       const content = readSavedDraft(repo)
       expect(content.questions.map((question) => question.verificationChoiceIndex)).toEqual(SHUFFLED_CORRECT_CHOICE_INDEXES)
       expect(content.attentionReasons).toEqual([])
