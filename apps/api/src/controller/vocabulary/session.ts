@@ -5,7 +5,7 @@ import { getVocabularySessionResponseSchema } from "@repo/api-schema"
 import { parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { PassageAudioRepository, UserRepository, VocabularyRepository, WordAudioRepository } from "../../repository"
+import { PassageAudioRepository, UserRepository, UserSubscriptionRepository, VocabularyRepository, WordAudioRepository } from "../../repository"
 import * as service from "../../service"
 
 export class VocabularySessionController {
@@ -14,11 +14,13 @@ export class VocabularySessionController {
     private _vocabularyRepository: VocabularyRepository,
     private _passageAudioRepository: PassageAudioRepository,
     private _wordAudioRepository: WordAudioRepository,
+    private _userSubscriptionRepository: UserSubscriptionRepository,
     private _audioPublicUrlBase: string | null,
+    private _promoProUntil: Date | null,
   ) {}
 
   /**
-   * 今日復習する単語のカード（意味・本文か最初の束の例文・発音の音声）を、今日の復習を先に、余った枠を新しい単語で埋めて返す。残りの枚数も返す。DB には書かない
+   * 今日復習する単語のカード（意味・本文か最初の束の例文・発音の音声）を、今日の復習を先に、余った枠を新しい単語で埋めて、上限の残りまで返す。残りの枚数も返す。DB には書かない
    */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.vocabulary.getVocabularySession(
@@ -26,10 +28,11 @@ export class VocabularySessionController {
       {
         passageAudioRepository: this._passageAudioRepository,
         userRepository: this._userRepository,
+        userSubscriptionRepository: this._userSubscriptionRepository,
         vocabularyRepository: this._vocabularyRepository,
         wordAudioRepository: this._wordAudioRepository,
       },
-      { audioPublicUrlBase: this._audioPublicUrlBase, now: new Date() },
+      { audioPublicUrlBase: this._audioPublicUrlBase, now: new Date(), promoProUntil: this._promoProUntil },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)

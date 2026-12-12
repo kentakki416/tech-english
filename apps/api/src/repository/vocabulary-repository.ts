@@ -1,4 +1,4 @@
-import type { GlossaryEntry, PassageBlock, StarterVocabularyEntry, VocabularyCard, VocabularyReview, VocabularyWordStatus } from "@repo/domain"
+import type { GlossaryEntry, PassageBlock, StarterVocabularyEntry, VocabularyCard, VocabularyReview, VocabularyUsage, VocabularyWordStatus } from "@repo/domain"
 
 import type { TransactionContext } from "./transaction"
 
@@ -82,6 +82,11 @@ export type SaveVocabularyReviewInput = Pick<VocabularyReview, "activeSeconds" |
  * 候補は attempt_word_lookups と、提出した挑戦の問題の passage_glossary_entries と、starter_vocabulary_entries（最初の束）から都度集める
  */
 export interface VocabularyRepository {
+  /**
+   * カードの数と今日答えた復習の数を返す。カードの数は、意味が用意できるかを問わず、覚えた単語も含めた全部の行。
+   * 今日答えた復習の数は、study_date が today の答えのうち作ってあるカードへの答え（stage_before が NULL でない）。tx を渡すとそのトランザクションで数える
+   */
+  countCardsAndTodayReviews(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyUsage>
   /**
    * ユーザーの見出し語のカードを返す。まだカードが無ければ null
    */

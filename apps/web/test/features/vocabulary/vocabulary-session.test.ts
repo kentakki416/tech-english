@@ -32,11 +32,18 @@ describe("describeMeaningSource", () => {
 })
 
 describe("hasReachedDailyNewWordLimit", () => {
+  const FREE_USAGE = { vocabulary_cards: { limit: 200, used: 50 }, vocabulary_daily_reviews: { limit: 20, used: 0 } }
+
   describe("正常系", () => {
     it.each([
-      ["上限まで出し終え、まだ出ていない単語が残っている日は true", { new_count: 297, today_new_count: 0 }, true],
-      ["今日出す新しい単語がまだあれば false", { new_count: 297, today_new_count: 20 }, false],
-      ["まだ出ていない単語が無ければ false", { new_count: 0, today_new_count: 0 }, false],
+      ["上限まで出し終え、まだ出ていない単語が残っている日は true", { new_count: 297, today_new_count: 0, usage: FREE_USAGE }, true],
+      ["今日出す新しい単語がまだあれば false", { new_count: 297, today_new_count: 20, usage: FREE_USAGE }, false],
+      ["まだ出ていない単語が無ければ false", { new_count: 0, today_new_count: 0, usage: FREE_USAGE }, false],
+      [
+        "Free のカードの数の上限で止まっている日は、明日も出ないので false",
+        { new_count: 297, today_new_count: 0, usage: { ...FREE_USAGE, vocabulary_cards: { limit: 200, used: 200 } } },
+        false,
+      ],
     ])("%s", (_, summary, expected) => {
       expect(hasReachedDailyNewWordLimit(summary)).toBe(expected)
     })

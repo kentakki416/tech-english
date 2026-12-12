@@ -111,9 +111,9 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/vocabulary/session` | ユーザー | 今日復習する単語のカードを返す（足りなければ新しい単語で埋める。新しい単語は調べた単語 → 読んだ問題の用語集 → 最初の束の順で、1 日の上限〈`VOCABULARY_DAILY_NEW_WORD_LIMIT`〉まで）。英和辞書の意味は全文と短い意味の両方を返す |
-| POST | `/api/vocabulary/review` | ユーザー | カードの復習の答えを記録し、次に出す日を決め直す |
-| GET | `/api/vocabulary/summary` | ユーザー | 自分のカードの段階ごとの数と、今日復習する数・今日出す新しい単語の数・次に出す日を返す（意味が用意できない単語は数えないので、単語の一覧の件数と同じになる） |
+| GET | `/api/vocabulary/session` | ユーザー | 今日復習する単語のカードを返す（足りなければ新しい単語で埋める。新しい単語は調べた単語 → 読んだ問題の用語集 → 最初の束の順で、1 日の上限〈`VOCABULARY_DAILY_NEW_WORD_LIMIT`〉まで）。Free は、復習を 1 日の復習の上限〈`PLAN_LIMITS.vocabularyDailyReviews`〉の残りまで、新しい単語をカードの数の上限〈`PLAN_LIMITS.vocabularyCards`〉の残りまでしか出さない。英和辞書の意味は全文と短い意味の両方を返す |
+| POST | `/api/vocabulary/review` | ユーザー | カードの復習の答えを記録し、次に出す日を決め直す。Free でカードの数が上限なら新しい単語への初めての答えを、今日（ユーザーのタイムゾーン）の復習が 1 日の上限なら作ってあるカードへの答えを 403 にする（`details[0].code` が `vocabulary_card_limit` か `vocabulary_daily_review_limit`、`meta` に上限と、1 日の上限なら次の日の始まり） |
+| GET | `/api/vocabulary/summary` | ユーザー | 自分のカードの段階ごとの数と、今日復習する数・今日出す復習と新しい単語の数（上限の残りまで）・次に出す日、単語帳の上限と使った数を返す（意味が用意できない単語は数えないので、単語の一覧の件数と同じになる。使った数のカードは全部数える） |
 | GET | `/api/vocabulary/words` | ユーザー | 自分の単語の一覧（まだ出ていない・復習中・覚えた のどれか）を、意味（英和辞書の意味は全文と短い意味）と出会った 1 文と合わせて見出し語の順に返す。`q` を付けると、その文字で始まる見出し語だけにする（大文字小文字を区別しない。区分・cursor と一緒に効く） |
 
 ## admin
@@ -187,6 +187,6 @@
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
 | GET | `/api/admin/user` | admin | ユーザーの一覧を返す |
-| GET | `/api/admin/user/:id` | admin | ユーザーの詳細（プロフィール・学習の成績・覚えた単語の数）を返す |
+| GET | `/api/admin/user/:id` | admin | ユーザーの詳細（プロフィール・学習の成績・単語帳の数〈`/api/vocabulary/summary` と同じ形。上限と使った数も〉）を返す |
 | GET | `/api/admin/user/:id/calendar` | admin | ユーザーの日ごとの学習の記録を返す |
 | GET | `/api/admin/user/:id/attempts` | admin | ユーザーの挑戦の記録を返す |

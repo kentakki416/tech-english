@@ -10,6 +10,13 @@ import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import {
+  buildReviewLimitNotice,
+  listVocabularyLimitNotices,
+  shouldShowNextDueDate,
+  type VocabularyLimitNoticeContent,
+  type VocabularyLimitNotices,
+} from "@/features/vocabulary/vocabulary-limit"
 import { formatDayLabel } from "@/libs/format"
 import { useSoundEffects } from "@/libs/sound-effects"
 
@@ -17,6 +24,7 @@ import { FlashCard } from "./FlashCard"
 import { CardStackBehind, PaperSheet, type VocabularyCard } from "./PaperCard"
 import { type CardAnswer, ProgressSquares, SessionReview } from "./SessionReview"
 import { usePronunciation } from "./use-pronunciation"
+import { VocabularyLimitNotice } from "./VocabularyLimitNotice"
 
 type Grade = ReviewVocabularyCardRequest["grade"]
 
@@ -63,9 +71,18 @@ function SessionTopBar({
 
 /**
  * 今日の復習のカードが無いときの画面を出す。次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを伝え、
- * 問題一覧へ行くボタンと単語帳のトップへのボタンを並べる
+ * Free の上限で止めた日は上限の案内（limitNotices）を出して、問題一覧へ行くボタンと単語帳のトップへのボタンを並べる
  */
-function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitReached: boolean, nextDueDate: string | null }) {
+function SessionDone({
+  isNewWordLimitReached,
+  limitNotices,
+  nextDueDate,
+}: {
+  isNewWordLimitReached: boolean
+  limitNotices: VocabularyLimitNotices
+  nextDueDate: string | null
+}) {
+  const isNewWordStopped = isNewWordLimitReached || limitNotices.cards !== null
   return (
     <div className="mx-auto max-w-md text-center">
       <div aria-hidden className="relative mx-auto h-36 w-56">
@@ -76,11 +93,13 @@ function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitRea
       </div>
       <h1 className="mt-8 text-lg font-semibold text-fg">今日の分は終わりました</h1>
       <p className="mt-2 text-sm text-fg-muted">
-        {nextDueDate && <>次の復習は <span className="text-fg">{formatDayLabel(nextDueDate)}</span> です。</>}
-        {isNewWordLimitReached ? "新しい単語は明日また出ます。" : "問題を解くと、新しい単語が増えます。"}
+        {nextDueDate && shouldShowNextDueDate(limitNotices) && <>次の復習は <span className="text-fg">{formatDayLabel(nextDueDate)}</span> です。</>}
+        {isNewWordLimitReached && "新しい単語は明日また出ます。"}
+        {!isNewWordStopped && "問題を解くと、新しい単語が増えます。"}
       </p>
+      {listVocabularyLimitNotices(limitNotices).map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-4" notice={notice} />)}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <ButtonLink href="/passages">{isNewWordLimitReached ? "問題一覧へ" : "問題を解く"}</ButtonLink>
+        <ButtonLink href="/passages">{isNewWordStopped ? "問題一覧へ" : "問題を解く"}</ButtonLink>
         <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
       </div>
     </div>
@@ -95,6 +114,7 @@ export function VocabularySession({
   cards,
   initialXpTotal,
   isNewWordLimitReached,
+  limitNotices,
   nextDueDate,
   reviewAction,
   todayRemainingCount,
@@ -108,11 +128,19 @@ export function VocabularySession({
    * カードが無いときに、新しい単語を 1 日の上限まで出し終えた日か（まだ出ていない単語は明日また出る）
    */
   isNewWordLimitReached: boolean
+  /**
+   * カードが無いときに、Free の上限で今日出せないカードがあることの案内
+   */
+  limitNotices: VocabularyLimitNotices
   nextDueDate: string | null
   reviewAction: ReviewAction
   todayRemainingCount: number
 }) {
   const [answers, setAnswers] = useState<CardAnswer[]>([])
+  /**
+   * 1 回分を答える間に Free の上限に当たったとき（別の端末で先に答えていたなど）の案内。最後に当たった上限のものを出す
+   */
+  const [reviewLimitNotice, setReviewLimitNotice] = useState<VocabularyLimitNoticeContent | null>(null)
   const [, startSaving] = useTransition()
   const sound = useSoundEffects()
   /**
@@ -136,8 +164,16 @@ export function VocabularySession({
         lemma: cardAnswer.lemma,
       }).catch((): ReviewVocabularyCardActionResult => ({ status: "failed" }))
       startSaving(() => {
+        if (result.status === "limit_reached") setReviewLimitNotice(buildReviewLimitNotice(result.limitDetail))
         setAnswers(previous => previous.map(item => (item.clientReviewId === cardAnswer.clientReviewId
-          ? { ...item, rewards: result.status === "saved" ? result.rewards : item.rewards, saveStatus: result.status }
+          ? {
+            ...item,
+            rewards: result.status === "saved" ? result.rewards : item.rewards,
+            /**
+             * 上限に当たった答えは送り直しても保存できないので、失敗と分けて「もう一度送る」に入れない
+             */
+            saveStatus: result.status === "limit_reached" ? "limited" : result.status,
+          }
           : item)))
       })
     })
@@ -167,7 +203,7 @@ export function VocabularySession({
       <SessionTopBar answers={answers} isSoundEnabled={sound.isEnabled} total={cards.length} onToggleSound={sound.toggleSoundEnabled} />
       <main className="relative flex flex-1 flex-col justify-center overflow-x-clip px-4 py-8 sm:py-12">
         {cards.length === 0 ? (
-          <SessionDone isNewWordLimitReached={isNewWordLimitReached} nextDueDate={nextDueDate} />
+          <SessionDone isNewWordLimitReached={isNewWordLimitReached} limitNotices={limitNotices} nextDueDate={nextDueDate} />
         ) : currentCard ? (
           <FlashCard
             key={currentCard.lemma}
@@ -179,7 +215,14 @@ export function VocabularySession({
             onFlip={sound.playFlip}
           />
         ) : (
-          <SessionReview answers={answers} cards={cards} initialXpTotal={initialXpTotal} todayRemainingCount={todayRemainingCount} onRetrySave={retryFailedSaves} />
+          <SessionReview
+            answers={answers}
+            cards={cards}
+            initialXpTotal={initialXpTotal}
+            limitNotice={reviewLimitNotice}
+            todayRemainingCount={todayRemainingCount}
+            onRetrySave={retryFailedSaves}
+          />
         )}
       </main>
     </div>

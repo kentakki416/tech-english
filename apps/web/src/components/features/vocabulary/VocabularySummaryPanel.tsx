@@ -5,10 +5,12 @@ import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { buildVocabularyLimitNotices, describeVocabularyRemaining, listVocabularyLimitNotices, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
 import { hasReachedDailyNewWordLimit, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
 import { CardStackBehind, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
+import { VocabularyLimitNotice } from "./VocabularyLimitNotice"
 
 /**
  * 単語帳の束の見た目を出し、一番上に card の表を縮めて載せる。card が無ければ「All done.」の紙を出し、isDimmed なら薄くする。読み上げからは外す
@@ -50,12 +52,16 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 /**
  * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と問題一覧への案内）、
  * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
+ * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す。
  * 単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
-  const todayCardCount = Math.min(summary.due_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
+  const todayCardCount = Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
   const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
   const isNewWordLimitReached = hasReachedDailyNewWordLimit(summary)
+  const limitNotices = buildVocabularyLimitNotices(summary)
+  const remainingLabel = describeVocabularyRemaining(summary)
+  const limitNoticeList = listVocabularyLimitNotices(limitNotices)
 
   if (!hasAnyWord) {
     return (
@@ -82,10 +88,12 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
           {todayCardCount > 0 ? (
             <>
               <div className="mt-3 flex gap-8">
-                <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
+                <CountStat label="今日の復習" unit="枚" value={summary.today_review_count} />
                 <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
               </div>
               {isNewWordLimitReached && <p className="mt-3 text-sm text-fg-muted">新しい単語は明日また出ます。今日は復習だけです。</p>}
+              {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
+              {remainingLabel && <p className="mt-3 text-xs text-fg-muted">{remainingLabel}</p>}
               <ButtonLink className="mt-6" href="/vocabulary/session">
                 はじめる
                 <span className="font-normal opacity-80">（{todayCardCount} 枚）</span>
@@ -96,15 +104,18 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
             <>
               <p className="mt-3 text-lg font-semibold text-fg">今日の分は終わりました</p>
               {isNewWordLimitReached && <p className="mt-1 text-sm text-fg-muted">新しい単語は明日また出ます。</p>}
-              {summary.next_due_date && (
+              {summary.next_due_date && shouldShowNextDueDate(limitNotices) && (
                 <p className="mt-1 text-sm text-fg-muted">
                   次の復習は <span className="text-fg">{formatDayLabel(summary.next_due_date)}</span> です。
                 </p>
               )}
+              {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
               {/**
                 * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                 */}
-              <ButtonLink className="mt-5" href="/passages" variant="secondary">{isNewWordLimitReached ? "問題一覧へ" : "問題を解いて単語を増やす"}</ButtonLink>
+              <ButtonLink className="mt-5" href="/passages" variant="secondary">
+                {isNewWordLimitReached || limitNotices.cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
+              </ButtonLink>
             </>
           )}
         </div>

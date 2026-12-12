@@ -91,7 +91,7 @@ describe("describePlanPeriod", () => {
 
 describe("buildPlanComparisonRows", () => {
   describe("正常系", () => {
-    it("新しい問題の 1 日の上限・文法の問題を解ける章・読み上げの使い方を、api が返したプランの順に並べる", () => {
+    it("新しい問題の 1 日の上限・単語帳の上限・文法の問題を解ける章・読み上げの使い方を、api が返したプランの順に並べる", () => {
       const rows = buildPlanComparisonRows([
         { entitlements: FREE_ENTITLEMENTS, plan: "free" },
         { entitlements: PRO_ENTITLEMENTS, plan: "pro" },
@@ -102,6 +102,11 @@ describe("buildPlanComparisonRows", () => {
           cells: [{ plan: "free", text: "1 日 3 問まで" }, { plan: "pro", text: "無制限" }],
           label: "新しい問題",
           note: "解き直しと再開は数えません",
+        },
+        {
+          cells: [{ plan: "free", text: "カード 200 枚・復習 1 日 20 枚まで" }, { plan: "pro", text: "無制限" }],
+          label: "単語帳",
+          note: "新しい単語が 1 日に出る数は、Free と Pro で同じです",
         },
         {
           cells: [{ plan: "free", text: "Pro の印が無い章" }, { plan: "pro", text: "すべての章" }],
@@ -116,12 +121,16 @@ describe("buildPlanComparisonRows", () => {
       ])
     })
 
-    it("読み上げは、api が使えると返した使い方だけを並べる", () => {
-      const [, , readAloudRow] = buildPlanComparisonRows([
-        { entitlements: { ...FREE_ENTITLEMENTS, can_play_by_paragraph: true }, plan: "free" },
-      ])
+    it("単語帳の上限が片方だけなら、その上限だけを出す", () => {
+      const rows = buildPlanComparisonRows([{ entitlements: { ...FREE_ENTITLEMENTS, vocabulary_card_limit: null }, plan: "free" }])
 
-      expect(readAloudRow?.cells).toEqual([{ plan: "free", text: "段落ごと" }])
+      expect(rows.find((row) => row.label === "単語帳")?.cells).toEqual([{ plan: "free", text: "復習 1 日 20 枚まで" }])
+    })
+
+    it("読み上げは、api が使えると返した使い方だけを並べる", () => {
+      const rows = buildPlanComparisonRows([{ entitlements: { ...FREE_ENTITLEMENTS, can_play_by_paragraph: true }, plan: "free" }])
+
+      expect(rows.find((row) => row.label === "読み上げ")?.cells).toEqual([{ plan: "free", text: "段落ごと" }])
     })
   })
 })

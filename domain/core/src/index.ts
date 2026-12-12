@@ -143,6 +143,8 @@ export {
 export { findSurfaceRange, findSurfaceRanges, hasQuote, isSurfaceAt, numberHeadings, numberParagraphs } from "./rules/passage-text"
 export {
   calculateRemainingDailyNewPassages,
+  calculateTodayVocabularyCounts,
+  findReachedVocabularyLimit,
   getEntitlements,
   isDailyNewPassageLimitReached,
   isPlan,
@@ -277,7 +279,17 @@ export type {
   PassageStatus,
 } from "./types/passage"
 export type { PassageSegmentKind } from "./types/passage-segment"
-export type { DailyNewPassageUsage, Entitlements, Plan, PlanLimitErrorCode, PlanSource, ResolvedPlan, UserSubscription } from "./types/plan"
+export type {
+  DailyNewPassageUsage,
+  Entitlements,
+  Plan,
+  PlanLimitErrorCode,
+  PlanSource,
+  ReachedVocabularyLimit,
+  ResolvedPlan,
+  UserSubscription,
+  VocabularyUsage,
+} from "./types/plan"
 export type { GlossaryEntry, Question, QuestionType } from "./types/question"
 export type { ReminderSetting } from "./types/reminder"
 export type { ExtractedSentence } from "./types/sentence"

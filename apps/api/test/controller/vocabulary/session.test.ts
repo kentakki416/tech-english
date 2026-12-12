@@ -1,12 +1,13 @@
 import request from "supertest"
 
-import { vocabularyCards, vocabularyReviews } from "@repo/db"
-import { VOCABULARY_DAILY_NEW_WORD_LIMIT } from "@repo/domain"
+import { userSubscriptions, vocabularyCards, vocabularyReviews } from "@repo/db"
+import { PLAN_LIMITS, VOCABULARY_DAILY_NEW_WORD_LIMIT } from "@repo/domain"
 
 import { VocabularySessionController } from "../../../src/controller/vocabulary/session"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzlePassageAudioRepository } from "../../../src/repository/drizzle/passage-audio-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
@@ -17,8 +18,10 @@ import {
   insertLookedUpWords,
   insertNewWordsStartedOn,
   insertReadPassage,
+  insertReviewsOn,
   insertStarterVocabularyEntry,
   insertVocabularyCard,
+  insertVocabularyCards,
   insertWordAudio,
   insertWordLookup,
 } from "../../fixture/vocabulary"
@@ -37,7 +40,9 @@ app.use(
       new DrizzleVocabularyRepository(testDb),
       new DrizzlePassageAudioRepository(testDb),
       new DrizzleWordAudioRepository(testDb),
+      new DrizzleUserSubscriptionRepository(testDb),
       AUDIO_BASE,
+      null,
     ),
   }),
 )
@@ -299,6 +304,64 @@ describe("GET /api/vocabulary/session", () => {
 
         expect(res.body.cards.map((card: { lemma: string, stage: number | null }) => [card.lemma, card.stage])).toEqual([["word0", 2]])
         expect(res.body.remaining_count).toBe(0)
+      })
+
+      /**
+       * 新しい単語は、1 日の新しい単語の上限の残りと、Free のカードの数の上限の残りの少ない方まで出す
+       */
+      it.each([
+        ["カードの残り（2 枚）の方が少なければ、カードの残りまで", 0, PLAN_LIMITS.vocabularyCards - 2, 2],
+        ["1 日の新しい単語の残り（1 語）の方が少なければ、その残りまで", VOCABULARY_DAILY_NEW_WORD_LIMIT - 1, PLAN_LIMITS.vocabularyCards - VOCABULARY_DAILY_NEW_WORD_LIMIT - 10, 1],
+      ])("Free のカードの数の上限と両方が効く：%s", async (_label, newStartedTodayCount, otherCardCount, newCardCount) => {
+        const { token, user } = await setupUserWithNewWords()
+        await insertNewWordsStartedOn(user.id, "2026-10-15", newStartedTodayCount)
+        await insertVocabularyCards(user.id, otherCardCount)
+
+        const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+        expect(res.body.cards.map((card: { stage: number | null }) => card.stage)).toEqual(Array.from({ length: newCardCount }, () => null))
+        expect(res.body.remaining_count).toBe(0)
+      })
+    })
+
+    describe("Free の単語帳の上限", () => {
+      /**
+       * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15
+       */
+      const NOW = new Date("2026-10-14T15:30:00.000Z")
+
+      /**
+       * 読んだ本文の用語集の 3 語を今日の復習のカードにし、ほかのカードの今日の復習を reviewedTodayCount 枚答えたユーザーを作る
+       */
+      const setupUserWithDueCards = async (reviewedTodayCount: number) => {
+        vi.useFakeTimers({ now: NOW, toFake: ["Date"] })
+        const { token, user } = await createTestUser()
+        await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        for (const lemma of ["stay in sync with", "escape hatch", "opt out of"]) await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma })
+        await insertReviewsOn(user.id, "2026-10-15", reviewedTodayCount)
+        return { token, user }
+      }
+
+      it.each([
+        ["上限の 2 枚手前", PLAN_LIMITS.vocabularyDailyReviews - 2, 2],
+        ["上限ちょうど", PLAN_LIMITS.vocabularyDailyReviews, 0],
+      ])("今日の復習を%s（%d 枚）まで答えていれば、今日の復習は %d 枚だけ出し、上限で出せない復習を残りに数えない（境界値）", async (_label, reviewedTodayCount, dueCardCount) => {
+        const { token } = await setupUserWithDueCards(reviewedTodayCount)
+
+        const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+        expect(res.status).toBe(200)
+        expect(res.body.cards).toHaveLength(dueCardCount)
+        expect(res.body.remaining_count).toBe(0)
+      })
+
+      it("Pro は今日の復習を上限まで答えていても、今日の復習を全部出す", async () => {
+        const { token, user } = await setupUserWithDueCards(PLAN_LIMITS.vocabularyDailyReviews)
+        await testDb.insert(userSubscriptions).values({ plan: "pro", source: "manual", startsAt: new Date("2026-10-01T00:00:00.000Z"), userId: user.id })
+
+        const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+        expect(res.body.cards).toHaveLength(3)
       })
     })
   })

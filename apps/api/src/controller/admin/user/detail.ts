@@ -11,6 +11,7 @@ import {
   StreakRescueRepository,
   UserGoalRepository,
   UserRepository,
+  UserSubscriptionRepository,
   VocabularyRepository,
 } from "../../../repository"
 import * as service from "../../../service"
@@ -28,6 +29,8 @@ export class AdminUserDetailController {
     private _userGoalRepository: UserGoalRepository,
     private _userRepository: UserRepository,
     private _vocabularyRepository: VocabularyRepository,
+    private _userSubscriptionRepository: UserSubscriptionRepository,
+    private _promoProUntil: Date | null,
   ) {}
 
   /**
@@ -45,9 +48,10 @@ export class AdminUserDetailController {
         streakRescueRepository: this._streakRescueRepository,
         userGoalRepository: this._userGoalRepository,
         userRepository: this._userRepository,
+        userSubscriptionRepository: this._userSubscriptionRepository,
         vocabularyRepository: this._vocabularyRepository,
       },
-      { now: new Date() },
+      { now: new Date(), promoProUntil: this._promoProUntil },
     )
 
     if (!result.ok) {

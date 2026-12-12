@@ -123,7 +123,7 @@ export default function VocabularyScreen() {
   }
 
   const summary = vocabularyTopData?.summary
-  const todayCount = summary ? Math.min(summary.due_count + summary.today_new_count, VOCABULARY_SESSION_SIZE) : 0
+  const todayCount = summary ? Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE) : 0
   const hasAnyWord = summary !== undefined && (todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0)
   const isNewWordLimitReached = summary !== undefined && hasReachedDailyNewWordLimit(summary)
 
@@ -165,7 +165,7 @@ export default function VocabularyScreen() {
                 {todayCount > 0 ? (
                   <>
                     <View style={styles.stats}>
-                      <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
+                      <CountStat label="今日の復習" unit="枚" value={summary.today_review_count} />
                       <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
                     </View>
                     {isNewWordLimitReached && <Text style={styles.todayNote}>新しい単語は明日また出ます。今日は復習だけです。</Text>}
