@@ -1,7 +1,6 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { StreakIndicator } from "@/components/features/navigation/StreakIndicator"
 import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
@@ -98,7 +97,7 @@ export function TodayPanel({
       <dl className="mt-3">
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">連続学習日数</dt>
-          <TodayStreakValue indicator={<StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} rescues={rescues} />} rescues={rescues} />
+          <TodayStreakValue current={streakDays} hasStudiedToday={hasStudiedToday} rescues={rescues} />
         </div>
 
         {/**
