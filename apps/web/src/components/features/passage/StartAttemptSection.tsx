@@ -11,13 +11,15 @@ type StartAttemptAction = (prev: StartAttemptState, formData: FormData) => Promi
 
 /**
  * 開始確認のカードの下の部分。始める前の説明（notice）と、問題の挑戦を開始する（isResume なら再開する）ボタンの区画を出す。
- * ボタンで action を送り、送信中は送信中の文言にし、action が文を返したら失敗として表示する。Free の 1 日の上限に当たったら、説明と区画を上限の案内に替える
+ * ボタンで action を送り、送信中は送信中の文言にし、action が文を返したら失敗として表示する。
+ * Free の 1 日の上限に開いた時点で当たっている（reachedDailyLimit）か、開始で当たったら、説明と区画を上限の案内に替える
  */
 export function StartAttemptSection({
   action,
   barClassName,
   isResume,
   notice,
+  reachedDailyLimit,
   summary,
 }: {
   action: StartAttemptAction
@@ -25,13 +27,24 @@ export function StartAttemptSection({
   isResume: boolean
   notice: ReactNode
   /**
+   * 開いた時点で当たっている 1 日の上限（問の数）。当たっていなければ null
+   */
+  reachedDailyLimit: number | null
+  /**
    * 区画のボタンの上に出す、再開する挑戦の残り時間など
    */
   summary?: ReactNode
 }) {
   const [state, formAction] = useActionState(action, {})
 
-  if (state.limitDetail) return <DailyLimitGuidance detail={state.limitDetail} />
+  /**
+   * 開いた時点で出すときは、題名から読めるようにフォーカスと画面の位置を動かさない
+   */
+  if (reachedDailyLimit !== null) return <DailyLimitGuidance limit={reachedDailyLimit} shouldMoveFocus={false} />
+  /**
+   * 押した「開始する」は案内に替わって消えるので、フォーカスを案内の見出しへ移す
+   */
+  if (state.limitDetail) return <DailyLimitGuidance shouldMoveFocus limit={state.limitDetail.meta.limit} />
 
   return (
     <>

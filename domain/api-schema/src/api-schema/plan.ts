@@ -2,6 +2,8 @@ import { z } from "zod"
 
 import { PLANS } from "@repo/domain"
 
+export { PLAN_LIMIT_ERROR_CODES } from "@repo/domain"
+
 // ========================================================
 // 共通: プラン
 // ========================================================
