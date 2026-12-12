@@ -24,6 +24,7 @@ const convertVocabularyWordToResponse = (word: VocabularyWordView): VocabularyWo
   sentence: word.sentence === null
     ? null
     : { highlight_end: word.sentence.highlightEnd, highlight_start: word.sentence.highlightStart, text: word.sentence.text },
+  short_meaning_ja: word.shortMeaningJa,
   stage: word.stage,
   surface: word.surface,
 })

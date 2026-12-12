@@ -69,6 +69,7 @@ describe("buildVocabularyCard", () => {
           text: OPT_OUT_TEXT,
         },
         sentenceBlockIndex: 4,
+        shortMeaningJa: "〜をやめる、（既定の動作を）無効にする",
         stage: 2,
         surface: "opt out of",
       })
@@ -77,9 +78,26 @@ describe("buildVocabularyCard", () => {
     it("用語集の行が無ければ辞書の意味を使い、補足・品詞は null、1 文は本文を前から探す（code のブロックは飛ばす）", () => {
       const card = buildVocabularyCard(DICTIONARY_ENCOUNTER, null)
 
-      expect(card).toMatchObject({ meaningJa: "論理 / 理屈", meaningSource: "dictionary", noteJa: null, partOfSpeech: null, stage: null, surface: "logic" })
+      expect(card).toMatchObject({
+        meaningJa: "論理 / 理屈",
+        meaningSource: "dictionary",
+        noteJa: null,
+        partOfSpeech: null,
+        shortMeaningJa: "論理、理屈",
+        stage: null,
+        surface: "logic",
+      })
       expect(card?.sentence?.text).toBe("If a piece of logic runs because the user clicked a button, it belongs in an event handler, not in an Effect.")
       expect(card?.sentenceBlockIndex).toBe(2)
+    })
+
+    it("辞書の意味は、全文を meaningJa に残し、記号を外して最初の 3 つの語義の訳語にしたものを shortMeaningJa にする", () => {
+      const meaningJa = "〈U〉『論理』,論法 / 《話》理屈 / (…の)筋道 / 《the ~》必然性"
+
+      expect(buildVocabularyCard({ ...DICTIONARY_ENCOUNTER, dictionaryMeaningJa: meaningJa }, null)).toMatchObject({
+        meaningJa,
+        shortMeaningJa: "論理、理屈、筋道",
+      })
     })
 
     it("最初の束の語は、意味・補足・品詞・出典は束のもの、出どころは starter、問題は null、1 文は 2 文でも例文をそのまま使い表記の位置を強調する", () => {
@@ -95,6 +113,7 @@ describe("buildVocabularyCard", () => {
         passage: null,
         sentence: { blockEndOffset: sentence.length, blockStartOffset: 0, highlightEnd: 25, highlightStart: 19, text: sentence },
         sentenceBlockIndex: null,
+        shortMeaningJa: "確実にする、必ず〜となるようにする",
         stage: null,
         surface: "ensure",
       })

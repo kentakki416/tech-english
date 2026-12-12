@@ -117,3 +117,79 @@ export const pickFirstEntry = (candidates: string[], entries: DictionaryEntry[])
   }
   return null
 }
+
+const SHORT_MEANING_MAX_SENSES = 3
+
+const SHORT_MEANING_MAX_LENGTH = 20
+
+/**
+ * 英和辞書（EJDict-hand）の意味の語義の区切り
+ */
+const SENSE_SEPARATOR_PATTERN = /\s+\/\s+/
+
+const GLOSS_SEPARATOR_PATTERN = /[,;、]/
+
+/**
+ * 中身ごと外す注記。用法の《米》《+『to』+『名』》、補足の (…の)・(brightness)、省ける部分の [高]、品詞の {名}、分野の 【哲】
+ */
+const NOTE_PATTERN = /《[^《》]*》|\([^()]*\)|\[[^[\]]*\]|\{[^{}]*\}|【[^【】]*】/g
+
+/**
+ * 〈U〉〈C〉 のような英字だけの文法の記号
+ */
+const GRAMMAR_LABEL_PATTERN = /^[A-Za-z]+$/
+
+/**
+ * text から NOTE_PATTERN の注記を外す。入れ子の注記（(…(…))）も外れるよう、外れなくなるまで繰り返す
+ */
+const removeNotes = (text: string): string => {
+  const removed = text.replace(NOTE_PATTERN, "")
+  return removed === text ? text : removeNotes(removed)
+}
+
+/**
+ * 〈〉 の中身を、文法の記号（〈C〉）と主語（〈機械などが〉）なら外し、それ以外の目的語（〈人〉を）は辞書の書き方にそろえて「…」にする
+ */
+const replaceAngleBracket = (_match: string, content: string): string =>
+  GRAMMAR_LABEL_PATTERN.test(content) || content.endsWith("が") ? "" : "…"
+
+/**
+ * 語義 1 つから記号と注記を外し、最初の訳語を返す。訳語が残らなければ null
+ */
+const findHeadGloss = (sense: string): string | null => {
+  const plainSense = removeNotes(sense).replace(/〈([^〈〉]*)〉/g, replaceAngleBracket).replace(/[『』]/g, "")
+  const glosses = plainSense
+    .split(GLOSS_SEPARATOR_PATTERN)
+    .map((gloss) => gloss.replace(/\s+/g, " ").trim())
+    .filter((gloss) => gloss.length > 0)
+  return glosses[0] ?? null
+}
+
+/**
+ * text が SHORT_MEANING_MAX_LENGTH を超えるなら、末尾を「…」にして SHORT_MEANING_MAX_LENGTH 文字に切る
+ */
+const truncateShortMeaning = (text: string): string =>
+  text.length > SHORT_MEANING_MAX_LENGTH ? `${text.slice(0, SHORT_MEANING_MAX_LENGTH - 1)}…` : text
+
+/**
+ * 英和辞書の意味（『』《》〈〉 付きの全文）を、記号を外した短い意味にする。
+ * 最初の SHORT_MEANING_MAX_SENSES 個の語義から、記号と注記を外した最初の訳語を 1 つずつ取り（同じ訳語は 1 つ）、
+ * 「、」でつなげて SHORT_MEANING_MAX_LENGTH 文字に収まるところまで並べる。最初の訳語だけで超えるなら末尾を「…」にして切り、
+ * どの語義にも訳語が残らなければ元の全文を切って返す
+ */
+export const shortenDictionaryMeaning = (meaningJa: string): string => {
+  const headGlosses = meaningJa
+    .trim()
+    .split(SENSE_SEPARATOR_PATTERN)
+    .map(findHeadGloss)
+    .filter((gloss): gloss is string => gloss !== null)
+  const [firstGloss, ...restGlosses] = [...new Set(headGlosses)].slice(0, SHORT_MEANING_MAX_SENSES)
+  if (firstGloss === undefined) return truncateShortMeaning(meaningJa.trim())
+  let shortMeaning = truncateShortMeaning(firstGloss)
+  for (const gloss of restGlosses) {
+    const extended = `${shortMeaning}、${gloss}`
+    if (extended.length > SHORT_MEANING_MAX_LENGTH) break
+    shortMeaning = extended
+  }
+  return shortMeaning
+}

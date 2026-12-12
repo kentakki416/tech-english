@@ -95,6 +95,7 @@ describe("GET /api/vocabulary/session", () => {
             passage: null,
             pronunciation: { sentence: null, word_url: null },
             sentence: { highlight_end: 36, highlight_start: 26, text: "The `connect()` method is deprecated." },
+            short_meaning_ja: "非推奨にする",
             stage: null,
             surface: "deprecated",
           },
@@ -127,6 +128,7 @@ describe("GET /api/vocabulary/session", () => {
         passage: { id: read.passage.id, title: read.passage.title },
         pronunciation: { sentence: null, word_url: null },
         sentence: { highlight_end: logicText.indexOf("logic") + 5, highlight_start: logicText.indexOf("logic"), text: logicText },
+        short_meaning_ja: "論理、理屈",
         stage: null,
         surface: "logic",
       })
@@ -140,6 +142,7 @@ describe("GET /api/vocabulary/session", () => {
         passage: { id: read.passage.id, title: read.passage.title },
         pronunciation: { sentence: null, word_url: null },
         sentence: { highlight_end: optOutText.indexOf("opt out of") + 10, highlight_start: optOutText.indexOf("opt out of"), text: optOutText },
+        short_meaning_ja: "〜をやめる、（既定の動作を）無効にする",
         stage: null,
         surface: "opt out of",
       })

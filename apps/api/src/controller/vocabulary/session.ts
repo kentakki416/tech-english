@@ -53,6 +53,7 @@ export class VocabularySessionController {
         sentence: card.sentence === null
           ? null
           : { highlight_end: card.sentence.highlightEnd, highlight_start: card.sentence.highlightStart, text: card.sentence.text },
+        short_meaning_ja: card.shortMeaningJa,
         stage: card.stage,
         surface: card.surface,
       })),

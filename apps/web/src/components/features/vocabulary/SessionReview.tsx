@@ -177,7 +177,7 @@ export function SessionReview({
             {forgotCards.map(card => (
               <li key={card.lemma} className="flex items-baseline gap-4 py-3">
                 <span className="w-36 shrink-0 font-reading text-[16px] text-fg">{card.surface}</span>
-                <span className="min-w-0 flex-1 text-[13px] leading-relaxed text-fg-muted">{card.meaning_ja}</span>
+                <span className="min-w-0 flex-1 text-[13px] leading-relaxed text-fg-muted">{card.short_meaning_ja}</span>
               </li>
             ))}
           </ul>

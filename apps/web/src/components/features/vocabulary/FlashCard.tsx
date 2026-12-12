@@ -139,7 +139,7 @@ export function FlashCard({
 
   return (
     <div className="mx-auto w-full max-w-[560px]">
-      <p aria-live="polite" className="sr-only">{isBackShown ? `意味：${card.meaning_ja}` : ""}</p>
+      <p aria-live="polite" className="sr-only">{isBackShown ? `意味：${card.short_meaning_ja}` : ""}</p>
       <div className="relative">
         <CardStackBehind count={remainingCount} />
         <div className="relative motion-safe:animate-card-rise">

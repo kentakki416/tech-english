@@ -1,17 +1,12 @@
 import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
-import { splitDictionarySenses } from "@/components/features/passage/passage-text"
-import { describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
+import { describeCardSource } from "@/features/vocabulary/vocabulary-session"
 
+import { CardMeaning } from "./CardMeaning"
 import { type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
 import { SentenceText } from "./SentenceText"
 
 export type VocabularyCard = GetVocabularySessionResponse["cards"][number]
-
-/**
- * 裏に出す辞書の語義の数。多い単語（EJDict の run など）は先頭から出し、残りは「…」にする（紙の高さは決まっているので、はみ出さないように）
- */
-const MAX_SENSES = 4
 
 /**
  * 束の後ろの 2 枚。手前のカードと合わせて 3 枚に見えるよう、1 枚ごとに下へずらし、横にも少しずらして傾ける。
@@ -117,37 +112,6 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
       </div>
       {source && <p className="mt-4 truncate text-center font-reading text-xs text-ink-faint italic">— {source}</p>}
     </div>
-  )
-}
-
-/**
- * 単語の意味を語義に分けて返す。英和辞書の意味は「 / 」で区切られた語義に分け、用語集と最初の束の意味は 1 つのまま返す
- */
-export const listMeaningSenses = (word: Pick<VocabularyCard, "meaning_ja" | "meaning_source">): string[] =>
-  word.meaning_source === "dictionary" ? splitDictionarySenses(word.meaning_ja) : [word.meaning_ja]
-
-/**
- * 紙の上に、単語の意味（辞書の語義は MAX_SENSES 個まで、残りは「…」）と補足、意味の出どころ（この文での意味か英和辞書か）を並べる。
- * 意味と補足は残りの高さに伸びる（flex-1）ので、親が縦の flex なら出どころは下端に付く
- */
-export function CardMeaning({ word }: { word: Pick<VocabularyCard, "meaning_ja" | "meaning_source" | "note_ja"> }) {
-  const allSenses = listMeaningSenses(word)
-  const senses = allSenses.length > MAX_SENSES ? [...allSenses.slice(0, MAX_SENSES), "…"] : allSenses
-  return (
-    <>
-      <div className="flex-1">
-        <div className="space-y-1">
-          {senses.map((sense, index) => (
-            <p key={index} className="text-[19px] leading-snug font-semibold text-ink [word-break:auto-phrase] sm:text-[22px]">{sense}</p>
-          ))}
-        </div>
-        {word.note_ja && <p className="mt-3 border-l-2 border-ink-primary/40 pl-3 text-[13px] leading-relaxed text-ink-muted">{word.note_ja}</p>}
-      </div>
-      <p className="mt-4 flex items-center gap-1.5 text-[11px] text-ink-muted">
-        <span className={`size-1.5 rounded-full ${word.meaning_source === "dictionary" ? "bg-ink-faint" : "bg-primary"}`} />
-        {describeMeaningSource(word.meaning_source)}
-      </p>
-    </>
   )
 }
 
