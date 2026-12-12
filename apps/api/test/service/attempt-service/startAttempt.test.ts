@@ -302,11 +302,12 @@ describe("startAttempt", () => {
       expect(readingAttemptRepository.findAliveInProgress.mock.calls).toEqual([[7, 1, ALIVE_SINCE, PRIMARY]])
     })
 
-    it("1 日の上限は、そのユーザーの購読と、その問題に挑戦したことがあるかと、ユーザーのタイムゾーンの今日に始めた新しい問題の数で決め、挑戦の 2 つは primary から読む", async () => {
+    it("1 日の上限は、そのユーザーの購読と、その問題に挑戦したことがあるかと、ユーザーのタイムゾーンの今日に始めた新しい問題の数で決め、ユーザーと挑戦の 2 つは primary から読む", async () => {
       setupNewPassageStart()
 
       await startAttempt(INPUT, repo, DEPS)
 
+      expect(userRepository.findById).toHaveBeenCalledWith(7, PRIMARY)
       expect(userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(7)
       expect(readingAttemptRepository.hasAttempted).toHaveBeenCalledWith(7, 1, PRIMARY)
       expect(readingAttemptRepository.countNewPassagesStartedOn).toHaveBeenCalledWith(7, { now: FIXED_NOW, timeZone: "Asia/Tokyo" }, PRIMARY)

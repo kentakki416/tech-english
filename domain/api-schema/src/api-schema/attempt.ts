@@ -260,7 +260,7 @@ export const startAttemptResponseSchema = inProgressAttemptSchema
  * meta の limit は 1 日の上限、remaining は今日まだ始められる新しい問題の数、resets_at は数え直す時刻（ユーザーのタイムゾーンの次の日の始まり。ISO 8601）
  */
 export const startAttemptLimitErrorDetailSchema = errorDetailSchema.extend({
-  code: z.enum(PLAN_LIMIT_ERROR_CODES),
+  code: z.literal(PLAN_LIMIT_ERROR_CODES.dailyNewPassages),
   meta: z.object({
     limit: z.number().int(),
     remaining: z.number().int(),

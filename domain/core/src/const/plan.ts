@@ -22,7 +22,8 @@ export const PLAN_LIMITS = {
 } as const
 
 /**
- * Free の上限で 403 にしたときの理由（エラーの details の code）
- * - daily_new_passage_limit: 今日の新しい問題の数が上限（PLAN_LIMITS.dailyNewPassages）に達した
+ * Free の上限で 403 にしたときの理由（エラーの details の code）。キーは当たった上限の PLAN_LIMITS のキー
  */
-export const PLAN_LIMIT_ERROR_CODES = ["daily_new_passage_limit"] as const
+export const PLAN_LIMIT_ERROR_CODES = {
+  dailyNewPassages: "daily_new_passage_limit",
+} as const

@@ -28,6 +28,10 @@ describe("apiEnvSchema", () => {
       expect(result.success).toBe(true)
       expect(result.data?.PLAN_PROMO_PRO_UNTIL).toBeUndefined()
     })
+
+    it("production でも PLAN_PROMO_PRO_UNTIL があれば通る（過去の日時も受ける）", () => {
+      expect(apiEnvSchema.safeParse({ ...VALID_ENV, NODE_ENV: "production", PLAN_PROMO_PRO_UNTIL: "2020-01-01T00:00:00+09:00" }).success).toBe(true)
+    })
   })
 
   describe("異常系", () => {
@@ -35,6 +39,14 @@ describe("apiEnvSchema", () => {
       const result = apiEnvSchema.safeParse({ ...VALID_ENV, PLAN_PROMO_PRO_UNTIL: value })
 
       expect(result.success).toBe(false)
+      expect(result.error?.issues[0].path).toEqual(["PLAN_PROMO_PRO_UNTIL"])
+    })
+
+    it.each([[undefined], [""]])("production で PLAN_PROMO_PRO_UNTIL が %j なら失敗する", (value) => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, NODE_ENV: "production", PLAN_PROMO_PRO_UNTIL: value })
+
+      expect(result.success).toBe(false)
+      expect(result.error?.issues).toHaveLength(1)
       expect(result.error?.issues[0].path).toEqual(["PLAN_PROMO_PRO_UNTIL"])
     })
 

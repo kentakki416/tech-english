@@ -2,7 +2,7 @@ import type { PLAN_LIMIT_ERROR_CODES, PLAN_SOURCES, PLANS } from "../const/plan"
 
 export type Plan = (typeof PLANS)[number]
 
-export type PlanLimitErrorCode = (typeof PLAN_LIMIT_ERROR_CODES)[number]
+export type PlanLimitErrorCode = (typeof PLAN_LIMIT_ERROR_CODES)[keyof typeof PLAN_LIMIT_ERROR_CODES]
 
 export type PlanSource = (typeof PLAN_SOURCES)[number]
 

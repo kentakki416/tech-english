@@ -20,7 +20,7 @@ import {
   type PassageAudioPart,
   type PassageBlock,
   type PassageDifficulty,
-  type PlanLimitErrorCode,
+  PLAN_LIMIT_ERROR_CODES,
   type Question,
   type ReadingAttempt,
   resolveAudioStatus,
@@ -444,9 +444,12 @@ export const startAttempt = async (
   deps: { eventTracker: EventTracker; promoProUntil: Date | null },
 ): Promise<Result<{ isCreated: boolean; view: InProgressAttemptView }>> => {
   /**
+   * 1 日の上限を数える今日もユーザーのタイムゾーンで決めるので、学習の記録の日付と同じく primary から読む
+   */
+  const user = await findUserForStudyDate(input.userId, repo)
+  /**
    * 削除済みユーザーの access token が残っている場合（access token は JWT なので最長 15 分は失効させられない）
    */
-  const user = await repo.userRepository.findById(input.userId)
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
     return err(unauthorizedError("User not found"))
@@ -488,7 +491,7 @@ export const startAttempt = async (
   const { dailyNewPassageLimit } = getEntitlements(resolvePlan({ now: input.now, promoProUntil: deps.promoProUntil, subscription }).plan)
   const usage = { hasAttemptedPassage, limit: dailyNewPassageLimit, usedCount }
   if (isDailyNewPassageLimitReached(usage)) {
-    const code: PlanLimitErrorCode = "daily_new_passage_limit"
+    const code = PLAN_LIMIT_ERROR_CODES.dailyNewPassages
     deps.eventTracker.track({
       name: "plan_limit_reached",
       properties: { limit: code, max: usage.limit, used: usage.usedCount },

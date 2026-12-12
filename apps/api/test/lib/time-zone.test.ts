@@ -59,6 +59,8 @@ describe("calculateNextDayStart", () => {
       ["夏時間の始まる日は、PST の今から PDT の次の 0 時（America/Los_Angeles の 03-09 0:00 = 07:00Z）", "2026-03-08T08:30:00.000Z", "America/Los_Angeles", "2026-03-09T07:00:00.000Z"],
       ["0 時が 2 回ある日は最初の 0 時（America/Havana の 2025-11-02 は 04:00Z から）", "2025-11-01T17:00:00.000Z", "America/Havana", "2025-11-02T04:00:00.000Z"],
       ["0 時が無い日は日付が変わった時刻（America/Havana の 2026-03-08 は 1 時の 05:00Z から）", "2026-03-07T17:00:00.000Z", "America/Havana", "2026-03-08T05:00:00.000Z"],
+      ["夏時間が 24 時に終わり 23 時が 2 回ある日は、2 回目の 23 時の後の 0 時（America/Santiago の 04-05 0:00 = 04:00Z）", "2026-04-04T20:00:00.000Z", "America/Santiago", "2026-04-05T04:00:00.000Z"],
+      ["夏時間が 24 時に終わる日は Africa/Cairo も同じ（10-30 0:00 = 2026-10-29T22:00Z）", "2026-10-29T12:00:00.000Z", "Africa/Cairo", "2026-10-29T22:00:00.000Z"],
       ["Intl が受ける別名は Intl の地域で求める（AET は Australia/Sydney）", "2026-12-04T14:00:00.000Z", "AET", "2026-12-05T13:00:00.000Z"],
     ])("%s", (_label, instant, timeZone, expected) => {
       expect(calculateNextDayStart(new Date(instant), timeZone)).toEqual(new Date(expected))

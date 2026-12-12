@@ -76,14 +76,19 @@ const calculateUtcOffsetMilliseconds = (instant: Date, timeZone: string): number
  * 時刻をタイムゾーンの地域で見た日の、次の日の始まり（最初の 0 時。0 時が無い日は日付が変わった時刻）を返す。タイムゾーン名が不正なら RangeError を throw する
  */
 export const calculateNextDayStart = (instant: Date, timeZone: string): Date => {
+  const today = formatDateInTimeZone(instant, timeZone)
   /**
    * 夏時間の始まりで 0 時が無い日と、終わりで 0 時が 2 回ある日があるので、0 時を直に求めず、今日の 23 時の 1 時間後にする
    */
-  const lastHourLocalMilliseconds = Date.parse(`${formatDateInTimeZone(instant, timeZone)}T23:00:00.000Z`)
+  const lastHourLocalMilliseconds = Date.parse(`${today}T23:00:00.000Z`)
   /**
    * 今と 23 時の間でずれが変わる日（夏時間の始まり・終わり）があるので、今のずれで求めた 23 時のずれで求め直す
    */
   const roughLastHourMilliseconds = lastHourLocalMilliseconds - calculateUtcOffsetMilliseconds(instant, timeZone)
   const lastHourMilliseconds = lastHourLocalMilliseconds - calculateUtcOffsetMilliseconds(new Date(roughLastHourMilliseconds), timeZone)
-  return new Date(lastHourMilliseconds + HOUR_MILLISECONDS)
+  const nextDayStart = new Date(lastHourMilliseconds + HOUR_MILLISECONDS)
+  /**
+   * 夏時間が 24 時に終わる日（America/Santiago・Africa/Cairo）は 23 時が 2 回あり、1 回目の 23 時の 1 時間後はまだ今日の 2 回目の 23 時なので、もう 1 時間進める
+   */
+  return formatDateInTimeZone(nextDayStart, timeZone) === today ? new Date(nextDayStart.getTime() + HOUR_MILLISECONDS) : nextDayStart
 }
