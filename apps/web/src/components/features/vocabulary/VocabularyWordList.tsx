@@ -83,7 +83,7 @@ function WordRow({ word }: { word: VocabularyWordResponse }) {
             <span className="min-w-0 font-reading text-[17px] font-semibold text-fg [overflow-wrap:anywhere]">{word.lemma}</span>
             {word.part_of_speech && <span className="shrink-0 text-[11px] text-fg-faint">{word.part_of_speech}</span>}
           </span>
-          <span className="mt-0.5 block truncate text-sm text-fg-muted">{word.short_meaning_ja}</span>
+          <span className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{word.short_meaning_ja}</span>
         </span>
         <StageMeter stage={word.stage} />
         <svg

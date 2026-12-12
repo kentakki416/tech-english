@@ -140,11 +140,13 @@ describe("shortenDictionaryMeaning", () => {
       ["【】は中身ごと外す", "【コンピュータ】競合", "競合"],
       ["〈U〉〈C〉 のような英字だけの〈〉は中身ごと外す", "〈U〉〈C〉『価値』", "価値"],
       ["主語の〈〉（が で終わる）は中身ごと外す", "〈機械などが〉『機能を果たす』", "機能を果たす"],
-      ["それ以外の〈〉は目的語として「…」にする", "〈部隊など〉を配置する", "…を配置する"],
+      ["後ろに助詞が続く〈〉は目的語として「…」にする", "〈部隊など〉を配置する", "…を配置する"],
+      ["中身が を・に で終わる〈〉は「…を」「…に」にする", "〈計画などを〉中止する / 〈人〉に頼む", "…を中止する、…に頼む"],
+      ["後ろに助詞が続かない〈〉は記号として外す", "〈略〉ヘルツ", "ヘルツ"],
       ["語義の中の訳語は , ; 、 で区切り、最初の 1 つを取る", "近づく,接近する / 例;実例 / 場合、事情", "近づく、例、場合"],
       ["訳語の前後の空白を除き、中の空白は 1 つにする", "  存在  する (existence); もの", "存在 する"],
-      ["続く「…」は 1 つにまとめる", "〈他〉…を『腐らせる』", "…を腐らせる"],
-      ["「…」だけの訳語は飛ばし、同じ語義の次の訳語を取る", "〈話〉,やつ", "やつ"],
+      ["続く「…」は 1 つにまとめる", "…〈人〉を説得する", "…を説得する"],
+      ["「…」だけの訳語は飛ばし、同じ語義の次の訳語を取る", "…,やつ", "やつ"],
     ])("%s", (_label, meaningJa, expected) => {
       expect(shortenDictionaryMeaning(meaningJa)).toBe(expected)
     })
@@ -153,7 +155,7 @@ describe("shortenDictionaryMeaning", () => {
       expect(shortenDictionaryMeaning("『例』,実例 / 場合")).toBe("例、場合")
     })
 
-    it("4 つ目からの語義は入れない（境界値）", () => {
+    it("4 つ目からの訳語は入れない（境界値）", () => {
       expect(shortenDictionaryMeaning("枝 / 支流 / 支店 / 部門")).toBe("枝、支流、支店")
     })
 
@@ -165,8 +167,28 @@ describe("shortenDictionaryMeaning", () => {
       expect(shortenDictionaryMeaning("《the ~》 / 〈C〉(鉱山の)坑道 / 画廊")).toBe("坑道、画廊")
     })
 
-    it("「…」しか残らない語義（〈他〉だけ）は飛ばす（EJDict-hand の decay）", () => {
+    it("記号しか無い語義（〈他〉だけ）は飛ばす（EJDict-hand の decay）", () => {
       expect(shortenDictionaryMeaning("『腐る』,朽ちる / 〈他〉 / …を『腐らせる』")).toBe("腐る、…を腐らせる")
+    })
+
+    it.each([
+      ["cat", "clear air turbulence晴天乱流 / 『猫』;(ライオン,トラ,ヒョウなどの)ネコ科の動物", "猫"],
+      ["scientist", "Christian Science Churchの正式名 / 『科学者』,自然科学者", "科学者"],
+      ["in", "Indiana / indiumの化学記号 / 《位置》『…の中に』 / 《時間》…において", "…の中に、…において"],
+    ])("英語で始まる略語・記号の訳語は、ほかに訳語があれば使わない（EJDict-hand の %s）", (_word, meaningJa, expected) => {
+      expect(shortenDictionaryMeaning(meaningJa)).toBe(expected)
+    })
+
+    it("変化形の案内（speakの過去）は英語で始まっても使う（EJDict-hand の spoke）", () => {
+      expect(shortenDictionaryMeaning("speakの過去 / (車輪の)輻(や),スポーク / 輪止め / (はしごの)段")).toBe("speakの過去、輻、輪止め")
+    })
+
+    it("英字 1 文字で始まる訳語（A型フレーム）は略語とみなさない", () => {
+      expect(shortenDictionaryMeaning("A型フレーム / 枠組み")).toBe("A型フレーム、枠組み")
+    })
+
+    it("英語で始まる訳語しか無ければ、それを使う", () => {
+      expect(shortenDictionaryMeaning("Canada; Canadian / Mississippi")).toBe("Canada、Mississippi")
     })
 
     it("つなげると 20 文字を超える訳語からは入れない（ちょうど 20 文字まで入れる。境界値）", () => {
