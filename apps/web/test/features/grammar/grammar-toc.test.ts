@@ -237,9 +237,19 @@ describe("grammar-toc（章の進み）", () => {
         const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, tests: [{ chapter_key: "sentence-core", is_passed: false }] })
         expect(resolveGrammarContinueTarget(catalog, progress)?.href).toBe("/grammar/passive-voice/basics")
       })
+
+      it("問題に鍵のかかった章は、途中でも飛ばして次の章の節を出す（ボードと同じ）", () => {
+        const progress = buildGrammarProgress({ locked: ["sentence-core"], started: ["sentence-core.svo"] })
+        expect(resolveGrammarContinueTarget(catalog, progress)?.href).toBe("/grammar/passive-voice/basics")
+      })
     })
 
     describe("異常系", () => {
+      it("鍵のかかっていない章を全部終えて、残りが鍵の章だけなら null", () => {
+        const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, locked: ["passive-voice"], tests: [{ chapter_key: "sentence-core" }] })
+        expect(resolveGrammarContinueTarget(catalog, progress)).toBeNull()
+      })
+
       it("全部の章の節と章末テストを終えたら null", () => {
         const progress = buildGrammarProgress({
           completed: [...ALL_CORE_SECTIONS, ...ALL_PASSIVE_SECTIONS],
@@ -409,7 +419,7 @@ describe("grammar-toc（章の進み）", () => {
   describe("resolveGrammarStepAfterAllChapters", () => {
     it("合格の印がまだの章があれば、その章末テストを受け直す", () => {
       const retakeTest = { bestScore: "最高 3 / 9", chapterLabel: "第 6 章 受動態", chapterNumber: 6, href: "/grammar/passive-voice/test", minutes: 10 }
-      expect(resolveGrammarStepAfterAllChapters(retakeTest)).toEqual({
+      expect(resolveGrammarStepAfterAllChapters(retakeTest, true)).toEqual({
         caption: "合格の印がまだです（最高 3 / 9、約 10 分）",
         href: "/grammar/passive-voice/test",
         label: "章末テストを受け直す",
@@ -418,11 +428,20 @@ describe("grammar-toc（章の進み）", () => {
     })
 
     it("すべて合格なら、次の章を待つ間に読む記事を選ぶ", () => {
-      expect(resolveGrammarStepAfterAllChapters(null)).toEqual({
+      expect(resolveGrammarStepAfterAllChapters(null, false)).toEqual({
         caption: "それまでは、読みたい記事を選んで読みましょう",
         href: "/passages",
         label: "読みたい記事を選ぶ",
         title: "次の章を準備しています",
+      })
+    })
+
+    it("すべて合格で、問題に鍵のかかった章が残っていれば、次の章を準備しているとは言わず、残りの章の問題は Pro で解けると伝える", () => {
+      expect(resolveGrammarStepAfterAllChapters(null, true)).toEqual({
+        caption: "解説はどの章も読めます。読解の記事も選んで読めます",
+        href: "/passages",
+        label: "読みたい記事を選ぶ",
+        title: "残りの章の問題は Pro で解けます",
       })
     })
   })
@@ -459,8 +478,8 @@ describe("grammar-toc（章の進み）", () => {
         completedSectionCount: 4,
         description: "受動態の説明",
         href: "/grammar/passive-voice",
+        isLocked: false,
         isOnlyTestRemaining: false,
-        isPro: false,
         isTestPassed: true,
         key: "passive-voice",
         kindCounts: "読む節 3 / 解く節 1",
@@ -473,7 +492,12 @@ describe("grammar-toc（章の進み）", () => {
         title: "受動態",
         topSources: [],
       })
-      expect(parts[1].chapters[0]).toMatchObject({ isPro: true, level: "intermediate", state: "not_started" })
+      expect(parts[1].chapters[0]).toMatchObject({ isLocked: false, level: "intermediate", state: "not_started" })
+    })
+
+    it("api が鍵の章として返した章だけ、カードを鍵にする（章の required_plan では決めない）", () => {
+      const parts = buildGrammarPartValues(buildTwoPartCatalog(), buildGrammarProgress({ locked: ["participles"] }))
+      expect(parts.flatMap(part => part.chapters).filter(chapter => chapter.isLocked).map(chapter => chapter.key)).toEqual(["participles"])
     })
 
     it("章末テストが不合格の完了の章は、カードに最高点と受け直しの行き先を持つ。章末テストだけ受けた途中の章は持たない", () => {

@@ -7,9 +7,9 @@ const PLAN_PAGE_PATH = "/settings/plan"
 /**
  * プランの画面へのリンクを置いた場所。リンクの `?from=` に付け、開いたときの plan_page_viewed の from にする
  */
-const PLAN_PAGE_ENTRY_POINTS = ["avatar_menu", "daily_limit_wall"] as const
+const PLAN_PAGE_ENTRY_POINTS = ["avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate"] as const
 
-type PlanPageEntryPoint = (typeof PLAN_PAGE_ENTRY_POINTS)[number]
+export type PlanPageEntryPoint = (typeof PLAN_PAGE_ENTRY_POINTS)[number]
 
 const PLAN_NAMES: Record<PlanResponse, string> = {
   free: "Free",
@@ -19,13 +19,43 @@ const PLAN_NAMES: Record<PlanResponse, string> = {
 type Entitlements = GetUserPlanResponse["entitlements"]
 
 /**
- * 比較の表の行。Free で api が止めている上限だけを並べる。止めていない上限を並べると、Free でも使える機能を使えないと伝えてしまうため
+ * 読み上げの、Pro だけの使い方（できることの項目）と、比較の表での名前
+ */
+const READ_ALOUD_EXTRAS: { key: keyof Pick<Entitlements, "can_change_playback_rate" | "can_follow_highlight" | "can_play_by_paragraph">, label: string }[] = [
+  { key: "can_change_playback_rate", label: "速さの変更" },
+  { key: "can_play_by_paragraph", label: "段落ごと" },
+  { key: "can_follow_highlight", label: "単語の追従" },
+]
+
+/**
+ * 読み上げの比較の表の欄の文を作る。使えるものを並べ、どれも使えなければ等速の全文だけ
+ */
+const formatReadAloudCell = (entitlements: Entitlements): string => {
+  const labels = READ_ALOUD_EXTRAS.filter(({ key }) => entitlements[key]).map(({ label }) => label)
+  return labels.length === 0 ? "等速で全文" : labels.join("・")
+}
+
+/**
+ * 比較の表の行。Free で止めている上限と鍵だけを並べる。止めていない上限を並べると、Free でも使える機能を使えないと伝えてしまうため
  */
 const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, label: string, note: string }[] = [
   {
     formatCell: ({ daily_new_passage_limit: limit }) => (limit === null ? "無制限" : `1 日 ${limit} 問まで`),
     label: "新しい問題",
     note: "解き直しと再開は数えません",
+  },
+  {
+    /**
+     * 解ける章の名前を並べず「印」で言うのは、Free で解ける章は教材の章ごとの設定で決まり、表で約束しないため
+     */
+    formatCell: ({ can_practice_all_grammar_chapters: canPracticeAll }) => (canPracticeAll ? "すべての章" : "Pro の印が無い章"),
+    label: "文法の問題",
+    note: "確認問題と章末テスト。解説はどの章も読めます",
+  },
+  {
+    formatCell: formatReadAloudCell,
+    label: "読み上げ",
+    note: "全文の再生はどちらも使えます",
   },
 ]
 

@@ -8,6 +8,7 @@ import { type GrammarChapter, getGrammarChapterPathParamSchema } from "@repo/api
 import { GrammarChapterCover } from "@/components/features/grammar/GrammarChapterCover"
 import { GrammarChapterSections } from "@/components/features/grammar/GrammarChapterSections"
 import { GrammarTestCard } from "@/components/features/grammar/GrammarTestCard"
+import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
 import { ButtonLink } from "@/components/ui/Button"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
@@ -18,6 +19,7 @@ import { GRAMMAR_LEVEL_DISPLAY } from "@/features/grammar/grammar-labels"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
 import {
   buildGrammarChapterHref,
+  buildGrammarSectionHref,
   buildGrammarSectionStateMap,
   findGrammarChapter,
   findGrammarTestProgress,
@@ -65,10 +67,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 章のトップの主要ボタン（始める・続きから・章末テストを受ける など）と、行き先の説明を、自分の文法の進みから決めて表示する
+ * 章のトップの主要ボタン（始める・続きから・章末テストを受ける など）と、行き先の説明を、自分の文法の進みから決めて表示する。
+ * 今のプランで問題に鍵のかかる章なら、代わりに鍵の案内（解説は読めること・Pro の案内）を出す
  */
 async function ChapterPrimaryAction({ chapter }: { chapter: GrammarChapter }) {
-  const primaryAction = resolveGrammarChapterPrimaryAction(chapter, await loadGrammarProgress())
+  const progress = await loadGrammarProgress()
+  if (progress.locked_chapter_keys.includes(chapter.key)) {
+    const firstSection = chapter.sections.at(0)
+    return <GrammarChapterLockGuidance readHref={firstSection ? buildGrammarSectionHref(firstSection.key) : null} />
+  }
+  const primaryAction = resolveGrammarChapterPrimaryAction(chapter, progress)
   return (
     <>
       <ButtonLink isBlock href={primaryAction.href} size="lg" variant="primary">{primaryAction.label}</ButtonLink>

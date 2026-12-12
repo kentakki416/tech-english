@@ -44,10 +44,9 @@ export const buildTileAriaLabel = ({
 export const formatTileCaption = (tile: LearningPathTile): string => `${tile.title}（約 ${tile.minutes} 分）`
 
 /**
- * まだ開けないマスの案内の文を返す。鍵のマスは Pro のプランで開くこと、ほかは前のマスを終えると開くことを伝える
+ * まだ届いていないマスの案内の文を返す。前のマスを終えると開くことを伝える
  */
-export const buildUnavailableTileHint = (tile: LearningPathTile): string =>
-  tile.state === "locked" ? "Pro のプランで開きます" : `「${tile.title}」は前のマスを終えると開きます`
+export const buildUnavailableTileHint = (tile: LearningPathTile): string => `「${tile.title}」は前のマスを終えると開きます`
 
 /**
  * 次の 1 マスのカードの上に出す、位置の文を作る。学習パスを全部終えていれば達成したところまで（「N 章まで完了」）、そうでなければ「M / 全マス数 マス目」
@@ -108,9 +107,15 @@ export const findCurrentTile = (units: LearningPathUnit[], currentTileKey: strin
 }
 
 /**
- * 学習パスの最後のユニットの最後のマスのキーを返す。マスが無ければ null
+ * 学習パスの鍵でないマスのうち、最後のマスのキーを返す。鍵でないマスが無ければ null
  */
-export const findLastTileKey = (units: LearningPathUnit[]): string | null => units.at(-1)?.tiles.at(-1)?.key ?? null
+export const findLastUnlockedTileKey = (units: LearningPathUnit[]): string | null =>
+  units.flatMap(unit => unit.tiles).findLast(tile => tile.state !== "locked")?.key ?? null
+
+/**
+ * 学習パスに鍵のマス（今のプランで問題を解けない章のマス）があるかを返す
+ */
+export const hasLockedTile = (units: LearningPathUnit[]): boolean => units.some(unit => unit.tiles.some(tile => tile.state === "locked"))
 
 /**
  * 学習パスの全部のユニットで、完了したマスの数を合計する

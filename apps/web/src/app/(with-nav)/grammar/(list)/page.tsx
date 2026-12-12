@@ -50,7 +50,11 @@ export default async function GrammarChaptersPage() {
           <>
             {continueTarget
               ? <GrammarContinueCard target={continueTarget} />
-              : <GrammarAllChaptersFinishedCard step={resolveGrammarStepAfterAllChapters(findGrammarRetakeTestAfterAllChapters(catalog, progress))} />}
+              : (
+                <GrammarAllChaptersFinishedCard
+                  step={resolveGrammarStepAfterAllChapters(findGrammarRetakeTestAfterAllChapters(catalog, progress), progress.locked_chapter_keys.length > 0)}
+                />
+              )}
             <GrammarChapterList parts={parts} />
           </>
         )}

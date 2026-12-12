@@ -1,4 +1,6 @@
+import { PLANS } from "../../src/const/plan"
 import { isGrammarChapterLocked, listLockedGrammarChapterKeys } from "../../src/rules/grammar-catalog"
+import { getEntitlements } from "../../src/rules/plan"
 import type { GrammarCatalog, GrammarCatalogChapter } from "../../src/types/grammar-catalog"
 
 /**
@@ -36,6 +38,10 @@ describe("isGrammarChapterLocked", () => {
     it("Free の章はどのプランでも鍵がかからない", () => {
       expect(isGrammarChapterLocked({ chapter: { requiredPlan: "free" }, plan: "free" })).toBe(false)
       expect(isGrammarChapterLocked({ chapter: { requiredPlan: "free" }, plan: "pro" })).toBe(false)
+    })
+
+    it.each(PLANS)("%s の canPracticeAllGrammarChapters（プランの画面の比較の表に出す）は、一番上のプランの章に鍵がかからないことと同じ", (plan) => {
+      expect(getEntitlements(plan).canPracticeAllGrammarChapters).toBe(!isGrammarChapterLocked({ chapter: { requiredPlan: PLANS[PLANS.length - 1] }, plan }))
     })
   })
 })

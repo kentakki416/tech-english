@@ -10,6 +10,7 @@ const FREE_ENTITLEMENTS = {
   can_change_playback_rate: false,
   can_follow_highlight: false,
   can_play_by_paragraph: false,
+  can_practice_all_grammar_chapters: false,
   can_see_detailed_analytics: false,
   daily_new_passage_limit: 3,
   should_show_ads: true,
@@ -21,6 +22,7 @@ const PRO_ENTITLEMENTS = {
   can_change_playback_rate: true,
   can_follow_highlight: true,
   can_play_by_paragraph: true,
+  can_practice_all_grammar_chapters: true,
   can_see_detailed_analytics: true,
   daily_new_passage_limit: null,
   should_show_ads: false,
@@ -33,6 +35,8 @@ describe("buildPlanPageHref", () => {
     it("リンクを置いた場所を ?from= に付ける", () => {
       expect(buildPlanPageHref("avatar_menu")).toBe("/settings/plan?from=avatar_menu")
       expect(buildPlanPageHref("daily_limit_wall")).toBe("/settings/plan?from=daily_limit_wall")
+      expect(buildPlanPageHref("locked_chapter")).toBe("/settings/plan?from=locked_chapter")
+      expect(buildPlanPageHref("playback_rate")).toBe("/settings/plan?from=playback_rate")
     })
   })
 })
@@ -87,7 +91,7 @@ describe("describePlanPeriod", () => {
 
 describe("buildPlanComparisonRows", () => {
   describe("正常系", () => {
-    it("新しい問題の 1 日の上限を、api が返したプランの順に並べる。上限が無ければ無制限", () => {
+    it("新しい問題の 1 日の上限・文法の問題を解ける章・読み上げの使い方を、api が返したプランの順に並べる", () => {
       const rows = buildPlanComparisonRows([
         { entitlements: FREE_ENTITLEMENTS, plan: "free" },
         { entitlements: PRO_ENTITLEMENTS, plan: "pro" },
@@ -99,7 +103,25 @@ describe("buildPlanComparisonRows", () => {
           label: "新しい問題",
           note: "解き直しと再開は数えません",
         },
+        {
+          cells: [{ plan: "free", text: "Pro の印が無い章" }, { plan: "pro", text: "すべての章" }],
+          label: "文法の問題",
+          note: "確認問題と章末テスト。解説はどの章も読めます",
+        },
+        {
+          cells: [{ plan: "free", text: "等速で全文" }, { plan: "pro", text: "速さの変更・段落ごと・単語の追従" }],
+          label: "読み上げ",
+          note: "全文の再生はどちらも使えます",
+        },
       ])
+    })
+
+    it("読み上げは、api が使えると返した使い方だけを並べる", () => {
+      const [, , readAloudRow] = buildPlanComparisonRows([
+        { entitlements: { ...FREE_ENTITLEMENTS, can_play_by_paragraph: true }, plan: "free" },
+      ])
+
+      expect(readAloudRow?.cells).toEqual([{ plan: "free", text: "段落ごと" }])
     })
   })
 })

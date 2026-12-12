@@ -22,6 +22,7 @@ const entitlementsSchema = z.object({
   can_change_playback_rate: z.boolean(),
   can_follow_highlight: z.boolean(),
   can_play_by_paragraph: z.boolean(),
+  can_practice_all_grammar_chapters: z.boolean(),
   can_see_detailed_analytics: z.boolean(),
   daily_new_passage_limit: z.number().int().nullable(),
   should_show_ads: z.boolean(),

@@ -1,5 +1,7 @@
 import { unstable_rethrow } from "next/navigation"
 
+import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
+import { Panel } from "@/components/ui/Panel"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { formatGrammarSectionNumber, type GrammarSectionPosition } from "@/features/grammar/grammar-toc"
 import { loadSectionLearnerState } from "@/features/grammar/load-section-learner"
@@ -23,7 +25,7 @@ const loadExercises = async (sectionKey: string) => {
 }
 
 /**
- * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠・読み込めない区画のどれかを出す
+ * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠・読み込めない区画・鍵の案内（今のプランで問題に鍵のかかる章）のどれかを出す
  */
 export async function GrammarExerciseLoader({ position }: { position: GrammarSectionPosition }) {
   const { chapter, section } = position
@@ -33,6 +35,13 @@ export async function GrammarExerciseLoader({ position }: { position: GrammarSec
    * 設問が取れなかったときは本文の側がエラーか 404 を出すので、ここは読み込み直しだけを出す
    */
   if (exercises === null || learner.status === "unavailable") return <GrammarExerciseUnavailable />
+  if (learner.progress.locked_chapter_keys.includes(chapter.key)) {
+    return (
+      <Panel as="div" className="mt-8 scroll-mt-24" id="exercises">
+        <GrammarChapterLockGuidance readHref={null} />
+      </Panel>
+    )
+  }
 
   const { completed_at: completedAt } = learner.sectionProgress
   const nextStep = resolveSectionNextStep(position, learner.progress)
