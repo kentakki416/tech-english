@@ -44,10 +44,12 @@ export type PlanComparisonRow = {
 export const buildPlanPageHref = (from: PlanPageEntryPoint): string => `${PLAN_PAGE_PATH}?from=${from}`
 
 /**
- * プランの画面の `?from=` の値を、plan_page_viewed の from にする。決まった場所でない値・無いとき（URL を直に開いた）は direct。
- * URL を書き換えて、決まっていない文字列を記録させないため
+ * プランの画面の `?from=` の値を、plan_page_viewed の from にする。決まった場所でない値・無いとき（URL を直に開いた）は direct
  */
 export const resolvePlanPageEntryPoint = (from: string | string[] | undefined): PlanPageEntryPoint | "direct" =>
+  /**
+   * URL を書き換えて、決まっていない文字列を記録させないため、決まった場所の値だけを通す
+   */
   PLAN_PAGE_ENTRY_POINTS.find(entryPoint => entryPoint === from) ?? "direct"
 
 /**
