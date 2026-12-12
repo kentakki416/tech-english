@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 
+import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
+import { AdSlot } from "@/components/features/ad/AdSlot"
 import { ResumeAttemptNotice } from "@/components/features/home/ResumeAttemptNotice"
 import { TodayPanel } from "@/components/features/home/TodayPanel"
 import { hasStudiedToday } from "@/components/features/navigation/streak-status"
@@ -147,6 +149,15 @@ export default async function HomePage() {
             />
           )}
         </div>
+        {/**
+          * 読み上げと Tab の順でボードより前に来ないよう、DOM でボードの後に置く。1024px 以上は右の列の 2 行目（ボードの下の高さ）に置き、
+          * 今日の記録が張り付く範囲（1 行目）を狭めない。ボードでジャンプの演出を見せる間は出さない（演出を見た後は記録されるので、次に開いたときから出る）
+          */}
+        {(path?.pending_celebration_tile_keys.length ?? 0) === 0 && (
+          <div className={`lg:col-start-2 lg:row-start-2 ${AD_SLOT_CONTAINER_CLASS}`}>
+            <AdSlot placement="home_aside" />
+          </div>
+        )}
       </div>
       {/**
         * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない

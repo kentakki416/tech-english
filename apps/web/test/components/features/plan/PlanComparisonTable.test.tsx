@@ -64,6 +64,7 @@ describe("PlanComparisonTable", () => {
       expect(readBodyRow("単語帳").cells).toEqual(["カード 200 枚・復習 1 日 20 枚まで", "無制限"])
       expect(readBodyRow("文法の問題")).toEqual({ cells: ["Pro の印が無い章", "すべての章"], header: "文法の問題確認問題と章末テスト。解説はどの章も読めます" })
       expect(readBodyRow("読み上げ")).toEqual({ cells: ["等速で全文", "速さの変更・段落ごと・単語の追従"], header: "読み上げ全文の再生はどちらも使えます" })
+      expect(readBodyRow("広告").cells).toEqual(["あり", "なし"])
     })
 
     it("Pro の人は、Pro の列に今のプランの札を付ける", () => {

@@ -8,6 +8,7 @@ import { type GetGrammarCatalogResponse, getGrammarSectionPathParamSchema } from
 import { GrammarExerciseLoader } from "@/components/features/grammar/GrammarExerciseLoader"
 import { GrammarExerciseSkeleton } from "@/components/features/grammar/GrammarExerciseSkeleton"
 import { GrammarProgressToc } from "@/components/features/grammar/GrammarProgressToc"
+import { GrammarSectionAdSlot } from "@/components/features/grammar/GrammarSectionAdSlot"
 import { GrammarSectionBody } from "@/components/features/grammar/GrammarSectionBody"
 import { GrammarSectionBodySkeleton } from "@/components/features/grammar/GrammarSectionBodySkeleton"
 import { GrammarSectionHeader } from "@/components/features/grammar/GrammarSectionHeader"
@@ -110,6 +111,12 @@ export default async function GrammarSectionPage({ params }: Props) {
               <GrammarExerciseLoader position={position} />
             </Suspense>
             <GrammarSectionNav next={adjacentPages.next} previous={adjacentPages.previous} />
+            {/**
+              * 鍵の章かは自分の進みで決まるので、本文と確認問題と同じく骨組みの後に流す。枠は頁の末尾なので、後から出ても上の要素はずれない
+              */}
+            <Suspense fallback={null}>
+              <GrammarSectionAdSlot chapterKey={chapter.key} sectionKey={section.key} />
+            </Suspense>
           </main>
         </GrammarTranslationScope>
       </div>

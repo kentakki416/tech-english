@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { AdSlot } from "@/components/features/ad/AdSlot"
 import { PassageFilters } from "@/components/features/passage/PassageFilters"
 import { PassageList } from "@/components/features/passage/PassageList"
 import { RememberPassageListCondition } from "@/components/features/passage/RememberPassageListCondition"
@@ -53,7 +54,12 @@ export default async function PassagesPage({ searchParams }: Props) {
         )}
       </div>
       <PassageFilters condition={condition} tags={firstPage.tags} totalCount={firstPage.total_count}>
-        <PassageList key={buildPassageSearchParams(condition).toString()} condition={condition} initialPage={firstPage} />
+        <PassageList
+          key={buildPassageSearchParams(condition).toString()}
+          condition={condition}
+          initialPage={firstPage}
+          inlineAd={<AdSlot placement="list_inline" />}
+        />
       </PassageFilters>
       <RememberPassageListCondition condition={condition} />
     </main>

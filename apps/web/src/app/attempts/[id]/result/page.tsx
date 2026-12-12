@@ -4,13 +4,14 @@ import { cache } from "react"
 
 import { getAttemptPathParamSchema, type GetAttemptResponse } from "@repo/api-schema"
 
+import { AdSlot } from "@/components/features/ad/AdSlot"
 import { ClearAttemptProgress } from "@/components/features/attempt/ClearAttemptProgress"
 import { ResultScreen } from "@/components/features/attempt/ResultScreen"
 import { isJustSubmittedResult } from "@/features/attempt/attempt-result-href"
 import { buildExpiredResultRedirectHref } from "@/features/attempt/attempt-retry"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
-import { planApi } from "@/features/plan/plan.api"
+import { getUserPlan } from "@/features/plan/get-user-plan"
 import { pickReadAloudEntitlements } from "@/features/read-aloud/read-aloud-entitlements"
 import { ApiClientError } from "@/libs/api-client"
 import { resolveLoadedPageTitle } from "@/libs/page-title"
@@ -59,7 +60,7 @@ export default async function AttemptResultPage({ params, searchParams }: Props)
   const [attempt, userStats, userPlan] = await Promise.all([
     loadAttempt(id),
     getUserStats().catch(() => null),
-    planApi.get().catch(() => null),
+    getUserPlan().catch(() => null),
   ]).catch(redirectIfSessionRejected)
   if (attempt === null) notFound()
 
@@ -68,6 +69,7 @@ export default async function AttemptResultPage({ params, searchParams }: Props)
     return (
       <>
         <ResultScreen
+          footerAd={<AdSlot placement="result_footer" />}
           isJustSubmitted={isJustSubmittedResult(from)}
           readAloudEntitlements={pickReadAloudEntitlements(userPlan?.entitlements ?? null)}
           result={attempt}
