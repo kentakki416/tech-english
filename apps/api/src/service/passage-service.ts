@@ -8,6 +8,7 @@ import type {
   PassageAttemptSummary,
   PassageOverview,
   PassageRepository,
+  PassageSource,
   PublishedPassageFilter,
   PublishedPassageSummary,
   ReadingAttemptRepository,
@@ -50,6 +51,7 @@ export type PassageOverviewView = {
   passage: Pick<PassageOverview, "id" | "difficulty" | "timeLimitSeconds" | "title" | "wordCount">
   questionCount: number
   serverNow: Date
+  tags: PassageSource["tags"]
 }
 
 const UNATTEMPTED_STATUS: PassageMyStatus = { attemptCount: 0, bestCorrectCount: null, inProgressAttemptId: null }
@@ -132,7 +134,7 @@ export const getRandomPassageId = async (
 }
 
 /**
- * 問題の概要（出典・難易度・制限時間・設問の数）と、そのユーザーの期限内の挑戦中を返す。公開中の問題は新しく始められる（canStart: true）。
+ * 問題の概要（出典・技術タグ・難易度・制限時間・設問の数）と、そのユーザーの期限内の挑戦中を返す。公開中の問題は新しく始められる（canStart: true）。
  * 公開中でない問題（非公開に戻された問題）は、期限内の挑戦中があるときだけ再開用に返し（canStart: false）、無ければ 404
  */
 export const getPassageOverview = async (
@@ -155,6 +157,7 @@ export const getPassageOverview = async (
       passage: publishedSummary.passage,
       questionCount: publishedSummary.questionCount,
       serverNow: input.now,
+      tags: publishedSummary.source.tags,
     })
   }
   /**
@@ -192,5 +195,6 @@ export const getPassageOverview = async (
     },
     questionCount: attemptContent.questions.length,
     serverNow: input.now,
+    tags: attemptContent.source.tags,
   })
 }

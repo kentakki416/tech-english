@@ -185,6 +185,10 @@ export const getPassageResponseSchema = z.object({
   question_count: z.number().int(),
   server_now: z.string(),
   /**
+   * 問題のソースの技術タグ（一覧の行の source.tags と同じもの）
+   */
+  tags: z.array(z.string()),
+  /**
    * 公開中の問題は問題の制限時間、公開中でない問題は挑戦中の挑戦の開始時点の制限時間（非公開の間に直されていることがあるため）
    */
   time_limit_seconds: z.number().int(),

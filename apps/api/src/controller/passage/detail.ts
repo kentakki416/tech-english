@@ -17,7 +17,7 @@ export class PassageDetailController {
   ) {}
 
   /**
-   * 問題の挑戦を始める前の概要（題名・難易度・語数・設問の数・制限時間・出典）を、始められるかと期限内の挑戦中と合わせて返す。非公開に戻された問題は、期限内の挑戦中があるときだけ返し、無ければ 404 を返す
+   * 問題の挑戦を始める前の概要（題名・難易度・語数・設問の数・制限時間・出典・技術タグ）を、始められるかと期限内の挑戦中と合わせて返す。非公開に戻された問題は、期限内の挑戦中があるときだけ返し、無ければ 404 を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const { id } = parseRequest(getPassagePathParamSchema, req.params)
@@ -31,7 +31,7 @@ export class PassageDetailController {
       return sendError(req, res, result.error)
     }
 
-    const { attribution, canStart, inProgressAttempt, passage, questionCount, serverNow } = result.value
+    const { attribution, canStart, inProgressAttempt, passage, questionCount, serverNow, tags } = result.value
     const response = parseResponse(getPassageResponseSchema, {
       id: passage.id,
       attribution: convertAttributionToResponse(attribution),
@@ -46,6 +46,7 @@ export class PassageDetailController {
         : null,
       question_count: questionCount,
       server_now: serverNow.toISOString(),
+      tags,
       time_limit_seconds: passage.timeLimitSeconds,
       title: passage.title,
       word_count: passage.wordCount,
