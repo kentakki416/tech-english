@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="rook-encourage-title" class="cp cp--encourage">
+<title id="rook-encourage-title">ルーク（励ます）</title>
+
+<defs><radialGradient id="rook-body" cx=".36" cy=".26" r=".9"><stop offset="0" stop-color="#6a6d83"/><stop offset=".35" stop-color="#44465b"/><stop offset=".75" stop-color="#2b2d41"/><stop offset="1" stop-color="#191a2a"/></radialGradient>
+<linearGradient id="rook-beak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#adb0c3"/><stop offset="1" stop-color="#6a6d83"/></linearGradient>
+<radialGradient id="rook-eye" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e3f887"/><stop offset="1" stop-color="#cbe954"/></radialGradient></defs>
+<ellipse class="cp-shadow" cx="120" cy="211" rx="44" ry="6" fill="#000" opacity=".3"/>
+<g class="cp-body">
+<path d="M136 182L178 204L164 208L156 200L152 212L128 196Z" fill="#222336" stroke="#8b8da3" stroke-opacity=".5" stroke-width="2" stroke-linejoin="round"/>
+<g stroke="#adb0c3" stroke-width="3.5" stroke-linecap="round"><path d="M104 196V210M104 204L96 211M104 204L112 211"/><path d="M136 196V210M136 204L128 211M136 204L144 211"/></g>
+<path class="rook-crest" d="M106 60L96 34L114 52L118 26L127 52L144 36L136 62Z" fill="#2b2d41" stroke="#8b8da3" stroke-opacity=".5" stroke-width="2" stroke-linejoin="round"/>
+<path d="M120 50C164 50 182 94 180 138C178 184 154 206 120 206C86 206 62 184 60 138C58 94 76 50 120 50Z" fill="url(#rook-body)" stroke="#8b8da3" stroke-opacity=".5" stroke-width="2"/>
+<ellipse cx="120" cy="174" rx="34" ry="27" fill="#2b2d41" opacity=".85"/>
+<g fill="none" stroke="#44465b" stroke-width="2.5" stroke-linecap="round"><path d="M106 166l6 6 6-6"/><path d="M122 182l6 6 6-6"/></g>
+<g class="rook-scarf"><path d="M146 150C162 160 178 160 194 150L190 166C176 174 160 170 144 160Z" fill="#cbe954"/><path d="M142 156C152 172 164 180 182 184L172 194C156 188 146 178 138 162Z" fill="#7d9d28"/></g>
+<path d="M72 132Q120 152 168 132L170 146Q120 168 70 146Z" fill="#cbe954"/><path d="M71 139Q120 160 169 139" fill="none" stroke="#7d9d28" stroke-width="2"/>
+<g class="cp-eye"><ellipse cx="98" cy="102" rx="12" ry="13" fill="url(#rook-eye)"/><g class="cp-pupil"><circle cx="98" cy="103" r="6" fill="#111221"/></g><circle cx="94" cy="97" r="2.6" fill="#ffffff"/></g><path d="M80 84L116 94L116 99L80 93Z" fill="#191a2a"/><path d="M82 85L116 95" stroke="#8b8da3" stroke-width="3" stroke-linecap="round"/><path d="M130 104Q142 90 154 104" fill="none" stroke="#cbe954" stroke-width="5" stroke-linecap="round"/><path d="M158 85L126 93" stroke="#8b8da3" stroke-width="3" stroke-linecap="round"/><path d="M104 114Q120 106 136 114Q131 134 122 150Q120 153 118 150Q109 134 104 114Z" fill="url(#rook-beak)"/><path d="M112 115Q118 112 125 113" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/><path d="M110 124Q122 130 132 121" fill="none" stroke="#44465b" stroke-width="2" stroke-linecap="round"/>
+<path class="rook-wing-l" d="M68 116C48 138 50 176 76 192C72 178 74 160 80 150C76 140 74 128 68 116Z" fill="#191a2a" stroke="#8b8da3" stroke-opacity=".5" stroke-width="2"/><g class="cp-pump" style="transform-origin:164px 130px"><path d="M162 132C182 124 198 110 206 90L196 94L200 80L188 88L188 76C178 96 168 108 158 116Z" fill="#191a2a" stroke="#8b8da3" stroke-opacity=".5" stroke-width="2"/></g>
+</g>
+<g><path class="cp-twinkle" d="M214 68Q214 76 222 76Q214 76 214 84Q214 76 206 76Q214 76 214 68Z" fill="#e3f887"/><path class="cp-twinkle" d="M198 55Q198 60 203 60Q198 60 198 65Q198 60 193 60Q198 60 198 55Z" fill="#e3f887"/></g>
+</svg>
