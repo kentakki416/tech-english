@@ -1,7 +1,6 @@
 import {
   assertLegalTextReleasable,
   listUnresolvedMarkLines,
-  shouldRejectUnresolvedMarks,
   splitByUnresolvedMarks,
 } from "@/features/legal/unresolved-marks"
 
@@ -58,40 +57,20 @@ describe("listUnresolvedMarkLines", () => {
   })
 })
 
-describe("shouldRejectUnresolvedMarks", () => {
-  describe("正常系", () => {
-    it("Vercel の本番のデプロイ（VERCEL_ENV=production）では止める", () => {
-      expect(shouldRejectUnresolvedMarks("production")).toBe(true)
-    })
-  })
-
-  describe("異常系", () => {
-    it("手元のビルド（VERCEL_ENV が無い）・プレビュー・開発では止めない", () => {
-      expect(shouldRejectUnresolvedMarks(undefined)).toBe(false)
-      expect(shouldRejectUnresolvedMarks("preview")).toBe(false)
-      expect(shouldRejectUnresolvedMarks("development")).toBe(false)
-    })
-  })
-})
-
 describe("assertLegalTextReleasable", () => {
   describe("正常系", () => {
-    it("手元のビルドの条件では、【を残した文面でも通す", () => {
-      expect(() => assertLegalTextReleasable({ text: MARKED_TEXT, title: "利用規約", vercelEnv: undefined })).not.toThrow()
-    })
-
-    it("プレビューのデプロイの条件でも、【を残した文面を通す", () => {
-      expect(() => assertLegalTextReleasable({ text: MARKED_TEXT, title: "利用規約", vercelEnv: "preview" })).not.toThrow()
+    it("手元のビルドの条件（LEGAL_PLACEHOLDER_CHECK が無い）では、【を残した文面でも通す", () => {
+      expect(() => assertLegalTextReleasable({ isPlaceholderCheckEnabled: false, text: MARKED_TEXT, title: "利用規約" })).not.toThrow()
     })
 
     it("本番のデプロイの条件でも、【が無い文面は通す", () => {
-      expect(() => assertLegalTextReleasable({ text: "本サービスを利用してください。", title: "利用規約", vercelEnv: "production" })).not.toThrow()
+      expect(() => assertLegalTextReleasable({ isPlaceholderCheckEnabled: true, text: "本サービスを利用してください。", title: "利用規約" })).not.toThrow()
     })
   })
 
   describe("異常系", () => {
-    it("本番のデプロイの条件では、【を残した文面で落とし、文書の名前と残っている行を知らせる", () => {
-      expect(() => assertLegalTextReleasable({ text: MARKED_TEXT, title: "利用規約", vercelEnv: "production" }))
+    it("本番のデプロイの条件（LEGAL_PLACEHOLDER_CHECK=true）では、【を残した文面で落とし、文書の名前と残っている行を知らせる", () => {
+      expect(() => assertLegalTextReleasable({ isPlaceholderCheckEnabled: true, text: MARKED_TEXT, title: "利用規約" }))
         .toThrow(/「利用規約」.*1 行残っています[\s\S]*【オーナーが記入：運営者の氏名または屋号】/)
     })
   })

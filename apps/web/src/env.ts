@@ -25,6 +25,13 @@ const webEnvSchema = z.object({
    */
   NEXT_PUBLIC_APP_URL: z.string().url(),
 
+  /**
+   * true なら、法務の文書に【】の印（オーナーが埋めるところ）が残っているとビルドを落とす。本番の Vercel のプロジェクトにだけ置く。
+   * `VERCEL_ENV=production` では見ない。dev 用の Vercel のプロジェクトを分けると、そちらの main のデプロイも production になるため。
+   * 手元の `pnpm build`（Lighthouse を測る）とプレビューは、下書きの文面のままでも通す
+   */
+  LEGAL_PLACEHOLDER_CHECK: z.enum(["", "false", "true"]).default("false").transform(value => value === "true"),
+
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
   /**
@@ -32,11 +39,6 @@ const webEnvSchema = z.object({
    * 空文字は設定の書き出しで値を空にしたときに来るので、無いのと同じに扱う
    */
   SHOW_DESIGN_MENU: z.enum(["", "false", "true"]).default("false").transform(value => value === "true"),
-
-  /**
-   * Vercel がビルドと実行のときに渡すデプロイの種類。Vercel の外（手元・CI）では無い
-   */
-  VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
 })
 
 const result = webEnvSchema.safeParse(process.env)

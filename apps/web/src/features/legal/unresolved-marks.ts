@@ -35,20 +35,10 @@ export const listUnresolvedMarkLines = (text: string): string[] =>
   text.split("\n").filter(line => line.includes(UNRESOLVED_MARK_OPEN))
 
 /**
- * 【】の印が残った文面を出すのを止めるビルドなら true を返す。Vercel の本番のデプロイ（`VERCEL_ENV=production`）だけ true にする
+ * isPlaceholderCheckEnabled（本番のデプロイのビルド）のとき、法務の文書に【】の印が残っていたら throw してビルドを落とす。それ以外のビルドでは何もしない
  */
-export const shouldRejectUnresolvedMarks = (vercelEnv: string | undefined): boolean => {
-  /**
-   * 手元の `pnpm build` は Lighthouse を測るのに使い、プレビューのデプロイは文面を確かめるのに使うので、下書きの文面のままでも通す
-   */
-  return vercelEnv === "production"
-}
-
-/**
- * 本番のデプロイのビルドで、法務の文書に【】の印が残っていたら throw してビルドを落とす。それ以外のビルドでは何もしない
- */
-export const assertLegalTextReleasable = ({ text, title, vercelEnv }: { text: string, title: string, vercelEnv: string | undefined }): void => {
-  if (!shouldRejectUnresolvedMarks(vercelEnv)) return
+export const assertLegalTextReleasable = ({ isPlaceholderCheckEnabled, text, title }: { isPlaceholderCheckEnabled: boolean, text: string, title: string }): void => {
+  if (!isPlaceholderCheckEnabled) return
   const markedLines = listUnresolvedMarkLines(text)
   if (markedLines.length === 0) return
   throw new Error(`「${title}」に、オーナーが埋める・決めるところの印（【）が ${markedLines.length} 行残っています。埋めてから本番にデプロイしてください。\n${markedLines.join("\n")}`)

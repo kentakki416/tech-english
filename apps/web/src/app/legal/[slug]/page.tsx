@@ -43,9 +43,9 @@ export default async function LegalDocumentPage({ params }: Props) {
 
   const markdown = await readLegalMarkdown(document.slug)
   assertLegalTextReleasable({
+    isPlaceholderCheckEnabled: env.LEGAL_PLACEHOLDER_CHECK,
     text: [markdown, document.enactedOn, document.revisedOn ?? ""].join("\n"),
     title: document.title,
-    vercelEnv: env.VERCEL_ENV,
   })
 
   return (
