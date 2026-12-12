@@ -174,6 +174,20 @@ export const getPassageResponseSchema = z.object({
    * 新しく挑戦を始められるか（公開中の問題だけ true）。false のときは in_progress_attempt が必ずあり、再開だけできる
    */
   can_start: z.boolean(),
+  /**
+   * Free の 1 日の新しい問題の上限から見て、この問題を今日始められるか。上限の無いプラン（Pro）は null。
+   * is_reached が true なら、挑戦の開始は 403（daily_new_passage_limit）になる。has_attempted はこの問題に前の挑戦（期限内の挑戦中を含む）があるかで、
+   * あれば解き直し・再開なので上限に数えず、remaining が 0 でも is_reached は false。limit・remaining・resets_at は開始の 403 の meta と同じ
+   */
+  daily_new_passage_limit: z
+    .object({
+      has_attempted: z.boolean(),
+      is_reached: z.boolean(),
+      limit: z.number().int(),
+      remaining: z.number().int(),
+      resets_at: z.string(),
+    })
+    .nullable(),
   difficulty: passageDifficultySchema,
   in_progress_attempt: z
     .object({

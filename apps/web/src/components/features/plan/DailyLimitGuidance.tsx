@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useId, useRef } from "react"
 
-import type { StartAttemptLimitErrorDetail } from "@repo/api-schema"
+import { PLAN_LIMIT_ERROR_CODES } from "@repo/api-schema"
 
 import { LumiReaction } from "@/components/features/learning-reward/LumiReaction"
 import { ButtonLink } from "@/components/ui/Button"
@@ -14,23 +14,24 @@ import { buildDailyLimitReaction, DAILY_LIMIT_UPSELL_CTA, DAILY_LIMIT_UPSELL_SUR
 import { trackEvent } from "@/libs/event-tracker"
 
 /**
- * Free の 1 日の上限（detail）に当たったときの案内。励ますルミと、明日また解けること、無料でできる復習（解いた問題・単語帳）、Pro の案内の順に出す。
- * 出たときに upsell_impression、Pro の案内を押したときに upsell_click を送る
+ * Free の 1 日の上限（limit 問）に当たったときの案内。励ますルミと、明日また解けること、無料でできる復習（解いた問題・単語帳）、Pro の案内の順に出す。
+ * shouldMoveFocus なら、出たときにフォーカスを見出しへ移す。出たときに upsell_impression、Pro の案内を押したときに upsell_click を送る
  */
-export function DailyLimitGuidance({ detail }: { detail: StartAttemptLimitErrorDetail }) {
+export function DailyLimitGuidance({ limit, shouldMoveFocus }: { limit: number; shouldMoveFocus: boolean }) {
   const headingId = useId()
   const sectionRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const reaction = buildDailyLimitReaction(detail.meta.limit)
-  const upsellProperties = { feature: detail.code, surface: DAILY_LIMIT_UPSELL_SURFACE }
+  const reaction = buildDailyLimitReaction(limit)
+  const upsellProperties = { feature: PLAN_LIMIT_ERROR_CODES.dailyNewPassages, surface: DAILY_LIMIT_UPSELL_SURFACE }
 
-  /**
-   * 押した「開始する」は案内に替わって消えるので、フォーカスを見出しへ移す。375px では案内が画面の下にはみ出すので、Pro の案内まで画面に入れる
-   */
   useEffect(() => {
+    if (!shouldMoveFocus) return
+    /**
+     * 375px では案内が画面の下にはみ出すので、Pro の案内まで画面に入れる
+     */
     sectionRef.current?.scrollIntoView({ block: "nearest" })
     headingRef.current?.focus({ preventScroll: true })
-  }, [])
+  }, [shouldMoveFocus])
 
   return (
     <section ref={sectionRef} aria-labelledby={headingId} className="px-6 py-6 text-center sm:px-8 sm:py-8">

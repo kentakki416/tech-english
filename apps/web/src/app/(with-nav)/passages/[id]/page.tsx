@@ -55,13 +55,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * 問題の開始確認の頁。本文はまだ見せず、出典・技術タグ・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（挑戦中があれば再開の知らせ）、
  * 開始（再開）のボタンを表示する。ボタンで startAttemptAction を呼ぶ。公開を終了した問題（can_start が false。api は自分の挑戦中があるときだけ返す）は、
- * 「再開する」だけを出して開始のボタンは出さない
+ * 「再開する」だけを出して開始のボタンは出さない。Free の 1 日の上限に当たっている（api の daily_new_passage_limit.is_reached）なら、説明とボタンの代わりに上限の案内を出す
  */
 export default async function PassageStartPage({ params }: Props) {
   const passage = await loadPassage((await params).id).catch(redirectIfSessionRejected)
   if (passage === null) notFound()
 
-  const { attribution, can_start: canStart, in_progress_attempt: inProgressAttempt } = passage
+  const { attribution, can_start: canStart, daily_new_passage_limit: dailyNewPassageLimit, in_progress_attempt: inProgressAttempt } = passage
 
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
@@ -129,6 +129,7 @@ export default async function PassageStartPage({ params }: Props) {
               )}
             </div>
           )}
+          reachedDailyLimit={dailyNewPassageLimit?.is_reached ? dailyNewPassageLimit.limit : null}
           summary={inProgressAttempt && (
             <ResumeSummary
               attemptId={inProgressAttempt.id}
