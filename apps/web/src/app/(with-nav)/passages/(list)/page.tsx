@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import { PassageFilters } from "@/components/features/passage/PassageFilters"
 import { PassageList } from "@/components/features/passage/PassageList"
+import { RememberPassageListCondition } from "@/components/features/passage/RememberPassageListCondition"
 import { ButtonLink } from "@/components/ui/Button"
 import { buildPassageSearchParams, parsePassageSearchParams } from "@/features/passage/passage-query"
 import { buildPassageRecommendation } from "@/features/passage/passage-recommendation"
@@ -54,6 +55,7 @@ export default async function PassagesPage({ searchParams }: Props) {
       <PassageFilters condition={condition} tags={firstPage.tags} totalCount={firstPage.total_count}>
         <PassageList key={buildPassageSearchParams(condition).toString()} condition={condition} initialPage={firstPage} />
       </PassageFilters>
+      <RememberPassageListCondition condition={condition} />
     </main>
   )
 }

@@ -12,6 +12,7 @@ import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
 import { PassageReader, type ReaderHighlight, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
+import { usePassageListPath } from "@/components/features/passage/use-passage-list-path"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
@@ -180,7 +181,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 
 /**
  * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
- * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（問題一覧）へのリンクも出す
+ * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の問題一覧）へのリンクも出す
  */
 export function ResultScreen({
   isJustSubmitted,
@@ -235,6 +236,7 @@ export function ResultScreen({
   const elapsedSeconds = result.elapsed_seconds
   const timeLimitSeconds = result.time_limit_seconds
   const retryHref = buildRetryHref(result.passage)
+  const passageListPath = usePassageListPath()
 
   /**
    * 間違えた設問を全部開き、最初の 1 つへスクロールしてその設問のボタンにフォーカスを移す
@@ -333,7 +335,7 @@ export function ResultScreen({
       <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas/95 px-3 backdrop-blur sm:px-4">
         <Link
           className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}
-          href="/passages"
+          href={passageListPath}
         >
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path d="M15 18l-6-6 6-6" />
@@ -347,7 +349,7 @@ export function ResultScreen({
         <div className="ml-auto hidden items-start gap-2 lg:flex">
           <ButtonLink href="/" size="sm" variant="ghost">ホームへ</ButtonLink>
           {retryHref !== null && <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>}
-          <ButtonLink href="/passages" size="sm">次の記事を選ぶ</ButtonLink>
+          <ButtonLink href={passageListPath} size="sm">次の記事を選ぶ</ButtonLink>
         </div>
       </header>
 
@@ -565,7 +567,7 @@ export function ResultScreen({
         */}
       <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-3 lg:hidden" placement="page-bottom" stickyBelow="lg">
         {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
-        <ButtonLink isBlock href="/passages">次の記事を選ぶ</ButtonLink>
+        <ButtonLink isBlock href={passageListPath}>次の記事を選ぶ</ButtonLink>
       </BottomActionBar>
     </div>
   )

@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 
@@ -7,6 +6,7 @@ import { getPassagePathParamSchema, type GetPassageResponse } from "@repo/api-sc
 
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { DifficultyMeter } from "@/components/features/passage/DifficultyMeter"
+import { PassageListLink } from "@/components/features/passage/PassageListLink"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
@@ -65,7 +65,7 @@ export default async function PassageStartPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
-      <Link className={`inline-flex text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`} href="/passages">問題一覧に戻る</Link>
+      <PassageListLink className={`inline-flex text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}>問題一覧に戻る</PassageListLink>
 
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
