@@ -23,11 +23,14 @@ export function VocabularyWordStatusTabs({ counts, current, searchQuery = null }
           const isCurrent = tab.status === current
           return (
             <li key={tab.status} className="flex-1 sm:flex-none">
+              {/**
+                * 320px の画面でも 3 つのタブを 1 行に並べられるよう、sm より狭いときは左右の余白と語数との間を詰める
+                */}
               <Link
                 aria-current={isCurrent ? "page" : undefined}
-                className={`relative flex h-12 items-center justify-center gap-1.5 rounded-t-control px-2.5 text-sm transition-[color] duration-[160ms] sm:px-5 sm:text-[15px] ${FOCUS_RING_CLASS} ${
+                className={`relative flex h-12 items-center justify-center gap-1 rounded-t-control px-1.5 text-sm whitespace-nowrap transition-[color] duration-[160ms] sm:gap-1.5 sm:px-5 sm:text-[15px] ${FOCUS_RING_CLASS} ${
                   isCurrent
-                    ? "font-bold text-fg after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primary"
+                    ? "font-bold text-fg after:absolute after:inset-x-1.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-primary sm:after:inset-x-3"
                     : "text-fg-muted hover:text-fg"
                 }`}
                 href={buildVocabularyWordListPath(tab.status, searchQuery)}
@@ -40,7 +43,7 @@ export function VocabularyWordStatusTabs({ counts, current, searchQuery = null }
                       * 読み上げの名前で、区分の名前と語数をつなげない（「これから312」にしない）
                       */}
                     {" "}
-                    <span className={`rounded-full px-1.5 text-xs tabular-nums ${isCurrent ? "bg-raised text-fg" : "text-fg-faint"}`}>{counts[tab.status]}</span>
+                    <span className={`rounded-full px-1 text-xs tabular-nums sm:px-1.5 ${isCurrent ? "bg-raised text-fg" : "text-fg-faint"}`}>{counts[tab.status]}</span>
                   </>
                 )}
               </Link>
