@@ -5,6 +5,7 @@ import {
   countDaysBetween,
   getWeekRange,
   listRecentWeeks,
+  summarizeReadingMastery,
 } from "../../src/rules/learning-record"
 
 describe("convertStudySecondsToLevel", () => {
@@ -228,6 +229,34 @@ describe("listRecentWeeks", () => {
   describe("異常系", () => {
     it("週の数が 0 なら空", () => {
       expect(listRecentWeeks("2026-12-13", 0)).toEqual([])
+    })
+  })
+})
+
+describe("summarizeReadingMastery", () => {
+  describe("正常系", () => {
+    it("全部の難易度を合計して正答率を求め、難易度ごとは 1〜3 を全部、挑戦の無い難易度は 0 で並べる。難易度の無い問題は合計にだけ入れる", () => {
+      expect(summarizeReadingMastery([
+        { correctCount: 5, difficulty: 1, passageCount: 1, questionCount: 6 },
+        { correctCount: 1, difficulty: 3, passageCount: 2, questionCount: 3 },
+        { correctCount: 2, difficulty: null, passageCount: 1, questionCount: 3 },
+      ])).toEqual({
+        accuracyPercent: 67,
+        byDifficulty: [
+          { accuracyPercent: 83, correctCount: 5, difficulty: 1, passageCount: 1, questionCount: 6 },
+          { accuracyPercent: null, correctCount: 0, difficulty: 2, passageCount: 0, questionCount: 0 },
+          { accuracyPercent: 33, correctCount: 1, difficulty: 3, passageCount: 2, questionCount: 3 },
+        ],
+        correctCount: 8,
+        passageCount: 4,
+        questionCount: 12,
+      })
+    })
+  })
+
+  describe("異常系", () => {
+    it("挑戦が無ければ数は 0 で、正答率は null", () => {
+      expect(summarizeReadingMastery([])).toMatchObject({ accuracyPercent: null, correctCount: 0, passageCount: 0, questionCount: 0 })
     })
   })
 })

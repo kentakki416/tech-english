@@ -5,6 +5,7 @@ import type {
   PassageDifficulty,
   PathCompletion,
   QuestionType,
+  ReadingCount,
   SubmittedReadingAttempt,
   VocabularyReview,
   XpSourceCounts,
@@ -54,9 +55,9 @@ export type AccuracyCount = { correctCount: number; questionCount: number }
 export type QuestionTypeAccuracyCount = AccuracyCount & { type: QuestionType }
 
 /**
- * 難易度の無い問題は difficulty が null。passageCount は解いた問題の数（同じ問題を 2 回解いても 1）
+ * 難易度の無い問題は difficulty が null
  */
-export type ReadingDifficultySummary = AccuracyCount & { difficulty: PassageDifficulty | null; passageCount: number }
+export type ReadingDifficultySummary = ReadingCount & { difficulty: PassageDifficulty | null }
 
 export type SubmittedAttempt = Pick<
   SubmittedReadingAttempt,

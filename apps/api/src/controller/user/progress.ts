@@ -1,6 +1,7 @@
 import { Response } from "express"
 
 import { type GetUserProgressResponse, getUserProgressResponseSchema } from "@repo/api-schema"
+import type { ReadingMastery } from "@repo/domain"
 
 import { parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -15,7 +16,7 @@ import {
   VocabularyRepository,
 } from "../../repository"
 import * as service from "../../service"
-import type { LearningProgress, ReadingMastery } from "../../service/learning-progress-service"
+import type { LearningProgress } from "../../service/learning-progress-service"
 
 /**
  * 読解の解いた問題の数と正答率を、レスポンスの形（snake_case）にする

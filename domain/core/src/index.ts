@@ -133,6 +133,7 @@ export {
   countDaysBetween,
   getWeekRange,
   listRecentWeeks,
+  summarizeReadingMastery,
 } from "./rules/learning-record"
 export { isMembershipTier } from "./rules/membership-tier"
 export { canShareMemo } from "./rules/memo"
@@ -221,7 +222,16 @@ export type {
 export type { AuthAccount } from "./types/auth-account"
 export type { DictionaryEntry } from "./types/dictionary"
 export type { EventName } from "./types/event"
-export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
+export type {
+  CalendarLevel,
+  GoalMetric,
+  ReadingCount,
+  ReadingMastery,
+  ReadingMasterySummary,
+  StreakSummary,
+  UserGoal,
+  WeekRange,
+} from "./types/goal"
 export type {
   GrammarActivity,
   GrammarActivityAnswerValue,

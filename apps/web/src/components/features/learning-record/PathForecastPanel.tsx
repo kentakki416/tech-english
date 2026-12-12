@@ -33,7 +33,7 @@ function ForecastTimelineBand({ forecast, today }: { forecast: PathForecast, tod
         {timeline.markers.map(marker => (
           <span
             key={marker.unitNumber}
-            className="absolute top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary font-display text-[11px] font-extrabold text-on-primary tabular-nums"
+            className="absolute top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary font-display ring-2 ring-surface text-[11px] font-extrabold text-on-primary tabular-nums"
             style={{ left: `${marker.percent}%` }}
           >
             {marker.unitNumber}

@@ -3,13 +3,13 @@ import {
   listCompletedUnits,
   listLockedGrammarChapterKeys,
   listRecentWeeks,
-  PASSAGE_DIFFICULTIES,
-  type PassageDifficulty,
   type PathForecast,
   type PathReach,
+  type ReadingMasterySummary,
   type StudySchedule,
   summarizeGrammarChapterCompletion,
   summarizePathReach,
+  summarizeReadingMastery,
   summarizeWeeklyXp,
   type User,
   type UserGoal,
@@ -23,27 +23,18 @@ import type {
   GrammarContentRepository,
   GrammarProgressRepository,
   LearningRecordRepository,
-  ReadingDifficultySummary,
   UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
   VocabularyRepository,
 } from "../repository"
 
-import { type Accuracy, calculateAccuracy } from "./learning-record-service"
 import { findCurrentPlan } from "./plan-service"
 
 /**
  * XP の推移に並べる週の数（今週を含む）
  */
 const XP_TREND_WEEK_COUNT = 12
-
-export type ReadingMastery = Accuracy & { passageCount: number }
-
-/**
- * byDifficulty は PASSAGE_DIFFICULTIES の順に全部の難易度（解いていない難易度も 0）
- */
-export type ReadingMasteryView = ReadingMastery & { byDifficulty: (ReadingMastery & { difficulty: PassageDifficulty })[] }
 
 /**
  * 予定が無ければ null
@@ -55,7 +46,7 @@ export type LearningProgress = {
   mastery: {
     grammar: { chapterCount: number; completedChapterCount: number }
     path: PathReach
-    reading: ReadingMasteryView
+    reading: ReadingMasterySummary
     vocabulary: { masteredCount: number }
   }
   today: string
@@ -85,30 +76,6 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
    */
   if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
-}
-
-/**
- * 難易度ごとの読解の数を、全部の難易度の合計と、難易度ごと（PASSAGE_DIFFICULTIES の順。挑戦の無い難易度は 0）の解いた問題の数と正答率にまとめる。
- * 難易度の無い問題は合計にだけ入れる
- */
-const summarizeReadingMastery = (summaries: readonly ReadingDifficultySummary[]): ReadingMasteryView => {
-  const total = summaries.reduce(
-    (sum, summary) => ({
-      correctCount: sum.correctCount + summary.correctCount,
-      passageCount: sum.passageCount + summary.passageCount,
-      questionCount: sum.questionCount + summary.questionCount,
-    }),
-    { correctCount: 0, passageCount: 0, questionCount: 0 },
-  )
-  return {
-    ...calculateAccuracy(total),
-    byDifficulty: PASSAGE_DIFFICULTIES.map((difficulty) => {
-      const summary = summaries.find((candidate) => candidate.difficulty === difficulty)
-      const count = { correctCount: summary?.correctCount ?? 0, questionCount: summary?.questionCount ?? 0 }
-      return { ...calculateAccuracy(count), difficulty, passageCount: summary?.passageCount ?? 0 }
-    }),
-    passageCount: total.passageCount,
-  }
 }
 
 /**
