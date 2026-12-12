@@ -31,6 +31,7 @@ import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 import { useIsFirstViewAfterSubmit } from "./use-first-view-after-submit"
+import { WordLookupRow } from "./WordLookupRow"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
@@ -545,15 +546,7 @@ export function ResultScreen({
               <p className="mt-3 text-[13px] text-fg-muted">この挑戦では単語を調べていません。</p>
             ) : (
               <ul className="mt-3 divide-y divide-line">
-                {result.word_lookups.map((lookup, index) => (
-                  <li key={`${lookup.source}-${lookup.lemma}-${index}`} className="flex items-baseline gap-3 py-2.5">
-                    <span className="w-28 shrink-0 font-reading text-[15px] break-words text-fg">{lookup.surface}</span>
-                    <span className="min-w-0 flex-1 text-[13px] leading-relaxed text-fg-muted">{lookup.meaning_ja ?? "―"}</span>
-                    <span className={`shrink-0 text-[11px] ${lookup.source === "glossary" ? "text-primary" : "text-fg-faint"}`}>
-                      {lookup.source === "glossary" ? "文脈" : "辞書"}
-                    </span>
-                  </li>
-                ))}
+                {result.word_lookups.map((lookup, index) => <WordLookupRow key={`${lookup.source}-${lookup.lemma}-${index}`} lookup={lookup} />)}
               </ul>
             )}
           </section>

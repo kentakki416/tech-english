@@ -4,9 +4,8 @@ import { useId, useState } from "react"
 
 import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
+import { AllMeaningsToggle } from "@/components/features/passage/AllMeaningsToggle"
 import { splitDictionarySenses } from "@/components/features/passage/passage-text"
-import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
-import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
 
 type CardMeaningWord = Pick<GetVocabularySessionResponse["cards"][number], "meaning_ja" | "meaning_source" | "note_ja" | "short_meaning_ja">
@@ -43,11 +42,11 @@ export function CardMeaning({ word }: { word: CardMeaningWord }) {
           {describeMeaningSource(word.meaning_source)}
         </p>
         {isShortened && (
-          <button
-            aria-controls={sensesId}
-            aria-expanded={isAllShown}
-            className={`-mr-2.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] text-ink-muted transition-colors hover:bg-paper-edge/60 hover:text-ink ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}
-            type="button"
+          <AllMeaningsToggle
+            className="-mr-2.5"
+            controlsId={sensesId}
+            isExpanded={isAllShown}
+            tone="paper"
             onClick={(event) => {
               /**
                * カードのクリック（めくる）と重ならないよう、クリックの伝播を止める
@@ -55,12 +54,7 @@ export function CardMeaning({ word }: { word: CardMeaningWord }) {
               event.stopPropagation()
               setIsAllShown(current => !current)
             }}
-          >
-            {isAllShown ? "短い意味に戻す" : "全部の意味"}
-            <svg aria-hidden className={`size-3 transition-transform ${isAllShown ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </button>
+          />
         )}
       </div>
     </>

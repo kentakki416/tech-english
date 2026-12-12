@@ -35,9 +35,9 @@ const USE_NATIVE_DRIVER = Platform.OS !== "web"
 /**
  * 押せる範囲の最小の大きさ（Apple の HIG の 44pt）
  */
-const MIN_TOUCH_SIZE = 44
+export const MIN_TOUCH_SIZE = 44
 
-const PRESSED_BACKGROUND = "rgba(216, 201, 172, 0.6)"
+export const PRESSED_BACKGROUND = "rgba(216, 201, 172, 0.6)"
 
 /**
  * スピーカーの音の波 1 本を表示する。isAnimated の間は delay ミリ秒遅れて明滅を繰り返し、止めると不透明に戻す

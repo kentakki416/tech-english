@@ -38,3 +38,8 @@ export const describeCardSource = (card: Pick<VocabularyCard, "citation" | "pass
  */
 export const describeMeaningSource = (meaningSource: VocabularyCard["meaning_source"]): string =>
   meaningSource === "dictionary" ? "英和辞書（一般的な意味）" : "この文での意味"
+
+/**
+ * カードの意味を短くしてあるか（英和辞書の意味で、短い意味が全文と違うか）を返す
+ */
+export const isMeaningShortened = (card: Pick<VocabularyCard, "meaning_ja" | "short_meaning_ja">): boolean => card.short_meaning_ja !== card.meaning_ja

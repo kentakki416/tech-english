@@ -112,7 +112,7 @@ export function SessionReview({
           {forgotCards.map(card => (
             <View key={card.lemma} style={styles.forgotRow}>
               <Text style={styles.forgotSurface}>{card.surface}</Text>
-              <Text style={styles.forgotMeaning}>{card.meaning_ja}</Text>
+              <Text style={styles.forgotMeaning}>{card.short_meaning_ja}</Text>
             </View>
           ))}
         </View>
