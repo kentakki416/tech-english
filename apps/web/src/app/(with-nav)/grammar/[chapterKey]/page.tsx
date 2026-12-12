@@ -101,14 +101,17 @@ function ChapterPrimaryActionSkeleton() {
 }
 
 /**
- * 章の節の目次（自分の節の状態付き）と、章末テストのカード（自分の記録付き）を表示する
+ * 章の節の目次（自分の節の状態付き）と、章末テストのカード（自分の記録と、今のプランで鍵がかかるか付き）を表示する
  */
 async function ChapterSectionsWithProgress({ chapter }: { chapter: GrammarChapter }) {
   const progress = await loadGrammarProgress()
   return (
     <>
       <GrammarChapterSections chapter={chapter} sectionStates={buildGrammarSectionStateMap(progress)} />
-      <GrammarTestCard chapter={chapter} test={findGrammarTestProgress(progress, chapter.key)} />
+      {/**
+        * 鍵の章では上の主要ボタンの場所の鍵の案内が upsell_impression を送るので、章末テストのカードの「Pro プランを見る」は押したことだけを送る
+        */}
+      <GrammarTestCard chapter={chapter} isLocked={progress.locked_chapter_keys.includes(chapter.key)} test={findGrammarTestProgress(progress, chapter.key)} />
     </>
   )
 }
