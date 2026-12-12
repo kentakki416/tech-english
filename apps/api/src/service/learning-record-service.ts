@@ -3,6 +3,7 @@ import {
   calculateStreakWithRescues,
   calculateXpTotal,
   type CalendarLevel,
+  calculateWeeklyStudyMinutes,
   convertStudySecondsToLevel,
   countDaysBetween,
   getWeekRange,
@@ -73,16 +74,24 @@ export type LearningRecordAttemptView = Pick<
   usedAssist: boolean
 }
 
-export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate" | "weeklyMetric" | "weeklyTarget"> & {
+export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate"> & {
   /**
    * targetDate − 今日。過ぎていれば負、目標日が無ければ null
    */
   daysLeft: number | null
   isWeeklyAchieved: boolean
   /**
-   * passages は今週の提出数（単語帳は数えない）、minutes は今週の学習秒数（単語帳の時間を含む）÷ 60 の切り捨て。週の目標が無ければ null
+   * 予定から出すので minutes。予定が無ければ null
+   */
+  weeklyMetric: "minutes" | null
+  /**
+   * 今週の学習秒数 ÷ 60 の切り捨て。予定が無ければ null
    */
   weeklyProgress: number | null
+  /**
+   * 分。予定が無ければ null
+   */
+  weeklyTarget: number | null
 }
 
 export type UserStats = {
@@ -176,32 +185,25 @@ const convertSubmittedAttemptToView = (attempt: SubmittedAttempt, timeZone: stri
 })
 
 /**
- * 目標の進み具合（目標日までの日数・今週の進み・週の目標を達成したか）を、今週の日ごとの集計（weekDays）から求める。週の目標が無ければ weeklyProgress は null で未達成
+ * 目標の進み具合（目標日までの日数・今週の進み・週の目標を達成したか）を、今週の日ごとの集計（weekDays）から求める。週の目標は予定から出し、予定が無ければ weeklyProgress は null で未達成
  */
 const calculateGoalProgress = (goal: UserGoal, weekDays: DailyStudySummary[], today: string): GoalProgressView => {
   const daysLeft = goal.targetDate === null ? null : countDaysBetween(today, goal.targetDate)
-  const base = {
-    daysLeft,
-    goalText: goal.goalText,
-    targetDate: goal.targetDate,
-    weeklyMetric: goal.weeklyMetric,
-    weeklyTarget: goal.weeklyTarget,
+  const base = { daysLeft, goalText: goal.goalText, targetDate: goal.targetDate }
+  if (goal.studySchedule === null) {
+    return { ...base, isWeeklyAchieved: false, weeklyMetric: null, weeklyProgress: null, weeklyTarget: null }
   }
-  if (goal.weeklyMetric === null || goal.weeklyTarget === null) {
-    return { ...base, isWeeklyAchieved: false, weeklyProgress: null }
-  }
-  if (goal.weeklyMetric === "passages") {
-    const attemptCount = weekDays.reduce((sum, day) => sum + day.attemptCount, 0)
-    return { ...base, isWeeklyAchieved: attemptCount >= goal.weeklyTarget, weeklyProgress: attemptCount }
-  }
+  const weeklyMinutes = calculateWeeklyStudyMinutes(goal.studySchedule)
   /**
    * 表示する分は切り捨て（web / mobile の分の表示と同じ）。達成は表示の丸めに左右されないよう秒で判定する
    */
   const studySeconds = weekDays.reduce((sum, day) => sum + day.studySeconds, 0)
   return {
     ...base,
-    isWeeklyAchieved: studySeconds >= goal.weeklyTarget * SECONDS_PER_MINUTE,
+    isWeeklyAchieved: studySeconds >= weeklyMinutes * SECONDS_PER_MINUTE,
+    weeklyMetric: "minutes",
     weeklyProgress: Math.floor(studySeconds / SECONDS_PER_MINUTE),
+    weeklyTarget: weeklyMinutes,
   }
 }
 

@@ -112,9 +112,9 @@ describe("getUserStats", () => {
             goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",
             isWeeklyAchieved: false,
             targetDate: "2027-03-31",
-            weeklyMetric: "passages",
-            weeklyProgress: 3,
-            weeklyTarget: 5,
+            weeklyMetric: "minutes",
+            weeklyProgress: 15,
+            weeklyTarget: 90,
           },
           noAssist: { accuracyPercent: 71, correctCount: 71, questionCount: 100 },
           recentAttempts: [
@@ -217,30 +217,21 @@ describe("getUserStats", () => {
       ["目標値の 1 秒前（3599 秒 = 59 分の切り捨て）は未達成", [buildWeekDay("2026-10-05", 1, 1800), buildWeekDay("2026-10-11", 1, 1799)], 59, false],
       ["目標値を超えても達成", [buildWeekDay("2026-10-06", 3, 5000)], 83, true],
       ["1 分未満（30 秒）は切り捨てて 0 分で未達成", [buildWeekDay("2026-10-11", 1, 30)], 0, false],
-    ])("週の目標が minutes のとき、進捗は今週の秒の合計 ÷ 60 の切り捨て、達成は秒の合計が目標値 × 60 以上: %s", async (_label, weekDays, progress, achieved) => {
+    ])("週の目標は予定の曜日の数 × 1 日の分数（4 日 × 15 分 = 60 分）。進捗は今週の秒の合計 ÷ 60 の切り捨て、達成は秒の合計が目標値 × 60 以上: %s", async (_label, weekDays, progress, achieved) => {
       const repo = setup()
       repo.learningRecordRepository.summarizeByDate.mockResolvedValue(weekDays)
-      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ weeklyMetric: "minutes", weeklyTarget: 60 }))
+      repo.userGoalRepository.findByUserId.mockResolvedValue(
+        buildUserGoal({ studySchedule: { dailyMinutes: 15, weekdays: ["mon", "tue", "wed", "thu"] } }),
+      )
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
 
-      expect(result.ok && result.value.goal).toMatchObject({ isWeeklyAchieved: achieved, weeklyProgress: progress })
-    })
-
-    it.each([
-      ["目標値の 1 問前は未達成", 4, false],
-      ["目標値ちょうどは達成", 5, true],
-    ])("週の目標が passages のとき、進捗は今週の提出数: %s", async (_label, attemptCount, achieved) => {
-      const repo = setup()
-      repo.learningRecordRepository.summarizeByDate.mockResolvedValue([
-        buildWeekDay("2026-10-05", attemptCount - 1, 600),
-        buildWeekDay("2026-10-11", 1, 60),
-      ])
-      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ weeklyMetric: "passages", weeklyTarget: 5 }))
-
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
-
-      expect(result.ok && result.value.goal).toMatchObject({ isWeeklyAchieved: achieved, weeklyProgress: attemptCount })
+      expect(result.ok && result.value.goal).toMatchObject({
+        isWeeklyAchieved: achieved,
+        weeklyMetric: "minutes",
+        weeklyProgress: progress,
+        weeklyTarget: 60,
+      })
     })
 
     it("XP の累計と今週の XP を、全期間と今週（月曜〜日曜）の活動の数（読解・単語帳・文法の節・章末テスト）から求める", async () => {
@@ -286,24 +277,21 @@ describe("getUserStats", () => {
       expect(repo.grammarContentRepository.getCatalog).toHaveBeenCalledTimes(1)
     })
 
-    it("単語帳だけの日（挑戦 0・カード 12 枚）は、passages の進捗に数えず、minutes の進捗には秒を含める", async () => {
+    it("単語帳だけの日（挑戦 0・カード 12 枚）の秒も週の進捗に含める", async () => {
       const repo = setup()
       repo.learningRecordRepository.summarizeByDate.mockResolvedValue([buildWeekDay("2026-10-06", 1, 600), buildWeekDay("2026-10-07", 0, 180, 12)])
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal())
 
-      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ weeklyMetric: "passages", weeklyTarget: 5 }))
-      const passages = await getUserStats(USER.id, repo, { now: FIXED_NOW })
-      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ weeklyMetric: "minutes", weeklyTarget: 60 }))
-      const minutes = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
 
-      expect(passages.ok && passages.value.goal).toMatchObject({ weeklyProgress: 1 })
-      expect(minutes.ok && minutes.value.goal).toMatchObject({ weeklyProgress: 13 })
+      expect(result.ok && result.value.goal).toMatchObject({ weeklyProgress: 13 })
     })
 
-    it("週の目標が無ければ進捗は null で未達成。目標日が無ければ残り日数は null", async () => {
+    it("予定が無ければ週の目標と進捗は null で未達成。目標日が無ければ残り日数は null", async () => {
       const repo = setup()
       repo.learningRecordRepository.summarizeByDate.mockResolvedValue([buildWeekDay("2026-10-06", 3, 900)])
       repo.userGoalRepository.findByUserId.mockResolvedValue(
-        buildUserGoal({ goalText: "続ける", targetDate: null, weeklyMetric: null, weeklyTarget: null }),
+        buildUserGoal({ goalText: "続ける", studySchedule: null, targetDate: null }),
       )
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
