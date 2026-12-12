@@ -16,6 +16,7 @@ import { PassageReader, type ReaderFontSize, type ReaderReadAloud } from "@/comp
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
+import { useRememberedPassageListPath } from "@/components/features/passage/use-remembered-passage-list-path"
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
@@ -212,6 +213,7 @@ function SolvingSession({
   const [isSubmitting, startSubmitting] = useTransition()
   const [fontSize, setFontSize] = useReaderFontSize()
   const lookupDictionary = useDictionaryLookup()
+  const passageListPath = useRememberedPassageListPath()
 
   /**
    * 読み上げを聞いた段落を、聞いた段落の集合（提出の listened_block_count）に足す
@@ -477,7 +479,7 @@ function SolvingSession({
         <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-3 sm:px-4">
           <Link
             className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${HEADER_BUTTON_CLASS}`}
-            href="/passages"
+            href={passageListPath}
             title="途中経過はこの端末に保存され、24 時間以内なら再開できます"
           >
             <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
