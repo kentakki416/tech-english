@@ -4,6 +4,7 @@ import type { ComponentProps } from "react"
 
 import { PathBoard } from "@/components/features/path/PathBoard"
 import type { LearningPathTile, LearningPathUnit } from "@/features/path/path-labels"
+import { bottomNoticeStore } from "@/libs/bottom-notice"
 
 /**
  * 受動態の章の 1 マスを作る。key が test なら章末テスト、practice なら解く節、それ以外は読む節のマスにし、完了なら終えた日時を入れる
@@ -160,6 +161,53 @@ describe("PathBoard", () => {
       renderBoard({ cardFooter: <section aria-label="挑戦中の読解">知らせ</section> })
 
       expect(within(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" })).getByRole("region", { name: "挑戦中の読解" })).toBeTruthy()
+    })
+  })
+
+  describe("画面の下の知らせ", () => {
+    /**
+     * element の getBoundingClientRect を、上下左右の端から作った矩形を返すように差し替える
+     */
+    const mockRect = (element: Element, rect: { bottom: number, left: number, right: number, top: number }) =>
+      vi.spyOn(element, "getBoundingClientRect").mockReturnValue({ ...rect, height: rect.bottom - rect.top, width: rect.right - rect.left, x: rect.left, y: rect.top, toJSON: () => ({}) })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it("知らせが開いたら、次の 1 マスのカードを知らせの上に出す位置へ送り直す", () => {
+      vi.stubGlobal("innerHeight", 667)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      renderBoard()
+      expect(scrollTo).not.toHaveBeenCalled()
+
+      mockRect(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" }), { bottom: 524, left: 55, right: 355, top: 352 })
+      mockRect(screen.getByRole("link", { name: "続きから" }), { bottom: 504, left: 70, right: 340, top: 450 })
+      const notice = document.createElement("div")
+      mockRect(notice, { bottom: 595, left: 16, right: 359, top: 497 })
+      act(() => bottomNoticeStore.register(notice))
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ behavior: "instant", top: 43 })
+      bottomNoticeStore.register(null)
+    })
+
+    it("知らせが開いても、カードを覆わなければ画面を動かさない", () => {
+      vi.stubGlobal("innerHeight", 667)
+      const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined)
+      renderBoard()
+      scrollTo.mockClear()
+
+      /**
+       * マスを 40% より下に置き、送り直せば動く位置にする
+       */
+      mockRect(document.querySelector("[data-tile-key=\"passive-voice.by-and-phrases\"]") as Element, { bottom: 472, left: 150, right: 230, top: 400 })
+      mockRect(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" }), { bottom: 460, left: 55, right: 355, top: 288 })
+      const notice = document.createElement("div")
+      mockRect(notice, { bottom: 595, left: 16, right: 359, top: 497 })
+      act(() => bottomNoticeStore.register(notice))
+
+      expect(scrollTo).not.toHaveBeenCalled()
+      bottomNoticeStore.register(null)
     })
   })
 

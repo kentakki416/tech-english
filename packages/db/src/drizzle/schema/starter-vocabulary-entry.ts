@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm"
 import { check, integer, pgTable, serial, smallint, text, uniqueIndex } from "drizzle-orm/pg-core"
 
-import { GRAMMAR_EXAMPLE_SOURCES, PASSAGE_DIFFICULTIES, type PassageDifficulty, VOCABULARY_PARTS_OF_SPEECH } from "@repo/domain"
+import { PASSAGE_DIFFICULTIES, type PassageDifficulty, STARTER_VOCABULARY_SOURCES, VOCABULARY_PARTS_OF_SPEECH } from "@repo/domain"
 
 import { timestamps } from "./columns"
 import { joinSqlValues } from "./sql-values"
@@ -41,9 +41,9 @@ export const starterVocabularyEntries = pgTable(
     sentence: text("sentence").notNull(),
     sentenceJa: text("sentence_ja").notNull(),
     /**
-     * 例文がどんな文書の文の形か（文法の例文と同じ種類）
+     * 例文がどんな文書の文の形か
      */
-    source: text("source", { enum: GRAMMAR_EXAMPLE_SOURCES }).notNull(),
+    source: text("source", { enum: STARTER_VOCABULARY_SOURCES }).notNull(),
     /**
      * 例文の中の見出し語の表記
      */
@@ -64,7 +64,7 @@ export const starterVocabularyEntries = pgTable(
       "starter_vocabulary_entries_part_of_speech_check",
       sql`${table.partOfSpeech} IN (${joinSqlValues(VOCABULARY_PARTS_OF_SPEECH)})`,
     ),
-    check("starter_vocabulary_entries_source_check", sql`${table.source} IN (${joinSqlValues(GRAMMAR_EXAMPLE_SOURCES)})`),
+    check("starter_vocabulary_entries_source_check", sql`${table.source} IN (${joinSqlValues(STARTER_VOCABULARY_SOURCES)})`),
     check("starter_vocabulary_entries_position_check", sql`${table.position} >= 0`),
   ],
 )

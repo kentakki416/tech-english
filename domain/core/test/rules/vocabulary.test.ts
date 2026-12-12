@@ -1,5 +1,6 @@
-import { VOCABULARY_MASTERED_STAGE, VOCABULARY_REVIEW_INTERVAL_DAYS } from "../../src/const/vocabulary"
+import { VOCABULARY_DAILY_NEW_WORD_LIMIT, VOCABULARY_MASTERED_STAGE, VOCABULARY_REVIEW_INTERVAL_DAYS } from "../../src/const/vocabulary"
 import {
+  calculateTodayNewVocabularyCount,
   filterVisibleStarterVocabulary,
   isVocabularyCardDue,
   isVocabularyGrade,
@@ -86,6 +87,32 @@ describe("isVocabularyCardDue", () => {
   describe("異常系", () => {
     it("覚えた単語（次に出す日なし）は今日の分ではない", () => {
       expect(isVocabularyCardDue({ dueDate: null }, TODAY)).toBe(false)
+    })
+  })
+})
+
+describe("calculateTodayNewVocabularyCount", () => {
+  describe("正常系", () => {
+    it.each([
+      ["今日まだ始めていない", 0, VOCABULARY_DAILY_NEW_WORD_LIMIT],
+      ["上限まであと 1 語", VOCABULARY_DAILY_NEW_WORD_LIMIT - 1, 1],
+      ["上限ちょうど", VOCABULARY_DAILY_NEW_WORD_LIMIT, 0],
+    ])("まだ出ていない単語が上限より多く、%s（今日始めた %d 語）なら %d 語（境界値）", (_label, newStartedTodayCount, expected) => {
+      expect(calculateTodayNewVocabularyCount({ newCount: 300, newStartedTodayCount })).toBe(expected)
+    })
+
+    it("まだ出ていない単語が上限の残りより少なければ、まだ出ていない単語の数", () => {
+      expect(calculateTodayNewVocabularyCount({ newCount: 3, newStartedTodayCount: 5 })).toBe(3)
+    })
+  })
+
+  describe("異常系", () => {
+    it("今日始めた単語が上限を超えていても（上限は答えの保存では止めない）、0 より小さくならない", () => {
+      expect(calculateTodayNewVocabularyCount({ newCount: 300, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT + 3 })).toBe(0)
+    })
+
+    it("まだ出ていない単語が無ければ 0", () => {
+      expect(calculateTodayNewVocabularyCount({ newCount: 0, newStartedTodayCount: 0 })).toBe(0)
     })
   })
 })

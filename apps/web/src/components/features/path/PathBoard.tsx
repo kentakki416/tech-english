@@ -26,11 +26,13 @@ import {
 } from "@/features/path/path-labels"
 import {
   buildTileLeft,
+  calculateCardBottomInset,
   calculateScrollTarget,
   calculateTileTop,
   calculateTrackHeight,
   buildNextCardTrackMargin,
   findStuckUnitKey,
+  isCardCoveredByNotice,
   NEXT_CARD_BELOW_SPACE,
   NEXT_CARD_FOOTER_SPACE,
   NEXT_CARD_SIDE_SPACE,
@@ -40,6 +42,7 @@ import {
   TILE_SPACING,
   type VerticalSpan,
 } from "@/features/path/path-layout"
+import { bottomNoticeStore } from "@/libs/bottom-notice"
 import { defineClassNames } from "@/libs/class-names"
 
 const HINT_DURATION_MS = 2500
@@ -124,7 +127,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   const displayedLumiPose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
   const lastUnitOrder = units.at(-1)?.order ?? 0
   /**
-   * 現在地へは開いたときの 1 回だけ送る（演出の途中で 1 マスごとに画面が動かないように）
+   * 現在地へ送る先は、開いたときのマスに決めておく（演出の途中で 1 マスごとに画面が動かないように）
    */
   const initialLumiTileKeyRef = useRef(lumiTileKey)
   const stickyUnit = units.find(unit => unit.key === stickyBand.unitKey)
@@ -163,29 +166,52 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   useEffect(() => {
     const tileKey = initialLumiTileKeyRef.current
     if (tileKey === null) return
-    const tile = boardRef.current?.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)
-    if (!tile) return
-    const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]") ?? tile
-    const lumi = boardRef.current?.querySelector<HTMLElement>("[data-lumi-part=\"mover\"]") ?? tile
     /**
-     * 上のバーと下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin から読む
+     * 開いたときのマス（tileKey）とカードが画面に入る位置へ、画面をすぐに送る。今の位置のままでよいときは動かさない
      */
-    const cardStyle = getComputedStyle(card)
-    const anchor = stickyBandRef.current
-    const scrollTargetTop = calculateScrollTarget({
-      actionBottom: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect().bottom,
-      bottomInset: (Number.parseFloat(cardStyle.scrollMarginBottom) || 0) + CARD_BOTTOM_GAP,
-      cardBottom: card.getBoundingClientRect().bottom,
-      elementTop: tile.getBoundingClientRect().top,
-      lumiTop: hasCelebration ? lumi.getBoundingClientRect().top : undefined,
-      maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
-      scrollY: window.scrollY,
-      stickyBand: anchor ? readStuckStickyBandSpan(anchor) : undefined,
-      topInset: (Number.parseFloat(cardStyle.scrollMarginTop) || 0) + LUMI_TOP_GAP,
-      unitHeader: tile.closest("[data-unit-key]")?.querySelector("header")?.getBoundingClientRect(),
-      viewportHeight: window.innerHeight,
+    const scrollToCurrentTile = () => {
+      const tile = boardRef.current?.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)
+      if (!tile) return
+      const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]") ?? tile
+      const lumi = boardRef.current?.querySelector<HTMLElement>("[data-lumi-part=\"mover\"]") ?? tile
+      /**
+       * 上のバーと下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin から読む
+       */
+      const cardStyle = getComputedStyle(card)
+      const cardRect = card.getBoundingClientRect()
+      const anchor = stickyBandRef.current
+      const scrollTargetTop = calculateScrollTarget({
+        actionBottom: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect().bottom,
+        bottomInset: calculateCardBottomInset({
+          card: cardRect,
+          gap: CARD_BOTTOM_GAP,
+          marginBottom: Number.parseFloat(cardStyle.scrollMarginBottom) || 0,
+          notice: bottomNoticeStore.read()?.getBoundingClientRect() ?? null,
+          viewportHeight: window.innerHeight,
+        }),
+        cardBottom: cardRect.bottom,
+        elementTop: tile.getBoundingClientRect().top,
+        lumiTop: hasCelebration ? lumi.getBoundingClientRect().top : undefined,
+        maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
+        scrollY: window.scrollY,
+        stickyBand: anchor ? readStuckStickyBandSpan(anchor) : undefined,
+        topInset: (Number.parseFloat(cardStyle.scrollMarginTop) || 0) + LUMI_TOP_GAP,
+        unitHeader: tile.closest("[data-unit-key]")?.querySelector("header")?.getBoundingClientRect(),
+        viewportHeight: window.innerHeight,
+      })
+      if (scrollTargetTop !== null) window.scrollTo({ behavior: "instant", top: scrollTargetTop })
+    }
+    scrollToCurrentTile()
+    /**
+     * 画面の下の知らせは、最初に送った後（ハイドレーションの後）に開く。覆わないときに送り直すと、知らせの分だけ伸びたページの終わりへ
+     * 画面が動くので、覆うときだけ送り直す
+     */
+    return bottomNoticeStore.subscribeOpen(() => {
+      const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]")
+      const notice = bottomNoticeStore.read()
+      if (!card || !notice) return
+      if (isCardCoveredByNotice({ card: card.getBoundingClientRect(), gap: CARD_BOTTOM_GAP, notice: notice.getBoundingClientRect() })) scrollToCurrentTile()
     })
-    if (scrollTargetTop !== null) window.scrollTo({ behavior: "instant", top: scrollTargetTop })
   }, [hasCelebration])
 
   useEffect(() => {

@@ -123,7 +123,7 @@ export default function VocabularyScreen() {
   }
 
   const summary = vocabularyTopData?.summary
-  const todayCount = summary ? Math.min(summary.due_count + summary.new_count, VOCABULARY_SESSION_SIZE) : 0
+  const todayCount = summary ? Math.min(summary.due_count + summary.today_new_count, VOCABULARY_SESSION_SIZE) : 0
   const hasAnyWord = summary !== undefined && (todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0)
 
   return (
@@ -147,7 +147,7 @@ export default function VocabularyScreen() {
         )
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.lead}>長文で出会った単語を、カードをめくって覚えます。</Text>
+          <Text style={styles.lead}>技術文書でよく出る単語と、長文で出会った単語を、カードをめくって覚えます。</Text>
 
           {!hasAnyWord ? (
             <View style={styles.empty}>
@@ -165,7 +165,7 @@ export default function VocabularyScreen() {
                   <>
                     <View style={styles.stats}>
                       <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
-                      <CountStat label="新しい単語" unit="語" value={summary.new_count} />
+                      <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
                     </View>
                     <DeckPreview card={vocabularyTopData.firstCard} isDimmed={false} />
                     {/**

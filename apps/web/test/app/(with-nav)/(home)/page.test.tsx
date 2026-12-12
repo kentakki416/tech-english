@@ -21,7 +21,7 @@ vi.mock("@/features/path/path.api", () => ({ pathApi: { get: vi.fn() } }))
 vi.mock("@/features/user/get-user", () => ({ getUser: vi.fn() }))
 vi.mock("@/features/vocabulary/vocabulary.api", () => ({
   vocabularyApi: {
-    getSummary: vi.fn(async () => ({ due_count: 0, learning_count: 0, mastered_count: 0, new_count: 0, next_due_date: null })),
+    getSummary: vi.fn(async () => ({ due_count: 0, learning_count: 0, mastered_count: 0, new_count: 0, next_due_date: null, today_new_count: 0 })),
   },
 }))
 

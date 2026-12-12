@@ -1,10 +1,10 @@
 import { z } from "zod"
 
 import {
-  GRAMMAR_CONTENT_STATUSES,
-  GRAMMAR_EXAMPLE_SOURCES,
   isPassageDifficulty,
   normalizeVocabularyLemma,
+  STARTER_VOCABULARY_SOURCES,
+  STARTER_VOCABULARY_STATUSES,
   VOCABULARY_PARTS_OF_SPEECH,
 } from "@repo/domain"
 
@@ -58,7 +58,7 @@ export const starterVocabularyEntrySchema = z
       .refine(hasBalancedBackquotes, "バッククォートが閉じていない")
       .refine((value) => SENTENCE_END_PATTERN.test(value), "文の終わり（. ? !）で終わっていない"),
     sentence_ja: japaneseText.refine(hasBalancedBackquotes, "バッククォートが閉じていない"),
-    source: z.enum(GRAMMAR_EXAMPLE_SOURCES),
+    source: z.enum(STARTER_VOCABULARY_SOURCES),
     surface: text,
   })
   .strict()
@@ -73,7 +73,7 @@ export const starterVocabularyFileSchema = z
     category: z.string().regex(CATEGORY_PATTERN),
     description_ja: japaneseText,
     entries: z.array(z.unknown()).min(1),
-    status: z.enum(GRAMMAR_CONTENT_STATUSES),
+    status: z.enum(STARTER_VOCABULARY_STATUSES),
     title_ja: japaneseText,
   })
   .strict()

@@ -16,12 +16,12 @@ entries:
 
   - lemma: ensure
     part_of_speech: 動詞
-    meaning_ja: "必ず〜の状態にする、〜であることを確かめる"
+    meaning_ja: "必ず〜の状態にする、確実にする"
     note_ja: "insure（保険をかける）と取り違えやすい。Ensure that 〜 で「必ず〜にしておいてください」。"
     difficulty: 1
     surface: Ensure
     sentence: "Ensure that the database is running before you start the server."
-    sentence_ja: "サーバーを起動する前に、データベースが動いていることを確かめてください。"
+    sentence_ja: "サーバーを起動する前に、必ずデータベースが動いている状態にしてください。"
     source: docs
     citation: 自作
 

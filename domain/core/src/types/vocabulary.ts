@@ -1,7 +1,17 @@
-import type { VOCABULARY_GRADES, VOCABULARY_MEANING_SOURCES, VOCABULARY_PARTS_OF_SPEECH, VOCABULARY_WORD_STATUSES } from "../const/vocabulary"
+import type {
+  STARTER_VOCABULARY_SOURCES,
+  STARTER_VOCABULARY_STATUSES,
+  VOCABULARY_GRADES,
+  VOCABULARY_MEANING_SOURCES,
+  VOCABULARY_PARTS_OF_SPEECH,
+  VOCABULARY_WORD_STATUSES,
+} from "../const/vocabulary"
 
-import type { GrammarContentStatus, GrammarExampleSource } from "./grammar"
 import type { PassageDifficulty } from "./passage"
+
+export type StarterVocabularySource = (typeof STARTER_VOCABULARY_SOURCES)[number]
+
+export type StarterVocabularyStatus = (typeof STARTER_VOCABULARY_STATUSES)[number]
 
 export type VocabularyGrade = (typeof VOCABULARY_GRADES)[number]
 
@@ -102,9 +112,9 @@ export type StarterVocabularyEntry = {
   sentence: string
   sentenceJa: string
   /**
-   * 例文がどんな文書の文の形か（文法の例文と同じ種類）
+   * 例文がどんな文書の文の形か
    */
-  source: GrammarExampleSource
+  source: StarterVocabularySource
   /**
    * 例文の中の見出し語の表記（カードで強調する範囲）
    */
@@ -117,7 +127,7 @@ export type StarterVocabularyEntry = {
  * 最初の束の教材の 1 語（build が検査して並べたもの）。status は語のある分野のファイルのもの
  */
 export type StarterVocabularyCatalogEntry = Omit<StarterVocabularyEntry, "createdAt" | "id" | "position" | "updatedAt"> & {
-  status: GrammarContentStatus
+  status: StarterVocabularyStatus
 }
 
 /**

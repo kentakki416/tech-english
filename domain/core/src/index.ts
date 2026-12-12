@@ -39,6 +39,7 @@ export {
   CHUNK_REJECT_REASONS,
   PASSAGE_BLOCK_TYPES,
   PASSAGE_DIFFICULTIES,
+  PASSAGE_LIST_SORTS,
   PASSAGE_STATUSES,
   READING_WPM_BY_DIFFICULTY,
   SECONDS_PER_QUESTION,
@@ -71,6 +72,9 @@ export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } fro
 export { TAG_COLORS } from "./const/tag"
 export { URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES } from "./const/url-import"
 export {
+  STARTER_VOCABULARY_SOURCES,
+  STARTER_VOCABULARY_STATUSES,
+  VOCABULARY_DAILY_NEW_WORD_LIMIT,
   VOCABULARY_GRADES,
   VOCABULARY_MASTERED_STAGE,
   VOCABULARY_MAX_CARD_SECONDS,
@@ -147,6 +151,7 @@ export {
 } from "./rules/streak-rescue"
 export { isTagColor, selectTagColor } from "./rules/tag"
 export {
+  calculateTodayNewVocabularyCount,
   filterVisibleStarterVocabulary,
   isVocabularyCardDue,
   isVocabularyGrade,
@@ -250,6 +255,7 @@ export type {
   PassageBlockType,
   PassageChunk,
   PassageDifficulty,
+  PassageListSort,
   PassageStatus,
 } from "./types/passage"
 export type { PassageSegmentKind } from "./types/passage-segment"
@@ -279,6 +285,8 @@ export type {
   StarterVocabularyCatalog,
   StarterVocabularyCatalogEntry,
   StarterVocabularyEntry,
+  StarterVocabularySource,
+  StarterVocabularyStatus,
   VocabularyCard,
   VocabularyGrade,
   VocabularyMeaningSource,

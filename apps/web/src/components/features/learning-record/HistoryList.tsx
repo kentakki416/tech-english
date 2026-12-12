@@ -6,6 +6,7 @@ import { useMemo, useState } from "react"
 import type { GetUserAttemptsResponse, LearningRecordAttemptResponse } from "@repo/api-schema"
 
 import { Button, ButtonLink } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { formatDateHeading, formatSeconds } from "@/libs/format"
 
@@ -79,7 +80,7 @@ export function HistoryList({
               {group.attempts.map(attempt => (
                 <li key={attempt.id}>
                   <Link
-                    className="group grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60 sm:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem]"
+                    className={`group grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 hover:bg-surface sm:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem] ${FOCUS_RING_CLASS}`}
                     href={`/attempts/${attempt.id}/result`}
                   >
                     <span className="text-xs text-fg-faint tabular-nums">{attempt.submitted_time}</span>

@@ -6,6 +6,7 @@ import type { GetUserGoalResponse } from "@repo/api-schema"
 
 import type { GoalFormState } from "@/app/(with-nav)/settings/actions"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { SubmitButton } from "@/components/ui/SubmitButton"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -113,7 +114,7 @@ export function GoalForm({ action, goal }: { action: SaveGoalAction, goal: Goal 
               <button
                 key={option.key}
                 aria-checked={metric === option.key}
-                className={`rounded px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
+                className={`rounded px-3 py-1 ${FOCUS_RING_CLASS} ${
                   metric === option.key ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
                 }`}
                 onClick={() => {

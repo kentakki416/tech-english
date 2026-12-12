@@ -67,14 +67,14 @@ describe("summarizeSessionStreak", () => {
       expect(summarizeSessionStreak([
         { rewards: buildStreakRewards({ current: 5, isFirstOfDay: true }) },
         { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
-      ])).toEqual({ current: 5, isFirstOfDay: true })
+      ])).toEqual({ current: 5, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] })
     })
 
     it("その日 2 回目の 1 回分なら isFirstOfDay は false", () => {
       expect(summarizeSessionStreak([
         { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
         { rewards: buildStreakRewards({ current: 5, isFirstOfDay: false }) },
-      ])).toEqual({ current: 5, isFirstOfDay: false })
+      ])?.isFirstOfDay).toBe(false)
     })
   })
 
@@ -83,7 +83,7 @@ describe("summarizeSessionStreak", () => {
       expect(summarizeSessionStreak([
         { rewards: buildStreakRewards({ current: 1, isFirstOfDay: true }) },
         { rewards: null },
-      ])).toEqual({ current: 1, isFirstOfDay: true })
+      ])).toEqual({ current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] })
     })
 
     it("保存できた答えが無ければ null", () => {

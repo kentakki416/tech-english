@@ -23,6 +23,7 @@ import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
+import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { defineClassNames } from "@/libs/class-names"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
@@ -179,7 +180,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 
 /**
  * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
- * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の問題へのリンクも出す
+ * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（問題一覧）へのリンクも出す
  */
 export function ResultScreen({
   isJustSubmitted,
@@ -197,9 +198,9 @@ export function ResultScreen({
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
   const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
   /**
-   * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す
+   * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す（節目のお祝いも開き直しで 2 回出さない）
    */
-  const streakDays = isFirstViewAfterSubmit && result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
+  const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards.streak]) : null
 
   /**
    * 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない。画面の上から読み始めるため）
@@ -346,7 +347,7 @@ export function ResultScreen({
         <div className="ml-auto hidden items-start gap-2 lg:flex">
           <ButtonLink href="/" size="sm" variant="ghost">ホームへ</ButtonLink>
           {retryHref !== null && <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>}
-          <ButtonLink href="/passages/random" size="sm">次の問題を解く</ButtonLink>
+          <ButtonLink href="/passages" size="sm">次の記事を選ぶ</ButtonLink>
         </div>
       </header>
 
@@ -400,7 +401,7 @@ export function ResultScreen({
               hasChime={reaction.motion === "celebrate"}
               isAnimated={isFirstViewAfterSubmit}
               reaction={reaction}
-              streakDays={streakDays}
+              streak={streak}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
             >
               {/**
@@ -564,7 +565,7 @@ export function ResultScreen({
         */}
       <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-3 lg:hidden" placement="page-bottom" stickyBelow="lg">
         {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
-        <ButtonLink isBlock href="/passages/random">次の問題を解く</ButtonLink>
+        <ButtonLink isBlock href="/passages">次の記事を選ぶ</ButtonLink>
       </BottomActionBar>
     </div>
   )

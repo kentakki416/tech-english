@@ -101,7 +101,7 @@ export interface AdminStatsRepository {
    */
   findFirstUserCreatedAt(): Promise<Date | null>
   /**
-   * 日本時間の日（週）ごとに、提出された挑戦の数・学習したユーザー（提出か単語帳の答えがある）の数・登録したユーザーの数を返す。
+   * 日本時間の日（週）ごとに、提出された挑戦の数・学習したユーザー（提出・単語帳の答え・文法の活動のどれかがある）の数・登録したユーザーの数を返す。
    * fromDate〜toDate のすべての日（週）を日付の順に、無い日（週）も 0 で返す。週ごとのときは fromDate・toDate を月曜にそろえて渡す
    */
   findOverviewSeries(range: { bucket: "day" | "week"; fromDate: string; toDate: string }): Promise<SeriesPoint[]>
@@ -119,7 +119,7 @@ export interface AdminStatsRepository {
    */
   findQuestionStats(passageId: number, range: StatsTimeRange): Promise<QuestionStatsRow[]>
   /**
-   * 期間内に提出された挑戦の合計と、期間内に学習したユーザー（提出か単語帳の答えがある）・登録したユーザーの数、今のユーザーの総数を返す
+   * 期間内に提出された挑戦の合計と、期間内に学習したユーザー（提出・単語帳の答え・文法の活動のどれかがある）・登録したユーザーの数、今のユーザーの総数を返す
    */
   summarizeOverview(range: StatsTimeRange): Promise<OverviewTotals>
 }

@@ -6,6 +6,7 @@ import { hasStudiedToday } from "@/components/features/navigation/streak-status"
 import { PathBoard } from "@/components/features/path/PathBoard"
 import { PathBoardEmpty } from "@/components/features/path/PathBoardEmpty"
 import { PathBoardUnavailable } from "@/components/features/path/PathBoardUnavailable"
+import { StreakRescueNotice } from "@/components/features/streak/StreakRescueNotice"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
@@ -18,11 +19,15 @@ import {
   resolveHomePathStatus,
   resolveHomePrimaryAction,
   shouldLumiSleep,
+  shouldRecommendPassage,
   summarizeWeeklyGoal,
 } from "@/features/home/home-state"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
+import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
+import { passageApi } from "@/features/passage/passage.api"
 import { countCompletedTiles, findCurrentTile } from "@/features/path/path-labels"
 import { pathApi } from "@/features/path/path.api"
+import { buildRescueNoticeMessage, findRecentRescuedDates } from "@/features/streak/streak-rescue"
 import { getUser } from "@/features/user/get-user"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { ignoreUnlessNavigation, redirectIfSessionRejected } from "@/libs/session"
@@ -75,50 +80,75 @@ export default async function HomePage() {
     hasStudiedToday: isTodayStudied,
     vocabularyDueCount,
   })
+  const currentTile = path ? findCurrentTile(path.units, path.current_tile_key) : null
+  /**
+   * おすすめの 1 問は主要ボタンをボードのマスへ向けられないときだけ使うので、そのときだけ選ぶ（ほかの状態のホームの読み込みを増やさない）
+   */
+  const recommendedPassage = shouldRecommendPassage({ currentTile, pathStatus })
+    ? await passageApi.getRandom(EMPTY_PASSAGE_FILTER).catch(ignoreUnlessNavigation)
+    : null
   const primaryAction = resolveHomePrimaryAction({
-    currentTile: path ? findCurrentTile(path.units, path.current_tile_key) : null,
+    currentTile,
     pathStatus,
+    recommendedPassageId: recommendedPassage?.id ?? null,
     retakeTest,
     state,
   })
   const resumableAttempt = inProgressAttempts ? findResumableAttempt(inProgressAttempts) : null
   const resumeNotice = resumableAttempt ? describeResumableAttempt(resumableAttempt) : null
   const cardFooter = resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="card-footer" />
+  const rescues = { available: userStats.streak.rescues_available, max: userStats.streak.rescues_max }
+  /**
+   * どの活動で救済が効いても userStats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは userStats から決める
+   */
+  const rescuedDates = findRecentRescuedDates(userStats.streak)
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
-    <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <h1 className="sr-only">ホーム</h1>
-      {/**
-        * 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
-        */}
-      <TodayPanel
-        className="lg:col-start-2 lg:row-start-1"
-        hasStudiedToday={isTodayStudied}
-        resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
-        streakDays={userStats.streak.current}
-        vocabularyDueCount={vocabularyDueCount}
-        weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
-      />
-      {/**
-        * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める
-        */}
-      <div className="@container/board-column min-w-0 lg:col-start-1 lg:row-start-1">
-        {path === null && <PathBoardUnavailable footer={cardFooter} primaryAction={primaryAction} />}
-        {pathStatus === "empty" && <PathBoardEmpty footer={cardFooter} primaryAction={primaryAction} />}
-        {path && path.units.length > 0 && (
-          <PathBoard
-            cardFooter={cardFooter}
-            currentTileKey={path.current_tile_key}
-            isCompleted={path.is_completed}
-            lumiPose={lumiPose}
-            pendingCelebrationTileKeys={path.pending_celebration_tile_keys}
-            primaryAction={primaryAction}
-            units={path.units}
-            acknowledgeAction={acknowledgePathCelebrationsAction}
-          />
-        )}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+        {/**
+          * 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
+          */}
+        <TodayPanel
+          className="lg:col-start-2 lg:row-start-1"
+          hasStudiedToday={isTodayStudied}
+          rescues={rescues}
+          resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
+          streakDays={userStats.streak.current}
+          vocabularyDueCount={vocabularyDueCount}
+          weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
+        />
+        {/**
+          * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める
+          */}
+        <div className="@container/board-column min-w-0 lg:col-start-1 lg:row-start-1">
+          {path === null && <PathBoardUnavailable footer={cardFooter} primaryAction={primaryAction} />}
+          {pathStatus === "empty" && <PathBoardEmpty footer={cardFooter} primaryAction={primaryAction} />}
+          {path && path.units.length > 0 && (
+            <PathBoard
+              cardFooter={cardFooter}
+              currentTileKey={path.current_tile_key}
+              isCompleted={path.is_completed}
+              lumiPose={lumiPose}
+              pendingCelebrationTileKeys={path.pending_celebration_tile_keys}
+              primaryAction={primaryAction}
+              units={path.units}
+              acknowledgeAction={acknowledgePathCelebrationsAction}
+            />
+          )}
+        </div>
       </div>
+      {/**
+        * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない
+        */}
+      {rescuedDates.length > 0 && (
+        <StreakRescueNotice
+          message={buildRescueNoticeMessage({ available: rescues.available, recentDays: userStats.streak.recent_days, rescuedDates })}
+          rescuedDate={rescuedDates.at(-1) ?? ""}
+        />
+      )}
     </main>
   )
 }
