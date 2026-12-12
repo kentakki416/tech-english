@@ -52,7 +52,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 /**
  * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と問題一覧への案内）、
  * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
- * Free は単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す。
+ * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す。
  * 単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
@@ -110,7 +110,6 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 </p>
               )}
               {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
-              {remainingLabel && <p className="mt-3 text-xs text-fg-muted">{remainingLabel}</p>}
               {/**
                 * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                 */}
