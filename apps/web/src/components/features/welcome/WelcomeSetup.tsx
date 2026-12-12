@@ -100,7 +100,7 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
             <LumiQuestion headingId="welcome-weekdays-heading" headingRef={weekdaysHeadingRef} pose="encourage">
               どの曜日に学びますか？
             </LumiQuestion>
-            <p className="mt-6 mb-3 text-sm text-fg-muted">選んだ曜日が、進捗の画面で予定の日になります。</p>
+            <p className="mt-6 mb-3 text-sm text-fg-muted">選んだ曜日と分数から週の目標を決めます。予定はあとから設定の画面で変えられます。</p>
             <StudyWeekdayPicker labelledBy="welcome-weekdays-heading" value={plan.weekdays} onChange={weekdays => setPlan({ ...plan, weekdays })} />
             <p className={`mt-4 text-sm ${canStart ? "text-fg" : "text-wrong"}`}>
               {canStart ? formatWeeklyStudyPlan(plan) : "学ぶ曜日を 1 つ以上選んでください。"}
