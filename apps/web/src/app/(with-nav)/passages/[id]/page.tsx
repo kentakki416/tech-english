@@ -75,7 +75,11 @@ export default async function PassageStartPage({ params }: Props) {
             */}
           <div className="flex min-h-6 min-w-0 flex-nowrap items-center gap-x-3">
             <SourceMeta name={attribution.source_name} />
-            <TechTagList className="shrink-0" tags={passage.tags} />
+            {/**
+              * タグが多い・長いときも札を縮めずにカードの中に収めるため、出典の名前に 3 割を残した幅で止め、残りは横にスクロールさせる。
+              * スクロールバーが出ると行が 24px を超えるので出さない
+              */}
+            <TechTagList className="max-w-[70%] shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tags={passage.tags} />
           </div>
           <h1 className="mt-3 font-reading text-[28px] leading-tight font-semibold text-fg">{passage.title}</h1>
         </div>

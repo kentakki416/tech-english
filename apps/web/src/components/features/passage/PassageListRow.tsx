@@ -102,7 +102,7 @@ export function PassageListRow({ passage }: { passage: PassageListItemResponse }
           <span>{passage.word_count} 語</span>
           <span>{estimatedTimeText}</span>
         </span>
-        <TechTagList tags={passage.source.tags} />
+        <TechTagList className="flex-wrap" tags={passage.source.tags} />
       </div>
       <div className="flex [grid-area:badge]">
         <DifficultyBadge label={DIFFICULTY_LABELS[passage.difficulty]} level={passage.difficulty} />
