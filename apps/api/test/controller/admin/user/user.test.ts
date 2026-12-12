@@ -40,7 +40,7 @@ mountAdminApi(
   adminRouter({
     user: {
       attempts: new AdminUserAttemptsController(learningRecordRepository, userRepository),
-      calendar: new AdminUserCalendarController(learningRecordRepository, userRepository),
+      calendar: new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository),
       detail: new AdminUserDetailController(
         authAccountRepository,
         grammarContentRepository,

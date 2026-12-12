@@ -120,6 +120,32 @@ export const getUserStatsResponseSchema = z.object({
    */
   weakest_question_type: z.enum(QUESTION_TYPES).nullable(),
   /**
+   * 今週（月曜〜日曜）の予定と実績。予定が無ければ null
+   */
+  weekly_plan: z
+    .object({
+      daily_minutes: z.number().int(),
+      /**
+       * 月曜〜日曜の 7 日
+       */
+      days: z.array(
+        z.object({
+          date: z.string(),
+          has_studied: z.boolean(),
+          is_planned: z.boolean(),
+          /**
+           * 予定した日に 1 日の分数に届いたか。予定していない日は false
+           */
+          is_reached: z.boolean(),
+          /**
+           * 学習秒数 ÷ 60 の切り捨て
+           */
+          study_minutes: z.number().int(),
+        }),
+      ),
+    })
+    .nullable(),
+  /**
    * this_week は study_date が今週（月曜〜日曜）の活動の XP、total は全期間の XP
    */
   xp: z.object({
@@ -161,6 +187,10 @@ export const getUserCalendarResponseSchema = z.object({
       card_count: z.number().int(),
       correct_count: z.number().int(),
       date: z.string(),
+      /**
+       * 今の予定の曜日の日。予定の履歴は持たないので、目標を最後に保存した週より前の日は false
+       */
+      is_planned: z.boolean(),
       /**
        * 色の段階（0 = 学習なし / 1 = 〜5 分 / 2 = 〜15 分 / 3 = 〜30 分 / 4 = 30 分超）。学習時間は単語帳の時間を含む
        */

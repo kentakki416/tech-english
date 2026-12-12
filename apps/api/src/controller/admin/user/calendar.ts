@@ -4,13 +4,14 @@ import { getAdminUserCalendarQueryStringSchema, getAdminUserCalendarResponseSche
 
 import { parseRequest, parseResponse } from "../../../lib/parse-schema"
 import { sendError } from "../../../lib/send-error"
-import { LearningRecordRepository, UserRepository } from "../../../repository"
+import { LearningRecordRepository, UserGoalRepository, UserRepository } from "../../../repository"
 import * as service from "../../../service"
 import { convertUserCalendarToResponse } from "../../user/learning-record-mapper"
 
 export class AdminUserCalendarController {
   constructor(
     private _learningRecordRepository: LearningRecordRepository,
+    private _userGoalRepository: UserGoalRepository,
     private _userRepository: UserRepository,
   ) {}
 
@@ -24,7 +25,11 @@ export class AdminUserCalendarController {
     const result = await service.adminUser.getAdminUserCalendar(
       id,
       { from: query.from, to: query.to },
-      { learningRecordRepository: this._learningRecordRepository, userRepository: this._userRepository },
+      {
+        learningRecordRepository: this._learningRecordRepository,
+        userGoalRepository: this._userGoalRepository,
+        userRepository: this._userRepository,
+      },
       { now: new Date() },
     )
 

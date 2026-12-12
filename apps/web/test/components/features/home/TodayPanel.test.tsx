@@ -3,17 +3,51 @@ import userEvent from "@testing-library/user-event"
 import type { ComponentProps } from "react"
 
 import { TodayPanel } from "@/components/features/home/TodayPanel"
+import type { WeeklyPlan, WeeklyPlanDay } from "@/features/learning-record/weekly-plan"
+
+const TODAY = "2026-12-09"
 
 /**
- * 今日の記録の区画を、まだ学んでいない・連続 3 日・復習 0 枚・週の目標なしで描く。overrides で props を差し替える
+ * 2026-12-07（月）〜 12-13（日）の週の 1 日。学んでいない日
+ */
+const buildDay = (date: string, overrides: Partial<WeeklyPlanDay> = {}): WeeklyPlanDay => ({
+  date,
+  has_studied: false,
+  is_planned: false,
+  is_reached: false,
+  study_minutes: 0,
+  ...overrides,
+})
+
+/**
+ * 月・水・金に 10 分ずつの予定の週。todayOverrides で今日（水曜）の 1 日を差し替える
+ */
+const buildWeeklyPlan = (todayOverrides: Partial<WeeklyPlanDay> = {}): WeeklyPlan => ({
+  daily_minutes: 10,
+  days: [
+    buildDay("2026-12-07", { has_studied: true, is_planned: true, is_reached: true, study_minutes: 12 }),
+    buildDay("2026-12-08"),
+    buildDay(TODAY, { is_planned: true, ...todayOverrides }),
+    buildDay("2026-12-10"),
+    buildDay("2026-12-11", { is_planned: true }),
+    buildDay("2026-12-12"),
+    buildDay("2026-12-13"),
+  ],
+})
+
+/**
+ * 今日の記録の区画を、まだ学んでいない・連続 3 日・復習 0 枚・週の目標と予定なしで描く。overrides で props を差し替える
  */
 const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {}) => render(
   <TodayPanel
     hasStudiedToday={false}
     rescues={{ available: 2, earnIntervalDays: 7, max: 2 }}
     streakDays={3}
+    studyPlanSetupHref="/welcome"
+    today={TODAY}
     vocabularyDueCount={0}
     weeklyGoal={null}
+    weeklyPlan={null}
     {...overrides}
   />,
 )
@@ -75,19 +109,55 @@ describe("TodayPanel", () => {
     })
 
     it("週の目標があれば、進みのバーと数を出す", () => {
-      renderPanel({ weeklyGoal: { progress: 2, target: 5, unit: "問" } })
+      renderPanel({ weeklyGoal: { progress: 2, target: 5, unit: "問" }, weeklyPlan: buildWeeklyPlan() })
 
       const value = findRowValue("週の目標")
       expect(within(value).getByRole("progressbar", { name: "週の目標の進み" }).getAttribute("aria-valuenow")).toBe("40")
       expect(value.textContent).toContain("2 / 5 問")
     })
 
-    it("週の目標が無ければ、目標を決めるリンクで設定へ案内する", () => {
-      renderPanel({ weeklyGoal: null })
+    it("予定が無ければ、今日の目安・週の目標・今週の予定の行の代わりに、予定を決めるカードで行き先へ案内する", () => {
+      renderPanel({ studyPlanSetupHref: "/welcome", weeklyGoal: null, weeklyPlan: null })
 
-      const value = findRowValue("週の目標")
-      expect(value.textContent).toContain("まだありません")
-      expect(within(value).getByRole("link", { name: "目標を決める" }).getAttribute("href")).toBe("/settings")
+      expect(screen.getByRole("heading", { level: 3, name: "1 日の分数と曜日を決めましょう" })).toBeTruthy()
+      expect(screen.getByRole("link", { name: "予定を決める" }).getAttribute("href")).toBe("/welcome")
+      for (const term of ["今日の目安", "週の目標", "今週の予定"]) {
+        expect(screen.queryByText(term, { selector: "dt" })).toBeNull()
+      }
+    })
+
+    it("予定した日の今日は、今日の目安の行に今日の分と 1 日の分数を出す", () => {
+      renderPanel({ weeklyPlan: buildWeeklyPlan({ has_studied: true, study_minutes: 4 }) })
+
+      const value = findRowValue("今日の目安")
+      expect(value.textContent).toContain("4 / 10 分")
+      expect(value.textContent).not.toContain("達成")
+      expect(screen.queryByRole("link", { name: "予定を決める" })).toBeNull()
+    })
+
+    it("今日の分が 1 日の分数に届いたら、今日の目安の行に達成と出す", () => {
+      renderPanel({ weeklyPlan: buildWeeklyPlan({ has_studied: true, is_reached: true, study_minutes: 11 }) })
+
+      const value = findRowValue("今日の目安")
+      expect(value.textContent).toContain("11 / 10 分")
+      expect(value.textContent).toContain("達成")
+    })
+
+    it("今日がお休みの日なら、今日の目安の行にお休みの日と学んだ分を出す", () => {
+      renderPanel({ weeklyPlan: buildWeeklyPlan({ has_studied: true, is_planned: false, study_minutes: 6 }) })
+
+      expect(findRowValue("今日の目安").textContent).toBe("今日はお休みの日6 分学習")
+    })
+
+    it("今週の予定の行に、7 日それぞれの予定と学習を読み上げの文で出す", () => {
+      renderPanel({ weeklyPlan: buildWeeklyPlan() })
+
+      const items = within(findRowValue("今週の予定")).getAllByRole("listitem")
+      expect(items).toHaveLength(7)
+      expect(items[0].textContent).toContain("12月7日（月）。予定した日。12 分学習し、目安の 10 分に届きました")
+      expect(items[1].textContent).toContain("12月8日（火）。お休みの日")
+      expect(items[2].textContent).toContain("12月9日（水）、今日。予定した日。まだ学習していません（目安 10 分）")
+      expect(items[4].textContent).toContain("12月11日（金）。予定した日（目安 10 分）")
     })
 
     it("今日の復習が 1 枚以上なら、枚数と単語帳へのリンクを出す", () => {
@@ -105,13 +175,23 @@ describe("TodayPanel", () => {
       expect(screen.queryByRole("link", { name: "復習する" })).toBeNull()
     })
 
-    it("1024px 未満で畳む週の目標と単語の復習を、開閉の中にも同じ行で出す", () => {
-      renderPanel({ vocabularyDueCount: 3 })
+    it("1024px 未満で畳む週の目標・今週の予定・単語の復習を、開閉の中にも同じ行で出す", () => {
+      renderPanel({ vocabularyDueCount: 3, weeklyGoal: { progress: 12, target: 30, unit: "分" }, weeklyPlan: buildWeeklyPlan() })
 
-      const details = screen.getByText("週の目標と単語の復習").closest("details")
+      const details = screen.getByText("今週の予定と単語の復習").closest("details")
       if (!details) throw new Error("開閉がありません")
       expect(within(details).getByText("週の目標", { selector: "dt" })).toBeTruthy()
+      expect(within(details).getByText("今週の予定", { selector: "dt" })).toBeTruthy()
       expect(within(details).getByRole("link", { name: "復習する" })).toBeTruthy()
+    })
+
+    it("予定が無ければ、1024px 未満の開閉は単語の復習だけにする", () => {
+      renderPanel({ vocabularyDueCount: 3, weeklyPlan: null })
+
+      const details = screen.getByText("単語の復習").closest("details")
+      if (!details) throw new Error("開閉がありません")
+      expect(within(details).getByRole("link", { name: "復習する" })).toBeTruthy()
+      expect(within(details).queryByText("今週の予定", { selector: "dt" })).toBeNull()
     })
 
     it("挑戦中の読解の知らせを渡すと、見出しの次に出す", () => {
@@ -127,6 +207,12 @@ describe("TodayPanel", () => {
 
       expect(findRowValue("連続学習日数").textContent).not.toContain("救済")
       expect(screen.queryByRole("button", { name: "救済とは" })).toBeNull()
+    })
+
+    it("予定が無く復習の枚数も取れなかったときは、中身の無い開閉を出さない", () => {
+      renderPanel({ vocabularyDueCount: null, weeklyPlan: null })
+
+      expect(document.querySelector("details")).toBeNull()
     })
 
     it("復習の枚数が取れなかったときは、単語の復習の行を出さない", () => {
