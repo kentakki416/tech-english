@@ -25,7 +25,7 @@ const readFocusRingClasses = () => {
    * 書き写すと、輪の見た目を変えたときにこの規則だけ古いまま残るため、定数のファイルから読む
    */
   const source = readFileSync(path.resolve(__dirname, FOCUS_RING_FILE), "utf8")
-  const match = source.match(/FOCUS_RING_CLASS = defineClassNames\("([^"]+)"\)/)
+  const match = source.match(/export const FOCUS_RING_CLASS = defineClassNames\("([^"]+)"\)/)
   if (!match) throw new Error(`${FOCUS_RING_FILE} から FOCUS_RING_CLASS の文字列を読めない`)
   return match[1].split(" ")
 }
