@@ -139,7 +139,7 @@ export {
 } from "./rules/passage"
 export { findSurfaceRange, findSurfaceRanges, hasQuote, isSurfaceAt, numberHeadings, numberParagraphs } from "./rules/passage-text"
 export { getEntitlements, isPlan, isPlanAtLeast, isSamePlanPeriod, resolvePlan } from "./rules/plan"
-export { isQuestionType } from "./rules/question"
+export { isQuestionType, shuffleQuestionChoices } from "./rules/question"
 export { extractSentence } from "./rules/sentence"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export {

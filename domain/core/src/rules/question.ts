@@ -1,8 +1,70 @@
 import { QUESTION_TYPES } from "../const/question"
-import type { QuestionType } from "../types/question"
+import type { Question, QuestionType } from "../types/question"
+
+/**
+ * FNV-1a（32 bit）の初期値と素数
+ */
+const FNV_OFFSET = 2166136261
+const FNV_PRIME = 16777619
+
+/**
+ * mulberry32 が 1 回ごとに種へ足す定数
+ */
+const MULBERRY32_INCREMENT = 0x6d2b79f5
+
+const UINT32_RANGE = 2 ** 32
 
 /**
  * 文字列が設問の種類（QUESTION_TYPES）のどれかかを判定し、QuestionType に絞り込む
  */
 export const isQuestionType = (value: string): value is QuestionType =>
   (QUESTION_TYPES as readonly string[]).includes(value)
+
+/**
+ * 文字列を FNV-1a（32 bit）でハッシュし、符号なし 32 bit の整数を返す
+ */
+const hashText = (text: string): number => {
+  let hash = FNV_OFFSET
+  for (const char of text) {
+    hash ^= char.codePointAt(0) ?? 0
+    hash = Math.imul(hash, FNV_PRIME) >>> 0
+  }
+  return hash
+}
+
+/**
+ * 種から [0, 1) の乱数を返す関数を作る（mulberry32）。返す関数は、呼ぶたびに内側の状態を進めて次の値を返す
+ */
+const createSeededRandom = (seed: number): (() => number) => {
+  let state = seed
+  return () => {
+    state = (state + MULBERRY32_INCREMENT) >>> 0
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1)
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61)
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / UINT32_RANGE
+  }
+}
+
+/**
+ * 読解の設問の正解の位置を散らすため、選択肢を本文と設問の番号で決まる種で並べ替え（Fisher–Yates）、選択肢の和訳も同じ順に並べ、正解の番号を並べた後の位置にして返す。
+ * 同じ本文と設問の番号なら、いつも同じ並びになる
+ */
+export const shuffleQuestionChoices = (
+  question: Pick<Question, "choices" | "choicesJa" | "correctChoiceIndex" | "orderIndex" | "passageId">,
+): Pick<Question, "choices" | "choicesJa" | "correctChoiceIndex"> => {
+  /**
+   * 種は少しだけ違う文字列（「1:0」「1:1」）から作るので、似た種でも並びが似ないよう、出力のたびに全部のビットを混ぜる mulberry32 を使う
+   */
+  const random = createSeededRandom(hashText(`${question.passageId}:${question.orderIndex}`))
+  const order = question.choices.map((_, index) => index)
+  for (let position = order.length - 1; position > 0; position--) {
+    const swapWith = Math.floor(random() * (position + 1))
+    ;[order[position], order[swapWith]] = [order[swapWith], order[position]]
+  }
+  const { choices, choicesJa } = question
+  return {
+    choices: order.map((originalIndex) => choices[originalIndex]),
+    choicesJa: choicesJa === null ? null : order.map((originalIndex) => choicesJa[originalIndex]),
+    correctChoiceIndex: order.indexOf(question.correctChoiceIndex),
+  }
+}

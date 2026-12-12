@@ -32,7 +32,6 @@ runTask("generate-questions", async ({ db }) => {
       maxPendingDrafts: env.GENERATE_MAX_PENDING_DRAFTS,
       now: () => new Date(),
       passageId: args.passageId,
-      random: Math.random,
       verificationModel: env.VERIFICATION_MODEL,
     },
     { passageRepository: new DrizzlePassageRepository(db) },
