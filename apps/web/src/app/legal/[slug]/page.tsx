@@ -26,11 +26,11 @@ export function generateStaticParams(): Array<{ slug: string }> {
 }
 
 /**
- * 頁の題名を文書の名前にする。無い slug なら「ページが見つかりません」にする
+ * 頁の題名を、slug の文書の名前にする
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
-  return { title: findLegalDocument(slug)?.title ?? "ページが見つかりません" }
+  return { title: findLegalDocument(slug)?.title }
 }
 
 /**
