@@ -6,8 +6,9 @@ import { useId, useRef, useState } from "react"
 import { ButtonLink } from "@/components/ui/Button"
 import { IconButton } from "@/components/ui/IconButton"
 import type { AdPlacement, NativeAdCreative } from "@/features/ad/ad-slot"
-import { AD_SLOT_UPSELL_SURFACE, buildDismissedHouseAdCookie } from "@/features/ad/house-ad"
+import { AD_SLOT_UPSELL_SURFACE, buildDismissedHouseAdCookie, DISMISSED_HOUSE_AD_COOKIE, parseDismissedHouseAdIds } from "@/features/ad/house-ad"
 import { defineClassNames } from "@/libs/class-names"
+import { findCookieValue } from "@/libs/cookie"
 import { trackEvent } from "@/libs/event-tracker"
 import { useViewImpression } from "@/libs/use-view-impression"
 
@@ -39,14 +40,7 @@ const CONTENT_CLASS: Record<AdPlacement, string> = defineClassNames({
  * 半分以上が 1 秒以上画面に入ったら ad_impression、リンクを押したら ad_click を送り、Pro の案内のカードなら upsell_impression・upsell_click も送る。
  * 自社の枠は「×」で閉じられ、閉じたカードはその日は出さない
  */
-export function NativeAdCard({ creative, dismissedHouseAdIds, placement }: {
-  creative: NativeAdCreative
-  /**
-   * 今日すでに閉じた自社の枠のカードの ID。閉じたときに、このカードの ID を足して覚え直す
-   */
-  dismissedHouseAdIds: readonly string[]
-  placement: AdPlacement
-}) {
+export function NativeAdCard({ creative, placement }: { creative: NativeAdCreative, placement: AdPlacement }) {
   const labelId = useId()
   const frameRef = useRef<HTMLElement>(null)
   const page = usePathname()
@@ -75,7 +69,11 @@ export function NativeAdCard({ creative, dismissedHouseAdIds, placement }: {
    * カードを閉じ、今日はこのカードを出さないよう cookie に覚える
    */
   const dismiss = () => {
-    document.cookie = buildDismissedHouseAdCookie([...dismissedHouseAdIds, creative.id], new Date())
+    /**
+     * 描いた時点の値でなく今の cookie に足す。別のタブで閉じたカードを上書きして消さないため
+     */
+    const dismissedIds = parseDismissedHouseAdIds(findCookieValue(document.cookie, DISMISSED_HOUSE_AD_COOKIE))
+    document.cookie = buildDismissedHouseAdCookie([...dismissedIds, creative.id], new Date())
     trackEvent({ name: "ad_dismissed", properties: eventProperties })
     setIsDismissed(true)
   }

@@ -24,5 +24,5 @@ export async function AdSlot({ placement }: { placement: AdPlacement }) {
   const dismissedHouseAdIds = parseDismissedHouseAdIds(cookieStore.get(DISMISSED_HOUSE_AD_COOKIE)?.value)
   const fill = resolveAdSlotFill({ dismissedHouseAdIds, placement })
   if (fill.kind === "unfilled") return <TrackEvent name="ad_unfilled" properties={{ placement, tried: fill.tried.join(",") }} />
-  return <NativeAdCard creative={fill.creative} dismissedHouseAdIds={dismissedHouseAdIds} placement={placement} />
+  return <NativeAdCard creative={fill.creative} placement={placement} />
 }
