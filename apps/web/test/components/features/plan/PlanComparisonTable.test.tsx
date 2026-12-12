@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 
 import { PlanComparisonTable } from "@/components/features/plan/PlanComparisonTable"
 
@@ -41,6 +41,16 @@ const renderTable = (currentPlan: "free" | "pro") => render(
   </>,
 )
 
+/**
+ * 表の本体の行のうち、行の名前（rowheader）が label で始まる行の、行の名前と各プランの値を返す。行が無ければ throw する
+ */
+const readBodyRow = (label: string) => {
+  const rowHeader = screen.getAllByRole("rowheader").find(header => header.textContent?.startsWith(label))
+  const row = rowHeader?.closest("tr")
+  if (!rowHeader || !row) throw new Error(`Row not found: ${label}`)
+  return { cells: within(row).getAllByRole("cell").map(cell => cell.textContent), header: rowHeader.textContent }
+}
+
 describe("PlanComparisonTable", () => {
   describe("正常系", () => {
     it("見出しを表の名前にし、プランの列と、行の名前と各プランの値を読ませる", () => {
@@ -48,8 +58,8 @@ describe("PlanComparisonTable", () => {
 
       expect(screen.getByRole("table", { name: "Free と Pro のちがい" })).toBeTruthy()
       expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Free今のプラン", "Pro"])
-      expect(screen.getByRole("rowheader").textContent).toBe("新しい問題解き直しと再開は数えません")
-      expect(screen.getAllByRole("cell").map(cell => cell.textContent)).toEqual(["", "1 日 2 問まで", "無制限"])
+      expect(readBodyRow("新しい問題")).toEqual({ cells: ["1 日 2 問まで", "無制限"], header: "新しい問題解き直しと再開は数えません" })
+      expect(readBodyRow("単語帳").cells).toEqual(["カード 200 枚・復習 1 日 20 枚まで", "無制限"])
     })
 
     it("Pro の人は、Pro の列に今のプランの札を付ける", () => {
