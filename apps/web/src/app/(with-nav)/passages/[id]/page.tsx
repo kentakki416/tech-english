@@ -4,13 +4,12 @@ import { cache } from "react"
 
 import { getPassagePathParamSchema, type GetPassageResponse } from "@repo/api-schema"
 
-import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { DifficultyMeter } from "@/components/features/passage/DifficultyMeter"
 import { PassageListLink } from "@/components/features/passage/PassageListLink"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
-import { StartAttemptForm } from "@/components/features/passage/StartAttemptForm"
+import { StartAttemptSection } from "@/components/features/passage/StartAttemptSection"
 import { TechTagList } from "@/components/features/passage/TechTagList"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
@@ -103,41 +102,43 @@ export default async function PassageStartPage({ params }: Props) {
           </div>
         </dl>
 
-        <div className="px-6 py-6 sm:px-8">
-          {inProgressAttempt ? (
-            <ResumeNotice
+        {/**
+          * 挑戦中が無く新しく始められない問題は api が 404 にするので、ここでは開始か再開のどちらかが必ずできる
+          */}
+        <StartAttemptSection
+          action={startAttemptAction.bind(null, passage.id)}
+          barClassName={`px-6 pb-6 sm:px-8 ${inProgressAttempt ? "max-sm:pt-2.5" : ""}`}
+          isResume={inProgressAttempt !== null}
+          notice={(
+            <div className="px-6 py-6 sm:px-8">
+              {inProgressAttempt ? (
+                <ResumeNotice
+                  attemptId={inProgressAttempt.id}
+                  canStart={canStart}
+                  expiresAt={inProgressAttempt.expires_at}
+                  questionCount={passage.question_count}
+                  serverNow={passage.server_now}
+                  timeLimitSeconds={passage.time_limit_seconds}
+                />
+              ) : (
+                <ul className="space-y-1.5 text-sm leading-relaxed text-fg-muted">
+                  <li>「開始する」を押すとタイマーが動き、本文が表示されます。</li>
+                  <li>画面を離れている間と一時停止中はタイマーが止まります。</li>
+                  <li>時間が過ぎても解き続けられます（超過時間が記録されます）。</li>
+                </ul>
+              )}
+            </div>
+          )}
+          summary={inProgressAttempt && (
+            <ResumeSummary
               attemptId={inProgressAttempt.id}
-              canStart={canStart}
               expiresAt={inProgressAttempt.expires_at}
               questionCount={passage.question_count}
               serverNow={passage.server_now}
               timeLimitSeconds={passage.time_limit_seconds}
             />
-          ) : (
-            <ul className="space-y-1.5 text-sm leading-relaxed text-fg-muted">
-              <li>「開始する」を押すとタイマーが動き、本文が表示されます。</li>
-              <li>画面を離れている間と一時停止中はタイマーが止まります。</li>
-              <li>時間が過ぎても解き続けられます（超過時間が記録されます）。</li>
-            </ul>
           )}
-        </div>
-        {/**
-          * 題名が長いと説明の div が画面の下の方から始まるので、説明の div の中ではなくカードの直下に置き、張り付く範囲をカード全体にする
-          */}
-        {(canStart || inProgressAttempt !== null) && (
-          <BottomActionBar className={`px-6 pb-6 sm:px-8 ${inProgressAttempt ? "max-sm:pt-2.5" : ""}`}>
-            {inProgressAttempt && (
-              <ResumeSummary
-                attemptId={inProgressAttempt.id}
-                expiresAt={inProgressAttempt.expires_at}
-                questionCount={passage.question_count}
-                serverNow={passage.server_now}
-                timeLimitSeconds={passage.time_limit_seconds}
-              />
-            )}
-            <StartAttemptForm action={startAttemptAction.bind(null, passage.id)} isResume={inProgressAttempt !== null} />
-          </BottomActionBar>
-        )}
+        />
       </div>
 
       <p className="mt-4 text-xs leading-relaxed text-fg-faint">

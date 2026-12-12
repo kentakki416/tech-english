@@ -48,6 +48,22 @@ describe("POST /api/events", () => {
       expect(res.body).toEqual({ accepted: 2 })
     })
 
+    it("web が送る Pro の案内のイベント（upsell_impression・upsell_click）を、値ごと受理する", async () => {
+      const { token } = await createTestUser()
+      const properties = { feature: "daily_new_passage_limit", surface: "daily_limit_wall" }
+
+      const res = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ events: [buildEvent({ name: "upsell_impression", properties }), buildEvent({ name: "upsell_click", properties: { ...properties, cta: "plan_page" } })] })
+
+      expect(res.status).toBe(200)
+      expect(eventTracker.inputs.map(({ name, properties: sent }) => ({ name, properties: sent }))).toEqual([
+        { name: "upsell_impression", properties },
+        { name: "upsell_click", properties: { ...properties, cta: "plan_page" } },
+      ])
+    })
+
     it("受け取った配列を 1 回の trackAll でまとめて渡す", async () => {
       const { token, user } = await createTestUser()
 
