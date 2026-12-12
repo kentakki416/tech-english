@@ -36,6 +36,7 @@ describe("GET /api/grammar-progress", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
+        locked_chapter_keys: [],
         sections: [
           { completed_at: "2026-12-04T03:20:11.204Z", correct_count: 2, exercise_count: 3, section_key: "alpha.one" },
           { completed_at: null, correct_count: null, exercise_count: 2, section_key: "alpha.two" },
@@ -49,7 +50,7 @@ describe("GET /api/grammar-progress", () => {
 
       const res = await request(app).get("/api/grammar-progress").set("Authorization", `Bearer ${token}`)
 
-      expect(res.body).toEqual({ sections: [], tests: [] })
+      expect(res.body).toEqual({ locked_chapter_keys: [], sections: [], tests: [] })
     })
   })
 

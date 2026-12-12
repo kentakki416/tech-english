@@ -29,9 +29,11 @@ import type {
   StreakRescueRepository,
   TransactionRunner,
   UserRepository,
+  UserSubscriptionRepository,
 } from "../repository"
 
 import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
+import { findLockedGrammarChapterKeys, rejectLockedGrammarChapter } from "./plan-service"
 
 export type GrammarTestSubmissionView = Pick<GrammarTestSubmissionSummary, "correctCount" | "isFirstSubmission"> & {
   bestCorrectCount: number
@@ -61,6 +63,7 @@ type GrammarTestSubmitRepo = GrammarTestReadRepo & {
   streakRescueRepository: StreakRescueRepository
   transactionRunner: TransactionRunner
   userRepository: UserRepository
+  userSubscriptionRepository: UserSubscriptionRepository
 }
 
 /**
@@ -96,7 +99,9 @@ const buildSubmissionView = (
 
 /**
  * 文法の章末テストの答えを採点して、採点の活動と章末テストの最高点を記録し、正答数・最高点・合格したか・設問ごとの正誤を返す。学習パスのマスを埋め、連続学習日数の救済を処理して、コミットの後にイベントを送る。
- * 同じ要求の再送は記録せず、記録した答え・正誤・正答数と、その採点までの最高点から結果を作る（答えの検査より前に探すので、中身が更新されて答えが無効になっても 400 にならない）。正しい答え・解説は今の中身から出す
+ * 同じ要求の再送は記録せず、記録した答え・正誤・正答数と、その採点までの最高点から結果を作る（答えの検査より前に探すので、中身が更新されて答えが無効になっても 400 にならない）。正しい答え・解説は今の中身から出す。
+ * 今のプランでは鍵のかかる章なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）。再送は鍵のかかる章でも記録した結果を返す。
+ * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
  */
 export const submitGrammarTest = async (
   userId: number,
@@ -107,14 +112,15 @@ export const submitGrammarTest = async (
     clientActivityId: string
   },
   repo: GrammarTestSubmitRepo,
-  deps: { eventTracker: EventTracker; now: Date },
+  deps: { eventTracker: EventTracker; now: Date; promoProUntil: Date | null },
 ): Promise<Result<GrammarTestSubmissionView>> => {
   const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
   const test = await repo.grammarContentRepository.findTest(input.chapterKey)
   if (!test) return err(notFoundError("Grammar test not found"))
+  const lockedChapterKeys = await findLockedGrammarChapterKeys(userId, repo, deps)
 
-  const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarTestSubmissionView }>> => {
+  const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; view: GrammarTestSubmissionView } | "chapter_locked">> => {
     /**
      * users の行のロックで、同じユーザーの答え・完了・採点を直列にする
      */
@@ -133,6 +139,7 @@ export const submitGrammarTest = async (
         view: buildSubmissionView(test, submissions.filter((submission) => submission.id <= existing.id), convertActivityToTestSubmission(existing)),
       })
     }
+    if (lockedChapterKeys.has(test.chapterKey)) return ok("chapter_locked")
 
     const graded = gradeGrammarTestAnswers(test, input.answers)
     if (graded.details.length > 0) return err(badRequestError("Invalid grammar test answers", graded.details))
@@ -171,11 +178,12 @@ export const submitGrammarTest = async (
       },
       tx,
     )
-    const pathActivity = await recordGrammarPathActivity(activity, repo, { tx, userId })
+    const pathActivity = await recordGrammarPathActivity(activity, repo, { lockedUnitKeys: lockedChapterKeys, tx, userId })
     const streakRescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
     return ok({ events: [...pathActivity.events, ...streakRescue.events], view: buildSubmissionView(test, allSubmissions, insertedSubmission) })
   })
   if (!outcome.ok) return outcome
+  if (outcome.value === "chapter_locked") return rejectLockedGrammarChapter({ chapterKey: test.chapterKey, userId }, deps)
   deps.eventTracker.trackAll(outcome.value.events)
   return ok(outcome.value.view)
 }

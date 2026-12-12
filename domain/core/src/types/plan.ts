@@ -56,6 +56,10 @@ export type Entitlements = {
   canChangePlaybackRate: boolean
   canFollowHighlight: boolean
   canPlayByParagraph: boolean
+  /**
+   * 文法のすべての章の確認問題と章末テストを解けるか。false なら章の requiredPlan が free の章だけ（どの章の解説も読める）
+   */
+  canPracticeAllGrammarChapters: boolean
   canSeeDetailedAnalytics: boolean
   dailyNewPassageLimit: number | null
   shouldShowAds: boolean

@@ -8,6 +8,7 @@ const PLANS = [
       can_change_playback_rate: false,
       can_follow_highlight: false,
       can_play_by_paragraph: false,
+      can_practice_all_grammar_chapters: false,
       can_see_detailed_analytics: false,
       daily_new_passage_limit: 2,
       should_show_ads: true,
@@ -21,6 +22,7 @@ const PLANS = [
       can_change_playback_rate: true,
       can_follow_highlight: true,
       can_play_by_paragraph: true,
+      can_practice_all_grammar_chapters: true,
       can_see_detailed_analytics: true,
       daily_new_passage_limit: null,
       should_show_ads: false,
@@ -60,6 +62,8 @@ describe("PlanComparisonTable", () => {
       expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Free今のプラン", "Pro"])
       expect(readBodyRow("新しい問題")).toEqual({ cells: ["1 日 2 問まで", "無制限"], header: "新しい問題解き直しと再開は数えません" })
       expect(readBodyRow("単語帳").cells).toEqual(["カード 200 枚・復習 1 日 20 枚まで", "無制限"])
+      expect(readBodyRow("文法の問題")).toEqual({ cells: ["Pro の印が無い章", "すべての章"], header: "文法の問題確認問題と章末テスト。解説はどの章も読めます" })
+      expect(readBodyRow("読み上げ")).toEqual({ cells: ["等速で全文", "速さの変更・段落ごと・単語の追従"], header: "読み上げ全文の再生はどちらも使えます" })
     })
 
     it("Pro の人は、Pro の列に今のプランの札を付ける", () => {

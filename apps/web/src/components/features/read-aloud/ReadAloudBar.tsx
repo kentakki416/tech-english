@@ -1,12 +1,15 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import type { AttemptBlock } from "@repo/api-schema"
 
+import { ProUpsellLink } from "@/components/features/plan/ProUpsellLink"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { IconButton } from "@/components/ui/IconButton"
 import { Keycap } from "@/components/ui/Keycap"
+import { PLAYBACK_RATE_UPSELL, type ProUpsell } from "@/features/plan/pro-upsell"
+import { useFocusReturn } from "@/libs/use-focus-return"
 
 import type { ReadAloudAvailability, ReadAloudPlayback } from "./use-read-aloud"
 import { READ_ALOUD_RATES, type ReadAloudRate } from "./use-read-aloud-rate"
@@ -91,22 +94,93 @@ function SpeedMenu({ rate, onChange }: { rate: ReadAloudRate, onChange: (rate: R
 }
 
 /**
+ * 速度を変えられないときの再生速度のボタン。1 倍と錠前を出し、押すと onPress（Pro の案内を開く）を呼ぶ
+ */
+function LockedSpeedButton({ onPress }: { onPress: () => void }) {
+  return (
+    <button
+      aria-label="再生速度 1 倍。速さの変更は Pro"
+      className={`flex h-8 items-center gap-1 rounded-md px-2 font-code text-[12px] text-fg-muted tabular-nums hover:bg-surface hover:text-fg ${FOCUS_RING_CLASS}`}
+      onClick={onPress}
+      type="button"
+    >
+      1x
+      <svg aria-hidden className="size-3 text-select" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><rect height="10" rx="2" width="14" x="5" y="11" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+    </button>
+  )
+}
+
+/**
+ * バーの上に出す Pro の案内（upsell）の吹き出し。開いたら吹き出しにフォーカスを移す（次の Tab で「Pro プランを見る」へ）。
+ * 閉じるボタン・Esc では onClose を呼んで開いたボタンへフォーカスを戻し、吹き出しの外を押したときは onClose だけを呼ぶ（押した先のフォーカスを残す）
+ */
+function ReadAloudUpsellPopover({ upsell, onClose }: { upsell: ProUpsell, onClose: () => void }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const close = useFocusReturn(containerRef, onClose)
+
+  useEffect(() => {
+    /**
+     * 吹き出しの外でマウスを押したら閉じる
+     */
+    const closeOnOutside = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) onClose()
+    }
+    /**
+     * Esc を押したら閉じる
+     */
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close()
+    }
+    window.addEventListener("mousedown", closeOnOutside)
+    window.addEventListener("keydown", closeOnEscape)
+    return () => {
+      window.removeEventListener("mousedown", closeOnOutside)
+      window.removeEventListener("keydown", closeOnEscape)
+    }
+  }, [close, onClose])
+
+  return (
+    <div
+      ref={containerRef}
+      aria-live="polite"
+      className="absolute right-0 bottom-full mb-2 w-[min(100%,280px)] rounded-lg border border-line-strong bg-raised py-3 pr-10 pl-4 shadow-[0_12px_32px_rgb(0_0_0/0.45)] outline-none"
+      tabIndex={-1}
+    >
+      <ProUpsellLink upsell={upsell} />
+      <button
+        aria-label="閉じる"
+        className={`absolute top-1 right-1 grid size-11 place-items-center rounded-md text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`}
+        onClick={close}
+        type="button"
+      >
+        <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  )
+}
+
+/**
  * 本文の読み上げの操作のバーを出す。再生・一時停止のボタン（onToggle）、読み上げ中の段落の番号と全文か段落だけか、進みの線、
- * 停止のボタン（onStop）、再生速度のメニュー（onRateChange）を並べる。音声が準備中・利用できないときは、その文言だけを出す
+ * 停止のボタン（onStop）、再生速度のメニュー（onRateChange）を並べる。音声が準備中・利用できないときは、その文言だけを出す。
+ * 速度を変えられない（canChangeRate が false）ときは、速度のボタンで Pro の案内を開く。開いている案内（upsell）はバーの上に出す
  */
 export function ReadAloudBar({
   availability,
   blocks,
+  canChangeRate,
   isShortcutVisible,
   playback,
   progress,
   rate,
+  upsell,
   onRateChange,
   onStop,
   onToggle,
+  onUpsellChange,
 }: {
   availability: ReadAloudAvailability
   blocks: AttemptBlock[]
+  canChangeRate: boolean
   /**
    * R のキーキャップ（解答画面の 1024px 以上だけ）
    */
@@ -114,11 +188,17 @@ export function ReadAloudBar({
   playback: ReadAloudPlayback | null
   progress: number
   rate: ReadAloudRate
+  /**
+   * 開いている Pro の案内。null は閉じている
+   */
+  upsell: ProUpsell | null
   onRateChange: (rate: ReadAloudRate) => void
   onStop: () => void
   onToggle: () => void
+  onUpsellChange: (upsell: ProUpsell | null) => void
 }) {
   const paragraphCount = useMemo(() => blocks.filter(block => block.paragraph_number !== null).length, [blocks])
+  const closeUpsell = useCallback(() => onUpsellChange(null), [onUpsellChange])
 
   if (availability === "pending" || availability === "failed") {
     return (
@@ -143,7 +223,11 @@ export function ReadAloudBar({
         : `段落 ${paragraphNumber} / ${paragraphCount}`
 
   return (
-    <div className="flex h-12 items-center gap-2 rounded-xl border border-line-strong bg-raised/95 px-2 shadow-[0_10px_30px_rgb(0_0_0/0.35)] backdrop-blur sm:gap-3">
+    <div className="relative flex h-12 items-center gap-2 rounded-xl border border-line-strong bg-raised/95 px-2 shadow-[0_10px_30px_rgb(0_0_0/0.35)] backdrop-blur sm:gap-3">
+      {/**
+        * 開いたまま別の案内に替わったときも、開き直してフォーカスと戻し先を取り直す
+        */}
+      {upsell && <ReadAloudUpsellPopover key={upsell.feature} upsell={upsell} onClose={closeUpsell} />}
       <IconButton
         disabled={availability === "loading"}
         label={isPlaying ? "読み上げを一時停止" : isActive ? "読み上げを再開" : "全文を読み上げ"}
@@ -177,7 +261,7 @@ export function ReadAloudBar({
           <svg aria-hidden className="size-3" fill="currentColor" viewBox="0 0 24 24"><rect height="14" rx="1.5" width="14" x="5" y="5" /></svg>
         </button>
       )}
-      <SpeedMenu rate={rate} onChange={onRateChange} />
+      {canChangeRate ? <SpeedMenu rate={rate} onChange={onRateChange} /> : <LockedSpeedButton onPress={() => onUpsellChange(PLAYBACK_RATE_UPSELL)} />}
       {isShortcutVisible && <span className="hidden pr-1 lg:inline"><Keycap>R</Keycap></span>}
     </div>
   )

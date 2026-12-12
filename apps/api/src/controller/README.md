@@ -77,7 +77,7 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/path` | ユーザー | 自分の学習パス（ユニットとマスの状態・今のマス）を返す |
+| GET | `/api/path` | ユーザー | 自分の学習パス（ユニットとマスの状態・今のマス）を返す。今のプランでは確認問題と章末テストに鍵のかかる章（`required_plan` に届かない章）のマスは `locked` にし、今のマスはそれを飛ばす |
 | POST | `/api/path/celebrations` | ユーザー | 埋めたマスの演出を見たことを記録する |
 
 ## dictionary
@@ -100,12 +100,12 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/grammar-progress` | ユーザー | 自分の文法の進み（節ごとの正解の数・完了、章末テストの最高点・合格）を返す |
+| GET | `/api/grammar-progress` | ユーザー | 自分の文法の進み（節ごとの正解の数・完了、章末テストの最高点・合格）と、今のプランでは確認問題と章末テストに鍵のかかる章（`locked_chapter_keys`）を返す |
 | GET | `/api/grammar-progress/sections/:section_key` | ユーザー | 自分の節の進み（確認問題ごとの答えと正誤・完了できるか）を返す |
-| POST | `/api/grammar-progress/sections/:section_key/answers` | ユーザー | 確認問題 1 問の答えを採点して記録する |
-| POST | `/api/grammar-progress/sections/:section_key/complete` | ユーザー | 節を完了にし、得た報酬（XP・連続日数・学習パスのマス）を返す |
+| POST | `/api/grammar-progress/sections/:section_key/answers` | ユーザー | 確認問題 1 問の答えを採点して記録する。鍵のかかる章なら 403（`details[0].code` が `grammar_chapter_locked`） |
+| POST | `/api/grammar-progress/sections/:section_key/complete` | ユーザー | 節を完了にし、得た報酬（XP・連続日数・学習パスのマス）を返す。鍵のかかる章なら 403（`grammar_chapter_locked`） |
 | GET | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 自分の章末テストの成績と、最後の提出の答えを返す |
-| POST | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 章末テストの答えをまとめて採点して記録し、得た報酬を返す |
+| POST | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 章末テストの答えをまとめて採点して記録し、得た報酬を返す。鍵のかかる章なら 403（`grammar_chapter_locked`） |
 
 ## vocabulary
 

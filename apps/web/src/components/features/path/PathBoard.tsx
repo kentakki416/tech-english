@@ -1,8 +1,9 @@
 "use client"
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react"
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 import { PathConnectors } from "@/components/features/path/PathConnectors"
+import { PathLockedTileCard } from "@/components/features/path/PathLockedTileCard"
 import { PathLumi } from "@/components/features/path/PathLumi"
 import { PathNextCard } from "@/components/features/path/PathNextCard"
 import { PathRewardCage } from "@/components/features/path/PathRewardCage"
@@ -19,8 +20,10 @@ import {
   buildNextCardEyebrow,
   buildTileAriaLabel,
   buildUnavailableTileHint,
-  findLastTileKey,
+  findLastUnlockedTileKey,
+  hasLockedTile,
   type LearningPathUnit,
+  resolveLockedTileReadHref,
   resolveTileHref,
   resolveTileIcon,
 } from "@/features/path/path-labels"
@@ -94,13 +97,16 @@ type PathBoardProps = {
 
 /**
  * 学習パスのボード（ユニットごとのマス・つなぎの点線・報酬の籠・ルミ・次の 1 マスのカードと、張り付く縮めた帯）を出し、開いたときに現在地へ送る。
- * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし、まだ開かないマスを押すと、その理由を 2.5 秒出す
+ * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし、まだ届いていないマスを押すと、その理由を 2.5 秒出す。
+ * 鍵のマスを押すと、閉じるまで Pro の案内のカードを出す
  */
 export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, pendingCelebrationTileKeys, primaryAction, units, acknowledgeAction }: PathBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
   const stickyBandRef = useRef<HTMLDivElement>(null)
   const boardWidth = useElementWidth(boardRef)
   const [unavailableTileHint, setUnavailableTileHint] = useState<{ message: string, tileKey: string } | null>(null)
+  const [lockedCardTileKey, setLockedCardTileKey] = useState<string | null>(null)
+  const closeLockedCard = useCallback(() => setLockedCardTileKey(null), [])
   /**
    * 隠すときも中身を残して消すので、出していたユニットを覚えておく
    */
@@ -119,13 +125,12 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   })
   const { display, hasCelebration } = celebration
   /**
-   * 全部の章を終えたときは、ルミとカードを最後のマスに置き、達成を地図に残す。
+   * 全部の章を終えたときは、ルミとカードを最後のマス（後ろの章が鍵なら、その前の最後のマス）に置き、達成を地図に残す。
    * カードは演出の間も api の現在地（跳び終える先）に置き、カードの行き先とマスを食い違わせない
    */
-  const lumiTileKey = celebration.lumiTileKey ?? findLastTileKey(units)
-  const cardTileKey = currentTileKey ?? findLastTileKey(units)
+  const lumiTileKey = celebration.lumiTileKey ?? findLastUnlockedTileKey(units)
+  const cardTileKey = currentTileKey ?? findLastUnlockedTileKey(units)
   const displayedLumiPose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
-  const lastUnitOrder = units.at(-1)?.order ?? 0
   /**
    * 現在地へ送る先は、開いたときのマスに決めておく（演出の途中で 1 マスごとに画面が動かないように）
    */
@@ -289,7 +294,15 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                       state={displayedTile.state}
                       tileKey={tile.key}
                       top={calculateTileTop(tileIndex)}
-                      onUnavailablePress={() => setUnavailableTileHint({ message: buildUnavailableTileHint(displayedTile), tileKey: tile.key })}
+                      onUnavailablePress={() => {
+                        if (displayedTile.state === "locked") {
+                          setUnavailableTileHint(null)
+                          setLockedCardTileKey(tile.key)
+                          return
+                        }
+                        setLockedCardTileKey(null)
+                        setUnavailableTileHint({ message: buildUnavailableTileHint(displayedTile), tileKey: tile.key })
+                      }}
                     />
                   )
                 })}
@@ -324,7 +337,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                     <PathNextCard
                       key={tile.key}
                       action={primaryAction}
-                      eyebrow={buildNextCardEyebrow({ isPathCompleted: isCompleted, tileCount: unit.tiles.length, tileIndex, unitOrder: lastUnitOrder })}
+                      eyebrow={buildNextCardEyebrow({ isPathCompleted: isCompleted, tileCount: unit.tiles.length, tileIndex, unitOrder: unit.order })}
                       footer={cardFooter}
                       isReward={tileIndex === lastTileIndex}
                       offset={offset}
@@ -342,6 +355,15 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                     {unavailableTileHint.message}
                   </p>
                 ))}
+                {unit.tiles.map((tile, tileIndex) => lockedCardTileKey === tile.key && (
+                  <PathLockedTileCard
+                    key={tile.key}
+                    left={`clamp(calc(min(100cqw - 16px, 280px) / 2 + 8px), ${buildTileLeft(resolveTileOffset(tileIndex, unitIndex))}, calc(100cqw - min(100cqw - 16px, 280px) / 2 - 8px))`}
+                    readHref={resolveLockedTileReadHref(tile)}
+                    top={calculateTileTop(tileIndex) + 52}
+                    onClose={closeLockedCard}
+                  />
+                ))}
               </div>
             </div>
           )
@@ -351,7 +373,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       {isCompleted && !celebration.isPlaying && (
         <p className="mt-4 flex items-center justify-center gap-2.5 text-[13px] text-fg-muted">
           <span aria-hidden className="size-2.5 rounded-full bg-line-strong" />
-          次の章を準備しています
+          {hasLockedTile(units) ? "残りの章の問題は Pro で解けます" : "次の章を準備しています"}
         </p>
       )}
     </section>

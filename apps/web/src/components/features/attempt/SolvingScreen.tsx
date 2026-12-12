@@ -32,6 +32,8 @@ import {
   type WordLookupRecord,
   writeAttemptProgress,
 } from "@/features/attempt/attempt-progress"
+import { PARAGRAPH_PLAYBACK_UPSELL, type ProUpsell } from "@/features/plan/pro-upsell"
+import type { ReadAloudEntitlements } from "@/features/read-aloud/read-aloud-entitlements"
 import { defineClassNames } from "@/libs/class-names"
 import { useSoundEffects } from "@/libs/sound-effects"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
@@ -135,25 +137,43 @@ const restoreProgress = (
  * 読解の挑戦の解答画面。hydration が終わったら key を変えて解答の本体を作り直し、端末（localStorage）に保存した回答・経過秒数・アシストの記録を初期値にする。
  * 作り直すまでタイマーは動かさない
  */
-export function SolvingScreen({ attempt, submitAction }: { attempt: InProgressAttempt, submitAction: SubmitAttemptAction }) {
+export function SolvingScreen({
+  attempt,
+  readAloudEntitlements,
+  submitAction,
+}: {
+  attempt: InProgressAttempt
+  readAloudEntitlements: ReadAloudEntitlements
+  submitAction: SubmitAttemptAction
+}) {
   const isHydrated = useIsClient()
   /**
    * サーバーの HTML とのずれを防ぐため、途中経過は hydration が終わってから読む
    */
-  return <SolvingSession key={isHydrated ? "hydrated" : "server"} attempt={attempt} isHydrated={isHydrated} submitAction={submitAction} />
+  return (
+    <SolvingSession
+      key={isHydrated ? "hydrated" : "server"}
+      attempt={attempt}
+      isHydrated={isHydrated}
+      readAloudEntitlements={readAloudEntitlements}
+      submitAction={submitAction}
+    />
+  )
 }
 
 /**
  * 解答画面の本体。本文（単語のカード・和訳・読み上げ付き）・設問・タイマーを表示し、回答・設問の移動・和訳・読み上げ・一時停止・提出を、ボタンとキーボードショートカットで受け付ける。
- * 途中経過を端末に保存し続け、期限が切れたら期限切れのダイアログを出す
+ * 途中経過を端末に保存し続け、期限が切れたら期限切れのダイアログを出す。読み上げの Pro だけの使い方（readAloudEntitlements で使えないもの）は、押すと Pro の案内を出す
  */
 function SolvingSession({
   attempt,
   isHydrated,
+  readAloudEntitlements,
   submitAction,
 }: {
   attempt: InProgressAttempt
   isHydrated: boolean
+  readAloudEntitlements: ReadAloudEntitlements
   submitAction: SubmitAttemptAction
 }) {
   const { questions } = attempt
@@ -225,10 +245,17 @@ function SolvingSession({
   /**
    * hydration の後に作り直す前の描画（key が server）では取得しない（取得を 1 回にする）
    */
-  const readAloud = useReadAloud({ attemptId: attempt.id, blocks: attempt.blocks, isEnabled: isHydrated, onBlockListened: recordListenedBlock })
+  const readAloud = useReadAloud({
+    attemptId: attempt.id,
+    blocks: attempt.blocks,
+    canChangeRate: readAloudEntitlements.can_change_playback_rate,
+    isEnabled: isHydrated,
+    onBlockListened: recordListenedBlock,
+  })
   const { pause: pauseReadAloud, playBlock: playReadAloudBlock, stop: stopReadAloud } = readAloud
-  const autoScroll = useReadingAutoScroll(readAloud.playback?.blockIndex ?? null)
+  const autoScroll = useReadingAutoScroll(readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
   const { resumeFollowing } = autoScroll
+  const [readAloudUpsell, setReadAloudUpsell] = useState<ProUpsell | null>(null)
 
   const isRunning = isHydrated && !isPaused && !isExpired && !isSubmitting
   const elapsedSeconds = useActiveSeconds({ initialSeconds: savedProgress?.elapsedSeconds ?? 0, isRunning })
@@ -371,12 +398,16 @@ function SolvingSession({
   }
 
   /**
-   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する
+   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する。段落ごとに再生できないときは、Pro の案内を出す
    */
   const playBlock = useCallback((blockIndex: number) => {
+    if (!readAloudEntitlements.can_play_by_paragraph) {
+      setReadAloudUpsell(PARAGRAPH_PLAYBACK_UPSELL)
+      return
+    }
     resumeFollowing()
     playReadAloudBlock(blockIndex)
-  }, [playReadAloudBlock, resumeFollowing])
+  }, [playReadAloudBlock, readAloudEntitlements.can_play_by_paragraph, resumeFollowing])
 
   /**
    * 解答を一時停止・再開する。一時停止するときは読み上げも止め、再開しても読み上げは自動で再開しない（再生ボタンで再開する）
@@ -464,7 +495,7 @@ function SolvingSession({
     activeBlockIndex: readAloud.playback?.blockIndex ?? null,
     isAvailable: readAloud.availability === "ready",
     playingBlockIndex: readAloud.playback?.mode === "block" && readAloud.playback.isPlaying ? readAloud.playback.blockIndex : null,
-    reading: readAloud.reading,
+    reading: readAloudEntitlements.can_follow_highlight ? readAloud.reading : null,
     onPlayBlock: playBlock,
   }
 
@@ -575,17 +606,20 @@ function SolvingSession({
             </div>
             <div className="pointer-events-none sticky bottom-0 z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14">
               <div className="pointer-events-auto">
-                {readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
+                {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
                 <ReadAloudBar
                   isShortcutVisible
                   availability={readAloud.availability}
                   blocks={attempt.blocks}
+                  canChangeRate={readAloudEntitlements.can_change_playback_rate}
                   playback={readAloud.playback}
                   progress={readAloud.progress}
                   rate={readAloud.rate}
+                  upsell={readAloudUpsell}
                   onRateChange={readAloud.setRate}
                   onStop={stopReadAloud}
                   onToggle={toggleReadAloud}
+                  onUpsellChange={setReadAloudUpsell}
                 />
               </div>
             </div>

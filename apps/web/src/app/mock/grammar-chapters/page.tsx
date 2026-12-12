@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 const BASE_CARD = {
   description: "`is called` / `is deprecated` / `was rejected`。する側を書かず、される側を主語にする文",
+  isLocked: false,
   isOnlyTestRemaining: false,
-  isPro: false,
   isTestPassed: false,
   kindCounts: "読む節 3 / 解く節 1",
   level: "basic",
@@ -40,7 +40,7 @@ const CARDS: GrammarChapterCardValue[] = [
     completedSectionCount: 0,
     description: "`the request sent by the client` のように、名詞の後ろから説明する分詞を読む",
     href: "#",
-    isPro: true,
+    isLocked: true,
     key: "pro",
     kindCounts: "読む節 3 / 解く節 1",
     level: "intermediate",
