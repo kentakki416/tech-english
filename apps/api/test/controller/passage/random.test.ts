@@ -4,6 +4,8 @@ import { PassageDetailController } from "../../../src/controller/passage/detail"
 import { PassageRandomController } from "../../../src/controller/passage/random"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
+import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { passageRouter } from "../../../src/routes/passage-router"
 import {
   insertGeneratedPassage,
@@ -18,6 +20,8 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
+const userRepository = new DrizzleUserRepository(testDb)
+const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 
 const app = createTestApp()
 
@@ -27,7 +31,7 @@ const app = createTestApp()
 app.use(
   "/api/passage",
   passageRouter({
-    detail: new PassageDetailController(passageRepository, readingAttemptRepository),
+    detail: new PassageDetailController(passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository, null),
     random: new PassageRandomController(passageRepository, readingAttemptRepository),
   }),
 )

@@ -63,9 +63,12 @@ export const getUserStatsResponseSchema = z.object({
       goal_text: z.string().nullable(),
       is_weekly_achieved: z.boolean(),
       target_date: z.string().nullable(),
+      /**
+       * 週の目標は予定から出すので minutes（予定の曜日の数 × 1 日の分数）。予定が無ければ null
+       */
       weekly_metric: z.enum(GOAL_METRICS).nullable(),
       /**
-       * passages は今週の提出数、minutes は今週の学習秒数 ÷ 60 の切り捨て。週の目標が無ければ null
+       * 今週の学習秒数 ÷ 60 の切り捨て。予定が無ければ null
        */
       weekly_progress: z.number().int().nullable(),
       weekly_target: z.number().int().nullable(),

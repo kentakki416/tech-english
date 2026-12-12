@@ -30,6 +30,10 @@ const PUBLIC_PATHS = [
    */
   "/api/auth/session-expired",
   /**
+   * 法務の文書。ログインの前に読めるようにする
+   */
+  "/legal",
+  /**
    * アカウント削除の完了。削除の Server Action が cookie を消してから redirect する
    */
   "/settings/delete-account/done",

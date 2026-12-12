@@ -94,15 +94,14 @@ export const buildSubmittedAttempt = (overrides: Partial<SubmittedAttempt> = {})
 })
 
 /**
- * テストのユーザーの週の目標（週に 5 問）を作る
+ * テストのユーザーの目標（月・水・金に 30 分ずつ学ぶ予定。週の目標は 90 分）を作る
  */
 export const buildUserGoal = (overrides: Partial<UserGoal> = {}): UserGoal => ({
   id: 1,
   goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",
+  studySchedule: { dailyMinutes: 30, weekdays: ["mon", "wed", "fri"] },
   targetDate: "2027-03-31",
   userId: USER.id,
-  weeklyMetric: "passages",
-  weeklyTarget: 5,
   createdAt: new Date("2026-10-01T00:00:00.000Z"),
   updatedAt: new Date("2026-10-01T00:00:00.000Z"),
   ...overrides,
