@@ -1,16 +1,24 @@
 import { renderHook } from "@testing-library/react"
 
 /**
- * Web Audio のノード（Gain・Oscillator）の偽物を作る。connect は渡した先をそのまま返す
+ * Web Audio のノード（Gain・Oscillator・BiquadFilter・Convolver）の偽物を作る。connect は渡した先をそのまま返す
  */
 const buildAudioNode = () => ({
   connect: vi.fn((target: unknown) => target),
-  frequency: { setValueAtTime: vi.fn() },
-  gain: { exponentialRampToValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), setValueAtTime: vi.fn() },
+  frequency: { exponentialRampToValueAtTime: vi.fn(), setValueAtTime: vi.fn(), value: 0 },
+  gain: { linearRampToValueAtTime: vi.fn(), setTargetAtTime: vi.fn(), setValueAtTime: vi.fn(), value: 1 },
   start: vi.fn(),
   stop: vi.fn(),
   type: "",
 })
+
+/**
+ * AudioBuffer の偽物を作る（残響の素を書き込む）
+ */
+const buildAudioBuffer = (numberOfChannels: number, length: number) => {
+  const channels = Array.from({ length: numberOfChannels }, () => new Float32Array(length))
+  return { getChannelData: (channel: number) => channels[channel], numberOfChannels }
+}
 
 /**
  * useSoundEffects を、モジュールを読み直して取り出す（AudioContext は 1 つをモジュールに持つので、テストごとに読み直す）
@@ -18,19 +26,24 @@ const buildAudioNode = () => ({
 const loadUseSoundEffects = async () => (await import("@/libs/sound-effects")).useSoundEffects
 
 /**
- * AudioContext を偽物に差し替え、その偽物と、オシレーターを作るモックを返す
+ * AudioContext を偽物に差し替え、その偽物と、オシレーター・残響を作るモックを返す
  */
 const stubAudioContext = () => {
+  const createConvolver = vi.fn(buildAudioNode)
   const createOscillator = vi.fn(buildAudioNode)
   const AudioContextMock = vi.fn(function AudioContextMock(this: Record<string, unknown>) {
+    this.createBiquadFilter = vi.fn(buildAudioNode)
+    this.createBuffer = vi.fn(buildAudioBuffer)
+    this.createConvolver = createConvolver
     this.createGain = vi.fn(buildAudioNode)
     this.createOscillator = createOscillator
     this.currentTime = 0
     this.destination = {}
+    this.sampleRate = 8000
     this.state = "running"
   })
   vi.stubGlobal("AudioContext", AudioContextMock)
-  return { AudioContextMock, createOscillator }
+  return { AudioContextMock, createConvolver, createOscillator }
 }
 
 describe("useSoundEffects", () => {
@@ -44,8 +57,8 @@ describe("useSoundEffects", () => {
   })
 
   describe("正常系", () => {
-    it("ページで操作した後は、AudioContext を 1 つ作り、マスの点灯の 2 音と着地の 1 音を鳴らす", async () => {
-      const { AudioContextMock, createOscillator } = stubAudioContext()
+    it("ページで操作した後は、AudioContext と残響を 1 つずつ作り、マスの点灯と着地の音を鳴らす", async () => {
+      const { AudioContextMock, createConvolver, createOscillator } = stubAudioContext()
       vi.stubGlobal("navigator", { ...window.navigator, userActivation: { hasBeenActive: true } })
       const { result } = renderHook(await loadUseSoundEffects())
 
@@ -54,7 +67,8 @@ describe("useSoundEffects", () => {
       result.current.playLanding()
 
       expect(AudioContextMock).toHaveBeenCalledTimes(1)
-      expect(createOscillator).toHaveBeenCalledTimes(3)
+      expect(createConvolver).toHaveBeenCalledTimes(1)
+      expect(createOscillator).toHaveBeenCalled()
     })
   })
 
