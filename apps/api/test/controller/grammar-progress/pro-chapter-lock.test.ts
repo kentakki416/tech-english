@@ -96,7 +96,7 @@ describe("Pro の章の鍵", () => {
       const res = await answerFirstExercise(token, clientActivityId)
 
       expect(res.status).toBe(200)
-      expect(res.body.is_correct).toBe(true)
+      expect(res.body.result.is_correct).toBe(true)
       expect(await countActivityRows(user.id)).toBe(1)
     })
   })
