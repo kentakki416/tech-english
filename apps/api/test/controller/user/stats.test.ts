@@ -75,9 +75,12 @@ describe("GET /api/user/stats", () => {
         submittedAt: new Date(`${yesterday}T03:05:00.000Z`),
         userId: user.id,
       })
-      await insertUserGoal(user.id, { targetDate: addDaysToDate(today, 30), weeklyMetric: "passages", weeklyTarget: 5 })
+      await insertUserGoal(user.id, { dailyMinutes: 30, studyWeekdays: ["mon", "wed", "fri"], targetDate: addDaysToDate(today, 30) })
       const weekStart = getWeekRange(today).start
-      const weeklyProgress = [today, yesterday].filter((date) => date >= weekStart).length
+      /**
+       * 今日が月曜なら昨日は先週
+       */
+      const weeklySeconds = 312 + (yesterday >= weekStart ? 150 : 0)
 
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
@@ -88,9 +91,9 @@ describe("GET /api/user/stats", () => {
           goal_text: "英語の公式ドキュメントを辞書なしで読めるようになる",
           is_weekly_achieved: false,
           target_date: addDaysToDate(today, 30),
-          weekly_metric: "passages",
-          weekly_progress: weeklyProgress,
-          weekly_target: 5,
+          weekly_metric: "minutes",
+          weekly_progress: Math.floor(weeklySeconds / 60),
+          weekly_target: 90,
         },
         no_assist: { accuracy_percent: 100, correct_count: 3, question_count: 3 },
         recent_attempts: [

@@ -7,6 +7,7 @@ export const CLIENT_REPORTABLE_EVENT_NAMES = [
   "memo_deleted",
   "memo_updated",
   "memo_viewed",
+  "plan_page_viewed",
   "upsell_click",
   "upsell_impression",
 ] as const

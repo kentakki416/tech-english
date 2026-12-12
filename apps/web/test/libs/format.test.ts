@@ -1,6 +1,7 @@
 import {
   formatChoiceLetter,
   formatDateHeading,
+  formatDateTimeInTimeZone,
   formatDayLabel,
   formatMonthDayInTimeZone,
   formatSeconds,
@@ -113,6 +114,20 @@ describe("formatMonthDayInTimeZone", () => {
     it("利用者のタイムゾーンの日付にする（UTC では前の日でも、東京では次の日）", () => {
       expect(formatMonthDayInTimeZone("2026-12-02T16:30:00.000Z", "Asia/Tokyo")).toBe("12月3日")
       expect(formatMonthDayInTimeZone("2026-12-02T16:30:00.000Z", "UTC")).toBe("12月2日")
+    })
+  })
+})
+
+describe("formatDateTimeInTimeZone", () => {
+  describe("正常系", () => {
+    it("利用者のタイムゾーンの日時にする（UTC では前の日でも、東京では次の日）", () => {
+      expect(formatDateTimeInTimeZone("2027-01-31T14:59:59.000Z", "Asia/Tokyo")).toBe("2027年1月31日 23:59")
+      expect(formatDateTimeInTimeZone("2027-01-31T15:00:00.000Z", "Asia/Tokyo")).toBe("2027年2月1日 00:00")
+      expect(formatDateTimeInTimeZone("2027-01-31T15:00:00.000Z", "UTC")).toBe("2027年1月31日 15:00")
+    })
+
+    it("1 桁の時は 2 桁にする", () => {
+      expect(formatDateTimeInTimeZone("2027-01-31T00:05:00.000Z", "Asia/Tokyo")).toBe("2027年1月31日 09:05")
     })
   })
 })

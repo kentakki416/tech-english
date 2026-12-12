@@ -323,6 +323,7 @@ web の `src/env.ts`（Zod スキーマ）が要求する値を Vercel に設定
 | `API_URL` | `https://api.<your-domain>` | サーバ側から API を叩く origin |
 | `GITHUB_CLIENT_ID` | 本番 OAuth App の Client ID | API に seed したものと同一 |
 | `NEXT_PUBLIC_APP_URL` | `https://<your-domain>` | **ビルド時に焼き込まれる**ので初回デプロイ前に必須 |
+| `LEGAL_PLACEHOLDER_CHECK` | `true` | 本番のプロジェクトにだけ置く。法務のページの文面に【】（オーナーが埋めるところ）が残っているとビルドを落とす |
 
 > `NEXT_PUBLIC_*` はビルド時に焼き込まれる／それ以外はランタイム読み込み。`GITHUB_CLIENT_SECRET` は通常 web 側に不要（OAuth コード交換は API 側）。`NODE_ENV=production` は Vercel が自動付与。
 

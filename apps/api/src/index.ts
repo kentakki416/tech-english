@@ -373,7 +373,13 @@ const adminUserDetailController = new AdminUserDetailController(
 const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userRepository)
 const adminUserAttemptsController = new AdminUserAttemptsController(learningRecordRepository, userRepository)
 
-const passageDetailController = new PassageDetailController(passageRepository, readingAttemptRepository)
+const passageDetailController = new PassageDetailController(
+  passageRepository,
+  readingAttemptRepository,
+  userRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
+)
 const passageListController = new PassageListController(passageRepository, readingAttemptRepository)
 const passageRandomController = new PassageRandomController(passageRepository, readingAttemptRepository)
 

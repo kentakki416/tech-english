@@ -8,7 +8,6 @@ import {
   calculateWordsPerMinute,
   clampElapsedSeconds,
   convertToUserAudioStatus,
-  getEntitlements,
   type GlossaryEntry,
   gradeAnswers,
   hasAnswerKeyChanged,
@@ -24,7 +23,6 @@ import {
   type Question,
   type ReadingAttempt,
   resolveAudioStatus,
-  resolvePlan,
   shortenWordLookupMeaning,
   type SubmittedReadingAttempt,
 } from "@repo/domain"
@@ -62,6 +60,7 @@ import type {
 } from "../repository"
 
 import { recordStreakRescue } from "./learning-activity-service"
+import { findDailyNewPassageUsage } from "./plan-service"
 
 type AttemptRepo = {
   passageRepository: PassageRepository
@@ -492,13 +491,12 @@ export const startAttempt = async (
   /**
    * 挑戦は、作るかどうかの前提の確認なので primary から読む（直前に始めた問題を read replica の遅れで数え漏らさないため）
    */
-  const [subscription, hasAttemptedPassage, usedCount] = await Promise.all([
-    repo.userSubscriptionRepository.findByUserId(input.userId),
-    repo.readingAttemptRepository.hasAttempted(input.userId, input.passageId, PRIMARY_READ),
-    repo.readingAttemptRepository.countNewPassagesStartedOn(input.userId, { now: input.now, timeZone: user.timezone }, PRIMARY_READ),
-  ])
-  const { dailyNewPassageLimit } = getEntitlements(resolvePlan({ now: input.now, promoProUntil: deps.promoProUntil, subscription }).plan)
-  const usage = { hasAttemptedPassage, limit: dailyNewPassageLimit, usedCount }
+  const usage = await findDailyNewPassageUsage(
+    { now: input.now, passageId: input.passageId, user },
+    repo,
+    { promoProUntil: deps.promoProUntil },
+    PRIMARY_READ,
+  )
   if (isDailyNewPassageLimitReached(usage)) {
     const code = PLAN_LIMIT_ERROR_CODES.dailyNewPassages
     deps.eventTracker.track({
