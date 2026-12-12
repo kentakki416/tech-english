@@ -80,6 +80,7 @@ describe("getVocabularySession", () => {
   describe("正常系", () => {
     it("今日の復習が 10 枚なら新しい単語を引かない", async () => {
       const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS_WITH_MANY_NEW_WORDS, dueCount: 10 })
       vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(10))
 
       const result = await getVocabularySession(USER.id, repo, DEPS)
@@ -90,6 +91,7 @@ describe("getVocabularySession", () => {
 
     it("今日の復習が 3 枚なら新しい単語を 7 件引き、復習 → 新しい単語の順に並べる（新しい単語の段階は null）", async () => {
       const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS_WITH_MANY_NEW_WORDS, dueCount: 3 })
       vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(3))
       vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic")])
 
@@ -252,6 +254,7 @@ describe("getVocabularySession", () => {
 
     it("見出し語と元の問題は、カードの数だけ引かずに 1 回ずつまとめて引く（同じ問題は 1 つにする）", async () => {
       const { passageAudioRepository, repo, vocabularyRepository, wordAudioRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS_WITH_MANY_NEW_WORDS, dueCount: 3 })
       vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(3))
       vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic")])
 
