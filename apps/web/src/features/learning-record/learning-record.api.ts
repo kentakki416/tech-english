@@ -7,6 +7,8 @@ import {
   getUserCalendarResponseSchema,
   type GetUserGoalResponse,
   getUserGoalResponseSchema,
+  type GetUserProgressResponse,
+  getUserProgressResponseSchema,
   type GetUserStatsResponse,
   getUserStatsResponseSchema,
   type UpdateUserGoalRequest,
@@ -48,6 +50,13 @@ export const learningRecordApi = {
   getGoal: async (): Promise<GetUserGoalResponse> => {
     const raw = await apiClient.get<unknown>("/api/user/goal")
     return getUserGoalResponseSchema.parse(raw)
+  },
+  /**
+   * 自分の直近 12 週の XP・4 機能の到達度・学習パスの見通しを api から取得する
+   */
+  getProgress: async (): Promise<GetUserProgressResponse> => {
+    const raw = await apiClient.get<unknown>("/api/user/progress")
+    return getUserProgressResponseSchema.parse(raw)
   },
   /**
    * 自分の学習の統計（目標・XP の累計など。数えるのは提出した挑戦だけ）を api から取得する

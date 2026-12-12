@@ -6,8 +6,8 @@ import { convertDateToStudyWeekday } from "./study-schedule"
 
 /**
  * 学習パスの見通しを、残りのマスの目安の時間（minutes）と予定（学ぶ曜日と 1 日の分数）から求める。
- * 明日から予定した日ごとに 1 日の分数ずつ、定義の順にまだ埋まっていないマス（取り残しを含む）を進めるとして、終えていないユニットが終わる日を出す。
- * 鍵のマスのあるユニットはその日に進められないので、そこで止める。targetDate までに終わるユニットのうち一番先のものも返す
+ * 明日から予定した日ごとに 1 日の分数ずつ、定義の順にまだ埋まっていないマス（取り残しを含む）を進めるとして、終えていないユニットが終わる日を返す。
+ * 鍵のマスのあるユニットで止めてその番号を返し、targetDate までに終わるユニットのうち一番先のものの番号も返す
  */
 export const forecastPathCompletion = ({
   progress,
@@ -27,6 +27,9 @@ export const forecastPathCompletion = ({
   let passedPlannedDayCount = 0
   for (const [index, unit] of progress.units.entries()) {
     if (unit.isCompleted) continue
+    /**
+     * 鍵のマスは今のプランでは埋められず、その先のユニットにも進めないので、ここから先は見通さない
+     */
     if (unit.tiles.some((tile) => tile.state === "locked")) {
       lockedUnitNumber = index + 1
       break
