@@ -54,7 +54,7 @@ describe("saveUserGoal", () => {
       )
 
       expect(result.ok).toBe(true)
-      expect(repo.userGoalRepository.findByUserId).toHaveBeenCalledWith(USER.id)
+      expect(repo.userGoalRepository.findByUserId).toHaveBeenCalledWith(USER.id, { fromPrimary: true })
       expect(repo.userGoalRepository.upsertByUserId).toHaveBeenCalledWith(USER.id, {
         goalText: "目標の文だけ直す",
         studySchedule: GOAL_INPUT.studySchedule,

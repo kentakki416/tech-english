@@ -48,7 +48,10 @@ export const saveUserGoal = async (
   const studySchedule = "studySchedule" in data
     ? data.studySchedule && { ...data.studySchedule, weekdays: sortStudyWeekdays(data.studySchedule.weekdays) }
     : resolveStudyScheduleFromWeeklyGoal(
-      (await repo.userGoalRepository.findByUserId(userId))?.studySchedule ?? null,
+      /**
+       * 今の予定と比べて残すかを決めるので、read replica の遅れで古い予定と比べて曜日を消さないよう primary から読む
+       */
+      (await repo.userGoalRepository.findByUserId(userId, { fromPrimary: true }))?.studySchedule ?? null,
       data.weeklyGoal,
     )
   const goal = await repo.userGoalRepository.upsertByUserId(userId, {

@@ -1,4 +1,5 @@
 import { eq, userGoals } from "@repo/db"
+import { STUDY_WEEKDAYS } from "@repo/domain"
 
 import type { UpsertUserGoalInput } from "../../src/repository"
 import { DrizzleUserGoalRepository } from "../../src/repository/drizzle/user-goal-repository"
@@ -7,6 +8,8 @@ import { insertUserGoal } from "../fixture/learning-record"
 import { insertAttemptUser } from "../fixture/passage"
 
 const userGoalRepository = new DrizzleUserGoalRepository(testDb)
+
+const EVERY_DAY = [...STUDY_WEEKDAYS]
 
 const GOAL_INPUT: UpsertUserGoalInput = {
   goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",
@@ -40,6 +43,8 @@ describe("UserGoalRepository", () => {
           goalText: "辞書なしで読む",
           studyWeekdays: ["tue", "sat"],
           targetDate: "2027-03-31",
+          weeklyMetric: "minutes",
+          weeklyTarget: 30,
         })
         await insertUserGoal(otherUser.id, { goalText: "他のユーザーの目標" })
 
@@ -56,7 +61,14 @@ describe("UserGoalRepository", () => {
 
       it("すべての項目が空の目標も返す（予定は null）", async () => {
         const user = await insertAttemptUser()
-        const row = await insertUserGoal(user.id, { dailyMinutes: null, goalText: null, studyWeekdays: null, targetDate: null })
+        const row = await insertUserGoal(user.id, {
+          dailyMinutes: null,
+          goalText: null,
+          studyWeekdays: null,
+          targetDate: null,
+          weeklyMetric: null,
+          weeklyTarget: null,
+        })
 
         expect(await userGoalRepository.findByUserId(user.id)).toEqual({
           id: row.id,
@@ -67,6 +79,24 @@ describe("UserGoalRepository", () => {
           createdAt: expect.any(Date),
           updatedAt: expect.any(Date),
         })
+      })
+
+      it.each([
+        ["学習時間（60 分）", { weeklyMetric: "minutes", weeklyTarget: 60 }, { dailyMinutes: 10, weekdays: EVERY_DAY }],
+        ["問題数", { weeklyMetric: "passages", weeklyTarget: 5 }, { dailyMinutes: 10, weekdays: EVERY_DAY }],
+        ["空", { weeklyMetric: null, weeklyTarget: null }, null],
+      ] as const)("週の目標の列が予定（月・水・金に 30 分 = 90 分）と食い違い、%s なら、週の目標を予定に直して返す", async (_label, weeklyGoalColumns, studySchedule) => {
+        const user = await insertAttemptUser()
+        await insertUserGoal(user.id, { dailyMinutes: 30, studyWeekdays: ["mon", "wed", "fri"], ...weeklyGoalColumns })
+
+        expect((await userGoalRepository.findByUserId(user.id))?.studySchedule).toEqual(studySchedule)
+      })
+
+      it("primary から読んでも同じ目標を返す", async () => {
+        const user = await insertAttemptUser()
+        await insertUserGoal(user.id)
+
+        expect(await userGoalRepository.findByUserId(user.id, { fromPrimary: true })).toEqual(await userGoalRepository.findByUserId(user.id))
       })
     })
 
@@ -83,7 +113,7 @@ describe("UserGoalRepository", () => {
 
   describe("upsertByUserId", () => {
     describe("正常系", () => {
-      it("行が無ければ作成し、findByUserId で同じ値が取れる", async () => {
+      it("行が無ければ作成し、findByUserId で同じ値が取れる。予定から出した週の目標を週の目標の列にも書く", async () => {
         const user = await insertAttemptUser()
 
         const saved = await userGoalRepository.upsertByUserId(user.id, GOAL_INPUT)
@@ -105,6 +135,8 @@ describe("UserGoalRepository", () => {
           studyWeekdays: ["mon", "wed", "fri"],
           targetDate: "2027-03-31",
           userId: user.id,
+          weeklyMetric: "minutes",
+          weeklyTarget: 90,
         })
       })
 
@@ -126,7 +158,15 @@ describe("UserGoalRepository", () => {
         expect(second.updatedAt.getTime()).toBeGreaterThanOrEqual(first.updatedAt.getTime())
         const rows = await selectGoalRows(user.id)
         expect(rows).toHaveLength(1)
-        expect(rows[0]).toMatchObject({ id: first.id, dailyMinutes: null, goalText: null, studyWeekdays: null, targetDate: null })
+        expect(rows[0]).toMatchObject({
+          id: first.id,
+          dailyMinutes: null,
+          goalText: null,
+          studyWeekdays: null,
+          targetDate: null,
+          weeklyMetric: null,
+          weeklyTarget: null,
+        })
       })
 
       it("他のユーザーの目標は変えない", async () => {

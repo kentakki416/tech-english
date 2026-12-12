@@ -32,6 +32,8 @@ describe("GET /api/user/goal", () => {
         goalText: "辞書なしで読む",
         studyWeekdays: ["mon", "tue", "thu", "sat"],
         targetDate: "2027-03-31",
+        weeklyMetric: "minutes",
+        weeklyTarget: 60,
       })
       await insertUserGoal(otherUser.id, { goalText: "他のユーザーの目標" })
 
@@ -51,13 +53,34 @@ describe("GET /api/user/goal", () => {
 
     it("予定が無ければ study_schedule と週の目標は null", async () => {
       const { token, user } = await createTestUser()
-      await insertUserGoal(user.id, { dailyMinutes: null, goalText: "続ける", studyWeekdays: null, targetDate: null })
+      await insertUserGoal(user.id, {
+        dailyMinutes: null,
+        goalText: "続ける",
+        studyWeekdays: null,
+        targetDate: null,
+        weeklyMetric: null,
+        weeklyTarget: null,
+      })
 
       const res = await request(app).get("/api/user/goal").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
         goal: { goal_text: "続ける", study_schedule: null, target_date: null, weekly_metric: null, weekly_target: null },
+      })
+    })
+
+    it("週の目標の列が予定から出る値と食い違う行（前の版の api が週の目標だけを書いた）は、週の目標を予定に直して返す", async () => {
+      const { token, user } = await createTestUser()
+      await insertUserGoal(user.id, { dailyMinutes: 30, studyWeekdays: ["mon", "wed", "fri"], weeklyMetric: "minutes", weeklyTarget: 60 })
+
+      const res = await request(app).get("/api/user/goal").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.goal).toMatchObject({
+        study_schedule: { daily_minutes: 10, weekdays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] },
+        weekly_metric: "minutes",
+        weekly_target: 70,
       })
     })
 

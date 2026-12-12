@@ -75,6 +75,8 @@ describe("PUT /api/user/goal", () => {
         studyWeekdays: ["mon", "wed", "fri"],
         targetDate: "2027-03-31",
         userId: user.id,
+        weeklyMetric: "minutes",
+        weeklyTarget: 90,
       })
     })
 
@@ -103,7 +105,15 @@ describe("PUT /api/user/goal", () => {
       expect(res.body).toEqual({ goal: { ...body, weekly_metric: null, weekly_target: null } })
       const rows = await selectGoalRows(user.id)
       expect(rows).toHaveLength(1)
-      expect(rows[0]).toMatchObject({ id: first.id, dailyMinutes: null, goalText: "毎朝 1 問", studyWeekdays: null, targetDate: null })
+      expect(rows[0]).toMatchObject({
+        id: first.id,
+        dailyMinutes: null,
+        goalText: "毎朝 1 問",
+        studyWeekdays: null,
+        targetDate: null,
+        weeklyMetric: null,
+        weeklyTarget: null,
+      })
     })
 
     it("goal_text の前後の空白を除いて保存する", async () => {

@@ -28,11 +28,11 @@ export const userGoals = pgTable(
     targetDate: date("target_date", { mode: "string" }),
     userId: integer("user_id").notNull(),
     /**
-     * api は読み書きしない。migration を流してから新しい api に替わるまでの間、前の版の api が読むので残す
+     * 予定に置き換える前の週の目標。前の版の api がこの列だけを読み書きするので残す
      */
     weeklyMetric: text("weekly_metric", { enum: GOAL_METRICS }),
     /**
-     * weeklyMetric と同じ理由で残す。passages は問題数、minutes は分
+     * passages は問題数、minutes は分
      */
     weeklyTarget: integer("weekly_target"),
     ...timestamps,

@@ -7,7 +7,6 @@ import {
   convertStudySecondsToLevel,
   countDaysBetween,
   getWeekRange,
-  type GoalMetric,
   listCompletedUnits,
   type PathUnitProgress,
   QUESTION_TYPES,
@@ -84,7 +83,7 @@ export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate"> & {
   /**
    * 予定から出すので minutes。予定が無ければ null
    */
-  weeklyMetric: GoalMetric | null
+  weeklyMetric: "minutes" | null
   /**
    * 今週の学習秒数 ÷ 60 の切り捨て。予定が無ければ null
    */
