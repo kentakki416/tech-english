@@ -4,7 +4,7 @@ import { describeRescuesLeft } from "@/features/streak/streak-rescue"
 /**
  * 連続学習日数を、明かりの点と「N 日」で出し、今日学習していれば点を光らせる。0 日の数字は、まだ灯っていない印として淡くする。
  * 救済があれば残りの数を印で出し、isRescueBelow なら印を日数の下に置く。
- * 点と数字と救済の印は読み上げず、「連続学習 N 日。今日は学習済み。救済は残り N つ」のように同じ意味を 1 つの文で読み上げる
+ * 点と数字と救済の印は読み上げず、「連続学習 N 日。今日は学習済み。救済は残り N つです」のように同じ意味を 1 つの文で読み上げる
  */
 export function StreakIndicator({
   current,

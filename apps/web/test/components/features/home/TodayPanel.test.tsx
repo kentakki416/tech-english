@@ -39,13 +39,13 @@ describe("TodayPanel", () => {
     it("連続学習日数を、今日学習したかと合わせて読み上げる", () => {
       renderPanel({ hasStudiedToday: true, streakDays: 12 })
 
-      expect(within(findRowValue("連続学習日数")).getByText("連続学習 12 日。今日は学習済み。救済は残り 2 つ")).toBeTruthy()
+      expect(within(findRowValue("連続学習日数")).getByText("連続学習 12 日。今日は学習済み。救済は残り 2 つです")).toBeTruthy()
     })
 
     it("連続学習日数の行に救済の残りを、ナビの読み上げと同じ言い方で出す", () => {
       renderPanel({ rescues: { available: 1, max: 2 } })
 
-      expect(within(findRowValue("連続学習日数")).getByText("救済は残り 1 つ")).toBeTruthy()
+      expect(within(findRowValue("連続学習日数")).getByText("救済は残り 1 つです")).toBeTruthy()
     })
 
     it("「救済とは」を押すと救済のしくみの説明を開き、もう一度押すと閉じる", async () => {

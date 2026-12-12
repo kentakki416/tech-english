@@ -27,7 +27,7 @@ describe("StreakPanel", () => {
     it("救済の残りを、ナビの読み上げと同じ言い方で出す", () => {
       renderPanel({ available: 1, max: 2 })
 
-      expect(screen.getByText("救済は残り 1 つ")).toBeTruthy()
+      expect(screen.getByText("救済は残り 1 つです")).toBeTruthy()
     })
 
     it("救済のしくみの説明を、開かなくても読める形で出す", () => {
@@ -38,17 +38,17 @@ describe("StreakPanel", () => {
   })
 
   describe("異常系", () => {
-    it("救済が 0 なら「残り 0 つ」と言わず、残っていないと言う", () => {
+    it("救済が 0 なら「残り 0 つ」と言わず、救済が無いと言う", () => {
       renderPanel({ available: 0, max: 2 })
 
-      expect(screen.getByText("救済は残っていません")).toBeTruthy()
+      expect(screen.getByText("救済はありません")).toBeTruthy()
       expect(screen.queryByText(/残り 0 つ/)).toBeNull()
     })
 
     it("救済の上限が 0 なら、救済の残りと説明を出さない", () => {
       renderPanel({ available: 0, max: 0 })
 
-      expect(screen.queryByText(/救済は残/)).toBeNull()
+      expect(screen.queryByText("救済はありません")).toBeNull()
       expect(screen.queryByText(/自動でお休みにして/)).toBeNull()
     })
   })
