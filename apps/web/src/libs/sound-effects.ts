@@ -160,7 +160,7 @@ let fallbackIsEnabled: boolean | null = null
 let sharedAudioContext: AudioContext | null = null
 
 /**
- * AudioContext ごとの出口。残響の素を鳴らすたびに作り直さないよう、最初に鳴らすときに 1 回だけ作る
+ * AudioContext ごとの出口。残響の素を鳴らすたびに作り直さないよう、1 回だけ作って覚える
  */
 const outputNodes = new WeakMap<AudioContext, AudioNode>()
 
@@ -190,7 +190,7 @@ const readIsSoundEnabled = (): boolean => {
 }
 
 /**
- * 効果音を鳴らす AudioContext を返す。画面をまたいで 1 つだけ作って sharedAudioContext に置き、
+ * 効果音を鳴らす AudioContext を返す。画面をまたいで 1 つだけ作って sharedAudioContext に置き、作るときに出口（残響）も作る。
  * AudioContext が無い・作れないブラウザと、ページでまだ一度も操作していないとき（URL を直接開いた直後など）は null を返す
  */
 const getAudioContext = (): AudioContext | null => {
@@ -203,6 +203,10 @@ const getAudioContext = (): AudioContext | null => {
   if (navigator.userActivation?.hasBeenActive === false) return null
   try {
     sharedAudioContext = new AudioContext()
+    /**
+     * 残響の素を作るのにも数 ms かかるので、AudioContext と一緒に作り、最初に鳴らすときに画面の動きを止めない
+     */
+    getOutputNode(sharedAudioContext)
   } catch {
     return null
   }
