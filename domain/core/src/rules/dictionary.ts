@@ -154,14 +154,20 @@ const replaceAngleBracket = (_match: string, content: string): string =>
   GRAMMAR_LABEL_PATTERN.test(content) || content.endsWith("が") ? "" : "…"
 
 /**
- * 語義 1 つから記号と注記を外し、最初の訳語を返す。訳語が残らなければ null
+ * 語義 1 つから記号と注記を外し、最初の訳語を返す。続く「…」は 1 つにまとめ、「…」だけの訳語は飛ばす。訳語が残らなければ null
  */
 const findHeadGloss = (sense: string): string | null => {
-  const plainSense = removeNotes(sense).replace(/〈([^〈〉]*)〉/g, replaceAngleBracket).replace(/[『』]/g, "")
+  const plainSense = removeNotes(sense)
+    .replace(/〈([^〈〉]*)〉/g, replaceAngleBracket)
+    .replace(/[『』]/g, "")
+    .replace(/…+/g, "…")
   const glosses = plainSense
     .split(GLOSS_SEPARATOR_PATTERN)
     .map((gloss) => gloss.replace(/\s+/g, " ").trim())
-    .filter((gloss) => gloss.length > 0)
+    /**
+     * 〈他〉〈話〉のような日本語の文法の記号も「…」になり、それだけでは意味を持たないため
+     */
+    .filter((gloss) => gloss.length > 0 && gloss !== "…")
   return glosses[0] ?? null
 }
 

@@ -143,6 +143,8 @@ describe("shortenDictionaryMeaning", () => {
       ["それ以外の〈〉は目的語として「…」にする", "〈部隊など〉を配置する", "…を配置する"],
       ["語義の中の訳語は , ; 、 で区切り、最初の 1 つを取る", "近づく,接近する / 例;実例 / 場合、事情", "近づく、例、場合"],
       ["訳語の前後の空白を除き、中の空白は 1 つにする", "  存在  する (existence); もの", "存在 する"],
+      ["続く「…」は 1 つにまとめる", "〈他〉…を『腐らせる』", "…を腐らせる"],
+      ["「…」だけの訳語は飛ばし、同じ語義の次の訳語を取る", "〈話〉,やつ", "やつ"],
     ])("%s", (_label, meaningJa, expected) => {
       expect(shortenDictionaryMeaning(meaningJa)).toBe(expected)
     })
@@ -161,6 +163,10 @@ describe("shortenDictionaryMeaning", () => {
 
     it("記号と注記を外すと訳語が残らない語義は飛ばす", () => {
       expect(shortenDictionaryMeaning("《the ~》 / 〈C〉(鉱山の)坑道 / 画廊")).toBe("坑道、画廊")
+    })
+
+    it("「…」しか残らない語義（〈他〉だけ）は飛ばす（EJDict-hand の decay）", () => {
+      expect(shortenDictionaryMeaning("『腐る』,朽ちる / 〈他〉 / …を『腐らせる』")).toBe("腐る、…を腐らせる")
     })
 
     it("つなげると 20 文字を超える訳語からは入れない（ちょうど 20 文字まで入れる。境界値）", () => {
