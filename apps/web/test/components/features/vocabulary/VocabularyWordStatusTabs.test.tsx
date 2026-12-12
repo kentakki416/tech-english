@@ -26,6 +26,19 @@ describe("VocabularyWordStatusTabs", () => {
       ])
     })
 
+    it("どのタブも、区分の名前と語数を途中で折り返さない（狭い幅でも 1 行に収める）", () => {
+      render(<VocabularyWordStatusTabs counts={{ learning: 12, mastered: 3, new: 297 }} current="new" />)
+
+      const links = within(screen.getByRole("navigation", { name: "単語の区分" })).getAllByRole("link")
+      expect(links.map(link => link.classList.contains("whitespace-nowrap"))).toEqual([true, true, true])
+    })
+
+    it("狭い画面で見た目から外す「単語」も、覚えた単語のタブの読み上げの名前には続けて入れる", () => {
+      render(<VocabularyWordStatusTabs counts={{ learning: 12, mastered: 3, new: 297 }} current="new" />)
+
+      expect(screen.getByRole("link", { name: "覚えた単語 3" }).getAttribute("href")).toBe("/vocabulary/words?status=mastered")
+    })
+
     it("今の区分のタブだけを、今いるページとして読み上げる", () => {
       render(<VocabularyWordStatusTabs counts={{ learning: 12, mastered: 3, new: 297 }} current="mastered" />)
 

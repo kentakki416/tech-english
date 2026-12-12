@@ -5,11 +5,10 @@ import { cache, Suspense } from "react"
 
 import { type GetGrammarCatalogResponse, getGrammarSectionPathParamSchema } from "@repo/api-schema"
 
-import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
-import { AdSlot } from "@/components/features/ad/AdSlot"
 import { GrammarExerciseLoader } from "@/components/features/grammar/GrammarExerciseLoader"
 import { GrammarExerciseSkeleton } from "@/components/features/grammar/GrammarExerciseSkeleton"
 import { GrammarProgressToc } from "@/components/features/grammar/GrammarProgressToc"
+import { GrammarSectionAdSlot } from "@/components/features/grammar/GrammarSectionAdSlot"
 import { GrammarSectionBody } from "@/components/features/grammar/GrammarSectionBody"
 import { GrammarSectionBodySkeleton } from "@/components/features/grammar/GrammarSectionBodySkeleton"
 import { GrammarSectionHeader } from "@/components/features/grammar/GrammarSectionHeader"
@@ -113,11 +112,11 @@ export default async function GrammarSectionPage({ params }: Props) {
             </Suspense>
             <GrammarSectionNav next={adjacentPages.next} previous={adjacentPages.previous} />
             {/**
-              * 「次の節へ」の押し間違いを招かないよう、前後の節へのリンクとの間を広く空ける
+              * 鍵の章かは自分の進みで決まるので、本文と確認問題と同じく骨組みの後に流す。枠は頁の末尾なので、後から出ても上の要素はずれない
               */}
-            <div className={`mt-12 ${AD_SLOT_CONTAINER_CLASS}`}>
-              <AdSlot placement="grammar_chapter_end" />
-            </div>
+            <Suspense fallback={null}>
+              <GrammarSectionAdSlot chapterKey={chapter.key} sectionKey={section.key} />
+            </Suspense>
           </main>
         </GrammarTranslationScope>
       </div>

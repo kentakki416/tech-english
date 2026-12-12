@@ -76,6 +76,7 @@ const ENTITLEMENTS = {
   can_change_playback_rate: false,
   can_follow_highlight: false,
   can_play_by_paragraph: false,
+  can_practice_all_grammar_chapters: false,
   can_see_detailed_analytics: false,
   daily_new_passage_limit: 2,
   should_show_ads: true,

@@ -16,6 +16,7 @@ const convertEntitlementsToResponse = (entitlements: Entitlements): GetUserPlanR
   can_change_playback_rate: entitlements.canChangePlaybackRate,
   can_follow_highlight: entitlements.canFollowHighlight,
   can_play_by_paragraph: entitlements.canPlayByParagraph,
+  can_practice_all_grammar_chapters: entitlements.canPracticeAllGrammarChapters,
   can_see_detailed_analytics: entitlements.canSeeDetailedAnalytics,
   daily_new_passage_limit: entitlements.dailyNewPassageLimit,
   should_show_ads: entitlements.shouldShowAds,

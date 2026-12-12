@@ -56,6 +56,7 @@ const STATS = {
   totals: { accuracy_percent: null, attempt_count: 0, correct_count: 0, passage_count: 0, question_count: 0, study_seconds: 0 },
   type_accuracy: [],
   weakest_question_type: null,
+  weekly_plan: null,
   xp: { this_week: 0, total: 0 },
 } satisfies GetUserStatsResponse
 

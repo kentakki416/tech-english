@@ -10,6 +10,7 @@ import {
   buildGrammarPartValues,
   findGrammarRetakeTestAfterAllChapters,
   formatGrammarCatalogCount,
+  hasUnfinishedLockedGrammarChapter,
   resolveGrammarContinueTarget,
   resolveGrammarStepAfterAllChapters,
 } from "@/features/grammar/grammar-toc"
@@ -50,7 +51,11 @@ export default async function GrammarChaptersPage() {
           <>
             {continueTarget
               ? <GrammarContinueCard target={continueTarget} />
-              : <GrammarAllChaptersFinishedCard step={resolveGrammarStepAfterAllChapters(findGrammarRetakeTestAfterAllChapters(catalog, progress))} />}
+              : (
+                <GrammarAllChaptersFinishedCard
+                  step={resolveGrammarStepAfterAllChapters(findGrammarRetakeTestAfterAllChapters(catalog, progress), hasUnfinishedLockedGrammarChapter(catalog, progress))}
+                />
+              )}
             <GrammarChapterList parts={parts} />
           </>
         )}

@@ -112,6 +112,8 @@ export {
   countGrammarSectionExercises,
   filterVisibleGrammarCatalog,
   findTopGrammarExampleSources,
+  isGrammarChapterLocked,
+  listLockedGrammarChapterKeys,
   sumGrammarSectionMinutes,
 } from "./rules/grammar-catalog"
 export {
@@ -161,9 +163,12 @@ export {
   shouldEarnStreakRescue,
 } from "./rules/streak-rescue"
 export {
+  buildWeeklyStudyPlanDays,
   calculateWeeklyStudyMinutes,
+  convertDateToStudyWeekday,
   convertStudyScheduleToWeeklyGoal,
   convertWeeklyGoalToStudySchedule,
+  isPlannedStudyDate,
   resolveStudyScheduleFromWeeklyGoal,
   sortStudyWeekdays,
 } from "./rules/study-schedule"
@@ -306,7 +311,14 @@ export type {
 export type { SourceCollectionResultStatus, SourceCollectionRun, SourceCollectionRunStatus } from "./types/source-collection-run"
 export type { SourceDocument } from "./types/source-document"
 export type { RescuedStreakSummary, StreakRescue, StreakRescueUse } from "./types/streak-rescue"
-export type { StudyDailyMinutes, StudySchedule, StudyWeekday, WeeklyGoal } from "./types/study-schedule"
+export type {
+  SavedStudySchedule,
+  StudyDailyMinutes,
+  StudyPlanDay,
+  StudySchedule,
+  StudyWeekday,
+  WeeklyGoal,
+} from "./types/study-schedule"
 export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"

@@ -246,7 +246,7 @@ const userGetController = new UserGetController(userRepository)
 const userUpdateController = new UserUpdateController(userRepository)
 
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
-const userCalendarController = new UserCalendarController(learningRecordRepository, userRepository)
+const userCalendarController = new UserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
 const userStatsController = new UserStatsController(
   grammarContentRepository,
   learningRecordRepository,
@@ -370,7 +370,7 @@ const adminUserDetailController = new AdminUserDetailController(
   userSubscriptionRepository,
   planPromoProUntil,
 )
-const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userRepository)
+const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
 const adminUserAttemptsController = new AdminUserAttemptsController(learningRecordRepository, userRepository)
 
 const passageDetailController = new PassageDetailController(
@@ -411,7 +411,12 @@ const attemptSubmitController = new AttemptSubmitController(
 )
 
 const pathCelebrateController = new PathCelebrateController(learningPathRepository, eventTracker)
-const pathGetController = new PathGetController(grammarContentRepository, learningPathRepository)
+const pathGetController = new PathGetController(
+  grammarContentRepository,
+  learningPathRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
+)
 
 const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
 
@@ -419,7 +424,12 @@ const grammarCatalogController = new GrammarCatalogController(grammarContentRepo
 const grammarSectionController = new GrammarSectionController(grammarContentRepository)
 const grammarTestController = new GrammarTestController(grammarContentRepository)
 
-const grammarProgressListController = new GrammarProgressListController(grammarContentRepository, grammarProgressRepository)
+const grammarProgressListController = new GrammarProgressListController(
+  grammarContentRepository,
+  grammarProgressRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
+)
 const grammarSectionProgressController = new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository)
 const grammarAnswerController = new GrammarAnswerController(
   grammarContentRepository,
@@ -428,7 +438,9 @@ const grammarAnswerController = new GrammarAnswerController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  userSubscriptionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 const grammarCompleteController = new GrammarCompleteController(
   grammarContentRepository,
@@ -438,7 +450,9 @@ const grammarCompleteController = new GrammarCompleteController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  userSubscriptionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 const grammarTestGetController = new GrammarTestGetController(grammarContentRepository, grammarProgressRepository)
 const grammarTestSubmitController = new GrammarTestSubmitController(
@@ -449,7 +463,9 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  userSubscriptionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 
 const vocabularyReviewController = new VocabularyReviewController(

@@ -25,6 +25,8 @@ import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
+import { PARAGRAPH_PLAYBACK_UPSELL, type ProUpsell } from "@/features/plan/pro-upsell"
+import type { ReadAloudEntitlements } from "@/features/read-aloud/read-aloud-entitlements"
 import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { defineClassNames } from "@/libs/class-names"
@@ -189,11 +191,16 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 export function ResultScreen({
   footerAd,
   isJustSubmitted,
+  readAloudEntitlements,
   result,
   xpTotal,
 }: {
   footerAd?: ReactNode
   isJustSubmitted: boolean
+  /**
+   * 読み上げの Pro だけの使い方を使えるか。使えないものは、押すと Pro の案内を出す
+   */
+  readAloudEntitlements: ReadAloudEntitlements
   result: SubmittedAttempt
   xpTotal: number | null
 }) {
@@ -228,10 +235,11 @@ export function ResultScreen({
   /**
    * 結果画面で聞いた段落は数えない（onBlockListened を渡さない）。開いただけでは再生しない
    */
-  const readAloud = useReadAloud({ attemptId: result.id, blocks: result.blocks })
+  const readAloud = useReadAloud({ attemptId: result.id, blocks: result.blocks, canChangeRate: readAloudEntitlements.can_change_playback_rate })
   const { playBlock: playReadAloudBlock } = readAloud
-  const autoScroll = useReadingAutoScroll(readAloud.playback?.blockIndex ?? null)
+  const autoScroll = useReadingAutoScroll(readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
   const { resumeFollowing } = autoScroll
+  const [readAloudUpsell, setReadAloudUpsell] = useState<ProUpsell | null>(null)
 
   const highlightEvidence = questions.find(question => question.id === highlightQuestionId)?.evidence ?? null
   const highlight: ReaderHighlight | null = highlightEvidence
@@ -320,18 +328,22 @@ export function ResultScreen({
   }
 
   /**
-   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する
+   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する。段落ごとに再生できないときは、Pro の案内を出す
    */
   const playBlock = useCallback((blockIndex: number) => {
+    if (!readAloudEntitlements.can_play_by_paragraph) {
+      setReadAloudUpsell(PARAGRAPH_PLAYBACK_UPSELL)
+      return
+    }
     resumeFollowing()
     playReadAloudBlock(blockIndex)
-  }, [playReadAloudBlock, resumeFollowing])
+  }, [playReadAloudBlock, readAloudEntitlements.can_play_by_paragraph, resumeFollowing])
 
   const readerReadAloud: ReaderReadAloud = {
     activeBlockIndex: readAloud.playback?.blockIndex ?? null,
     isAvailable: readAloud.availability === "ready",
     playingBlockIndex: readAloud.playback?.mode === "block" && readAloud.playback.isPlaying ? readAloud.playback.blockIndex : null,
-    reading: readAloud.reading,
+    reading: readAloudEntitlements.can_follow_highlight ? readAloud.reading : null,
     onPlayBlock: playBlock,
   }
 
@@ -386,17 +398,20 @@ export function ResultScreen({
             */}
           <div className="pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0">
             <div className="pointer-events-auto">
-              {readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
+              {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
               <ReadAloudBar
                 availability={readAloud.availability}
                 blocks={result.blocks}
+                canChangeRate={readAloudEntitlements.can_change_playback_rate}
                 isShortcutVisible={false}
                 playback={readAloud.playback}
                 progress={readAloud.progress}
                 rate={readAloud.rate}
+                upsell={readAloudUpsell}
                 onRateChange={readAloud.setRate}
                 onStop={readAloud.stop}
                 onToggle={toggleReadAloud}
+                onUpsellChange={setReadAloudUpsell}
               />
             </div>
           </div>

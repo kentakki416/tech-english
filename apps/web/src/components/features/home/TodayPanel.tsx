@@ -1,15 +1,19 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
+import { StudyPlanPrompt } from "@/components/features/learning-record/StudyPlanPrompt"
+import { WeeklyPlanStrip } from "@/components/features/learning-record/WeeklyPlanStrip"
 import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import type { WeeklyGoalSummary } from "@/features/home/home-state"
+import { findTodayPlanDay, type WeeklyPlan } from "@/features/learning-record/weekly-plan"
 import type { StreakRescueRule } from "@/features/streak/streak-rescue"
 import { defineClassNames } from "@/libs/class-names"
 
 import { TodayStreakValue } from "./TodayStreakValue"
+import { TodayTarget } from "./TodayTarget"
 
 /**
  * 値（dd）が名前と同じ行に入りきらないときは次の行へ回す。dd には ml-auto を付け、回った後も右に寄せる
@@ -31,31 +35,45 @@ type TodayPanelProps = {
    */
   resumeNotice?: ReactNode
   streakDays: number
+  /**
+   * 予定を決めるカードの行き先
+   */
+  studyPlanSetupHref: string
+  /**
+   * ユーザーのタイムゾーンでの今日（`YYYY-MM-DD`）
+   */
+  today: string
   vocabularyDueCount: number | null
   weeklyGoal: WeeklyGoalSummary | null
+  /**
+   * 予定が無ければ null
+   */
+  weeklyPlan: WeeklyPlan | null
 }
 
 /**
- * 週の目標の行（進みのバーと数。無ければ設定へのリンク）と、今日の単語の復習の行（枚数と単語帳へのリンク。0 枚なら無いこと）を出す。
- * 復習の枚数が取れなかった（null）ときは、単語の復習の行を出さない
+ * 週の目標の行（進みのバーと数）・今週の予定の行（7 日のマス）と、今日の単語の復習の行（枚数と単語帳へのリンク。0 枚なら無いこと）を出す。
+ * 予定が無ければ週の目標と今週の予定の行を出さず（予定を決めるカードが代わりに出る）、復習の枚数が取れなかった（null）ときは単語の復習の行を出さない
  */
-function TodayDetailRows({ vocabularyDueCount, weeklyGoal }: Pick<TodayPanelProps, "vocabularyDueCount" | "weeklyGoal">) {
+function TodayDetailRows({ today, vocabularyDueCount, weeklyGoal, weeklyPlan }: Pick<TodayPanelProps, "today" | "vocabularyDueCount" | "weeklyGoal" | "weeklyPlan">) {
   return (
     <>
-      <div className={ROW_CLASS}>
-        <dt className="text-fg-muted">週の目標</dt>
-        {weeklyGoal ? (
+      {weeklyGoal && (
+        <div className={ROW_CLASS}>
+          <dt className="text-fg-muted">週の目標</dt>
           <dd className="ml-auto flex min-w-36 flex-1 items-center gap-3">
             <ProgressBar className="flex-1" label="週の目標の進み" size="sm" value={weeklyGoal.progress / Math.max(weeklyGoal.target, 1)} />
             <span className="shrink-0 text-fg tabular-nums">{weeklyGoal.progress} / {weeklyGoal.target} {weeklyGoal.unit}</span>
           </dd>
-        ) : (
-          <dd className="ml-auto flex items-center gap-2">
-            <span className="text-fg-muted">まだありません</span>
-            <Link className={ROW_LINK_CLASS} href="/settings">目標を決める</Link>
-          </dd>
-        )}
-      </div>
+        </div>
+      )}
+
+      {weeklyPlan && (
+        <div className={ROW_CLASS}>
+          <dt className="text-fg-muted">今週の予定</dt>
+          <dd className="ml-auto"><WeeklyPlanStrip plan={weeklyPlan} today={today} /></dd>
+        </div>
+      )}
 
       {vocabularyDueCount !== null && (
         <div className={ROW_CLASS}>
@@ -75,8 +93,8 @@ function TodayDetailRows({ vocabularyDueCount, weeklyGoal }: Pick<TodayPanelProp
 }
 
 /**
- * 今日の記録の区画（主要ボタンは持たない）。連続学習日数・読解の一覧への入口・週の目標・今日の単語の復習の行を出す。
- * 1024px 以上は全部の行を出して張り付き、1024px 未満は週の目標と単語の復習を開閉の中に入れる
+ * 今日の記録の区画（主要ボタンは持たない）。連続学習日数・読解の一覧への入口・今日の目安・週の目標・今週の予定・今日の単語の復習の行を出す。
+ * 予定が無ければ、今日の目安の代わりに予定を決めるカードを出す。1024px 以上は全部の行を出して張り付き、1024px 未満は週の目標から下を開閉の中に入れる
  */
 export function TodayPanel({
   className = "",
@@ -84,9 +102,15 @@ export function TodayPanel({
   rescues,
   resumeNotice,
   streakDays,
+  studyPlanSetupHref,
+  today,
   vocabularyDueCount,
   weeklyGoal,
+  weeklyPlan,
 }: TodayPanelProps) {
+  const todayPlanDay = weeklyPlan && findTodayPlanDay(weeklyPlan, today)
+  const detailsLabel = weeklyPlan ? "今週の予定と単語の復習" : "単語の復習"
+
   /**
    * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる
    */
@@ -111,27 +135,45 @@ export function TodayPanel({
             <Link className={ROW_LINK_CLASS} href="/passages">記事を選ぶ</Link>
           </dd>
         </div>
+
+        {weeklyPlan && todayPlanDay && (
+          <div className={ROW_CLASS}>
+            <dt className="text-fg-muted">今日の目安</dt>
+            <TodayTarget dailyMinutes={weeklyPlan.daily_minutes} day={todayPlanDay} />
+          </div>
+        )}
       </dl>
 
       {/**
-        * 1024px 未満はボードの上に来るので、週の目標と単語の復習は開閉に入れる。
+        * 初回の設定を閉じた人も、ホームに来れば予定を決められるようにする。畳んだときも出す
+        */}
+      {weeklyPlan === null && (
+        <div className="mt-3">
+          <StudyPlanPrompt isCompact HeadingTag="h3" href={studyPlanSetupHref} />
+        </div>
+      )}
+
+      {/**
+        * 1024px 未満はボードの上に来るので、週の目標から下の行は開閉に入れる。
         * 同じ行を 2 か所に描き、見えない方は display: none で読み上げからも外れる
         */}
       <dl className="hidden lg:block">
-        <TodayDetailRows vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} />
+        <TodayDetailRows today={today} vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} weeklyPlan={weeklyPlan} />
       </dl>
 
-      <details className="group border-t border-line lg:hidden">
-        <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md text-sm text-fg-muted ${FOCUS_RING_CLASS} [&::-webkit-details-marker]:hidden`}>
-          週の目標と単語の復習
-          <svg aria-hidden className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </summary>
-        <dl>
-          <TodayDetailRows vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} />
-        </dl>
-      </details>
+      {(weeklyPlan !== null || vocabularyDueCount !== null) && (
+        <details className="group border-t border-line lg:hidden">
+          <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md text-sm text-fg-muted ${FOCUS_RING_CLASS} [&::-webkit-details-marker]:hidden`}>
+            {detailsLabel}
+            <svg aria-hidden className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <dl>
+            <TodayDetailRows today={today} vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} weeklyPlan={weeklyPlan} />
+          </dl>
+        </details>
+      )}
     </Panel>
   )
 }

@@ -13,6 +13,7 @@ import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { pathRouter } from "../../../src/routes/path-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
@@ -25,7 +26,12 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
  * 渡したカタログ（既定は fixture）を本番と同じく下書きを出さずに読む、学習パスの取得の Controller を作る
  */
 const createPathController = (catalog = buildGrammarCatalogFixture()) =>
-  new PathGetController(new PackageGrammarContentRepository({ catalog, includeDrafts: false }), new DrizzleLearningPathRepository(testDb))
+  new PathGetController(
+    new PackageGrammarContentRepository({ catalog, includeDrafts: false }),
+    new DrizzleLearningPathRepository(testDb),
+    new DrizzleUserSubscriptionRepository(testDb),
+    null,
+  )
 
 const app = createTestApp()
 

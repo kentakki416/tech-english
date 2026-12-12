@@ -1,5 +1,6 @@
 import {
   addDaysToDate,
+  buildWeeklyStudyPlanDays,
   calculateStreakWithRescues,
   calculateXpTotal,
   type CalendarLevel,
@@ -7,12 +8,16 @@ import {
   convertStudySecondsToLevel,
   countDaysBetween,
   getWeekRange,
+  isPlannedStudyDate,
   listCompletedUnits,
   type PathUnitProgress,
   QUESTION_TYPES,
   type QuestionType,
+  type SavedStudySchedule,
   STREAK_RESCUE_EARN_INTERVAL,
   STREAK_RESCUE_MAX,
+  type StudyPlanDay,
+  type StudySchedule,
   type SubmittedReadingAttempt,
   type User,
   type UserGoal,
@@ -94,6 +99,11 @@ export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate"> & {
   weeklyTarget: number | null
 }
 
+/**
+ * 今週の予定と実績（月曜〜日曜の 7 日）
+ */
+export type WeeklyStudyPlanView = Pick<StudySchedule, "dailyMinutes"> & { days: StudyPlanDay[] }
+
 export type UserStats = {
   goal: GoalProgressView | null
   noAssist: Accuracy
@@ -116,10 +126,14 @@ export type UserStats = {
    */
   typeAccuracy: (Accuracy & { type: QuestionType })[]
   weakestQuestionType: QuestionType | null
+  /**
+   * 予定が無ければ null
+   */
+  weeklyPlan: WeeklyStudyPlanView | null
   xp: { thisWeek: number; total: number }
 }
 
-export type CalendarDayView = DailyStudySummary & { level: CalendarLevel }
+export type CalendarDayView = DailyStudySummary & { isPlanned: boolean; level: CalendarLevel }
 
 export type UserCalendar = {
   days: CalendarDayView[]
@@ -153,6 +167,12 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
   if (!user) return err(unauthorizedError("User not found"))
   return ok(user)
 }
+
+/**
+ * 目標の予定に、目標を最後に保存した日（timeZone での日付）を添えて返す。目標か予定が無ければ null
+ */
+const resolveSavedStudySchedule = (goal: UserGoal | null, timeZone: string): SavedStudySchedule | null =>
+  goal?.studySchedule ? { savedDate: formatDateInTimeZone(goal.updatedAt, timeZone), schedule: goal.studySchedule } : null
 
 /**
  * 正答数と設問の数に、正答率（四捨五入した整数 %）を足して返す。設問が 0 問なら正答率は null
@@ -233,7 +253,7 @@ const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone:
   }).length
 
 /**
- * マイページの学習の統計（連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・XP）を返す。ユーザーが無ければ 401。
+ * マイページの学習の統計（連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・今週の予定と実績・XP）を返す。ユーザーが無ければ 401。
  * 「今日」「今週」はリクエスト時点の users.timezone で求める。集計そのものは study_date だけで決まり、タイムゾーン変換はしない
  */
 export const getUserStats = async (
@@ -262,6 +282,7 @@ export const getUserStats = async (
     repo.streakRescueRepository.findByUserId(userId),
   ])
   const completedUnits = listCompletedUnits({ progress: resolveLearningPathProgress({ completions: pathCompletions, units: pathUnits }) })
+  const savedSchedule = resolveSavedStudySchedule(goal, user.timezone)
 
   const streakSummary = calculateStreakWithRescues({ rescues, studyDates, today })
   const studyDateSet = new Set(studyDates)
@@ -300,6 +321,9 @@ export const getUserStats = async (
     },
     typeAccuracy: typeCounts.map((count) => ({ ...calculateAccuracy(count), type: count.type })),
     weakestQuestionType: findWeakestQuestionType(typeCounts),
+    weeklyPlan: savedSchedule === null
+      ? null
+      : { dailyMinutes: savedSchedule.schedule.dailyMinutes, days: buildWeeklyStudyPlanDays(savedSchedule, week, weekDays) },
     xp: {
       thisWeek: calculateXpTotal({ ...weekXpActivities, completedUnitCount: countUnitsCompletedInWeek(completedUnits, user.timezone, week) }),
       total: calculateXpTotal({ ...xpActivities, completedUnitCount: completedUnits.length }),
@@ -320,13 +344,13 @@ const resolveDefaultCalendarRange = (today: string): { from: string; to: string 
 }
 
 /**
- * 学習カレンダーとして、from〜to の全日の学習の集計と色の段階（level）を、学習していない日も level 0 で返す。to は未来でもよい。
+ * 学習カレンダーとして、from〜to の全日の学習の集計と色の段階（level）と予定した日か（isPlanned）を、学習していない日も level 0 で返す。to は未来でもよい。
  * 期間を省略すれば年表示の範囲にする。from・to の片方だけ・from が to より後・366 日を超える期間は 400、ユーザーが無ければ 401
  */
 export const getUserCalendar = async (
   userId: number,
   range: { from?: string; to?: string },
-  repo: { learningRecordRepository: LearningRecordRepository; userRepository: UserRepository },
+  repo: LearningRecordRepo,
   deps: { now: Date },
 ): Promise<Result<UserCalendar>> => {
   if ((range.from === undefined) !== (range.to === undefined)) {
@@ -340,12 +364,17 @@ export const getUserCalendar = async (
 
   const userResult = await findUser(userId, repo)
   if (!userResult.ok) return userResult
-  const today = formatDateInTimeZone(deps.now, userResult.value.timezone)
+  const user = userResult.value
+  const today = formatDateInTimeZone(deps.now, user.timezone)
 
   const { from, to } = range.from !== undefined && range.to !== undefined
     ? { from: range.from, to: range.to }
     : resolveDefaultCalendarRange(today)
-  const summaries = await repo.learningRecordRepository.summarizeByDate(userId, { from, to })
+  const [summaries, goal] = await Promise.all([
+    repo.learningRecordRepository.summarizeByDate(userId, { from, to }),
+    repo.userGoalRepository.findByUserId(userId),
+  ])
+  const savedSchedule = resolveSavedStudySchedule(goal, user.timezone)
   const summaryByDate = new Map(summaries.map((summary) => [summary.date, summary]))
 
   const days = Array.from({ length: countDaysBetween(from, to) + 1 }, (_, index): CalendarDayView => {
@@ -361,6 +390,7 @@ export const getUserCalendar = async (
       cardCount: summary?.cardCount ?? 0,
       correctCount: summary?.correctCount ?? 0,
       date,
+      isPlanned: isPlannedStudyDate(savedSchedule, date),
       level,
       questionCount: summary?.questionCount ?? 0,
       rememberedCount: summary?.rememberedCount ?? 0,

@@ -14,10 +14,13 @@ export type VocabularyWordsQuery = Pick<GetVocabularyWordsQueryString, "cursor" 
  */
 const VOCABULARY_MASTERED_STAGE = 4
 
-export const VOCABULARY_WORD_STATUS_TABS: readonly { label: string, status: VocabularyWordStatus }[] = [
+/**
+ * 区分のタブの名前。narrowHiddenSuffix は名前の続きで、狭い画面では見た目だけ外す（読み上げの名前には残す）
+ */
+export const VOCABULARY_WORD_STATUS_TABS: readonly { label: string, narrowHiddenSuffix?: string, status: VocabularyWordStatus }[] = [
   { label: "これから", status: "new" },
   { label: "復習中", status: "learning" },
-  { label: "覚えた単語", status: "mastered" },
+  { label: "覚えた", narrowHiddenSuffix: "単語", status: "mastered" },
 ]
 
 /**

@@ -1,15 +1,23 @@
 import { getUserCalendar } from "../../../src/service/learning-record-service"
 
-import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, USER } from "./fixtures"
+import {
+  buildUserGoal,
+  createMockLearningRecordRepository,
+  createMockUserGoalRepository,
+  createMockUserRepository,
+  FIXED_NOW,
+  USER,
+} from "./fixtures"
 
 /**
- * LearningRecordRepository と UserRepository の mock を持つ repo を作る。ユーザーは居る
+ * LearningRecordRepository・UserGoalRepository・UserRepository の mock を持つ repo を作る。ユーザーは居て、目標は無い
  */
 const setup = () => {
   const learningRecordRepository = createMockLearningRecordRepository()
+  const userGoalRepository = createMockUserGoalRepository()
   const userRepository = createMockUserRepository()
   userRepository.findById.mockResolvedValue(USER)
-  return { learningRecordRepository, userRepository }
+  return { learningRecordRepository, userGoalRepository, userRepository }
 }
 
 /**
@@ -57,10 +65,10 @@ describe("getUserCalendar", () => {
         ok: true,
         value: {
           days: [
-            { attemptCount: 0, cardCount: 0, correctCount: 0, date: "2026-10-05", level: 0, questionCount: 0, rememberedCount: 0, studySeconds: 0 },
-            { attemptCount: 1, cardCount: 0, correctCount: 3, date: "2026-10-06", level: 1, questionCount: 4, rememberedCount: 0, studySeconds: 300 },
-            { attemptCount: 0, cardCount: 0, correctCount: 0, date: "2026-10-07", level: 0, questionCount: 0, rememberedCount: 0, studySeconds: 0 },
-            { attemptCount: 2, cardCount: 12, correctCount: 5, date: "2026-10-08", level: 4, questionCount: 8, rememberedCount: 9, studySeconds: 1801 },
+            { attemptCount: 0, cardCount: 0, correctCount: 0, date: "2026-10-05", isPlanned: false, level: 0, questionCount: 0, rememberedCount: 0, studySeconds: 0 },
+            { attemptCount: 1, cardCount: 0, correctCount: 3, date: "2026-10-06", isPlanned: false, level: 1, questionCount: 4, rememberedCount: 0, studySeconds: 300 },
+            { attemptCount: 0, cardCount: 0, correctCount: 0, date: "2026-10-07", isPlanned: false, level: 0, questionCount: 0, rememberedCount: 0, studySeconds: 0 },
+            { attemptCount: 2, cardCount: 12, correctCount: 5, date: "2026-10-08", isPlanned: false, level: 4, questionCount: 8, rememberedCount: 9, studySeconds: 1801 },
           ],
           from: "2026-10-05",
           to: "2026-10-08",
@@ -78,7 +86,41 @@ describe("getUserCalendar", () => {
 
       const result = await getUserCalendar(USER.id, { from: "2026-10-06", to: "2026-10-06" }, repo, { now: FIXED_NOW })
 
-      expect(result).toMatchObject({ ok: true, value: { days: [{ cardCount: 3, date: "2026-10-06", level: 1, studySeconds: 0 }] } })
+      expect(result).toMatchObject({ ok: true, value: { days: [{ cardCount: 3, date: "2026-10-06", isPlanned: false, level: 1, studySeconds: 0 }] } })
+    })
+
+    it("予定があれば、目標を保存した週の月曜から先の予定の曜日（月・水・金）を isPlanned にする", async () => {
+      const repo = setup()
+      /**
+       * Asia/Tokyo では 2026-10-07（水曜）
+       */
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ updatedAt: new Date("2026-10-07T03:00:00.000Z") }))
+
+      const result = await getUserCalendar(USER.id, { from: "2026-09-28", to: "2026-10-11" }, repo, { now: FIXED_NOW })
+
+      expect(result.ok).toBe(true)
+      if (result.ok) {
+        expect(result.value.days.filter((day) => day.isPlanned).map((day) => day.date)).toEqual(["2026-10-05", "2026-10-07", "2026-10-09"])
+      }
+      expect(repo.userGoalRepository.findByUserId).toHaveBeenCalledWith(USER.id)
+    })
+
+    it("目標を保存した日はユーザーのタイムゾーンで決める（UTC の日曜 15:30 は東京の月曜なので、その前の週は予定にしない）", async () => {
+      const repo = setup()
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ updatedAt: new Date("2026-10-04T15:30:00.000Z") }))
+
+      const result = await getUserCalendar(USER.id, { from: "2026-09-28", to: "2026-10-05" }, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.days.filter((day) => day.isPlanned).map((day) => day.date)).toEqual(["2026-10-05"])
+    })
+
+    it("目標に予定が無ければ、どの日も isPlanned は false", async () => {
+      const repo = setup()
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studySchedule: null }))
+
+      const result = await getUserCalendar(USER.id, { from: "2026-10-05", to: "2026-10-11" }, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.days.some((day) => day.isPlanned)).toBe(false)
     })
 
     it("to が未来の日（月表示の月末）でもその日まで返す", async () => {

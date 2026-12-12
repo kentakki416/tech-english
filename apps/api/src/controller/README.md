@@ -30,8 +30,8 @@
 | GET | `/api/user` | ユーザー | 自分のプロフィール（名前・email・アイコン・タイムゾーン）を返す |
 | PATCH | `/api/user` | ユーザー | 自分のタイムゾーンを変える |
 | DELETE | `/api/user` | ユーザー | 退会する |
-| GET | `/api/user/stats` | ユーザー | 自分の学習の成績（今日と累計・連続学習日数と救済・目標の進み・正答率・XP・最近の挑戦）を返す。救済は残りの数・上限・増える間隔を返す |
-| GET | `/api/user/calendar` | ユーザー | 自分の日ごとの学習の記録を返す |
+| GET | `/api/user/stats` | ユーザー | 自分の学習の成績（今日と累計・連続学習日数と救済・目標の進み・今週の予定と実績・正答率・XP・最近の挑戦）を返す。救済は残りの数・上限・増える間隔を返す。今週の予定と実績（`weekly_plan`）は月曜〜日曜の日ごとに、予定した日か・学習したか・学習した分・1 日の分数に届いたかを返す（予定が無ければ null） |
+| GET | `/api/user/calendar` | ユーザー | 自分の日ごとの学習の記録と、予定した日か（`is_planned`）を返す。予定の履歴は持たないので、目標を最後に保存した週より前の日は `false` |
 | GET | `/api/user/attempts` | ユーザー | 自分の提出済みの挑戦の記録を返す |
 | GET | `/api/user/goal` | ユーザー | 自分の学習の目標（目標の文・目標日・予定）を返す。予定を知らない mobile のために、予定から出した週の目標（`weekly_metric`・`weekly_target`）も返す |
 | PUT | `/api/user/goal` | ユーザー | 自分の学習の目標を保存する。予定は `study_schedule` か、予定を知らない画面の週の目標（`weekly_metric`・`weekly_target`）のどちらかで受け、週の目標は予定に直して保存する |
@@ -77,7 +77,7 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/path` | ユーザー | 自分の学習パス（ユニットとマスの状態・今のマス）を返す |
+| GET | `/api/path` | ユーザー | 自分の学習パス（ユニットとマスの状態・今のマス）を返す。今のプランでは確認問題と章末テストに鍵のかかる章（`required_plan` に届かない章）のマスは `locked` にし、今のマスはそれを飛ばす |
 | POST | `/api/path/celebrations` | ユーザー | 埋めたマスの演出を見たことを記録する |
 
 ## dictionary
@@ -100,12 +100,12 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/grammar-progress` | ユーザー | 自分の文法の進み（節ごとの正解の数・完了、章末テストの最高点・合格）を返す |
+| GET | `/api/grammar-progress` | ユーザー | 自分の文法の進み（節ごとの正解の数・完了、章末テストの最高点・合格）と、今のプランでは確認問題と章末テストに鍵のかかる章（`locked_chapter_keys`）を返す |
 | GET | `/api/grammar-progress/sections/:section_key` | ユーザー | 自分の節の進み（確認問題ごとの答えと正誤・完了できるか）を返す |
-| POST | `/api/grammar-progress/sections/:section_key/answers` | ユーザー | 確認問題 1 問の答えを採点して記録する |
-| POST | `/api/grammar-progress/sections/:section_key/complete` | ユーザー | 節を完了にし、得た報酬（XP・連続日数・学習パスのマス）を返す |
+| POST | `/api/grammar-progress/sections/:section_key/answers` | ユーザー | 確認問題 1 問の答えを採点して記録する。鍵のかかる章なら 403（`details[0].code` が `grammar_chapter_locked`） |
+| POST | `/api/grammar-progress/sections/:section_key/complete` | ユーザー | 節を完了にし、得た報酬（XP・連続日数・学習パスのマス）を返す。鍵のかかる章なら 403（`grammar_chapter_locked`） |
 | GET | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 自分の章末テストの成績と、最後の提出の答えを返す |
-| POST | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 章末テストの答えをまとめて採点して記録し、得た報酬を返す |
+| POST | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 章末テストの答えをまとめて採点して記録し、得た報酬を返す。鍵のかかる章なら 403（`grammar_chapter_locked`） |
 
 ## vocabulary
 
@@ -188,5 +188,5 @@
 | --- | --- | --- | --- |
 | GET | `/api/admin/user` | admin | ユーザーの一覧を返す |
 | GET | `/api/admin/user/:id` | admin | ユーザーの詳細（プロフィール・学習の成績・単語帳の数〈`/api/vocabulary/summary` と同じ形。上限と使った数も〉）を返す |
-| GET | `/api/admin/user/:id/calendar` | admin | ユーザーの日ごとの学習の記録を返す |
+| GET | `/api/admin/user/:id/calendar` | admin | ユーザーの日ごとの学習の記録と、予定した日かを返す（`/api/user/calendar` と同じ形） |
 | GET | `/api/admin/user/:id/attempts` | admin | ユーザーの挑戦の記録を返す |

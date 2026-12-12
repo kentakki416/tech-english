@@ -11,6 +11,8 @@ import { isJustSubmittedResult } from "@/features/attempt/attempt-result-href"
 import { buildExpiredResultRedirectHref } from "@/features/attempt/attempt-retry"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
+import { getUserPlan } from "@/features/plan/get-user-plan"
+import { pickReadAloudEntitlements } from "@/features/read-aloud/read-aloud-entitlements"
 import { ApiClientError } from "@/libs/api-client"
 import { resolveLoadedPageTitle } from "@/libs/page-title"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -53,11 +55,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AttemptResultPage({ params, searchParams }: Props) {
   const [{ id }, { from }] = await Promise.all([params, searchParams])
   /**
-   * 統計は累計を出すためだけに取る。取れなくても結果は出す（累計を出さないだけ）
+   * 統計は累計を出すためだけに、プランは読み上げの Pro だけの使い方を出すかを決めるためだけに取る。取れなくても結果は出す（累計を出さない・読み上げは全文の等速だけ）
    */
-  const [attempt, userStats] = await Promise.all([
+  const [attempt, userStats, userPlan] = await Promise.all([
     loadAttempt(id),
     getUserStats().catch(() => null),
+    getUserPlan().catch(() => null),
   ]).catch(redirectIfSessionRejected)
   if (attempt === null) notFound()
 
@@ -68,6 +71,7 @@ export default async function AttemptResultPage({ params, searchParams }: Props)
         <ResultScreen
           footerAd={<AdSlot placement="result_footer" />}
           isJustSubmitted={isJustSubmittedResult(from)}
+          readAloudEntitlements={pickReadAloudEntitlements(userPlan?.entitlements ?? null)}
           result={attempt}
           xpTotal={userStats?.xp.total ?? null}
         />
