@@ -8,6 +8,7 @@ import RandomPassageLoading from "@/app/(with-nav)/passages/random/loading"
 import ProgressLoading from "@/app/(with-nav)/progress/(overview)/loading"
 import HistoryLoading from "@/app/(with-nav)/progress/history/loading"
 import VocabularyLoading from "@/app/(with-nav)/vocabulary/loading"
+import VocabularyWordsLoading from "@/app/(with-nav)/vocabulary/words/loading"
 import ResultLoading from "@/app/attempts/[id]/result/loading"
 import VocabularySessionLoading from "@/app/vocabulary/session/loading"
 
@@ -16,6 +17,7 @@ const SCREENS_WITH_LUMI: [string, ComponentType][] = [
   ["読解の一覧", PassagesLoading],
   ["結果", ResultLoading],
   ["単語帳", VocabularyLoading],
+  ["単語の一覧", VocabularyWordsLoading],
   ["進捗", ProgressLoading],
   ["学習履歴", HistoryLoading],
 ]

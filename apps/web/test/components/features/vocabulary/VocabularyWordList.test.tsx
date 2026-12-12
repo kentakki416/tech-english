@@ -1,0 +1,118 @@
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+
+import type { VocabularyWordResponse } from "@repo/api-schema"
+
+import { VocabularyWordList } from "@/components/features/vocabulary/VocabularyWordList"
+
+const STARTER_WORD: VocabularyWordResponse = {
+  citation: "自作",
+  due_date: "2026-12-22",
+  lemma: "by default",
+  meaning_ja: "既定では（何も指定しなければ）",
+  meaning_source: "starter",
+  note_ja: null,
+  part_of_speech: "熟語",
+  passage: null,
+  sentence: { highlight_end: 10, highlight_start: 0, text: "By default, logs are written to standard output." },
+  stage: 3,
+  surface: "By default",
+}
+
+const DICTIONARY_WORD: VocabularyWordResponse = {
+  citation: null,
+  due_date: null,
+  lemma: "gallery",
+  meaning_ja: "画廊 / 美術館 / 回廊",
+  meaning_source: "dictionary",
+  note_ja: null,
+  part_of_speech: null,
+  passage: { id: 7, title: "Rendering lists" },
+  sentence: { highlight_end: 11, highlight_start: 4, text: "The gallery shows images." },
+  stage: null,
+  surface: "gallery",
+}
+
+describe("VocabularyWordList", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  describe("正常系", () => {
+    it("行に見出し語・品詞・最初の意味・段階を出す（辞書の意味は最初の語義だけ）", () => {
+      render(<VocabularyWordList initialPage={{ next_cursor: null, words: [STARTER_WORD, DICTIONARY_WORD] }} status="learning" />)
+
+      const [starterRow, dictionaryRow] = screen.getAllByRole("button", { expanded: false })
+      expect(starterRow.textContent).toBe("by default熟語既定では（何も指定しなければ）段階 3/4")
+      expect(dictionaryRow.textContent).toBe("gallery画廊これから")
+    })
+
+    it("単語を押すと意味と出会った 1 文を開き、もう一度押すと閉じる。自作の例文は「オリジナルの例文」と出す", async () => {
+      const user = userEvent.setup()
+      render(<VocabularyWordList initialPage={{ next_cursor: null, words: [STARTER_WORD] }} status="learning" />)
+      const row = screen.getByRole("button", { name: /by default/ })
+      const detail = document.getElementById(row.getAttribute("aria-controls")!)!
+
+      expect(detail.hidden).toBe(true)
+
+      await user.click(row)
+
+      expect(row.getAttribute("aria-expanded")).toBe("true")
+      expect(detail.hidden).toBe(false)
+      expect(within(detail).getByText("By default").tagName).toBe("MARK")
+      expect(within(detail).getByText("— オリジナルの例文")).toBeTruthy()
+      expect(within(detail).getByText("次の復習は 12月22日（火）")).toBeTruthy()
+
+      await user.click(row)
+
+      expect(row.getAttribute("aria-expanded")).toBe("false")
+      expect(detail.hidden).toBe(true)
+    })
+
+    it("問題で出会った単語は、開くと問題の題名と辞書の語義を出す", async () => {
+      const user = userEvent.setup()
+      render(<VocabularyWordList initialPage={{ next_cursor: null, words: [DICTIONARY_WORD] }} status="new" />)
+      const row = screen.getByRole("button", { name: /gallery/ })
+
+      await user.click(row)
+
+      const detail = document.getElementById(row.getAttribute("aria-controls")!)!
+      expect(within(detail).getByText("— Rendering lists より")).toBeTruthy()
+      expect(within(detail).getByText("回廊")).toBeTruthy()
+      expect(within(detail).getByText("英和辞書（一般的な意味）")).toBeTruthy()
+    })
+
+    it("「さらに表示」で、同じ区分の続きを見出し語の cursor を符号化して取り、後ろに足す", async () => {
+      const user = userEvent.setup()
+      const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ next_cursor: null, words: [DICTIONARY_WORD] })))
+      vi.stubGlobal("fetch", fetchMock)
+      render(<VocabularyWordList initialPage={{ next_cursor: "by default", words: [STARTER_WORD] }} status="learning" />)
+
+      await user.click(screen.getByRole("button", { name: "さらに表示" }))
+
+      expect(await screen.findByRole("button", { name: /gallery/ })).toBeTruthy()
+      expect(fetchMock).toHaveBeenCalledWith("/api/vocabulary/words?status=learning&cursor=by+default")
+      expect(screen.queryByRole("button", { name: "さらに表示" })).toBeNull()
+    })
+  })
+
+  describe("異常系", () => {
+    it("続きを読み込めなければ、失敗の文を出し、今の行は残す", async () => {
+      const user = userEvent.setup()
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })))
+      render(<VocabularyWordList initialPage={{ next_cursor: "by default", words: [STARTER_WORD] }} status="learning" />)
+
+      await user.click(screen.getByRole("button", { name: "さらに表示" }))
+
+      expect((await screen.findByRole("alert")).textContent).toBe("読み込めませんでした。時間をおいて再度お試しください。")
+      expect(screen.getByRole("button", { name: /by default/ })).toBeTruthy()
+    })
+
+    it("区分に単語が無ければ、区分ごとの案内と次の行動のリンクを出す", () => {
+      render(<VocabularyWordList initialPage={{ next_cursor: null, words: [] }} status="mastered" />)
+
+      expect(screen.getByText("覚えた単語はまだありません")).toBeTruthy()
+      expect(screen.getByRole("link", { name: "単語帳へ" }).getAttribute("href")).toBe("/vocabulary")
+    })
+  })
+})
