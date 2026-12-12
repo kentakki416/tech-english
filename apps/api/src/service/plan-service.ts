@@ -70,12 +70,12 @@ export const findDailyNewPassageUsage = async (
   deps: { promoProUntil: Date | null },
   options?: ReadOptions,
 ): Promise<DailyNewPassageUsage> => {
-  const [subscription, hasAttemptedPassage, usedCount] = await Promise.all([
-    repo.userSubscriptionRepository.findByUserId(input.user.id),
+  const [plan, hasAttemptedPassage, usedCount] = await Promise.all([
+    findCurrentPlan(input.user.id, repo, { now: input.now, promoProUntil: deps.promoProUntil }),
     repo.readingAttemptRepository.hasAttempted(input.user.id, input.passageId, options),
     repo.readingAttemptRepository.countNewPassagesStartedOn(input.user.id, { now: input.now, timeZone: input.user.timezone }, options),
   ])
-  const { dailyNewPassageLimit } = getEntitlements(resolvePlan({ now: input.now, promoProUntil: deps.promoProUntil, subscription }).plan)
+  const { dailyNewPassageLimit } = getEntitlements(plan)
   return { hasAttemptedPassage, limit: dailyNewPassageLimit, usedCount }
 }
 
