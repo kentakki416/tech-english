@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
 import { Button } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Keycap } from "@/components/ui/Keycap"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 
@@ -153,7 +154,7 @@ export function FlashCard({
             <div
               ref={cardRef}
               aria-roledescription="単語カード"
-              className="cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus/70 focus-visible:ring-offset-4 focus-visible:ring-offset-canvas"
+              className={`cursor-pointer rounded-xl ${FOCUS_RING_CLASS}`}
               onClick={flip}
               role="group"
               tabIndex={-1}
