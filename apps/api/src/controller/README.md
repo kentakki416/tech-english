@@ -62,7 +62,7 @@
 | GET | `/api/passage` | ユーザー | 公開中の問題の一覧を、難易度・タグ・未挑戦で絞り込み、新しい順・易しい順・短い順に並べて返す |
 | GET | `/api/passage/random` | ユーザー | 絞り込んだ公開中の問題から、まだ提出していない問題を 1 つ選ぶ。無ければ提出済みから選び、そのことを返す |
 | GET | `/api/passage/:id` | ユーザー | 挑戦を始める前の問題の概要（技術タグを含む）を返す |
-| POST | `/api/passage/:id/attempt` | ユーザー | 問題の挑戦を始める。期限内の挑戦中があればそれを返す |
+| POST | `/api/passage/:id/attempt` | ユーザー | 問題の挑戦を始める。期限内の挑戦中があればそれを返す。Free で今日（ユーザーのタイムゾーン）の新しい問題が 1 日の上限（`PLAN_LIMITS.dailyNewPassages`）に達していれば、前に挑戦の無い問題は 403（`details[0].code` が `daily_new_passage_limit`、`meta` に上限・残り・次の日の始まり） |
 
 ## attempt
 

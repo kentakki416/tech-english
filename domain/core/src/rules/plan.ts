@@ -1,5 +1,5 @@
 import { PLAN_LIMITS, PLANS } from "../const/plan"
-import type { Entitlements, Plan, ResolvedPlan, UserSubscription } from "../types/plan"
+import type { DailyNewPassageUsage, Entitlements, Plan, ResolvedPlan, UserSubscription } from "../types/plan"
 
 const FREE_ENTITLEMENTS: Entitlements = {
   canChangePlaybackRate: false,
@@ -78,3 +78,16 @@ export const getEntitlements = (plan: Plan): Entitlements =>
    * 呼び出し側が書き換えても定数に響かないよう、毎回写しを返す
    */
   ({ ...(plan === "pro" ? PRO_ENTITLEMENTS : FREE_ENTITLEMENTS) })
+
+/**
+ * 問題を新しく始めると、1 日の新しい問題の上限に当たるかを判定する。上限が無い（Pro）か、その問題に前の挑戦があれば（解き直し）当たらない。
+ * 当たるときは、上限を number に絞った usage として扱える
+ */
+export const isDailyNewPassageLimitReached = (usage: DailyNewPassageUsage): usage is DailyNewPassageUsage & { limit: number } =>
+  !usage.hasAttemptedPassage && usage.limit !== null && usage.usedCount >= usage.limit
+
+/**
+ * 今日まだ始められる新しい問題の数を返す。同時に始められて上限を超えていても 0 にする
+ */
+export const calculateRemainingDailyNewPassages = ({ limit, usedCount }: { limit: number; usedCount: number }): number =>
+  Math.max(0, limit - usedCount)

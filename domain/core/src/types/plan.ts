@@ -1,6 +1,8 @@
-import type { PLAN_SOURCES, PLANS } from "../const/plan"
+import type { PLAN_LIMIT_ERROR_CODES, PLAN_SOURCES, PLANS } from "../const/plan"
 
 export type Plan = (typeof PLANS)[number]
+
+export type PlanLimitErrorCode = (typeof PLAN_LIMIT_ERROR_CODES)[number]
 
 export type PlanSource = (typeof PLAN_SOURCES)[number]
 
@@ -17,6 +19,15 @@ export type UserSubscription = {
   userId: number
   createdAt: Date
   updatedAt: Date
+}
+
+/**
+ * 問題を新しく始めるときの、1 日の新しい問題の上限（null は上限なし）・今日始めた新しい問題の数（数え方は PLAN_LIMITS.dailyNewPassages）・その問題に前の挑戦があるか
+ */
+export type DailyNewPassageUsage = {
+  hasAttemptedPassage: boolean
+  limit: number | null
+  usedCount: number
 }
 
 export type ResolvedPlan = {

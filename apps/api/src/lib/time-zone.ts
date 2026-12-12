@@ -40,3 +40,50 @@ export const formatTimeInTimeZone = (instant: Date, timeZone: string): string =>
  * 日付（YYYY-MM-DD）の 0 時を、UTC からのずれが utcOffset（例 "+09:00"）の地域で見た時刻にして返す。夏時間の無いタイムゾーンにだけ使う
  */
 export const convertDateToStartInstant = (date: string, utcOffset: string): Date => new Date(`${date}T00:00:00${utcOffset}`)
+
+const HOUR_MILLISECONDS = 3_600_000
+
+/**
+ * 時刻での、タイムゾーンの地域の UTC からのずれ（ミリ秒。東が正）を返す。タイムゾーン名が不正なら RangeError を throw する
+ */
+const calculateUtcOffsetMilliseconds = (instant: Date, timeZone: string): number => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+    minute: "2-digit",
+    month: "2-digit",
+    second: "2-digit",
+    timeZone,
+    year: "numeric",
+  }).formatToParts(instant)
+  /**
+   * 日時の部品から type の値を数で取り出す。無ければ throw する
+   */
+  const findNumber = (type: Intl.DateTimeFormatPartTypes): number => {
+    const value = parts.find((part) => part.type === type)?.value
+    if (value === undefined) throw new Error(`Missing ${type} in formatted date-time: timeZone=${timeZone}`)
+    return Number(value)
+  }
+  const localMilliseconds = Date.UTC(findNumber("year"), findNumber("month") - 1, findNumber("day"), findNumber("hour"), findNumber("minute"), findNumber("second"))
+  /**
+   * 地域の時刻は秒までしか取れないので、時刻のミリ秒を落として比べる
+   */
+  return localMilliseconds - (instant.getTime() - instant.getUTCMilliseconds())
+}
+
+/**
+ * 時刻をタイムゾーンの地域で見た日の、次の日の始まり（最初の 0 時。0 時が無い日は日付が変わった時刻）を返す。タイムゾーン名が不正なら RangeError を throw する
+ */
+export const calculateNextDayStart = (instant: Date, timeZone: string): Date => {
+  /**
+   * 夏時間の始まりで 0 時が無い日と、終わりで 0 時が 2 回ある日があるので、0 時を直に求めず、今日の 23 時の 1 時間後にする
+   */
+  const lastHourLocalMilliseconds = Date.parse(`${formatDateInTimeZone(instant, timeZone)}T23:00:00.000Z`)
+  /**
+   * 今と 23 時の間でずれが変わる日（夏時間の始まり・終わり）があるので、今のずれで求めた 23 時のずれで求め直す
+   */
+  const roughLastHourMilliseconds = lastHourLocalMilliseconds - calculateUtcOffsetMilliseconds(instant, timeZone)
+  const lastHourMilliseconds = lastHourLocalMilliseconds - calculateUtcOffsetMilliseconds(new Date(roughLastHourMilliseconds), timeZone)
+  return new Date(lastHourMilliseconds + HOUR_MILLISECONDS)
+}
