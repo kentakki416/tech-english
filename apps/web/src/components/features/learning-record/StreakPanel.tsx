@@ -1,10 +1,11 @@
 import type { GetUserStatsResponse } from "@repo/api-schema"
 
+import { RescueExplanation } from "@/components/features/streak/RescueExplanation"
 import { RescuePips } from "@/components/features/streak/RescuePips"
-import { describeRecentDays } from "@/features/streak/streak-rescue"
+import { describeRecentDays, describeRescuesLeft } from "@/features/streak/streak-rescue"
 
 /**
- * 連続学習日数と最長の日数、直近の日ごとに学習したか・救済でお休みにしたかのマスと救済の残りを出し、最後の日のマスは学習していれば光らせる。
+ * 連続学習日数と最長の日数、直近の日ごとに学習したか・救済でお休みにしたかのマスと救済の残り・しくみを出し、最後の日のマスは学習していれば光らせる。
  * isEmpty なら、まだ記録が無いことだけを出す
  */
 export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: GetUserStatsResponse["streak"] }) {
@@ -37,10 +38,11 @@ export function StreakPanel({ isEmpty, streak }: { isEmpty: boolean, streak: Get
             {streak.rescues_max > 0 && (
               <span className="inline-flex items-center gap-1.5 text-fg-muted">
                 <RescuePips available={streak.rescues_available} max={streak.rescues_max} />
-                救済 残り {streak.rescues_available} つ
+                {describeRescuesLeft(streak.rescues_available)}
               </span>
             )}
           </div>
+          {streak.rescues_max > 0 && <RescueExplanation className="mt-3 border-t border-line pt-3" max={streak.rescues_max} />}
         </>
       )}
     </section>

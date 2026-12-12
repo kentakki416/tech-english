@@ -1,4 +1,4 @@
-import { buildRescueNoticeMessage, describeRecentDays, findRecentRescuedDates } from "@/features/streak/streak-rescue"
+import { buildRescueNoticeMessage, describeRecentDays, describeRescueRule, describeRescuesLeft, findRecentRescuedDates } from "@/features/streak/streak-rescue"
 
 /**
  * 直近の日の並びを、12-01 から 1 日ずつ、flags の学習した・救済した印で作る
@@ -61,7 +61,7 @@ describe("buildRescueNoticeMessage", () => {
 
     it("今日学んだ後で 2 日なら日数で言う", () => {
       const recentDays = buildDays([{ is_rescued: true }, { is_rescued: true }, { has_studied: true }])
-      expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-01", "2026-12-02"] })).toBe("学習しなかった 2 日をお休みにして、連続日数をつなぎました。救済は残り 0 つです")
+      expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-01", "2026-12-02"] })).toBe("学習しなかった 2 日をお休みにして、連続日数をつなぎました。救済はありません")
     })
 
     it("今日学んだ後で、おとといだけなら日付で言う", () => {
@@ -73,12 +73,12 @@ describe("buildRescueNoticeMessage", () => {
   describe("異常系", () => {
     it("今日まだ学んでいなければ、救済は見込みなので「今日学ぶと…つながります」と言う", () => {
       const recentDays = buildDays([{ has_studied: true }, { is_rescued: true }, {}])
-      expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-02"] })).toBe("昨日は救済でお休みにします。今日学ぶと、連続日数がつながります。救済は残り 0 つです")
+      expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-02"] })).toBe("昨日は救済でお休みにします。今日学ぶと、連続日数がつながります。救済はありません")
     })
 
     it("今日まだでも、昨日学んでいれば（おとといの救済は使用済み）「…つなぎました」と言う", () => {
       const recentDays = buildDays([{ has_studied: true }, { is_rescued: true }, { has_studied: true }, {}])
-      expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-02"] })).toBe("12月2日（水）はお休みにして、連続日数をつなぎました。救済は残り 0 つです")
+      expect(buildRescueNoticeMessage({ available: 0, recentDays, rescuedDates: ["2026-12-02"] })).toBe("12月2日（水）はお休みにして、連続日数をつなぎました。救済はありません")
     })
   })
 })
@@ -93,6 +93,28 @@ describe("describeRecentDays", () => {
   describe("異常系", () => {
     it("救済の日が無ければ学習した日だけ", () => {
       expect(describeRecentDays(buildDays([{ has_studied: true }, {}]))).toBe("直近 2 日の学習（学習した日 1 日）")
+    })
+  })
+})
+
+describe("describeRescuesLeft", () => {
+  describe("正常系", () => {
+    it("1 つ以上なら残りの数を言う", () => {
+      expect(describeRescuesLeft(2)).toBe("救済は残り 2 つです")
+    })
+  })
+
+  describe("異常系", () => {
+    it("0 なら「残り 0 つ」と言わず、救済が無いと言う", () => {
+      expect(describeRescuesLeft(0)).toBe("救済はありません")
+    })
+  })
+})
+
+describe("describeRescueRule", () => {
+  describe("正常系", () => {
+    it("自動でお休みにすること・増え方・持てる数（api の上限）を言う", () => {
+      expect(describeRescueRule(2)).toBe("救済は、学習しなかった日を自動でお休みにして、連続日数を切らさないしくみです。連続 7 日ごとに 1 つ増え、2 つまで持てます")
     })
   })
 })
