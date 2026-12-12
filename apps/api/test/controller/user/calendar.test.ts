@@ -140,7 +140,10 @@ describe("GET /api/user/calendar", () => {
 
     it("予定があれば、目標を保存した週の月曜から先の予定の曜日を is_planned にし、それより前の日は予定の曜日でも false", async () => {
       const { token, user } = await createTestUser()
-      await insertUserGoal(user.id, { dailyMinutes: 15, studyWeekdays: ["mon", "wed", "fri"] })
+      /**
+       * 月・水・金に 30 分ずつ（週の目標の列も 90 分でそろう）
+       */
+      await insertUserGoal(user.id)
       const weekStart = getWeekRange(formatToday("Asia/Tokyo")).start
       const from = addDaysToDate(weekStart, -7)
       const to = addDaysToDate(weekStart, 13)
