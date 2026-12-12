@@ -9,7 +9,7 @@ import {
   getRandomPassageResponseSchema,
 } from "@repo/api-schema"
 
-import { apiClient } from "@/libs/api-client"
+import { apiClient, ApiClientError } from "@/libs/api-client"
 
 import { buildPassageSearchParams, type PassageFilterQuery, type PassageListQuery } from "./passage-query"
 
@@ -29,11 +29,14 @@ export const passageApi = {
     return getPassageListResponseSchema.parse(raw)
   },
   /**
-   * filter に合う問題を 1 つ api に選ばせる（未挑戦のみの条件は付けない）。該当する問題が無ければ api が 404 を返し、ApiClientError を投げる
+   * filter に合う問題を 1 つ api に選ばせる（未挑戦のみの条件は付けない）。該当する問題が無ければ（api の 404）null
    */
-  getRandom: async (filter: PassageFilterQuery): Promise<GetRandomPassageResponse> => {
+  getRandom: async (filter: PassageFilterQuery): Promise<GetRandomPassageResponse | null> => {
     const params = buildPassageSearchParams({ ...filter, unattemptedOnly: false })
-    const raw = await apiClient.get<unknown>(`/api/passage/random?${params}`)
-    return getRandomPassageResponseSchema.parse(raw)
+    const raw = await apiClient.get<unknown>(`/api/passage/random?${params}`).catch((error: unknown) => {
+      if (error instanceof ApiClientError && error.status === 404) return null
+      throw error
+    })
+    return raw === null ? null : getRandomPassageResponseSchema.parse(raw)
   },
 }

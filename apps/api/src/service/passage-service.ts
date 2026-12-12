@@ -1,4 +1,4 @@
-import { calculateAliveSince, calculateExpiresAt } from "@repo/domain"
+import { calculateAliveSince, calculateExpiresAt, type PassageListSort } from "@repo/domain"
 import { badRequestError, err, notFoundError, ok, Result } from "@repo/errors"
 import { logger } from "@repo/logger"
 
@@ -60,8 +60,8 @@ const UNATTEMPTED_STATUS: PassageMyStatus = { attemptCount: 0, bestCorrectCount:
 const INCOMPLETE_PUBLISHED_LOG_LIMIT = 10
 
 /**
- * 公開中の問題の一覧を、絞り込みと cursor で 1 ページ分読み、問題ごとにそのユーザーの挑戦の状況（提出済みの数・最高正答数・期限内の挑戦中）を付けて返す。
- * 絞り込み後の件数と、公開中の問題があるソースのタグも返す。cursor が読めなければ 400。公開中なのに必要な列が欠けた問題があれば warn に残す
+ * 公開中の問題の一覧を、絞り込み・並べ替え・cursor で 1 ページ分読み、問題ごとにそのユーザーの挑戦の状況（提出済みの数・最高正答数・期限内の挑戦中）を付けて返す。
+ * 絞り込み後の件数と、公開中の問題があるソースのタグも返す。cursor が読めないか、別の並べ替えで作ったものなら 400。公開中なのに必要な列が欠けた問題があれば warn に残す
  */
 export const getPassageList = async (
   input: {
@@ -69,17 +69,18 @@ export const getPassageList = async (
     filter: PassageFilterInput
     limit: number
     now: Date
+    sort: PassageListSort
     unattemptedOnly: boolean
     userId: number
   },
   repo: PassageRepo,
 ): Promise<Result<PassageListView>> => {
-  const cursor = input.cursor === undefined ? null : decodePassageCursor(input.cursor)
+  const cursor = input.cursor === undefined ? null : decodePassageCursor(input.cursor, input.sort)
   if (input.cursor !== undefined && !cursor) return err(badRequestError("Invalid cursor"))
 
   const filter: PublishedPassageFilter = { ...input.filter, unattemptedByUserId: input.unattemptedOnly ? input.userId : null }
   const [fetchedSummaries, totalCount, tags, incompletePublishedIds] = await Promise.all([
-    repo.passageRepository.findPublishedPage(filter, { cursor, limit: input.limit + 1 }),
+    repo.passageRepository.findPublishedPage(filter, { cursor, limit: input.limit + 1, sort: input.sort }),
     repo.passageRepository.countPublished(filter),
     repo.passageRepository.findPublishedTags(),
     repo.passageRepository.findIncompletePublishedIds(INCOMPLETE_PUBLISHED_LOG_LIMIT),
@@ -93,7 +94,7 @@ export const getPassageList = async (
   const summaries = fetchedSummaries.slice(0, input.limit)
   const lastSummary = summaries[summaries.length - 1]
   const nextCursor = fetchedSummaries.length > input.limit && lastSummary
-    ? encodePassageCursor({ id: lastSummary.passage.id, publishedAt: lastSummary.passage.publishedAt })
+    ? encodePassageCursor(lastSummary.passage, input.sort)
     : null
 
   const attemptSummaries = await repo.readingAttemptRepository.summarizeByPassageIds(
@@ -112,22 +113,22 @@ export const getPassageList = async (
 }
 
 /**
- * 絞り込みに合う公開中の問題を 1 つ無作為に選び、その ID を返す。そのユーザーの未挑戦（提出済みが 0 件）から選び、無ければ挑戦済みも含めて選ぶ。
- * 合う問題が無ければ 404
+ * 絞り込みに合う公開中の問題を 1 つ無作為に選び、その ID と挑戦済みから選んだか（isAttempted）を返す。そのユーザーの未挑戦（提出済みが 0 件）から選び、
+ * 無ければ挑戦済みも含めて選ぶ（isAttempted: true）。合う問題が無ければ 404
  */
 export const getRandomPassageId = async (
   input: { filter: PassageFilterInput; userId: number },
   repo: PassageRepo,
-): Promise<Result<{ id: number }>> => {
+): Promise<Result<{ id: number; isAttempted: boolean }>> => {
   const unattemptedPassageId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: input.userId })
-  if (unattemptedPassageId !== null) return ok({ id: unattemptedPassageId })
+  if (unattemptedPassageId !== null) return ok({ id: unattemptedPassageId, isAttempted: false })
 
   const anyPassageId = await repo.passageRepository.findRandomPublishedId({ ...input.filter, unattemptedByUserId: null })
   if (anyPassageId === null) {
     logger.debug("PassageService: No published passage matches the filter", { filter: input.filter })
     return err(notFoundError("No passage matches the filter"))
   }
-  return ok({ id: anyPassageId })
+  return ok({ id: anyPassageId, isAttempted: true })
 }
 
 /**

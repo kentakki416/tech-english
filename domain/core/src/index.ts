@@ -39,6 +39,7 @@ export {
   CHUNK_REJECT_REASONS,
   PASSAGE_BLOCK_TYPES,
   PASSAGE_DIFFICULTIES,
+  PASSAGE_LIST_SORTS,
   PASSAGE_STATUSES,
   READING_WPM_BY_DIFFICULTY,
   SECONDS_PER_QUESTION,
@@ -241,6 +242,7 @@ export type {
   PassageBlockType,
   PassageChunk,
   PassageDifficulty,
+  PassageListSort,
   PassageStatus,
 } from "./types/passage"
 export type { PassageSegmentKind } from "./types/passage-segment"

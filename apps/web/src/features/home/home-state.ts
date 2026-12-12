@@ -45,27 +45,22 @@ const HOME_EVENING_HOUR = 18
 const PASSAGE_LIST_PATH = "/passages"
 
 /**
- * パスを読み込めなかったときの主要ボタン（HOME_PRIMARY_ACTIONS）の行き先。ボードが無くても学習を続けられるようにする
+ * パスを読み込めなかった・現在地が無いときの主要ボタン。行き先はおすすめの 1 問で、ボードが無くても学習を続けられるようにする
  */
-const RECOMMENDED_PASSAGE_PATH = "/passages/random"
-
-const HOME_PRIMARY_ACTIONS: Record<HomeState, HomePrimaryAction> = {
+const HOME_PRIMARY_ACTIONS: Record<HomeState, Omit<HomePrimaryAction, "href">> = {
   finished_today: {
     caption: "明日も続けると、連続学習日数が伸びます",
     heading: "今日の分は終わりました",
-    href: RECOMMENDED_PASSAGE_PATH,
     label: "もう 1 問解く",
   },
   first_time: {
     caption: "おすすめの 1 問を開きます",
     heading: "最初の 1 問から始めましょう",
-    href: RECOMMENDED_PASSAGE_PATH,
     label: "最初の 1 問を解く",
   },
   studying: {
     caption: "おすすめの 1 問を開きます",
     heading: "今日の 1 問を解きましょう",
-    href: RECOMMENDED_PASSAGE_PATH,
     label: "続きから",
   },
 }
@@ -136,17 +131,26 @@ export const determineHomeState = ({
 }
 
 /**
+ * ホームの主要ボタンをおすすめの 1 問へ向けるか（パスを読み込めなかったか、パスはあるのに現在地が無い）を判定する
+ */
+export const shouldRecommendPassage = ({ currentTile, pathStatus }: { currentTile: LearningPathTile | null, pathStatus: HomePathStatus }): boolean =>
+  pathStatus === "unavailable" || (pathStatus === "available" && !currentTile)
+
+/**
  * ホームの主要ボタン（見出し・説明・ボタンの文・行き先）を決める。いつもボードの次の文法のマス（現在地）へ向け、全部の章を終えたら、
- * 合格の印がまだの章末テストの受け直しを、無ければ読解の記事を選ぶ案内を出す。パスを読み込めなかった・現在地が無いときは、ランダムな 1 問へ向ける
+ * 合格の印がまだの章末テストの受け直しを、無ければ読解の記事を選ぶ案内を出す。パスを読み込めなかった・現在地が無いときは、おすすめの 1 問
+ * （recommendedPassageId。選べなかったら問題一覧）へ向ける
  */
 export const resolveHomePrimaryAction = ({
   currentTile,
   pathStatus,
+  recommendedPassageId = null,
   retakeTest = null,
   state,
 }: {
   currentTile: LearningPathTile | null
   pathStatus: HomePathStatus
+  recommendedPassageId?: number | null
   retakeTest?: GrammarRetakeTest | null
   state: HomeState
 }): HomePrimaryAction => {
@@ -159,7 +163,9 @@ export const resolveHomePrimaryAction = ({
     }
   }
   if (pathStatus === "completed" || pathStatus === "empty") return NO_TILE_ACTIONS[pathStatus]
-  if (pathStatus === "unavailable" || !currentTile) return HOME_PRIMARY_ACTIONS[state]
+  if (pathStatus === "unavailable" || !currentTile) {
+    return { ...HOME_PRIMARY_ACTIONS[state], href: recommendedPassageId === null ? PASSAGE_LIST_PATH : `/passages/${recommendedPassageId}` }
+  }
   /**
    * 挑戦中の読解があっても挑戦に替えない（文法のマスに付いたカードから読解へ行くと、マスと行き先が食い違うため。挑戦中は知らせの副のボタンで戻す）
    */
