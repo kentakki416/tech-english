@@ -166,6 +166,87 @@ describe("PathBoard", () => {
 
       expect(within(screen.getByRole("region", { name: "今日の 1 マスを進めましょう" })).getByRole("region", { name: "挑戦中の読解" })).toBeTruthy()
     })
+
+    describe("鍵のマス", () => {
+      /**
+       * 受動態のユニットを、キーとユニットの番号を替えた別の章のユニットにする
+       */
+      const relabelUnit = (unit: LearningPathUnit, key: string, order: number): LearningPathUnit => ({
+        ...unit,
+        chapter_key: key,
+        key,
+        order,
+        tiles: unit.tiles.map(tile => ({
+          ...tile,
+          key: tile.key.replace("passive-voice", key),
+          target: tile.target.type === "grammar_section"
+            ? { ...tile.target, section_key: tile.target.section_key.replace("passive-voice", key) }
+            : { ...tile.target, chapter_key: key },
+        })),
+      })
+
+      /**
+       * 2 つ目の章が鍵で、3 つ目の章の 1 マス目が現在地のボードを描き、鍵の章の 1 マス目のボタンを返す
+       */
+      const renderLockedBoard = () => {
+        renderBoard({
+          currentTileKey: "relative.basics",
+          units: [
+            buildUnit(["completed", "completed", "completed", "completed", "completed"]),
+            relabelUnit(buildUnit(["locked", "locked", "locked", "locked", "locked"]), "locked-chapter", 2),
+            relabelUnit(buildUnit(["current", "upcoming", "upcoming", "upcoming", "upcoming"]), "relative", 3),
+          ],
+        })
+        return screen.getByRole("button", { name: /ユニット 2 マス 1 .* 鍵/ })
+      }
+
+      it("鍵のマスを押すと、閉じるまで解説へのリンクと Pro の案内のカードを出し、upsell_impression を送る（画面は移らない）", () => {
+        const lockedTile = renderLockedBoard()
+
+        fireEvent.click(lockedTile)
+
+        const card = screen.getByRole("region", { name: "鍵のマス" })
+        expect(within(card).getByText("解説は Free でも読めます")).toBeTruthy()
+        expect(within(card).getByText("Pro なら、この章の確認問題と章末テストを解けます")).toBeTruthy()
+        expect(within(card).getAllByRole("link").map(link => [link.textContent, link.getAttribute("href")])).toEqual([
+          ["解説を読む", "/grammar/locked-chapter/basics"],
+          ["Pro プランを見る", "/settings/plan?from=locked_chapter"],
+        ])
+        expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_impression", properties: { feature: "grammar_chapter_locked", surface: "locked_chapter" } })
+      })
+
+      it.each([
+        ["閉じるボタン", () => fireEvent.click(within(screen.getByRole("region", { name: "鍵のマス" })).getByRole("button", { name: "閉じる" }))],
+        ["Esc", () => fireEvent.keyDown(window, { key: "Escape" })],
+      ])("開くとカードにフォーカスを移し、%sで閉じると開いたマスへフォーカスを戻す", (_label, close) => {
+        const lockedTile = renderLockedBoard()
+        lockedTile.focus()
+
+        fireEvent.click(lockedTile)
+        expect(document.activeElement).toBe(screen.getByRole("region", { name: "鍵のマス" }))
+        close()
+
+        expect(screen.queryByRole("region", { name: "鍵のマス" })).toBeNull()
+        expect(document.activeElement).toBe(lockedTile)
+      })
+
+      it("後ろの章が鍵のまま全部終えたら、カードを鍵でない最後のマスに付け、残りの章の問題は Pro で解けると出す", () => {
+        renderBoard({
+          currentTileKey: null,
+          isCompleted: true,
+          primaryAction: { caption: "", heading: "見える章をすべて終えました", href: "/passages", label: "読みたい記事を選ぶ" },
+          units: [
+            buildUnit(["completed", "completed", "completed", "completed", "completed"]),
+            relabelUnit(buildUnit(["locked", "locked", "locked", "locked", "locked"]), "locked-chapter", 2),
+          ],
+        })
+
+        const card = screen.getByRole("region", { name: "見える章をすべて終えました" })
+        expect(within(card).getByText("1 章まで完了")).toBeTruthy()
+        expect(screen.getByText("残りの章の問題は Pro で解けます")).toBeTruthy()
+        expect(screen.queryByText("次の章を準備しています")).toBeNull()
+      })
+    })
   })
 
   describe("画面の下の知らせ", () => {
@@ -338,57 +419,6 @@ describe("PathBoard", () => {
       fireEvent.keyDown(window, { key: "Enter" })
       await vi.advanceTimersByTimeAsync(0)
       expect(readLumiSrc()).toContain("lumi-proud")
-    })
-  })
-
-  describe("鍵のマス", () => {
-    /**
-     * 受動態のユニットを、キーとユニットの番号を替えた別の章のユニットにする
-     */
-    const relabelUnit = (unit: LearningPathUnit, key: string, order: number): LearningPathUnit => ({
-      ...unit,
-      chapter_key: key,
-      key,
-      order,
-      tiles: unit.tiles.map(tile => ({ ...tile, key: tile.key.replace("passive-voice", key) })),
-    })
-
-    it("鍵のマスを押すと、閉じるまで Pro の案内のカードを出し、upsell_impression を送る（画面は移らない）", () => {
-      renderBoard({
-        currentTileKey: "relative.basics",
-        units: [
-          buildUnit(["completed", "completed", "completed", "completed", "completed"]),
-          relabelUnit(buildUnit(["locked", "locked", "locked", "locked", "locked"]), "locked-chapter", 2),
-          relabelUnit(buildUnit(["current", "upcoming", "upcoming", "upcoming", "upcoming"]), "relative", 3),
-        ],
-      })
-
-      fireEvent.click(screen.getByRole("button", { name: /ユニット 2 マス 1 .* 鍵/ }))
-
-      const card = screen.getByRole("region", { name: "鍵のマス" })
-      expect(within(card).getByText("Pro なら、この章の確認問題と章末テストを解けます")).toBeTruthy()
-      expect(within(card).getByRole("link", { name: "Pro プランを見る" }).getAttribute("href")).toBe("/settings/plan?from=locked_chapter")
-      expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_impression", properties: { feature: "grammar_chapter_locked", surface: "locked_chapter" } })
-
-      fireEvent.click(within(card).getByRole("button", { name: "閉じる" }))
-      expect(screen.queryByRole("region", { name: "鍵のマス" })).toBeNull()
-    })
-
-    it("後ろの章が鍵のまま全部終えたら、カードを鍵でない最後のマスに付け、残りの章の問題は Pro で解けると出す", () => {
-      renderBoard({
-        currentTileKey: null,
-        isCompleted: true,
-        primaryAction: { caption: "", heading: "見える章をすべて終えました", href: "/passages", label: "読みたい記事を選ぶ" },
-        units: [
-          buildUnit(["completed", "completed", "completed", "completed", "completed"]),
-          relabelUnit(buildUnit(["locked", "locked", "locked", "locked", "locked"]), "locked-chapter", 2),
-        ],
-      })
-
-      const card = screen.getByRole("region", { name: "見える章をすべて終えました" })
-      expect(within(card).getByText("1 章まで完了")).toBeTruthy()
-      expect(screen.getByText("残りの章の問題は Pro で解けます")).toBeTruthy()
-      expect(screen.queryByText("次の章を準備しています")).toBeNull()
     })
   })
 

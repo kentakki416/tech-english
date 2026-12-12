@@ -9,6 +9,7 @@ import {
   hasLockedTile,
   type LearningPathTile,
   type LearningPathUnit,
+  resolveLockedTileReadHref,
   resolveTileHref,
   resolveTileIcon,
 } from "@/features/path/path-labels"
@@ -90,6 +91,15 @@ describe("resolveTileHref", () => {
     it("未到達と鍵のマスは開かない", () => {
       expect(resolveTileHref(buildTile({ state: "upcoming" }))).toBeNull()
       expect(resolveTileHref(buildTile({ state: "locked" }))).toBeNull()
+    })
+  })
+})
+
+describe("resolveLockedTileReadHref", () => {
+  describe("正常系", () => {
+    it("節の鍵のマスは節のページ、章末テストの鍵のマスは章のトップ", () => {
+      expect(resolveLockedTileReadHref(buildTile({ state: "locked" }))).toBe("/grammar/passive-voice/basics")
+      expect(resolveLockedTileReadHref({ ...TEST_TILE, state: "locked" })).toBe("/grammar/passive-voice")
     })
   })
 })

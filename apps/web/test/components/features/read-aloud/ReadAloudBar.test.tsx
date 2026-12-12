@@ -71,5 +71,35 @@ describe("ReadAloudBar", () => {
       fireEvent.keyDown(window, { key: "Escape" })
       expect(screen.queryByText("Pro なら、段落ごとに読み上げられます")).toBeNull()
     })
+
+    it.each([
+      ["閉じるボタン", () => fireEvent.click(screen.getByRole("button", { name: "閉じる" }))],
+      ["Esc", () => fireEvent.keyDown(window, { key: "Escape" })],
+    ])("案内を開くと吹き出しにフォーカスを移し、%sで閉じると速度のボタンへフォーカスを戻す", (_label, close) => {
+      render(<ReadAloudBarHarness />)
+      const speedButton = screen.getByRole("button", { name: "再生速度 1 倍。速さの変更は Pro" })
+      speedButton.focus()
+
+      fireEvent.click(speedButton)
+      expect(document.activeElement?.contains(screen.getByRole("link", { name: "Pro プランを見る" }))).toBe(true)
+      close()
+
+      expect(screen.queryByRole("link", { name: "Pro プランを見る" })).toBeNull()
+      expect(document.activeElement).toBe(speedButton)
+    })
+
+    it("吹き出しの外を押して閉じたときは、フォーカスを速度のボタンへ戻さない", () => {
+      render(<><button type="button">本文</button><ReadAloudBarHarness /></>)
+      const speedButton = screen.getByRole("button", { name: "再生速度 1 倍。速さの変更は Pro" })
+      speedButton.focus()
+      fireEvent.click(speedButton)
+
+      const outside = screen.getByRole("button", { name: "本文" })
+      outside.focus()
+      fireEvent.mouseDown(outside)
+
+      expect(screen.queryByRole("link", { name: "Pro プランを見る" })).toBeNull()
+      expect(document.activeElement).toBe(outside)
+    })
   })
 })

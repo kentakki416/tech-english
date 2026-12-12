@@ -1,6 +1,6 @@
 import type { GetLearningPathResponse } from "@repo/api-schema"
 
-import { buildGrammarSectionHref, buildGrammarTestHref } from "@/features/grammar/grammar-toc"
+import { buildGrammarChapterHref, buildGrammarSectionHref, buildGrammarTestHref } from "@/features/grammar/grammar-toc"
 
 export type LearningPathUnit = GetLearningPathResponse["units"][number]
 
@@ -93,6 +93,12 @@ export const resolveTileHref = (tile: LearningPathTile): string | null => {
     ? buildGrammarSectionHref(tile.target.section_key)
     : buildGrammarTestHref(tile.target.chapter_key)
 }
+
+/**
+ * 鍵のマスの、Free でも読める解説の URL を返す。節は節のページ、章末テストは章のトップ（節の一覧から解説を開く）
+ */
+export const resolveLockedTileReadHref = (tile: LearningPathTile): string =>
+  tile.target.type === "grammar_section" ? buildGrammarSectionHref(tile.target.section_key) : buildGrammarChapterHref(tile.target.chapter_key)
 
 /**
  * 学習パスのユニットの中から、現在地のマス（currentTileKey）を探す。現在地が無い・見つからなければ null

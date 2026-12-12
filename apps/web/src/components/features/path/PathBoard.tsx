@@ -23,6 +23,7 @@ import {
   findLastUnlockedTileKey,
   hasLockedTile,
   type LearningPathUnit,
+  resolveLockedTileReadHref,
   resolveTileHref,
   resolveTileIcon,
 } from "@/features/path/path-labels"
@@ -358,6 +359,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                   <PathLockedTileCard
                     key={tile.key}
                     left={`clamp(calc(min(100cqw - 16px, 280px) / 2 + 8px), ${buildTileLeft(resolveTileOffset(tileIndex, unitIndex))}, calc(100cqw - min(100cqw - 16px, 280px) / 2 - 8px))`}
+                    readHref={resolveLockedTileReadHref(tile)}
                     top={calculateTileTop(tileIndex) + 52}
                     onClose={closeLockedCard}
                   />

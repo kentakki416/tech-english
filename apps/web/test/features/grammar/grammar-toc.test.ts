@@ -18,6 +18,7 @@ import {
   formatGrammarSectionKindCounts,
   formatGrammarSectionNumber,
   formatGrammarTestBestScore,
+  hasUnfinishedLockedGrammarChapter,
   parseGrammarChapterStateFilter,
   resolveAdjacentGrammarPages,
   resolveGrammarChapterPrimaryAction,
@@ -413,6 +414,30 @@ describe("grammar-toc（章の進み）", () => {
       const progress = buildGrammarProgress({ completed: ALL_CORE_SECTIONS, tests: [{ best_correct_count: 3, chapter_key: "sentence-core", is_passed: false }] })
       expect(findFirstGrammarRetakeTest(catalog, progress)).toMatchObject({ href: "/grammar/sentence-core/test" })
       expect(findGrammarRetakeTestAfterAllChapters(catalog, progress)).toBeNull()
+    })
+  })
+
+  describe("hasUnfinishedLockedGrammarChapter", () => {
+    describe("正常系", () => {
+      it.each([
+        ["始めていない", buildGrammarProgress({ locked: ["passive-voice"] })],
+        ["節が残る", buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS.slice(0, 2), locked: ["passive-voice"] })],
+        ["章末テストが未受験", buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, locked: ["passive-voice"] })],
+        ["章末テストが不合格", buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, locked: ["passive-voice"], tests: [{ chapter_key: "passive-voice", is_passed: false }] })],
+      ])("鍵の章が%sなら true", (_label, progress) => {
+        expect(hasUnfinishedLockedGrammarChapter(catalog, progress)).toBe(true)
+      })
+    })
+
+    describe("異常系", () => {
+      it("鍵の章が無ければ false", () => {
+        expect(hasUnfinishedLockedGrammarChapter(catalog, buildGrammarProgress({}))).toBe(false)
+      })
+
+      it("Pro の間に鍵の章の節を全部終えて章末テストに合格していれば、Free に戻っても false", () => {
+        const progress = buildGrammarProgress({ completed: ALL_PASSIVE_SECTIONS, locked: ["passive-voice"], tests: [{ chapter_key: "passive-voice" }] })
+        expect(hasUnfinishedLockedGrammarChapter(catalog, progress)).toBe(false)
+      })
     })
   })
 

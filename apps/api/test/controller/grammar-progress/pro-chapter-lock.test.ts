@@ -23,11 +23,11 @@ const insertProSubscription = async (userId: number) =>
 /**
  * 節 alpha.one の 1 問目に正しく答える
  */
-const answerFirstExercise = async (token: string) =>
+const answerFirstExercise = async (token: string, clientActivityId: string = crypto.randomUUID()) =>
   request(app)
     .post("/api/grammar-progress/sections/alpha.one/answers")
     .set("Authorization", `Bearer ${token}`)
-    .send({ ...CORRECT_ANSWERS[0], active_seconds: 30, client_activity_id: crypto.randomUUID() })
+    .send({ ...CORRECT_ANSWERS[0], active_seconds: 30, client_activity_id: clientActivityId })
 
 /**
  * ユーザーの文法の活動の行の数を数える
@@ -78,6 +78,26 @@ describe("Pro の章の鍵", () => {
       expect(progressRes.body.locked_chapter_keys).toEqual([])
       expect(answerRes.status).toBe(200)
       expect(pathRes.body.current_tile_key).toBe("alpha.one")
+      expect(
+        await testDb
+          .select({ exerciseKey: grammarActivities.exerciseKey, isCorrect: grammarActivities.isCorrect, kind: grammarActivities.kind, sectionKey: grammarActivities.sectionKey })
+          .from(grammarActivities)
+          .where(eq(grammarActivities.userId, user.id)),
+      ).toEqual([{ exerciseKey: CORRECT_ANSWERS[0].exercise_key, isCorrect: true, kind: "answer", sectionKey: "alpha.one" }])
+    })
+
+    it("Pro の間に記録した答えの再送は、Pro が外れた後でも 403 にせず記録した正誤を返し、記録しなおさない", async () => {
+      const { token, user } = await createTestUser()
+      await insertProSubscription(user.id)
+      const clientActivityId = crypto.randomUUID()
+      await answerFirstExercise(token, clientActivityId)
+      await testDb.delete(userSubscriptions).where(eq(userSubscriptions.userId, user.id))
+
+      const res = await answerFirstExercise(token, clientActivityId)
+
+      expect(res.status).toBe(200)
+      expect(res.body.is_correct).toBe(true)
+      expect(await countActivityRows(user.id)).toBe(1)
     })
   })
 

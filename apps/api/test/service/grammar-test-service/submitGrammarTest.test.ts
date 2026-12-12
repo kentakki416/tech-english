@@ -358,6 +358,17 @@ describe("submitGrammarTest（Pro の章の鍵）", () => {
       expect(result.ok).toBe(true)
       expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledTimes(1)
     })
+
+    it("Free でも、Pro の間に記録した同じ client_activity_id の再送は 403 にせず、記録した正答数を返す", async () => {
+      const { deps, eventTracker, repo } = setupLocked()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildTestActivity({ correctCount: 3 }))
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+
+      expect(result.ok && result.value.correctCount).toBe(3)
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([])
+    })
   })
 
   describe("異常系", () => {
@@ -367,7 +378,7 @@ describe("submitGrammarTest（Pro の章の鍵）", () => {
       const result = await submitGrammarTest(USER.id, buildInput(3), repo, deps)
 
       expect(result).toMatchObject(LOCKED_ERROR)
-      expect(repo.transactionRunner.run).not.toHaveBeenCalled()
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
       expect(eventTracker.inputs).toEqual([LOCKED_EVENT])
     })
   })

@@ -357,6 +357,22 @@ describe("completeGrammarSection（Pro の章の鍵）", () => {
         TX,
       )
     })
+
+    it("Free でも、Pro の間に記録した同じ client_activity_id の再送は 403 にせず、その活動で初めて完了したかを返す", async () => {
+      const { deps, eventTracker, repo } = setupLocked()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(
+        buildGrammarActivity({ id: 100, answer: null, exerciseKey: null, isCorrect: null, kind: "complete" }),
+      )
+      repo.grammarProgressRepository.findProgress.mockResolvedValue(
+        buildProgress({ completedActivityId: 100, completedAt: FIXED_NOW, completedStudyDate: TODAY, correctCount: 3 }),
+      )
+
+      const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+
+      expect(result).toEqual({ ok: true, value: { isFirstCompletion: true } })
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([])
+    })
   })
 
   describe("異常系", () => {
@@ -366,7 +382,8 @@ describe("completeGrammarSection（Pro の章の鍵）", () => {
       const result = await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
 
       expect(result).toMatchObject(LOCKED_ERROR)
-      expect(repo.transactionRunner.run).not.toHaveBeenCalled()
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(repo.grammarProgressRepository.markCompleted).not.toHaveBeenCalled()
       expect(eventTracker.inputs).toEqual([LOCKED_EVENT])
     })
   })

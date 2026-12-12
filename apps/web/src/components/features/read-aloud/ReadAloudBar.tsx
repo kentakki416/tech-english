@@ -9,6 +9,7 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { IconButton } from "@/components/ui/IconButton"
 import { Keycap } from "@/components/ui/Keycap"
 import { PLAYBACK_RATE_UPSELL, type ProUpsell } from "@/features/plan/pro-upsell"
+import { useFocusReturn } from "@/libs/use-focus-return"
 
 import type { ReadAloudAvailability, ReadAloudPlayback } from "./use-read-aloud"
 import { READ_ALOUD_RATES, type ReadAloudRate } from "./use-read-aloud-rate"
@@ -110,10 +111,12 @@ function LockedSpeedButton({ onPress }: { onPress: () => void }) {
 }
 
 /**
- * バーの上に出す Pro の案内（upsell）の吹き出し。閉じるボタン・吹き出しの外を押す・Esc で onClose を呼ぶ
+ * バーの上に出す Pro の案内（upsell）の吹き出し。開いたら吹き出しにフォーカスを移す（次の Tab で「Pro プランを見る」へ）。
+ * 閉じるボタン・Esc では onClose を呼んで開いたボタンへフォーカスを戻し、吹き出しの外を押したときは onClose だけを呼ぶ（押した先のフォーカスを残す）
  */
 function ReadAloudUpsellPopover({ upsell, onClose }: { upsell: ProUpsell, onClose: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const close = useFocusReturn(containerRef, onClose)
 
   useEffect(() => {
     /**
@@ -126,7 +129,7 @@ function ReadAloudUpsellPopover({ upsell, onClose }: { upsell: ProUpsell, onClos
      * Esc を押したら閉じる
      */
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
+      if (event.key === "Escape") close()
     }
     window.addEventListener("mousedown", closeOnOutside)
     window.addEventListener("keydown", closeOnEscape)
@@ -134,19 +137,20 @@ function ReadAloudUpsellPopover({ upsell, onClose }: { upsell: ProUpsell, onClos
       window.removeEventListener("mousedown", closeOnOutside)
       window.removeEventListener("keydown", closeOnEscape)
     }
-  }, [onClose])
+  }, [close, onClose])
 
   return (
     <div
       ref={containerRef}
       aria-live="polite"
-      className="absolute right-0 bottom-full mb-2 w-[min(100%,280px)] rounded-lg border border-line-strong bg-raised py-3 pr-10 pl-4 shadow-[0_12px_32px_rgb(0_0_0/0.45)]"
+      className="absolute right-0 bottom-full mb-2 w-[min(100%,280px)] rounded-lg border border-line-strong bg-raised py-3 pr-10 pl-4 shadow-[0_12px_32px_rgb(0_0_0/0.45)] outline-none"
+      tabIndex={-1}
     >
       <ProUpsellLink upsell={upsell} />
       <button
         aria-label="閉じる"
         className={`absolute top-1 right-1 grid size-11 place-items-center rounded-md text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`}
-        onClick={onClose}
+        onClick={close}
         type="button"
       >
         <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -220,7 +224,10 @@ export function ReadAloudBar({
 
   return (
     <div className="relative flex h-12 items-center gap-2 rounded-xl border border-line-strong bg-raised/95 px-2 shadow-[0_10px_30px_rgb(0_0_0/0.35)] backdrop-blur sm:gap-3">
-      {upsell && <ReadAloudUpsellPopover upsell={upsell} onClose={closeUpsell} />}
+      {/**
+        * 開いたまま別の案内に替わったときも、開き直してフォーカスと戻し先を取り直す
+        */}
+      {upsell && <ReadAloudUpsellPopover key={upsell.feature} upsell={upsell} onClose={closeUpsell} />}
       <IconButton
         disabled={availability === "loading"}
         label={isPlaying ? "読み上げを一時停止" : isActive ? "読み上げを再開" : "全文を読み上げ"}
