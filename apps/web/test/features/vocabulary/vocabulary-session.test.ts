@@ -1,4 +1,4 @@
-import { describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
+import { describeCardSource, describeMeaningSource, hasReachedDailyNewWordLimit } from "@/features/vocabulary/vocabulary-session"
 
 describe("describeCardSource", () => {
   describe("正常系", () => {
@@ -27,6 +27,18 @@ describe("describeMeaningSource", () => {
       ["starter", "この文での意味"],
     ] as const)("%s は %s", (meaningSource, label) => {
       expect(describeMeaningSource(meaningSource)).toBe(label)
+    })
+  })
+})
+
+describe("hasReachedDailyNewWordLimit", () => {
+  describe("正常系", () => {
+    it.each([
+      ["上限まで出し終え、まだ出ていない単語が残っている日は true", { new_count: 297, today_new_count: 0 }, true],
+      ["今日出す新しい単語がまだあれば false", { new_count: 297, today_new_count: 20 }, false],
+      ["まだ出ていない単語が無ければ false", { new_count: 0, today_new_count: 0 }, false],
+    ])("%s", (_, summary, expected) => {
+      expect(hasReachedDailyNewWordLimit(summary)).toBe(expected)
     })
   })
 })
