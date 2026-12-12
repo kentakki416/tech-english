@@ -3,6 +3,10 @@
  * クライアントから受け取ると、送るだけで記録を偽造できるため
  */
 export const CLIENT_REPORTABLE_EVENT_NAMES = [
+  "ad_click",
+  "ad_dismissed",
+  "ad_impression",
+  "ad_unfilled",
   "memo_created",
   "memo_deleted",
   "memo_updated",

@@ -1,12 +1,14 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState, useTransition } from "react"
+import { Fragment, type ReactNode, useState, useTransition } from "react"
 
 import type { GetPassageListResponse } from "@repo/api-schema"
 
+import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
 import { Button } from "@/components/ui/Button"
 import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { shouldPlaceListInlineAdAfterRow } from "@/features/ad/ad-slot"
 import {
   buildPassageListPath,
   buildPassageSearchParams,
@@ -19,9 +21,13 @@ import { PASSAGE_TABLE_FRAME_CLASS, PASSAGE_TABLE_ROWS_CLASS, PassageListColumnH
 
 /**
  * 問題の一覧を、1024px 未満はカード、1024px 以上は列の名前の付いた表で表示する。「さらに表示」で 2 ページ目以降を取得して後ろに足し、
- * 1 件も無いときは空の案内（絞り込み中なら解除のボタン）を表示する
+ * 1 件も無いときは空の案内（絞り込み中なら解除のボタン）を表示する。inlineAd（広告の枠）は行の間に 1 つだけ置く
  */
-export function PassageList({ condition, initialPage }: { condition: PassageListCondition, initialPage: GetPassageListResponse }) {
+export function PassageList({ condition, initialPage, inlineAd }: {
+  condition: PassageListCondition
+  initialPage: GetPassageListResponse
+  inlineAd?: ReactNode
+}) {
   const router = useRouter()
   const [passages, setPassages] = useState(initialPage.passages)
   const [nextCursor, setNextCursor] = useState(initialPage.next_cursor)
@@ -80,7 +86,12 @@ export function PassageList({ condition, initialPage }: { condition: PassageList
       <div className={PASSAGE_TABLE_FRAME_CLASS}>
         <PassageListColumnHeader />
         <ul className={PASSAGE_TABLE_ROWS_CLASS}>
-          {passages.map(passage => <li key={passage.id}><PassageListRow passage={passage} /></li>)}
+          {passages.map((passage, index) => (
+            <Fragment key={passage.id}>
+              <li><PassageListRow passage={passage} /></li>
+              {inlineAd && shouldPlaceListInlineAdAfterRow({ rowCount: passages.length, rowIndex: index }) && <li className={AD_SLOT_CONTAINER_CLASS}>{inlineAd}</li>}
+            </Fragment>
+          ))}
         </ul>
       </div>
       {nextCursor !== null && (

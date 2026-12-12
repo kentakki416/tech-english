@@ -1,3 +1,5 @@
+import { findCookieValue } from "@/libs/cookie"
+
 export const GRAMMAR_TRANSLATION_COOKIE = "grammar_translation"
 
 /**
@@ -8,9 +10,4 @@ export const isTranslationHiddenCookie = (value: string | undefined): boolean =>
 /**
  * `document.cookie`（`a=1; b=2`）から和訳の cookie の値を取り出す
  */
-export const findTranslationCookieValue = (cookieHeader: string): string | undefined =>
-  cookieHeader
-    .split(";")
-    .map(pair => pair.trim())
-    .find(pair => pair.startsWith(`${GRAMMAR_TRANSLATION_COOKIE}=`))
-    ?.slice(GRAMMAR_TRANSLATION_COOKIE.length + 1)
+export const findTranslationCookieValue = (cookieHeader: string): string | undefined => findCookieValue(cookieHeader, GRAMMAR_TRANSLATION_COOKIE)
