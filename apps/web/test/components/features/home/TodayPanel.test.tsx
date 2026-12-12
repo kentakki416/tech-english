@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import type { ComponentProps } from "react"
 
 import { TodayPanel } from "@/components/features/home/TodayPanel"
@@ -41,10 +42,28 @@ describe("TodayPanel", () => {
       expect(within(findRowValue("連続学習日数")).getByText("連続学習 12 日。今日は学習済み。救済は残り 2 つ")).toBeTruthy()
     })
 
-    it("連続学習日数の行に救済の残りを数で出す", () => {
+    it("連続学習日数の行に救済の残りを、ナビの読み上げと同じ言い方で出す", () => {
       renderPanel({ rescues: { available: 1, max: 2 } })
 
-      expect(within(findRowValue("連続学習日数")).getByText("救済 1 / 2")).toBeTruthy()
+      expect(within(findRowValue("連続学習日数")).getByText("救済は残り 1 つ")).toBeTruthy()
+    })
+
+    it("「救済とは」を押すと救済のしくみの説明を開き、もう一度押すと閉じる", async () => {
+      const user = userEvent.setup()
+      renderPanel({ rescues: { available: 0, max: 2 } })
+
+      const button = screen.getByRole("button", { name: "救済とは" })
+      expect(button.getAttribute("aria-expanded")).toBe("false")
+      expect(screen.queryByText(/自動でお休みにして/)).toBeNull()
+
+      await user.click(button)
+      expect(button.getAttribute("aria-expanded")).toBe("true")
+      const explanation = screen.getByText(/自動でお休みにして/).parentElement
+      expect(explanation?.id).toBe(button.getAttribute("aria-controls"))
+      expect(explanation?.textContent).toContain("2 つまで持てます")
+
+      await user.click(button)
+      expect(screen.queryByText(/自動でお休みにして/)).toBeNull()
     })
 
     it("連続学習日数の次の行に、読解の一覧へ記事を選びに行く文字のリンクを出す", () => {
@@ -103,6 +122,13 @@ describe("TodayPanel", () => {
   })
 
   describe("異常系", () => {
+    it("救済の上限が 0 なら、救済の残りと「救済とは」を出さない", () => {
+      renderPanel({ rescues: { available: 0, max: 0 } })
+
+      expect(findRowValue("連続学習日数").textContent).not.toContain("救済")
+      expect(screen.queryByRole("button", { name: "救済とは" })).toBeNull()
+    })
+
     it("復習の枚数が取れなかったときは、単語の復習の行を出さない", () => {
       renderPanel({ vocabularyDueCount: null })
 

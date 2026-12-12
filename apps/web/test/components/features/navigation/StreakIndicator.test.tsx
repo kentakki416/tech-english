@@ -24,6 +24,12 @@ describe("StreakIndicator", () => {
       expect(screen.getByText("連続学習 0 日。今日はまだ学習していません")).toBeTruthy()
     })
 
+    it("救済が 0 なら「残り 0 つ」と言わず、残っていないと読み上げる", () => {
+      render(<StreakIndicator current={3} hasStudiedToday={false} rescues={{ available: 0, max: 2 }} />)
+
+      expect(screen.getByText("連続学習 3 日。今日はまだ学習していません。救済は残っていません")).toBeTruthy()
+    })
+
     it("救済の上限が 0 なら救済を読み上げない", () => {
       render(<StreakIndicator current={3} hasStudiedToday={false} rescues={{ available: 0, max: 0 }} />)
 

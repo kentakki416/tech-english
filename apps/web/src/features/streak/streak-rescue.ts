@@ -7,6 +7,23 @@ type UserStreak = GetUserStatsResponse["streak"]
 type RecentDay = UserStreak["recent_days"][number]
 
 /**
+ * 救済が 1 つ増える連続日数の間隔（API の STREAK_RESCUE_EARN_INTERVAL と同じ値。web は @repo/domain を import できないので、ここに置く）
+ */
+const STREAK_RESCUE_EARN_INTERVAL = 7
+
+/**
+ * 救済の残りの数を文にする。1 つ以上なら残りの数を言い、0 なら「残り 0 つ」と言わずに残っていないと言う
+ */
+export const describeRescuesLeft = (available: number): string =>
+  available > 0 ? `救済は残り ${available} つ` : "救済は残っていません"
+
+/**
+ * 救済のしくみ（学習しなかった日を自動でお休みにすること・増える間隔・持てる数 max）を説明する文を作る
+ */
+export const describeRescueRule = (max: number): string =>
+  `救済は、学習しなかった日を自動でお休みにして、連続日数を切らさないしくみです。連続 ${STREAK_RESCUE_EARN_INTERVAL} 日ごとに 1 つ増え、${max} つまで持てます`
+
+/**
  * 今日（recent_days の末尾）より前の直近の日のうち、救済でお休みにした日を古い順に返す。見るのは救済の上限の日数だけ。
  * 続けて効くのは多くて上限の日数なので、それより前の救済の日（直近 14 日に残っている日）は、もう知らせ終えたものとして扱う
  */
@@ -37,8 +54,8 @@ export const buildRescueNoticeMessage = ({
     ? `${firstDate === yesterday ? "昨日" : formatDayLabel(firstDate)}は`
     : `学習しなかった ${rescuedDates.length} 日を`
   return isPending
-    ? `${target}救済でお休みにします。今日学ぶと、連続日数がつながります。救済は残り ${available} つです`
-    : `${target}お休みにして、連続日数をつなぎました。救済は残り ${available} つです`
+    ? `${target}救済でお休みにします。今日学ぶと、連続日数がつながります。${describeRescuesLeft(available)}`
+    : `${target}お休みにして、連続日数をつなぎました。${describeRescuesLeft(available)}`
 }
 
 /**

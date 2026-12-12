@@ -9,6 +9,8 @@ import { ProgressBar } from "@/components/ui/ProgressBar"
 import type { WeeklyGoalSummary } from "@/features/home/home-state"
 import { defineClassNames } from "@/libs/class-names"
 
+import { TodayStreakValue } from "./TodayStreakValue"
+
 /**
  * 値（dd）が名前と同じ行に入りきらないときは次の行へ回す。dd には ml-auto を付け、回った後も右に寄せる
  */
@@ -96,10 +98,7 @@ export function TodayPanel({
       <dl className="mt-3">
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">連続学習日数</dt>
-          <dd className="ml-auto flex items-center gap-3">
-            <StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} rescues={rescues} />
-            {rescues.max > 0 && <span aria-hidden className="text-xs text-fg-muted tabular-nums">救済 {rescues.available} / {rescues.max}</span>}
-          </dd>
+          <TodayStreakValue indicator={<StreakIndicator current={streakDays} hasStudiedToday={hasStudiedToday} rescues={rescues} />} rescues={rescues} />
         </div>
 
         {/**
