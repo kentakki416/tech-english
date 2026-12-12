@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import { updateUserGoalRequestSchema } from "@repo/api-schema"
 
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
-import { DEFAULT_STUDY_SCHEDULE_PLAN, readStudyScheduleFromFormData } from "@/features/learning-record/study-schedule"
+import { DEFAULT_STUDY_SCHEDULE_PLAN, readStudyScheduleFromFormData, type StudyScheduleFormValues } from "@/features/learning-record/study-schedule"
 
 export type WelcomeFormState = { message: string | null }
 
@@ -14,7 +14,7 @@ export type WelcomeFormState = { message: string | null }
  * 初回の設定の予定を保存し、ホームへ移す。目標を保存済みなら上書きせずにホームへ移す。
  * 予定が不正なとき・api が失敗したときは失敗の文を返す
  */
-const saveStudyScheduleAndGoHome = async (studySchedule: { daily_minutes: number, weekdays: string[] }): Promise<WelcomeFormState> => {
+const saveStudyScheduleAndGoHome = async (studySchedule: StudyScheduleFormValues): Promise<WelcomeFormState> => {
   const parsed = updateUserGoalRequestSchema.safeParse({ goal_text: null, study_schedule: studySchedule, target_date: null })
   if (!parsed.success) return { message: "選んだ予定を確認してください。" }
 

@@ -20,6 +20,11 @@ export type StudySchedulePlan = {
 }
 
 /**
+ * フォームから読んだ予定（api に送る形。値は未検証）
+ */
+export type StudyScheduleFormValues = { daily_minutes: number, weekdays: string[] }
+
+/**
  * 学ぶ曜日のチェックボックスの name（選んだ曜日の数だけ値が送られる）
  */
 export const STUDY_WEEKDAY_FIELD_NAME = "study_weekday"
@@ -91,7 +96,7 @@ export const formatWeeklyStudyPlan = (plan: StudySchedulePlan): string => {
 /**
  * フォームの曜日と 1 日の分数を、api に送る予定の形にする。曜日を 1 つも選んでいなければ null（予定なし）。値は api のスキーマで検証する
  */
-export const readStudyScheduleFromFormData = (formData: FormData): { daily_minutes: number, weekdays: string[] } | null => {
+export const readStudyScheduleFromFormData = (formData: FormData): StudyScheduleFormValues | null => {
   const weekdays = formData.getAll(STUDY_WEEKDAY_FIELD_NAME).filter((value): value is string => typeof value === "string")
   if (weekdays.length === 0) return null
   return { daily_minutes: Number(formData.get(DAILY_MINUTES_FIELD_NAME)), weekdays }

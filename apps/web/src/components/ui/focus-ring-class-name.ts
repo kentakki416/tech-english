@@ -12,6 +12,6 @@ export const FOCUS_RING_CLASS = defineClassNames("focus-visible:outline-2 focus-
 export const HAS_FOCUS_RING_CLASS = defineClassNames("has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus")
 
 /**
- * HAS_FOCUS_RING_CLASS の、`group` の中の別の要素（見た目の丸など）に輪を出す版
+ * HAS_FOCUS_RING_CLASS の、`group/weekday` の中の別の要素（曜日の丸）に輪を出す版
  */
-export const GROUP_HAS_FOCUS_RING_CLASS = defineClassNames("group-has-focus-visible:outline-2 group-has-focus-visible:outline-offset-2 group-has-focus-visible:outline-focus")
+export const WEEKDAY_GROUP_HAS_FOCUS_RING_CLASS = defineClassNames("group-has-focus-visible/weekday:outline-2 group-has-focus-visible/weekday:outline-offset-2 group-has-focus-visible/weekday:outline-focus")
