@@ -1,6 +1,8 @@
 import Form from "next/form"
 import Link from "next/link"
 
+import { VOCABULARY_WORD_SEARCH_QUERY_MAX_LENGTH } from "@repo/api-schema"
+
 import { Button } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { buildVocabularyWordListPath, type VocabularyWordStatus } from "@/features/vocabulary/vocabulary-word-list"
@@ -45,7 +47,7 @@ export function VocabularyWordSearchForm({ searchQuery, status }: { searchQuery:
           className={SEARCH_INPUT_CLASS}
           defaultValue={searchQuery ?? ""}
           enterKeyHint="search"
-          maxLength={200}
+          maxLength={VOCABULARY_WORD_SEARCH_QUERY_MAX_LENGTH}
           name="q"
           placeholder="単語を探す（例：dep）"
           spellCheck={false}
