@@ -15,8 +15,15 @@ export const getVocabularySummaryResponseSchema = z.object({
   due_count: z.number().int().min(0),
   learning_count: z.number().int().min(0),
   mastered_count: z.number().int().min(0),
+  /**
+   * まだ出ていない（カードの無い）新しい単語の全部の数。1 日の上限で切らない
+   */
   new_count: z.number().int().min(0),
   next_due_date: z.string().nullable(),
+  /**
+   * 今日出す新しい単語の数。new_count を 1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）の残りまでにした数で、今日の分はこれと due_count で数える
+   */
+  today_new_count: z.number().int().min(0),
 })
 
 export type GetVocabularySummaryResponse = z.infer<typeof getVocabularySummaryResponseSchema>
@@ -75,7 +82,8 @@ export const getVocabularySessionResponseSchema = z.object({
     }),
   ),
   /**
-   * この 1 回分を答え終えた後に、今日まだ出せる枚数（今日の復習と新しい単語のうち、この 1 回分に入らなかったもの）
+   * この 1 回分を答え終えた後に、今日まだ出せる枚数（今日の復習と新しい単語のうち、この 1 回分に入らなかったもの）。
+   * 新しい単語は 1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）の残りまでしか数えない
    */
   remaining_count: z.number().int().min(0),
   /**

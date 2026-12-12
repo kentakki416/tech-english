@@ -4,7 +4,14 @@ import { DrizzleTransactionRunner } from "../../src/repository/drizzle/transacti
 import { DrizzleVocabularyRepository } from "../../src/repository/drizzle/vocabulary-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
 import { insertReadingAttempt, insertAttemptUser } from "../fixture/passage"
-import { insertDictionaryEntry, insertReadPassage, insertStarterVocabularyEntry, insertVocabularyCard, insertWordLookup } from "../fixture/vocabulary"
+import {
+  insertDictionaryEntry,
+  insertReadPassage,
+  insertStarterVocabularyEntry,
+  insertVocabularyCard,
+  insertVocabularyReview,
+  insertWordLookup,
+} from "../fixture/vocabulary"
 
 const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
@@ -298,6 +305,7 @@ describe("VocabularyRepository", () => {
         learningCount: 2,
         masteredCount: 1,
         newCount: 1,
+        newStartedTodayCount: 0,
         nextDueDate: "2026-10-20",
       })
     })
@@ -337,8 +345,24 @@ describe("VocabularyRepository", () => {
         learningCount: 0,
         masteredCount: 0,
         newCount: 0,
+        newStartedTodayCount: 0,
         nextDueDate: null,
       })
+    })
+
+    it("今日始めた新しい単語は、study_date が今日の答えのうちカードを作ったもの（stage_before が NULL）だけを数え、前の日・次の日の答えと復習の答え・他のユーザーの答えは数えない（日付の境目）", async () => {
+      const user = await insertAttemptUser()
+      const other = await insertAttemptUser()
+      const cards = await Promise.all(["alpha", "beta", "gamma", "delta", "epsilon"].map(async (lemma) => insertVocabularyCard(user.id, { lemma })))
+      await insertVocabularyReview(user.id, cards[0].id, { studyDate: "2026-10-14" })
+      await insertVocabularyReview(user.id, cards[1].id, { studyDate: "2026-10-14" })
+      await insertVocabularyReview(user.id, cards[2].id, { studyDate: "2026-10-13" })
+      await insertVocabularyReview(user.id, cards[3].id, { studyDate: "2026-10-15" })
+      await insertVocabularyReview(user.id, cards[4].id, { stageAfter: 2, stageBefore: 1, studyDate: "2026-10-14" })
+      const otherCard = await insertVocabularyCard(other.id, { lemma: "alpha" })
+      await insertVocabularyReview(other.id, otherCard.id, { studyDate: "2026-10-14" })
+
+      expect((await vocabularyRepository.summarize(user.id, "2026-10-14")).newStartedTodayCount).toBe(2)
     })
   })
 

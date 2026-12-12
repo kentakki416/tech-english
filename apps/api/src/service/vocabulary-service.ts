@@ -1,4 +1,4 @@
-import { isVocabularyCardDue, normalizeVocabularyLemma, scheduleVocabularyReview, type User, VOCABULARY_MAX_CARD_SECONDS, VOCABULARY_SESSION_SIZE, type VocabularyCard, type VocabularyGrade, buildSentenceClip, resolveAudioStatus } from "@repo/domain"
+import { calculateTodayNewVocabularyCount, isVocabularyCardDue, normalizeVocabularyLemma, scheduleVocabularyReview, type User, VOCABULARY_MAX_CARD_SECONDS, VOCABULARY_SESSION_SIZE, type VocabularyCard, type VocabularyGrade, buildSentenceClip, resolveAudioStatus } from "@repo/domain"
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 
@@ -33,6 +33,8 @@ export type VocabularySessionCard = VocabularyCardView & { pronunciation: Vocabu
 
 export type VocabularySession = { cards: VocabularySessionCard[]; remainingCount: number; today: string }
 
+export type VocabularySummary = VocabularyCounts & { todayNewCount: number }
+
 type VocabularyReadRepo = { userRepository: UserRepository; vocabularyRepository: VocabularyRepository }
 
 /**
@@ -48,18 +50,19 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
 }
 
 /**
- * ユーザーの単語帳の件数（今日の復習・新しい単語・覚えている途中・覚えた単語）と次に出す日を、ユーザーのタイムゾーンでの今日で数えて返す。
+ * ユーザーの単語帳の件数（今日の復習・新しい単語・今日出す新しい単語・覚えている途中・覚えた単語）と次に出す日を、ユーザーのタイムゾーンでの今日で数えて返す。
  * ユーザーが居なければ 401
  */
 export const getVocabularySummary = async (
   userId: number,
   repo: VocabularyReadRepo,
   deps: { now: Date },
-): Promise<Result<VocabularyCounts>> => {
+): Promise<Result<VocabularySummary>> => {
   const userResult = await findUser(userId, repo)
   if (!userResult.ok) return userResult
   const today = formatDateInTimeZone(deps.now, userResult.value.timezone)
-  return ok(await repo.vocabularyRepository.summarize(userId, today))
+  const vocabularyCounts = await repo.vocabularyRepository.summarize(userId, today)
+  return ok({ ...vocabularyCounts, todayNewCount: calculateTodayNewVocabularyCount(vocabularyCounts) })
 }
 
 /**
@@ -114,7 +117,8 @@ const attachPronunciations = async (
 
 /**
  * 単語帳の今日の 1 回分（VOCABULARY_SESSION_SIZE 枚まで）のカードを、発音の音声を付けて返す。今日の残りの枚数も返す。
- * 今日の復習を先に入れ、余った枠を新しい単語で埋める。何も書き込まない。ユーザーが居なければ 401
+ * 今日の復習を先に入れ、余った枠を新しい単語で埋める。新しい単語は 1 日の上限の残りまでしか入れず、今日の残りにも数えない。
+ * 何も書き込まない。ユーザーが居なければ 401
  */
 export const getVocabularySession = async (
   userId: number,
@@ -129,12 +133,13 @@ export const getVocabularySession = async (
     repo.vocabularyRepository.findDueCards(userId, today, VOCABULARY_SESSION_SIZE),
     repo.vocabularyRepository.summarize(userId, today),
   ])
-  const newCardSlotCount = VOCABULARY_SESSION_SIZE - dueCards.length
+  const todayNewCount = calculateTodayNewVocabularyCount(vocabularyCounts)
+  const newCardSlotCount = Math.min(VOCABULARY_SESSION_SIZE - dueCards.length, todayNewCount)
   const newEncounters = newCardSlotCount > 0 ? await repo.vocabularyRepository.findNewEncounters(userId, newCardSlotCount) : []
   /**
    * summarize は 1 回分を選ぶのと同じ候補（意味が用意できる見出し語）を数えるので、選んだ数を引けば今日の残りになる
    */
-  const remainingCount = Math.max(0, vocabularyCounts.dueCount + vocabularyCounts.newCount - dueCards.length - newEncounters.length)
+  const remainingCount = Math.max(0, vocabularyCounts.dueCount + todayNewCount - dueCards.length - newEncounters.length)
 
   const cards = [
     ...dueCards.map(({ card, encounter }) => buildVocabularyCard(encounter, card.stage)),

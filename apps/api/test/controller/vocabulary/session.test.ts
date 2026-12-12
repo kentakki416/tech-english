@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { vocabularyCards, vocabularyReviews } from "@repo/db"
+import { VOCABULARY_DAILY_NEW_WORD_LIMIT } from "@repo/domain"
 
 import { VocabularySessionController } from "../../../src/controller/vocabulary/session"
 import { generateAccessToken } from "../../../src/lib/jwt"
@@ -13,6 +14,8 @@ import { insertPassageAudio } from "../../fixture/passage"
 import { PASSAGE_BLOCKS } from "../../fixture/passage-content"
 import {
   insertDictionaryEntry,
+  insertLookedUpWords,
+  insertNewWordsStartedOn,
   insertReadPassage,
   insertStarterVocabularyEntry,
   insertVocabularyCard,
@@ -42,6 +45,10 @@ attachUnhandledExceptionHandler(app)
 
 beforeEach(async () => {
   await cleanupTestData()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 afterAll(async () => {
@@ -233,6 +240,66 @@ describe("GET /api/vocabulary/session", () => {
 
       expect(await testDb.$count(vocabularyCards)).toBe(0)
       expect(await testDb.$count(vocabularyReviews)).toBe(0)
+    })
+
+    describe("新しい単語の 1 日の上限", () => {
+      /**
+       * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15、UTC では 2026-10-14。
+       * 答えを入れてからリクエストまでの間に日付が変わらないよう、Date だけを止める（タイマーは動かす）
+       */
+      const NOW = new Date("2026-10-14T15:30:00.000Z")
+
+      /**
+       * 新しい単語の候補を 15 語（調べた単語 12 語と、読んだ本文の用語集 3 語）入れたユーザーを作る
+       */
+      const setupUserWithNewWords = async () => {
+        vi.useFakeTimers({ now: NOW, toFake: ["Date"] })
+        const { token, user } = await createTestUser()
+        const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        await insertLookedUpWords(read.attempt, 12)
+        return { token, user }
+      }
+
+      it("今日始めた新しい単語が上限に達していれば、新しい単語を出さず、今日の残りにも数えない", async () => {
+        const { token, user } = await setupUserWithNewWords()
+        await insertNewWordsStartedOn(user.id, "2026-10-15", VOCABULARY_DAILY_NEW_WORD_LIMIT)
+
+        const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+        expect(res.status).toBe(200)
+        expect(res.body).toEqual({ cards: [], remaining_count: 0, today: "2026-10-15" })
+      })
+
+      it("上限まであと 3 語なら、新しい単語を 3 語だけ出し、今日の残りに上限を超える新しい単語を数えない", async () => {
+        const { token, user } = await setupUserWithNewWords()
+        await insertNewWordsStartedOn(user.id, "2026-10-15", VOCABULARY_DAILY_NEW_WORD_LIMIT - 3)
+
+        const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+        expect(res.body.cards.map((card: { stage: number | null }) => card.stage)).toEqual([null, null, null])
+        expect(res.body.remaining_count).toBe(0)
+      })
+
+      it("users.timezone で前の日（UTC では今日）に始めた新しい単語は上限に数えない（日付の境目）", async () => {
+        const { token, user } = await setupUserWithNewWords()
+        await insertNewWordsStartedOn(user.id, "2026-10-14", VOCABULARY_DAILY_NEW_WORD_LIMIT)
+
+        const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+        expect(res.body.cards).toHaveLength(10)
+        expect(res.body.remaining_count).toBe(15 - 10)
+      })
+
+      it("上限に達していても、今日の復習のカードは上限に数えずに出す", async () => {
+        const { token, user } = await setupUserWithNewWords()
+        await insertNewWordsStartedOn(user.id, "2026-10-15", VOCABULARY_DAILY_NEW_WORD_LIMIT)
+        await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "word0", stage: 2 })
+
+        const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+        expect(res.body.cards.map((card: { lemma: string, stage: number | null }) => [card.lemma, card.stage])).toEqual([["word0", 2]])
+        expect(res.body.remaining_count).toBe(0)
+      })
     })
   })
 

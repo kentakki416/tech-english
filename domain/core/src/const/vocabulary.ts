@@ -23,6 +23,12 @@ export const VOCABULARY_MASTERED_STAGE = 4
 export const VOCABULARY_SESSION_SIZE = 10
 
 /**
+ * 1 日に出す新しい単語の上限。新しい単語を一度に出しすぎると、数日後の復習が積み上がって続かなくなるため。
+ * 覚える量をならすための上限で、プランの上限（PLAN_LIMITS）ではないので、Free と Pro で同じにする
+ */
+export const VOCABULARY_DAILY_NEW_WORD_LIMIT = 20
+
+/**
  * 1 枚の見ていた秒数の上限。これを超えた申告は切り詰める
  */
 export const VOCABULARY_MAX_CARD_SECONDS = 60

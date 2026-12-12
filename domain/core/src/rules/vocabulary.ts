@@ -1,4 +1,4 @@
-import { VOCABULARY_GRADES, VOCABULARY_MASTERED_STAGE, VOCABULARY_REVIEW_INTERVAL_DAYS } from "../const/vocabulary"
+import { VOCABULARY_DAILY_NEW_WORD_LIMIT, VOCABULARY_GRADES, VOCABULARY_MASTERED_STAGE, VOCABULARY_REVIEW_INTERVAL_DAYS } from "../const/vocabulary"
 import type { StarterVocabularyCatalogEntry, VocabularyCard, VocabularyGrade, VocabularySchedule } from "../types/vocabulary"
 
 import { addDaysToDate } from "./learning-record"
@@ -9,6 +9,14 @@ import { addDaysToDate } from "./learning-record"
  */
 export const isVocabularyCardDue = (card: Pick<VocabularyCard, "dueDate">, today: string): boolean =>
   card.dueDate !== null && card.dueDate <= today
+
+/**
+ * 今日出す新しい単語の数を返す。まだ出ていない見出し語の数（newCount）を、1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）から
+ * 今日始めた新しい単語の数（newStartedTodayCount）を引いた残りまでにする。
+ * 今日始めた新しい単語は、users.timezone での今日に初めて答えた見出し語で、復習の答えは上限に数えない
+ */
+export const calculateTodayNewVocabularyCount = (counts: { newCount: number; newStartedTodayCount: number }): number =>
+  Math.max(0, Math.min(counts.newCount, VOCABULARY_DAILY_NEW_WORD_LIMIT - counts.newStartedTodayCount))
 
 /**
  * 文字列が単語カードの答え（VOCABULARY_GRADES の覚えた・まだ）のどれかかを判定し、VocabularyGrade に絞り込む

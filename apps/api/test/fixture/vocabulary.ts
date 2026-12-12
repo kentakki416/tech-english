@@ -82,6 +82,27 @@ export const insertVocabularyReview = async (userId: number, cardId: number, val
 }
 
 /**
+ * 調べた単語を count 語入れる。見出し語は word{番号} で、英和辞書に意味がある
+ */
+export const insertLookedUpWords = async (attempt: { id: number; passageId: number; userId: number }, count: number) => {
+  for (const index of Array.from({ length: count }, (_, i) => i)) {
+    await insertDictionaryEntry(`word${index}`, `意味 ${index}`)
+    await insertWordLookup(attempt, { lemma: `word${index}`, source: "dictionary", surface: `word${index}` })
+  }
+}
+
+/**
+ * studyDate に新しい単語を count 語始めた（初めて答えてカードを作った）ことにする。見出し語は started{番号}。
+ * カードの次に出す日は先にして、今日の復習に入れない
+ */
+export const insertNewWordsStartedOn = async (userId: number, studyDate: string, count: number) => {
+  for (const index of Array.from({ length: count }, (_, i) => i)) {
+    const card = await insertVocabularyCard(userId, { dueDate: "2999-01-01", lemma: `started${index}` })
+    await insertVocabularyReview(userId, card.id, { studyDate })
+  }
+}
+
+/**
  * 見出し語の発音の音声を入れる。既定は作成済み（ready）で、キーは words/{lemma の空白を - にしたもの}.mp3
  */
 export const insertWordAudio = async (lemma: string, values: Partial<WordAudioInsert> = {}) => {

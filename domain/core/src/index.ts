@@ -71,6 +71,7 @@ export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } fro
 export { TAG_COLORS } from "./const/tag"
 export { URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES } from "./const/url-import"
 export {
+  VOCABULARY_DAILY_NEW_WORD_LIMIT,
   VOCABULARY_GRADES,
   VOCABULARY_MASTERED_STAGE,
   VOCABULARY_MAX_CARD_SECONDS,
@@ -146,6 +147,7 @@ export {
 } from "./rules/streak-rescue"
 export { isTagColor, selectTagColor } from "./rules/tag"
 export {
+  calculateTodayNewVocabularyCount,
   filterVisibleStarterVocabulary,
   isVocabularyCardDue,
   isVocabularyGrade,

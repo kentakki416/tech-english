@@ -47,6 +47,7 @@ export const createMockVocabularyRepository = () => ({
     learningCount: 0,
     masteredCount: 0,
     newCount: 0,
+    newStartedTodayCount: 0,
     nextDueDate: null,
   }),
 })

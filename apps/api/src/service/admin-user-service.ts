@@ -9,12 +9,11 @@ import type {
   StreakRescueRepository,
   UserGoalRepository,
   UserRepository,
-  VocabularyCounts,
   VocabularyRepository,
 } from "../repository"
 
 import { getUserAttempts, getUserCalendar, getUserStats, type UserAttempts, type UserCalendar, type UserStats } from "./learning-record-service"
-import { getVocabularySummary } from "./vocabulary-service"
+import { getVocabularySummary, type VocabularySummary } from "./vocabulary-service"
 
 type AdminUserRepo = {
   authAccountRepository: AuthAccountRepository
@@ -33,7 +32,7 @@ export type AdminUserList = { items: AdminUserListItem[]; limit: number; page: n
 export type AdminUserDetail = {
   stats: UserStats
   user: User & { lastStudiedDate: string | null; providers: string[] }
-  vocabulary: VocabularyCounts
+  vocabulary: VocabularySummary
 }
 
 /**

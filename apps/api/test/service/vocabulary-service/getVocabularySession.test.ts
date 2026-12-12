@@ -1,4 +1,4 @@
-import type { PassageAudioManifest } from "@repo/domain"
+import { type PassageAudioManifest, VOCABULARY_DAILY_NEW_WORD_LIMIT } from "@repo/domain"
 
 import type { PassageAudioWithPassage, WordAudioRepository } from "../../../src/repository"
 import { getVocabularySession } from "../../../src/service/vocabulary-service"
@@ -46,11 +46,17 @@ const READY_AUDIO: PassageAudioWithPassage = {
 }
 
 /**
- * getVocabularySession に渡す repo の mock を作る。読み上げの音声は無い
+ * まだ出ていない新しい単語が 1 日の上限より多く、今日はまだ新しい単語を始めていない
+ */
+const COUNTS = { dueCount: 0, learningCount: 0, masteredCount: 0, newCount: 300, newStartedTodayCount: 0, nextDueDate: null }
+
+/**
+ * getVocabularySession に渡す repo の mock を作る。単語帳の数は COUNTS で、読み上げの音声は無い
  */
 const setup = () => {
   const userRepository = createMockUserRepository()
   const vocabularyRepository = createMockVocabularyRepository()
+  vocabularyRepository.summarize.mockResolvedValue(COUNTS)
   const passageAudioRepository = createMockPassageAudioRepository()
   passageAudioRepository.findByPassageIds.mockResolvedValue(new Map())
   const wordAudioRepository = {
@@ -101,7 +107,7 @@ describe("getVocabularySession", () => {
       ["今日の分が 1 回分より少ない", { dueCount: 1, newCount: 2 }, { due: 1, new: 2 }, 0],
     ])("%s：今日の残りは、今日の復習と新しい単語の数からこの 1 回分に選んだ数を引いた枚数（%o）", async (_label, counts, selected, remainingCount) => {
       const { repo, vocabularyRepository } = setup()
-      vocabularyRepository.summarize.mockResolvedValue({ ...counts, learningCount: 0, masteredCount: 0, nextDueDate: null })
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS, ...counts })
       vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(selected.due))
       vocabularyRepository.findNewEncounters.mockResolvedValue(Array.from({ length: selected.new }, (_, index) => buildEncounter(`new-${index}`)))
 
@@ -120,8 +126,44 @@ describe("getVocabularySession", () => {
 
       const result = await getVocabularySession(USER.id, repo, DEPS)
 
-      expect(result).toEqual({ ok: true, value: { cards: [], remainingCount: 0, today } })
+      expect(result).toMatchObject({ ok: true, value: { cards: [], today } })
       expect(vocabularyRepository.findDueCards).toHaveBeenCalledWith(USER.id, today, 10)
+      expect(vocabularyRepository.summarize).toHaveBeenCalledWith(USER.id, today)
+    })
+
+    it("今日まだ新しい単語を始めていなければ、今日の残りには、まだ出ていない単語が多くても 1 日の上限までの新しい単語を数える", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.findNewEncounters.mockResolvedValue(Array.from({ length: 10 }, (_, index) => buildEncounter(`new-${index}`)))
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(vocabularyRepository.findNewEncounters).toHaveBeenCalledWith(USER.id, 10)
+      expect(result.ok && result.value.remainingCount).toBe(VOCABULARY_DAILY_NEW_WORD_LIMIT - 10)
+    })
+
+    it("1 日の上限まであと 3 語なら、新しい単語を 3 件だけ引き、今日の残りに上限を超える新しい単語を数えない", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS, dueCount: 2, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT - 3 })
+      vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(2))
+      vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic"), buildEncounter("effect"), buildEncounter("hatch")])
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(vocabularyRepository.findNewEncounters).toHaveBeenCalledWith(USER.id, 3)
+      expect(result.ok && result.value.cards).toHaveLength(5)
+      expect(result.ok && result.value.remainingCount).toBe(0)
+    })
+
+    it("今日の新しい単語が 1 日の上限に達していれば新しい単語を引かず、今日の復習は上限に数えずに 1 回分まで出し、入らなかった復習を残りに数える", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS, dueCount: 15, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT })
+      vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(10))
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(vocabularyRepository.findNewEncounters).not.toHaveBeenCalled()
+      expect(result.ok && result.value.cards).toHaveLength(10)
+      expect(result.ok && result.value.remainingCount).toBe(5)
     })
 
     it("読み取りだけなので、タイムゾーンは primary を指定せずに読む（read replica から読む）", async () => {
@@ -212,7 +254,8 @@ describe("getVocabularySession", () => {
 
     it("数えた後に候補が増えて、選んだ数が数えた数を超えても、残りは 0 より小さくならない", async () => {
       const { repo, vocabularyRepository } = setup()
-      vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic")])
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS, newCount: 1 })
+      vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic"), buildEncounter("effect")])
 
       const result = await getVocabularySession(USER.id, repo, DEPS)
 

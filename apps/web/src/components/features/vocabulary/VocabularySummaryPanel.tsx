@@ -49,7 +49,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
  * 最初のカードの見本、復習中・覚えた単語の数と復習の間隔を並べる。単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
-  const todayCardCount = Math.min(summary.due_count + summary.new_count, VOCABULARY_SESSION_SIZE)
+  const todayCardCount = Math.min(summary.due_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
   const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
 
   if (!hasAnyWord) {
@@ -78,7 +78,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
             <>
               <div className="mt-3 flex gap-8">
                 <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
-                <CountStat label="新しい単語" unit="語" value={summary.new_count} />
+                <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
               </div>
               <ButtonLink className="mt-6" href="/vocabulary/session">
                 はじめる

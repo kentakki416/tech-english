@@ -45,6 +45,7 @@ type SummaryRow = {
   learning_count: number
   mastered_count: number
   new_count: number
+  new_started_today_count: number
   next_due_date: string | null
 }
 
@@ -207,6 +208,8 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
           WHERE c.user_id = ${userId} AND c.due_date <= ${today}) AS due_count,
         (SELECT count(*)::int FROM encounters e
           WHERE NOT EXISTS (SELECT 1 FROM vocabulary_cards c WHERE c.user_id = ${userId} AND c.lemma = e.lemma)) AS new_count,
+        (SELECT count(*)::int FROM vocabulary_reviews
+          WHERE user_id = ${userId} AND study_date = ${today} AND stage_before IS NULL) AS new_started_today_count,
         (SELECT count(*)::int FROM vocabulary_cards WHERE user_id = ${userId} AND stage < ${VOCABULARY_MASTERED_STAGE}) AS learning_count,
         (SELECT count(*)::int FROM vocabulary_cards WHERE user_id = ${userId} AND stage = ${VOCABULARY_MASTERED_STAGE}) AS mastered_count,
         (SELECT min(due_date)::text FROM vocabulary_cards WHERE user_id = ${userId} AND due_date > ${today}) AS next_due_date
@@ -217,6 +220,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
       learningCount: row.learning_count,
       masteredCount: row.mastered_count,
       newCount: row.new_count,
+      newStartedTodayCount: row.new_started_today_count,
       nextDueDate: row.next_due_date,
     }
   }

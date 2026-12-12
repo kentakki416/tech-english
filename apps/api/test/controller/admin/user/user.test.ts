@@ -158,7 +158,14 @@ describe("GET /api/admin/user/:id", () => {
        * 2026-10-12 に初めての問題を 3 問正解で提出しただけなので、累計は 10 + 5 × 3。今週の XP はテストを流す日によって変わる
        */
       expect(res.body.stats.xp).toEqual({ this_week: expect.any(Number), total: 25 })
-      expect(res.body.vocabulary).toEqual({ due_count: 0, learning_count: 0, mastered_count: 0, new_count: expect.any(Number), next_due_date: null })
+      expect(res.body.vocabulary).toEqual({
+        due_count: 0,
+        learning_count: 0,
+        mastered_count: 0,
+        new_count: expect.any(Number),
+        next_due_date: null,
+        today_new_count: expect.any(Number),
+      })
     })
   })
 
