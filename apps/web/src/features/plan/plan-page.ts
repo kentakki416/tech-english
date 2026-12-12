@@ -7,7 +7,7 @@ const PLAN_PAGE_PATH = "/settings/plan"
 /**
  * プランの画面へのリンクを置いた場所。リンクの `?from=` に付け、開いたときの plan_page_viewed の from にする
  */
-const PLAN_PAGE_ENTRY_POINTS = ["avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate"] as const
+const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate"] as const
 
 export type PlanPageEntryPoint = (typeof PLAN_PAGE_ENTRY_POINTS)[number]
 
@@ -36,7 +36,7 @@ const formatReadAloudCell = (entitlements: Entitlements): string => {
 }
 
 /**
- * 比較の表の行。Free で止めている上限と鍵だけを並べる。止めていない上限を並べると、Free でも使える機能を使えないと伝えてしまうため
+ * 比較の表の行。Free で止めている上限と鍵、広告の有無だけを並べる。止めていない上限を並べると、Free でも使える機能を使えないと伝えてしまうため
  */
 const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, label: string, note: string }[] = [
   {
@@ -67,6 +67,11 @@ const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, lab
     formatCell: formatReadAloudCell,
     label: "読み上げ",
     note: "全文の再生はどちらも使えます",
+  },
+  {
+    formatCell: ({ should_show_ads: shouldShowAds }) => (shouldShowAds ? "あり" : "なし"),
+    label: "広告",
+    note: "解いている間・復習の間は出しません",
   },
 ]
 
