@@ -6,12 +6,11 @@ import {
   numberHeadings,
   numberParagraphs,
   type PassageBlock,
+  shuffleQuestionChoices,
 } from "@repo/domain"
 
 import type { GenerateQuestionsOutput } from "../../prompt"
 import type { DraftContent, DraftGlossaryEntry, DraftQuestion } from "../../repository"
-
-import { shuffleChoices } from "./shuffle-choices"
 
 /**
  * 生成の記録（モデル・プロンプトの版）は service が足す
@@ -29,7 +28,10 @@ export type BuildDraftContentInput = {
    * `validateGeneratedOutput` に合格し、isSuitable = true の出力
    */
   output: GenerateQuestionsOutput
-  random: () => number
+  /**
+   * 選択肢を並べ替える種に使う
+   */
+  passageId: number
   wordCount: number
 }
 
@@ -148,7 +150,7 @@ const locateGlossary = (
  * 2. 用語集の位置を `findSurfaceRange` で本文から求める。見つからない語句は捨てて droppedGlossary に入れる
  * 3. 根拠の引用が本文に無ければ要確認（保存はする）
  * 4. 語義設問の対象を用語集の項目に紐づける。用語集に無ければ意味が空の項目を足して紐づけ、本文に無ければ紐づけない（どちらも要確認）
- * 5. 選択肢と選択肢の和訳を同じ順にシャッフルして、正解の位置を無作為にする
+ * 5. 選択肢と選択肢の和訳を、本文と設問の番号で決まる順に並べ替えて、正解の位置を散らす
  * 6. 制限時間を計算式で求める
  *
  * 用語集は位置の順に並べ、設問は glossary の index で指す
@@ -207,10 +209,16 @@ export const buildDraftContent = (input: BuildDraftContentInput): BuildDraftCont
       }
     }
 
-    const shuffledChoices = shuffleChoices(
-      { choices: question.choices, choicesJa: question.choicesJa, correctChoiceIndex: question.correctChoiceIndex },
-      input.random,
-    )
+    /**
+     * 生成のモデルは正解を特定の位置に置きがちなので、保存の前に並べ替える
+     */
+    const shuffledChoices = shuffleQuestionChoices({
+      choices: question.choices,
+      choicesJa: question.choicesJa,
+      correctChoiceIndex: question.correctChoiceIndex,
+      orderIndex: index,
+      passageId: input.passageId,
+    })
     const draftQuestion: Omit<DraftQuestion, "targetGlossaryIndex"> = {
       choices: shuffledChoices.choices,
       choicesJa: shuffledChoices.choicesJa,

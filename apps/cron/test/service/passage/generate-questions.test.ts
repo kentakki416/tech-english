@@ -36,9 +36,9 @@ const API_ERROR_HEADERS = new Headers()
 const buildApiErrorBody = (type: string) => ({ error: { message: "error", type }, type: "error" })
 
 /**
- * random が常に 0 のとき、選択肢は [1, 2, 3, 0] の順に並ぶ。正解の位置は Q1: 0 → 3、Q2: 1 → 0、Q3: 2 → 1
+ * 本文 1 の設問の正解の位置（domain の shuffleQuestionChoices で並べ替えた後）。Q1: 0 → 3、Q2: 1 → 2、Q3: 2 → 2
  */
-const SHUFFLED_CORRECT_CHOICE_INDEXES = [3, 0, 1]
+const SHUFFLED_CORRECT_CHOICE_INDEXES = [3, 2, 2]
 
 /**
  * fixture の本文を持つ、id の確保した本文候補（STARTED_AT に確保）を作る
@@ -53,14 +53,13 @@ const buildPassage = (id: number): ClaimedPassage => ({
 })
 
 /**
- * generateQuestions の入力（1 回 10 件・下書きの上限 50・random は常に 0）を作る。overrides で項目を上書きする
+ * generateQuestions の入力（1 回 10 件・下書きの上限 50）を作る。overrides で項目を上書きする
  */
 const buildInput = (overrides: Partial<GenerateQuestionsInput> = {}): GenerateQuestionsInput => ({
   generationModel: GENERATION_MODEL,
   maxPassagesPerRun: 10,
   maxPendingDrafts: 50,
   now: () => NOW,
-  random: () => 0,
   verificationModel: VERIFICATION_MODEL,
   ...overrides,
 })
@@ -94,7 +93,7 @@ const createFakeRepo = (options: {
 type FakeResponse = Error | unknown
 
 /**
- * 全問を正解と同じに答える検証モデルの出力（random が 0 のとき）
+ * 本文 1 の全問を正解と同じに答える検証モデルの出力
  */
 const ALL_CORRECT_ANSWERS = {
   answers: SHUFFLED_CORRECT_CHOICE_INDEXES.map((choiceIndex, index) => ({ choiceIndex, questionNumber: index + 1 })),
@@ -132,13 +131,13 @@ describe("generateQuestions", () => {
   })
 
   describe("正常系", () => {
-    it("合格 → 和訳・用語集・シャッフル後の設問・制限時間・要確認の理由を saveDraft に渡し、draftCount が 1", async () => {
+    it("合格 → 和訳・用語集・並べ替えた後の設問・制限時間・要確認の理由を saveDraft に渡し、draftCount が 1", async () => {
       const repo = createFakeRepo()
       const llmClient = createFakeLlmClient([buildGeneratedOutput()], {
         answers: [
           { choiceIndex: 3, questionNumber: 1 },
-          { choiceIndex: 0, questionNumber: 2 },
-          { choiceIndex: 2, questionNumber: 3 },
+          { choiceIndex: 2, questionNumber: 2 },
+          { choiceIndex: 1, questionNumber: 3 },
         ],
       })
 
@@ -156,9 +155,22 @@ describe("generateQuestions", () => {
       expect(content.glossary.map((entry) => entry.surface)).toEqual(["opt in to", "idempotent", "Under the hood", "caveat"])
       expect(content.questions.map((question) => question.correctChoiceIndex)).toEqual(SHUFFLED_CORRECT_CHOICE_INDEXES)
       expect(content.questions[0].choices[3]).toBe(buildQuestion().choices[0])
-      expect(content.questions.map((question) => question.verificationChoiceIndex)).toEqual([3, 0, 2])
+      expect(content.questions.map((question) => question.verificationChoiceIndex)).toEqual([3, 2, 1])
       expect(content.glossary[content.questions[1].targetGlossaryIndex ?? -1].surface).toBe("idempotent")
-      expect(content.attentionReasons).toEqual(["Q3：検証モデルは C を選択（正解は B）"])
+      expect(content.attentionReasons).toEqual(["Q3：検証モデルは B を選択（正解は C）"])
+    })
+
+    it("検証モデルには並べ替えた後の選択肢を渡し、verificationChoiceIndex は並べ替えた後の番号のまま保存する", async () => {
+      const repo = createFakeRepo()
+      const llmClient = createFakeLlmClient([buildGeneratedOutput()])
+
+      await generateQuestions(buildInput(), repo, { llmClient })
+
+      const [verificationRequest] = llmClient.listRequestsByModel(VERIFICATION_MODEL)
+      expect(verificationRequest.userContent).toContain(`<choice letter="D">${buildQuestion().choices[0]}</choice>`)
+      const content = readSavedDraft(repo)
+      expect(content.questions.map((question) => question.verificationChoiceIndex)).toEqual(SHUFFLED_CORRECT_CHOICE_INDEXES)
+      expect(content.attentionReasons).toEqual([])
     })
 
     it("生成・検証のモデルと出力の上限を渡し、検証モデルには正解・解説・根拠を渡さない", async () => {

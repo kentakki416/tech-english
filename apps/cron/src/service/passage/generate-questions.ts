@@ -80,7 +80,6 @@ export type GenerateQuestionsInput = {
    * 指定があればその 1 件だけ（collected でなければ throw）
    */
   passageId?: number
-  random: () => number
   verificationModel: string
 }
 
@@ -321,7 +320,7 @@ const generatePassageDraft = async (
   const { content, droppedGlossary } = buildDraftContent({
     blocks: passage.blocks,
     output: generation.output,
-    random: input.random,
+    passageId: passage.id,
     wordCount: passage.wordCount,
   })
   const verification = await verifyDraft(passage, content, input, deps)
