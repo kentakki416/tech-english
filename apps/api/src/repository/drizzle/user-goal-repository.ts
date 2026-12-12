@@ -19,10 +19,10 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
 
   public async upsertByUserId(userId: number, data: UpsertUserGoalInput): Promise<UserGoal> {
     const values = {
+      dailyMinutes: data.studySchedule?.dailyMinutes ?? null,
       goalText: data.goalText,
+      studyWeekdays: data.studySchedule?.weekdays ?? null,
       targetDate: data.targetDate,
-      weeklyMetric: data.weeklyMetric,
-      weeklyTarget: data.weeklyTarget,
     }
     const [row] = await this._db
       .insert(userGoals)
@@ -43,12 +43,17 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
       id: row.id,
       goalText: row.goalText,
       /**
+       * 曜日と分数は CHECK 制約で両方あるか両方 NULL
+       */
+      studySchedule:
+        row.studyWeekdays === null || row.dailyMinutes === null
+          ? null
+          : { dailyMinutes: row.dailyMinutes, weekdays: row.studyWeekdays },
+      /**
        * target_date は mode: "string" なので YYYY-MM-DD のまま
        */
       targetDate: row.targetDate,
       userId: row.userId,
-      weeklyMetric: row.weeklyMetric,
-      weeklyTarget: row.weeklyTarget,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     }

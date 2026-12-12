@@ -71,16 +71,16 @@ export const createSubmittedAttempt = async (input: CreateSubmittedAttemptInput)
 }
 
 /**
- * ユーザーの目標（`user_goals` テーブルの行）を入れ、入れた行を返す。既定は 2027-03-31 までの、週に 5 問読む目標
+ * ユーザーの目標（`user_goals` テーブルの行）を入れ、入れた行を返す。既定は 2027-03-31 までの、月・水・金に 30 分ずつ学ぶ予定
  */
 export const insertUserGoal = async (userId: number, overrides: Partial<typeof userGoals.$inferInsert> = {}) => {
   const [row] = await testDb
     .insert(userGoals)
     .values({
+      dailyMinutes: 30,
       goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",
+      studyWeekdays: ["mon", "wed", "fri"],
       targetDate: "2027-03-31",
-      weeklyMetric: "passages",
-      weeklyTarget: 5,
       ...overrides,
       userId,
     })

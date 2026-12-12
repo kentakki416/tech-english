@@ -69,6 +69,7 @@ export {
   SOURCE_COLLECTION_RUN_STATUSES,
 } from "./const/source-collection-run"
 export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } from "./const/streak-rescue"
+export { STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "./const/study-schedule"
 export { TAG_COLORS } from "./const/tag"
 export { URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES } from "./const/url-import"
 export {
@@ -149,6 +150,13 @@ export {
   planStreakRescue,
   shouldEarnStreakRescue,
 } from "./rules/streak-rescue"
+export {
+  calculateWeeklyStudyMinutes,
+  convertStudyScheduleToWeeklyGoal,
+  convertWeeklyGoalToStudySchedule,
+  resolveStudyScheduleFromWeeklyGoal,
+  sortStudyWeekdays,
+} from "./rules/study-schedule"
 export { isTagColor, selectTagColor } from "./rules/tag"
 export {
   calculateTodayNewVocabularyCount,
@@ -278,6 +286,7 @@ export type {
 export type { SourceCollectionResultStatus, SourceCollectionRun, SourceCollectionRunStatus } from "./types/source-collection-run"
 export type { SourceDocument } from "./types/source-document"
 export type { RescuedStreakSummary, StreakRescue, StreakRescueUse } from "./types/streak-rescue"
+export type { StudyDailyMinutes, StudySchedule, StudyWeekday, WeeklyGoal } from "./types/study-schedule"
 export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"

@@ -1,13 +1,20 @@
-import type { UserGoal } from "@repo/domain"
+import { resolveStudyScheduleFromWeeklyGoal, sortStudyWeekdays, type StudySchedule, type UserGoal, type WeeklyGoal } from "@repo/domain"
 import { err, ok, Result, unauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import type { UpsertUserGoalInput, UserGoalRepository, UserRepository } from "../repository"
+import type { UserGoalRepository, UserRepository } from "../repository"
 
 type GoalRepo = { userGoalRepository: UserGoalRepository; userRepository: UserRepository }
 
 /**
- * ユーザーの週の目標を返す。目標を決めていなければ null
+ * 保存する予定。予定（studySchedule）か、予定を知らない画面が送る週の目標（weeklyGoal）のどちらかで受ける。どちらも null は予定を消す
+ */
+export type StudyScheduleInput = { studySchedule: StudySchedule | null } | { weeklyGoal: WeeklyGoal | null }
+
+export type SaveUserGoalInput = Pick<UserGoal, "goalText" | "targetDate"> & StudyScheduleInput
+
+/**
+ * ユーザーの目標を返す。目標を決めていなければ null
  */
 export const getUserGoal = async (
   userId: number,
@@ -19,11 +26,11 @@ export const getUserGoal = async (
   ok(await repo.userGoalRepository.findByUserId(userId))
 
 /**
- * ユーザーの週の目標を作るか上書きして、保存した目標を返す。ユーザーが居なければ 401。指標と値の組み合わせは検証しない
+ * ユーザーの目標を作るか上書きして、保存した目標を返す。週の目標で受けたときは予定に直して保存する。ユーザーが居なければ 401
  */
 export const saveUserGoal = async (
   userId: number,
-  data: UpsertUserGoalInput,
+  data: SaveUserGoalInput,
   repo: GoalRepo,
 ): Promise<Result<UserGoal>> => {
   /**
@@ -38,7 +45,17 @@ export const saveUserGoal = async (
     return err(unauthorizedError("User not found"))
   }
 
-  const goal = await repo.userGoalRepository.upsertByUserId(userId, data)
+  const studySchedule = "studySchedule" in data
+    ? data.studySchedule && { ...data.studySchedule, weekdays: sortStudyWeekdays(data.studySchedule.weekdays) }
+    : resolveStudyScheduleFromWeeklyGoal(
+      (await repo.userGoalRepository.findByUserId(userId))?.studySchedule ?? null,
+      data.weeklyGoal,
+    )
+  const goal = await repo.userGoalRepository.upsertByUserId(userId, {
+    goalText: data.goalText,
+    studySchedule,
+    targetDate: data.targetDate,
+  })
   logger.info("GoalService: Goal saved", {
     userId,
   })
