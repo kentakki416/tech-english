@@ -5,7 +5,7 @@ import { ignoreUnlessNavigation } from "@/libs/session"
 
 import { AvatarMenu } from "./AvatarMenu"
 import { hasStudiedToday } from "./streak-status"
-import { StreakIndicator } from "./StreakIndicator"
+import { StreakIndicatorButton } from "./StreakIndicatorButton"
 import { XpIndicator } from "./XpIndicator"
 
 /**
@@ -32,7 +32,7 @@ export function NavStatusPlaceholder({ layout }: { layout: NavStatusLayout }) {
 }
 
 /**
- * ナビに、連続学習日数と救済の残り・XP の累計・アカウントのメニューを layout に合わせて並べる。
+ * ナビに、連続学習日数と救済の残り（押すと救済の説明）・XP の累計・アカウントのメニューを layout に合わせて並べる。
  * side はサイドバーの下に縦に並べ（サイドバーを広げたときはアバターだけ）、side-header は連続学習日数と XP、top は 3 つを横に並べる。
  * 学習の記録を取れなかったときは連続学習日数と XP を出さず、ユーザーを取れなかったときはアバターを名前と画像なしで出す
  */
@@ -41,9 +41,12 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   const streakProps = stats && {
     current: stats.streak.current,
     hasStudiedToday: hasStudiedToday(stats.streak),
-    rescues: { available: stats.streak.rescues_available, max: stats.streak.rescues_max },
+    rescues: {
+      available: stats.streak.rescues_available,
+      earnIntervalDays: stats.streak.rescue_earn_interval_days,
+      max: stats.streak.rescues_max,
+    },
   }
-  const streakIndicator = streakProps && <StreakIndicator {...streakProps} />
 
   switch (layout) {
   case "side":
@@ -51,7 +54,7 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
       <div className="flex flex-col items-center gap-3 nav-wide:items-end nav-wide:px-2">
         {stats && (
           <div className="flex flex-col items-center gap-3 nav-wide:hidden">
-            {streakProps && <StreakIndicator {...streakProps} isRescueBelow />}
+            {streakProps && <StreakIndicatorButton {...streakProps} layout="side" />}
             <XpIndicator isUnitBelow total={stats.xp.total} />
           </div>
         )}
@@ -61,14 +64,14 @@ export async function NavStatus({ layout }: { layout: NavStatusLayout }) {
   case "side-header":
     return (
       <div className="flex h-6 items-center gap-4">
-        {streakIndicator}
+        {streakProps && <StreakIndicatorButton {...streakProps} layout="side-header" />}
         {stats && <XpIndicator total={stats.xp.total} />}
       </div>
     )
   case "top":
     return (
       <div className="flex items-center gap-3">
-        {streakIndicator}
+        {streakProps && <StreakIndicatorButton {...streakProps} layout="top" />}
         {stats && <XpIndicator total={stats.xp.total} />}
         <AvatarMenu avatarUrl={user?.avatar_url ?? null} name={user?.name ?? null} placement="bottom" />
       </div>
