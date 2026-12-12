@@ -9,20 +9,13 @@ import { logoutAction } from "@/features/auth/auth.actions"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
 import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
 import { getUser } from "@/features/user/get-user"
+import { groupTimezoneOptions } from "@/features/user/timezone-options"
 import { redirectIfSessionRejected } from "@/libs/session"
 
 import { saveGoalAction, updateTimezoneAction } from "./actions"
 
 export const metadata: Metadata = {
   title: "設定",
-}
-
-/**
- * タイムゾーンの選択肢を、Intl.supportedValuesOf が返すタイムゾーンの一覧で返す。今の値が一覧に無ければ（UTC や別名）先頭に足す
- */
-const listTimezoneOptions = (current: string): string[] => {
-  const timeZones = Intl.supportedValuesOf("timeZone")
-  return timeZones.includes(current) ? timeZones : [current, ...timeZones]
 }
 
 /**
@@ -37,15 +30,15 @@ export default async function SettingsPage() {
       <h1 className="text-xl font-semibold text-fg">設定</h1>
       <div className="mt-8 space-y-10">
         <section aria-labelledby="goal-heading">
-          <h2 className="text-base font-semibold text-fg" id="goal-heading">目標</h2>
-          <p className="mt-1 text-sm text-fg-muted">週の目標はホームと進捗に、目標と目標日は進捗に表示します。どれも空欄にできます。</p>
+          <h2 className="text-base font-semibold text-fg" id="goal-heading">目標と予定</h2>
+          <p className="mt-1 text-sm text-fg-muted">予定から出す週の目標はホームと進捗に、目標と目標日は進捗に表示します。目標と目標日は空欄にできます。</p>
           <GoalForm action={saveGoalAction} goal={goal} />
         </section>
 
         <section aria-labelledby="timezone-heading">
           <h2 className="text-base font-semibold text-fg" id="timezone-heading">タイムゾーン</h2>
           <p className="mt-1 text-sm text-fg-muted">学習した日付はこのタイムゾーンで決まります。変えても、記録済みの日付は動きません。</p>
-          <TimezoneSelect action={updateTimezoneAction} initialTimezone={user.timezone} timezones={listTimezoneOptions(user.timezone)} />
+          <TimezoneSelect action={updateTimezoneAction} initialTimezone={user.timezone} timezoneGroups={groupTimezoneOptions(user.timezone, Intl.supportedValuesOf("timeZone"))} />
         </section>
 
         <section aria-labelledby="reminder-heading">
@@ -81,7 +74,7 @@ export default async function SettingsPage() {
               <p className="mt-1 text-xs text-fg-muted">学習の記録・目標・リマインダーの設定がすべて削除され、元に戻せません。</p>
             </div>
             <Link
-              className={`grid h-9 place-items-center rounded-lg border border-wrong/60 px-4 text-sm text-wrong hover:bg-wrong-wash ${FOCUS_RING_CLASS}`}
+              className={`grid h-11 place-items-center rounded-lg border border-wrong/60 px-4 text-sm text-wrong hover:bg-wrong-wash ${FOCUS_RING_CLASS}`}
               href="/settings/delete-account"
             >
               アカウントを削除

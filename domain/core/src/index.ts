@@ -69,7 +69,7 @@ export {
   SOURCE_COLLECTION_RUN_STATUSES,
 } from "./const/source-collection-run"
 export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } from "./const/streak-rescue"
-export { STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "./const/study-schedule"
+export { DEFAULT_STUDY_DAILY_MINUTES, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "./const/study-schedule"
 export { TAG_COLORS } from "./const/tag"
 export { URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES } from "./const/url-import"
 export {

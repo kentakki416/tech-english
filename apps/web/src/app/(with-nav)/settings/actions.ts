@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { updateUserGoalRequestSchema, updateUserRequestSchema } from "@repo/api-schema"
 
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
+import { readStudyScheduleFromFormData } from "@/features/learning-record/study-schedule"
 import { userApi } from "@/features/user/user.api"
 
 export type GoalFormState = { message?: string, status: "error" | "idle" | "saved" }
@@ -18,16 +19,14 @@ const convertBlankToNull = (value: FormDataEntryValue | null): string | null =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : null
 
 /**
- * 設定の目標のフォームの値（目標・目標日・週の目標の指標と値）を api に保存し、ホーム・進捗・設定を描き直させる。
- * 週の目標の指標が「設定しない」なら指標と値を null にする。入力が不正なとき・api が失敗したときは失敗の文を返す
+ * 設定の目標のフォームの値（目標・目標日・学ぶ曜日と 1 日の分数）を api に保存し、ホーム・進捗・設定を描き直させる。
+ * 曜日を 1 つも選んでいなければ予定を null（予定なし）にする。入力が不正なとき・api が失敗したときは失敗の文を返す
  */
 export const saveGoalAction = async (_prev: GoalFormState, formData: FormData): Promise<GoalFormState> => {
-  const weeklyMetric = formData.get("weekly_metric")
   const parsed = updateUserGoalRequestSchema.safeParse({
     goal_text: convertBlankToNull(formData.get("goal_text")),
+    study_schedule: readStudyScheduleFromFormData(formData),
     target_date: convertBlankToNull(formData.get("target_date")),
-    weekly_metric: weeklyMetric === "none" ? null : weeklyMetric,
-    weekly_target: weeklyMetric === "none" ? null : Number(formData.get("weekly_target")),
   })
   if (!parsed.success) return { message: "入力内容を確認してください。", status: "error" }
 
