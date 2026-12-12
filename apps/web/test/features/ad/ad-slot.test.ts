@@ -14,6 +14,7 @@ describe("resolveAdSlotFill", () => {
           label: "notice",
           sourceId: "house",
           title: "Pro なら 1 日に何問でも解けます",
+          upsell: { cta: "plan_page", feature: "daily_new_passage_limit" },
         },
         kind: "filled",
       })

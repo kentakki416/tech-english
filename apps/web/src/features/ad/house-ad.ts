@@ -1,6 +1,8 @@
+import { PLAN_LIMIT_ERROR_CODES } from "@repo/api-schema"
+
 import { buildPlanPageHref } from "@/features/plan/plan-page"
 
-import type { AdPlacement, NativeAdCreative } from "./ad-slot"
+import { AD_SLOT_UPSELL_SURFACE, type AdPlacement, type NativeAdCreative } from "./ad-slot"
 
 /**
  * 閉じた自社の枠のカードの ID を、`.` でつないで持つ cookie。閉じた日の終わり（端末の時刻の 0 時）に消える
@@ -24,10 +26,11 @@ const HOUSE_ADS: readonly HouseAd[] = [
       id: "pro_unlimited_passages",
       body: "新しい問題の 1 日の上限がなくなります。解き直しは Free でも何度でもできます。",
       cta: "Pro プランを見る",
-      href: buildPlanPageHref("ad_slot"),
+      href: buildPlanPageHref(AD_SLOT_UPSELL_SURFACE),
       label: "notice",
       sourceId: "house",
       title: "Pro なら 1 日に何問でも解けます",
+      upsell: { cta: "plan_page", feature: PLAN_LIMIT_ERROR_CODES.dailyNewPassages },
     },
     placements: ["home_aside", "list_inline", "result_footer"],
   },
@@ -36,10 +39,11 @@ const HOUSE_ADS: readonly HouseAd[] = [
       id: "pro_unlimited_vocabulary",
       body: "単語帳のカードの枚数と、1 日に復習できる枚数の上限がなくなります。",
       cta: "Pro プランを見る",
-      href: buildPlanPageHref("ad_slot"),
+      href: buildPlanPageHref(AD_SLOT_UPSELL_SURFACE),
       label: "notice",
       sourceId: "house",
       title: "Pro なら単語帳のカードを何枚でも",
+      upsell: { cta: "plan_page", feature: PLAN_LIMIT_ERROR_CODES.vocabularyCards },
     },
     placements: ["grammar_chapter_end", "home_aside", "result_footer"],
   },

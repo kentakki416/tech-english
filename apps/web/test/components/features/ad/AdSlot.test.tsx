@@ -96,6 +96,8 @@ const buildUserPlan = (shouldShowAds: boolean): GetUserPlanResponse => ({
 
 const LIST_INLINE_EVENT_PROPERTIES = { creative_id: "pro_unlimited_passages", page: "/passages", placement: "list_inline", source_id: "house" }
 
+const LIST_INLINE_UPSELL_PROPERTIES = { feature: "daily_new_passage_limit", surface: "ad_slot" }
+
 beforeEach(() => {
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver)
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
@@ -124,7 +126,7 @@ describe("AdSlot", () => {
       expect(trackEvent).not.toHaveBeenCalled()
     })
 
-    it("枠の半分以上が 1 秒以上画面に入ったら、ad_impression を 1 回だけ送る", async () => {
+    it("枠の半分以上が 1 秒以上画面に入ったら、ad_impression と Pro の案内の upsell_impression を 1 回だけ送る", async () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
       vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
       render(await AdSlot({ placement: "list_inline" }))
@@ -139,17 +141,22 @@ describe("AdSlot", () => {
       showSlot(1)
       act(() => vi.advanceTimersByTime(5000))
 
-      expect(trackEvent).toHaveBeenCalledTimes(1)
-      expect(trackEvent).toHaveBeenCalledWith({ name: "ad_impression", properties: LIST_INLINE_EVENT_PROPERTIES })
+      expect(trackEvent.mock.calls).toEqual([
+        [{ name: "ad_impression", properties: LIST_INLINE_EVENT_PROPERTIES }],
+        [{ name: "upsell_impression", properties: LIST_INLINE_UPSELL_PROPERTIES }],
+      ])
     })
 
-    it("リンクを押すと ad_click を送る", async () => {
+    it("リンクを押すと、ad_click と Pro の案内の upsell_click を送る", async () => {
       vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
       render(await AdSlot({ placement: "list_inline" }))
 
       fireEvent.click(screen.getByRole("link", { name: "Pro プランを見る" }))
 
-      expect(trackEvent).toHaveBeenCalledWith({ name: "ad_click", properties: LIST_INLINE_EVENT_PROPERTIES })
+      expect(trackEvent.mock.calls).toEqual([
+        [{ name: "ad_click", properties: LIST_INLINE_EVENT_PROPERTIES }],
+        [{ name: "upsell_click", properties: { ...LIST_INLINE_UPSELL_PROPERTIES, cta: "plan_page" } }],
+      ])
     })
 
     it("「×」で閉じると枠を消し、閉じたカードを cookie に覚えて ad_dismissed を送る", async () => {
@@ -161,6 +168,19 @@ describe("AdSlot", () => {
       expect(screen.queryByRole("complementary")).toBeNull()
       expect(document.cookie).toContain("dismissed_house_ads=pro_unlimited_passages")
       expect(trackEvent).toHaveBeenCalledWith({ name: "ad_dismissed", properties: LIST_INLINE_EVENT_PROPERTIES })
+    })
+
+    it("見えて 1 秒たつ前に閉じたら、ad_impression を送らない", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
+      render(await AdSlot({ placement: "list_inline" }))
+
+      showSlot(1)
+      act(() => vi.advanceTimersByTime(500))
+      fireEvent.click(screen.getByRole("button", { name: "このお知らせを閉じる" }))
+      act(() => vi.advanceTimersByTime(5000))
+
+      expect(trackEvent.mock.calls.map(([event]) => event.name)).toEqual(["ad_dismissed"])
     })
 
     it("今日閉じたカードは出さず、同じ位置に出せる次のカードを出す", async () => {
