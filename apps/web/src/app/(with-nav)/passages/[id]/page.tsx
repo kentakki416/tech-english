@@ -9,7 +9,7 @@ import { PassageListLink } from "@/components/features/passage/PassageListLink"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
-import { StartAttemptForm } from "@/components/features/passage/StartAttemptForm"
+import { StartAttemptSection } from "@/components/features/passage/StartAttemptSection"
 import { TechTagList } from "@/components/features/passage/TechTagList"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
@@ -105,7 +105,7 @@ export default async function PassageStartPage({ params }: Props) {
         {/**
           * 挑戦中が無く新しく始められない問題は api が 404 にするので、ここでは開始か再開のどちらかが必ずできる
           */}
-        <StartAttemptForm
+        <StartAttemptSection
           action={startAttemptAction.bind(null, passage.id)}
           barClassName={`px-6 pb-6 sm:px-8 ${inProgressAttempt ? "max-sm:pt-2.5" : ""}`}
           isResume={inProgressAttempt !== null}

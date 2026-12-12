@@ -13,7 +13,7 @@ type StartAttemptAction = (prev: StartAttemptState, formData: FormData) => Promi
  * 開始確認のカードの下の部分。始める前の説明（notice）と、問題の挑戦を開始する（isResume なら再開する）ボタンの区画を出す。
  * ボタンで action を送り、送信中は送信中の文言にし、action が文を返したら失敗として表示する。Free の 1 日の上限に当たったら、説明と区画を上限の案内に替える
  */
-export function StartAttemptForm({
+export function StartAttemptSection({
   action,
   barClassName,
   isResume,
