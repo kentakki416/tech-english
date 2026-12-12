@@ -2,6 +2,8 @@ import { z } from "zod"
 
 import { GOAL_METRICS, GOAL_TEXT_MAX_LENGTH, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "@repo/domain"
 
+export { DEFAULT_STUDY_DAILY_MINUTES, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "@repo/domain"
+
 // ========================================================
 // 共通: 目標
 // ========================================================
