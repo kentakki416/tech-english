@@ -292,6 +292,95 @@ describe("VocabularyRepository", () => {
     })
   })
 
+  describe("findWords", () => {
+    describe("正常系", () => {
+      it("new は、カードの無い見出し語（読んだ本文の用語集・最初の束）を見出し語のバイト順に返し、card は null", async () => {
+        const user = await insertAttemptUser()
+        const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        await insertStarterVocabularyEntry()
+        await insertStarterVocabularyEntry({ lemma: "option", position: 1, sentence: "Pass the option to the CLI.", surface: "option" })
+        await insertVocabularyCard(user.id, { lemma: "escape hatch" })
+
+        const words = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "new" })
+
+        /**
+         * 「opt out of」が「option」より前なのは、空白を飛ばさずに比べるバイト順だから（言語の照合順序なら後になる）
+         */
+        expect(words.map(({ encounter }) => encounter.lemma)).toEqual(["ensure", "opt out of", "option", "stay in sync with"])
+        expect(words.every(({ card }) => card === null)).toBe(true)
+        expect(words[0].encounter).toMatchObject({ glossary: null, passage: null, starter: { meaningJa: "確実にする" } })
+        expect(words[1].encounter).toMatchObject({ glossary: { surface: "opt out of" }, passage: { id: read.passage.id }, starter: null })
+      })
+
+      it("learning は段階 0〜3 のカード、mastered は段階 4 のカードだけを、段階と次に出す日と合わせて返す（境界値）", async () => {
+        const user = await insertAttemptUser()
+        await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "stay in sync with", stage: 0 })
+        await insertVocabularyCard(user.id, { dueDate: "2026-11-13", lemma: "escape hatch", stage: 3 })
+        await insertVocabularyCard(user.id, { dueDate: null, lemma: "opt out of", stage: 4 })
+
+        const learning = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "learning" })
+        const mastered = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "mastered" })
+
+        expect(learning.map(({ card }) => card)).toEqual([
+          { dueDate: "2026-11-13", id: expect.any(Number), lemma: "escape hatch", stage: 3 },
+          { dueDate: "2026-10-15", id: expect.any(Number), lemma: "stay in sync with", stage: 0 },
+        ])
+        expect(learning[0].encounter.glossary).toMatchObject({ surface: "escape hatch" })
+        expect(mastered.map(({ card }) => card)).toEqual([{ dueDate: null, id: expect.any(Number), lemma: "opt out of", stage: 4 }])
+      })
+
+      it("cursor の見出し語より後ろ（cursor の語は含まない）から limit 件を返す。cursor は一覧に無い語でもよい", async () => {
+        const user = await insertAttemptUser()
+        await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+
+        const afterListed = await vocabularyRepository.findWords(user.id, { cursor: "escape hatch", limit: 1, status: "new" })
+        const afterUnlisted = await vocabularyRepository.findWords(user.id, { cursor: "p", limit: 10, status: "new" })
+
+        expect(afterListed.map(({ encounter }) => encounter.lemma)).toEqual(["opt out of"])
+        expect(afterUnlisted.map(({ encounter }) => encounter.lemma)).toEqual(["stay in sync with"])
+      })
+
+      it("カードのある語の cursor も、見出し語より後ろから返す", async () => {
+        const user = await insertAttemptUser()
+        await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        await insertVocabularyCard(user.id, { dueDate: null, lemma: "escape hatch", stage: 4 })
+        await insertVocabularyCard(user.id, { dueDate: null, lemma: "opt out of", stage: 4 })
+
+        const words = await vocabularyRepository.findWords(user.id, { cursor: "escape hatch", limit: 10, status: "mastered" })
+
+        expect(words.map(({ encounter }) => encounter.lemma)).toEqual(["opt out of"])
+      })
+    })
+
+    describe("異常系（出さないもの）", () => {
+      it("中身の材料が無いカード（候補から消えた見出し語）は返さない", async () => {
+        const user = await insertAttemptUser()
+        await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        await insertVocabularyCard(user.id, { dueDate: null, lemma: "vanished", stage: 4 })
+        await insertVocabularyCard(user.id, { dueDate: null, lemma: "opt out of", stage: 4 })
+
+        const words = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "mastered" })
+
+        expect(words.map(({ encounter }) => encounter.lemma)).toEqual(["opt out of"])
+      })
+
+      it("他のユーザーのカードは返らず、自分にはまだ出ていない単語のまま", async () => {
+        const user = await insertAttemptUser()
+        const otherUser = await insertAttemptUser()
+        await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        await insertReadPassage(otherUser.id, "2026-10-10T03:00:00.000Z")
+        await insertVocabularyCard(otherUser.id, { lemma: "escape hatch", stage: 1 })
+
+        const learning = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "learning" })
+        const newWords = await vocabularyRepository.findWords(user.id, { cursor: null, limit: 10, status: "new" })
+
+        expect(learning).toEqual([])
+        expect(newWords.map(({ encounter }) => encounter.lemma)).toEqual(["escape hatch", "opt out of", "stay in sync with"])
+      })
+    })
+  })
+
   describe("summarize", () => {
     it("今日の復習・新しい単語・復習中・覚えた単語の数と、今日より後で一番近い次の復習の日を返す", async () => {
       const user = await insertAttemptUser()

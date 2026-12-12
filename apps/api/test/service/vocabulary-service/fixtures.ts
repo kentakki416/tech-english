@@ -40,6 +40,7 @@ export const createMockVocabularyRepository = () => ({
   findDueCards: vi.fn<VocabularyRepository["findDueCards"]>().mockResolvedValue([]),
   findNewEncounters: vi.fn<VocabularyRepository["findNewEncounters"]>().mockResolvedValue([]),
   findReviewedCard: vi.fn<VocabularyRepository["findReviewedCard"]>().mockResolvedValue(null),
+  findWords: vi.fn<VocabularyRepository["findWords"]>().mockResolvedValue([]),
   hasEncounter: vi.fn<VocabularyRepository["hasEncounter"]>().mockResolvedValue(true),
   saveReview: vi.fn<VocabularyRepository["saveReview"]>(),
   summarize: vi.fn<VocabularyRepository["summarize"]>().mockResolvedValue({

@@ -4,10 +4,12 @@ import { type PassageBlock, type VocabularyCard, VOCABULARY_MASTERED_STAGE, type
 import type { TransactionContext } from "../transaction"
 import type {
   DueVocabularyCard,
+  FindVocabularyWordsQuery,
   SaveVocabularyReviewInput,
   VocabularyCounts,
   VocabularyEncounter,
   VocabularyRepository,
+  VocabularyWord,
 } from "../vocabulary-repository"
 
 import { resolveDrizzleClient } from "./transaction-runner"
@@ -169,6 +171,46 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
       .innerJoin(vocabularyCards, eq(vocabularyCards.id, vocabularyReviews.cardId))
       .where(and(eq(vocabularyReviews.userId, userId), eq(vocabularyReviews.clientReviewId, clientReviewId)))
     return row ? convertVocabularyCardRowToDomain(row.card) : null
+  }
+
+  public async findWords(userId: number, query: FindVocabularyWordsQuery): Promise<VocabularyWord[]> {
+    /**
+     * 並び順を DB の既定の照合順序（環境で違いうる）に依らずバイト順にする。並べ替えと cursor の比較は同じ照合順序でないと行を飛ばす
+     */
+    const afterCursorCondition = query.cursor === null ? sql`TRUE` : sql`e.lemma COLLATE "C" > ${query.cursor}`
+    if (query.status === "new") {
+      const result = await this._db.execute<EncounterRow>(sql`
+        ${this._buildEncountersCte(userId)}
+        SELECT ${this._selectEncounterColumns()}
+          FROM encounters e
+          LEFT JOIN passages p ON p.id = e.passage_id
+          LEFT JOIN passage_glossary_entries g ON g.id = e.usable_glossary_id
+          LEFT JOIN starter_vocabulary_entries s ON s.id = e.starter_entry_id
+         WHERE NOT EXISTS (SELECT 1 FROM vocabulary_cards c WHERE c.user_id = ${userId} AND c.lemma = e.lemma) AND ${afterCursorCondition}
+         ORDER BY e.lemma COLLATE "C"
+         LIMIT ${query.limit}
+      `)
+      return result.rows.map((row) => ({ card: null, encounter: convertEncounterRowToDomain(row) }))
+    }
+    const stageCondition = query.status === "mastered"
+      ? sql`c.stage = ${VOCABULARY_MASTERED_STAGE}`
+      : sql`c.stage < ${VOCABULARY_MASTERED_STAGE}`
+    const result = await this._db.execute<DueCardRow>(sql`
+      ${this._buildEncountersCte(userId)}
+      SELECT c.id AS card_id, c.stage AS card_stage, c.due_date::text AS card_due_date, ${this._selectEncounterColumns()}
+        FROM vocabulary_cards c
+        JOIN encounters e ON e.lemma = c.lemma
+        LEFT JOIN passages p ON p.id = e.passage_id
+        LEFT JOIN passage_glossary_entries g ON g.id = e.usable_glossary_id
+        LEFT JOIN starter_vocabulary_entries s ON s.id = e.starter_entry_id
+       WHERE c.user_id = ${userId} AND ${stageCondition} AND ${afterCursorCondition}
+       ORDER BY e.lemma COLLATE "C"
+       LIMIT ${query.limit}
+    `)
+    return result.rows.map((row) => ({
+      card: { dueDate: row.card_due_date, id: row.card_id, lemma: row.lemma, stage: row.card_stage },
+      encounter: convertEncounterRowToDomain(row),
+    }))
   }
 
   public async hasEncounter(userId: number, lemma: string, tx: TransactionContext): Promise<boolean> {

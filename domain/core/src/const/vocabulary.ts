@@ -19,6 +19,14 @@ export const VOCABULARY_REVIEW_INTERVAL_DAYS = [1, 3, 7, 30] as const
 export const VOCABULARY_MASTERED_STAGE = 4
 
 /**
+ * 単語の一覧の区分
+ * - new: まだ出ていない（カードが無い）
+ * - learning: 復習中（段階が VOCABULARY_MASTERED_STAGE より前）
+ * - mastered: 覚えた（段階が VOCABULARY_MASTERED_STAGE）
+ */
+export const VOCABULARY_WORD_STATUSES = ["new", "learning", "mastered"] as const
+
+/**
  * 1 回の最大枚数
  */
 export const VOCABULARY_SESSION_SIZE = 10

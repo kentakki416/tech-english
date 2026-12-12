@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { VOCABULARY_GRADES, VOCABULARY_MEANING_SOURCES } from "@repo/domain"
+import { VOCABULARY_GRADES, VOCABULARY_MASTERED_STAGE, VOCABULARY_MEANING_SOURCES, VOCABULARY_WORD_STATUSES } from "@repo/domain"
 
 import { learningActivityRewardsSchema } from "./learning-activity"
 
@@ -29,6 +29,45 @@ export const getVocabularySummaryResponseSchema = z.object({
 export type GetVocabularySummaryResponse = z.infer<typeof getVocabularySummaryResponseSchema>
 
 // ========================================================
+// 共通: 単語の中身（1 回分のカードと単語の一覧）
+// ========================================================
+
+/**
+ * 単語 1 語の中身（意味・品詞・出会った問題・1 文）のスキーマ
+ */
+const vocabularyWordContentSchema = z.object({
+  /**
+   * 最初の束の例文の出典（自作の例文は「自作」）。問題の本文の 1 文は null（passage が出どころ）
+   */
+  citation: z.string().nullable(),
+  /**
+   * 正規化した見出し語（小文字）。答えの保存でそのまま送る
+   */
+  lemma: z.string(),
+  meaning_ja: z.string(),
+  /**
+   * glossary は用語集の文脈での意味、dictionary は英和辞書の意味、starter は最初の束（問題を解く前から出す単語）の例文での意味
+   */
+  meaning_source: z.enum(VOCABULARY_MEANING_SOURCES),
+  note_ja: z.string().nullable(),
+  part_of_speech: z.string().nullable(),
+  /**
+   * 単語に出会った問題。最初の束の単語は null
+   */
+  passage: z.object({ id: z.number().int(), title: z.string() }).nullable(),
+  /**
+   * 単語を含む本文の 1 文か、最初の束の例文（インラインコードのバッククォートは残す）。highlight_* は文の中での単語の位置 [start, end)。見つからなければ null
+   */
+  sentence: z
+    .object({ highlight_end: z.number().int(), highlight_start: z.number().int(), text: z.string() })
+    .nullable(),
+  /**
+   * 本文中（最初の束は例文の中）の表記
+   */
+  surface: z.string(),
+})
+
+// ========================================================
 // GET /api/vocabulary/session - 1 回分のカード
 // ========================================================
 
@@ -37,26 +76,7 @@ export type GetVocabularySummaryResponse = z.infer<typeof getVocabularySummaryRe
  */
 export const getVocabularySessionResponseSchema = z.object({
   cards: z.array(
-    z.object({
-      /**
-       * 最初の束の例文の出典（自作の例文は「自作」）。問題の本文の 1 文のカードは null（passage が出どころ）
-       */
-      citation: z.string().nullable(),
-      /**
-       * 正規化した見出し語（小文字）。答えの保存でそのまま送る
-       */
-      lemma: z.string(),
-      meaning_ja: z.string(),
-      /**
-       * glossary は用語集の文脈での意味、dictionary は英和辞書の意味、starter は最初の束（問題を解く前から出す単語）の例文での意味
-       */
-      meaning_source: z.enum(VOCABULARY_MEANING_SOURCES),
-      note_ja: z.string().nullable(),
-      part_of_speech: z.string().nullable(),
-      /**
-       * 単語に出会った問題。最初の束の単語は null
-       */
-      passage: z.object({ id: z.number().int(), title: z.string() }).nullable(),
+    vocabularyWordContentSchema.extend({
       /**
        * 発音の音声。word_url は見出し語の mp3（まだ作っていなければ null）。
        * sentence は元の問題の読み上げの音声の、カードの 1 文の区間 [start_ms, end_ms]（音声ができていない・区間が求まらない・最初の束の単語なら null）
@@ -66,19 +86,9 @@ export const getVocabularySessionResponseSchema = z.object({
         word_url: z.string().url().nullable(),
       }),
       /**
-       * 単語を含む本文の 1 文か、最初の束の例文（インラインコードのバッククォートは残す）。highlight_* は文の中での単語の位置 [start, end)。見つからなければ null
-       */
-      sentence: z
-        .object({ highlight_end: z.number().int(), highlight_start: z.number().int(), text: z.string() })
-        .nullable(),
-      /**
        * 答える前の段階（0〜3）。新しい単語は null
        */
       stage: z.number().int().min(0).max(3).nullable(),
-      /**
-       * 本文中（最初の束は例文の中）の表記
-       */
-      surface: z.string(),
     }),
   ),
   /**
@@ -127,3 +137,50 @@ export const reviewVocabularyCardResponseSchema = z.object({
 })
 
 export type ReviewVocabularyCardResponse = z.infer<typeof reviewVocabularyCardResponseSchema>
+
+// ========================================================
+// GET /api/vocabulary/words - 単語の一覧
+// ========================================================
+
+/**
+ * 単語の一覧のクエリ文字列スキーマ。並び順は見出し語の昇順（バイト順）
+ */
+export const getVocabularyWordsQueryStringSchema = z.object({
+  /**
+   * 前のページの next_cursor（前のページの最後の見出し語）
+   */
+  cursor: z.string().min(1).max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  /**
+   * new はまだ出ていない単語、learning は復習中の単語、mastered は覚えた単語
+   */
+  status: z.enum(VOCABULARY_WORD_STATUSES),
+})
+
+export type GetVocabularyWordsQueryString = z.infer<typeof getVocabularyWordsQueryStringSchema>
+
+/**
+ * 単語の一覧の 1 語のスキーマ
+ */
+export const vocabularyWordSchema = vocabularyWordContentSchema.extend({
+  /**
+   * 次に復習に出す日（YYYY-MM-DD）。まだ出ていない単語と覚えた単語は null
+   */
+  due_date: z.string().nullable(),
+  /**
+   * カードの段階（0〜4。4 は覚えた単語）。まだ出ていない単語は null
+   */
+  stage: z.number().int().min(0).max(VOCABULARY_MASTERED_STAGE).nullable(),
+})
+
+export type VocabularyWordResponse = z.infer<typeof vocabularyWordSchema>
+
+/**
+ * 単語の一覧のレスポンススキーマ。続きが無ければ next_cursor は null
+ */
+export const getVocabularyWordsResponseSchema = z.object({
+  next_cursor: z.string().nullable(),
+  words: z.array(vocabularyWordSchema),
+})
+
+export type GetVocabularyWordsResponse = z.infer<typeof getVocabularyWordsResponseSchema>

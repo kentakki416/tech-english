@@ -114,6 +114,7 @@
 | GET | `/api/vocabulary/session` | ユーザー | 今日復習する単語のカードを返す（足りなければ新しい単語で埋める。新しい単語は調べた単語 → 読んだ問題の用語集 → 最初の束の順で、1 日の上限〈`VOCABULARY_DAILY_NEW_WORD_LIMIT`〉まで） |
 | POST | `/api/vocabulary/review` | ユーザー | カードの復習の答えを記録し、次に出す日を決め直す |
 | GET | `/api/vocabulary/summary` | ユーザー | 自分のカードの段階ごとの数と、今日復習する数・今日出す新しい単語の数・次に出す日を返す |
+| GET | `/api/vocabulary/words` | ユーザー | 自分の単語の一覧（まだ出ていない・復習中・覚えた のどれか）を、意味と出会った 1 文と合わせて見出し語の順に返す |
 
 ## admin
 

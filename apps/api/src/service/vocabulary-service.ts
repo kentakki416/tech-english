@@ -7,6 +7,7 @@ import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { buildAudioUrl } from "../lib/passage-audio"
 import { formatDateInTimeZone } from "../lib/time-zone"
 import type {
+  FindVocabularyWordsQuery,
   LearningRecordRepository,
   PassageAudioRepository,
   PassageAudioWithPassage,
@@ -230,4 +231,35 @@ export const reviewVocabularyCard = async (
   if (!reviewOutcome.ok) return reviewOutcome
   deps.eventTracker.trackAll(reviewOutcome.value.events)
   return ok(reviewOutcome.value.card)
+}
+
+export type VocabularyWordView = VocabularyCardView & Pick<VocabularyCard, "dueDate">
+
+export type VocabularyWordPage = { nextCursor: string | null; words: VocabularyWordView[] }
+
+/**
+ * 単語帳の単語の一覧を、区分（まだ出ていない・復習中・覚えた）で絞って見出し語の順に limit 語まで、カードと同じ中身（意味・1 文）で返す。
+ * 続きがあれば次の cursor（このページの最後の見出し語）も返す。何も書き込まない。ユーザーが居なければ 401
+ */
+export const getVocabularyWords = async (
+  userId: number,
+  query: Pick<FindVocabularyWordsQuery, "limit" | "status"> & { cursor?: string },
+  repo: VocabularyReadRepo,
+): Promise<Result<VocabularyWordPage>> => {
+  const userResult = await findUser(userId, repo)
+  if (!userResult.ok) return userResult
+
+  const fetchedWords = await repo.vocabularyRepository.findWords(userId, {
+    cursor: query.cursor ?? null,
+    limit: query.limit + 1,
+    status: query.status,
+  })
+  const page = fetchedWords.slice(0, query.limit)
+  const words = page
+    .map(({ card, encounter }) => {
+      const view = buildVocabularyCard(encounter, card?.stage ?? null)
+      return view && { ...view, dueDate: card?.dueDate ?? null }
+    })
+    .filter((word): word is VocabularyWordView => word !== null)
+  return ok({ nextCursor: fetchedWords.length > query.limit ? page[page.length - 1].encounter.lemma : null, words })
 }
