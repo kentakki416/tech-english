@@ -1,13 +1,14 @@
 import request from "supertest"
 
-import { addDaysToDate, countDaysBetween } from "@repo/domain"
+import { addDaysToDate, convertDateToStudyWeekday, countDaysBetween, getWeekRange } from "@repo/domain"
 
 import { UserCalendarController } from "../../../src/controller/user/calendar"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
+import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { userRouter } from "../../../src/routes/user-router"
-import { createSubmittedAttempt } from "../../fixture/learning-record"
+import { createSubmittedAttempt, insertUserGoal } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
@@ -18,7 +19,11 @@ const app = createTestApp()
 app.use(
   "/api/user",
   userRouter({
-    calendar: new UserCalendarController(new DrizzleLearningRecordRepository(testDb), new DrizzleUserRepository(testDb)),
+    calendar: new UserCalendarController(
+      new DrizzleLearningRecordRepository(testDb),
+      new DrizzleUserGoalRepository(testDb),
+      new DrizzleUserRepository(testDb),
+    ),
   }),
 )
 attachUnhandledExceptionHandler(app)
@@ -68,6 +73,7 @@ describe("GET /api/user/calendar", () => {
         card_count: 0,
         correct_count: 2,
         date: today,
+        is_planned: false,
         level: 3,
         question_count: 3,
         remembered_count: 0,
@@ -88,8 +94,8 @@ describe("GET /api/user/calendar", () => {
         .set("Authorization", `Bearer ${token}`)
 
       expect(res.body.days).toEqual([
-        { attempt_count: 1, card_count: 1, correct_count: 2, date: "2026-10-08", level: 2, question_count: 3, remembered_count: 1, study_seconds: 310 },
-        { attempt_count: 0, card_count: 1, correct_count: 0, date: "2026-10-09", level: 1, question_count: 0, remembered_count: 0, study_seconds: 40 },
+        { attempt_count: 1, card_count: 1, correct_count: 2, date: "2026-10-08", is_planned: false, level: 2, question_count: 3, remembered_count: 1, study_seconds: 310 },
+        { attempt_count: 0, card_count: 1, correct_count: 0, date: "2026-10-09", is_planned: false, level: 1, question_count: 0, remembered_count: 0, study_seconds: 40 },
       ])
     })
 
@@ -112,6 +118,7 @@ describe("GET /api/user/calendar", () => {
         card_count: 0,
         correct_count: 2,
         date: "2026-10-01",
+        is_planned: false,
         level: 1,
         question_count: 3,
         remembered_count: 0,
@@ -122,12 +129,31 @@ describe("GET /api/user/calendar", () => {
         card_count: 0,
         correct_count: 0,
         date: "2026-10-02",
+        is_planned: false,
         level: 0,
         question_count: 0,
         remembered_count: 0,
         study_seconds: 0,
       })
       expect(res.body.days[30]).toMatchObject({ date: "2026-10-31", level: 2, study_seconds: 301 })
+    })
+
+    it("予定があれば、目標を保存した週の月曜から先の予定の曜日を is_planned にし、それより前の日は予定の曜日でも false", async () => {
+      const { token, user } = await createTestUser()
+      await insertUserGoal(user.id, { dailyMinutes: 15, studyWeekdays: ["mon", "wed", "fri"] })
+      const weekStart = getWeekRange(formatToday("Asia/Tokyo")).start
+      const from = addDaysToDate(weekStart, -7)
+      const to = addDaysToDate(weekStart, 13)
+
+      const res = await request(app).get("/api/user/calendar").query({ from, to }).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.days.map((day: { date: string, is_planned: boolean }) => [day.date, day.is_planned])).toEqual(
+        Array.from({ length: 21 }, (_, index) => {
+          const date = addDaysToDate(from, index)
+          return [date, date >= weekStart && ["mon", "wed", "fri"].includes(convertDateToStudyWeekday(date))]
+        }),
+      )
     })
 
     it("期間が 366 日（上限ちょうど）なら 200", async () => {

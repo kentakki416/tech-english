@@ -68,7 +68,7 @@ describe("getUserStats", () => {
       expect(repo.learningRecordRepository.summarizeByDate).toHaveBeenCalledWith(USER.id, { from: "2026-10-05", to: "2026-10-11" })
     })
 
-    it("集計から連続学習日数・直近 14 日・目標の進捗・累計・種類別の正答率・最近の挑戦を組み立てる", async () => {
+    it("集計から連続学習日数・直近 14 日・目標の進捗・今週の予定と実績・累計・種類別の正答率・最近の挑戦を組み立てる", async () => {
       const repo = setup()
       repo.learningRecordRepository.findStudyDates.mockResolvedValue([
         "2026-09-01",
@@ -185,12 +185,27 @@ describe("getUserStats", () => {
             { accuracyPercent: null, correctCount: 0, questionCount: 0, type: "purpose" },
           ],
           weakestQuestionType: "inference",
+          /**
+           * 予定は月・水・金に 30 分ずつ。土曜は予定していない日に学んだ日
+           */
+          weeklyPlan: {
+            dailyMinutes: 30,
+            days: [
+              { date: "2026-10-05", hasStudied: false, isPlanned: true, isReached: false, studyMinutes: 0 },
+              { date: "2026-10-06", hasStudied: false, isPlanned: false, isReached: false, studyMinutes: 0 },
+              { date: "2026-10-07", hasStudied: false, isPlanned: true, isReached: false, studyMinutes: 0 },
+              { date: "2026-10-08", hasStudied: false, isPlanned: false, isReached: false, studyMinutes: 0 },
+              { date: "2026-10-09", hasStudied: true, isPlanned: true, isReached: false, studyMinutes: 5 },
+              { date: "2026-10-10", hasStudied: true, isPlanned: false, isReached: false, studyMinutes: 10 },
+              { date: "2026-10-11", hasStudied: false, isPlanned: false, isReached: false, studyMinutes: 0 },
+            ],
+          },
           xp: { thisWeek: 0, total: 0 },
         },
       })
     })
 
-    it("挑戦が 0 件なら累計 0・正答率 null・一番苦手な種類 null・連続日数 0・目標 null", async () => {
+    it("挑戦が 0 件なら累計 0・正答率 null・一番苦手な種類 null・連続日数 0・目標と今週の予定 null", async () => {
       const repo = setup()
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
@@ -204,6 +219,7 @@ describe("getUserStats", () => {
           streak: { current: 0, longest: 0, rescueEarnIntervalDays: 7, rescuesAvailable: 0, rescuesMax: 2 },
           totals: { accuracyPercent: null, attemptCount: 0, correctCount: 0, passageCount: 0, questionCount: 0, studySeconds: 0 },
           weakestQuestionType: null,
+          weeklyPlan: null,
           xp: { thisWeek: 0, total: 0 },
         })
         expect(result.value.streak.recentDays).toHaveLength(14)
@@ -287,7 +303,21 @@ describe("getUserStats", () => {
       expect(result.ok && result.value.goal).toMatchObject({ weeklyProgress: 13 })
     })
 
-    it("予定が無ければ週の目標と進捗は null で未達成。目標日が無ければ残り日数は null", async () => {
+    it("予定のある日に 1 日の分数（30 分 = 1800 秒）に届いたかを秒で判定する", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.summarizeByDate.mockResolvedValue([buildWeekDay("2026-10-05", 1, 1800), buildWeekDay("2026-10-07", 1, 1799)])
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal())
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyPlan?.days.slice(0, 3)).toEqual([
+        { date: "2026-10-05", hasStudied: true, isPlanned: true, isReached: true, studyMinutes: 30 },
+        { date: "2026-10-06", hasStudied: false, isPlanned: false, isReached: false, studyMinutes: 0 },
+        { date: "2026-10-07", hasStudied: true, isPlanned: true, isReached: false, studyMinutes: 29 },
+      ])
+    })
+
+    it("予定が無ければ週の目標と進捗は null で未達成、今週の予定も null。目標日が無ければ残り日数は null", async () => {
       const repo = setup()
       repo.learningRecordRepository.summarizeByDate.mockResolvedValue([buildWeekDay("2026-10-06", 3, 900)])
       repo.userGoalRepository.findByUserId.mockResolvedValue(
@@ -305,6 +335,7 @@ describe("getUserStats", () => {
         weeklyProgress: null,
         weeklyTarget: null,
       })
+      expect(result.ok && result.value.weeklyPlan).toBeNull()
     })
 
     it.each([

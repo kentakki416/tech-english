@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { GetUserAttemptsResponse, GetUserCalendarResponse, LearningRecordAttemptResponse } from "@repo/api-schema"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { defineClassNames } from "@/libs/class-names"
 import { formatDayLabel, formatSeconds, formatStudyDaySummary } from "@/libs/format"
 
@@ -65,19 +66,20 @@ const getLevelClass = (level: number): string => LEVEL_CLASSES[level] ?? LEVEL_C
 const hasFirstOfMonth = (week: (CalendarDay | null)[]): boolean => week.some(day => day?.date.endsWith("-01"))
 
 /**
- * マスのツールチップ・読み上げのラベル（`10月10日（土）：1 問、単語 12 枚、7 分`）。学習していない日は日付だけ
+ * マスのツールチップ・読み上げのラベル（`10月10日（土）、予定した日：1 問、単語 12 枚、7 分`）。学習していない日は日付（と予定した日か）だけ
  */
 const buildDayCellLabel = (date: string, day: CalendarDay | undefined, separator: string): string => {
+  const dayLabel = day?.is_planned ? `${formatDayLabel(date)}、予定した日` : formatDayLabel(date)
   const summary = day ? formatStudyDaySummary(day) : ""
-  return summary === "" ? formatDayLabel(date) : `${formatDayLabel(date)}${separator}${summary}`
+  return summary === "" ? dayLabel : `${dayLabel}${separator}${summary}`
 }
 
 /**
- * 学習カレンダーを、1 年（日のマスを月曜始まりの週の列で並べる）と今月（日付のマスの月の表）の表示で切り替えて出す。
- * マスを押すとその日の挑戦と単語帳の枚数を下に出し、今月の表示では前後の月へ送れる。
+ * 学習カレンダーを、1 年（日のマスを月曜始まりの週の列で並べる）と今月（日付のマスの月の表）の表示で切り替えて出す。予定した日のマスは枠で囲む。
+ * マスを押すとその日の挑戦と単語帳の枚数を下に出し、今月の表示では前後の月へ送れる。hasStudyPlan なら凡例に予定した日の枠を足す。
  * 年表示のデータより前の月は `/api/user/calendar` から、選んだ日の挑戦は `/api/user/attempts` から取得する
  */
-export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCalendarResponse }) {
+export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasStudyPlan?: boolean, initialCalendar: GetUserCalendarResponse }) {
   const { today } = initialCalendar
   const currentMonth = today.slice(0, 7)
   const [view, setView] = useState<"month" | "year">("year")
@@ -199,7 +201,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             <button
               key={option}
               aria-pressed={view === option}
-              className={`rounded px-2.5 py-1 ${FOCUS_RING_CLASS} ${
+              className={`min-w-11 rounded px-2.5 py-1 ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS} ${
                 view === option ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
               }`}
               onClick={() => {
@@ -240,7 +242,9 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                       aria-label={buildDayCellLabel(day.date, day, " ")}
                       aria-pressed={day.date === selectedDate}
                       className={`size-[11px] rounded-[2px] transition-shadow ${FOCUS_RING_CLASS} ${getLevelClass(day.level)} ${
-                        day.date === selectedDate ? "ring-1 ring-fg ring-offset-1 ring-offset-canvas" : ""
+                        day.is_planned ? "ring-1 ring-line-control" : ""
+                      } ${
+                        day.date === selectedDate ? "outline-1 outline-offset-1 outline-fg" : ""
                       } ${day.date === today && day.level > 0 ? "shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
                       onClick={() => setSelectedDate(day.date)}
                       title={buildDayCellLabel(day.date, day, "：")}
@@ -257,7 +261,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
           <div className="flex items-center gap-1">
             <button
               aria-label="前の月"
-              className={`grid size-7 place-items-center rounded-md text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS}`}
+              className={`grid size-7 place-items-center rounded-md text-fg-muted hover:bg-raised hover:text-fg ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
               onClick={() => showMonth(shiftMonth(month, -1))}
               type="button"
             >
@@ -266,7 +270,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             <p aria-live="polite" className="min-w-14 text-center text-sm text-fg-muted">{monthLabel}</p>
             <button
               aria-label="次の月"
-              className={`grid size-7 place-items-center rounded-md text-fg-muted hover:bg-raised hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted ${FOCUS_RING_CLASS}`}
+              className={`grid size-7 place-items-center rounded-md text-fg-muted hover:bg-raised hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
               disabled={month >= currentMonth}
               onClick={() => showMonth(shiftMonth(month, 1))}
               type="button"
@@ -281,10 +285,13 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
               </span>
             )}
           </div>
-          <div className="mt-2 grid grid-cols-7 gap-1.5 text-center text-[11px] text-fg-faint">
+          {/**
+            * 1 年の表示の 11px のマスは押しにくいので、この表示のマスを横幅 360px でも 44px 四方以上にする（640px 未満は間を詰める）
+            */}
+          <div className="mt-2 grid grid-cols-7 gap-0.5 text-center text-[11px] text-fg-faint sm:gap-1.5">
             {WEEKDAY_LABELS.map(label => <span key={label}>{label}</span>)}
           </div>
-          <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+          <div className="mt-1.5 grid grid-cols-7 gap-0.5 sm:gap-1.5">
             {Array.from({ length: monthLeadingBlanks }, (_, index) => <span key={`blank-${index}`} />)}
             {Array.from({ length: countDaysInMonth(month) }, (_, index) => {
               const date = buildMonthDate(month, index + 1)
@@ -297,7 +304,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                   aria-pressed={date === selectedDate}
                   className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left sm:aspect-[4/3] ${FOCUS_RING_CLASS} ${
                     date === selectedDate ? "border-fg/60" : "border-line"
-                  } ${isFuture ? "opacity-35" : "hover:border-line-strong"}`}
+                  } ${day?.is_planned ? "inset-ring-2 inset-ring-line-control" : ""} ${isFuture ? "opacity-35" : "hover:border-line-strong"}`}
                   disabled={isFuture}
                   onClick={() => setSelectedDate(date)}
                   type="button"
@@ -323,6 +330,12 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
           多
         </span>
         <span>色の濃さは学習時間（5 分 / 15 分 / 30 分で段階が変わります）</span>
+        {hasStudyPlan && (
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-[11px] rounded-[2px] bg-heat-0 ring-1 ring-line-control" />
+            予定した日
+          </span>
+        )}
       </div>
 
       <div className="mt-5 border-t border-line pt-4">

@@ -23,6 +23,7 @@ import {
   summarizeWeeklyGoal,
 } from "@/features/home/home-state"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
+import { resolveStudyPlanSetupHref } from "@/features/learning-record/weekly-plan"
 import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
 import { countCompletedTiles, findCurrentTile } from "@/features/path/path-labels"
@@ -47,7 +48,7 @@ const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
 }
 
 /**
- * ホームの頁。今日の記録のパネル（連続学習日数・単語の復習・週の目標・挑戦中の読解の再開の知らせ）と、学習パスのボード（読み込めない・章が無いときはその案内）を表示する。
+ * ホームの頁。今日の記録のパネル（連続学習日数・今日の目安・週の目標と今週の予定・単語の復習・挑戦中の読解の再開の知らせ。予定が無ければ予定を決めるカード）と、学習パスのボード（読み込めない・章が無いときはその案内）を表示する。
  * ボードの主要ボタンで次のマスへ進み、演出を見せたマスは acknowledgePathCelebrationsAction で api に記録する
  */
 export default async function HomePage() {
@@ -121,8 +122,11 @@ export default async function HomePage() {
           rescues={rescues}
           resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
           streakDays={userStats.streak.current}
+          studyPlanSetupHref={resolveStudyPlanSetupHref(userStats.goal)}
+          today={userStats.today}
           vocabularyDueCount={vocabularyDueCount}
           weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
+          weeklyPlan={userStats.weekly_plan}
         />
         {/**
           * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める

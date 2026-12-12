@@ -40,7 +40,7 @@ export const convertLearningRecordAttemptToResponse = (attempt: LearningRecordAt
 })
 
 /**
- * ユーザーの学習の成績（今日と累計・連続学習日数と救済・目標の進み・設問の形式ごとの正答率・XP・最近の挑戦）を API のレスポンスの形にする
+ * ユーザーの学習の成績（今日と累計・連続学習日数と救済・目標の進み・今週の予定と実績・設問の形式ごとの正答率・XP・最近の挑戦）を API のレスポンスの形にする
  */
 export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsResponse => ({
   goal: stats.goal === null
@@ -73,6 +73,18 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
   },
   type_accuracy: stats.typeAccuracy.map((accuracy) => ({ ...convertAccuracyToResponse(accuracy), type: accuracy.type })),
   weakest_question_type: stats.weakestQuestionType,
+  weekly_plan: stats.weeklyPlan === null
+    ? null
+    : {
+      daily_minutes: stats.weeklyPlan.dailyMinutes,
+      days: stats.weeklyPlan.days.map((day) => ({
+        date: day.date,
+        has_studied: day.hasStudied,
+        is_planned: day.isPlanned,
+        is_reached: day.isReached,
+        study_minutes: day.studyMinutes,
+      })),
+    },
   xp: {
     this_week: stats.xp.thisWeek,
     total: stats.xp.total,
@@ -80,7 +92,7 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
 })
 
 /**
- * 日ごとの学習の記録（挑戦・正解・単語の復習の数・学習時間・濃さ）と期間を API のレスポンスの形にする
+ * 日ごとの学習の記録（挑戦・正解・単語の復習の数・学習時間・濃さ・予定した日か）と期間を API のレスポンスの形にする
  */
 export const convertUserCalendarToResponse = (calendar: UserCalendar): GetUserCalendarResponse => ({
   days: calendar.days.map((day) => ({
@@ -88,6 +100,7 @@ export const convertUserCalendarToResponse = (calendar: UserCalendar): GetUserCa
     card_count: day.cardCount,
     correct_count: day.correctCount,
     date: day.date,
+    is_planned: day.isPlanned,
     level: day.level,
     question_count: day.questionCount,
     remembered_count: day.rememberedCount,

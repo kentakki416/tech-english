@@ -27,3 +27,28 @@ export type WeeklyGoal = {
    */
   target: number
 }
+
+/**
+ * 今の予定と、それを最後に保存した日（ユーザーのタイムゾーンでの `YYYY-MM-DD`）。予定の履歴は持たない
+ */
+export type SavedStudySchedule = {
+  savedDate: string
+  schedule: StudySchedule
+}
+
+/**
+ * 予定に対する 1 日の学習
+ */
+export type StudyPlanDay = {
+  date: string
+  hasStudied: boolean
+  isPlanned: boolean
+  /**
+   * 予定した日に 1 日の分数に届いたか。予定していない日は false
+   */
+  isReached: boolean
+  /**
+   * 学習秒数 ÷ 60 の切り捨て
+   */
+  studyMinutes: number
+}

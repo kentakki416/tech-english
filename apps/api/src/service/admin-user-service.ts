@@ -103,12 +103,12 @@ export const getAdminUser = async (
 }
 
 /**
- * ユーザーの学習のカレンダー（from〜to の日ごとの学習量）を返す。ユーザーが居なければ 404
+ * ユーザーの学習のカレンダー（from〜to の日ごとの学習量と予定した日か）を返す。ユーザーが居なければ 404
  */
 export const getAdminUserCalendar = async (
   userId: number,
   range: { from?: string; to?: string },
-  repo: AdminUserLearningRecordRepo,
+  repo: AdminUserLearningRecordRepo & { userGoalRepository: UserGoalRepository },
   deps: { now: Date },
 ): Promise<Result<UserCalendar>> => {
   const userResult = await findUserForAdmin(userId, repo)

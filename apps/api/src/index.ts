@@ -246,7 +246,7 @@ const userGetController = new UserGetController(userRepository)
 const userUpdateController = new UserUpdateController(userRepository)
 
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
-const userCalendarController = new UserCalendarController(learningRecordRepository, userRepository)
+const userCalendarController = new UserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
 const userStatsController = new UserStatsController(
   grammarContentRepository,
   learningRecordRepository,
@@ -370,7 +370,7 @@ const adminUserDetailController = new AdminUserDetailController(
   userSubscriptionRepository,
   planPromoProUntil,
 )
-const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userRepository)
+const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
 const adminUserAttemptsController = new AdminUserAttemptsController(learningRecordRepository, userRepository)
 
 const passageDetailController = new PassageDetailController(
