@@ -1,5 +1,12 @@
 import { VOCABULARY_MASTERED_STAGE, VOCABULARY_REVIEW_INTERVAL_DAYS } from "../../src/const/vocabulary"
-import { isVocabularyCardDue, isVocabularyGrade, normalizeVocabularyLemma, scheduleVocabularyReview } from "../../src/rules/vocabulary"
+import {
+  filterVisibleStarterVocabulary,
+  isVocabularyCardDue,
+  isVocabularyGrade,
+  normalizeVocabularyLemma,
+  scheduleVocabularyReview,
+} from "../../src/rules/vocabulary"
+import type { StarterVocabularyCatalogEntry } from "../../src/types/vocabulary"
 
 describe("scheduleVocabularyReview", () => {
   const TODAY = "2026-10-14"
@@ -79,6 +86,43 @@ describe("isVocabularyCardDue", () => {
   describe("異常系", () => {
     it("覚えた単語（次に出す日なし）は今日の分ではない", () => {
       expect(isVocabularyCardDue({ dueDate: null }, TODAY)).toBe(false)
+    })
+  })
+})
+
+describe("filterVisibleStarterVocabulary", () => {
+  /**
+   * 見出し語と status だけを変えた最初の束の 1 語を作る
+   */
+  const buildEntry = (lemma: string, status: StarterVocabularyCatalogEntry["status"]): StarterVocabularyCatalogEntry => ({
+    category: "action-verbs",
+    citation: "自作",
+    difficulty: 1,
+    lemma,
+    meaningJa: "確実にする",
+    noteJa: null,
+    partOfSpeech: "動詞",
+    sentence: `Call \`${lemma}()\` first.`,
+    sentenceJa: "先に呼んでください。",
+    source: "docs",
+    status,
+    surface: lemma,
+  })
+  const ENTRIES = [buildEntry("ensure", "draft"), buildEntry("omit", "published"), buildEntry("revert", "draft"), buildEntry("specify", "published")]
+
+  describe("正常系", () => {
+    it("includeDrafts なら下書きも含めて、並びを変えずに全部返す", () => {
+      expect(filterVisibleStarterVocabulary(ENTRIES, { includeDrafts: true })).toEqual(ENTRIES)
+    })
+
+    it("includeDrafts でなければ公開の語だけを、並びを変えずに返す", () => {
+      expect(filterVisibleStarterVocabulary(ENTRIES, { includeDrafts: false }).map((entry) => entry.lemma)).toEqual(["omit", "specify"])
+    })
+  })
+
+  describe("異常系", () => {
+    it("公開の語が無ければ空", () => {
+      expect(filterVisibleStarterVocabulary([buildEntry("ensure", "draft")], { includeDrafts: false })).toEqual([])
     })
   })
 })

@@ -4,7 +4,7 @@ import { DrizzleTransactionRunner } from "../../src/repository/drizzle/transacti
 import { DrizzleVocabularyRepository } from "../../src/repository/drizzle/vocabulary-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
 import { insertReadingAttempt, insertAttemptUser } from "../fixture/passage"
-import { insertDictionaryEntry, insertReadPassage, insertVocabularyCard, insertWordLookup } from "../fixture/vocabulary"
+import { insertDictionaryEntry, insertReadPassage, insertStarterVocabularyEntry, insertVocabularyCard, insertWordLookup } from "../fixture/vocabulary"
 
 const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
@@ -66,7 +66,7 @@ describe("VocabularyRepository", () => {
         const encounters = await vocabularyRepository.findNewEncounters(user.id, 10)
 
         expect(encounters.map((encounter) => encounter.lemma)).toEqual(["stay in sync with", "escape hatch", "opt out of"])
-        expect(encounters.every((encounter) => encounter.passage.id === latest.passage.id)).toBe(true)
+        expect(encounters.every((encounter) => encounter.passage?.id === latest.passage.id)).toBe(true)
       })
 
       it("同じ見出し語を 2 つの問題で調べていれば、最後に調べた方の語句・問題になる", async () => {
@@ -102,6 +102,60 @@ describe("VocabularyRepository", () => {
 
         expect((await vocabularyRepository.findNewEncounters(user.id, 10)).map((encounter) => encounter.lemma)).toEqual(["escape hatch", "opt out of"])
         expect(await vocabularyRepository.findNewEncounters(user.id, 1)).toHaveLength(1)
+      })
+
+      it("問題を解いていないユーザーにも、最初の束の語が出す順（position）で返る。問題は null、中身は束のもの", async () => {
+        const user = await insertAttemptUser()
+        const ensure = await insertStarterVocabularyEntry({ position: 1 })
+        await insertStarterVocabularyEntry({
+          lemma: "deprecate",
+          meaningJa: "非推奨にする",
+          noteJa: "一般の英語では「強く反対する」。",
+          position: 0,
+          sentence: "This option is deprecated.",
+          surface: "deprecated",
+        })
+
+        const encounters = await vocabularyRepository.findNewEncounters(user.id, 10)
+
+        expect(encounters.map((encounter) => encounter.lemma)).toEqual(["deprecate", "ensure"])
+        expect(encounters[1]).toEqual({
+          dictionaryMeaningJa: null,
+          glossary: null,
+          lemma: "ensure",
+          passage: null,
+          starter: {
+            id: ensure.id,
+            citation: "自作",
+            meaningJa: "確実にする",
+            noteJa: null,
+            partOfSpeech: "動詞",
+            sentence: "Ensure that the port is free.",
+          },
+          surface: "Ensure",
+        })
+      })
+
+      it("最初の束の語は、調べた単語と読んだ本文の用語集の後に並ぶ。同じ見出し語を調べていれば、調べた方の 1 件だけになる", async () => {
+        const user = await insertAttemptUser()
+        const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+        await insertStarterVocabularyEntry()
+        await insertStarterVocabularyEntry({ lemma: "logic", position: 1, sentence: "Keep the logic in one place.", surface: "logic" })
+        await insertDictionaryEntry("logic", "論理")
+        await insertWordLookup(read.attempt, { lemma: "logic", source: "dictionary", surface: "logic" })
+
+        const encounters = await vocabularyRepository.findNewEncounters(user.id, 10)
+
+        expect(encounters.map((encounter) => encounter.lemma)).toEqual(["logic", "stay in sync with", "escape hatch", "opt out of", "ensure"])
+        expect(encounters[0]).toMatchObject({ passage: { id: read.passage.id }, starter: null })
+      })
+
+      it("カードのある最初の束の語は新しい単語に返らない", async () => {
+        const user = await insertAttemptUser()
+        await insertStarterVocabularyEntry()
+        await insertVocabularyCard(user.id, { lemma: "ensure" })
+
+        expect(await vocabularyRepository.findNewEncounters(user.id, 10)).toEqual([])
       })
     })
 
@@ -152,6 +206,7 @@ describe("VocabularyRepository", () => {
             glossary: null,
             lemma: "escape hatch",
             passage: { blocks: null, id: read.passage.id, title: read.passage.title },
+            starter: null,
             surface: "escape hatch",
           },
         ])
@@ -218,6 +273,16 @@ describe("VocabularyRepository", () => {
 
       expect(due.map(({ card }) => card.lemma)).toEqual(["opt out of", "escape hatch"])
     })
+
+    it("最初の束の語のカードは、束の中身で返る", async () => {
+      const user = await insertAttemptUser()
+      await insertStarterVocabularyEntry()
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-14", lemma: "ensure", stage: 1 })
+
+      const [due] = await vocabularyRepository.findDueCards(user.id, "2026-10-14", 10)
+
+      expect(due.encounter).toMatchObject({ glossary: null, lemma: "ensure", passage: null, starter: { meaningJa: "確実にする" } })
+    })
   })
 
   describe("summarize", () => {
@@ -252,6 +317,16 @@ describe("VocabularyRepository", () => {
       ).rejects.toThrow("rollback")
 
       expect(counts).toEqual({ inTransaction: 2, outside: 3 })
+    })
+
+    it("最初の束の語は、カードが無ければ新しい単語に、今日の分のカードなら今日の復習に数える", async () => {
+      const user = await insertAttemptUser()
+      await insertStarterVocabularyEntry()
+      await insertStarterVocabularyEntry({ lemma: "omit", position: 1, sentence: "You can omit the slash.", surface: "omit" })
+      await insertStarterVocabularyEntry({ lemma: "revert", position: 2, sentence: "Revert the last commit.", surface: "Revert" })
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-14", lemma: "omit", stage: 1 })
+
+      expect(await vocabularyRepository.summarize(user.id, "2026-10-14")).toMatchObject({ dueCount: 1, learningCount: 1, newCount: 2 })
     })
 
     it("何も無いユーザーはすべて 0 で、次の復習の日は null", async () => {
@@ -326,6 +401,15 @@ describe("VocabularyRepository", () => {
           expect(await vocabularyRepository.hasEncounter(user.id, "opt out of", tx)).toBe(true)
           expect(await vocabularyRepository.hasEncounter(user.id, "unknown", tx)).toBe(false)
           expect(await vocabularyRepository.hasEncounter(user.id, "nowhere", tx)).toBe(false)
+        })
+      })
+
+      it("hasEncounter は問題を解いていないユーザーでも、最初の束の語で true", async () => {
+        const user = await insertAttemptUser()
+        await insertStarterVocabularyEntry()
+
+        await transactionRunner.run(async (tx) => {
+          expect(await vocabularyRepository.hasEncounter(user.id, "ensure", tx)).toBe(true)
         })
       })
     })

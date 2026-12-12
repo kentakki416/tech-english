@@ -1,10 +1,11 @@
-import { attemptWordLookups, dictionaryEntries, vocabularyCards, vocabularyReviews, wordAudios } from "@repo/db"
+import { attemptWordLookups, dictionaryEntries, starterVocabularyEntries, vocabularyCards, vocabularyReviews, wordAudios } from "@repo/db"
 
 import { testDb } from "../controller/setup"
 
 import { createSubmittedAttempt } from "./learning-record"
 import { insertGeneratedPassage } from "./passage"
 
+type StarterVocabularyEntryInsert = typeof starterVocabularyEntries.$inferInsert
 type WordLookupInsert = typeof attemptWordLookups.$inferInsert
 type VocabularyCardInsert = typeof vocabularyCards.$inferInsert
 type VocabularyReviewInsert = typeof vocabularyReviews.$inferInsert
@@ -94,6 +95,31 @@ export const insertWordAudio = async (lemma: string, values: Partial<WordAudioIn
       textHash: `hash-${lemma}`,
       updatedAt: new Date("2026-10-13T03:00:00.000Z"),
       voiceId: "Joanna",
+      ...values,
+    })
+    .returning()
+  return row
+}
+
+/**
+ * 最初の束の語を入れる。既定は ensure（動作の動詞・難しさ 1・出す順 0）
+ */
+export const insertStarterVocabularyEntry = async (values: Partial<StarterVocabularyEntryInsert> = {}) => {
+  const [row] = await testDb
+    .insert(starterVocabularyEntries)
+    .values({
+      category: "action-verbs",
+      citation: "自作",
+      difficulty: 1,
+      lemma: "ensure",
+      meaningJa: "確実にする",
+      noteJa: null,
+      partOfSpeech: "動詞",
+      position: 0,
+      sentence: "Ensure that the port is free.",
+      sentenceJa: "ポートが空いていることを確かめてください。",
+      source: "docs",
+      surface: "Ensure",
       ...values,
     })
     .returning()

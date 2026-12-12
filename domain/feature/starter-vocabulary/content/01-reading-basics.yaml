@@ -1,0 +1,466 @@
+category: reading-basics
+title_ja: 読み方の基礎語
+description_ja: ドキュメントの説明・注意書き・Issue でくり返し出てくる名詞。カタカナでそのまま通じる技術用語は外し、日本語の訳語を知らないと文の意味が取れない語を集めた。
+status: draft
+entries:
+  - lemma: behavior
+    part_of_speech: 名詞
+    meaning_ja: "動作、振る舞い"
+    note_ja: "英国式のつづりは behaviour。「（人の）態度・行儀」の意味もあるが、技術文書ではプログラムがどう動くかを指す。"
+    difficulty: 1
+    surface: behavior
+    sentence: "This option changes the default behavior of the `build` command."
+    sentence_ja: "このオプションは、`build` コマンドの既定の動作を変えます。"
+    source: docs
+    citation: 自作
+
+  - lemma: requirement
+    part_of_speech: 名詞
+    meaning_ja: "必要条件、要件"
+    note_ja: "system requirements は「動作環境（動かすのに必要な条件）」。"
+    difficulty: 1
+    surface: requirements
+    sentence: "Check the system requirements before you install the CLI."
+    sentence_ja: "CLI をインストールする前に、動作環境の要件を確認してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: prerequisite
+    part_of_speech: 名詞
+    meaning_ja: "前提条件（先に済ませておくこと）"
+    note_ja: "ドキュメントの見出しの Prerequisites は「始める前に用意するもの」。"
+    difficulty: 2
+    surface: prerequisite
+    sentence: "The only prerequisite is a running PostgreSQL instance."
+    sentence_ja: "前提条件は、PostgreSQL のインスタンスが動いていることだけです。"
+    source: docs
+    citation: 自作
+
+  - lemma: dependency
+    part_of_speech: 名詞
+    meaning_ja: "依存関係、依存するパッケージ"
+    note_ja: null
+    difficulty: 1
+    surface: dependencies
+    sentence: "This package has no runtime dependencies, so installing it does not pull in any other packages."
+    sentence_ja: "このパッケージは実行時に依存するものが無いので、入れてもほかのパッケージは一緒に入ってきません。"
+    source: docs
+    citation: 自作
+
+  - lemma: constraint
+    part_of_speech: 名詞
+    meaning_ja: "制約"
+    note_ja: "データベースでは unique constraint（一意制約）のように、列に付ける決まりも指す。"
+    difficulty: 2
+    surface: constraints
+    sentence: "Because of memory constraints, the job processes the file in small chunks."
+    sentence_ja: "メモリの制約があるため、このジョブはファイルを小さく分けて処理します。"
+    source: docs
+    citation: 自作
+
+  - lemma: limitation
+    part_of_speech: 名詞
+    meaning_ja: "制限（できないこと）"
+    note_ja: "見出しの Known limitations は「分かっている制限（今はできないこと）」。"
+    difficulty: 1
+    surface: limitation
+    sentence: "One limitation of this approach is that it only works on a single server."
+    sentence_ja: "この方法の制限の 1 つは、1 台のサーバーでしか動かないことです。"
+    source: docs
+    citation: 自作
+
+  - lemma: caveat
+    part_of_speech: 名詞
+    meaning_ja: "注意点、但し書き"
+    note_ja: null
+    difficulty: 3
+    surface: caveat
+    sentence: "One caveat: the cache is per process, so it is not shared between workers."
+    sentence_ja: "注意点が 1 つあります。キャッシュはプロセスごとなので、ワーカーの間では共有されません。"
+    source: docs
+    citation: 自作
+
+  - lemma: pitfall
+    part_of_speech: 名詞
+    meaning_ja: "落とし穴、ハマりどころ"
+    note_ja: null
+    difficulty: 2
+    surface: pitfall
+    sentence: "A common pitfall is forgetting to await the promise inside the loop."
+    sentence_ja: "よくある落とし穴は、ループの中で Promise を await し忘れることです。"
+    source: docs
+    citation: 自作
+
+  - lemma: workaround
+    part_of_speech: 名詞
+    meaning_ja: "回避策（根本の修正ではない一時しのぎ）"
+    note_ja: "動詞の形は work around（〜を回避する）と 2 語で書く。"
+    difficulty: 2
+    surface: workaround
+    sentence: "Until the fix is released, you can use the following workaround."
+    sentence_ja: "修正がリリースされるまでは、次の回避策を使えます。"
+    source: issue
+    citation: 自作
+
+  - lemma: precedence
+    part_of_speech: 名詞
+    meaning_ja: "優先（どちらが勝つか）"
+    note_ja: "take precedence over 〜 で「〜より優先される」。演算子の優先順位（operator precedence）にも使う。"
+    difficulty: 3
+    surface: precedence
+    sentence: "Environment variables take precedence over values in the config file."
+    sentence_ja: "環境変数は、設定ファイルの値より優先されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: convention
+    part_of_speech: 名詞
+    meaning_ja: "慣例、（みんなが従う）決まった書き方"
+    note_ja: "一般の英語では「大会・集会」の意味もある。naming convention は「命名規則」。"
+    difficulty: 2
+    surface: convention
+    sentence: "By convention, private helpers start with an underscore."
+    sentence_ja: "慣例として、内部用の補助関数は名前をアンダースコアで始めます。"
+    source: docs
+    citation: 自作
+
+  - lemma: rationale
+    part_of_speech: 名詞
+    meaning_ja: "理由、根拠"
+    note_ja: null
+    difficulty: 3
+    surface: rationale
+    sentence: "Please explain the rationale behind the change, not just what changed."
+    sentence_ja: "何を変えたかだけでなく、その変更の理由も説明してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: motivation
+    part_of_speech: 名詞
+    meaning_ja: "動機（なぜこの変更が必要か）"
+    note_ja: "PR や Issue のテンプレートでは、変更が必要な理由を書く欄の名前になる。"
+    difficulty: 1
+    surface: Motivation
+    sentence: "Motivation: the current parser is too slow for files larger than 10 MB."
+    sentence_ja: "動機：今のパーサーは、10 MB を超えるファイルには遅すぎる。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: intent
+    part_of_speech: 名詞
+    meaning_ja: "意図"
+    note_ja: null
+    difficulty: 2
+    surface: intent
+    sentence: "The intent of this check is to catch typos in the config early."
+    sentence_ja: "このチェックの意図は、設定の打ち間違いを早めに見つけることです。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: implication
+    part_of_speech: 名詞
+    meaning_ja: "（そこから生じる）影響、意味合い"
+    note_ja: "security implications は「セキュリティ上の影響」。動詞 imply（暗に意味する）の名詞形。"
+    difficulty: 3
+    surface: implications
+    sentence: "Think about the security implications before making this endpoint public."
+    sentence_ja: "このエンドポイントを公開する前に、セキュリティ上の影響を考えてください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: outage
+    part_of_speech: 名詞
+    meaning_ja: "（サービスの）停止、障害"
+    note_ja: null
+    difficulty: 2
+    surface: outage
+    sentence: "The outage lasted 40 minutes and affected users in the EU region."
+    sentence_ja: "停止は 40 分続き、EU リージョンのユーザーに影響しました。"
+    source: issue
+    citation: 自作
+
+  - lemma: discrepancy
+    part_of_speech: 名詞
+    meaning_ja: "食い違い"
+    note_ja: null
+    difficulty: 3
+    surface: discrepancy
+    sentence: "There is a discrepancy between the API docs and the actual response format."
+    sentence_ja: "API のドキュメントと実際のレスポンスの形式に、食い違いがあります。"
+    source: issue
+    citation: 自作
+
+  - lemma: mismatch
+    part_of_speech: 名詞
+    meaning_ja: "不一致、合っていないこと"
+    note_ja: null
+    difficulty: 2
+    surface: mismatch
+    sentence: "The request was rejected because of a version mismatch between the client and the server."
+    sentence_ja: "クライアントとサーバーのバージョンが合っていないため、リクエストが拒否されました。"
+    source: error_message
+    citation: 自作
+
+  - lemma: occurrence
+    part_of_speech: 名詞
+    meaning_ja: "出現（箇所）、（出来事の）発生"
+    note_ja: null
+    difficulty: 2
+    surface: occurrence
+    sentence: "This command replaces every occurrence of the old name in the project."
+    sentence_ja: "このコマンドは、プロジェクト内で古い名前が出てくる箇所をすべて置き換えます。"
+    source: docs
+    citation: 自作
+
+  - lemma: quota
+    part_of_speech: 名詞
+    meaning_ja: "割り当て量、使える量の上限"
+    note_ja: null
+    difficulty: 2
+    surface: quota
+    sentence: "Each project has a quota of 1,000 requests per day."
+    sentence_ja: "各プロジェクトには、1 日 1,000 リクエストの割り当てがあります。"
+    source: docs
+    citation: 自作
+
+  - lemma: threshold
+    part_of_speech: 名詞
+    meaning_ja: "しきい値（超えると何かが起きる値）"
+    note_ja: "一般の英語では「敷居・入り口」。"
+    difficulty: 2
+    surface: threshold
+    sentence: "An alert is sent when the error rate stays above the threshold for five minutes."
+    sentence_ja: "エラー率が 5 分間しきい値を超えたままだと、アラートが送られます。"
+    source: docs
+    citation: 自作
+
+  - lemma: usage
+    part_of_speech: 名詞
+    meaning_ja: "使い方（コマンドの書き方）"
+    note_ja: "memory usage のように「使用量」の意味でもよく使う。"
+    difficulty: 1
+    surface: usage
+    sentence: "Run the command without any arguments to print usage information."
+    sentence_ja: "引数を付けずにコマンドを実行すると、使い方が表示されます。"
+    source: cli
+    citation: 自作
+
+  - lemma: delimiter
+    part_of_speech: 名詞
+    meaning_ja: "区切り文字"
+    note_ja: null
+    difficulty: 3
+    surface: delimiter
+    sentence: "The CSV reader uses a comma as the default delimiter."
+    sentence_ja: "CSV の読み込みは、既定の区切り文字にカンマを使います。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: whitespace
+    part_of_speech: 名詞
+    meaning_ja: "空白文字（スペース・タブ・改行）"
+    note_ja: null
+    difficulty: 1
+    surface: whitespace
+    sentence: "Any whitespace at the start or end of the value is removed before it is saved."
+    sentence_ja: "値の先頭や末尾の空白は、保存する前に取り除かれます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: parenthesis
+    part_of_speech: 名詞
+    meaning_ja: "丸かっこ ( )"
+    note_ja: "左右の組で使うことが多く、そのときは複数形の parentheses になる。"
+    difficulty: 2
+    surface: parentheses
+    sentence: "Wrap the condition in parentheses to make the order of evaluation clear."
+    sentence_ja: "評価の順番がはっきりするように、条件を丸かっこで囲んでください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: bracket
+    part_of_speech: 名詞
+    meaning_ja: "角かっこ [ ]"
+    note_ja: "square bracket ともいう。英国では丸かっこ ( ) を brackets と呼ぶのがふつうで、角かっこは square brackets と言い分ける。"
+    difficulty: 2
+    surface: brackets
+    sentence: "Array elements are accessed with square brackets, as in `items[0]`."
+    sentence_ja: "配列の要素には、`items[0]` のように角かっこでアクセスします。"
+    source: docs
+    citation: 自作
+
+  - lemma: brace
+    part_of_speech: 名詞
+    meaning_ja: "波かっこ { }"
+    note_ja: "curly brace ともいう。"
+    difficulty: 2
+    surface: braces
+    sentence: "In this template language, variables go inside double curly braces."
+    sentence_ja: "このテンプレート言語では、変数は二重の波かっこの中に書きます。"
+    source: docs
+    citation: 自作
+
+  - lemma: subset
+    part_of_speech: 名詞
+    meaning_ja: "一部分、部分集合"
+    note_ja: "反対は superset（上位集合、より多くを含むもの）。"
+    difficulty: 2
+    surface: subset
+    sentence: "The free plan includes only a subset of the features."
+    sentence_ja: "無料プランには、機能の一部しか含まれません。"
+    source: docs
+    citation: 自作
+
+  - lemma: caller
+    part_of_speech: 名詞
+    meaning_ja: "呼び出し元"
+    note_ja: "一般の英語では「電話をかけてきた人」。"
+    difficulty: 2
+    surface: caller
+    sentence: "The function returns an error instead of throwing, so the caller must check it."
+    sentence_ja: "この関数は例外を投げずにエラーを返すので、呼び出し元で確かめる必要があります。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: destination
+    part_of_speech: 名詞
+    meaning_ja: "宛先、出力先"
+    note_ja: null
+    difficulty: 1
+    surface: destination
+    sentence: "Use the `--out` option to choose the destination directory."
+    sentence_ja: "出力先のディレクトリは、`--out` オプションで選びます。"
+    source: cli
+    citation: 自作
+
+  - lemma: counterpart
+    part_of_speech: 名詞
+    meaning_ja: "対応するもの（対になる相手）"
+    note_ja: null
+    difficulty: 3
+    surface: counterparts
+    sentence: "The async methods take the same arguments as their synchronous counterparts but return a Promise."
+    sentence_ja: "非同期のメソッドは、対応する同期のメソッドと同じ引数を取りますが、Promise を返します。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: drawback
+    part_of_speech: 名詞
+    meaning_ja: "欠点、弱み"
+    note_ja: null
+    difficulty: 2
+    surface: drawback
+    sentence: "The main drawback of this design is the extra load on the database."
+    sentence_ja: "この設計の主な欠点は、データベースに余分な負荷がかかることです。"
+    source: docs
+    citation: 自作
+
+  - lemma: invariant
+    part_of_speech: 名詞
+    meaning_ja: "不変条件（いつも成り立っているべき条件）"
+    note_ja: "形容詞では「変わらない」。"
+    difficulty: 3
+    surface: invariant
+    sentence: "The list must stay sorted after every insert; this invariant is checked in debug builds."
+    sentence_ja: "挿入のたびに、リストは並べ替えた順（ソート済み）のままでなければなりません。この不変条件はデバッグビルドで確かめます。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: permission
+    part_of_speech: 名詞
+    meaning_ja: "権限、許可"
+    note_ja: null
+    difficulty: 1
+    surface: permissions
+    sentence: "Only members with admin permissions can delete a project."
+    sentence_ja: "プロジェクトを削除できるのは、管理者の権限を持つメンバーだけです。"
+    source: docs
+    citation: 自作
+
+  - lemma: privilege
+    part_of_speech: 名詞
+    meaning_ja: "（特別な・強い）権限"
+    note_ja: "permission より強い権限を指すことが多い。privilege escalation は「権限昇格」。"
+    difficulty: 2
+    surface: privileges
+    sentence: "Run the container as a non-root user so that it does not run with more privileges than it needs."
+    sentence_ja: "必要以上の権限で動かないよう、コンテナは root 以外のユーザーで動かしてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: credential
+    part_of_speech: 名詞
+    meaning_ja: "認証情報（パスワード・キーなど）"
+    note_ja: "ふつうは複数形の credentials で使う。一般の英語では「資格・経歴」の意味もある。"
+    difficulty: 2
+    surface: credentials
+    sentence: "Never commit credentials such as API keys to the repository."
+    sentence_ja: "API キーなどの認証情報は、決してリポジトリにコミットしないでください。"
+    source: docs
+    citation: 自作
+
+  - lemma: vulnerability
+    part_of_speech: 名詞
+    meaning_ja: "脆弱性（攻撃に使われうる弱点）"
+    note_ja: null
+    difficulty: 2
+    surface: vulnerability
+    sentence: "This release fixes a vulnerability that let attackers read files outside the upload folder."
+    sentence_ja: "このリリースでは、攻撃者がアップロード用のフォルダの外にあるファイルを読めた脆弱性を直しました。"
+    source: changelog
+    citation: 自作
+
+  - lemma: severity
+    part_of_speech: 名詞
+    meaning_ja: "深刻度"
+    note_ja: null
+    difficulty: 2
+    surface: severity
+    sentence: "Each finding is labeled with a severity from low to critical."
+    sentence_ja: "見つかった問題には、それぞれ low から critical までの深刻度が付きます。"
+    source: docs
+    citation: 自作
+
+  - lemma: concern
+    part_of_speech: 名詞
+    meaning_ja: "懸念、気になる点"
+    note_ja: "設計の話では separation of concerns（関心の分離）のように「受け持つ役割・関心事」の意味になる。"
+    difficulty: 2
+    surface: concern
+    sentence: "My main concern is that this query will be slow on large tables."
+    sentence_ja: "一番気になっているのは、大きなテーブルでこのクエリが遅くなることです。"
+    source: code_review
+    citation: 自作
+
+  - lemma: abstraction
+    part_of_speech: 名詞
+    meaning_ja: "抽象化（細部を隠してまとめたもの）"
+    note_ja: null
+    difficulty: 2
+    surface: abstraction
+    sentence: "The storage layer is a thin abstraction over the local disk and S3."
+    sentence_ja: "ストレージの層は、ローカルのディスクと S3 の違いを隠す薄い抽象化です。"
+    source: docs
+    citation: 自作
+
+  - lemma: heuristic
+    part_of_speech: 名詞
+    meaning_ja: "経験則による判定（完全ではない目安のやり方）"
+    note_ja: null
+    difficulty: 3
+    surface: heuristic
+    sentence: "The language is detected with a simple heuristic based on the file extension."
+    sentence_ja: "言語は、ファイルの拡張子にもとづく簡単な経験則で判定されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: no-op
+    part_of_speech: 名詞
+    meaning_ja: "何もしない処理"
+    note_ja: "no operation の略。エラーにもならず、何も起きないことを表す。"
+    difficulty: 3
+    surface: no-op
+    sentence: "If the file already exists, the command is a no-op."
+    sentence_ja: "ファイルがすでにあれば、このコマンドは何もしません。"
+    source: api_reference
+    citation: 自作

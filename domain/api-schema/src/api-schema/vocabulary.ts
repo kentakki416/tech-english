@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { VOCABULARY_GRADES, WORD_LOOKUP_SOURCES } from "@repo/domain"
+import { VOCABULARY_GRADES, VOCABULARY_MEANING_SOURCES } from "@repo/domain"
 
 import { learningActivityRewardsSchema } from "./learning-activity"
 
@@ -32,27 +32,34 @@ export const getVocabularySessionResponseSchema = z.object({
   cards: z.array(
     z.object({
       /**
+       * 最初の束の例文の出典（自作の例文は「自作」）。問題の本文の 1 文のカードは null（passage が出どころ）
+       */
+      citation: z.string().nullable(),
+      /**
        * 正規化した見出し語（小文字）。答えの保存でそのまま送る
        */
       lemma: z.string(),
       meaning_ja: z.string(),
       /**
-       * glossary は用語集の文脈での意味、dictionary は英和辞書の意味
+       * glossary は用語集の文脈での意味、dictionary は英和辞書の意味、starter は最初の束（問題を解く前から出す単語）の例文での意味
        */
-      meaning_source: z.enum(WORD_LOOKUP_SOURCES),
+      meaning_source: z.enum(VOCABULARY_MEANING_SOURCES),
       note_ja: z.string().nullable(),
       part_of_speech: z.string().nullable(),
-      passage: z.object({ id: z.number().int(), title: z.string() }),
+      /**
+       * 単語に出会った問題。最初の束の単語は null
+       */
+      passage: z.object({ id: z.number().int(), title: z.string() }).nullable(),
       /**
        * 発音の音声。word_url は見出し語の mp3（まだ作っていなければ null）。
-       * sentence は元の問題の読み上げの音声の、カードの 1 文の区間 [start_ms, end_ms]（音声ができていない・区間が求まらなければ null）
+       * sentence は元の問題の読み上げの音声の、カードの 1 文の区間 [start_ms, end_ms]（音声ができていない・区間が求まらない・最初の束の単語なら null）
        */
       pronunciation: z.object({
         sentence: z.object({ end_ms: z.number().int().min(0), start_ms: z.number().int().min(0), url: z.string().url() }).nullable(),
         word_url: z.string().url().nullable(),
       }),
       /**
-       * 単語を含む本文の 1 文（インラインコードのバッククォートは残す）。highlight_* は文の中での単語の位置 [start, end)。見つからなければ null
+       * 単語を含む本文の 1 文か、最初の束の例文（インラインコードのバッククォートは残す）。highlight_* は文の中での単語の位置 [start, end)。見つからなければ null
        */
       sentence: z
         .object({ highlight_end: z.number().int(), highlight_start: z.number().int(), text: z.string() })
@@ -62,7 +69,7 @@ export const getVocabularySessionResponseSchema = z.object({
        */
       stage: z.number().int().min(0).max(3).nullable(),
       /**
-       * 本文中の表記
+       * 本文中（最初の束は例文の中）の表記
        */
       surface: z.string(),
     }),

@@ -1,5 +1,5 @@
 import { VOCABULARY_GRADES, VOCABULARY_MASTERED_STAGE, VOCABULARY_REVIEW_INTERVAL_DAYS } from "../const/vocabulary"
-import type { VocabularyCard, VocabularyGrade, VocabularySchedule } from "../types/vocabulary"
+import type { StarterVocabularyCatalogEntry, VocabularyCard, VocabularyGrade, VocabularySchedule } from "../types/vocabulary"
 
 import { addDaysToDate } from "./learning-record"
 
@@ -38,3 +38,12 @@ export const scheduleVocabularyReview = (
   if (nextStage === VOCABULARY_MASTERED_STAGE) return { dueDate: null, stage: nextStage }
   return { dueDate: addDaysToDate(today, VOCABULARY_REVIEW_INTERVAL_DAYS[nextStage]), stage: nextStage }
 }
+
+/**
+ * 最初の束の語のうち、出してよいもの（includeDrafts なら下書きも、そうでなければ公開の語だけ）を、並びを変えずに返す
+ */
+export const filterVisibleStarterVocabulary = (
+  entries: readonly StarterVocabularyCatalogEntry[],
+  options: { includeDrafts: boolean },
+): StarterVocabularyCatalogEntry[] =>
+  entries.filter((entry) => options.includeDrafts || entry.status === "published")

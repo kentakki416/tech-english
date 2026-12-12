@@ -166,6 +166,29 @@ describe("getVocabularySession", () => {
       expect(passageAudioRepository.findByPassageIds.mock.calls).toEqual([[[5]]])
     })
 
+    it("最初の束の語は、見出し語の音声だけを返し（1 文の読み上げは null）、元の問題の音声を引かない", async () => {
+      const { passageAudioRepository, repo, vocabularyRepository, wordAudioRepository } = setup()
+      vocabularyRepository.findNewEncounters.mockResolvedValue([
+        buildEncounter("ensure", {
+          passage: null,
+          starter: { id: 3, citation: "自作", meaningJa: "確実にする", noteJa: null, partOfSpeech: "動詞", sentence: "Ensure that the port is free." },
+          surface: "Ensure",
+        }),
+      ])
+      wordAudioRepository.findReadyKeysByLemmas.mockResolvedValue(new Map([["ensure", "words/ensure.mp3"]]))
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(result.ok && result.value.cards[0]).toMatchObject({
+        citation: "自作",
+        meaningSource: "starter",
+        passage: null,
+        pronunciation: { sentence: null, wordUrl: `${AUDIO_BASE}/words/ensure.mp3` },
+        sentence: { highlightEnd: 6, highlightStart: 0, text: "Ensure that the port is free." },
+      })
+      expect(passageAudioRepository.findByPassageIds.mock.calls).toEqual([[[]]])
+    })
+
     it("見出し語の音声がまだ無い・元の問題の音声が無いカードは、単語も 1 文も null", async () => {
       const { repo, vocabularyRepository } = setup()
       vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic")])

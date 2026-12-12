@@ -1,0 +1,576 @@
+category: action-verbs
+title_ja: 動作の動詞
+description_ja: ドキュメントの手順・API の説明・レビューで「何をするか」を表す動詞。意味が一般の英語とほぼ同じで、訳語を知っていれば読める語を集めた（技術の文脈で意味がずれる動詞は「技術の文脈で意味がずれる語」へ）。
+status: draft
+entries:
+  - lemma: specify
+    part_of_speech: 動詞
+    meaning_ja: "指定する"
+    note_ja: null
+    difficulty: 1
+    surface: specify
+    sentence: "If you do not specify a region, the default region in your profile is used."
+    sentence_ja: "リージョンを指定しないと、プロファイルにある既定のリージョンが使われます。"
+    source: docs
+    citation: 自作
+
+  - lemma: ensure
+    part_of_speech: 動詞
+    meaning_ja: "必ず〜の状態にする、〜であることを確かめる"
+    note_ja: "insure（保険をかける）と取り違えやすい。Ensure that 〜 で「必ず〜にしておいてください」。"
+    difficulty: 1
+    surface: Ensure
+    sentence: "Ensure that the database is running before you start the server."
+    sentence_ja: "サーバーを起動する前に、データベースが動いていることを確かめてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: verify
+    part_of_speech: 動詞
+    meaning_ja: "（正しいか）確かめる"
+    note_ja: null
+    difficulty: 1
+    surface: verify
+    sentence: "Run `node --version` to verify that the installation succeeded."
+    sentence_ja: "インストールがうまくいったかを確かめるには、`node --version` を実行します。"
+    source: docs
+    citation: 自作
+
+  - lemma: retrieve
+    part_of_speech: 動詞
+    meaning_ja: "取り出す、取得する"
+    note_ja: "保存してあるものを探して取ってくる感じが強い。"
+    difficulty: 2
+    surface: retrieve
+    sentence: "Use the `get` method to retrieve a single item by its ID."
+    sentence_ja: "ID で 1 件を取り出すには、`get` メソッドを使います。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: acquire
+    part_of_speech: 動詞
+    meaning_ja: "（ロックなどを）取得する"
+    note_ja: "ロックや接続を取るときに使い、手放すのは release。一般の英語では「（知識を）身に付ける」「（会社を）買収する」。"
+    difficulty: 2
+    surface: acquire
+    sentence: "A worker must acquire the lock before it writes to the shared file."
+    sentence_ja: "ワーカーは、共有のファイルに書き込む前にロックを取得しなければなりません。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: allocate
+    part_of_speech: 動詞
+    meaning_ja: "（メモリ・資源を）割り当てる、確保する"
+    note_ja: null
+    difficulty: 2
+    surface: allocated
+    sentence: "The buffer is allocated once and reused for every request."
+    sentence_ja: "バッファは 1 回だけ確保され、すべてのリクエストで使い回されます。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: omit
+    part_of_speech: 動詞
+    meaning_ja: "省略する、書かずにおく"
+    note_ja: null
+    difficulty: 2
+    surface: omit
+    sentence: "If you omit the file name, the command reads from standard input."
+    sentence_ja: "ファイル名を省略すると、コマンドは標準入力から読み込みます。"
+    source: cli
+    citation: 自作
+
+  - lemma: append
+    part_of_speech: 動詞
+    meaning_ja: "末尾に追加する"
+    note_ja: "先頭に付けるのは prepend。"
+    difficulty: 2
+    surface: appends
+    sentence: "Each run appends a line to the log file instead of overwriting it."
+    sentence_ja: "実行するたびに、ログファイルを上書きせず、末尾に 1 行を追加します。"
+    source: docs
+    citation: 自作
+
+  - lemma: discard
+    part_of_speech: 動詞
+    meaning_ja: "捨てる、破棄する"
+    note_ja: null
+    difficulty: 2
+    surface: discarded
+    sentence: "Unsaved changes will be discarded if you close the editor."
+    sentence_ja: "エディタを閉じると、保存していない変更は破棄されます。"
+    source: error_message
+    citation: 自作
+
+  - lemma: truncate
+    part_of_speech: 動詞
+    meaning_ja: "（一定の長さで）切り詰める"
+    note_ja: "SQL の TRUNCATE は、テーブルの行をすべて消す命令。"
+    difficulty: 2
+    surface: truncated
+    sentence: "Messages longer than 200 characters are truncated in the list view."
+    sentence_ja: "200 文字を超えるメッセージは、一覧の表示では途中で切られます。"
+    source: docs
+    citation: 自作
+
+  - lemma: strip
+    part_of_speech: 動詞
+    meaning_ja: "取り除く"
+    note_ja: "一般の英語では「はぎ取る」。文字列の前後の空白を取ることも strip という。"
+    difficulty: 2
+    surface: strips
+    sentence: "The parser strips comments before it reads the rest of the file."
+    sentence_ja: "パーサーは、ファイルの残りを読む前にコメントを取り除きます。"
+    source: docs
+    citation: 自作
+
+  - lemma: extract
+    part_of_speech: 動詞
+    meaning_ja: "取り出す、抜き出す"
+    note_ja: "圧縮ファイルを「展開する」の意味でも使う。"
+    difficulty: 2
+    surface: extracts
+    sentence: "The script extracts the version number from `package.json`."
+    sentence_ja: "このスクリプトは、`package.json` からバージョン番号を取り出します。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: derive
+    part_of_speech: 動詞
+    meaning_ja: "（ほかの値から）導き出す、求める"
+    note_ja: "be derived from 〜 で「〜から求められる」。"
+    difficulty: 2
+    surface: derived
+    sentence: "The cache key is derived from the file path and its last modified time."
+    sentence_ja: "キャッシュのキーは、ファイルのパスと最終更新時刻から求めます。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: infer
+    part_of_speech: 動詞
+    meaning_ja: "推論する（書かれていないことを推し量る）"
+    note_ja: "type inference は「型推論」。"
+    difficulty: 2
+    surface: infers
+    sentence: "TypeScript infers the return type, so you rarely need to write it yourself."
+    sentence_ja: "TypeScript が戻り値の型を推論するので、自分で書く必要はほとんどありません。"
+    source: docs
+    citation: 自作
+
+  - lemma: determine
+    part_of_speech: 動詞
+    meaning_ja: "決める、判定する"
+    note_ja: null
+    difficulty: 1
+    surface: determines
+    sentence: "The status code determines whether the client retries the request."
+    sentence_ja: "クライアントがリクエストをやり直すかどうかは、ステータスコードで決まります。"
+    source: docs
+    citation: 自作
+
+  - lemma: indicate
+    part_of_speech: 動詞
+    meaning_ja: "示す、表す"
+    note_ja: null
+    difficulty: 1
+    surface: indicates
+    sentence: "A green dot indicates that the service is running."
+    sentence_ja: "緑の点は、サービスが動いていることを示します。"
+    source: docs
+    citation: 自作
+
+  - lemma: refer
+    part_of_speech: 動詞
+    meaning_ja: "（to と組んで）〜を指す、〜を参照する"
+    note_ja: "refer to 〜 の形で使う。"
+    difficulty: 1
+    surface: refers
+    sentence: "In this guide, the word workspace refers to the folder that holds your projects."
+    sentence_ja: "このガイドで workspace という語は、プロジェクトを入れておくフォルダを指します。"
+    source: docs
+    citation: 自作
+
+  - lemma: correspond
+    part_of_speech: 動詞
+    meaning_ja: "（to と組んで）〜に対応する"
+    note_ja: "correspond to 〜 の形で使う。一般の英語では「手紙をやりとりする」の意味もある。"
+    difficulty: 2
+    surface: corresponds
+    sentence: "Each key in the object corresponds to a column in the table."
+    sentence_ja: "オブジェクトの各キーは、テーブルの列に対応します。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: exclude
+    part_of_speech: 動詞
+    meaning_ja: "除外する"
+    note_ja: null
+    difficulty: 1
+    surface: excluded
+    sentence: "Test files are excluded from the production build."
+    sentence_ja: "テストのファイルは、本番用のビルドから除外されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: prevent
+    part_of_speech: 動詞
+    meaning_ja: "防ぐ、させない"
+    note_ja: "prevent A from 〜ing で「A が〜するのを防ぐ」。"
+    difficulty: 1
+    surface: prevents
+    sentence: "A unique index prevents duplicate email addresses."
+    sentence_ja: "一意のインデックスによって、メールアドレスの重複を防ぎます。"
+    source: docs
+    citation: 自作
+
+  - lemma: grant
+    part_of_speech: 動詞
+    meaning_ja: "（権限を）与える"
+    note_ja: "取り上げるのは revoke。"
+    difficulty: 2
+    surface: Grant
+    sentence: "Grant the service account read access to the bucket."
+    sentence_ja: "サービスアカウントに、バケットの読み取りの権限を与えてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: revoke
+    part_of_speech: 動詞
+    meaning_ja: "（権限・トークンを）取り消す、無効にする"
+    note_ja: null
+    difficulty: 2
+    surface: revoke
+    sentence: "If a token is leaked, revoke it immediately."
+    sentence_ja: "トークンが漏れたら、すぐに無効にしてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: expire
+    part_of_speech: 動詞
+    meaning_ja: "期限が切れる"
+    note_ja: "名詞は expiration（期限切れ・有効期限）。"
+    difficulty: 1
+    surface: expire
+    sentence: "Access tokens expire after one hour."
+    sentence_ja: "アクセストークンは 1 時間で期限が切れます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: invalidate
+    part_of_speech: 動詞
+    meaning_ja: "無効にする"
+    note_ja: "キャッシュでは「古い中身を捨てて、次に作り直させる」こと。"
+    difficulty: 2
+    surface: invalidates
+    sentence: "Updating a post invalidates the cached copy of the page."
+    sentence_ja: "投稿を更新すると、そのページのキャッシュは無効になります。"
+    source: docs
+    citation: 自作
+
+  - lemma: retain
+    part_of_speech: 動詞
+    meaning_ja: "保持する、残しておく"
+    note_ja: "名詞は retention。retention period は「保持期間」。"
+    difficulty: 2
+    surface: retained
+    sentence: "Deleted projects are retained for 14 days, so you can still restore them during that time."
+    sentence_ja: "削除したプロジェクトは 14 日間保持されるので、その間ならまだ元に戻せます。"
+    source: docs
+    citation: 自作
+
+  - lemma: preserve
+    part_of_speech: 動詞
+    meaning_ja: "（元のまま）保つ、残す"
+    note_ja: null
+    difficulty: 2
+    surface: preserves
+    sentence: "The formatter preserves blank lines between functions."
+    sentence_ja: "フォーマッタは、関数の間の空行をそのまま残します。"
+    source: docs
+    citation: 自作
+
+  - lemma: restore
+    part_of_speech: 動詞
+    meaning_ja: "元に戻す、復元する"
+    note_ja: null
+    difficulty: 1
+    surface: restore
+    sentence: "You can restore the database from any backup taken in the last seven days."
+    sentence_ja: "直近 7 日間に取ったバックアップなら、どれからでもデータベースを復元できます。"
+    source: docs
+    citation: 自作
+
+  - lemma: revert
+    part_of_speech: 動詞
+    meaning_ja: "（変更を）元に戻す"
+    note_ja: "revert だけで「元に戻す」なので back は付けない。git revert は、変更を打ち消すコミットを新しく作る。"
+    difficulty: 2
+    surface: reverts
+    sentence: "This commit reverts the timeout change because it broke the upload tests."
+    sentence_ja: "タイムアウトの変更がアップロードのテストを壊したので、このコミットでその変更を元に戻します。"
+    source: commit_message
+    citation: 自作
+
+  - lemma: exceed
+    part_of_speech: 動詞
+    meaning_ja: "超える"
+    note_ja: null
+    difficulty: 1
+    surface: exceeds
+    sentence: "Upload failed: the file exceeds the 10 MB limit."
+    sentence_ja: "アップロードに失敗しました。ファイルが 10 MB の上限を超えています。"
+    source: error_message
+    citation: 自作
+
+  - lemma: isolate
+    part_of_speech: 動詞
+    meaning_ja: "切り離す、分離する"
+    note_ja: null
+    difficulty: 2
+    surface: isolated
+    sentence: "Each test uses its own database to stay isolated from the other tests."
+    sentence_ja: "各テストは、ほかのテストから切り離されるよう、専用のデータベースを使います。"
+    source: docs
+    citation: 自作
+
+  - lemma: decouple
+    part_of_speech: 動詞
+    meaning_ja: "（依存をなくして）切り離す"
+    note_ja: "片方の都合（遅さ・障害・変更）がもう片方に響かないようにすること。"
+    difficulty: 3
+    surface: decouples
+    sentence: "The queue decouples the API from the slow email service."
+    sentence_ja: "キューを挟むことで、API と遅いメール送信のサービスを切り離しています。"
+    source: docs
+    citation: 自作
+
+  - lemma: authenticate
+    part_of_speech: 動詞
+    meaning_ja: "認証する（誰なのかを確かめる）"
+    note_ja: "「何をしてよいか」を決めるのは authorize（認可する）。"
+    difficulty: 2
+    surface: authenticates
+    sentence: "The API authenticates each request with a bearer token."
+    sentence_ja: "API は、各リクエストを Bearer トークンで認証します。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: authorize
+    part_of_speech: 動詞
+    meaning_ja: "認可する（何をしてよいかを許可する）"
+    note_ja: "authenticate（認証）で誰かを確かめた後に、できることを決めるのが authorize。"
+    difficulty: 2
+    surface: authorized
+    sentence: "After you log in, you are only authorized to edit your own posts."
+    sentence_ja: "ログインした後に編集を許可されるのは、自分の投稿だけです。"
+    source: docs
+    citation: 自作
+
+  - lemma: defer
+    part_of_speech: 動詞
+    meaning_ja: "後回しにする、遅らせる"
+    note_ja: "Go の defer は「関数を抜けるときまで実行を遅らせる」。"
+    difficulty: 2
+    surface: defer
+    sentence: "We decided to defer the migration until after the release."
+    sentence_ja: "移行は、リリースの後まで延ばすことにしました。"
+    source: chat
+    citation: 自作
+
+  - lemma: resume
+    part_of_speech: 動詞
+    meaning_ja: "再開する"
+    note_ja: "名詞の résumé（履歴書・要約）とは別の語。"
+    difficulty: 2
+    surface: resumes
+    sentence: "The download resumes from where it stopped."
+    sentence_ja: "ダウンロードは、止まったところから再開します。"
+    source: docs
+    citation: 自作
+
+  - lemma: abort
+    part_of_speech: 動詞
+    meaning_ja: "（途中で）中止する"
+    note_ja: null
+    difficulty: 2
+    surface: aborts
+    sentence: "The script aborts if any command exits with a non-zero status."
+    sentence_ja: "どれかのコマンドが 0 以外の終了ステータスで終わると、スクリプトは中止されます。"
+    source: code_comment
+    citation: 自作
+
+  - lemma: diagnose
+    part_of_speech: 動詞
+    meaning_ja: "（問題の原因を）突き止める"
+    note_ja: "一般の英語では「（病気を）診断する」。"
+    difficulty: 2
+    surface: diagnose
+    sentence: "Turn on debug logging to help diagnose the problem."
+    sentence_ja: "問題の原因を突き止めやすくするために、デバッグログを有効にしてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: troubleshoot
+    part_of_speech: 動詞
+    meaning_ja: "（問題の原因を切り分けて）解決する"
+    note_ja: "ドキュメントの見出しの Troubleshooting は「困ったときは」。"
+    difficulty: 2
+    surface: troubleshoot
+    sentence: "This page explains how to troubleshoot common installation errors."
+    sentence_ja: "このページでは、インストールでよく起きるエラーの対処のしかたを説明します。"
+    source: docs
+    citation: 自作
+
+  - lemma: mitigate
+    part_of_speech: 動詞
+    meaning_ja: "（被害・影響を）和らげる、抑える"
+    note_ja: "問題を無くすのではなく、影響を小さくすること。名詞は mitigation（緩和策）。"
+    difficulty: 3
+    surface: mitigate
+    sentence: "To mitigate the risk, each token is valid for only five minutes."
+    sentence_ja: "リスクを抑えるため、トークンはそれぞれ 5 分間しか有効ではありません。"
+    source: docs
+    citation: 自作
+
+  - lemma: prompt
+    part_of_speech: 動詞
+    meaning_ja: "（入力を）求める"
+    note_ja: "名詞では「入力を待つ表示」や、LLM に渡す指示文。"
+    difficulty: 2
+    surface: prompts
+    sentence: "The installer prompts you for a project name."
+    sentence_ja: "インストーラーは、プロジェクト名の入力を求めます。"
+    source: docs
+    citation: 自作
+
+  - lemma: acknowledge
+    part_of_speech: 動詞
+    meaning_ja: "（受け取って処理したことを）知らせる"
+    note_ja: "ack と略す。一般の英語では「（事実・誤りを）認める」。"
+    difficulty: 2
+    surface: acknowledges
+    sentence: "The consumer acknowledges each message after processing it."
+    sentence_ja: "コンシューマーは、メッセージを処理し終えるごとに、そのことを知らせます。"
+    source: docs
+    citation: 自作
+
+  - lemma: enforce
+    part_of_speech: 動詞
+    meaning_ja: "（決まりを）守らせる、強制する"
+    note_ja: "一般の英語では「（法律を）執行する・取り締まる」。"
+    difficulty: 2
+    surface: enforces
+    sentence: "The linter enforces a maximum line length of 100 characters."
+    sentence_ja: "リンターは、1 行を 100 文字までに収めることを強制します。"
+    source: docs
+    citation: 自作
+
+  - lemma: violate
+    part_of_speech: 動詞
+    meaning_ja: "（決まりに）違反する"
+    note_ja: "名詞は violation（違反）。"
+    difficulty: 2
+    surface: violates
+    sentence: "Code that violates the style rules fails the CI check."
+    sentence_ja: "スタイルの決まりに違反したコードは、CI のチェックで落ちます。"
+    source: docs
+    citation: 自作
+
+  - lemma: exhaust
+    part_of_speech: 動詞
+    meaning_ja: "使い切る、使い果たす"
+    note_ja: "一般の英語では「疲れ果てさせる」。"
+    difficulty: 3
+    surface: exhausted
+    sentence: "Job 1042 failed after all 5 retries were exhausted."
+    sentence_ja: "ジョブ 1042 は、5 回のリトライをすべて使い切った後に失敗しました。"
+    source: log
+    citation: 自作
+
+  - lemma: discourage
+    part_of_speech: 動詞
+    meaning_ja: "やめるよう勧める、推奨しない"
+    note_ja: "is discouraged で「使わないことを勧める（非推奨）」。反対は encourage（勧める）。"
+    difficulty: 2
+    surface: discouraged
+    sentence: "Using `any` is discouraged because it turns off type checking for that value."
+    sentence_ja: "`any` を使うと、その値の型チェックが効かなくなるので、使わないことが勧められています。"
+    source: docs
+    citation: 自作
+
+  - lemma: clarify
+    part_of_speech: 動詞
+    meaning_ja: "はっきりさせる、明確にする"
+    note_ja: null
+    difficulty: 2
+    surface: clarify
+    sentence: "Could you clarify what happens when the list is empty?"
+    sentence_ja: "リストが空のときにどうなるか、はっきりさせてもらえますか。"
+    source: code_review
+    citation: 自作
+
+  - lemma: elaborate
+    part_of_speech: 動詞
+    meaning_ja: "（on と組んで）詳しく説明する"
+    note_ja: "elaborate on 〜 の形で使う。形容詞の elaborate は「手の込んだ」。"
+    difficulty: 2
+    surface: elaborate
+    sentence: "Can you elaborate on why the extra check is needed?"
+    sentence_ja: "なぜその追加のチェックが要るのか、詳しく説明してもらえますか。"
+    source: code_review
+    citation: 自作
+
+  - lemma: note
+    part_of_speech: 動詞
+    meaning_ja: "注意する、気に留める"
+    note_ja: "文頭の Note that 〜 は「〜に注意してください」。名詞の note（メモ・注記）と同じつづり。"
+    difficulty: 1
+    surface: Note
+    sentence: "Note that the API returns all dates in UTC."
+    sentence_ja: "API はすべての日付を UTC で返すことに注意してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: guarantee
+    part_of_speech: 動詞
+    meaning_ja: "保証する"
+    note_ja: "is not guaranteed は「そうなるとは限らない（当てにしてはいけない）」。"
+    difficulty: 1
+    surface: guaranteed
+    sentence: "The order of keys in the result is not guaranteed."
+    sentence_ja: "結果のキーの順番は保証されません。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: tweak
+    part_of_speech: 動詞
+    meaning_ja: "少し調整する"
+    note_ja: null
+    difficulty: 2
+    surface: tweaked
+    sentence: "I tweaked the retry delay so the test fails less often."
+    sentence_ja: "テストが失敗しにくくなるよう、リトライの待ち時間を少し調整しました。"
+    source: pull_request
+    citation: 自作
+
+  - lemma: affect
+    part_of_speech: 動詞
+    meaning_ja: "影響する"
+    note_ja: "名詞の effect（効果・影響）と取り違えやすい。"
+    difficulty: 1
+    surface: affects
+    sentence: "This bug only affects users on Windows."
+    sentence_ja: "このバグは、Windows のユーザーにだけ影響します。"
+    source: issue
+    citation: 自作
+
+  - lemma: reflect
+    part_of_speech: 動詞
+    meaning_ja: "反映する"
+    note_ja: "一般の英語では「（光を）反射する」「よく考える」。"
+    difficulty: 1
+    surface: reflected
+    sentence: "Changes to the config file are reflected after you restart the server."
+    sentence_ja: "設定ファイルの変更は、サーバーを再起動した後に反映されます。"
+    source: docs
+    citation: 自作

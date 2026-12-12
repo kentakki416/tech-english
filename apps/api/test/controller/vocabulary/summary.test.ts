@@ -5,7 +5,7 @@ import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
-import { insertReadPassage, insertVocabularyCard } from "../../fixture/vocabulary"
+import { insertReadPassage, insertStarterVocabularyEntry, insertVocabularyCard } from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -36,6 +36,16 @@ describe("GET /api/vocabulary/summary", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ due_count: 0, learning_count: 0, mastered_count: 0, new_count: 0, next_due_date: null })
+    })
+
+    it("問題を解いていないユーザーにも、最初の束の語が新しい単語に数えられる", async () => {
+      const { token } = await createTestUser()
+      await insertStarterVocabularyEntry()
+      await insertStarterVocabularyEntry({ lemma: "omit", position: 1, sentence: "You can omit the slash.", surface: "omit" })
+
+      const res = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
+
+      expect(res.body).toEqual({ due_count: 0, learning_count: 0, mastered_count: 0, new_count: 2, next_due_date: null })
     })
 
     it("今日の復習・新しい単語・復習中・覚えた単語の数と次の復習の日を返す", async () => {

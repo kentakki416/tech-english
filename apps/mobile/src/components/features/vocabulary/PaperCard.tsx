@@ -6,6 +6,7 @@ import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
 import { splitDictionarySenses } from "@/components/features/passage/passage-text"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
 
 import { type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
 import { PAPER_MAX_FONT_SCALE, SentenceText } from "./SentenceText"
@@ -105,9 +106,10 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
 }
 
 /**
- * カードの表を表示する。新しい単語なら「新しい単語」の印、語句と発音のボタン、単語を含む 1 文とその発音のボタン、出典の問題のタイトルを出す
+ * カードの表を表示する。新しい単語なら「新しい単語」の印、語句と発音のボタン、単語を含む 1 文とその発音のボタン、出どころ（問題のタイトルか例文の出典）を出す
  */
 export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
+  const source = describeCardSource(card)
   return (
     <View style={styles.face}>
       {card.stage === null && <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.newStamp}>新しい単語</Text>}
@@ -120,7 +122,7 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
           </View>
         )}
       </View>
-      <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} numberOfLines={1} style={styles.source}>— {card.passage.title} より</Text>
+      {source && <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} numberOfLines={1} style={styles.source}>— {source}</Text>}
     </View>
   )
 }
@@ -146,8 +148,8 @@ export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, p
         {card.note_ja && <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} numberOfLines={3} style={styles.note}>{card.note_ja}</Text>}
       </View>
       <View style={styles.origin}>
-        <View style={[styles.originDot, { backgroundColor: card.meaning_source === "glossary" ? THEME_COLORS.amber : THEME_COLORS.inkFaint }]} />
-        <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.originText}>{card.meaning_source === "glossary" ? "この文での意味" : "英和辞書（一般的な意味）"}</Text>
+        <View style={[styles.originDot, { backgroundColor: card.meaning_source === "dictionary" ? THEME_COLORS.inkFaint : THEME_COLORS.amber }]} />
+        <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.originText}>{describeMeaningSource(card.meaning_source)}</Text>
       </View>
     </View>
   )

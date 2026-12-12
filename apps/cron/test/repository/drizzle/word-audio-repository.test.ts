@@ -124,7 +124,7 @@ describe("DrizzleWordAudioRepository", () => {
         expect(renderQuery(fake.queries[2]).params).toEqual([2])
       })
 
-      it("② まだ行が無い見出し語を、調べた単語（英和辞書と一致）→ 公開中の問題の用語集の順に新しい順で選び、generating で insert して候補の順に確保する（重なったら作らない）", async () => {
+      it("② まだ行が無い見出し語を、調べた単語（英和辞書と一致）→ 公開中の問題の用語集の順に新しい順で、その後に最初の束を出す順で選び、generating で insert して候補の順に確保する（重なったら作らない）", async () => {
         const fake = createFakeDb([
           [],
           { rows: [{ lemma: "server" }, { lemma: "escape hatch" }, { lemma: "queue" }] },
@@ -137,8 +137,9 @@ describe("DrizzleWordAudioRepository", () => {
         const candidates = renderQuery(fake.queries[1])
         expect(candidates.sql).toContain("SELECT lower(btrim(l.lemma)) AS lemma, max(l.created_at) AS seen_at, 0 AS priority FROM attempt_word_lookups l JOIN dictionary_entries d ON d.headword = lower(btrim(l.lemma))")
         expect(candidates.sql).toContain("FROM passage_glossary_entries g JOIN passages p ON p.id = g.passage_id AND p.status = 'published'")
+        expect(candidates.sql).toContain("UNION ALL SELECT s.lemma, NULL AS seen_at, 2 AS priority FROM starter_vocabulary_entries s )")
         expect(candidates.sql).toContain("AND NOT EXISTS (SELECT 1 FROM word_audios w WHERE w.lemma = c.lemma)")
-        expect(candidates.sql).toContain("ORDER BY min(c.priority), max(c.seen_at) DESC NULLS LAST, c.lemma LIMIT $?")
+        expect(candidates.sql).toContain("ORDER BY min(c.priority), max(c.seen_at) DESC NULLS LAST, min(s.position), c.lemma LIMIT $?")
         expect(candidates.params).toEqual([3])
         expect(findArgs(fake.queries[2], "values")?.[0]).toEqual(["server", "escape hatch", "queue"].map((lemma) => ({
           generationStartedAt: NOW,

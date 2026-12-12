@@ -11,7 +11,14 @@ import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { insertPassageAudio } from "../../fixture/passage"
 import { PASSAGE_BLOCKS } from "../../fixture/passage-content"
-import { insertDictionaryEntry, insertReadPassage, insertVocabularyCard, insertWordAudio, insertWordLookup } from "../../fixture/vocabulary"
+import {
+  insertDictionaryEntry,
+  insertReadPassage,
+  insertStarterVocabularyEntry,
+  insertVocabularyCard,
+  insertWordAudio,
+  insertWordLookup,
+} from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -54,6 +61,43 @@ describe("GET /api/vocabulary/session", () => {
       expect(res.body).toEqual({ cards: [], remaining_count: 0, today: formatToday(user.timezone) })
     })
 
+    it("問題を解いていないユーザーにも、最初の束の語が出す順にカードで返る（問題は null、出典と例文の強調の位置まで）", async () => {
+      const { token, user } = await createTestUser()
+      await insertStarterVocabularyEntry({ position: 1 })
+      await insertStarterVocabularyEntry({
+        lemma: "deprecate",
+        meaningJa: "非推奨にする",
+        noteJa: "一般の英語では「強く反対する」。",
+        position: 0,
+        sentence: "The `connect()` method is deprecated.",
+        surface: "deprecated",
+      })
+
+      const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({
+        cards: [
+          {
+            citation: "自作",
+            lemma: "deprecate",
+            meaning_ja: "非推奨にする",
+            meaning_source: "starter",
+            note_ja: "一般の英語では「強く反対する」。",
+            part_of_speech: "動詞",
+            passage: null,
+            pronunciation: { sentence: null, word_url: null },
+            sentence: { highlight_end: 36, highlight_start: 26, text: "The `connect()` method is deprecated." },
+            stage: null,
+            surface: "deprecated",
+          },
+          expect.objectContaining({ lemma: "ensure", meaning_source: "starter", passage: null }),
+        ],
+        remaining_count: 0,
+        today: formatToday(user.timezone),
+      })
+    })
+
     it("調べた単語 → 読んだ本文の用語集の順にカードが並び、1 文の強調の位置まで返る", async () => {
       const { token, user } = await createTestUser()
       const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
@@ -67,6 +111,7 @@ describe("GET /api/vocabulary/session", () => {
       expect(res.status).toBe(200)
       expect(res.body.cards.map((card: { lemma: string }) => card.lemma)).toEqual(["logic", "stay in sync with", "escape hatch", "opt out of"])
       expect(res.body.cards[0]).toEqual({
+        citation: null,
         lemma: "logic",
         meaning_ja: "論理 / 理屈",
         meaning_source: "dictionary",
@@ -79,6 +124,7 @@ describe("GET /api/vocabulary/session", () => {
         surface: "logic",
       })
       expect(res.body.cards[3]).toEqual({
+        citation: null,
         lemma: "opt out of",
         meaning_ja: "〜をやめる、（既定の動作を）無効にする",
         meaning_source: "glossary",

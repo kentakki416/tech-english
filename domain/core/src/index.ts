@@ -74,6 +74,8 @@ export {
   VOCABULARY_GRADES,
   VOCABULARY_MASTERED_STAGE,
   VOCABULARY_MAX_CARD_SECONDS,
+  VOCABULARY_MEANING_SOURCES,
+  VOCABULARY_PARTS_OF_SPEECH,
   VOCABULARY_REVIEW_INTERVAL_DAYS,
   VOCABULARY_SESSION_SIZE,
 } from "./const/vocabulary"
@@ -143,7 +145,13 @@ export {
   shouldEarnStreakRescue,
 } from "./rules/streak-rescue"
 export { isTagColor, selectTagColor } from "./rules/tag"
-export { isVocabularyCardDue, isVocabularyGrade, normalizeVocabularyLemma, scheduleVocabularyReview } from "./rules/vocabulary"
+export {
+  filterVisibleStarterVocabulary,
+  isVocabularyCardDue,
+  isVocabularyGrade,
+  normalizeVocabularyLemma,
+  scheduleVocabularyReview,
+} from "./rules/vocabulary"
 export {
   calculateGrammarSectionXp,
   calculateGrammarTestSubmissionXp,
@@ -266,7 +274,17 @@ export type { RescuedStreakSummary, StreakRescue, StreakRescueUse } from "./type
 export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"
-export type { VocabularyCard, VocabularyGrade, VocabularyReview, VocabularySchedule } from "./types/vocabulary"
+export type {
+  StarterVocabularyCatalog,
+  StarterVocabularyCatalogEntry,
+  StarterVocabularyEntry,
+  VocabularyCard,
+  VocabularyGrade,
+  VocabularyMeaningSource,
+  VocabularyPartOfSpeech,
+  VocabularyReview,
+  VocabularySchedule,
+} from "./types/vocabulary"
 export type {
   GrammarSectionCounts,
   GrammarTestCounts,
