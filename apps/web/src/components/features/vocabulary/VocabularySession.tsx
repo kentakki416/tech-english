@@ -63,7 +63,7 @@ function SessionTopBar({
 
 /**
  * 今日の復習のカードが無いときの画面を出す。次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを伝え、
- * 問題を解くボタンと単語帳のトップへのボタンを並べる
+ * 問題一覧へ行くボタンと単語帳のトップへのボタンを並べる
  */
 function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitReached: boolean, nextDueDate: string | null }) {
   return (
@@ -80,7 +80,7 @@ function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitRea
         {isNewWordLimitReached ? "新しい単語は明日また出ます。" : "問題を解くと、新しい単語が増えます。"}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <ButtonLink href="/passages">問題を解く</ButtonLink>
+        <ButtonLink href="/passages">{isNewWordLimitReached ? "問題一覧へ" : "問題を解く"}</ButtonLink>
         <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
       </div>
     </div>

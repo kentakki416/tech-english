@@ -61,7 +61,7 @@ export function SessionTopBar({
 
 /**
  * 今日の分を終えたことと、次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを表示する。
- * 「問題を解く」で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
+ * 「問題を解く」（上限の日は「問題一覧へ」）で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
  */
 function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitReached: boolean, nextDueDate: string | null }) {
   const router = useRouter()
@@ -82,7 +82,7 @@ function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitRea
         {/**
           * 1 回分はタブの上に積んだスタックなので、dismissTo で問題のタブへ戻る
           */}
-        <PrimaryButton label="問題を解く" onPress={() => router.dismissTo("/passages")} />
+        <PrimaryButton label={isNewWordLimitReached ? "問題一覧へ" : "問題を解く"} onPress={() => router.dismissTo("/passages")} />
         <SecondaryButton label="単語帳のトップへ" onPress={() => router.back()} />
       </View>
     </View>
