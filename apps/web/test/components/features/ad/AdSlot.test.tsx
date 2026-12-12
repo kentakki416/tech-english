@@ -16,7 +16,7 @@ vi.mock("next/headers", () => ({
     },
   }),
 }))
-vi.mock("next/navigation", () => ({ usePathname: () => "/passages" }))
+vi.mock("next/navigation", async importOriginal => ({ ...await importOriginal<typeof import("next/navigation")>(), usePathname: () => "/passages" }))
 vi.mock("@/features/plan/get-user-plan", () => ({ getUserPlan: vi.fn() }))
 vi.mock("@/libs/event-tracker", () => ({ trackEvent }))
 

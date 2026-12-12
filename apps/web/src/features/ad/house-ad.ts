@@ -2,7 +2,12 @@ import { PLAN_LIMIT_ERROR_CODES } from "@repo/api-schema"
 
 import { buildPlanPageHref } from "@/features/plan/plan-page"
 
-import { AD_SLOT_UPSELL_SURFACE, type AdPlacement, type NativeAdCreative } from "./ad-slot"
+import type { AdPlacement, NativeAdCreative } from "./ad-slot"
+
+/**
+ * Pro の案内を広告の枠に出したときの、upsell_impression・upsell_click の surface
+ */
+export const AD_SLOT_UPSELL_SURFACE = "ad_slot"
 
 /**
  * 閉じた自社の枠のカードの ID を、`.` でつないで持つ cookie。閉じた日の終わり（端末の時刻の 0 時）に消える

@@ -11,11 +11,6 @@ export type AdPlacement = "grammar_chapter_end" | "home_aside" | "list_inline" |
 export type AdSourceId = "house"
 
 /**
- * Pro の案内を広告の枠に出したときの、upsell_impression・upsell_click の surface
- */
-export const AD_SLOT_UPSELL_SURFACE = "ad_slot"
-
-/**
  * 自前のカードで描く広告・お知らせ 1 枚。label は枠に出す印（ad は「広告」、notice は「tech-english からのお知らせ」）。
  * Pro の案内のカードは、upsell に upsell_impression・upsell_click の feature と cta を持つ（ほかのカードは null）
  */
