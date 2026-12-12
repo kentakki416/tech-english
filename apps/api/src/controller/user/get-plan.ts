@@ -1,12 +1,27 @@
 import { Response } from "express"
 
-import { getUserPlanResponseSchema } from "@repo/api-schema"
+import { type GetUserPlanResponse, getUserPlanResponseSchema } from "@repo/api-schema"
+import type { Entitlements } from "@repo/domain"
 
 import { parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
 import { ReadingAttemptRepository, UserRepository, UserSubscriptionRepository } from "../../repository"
 import * as service from "../../service"
+
+/**
+ * プランでできることを、レスポンスの形（snake_case）にする
+ */
+const convertEntitlementsToResponse = (entitlements: Entitlements): GetUserPlanResponse["entitlements"] => ({
+  can_change_playback_rate: entitlements.canChangePlaybackRate,
+  can_follow_highlight: entitlements.canFollowHighlight,
+  can_play_by_paragraph: entitlements.canPlayByParagraph,
+  can_see_detailed_analytics: entitlements.canSeeDetailedAnalytics,
+  daily_new_passage_limit: entitlements.dailyNewPassageLimit,
+  should_show_ads: entitlements.shouldShowAds,
+  vocabulary_card_limit: entitlements.vocabularyCardLimit,
+  vocabulary_daily_review_limit: entitlements.vocabularyDailyReviewLimit,
+})
 
 export class UserGetPlanController {
   constructor(
@@ -17,7 +32,7 @@ export class UserGetPlanController {
   ) {}
 
   /**
-   * 自分の今のプラン・その終わりの日時・プランでできることと、今日始めた新しい問題の数と上限を返す
+   * 自分の今のプラン・その終わりの日時・プランでできることと、今日始めた新しい問題の数と上限、すべてのプランのできることを返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.plan.getUserPlan(
@@ -37,17 +52,9 @@ export class UserGetPlanController {
     const plan = result.value
     const response = parseResponse(getUserPlanResponseSchema, {
       ends_at: plan.endsAt === null ? null : plan.endsAt.toISOString(),
-      entitlements: {
-        can_change_playback_rate: plan.entitlements.canChangePlaybackRate,
-        can_follow_highlight: plan.entitlements.canFollowHighlight,
-        can_play_by_paragraph: plan.entitlements.canPlayByParagraph,
-        can_see_detailed_analytics: plan.entitlements.canSeeDetailedAnalytics,
-        daily_new_passage_limit: plan.entitlements.dailyNewPassageLimit,
-        should_show_ads: plan.entitlements.shouldShowAds,
-        vocabulary_card_limit: plan.entitlements.vocabularyCardLimit,
-        vocabulary_daily_review_limit: plan.entitlements.vocabularyDailyReviewLimit,
-      },
+      entitlements: convertEntitlementsToResponse(plan.entitlements),
       plan: plan.plan,
+      plans: plan.plans.map(({ entitlements, plan: planName }) => ({ entitlements: convertEntitlementsToResponse(entitlements), plan: planName })),
       usage: {
         daily_new_passages: {
           limit: plan.usage.dailyNewPassages.limit,

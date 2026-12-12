@@ -55,7 +55,11 @@ describe("AvatarMenu", () => {
       renderMenu()
       await user.click(screen.getByRole("button", { name: "アカウントのメニュー" }))
       const settings = screen.getByRole("menuitem", { name: "設定" })
+      const plan = screen.getByRole("menuitem", { name: "プラン" })
       const logout = screen.getByRole("menuitem", { name: "ログアウト" })
+
+      await user.tab()
+      expect(plan).toBe(document.activeElement)
 
       await user.tab()
       expect(logout).toBe(document.activeElement)
@@ -81,6 +85,18 @@ describe("AvatarMenu", () => {
       const settings = screen.getByRole("menuitem", { name: "設定" })
       expect(settings.getAttribute("href")).toBe("/settings")
       await user.click(settings)
+
+      expect(screen.queryByRole("menu")).toBeNull()
+    })
+
+    it("プランは、アバターのメニューから来たことを付けてプランの頁へ移り、押すとメニューを閉じる", async () => {
+      const user = userEvent.setup()
+      renderMenu()
+      await user.click(screen.getByRole("button", { name: "アカウントのメニュー" }))
+
+      const plan = screen.getByRole("menuitem", { name: "プラン" })
+      expect(plan.getAttribute("href")).toBe("/settings/plan?from=avatar_menu")
+      await user.click(plan)
 
       expect(screen.queryByRole("menu")).toBeNull()
     })

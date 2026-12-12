@@ -64,6 +64,14 @@ const PRO_ENTITLEMENTS = {
   vocabulary_daily_review_limit: null,
 }
 
+/**
+ * 今のプランに依らず同じ、すべてのプランとできること
+ */
+const ALL_PLANS = [
+  { entitlements: FREE_ENTITLEMENTS, plan: "free" },
+  { entitlements: PRO_ENTITLEMENTS, plan: "pro" },
+]
+
 beforeEach(async () => {
   await cleanupTestData()
 })
@@ -90,6 +98,7 @@ describe("GET /api/user/plan", () => {
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
         plan: "free",
+        plans: ALL_PLANS,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
       })
     })
@@ -109,6 +118,7 @@ describe("GET /api/user/plan", () => {
         ends_at: "2099-01-31T00:00:00.000Z",
         entitlements: PRO_ENTITLEMENTS,
         plan: "pro",
+        plans: ALL_PLANS,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
     })
@@ -131,6 +141,7 @@ describe("GET /api/user/plan", () => {
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
         plan: "free",
+        plans: ALL_PLANS,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
       })
     })
@@ -152,6 +163,7 @@ describe("GET /api/user/plan", () => {
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
         plan: "free",
+        plans: ALL_PLANS,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
       })
     })
@@ -166,6 +178,7 @@ describe("GET /api/user/plan", () => {
         ends_at: PROMO_PRO_UNTIL.toISOString(),
         entitlements: PRO_ENTITLEMENTS,
         plan: "pro",
+        plans: ALL_PLANS,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
     })

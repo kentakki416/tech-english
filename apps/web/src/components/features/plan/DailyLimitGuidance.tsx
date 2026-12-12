@@ -10,7 +10,8 @@ import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { TrackEvent } from "@/components/ui/TrackEvent"
-import { buildDailyLimitReaction, DAILY_LIMIT_UPSELL_CTA, DAILY_LIMIT_UPSELL_SURFACE, PRO_PLAN_PATH } from "@/features/plan/daily-limit-guidance"
+import { buildDailyLimitReaction, DAILY_LIMIT_UPSELL_CTA, DAILY_LIMIT_UPSELL_SURFACE } from "@/features/plan/daily-limit-guidance"
+import { buildPlanPageHref } from "@/features/plan/plan-page"
 import { trackEvent } from "@/libs/event-tracker"
 
 /**
@@ -46,7 +47,7 @@ export function DailyLimitGuidance({ detail }: { detail: StartAttemptLimitErrorD
         <p className="text-sm text-fg-muted">Pro なら 1 日に何問でも解けます</p>
         <Link
           className={`mt-2 inline-flex rounded-sm text-sm font-semibold text-primary underline-offset-2 hover:underline ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}
-          href={PRO_PLAN_PATH}
+          href={buildPlanPageHref(DAILY_LIMIT_UPSELL_SURFACE)}
           onClick={() => trackEvent({ name: "upsell_click", properties: { ...upsellProperties, cta: DAILY_LIMIT_UPSELL_CTA } })}
         >
           Pro プランを見る
