@@ -15,7 +15,7 @@
 
 - `content/` の YAML が教材の正本。build のときに検査して、語を出す順に並べた `dist/catalog.json` を作る。検査に落ちたら build とテストが失敗する
 - cron の `import:starter-vocabulary` が `loadStarterVocabularyCatalog()` で `dist/catalog.json` を読み、`starter_vocabulary_entries` テーブルに取り込む。api はそのテーブルを読む（この package を直接読まない）
-- **例文は自作する。** 実在の製品の文書・エラーメッセージ・ライセンスの文を写さない。製品名・会社名・人名を使わない
+- **例文は自作する。** 実在の製品の文書・エラーメッセージ・ライセンスの文を写さない。会社名・人名・特定のサービスの名前は使わない。言語・OS・データベース・パッケージ管理などの一般の技術名（TypeScript・Node.js・PostgreSQL・Windows・npm など）は使ってよい
 
 ```mermaid
 flowchart LR

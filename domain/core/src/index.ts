@@ -71,6 +71,8 @@ export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } fro
 export { TAG_COLORS } from "./const/tag"
 export { URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES } from "./const/url-import"
 export {
+  STARTER_VOCABULARY_SOURCES,
+  STARTER_VOCABULARY_STATUSES,
   VOCABULARY_DAILY_NEW_WORD_LIMIT,
   VOCABULARY_GRADES,
   VOCABULARY_MASTERED_STAGE,
@@ -280,6 +282,8 @@ export type {
   StarterVocabularyCatalog,
   StarterVocabularyCatalogEntry,
   StarterVocabularyEntry,
+  StarterVocabularySource,
+  StarterVocabularyStatus,
   VocabularyCard,
   VocabularyGrade,
   VocabularyMeaningSource,
