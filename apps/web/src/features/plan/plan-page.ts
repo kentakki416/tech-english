@@ -27,6 +27,17 @@ const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, lab
     label: "新しい問題",
     note: "解き直しと再開は数えません",
   },
+  {
+    formatCell: ({ vocabulary_card_limit: cardLimit, vocabulary_daily_review_limit: dailyReviewLimit }) => {
+      const limitLabels = [
+        cardLimit === null ? null : `カード ${cardLimit} 枚`,
+        dailyReviewLimit === null ? null : `復習 1 日 ${dailyReviewLimit} 枚`,
+      ].filter((limitLabel): limitLabel is string => limitLabel !== null)
+      return limitLabels.length === 0 ? "無制限" : `${limitLabels.join("・")}まで`
+    },
+    label: "単語帳",
+    note: "新しい単語が 1 日に出る数は、Free と Pro で同じです",
+  },
 ]
 
 export type PlanComparisonRow = {
