@@ -5,7 +5,7 @@ type Props = {
 }
 
 /**
- * まだ 1 問も解いていない人に、英文を読んで 4 択の設問に答える流れと 1 問の時間を伝え、問題一覧とランダムに 1 問解くボタンを出す
+ * まだ 1 問も解いていない人に、英文を読んで 4 択の設問に答える流れと 1 問の時間を伝え、問題一覧とおすすめの 1 問のボタンを出す
  */
 export function FirstStepGuide({ recommendedPassageHref }: Props) {
   return (

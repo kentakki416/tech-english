@@ -179,7 +179,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 
 /**
  * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
- * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の問題へのリンクも出す
+ * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（問題一覧）へのリンクも出す
  */
 export function ResultScreen({
   isJustSubmitted,
@@ -346,7 +346,7 @@ export function ResultScreen({
         <div className="ml-auto hidden items-start gap-2 lg:flex">
           <ButtonLink href="/" size="sm" variant="ghost">ホームへ</ButtonLink>
           {retryHref !== null && <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>}
-          <ButtonLink href="/passages/random" size="sm">次の問題を解く</ButtonLink>
+          <ButtonLink href="/passages" size="sm">次の記事を選ぶ</ButtonLink>
         </div>
       </header>
 
@@ -564,7 +564,7 @@ export function ResultScreen({
         */}
       <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-3 lg:hidden" placement="page-bottom" stickyBelow="lg">
         {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
-        <ButtonLink isBlock href="/passages/random">次の問題を解く</ButtonLink>
+        <ButtonLink isBlock href="/passages">次の記事を選ぶ</ButtonLink>
       </BottomActionBar>
     </div>
   )
