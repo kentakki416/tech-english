@@ -21,8 +21,10 @@ export function useViewImpression(ref: RefObject<HTMLElement | null>, onImpressi
     })
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries.at(-1)
-        if (entry) tracker.setVisibleRatio(entry.intersectionRatio)
+        /**
+         * 溜まった知らせが時刻の順にまとめて届くので、途中で半分を割った知らせも渡して 1 秒を数え直させる
+         */
+        for (const entry of entries) tracker.setVisibleRatio(entry.intersectionRatio)
       },
       { threshold: VIEW_IMPRESSION_MIN_VISIBLE_RATIO },
     )

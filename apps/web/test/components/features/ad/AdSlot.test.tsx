@@ -54,8 +54,8 @@ class FakeIntersectionObserver {
     FakeIntersectionObserver.instances = FakeIntersectionObserver.instances.filter(instance => instance !== this)
   }
 
-  public notify(visibleRatio: number): void {
-    this._callback([{ intersectionRatio: visibleRatio } as IntersectionObserverEntry], this as unknown as IntersectionObserver)
+  public notify(visibleRatios: readonly number[]): void {
+    this._callback(visibleRatios.map(visibleRatio => ({ intersectionRatio: visibleRatio }) as IntersectionObserverEntry), this as unknown as IntersectionObserver)
   }
 
   public observe(): void {
@@ -66,10 +66,10 @@ class FakeIntersectionObserver {
 }
 
 /**
- * 見張っている枠が画面に visibleRatio だけ入ったことを知らせる
+ * 見張っている枠が画面に入った割合を知らせる。2 つ以上渡すと、溜まった知らせとして時刻の順に 1 回の呼び出しでまとめて渡す
  */
-const showSlot = (visibleRatio: number) => act(() => {
-  for (const observer of FakeIntersectionObserver.instances) observer.notify(visibleRatio)
+const showSlot = (...visibleRatios: number[]) => act(() => {
+  for (const observer of FakeIntersectionObserver.instances) observer.notify(visibleRatios)
 })
 
 const ENTITLEMENTS = {
@@ -171,6 +171,22 @@ describe("AdSlot", () => {
       expect(trackEvent).toHaveBeenCalledWith({ name: "ad_dismissed", properties: LIST_INLINE_EVENT_PROPERTIES })
     })
 
+    it("別々のタブで開いた枠を順に閉じても、先に閉じたカードを cookie から消さない", async () => {
+      vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
+      render(
+        <>
+          {await AdSlot({ placement: "list_inline" })}
+          {await AdSlot({ placement: "grammar_chapter_end" })}
+        </>,
+      )
+      const [listInlineCloseButton, grammarCloseButton] = screen.getAllByRole("button", { name: "このお知らせを閉じる" })
+
+      fireEvent.click(listInlineCloseButton)
+      fireEvent.click(grammarCloseButton)
+
+      expect(document.cookie).toContain("dismissed_house_ads=pro_unlimited_passages.pro_unlimited_vocabulary")
+    })
+
     it("見えて 1 秒たつ前に閉じたら、ad_impression を送らない", async () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
       vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
@@ -182,6 +198,21 @@ describe("AdSlot", () => {
       act(() => vi.advanceTimersByTime(5000))
 
       expect(trackEvent.mock.calls.map(([event]) => event.name)).toEqual(["ad_dismissed"])
+    })
+
+    it("1 秒たつ前に半分を割った知らせが、ほかの知らせとまとめて届いても、1 秒を数え直す", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
+      render(await AdSlot({ placement: "list_inline" }))
+
+      showSlot(1)
+      act(() => vi.advanceTimersByTime(900))
+      showSlot(0.3, 0.8)
+      act(() => vi.advanceTimersByTime(100))
+      expect(trackEvent).not.toHaveBeenCalled()
+
+      act(() => vi.advanceTimersByTime(900))
+      expect(trackEvent.mock.calls.map(([event]) => event.name)).toEqual(["ad_impression", "upsell_impression"])
     })
 
     it("今日閉じたカードは出さず、同じ位置に出せる次のカードを出す", async () => {
