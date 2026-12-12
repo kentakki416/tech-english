@@ -1,22 +1,22 @@
 import { useId } from "react"
-import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from "react-native"
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg"
+import { Pressable, ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from "react-native"
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg"
 
 import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
 import { splitDictionarySenses } from "@/components/features/passage/passage-text"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
-import { describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
+import { describeCardSource, describeMeaningSource, isMeaningShortened } from "@/features/vocabulary/vocabulary-session"
 
-import { type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
+import { MIN_TOUCH_SIZE, PRESSED_BACKGROUND, type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
 import { PAPER_MAX_FONT_SCALE, SentenceText } from "./SentenceText"
 
 export type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 
 /**
- * 裏に出す辞書の語義の数。多い単語（EJDict の run など）は先頭から出し、残りは「…」にする（紙からはみ出さないように）
+ * 「全部の意味」のボタンの高さ
  */
-const MAX_SENSES = 4
+const ALL_MEANINGS_BUTTON_HEIGHT = 26
 
 /**
  * 束の後ろの 2 枚。手前のカードと合わせて 3 枚に見えるよう、1 枚ごとに下へずらし、横にも少しずらして傾ける（web と同じ）
@@ -128,11 +128,21 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
 }
 
 /**
- * カードの裏を表示する。語句、単語を含む 1 文（2 行まで）とその発音のボタン、意味（辞書の語義は MAX_SENSES 個まで）と注記、意味の出どころを出す
+ * カードの裏を表示する。語句、単語を含む 1 文（2 行まで）とその発音のボタン、短い意味と注記、意味の出どころを出す。
+ * 英和辞書の意味を短くした単語は、「全部の意味」で辞書の全部の語義（紙の中でスクロールする）に切り替えられる
  */
-export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
-  const allSenses = card.meaning_source === "dictionary" ? splitDictionarySenses(card.meaning_ja) : [card.meaning_ja]
-  const senses = allSenses.length > MAX_SENSES ? [...allSenses.slice(0, MAX_SENSES), "…"] : allSenses
+export function PaperCardBack({
+  card,
+  isAllMeaningsShown,
+  pronunciation,
+  onToggleAllMeanings,
+}: {
+  card: VocabularyCard
+  isAllMeaningsShown: boolean
+  pronunciation?: PronunciationControls
+  onToggleAllMeanings: () => void
+}) {
+  const isShortened = isMeaningShortened(card)
   return (
     <View style={styles.face}>
       <WordHeading card={card} pronunciation={pronunciation} size="sm" />
@@ -143,13 +153,37 @@ export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, p
         <View style={styles.backSentenceSound}><SentenceSoundButton align="start" controls={pronunciation} /></View>
       )}
       <View style={styles.fold} />
-      <View style={styles.meanings}>
-        {senses.map((sense, index) => <Text key={index} maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} numberOfLines={2} style={styles.meaning}>{sense}</Text>)}
-        {card.note_ja && <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} numberOfLines={3} style={styles.note}>{card.note_ja}</Text>}
-      </View>
+      {isShortened && isAllMeaningsShown ? (
+        <ScrollView nestedScrollEnabled contentContainerStyle={styles.senses} style={styles.meanings}>
+          {splitDictionarySenses(card.meaning_ja).map((sense, index) => (
+            <Text key={index} maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.sense}>{`${index + 1}. ${sense}`}</Text>
+          ))}
+        </ScrollView>
+      ) : (
+        <View style={styles.meanings}>
+          <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} numberOfLines={3} style={styles.meaning}>{card.short_meaning_ja}</Text>
+          {card.note_ja && <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} numberOfLines={3} style={styles.note}>{card.note_ja}</Text>}
+        </View>
+      )}
       <View style={styles.origin}>
-        <View style={[styles.originDot, { backgroundColor: card.meaning_source === "dictionary" ? THEME_COLORS.inkFaint : THEME_COLORS.amber }]} />
-        <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.originText}>{describeMeaningSource(card.meaning_source)}</Text>
+        <View style={styles.originLabel}>
+          <View style={[styles.originDot, { backgroundColor: card.meaning_source === "dictionary" ? THEME_COLORS.inkFaint : THEME_COLORS.amber }]} />
+          <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.originText}>{describeMeaningSource(card.meaning_source)}</Text>
+        </View>
+        {isShortened && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isAllMeaningsShown }}
+            hitSlop={(MIN_TOUCH_SIZE - ALL_MEANINGS_BUTTON_HEIGHT) / 2}
+            style={({ pressed }) => [styles.allMeaningsButton, pressed && styles.allMeaningsButtonPressed]}
+            onPress={onToggleAllMeanings}
+          >
+            <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.allMeaningsLabel}>{isAllMeaningsShown ? "短い意味に戻す" : "全部の意味"}</Text>
+            <Svg fill="none" height={12} style={isAllMeaningsShown && styles.chevronUp} viewBox="0 0 24 24" width={12}>
+              <Path d="M6 9l6 6 6-6" stroke={THEME_COLORS.inkMuted} strokeWidth={2.5} />
+            </Svg>
+          </Pressable>
+        )}
       </View>
     </View>
   )
@@ -170,6 +204,25 @@ export function CardStackBehind({ count }: { count: number }) {
 }
 
 const styles = StyleSheet.create({
+  /**
+   * 右の余白の分だけ右へずらし、文字の右端を紙の余白にそろえる
+   */
+  allMeaningsButton: {
+    alignItems: "center",
+    borderRadius: 999,
+    flexDirection: "row",
+    gap: 4,
+    height: ALL_MEANINGS_BUTTON_HEIGHT,
+    marginRight: -10,
+    paddingHorizontal: 10,
+  },
+  allMeaningsButtonPressed: {
+    backgroundColor: PRESSED_BACKGROUND,
+  },
+  allMeaningsLabel: {
+    color: THEME_COLORS.inkMuted,
+    fontSize: 12,
+  },
   backSentence: {
     color: THEME_COLORS.inkFaint,
     fontSize: 12.5,
@@ -178,6 +231,9 @@ const styles = StyleSheet.create({
   },
   backSentenceSound: {
     marginTop: 4,
+  },
+  chevronUp: {
+    transform: [{ rotate: "180deg" }],
   },
   face: {
     flex: 1,
@@ -256,7 +312,6 @@ const styles = StyleSheet.create({
   },
   meanings: {
     flex: 1,
-    gap: 4,
   },
   newStamp: {
     borderColor: "rgba(148, 96, 15, 0.5)",
@@ -285,13 +340,20 @@ const styles = StyleSheet.create({
   origin: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 6,
+    gap: 12,
+    justifyContent: "space-between",
     marginTop: 12,
   },
   originDot: {
     borderRadius: 3,
     height: 6,
     width: 6,
+  },
+  originLabel: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexShrink: 1,
+    gap: 6,
   },
   originText: {
     color: THEME_COLORS.inkMuted,
@@ -306,6 +368,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingHorizontal: 8,
     paddingVertical: 1,
+  },
+  sense: {
+    color: THEME_COLORS.ink,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  senses: {
+    gap: 4,
   },
   /**
    * 地の色は Android の elevation の影のため（影は背景のある View にしか付かない）。上に紙のグラデーションを重ねる

@@ -23,9 +23,25 @@ describe("GET /api/vocabulary/words", () => {
       expect(await res.json()).toEqual({ next_cursor: null, words: [] })
       expect(getWords).toHaveBeenCalledWith({ cursor: "as is", status: "new" })
     })
+
+    it("探す文字（q）を、前後の空白を除いて api に渡す", async () => {
+      getWords.mockResolvedValue({ next_cursor: null, words: [] })
+
+      const res = await GET(new NextRequest("http://localhost:3000/api/vocabulary/words?status=new&q=+opt+&cursor=opt+out+of"))
+
+      expect(res.status).toBe(200)
+      expect(getWords).toHaveBeenCalledWith({ cursor: "opt out of", q: "opt", status: "new" })
+    })
   })
 
   describe("異常系", () => {
+    it("探す文字が空白だけなら api を呼ばずに 400", async () => {
+      const res = await GET(new NextRequest("http://localhost:3000/api/vocabulary/words?status=new&q=+"))
+
+      expect(res.status).toBe(400)
+      expect(getWords).not.toHaveBeenCalled()
+    })
+
     it("区分が不正なら api を呼ばずに 400", async () => {
       const res = await GET(new NextRequest("http://localhost:3000/api/vocabulary/words?status=all"))
 

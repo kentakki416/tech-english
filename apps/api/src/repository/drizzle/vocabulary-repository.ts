@@ -178,6 +178,10 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
      * 並び順を DB の既定の照合順序（環境で違いうる）に依らずバイト順にする。並べ替えと cursor の比較は同じ照合順序でないと行を飛ばす
      */
     const afterCursorCondition = query.cursor === null ? sql`TRUE` : sql`e.lemma COLLATE "C" > ${query.cursor}`
+    /**
+     * LIKE にすると、利用者の入れた % と _ が文字でなく任意の文字として効くので、starts_with で比べる
+     */
+    const lemmaPrefixCondition = query.lemmaPrefix === null ? sql`TRUE` : sql`starts_with(e.lemma, ${query.lemmaPrefix})`
     if (query.status === "new") {
       const result = await this._db.execute<EncounterRow>(sql`
         ${this._buildEncountersCte(userId)}
@@ -186,7 +190,8 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
           LEFT JOIN passages p ON p.id = e.passage_id
           LEFT JOIN passage_glossary_entries g ON g.id = e.usable_glossary_id
           LEFT JOIN starter_vocabulary_entries s ON s.id = e.starter_entry_id
-         WHERE NOT EXISTS (SELECT 1 FROM vocabulary_cards c WHERE c.user_id = ${userId} AND c.lemma = e.lemma) AND ${afterCursorCondition}
+         WHERE NOT EXISTS (SELECT 1 FROM vocabulary_cards c WHERE c.user_id = ${userId} AND c.lemma = e.lemma)
+           AND ${afterCursorCondition} AND ${lemmaPrefixCondition}
          ORDER BY e.lemma COLLATE "C"
          LIMIT ${query.limit}
       `)
@@ -203,7 +208,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
         LEFT JOIN passages p ON p.id = e.passage_id
         LEFT JOIN passage_glossary_entries g ON g.id = e.usable_glossary_id
         LEFT JOIN starter_vocabulary_entries s ON s.id = e.starter_entry_id
-       WHERE c.user_id = ${userId} AND ${stageCondition} AND ${afterCursorCondition}
+       WHERE c.user_id = ${userId} AND ${stageCondition} AND ${afterCursorCondition} AND ${lemmaPrefixCondition}
        ORDER BY e.lemma COLLATE "C"
        LIMIT ${query.limit}
     `)

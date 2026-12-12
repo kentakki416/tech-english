@@ -4,6 +4,7 @@ import {
   countVocabularyWordsByStatus,
   describeEmptyVocabularyWordList,
   describeVocabularyWordStage,
+  parseVocabularyWordSearchQuery,
   parseVocabularyWordStatus,
   pickDefaultVocabularyWordStatus,
 } from "@/features/vocabulary/vocabulary-word-list"
@@ -60,10 +61,40 @@ describe("parseVocabularyWordStatus", () => {
   })
 })
 
+describe("parseVocabularyWordSearchQuery", () => {
+  describe("正常系", () => {
+    it("前後の空白を除いた探す文字にする（大文字小文字はそのまま）", () => {
+      expect(parseVocabularyWordSearchQuery("  Dep ")).toBe("Dep")
+    })
+
+    it("同じ名前のクエリが複数あれば最初の値を見る", () => {
+      expect(parseVocabularyWordSearchQuery(["opt", "dep"])).toBe("opt")
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([
+      ["無い", undefined],
+      ["空", ""],
+      ["空白だけ", "   "],
+      ["201 文字", "a".repeat(201)],
+    ])("%s なら null", (_, value) => {
+      expect(parseVocabularyWordSearchQuery(value)).toBeNull()
+    })
+  })
+})
+
 describe("buildVocabularyWordsSearchParams", () => {
   describe("正常系", () => {
-    it("cursor が無ければ区分だけを付ける", () => {
+    it("cursor と探す文字が無ければ区分だけを付ける", () => {
       expect(buildVocabularyWordsSearchParams({ status: "learning" }).toString()).toBe("status=learning")
+    })
+
+    it("探す文字を区分と cursor と一緒に、空白と記号を符号化して付ける", () => {
+      const params = buildVocabularyWordsSearchParams({ cursor: "opt out of", q: "opt #", status: "new" })
+
+      expect(params.toString()).toBe("status=new&q=opt+%23&cursor=opt+out+of")
+      expect(new URLSearchParams(params.toString()).get("q")).toBe("opt #")
     })
 
     it("cursor の見出し語の空白と記号を符号化し、元の見出し語に戻せる", () => {
@@ -79,6 +110,10 @@ describe("buildVocabularyWordListPath", () => {
   describe("正常系", () => {
     it("区分を付けた単語の一覧の頁の URL", () => {
       expect(buildVocabularyWordListPath("mastered")).toBe("/vocabulary/words?status=mastered")
+    })
+
+    it("探す文字があれば、区分と一緒に付ける", () => {
+      expect(buildVocabularyWordListPath("new", "dep")).toBe("/vocabulary/words?status=new&q=dep")
     })
   })
 })
@@ -129,6 +164,15 @@ describe("describeEmptyVocabularyWordList", () => {
         actionLabel: "単語帳へ",
         body: "30 日後の復習でも「覚えた」を付けた単語が、ここに並びます。",
         title: "覚えた単語はまだありません",
+      })
+    })
+
+    it("探して見つからなければ、区分によらず探し方の案内と、同じ区分のまま探すのをやめるリンク", () => {
+      expect(describeEmptyVocabularyWordList("learning", "xyz")).toEqual({
+        actionHref: "/vocabulary/words?status=learning",
+        actionLabel: "探すのをやめる",
+        body: "綴りの始まりで探します。文字を減らすか、ほかの区分も見てください。",
+        title: "「xyz」で始まる単語はありません",
       })
     })
   })

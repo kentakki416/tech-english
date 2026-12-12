@@ -172,6 +172,10 @@ export const resultQuestionSchema = attemptQuestionSchema.extend({
 export const resultWordLookupSchema = z.object({
   lemma: z.string(),
   meaning_ja: z.string().nullable(),
+  /**
+   * 短い意味。英和辞書の意味は記号を外して前から数個の語義の訳語を並べたもの、用語集の意味は meaning_ja と同じ（meaning_ja が null なら null）
+   */
+  short_meaning_ja: z.string().nullable(),
   source: z.enum(WORD_LOOKUP_SOURCES),
   surface: z.string(),
 })

@@ -1,4 +1,5 @@
 import { IRREGULAR_WORD_FORMS } from "../const/dictionary"
+import type { WordLookupSource } from "../types/attempt"
 import type { DictionaryEntry } from "../types/dictionary"
 
 /**
@@ -228,4 +229,15 @@ export const shortenDictionaryMeaning = (meaningJa: string): string => {
     shortMeaning = extended
   }
   return shortMeaning
+}
+
+/**
+ * 読解で調べた単語の短い意味を返す。英和辞書の意味は shortenDictionaryMeaning で短くし、用語集の意味はそのまま返す。意味が無ければ null
+ */
+export const shortenWordLookupMeaning = (source: WordLookupSource, meaningJa: string | null): string | null => {
+  if (meaningJa === null) return null
+  /**
+   * 用語集の意味は、その文での意味を 1 つだけ短く書いたもの
+   */
+  return source === "dictionary" ? shortenDictionaryMeaning(meaningJa) : meaningJa
 }

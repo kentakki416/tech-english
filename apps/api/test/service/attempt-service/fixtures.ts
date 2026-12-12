@@ -230,9 +230,9 @@ export const buildExpectedSubmittedView = () => ({
    * 用語集 101 と辞書の effect の 2 回目は除き、用語集が消された paradigm は見出し語で残す
    */
   wordLookups: [
-    { lemma: "stay in sync with", meaningJa: "〜と同期した状態を保つ", source: "glossary", surface: "stay in sync with" },
-    { lemma: "effect", meaningJa: "結果、効果", source: "dictionary", surface: "Effects" },
-    { lemma: "paradigm", meaningJa: null, source: "glossary", surface: "paradigm" },
+    { lemma: "stay in sync with", meaningJa: "〜と同期した状態を保つ", shortMeaningJa: "〜と同期した状態を保つ", source: "glossary", surface: "stay in sync with" },
+    { lemma: "effect", meaningJa: "結果、効果", shortMeaningJa: "結果", source: "dictionary", surface: "Effects" },
+    { lemma: "paradigm", meaningJa: null, shortMeaningJa: null, source: "glossary", surface: "paradigm" },
   ],
   /**
    * 60 語 ÷ 150 秒 × 60

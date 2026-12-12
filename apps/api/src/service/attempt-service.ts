@@ -25,6 +25,7 @@ import {
   type ReadingAttempt,
   resolveAudioStatus,
   resolvePlan,
+  shortenWordLookupMeaning,
   type SubmittedReadingAttempt,
 } from "@repo/domain"
 import {
@@ -136,7 +137,9 @@ export type ResultQuestionView = AttemptQuestionView &
     selectedChoiceIndex: number | null
   }
 
-export type ResultWordLookupView = Pick<WordLookupWithMeaning, "lemma" | "meaningJa" | "source" | "surface">
+export type ResultWordLookupView = Pick<WordLookupWithMeaning, "lemma" | "meaningJa" | "source" | "surface"> & {
+  shortMeaningJa: string | null
+}
 
 /**
  * 本文・用語集は語義設問の対象語句も含む
@@ -306,7 +309,13 @@ const dedupeWordLookups = (lookups: WordLookupWithMeaning[]): ResultWordLookupVi
       : `${lookup.source}-lemma:${lookup.lemma}`
     if (seenKeys.has(key)) return []
     seenKeys.add(key)
-    return [{ lemma: lookup.lemma, meaningJa: lookup.meaningJa, source: lookup.source, surface: lookup.surface }]
+    return [{
+      lemma: lookup.lemma,
+      meaningJa: lookup.meaningJa,
+      shortMeaningJa: shortenWordLookupMeaning(lookup.source, lookup.meaningJa),
+      source: lookup.source,
+      surface: lookup.surface,
+    }]
   })
 }
 

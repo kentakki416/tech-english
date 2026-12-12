@@ -7,7 +7,7 @@ import {
 
 export type VocabularyWordStatus = GetVocabularyWordsQueryString["status"]
 
-export type VocabularyWordsQuery = Pick<GetVocabularyWordsQueryString, "cursor" | "status">
+export type VocabularyWordsQuery = Pick<GetVocabularyWordsQueryString, "cursor" | "q" | "status">
 
 /**
  * API の VOCABULARY_MASTERED_STAGE と同じ値
@@ -51,22 +51,31 @@ export const parseVocabularyWordStatus = (value: string | string[] | undefined):
 }
 
 /**
- * 区分と cursor を API と同じ名前のクエリにする
+ * 画面の URL のクエリの q を、単語を探す文字にする。無いか、空白だけか、長すぎれば null（同じ名前のクエリが複数あれば最初の値を見る）
+ */
+export const parseVocabularyWordSearchQuery = (value: string | string[] | undefined): string | null => {
+  const parsed = getVocabularyWordsQueryStringSchema.shape.q.safeParse(Array.isArray(value) ? value[0] : value)
+  return parsed.success ? parsed.data ?? null : null
+}
+
+/**
+ * 区分と探す文字と cursor を API と同じ名前のクエリにする
  */
 export const buildVocabularyWordsSearchParams = (query: VocabularyWordsQuery): URLSearchParams => {
   /**
-   * cursor は見出し語で空白や記号を含むので、文字列をつながずに URLSearchParams で符号化する
+   * 探す文字と cursor は利用者の入れた文字と見出し語で、空白や記号を含むので、文字列をつながずに URLSearchParams で符号化する
    */
   const params = new URLSearchParams({ status: query.status })
+  if (query.q) params.set("q", query.q)
   if (query.cursor) params.set("cursor", query.cursor)
   return params
 }
 
 /**
- * 単語の一覧の頁の、status の区分を開く URL を作る
+ * 単語の一覧の頁の、status の区分を開く URL を作る。searchQuery があれば、その文字で探したままにする
  */
-export const buildVocabularyWordListPath = (status: VocabularyWordStatus): string =>
-  `/vocabulary/words?${buildVocabularyWordsSearchParams({ status })}`
+export const buildVocabularyWordListPath = (status: VocabularyWordStatus, searchQuery: string | null = null): string =>
+  `/vocabulary/words?${buildVocabularyWordsSearchParams({ q: searchQuery ?? undefined, status })}`
 
 /**
  * 単語の行に出す段階を返す。filledCount は段階の棒（VOCABULARY_MASTERED_STAGE 本）のうち塗る本数で、
@@ -79,9 +88,21 @@ export const describeVocabularyWordStage = (stage: VocabularyWordResponse["stage
 }
 
 /**
- * 区分に単語が 1 つも無いときの案内（見出し・説明・次の行動のリンク）を返す
+ * 区分に単語が 1 つも無いときの案内（見出し・説明・次の行動のリンク）を返す。
+ * searchQuery で探しているときは、区分によらず、探し方の案内と、同じ区分のまま探すのをやめるリンクを返す
  */
-export const describeEmptyVocabularyWordList = (status: VocabularyWordStatus): { actionHref: string, actionLabel: string, body: string, title: string } => {
+export const describeEmptyVocabularyWordList = (
+  status: VocabularyWordStatus,
+  searchQuery: string | null = null,
+): { actionHref: string, actionLabel: string, body: string, title: string } => {
+  if (searchQuery !== null) {
+    return {
+      actionHref: buildVocabularyWordListPath(status),
+      actionLabel: "探すのをやめる",
+      body: "綴りの始まりで探します。文字を減らすか、ほかの区分も見てください。",
+      title: `「${searchQuery}」で始まる単語はありません`,
+    }
+  }
   switch (status) {
   case "new":
     return {

@@ -25,7 +25,21 @@ describe("getVocabularyWords", () => {
       )
 
       expect(result).toMatchObject({ ok: true, value: { nextCursor: "logic", words: [{ lemma: "escape hatch" }, { lemma: "logic" }] } })
-      expect(vocabularyRepository.findWords).toHaveBeenCalledWith(USER.id, { cursor: "deprecate", limit: 3, status: "learning" })
+      expect(vocabularyRepository.findWords).toHaveBeenCalledWith(USER.id, { cursor: "deprecate", lemmaPrefix: null, limit: 3, status: "learning" })
+    })
+
+    it("見出し語の始まりを、前後の空白を除いた小文字にそろえて、区分と cursor と一緒にリポジトリに渡す", async () => {
+      const vocabularyRepository = createMockVocabularyRepository()
+      vocabularyRepository.findWords.mockResolvedValue([{ card: null, encounter: buildEncounter("opt out of") }])
+
+      const result = await getVocabularyWords(
+        USER.id,
+        { cursor: "deprecate", lemmaPrefix: " OpT ", limit: 2, status: "new" },
+        { userRepository: createMockUserRepository(), vocabularyRepository },
+      )
+
+      expect(result).toMatchObject({ ok: true, value: { nextCursor: null, words: [{ lemma: "opt out of" }] } })
+      expect(vocabularyRepository.findWords).toHaveBeenCalledWith(USER.id, { cursor: "deprecate", lemmaPrefix: "opt", limit: 3, status: "new" })
     })
 
     it("読めた語がちょうど limit 語なら続きは無く、次の cursor は null（境界値）", async () => {
@@ -41,7 +55,7 @@ describe("getVocabularyWords", () => {
       expect(result).toMatchObject({ ok: true, value: { nextCursor: null, words: [{ lemma: "escape hatch" }, { lemma: "logic" }] } })
     })
 
-    it("cursor が無ければ先頭から読み、カードの段階と次に出す日を付けたカードと同じ中身で返す。まだ出ていない単語は段階も次に出す日も null", async () => {
+    it("cursor と見出し語の始まりが無ければ絞らずに先頭から読み、カードの段階と次に出す日を付けたカードと同じ中身で返す。まだ出ていない単語は段階も次に出す日も null", async () => {
       const vocabularyRepository = createMockVocabularyRepository()
       vocabularyRepository.findWords.mockResolvedValue([
         { card: null, encounter: buildEncounter("logic") },
@@ -64,7 +78,7 @@ describe("getVocabularyWords", () => {
           ],
         },
       })
-      expect(vocabularyRepository.findWords).toHaveBeenCalledWith(USER.id, { cursor: null, limit: 21, status: "new" })
+      expect(vocabularyRepository.findWords).toHaveBeenCalledWith(USER.id, { cursor: null, lemmaPrefix: null, limit: 21, status: "new" })
     })
   })
 
