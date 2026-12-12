@@ -8,11 +8,17 @@ import { useFormStatus } from "react-dom"
 import { IconButton } from "@/components/ui/IconButton"
 import { UserAvatar } from "@/components/ui/UserAvatar"
 import { logoutAction } from "@/features/auth/auth.actions"
+import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
 import { defineClassNames } from "@/libs/class-names"
 
 import { moveMenuFocusIndex } from "./menu-focus"
 
 const MENU_ITEM_CLASS = defineClassNames("flex h-11 w-full items-center rounded-lg px-3 text-left text-sm text-fg hover:bg-raised focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-focus")
+
+/**
+ * 法務の文書の項目は、アカウントの操作より目立たせない
+ */
+const LEGAL_MENU_ITEM_CLASS = defineClassNames("flex h-11 w-full items-center rounded-lg px-3 text-left text-xs text-fg-muted hover:bg-raised hover:text-fg focus-visible:bg-raised focus-visible:text-fg focus-visible:outline-2 focus-visible:outline-focus")
 
 type PopoverPlacement = "bottom" | "top"
 
@@ -56,7 +62,7 @@ function LogoutMenuItem() {
 }
 
 /**
- * アバターのボタンと、押すと開くアカウントのメニュー（名前・設定・ログアウト）を出す。開くと最初の項目にフォーカスし、上下・Tab・Home・End で項目を移る。
+ * アバターのボタンと、押すと開くアカウントのメニュー（名前・設定・ログアウト・法務の文書）を出す。開くと最初の項目にフォーカスし、上下・Tab・Home・End で項目を移る。
  * Esc で閉じたときはアバターにフォーカスを戻す。外を押したときとページが移ったときも閉じ、外を押して閉じたときはフォーカスを動かさない
  */
 export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string | null, name: string | null, placement: PopoverPlacement }) {
@@ -121,11 +127,12 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
       </IconButton>
       {isOpen && (
         /**
-         * tabIndex は、中の押せない所（名前・余白）を押したときにフォーカスを body に逃がさず、ここで Esc と Tab を受け続けるため
+         * tabIndex は、中の押せない所（名前・余白）を押したときにフォーカスを body に逃がさず、ここで Esc と Tab を受け続けるため。
+         * 高さの低い画面（スマホの横向き）でも端の項目が画面の外に出ないよう、上下のバーとアバターの分（8rem）を画面の高さから引いた高さで止め、中をスクロールさせる
          */
         <div
           ref={popoverRef}
-          className={`absolute z-40 w-52 rounded-control border border-line-strong bg-overlay p-1 shadow-float outline-none ${POPOVER_PLACEMENT_CLASS[placement]}`}
+          className={`absolute z-40 max-h-[calc(100dvh-8rem)] w-52 overflow-y-auto rounded-control border border-line-strong bg-overlay p-1 shadow-float outline-none ${POPOVER_PLACEMENT_CLASS[placement]}`}
           tabIndex={-1}
           onKeyDown={moveFocusOrCloseMenu}
         >
@@ -135,6 +142,13 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
             <form action={logoutAction} role="none">
               <LogoutMenuItem />
             </form>
+            <div aria-label="規約とポリシー" className="mt-1 border-t border-line pt-1" role="group">
+              {LEGAL_DOCUMENTS.map(document => (
+                <Link key={document.slug} className={LEGAL_MENU_ITEM_CLASS} href={document.href} role="menuitem" onClick={() => setIsOpen(false)}>
+                  {document.title}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       )}
