@@ -3,6 +3,7 @@ import { authAccounts, createDrizzleClient, eq, users } from "@repo/db"
 import { DrizzleTransactionRunner } from "../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../src/repository/drizzle/user-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
+import { insertGrammarActivity, insertGrammarAnswer } from "../fixture/grammar-progress"
 import { createSubmittedAttempt } from "../fixture/learning-record"
 import { insertGeneratedPassage, insertReadingAttempt } from "../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../fixture/vocabulary"
@@ -242,6 +243,32 @@ describe("UserRepository.findForAdmin", () => {
       expect(ascending.items.map((item) => item.id)).toEqual([old.id, recent.id, never.id])
 
       expect(await userRepository.findForAdmin({ ...query, limit: 1, offset: 1 })).toMatchObject({ items: [{ id: old.id }], total: 3 })
+    })
+
+    it("最後に学習した日は文法の活動の日も比べる。文法だけの人は文法の日、問題だけ・単語帳だけ・学習していない人は今までどおり", async () => {
+      const passage = await insertGeneratedPassage({ status: "published" })
+      const questionIds = passage.questions.map((question) => question.id)
+      const never = await insertUser({ createdAt: "2026-10-01T00:00:00.000Z", name: "never" })
+      const solver = await insertUser({ createdAt: "2026-10-02T00:00:00.000Z", name: "solver" })
+      const reviewer = await insertUser({ createdAt: "2026-10-03T00:00:00.000Z", name: "reviewer" })
+      const grammarOnly = await insertUser({ createdAt: "2026-10-04T00:00:00.000Z", name: "grammarOnly" })
+      const solverAndGrammar = await insertUser({ createdAt: "2026-10-05T00:00:00.000Z", name: "solverAndGrammar" })
+      await createSubmittedAttempt({ passageId: passage.passage.id, questionIds, studyDate: "2026-10-10", userId: solver.id })
+      const card = await insertVocabularyCard(reviewer.id, { lemma: "effect" })
+      await insertVocabularyReview(reviewer.id, card.id, { studyDate: "2026-10-11" })
+      await insertGrammarActivity(grammarOnly.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-12" })
+      await createSubmittedAttempt({ passageId: passage.passage.id, questionIds, studyDate: "2026-10-09", userId: solverAndGrammar.id })
+      await insertGrammarAnswer(solverAndGrammar.id, { studyDate: "2026-10-13" })
+
+      const sorted = await userRepository.findForAdmin({ ...query, sort: "last_studied_date" })
+
+      expect(sorted.items.map((item) => [item.id, item.lastStudiedDate, item.solvedAttempts])).toEqual([
+        [solverAndGrammar.id, "2026-10-13", 1],
+        [grammarOnly.id, "2026-10-12", 0],
+        [reviewer.id, "2026-10-11", 0],
+        [solver.id, "2026-10-10", 1],
+        [never.id, null, 0],
+      ])
     })
 
     it("並べ替え：解いた回数の多い順。同じ値は ID の順で、学習していない人（0 回）は最後", async () => {
