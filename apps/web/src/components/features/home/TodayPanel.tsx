@@ -76,7 +76,7 @@ function TodayDetailRows({ vocabularyDueCount, weeklyGoal }: Pick<TodayPanelProp
 
 /**
  * 今日の記録の区画（主要ボタンは持たない）。連続学習日数・読解の一覧への入口・週の目標・今日の単語の復習の行を出す。
- * 1024px 以上は全部の行を出し、1024px 未満は週の目標と単語の復習を開閉の中に入れる
+ * 1024px 以上は全部の行を出して張り付き、1024px 未満は週の目標と単語の復習を開閉の中に入れる
  */
 export function TodayPanel({
   className = "",
@@ -87,8 +87,11 @@ export function TodayPanel({
   vocabularyDueCount,
   weeklyGoal,
 }: TodayPanelProps) {
+  /**
+   * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる
+   */
   return (
-    <Panel aria-labelledby="today-panel-heading" className={className}>
+    <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 ${className}`}>
       <h2 className="text-base font-bold text-fg" id="today-panel-heading">今日の記録</h2>
       {resumeNotice && <div className="mt-3 hidden lg:block">{resumeNotice}</div>}
 

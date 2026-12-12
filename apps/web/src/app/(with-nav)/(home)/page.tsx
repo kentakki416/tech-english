@@ -115,27 +115,17 @@ export default async function HomePage() {
       <h1 className="sr-only">ホーム</h1>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         {/**
-          * 1024px 以上は右の列に今日の記録と広告の枠を縦に並べ、ボードを送っても見えるよう一緒に張り付かせる。1024px 未満はこの箱を外し（contents）、
-          * 今日の記録を畳んでボードの上に、広告の枠をボードの下に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
+          * 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
           */}
-        <div className="contents lg:sticky lg:top-10 lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-6 lg:self-start">
-          <TodayPanel
-            hasStudiedToday={isTodayStudied}
-            rescues={rescues}
-            resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
-            streakDays={userStats.streak.current}
-            vocabularyDueCount={vocabularyDueCount}
-            weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
-          />
-          {/**
-            * ボードでジャンプの演出を見せる間は広告を出さない。演出を見た後は記録されるので、次に開いたときから出る
-            */}
-          {(path?.pending_celebration_tile_keys.length ?? 0) === 0 && (
-            <div className={`max-lg:order-last ${AD_SLOT_CONTAINER_CLASS}`}>
-              <AdSlot placement="home_aside" />
-            </div>
-          )}
-        </div>
+        <TodayPanel
+          className="lg:col-start-2 lg:row-start-1"
+          hasStudiedToday={isTodayStudied}
+          rescues={rescues}
+          resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
+          streakDays={userStats.streak.current}
+          vocabularyDueCount={vocabularyDueCount}
+          weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
+        />
         {/**
           * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める
           */}
@@ -155,6 +145,15 @@ export default async function HomePage() {
             />
           )}
         </div>
+        {/**
+          * 読み上げと Tab の順でボードより前に来ないよう、DOM でボードの後に置く。1024px 以上は右の列の 2 行目（ボードの下の高さ）に置き、
+          * 今日の記録が張り付く範囲（1 行目）を狭めない。ボードでジャンプの演出を見せる間は出さない（演出を見た後は記録されるので、次に開いたときから出る）
+          */}
+        {(path?.pending_celebration_tile_keys.length ?? 0) === 0 && (
+          <div className={`lg:col-start-2 lg:row-start-2 ${AD_SLOT_CONTAINER_CLASS}`}>
+            <AdSlot placement="home_aside" />
+          </div>
+        )}
       </div>
       {/**
         * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない

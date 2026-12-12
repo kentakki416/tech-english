@@ -119,12 +119,14 @@ describe("HomePage", () => {
     expect(screen.getByTestId("path-board").dataset.lumiPose).toBe("idle")
   })
 
-  it("ボードの右列（狭い画面はボードの下）に広告の枠を置く", async () => {
+  it("広告の枠を、読み上げと Tab の順でボードより後に置く", async () => {
     vi.mocked(getUser).mockResolvedValue(USER)
 
     render(await HomePage())
 
-    expect(screen.getByTestId("ad-slot").dataset.placement).toBe("home_aside")
+    const adSlot = screen.getByTestId("ad-slot")
+    expect(adSlot.dataset.placement).toBe("home_aside")
+    expect(screen.getByTestId("path-board").compareDocumentPosition(adSlot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it("ボードでジャンプの演出を見せるときは、広告の枠を置かない", async () => {
