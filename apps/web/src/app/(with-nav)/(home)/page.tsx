@@ -67,7 +67,7 @@ export default async function HomePage() {
    * ナビの明かりの点と同じ判定を使い、ナビとパネルで「今日学習したか」が食い違わないようにする
    */
   const isTodayStudied = hasStudiedToday(userStats.streak)
-  const vocabularyDueCount = vocabularySummary?.due_count ?? null
+  const vocabularyDueCount = vocabularySummary?.today_review_count ?? null
   const pathStatus = resolveHomePathStatus(path)
   /**
    * 受け直しを出すのは全部の章を終えたときだけなので、そのときだけ読む（ほかの状態のホームの読み込みを増やさない）。

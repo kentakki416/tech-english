@@ -1,5 +1,5 @@
 import { and, DrizzleClient, eq, type SQL, sql, vocabularyCards, vocabularyReviews } from "@repo/db"
-import { type PassageBlock, type VocabularyCard, VOCABULARY_MASTERED_STAGE, type VocabularyPartOfSpeech } from "@repo/domain"
+import { type PassageBlock, type VocabularyCard, VOCABULARY_MASTERED_STAGE, type VocabularyPartOfSpeech, type VocabularyUsage } from "@repo/domain"
 
 import type { TransactionContext } from "../transaction"
 import type {
@@ -120,6 +120,17 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
 
   constructor(db: DrizzleClient) {
     this._db = db
+  }
+
+  public async countCardsAndTodayReviews(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyUsage> {
+    const result = await resolveDrizzleClient(this._db, tx).execute<{ card_count: number; reviewed_today_count: number }>(sql`
+      SELECT
+        (SELECT count(*)::int FROM vocabulary_cards WHERE user_id = ${userId}) AS card_count,
+        (SELECT count(*)::int FROM vocabulary_reviews
+          WHERE user_id = ${userId} AND study_date = ${today} AND stage_before IS NOT NULL) AS reviewed_today_count
+    `)
+    const [row] = result.rows
+    return { cardCount: row.card_count, reviewedTodayCount: row.reviewed_today_count }
   }
 
   public async findCardByLemma(userId: number, lemma: string, tx: TransactionContext): Promise<VocabularyCard | null> {

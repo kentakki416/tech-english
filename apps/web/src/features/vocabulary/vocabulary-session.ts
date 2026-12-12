@@ -1,5 +1,7 @@
 import type { GetVocabularySessionResponse, GetVocabularySummaryResponse } from "@repo/api-schema"
 
+import { hasReachedVocabularyCardLimit } from "./vocabulary-limit"
+
 type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 
 /**
@@ -10,10 +12,11 @@ export const VOCABULARY_SESSION_SIZE = 10
 export const VOCABULARY_INTERVAL_LABELS = ["3 日後", "7 日後", "30 日後"]
 
 /**
- * 今日の新しい単語を 1 日の上限まで出し終え、まだ出ていない単語が残っているか（新しい単語は明日また出る）
+ * 今日の新しい単語を 1 日の上限まで出し終え、まだ出ていない単語が残っているか（新しい単語は明日また出る）。
+ * Free のカードの数の上限で止まっている日は、明日も出ないので false
  */
-export const hasReachedDailyNewWordLimit = (summary: Pick<GetVocabularySummaryResponse, "new_count" | "today_new_count">): boolean =>
-  summary.today_new_count === 0 && summary.new_count > 0
+export const hasReachedDailyNewWordLimit = (summary: Pick<GetVocabularySummaryResponse, "new_count" | "today_new_count" | "usage">): boolean =>
+  summary.today_new_count === 0 && summary.new_count > 0 && !hasReachedVocabularyCardLimit(summary)
 
 /**
  * 最初の束の例文の出典のうち、この教材のために書いた例文を表す値

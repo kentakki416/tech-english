@@ -1,6 +1,6 @@
 import type { User } from "@repo/domain"
 
-import type { UserRepository, VocabularyEncounter, VocabularyRepository } from "../../../src/repository"
+import type { UserRepository, UserSubscriptionRepository, VocabularyEncounter, VocabularyRepository } from "../../../src/repository"
 import { PASSAGE_BLOCKS } from "../../fixture/passage-content"
 
 /**
@@ -33,9 +33,17 @@ export const createMockUserRepository = () => ({
 })
 
 /**
+ * UserSubscriptionRepository の mock を作る。既定は行が無い（Free）
+ */
+export const createMockUserSubscriptionRepository = () => ({
+  findByUserId: vi.fn<UserSubscriptionRepository["findByUserId"]>().mockResolvedValue(null),
+})
+
+/**
  * VocabularyRepository の mock を作る。既定は候補もカードも無い
  */
 export const createMockVocabularyRepository = () => ({
+  countCardsAndTodayReviews: vi.fn<VocabularyRepository["countCardsAndTodayReviews"]>().mockResolvedValue({ cardCount: 0, reviewedTodayCount: 0 }),
   findCardByLemma: vi.fn<VocabularyRepository["findCardByLemma"]>().mockResolvedValue(null),
   findDueCards: vi.fn<VocabularyRepository["findDueCards"]>().mockResolvedValue([]),
   findNewEncounters: vi.fn<VocabularyRepository["findNewEncounters"]>().mockResolvedValue([]),

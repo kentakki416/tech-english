@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import { VocabularySession } from "@/components/features/vocabulary/VocabularySession"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
+import { buildVocabularyLimitNotices } from "@/features/vocabulary/vocabulary-limit"
 import { hasReachedDailyNewWordLimit } from "@/features/vocabulary/vocabulary-session"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 /**
  * 単語帳の 1 回分の頁。今日のカードを 1 枚ずつめくって答える画面（答えで reviewVocabularyCardAction）を表示する。
- * カードが無ければ、今日の分は終わったことと次の復習の日（新しい単語を 1 日の上限まで出し終えた日は、明日また出ること）を出す
+ * カードが無ければ、今日の分は終わったことと次の復習の日（新しい単語を 1 日の上限まで出し終えた日は、明日また出ること。Free の上限で止めた日は、上限の案内）を出す
  */
 export default async function VocabularySessionPage() {
   /**
@@ -38,6 +39,7 @@ export default async function VocabularySessionPage() {
       cards={vocabularySession.cards}
       initialXpTotal={userStats?.xp.total ?? null}
       isNewWordLimitReached={summary !== null && hasReachedDailyNewWordLimit(summary)}
+      limitNotices={summary === null ? { cards: null, dailyReviews: null } : buildVocabularyLimitNotices(summary)}
       nextDueDate={summary?.next_due_date ?? null}
       reviewAction={reviewVocabularyCardAction}
       todayRemainingCount={vocabularySession.remaining_count}

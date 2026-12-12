@@ -9,6 +9,7 @@ import type {
   StreakRescueRepository,
   UserGoalRepository,
   UserRepository,
+  UserSubscriptionRepository,
   VocabularyRepository,
 } from "../repository"
 
@@ -22,6 +23,7 @@ type AdminUserRepo = {
   streakRescueRepository: StreakRescueRepository
   userGoalRepository: UserGoalRepository
   userRepository: UserRepository
+  userSubscriptionRepository: UserSubscriptionRepository
   vocabularyRepository: VocabularyRepository
 }
 
@@ -73,12 +75,13 @@ export const getAdminUserList = async (
 }
 
 /**
- * ユーザーの詳細（プロフィール・ログイン方法・最後に学習した日・学習の成績・単語帳の件数）を返す。ユーザーが居なければ 404
+ * ユーザーの詳細（プロフィール・ログイン方法・最後に学習した日・学習の成績・単語帳の件数と上限）を返す。単語帳の上限は、契約と全員 Pro の期間の終わり（promoProUntil）から決めたプランで出す。
+ * ユーザーが居なければ 404
  */
 export const getAdminUser = async (
   userId: number,
   repo: AdminUserRepo,
-  deps: { now: Date },
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<AdminUserDetail>> => {
   const userResult = await findUserForAdmin(userId, repo)
   if (!userResult.ok) return userResult

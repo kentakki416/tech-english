@@ -87,7 +87,7 @@ describe("describePlanPeriod", () => {
 
 describe("buildPlanComparisonRows", () => {
   describe("正常系", () => {
-    it("新しい問題の 1 日の上限を、api が返したプランの順に並べる。上限が無ければ無制限", () => {
+    it("新しい問題の 1 日の上限と単語帳の上限を、api が返したプランの順に並べる。上限が無ければ無制限", () => {
       const rows = buildPlanComparisonRows([
         { entitlements: FREE_ENTITLEMENTS, plan: "free" },
         { entitlements: PRO_ENTITLEMENTS, plan: "pro" },
@@ -99,7 +99,18 @@ describe("buildPlanComparisonRows", () => {
           label: "新しい問題",
           note: "解き直しと再開は数えません",
         },
+        {
+          cells: [{ plan: "free", text: "カード 200 枚・復習 1 日 20 枚まで" }, { plan: "pro", text: "無制限" }],
+          label: "単語帳",
+          note: "新しい単語が 1 日に出る数は、Free と Pro で同じです",
+        },
       ])
+    })
+
+    it("単語帳の上限が片方だけなら、その上限だけを出す", () => {
+      const rows = buildPlanComparisonRows([{ entitlements: { ...FREE_ENTITLEMENTS, vocabulary_card_limit: null }, plan: "free" }])
+
+      expect(rows.find((row) => row.label === "単語帳")?.cells).toEqual([{ plan: "free", text: "復習 1 日 20 枚まで" }])
     })
   })
 })

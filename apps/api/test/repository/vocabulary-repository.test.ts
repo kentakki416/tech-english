@@ -412,6 +412,40 @@ describe("VocabularyRepository", () => {
     })
   })
 
+  describe("countCardsAndTodayReviews", () => {
+    it("カードは意味が用意できないもの・覚えた単語も含めて全部数え、今日の答えは作ってあるカードへの答えだけを数える（新しい単語・前の日・ほかのユーザーの答えは数えない）", async () => {
+      const user = await insertAttemptUser()
+      const other = await insertAttemptUser()
+      const learning = await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "opt out of", stage: 1 })
+      const mastered = await insertVocabularyCard(user.id, { dueDate: null, lemma: "ensure", stage: 4 })
+      const created = await insertVocabularyCard(user.id, { dueDate: "2026-10-17", lemma: "no meaning anywhere", stage: 1 })
+      const otherCard = await insertVocabularyCard(other.id, { lemma: "opt out of" })
+      await insertVocabularyReview(user.id, learning.id, { stageAfter: 2, stageBefore: 1, studyDate: "2026-10-14" })
+      await insertVocabularyReview(user.id, mastered.id, { stageAfter: 4, stageBefore: 3, studyDate: "2026-10-14" })
+      await insertVocabularyReview(user.id, created.id, { stageAfter: 1, stageBefore: null, studyDate: "2026-10-14" })
+      await insertVocabularyReview(user.id, learning.id, { stageAfter: 1, stageBefore: 0, studyDate: "2026-10-13" })
+      await insertVocabularyReview(other.id, otherCard.id, { stageAfter: 2, stageBefore: 1, studyDate: "2026-10-14" })
+
+      expect(await vocabularyRepository.countCardsAndTodayReviews(user.id, "2026-10-14")).toEqual({ cardCount: 3, reviewedTodayCount: 2 })
+    })
+
+    it("tx を渡すと、同じトランザクションで保存したばかりのカードと答えを数えに入れる", async () => {
+      const user = await insertAttemptUser()
+      const counts: { inTransaction?: number; outside?: number } = {}
+
+      await expect(
+        transactionRunner.run(async (tx) => {
+          await vocabularyRepository.saveReview({ ...REVIEW_BASE, clientReviewId: crypto.randomUUID(), lemma: "opt out of", userId: user.id }, tx)
+          counts.inTransaction = (await vocabularyRepository.countCardsAndTodayReviews(user.id, "2026-10-14", tx)).cardCount
+          counts.outside = (await vocabularyRepository.countCardsAndTodayReviews(user.id, "2026-10-14")).cardCount
+          throw new Error("rollback")
+        }),
+      ).rejects.toThrow("rollback")
+
+      expect(counts).toEqual({ inTransaction: 1, outside: 0 })
+    })
+  })
+
   describe("summarize", () => {
     it("今日の復習・新しい単語・復習中・覚えた単語の数と、今日より後で一番近い次の復習の日を返す", async () => {
       const user = await insertAttemptUser()

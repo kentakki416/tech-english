@@ -1,5 +1,5 @@
 import { PLAN_LIMITS, PLANS } from "../const/plan"
-import type { DailyNewPassageUsage, Entitlements, Plan, ResolvedPlan, UserSubscription } from "../types/plan"
+import type { DailyNewPassageUsage, Entitlements, Plan, ReachedVocabularyLimit, ResolvedPlan, UserSubscription, VocabularyUsage } from "../types/plan"
 
 const FREE_ENTITLEMENTS: Entitlements = {
   canChangePlaybackRate: false,
@@ -91,3 +91,51 @@ export const isDailyNewPassageLimitReached = (usage: DailyNewPassageUsage): usag
  */
 export const calculateRemainingDailyNewPassages = ({ limit, usedCount }: { limit: number; usedCount: number }): number =>
   Math.max(0, limit - usedCount)
+
+type VocabularyLimits = Pick<Entitlements, "vocabularyCardLimit" | "vocabularyDailyReviewLimit">
+
+/**
+ * 単語帳の答えが Free の上限に当たるかを判定し、当たった上限を返す（当たらなければ null）。
+ * 新しい単語への初めての答え（カードを作る）はカードの数の上限で、作ってあるカードへの答え（復習）は 1 日の復習の上限で見る。上限が無ければ（Pro）当たらない
+ */
+export const findReachedVocabularyLimit = ({
+  entitlements,
+  isNewCard,
+  usage,
+}: {
+  entitlements: VocabularyLimits
+  isNewCard: boolean
+  usage: VocabularyUsage
+}): ReachedVocabularyLimit | null => {
+  const candidate = isNewCard
+    ? { key: "vocabularyCards" as const, limit: entitlements.vocabularyCardLimit, used: usage.cardCount }
+    : { key: "vocabularyDailyReviews" as const, limit: entitlements.vocabularyDailyReviewLimit, used: usage.reviewedTodayCount }
+  if (candidate.limit === null || candidate.used < candidate.limit) return null
+  return { key: candidate.key, limit: candidate.limit, used: candidate.used }
+}
+
+/**
+ * count を、上限（limit。null は上限なし）から使った数（used）を引いた残りまでにする。使った数が上限を超えていても 0 にする
+ */
+const capByRemaining = (count: number, limit: number | null, used: number): number =>
+  limit === null ? count : Math.min(count, Math.max(0, limit - used))
+
+/**
+ * 今日の単語帳に出す復習と新しい単語の数を、Free の上限で切って返す。
+ * 復習は今日の復習（dueCount）を 1 日の復習の上限の残りまで、新しい単語は今日出す新しい単語（todayNewCount。1 日の新しい単語の上限で切った数）を
+ * カードの数の上限の残りまでにする。上限が無ければ（Pro）切らない
+ */
+export const calculateTodayVocabularyCounts = ({
+  dueCount,
+  entitlements,
+  todayNewCount,
+  usage,
+}: {
+  dueCount: number
+  entitlements: VocabularyLimits
+  todayNewCount: number
+  usage: VocabularyUsage
+}): { todayNewCount: number; todayReviewCount: number } => ({
+  todayNewCount: capByRemaining(todayNewCount, entitlements.vocabularyCardLimit, usage.cardCount),
+  todayReviewCount: capByRemaining(dueCount, entitlements.vocabularyDailyReviewLimit, usage.reviewedTodayCount),
+})

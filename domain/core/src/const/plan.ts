@@ -17,7 +17,13 @@ export const PLAN_LIMITS = {
    * users.timezone での今日に始めた新しい問題（今日より前に挑戦の無い問題）の数。前に挑戦した問題の解き直しと、挑戦中の再開は数えない
    */
   dailyNewPassages: 2,
+  /**
+   * 単語帳のカード（vocabulary_cards の行。覚えた単語も含む）の数。カードは新しい単語に初めて答えたときにできる
+   */
   vocabularyCards: 200,
+  /**
+   * users.timezone での今日に答えた復習（作ってあるカードへの答え）の数。新しい単語への初めての答えは、1 日の新しい単語の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）で数えるので数えない
+   */
   vocabularyDailyReviews: 20,
 } as const
 
@@ -26,4 +32,6 @@ export const PLAN_LIMITS = {
  */
 export const PLAN_LIMIT_ERROR_CODES = {
   dailyNewPassages: "daily_new_passage_limit",
+  vocabularyCards: "vocabulary_card_limit",
+  vocabularyDailyReviews: "vocabulary_daily_review_limit",
 } as const
