@@ -16,6 +16,7 @@ import {
   resolveTestResultActions,
 } from "@/features/grammar/test-flow"
 import type { ResultLink } from "@/features/learning-reward/path-progress"
+import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 
 import { GrammarTestResultList } from "./GrammarTestResultList"
@@ -96,7 +97,7 @@ export function GrammarTestResult({
           hasChime={result.is_passed}
           isAnimated
           reaction={reaction}
-          streakDays={result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null}
+          streak={summarizeStreakRewards([result.rewards.streak])}
           wrongAnswers={result.is_passed || wrongItems.length === 0 ? null : { count: wrongItems.length, onShow: scrollToFirstWrongAnswer }}
         >
           <CompletionStats

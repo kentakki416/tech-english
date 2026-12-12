@@ -1,5 +1,7 @@
 import type { LearningActivityRewards, XpBreakdownItemResponse } from "@repo/api-schema"
 
+import { type StreakRewardSummary, summarizeStreakRewards } from "@/features/streak/streak-rewards"
+
 export type SessionAnswerRewards = {
   rewards: LearningActivityRewards | null
 }
@@ -37,21 +39,8 @@ export const summarizeSessionXp = (answers: readonly SessionAnswerRewards[]): Se
   }
 }
 
-export type SessionStreak = {
-  current: number
-  isFirstOfDay: boolean
-}
-
 /**
- * 単語帳の 1 回分の連続学習日数を、報酬が返ってきた答えから求める。日数は最後に保存できた答えの値で、どれか 1 枚がその日の最初の学習なら、
- * この 1 回分もその日の最初とする。報酬が 1 つも無ければ null
+ * 単語帳の 1 回分の連続学習日数の報酬（日数・節目・救済）を、報酬が返ってきた答えからまとめる。報酬が 1 つも無ければ null
  */
-export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[]): SessionStreak | null => {
-  const streaks = answers.flatMap(answer => (answer.rewards ? [answer.rewards.streak] : []))
-  const latestStreak = streaks.at(-1)
-  if (!latestStreak) return null
-  /**
-   * その日の最初の学習になるのは、1 回分のうち最初に保存できた 1 枚だけのため
-   */
-  return { current: latestStreak.current, isFirstOfDay: streaks.some(streak => streak.is_first_of_day) }
-}
+export const summarizeSessionStreak = (answers: readonly SessionAnswerRewards[]): StreakRewardSummary | null =>
+  summarizeStreakRewards(answers.flatMap(answer => (answer.rewards ? [answer.rewards.streak] : [])))

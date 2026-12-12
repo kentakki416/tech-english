@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { MAX_SERIAL_ID, PASSAGE_DIFFICULTIES, SOURCE_KINDS } from "@repo/domain"
+import { MAX_SERIAL_ID, PASSAGE_DIFFICULTIES, PASSAGE_LIST_SORTS, SOURCE_KINDS } from "@repo/domain"
 
 // ========================================================
 // 共通: 問題の部品
@@ -90,8 +90,7 @@ export type PassageListItemResponse = z.infer<typeof passageListItemSchema>
 // ========================================================
 
 /**
- * 問題一覧のクエリ文字列スキーマ。並び順は公開日時の新しい順（同時刻は id の降順）。
- * tag / difficulty はカンマ区切りで、どれかに当てはまるもの（OR）。unattempted_only は提出済みの挑戦が 0 件の問題だけ
+ * 問題一覧のクエリ文字列スキーマ。tag / difficulty はカンマ区切りで、どれかに当てはまるもの（OR）。unattempted_only は提出済みの挑戦が 0 件の問題だけ
  */
 export const getPassageListQueryStringSchema = z.object({
   /**
@@ -100,6 +99,11 @@ export const getPassageListQueryStringSchema = z.object({
   cursor: z.string().max(200).optional(),
   difficulty: difficultyFilterSchema,
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  /**
+   * newest は公開日時の新しい順、easiest は難易度の低い順、shortest は語数の少ない順。easiest と shortest の同じ値の中は新しい順。
+   * cursor は同じ sort で受け取ったものだけ使える（違えば 400）
+   */
+  sort: z.enum(PASSAGE_LIST_SORTS).default("newest"),
   tag: commaSeparatedSchema,
   unattempted_only: z
     .enum(["true", "false"])
@@ -138,6 +142,10 @@ export const getRandomPassageQueryStringSchema = z.object({
  */
 export const getRandomPassageResponseSchema = z.object({
   id: z.number().int(),
+  /**
+   * 選んだ問題が提出済みか。絞り込みに合う未挑戦の問題が残っていないときだけ true
+   */
+  is_attempted: z.boolean(),
 })
 
 export type GetRandomPassageQueryString = z.infer<typeof getRandomPassageQueryStringSchema>

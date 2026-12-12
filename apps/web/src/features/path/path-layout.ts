@@ -14,6 +14,14 @@ export type VerticalSpan = {
 }
 
 /**
+ * 画面の左端からの左端と右端（getBoundingClientRect の left と right）
+ */
+export type HorizontalSpan = {
+  left: number
+  right: number
+}
+
+/**
  * 中央からの横のずれ（px）。Duolingo の正弦の並べ方と違う、不規則な「ホタルの飛び方」にする
  */
 export const TILE_OFFSETS = [-30, 40, 68, 10, -70, -104] as const
@@ -157,6 +165,45 @@ export const resolveCagePoint = (offset: number): TilePoint => ({
   x: resolveCageSide(offset) === "left" ? -REWARD_CAGE_POINT.x : REWARD_CAGE_POINT.x,
   y: REWARD_CAGE_POINT.y,
 })
+
+/**
+ * ボードで現在地へ送るとき、カードの下に空ける高さを返す。下のタブの高さ（marginBottom）と、画面の下に重ねた知らせがカードと横に重なるなら
+ * 知らせの上端から画面の下端までの高さの、大きいほうに gap を足す
+ */
+export const calculateCardBottomInset = ({
+  card,
+  gap,
+  marginBottom,
+  notice,
+  viewportHeight,
+}: {
+  card: HorizontalSpan
+  gap: number
+  marginBottom: number
+  notice: HorizontalSpan & { top: number } | null
+  viewportHeight: number
+}): number => {
+  const isNoticeOverCard = notice !== null && isOverlappingHorizontally(card, notice)
+  return Math.max(marginBottom, isNoticeOverCard ? viewportHeight - notice.top : 0) + gap
+}
+
+/**
+ * 画面の下に重ねた知らせがカードを隠すかを決める。知らせがカードと横に重なり、カードの下端から gap 下までが知らせの上端より下に出るときに true を返す
+ */
+export const isCardCoveredByNotice = ({
+  card,
+  gap,
+  notice,
+}: {
+  card: HorizontalSpan & { bottom: number }
+  gap: number
+  notice: HorizontalSpan & { top: number }
+}): boolean => isOverlappingHorizontally(card, notice) && card.bottom + gap > notice.top
+
+/**
+ * 2 つの横の範囲（left〜right）が重なるかを返す。端が接するだけなら重ならないとする
+ */
+const isOverlappingHorizontally = (a: HorizontalSpan, b: HorizontalSpan): boolean => a.left < b.right && a.right > b.left
 
 /**
  * ボードで、現在地のマスとカードを見せるスクロールの位置を返す。現在地のマスを画面の上から 40% に、カードの下端を画面（下のタブの上）に入れる位置にし、

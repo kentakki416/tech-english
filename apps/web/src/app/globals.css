@@ -206,6 +206,11 @@
    * 確認問題の正誤の帯。答えた直後に読み始められるよう、完了の区画の出方より短くする
    */
   --animate-feedback-rise: completion-rise 120ms var(--ease-out-soft) both;
+  /**
+   * 連続日数の節目のお祝い（2 秒）。幕は不透明度だけで出て消えるので、動きを減らす設定でも付ける。ルミは下から浮き上がる
+   */
+  --animate-milestone-veil: milestone-veil 2000ms linear both;
+  --animate-milestone-rise: milestone-rise 520ms var(--ease-out-soft) both;
 
   @keyframes card-flip {
     0% {
@@ -219,6 +224,26 @@
     }
     100% {
       transform: perspective(1600px) rotateY(0deg);
+    }
+  }
+
+  @keyframes milestone-veil {
+    0% {
+      opacity: 0;
+    }
+    8%,
+    88% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes milestone-rise {
+    from {
+      opacity: 0;
+      translate: 0 48px;
     }
   }
 

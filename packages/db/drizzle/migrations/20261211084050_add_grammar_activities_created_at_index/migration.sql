@@ -1,0 +1,1 @@
+CREATE INDEX "grammar_activities_created_at_idx" ON "grammar_activities" ("created_at");
