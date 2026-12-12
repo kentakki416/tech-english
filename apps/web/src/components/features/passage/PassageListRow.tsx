@@ -94,8 +94,13 @@ export function PassageListRow({ passage }: { passage: PassageListItemResponse }
           <SourceKindIcon kind={passage.source.kind} />
           <SourceMeta name={passage.source.name} />
         </span>
-        <span className="tabular-nums lg:hidden">{passage.word_count} 語</span>
-        <span className="tabular-nums lg:hidden">{estimatedTimeText}</span>
+        {/**
+          * 語数と時間は 1 つのまとまりとして、間で行を割らない
+          */}
+        <span className="inline-flex gap-3 whitespace-nowrap tabular-nums lg:hidden">
+          <span>{passage.word_count} 語</span>
+          <span>{estimatedTimeText}</span>
+        </span>
         {passage.source.tags.length > 0 && (
           <span className="flex flex-wrap gap-1.5">
             {passage.source.tags.map(tag => (

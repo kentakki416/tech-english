@@ -29,7 +29,10 @@ export default async function PassagesPage({ searchParams }: Props) {
     passageApi.getList(condition),
     passageApi.getRandom(condition).catch(ignoreUnlessNavigation),
   ]).catch(redirectIfSessionRejected)
-  const recommendation = buildPassageRecommendation(recommendedPassage, condition, firstPage.total_count)
+  /**
+   * 選べず一覧も空なら、絞り込みに合う問題が無いので出さない（一覧に問題があるのに選べなかったのは取得の失敗なので出す）
+   */
+  const recommendation = recommendedPassage === null && firstPage.total_count === 0 ? null : buildPassageRecommendation(recommendedPassage, condition)
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
