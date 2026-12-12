@@ -4,26 +4,41 @@ import {
   type AttemptWordLookup,
   calculateAliveSince,
   calculateExpiresAt,
+  calculateRemainingDailyNewPassages,
   calculateWordsPerMinute,
   clampElapsedSeconds,
   convertToUserAudioStatus,
+  getEntitlements,
   type GlossaryEntry,
   gradeAnswers,
   hasAnswerKeyChanged,
   isAttemptExpired,
+  isDailyNewPassageLimitReached,
   isOvertime,
   numberParagraphs,
   type Passage,
   type PassageAudioPart,
   type PassageBlock,
   type PassageDifficulty,
+  PLAN_LIMIT_ERROR_CODES,
   type Question,
   type ReadingAttempt,
   resolveAudioStatus,
+  resolvePlan,
   shortenWordLookupMeaning,
   type SubmittedReadingAttempt,
 } from "@repo/domain"
-import { type ApiErrorDetail, badRequestError, conflictError, err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
+import {
+  type ApiErrorDetail,
+  badRequestError,
+  conflictError,
+  err,
+  forbiddenError,
+  notFoundError,
+  ok,
+  Result,
+  unauthorizedError,
+} from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 import { logger } from "@repo/logger"
 
@@ -31,7 +46,7 @@ import { buildAttribution, type PassageAttribution } from "../lib/build-attribut
 import { findUserForStudyDate } from "../lib/find-user-for-study-date"
 import { buildAudioUrl } from "../lib/passage-audio"
 import { findEvidenceSegmentRange, type PassageSegment, segmentPassage, type SegmentWithRange } from "../lib/segment-passage"
-import { formatDateInTimeZone } from "../lib/time-zone"
+import { calculateNextDayStart, formatDateInTimeZone } from "../lib/time-zone"
 import type {
   AttemptContent,
   LearningRecordRepository,
@@ -42,6 +57,7 @@ import type {
   StreakRescueRepository,
   TransactionRunner,
   UserRepository,
+  UserSubscriptionRepository,
   WordLookupWithMeaning,
 } from "../repository"
 
@@ -428,16 +444,21 @@ export const listInProgressAttempts = async (
 /**
  * そのユーザーの期限切れの挑戦中を expired にしてから、期限内の挑戦中があればそれを返し（isCreated: false）、
  * 無ければ新しく作る（isCreated: true）。新しく始められるのは公開中の問題だけで、非公開に戻された問題でも挑戦中なら再開できる。
- * ユーザーが居なければ 401、問題が無い・新しく作るときに公開中でなければ 404
+ * Free で今日の新しい問題が上限に達していれば、前に挑戦したことの無い問題は始めさせず、plan_limit_reached を送る。
+ * ユーザーが居なければ 401、問題が無い・新しく作るときに公開中でなければ 404、上限に当たれば 403（details[0].code が daily_new_passage_limit）
  */
 export const startAttempt = async (
   input: { now: Date; passageId: number; userId: number },
-  repo: AttemptRepo,
+  repo: AttemptRepo & { userSubscriptionRepository: UserSubscriptionRepository },
+  deps: { eventTracker: EventTracker; promoProUntil: Date | null },
 ): Promise<Result<{ isCreated: boolean; view: InProgressAttemptView }>> => {
+  /**
+   * 1 日の上限を数える今日もユーザーのタイムゾーンで決めるので、学習の記録の日付と同じく primary から読む
+   */
+  const user = await findUserForStudyDate(input.userId, repo)
   /**
    * 削除済みユーザーの access token が残っている場合（access token は JWT なので最長 15 分は失効させられない）
    */
-  const user = await repo.userRepository.findById(input.userId)
   if (!user) {
     logger.debug("AttemptService: User not found", { userId: input.userId })
     return err(unauthorizedError("User not found"))
@@ -467,6 +488,36 @@ export const startAttempt = async (
    * 公開中の問題は制限時間を必ず持つ（公開の条件）
    */
   if (passage.timeLimitSeconds === null) throw new Error(`Published passage has no time limit: id=${passage.id}`)
+
+  /**
+   * 挑戦は、作るかどうかの前提の確認なので primary から読む（直前に始めた問題を read replica の遅れで数え漏らさないため）
+   */
+  const [subscription, hasAttemptedPassage, usedCount] = await Promise.all([
+    repo.userSubscriptionRepository.findByUserId(input.userId),
+    repo.readingAttemptRepository.hasAttempted(input.userId, input.passageId, PRIMARY_READ),
+    repo.readingAttemptRepository.countNewPassagesStartedOn(input.userId, { now: input.now, timeZone: user.timezone }, PRIMARY_READ),
+  ])
+  const { dailyNewPassageLimit } = getEntitlements(resolvePlan({ now: input.now, promoProUntil: deps.promoProUntil, subscription }).plan)
+  const usage = { hasAttemptedPassage, limit: dailyNewPassageLimit, usedCount }
+  if (isDailyNewPassageLimitReached(usage)) {
+    const code = PLAN_LIMIT_ERROR_CODES.dailyNewPassages
+    deps.eventTracker.track({
+      name: "plan_limit_reached",
+      properties: { limit: code, max: usage.limit, used: usage.usedCount },
+      source: "api",
+      userId: input.userId,
+    })
+    return err(forbiddenError("Daily new passage limit reached", [{
+      code,
+      message: "The daily limit of new passages for the free plan has been reached",
+      meta: {
+        limit: usage.limit,
+        remaining: calculateRemainingDailyNewPassages(usage),
+        resets_at: calculateNextDayStart(input.now, user.timezone).toISOString(),
+      },
+      path: [],
+    }]))
+  }
 
   const createdAttempt = await repo.readingAttemptRepository.createInProgress({
     passageId: input.passageId,

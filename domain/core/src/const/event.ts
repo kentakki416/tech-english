@@ -9,6 +9,7 @@ export const EVENT_NAMES = [
   "path_celebration_viewed",
   "path_tile_completed",
   "path_unit_completed",
+  "plan_limit_reached",
   "streak_rescue_earned",
   "streak_rescue_used",
 ] as const

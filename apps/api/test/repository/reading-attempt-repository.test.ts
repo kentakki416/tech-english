@@ -271,6 +271,35 @@ describe("ReadingAttemptRepository", () => {
     })
   })
 
+  describe("hasAttempted", () => {
+    describe("正常系", () => {
+      it.each([
+        ["挑戦中", "in_progress"],
+        ["提出済み", "submitted"],
+        ["期限切れ", "expired"],
+      ] as const)("その問題の%sの挑戦があれば true", async (_label, status) => {
+        const user = await insertAttemptUser()
+        const [passage] = await insertPublishedPassages(1)
+        if (status === "submitted") await insertSubmittedAttempt(passage.id, user.id, 2)
+        else await insertReadingAttempt(passage.id, { status, userId: user.id })
+
+        expect(await readingAttemptRepository.hasAttempted(user.id, passage.id)).toBe(true)
+      })
+    })
+
+    describe("異常系", () => {
+      it("その問題に挑戦が無ければ false（ほかの問題の挑戦と、ほかのユーザーのその問題の挑戦は見ない）", async () => {
+        const user = await insertAttemptUser()
+        const otherUser = await insertAttemptUser()
+        const [passage, otherPassage] = await insertPublishedPassages(2)
+        await insertReadingAttempt(otherPassage.id, { userId: user.id })
+        await insertReadingAttempt(passage.id, { userId: otherUser.id })
+
+        expect(await readingAttemptRepository.hasAttempted(user.id, passage.id)).toBe(false)
+      })
+    })
+  })
+
   describe("createInProgress", () => {
     describe("正常系", () => {
       it("挑戦中の挑戦を作って返す", async () => {
@@ -729,6 +758,7 @@ describe("ReadingAttemptRepository", () => {
         expect(await brokenReplicaRepository.findAnswersByAttemptId(attempt.id, primary)).toHaveLength(1)
         expect(await brokenReplicaRepository.findWordLookupsWithMeaning(attempt.id, primary)).toHaveLength(1)
         expect(await brokenReplicaRepository.countNewPassagesStartedOn(user.id, { now: parseIsoDate("2026-10-13T03:00:00.000Z"), timeZone: "Asia/Tokyo" }, primary)).toBe(1)
+        expect(await brokenReplicaRepository.hasAttempted(user.id, passage.id, primary)).toBe(true)
       })
     })
 
@@ -739,6 +769,7 @@ describe("ReadingAttemptRepository", () => {
         await expect(brokenReplicaRepository.findAliveInProgress(user.id, passage.id, ALIVE_SINCE)).rejects.toThrow()
         await expect(brokenReplicaRepository.findByIdForUser(attempt.id, user.id)).rejects.toThrow()
         await expect(brokenReplicaRepository.countNewPassagesStartedOn(user.id, { now: parseIsoDate("2026-10-13T03:00:00.000Z"), timeZone: "Asia/Tokyo" })).rejects.toThrow()
+        await expect(brokenReplicaRepository.hasAttempted(user.id, passage.id)).rejects.toThrow()
       })
     })
   })

@@ -1,5 +1,13 @@
 import { PLAN_LIMITS, PLANS } from "../../src/const/plan"
-import { getEntitlements, isPlan, isPlanAtLeast, isSamePlanPeriod, resolvePlan } from "../../src/rules/plan"
+import {
+  calculateRemainingDailyNewPassages,
+  getEntitlements,
+  isDailyNewPassageLimitReached,
+  isPlan,
+  isPlanAtLeast,
+  isSamePlanPeriod,
+  resolvePlan,
+} from "../../src/rules/plan"
 import type { UserSubscription } from "../../src/types/plan"
 
 const NOW = new Date("2026-12-10T03:00:00.000Z")
@@ -203,6 +211,48 @@ describe("isPlan", () => {
   describe("異常系", () => {
     it.each(["", "premium", "Pro", "FREE"])("%j はプランの値ではない", (value) => {
       expect(isPlan(value)).toBe(false)
+    })
+  })
+})
+
+describe("isDailyNewPassageLimitReached", () => {
+  const LIMIT = PLAN_LIMITS.dailyNewPassages
+
+  describe("正常系", () => {
+    it("前に挑戦の無い問題で、今日始めた新しい問題が上限ちょうどなら当たる（境界値）", () => {
+      expect(isDailyNewPassageLimitReached({ hasAttemptedPassage: false, limit: LIMIT, usedCount: LIMIT })).toBe(true)
+    })
+
+    it("今日始めた新しい問題が上限の 1 つ手前なら当たらない（境界値）", () => {
+      expect(isDailyNewPassageLimitReached({ hasAttemptedPassage: false, limit: LIMIT, usedCount: LIMIT - 1 })).toBe(false)
+    })
+
+    it("同時に始められて上限を超えていても当たる", () => {
+      expect(isDailyNewPassageLimitReached({ hasAttemptedPassage: false, limit: LIMIT, usedCount: LIMIT + 1 })).toBe(true)
+    })
+
+    it("その問題に前の挑戦があれば（解き直し）、上限に達していても当たらない", () => {
+      expect(isDailyNewPassageLimitReached({ hasAttemptedPassage: true, limit: LIMIT, usedCount: LIMIT })).toBe(false)
+    })
+
+    it("上限が無ければ（Pro）、いくつ始めていても当たらない", () => {
+      expect(isDailyNewPassageLimitReached({ hasAttemptedPassage: false, limit: null, usedCount: 100 })).toBe(false)
+    })
+  })
+})
+
+describe("calculateRemainingDailyNewPassages", () => {
+  describe("正常系", () => {
+    it("上限から今日始めた新しい問題の数を引く", () => {
+      expect(calculateRemainingDailyNewPassages({ limit: 2, usedCount: 1 })).toBe(1)
+    })
+
+    it("上限ちょうどなら 0（境界値）", () => {
+      expect(calculateRemainingDailyNewPassages({ limit: 2, usedCount: 2 })).toBe(0)
+    })
+
+    it("同時に始められて上限を超えていても 0", () => {
+      expect(calculateRemainingDailyNewPassages({ limit: 2, usedCount: 3 })).toBe(0)
     })
   })
 })

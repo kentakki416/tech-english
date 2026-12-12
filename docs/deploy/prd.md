@@ -201,6 +201,7 @@ export GOOGLE_CLIENT_ID='<Phase 5-2 の Client ID>'     # admin の Google の�
 export GOOGLE_CLIENT_SECRET='<Phase 5-2 の Client secret>'
 export FRONTEND_URL='https://<your-domain>'           # フロント(apex)
 export GITHUB_CONTENT_TOKEN='<公開リポジトリの読み取りだけの fine-grained token>'  # worker の今すぐ収集。worker が Secrets Manager から読むので必須
+export PLAN_PROMO_PRO_UNTIL='2027-01-31T23:59:59+09:00'  # 全員 Pro の期間の終わり。api が必須（設けないときは過去の日時）
 ./scripts/deploy/seed-secrets.sh prd
 ```
 
@@ -214,7 +215,7 @@ export GITHUB_CONTENT_TOKEN='<公開リポジトリの読み取りだけの fine
 ```bash
 aws secretsmanager get-secret-value --secret-id /<project>-prd/app \
   --query SecretString --output text | jq 'keys'
-# DATABASE_URL / REDIS_* / OAuth / FRONTEND_URL / JWT_*（JWT_ADMIN_* を含む）/ GITHUB_CONTENT_TOKEN が揃っていること
+# DATABASE_URL / REDIS_* / OAuth / FRONTEND_URL / JWT_*（JWT_ADMIN_* を含む）/ GITHUB_CONTENT_TOKEN / PLAN_PROMO_PRO_UNTIL が揃っていること
 ```
 
 ### 既存の環境に admin の認証を反映する順番
@@ -237,6 +238,16 @@ worker の `secret_keys` に `GITHUB_CONTENT_TOKEN` を入れる前に作った�
 3. deploy する（worker が token を読み、今すぐ収集が認証つきで GitHub を呼ぶ）
 
 1 を飛ばすと、dev / prd は deploy-worker が新しいタスクを起動できずに失敗する。min は worker があれば deploy の `detect` が worker の参照するキーを確かめて止まる（worker を作っていない `enable_worker = false` の間は影響しない）。
+
+### 既存の環境に全員 Pro の期間を反映する順番
+
+api の `secret_keys` に `PLAN_PROMO_PRO_UNTIL` を入れる前に作った環境も、同じ理由で seed を先に行う。api は production でこの値が無いと起動しない（無いまま動くと、購読の無い全員に Free の 1 日の上限がかかるため）。
+
+1. `PLAN_PROMO_PRO_UNTIL` を export して `scripts/deploy/seed-secrets.sh <env>` を流す（全員 Pro の期間を設けないときは過去の日時）
+2. Terraform を apply する（dev / prd は api の `secret_keys` に `PLAN_PROMO_PRO_UNTIL` が増える）
+3. deploy する
+
+1 を飛ばすと、dev / prd は api の新しいタスクが起動できず、min は deploy の検査（`missing keys`）で止まる。
 
 > api は OAuth 系の値が**非空**でないと起動に失敗する設計。`FRONTEND_URL` は有効な URL が必須。
 > どの key が必須かは `apps/api/src/env.ts`（Zod スキーマ）を参照。

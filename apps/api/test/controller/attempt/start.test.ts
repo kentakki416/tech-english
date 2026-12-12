@@ -1,11 +1,15 @@
 import request from "supertest"
 
-import { eq, questions, readingAttempts, users } from "@repo/db"
+import { startAttemptLimitErrorDetailSchema } from "@repo/api-schema"
+import { eq, questions, readingAttempts, users, userSubscriptions } from "@repo/db"
+import { PLAN_LIMITS } from "@repo/domain"
+import { FakeEventTracker } from "@repo/events"
 
 import { AttemptStartController } from "../../../src/controller/attempt/start"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { passageRouter } from "../../../src/routes/passage-router"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
 import { PASSAGE_BLOCKS, QUESTION_ITEMS } from "../../fixture/passage-content"
@@ -15,12 +19,16 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
+const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
+const eventTracker = new FakeEventTracker()
 
 const app = createTestApp()
 
 app.use(
   "/api/passage",
-  passageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
+  passageRouter({
+    start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository, eventTracker, null),
+  }),
 )
 attachUnhandledExceptionHandler(app)
 
@@ -39,8 +47,40 @@ const insertPublishedGeneratedPassage = async () =>
 const selectAttemptsByUser = async (userId: number) =>
   testDb.select().from(readingAttempts).where(eq(readingAttempts.userId, userId)).orderBy(readingAttempts.id)
 
+/**
+ * 東京の 2026-12-04 12:00。上限のテストは、挑戦を入れてからリクエストまでの間に日付が変わらないよう、今の時刻をここに止める
+ */
+const TOKYO_NOON = new Date("2026-12-04T03:00:00.000Z")
+
+/**
+ * 東京の 2026-12-04 の、今より前の時刻（上限に数える今日の挑戦の開始時刻）
+ */
+const STARTED_TODAY = new Date("2026-12-04T01:00:00.000Z")
+
+/**
+ * 公開中の問題（insertPublishedGeneratedPassage）を count 件入れ、入れた順に問題の行を返す
+ */
+const insertPublishedPassages = async (count: number) => {
+  const inserted = []
+  for (let index = 0; index < count; index++) inserted.push((await insertPublishedGeneratedPassage()).passage)
+  return inserted
+}
+
+/**
+ * 今日（TOKYO_NOON の日）に新しい問題を上限まで始めたユーザーを作る。始めた挑戦は期限切れにしておく（再開にならないように）
+ */
+const setupUserAtDailyLimit = async () => {
+  const { token, user } = await createTestUser()
+  const startedPassages = await insertPublishedPassages(PLAN_LIMITS.dailyNewPassages)
+  for (const passage of startedPassages) {
+    await insertReadingAttempt(passage.id, { startedAt: STARTED_TODAY, status: "expired", userId: user.id })
+  }
+  return { startedPassages, token, user }
+}
+
 beforeEach(async () => {
   await cleanupTestData()
+  eventTracker.inputs.length = 0
 })
 
 afterEach(() => {
@@ -278,6 +318,82 @@ describe("POST /api/passage/:id/attempt", () => {
       expect(res.status).toBe(200)
       expect(res.body.id).toBe(attempt.id)
     })
+
+    it("Free で今日の新しい問題が上限の 1 つ手前なら、新しい問題を 201 で始める（境界値）", async () => {
+      vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      const [started, fresh] = await insertPublishedPassages(2)
+      await insertReadingAttempt(started.id, { startedAt: STARTED_TODAY, status: "expired", userId: user.id })
+
+      const res = await request(app).post(`/api/passage/${fresh.id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(201)
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("Free で上限に達していても、前の日に挑戦した問題は 201 で解き直せる", async () => {
+      vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
+      const { token, user } = await setupUserAtDailyLimit()
+      const [solvedBefore] = await insertPublishedPassages(1)
+      await insertReadingAttempt(solvedBefore.id, { startedAt: new Date("2026-12-02T01:00:00.000Z"), status: "expired", userId: user.id })
+
+      const res = await request(app).post(`/api/passage/${solvedBefore.id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(201)
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("Free で上限に達していても、今日始めた問題はもう一度 201 で始められる（上限に数え直さない）", async () => {
+      vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
+      const { startedPassages, token } = await setupUserAtDailyLimit()
+
+      const res = await request(app).post(`/api/passage/${startedPassages[0].id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(201)
+    })
+
+    it("Free で上限に達していても、期限内の挑戦中は 200 で再開できる", async () => {
+      vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
+      const { token, user } = await setupUserAtDailyLimit()
+      const [inProgress] = await insertPublishedPassages(1)
+      const attempt = await insertReadingAttempt(inProgress.id, { startedAt: STARTED_TODAY, userId: user.id })
+
+      const res = await request(app).post(`/api/passage/${inProgress.id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.id).toBe(attempt.id)
+    })
+
+    it("Pro なら上限に達していても新しい問題を 201 で始める", async () => {
+      vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
+      const { token, user } = await setupUserAtDailyLimit()
+      await testDb.insert(userSubscriptions).values({ plan: "pro", source: "manual", startsAt: new Date("2026-11-01T00:00:00.000Z"), userId: user.id })
+      const [fresh] = await insertPublishedPassages(1)
+
+      const res = await request(app).post(`/api/passage/${fresh.id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(201)
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it.each([
+      ["0 時の 1 ミリ秒前に始めた問題は前の日として数えず、201 で始める", "2026-12-03T07:59:59.999Z", 201],
+      ["0 時ちょうどに始めた問題は今日として数え、403 を返す", "2026-12-03T08:00:00.000Z", 403],
+    ])("日の境目はユーザーのタイムゾーン（America/Los_Angeles）の 0 時で、%s（境界値）", async (_label, boundaryStartedAt, expectedStatus) => {
+      /**
+       * ロサンゼルスの 2026-12-03 19:00（東京では 12-04 12:00）
+       */
+      vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      await testDb.update(users).set({ timezone: "America/Los_Angeles" }).where(eq(users.id, user.id))
+      const [startedToday, startedAtBoundary, fresh] = await insertPublishedPassages(3)
+      await insertReadingAttempt(startedToday.id, { startedAt: new Date("2026-12-03T20:00:00.000Z"), status: "expired", userId: user.id })
+      await insertReadingAttempt(startedAtBoundary.id, { startedAt: new Date(boundaryStartedAt), status: "expired", userId: user.id })
+
+      const res = await request(app).post(`/api/passage/${fresh.id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(expectedStatus)
+    })
   })
 
   describe("異常系", () => {
@@ -326,6 +442,55 @@ describe("POST /api/passage/:id/attempt", () => {
       expect(res.status).toBe(404)
       expect(res.body).toEqual({ error: expect.any(String), status_code: 404 })
       expect(await testDb.select().from(readingAttempts)).toEqual([])
+    })
+
+    it("Free で今日の新しい問題が上限に達していれば、前に挑戦の無い問題は 403 で上限・残り・次の日の始まりを返し、挑戦を作らずに plan_limit_reached を送る", async () => {
+      vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
+      const { token, user } = await setupUserAtDailyLimit()
+      const [fresh] = await insertPublishedPassages(1)
+
+      const res = await request(app).post(`/api/passage/${fresh.id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(403)
+      expect(res.body).toEqual({
+        details: [
+          {
+            code: "daily_new_passage_limit",
+            message: expect.any(String),
+            meta: { limit: PLAN_LIMITS.dailyNewPassages, remaining: 0, resets_at: "2026-12-04T15:00:00.000Z" },
+            path: [],
+          },
+        ],
+        error: expect.any(String),
+        status_code: 403,
+      })
+      expect(startAttemptLimitErrorDetailSchema.safeParse(res.body.details[0]).success).toBe(true)
+      expect(await selectAttemptsByUser(user.id)).toHaveLength(PLAN_LIMITS.dailyNewPassages)
+      expect(eventTracker.inputs).toEqual([
+        {
+          name: "plan_limit_reached",
+          properties: { limit: "daily_new_passage_limit", max: PLAN_LIMITS.dailyNewPassages, used: PLAN_LIMITS.dailyNewPassages },
+          source: "api",
+          userId: user.id,
+        },
+      ])
+    })
+
+    it("Pro の期限ちょうど（ends_at が今）なら Free として上限で 403 を返す（境界値）", async () => {
+      vi.useFakeTimers({ now: TOKYO_NOON, toFake: ["Date"] })
+      const { token, user } = await setupUserAtDailyLimit()
+      await testDb.insert(userSubscriptions).values({
+        endsAt: TOKYO_NOON,
+        plan: "pro",
+        source: "manual",
+        startsAt: new Date("2026-11-01T00:00:00.000Z"),
+        userId: user.id,
+      })
+      const [fresh] = await insertPublishedPassages(1)
+
+      const res = await request(app).post(`/api/passage/${fresh.id}/attempt`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(403)
     })
 
     it("存在しない問題なら 404 を返す", async () => {

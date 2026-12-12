@@ -43,6 +43,7 @@ export const createMockReadingAttemptRepository = () => ({
   findAnswersByAttemptId: vi.fn<ReadingAttemptRepository["findAnswersByAttemptId"]>(),
   findByIdForUser: vi.fn<ReadingAttemptRepository["findByIdForUser"]>(),
   findWordLookupsWithMeaning: vi.fn<ReadingAttemptRepository["findWordLookupsWithMeaning"]>(),
+  hasAttempted: vi.fn<ReadingAttemptRepository["hasAttempted"]>(),
   insertAnswers: vi.fn<ReadingAttemptRepository["insertAnswers"]>(),
   insertWordLookups: vi.fn<ReadingAttemptRepository["insertWordLookups"]>(),
   markSubmitted: vi.fn<ReadingAttemptRepository["markSubmitted"]>(),

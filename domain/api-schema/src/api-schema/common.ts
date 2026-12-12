@@ -13,6 +13,7 @@ import { MAX_SERIAL_ID } from "@repo/domain"
 export const errorDetailSchema = z.object({
   code: z.string(),
   message: z.string(),
+  meta: z.record(z.union([z.number(), z.string()])).optional(),
   path: z.array(z.union([z.number(), z.string()])),
 })
 

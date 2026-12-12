@@ -1,3 +1,7 @@
+import { PLAN_LIMITS, type UserSubscription } from "@repo/domain"
+import { FakeEventTracker } from "@repo/events"
+
+import type { UserSubscriptionRepository } from "../../../src/repository"
 import { type InProgressAttemptView, startAttempt } from "../../../src/service/attempt-service"
 import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
 
@@ -16,11 +20,39 @@ import {
 const passageRepository = createMockPassageRepository()
 const readingAttemptRepository = createMockReadingAttemptRepository()
 const userRepository = createMockUserRepository()
-const repo = { passageRepository, readingAttemptRepository, userRepository }
+const userSubscriptionRepository = { findByUserId: vi.fn<UserSubscriptionRepository["findByUserId"]>() }
+const repo = { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository }
+
+const eventTracker = new FakeEventTracker()
+const DEPS = { eventTracker, promoProUntil: null }
 
 const INPUT = { now: FIXED_NOW, passageId: 1, userId: 7 }
 
 const PRIMARY = { fromPrimary: true }
+
+/**
+ * USER の期限なしの Pro の購読（FIXED_NOW より前に始まった）
+ */
+const PRO_SUBSCRIPTION: UserSubscription = {
+  id: 1,
+  endsAt: null,
+  note: null,
+  plan: "pro",
+  source: "manual",
+  startsAt: new Date("2026-10-01T00:00:00.000Z"),
+  userId: 7,
+  createdAt: new Date("2026-10-01T00:00:00.000Z"),
+  updatedAt: new Date("2026-10-01T00:00:00.000Z"),
+}
+
+/**
+ * 挑戦中が無い公開中の問題を新しく始めようとしている状態にする（作れたら id 302 の挑戦中を返す）
+ */
+const setupNewPassageStart = () => {
+  passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent())
+  readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
+  readingAttemptRepository.createInProgress.mockResolvedValue(buildAttempt({ id: 302, startedAt: FIXED_NOW }))
+}
 
 /**
  * startAttempt の結果から解答中の形を取り出す。ok でなければ throw する
@@ -33,8 +65,12 @@ const extractView = (result: Awaited<ReturnType<typeof startAttempt>>): InProgre
 describe("startAttempt", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    eventTracker.inputs.length = 0
     userRepository.findById.mockResolvedValue(USER)
+    userSubscriptionRepository.findByUserId.mockResolvedValue(null)
     readingAttemptRepository.expireStale.mockResolvedValue(0)
+    readingAttemptRepository.hasAttempted.mockResolvedValue(false)
+    readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(0)
   })
 
   describe("正常系", () => {
@@ -45,7 +81,7 @@ describe("startAttempt", () => {
         buildAttempt({ id: 302, startedAt: FIXED_NOW, timeLimitSeconds: 240 }),
       )
 
-      const result = await startAttempt(INPUT, repo)
+      const result = await startAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({
         ok: true,
@@ -95,7 +131,7 @@ describe("startAttempt", () => {
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent())
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(buildAttempt())
 
-      const view = extractView(await startAttempt(INPUT, repo))
+      const view = extractView(await startAttempt(INPUT, repo, DEPS))
 
       expect(view.blocks.map((block) => block.segments.flatMap((segment) => segment.glossaryEntryId ?? []))).toEqual([
         [],
@@ -147,7 +183,7 @@ describe("startAttempt", () => {
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent({ blocks }))
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(buildAttempt())
 
-      const view = extractView(await startAttempt(INPUT, repo))
+      const view = extractView(await startAttempt(INPUT, repo, DEPS))
 
       expect(view.blocks.map((block) => block.segments.flatMap((segment) => segment.glossaryEntryId ?? []))).toEqual([
         [],
@@ -176,7 +212,7 @@ describe("startAttempt", () => {
       })
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(buildAttempt())
 
-      const view = extractView(await startAttempt(INPUT, repo))
+      const view = extractView(await startAttempt(INPUT, repo, DEPS))
 
       expect(view.blocks.map((block) => block.segments.flatMap((segment) => segment.glossaryEntryId ?? []))).toEqual([
         [],
@@ -192,7 +228,7 @@ describe("startAttempt", () => {
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent({ timeLimitSeconds: 240 }))
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(buildAttempt({ id: 301, timeLimitSeconds: 180 }))
 
-      const result = await startAttempt(INPUT, repo)
+      const result = await startAttempt(INPUT, repo, DEPS)
 
       expect(result.ok && result.value.isCreated).toBe(false)
       expect(result.ok && result.value.view).toMatchObject({
@@ -208,7 +244,7 @@ describe("startAttempt", () => {
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent())
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(buildAttempt())
 
-      await startAttempt(INPUT, repo)
+      await startAttempt(INPUT, repo, DEPS)
 
       expect(readingAttemptRepository.expireStale).toHaveBeenCalledWith(7, ALIVE_SINCE)
       expect(readingAttemptRepository.findAliveInProgress).toHaveBeenCalledWith(7, 1, ALIVE_SINCE, PRIMARY)
@@ -221,7 +257,7 @@ describe("startAttempt", () => {
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent({ status: "draft" }))
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(buildAttempt())
 
-      const result = await startAttempt(INPUT, repo)
+      const result = await startAttempt(INPUT, repo, DEPS)
 
       expect(result.ok && result.value.isCreated).toBe(false)
       expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
@@ -234,7 +270,7 @@ describe("startAttempt", () => {
         .mockResolvedValueOnce(buildAttempt({ id: 305, startedAt: new Date("2026-10-12T23:59:59.000Z") }))
       readingAttemptRepository.createInProgress.mockResolvedValue(null)
 
-      const result = await startAttempt(INPUT, repo)
+      const result = await startAttempt(INPUT, repo, DEPS)
 
       expect(result.ok && result.value.isCreated).toBe(false)
       expect(result.ok && result.value.view.id).toBe(305)
@@ -248,7 +284,7 @@ describe("startAttempt", () => {
         .mockResolvedValueOnce(buildAttempt({ id: 305 }))
       readingAttemptRepository.createInProgress.mockResolvedValue(null)
 
-      await startAttempt(INPUT, repo)
+      await startAttempt(INPUT, repo, DEPS)
 
       expect(readingAttemptRepository.findAliveInProgress.mock.calls).toEqual([
         [7, 1, ALIVE_SINCE, PRIMARY],
@@ -261,9 +297,71 @@ describe("startAttempt", () => {
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
       readingAttemptRepository.createInProgress.mockResolvedValue(buildAttempt({ id: 302, startedAt: FIXED_NOW }))
 
-      await startAttempt(INPUT, repo)
+      await startAttempt(INPUT, repo, DEPS)
 
       expect(readingAttemptRepository.findAliveInProgress.mock.calls).toEqual([[7, 1, ALIVE_SINCE, PRIMARY]])
+    })
+
+    it("1 日の上限は、そのユーザーの購読と、その問題に挑戦したことがあるかと、ユーザーのタイムゾーンの今日に始めた新しい問題の数で決め、ユーザーと挑戦の 2 つは primary から読む", async () => {
+      setupNewPassageStart()
+
+      await startAttempt(INPUT, repo, DEPS)
+
+      expect(userRepository.findById).toHaveBeenCalledWith(7, PRIMARY)
+      expect(userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(7)
+      expect(readingAttemptRepository.hasAttempted).toHaveBeenCalledWith(7, 1, PRIMARY)
+      expect(readingAttemptRepository.countNewPassagesStartedOn).toHaveBeenCalledWith(7, { now: FIXED_NOW, timeZone: "Asia/Tokyo" }, PRIMARY)
+    })
+
+    it("Free で今日の新しい問題が上限の 1 つ手前なら作る（境界値）", async () => {
+      setupNewPassageStart()
+      readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(PLAN_LIMITS.dailyNewPassages - 1)
+
+      const result = await startAttempt(INPUT, repo, DEPS)
+
+      expect(result.ok && result.value.isCreated).toBe(true)
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("Free で上限に達していても、前に挑戦した問題なら作る（解き直しは数えない）", async () => {
+      setupNewPassageStart()
+      readingAttemptRepository.hasAttempted.mockResolvedValue(true)
+      readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(PLAN_LIMITS.dailyNewPassages)
+
+      const result = await startAttempt(INPUT, repo, DEPS)
+
+      expect(result.ok && result.value.isCreated).toBe(true)
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("Pro の購読があれば、上限に達していても作る", async () => {
+      setupNewPassageStart()
+      userSubscriptionRepository.findByUserId.mockResolvedValue(PRO_SUBSCRIPTION)
+      readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(PLAN_LIMITS.dailyNewPassages)
+
+      const result = await startAttempt(INPUT, repo, DEPS)
+
+      expect(result.ok && result.value.isCreated).toBe(true)
+    })
+
+    it("全員 Pro の期間の中なら、購読が無く上限に達していても作る", async () => {
+      setupNewPassageStart()
+      readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(PLAN_LIMITS.dailyNewPassages)
+
+      const result = await startAttempt(INPUT, repo, { eventTracker, promoProUntil: new Date("2026-10-14T00:00:00.000Z") })
+
+      expect(result.ok && result.value.isCreated).toBe(true)
+    })
+
+    it("期限内の挑戦中を再開するときは、上限を確かめない", async () => {
+      passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent())
+      readingAttemptRepository.findAliveInProgress.mockResolvedValue(buildAttempt())
+      readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(PLAN_LIMITS.dailyNewPassages)
+
+      const result = await startAttempt(INPUT, repo, DEPS)
+
+      expect(result.ok && result.value.isCreated).toBe(false)
+      expect(readingAttemptRepository.countNewPassagesStartedOn).not.toHaveBeenCalled()
     })
   })
 
@@ -271,7 +369,7 @@ describe("startAttempt", () => {
     it("ユーザーが居なければ 401 を返し、期限切れの更新も挑戦中の作成もしない", async () => {
       userRepository.findById.mockResolvedValue(null)
 
-      const result = await startAttempt(INPUT, repo)
+      const result = await startAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 401, type: "UNAUTHORIZED" }), ok: false })
       expect(readingAttemptRepository.expireStale).not.toHaveBeenCalled()
@@ -281,7 +379,7 @@ describe("startAttempt", () => {
     it("問題が無ければ 404 を返し、挑戦中を作らない", async () => {
       passageRepository.findAttemptContentById.mockResolvedValue(null)
 
-      const result = await startAttempt(INPUT, repo)
+      const result = await startAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
       expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
@@ -294,7 +392,7 @@ describe("startAttempt", () => {
       passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent({ status }))
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
 
-      const result = await startAttempt(INPUT, repo)
+      const result = await startAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
       expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
@@ -304,9 +402,74 @@ describe("startAttempt", () => {
       passageRepository.findAttemptContentById.mockResolvedValue({ ...buildAttemptContent({ publishedAt: null }), isPublished: false })
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
 
-      const result = await startAttempt(INPUT, repo)
+      const result = await startAttempt(INPUT, repo, DEPS)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
+      expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
+    })
+
+    it("Free で今日の新しい問題が上限に達していて、前に挑戦の無い問題なら 403 で上限・残り・次の日の始まりを返し、作らずに plan_limit_reached を送る（境界値）", async () => {
+      setupNewPassageStart()
+      readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(PLAN_LIMITS.dailyNewPassages)
+
+      const result = await startAttempt(INPUT, repo, DEPS)
+
+      expect(result).toEqual({
+        error: {
+          details: [
+            {
+              code: "daily_new_passage_limit",
+              message: expect.any(String),
+              meta: { limit: PLAN_LIMITS.dailyNewPassages, remaining: 0, resets_at: "2026-10-13T15:00:00.000Z" },
+              path: [],
+            },
+          ],
+          message: expect.any(String),
+          statusCode: 403,
+          type: "FORBIDDEN",
+        },
+        ok: false,
+      })
+      expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([
+        {
+          name: "plan_limit_reached",
+          properties: { limit: "daily_new_passage_limit", max: PLAN_LIMITS.dailyNewPassages, used: PLAN_LIMITS.dailyNewPassages },
+          source: "api",
+          userId: 7,
+        },
+      ])
+    })
+
+    it("同時に始められて上限を超えていても、残りは 0 にして 403 を返す", async () => {
+      setupNewPassageStart()
+      readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(PLAN_LIMITS.dailyNewPassages + 1)
+
+      const result = await startAttempt(INPUT, repo, DEPS)
+
+      expect(result.ok ? null : result.error.details?.[0]?.meta).toEqual({
+        limit: PLAN_LIMITS.dailyNewPassages,
+        remaining: 0,
+        resets_at: "2026-10-13T15:00:00.000Z",
+      })
+    })
+
+    it("上限に達していても、公開中でない問題は 404 を返す（403 にしない）", async () => {
+      passageRepository.findAttemptContentById.mockResolvedValue(buildAttemptContent({ status: "draft" }))
+      readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
+      readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(PLAN_LIMITS.dailyNewPassages)
+
+      const result = await startAttempt(INPUT, repo, DEPS)
+
+      expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404, type: "NOT_FOUND" }), ok: false })
+      expect(eventTracker.inputs).toEqual([])
+    })
+
+    it("上限の確認で今日の新しい問題を数えられなければ、throw をそのまま伝え、挑戦中を作らない", async () => {
+      setupNewPassageStart()
+      readingAttemptRepository.countNewPassagesStartedOn.mockRejectedValue(new Error("connection lost"))
+
+      await expect(startAttempt(INPUT, repo, DEPS)).rejects.toThrow()
       expect(readingAttemptRepository.createInProgress).not.toHaveBeenCalled()
     })
 
@@ -315,7 +478,7 @@ describe("startAttempt", () => {
       readingAttemptRepository.findAliveInProgress.mockResolvedValue(null)
       readingAttemptRepository.createInProgress.mockResolvedValue(null)
 
-      await expect(startAttempt(INPUT, repo)).rejects.toThrow()
+      await expect(startAttempt(INPUT, repo, DEPS)).rejects.toThrow()
     })
   })
 })

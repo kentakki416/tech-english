@@ -384,7 +384,14 @@ const attemptDetailController = new AttemptDetailController(
   userRepository,
 )
 const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
-const attemptStartController = new AttemptStartController(passageRepository, readingAttemptRepository, userRepository)
+const attemptStartController = new AttemptStartController(
+  passageRepository,
+  readingAttemptRepository,
+  userRepository,
+  userSubscriptionRepository,
+  eventTracker,
+  planPromoProUntil,
+)
 const attemptSubmitController = new AttemptSubmitController(
   learningRecordRepository,
   passageRepository,
