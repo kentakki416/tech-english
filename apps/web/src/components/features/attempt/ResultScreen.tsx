@@ -12,8 +12,8 @@ import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
 import { PassageReader, type ReaderHighlight, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
-import { usePassageListPath } from "@/components/features/passage/use-passage-list-path"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
+import { useRememberedPassageListPath } from "@/components/features/passage/use-remembered-passage-list-path"
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
@@ -236,7 +236,7 @@ export function ResultScreen({
   const elapsedSeconds = result.elapsed_seconds
   const timeLimitSeconds = result.time_limit_seconds
   const retryHref = buildRetryHref(result.passage)
-  const passageListPath = usePassageListPath()
+  const passageListPath = useRememberedPassageListPath()
 
   /**
    * 間違えた設問を全部開き、最初の 1 つへスクロールしてその設問のボタンにフォーカスを移す
