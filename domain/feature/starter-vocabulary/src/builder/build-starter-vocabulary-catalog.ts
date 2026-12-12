@@ -3,10 +3,10 @@ import type { z } from "zod"
 
 import {
   findSurfaceRange,
-  type GrammarContentStatus,
   PASSAGE_DIFFICULTIES,
   type StarterVocabularyCatalog,
   type StarterVocabularyCatalogEntry,
+  type StarterVocabularyStatus,
 } from "@repo/domain"
 
 import {
@@ -93,7 +93,7 @@ const findEntryIssues = (input: StarterVocabularyEntryInput, category: string, w
 /**
  * 1 語の入力を、カタログの 1 語の形にする
  */
-const convertEntry = (input: StarterVocabularyEntryInput, category: string, status: GrammarContentStatus): StarterVocabularyCatalogEntry => ({
+const convertEntry = (input: StarterVocabularyEntryInput, category: string, status: StarterVocabularyStatus): StarterVocabularyCatalogEntry => ({
   category,
   citation: input.citation,
   difficulty: input.difficulty,

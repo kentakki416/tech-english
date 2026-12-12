@@ -6,8 +6,9 @@ describe("describeCardSource", () => {
       expect(describeCardSource({ citation: null, passage: { id: 5, title: "Synchronizing with Effects" } })).toBe("Synchronizing with Effects より")
     })
 
-    it("最初の束の単語は例文の出典", () => {
-      expect(describeCardSource({ citation: "自作", passage: null })).toBe("例文：自作")
+    it("最初の束の単語は例文の出典。この教材のために書いた例文（自作）は「オリジナルの例文」", () => {
+      expect(describeCardSource({ citation: "自作", passage: null })).toBe("オリジナルの例文")
+      expect(describeCardSource({ citation: "公式ドキュメント（CC BY 4.0）", passage: null })).toBe("例文：公式ドキュメント（CC BY 4.0）")
     })
   })
 
