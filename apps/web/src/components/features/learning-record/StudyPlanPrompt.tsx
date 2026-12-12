@@ -11,7 +11,7 @@ export function StudyPlanPrompt({ HeadingTag = "h2", href, isCompact = false }: 
   return (
     <div className={`flex items-start rounded-card border border-line bg-raised ${isCompact ? "gap-3 p-4" : "gap-4 p-5 sm:items-center sm:gap-5"}`}>
       {/**
-        * 1 つの画面で動くルミは 1 体まで。ホームではボードのルミが動くので、ここは静止画にする
+        * 小さな形のルミは 48px なので、48px 以下は動かさない決まりに従って静止画にする
         */}
       <Lumi className={isCompact ? "size-12" : "size-16 sm:size-20"} isAnimated={!isCompact} pose="encourage" size={80} />
       <div className="min-w-0 flex-1">

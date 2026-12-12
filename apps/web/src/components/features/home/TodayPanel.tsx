@@ -2,7 +2,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 
 import { StudyPlanPrompt } from "@/components/features/learning-record/StudyPlanPrompt"
-import { WeekPlanStrip } from "@/components/features/learning-record/WeekPlanStrip"
+import { WeeklyPlanStrip } from "@/components/features/learning-record/WeeklyPlanStrip"
 import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
@@ -71,7 +71,7 @@ function TodayDetailRows({ today, vocabularyDueCount, weeklyGoal, weeklyPlan }: 
       {weeklyPlan && (
         <div className={ROW_CLASS}>
           <dt className="text-fg-muted">今週の予定</dt>
-          <dd className="ml-auto"><WeekPlanStrip plan={weeklyPlan} today={today} /></dd>
+          <dd className="ml-auto"><WeeklyPlanStrip plan={weeklyPlan} today={today} /></dd>
         </div>
       )}
 
@@ -161,17 +161,19 @@ export function TodayPanel({
         <TodayDetailRows today={today} vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} weeklyPlan={weeklyPlan} />
       </dl>
 
-      <details className={`group border-t border-line lg:hidden ${weeklyPlan === null && vocabularyDueCount === null ? "hidden" : ""}`}>
-        <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md text-sm text-fg-muted ${FOCUS_RING_CLASS} [&::-webkit-details-marker]:hidden`}>
-          {detailsLabel}
-          <svg aria-hidden className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </summary>
-        <dl>
-          <TodayDetailRows today={today} vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} weeklyPlan={weeklyPlan} />
-        </dl>
-      </details>
+      {(weeklyPlan !== null || vocabularyDueCount !== null) && (
+        <details className="group border-t border-line lg:hidden">
+          <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between rounded-md text-sm text-fg-muted ${FOCUS_RING_CLASS} [&::-webkit-details-marker]:hidden`}>
+            {detailsLabel}
+            <svg aria-hidden className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <dl>
+            <TodayDetailRows today={today} vocabularyDueCount={vocabularyDueCount} weeklyGoal={weeklyGoal} weeklyPlan={weeklyPlan} />
+          </dl>
+        </details>
+      )}
     </Panel>
   )
 }

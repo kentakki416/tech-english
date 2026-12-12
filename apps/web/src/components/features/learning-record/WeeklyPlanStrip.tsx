@@ -11,7 +11,7 @@ const buildDayCellClassName = (day: WeeklyPlanDay): string => {
 /**
  * 今週の予定と学習を、月曜〜日曜の 7 つの小さなマスで出す。マスの形で予定した日（角）とお休みの日（丸）を、塗りで学んだ日を分け、今日のマスの下に点を付ける
  */
-export function WeekPlanStrip({ plan, today }: { plan: WeeklyPlan, today: string }) {
+export function WeeklyPlanStrip({ plan, today }: { plan: WeeklyPlan, today: string }) {
   return (
     <ol className="flex gap-1">
       {plan.days.map((day, index) => (

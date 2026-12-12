@@ -185,6 +185,15 @@ describe("TodayPanel", () => {
       expect(within(details).getByRole("link", { name: "復習する" })).toBeTruthy()
     })
 
+    it("予定が無ければ、1024px 未満の開閉は単語の復習だけにする", () => {
+      renderPanel({ vocabularyDueCount: 3, weeklyPlan: null })
+
+      const details = screen.getByText("単語の復習").closest("details")
+      if (!details) throw new Error("開閉がありません")
+      expect(within(details).getByRole("link", { name: "復習する" })).toBeTruthy()
+      expect(within(details).queryByText("今週の予定", { selector: "dt" })).toBeNull()
+    })
+
     it("挑戦中の読解の知らせを渡すと、見出しの次に出す", () => {
       renderPanel({ resumeNotice: <section aria-label="挑戦中の読解">知らせ</section> })
 
@@ -198,6 +207,12 @@ describe("TodayPanel", () => {
 
       expect(findRowValue("連続学習日数").textContent).not.toContain("救済")
       expect(screen.queryByRole("button", { name: "救済とは" })).toBeNull()
+    })
+
+    it("予定が無く復習の枚数も取れなかったときは、中身の無い開閉を出さない", () => {
+      renderPanel({ vocabularyDueCount: null, weeklyPlan: null })
+
+      expect(document.querySelector("details")).toBeNull()
     })
 
     it("復習の枚数が取れなかったときは、単語の復習の行を出さない", () => {
