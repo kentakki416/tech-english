@@ -85,8 +85,8 @@ describe("buildVocabularyWordListPath", () => {
 
 describe("describeVocabularyWordStage", () => {
   describe("正常系", () => {
-    it("まだ出ていない単語は、棒を塗らずに「まだ」", () => {
-      expect(describeVocabularyWordStage(null)).toEqual({ filledCount: 0, label: "まだ", totalCount: 4 })
+    it("まだ出ていない単語は、棒を塗らずに「これから」", () => {
+      expect(describeVocabularyWordStage(null)).toEqual({ filledCount: 0, label: "これから", totalCount: 4 })
     })
 
     it.each([

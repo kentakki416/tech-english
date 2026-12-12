@@ -23,7 +23,7 @@ export default function VocabularyWordsLoading() {
       </div>
       <div className="mt-6 flex border-b border-line">
         {[0, 1, 2].map(tab => (
-          <div key={tab} className="flex h-12 flex-1 items-center justify-center px-4 sm:flex-none sm:px-5">
+          <div key={tab} className="flex h-12 flex-1 items-center justify-center px-2.5 sm:flex-none sm:px-5">
             <Skeleton className="h-4 w-16" />
           </div>
         ))}

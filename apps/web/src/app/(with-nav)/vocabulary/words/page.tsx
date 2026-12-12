@@ -33,7 +33,7 @@ const fetchWordListPage = async (requestedStatus: VocabularyWordStatus | null) =
 }
 
 /**
- * 単語の一覧の頁。URL のクエリの区分（まだ・復習中・覚えた）の 1 ページ目を取得し、単語帳へのパンくず・見出し・語数の付いた区分のタブ・単語の一覧を表示する
+ * 単語の一覧の頁。URL のクエリの区分（これから・復習中・覚えた単語）の 1 ページ目を取得し、単語帳へのパンくず・見出し・語数の付いた区分のタブ・単語の一覧を表示する
  */
 export default async function VocabularyWordsPage({ searchParams }: Props) {
   const requestedStatus = parseVocabularyWordStatus((await searchParams).status)

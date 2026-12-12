@@ -44,7 +44,7 @@ describe("VocabularyWordList", () => {
 
       const [starterRow, dictionaryRow] = screen.getAllByRole("button", { expanded: false })
       expect(starterRow.textContent).toBe("by default熟語既定では（何も指定しなければ）段階 3/4")
-      expect(dictionaryRow.textContent).toBe("gallery画廊まだ")
+      expect(dictionaryRow.textContent).toBe("gallery画廊これから")
     })
 
     it("単語を押すと意味と出会った 1 文を開き、もう一度押すと閉じる。自作の例文は「オリジナルの例文」と出す", async () => {

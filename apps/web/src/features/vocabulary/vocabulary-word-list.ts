@@ -15,9 +15,9 @@ export type VocabularyWordsQuery = Pick<GetVocabularyWordsQueryString, "cursor" 
 const VOCABULARY_MASTERED_STAGE = 4
 
 export const VOCABULARY_WORD_STATUS_TABS: readonly { label: string, status: VocabularyWordStatus }[] = [
-  { label: "まだ", status: "new" },
+  { label: "これから", status: "new" },
   { label: "復習中", status: "learning" },
-  { label: "覚えた", status: "mastered" },
+  { label: "覚えた単語", status: "mastered" },
 ]
 
 /**
@@ -37,7 +37,7 @@ export const countVocabularyWordsByStatus = (
 })
 
 /**
- * 区分の指定が無いときに開く区分を、語数から選ぶ。復習中 → まだ → 覚えた の順に、単語のある最初の区分にし、どれも 0 語なら「まだ」にする
+ * 区分の指定が無いときに開く区分を、語数から選ぶ。復習中 → これから → 覚えた単語 の順に、単語のある最初の区分にし、どれも 0 語なら「これから」にする
  */
 export const pickDefaultVocabularyWordStatus = (counts: Record<VocabularyWordStatus, number>): VocabularyWordStatus =>
   DEFAULT_STATUS_PRIORITY.find(status => counts[status] > 0) ?? "new"
@@ -70,10 +70,10 @@ export const buildVocabularyWordListPath = (status: VocabularyWordStatus): strin
 
 /**
  * 単語の行に出す段階を返す。filledCount は段階の棒（VOCABULARY_MASTERED_STAGE 本）のうち塗る本数で、
- * まだ出ていない単語は 0 本・「まだ」、覚えた単語は全部・「覚えた」、復習中は段階の数・「段階 1/4」にする
+ * まだ出ていない単語は 0 本・「これから」、覚えた単語は全部・「覚えた」、復習中は段階の数・「段階 1/4」にする
  */
 export const describeVocabularyWordStage = (stage: VocabularyWordResponse["stage"]): { filledCount: number, label: string, totalCount: number } => {
-  if (stage === null) return { filledCount: 0, label: "まだ", totalCount: VOCABULARY_MASTERED_STAGE }
+  if (stage === null) return { filledCount: 0, label: "これから", totalCount: VOCABULARY_MASTERED_STAGE }
   if (stage >= VOCABULARY_MASTERED_STAGE) return { filledCount: VOCABULARY_MASTERED_STAGE, label: "覚えた", totalCount: VOCABULARY_MASTERED_STAGE }
   return { filledCount: stage, label: `段階 ${stage}/${VOCABULARY_MASTERED_STAGE}`, totalCount: VOCABULARY_MASTERED_STAGE }
 }
