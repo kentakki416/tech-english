@@ -34,7 +34,7 @@ export function OverviewCards({ overview }: { overview: GetAdminStatsOverviewRes
       <MetricCard
         icon={<BoltIcon className="size-6" />}
         label="学習したユーザー"
-        note="問題を解いた・単語帳で答えた・文法を学んだ人"
+        note="問題・単語帳・文法で学んだ人"
         value={formatCount(overview.active_users)}
       />
       <MetricCard

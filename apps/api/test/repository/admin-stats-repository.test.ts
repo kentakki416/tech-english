@@ -229,19 +229,22 @@ describe("AdminStatsRepository", () => {
         ])
       })
 
-      it("週ごと：日本時間の月曜で区切り、登録・単語帳の答えも同じ週に数える", async () => {
+      it("週ごと：日本時間の月曜で区切り、登録・単語帳の答え・文法の活動も同じ週に数える", async () => {
         const passage = await insertPassageWithQuestions()
         const user = await insertUserCreatedAt(parseIsoDate("2026-10-04T15:00:00.000Z"))
         await submitAttemptAt(passage, user.id, parseIsoDate("2026-10-11T14:59:00.000Z"))
         await submitAttemptAt(passage, user.id, parseIsoDate("2026-10-11T15:00:00.000Z"))
         const card = await insertVocabularyCard(user.id, { lemma: "effect" })
         await insertVocabularyReview(user.id, card.id, { createdAt: parseIsoDate("2026-10-12T00:00:00.000Z") })
+        const grammarOnly = await insertAttemptUser()
+        await insertGrammarAnswer(grammarOnly.id, { createdAt: parseIsoDate("2026-10-11T14:59:00.000Z") })
+        await insertGrammarAnswer(grammarOnly.id, { createdAt: parseIsoDate("2026-10-11T15:00:00.000Z") })
 
         const points = await adminStatsRepository.findOverviewSeries({ bucket: "week", fromDate: "2026-10-05", toDate: "2026-10-12" })
 
         expect(points).toEqual([
-          { activeUsers: 1, date: "2026-10-05", newUsers: 1, solvedAttempts: 1 },
-          { activeUsers: 1, date: "2026-10-12", newUsers: 0, solvedAttempts: 1 },
+          { activeUsers: 2, date: "2026-10-05", newUsers: 1, solvedAttempts: 1 },
+          { activeUsers: 2, date: "2026-10-12", newUsers: 0, solvedAttempts: 1 },
         ])
       })
 
