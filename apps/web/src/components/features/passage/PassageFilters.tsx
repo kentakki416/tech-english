@@ -107,8 +107,11 @@ export function PassageFilters({
             未挑戦のみ
           </label>
         </div>
+        {/**
+          * 技術タグの並びは、チップのフォーカスの輪が横のスクロールの枠で切れないように上と左右を空ける
+          */}
         {tagOptions.length > 0 && (
-          <div aria-label="技術タグ" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group">
+          <div aria-label="技術タグ" className="-mx-1 -mt-1 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-1" role="group">
             {tagOptions.map(tag => (
               <FilterChip key={tag} isActive={optimisticFilter.tag.includes(tag)} onClick={() => toggleTag(tag)}>
                 {tag}
