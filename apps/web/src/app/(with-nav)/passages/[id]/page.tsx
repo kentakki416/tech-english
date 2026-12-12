@@ -71,11 +71,11 @@ export default async function PassageStartPage({ params }: Props) {
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
           {/**
-            * 読み込み中の骨組みの出典の行と同じ 24px にして、読み込んだ後に題名が動かないようにする
+            * 読み込み中の骨組みの出典の行と同じ 24px の 1 行に収め（折り返さずに出典の名前を「…」で省く）、読み込んだ後に題名が動かないようにする
             */}
-          <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="flex min-h-6 min-w-0 flex-nowrap items-center gap-x-3">
             <SourceMeta name={attribution.source_name} />
-            <TechTagList tags={passage.tags} />
+            <TechTagList className="shrink-0" tags={passage.tags} />
           </div>
           <h1 className="mt-3 font-reading text-[28px] leading-tight font-semibold text-fg">{passage.title}</h1>
         </div>

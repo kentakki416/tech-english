@@ -44,6 +44,7 @@ describe("getPassageOverview", () => {
           passage: summary.passage,
           questionCount: 3,
           serverNow: FIXED_NOW,
+          tags: ["react"],
         },
       })
       expect(readingAttemptRepository.findAliveInProgress).toHaveBeenCalledWith(7, 1, new Date("2026-10-12T00:00:00.000Z"))
@@ -91,6 +92,7 @@ describe("getPassageOverview", () => {
           passage: { id: 1, difficulty: 2, timeLimitSeconds: 180, title: "Synchronizing with Effects", wordCount: 60 },
           questionCount: 3,
           serverNow: FIXED_NOW,
+          tags: ["react"],
         },
       })
       expect(passageRepository.findAttemptContentById).toHaveBeenCalledWith(1)
