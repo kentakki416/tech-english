@@ -10,6 +10,7 @@ import { defineClassNames } from "@/libs/class-names"
 import { DIFFICULTY_LABELS } from "./labels"
 import { SourceKindIcon } from "./SourceKindIcon"
 import { SourceMeta } from "./SourceMeta"
+import { TechTagList } from "./TechTagList"
 
 /**
  * 1024px 以上で、列の名前の行と問題の行の列をそろえる
@@ -101,13 +102,7 @@ export function PassageListRow({ passage }: { passage: PassageListItemResponse }
           <span>{passage.word_count} 語</span>
           <span>{estimatedTimeText}</span>
         </span>
-        {passage.source.tags.length > 0 && (
-          <span className="flex flex-wrap gap-1.5">
-            {passage.source.tags.map(tag => (
-              <span key={tag} className="rounded-sm border border-line-strong px-1.5 font-code text-[11px] leading-[18px] text-fg-muted">{tag}</span>
-            ))}
-          </span>
-        )}
+        <TechTagList className="flex-wrap" tags={passage.source.tags} />
       </div>
       <div className="flex [grid-area:badge]">
         <DifficultyBadge label={DIFFICULTY_LABELS[passage.difficulty]} level={passage.difficulty} />

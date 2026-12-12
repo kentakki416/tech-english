@@ -11,6 +11,7 @@ import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { StartAttemptForm } from "@/components/features/passage/StartAttemptForm"
+import { TechTagList } from "@/components/features/passage/TechTagList"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { passageApi } from "@/features/passage/passage.api"
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 問題の開始確認の頁。本文はまだ見せず、出典・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（挑戦中があれば再開の知らせ）、
+ * 問題の開始確認の頁。本文はまだ見せず、出典・技術タグ・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（挑戦中があれば再開の知らせ）、
  * 開始（再開）のボタンを表示する。ボタンで startAttemptAction を呼ぶ。公開を終了した問題（can_start が false。api は自分の挑戦中があるときだけ返す）は、
  * 「再開する」だけを出して開始のボタンは出さない
  */
@@ -69,7 +70,17 @@ export default async function PassageStartPage({ params }: Props) {
 
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
-          <SourceMeta name={attribution.source_name} />
+          {/**
+            * 読み込み中の骨組みの出典の行と同じ 24px の 1 行に収め（折り返さずに出典の名前を「…」で省く）、読み込んだ後に題名が動かないようにする
+            */}
+          <div className="flex min-h-6 min-w-0 flex-nowrap items-center gap-x-3">
+            <SourceMeta name={attribution.source_name} />
+            {/**
+              * タグが多い・長いときも札を縮めずにカードの中に収めるため、出典の名前に 3 割を残した幅で止め、残りは横にスクロールさせる。
+              * スクロールバーが出ると行が 24px を超えるので出さない
+              */}
+            <TechTagList className="max-w-[70%] shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tags={passage.tags} />
+          </div>
           <h1 className="mt-3 font-reading text-[28px] leading-tight font-semibold text-fg">{passage.title}</h1>
         </div>
 

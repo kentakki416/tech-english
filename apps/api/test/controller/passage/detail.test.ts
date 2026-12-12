@@ -64,11 +64,27 @@ describe("GET /api/passage/:id", () => {
         in_progress_attempt: null,
         question_count: 3,
         server_now: expect.any(String),
+        tags: ["react"],
         time_limit_seconds: 180,
         title: "Synchronizing with Effects",
         word_count: 60,
       })
       expect(Math.abs(new Date(res.body.server_now).getTime() - Date.now())).toBeLessThan(5000)
+    })
+
+    it.each([
+      ["ソースの技術タグを、名前の大文字・小文字を区別しない順で tags に返す", ["TypeScript", "react", "Frontend"], ["Frontend", "react", "TypeScript"]],
+      ["ソースに技術タグが無ければ、tags は空の配列", [], []],
+    ])("%s", async (_label, sourceTagNames, expectedTags) => {
+      const source = await insertPassageSource({ tags: sourceTagNames })
+      const document = await insertPassageDocument(source.id)
+      const passage = await insertPublishedPassage(document.id)
+      const { token } = await createTestUser()
+
+      const res = await request(app).get(`/api/passage/${passage.id}`).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.tags).toEqual(expectedTags)
     })
 
     it("期限内の自分の挑戦中があれば、開始と期限（開始の 24 時間後）を返す", async () => {
@@ -124,6 +140,7 @@ describe("GET /api/passage/:id", () => {
           started_at: startedAt.toISOString(),
         },
         question_count: 3,
+        tags: ["react"],
         time_limit_seconds: 180,
         title: "Synchronizing with Effects",
         word_count: 60,
