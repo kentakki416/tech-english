@@ -22,8 +22,12 @@ export const PLAN_LIMITS = {
 } as const
 
 /**
- * Free の上限で 403 にしたときの理由（エラーの details の code）。キーは当たった上限の PLAN_LIMITS のキー
+ * Free の上限・鍵で 403 にしたときの理由（エラーの details の code）。キーは当たった上限の PLAN_LIMITS のキーか、鍵のかかった機能
  */
 export const PLAN_LIMIT_ERROR_CODES = {
   dailyNewPassages: "daily_new_passage_limit",
+  /**
+   * 章が求めるプラン（requiredPlan）に届かない章の、確認問題と章末テスト（解説は読める）
+   */
+  grammarChapter: "grammar_chapter_locked",
 } as const

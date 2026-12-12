@@ -1,10 +1,8 @@
 import { type GrammarContentStatus, filterVisibleGrammarCatalog } from "@repo/domain"
 import { loadGrammarCatalog } from "@repo/grammar-content"
 
-import { forTesting, isDefinedPathTileKey } from "../../src/lib/learning-path"
+import { buildLearningPathUnits, isDefinedPathTileKey } from "../../src/lib/learning-path"
 import { buildGrammarCatalogFixture } from "../fixture/grammar-catalog"
-
-const { buildLearningPathUnits } = forTesting
 
 /**
  * 公開した章（本番のボードに出る章）のマスのキーの並び。章を公開したら（main にマージしたら）ここの後ろに行を足し、既存の行は書き換えない

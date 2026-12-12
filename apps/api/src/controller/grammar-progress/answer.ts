@@ -17,6 +17,7 @@ import {
   StreakRescueRepository,
   TransactionRunner,
   UserRepository,
+  UserSubscriptionRepository,
 } from "../../repository"
 import * as service from "../../service"
 
@@ -30,11 +31,14 @@ export class GrammarAnswerController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _userSubscriptionRepository: UserSubscriptionRepository,
     private _eventTracker: EventTracker,
+    private _promoProUntil: Date | null,
   ) {}
 
   /**
-   * 文法の節の確認問題 1 問への答えを採点して記録し、正誤・正しい答え・解説と、節を完了できるかを返す。同じ client_activity_id の再送は採点し直さず、記録した正誤を返す
+   * 文法の節の確認問題 1 問への答えを採点して記録し、正誤・正しい答え・解説と、節を完了できるかを返す。同じ client_activity_id の再送は採点し直さず、記録した正誤を返す。
+   * 今のプランでは鍵のかかる章なら 403 を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(answerGrammarExercisePathParamSchema, req.params)
@@ -50,7 +54,7 @@ export class GrammarAnswerController {
         exerciseKey: body.exercise_key,
       },
       this._buildAnswerRepositories(),
-      { eventTracker: this._eventTracker, now: new Date() },
+      { eventTracker: this._eventTracker, now: new Date(), promoProUntil: this._promoProUntil },
     )
     if (!result.ok) {
       return sendError(req, res, result.error)
@@ -74,6 +78,7 @@ export class GrammarAnswerController {
       streakRescueRepository: this._streakRescueRepository,
       transactionRunner: this._transactionRunner,
       userRepository: this._userRepository,
+      userSubscriptionRepository: this._userSubscriptionRepository,
     }
   }
 }

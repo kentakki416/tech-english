@@ -9,6 +9,7 @@ import {
   type GrammarSectionProgress,
   isGrammarTestKey,
   isGrammarTestPassed,
+  listLockedGrammarChapterKeys,
   resolveGrammarActivityTime,
   resolveGrammarSectionCompletion,
 } from "@repo/domain"
@@ -26,9 +27,11 @@ import type {
   StreakRescueRepository,
   TransactionRunner,
   UserRepository,
+  UserSubscriptionRepository,
 } from "../repository"
 
 import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
+import { findCurrentPlan, findLockedGrammarChapterKeys, rejectLockedGrammarChapter } from "./plan-service"
 
 type GrammarProgressRepo = {
   grammarContentRepository: GrammarContentRepository
@@ -37,6 +40,7 @@ type GrammarProgressRepo = {
   streakRescueRepository: StreakRescueRepository
   transactionRunner: TransactionRunner
   userRepository: UserRepository
+  userSubscriptionRepository: UserSubscriptionRepository
 }
 
 type GrammarSectionCompleteRepo = GrammarProgressRepo & {
@@ -47,6 +51,15 @@ type GrammarProgressReadRepo = {
   grammarContentRepository: GrammarContentRepository
   grammarProgressRepository: GrammarProgressRepository
 }
+
+type GrammarProgressListRepo = GrammarProgressReadRepo & {
+  userSubscriptionRepository: UserSubscriptionRepository
+}
+
+/**
+ * promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ */
+type GrammarExerciseDeps = { eventTracker: EventTracker; now: Date; promoProUntil: Date | null }
 
 export type GrammarAnswerView = {
   completion: GrammarSectionCompletion
@@ -79,6 +92,7 @@ export type GrammarTestProgressView = {
 }
 
 export type GrammarProgressView = {
+  lockedChapterKeys: string[]
   sections: GrammarSectionProgress[]
   tests: GrammarTestProgressView[]
 }
@@ -96,14 +110,15 @@ const isSameAnswerActivity = (activity: GrammarActivity, sectionKey: string, exe
 
 /**
  * 文法の節の設問への答えを採点して答えの活動として記録し、正誤・設問・節を完了できるか（completion）を返す。節の進み具合の行が無ければ作り、連続学習日数の救済を処理して、コミットの後にイベントを送る。
- * 同じ client_activity_id の再送は採点しなおさず、記録した正誤と今の中身の設問を返す（正誤と正しい答え・解説は 1 回目と同じ。completion はその時点の状態）
+ * 同じ client_activity_id の再送は採点しなおさず、記録した正誤と今の中身の設問を返す（正誤と正しい答え・解説は 1 回目と同じ。completion はその時点の状態）。
+ * 今のプランでは鍵のかかる章の節なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）
  */
 export const answerGrammarExercise = async (
   userId: number,
   sectionKey: string,
   input: { activeSeconds: number; answer: GrammarAnswer; clientActivityId: string; exerciseKey: string },
   repo: GrammarProgressRepo,
-  deps: { eventTracker: EventTracker; now: Date },
+  deps: GrammarExerciseDeps,
 ): Promise<Result<GrammarAnswerView>> => {
   const section = await repo.grammarContentRepository.findSection(sectionKey)
   if (!section) return err(notFoundError("Grammar section not found"))
@@ -112,6 +127,8 @@ export const answerGrammarExercise = async (
 
   const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
+  const lockedChapterKeys = await findLockedGrammarChapterKeys(userId, repo, deps)
+  if (lockedChapterKeys.has(section.chapterKey)) return rejectLockedGrammarChapter({ chapterKey: section.chapterKey, userId }, deps)
   const today = formatDateInTimeZone(deps.now, user.timezone)
   const exerciseKeys = section.exercises.map((candidate) => candidate.key)
 
@@ -166,19 +183,22 @@ export const answerGrammarExercise = async (
 
 /**
  * 文法の節を完了し、完了の活動を記録して、初めての完了なら節の進み具合を完了にする。学習パスのマスを埋め、連続学習日数の救済を処理して、コミットの後にイベントを送り、初めての完了かを返す。
- * 完了済みの節は条件を見ずに活動（学習時間）だけ記録し、isFirstCompletion は false。条件を満たさない初めての完了は何も記録せず 409。同じ client_activity_id の再送は記録せず、その活動で初めて完了したかを返す
+ * 完了済みの節は条件を見ずに活動（学習時間）だけ記録し、isFirstCompletion は false。条件を満たさない初めての完了は何も記録せず 409。同じ client_activity_id の再送は記録せず、その活動で初めて完了したかを返す。
+ * 今のプランでは鍵のかかる章の節なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）
  */
 export const completeGrammarSection = async (
   userId: number,
   sectionKey: string,
   input: { activeSeconds: number; clientActivityId: string },
   repo: GrammarSectionCompleteRepo,
-  deps: { eventTracker: EventTracker; now: Date },
+  deps: GrammarExerciseDeps,
 ): Promise<Result<{ isFirstCompletion: boolean }>> => {
   const section = await repo.grammarContentRepository.findSection(sectionKey)
   if (!section) return err(notFoundError("Grammar section not found"))
   const user = await findUserForStudyDate(userId, repo)
   if (!user) return err(unauthorizedError("User not found"))
+  const lockedChapterKeys = await findLockedGrammarChapterKeys(userId, repo, deps)
+  if (lockedChapterKeys.has(section.chapterKey)) return rejectLockedGrammarChapter({ chapterKey: section.chapterKey, userId }, deps)
   const exerciseKeys = section.exercises.map((exercise) => exercise.key)
 
   const outcome = await repo.transactionRunner.run(async (tx): Promise<Result<{ events: PendingActivityEvents; isFirstCompletion: boolean }>> => {
@@ -232,7 +252,7 @@ export const completeGrammarSection = async (
       },
       tx,
     )
-    const pathActivity = await recordGrammarPathActivity(activity, repo, { tx, userId })
+    const pathActivity = await recordGrammarPathActivity(activity, repo, { lockedUnitKeys: lockedChapterKeys, tx, userId })
     const streakRescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
     return ok({ events: [...pathActivity.events, ...streakRescue.events], isFirstCompletion })
   })
@@ -275,14 +295,19 @@ export const getGrammarSectionProgress = async (
 }
 
 /**
- * ユーザーの文法の進み具合を、節ごとの行と、章末テストごとの結果（最高点・合格したか・採点の回数）に分けて返す。
- * 今の中身に見える節・章末テストの行だけを返し、下書きで隠れた・消えた節の行は消さずに無視する
+ * ユーザーの文法の進み具合を、節ごとの行と、章末テストごとの結果（最高点・合格したか・採点の回数）に分けて返し、今のプランでは確認問題と章末テストに鍵のかかる章のキーを目次の順に添える。
+ * 今の中身に見える節・章末テストの行だけを返し、下書きで隠れた・消えた節の行は消さずに無視する。プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
  */
-export const getGrammarProgress = async (userId: number, repo: GrammarProgressReadRepo): Promise<Result<GrammarProgressView>> => {
-  const [catalog, progressList, testSubmissionCounts] = await Promise.all([
+export const getGrammarProgress = async (
+  userId: number,
+  repo: GrammarProgressListRepo,
+  deps: { now: Date; promoProUntil: Date | null },
+): Promise<Result<GrammarProgressView>> => {
+  const [catalog, progressList, testSubmissionCounts, plan] = await Promise.all([
     repo.grammarContentRepository.getCatalog(),
     repo.grammarProgressRepository.findProgressList(userId, PRIMARY_READ),
     repo.grammarProgressRepository.countTestSubmissions(userId, PRIMARY_READ),
+    findCurrentPlan(userId, repo, deps),
   ])
   const chapters = catalog.parts.flatMap((part) => part.chapters)
   const visibleSectionKeys = new Set(chapters.flatMap((chapter) => chapter.sections.map((section) => section.key)))
@@ -302,5 +327,5 @@ export const getGrammarProgress = async (userId: number, repo: GrammarProgressRe
       submissionCount: submissionCountByTestKey.get(progress.sectionKey) ?? 0,
     }]
   })
-  return ok({ sections, tests })
+  return ok({ lockedChapterKeys: [...listLockedGrammarChapterKeys(catalog, plan)], sections, tests })
 }

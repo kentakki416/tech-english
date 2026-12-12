@@ -112,6 +112,8 @@ export {
   countGrammarSectionExercises,
   filterVisibleGrammarCatalog,
   findTopGrammarExampleSources,
+  isGrammarChapterLocked,
+  listLockedGrammarChapterKeys,
   sumGrammarSectionMinutes,
 } from "./rules/grammar-catalog"
 export {

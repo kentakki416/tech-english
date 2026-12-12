@@ -3,10 +3,22 @@ import { FakeEventTracker, NoopEventTracker } from "@repo/events"
 import { answerGrammarExercise } from "../../../src/service/grammar-progress-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
 import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
+import { buildUserSubscription } from "../plan-service/fixtures"
 
-import { ALPHA_ONE, buildAnswer, buildGrammarActivity, CLIENT_ACTIVITY_ID, createGrammarProgressRepo, FIXED_NOW, TODAY, TX, USER } from "./fixtures"
+import {
+  ALPHA_ONE,
+  buildAnswer,
+  buildCatalogWithProAlpha,
+  buildGrammarActivity,
+  CLIENT_ACTIVITY_ID,
+  createGrammarProgressRepo,
+  FIXED_NOW,
+  TODAY,
+  TX,
+  USER,
+} from "./fixtures"
 
-const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW }
+const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW, promoProUntil: null }
 
 const CHOICE_INPUT = {
   activeSeconds: 42,
@@ -225,7 +237,7 @@ describe("answerGrammarExercise（行動イベント）", () => {
     const repo = { ...createGrammarProgressRepo(), transactionRunner: createTransactionRunnerExpectingNoEvents(TX, eventTracker) }
     repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", TODAY])
     repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ id: 3, earnedOn: "2026-10-01" })])
-    return { deps: { eventTracker, now: FIXED_NOW }, eventTracker, repo }
+    return { deps: { eventTracker, now: FIXED_NOW, promoProUntil: null }, eventTracker, repo }
   }
 
   describe("正常系", () => {
@@ -258,6 +270,57 @@ describe("answerGrammarExercise（行動イベント）", () => {
       await expect(answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, deps)).rejects.toThrow("db down")
       expect(repo.streakRescueRepository.markUsed).toHaveBeenCalled()
       expect(eventTracker.inputs).toEqual([])
+    })
+  })
+})
+
+/**
+ * 鍵のかかった章の 403 の形（details[0] の code と meta）
+ */
+const LOCKED_ERROR = {
+  error: {
+    details: [{ code: "grammar_chapter_locked", meta: { chapter_key: "alpha" } }],
+    statusCode: 403,
+    type: "FORBIDDEN",
+  },
+  ok: false,
+}
+
+const LOCKED_EVENT = { name: "plan_limit_reached", properties: { chapter_key: "alpha", limit: "grammar_chapter_locked" }, source: "api", userId: USER.id }
+
+describe("answerGrammarExercise（Pro の章の鍵）", () => {
+  /**
+   * 章 alpha の問題を Pro だけにした repo と、送ったイベントを残す deps を作る
+   */
+  const setupLocked = () => {
+    const eventTracker = new FakeEventTracker()
+    const repo = createGrammarProgressRepo()
+    repo.grammarContentRepository.getCatalog.mockResolvedValue(buildCatalogWithProAlpha())
+    return { deps: { eventTracker, now: FIXED_NOW, promoProUntil: null }, eventTracker, repo }
+  }
+
+  describe("正常系", () => {
+    it("Pro の購読があれば、Pro の章の設問にも答えを記録する", async () => {
+      const { deps, eventTracker, repo } = setupLocked()
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ userId: USER.id }))
+
+      const result = await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, deps)
+
+      expect(result.ok).toBe(true)
+      expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledTimes(1)
+      expect(eventTracker.inputs).toEqual([])
+    })
+  })
+
+  describe("異常系", () => {
+    it("Free で Pro の章の設問に答えると FORBIDDEN（403）で、何も記録せず plan_limit_reached を送る", async () => {
+      const { deps, eventTracker, repo } = setupLocked()
+
+      const result = await answerGrammarExercise(USER.id, "alpha.one", CHOICE_INPUT, repo, deps)
+
+      expect(result).toMatchObject(LOCKED_ERROR)
+      expect(repo.transactionRunner.run).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([LOCKED_EVENT])
     })
   })
 })
