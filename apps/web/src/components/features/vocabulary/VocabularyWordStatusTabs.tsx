@@ -26,6 +26,10 @@ export function VocabularyWordStatusTabs({ counts, current }: { counts: Record<V
                 scroll={false}
               >
                 {tab.label}
+                {/**
+                  * 読み上げの名前で、区分の名前と語数をつなげない（「まだ312」にしない）
+                  */}
+                {" "}
                 <span className={`rounded-full px-1.5 text-xs tabular-nums ${isCurrent ? "bg-raised text-fg" : "text-fg-faint"}`}>{counts[tab.status]}</span>
               </Link>
             </li>
