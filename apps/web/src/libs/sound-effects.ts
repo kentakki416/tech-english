@@ -11,57 +11,136 @@ import { buildChoicePopSamples } from "./choice-pop"
 const SOUND_EFFECT_STORAGE_KEY = "tech-english:vocabulary-sound"
 
 /**
- * 「シュッ」の長さ。めくる動き（animate-card-flip の 440ms）の前半で鳴り終わる短さにする
+ * 紙をめくる「サッ」の長さ。めくる動き（animate-card-flip の 440ms）の前半で鳴り終わる短さにする
  */
-const SWISH_SECONDS = 0.14
+const SWISH_SECONDS = 0.18
 
 /**
- * 音量の山（控えめにする）と、そこまでの時間（短すぎると始まりがブツッと鳴る）
+ * 音量の山（控えめにする）と、そこまでの時間。速く上げると擦れる音が硬くなるので、ゆっくり上げる
  */
-const SWISH_PEAK_GAIN = 0.12
-const SWISH_ATTACK_SECONDS = 0.025
+const SWISH_PEAK_GAIN = 0.15
+const SWISH_ATTACK_SECONDS = 0.05
+
+const SWISH_HIGHPASS_HZ = 400
+const SWISH_BAND_START_HZ = 900
+const SWISH_BAND_END_HZ = 1800
 
 /**
- * 全問正解の 1 音。黄緑の明かりが灯る印象の高めの音で、120ms で上がって 0.35 秒で消える。音量の山は「シュッ」と同じくらい控えめにする
+ * 音色の倍音 1 つ。ratio は基音に対する高さ、gain は基音に対する大きさ、decayRatio は基音に対する消える速さの時定数の比
  */
-const CHIME_START_HZ = 880
-const CHIME_PEAK_HZ = 1320
-const CHIME_RISE_SECONDS = 0.12
-const CHIME_SECONDS = 0.35
-const CHIME_PEAK_GAIN = 0.12
-const CHIME_ATTACK_SECONDS = 0.015
+type Overtone = { decayRatio: number, gain: number, ratio: number }
 
 /**
- * 正解の 2 音（ソから 5 度上のレへ上がる正弦波）。80ms ずらして重ね、合わせて 0.25 秒で鳴り終わる短さにして、帯を読む邪魔をしない
+ * 木の鍵盤をフェルトのマレットで打った音。マリンバの 4 倍の倍音を弱く短く足し、打った瞬間だけ木の当たりを出す
  */
-const CORRECT_NOTE_HZ = [784, 1175]
-const CORRECT_NOTE_GAP_SECONDS = 0.08
-const CORRECT_NOTE_SECONDS = 0.17
-const CORRECT_PEAK_GAIN = 0.1
-
-/**
- * 不正解の 1 音。責める音に聞こえないよう、ブザーではなく低めの柔らかい三角波を短く鳴らす
- */
-const WRONG_TONE_HZ = 220
-const WRONG_TONE_SECONDS = 0.2
-const WRONG_PEAK_GAIN = 0.08
-
-/**
- * 音の始まりで山まで上げる時間（短すぎると始まりがブツッと鳴る）
- */
-const TONE_ATTACK_SECONDS = 0.015
-
-/**
- * 学習パスのマスが灯る 2 音（B5 から E6 へ上がる正弦波）を 80ms ずらして重ね、約 0.36 秒で鳴り終わる。着地は低い三角波を短く 1 音
- */
-const TILE_LIGHT_NOTES = [
-  { delaySeconds: 0, frequency: 988, seconds: 0.16 },
-  { delaySeconds: 0.08, frequency: 1319, seconds: 0.28 },
+const MALLET_OVERTONES: readonly Overtone[] = [
+  { decayRatio: 1, gain: 1, ratio: 1 },
+  { decayRatio: 0.5, gain: 0.1, ratio: 2 },
+  { decayRatio: 0.2, gain: 0.16, ratio: 4 },
 ]
-const TILE_LIGHT_PEAK_GAIN = 0.12
-const LANDING_TONE_HZ = 330
-const LANDING_TONE_SECONDS = 0.09
-const LANDING_PEAK_GAIN = 0.1
+
+/**
+ * 柔らかいベルの音。わずかにずらした基音を重ねてゆっくりうねらせ、上の倍音ほど早く消す
+ */
+const BELL_OVERTONES: readonly Overtone[] = [
+  { decayRatio: 1, gain: 1, ratio: 1 },
+  { decayRatio: 0.9, gain: 0.2, ratio: 1.004 },
+  { decayRatio: 0.6, gain: 0.3, ratio: 2 },
+  { decayRatio: 0.35, gain: 0.08, ratio: 3 },
+]
+
+/**
+ * 丸い低い音。小さいスピーカーでは基音が聞こえにくいので、2 倍と 3 倍の倍音で高さを伝える
+ */
+const ROUND_OVERTONES: readonly Overtone[] = [
+  { decayRatio: 1, gain: 1, ratio: 1 },
+  { decayRatio: 0.7, gain: 0.35, ratio: 2 },
+  { decayRatio: 0.5, gain: 0.1, ratio: 3 },
+]
+
+/**
+ * 1 つの効果音の鳴らし方。attackSeconds で peakGain まで上げ、基音を decaySeconds の時定数で消す。
+ * glide があれば、高さを fromRatio 倍から seconds かけて本来の高さへ動かす
+ */
+type Voice = {
+  attackSeconds: number
+  decaySeconds: number
+  glide?: { fromRatio: number, seconds: number }
+  overtones: readonly Overtone[]
+  peakGain: number
+}
+
+type ScheduledNote = { delaySeconds: number, frequency: number }
+
+/**
+ * 全問正解。ド・ミ・ソ・レ（C4・E4・G4・D5）をベルの音で 60ms ずつずらして下から重ね、1 秒ほどかけて消す
+ */
+const COMPLETION_CHIME_NOTES: readonly ScheduledNote[] = [
+  { delaySeconds: 0, frequency: 261.63 },
+  { delaySeconds: 0.06, frequency: 329.63 },
+  { delaySeconds: 0.12, frequency: 392 },
+  { delaySeconds: 0.18, frequency: 587.33 },
+]
+const COMPLETION_CHIME_VOICE: Voice = { attackSeconds: 0.008, decaySeconds: 0.4, overtones: BELL_OVERTONES, peakGain: 0.042 }
+
+/**
+ * 正解。ソから 5 度上のレ（G4・D5）へ上がるマレットの 2 音を 90ms ずらして重ねる。帯を読む邪魔をしないよう、0.3 秒ほどで小さくする
+ */
+const CORRECT_NOTES: readonly ScheduledNote[] = [
+  { delaySeconds: 0, frequency: 392 },
+  { delaySeconds: 0.09, frequency: 587.33 },
+]
+const CORRECT_VOICE: Voice = { attackSeconds: 0.006, decaySeconds: 0.12, overtones: MALLET_OVERTONES, peakGain: 0.07 }
+
+/**
+ * 不正解。責める音に聞こえないよう、ブザーではなく低いラ（A3）の丸い 1 音をゆっくり立ち上げ、少し下がりながら消す
+ */
+const WRONG_NOTES: readonly ScheduledNote[] = [{ delaySeconds: 0, frequency: 220 }]
+const WRONG_VOICE: Voice = {
+  attackSeconds: 0.025,
+  decaySeconds: 0.12,
+  glide: { fromRatio: 1.06, seconds: 0.18 },
+  overtones: ROUND_OVERTONES,
+  peakGain: 0.065,
+}
+
+/**
+ * 学習パスのマスが灯る。ラから 4 度上のレ（A4・D5）へ上がるベルの 2 音を 80ms ずらして重ねる
+ */
+const TILE_LIGHT_NOTES: readonly ScheduledNote[] = [
+  { delaySeconds: 0, frequency: 440 },
+  { delaySeconds: 0.08, frequency: 587.33 },
+]
+const TILE_LIGHT_VOICE: Voice = { attackSeconds: 0.012, decaySeconds: 0.18, overtones: BELL_OVERTONES, peakGain: 0.07 }
+
+/**
+ * 学習パスでマスに着地する。低いソ（G3）をマレットで短く打ち、打った瞬間だけ高さを上げて「トン」と踏む感じを出す
+ */
+const LANDING_NOTES: readonly ScheduledNote[] = [{ delaySeconds: 0, frequency: 196 }]
+const LANDING_VOICE: Voice = {
+  attackSeconds: 0.004,
+  decaySeconds: 0.07,
+  glide: { fromRatio: 1.3, seconds: 0.03 },
+  overtones: MALLET_OVERTONES,
+  peakGain: 0.11,
+}
+
+/**
+ * オシレーターを止めるまでの長さ（基音の時定数の何倍か）。6 倍で山から約 52dB 下がり、止めても音が途切れて聞こえない
+ */
+const NOTE_LENGTH_IN_TIME_CONSTANTS = 6
+
+/**
+ * 出口で落とす高域。倍音の当たりとノイズの硬さを丸める
+ */
+const OUTPUT_LOWPASS_HZ = 4500
+
+/**
+ * 残響。響きの時定数 0.12 秒（約 0.8 秒で 60dB 下がる小さな部屋）を、元の音より 14dB ほど小さく足す
+ */
+const REVERB_SECONDS = 0.8
+const REVERB_DECAY_SECONDS = 0.12
+const REVERB_GAIN = 0.2
 
 /**
  * ポキンの高さを鳴らすたびに変える幅（±3%。同じ音が続いて機械的に聞こえないように）
@@ -79,6 +158,8 @@ let fallbackIsEnabled: boolean | null = null
  * 画面をまたいで 1 つだけ使う AudioContext（1 回分を開き直すたびに作ると、閉じない context が増えるため）
  */
 let sharedAudioContext: AudioContext | null = null
+
+const outputNodes = new WeakMap<AudioContext, AudioNode>()
 
 /**
  * 効果音のオン / オフの変化（この画面での切り替えと、別のタブでの localStorage の書き換え）を購読し、購読を解く関数を返す
@@ -106,7 +187,7 @@ const readIsSoundEnabled = (): boolean => {
 }
 
 /**
- * 効果音を鳴らす AudioContext を返す。画面をまたいで 1 つだけ作って sharedAudioContext に置き、
+ * 効果音を鳴らす AudioContext を返す。画面をまたいで 1 つだけ作って sharedAudioContext に置き、作るときに出口（残響）も作る。
  * AudioContext が無い・作れないブラウザと、ページでまだ一度も操作していないとき（URL を直接開いた直後など）は null を返す
  */
 const getAudioContext = (): AudioContext | null => {
@@ -119,6 +200,10 @@ const getAudioContext = (): AudioContext | null => {
   if (navigator.userActivation?.hasBeenActive === false) return null
   try {
     sharedAudioContext = new AudioContext()
+    /**
+     * 残響の素を作るのに数 ms かかるので、最初に鳴らすとき（演出の途中）に作らない
+     */
+    getOutputNode(sharedAudioContext)
   } catch {
     return null
   }
@@ -126,8 +211,88 @@ const getAudioContext = (): AudioContext | null => {
 }
 
 /**
- * 紙をめくる「シュッ」を 1 回鳴らす。
- * ノイズの低い成分を落とし、中高音の帯域を上へ動かして軽く抜ける音にする。鳴らすたびに高さを ±5% 変える
+ * 残響の素（インパルス応答）を作る。左右で別のノイズを REVERB_DECAY_SECONDS の時定数で減らし、2 乗の和を 1 にそろえる
+ */
+const buildReverbImpulse = (context: AudioContext): AudioBuffer => {
+  const length = Math.ceil(context.sampleRate * REVERB_SECONDS)
+  const impulse = context.createBuffer(2, length, context.sampleRate)
+  for (let channel = 0; channel < impulse.numberOfChannels; channel += 1) {
+    const samples = impulse.getChannelData(channel)
+    let energy = 0
+    for (let index = 0; index < length; index += 1) {
+      samples[index] = (Math.random() * 2 - 1) * Math.exp(-index / context.sampleRate / REVERB_DECAY_SECONDS)
+      energy += samples[index] ** 2
+    }
+    /**
+     * 残響の大きさを REVERB_GAIN だけで決めるため
+     */
+    const scale = 1 / Math.sqrt(energy)
+    for (let index = 0; index < length; index += 1) samples[index] *= scale
+  }
+  return impulse
+}
+
+/**
+ * 効果音をつなぐ出口を返す。高域を落としてから destination へ出し、同じ音を控えめな残響にも送る。context ごとに 1 回だけ作って outputNodes に覚える
+ */
+const getOutputNode = (context: AudioContext): AudioNode => {
+  const existingNode = outputNodes.get(context)
+  if (existingNode) return existingNode
+
+  const lowpass = context.createBiquadFilter()
+  lowpass.type = "lowpass"
+  lowpass.frequency.value = OUTPUT_LOWPASS_HZ
+
+  const reverb = context.createConvolver()
+  /**
+   * ブラウザの正規化は、残響の素の長さと sampleRate で小さくする量が変わるので使わず、buildReverbImpulse でそろえる
+   */
+  reverb.normalize = false
+  reverb.buffer = buildReverbImpulse(context)
+
+  const reverbGain = context.createGain()
+  reverbGain.gain.value = REVERB_GAIN
+
+  lowpass.connect(context.destination)
+  lowpass.connect(reverb).connect(reverbGain).connect(context.destination)
+  outputNodes.set(context, lowpass)
+  return lowpass
+}
+
+/**
+ * notes の音を voice の鳴らし方で、それぞれの遅れで重ねて鳴らす。1 つの音は voice の倍音ごとに正弦波を 1 つずつ使う
+ */
+const playNotes = (context: AudioContext, notes: readonly ScheduledNote[], voice: Voice) => {
+  const output = getOutputNode(context)
+  for (const note of notes) {
+    const startAt = context.currentTime + note.delaySeconds
+    const peakAt = startAt + voice.attackSeconds
+    const stopAt = peakAt + voice.decaySeconds * NOTE_LENGTH_IN_TIME_CONSTANTS
+    for (const overtone of voice.overtones) {
+      const frequency = note.frequency * overtone.ratio
+      const oscillator = context.createOscillator()
+      if (voice.glide) {
+        oscillator.frequency.setValueAtTime(frequency * voice.glide.fromRatio, startAt)
+        oscillator.frequency.exponentialRampToValueAtTime(frequency, startAt + voice.glide.seconds)
+      } else {
+        oscillator.frequency.setValueAtTime(frequency, startAt)
+      }
+
+      const gain = context.createGain()
+      gain.gain.setValueAtTime(0, startAt)
+      gain.gain.linearRampToValueAtTime(voice.peakGain * overtone.gain, peakAt)
+      gain.gain.setTargetAtTime(0, peakAt, voice.decaySeconds * overtone.decayRatio)
+
+      oscillator.connect(gain).connect(output)
+      oscillator.start(startAt)
+      oscillator.stop(stopAt)
+    }
+  }
+}
+
+/**
+ * 紙をめくる「サッ」を 1 回鳴らす。
+ * ノイズの低い成分を落とし、中音の帯域を上へ動かして柔らかく抜ける音にする。鳴らすたびに高さを ±5% 変える
  */
 const playSwish = (context: AudioContext) => {
   const now = context.currentTime
@@ -142,108 +307,48 @@ const playSwish = (context: AudioContext) => {
 
   const highpass = context.createBiquadFilter()
   highpass.type = "highpass"
-  highpass.frequency.value = 1400
+  highpass.frequency.value = SWISH_HIGHPASS_HZ
 
   const bandpass = context.createBiquadFilter()
   bandpass.type = "bandpass"
-  bandpass.Q.value = 1.1
-  bandpass.frequency.setValueAtTime(2800, now)
-  bandpass.frequency.exponentialRampToValueAtTime(5600, now + SWISH_SECONDS)
+  bandpass.Q.value = 0.9
+  bandpass.frequency.setValueAtTime(SWISH_BAND_START_HZ, now)
+  bandpass.frequency.exponentialRampToValueAtTime(SWISH_BAND_END_HZ, now + SWISH_SECONDS)
 
   const gain = context.createGain()
   gain.gain.setValueAtTime(0.0001, now)
   gain.gain.linearRampToValueAtTime(SWISH_PEAK_GAIN, now + SWISH_ATTACK_SECONDS)
   gain.gain.exponentialRampToValueAtTime(0.0001, now + SWISH_SECONDS)
 
-  source.connect(highpass).connect(bandpass).connect(gain).connect(context.destination)
+  source.connect(highpass).connect(bandpass).connect(gain).connect(getOutputNode(context))
   source.start(now)
   source.stop(now + SWISH_SECONDS)
 }
 
 /**
- * 全問正解の 1 音を鳴らす。三角波を CHIME_START_HZ から CHIME_PEAK_HZ へ上げ、CHIME_SECONDS で消す
+ * 全問正解の 4 音を、ベルの音で下から重ねて鳴らす
  */
-const playCompletionChime = (context: AudioContext) => {
-  const now = context.currentTime
-  const oscillator = context.createOscillator()
-  oscillator.type = "triangle"
-  oscillator.frequency.setValueAtTime(CHIME_START_HZ, now)
-  oscillator.frequency.exponentialRampToValueAtTime(CHIME_PEAK_HZ, now + CHIME_RISE_SECONDS)
-
-  const gain = context.createGain()
-  gain.gain.setValueAtTime(0.0001, now)
-  gain.gain.linearRampToValueAtTime(CHIME_PEAK_GAIN, now + CHIME_ATTACK_SECONDS)
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + CHIME_SECONDS)
-
-  oscillator.connect(gain).connect(context.destination)
-  oscillator.start(now)
-  oscillator.stop(now + CHIME_SECONDS)
-}
+const playCompletionChime = (context: AudioContext) => playNotes(context, COMPLETION_CHIME_NOTES, COMPLETION_CHIME_VOICE)
 
 /**
- * 1 つの音を、startAt から seconds の間、type の波形・frequency の高さで鳴らす。TONE_ATTACK_SECONDS で peakGain まで上げ、終わりまでに指数で消す
+ * 正解の 2 音を、マレットの音で上がるように鳴らす
  */
-const playTone = (
-  context: AudioContext,
-  { frequency, peakGain, seconds, startAt, type }: { frequency: number, peakGain: number, seconds: number, startAt: number, type: OscillatorType },
-) => {
-  const oscillator = context.createOscillator()
-  oscillator.type = type
-  oscillator.frequency.setValueAtTime(frequency, startAt)
-
-  const gain = context.createGain()
-  gain.gain.setValueAtTime(0.0001, startAt)
-  gain.gain.linearRampToValueAtTime(peakGain, startAt + TONE_ATTACK_SECONDS)
-  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + seconds)
-
-  oscillator.connect(gain).connect(context.destination)
-  oscillator.start(startAt)
-  oscillator.stop(startAt + seconds)
-}
+const playCorrectChime = (context: AudioContext) => playNotes(context, CORRECT_NOTES, CORRECT_VOICE)
 
 /**
- * 正解の 2 音（ソとレの正弦波）を、CORRECT_NOTE_GAP_SECONDS ずらして重ねて鳴らす
+ * 不正解の低い 1 音を、少し下げながら鳴らす
  */
-const playCorrectChime = (context: AudioContext) => {
-  CORRECT_NOTE_HZ.forEach((frequency, index) => {
-    playTone(context, {
-      frequency,
-      peakGain: CORRECT_PEAK_GAIN,
-      seconds: CORRECT_NOTE_SECONDS,
-      startAt: context.currentTime + index * CORRECT_NOTE_GAP_SECONDS,
-      type: "sine",
-    })
-  })
-}
+const playWrongTone = (context: AudioContext) => playNotes(context, WRONG_NOTES, WRONG_VOICE)
 
 /**
- * 不正解の 1 音（低めの三角波）を短く鳴らす
+ * 学習パスのマスが灯る 2 音を、ベルの音で上がるように鳴らす
  */
-const playWrongTone = (context: AudioContext) => {
-  playTone(context, { frequency: WRONG_TONE_HZ, peakGain: WRONG_PEAK_GAIN, seconds: WRONG_TONE_SECONDS, startAt: context.currentTime, type: "triangle" })
-}
+const playTileLightTones = (context: AudioContext) => playNotes(context, TILE_LIGHT_NOTES, TILE_LIGHT_VOICE)
 
 /**
- * 学習パスのマスが灯る 2 音（B5 と E6 の正弦波）を、TILE_LIGHT_NOTES の遅れで重ねて鳴らす
+ * 学習パスでマスに着地したときの低い 1 音を、マレットで短く鳴らす
  */
-const playTileLightTones = (context: AudioContext) => {
-  for (const note of TILE_LIGHT_NOTES) {
-    playTone(context, {
-      frequency: note.frequency,
-      peakGain: TILE_LIGHT_PEAK_GAIN,
-      seconds: note.seconds,
-      startAt: context.currentTime + note.delaySeconds,
-      type: "sine",
-    })
-  }
-}
-
-/**
- * 学習パスでマスに着地したときの、低い三角波の 1 音を短く鳴らす
- */
-const playLandingTone = (context: AudioContext) => {
-  playTone(context, { frequency: LANDING_TONE_HZ, peakGain: LANDING_PEAK_GAIN, seconds: LANDING_TONE_SECONDS, startAt: context.currentTime, type: "triangle" })
-}
+const playLandingTone = (context: AudioContext) => playNotes(context, LANDING_NOTES, LANDING_VOICE)
 
 /**
  * 選択肢を選んだときの「ポキン」を、鳴らすたびに高さを ±CHOICE_POP_PITCH_JITTER の幅で変えて鳴らす
@@ -284,7 +389,7 @@ export function useSoundEffects() {
   }, [isEnabled])
 
   /**
-   * 全問正解の 1 音を鳴らす
+   * 全問正解の音を鳴らす
    */
   const playChime = useCallback(() => playWith(playCompletionChime), [playWith])
 
@@ -299,7 +404,7 @@ export function useSoundEffects() {
   const playCorrect = useCallback(() => playWith(playCorrectChime), [playWith])
 
   /**
-   * カードをめくる「シュッ」を鳴らす
+   * カードをめくる「サッ」を鳴らす
    */
   const playFlip = useCallback(() => playWith(playSwish), [playWith])
 
