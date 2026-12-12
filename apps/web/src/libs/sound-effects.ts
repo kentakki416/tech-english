@@ -159,9 +159,6 @@ let fallbackIsEnabled: boolean | null = null
  */
 let sharedAudioContext: AudioContext | null = null
 
-/**
- * AudioContext ごとの出口。残響の素を鳴らすたびに作り直さないよう、1 回だけ作って覚える
- */
 const outputNodes = new WeakMap<AudioContext, AudioNode>()
 
 /**
@@ -204,7 +201,7 @@ const getAudioContext = (): AudioContext | null => {
   try {
     sharedAudioContext = new AudioContext()
     /**
-     * 残響の素を作るのにも数 ms かかるので、AudioContext と一緒に作り、最初に鳴らすときに画面の動きを止めない
+     * 残響の素を作るのに数 ms かかるので、最初に鳴らすとき（演出の途中）に作らない
      */
     getOutputNode(sharedAudioContext)
   } catch {
