@@ -32,6 +32,11 @@ const webEnvSchema = z.object({
    * 空文字は設定の書き出しで値を空にしたときに来るので、無いのと同じに扱う
    */
   SHOW_DESIGN_MENU: z.enum(["", "false", "true"]).default("false").transform(value => value === "true"),
+
+  /**
+   * Vercel がビルドと実行のときに渡すデプロイの種類。Vercel の外（手元・CI）では無い
+   */
+  VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
 })
 
 const result = webEnvSchema.safeParse(process.env)

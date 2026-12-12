@@ -7,6 +7,7 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { SubmitButton } from "@/components/ui/SubmitButton"
 import { logoutAction } from "@/features/auth/auth.actions"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
+import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
 import { getUser } from "@/features/user/get-user"
 import { redirectIfSessionRejected } from "@/libs/session"
 
@@ -26,7 +27,7 @@ const listTimezoneOptions = (current: string): string[] => {
 
 /**
  * 設定の頁。目標のフォーム（保存で saveGoalAction）、タイムゾーンの選択（変えると updateTimezoneAction）、リマインダーの案内、
- * ログアウトのボタン（logoutAction）、アカウントの削除の頁へのリンクを表示する
+ * ログアウトのボタン（logoutAction）、法務の文書へのリンク、アカウントの削除の頁へのリンクを表示する
  */
 export default async function SettingsPage() {
   const [user, { goal }] = await Promise.all([getUser(), learningRecordApi.getGoal()]).catch(redirectIfSessionRejected)
@@ -57,6 +58,19 @@ export default async function SettingsPage() {
           <form action={logoutAction}>
             <SubmitButton className="mt-4" pendingLabel="ログアウトしています…" variant="secondary">ログアウト</SubmitButton>
           </form>
+        </section>
+
+        <section aria-labelledby="legal-heading">
+          <h2 className="text-base font-semibold text-fg" id="legal-heading">規約とポリシー</h2>
+          <ul className="mt-2">
+            {LEGAL_DOCUMENTS.map(document => (
+              <li key={document.slug}>
+                <Link className={`inline-flex min-h-11 items-center rounded-sm text-sm text-fg-muted underline underline-offset-4 hover:text-fg ${FOCUS_RING_CLASS}`} href={document.href}>
+                  {document.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="danger-heading" className="rounded-xl border border-wrong/40">
