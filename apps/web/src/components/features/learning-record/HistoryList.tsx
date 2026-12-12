@@ -11,7 +11,7 @@ import { formatDateHeading, formatStudyMinutes } from "@/libs/format"
 
 /**
  * 学習履歴を、学習した日の見出し（日付と合計の学習時間）ごとに、読解・文法・単語帳の行を時刻の新しい順で並べる。行を押すとその学習の画面へ進む。
- * 「さらに表示」を押すと、Route Handler（`/api/user/history`）から前の日の続きを取得して後ろに足す。学習した日が 1 つも無ければ、問題一覧へのボタンだけを出す
+ * 「さらに表示」を押すと、Route Handler（`/api/user/history`）から前の日の続きを取得して後ろに足す。学習した日が 1 つも無ければ、ホームへのボタンだけを出す
  */
 export function HistoryList({
   initialDays,
@@ -50,7 +50,7 @@ export function HistoryList({
     return (
       <div className="mt-8 rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
         <p className="text-base font-medium text-fg">まだ学習の記録はありません。</p>
-        <ButtonLink className="mt-5" href="/passages">問題一覧</ButtonLink>
+        <ButtonLink className="mt-5" href="/">ホームで学習をはじめる</ButtonLink>
       </div>
     )
   }
