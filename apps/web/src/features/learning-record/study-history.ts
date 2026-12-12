@@ -54,7 +54,7 @@ export const getStudyHistoryEntryTitle = (entry: StudyHistoryEntryResponse): str
   case "grammar_section":
     return entry.title ?? "公開を終えた節"
   case "grammar_test":
-    return entry.title ?? "章末テスト"
+    return entry.title ?? "公開を終えた章の章末テスト"
   case "vocabulary":
     return "単語帳"
   }
@@ -76,7 +76,7 @@ export const buildStudyHistoryEntryHref = (entry: StudyHistoryEntryResponse): st
 }
 
 /**
- * 学習履歴の行の結果の文（文法の節は「正解 1 / 2」、章末テストは「7 / 9」、単語帳は「6 枚（覚えた 4）」）を返す。
+ * 学習履歴の行の結果の文（文法の節は「正解 1 / 2」、章末テストは「正解 7 / 9」、単語帳は「6 枚（覚えた 4）」）を返す。
  * 読解（正誤のマスで出す）と、答えずに完了だけした日の文法の節は空文字
  */
 export const formatStudyHistoryEntryResult = (entry: StudyHistoryEntryResponse): string => {
@@ -86,7 +86,7 @@ export const formatStudyHistoryEntryResult = (entry: StudyHistoryEntryResponse):
   case "grammar_section":
     return entry.answer_count === 0 ? "" : `正解 ${entry.correct_answer_count} / ${entry.answer_count}`
   case "grammar_test":
-    return `${entry.correct_count} / ${entry.exercise_count}`
+    return `正解 ${entry.correct_count} / ${entry.exercise_count}`
   case "vocabulary":
     return `${entry.card_count} 枚（覚えた ${entry.remembered_count}）`
   }

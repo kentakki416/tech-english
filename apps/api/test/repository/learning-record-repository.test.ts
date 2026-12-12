@@ -408,7 +408,7 @@ describe("LearningRecordRepository", () => {
         await insertVocabularyReview(user.id, card.id, { activeSeconds: 20, grade: "forgot", studyDate: "2026-10-05", createdAt: parseIsoDate("2026-10-05T02:30:15.250Z") })
         await insertVocabularyReview(user.id, card.id, { activeSeconds: 5, grade: "remembered", studyDate: "2026-10-11", createdAt: parseIsoDate("2026-10-11T03:00:00.000Z") })
         await insertVocabularyReview(user.id, card.id, { activeSeconds: 10, studyDate: "2026-10-12", createdAt: parseIsoDate("2026-10-12T01:00:00.000Z") })
-        await insertVocabularyReview(other.id, otherCard.id, { activeSeconds: 99, studyDate: "2026-10-05", createdAt: parseIsoDate("2026-10-05T09:00:00.000Z") })
+        await insertVocabularyReview(other.id, otherCard.id, { activeSeconds: 50, studyDate: "2026-10-05", createdAt: parseIsoDate("2026-10-05T09:00:00.000Z") })
 
         expect(await learningRecordRepository.summarizeVocabularyByDate(user.id, { from: "2026-10-05", to: "2026-10-11" })).toEqual([
           { cardCount: 2, lastReviewedAt: parseIsoDate("2026-10-05T02:30:15.250Z"), rememberedCount: 1, studyDate: "2026-10-05", studySeconds: 30 },

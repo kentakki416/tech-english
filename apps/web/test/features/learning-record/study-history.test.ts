@@ -56,7 +56,7 @@ describe("学習履歴の行の表示", () => {
     it.each([
       [READING, "読解", "reading-301", "21:10", 312, "Synchronizing with Effects", "/attempts/301/result", "", "アシストあり"],
       [GRAMMAR_SECTION, "文法", "grammar_section-passive-voice.basics", "20:45", 220, "受動態の基本", "/grammar/passive-voice/basics", "正解 3 / 4", "完了"],
-      [GRAMMAR_TEST, "文法", "grammar_test-9", "18:30", 540, "章末テスト：受動態", "/grammar/passive-voice/test", "7 / 9", "合格"],
+      [GRAMMAR_TEST, "文法", "grammar_test-9", "18:30", 540, "章末テスト：受動態", "/grammar/passive-voice/test", "正解 7 / 9", "合格"],
       [VOCABULARY, "単語", "vocabulary", "19:03", 84, "単語帳", "/vocabulary", "6 枚（覚えた 4）", ""],
     ])("%o の種類・key・時刻・秒数・題名・行き先・結果・補足", (entry, label, key, time, seconds, title, href, result, note) => {
       expect(getStudyHistoryKindLabel(entry)).toBe(label)
@@ -81,7 +81,7 @@ describe("学習履歴の行の表示", () => {
     it("今は見えない章の文法の行は、種類だけを題名にして行き先を持たない", () => {
       expect(getStudyHistoryEntryTitle({ ...GRAMMAR_SECTION, title: null })).toBe("公開を終えた節")
       expect(buildStudyHistoryEntryHref({ ...GRAMMAR_SECTION, title: null })).toBeNull()
-      expect(getStudyHistoryEntryTitle({ ...GRAMMAR_TEST, title: null })).toBe("章末テスト")
+      expect(getStudyHistoryEntryTitle({ ...GRAMMAR_TEST, title: null })).toBe("公開を終えた章の章末テスト")
       expect(buildStudyHistoryEntryHref({ ...GRAMMAR_TEST, title: null })).toBeNull()
     })
   })

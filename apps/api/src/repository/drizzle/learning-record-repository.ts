@@ -591,9 +591,6 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     return { ...row, studySeconds: row.studySeconds + review.studySeconds + grammar.studySeconds }
   }
 
-  /**
-   * ユーザーの章末テストの採点（kind = 'test' の行）を id の順に返す。sectionKey を渡すとその章だけ。correct_count が NULL の行があれば throw する
-   */
   public async summarizeVocabularyByDate(userId: number, range: { from: string; to: string }): Promise<VocabularyStudyDay[]> {
     const rows = await this._db
       .select({
@@ -613,6 +610,9 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     return rows.map((row) => ({ ...row, lastReviewedAt: convertUtcTimestampTextToDate(row.lastReviewedAt) }))
   }
 
+  /**
+   * ユーザーの章末テストの採点（kind = 'test' の行）を id の順に返す。sectionKey を渡すとその章だけ。correct_count が NULL の行があれば throw する
+   */
   private async _findGrammarTestRecords(
     reader: DrizzleClient["$primary"],
     userId: number,
