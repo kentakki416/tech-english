@@ -1,4 +1,10 @@
-import { findSurfaceRange, type ExtractedSentence, extractSentence, type VocabularyMeaningSource } from "@repo/domain"
+import {
+  findSurfaceRange,
+  type ExtractedSentence,
+  extractSentence,
+  shortenDictionaryMeaning,
+  type VocabularyMeaningSource,
+} from "@repo/domain"
 
 import type { VocabularyEncounter } from "../repository"
 
@@ -21,6 +27,7 @@ export type VocabularyCardView = {
    * 1 文を切り出したブロックの index（1 文の読み上げの区間を求めるのに使う。レスポンスには出さない）。1 文が無い・最初の束の例文なら null
    */
   sentenceBlockIndex: number | null
+  shortMeaningJa: string
   /**
    * 答える前の段階。新しい単語は null
    */
@@ -75,6 +82,7 @@ export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: numbe
       partOfSpeech: glossary.partOfSpeech,
       sentence: block ? extractSentence(block.text, { end: glossary.endOffset, start: glossary.startOffset }) : null,
       sentenceBlockIndex: block ? glossary.blockIndex : null,
+      shortMeaningJa: glossary.meaningJa,
       surface: glossary.surface,
     }
   }
@@ -88,6 +96,7 @@ export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: numbe
       partOfSpeech: starter.partOfSpeech,
       sentence: buildStarterSentence(starter.sentence, encounter.surface),
       sentenceBlockIndex: null,
+      shortMeaningJa: starter.meaningJa,
       surface: encounter.surface,
     }
   }
@@ -104,6 +113,7 @@ export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: numbe
     partOfSpeech: null,
     sentence: found?.sentence ?? null,
     sentenceBlockIndex: found?.blockIndex ?? null,
+    shortMeaningJa: shortenDictionaryMeaning(encounter.dictionaryMeaningJa),
     surface: encounter.surface,
   }
 }

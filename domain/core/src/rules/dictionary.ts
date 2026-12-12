@@ -117,3 +117,115 @@ export const pickFirstEntry = (candidates: string[], entries: DictionaryEntry[])
   }
   return null
 }
+
+const SHORT_MEANING_MAX_GLOSSES = 3
+
+const SHORT_MEANING_MAX_LENGTH = 20
+
+/**
+ * 英和辞書（EJDict-hand）の意味の語義の区切り
+ */
+const SENSE_SEPARATOR_PATTERN = /\s+\/\s+/
+
+const GLOSS_SEPARATOR_PATTERN = /[,;、]/
+
+/**
+ * 中身ごと外す注記。用法の《米》《+『to』+『名』》、補足の (…の)・(brightness)、省ける部分の [高]、品詞の {名}、分野の 【哲】
+ */
+const NOTE_PATTERN = /《[^《》]*》|\([^()]*\)|\[[^[\]]*\]|\{[^{}]*\}|【[^【】]*】/g
+
+/**
+ * 〈U〉〈C〉 のような英字だけの文法の記号
+ */
+const GRAMMAR_LABEL_PATTERN = /^[A-Za-z]+$/
+
+/**
+ * 目的語を表す〈〉（〈人〉を・〈物〉から）の後に続く助詞。〈〉の後に助詞が無ければ、〈略〉〈自〉〈数学〉のような記号とみなす
+ */
+const PLACEHOLDER_PARTICLES = ["を", "に", "の", "と", "が", "で", "へ", "から", "より"]
+
+/**
+ * 英字 2 文字で始まる訳語。A型フレーム・Tシャツのように英字 1 文字で始まるものは日本語の訳語として扱う
+ */
+const ENGLISH_LED_GLOSS_PATTERN = /^[A-Za-z]{2}/
+
+/**
+ * 英語で始まっても訳語として残す、変化形の案内（speakの過去・sayの過去・過去分詞・childの複数形）
+ */
+const INFLECTION_GUIDE_PATTERN = /^[A-Za-z][A-Za-z' .-]*の(?:過去|現在分詞|複数|単数|三人称|二人称|比較級|最上級|短縮|縮約|女性形|強調形|強意形|異形)/
+
+/**
+ * text から NOTE_PATTERN の注記を外す。入れ子の注記（(…(…))）も外れるよう、外れなくなるまで繰り返す
+ */
+const removeNotes = (text: string): string => {
+  const removed = text.replace(NOTE_PATTERN, "")
+  return removed === text ? text : removeNotes(removed)
+}
+
+/**
+ * 〈〉を、辞書の目的語の書き方の「…」にそろえる。中身が を・に で終われば「…を」「…に」、後ろに助詞が続けば「…」にし、
+ * 文法の記号（〈C〉〈略〉）と主語（〈機械などが〉）は外す
+ */
+const replaceAngleBracket = (match: string, content: string, offset: number, text: string): string => {
+  if (GRAMMAR_LABEL_PATTERN.test(content) || content.endsWith("が")) return ""
+  if (content.endsWith("を") || content.endsWith("に")) return `…${content.slice(-1)}`
+  const following = text.slice(offset + match.length)
+  return PLACEHOLDER_PARTICLES.some((particle) => following.startsWith(particle)) ? "…" : ""
+}
+
+/**
+ * 語義 1 つから記号と注記を外し、最初の訳語を返す。続く「…」は 1 つにまとめ、「…」だけの訳語は飛ばす。訳語が残らなければ null
+ */
+const findHeadGloss = (sense: string): string | null => {
+  const plainSense = removeNotes(sense)
+    .replace(/〈([^〈〉]*)〉/g, replaceAngleBracket)
+    .replace(/[『』]/g, "")
+    .replace(/…+/g, "…")
+  const glosses = plainSense
+    .split(GLOSS_SEPARATOR_PATTERN)
+    .map((gloss) => gloss.replace(/\s+/g, " ").trim())
+    .filter((gloss) => gloss.length > 0 && gloss !== "…")
+  return glosses[0] ?? null
+}
+
+/**
+ * 訳語が英語で始まる略語・記号の説明（clear air turbulence晴天乱流・heliumの化学記号）かを返す。変化形の案内（speakの過去）は含めない
+ */
+const isEnglishLedGloss = (gloss: string): boolean => ENGLISH_LED_GLOSS_PATTERN.test(gloss) && !INFLECTION_GUIDE_PATTERN.test(gloss)
+
+/**
+ * text が SHORT_MEANING_MAX_LENGTH を超えるなら、末尾を「…」にして SHORT_MEANING_MAX_LENGTH 文字に切る
+ */
+const truncateShortMeaning = (text: string): string =>
+  text.length > SHORT_MEANING_MAX_LENGTH ? `${text.slice(0, SHORT_MEANING_MAX_LENGTH - 1)}…` : text
+
+/**
+ * 英和辞書の意味（『』《》〈〉 付きの全文）を、記号を外した短い意味にする。
+ * 語義ごとに記号と注記を外した最初の訳語を取り、同じ訳語と、ほかに訳語があるときの英語で始まる訳語を除いて、前から SHORT_MEANING_MAX_GLOSSES 個まで
+ * 「、」でつなげて SHORT_MEANING_MAX_LENGTH 文字に収まるところまで並べる。最初の訳語だけで超えるなら末尾を「…」にして切り、
+ * どの語義にも訳語が残らなければ元の全文を切って返す
+ */
+export const shortenDictionaryMeaning = (meaningJa: string): string => {
+  const headGlosses = [
+    ...new Set(
+      meaningJa
+        .trim()
+        .split(SENSE_SEPARATOR_PATTERN)
+        .map(findHeadGloss)
+        .filter((gloss): gloss is string => gloss !== null),
+    ),
+  ]
+  /**
+   * EJDict-hand は大文字の略語（CAT = clear air turbulence）や元素記号の語義を同じ見出し語の先頭に入れているため
+   */
+  const japaneseGlosses = headGlosses.filter((gloss) => !isEnglishLedGloss(gloss))
+  const [firstGloss, ...restGlosses] = (japaneseGlosses.length > 0 ? japaneseGlosses : headGlosses).slice(0, SHORT_MEANING_MAX_GLOSSES)
+  if (firstGloss === undefined) return truncateShortMeaning(meaningJa.trim())
+  let shortMeaning = truncateShortMeaning(firstGloss)
+  for (const gloss of restGlosses) {
+    const extended = `${shortMeaning}、${gloss}`
+    if (extended.length > SHORT_MEANING_MAX_LENGTH) break
+    shortMeaning = extended
+  }
+  return shortMeaning
+}

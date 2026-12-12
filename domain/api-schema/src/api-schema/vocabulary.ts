@@ -62,6 +62,10 @@ const vocabularyWordContentSchema = z.object({
     .object({ highlight_end: z.number().int(), highlight_start: z.number().int(), text: z.string() })
     .nullable(),
   /**
+   * 短い意味。英和辞書の意味は、記号を外して前から数個の語義の訳語を 1 つずつ並べたもの。用語集と最初の束の意味は meaning_ja と同じ
+   */
+  short_meaning_ja: z.string(),
+  /**
    * 本文中（最初の束は例文の中）の表記
    */
   surface: z.string(),

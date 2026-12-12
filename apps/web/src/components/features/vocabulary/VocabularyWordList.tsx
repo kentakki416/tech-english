@@ -16,7 +16,8 @@ import {
 import { defineClassNames } from "@/libs/class-names"
 import { formatDayLabel } from "@/libs/format"
 
-import { CardMeaning, listMeaningSenses, PaperSheet } from "./PaperCard"
+import { CardMeaning } from "./CardMeaning"
+import { PaperSheet } from "./PaperCard"
 import { SentenceText } from "./SentenceText"
 
 /**
@@ -69,7 +70,7 @@ function WordDetail({ word }: { word: VocabularyWordResponse }) {
 }
 
 /**
- * 単語の一覧の 1 行。見出し語と品詞・最初の意味・段階を出し、押すと下に意味と出会った 1 文のカードを開く（もう一度押すと閉じる）
+ * 単語の一覧の 1 行。見出し語と品詞・短い意味・段階を出し、押すと下に意味と出会った 1 文のカードを開く（もう一度押すと閉じる）
  */
 function WordRow({ word }: { word: VocabularyWordResponse }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -82,7 +83,7 @@ function WordRow({ word }: { word: VocabularyWordResponse }) {
             <span className="min-w-0 font-reading text-[17px] font-semibold text-fg [overflow-wrap:anywhere]">{word.lemma}</span>
             {word.part_of_speech && <span className="shrink-0 text-[11px] text-fg-faint">{word.part_of_speech}</span>}
           </span>
-          <span className="mt-0.5 block truncate text-sm text-fg-muted">{listMeaningSenses(word)[0]}</span>
+          <span className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{word.short_meaning_ja}</span>
         </span>
         <StageMeter stage={word.stage} />
         <svg

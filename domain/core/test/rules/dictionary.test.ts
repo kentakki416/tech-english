@@ -1,4 +1,4 @@
-import { generateLookupCandidates, pickFirstEntry } from "../../src/rules/dictionary"
+import { generateLookupCandidates, pickFirstEntry, shortenDictionaryMeaning } from "../../src/rules/dictionary"
 import type { DictionaryEntry } from "../../src/types/dictionary"
 
 const FIXED_DATE = new Date("2026-10-12T00:00:00.000Z")
@@ -112,6 +112,108 @@ describe("pickFirstEntry", () => {
     it("どの候補も無ければ null を返す", () => {
       expect(pickFirstEntry(["xyzzy"], [buildEntry(1, "run")])).toBeNull()
       expect(pickFirstEntry(["run"], [])).toBeNull()
+    })
+  })
+})
+
+describe("shortenDictionaryMeaning", () => {
+  describe("正常系", () => {
+    it("記号を外し、最初の 3 つの語義から最初の訳語を 1 つずつ「、」でつなげる（EJDict-hand の gallery）", () => {
+      const gallery = [
+        "『回廊』,歩廊",
+        "(広間などの上部に突き出た)『さじき』,(特に)(劇場の)天井さじき;(議場などの)傍聴席",
+        "《the ~》《集合的に》天井さじきの見物人,大向こう",
+        "画廊,美術品陳列場(室)",
+        "《集合的に》(ゴルフ試合などの)見物人;(国会などの)傍聴人",
+        "(鉱山の)坑道",
+      ].join(" / ")
+
+      expect(shortenDictionaryMeaning(gallery)).toBe("回廊、さじき、天井さじきの見物人")
+    })
+
+    it.each([
+      ["『』は記号だけを外す", "『環境』", "環境"],
+      ["《》は中身ごと外す", "《米》《話》『休暇』", "休暇"],
+      ["() は中身ごと外す（入れ子も）", "(…の(すぐれた))成果(業績)", "成果"],
+      ["[] は中身ごと外す", "産出[高]", "産出"],
+      ["{} は中身ごと外す", "{名}感情", "感情"],
+      ["【】は中身ごと外す", "【コンピュータ】競合", "競合"],
+      ["〈U〉〈C〉 のような英字だけの〈〉は中身ごと外す", "〈U〉〈C〉『価値』", "価値"],
+      ["主語の〈〉（が で終わる）は中身ごと外す", "〈機械などが〉『機能を果たす』", "機能を果たす"],
+      ["後ろに助詞が続く〈〉は目的語として「…」にする", "〈部隊など〉を配置する", "…を配置する"],
+      ["中身が を・に で終わる〈〉は「…を」「…に」にする", "〈計画などを〉中止する / 〈人〉に頼む", "…を中止する、…に頼む"],
+      ["後ろに助詞が続かない〈〉は記号として外す", "〈略〉ヘルツ", "ヘルツ"],
+      ["語義の中の訳語は , ; 、 で区切り、最初の 1 つを取る", "近づく,接近する / 例;実例 / 場合、事情", "近づく、例、場合"],
+      ["訳語の前後の空白を除き、中の空白は 1 つにする", "  存在  する (existence); もの", "存在 する"],
+      ["続く「…」は 1 つにまとめる", "…〈人〉を説得する", "…を説得する"],
+      ["「…」だけの訳語は飛ばし、同じ語義の次の訳語を取る", "…,やつ", "やつ"],
+    ])("%s", (_label, meaningJa, expected) => {
+      expect(shortenDictionaryMeaning(meaningJa)).toBe(expected)
+    })
+
+    it("語義が 3 つ以下なら全部の語義の訳語を並べる", () => {
+      expect(shortenDictionaryMeaning("『例』,実例 / 場合")).toBe("例、場合")
+    })
+
+    it("4 つ目からの訳語は入れない（境界値）", () => {
+      expect(shortenDictionaryMeaning("枝 / 支流 / 支店 / 部門")).toBe("枝、支流、支店")
+    })
+
+    it("同じ訳語は 1 つにし、数えずに次の語義の訳語を入れる", () => {
+      expect(shortenDictionaryMeaning("『近づく』 / 〈時が〉『近づく』 / 接近 / 入り口")).toBe("近づく、接近、入り口")
+    })
+
+    it("記号と注記を外すと訳語が残らない語義は飛ばす", () => {
+      expect(shortenDictionaryMeaning("《the ~》 / 〈C〉(鉱山の)坑道 / 画廊")).toBe("坑道、画廊")
+    })
+
+    it("記号しか無い語義（〈他〉だけ）は飛ばす（EJDict-hand の decay）", () => {
+      expect(shortenDictionaryMeaning("『腐る』,朽ちる / 〈他〉 / …を『腐らせる』")).toBe("腐る、…を腐らせる")
+    })
+
+    it.each([
+      ["cat", "clear air turbulence晴天乱流 / 『猫』;(ライオン,トラ,ヒョウなどの)ネコ科の動物", "猫"],
+      ["scientist", "Christian Science Churchの正式名 / 『科学者』,自然科学者", "科学者"],
+      ["in", "Indiana / indiumの化学記号 / 《位置》『…の中に』 / 《時間》…において", "…の中に、…において"],
+    ])("英語で始まる略語・記号の訳語は、ほかに訳語があれば使わない（EJDict-hand の %s）", (_word, meaningJa, expected) => {
+      expect(shortenDictionaryMeaning(meaningJa)).toBe(expected)
+    })
+
+    it("変化形の案内（speakの過去）は英語で始まっても使う（EJDict-hand の spoke）", () => {
+      expect(shortenDictionaryMeaning("speakの過去 / (車輪の)輻(や),スポーク / 輪止め / (はしごの)段")).toBe("speakの過去、輻、輪止め")
+    })
+
+    it("英字 1 文字で始まる訳語（A型フレーム）は略語とみなさない", () => {
+      expect(shortenDictionaryMeaning("A型フレーム / 枠組み")).toBe("A型フレーム、枠組み")
+    })
+
+    it("英語で始まる訳語しか無ければ、それを使う", () => {
+      expect(shortenDictionaryMeaning("Canada; Canadian / Mississippi")).toBe("Canada、Mississippi")
+    })
+
+    it("つなげると 20 文字を超える訳語からは入れない（ちょうど 20 文字まで入れる。境界値）", () => {
+      expect(shortenDictionaryMeaning("あいうえおかきくけこ / さしすせそたちつて / な")).toBe("あいうえおかきくけこ、さしすせそたちつて")
+      expect(shortenDictionaryMeaning("あいうえおかきくけこ / さしすせそたちつてと / な")).toBe("あいうえおかきくけこ")
+    })
+
+    it("入らない訳語の後に短い訳語があっても、語義の順を飛ばして入れない", () => {
+      expect(shortenDictionaryMeaning("走る / 急いで出かけて用事を尋ねて回る必要がある / 逃げる")).toBe("走る")
+    })
+  })
+
+  describe("異常系", () => {
+    it("最初の訳語だけで 20 文字を超えるなら、末尾を「…」にして 20 文字に切る（境界値）", () => {
+      expect(shortenDictionaryMeaning("あいうえおかきくけこさしすせそたちつてと / 枝")).toBe("あいうえおかきくけこさしすせそたちつてと")
+      expect(shortenDictionaryMeaning("あいうえおかきくけこさしすせそたちつてとな / 枝")).toBe("あいうえおかきくけこさしすせそたちつて…")
+    })
+
+    it("どの語義にも訳語が残らなければ、元の全文を前後の空白を除いて返す（20 文字を超えれば切る）", () => {
+      expect(shortenDictionaryMeaning(" 《俗》 ")).toBe("《俗》")
+      expect(shortenDictionaryMeaning("《まれ》《古》《話》《俗》《詩》《米》《英》《略》 / 《集合的に》")).toBe("《まれ》《古》《話》《俗》《詩》《米》…")
+    })
+
+    it("空の文字列は空の文字列を返す", () => {
+      expect(shortenDictionaryMeaning("")).toBe("")
     })
   })
 })

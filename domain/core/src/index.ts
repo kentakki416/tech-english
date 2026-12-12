@@ -91,7 +91,7 @@ export { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "./rul
 export { calculateWordsPerMinute, clampElapsedSeconds, gradeAnswers, hasAnswerKeyChanged, isOvertime } from "./rules/attempt-result"
 export { buildSentenceClip, convertToUserAudioStatus, isAudioStatus, resolveAudioStatus } from "./rules/audio"
 export { buildCollectorUserAgent } from "./rules/collector"
-export { generateLookupCandidates, pickFirstEntry } from "./rules/dictionary"
+export { generateLookupCandidates, pickFirstEntry, shortenDictionaryMeaning } from "./rules/dictionary"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
 export {

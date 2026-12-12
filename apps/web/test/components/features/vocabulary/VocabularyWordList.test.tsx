@@ -15,6 +15,7 @@ const STARTER_WORD: VocabularyWordResponse = {
   part_of_speech: "熟語",
   passage: null,
   sentence: { highlight_end: 10, highlight_start: 0, text: "By default, logs are written to standard output." },
+  short_meaning_ja: "既定では（何も指定しなければ）",
   stage: 3,
   surface: "By default",
 }
@@ -23,12 +24,13 @@ const DICTIONARY_WORD: VocabularyWordResponse = {
   citation: null,
   due_date: null,
   lemma: "gallery",
-  meaning_ja: "画廊 / 美術館 / 回廊",
+  meaning_ja: "『回廊』,歩廊 / 画廊,美術品陳列場(室) / 《集合的に》見物人 / (鉱山の)坑道",
   meaning_source: "dictionary",
   note_ja: null,
   part_of_speech: null,
   passage: { id: 7, title: "Rendering lists" },
   sentence: { highlight_end: 11, highlight_start: 4, text: "The gallery shows images." },
+  short_meaning_ja: "回廊、画廊、見物人",
   stage: null,
   surface: "gallery",
 }
@@ -39,12 +41,12 @@ describe("VocabularyWordList", () => {
   })
 
   describe("正常系", () => {
-    it("行に見出し語・品詞・最初の意味・段階を出す（辞書の意味は最初の語義だけ）", () => {
+    it("行に見出し語・品詞・短い意味・段階を出す", () => {
       render(<VocabularyWordList initialPage={{ next_cursor: null, words: [STARTER_WORD, DICTIONARY_WORD] }} status="learning" />)
 
       const [starterRow, dictionaryRow] = screen.getAllByRole("button", { expanded: false })
       expect(starterRow.textContent).toBe("by default熟語既定では（何も指定しなければ）段階 3/4")
-      expect(dictionaryRow.textContent).toBe("gallery画廊これから")
+      expect(dictionaryRow.textContent).toBe("gallery回廊、画廊、見物人これから")
     })
 
     it("単語を押すと意味と出会った 1 文を開き、もう一度押すと閉じる。自作の例文は「オリジナルの例文」と出す", async () => {
@@ -69,7 +71,7 @@ describe("VocabularyWordList", () => {
       expect(detail.hidden).toBe(true)
     })
 
-    it("問題で出会った単語は、開くと問題の題名と辞書の語義を出す", async () => {
+    it("問題で出会った単語は、開くと問題の題名と辞書の短い意味を出し、「全部の意味」で辞書の全部の語義に切り替える", async () => {
       const user = userEvent.setup()
       render(<VocabularyWordList initialPage={{ next_cursor: null, words: [DICTIONARY_WORD] }} status="new" />)
       const row = screen.getByRole("button", { name: /gallery/ })
@@ -77,9 +79,36 @@ describe("VocabularyWordList", () => {
       await user.click(row)
 
       const detail = document.getElementById(row.getAttribute("aria-controls")!)!
+      const toggle = within(detail).getByRole("button", { name: "全部の意味" })
+      const senses = document.getElementById(toggle.getAttribute("aria-controls")!)!
       expect(within(detail).getByText("— Rendering lists より")).toBeTruthy()
-      expect(within(detail).getByText("回廊")).toBeTruthy()
+      expect(within(detail).getByText("回廊、画廊、見物人")).toBeTruthy()
       expect(within(detail).getByText("英和辞書（一般的な意味）")).toBeTruthy()
+      expect(senses.hidden).toBe(true)
+
+      await user.click(toggle)
+
+      expect(toggle.getAttribute("aria-expanded")).toBe("true")
+      expect(toggle.textContent).toBe("短い意味に戻す")
+      expect(senses.hidden).toBe(false)
+      expect(within(senses).getAllByRole("listitem").map(item => item.textContent)).toEqual([
+        "『回廊』,歩廊",
+        "画廊,美術品陳列場(室)",
+        "《集合的に》見物人",
+        "(鉱山の)坑道",
+      ])
+      expect(within(detail).getByText("回廊、画廊、見物人").closest("[hidden]")).not.toBeNull()
+    })
+
+    it("用語集と最初の束の意味は短くしていないので、「全部の意味」を出さない", async () => {
+      const user = userEvent.setup()
+      render(<VocabularyWordList initialPage={{ next_cursor: null, words: [STARTER_WORD] }} status="learning" />)
+      const row = screen.getByRole("button", { name: /by default/ })
+
+      await user.click(row)
+
+      const detail = document.getElementById(row.getAttribute("aria-controls")!)!
+      expect(within(detail).queryByRole("button", { name: "全部の意味" })).toBeNull()
     })
 
     it("「さらに表示」で、同じ区分の続きを見出し語の cursor を符号化して取り、後ろに足す", async () => {
