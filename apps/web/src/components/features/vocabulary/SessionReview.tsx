@@ -13,12 +13,14 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { describeNextSessionLabel, describeRemainingCards, resolveSessionReaction } from "@/features/learning-reward/completion-reaction"
 import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabulary/session-rewards"
+import type { VocabularyLimitNoticeContent } from "@/features/vocabulary/vocabulary-limit"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 
 import type { VocabularyCard } from "./PaperCard"
+import { VocabularyLimitNotice } from "./VocabularyLimitNotice"
 
 /**
- * 1 枚の答え。clientReviewId は送り直しでも同じ値を使う（API が冪等）
+ * 1 枚の答え。clientReviewId は送り直しでも同じ値を使う（API が冪等）。saveStatus の limited は Free の上限に当たって保存されなかった答え
  */
 export type CardAnswer = {
   activeSeconds: number
@@ -26,7 +28,7 @@ export type CardAnswer = {
   grade: ReviewVocabularyCardRequest["grade"]
   lemma: string
   rewards: LearningActivityRewards | null
-  saveStatus: "failed" | "saved" | "saving"
+  saveStatus: "failed" | "limited" | "saved" | "saving"
 }
 
 /**
@@ -90,18 +92,21 @@ function SessionReviewActions({
 
 /**
  * 1 回分を答え終えた後のふりかえりを出す。覚えた・まだの枚数と得た XP、その日の最初なら連続学習日数を出し、保存できなかったカードがあれば
- * 「もう一度送る」（onRetrySave）を、まだの単語があればその一覧を出す。次の 1 回分へ進むボタンを押すと、画面のデータを取り直す
+ * 「もう一度送る」（onRetrySave）を、Free の上限に当たって保存されなかったカードがあれば上限の案内（limitNotice）を、まだの単語があればその一覧を出す。
+ * 次の 1 回分へ進むボタンを押すと、画面のデータを取り直す
  */
 export function SessionReview({
   answers,
   cards,
   initialXpTotal,
+  limitNotice,
   todayRemainingCount,
   onRetrySave,
 }: {
   answers: CardAnswer[]
   cards: VocabularyCard[]
   initialXpTotal: number | null
+  limitNotice: VocabularyLimitNoticeContent | null
   todayRemainingCount: number
   onRetrySave: () => void
 }) {
@@ -110,6 +115,7 @@ export function SessionReview({
   const rememberedCount = answers.filter(item => item.grade === "remembered").length
   const forgotCards = cards.filter((_, index) => answers[index]?.grade === "forgot")
   const failedCount = answers.filter(item => item.saveStatus === "failed").length
+  const limitedCount = answers.filter(item => item.saveStatus === "limited").length
   const isSaving = answers.some(item => item.saveStatus === "saving")
   const sessionXp = summarizeSessionXp(answers)
   const reaction = resolveSessionReaction({ answerCount: answers.length, rememberedCount })
@@ -166,6 +172,13 @@ export function SessionReview({
           <button className={`rounded-md border border-wrong/60 px-3 py-1.5 text-sm text-fg hover:bg-wrong/15 ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`} onClick={onRetrySave} type="button">
             もう一度送る
           </button>
+        </div>
+      )}
+
+      {limitNotice && limitedCount > 0 && (
+        <div className="mt-6" role="status">
+          <VocabularyLimitNotice notice={limitNotice} />
+          <p className="mt-2 text-xs text-fg-muted">上限を超えた {limitedCount} 枚の答えは保存していません。</p>
         </div>
       )}
 

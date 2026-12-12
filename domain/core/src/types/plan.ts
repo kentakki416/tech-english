@@ -30,6 +30,23 @@ export type DailyNewPassageUsage = {
   usedCount: number
 }
 
+/**
+ * 単語帳の Free の上限で数える、使った数。cardCount はカードの数、reviewedTodayCount は今日答えた復習の数（数え方は PLAN_LIMITS の vocabularyCards・vocabularyDailyReviews）
+ */
+export type VocabularyUsage = {
+  cardCount: number
+  reviewedTodayCount: number
+}
+
+/**
+ * 単語帳の答えで当たった Free の上限。key は当たった上限の PLAN_LIMITS のキー、limit はその上限、used は使った数
+ */
+export type ReachedVocabularyLimit = {
+  key: "vocabularyCards" | "vocabularyDailyReviews"
+  limit: number
+  used: number
+}
+
 export type ResolvedPlan = {
   endsAt: Date | null
   plan: Plan

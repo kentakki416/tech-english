@@ -367,6 +367,8 @@ const adminUserDetailController = new AdminUserDetailController(
   userGoalRepository,
   userRepository,
   vocabularyRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
 )
 const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userRepository)
 const adminUserAttemptsController = new AdminUserAttemptsController(learningRecordRepository, userRepository)
@@ -450,16 +452,20 @@ const vocabularyReviewController = new VocabularyReviewController(
   transactionRunner,
   userRepository,
   vocabularyRepository,
+  userSubscriptionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 const vocabularySessionController = new VocabularySessionController(
   userRepository,
   vocabularyRepository,
   passageAudioRepository,
   wordAudioRepository,
+  userSubscriptionRepository,
   audioPublicUrlBase,
+  planPromoProUntil,
 )
-const vocabularySummaryController = new VocabularySummaryController(userRepository, vocabularyRepository)
+const vocabularySummaryController = new VocabularySummaryController(userRepository, vocabularyRepository, userSubscriptionRepository, planPromoProUntil)
 const vocabularyWordsController = new VocabularyWordsController(userRepository, vocabularyRepository)
 
 const app = express()

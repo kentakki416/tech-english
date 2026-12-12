@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { authAccounts } from "@repo/db"
+import { PLAN_LIMITS } from "@repo/domain"
 
 import { AdminUserAttemptsController } from "../../../../src/controller/admin/user/attempts"
 import { AdminUserCalendarController } from "../../../../src/controller/admin/user/calendar"
@@ -14,6 +15,7 @@ import { DrizzleLearningRecordRepository } from "../../../../src/repository/driz
 import { DrizzleStreakRescueRepository } from "../../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserGoalRepository } from "../../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../../src/repository/drizzle/user-subscription-repository"
 import { DrizzleVocabularyRepository } from "../../../../src/repository/drizzle/vocabulary-repository"
 import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { userRouter } from "../../../../src/routes/user-router"
@@ -47,6 +49,8 @@ mountAdminApi(
         userGoalRepository,
         userRepository,
         vocabularyRepository,
+        new DrizzleUserSubscriptionRepository(testDb),
+        null,
       ),
       list: new AdminUserListController(userRepository),
     },
@@ -165,6 +169,11 @@ describe("GET /api/admin/user/:id", () => {
         new_count: expect.any(Number),
         next_due_date: null,
         today_new_count: expect.any(Number),
+        today_review_count: 0,
+        usage: {
+          vocabulary_cards: { limit: PLAN_LIMITS.vocabularyCards, used: 0 },
+          vocabulary_daily_reviews: { limit: PLAN_LIMITS.vocabularyDailyReviews, used: 0 },
+        },
       })
     })
   })

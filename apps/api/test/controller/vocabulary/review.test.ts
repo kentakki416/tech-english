@@ -1,8 +1,9 @@
 import request from "supertest"
 
-import { eq, learningPathCompletions, streakRescues, vocabularyCards, vocabularyReviews } from "@repo/db"
-import { addDaysToDate } from "@repo/domain"
-import { NoopEventTracker } from "@repo/events"
+import { reviewVocabularyCardLimitErrorDetailSchema } from "@repo/api-schema"
+import { eq, learningPathCompletions, streakRescues, userSubscriptions, vocabularyCards, vocabularyReviews } from "@repo/db"
+import { addDaysToDate, PLAN_LIMITS } from "@repo/domain"
+import { FakeEventTracker } from "@repo/events"
 
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { VocabularyReviewController } from "../../../src/controller/vocabulary/review"
@@ -16,20 +17,23 @@ import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/s
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/vocabulary-repository"
 import { DrizzleWordAudioRepository } from "../../../src/repository/drizzle/word-audio-repository"
 import { userRouter } from "../../../src/routes/user-router"
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarAnswer } from "../../fixture/grammar-progress"
-import { insertReadPassage, insertStarterVocabularyEntry, insertVocabularyCard } from "../../fixture/vocabulary"
+import { insertReadPassage, insertReviewsOn, insertStarterVocabularyEntry, insertVocabularyCard, insertVocabularyCards } from "../../fixture/vocabulary"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
+const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
+const eventTracker = new FakeEventTracker()
 
 const app = createTestApp()
 
@@ -42,7 +46,9 @@ app.use(
       new DrizzleTransactionRunner(testDb),
       userRepository,
       vocabularyRepository,
-      new NoopEventTracker(),
+      userSubscriptionRepository,
+      eventTracker,
+      null,
     ),
     /**
      * 発音の音声は使わない（AUDIO_PUBLIC_URL_BASE が無いのと同じ）
@@ -52,9 +58,11 @@ app.use(
       vocabularyRepository,
       new DrizzlePassageAudioRepository(testDb),
       new DrizzleWordAudioRepository(testDb),
+      userSubscriptionRepository,
+      null,
       null,
     ),
-    summary: new VocabularySummaryController(userRepository, vocabularyRepository),
+    summary: new VocabularySummaryController(userRepository, vocabularyRepository, userSubscriptionRepository, null),
   }),
 )
 /**
@@ -295,6 +303,127 @@ describe("POST /api/vocabulary/review", () => {
 
       expect(res.status).toBe(400)
       expect(await testDb.$count(vocabularyCards)).toBe(0)
+    })
+  })
+})
+
+describe("POST /api/vocabulary/review（Free の単語帳の上限）", () => {
+  /**
+   * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15 00:30、UTC では 2026-10-14
+   */
+  const NOW = new Date("2026-10-14T15:30:00.000Z")
+
+  /**
+   * 読んだ本文の用語集（opt out of など）が出題の候補にあり、今日の日付を NOW に止めたユーザーを作る
+   */
+  const setupReader = async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] })
+    const { token, user } = await createTestUser()
+    await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+    return { token, user }
+  }
+
+  beforeEach(() => {
+    eventTracker.inputs.length = 0
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  describe("正常系", () => {
+    it("カードが上限の 1 枚手前なら、新しい単語に答えて 200 でカードができる（境界値）", async () => {
+      const { token, user } = await setupReader()
+      await insertVocabularyCards(user.id, PLAN_LIMITS.vocabularyCards - 1)
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+
+      expect(res.status).toBe(200)
+      expect(await testDb.$count(vocabularyCards)).toBe(PLAN_LIMITS.vocabularyCards)
+    })
+
+    it("users.timezone で前の日（UTC では今日）に復習を上限まで答えていても、今日の復習に答えて 200（日付の境目）", async () => {
+      const { token, user } = await setupReader()
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "opt out of", stage: 1 })
+      await insertReviewsOn(user.id, "2026-10-14", PLAN_LIMITS.vocabularyDailyReviews)
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ lemma: "opt out of", stage: 2 })
+    })
+
+    it("今日の復習が上限でも、新しい単語に初めて答えるのは 200（新しい単語は 1 日の新しい単語の上限で数える）", async () => {
+      const { token, user } = await setupReader()
+      await insertReviewsOn(user.id, "2026-10-15", PLAN_LIMITS.vocabularyDailyReviews)
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ lemma: "opt out of", stage: 1 })
+    })
+
+    it("Pro はカードも今日の復習も上限を超えて答えられる", async () => {
+      const { token, user } = await setupReader()
+      await testDb.insert(userSubscriptions).values({ plan: "pro", source: "manual", startsAt: new Date("2026-10-01T00:00:00.000Z"), userId: user.id })
+      await insertVocabularyCards(user.id, PLAN_LIMITS.vocabularyCards)
+      await insertReviewsOn(user.id, "2026-10-15", PLAN_LIMITS.vocabularyDailyReviews)
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "escape hatch", stage: 1 })
+
+      const newWord = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+      const review = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ lemma: "escape hatch" }))
+
+      expect([newWord.status, review.status]).toEqual([200, 200])
+      expect(eventTracker.inputs).toEqual([])
+    })
+  })
+
+  describe("異常系", () => {
+    it("カードが上限ちょうどなら、新しい単語の答えは 403（vocabulary_card_limit）で、カードも答えも作らずに plan_limit_reached を送る（境界値）", async () => {
+      const { token, user } = await setupReader()
+      await insertVocabularyCards(user.id, PLAN_LIMITS.vocabularyCards)
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+
+      expect(res.status).toBe(403)
+      expect(res.body).toEqual({
+        details: [{ code: "vocabulary_card_limit", message: expect.any(String), meta: { limit: PLAN_LIMITS.vocabularyCards }, path: [] }],
+        error: expect.any(String),
+        status_code: 403,
+      })
+      expect(reviewVocabularyCardLimitErrorDetailSchema.safeParse(res.body.details[0]).success).toBe(true)
+      expect(await testDb.$count(vocabularyCards)).toBe(PLAN_LIMITS.vocabularyCards)
+      expect(await testDb.$count(vocabularyReviews)).toBe(0)
+      expect(eventTracker.inputs).toEqual([
+        {
+          name: "plan_limit_reached",
+          properties: { limit: "vocabulary_card_limit", max: PLAN_LIMITS.vocabularyCards, used: PLAN_LIMITS.vocabularyCards },
+          source: "api",
+          userId: user.id,
+        },
+      ])
+    })
+
+    it("今日の復習が上限ちょうどなら、今日の復習の答えは 403（vocabulary_daily_review_limit）で数え直す時刻（東京の次の日の 0 時）を返し、カードを進めない（境界値）", async () => {
+      const { token, user } = await setupReader()
+      await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "opt out of", stage: 1 })
+      await insertReviewsOn(user.id, "2026-10-15", PLAN_LIMITS.vocabularyDailyReviews)
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+
+      expect(res.status).toBe(403)
+      expect(res.body.details).toEqual([
+        {
+          code: "vocabulary_daily_review_limit",
+          message: expect.any(String),
+          meta: { limit: PLAN_LIMITS.vocabularyDailyReviews, resets_at: "2026-10-15T15:00:00.000Z" },
+          path: [],
+        },
+      ])
+      expect(reviewVocabularyCardLimitErrorDetailSchema.safeParse(res.body.details[0]).success).toBe(true)
+      expect(await testDb.select().from(vocabularyCards).where(eq(vocabularyCards.lemma, "opt out of"))).toMatchObject([{ dueDate: "2026-10-15", stage: 1 }])
+      expect(await testDb.$count(vocabularyReviews)).toBe(PLAN_LIMITS.vocabularyDailyReviews)
+      expect(eventTracker.inputs).toMatchObject([{ name: "plan_limit_reached", properties: { limit: "vocabulary_daily_review_limit" } }])
     })
   })
 })

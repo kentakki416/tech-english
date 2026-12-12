@@ -1,7 +1,8 @@
 import { z } from "zod"
 
-import { VOCABULARY_GRADES, VOCABULARY_MASTERED_STAGE, VOCABULARY_MEANING_SOURCES, VOCABULARY_WORD_STATUSES } from "@repo/domain"
+import { PLAN_LIMIT_ERROR_CODES, VOCABULARY_GRADES, VOCABULARY_MASTERED_STAGE, VOCABULARY_MEANING_SOURCES, VOCABULARY_WORD_STATUSES } from "@repo/domain"
 
+import { errorDetailSchema } from "./common"
 import { learningActivityRewardsSchema } from "./learning-activity"
 
 // ========================================================
@@ -12,6 +13,9 @@ import { learningActivityRewardsSchema } from "./learning-activity"
  * 単語帳のトップのレスポンススキーマ。next_due_date は今日より後で一番近い、次に復習のカードが出る日（無ければ null）
  */
 export const getVocabularySummaryResponseSchema = z.object({
+  /**
+   * 今日の復習（次に出す日が今日以前のカード）の全部の数。1 日の復習の上限で切らない
+   */
   due_count: z.number().int().min(0),
   learning_count: z.number().int().min(0),
   mastered_count: z.number().int().min(0),
@@ -21,9 +25,21 @@ export const getVocabularySummaryResponseSchema = z.object({
   new_count: z.number().int().min(0),
   next_due_date: z.string().nullable(),
   /**
-   * 今日出す新しい単語の数。new_count を 1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）の残りまでにした数で、今日の分はこれと due_count で数える
+   * 今日出す新しい単語の数。new_count を、1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）の残りと、Free のカードの数の上限（PLAN_LIMITS.vocabularyCards）の残りまでにした数
    */
   today_new_count: z.number().int().min(0),
+  /**
+   * 今日出す復習の数。due_count を Free の 1 日の復習の上限（PLAN_LIMITS.vocabularyDailyReviews）の残りまでにした数で、今日の分はこれと today_new_count で数える
+   */
+  today_review_count: z.number().int().min(0),
+  /**
+   * 単語帳の上限と使った数（limit の null は上限なし）。vocabulary_cards の used はカードの数（覚えた単語も含む）、
+   * vocabulary_daily_reviews の used は今日（ユーザーのタイムゾーン）答えた復習の数（新しい単語への初めての答えは数えない）で、どちらも Pro でも数える
+   */
+  usage: z.object({
+    vocabulary_cards: z.object({ limit: z.number().int().nullable(), used: z.number().int().min(0) }),
+    vocabulary_daily_reviews: z.object({ limit: z.number().int().nullable(), used: z.number().int().min(0) }),
+  }),
 })
 
 export type GetVocabularySummaryResponse = z.infer<typeof getVocabularySummaryResponseSchema>
@@ -97,7 +113,7 @@ export const getVocabularySessionResponseSchema = z.object({
   ),
   /**
    * この 1 回分を答え終えた後に、今日まだ出せる枚数（今日の復習と新しい単語のうち、この 1 回分に入らなかったもの）。
-   * 新しい単語は 1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）の残りまでしか数えない
+   * summary の today_review_count・today_new_count と同じく、上限の残りまでしか数えない（1 回分のカードも上限の残りまでしか出さない）
    */
   remaining_count: z.number().int().min(0),
   /**
@@ -141,6 +157,24 @@ export const reviewVocabularyCardResponseSchema = z.object({
 })
 
 export type ReviewVocabularyCardResponse = z.infer<typeof reviewVocabularyCardResponseSchema>
+
+/**
+ * 答えの保存で Free の単語帳の上限に当たったとき（403）のエラーの details[0]。
+ * vocabulary_card_limit はカードの数の上限（新しい単語に初めて答えたとき）で、meta の limit は上限の枚数。
+ * vocabulary_daily_review_limit は 1 日の復習の上限で、meta の limit は 1 日の上限、resets_at は数え直す時刻（ユーザーのタイムゾーンの次の日の始まり。ISO 8601）
+ */
+export const reviewVocabularyCardLimitErrorDetailSchema = z.discriminatedUnion("code", [
+  errorDetailSchema.extend({
+    code: z.literal(PLAN_LIMIT_ERROR_CODES.vocabularyCards),
+    meta: z.object({ limit: z.number().int() }),
+  }),
+  errorDetailSchema.extend({
+    code: z.literal(PLAN_LIMIT_ERROR_CODES.vocabularyDailyReviews),
+    meta: z.object({ limit: z.number().int(), resets_at: z.string() }),
+  }),
+])
+
+export type ReviewVocabularyCardLimitErrorDetail = z.infer<typeof reviewVocabularyCardLimitErrorDetailSchema>
 
 // ========================================================
 // GET /api/vocabulary/words - 単語の一覧

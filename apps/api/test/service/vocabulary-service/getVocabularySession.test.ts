@@ -1,12 +1,13 @@
-import { type PassageAudioManifest, VOCABULARY_DAILY_NEW_WORD_LIMIT } from "@repo/domain"
+import { type PassageAudioManifest, PLAN_LIMITS, VOCABULARY_DAILY_NEW_WORD_LIMIT } from "@repo/domain"
 
 import type { PassageAudioWithPassage, WordAudioRepository } from "../../../src/repository"
 import { getVocabularySession } from "../../../src/service/vocabulary-service"
 import { buildPassageAudio } from "../../fixture/passage-audio"
 import { PASSAGE_BLOCKS } from "../../fixture/passage-content"
 import { createMockPassageAudioRepository } from "../../fixture/passage-repository-mock"
+import { buildUserSubscription } from "../plan-service/fixtures"
 
-import { buildEncounter, createMockUserRepository, createMockVocabularyRepository, FIXED_NOW, USER } from "./fixtures"
+import { buildEncounter, createMockUserRepository, createMockUserSubscriptionRepository, createMockVocabularyRepository, FIXED_NOW, USER } from "./fixtures"
 
 const AUDIO_BASE = "https://cdn.example.com"
 
@@ -51,10 +52,11 @@ const READY_AUDIO: PassageAudioWithPassage = {
 const COUNTS_WITH_MANY_NEW_WORDS = { dueCount: 0, learningCount: 0, masteredCount: 0, newCount: 300, newStartedTodayCount: 0, nextDueDate: null }
 
 /**
- * getVocabularySession に渡す repo の mock を作る。単語帳の数は COUNTS_WITH_MANY_NEW_WORDS で、読み上げの音声は無い
+ * getVocabularySession に渡す repo の mock を作る。単語帳の数は COUNTS_WITH_MANY_NEW_WORDS で、読み上げの音声は無い。既定は Free（購読の行が無い）
  */
 const setup = () => {
   const userRepository = createMockUserRepository()
+  const userSubscriptionRepository = createMockUserSubscriptionRepository()
   const vocabularyRepository = createMockVocabularyRepository()
   vocabularyRepository.summarize.mockResolvedValue(COUNTS_WITH_MANY_NEW_WORDS)
   const passageAudioRepository = createMockPassageAudioRepository()
@@ -64,14 +66,15 @@ const setup = () => {
   } satisfies WordAudioRepository
   return {
     passageAudioRepository,
-    repo: { passageAudioRepository, userRepository, vocabularyRepository, wordAudioRepository },
+    repo: { passageAudioRepository, userRepository, userSubscriptionRepository, vocabularyRepository, wordAudioRepository },
     userRepository,
+    userSubscriptionRepository,
     vocabularyRepository,
     wordAudioRepository,
   }
 }
 
-const DEPS = { audioPublicUrlBase: AUDIO_BASE, now: FIXED_NOW }
+const DEPS = { audioPublicUrlBase: AUDIO_BASE, now: FIXED_NOW, promoProUntil: null }
 
 describe("getVocabularySession", () => {
   describe("正常系", () => {
@@ -164,6 +167,56 @@ describe("getVocabularySession", () => {
       expect(vocabularyRepository.findNewEncounters).not.toHaveBeenCalled()
       expect(result.ok && result.value.cards).toHaveLength(10)
       expect(result.ok && result.value.remainingCount).toBe(5)
+    })
+
+    it("Free で今日の復習を上限の 3 枚手前まで答えていれば、復習は 3 枚だけ出し、余った枠を新しい単語で埋め、上限で出せない復習を残りに数えない", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS_WITH_MANY_NEW_WORDS, dueCount: 30 })
+      vocabularyRepository.countCardsAndTodayReviews.mockResolvedValue({ cardCount: 100, reviewedTodayCount: PLAN_LIMITS.vocabularyDailyReviews - 3 })
+      vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(10))
+      vocabularyRepository.findNewEncounters.mockResolvedValue(Array.from({ length: 7 }, (_, index) => buildEncounter(`new-${index}`)))
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(result.ok && result.value.cards.map((card) => card.lemma)).toEqual(["due-0", "due-1", "due-2", ...Array.from({ length: 7 }, (_, index) => `new-${index}`)])
+      expect(vocabularyRepository.findNewEncounters).toHaveBeenCalledWith(USER.id, 7)
+      expect(result.ok && result.value.remainingCount).toBe(VOCABULARY_DAILY_NEW_WORD_LIMIT - 7)
+    })
+
+    it("Free で今日の復習が上限に達し、カードも上限なら、今日の復習があってもまだ出ていない単語があってもカードを出さず、残りも 0", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS_WITH_MANY_NEW_WORDS, dueCount: 30 })
+      vocabularyRepository.countCardsAndTodayReviews.mockResolvedValue({ cardCount: PLAN_LIMITS.vocabularyCards, reviewedTodayCount: PLAN_LIMITS.vocabularyDailyReviews })
+      vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(10))
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(result).toMatchObject({ ok: true, value: { cards: [], remainingCount: 0 } })
+      expect(vocabularyRepository.findNewEncounters).not.toHaveBeenCalled()
+    })
+
+    it("Free でカードが上限の 2 枚手前なら、1 日の新しい単語の上限に余りがあっても新しい単語は 2 件だけ引く（両方の上限が効く）", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.countCardsAndTodayReviews.mockResolvedValue({ cardCount: PLAN_LIMITS.vocabularyCards - 2, reviewedTodayCount: 0 })
+      vocabularyRepository.findNewEncounters.mockResolvedValue([buildEncounter("logic"), buildEncounter("effect")])
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(vocabularyRepository.findNewEncounters).toHaveBeenCalledWith(USER.id, 2)
+      expect(result.ok && result.value.remainingCount).toBe(0)
+    })
+
+    it("Pro は今日の復習とカードが Free の上限を超えていても、上限で切らずに 1 回分まで出す", async () => {
+      const { repo, userSubscriptionRepository, vocabularyRepository } = setup()
+      userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ userId: USER.id }))
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS_WITH_MANY_NEW_WORDS, dueCount: 30 })
+      vocabularyRepository.countCardsAndTodayReviews.mockResolvedValue({ cardCount: PLAN_LIMITS.vocabularyCards, reviewedTodayCount: PLAN_LIMITS.vocabularyDailyReviews })
+      vocabularyRepository.findDueCards.mockResolvedValue(buildDueCards(10))
+
+      const result = await getVocabularySession(USER.id, repo, DEPS)
+
+      expect(result.ok && result.value.cards).toHaveLength(10)
+      expect(result.ok && result.value.remainingCount).toBe(20 + VOCABULARY_DAILY_NEW_WORD_LIMIT)
     })
 
     it("読み取りだけなので、タイムゾーンは primary を指定せずに読む（read replica から読む）", async () => {

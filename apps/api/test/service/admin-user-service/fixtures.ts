@@ -6,7 +6,7 @@ import {
   createMockUserGoalRepository,
   createMockUserRepository,
 } from "../learning-record-service/fixtures"
-import { createMockVocabularyRepository } from "../vocabulary-service/fixtures"
+import { createMockUserSubscriptionRepository, createMockVocabularyRepository } from "../vocabulary-service/fixtures"
 
 /**
  * 学習のまとめ・単語帳の数はマイページの Service のモックを使い回す
@@ -33,5 +33,6 @@ export const createMockAdminUserRepo = () => ({
   streakRescueRepository: createMockStreakRescueRepository(),
   userGoalRepository: createMockUserGoalRepository(),
   userRepository: createMockUserRepository(),
+  userSubscriptionRepository: createMockUserSubscriptionRepository(),
   vocabularyRepository: createMockVocabularyRepository(),
 })
