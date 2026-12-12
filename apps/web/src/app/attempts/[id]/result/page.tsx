@@ -4,6 +4,7 @@ import { cache } from "react"
 
 import { getAttemptPathParamSchema, type GetAttemptResponse } from "@repo/api-schema"
 
+import { AdSlot } from "@/components/features/ad/AdSlot"
 import { ClearAttemptProgress } from "@/components/features/attempt/ClearAttemptProgress"
 import { ResultScreen } from "@/components/features/attempt/ResultScreen"
 import { isJustSubmittedResult } from "@/features/attempt/attempt-result-href"
@@ -64,7 +65,12 @@ export default async function AttemptResultPage({ params, searchParams }: Props)
   case "submitted":
     return (
       <>
-        <ResultScreen isJustSubmitted={isJustSubmittedResult(from)} result={attempt} xpTotal={userStats?.xp.total ?? null} />
+        <ResultScreen
+          footerAd={<AdSlot placement="result_footer" />}
+          isJustSubmitted={isJustSubmittedResult(from)}
+          result={attempt}
+          xpTotal={userStats?.xp.total ?? null}
+        />
         <ClearAttemptProgress attemptId={attempt.id} />
       </>
     )

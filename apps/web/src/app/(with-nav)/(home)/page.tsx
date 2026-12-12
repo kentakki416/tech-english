@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 
+import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
+import { AdSlot } from "@/components/features/ad/AdSlot"
 import { ResumeAttemptNotice } from "@/components/features/home/ResumeAttemptNotice"
 import { TodayPanel } from "@/components/features/home/TodayPanel"
 import { hasStudiedToday } from "@/components/features/navigation/streak-status"
@@ -113,17 +115,27 @@ export default async function HomePage() {
       <h1 className="sr-only">ホーム</h1>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         {/**
-          * 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
+          * 1024px 以上は右の列に今日の記録と広告の枠を縦に並べ、ボードを送っても見えるよう一緒に張り付かせる。1024px 未満はこの箱を外し（contents）、
+          * 今日の記録を畳んでボードの上に、広告の枠をボードの下に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
           */}
-        <TodayPanel
-          className="lg:col-start-2 lg:row-start-1"
-          hasStudiedToday={isTodayStudied}
-          rescues={rescues}
-          resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
-          streakDays={userStats.streak.current}
-          vocabularyDueCount={vocabularyDueCount}
-          weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
-        />
+        <div className="contents lg:sticky lg:top-10 lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-6 lg:self-start">
+          <TodayPanel
+            hasStudiedToday={isTodayStudied}
+            rescues={rescues}
+            resumeNotice={resumeNotice && <ResumeAttemptNotice notice={resumeNotice} variant="panel" />}
+            streakDays={userStats.streak.current}
+            vocabularyDueCount={vocabularyDueCount}
+            weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
+          />
+          {/**
+            * ボードでジャンプの演出を見せる間は広告を出さない。演出を見た後は記録されるので、次に開いたときから出る
+            */}
+          {(path?.pending_celebration_tile_keys.length ?? 0) === 0 && (
+            <div className={`max-lg:order-last ${AD_SLOT_CONTAINER_CLASS}`}>
+              <AdSlot placement="home_aside" />
+            </div>
+          )}
+        </div>
         {/**
           * 次の 1 マスのカードの置き場所（マスの横か下か）を、この列の幅で決める
           */}

@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useState } from "react"
+import { type ReactNode, useCallback, useState } from "react"
 
 import type { PassageAttributionResponse, ResultQuestion, SubmittedAttempt } from "@repo/api-schema"
 
+import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
@@ -182,13 +183,16 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 
 /**
  * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
- * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の問題一覧）へのリンクも出す
+ * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の問題一覧）へのリンクも出す。
+ * footerAd（広告の枠）は最後の設問の解説の下に置く
  */
 export function ResultScreen({
+  footerAd,
   isJustSubmitted,
   result,
   xpTotal,
 }: {
+  footerAd?: ReactNode
   isJustSubmitted: boolean
   result: SubmittedAttempt
   xpTotal: number | null
@@ -534,6 +538,8 @@ export function ResultScreen({
               )
             })}
           </section>
+
+          {footerAd && <div className={`border-b border-line px-5 py-6 sm:px-6 ${AD_SLOT_CONTAINER_CLASS}`}>{footerAd}</div>}
 
           <section className="border-b border-line px-5 py-5 sm:px-6">
             <div className="flex items-baseline justify-between gap-3">

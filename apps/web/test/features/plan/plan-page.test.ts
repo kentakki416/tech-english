@@ -31,6 +31,7 @@ const PRO_ENTITLEMENTS = {
 describe("buildPlanPageHref", () => {
   describe("正常系", () => {
     it("リンクを置いた場所を ?from= に付ける", () => {
+      expect(buildPlanPageHref("ad_slot")).toBe("/settings/plan?from=ad_slot")
       expect(buildPlanPageHref("avatar_menu")).toBe("/settings/plan?from=avatar_menu")
       expect(buildPlanPageHref("daily_limit_wall")).toBe("/settings/plan?from=daily_limit_wall")
     })
@@ -40,6 +41,7 @@ describe("buildPlanPageHref", () => {
 describe("resolvePlanPageEntryPoint", () => {
   describe("正常系", () => {
     it("リンクを置いた場所の値は、そのまま返す", () => {
+      expect(resolvePlanPageEntryPoint("ad_slot")).toBe("ad_slot")
       expect(resolvePlanPageEntryPoint("avatar_menu")).toBe("avatar_menu")
       expect(resolvePlanPageEntryPoint("daily_limit_wall")).toBe("daily_limit_wall")
     })
@@ -87,7 +89,7 @@ describe("describePlanPeriod", () => {
 
 describe("buildPlanComparisonRows", () => {
   describe("正常系", () => {
-    it("新しい問題の 1 日の上限と単語帳の上限を、api が返したプランの順に並べる。上限が無ければ無制限", () => {
+    it("新しい問題の 1 日の上限・単語帳の上限・広告の有無を、api が返したプランの順に並べる。上限が無ければ無制限", () => {
       const rows = buildPlanComparisonRows([
         { entitlements: FREE_ENTITLEMENTS, plan: "free" },
         { entitlements: PRO_ENTITLEMENTS, plan: "pro" },
@@ -103,6 +105,11 @@ describe("buildPlanComparisonRows", () => {
           cells: [{ plan: "free", text: "カード 200 枚・復習 1 日 20 枚まで" }, { plan: "pro", text: "無制限" }],
           label: "単語帳",
           note: "新しい単語が 1 日に出る数は、Free と Pro で同じです",
+        },
+        {
+          cells: [{ plan: "free", text: "あり" }, { plan: "pro", text: "なし" }],
+          label: "広告",
+          note: "解いている間・復習の間は出しません",
         },
       ])
     })

@@ -5,6 +5,8 @@ import { cache, Suspense } from "react"
 
 import { type GetGrammarCatalogResponse, getGrammarSectionPathParamSchema } from "@repo/api-schema"
 
+import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
+import { AdSlot } from "@/components/features/ad/AdSlot"
 import { GrammarExerciseLoader } from "@/components/features/grammar/GrammarExerciseLoader"
 import { GrammarExerciseSkeleton } from "@/components/features/grammar/GrammarExerciseSkeleton"
 import { GrammarProgressToc } from "@/components/features/grammar/GrammarProgressToc"
@@ -110,6 +112,12 @@ export default async function GrammarSectionPage({ params }: Props) {
               <GrammarExerciseLoader position={position} />
             </Suspense>
             <GrammarSectionNav next={adjacentPages.next} previous={adjacentPages.previous} />
+            {/**
+              * 「次の節へ」の押し間違いを招かないよう、前後の節へのリンクとの間を広く空ける
+              */}
+            <div className={`mt-12 ${AD_SLOT_CONTAINER_CLASS}`}>
+              <AdSlot placement="grammar_chapter_end" />
+            </div>
           </main>
         </GrammarTranslationScope>
       </div>

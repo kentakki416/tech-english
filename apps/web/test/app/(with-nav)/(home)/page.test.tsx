@@ -9,6 +9,7 @@ import { pathApi } from "@/features/path/path.api"
 import { getUser } from "@/features/user/get-user"
 import { ApiClientError } from "@/libs/api-client"
 
+vi.mock("@/components/features/ad/AdSlot", () => ({ AdSlot: ({ placement }: { placement: string }) => <div data-placement={placement} data-testid="ad-slot" /> }))
 vi.mock("@/components/features/home/TodayPanel", () => ({ TodayPanel: () => null }))
 vi.mock("@/components/features/path/PathBoard", () => ({
   PathBoard: ({ lumiPose }: { lumiPose: string }) => <div data-lumi-pose={lumiPose} data-testid="path-board" />,
@@ -116,6 +117,23 @@ describe("HomePage", () => {
     render(await HomePage())
 
     expect(screen.getByTestId("path-board").dataset.lumiPose).toBe("idle")
+  })
+
+  it("ボードの右列（狭い画面はボードの下）に広告の枠を置く", async () => {
+    vi.mocked(getUser).mockResolvedValue(USER)
+
+    render(await HomePage())
+
+    expect(screen.getByTestId("ad-slot").dataset.placement).toBe("home_aside")
+  })
+
+  it("ボードでジャンプの演出を見せるときは、広告の枠を置かない", async () => {
+    vi.mocked(getUser).mockResolvedValue(USER)
+    vi.mocked(pathApi.get).mockResolvedValue({ ...PATH, pending_celebration_tile_keys: ["passive-voice.basics"] })
+
+    render(await HomePage())
+
+    expect(screen.queryByTestId("ad-slot")).toBeNull()
   })
 
   it("ユーザーの取得がセッション切れでログイン画面へ移そうとしたときは、その移動を止めない", async () => {

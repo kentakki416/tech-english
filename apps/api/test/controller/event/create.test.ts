@@ -79,6 +79,25 @@ describe("POST /api/events", () => {
       ])
     })
 
+    it("web が送る広告の枠のイベント（ad_impression・ad_click・ad_dismissed・ad_unfilled）を、値ごと受理する", async () => {
+      const { token } = await createTestUser()
+      const properties = { creative_id: "pro_unlimited_passages", page: "/passages", placement: "list_inline", source_id: "house" }
+      const events = [
+        { name: "ad_impression", properties },
+        { name: "ad_click", properties },
+        { name: "ad_dismissed", properties },
+        { name: "ad_unfilled", properties: { placement: "list_inline", tried: "house" } },
+      ]
+
+      const res = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ events: events.map(event => buildEvent(event)) })
+
+      expect(res.status).toBe(200)
+      expect(eventTracker.inputs.map(({ name, properties: sent }) => ({ name, properties: sent }))).toEqual(events)
+    })
+
     it("受け取った配列を 1 回の trackAll でまとめて渡す", async () => {
       const { token, user } = await createTestUser()
 

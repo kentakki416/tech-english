@@ -60,6 +60,7 @@ describe("PlanComparisonTable", () => {
       expect(screen.getAllByRole("columnheader").map(header => header.textContent)).toEqual(["Free今のプラン", "Pro"])
       expect(readBodyRow("新しい問題")).toEqual({ cells: ["1 日 2 問まで", "無制限"], header: "新しい問題解き直しと再開は数えません" })
       expect(readBodyRow("単語帳").cells).toEqual(["カード 200 枚・復習 1 日 20 枚まで", "無制限"])
+      expect(readBodyRow("広告").cells).toEqual(["あり", "なし"])
     })
 
     it("Pro の人は、Pro の列に今のプランの札を付ける", () => {

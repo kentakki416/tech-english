@@ -7,7 +7,7 @@ const PLAN_PAGE_PATH = "/settings/plan"
 /**
  * プランの画面へのリンクを置いた場所。リンクの `?from=` に付け、開いたときの plan_page_viewed の from にする
  */
-const PLAN_PAGE_ENTRY_POINTS = ["avatar_menu", "daily_limit_wall"] as const
+const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "avatar_menu", "daily_limit_wall"] as const
 
 type PlanPageEntryPoint = (typeof PLAN_PAGE_ENTRY_POINTS)[number]
 
@@ -19,7 +19,7 @@ const PLAN_NAMES: Record<PlanResponse, string> = {
 type Entitlements = GetUserPlanResponse["entitlements"]
 
 /**
- * 比較の表の行。Free で api が止めている上限だけを並べる。止めていない上限を並べると、Free でも使える機能を使えないと伝えてしまうため
+ * 比較の表の行。Free で api が止めている上限と、広告の有無だけを並べる。止めていない上限を並べると、Free でも使える機能を使えないと伝えてしまうため
  */
 const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, label: string, note: string }[] = [
   {
@@ -37,6 +37,11 @@ const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, lab
     },
     label: "単語帳",
     note: "新しい単語が 1 日に出る数は、Free と Pro で同じです",
+  },
+  {
+    formatCell: ({ should_show_ads: shouldShowAds }) => (shouldShowAds ? "あり" : "なし"),
+    label: "広告",
+    note: "解いている間・復習の間は出しません",
   },
 ]
 
