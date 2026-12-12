@@ -91,6 +91,7 @@ import { UserGetController } from "./controller/user/get"
 import { UserGetGoalController } from "./controller/user/get-goal"
 import { UserGetPlanController } from "./controller/user/get-plan"
 import { UserGetReminderController } from "./controller/user/get-reminder"
+import { UserHistoryController } from "./controller/user/history"
 import { UserPutGoalController } from "./controller/user/put-goal"
 import { UserPutReminderController } from "./controller/user/put-reminder"
 import { UserStatsController } from "./controller/user/stats"
@@ -247,6 +248,7 @@ const userUpdateController = new UserUpdateController(userRepository)
 
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
 const userCalendarController = new UserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
+const userHistoryController = new UserHistoryController(grammarContentRepository, learningRecordRepository, userRepository)
 const userStatsController = new UserStatsController(
   grammarContentRepository,
   learningRecordRepository,
@@ -617,6 +619,7 @@ app.use(
     getGoal: userGetGoalController,
     getPlan: userGetPlanController,
     getReminder: userGetReminderController,
+    history: userHistoryController,
     putGoal: userPutGoalController,
     putReminder: userPutReminderController,
     stats: userStatsController,

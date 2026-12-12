@@ -1,10 +1,12 @@
 import type {
   GrammarActivityKind,
+  GrammarStudyRecord,
   GrammarTestSubmissionSummary,
   PathCompletion,
   QuestionType,
   SubmittedReadingAttempt,
   VocabularyReview,
+  VocabularyStudyDay,
   XpSourceCounts,
 } from "@repo/domain"
 
@@ -25,6 +27,14 @@ export type DailyStudySummary = {
    * 学習した日（YYYY-MM-DD）
    */
   date: string
+  /**
+   * 文法で答えた・完了した節の数（章末テストは数えない）
+   */
+  grammarSectionCount: number
+  /**
+   * 章末テストを採点した回数
+   */
+  grammarTestCount: number
   questionCount: number
   /**
    * 単語帳で「覚えた」を付けた数
@@ -68,9 +78,9 @@ export type SubmittedAttempt = Pick<
 > & { passageTitle: string }
 
 /**
- * cursor はその id の挑戦より後ろ（古い側）を返す
+ * cursor はその id の挑戦より後ろ（古い側）を返す。range は学習した日（from と to を含む）で絞る。limit を省くと全件
  */
-export type FindSubmittedAttemptsOptions = { cursor?: number; date?: string; limit: number }
+export type FindSubmittedAttemptsOptions = { cursor?: number; date?: string; limit?: number; range?: { from: string; to: string } }
 
 /**
  * ユニットの完了は学習パスの記録から数えるので、ここでは持たない
@@ -126,6 +136,10 @@ export interface LearningRecordRepository {
    */
   findGrammarTestSubmissionFacts(userId: number, clientActivityId: string, options?: ReadOptions): Promise<GrammarTestSubmissionFacts | null>
   /**
+   * 学習した日（study_date）が range（from と to を含む）の文法の活動（答え・節の完了・章末テストの採点）を、作った順（created_at, id）に返す
+   */
+  findGrammarStudyRecords(userId: number, range: { from: string; to: string }): Promise<GrammarStudyRecord[]>
+  /**
    * ユーザーが学習パスで埋めたマス（マスのキーと埋めた日時）を全部返す。順は決めない
    */
   findPathCompletions(userId: number): Promise<PathCompletion[]>
@@ -139,7 +153,7 @@ export interface LearningRecordRepository {
    */
   findStudyDates(userId: number, options?: TransactionReadOptions): Promise<string[]>
   /**
-   * 提出した挑戦を新しい順（submitted_at desc, id desc）に limit 件。date を指定するとその日（学習した日）だけ。
+   * 提出した挑戦を新しい順（submitted_at desc, id desc）に limit 件（省くと全件）。date を指定するとその日（学習した日）だけ、range を指定するとその期間だけ。
    * cursor が他のユーザーの挑戦・存在しない id なら 0 件
    */
   findSubmittedAttempts(userId: number, options: FindSubmittedAttemptsOptions): Promise<SubmittedAttempt[]>
@@ -165,6 +179,10 @@ export interface LearningRecordRepository {
    * 期間内（from と to を含む）の日ごとの集計。学習した日（単語帳だけの日・文法だけの日を含む）だけを日付の昇順で返す
    */
   summarizeByDate(userId: number, range: { from: string; to: string }): Promise<DailyStudySummary[]>
+  /**
+   * 期間内（from と to を含む）の単語帳の答えを日ごとにまとめ（答えた枚数・覚えた数・見ていた秒数・その日の最後の答えの時刻）、答えた日だけを日付の昇順で返す
+   */
+  summarizeVocabularyByDate(userId: number, range: { from: string; to: string }): Promise<VocabularyStudyDay[]>
   /**
    * 補助を使わずに解いた挑戦の正答数と設問数を合計する。補助を使わない挑戦は、段落の和訳・設問の和訳・単語・読み上げをどれも使っていない
    * （translated_block_count = 0 かつ translated_question_count = 0 かつ word_lookup_count = 0 かつ listened_block_count = 0）

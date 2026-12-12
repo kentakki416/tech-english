@@ -8,6 +8,7 @@ import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { userRouter } from "../../../src/routes/user-router"
+import { insertGrammarActivity, insertGrammarAnswer } from "../../fixture/grammar-progress"
 import { createSubmittedAttempt, insertUserGoal } from "../../fixture/learning-record"
 import { insertGeneratedPassage } from "../../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../../fixture/vocabulary"
@@ -73,6 +74,8 @@ describe("GET /api/user/calendar", () => {
         card_count: 0,
         correct_count: 2,
         date: today,
+        grammar_section_count: 0,
+        grammar_test_count: 0,
         is_planned: false,
         level: 3,
         question_count: 3,
@@ -94,8 +97,37 @@ describe("GET /api/user/calendar", () => {
         .set("Authorization", `Bearer ${token}`)
 
       expect(res.body.days).toEqual([
-        { attempt_count: 1, card_count: 1, correct_count: 2, date: "2026-10-08", is_planned: false, level: 2, question_count: 3, remembered_count: 1, study_seconds: 310 },
-        { attempt_count: 0, card_count: 1, correct_count: 0, date: "2026-10-09", is_planned: false, level: 1, question_count: 0, remembered_count: 0, study_seconds: 40 },
+        { attempt_count: 1, card_count: 1, correct_count: 2, date: "2026-10-08", grammar_section_count: 0, grammar_test_count: 0, is_planned: false, level: 2, question_count: 3, remembered_count: 1, study_seconds: 310 },
+        { attempt_count: 0, card_count: 1, correct_count: 0, date: "2026-10-09", grammar_section_count: 0, grammar_test_count: 0, is_planned: false, level: 1, question_count: 0, remembered_count: 0, study_seconds: 40 },
+      ])
+    })
+
+    it("文法だけの日も返し、答え・完了のあった節の数と章末テストの採点の数を持ち、色の段階は文法の時間で決まる", async () => {
+      const { token, user } = await createTestUser()
+      await insertGrammarAnswer(user.id, { activeSeconds: 200, sectionKey: "alpha.one", studyDate: "2026-10-08" })
+      await insertGrammarAnswer(user.id, { activeSeconds: 100, sectionKey: "alpha.one", studyDate: "2026-10-08" })
+      await insertGrammarActivity(user.id, { activeSeconds: 20, kind: "complete", sectionKey: "alpha.two", studyDate: "2026-10-08" })
+      await insertGrammarActivity(user.id, { activeSeconds: 300, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-08" })
+
+      const res = await request(app)
+        .get("/api/user/calendar")
+        .query({ from: "2026-10-08", to: "2026-10-08" })
+        .set("Authorization", `Bearer ${token}`)
+
+      expect(res.body.days).toEqual([
+        {
+          attempt_count: 0,
+          card_count: 0,
+          correct_count: 0,
+          date: "2026-10-08",
+          grammar_section_count: 2,
+          grammar_test_count: 1,
+          is_planned: false,
+          level: 2,
+          question_count: 0,
+          remembered_count: 0,
+          study_seconds: 620,
+        },
       ])
     })
 
@@ -118,6 +150,8 @@ describe("GET /api/user/calendar", () => {
         card_count: 0,
         correct_count: 2,
         date: "2026-10-01",
+        grammar_section_count: 0,
+        grammar_test_count: 0,
         is_planned: false,
         level: 1,
         question_count: 3,
@@ -129,6 +163,8 @@ describe("GET /api/user/calendar", () => {
         card_count: 0,
         correct_count: 0,
         date: "2026-10-02",
+        grammar_section_count: 0,
+        grammar_test_count: 0,
         is_planned: false,
         level: 0,
         question_count: 0,

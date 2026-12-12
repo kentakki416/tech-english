@@ -115,8 +115,8 @@ describe("LearningRecordRepository", () => {
         })
 
         expect(await learningRecordRepository.summarizeByDate(user.id, { from: "2026-10-05", to: "2026-10-11" })).toEqual([
-          { attemptCount: 2, cardCount: 0, correctCount: 5, date: "2026-10-06", questionCount: 6, rememberedCount: 0, studySeconds: 350 },
-          { attemptCount: 1, cardCount: 0, correctCount: 1, date: "2026-10-08", questionCount: 3, rememberedCount: 0, studySeconds: 90 },
+          { attemptCount: 2, cardCount: 0, correctCount: 5, date: "2026-10-06", grammarSectionCount: 0, grammarTestCount: 0, questionCount: 6, rememberedCount: 0, studySeconds: 350 },
+          { attemptCount: 1, cardCount: 0, correctCount: 1, date: "2026-10-08", grammarSectionCount: 0, grammarTestCount: 0, questionCount: 3, rememberedCount: 0, studySeconds: 90 },
         ])
       })
 
@@ -313,6 +313,14 @@ describe("LearningRecordRepository", () => {
         expect(attempts.map((attempt) => attempt.id)).toEqual([sameTimeSecond.id, sameTimeFirst.id])
       })
 
+      it("range を指定すると学習した日がその期間（from と to を含む）の挑戦だけを返し、limit を省くと全件（境界値）", async () => {
+        const { newest, sameTimeFirst, sameTimeSecond, user } = await setupAttempts()
+
+        const attempts = await learningRecordRepository.findSubmittedAttempts(user.id, { range: { from: "2026-10-10", to: "2026-10-11" } })
+
+        expect(attempts.map((attempt) => attempt.id)).toEqual([newest.id, sameTimeSecond.id, sameTimeFirst.id])
+      })
+
       it("date と cursor を組み合わせられる", async () => {
         const { sameTimeFirst, sameTimeSecond, user } = await setupAttempts()
 
@@ -372,9 +380,9 @@ describe("LearningRecordRepository", () => {
         const user = await insertMixedStudy()
 
         expect(await learningRecordRepository.summarizeByDate(user.id, { from: "2026-10-06", to: "2026-10-08" })).toEqual([
-          { attemptCount: 1, cardCount: 0, correctCount: 3, date: "2026-10-06", questionCount: 3, rememberedCount: 0, studySeconds: 200 },
-          { attemptCount: 0, cardCount: 3, correctCount: 0, date: "2026-10-07", questionCount: 0, rememberedCount: 2, studySeconds: 60 },
-          { attemptCount: 1, cardCount: 1, correctCount: 3, date: "2026-10-08", questionCount: 3, rememberedCount: 0, studySeconds: 105 },
+          { attemptCount: 1, cardCount: 0, correctCount: 3, date: "2026-10-06", grammarSectionCount: 0, grammarTestCount: 0, questionCount: 3, rememberedCount: 0, studySeconds: 200 },
+          { attemptCount: 0, cardCount: 3, correctCount: 0, date: "2026-10-07", grammarSectionCount: 0, grammarTestCount: 0, questionCount: 0, rememberedCount: 2, studySeconds: 60 },
+          { attemptCount: 1, cardCount: 1, correctCount: 3, date: "2026-10-08", grammarSectionCount: 0, grammarTestCount: 0, questionCount: 3, rememberedCount: 0, studySeconds: 105 },
         ])
       })
 
@@ -388,6 +396,24 @@ describe("LearningRecordRepository", () => {
         const user = await insertMixedStudy()
 
         expect(await learningRecordRepository.summarizeTotals(user.id)).toMatchObject({ attemptCount: 2, passageCount: 1, studySeconds: 365 })
+      })
+
+      it("summarizeVocabularyByDate は単語帳で答えた日だけを昇順に、答えた枚数・覚えた数・秒数・その日の最後の答えの時刻で返し、期間の境界ちょうどを含める（境界値）", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+        const otherCard = await insertVocabularyCard(other.id, { lemma: "opt out of" })
+        await insertVocabularyReview(user.id, card.id, { activeSeconds: 10, studyDate: "2026-10-04", createdAt: parseIsoDate("2026-10-04T01:00:00.000Z") })
+        await insertVocabularyReview(user.id, card.id, { activeSeconds: 10, grade: "remembered", studyDate: "2026-10-05", createdAt: parseIsoDate("2026-10-05T01:00:00.000Z") })
+        await insertVocabularyReview(user.id, card.id, { activeSeconds: 20, grade: "forgot", studyDate: "2026-10-05", createdAt: parseIsoDate("2026-10-05T02:30:15.250Z") })
+        await insertVocabularyReview(user.id, card.id, { activeSeconds: 5, grade: "remembered", studyDate: "2026-10-11", createdAt: parseIsoDate("2026-10-11T03:00:00.000Z") })
+        await insertVocabularyReview(user.id, card.id, { activeSeconds: 10, studyDate: "2026-10-12", createdAt: parseIsoDate("2026-10-12T01:00:00.000Z") })
+        await insertVocabularyReview(other.id, otherCard.id, { activeSeconds: 99, studyDate: "2026-10-05", createdAt: parseIsoDate("2026-10-05T09:00:00.000Z") })
+
+        expect(await learningRecordRepository.summarizeVocabularyByDate(user.id, { from: "2026-10-05", to: "2026-10-11" })).toEqual([
+          { cardCount: 2, lastReviewedAt: parseIsoDate("2026-10-05T02:30:15.250Z"), rememberedCount: 1, studyDate: "2026-10-05", studySeconds: 30 },
+          { cardCount: 1, lastReviewedAt: parseIsoDate("2026-10-11T03:00:00.000Z"), rememberedCount: 1, studyDate: "2026-10-11", studySeconds: 5 },
+        ])
       })
     })
 
@@ -791,6 +817,75 @@ describe("LearningRecordRepository の文法の活動", () => {
           { date: "2026-10-05", studySeconds: 11 },
           { date: "2026-10-11", studySeconds: 12 },
         ])
+      })
+    })
+  })
+
+  describe("summarizeByDate（文法の節と章末テストの数）", () => {
+    describe("正常系", () => {
+      it("日ごとに、答え・完了のあった節の数（同じ節は 1 つ。章末テストは数えない）と章末テストの採点の数を返す", async () => {
+        const user = await insertAttemptUser()
+        await insertGrammarAnswer(user.id, { sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        await insertGrammarAnswer(user.id, { sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { kind: "complete", sectionKey: "alpha.two", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+        await insertGrammarActivity(user.id, { kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-08" })
+
+        const days = await learningRecordRepository.summarizeByDate(user.id, { from: "2026-10-07", to: "2026-10-08" })
+
+        expect(days.map((day) => ({ date: day.date, grammarSectionCount: day.grammarSectionCount, grammarTestCount: day.grammarTestCount }))).toEqual([
+          { date: "2026-10-07", grammarSectionCount: 2, grammarTestCount: 2 },
+          { date: "2026-10-08", grammarSectionCount: 0, grammarTestCount: 1 },
+        ])
+      })
+    })
+  })
+
+  describe("findGrammarStudyRecords", () => {
+    describe("正常系", () => {
+      it("学習した日が期間（from と to を含む）の文法の活動を、作った順に返す（境界値）", async () => {
+        const user = await insertAttemptUser()
+        await insertGrammarAnswer(user.id, { studyDate: "2026-10-04", createdAt: parseIsoDate("2026-10-04T01:00:00.000Z") })
+        const answer = await insertGrammarAnswer(user.id, { activeSeconds: 40, isCorrect: false, studyDate: "2026-10-05", createdAt: parseIsoDate("2026-10-05T02:00:00.000Z") })
+        const test = await insertGrammarActivity(user.id, {
+          answer: { items: [] },
+          correctCount: 7,
+          createdAt: parseIsoDate("2026-10-11T01:00:00.000Z"),
+          exerciseCount: 9,
+          kind: "test",
+          sectionKey: "alpha.test",
+          studyDate: "2026-10-11",
+        })
+        const complete = await insertGrammarActivity(user.id, { createdAt: parseIsoDate("2026-10-05T03:00:00.000Z"), kind: "complete", sectionKey: "alpha.one", studyDate: "2026-10-05" })
+        await insertGrammarAnswer(user.id, { studyDate: "2026-10-12", createdAt: parseIsoDate("2026-10-12T01:00:00.000Z") })
+
+        expect(await learningRecordRepository.findGrammarStudyRecords(user.id, { from: "2026-10-05", to: "2026-10-11" })).toEqual([
+          {
+            id: answer.id,
+            activeSeconds: 40,
+            correctCount: null,
+            exerciseCount: null,
+            isCorrect: false,
+            kind: "answer",
+            sectionKey: "alpha.one",
+            studyDate: "2026-10-05",
+            createdAt: parseIsoDate("2026-10-05T02:00:00.000Z"),
+          },
+          expect.objectContaining({ id: complete.id, isCorrect: null, kind: "complete" }),
+          expect.objectContaining({ id: test.id, correctCount: 7, exerciseCount: 9, kind: "test", sectionKey: "alpha.test" }),
+        ])
+      })
+    })
+
+    describe("異常系", () => {
+      it("ほかのユーザーの文法の活動は返さない", async () => {
+        const user = await insertAttemptUser()
+        const other = await insertAttemptUser()
+        await insertGrammarAnswer(other.id, { studyDate: "2026-10-07" })
+
+        expect(await learningRecordRepository.findGrammarStudyRecords(user.id, { from: "2026-10-01", to: "2026-10-31" })).toEqual([])
       })
     })
   })

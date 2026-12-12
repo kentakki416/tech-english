@@ -42,21 +42,38 @@ describe("formatStudyMinutes", () => {
 })
 
 describe("formatStudyDaySummary", () => {
+  /**
+   * 学習していない 1 日。overrides で差し替える
+   */
+  const buildDay = (overrides: Partial<Parameters<typeof formatStudyDaySummary>[0]> = {}) => ({
+    attempt_count: 0,
+    card_count: 0,
+    grammar_section_count: 0,
+    grammar_test_count: 0,
+    study_seconds: 0,
+    ...overrides,
+  })
+
   describe("正常系", () => {
-    it("問題と単語と時間を読点でつなぐ", () => {
-      expect(formatStudyDaySummary({ attempt_count: 1, card_count: 12, study_seconds: 420 })).toBe("1 問、単語 12 枚、7 分")
+    it("読解・単語・文法の節・章末テストと時間を読点でつなぐ", () => {
+      expect(formatStudyDaySummary(buildDay({ attempt_count: 1, card_count: 12, grammar_section_count: 2, grammar_test_count: 1, study_seconds: 420 })))
+        .toBe("読解 1 問、単語 12 枚、文法 2 節、章末テスト 1 回、7 分")
     })
 
     it("0 の項目は出さない", () => {
-      expect(formatStudyDaySummary({ attempt_count: 0, card_count: 3, study_seconds: 120 })).toBe("単語 3 枚、2 分")
+      expect(formatStudyDaySummary(buildDay({ card_count: 3, study_seconds: 120 }))).toBe("単語 3 枚、2 分")
+    })
+
+    it("文法だけの日も、節の数と時間を出す", () => {
+      expect(formatStudyDaySummary(buildDay({ grammar_section_count: 1, study_seconds: 300 }))).toBe("文法 1 節、5 分")
     })
 
     it("学習した日の秒数が 0 でも 0 分にせず 1 分未満と出す", () => {
-      expect(formatStudyDaySummary({ attempt_count: 0, card_count: 2, study_seconds: 0 })).toBe("単語 2 枚、1 分未満")
+      expect(formatStudyDaySummary(buildDay({ card_count: 2 }))).toBe("単語 2 枚、1 分未満")
     })
 
     it("学習していない日は空文字", () => {
-      expect(formatStudyDaySummary({ attempt_count: 0, card_count: 0, study_seconds: 0 })).toBe("")
+      expect(formatStudyDaySummary(buildDay())).toBe("")
     })
   })
 })

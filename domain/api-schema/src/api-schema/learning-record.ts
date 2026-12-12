@@ -188,11 +188,19 @@ export const getUserCalendarResponseSchema = z.object({
       correct_count: z.number().int(),
       date: z.string(),
       /**
+       * 文法で答えた・完了した節の数（章末テストは数えない）
+       */
+      grammar_section_count: z.number().int(),
+      /**
+       * 章末テストを採点した回数
+       */
+      grammar_test_count: z.number().int(),
+      /**
        * 今の予定の曜日の日。予定の履歴は持たないので、目標を最後に保存した週より前の日は false
        */
       is_planned: z.boolean(),
       /**
-       * 色の段階（0 = 学習なし / 1 = 〜5 分 / 2 = 〜15 分 / 3 = 〜30 分 / 4 = 30 分超）。学習時間は単語帳の時間を含む
+       * 色の段階（0 = 学習なし / 1 = 〜5 分 / 2 = 〜15 分 / 3 = 〜30 分 / 4 = 30 分超）。学習時間は単語帳と文法の時間を含む
        */
       level: z.number().int().min(0).max(4),
       question_count: z.number().int(),
@@ -201,7 +209,7 @@ export const getUserCalendarResponseSchema = z.object({
        */
       remembered_count: z.number().int(),
       /**
-       * 挑戦と単語帳の合計（秒）
+       * 挑戦と単語帳と文法の合計（秒）
        */
       study_seconds: z.number().int(),
     }),
@@ -243,3 +251,116 @@ export const getUserAttemptsResponseSchema = z.object({
 })
 
 export type GetUserAttemptsResponse = z.infer<typeof getUserAttemptsResponseSchema>
+
+// ========================================================
+// GET /api/user/history - 学習履歴（読解・文法・単語帳）
+// ========================================================
+
+/**
+ * 学習履歴のクエリ文字列スキーマ。学習した日を新しい順に limit 日ずつ返す。before と date は同時に指定できない
+ */
+export const getUserHistoryQueryStringSchema = z
+  .object({
+    /**
+     * 前のページの next_cursor（最後に返した日）。この日より前の学習した日を返す
+     */
+    before: z.string().date().optional(),
+    /**
+     * 指定するとその日だけ（学習していない日なら days は空）
+     */
+    date: z.string().date().optional(),
+    limit: z.coerce.number().int().min(1).max(31).default(10),
+  })
+  .refine((query) => query.before === undefined || query.date === undefined, { message: "before and date cannot be specified together" })
+
+export type GetUserHistoryQueryString = z.infer<typeof getUserHistoryQueryStringSchema>
+
+/**
+ * 学習履歴の 1 行。読解は提出ごと、文法の節は日と節ごと、章末テストは採点ごと、単語帳はその日の答えをまとめて 1 行。
+ * 文法・単語帳の time はその行の最後の活動の時刻 `HH:mm`（リクエスト時点の users.timezone。読解は submitted_time）
+ */
+export const studyHistoryEntrySchema = z.discriminatedUnion("kind", [
+  learningRecordAttemptSchema.extend({ kind: z.literal("reading") }),
+  z.object({
+    /**
+     * その日の答えの数（解き直しも数える）
+     */
+    answer_count: z.number().int(),
+    correct_answer_count: z.number().int(),
+    /**
+     * その日に節の完了を押した
+     */
+    is_completed: z.boolean(),
+    kind: z.literal("grammar_section"),
+    section_key: z.string(),
+    study_seconds: z.number().int(),
+    time: z.string(),
+    /**
+     * 節の題名。今は見えない章の節なら null
+     */
+    title: z.string().nullable(),
+  }),
+  z.object({
+    /**
+     * 採点（文法の活動）の id
+     */
+    id: z.number().int(),
+    correct_count: z.number().int(),
+    exercise_count: z.number().int(),
+    /**
+     * 正解の割合が合格の基準（GRAMMAR_TEST_PASS_RATIO）以上
+     */
+    is_passed: z.boolean(),
+    kind: z.literal("grammar_test"),
+    /**
+     * `{章のキー}.test`
+     */
+    section_key: z.string(),
+    study_seconds: z.number().int(),
+    time: z.string(),
+    /**
+     * 章末テストの題名。今は見えない章なら null
+     */
+    title: z.string().nullable(),
+  }),
+  z.object({
+    /**
+     * 答えた枚数（同じカードに 2 回答えれば 2）
+     */
+    card_count: z.number().int(),
+    kind: z.literal("vocabulary"),
+    remembered_count: z.number().int(),
+    study_seconds: z.number().int(),
+    time: z.string(),
+  }),
+])
+
+export type StudyHistoryEntryResponse = z.infer<typeof studyHistoryEntrySchema>
+
+/**
+ * 学習履歴のレスポンススキーマ。続きが無ければ next_cursor は null
+ */
+export const getUserHistoryResponseSchema = z.object({
+  /**
+   * 学習した日（日付の新しい順）
+   */
+  days: z.array(
+    z.object({
+      /**
+       * 学習した日（活動の時点のユーザーのタイムゾーンでの日付。YYYY-MM-DD）
+       */
+      date: z.string(),
+      /**
+       * 時刻の新しい順
+       */
+      entries: z.array(studyHistoryEntrySchema),
+      /**
+       * 読解・文法・単語帳の合計（秒）
+       */
+      study_seconds: z.number().int(),
+    }),
+  ),
+  next_cursor: z.string().nullable(),
+})
+
+export type GetUserHistoryResponse = z.infer<typeof getUserHistoryResponseSchema>
