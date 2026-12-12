@@ -64,6 +64,21 @@ describe("POST /api/events", () => {
       ])
     })
 
+    it("web が送るプランの画面を開いたイベント（plan_page_viewed）を、値ごと受理する", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ events: [buildEvent({ name: "plan_page_viewed", properties: { from: "avatar_menu" } })] })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ accepted: 1 })
+      expect(eventTracker.inputs.map(({ name, properties }) => ({ name, properties }))).toEqual([
+        { name: "plan_page_viewed", properties: { from: "avatar_menu" } },
+      ])
+    })
+
     it("受け取った配列を 1 回の trackAll でまとめて渡す", async () => {
       const { token, user } = await createTestUser()
 

@@ -89,3 +89,23 @@ export const formatMonthDayInTimeZone = (dateTime: string, timeZone: string): st
   const findPart = (type: "day" | "month") => dateParts.find(part => part.type === type)?.value ?? ""
   return `${findPart("month")}月${findPart("day")}日`
 }
+
+/**
+ * 時刻（ISO 8601）を、利用者のタイムゾーンの日時の `2027年1月31日 23:59` にする（時は 24 時制で 2 桁）
+ */
+export const formatDateTimeInTimeZone = (dateTime: string, timeZone: string): string => {
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    hour: "2-digit",
+    hourCycle: "h23",
+    minute: "2-digit",
+    month: "numeric",
+    timeZone,
+    year: "numeric",
+  }).formatToParts(new Date(dateTime))
+  /**
+   * 整形した日時から、その種類の数字を取り出す。無ければ空文字
+   */
+  const findPart = (type: "day" | "hour" | "minute" | "month" | "year") => dateParts.find(part => part.type === type)?.value ?? ""
+  return `${findPart("year")}年${findPart("month")}月${findPart("day")}日 ${findPart("hour")}:${findPart("minute")}`
+}

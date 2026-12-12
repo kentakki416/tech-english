@@ -35,7 +35,7 @@
 | GET | `/api/user/attempts` | ユーザー | 自分の提出済みの挑戦の記録を返す |
 | GET | `/api/user/goal` | ユーザー | 自分の学習の目標（目標の文・目標日・予定）を返す。予定を知らない mobile のために、予定から出した週の目標（`weekly_metric`・`weekly_target`）も返す |
 | PUT | `/api/user/goal` | ユーザー | 自分の学習の目標を保存する。予定は `study_schedule` か、予定を知らない画面の週の目標（`weekly_metric`・`weekly_target`）のどちらかで受け、週の目標は予定に直して保存する |
-| GET | `/api/user/plan` | ユーザー | 自分のプランとできること、今日始めた新しい問題の数と上限を返す |
+| GET | `/api/user/plan` | ユーザー | 自分のプランとできること、今日始めた新しい問題の数と上限を返す。比べられるよう、すべてのプランのできることも返す |
 | GET | `/api/user/reminder` | ユーザー | 自分のリマインダーの設定を返す |
 | PUT | `/api/user/reminder` | ユーザー | 自分のリマインダーの設定を保存する |
 

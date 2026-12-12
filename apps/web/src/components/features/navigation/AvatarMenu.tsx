@@ -9,6 +9,7 @@ import { IconButton } from "@/components/ui/IconButton"
 import { UserAvatar } from "@/components/ui/UserAvatar"
 import { logoutAction } from "@/features/auth/auth.actions"
 import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
+import { buildPlanPageHref } from "@/features/plan/plan-page"
 import { defineClassNames } from "@/libs/class-names"
 
 import { moveMenuFocusIndex } from "./menu-focus"
@@ -62,7 +63,7 @@ function LogoutMenuItem() {
 }
 
 /**
- * アバターのボタンと、押すと開くアカウントのメニュー（名前・設定・ログアウト・法務の文書）を出す。開くと最初の項目にフォーカスし、上下・Tab・Home・End で項目を移る。
+ * アバターのボタンと、押すと開くアカウントのメニュー（名前・設定・プラン・ログアウト・法務の文書）を出す。開くと最初の項目にフォーカスし、上下・Tab・Home・End で項目を移る。
  * Esc で閉じたときはアバターにフォーカスを戻す。外を押したときとページが移ったときも閉じ、外を押して閉じたときはフォーカスを動かさない
  */
 export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string | null, name: string | null, placement: PopoverPlacement }) {
@@ -139,6 +140,7 @@ export function AvatarMenu({ avatarUrl, name, placement }: { avatarUrl: string |
           {name && <p className="truncate px-3 pt-2 pb-1.5 text-xs text-fg-muted">{name}</p>}
           <div aria-label="アカウント" id={menuId} role="menu">
             <Link className={MENU_ITEM_CLASS} href="/settings" role="menuitem" onClick={() => setIsOpen(false)}>設定</Link>
+            <Link className={MENU_ITEM_CLASS} href={buildPlanPageHref("avatar_menu")} role="menuitem" onClick={() => setIsOpen(false)}>プラン</Link>
             <form action={logoutAction} role="none">
               <LogoutMenuItem />
             </form>

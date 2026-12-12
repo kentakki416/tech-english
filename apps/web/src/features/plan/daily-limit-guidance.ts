@@ -2,11 +2,6 @@ import { errorResponseSchema, type StartAttemptLimitErrorDetail, startAttemptLim
 
 import type { LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 
-/**
- * Pro の案内の先。決済が無い間は Pro でできることの説明（プランの画面）にする
- */
-export const PRO_PLAN_PATH = "/settings/plan"
-
 export const DAILY_LIMIT_UPSELL_SURFACE = "daily_limit_wall"
 
 export const DAILY_LIMIT_UPSELL_CTA = "plan_page"

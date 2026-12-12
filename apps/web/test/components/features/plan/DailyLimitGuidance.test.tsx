@@ -42,7 +42,7 @@ describe("DailyLimitGuidance", () => {
       expect(screen.getAllByRole("link").map(link => [link.textContent, link.getAttribute("href")])).toEqual([
         ["解いた問題を復習する", "/progress/history"],
         ["単語帳で復習する", "/vocabulary"],
-        ["Pro プランを見る", "/settings/plan"],
+        ["Pro プランを見る", "/settings/plan?from=daily_limit_wall"],
       ])
     })
 
