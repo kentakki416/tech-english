@@ -8,6 +8,10 @@ import { useCallback, useRef } from "react"
 export type DictionaryLookupResult = {
   headword: string
   meaningJa: string
+  /**
+   * 記号を外し、前から数個の語義の訳語を並べた短い意味。短くしていなければ meaningJa と同じ
+   */
+  shortMeaningJa: string
 }
 
 export type LookupDictionary = (word: string) => Promise<DictionaryLookupResult | null>
@@ -16,14 +20,15 @@ export type LookupDictionary = (word: string) => Promise<DictionaryLookupResult 
  * Route Handler（/api/dictionary）が中継する api のレスポンスの形か。
  * Zod のスキーマは bundle に入れないため、必要な列だけを確かめる
  */
-const isDictionaryResponse = (value: unknown): value is { headword: string, meaning_ja: string } =>
+const isDictionaryResponse = (value: unknown): value is { headword: string, meaning_ja: string, short_meaning_ja: string } =>
   typeof value === "object"
   && value !== null
   && typeof (value as Record<string, unknown>).headword === "string"
   && typeof (value as Record<string, unknown>).meaning_ja === "string"
+  && typeof (value as Record<string, unknown>).short_meaning_ja === "string"
 
 /**
- * Route Handler（/api/dictionary）で単語を英和辞書から引き、見つかれば見出し語と意味を返す。辞書に無い・単語として受け付けない形なら null を返し、ほかの失敗は例外を投げる
+ * Route Handler（/api/dictionary）で単語を英和辞書から引き、見つかれば見出し語と意味（全文と短い意味）を返す。辞書に無い・単語として受け付けない形なら null を返し、ほかの失敗は例外を投げる
  */
 const fetchDictionaryEntry = async (word: string): Promise<DictionaryLookupResult | null> => {
   const res = await fetch(`/api/dictionary?${new URLSearchParams({ word })}`)
@@ -38,7 +43,7 @@ const fetchDictionaryEntry = async (word: string): Promise<DictionaryLookupResul
    */
   if (body === null) return null
   if (!isDictionaryResponse(body)) throw new Error("dictionary lookup returned an unexpected body")
-  return { headword: body.headword, meaningJa: body.meaning_ja }
+  return { headword: body.headword, meaningJa: body.meaning_ja, shortMeaningJa: body.short_meaning_ja }
 }
 
 /**

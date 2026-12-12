@@ -7,7 +7,7 @@ import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 import { splitDictionarySenses } from "@/components/features/passage/passage-text"
 import { THEME_COLORS } from "@/const/design-theme"
 import type { Pronunciation, PronunciationTarget } from "@/features/vocabulary/use-pronunciation"
-import { describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
+import { describeCardSource, describeMeaningSource, isMeaningShortened } from "@/features/vocabulary/vocabulary-session"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 
 import { CardStackBehind, PaperCardBack, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
@@ -54,6 +54,8 @@ const CARD_HEIGHT_RATIO = 0.55
  */
 const PLAY_WORD_ACTION = "発音を聞く"
 const PLAY_SENTENCE_ACTION = "この文を聞く"
+const SHOW_ALL_MEANINGS_ACTION = "全部の意味"
+const SHOW_SHORT_MEANING_ACTION = "短い意味に戻す"
 
 /**
  * 2 枚目から、カードが出たときに読み上げのフォーカスを移すまでの時間（作り直した画面の要素が読み上げに登録されるのを待つ）
@@ -73,11 +75,11 @@ const buildFrontLabel = (card: VocabularyCard, positionLabel: string): string =>
   ].filter((item): item is string => item !== null).join("。")
 
 /**
- * カードの意味の読み上げのラベルを作る。語義・注記・意味の出どころを「。」でつなぐ
+ * カードの意味の読み上げのラベルを作る。短い意味（isAllMeaningsShown なら辞書の全部の語義）・注記・意味の出どころを「。」でつなぐ
  */
-const buildMeaningLabel = (card: VocabularyCard): string =>
+const buildMeaningLabel = (card: VocabularyCard, isAllMeaningsShown: boolean): string =>
   [
-    card.meaning_source === "dictionary" ? splitDictionarySenses(card.meaning_ja).join("、") : card.meaning_ja,
+    isAllMeaningsShown ? splitDictionarySenses(card.meaning_ja).join("、") : card.short_meaning_ja,
     card.note_ja,
     describeMeaningSource(card.meaning_source),
   ].filter((item): item is string => item !== null).join("。")
@@ -125,6 +127,7 @@ export function FlashCard({
   const [isFlipped, setIsFlipped] = useState(false)
   const [shownFlipped, setShownFlipped] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
+  const [isAllMeaningsShown, setIsAllMeaningsShown] = useState(false)
   const activeSeconds = useActiveSeconds({ initialSeconds: 0, isRunning: !isLeaving })
   const flipProgress = useRef(new Animated.Value(0)).current
   const riseProgress = useRef(new Animated.Value(isReducedMotion ? 1 : 0)).current
@@ -149,13 +152,33 @@ export function FlashCard({
     }
   }
   const pronunciationControls: PronunciationControls = { onToggle: togglePronunciation, playing: pronunciation.playing }
+
   /**
-   * 読み上げのカスタムアクション。読み上げではカードが 1 つのボタンで、中の発音のボタンは読み上げの要素にならないので、発音はこれで鳴らす。
-   * 音声が無いもの（単語が準備中・1 文の音声が無い）は出さない
+   * 裏の意味（isAllShown なら辞書の全部の語義）を iOS の読み上げで読む
+   */
+  const announceMeaning = (isAllShown: boolean) => {
+    /**
+     * Android はカードの accessibilityLiveRegion が、変わったラベル（語句と意味）を読み上げる
+     */
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(buildMeaningLabel(card, isAllShown), { queue: true })
+  }
+
+  /**
+   * 裏の意味を、短い意味と辞書の全部の語義とで切り替える
+   */
+  const toggleAllMeanings = () => {
+    setIsAllMeaningsShown(!isAllMeaningsShown)
+    announceMeaning(!isAllMeaningsShown)
+  }
+  const allMeaningsAction = isAllMeaningsShown ? SHOW_SHORT_MEANING_ACTION : SHOW_ALL_MEANINGS_ACTION
+  /**
+   * 読み上げのカスタムアクション。読み上げではカードが 1 つのボタンで、中の発音と「全部の意味」のボタンは読み上げの要素にならないので、これで操作する。
+   * 音声が無いもの（単語が準備中・1 文の音声が無い）と、めくる前・短くしていない単語の「全部の意味」は出さない
    */
   const accessibilityActions = [
     ...(wordUrl ? [{ label: PLAY_WORD_ACTION, name: PLAY_WORD_ACTION }] : []),
     ...(card.sentence && sentenceAudio ? [{ label: PLAY_SENTENCE_ACTION, name: PLAY_SENTENCE_ACTION }] : []),
+    ...(isFlipped && isMeaningShortened(card) ? [{ label: allMeaningsAction, name: allMeaningsAction }] : []),
   ]
 
   /**
@@ -190,10 +213,7 @@ export function FlashCard({
     const isFlippingToBack = !isFlipped
     setIsFlipped(isFlippingToBack)
     onFlip()
-    /**
-     * Android はカードの accessibilityLiveRegion が、変わったラベル（語句と意味）を読み上げる
-     */
-    if (isFlippingToBack && Platform.OS === "ios") AccessibilityInfo.announceForAccessibilityWithOptions(buildMeaningLabel(card), { queue: true })
+    if (isFlippingToBack) announceMeaning(isAllMeaningsShown)
     if (isReducedMotion) {
       setShownFlipped(isFlippingToBack)
       return
@@ -283,19 +303,27 @@ export function FlashCard({
               ref={cardRef}
               accessibilityActions={accessibilityActions}
               accessibilityHint={isFlipped ? "表に戻します" : "めくって意味を表示します"}
-              accessibilityLabel={isFlipped ? `${card.surface}。${buildMeaningLabel(card)}` : buildFrontLabel(card, positionLabel)}
+              accessibilityLabel={isFlipped ? `${card.surface}。${buildMeaningLabel(card, isAllMeaningsShown)}` : buildFrontLabel(card, positionLabel)}
               accessibilityLiveRegion="polite"
               accessibilityRole={Platform.OS === "web" ? undefined : "button"}
               onAccessibilityAction={(event) => {
                 if (event.nativeEvent.actionName === PLAY_WORD_ACTION) togglePronunciation("word")
                 if (event.nativeEvent.actionName === PLAY_SENTENCE_ACTION) togglePronunciation("sentence")
+                if (event.nativeEvent.actionName === allMeaningsAction) toggleAllMeanings()
               }}
               onPress={flip}
             >
               <Animated.View style={{ transform: [{ perspective: 1600 }, { rotateY }] }}>
                 <PaperSheet style={{ height: cardHeight }} tone={shownFlipped ? "back" : "front"}>
                   {shownFlipped
-                    ? <PaperCardBack card={card} pronunciation={pronunciationControls} />
+                    ? (
+                      <PaperCardBack
+                        card={card}
+                        isAllMeaningsShown={isAllMeaningsShown}
+                        pronunciation={pronunciationControls}
+                        onToggleAllMeanings={toggleAllMeanings}
+                      />
+                    )
                     : <PaperCardFront card={card} pronunciation={pronunciationControls} />}
                 </PaperSheet>
               </Animated.View>

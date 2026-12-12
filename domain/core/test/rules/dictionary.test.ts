@@ -1,4 +1,4 @@
-import { generateLookupCandidates, pickFirstEntry, shortenDictionaryMeaning } from "../../src/rules/dictionary"
+import { generateLookupCandidates, pickFirstEntry, shortenDictionaryMeaning, shortenWordLookupMeaning } from "../../src/rules/dictionary"
 import type { DictionaryEntry } from "../../src/types/dictionary"
 
 const FIXED_DATE = new Date("2026-10-12T00:00:00.000Z")
@@ -214,6 +214,24 @@ describe("shortenDictionaryMeaning", () => {
 
     it("空の文字列は空の文字列を返す", () => {
       expect(shortenDictionaryMeaning("")).toBe("")
+    })
+  })
+})
+
+describe("shortenWordLookupMeaning", () => {
+  describe("正常系", () => {
+    it("英和辞書の意味は短い意味にする", () => {
+      expect(shortenWordLookupMeaning("dictionary", "『結果』,結末 / 効果")).toBe("結果、効果")
+    })
+
+    it("用語集の意味は記号や「、」があってもそのまま返す", () => {
+      expect(shortenWordLookupMeaning("glossary", "（解決策として）〜を使おうとする、手を伸ばす")).toBe("（解決策として）〜を使おうとする、手を伸ばす")
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([["dictionary"], ["glossary"]] as const)("%s の意味が無ければ null を返す", (source) => {
+      expect(shortenWordLookupMeaning(source, null)).toBeNull()
     })
   })
 })

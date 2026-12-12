@@ -1,0 +1,100 @@
+import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+
+import type { AttemptBlock } from "@repo/api-schema"
+
+import { PassageReader } from "@/components/features/passage/PassageReader"
+import type { DictionaryLookupResult } from "@/components/features/passage/use-dictionary-lookup"
+
+const BLOCKS: AttemptBlock[] = [
+  {
+    lang: null,
+    paragraph_number: 1,
+    segments: [
+      { can_look_up: true, kind: "word", text: "gallery" },
+      { kind: "space", text: " " },
+      { can_look_up: true, kind: "word", text: "run" },
+    ],
+    text: "gallery run",
+    translation_ja: null,
+    type: "paragraph",
+  },
+]
+
+const DICTIONARY: Record<string, DictionaryLookupResult> = {
+  gallery: {
+    headword: "gallery",
+    meaningJa: "『回廊』,歩廊 / 画廊,美術品陳列場(室) / 《集合的に》見物人",
+    shortMeaningJa: "回廊、画廊、見物人",
+  },
+  run: {
+    headword: "run",
+    meaningJa: "走る",
+    shortMeaningJa: "走る",
+  },
+}
+
+/**
+ * 本文を描画し、単語を押したときに DICTIONARY から引くようにする
+ */
+const renderReader = () =>
+  render(
+    <PassageReader
+      blocks={BLOCKS}
+      glossary={[]}
+      translatedBlocks={new Set()}
+      onLookupDictionary={async word => DICTIONARY[word] ?? null}
+    />,
+  )
+
+describe("PassageReader", () => {
+  describe("正常系", () => {
+    it("英和辞書の単語は短い意味を出し、「全部の意味」で辞書の全部の語義に切り替える", async () => {
+      const user = userEvent.setup()
+      renderReader()
+
+      await user.click(screen.getByText("gallery", { selector: "[data-word]" }))
+
+      const card = await screen.findByRole("dialog", { name: "gallery の意味" })
+      const toggle = await within(card).findByRole("button", { name: "全部の意味" })
+      const senses = document.getElementById(toggle.getAttribute("aria-controls")!)!
+      expect(within(card).getByText("回廊、画廊、見物人").hidden).toBe(false)
+      expect(senses.hidden).toBe(true)
+
+      await user.click(toggle)
+
+      expect(toggle.getAttribute("aria-expanded")).toBe("true")
+      expect(within(card).getByText("回廊、画廊、見物人").hidden).toBe(true)
+      expect(senses.hidden).toBe(false)
+      expect(within(senses).getAllByRole("listitem").map(item => item.textContent)).toEqual([
+        "『回廊』,歩廊",
+        "画廊,美術品陳列場(室)",
+        "《集合的に》見物人",
+      ])
+    })
+
+    it("全部の語義を開いたまま単語を押し直すと、新しいカードは短い意味から出す", async () => {
+      const user = userEvent.setup()
+      renderReader()
+      await user.click(screen.getByText("gallery", { selector: "[data-word]" }))
+      await user.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "全部の意味" }))
+
+      await user.click(screen.getByText("gallery", { selector: "[data-word]" }))
+
+      const card = await screen.findByRole("dialog", { name: "gallery の意味" })
+      expect((await within(card).findByRole("button", { name: "全部の意味" })).getAttribute("aria-expanded")).toBe("false")
+      expect(within(card).getByText("回廊、画廊、見物人").hidden).toBe(false)
+    })
+
+    it("短くしていない（短い意味が全文と同じ）単語は語義をそのまま出し、「全部の意味」を出さない", async () => {
+      const user = userEvent.setup()
+      renderReader()
+
+      await user.click(screen.getByText("run", { selector: "[data-word]" }))
+
+      const card = await screen.findByRole("dialog", { name: "run の意味" })
+      expect((await within(card).findByRole("listitem")).textContent).toBe("走る")
+      expect(within(card).queryByRole("button", { name: "全部の意味" })).toBeNull()
+    })
+  })
+})
