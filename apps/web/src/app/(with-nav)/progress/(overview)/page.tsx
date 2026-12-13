@@ -83,7 +83,7 @@ export default async function ProgressPage() {
             mastery={learningProgress.mastery}
             readingAttemptCount={userStats.totals.attempt_count}
             readingNoAssistAccuracyPercent={userStats.no_assist.accuracy_percent}
-            studySeconds={userStats.totals.study_seconds}
+            totalStudySeconds={userStats.totals.study_seconds}
           />
 
           {!isEmpty && (
@@ -99,7 +99,7 @@ export default async function ProgressPage() {
         <aside className="order-first divide-y divide-line self-start rounded-xl border border-line bg-surface lg:order-none">
           <StreakPanel isEmpty={isEmpty} streak={userStats.streak} />
           {/**
-            * 目標のパネルが空のとき（週の目標が無い = 予定が無い）は予定を決めるカードが出ているので、予定と目標を決める導線はカードの 1 つにそろえ、パネルにはリンクを出さない
+            * 目標のパネルが空なのは週の目標が無い、つまり予定が無いときで、予定を決めるカードが出ている。予定と目標を決める導線はカードの 1 つにそろえ、パネルにはリンクを出さない
             */}
           <GoalPanel goal={userStats.goal} />
           {!isEmpty && <RecentAttempts attempts={userStats.recent_attempts} />}

@@ -33,7 +33,7 @@ describe("GoalPanel", () => {
   describe("異常系", () => {
     it.each([
       ["目標の行が無い", null],
-      ["目標の項目がどれも空", buildGoal()],
+      ["目標の項目がどれも空の", buildGoal()],
     ])("%s人には、予定を決めるよう伝える文だけを出し、リンクを出さない", (_, goal) => {
       render(<GoalPanel goal={goal} />)
 

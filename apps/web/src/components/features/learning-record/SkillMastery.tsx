@@ -71,12 +71,12 @@ export function SkillMastery({
   mastery,
   readingAttemptCount,
   readingNoAssistAccuracyPercent,
-  studySeconds,
+  totalStudySeconds,
 }: {
   mastery: Mastery
   readingAttemptCount: number
   readingNoAssistAccuracyPercent: number | null
-  studySeconds: number
+  totalStudySeconds: number
 }) {
   const { grammar, path, reading, vocabulary } = mastery
   const pathFigure = describePathReachFigure(path)
@@ -90,9 +90,9 @@ export function SkillMastery({
     <section aria-labelledby="skill-mastery-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-base font-semibold text-fg" id="skill-mastery-heading">到達度</h2>
-        {studySeconds > 0 && (
+        {totalStudySeconds > 0 && (
           <p className="text-sm text-fg-muted">
-            これまでの学習時間 <span className="text-fg tabular-nums">{formatStudyTime(studySeconds)}</span>
+            これまでの学習時間 <span className="text-fg tabular-nums">{formatStudyTime(totalStudySeconds)}</span>
           </p>
         )}
       </div>
