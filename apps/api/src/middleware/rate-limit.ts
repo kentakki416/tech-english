@@ -12,6 +12,12 @@ import { verifyAccessToken, verifyRefreshToken } from "../lib/jwt"
 const API_RATE_LIMIT_PER_MINUTE = 300
 
 /**
+ * ログインせずに試す API（/api/trial）の 1 分あたりの上限。ログインしていない人の採点は web サーバーの IP の
+ * 1 つの枠を全員で分け合うので、全体の上限より狭めない
+ */
+const TRIAL_RATE_LIMIT_PER_MINUTE = 300
+
+/**
  * body で refresh token を受け取る API（web サーバーが全ユーザーの分を呼ぶ）
  */
 const REFRESH_TOKEN_PATH = "/api/auth/refresh"
@@ -70,6 +76,11 @@ const createApiRateLimiter = (limit: number): RateLimitRequestHandler =>
  * インスタンス数倍になるため、厳密な分散制限が要る場合は Redis ストア化や WAF を検討する。
  */
 export const apiRateLimiter = createApiRateLimiter(API_RATE_LIMIT_PER_MINUTE)
+
+/**
+ * ログインせずに試す API（/api/trial）だけを数えるレート制限。apiRateLimiter とはカウントを分ける
+ */
+export const trialRateLimiter = createApiRateLimiter(TRIAL_RATE_LIMIT_PER_MINUTE)
 
 export const forTesting = {
   createApiRateLimiter,

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react"
 
 import type { AttemptQuestion, GetTrialPassageResponse, GradeTrialPassageResponse, TrialResultQuestion } from "@repo/api-schema"
 
-import { gradeTrialPassageAction } from "@/app/try/actions"
+import { gradeTrialPassageAction, type GradeTrialPassageError } from "@/app/try/actions"
 import { AttributionNote } from "@/components/features/attempt/AttributionNote"
 import { QuestionTranslationToggle } from "@/components/features/attempt/QuestionTranslationToggle"
 import { GitHubSignInButton } from "@/components/features/auth/GitHubSignInButton"
@@ -25,7 +25,8 @@ import { resolveReadingReaction } from "@/features/learning-reward/completion-re
 import { buildTrialGradeRequest, countUnansweredTrialQuestions, type TrialAnswers } from "@/features/trial/trial-answers"
 import { defineClassNames } from "@/libs/class-names"
 
-const ERROR_MESSAGES: Record<"failed" | "replaced", string> = {
+const ERROR_MESSAGES: Record<GradeTrialPassageError, string> = {
+  busy: "混み合っています。少し待ってから、もう一度押してください。",
   failed: "採点できませんでした。通信を確かめて、もう一度押してください。",
   replaced: "試せる問題が入れ替わりました。新しい問題で答え直してください。",
 }
@@ -167,7 +168,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
   const [answers, setAnswers] = useState<TrialAnswers>({})
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
   const [grading, setGrading] = useState<GradeTrialPassageResponse | null>(null)
-  const [error, setError] = useState<"failed" | "replaced" | null>(null)
+  const [error, setError] = useState<GradeTrialPassageError | null>(null)
   const [isPending, startTransition] = useTransition()
   const resultRef = useRef<HTMLDivElement>(null)
 

@@ -144,7 +144,7 @@ import { healthRouter } from "./routes/health-router"
 import { mediaRouter } from "./routes/media-router"
 import { passageRouter } from "./routes/passage-router"
 import { pathRouter } from "./routes/path-router"
-import { trialRouter } from "./routes/trial-router"
+import { mountTrialApi, trialRouter } from "./routes/trial-router"
 import { userRouter } from "./routes/user-router"
 import { vocabularyRouter } from "./routes/vocabulary-router"
 
@@ -551,6 +551,17 @@ if (env.NODE_ENV !== "production") {
   app.use("/media", mediaRouter({ audioDir: resolve(env.AUDIO_STORAGE_LOCAL_DIR) }))
 }
 /**
+ * ログインしていない人の採点は web サーバーの IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
+ * 同じ枠で数えると、採点を上限まで送られたときに、同じ IP で数えるログイン（/api/auth/github など）まで 429 になるため
+ */
+mountTrialApi(
+  app,
+  trialRouter({
+    grade: trialGradeController,
+    passage: trialPassageController,
+  }),
+)
+/**
  * refresh の body の refresh token でユーザーを見分けるため、express.json() より後に登録する。
  * ヘルスチェック（/api/health）はロードバランサの死活監視で高頻度に叩かれるため、本ミドル
  * ウェアより前に登録して対象外にしている（制限に巻き込むと target が unhealthy 判定される恐れ）。
@@ -703,13 +714,6 @@ app.use(
     session: vocabularySessionController,
     summary: vocabularySummaryController,
     words: vocabularyWordsController,
-  })
-)
-app.use(
-  "/api/trial",
-  trialRouter({
-    grade: trialGradeController,
-    passage: trialPassageController,
   })
 )
 

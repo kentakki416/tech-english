@@ -13,13 +13,16 @@ import { TRIAL_PASSAGE_CACHE_TAG, trialApi } from "@/features/trial/trial.api"
 import { ApiClientError } from "@/libs/api-client"
 
 /**
- * replaced は試せる問題が入れ替わった（api の 404）、failed はそれ以外（検証の失敗・通信の失敗。採点は何も保存しないので送り直してよい）
+ * replaced は試せる問題が入れ替わった（api の 404）、busy は api のレート制限（429）、failed はそれ以外（検証の失敗・通信の失敗）。
+ * 採点は何も保存しないので、どれも送り直してよい
  */
-export type GradeTrialPassageActionResult = { error: "failed" | "replaced" } | { result: GradeTrialPassageResponse }
+export type GradeTrialPassageError = "busy" | "failed" | "replaced"
+
+export type GradeTrialPassageActionResult = { error: GradeTrialPassageError } | { result: GradeTrialPassageResponse }
 
 /**
  * ログインせずに試した問題（passageId）の回答を api で採点し、設問ごとの結果を返す。試せる問題が入れ替わっていれば、
- * 試せる問題のキャッシュを捨てて replaced を返す。入力が不正なとき・ほかの失敗は failed を返す
+ * 試せる問題のキャッシュを捨てて replaced を返す。api のレート制限に当たれば busy、入力が不正なとき・ほかの失敗は failed を返す
  */
 export const gradeTrialPassageAction = async (passageId: number, input: GradeTrialPassageRequest): Promise<GradeTrialPassageActionResult> => {
   /**
@@ -39,6 +42,7 @@ export const gradeTrialPassageAction = async (passageId: number, input: GradeTri
       updateTag(TRIAL_PASSAGE_CACHE_TAG)
       return { error: "replaced" }
     }
+    if (error instanceof ApiClientError && error.status === 429) return { error: "busy" }
     return { error: "failed" }
   }
 }

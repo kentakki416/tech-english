@@ -1,7 +1,8 @@
-import { Router } from "express"
+import { Express, Router } from "express"
 
 import { TrialGradeController } from "../controller/trial/grade"
 import { TrialPassageController } from "../controller/trial/passage"
+import { trialRateLimiter } from "../middleware/rate-limit"
 
 type TrialRouterControllers = {
   grade?: TrialGradeController
@@ -26,4 +27,11 @@ export const trialRouter = (controllers: TrialRouterControllers): Router => {
   }
 
   return router
+}
+
+/**
+ * ログインせずに試す API の router を `/api/trial` に mount し、router より前に trialRateLimiter を掛ける
+ */
+export const mountTrialApi = (app: Express, router: Router): void => {
+  app.use("/api/trial", trialRateLimiter, router)
 }

@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { MAX_QUESTIONS_PER_PASSAGE, MAX_SERIAL_ID, QUESTION_CHOICE_COUNT } from "@repo/domain"
 
-import { attemptQuestionSchema, inProgressAttemptSchema } from "./attempt"
+import { inProgressAttemptSchema, resultQuestionSchema } from "./attempt"
 
 // ========================================================
 // GET /api/trial/passage - ログインせずに試せる問題
@@ -51,21 +51,17 @@ export const gradeTrialPassageRequestSchema = z.object({
 })
 
 /**
- * 試した問題の設問ごとの採点の結果。解答中の設問に、正解・解説・根拠の引用と、送った回答・正誤を足したもの
+ * 試した問題の設問ごとの採点の結果。読解の結果の設問と同じ形で、根拠は本文の引用（evidence_quote）だけにし、
+ * 正解が直されたか（is_answer_key_changed）を除いたもの
  */
-export const trialResultQuestionSchema = attemptQuestionSchema.extend({
-  correct_choice_index: z.number().int(),
-  /**
-   * 正解の根拠になる本文の引用
-   */
-  evidence_quote: z.string(),
-  explanation_ja: z.string(),
-  is_correct: z.boolean(),
-  /**
-   * null は未回答
-   */
-  selected_choice_index: z.number().int().nullable(),
-})
+export const trialResultQuestionSchema = resultQuestionSchema
+  .omit({ evidence: true, is_answer_key_changed: true })
+  .extend({
+    /**
+     * 正解の根拠になる本文の引用
+     */
+    evidence_quote: z.string(),
+  })
 
 /**
  * 試した問題の採点のレスポンススキーマ。回答は保存しない
