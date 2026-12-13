@@ -7,7 +7,7 @@ const PLAN_PAGE_PATH = "/settings/plan"
 /**
  * プランの画面へのリンクを置いた場所。リンクの `?from=` に付け、開いたときの plan_page_viewed の from にする
  */
-const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate"] as const
+const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "analytics_teaser", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate"] as const
 
 export type PlanPageEntryPoint = (typeof PLAN_PAGE_ENTRY_POINTS)[number]
 
@@ -67,6 +67,11 @@ const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, lab
     formatCell: formatReadAloudCell,
     label: "読み上げ",
     note: "全文の再生はどちらも使えます",
+  },
+  {
+    formatCell: ({ can_see_detailed_analytics: canSeeDetailedAnalytics }) => (canSeeDetailedAnalytics ? "タグ別・読む速さ・間違えた設問" : "設問の種類別まで"),
+    label: "詳しい分析",
+    note: "進捗の画面。設問の種類別の正答率はどちらも見られます",
   },
   {
     formatCell: ({ should_show_ads: shouldShowAds }) => (shouldShowAds ? "あり" : "なし"),
