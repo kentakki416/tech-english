@@ -23,6 +23,10 @@ export const getUserAnalyticsResponseSchema = z.object({
    */
   missed_questions: z.array(z.object({
     attempt_id: z.number().int(),
+    /**
+     * その問題が今公開中で、新しく挑戦できるか
+     */
+    is_passage_published: z.boolean(),
     passage_id: z.number().int(),
     passage_title: z.string(),
     /**

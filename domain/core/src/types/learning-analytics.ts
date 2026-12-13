@@ -30,10 +30,11 @@ export type ReadingSpeedDay = { elapsedSeconds: number; studyDate: string; wordC
 export type WeeklyReadingSpeed = WeekRange & { wordsPerMinute: number | null }
 
 /**
- * 間違えたままの設問（最後に答えた回答が不正解の設問）。attempt はその最後の回答の挑戦
+ * 間違えたままの設問（最後に答えた回答が不正解の設問）。attempt はその最後の回答の挑戦。isPassagePublished は、その問題が今公開中で新しく挑戦できるか
  */
 export type MissedQuestion = {
   attempt: Pick<SubmittedReadingAttempt, "id" | "passageId" | "studyDate">
+  isPassagePublished: boolean
   passageTitle: Passage["title"]
   question: Pick<Question, "id" | "prompt" | "type">
 }

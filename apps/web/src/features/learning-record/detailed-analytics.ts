@@ -1,5 +1,6 @@
 import type { GetUserAnalyticsResponse } from "@repo/api-schema"
 
+import { buildRetryHref } from "@/features/attempt/attempt-retry"
 import { formatDayLabel } from "@/libs/format"
 
 import { calculateTrendBarHeightPercent, formatTrendBarLabel } from "./learning-progress"
@@ -61,6 +62,12 @@ export const describeWeakestTag = (analytics: Pick<DetailedAnalytics, "tag_accur
  */
 export const buildMissedQuestionHref = (item: Pick<MissedQuestionItem, "attempt_id" | "question_id">): string =>
   `/attempts/${item.attempt_id}/result#question-${item.question_id}`
+
+/**
+ * 間違えたままの設問の問題を、もう一度解く先（問題の頁）を返す。公開を終えた問題は新しく挑戦できないので null
+ */
+export const buildMissedQuestionRetryHref = (item: Pick<MissedQuestionItem, "is_passage_published" | "passage_id">): string | null =>
+  buildRetryHref({ id: item.passage_id, is_published: item.is_passage_published })
 
 /**
  * 間違えたままの設問の一覧の、出している数の説明を返す。全部を出していれば null、一部なら `新しい順に 10 問を出しています`

@@ -75,6 +75,7 @@ describe("GET /api/user/analytics", () => {
         missed_question_count: 1,
         missed_questions: [{
           attempt_id: attempt.id,
+          is_passage_published: true,
           passage_id: passage.id,
           passage_title: passage.title,
           prompt: questions[1].prompt,
