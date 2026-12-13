@@ -6,6 +6,8 @@ import { AdSlot } from "@/components/features/ad/AdSlot"
 import { getUserPlan } from "@/features/plan/get-user-plan"
 import { ApiClientError } from "@/libs/api-client"
 
+import { notifyVisibleRatios, stubIntersectionObserver } from "../../../helpers/fake-intersection-observer"
+
 const { requestCookies, trackEvent } = vi.hoisted(() => ({ requestCookies: new Map<string, string>(), trackEvent: vi.fn() }))
 
 vi.mock("next/headers", () => ({
@@ -37,41 +39,6 @@ vi.mock("next/link", () => ({
   ),
 }))
 
-/**
- * jsdom は IntersectionObserver を持たないので、見張っている要素が画面に入った割合をテストから知らせる
- */
-class FakeIntersectionObserver {
-  public static instances: FakeIntersectionObserver[] = []
-
-  private readonly _callback: IntersectionObserverCallback
-
-  constructor(callback: IntersectionObserverCallback) {
-    this._callback = callback
-    FakeIntersectionObserver.instances.push(this)
-  }
-
-  public disconnect(): void {
-    FakeIntersectionObserver.instances = FakeIntersectionObserver.instances.filter(instance => instance !== this)
-  }
-
-  public notify(visibleRatios: readonly number[]): void {
-    this._callback(visibleRatios.map(visibleRatio => ({ intersectionRatio: visibleRatio }) as IntersectionObserverEntry), this as unknown as IntersectionObserver)
-  }
-
-  public observe(): void {
-    /**
-     * 見張る要素は 1 つなので、どの要素かは覚えずに notify で知らせる
-     */
-  }
-}
-
-/**
- * 見張っている枠が画面に入った割合を知らせる。2 つ以上渡すと、溜まった知らせとして時刻の順に 1 回の呼び出しでまとめて渡す
- */
-const showSlot = (...visibleRatios: number[]) => act(() => {
-  for (const observer of FakeIntersectionObserver.instances) observer.notify(visibleRatios)
-})
-
 const ENTITLEMENTS = {
   can_change_playback_rate: false,
   can_follow_highlight: false,
@@ -100,7 +67,7 @@ const LIST_INLINE_EVENT_PROPERTIES = { creative_id: "pro_unlimited_passages", pa
 const LIST_INLINE_UPSELL_PROPERTIES = { feature: "daily_new_passage_limit", surface: "ad_slot" }
 
 beforeEach(() => {
-  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver)
+  stubIntersectionObserver()
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
 })
 
@@ -110,7 +77,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   trackEvent.mockReset()
   requestCookies.clear()
-  FakeIntersectionObserver.instances = []
   document.cookie = "dismissed_house_ads=; path=/; max-age=0"
 })
 
@@ -132,14 +98,14 @@ describe("AdSlot", () => {
       vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
       render(await AdSlot({ placement: "list_inline" }))
 
-      showSlot(0.3)
+      notifyVisibleRatios(0.3)
       act(() => vi.advanceTimersByTime(5000))
       expect(trackEvent).not.toHaveBeenCalled()
 
-      showSlot(0.6)
+      notifyVisibleRatios(0.6)
       act(() => vi.advanceTimersByTime(1000))
-      showSlot(0)
-      showSlot(1)
+      notifyVisibleRatios(0)
+      notifyVisibleRatios(1)
       act(() => vi.advanceTimersByTime(5000))
 
       expect(trackEvent.mock.calls).toEqual([
@@ -192,7 +158,7 @@ describe("AdSlot", () => {
       vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
       render(await AdSlot({ placement: "list_inline" }))
 
-      showSlot(1)
+      notifyVisibleRatios(1)
       act(() => vi.advanceTimersByTime(500))
       fireEvent.click(screen.getByRole("button", { name: "このお知らせを閉じる" }))
       act(() => vi.advanceTimersByTime(5000))
@@ -205,9 +171,9 @@ describe("AdSlot", () => {
       vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
       render(await AdSlot({ placement: "list_inline" }))
 
-      showSlot(1)
+      notifyVisibleRatios(1)
       act(() => vi.advanceTimersByTime(900))
-      showSlot(0.3, 0.8)
+      notifyVisibleRatios(0.3, 0.8)
       act(() => vi.advanceTimersByTime(100))
       expect(trackEvent).not.toHaveBeenCalled()
 

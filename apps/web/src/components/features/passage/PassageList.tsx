@@ -7,7 +7,7 @@ import type { GetPassageListResponse } from "@repo/api-schema"
 
 import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
 import { Button } from "@/components/ui/Button"
-import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import { shouldPlaceListInlineAdAfterRow } from "@/features/ad/ad-slot"
 import {
   buildPassageListPath,

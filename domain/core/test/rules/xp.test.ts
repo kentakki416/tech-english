@@ -7,7 +7,27 @@ import {
   calculateXpTotal,
   createEmptyXpAward,
   mergeXpAwards,
+  summarizeWeeklyXp,
 } from "../../src/rules/xp"
+import type { DailyXpActivityCounts } from "../../src/types/xp"
+
+/**
+ * date の日の、何もしていない XP の元の数を作る。overrides で数を変える
+ */
+const buildDailyCounts = (date: string, overrides: Partial<Omit<DailyXpActivityCounts, "date">> = {}): DailyXpActivityCounts => ({
+  date,
+  grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+  grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
+  readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+  readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+  vocabularyReviewCount: 0,
+  ...overrides,
+})
+
+const WEEKS = [
+  { end: "2026-12-06", start: "2026-11-30" },
+  { end: "2026-12-13", start: "2026-12-07" },
+]
 
 describe("calculateReadingAttemptXp", () => {
   describe("正常系", () => {
@@ -218,6 +238,52 @@ describe("calculateXpTotal", () => {
         readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
         vocabularyReviewCount: 0,
       })).toBe(0)
+    })
+  })
+})
+
+describe("summarizeWeeklyXp", () => {
+  describe("正常系", () => {
+    it("日ごとの活動の XP とユニットを終えた XP を、週ごとに足して週の順に返す", () => {
+      const weeklyXp = summarizeWeeklyXp({
+        activityCounts: [
+          buildDailyCounts("2026-12-01", { readingFirstSubmissions: { correctCount: 2, submissionCount: 1 } }),
+          buildDailyCounts("2026-12-03", { vocabularyReviewCount: 4 }),
+          buildDailyCounts("2026-12-08", { grammarSections: { completedCount: 1, firstCorrectCount: 3 } }),
+        ],
+        unitCompletionDates: ["2026-12-08"],
+        weeks: WEEKS,
+      })
+
+      expect(weeklyXp).toEqual([
+        { end: "2026-12-06", start: "2026-11-30", xp: 10 + 2 * 5 + 4 },
+        { end: "2026-12-13", start: "2026-12-07", xp: 5 + 3 * 2 + 20 },
+      ])
+    })
+  })
+
+  describe("境界値", () => {
+    it("週の最初の月曜と最後の日曜の活動はその週に、範囲の外の日は数えない", () => {
+      const weeklyXp = summarizeWeeklyXp({
+        activityCounts: [
+          buildDailyCounts("2026-11-29", { vocabularyReviewCount: 100 }),
+          buildDailyCounts("2026-11-30", { vocabularyReviewCount: 1 }),
+          buildDailyCounts("2026-12-06", { vocabularyReviewCount: 2 }),
+          buildDailyCounts("2026-12-07", { vocabularyReviewCount: 3 }),
+          buildDailyCounts("2026-12-13", { vocabularyReviewCount: 4 }),
+          buildDailyCounts("2026-12-14", { vocabularyReviewCount: 100 }),
+        ],
+        unitCompletionDates: ["2026-11-29", "2026-12-14"],
+        weeks: WEEKS,
+      })
+
+      expect(weeklyXp.map((week) => week.xp)).toEqual([1 + 2, 3 + 4])
+    })
+  })
+
+  describe("異常系", () => {
+    it("活動が無ければどの週も 0", () => {
+      expect(summarizeWeeklyXp({ activityCounts: [], unitCompletionDates: [], weeks: WEEKS }).map((week) => week.xp)).toEqual([0, 0])
     })
   })
 })

@@ -1,6 +1,6 @@
 import type { GrammarChapter } from "@repo/api-schema"
 
-import { Lumi } from "@/components/ui/Lumi"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { formatGrammarSectionKindCounts, formatGrammarMinutes } from "@/features/grammar/grammar-toc"
 
 import { GrammarInlineText } from "./GrammarInlineText"
@@ -30,7 +30,7 @@ export function GrammarChapterCover({ chapter }: { chapter: GrammarChapter }) {
       {/**
         * 640px 未満はルミを番号の行の右に重ね、375×667 でも扉の下の主要ボタンを最初の画面に入れる
         */}
-      <Lumi isEager className="absolute top-4 right-4 size-[72px] sm:static sm:size-40" pose="read" size={160} />
+      <MotionSettingLumi isEager className="absolute top-4 right-4 size-[72px] sm:static sm:size-40" pose="read" size={160} />
     </header>
   )
 }

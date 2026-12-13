@@ -4,7 +4,7 @@ import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
-import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import { buildVocabularyLimitNotices, describeVocabularyRemaining, listVocabularyLimitNotices, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
 import { hasReachedDailyNewWordLimit, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"

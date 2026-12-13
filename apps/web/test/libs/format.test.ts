@@ -1,4 +1,6 @@
 import {
+  formatMonthSlashDay,
+  formatAccuracyPercent,
   formatChoiceLetter,
   formatDateHeading,
   formatDateTimeInTimeZone,
@@ -145,6 +147,30 @@ describe("formatDateTimeInTimeZone", () => {
 
     it("1 桁の時は 2 桁にする", () => {
       expect(formatDateTimeInTimeZone("2027-01-31T00:05:00.000Z", "Asia/Tokyo")).toBe("2027年1月31日 09:05")
+    })
+  })
+})
+
+describe("formatMonthSlashDay", () => {
+  describe("正常系", () => {
+    it("月と日を / でつなぎ、0 で埋めない", () => {
+      expect(formatMonthSlashDay("2026-12-16")).toBe("12/16")
+      expect(formatMonthSlashDay("2027-01-05")).toBe("1/5")
+    })
+  })
+})
+
+describe("formatAccuracyPercent", () => {
+  describe("正常系", () => {
+    it("正答率に % を付ける", () => {
+      expect(formatAccuracyPercent(83)).toBe("83%")
+      expect(formatAccuracyPercent(0)).toBe("0%")
+    })
+  })
+
+  describe("異常系", () => {
+    it("設問が無く正答率が null なら —", () => {
+      expect(formatAccuracyPercent(null)).toBe("—")
     })
   })
 })

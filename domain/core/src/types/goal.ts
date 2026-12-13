@@ -1,5 +1,6 @@
 import type { GOAL_METRICS } from "../const/goal"
 
+import type { PassageDifficulty } from "./passage"
 import type { StudySchedule } from "./study-schedule"
 
 export type GoalMetric = (typeof GOAL_METRICS)[number]
@@ -38,3 +39,18 @@ export type StreakSummary = { current: number, longest: number }
  * 週の範囲（月曜〜日曜。`YYYY-MM-DD`）
  */
 export type WeekRange = { end: string, start: string }
+
+/**
+ * 提出した挑戦の正答数と設問数。passageCount は解いた問題の数（同じ問題を 2 回解いても 1）
+ */
+export type ReadingCount = { correctCount: number; passageCount: number; questionCount: number }
+
+/**
+ * accuracyPercent は四捨五入した整数 %。設問が 0 問なら null
+ */
+export type ReadingMastery = ReadingCount & { accuracyPercent: number | null }
+
+/**
+ * 読解の到達度。byDifficulty は PASSAGE_DIFFICULTIES の順に全部の難易度
+ */
+export type ReadingMasterySummary = ReadingMastery & { byDifficulty: (ReadingMastery & { difficulty: PassageDifficulty })[] }

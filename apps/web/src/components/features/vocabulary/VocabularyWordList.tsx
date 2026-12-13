@@ -5,7 +5,7 @@ import { useId, useState } from "react"
 import type { GetVocabularyWordsResponse, VocabularyWordResponse } from "@repo/api-schema"
 
 import { Button, ButtonLink } from "@/components/ui/Button"
-import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import { describeCardSource } from "@/features/vocabulary/vocabulary-session"
 import {
   buildVocabularyWordsSearchParams,

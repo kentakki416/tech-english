@@ -183,9 +183,10 @@
    */
   --animate-highlight-glow-inset: highlight-glow-inset 1.6s ease-in-out infinite;
   /**
-   * 学習パスの現在地の輪。目で追える速さ（1.8s）にして、急かさない
+   * 学習パスの現在地の輪。目で追える速さ（1.8s）にして、急かさない。
+   * 5 秒を超えて続く自動の動き（WCAG 2.2.2 の対象）にしないよう 2 回（3.6 秒）で止め、最後の状態（静かな輪）のまま残す
    */
-  --animate-ring-pulse: ring-pulse 1.8s ease-in-out infinite;
+  --animate-ring-pulse: ring-pulse 1.8s ease-in-out 2;
   /**
    * 完了したマスが足元から円を広げて黄緑に変わる。マスの中の塗りの層に付ける
    */

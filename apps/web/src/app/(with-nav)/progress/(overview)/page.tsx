@@ -2,14 +2,17 @@ import type { Metadata } from "next"
 
 import { FirstStepGuide } from "@/components/features/learning-record/FirstStepGuide"
 import { GoalPanel } from "@/components/features/learning-record/GoalPanel"
+import { PathForecastPanel } from "@/components/features/learning-record/PathForecastPanel"
 import { PrimaryActions } from "@/components/features/learning-record/PrimaryActions"
 import { RecentAttempts } from "@/components/features/learning-record/RecentAttempts"
+import { SkillMastery } from "@/components/features/learning-record/SkillMastery"
 import { StreakPanel } from "@/components/features/learning-record/StreakPanel"
 import { StudyCalendar } from "@/components/features/learning-record/StudyCalendar"
 import { StudyPlanPrompt } from "@/components/features/learning-record/StudyPlanPrompt"
 import { StudyTotals } from "@/components/features/learning-record/StudyTotals"
 import { TypeAccuracy } from "@/components/features/learning-record/TypeAccuracy"
 import { WeeklyPlanChart } from "@/components/features/learning-record/WeeklyPlanChart"
+import { XpTrendChart } from "@/components/features/learning-record/XpTrendChart"
 import { UserAvatar } from "@/components/ui/UserAvatar"
 import { summarizeWeeklyGoal } from "@/features/home/home-state"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
@@ -26,17 +29,19 @@ export const metadata: Metadata = {
 }
 
 /**
- * 進捗の頁。アバターと名前、今週の予定と実績（予定が無ければ予定を決めるカード）、学習カレンダー、累計と問題の種類ごとの正答率、連続学習日数・目標・最近の挑戦のパネルを表示する。
+ * 進捗の頁。アバターと名前、今週の予定と実績（予定が無ければ予定を決めるカード）、学習パスの見通し（予定を決めるカードを出していて見通しも無ければ出さない）、学習カレンダー、XP の推移、読解・単語・文法・学習パスの到達度、
+ * 累計と問題の種類ごとの正答率、連続学習日数・目標・最近の挑戦のパネルを表示する。
  * まだ 1 問も提出していなければ、最初の一歩の案内を出し、累計・正答率・最近の挑戦と主要ボタンは出さない
  */
 export default async function ProgressPage() {
   /**
-   * 削除済みユーザーの access token では userStats / calendar も 401 になる。getUser より先に返っても、ログイン画面へ移す
+   * 削除済みユーザーの access token では userStats / calendar / learningProgress も 401 になる。getUser より先に返っても、ログイン画面へ移す
    */
-  const [user, userStats, calendar, recommendedPassage] = await Promise.all([
+  const [user, userStats, calendar, learningProgress, recommendedPassage] = await Promise.all([
     getUser(),
     getUserStats(),
     learningRecordApi.getCalendar(),
+    learningRecordApi.getProgress(),
     passageApi.getRandom(EMPTY_PASSAGE_FILTER).catch(ignoreUnlessNavigation),
   ]).catch(redirectIfSessionRejected)
   const isEmpty = userStats.totals.attempt_count === 0
@@ -62,9 +67,20 @@ export default async function ProgressPage() {
             <StudyPlanPrompt href={resolveStudyPlanSetupHref(userStats.goal)} />
           )}
 
+          {/**
+            * 予定を決めるカードが出ていて見通しも無いときは、見通しの空の案内がカードと同じことを繰り返すので出さない
+            */}
+          {(userStats.weekly_plan !== null || learningProgress.forecast !== null) && (
+            <PathForecastPanel forecast={learningProgress.forecast} today={learningProgress.today} />
+          )}
+
           <section>
             <StudyCalendar hasStudyPlan={userStats.weekly_plan !== null} initialCalendar={calendar} />
           </section>
+
+          <XpTrendChart thisWeekXp={userStats.xp.this_week} totalXp={userStats.xp.total} weeks={learningProgress.xp_weeks} />
+
+          <SkillMastery mastery={learningProgress.mastery} />
 
           {!isEmpty && (
             <section className="grid gap-8 border-t border-line pt-8 sm:grid-cols-2">

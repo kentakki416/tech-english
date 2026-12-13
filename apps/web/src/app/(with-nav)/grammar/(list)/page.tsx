@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { GrammarAllChaptersFinishedCard } from "@/components/features/grammar/GrammarAllChaptersFinishedCard"
 import { GrammarChapterList } from "@/components/features/grammar/GrammarChapterList"
 import { GrammarContinueCard } from "@/components/features/grammar/GrammarContinueCard"
-import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
 import {

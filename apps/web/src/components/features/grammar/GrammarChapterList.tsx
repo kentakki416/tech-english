@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 
 import { Button } from "@/components/ui/Button"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
-import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { GRAMMAR_CHAPTER_STATE_FILTER_OPTIONS, GRAMMAR_LEVEL_DISPLAY } from "@/features/grammar/grammar-labels"
 import {

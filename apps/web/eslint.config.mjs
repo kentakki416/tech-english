@@ -130,6 +130,13 @@ const eslintConfig = defineConfig([
           message: `フォーカスの輪に ring（box-shadow）を使わない。forced-colors で消えるので、${FOCUS_RING_FILE} の outline の定数を使う`,
           selector: selectStringsMatching("focus-visible:ring"),
         },
+        /**
+         * `components/ui` の中の部品は相対パスで Lumi を読むので、この規則に当たらない
+         */
+        {
+          message: "ルミは @/components/ui/MotionSettingLumi で出す。Lumi を直に使うと、設定の「キャラクターの動きを止める」がオンでも動く",
+          selector: "ImportDeclaration[source.value='@/components/ui/Lumi']",
+        },
       ],
     },
   },

@@ -24,6 +24,7 @@ import {
 } from "@repo/db"
 import {
   countGrammarTestXpSources,
+  type DailyXpActivityCounts,
   GRAMMAR_TEST_SECTION_NAME,
   type GrammarStudyRecord,
   type GrammarTestSubmissionRecord,
@@ -40,6 +41,7 @@ import type {
   GrammarTestSubmissionFacts,
   LearningRecordRepository,
   QuestionTypeAccuracyCount,
+  ReadingDifficultySummary,
   ReadingSubmissionFacts,
   StudyTotals,
   SubmittedAttempt,
@@ -149,6 +151,18 @@ const buildRankedSubmissions = (reader: DrizzleClient["$primary"], userId: numbe
       .where(buildSubmittedCondition(userId)),
   )
 
+/**
+ * date の日の、XP の元になる活動が何も無い数を作る
+ */
+const createEmptyDailyXpActivityCounts = (date: string): DailyXpActivityCounts => ({
+  date,
+  grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+  grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
+  readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+  readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+  vocabularyReviewCount: 0,
+})
+
 export class DrizzleLearningRecordRepository implements LearningRecordRepository {
   private _db: DrizzleClient
 
@@ -202,6 +216,76 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
       vocabularyReviewCount: reviews.reviewCount,
     }
+  }
+
+  public async countXpActivitiesByDate(userId: number, range: { from: string; to: string }): Promise<DailyXpActivityCounts[]> {
+    const reader = this._resolveReader()
+    const ranked = buildRankedSubmissions(reader, userId)
+    const isFirst = sql`${ranked.submissionRank} = 1`
+    const isRepeat = sql`${ranked.submissionRank} > 1`
+    const [submissionRows, reviewRows, grammarSectionRows, grammarTestRecords] = await Promise.all([
+      reader
+        .with(ranked)
+        .select({
+          date: ranked.studyDate,
+          firstCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isFirst}), 0)`.mapWith(Number),
+          firstSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isFirst})`.mapWith(Number),
+          repeatCorrectCount: sql<number>`coalesce(sum(${ranked.correctCount}) FILTER (WHERE ${isRepeat}), 0)`.mapWith(Number),
+          repeatSubmissionCount: sql<number>`count(*) FILTER (WHERE ${isRepeat})`.mapWith(Number),
+        })
+        .from(ranked)
+        .where(and(gte(ranked.studyDate, range.from), lte(ranked.studyDate, range.to)))
+        .groupBy(ranked.studyDate),
+      reader
+        .select({ date: vocabularyReviews.studyDate, reviewCount: count() })
+        .from(vocabularyReviews)
+        .where(and(buildReviewCondition(userId), gte(vocabularyReviews.studyDate, range.from), lte(vocabularyReviews.studyDate, range.to)))
+        .groupBy(vocabularyReviews.studyDate),
+      reader
+        .select({
+          completedCount: count(),
+          date: grammarSectionProgress.completedStudyDate,
+          firstCorrectCount: sql<number>`coalesce(sum(${grammarSectionProgress.correctCount}), 0)`.mapWith(Number),
+        })
+        .from(grammarSectionProgress)
+        .where(buildCompletedGrammarSectionCondition(userId, range))
+        .groupBy(grammarSectionProgress.completedStudyDate),
+      this._findGrammarTestRecords(reader, userId),
+    ])
+
+    const countsByDate = new Map<string, DailyXpActivityCounts>()
+    /**
+     * その日の数を countsByDate から返す。まだ無ければ、すべて 0 の数を作って countsByDate に入れてから返す
+     */
+    const findOrCreateDailyCounts = (date: string): DailyXpActivityCounts => {
+      const existing = countsByDate.get(date)
+      if (existing) return existing
+      const created = createEmptyDailyXpActivityCounts(date)
+      countsByDate.set(date, created)
+      return created
+    }
+    for (const row of submissionRows) {
+      if (row.date === null) continue
+      const counts = findOrCreateDailyCounts(row.date)
+      counts.readingFirstSubmissions = { correctCount: row.firstCorrectCount, submissionCount: row.firstSubmissionCount }
+      counts.readingRepeatSubmissions = { correctCount: row.repeatCorrectCount, submissionCount: row.repeatSubmissionCount }
+    }
+    for (const row of reviewRows) {
+      findOrCreateDailyCounts(row.date).vocabularyReviewCount = row.reviewCount
+    }
+    for (const row of grammarSectionRows) {
+      if (row.date === null) continue
+      findOrCreateDailyCounts(row.date).grammarSections = { completedCount: row.completedCount, firstCorrectCount: row.firstCorrectCount }
+    }
+    /**
+     * 初めてか・最高点の伸びは全期間の採点で決めてから、日ごとに数える（countXpActivities と同じ）
+     */
+    const grammarTestSummaries = summarizeGrammarTestSubmissions(grammarTestRecords)
+    const grammarTestDates = new Set(grammarTestSummaries.map((summary) => summary.studyDate).filter((date) => date >= range.from && date <= range.to))
+    for (const date of grammarTestDates) {
+      findOrCreateDailyCounts(date).grammarTests = countGrammarTestXpSources(grammarTestSummaries, { from: date, to: date })
+    }
+    return [...countsByDate.values()].sort((left, right) => left.date.localeCompare(right.date))
   }
 
   public async findGrammarActivityFacts(
@@ -571,6 +655,21 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
         ),
       )
     return row
+  }
+
+  public async summarizeReadingByDifficulty(userId: number): Promise<ReadingDifficultySummary[]> {
+    return this._db
+      .select({
+        correctCount: sumColumn(readingAttempts.correctCount),
+        difficulty: passages.difficulty,
+        passageCount: countDistinct(readingAttempts.passageId),
+        questionCount: sumColumn(readingAttempts.questionCount),
+      })
+      .from(readingAttempts)
+      .innerJoin(passages, eq(passages.id, readingAttempts.passageId))
+      .where(buildSubmittedCondition(userId))
+      .groupBy(passages.difficulty)
+      .orderBy(sql`${passages.difficulty} asc nulls last`)
   }
 
   public async summarizeTotals(userId: number): Promise<StudyTotals> {

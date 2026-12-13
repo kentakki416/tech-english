@@ -1156,3 +1156,105 @@ describe("LearningRecordRepository.hasMultipleActivitiesOn", () => {
     })
   })
 })
+
+describe("LearningRecordRepository.countXpActivitiesByDate", () => {
+  const RANGE = { from: "2026-10-05", to: "2026-10-11" }
+
+  /**
+   * date の日の、何もしていない XP の元の数を作る。overrides で数を変える
+   */
+  const buildDailyCounts = (date: string, overrides: Record<string, unknown> = {}) => ({
+    date,
+    grammarSections: { completedCount: 0, firstCorrectCount: 0 },
+    grammarTests: { completedCount: 0, gainedCorrectCount: 0 },
+    readingFirstSubmissions: { correctCount: 0, submissionCount: 0 },
+    readingRepeatSubmissions: { correctCount: 0, submissionCount: 0 },
+    vocabularyReviewCount: 0,
+    ...overrides,
+  })
+
+  describe("正常系", () => {
+    it("countXpActivities と同じ数え方で範囲の日ごとに数え、活動のある日だけを日付の昇順に返す。範囲の初日と最終日を含み、前日と翌日を含まない（境界値）", async () => {
+      const passage = await insertPassageWithQuestions()
+      const otherPassage = await insertPassageWithQuestions("Pod Lifecycle")
+      const user = await insertAttemptUser()
+      /**
+       * 範囲の前日に初めて解いた問題を初日に解き直す（解き直しに数える）。範囲の最終日に別の問題を初めて解き、翌日にまた解き直す
+       */
+      await createSubmittedAttempt({ correctness: [true, false, false], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-04", userId: user.id })
+      await createSubmittedAttempt({ correctness: [true, true, false], passageId: passage.id, questionIds: passage.questionIds, studyDate: "2026-10-05", userId: user.id })
+      await createSubmittedAttempt({ correctness: [true, true, true], passageId: otherPassage.id, questionIds: otherPassage.questionIds, studyDate: "2026-10-11", userId: user.id })
+      await createSubmittedAttempt({ correctness: [true, true, true], passageId: otherPassage.id, questionIds: otherPassage.questionIds, studyDate: "2026-10-12", userId: user.id })
+      const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
+      for (const studyDate of ["2026-10-04", "2026-10-05", "2026-10-05", "2026-10-12"]) {
+        await insertVocabularyReview(user.id, card.id, { studyDate })
+      }
+      for (const [sectionKey, completedStudyDate, correctCount] of [["alpha.one", "2026-10-04", 3], ["alpha.two", "2026-10-07", 2]] as const) {
+        await insertGrammarProgress(user.id, { completedActivityId: 1, completedAt: parseIsoDate(`${completedStudyDate}T03:00:00.000Z`), completedStudyDate, correctCount, sectionKey })
+      }
+      /**
+       * 章末テストは、範囲の前の初めての採点（5 点）の後に範囲の中で 7 点（伸び 2）、別の章を範囲の最終日に初めて 4 点
+       */
+      for (const [sectionKey, studyDate, correctCount] of [["alpha.test", "2026-10-04", 5], ["alpha.test", "2026-10-06", 7], ["beta.test", "2026-10-11", 4]] as const) {
+        await insertGrammarActivity(user.id, { correctCount, exerciseCount: 10, kind: "test", sectionKey, studyDate })
+      }
+
+      expect(await learningRecordRepository.countXpActivitiesByDate(user.id, RANGE)).toEqual([
+        buildDailyCounts("2026-10-05", { readingRepeatSubmissions: { correctCount: 2, submissionCount: 1 }, vocabularyReviewCount: 2 }),
+        buildDailyCounts("2026-10-06", { grammarTests: { completedCount: 0, gainedCorrectCount: 2 } }),
+        buildDailyCounts("2026-10-07", { grammarSections: { completedCount: 1, firstCorrectCount: 2 } }),
+        buildDailyCounts("2026-10-11", { grammarTests: { completedCount: 1, gainedCorrectCount: 4 }, readingFirstSubmissions: { correctCount: 3, submissionCount: 1 } }),
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("挑戦中・期限切れの挑戦と、他のユーザーの挑戦・答え・文法の活動は数えず、何も無ければ空", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      const otherUser = await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-07")
+      const otherCard = await insertVocabularyCard(otherUser.id, { lemma: "opt out of" })
+      await insertVocabularyReview(otherUser.id, otherCard.id, { studyDate: "2026-10-07" })
+      await insertGrammarActivity(otherUser.id, { correctCount: 8, exerciseCount: 10, kind: "test", sectionKey: "alpha.test", studyDate: "2026-10-07" })
+
+      expect(await learningRecordRepository.countXpActivitiesByDate(user.id, RANGE)).toEqual([])
+    })
+  })
+})
+
+describe("LearningRecordRepository.summarizeReadingByDifficulty", () => {
+  describe("正常系", () => {
+    it("提出した挑戦の解いた問題の数（重複なし）・正答数・設問数を、難易度の昇順で返し、難易度の無い問題は最後", async () => {
+      const user = await insertAttemptUser()
+      const publishedAt = parseIsoDate("2026-10-01T03:00:00.000Z")
+      const easy = await insertGeneratedPassage({ difficulty: 1, publishedAt, status: "published", title: "Easy" })
+      const hard = await insertGeneratedPassage({ difficulty: 3, publishedAt, status: "published", title: "Hard" })
+      const unrated = await insertGeneratedPassage({ difficulty: null, publishedAt, status: "published", title: "Unrated" })
+      for (const [generated, correctness] of [[hard, [false, false, true]], [easy, [true, false, true]], [easy, [true, true, true]], [unrated, [true, true, false]]] as const) {
+        await createSubmittedAttempt({
+          correctness: [...correctness],
+          passageId: generated.passage.id,
+          questionIds: generated.questions.map((question) => question.id),
+          studyDate: "2026-10-07",
+          userId: user.id,
+        })
+      }
+
+      expect(await learningRecordRepository.summarizeReadingByDifficulty(user.id)).toEqual([
+        { correctCount: 5, difficulty: 1, passageCount: 1, questionCount: 6 },
+        { correctCount: 1, difficulty: 3, passageCount: 1, questionCount: 3 },
+        { correctCount: 2, difficulty: null, passageCount: 1, questionCount: 3 },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("挑戦中・期限切れの挑戦と他のユーザーの挑戦は数えず、何も無ければ空", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-07")
+
+      expect(await learningRecordRepository.summarizeReadingByDifficulty(user.id)).toEqual([])
+    })
+  })
+})

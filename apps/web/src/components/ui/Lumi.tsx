@@ -53,14 +53,3 @@ export function Lumi({
     </picture>
   )
 }
-
-/**
- * 空の状態（まだ何も無い画面）に出すルミを、640px 未満は 64px・640px 以上は 120px の大きさで、読み込みを遅らせずに描く
- */
-export function EmptyStateLumi({ className = "", pose }: { className?: string, pose: LumiPose }) {
-  /**
-   * 空の状態は出るときは必ずファーストビューにあり、640px 以上ではルミが LCP の要素になるので、遅らせずに読む。
-   * 640px 未満は 64px にし、375×667 でも空の状態のボタンをファーストビューに入れる
-   */
-  return <Lumi isEager className={`size-16 sm:size-30 ${className}`} pose={pose} size={120} />
-}

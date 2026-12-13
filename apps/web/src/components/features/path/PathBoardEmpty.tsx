@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 import { ButtonLink } from "@/components/ui/Button"
-import { Lumi } from "@/components/ui/Lumi"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Panel } from "@/components/ui/Panel"
 import type { HomePrimaryAction } from "@/features/home/home-state"
 
@@ -19,7 +19,7 @@ export function PathBoardEmpty({ footer, primaryAction }: { footer?: ReactNode, 
         {/**
           * 本を読むポーズで「準備している」を前向きに見せる（考えるポーズの疑問符は「分からない」に見えるため）
           */}
-        <Lumi isEager className="size-16 sm:size-20" pose="read" size={80} />
+        <MotionSettingLumi isEager className="size-16 sm:size-20" pose="read" size={80} />
         <h2 className="text-base font-bold text-fg">{primaryAction.heading}</h2>
         <p className="text-sm text-balance text-fg-muted [word-break:auto-phrase]">{primaryAction.caption}</p>
         <div className="mt-2 w-full max-w-xs">

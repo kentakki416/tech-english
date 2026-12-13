@@ -2,7 +2,7 @@ import { defineClassNames } from "@/libs/class-names"
 
 import { LightDots } from "./LightDots"
 import { LoadingWaitAnnouncer } from "./LoadingWaitAnnouncer"
-import { Lumi } from "./Lumi"
+import { LoadingWaitLumi } from "./LoadingWaitLumi"
 
 /**
  * lumi：ルミ（fly）と文。lights：明かりの点と文だけ（キャラクターを出さない画面）
@@ -54,11 +54,7 @@ export function LoadingWait({
         * 最短の表示時間を置かないので、中身が来たら Suspense の fallback ごと消えて中身を遅らせない
         */}
       <div className={`loading-wait flex flex-col items-center ${placement === "card" ? "rounded-card bg-surface/95 px-5 py-4 shadow-float" : ""}`}>
-        {variant === "lumi" && (
-          <div aria-hidden className="loading-wait-float mb-2">
-            <Lumi isEager pose="fly" size={LOADING_WAIT_LUMI_SIZE} />
-          </div>
-        )}
+        {variant === "lumi" && <LoadingWaitLumi size={LOADING_WAIT_LUMI_SIZE} />}
         <p aria-hidden className="flex items-center gap-2 text-sm text-fg-muted">
           <LightDots className="text-primary" />
           <span className="grid">
