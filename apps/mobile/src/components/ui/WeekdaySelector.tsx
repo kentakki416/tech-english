@@ -15,8 +15,15 @@ const WEEKDAYS = [
   { label: "日", value: 7 },
 ] as const
 
+const WEEKDAY_BUTTON_SIZE = 38
+
 /**
- * 通知する曜日を月〜日のボタンで表示し、選んでいる曜日を明るくする。押しても選択は変えず、その ISO の曜日番号で onToggle を呼ぶ
+ * 押せる範囲を 44pt にする（見た目の丸より広い）
+ */
+const WEEKDAY_HIT_SLOP = (44 - WEEKDAY_BUTTON_SIZE) / 2
+
+/**
+ * 曜日を月〜日のボタンで表示し、選んでいる曜日を明るくする。押しても選択は変えず、その ISO の曜日番号で onToggle を呼ぶ
  */
 export function WeekdaySelector({ weekdays, onToggle }: { weekdays: number[], onToggle: (isoWeekday: number) => void }) {
   return (
@@ -26,8 +33,10 @@ export function WeekdaySelector({ weekdays, onToggle }: { weekdays: number[], on
         return (
           <Pressable
             key={day.value}
+            accessibilityLabel={`${day.label}曜日`}
             accessibilityRole="button"
             accessibilityState={{ selected: isActive }}
+            hitSlop={WEEKDAY_HIT_SLOP}
             style={[styles.weekday, isActive && styles.weekdayActive]}
             onPress={() => onToggle(day.value)}
           >
@@ -45,9 +54,9 @@ const styles = StyleSheet.create({
     borderColor: THEME_COLORS.lineStrong,
     borderRadius: 20,
     borderWidth: 1,
-    height: 38,
+    height: WEEKDAY_BUTTON_SIZE,
     justifyContent: "center",
-    width: 38,
+    width: WEEKDAY_BUTTON_SIZE,
   },
   weekdayActive: {
     backgroundColor: THEME_COLORS.amber,

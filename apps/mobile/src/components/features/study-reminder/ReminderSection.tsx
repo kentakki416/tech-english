@@ -5,6 +5,7 @@ import { Linking, StyleSheet, Switch, Text, View } from "react-native"
 import type { UpdateUserReminderRequest } from "@repo/api-schema"
 
 import { appStyles } from "@/components/ui/app-styles"
+import { WeekdaySelector } from "@/components/ui/WeekdaySelector"
 import { THEME_COLORS } from "@/const/design-theme"
 import {
   isNotificationPermissionGranted,
@@ -17,7 +18,6 @@ import { refreshStudyReminders, runWhileAwaitingPermission, saveStudyReminder } 
 
 import { ReminderPermissionNotice } from "./ReminderPermissionNotice"
 import { ReminderTimeStepper } from "./ReminderTimeStepper"
-import { WeekdaySelector } from "./WeekdaySelector"
 
 /**
  * 通知の権限とリマインダーの設定を取り直して、通知の予約を作り直す。失敗したら警告のログだけ出す
