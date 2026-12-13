@@ -64,7 +64,6 @@ const ILLUSTRATION_MAX_BYTES = 150 * 1024
 const YAML_ERROR_MESSAGES: Partial<Record<ErrorCode, string>> = {
   BAD_INDENT: "字下げ（行の始めの空白）がそろっていないか、[ と { の閉じ忘れがある",
   DUPLICATE_KEY: "同じ項目が 2 回書かれている",
-  MISSING_CHAR: "閉じる記号（\" ' ] } など）が無い",
   TAB_AS_INDENT: "字下げにタブを使っている（半角の空白にする）",
 }
 

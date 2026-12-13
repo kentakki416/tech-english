@@ -62,10 +62,14 @@ const describeInvalidType = (field: string, issue: z.ZodInvalidTypeIssue): strin
      * 一覧から選ぶ欄（z.enum）に文字でない値を書くと、expected が `'free' | 'pro'` の形で来る
      */
     const options = issue.expected.replace(/'/g, "").replace(/ \| /g, " / ")
-    return joinField(field, issue.received === "null" ? `が空（${options} のどれか）` : `は ${options} のどれか（${received}が書かれている）`)
+    return joinField(field, issue.received === "null" ? `が空（${options} のどれか）` : `は ${options} のどれか（${joinField(received, "が書かれている")}）`)
   }
   if (issue.received === "null") return joinField(field, `が空（${expected}で書く）`)
-  return joinField(field, `は${expected}で書く（${received}が書かれている）`)
+  /**
+   * YAML は引用符の無い 404・true を数・真偽値として読むので、文字の欄なら " で囲めば直る
+   */
+  const quoteHint = issue.expected === "string" && (issue.received === "number" || issue.received === "boolean") ? "。\" で囲むと文字になる" : ""
+  return joinField(field, `は${expected}で書く（${joinField(received, "が書かれている")}${quoteHint}）`)
 }
 
 /**

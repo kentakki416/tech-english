@@ -1,12 +1,14 @@
 import type { GrammarCatalog } from "@repo/domain"
 
 import { buildGrammarCatalog } from "../src/builder/build-grammar-catalog"
-import { countChoiceAnswerPositions, findChoiceAnswerSkewIssues } from "../src/builder/choice-answer-positions"
+import { countChoiceAnswerPositions, findChoiceAnswerSkewIssues, forTesting } from "../src/builder/choice-answer-positions"
 import { summarizeGrammarCatalog } from "../src/builder/summarize-grammar-catalog"
 import type { TestInput } from "../src/schema/chapter"
 import type { SectionFrontmatterInput } from "../src/schema/section"
 
 import { readSampleFiles, rewriteYaml } from "./helpers/content-files"
+
+const { isChoiceAnswerSkewed } = forTesting
 
 const SECTION_FILES = [
   "passive-voice/01-basics.md",
@@ -88,6 +90,24 @@ describe("findChoiceAnswerSkewIssues", () => {
       expect(findChoiceAnswerSkewIssues(catalog)).toEqual([
         expect.objectContaining({ code: "choice_answer_skewed", level: "warning", message: expect.stringContaining("（13 問中 6 問、46%）") }),
       ])
+    })
+  })
+})
+
+describe("isChoiceAnswerSkewed", () => {
+  describe("正常系", () => {
+    it("1 つの位置が 40% ちょうど（10 問中 4 問）なら偏りとしない（境界値）", () => {
+      expect(isChoiceAnswerSkewed([4, 2, 2, 2])).toBe(false)
+    })
+
+    it("4 択が 2 問以下の章は、同じ位置に寄っていても偏りとしない", () => {
+      expect(isChoiceAnswerSkewed([2, 0, 0, 0])).toBe(false)
+    })
+  })
+
+  describe("異常系", () => {
+    it("4 択が 3 問で 1 つの位置に 2 問寄れば偏り（境界値）", () => {
+      expect(isChoiceAnswerSkewed([2, 1, 0, 0])).toBe(true)
     })
   })
 })

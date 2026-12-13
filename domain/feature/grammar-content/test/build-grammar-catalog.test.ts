@@ -241,6 +241,7 @@ describe("buildGrammarCatalog", () => {
       ],
       ["知らない項目", BASICS, "kind: read\n", "kind: read\nlevel: easy\n", `${BASICS}:6行: 知らない項目 level（書き間違いか、ここには書けない項目）`],
       ["章末テストの範囲の外の数", TEST, "minutes: 10\n", "minutes: 30\n", `${TEST}:3行: minutes は 20 以下（今は 30）`],
+      ["文字の欄に数", TEST, "title: 章末テスト：受動態\n", "title: 404\n", `${TEST}:2行: title は文字で書く（数が書かれている。" で囲むと文字になる）`],
       ["一覧から選ぶ欄に文字でない値", CHAPTER, "required_plan: free", "required_plan: 1", `${CHAPTER}:4行: required_plan は free / pro のどれか（数が書かれている）`],
     ])("%s のエラーの文は日本語で、ファイル・行・欄が分かる", (_label, file, from, to, expected) => {
       const { issues } = buildGrammarCatalog({ files: replaceInFile(readSampleFiles(), file, from, to) })
