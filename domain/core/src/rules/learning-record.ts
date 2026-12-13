@@ -1,4 +1,6 @@
-import type { CalendarLevel, StreakSummary, WeekRange } from "../types/goal"
+import { PASSAGE_DIFFICULTIES } from "../const/passage"
+import type { CalendarLevel, ReadingCount, ReadingMastery, ReadingMasterySummary, StreakSummary, WeekRange } from "../types/goal"
+import type { PassageDifficulty } from "../types/passage"
 
 /**
  * 学習記録の計算。日付は `YYYY-MM-DD` の文字列で受け渡し、関数の中でタイムゾーンを扱わない
@@ -7,6 +9,8 @@ import type { CalendarLevel, StreakSummary, WeekRange } from "../types/goal"
  */
 
 const MILLISECONDS_PER_DAY = 86_400_000
+
+const DAYS_PER_WEEK = 7
 
 /**
  * 色の段階が上がる学習秒数の上限（5 分 / 15 分 / 30 分。上限ちょうどは下の段階）
@@ -84,4 +88,48 @@ export const getWeekRange = (today: string): WeekRange => {
   const mondayOffset = (new Date(convertDateToUtcMilliseconds(today)).getUTCDay() + 6) % 7
   const start = addDaysToDate(today, -mondayOffset)
   return { end: addDaysToDate(start, 6), start }
+}
+
+/**
+ * today の週（月曜始まり）で終わる、直近 weekCount 週の範囲を古い順に返す
+ */
+export const listRecentWeeks = (today: string, weekCount: number): WeekRange[] => {
+  const thisWeekStart = getWeekRange(today).start
+  return Array.from({ length: weekCount }, (_, index) => {
+    const start = addDaysToDate(thisWeekStart, -DAYS_PER_WEEK * (weekCount - 1 - index))
+    return { end: addDaysToDate(start, DAYS_PER_WEEK - 1), start }
+  })
+}
+
+/**
+ * 読解の数に、正答率（四捨五入した整数 %。設問が 0 問なら null）を足して返す
+ */
+const addReadingAccuracy = (count: ReadingCount): ReadingMastery => ({
+  ...count,
+  accuracyPercent: count.questionCount === 0 ? null : Math.round((count.correctCount / count.questionCount) * 100),
+})
+
+/**
+ * 難易度ごとの読解の数から、読解の到達度（全部の合計と正答率、難易度ごと〈PASSAGE_DIFFICULTIES の順。挑戦の無い難易度は 0〉の数と正答率）を求める。
+ * 難易度の無い問題（difficulty が null）は合計にだけ入れる
+ */
+export const summarizeReadingMastery = (counts: readonly (ReadingCount & { difficulty: PassageDifficulty | null })[]): ReadingMasterySummary => {
+  const total = counts.reduce(
+    (sum, count) => ({
+      correctCount: sum.correctCount + count.correctCount,
+      passageCount: sum.passageCount + count.passageCount,
+      questionCount: sum.questionCount + count.questionCount,
+    }),
+    { correctCount: 0, passageCount: 0, questionCount: 0 },
+  )
+  return {
+    ...addReadingAccuracy(total),
+    byDifficulty: PASSAGE_DIFFICULTIES.map((difficulty) => {
+      const count = counts.find((candidate) => candidate.difficulty === difficulty)
+      return {
+        ...addReadingAccuracy({ correctCount: count?.correctCount ?? 0, passageCount: count?.passageCount ?? 0, questionCount: count?.questionCount ?? 0 }),
+        difficulty,
+      }
+    }),
+  }
 }

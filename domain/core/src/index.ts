@@ -115,6 +115,7 @@ export {
   isGrammarChapterLocked,
   listLockedGrammarChapterKeys,
   sumGrammarSectionMinutes,
+  summarizeGrammarChapterCompletion,
 } from "./rules/grammar-catalog"
 export {
   findUnitCompletedByTile,
@@ -123,6 +124,7 @@ export {
   resolvePathProgress,
   shouldAutoCompleteGrammarTile,
   shouldCompleteTile,
+  summarizePathReach,
 } from "./rules/learning-path"
 export {
   addDaysToDate,
@@ -130,6 +132,8 @@ export {
   convertStudySecondsToLevel,
   countDaysBetween,
   getWeekRange,
+  listRecentWeeks,
+  summarizeReadingMastery,
 } from "./rules/learning-record"
 export { isMembershipTier } from "./rules/membership-tier"
 export { canShareMemo } from "./rules/memo"
@@ -141,6 +145,7 @@ export {
   normalizePassageTitle,
 } from "./rules/passage"
 export { findSurfaceRange, findSurfaceRanges, hasQuote, isSurfaceAt, numberHeadings, numberParagraphs } from "./rules/passage-text"
+export { forecastPathCompletion } from "./rules/path-forecast"
 export {
   calculateRemainingDailyNewPassages,
   calculateTodayVocabularyCounts,
@@ -191,6 +196,7 @@ export {
   calculateXpTotal,
   createEmptyXpAward,
   mergeXpAwards,
+  summarizeWeeklyXp,
 } from "./rules/xp"
 export type { Admin } from "./types/admin"
 export type { AdminPassageStatsSort, AdminStatsPeriod } from "./types/admin-stats"
@@ -217,7 +223,16 @@ export type {
 export type { AuthAccount } from "./types/auth-account"
 export type { DictionaryEntry } from "./types/dictionary"
 export type { EventName } from "./types/event"
-export type { CalendarLevel, GoalMetric, StreakSummary, UserGoal, WeekRange } from "./types/goal"
+export type {
+  CalendarLevel,
+  GoalMetric,
+  ReadingCount,
+  ReadingMastery,
+  ReadingMasterySummary,
+  StreakSummary,
+  UserGoal,
+  WeekRange,
+} from "./types/goal"
 export type {
   GrammarActivity,
   GrammarActivityAnswerValue,
@@ -262,12 +277,15 @@ export type {
   LearningPathCompletion,
   PathActivityFacts,
   PathCompletion,
+  PathForecast,
   PathProgress,
+  PathReach,
   PathTileDefinition,
   PathTileKind,
   PathTileProgress,
   PathTileState,
   PathUnitDefinition,
+  PathUnitForecast,
   PathUnitProgress,
 } from "./types/learning-path"
 export type { MembershipTier } from "./types/membership-tier"
@@ -347,9 +365,11 @@ export type {
   VocabularyWordStatus,
 } from "./types/vocabulary"
 export type {
+  DailyXpActivityCounts,
   GrammarSectionCounts,
   GrammarTestCounts,
   ReadingSubmissionCounts,
+  WeeklyXp,
   XpAward,
   XpBreakdownItem,
   XpBreakdownKind,

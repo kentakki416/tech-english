@@ -1,5 +1,5 @@
 import { PLANS } from "../../src/const/plan"
-import { isGrammarChapterLocked, listLockedGrammarChapterKeys } from "../../src/rules/grammar-catalog"
+import { isGrammarChapterLocked, listLockedGrammarChapterKeys, summarizeGrammarChapterCompletion } from "../../src/rules/grammar-catalog"
 import { getEntitlements } from "../../src/rules/plan"
 import type { GrammarCatalog, GrammarCatalogChapter } from "../../src/types/grammar-catalog"
 
@@ -60,6 +60,66 @@ describe("listLockedGrammarChapterKeys", () => {
   describe("境界値", () => {
     it("章の無い目次は空", () => {
       expect(listLockedGrammarChapterKeys({ parts: [] }, "free")).toEqual(new Set())
+    })
+  })
+})
+
+describe("summarizeGrammarChapterCompletion", () => {
+  /**
+   * 章のキーと節の名前（sectionNames）から、中身の無い節を持つ章を作る
+   */
+  const buildChapterWithSections = (key: string, sectionNames: string[]): GrammarCatalogChapter => ({
+    ...buildChapter(key, "free"),
+    sections: sectionNames.map((name, index) => ({
+      blocks: [],
+      chapterKey: key,
+      examples: [],
+      exercises: [],
+      figures: [],
+      key: `${key}.${name}`,
+      kind: "read",
+      minutes: 10,
+      name,
+      number: index + 1,
+      status: "published",
+      summary: "",
+      title: name,
+    })),
+  })
+  const CATALOG_WITH_SECTIONS: GrammarCatalog = {
+    parts: [
+      { chapters: [buildChapterWithSections("one", ["a", "b"]), buildChapterWithSections("two", ["a"])], key: "basics", level: "basic", title: "基礎編" },
+      { chapters: [buildChapterWithSections("three", ["a"])], key: "intermediate", level: "intermediate", title: "中級編" },
+    ],
+  }
+  const DONE = new Date("2026-12-01T00:00:00Z")
+
+  describe("正常系", () => {
+    it("全部の節を完了して章末テストを採点した章だけを数え、章の数は全部の部の章を数える", () => {
+      expect(summarizeGrammarChapterCompletion(CATALOG_WITH_SECTIONS, [
+        { completedAt: DONE, sectionKey: "one.a" },
+        { completedAt: DONE, sectionKey: "one.b" },
+        { completedAt: DONE, sectionKey: "one.test" },
+        { completedAt: DONE, sectionKey: "two.a" },
+      ])).toEqual({ chapterCount: 3, completedChapterCount: 1 })
+    })
+  })
+
+  describe("異常系", () => {
+    it("節の 1 つが始めただけ（完了の時刻が無い）なら、章末テストを採点していても数えない", () => {
+      expect(summarizeGrammarChapterCompletion(CATALOG_WITH_SECTIONS, [
+        { completedAt: DONE, sectionKey: "one.a" },
+        { completedAt: null, sectionKey: "one.b" },
+        { completedAt: DONE, sectionKey: "one.test" },
+      ])).toEqual({ chapterCount: 3, completedChapterCount: 0 })
+    })
+
+    it("節の無い章は、章末テストを採点しても数えない", () => {
+      expect(summarizeGrammarChapterCompletion(CATALOG, [{ completedAt: DONE, sectionKey: "basic-one.test" }])).toEqual({ chapterCount: 3, completedChapterCount: 0 })
+    })
+
+    it("進みが無ければ 0", () => {
+      expect(summarizeGrammarChapterCompletion(CATALOG_WITH_SECTIONS, [])).toEqual({ chapterCount: 3, completedChapterCount: 0 })
     })
   })
 })

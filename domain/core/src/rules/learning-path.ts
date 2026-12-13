@@ -2,6 +2,7 @@ import type {
   PathActivityFacts,
   PathCompletion,
   PathProgress,
+  PathReach,
   PathTileDefinition,
   PathTileState,
   PathUnitDefinition,
@@ -170,3 +171,29 @@ export const shouldAutoCompleteGrammarTile = ({
   tile.kind === "grammar_section"
     ? completedGrammarKeys.has(tile.sectionKey)
     : completedGrammarKeys.has(buildGrammarTestKey(tile.chapterKey))
+
+/**
+ * ユニットの状態を、マスの状態から決める。全部のマスが埋まっていれば completed、現在地のマスがあれば current、鍵のマスがあれば locked、
+ * 取り残しのマスがあれば stranded、それ以外は upcoming を返す
+ */
+const resolveUnitState = (unit: PathUnitProgress): PathTileState => {
+  if (unit.isCompleted) return "completed"
+  const tileStates = unit.tiles.map((tile) => tile.state)
+  if (tileStates.includes("current")) return "current"
+  if (tileStates.includes("locked")) return "locked"
+  if (tileStates.includes("stranded")) return "stranded"
+  return "upcoming"
+}
+
+/**
+ * 学習パスのどこまで来たか（終えたユニットの数・現在地のユニットの番号・マスを 1 つでも埋めたか・ユニットごとの状態）を返す
+ */
+export const summarizePathReach = (progress: PathProgress): PathReach => {
+  const currentUnitIndex = progress.units.findIndex((unit) => unit.tiles.some((tile) => tile.state === "current"))
+  return {
+    completedUnitCount: progress.units.filter((unit) => unit.isCompleted).length,
+    currentUnitNumber: currentUnitIndex === -1 ? null : currentUnitIndex + 1,
+    hasStarted: progress.units.some((unit) => unit.tiles.some((tile) => tile.completedAt !== null)),
+    unitStates: progress.units.map(resolveUnitState),
+  }
+}

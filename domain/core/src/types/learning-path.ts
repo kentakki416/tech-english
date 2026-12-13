@@ -64,3 +64,42 @@ export type LearningPathCompletion = PathCompletion & {
   createdAt: Date
   updatedAt: Date
 }
+
+/**
+ * 学習パスのどこまで来たか。unitStates はユニットごとの状態（定義の順）で、マスの状態と同じ名前を使う
+ */
+export type PathReach = {
+  completedUnitCount: number
+  /**
+   * 現在地のマスのあるユニットの番号（1 から）。パスを終えた・進めるマスが無ければ null
+   */
+  currentUnitNumber: number | null
+  /**
+   * マスを 1 つでも埋めたか
+   */
+  hasStarted: boolean
+  unitStates: PathTileState[]
+}
+
+/**
+ * まだ終えていないユニットが、予定どおりに学んだときに終わる見込みの日
+ */
+export type PathUnitForecast = Pick<PathUnitDefinition, "title"> & {
+  completionDate: string
+  unitNumber: number
+}
+
+export type PathForecast = {
+  /**
+   * 見通しで飛ばした、鍵のマスのある（終えていない）ユニットの数
+   */
+  lockedUnitCount: number
+  /**
+   * 目標日までに終わる見込みのユニットのうち、一番先のものの番号。目標日が無い・目標日までに終わるユニットが無ければ null
+   */
+  targetUnitNumber: number | null
+  /**
+   * まだ終えていない、鍵の無いユニットを定義の順に
+   */
+  units: PathUnitForecast[]
+}

@@ -76,6 +76,19 @@ export const formatDayLabel = (date: string): string => {
 }
 
 /**
+ * `YYYY-MM-DD` を `12/16` にする
+ */
+export const formatMonthSlashDay = (date: string): string => {
+  const utcDate = convertDateStringToUtcDate(date)
+  return `${utcDate.getUTCMonth() + 1}/${utcDate.getUTCDate()}`
+}
+
+/**
+ * 正答率を `85%` の形の文字列にする。設問が 0 問で正答率が無い（null）ときは `—` を返す
+ */
+export const formatAccuracyPercent = (accuracyPercent: number | null): string => (accuracyPercent === null ? "—" : `${accuracyPercent}%`)
+
+/**
  * `YYYY-MM-DD` を `2026年10月10日（土）` にする
  */
 export const formatDateHeading = (date: string): string =>
