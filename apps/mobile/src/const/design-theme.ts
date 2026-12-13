@@ -45,6 +45,11 @@ export const THEME_COLORS = {
   wrongWash: "rgba(240, 140, 140, 0.12)",
 } as const
 
+/**
+ * 押せる範囲の最小の大きさ（Apple の HIG の 44pt）
+ */
+export const MIN_TOUCH_SIZE = 44
+
 export const HEAT_COLORS = [THEME_COLORS.heat0, THEME_COLORS.heat1, THEME_COLORS.heat2, THEME_COLORS.heat3, THEME_COLORS.heat4]
 
 export const THEME_FONTS = {

@@ -46,7 +46,7 @@ export const learningRecordApi = {
   },
 
   /**
-   * 自分の学習の目標（目標の文・目標日・週の目標）を取得する。未設定なら goal は null
+   * 自分の学習の目標（目標の文・目標日・学習の予定）を取得する。未設定なら goal は null
    */
   getGoal: async (): Promise<GetUserGoalResponse> => {
     const result = await apiClient.get("/api/user/goal")

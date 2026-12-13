@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native"
 
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 
 /**
  * 月曜始まり（ISO の曜日番号の順）
@@ -15,8 +15,11 @@ const WEEKDAYS = [
   { label: "日", value: 7 },
 ] as const
 
+const WEEKDAY_CIRCLE_SIZE = 38
+
 /**
- * 通知する曜日を月〜日のボタンで表示し、選んでいる曜日を明るくする。押しても選択は変えず、その ISO の曜日番号で onToggle を呼ぶ
+ * 曜日を月〜日のボタンで表示し、選んでいる曜日を明るくする。押しても選択は変えず、その ISO の曜日番号で onToggle を呼ぶ。
+ * 押せる範囲は 1 マス（幅は 7 等分、高さ MIN_TOUCH_SIZE）で、見た目の丸より広い
  */
 export function WeekdaySelector({ weekdays, onToggle }: { weekdays: number[], onToggle: (isoWeekday: number) => void }) {
   return (
@@ -26,12 +29,15 @@ export function WeekdaySelector({ weekdays, onToggle }: { weekdays: number[], on
         return (
           <Pressable
             key={day.value}
+            accessibilityLabel={`${day.label}曜日`}
             accessibilityRole="button"
             accessibilityState={{ selected: isActive }}
-            style={[styles.weekday, isActive && styles.weekdayActive]}
+            style={styles.weekday}
             onPress={() => onToggle(day.value)}
           >
-            <Text style={[styles.weekdayText, isActive && styles.weekdayTextActive]}>{day.label}</Text>
+            <View style={[styles.weekdayCircle, isActive && styles.weekdayCircleActive]}>
+              <Text style={[styles.weekdayText, isActive && styles.weekdayTextActive]}>{day.label}</Text>
+            </View>
           </Pressable>
         )
       })}
@@ -42,14 +48,20 @@ export function WeekdaySelector({ weekdays, onToggle }: { weekdays: number[], on
 const styles = StyleSheet.create({
   weekday: {
     alignItems: "center",
+    flex: 1,
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+  },
+  weekdayCircle: {
+    alignItems: "center",
     borderColor: THEME_COLORS.lineStrong,
     borderRadius: 20,
     borderWidth: 1,
-    height: 38,
+    height: WEEKDAY_CIRCLE_SIZE,
     justifyContent: "center",
-    width: 38,
+    width: WEEKDAY_CIRCLE_SIZE,
   },
-  weekdayActive: {
+  weekdayCircleActive: {
     backgroundColor: THEME_COLORS.amber,
     borderColor: THEME_COLORS.amber,
   },
@@ -62,7 +74,10 @@ const styles = StyleSheet.create({
   },
   weekdays: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 8,
+    /**
+     * マスを左右に広げ、端の丸を本文の端にそろえる
+     */
+    marginHorizontal: -(MIN_TOUCH_SIZE - WEEKDAY_CIRCLE_SIZE) / 2,
+    marginTop: 5,
   },
 })
