@@ -9,20 +9,25 @@ import { AttributionNote } from "@/components/features/attempt/AttributionNote"
 import { QuestionTranslationToggle } from "@/components/features/attempt/QuestionTranslationToggle"
 import { GitHubSignInButton } from "@/components/features/auth/GitHubSignInButton"
 import { SignInConsentNote } from "@/components/features/auth/SignInConsentNote"
+import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
+import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
+import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { DIFFICULTY_LABELS } from "@/components/features/passage/labels"
 import { PassageReader } from "@/components/features/passage/PassageReader"
-import { buildButtonClassName } from "@/components/ui/button-class-name"
+import { Button } from "@/components/ui/Button"
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { Panel } from "@/components/ui/Panel"
+import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { startGitHubOAuthAction } from "@/features/auth/auth.actions"
 import { resolveChoiceDisplayState } from "@/features/grammar/exercise-text"
-import { buildTrialGradeRequest, isEveryTrialQuestionAnswered, type TrialAnswers } from "@/features/trial/trial-answers"
+import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
+import { buildTrialGradeRequest, countUnansweredTrialQuestions, type TrialAnswers } from "@/features/trial/trial-answers"
 import { defineClassNames } from "@/libs/class-names"
 
 const ERROR_MESSAGES: Record<"failed" | "replaced", string> = {
   failed: "採点できませんでした。通信を確かめて、もう一度押してください。",
-  replaced: "試せる問題が入れ替わりました。頁を読み込み直してください。",
+  replaced: "試せる問題が入れ替わりました。新しい問題で答え直してください。",
 }
 
 /**
@@ -100,11 +105,11 @@ function TrialQuestion({
         ))}
       </ul>
       {result && (
-        <div className="mt-3 rounded-control bg-raised p-4">
-          <p className={`text-sm font-bold ${result.is_correct ? "text-correct" : "text-wrong"}`}>{result.is_correct ? "正解" : "不正解"}</p>
-          <p className="mt-1.5 text-sm leading-relaxed text-fg">{result.explanation_ja}</p>
+        <div className="mt-4">
+          <p className={`text-sm ${result.is_correct ? "text-correct" : "text-wrong"}`}>{result.is_correct ? "正解" : "不正解"}</p>
+          <p className="mt-2 text-[14px] leading-[1.85] text-fg">{result.explanation_ja}</p>
           <p className="mt-3 text-xs text-fg-muted">本文の根拠</p>
-          <blockquote className="mt-1 border-l-2 border-line-strong pl-3 font-reading text-[15px] leading-relaxed text-fg" lang="en">
+          <blockquote className="mt-1 border-l-2 border-line-strong pl-4 font-reading text-[15px] leading-relaxed text-fg" lang="en">
             {result.evidence_quote}
           </blockquote>
         </div>
@@ -114,35 +119,49 @@ function TrialQuestion({
 }
 
 /**
- * 採点の結果（正解の数）と、続けるためのログインの案内（GitHub でログインするボタンと規約への同意の文）を表示する。表示したときに結果の見出しへフォーカスを移す
+ * 採点の結果（ルミの反応・正解の数の札）と、続けるためのログインの案内（GitHub でログインするボタンと規約への同意の文）を表示する
  */
 function TrialResult({ grading }: { grading: GradeTrialPassageResponse }) {
-  const headingRef = useRef<HTMLHeadingElement>(null)
-
-  useEffect(() => {
-    headingRef.current?.focus()
-  }, [])
+  const reaction = resolveReadingReaction({ correctCount: grading.correct_count, questionCount: grading.question_count })
 
   return (
-    <Panel aria-labelledby="trial-result-heading" className="mt-10">
-      <h2 className="text-sm font-bold text-fg-muted outline-none" id="trial-result-heading" ref={headingRef} tabIndex={-1}>結果</h2>
-      <p className="mt-1 text-fg">
-        <span className="font-display text-[40px] leading-none font-black tabular-nums">{grading.correct_count}</span>
-        <span className="ml-1.5 text-sm text-fg-muted">/ {grading.question_count} 問 正解</span>
-      </p>
-      <h3 className="mt-6 text-lg font-bold text-fg">続きはログインして</h3>
-      <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-        ログインすると、毎日新しい問題を解けます。解いた記録・連続学習日数・出会った単語が残り、単語帳で復習できます。この 1 問の結果は保存されません。
-      </p>
-      <GitHubSignInButton action={startGitHubOAuthAction} className="mt-5" />
-      <SignInConsentNote />
+    <Panel aria-label="結果" className="mt-10">
+      <CompletionHero
+        extra={(
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="text-base font-bold text-fg">続きはログインして</h3>
+            <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+              ログインすると、毎日新しい問題を解けます。解いた記録・連続学習日数・出会った単語が残り、単語帳で復習できます。この 1 問の結果は保存されません。
+            </p>
+            <GitHubSignInButton action={startGitHubOAuthAction} className="mt-5" />
+            <SignInConsentNote />
+          </div>
+        )}
+        hasChime={reaction.motion === "celebrate"}
+        isAnimated
+        reaction={reaction}
+        streak={null}
+        wrongAnswers={null}
+      >
+        <CompletionStats footnote={null}>
+          <CompletionStatCard
+            format="count"
+            label="正解"
+            note={<ScoreSquares animate results={grading.questions.map(question => question.is_correct)} size="sm" />}
+            order={0}
+            suffix={` / ${grading.question_count}`}
+            tone="correct"
+            value={grading.correct_count}
+          />
+        </CompletionStats>
+      </CompletionHero>
     </Panel>
   )
 }
 
 /**
  * ログインせずに 1 問試す画面。問題の題名・難易度・語数と、本文（用語集の語句を押すと意味、段落の「訳」で和訳）・出典・設問を表示し、
- * すべての設問に答えると採点できる（gradeTrialPassageAction。回答は保存しない）。採点の後は設問ごとの正誤・解説と、結果とログインの案内を表示する
+ * すべての設問に答えると採点できる（gradeTrialPassageAction。回答は保存しない）。採点の後は設問ごとの正誤・解説と、結果とログインの案内を表示し、結果までスクロールする
  */
 export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
   const [answers, setAnswers] = useState<TrialAnswers>({})
@@ -150,11 +169,18 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
   const [grading, setGrading] = useState<GradeTrialPassageResponse | null>(null)
   const [error, setError] = useState<"failed" | "replaced" | null>(null)
   const [isPending, startTransition] = useTransition()
+  const resultRef = useRef<HTMLDivElement>(null)
 
   const { passage, questions } = trial
   const resultByQuestionId = new Map(grading?.questions.map(question => [question.id, question]))
-  const unansweredCount = questions.filter(question => answers[question.id] === undefined).length
-  const isGradable = isEveryTrialQuestionAnswered(questions, answers) && !isPending
+  const unansweredCount = countUnansweredTrialQuestions(questions, answers)
+
+  /**
+   * 採点のボタンは設問の下にあり、結果は設問の解説が開いて伸びた後の末尾に出るので、結果まで送る
+   */
+  useEffect(() => {
+    if (grading) resultRef.current?.scrollIntoView({ block: "start" })
+  }, [grading])
 
   /**
    * 選んだ回答を api で採点する。失敗したら理由を出し、回答はそのまま残す
@@ -174,7 +200,10 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
   return (
     <>
       <p className="text-xs font-bold text-primary">ログインせずに 1 問試す</p>
-      <h1 className="mt-2 font-reading text-[24px] leading-snug font-semibold text-fg sm:text-[30px]" lang="en">{passage.title}</h1>
+      {/**
+        * 見出し（h1）は本文の最初のブロックが持つので、題名は解答の画面の上の帯と同じく見出しにしない
+        */}
+      <p className="mt-2 truncate font-reading text-[15px] text-fg" lang="en">{passage.title}</p>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-fg-muted">
         <DifficultyBadge label={DIFFICULTY_LABELS[passage.difficulty]} level={passage.difficulty} />
         <span>{passage.word_count} 語</span>
@@ -215,30 +244,25 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
       </div>
 
       {grading ? (
-        <TrialResult grading={grading} />
-      ) : (
-        <div className="sticky bottom-0 z-10 -mx-4 mt-10 flex items-center justify-between gap-3 border-t border-line bg-canvas/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6">
-          <div className="min-w-0 text-sm">
-            {error ? (
-              <p className="text-wrong" role="alert">
-                {ERROR_MESSAGES[error]}
-                {error === "replaced" && (
-                  <button className="ml-1 underline underline-offset-2" onClick={() => window.location.reload()} type="button">読み込み直す</button>
-                )}
-              </p>
-            ) : (
-              <p className="text-fg-muted" aria-live="polite">{unansweredCount > 0 ? `あと ${unansweredCount} 問` : "すべて答えました"}</p>
-            )}
-          </div>
-          <button
-            className={buildButtonClassName({ isBusy: isPending, isDisabled: !isGradable && !isPending, size: "md" })}
-            disabled={!isGradable}
-            onClick={grade}
-            type="button"
-          >
-            {isPending ? "採点中…" : "採点する"}
-          </button>
+        <div ref={resultRef} className="scroll-mt-4">
+          <TrialResult grading={grading} />
         </div>
+      ) : (
+        /**
+         * 640px 未満は設問の下のボタンが画面の外に出るので、画面の下端に張り付かせる。頁の左右の余白（px-4）の分だけ広げて端まで地を敷く
+         */
+        <BottomActionBar className="-mx-4 mt-10 px-4 sm:mx-0 sm:px-0" placement="page-bottom">
+          <div className="flex items-center justify-between gap-3">
+            {error ? (
+              <p className="min-w-0 text-sm text-wrong" role="alert">{ERROR_MESSAGES[error]}</p>
+            ) : (
+              <p aria-live="polite" className="min-w-0 text-sm text-fg-muted">{unansweredCount > 0 ? `あと ${unansweredCount} 問` : "すべて答えました"}</p>
+            )}
+            <Button disabled={unansweredCount > 0} isBusy={isPending} size="md" variant="primary" onClick={grade}>
+              {isPending ? "採点しています" : "採点する"}
+            </Button>
+          </div>
+        </BottomActionBar>
       )}
     </>
   )

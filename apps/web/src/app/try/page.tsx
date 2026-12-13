@@ -1,10 +1,9 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { connection } from "next/server"
 
 import { LegalFooter } from "@/components/features/legal/LegalFooter"
 import { TrialScreen } from "@/components/features/trial/TrialScreen"
-import { buildButtonClassName } from "@/components/ui/button-class-name"
+import { ButtonLink } from "@/components/ui/Button"
 import { Wordmark } from "@/components/ui/Wordmark"
 import { trialApi } from "@/features/trial/trial.api"
 
@@ -28,7 +27,7 @@ export default async function TryPage() {
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4 sm:h-16 sm:px-6">
         <Wordmark href="/sign-in" />
-        <Link className={buildButtonClassName({ size: "sm", variant: "secondary" })} href="/sign-in">ログイン</Link>
+        <ButtonLink href="/sign-in" size="sm" variant="secondary">ログイン</ButtonLink>
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-16 sm:px-6 sm:pt-8">
         {trial ? (
@@ -37,7 +36,7 @@ export default async function TryPage() {
           <>
             <h1 className="text-xl font-bold text-fg">いま試せる問題がありません</h1>
             <p className="mt-2 text-sm leading-relaxed text-fg-muted">ログインすると、公開中の問題をすべて解けます。</p>
-            <Link className={`${buildButtonClassName({ size: "md" })} mt-6`} href="/sign-in">ログインの頁へ</Link>
+            <ButtonLink className="mt-6" href="/sign-in" size="md">ログインの頁へ</ButtonLink>
           </>
         )}
       </main>

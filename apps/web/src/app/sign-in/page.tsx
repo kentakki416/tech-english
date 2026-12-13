@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 
 import { GitHubSignInButton } from "@/components/features/auth/GitHubSignInButton"
 import { SignInConsentNote } from "@/components/features/auth/SignInConsentNote"
@@ -7,7 +6,7 @@ import { LandingBoardSample } from "@/components/features/landing/LandingBoardSa
 import { LandingFeatureList } from "@/components/features/landing/LandingFeatureList"
 import { LandingReadingDemo } from "@/components/features/landing/LandingReadingDemo"
 import { LegalFooter } from "@/components/features/legal/LegalFooter"
-import { buildButtonClassName } from "@/components/ui/button-class-name"
+import { ButtonLink } from "@/components/ui/Button"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Wordmark } from "@/components/ui/Wordmark"
 import { startGitHubOAuthAction } from "@/features/auth/auth.actions"
@@ -105,7 +104,7 @@ export default async function SignInPage({ searchParams }: Props) {
             )}
             <GitHubSignInButton action={startGitHubOAuthAction} className="mt-6 sm:mt-8" />
             <SignInConsentNote />
-            <Link className={`${buildButtonClassName({ size: "md", variant: "secondary" })} mt-5`} href="/try">ログインせずに 1 問試す</Link>
+            <ButtonLink className="mt-5" href="/try" size="md" variant="secondary">ログインせずに 1 問試す</ButtonLink>
             {!isProduction && (
               <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-faint">
                 <span>Dev Login (NODE_ENV !== &quot;production&quot;)</span>

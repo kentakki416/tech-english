@@ -6,10 +6,10 @@ import type { AttemptQuestion, GradeTrialPassageRequest } from "@repo/api-schema
 export type TrialAnswers = Record<number, number>
 
 /**
- * すべての設問に選択肢を選んだかを返す
+ * 選択肢をまだ選んでいない設問の数を返す
  */
-export const isEveryTrialQuestionAnswered = (questions: Pick<AttemptQuestion, "id">[], answers: TrialAnswers): boolean =>
-  questions.every((question) => answers[question.id] !== undefined)
+export const countUnansweredTrialQuestions = (questions: Pick<AttemptQuestion, "id">[], answers: TrialAnswers): number =>
+  questions.filter((question) => answers[question.id] === undefined).length
 
 /**
  * 選んだ選択肢を、採点の API に送る回答（設問の順。選んでいない設問は null）にする

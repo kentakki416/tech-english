@@ -16,7 +16,7 @@ import { publicApiClient } from "@/libs/public-api-client"
  */
 const TRIAL_PASSAGE_REVALIDATE_SECONDS = 300
 
-const TRIAL_PASSAGE_CACHE_TAG = "trial-passage"
+export const TRIAL_PASSAGE_CACHE_TAG = "trial-passage"
 
 export const trialApi = {
   /**

@@ -1,5 +1,7 @@
 "use server"
 
+import { updateTag } from "next/cache"
+
 import {
   type GradeTrialPassageRequest,
   gradeTrialPassagePathParamSchema,
@@ -7,7 +9,7 @@ import {
   type GradeTrialPassageResponse,
 } from "@repo/api-schema"
 
-import { trialApi } from "@/features/trial/trial.api"
+import { TRIAL_PASSAGE_CACHE_TAG, trialApi } from "@/features/trial/trial.api"
 import { ApiClientError } from "@/libs/api-client"
 
 /**
@@ -16,8 +18,8 @@ import { ApiClientError } from "@/libs/api-client"
 export type GradeTrialPassageActionResult = { error: "failed" | "replaced" } | { result: GradeTrialPassageResponse }
 
 /**
- * ログインせずに試した問題（passageId）の回答を api で採点し、設問ごとの結果を返す。試せる問題が入れ替わっていれば replaced、
- * 入力が不正なとき・ほかの失敗は failed を返す
+ * ログインせずに試した問題（passageId）の回答を api で採点し、設問ごとの結果を返す。試せる問題が入れ替わっていれば、
+ * 試せる問題のキャッシュを捨てて replaced を返す。入力が不正なとき・ほかの失敗は failed を返す
  */
 export const gradeTrialPassageAction = async (passageId: number, input: GradeTrialPassageRequest): Promise<GradeTrialPassageActionResult> => {
   /**
@@ -30,7 +32,13 @@ export const gradeTrialPassageAction = async (passageId: number, input: GradeTri
   try {
     return { result: await trialApi.grade(parsedId.data.id, parsedInput.data) }
   } catch (error) {
-    if (error instanceof ApiClientError && error.status === 404) return { error: "replaced" }
+    if (error instanceof ApiClientError && error.status === 404) {
+      /**
+       * 捨てると、この action の応答と一緒に頁が今の試せる問題で描き直される。捨てないと、キャッシュの期限まで入れ替わる前の問題が出続ける
+       */
+      updateTag(TRIAL_PASSAGE_CACHE_TAG)
+      return { error: "replaced" }
+    }
     return { error: "failed" }
   }
 }
