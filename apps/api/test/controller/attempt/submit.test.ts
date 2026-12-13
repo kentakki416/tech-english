@@ -132,7 +132,7 @@ const selectPathCompletions = async (userId: number) =>
 
 beforeEach(async () => {
   await cleanupTestData()
-  await testDb.insert(dictionaryEntries).values({ headword: "effect", meaningJa: "結果、効果" })
+  await testDb.insert(dictionaryEntries).values({ headword: "effect", meaningJa: "『結果』,結末 / 効果" })
 })
 
 afterEach(() => {
@@ -227,8 +227,14 @@ describe("POST /api/attempt/:id/submit", () => {
         translated_question_count: 1,
         word_lookup_count: 3,
         word_lookups: [
-          { lemma: "stay in sync with", meaning_ja: "〜と同期した状態を保つ", source: "glossary", surface: "stay in sync with" },
-          { lemma: "effect", meaning_ja: "結果、効果", source: "dictionary", surface: "Effects" },
+          {
+            lemma: "stay in sync with",
+            meaning_ja: "〜と同期した状態を保つ",
+            short_meaning_ja: "〜と同期した状態を保つ",
+            source: "glossary",
+            surface: "stay in sync with",
+          },
+          { lemma: "effect", meaning_ja: "『結果』,結末 / 効果", short_meaning_ja: "結果、効果", source: "dictionary", surface: "Effects" },
         ],
         words_per_minute: 24,
       })

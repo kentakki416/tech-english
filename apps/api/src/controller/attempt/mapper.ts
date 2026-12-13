@@ -147,6 +147,7 @@ export const convertSubmittedAttemptToResponse = (
   word_lookups: view.wordLookups.map((lookup) => ({
     lemma: lookup.lemma,
     meaning_ja: lookup.meaningJa,
+    short_meaning_ja: lookup.shortMeaningJa,
     source: lookup.source,
     surface: lookup.surface,
   })),

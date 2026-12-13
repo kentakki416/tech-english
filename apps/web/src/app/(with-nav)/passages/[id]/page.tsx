@@ -1,16 +1,16 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache } from "react"
 
 import { getPassagePathParamSchema, type GetPassageResponse } from "@repo/api-schema"
 
-import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { DifficultyMeter } from "@/components/features/passage/DifficultyMeter"
+import { PassageListLink } from "@/components/features/passage/PassageListLink"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { ResumeSummary } from "@/components/features/passage/ResumeSummary"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
-import { StartAttemptForm } from "@/components/features/passage/StartAttemptForm"
+import { StartAttemptSection } from "@/components/features/passage/StartAttemptSection"
+import { TechTagList } from "@/components/features/passage/TechTagList"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { passageApi } from "@/features/passage/passage.api"
@@ -53,23 +53,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 問題の開始確認の頁。本文はまだ見せず、出典・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（挑戦中があれば再開の知らせ）、
+ * 問題の開始確認の頁。本文はまだ見せず、出典・技術タグ・題・難易度・英単語数・制限時間・設問の数と、始める前の説明（挑戦中があれば再開の知らせ）、
  * 開始（再開）のボタンを表示する。ボタンで startAttemptAction を呼ぶ。公開を終了した問題（can_start が false。api は自分の挑戦中があるときだけ返す）は、
- * 「再開する」だけを出して開始のボタンは出さない
+ * 「再開する」だけを出して開始のボタンは出さない。Free の 1 日の上限に当たっている（api の daily_new_passage_limit.is_reached）なら、説明とボタンの代わりに上限の案内を出す
  */
 export default async function PassageStartPage({ params }: Props) {
   const passage = await loadPassage((await params).id).catch(redirectIfSessionRejected)
   if (passage === null) notFound()
 
-  const { attribution, can_start: canStart, in_progress_attempt: inProgressAttempt } = passage
+  const { attribution, can_start: canStart, daily_new_passage_limit: dailyNewPassageLimit, in_progress_attempt: inProgressAttempt } = passage
 
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
-      <Link className={`inline-flex text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`} href="/passages">問題一覧に戻る</Link>
+      <PassageListLink className={`inline-flex text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}>問題一覧に戻る</PassageListLink>
 
       <div className="mt-6 rounded-xl border border-line bg-surface">
         <div className="px-6 pt-6 pb-5 sm:px-8 sm:pt-8">
-          <SourceMeta name={attribution.source_name} />
+          {/**
+            * 読み込み中の骨組みの出典の行と同じ 24px の 1 行に収め（折り返さずに出典の名前を「…」で省く）、読み込んだ後に題名が動かないようにする
+            */}
+          <div className="flex min-h-6 min-w-0 flex-nowrap items-center gap-x-3">
+            <SourceMeta name={attribution.source_name} />
+            {/**
+              * タグが多い・長いときも札を縮めずにカードの中に収めるため、出典の名前に 3 割を残した幅で止め、残りは横にスクロールさせる。
+              * スクロールバーが出ると行が 24px を超えるので出さない
+              */}
+            <TechTagList className="max-w-[70%] shrink-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tags={passage.tags} />
+          </div>
           <h1 className="mt-3 font-reading text-[28px] leading-tight font-semibold text-fg">{passage.title}</h1>
         </div>
 
@@ -92,41 +102,44 @@ export default async function PassageStartPage({ params }: Props) {
           </div>
         </dl>
 
-        <div className="px-6 py-6 sm:px-8">
-          {inProgressAttempt ? (
-            <ResumeNotice
+        {/**
+          * 挑戦中が無く新しく始められない問題は api が 404 にするので、ここでは開始か再開のどちらかが必ずできる
+          */}
+        <StartAttemptSection
+          action={startAttemptAction.bind(null, passage.id)}
+          barClassName={`px-6 pb-6 sm:px-8 ${inProgressAttempt ? "max-sm:pt-2.5" : ""}`}
+          isResume={inProgressAttempt !== null}
+          notice={(
+            <div className="px-6 py-6 sm:px-8">
+              {inProgressAttempt ? (
+                <ResumeNotice
+                  attemptId={inProgressAttempt.id}
+                  canStart={canStart}
+                  expiresAt={inProgressAttempt.expires_at}
+                  questionCount={passage.question_count}
+                  serverNow={passage.server_now}
+                  timeLimitSeconds={passage.time_limit_seconds}
+                />
+              ) : (
+                <ul className="space-y-1.5 text-sm leading-relaxed text-fg-muted">
+                  <li>「開始する」を押すとタイマーが動き、本文が表示されます。</li>
+                  <li>画面を離れている間と一時停止中はタイマーが止まります。</li>
+                  <li>時間が過ぎても解き続けられます（超過時間が記録されます）。</li>
+                </ul>
+              )}
+            </div>
+          )}
+          reachedDailyLimit={dailyNewPassageLimit?.is_reached ? dailyNewPassageLimit.limit : null}
+          summary={inProgressAttempt && (
+            <ResumeSummary
               attemptId={inProgressAttempt.id}
-              canStart={canStart}
               expiresAt={inProgressAttempt.expires_at}
               questionCount={passage.question_count}
               serverNow={passage.server_now}
               timeLimitSeconds={passage.time_limit_seconds}
             />
-          ) : (
-            <ul className="space-y-1.5 text-sm leading-relaxed text-fg-muted">
-              <li>「開始する」を押すとタイマーが動き、本文が表示されます。</li>
-              <li>画面を離れている間と一時停止中はタイマーが止まります。</li>
-              <li>時間が過ぎても解き続けられます（超過時間が記録されます）。</li>
-            </ul>
           )}
-        </div>
-        {/**
-          * 題名が長いと説明の div が画面の下の方から始まるので、説明の div の中ではなくカードの直下に置き、張り付く範囲をカード全体にする
-          */}
-        {(canStart || inProgressAttempt !== null) && (
-          <BottomActionBar className={`px-6 pb-6 sm:px-8 ${inProgressAttempt ? "max-sm:pt-2.5" : ""}`}>
-            {inProgressAttempt && (
-              <ResumeSummary
-                attemptId={inProgressAttempt.id}
-                expiresAt={inProgressAttempt.expires_at}
-                questionCount={passage.question_count}
-                serverNow={passage.server_now}
-                timeLimitSeconds={passage.time_limit_seconds}
-              />
-            )}
-            <StartAttemptForm action={startAttemptAction.bind(null, passage.id)} isResume={inProgressAttempt !== null} />
-          </BottomActionBar>
-        )}
+        />
       </div>
 
       <p className="mt-4 text-xs leading-relaxed text-fg-faint">

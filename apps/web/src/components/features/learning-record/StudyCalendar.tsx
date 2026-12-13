@@ -1,21 +1,24 @@
 "use client"
 
-import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
 
-import type { GetUserAttemptsResponse, GetUserCalendarResponse, LearningRecordAttemptResponse } from "@repo/api-schema"
+import type { GetUserCalendarResponse, GetUserHistoryResponse, StudyHistoryEntryResponse } from "@repo/api-schema"
 
+import { StudyHistoryEntryRow } from "@/components/features/learning-record/StudyHistoryEntryRow"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import { getStudyHistoryEntryKey } from "@/features/learning-record/study-history"
 import { defineClassNames } from "@/libs/class-names"
-import { formatDayLabel, formatSeconds, formatStudyDaySummary } from "@/libs/format"
+import { formatDayLabel, formatStudyDaySummary } from "@/libs/format"
 
 type CalendarDay = GetUserCalendarResponse["days"][number]
 
 type FetchedMonth = CalendarDay[] | "error"
 
 /**
- * 選んだ日の挑戦（取得に失敗したら attempts は null）
+ * 選んだ日の学習履歴の行（取得に失敗したら entries は null）
  */
-type DayAttempts = { attempts: LearningRecordAttemptResponse[] | null, date: string }
+type DayEntries = { date: string, entries: StudyHistoryEntryResponse[] | null }
 
 /**
  * 色の段階（0〜4。api が学習秒数から決める）の class
@@ -64,26 +67,27 @@ const getLevelClass = (level: number): string => LEVEL_CLASSES[level] ?? LEVEL_C
 const hasFirstOfMonth = (week: (CalendarDay | null)[]): boolean => week.some(day => day?.date.endsWith("-01"))
 
 /**
- * マスのツールチップ・読み上げのラベル（`10月10日（土）：1 問、単語 12 枚、7 分`）。学習していない日は日付だけ
+ * マスのツールチップ・読み上げのラベル（`10月10日（土）、予定した日：読解 1 問、単語 12 枚、文法 2 節、7 分`）。学習していない日は日付（と予定した日か）だけ
  */
 const buildDayCellLabel = (date: string, day: CalendarDay | undefined, separator: string): string => {
+  const dayLabel = day?.is_planned ? `${formatDayLabel(date)}、予定した日` : formatDayLabel(date)
   const summary = day ? formatStudyDaySummary(day) : ""
-  return summary === "" ? formatDayLabel(date) : `${formatDayLabel(date)}${separator}${summary}`
+  return summary === "" ? dayLabel : `${dayLabel}${separator}${summary}`
 }
 
 /**
- * 学習カレンダーを、1 年（日のマスを月曜始まりの週の列で並べる）と今月（日付のマスの月の表）の表示で切り替えて出す。
- * マスを押すとその日の挑戦と単語帳の枚数を下に出し、今月の表示では前後の月へ送れる。
- * 年表示のデータより前の月は `/api/user/calendar` から、選んだ日の挑戦は `/api/user/attempts` から取得する
+ * 学習カレンダーを、1 年（日のマスを月曜始まりの週の列で並べる）と今月（日付のマスの月の表）の表示で切り替えて出す。予定した日のマスは枠で囲む。
+ * マスを押すとその日の読解・文法・単語帳の学習を下に出し、今月の表示では前後の月へ送れる。hasStudyPlan なら凡例に予定した日の枠を足す。
+ * 年表示のデータより前の月は `/api/user/calendar` から、選んだ日の学習は `/api/user/history` から取得する
  */
-export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCalendarResponse }) {
+export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasStudyPlan?: boolean, initialCalendar: GetUserCalendarResponse }) {
   const { today } = initialCalendar
   const currentMonth = today.slice(0, 7)
   const [view, setView] = useState<"month" | "year">("year")
   const [month, setMonth] = useState(currentMonth)
   const [fetchedMonths, setFetchedMonths] = useState<Record<string, FetchedMonth>>({})
   const [selectedDate, setSelectedDate] = useState(today)
-  const [dayAttempts, setDayAttempts] = useState<DayAttempts | null>(null)
+  const [dayEntries, setDayEntries] = useState<DayEntries | null>(null)
   const yearScrollAreaRef = useRef<HTMLDivElement>(null)
   const pendingMonthsRef = useRef(new Set<string>())
 
@@ -158,24 +162,24 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
 
   const selectedDay = dayByDate.get(selectedDate)
   /**
-   * カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳だけの日）は取得しない
+   * カレンダーで学習していないと分かっている日は取得しない
    */
-  const isKnownNoAttemptDay = selectedDay?.attempt_count === 0
+  const isKnownNoStudyDay = selectedDay?.level === 0
 
   useEffect(() => {
-    if (isKnownNoAttemptDay) return
+    if (isKnownNoStudyDay) return
     const controller = new AbortController()
-    fetch(`/api/user/attempts?${new URLSearchParams({ date: selectedDate })}`, { signal: controller.signal })
+    fetch(`/api/user/history?${new URLSearchParams({ date: selectedDate })}`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(`status ${res.status}`)
-        return await res.json() as GetUserAttemptsResponse
+        return await res.json() as GetUserHistoryResponse
       })
-      .then(page => setDayAttempts({ attempts: page.attempts, date: selectedDate }))
+      .then(page => setDayEntries({ date: selectedDate, entries: page.days.flatMap(day => day.entries) }))
       .catch(() => {
-        if (!controller.signal.aborted) setDayAttempts({ attempts: null, date: selectedDate })
+        if (!controller.signal.aborted) setDayEntries({ date: selectedDate, entries: null })
       })
     return () => controller.abort()
-  }, [isKnownNoAttemptDay, selectedDate])
+  }, [isKnownNoStudyDay, selectedDate])
 
   useEffect(() => {
     if (yearScrollAreaRef.current) yearScrollAreaRef.current.scrollLeft = yearScrollAreaRef.current.scrollWidth
@@ -185,9 +189,8 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
   const monthLabel = month.slice(0, 4) === currentMonth.slice(0, 4)
     ? `${Number(month.slice(5, 7))}月`
     : `${month.slice(0, 4)}年${Number(month.slice(5, 7))}月`
-  const selectedAttempts = isKnownNoAttemptDay ? [] : dayAttempts?.date === selectedDate ? dayAttempts.attempts : undefined
+  const selectedEntries = isKnownNoStudyDay ? [] : dayEntries?.date === selectedDate ? dayEntries.entries : undefined
   const selectedSummary = selectedDay ? formatStudyDaySummary(selectedDay) : ""
-  const selectedCardCount = selectedDay?.card_count ?? 0
 
   return (
     <div>
@@ -198,7 +201,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             <button
               key={option}
               aria-pressed={view === option}
-              className={`rounded px-2.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-focus/60 ${
+              className={`min-w-11 rounded px-2.5 py-1 ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS} ${
                 view === option ? "bg-raised text-fg" : "text-fg-muted hover:text-fg"
               }`}
               onClick={() => {
@@ -215,7 +218,10 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
 
       {view === "year" ? (
         <div className="mt-4 overflow-x-auto pb-2" ref={yearScrollAreaRef}>
-          <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2">
+          {/**
+            * 右端の列のフォーカスの輪が、横のスクロールの端で切れないように右を空ける
+            */}
+          <div className="inline-grid grid-cols-[1.5rem_auto] gap-x-2 pr-1">
             <span />
             <div className="flex gap-[3px] text-[10px] text-fg-faint">
               {monthLabels.map((label, index) => (
@@ -235,8 +241,10 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                       key={day.date}
                       aria-label={buildDayCellLabel(day.date, day, " ")}
                       aria-pressed={day.date === selectedDate}
-                      className={`size-[11px] rounded-[2px] outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-focus/60 ${getLevelClass(day.level)} ${
-                        day.date === selectedDate ? "ring-1 ring-fg ring-offset-1 ring-offset-canvas" : ""
+                      className={`size-[11px] rounded-[2px] transition-shadow ${FOCUS_RING_CLASS} ${getLevelClass(day.level)} ${
+                        day.is_planned ? "ring-1 ring-line-control" : ""
+                      } ${
+                        day.date === selectedDate ? "outline-1 outline-offset-1 outline-fg" : ""
                       } ${day.date === today && day.level > 0 ? "shadow-glow-primary-sm motion-safe:animate-lamp-on [animation-delay:400ms]" : ""}`}
                       onClick={() => setSelectedDate(day.date)}
                       title={buildDayCellLabel(day.date, day, "：")}
@@ -253,7 +261,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
           <div className="flex items-center gap-1">
             <button
               aria-label="前の月"
-              className="grid size-7 place-items-center rounded-md text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
+              className={`grid size-7 place-items-center rounded-md text-fg-muted hover:bg-raised hover:text-fg ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
               onClick={() => showMonth(shiftMonth(month, -1))}
               type="button"
             >
@@ -262,7 +270,7 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
             <p aria-live="polite" className="min-w-14 text-center text-sm text-fg-muted">{monthLabel}</p>
             <button
               aria-label="次の月"
-              className="grid size-7 place-items-center rounded-md text-fg-muted outline-none hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60 disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted"
+              className={`grid size-7 place-items-center rounded-md text-fg-muted hover:bg-raised hover:text-fg disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted ${TAP_TARGET_CLASS} ${FOCUS_RING_CLASS}`}
               disabled={month >= currentMonth}
               onClick={() => showMonth(shiftMonth(month, 1))}
               type="button"
@@ -277,10 +285,13 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
               </span>
             )}
           </div>
-          <div className="mt-2 grid grid-cols-7 gap-1.5 text-center text-[11px] text-fg-faint">
+          {/**
+            * 1 年の表示の 11px のマスは押しにくいので、この表示のマスを横幅 360px でも 44px 四方以上にする（640px 未満は間を詰める）
+            */}
+          <div className="mt-2 grid grid-cols-7 gap-0.5 text-center text-[11px] text-fg-faint sm:gap-1.5">
             {WEEKDAY_LABELS.map(label => <span key={label}>{label}</span>)}
           </div>
-          <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+          <div className="mt-1.5 grid grid-cols-7 gap-0.5 sm:gap-1.5">
             {Array.from({ length: monthLeadingBlanks }, (_, index) => <span key={`blank-${index}`} />)}
             {Array.from({ length: countDaysInMonth(month) }, (_, index) => {
               const date = buildMonthDate(month, index + 1)
@@ -291,9 +302,9 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
                   key={date}
                   aria-label={buildDayCellLabel(date, day, " ")}
                   aria-pressed={date === selectedDate}
-                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus/60 sm:aspect-[4/3] ${
+                  className={`flex aspect-square flex-col items-start justify-between rounded-md border p-1.5 text-left sm:aspect-[4/3] ${FOCUS_RING_CLASS} ${
                     date === selectedDate ? "border-fg/60" : "border-line"
-                  } ${isFuture ? "opacity-35" : "hover:border-line-strong"}`}
+                  } ${day?.is_planned ? "inset-ring-2 inset-ring-line-control" : ""} ${isFuture ? "opacity-35" : "hover:border-line-strong"}`}
                   disabled={isFuture}
                   onClick={() => setSelectedDate(date)}
                   type="button"
@@ -319,51 +330,28 @@ export function StudyCalendar({ initialCalendar }: { initialCalendar: GetUserCal
           多
         </span>
         <span>色の濃さは学習時間（5 分 / 15 分 / 30 分で段階が変わります）</span>
+        {hasStudyPlan && (
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-[11px] rounded-[2px] bg-heat-0 ring-1 ring-line-control" />
+            予定した日
+          </span>
+        )}
       </div>
 
       <div className="mt-5 border-t border-line pt-4">
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-sm font-medium text-fg">{formatDayLabel(selectedDate)}</h3>
           {selectedSummary !== "" && <p className="text-xs text-fg-muted tabular-nums">{selectedSummary}</p>}
         </div>
-        {/**
-          * 挑戦の取得に失敗しても、カレンダーのデータで分かっている単語帳の行は出す
-          */}
-        {selectedAttempts === undefined ? (
+        {selectedEntries === undefined ? (
           <p className="mt-2 text-sm text-fg-faint">読み込み中…</p>
-        ) : selectedAttempts === null && selectedCardCount === 0 ? (
+        ) : selectedEntries === null ? (
           <p className="mt-2 text-sm text-wrong" role="alert">{LOAD_FAILED_MESSAGE}</p>
-        ) : selectedAttempts !== null && selectedAttempts.length === 0 && selectedCardCount === 0 ? (
+        ) : selectedEntries.length === 0 ? (
           <p className="mt-2 text-sm text-fg-faint">この日の学習はありません。</p>
         ) : (
           <ul className="mt-2 divide-y divide-line">
-            {selectedAttempts === null && (
-              <li className="py-2 text-sm text-wrong" role="alert">{LOAD_FAILED_MESSAGE}</li>
-            )}
-            {(selectedAttempts ?? []).map(attempt => (
-              <li key={attempt.id}>
-                <Link className="flex items-center gap-3 py-2 text-sm hover:text-primary-bright" href={`/attempts/${attempt.id}/result`}>
-                  <span className="w-11 shrink-0 text-xs text-fg-faint tabular-nums">{attempt.submitted_time}</span>
-                  <span className="min-w-0 flex-1 truncate font-reading text-[15px] text-fg">{attempt.title}</span>
-                  <span className="shrink-0 text-xs text-fg-muted tabular-nums">{attempt.correct_count} / {attempt.question_count}</span>
-                  <span className="w-10 shrink-0 text-right text-xs text-fg-faint tabular-nums">{formatSeconds(attempt.elapsed_seconds)}</span>
-                </Link>
-              </li>
-            ))}
-            {selectedDay !== undefined && selectedCardCount > 0 && (
-              <li>
-                <Link className="group flex items-center gap-3 py-2 text-sm" href="/vocabulary">
-                  <span aria-hidden className="grid w-11 shrink-0 place-items-start">
-                    <span className="block h-3 w-4 rounded-[2px] bg-paper shadow-[2px_2px_0_rgb(242_232_213/0.35)]" />
-                  </span>
-                  <span className="min-w-0 flex-1 text-fg group-hover:text-primary-bright">単語帳</span>
-                  <span className="shrink-0 text-xs text-fg-muted tabular-nums">
-                    {selectedCardCount} 枚（覚えた {selectedDay.remembered_count}）
-                  </span>
-                  <span className="w-10 shrink-0" />
-                </Link>
-              </li>
-            )}
+            {selectedEntries.map(entry => <StudyHistoryEntryRow key={getStudyHistoryEntryKey(entry)} entry={entry} />)}
           </ul>
         )}
       </div>

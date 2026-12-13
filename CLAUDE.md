@@ -28,7 +28,7 @@ Turborepo + pnpm モノレポ。このファイルは「ディレクトリ戦略
 | `apps/cron` | 定期実行のタスク。タスクを 1 回実行して exit する（本番は EventBridge / CronJob 等で起動） |
 | `domain/core` | 業務の型・定数・判定と計算（`@repo/domain`）。依存ゼロで、ブラウザでも動くコードだけ。enum 的な値の集合はここが正本で、api-schema の `z.enum` と DB の `CHECK` はここの定数から作る |
 | `domain/api-schema` | API の契約（`@repo/api-schema`） |
-| `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査、`passage-extractor`：英文の文書を本文候補に切り分ける）。使う app が 1 つでもここに置く |
+| `domain/feature/{名前}` | 外部サービスを呼ばない業務のコードのうち、依存（ライブラリ・Node の API）を持つもの、または名前で呼べるひとまとまりの機能（`grammar-content`：文法の教材とその検査、`starter-vocabulary`：単語帳の最初の束の教材とその検査、`passage-extractor`：英文の文書を本文候補に切り分ける）。使う app が 1 つでもここに置く |
 | `packages/` | 外部サービスにつなぐもの（`db`・`redis`・`queue`・`events`・`data-warehouse`・`storage`）と、業務に依らない道具（`logger`・`errors`・`eslint-config`・`typescript-config`）。client を作るものは factory だけを export し、各 app の `src/index.ts` で 1 回作って Repository に渡す。置いてよいものは下の「packages/ の決まり」 |
 | `tools/{名前}`・`scripts/` | app が実行時に読まない道具。依存を持つ package は `tools/`（最初の 1 つで `pnpm-workspace.yaml` に `tools/*` を足す）、シェルのスクリプトは `scripts/`（`scripts/README.md`） |
 | `infra/terraform` | AWS のインフラ（Terraform） |

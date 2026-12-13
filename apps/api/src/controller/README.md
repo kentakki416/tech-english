@@ -30,12 +30,13 @@
 | GET | `/api/user` | ユーザー | 自分のプロフィール（名前・email・アイコン・タイムゾーン）を返す |
 | PATCH | `/api/user` | ユーザー | 自分のタイムゾーンを変える |
 | DELETE | `/api/user` | ユーザー | 退会する |
-| GET | `/api/user/stats` | ユーザー | 自分の学習の成績（今日と累計・連続学習日数・目標の進み・正答率・XP・最近の挑戦）を返す |
-| GET | `/api/user/calendar` | ユーザー | 自分の日ごとの学習の記録を返す |
+| GET | `/api/user/stats` | ユーザー | 自分の学習の成績（今日と累計・連続学習日数と救済・目標の進み・今週の予定と実績・正答率・XP・最近の挑戦）を返す。救済は残りの数・上限・増える間隔を返す。今週の予定と実績（`weekly_plan`）は月曜〜日曜の日ごとに、予定した日か・学習したか・学習した分・1 日の分数に届いたかを返す（予定が無ければ null） |
+| GET | `/api/user/calendar` | ユーザー | 自分の日ごとの学習の記録と、予定した日か（`is_planned`）を返す。予定の履歴は持たないので、目標を最後に保存した週より前の日は `false` |
 | GET | `/api/user/attempts` | ユーザー | 自分の提出済みの挑戦の記録を返す |
-| GET | `/api/user/goal` | ユーザー | 自分の学習の目標を返す |
-| PUT | `/api/user/goal` | ユーザー | 自分の学習の目標を保存する |
-| GET | `/api/user/plan` | ユーザー | 自分のプランとできること、今日始めた新しい問題の数と上限を返す |
+| GET | `/api/user/history` | ユーザー | 自分の学習履歴（読解の提出・文法の節と章末テスト・単語帳）を、学習した日ごとに新しい順で返す。`date` でその日だけ、`before` で続きの日を返す |
+| GET | `/api/user/goal` | ユーザー | 自分の学習の目標（目標の文・目標日・予定）を返す。予定を知らない mobile のために、予定から出した週の目標（`weekly_metric`・`weekly_target`）も返す |
+| PUT | `/api/user/goal` | ユーザー | 自分の学習の目標を保存する。予定は `study_schedule` か、予定を知らない画面の週の目標（`weekly_metric`・`weekly_target`）のどちらかで受け、週の目標は予定に直して保存する |
+| GET | `/api/user/plan` | ユーザー | 自分のプランとできること、今日始めた新しい問題の数と上限を返す。比べられるよう、すべてのプランのできることも返す |
 | GET | `/api/user/reminder` | ユーザー | 自分のリマインダーの設定を返す |
 | PUT | `/api/user/reminder` | ユーザー | 自分のリマインダーの設定を保存する |
 
@@ -59,32 +60,32 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/passage` | ユーザー | 公開中の問題の一覧を、難易度・タグ・未挑戦で絞り込んで返す |
-| GET | `/api/passage/random` | ユーザー | 絞り込んだ公開中の問題から、まだ提出していない問題を 1 つ選ぶ |
-| GET | `/api/passage/:id` | ユーザー | 挑戦を始める前の問題の概要を返す |
-| POST | `/api/passage/:id/attempt` | ユーザー | 問題の挑戦を始める。期限内の挑戦中があればそれを返す |
+| GET | `/api/passage` | ユーザー | 公開中の問題の一覧を、難易度・タグ・未挑戦で絞り込み、新しい順・易しい順・短い順に並べて返す |
+| GET | `/api/passage/random` | ユーザー | 絞り込んだ公開中の問題から、まだ提出していない問題を 1 つ選ぶ。無ければ提出済みから選び、そのことを返す |
+| GET | `/api/passage/:id` | ユーザー | 挑戦を始める前の問題の概要（技術タグを含む）を返す。Free なら、この問題を今日始めると 1 日の上限に当たるか・前に挑戦したか（解き直し・再開は数えない）と、上限・残り・次の日の始まりも返す（Pro は null） |
+| POST | `/api/passage/:id/attempt` | ユーザー | 問題の挑戦を始める。期限内の挑戦中があればそれを返す。Free で今日（ユーザーのタイムゾーン）の新しい問題が 1 日の上限（`PLAN_LIMITS.dailyNewPassages`）に達していれば、前に挑戦の無い問題は 403（`details[0].code` が `daily_new_passage_limit`、`meta` に上限・残り・次の日の始まり） |
 
 ## attempt
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
 | GET | `/api/attempt/in-progress` | ユーザー | 自分の期限内の挑戦中の一覧を返す |
-| GET | `/api/attempt/:id` | ユーザー | 自分の挑戦を返す。提出済みなら採点の結果と得た報酬も返す |
+| GET | `/api/attempt/:id` | ユーザー | 自分の挑戦を返す。提出済みなら採点の結果と得た報酬も返す（調べた単語の意味は全文と短い意味の両方） |
 | GET | `/api/attempt/:id/audio` | ユーザー | 挑戦の問題の読み上げの音声（段落ごとの mp3 の URL と単語の時刻）を返す |
-| POST | `/api/attempt/:id/submit` | ユーザー | 挑戦の回答を提出して採点し、採点の結果と得た報酬（XP・連続日数）を返す |
+| POST | `/api/attempt/:id/submit` | ユーザー | 挑戦の回答を提出して採点し、採点の結果と得た報酬（XP・連続日数）を返す（調べた単語の意味は全文と短い意味の両方） |
 
 ## path
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/path` | ユーザー | 自分の学習パス（ユニットとマスの状態・今のマス）を返す |
+| GET | `/api/path` | ユーザー | 自分の学習パス（ユニットとマスの状態・今のマス）を返す。今のプランでは確認問題と章末テストに鍵のかかる章（`required_plan` に届かない章）のマスは `locked` にし、今のマスはそれを飛ばす |
 | POST | `/api/path/celebrations` | ユーザー | 埋めたマスの演出を見たことを記録する |
 
 ## dictionary
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/dictionary` | ユーザー | 英単語を辞書で引き、見出し語と日本語の意味を返す |
+| GET | `/api/dictionary` | ユーザー | 英単語を辞書で引き、見出し語と日本語の意味（全文と短い意味）を返す |
 
 ## grammar
 
@@ -100,20 +101,21 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/grammar-progress` | ユーザー | 自分の文法の進み（節ごとの正解の数・完了、章末テストの最高点・合格）を返す |
+| GET | `/api/grammar-progress` | ユーザー | 自分の文法の進み（節ごとの正解の数・完了、章末テストの最高点・合格）と、今のプランでは確認問題と章末テストに鍵のかかる章（`locked_chapter_keys`）を返す |
 | GET | `/api/grammar-progress/sections/:section_key` | ユーザー | 自分の節の進み（確認問題ごとの答えと正誤・完了できるか）を返す |
-| POST | `/api/grammar-progress/sections/:section_key/answers` | ユーザー | 確認問題 1 問の答えを採点して記録する |
-| POST | `/api/grammar-progress/sections/:section_key/complete` | ユーザー | 節を完了にし、得た報酬（XP・連続日数・学習パスのマス）を返す |
+| POST | `/api/grammar-progress/sections/:section_key/answers` | ユーザー | 確認問題 1 問の答えを採点して記録する。鍵のかかる章なら 403（`details[0].code` が `grammar_chapter_locked`） |
+| POST | `/api/grammar-progress/sections/:section_key/complete` | ユーザー | 節を完了にし、得た報酬（XP・連続日数・学習パスのマス）を返す。鍵のかかる章なら 403（`grammar_chapter_locked`） |
 | GET | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 自分の章末テストの成績と、最後の提出の答えを返す |
-| POST | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 章末テストの答えをまとめて採点して記録し、得た報酬を返す |
+| POST | `/api/grammar-progress/tests/:chapter_key` | ユーザー | 章末テストの答えをまとめて採点して記録し、得た報酬を返す。鍵のかかる章なら 403（`grammar_chapter_locked`） |
 
 ## vocabulary
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| GET | `/api/vocabulary/session` | ユーザー | 今日復習する単語のカードを返す（足りなければ新しい単語で埋める） |
-| POST | `/api/vocabulary/review` | ユーザー | カードの復習の答えを記録し、次に出す日を決め直す |
-| GET | `/api/vocabulary/summary` | ユーザー | 自分のカードの段階ごとの数と、今日復習する数・次に出す日を返す |
+| GET | `/api/vocabulary/session` | ユーザー | 今日復習する単語のカードを返す（足りなければ新しい単語で埋める。新しい単語は調べた単語 → 読んだ問題の用語集 → 最初の束の順で、1 日の上限〈`VOCABULARY_DAILY_NEW_WORD_LIMIT`〉まで）。Free は、復習を 1 日の復習の上限〈`PLAN_LIMITS.vocabularyDailyReviews`〉の残りまで、新しい単語をカードの数の上限〈`PLAN_LIMITS.vocabularyCards`〉の残りまでしか出さない。英和辞書の意味は全文と短い意味の両方を返す |
+| POST | `/api/vocabulary/review` | ユーザー | カードの復習の答えを記録し、次に出す日を決め直す。Free でカードの数が上限なら新しい単語への初めての答えを、今日（ユーザーのタイムゾーン）の復習が 1 日の上限なら作ってあるカードへの答えを 403 にする（`details[0].code` が `vocabulary_card_limit` か `vocabulary_daily_review_limit`、`meta` に上限と、1 日の上限なら次の日の始まり） |
+| GET | `/api/vocabulary/summary` | ユーザー | 自分のカードの段階ごとの数と、今日復習する数・今日出す復習と新しい単語の数（上限の残りまで）・次に出す日、単語帳の上限と使った数を返す（意味が用意できない単語は数えないので、単語の一覧の件数と同じになる。使った数のカードは全部数える） |
+| GET | `/api/vocabulary/words` | ユーザー | 自分の単語の一覧（まだ出ていない・復習中・覚えた のどれか）を、意味（英和辞書の意味は全文と短い意味）と出会った 1 文と合わせて見出し語の順に返す。`q` を付けると、その文字で始まる見出し語だけにする（大文字小文字を区別しない。区分・cursor と一緒に効く） |
 
 ## admin
 
@@ -186,6 +188,6 @@
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
 | GET | `/api/admin/user` | admin | ユーザーの一覧を返す |
-| GET | `/api/admin/user/:id` | admin | ユーザーの詳細（プロフィール・学習の成績・覚えた単語の数）を返す |
-| GET | `/api/admin/user/:id/calendar` | admin | ユーザーの日ごとの学習の記録を返す |
+| GET | `/api/admin/user/:id` | admin | ユーザーの詳細（プロフィール・学習の成績・単語帳の数〈`/api/vocabulary/summary` と同じ形。上限と使った数も〉）を返す |
+| GET | `/api/admin/user/:id/calendar` | admin | ユーザーの日ごとの学習の記録と、予定した日かを返す（`/api/user/calendar` と同じ形） |
 | GET | `/api/admin/user/:id/attempts` | admin | ユーザーの挑戦の記録を返す |

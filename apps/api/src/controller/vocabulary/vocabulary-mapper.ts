@@ -1,14 +1,20 @@
 import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
-import type { VocabularyCounts } from "../../repository"
+import type { VocabularySummary } from "../../service/vocabulary-service"
 
 /**
- * 単語のカードの段階ごとの数と、今日復習する数・次に出す日（無ければ null）を API のレスポンスの形にする
+ * 単語のカードの段階ごとの数と、今日復習する数・今日出す復習と新しい単語の数・次に出す日（無ければ null）、単語帳の上限と使った数を API のレスポンスの形にする
  */
-export const convertVocabularySummaryToResponse = (counts: VocabularyCounts): GetVocabularySummaryResponse => ({
-  due_count: counts.dueCount,
-  learning_count: counts.learningCount,
-  mastered_count: counts.masteredCount,
-  new_count: counts.newCount,
-  next_due_date: counts.nextDueDate,
+export const convertVocabularySummaryToResponse = (summary: VocabularySummary): GetVocabularySummaryResponse => ({
+  due_count: summary.dueCount,
+  learning_count: summary.learningCount,
+  mastered_count: summary.masteredCount,
+  new_count: summary.newCount,
+  next_due_date: summary.nextDueDate,
+  today_new_count: summary.todayNewCount,
+  today_review_count: summary.todayReviewCount,
+  usage: {
+    vocabulary_cards: { limit: summary.usage.vocabularyCards.limit, used: summary.usage.vocabularyCards.used },
+    vocabulary_daily_reviews: { limit: summary.usage.vocabularyDailyReviews.limit, used: summary.usage.vocabularyDailyReviews.used },
+  },
 })

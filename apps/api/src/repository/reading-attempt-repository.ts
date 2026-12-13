@@ -96,6 +96,10 @@ export interface ReadingAttemptRepository {
    */
   findWordLookupsWithMeaning(attemptId: number, options?: ReadOptions): Promise<WordLookupWithMeaning[]>
   /**
+   * そのユーザーがその問題に挑戦したことがあるか（状態を問わない）
+   */
+  hasAttempted(userId: number, passageId: number, options?: ReadOptions): Promise<boolean>
+  /**
    * 挑戦の設問ごとの回答を書く。空配列なら何もしない。tx を渡すとそのトランザクションで書く
    */
   insertAnswers(answers: InsertAttemptAnswerInput[], tx?: TransactionContext): Promise<void>

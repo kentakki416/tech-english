@@ -4,6 +4,7 @@ import type {
   Passage,
   PassageAudio,
   PassageDifficulty,
+  PassageListSort,
   PassageStatus,
   Question,
   Source,
@@ -125,9 +126,9 @@ export type PublishedPassageFilter = {
 }
 
 /**
- * published_at DESC, id DESC の並びで、この行より後ろを返す
+ * 一覧の並べ替えの並びで、この行より後ろを返す。並べ替えのキーが同じ行は published_at DESC, id DESC
  */
-export type PassageCursor = { id: number; publishedAt: Date }
+export type PassageCursor = Pick<PassageOverview, "id" | "difficulty" | "publishedAt" | "wordCount">
 
 type PassageSourceTags = {
   /**
@@ -197,9 +198,13 @@ export interface PassageRepository {
    */
   findPublishedById(id: number): Promise<PublishedPassageSummary | null>
   /**
-   * 公開中の問題を published_at DESC, id DESC の順に、cursor の行より後ろから limit 件まで返す（次のページの有無は service が limit + 1 を渡して判定する）
+   * 公開中の問題を sort の順（newest は published_at DESC、easiest は difficulty ASC、shortest は word_count ASC。同じ値の中は published_at DESC, id DESC）に、
+   * cursor の行より後ろから limit 件まで返す（次のページの有無は service が limit + 1 を渡して判定する）
    */
-  findPublishedPage(filter: PublishedPassageFilter, page: { cursor: PassageCursor | null; limit: number }): Promise<PublishedPassageSummary[]>
+  findPublishedPage(
+    filter: PublishedPassageFilter,
+    page: { cursor: PassageCursor | null; limit: number; sort: PassageListSort },
+  ): Promise<PublishedPassageSummary[]>
   /**
    * 公開中の問題があるソースのタグの名前を、重複なしで lower(name) → id の順に返す
    */

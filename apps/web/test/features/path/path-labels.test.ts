@@ -4,10 +4,12 @@ import {
   buildUnavailableTileHint,
   countCompletedTiles,
   findCurrentTile,
-  findLastTileKey,
+  findLastUnlockedTileKey,
   formatTileCaption,
+  hasLockedTile,
   type LearningPathTile,
   type LearningPathUnit,
+  resolveLockedTileReadHref,
   resolveTileHref,
   resolveTileIcon,
 } from "@/features/path/path-labels"
@@ -93,6 +95,15 @@ describe("resolveTileHref", () => {
   })
 })
 
+describe("resolveLockedTileReadHref", () => {
+  describe("正常系", () => {
+    it("節の鍵のマスは節のページ、章末テストの鍵のマスは章のトップ", () => {
+      expect(resolveLockedTileReadHref(buildTile({ state: "locked" }))).toBe("/grammar/passive-voice/basics")
+      expect(resolveLockedTileReadHref({ ...TEST_TILE, state: "locked" })).toBe("/grammar/passive-voice")
+    })
+  })
+})
+
 describe("resolveTileIcon", () => {
   describe("正常系", () => {
     it("完了は ✓、ユニットの最後は完了でも reward（籠の絵を置く）", () => {
@@ -115,9 +126,8 @@ describe("formatTileCaption / buildUnavailableTileHint", () => {
       expect(formatTileCaption(buildTile())).toBe("受動態の基本（約 9 分）")
     })
 
-    it("未到達は前のマスを終えると開くこと、鍵は Pro で開くことを伝える", () => {
+    it("未到達は前のマスを終えると開くことを伝える", () => {
       expect(buildUnavailableTileHint(buildTile({ state: "upcoming", title: "練習" }))).toBe("「練習」は前のマスを終えると開きます")
-      expect(buildUnavailableTileHint(buildTile({ state: "locked" }))).toBe("Pro のプランで開きます")
     })
   })
 })
@@ -134,7 +144,7 @@ describe("buildNextCardEyebrow", () => {
   })
 })
 
-describe("findCurrentTile / findLastTileKey / countCompletedTiles", () => {
+describe("findCurrentTile / findLastUnlockedTileKey / hasLockedTile / countCompletedTiles", () => {
   describe("正常系", () => {
     it("現在地のキーのマスを返す", () => {
       const tile = buildTile({ key: "passive-voice.tenses-and-modals" })
@@ -142,7 +152,17 @@ describe("findCurrentTile / findLastTileKey / countCompletedTiles", () => {
     })
 
     it("最後のユニットの最後のマスのキーを返す", () => {
-      expect(findLastTileKey([buildUnit([buildTile(), TEST_TILE])])).toBe("passive-voice.test")
+      expect(findLastUnlockedTileKey([buildUnit([buildTile(), TEST_TILE])])).toBe("passive-voice.test")
+    })
+
+    it("後ろのユニットが鍵なら、その前の鍵でない最後のマスのキーを返す", () => {
+      const lockedUnit = buildUnit([buildTile({ key: "relative.basics", state: "locked" }), buildTile({ key: "relative.test", state: "locked" })])
+      expect(findLastUnlockedTileKey([buildUnit([buildTile({ state: "completed" }), { ...TEST_TILE, state: "completed" }]), lockedUnit])).toBe("passive-voice.test")
+    })
+
+    it("鍵のマスがあるかを返す", () => {
+      expect(hasLockedTile([buildUnit([buildTile()]), buildUnit([buildTile({ state: "locked" })])])).toBe(true)
+      expect(hasLockedTile([buildUnit([buildTile(), TEST_TILE])])).toBe(false)
     })
 
     it("全部のユニットの埋まったマスを数える", () => {
@@ -154,7 +174,8 @@ describe("findCurrentTile / findLastTileKey / countCompletedTiles", () => {
     it("全部完了（現在地が null）や、定義に無いキーは null。ユニットが無ければ null と 0", () => {
       expect(findCurrentTile([buildUnit([buildTile()])], null)).toBeNull()
       expect(findCurrentTile([buildUnit([buildTile()])], "removed.tile")).toBeNull()
-      expect(findLastTileKey([])).toBeNull()
+      expect(findLastUnlockedTileKey([])).toBeNull()
+      expect(findLastUnlockedTileKey([buildUnit([buildTile({ state: "locked" })])])).toBeNull()
       expect(countCompletedTiles([])).toBe(0)
     })
   })

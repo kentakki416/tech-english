@@ -1,14 +1,18 @@
+import { shuffleQuestionChoices } from "@repo/domain"
+
 import { buildDraftContent, type BuildDraftContentInput } from "../../../src/lib/question-generation"
 
 import { buildGeneratedOutput, buildQuestion, PASSAGE, PROSE_BLOCK_INDEXES } from "./helpers"
 
+const PASSAGE_ID = 1
+
 /**
- * fixture の本文と合格する生成の出力を使った buildDraftContent の入力を作る。random は 0.999 で、overrides で項目を上書きする
+ * fixture の本文と合格する生成の出力を使った buildDraftContent の入力（本文の id は PASSAGE_ID）を作る。overrides で項目を上書きする
  */
 const buildInput = (overrides: Partial<BuildDraftContentInput> = {}): BuildDraftContentInput => ({
   blocks: PASSAGE.blocks,
   output: buildGeneratedOutput(),
-  random: () => 0.999,
+  passageId: PASSAGE_ID,
   wordCount: PASSAGE.wordCount,
   ...overrides,
 })
@@ -120,10 +124,10 @@ describe("buildDraftContent", () => {
       expect(content.attentionReasons).toEqual(["Q2：対象の語句「discard duplicates」を用語集に追加しました。意味を入力してください"])
     })
 
-    it("選択肢をシャッフルし、正解の選択肢の文字列が correctChoiceIndex の位置にある", () => {
+    it("選択肢を並べ替え、正解の選択肢の文字列が correctChoiceIndex の位置にある", () => {
       const output = buildGeneratedOutput()
 
-      const { content } = buildDraftContent(buildInput({ random: () => 0 }))
+      const { content } = buildDraftContent(buildInput())
 
       content.questions.forEach((question, index) => {
         const original = output.questions[index]
@@ -135,7 +139,7 @@ describe("buildDraftContent", () => {
     it("選択肢の和訳も同じ順に並べ替え、和訳が同じ位置の英文と組のまま。語義設問の和訳は null のまま", () => {
       const output = buildGeneratedOutput()
 
-      const { content } = buildDraftContent(buildInput({ random: () => 0 }))
+      const { content } = buildDraftContent(buildInput())
 
       content.questions.forEach((question, index) => {
         const original = output.questions[index]
@@ -149,16 +153,20 @@ describe("buildDraftContent", () => {
       expect(content.questions[1]).toMatchObject({ choicesJa: null, type: "vocabulary" })
     })
 
-    it("設問は配列の順の orderIndex（0 始まり）を持ち、検証前なので verificationChoiceIndex は null", () => {
+    it("設問は配列の順の orderIndex（0 始まり）を持ち、選択肢は本文の id と orderIndex で決まる順に並び、検証前なので verificationChoiceIndex は null", () => {
       const output = buildGeneratedOutput()
 
       const { content } = buildDraftContent(buildInput())
 
       expect(content.questions.map((question) => question.orderIndex)).toEqual([0, 1, 2])
       expect(content.questions[2]).toEqual({
-        choices: output.questions[2].choices,
-        choicesJa: output.questions[2].choicesJa,
-        correctChoiceIndex: 2,
+        ...shuffleQuestionChoices({
+          choices: output.questions[2].choices,
+          choicesJa: output.questions[2].choicesJa,
+          correctChoiceIndex: 2,
+          orderIndex: 2,
+          passageId: PASSAGE_ID,
+        }),
         evidenceBlockIndex: 6,
         evidenceQuote: "4xx errors are returned right away",
         explanationJa: output.questions[2].explanationJa,

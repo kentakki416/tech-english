@@ -38,7 +38,7 @@ export class PassageListController {
   ) {}
 
   /**
-   * 公開中の問題の一覧を、難易度・タグ・未挑戦だけで絞り込み、cursor で区切って返す。絞り込んだ全体の件数と、公開中の問題に付いているタグも返す
+   * 公開中の問題の一覧を、難易度・タグ・未挑戦だけで絞り込み、並べ替えて cursor で区切って返す。絞り込んだ全体の件数と、公開中の問題に付いているタグも返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const query = parseRequest(getPassageListQueryStringSchema, req.query)
@@ -49,6 +49,7 @@ export class PassageListController {
         filter: { difficulties: query.difficulty, tags: query.tag },
         limit: query.limit,
         now: new Date(),
+        sort: query.sort,
         unattemptedOnly: query.unattempted_only,
         userId: req.userId!,
       },

@@ -3,13 +3,14 @@ import type { Metadata } from "next"
 import { GrammarAllChaptersFinishedCard } from "@/components/features/grammar/GrammarAllChaptersFinishedCard"
 import { GrammarChapterList } from "@/components/features/grammar/GrammarChapterList"
 import { GrammarContinueCard } from "@/components/features/grammar/GrammarContinueCard"
-import { EmptyStateLumi } from "@/components/ui/Lumi"
+import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
 import {
   buildGrammarPartValues,
   findGrammarRetakeTestAfterAllChapters,
   formatGrammarCatalogCount,
+  hasUnfinishedLockedGrammarChapter,
   resolveGrammarContinueTarget,
   resolveGrammarStepAfterAllChapters,
 } from "@/features/grammar/grammar-toc"
@@ -50,7 +51,11 @@ export default async function GrammarChaptersPage() {
           <>
             {continueTarget
               ? <GrammarContinueCard target={continueTarget} />
-              : <GrammarAllChaptersFinishedCard step={resolveGrammarStepAfterAllChapters(findGrammarRetakeTestAfterAllChapters(catalog, progress))} />}
+              : (
+                <GrammarAllChaptersFinishedCard
+                  step={resolveGrammarStepAfterAllChapters(findGrammarRetakeTestAfterAllChapters(catalog, progress), hasUnfinishedLockedGrammarChapter(catalog, progress))}
+                />
+              )}
             <GrammarChapterList parts={parts} />
           </>
         )}

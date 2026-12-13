@@ -1,10 +1,11 @@
-import { attemptWordLookups, dictionaryEntries, vocabularyCards, vocabularyReviews, wordAudios } from "@repo/db"
+import { attemptWordLookups, dictionaryEntries, starterVocabularyEntries, vocabularyCards, vocabularyReviews, wordAudios } from "@repo/db"
 
 import { testDb } from "../controller/setup"
 
 import { createSubmittedAttempt } from "./learning-record"
 import { insertGeneratedPassage } from "./passage"
 
+type StarterVocabularyEntryInsert = typeof starterVocabularyEntries.$inferInsert
 type WordLookupInsert = typeof attemptWordLookups.$inferInsert
 type VocabularyCardInsert = typeof vocabularyCards.$inferInsert
 type VocabularyReviewInsert = typeof vocabularyReviews.$inferInsert
@@ -81,6 +82,71 @@ export const insertVocabularyReview = async (userId: number, cardId: number, val
 }
 
 /**
+ * 調べた単語を count 語入れる。見出し語は word{番号} で、英和辞書に意味がある
+ */
+export const insertLookedUpWords = async (attempt: { id: number; passageId: number; userId: number }, count: number) => {
+  for (const index of Array.from({ length: count }, (_, i) => i)) {
+    await insertDictionaryEntry(`word${index}`, `意味 ${index}`)
+    await insertWordLookup(attempt, { lemma: `word${index}`, source: "dictionary", surface: `word${index}` })
+  }
+}
+
+/**
+ * studyDate に新しい単語を count 語始めた（初めて答えてカードを作った）ことにする。見出し語は started{番号}。
+ * カードの次に出す日は先にして、今日の復習に入れない
+ */
+export const insertNewWordsStartedOn = async (userId: number, studyDate: string, count: number) => {
+  for (const index of Array.from({ length: count }, (_, i) => i)) {
+    const card = await insertVocabularyCard(userId, { dueDate: "2999-01-01", lemma: `started${index}` })
+    await insertVocabularyReview(userId, card.id, { studyDate })
+  }
+}
+
+/**
+ * カードを count 枚まとめて入れる。見出し語は card{番号} で出題の候補に無く、次に出す日は先にして今日の復習に入れない（カードの数だけを増やす）
+ */
+export const insertVocabularyCards = async (userId: number, count: number) => {
+  if (count === 0) return []
+  return testDb
+    .insert(vocabularyCards)
+    .values(Array.from({ length: count }, (_, index) => ({
+      dueDate: "2999-01-01",
+      lastReviewedAt: new Date("2026-10-01T03:00:00.000Z"),
+      lemma: `card${index}`,
+      stage: 1,
+      userId,
+    })))
+    .returning()
+}
+
+/**
+ * studyDate に作ってあるカードを count 枚復習した（stage_before のある答え）ことにする。答えたカードは見出し語が reviewed{番号} で出題の候補に無く、
+ * 次に出す日は先にして今日の復習に入れない（カードの数も count 枚増える）
+ */
+export const insertReviewsOn = async (userId: number, studyDate: string, count: number) => {
+  const cards = await testDb
+    .insert(vocabularyCards)
+    .values(Array.from({ length: count }, (_, index) => ({
+      dueDate: "2999-01-01",
+      lastReviewedAt: new Date("2026-10-01T03:00:00.000Z"),
+      lemma: `reviewed${index}`,
+      stage: 2,
+      userId,
+    })))
+    .returning()
+  await testDb.insert(vocabularyReviews).values(cards.map((card) => ({
+    activeSeconds: 8,
+    cardId: card.id,
+    clientReviewId: crypto.randomUUID(),
+    grade: "remembered" as const,
+    stageAfter: 2,
+    stageBefore: 1,
+    studyDate,
+    userId,
+  })))
+}
+
+/**
  * 見出し語の発音の音声を入れる。既定は作成済み（ready）で、キーは words/{lemma の空白を - にしたもの}.mp3
  */
 export const insertWordAudio = async (lemma: string, values: Partial<WordAudioInsert> = {}) => {
@@ -94,6 +160,31 @@ export const insertWordAudio = async (lemma: string, values: Partial<WordAudioIn
       textHash: `hash-${lemma}`,
       updatedAt: new Date("2026-10-13T03:00:00.000Z"),
       voiceId: "Joanna",
+      ...values,
+    })
+    .returning()
+  return row
+}
+
+/**
+ * 最初の束の語を入れる。既定は ensure（動作の動詞・難しさ 1・出す順 0）
+ */
+export const insertStarterVocabularyEntry = async (values: Partial<StarterVocabularyEntryInsert> = {}) => {
+  const [row] = await testDb
+    .insert(starterVocabularyEntries)
+    .values({
+      category: "action-verbs",
+      citation: "自作",
+      difficulty: 1,
+      lemma: "ensure",
+      meaningJa: "確実にする",
+      noteJa: null,
+      partOfSpeech: "動詞",
+      position: 0,
+      sentence: "Ensure that the port is free.",
+      sentenceJa: "ポートが空いていることを確かめてください。",
+      source: "docs",
+      surface: "Ensure",
       ...values,
     })
     .returning()

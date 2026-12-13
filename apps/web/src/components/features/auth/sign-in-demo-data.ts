@@ -225,5 +225,8 @@ export const lookUpDemoDictionary = async (word: string): Promise<DictionaryLook
    * ログイン前は api を呼べないので、手元の抜粋で引く
    */
   const headword = candidates.find(candidate => DEMO_DICTIONARY[candidate])
-  return headword ? { headword, meaningJa: DEMO_DICTIONARY[headword] } : null
+  /**
+   * 抜粋は語義を 1〜2 個に絞ってあるので、短い意味は全文のままにする
+   */
+  return headword ? { headword, meaningJa: DEMO_DICTIONARY[headword], shortMeaningJa: DEMO_DICTIONARY[headword] } : null
 }

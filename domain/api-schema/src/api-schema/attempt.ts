@@ -5,11 +5,13 @@ import {
   MAX_SERIAL_ID,
   PASSAGE_BLOCK_TYPES,
   PASSAGE_SEGMENT_KINDS,
+  PLAN_LIMIT_ERROR_CODES,
   QUESTION_CHOICE_COUNT,
   QUESTION_TYPES,
   WORD_LOOKUP_SOURCES,
 } from "@repo/domain"
 
+import { errorDetailSchema } from "./common"
 import { learningActivityRewardsSchema } from "./learning-activity"
 import { passageAttributionSchema, passageDifficultySchema } from "./passage"
 
@@ -170,6 +172,10 @@ export const resultQuestionSchema = attemptQuestionSchema.extend({
 export const resultWordLookupSchema = z.object({
   lemma: z.string(),
   meaning_ja: z.string().nullable(),
+  /**
+   * 短い意味。英和辞書の意味は記号を外して前から数個の語義の訳語を並べたもの、用語集の意味は meaning_ja と同じ（meaning_ja が null なら null）
+   */
+  short_meaning_ja: z.string().nullable(),
   source: z.enum(WORD_LOOKUP_SOURCES),
   surface: z.string(),
 })
@@ -253,6 +259,20 @@ export const startAttemptPathParamSchema = z.object({
  */
 export const startAttemptResponseSchema = inProgressAttemptSchema
 
+/**
+ * 挑戦の開始で Free の 1 日の上限に当たったとき（403）のエラーの details[0]。
+ * meta の limit は 1 日の上限、remaining は今日まだ始められる新しい問題の数、resets_at は数え直す時刻（ユーザーのタイムゾーンの次の日の始まり。ISO 8601）
+ */
+export const startAttemptLimitErrorDetailSchema = errorDetailSchema.extend({
+  code: z.literal(PLAN_LIMIT_ERROR_CODES.dailyNewPassages),
+  meta: z.object({
+    limit: z.number().int(),
+    remaining: z.number().int(),
+    resets_at: z.string(),
+  }),
+})
+
+export type StartAttemptLimitErrorDetail = z.infer<typeof startAttemptLimitErrorDetailSchema>
 export type StartAttemptPathParam = z.infer<typeof startAttemptPathParamSchema>
 export type StartAttemptResponse = z.infer<typeof startAttemptResponseSchema>
 

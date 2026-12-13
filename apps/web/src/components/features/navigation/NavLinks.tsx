@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useLayoutEffect, useRef } from "react"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { defineClassNames } from "@/libs/class-names"
@@ -47,55 +46,22 @@ const LABEL_CLASS: Record<NavLinksLayout, string> = defineClassNames({
 })
 
 /**
- * ナビの項目を押したときに、移った先（今いる画面の項目なら今の画面）を上から見せる。返す関数は押した先のパスを覚え、
- * 次にパスが変わったときに 1 回だけ使って消す（押した先と違うパスへ移ったときは上へ送らない）。今いる画面の項目を押したときは、すぐ上へ送る。
- * 戻る・進む（ブラウザがスクロールの位置を戻す）とページの中のリンクでは、ナビを押していないので位置を変えない
- */
-function useScrollToTopOnReachingNavTarget(pathname: string): (href: string) => void {
-  const pendingHrefRef = useRef<string | null>(null)
-  /**
-   * Next.js の Link は、移った先の区画の先頭の要素が画面に入っていると上へ送らず、前の画面のスクロールの位置のまま開くことがある（短いページは下端で開く）ので、着いたら上へ送る。
-   * ページの中の useEffect（ホームのボードを現在地へ送るなど）より先に送り、その位置を上書きしないよう、useEffect でなく useLayoutEffect にする
-   */
-  useLayoutEffect(() => {
-    const pendingHref = pendingHrefRef.current
-    pendingHrefRef.current = null
-    if (pendingHref === pathname) window.scrollTo({ behavior: "instant", top: 0 })
-  }, [pathname])
-  /**
-   * 押した先へ着く前に戻るを押し、戻った先が押した先と同じパスだと、ナビで着いていないのに上へ送ってしまうので、戻る・進むで消す
-   */
-  useEffect(() => {
-    /**
-     * 覚えていた押した先のパスを消す
-     */
-    const forgetPendingHref = () => {
-      pendingHrefRef.current = null
-    }
-    window.addEventListener("popstate", forgetPendingHref)
-    return () => window.removeEventListener("popstate", forgetPendingHref)
-  }, [])
-  return (href) => {
-    /**
-     * パスが変わらないと上の effect は動かない。絞り込みを付けた一覧で押すと絞り込みが外れるので、すぐ上へ送り、一覧の頭から見せる
-     */
-    if (href === pathname) {
-      window.scrollTo({ behavior: "instant", top: 0 })
-      return
-    }
-    pendingHrefRef.current = href
-  }
-}
-
-/**
- * 学習の入口（isDesignGalleryShown ならデザインの見本も）のリンクを、アイコンと名前で並べる。今いる項目は太字と線で示し、押すと移った先の画面を上から見せる
+ * 学習の入口（isDesignGalleryShown ならデザインの見本も）のリンクを、アイコンと名前で並べる。今いる項目は太字と線で示し、押し直すと画面を上から見せる
  */
 export function NavLinks({ isDesignGalleryShown = false, layout }: { isDesignGalleryShown?: boolean, layout: NavLinksLayout }) {
   /**
    * 今いる項目はクライアントで決める。レイアウトはページを移っても描き直されないので、サーバーで決めると古い印が残る
    */
   const pathname = usePathname()
-  const rememberNavigationTarget = useScrollToTopOnReachingNavTarget(pathname)
+  /**
+   * 押した項目が今いる画面（href がパスと同じ）なら、すぐ画面の上へ送る
+   */
+  const scrollToTopOnReselect = (href: string) => {
+    /**
+     * パスが変わらない遷移では上へ送られない。絞り込みを付けた一覧で押すと絞り込みが外れるので、一覧の頭から見せる
+     */
+    if (href === pathname) window.scrollTo({ behavior: "instant", top: 0 })
+  }
   const navItems = isDesignGalleryShown ? [...NAV_ITEMS, DESIGN_GALLERY_NAV_ITEM] : NAV_ITEMS
   return (
     <ul className={LIST_CLASS[layout]}>
@@ -108,7 +74,7 @@ export function NavLinks({ isDesignGalleryShown = false, layout }: { isDesignGal
               className={`${LINK_CLASS[layout]} ${isActive ? ACTIVE_CLASS[layout] : IDLE_CLASS[layout]}`}
               href={item.href}
               title={item.label}
-              onNavigate={() => rememberNavigationTarget(item.href)}
+              onNavigate={() => scrollToTopOnReselect(item.href)}
             >
               <NavIcon name={item.key} />
               <span className={LABEL_CLASS[layout]}>{item.label}</span>

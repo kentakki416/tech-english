@@ -47,6 +47,7 @@
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 環境変数 | **要 export** |
 | `LIVEKIT_HOST` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` / `LIVEKIT_WEBHOOK_SECRET` | 環境変数 | **要 export** |
 | `FRONTEND_URL` | 環境変数 | **要 export** |
+| `PLAN_PROMO_PRO_UNTIL` | 環境変数 | **要 export**（全員 Pro の期間の終わり。時差の付いた ISO 8601。api の secret_keys が参照し、production の api は無いと起動しない。設けないときは過去の日時） |
 | `JWT_*` / `NODE_ENV` / `PORT` 等 | （Terraform 投入済み、触らない） | - |
 
 特徴:
@@ -126,6 +127,7 @@ LIVEKIT_API_KEY
 LIVEKIT_API_SECRET
 LIVEKIT_WEBHOOK_SECRET
 FRONTEND_URL
+PLAN_PROMO_PRO_UNTIL
 ```
 
 設定方法は 2 つ。**(a) を推奨** (`apps/api/.env.local` がすでに dotenvx 暗号化済みで `.env.keys` も symlink で揃っているため、追加セットアップ不要)。

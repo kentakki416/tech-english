@@ -48,7 +48,7 @@ afterAll(async () => {
 
 describe("GET /api/user/stats", () => {
   describe("正常系", () => {
-    it("200 で連続学習日数・目標の進捗・累計・種類別の正答率・最近の挑戦を返す", async () => {
+    it("200 で連続学習日数・目標の進捗・今週の予定と実績・累計・種類別の正答率・最近の挑戦を返す", async () => {
       const { token, user } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
       const yesterday = addDaysToDate(today, -1)
@@ -75,9 +75,12 @@ describe("GET /api/user/stats", () => {
         submittedAt: new Date(`${yesterday}T03:05:00.000Z`),
         userId: user.id,
       })
-      await insertUserGoal(user.id, { targetDate: addDaysToDate(today, 30), weeklyMetric: "passages", weeklyTarget: 5 })
+      await insertUserGoal(user.id, { dailyMinutes: 30, studyWeekdays: ["mon", "wed", "fri"], targetDate: addDaysToDate(today, 30) })
       const weekStart = getWeekRange(today).start
-      const weeklyProgress = [today, yesterday].filter((date) => date >= weekStart).length
+      /**
+       * 今日が月曜なら昨日は先週
+       */
+      const weeklySeconds = 312 + (yesterday >= weekStart ? 150 : 0)
 
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
@@ -88,9 +91,9 @@ describe("GET /api/user/stats", () => {
           goal_text: "英語の公式ドキュメントを辞書なしで読めるようになる",
           is_weekly_achieved: false,
           target_date: addDaysToDate(today, 30),
-          weekly_metric: "passages",
-          weekly_progress: weeklyProgress,
-          weekly_target: 5,
+          weekly_metric: "minutes",
+          weekly_progress: Math.floor(weeklySeconds / 60),
+          weekly_target: 90,
         },
         no_assist: { accuracy_percent: 100, correct_count: 3, question_count: 3 },
         recent_attempts: [
@@ -128,6 +131,7 @@ describe("GET /api/user/stats", () => {
             const date = addDaysToDate(today, index - 13)
             return { date, has_studied: date === today || date === yesterday, is_rescued: false }
           }),
+          rescue_earn_interval_days: 7,
           rescues_available: 0,
           rescues_max: 2,
         },
@@ -148,6 +152,23 @@ describe("GET /api/user/stats", () => {
           { accuracy_percent: null, correct_count: 0, question_count: 0, type: "purpose" },
         ],
         weakest_question_type: "detail",
+        /**
+         * 予定は月・水・金に 30 分ずつ。目標は今週に保存したので、今週の月曜から予定の曜日を予定した日にする
+         */
+        weekly_plan: {
+          daily_minutes: 30,
+          days: Array.from({ length: 7 }, (_, index) => {
+            const date = addDaysToDate(weekStart, index)
+            const studySeconds = date === today ? 312 : date === yesterday ? 150 : 0
+            return {
+              date,
+              has_studied: date === today || date === yesterday,
+              is_planned: [0, 2, 4].includes(index),
+              is_reached: false,
+              study_minutes: Math.floor(studySeconds / 60),
+            }
+          }),
+        },
         /**
          * 昨日の挑戦が初めて（10 + 5 × 3）、今日の挑戦は解き直し（5 + 2 × 2）
          */
@@ -277,11 +298,12 @@ describe("GET /api/user/stats", () => {
         goal: null,
         no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
         recent_attempts: [],
-        streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescues_available: 0, rescues_max: 2 },
+        streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescue_earn_interval_days: 7, rescues_available: 0, rescues_max: 2 },
         today,
         totals: { accuracy_percent: null, attempt_count: 0, correct_count: 0, passage_count: 0, question_count: 0, study_seconds: 0 },
         type_accuracy: expect.any(Array),
         weakest_question_type: null,
+        weekly_plan: null,
         xp: { this_week: 0, total: 0 },
       })
       expect(res.body.streak.recent_days).toHaveLength(14)

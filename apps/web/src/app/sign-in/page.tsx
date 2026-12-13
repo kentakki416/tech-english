@@ -1,6 +1,13 @@
+import Link from "next/link"
+
 import { GitHubSignInButton } from "@/components/features/auth/GitHubSignInButton"
 import { SignInDemo } from "@/components/features/auth/SignInDemo"
+import { LegalFooter } from "@/components/features/legal/LegalFooter"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { Wordmark } from "@/components/ui/Wordmark"
+import { LEGAL_DOCUMENT_BY_SLUG } from "@/features/legal/legal-documents"
+import { defineClassNames } from "@/libs/class-names"
 
 import { startGitHubOAuthAction } from "./actions"
 
@@ -10,6 +17,8 @@ const isProduction = process.env.NODE_ENV === "production"
  * apps/web/src/app/api/dev/login/route.ts の DEV_USERS のキーと一致させる
  */
 const DEV_LOGIN_USERS = ["alice", "bob"] as const
+
+const CONSENT_LINK_CLASS = `${TAP_TARGET_CLASS} ${defineClassNames("rounded-sm text-fg underline underline-offset-2 hover:text-primary-bright")} ${FOCUS_RING_CLASS}`
 
 const ERROR_MESSAGES: Record<string, string> = {
   auth_failed: "認証に失敗しました。もう一度お試しください。",
@@ -23,8 +32,8 @@ type Props = {
 }
 
 /**
- * ログインの頁。アプリの説明、ログインの失敗の理由（error クエリがあれば）、GitHub でログインするボタン（startGitHubOAuthAction を呼ぶ）、
- * 動きの見本を表示する。本番でなければ開発用のログインのリンクも出す
+ * ログインの頁。アプリの説明、ログインの失敗の理由（error クエリがあれば）、GitHub でログインするボタン（startGitHubOAuthAction を呼ぶ）と規約への同意の文、
+ * 動きの見本、法務のフッターを表示する。本番でなければ開発用のログインのリンクも出す
  */
 export default async function SignInPage({ searchParams }: Props) {
   const { error } = await searchParams
@@ -53,7 +62,17 @@ export default async function SignInPage({ searchParams }: Props) {
             </p>
           )}
           <GitHubSignInButton action={startGitHubOAuthAction} />
-          <p className="mt-3 text-xs text-fg-faint">初回はアカウントが自動で作られます。GitHub のリポジトリにはアクセスしません。</p>
+          {/**
+            * 規約を定型約款として扱うため、ログインの前に規約を示す。チェックボックスにはせず、ログインの手間を増やさない
+            */}
+          <p className="mt-4 text-xs leading-[1.8] text-fg-muted">
+            ログインすると
+            <Link className={CONSENT_LINK_CLASS} href={LEGAL_DOCUMENT_BY_SLUG.terms.href}>{LEGAL_DOCUMENT_BY_SLUG.terms.title}</Link>
+            と
+            <Link className={CONSENT_LINK_CLASS} href={LEGAL_DOCUMENT_BY_SLUG.privacy.href}>{LEGAL_DOCUMENT_BY_SLUG.privacy.title}</Link>
+            に同意したものとみなします。
+          </p>
+          <p className="mt-2 text-xs text-fg-faint">初回はアカウントが自動で作られます。GitHub のリポジトリにはアクセスしません。</p>
           {!isProduction && (
             <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-faint">
               <span>Dev Login (NODE_ENV !== &quot;production&quot;)</span>
@@ -71,6 +90,7 @@ export default async function SignInPage({ searchParams }: Props) {
         </div>
         <SignInDemo />
       </main>
+      <LegalFooter />
     </div>
   )
 }

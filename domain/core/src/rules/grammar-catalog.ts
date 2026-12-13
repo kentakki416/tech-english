@@ -1,6 +1,9 @@
 import { GRAMMAR_EXAMPLE_SOURCES } from "../const/grammar"
 import type { GrammarExampleSource } from "../types/grammar"
 import type { GrammarCatalog, GrammarCatalogChapter } from "../types/grammar-catalog"
+import type { Plan } from "../types/plan"
+
+import { isPlanAtLeast } from "./plan"
 
 const TOP_SOURCE_COUNT = 2
 
@@ -48,3 +51,18 @@ export const findTopGrammarExampleSources = (chapter: GrammarCatalogChapter): Gr
     .slice(0, TOP_SOURCE_COUNT)
     .map(([source]) => source)
 }
+
+/**
+ * 章の確認問題と章末テストに、plan では鍵がかかるか（章が求めるプランに plan が届かないか）を判定する。解説はどのプランでも読める
+ */
+export const isGrammarChapterLocked = ({ chapter, plan }: { chapter: Pick<GrammarCatalogChapter, "requiredPlan">; plan: Plan }): boolean =>
+  !isPlanAtLeast(plan, chapter.requiredPlan)
+
+/**
+ * 文法の目次の章のうち、plan では確認問題と章末テストに鍵がかかる章のキーを返す
+ */
+export const listLockedGrammarChapterKeys = (catalog: GrammarCatalog, plan: Plan): Set<string> =>
+  new Set(catalog.parts
+    .flatMap((part) => part.chapters)
+    .filter((chapter) => isGrammarChapterLocked({ chapter, plan }))
+    .map((chapter) => chapter.key))

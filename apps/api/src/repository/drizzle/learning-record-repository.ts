@@ -25,9 +25,11 @@ import {
 import {
   countGrammarTestXpSources,
   GRAMMAR_TEST_SECTION_NAME,
+  type GrammarStudyRecord,
   type GrammarTestSubmissionRecord,
   type PathCompletion,
   summarizeGrammarTestSubmissions,
+  type VocabularyStudyDay,
 } from "@repo/domain"
 
 import type {
@@ -48,6 +50,7 @@ import type { ReadOptions, TransactionReadOptions } from "../read-options"
 import type { TransactionContext } from "../transaction"
 
 import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner"
+import { convertUtcTimestampTextToDate } from "./utc-timestamp"
 
 /**
  * そのユーザーの提出した挑戦だけに絞る条件（(user_id, study_date) の index が効く）
@@ -69,6 +72,23 @@ const sumReviewSeconds = sql<number>`coalesce(sum(${vocabularyReviews.activeSeco
  * 文法の活動の時間の合計（行が無ければ 0）
  */
 const sumGrammarSeconds = sql<number>`coalesce(sum(${grammarActivities.activeSeconds}), 0)`.mapWith(Number)
+
+/**
+ * 単語帳の答えのうち「覚えた」の数
+ */
+const countRememberedReviews = sql<number>`count(*) FILTER (WHERE ${vocabularyReviews.grade} = 'remembered')`.mapWith(Number)
+
+/**
+ * そのユーザーの、学習した日が range（from と to を含む）の単語帳の答えに絞る条件
+ */
+const buildReviewRangeCondition = (userId: number, range: { from: string; to: string }) =>
+  and(buildReviewCondition(userId), gte(vocabularyReviews.studyDate, range.from), lte(vocabularyReviews.studyDate, range.to))
+
+/**
+ * そのユーザーの、学習した日が range（from と to を含む）の文法の活動に絞る条件
+ */
+const buildGrammarRangeCondition = (userId: number, range: { from: string; to: string }) =>
+  and(eq(grammarActivities.userId, userId), gte(grammarActivities.studyDate, range.from), lte(grammarActivities.studyDate, range.to))
 
 /**
  * 章末テストの行（{章のキー}.test）を外す条件。節の名前に test は使えない（教材の検査が止める）
@@ -248,6 +268,24 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     }
   }
 
+  public async findGrammarStudyRecords(userId: number, range: { from: string; to: string }): Promise<GrammarStudyRecord[]> {
+    return this._db
+      .select({
+        id: grammarActivities.id,
+        activeSeconds: grammarActivities.activeSeconds,
+        correctCount: grammarActivities.correctCount,
+        exerciseCount: grammarActivities.exerciseCount,
+        isCorrect: grammarActivities.isCorrect,
+        kind: grammarActivities.kind,
+        sectionKey: grammarActivities.sectionKey,
+        studyDate: grammarActivities.studyDate,
+        createdAt: grammarActivities.createdAt,
+      })
+      .from(grammarActivities)
+      .where(buildGrammarRangeCondition(userId, range))
+      .orderBy(asc(grammarActivities.createdAt), asc(grammarActivities.id))
+  }
+
   public async findPathCompletions(userId: number): Promise<PathCompletion[]> {
     return this._db
       .select({ completedAt: learningPathCompletions.completedAt, tileKey: learningPathCompletions.tileKey })
@@ -300,7 +338,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
   }
 
   public async findSubmittedAttempts(userId: number, options: FindSubmittedAttemptsOptions): Promise<SubmittedAttempt[]> {
-    const rows = await this._db
+    const query = this._db
       .select({ attempt: readingAttempts, passageTitle: passages.title })
       .from(readingAttempts)
       .innerJoin(passages, eq(passages.id, readingAttempts.passageId))
@@ -308,6 +346,8 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
         and(
           buildSubmittedCondition(userId),
           options.date === undefined ? undefined : eq(readingAttempts.studyDate, options.date),
+          options.range === undefined ? undefined : gte(readingAttempts.studyDate, options.range.from),
+          options.range === undefined ? undefined : lte(readingAttempts.studyDate, options.range.to),
           /**
            * cursor は (submitted_at, id) の行の比較で続きを取る。cursor の挑戦をそのユーザーに限って引くので、
            * 他のユーザーの挑戦・存在しない id なら副問い合わせが NULL になり 0 件になる
@@ -318,7 +358,8 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
         ),
       )
       .orderBy(desc(readingAttempts.submittedAt), desc(readingAttempts.id))
-      .limit(options.limit)
+      .$dynamic()
+    const rows = await (options.limit === undefined ? query : query.limit(options.limit))
     return rows.map(({ attempt, passageTitle }) => ({
       id: attempt.id,
       correctCount: requireSubmittedValue(attempt.correctCount, "correct_count", attempt.id),
@@ -457,32 +498,16 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
           ),
         )
         .groupBy(readingAttempts.studyDate),
+      this.summarizeVocabularyByDate(userId, range),
       this._db
         .select({
-          cardCount: count(),
-          date: vocabularyReviews.studyDate,
-          rememberedCount: sql<number>`count(*) FILTER (WHERE ${vocabularyReviews.grade} = 'remembered')`.mapWith(Number),
-          studySeconds: sumReviewSeconds,
+          date: grammarActivities.studyDate,
+          sectionCount: sql<number>`count(DISTINCT ${grammarActivities.sectionKey}) FILTER (WHERE ${grammarActivities.kind} <> 'test')`.mapWith(Number),
+          studySeconds: sumGrammarSeconds,
+          testCount: sql<number>`count(*) FILTER (WHERE ${grammarActivities.kind} = 'test')`.mapWith(Number),
         })
-        .from(vocabularyReviews)
-        .where(
-          and(
-            buildReviewCondition(userId),
-            gte(vocabularyReviews.studyDate, range.from),
-            lte(vocabularyReviews.studyDate, range.to),
-          ),
-        )
-        .groupBy(vocabularyReviews.studyDate),
-      this._db
-        .select({ date: grammarActivities.studyDate, studySeconds: sumGrammarSeconds })
         .from(grammarActivities)
-        .where(
-          and(
-            eq(grammarActivities.userId, userId),
-            gte(grammarActivities.studyDate, range.from),
-            lte(grammarActivities.studyDate, range.to),
-          ),
-        )
+        .where(buildGrammarRangeCondition(userId, range))
         .groupBy(grammarActivities.studyDate),
     ])
 
@@ -493,7 +518,17 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     const findOrCreateDailySummary = (date: string): DailyStudySummary => {
       const existing = dailySummaryByDate.get(date)
       if (existing) return existing
-      const created = { attemptCount: 0, cardCount: 0, correctCount: 0, date, questionCount: 0, rememberedCount: 0, studySeconds: 0 }
+      const created = {
+        attemptCount: 0,
+        cardCount: 0,
+        correctCount: 0,
+        date,
+        grammarSectionCount: 0,
+        grammarTestCount: 0,
+        questionCount: 0,
+        rememberedCount: 0,
+        studySeconds: 0,
+      }
       dailySummaryByDate.set(date, created)
       return created
     }
@@ -505,13 +540,16 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
      * 挑戦の側を先に入れてから足す（挑戦の Object.assign が studySeconds を上書きするため、順番を変えない）
      */
     for (const row of reviewRows) {
-      const day = findOrCreateDailySummary(row.date)
+      const day = findOrCreateDailySummary(row.studyDate)
       day.cardCount = row.cardCount
       day.rememberedCount = row.rememberedCount
       day.studySeconds += row.studySeconds
     }
     for (const row of grammarRows) {
-      findOrCreateDailySummary(row.date).studySeconds += row.studySeconds
+      const day = findOrCreateDailySummary(row.date)
+      day.grammarSectionCount = row.sectionCount
+      day.grammarTestCount = row.testCount
+      day.studySeconds += row.studySeconds
     }
     return [...dailySummaryByDate.values()].sort((left, right) => left.date.localeCompare(right.date))
   }
@@ -551,6 +589,25 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       this._db.select({ studySeconds: sumGrammarSeconds }).from(grammarActivities).where(eq(grammarActivities.userId, userId)),
     ])
     return { ...row, studySeconds: row.studySeconds + review.studySeconds + grammar.studySeconds }
+  }
+
+  public async summarizeVocabularyByDate(userId: number, range: { from: string; to: string }): Promise<VocabularyStudyDay[]> {
+    const rows = await this._db
+      .select({
+        cardCount: count(),
+        /**
+         * 集計の結果は列の型で変換されないので、文字列で読んで Date にする
+         */
+        lastReviewedAt: sql<string>`max(${vocabularyReviews.createdAt})::text`,
+        rememberedCount: countRememberedReviews,
+        studyDate: vocabularyReviews.studyDate,
+        studySeconds: sumReviewSeconds,
+      })
+      .from(vocabularyReviews)
+      .where(buildReviewRangeCondition(userId, range))
+      .groupBy(vocabularyReviews.studyDate)
+      .orderBy(asc(vocabularyReviews.studyDate))
+    return rows.map((row) => ({ ...row, lastReviewedAt: convertUtcTimestampTextToDate(row.lastReviewedAt) }))
   }
 
   /**

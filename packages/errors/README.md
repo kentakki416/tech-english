@@ -42,7 +42,7 @@ export const getMemoById = async (
 | --- | --- | --- |
 | `badRequestError(message, details?)` | 400 | 入力が業務の条件を満たさない。原因が複数あるときは `details`（`code`・`message`・`path` を持つ `ApiErrorDetail[]`）で並べる |
 | `unauthorizedError(message)` | 401 | 本人を確かめられない |
-| `forbiddenError(message)` | 403 | 本人だが、その操作を許されていない |
+| `forbiddenError(message, details?)` | 403 | 本人だが、その操作を許されていない。画面が理由ごとに案内を出し分けるときは `details` で理由の `code` を渡し、案内に使う値を `meta` に入れる |
 | `notFoundError(message)` | 404 | 対象が無い |
 | `conflictError(message)` | 409 | 今の状態と食い違う（重複・同時の操作） |
 

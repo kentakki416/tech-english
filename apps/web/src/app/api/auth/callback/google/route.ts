@@ -8,7 +8,7 @@ import { fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { OAUTH_STATE_COOKIE, setAuthCookies } from "@/libs/auth"
 
 /**
- * Google のログインから戻ったときに、cookie の state と照合して code を api で検証し、返ってきた access token と refresh token を cookie に保存してホームへ移す。
+ * Google のログインから戻ったときに、cookie の state と照合して code を api で検証し、返ってきた access token と refresh token を cookie に保存してホーム（初めてのユーザーは初回の設定）へ移す。
  * 拒否・パラメータ不足・state の不一致・api の失敗は、理由をクエリに付けてログイン画面へ移す
  */
 export const GET = async (req: NextRequest) => {
@@ -49,5 +49,5 @@ export const GET = async (req: NextRequest) => {
   const tokens = authGoogleResponseSchema.parse(responseBody)
   await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
-  return NextResponse.redirect(new URL("/", req.url))
+  return NextResponse.redirect(new URL(tokens.is_new_user ? "/welcome" : "/", req.url))
 }

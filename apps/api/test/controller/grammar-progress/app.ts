@@ -1,5 +1,6 @@
 import request from "supertest"
 
+import type { Plan } from "@repo/domain"
 import { type EventTracker, NoopEventTracker } from "@repo/events"
 
 import { GrammarAnswerController } from "../../../src/controller/grammar-progress/answer"
@@ -19,6 +20,7 @@ import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/s
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { grammarProgressRouter } from "../../../src/routes/grammar-progress-router"
 import { pathRouter } from "../../../src/routes/path-router"
 import { userRouter } from "../../../src/routes/user-router"
@@ -28,19 +30,24 @@ import { testDb } from "../setup"
 
 /**
  * 文法の進みのテスト用の app を作る。本物の authMiddleware の後に、fixture のカタログ（下書きは出さない）で文法の進みの router と、XP を確かめる統計の router と、マスを確かめるパスの router を置く。
- * testExerciseCount は章 alpha の章末テストの問題の数（4 択。正解はどれも 0）
+ * testExerciseCount は章 alpha の章末テストの問題の数（4 択。正解はどれも 0）、alphaRequiredPlan は章 alpha の問題を解けるプラン（既定は free）。全員 Pro の期間は無い
  */
 export const createGrammarProgressTestApp = ({
+  alphaRequiredPlan,
   eventTracker = new NoopEventTracker(),
   testExerciseCount,
-}: { eventTracker?: EventTracker; testExerciseCount?: number } = {}) => {
-  const grammarContentRepository = new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture({ testExerciseCount }), includeDrafts: false })
+}: { alphaRequiredPlan?: Plan; eventTracker?: EventTracker; testExerciseCount?: number } = {}) => {
+  const grammarContentRepository = new PackageGrammarContentRepository({
+    catalog: buildGrammarCatalogFixture({ alphaRequiredPlan, testExerciseCount }),
+    includeDrafts: false,
+  })
   const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
   const learningPathRepository = new DrizzleLearningPathRepository(testDb)
   const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
   const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
   const transactionRunner = new DrizzleTransactionRunner(testDb)
   const userRepository = new DrizzleUserRepository(testDb)
+  const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 
   const app = createTestApp()
   app.use(
@@ -53,7 +60,9 @@ export const createGrammarProgressTestApp = ({
         streakRescueRepository,
         transactionRunner,
         userRepository,
+        userSubscriptionRepository,
         eventTracker,
+        null,
       ),
       complete: new GrammarCompleteController(
         grammarContentRepository,
@@ -63,9 +72,11 @@ export const createGrammarProgressTestApp = ({
         streakRescueRepository,
         transactionRunner,
         userRepository,
+        userSubscriptionRepository,
         eventTracker,
+        null,
       ),
-      list: new GrammarProgressListController(grammarContentRepository, grammarProgressRepository),
+      list: new GrammarProgressListController(grammarContentRepository, grammarProgressRepository, userSubscriptionRepository, null),
       section: new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository),
       testGet: new GrammarTestGetController(grammarContentRepository, grammarProgressRepository),
       testSubmit: new GrammarTestSubmitController(
@@ -76,7 +87,9 @@ export const createGrammarProgressTestApp = ({
         streakRescueRepository,
         transactionRunner,
         userRepository,
+        userSubscriptionRepository,
         eventTracker,
+        null,
       ),
     }),
   )
@@ -90,7 +103,7 @@ export const createGrammarProgressTestApp = ({
     "/api/path",
     pathRouter({
       celebrate: new PathCelebrateController(learningPathRepository, eventTracker),
-      get: new PathGetController(grammarContentRepository, learningPathRepository),
+      get: new PathGetController(grammarContentRepository, learningPathRepository, userSubscriptionRepository, null),
     }),
   )
   attachUnhandledExceptionHandler(app)

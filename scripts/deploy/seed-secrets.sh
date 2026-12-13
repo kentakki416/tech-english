@@ -35,6 +35,9 @@
 #   LIVEKIT_API_KEY
 #   LIVEKIT_API_SECRET
 #   FRONTEND_URL
+#   PLAN_PROMO_PRO_UNTIL   (全員を Pro 相当にする期間の終わり。時差の付いた ISO 8601 で、例 2027-01-31T23:59:59+09:00。
+#                           api は production でこれが無いと起動しない (無いまま動くと購読の無い全員に Free の上限がかかるため)。
+#                           全員 Pro の期間を設けないときは過去の日時を入れる。api の secret_keys に入れたので、deploy の前に入れる)
 #   EXTERNAL_DATABASE_URL  (min のみ。PlanetScale の接続文字列 → DATABASE_URL)
 #   EXTERNAL_REDIS_URL     (min のみ。Upstash の接続文字列 → REDIS_URL)
 #
@@ -114,6 +117,7 @@ add_kv "LIVEKIT_HOST"           "${LIVEKIT_HOST:-}"           "env"
 add_kv "LIVEKIT_API_KEY"        "${LIVEKIT_API_KEY:-}"        "env"
 add_kv "LIVEKIT_API_SECRET"     "${LIVEKIT_API_SECRET:-}"     "env"
 add_kv "FRONTEND_URL"           "${FRONTEND_URL:-}"           "env"
+add_kv "PLAN_PROMO_PRO_UNTIL"   "${PLAN_PROMO_PRO_UNTIL:-}"   "env"
 
 # 外部の DB / Redis (minimal 構成の PlanetScale / Upstash 等)。RDS / ElastiCache を持たない環境でだけ使う。
 # RDS / ElastiCache がある環境 (dev / prd) では、後段の terraform output からの組み立てが上書きする。

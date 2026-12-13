@@ -43,6 +43,10 @@ type UseReadAloudOptions = {
   attemptId: number
   blocks: AttemptBlock[]
   /**
+   * false なら（api のできることの can_change_playback_rate が false）、保存した速度に関わらず 1 倍で鳴らし、速度を変えない
+   */
+  canChangeRate: boolean
+  /**
    * false の間は音声の情報を取得しない（解答画面は、hydration の後に作り直す前の描画で取得しないよう false にする）。既定は true
    */
   isEnabled?: boolean
@@ -420,7 +424,7 @@ const createReadAloudPlayer = (events: PlayerEvents) => {
  * 挑戦の本文の読み上げを扱う。開くと音声の時刻表を取得し、全文・段落の再生、一時停止、停止、速度の変更の操作と、
  * 再生の状態・読み上げ中の単語の位置・進みを返す。返す関数はすべて参照が変わらず、タブが隠れると一時停止する
  */
-export function useReadAloud({ attemptId, blocks, isEnabled = true, onBlockListened }: UseReadAloudOptions): {
+export function useReadAloud({ attemptId, blocks, canChangeRate, isEnabled = true, onBlockListened }: UseReadAloudOptions): {
   availability: ReadAloudAvailability
   /**
    * 待機中は null
@@ -445,7 +449,8 @@ export function useReadAloud({ attemptId, blocks, isEnabled = true, onBlockListe
    * 増やすと音声の情報を取り直す（取得・再生の失敗の後に再生ボタンを押したとき）
    */
   const [fetchCount, setFetchCount] = useState(0)
-  const [rate, saveRate] = useReadAloudRate()
+  const [savedRate, saveRate] = useReadAloudRate()
+  const rate: ReadAloudRate = canChangeRate ? savedRate : 1
 
   /**
    * 操作の関数の参照を変えないよう、最新の値を ref にも持つ（イベントハンドラーからだけ読む）
@@ -576,12 +581,13 @@ export function useReadAloud({ attemptId, blocks, isEnabled = true, onBlockListe
   }, [])
 
   /**
-   * 読み上げの速度を nextRate に変えて保存し、鳴っている音声にもすぐ効かせる
+   * 読み上げの速度を nextRate に変えて保存し、鳴っている音声にもすぐ効かせる。速度を変えられないときは何もしない
    */
   const setRate = useCallback((nextRate: ReadAloudRate) => {
+    if (!canChangeRate) return
     saveRate(nextRate)
     playerRef.current?.setRate(nextRate)
-  }, [saveRate])
+  }, [canChangeRate, saveRate])
 
   /**
    * 画面を離れたとき（タブの切り替え）は一時停止する。タイマーが止まるのと合わせる

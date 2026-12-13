@@ -106,9 +106,10 @@ type GrammarPathRecordRepo = {
 }
 
 /**
- * tx は活動を保存したトランザクション
+ * tx は活動を保存したトランザクション。lockedUnitKeys は今のプランで鍵のかかるユニット（文法の章）のキー
  */
 type GrammarPathRecordDeps = {
+  lockedUnitKeys: ReadonlySet<string>
   tx: TransactionContext
   userId: number
 }
@@ -317,7 +318,8 @@ const buildPathCompletionEvents = ({
 
 /**
  * 文法の活動で学習パスのマスを埋め、埋めたマスを埋めた順に、コミットの後に送るイベントと合わせて返す。
- * 現在地が活動の節・章のマスなら活動で埋め、棚で先に終えていた節・章末テストのマスなら活動なしで埋める、を続ける（活動のマスの前でも後でも）
+ * 現在地が活動の節・章のマスなら活動で埋め、棚で先に終えていた節・章末テストのマスなら活動なしで埋める、を続ける（活動のマスの前でも後でも）。
+ * 現在地は鍵のユニット（deps.lockedUnitKeys）を飛ばして決める
  */
 export const recordGrammarPathActivity = async (
   activity: GrammarActivity,
@@ -339,7 +341,7 @@ export const recordGrammarPathActivity = async (
    * マスの数を上限にする（定義やデータが壊れていても止まるように、while (true) にしない）
    */
   for (let count = 0; count < tileCount; count += 1) {
-    const currentTile = resolveLearningPathProgress({ completions: [...completions, ...filledCompletions], units }).currentTile
+    const currentTile = resolveLearningPathProgress({ completions: [...completions, ...filledCompletions], lockedUnitKeys: deps.lockedUnitKeys, units }).currentTile
     if (!currentTile) break
     const isActivityTile = shouldCompleteTile({ activity: pathActivityFacts, tile: currentTile })
     if (!isActivityTile && !shouldAutoCompleteGrammarTile({ completedGrammarKeys, tile: currentTile })) break

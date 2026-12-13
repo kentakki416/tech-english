@@ -31,7 +31,7 @@ describe("getPassageList", () => {
       passageRepository.countPublished.mockResolvedValue(3)
 
       const result = await getPassageList(
-        { cursor: undefined, filter: NO_FILTER, limit: 2, now: FIXED_NOW, unattemptedOnly: false, userId: 7 },
+        { cursor: undefined, filter: NO_FILTER, limit: 2, now: FIXED_NOW, sort: "newest", unattemptedOnly: false, userId: 7 },
         repo,
       )
 
@@ -49,17 +49,22 @@ describe("getPassageList", () => {
       })
       expect(passageRepository.findPublishedPage).toHaveBeenCalledWith(
         { ...NO_FILTER, unattemptedByUserId: null },
-        { cursor: null, limit: 3 },
+        { cursor: null, limit: 3, sort: "newest" },
       )
       if (!result.ok || !result.value.nextCursor) return
-      expect(decodePassageCursor(result.value.nextCursor)).toEqual({ id: 2, publishedAt: new Date("2026-10-11T05:00:00.123Z") })
+      expect(decodePassageCursor(result.value.nextCursor, "newest")).toEqual({
+        id: 2,
+        difficulty: last.passage.difficulty,
+        publishedAt: new Date("2026-10-11T05:00:00.123Z"),
+        wordCount: last.passage.wordCount,
+      })
     })
 
     it("limit 件ちょうどなら nextCursor は null（境界値）", async () => {
       passageRepository.findPublishedPage.mockResolvedValue([buildPublishedSummary(2), buildPublishedSummary(1)])
 
       const result = await getPassageList(
-        { cursor: undefined, filter: NO_FILTER, limit: 2, now: FIXED_NOW, unattemptedOnly: false, userId: 7 },
+        { cursor: undefined, filter: NO_FILTER, limit: 2, now: FIXED_NOW, sort: "newest", unattemptedOnly: false, userId: 7 },
         repo,
       )
 
@@ -67,16 +72,19 @@ describe("getPassageList", () => {
       expect(result.ok && result.value.items.map((item) => item.passage.id)).toEqual([2, 1])
     })
 
-    it("cursor を decode して findPublishedPage に渡し、同じ絞り込みで件数を数える", async () => {
-      const cursor = { id: 9, publishedAt: new Date("2026-10-11T00:00:00.000Z") }
+    it("cursor を decode して並べ替えと一緒に findPublishedPage に渡し、同じ絞り込みで件数を数える", async () => {
+      const cursor = { id: 9, difficulty: 1 as const, publishedAt: new Date("2026-10-11T00:00:00.000Z"), wordCount: 420 }
       const filter = { difficulties: [1, 3] as (1 | 3)[], kind: "docs" as const, tags: ["react", "rust"] }
 
       await getPassageList(
-        { cursor: encodePassageCursor(cursor), filter, limit: 20, now: FIXED_NOW, unattemptedOnly: false, userId: 7 },
+        { cursor: encodePassageCursor(cursor, "easiest"), filter, limit: 20, now: FIXED_NOW, sort: "easiest", unattemptedOnly: false, userId: 7 },
         repo,
       )
 
-      expect(passageRepository.findPublishedPage).toHaveBeenCalledWith({ ...filter, unattemptedByUserId: null }, { cursor, limit: 21 })
+      expect(passageRepository.findPublishedPage).toHaveBeenCalledWith(
+        { ...filter, unattemptedByUserId: null },
+        { cursor, limit: 21, sort: "easiest" },
+      )
       expect(passageRepository.countPublished).toHaveBeenCalledWith({ ...filter, unattemptedByUserId: null })
       expect(passageRepository.findPublishedTags).toHaveBeenCalledTimes(1)
     })
@@ -86,7 +94,7 @@ describe("getPassageList", () => {
       [false, null],
     ])("unattemptedOnly=%s なら unattemptedByUserId: %s を渡す", async (unattemptedOnly, expected) => {
       await getPassageList(
-        { cursor: undefined, filter: NO_FILTER, limit: 20, now: FIXED_NOW, unattemptedOnly, userId: 7 },
+        { cursor: undefined, filter: NO_FILTER, limit: 20, now: FIXED_NOW, sort: "newest", unattemptedOnly, userId: 7 },
         repo,
       )
 
@@ -104,7 +112,7 @@ describe("getPassageList", () => {
       ])
 
       const result = await getPassageList(
-        { cursor: undefined, filter: NO_FILTER, limit: 20, now: FIXED_NOW, unattemptedOnly: false, userId: 7 },
+        { cursor: undefined, filter: NO_FILTER, limit: 20, now: FIXED_NOW, sort: "newest", unattemptedOnly: false, userId: 7 },
         repo,
       )
 
@@ -124,7 +132,7 @@ describe("getPassageList", () => {
       passageRepository.findIncompletePublishedIds.mockResolvedValue([9, 12])
 
       const result = await getPassageList(
-        { cursor: undefined, filter: NO_FILTER, limit: 20, now: FIXED_NOW, unattemptedOnly: false, userId: 7 },
+        { cursor: undefined, filter: NO_FILTER, limit: 20, now: FIXED_NOW, sort: "newest", unattemptedOnly: false, userId: 7 },
         repo,
       )
 
@@ -139,13 +147,25 @@ describe("getPassageList", () => {
 
     it("壊れた cursor なら 400 を返し、Repository を呼ばない", async () => {
       const result = await getPassageList(
-        { cursor: "broken", filter: NO_FILTER, limit: 20, now: FIXED_NOW, unattemptedOnly: false, userId: 7 },
+        { cursor: "broken", filter: NO_FILTER, limit: 20, now: FIXED_NOW, sort: "newest", unattemptedOnly: false, userId: 7 },
         repo,
       )
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 400, type: "BAD_REQUEST" }), ok: false })
       expect(passageRepository.findPublishedPage).not.toHaveBeenCalled()
       expect(passageRepository.countPublished).not.toHaveBeenCalled()
+    })
+
+    it("別の並べ替えの cursor なら 400 を返し、Repository を呼ばない", async () => {
+      const cursor = encodePassageCursor({ id: 9, difficulty: 1, publishedAt: new Date("2026-10-11T00:00:00.000Z"), wordCount: 420 }, "newest")
+
+      const result = await getPassageList(
+        { cursor, filter: NO_FILTER, limit: 20, now: FIXED_NOW, sort: "shortest", unattemptedOnly: false, userId: 7 },
+        repo,
+      )
+
+      expect(result).toEqual({ error: expect.objectContaining({ statusCode: 400, type: "BAD_REQUEST" }), ok: false })
+      expect(passageRepository.findPublishedPage).not.toHaveBeenCalled()
     })
   })
 })

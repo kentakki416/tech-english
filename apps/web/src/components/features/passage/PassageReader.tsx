@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
@@ -10,6 +10,7 @@ import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { defineClassNames } from "@/libs/class-names"
 
+import { AllMeaningsToggle } from "./AllMeaningsToggle"
 import { splitDictionarySenses, splitInlineCode } from "./passage-text"
 import type { LookupDictionary } from "./use-dictionary-lookup"
 
@@ -52,13 +53,17 @@ export type ReaderReadAloud = {
  */
 type WordMeaning =
   | { lemma: string, meaningJa: string, noteJa: string | null, partOfSpeech: string | null, status: "glossary" }
-  | { lemma: string, meaningJa: string, status: "dictionary" }
+  | { lemma: string, meaningJa: string, shortMeaningJa: string, status: "dictionary" }
   | { status: "failed" }
   | { status: "loading" }
   | { status: "not_found" }
 
 type WordCardState = {
   anchor: { bottom: number, left: number, top: number }
+  /**
+   * 単語を押すたびに変わる番号
+   */
+  id: number
   meaning: WordMeaning
   surface: string
 }
@@ -335,9 +340,11 @@ const MemoizedReaderBlock = memo(ReaderBlock)
 
 /**
  * 押した単語の意味のカード。用語集の語句なら「この文での意味」を、それ以外は英和辞書の意味（調べている間・見つからない・失敗の表示を含む）を、
- * 押した単語の近く（640px 未満は画面の下）に表示する。閉じるボタンで onClose を呼ぶ
+ * 押した単語の近く（640px 未満は画面の下）に表示する。英和辞書の意味を短くした単語は、「全部の意味」で辞書の全部の語義に切り替えられる。閉じるボタンで onClose を呼ぶ
  */
 function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void }) {
+  const [isAllShown, setIsAllShown] = useState(false)
+  const sensesId = useId()
   /**
    * カードはクリック後にだけ描画されるので、ここで window を読んでもサーバー描画とずれない
    */
@@ -359,6 +366,7 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
       ? { lemma: meaning.lemma, partOfSpeech: null }
       : null
   const isLemmaVisible = subline !== null && subline.lemma.toLowerCase() !== card.surface.toLowerCase()
+  const isShortened = meaning.status === "dictionary" && meaning.shortMeaningJa !== meaning.meaningJa
 
   return (
     <div
@@ -403,12 +411,19 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
         ) : meaning.status === "failed" ? (
           <p className="mt-3 text-sm text-fg-muted">意味を取得できませんでした。もう一度押してください。</p>
         ) : meaning.status === "dictionary" ? (
-          /**
-           * 辞書は語義が多い語があるので、カードの高さを抑えて中だけスクロールする
-           */
-          <ul className="mt-3 max-h-44 space-y-1 overflow-y-auto overscroll-contain pr-1 text-[14px] leading-relaxed text-fg">
-            {splitDictionarySenses(meaning.meaningJa).map((sense, index) => <li key={index}>{sense}</li>)}
-          </ul>
+          <>
+            {isShortened && <p className="mt-3 text-[15px] leading-relaxed text-fg" hidden={isAllShown}>{meaning.shortMeaningJa}</p>}
+            {/**
+              * 辞書は語義が多い語があるので、カードの高さを抑えて中だけスクロールする
+              */}
+            <ol
+              className="mt-3 max-h-44 list-decimal space-y-1 overflow-y-auto overscroll-contain pr-1 pl-5 text-[14px] leading-relaxed text-fg marker:text-fg-faint"
+              hidden={isShortened && !isAllShown}
+              id={sensesId}
+            >
+              {splitDictionarySenses(meaning.meaningJa).map((sense, index) => <li key={index}>{sense}</li>)}
+            </ol>
+          </>
         ) : (
           <>
             <p className="mt-3 text-[15px] leading-relaxed text-fg">{meaning.meaningJa}</p>
@@ -416,10 +431,21 @@ function WordCard({ card, onClose }: { card: WordCardState, onClose: () => void 
           </>
         )}
       </div>
-      <p className={`mt-3 flex items-center gap-1.5 text-[11px] ${meaning.status === "glossary" ? "text-primary" : "text-fg-faint"}`}>
-        <span aria-hidden className={`size-1.5 rounded-full ${meaning.status === "glossary" ? "bg-primary" : "bg-fg-faint"}`} />
-        {meaning.status === "glossary" ? "この文での意味" : "英和辞書（一般的な意味）"}
-      </p>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className={`flex items-center gap-1.5 text-[11px] ${meaning.status === "glossary" ? "text-primary" : "text-fg-faint"}`}>
+          <span aria-hidden className={`size-1.5 rounded-full ${meaning.status === "glossary" ? "bg-primary" : "bg-fg-faint"}`} />
+          {meaning.status === "glossary" ? "この文での意味" : "英和辞書（一般的な意味）"}
+        </p>
+        {isShortened && (
+          <AllMeaningsToggle
+            className="-mr-2.5"
+            controlsId={sensesId}
+            isExpanded={isAllShown}
+            tone="screen"
+            onClick={() => setIsAllShown(current => !current)}
+          />
+        )}
+      </div>
     </div>
   )
 }
@@ -524,7 +550,10 @@ export function PassageReader({
         setCard(current => current && { ...current, meaning: { status: "not_found" } })
         return
       }
-      setCard(current => current && { ...current, meaning: { lemma: result.headword, meaningJa: result.meaningJa, status: "dictionary" } })
+      setCard(current => current && {
+        ...current,
+        meaning: { lemma: result.headword, meaningJa: result.meaningJa, shortMeaningJa: result.shortMeaningJa, status: "dictionary" },
+      })
       onLookupWord?.({ glossaryEntryId: null, lemma: result.headword, source: "dictionary", surface })
     } catch {
       if (isLatestRequest()) setCard(current => current && { ...current, meaning: { status: "failed" } })
@@ -555,6 +584,7 @@ export function PassageReader({
     if (glossaryEntry) {
       setCard({
         anchor,
+        id: requestIdRef.current,
         meaning: { lemma: glossaryEntry.lemma, meaningJa: glossaryEntry.meaning_ja, noteJa: glossaryEntry.note_ja, partOfSpeech: glossaryEntry.part_of_speech, status: "glossary" },
         surface,
       })
@@ -564,7 +594,7 @@ export function PassageReader({
     /**
      * 結果を待つ間もカードは押した位置に出し、意味の部分だけ後から埋める
      */
-    setCard({ anchor, meaning: { status: "loading" }, surface })
+    setCard({ anchor, id: requestIdRef.current, meaning: { status: "loading" }, surface })
     void showDictionaryMeaning(requestIdRef.current, surface)
   }
 
@@ -601,7 +631,10 @@ export function PassageReader({
         * 祖先に transform があると（傾けたカードの中に置いたときなど）fixed の位置の基準がその祖先になり、位置がずれて切れるので、単語のカードは body に描画する。
         * カードは押した後にだけ描画するので、document はブラウザで必ずある
         */}
-      {card && createPortal(<WordCard card={card} onClose={closeCard} />, document.body)}
+      {/**
+        * 単語を押すたびに、「全部の意味」を閉じた状態からカードを出し直す
+        */}
+      {card && createPortal(<WordCard key={card.id} card={card} onClose={closeCard} />, document.body)}
     </>
   )
 }

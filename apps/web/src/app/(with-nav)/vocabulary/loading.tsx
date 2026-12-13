@@ -15,7 +15,7 @@ function CountStatSkeleton() {
 
 /**
  * 単語帳のトップを読み込む間に出す骨組み。見出しと説明、今日の分（数 2 つ・はじめるボタン・注記）とカードの束、
- * 復習中と覚えた単語の数・復習の間隔の形を灰色で並べ、待ちのルミを出す
+ * 復習中と覚えた単語の数・単語の一覧へのリンク・復習の間隔の形を灰色で並べ、待ちのルミを出す
  */
 export default function VocabularyLoading() {
   return (
@@ -45,9 +45,14 @@ export default function VocabularyLoading() {
         </div>
       </div>
       <div className="mt-8 grid gap-6 border-t border-line pt-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-12">
-        <div className="flex gap-8">
-          <CountStatSkeleton />
-          <CountStatSkeleton />
+        <div>
+          <div className="flex gap-8">
+            <CountStatSkeleton />
+            <CountStatSkeleton />
+          </div>
+          <div className="mt-1 flex h-11 items-center">
+            <Skeleton className="h-4 w-28" />
+          </div>
         </div>
         <div>
           <Skeleton className="h-4 w-20" />

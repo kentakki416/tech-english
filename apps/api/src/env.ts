@@ -105,7 +105,8 @@ const apiEnvSchema = z.object({
 
   /**
    * 全員を Pro 相当にする期間の終わり（時差の付いた ISO 8601。例 2027-01-31T00:00:00+09:00）。未設定なら全員 Pro の期間は無い。
-   * ユーザーごとの行は作らない（期間が終わったときに行を消して回らずに済むため）。空文字は未設定と同じ
+   * ユーザーごとの行は作らない（期間が終わったときに行を消して回らずに済むため）。空文字は未設定と同じ。
+   * production では必須で、全員 Pro の期間を設けないときは過去の日時を入れる
    */
   PLAN_PROMO_PRO_UNTIL: z.preprocess(
     (value) => (value === "" ? undefined : value),
@@ -128,7 +129,7 @@ const apiEnvSchema = z.object({
 })
   /**
    * JWT の鍵 4 つのうち同じ値があれば起動を止める。写し間違えると、一般ユーザーのトークンが admin の API を通ったり、
-   * refresh token が access token として通ったりする
+   * refresh token が access token として通ったりする。production で PLAN_PROMO_PRO_UNTIL が無くても起動を止める
    */
   .superRefine((env, ctx) => {
     const keys = ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "JWT_ADMIN_ACCESS_SECRET", "JWT_ADMIN_REFRESH_SECRET"] as const
@@ -138,6 +139,16 @@ const apiEnvSchema = z.object({
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${key} は ${duplicate} と別の値にする`, path: [key] })
       }
     })
+    /**
+     * 入れ忘れると、購読の無い全員に Free の 1 日の上限がかかったまま気づけないので、起動を止める
+     */
+    if (env.NODE_ENV === "production" && env.PLAN_PROMO_PRO_UNTIL === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "production では PLAN_PROMO_PRO_UNTIL を入れる（全員 Pro の期間を設けないときは過去の日時）",
+        path: ["PLAN_PROMO_PRO_UNTIL"],
+      })
+    }
   })
 
 const result = apiEnvSchema.safeParse(process.env)

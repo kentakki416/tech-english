@@ -91,6 +91,7 @@ import { UserGetController } from "./controller/user/get"
 import { UserGetGoalController } from "./controller/user/get-goal"
 import { UserGetPlanController } from "./controller/user/get-plan"
 import { UserGetReminderController } from "./controller/user/get-reminder"
+import { UserHistoryController } from "./controller/user/history"
 import { UserPutGoalController } from "./controller/user/put-goal"
 import { UserPutReminderController } from "./controller/user/put-reminder"
 import { UserStatsController } from "./controller/user/stats"
@@ -98,6 +99,7 @@ import { UserUpdateController } from "./controller/user/update"
 import { VocabularyReviewController } from "./controller/vocabulary/review"
 import { VocabularySessionController } from "./controller/vocabulary/session"
 import { VocabularySummaryController } from "./controller/vocabulary/summary"
+import { VocabularyWordsController } from "./controller/vocabulary/words"
 import { env } from "./env"
 import { resolveAudioPublicUrlBase } from "./lib/passage-audio"
 import { authMiddleware } from "./middleware/auth"
@@ -245,7 +247,8 @@ const userGetController = new UserGetController(userRepository)
 const userUpdateController = new UserUpdateController(userRepository)
 
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
-const userCalendarController = new UserCalendarController(learningRecordRepository, userRepository)
+const userCalendarController = new UserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
+const userHistoryController = new UserHistoryController(grammarContentRepository, learningRecordRepository, userRepository)
 const userStatsController = new UserStatsController(
   grammarContentRepository,
   learningRecordRepository,
@@ -366,11 +369,19 @@ const adminUserDetailController = new AdminUserDetailController(
   userGoalRepository,
   userRepository,
   vocabularyRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
 )
-const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userRepository)
+const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
 const adminUserAttemptsController = new AdminUserAttemptsController(learningRecordRepository, userRepository)
 
-const passageDetailController = new PassageDetailController(passageRepository, readingAttemptRepository)
+const passageDetailController = new PassageDetailController(
+  passageRepository,
+  readingAttemptRepository,
+  userRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
+)
 const passageListController = new PassageListController(passageRepository, readingAttemptRepository)
 const passageRandomController = new PassageRandomController(passageRepository, readingAttemptRepository)
 
@@ -383,7 +394,14 @@ const attemptDetailController = new AttemptDetailController(
   userRepository,
 )
 const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
-const attemptStartController = new AttemptStartController(passageRepository, readingAttemptRepository, userRepository)
+const attemptStartController = new AttemptStartController(
+  passageRepository,
+  readingAttemptRepository,
+  userRepository,
+  userSubscriptionRepository,
+  eventTracker,
+  planPromoProUntil,
+)
 const attemptSubmitController = new AttemptSubmitController(
   learningRecordRepository,
   passageRepository,
@@ -395,7 +413,12 @@ const attemptSubmitController = new AttemptSubmitController(
 )
 
 const pathCelebrateController = new PathCelebrateController(learningPathRepository, eventTracker)
-const pathGetController = new PathGetController(grammarContentRepository, learningPathRepository)
+const pathGetController = new PathGetController(
+  grammarContentRepository,
+  learningPathRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
+)
 
 const dictionaryLookupController = new DictionaryLookupController(dictionaryRepository)
 
@@ -403,7 +426,12 @@ const grammarCatalogController = new GrammarCatalogController(grammarContentRepo
 const grammarSectionController = new GrammarSectionController(grammarContentRepository)
 const grammarTestController = new GrammarTestController(grammarContentRepository)
 
-const grammarProgressListController = new GrammarProgressListController(grammarContentRepository, grammarProgressRepository)
+const grammarProgressListController = new GrammarProgressListController(
+  grammarContentRepository,
+  grammarProgressRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
+)
 const grammarSectionProgressController = new GrammarSectionProgressController(grammarContentRepository, grammarProgressRepository)
 const grammarAnswerController = new GrammarAnswerController(
   grammarContentRepository,
@@ -412,7 +440,9 @@ const grammarAnswerController = new GrammarAnswerController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  userSubscriptionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 const grammarCompleteController = new GrammarCompleteController(
   grammarContentRepository,
@@ -422,7 +452,9 @@ const grammarCompleteController = new GrammarCompleteController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  userSubscriptionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 const grammarTestGetController = new GrammarTestGetController(grammarContentRepository, grammarProgressRepository)
 const grammarTestSubmitController = new GrammarTestSubmitController(
@@ -433,7 +465,9 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
   streakRescueRepository,
   transactionRunner,
   userRepository,
+  userSubscriptionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 
 const vocabularyReviewController = new VocabularyReviewController(
@@ -442,16 +476,21 @@ const vocabularyReviewController = new VocabularyReviewController(
   transactionRunner,
   userRepository,
   vocabularyRepository,
+  userSubscriptionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 const vocabularySessionController = new VocabularySessionController(
   userRepository,
   vocabularyRepository,
   passageAudioRepository,
   wordAudioRepository,
+  userSubscriptionRepository,
   audioPublicUrlBase,
+  planPromoProUntil,
 )
-const vocabularySummaryController = new VocabularySummaryController(userRepository, vocabularyRepository)
+const vocabularySummaryController = new VocabularySummaryController(userRepository, vocabularyRepository, userSubscriptionRepository, planPromoProUntil)
+const vocabularyWordsController = new VocabularyWordsController(userRepository, vocabularyRepository)
 
 const app = express()
 
@@ -580,6 +619,7 @@ app.use(
     getGoal: userGetGoalController,
     getPlan: userGetPlanController,
     getReminder: userGetReminderController,
+    history: userHistoryController,
     putGoal: userPutGoalController,
     putReminder: userPutReminderController,
     stats: userStatsController,
@@ -658,6 +698,7 @@ app.use(
     review: vocabularyReviewController,
     session: vocabularySessionController,
     summary: vocabularySummaryController,
+    words: vocabularyWordsController,
   })
 )
 

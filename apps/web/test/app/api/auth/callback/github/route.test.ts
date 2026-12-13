@@ -43,6 +43,19 @@ describe("GET /api/auth/callback/github", () => {
       expect(setAuthCookies).toHaveBeenCalledWith("access-1", "refresh-1")
       expect(res.headers.get("location")).toBe("http://localhost:3000/")
     })
+
+    it("初めてのユーザー（api が is_new_user を返す）なら、ホームではなく初回の設定へ送る", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+        access_token: "access-1",
+        is_new_user: true,
+        refresh_token: "refresh-1",
+        user: { avatar_url: null, created_at: "2026-12-01T00:00:00.000Z", email: "bob@example.com", id: 2, name: "bob", timezone: "Asia/Tokyo" },
+      })))
+
+      const res = await requestCallback()
+
+      expect(res.headers.get("location")).toBe("http://localhost:3000/welcome")
+    })
   })
 
   describe("異常系", () => {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
 
 import { Button } from "@/components/ui/Button"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Keycap } from "@/components/ui/Keycap"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
 
@@ -138,7 +139,7 @@ export function FlashCard({
 
   return (
     <div className="mx-auto w-full max-w-[560px]">
-      <p aria-live="polite" className="sr-only">{isBackShown ? `意味：${card.meaning_ja}` : ""}</p>
+      <p aria-live="polite" className="sr-only">{isBackShown ? `意味：${card.short_meaning_ja}` : ""}</p>
       <div className="relative">
         <CardStackBehind count={remainingCount} />
         <div className="relative motion-safe:animate-card-rise">
@@ -153,7 +154,7 @@ export function FlashCard({
             <div
               ref={cardRef}
               aria-roledescription="単語カード"
-              className="cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-focus/70 focus-visible:ring-offset-4 focus-visible:ring-offset-canvas"
+              className={`cursor-pointer rounded-xl ${FOCUS_RING_CLASS}`}
               onClick={flip}
               role="group"
               tabIndex={-1}

@@ -4,6 +4,8 @@ import { PassageDetailController } from "../../../src/controller/passage/detail"
 import { PassageRandomController } from "../../../src/controller/passage/random"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
+import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { passageRouter } from "../../../src/routes/passage-router"
 import {
   insertGeneratedPassage,
@@ -18,6 +20,8 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
+const userRepository = new DrizzleUserRepository(testDb)
+const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 
 const app = createTestApp()
 
@@ -27,7 +31,7 @@ const app = createTestApp()
 app.use(
   "/api/passage",
   passageRouter({
-    detail: new PassageDetailController(passageRepository, readingAttemptRepository),
+    detail: new PassageDetailController(passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository, null),
     random: new PassageRandomController(passageRepository, readingAttemptRepository),
   }),
 )
@@ -65,7 +69,7 @@ describe("GET /api/passage/random", () => {
       const res = await request(app).get("/api/passage/random").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ id: inProgress.id })
+      expect(res.body).toEqual({ id: inProgress.id, is_attempted: false })
     })
 
     it("全部提出済みなら提出済みの問題から返す", async () => {
@@ -78,6 +82,7 @@ describe("GET /api/passage/random", () => {
 
       expect(res.status).toBe(200)
       expect([first.id, second.id]).toContain(res.body.id)
+      expect(res.body.is_attempted).toBe(true)
     })
 
     it("絞り込み（kind・tag・difficulty）に合う問題から選ぶ", async () => {
@@ -90,7 +95,7 @@ describe("GET /api/passage/random", () => {
         .set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ id: rust.id })
+      expect(res.body).toEqual({ id: rust.id, is_attempted: false })
     })
   })
 

@@ -6,9 +6,17 @@ import { type GetGrammarTestResponse, getGrammarTestPathParamSchema, type Gramma
 
 import { GrammarTestRunner } from "@/components/features/grammar/GrammarTestRunner"
 import { GrammarTestSkeleton } from "@/components/features/grammar/GrammarTestSkeleton"
+import { GrammarTestTopBar } from "@/components/features/grammar/GrammarTestTopBar"
+import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
-import { buildGrammarChapterHref, findGrammarChapter, findNextGrammarChapter, formatGrammarChapterLabel } from "@/features/grammar/grammar-toc"
+import {
+  buildGrammarChapterHref,
+  buildGrammarSectionHref,
+  findGrammarChapter,
+  findNextGrammarChapter,
+  formatGrammarChapterLabel,
+} from "@/features/grammar/grammar-toc"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
 import { getUser } from "@/features/user/get-user"
 import { ApiClientError } from "@/libs/api-client"
@@ -60,18 +68,38 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * 自分のユーザーと章末テストの記録と XP の累計を取得し、章末テストを受ける画面（答える・採点・結果）を表示する
+ * 自分のユーザーと章末テストの記録と XP の累計を取得し、章末テストを受ける画面（答える・採点・結果）を表示する。
+ * 今のプランで問題に鍵のかかる章なら、受ける画面の代わりに、章へ戻るバーと鍵の案内を出す
  */
 async function GrammarTestLoader({ page }: { page: TestPage }) {
   const { chapter, nextChapter, test } = page
   /**
    * 自分の結果が読めないと受けられないので、401 のほかの失敗はページのエラーに任せる
    */
-  const [user, progress, userStats] = await Promise.all([
+  const [user, progress, grammarProgress, userStats] = await Promise.all([
     getUser(),
     grammarProgressApi.getTest(chapter.key).catch(redirectIfSessionRejected),
+    grammarProgressApi.get().catch(redirectIfSessionRejected),
     getUserStats().catch(() => null),
   ])
+
+  if (grammarProgress.locked_chapter_keys.includes(chapter.key)) {
+    const firstSection = chapter.sections.at(0)
+    return (
+      <>
+        <GrammarTestTopBar
+          isResult
+          answering={null}
+          chapterHref={buildGrammarChapterHref(chapter.key)}
+          exerciseCount={test.exercises.length}
+          title={`${formatGrammarChapterLabel(chapter)} 章末テスト`}
+        />
+        <main className="mx-auto max-w-[640px] px-4 py-6">
+          <GrammarChapterLockGuidance readHref={firstSection ? buildGrammarSectionHref(firstSection.key) : null} />
+        </main>
+      </>
+    )
+  }
 
   return (
     <GrammarTestRunner

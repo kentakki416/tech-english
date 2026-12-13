@@ -157,6 +157,31 @@ describe("GET /api/passage", () => {
       expect(page2.body).toMatchObject({ next_cursor: null, total_count: 3 })
     })
 
+    it.each([
+      ["newest", ["newHard", "midEasy", "oldEasy"]],
+      ["easiest", ["midEasy", "oldEasy", "newHard"]],
+      ["shortest", ["newHard", "oldEasy", "midEasy"]],
+    ] as const)("sort=%s の並びを、limit=2 の 2 ページに分けて next_cursor で続けて取れる", async (sort, expectedNames) => {
+      const document = await insertPassageDocument((await insertPassageSource()).id)
+      const passagesByName = {
+        midEasy: await insertPublishedPassage(document.id, { difficulty: 1, publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z"), wordCount: 300 }),
+        newHard: await insertPublishedPassage(document.id, { difficulty: 3, publishedAt: parseIsoDate("2026-10-12T00:00:00.000Z"), wordCount: 100 }),
+        oldEasy: await insertPublishedPassage(document.id, { difficulty: 1, publishedAt: parseIsoDate("2026-10-10T00:00:00.000Z"), wordCount: 200 }),
+      }
+      const { token } = await createTestUser()
+
+      const page1 = await request(app).get("/api/passage").query({ limit: 2, sort }).set("Authorization", `Bearer ${token}`)
+      const page2 = await request(app)
+        .get("/api/passage")
+        .query({ cursor: page1.body.next_cursor, limit: 2, sort })
+        .set("Authorization", `Bearer ${token}`)
+
+      expect(page1.status).toBe(200)
+      expect(page2.status).toBe(200)
+      expect([...pickPassageIds(page1.body), ...pickPassageIds(page2.body)]).toEqual(expectedNames.map((name) => passagesByName[name].id))
+      expect(page2.body.next_cursor).toBeNull()
+    })
+
     it("my_status は自分の提出済みの数と最高正答数、期限内の挑戦中を返す（他人の挑戦と 24 時間たった挑戦中は数えない）", async () => {
       const { passage } = await insertGeneratedPassage({ publishedAt: parseIsoDate("2026-10-12T00:00:00.000Z"), status: "published" })
       const { passage: stale } = await insertGeneratedPassage({ publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z"), status: "published" })
@@ -254,6 +279,7 @@ describe("GET /api/passage", () => {
       ["limit=51", "limit=51"],
       ["unattempted_only が true / false でない", "unattempted_only=yes"],
       ["壊れた cursor", "cursor=broken"],
+      ["sort が決まった値でない", "sort=popular"],
     ])("%sなら 400 を返す", async (_label, query) => {
       const { token } = await createTestUser()
 
@@ -261,6 +287,19 @@ describe("GET /api/passage", () => {
 
       expect(res.status).toBe(400)
       expect(res.body).toEqual(expect.objectContaining({ error: expect.any(String), status_code: 400 }))
+    })
+
+    it("別の sort で受け取った next_cursor なら 400 を返す", async () => {
+      await insertPublishedSet()
+      const { token } = await createTestUser()
+      const page1 = await request(app).get("/api/passage").query({ limit: 2, sort: "easiest" }).set("Authorization", `Bearer ${token}`)
+
+      const res = await request(app)
+        .get("/api/passage")
+        .query({ cursor: page1.body.next_cursor, limit: 2, sort: "shortest" })
+        .set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(400)
     })
   })
 })

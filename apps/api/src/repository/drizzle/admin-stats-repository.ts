@@ -143,7 +143,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
     const rangeStartUtc = convertTokyoDateToUtcStart(sql`${range.fromDate}::date`)
     const rangeEndUtc = convertTokyoDateToUtcStart(sql`${range.toDate}::date + ${lastBucketDays}::integer`)
     /**
-     * 日（週）の系列を generate_series で作り、日本時間の日（週）で束ねた提出・単語帳の答え・登録を left join する（0 の日も返す）
+     * 日（週）の系列を generate_series で作り、日本時間の日（週）で束ねた提出・単語帳の答え・文法の活動・登録を left join する（0 の日も返す）
      */
     const seriesResult = await this._db.execute<{ active_users: string; date: string; new_users: string; solved_attempts: string }>(sql`
       WITH buckets AS (
@@ -159,6 +159,11 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
           FROM vocabulary_reviews vr
          WHERE vr.created_at >= ${rangeStartUtc} AND vr.created_at < ${rangeEndUtc}
       ),
+      grammar_practiced AS (
+        SELECT ${truncateToTokyoBucket(sql`ga.created_at`, range.bucket)} AS bucket, ga.user_id
+          FROM grammar_activities ga
+         WHERE ga.created_at >= ${rangeStartUtc} AND ga.created_at < ${rangeEndUtc}
+      ),
       registered AS (
         SELECT ${truncateToTokyoBucket(sql`u.created_at`, range.bucket)} AS bucket
           FROM users u
@@ -167,7 +172,11 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
       solved_counts AS (SELECT bucket, count(*) AS solved_attempts FROM solved GROUP BY bucket),
       active_counts AS (
         SELECT bucket, count(DISTINCT user_id) AS active_users
-          FROM (SELECT bucket, user_id FROM solved UNION SELECT bucket, user_id FROM reviewed) studied
+          FROM (
+            SELECT bucket, user_id FROM solved
+            UNION SELECT bucket, user_id FROM reviewed
+            UNION SELECT bucket, user_id FROM grammar_practiced
+          ) studied
          GROUP BY bucket
       ),
       registered_counts AS (SELECT bucket, count(*) AS new_users FROM registered GROUP BY bucket)
@@ -272,7 +281,7 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
 
   public async summarizeOverview(range: StatsTimeRange): Promise<OverviewTotals> {
     /**
-     * 提出・単語帳の答え・登録をそれぞれ期間で絞り、1 行にまとめる。学習したユーザーは提出と単語帳の user_id の和集合
+     * 提出・単語帳の答え・文法の活動・登録をそれぞれ期間で絞り、1 行にまとめる。学習したユーザーは提出と単語帳と文法の user_id の和集合
      * （CTE は使う列だけにし、和集合の前にそれぞれ重複を除いて、並べ替える行を減らす）
      */
     const overviewResult = await this._db.execute<AttemptTotalsRow & { active_users: string; new_users: string; total_users: string }>(sql`
@@ -289,6 +298,8 @@ export class DrizzleAdminStatsRepository implements AdminStatsRepository {
                 SELECT DISTINCT user_id FROM solved
                 UNION
                 SELECT DISTINCT vr.user_id FROM vocabulary_reviews vr WHERE ${buildPeriodCondition(sql`vr.created_at`, range)}
+                UNION
+                SELECT DISTINCT ga.user_id FROM grammar_activities ga WHERE ${buildPeriodCondition(sql`ga.created_at`, range)}
              ) studied) AS active_users
         FROM solved ra
     `)

@@ -1,10 +1,12 @@
-import type { CHUNK_REJECT_REASONS, PASSAGE_BLOCK_TYPES, PASSAGE_DIFFICULTIES, PASSAGE_STATUSES } from "../const/passage"
+import type { CHUNK_REJECT_REASONS, PASSAGE_BLOCK_TYPES, PASSAGE_DIFFICULTIES, PASSAGE_LIST_SORTS, PASSAGE_STATUSES } from "../const/passage"
 
 export type PassageStatus = (typeof PASSAGE_STATUSES)[number]
 
 export type PassageDifficulty = (typeof PASSAGE_DIFFICULTIES)[number]
 
 export type PassageBlockType = (typeof PASSAGE_BLOCK_TYPES)[number]
+
+export type PassageListSort = (typeof PASSAGE_LIST_SORTS)[number]
 
 export type ChunkRejectReason = (typeof CHUNK_REJECT_REASONS)[number]
 

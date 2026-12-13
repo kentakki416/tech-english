@@ -1,4 +1,4 @@
-import type { GrammarActivity, GrammarSectionProgress } from "@repo/domain"
+import { filterVisibleGrammarCatalog, type GrammarActivity, type GrammarCatalog, type GrammarSectionProgress } from "@repo/domain"
 
 import type {
   GrammarAnswerActivity,
@@ -11,6 +11,7 @@ import { createMockGrammarContentRepository } from "../../fixture/grammar-conten
 import { createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 import { createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
 import { createMockLearningRecordRepository, createMockUserRepository, USER } from "../learning-record-service/fixtures"
+import { createMockUserSubscriptionRepository } from "../plan-service/fixtures"
 
 export { USER }
 
@@ -27,6 +28,12 @@ export const TODAY = "2026-10-11"
 export const ALPHA_ONE = buildGrammarCatalogFixture().parts[0].chapters[0].sections[0]
 
 export const CLIENT_ACTIVITY_ID = "0d6e0f3a-6c1c-4d5e-9f0e-7a3a9a1b2c3d"
+
+/**
+ * fixture の目録の公開した章（alpha だけ）を、alpha の問題を Pro だけにして返す（Free では alpha に鍵がかかる）
+ */
+export const buildCatalogWithProAlpha = (): GrammarCatalog =>
+  filterVisibleGrammarCatalog(buildGrammarCatalogFixture({ alphaRequiredPlan: "pro" }), { includeDrafts: false })
 
 /**
  * 目印のトークンを tx として callback を実行する（読み書きが同じ tx に乗っているかを確かめるため）
@@ -100,7 +107,8 @@ export const createMockGrammarProgressRepository = () => ({
 })
 
 /**
- * 文法の答え・完了の service に渡す Repository のモックをまとめて作る。節は alpha.one だけがあり、ユーザーは USER で、トランザクションは TX を渡して callback を実行する
+ * 文法の答え・完了の service に渡す Repository のモックをまとめて作る。節は alpha.one だけがあり、ユーザーは USER（プランの行が無いので Free）で、
+ * トランザクションは TX を渡して callback を実行する
  */
 export const createGrammarProgressRepo = () => {
   const grammarContentRepository = createMockGrammarContentRepository()
@@ -116,5 +124,6 @@ export const createGrammarProgressRepo = () => {
     streakRescueRepository: createMockStreakRescueRepository(),
     transactionRunner,
     userRepository,
+    userSubscriptionRepository: createMockUserSubscriptionRepository(),
   }
 }

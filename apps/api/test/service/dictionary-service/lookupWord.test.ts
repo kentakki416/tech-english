@@ -25,12 +25,12 @@ describe("lookupWord", () => {
   })
 
   describe("正常系", () => {
-    it("原形に戻した候補をまとめて 1 回で引き、候補の順で最初に見つかった項目を返す", async () => {
-      dictionaryRepository.findByHeadwords.mockResolvedValue([buildEntry(2, "run"), buildEntry(1, "runne")])
+    it("原形に戻した候補をまとめて 1 回で引き、候補の順で最初に見つかった項目を短い意味と合わせて返す", async () => {
+      dictionaryRepository.findByHeadwords.mockResolvedValue([buildEntry(2, "run"), { ...buildEntry(1, "runne"), meaningJa: "『走る』,駆ける / 逃げる" }])
 
       const result = await lookupWord({ word: "Running" }, repo)
 
-      expect(result).toEqual({ ok: true, value: buildEntry(1, "runne") })
+      expect(result).toEqual({ ok: true, value: { ...buildEntry(1, "runne"), meaningJa: "『走る』,駆ける / 逃げる", shortMeaningJa: "走る、逃げる" } })
       expect(dictionaryRepository.findByHeadwords).toHaveBeenCalledTimes(1)
       expect(dictionaryRepository.findByHeadwords).toHaveBeenCalledWith(["running", "runn", "runne", "run"])
     })

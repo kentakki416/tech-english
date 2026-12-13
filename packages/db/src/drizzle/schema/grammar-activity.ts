@@ -57,6 +57,10 @@ export const grammarActivities = pgTable(
     index("grammar_activities_user_id_study_date_idx").on(table.userId, table.studyDate),
     index("grammar_activities_user_id_section_key_idx").on(table.userId, table.sectionKey),
     index("grammar_activities_user_id_created_at_idx").on(table.userId, table.createdAt),
+    /**
+     * admin のダッシュボード：期間内に文法を学んだユーザー（user_id が先頭の索引では created_at の範囲を引けない）
+     */
+    index("grammar_activities_created_at_idx").on(table.createdAt),
     check("grammar_activities_kind_check", sql`${table.kind} IN (${joinSqlValues(GRAMMAR_ACTIVITY_KINDS)})`),
     /**
      * kind ごとに持つ列を決める

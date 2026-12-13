@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 
+import { LegalFooter } from "@/components/features/legal/LegalFooter"
 import { Wordmark } from "@/components/ui/Wordmark"
 import { isDesignGalleryEnabled } from "@/features/design-gallery/design-gallery-visibility"
 
@@ -8,7 +9,7 @@ import { NavLinks } from "./NavLinks"
 import { NavStatus, NavStatusPlaceholder } from "./NavStatus"
 
 /**
- * アプリの枠として、ナビ（ロゴ・連続学習日数と XP・学習の入口のリンク・アバター）と本文（children）を出す。
+ * アプリの枠として、ナビ（ロゴ・連続学習日数と XP・学習の入口のリンク・アバター）と本文（children）と、その下に法務のフッターを出す。
  * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブにし、
  * 1024px 以上でも isCompactNavPath のページではアイコンだけのサイドバーにする。連続学習日数とアバターは、読み込む間は取得後と同じ大きさの空の場所を出す
  */
@@ -59,9 +60,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         * （輪の外側の 4px と、下のタブの上の線の 1px も足す）。html の scroll-padding にすると上のバーの中のアバターにも効き、
         * フォーカスを戻すたびにページが上に飛ぶ。
         * 下のタブの上に張り付いた主要ボタンの区画も同じく計算に入らないので、その区画の高さ（`--bottom-action-bar-h`。既定 0）も下の scroll-margin に足す。
-        * 上のバーの下に張り付いた区画の高さ（`--top-sticky-bar-h`。既定 0）も上の scroll-margin に足す
+        * 上のバーの下に張り付いた区画の高さ（`--top-sticky-bar-h`。既定 0）も上の scroll-margin に足す。
+        * 本文が短い頁でもフッターを画面の下に置くよう、640px 未満は上のバーを除いた高さを最小にする。
+        * `--legal-footer-h` は LegalFooter の高さ（上の線 1px・上下の余白・高さ 44px のリンクの行）。リンクは 500px くらいより狭いと 2 行に折り返すので、640px 未満は 2 行で数える
         */}
-      <div className="pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>
+      <div className="flex min-h-[calc(100dvh-var(--nav-bar-h))] flex-col [--legal-footer-h:calc(1px+7rem)] sm:[--legal-footer-h:calc(1px+4.25rem)] pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:min-h-dvh sm:pb-0">
+        {/**
+          * 頁の `mx-auto` の幅を、flex の子として内容の幅に縮めないよう、ブロックの箱で包む
+          */}
+        <div className="flex-1">{children}</div>
+        <LegalFooter />
+      </div>
       {/**
         * 下のタブは学習の 5 つの入口だけにし、デザインの見本は出さない。項目を足すと 375px で 1 つずつの幅が狭まるため
         */}

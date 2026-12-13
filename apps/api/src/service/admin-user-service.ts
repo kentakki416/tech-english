@@ -9,12 +9,12 @@ import type {
   StreakRescueRepository,
   UserGoalRepository,
   UserRepository,
-  VocabularyCounts,
+  UserSubscriptionRepository,
   VocabularyRepository,
 } from "../repository"
 
 import { getUserAttempts, getUserCalendar, getUserStats, type UserAttempts, type UserCalendar, type UserStats } from "./learning-record-service"
-import { getVocabularySummary } from "./vocabulary-service"
+import { getVocabularySummary, type VocabularySummary } from "./vocabulary-service"
 
 type AdminUserRepo = {
   authAccountRepository: AuthAccountRepository
@@ -23,6 +23,7 @@ type AdminUserRepo = {
   streakRescueRepository: StreakRescueRepository
   userGoalRepository: UserGoalRepository
   userRepository: UserRepository
+  userSubscriptionRepository: UserSubscriptionRepository
   vocabularyRepository: VocabularyRepository
 }
 
@@ -33,7 +34,7 @@ export type AdminUserList = { items: AdminUserListItem[]; limit: number; page: n
 export type AdminUserDetail = {
   stats: UserStats
   user: User & { lastStudiedDate: string | null; providers: string[] }
-  vocabulary: VocabularyCounts
+  vocabulary: VocabularySummary
 }
 
 /**
@@ -74,12 +75,13 @@ export const getAdminUserList = async (
 }
 
 /**
- * ユーザーの詳細（プロフィール・ログイン方法・最後に学習した日・学習の成績・単語帳の件数）を返す。ユーザーが居なければ 404
+ * ユーザーの詳細（プロフィール・ログイン方法・最後に学習した日・学習の成績・単語帳の件数と上限）を返す。単語帳の上限は、契約と全員 Pro の期間の終わり（promoProUntil）から決めたプランで出す。
+ * ユーザーが居なければ 404
  */
 export const getAdminUser = async (
   userId: number,
   repo: AdminUserRepo,
-  deps: { now: Date },
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<AdminUserDetail>> => {
   const userResult = await findUserForAdmin(userId, repo)
   if (!userResult.ok) return userResult
@@ -101,12 +103,12 @@ export const getAdminUser = async (
 }
 
 /**
- * ユーザーの学習のカレンダー（from〜to の日ごとの学習量）を返す。ユーザーが居なければ 404
+ * ユーザーの学習のカレンダー（from〜to の日ごとの学習量と予定した日か）を返す。ユーザーが居なければ 404
  */
 export const getAdminUserCalendar = async (
   userId: number,
   range: { from?: string; to?: string },
-  repo: AdminUserLearningRecordRepo,
+  repo: AdminUserLearningRecordRepo & { userGoalRepository: UserGoalRepository },
   deps: { now: Date },
 ): Promise<Result<UserCalendar>> => {
   const userResult = await findUserForAdmin(userId, repo)

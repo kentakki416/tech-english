@@ -1,4 +1,5 @@
 import { Dialog } from "@/components/ui/Dialog"
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Keycap } from "@/components/ui/Keycap"
 
 const SHORTCUTS: { keys: string[], label: string }[] = [
@@ -22,7 +23,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         <h2 className="text-lg font-semibold text-fg" id="shortcuts-title">キーボードショートカット</h2>
         <button
           autoFocus
-          className="-mr-1.5 rounded px-1.5 py-0.5 text-sm text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-focus/60"
+          className={`-mr-1.5 rounded px-1.5 py-0.5 text-sm text-fg-muted hover:text-fg ${FOCUS_RING_CLASS}`}
           onClick={onClose}
           type="button"
         >

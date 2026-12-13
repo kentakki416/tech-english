@@ -60,9 +60,10 @@ export function SessionTopBar({
 }
 
 /**
- * 今日の分を終えたことと、次の復習の日（あれば）を表示する。「問題を解く」で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
+ * 今日の分を終えたことと、次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを表示する。
+ * 「問題を解く」（上限の日は「問題一覧へ」）で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
  */
-function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
+function SessionDone({ isNewWordLimitReached, nextDueDate }: { isNewWordLimitReached: boolean, nextDueDate: string | null }) {
   const router = useRouter()
   return (
     <View style={styles.done}>
@@ -75,13 +76,13 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
       <Text accessibilityRole="header" style={styles.doneTitle}>今日の分は終わりました</Text>
       <Text style={styles.doneLead}>
         {nextDueDate && `次の復習は ${formatDayLabel(nextDueDate)} です。`}
-        問題を解くと、新しい単語が増えます。
+        {isNewWordLimitReached ? "新しい単語は明日また出ます。" : "問題を解くと、新しい単語が増えます。"}
       </Text>
       <View style={styles.doneActions}>
         {/**
           * 1 回分はタブの上に積んだスタックなので、dismissTo で問題のタブへ戻る
           */}
-        <PrimaryButton label="問題を解く" onPress={() => router.dismissTo("/passages")} />
+        <PrimaryButton label={isNewWordLimitReached ? "問題一覧へ" : "問題を解く"} onPress={() => router.dismissTo("/passages")} />
         <SecondaryButton label="単語帳のトップへ" onPress={() => router.back()} />
       </View>
     </View>
@@ -94,10 +95,15 @@ function SessionDone({ nextDueDate }: { nextDueDate: string | null }) {
  */
 export function VocabularySession({
   cards,
+  isNewWordLimitReached,
   nextDueDate,
   onRestart,
 }: {
   cards: VocabularyCard[]
+  /**
+   * カードが無いときに、新しい単語を 1 日の上限まで出し終えた日か（まだ出ていない単語は明日また出る）
+   */
+  isNewWordLimitReached: boolean
   nextDueDate: string | null
   onRestart: () => void
 }) {
@@ -150,7 +156,7 @@ export function VocabularySession({
       <SessionTopBar answeredCount={answers.length} sound={soundEffects} total={cards.length} />
       {cards.length === 0 ? (
         <View style={styles.body}>
-          <SessionDone nextDueDate={nextDueDate} />
+          <SessionDone isNewWordLimitReached={isNewWordLimitReached} nextDueDate={nextDueDate} />
         </View>
       ) : currentCard ? (
         <>

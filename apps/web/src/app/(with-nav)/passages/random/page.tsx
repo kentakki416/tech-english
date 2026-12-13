@@ -2,7 +2,6 @@ import { redirect } from "next/navigation"
 
 import { buildPassageListPath, parsePassageSearchParams } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
-import { ApiClientError } from "@/libs/api-client"
 import { redirectIfSessionRejected } from "@/libs/session"
 
 type Props = {
@@ -15,15 +14,9 @@ type Props = {
  */
 export default async function RandomPassagePage({ searchParams }: Props) {
   const filter = parsePassageSearchParams(await searchParams)
-  const randomPassageId = await passageApi
-    .getRandom(filter)
-    .then(result => result.id)
-    .catch(async (error: unknown) => {
-      if (error instanceof ApiClientError && error.status === 404) return null
-      return redirectIfSessionRejected(error)
-    })
+  const randomPassage = await passageApi.getRandom(filter).catch(redirectIfSessionRejected)
   /**
    * redirect は例外で実現されるので try / catch（.catch）の外で呼ぶ
    */
-  redirect(randomPassageId === null ? buildPassageListPath(filter) : `/passages/${randomPassageId}`)
+  redirect(randomPassage === null ? buildPassageListPath(filter) : `/passages/${randomPassage.id}`)
 }

@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useState } from "react"
+import { type ReactNode, useCallback, useState } from "react"
 
 import type { PassageAttributionResponse, ResultQuestion, SubmittedAttempt } from "@repo/api-schema"
 
+import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
@@ -13,6 +14,7 @@ import { PassageReader, type ReaderHighlight, type ReaderReadAloud } from "@/com
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
+import { useRememberedPassageListPath } from "@/components/features/passage/use-remembered-passage-list-path"
 import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-aloud/ReadAloudBar"
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
@@ -23,12 +25,16 @@ import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
+import { PARAGRAPH_PLAYBACK_UPSELL, type ProUpsell } from "@/features/plan/pro-upsell"
+import type { ReadAloudEntitlements } from "@/features/read-aloud/read-aloud-entitlements"
+import { summarizeStreakRewards } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { defineClassNames } from "@/libs/class-names"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 import { useIsFirstViewAfterSubmit } from "./use-first-view-after-submit"
+import { WordLookupRow } from "./WordLookupRow"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
@@ -179,14 +185,22 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 
 /**
  * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
- * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の問題へのリンクも出す
+ * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の問題一覧）へのリンクも出す。
+ * footerAd（広告の枠）は最後の設問の解説の下に置く
  */
 export function ResultScreen({
+  footerAd,
   isJustSubmitted,
+  readAloudEntitlements,
   result,
   xpTotal,
 }: {
+  footerAd?: ReactNode
   isJustSubmitted: boolean
+  /**
+   * 読み上げの Pro だけの使い方を使えるか。使えないものは、押すと Pro の案内を出す
+   */
+  readAloudEntitlements: ReadAloudEntitlements
   result: SubmittedAttempt
   xpTotal: number | null
 }) {
@@ -197,9 +211,9 @@ export function ResultScreen({
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
   const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
   /**
-   * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す
+   * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す（節目のお祝いも開き直しで 2 回出さない）
    */
-  const streakDays = isFirstViewAfterSubmit && result.rewards.streak.is_first_of_day ? result.rewards.streak.current : null
+  const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards.streak]) : null
 
   /**
    * 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない。画面の上から読み始めるため）
@@ -221,10 +235,11 @@ export function ResultScreen({
   /**
    * 結果画面で聞いた段落は数えない（onBlockListened を渡さない）。開いただけでは再生しない
    */
-  const readAloud = useReadAloud({ attemptId: result.id, blocks: result.blocks })
+  const readAloud = useReadAloud({ attemptId: result.id, blocks: result.blocks, canChangeRate: readAloudEntitlements.can_change_playback_rate })
   const { playBlock: playReadAloudBlock } = readAloud
-  const autoScroll = useReadingAutoScroll(readAloud.playback?.blockIndex ?? null)
+  const autoScroll = useReadingAutoScroll(readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
   const { resumeFollowing } = autoScroll
+  const [readAloudUpsell, setReadAloudUpsell] = useState<ProUpsell | null>(null)
 
   const highlightEvidence = questions.find(question => question.id === highlightQuestionId)?.evidence ?? null
   const highlight: ReaderHighlight | null = highlightEvidence
@@ -234,6 +249,7 @@ export function ResultScreen({
   const elapsedSeconds = result.elapsed_seconds
   const timeLimitSeconds = result.time_limit_seconds
   const retryHref = buildRetryHref(result.passage)
+  const passageListPath = useRememberedPassageListPath()
 
   /**
    * 間違えた設問を全部開き、最初の 1 つへスクロールしてその設問のボタンにフォーカスを移す
@@ -312,18 +328,22 @@ export function ResultScreen({
   }
 
   /**
-   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する
+   * 段落 1 つの読み上げを再生・一時停止し、読み上げ中の段落を追うスクロールを再開する。段落ごとに再生できないときは、Pro の案内を出す
    */
   const playBlock = useCallback((blockIndex: number) => {
+    if (!readAloudEntitlements.can_play_by_paragraph) {
+      setReadAloudUpsell(PARAGRAPH_PLAYBACK_UPSELL)
+      return
+    }
     resumeFollowing()
     playReadAloudBlock(blockIndex)
-  }, [playReadAloudBlock, resumeFollowing])
+  }, [playReadAloudBlock, readAloudEntitlements.can_play_by_paragraph, resumeFollowing])
 
   const readerReadAloud: ReaderReadAloud = {
     activeBlockIndex: readAloud.playback?.blockIndex ?? null,
     isAvailable: readAloud.availability === "ready",
     playingBlockIndex: readAloud.playback?.mode === "block" && readAloud.playback.isPlaying ? readAloud.playback.blockIndex : null,
-    reading: readAloud.reading,
+    reading: readAloudEntitlements.can_follow_highlight ? readAloud.reading : null,
     onPlayBlock: playBlock,
   }
 
@@ -332,7 +352,7 @@ export function ResultScreen({
       <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas/95 px-3 backdrop-blur sm:px-4">
         <Link
           className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:bg-raised hover:text-fg ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}
-          href="/passages"
+          href={passageListPath}
         >
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path d="M15 18l-6-6 6-6" />
@@ -346,7 +366,7 @@ export function ResultScreen({
         <div className="ml-auto hidden items-start gap-2 lg:flex">
           <ButtonLink href="/" size="sm" variant="ghost">ホームへ</ButtonLink>
           {retryHref !== null && <ButtonLink href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>}
-          <ButtonLink href="/passages/random" size="sm">次の問題を解く</ButtonLink>
+          <ButtonLink href={passageListPath} size="sm">次の記事を選ぶ</ButtonLink>
         </div>
       </header>
 
@@ -378,17 +398,20 @@ export function ResultScreen({
             */}
           <div className="pointer-events-none sticky bottom-[calc(var(--bottom-action-bar-h,73px)+12px)] z-10 mx-auto mt-8 max-w-3xl pl-11 sm:pl-14 lg:bottom-0">
             <div className="pointer-events-auto">
-              {readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
+              {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onClick={resumeFollowing} />}
               <ReadAloudBar
                 availability={readAloud.availability}
                 blocks={result.blocks}
+                canChangeRate={readAloudEntitlements.can_change_playback_rate}
                 isShortcutVisible={false}
                 playback={readAloud.playback}
                 progress={readAloud.progress}
                 rate={readAloud.rate}
+                upsell={readAloudUpsell}
                 onRateChange={readAloud.setRate}
                 onStop={readAloud.stop}
                 onToggle={toggleReadAloud}
+                onUpsellChange={setReadAloudUpsell}
               />
             </div>
           </div>
@@ -400,7 +423,7 @@ export function ResultScreen({
               hasChime={reaction.motion === "celebrate"}
               isAnimated={isFirstViewAfterSubmit}
               reaction={reaction}
-              streakDays={streakDays}
+              streak={streak}
               wrongAnswers={reaction.motion === "encourage" ? { count: wrongQuestions.length, onShow: showWrongAnswers } : null}
             >
               {/**
@@ -531,6 +554,8 @@ export function ResultScreen({
             })}
           </section>
 
+          {footerAd && <div className={`border-b border-line px-5 py-6 sm:px-6 ${AD_SLOT_CONTAINER_CLASS}`}>{footerAd}</div>}
+
           <section className="border-b border-line px-5 py-5 sm:px-6">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-sm font-semibold text-fg">調べた単語</h2>
@@ -542,15 +567,7 @@ export function ResultScreen({
               <p className="mt-3 text-[13px] text-fg-muted">この挑戦では単語を調べていません。</p>
             ) : (
               <ul className="mt-3 divide-y divide-line">
-                {result.word_lookups.map((lookup, index) => (
-                  <li key={`${lookup.source}-${lookup.lemma}-${index}`} className="flex items-baseline gap-3 py-2.5">
-                    <span className="w-28 shrink-0 font-reading text-[15px] break-words text-fg">{lookup.surface}</span>
-                    <span className="min-w-0 flex-1 text-[13px] leading-relaxed text-fg-muted">{lookup.meaning_ja ?? "―"}</span>
-                    <span className={`shrink-0 text-[11px] ${lookup.source === "glossary" ? "text-primary" : "text-fg-faint"}`}>
-                      {lookup.source === "glossary" ? "文脈" : "辞書"}
-                    </span>
-                  </li>
-                ))}
+                {result.word_lookups.map((lookup, index) => <WordLookupRow key={`${lookup.source}-${lookup.lemma}-${index}`} lookup={lookup} />)}
               </ul>
             )}
           </section>
@@ -564,7 +581,7 @@ export function ResultScreen({
         */}
       <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-3 lg:hidden" placement="page-bottom" stickyBelow="lg">
         {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
-        <ButtonLink isBlock href="/passages/random">次の問題を解く</ButtonLink>
+        <ButtonLink isBlock href={passageListPath}>次の記事を選ぶ</ButtonLink>
       </BottomActionBar>
     </div>
   )

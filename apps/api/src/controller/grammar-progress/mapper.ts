@@ -82,9 +82,10 @@ export const convertGrammarSectionProgressToResponse = (view: GrammarSectionProg
 })
 
 /**
- * 文法の進みの一覧（節ごとの正解の数と完了した日時、章末テストごとの最高点・合格・提出の回数）を API のレスポンスの形にする
+ * 文法の進みの一覧（節ごとの正解の数と完了した日時、章末テストごとの最高点・合格・提出の回数、鍵のかかる章）を API のレスポンスの形にする
  */
 export const convertGrammarProgressToResponse = (view: GrammarProgressView): GetGrammarProgressResponse => ({
+  locked_chapter_keys: view.lockedChapterKeys,
   sections: view.sections.map((section) => ({
     completed_at: section.completedAt?.toISOString() ?? null,
     correct_count: section.correctCount,

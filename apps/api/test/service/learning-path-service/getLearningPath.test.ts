@@ -1,15 +1,20 @@
 import { getLearningPath } from "../../../src/service/learning-path-service"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
+import { buildCatalogWithProAlpha } from "../grammar-progress-service/fixtures"
+import { buildUserSubscription, createMockUserSubscriptionRepository } from "../plan-service/fixtures"
 
 const USER_ID = 7
 
+const DEPS = { now: new Date("2026-12-04T03:00:00.000Z"), promoProUntil: null }
+
 /**
- * GrammarContentRepository と LearningPathRepository の mock を持つ repo を作る
+ * GrammarContentRepository・LearningPathRepository・UserSubscriptionRepository（行が無いので Free）の mock を持つ repo を作る
  */
 const setup = () => ({
   grammarContentRepository: createMockGrammarContentRepository(),
   learningPathRepository: createMockLearningPathRepository(),
+  userSubscriptionRepository: createMockUserSubscriptionRepository(),
 })
 
 describe("getLearningPath", () => {
@@ -17,7 +22,7 @@ describe("getLearningPath", () => {
     it("新しいユーザーは、見える第 1 章のユニットの 1 つめの節が現在地で、埋まったマスを primary から読む", async () => {
       const repo = setup()
 
-      const result = await getLearningPath(USER_ID, repo)
+      const result = await getLearningPath(USER_ID, repo, DEPS)
 
       expect(result.ok).toBe(true)
       if (!result.ok) return
@@ -38,10 +43,32 @@ describe("getLearningPath", () => {
         buildPathCompletion({ id: 3, completedAt: new Date("2026-12-04T02:00:00.000Z"), tileKey: "alpha.test", tileKind: "grammar_test" }),
       ])
 
-      const result = await getLearningPath(USER_ID, repo)
+      const result = await getLearningPath(USER_ID, repo, DEPS)
 
       expect(result.ok && result.value.pendingCelebrationTileKeys).toEqual(["alpha.one", "alpha.test"])
       expect(result.ok && result.value.progress).toMatchObject({ currentTile: null, isCompleted: true })
+    })
+
+    it("Free では、Pro の章のユニットのマスを鍵にし、現在地にしない", async () => {
+      const repo = setup()
+      repo.grammarContentRepository.getCatalog.mockResolvedValue(buildCatalogWithProAlpha())
+
+      const result = await getLearningPath(USER_ID, repo, DEPS)
+
+      expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER_ID)
+      expect(result.ok && result.value.progress.currentTile).toBeNull()
+      expect(result.ok && result.value.progress.units[0].tiles.map((tile) => tile.state)).toEqual(["locked", "locked", "locked"])
+    })
+
+    it("Pro の購読があれば、Pro の章のユニットに鍵をかけない", async () => {
+      const repo = setup()
+      repo.grammarContentRepository.getCatalog.mockResolvedValue(buildCatalogWithProAlpha())
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ userId: USER_ID }))
+
+      const result = await getLearningPath(USER_ID, repo, DEPS)
+
+      expect(result.ok && result.value.progress.currentTile).toMatchObject({ key: "alpha.one" })
+      expect(result.ok && result.value.progress.units[0].tiles.map((tile) => tile.state)).toEqual(["current", "upcoming", "upcoming"])
     })
   })
 
@@ -50,7 +77,7 @@ describe("getLearningPath", () => {
       const repo = setup()
       repo.grammarContentRepository.getCatalog.mockResolvedValue({ parts: [] })
 
-      const result = await getLearningPath(USER_ID, repo)
+      const result = await getLearningPath(USER_ID, repo, DEPS)
 
       expect(result).toEqual({
         ok: true,
@@ -68,7 +95,7 @@ describe("getLearningPath", () => {
         buildPathCompletion({ id: 2, tileKey: "beta.test", tileKind: "grammar_test" }),
       ])
 
-      const result = await getLearningPath(USER_ID, repo)
+      const result = await getLearningPath(USER_ID, repo, DEPS)
 
       expect(result.ok && result.value.pendingCelebrationTileKeys).toEqual([])
       expect(result.ok && result.value.progress.currentTile).toMatchObject({ key: "alpha.one" })
@@ -78,7 +105,7 @@ describe("getLearningPath", () => {
       const repo = setup()
       repo.learningPathRepository.findCompletions.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(getLearningPath(USER_ID, repo)).rejects.toThrow()
+      await expect(getLearningPath(USER_ID, repo, DEPS)).rejects.toThrow()
     })
   })
 })

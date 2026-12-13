@@ -1,8 +1,9 @@
 "use client"
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react"
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 import { PathConnectors } from "@/components/features/path/PathConnectors"
+import { PathLockedTileCard } from "@/components/features/path/PathLockedTileCard"
 import { PathLumi } from "@/components/features/path/PathLumi"
 import { PathNextCard } from "@/components/features/path/PathNextCard"
 import { PathRewardCage } from "@/components/features/path/PathRewardCage"
@@ -19,18 +20,22 @@ import {
   buildNextCardEyebrow,
   buildTileAriaLabel,
   buildUnavailableTileHint,
-  findLastTileKey,
+  findLastUnlockedTileKey,
+  hasLockedTile,
   type LearningPathUnit,
+  resolveLockedTileReadHref,
   resolveTileHref,
   resolveTileIcon,
 } from "@/features/path/path-labels"
 import {
   buildTileLeft,
+  calculateCardBottomInset,
   calculateScrollTarget,
   calculateTileTop,
   calculateTrackHeight,
   buildNextCardTrackMargin,
   findStuckUnitKey,
+  isCardCoveredByNotice,
   NEXT_CARD_BELOW_SPACE,
   NEXT_CARD_FOOTER_SPACE,
   NEXT_CARD_SIDE_SPACE,
@@ -40,6 +45,7 @@ import {
   TILE_SPACING,
   type VerticalSpan,
 } from "@/features/path/path-layout"
+import { bottomNoticeStore } from "@/libs/bottom-notice"
 import { defineClassNames } from "@/libs/class-names"
 
 const HINT_DURATION_MS = 2500
@@ -91,13 +97,16 @@ type PathBoardProps = {
 
 /**
  * 学習パスのボード（ユニットごとのマス・つなぎの点線・報酬の籠・ルミ・次の 1 マスのカードと、張り付く縮めた帯）を出し、開いたときに現在地へ送る。
- * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし、まだ開かないマスを押すと、その理由を 2.5 秒出す
+ * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし、まだ届いていないマスを押すと、その理由を 2.5 秒出す。
+ * 鍵のマスを押すと、閉じるまで Pro の案内のカードを出す
  */
 export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, pendingCelebrationTileKeys, primaryAction, units, acknowledgeAction }: PathBoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
   const stickyBandRef = useRef<HTMLDivElement>(null)
   const boardWidth = useElementWidth(boardRef)
   const [unavailableTileHint, setUnavailableTileHint] = useState<{ message: string, tileKey: string } | null>(null)
+  const [lockedCardTileKey, setLockedCardTileKey] = useState<string | null>(null)
+  const closeLockedCard = useCallback(() => setLockedCardTileKey(null), [])
   /**
    * 隠すときも中身を残して消すので、出していたユニットを覚えておく
    */
@@ -116,15 +125,14 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   })
   const { display, hasCelebration } = celebration
   /**
-   * 全部の章を終えたときは、ルミとカードを最後のマスに置き、達成を地図に残す。
+   * 全部の章を終えたときは、ルミとカードを最後のマス（後ろの章が鍵なら、その前の最後のマス）に置き、達成を地図に残す。
    * カードは演出の間も api の現在地（跳び終える先）に置き、カードの行き先とマスを食い違わせない
    */
-  const lumiTileKey = celebration.lumiTileKey ?? findLastTileKey(units)
-  const cardTileKey = currentTileKey ?? findLastTileKey(units)
+  const lumiTileKey = celebration.lumiTileKey ?? findLastUnlockedTileKey(units)
+  const cardTileKey = currentTileKey ?? findLastUnlockedTileKey(units)
   const displayedLumiPose: LumiPose = celebration.lumiPose ?? (celebration.isPlaying ? lumiPose : settledLumiPose)
-  const lastUnitOrder = units.at(-1)?.order ?? 0
   /**
-   * 現在地へは開いたときの 1 回だけ送る（演出の途中で 1 マスごとに画面が動かないように）
+   * 現在地へ送る先は、開いたときのマスに決めておく（演出の途中で 1 マスごとに画面が動かないように）
    */
   const initialLumiTileKeyRef = useRef(lumiTileKey)
   const stickyUnit = units.find(unit => unit.key === stickyBand.unitKey)
@@ -163,29 +171,52 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
   useEffect(() => {
     const tileKey = initialLumiTileKeyRef.current
     if (tileKey === null) return
-    const tile = boardRef.current?.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)
-    if (!tile) return
-    const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]") ?? tile
-    const lumi = boardRef.current?.querySelector<HTMLElement>("[data-lumi-part=\"mover\"]") ?? tile
     /**
-     * 上のバーと下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin から読む
+     * 開いたときのマス（tileKey）とカードが画面に入る位置へ、画面をすぐに送る。今の位置のままでよいときは動かさない
      */
-    const cardStyle = getComputedStyle(card)
-    const anchor = stickyBandRef.current
-    const scrollTargetTop = calculateScrollTarget({
-      actionBottom: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect().bottom,
-      bottomInset: (Number.parseFloat(cardStyle.scrollMarginBottom) || 0) + CARD_BOTTOM_GAP,
-      cardBottom: card.getBoundingClientRect().bottom,
-      elementTop: tile.getBoundingClientRect().top,
-      lumiTop: hasCelebration ? lumi.getBoundingClientRect().top : undefined,
-      maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
-      scrollY: window.scrollY,
-      stickyBand: anchor ? readStuckStickyBandSpan(anchor) : undefined,
-      topInset: (Number.parseFloat(cardStyle.scrollMarginTop) || 0) + LUMI_TOP_GAP,
-      unitHeader: tile.closest("[data-unit-key]")?.querySelector("header")?.getBoundingClientRect(),
-      viewportHeight: window.innerHeight,
+    const scrollToCurrentTile = () => {
+      const tile = boardRef.current?.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)
+      if (!tile) return
+      const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]") ?? tile
+      const lumi = boardRef.current?.querySelector<HTMLElement>("[data-lumi-part=\"mover\"]") ?? tile
+      /**
+       * 上のバーと下のタブ（640px 未満）の高さは、AppShell が中身の要素に付ける scroll-margin から読む
+       */
+      const cardStyle = getComputedStyle(card)
+      const cardRect = card.getBoundingClientRect()
+      const anchor = stickyBandRef.current
+      const scrollTargetTop = calculateScrollTarget({
+        actionBottom: (card.querySelector("[data-next-card-action]") ?? card).getBoundingClientRect().bottom,
+        bottomInset: calculateCardBottomInset({
+          card: cardRect,
+          gap: CARD_BOTTOM_GAP,
+          marginBottom: Number.parseFloat(cardStyle.scrollMarginBottom) || 0,
+          notice: bottomNoticeStore.read()?.getBoundingClientRect() ?? null,
+          viewportHeight: window.innerHeight,
+        }),
+        cardBottom: cardRect.bottom,
+        elementTop: tile.getBoundingClientRect().top,
+        lumiTop: hasCelebration ? lumi.getBoundingClientRect().top : undefined,
+        maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
+        scrollY: window.scrollY,
+        stickyBand: anchor ? readStuckStickyBandSpan(anchor) : undefined,
+        topInset: (Number.parseFloat(cardStyle.scrollMarginTop) || 0) + LUMI_TOP_GAP,
+        unitHeader: tile.closest("[data-unit-key]")?.querySelector("header")?.getBoundingClientRect(),
+        viewportHeight: window.innerHeight,
+      })
+      if (scrollTargetTop !== null) window.scrollTo({ behavior: "instant", top: scrollTargetTop })
+    }
+    scrollToCurrentTile()
+    /**
+     * 画面の下の知らせは、最初に送った後（ハイドレーションの後）に開く。覆わないときに送り直すと、知らせの分だけ伸びたページの終わりへ
+     * 画面が動くので、覆うときだけ送り直す
+     */
+    return bottomNoticeStore.subscribeOpen(() => {
+      const card = boardRef.current?.querySelector<HTMLElement>("[data-next-card-side]")
+      const notice = bottomNoticeStore.read()
+      if (!card || !notice) return
+      if (isCardCoveredByNotice({ card: card.getBoundingClientRect(), gap: CARD_BOTTOM_GAP, notice: notice.getBoundingClientRect() })) scrollToCurrentTile()
     })
-    if (scrollTargetTop !== null) window.scrollTo({ behavior: "instant", top: scrollTargetTop })
   }, [hasCelebration])
 
   useEffect(() => {
@@ -263,7 +294,15 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                       state={displayedTile.state}
                       tileKey={tile.key}
                       top={calculateTileTop(tileIndex)}
-                      onUnavailablePress={() => setUnavailableTileHint({ message: buildUnavailableTileHint(displayedTile), tileKey: tile.key })}
+                      onUnavailablePress={() => {
+                        if (displayedTile.state === "locked") {
+                          setUnavailableTileHint(null)
+                          setLockedCardTileKey(tile.key)
+                          return
+                        }
+                        setLockedCardTileKey(null)
+                        setUnavailableTileHint({ message: buildUnavailableTileHint(displayedTile), tileKey: tile.key })
+                      }}
                     />
                   )
                 })}
@@ -298,7 +337,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                     <PathNextCard
                       key={tile.key}
                       action={primaryAction}
-                      eyebrow={buildNextCardEyebrow({ isPathCompleted: isCompleted, tileCount: unit.tiles.length, tileIndex, unitOrder: lastUnitOrder })}
+                      eyebrow={buildNextCardEyebrow({ isPathCompleted: isCompleted, tileCount: unit.tiles.length, tileIndex, unitOrder: unit.order })}
                       footer={cardFooter}
                       isReward={tileIndex === lastTileIndex}
                       offset={offset}
@@ -316,6 +355,15 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                     {unavailableTileHint.message}
                   </p>
                 ))}
+                {unit.tiles.map((tile, tileIndex) => lockedCardTileKey === tile.key && (
+                  <PathLockedTileCard
+                    key={tile.key}
+                    left={`clamp(calc(min(100cqw - 16px, 280px) / 2 + 8px), ${buildTileLeft(resolveTileOffset(tileIndex, unitIndex))}, calc(100cqw - min(100cqw - 16px, 280px) / 2 - 8px))`}
+                    readHref={resolveLockedTileReadHref(tile)}
+                    top={calculateTileTop(tileIndex) + 52}
+                    onClose={closeLockedCard}
+                  />
+                ))}
               </div>
             </div>
           )
@@ -325,7 +373,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
       {isCompleted && !celebration.isPlaying && (
         <p className="mt-4 flex items-center justify-center gap-2.5 text-[13px] text-fg-muted">
           <span aria-hidden className="size-2.5 rounded-full bg-line-strong" />
-          次の章を準備しています
+          {hasLockedTile(units) ? "残りの章の問題は Pro で解けます" : "次の章を準備しています"}
         </p>
       )}
     </section>

@@ -2,6 +2,7 @@ import { attemptAnswers, users } from "@repo/db"
 
 import { DrizzleAdminStatsRepository } from "../../src/repository/drizzle/admin-stats-repository"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../controller/setup"
+import { insertGrammarActivity, insertGrammarAnswer } from "../fixture/grammar-progress"
 import { createSubmittedAttempt } from "../fixture/learning-record"
 import { insertAttemptUser, insertGeneratedPassage, insertReadingAttempt } from "../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../fixture/vocabulary"
@@ -108,6 +109,25 @@ describe("AdminStatsRepository", () => {
         expect(await adminStatsRepository.summarizeOverview(RANGE)).toMatchObject({ activeUsers: 3, newUsers: 2, totalUsers: 4 })
       })
 
+      it("学習したユーザーは文法の活動だけの人も 1 人に数え、問題と文法の両方の人も 1 人。期間の外の文法の活動は数えない", async () => {
+        const passage = await insertPassageWithQuestions()
+        const grammarOnly = await insertAttemptUser()
+        const solverAndGrammar = await insertAttemptUser()
+        const outOfRange = await insertAttemptUser()
+        await insertGrammarActivity(grammarOnly.id, {
+          createdAt: parseIsoDate("2026-10-13T00:00:00.000Z"),
+          kind: "complete",
+          sectionKey: "alpha.one",
+          studyDate: "2026-10-13",
+        })
+        await submitAttemptAt(passage, solverAndGrammar.id, parseIsoDate("2026-10-12T00:00:00.000Z"))
+        await insertGrammarAnswer(solverAndGrammar.id, { createdAt: parseIsoDate("2026-10-12T00:00:00.000Z") })
+        await insertGrammarAnswer(outOfRange.id, { createdAt: parseIsoDate("2026-10-08T14:59:59.999Z") })
+        await insertGrammarAnswer(outOfRange.id, { createdAt: RANGE.to })
+
+        expect(await adminStatsRepository.summarizeOverview(RANGE)).toMatchObject({ activeUsers: 2, solvedAttempts: 1, solvedUsers: 1 })
+      })
+
       it("from が null（全期間）なら下限なしで数える", async () => {
         const passage = await insertPassageWithQuestions()
         const user = await insertAttemptUser()
@@ -181,19 +201,50 @@ describe("AdminStatsRepository", () => {
         expect(points.map((point) => point.solvedAttempts)).toEqual([1, 0, 0, 1])
       })
 
-      it("週ごと：日本時間の月曜で区切り、登録・単語帳の答えも同じ週に数える", async () => {
+      it("日ごと：文法の活動だけの日も学習したユーザーに数え、解いた回数には数えない。日本時間の日で区切る", async () => {
+        const passage = await insertPassageWithQuestions()
+        const solverAndGrammar = await insertAttemptUser()
+        const grammarOnly = await insertAttemptUser()
+        await submitAttemptAt(passage, solverAndGrammar.id, parseIsoDate("2026-10-12T00:00:00.000Z"))
+        await insertGrammarAnswer(solverAndGrammar.id, { createdAt: parseIsoDate("2026-10-12T01:00:00.000Z") })
+        await insertGrammarActivity(grammarOnly.id, {
+          createdAt: parseIsoDate("2026-10-12T14:59:59.000Z"),
+          kind: "complete",
+          sectionKey: "alpha.one",
+          studyDate: "2026-10-12",
+        })
+        await insertGrammarActivity(grammarOnly.id, {
+          createdAt: parseIsoDate("2026-10-12T15:00:00.000Z"),
+          kind: "test",
+          sectionKey: "alpha.test",
+          studyDate: "2026-10-13",
+        })
+
+        const points = await adminStatsRepository.findOverviewSeries({ bucket: "day", fromDate: "2026-10-11", toDate: "2026-10-13" })
+
+        expect(points.map((point) => [point.date, point.solvedAttempts, point.activeUsers])).toEqual([
+          ["2026-10-11", 0, 0],
+          ["2026-10-12", 1, 2],
+          ["2026-10-13", 0, 1],
+        ])
+      })
+
+      it("週ごと：日本時間の月曜で区切り、登録・単語帳の答え・文法の活動も同じ週に数える", async () => {
         const passage = await insertPassageWithQuestions()
         const user = await insertUserCreatedAt(parseIsoDate("2026-10-04T15:00:00.000Z"))
         await submitAttemptAt(passage, user.id, parseIsoDate("2026-10-11T14:59:00.000Z"))
         await submitAttemptAt(passage, user.id, parseIsoDate("2026-10-11T15:00:00.000Z"))
         const card = await insertVocabularyCard(user.id, { lemma: "effect" })
         await insertVocabularyReview(user.id, card.id, { createdAt: parseIsoDate("2026-10-12T00:00:00.000Z") })
+        const grammarOnly = await insertAttemptUser()
+        await insertGrammarAnswer(grammarOnly.id, { createdAt: parseIsoDate("2026-10-11T14:59:00.000Z") })
+        await insertGrammarAnswer(grammarOnly.id, { createdAt: parseIsoDate("2026-10-11T15:00:00.000Z") })
 
         const points = await adminStatsRepository.findOverviewSeries({ bucket: "week", fromDate: "2026-10-05", toDate: "2026-10-12" })
 
         expect(points).toEqual([
-          { activeUsers: 1, date: "2026-10-05", newUsers: 1, solvedAttempts: 1 },
-          { activeUsers: 1, date: "2026-10-12", newUsers: 0, solvedAttempts: 1 },
+          { activeUsers: 2, date: "2026-10-05", newUsers: 1, solvedAttempts: 1 },
+          { activeUsers: 2, date: "2026-10-12", newUsers: 0, solvedAttempts: 1 },
         ])
       })
 

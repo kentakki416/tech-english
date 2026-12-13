@@ -32,12 +32,12 @@ type AdminUserListRow = {
 }
 
 /**
- * admin のユーザー一覧の並べ替えの式（u は users、a は提出の集計、v は単語帳の答えの集計）。出力の別名ではなく式で書く
+ * admin のユーザー一覧の並べ替えの式（u は users、a は提出の集計、v は単語帳の答えの集計、g は文法の活動の集計）。出力の別名ではなく式で書く
  * （別名は入力の列と同じ名前があり、式で包むと入力の列に解決が変わって並びが黙って変わるため）
  */
 const ADMIN_USER_SORT_EXPRESSIONS: Record<AdminUserSort, SQL> = {
   created_at: sql`u.created_at`,
-  last_studied_date: sql`GREATEST(a.last_date, v.last_date)`,
+  last_studied_date: sql`GREATEST(a.last_date, v.last_date, g.last_date)`,
   solved_attempts: sql`coalesce(a.solved_attempts, 0)`,
 }
 
@@ -60,13 +60,13 @@ export class DrizzleUserRepository implements UserRepository {
       ? sql`TRUE`
       : sql`(u.name ILIKE ${buildContainsLikePattern(query.q)} ESCAPE '\\' OR u.email ILIKE ${buildContainsLikePattern(query.q)} ESCAPE '\\')`
     /**
-     * users に、提出の数と最後の study_date・単語帳の最後の study_date・ログイン方法を、それぞれユーザーごとに束ねて left join する
+     * users に、提出の数と最後の study_date・単語帳の最後の study_date・文法の最後の study_date・ログイン方法を、それぞれユーザーごとに束ねて left join する
      */
     const userListSelect = sql`
       SELECT u.id, u.avatar_url, u.email, u.name, u.timezone,
              u.created_at::text AS created_at, u.updated_at::text AS updated_at,
              coalesce(a.solved_attempts, 0) AS solved_attempts,
-             GREATEST(a.last_date, v.last_date)::text AS last_studied_date,
+             GREATEST(a.last_date, v.last_date, g.last_date)::text AS last_studied_date,
              coalesce(p.providers, '{}') AS providers,
              count(*) OVER () AS total
         FROM users u
@@ -75,6 +75,7 @@ export class DrizzleUserRepository implements UserRepository {
             FROM reading_attempts WHERE status = 'submitted' GROUP BY user_id
         ) a ON a.user_id = u.id
         LEFT JOIN (SELECT user_id, max(study_date) AS last_date FROM vocabulary_reviews GROUP BY user_id) v ON v.user_id = u.id
+        LEFT JOIN (SELECT user_id, max(study_date) AS last_date FROM grammar_activities GROUP BY user_id) g ON g.user_id = u.id
         LEFT JOIN (
           SELECT user_id, array_agg(DISTINCT provider ORDER BY provider) AS providers FROM auth_accounts GROUP BY user_id
         ) p ON p.user_id = u.id

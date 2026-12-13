@@ -72,9 +72,10 @@ export const grammarTestResultItemSchema = z.object({
 
 /**
  * 自分の文法の進みのレスポンススキーマ。sections は始めた節（行のある節）のうち今の中身に見えるものを section_key の昇順に、
- * tests は章末テストを採点した章
+ * tests は章末テストを採点した章、locked_chapter_keys は今のプランでは確認問題と章末テストに鍵がかかる章（解説は読める）を目次の順に
  */
 export const getGrammarProgressResponseSchema = z.object({
+  locked_chapter_keys: z.array(z.string()),
   sections: z.array(
     z.object({
       completed_at: z.string().nullable(),

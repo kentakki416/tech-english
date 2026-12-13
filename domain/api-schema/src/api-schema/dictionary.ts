@@ -22,6 +22,10 @@ export const lookupDictionaryQueryStringSchema = z.object({
 export const lookupDictionaryResponseSchema = z.object({
   headword: z.string(),
   meaning_ja: z.string(),
+  /**
+   * 記号を外し、前から数個の語義の訳語を並べた短い意味
+   */
+  short_meaning_ja: z.string(),
 })
 
 export type LookupDictionaryQueryString = z.infer<typeof lookupDictionaryQueryStringSchema>

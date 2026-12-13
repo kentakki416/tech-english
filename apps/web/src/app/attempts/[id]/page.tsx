@@ -9,6 +9,8 @@ import { ExpiredAttemptNotice } from "@/components/features/attempt/ExpiredAttem
 import { SolvingScreen } from "@/components/features/attempt/SolvingScreen"
 import { AppShell } from "@/components/features/navigation/AppShell"
 import { attemptApi } from "@/features/attempt/attempt.api"
+import { planApi } from "@/features/plan/plan.api"
+import { pickReadAloudEntitlements } from "@/features/read-aloud/read-aloud-entitlements"
 import { ApiClientError } from "@/libs/api-client"
 import { resolveLoadedPageTitle } from "@/libs/page-title"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -50,12 +52,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * 期限切れなら端末の途中経過を消し、期限切れの知らせと次の行き先をナビの中に表示する
  */
 export default async function AttemptPage({ params }: Props) {
-  const attempt = await loadAttempt((await params).id).catch(redirectIfSessionRejected)
+  const { id } = await params
+  /**
+   * プランは読み上げの Pro だけの使い方を出すかを決めるためだけに取る。取れなくても解答は始められる（読み上げは全文の等速だけ）
+   */
+  const [attempt, userPlan] = await Promise.all([
+    loadAttempt(id),
+    planApi.get().catch(() => null),
+  ]).catch(redirectIfSessionRejected)
   if (attempt === null) notFound()
 
   switch (attempt.status) {
   case "in_progress":
-    return <SolvingScreen attempt={attempt} submitAction={submitAttemptAction.bind(null, attempt.id)} />
+    return (
+      <SolvingScreen
+        attempt={attempt}
+        readAloudEntitlements={pickReadAloudEntitlements(userPlan?.entitlements ?? null)}
+        submitAction={submitAttemptAction.bind(null, attempt.id)}
+      />
+    )
   case "submitted":
     redirect(`/attempts/${attempt.id}/result`)
   case "expired":

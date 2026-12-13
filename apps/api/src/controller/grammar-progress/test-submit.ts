@@ -18,6 +18,7 @@ import {
   StreakRescueRepository,
   TransactionRunner,
   UserRepository,
+  UserSubscriptionRepository,
 } from "../../repository"
 import * as service from "../../service"
 import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
@@ -33,11 +34,14 @@ export class GrammarTestSubmitController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _userSubscriptionRepository: UserSubscriptionRepository,
     private _eventTracker: EventTracker,
+    private _promoProUntil: Date | null,
   ) {}
 
   /**
-   * 章末テストの答えをまとめて採点して記録し、正答数・合格したか・最高点と設問ごとの正誤を、その活動で得た報酬（XP・連続日数・学習パスで埋めたマス）と合わせて返す。同じ client_activity_id の再送は採点し直さない
+   * 章末テストの答えをまとめて採点して記録し、正答数・合格したか・最高点と設問ごとの正誤を、その活動で得た報酬（XP・連続日数・学習パスで埋めたマス）と合わせて返す。同じ client_activity_id の再送は採点し直さない。
+   * 今のプランでは鍵のかかる章なら 403 を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(submitGrammarTestPathParamSchema, req.params)
@@ -60,8 +64,9 @@ export class GrammarTestSubmitController {
         streakRescueRepository: this._streakRescueRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
+        userSubscriptionRepository: this._userSubscriptionRepository,
       },
-      { eventTracker: this._eventTracker, now },
+      { eventTracker: this._eventTracker, now, promoProUntil: this._promoProUntil },
     )
     if (!submission.ok) {
       return sendError(req, res, submission.error)

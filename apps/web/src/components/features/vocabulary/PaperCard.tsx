@@ -1,16 +1,12 @@
 import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
-import { splitDictionarySenses } from "@/components/features/passage/passage-text"
+import { describeCardSource } from "@/features/vocabulary/vocabulary-session"
 
+import { CardMeaning } from "./CardMeaning"
 import { type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
 import { SentenceText } from "./SentenceText"
 
 export type VocabularyCard = GetVocabularySessionResponse["cards"][number]
-
-/**
- * 裏に出す辞書の語義の数。多い単語（EJDict の run など）は先頭から出し、残りは「…」にする（紙の高さは決まっているので、はみ出さないように）
- */
-const MAX_SENSES = 4
 
 /**
  * 束の後ろの 2 枚。手前のカードと合わせて 3 枚に見えるよう、1 枚ごとに下へずらし、横にも少しずらして傾ける。
@@ -90,9 +86,10 @@ function WordHeading({ card, pronunciation, size }: { card: VocabularyCard, pron
 }
 
 /**
- * 単語カードの表を出す。語句・原形・品詞と発音のボタン、例文（あれば）と例文の発音のボタン、出典の記事の題名を並べ、初めて出る単語には「新しい単語」の印を付ける
+ * 単語カードの表を出す。語句・原形・品詞と発音のボタン、例文（あれば）と例文の発音のボタン、出どころ（記事の題名か例文の出典）を並べ、初めて出る単語には「新しい単語」の印を付ける
  */
 export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
+  const source = describeCardSource(card)
   return (
     <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10">
       {card.stage === null && (
@@ -113,17 +110,15 @@ export function PaperCardFront({ card, pronunciation }: { card: VocabularyCard, 
           </div>
         )}
       </div>
-      <p className="mt-4 truncate text-center font-reading text-xs text-ink-faint italic">— {card.passage.title} より</p>
+      {source && <p className="mt-4 truncate text-center font-reading text-xs text-ink-faint italic">— {source}</p>}
     </div>
   )
 }
 
 /**
- * 単語カードの裏を出す。小さな見出しの語句と例文、意味（辞書の語義は MAX_SENSES 個まで、残りは「…」）、補足、意味の出どころ（この文での意味か英和辞書か）を並べる
+ * 単語カードの裏を出す。小さな見出しの語句と例文、意味と補足と意味の出どころ（CardMeaning）を並べる
  */
 export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, pronunciation?: PronunciationControls }) {
-  const allSenses = card.meaning_source === "dictionary" ? splitDictionarySenses(card.meaning_ja) : [card.meaning_ja]
-  const senses = allSenses.length > MAX_SENSES ? [...allSenses.slice(0, MAX_SENSES), "…"] : allSenses
   return (
     <div className="flex h-full flex-col px-6 pt-12 pb-5 sm:px-10">
       <WordHeading card={card} pronunciation={pronunciation} size="sm" />
@@ -139,18 +134,7 @@ export function PaperCardBack({ card, pronunciation }: { card: VocabularyCard, p
         <div className="mt-1"><SentenceSoundButton align="start" controls={pronunciation} /></div>
       )}
       <div className="my-4 border-t border-dashed border-ink-faint/50" />
-      <div className="flex-1">
-        <div className="space-y-1">
-          {senses.map((sense, index) => (
-            <p key={index} className="text-[19px] leading-snug font-semibold text-ink [word-break:auto-phrase] sm:text-[22px]">{sense}</p>
-          ))}
-        </div>
-        {card.note_ja && <p className="mt-3 border-l-2 border-ink-primary/40 pl-3 text-[13px] leading-relaxed text-ink-muted">{card.note_ja}</p>}
-      </div>
-      <p className="mt-4 flex items-center gap-1.5 text-[11px] text-ink-muted">
-        <span className={`size-1.5 rounded-full ${card.meaning_source === "glossary" ? "bg-primary" : "bg-ink-faint"}`} />
-        {card.meaning_source === "glossary" ? "この文での意味" : "英和辞書（一般的な意味）"}
-      </p>
+      <CardMeaning word={card} />
     </div>
   )
 }

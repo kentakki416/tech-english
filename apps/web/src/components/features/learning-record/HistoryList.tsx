@@ -1,57 +1,43 @@
 "use client"
 
-import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 
-import type { GetUserAttemptsResponse, LearningRecordAttemptResponse } from "@repo/api-schema"
+import type { GetUserHistoryResponse } from "@repo/api-schema"
 
+import { StudyHistoryEntryRow } from "@/components/features/learning-record/StudyHistoryEntryRow"
 import { Button, ButtonLink } from "@/components/ui/Button"
-import { ScoreSquares } from "@/components/ui/ScoreSquares"
-import { formatDateHeading, formatSeconds } from "@/libs/format"
+import { getStudyHistoryEntryKey } from "@/features/learning-record/study-history"
+import { formatDateHeading, formatStudyMinutes } from "@/libs/format"
 
 /**
- * 挑戦を学習日（study_date）ごとにまとめ、日付とその日の挑戦の組の並びを返す。日付の並びと各日の挑戦の並びは、受け取った順（提出日時の新しい順）のまま
- */
-const groupAttemptsByStudyDate = (attempts: LearningRecordAttemptResponse[]): { attempts: LearningRecordAttemptResponse[], date: string }[] => {
-  const attemptsByStudyDate = new Map<string, LearningRecordAttemptResponse[]>()
-  for (const attempt of attempts) {
-    const sameDateAttempts = attemptsByStudyDate.get(attempt.study_date)
-    if (sameDateAttempts) sameDateAttempts.push(attempt)
-    else attemptsByStudyDate.set(attempt.study_date, [attempt])
-  }
-  return Array.from(attemptsByStudyDate, ([date, dateAttempts]) => ({ attempts: dateAttempts, date }))
-}
-
-/**
- * 提出した挑戦を学習日の見出しごとに、時刻・題名・正誤のマス・かかった時間・アシストの有無の行で並べ、行を押すとその挑戦の結果画面へ進む。
- * 「さらに表示」を押すと、Route Handler（`/api/user/attempts`）から続きを取得して後ろに足す。挑戦が 1 つも無ければ、問題一覧へのボタンだけを出す
+ * 学習履歴を、学習した日の見出し（日付と合計の学習時間）ごとに、読解・文法・単語帳の行を時刻の新しい順で並べる。行を押すとその学習の画面へ進む。
+ * 「さらに表示」を押すと、Route Handler（`/api/user/history`）から前の日の続きを取得して後ろに足す。学習した日が 1 つも無ければ、ホームへのボタンだけを出す
  */
 export function HistoryList({
-  initialAttempts,
+  initialDays,
   initialNextCursor,
 }: {
-  initialAttempts: LearningRecordAttemptResponse[]
-  initialNextCursor: number | null
+  initialDays: GetUserHistoryResponse["days"]
+  initialNextCursor: string | null
 }) {
-  const [attempts, setAttempts] = useState(initialAttempts)
+  const [days, setDays] = useState(initialDays)
   const [nextCursor, setNextCursor] = useState(initialNextCursor)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const studyDateGroups = useMemo(() => groupAttemptsByStudyDate(attempts), [attempts])
 
   /**
-   * nextCursor の続きの挑戦を `/api/user/attempts` から取得して attempts の後ろに足し、nextCursor を次の値にする。
+   * nextCursor より前の日の学習履歴を `/api/user/history` から取得して days の後ろに足し、nextCursor を次の値にする。
    * 失敗したら loadError に文言を入れる。続きが無い（nextCursor が null）ときは何もしない
    */
-  const loadMoreAttempts = async () => {
+  const loadMoreDays = async () => {
     if (nextCursor === null) return
     setIsLoadingMore(true)
     setLoadError(null)
     try {
-      const res = await fetch(`/api/user/attempts?${new URLSearchParams({ cursor: String(nextCursor) })}`)
+      const res = await fetch(`/api/user/history?${new URLSearchParams({ before: nextCursor })}`)
       if (!res.ok) throw new Error(`status ${res.status}`)
-      const page = await res.json() as GetUserAttemptsResponse
-      setAttempts(current => [...current, ...page.attempts])
+      const page = await res.json() as GetUserHistoryResponse
+      setDays(current => [...current, ...page.days])
       setNextCursor(page.next_cursor)
     } catch {
       setLoadError("読み込めませんでした。時間をおいて再度お試しください。")
@@ -60,11 +46,11 @@ export function HistoryList({
     }
   }
 
-  if (attempts.length === 0) {
+  if (days.length === 0) {
     return (
       <div className="mt-8 rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
-        <p className="text-base font-medium text-fg">まだ提出した挑戦はありません。</p>
-        <ButtonLink className="mt-5" href="/passages">問題一覧</ButtonLink>
+        <p className="text-base font-medium text-fg">まだ学習の記録はありません。</p>
+        <ButtonLink className="mt-5" href="/">ホームで学習をはじめる</ButtonLink>
       </div>
     )
   }
@@ -72,40 +58,21 @@ export function HistoryList({
   return (
     <>
       <div className="mt-8 space-y-8">
-        {studyDateGroups.map(group => (
-          <section key={group.date}>
-            <h2 className="text-sm text-fg-muted">{formatDateHeading(group.date)}</h2>
+        {days.map(day => (
+          <section key={day.date}>
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-sm text-fg-muted">{formatDateHeading(day.date)}</h2>
+              <p className="text-xs text-fg-faint tabular-nums">合計 {formatStudyMinutes(day.study_seconds)}</p>
+            </div>
             <ul className="mt-2 divide-y divide-line border-y border-line">
-              {group.attempts.map(attempt => (
-                <li key={attempt.id}>
-                  <Link
-                    className="group grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-3.5 outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-focus/60 sm:grid-cols-[3rem_minmax(0,1fr)_auto_4.5rem_4.5rem]"
-                    href={`/attempts/${attempt.id}/result`}
-                  >
-                    <span className="text-xs text-fg-faint tabular-nums">{attempt.submitted_time}</span>
-                    <span className="truncate font-reading text-[16px] text-fg group-hover:text-primary-bright">{attempt.title}</span>
-                    <span className="flex items-center gap-2 text-sm text-fg tabular-nums">
-                      <ScoreSquares
-                        results={Array.from({ length: attempt.question_count }, (_, index) => index < attempt.correct_count)}
-                        size="sm"
-                      />
-                      {attempt.correct_count}/{attempt.question_count}
-                    </span>
-                    <span className={`col-start-2 text-xs tabular-nums sm:col-start-auto sm:text-right sm:text-sm ${attempt.is_overtime ? "text-wrong" : "text-fg-muted"}`}>
-                      {formatSeconds(attempt.elapsed_seconds)}
-                      {attempt.is_overtime && <span className="ml-1 text-[11px]">超過</span>}
-                    </span>
-                    <span className="text-xs text-fg-faint sm:text-right">{attempt.used_assist ? "アシストあり" : "アシストなし"}</span>
-                  </Link>
-                </li>
-              ))}
+              {day.entries.map(entry => <StudyHistoryEntryRow key={getStudyHistoryEntryKey(entry)} entry={entry} />)}
             </ul>
           </section>
         ))}
       </div>
       {nextCursor !== null && (
         <div className="mt-6 flex flex-col items-center gap-2">
-          <Button isBusy={isLoadingMore} variant="secondary" onClick={loadMoreAttempts}>
+          <Button isBusy={isLoadingMore} variant="secondary" onClick={loadMoreDays}>
             {isLoadingMore ? "読み込み中…" : "さらに表示"}
           </Button>
           {loadError && <p className="text-sm text-wrong" role="alert">{loadError}</p>}

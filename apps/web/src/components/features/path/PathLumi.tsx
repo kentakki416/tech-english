@@ -1,5 +1,5 @@
-import { Lumi } from "@/components/ui/Lumi"
 import { LUMI_GROUND_RATIO, type LumiPose } from "@/components/ui/lumi-poses"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { buildTileLeft, PATH_LUMI_HEAD_HEIGHT, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
 
 const SQUASH_STYLE = { transformOrigin: `50% ${LUMI_GROUND_RATIO * 100}%` }
@@ -49,16 +49,16 @@ export function PathLumi({
               * 現在地はファーストビューにあり、ボードの中で一番大きい絵になるので、遅らせずに読む
               */}
             <span className="absolute inset-0" data-lumi-part="idle">
-              <Lumi isEager pose={pose} size={PATH_LUMI_SIZE} />
+              <MotionSettingLumi isEager pose={pose} size={PATH_LUMI_SIZE} />
             </span>
             {fadingPose && (
               <span className="absolute inset-0" data-lumi-part="fading">
-                <Lumi isEager pose={fadingPose} size={PATH_LUMI_SIZE} />
+                <MotionSettingLumi isEager pose={fadingPose} size={PATH_LUMI_SIZE} />
               </span>
             )}
             {hasJumpPose && (
               <span className="absolute inset-0 opacity-0" data-lumi-part="jump">
-                <Lumi isEager pose="jump" size={PATH_LUMI_SIZE} />
+                <MotionSettingLumi isEager pose="jump" size={PATH_LUMI_SIZE} />
               </span>
             )}
           </div>
@@ -66,7 +66,7 @@ export function PathLumi({
       </div>
       {preloadPoses.length > 0 && (
         <span hidden>
-          {preloadPoses.map(preloadPose => <Lumi key={preloadPose} isEager pose={preloadPose} size={PATH_LUMI_SIZE} />)}
+          {preloadPoses.map(preloadPose => <MotionSettingLumi key={preloadPose} isEager pose={preloadPose} size={PATH_LUMI_SIZE} />)}
         </span>
       )}
     </div>

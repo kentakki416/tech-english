@@ -1,10 +1,23 @@
-import { type Entitlements, getEntitlements, type ResolvedPlan, resolvePlan } from "@repo/domain"
-import { err, ok, Result, unauthorizedError } from "@repo/errors"
+import {
+  type DailyNewPassageUsage,
+  type Entitlements,
+  getEntitlements,
+  listLockedGrammarChapterKeys,
+  type Plan,
+  PLAN_LIMIT_ERROR_CODES,
+  PLANS,
+  type ResolvedPlan,
+  resolvePlan,
+  type User,
+} from "@repo/domain"
+import { err, forbiddenError, ok, Result, unauthorizedError } from "@repo/errors"
+import type { EventTracker } from "@repo/events"
 
-import type { ReadingAttemptRepository, UserRepository, UserSubscriptionRepository } from "../repository"
+import type { GrammarContentRepository, ReadingAttemptRepository, ReadOptions, UserRepository, UserSubscriptionRepository } from "../repository"
 
 export type UserPlanView = ResolvedPlan & {
   entitlements: Entitlements
+  plans: { entitlements: Entitlements, plan: Plan }[]
   usage: {
     dailyNewPassages: { limit: number | null, used: number }
   }
@@ -17,7 +30,7 @@ type PlanRepo = {
 }
 
 /**
- * ユーザーの今のプランと終わる日時、プランでできること、今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限を返す。
+ * ユーザーの今のプランと終わる日時、プランでできること、今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限、すべてのプラン（PLANS の順）のできることを返す。
  * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める。ユーザーが居なければ 401
  */
 export const getUserPlan = async (
@@ -42,6 +55,72 @@ export const getUserPlan = async (
     endsAt: resolvedPlan.endsAt,
     entitlements,
     plan: resolvedPlan.plan,
+    plans: PLANS.map(plan => ({ entitlements: getEntitlements(plan), plan })),
     usage: { dailyNewPassages: { limit: entitlements.dailyNewPassageLimit, used: newPassageCountStartedToday } },
   })
+}
+
+/**
+ * ユーザー（user）が問題（passageId）を今日（user.timezone）新しく始めるときの、プランの 1 日の新しい問題の上限・今日始めた新しい問題の数・その問題に前の挑戦があるかを読む。
+ * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める。挑戦は options のとおりに読む
+ */
+export const findDailyNewPassageUsage = async (
+  input: { now: Date; passageId: number; user: Pick<User, "id" | "timezone"> },
+  repo: Omit<PlanRepo, "userRepository">,
+  deps: { promoProUntil: Date | null },
+  options?: ReadOptions,
+): Promise<DailyNewPassageUsage> => {
+  const [plan, hasAttemptedPassage, usedCount] = await Promise.all([
+    findCurrentPlan(input.user.id, repo, { now: input.now, promoProUntil: deps.promoProUntil }),
+    repo.readingAttemptRepository.hasAttempted(input.user.id, input.passageId, options),
+    repo.readingAttemptRepository.countNewPassagesStartedOn(input.user.id, { now: input.now, timeZone: input.user.timezone }, options),
+  ])
+  const { dailyNewPassageLimit } = getEntitlements(plan)
+  return { hasAttemptedPassage, limit: dailyNewPassageLimit, usedCount }
+}
+
+/**
+ * ユーザーの今のプランを、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めて返す
+ */
+export const findCurrentPlan = async (
+  userId: number,
+  repo: { userSubscriptionRepository: UserSubscriptionRepository },
+  deps: { now: Date; promoProUntil: Date | null },
+): Promise<Plan> => {
+  const subscription = await repo.userSubscriptionRepository.findByUserId(userId)
+  return resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }).plan
+}
+
+/**
+ * ユーザーの今のプランでは確認問題と章末テストに鍵がかかる章のキーを、文法の目次の順に返す。プランは findCurrentPlan と同じに決める
+ */
+export const findLockedGrammarChapterKeys = async (
+  userId: number,
+  repo: { grammarContentRepository: GrammarContentRepository; userSubscriptionRepository: UserSubscriptionRepository },
+  deps: { now: Date; promoProUntil: Date | null },
+): Promise<Set<string>> => {
+  const [catalog, plan] = await Promise.all([repo.grammarContentRepository.getCatalog(), findCurrentPlan(userId, repo, deps)])
+  return listLockedGrammarChapterKeys(catalog, plan)
+}
+
+/**
+ * 鍵のかかった章（chapterKey）の確認問題・章末テストを解こうとしたことを plan_limit_reached で送り、403（details[0].code が grammar_chapter_locked）を返す
+ */
+export const rejectLockedGrammarChapter = (
+  input: { chapterKey: string; userId: number },
+  deps: { eventTracker: EventTracker },
+): Result<never> => {
+  const code = PLAN_LIMIT_ERROR_CODES.grammarChapter
+  deps.eventTracker.track({
+    name: "plan_limit_reached",
+    properties: { chapter_key: input.chapterKey, limit: code },
+    source: "api",
+    userId: input.userId,
+  })
+  return err(forbiddenError("Grammar chapter is locked", [{
+    code,
+    message: "The exercises and the test of this chapter are not available on the current plan",
+    meta: { chapter_key: input.chapterKey },
+    path: [],
+  }]))
 }

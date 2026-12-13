@@ -8,6 +8,7 @@ import {
   resolveHomePathStatus,
   resolveHomePrimaryAction,
   shouldLumiSleep,
+  shouldRecommendPassage,
   summarizeWeeklyGoal,
 } from "@/features/home/home-state"
 import type { LearningPathTile } from "@/features/path/path-labels"
@@ -174,11 +175,26 @@ describe("resolveHomePrimaryAction", () => {
       ["studying", "今日の 1 問を解きましょう", "続きから"],
       ["finished_today", "今日の分は終わりました", "もう 1 問解く"],
     ] as const)("パスを読み込めなかったときは、%s の文言でおすすめの 1 問にする", (state, heading, label) => {
-      expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "unavailable", state })).toEqual(expect.objectContaining({ heading, href: "/passages/random", label }))
+      expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "unavailable", recommendedPassageId: 42, state }))
+        .toEqual(expect.objectContaining({ heading, href: "/passages/42", label }))
     })
 
-    it("現在地のマスが見つからないときも、おすすめの 1 問にする", () => {
-      expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "available", state: "studying" })).toEqual(expect.objectContaining({ href: "/passages/random" }))
+    it("現在地のマスが見つからないときも、おすすめの 1 問にし、選べなかったら問題一覧へ向ける", () => {
+      expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "available", state: "studying" })).toEqual(expect.objectContaining({ href: "/passages" }))
+    })
+  })
+})
+
+describe("shouldRecommendPassage", () => {
+  describe("正常系", () => {
+    it.each([
+      ["unavailable", null, true],
+      ["available", null, true],
+      ["available", SECTION_TILE, false],
+      ["completed", null, false],
+      ["empty", null, false],
+    ] as const)("pathStatus=%s・現在地 %o なら %s", (pathStatus, currentTile, expected) => {
+      expect(shouldRecommendPassage({ currentTile, pathStatus })).toBe(expected)
     })
   })
 })

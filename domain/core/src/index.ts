@@ -39,6 +39,7 @@ export {
   CHUNK_REJECT_REASONS,
   PASSAGE_BLOCK_TYPES,
   PASSAGE_DIFFICULTIES,
+  PASSAGE_LIST_SORTS,
   PASSAGE_STATUSES,
   READING_WPM_BY_DIFFICULTY,
   SECONDS_PER_QUESTION,
@@ -46,7 +47,7 @@ export {
   TIME_LIMIT_ROUNDING_SECONDS,
 } from "./const/passage"
 export { PASSAGE_SEGMENT_KINDS } from "./const/passage-segment"
-export { PLAN_LIMITS, PLAN_SOURCES, PLANS } from "./const/plan"
+export { PLAN_LIMIT_ERROR_CODES, PLAN_LIMITS, PLAN_SOURCES, PLANS } from "./const/plan"
 export {
   MAX_QUESTIONS_PER_PASSAGE,
   MIN_QUESTIONS_PER_PASSAGE,
@@ -68,14 +69,21 @@ export {
   SOURCE_COLLECTION_RUN_STATUSES,
 } from "./const/source-collection-run"
 export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } from "./const/streak-rescue"
+export { DEFAULT_STUDY_DAILY_MINUTES, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "./const/study-schedule"
 export { TAG_COLORS } from "./const/tag"
 export { URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES } from "./const/url-import"
 export {
+  STARTER_VOCABULARY_SOURCES,
+  STARTER_VOCABULARY_STATUSES,
+  VOCABULARY_DAILY_NEW_WORD_LIMIT,
   VOCABULARY_GRADES,
   VOCABULARY_MASTERED_STAGE,
   VOCABULARY_MAX_CARD_SECONDS,
+  VOCABULARY_MEANING_SOURCES,
+  VOCABULARY_PARTS_OF_SPEECH,
   VOCABULARY_REVIEW_INTERVAL_DAYS,
   VOCABULARY_SESSION_SIZE,
+  VOCABULARY_WORD_STATUSES,
 } from "./const/vocabulary"
 export { XP_BREAKDOWN_KINDS, XP_RULES } from "./const/xp"
 export { findMisleadingChoiceIndexes, isQuestionNeedingReview } from "./rules/admin-stats"
@@ -84,7 +92,7 @@ export { calculateAliveSince, calculateExpiresAt, isAttemptExpired } from "./rul
 export { calculateWordsPerMinute, clampElapsedSeconds, gradeAnswers, hasAnswerKeyChanged, isOvertime } from "./rules/attempt-result"
 export { buildSentenceClip, convertToUserAudioStatus, isAudioStatus, resolveAudioStatus } from "./rules/audio"
 export { buildCollectorUserAgent } from "./rules/collector"
-export { generateLookupCandidates, pickFirstEntry } from "./rules/dictionary"
+export { generateLookupCandidates, pickFirstEntry, shortenDictionaryMeaning, shortenWordLookupMeaning } from "./rules/dictionary"
 export { normalizeEmail } from "./rules/email"
 export { isGoalMetric } from "./rules/goal"
 export {
@@ -104,6 +112,8 @@ export {
   countGrammarSectionExercises,
   filterVisibleGrammarCatalog,
   findTopGrammarExampleSources,
+  isGrammarChapterLocked,
+  listLockedGrammarChapterKeys,
   sumGrammarSectionMinutes,
 } from "./rules/grammar-catalog"
 export {
@@ -131,8 +141,18 @@ export {
   normalizePassageTitle,
 } from "./rules/passage"
 export { findSurfaceRange, findSurfaceRanges, hasQuote, isSurfaceAt, numberHeadings, numberParagraphs } from "./rules/passage-text"
-export { getEntitlements, isPlan, isPlanAtLeast, isSamePlanPeriod, resolvePlan } from "./rules/plan"
-export { isQuestionType } from "./rules/question"
+export {
+  calculateRemainingDailyNewPassages,
+  calculateTodayVocabularyCounts,
+  findReachedVocabularyLimit,
+  getEntitlements,
+  isDailyNewPassageLimitReached,
+  isPlan,
+  isPlanAtLeast,
+  isSamePlanPeriod,
+  resolvePlan,
+} from "./rules/plan"
+export { isQuestionType, shuffleQuestionChoices } from "./rules/question"
 export { extractSentence } from "./rules/sentence"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export {
@@ -142,8 +162,26 @@ export {
   planStreakRescue,
   shouldEarnStreakRescue,
 } from "./rules/streak-rescue"
+export { buildStudyHistoryDays } from "./rules/study-history"
+export {
+  buildWeeklyStudyPlanDays,
+  calculateWeeklyStudyMinutes,
+  convertDateToStudyWeekday,
+  convertStudyScheduleToWeeklyGoal,
+  convertWeeklyGoalToStudySchedule,
+  isPlannedStudyDate,
+  resolveStudyScheduleFromWeeklyGoal,
+  sortStudyWeekdays,
+} from "./rules/study-schedule"
 export { isTagColor, selectTagColor } from "./rules/tag"
-export { isVocabularyCardDue, isVocabularyGrade, normalizeVocabularyLemma, scheduleVocabularyReview } from "./rules/vocabulary"
+export {
+  calculateTodayNewVocabularyCount,
+  filterVisibleStarterVocabulary,
+  isVocabularyCardDue,
+  isVocabularyGrade,
+  normalizeVocabularyLemma,
+  scheduleVocabularyReview,
+} from "./rules/vocabulary"
 export {
   calculateGrammarSectionXp,
   calculateGrammarTestSubmissionXp,
@@ -241,10 +279,21 @@ export type {
   PassageBlockType,
   PassageChunk,
   PassageDifficulty,
+  PassageListSort,
   PassageStatus,
 } from "./types/passage"
 export type { PassageSegmentKind } from "./types/passage-segment"
-export type { Entitlements, Plan, PlanSource, ResolvedPlan, UserSubscription } from "./types/plan"
+export type {
+  DailyNewPassageUsage,
+  Entitlements,
+  Plan,
+  PlanLimitErrorCode,
+  PlanSource,
+  ReachedVocabularyLimit,
+  ResolvedPlan,
+  UserSubscription,
+  VocabularyUsage,
+} from "./types/plan"
 export type { GlossaryEntry, Question, QuestionType } from "./types/question"
 export type { ReminderSetting } from "./types/reminder"
 export type { ExtractedSentence } from "./types/sentence"
@@ -263,10 +312,40 @@ export type {
 export type { SourceCollectionResultStatus, SourceCollectionRun, SourceCollectionRunStatus } from "./types/source-collection-run"
 export type { SourceDocument } from "./types/source-document"
 export type { RescuedStreakSummary, StreakRescue, StreakRescueUse } from "./types/streak-rescue"
+export type {
+  GrammarSectionStudy,
+  GrammarStudyRecord,
+  GrammarTestStudy,
+  ReadingStudyRecord,
+  StudyHistoryDay,
+  StudyHistoryEntry,
+  VocabularyStudyDay,
+} from "./types/study-history"
+export type {
+  SavedStudySchedule,
+  StudyDailyMinutes,
+  StudyPlanDay,
+  StudySchedule,
+  StudyWeekday,
+  WeeklyGoal,
+} from "./types/study-schedule"
 export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"
 export type { User } from "./types/user"
-export type { VocabularyCard, VocabularyGrade, VocabularyReview, VocabularySchedule } from "./types/vocabulary"
+export type {
+  StarterVocabularyCatalog,
+  StarterVocabularyCatalogEntry,
+  StarterVocabularyEntry,
+  StarterVocabularySource,
+  StarterVocabularyStatus,
+  VocabularyCard,
+  VocabularyGrade,
+  VocabularyMeaningSource,
+  VocabularyPartOfSpeech,
+  VocabularyReview,
+  VocabularySchedule,
+  VocabularyWordStatus,
+} from "./types/vocabulary"
 export type {
   GrammarSectionCounts,
   GrammarTestCounts,

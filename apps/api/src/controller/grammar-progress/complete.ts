@@ -18,6 +18,7 @@ import {
   StreakRescueRepository,
   TransactionRunner,
   UserRepository,
+  UserSubscriptionRepository,
 } from "../../repository"
 import * as service from "../../service"
 import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
@@ -31,11 +32,13 @@ export class GrammarCompleteController {
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
+    private _userSubscriptionRepository: UserSubscriptionRepository,
     private _eventTracker: EventTracker,
+    private _promoProUntil: Date | null,
   ) {}
 
   /**
-   * 文法の節を完了にして学習時間を記録し、初めての完了かと、その活動で得た報酬（XP・連続日数・学習パスで埋めたマス）を返す。完了の条件を満たさない初めての完了は 409 を返す
+   * 文法の節を完了にして学習時間を記録し、初めての完了かと、その活動で得た報酬（XP・連続日数・学習パスで埋めたマス）を返す。完了の条件を満たさない初めての完了は 409、今のプランでは鍵のかかる章なら 403 を返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const params = parseRequest(completeGrammarSectionPathParamSchema, req.params)
@@ -47,7 +50,7 @@ export class GrammarCompleteController {
       params.section_key,
       { activeSeconds: body.active_seconds, clientActivityId: body.client_activity_id },
       this._buildCompletionRepositories(),
-      { eventTracker: this._eventTracker, now },
+      { eventTracker: this._eventTracker, now, promoProUntil: this._promoProUntil },
     )
     if (!completion.ok) {
       return sendError(req, res, completion.error)
@@ -88,6 +91,7 @@ export class GrammarCompleteController {
       streakRescueRepository: this._streakRescueRepository,
       transactionRunner: this._transactionRunner,
       userRepository: this._userRepository,
+      userSubscriptionRepository: this._userSubscriptionRepository,
     }
   }
 }

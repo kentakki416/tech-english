@@ -38,7 +38,7 @@ export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardVal
         */}
       <div aria-hidden className={DOOR_CLASS}>
         <span className="font-display text-5xl leading-none font-black text-fg tabular-nums">{chapter.number}</span>
-        {chapter.isPro && <span className="absolute top-3 right-3 rounded-full bg-select px-2.5 py-0.5 text-xs font-bold text-on-select">PRO</span>}
+        {chapter.isLocked && <span className="absolute top-3 right-3 rounded-full bg-select px-2.5 py-0.5 text-xs font-bold text-on-select">PRO</span>}
       </div>
       <div className="flex flex-1 flex-col p-5">
         <p className="text-xs text-fg-faint">第 {chapter.number} 章</p>
@@ -46,7 +46,7 @@ export function GrammarChapterCard({ chapter }: { chapter: GrammarChapterCardVal
           <Link className="after:absolute after:inset-0 focus-visible:outline-hidden" href={chapter.href}>{chapter.title}</Link>
         </h3>
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-fg-muted"><GrammarInlineText text={chapter.description} /></p>
-        {chapter.isPro && <p className="mt-1 text-xs text-select">解説は読めます。問題は Pro</p>}
+        {chapter.isLocked && <p className="mt-1 text-xs text-select">解説は読めます。問題は Pro</p>}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <DifficultyBadge label={levelDisplay.label} level={levelDisplay.level} />
           {chapter.topSources.map(source => (

@@ -20,7 +20,7 @@ export type UpdateUserProfileInput = {
 
 export type AdminUserListItem = User & {
   /**
-   * 最後に問題を解いた・単語帳で答えた日（学習したときのユーザーのタイムゾーンの日付）。学習していなければ null
+   * 最後に問題を解いた・単語帳で答えた・文法を学んだ日（学習したときのユーザーのタイムゾーンの日付）。学習していなければ null
    */
   lastStudiedDate: string | null
   /**

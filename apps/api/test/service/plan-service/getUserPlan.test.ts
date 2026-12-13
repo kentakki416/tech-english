@@ -12,6 +12,14 @@ import {
 } from "./fixtures"
 
 /**
+ * 今のプランに依らず同じ、すべてのプランとできること
+ */
+const ALL_PLANS = [
+  { entitlements: getEntitlements("free"), plan: "free" },
+  { entitlements: getEntitlements("pro"), plan: "pro" },
+]
+
+/**
  * ReadingAttemptRepository・UserRepository・UserSubscriptionRepository の mock を持つ repo を作る
  */
 const setup = () => ({
@@ -34,6 +42,7 @@ describe("getUserPlan", () => {
           endsAt: null,
           entitlements: getEntitlements("free"),
           plan: "free",
+          plans: ALL_PLANS,
           usage: { dailyNewPassages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
         },
       })
@@ -76,6 +85,7 @@ describe("getUserPlan", () => {
           endsAt: null,
           entitlements: getEntitlements("pro"),
           plan: "pro",
+          plans: ALL_PLANS,
           usage: { dailyNewPassages: { limit: null, used: 3 } },
         },
       })

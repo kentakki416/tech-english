@@ -1,9 +1,11 @@
-import type { LearningPathCompletion, PathProgress } from "@repo/domain"
+import { type LearningPathCompletion, listLockedGrammarChapterKeys, type PathProgress } from "@repo/domain"
 import { ok, Result } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 
-import { isDefinedPathTileKey, listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
-import type { GrammarContentRepository, LearningPathRepository } from "../repository"
+import { buildLearningPathUnits, isDefinedPathTileKey, resolveLearningPathProgress } from "../lib/learning-path"
+import type { GrammarContentRepository, LearningPathRepository, UserSubscriptionRepository } from "../repository"
+
+import { findCurrentPlan } from "./plan-service"
 
 export type LearningPathView = {
   pendingCelebrationTileKeys: string[]
@@ -11,24 +13,36 @@ export type LearningPathView = {
 }
 
 /**
- * ユーザーの学習パスの進み具合（ユニットごとのマスの状態と現在地）と、埋まったが演出をまだ見ていないマスのキーを返す。今のユニットに無いマスのキーは演出待ちに含めない
+ * ユーザーの学習パスの進み具合（ユニットごとのマスの状態と現在地）と、埋まったが演出をまだ見ていないマスのキーを返す。今のユニットに無いマスのキーは演出待ちに含めない。
+ * 今のプランで確認問題と章末テストに鍵のかかる章のユニットは鍵のマスにし、現在地はそれを飛ばす。プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
  */
 export const getLearningPath = async (
   userId: number,
-  repo: { grammarContentRepository: GrammarContentRepository; learningPathRepository: LearningPathRepository },
+  repo: {
+    grammarContentRepository: GrammarContentRepository
+    learningPathRepository: LearningPathRepository
+    userSubscriptionRepository: UserSubscriptionRepository
+  },
+  deps: { now: Date; promoProUntil: Date | null },
 ): Promise<Result<LearningPathView>> => {
-  const [units, completions] = await Promise.all([
-    listLearningPathUnits(repo.grammarContentRepository),
+  const [catalog, completions, plan] = await Promise.all([
+    repo.grammarContentRepository.getCatalog(),
     /**
      * マスを埋めた活動の直後にホームへ戻ったときに、replica の遅れで埋まったマスと演出待ちが見えないのを避ける
      */
     repo.learningPathRepository.findCompletions(userId, { fromPrimary: true }),
+    findCurrentPlan(userId, repo, deps),
   ])
+  const units = buildLearningPathUnits(catalog)
+  /**
+   * ユニットのキーは文法の章のキー
+   */
+  const lockedUnitKeys = listLockedGrammarChapterKeys(catalog, plan)
   return ok({
     pendingCelebrationTileKeys: completions
       .filter((completion) => completion.celebratedAt === null && isDefinedPathTileKey(units, completion.tileKey))
       .map((completion) => completion.tileKey),
-    progress: resolveLearningPathProgress({ completions, units }),
+    progress: resolveLearningPathProgress({ completions, lockedUnitKeys, units }),
   })
 }
 

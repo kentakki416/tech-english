@@ -1,0 +1,411 @@
+category: logic-connectors
+title_ja: 接続と論理の語
+description_ja: 条件・対比・理由・範囲・時点を表す接続詞・副詞・前置詞と、決まった組み合わせ。仕様の「どんなときに・どこまで」を読み違えないために要る語を集めた。
+status: draft
+entries:
+  - lemma: otherwise
+    part_of_speech: 副詞
+    meaning_ja: "そうでなければ、そうしないと"
+    note_ja: "「別のやり方で」の意味もある。前の文を受けた ; otherwise, は「そうしないと」。"
+    difficulty: 1
+    surface: otherwise
+    sentence: "Run the command from the project root; otherwise, it cannot find the config file."
+    sentence_ja: "コマンドはプロジェクトのルートで実行してください。そうしないと、設定ファイルが見つかりません。"
+    source: docs
+    citation: 自作
+
+  - lemma: unless
+    part_of_speech: 接続詞
+    meaning_ja: "〜でない限り、〜しなければ"
+    note_ja: "if not（〜でなければ）と同じ意味。"
+    difficulty: 1
+    surface: unless
+    sentence: "The cache is used unless you pass the `--no-cache` flag."
+    sentence_ja: "`--no-cache` フラグを渡さない限り、キャッシュが使われます。"
+    source: cli
+    citation: 自作
+
+  - lemma: whereas
+    part_of_speech: 接続詞
+    meaning_ja: "〜である一方で（対比）"
+    note_ja: "2 つのものの違いを並べるときに使う。"
+    difficulty: 2
+    surface: whereas
+    sentence: "`push` adds an item to the end of an array, whereas `unshift` adds it to the beginning."
+    sentence_ja: "`push` は配列の末尾に要素を足しますが、`unshift` は先頭に足します。"
+    source: docs
+    citation: 自作
+
+  - lemma: provided that
+    part_of_speech: 接続詞
+    meaning_ja: "〜という条件で（〜ならば）"
+    note_ja: "provided だけでも同じ意味になる。if より「条件付きで認める」感じが強い。"
+    difficulty: 3
+    surface: provided that
+    sentence: "You may use the code in commercial projects, provided that you keep the license notice."
+    sentence_ja: "ライセンスの表示を残すという条件で、このコードを商用のプロジェクトに使えます。"
+    source: docs
+    citation: 自作
+
+  - lemma: as long as
+    part_of_speech: 接続詞
+    meaning_ja: "〜でありさえすれば"
+    note_ja: "時間の「〜する間（ずっと）」の意味もある。"
+    difficulty: 1
+    surface: as long as
+    sentence: "You can name the file anything, as long as it ends with `.test.ts`."
+    sentence_ja: "`.test.ts` で終わりさえすれば、ファイルの名前は何でも構いません。"
+    source: docs
+    citation: 自作
+
+  - lemma: in case
+    part_of_speech: 接続詞
+    meaning_ja: "〜する場合に備えて"
+    note_ja: "if と違い「起きたときのために前もって」。in case of 〜（後ろが名詞）は「〜の場合は」。"
+    difficulty: 2
+    surface: in case
+    sentence: "Keep a copy of the old config in case you need to roll back."
+    sentence_ja: "元に戻す必要が出たときのために、古い設定のコピーを取っておいてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: whether
+    part_of_speech: 接続詞
+    meaning_ja: "〜かどうか"
+    note_ja: "whether or not の形でも使う。天気の weather と同じ音。"
+    difficulty: 1
+    surface: whether
+    sentence: "The function checks whether the user has already confirmed their email address."
+    sentence_ja: "この関数は、ユーザーがメールアドレスの確認を済ませたかどうかを確かめます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: regardless of
+    part_of_speech: 前置詞
+    meaning_ja: "〜に関係なく"
+    note_ja: null
+    difficulty: 2
+    surface: regardless of
+    sentence: "The job runs every night regardless of whether there are new files."
+    sentence_ja: "新しいファイルがあるかどうかに関係なく、ジョブは毎晩実行されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: respectively
+    part_of_speech: 副詞
+    meaning_ja: "（前に並べた順に）それぞれ"
+    note_ja: "文の終わりに付けて、「A と B は、それぞれ C と D」と順番どおりに対応させる。"
+    difficulty: 2
+    surface: respectively
+    sentence: "The `min` and `max` options set the lower and upper limits, respectively."
+    sentence_ja: "`min` と `max` のオプションは、それぞれ下限と上限を決めます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: accordingly
+    part_of_speech: 副詞
+    meaning_ja: "それに合わせて"
+    note_ja: "「したがって」の意味もあるが、手順の説明では「それに応じて」が多い。"
+    difficulty: 2
+    surface: accordingly
+    sentence: "If you change the port, update the proxy settings accordingly."
+    sentence_ja: "ポートを変えたら、それに合わせてプロキシの設定も直してください。"
+    source: docs
+    citation: 自作
+
+  - lemma: thus
+    part_of_speech: 副詞
+    meaning_ja: "そのため、こうして"
+    note_ja: "therefore より書き言葉らしい。thus 〜ing で「その結果〜する」。"
+    difficulty: 2
+    surface: thus
+    sentence: "The value is cached after the first call, thus avoiding repeated database queries."
+    sentence_ja: "値は最初の呼び出しの後にキャッシュされ、そのためデータベースへの問い合わせを繰り返さずに済みます。"
+    source: docs
+    citation: 自作
+
+  - lemma: hence
+    part_of_speech: 副詞
+    meaning_ja: "だから、それゆえ"
+    note_ja: "hence の後ろに名詞だけを置いて「だから〜なのだ」と理由を示す書き方がある。"
+    difficulty: 3
+    surface: hence
+    sentence: "The API is still experimental, hence the version number 0.x."
+    sentence_ja: "API はまだ試験段階です。だからバージョン番号が 0.x なのです。"
+    source: docs
+    citation: 自作
+
+  - lemma: even if
+    part_of_speech: 接続詞
+    meaning_ja: "たとえ〜でも"
+    note_ja: "even though は「（実際に）〜なのに」。even if は「仮に〜だとしても」。"
+    difficulty: 1
+    surface: even if
+    sentence: "The cleanup step always runs, even if a previous step fails."
+    sentence_ja: "前の手順が失敗しても、片付けの手順は必ず実行されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: once
+    part_of_speech: 接続詞
+    meaning_ja: "〜したら（その後は）"
+    note_ja: "副詞の once（一度）と同じつづり。後ろに主語と動詞が続けば「〜したら」（文の途中にも来る）。"
+    difficulty: 1
+    surface: Once
+    sentence: "Once the build finishes, the preview URL is posted to the pull request."
+    sentence_ja: "ビルドが終わると、プレビューの URL がプルリクエストに投稿されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: while
+    part_of_speech: 接続詞
+    meaning_ja: "〜だが一方で（対比）"
+    note_ja: "「〜している間」の意味もある。どちらかは文脈で決まる。"
+    difficulty: 1
+    surface: while
+    sentence: "Tests run in parallel on CI, while on your machine they run one at a time."
+    sentence_ja: "CI ではテストが並行して走りますが、手元のマシンでは 1 つずつ走ります。"
+    source: docs
+    citation: 自作
+
+  - lemma: since
+    part_of_speech: 接続詞
+    meaning_ja: "〜なので"
+    note_ja: "「〜以来」の意味もある。since v2.0 のように後ろが時点なら「〜以来」。"
+    difficulty: 1
+    surface: Since
+    sentence: "Since the cache is shared, clearing it affects all users."
+    sentence_ja: "キャッシュは共有されているので、消すと全ユーザーに影響します。"
+    source: docs
+    citation: 自作
+
+  - lemma: given
+    part_of_speech: 前置詞
+    meaning_ja: "〜を考えると"
+    note_ja: "given that 〜（後ろが文）の形もある。"
+    difficulty: 2
+    surface: Given
+    sentence: "Given the small amount of data, a plain array is fast enough."
+    sentence_ja: "データの量が少ないことを考えると、ただの配列で十分速いです。"
+    source: code_review
+    citation: 自作
+
+  - lemma: in terms of
+    part_of_speech: 前置詞
+    meaning_ja: "〜の点では"
+    note_ja: null
+    difficulty: 2
+    surface: In terms of
+    sentence: "In terms of performance, the two approaches are almost the same."
+    sentence_ja: "性能の点では、2 つの方法はほとんど同じです。"
+    source: docs
+    citation: 自作
+
+  - lemma: as of
+    part_of_speech: 前置詞
+    meaning_ja: "〜の時点で、〜から"
+    note_ja: "as of today は「今日の時点で」。バージョンと組むと「その版から」。"
+    difficulty: 2
+    surface: As of
+    sentence: "As of version 4, the default timeout is 30 seconds."
+    sentence_ja: "バージョン 4 から、既定のタイムアウトは 30 秒です。"
+    source: changelog
+    citation: 自作
+
+  - lemma: prior to
+    part_of_speech: 前置詞
+    meaning_ja: "〜より前に"
+    note_ja: "before とほぼ同じで、書き言葉で使う。"
+    difficulty: 2
+    surface: prior to
+    sentence: "Back up your data prior to upgrading."
+    sentence_ja: "アップグレードの前に、データをバックアップしてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: in favor of
+    part_of_speech: 前置詞
+    meaning_ja: "（〜を選んで）〜に代えて"
+    note_ja: "一般の英語では「〜に賛成して」。deprecated in favor of 〜 は「〜に置き換えるため非推奨」。"
+    difficulty: 2
+    surface: in favor of
+    sentence: "The `request` option is deprecated in favor of `fetch`."
+    sentence_ja: "`request` オプションは非推奨になり、代わりに `fetch` を使うようになりました。"
+    source: changelog
+    citation: 自作
+
+  - lemma: rather than
+    part_of_speech: 前置詞
+    meaning_ja: "〜ではなく（むしろ）"
+    note_ja: null
+    difficulty: 1
+    surface: rather than
+    sentence: "Return an empty array rather than `null` when nothing is found."
+    sentence_ja: "何も見つからないときは、`null` ではなく空の配列を返してください。"
+    source: code_review
+    citation: 自作
+
+  - lemma: on top of
+    part_of_speech: 前置詞
+    meaning_ja: "〜を土台にして、〜の上に"
+    note_ja: "「〜に加えて」の意味もある（on top of that ＝ そのうえ）。"
+    difficulty: 2
+    surface: on top of
+    sentence: "This library is built on top of the standard `http` module."
+    sentence_ja: "このライブラリは、標準の `http` モジュールを土台にして作られています。"
+    source: docs
+    citation: 自作
+
+  - lemma: per
+    part_of_speech: 前置詞
+    meaning_ja: "〜ごとに、〜につき"
+    note_ja: "as per 〜 は「〜のとおりに」。"
+    difficulty: 2
+    surface: per
+    sentence: "The API allows 60 requests per minute for each user."
+    sentence_ja: "API は、ユーザーごとに 1 分あたり 60 リクエストまで受け付けます。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: via
+    part_of_speech: 前置詞
+    meaning_ja: "〜経由で、〜を使って"
+    note_ja: null
+    difficulty: 1
+    surface: via
+    sentence: "You can install the CLI via npm or Homebrew."
+    sentence_ja: "CLI は、npm か Homebrew を使ってインストールできます。"
+    source: docs
+    citation: 自作
+
+  - lemma: upon
+    part_of_speech: 前置詞
+    meaning_ja: "〜したら（すぐに）、〜のときに"
+    note_ja: "on とほぼ同じで、書き言葉で使う。"
+    difficulty: 2
+    surface: Upon
+    sentence: "Upon success, the server responds with the created resource."
+    sentence_ja: "成功すると、サーバーは作成したリソースを返します。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: e.g.
+    part_of_speech: 熟語
+    meaning_ja: "たとえば"
+    note_ja: "ラテン語の exempli gratia の略。いくつかある例の 1 つを挙げる。i.e.（すなわち）と取り違えやすい。"
+    difficulty: 1
+    surface: e.g.
+    sentence: "Use a short, descriptive name, e.g. `user-service`."
+    sentence_ja: "`user-service` のように、短くて中身の分かる名前にしてください。"
+    source: docs
+    citation: 自作
+
+  - lemma: i.e.
+    part_of_speech: 熟語
+    meaning_ja: "すなわち、つまり"
+    note_ja: "ラテン語の id est の略。前のことを言い換えて説明する。e.g.（たとえば）と取り違えやすい。"
+    difficulty: 2
+    surface: i.e.
+    sentence: "The function is pure, i.e. it has no side effects."
+    sentence_ja: "この関数は純粋、つまり副作用がありません。"
+    source: docs
+    citation: 自作
+
+  - lemma: eventually
+    part_of_speech: 副詞
+    meaning_ja: "最終的には、（時間がたてば）いずれ"
+    note_ja: "「結局（残念ながら）」とは限らない。eventually consistent は「時間がたてば全体がそろう」。"
+    difficulty: 2
+    surface: eventually
+    sentence: "Changes made in one region eventually appear in the other regions."
+    sentence_ja: "あるリージョンで加えた変更は、時間がたてばほかのリージョンにも反映されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: as such
+    part_of_speech: 熟語
+    meaning_ja: "（それが〜なので）そのため"
+    note_ja: "直前に述べた性質を受けて、そこから言えることを続ける。"
+    difficulty: 3
+    surface: as such
+    sentence: "This module is internal and, as such, may change without notice."
+    sentence_ja: "このモジュールは内部向けです。そのため、予告なく変わることがあります。"
+    source: docs
+    citation: 自作
+
+  - lemma: in turn
+    part_of_speech: 熟語
+    meaning_ja: "今度は（それがさらに）"
+    note_ja: "次々に連鎖して起きることを表す。「順番に」の意味もある。"
+    difficulty: 3
+    surface: in turn
+    sentence: "The controller calls the service, which in turn calls the repository."
+    sentence_ja: "コントローラーはサービスを呼び、そのサービスがさらにリポジトリを呼びます。"
+    source: docs
+    citation: 自作
+
+  - lemma: whichever comes first
+    part_of_speech: 熟語
+    meaning_ja: "どちらか早い方で"
+    note_ja: "2 つの条件のうち、先に満たした方で動く。"
+    difficulty: 2
+    surface: whichever comes first
+    sentence: "Logs are sent every 5 seconds or after 100 entries, whichever comes first."
+    sentence_ja: "ログは、5 秒ごとか、100 件たまったときの、どちらか早い方で送られます。"
+    source: docs
+    citation: 自作
+
+  - lemma: if any
+    part_of_speech: 熟語
+    meaning_ja: "もしあれば"
+    note_ja: "無いこともある、という含みを持たせる。"
+    difficulty: 3
+    surface: if any
+    sentence: "The response contains the list of errors, if any."
+    sentence_ja: "レスポンスには、エラーがあればその一覧が入ります。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: at most
+    part_of_speech: 熟語
+    meaning_ja: "多くても、最大で"
+    note_ja: "反対は at least（少なくとも）。"
+    difficulty: 1
+    surface: at most
+    sentence: "A single request can include at most 100 IDs."
+    sentence_ja: "1 つのリクエストに入れられる ID は、最大で 100 個です。"
+    source: api_reference
+    citation: 自作
+
+  - lemma: up to
+    part_of_speech: 前置詞
+    meaning_ja: "最大〜まで"
+    note_ja: "It's up to you. は「あなた次第です」。"
+    difficulty: 1
+    surface: up to
+    sentence: "Each upload can be up to 2 GB in size."
+    sentence_ja: "1 回のアップロードは、最大 2 GB までです。"
+    source: docs
+    citation: 自作
+
+  - lemma: only if
+    part_of_speech: 接続詞
+    meaning_ja: "〜の場合に限り"
+    note_ja: "if only は「〜でありさえすれば（願望）」で別の意味。"
+    difficulty: 2
+    surface: only if
+    sentence: "The deploy step runs only if all tests pass."
+    sentence_ja: "デプロイの手順は、すべてのテストが通った場合に限り実行されます。"
+    source: docs
+    citation: 自作
+
+  - lemma: so that
+    part_of_speech: 接続詞
+    meaning_ja: "〜するように（目的）"
+    note_ja: null
+    difficulty: 1
+    surface: so that
+    sentence: "We added an index so that the search returns results faster."
+    sentence_ja: "検索の結果が速く返るように、インデックスを足しました。"
+    source: pull_request
+    citation: 自作

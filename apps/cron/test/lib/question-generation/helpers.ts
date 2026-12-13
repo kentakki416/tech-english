@@ -108,15 +108,3 @@ export const buildGeneratedOutput = (overrides: Partial<GenerateQuestionsOutput>
   unsuitableReason: null,
   ...overrides,
 })
-
-/**
- * 呼ぶたびに values を順に返す乱数（最後まで使ったら先頭に戻る）
- */
-export const createSequenceRandom = (values: number[]): (() => number) => {
-  let index = 0
-  return () => {
-    const value = values[index % values.length]
-    index++
-    return value
-  }
-}

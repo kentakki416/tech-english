@@ -1,0 +1,143 @@
+import {
+  buildPlanComparisonRows,
+  buildPlanPageHref,
+  describePlanPeriod,
+  formatPlanName,
+  resolvePlanPageEntryPoint,
+} from "@/features/plan/plan-page"
+
+const FREE_ENTITLEMENTS = {
+  can_change_playback_rate: false,
+  can_follow_highlight: false,
+  can_play_by_paragraph: false,
+  can_practice_all_grammar_chapters: false,
+  can_see_detailed_analytics: false,
+  daily_new_passage_limit: 3,
+  should_show_ads: true,
+  vocabulary_card_limit: 200,
+  vocabulary_daily_review_limit: 20,
+}
+
+const PRO_ENTITLEMENTS = {
+  can_change_playback_rate: true,
+  can_follow_highlight: true,
+  can_play_by_paragraph: true,
+  can_practice_all_grammar_chapters: true,
+  can_see_detailed_analytics: true,
+  daily_new_passage_limit: null,
+  should_show_ads: false,
+  vocabulary_card_limit: null,
+  vocabulary_daily_review_limit: null,
+}
+
+describe("buildPlanPageHref", () => {
+  describe("正常系", () => {
+    it("リンクを置いた場所を ?from= に付ける", () => {
+      expect(buildPlanPageHref("ad_slot")).toBe("/settings/plan?from=ad_slot")
+      expect(buildPlanPageHref("avatar_menu")).toBe("/settings/plan?from=avatar_menu")
+      expect(buildPlanPageHref("daily_limit_wall")).toBe("/settings/plan?from=daily_limit_wall")
+      expect(buildPlanPageHref("locked_chapter")).toBe("/settings/plan?from=locked_chapter")
+      expect(buildPlanPageHref("playback_rate")).toBe("/settings/plan?from=playback_rate")
+    })
+  })
+})
+
+describe("resolvePlanPageEntryPoint", () => {
+  describe("正常系", () => {
+    it("リンクを置いた場所の値は、そのまま返す", () => {
+      expect(resolvePlanPageEntryPoint("ad_slot")).toBe("ad_slot")
+      expect(resolvePlanPageEntryPoint("avatar_menu")).toBe("avatar_menu")
+      expect(resolvePlanPageEntryPoint("daily_limit_wall")).toBe("daily_limit_wall")
+    })
+
+    it("?from= が無ければ direct", () => {
+      expect(resolvePlanPageEntryPoint(undefined)).toBe("direct")
+    })
+  })
+
+  describe("異常系", () => {
+    it("決まっていない値と、2 つ以上付いた値は direct", () => {
+      expect(resolvePlanPageEntryPoint("<script>")).toBe("direct")
+      expect(resolvePlanPageEntryPoint(["avatar_menu", "daily_limit_wall"])).toBe("direct")
+    })
+  })
+})
+
+describe("formatPlanName", () => {
+  describe("正常系", () => {
+    it("プランの表示名を返す", () => {
+      expect(formatPlanName("free")).toBe("Free")
+      expect(formatPlanName("pro")).toBe("Pro")
+    })
+  })
+})
+
+describe("describePlanPeriod", () => {
+  describe("正常系", () => {
+    it("Free は無料で使えることを返す", () => {
+      expect(describePlanPeriod({ ends_at: null, plan: "free" }, "Asia/Tokyo")).toBe("無料で使えます")
+    })
+
+    it("期限の無い Pro は、期限が無いことを返す", () => {
+      expect(describePlanPeriod({ ends_at: null, plan: "pro" }, "Asia/Tokyo")).toBe("期限はありません")
+    })
+
+    it("期限つきの Pro は、終わる日時を利用者のタイムゾーンで出し、過ぎると Free に戻ることを返す", () => {
+      expect(describePlanPeriod({ ends_at: "2027-01-31T14:59:59.000Z", plan: "pro" }, "Asia/Tokyo"))
+        .toBe("2027年1月31日 23:59 まで。過ぎると Free に戻ります")
+      expect(describePlanPeriod({ ends_at: "2027-01-31T14:59:59.000Z", plan: "pro" }, "UTC"))
+        .toBe("2027年1月31日 14:59 まで。過ぎると Free に戻ります")
+    })
+  })
+})
+
+describe("buildPlanComparisonRows", () => {
+  describe("正常系", () => {
+    it("新しい問題の 1 日の上限・単語帳の上限・文法の問題を解ける章・読み上げの使い方・広告の有無を、api が返したプランの順に並べる", () => {
+      const rows = buildPlanComparisonRows([
+        { entitlements: FREE_ENTITLEMENTS, plan: "free" },
+        { entitlements: PRO_ENTITLEMENTS, plan: "pro" },
+      ])
+
+      expect(rows).toEqual([
+        {
+          cells: [{ plan: "free", text: "1 日 3 問まで" }, { plan: "pro", text: "無制限" }],
+          label: "新しい問題",
+          note: "解き直しと再開は数えません",
+        },
+        {
+          cells: [{ plan: "free", text: "カード 200 枚・復習 1 日 20 枚まで" }, { plan: "pro", text: "無制限" }],
+          label: "単語帳",
+          note: "新しい単語が 1 日に出る数は、Free と Pro で同じです",
+        },
+        {
+          cells: [{ plan: "free", text: "Pro の印が無い章" }, { plan: "pro", text: "すべての章" }],
+          label: "文法の問題",
+          note: "確認問題と章末テスト。解説はどの章も読めます",
+        },
+        {
+          cells: [{ plan: "free", text: "等速で全文" }, { plan: "pro", text: "速さの変更・段落ごと・単語の追従" }],
+          label: "読み上げ",
+          note: "全文の再生はどちらも使えます",
+        },
+        {
+          cells: [{ plan: "free", text: "あり" }, { plan: "pro", text: "なし" }],
+          label: "広告",
+          note: "解いている間・復習の間は出しません",
+        },
+      ])
+    })
+
+    it("単語帳の上限が片方だけなら、その上限だけを出す", () => {
+      const rows = buildPlanComparisonRows([{ entitlements: { ...FREE_ENTITLEMENTS, vocabulary_card_limit: null }, plan: "free" }])
+
+      expect(rows.find((row) => row.label === "単語帳")?.cells).toEqual([{ plan: "free", text: "復習 1 日 20 枚まで" }])
+    })
+
+    it("読み上げは、api が使えると返した使い方だけを並べる", () => {
+      const rows = buildPlanComparisonRows([{ entitlements: { ...FREE_ENTITLEMENTS, can_play_by_paragraph: true }, plan: "free" }])
+
+      expect(rows.find((row) => row.label === "読み上げ")?.cells).toEqual([{ plan: "free", text: "段落ごと" }])
+    })
+  })
+})

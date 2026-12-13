@@ -308,6 +308,15 @@ export class DrizzleReadingAttemptRepository implements ReadingAttemptRepository
     }))
   }
 
+  public async hasAttempted(userId: number, passageId: number, options?: ReadOptions): Promise<boolean> {
+    const [row] = await this._resolveReader(options)
+      .select({ id: readingAttempts.id })
+      .from(readingAttempts)
+      .where(and(eq(readingAttempts.userId, userId), eq(readingAttempts.passageId, passageId)))
+      .limit(1)
+    return row !== undefined
+  }
+
   public async insertAnswers(answers: InsertAttemptAnswerInput[], tx?: TransactionContext): Promise<void> {
     if (answers.length === 0) return
     const client = resolveDrizzleClient(this._db, tx)

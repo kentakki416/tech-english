@@ -7,7 +7,7 @@ import { buildGrammarActivity, buildProgress, createMockGrammarProgressRepositor
 
 import { FIXED_NOW, USER } from "./fixtures"
 
-const DEPS = { tx: TX, userId: USER.id }
+const DEPS = { lockedUnitKeys: new Set<string>(), tx: TX, userId: USER.id }
 
 const EARLIER = new Date("2026-12-01T00:00:00.000Z")
 
@@ -117,6 +117,19 @@ describe("recordGrammarPathActivity", () => {
   })
 
   describe("異常系", () => {
+    it("鍵のユニット（今のプランで鍵のかかる章）のマスは現在地にならないので、その節を完了しても埋めない", async () => {
+      const repo = setup({ completedKeys: ["alpha.one"] })
+
+      const { completedTiles: filled } = await recordGrammarPathActivity(
+        buildCompleteActivity(900, "alpha.one"),
+        repo,
+        { ...DEPS, lockedUnitKeys: new Set(["alpha"]) },
+      )
+
+      expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
+      expect(filled).toEqual([])
+    })
+
     it.each([
       ["未到達の節を完了した", { completedKeys: ["alpha.two"] }, "alpha.two"],
       ["もう埋まっている節をもう一度完了した", { completedKeys: ["alpha.one"], filledKeys: ["alpha.one"] }, "alpha.one"],

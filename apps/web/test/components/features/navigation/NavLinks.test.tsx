@@ -1,7 +1,5 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { usePathname } from "next/navigation"
-import { cloneElement, useEffect } from "react"
 
 import { NavLinks } from "@/components/features/navigation/NavLinks"
 
@@ -29,45 +27,11 @@ vi.mock("next/link", () => ({
 
 const LABELS = ["ホーム", "読解", "単語", "文法", "進捗"]
 
-const BOARD_CURRENT_TILE_TOP = 836
-
-/**
- * ホームのボードの代わりに、パスが `/` になったら useEffect で現在地へ送る
- */
-function FakeBoard() {
-  const path = usePathname()
-  useEffect(() => {
-    if (path === "/") window.scrollTo({ behavior: "instant", top: BOARD_CURRENT_TILE_TOP })
-  }, [path])
-  return null
-}
-
-/**
- * AppShell と同じく、本文（ボード）を下のタブより前に並べる。兄弟の effect は前から順に動くので、ナビが useEffect だとボードの後に動く
- */
-function BoardBeforeBottomNav() {
-  return (
-    <>
-      <FakeBoard />
-      <NavLinks layout="bottom" />
-    </>
-  )
-}
-
 /**
  * 描いたリンクのうち、今いる項目の印（aria-current="page"）が付いたものを返す
  */
 const findCurrentLinks = (): HTMLElement[] =>
   screen.getAllByRole("link").filter(link => link.getAttribute("aria-current") === "page")
-
-/**
- * usePathname を差し替えているので、Next.js が移った先の URL を描くのと同じく、パスを変えて描き直す。
- * 同じ要素を渡すと React が描き直しを省くので、写しを渡す
- */
-const moveTo = (rerender: (ui: React.ReactElement) => void, ui: React.ReactElement, path: string) => {
-  pathname.current = path
-  rerender(cloneElement(ui))
-}
 
 describe("NavLinks", () => {
   beforeEach(() => {
@@ -112,53 +76,14 @@ describe("NavLinks", () => {
       expect(findCurrentLinks()).toEqual([screen.getByRole("link", { name: "デザイン" })])
     })
 
-    it.each(["bottom", "side"] as const)("%s：ほかの画面の項目を押して移ったら、移った先を画面の上から開く", async (layout) => {
-      const user = userEvent.setup()
-      const ui = <NavLinks layout={layout} />
-      const { rerender } = render(ui)
-
-      await user.click(screen.getByRole("link", { name: "文法" }))
-      moveTo(rerender, ui, "/grammar")
-
-      expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ behavior: "instant", top: 0 })
-    })
-
-    it("ホームへ移ったときは、同じ描画でボードが useEffect で現在地へ送った位置を上書きしない", async () => {
+    it("今いる画面の項目をもう一度押したら、すぐ 1 回だけ上へ送る", async () => {
       pathname.current = "/grammar"
       const user = userEvent.setup()
-      const ui = <BoardBeforeBottomNav />
-      const { rerender } = render(ui)
-
-      await user.click(screen.getByRole("link", { name: "ホーム" }))
-      moveTo(rerender, ui, "/")
-
-      expect(vi.mocked(window.scrollTo).mock.lastCall).toEqual([{ behavior: "instant", top: BOARD_CURRENT_TILE_TOP }])
-    })
-
-    it("開始確認（/passages/42）から読解を押して一覧へ移ったときも、上から開く", async () => {
-      pathname.current = "/passages/42"
-      const user = userEvent.setup()
-      const ui = <NavLinks layout="bottom" />
-      const { rerender } = render(ui)
-
-      await user.click(screen.getByRole("link", { name: "読解" }))
-      moveTo(rerender, ui, "/passages")
-
-      expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ behavior: "instant", top: 0 })
-    })
-
-    it("今いる画面の項目をもう一度押したら、すぐ 1 回だけ上へ送り、その後にページの中のリンクで移ったときは送らない", async () => {
-      pathname.current = "/grammar"
-      const user = userEvent.setup()
-      const ui = <NavLinks layout="bottom" />
-      const { rerender } = render(ui)
+      render(<NavLinks layout="bottom" />)
 
       await user.click(screen.getByRole("link", { name: "文法" }))
+
       expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({ behavior: "instant", top: 0 })
-
-      moveTo(rerender, ui, "/grammar/passive-voice")
-
-      expect(window.scrollTo).toHaveBeenCalledOnce()
     })
 
     it("Tab で項目を上から順に移る", async () => {
@@ -180,48 +105,23 @@ describe("NavLinks", () => {
       expect(findCurrentLinks()).toEqual([])
     })
 
-    it("ナビを押さずに移ったとき（戻る・進む・ページの中のリンク）は、スクロールの位置を変えない", () => {
-      const ui = <NavLinks layout="bottom" />
-      const { rerender } = render(ui)
+    it("ほかの画面の項目を押したときは、押した時点では送らない（移った先で上へ送るのは ScrollToTopOnPathChange）", async () => {
+      const user = userEvent.setup()
+      render(<NavLinks layout="bottom" />)
 
-      moveTo(rerender, ui, "/grammar")
+      await user.click(screen.getByRole("link", { name: "文法" }))
 
       expect(window.scrollTo).not.toHaveBeenCalled()
     })
 
-    it("Ctrl を押しながら押したとき（新しいタブで開く）は、その後にページの中のリンクで同じ画面へ移っても、スクロールの位置を変えない", async () => {
+    it("Ctrl を押しながら今いる画面の項目を押したとき（新しいタブで開く）は、スクロールの位置を変えない", async () => {
+      pathname.current = "/grammar"
       const user = userEvent.setup()
-      const ui = <NavLinks layout="side" />
-      const { rerender } = render(ui)
+      render(<NavLinks layout="side" />)
 
       await user.keyboard("{Control>}")
       await user.click(screen.getByRole("link", { name: "文法" }))
       await user.keyboard("{/Control}")
-      moveTo(rerender, ui, "/grammar")
-
-      expect(window.scrollTo).not.toHaveBeenCalled()
-    })
-
-    it("押した先へ着く前に戻るを押し、戻った先が押した先と同じ画面のときは、スクロールの位置を変えない", async () => {
-      const user = userEvent.setup()
-      const ui = <NavLinks layout="bottom" />
-      const { rerender } = render(ui)
-
-      await user.click(screen.getByRole("link", { name: "文法" }))
-      window.dispatchEvent(new PopStateEvent("popstate"))
-      moveTo(rerender, ui, "/grammar")
-
-      expect(window.scrollTo).not.toHaveBeenCalled()
-    })
-
-    it("押した先と違う画面へ移ったとき（押した後に戻るを押したなど）は、スクロールの位置を変えない", async () => {
-      const user = userEvent.setup()
-      const ui = <NavLinks layout="bottom" />
-      const { rerender } = render(ui)
-
-      await user.click(screen.getByRole("link", { name: "文法" }))
-      moveTo(rerender, ui, "/progress")
-      moveTo(rerender, ui, "/grammar")
 
       expect(window.scrollTo).not.toHaveBeenCalled()
     })

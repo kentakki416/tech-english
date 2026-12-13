@@ -17,7 +17,7 @@ beforeEach(async () => {
   await cleanupTestData()
   await testDb.insert(dictionaryEntries).values([
     { headword: "render", meaningJa: "…を(…の状態に)する" },
-    { headword: "run", meaningJa: "走る" },
+    { headword: "run", meaningJa: "『走る』,駆ける / 逃げる" },
   ])
 })
 
@@ -30,17 +30,17 @@ afterAll(async () => {
 describe("GET /api/dictionary", () => {
   describe("正常系", () => {
     it.each([
-      ["Rendering", "render", "…を(…の状態に)する"],
-      ["running", "run", "走る"],
-      ["re-render", "render", "…を(…の状態に)する"],
-      ["Render’s", "render", "…を(…の状態に)する"],
-    ])("%s は原形の %s の意味を 200 で返す", async (word, headword, meaningJa) => {
+      ["Rendering", "render", "…を(…の状態に)する", "…をする"],
+      ["running", "run", "『走る』,駆ける / 逃げる", "走る、逃げる"],
+      ["re-render", "render", "…を(…の状態に)する", "…をする"],
+      ["Render’s", "render", "…を(…の状態に)する", "…をする"],
+    ])("%s は原形の %s の意味を、全文と短い意味で 200 で返す", async (word, headword, meaningJa, shortMeaningJa) => {
       const { token } = await createTestUser()
 
       const res = await request(app).get("/api/dictionary").query({ word }).set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ headword, meaning_ja: meaningJa })
+      expect(res.body).toEqual({ headword, meaning_ja: meaningJa, short_meaning_ja: shortMeaningJa })
     })
 
     it("ハイフンつきの語は接頭辞の部分を飛ばす（re が辞書にあっても re-render は render を返す）", async () => {
@@ -50,7 +50,7 @@ describe("GET /api/dictionary", () => {
       const res = await request(app).get("/api/dictionary").query({ word: "re-render" }).set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ headword: "render", meaning_ja: "…を(…の状態に)する" })
+      expect(res.body).toEqual({ headword: "render", meaning_ja: "…を(…の状態に)する", short_meaning_ja: "…をする" })
     })
 
     it("64 文字の語は検索できる（境界値。見つからなければ 404）", async () => {

@@ -11,6 +11,10 @@ export type ApiErrorDetail = {
    */
   message: string
   /**
+   * 原因に付く値（例: 上限の数と、次に使えるようになる時刻）。無ければ省略する
+   */
+  meta?: Record<string, number | string>
+  /**
    * 原因の場所（例: ["questions", 1, "evidence"]）。全体に関わるものは空配列
    */
   path: (number | string)[]
@@ -98,9 +102,10 @@ export const unauthorizedError = (message: string): ApiError => ({
 })
 
 /**
- * 権限の無い業務エラー（403 FORBIDDEN）を作る
+ * 権限の無い業務エラー（403 FORBIDDEN）を作る。details を渡すとレスポンスにも含める（渡さなければキー自体を持たない）
  */
-export const forbiddenError = (message: string): ApiError => ({
+export const forbiddenError = (message: string, details?: ApiErrorDetail[]): ApiError => ({
+  ...(details === undefined ? {} : { details }),
   message,
   statusCode: 403,
   type: "FORBIDDEN",

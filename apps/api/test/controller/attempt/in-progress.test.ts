@@ -13,6 +13,7 @@ import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
 import {
@@ -37,7 +38,16 @@ const app = createTestApp()
 
 app.use(
   "/api/passage",
-  passageRouter({ start: new AttemptStartController(passageRepository, readingAttemptRepository, userRepository) }),
+  passageRouter({
+    start: new AttemptStartController(
+      passageRepository,
+      readingAttemptRepository,
+      userRepository,
+      new DrizzleUserSubscriptionRepository(testDb),
+      new NoopEventTracker(),
+      null,
+    ),
+  }),
 )
 app.use(
   "/api/attempt",

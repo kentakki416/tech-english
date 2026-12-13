@@ -3,6 +3,7 @@ import "./globals.css"
 import type { Metadata } from "next"
 import { IBM_Plex_Mono, IBM_Plex_Sans_JP, Literata, Rubik } from "next/font/google"
 
+import { ScrollToTopOnPathChange } from "@/components/features/navigation/ScrollToTopOnPathChange"
 import { EventFlushOnHide } from "@/components/ui/EventFlushOnHide"
 
 /**
@@ -51,7 +52,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * 全部の頁の共通の枠。本文・UI・コード・数字の書体を CSS 変数で渡した body の中に頁を表示し、タブが隠れたときに分析イベントを送る購読を置く
+ * 全部の頁の共通の枠。本文・UI・コード・数字の書体を CSS 変数で渡した body の中に頁を表示し、タブが隠れたときに分析イベントを送る購読と、
+ * 頁を移ったら上から開く処理を置く
  */
 export default function RootLayout({
   children,
@@ -64,6 +66,10 @@ export default function RootLayout({
         className={`${literata.variable} ${plexSansJp.variable} ${plexMono.variable} ${rubik.variable} app-backdrop min-h-dvh bg-canvas font-ui text-fg antialiased [color-scheme:dark] selection:bg-primary/30`}
       >
         <EventFlushOnHide />
+        {/**
+          * 頁の中の layout effect（Next.js が # の先へ送るなど）より先に動き、その位置を上へ戻さないよう、頁より前に置く
+          */}
+        <ScrollToTopOnPathChange />
         {children}
       </body>
     </html>

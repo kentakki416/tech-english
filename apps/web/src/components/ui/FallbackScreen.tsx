@@ -21,9 +21,9 @@ export function FallbackScreen({ children, description, digest, statusCode, titl
   return (
     /**
      * 640px 未満のナビの内側では、上のバーと下のタブ（`--nav-bar-h` の 2 つ分）を高さから引き、スクロールを出さずに真ん中に置く。
-     * ナビの外では `--nav-bar-h` が無いので画面の高さになる
+     * ナビの内側では法務のフッター（`--legal-footer-h`）の分も引く。ナビの外ではどちらも無いので画面の高さになる
      */
-    <main className="grid min-h-[calc(100dvh-var(--nav-bar-h,0px)*2)] place-items-center px-4 py-10 sm:min-h-dvh">
+    <main className="grid min-h-[calc(100dvh-var(--nav-bar-h,0px)*2-var(--legal-footer-h,0px))] place-items-center px-4 py-10 sm:min-h-[calc(100dvh-var(--legal-footer-h,0px))]">
       <Panel className="w-full max-w-md">
         <div className="flex flex-col items-center gap-3 py-2 text-center sm:px-4 sm:py-5">
           {statusCode && <p className="font-display text-5xl font-extrabold tracking-tight text-fg-muted">{statusCode}</p>}

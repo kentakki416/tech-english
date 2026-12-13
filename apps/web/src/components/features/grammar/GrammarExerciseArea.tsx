@@ -16,6 +16,7 @@ import { useSoundEffects } from "@/libs/sound-effects"
 
 import { AnsweredExerciseList } from "./AnsweredExerciseList"
 import { ExerciseView } from "./ExerciseView"
+import { useReportGrammarSolving } from "./GrammarSolvingScope"
 import { useExerciseSession } from "./use-exercise-session"
 
 /**
@@ -32,7 +33,8 @@ const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
 
 /**
  * 節の確認問題の区画。問題を 1 問ずつ出し、全問に 1 回答えたら 1 回目に間違えた問題だけをもう一度出し、条件がそろったら「この節を完了する」で完了を記録して完了の区画に替える。
- * 完了済みの節は「もう一度解く」で解き直せる。答えている間はルミと XP の数を出さない（完了の区画だけに出す）
+ * 完了済みの節は「もう一度解く」で解き直せる。答えている間はルミと XP の数を出さない（完了の区画だけに出す）。
+ * 解いている最中か（節を完了するまでと、もう一度解いている間）を、囲んでいる GrammarSolvingScope に知らせる
  */
 export function GrammarExerciseArea({
   completedDateLabel,
@@ -77,6 +79,7 @@ export function GrammarExerciseArea({
   const { flow } = session
   const completeButtonRef = useRef<HTMLButtonElement>(null)
   const nextLinkRef = useRef<HTMLAnchorElement>(null)
+  useReportGrammarSolving(session.completedResult === null && (flow.kind === "answering" || flow.kind === "feedback" || flow.kind === "ready"))
 
   /**
    * 最後の帯の「次へ」を押すとカードの中身が消えてフォーカスを失うので、次に押すボタン（完了する・次の節へ）へ移す

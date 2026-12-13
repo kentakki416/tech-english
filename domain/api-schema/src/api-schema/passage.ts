@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { MAX_SERIAL_ID, PASSAGE_DIFFICULTIES, SOURCE_KINDS } from "@repo/domain"
+import { MAX_SERIAL_ID, PASSAGE_DIFFICULTIES, PASSAGE_LIST_SORTS, SOURCE_KINDS } from "@repo/domain"
 
 // ========================================================
 // 共通: 問題の部品
@@ -90,8 +90,7 @@ export type PassageListItemResponse = z.infer<typeof passageListItemSchema>
 // ========================================================
 
 /**
- * 問題一覧のクエリ文字列スキーマ。並び順は公開日時の新しい順（同時刻は id の降順）。
- * tag / difficulty はカンマ区切りで、どれかに当てはまるもの（OR）。unattempted_only は提出済みの挑戦が 0 件の問題だけ
+ * 問題一覧のクエリ文字列スキーマ。tag / difficulty はカンマ区切りで、どれかに当てはまるもの（OR）。unattempted_only は提出済みの挑戦が 0 件の問題だけ
  */
 export const getPassageListQueryStringSchema = z.object({
   /**
@@ -100,6 +99,11 @@ export const getPassageListQueryStringSchema = z.object({
   cursor: z.string().max(200).optional(),
   difficulty: difficultyFilterSchema,
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  /**
+   * newest は公開日時の新しい順、easiest は難易度の低い順、shortest は語数の少ない順。easiest と shortest の同じ値の中は新しい順。
+   * cursor は同じ sort で受け取ったものだけ使える（違えば 400）
+   */
+  sort: z.enum(PASSAGE_LIST_SORTS).default("newest"),
   tag: commaSeparatedSchema,
   unattempted_only: z
     .enum(["true", "false"])
@@ -138,6 +142,10 @@ export const getRandomPassageQueryStringSchema = z.object({
  */
 export const getRandomPassageResponseSchema = z.object({
   id: z.number().int(),
+  /**
+   * 選んだ問題が提出済みか。絞り込みに合う未挑戦の問題が残っていないときだけ true
+   */
+  is_attempted: z.boolean(),
 })
 
 export type GetRandomPassageQueryString = z.infer<typeof getRandomPassageQueryStringSchema>
@@ -166,6 +174,20 @@ export const getPassageResponseSchema = z.object({
    * 新しく挑戦を始められるか（公開中の問題だけ true）。false のときは in_progress_attempt が必ずあり、再開だけできる
    */
   can_start: z.boolean(),
+  /**
+   * Free の 1 日の新しい問題の上限から見て、この問題を今日始められるか。上限の無いプラン（Pro）は null。
+   * is_reached が true なら、挑戦の開始は 403（daily_new_passage_limit）になる。has_attempted はこの問題に前の挑戦（期限内の挑戦中を含む）があるかで、
+   * あれば解き直し・再開なので上限に数えず、remaining が 0 でも is_reached は false。limit・remaining・resets_at は開始の 403 の meta と同じ
+   */
+  daily_new_passage_limit: z
+    .object({
+      has_attempted: z.boolean(),
+      is_reached: z.boolean(),
+      limit: z.number().int(),
+      remaining: z.number().int(),
+      resets_at: z.string(),
+    })
+    .nullable(),
   difficulty: passageDifficultySchema,
   in_progress_attempt: z
     .object({
@@ -176,6 +198,10 @@ export const getPassageResponseSchema = z.object({
     .nullable(),
   question_count: z.number().int(),
   server_now: z.string(),
+  /**
+   * 問題のソースの技術タグ（一覧の行の source.tags と同じもの）
+   */
+  tags: z.array(z.string()),
   /**
    * 公開中の問題は問題の制限時間、公開中でない問題は挑戦中の挑戦の開始時点の制限時間（非公開の間に直されていることがあるため）
    */

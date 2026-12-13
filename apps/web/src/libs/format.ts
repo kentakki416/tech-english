@@ -32,13 +32,21 @@ export const formatStudyMinutes = (studySeconds: number): string =>
   isUnderOneMinute(studySeconds) ? "1 分未満" : `${convertStudySecondsToMinutes(studySeconds)} 分`
 
 /**
- * 学習カレンダーの 1 日の要約。「1 問、単語 12 枚、7 分」のように、0 の項目は出さない。学習していない日は空文字。
+ * 学習カレンダーの 1 日の要約。「読解 1 問、単語 12 枚、文法 2 節、章末テスト 1 回、7 分」のように、0 の項目は出さない。学習していない日は空文字。
  * 学習した日の秒数が 0（単語帳を 1 秒未満ずつ答えた）でも「0 分」にせず「1 分未満」と出す
  */
-export const formatStudyDaySummary = (day: { attempt_count: number, card_count: number, study_seconds: number }): string => {
+export const formatStudyDaySummary = (day: {
+  attempt_count: number
+  card_count: number
+  grammar_section_count: number
+  grammar_test_count: number
+  study_seconds: number
+}): string => {
   const items = [
-    day.attempt_count > 0 ? `${day.attempt_count} 問` : null,
+    day.attempt_count > 0 ? `読解 ${day.attempt_count} 問` : null,
     day.card_count > 0 ? `単語 ${day.card_count} 枚` : null,
+    day.grammar_section_count > 0 ? `文法 ${day.grammar_section_count} 節` : null,
+    day.grammar_test_count > 0 ? `章末テスト ${day.grammar_test_count} 回` : null,
   ].filter((item): item is string => item !== null)
   if (items.length === 0) return ""
   return [...items, day.study_seconds > 0 ? formatStudyMinutes(day.study_seconds) : "1 分未満"].join("、")
@@ -88,4 +96,24 @@ export const formatMonthDayInTimeZone = (dateTime: string, timeZone: string): st
    */
   const findPart = (type: "day" | "month") => dateParts.find(part => part.type === type)?.value ?? ""
   return `${findPart("month")}月${findPart("day")}日`
+}
+
+/**
+ * 時刻（ISO 8601）を、利用者のタイムゾーンの日時の `2027年1月31日 23:59` にする（時は 24 時制で 2 桁）
+ */
+export const formatDateTimeInTimeZone = (dateTime: string, timeZone: string): string => {
+  const dateParts = new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    hour: "2-digit",
+    hourCycle: "h23",
+    minute: "2-digit",
+    month: "numeric",
+    timeZone,
+    year: "numeric",
+  }).formatToParts(new Date(dateTime))
+  /**
+   * 整形した日時から、その種類の数字を取り出す。無ければ空文字
+   */
+  const findPart = (type: "day" | "hour" | "minute" | "month" | "year") => dateParts.find(part => part.type === type)?.value ?? ""
+  return `${findPart("year")}年${findPart("month")}月${findPart("day")}日 ${findPart("hour")}:${findPart("minute")}`
 }

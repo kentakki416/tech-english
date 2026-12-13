@@ -2,6 +2,8 @@ import { getAdminUser } from "../../../src/service/admin-user-service"
 
 import { createMockAdminUserRepo, FIXED_NOW, USER } from "./fixtures"
 
+const DEPS = { now: FIXED_NOW, promoProUntil: null }
+
 describe("getAdminUser", () => {
   describe("正常系", () => {
     it("基本の情報に、ログイン方法・最後に学習した日・マイページと同じ学習のまとめ・単語帳の数を足す", async () => {
@@ -10,7 +12,7 @@ describe("getAdminUser", () => {
       repo.authAccountRepository.findProvidersByUserId.mockResolvedValue(["github", "google"])
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-01", "2026-10-09"])
 
-      const result = await getAdminUser(USER.id, repo, { now: FIXED_NOW })
+      const result = await getAdminUser(USER.id, repo, DEPS)
 
       expect(repo.authAccountRepository.findProvidersByUserId).toHaveBeenCalledWith(USER.id)
       expect(result).toMatchObject({
@@ -27,7 +29,7 @@ describe("getAdminUser", () => {
       const repo = createMockAdminUserRepo()
       repo.userRepository.findById.mockResolvedValue(USER)
 
-      const result = await getAdminUser(USER.id, repo, { now: FIXED_NOW })
+      const result = await getAdminUser(USER.id, repo, DEPS)
 
       expect(result).toMatchObject({ ok: true, value: { user: { lastStudiedDate: null, providers: [] } } })
     })
@@ -38,7 +40,7 @@ describe("getAdminUser", () => {
       const repo = createMockAdminUserRepo()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await getAdminUser(999, repo, { now: FIXED_NOW })
+      const result = await getAdminUser(999, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 404 }, ok: false })
       expect(repo.authAccountRepository.findProvidersByUserId).not.toHaveBeenCalled()
@@ -48,7 +50,7 @@ describe("getAdminUser", () => {
       const repo = createMockAdminUserRepo()
       repo.userRepository.findById.mockResolvedValueOnce(USER).mockResolvedValue(null)
 
-      const result = await getAdminUser(USER.id, repo, { now: FIXED_NOW })
+      const result = await getAdminUser(USER.id, repo, DEPS)
 
       expect(result).toMatchObject({ error: { statusCode: 404 }, ok: false })
     })

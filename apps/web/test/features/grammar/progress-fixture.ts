@@ -3,17 +3,21 @@ import type { GetGrammarProgressResponse } from "@repo/api-schema"
 type GrammarTestRow = GetGrammarProgressResponse["tests"][number]
 
 /**
- * completed は完了した節、started は 1 問以上答えて完了していない節、tests は章末テストを受けた章（既定は 9 問中 7 問で合格）
+ * completed は完了した節、started は 1 問以上答えて完了していない節、tests は章末テストを受けた章（既定は 9 問中 7 問で合格）、
+ * locked は今のプランで問題に鍵のかかる章
  */
 export const buildGrammarProgress = ({
   completed = [],
+  locked = [],
   started = [],
   tests = [],
 }: {
   completed?: string[]
+  locked?: string[]
   started?: string[]
   tests?: (Partial<GrammarTestRow> & Pick<GrammarTestRow, "chapter_key">)[]
 }): GetGrammarProgressResponse => ({
+  locked_chapter_keys: locked,
   sections: [
     ...completed.map(sectionKey => ({ completed_at: "2026-12-10T03:12:40.512Z", correct_count: 3, exercise_count: 3, section_key: sectionKey })),
     ...started.map(sectionKey => ({ completed_at: null, correct_count: null, exercise_count: 3, section_key: sectionKey })),

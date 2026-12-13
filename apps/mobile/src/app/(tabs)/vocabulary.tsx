@@ -12,7 +12,7 @@ import { appStyles } from "@/components/ui/app-styles"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
-import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
+import { hasReachedDailyNewWordLimit, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { formatDayLabel } from "@/libs/format"
 
@@ -123,8 +123,9 @@ export default function VocabularyScreen() {
   }
 
   const summary = vocabularyTopData?.summary
-  const todayCount = summary ? Math.min(summary.due_count + summary.new_count, VOCABULARY_SESSION_SIZE) : 0
+  const todayCount = summary ? Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE) : 0
   const hasAnyWord = summary !== undefined && (todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0)
+  const isNewWordLimitReached = summary !== undefined && hasReachedDailyNewWordLimit(summary)
 
   return (
     <SafeAreaView edges={["top"]} style={appStyles.screen}>
@@ -147,7 +148,7 @@ export default function VocabularyScreen() {
         )
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.lead}>長文で出会った単語を、カードをめくって覚えます。</Text>
+          <Text style={styles.lead}>技術文書でよく出る単語と、長文で出会った単語を、カードをめくって覚えます。</Text>
 
           {!hasAnyWord ? (
             <View style={styles.empty}>
@@ -164,9 +165,10 @@ export default function VocabularyScreen() {
                 {todayCount > 0 ? (
                   <>
                     <View style={styles.stats}>
-                      <CountStat label="今日の復習" unit="枚" value={summary.due_count} />
-                      <CountStat label="新しい単語" unit="語" value={summary.new_count} />
+                      <CountStat label="今日の復習" unit="枚" value={summary.today_review_count} />
+                      <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
                     </View>
+                    {isNewWordLimitReached && <Text style={styles.todayNote}>新しい単語は明日また出ます。今日は復習だけです。</Text>}
                     <DeckPreview card={vocabularyTopData.firstCard} isDimmed={false} />
                     {/**
                       * navigate にして、素早く 2 回押しても 1 回分の画面を 2 枚積まない
@@ -177,9 +179,13 @@ export default function VocabularyScreen() {
                 ) : (
                   <>
                     <Text style={styles.doneTitle}>今日の分は終わりました</Text>
-                    {summary.next_due_date && <Text style={styles.doneLead}>次の復習は {formatDayLabel(summary.next_due_date)} です。</Text>}
+                    {isNewWordLimitReached && <Text style={styles.todayNote}>新しい単語は明日また出ます。</Text>}
+                    {summary.next_due_date && <Text style={styles.todayNote}>次の復習は {formatDayLabel(summary.next_due_date)} です。</Text>}
                     <DeckPreview card={undefined} isDimmed />
-                    <SecondaryButton label="問題を解いて単語を増やす" onPress={() => router.navigate("/passages")} />
+                    {/**
+                      * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
+                      */}
+                    <SecondaryButton label={isNewWordLimitReached ? "問題一覧へ" : "問題を解いて単語を増やす"} onPress={() => router.navigate("/passages")} />
                   </>
                 )}
               </View>
@@ -279,10 +285,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
     textAlign: "center",
   },
-  doneLead: {
-    color: THEME_COLORS.fgMuted,
-    fontSize: 14,
-  },
   doneTitle: {
     color: THEME_COLORS.fg,
     fontSize: 18,
@@ -373,5 +375,9 @@ const styles = StyleSheet.create({
   todayLabel: {
     color: THEME_COLORS.fgMuted,
     fontSize: 13,
+  },
+  todayNote: {
+    color: THEME_COLORS.fgMuted,
+    fontSize: 14,
   },
 })

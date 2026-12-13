@@ -1,5 +1,13 @@
-import { VOCABULARY_MASTERED_STAGE, VOCABULARY_REVIEW_INTERVAL_DAYS } from "../../src/const/vocabulary"
-import { isVocabularyCardDue, isVocabularyGrade, normalizeVocabularyLemma, scheduleVocabularyReview } from "../../src/rules/vocabulary"
+import { VOCABULARY_DAILY_NEW_WORD_LIMIT, VOCABULARY_MASTERED_STAGE, VOCABULARY_REVIEW_INTERVAL_DAYS } from "../../src/const/vocabulary"
+import {
+  calculateTodayNewVocabularyCount,
+  filterVisibleStarterVocabulary,
+  isVocabularyCardDue,
+  isVocabularyGrade,
+  normalizeVocabularyLemma,
+  scheduleVocabularyReview,
+} from "../../src/rules/vocabulary"
+import type { StarterVocabularyCatalogEntry } from "../../src/types/vocabulary"
 
 describe("scheduleVocabularyReview", () => {
   const TODAY = "2026-10-14"
@@ -79,6 +87,69 @@ describe("isVocabularyCardDue", () => {
   describe("異常系", () => {
     it("覚えた単語（次に出す日なし）は今日の分ではない", () => {
       expect(isVocabularyCardDue({ dueDate: null }, TODAY)).toBe(false)
+    })
+  })
+})
+
+describe("calculateTodayNewVocabularyCount", () => {
+  describe("正常系", () => {
+    it.each([
+      ["今日まだ始めていない", 0, VOCABULARY_DAILY_NEW_WORD_LIMIT],
+      ["上限まであと 1 語", VOCABULARY_DAILY_NEW_WORD_LIMIT - 1, 1],
+      ["上限ちょうど", VOCABULARY_DAILY_NEW_WORD_LIMIT, 0],
+    ])("まだ出ていない単語が上限より多く、%s（今日始めた %d 語）なら %d 語（境界値）", (_label, newStartedTodayCount, expected) => {
+      expect(calculateTodayNewVocabularyCount({ newCount: 300, newStartedTodayCount })).toBe(expected)
+    })
+
+    it("まだ出ていない単語が上限の残りより少なければ、まだ出ていない単語の数", () => {
+      expect(calculateTodayNewVocabularyCount({ newCount: 3, newStartedTodayCount: 5 })).toBe(3)
+    })
+  })
+
+  describe("異常系", () => {
+    it("今日始めた単語が上限を超えていても（上限は答えの保存では止めない）、0 より小さくならない", () => {
+      expect(calculateTodayNewVocabularyCount({ newCount: 300, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT + 3 })).toBe(0)
+    })
+
+    it("まだ出ていない単語が無ければ 0", () => {
+      expect(calculateTodayNewVocabularyCount({ newCount: 0, newStartedTodayCount: 0 })).toBe(0)
+    })
+  })
+})
+
+describe("filterVisibleStarterVocabulary", () => {
+  /**
+   * 見出し語と status だけを変えた最初の束の 1 語を作る
+   */
+  const buildEntry = (lemma: string, status: StarterVocabularyCatalogEntry["status"]): StarterVocabularyCatalogEntry => ({
+    category: "action-verbs",
+    citation: "自作",
+    difficulty: 1,
+    lemma,
+    meaningJa: "確実にする",
+    noteJa: null,
+    partOfSpeech: "動詞",
+    sentence: `Call \`${lemma}()\` first.`,
+    sentenceJa: "先に呼んでください。",
+    source: "docs",
+    status,
+    surface: lemma,
+  })
+  const ENTRIES = [buildEntry("ensure", "draft"), buildEntry("omit", "published"), buildEntry("revert", "draft"), buildEntry("specify", "published")]
+
+  describe("正常系", () => {
+    it("includeDrafts なら下書きも含めて、並びを変えずに全部返す", () => {
+      expect(filterVisibleStarterVocabulary(ENTRIES, { includeDrafts: true })).toEqual(ENTRIES)
+    })
+
+    it("includeDrafts でなければ公開の語だけを、並びを変えずに返す", () => {
+      expect(filterVisibleStarterVocabulary(ENTRIES, { includeDrafts: false }).map((entry) => entry.lemma)).toEqual(["omit", "specify"])
+    })
+  })
+
+  describe("異常系", () => {
+    it("公開の語が無ければ空", () => {
+      expect(filterVisibleStarterVocabulary([buildEntry("ensure", "draft")], { includeDrafts: false })).toEqual([])
     })
   })
 })

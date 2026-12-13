@@ -4,7 +4,8 @@ import { submitGrammarTest } from "../../../src/service/grammar-test-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
 import { buildPathCompletion } from "../../fixture/learning-path-repository-mock"
 import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
-import { buildGrammarActivity } from "../grammar-progress-service/fixtures"
+import { buildCatalogWithProAlpha, buildGrammarActivity } from "../grammar-progress-service/fixtures"
+import { buildUserSubscription } from "../plan-service/fixtures"
 
 import {
   ALPHA_TEST,
@@ -20,7 +21,7 @@ import {
   USER,
 } from "./fixtures"
 
-const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW }
+const DEPS = { eventTracker: new NoopEventTracker(), now: FIXED_NOW, promoProUntil: null }
 
 /**
  * 章 alpha の章末テストに、先頭の correctCount 問を正解にして答えた提出の入力を作る
@@ -279,7 +280,7 @@ describe("submitGrammarTest（行動イベント）", () => {
       buildPathCompletion({ id: 1, completedAt: earlier, tileKey: "alpha.one" }),
       buildPathCompletion({ id: 2, completedAt: earlier, tileKey: "alpha.two" }),
     ])
-    return { deps: { eventTracker, now: FIXED_NOW }, eventTracker, repo }
+    return { deps: { eventTracker, now: FIXED_NOW, promoProUntil: null }, eventTracker, repo }
   }
 
   describe("正常系", () => {
@@ -318,6 +319,67 @@ describe("submitGrammarTest（行動イベント）", () => {
       await expect(submitGrammarTest(USER.id, buildInput(3), repo, deps)).rejects.toThrow("db down")
       expect(repo.learningPathRepository.insertCompletions).toHaveBeenCalled()
       expect(eventTracker.inputs).toEqual([])
+    })
+  })
+})
+
+/**
+ * 鍵のかかった章の 403 の形（details[0] の code と meta）
+ */
+const LOCKED_ERROR = {
+  error: {
+    details: [{ code: "grammar_chapter_locked", meta: { chapter_key: "alpha" } }],
+    statusCode: 403,
+    type: "FORBIDDEN",
+  },
+  ok: false,
+}
+
+const LOCKED_EVENT = { name: "plan_limit_reached", properties: { chapter_key: "alpha", limit: "grammar_chapter_locked" }, source: "api", userId: USER.id }
+
+describe("submitGrammarTest（Pro の章の鍵）", () => {
+  /**
+   * 章 alpha の問題を Pro だけにした repo と、送ったイベントを残す deps を作る
+   */
+  const setupLocked = () => {
+    const eventTracker = new FakeEventTracker()
+    const repo = createGrammarTestRepo()
+    repo.grammarContentRepository.getCatalog.mockResolvedValue(buildCatalogWithProAlpha())
+    return { deps: { eventTracker, now: FIXED_NOW, promoProUntil: null }, eventTracker, repo }
+  }
+
+  describe("正常系", () => {
+    it("Pro の購読があれば、Pro の章の章末テストも採点して記録する", async () => {
+      const { deps, repo } = setupLocked()
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ userId: USER.id }))
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+
+      expect(result.ok).toBe(true)
+      expect(repo.grammarProgressRepository.insertActivity).toHaveBeenCalledTimes(1)
+    })
+
+    it("Free でも、Pro の間に記録した同じ client_activity_id の再送は 403 にせず、記録した正答数を返す", async () => {
+      const { deps, eventTracker, repo } = setupLocked()
+      repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(buildTestActivity({ correctCount: 3 }))
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+
+      expect(result.ok && result.value.correctCount).toBe(3)
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([])
+    })
+  })
+
+  describe("異常系", () => {
+    it("Free で Pro の章の章末テストを出すと FORBIDDEN（403）で、何も記録せず plan_limit_reached を送る", async () => {
+      const { deps, eventTracker, repo } = setupLocked()
+
+      const result = await submitGrammarTest(USER.id, buildInput(3), repo, deps)
+
+      expect(result).toMatchObject(LOCKED_ERROR)
+      expect(repo.grammarProgressRepository.insertActivity).not.toHaveBeenCalled()
+      expect(eventTracker.inputs).toEqual([LOCKED_EVENT])
     })
   })
 })

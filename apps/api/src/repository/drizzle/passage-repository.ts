@@ -25,7 +25,7 @@ import {
   sql,
   tags,
 } from "@repo/db"
-import { type GlossaryEntry, isAllowedLicense, type Passage, PASSAGE_STATUSES, type PassageStatus, type Question } from "@repo/domain"
+import { type GlossaryEntry, isAllowedLicense, type Passage, type PassageListSort, PASSAGE_STATUSES, type PassageStatus, type Question } from "@repo/domain"
 
 import type {
   AdminPassageDetail,
@@ -224,6 +224,32 @@ const buildPublishedPassageCondition = () => and(
    */
   ...PUBLISHED_REQUIRED_COLUMNS.map((column) => isNotNull(column)),
 )
+
+/**
+ * 並べ替えごとの並び。キーが同じ行は新しい順にし、最後の id でページの境目を 1 つに決める
+ */
+const PUBLISHED_ORDER_BY = {
+  easiest: [asc(passages.difficulty), desc(passages.publishedAt), desc(passages.id)],
+  newest: [desc(passages.publishedAt), desc(passages.id)],
+  shortest: [asc(passages.wordCount), desc(passages.publishedAt), desc(passages.id)],
+} as const
+
+/**
+ * PUBLISHED_ORDER_BY の並びで、cursor の行より後ろの行に当てはまる条件を作る
+ */
+const buildAfterCursorCondition = (sort: PassageListSort, cursor: PassageCursor) => {
+  const olderCondition = or(
+    lt(passages.publishedAt, cursor.publishedAt),
+    and(eq(passages.publishedAt, cursor.publishedAt), lt(passages.id, cursor.id)),
+  )
+  if (sort === "easiest") {
+    return or(gt(passages.difficulty, cursor.difficulty), and(eq(passages.difficulty, cursor.difficulty), olderCondition))
+  }
+  if (sort === "shortest") {
+    return or(gt(passages.wordCount, cursor.wordCount), and(eq(passages.wordCount, cursor.wordCount), olderCondition))
+  }
+  return olderCondition
+}
 
 /**
  * 一覧用に読んだ問題の列を、公開中の問題の概要（PassageOverview）にする。公開中なら必ずある列（難易度・公開日時・制限時間）が NULL なら throw する
@@ -438,26 +464,16 @@ export class DrizzlePassageRepository implements PassageRepository {
 
   public async findPublishedPage(
     filter: PublishedPassageFilter,
-    page: { cursor: PassageCursor | null; limit: number },
+    page: { cursor: PassageCursor | null; limit: number; sort: PassageListSort },
   ): Promise<PublishedPassageSummary[]> {
-    const { cursor } = page
+    const { cursor, sort } = page
     const rows = await this._db
       .select(PUBLISHED_SUMMARY_COLUMNS)
       .from(passages)
       .innerJoin(sourceDocuments, eq(passages.sourceDocumentId, sourceDocuments.id))
       .innerJoin(sources, eq(sourceDocuments.sourceId, sources.id))
-      .where(
-        and(
-          this._buildPublishedCondition(filter),
-          cursor
-            ? or(
-              lt(passages.publishedAt, cursor.publishedAt),
-              and(eq(passages.publishedAt, cursor.publishedAt), lt(passages.id, cursor.id)),
-            )
-            : undefined,
-        ),
-      )
-      .orderBy(desc(passages.publishedAt), desc(passages.id))
+      .where(and(this._buildPublishedCondition(filter), cursor ? buildAfterCursorCondition(sort, cursor) : undefined))
+      .orderBy(...PUBLISHED_ORDER_BY[sort])
       .limit(page.limit)
     return rows.map(convertPublishedSummaryRowToDomain)
   }

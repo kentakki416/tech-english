@@ -6,7 +6,14 @@ import type { EventTracker } from "@repo/events"
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { LearningRecordRepository, StreakRescueRepository, TransactionRunner, UserRepository, VocabularyRepository } from "../../repository"
+import {
+  LearningRecordRepository,
+  StreakRescueRepository,
+  TransactionRunner,
+  UserRepository,
+  UserSubscriptionRepository,
+  VocabularyRepository,
+} from "../../repository"
 import * as service from "../../service"
 import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
 
@@ -17,11 +24,14 @@ export class VocabularyReviewController {
     private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
     private _vocabularyRepository: VocabularyRepository,
+    private _userSubscriptionRepository: UserSubscriptionRepository,
     private _eventTracker: EventTracker,
+    private _promoProUntil: Date | null,
   ) {}
 
   /**
-   * 単語のカードの復習の答え（覚えていたか）を記録してカードの段階と次に出す日を決め直し、その結果をその活動で得た報酬（XP・連続日数）と合わせて返す。同じ client_review_id の再送と今日の分でないカードへの答えは記録せず、カードの今の状態を返す
+   * 単語のカードの復習の答え（覚えていたか）を記録してカードの段階と次に出す日を決め直し、その結果をその活動で得た報酬（XP・連続日数）と合わせて返す。同じ client_review_id の再送と今日の分でないカードへの答えは記録せず、カードの今の状態を返す。
+   * Free で単語帳の上限に当たれば 403
    */
   public async execute(req: AuthRequest, res: Response) {
     const body = parseRequest(reviewVocabularyCardRequestSchema, req.body)
@@ -35,9 +45,10 @@ export class VocabularyReviewController {
         streakRescueRepository: this._streakRescueRepository,
         transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
+        userSubscriptionRepository: this._userSubscriptionRepository,
         vocabularyRepository: this._vocabularyRepository,
       },
-      { eventTracker: this._eventTracker, now },
+      { eventTracker: this._eventTracker, now, promoProUntil: this._promoProUntil },
     )
     if (!reviewedCard.ok) {
       return sendError(req, res, reviewedCard.error)

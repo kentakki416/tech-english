@@ -6,6 +6,7 @@ import type {
   GrammarCatalogFigure,
   GrammarCatalogSection,
   GrammarCatalogTest,
+  Plan,
 } from "@repo/domain"
 
 /**
@@ -133,16 +134,16 @@ const buildTest = (chapterKey: string, exerciseCount: number, status: GrammarCat
 
 /**
  * 公開した第 1 章 alpha を作る。1 つめの節（読む）は本文のブロックの全種類と設問の 3 形式を、2 つめの節（練習）は 4 択の設問 2 つを持つ。
- * 章末テストは 4 択の設問 testExerciseCount 問
+ * 章末テストは 4 択の設問 testExerciseCount 問。requiredPlan は章の問題を解けるプラン
  */
-const buildAlphaChapter = (testExerciseCount: number): GrammarCatalogChapter => {
+const buildAlphaChapter = ({ requiredPlan, testExerciseCount }: { requiredPlan: Plan; testExerciseCount: number }): GrammarCatalogChapter => {
   const alphaOneExamples = [buildExample("alpha-docs-1", "docs"), buildExample("alpha-docs-2", "docs"), buildExample("alpha-error", "error_message")]
   return {
     description: "alpha の説明",
     goalsJa: ["alpha のゴール 1", "alpha のゴール 2"],
     key: "alpha",
     number: 1,
-    requiredPlan: "free",
+    requiredPlan,
     sections: [
       buildSection({
         blocks: [
@@ -189,13 +190,17 @@ const buildAlphaChapter = (testExerciseCount: number): GrammarCatalogChapter => 
 
 /**
  * 実際の教材に依存しない小さなカタログ。章 alpha（第 1 章・公開）・beta（第 2 章・下書き）・gamma（第 3 章・下書き・Pro）。
- * alpha の 1 つめの節は本文のブロックの全種類と、設問の 3 形式を持つ。testExerciseCount は alpha の章末テストの設問の数（どれも正解が 0 番の 4 択）
+ * alpha の 1 つめの節は本文のブロックの全種類と、設問の 3 形式を持つ。testExerciseCount は alpha の章末テストの設問の数（どれも正解が 0 番の 4 択）、
+ * alphaRequiredPlan は alpha の問題を解けるプラン（既定は free）
  */
-export const buildGrammarCatalogFixture = ({ testExerciseCount = 3 }: { testExerciseCount?: number } = {}): GrammarCatalog => ({
+export const buildGrammarCatalogFixture = ({
+  alphaRequiredPlan = "free",
+  testExerciseCount = 3,
+}: { alphaRequiredPlan?: Plan; testExerciseCount?: number } = {}): GrammarCatalog => ({
   parts: [
     {
       chapters: [
-        buildAlphaChapter(testExerciseCount),
+        buildAlphaChapter({ requiredPlan: alphaRequiredPlan, testExerciseCount }),
         {
           description: "beta の説明",
           goalsJa: ["beta のゴール"],

@@ -8,7 +8,7 @@ import { buildGitHubCallbackUrl } from "@/libs/github-oauth"
 
 /**
  * web のログインで GitHub から戻ったときに、cookie に保存した state と照合して code と code_verifier を api に渡し、
- * 返ってきた access token と refresh token を cookie に保存してホームへ移す。拒否・パラメータ不足・state の不一致・api の失敗は、理由をクエリに付けてログイン画面へ移す
+ * 返ってきた access token と refresh token を cookie に保存してホーム（初めてのユーザーは初回の設定）へ移す。拒否・パラメータ不足・state の不一致・api の失敗は、理由をクエリに付けてログイン画面へ移す
  */
 export const GET = async (req: NextRequest) => {
   const code = req.nextUrl.searchParams.get("code")
@@ -47,5 +47,5 @@ export const GET = async (req: NextRequest) => {
   const tokens = authGitHubResponseSchema.parse(responseBody)
   await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
-  return NextResponse.redirect(new URL("/", req.url))
+  return NextResponse.redirect(new URL(tokens.is_new_user ? "/welcome" : "/", req.url))
 }

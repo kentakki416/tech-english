@@ -14,6 +14,7 @@ pnpm cleanup:old-memos # タスクを 1 回実行
 pnpm generate:questions --passage-id=42        # 1 件だけ生成（ANTHROPIC_API_KEY が必要）
 pnpm generate:audio                            # 読み上げの音声を作る（production 以外は無音の mp3。リポジトリ直下の .storage/audio/ に保存）
 pnpm generate:word-audio                       # 単語の発音の音声を作る（同上。.storage/audio/words/ に保存）
+pnpm import:starter-vocabulary                 # 単語帳の最初の束を DB に取り込む（@repo/starter-vocabulary を build してから）
 pnpm test              # Vitest（DB client を mock するので DB 不要）
 ```
 
@@ -60,7 +61,7 @@ Repository の interface は api / worker と意図的に分離する（api は 
 | ファイル | 役割 |
 | --- | --- |
 | `lib/question-generation/validate-generated-output.ts` | `validateGeneratedOutput`：不合格なら再生成させる検査（Zod・設問数が `calculateQuestionCount` と一致・選択肢が前後の空白と大文字小文字を除いて重複しない・根拠と `vocabularyTarget` のブロック番号が範囲内で code でない）。理由は英語で、そのまま再生成の user message に入る。`isSuitable = false` は以降を見ずに合格 |
-| `lib/question-generation/build-draft-content.ts` | `buildDraftContent`：保存する形への加工と要確認の理由（和訳の欠け・根拠の引用が本文に無い・語義設問の対象の追加 / 不在）。用語集の位置は `findSurfaceRange` で本文から求め、見つからない語句は捨てて `droppedGlossary` に入れる（task のログに出る）。語義設問の対象が用語集に無ければ意味が空の項目を足して紐づける。選択肢のシャッフル（`shuffle-choices.ts`、Fisher–Yates、`random` を DI。選択肢の和訳も同じ順に並べ替える）と制限時間の計算もここ。要確認のブロックの表記は `numberParagraphs` の「段落 N」と `numberHeadings` の「見出し N」（api の公開の条件のメッセージと同じ規則） |
+| `lib/question-generation/build-draft-content.ts` | `buildDraftContent`：保存する形への加工と要確認の理由（和訳の欠け・根拠の引用が本文に無い・語義設問の対象の追加 / 不在）。用語集の位置は `findSurfaceRange` で本文から求め、見つからない語句は捨てて `droppedGlossary` に入れる（task のログに出る）。語義設問の対象が用語集に無ければ意味が空の項目を足して紐づける。選択肢の並べ替え（`@repo/domain` の `shuffleQuestionChoices`。本文の id と設問の番号から決まる種の Fisher–Yates で、選択肢の和訳も同じ順に並べ替える。検証モデルは並べ替えた後の選択肢を解くので、`verificationChoiceIndex` も並べ替えた後の番号になる。保存済みの設問は、答えの記録が元の番号を指すので並べ替え直さない）と制限時間の計算もここ。要確認のブロックの表記は `numberParagraphs` の「段落 N」と `numberHeadings` の「見出し N」（api の公開の条件のメッセージと同じ規則） |
 | `lib/question-generation/find-verification-mismatches.ts` | 検証モデルの回答を正解と突き合わせ、`verificationChoiceIndex` と「Q3：検証モデルは A を選択（正解は B）」を作る |
 | `lib/question-generation/parse-args.ts` | `parseGenerateQuestionsArgs`（`--passage-id` を正の整数に） |
 | `lib/question-generation/describe-run-failure.ts` | `describeRunFailure`：実行の件数から exit 1 にすべき理由を返す（`failed` が 1 件以上、または下書き・却下が 0 件で `collected` に戻した件がある）。task が throw に使う |
@@ -123,12 +124,21 @@ Repository の interface は api / worker と意図的に分離する（api は 
 | `service/audio/generate-word-audio.ts` | 本体。30 分以上 generating の行の回収 → `claimTargets` → 1 語ずつ（月の上限の判定 → トランザクションの外で音声合成と保存）→ `completeClaim` → voice の変更なら前の mp3 の削除 |
 | `repository/word-audio-repository.ts` | `claimTargets`（短いトランザクションで ① pending を `FOR UPDATE SKIP LOCKED` で選んで generating に ② まだ行が無い見出し語を調べた単語〈英和辞書と一致〉→ 公開中の問題の用語集の順に新しい順で選び、`ON CONFLICT (lemma) DO NOTHING` で generating の行を insert して候補の順に返す ③ voice が違う ready を `FOR UPDATE SKIP LOCKED` で選び、ready のまま `generation_started_at` だけを入れる。voice の変更は前の音声を出せるので最後）/ `completeClaim` / `releaseClaim` / `releaseStaleGenerating` |
 
-- **候補**：api の単語帳の出題の候補（`VocabularyRepository` の encounters）のうち、意味が用意できる語句と同じ正規化（`lower(btrim(lemma))`）・英和辞書の一致（`headword = 見出し語`）。ユーザーは区別せず、自分が提出していない問題の用語集の語句も作る（単語帳に出る前に作っておくため）
+- **候補**：api の単語帳の出題の候補（`VocabularyRepository` の encounters）のうち、意味が用意できる語句と同じ正規化（`lower(btrim(lemma))`）・英和辞書の一致（`headword = 見出し語`）。ユーザーは区別せず、自分が提出していない問題の用語集の語句と、最初の束（`starter_vocabulary_entries`）の語も作る（単語帳に出る前に作っておくため）。順は調べた単語 → 用語集 → 最初の束
 - **月の上限**：1 語ごとに、作る前に「今月の合計（読み上げと合算）+ 見出し語の文字数」が `AUDIO_MONTHLY_CHARACTER_LIMIT` を超えるなら、その語と残りの確保を外して exit 1。課金文字数は `audio_synthesis_usages` に `word_audio_id` つきで記録する（fake は記録しない）
 - **voice の変更**：`voice_id` が違う `ready` の行を `ready` のまま確保して作り直し（api は前の音声の URL を返し続ける）、成功したら前の mp3 を消す
 - **消さない**：問題の却下・アカウント削除では `word_audios` を消さない（単語の発音は本文でも個人のデータでもないため）
 - SQL の確かめ方：`claimTargets` の候補の SQL と確保は SQL の文字列までしかテストしないので、変えたらローカル DB で確かめる（2 回目の実行で何も確保しないこと、2 つを同時に流しても同じ見出し語を二重に作らないこと、`AUDIO_MONTHLY_CHARACTER_LIMIT=1` で確保を外して exit 1 になること、`TTS_VOICE_ID` を変えると全語を ready のまま作り直して前の mp3 が消えること）
 - **終了コード**：月の上限で止めたとき（上の「月の上限」）と、1 語でも失敗があったときは exit 1
+
+### import:starter-vocabulary（単語帳の最初の束の取り込み）
+
+`@repo/starter-vocabulary` の build が作ったカタログ（`dist/catalog.json`）を `starter_vocabulary_entries` テーブルにそろえる。教材を変えたら、デプロイの後に 1 回流す。
+
+- 1 つのトランザクションで、教材に無い見出し語の行を消し、残りを見出し語で upsert する（中身が同じ行は書き換えない）。何度流してもよい
+- 出す順（`position` カラム）は教材の並び（難しさの低い順・分野を混ぜた順）。下書きの分野の語は `STARTER_VOCABULARY_INCLUDE_DRAFTS` が `true` のときだけ取り込む
+- 消した語のカードは消さない（api は中身の材料が無いカードを出さない）
+- 終了コード：DB の書き込みに失敗したら exit 1（トランザクションごと戻る）
 
 ## 中断は失敗として扱う
 
@@ -171,6 +181,7 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 | `AUDIO_STORAGE_TYPE` | no | `local` | generate:audio・generate:word-audio の mp3 の保存先。`local` / `s3`。`production` で `local` なら 2 つのタスクは起動時に throw する（スキーマでは検査しないので他のタスクは動く） |
 | `AUDIO_STORAGE_LOCAL_DIR` | no | `../../.storage/audio` | `local` の保存先（`apps/cron` からの相対。リポジトリ直下の `.storage/audio/` になり、api の `/media` 配信と共有する） |
 | `AUDIO_STORAGE_S3_BUCKET` | `AUDIO_STORAGE_TYPE=s3` で必須 | - | `s3` の保存先の bucket（`superRefine` で検査。空文字は未設定と同じ） |
+| `STARTER_VOCABULARY_INCLUDE_DRAFTS` | no | `production` は `false`、それ以外は `true` | import:starter-vocabulary が下書き（`status: draft`）の分野の語も取り込むか。`true` / `false` |
 | `NODE_ENV` | no | `development` | `development` / `test` / `production` |
 | `LOGGER_TYPE` | no | `pino` | `pino` / `winston` / `console` / `silent` |
 | `LOG_LEVEL` | no | `info` | `debug` / `info` / `warn` / `error` |

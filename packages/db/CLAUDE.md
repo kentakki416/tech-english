@@ -64,6 +64,7 @@ docker exec tech-english-postgres psql -U postgres \
 pnpm --filter api db:migrate
 pnpm --filter api db:seed
 pnpm --filter api db:seed:dictionary
+pnpm --filter cron import:starter-vocabulary   # 単語帳の最初の束（@repo/starter-vocabulary を build してから）
 
 # 4. CDC を使っていたときだけ張り直す（ClickHouse の migration は CDC を毎回作り直す）
 DATA_WAREHOUSE_CDC=materialized_postgresql pnpm --filter @repo/data-warehouse dwh:migrate

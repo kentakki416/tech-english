@@ -626,6 +626,8 @@ locals {
       "JWT_ACCESS_EXPIRATION", "JWT_REFRESH_EXPIRATION",
       "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
       "FRONTEND_URL", "NODE_ENV", "PORT",
+      # production の api は無いと起動しない (apps/api/src/env.ts)
+      "PLAN_PROMO_PRO_UNTIL",
     ]
     # DATA_WAREHOUSE_* は app secret ではなく local.data_warehouse_secrets から渡す
     worker    = ["DATABASE_URL", "REDIS_URL", "NODE_ENV", "GITHUB_CONTENT_TOKEN"]

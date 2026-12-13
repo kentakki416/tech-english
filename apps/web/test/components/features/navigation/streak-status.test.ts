@@ -11,6 +11,7 @@ const buildStreak = (studiedFlags: boolean[]) => ({
     has_studied: hasStudied,
     is_rescued: false,
   })),
+  rescue_earn_interval_days: 7,
   rescues_available: 0,
   rescues_max: 2,
 })

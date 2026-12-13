@@ -11,7 +11,7 @@ import type {
 /**
  * まだ行が無い見出し語の候補（単語帳の出題の候補のうち、意味が用意できる語句。ユーザーは区別しない）を limit 件まで選ぶ SQL を作る。
  * api の VocabularyRepository の encounters と同じ正規化（lower(btrim(lemma))）と英和辞書の一致（headword = 見出し語）にそろえる。
- * 調べた単語（priority 0）を用語集（priority 1）より先に、それぞれ新しい順に並べる
+ * 調べた単語（priority 0）→ 用語集（priority 1）→ 最初の束（priority 2。出す順）の順に、調べた単語と用語集はそれぞれ新しい順に並べる
  */
 const buildNewLemmaQuery = (limit: number) => sql`
   WITH candidates AS (
@@ -24,13 +24,17 @@ const buildNewLemmaQuery = (limit: number) => sql`
       FROM passage_glossary_entries g
       JOIN passages p ON p.id = g.passage_id AND p.status = 'published'
      GROUP BY 1
+    UNION ALL
+    SELECT s.lemma, NULL AS seen_at, 2 AS priority
+      FROM starter_vocabulary_entries s
   )
   SELECT c.lemma
     FROM candidates c
+    LEFT JOIN starter_vocabulary_entries s ON s.lemma = c.lemma
    WHERE char_length(c.lemma) BETWEEN 1 AND 200
      AND NOT EXISTS (SELECT 1 FROM word_audios w WHERE w.lemma = c.lemma)
    GROUP BY c.lemma
-   ORDER BY min(c.priority), max(c.seen_at) DESC NULLS LAST, c.lemma
+   ORDER BY min(c.priority), max(c.seen_at) DESC NULLS LAST, min(s.position), c.lemma
    LIMIT ${limit}
 `
 

@@ -570,7 +570,7 @@ describe("PassageRepository", () => {
       it("公開中の問題だけを公開日時の新しい順に返し、ソース（取得方法ごとの列）と設問数を付ける", async () => {
         const { go, goSource, react, reactSource, rust } = await insertPublishedSet()
 
-        const rows = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 10 })
+        const rows = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 10, sort: "newest" })
 
         expect(rows.map((row) => row.passage.id)).toEqual([go.id, rust.id, react.id])
         expect(rows[0]).toEqual({
@@ -624,7 +624,7 @@ describe("PassageRepository", () => {
         const publishedSet = await insertPublishedSet()
         const idByName: Record<string, number> = { go: publishedSet.go.id, react: publishedSet.react.id, rust: publishedSet.rust.id }
 
-        const rows = await passageRepository.findPublishedPage({ ...NO_FILTER, ...filter }, { cursor: null, limit: 10 })
+        const rows = await passageRepository.findPublishedPage({ ...NO_FILTER, ...filter }, { cursor: null, limit: 10, sort: "newest" })
 
         expect(rows.map((row) => row.passage.id)).toEqual(expected.map((name) => idByName[name]))
       })
@@ -633,7 +633,7 @@ describe("PassageRepository", () => {
         const source = await insertPassageSource({ tags: ["react", "TypeScript", "Frontend"] })
         await insertPublishedPassage((await insertPassageDocument(source.id)).id)
 
-        const [row] = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 10 })
+        const [row] = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 10, sort: "newest" })
 
         expect(row?.source.tags).toEqual(["Frontend", "react", "TypeScript"])
       })
@@ -649,7 +649,7 @@ describe("PassageRepository", () => {
 
         const rows = await passageRepository.findPublishedPage(
           { ...NO_FILTER, unattemptedByUserId: user.id },
-          { cursor: null, limit: 10 },
+          { cursor: null, limit: 10, sort: "newest" },
         )
 
         expect(rows.map((row) => row.passage.id)).toEqual([go.id, react.id])
@@ -663,15 +663,45 @@ describe("PassageRepository", () => {
         const second = await insertPublishedPassage(document.id, { publishedAt: sameTime })
         const oldest = await insertPublishedPassage(document.id, { publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z") })
 
-        const page1 = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 2 })
+        const page1 = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 2, sort: "newest" })
         const page2 = await passageRepository.findPublishedPage(NO_FILTER, {
-          cursor: { id: second.id, publishedAt: sameTime },
+          cursor: page1[0].passage,
           limit: 2,
+          sort: "newest",
         })
 
         expect(page1.map((row) => row.passage.id)).toEqual([second.id, first.id])
         expect(page2.map((row) => row.passage.id)).toEqual([first.id, oldest.id])
       })
+
+      /**
+       * 並べ替えのキーでない方の列を逆の大小にして、そちらで並べていないことも確かめる
+       */
+      const SORT_KEY_VALUES = {
+        easiest: { large: { difficulty: 2, wordCount: 100 }, small: { difficulty: 1, wordCount: 200 } },
+        shortest: { large: { difficulty: 1, wordCount: 200 }, small: { difficulty: 2, wordCount: 100 } },
+      } as const
+
+      it.each(["easiest", "shortest"] as const)(
+        "%s はキーの小さい順、同じキーの中は新しい順に並べ、cursor の行より後ろ（同じキーの中・キーの境目）から続きを返す",
+        async (sort) => {
+          const source = await insertPassageSource()
+          const document = await insertPassageDocument(source.id)
+          const { large, small } = SORT_KEY_VALUES[sort]
+          const olderSmall = await insertPublishedPassage(document.id, { ...small, publishedAt: parseIsoDate("2026-10-10T00:00:00.000Z") })
+          const olderLarge = await insertPublishedPassage(document.id, { ...large, publishedAt: parseIsoDate("2026-10-11T00:00:00.000Z") })
+          const newerSmall = await insertPublishedPassage(document.id, { ...small, publishedAt: parseIsoDate("2026-10-12T00:00:00.000Z") })
+          const newerLarge = await insertPublishedPassage(document.id, { ...large, publishedAt: parseIsoDate("2026-10-12T00:00:00.000Z") })
+
+          const page1 = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 3, sort })
+          const afterSameKey = await passageRepository.findPublishedPage(NO_FILTER, { cursor: page1[0].passage, limit: 2, sort })
+          const afterKeyBoundary = await passageRepository.findPublishedPage(NO_FILTER, { cursor: page1[1].passage, limit: 2, sort })
+
+          expect(page1.map((row) => row.passage.id)).toEqual([newerSmall.id, olderSmall.id, newerLarge.id])
+          expect(afterSameKey.map((row) => row.passage.id)).toEqual([olderSmall.id, newerLarge.id])
+          expect(afterKeyBoundary.map((row) => row.passage.id)).toEqual([newerLarge.id, olderLarge.id])
+        },
+      )
     })
 
     describe("異常系", () => {
@@ -679,7 +709,7 @@ describe("PassageRepository", () => {
         const source = await insertPassageSource({ tags: ["React"] })
         await insertPublishedPassage((await insertPassageDocument(source.id)).id)
 
-        expect(await passageRepository.findPublishedPage({ ...NO_FILTER, tags: ["react"] }, { cursor: null, limit: 10 })).toEqual([])
+        expect(await passageRepository.findPublishedPage({ ...NO_FILTER, tags: ["react"] }, { cursor: null, limit: 10, sort: "newest" })).toEqual([])
         expect(await passageRepository.countPublished({ ...NO_FILTER, tags: ["react"] })).toBe(0)
         expect(await passageRepository.findRandomPublishedId({ ...NO_FILTER, tags: ["react"] })).toBeNull()
       })
@@ -736,7 +766,7 @@ describe("PassageRepository", () => {
         const noDifficulty = await insertPublishedPassage(document.id, { difficulty: null })
         const noTimeLimit = await insertPublishedPassage(document.id, { timeLimitSeconds: null })
 
-        const page = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 10 })
+        const page = await passageRepository.findPublishedPage(NO_FILTER, { cursor: null, limit: 10, sort: "newest" })
 
         expect(page.map((row) => row.passage.id)).toEqual([go.id, rust.id, react.id])
         expect(await passageRepository.countPublished(NO_FILTER)).toBe(3)

@@ -12,15 +12,17 @@ export const USER: User = {
   updatedAt: new Date("2026-09-01T00:00:00.000Z"),
 }
 
+/**
+ * 月・水・金に 30 分ずつ学ぶ予定（週の目標は 90 分）
+ */
 export const GOAL_INPUT: UpsertUserGoalInput = {
   goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",
+  studySchedule: { dailyMinutes: 30, weekdays: ["mon", "wed", "fri"] },
   targetDate: "2027-03-31",
-  weeklyMetric: "passages",
-  weeklyTarget: 5,
 }
 
 /**
- * USER の週の目標（内容は GOAL_INPUT）を作る。overrides の項目で上書きする
+ * USER の目標（内容は GOAL_INPUT）を作る。overrides の項目で上書きする
  */
 export const buildUserGoal = (overrides: Partial<UserGoal> = {}): UserGoal => ({
   id: 1,

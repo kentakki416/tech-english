@@ -1,6 +1,7 @@
 import request from "supertest"
 
 import { authAccounts } from "@repo/db"
+import { PLAN_LIMITS } from "@repo/domain"
 
 import { AdminUserAttemptsController } from "../../../../src/controller/admin/user/attempts"
 import { AdminUserCalendarController } from "../../../../src/controller/admin/user/calendar"
@@ -14,6 +15,7 @@ import { DrizzleLearningRecordRepository } from "../../../../src/repository/driz
 import { DrizzleStreakRescueRepository } from "../../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserGoalRepository } from "../../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../../src/repository/drizzle/user-subscription-repository"
 import { DrizzleVocabularyRepository } from "../../../../src/repository/drizzle/vocabulary-repository"
 import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { userRouter } from "../../../../src/routes/user-router"
@@ -38,7 +40,7 @@ mountAdminApi(
   adminRouter({
     user: {
       attempts: new AdminUserAttemptsController(learningRecordRepository, userRepository),
-      calendar: new AdminUserCalendarController(learningRecordRepository, userRepository),
+      calendar: new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository),
       detail: new AdminUserDetailController(
         authAccountRepository,
         grammarContentRepository,
@@ -47,6 +49,8 @@ mountAdminApi(
         userGoalRepository,
         userRepository,
         vocabularyRepository,
+        new DrizzleUserSubscriptionRepository(testDb),
+        null,
       ),
       list: new AdminUserListController(userRepository),
     },
@@ -158,7 +162,19 @@ describe("GET /api/admin/user/:id", () => {
        * 2026-10-12 に初めての問題を 3 問正解で提出しただけなので、累計は 10 + 5 × 3。今週の XP はテストを流す日によって変わる
        */
       expect(res.body.stats.xp).toEqual({ this_week: expect.any(Number), total: 25 })
-      expect(res.body.vocabulary).toEqual({ due_count: 0, learning_count: 0, mastered_count: 0, new_count: expect.any(Number), next_due_date: null })
+      expect(res.body.vocabulary).toEqual({
+        due_count: 0,
+        learning_count: 0,
+        mastered_count: 0,
+        new_count: expect.any(Number),
+        next_due_date: null,
+        today_new_count: expect.any(Number),
+        today_review_count: 0,
+        usage: {
+          vocabulary_cards: { limit: PLAN_LIMITS.vocabularyCards, used: 0 },
+          vocabulary_daily_reviews: { limit: PLAN_LIMITS.vocabularyDailyReviews, used: 0 },
+        },
+      })
     })
   })
 
