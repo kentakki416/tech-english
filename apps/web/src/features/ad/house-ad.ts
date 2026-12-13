@@ -24,26 +24,16 @@ export const HOUSE_AD_VIEW_COOKIE = "house_ad_views"
  */
 const HOUSE_AD_DAILY_VIEW_LIMIT = 3
 
-/**
- * 自社の枠のカードを出すかを決めるのに使う、利用者の今日の状態
- */
-export type HouseAdAudience = {
-  /**
-   * 今日始めた新しい問題の数（`GET /api/user/plan` の usage.daily_new_passages.used）
-   */
-  dailyNewPassagesUsed: number
-}
-
 type HouseAd = {
   creative: NativeAdCreative
+  /**
+   * 出すのに要る、今日始めた新しい問題の数。無ければ数を問わない
+   */
+  minDailyNewPassagesUsed?: number
   /**
    * 出してよい位置。同じ位置に出せるカードが 2 つ以上あれば、この一覧の順に選ぶ
    */
   placements: readonly AdPlacement[]
-  /**
-   * 位置のほかに出す条件。無ければ位置だけで出す
-   */
-  shouldShow?: (audience: HouseAdAudience) => boolean
 }
 
 /**
@@ -61,11 +51,11 @@ const HOUSE_ADS: readonly HouseAd[] = [
       title: "Pro なら 1 日に何問でも解けます",
       upsell: { cta: "plan_page", feature: PLAN_LIMIT_ERROR_CODES.dailyNewPassages },
     },
-    placements: ["home_aside", "list_inline", "result_footer"],
     /**
      * 今日まだ新しい問題を始めていない人は上限を感じていないので、「何問でも」の案内を出さない
      */
-    shouldShow: ({ dailyNewPassagesUsed }) => dailyNewPassagesUsed >= 1,
+    minDailyNewPassagesUsed: 1,
+    placements: ["home_aside", "list_inline", "result_footer"],
   },
   {
     creative: {
@@ -85,18 +75,20 @@ const HOUSE_ADS: readonly HouseAd[] = [
 const HOUSE_AD_IDS: ReadonlySet<string> = new Set(HOUSE_ADS.map(({ creative }) => creative.id))
 
 /**
- * 位置（placement）に出せる自社の枠のカードのうち、出す条件に合い、今日閉じておらず、今日見えた回数が上限に達していない最初のカードを返す。無ければ null
+ * 位置（placement）に出せる自社の枠のカードのうち、今日閉じておらず、今日見えた回数（viewCounts）が上限に達していない最初のカードを返す。無ければ null。
+ * 今日始めた新しい問題の数を求めるカードは、その数（dailyNewPassagesUsed）に届いたときだけ選ぶ
  */
-export const pickHouseAdCreative = ({ dailyNewPassagesUsed, dismissedIds, placement, viewCounts }: HouseAdAudience & {
+export const pickHouseAdCreative = ({ dailyNewPassagesUsed, dismissedIds, placement, viewCounts }: {
+  dailyNewPassagesUsed: number
   dismissedIds: readonly string[]
   placement: AdPlacement
   viewCounts: Readonly<Record<string, number>>
 }): NativeAdCreative | null =>
-  HOUSE_ADS.find(({ creative, placements, shouldShow }) =>
+  HOUSE_ADS.find(({ creative, minDailyNewPassagesUsed, placements }) =>
     placements.includes(placement)
     && !dismissedIds.includes(creative.id)
     && (viewCounts[creative.id] ?? 0) < HOUSE_AD_DAILY_VIEW_LIMIT
-    && (shouldShow?.({ dailyNewPassagesUsed }) ?? true),
+    && dailyNewPassagesUsed >= (minDailyNewPassagesUsed ?? 0),
   )?.creative ?? null
 
 /**

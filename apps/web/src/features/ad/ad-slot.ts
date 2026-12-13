@@ -1,4 +1,4 @@
-import { type HouseAdAudience, pickHouseAdCreative } from "./house-ad"
+import { pickHouseAdCreative } from "./house-ad"
 
 /**
  * 広告の枠を置く位置
@@ -28,7 +28,11 @@ export type NativeAdCreative = {
 /**
  * 枠を埋める配信元を選ぶのに使う、利用者の今日の状態と端末の状態
  */
-type AdContext = HouseAdAudience & {
+type AdContext = {
+  /**
+   * 今日始めた新しい問題の数（`GET /api/user/plan` の usage.daily_new_passages.used）
+   */
+  dailyNewPassagesUsed: number
   /**
    * 今日閉じた自社の枠のカードの ID
    */
