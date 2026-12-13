@@ -86,7 +86,7 @@ flowchart LR
 | 難易度の札 | Fundamental / Easy = 黄緑、Medium = 橙、Hard = 赤 | Easy = 空色、Normal = 琥珀、Hard = 朱。**黄緑は使わない** | 一覧で最も目立つ札の色が違う |
 | 札の作り | 文字色 + 同じ色の 10% の地 | 文字色 + 10% の地 + 棒の本数 | 作りは借りてよい（よくある形）。棒で形を足す |
 | 角丸・立体 | ボタン 4px で平ら、カード 8px | ボタン 12px に下 4px の厚み、カード 16px、マス 24px | 触れる物が「押せるキーキャップ」に見える |
-| 書体 | Neue Haas Unica + Roboto Mono（数字は等幅） | Literata（英文）+ IBM Plex Sans JP + 数字は Rubik | 英文が明朝系（セリフ）なのが最大の違い。本を読む見た目 |
+| 書体 | Neue Haas Unica + Roboto Mono（数字は等幅） | Literata（英文）+ 端末の書体（UI）+ 数字は Rubik | 英文が明朝系（セリフ）なのが最大の違い。本を読む見た目 |
 | 挿絵の画風 | 濃紺の地に 3D の立方体・回路の模様（黄緑） | ルミのいる夜の世界（藍の夜空、ホタルの光、紙と本）。**立方体と回路の模様は描かない** | 挿絵の主役をキャラクターにする |
 | マスどうしの線 | （パスの図は無い） | ホタルが飛んだ跡のような点線。光ると黄緑の点が灯る | 回路の模様に見える直線と 45° の折れ線は使わない |
 | キャラクター | 無い | ルミ | - |
@@ -240,25 +240,55 @@ WCAG 2.x の式で計算した（[計算に使った値](#色のトークン)）
 | 役割 | 書体 | 変更 |
 |---|---|---|
 | 本文（英文） | Literata | 今のまま |
-| UI（日本語） | IBM Plex Sans JP 400 / 500 / 700 | 今のまま |
+| UI（日本語と英数字） | **端末の書体**（Mac・iPhone はヒラギノ角ゴシック、Windows は游ゴシック UI かメイリオ、Android は Noto Sans CJK） | 変える（M7-0。IBM Plex Sans JP をやめる。下の「UI の書体を端末の書体にする」） |
 | コード・キー | IBM Plex Mono 400 / 500 | 今のまま |
 | 数字・見出しの英字（新） | **Rubik 700 / 800 / 900** | 足す。連続日数・XP・% などの大きい数字、パスの「UNIT 1」「START」、祝う画面の英字。グローバルナビの数字には使わない（下の注） |
 
 - Rubik は角を少し丸めた幾何学的な書体で、角丸のキーキャップ（マス）とそろい、丸すぎず技術系の固さも残る。
 - 最初は Nunito を考えたが、Duolingo のブランドガイドが自社書体の代わりとして Nunito を挙げている（[visual-analysis.md](visual-analysis.md)）。使うと Duolingo の代替表示と同じ見た目に寄るのでやめた。
-- 日本語のグリフは Rubik に無いので、`--font-display` は Rubik → Plex Sans JP の順に並べる。日本語は Plex Sans JP で出る。
-- next/font/google の `Rubik` を latin だけ読み込む（日本語のフォントより小さい）。Rubik に表の数字をそろえる `tnum` があるかは確かめていない。無ければ表の数字は今の `tabular-nums` を Plex Sans JP / Plex Mono で使う。
-- グローバルナビの連続日数の数字は、Rubik ではなく UI の書体（Plex Sans JP 700・`tabular-nums`）で出す。ナビは全ページに出るので、Rubik を使うと Rubik を使わない画面でも字形（latin で約 35KB）を読み込み、最初の表示が遅れる（M1-5 で `/` の Lighthouse の Performance が 79 から 76 に下がった）。Rubik は、Rubik を使う画面（大きい数字・パスの英字・祝う画面）だけで読む（`decisions.md` の D33 (1)）。
+- 日本語のグリフは Rubik に無いので、`--font-display` は Rubik → UI の書体の順に並べる。日本語は UI の書体（端末の書体）で出る。
+- next/font/google の `Rubik` を latin だけ読み込む（日本語のフォントより小さい）。Rubik に表の数字をそろえる `tnum` があるかは確かめていない。無ければ表の数字は今の `tabular-nums` を UI の書体 / Plex Mono で使う。
+- グローバルナビの連続日数の数字は、Rubik ではなく UI の書体（700・`tabular-nums`）で出す。ナビは全ページに出るので、Rubik を使うと Rubik を使わない画面でも字形（latin で約 35KB）を読み込み、最初の表示が遅れる（M1-5 で `/` の Lighthouse の Performance が 79 から 76 に下がった）。Rubik は、Rubik を使う画面（大きい数字・パスの英字・祝う画面）だけで読む（`decisions.md` の D33 (1)）。
 
 | 段 | 大きさ / 行の高さ | 書体 | 例 |
 |---|---|---|---|
 | display | 40px / 1.0、900 | Rubik | 連続日数「12」 |
-| h1 | 28px / 1.3、700 | Plex Sans JP | ページの見出し |
-| h2 | 20px / 1.4、700 | Plex Sans JP | 節の見出し |
-| body | 15px / 1.6、400 | Plex Sans JP | UI の文 |
+| h1 | 28px / 1.3、700 | UI の書体 | ページの見出し |
+| h2 | 20px / 1.4、700 | UI の書体 | 節の見出し |
+| body | 15px / 1.6、400 | UI の書体 | UI の文 |
 | reading | 18px / 1.75、400（大きさは読者が変えられる） | Literata | 英文 |
-| caption | 12〜13px / 1.5、400 | Plex Sans JP | 注記 |
+| caption | 12〜13px / 1.5、400 | UI の書体 | 注記 |
 | eyebrow | 12px、800、字間 0.12em | Rubik | 「UNIT 1」 |
+
+### UI の書体を端末の書体にする（M7-0、2026-12-13）
+
+UI の書体は、日本語も英数字も端末の書体にし、書体のファイルを読まない。`--font-ui` は次の値にする（M7-0 の次の PR で入れる。入るまで後ろの「@theme に貼る CSS」は今の main の写しのまま）。`--font-display` も Rubik の後ろをこの並びにする。
+
+```css
+--font-ui: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
+```
+
+- 英数字は `system-ui`（Mac・iPhone は SF、Windows は Segoe UI、Android は Roboto）、日本語は 2 番目からの並びで出る。英数字だけ別の書体にすると 1 行の中で書体が混ざるので、UI は端末の書体の組み合わせに任せる
+- `<html lang="ja">` を前提にする（中国語の字形で出ないため）。英数字は `system-ui` の書体で出るので、`tabular-nums` はそのまま効く
+- 太さは端末の書体が持つものから近いものが出る。Mac のヒラギノ角ゴシック（`Hiragino Sans`）は W0〜W9 を持つので、#307 で 400・700 に寄せた `font-medium`・`font-semibold` の日本語は、Mac では元の太さに戻る
+
+決めた理由:
+
+- **統一感（オーナーの方針「シンプルに、統一感がとても大事」）**：画面ごとに書体が変わって見えず、全画面で同じ見え方になる。端末の書体は読み込みを待たないので、どの画面でも、初めて開いたときも、字形が途中で替わらない。IBM Plex Sans JP は約 120 個に分けて読むので、読解の和訳など新しい漢字が出る画面では、1 行の中で一部の字だけ遅れて替わる。mobile の UI もすでに端末の書体（mobile が読むのは Literata と IBM Plex Mono だけ）なので、web と mobile が同じ見え方になる
+- **速さ**：#307 の測定で、IBM Plex Sans JP を外した版は 4 画面とも 85〜99 になった（#307 の版はランディング 74・ホーム 70.5・読解の一覧 75・文法の節 72）。C11 の 80 に測って届いているのはこの案だけ
+- **参考の 2 サイトも日本語の書体を読まない**（2026-12-13 に Playwright で、ログインせずに確かめた）。Duolingo の日本語の頁（ja.duolingo.com）は、自社の書体（可変の Duolingo Sans 75KB・斜体 64KB、見出しの Feather Bold 25KB）を読むが、どれも仮名・漢字の字形が 0 で、日本語は `font-family: duolingo-sans, sans-serif` の後ろの端末の書体（Mac ではヒラギノ角ゴシック）で出る。TryHackMe は英語だけの頁（`lang="en"`）で、本文は Source Sans Pro（400・600・700、各 14KB）、見出しとボタンは Ubuntu（400・500・700、各 29〜34KB）をどちらも latin だけの自前のファイルで読み、CJK の書体は持たない
+- **ブランドは英文と数字で出す**：アプリの見た目の違い（本を読む見た目）は英文の Literata・数字の Rubik・コードの IBM Plex Mono・色・ルミが担い、どれも残す。UI の日本語を端末の書体にしても、HTB と並べたときの違い（英文が明朝系）は変わらない
+
+採らなかった案:
+
+- **IBM Plex Sans JP を最初の描画の後に読んで差し替える（作者の案 b）**：初めて開いた画面で字形が 1 度替わり、新しい漢字が出る画面では一部の字だけ遅れて替わる。統一感の方針に合わない。行の高さと字の幅が変わってずれる恐れもあり、遅い回線では画面ごとに数百 KB を後から読み続ける
+- **英数字だけ IBM Plex Sans（latin）にする（作者の案 a の形）**：UI の英数字は少なく（大きい数字は Rubik、コードは Plex Mono）、1 行の中で IBM Plex Sans の英数字と端末の書体の仮名が混ざる。書体のファイルを 1〜2 個増やすのに見た目の得が小さいので、英数字も端末の書体にする
+- **字形を絞った自前の IBM Plex Sans JP**：#307 の本文のとおり（1 太さ 90KB、訳と辞書の漢字が 8〜37% 欠ける、OFL の予約名「Plex」で名前を変える必要がある）
+
+気をつけること:
+
+- 端末ごとに日本語の見え方が違う（Mac・iPhone、Windows、Android で別の書体）。1 人の利用者の中ではどの画面も同じに見えることを優先した
+- 字の幅と行の高さが IBM Plex Sans JP と少し違う。次の PR で、ボタン・札・ナビ・カードの見出しの折り返しを 375px と 1280px で見る
 
 ## 角丸・影・間隔・動きの尺度
 
