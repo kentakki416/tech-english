@@ -5,10 +5,10 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg"
 import type { GetVocabularySessionResponse } from "@repo/api-schema"
 
 import { splitDictionarySenses } from "@/components/features/passage/passage-text"
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { describeCardSource, describeMeaningSource, isMeaningShortened } from "@/features/vocabulary/vocabulary-session"
 
-import { MIN_TOUCH_SIZE, PRESSED_BACKGROUND, type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
+import { PRESSED_BACKGROUND, type PronunciationControls, SentenceSoundButton, WordSoundButton } from "./PronunciationButtons"
 import { PAPER_MAX_FONT_SCALE, SentenceText } from "./SentenceText"
 
 export type VocabularyCard = GetVocabularySessionResponse["cards"][number]

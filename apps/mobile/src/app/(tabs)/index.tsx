@@ -196,15 +196,18 @@ export default function HomeScreen() {
             <StudyCalendar calendar={homeData.calendar} onPressAttempt={openAttemptResult} onPressVocabulary={() => router.navigate("/vocabulary")} />
           </View>
 
+          {/**
+            * 読解を解いていなくても、単語帳などで学習した人にはこれまでの学習時間を出す
+            */}
+          {(!isEmpty || homeData.stats.totals.study_seconds > 0) && (
+            <View style={styles.section}>
+              <MasterySummary noAssist={homeData.stats.no_assist} totals={homeData.stats.totals} />
+            </View>
+          )}
           {!isEmpty && (
-            <>
-              <View style={styles.section}>
-                <MasterySummary noAssist={homeData.stats.no_assist} totals={homeData.stats.totals} />
-              </View>
-              <View style={styles.section}>
-                <TypeAccuracy typeAccuracy={homeData.stats.type_accuracy} weakestQuestionType={homeData.stats.weakest_question_type} />
-              </View>
-            </>
+            <View style={styles.section}>
+              <TypeAccuracy typeAccuracy={homeData.stats.type_accuracy} weakestQuestionType={homeData.stats.weakest_question_type} />
+            </View>
           )}
         </ScrollView>
       )}
