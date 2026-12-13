@@ -9,6 +9,7 @@ import {
   eq,
   grammarActivities,
   grammarSectionProgress,
+  gt,
   gte,
   inArray,
   isNotNull,
@@ -19,22 +20,28 @@ import {
   passages,
   questions,
   readingAttempts,
+  sourceDocuments,
+  sourceTags,
   sql,
+  tags,
   vocabularyReviews,
 } from "@repo/db"
 import {
+  type AccuracyCount,
   countGrammarTestXpSources,
   type DailyXpActivityCounts,
   GRAMMAR_TEST_SECTION_NAME,
   type GrammarStudyRecord,
   type GrammarTestSubmissionRecord,
+  type MissedQuestion,
   type PathCompletion,
+  type ReadingSpeedDay,
   summarizeGrammarTestSubmissions,
+  type TagAccuracyCount,
   type VocabularyStudyDay,
 } from "@repo/domain"
 
 import type {
-  AccuracyCount,
   DailyStudySummary,
   FindSubmittedAttemptsOptions,
   GrammarActivityFacts,
@@ -141,6 +148,8 @@ const buildRankedSubmissions = (reader: DrizzleClient["$primary"], userId: numbe
       .select({
         id: readingAttempts.id,
         correctCount: readingAttempts.correctCount,
+        elapsedSeconds: readingAttempts.elapsedSeconds,
+        passageId: readingAttempts.passageId,
         studyDate: readingAttempts.studyDate,
         submissionRank: sql<number>`row_number() over (partition by ${readingAttempts.passageId} order by ${readingAttempts.submittedAt}, ${readingAttempts.id})`
           .mapWith(Number)
@@ -370,6 +379,58 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       .orderBy(asc(grammarActivities.createdAt), asc(grammarActivities.id))
   }
 
+  public async findMissedQuestions(userId: number, limit: number): Promise<{ items: MissedQuestion[]; totalCount: number }> {
+    /**
+     * answer_rank が 1 の回答が、その設問に最後に答えた回答
+     */
+    const rankedAnswers = this._db.$with("ranked_answers").as(
+      this._db
+        .select({
+          answerRank: sql<number>`row_number() over (partition by ${attemptAnswers.questionId} order by ${readingAttempts.submittedAt} desc, ${readingAttempts.id} desc)`
+            .mapWith(Number)
+            .as("answer_rank"),
+          attemptId: attemptAnswers.attemptId,
+          isCorrect: attemptAnswers.isCorrect,
+          passageId: readingAttempts.passageId,
+          questionId: attemptAnswers.questionId,
+          studyDate: readingAttempts.studyDate,
+          submittedAt: readingAttempts.submittedAt,
+        })
+        .from(attemptAnswers)
+        .innerJoin(readingAttempts, eq(readingAttempts.id, attemptAnswers.attemptId))
+        .where(buildSubmittedCondition(userId)),
+    )
+    const rows = await this._db
+      .with(rankedAnswers)
+      .select({
+        attemptId: rankedAnswers.attemptId,
+        passageId: rankedAnswers.passageId,
+        passageTitle: passages.title,
+        prompt: questions.prompt,
+        questionId: rankedAnswers.questionId,
+        questionType: questions.type,
+        studyDate: rankedAnswers.studyDate,
+        /**
+         * LIMIT の前に数えるので、返さない行も含めた全部の数
+         */
+        totalCount: sql<number>`count(*) over ()`.mapWith(Number),
+      })
+      .from(rankedAnswers)
+      .innerJoin(questions, eq(questions.id, rankedAnswers.questionId))
+      .innerJoin(passages, eq(passages.id, rankedAnswers.passageId))
+      .where(and(sql`${rankedAnswers.answerRank} = 1`, eq(rankedAnswers.isCorrect, false)))
+      .orderBy(desc(rankedAnswers.submittedAt), desc(rankedAnswers.attemptId), asc(questions.orderIndex))
+      .limit(limit)
+    return {
+      items: rows.map((row) => ({
+        attempt: { id: row.attemptId, passageId: row.passageId, studyDate: requireSubmittedValue(row.studyDate, "study_date", row.attemptId) },
+        passageTitle: row.passageTitle,
+        question: { id: row.questionId, prompt: row.prompt, type: row.questionType },
+      })),
+      totalCount: rows[0]?.totalCount ?? 0,
+    }
+  }
+
   public async findPathCompletions(userId: number): Promise<PathCompletion[]> {
     return this._db
       .select({ completedAt: learningPathCompletions.completedAt, tileKey: learningPathCompletions.tileKey })
@@ -560,6 +621,25 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       .orderBy(asc(questions.type))
   }
 
+  public async summarizeAccuracyByTag(userId: number): Promise<TagAccuracyCount[]> {
+    const rows = await this._db
+      .select({
+        correctCount: sql<number>`count(*) FILTER (WHERE ${attemptAnswers.isCorrect})`.mapWith(Number),
+        questionCount: count(),
+        tagId: tags.id,
+        tagName: tags.name,
+      })
+      .from(attemptAnswers)
+      .innerJoin(readingAttempts, eq(readingAttempts.id, attemptAnswers.attemptId))
+      .innerJoin(passages, eq(passages.id, readingAttempts.passageId))
+      .innerJoin(sourceDocuments, eq(sourceDocuments.id, passages.sourceDocumentId))
+      .innerJoin(sourceTags, eq(sourceTags.sourceId, sourceDocuments.sourceId))
+      .innerJoin(tags, eq(tags.id, sourceTags.tagId))
+      .where(buildSubmittedCondition(userId))
+      .groupBy(tags.id, tags.name)
+    return rows.map(({ correctCount, questionCount, tagId, tagName }) => ({ correctCount, questionCount, tag: { id: tagId, name: tagName } }))
+  }
+
   public async summarizeByDate(userId: number, range: { from: string; to: string }): Promise<DailyStudySummary[]> {
     /**
      * 挑戦・単語帳・文法を別々に日ごとに集計し、日付で合わせる（1 本の UNION ALL にすると、全部の列を NULL で埋め合わせる形になり読みにくいため）
@@ -636,6 +716,29 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       day.studySeconds += row.studySeconds
     }
     return [...dailySummaryByDate.values()].sort((left, right) => left.date.localeCompare(right.date))
+  }
+
+  public async summarizeFirstReadingSpeedByDate(userId: number, range: { from: string; to: string }): Promise<ReadingSpeedDay[]> {
+    const reader = this._resolveReader()
+    const ranked = buildRankedSubmissions(reader, userId)
+    const rows = await reader
+      .with(ranked)
+      .select({
+        elapsedSeconds: sql<number>`coalesce(sum(${ranked.elapsedSeconds}), 0)`.mapWith(Number),
+        studyDate: ranked.studyDate,
+        wordCount: sql<number>`coalesce(sum(${passages.wordCount}), 0)`.mapWith(Number),
+      })
+      .from(ranked)
+      .innerJoin(passages, eq(passages.id, ranked.passageId))
+      .where(and(
+        sql`${ranked.submissionRank} = 1`,
+        gt(ranked.elapsedSeconds, 0),
+        gte(ranked.studyDate, range.from),
+        lte(ranked.studyDate, range.to),
+      ))
+      .groupBy(ranked.studyDate)
+      .orderBy(asc(ranked.studyDate))
+    return rows.flatMap(({ elapsedSeconds, studyDate, wordCount }) => (studyDate === null ? [] : [{ elapsedSeconds, studyDate, wordCount }]))
   }
 
   public async summarizeNoAssistAccuracy(userId: number): Promise<AccuracyCount> {

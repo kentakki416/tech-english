@@ -31,15 +31,36 @@ type HouseAd = {
    */
   minDailyNewPassagesUsed?: number
   /**
+   * 出すのに要る、解いた問題の数（重複なし）。無ければ数を問わない
+   */
+  minSolvedPassageCount?: number
+  /**
    * 出してよい位置。同じ位置に出せるカードが 2 つ以上あれば、この一覧の順に選ぶ
    */
   placements: readonly AdPlacement[]
 }
 
 /**
- * 自社の枠のカード。Pro の案内は、いま api が Free で止めている上限だけを伝える
+ * 自社の枠のカード。Pro の案内は、いま api が Free で止めている上限と鍵だけを伝える
  */
 const HOUSE_ADS: readonly HouseAd[] = [
+  {
+    creative: {
+      id: "pro_detailed_analytics",
+      body: "苦手な技術の分野、読む速さの推移、間違えたままの設問を、進捗の画面で確かめられます。",
+      cta: "Pro プランを見る",
+      href: buildPlanPageHref(AD_SLOT_UPSELL_SURFACE),
+      label: "notice",
+      sourceId: "house",
+      title: "技術タグ別の正答率を Pro で見る",
+      upsell: { cta: "plan_page", feature: "can_see_detailed_analytics" },
+    },
+    /**
+     * 解いた数が少ないうちは分析に出る数も少なく、見たいと思えないため
+     */
+    minSolvedPassageCount: 10,
+    placements: ["home_aside"],
+  },
   {
     creative: {
       id: "pro_unlimited_passages",
@@ -76,19 +97,28 @@ const HOUSE_AD_IDS: ReadonlySet<string> = new Set(HOUSE_ADS.map(({ creative }) =
 
 /**
  * 位置（placement）に出せる自社の枠のカードのうち、今日閉じておらず、今日見えた回数（viewCounts）が上限に達していない最初のカードを返す。無ければ null。
- * 今日始めた新しい問題の数を求めるカードは、その数（dailyNewPassagesUsed）に届いたときだけ選ぶ
+ * 今日始めた新しい問題の数を求めるカードは、その数（dailyNewPassagesUsed）に届いたときだけ選ぶ。
+ * 解いた問題の数を求めるカードは、その数（solvedPassageCount）に届いたときだけ選び、数が無ければ選ばない
  */
-export const pickHouseAdCreative = ({ dailyNewPassagesUsed, dismissedIds, placement, viewCounts }: {
+export const pickHouseAdCreative = ({
+  dailyNewPassagesUsed,
+  dismissedIds,
+  placement,
+  solvedPassageCount,
+  viewCounts,
+}: {
   dailyNewPassagesUsed: number
   dismissedIds: readonly string[]
   placement: AdPlacement
+  solvedPassageCount?: number
   viewCounts: Readonly<Record<string, number>>
 }): NativeAdCreative | null =>
-  HOUSE_ADS.find(({ creative, minDailyNewPassagesUsed, placements }) =>
+  HOUSE_ADS.find(({ creative, minDailyNewPassagesUsed, minSolvedPassageCount, placements }) =>
     placements.includes(placement)
     && !dismissedIds.includes(creative.id)
     && (viewCounts[creative.id] ?? 0) < HOUSE_AD_DAILY_VIEW_LIMIT
-    && dailyNewPassagesUsed >= (minDailyNewPassagesUsed ?? 0),
+    && dailyNewPassagesUsed >= (minDailyNewPassagesUsed ?? 0)
+    && (minSolvedPassageCount === undefined || (solvedPassageCount !== undefined && solvedPassageCount >= minSolvedPassageCount)),
   )?.creative ?? null
 
 /**
@@ -115,19 +145,24 @@ export const buildDismissedHouseAdCookie = (dismissedIds: readonly string[], now
   buildCookieExpiringAtNextMidnight(DISMISSED_HOUSE_AD_COOKIE, [...new Set(dismissedIds)].join("."), now)
 
 /**
+ * `ID:回数` を `.` でつないだ値から、ID と回数の組を取り出す。ID の形は問わず、回数の読めない項目は捨てる
+ */
+const parseIdCountPairs = (value: string): [string, number][] =>
+  value.split(".").flatMap((entry): [string, number][] => {
+    const [, id, count] = /^([^:]+):(\d+)$/.exec(entry) ?? []
+    return id === undefined ? [] : [[id, Number(count)]]
+  })
+
+/**
  * 見えた回数の cookie の値から、カードの ID ごとの今日見えた回数を取り出す。cookie が無ければ空で、知らない ID と読めない回数は捨てる
  */
-export const parseHouseAdViewCounts = (value: string | undefined): Record<string, number> => {
-  const viewCounts: Record<string, number> = {}
-  for (const entry of value?.split(".") ?? []) {
-    const [, id, count] = /^(\w+):(\d+)$/.exec(entry) ?? []
-    if (id !== undefined && HOUSE_AD_IDS.has(id)) viewCounts[id] = Number(count)
-  }
-  return viewCounts
-}
+export const parseHouseAdViewCounts = (value: string | undefined): Record<string, number> =>
+  Object.fromEntries(parseIdCountPairs(value ?? "").filter(([id]) => HOUSE_AD_IDS.has(id)))
 
 /**
  * カードの ID ごとの今日見えた回数（viewCounts）を持つ cookie の、`document.cookie` に入れる文字列を作る。now の次の 0 時（端末の時刻）に消える
  */
 export const buildHouseAdViewCookie = (viewCounts: Readonly<Record<string, number>>, now: Date): string =>
   buildCookieExpiringAtNextMidnight(HOUSE_AD_VIEW_COOKIE, Object.entries(viewCounts).map(([id, count]) => `${id}:${count}`).join("."), now)
+
+export const forTesting = { parseIdCountPairs }

@@ -34,6 +34,7 @@ import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 import { useIsFirstViewAfterSubmit } from "./use-first-view-after-submit"
+import { useScrollToHashQuestion } from "./use-scroll-to-hash-question"
 import { WordLookupRow } from "./WordLookupRow"
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
@@ -186,6 +187,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 /**
  * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
  * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の問題一覧）へのリンクも出す。
+ * URL の hash が設問（`#question-<id>`）を指していれば、開いたときにその設問までスクロールする。
  * footerAd（広告の枠）は最後の設問の解説の下に置く
  */
 export function ResultScreen({
@@ -210,6 +212,7 @@ export function ResultScreen({
   const wrongQuestions = questions.filter(question => !question.is_correct)
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
   const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
+  useScrollToHashQuestion()
   /**
    * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す（節目のお祝いも開き直しで 2 回出さない）
    */

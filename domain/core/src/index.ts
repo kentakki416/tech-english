@@ -117,6 +117,7 @@ export {
   sumGrammarSectionMinutes,
   summarizeGrammarChapterCompletion,
 } from "./rules/grammar-catalog"
+export { buildDetailedAnalyticsSample, findLowestAccuracy, findWeakestTag, listTagAccuracy, summarizeWeeklyReadingSpeed } from "./rules/learning-analytics"
 export {
   findGrammarTileToFill,
   findUnitCompletedByTile,
@@ -129,6 +130,7 @@ export {
 } from "./rules/learning-path"
 export {
   addDaysToDate,
+  calculateAccuracyPercent,
   calculateStreak,
   convertStudySecondsToLevel,
   countDaysBetween,
@@ -274,6 +276,15 @@ export type {
   GrammarCatalogSentenceDiagram,
   GrammarCatalogTest,
 } from "./types/grammar-catalog"
+export type {
+  AccuracyCount,
+  DetailedAnalytics,
+  MissedQuestion,
+  ReadingSpeedDay,
+  TagAccuracy,
+  TagAccuracyCount,
+  WeeklyReadingSpeed,
+} from "./types/learning-analytics"
 export type {
   LearningPathCompletion,
   PathActivityFacts,

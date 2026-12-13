@@ -36,6 +36,12 @@ describe("resolveAdSlotFill", () => {
 
       expect(fill.kind === "filled" && fill.creative.id).toBe("pro_unlimited_vocabulary")
     })
+
+    it("解いた問題の数を自社の枠のカードの選び方に渡す", () => {
+      const fill = resolveAdSlotFill({ ...STARTED_TODAY_CONTEXT, placement: "home_aside", solvedPassageCount: 10 })
+
+      expect(fill.kind === "filled" && fill.creative.id).toBe("pro_detailed_analytics")
+    })
   })
 
   describe("異常系", () => {
