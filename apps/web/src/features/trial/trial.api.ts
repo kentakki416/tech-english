@@ -12,7 +12,7 @@ import { apiClient, ApiClientError } from "@/libs/api-client"
 import { publicApiClient } from "@/libs/public-api-client"
 
 /**
- * 試せる問題は日本の日付で替わるので、日付が変わってから最大この秒数、前の日の問題が残る（api は前日の問題も採点する）
+ * 試せる問題は日本の日付で替わるので、日付が変わってから最大この秒数、前の日の問題が残る
  */
 const TRIAL_PASSAGE_REVALIDATE_SECONDS = 300
 

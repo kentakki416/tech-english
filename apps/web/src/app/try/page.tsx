@@ -19,7 +19,7 @@ export const metadata: Metadata = {
  */
 export default async function TryPage() {
   /**
-   * 試せる問題は日付で替わるので、ビルドのときに描かず、リクエストごとに描く（api の応答は trialApi が Next のデータキャッシュに置く）
+   * 試せる問題は日付で替わるので、ビルドのときに描かず、リクエストごとに描く
    */
   await connection()
   const trial = await trialApi.getPassage()
