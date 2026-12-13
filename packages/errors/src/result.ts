@@ -45,6 +45,7 @@ export type ApiErrorType =
   | "CONFLICT"
   | "FORBIDDEN"
   | "NOT_FOUND"
+  | "PAYLOAD_TOO_LARGE"
   | "UNAUTHORIZED"
 
 /**
@@ -90,6 +91,15 @@ export const conflictError = (message: string): ApiError => ({
   message,
   statusCode: 409,
   type: "CONFLICT",
+})
+
+/**
+ * リクエストの body が上限より大きいエラー（413 PAYLOAD_TOO_LARGE）を作る
+ */
+export const payloadTooLargeError = (message: string): ApiError => ({
+  message,
+  statusCode: 413,
+  type: "PAYLOAD_TOO_LARGE",
 })
 
 /**

@@ -1,13 +1,33 @@
 import { NextFunction, Request, Response } from "express"
 
 import { ErrorResponse } from "@repo/api-schema"
+import { ApiError, badRequestError, payloadTooLargeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
 import { RequestSchemaMismatchError, ResponseSchemaMismatchError } from "../lib/parse-schema"
+import { sendError } from "../lib/send-error"
 
 /**
- * Controller・middleware が投げた例外をレスポンスにする。リクエストのスキーマ違反は 400（warn）、レスポンスのスキーマ違反とそれ以外は
- * 500（error）を返す。レスポンスを送り始めた後なら error のログだけを残し、送っている途中なら Express の既定のエラーハンドラに渡す
+ * body の読み取り（express.json() など）が投げたエラーのうち、送り手の誤りによるものを ApiError にして返す。
+ * JSON として読めない body は 400、上限より大きい body は 413 にし、それ以外のエラーは undefined を返す
+ */
+const convertBodyParseErrorToApiError = (err: unknown): ApiError | undefined => {
+  if (typeof err !== "object" || err === null || !("type" in err)) {
+    return undefined
+  }
+  if (err.type === "entity.parse.failed") {
+    return badRequestError("Invalid JSON body")
+  }
+  if (err.type === "entity.too.large") {
+    return payloadTooLargeError("Request body too large")
+  }
+  return undefined
+}
+
+/**
+ * Controller・middleware が投げた例外をレスポンスにする。body が JSON として読めない・上限より大きいものは 400・413、リクエストのスキーマ違反は
+ * 400（いずれも warn）、レスポンスのスキーマ違反とそれ以外は 500（error）を返す。レスポンスを送り始めた後なら error のログだけを残し、
+ * 送っている途中なら Express の既定のエラーハンドラに渡す
  */
 export const unhandledExceptionHandler = (err: unknown, req: Request, res: Response, next: NextFunction) => {
   if (res.headersSent) {
@@ -30,6 +50,11 @@ export const unhandledExceptionHandler = (err: unknown, req: Request, res: Respo
      * 送っている途中なら、もう書き換えられない。Express の既定のエラーハンドラに渡して、接続を切らせる
      */
     return next(err)
+  }
+
+  const bodyParseError = convertBodyParseErrorToApiError(err)
+  if (bodyParseError !== undefined) {
+    return sendError(req, res, bodyParseError)
   }
 
   if (err instanceof RequestSchemaMismatchError) {
