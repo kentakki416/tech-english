@@ -8,7 +8,10 @@ export function GrammarSectionBodySkeleton() {
   return (
     <div className="relative">
       <LoadingStatus />
-      <LoadingWait placement="card" variant="lights" />
+      {/**
+        * 骨組みの真ん中に出すと、高さ 667px の画面では下のタブに隠れるので、見出しの直後に出す
+        */}
+      <LoadingWait placement="card" position="top" variant="lights" />
       <div className="mt-10 flex h-[30px] items-center">
         <Skeleton isOnPaper className="h-5 w-3/5" />
       </div>
