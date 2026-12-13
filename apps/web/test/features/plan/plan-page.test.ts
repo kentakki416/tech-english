@@ -48,6 +48,7 @@ describe("resolvePlanPageEntryPoint", () => {
       expect(resolvePlanPageEntryPoint("ad_slot")).toBe("ad_slot")
       expect(resolvePlanPageEntryPoint("avatar_menu")).toBe("avatar_menu")
       expect(resolvePlanPageEntryPoint("daily_limit_wall")).toBe("daily_limit_wall")
+      expect(resolvePlanPageEntryPoint("settings")).toBe("settings")
     })
 
     it("?from= が無ければ direct", () => {
