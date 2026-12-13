@@ -14,6 +14,10 @@ export type UserGoal = {
    * 週の目標はここから出す（calculateWeeklyStudyMinutes）。決めていなければ null
    */
   studySchedule: StudySchedule | null
+  /**
+   * 予定を最後に変えた日時。予定が同じまま目標の文や目標日だけを保存しても変わらない
+   */
+  studyScheduleUpdatedAt: Date
   targetDate: string | null
   userId: number
   createdAt: Date

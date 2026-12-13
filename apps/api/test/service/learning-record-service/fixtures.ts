@@ -102,6 +102,7 @@ export const buildUserGoal = (overrides: Partial<UserGoal> = {}): UserGoal => ({
   id: 1,
   goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",
   studySchedule: { dailyMinutes: 30, weekdays: ["mon", "wed", "fri"] },
+  studyScheduleUpdatedAt: new Date("2026-10-01T00:00:00.000Z"),
   targetDate: "2027-03-31",
   userId: USER.id,
   createdAt: new Date("2026-10-01T00:00:00.000Z"),

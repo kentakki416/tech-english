@@ -27,6 +27,7 @@ export const GOAL_INPUT: UpsertUserGoalInput = {
 export const buildUserGoal = (overrides: Partial<UserGoal> = {}): UserGoal => ({
   id: 1,
   ...GOAL_INPUT,
+  studyScheduleUpdatedAt: new Date("2026-10-01T00:00:00.000Z"),
   userId: USER.id,
   createdAt: new Date("2026-10-01T00:00:00.000Z"),
   updatedAt: new Date("2026-10-01T00:00:00.000Z"),

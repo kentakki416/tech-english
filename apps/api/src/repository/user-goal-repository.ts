@@ -16,7 +16,8 @@ export interface UserGoalRepository {
    */
   findByUserId(userId: number, options?: ReadOptions): Promise<UserGoal | null>
   /**
-   * user_id の行があれば全項目を上書き、無ければ作る。存在しない userId は外部キー違反で throw する
+   * user_id の行があれば全項目を上書き、無ければ作る。予定を最後に変えた日時は、行を作るときと予定が変わったときだけ今にする。
+   * 存在しない userId は外部キー違反で throw する
    */
   upsertByUserId(userId: number, data: UpsertUserGoalInput): Promise<UserGoal>
 }

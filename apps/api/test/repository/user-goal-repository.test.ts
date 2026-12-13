@@ -1,5 +1,5 @@
 import { eq, userGoals } from "@repo/db"
-import { STUDY_WEEKDAYS } from "@repo/domain"
+import { STUDY_WEEKDAYS, type StudySchedule } from "@repo/domain"
 
 import type { UpsertUserGoalInput } from "../../src/repository"
 import { DrizzleUserGoalRepository } from "../../src/repository/drizzle/user-goal-repository"
@@ -41,6 +41,7 @@ describe("UserGoalRepository", () => {
         const row = await insertUserGoal(user.id, {
           dailyMinutes: 15,
           goalText: "辞書なしで読む",
+          studyScheduleUpdatedAt: new Date("2026-11-02T03:00:00.000Z"),
           studyWeekdays: ["tue", "sat"],
           targetDate: "2027-03-31",
           weeklyMetric: "minutes",
@@ -52,6 +53,7 @@ describe("UserGoalRepository", () => {
           id: row.id,
           goalText: "辞書なしで読む",
           studySchedule: { dailyMinutes: 15, weekdays: ["tue", "sat"] },
+          studyScheduleUpdatedAt: new Date("2026-11-02T03:00:00.000Z"),
           targetDate: "2027-03-31",
           userId: user.id,
           createdAt: expect.any(Date),
@@ -74,6 +76,7 @@ describe("UserGoalRepository", () => {
           id: row.id,
           goalText: null,
           studySchedule: null,
+          studyScheduleUpdatedAt: expect.any(Date),
           targetDate: null,
           userId: user.id,
           createdAt: expect.any(Date),
@@ -121,6 +124,7 @@ describe("UserGoalRepository", () => {
         expect(saved).toEqual({
           id: expect.any(Number),
           ...GOAL_INPUT,
+          studyScheduleUpdatedAt: expect.any(Date),
           userId: user.id,
           createdAt: expect.any(Date),
           updatedAt: expect.any(Date),
@@ -150,6 +154,7 @@ describe("UserGoalRepository", () => {
           id: first.id,
           goalText: null,
           studySchedule: null,
+          studyScheduleUpdatedAt: second.updatedAt,
           targetDate: null,
           userId: user.id,
           createdAt: first.createdAt,
@@ -167,6 +172,32 @@ describe("UserGoalRepository", () => {
           weeklyMetric: null,
           weeklyTarget: null,
         })
+      })
+
+      it("予定が同じなら、目標の文と目標日を変えても、予定を最後に変えた日時は変えない", async () => {
+        const user = await insertAttemptUser()
+        const scheduleUpdatedAt = new Date("2026-11-02T03:00:00.000Z")
+        await insertUserGoal(user.id, { studyScheduleUpdatedAt: scheduleUpdatedAt })
+
+        const saved = await userGoalRepository.upsertByUserId(user.id, { ...GOAL_INPUT, goalText: "辞書なしで読む", targetDate: null })
+
+        expect(saved).toMatchObject({ goalText: "辞書なしで読む", studyScheduleUpdatedAt: scheduleUpdatedAt, targetDate: null })
+        expect(saved.updatedAt.getTime()).toBeGreaterThan(scheduleUpdatedAt.getTime())
+        expect(await userGoalRepository.findByUserId(user.id)).toEqual(saved)
+      })
+
+      it.each<[string, StudySchedule | null]>([
+        ["曜日を変える", { dailyMinutes: 30, weekdays: ["mon", "wed"] }],
+        ["1 日の分数を変える", { dailyMinutes: 15, weekdays: ["mon", "wed", "fri"] }],
+        ["予定を消す", null],
+      ])("%s と、予定を最後に変えた日時を保存した日時にする", async (_label, studySchedule) => {
+        const user = await insertAttemptUser()
+        await insertUserGoal(user.id, { studyScheduleUpdatedAt: new Date("2026-11-02T03:00:00.000Z") })
+
+        const saved = await userGoalRepository.upsertByUserId(user.id, { ...GOAL_INPUT, studySchedule })
+
+        expect(saved.studyScheduleUpdatedAt).toEqual(saved.updatedAt)
+        expect(await userGoalRepository.findByUserId(user.id)).toEqual(saved)
       })
 
       it("他のユーザーの目標は変えない", async () => {

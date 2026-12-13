@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { check, date, foreignKey, integer, pgTable, serial, text, uniqueIndex, varchar } from "drizzle-orm/pg-core"
+import { check, date, foreignKey, integer, pgTable, serial, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core"
 
 import { GOAL_METRICS, GOAL_TEXT_MAX_LENGTH, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS, type StudyDailyMinutes } from "@repo/domain"
 
@@ -18,6 +18,10 @@ export const userGoals = pgTable(
     id: serial("id").primaryKey(),
     dailyMinutes: integer("daily_minutes").$type<StudyDailyMinutes>(),
     goalText: varchar("goal_text", { length: GOAL_TEXT_MAX_LENGTH }),
+    /**
+     * 予定（study_weekdays・daily_minutes）を最後に変えた日時。DB の default は、この列を書かない前の版の api が行を作るときのため
+     */
+    studyScheduleUpdatedAt: timestamp("study_schedule_updated_at", { mode: "date", precision: 3 }).notNull().defaultNow(),
     /**
      * 月曜からの順で重複しない。重複は CHECK で止められないので、書く側がそろえる
      */
