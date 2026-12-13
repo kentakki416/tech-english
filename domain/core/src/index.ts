@@ -34,7 +34,6 @@ export {
 } from "./const/grammar"
 export { MAX_SERIAL_ID } from "./const/id"
 export { PATH_TILE_KINDS, PATH_TILE_STATES } from "./const/learning-path"
-export { MEMBERSHIP_TIERS } from "./const/membership-tier"
 export {
   CHUNK_REJECT_REASONS,
   PASSAGE_BLOCK_TYPES,
@@ -118,6 +117,7 @@ export {
   sumGrammarSectionMinutes,
   summarizeGrammarChapterCompletion,
 } from "./rules/grammar-catalog"
+export { buildDetailedAnalyticsSample, findLowestAccuracy, findWeakestTag, listTagAccuracy, summarizeWeeklyReadingSpeed } from "./rules/learning-analytics"
 export {
   findGrammarTileToFill,
   findUnitCompletedByTile,
@@ -130,6 +130,7 @@ export {
 } from "./rules/learning-path"
 export {
   addDaysToDate,
+  calculateAccuracyPercent,
   calculateStreak,
   convertStudySecondsToLevel,
   countDaysBetween,
@@ -137,8 +138,6 @@ export {
   listRecentWeeks,
   summarizeReadingMastery,
 } from "./rules/learning-record"
-export { isMembershipTier } from "./rules/membership-tier"
-export { canShareMemo } from "./rules/memo"
 export {
   calculateQuestionCount,
   calculateTimeLimitSeconds,
@@ -277,6 +276,15 @@ export type {
   GrammarCatalogTest,
 } from "./types/grammar-catalog"
 export type {
+  AccuracyCount,
+  DetailedAnalytics,
+  MissedQuestion,
+  ReadingSpeedDay,
+  TagAccuracy,
+  TagAccuracyCount,
+  WeeklyReadingSpeed,
+} from "./types/learning-analytics"
+export type {
   LearningPathCompletion,
   PathActivityFacts,
   PathCompletion,
@@ -292,7 +300,6 @@ export type {
   PathUnitForecast,
   PathUnitProgress,
 } from "./types/learning-path"
-export type { MembershipTier } from "./types/membership-tier"
 export type { Memo } from "./types/memo"
 export type {
   ChunkRejectReason,

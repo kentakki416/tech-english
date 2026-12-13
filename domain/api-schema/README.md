@@ -35,19 +35,19 @@ API ごとに Zod のスキーマを定義し、package の入口から export �
 Controller は `parseRequest` / `parseResponse` ヘルパ越しにスキーマで入出力を検証する。
 
 ```typescript
-import { createMemoRequestSchema, createMemoResponseSchema } from "@repo/api-schema"
+import { updateUserReminderRequestSchema, updateUserReminderResponseSchema } from "@repo/api-schema"
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 
-async execute(req: Request, res: Response) {
-  /** リクエスト body を検証（戻り値は createMemoRequest 型に確定） */
-  const data = parseRequest(createMemoRequestSchema, req.body)
+async execute(req: AuthRequest, res: Response) {
+  /** リクエスト body を検証（戻り値は UpdateUserReminderRequest 型に確定） */
+  const body = parseRequest(updateUserReminderRequestSchema, req.body)
 
-  const result = await service.memo.createMemo(data, { memoRepository: this._memoRepository })
+  const result = await service.reminder.saveReminderSetting(req.userId!, { /* ... */ }, { /* ... */ })
   if (!result.ok) return sendError(req, res, result.error)
 
   /** レスポンスも返却前に検証する */
-  const response = parseResponse(createMemoResponseSchema, { /* ... */ })
-  return res.status(201).json(response)
+  const response = parseResponse(updateUserReminderResponseSchema, { /* ... */ })
+  return res.status(200).json(response)
 }
 ```
 

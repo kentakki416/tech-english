@@ -11,10 +11,10 @@ import { ignoreUnlessNavigation } from "@/libs/session"
 import { NativeAdCard } from "./NativeAdCard"
 
 /**
- * 広告の枠。api が広告を出すと返した利用者（Free）にだけ、位置（placement）の配信元の順で埋めたカードを出す。
+ * 広告の枠。api が広告を出すと返した利用者（Free）にだけ、位置（placement）の配信元の順で埋めたカードを出す。解いた問題の数（solvedPassageCount）を渡すと、その数を求めるカードも選べる。
  * 広告を出さない利用者（Pro）と、プランを読めなかったときは何も描かない。どの配信元も埋められなければ何も描かず、ad_unfilled を送る
  */
-export async function AdSlot({ placement }: { placement: AdPlacement }) {
+export async function AdSlot({ placement, solvedPassageCount }: { placement: AdPlacement, solvedPassageCount?: number }) {
   const [userPlan, cookieStore] = await Promise.all([getUserPlan().catch(ignoreUnlessNavigation), cookies()])
   if (userPlan === null || !userPlan.entitlements.should_show_ads) return null
 
@@ -22,7 +22,7 @@ export async function AdSlot({ placement }: { placement: AdPlacement }) {
    * 閉じたカードを server で外し、描いた後に枠が消えたり差し替わったりしないようにする
    */
   const dismissedHouseAdIds = parseDismissedHouseAdIds(cookieStore.get(DISMISSED_HOUSE_AD_COOKIE)?.value)
-  const fill = resolveAdSlotFill({ dismissedHouseAdIds, placement })
+  const fill = resolveAdSlotFill({ dismissedHouseAdIds, placement, solvedPassageCount })
   if (fill.kind === "unfilled") return <TrackEvent name="ad_unfilled" properties={{ placement, tried: fill.tried.join(",") }} />
   return <NativeAdCard creative={fill.creative} placement={placement} />
 }

@@ -108,8 +108,6 @@ export default function RootLayout() {
             */}
           <Stack.Protected guard={status === "signedIn"}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="memo/new" options={{ title: "新規作成" }} />
-            <Stack.Screen name="memo/[id]" options={{ title: "編集" }} />
             <Stack.Screen name="modal" options={{ contentStyle: MODAL_CONTENT_STYLE }} />
             {/**
               * 開始確認は下から出るモーダル（閉じるボタンを画面が持つ）。解答・結果は上部バーを画面が持つ

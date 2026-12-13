@@ -74,11 +74,6 @@ import { GrammarTestGetController } from "./controller/grammar-progress/test-get
 import { GrammarTestSubmitController } from "./controller/grammar-progress/test-submit"
 import { HealthLivenessController } from "./controller/health/liveness"
 import { HealthReadinessController } from "./controller/health/readiness"
-import { MemoCreateController } from "./controller/memo/create"
-import { MemoDeleteController } from "./controller/memo/delete"
-import { MemoDetailController } from "./controller/memo/detail"
-import { MemoListController } from "./controller/memo/list"
-import { MemoUpdateController } from "./controller/memo/update"
 import { PassageDetailController } from "./controller/passage/detail"
 import { PassageListController } from "./controller/passage/list"
 import { PassageRandomController } from "./controller/passage/random"
@@ -86,6 +81,7 @@ import { PathCelebrateController } from "./controller/path/celebrate"
 import { PathGetController } from "./controller/path/get"
 import { TrialGradeController } from "./controller/trial/grade"
 import { TrialPassageController } from "./controller/trial/passage"
+import { UserAnalyticsController } from "./controller/user/analytics"
 import { UserAttemptsController } from "./controller/user/attempts"
 import { UserCalendarController } from "./controller/user/calendar"
 import { UserDeleteController } from "./controller/user/delete"
@@ -120,7 +116,6 @@ import {
   DrizzleGrammarProgressRepository,
   DrizzleLearningPathRepository,
   DrizzleLearningRecordRepository,
-  DrizzleMemoRepository,
   DrizzlePassageAudioRepository,
   DrizzlePassageRepository,
   DrizzleReadingAttemptRepository,
@@ -147,7 +142,6 @@ import { grammarProgressRouter } from "./routes/grammar-progress-router"
 import { grammarRouter } from "./routes/grammar-router"
 import { healthRouter } from "./routes/health-router"
 import { mediaRouter } from "./routes/media-router"
-import { memoRouter } from "./routes/memo-router"
 import { passageRouter } from "./routes/passage-router"
 import { pathRouter } from "./routes/path-router"
 import { trialRouter } from "./routes/trial-router"
@@ -171,7 +165,6 @@ const redis = createRedisClient({
 const userRepository = new DrizzleUserRepository(db)
 const authAccountRepository = new DrizzleAuthAccountRepository(db)
 const transactionRunner = new DrizzleTransactionRunner(db)
-const memoRepository = new DrizzleMemoRepository(db)
 const sourceRepository = new DrizzleSourceRepository(db)
 const sourceCollectionRunRepository = new DrizzleSourceCollectionRunRepository(db)
 const tagRepository = new DrizzleTagRepository(db)
@@ -283,6 +276,13 @@ const userProgressController = new UserProgressController(
   planPromoProUntil,
 )
 
+const userAnalyticsController = new UserAnalyticsController(
+  learningRecordRepository,
+  userRepository,
+  userSubscriptionRepository,
+  planPromoProUntil,
+)
+
 const userGetReminderController = new UserGetReminderController(reminderSettingRepository)
 const userPutReminderController = new UserPutReminderController(reminderSettingRepository, userRepository)
 
@@ -290,17 +290,11 @@ const authDevLoginController = process.env.NODE_ENV !== "production"
   ? new AuthDevLoginController(userRepository, refreshTokenRepository)
   : undefined
 
-const memoListController = new MemoListController(memoRepository)
-const memoDetailController = new MemoDetailController(memoRepository)
 const eventTracker: EventTracker = env.EVENT_TRACKER_TYPE === "queue"
   ? new QueueEventTracker(new BullMQJobQueue(redis, TRACK_EVENT_QUEUE_NAME))
   : new NoopEventTracker()
 
 const eventCreateController = new EventCreateController(eventTracker)
-
-const memoCreateController = new MemoCreateController(memoRepository, eventTracker)
-const memoUpdateController = new MemoUpdateController(memoRepository, eventTracker)
-const memoDeleteController = new MemoDeleteController(memoRepository, eventTracker)
 
 const adminAuthDevLoginController = process.env.NODE_ENV !== "production"
   ? new AdminAuthDevLoginController(adminRepository, adminRefreshTokenRepository)
@@ -630,6 +624,7 @@ app.use(
 app.use(
   "/api/user",
   userRouter({
+    analytics: userAnalyticsController,
     attempts: userAttemptsController,
     calendar: userCalendarController,
     delete: userDeleteController,
@@ -649,16 +644,6 @@ app.use(
   "/api/events",
   eventRouter({
     create: eventCreateController,
-  })
-)
-app.use(
-  "/api/memo",
-  memoRouter({
-    create: memoCreateController,
-    delete: memoDeleteController,
-    detail: memoDetailController,
-    list: memoListController,
-    update: memoUpdateController,
   })
 )
 app.use(
