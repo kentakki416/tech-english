@@ -2,8 +2,18 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { LoadErrorScreen } from "@/components/ui/FallbackScreen"
+import { forTesting } from "@/components/ui/load-retry-memory"
+
+const { clearLastLoadRetry } = forTesting
 
 describe("LoadErrorScreen", () => {
+  beforeEach(() => {
+    /**
+     * 押した記録はモジュールの変数に残るので、テストごとにまだ押していない状態から始める
+     */
+    clearLastLoadRetry()
+  })
+
   describe("正常系", () => {
     it("最初の失敗では、知らせの status を空のまま置き、説明は通信の失敗の文にする", () => {
       render(<LoadErrorScreen onRetry={vi.fn()} />)

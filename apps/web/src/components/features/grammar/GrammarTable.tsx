@@ -1,9 +1,9 @@
 import type { GrammarRun } from "@repo/api-schema"
 
-import { hasRowHeaderColumn } from "@/features/grammar/grammar-table"
+import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
+import { buildGrammarTableLabel, hasRowHeaderColumn } from "@/features/grammar/grammar-table"
 
 import { GrammarRuns } from "./GrammarRuns"
-import { GrammarTableScrollArea } from "./GrammarTableScrollArea"
 
 /**
  * 教材の表を、見出しの行と本文の行で描く。見出しの行の左上が空の表は、左の列を行の見出しにする
@@ -11,7 +11,7 @@ import { GrammarTableScrollArea } from "./GrammarTableScrollArea"
 export function GrammarTable({ header, rows }: { header: GrammarRun[][], rows: GrammarRun[][][] }) {
   const hasRowHeaders = hasRowHeaderColumn(header)
   return (
-    <GrammarTableScrollArea>
+    <HorizontalScrollArea className="mt-5" frameClassName="rounded-control border border-paper-edge" ground="paper" label={buildGrammarTableLabel(header)}>
       <table className="w-full border-collapse text-left text-[15px] leading-[1.7] text-ink">
         <thead className="bg-paper-deep">
           <tr>
@@ -34,6 +34,6 @@ export function GrammarTable({ header, rows }: { header: GrammarRun[][], rows: G
           ))}
         </tbody>
       </table>
-    </GrammarTableScrollArea>
+    </HorizontalScrollArea>
   )
 }

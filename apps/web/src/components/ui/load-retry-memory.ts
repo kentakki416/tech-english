@@ -37,3 +37,12 @@ export const countConsecutiveLoadFailures = (lastRetry: LoadRetry | null, path: 
   lastRetry !== null && lastRetry.path === path && now - lastRetry.retriedAt <= CONSECUTIVE_FAILURE_WINDOW_MS
     ? lastRetry.failureCount + 1
     : 1
+
+export const forTesting = {
+  /**
+   * 覚えた「もう一度読み込む」の記録を消し、まだ押していない状態に戻す
+   */
+  clearLastLoadRetry: (): void => {
+    lastLoadRetry = null
+  },
+}

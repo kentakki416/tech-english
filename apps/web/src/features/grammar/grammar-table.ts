@@ -7,16 +7,9 @@ export const hasRowHeaderColumn = (header: GrammarRun[][]): boolean =>
   header.length > 1 && header[0].every(run => run.text.trim() === "")
 
 /**
- * 表を包む横に動かせる区画の、今の位置での状態を返す。canScroll は表が区画より広いか、hasMoreOnRight は右に隠れた列が残っているか。
- * 右端までの残りが 1px 以下なら、右に残っていないとみなす
+ * 文法の表を読み上げで見分ける名前を、見出しの行の文字から「表：能動態・受動態」の形で作る。空の見出し（行の見出しの列の左上）は飛ばす
  */
-export const resolveTableScrollState = ({ clientWidth, scrollLeft, scrollWidth }: Pick<HTMLElement, "clientWidth" | "scrollLeft" | "scrollWidth">): {
-  canScroll: boolean
-  hasMoreOnRight: boolean
-} => ({
-  canScroll: scrollWidth - clientWidth > 1,
-  /**
-   * scrollLeft は小数になり、右端まで動かしても scrollWidth - clientWidth と 1px 未満ずれることがある
-   */
-  hasMoreOnRight: scrollWidth - clientWidth - scrollLeft > 1,
-})
+export const buildGrammarTableLabel = (header: GrammarRun[][]): string => {
+  const columnTitles = header.map(runs => runs.map(run => run.text).join("").trim()).filter(title => title !== "")
+  return columnTitles.length === 0 ? "表" : `表：${columnTitles.join("・")}`
+}
