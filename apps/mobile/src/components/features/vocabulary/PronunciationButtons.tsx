@@ -32,6 +32,11 @@ const WAVE_DELAY_MS = 200
  */
 const USE_NATIVE_DRIVER = Platform.OS !== "web"
 
+/**
+ * 「この文を聞く」の見た目の高さ
+ */
+const SENTENCE_BUTTON_HEIGHT = 24
+
 export const PRESSED_BACKGROUND = "rgba(216, 201, 172, 0.6)"
 
 /**
@@ -83,7 +88,8 @@ function SpeakerIcon({ color, isPlaying, size }: { color: string, isPlaying: boo
 }
 
 /**
- * 単語の発音を聞くスピーカーのボタンを表示する。押すと controls.onToggle("word") を呼び、再生中は琥珀色にする。準備中（isReady でない）は薄くして押せなくする
+ * 単語の発音を聞くスピーカーのボタンを表示する。押すと controls.onToggle("word") を呼び、再生中は琥珀色にする。準備中（isReady でない）は薄くして押せなくする。
+ * 押せる範囲は MIN_TOUCH_SIZE 四方で見た目の丸より広く、はみ出した分は周りに重なる（並びは丸の大きさのまま）
  */
 export function WordSoundButton({
   controls,
@@ -104,26 +110,32 @@ export function WordSoundButton({
       accessibilityLabel={isReady ? `${lemma} の発音を聞く` : `${lemma} の発音は準備中です`}
       accessibilityRole="button"
       accessibilityState={{ disabled: !isReady, selected: isPlaying }}
-      hitSlop={(MIN_TOUCH_SIZE - buttonSize) / 2}
-      style={({ pressed }) => [
-        styles.wordButton,
-        { borderRadius: buttonSize / 2, height: buttonSize, width: buttonSize },
-        isPlaying && styles.wordButtonPlaying,
-        pressed && isReady && !isPlaying && styles.pressed,
-      ]}
+      style={[styles.wordTouchArea, { margin: -(MIN_TOUCH_SIZE - buttonSize) / 2 }]}
       /**
        * カード（Pressable）の中の Pressable なので、押してもカードの onPress（めくる）は呼ばれない。
        * 準備中も disabled にはしない（disabled の Pressable はタッチを引き受けず、外のカードがめくれてしまうため）。onPress を外して押せなくする
        */
       onPress={isReady ? () => controls.onToggle("word") : undefined}
     >
-      <SpeakerIcon color={iconColor} isPlaying={isPlaying} size={size === "lg" ? 20 : 16} />
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.wordButton,
+            { borderRadius: buttonSize / 2, height: buttonSize, width: buttonSize },
+            isPlaying && styles.wordButtonPlaying,
+            pressed && isReady && !isPlaying && styles.pressed,
+          ]}
+        >
+          <SpeakerIcon color={iconColor} isPlaying={isPlaying} size={size === "lg" ? 20 : 16} />
+        </View>
+      )}
     </Pressable>
   )
 }
 
 /**
- * 1 文の発音を聞く「この文を聞く」のボタンを、align で中央か左寄せに表示する。押すと controls.onToggle("sentence") を呼び、再生中は三角の代わりに音の波のアイコンにする
+ * 1 文の発音を聞く「この文を聞く」のボタンを、align で中央か左寄せに表示する。押すと controls.onToggle("sentence") を呼び、再生中は三角の代わりに音の波のアイコンにする。
+ * 押せる範囲の高さは MIN_TOUCH_SIZE で見た目より高く、はみ出した分は上下に重なる（並びは見た目の高さのまま）
  */
 export function SentenceSoundButton({ align, controls }: { align: "center" | "start", controls: PronunciationControls }) {
   const isPlaying = controls.playing === "sentence"
@@ -135,25 +147,23 @@ export function SentenceSoundButton({ align, controls }: { align: "center" | "st
       accessibilityLabel="この文を聞く"
       accessibilityRole="button"
       accessibilityState={{ selected: isPlaying }}
-      hitSlop={8}
-      style={({ pressed }) => [
-        styles.sentenceButton,
-        align === "center" ? styles.sentenceButtonCenter : styles.sentenceButtonStart,
-        isPlaying && styles.sentenceButtonPlaying,
-        pressed && !isPlaying && styles.pressed,
-      ]}
+      style={[styles.sentenceTouchArea, align === "center" ? styles.sentenceButtonCenter : styles.sentenceButtonStart]}
       onPress={() => controls.onToggle("sentence")}
     >
-      {isPlaying ? (
-        <SpeakerIcon isPlaying color={THEME_COLORS.inkAmber} size={14} />
-      ) : (
-        <Svg height={11} viewBox="0 0 12 12" width={11}>
-          <Path d="M3 1.8v8.4L10 6 3 1.8Z" fill={THEME_COLORS.inkMuted} />
-        </Svg>
+      {({ pressed }) => (
+        <View style={[styles.sentenceButton, isPlaying && styles.sentenceButtonPlaying, pressed && !isPlaying && styles.pressed]}>
+          {isPlaying ? (
+            <SpeakerIcon isPlaying color={THEME_COLORS.inkAmber} size={14} />
+          ) : (
+            <Svg height={11} viewBox="0 0 12 12" width={11}>
+              <Path d="M3 1.8v8.4L10 6 3 1.8Z" fill={THEME_COLORS.inkMuted} />
+            </Svg>
+          )}
+          <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={[styles.sentenceLabel, isPlaying && styles.sentenceLabelPlaying]}>
+            この文を聞く
+          </Text>
+        </View>
       )}
-      <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={[styles.sentenceLabel, isPlaying && styles.sentenceLabelPlaying]}>
-        この文を聞く
-      </Text>
     </Pressable>
   )
 }
@@ -167,8 +177,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     flexDirection: "row",
     gap: 6,
+    height: SENTENCE_BUTTON_HEIGHT,
     paddingHorizontal: 10,
-    paddingVertical: 4,
   },
   sentenceButtonCenter: {
     alignSelf: "center",
@@ -193,6 +203,11 @@ const styles = StyleSheet.create({
   sentenceLabelPlaying: {
     color: THEME_COLORS.inkAmber,
   },
+  sentenceTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - SENTENCE_BUTTON_HEIGHT) / 2,
+  },
   wordButton: {
     alignItems: "center",
     justifyContent: "center",
@@ -201,5 +216,12 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(243, 178, 76, 0.2)",
     borderColor: "rgba(148, 96, 15, 0.35)",
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  wordTouchArea: {
+    alignItems: "center",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    width: MIN_TOUCH_SIZE,
+    zIndex: 1,
   },
 })
