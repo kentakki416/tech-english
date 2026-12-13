@@ -42,7 +42,8 @@ export default async function ProgressPage() {
     learningRecordApi.getCalendar(),
     learningRecordApi.getProgress(),
     /**
-     * 詳しい分析は区画の 1 つなので、読めなくても頁は出し、区画にそのことを出す
+     * 詳しい分析は区画の 1 つなので、読めなくても頁は出し、区画にそのことを出す。区画を出すか（提出があるか）は統計を待たないと分からないが、
+     * 待ってから取ると頁の表示が遅れるので、区画を出さない人の分も並べて取る
      */
     learningRecordApi.getAnalytics().catch(ignoreUnlessNavigation),
     passageApi.getRandom(EMPTY_PASSAGE_FILTER).catch(ignoreUnlessNavigation),

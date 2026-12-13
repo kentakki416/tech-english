@@ -13,7 +13,7 @@ export function AccuracyBarList({ gridClassName, items }: { gridClassName: strin
     <ul className="space-y-3">
       {items.map(item => (
         <li key={item.key} className={`grid items-center gap-3 text-sm ${gridClassName}`}>
-          <span className="truncate text-fg-muted">{item.label}</span>
+          <span className="truncate text-fg-muted" title={item.label}>{item.label}</span>
           <span aria-hidden className="h-2 rounded-full bg-heat-0">
             {item.accuracyPercent !== null && (
               <span
