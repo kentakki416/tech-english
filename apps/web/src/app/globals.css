@@ -677,6 +677,29 @@
   }
 
   /**
+   * 取り直しにまた失敗した知らせ（LoadErrorScreen）。出たときに 0.6 秒で地を一度明るくし、大きさを 0.98 から戻す。責める見た目にしないよう揺らさない
+   */
+  .load-retry-failure {
+    animation: load-retry-failure-in 600ms ease-out both;
+  }
+
+  @keyframes load-retry-failure-in {
+    from {
+      background-color: color-mix(in srgb, var(--color-wrong) 32%, transparent);
+      scale: 0.98;
+    }
+  }
+
+  /**
+   * 動きを減らす設定では、0.16 秒の不透明度だけにする
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .load-retry-failure {
+      animation: loading-wait-in 160ms linear both;
+    }
+  }
+
+  /**
    * 蛍籠（報酬の箱）。is-opening で 1.2 秒で開き、is-open は開き切った形
    */
   .firefly-cage {
