@@ -20,7 +20,7 @@
   --font-ui: var(--font-plex-sans-jp), system-ui, sans-serif;
   --font-code: var(--font-plex-mono), ui-monospace, monospace;
   /**
-   * Rubik は latin だけ読み込むので、日本語は Plex Sans JP で出す
+   * Rubik は ASCII の字形だけを持つので、日本語は Plex Sans JP で出す
    */
   --font-display: var(--font-rubik), var(--font-plex-sans-jp), system-ui, sans-serif;
 }

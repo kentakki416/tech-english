@@ -29,7 +29,7 @@ export function StreakIndicator({
           */}
         <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${hasStudiedToday ? "bg-primary shadow-glow-primary-sm" : "bg-line-strong"}`} />
         {/**
-          * 数字は Rubik（font-display）にしない。ナビは全ページに出るので、Rubik を使わないページでも字形（35KB）を読み込み、
+          * 数字は Rubik（font-display）にしない。ナビは全ページに出るので、Rubik を使わないページでも字形のファイルを読み込み、
           * 最初の表示が遅れる（Lighthouse のモバイルで Performance が 3 点ほど下がる）
           */}
         <span aria-hidden className={`text-base font-bold tabular-nums ${current === 0 ? "text-fg-muted" : "text-fg"}`}>{current}</span>

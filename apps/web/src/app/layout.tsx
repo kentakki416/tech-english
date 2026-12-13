@@ -1,51 +1,65 @@
 import "./globals.css"
 
 import type { Metadata } from "next"
-import { IBM_Plex_Mono, IBM_Plex_Sans_JP, Literata, Rubik } from "next/font/google"
+import { IBM_Plex_Mono, IBM_Plex_Sans_JP, Literata } from "next/font/google"
+import localFont from "next/font/local"
 
 import { ScrollToTopOnPathChange } from "@/components/features/navigation/ScrollToTopOnPathChange"
 import { EventFlushOnHide } from "@/components/ui/EventFlushOnHide"
 import { env } from "@/env"
 
 /**
- * 本文（英文）の書体
+ * 本文（英文）の書体。使わない画面で読ませないよう preload せず、使う文を組んだ画面でだけ読む
  */
 const literata = Literata({
   display: "swap",
+  preload: false,
   style: ["normal", "italic"],
   subsets: ["latin"],
   variable: "--font-literata",
 })
 
 /**
- * UI の書体。日本語のサブセットは大きいため preload しない
+ * UI の書体。日本語のサブセットは大きいため preload しない。太さは 400 と 700 だけを持ち、500 は 400、600 は 700 で出る
  */
 const plexSansJp = IBM_Plex_Sans_JP({
   display: "swap",
   preload: false,
   variable: "--font-plex-sans-jp",
-  weight: ["400", "500", "600", "700"],
+  /**
+   * `@font-face` の CSS は太さごとに約 120 個の分割を並べ、描画を止める CSS の大半を占めるので、太さを減らす
+   */
+  weight: ["400", "700"],
 })
 
 /**
- * コードの書体
+ * コードの書体。使わない画面で読ませないよう preload しない
  */
 const plexMono = IBM_Plex_Mono({
   display: "swap",
+  preload: false,
   subsets: ["latin"],
   variable: "--font-plex-mono",
   weight: ["400", "500"],
 })
 
 /**
- * 数字と見出しの英字の書体。本文の書体と帯域を取り合って最初の描画を遅らせないよう preload しない
+ * 数字と見出しの英字の書体。Rubik を太さごとに静的にし、ASCII の字形だけを切り出したファイル（`pnpm font:rubik` で作る）。
+ * 本文の書体と帯域を取り合って最初の描画を遅らせないよう preload しない
  */
-const rubik = Rubik({
+const rubik = localFont({
+  /**
+   * 日本語だけの文で Rubik のファイルを読まないよう、切り出した ASCII の範囲だけに当てる
+   */
+  declarations: [{ prop: "unicode-range", value: "U+0020-007E" }],
   display: "swap",
   preload: false,
-  subsets: ["latin"],
+  src: [
+    { path: "../fonts/rubik/rubik-700.woff2", style: "normal", weight: "700" },
+    { path: "../fonts/rubik/rubik-800.woff2", style: "normal", weight: "800" },
+    { path: "../fonts/rubik/rubik-900.woff2", style: "normal", weight: "900" },
+  ],
   variable: "--font-rubik",
-  weight: ["700", "800", "900"],
 })
 
 export const metadata: Metadata = {
