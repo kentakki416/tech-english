@@ -14,7 +14,6 @@ import {
   listRemainingReorderTokens,
   placeReorderToken,
   removeReorderToken,
-  resolveChoiceDisplayState,
   restoreExerciseDraft,
   restoreReorderPlacement,
   splitSentenceAtBlank,
@@ -235,23 +234,6 @@ describe("describeGrammarAnswer", () => {
       expect(describeGrammarAnswer({ answer: { tokens: ["This", "setting", "is", "ignored", "in", "production."], type: "reorder" }, choiceOrder: [], exercise: REORDER }))
         .toBe("This setting is ignored in production.")
       expect(describeGrammarAnswer({ answer: { text: "is called", type: "fill_blank" }, choiceOrder: [], exercise: FILL_BLANK })).toBe("is called")
-    })
-  })
-})
-
-describe("resolveChoiceDisplayState", () => {
-  describe("正常系", () => {
-    it("採点の前は選んだ選択肢だけ selected", () => {
-      const base = { answeredIndex: null, correctIndex: null, selectedIndex: 2 }
-      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 2 })).toBe("selected")
-      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 0 })).toBe("default")
-    })
-
-    it("採点の後は正解を correct、選んだ不正解を wrong、ほかを muted", () => {
-      const base = { answeredIndex: 0, correctIndex: 1, selectedIndex: 0 }
-      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 1 })).toBe("correct")
-      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 0 })).toBe("wrong")
-      expect(resolveChoiceDisplayState({ ...base, choiceIndex: 3 })).toBe("muted")
     })
   })
 })

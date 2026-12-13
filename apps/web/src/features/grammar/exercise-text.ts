@@ -216,29 +216,6 @@ export const describeGrammarAnswer = ({
   }
 }
 
-export type ChoiceDisplayState = "correct" | "default" | "muted" | "selected" | "wrong"
-
-/**
- * 4 択の選択肢 1 つの見せ方を決める（番号はどれも元の番号）。採点の前は選んだ選択肢を selected、ほかを default に、
- * 採点の後は正解の選択肢を correct、選んだ不正解を wrong、ほかを muted にする
- */
-export const resolveChoiceDisplayState = ({
-  answeredIndex,
-  choiceIndex,
-  correctIndex,
-  selectedIndex,
-}: {
-  answeredIndex: number | null
-  choiceIndex: number
-  correctIndex: number | null
-  selectedIndex: number | null
-}): ChoiceDisplayState => {
-  if (correctIndex === null) return choiceIndex === selectedIndex ? "selected" : "default"
-  if (choiceIndex === correctIndex) return "correct"
-  if (choiceIndex === answeredIndex) return "wrong"
-  return "muted"
-}
-
 export type ChoiceBlankTone = "correct" | "open" | "wrong"
 
 export type ChoiceAnswerView = {
