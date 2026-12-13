@@ -38,6 +38,7 @@ describe("buildPlanPageHref", () => {
       expect(buildPlanPageHref("daily_limit_wall")).toBe("/settings/plan?from=daily_limit_wall")
       expect(buildPlanPageHref("locked_chapter")).toBe("/settings/plan?from=locked_chapter")
       expect(buildPlanPageHref("playback_rate")).toBe("/settings/plan?from=playback_rate")
+      expect(buildPlanPageHref("settings")).toBe("/settings/plan?from=settings")
     })
   })
 })
