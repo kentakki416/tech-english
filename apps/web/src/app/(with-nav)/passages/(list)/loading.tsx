@@ -66,8 +66,19 @@ export default function PassagesLoading() {
                 <div className="flex h-[1lh] items-center text-base leading-snug [grid-area:title]">
                   <Skeleton className="h-4 w-4/5" />
                 </div>
-                <div className="flex h-5 items-center [grid-area:meta]">
-                  <Skeleton className="h-3.5 w-3/5" />
+                {/**
+                  * 取得元・語数と時間・タグを読み込み後と同じ折り返しの並びに置き、1024px 未満のカードでタグが次の行に落ちる分の高さもそろえる
+                  */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 [grid-area:meta]">
+                  <div className="flex h-5 items-center">
+                    <Skeleton className="h-3.5 w-36" />
+                  </div>
+                  <div className="flex h-5 items-center lg:hidden">
+                    <Skeleton className="h-3.5 w-24" />
+                  </div>
+                  <div className="flex gap-1.5">
+                    {[0, 1].map(tag => <Skeleton key={tag} className="h-5 w-14" radius="sm" />)}
+                  </div>
                 </div>
                 <Skeleton className="h-6 w-[86px] [grid-area:badge]" radius="full" />
                 <div className="hidden [grid-area:size] lg:block">

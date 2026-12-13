@@ -3,13 +3,14 @@ import { defineClassNames } from "@/libs/class-names"
 /**
  * 角丸は className ではなく radius で選ぶ。className に rounded-* を足すと、部品の既定の角丸と同じ性質を 2 つのクラスで決め、どちらが効くか読めないため
  */
-type SkeletonRadius = "card" | "control" | "full" | "md" | "xl"
+type SkeletonRadius = "card" | "control" | "full" | "md" | "sm" | "xl"
 
 const RADIUS_CLASS: Record<SkeletonRadius, string> = defineClassNames({
   card: "rounded-card",
   control: "rounded-control",
   full: "rounded-full",
   md: "rounded-md",
+  sm: "rounded-sm",
   xl: "rounded-xl",
 })
 
@@ -32,8 +33,8 @@ export function Skeleton({ className, isOnPaper = false, radius = "md" }: {
 }
 
 /**
- * 読み込み中であることを、見えない status の領域で「読み込んでいます」と読み上げる
+ * 読み込み中であることを、見えない status の領域で「読み込んでいます」と読み上げる。読み込み中の間、法務のフッターを隠させる印（`data-hides-legal-footer`）も付ける
  */
 export function LoadingStatus() {
-  return <p className="sr-only" role="status">読み込んでいます</p>
+  return <p data-hides-legal-footer className="sr-only" role="status">読み込んでいます</p>
 }
