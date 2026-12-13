@@ -183,7 +183,7 @@ export const describePathReachFigure = (path: LearningProgress["mastery"]["path"
 
 /**
  * 到達度の読解のカードの、数字の下の説明を 2 行で返す。1 行目は解いた問題と挑戦した回数（解き直しを含む。`解いた問題（挑戦 12 回）`）、
- * 2 行目は正答率とアシストなしの正答率（`正答率 72% · アシストなしでは 65%`）。まだ挑戦していなければ、挑戦した回数とアシストなしの正答率を添えない
+ * 2 行目は正答率とアシストなしの正答率（`正答率 72% · アシストなしでは 65%`。「·」の前は折り返さない空白）。まだ挑戦していなければ、挑戦した回数とアシストなしの正答率を添えない
  */
 export const describeReadingMasteryCaptions = ({
   accuracyPercent,
@@ -196,5 +196,5 @@ export const describeReadingMasteryCaptions = ({
 }): [string, string] => {
   const accuracy = `正答率 ${formatAccuracyPercent(accuracyPercent)}`
   if (attemptCount === 0) return ["解いた問題", accuracy]
-  return [`解いた問題（挑戦 ${attemptCount} 回）`, `${accuracy} · アシストなしでは ${formatAccuracyPercent(noAssistAccuracyPercent)}`]
+  return [`解いた問題（挑戦 ${attemptCount} 回）`, `${accuracy}\u00A0· アシストなしでは ${formatAccuracyPercent(noAssistAccuracyPercent)}`]
 }

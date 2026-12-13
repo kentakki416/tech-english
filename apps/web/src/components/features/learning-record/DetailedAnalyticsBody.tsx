@@ -3,6 +3,7 @@ import Link from "next/link"
 import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { InlineSeparator } from "@/components/ui/InlineSeparator"
 import {
   buildMissedQuestionHref,
   buildMissedQuestionRetryHref,
@@ -90,9 +91,9 @@ function MissedQuestionRow({ isLinked, item }: { isLinked: boolean, item: Missed
       <span className="line-clamp-2 text-sm text-fg" lang="en">{item.prompt}</span>
       <span className="mt-1 block text-xs text-fg-muted">
         <span lang="en">{item.passage_title}</span>
-        <span aria-hidden className="mx-1.5 text-fg-faint">·</span>
+        <InlineSeparator size="xs" />
         {QUESTION_TYPE_LABELS[item.question_type]}
-        <span aria-hidden className="mx-1.5 text-fg-faint">·</span>
+        <InlineSeparator size="xs" />
         {formatMonthSlashDay(item.study_date)}
       </span>
     </>

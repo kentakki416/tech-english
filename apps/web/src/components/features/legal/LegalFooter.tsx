@@ -4,6 +4,12 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
 
 /**
+ * 法務のフッターの高さを CSS 変数 `--legal-footer-h` に入れるクラス。フッターを置く枠に付ける。
+ * 高さは上の線 1px・上下の余白・高さ 44px のリンクの行。リンクは 500px くらいより狭いと 2 行に折り返すので、640px 未満は 2 行で数える
+ */
+export const LEGAL_FOOTER_HEIGHT_CLASS = "[--legal-footer-h:calc(1px+7rem)] sm:[--legal-footer-h:calc(1px+4.25rem)]"
+
+/**
  * 頁の下に、法務の 4 つの文書へのリンクを出す
  */
 export function LegalFooter() {

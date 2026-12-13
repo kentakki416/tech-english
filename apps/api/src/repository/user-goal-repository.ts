@@ -1,7 +1,5 @@
 import type { UserGoal } from "@repo/domain"
 
-import type { ReadOptions } from "./read-options"
-
 /**
  * すべての項目を上書きする（空は null）。予定の曜日は月曜からの順で重複しないもの（DB は重複を止めない）
  */
@@ -14,7 +12,7 @@ export interface UserGoalRepository {
   /**
    * そのユーザーの目標を返す。未設定なら null
    */
-  findByUserId(userId: number, options?: ReadOptions): Promise<UserGoal | null>
+  findByUserId(userId: number): Promise<UserGoal | null>
   /**
    * user_id の行があれば全項目を上書き、無ければ作る。予定を最後に変えた日時は、行を作るときと予定が変わったときだけ今にする。
    * 存在しない userId は外部キー違反で throw する

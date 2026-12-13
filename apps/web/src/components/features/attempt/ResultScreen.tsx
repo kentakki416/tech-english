@@ -3,14 +3,14 @@
 import Link from "next/link"
 import { type ReactNode, useCallback, useState } from "react"
 
-import type { PassageAttributionResponse, ResultQuestion, SubmittedAttempt } from "@repo/api-schema"
+import type { PassageAttributionResponse, SubmittedAttempt } from "@repo/api-schema"
 
 import { AD_SLOT_CONTAINER_CLASS } from "@/components/features/ad/ad-slot-container-class-name"
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
-import { PassageReader, type ReaderHighlight, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
+import { PassageReader, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { useDictionaryLookup } from "@/components/features/passage/use-dictionary-lookup"
 import { useReaderFontSize } from "@/components/features/passage/use-reader-font-size"
@@ -19,6 +19,8 @@ import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
 import { ButtonLink } from "@/components/ui/Button"
+import { resolveChoiceOptionState } from "@/components/ui/choice-option-state"
+import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
@@ -32,12 +34,12 @@ import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { defineClassNames } from "@/libs/class-names"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
+import { QuestionExplanation } from "./QuestionExplanation"
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
+import { useEvidenceHighlight } from "./use-evidence-highlight"
 import { useIsFirstViewAfterSubmit } from "./use-first-view-after-submit"
 import { useScrollToHashQuestion } from "./use-scroll-to-hash-question"
 import { WordLookupRow } from "./WordLookupRow"
-
-const CHOICE_LETTERS = ["A", "B", "C", "D"]
 
 /**
  * 取得元のコミットの短い SHA（GitHub の表示に合わせて 7 文字）
@@ -47,83 +49,6 @@ const SHORT_SHA_LENGTH = 7
 const LINK_CLASS = defineClassNames(`text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary ${FOCUS_RING_CLASS}`)
 
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
-
-/**
- * 正解の印のチェックを、読み上げない SVG で表示する
- */
-function CheckIcon() {
-  return (
-    <svg aria-hidden className="size-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" viewBox="0 0 16 16">
-      <path d="m3 8.5 3.2 3L13 4.5" />
-    </svg>
-  )
-}
-
-/**
- * 不正解の印の × を、読み上げない SVG で表示する
- */
-function CrossIcon() {
-  return (
-    <svg aria-hidden className="size-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 16 16">
-      <path d="m4 4 8 8M12 4l-8 8" />
-    </svg>
-  )
-}
-
-/**
- * 設問の結果の選択肢 1 行。正解の選択肢と、選んで間違えた選択肢を色で分け、「正解」「あなたの回答」の印と、translation があれば選択肢の和訳を表示する
- */
-function ChoiceRow({
-  choice,
-  index,
-  isCorrectChoice,
-  isUserChoice,
-  translation,
-}: {
-  choice: string
-  index: number
-  isCorrectChoice: boolean
-  isUserChoice: boolean
-  /**
-   * 設問の和訳を出しているときの選択肢の和訳（出していないときは null）
-   */
-  translation: string | null
-}) {
-  const tone = isCorrectChoice
-    ? "border-correct/50 bg-correct-wash"
-    : isUserChoice
-      ? "border-wrong/50 bg-wrong-wash"
-      : "border-transparent"
-  return (
-    <li className={`flex items-start gap-3 rounded-lg border px-3 py-2 ${tone}`}>
-      <span
-        className={`grid size-5 shrink-0 place-items-center rounded font-code text-[11px] ${
-          isCorrectChoice ? "bg-correct text-on-correct" : isUserChoice ? "bg-wrong text-on-wrong" : "border border-line-strong text-fg-faint"
-        }`}
-      >
-        {CHOICE_LETTERS[index]}
-      </span>
-      <span className="flex flex-1 flex-col">
-        <span className={`font-reading text-[15px] leading-snug ${isCorrectChoice || isUserChoice ? "text-fg" : "text-fg-muted"}`}>{choice}</span>
-        {translation !== null && <span className="mt-1 font-ui text-[13px] leading-snug text-fg-muted">{translation}</span>}
-      </span>
-      <span className="flex shrink-0 flex-col items-end gap-0.5 pt-0.5 text-[11px]">
-        {isCorrectChoice && (
-          <span className="inline-flex items-center gap-1 text-correct">
-            <CheckIcon />
-            正解
-          </span>
-        )}
-        {isUserChoice && (
-          <span className={`inline-flex items-center gap-1 ${isCorrectChoice ? "text-correct" : "text-wrong"}`}>
-            {!isCorrectChoice && <CrossIcon />}
-            あなたの回答
-          </span>
-        )}
-      </span>
-    </li>
-  )
-}
 
 /**
  * 出典の文字を、別のタブで開くリンクとして表示する
@@ -208,7 +133,6 @@ export function ResultScreen({
 }) {
   const { questions } = result
   const correctnessByQuestion = questions.map(question => question.is_correct)
-  const firstWrongQuestionWithEvidence = questions.find(question => !question.is_correct && question.evidence !== null)
   const wrongQuestions = questions.filter(question => !question.is_correct)
   const reaction = resolveReadingReaction({ correctCount: result.correct_count, questionCount: result.question_count })
   const isFirstViewAfterSubmit = useIsFirstViewAfterSubmit(result.id, isJustSubmitted)
@@ -218,10 +142,7 @@ export function ResultScreen({
    */
   const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards.streak]) : null
 
-  /**
-   * 最初は最初の不正解の設問の根拠をハイライトする（スクロールはしない。画面の上から読み始めるため）
-   */
-  const [highlightQuestionId, setHighlightQuestionId] = useState<number | null>(firstWrongQuestionWithEvidence?.id ?? null)
+  const { highlight, highlightQuestionId, showEvidence } = useEvidenceHighlight(questions)
   const [openQuestionIds, setOpenQuestionIds] = useState<Set<number>>(
     () => new Set(questions.filter(question => !question.is_correct).map(question => question.id)),
   )
@@ -244,11 +165,6 @@ export function ResultScreen({
   const { resumeFollowing } = autoScroll
   const [readAloudUpsell, setReadAloudUpsell] = useState<ProUpsell | null>(null)
 
-  const highlightEvidence = questions.find(question => question.id === highlightQuestionId)?.evidence ?? null
-  const highlight: ReaderHighlight | null = highlightEvidence
-    ? { blockIndex: highlightEvidence.block_index, segmentEnd: highlightEvidence.segment_end, segmentStart: highlightEvidence.segment_start }
-    : null
-
   const elapsedSeconds = result.elapsed_seconds
   const timeLimitSeconds = result.time_limit_seconds
   const retryHref = buildRetryHref(result.passage)
@@ -268,21 +184,6 @@ export function ResultScreen({
        */
       target?.querySelector("button")?.focus({ preventScroll: true })
       target?.scrollIntoView({ behavior: readPrefersReducedMotion() ? "instant" : "smooth", block: "start" })
-    })
-  }
-
-  /**
-   * 設問の根拠を本文でハイライトし、根拠の段落を画面の中央へスクロールする。根拠の無い設問では何もしない
-   */
-  const showEvidence = (question: ResultQuestion) => {
-    if (!question.evidence) return
-    setHighlightQuestionId(question.id)
-    const blockIndex = question.evidence.block_index
-    window.requestAnimationFrame(() => {
-      /**
-       * PC 幅では本文の列の中で、スマホ幅ではページ全体で、根拠の段落を中央に合わせる（どちらも同じ呼び出しでよい）
-       */
-      document.getElementById(`block-${blockIndex}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
     })
   }
 
@@ -487,7 +388,6 @@ export function ResultScreen({
           <section aria-label="設問ごとの結果" className="divide-y divide-line border-b border-line">
             {questions.map((question, index) => {
               const isOpen = openQuestionIds.has(question.id)
-              const isHighlighted = highlightQuestionId === question.id
               const isTranslated = question.prompt_ja !== null && translatedQuestionIds.has(question.id)
               return (
                 <article key={question.id} className="scroll-mt-14 px-5 py-4 sm:px-6 lg:scroll-mt-0" id={`question-${question.id}`}>
@@ -518,16 +418,24 @@ export function ResultScreen({
                         )}
                       </div>
                       {isTranslated && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted">{question.prompt_ja}</p>}
-                      <ul className="mt-3 space-y-1.5">
+                      <ul className="mt-3 space-y-2.5">
                         {question.choices.map((choice, choiceIndex) => (
-                          <ChoiceRow
-                            key={choiceIndex}
-                            choice={choice}
-                            index={choiceIndex}
-                            isCorrectChoice={choiceIndex === question.correct_choice_index}
-                            isUserChoice={choiceIndex === question.selected_choice_index}
-                            translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : null}
-                          />
+                          <li key={choiceIndex}>
+                            <ChoiceOption
+                              index={choiceIndex}
+                              isUserChoice={choiceIndex === question.selected_choice_index}
+                              lang="en"
+                              state={resolveChoiceOptionState({
+                                answeredIndex: question.selected_choice_index,
+                                choiceIndex,
+                                correctIndex: question.correct_choice_index,
+                                selectedIndex: null,
+                              })}
+                              translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : undefined}
+                            >
+                              {choice}
+                            </ChoiceOption>
+                          </li>
                         ))}
                       </ul>
                       {/**
@@ -536,20 +444,11 @@ export function ResultScreen({
                       {question.is_answer_key_changed && (
                         <p className="mt-2 text-xs leading-relaxed text-fg-muted">{ANSWER_KEY_CHANGED_NOTE}</p>
                       )}
-                      <p className="mt-4 text-[14px] leading-[1.85] text-fg">{question.explanation_ja}</p>
-                      {question.evidence !== null && (
-                        <button
-                          aria-pressed={isHighlighted}
-                          className={`mt-3 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS} ${
-                            isHighlighted ? "border-primary/60 bg-primary-wash text-primary" : "border-line-strong text-fg-muted hover:text-fg"
-                          }`}
-                          onClick={() => showEvidence(question)}
-                          type="button"
-                        >
-                          <span aria-hidden className="size-1.5 rounded-full bg-current" />
-                          {isHighlighted ? "本文で根拠を表示中" : "本文の根拠を見る"}
-                        </button>
-                      )}
+                      <QuestionExplanation
+                        className="mt-4"
+                        evidence={question.evidence === null ? null : { isShowing: highlightQuestionId === question.id, onShow: () => showEvidence(question) }}
+                        explanation={question.explanation_ja}
+                      />
                     </div>
                   )}
                 </article>

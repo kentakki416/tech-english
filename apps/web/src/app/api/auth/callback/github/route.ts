@@ -5,10 +5,12 @@ import { type AuthGitHubRequest, authGitHubResponseSchema } from "@repo/api-sche
 import { fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { setAuthCookies, takeOAuthSession } from "@/libs/auth"
 import { buildGitHubCallbackUrl } from "@/libs/github-oauth"
+import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 /**
  * web のログインで GitHub から戻ったときに、cookie に保存した state と照合して code と code_verifier を api に渡し、
- * 返ってきた access token と refresh token を cookie に保存してホーム（初めてのユーザーは初回の設定）へ移す。拒否・パラメータ不足・state の不一致・api の失敗は、理由をクエリに付けてログイン画面へ移す
+ * 返ってきた access token と refresh token を cookie に保存して、ログインの前に保存した戻るパス（無ければホーム）へ移す。初めてのユーザーは、戻るパスを redirect のクエリに付けて初回の設定へ移す。
+ * 拒否・パラメータ不足・state の不一致・api の失敗は、理由をクエリに付けてログイン画面へ移す
  */
 export const GET = async (req: NextRequest) => {
   const code = req.nextUrl.searchParams.get("code")
@@ -47,5 +49,9 @@ export const GET = async (req: NextRequest) => {
   const tokens = authGitHubResponseSchema.parse(responseBody)
   await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
-  return NextResponse.redirect(new URL(tokens.is_new_user ? "/welcome" : "/", req.url))
+  const redirectPath = resolveSafeRedirectPath(oauthSession.redirectPath)
+  if (tokens.is_new_user) {
+    return NextResponse.redirect(new URL(redirectPath === null ? "/welcome" : `/welcome?redirect=${encodeURIComponent(redirectPath)}`, req.url))
+  }
+  return NextResponse.redirect(new URL(redirectPath ?? "/", req.url))
 }

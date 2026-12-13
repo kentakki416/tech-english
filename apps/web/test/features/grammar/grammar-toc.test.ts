@@ -2,6 +2,7 @@ import type { GetGrammarCatalogResponse, GrammarChapter } from "@repo/api-schema
 
 import {
   buildGrammarChapterHref,
+  buildGrammarExercisesHref,
   buildGrammarPartValues,
   buildGrammarSectionHref,
   buildGrammarSectionKey,
@@ -72,6 +73,10 @@ describe("grammar-toc", () => {
       expect(buildGrammarSectionHref("passive-voice.basics")).toBe("/grammar/passive-voice/basics")
       expect(buildGrammarTestHref("passive-voice")).toBe("/grammar/passive-voice/test")
       expect(buildGrammarSectionKey("passive-voice", "basics")).toBe("passive-voice.basics")
+    })
+
+    it("節の確認問題の区画を開く URL は、節の URL の # の先を区画の id にしたもの", () => {
+      expect(buildGrammarExercisesHref("passive-voice.basics")).toBe("/grammar/passive-voice/basics#exercises")
     })
 
     it("章のトップは章のキーの URL（節の無い章でも同じ）", () => {

@@ -3,10 +3,11 @@ import { unstable_rethrow } from "next/navigation"
 import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
 import { Panel } from "@/components/ui/Panel"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
-import { formatGrammarSectionNumber, type GrammarSectionPosition } from "@/features/grammar/grammar-toc"
+import { buildGrammarExercisesHref, formatGrammarSectionNumber, GRAMMAR_EXERCISES_ID, type GrammarSectionPosition } from "@/features/grammar/grammar-toc"
 import { loadSectionLearnerState } from "@/features/grammar/load-section-learner"
 import { resolveSectionNextStep } from "@/features/grammar/section-complete"
 import { formatMonthDayInTimeZone } from "@/libs/format"
+import { buildSignInHref } from "@/libs/sign-in-redirect"
 
 import { GrammarExerciseArea } from "./GrammarExerciseArea"
 import { GrammarExerciseSlot } from "./GrammarExerciseSlot"
@@ -25,19 +26,29 @@ const loadExercises = async (sectionKey: string) => {
 }
 
 /**
- * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠・読み込めない区画・鍵の案内（今のプランで問題に鍵のかかる章）のどれかを出す
+ * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠（1 問目が 4 択なら見本に出し、ログインの後にこの区画へ戻す）・読み込めない区画・
+ * 鍵の案内（今のプランで問題に鍵のかかる章）のどれかを出す
  */
 export async function GrammarExerciseLoader({ position }: { position: GrammarSectionPosition }) {
   const { chapter, section } = position
   const [exercises, learner] = await Promise.all([loadExercises(section.key), loadSectionLearnerState(section.key)])
-  if (learner.status === "signed_out") return <GrammarExerciseSlot exerciseCount={section.exercise_count} />
+  if (learner.status === "signed_out") {
+    const firstExercise = exercises?.at(0)
+    return (
+      <GrammarExerciseSlot
+        exerciseCount={section.exercise_count}
+        sampleExercise={firstExercise?.type === "choice" ? firstExercise : null}
+        signInHref={buildSignInHref(buildGrammarExercisesHref(section.key))}
+      />
+    )
+  }
   /**
    * 設問が取れなかったときは本文の側がエラーか 404 を出すので、ここは読み込み直しだけを出す
    */
   if (exercises === null || learner.status === "unavailable") return <GrammarExerciseUnavailable />
   if (learner.progress.locked_chapter_keys.includes(chapter.key)) {
     return (
-      <Panel as="div" className="mt-8 scroll-mt-24" id="exercises">
+      <Panel as="div" className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
         <GrammarChapterLockGuidance readHref={null} />
       </Panel>
     )

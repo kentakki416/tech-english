@@ -254,10 +254,10 @@ export const buildQuestionView = (question: Question): AttemptQuestionView => ({
 export type SolvingContentView = Pick<InProgressAttemptView, "attribution" | "blocks" | "glossary" | "passage" | "questions">
 
 /**
- * 解答中の画面に出す問題の内容（出典・本文・用語集・問題の概要・正解を除いた設問）を作る。語義設問の対象語句と、それと表記が同じ別の項目を用語集から外してから
- * セグメントに分けるので、その語句はどの出現も普通の単語になる（押すと辞書を引く）
+ * 解答中の画面に出す用語集（語義設問の対象語句と、それと表記が同じ別の項目を外したもの）と、その用語集で本文を分けたブロックごとのセグメントを返す。
+ * 対象の語句はどの出現も普通の単語になる（押すと辞書を引く）
  */
-export const buildSolvingContentView = (content: AttemptContent): SolvingContentView => {
+export const segmentSolvingPassage = (content: AttemptContent): { glossary: GlossaryEntry[]; segmentsByBlock: SegmentWithRange[][] } => {
   /**
    * 対象の語句を持つのは vocabulary の設問だけ
    */
@@ -269,11 +269,18 @@ export const buildSolvingContentView = (content: AttemptContent): SolvingContent
    */
   const hiddenSurfaces = new Set(content.glossary.filter((entry) => hiddenGlossaryEntryIds.has(entry.id)).map((entry) => entry.surface))
   const glossary = content.glossary.filter((entry) => !hiddenSurfaces.has(entry.surface))
-  const { blocks } = content.passage
+  return { glossary, segmentsByBlock: segmentPassage(content.passage.blocks, glossary) }
+}
+
+/**
+ * 解答中の画面に出す問題の内容（出典・本文・用語集・問題の概要・正解を除いた設問）を作る。用語集は語義設問の対象語句を除いたもの（segmentSolvingPassage）
+ */
+export const buildSolvingContentView = (content: AttemptContent): SolvingContentView => {
+  const { glossary, segmentsByBlock } = segmentSolvingPassage(content)
 
   return {
     attribution: buildAttribution(content.source, content.passage),
-    blocks: buildBlockViews(blocks, segmentPassage(blocks, glossary)),
+    blocks: buildBlockViews(content.passage.blocks, segmentsByBlock),
     glossary: buildGlossaryViews(glossary),
     passage: buildPassageView(content),
     questions: content.questions.map(buildQuestionView),
@@ -296,7 +303,7 @@ const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, n
 /**
  * 設問の根拠の引用が、本文のどのブロックのどのセグメントの範囲にあるかを求める。ブロックが無い・code のブロック・引用が見つからなければ null
  */
-const locateEvidence = (question: Question, blocks: PassageBlock[], segmentsByBlock: SegmentWithRange[][]): EvidenceView | null => {
+export const locateEvidence = (question: Question, blocks: PassageBlock[], segmentsByBlock: SegmentWithRange[][]): EvidenceView | null => {
   const block = blocks[question.evidenceBlockIndex]
   const segments = segmentsByBlock[question.evidenceBlockIndex]
   if (!block || !segments) return null

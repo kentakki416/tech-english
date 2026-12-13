@@ -8,6 +8,7 @@ import type {
   GetInProgressAttemptsResponse,
   InProgressAttempt,
   PassageSegmentResponse,
+  ResultQuestion,
   SubmittedAttempt,
 } from "@repo/api-schema"
 
@@ -18,6 +19,7 @@ import type {
   AttemptGlossaryEntryView,
   AttemptPassageView,
   AttemptQuestionView,
+  EvidenceView,
   ExpiredAttemptView,
   InProgressAttemptListView,
   InProgressAttemptView,
@@ -103,6 +105,19 @@ export const convertInProgressAttemptToResponse = (view: InProgressAttemptView):
 })
 
 /**
+ * 設問の本文の根拠（引用と、本文のブロック・セグメントの範囲）を API のレスポンスの形にする。根拠が見つからなかった（null）ときは null
+ */
+export const convertEvidenceToResponse = (evidence: EvidenceView | null): ResultQuestion["evidence"] =>
+  evidence === null
+    ? null
+    : {
+      block_index: evidence.blockIndex,
+      quote: evidence.quote,
+      segment_end: evidence.segmentEnd,
+      segment_start: evidence.segmentStart,
+    }
+
+/**
  * 提出済みの挑戦（採点の結果・設問ごとの正解と解説・調べた単語・かかった時間）を、その提出で得た報酬と合わせて API のレスポンスの形にする
  */
 export const convertSubmittedAttemptToResponse = (
@@ -122,14 +137,7 @@ export const convertSubmittedAttemptToResponse = (
   questions: view.questions.map((question) => ({
     ...convertQuestionToResponse(question),
     correct_choice_index: question.correctChoiceIndex,
-    evidence: question.evidence === null
-      ? null
-      : {
-        block_index: question.evidence.blockIndex,
-        quote: question.evidence.quote,
-        segment_end: question.evidence.segmentEnd,
-        segment_start: question.evidence.segmentStart,
-      },
+    evidence: convertEvidenceToResponse(question.evidence),
     explanation_ja: question.explanationJa,
     is_answer_key_changed: question.isAnswerKeyChanged,
     is_correct: question.isCorrect,

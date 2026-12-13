@@ -41,8 +41,17 @@ const PUBLIC_PATHS = [
    * ログインせずに 1 問試す頁
    */
   "/try",
+  /**
+   * 文法の解説書。検索と SNS から来た人が、ログインせずに全章を読めるようにする。章末テストは SIGN_IN_REQUIRED_PATH_PATTERNS で外す
+   */
+  "/grammar",
   ...DEV_ONLY_PUBLIC_PATHS,
 ]
+
+/**
+ * PUBLIC_PATHS の下でも、ログインが要るパス。文法の章末テストは答えを採点して記録する頁なので、ログインしていなければログイン画面へ移す
+ */
+const SIGN_IN_REQUIRED_PATH_PATTERNS = [/^\/grammar\/[^/]+\/test(?:\/|$)/]
 
 /**
  * 認証の cookie を自分で書き換える（ログイン・cookie の削除）public なパス。
@@ -63,11 +72,18 @@ const matchesPathPrefix = (pathname: string, registeredPath: string): boolean =>
   pathname === registeredPath || pathname.startsWith(`${registeredPath}/`)
 
 /**
- * ログイン画面へ移すレスポンスを作る。今のパスを redirect のクエリに付ける
+ * pathname がログインせずに開けるパス（PUBLIC_PATHS の下で、SIGN_IN_REQUIRED_PATH_PATTERNS に当たらない）かを返す
+ */
+const isPublicPath = (pathname: string): boolean =>
+  PUBLIC_PATHS.some(publicPath => matchesPathPrefix(pathname, publicPath))
+  && !SIGN_IN_REQUIRED_PATH_PATTERNS.some(pattern => pattern.test(pathname))
+
+/**
+ * ログイン画面へ移すレスポンスを作る。今のパスとクエリを redirect のクエリに付ける
  */
 const redirectToSignIn = (req: NextRequest): NextResponse => {
   const signInUrl = new URL("/sign-in", req.url)
-  signInUrl.searchParams.set("redirect", req.nextUrl.pathname)
+  signInUrl.searchParams.set("redirect", `${req.nextUrl.pathname}${req.nextUrl.search}`)
   return NextResponse.redirect(signInUrl)
 }
 
@@ -113,7 +129,7 @@ const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
  */
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
-  const isPublic = PUBLIC_PATHS.some(publicPath => matchesPathPrefix(pathname, publicPath))
+  const isPublic = isPublicPath(pathname)
 
   if (isPublic && PUBLIC_TOKEN_REFRESH_SKIP_PATHS.some(skipPath => matchesPathPrefix(pathname, skipPath))) {
     return NextResponse.next()

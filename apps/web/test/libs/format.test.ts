@@ -1,6 +1,7 @@
 import {
   formatMonthSlashDay,
   formatAccuracyPercent,
+  formatClockTime,
   formatChoiceLetter,
   formatDateHeading,
   formatDateTimeInTimeZone,
@@ -173,6 +174,16 @@ describe("formatAccuracyPercent", () => {
   describe("異常系", () => {
     it("設問が無く正答率が null なら —", () => {
       expect(formatAccuracyPercent(null)).toBe("—")
+    })
+  })
+})
+
+describe("formatClockTime", () => {
+  describe("正常系", () => {
+    it("端末の時刻を 24 時制で、時・分・秒を 2 桁にしてつなぐ", () => {
+      expect(formatClockTime(new Date(2026, 11, 13, 19, 19, 54))).toBe("19:19:54")
+      expect(formatClockTime(new Date(2026, 11, 13, 9, 5, 7))).toBe("09:05:07")
+      expect(formatClockTime(new Date(2026, 11, 13, 0, 0, 0))).toBe("00:00:00")
     })
   })
 })

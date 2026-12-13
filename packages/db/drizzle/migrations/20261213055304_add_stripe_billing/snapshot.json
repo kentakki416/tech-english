@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "968e46a7-ab35-43a4-a46f-1ed471b2f335",
+  "id": "3f458a83-6cfd-421e-952d-2a3f5fe215b8",
   "prevIds": [
-    "59173a39-8b00-4fcf-90c8-18951a5a8c31"
+    "6c1c477f-c097-4551-b489-43ba7661f602"
   ],
   "ddl": [
     {
@@ -3657,32 +3657,6 @@
       "table": "user_goals"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "weekly_metric",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_goals"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "weekly_target",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_goals"
-    },
-    {
       "type": "timestamp(3)",
       "typeSchema": null,
       "notNull": true,
@@ -6927,27 +6901,6 @@
     {
       "value": "cardinality(\"study_weekdays\") >= 1 AND \"study_weekdays\" <@ ARRAY['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']::text[]",
       "name": "user_goals_study_weekdays_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "user_goals"
-    },
-    {
-      "value": "\"weekly_metric\" IN ('passages', 'minutes')",
-      "name": "user_goals_weekly_metric_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "user_goals"
-    },
-    {
-      "value": "(\"weekly_metric\" IS NULL) = (\"weekly_target\" IS NULL)",
-      "name": "user_goals_weekly_pair_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "user_goals"
-    },
-    {
-      "value": "\"weekly_target\" >= 1",
-      "name": "user_goals_weekly_target_check",
       "entityType": "checks",
       "schema": "public",
       "table": "user_goals"

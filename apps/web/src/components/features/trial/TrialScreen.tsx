@@ -6,7 +6,9 @@ import type { AttemptQuestion, GetTrialPassageResponse, GradeTrialPassageRespons
 
 import { gradeTrialPassageAction, type GradeTrialPassageError } from "@/app/try/actions"
 import { AttributionNote } from "@/components/features/attempt/AttributionNote"
+import { QuestionExplanation } from "@/components/features/attempt/QuestionExplanation"
 import { QuestionTranslationToggle } from "@/components/features/attempt/QuestionTranslationToggle"
+import { useEvidenceHighlight } from "@/components/features/attempt/use-evidence-highlight"
 import { GitHubSignInButton } from "@/components/features/auth/GitHubSignInButton"
 import { SignInConsentNote } from "@/components/features/auth/SignInConsentNote"
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
@@ -15,12 +17,12 @@ import { BottomActionBar } from "@/components/features/navigation/BottomActionBa
 import { DIFFICULTY_LABELS } from "@/components/features/passage/labels"
 import { PassageReader } from "@/components/features/passage/PassageReader"
 import { Button } from "@/components/ui/Button"
+import { resolveChoiceOptionState } from "@/components/ui/choice-option-state"
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { Panel } from "@/components/ui/Panel"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { startGitHubOAuthAction } from "@/features/auth/auth.actions"
-import { resolveChoiceDisplayState } from "@/features/grammar/exercise-text"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { buildTrialGradeRequest, countUnansweredTrialQuestions, type TrialAnswers } from "@/features/trial/trial-answers"
 
@@ -47,20 +49,27 @@ const toggleSetValue = <T,>(values: Set<T>, value: T): Set<T> => {
 
 /**
  * 設問 1 つを、番号・問い（「訳」で和訳）・4 択の選択肢で表示する。採点の前は選択肢を押すと onChoose を呼び、
- * 採点の後（result がある）は正解・自分の回答の印と、正誤・解説・本文の根拠を表示する
+ * 採点の後（result がある）は正解・自分の回答の印と、正誤・解説と「本文の根拠を見る」（押すと設問の結果を渡して onShowEvidence を呼ぶ）を表示する
  */
 function TrialQuestion({
+  isShowingEvidence,
   number,
   question,
   result,
   selectedIndex,
   onChoose,
+  onShowEvidence,
 }: {
+  /**
+   * 本文でこの設問の根拠をハイライトしているか
+   */
+  isShowingEvidence: boolean
   number: number
   question: AttemptQuestion
   result: TrialResultQuestion | null
   selectedIndex: number | null
   onChoose: (choiceIndex: number) => void
+  onShowEvidence: (result: TrialResultQuestion) => void
 }) {
   const [isTranslated, setIsTranslated] = useState(false)
   const headingId = `trial-question-${question.id}`
@@ -82,18 +91,16 @@ function TrialQuestion({
               index={choiceIndex}
               isUserChoice={result?.selected_choice_index === choiceIndex}
               lang="en"
-              state={resolveChoiceDisplayState({
+              state={resolveChoiceOptionState({
                 answeredIndex: result?.selected_choice_index ?? null,
                 choiceIndex,
                 correctIndex: result?.correct_choice_index ?? null,
                 selectedIndex,
               })}
+              translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : undefined}
               onSelect={result ? undefined : () => onChoose(choiceIndex)}
             >
               {choice}
-              {isTranslated && question.choices_ja !== null && (
-                <span className="mt-1 block font-ui text-[13px] leading-snug text-fg-muted" lang="ja">{question.choices_ja[choiceIndex]}</span>
-              )}
             </ChoiceOption>
           </li>
         ))}
@@ -101,11 +108,11 @@ function TrialQuestion({
       {result && (
         <div className="mt-4">
           <p className={`text-sm ${result.is_correct ? "text-correct" : "text-wrong"}`}>{result.is_correct ? "正解" : "不正解"}</p>
-          <p className="mt-2 text-[14px] leading-[1.85] text-fg">{result.explanation_ja}</p>
-          <p className="mt-3 text-xs text-fg-muted">本文の根拠</p>
-          <blockquote className="mt-1 border-l-2 border-line-strong pl-4 font-reading text-[15px] leading-relaxed text-fg" lang="en">
-            {result.evidence_quote}
-          </blockquote>
+          <QuestionExplanation
+            className="mt-2"
+            evidence={result.evidence === null ? null : { isShowing: isShowingEvidence, onShow: () => onShowEvidence(result) }}
+            explanation={result.explanation_ja}
+          />
         </div>
       )}
     </section>
@@ -155,7 +162,8 @@ function TrialResult({ grading }: { grading: GradeTrialPassageResponse }) {
 
 /**
  * ログインせずに 1 問試す画面。問題の題名・難易度・語数と、本文（用語集の語句を押すと意味、段落の「訳」で和訳）・出典・設問を表示し、
- * すべての設問に答えると採点できる（gradeTrialPassageAction。回答は保存しない）。採点の後は設問ごとの正誤・解説と、結果とログインの案内を表示し、結果までスクロールする
+ * すべての設問に答えると採点できる（gradeTrialPassageAction。回答は保存しない）。採点の後は設問ごとの正誤・解説と、結果とログインの案内を表示し、結果までスクロールする。
+ * 採点の後は本文で根拠をハイライトし、設問の「本文の根拠を見る」でその設問の根拠に切り替えて本文をスクロールする
  */
 export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
   const [answers, setAnswers] = useState<TrialAnswers>({})
@@ -167,6 +175,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
 
   const { passage, questions } = trial
   const resultByQuestionId = new Map(grading?.questions.map(question => [question.id, question]))
+  const { highlight, highlightQuestionId, showEvidence } = useEvidenceHighlight(grading?.questions ?? [])
   const unansweredCount = countUnansweredTrialQuestions(questions, answers)
 
   /**
@@ -213,6 +222,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
           blocks={trial.blocks}
           fontSize="sm"
           glossary={trial.glossary}
+          highlight={highlight}
           translatedBlocks={translatedBlocks}
           /**
            * 試せる問題は用語集の語句だけが押せる（英和辞書の API はログインが要る）ので、辞書は引かない
@@ -228,11 +238,13 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
         {questions.map((question, index) => (
           <TrialQuestion
             key={question.id}
+            isShowingEvidence={highlightQuestionId === question.id}
             number={index + 1}
             question={question}
             result={resultByQuestionId.get(question.id) ?? null}
             selectedIndex={answers[question.id] ?? null}
             onChoose={choiceIndex => setAnswers(current => ({ ...current, [question.id]: choiceIndex }))}
+            onShowEvidence={showEvidence}
           />
         ))}
       </div>

@@ -1,6 +1,7 @@
 import type { GrammarRun } from "@repo/api-schema"
 
-import { hasRowHeaderColumn } from "@/features/grammar/grammar-table"
+import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
+import { buildGrammarTableLabel, hasRowHeaderColumn } from "@/features/grammar/grammar-table"
 
 import { GrammarRuns } from "./GrammarRuns"
 
@@ -9,11 +10,8 @@ import { GrammarRuns } from "./GrammarRuns"
  */
 export function GrammarTable({ header, rows }: { header: GrammarRun[][], rows: GrammarRun[][][] }) {
   const hasRowHeaders = hasRowHeaderColumn(header)
-  /**
-   * 375px では表の枠の中だけを横にスクロールさせ、頁を横にはみ出させない
-   */
   return (
-    <div className="mt-5 overflow-x-auto rounded-control border border-paper-edge">
+    <HorizontalScrollArea className="mt-5" frameClassName="rounded-control border border-paper-edge" ground="paper" label={buildGrammarTableLabel(header)}>
       <table className="w-full border-collapse text-left text-[15px] leading-[1.7] text-ink">
         <thead className="bg-paper-deep">
           <tr>
@@ -36,6 +34,6 @@ export function GrammarTable({ header, rows }: { header: GrammarRun[][], rows: G
           ))}
         </tbody>
       </table>
-    </div>
+    </HorizontalScrollArea>
   )
 }

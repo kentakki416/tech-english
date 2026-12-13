@@ -24,6 +24,16 @@ export const buildGrammarChapterHref = (chapterKey: string): string => `/grammar
 export const buildGrammarSectionHref = (sectionKey: string): string => `/grammar/${sectionKey.replace(".", "/")}`
 
 /**
+ * 節の頁の確認問題の区画の id。`#` の先にすると、その区画を開く URL になる
+ */
+export const GRAMMAR_EXERCISES_ID = "exercises"
+
+/**
+ * 文法の節の頁の、確認問題の区画を開く URL（`/grammar/{章のキー}/{節の名前}#exercises`）を作る
+ */
+export const buildGrammarExercisesHref = (sectionKey: string): string => `${buildGrammarSectionHref(sectionKey)}#${GRAMMAR_EXERCISES_ID}`
+
+/**
  * 章末テストの頁の URL（`/grammar/{章のキー}/test`）を作る
  */
 export const buildGrammarTestHref = (chapterKey: string): string => `/grammar/${chapterKey}/test`

@@ -1,3 +1,4 @@
+import { InlineSeparator } from "@/components/ui/InlineSeparator"
 import type { WeeklyGoalSummary } from "@/features/home/home-state"
 import {
   describeWeeklyPlanDay,
@@ -81,7 +82,7 @@ export function WeeklyPlanChart({ plan, today, weeklyGoal }: { plan: WeeklyPlan,
           1 日の目安 <span className="text-fg tabular-nums">{plan.daily_minutes} 分</span>
           {weeklyGoal && (
             <>
-              <span aria-hidden className="mx-2 text-fg-faint">·</span>
+              <InlineSeparator size="sm" />
               今週 <span className="text-fg tabular-nums">{weeklyGoal.progress} / {weeklyGoal.target} {weeklyGoal.unit}</span>
             </>
           )}

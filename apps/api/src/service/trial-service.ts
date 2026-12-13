@@ -1,10 +1,8 @@
 import {
   type AnswerInput,
-  type GradedAnswer,
   gradeAnswers,
   isTrialPassageGradable,
   pickTrialPassageId,
-  type Question,
   TRIAL_PASSAGE_DIFFICULTY,
   TRIAL_PASSAGE_TIME_ZONE,
 } from "@repo/domain"
@@ -16,9 +14,11 @@ import type { AttemptContent, PassageRepository, PublishedPassageFilter } from "
 
 import {
   type AttemptBlockView,
-  type AttemptQuestionView,
   buildQuestionView,
   buildSolvingContentView,
+  locateEvidence,
+  type ResultQuestionView,
+  segmentSolvingPassage,
   type SolvingContentView,
   validateAnswers,
 } from "./attempt-service"
@@ -27,9 +27,7 @@ const TRIAL_PASSAGE_FILTER: PublishedPassageFilter = { difficulties: [TRIAL_PASS
 
 export type TrialPassageView = SolvingContentView
 
-export type TrialResultQuestionView = AttemptQuestionView &
-  Pick<Question, "correctChoiceIndex" | "evidenceQuote" | "explanationJa"> &
-  Pick<GradedAnswer, "isCorrect" | "selectedChoiceIndex">
+export type TrialResultQuestionView = Omit<ResultQuestionView, "isAnswerKeyChanged">
 
 export type TrialGradingView = { correctCount: number; questionCount: number; questions: TrialResultQuestionView[] }
 
@@ -85,7 +83,7 @@ export const getTrialPassage = async (
 }
 
 /**
- * ログインせずに試した問題の回答を採点し、設問ごとの正誤・正解・解説・根拠の引用と正解の数を返す。回答は保存しない。
+ * ログインせずに試した問題の回答を採点し、設問ごとの正誤・正解・解説・本文の根拠（引用と本文の中の位置。見つからなければ null）と正解の数を返す。回答は保存しない。
  * 今日か前日（日本の日付）に試せる問題でなければ 404、問題に無い設問・同じ設問への 2 つ目以降の回答があれば 400
  */
 export const gradeTrialPassage = async (
@@ -108,13 +106,17 @@ export const gradeTrialPassage = async (
 
   const grading = gradeAnswers(content.questions, input.answers)
   const gradedByQuestionId = new Map(grading.answers.map((answer) => [answer.questionId, answer]))
+  /**
+   * 根拠の範囲は、getTrialPassage が返す本文（語義設問の対象語句を除いた用語集で分けたもの）のセグメントの添字にする
+   */
+  const { segmentsByBlock } = segmentSolvingPassage(content)
   return ok({
     correctCount: grading.correctCount,
     questionCount: content.questions.length,
     questions: content.questions.map((question) => ({
       ...buildQuestionView(question),
       correctChoiceIndex: question.correctChoiceIndex,
-      evidenceQuote: question.evidenceQuote,
+      evidence: locateEvidence(question, content.passage.blocks, segmentsByBlock),
       explanationJa: question.explanationJa,
       isCorrect: gradedByQuestionId.get(question.id)?.isCorrect ?? false,
       selectedChoiceIndex: gradedByQuestionId.get(question.id)?.selectedChoiceIndex ?? null,

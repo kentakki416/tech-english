@@ -71,8 +71,7 @@ export const createSubmittedAttempt = async (input: CreateSubmittedAttemptInput)
 }
 
 /**
- * ユーザーの目標（`user_goals` テーブルの行）を入れ、入れた行を返す。既定は 2027-03-31 までの、月・水・金に 30 分ずつ学ぶ予定。
- * 予定を変えるときは、api と同じく `weekly_metric`・`weekly_target` カラムにも予定から出した値を渡す（食い違うと api は週の目標を予定に直して読む）
+ * ユーザーの目標（`user_goals` テーブルの行）を入れ、入れた行を返す。既定は 2027-03-31 までの、月・水・金に 30 分ずつ学ぶ予定
  */
 export const insertUserGoal = async (userId: number, overrides: Partial<typeof userGoals.$inferInsert> = {}) => {
   const [row] = await testDb
@@ -82,8 +81,6 @@ export const insertUserGoal = async (userId: number, overrides: Partial<typeof u
       goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",
       studyWeekdays: ["mon", "wed", "fri"],
       targetDate: "2027-03-31",
-      weeklyMetric: "minutes",
-      weeklyTarget: 90,
       ...overrides,
       userId,
     })

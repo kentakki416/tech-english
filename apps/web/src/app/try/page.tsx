@@ -1,10 +1,9 @@
 import type { Metadata } from "next"
 import { connection } from "next/server"
 
-import { LegalFooter } from "@/components/features/legal/LegalFooter"
+import { GuestShell } from "@/components/features/navigation/GuestShell"
 import { TrialScreen } from "@/components/features/trial/TrialScreen"
 import { ButtonLink } from "@/components/ui/Button"
-import { Wordmark } from "@/components/ui/Wordmark"
 import { trialApi } from "@/features/trial/trial.api"
 
 export const metadata: Metadata = {
@@ -23,13 +22,12 @@ export default async function TryPage() {
   await connection()
   const trial = await trialApi.getPassage()
 
+  /**
+   * ログインしている人が開いても同じ頁を出すので、ログインの後にこの頁へは戻さない
+   */
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between px-4 sm:h-16 sm:px-6">
-        <Wordmark href="/sign-in" />
-        <ButtonLink href="/sign-in" size="sm" variant="secondary">ログイン</ButtonLink>
-      </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-4 pb-16 sm:px-6 sm:pt-8">
+    <GuestShell signInHref="/sign-in">
+      <main className="mx-auto w-full max-w-3xl px-4 pt-4 pb-16 sm:px-6 sm:pt-8">
         {trial ? (
           <TrialScreen trial={trial} />
         ) : (
@@ -40,7 +38,6 @@ export default async function TryPage() {
           </>
         )}
       </main>
-      <LegalFooter />
-    </div>
+    </GuestShell>
   )
 }

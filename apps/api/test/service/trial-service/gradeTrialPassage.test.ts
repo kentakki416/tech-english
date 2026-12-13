@@ -3,7 +3,15 @@ import { QUESTION_ITEMS } from "../../fixture/passage-content"
 import { createMockPassageRepository } from "../../fixture/passage-repository-mock"
 import { buildAttemptContent, EXPECTED_QUESTIONS } from "../attempt-service/fixtures"
 
-import { CANDIDATE_IDS, TODAY_PASSAGE_ID, TOKYO_DEC_13, TRIAL_FILTER, TWO_DAYS_AGO_PASSAGE_ID, YESTERDAY_PASSAGE_ID } from "./fixtures"
+import {
+  CANDIDATE_IDS,
+  TODAY_PASSAGE_ID,
+  TOKYO_DEC_13,
+  TRIAL_EVIDENCES,
+  TRIAL_FILTER,
+  TWO_DAYS_AGO_PASSAGE_ID,
+  YESTERDAY_PASSAGE_ID,
+} from "./fixtures"
 
 const passageRepository = createMockPassageRepository()
 const repo = { passageRepository }
@@ -24,7 +32,7 @@ describe("gradeTrialPassage", () => {
   })
 
   describe("正常系", () => {
-    it("今日の問題の回答を採点し、設問ごとの正誤・正解・解説・根拠の引用と正解の数を返す（未回答は不正解）", async () => {
+    it("今日の問題の回答を採点し、設問ごとの正誤・正解・解説・本文の根拠（試せる問題の本文の範囲）と正解の数を返す（未回答は不正解）", async () => {
       const result = await gradeTrialPassage({ answers: ANSWERS, now: TOKYO_DEC_13, passageId: TODAY_PASSAGE_ID }, repo)
 
       expect(result).toEqual({
@@ -35,7 +43,7 @@ describe("gradeTrialPassage", () => {
           questions: EXPECTED_QUESTIONS.map((question, index) => ({
             ...question,
             correctChoiceIndex: QUESTION_ITEMS[index]?.correctChoiceIndex,
-            evidenceQuote: QUESTION_ITEMS[index]?.evidenceQuote,
+            evidence: TRIAL_EVIDENCES[index],
             explanationJa: QUESTION_ITEMS[index]?.explanationJa,
             isCorrect: index === 0,
             selectedChoiceIndex: [1, 0, null][index],

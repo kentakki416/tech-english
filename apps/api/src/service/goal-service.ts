@@ -1,4 +1,4 @@
-import { resolveStudyScheduleFromWeeklyGoal, sortStudyWeekdays, type StudySchedule, type UserGoal, type WeeklyGoal } from "@repo/domain"
+import { sortStudyWeekdays, type UserGoal } from "@repo/domain"
 import { err, ok, Result, unauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
@@ -6,12 +6,7 @@ import type { UserGoalRepository, UserRepository } from "../repository"
 
 type GoalRepo = { userGoalRepository: UserGoalRepository; userRepository: UserRepository }
 
-/**
- * 保存する予定。予定（studySchedule）か、予定を知らない画面が送る週の目標（weeklyGoal）のどちらかで受ける。どちらも null は予定を消す
- */
-export type StudyScheduleInput = { studySchedule: StudySchedule | null } | { weeklyGoal: WeeklyGoal | null }
-
-export type SaveUserGoalInput = Pick<UserGoal, "goalText" | "targetDate"> & StudyScheduleInput
+export type SaveUserGoalInput = Pick<UserGoal, "goalText" | "studySchedule" | "targetDate">
 
 /**
  * ユーザーの目標を返す。目標を決めていなければ null
@@ -26,7 +21,7 @@ export const getUserGoal = async (
   ok(await repo.userGoalRepository.findByUserId(userId))
 
 /**
- * ユーザーの目標を作るか上書きして、保存した目標を返す。週の目標で受けたときは予定に直して保存する。ユーザーが居なければ 401
+ * ユーザーの目標を作るか上書きして、保存した目標を返す。予定の曜日は月曜からの順に並べて保存する。ユーザーが居なければ 401
  */
 export const saveUserGoal = async (
   userId: number,
@@ -45,18 +40,9 @@ export const saveUserGoal = async (
     return err(unauthorizedError("User not found"))
   }
 
-  const studySchedule = "studySchedule" in data
-    ? data.studySchedule && { ...data.studySchedule, weekdays: sortStudyWeekdays(data.studySchedule.weekdays) }
-    : resolveStudyScheduleFromWeeklyGoal(
-      /**
-       * 今の予定と比べて残すかを決めるので、read replica の遅れで古い予定と比べて曜日を消さないよう primary から読む
-       */
-      (await repo.userGoalRepository.findByUserId(userId, { fromPrimary: true }))?.studySchedule ?? null,
-      data.weeklyGoal,
-    )
   const goal = await repo.userGoalRepository.upsertByUserId(userId, {
     goalText: data.goalText,
-    studySchedule,
+    studySchedule: data.studySchedule && { ...data.studySchedule, weekdays: sortStudyWeekdays(data.studySchedule.weekdays) },
     targetDate: data.targetDate,
   })
   logger.info("GoalService: Goal saved", {
