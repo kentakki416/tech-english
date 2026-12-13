@@ -10,6 +10,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
 import { buildChoiceOrders } from "@/features/grammar/choice-order"
 import { describeCompletionBlocker, listAnsweredRecords, sortExerciseRecords } from "@/features/grammar/exercise-flow"
+import { GRAMMAR_EXERCISES_ID } from "@/features/grammar/grammar-toc"
 import { type NextUp, resolveXpTotalAfterCompletion } from "@/features/grammar/section-complete"
 import type { ResultLink } from "@/features/learning-reward/path-progress"
 import { useSoundEffects } from "@/libs/sound-effects"
@@ -29,7 +30,6 @@ const loadSectionCompletePanel = async () => import("./SectionCompletePanel")
 const SectionCompletePanel = lazy(async () => ({ default: (await loadSectionCompletePanel()).SectionCompletePanel }))
 
 const HEADING_ID = "exercises-heading"
-const SECTION_ID = "exercises"
 const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
 
 /**
@@ -94,7 +94,7 @@ export function GrammarExerciseArea({
    * ログインの後に `#exercises` 付きの URL へ戻ったとき、ブラウザは後から流れてくるこの区画まではスクロールしないので、描いた後に送る
    */
   useEffect(() => {
-    if (window.location.hash === `#${SECTION_ID}`) sectionRef.current?.scrollIntoView()
+    if (window.location.hash === `#${GRAMMAR_EXERCISES_ID}`) sectionRef.current?.scrollIntoView()
   }, [])
 
   /**
@@ -130,7 +130,7 @@ export function GrammarExerciseArea({
   const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
 
   return (
-    <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={SECTION_ID}>
+    <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
       <Panel as="div">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-fg" id={HEADING_ID}>確認問題</h2>

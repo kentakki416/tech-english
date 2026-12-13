@@ -62,8 +62,8 @@ type Props = {
  * 本番でなければ開発用のログインのリンクも出す。redirect クエリが同じオリジンのパスなら、どちらのログインもその後にそのパスへ戻す
  */
 export default async function SignInPage({ searchParams }: Props) {
-  const { error, redirect } = await searchParams
-  const redirectPath = resolveSafeRedirectPath(redirect)
+  const { error, redirect: redirectQuery } = await searchParams
+  const redirectPath = resolveSafeRedirectPath(redirectQuery)
   const errorMessage = error
     ? Object.hasOwn(ERROR_MESSAGES, error) ? ERROR_MESSAGES[error] : "エラーが発生しました。"
     : null

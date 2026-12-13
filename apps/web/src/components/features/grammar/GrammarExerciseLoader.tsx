@@ -5,7 +5,7 @@ import type { GrammarPublicExercise } from "@repo/api-schema"
 import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
 import { Panel } from "@/components/ui/Panel"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
-import { buildGrammarSectionHref, formatGrammarSectionNumber, type GrammarSectionPosition } from "@/features/grammar/grammar-toc"
+import { buildGrammarExercisesHref, formatGrammarSectionNumber, GRAMMAR_EXERCISES_ID, type GrammarSectionPosition } from "@/features/grammar/grammar-toc"
 import { loadSectionLearnerState } from "@/features/grammar/load-section-learner"
 import { resolveSectionNextStep } from "@/features/grammar/section-complete"
 import { formatMonthDayInTimeZone } from "@/libs/format"
@@ -39,7 +39,7 @@ export async function GrammarExerciseLoader({ position }: { position: GrammarSec
       <GrammarExerciseSlot
         exerciseCount={section.exercise_count}
         sampleExercise={exercises?.find((exercise): exercise is Extract<GrammarPublicExercise, { type: "choice" }> => exercise.type === "choice") ?? null}
-        signInHref={buildSignInHref(`${buildGrammarSectionHref(section.key)}#exercises`)}
+        signInHref={buildSignInHref(buildGrammarExercisesHref(section.key))}
       />
     )
   }
@@ -49,7 +49,7 @@ export async function GrammarExerciseLoader({ position }: { position: GrammarSec
   if (exercises === null || learner.status === "unavailable") return <GrammarExerciseUnavailable />
   if (learner.progress.locked_chapter_keys.includes(chapter.key)) {
     return (
-      <Panel as="div" className="mt-8 scroll-mt-24" id="exercises">
+      <Panel as="div" className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
         <GrammarChapterLockGuidance readHref={null} />
       </Panel>
     )

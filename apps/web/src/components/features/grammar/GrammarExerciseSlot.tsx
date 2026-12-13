@@ -7,6 +7,7 @@ import type { GrammarPublicExercise } from "@repo/api-schema"
 import { ButtonLink } from "@/components/ui/Button"
 import { Panel } from "@/components/ui/Panel"
 import { GUEST_LEARNER_ID, orderChoices } from "@/features/grammar/choice-order"
+import { GRAMMAR_EXERCISES_ID } from "@/features/grammar/grammar-toc"
 
 import { ChoiceExercise } from "./ChoiceExercise"
 import { ExercisePrompt } from "./ExercisePrompt"
@@ -29,7 +30,7 @@ export function GrammarExerciseSlot({
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   return (
-    <Panel aria-labelledby="exercises-heading" className="mt-8 scroll-mt-24" id="exercises">
+    <Panel aria-labelledby="exercises-heading" className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-fg" id="exercises-heading">確認問題</h2>
         <p className="text-sm text-fg-muted tabular-nums">{exerciseCount} 問</p>
