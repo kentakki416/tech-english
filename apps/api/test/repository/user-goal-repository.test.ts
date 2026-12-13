@@ -116,7 +116,7 @@ describe("UserGoalRepository", () => {
 
   describe("upsertByUserId", () => {
     describe("正常系", () => {
-      it("行が無ければ作成し、findByUserId で同じ値が取れる。予定から出した週の目標を週の目標の列にも書く", async () => {
+      it("行が無ければ作成し、findByUserId で同じ値が取れる。予定を最後に変えた日時は保存した日時にし、予定から出した週の目標を週の目標の列にも書く", async () => {
         const user = await insertAttemptUser()
 
         const saved = await userGoalRepository.upsertByUserId(user.id, GOAL_INPUT)
@@ -124,7 +124,7 @@ describe("UserGoalRepository", () => {
         expect(saved).toEqual({
           id: expect.any(Number),
           ...GOAL_INPUT,
-          studyScheduleUpdatedAt: expect.any(Date),
+          studyScheduleUpdatedAt: saved.updatedAt,
           userId: user.id,
           createdAt: expect.any(Date),
           updatedAt: expect.any(Date),

@@ -37,7 +37,7 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
     const now = new Date()
     const [row] = await this._db
       .insert(userGoals)
-      .values({ ...values, studyScheduleUpdatedAt: now, userId })
+      .values({ ...values, studyScheduleUpdatedAt: now, userId, updatedAt: now })
       /**
        * user_id の unique index を ON CONFLICT の対象にして 1 文で upsert する
        */
@@ -48,8 +48,8 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
            * 同時に保存されても書く直前の行と比べるよう、予定が変わったかは SQL の中で比べる
            */
           studyScheduleUpdatedAt: sql`CASE
-            WHEN ${userGoals.studyWeekdays} IS NOT DISTINCT FROM excluded.study_weekdays
-              AND ${userGoals.dailyMinutes} IS NOT DISTINCT FROM excluded.daily_minutes
+            WHEN ${userGoals.studyWeekdays} IS NOT DISTINCT FROM excluded.${sql.identifier(userGoals.studyWeekdays.name)}
+              AND ${userGoals.dailyMinutes} IS NOT DISTINCT FROM excluded.${sql.identifier(userGoals.dailyMinutes.name)}
             THEN ${userGoals.studyScheduleUpdatedAt}
             ELSE ${convertInstantToUtcTimestamp(now)}
           END`,
