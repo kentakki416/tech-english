@@ -19,10 +19,11 @@ const PATH_UNIT_DOT_CLASS: Record<PathUnitState, string> = {
   upcoming: "border-line-control bg-transparent",
 }
 
-/**
- * 凡例に出す状態の順。取り残しと鍵は、そのユニットがあるときだけ出す
- */
 const PATH_UNIT_LEGEND_STATES: readonly PathUnitState[] = ["completed", "current", "stranded", "upcoming", "locked"]
+
+/**
+ * 取り残しと鍵は、そのユニットがあるときだけ凡例に出す
+ */
 const OPTIONAL_LEGEND_STATES: ReadonlySet<PathUnitState> = new Set(["locked", "stranded"])
 
 /**
