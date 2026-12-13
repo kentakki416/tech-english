@@ -44,6 +44,7 @@ import { ExpiredDialog } from "./ExpiredDialog"
 import { PauseOverlay } from "./PauseOverlay"
 import { QuestionPanel } from "./QuestionPanel"
 import { QuestionSheet } from "./QuestionSheet"
+import { QuestionTabs } from "./QuestionTabs"
 import { ShortcutsDialog } from "./ShortcutsDialog"
 import { SubmitConfirmDialog } from "./SubmitConfirmDialog"
 import { determineTimerPhase, type TimerPhase } from "./timer-phase"
@@ -643,13 +644,14 @@ function SolvingSession({
             isInert={isPaused}
             isOpen={isSheetOpen}
             questionCount={questions.length}
+            tabs={<QuestionTabs answers={answers} currentIndex={currentIndex} questions={questions} onMove={moveQuestion} />}
             onOpenSubmitConfirm={openSubmitConfirm}
             onToggle={() => setIsSheetOpen(value => !value)}
           >
             <QuestionPanel
               answers={answers}
               currentIndex={currentIndex}
-              isLabelVisible={false}
+              isNavigationVisible={false}
               questions={questions}
               translatedQuestionIds={translatedQuestions}
               onChoose={chooseAnswer}

@@ -19,10 +19,12 @@ import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
 import { ButtonLink } from "@/components/ui/Button"
+import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
+import { resolveChoiceDisplayState } from "@/features/grammar/exercise-text"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
 import { PARAGRAPH_PLAYBACK_UPSELL, type ProUpsell } from "@/features/plan/pro-upsell"
@@ -37,8 +39,6 @@ import { useIsFirstViewAfterSubmit } from "./use-first-view-after-submit"
 import { useScrollToHashQuestion } from "./use-scroll-to-hash-question"
 import { WordLookupRow } from "./WordLookupRow"
 
-const CHOICE_LETTERS = ["A", "B", "C", "D"]
-
 /**
  * 取得元のコミットの短い SHA（GitHub の表示に合わせて 7 文字）
  */
@@ -47,83 +47,6 @@ const SHORT_SHA_LENGTH = 7
 const LINK_CLASS = defineClassNames(`text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary ${FOCUS_RING_CLASS}`)
 
 const ANSWER_KEY_CHANGED_NOTE = "提出後にこの設問の正解が修正されました（正誤は提出したときの採点のままです）"
-
-/**
- * 正解の印のチェックを、読み上げない SVG で表示する
- */
-function CheckIcon() {
-  return (
-    <svg aria-hidden className="size-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" viewBox="0 0 16 16">
-      <path d="m3 8.5 3.2 3L13 4.5" />
-    </svg>
-  )
-}
-
-/**
- * 不正解の印の × を、読み上げない SVG で表示する
- */
-function CrossIcon() {
-  return (
-    <svg aria-hidden className="size-3" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 16 16">
-      <path d="m4 4 8 8M12 4l-8 8" />
-    </svg>
-  )
-}
-
-/**
- * 設問の結果の選択肢 1 行。正解の選択肢と、選んで間違えた選択肢を色で分け、「正解」「あなたの回答」の印と、translation があれば選択肢の和訳を表示する
- */
-function ChoiceRow({
-  choice,
-  index,
-  isCorrectChoice,
-  isUserChoice,
-  translation,
-}: {
-  choice: string
-  index: number
-  isCorrectChoice: boolean
-  isUserChoice: boolean
-  /**
-   * 設問の和訳を出しているときの選択肢の和訳（出していないときは null）
-   */
-  translation: string | null
-}) {
-  const tone = isCorrectChoice
-    ? "border-correct/50 bg-correct-wash"
-    : isUserChoice
-      ? "border-wrong/50 bg-wrong-wash"
-      : "border-transparent"
-  return (
-    <li className={`flex items-start gap-3 rounded-lg border px-3 py-2 ${tone}`}>
-      <span
-        className={`grid size-5 shrink-0 place-items-center rounded font-code text-[11px] ${
-          isCorrectChoice ? "bg-correct text-on-correct" : isUserChoice ? "bg-wrong text-on-wrong" : "border border-line-strong text-fg-faint"
-        }`}
-      >
-        {CHOICE_LETTERS[index]}
-      </span>
-      <span className="flex flex-1 flex-col">
-        <span className={`font-reading text-[15px] leading-snug ${isCorrectChoice || isUserChoice ? "text-fg" : "text-fg-muted"}`}>{choice}</span>
-        {translation !== null && <span className="mt-1 font-ui text-[13px] leading-snug text-fg-muted">{translation}</span>}
-      </span>
-      <span className="flex shrink-0 flex-col items-end gap-0.5 pt-0.5 text-[11px]">
-        {isCorrectChoice && (
-          <span className="inline-flex items-center gap-1 text-correct">
-            <CheckIcon />
-            正解
-          </span>
-        )}
-        {isUserChoice && (
-          <span className={`inline-flex items-center gap-1 ${isCorrectChoice ? "text-correct" : "text-wrong"}`}>
-            {!isCorrectChoice && <CrossIcon />}
-            あなたの回答
-          </span>
-        )}
-      </span>
-    </li>
-  )
-}
 
 /**
  * 出典の文字を、別のタブで開くリンクとして表示する
@@ -518,16 +441,24 @@ export function ResultScreen({
                         )}
                       </div>
                       {isTranslated && <p className="mt-1.5 font-ui text-[14px] leading-relaxed text-fg-muted">{question.prompt_ja}</p>}
-                      <ul className="mt-3 space-y-1.5">
+                      <ul className="mt-3 space-y-2.5">
                         {question.choices.map((choice, choiceIndex) => (
-                          <ChoiceRow
-                            key={choiceIndex}
-                            choice={choice}
-                            index={choiceIndex}
-                            isCorrectChoice={choiceIndex === question.correct_choice_index}
-                            isUserChoice={choiceIndex === question.selected_choice_index}
-                            translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : null}
-                          />
+                          <li key={choiceIndex}>
+                            <ChoiceOption
+                              index={choiceIndex}
+                              isUserChoice={choiceIndex === question.selected_choice_index}
+                              lang="en"
+                              state={resolveChoiceDisplayState({
+                                answeredIndex: question.selected_choice_index,
+                                choiceIndex,
+                                correctIndex: question.correct_choice_index,
+                                selectedIndex: null,
+                              })}
+                              translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : undefined}
+                            >
+                              {choice}
+                            </ChoiceOption>
+                          </li>
                         ))}
                       </ul>
                       {/**
