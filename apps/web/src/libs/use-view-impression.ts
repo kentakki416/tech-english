@@ -29,7 +29,8 @@ export function useViewImpression(ref: RefObject<HTMLElement | null>, onImpressi
       },
       {
         /**
-         * 見張りを作ったときの下のタブの高さを使い、画面の幅が変わって下のタブが出入りしても作り直さない
+         * 見張りを作ったときの下のタブの高さを使い、画面の幅が変わって下のタブが出入りしても作り直さない。
+         * 640px をまたぐのは端末の向きを変えたときくらいなので、その後の数えずれは許す
          */
         rootMargin: `0px 0px ${-measureBottomNavHeight()}px 0px`,
         threshold: VIEW_IMPRESSION_MIN_VISIBLE_RATIO,
