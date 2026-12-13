@@ -290,6 +290,39 @@ const snapToUnitHeader = ({
 }
 
 /**
+ * 籠が開くと、屋根と光の粒が籠の上にこの高さまで出る
+ */
+const CAGE_OPEN_OVERFLOW = 48
+
+/**
+ * 籠が開くところと跳び立つマスを見せるスクロールの位置を返す。籠（cage）が見える範囲（visible。上下のバーと縮めた帯を除いた画面）に入っていれば null。
+ * 入っていなければ、籠の上に出る開く動きと跳び立つマス（fromTile）を合わせた範囲を見える範囲の中ほどに置き、入りきらなければ下端をそろえて籠の側を見せる。
+ * 位置は 0〜maxScrollY に収め、収めた結果が今の位置と同じなら null
+ */
+export const calculateCageRevealTarget = ({
+  cage,
+  fromTile,
+  maxScrollY,
+  scrollY,
+  visible,
+}: {
+  cage: VerticalSpan
+  fromTile: VerticalSpan
+  maxScrollY: number
+  scrollY: number
+  visible: VerticalSpan
+}): number | null => {
+  if (cage.top >= visible.top && cage.bottom <= visible.bottom) return null
+  const revealTop = Math.min(cage.top - CAGE_OPEN_OVERFLOW, fromTile.top)
+  const revealBottom = Math.max(cage.bottom, fromTile.bottom)
+  const shift = revealBottom - revealTop <= visible.bottom - visible.top
+    ? (revealTop + revealBottom - visible.top - visible.bottom) / 2
+    : revealBottom - visible.bottom
+  const target = Math.round(Math.min(Math.max(scrollY + shift, 0), maxScrollY))
+  return target === Math.round(scrollY) ? null : target
+}
+
+/**
  * 縮めた帯に出すユニットのキーを返す。帯の下端が縮めた帯の下端（revealBottom）より上に出て、まだ終わりが縮めた帯より下にあるユニット。
  * 帯が見えている間と、ユニットを通り過ぎて次のユニットの帯がまだ見えている間は null
  */

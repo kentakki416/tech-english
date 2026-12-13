@@ -12,6 +12,8 @@ import {
   playInstantLights,
   playJumpStep,
   playReducedJumpStep,
+  readCageRevealTarget,
+  scrollWindowTo,
   waitForCageOpen,
   waitForJumpPose,
 } from "@/components/features/path/jump-animation"
@@ -155,9 +157,23 @@ export function useJumpCelebration({
      * ms だけ待つ。飛ばしたら、待っている途中でもすぐに戻る
      */
     const waitUnlessSkipped = async (ms: number) => Promise.race([new Promise<void>(resolve => window.setTimeout(resolve, ms)), skipped])
+    /**
+     * 籠を見せるために画面を送る前のスクロールの位置。送っていなければ null
+     */
+    let scrollYBeforeCage: number | null = null
+    /**
+     * 籠を見せるために送った画面を、送る前の位置（ルミの着くマスとカードが入る位置）へ戻す。動きを減らす設定と飛ばした後はすぐに戻し、画面を離れた後は戻さない
+     */
+    const restoreScrollAfterCage = async () => {
+      if (scrollYBeforeCage === null || isCancelled) return
+      const top = scrollYBeforeCage
+      scrollYBeforeCage = null
+      await Promise.race([scrollWindowTo({ isInstant: isReduced || isSkipping, top }), skipped])
+    }
 
     /**
      * 演出を最初から最後まで進める。先に塗るだけのマスを塗り、1 歩ずつ跳ばし、ユニットを終えた歩では籠が開くのを待つ。
+     * 籠が画面の外にあるとき（取り残しのマスでユニットを終えたとき）は、その歩の前に籠へ画面を送り、籠の演出の後に戻す。
      * 終わったら最後の状態に描き直し、演出したマスを記録する（ユニットを終えて止まったときは、喜ぶ絵をしばらく残してから待機の絵に替える）
      */
     const playCelebration = async () => {
@@ -183,6 +199,12 @@ export function useJumpCelebration({
         if (isCancelled || isSkipping) break
         const isPathEnd = step.toTileKey === null
         const completesUnit = step.completesUnitKey !== null
+        const cageRevealTarget = completesUnit ? readCageRevealTarget(board, step.fromTileKey) : null
+        if (cageRevealTarget !== null) {
+          scrollYBeforeCage ??= window.scrollY
+          await Promise.race([scrollWindowTo({ isInstant: isReduced, top: cageRevealTarget }), skipped])
+          if (isCancelled || isSkipping) break
+        }
         let cageOpened = Promise.resolve()
         /**
          * 部品が外れても動きは時計どおりに進み、finished で呼ばれるので、画面を離れた後は音も状態も変えない
@@ -215,6 +237,7 @@ export function useJumpCelebration({
         if (!completesUnit || isCancelled || isSkipping) continue
         if (isReduced) {
           await waitUnlessSkipped(REDUCED_UNIT_CELEBRATION_HOLD_MS)
+          await restoreScrollAfterCage()
           continue
         }
         /**
@@ -226,8 +249,10 @@ export function useJumpCelebration({
         await Promise.race([cageOpened, skipped])
         flushSync(() => setOpeningUnitKey(null))
         await waitUntilAfterLanding(UNIT_CELEBRATION_MS)
+        await restoreScrollAfterCage()
       }
       if (isCancelled) return
+      await restoreScrollAfterCage()
       const isHoldingCelebrate = Boolean(plan.steps.at(-1)?.completesUnitKey) && !isSkipping
       flushSync(() => {
         setIsPlaying(false)
