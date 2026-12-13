@@ -8,10 +8,13 @@ class FakeIntersectionObserver {
 
   public readonly observedElements: Element[] = []
 
+  public readonly rootMargin: string | undefined
+
   private readonly _callback: IntersectionObserverCallback
 
-  constructor(callback: IntersectionObserverCallback) {
+  constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
     this._callback = callback
+    this.rootMargin = options?.rootMargin
     FakeIntersectionObserver.instances.push(this)
   }
 
@@ -49,6 +52,11 @@ export const stubIntersectionObserver = (): void => {
  * 今ある見張りが見張っている要素を返す
  */
 export const findObservedElements = (): Element[] => FakeIntersectionObserver.instances.flatMap(observer => observer.observedElements)
+
+/**
+ * 今ある見張りに渡した rootMargin（画面の端から見張る範囲を広げ・狭める幅）を返す
+ */
+export const findObserverRootMargins = (): (string | undefined)[] => FakeIntersectionObserver.instances.map(observer => observer.rootMargin)
 
 /**
  * 見張っている要素が画面に入った割合を、今ある見張りすべてに知らせる。2 つ以上渡すと、溜まった知らせとして時刻の順に 1 回の呼び出しでまとめて渡す

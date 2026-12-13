@@ -2,11 +2,12 @@
 
 import { type RefObject, useEffect, useEffectEvent } from "react"
 
+import { measureBottomNavHeight } from "./bottom-nav"
 import { createViewImpressionTracker, VIEW_IMPRESSION_MIN_VISIBLE_RATIO } from "./view-impression"
 
 /**
  * ref の要素が画面に半分以上、1 秒以上入ったら onImpression を 1 回だけ呼ぶ（数え方は createViewImpressionTracker）。
- * タブが隠れている間は数えない。IntersectionObserver の無い環境では呼ばない
+ * 640px 未満の下のタブに隠れた部分は、画面に入っていないものとして数える。ブラウザのタブが隠れている間は数えない。IntersectionObserver の無い環境では呼ばない
  */
 export function useViewImpression(ref: RefObject<HTMLElement | null>, onImpression: () => void): void {
   const handleImpression = useEffectEvent(onImpression)
@@ -26,7 +27,13 @@ export function useViewImpression(ref: RefObject<HTMLElement | null>, onImpressi
          */
         for (const entry of entries) tracker.setVisibleRatio(entry.intersectionRatio)
       },
-      { threshold: VIEW_IMPRESSION_MIN_VISIBLE_RATIO },
+      {
+        /**
+         * 見張りを作ったときの下のタブの高さを使い、画面の幅が変わって下のタブが出入りしても作り直さない
+         */
+        rootMargin: `0px 0px ${-measureBottomNavHeight()}px 0px`,
+        threshold: VIEW_IMPRESSION_MIN_VISIBLE_RATIO,
+      },
     )
     const syncPageVisibility = (): void => tracker.setPageVisible(document.visibilityState === "visible")
 

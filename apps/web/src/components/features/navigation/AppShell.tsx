@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import { LegalFooter } from "@/components/features/legal/LegalFooter"
 import { Wordmark } from "@/components/ui/Wordmark"
 import { isDesignGalleryEnabled } from "@/features/design-gallery/design-gallery-visibility"
+import { BOTTOM_NAV_ID } from "@/libs/bottom-nav"
 
 import { AppShellFrame } from "./AppShellFrame"
 import { NavLinks } from "./NavLinks"
@@ -74,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/**
         * 下のタブは学習の 5 つの入口だけにし、デザインの見本は出さない。項目を足すと 375px で 1 つずつの幅が狭まるため
         */}
-      <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
+      <nav aria-label="メイン" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden" id={BOTTOM_NAV_ID}>
         <NavLinks layout="bottom" />
       </nav>
     </AppShellFrame>
