@@ -47,6 +47,7 @@ export type ApiErrorType =
   | "NOT_FOUND"
   | "PAYLOAD_TOO_LARGE"
   | "UNAUTHORIZED"
+  | "UNSUPPORTED_MEDIA_TYPE"
 
 /**
  * `ok: false` で返すのは業務エラーだけ。DB 障害などの予期しないエラーは例外として throw する
@@ -100,6 +101,15 @@ export const payloadTooLargeError = (message: string): ApiError => ({
   message,
   statusCode: 413,
   type: "PAYLOAD_TOO_LARGE",
+})
+
+/**
+ * リクエストの body の形式（charset・Content-Encoding など）に対応しないエラー（415 UNSUPPORTED_MEDIA_TYPE）を作る
+ */
+export const unsupportedMediaTypeError = (message: string): ApiError => ({
+  message,
+  statusCode: 415,
+  type: "UNSUPPORTED_MEDIA_TYPE",
 })
 
 /**

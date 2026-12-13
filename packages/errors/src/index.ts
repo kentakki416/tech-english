@@ -8,5 +8,6 @@ export {
   ok,
   payloadTooLargeError,
   unauthorizedError,
+  unsupportedMediaTypeError,
 } from "./result"
 export type { ApiError, ApiErrorDetail, ApiErrorType, Result } from "./result"

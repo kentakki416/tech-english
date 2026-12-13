@@ -125,16 +125,29 @@ describe("unhandledExceptionHandler", () => {
     })
 
     it.each([
-      ["JSON として読めない", 400, "{\"text\":"],
-      ["上限（100KB）より 1 バイト大きい", 413, buildJsonBodyOfBytes(JSON_BODY_LIMIT_BYTES + 1)],
-    ])("body が %s なら %i を返し、error のログに出さない", async (_label, status, body) => {
+      ["JSON として読めない", 400, "application/json", "{\"text\":"],
+      ["上限（100KB）より 1 バイト大きい", 413, "application/json", buildJsonBodyOfBytes(JSON_BODY_LIMIT_BYTES + 1)],
+      ["charset が latin1 の", 415, "application/json; charset=latin1", "{\"text\":\"a\"}"],
+    ])("%s body は %i を返し、error のログに出さない", async (_label, status, contentType, body) => {
       const error = vi.spyOn(LoggerFactory.getLogger(), "error")
 
-      const res = await request(buildAppEchoingJsonBody()).post("/echo").set("Content-Type", "application/json").send(body)
+      const res = await request(buildAppEchoingJsonBody()).post("/echo").set("Content-Type", contentType).send(body)
 
       expect(res.status).toBe(status)
       expect(res.body).toEqual({ error: expect.any(String), status_code: status })
       expect(error).not.toHaveBeenCalled()
+    })
+
+    it("expose を持たない 4xx のエラー（Stripe の StripeError の形）は、body を読めないエラーとみなさず 500 を返す", async () => {
+      const app = express()
+      app.post("/stripe", () => {
+        throw Object.assign(new Error("card declined"), { statusCode: 402, type: "StripeCardError" })
+      })
+      app.use(unhandledExceptionHandler)
+
+      const res = await request(app).post("/stripe")
+
+      expect(res.status).toBe(500)
     })
   })
 })

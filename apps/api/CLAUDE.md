@@ -53,7 +53,7 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 - Service から別 Service を呼ぶときも `ok` 判定し、そのまま re-return するか再解釈する（例: pre-condition の 404 を 400 に変換）
 - **例外：ほかの service のトランザクションの中で呼ぶ補助（`recordGrammarPathActivity`・`recordStreakRescue`）は `Result` を返さない**。業務エラーが無く、失敗は throw して呼び出し側のトランザクションごと巻き戻すため（`Result` にしても呼び出し側は throw し直すだけになる）
 - 原因が複数ある 400 は `badRequestError(message, details)` で `ApiErrorDetail[]`（`{ code, message, path }`）を付ける。`sendError` がレスポンスの `details` に含める（admin の問題の公開の条件の検査など。テストは `code` と `path` を検証し、`message` は検証しない）
-- 想定外の throw / スキーマ違反は `src/middleware/unhandled-exception-handler.ts` が処理する（body が JSON として読めない → 400・`express.json()` の上限〈100KB〉を超える → 413、リクエストスキーマ違反 → 400、いずれも `warn`。レスポンススキーマ違反とその他 → 500 + `error`。レスポンスを送り始めた後の throw は `error` に残すだけで、送っている途中なら接続を切る）
+- 想定外の throw / スキーマ違反は `src/middleware/unhandled-exception-handler.ts` が処理する（body を読めない → 400・413〈`express.json()` の上限の 100KB を超える〉・415〈対応しない charset・Content-Encoding〉、リクエストスキーマ違反 → 400、いずれも `warn`。レスポンススキーマ違反とその他 → 500 + `error`。レスポンスを送り始めた後の throw は `error` に残すだけで、送っている途中なら接続を切る）
 
 try/catch を許容するのは次の 3 つだけ。
 
