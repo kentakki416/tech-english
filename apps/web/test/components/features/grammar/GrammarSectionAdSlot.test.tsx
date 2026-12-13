@@ -63,6 +63,14 @@ describe("GrammarSectionAdSlot", () => {
   })
 
   describe("異常系", () => {
+    it("ログインしていなければ、何も描かない", async () => {
+      vi.mocked(loadSectionLearnerState).mockResolvedValue({ status: "signed_out" })
+
+      const { container } = render(await GrammarSectionAdSlot({ chapterKey: "passive-voice", sectionKey: "passive-voice.basics" }))
+
+      expect(container.innerHTML).toBe("")
+    })
+
     it("api が鍵をかけると返した章では、何も描かない", async () => {
       vi.mocked(loadSectionLearnerState).mockResolvedValue(buildSignedInLearner({ lockedChapterKeys: ["passive-voice"] }))
 

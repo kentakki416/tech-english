@@ -5,6 +5,7 @@ export const REFRESH_TOKEN_COOKIE = "app_refresh_token"
 export const OAUTH_STATE_COOKIE = "app_oauth_state"
 export const OAUTH_CODE_VERIFIER_COOKIE = "app_oauth_code_verifier"
 export const OAUTH_TIMEZONE_COOKIE = "app_oauth_timezone"
+export const OAUTH_REDIRECT_COOKIE = "app_oauth_redirect"
 
 const isProduction = process.env.NODE_ENV === "production"
 
@@ -17,6 +18,10 @@ const OAUTH_COOKIE_MAX_AGE = 60 * 5
  */
 export type OAuthSession = {
   codeVerifier: string
+  /**
+   * ログインの後に戻るパス（resolveSafeRedirectPath で確かめた値）。無ければ null
+   */
+  redirectPath: string | null
   state: string
   timezone: string | null
 }
@@ -82,8 +87,8 @@ export const getRefreshToken = async (): Promise<string | null> => {
 }
 
 /**
- * OAuth の認可画面へ行く前に、state・PKCE の code verifier・タイムゾーンを、5 分で切れる cookie に保存する。
- * タイムゾーンが無ければ、前に保存したタイムゾーンの cookie を消す
+ * OAuth の認可画面へ行く前に、state・PKCE の code verifier・タイムゾーン・ログインの後に戻るパスを、5 分で切れる cookie に保存する。
+ * タイムゾーンと戻るパスが無ければ、前に保存したその cookie を消す
  */
 export const saveOAuthSession = async (session: OAuthSession) => {
   const cookieStore = await cookies()
@@ -104,15 +109,21 @@ export const saveOAuthSession = async (session: OAuthSession) => {
   } else {
     cookieStore.delete(OAUTH_TIMEZONE_COOKIE)
   }
+  if (session.redirectPath) {
+    cookieStore.set(OAUTH_REDIRECT_COOKIE, session.redirectPath, oauthCookieOptions)
+  } else {
+    cookieStore.delete(OAUTH_REDIRECT_COOKIE)
+  }
 }
 
 /**
- * OAuth の認可の前に保存した state・code verifier・タイムゾーンを cookie から読み、3 つとも消してから返す。無い cookie の値は undefined
+ * OAuth の認可の前に保存した state・code verifier・タイムゾーン・戻るパスを cookie から読み、4 つとも消してから返す。無い cookie の値は undefined
  */
-export const takeOAuthSession = async (): Promise<{ codeVerifier?: string, state?: string, timezone?: string }> => {
+export const takeOAuthSession = async (): Promise<{ codeVerifier?: string, redirectPath?: string, state?: string, timezone?: string }> => {
   const cookieStore = await cookies()
   const session = {
     codeVerifier: cookieStore.get(OAUTH_CODE_VERIFIER_COOKIE)?.value,
+    redirectPath: cookieStore.get(OAUTH_REDIRECT_COOKIE)?.value,
     state: cookieStore.get(OAUTH_STATE_COOKIE)?.value,
     timezone: cookieStore.get(OAUTH_TIMEZONE_COOKIE)?.value,
   }
@@ -122,5 +133,6 @@ export const takeOAuthSession = async (): Promise<{ codeVerifier?: string, state
   cookieStore.delete(OAUTH_STATE_COOKIE)
   cookieStore.delete(OAUTH_CODE_VERIFIER_COOKIE)
   cookieStore.delete(OAUTH_TIMEZONE_COOKIE)
+  cookieStore.delete(OAUTH_REDIRECT_COOKIE)
   return session
 }

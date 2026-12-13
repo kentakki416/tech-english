@@ -18,7 +18,9 @@ import { GrammarToc } from "@/components/features/grammar/GrammarToc"
 import { GrammarTocDrawer } from "@/components/features/grammar/GrammarTocDrawer"
 import { GrammarTranslationScope } from "@/components/features/grammar/GrammarTranslationScope"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
+import { buildGrammarPageMetadata } from "@/features/grammar/grammar-metadata"
 import {
+  buildGrammarSectionHref,
   buildGrammarSectionKey,
   findGrammarSectionPosition,
   formatGrammarSectionNumber,
@@ -53,16 +55,19 @@ const loadSectionPage = cache(async (chapterKey: string, sectionName: string): P
 })
 
 /**
- * 節の頁の題名（「{節の題} | 文法」）を決める。節が無ければ「節が見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ * 節の頁の題名（「{節の題} | 文法」）と、節の要約・正規の URL・SNS で共有したときの表示を決める。
+ * 節が無ければ題名だけを「節が見つかりません」に、読み込めなければ読み込めなかったことにする
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { chapterKey, sectionName } = await params
-  return {
-    title: await resolveLoadedPageTitle(loadSectionPage(chapterKey, sectionName), {
-      buildTitle: page => `${page.position.section.title} | 文法`,
-      notFoundTitle: "節が見つかりません",
-    }),
-  }
+  const title = await resolveLoadedPageTitle(loadSectionPage(chapterKey, sectionName), {
+    buildTitle: page => `${page.position.section.title} | 文法`,
+    notFoundTitle: "節が見つかりません",
+  })
+  const sectionPage = await loadSectionPage(chapterKey, sectionName).catch(() => null)
+  if (sectionPage === null) return { title }
+  const { section } = sectionPage.position
+  return buildGrammarPageMetadata({ description: section.summary, path: buildGrammarSectionHref(section.key), title })
 }
 
 /**

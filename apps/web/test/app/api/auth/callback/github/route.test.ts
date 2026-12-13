@@ -4,12 +4,22 @@ import { GET } from "@/app/api/auth/callback/github/route"
 
 import { peek, PENDING, stubHangingFetch } from "../../../../../helpers/hanging-fetch"
 
-const { setAuthCookies } = vi.hoisted(() => ({ setAuthCookies: vi.fn(async () => undefined) }))
-
-vi.mock("@/libs/auth", () => ({
-  setAuthCookies,
-  takeOAuthSession: async () => ({ codeVerifier: "verifier-1", state: "state-1", timezone: "Asia/Tokyo" }),
+const { setAuthCookies, takeOAuthSession } = vi.hoisted(() => ({
+  setAuthCookies: vi.fn(async () => undefined),
+  takeOAuthSession: vi.fn(async (): Promise<{ codeVerifier: string, redirectPath?: string, state: string, timezone: string }> => ({ codeVerifier: "verifier-1", state: "state-1", timezone: "Asia/Tokyo" })),
 }))
+
+vi.mock("@/libs/auth", () => ({ setAuthCookies, takeOAuthSession }))
+
+/**
+ * api の GitHub のログインが返す token の応答を作る。isNewUser で初めてのユーザーかを決める
+ */
+const buildAuthResponse = (isNewUser: boolean) => Response.json({
+  access_token: "access-1",
+  is_new_user: isNewUser,
+  refresh_token: "refresh-1",
+  user: { avatar_url: null, created_at: "2026-12-01T00:00:00.000Z", email: "bob@example.com", id: 2, name: "bob", timezone: "Asia/Tokyo" },
+})
 
 /**
  * GitHub から code と state を付けて戻ったときの、callback の Route Handler を呼ぶ
@@ -29,12 +39,7 @@ describe("GET /api/auth/callback/github", () => {
 
   describe("正常系", () => {
     it("api が token を返せば、cookie に保存してホームへ送る", async () => {
-      const fetchMock = vi.fn(async () => Response.json({
-        access_token: "access-1",
-        is_new_user: false,
-        refresh_token: "refresh-1",
-        user: { avatar_url: null, created_at: "2026-12-01T00:00:00.000Z", email: "bob@example.com", id: 2, name: "bob", timezone: "Asia/Tokyo" },
-      }))
+      const fetchMock = vi.fn(async () => buildAuthResponse(false))
       vi.stubGlobal("fetch", fetchMock)
 
       const res = await requestCallback()
@@ -45,16 +50,29 @@ describe("GET /api/auth/callback/github", () => {
     })
 
     it("初めてのユーザー（api が is_new_user を返す）なら、ホームではなく初回の設定へ送る", async () => {
-      vi.stubGlobal("fetch", vi.fn(async () => Response.json({
-        access_token: "access-1",
-        is_new_user: true,
-        refresh_token: "refresh-1",
-        user: { avatar_url: null, created_at: "2026-12-01T00:00:00.000Z", email: "bob@example.com", id: 2, name: "bob", timezone: "Asia/Tokyo" },
-      })))
+      vi.stubGlobal("fetch", vi.fn(async () => buildAuthResponse(true)))
 
       const res = await requestCallback()
 
       expect(res.headers.get("location")).toBe("http://localhost:3000/welcome")
+    })
+
+    it("ログインの前に戻るパスを保存していれば、そのパスへ送る", async () => {
+      takeOAuthSession.mockResolvedValueOnce({ codeVerifier: "verifier-1", redirectPath: "/grammar/passive-voice/basics#exercises", state: "state-1", timezone: "Asia/Tokyo" })
+      vi.stubGlobal("fetch", vi.fn(async () => buildAuthResponse(false)))
+
+      const res = await requestCallback()
+
+      expect(res.headers.get("location")).toBe("http://localhost:3000/grammar/passive-voice/basics#exercises")
+    })
+
+    it("初めてのユーザーで戻るパスがあれば、戻るパスを redirect のクエリに付けて初回の設定へ送る", async () => {
+      takeOAuthSession.mockResolvedValueOnce({ codeVerifier: "verifier-1", redirectPath: "/grammar/passive-voice/basics", state: "state-1", timezone: "Asia/Tokyo" })
+      vi.stubGlobal("fetch", vi.fn(async () => buildAuthResponse(true)))
+
+      const res = await requestCallback()
+
+      expect(res.headers.get("location")).toBe("http://localhost:3000/welcome?redirect=%2Fgrammar%2Fpassive-voice%2Fbasics")
     })
   })
 

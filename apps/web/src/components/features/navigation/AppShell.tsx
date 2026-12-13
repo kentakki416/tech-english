@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 
-import { LegalFooter } from "@/components/features/legal/LegalFooter"
+import { LEGAL_FOOTER_HEIGHT_CLASS, LegalFooter } from "@/components/features/legal/LegalFooter"
 import { Wordmark } from "@/components/ui/Wordmark"
 import { isDesignGalleryEnabled } from "@/features/design-gallery/design-gallery-visibility"
 import { BOTTOM_NAV_BAR_ID, TOP_NAV_BAR_ID } from "@/libs/nav-bars"
@@ -63,11 +63,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         * 下のタブの上に張り付いた主要ボタンの区画も同じく計算に入らないので、その区画の高さ（`--bottom-action-bar-h`。既定 0）も下の scroll-margin に足す。
         * 上のバーの下に張り付いた区画の高さ（`--top-sticky-bar-h`。既定 0）も上の scroll-margin に足す。
         * 本文が短い頁でもフッターを画面の下に置くよう、640px 未満は上のバーを除いた高さを最小にする。
-        * `--legal-footer-h` は LegalFooter の高さ（上の線 1px・上下の余白・高さ 44px のリンクの行）。リンクは 500px くらいより狭いと 2 行に折り返すので、640px 未満は 2 行で数える。
         * 読み込み中にフッターを隠すのは、骨組みと中身で本文の高さが違う（一覧の行の数や区画の有無は取得するまで分からない）と、中身に替わるときに
         * 画面に入っているフッターが動き、位置のずれ（CLS）になるため
         */}
-      <div className="flex min-h-[calc(100dvh-var(--nav-bar-h))] flex-col [&:has([data-hides-legal-footer])>footer]:hidden [--legal-footer-h:calc(1px+7rem)] sm:[--legal-footer-h:calc(1px+4.25rem)] pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:min-h-dvh sm:pb-0">
+      <div className={`flex min-h-[calc(100dvh-var(--nav-bar-h))] flex-col [&:has([data-hides-legal-footer])>footer]:hidden ${LEGAL_FOOTER_HEIGHT_CLASS} pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:min-h-dvh sm:pb-0`}>
         {/**
           * 頁の `mx-auto` の幅を、flex の子として内容の幅に縮めないよう、ブロックの箱で包む
           */}

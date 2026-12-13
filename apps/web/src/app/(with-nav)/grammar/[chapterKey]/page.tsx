@@ -16,7 +16,7 @@ import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { GRAMMAR_LEVEL_DISPLAY } from "@/features/grammar/grammar-labels"
-import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
+import { buildGrammarPageMetadata } from "@/features/grammar/grammar-metadata"
 import {
   buildGrammarChapterHref,
   buildGrammarSectionHref,
@@ -28,8 +28,8 @@ import {
   type GrammarSectionState,
   resolveGrammarChapterPrimaryAction,
 } from "@/features/grammar/grammar-toc"
+import { loadGrammarProgress } from "@/features/grammar/load-grammar-progress"
 import { resolveLoadedPageTitle } from "@/libs/page-title"
-import { redirectIfSessionRejected } from "@/libs/session"
 
 type Props = {
   params: Promise<{ chapterKey: string }>
@@ -49,21 +49,18 @@ const loadChapterPage = cache(async (chapterKey: string) => {
 })
 
 /**
- * 自分の文法の進みを api から取得する。api が期限内の access token を拒んだらログイン画面へ移す。cache で包み、同じリクエストの中では 1 回だけ取得する
- */
-const loadGrammarProgress = cache(async () => grammarProgressApi.get().catch(redirectIfSessionRejected))
-
-/**
- * 章のトップの頁の題名（「第 N 章 {題} | 文法」）を決める。章が無ければ「章が見つかりません」、読み込めなければ読み込めなかったことを題名にする
+ * 章のトップの頁の題名（「第 N 章 {題} | 文法」）と、章の説明・正規の URL・SNS で共有したときの表示を決める。
+ * 章が無ければ題名だけを「章が見つかりません」に、読み込めなければ読み込めなかったことにする
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { chapterKey } = await params
-  return {
-    title: await resolveLoadedPageTitle(loadChapterPage(chapterKey), {
-      buildTitle: page => `${formatGrammarChapterLabel(page.chapter)} | 文法`,
-      notFoundTitle: "章が見つかりません",
-    }),
-  }
+  const title = await resolveLoadedPageTitle(loadChapterPage(chapterKey), {
+    buildTitle: page => `${formatGrammarChapterLabel(page.chapter)} | 文法`,
+    notFoundTitle: "章が見つかりません",
+  })
+  const chapterPage = await loadChapterPage(chapterKey).catch(() => null)
+  if (chapterPage === null) return { title }
+  return buildGrammarPageMetadata({ description: chapterPage.chapter.description, path: buildGrammarChapterHref(chapterPage.chapter.key), title })
 }
 
 /**

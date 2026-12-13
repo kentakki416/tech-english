@@ -5,6 +5,7 @@ import { authDevLoginResponseSchema } from "@repo/api-schema"
 import { env } from "@/env"
 import { ApiClientError, fetchApiJsonWithTimeout } from "@/libs/api-client"
 import { setAuthCookies } from "@/libs/auth"
+import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 /**
  * packages/db/drizzle/seed.ts の dev ユーザーと一致させる
@@ -16,7 +17,7 @@ const DEV_USERS: Record<string, string> = {
 
 /**
  * 開発環境専用のログイン。`?as=alice` のように DEV_USERS のキーを渡すと、そのユーザーで
- * api の dev-login を呼び、access / refresh token を cookie に保存して / に redirect する
+ * api の dev-login を呼び、access / refresh token を cookie に保存して、`redirect` のクエリ（同じオリジンのパスだけ。無ければ /）へ移す
  */
 export const GET = async (req: NextRequest) => {
   /**
@@ -53,5 +54,5 @@ export const GET = async (req: NextRequest) => {
   const tokens = authDevLoginResponseSchema.parse(responseBody)
   await setAuthCookies(tokens.access_token, tokens.refresh_token)
 
-  return NextResponse.redirect(new URL("/", req.url))
+  return NextResponse.redirect(new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get("redirect")) ?? "/", req.url))
 }

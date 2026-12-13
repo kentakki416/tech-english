@@ -5,7 +5,7 @@ import { GrammarChapterList } from "@/components/features/grammar/GrammarChapter
 import { GrammarContinueCard } from "@/components/features/grammar/GrammarContinueCard"
 import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
-import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
+import { buildGrammarPageMetadata } from "@/features/grammar/grammar-metadata"
 import {
   buildGrammarPartValues,
   findGrammarRetakeTestAfterAllChapters,
@@ -14,21 +14,20 @@ import {
   resolveGrammarContinueTarget,
   resolveGrammarStepAfterAllChapters,
 } from "@/features/grammar/grammar-toc"
-import { redirectIfSessionRejected } from "@/libs/session"
+import { loadGrammarProgress } from "@/features/grammar/load-grammar-progress"
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildGrammarPageMetadata({
+  description: "エンジニアのための英文法の解説書。公式ドキュメントやエラーメッセージの例文で、技術文書を読むための文法を章ごとに学べます。解説はログインせずに読めます。",
+  path: "/grammar",
   title: "文法",
-}
+})
 
 /**
  * 文法の目次の頁。章と節の数、「続きから」のカード（見える章をすべて終えていれば、受け直しか読解の案内）と、部ごとの章のカードの一覧を表示する。
- * 公開している章が無ければその案内を出す
+ * ログインしていなければ、何も始めていない人として出す。公開している章が無ければその案内を出す
  */
 export default async function GrammarChaptersPage() {
-  const [catalog, progress] = await Promise.all([
-    grammarContentApi.getCatalog(),
-    grammarProgressApi.get().catch(redirectIfSessionRejected),
-  ])
+  const [catalog, progress] = await Promise.all([grammarContentApi.getCatalog(), loadGrammarProgress()])
   const parts = buildGrammarPartValues(catalog, progress)
   const continueTarget = resolveGrammarContinueTarget(catalog, progress)
 
