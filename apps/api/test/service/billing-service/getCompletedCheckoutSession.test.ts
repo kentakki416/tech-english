@@ -32,6 +32,7 @@ describe("getCompletedCheckoutSession", () => {
       const result = await getCompletedCheckoutSession(USER.id, SESSION_ID, repo, deps)
 
       expect(result).toEqual({ ok: true, value: COMPLETED_SUBSCRIPTION })
+      expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenCalledWith(USER.id)
       expect(stripeBillingClient.retrieveCompletedCheckoutSession).toHaveBeenCalledWith(SESSION_ID)
     })
   })
@@ -63,6 +64,13 @@ describe("getCompletedCheckoutSession", () => {
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 404 }), ok: false })
       expect(stripeBillingClient.retrieveCompletedCheckoutSession).not.toHaveBeenCalled()
+    })
+
+    it("Stripe から読めなければ例外が伝播する（404 にしない）", async () => {
+      const { deps, repo, stripeBillingClient } = setup()
+      stripeBillingClient.retrieveCompletedCheckoutSession.mockRejectedValue(new Error("Stripe is unavailable"))
+
+      await expect(getCompletedCheckoutSession(USER.id, SESSION_ID, repo, deps)).rejects.toThrow()
     })
 
     it("決済をつないでいなければ 503", async () => {

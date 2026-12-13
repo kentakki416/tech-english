@@ -1,6 +1,6 @@
 import type { StripeCustomer, User, UserSubscription } from "@repo/domain"
 
-import type { StripeCustomerRepository, UserRepository, UserSubscriptionRepository } from "../../../src/repository"
+import type { StripeCustomerRepository, TransactionContext, TransactionRunner, UserRepository, UserSubscriptionRepository } from "../../../src/repository"
 import { createMockReadingAttemptRepository as createBaseMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
 
 export const FIXED_NOW = new Date("2026-10-10T15:30:00.000Z")
@@ -57,6 +57,18 @@ export const createMockStripeCustomerRepository = () => ({
   findByStripeCustomerId: vi.fn<StripeCustomerRepository["findByStripeCustomerId"]>().mockResolvedValue(null),
   findByUserId: vi.fn<StripeCustomerRepository["findByUserId"]>().mockResolvedValue(null),
   markTrialUsed: vi.fn<StripeCustomerRepository["markTrialUsed"]>(),
+})
+
+/**
+ * service のテストで使う、中身の無いトランザクション
+ */
+export const TX = { fake: "tx" } as unknown as TransactionContext
+
+/**
+ * TransactionRunner の mock を作る。渡された処理を TX で 1 回だけ実行して、その結果を返す
+ */
+export const createMockTransactionRunner = (): TransactionRunner => ({
+  run: vi.fn(async (fn) => fn(TX)),
 })
 
 /**

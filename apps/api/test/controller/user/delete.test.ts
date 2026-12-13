@@ -52,7 +52,13 @@ app.use("/api/auth", authRouter({
   refresh: new AuthRefreshController(refreshTokenRepository, userRepository),
 }))
 app.use("/api/user", userRouter({
-  delete: new UserDeleteController(userRepository, refreshTokenRepository, new DrizzleStripeCustomerRepository(testDb), stripeBillingClient),
+  delete: new UserDeleteController(
+    userRepository,
+    refreshTokenRepository,
+    new DrizzleStripeCustomerRepository(testDb),
+    new DrizzleTransactionRunner(testDb),
+    stripeBillingClient,
+  ),
   get: new UserGetController(userRepository),
   update: new UserUpdateController(userRepository),
 }))

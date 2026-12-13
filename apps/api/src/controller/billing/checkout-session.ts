@@ -6,12 +6,13 @@ import type { IStripeBillingClient } from "../../client/stripe-billing"
 import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { StripeCustomerRepository, UserRepository, UserSubscriptionRepository } from "../../repository"
+import { StripeCustomerRepository, TransactionRunner, UserRepository, UserSubscriptionRepository } from "../../repository"
 import * as service from "../../service"
 
 export class BillingCheckoutSessionController {
   constructor(
     private _stripeCustomerRepository: StripeCustomerRepository,
+    private _transactionRunner: TransactionRunner,
     private _userRepository: UserRepository,
     private _userSubscriptionRepository: UserSubscriptionRepository,
     private _deps: { frontendUrl: string, promoProUntil: Date | null, stripeBillingClient: IStripeBillingClient | null },
@@ -28,6 +29,7 @@ export class BillingCheckoutSessionController {
       { interval: body.interval },
       {
         stripeCustomerRepository: this._stripeCustomerRepository,
+        transactionRunner: this._transactionRunner,
         userRepository: this._userRepository,
         userSubscriptionRepository: this._userSubscriptionRepository,
       },

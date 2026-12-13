@@ -155,8 +155,8 @@ export class DrizzleUserRepository implements UserRepository {
     return this._convertUserRowToDomain(row)
   }
 
-  public async deleteById(id: number): Promise<void> {
-    await this._db.delete(users).where(eq(users.id, id))
+  public async deleteById(id: number, tx?: TransactionContext): Promise<void> {
+    await resolveDrizzleClient(this._db, tx).delete(users).where(eq(users.id, id))
   }
 
   /**

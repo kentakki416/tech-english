@@ -3,9 +3,10 @@ import { User } from "@repo/domain"
 import type { IStripeBillingClient } from "../../../src/client/stripe-billing"
 import { RefreshTokenRepository, UserRepository } from "../../../src/repository"
 import { deleteUser } from "../../../src/service/user-service"
-import { buildStripeCustomer, createMockStripeCustomerRepository } from "../plan-service/fixtures"
+import { buildStripeCustomer, createMockStripeCustomerRepository, createMockTransactionRunner, TX } from "../plan-service/fixtures"
 
-const mockDeleteById = vi.fn<(_0: number) => Promise<void>>()
+const mockDeleteById = vi.fn<UserRepository["deleteById"]>()
+const mockLockUser = vi.fn<UserRepository["lockUser"]>()
 const mockFindById = vi.fn<(_0: number) => Promise<User | null>>()
 const mockUserRepository: UserRepository = {
   create: vi.fn(),
@@ -13,7 +14,7 @@ const mockUserRepository: UserRepository = {
   findByEmail: vi.fn(),
   findById: mockFindById,
   findForAdmin: vi.fn(),
-  lockUser: vi.fn(),
+  lockUser: mockLockUser,
   updateProfile: vi.fn(),
   updateTimezone: vi.fn(),
 }
@@ -29,7 +30,14 @@ const mockRefreshTokenRepository: RefreshTokenRepository = {
 
 const mockStripeCustomerRepository = createMockStripeCustomerRepository()
 
-const repo = { refreshTokenRepository: mockRefreshTokenRepository, stripeCustomerRepository: mockStripeCustomerRepository, userRepository: mockUserRepository }
+const mockTransactionRunner = createMockTransactionRunner()
+
+const repo = {
+  refreshTokenRepository: mockRefreshTokenRepository,
+  stripeCustomerRepository: mockStripeCustomerRepository,
+  transactionRunner: mockTransactionRunner,
+  userRepository: mockUserRepository,
+}
 
 const mockCancelUnfinishedSubscriptions = vi.fn<IStripeBillingClient["cancelUnfinishedSubscriptions"]>()
 const mockExpireOpenCheckoutSessions = vi.fn<IStripeBillingClient["expireOpenCheckoutSessions"]>()
@@ -39,7 +47,7 @@ const mockStripeBillingClient: IStripeBillingClient = {
   createCustomer: vi.fn(),
   createPortalSessionUrl: vi.fn(),
   expireOpenCheckoutSessions: mockExpireOpenCheckoutSessions,
-  listSubscriptionStatuses: vi.fn(),
+  listSubscriptions: vi.fn(),
   parseWebhookEvent: vi.fn(),
   retrieveCompletedCheckoutSession: vi.fn(),
   retrieveSubscription: vi.fn(),
@@ -74,6 +82,7 @@ describe("deleteUser", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockDeleteById.mockResolvedValue(undefined)
+    mockLockUser.mockResolvedValue(true)
     mockRefreshTokenDelete.mockResolvedValue(undefined)
     mockStripeCustomerRepository.findByUserId.mockResolvedValue(null)
     mockCancelUnfinishedSubscriptions.mockResolvedValue(undefined)
@@ -87,7 +96,7 @@ describe("deleteUser", () => {
       const result = await deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier, DEPS)
 
       expect(result).toEqual({ ok: true, value: undefined })
-      expect(mockDeleteById).toHaveBeenCalledWith(1)
+      expect(mockDeleteById).toHaveBeenCalledWith(1, TX)
       expect(mockRefreshTokenDelete).toHaveBeenCalledWith("own-jti")
     })
 
@@ -110,7 +119,7 @@ describe("deleteUser", () => {
       const result = await deleteUser(1, { refreshToken }, repo, verifier, DEPS)
 
       expect(result).toEqual({ ok: true, value: undefined })
-      expect(mockDeleteById).toHaveBeenCalledWith(1)
+      expect(mockDeleteById).toHaveBeenCalledWith(1, TX)
       expect(mockRefreshTokenDelete).not.toHaveBeenCalled()
     })
 
@@ -121,12 +130,15 @@ describe("deleteUser", () => {
       const result = await deleteUser(1, {}, repo, verifier, DEPS)
 
       expect(result).toEqual({ ok: true, value: undefined })
-      expect(mockStripeCustomerRepository.findByUserId).toHaveBeenCalledWith(1)
+      expect(mockTransactionRunner.run).toHaveBeenCalledWith(expect.any(Function), { lockTimeoutMs: 5_000 })
+      expect(mockLockUser).toHaveBeenCalledWith(1, TX)
+      expect(mockStripeCustomerRepository.findByUserId).toHaveBeenCalledWith(1, { tx: TX })
       expect(mockExpireOpenCheckoutSessions).toHaveBeenCalledWith("cus_target")
       expect(mockCancelUnfinishedSubscriptions).toHaveBeenCalledWith("cus_target")
       expect(mockExpireOpenCheckoutSessions.mock.invocationCallOrder[0]).toBeLessThan(mockCancelUnfinishedSubscriptions.mock.invocationCallOrder[0])
+      expect(mockDeleteById).toHaveBeenCalledWith(1, TX)
       expect(mockCancelUnfinishedSubscriptions.mock.invocationCallOrder[0]).toBeLessThan(mockDeleteById.mock.invocationCallOrder[0])
-      expect(mockDeleteById).toHaveBeenCalledWith(1)
+      expect(mockDeleteById).toHaveBeenCalledWith(1, TX)
     })
 
     it("Stripe の顧客が無ければ、Stripe を呼ばずに削除する（決済をつないでいない環境でも）", async () => {
@@ -137,7 +149,19 @@ describe("deleteUser", () => {
       expect(result).toEqual({ ok: true, value: undefined })
       expect(mockExpireOpenCheckoutSessions).not.toHaveBeenCalled()
       expect(mockCancelUnfinishedSubscriptions).not.toHaveBeenCalled()
-      expect(mockDeleteById).toHaveBeenCalledWith(1)
+      expect(mockDeleteById).toHaveBeenCalledWith(1, TX)
+    })
+
+    it("ロックの中でユーザーが消えていたら（同時の退会）、Stripe を呼ばずに成功にする", async () => {
+      mockFindById.mockResolvedValue(buildUser())
+      mockLockUser.mockResolvedValue(false)
+      mockStripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer({ userId: 1 }))
+
+      const result = await deleteUser(1, {}, repo, verifier, DEPS)
+
+      expect(result).toEqual({ ok: true, value: undefined })
+      expect(mockExpireOpenCheckoutSessions).not.toHaveBeenCalled()
+      expect(mockDeleteById).not.toHaveBeenCalled()
     })
 
     it("refreshToken を省略しても成功する", async () => {
@@ -146,7 +170,7 @@ describe("deleteUser", () => {
       const result = await deleteUser(1, {}, repo, verifier, DEPS)
 
       expect(result).toEqual({ ok: true, value: undefined })
-      expect(mockDeleteById).toHaveBeenCalledWith(1)
+      expect(mockDeleteById).toHaveBeenCalledWith(1, TX)
       expect(mockRefreshTokenDelete).not.toHaveBeenCalled()
     })
   })

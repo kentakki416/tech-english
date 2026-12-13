@@ -16,9 +16,9 @@ export interface StripeCustomerRepository {
    */
   findByStripeCustomerId(stripeCustomerId: string, options?: TransactionReadOptions): Promise<StripeCustomer | null>
   /**
-   * ユーザーの顧客の行を返す。無ければ null
+   * ユーザーの顧客の行を返す。無ければ null。options の tx を渡すとそのトランザクションで、fromPrimary を渡すと primary から読む
    */
-  findByUserId(userId: number): Promise<StripeCustomer | null>
+  findByUserId(userId: number, options?: TransactionReadOptions): Promise<StripeCustomer | null>
   /**
    * ユーザーが無料体験を使ったことを usedAt で覚える。もう覚えていれば最初の時刻のまま変えない
    */

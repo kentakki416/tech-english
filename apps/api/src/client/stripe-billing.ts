@@ -82,9 +82,9 @@ export interface IStripeBillingClient {
    */
   expireOpenCheckoutSessions(customerId: string): Promise<void>
   /**
-   * 顧客のすべての購読（終わったものも含む）の状態を返す。tech-english の知らない状態があれば throw する
+   * 顧客のすべての購読（終わったものも含む）の状態と体験の始まり（体験の無い購読は null）を返す。tech-english の知らない状態があれば throw する
    */
-  listSubscriptionStatuses(customerId: string): Promise<SubscriptionStatus[]>
+  listSubscriptions(customerId: string): Promise<Pick<StripeSubscriptionSnapshot, "status" | "trialStart">[]>
   /**
    * webhook の生の body と stripe-signature ヘッダの署名を確かめ、イベントを返す。署名が無い・違うときは null を返す
    */
@@ -176,9 +176,10 @@ export class StripeBillingClient implements IStripeBillingClient {
 
   constructor(config: { priceIds: Record<BillingInterval, string>, secretKey: string, webhookSecret: string }) {
     /**
-     * api は Lambda で 1 リクエストを 29 秒に収めるので、Stripe の既定（80 秒）より短く打ち切る
+     * api は Lambda で 1 リクエストを 29 秒に収める。1 つの API の中で Stripe を直列に 5 回ほど呼んでも収まるよう、
+     * Stripe の既定（80 秒）より短く打ち切り、再試行もしない
      */
-    this._stripe = new Stripe(config.secretKey, { maxNetworkRetries: 1, timeout: 10_000 })
+    this._stripe = new Stripe(config.secretKey, { maxNetworkRetries: 0, timeout: 4_000 })
     this._priceIds = config.priceIds
     this._webhookSecret = config.webhookSecret
   }
@@ -242,13 +243,13 @@ export class StripeBillingClient implements IStripeBillingClient {
     }
   }
 
-  public async listSubscriptionStatuses(customerId: string): Promise<SubscriptionStatus[]> {
-    const statuses: SubscriptionStatus[] = []
+  public async listSubscriptions(customerId: string): Promise<Pick<StripeSubscriptionSnapshot, "status" | "trialStart">[]> {
+    const subscriptions: Pick<StripeSubscriptionSnapshot, "status" | "trialStart">[] = []
     for await (const subscription of this._stripe.subscriptions.list({ customer: customerId, status: "all" })) {
       if (!isSubscriptionStatus(subscription.status)) throw new Error(`Unknown subscription status: ${subscription.status}`)
-      statuses.push(subscription.status)
+      subscriptions.push({ status: subscription.status, trialStart: convertUnixSecondsToDate(subscription.trial_start) })
     }
-    return statuses
+    return subscriptions
   }
 
   public parseWebhookEvent(payload: Buffer, signature: string | undefined): StripeWebhookEvent | null {

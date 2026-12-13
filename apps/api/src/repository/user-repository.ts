@@ -48,9 +48,9 @@ export interface UserRepository {
   create(data: CreateUserInput, tx?: TransactionContext): Promise<User>
   /**
    * users の行を物理削除する。関連テーブルは DB の ON DELETE CASCADE で消えるので個別に消さない。
-   * 対象が無いときは何もしない（同時に 2 回削除されても 2 回目が失敗しないように）
+   * 対象が無いときは何もしない（同時に 2 回削除されても 2 回目が失敗しないように）。tx を渡すとそのトランザクションで消す
    */
-  deleteById(id: number): Promise<void>
+  deleteById(id: number, tx?: TransactionContext): Promise<void>
   /**
    * email が一致するユーザーを返す。居なければ null
    */

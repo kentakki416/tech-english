@@ -268,7 +268,13 @@ const authGoogleController = new AuthGoogleController(
 const authRefreshController = new AuthRefreshController(refreshTokenRepository, userRepository)
 const authLogoutController = new AuthLogoutController(refreshTokenRepository)
 
-const userDeleteController = new UserDeleteController(userRepository, refreshTokenRepository, stripeCustomerRepository, stripeBillingClient)
+const userDeleteController = new UserDeleteController(
+  userRepository,
+  refreshTokenRepository,
+  stripeCustomerRepository,
+  transactionRunner,
+  stripeBillingClient,
+)
 const userGetController = new UserGetController(userRepository)
 const userUpdateController = new UserUpdateController(userRepository)
 
@@ -297,6 +303,7 @@ const userGetPlanController = new UserGetPlanController(
 
 const billingCheckoutSessionController = new BillingCheckoutSessionController(
   stripeCustomerRepository,
+  transactionRunner,
   userRepository,
   userSubscriptionRepository,
   { frontendUrl: env.FRONTEND_URL, promoProUntil: planPromoProUntil, stripeBillingClient },

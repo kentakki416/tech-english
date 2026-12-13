@@ -8,7 +8,7 @@ import { type IStripeBillingClient, StripeBillingClient, type StripeSubscription
 export const TEST_STRIPE_WEBHOOK_SECRET = "whsec_test_secret"
 
 /**
- * IStripeBillingClient のメソッドを vi.fn にしたモックを作る。顧客の購読の状態は既定で空（購読が無い）で、
+ * IStripeBillingClient のメソッドを vi.fn にしたモックを作る。顧客の購読の一覧は既定で空（購読が無い）で、
  * ほかの戻り値は決めていないので、テストごとに mockResolvedValue で決める
  */
 export const createMockStripeBillingClient = () => ({
@@ -17,7 +17,7 @@ export const createMockStripeBillingClient = () => ({
   createCustomer: vi.fn<IStripeBillingClient["createCustomer"]>(),
   createPortalSessionUrl: vi.fn<IStripeBillingClient["createPortalSessionUrl"]>(),
   expireOpenCheckoutSessions: vi.fn<IStripeBillingClient["expireOpenCheckoutSessions"]>(),
-  listSubscriptionStatuses: vi.fn<IStripeBillingClient["listSubscriptionStatuses"]>().mockResolvedValue([]),
+  listSubscriptions: vi.fn<IStripeBillingClient["listSubscriptions"]>().mockResolvedValue([]),
   parseWebhookEvent: vi.fn<IStripeBillingClient["parseWebhookEvent"]>(),
   retrieveCompletedCheckoutSession: vi.fn<IStripeBillingClient["retrieveCompletedCheckoutSession"]>(),
   retrieveSubscription: vi.fn<IStripeBillingClient["retrieveSubscription"]>(),

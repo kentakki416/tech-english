@@ -37,8 +37,8 @@ export class DrizzleStripeCustomerRepository implements StripeCustomerRepository
     return row ? this._convertStripeCustomerRowToDomain(row) : null
   }
 
-  public async findByUserId(userId: number): Promise<StripeCustomer | null> {
-    const [row] = await this._db.select().from(stripeCustomers).where(eq(stripeCustomers.userId, userId))
+  public async findByUserId(userId: number, options?: TransactionReadOptions): Promise<StripeCustomer | null> {
+    const [row] = await resolveDrizzleReader(this._db, options).select().from(stripeCustomers).where(eq(stripeCustomers.userId, userId))
     return row ? this._convertStripeCustomerRowToDomain(row) : null
   }
 

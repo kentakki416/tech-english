@@ -6,6 +6,7 @@ import { CHECKOUT_BLOCK_ERROR_CODES, YEARLY_TRIAL_DAYS } from "@repo/domain"
 import type { IStripeBillingClient } from "../../../src/client/stripe-billing"
 import { BillingCheckoutSessionController } from "../../../src/controller/billing/checkout-session"
 import { DrizzleStripeCustomerRepository } from "../../../src/repository/drizzle/stripe-customer-repository"
+import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { billingRouter } from "../../../src/routes/billing-router"
@@ -27,6 +28,7 @@ const buildCheckoutApp = (promoProUntil: Date | null, client: IStripeBillingClie
   app.use("/api/billing", billingRouter({
     checkoutSession: new BillingCheckoutSessionController(
       new DrizzleStripeCustomerRepository(testDb),
+      new DrizzleTransactionRunner(testDb),
       new DrizzleUserRepository(testDb),
       new DrizzleUserSubscriptionRepository(testDb),
       { frontendUrl: FRONTEND_URL, promoProUntil, stripeBillingClient: client },
@@ -44,7 +46,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] })
   stripeBillingClient.createCustomer.mockResolvedValue("cus_created")
   stripeBillingClient.createCheckoutSessionUrl.mockResolvedValue(CHECKOUT_URL)
-  stripeBillingClient.listSubscriptionStatuses.mockResolvedValue([])
+  stripeBillingClient.listSubscriptions.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -141,16 +143,36 @@ describe("POST /api/billing/checkout-session", () => {
     it("webhook が遅れて購読の行がまだ無い間の 2 回目の申し込みは、Stripe の購読を見て 409（subscription_ongoing）にし、開いている Checkout を閉じる", async () => {
       const { token, user } = await createTestUser()
       await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_paid", userId: user.id })
-      stripeBillingClient.listSubscriptionStatuses.mockResolvedValue(["active"])
+      stripeBillingClient.listSubscriptions.mockResolvedValue([{ status: "active", trialStart: null }])
 
       const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "month" })
 
       expect(res.status).toBe(409)
       expect(res.body.details[0].code).toBe(CHECKOUT_BLOCK_ERROR_CODES.subscriptionOngoing)
       expect(stripeBillingClient.expireOpenCheckoutSessions).toHaveBeenCalledWith("cus_paid")
-      expect(stripeBillingClient.listSubscriptionStatuses).toHaveBeenCalledWith("cus_paid")
+      expect(stripeBillingClient.listSubscriptions).toHaveBeenCalledWith("cus_paid")
       expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
       expect(await testDb.$count(userSubscriptions, eq(userSubscriptions.userId, user.id))).toBe(0)
+    })
+
+    it("同じ人の申し込みが同時に届いても 1 つずつ進み、後の方は先の方の Checkout を作り終えてから閉じる", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_twice", userId: user.id })
+      stripeBillingClient.createCheckoutSessionUrl.mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        return CHECKOUT_URL
+      })
+
+      const [first, second] = await Promise.all([
+        request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "month" }),
+        request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "month" }),
+      ])
+
+      expect([first.status, second.status]).toEqual([200, 200])
+      const createOrders = stripeBillingClient.createCheckoutSessionUrl.mock.invocationCallOrder
+      const expireOrders = stripeBillingClient.expireOpenCheckoutSessions.mock.invocationCallOrder
+      expect(expireOrders).toHaveLength(2)
+      expect(expireOrders[1]).toBeGreaterThan(createOrders[0])
     })
 
     it("決済をつないでいない環境では 503", async () => {

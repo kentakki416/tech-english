@@ -10,6 +10,12 @@ const DEV_ONLY_PUBLIC_PATHS = process.env.NODE_ENV !== "production"
  */
 export const STRIPE_WEBHOOK_PATH = "/api/billing/webhook"
 
+/**
+ * 決済の処理でユーザーの行のロックを待つ上限（ミリ秒）。接続とロックを持ったまま待ち続けると、
+ * 同じユーザーの処理が重なったときに pool の接続が尽き、ほかの API まで止まるので、長く待たずに失敗させる
+ */
+export const BILLING_USER_LOCK_TIMEOUT_MS = 5_000
+
 export const PUBLIC_PATHS: readonly string[] = [
   "/api/auth/github",
   "/api/auth/google",

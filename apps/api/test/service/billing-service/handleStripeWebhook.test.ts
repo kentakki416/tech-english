@@ -56,7 +56,7 @@ const setup = () => {
   const stripeBillingClient = createMockStripeBillingClient()
   stripeBillingClient.parseWebhookEvent.mockReturnValue(SUBSCRIPTION_EVENT)
   stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(PERIOD))
-  return { deps: { now: FIXED_NOW, stripeBillingClient }, repo, stripeBillingClient }
+  return { deps: { getNow: () => FIXED_NOW, stripeBillingClient }, repo, stripeBillingClient }
 }
 
 describe("handleStripeWebhook", () => {
@@ -223,6 +223,48 @@ describe("handleStripeWebhook", () => {
 
       expect(result).toEqual({ ok: true, value: undefined })
       expect(warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ subscriptionId: "sub_test", subscriptionStatus: status }))
+      expect(repo.userSubscriptionRepository.upsert).not.toHaveBeenCalled()
+    })
+
+    it("ロックを待つ間に請求の期間が切り替わっても、読み直した後の時刻で判定し、更新を pro → pro の履歴にする", async () => {
+      const { deps, repo, stripeBillingClient } = setup()
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: "month",
+        endsAt: PERIOD.currentPeriodEnd,
+        source: "stripe",
+        startsAt: PERIOD.currentPeriodStart,
+        stripeSubscriptionId: "sub_test",
+      }))
+      const nextPeriod = { currentPeriodEnd: new Date("2026-12-01T00:00:00.000Z"), currentPeriodStart: PERIOD.currentPeriodEnd }
+      stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(nextPeriod))
+      const receivedAt = new Date(PERIOD.currentPeriodEnd.getTime() - 100)
+      const syncedAt = new Date(PERIOD.currentPeriodEnd.getTime() + 1_000)
+      const getNow = vi.fn<() => Date>().mockReturnValueOnce(receivedAt).mockReturnValue(syncedAt)
+
+      await handleStripeWebhook(INPUT, repo, { ...deps, getNow })
+
+      expect(repo.stripeWebhookEventRepository.record).toHaveBeenCalledWith(expect.anything(), receivedAt, TX)
+      expect(repo.userPlanChangeRepository.create).toHaveBeenCalledWith(expect.objectContaining({
+        changedAt: syncedAt,
+        endsAt: new Date(nextPeriod.currentPeriodEnd.getTime() + SUBSCRIPTION_RENEWAL_GRACE_DAYS * 86_400_000),
+        fromPlan: "pro",
+        toPlan: "pro",
+      }), TX)
+    })
+
+    it("今の行と別の、終わった体験の購読の知らせでも、行は書き換えずに体験を使ったことは覚える", async () => {
+      const { deps, repo, stripeBillingClient } = setup()
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ source: "stripe", stripeSubscriptionId: "sub_new" }))
+      stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({
+        ...PERIOD,
+        id: "sub_old",
+        status: "canceled",
+        trialStart: PERIOD.currentPeriodStart,
+      }))
+
+      await handleStripeWebhook(INPUT, repo, deps)
+
+      expect(repo.stripeCustomerRepository.markTrialUsed).toHaveBeenCalledWith(USER.id, FIXED_NOW, TX)
       expect(repo.userSubscriptionRepository.upsert).not.toHaveBeenCalled()
     })
 

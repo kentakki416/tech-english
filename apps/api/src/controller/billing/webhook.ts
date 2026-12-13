@@ -45,7 +45,7 @@ export class BillingWebhookController {
     const result = await service.billing.handleStripeWebhook(
       { payload: req.body, signature: typeof signature === "string" ? signature : undefined },
       this._repo,
-      { now: new Date(), stripeBillingClient: this._stripeBillingClient },
+      { getNow: () => new Date(), stripeBillingClient: this._stripeBillingClient },
     )
 
     if (!result.ok) {
