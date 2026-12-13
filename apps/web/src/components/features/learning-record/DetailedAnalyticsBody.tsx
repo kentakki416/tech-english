@@ -82,7 +82,7 @@ function ReadingSpeedSection({ weeks }: { weeks: DetailedAnalytics["reading_spee
 
 /**
  * 間違えたままの設問の 1 行。設問文（英語）と、問題の名前・設問の種類・答えた日を出す。isLinked なら、結果の頁でその設問の解説を開くリンクにし、
- * 問題が公開中なら右に、問題の頁へ移る「もう一度解く」を置く
+ * 問題が公開中なら、問題の頁へ移る「もう一度解く」を置く（640px 未満は答えた日の行の下、640px 以上は右）
  */
 function MissedQuestionRow({ isLinked, item }: { isLinked: boolean, item: MissedQuestionItem }) {
   const content = (
@@ -100,12 +100,17 @@ function MissedQuestionRow({ isLinked, item }: { isLinked: boolean, item: Missed
   if (!isLinked) return <div className="px-3 py-2.5">{content}</div>
   const retryHref = buildMissedQuestionRetryHref(item)
   return (
-    <div className="flex items-center gap-2 pr-3">
-      <Link className={`block min-w-0 flex-1 rounded-md px-3 py-2.5 hover:bg-raised ${FOCUS_RING_CLASS}`} href={buildMissedQuestionHref(item)}>
+    <div className="flex flex-col rounded-md hover:bg-raised sm:flex-row sm:items-center sm:gap-2 sm:pr-3">
+      <Link className={`block min-w-0 flex-1 rounded-md px-3 py-2.5 ${FOCUS_RING_CLASS}`} href={buildMissedQuestionHref(item)}>
         {content}
       </Link>
+      {/**
+        * ボタンの下の外側の余白はボタンの厚みに使っているので、行の端との余白は包む要素に持たせる
+        */}
       {retryHref !== null && (
-        <ButtonLink aria-label={`${item.passage_title} をもう一度解く`} className="shrink-0" href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>
+        <div className="px-3 pb-3 sm:shrink-0 sm:p-0">
+          <ButtonLink aria-label={`${item.passage_title} をもう一度解く`} href={retryHref} size="sm" variant="secondary">もう一度解く</ButtonLink>
+        </div>
       )}
     </div>
   )
@@ -126,7 +131,7 @@ function MissedQuestionsSection({ analytics, isLinked }: { analytics: DetailedAn
         <EmptyNote>間違えたままの設問はありません。解き直して正解した設問は、ここから外れます。</EmptyNote>
       ) : (
         <>
-          <p className="mt-1 text-xs text-fg-faint">最後に答えたときに間違えた設問です。押すと、結果の画面でその設問の解説を開きます。公開中の問題は「もう一度解く」で解き直せ、正解するとここから外れます。</p>
+          <p className="mt-1 text-xs text-fg-faint">最後に答えたときに間違えた設問です。押すと、結果の画面でその設問の解説を開きます。「もう一度解く」から解き直して正解すると、ここから外れます。</p>
           <ul className="mt-2 divide-y divide-line rounded-card border border-line bg-surface">
             {analytics.missed_questions.map(item => (
               <li key={`${item.attempt_id}-${item.question_id}`}>
