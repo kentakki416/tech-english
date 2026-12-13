@@ -1,4 +1,4 @@
-import { pickHouseAdCreative } from "./house-ad"
+import { type HouseAdAudience, pickHouseAdCreative } from "./house-ad"
 
 /**
  * 広告の枠を置く位置
@@ -26,13 +26,17 @@ export type NativeAdCreative = {
 }
 
 /**
- * 枠を埋める配信元を選ぶのに使う、利用者の端末の状態
+ * 枠を埋める配信元を選ぶのに使う、利用者の今日の状態と端末の状態
  */
-type AdContext = {
+type AdContext = HouseAdAudience & {
   /**
    * 今日閉じた自社の枠のカードの ID
    */
   dismissedHouseAdIds: readonly string[]
+  /**
+   * 自社の枠のカードの ID ごとの、今日見えた回数
+   */
+  houseAdViewCounts: Readonly<Record<string, number>>
   placement: AdPlacement
 }
 
@@ -47,7 +51,8 @@ const AD_SOURCE_ORDER: Record<AdPlacement, readonly AdSourceId[]> = {
 }
 
 const NATIVE_AD_PICKERS: Record<AdSourceId, (context: AdContext) => NativeAdCreative | null> = {
-  house: ({ dismissedHouseAdIds, placement }) => pickHouseAdCreative({ dismissedIds: dismissedHouseAdIds, placement }),
+  house: ({ dailyNewPassagesUsed, dismissedHouseAdIds, houseAdViewCounts, placement }) =>
+    pickHouseAdCreative({ dailyNewPassagesUsed, dismissedIds: dismissedHouseAdIds, placement, viewCounts: houseAdViewCounts }),
 }
 
 export type AdSlotFill =

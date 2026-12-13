@@ -6,7 +6,15 @@ import { useId, useRef, useState } from "react"
 import { ButtonLink } from "@/components/ui/Button"
 import { IconButton } from "@/components/ui/IconButton"
 import type { AdPlacement, NativeAdCreative } from "@/features/ad/ad-slot"
-import { AD_SLOT_UPSELL_SURFACE, buildDismissedHouseAdCookie, DISMISSED_HOUSE_AD_COOKIE, parseDismissedHouseAdIds } from "@/features/ad/house-ad"
+import {
+  AD_SLOT_UPSELL_SURFACE,
+  buildDismissedHouseAdCookie,
+  buildHouseAdViewCookie,
+  DISMISSED_HOUSE_AD_COOKIE,
+  HOUSE_AD_VIEW_COOKIE,
+  parseDismissedHouseAdIds,
+  parseHouseAdViewCounts,
+} from "@/features/ad/house-ad"
 import { defineClassNames } from "@/libs/class-names"
 import { findCookieValue } from "@/libs/cookie"
 import { trackEvent } from "@/libs/event-tracker"
@@ -38,7 +46,7 @@ const CONTENT_CLASS: Record<AdPlacement, string> = defineClassNames({
 /**
  * 自前のカードで描く広告・お知らせ 1 枚。左上に「広告」か「tech-english からのお知らせ」の印を出し、副ボタンの見た目のリンクで先へ送る。
  * 半分以上が 1 秒以上画面に入ったら ad_impression、リンクを押したら ad_click を送り、Pro の案内のカードなら upsell_impression・upsell_click も送る。
- * 自社の枠は「×」で閉じられ、閉じたカードはその日は出さない
+ * 自社の枠は、見えたらそのカードの今日見えた回数を cookie に足し、「×」で閉じたら閉じたカードを cookie に覚える
  */
 export function NativeAdCard({ creative, placement }: { creative: NativeAdCreative, placement: AdPlacement }) {
   const labelId = useId()
@@ -48,11 +56,20 @@ export function NativeAdCard({ creative, placement }: { creative: NativeAdCreati
   const eventProperties = { creative_id: creative.id, page, placement, source_id: creative.sourceId }
   const upsellProperties = creative.upsell && { feature: creative.upsell.feature, surface: AD_SLOT_UPSELL_SURFACE }
 
+  /**
+   * このカードが今日見えた回数を 1 つ増やし、cookie に覚える
+   */
+  const countHouseAdView = () => {
+    const viewCounts = parseHouseAdViewCounts(findCookieValue(document.cookie, HOUSE_AD_VIEW_COOKIE))
+    document.cookie = buildHouseAdViewCookie({ ...viewCounts, [creative.id]: (viewCounts[creative.id] ?? 0) + 1 }, new Date())
+  }
+
   useViewImpression(frameRef, () => {
     /**
      * 閉じた枠は画面から外れても見張りの知らせが来ないことがあるので、見えた 1 秒の間に閉じたら送らない
      */
     if (isDismissed) return
+    if (creative.sourceId === "house") countHouseAdView()
     trackEvent({ name: "ad_impression", properties: eventProperties })
     if (upsellProperties) trackEvent({ name: "upsell_impression", properties: upsellProperties })
   })
