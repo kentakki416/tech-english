@@ -1281,7 +1281,14 @@ M7 に入る前に、空きのある環境で一度 Docker の image を作り�
   7. M1-16 の一時的なデザインのページ（`/design`・サイドメニューの「デザイン」・`SHOW_DESIGN_MENU`。外すものは design-foundation の step16 の「外すとき」）と M1-16b の目次・演出の見本。web
 - 切り方：5 は、1〜4 を本番に出して Terraform を apply した後の別の PR にする（migration はデプロイの前に流れるので、同じ PR だと旧 cron・worker・CDC が消したテーブルを読んで落ちる）。7 は web の PR に分けてよい。`/design` でオーナーがキャラクターの案を見比べている（O22）ので、7 は O22 が決まった後にし、M7-6 の (a) と同じ PR にしてよい
 - 完了条件：`git grep -i memo` が migration の履歴のほかで 0。cron・worker・api の型チェックとテストが通る。dev の Terraform の plan で `cleanup-old-memos` のスケジュールが消え、ほかの task のスケジュールは変わらない。本番のビルドで `/design` が 404 で、サイドメニューに「デザイン」が無い
-- 依存：M7-2（#304）、7 は O22 ／ 並行：✅。公開（M7-3）の前にマージする
+- 依存：M7-2（#304）、7 は O22 ／ 並行：✅。公開（M7-3）の前にマージする。**範囲 1〜4 と 6 は #311 でマージ済み（2026-12-13 13:13。合格。D162）**。5 は M7-2b、7（`/design`）は残り（O22 の後。M7-6 の (a) と同じ PR にしてよい）
+
+### M7-2b `memos` テーブルと `Memo` 型を消す（#311 の follow-up）
+
+- 目的：M7-2a（#311）で `memos` テーブルを読むもの（cron・worker・CDC・行動イベント）を外した。残った `memos` テーブルと `Memo` 型を消し、M7-2 の完了条件（`memo` を含む本番のコードが無い）を満たす
+- 範囲：DB・domain・ClickHouse。`packages/db` の `memos` テーブルのスキーマ・index と、テーブルを消す migration。`@repo/domain` の `Memo` 型と index。CDC の「テーブルを消す」の 2 回目（`pg_cdc.memos` を消す。`docs/tech-stack/clickhouse/cdc.md`）。#311 の本文の「`git grep -i memo` の残り」のうち、テーブルと型の分
+- 完了条件：`git grep -i memo` の残りが、migration の履歴と React の `memo`・`useMemo` などの名前だけ。migration が空の DB と今の DB のどちらでも通る。api・cron・worker の型チェックとテストが通る
+- 依存：M7-2a（#311）を dev・min に apply してデプロイした後（migration はデプロイの前に流れるので、#311 の前の cron・worker が動いている間にテーブルを消すと落ちる。D162） ／ 並行：△（migration を作る PR と同時に開かない）。公開（M7-3）の前にマージする
 
 ### M7-0 表示の速さを Lighthouse の目標に届かせる
 
