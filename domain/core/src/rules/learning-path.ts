@@ -158,21 +158,6 @@ export const shouldCompleteTile = ({ activity, tile }: { activity: PathActivityF
 }
 
 /**
- * すでに完了した節・採点した章末テストのマスを、その活動が無くても埋めるかを決める。
- * 節のマスは節のキー、章末テストのマスは章末テストのキー（`{章のキー}.test`）が completedGrammarKeys（完了した節のキーと、採点した章末テストのキー）にあれば true
- */
-export const shouldAutoCompleteGrammarTile = ({
-  completedGrammarKeys,
-  tile,
-}: {
-  completedGrammarKeys: ReadonlySet<string>
-  tile: PathTileDefinition
-}): boolean =>
-  tile.kind === "grammar_section"
-    ? completedGrammarKeys.has(tile.sectionKey)
-    : completedGrammarKeys.has(buildGrammarTestKey(tile.chapterKey))
-
-/**
  * 文法の活動で次に埋めるマスを決める。取り残しのマス（定義の順）と現在地のマスのうち、活動の節・章のマスか、
  * すでに完了した節・採点した章末テストのマス（completedGrammarKeys）の最初のものを、活動で埋めるかと合わせて返す。埋めるマスが無ければ null。
  * 取り残しは順を問わずに埋め、現在地より後のまだのマスと鍵のマスは埋めない
@@ -194,3 +179,18 @@ export const findGrammarTileToFill = ({
   }
   return null
 }
+
+/**
+ * すでに完了した節・採点した章末テストのマスを、その活動が無くても埋めるかを決める。
+ * 節のマスは節のキー、章末テストのマスは章末テストのキー（`{章のキー}.test`）が completedGrammarKeys（完了した節のキーと、採点した章末テストのキー）にあれば true
+ */
+export const shouldAutoCompleteGrammarTile = ({
+  completedGrammarKeys,
+  tile,
+}: {
+  completedGrammarKeys: ReadonlySet<string>
+  tile: PathTileDefinition
+}): boolean =>
+  tile.kind === "grammar_section"
+    ? completedGrammarKeys.has(tile.sectionKey)
+    : completedGrammarKeys.has(buildGrammarTestKey(tile.chapterKey))
