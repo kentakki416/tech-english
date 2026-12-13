@@ -5,12 +5,17 @@ import { eq, grammarActivities, userSubscriptions } from "@repo/db"
 import { createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
-import { answerSectionCorrectly, CORRECT_ANSWERS, createGrammarProgressTestApp } from "./app"
+import { answerSectionCorrectly, completeSectionWithCorrectAnswers, CORRECT_ANSWERS, createGrammarProgressTestApp } from "./app"
 
 /**
  * 章 alpha の確認問題と章末テストを Pro だけにする
  */
 const app = createGrammarProgressTestApp({ alphaRequiredPlan: "pro" })
+
+/**
+ * 章 alpha（第 1 章）を Pro だけにし、下書きの章 beta（第 2 章・Free）と gamma（第 3 章・Pro）も出す。Free は alpha を飛ばして beta へ進む
+ */
+const skipApp = createGrammarProgressTestApp({ alphaRequiredPlan: "pro", includeDrafts: true })
 
 const LOCKED_DETAIL = { code: "grammar_chapter_locked", meta: { chapter_key: "alpha" } }
 
@@ -28,6 +33,33 @@ const answerFirstExercise = async (token: string, clientActivityId: string = cry
     .post("/api/grammar-progress/sections/alpha.one/answers")
     .set("Authorization", `Bearer ${token}`)
     .send({ ...CORRECT_ANSWERS[0], active_seconds: 30, client_activity_id: clientActivityId })
+
+/**
+ * skipApp で章 alpha の章末テストに、3 問とも 0 番（正解）を選んだ答えを提出する
+ */
+const submitAlphaTest = async (token: string) =>
+  request(skipApp)
+    .post("/api/grammar-progress/tests/alpha")
+    .set("Authorization", `Bearer ${token}`)
+    .send({
+      active_seconds: 300,
+      answers: ["q-1", "q-2", "q-3"].map((exerciseKey) => ({ answer: { choice_index: 0, type: "choice" }, exercise_key: exerciseKey })),
+      client_activity_id: crypto.randomUUID(),
+    })
+
+/**
+ * skipApp で学習パスを取得し、現在地のマスのキーと、ユニットのキーごとのマスの状態（定義の順）を返す
+ */
+const fetchPathTileStates = async (token: string) => {
+  const res = await request(skipApp).get("/api/path").set("Authorization", `Bearer ${token}`)
+  expect(res.status).toBe(200)
+  return {
+    currentTileKey: res.body.current_tile_key,
+    tileStatesByUnit: Object.fromEntries(
+      res.body.units.map((unit: { key: string; tiles: { state: string }[] }) => [unit.key, unit.tiles.map((tile) => tile.state)]),
+    ),
+  }
+}
 
 /**
  * ユーザーの文法の活動の行の数を数える
@@ -98,6 +130,29 @@ describe("Pro の章の鍵", () => {
       expect(res.status).toBe(200)
       expect(res.body.result.is_correct).toBe(true)
       expect(await countActivityRows(user.id)).toBe(1)
+    })
+
+    it("Free で鍵の章を飛ばして次の章を進めた後に Pro になり、飛ばした章を終えると、飛ばしたマスが埋まる（現在地は引き戻さない）", async () => {
+      const { token, user } = await createTestUser()
+      expect((await completeSectionWithCorrectAnswers(skipApp, token, "beta.one")).status).toBe(200)
+      expect(await fetchPathTileStates(token)).toEqual({
+        currentTileKey: "beta.test",
+        tileStatesByUnit: { alpha: ["locked", "locked", "locked"], beta: ["completed", "current"], gamma: ["locked", "locked"] },
+      })
+      await insertProSubscription(user.id)
+      expect(await fetchPathTileStates(token)).toEqual({
+        currentTileKey: "beta.test",
+        tileStatesByUnit: { alpha: ["stranded", "stranded", "stranded"], beta: ["completed", "current"], gamma: ["upcoming", "upcoming"] },
+      })
+
+      expect((await completeSectionWithCorrectAnswers(skipApp, token, "alpha.one")).status).toBe(200)
+      expect((await completeSectionWithCorrectAnswers(skipApp, token, "alpha.two")).status).toBe(200)
+      expect((await submitAlphaTest(token)).status).toBe(200)
+
+      expect(await fetchPathTileStates(token)).toEqual({
+        currentTileKey: "beta.test",
+        tileStatesByUnit: { alpha: ["completed", "completed", "completed"], beta: ["completed", "current"], gamma: ["upcoming", "upcoming"] },
+      })
     })
   })
 

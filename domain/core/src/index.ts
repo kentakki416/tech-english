@@ -117,6 +117,7 @@ export {
   sumGrammarSectionMinutes,
 } from "./rules/grammar-catalog"
 export {
+  findGrammarTileToFill,
   findUnitCompletedByTile,
   findUnitsCompletedByTiles,
   listCompletedUnits,
@@ -264,6 +265,7 @@ export type {
   PathCompletion,
   PathProgress,
   PathTileDefinition,
+  PathTileFill,
   PathTileKind,
   PathTileProgress,
   PathTileState,

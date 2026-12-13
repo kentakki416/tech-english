@@ -29,17 +29,19 @@ import { attachUnhandledExceptionHandler, createTestApp } from "../helper"
 import { testDb } from "../setup"
 
 /**
- * 文法の進みのテスト用の app を作る。本物の authMiddleware の後に、fixture のカタログ（下書きは出さない）で文法の進みの router と、XP を確かめる統計の router と、マスを確かめるパスの router を置く。
- * testExerciseCount は章 alpha の章末テストの問題の数（4 択。正解はどれも 0）、alphaRequiredPlan は章 alpha の問題を解けるプラン（既定は free）。全員 Pro の期間は無い
+ * 文法の進みのテスト用の app を作る。本物の authMiddleware の後に、fixture のカタログで文法の進みの router と、XP を確かめる統計の router と、マスを確かめるパスの router を置く。
+ * testExerciseCount は章 alpha の章末テストの問題の数（4 択。正解はどれも 0）、alphaRequiredPlan は章 alpha の問題を解けるプラン（既定は free）、
+ * includeDrafts は下書きの章 beta・gamma も出すか（既定は出さない）。全員 Pro の期間は無い
  */
 export const createGrammarProgressTestApp = ({
   alphaRequiredPlan,
   eventTracker = new NoopEventTracker(),
+  includeDrafts = false,
   testExerciseCount,
-}: { alphaRequiredPlan?: Plan; eventTracker?: EventTracker; testExerciseCount?: number } = {}) => {
+}: { alphaRequiredPlan?: Plan; eventTracker?: EventTracker; includeDrafts?: boolean; testExerciseCount?: number } = {}) => {
   const grammarContentRepository = new PackageGrammarContentRepository({
     catalog: buildGrammarCatalogFixture({ alphaRequiredPlan, testExerciseCount }),
-    includeDrafts: false,
+    includeDrafts,
   })
   const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
   const learningPathRepository = new DrizzleLearningPathRepository(testDb)
@@ -119,10 +121,17 @@ export const CORRECT_ANSWERS = [
   { answer: { text: "is called", type: "fill_blank" }, exercise_key: "alpha-fill" },
 ] as const
 
-const ALPHA_TWO_CORRECT_ANSWERS = [
-  { answer: { choice_index: 0, type: "choice" }, exercise_key: "alpha-two-1" },
-  { answer: { choice_index: 0, type: "choice" }, exercise_key: "alpha-two-2" },
-] as const
+/**
+ * 節ごとの、設問に 1 回目で全部正解する答え。beta.one は下書きの章 beta の節（includeDrafts の app で使う）
+ */
+const CORRECT_ANSWERS_BY_SECTION = {
+  "alpha.one": CORRECT_ANSWERS,
+  "alpha.two": [
+    { answer: { choice_index: 0, type: "choice" }, exercise_key: "alpha-two-1" },
+    { answer: { choice_index: 0, type: "choice" }, exercise_key: "alpha-two-2" },
+  ],
+  "beta.one": [{ answer: { choice_index: 0, type: "choice" }, exercise_key: "beta.one-q" }],
+} as const
 
 /**
  * 節の設問に 1 回目で全部正解する（完了はしない）
@@ -130,9 +139,9 @@ const ALPHA_TWO_CORRECT_ANSWERS = [
 export const answerSectionCorrectly = async (
   app: ReturnType<typeof createGrammarProgressTestApp>,
   token: string,
-  sectionKey: "alpha.one" | "alpha.two",
+  sectionKey: keyof typeof CORRECT_ANSWERS_BY_SECTION,
 ): Promise<void> => {
-  for (const answer of sectionKey === "alpha.one" ? CORRECT_ANSWERS : ALPHA_TWO_CORRECT_ANSWERS) {
+  for (const answer of CORRECT_ANSWERS_BY_SECTION[sectionKey]) {
     const res = await request(app)
       .post(`/api/grammar-progress/sections/${sectionKey}/answers`)
       .set("Authorization", `Bearer ${token}`)
@@ -147,7 +156,7 @@ export const answerSectionCorrectly = async (
 export const completeSectionWithCorrectAnswers = async (
   app: ReturnType<typeof createGrammarProgressTestApp>,
   token: string,
-  sectionKey: "alpha.one" | "alpha.two",
+  sectionKey: keyof typeof CORRECT_ANSWERS_BY_SECTION,
 ): Promise<request.Response> => {
   await answerSectionCorrectly(app, token, sectionKey)
   return request(app)

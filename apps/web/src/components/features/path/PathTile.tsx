@@ -27,7 +27,7 @@ const REWARD_DONE_BADGE_SIDE_CLASS: Record<CageSide, string> = defineClassNames(
 const TILE_BASE_CLASS = defineClassNames("absolute grid place-items-center rounded-tile transition-[translate,box-shadow] duration-[80ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus active:translate-y-[5px] active:shadow-tile-pressed motion-reduce:transition-none")
 
 /**
- * 取り残し（後から差し込まれたマス）は未到達と同じ見た目で、押せば開く。
+ * 取り残し（現在地より前のまだのマス）は未到達と同じ見た目で、押せば開く。
  * 未到達・鍵・取り残しのマスは次の 1 マスのカード（z-20）に隠れることがあるので、キーボードで選んだときはカードより前に出す。
  * 完了と現在地のマスはルミ（z-10）が乗るので上げない
  */
