@@ -1311,24 +1311,33 @@ describe("LearningRecordRepository.summarizeAccuracyByTag", () => {
   })
 })
 
-describe("LearningRecordRepository.summarizeFirstReadingSpeedByDate", () => {
+describe("LearningRecordRepository.findFirstReadingSpeedAttempts", () => {
   const range = { from: "2026-10-05", to: "2026-10-11" }
 
   describe("正常系", () => {
-    it("問題ごとの初めての提出を、学習した日ごとに語数と秒数を合わせて日付の昇順で返し、解き直しは数えない", async () => {
+    it("問題ごとの初めての提出を、秒数・本文の語数・答えなかった設問の数と一緒に学習した日の昇順で返し、解き直しは返さない", async () => {
       const user = await insertAttemptUser()
       const short = await insertTaggedPassage(["react"], { wordCount: 200 })
       const long = await insertTaggedPassage(["react"], { wordCount: 300 })
-      await createSubmittedAttempt({ elapsedSeconds: 180, passageId: long.passage.id, questionIds: long.questionIds, studyDate: "2026-10-07", userId: user.id })
-      await createSubmittedAttempt({ elapsedSeconds: 120, passageId: short.passage.id, questionIds: short.questionIds, studyDate: "2026-10-07", userId: user.id })
+      await createSubmittedAttempt({ elapsedSeconds: 180, passageId: long.passage.id, questionIds: long.questionIds, studyDate: "2026-10-08", userId: user.id })
+      await createSubmittedAttempt({
+        correctness: [true, false, false],
+        elapsedSeconds: 5,
+        passageId: short.passage.id,
+        questionIds: short.questionIds,
+        selectedChoiceIndexes: [1, null, null],
+        studyDate: "2026-10-07",
+        userId: user.id,
+      })
       await createSubmittedAttempt({ elapsedSeconds: 60, passageId: short.passage.id, questionIds: short.questionIds, studyDate: "2026-10-08", userId: user.id })
 
-      expect(await learningRecordRepository.summarizeFirstReadingSpeedByDate(user.id, range)).toEqual([
-        { elapsedSeconds: 300, studyDate: "2026-10-07", wordCount: 500 },
+      expect(await learningRecordRepository.findFirstReadingSpeedAttempts(user.id, range)).toEqual([
+        { elapsedSeconds: 5, studyDate: "2026-10-07", unansweredQuestionCount: 2, wordCount: 200 },
+        { elapsedSeconds: 180, studyDate: "2026-10-08", unansweredQuestionCount: 0, wordCount: 300 },
       ])
     })
 
-    it("range の始まりと終わりの日を含み、range の前に初めて解いた問題の range の中の解き直しは数えない", async () => {
+    it("range の始まりと終わりの日を含み、range の前に初めて解いた問題の range の中の解き直しは返さない", async () => {
       const user = await insertAttemptUser()
       const solvedBefore = await insertTaggedPassage(["react"], { wordCount: 100 })
       const solvedOnFrom = await insertTaggedPassage(["react"], { wordCount: 200 })
@@ -1340,28 +1349,20 @@ describe("LearningRecordRepository.summarizeFirstReadingSpeedByDate", () => {
       await createSubmittedAttempt({ elapsedSeconds: 150, passageId: solvedOnTo.passage.id, questionIds: solvedOnTo.questionIds, studyDate: "2026-10-11", userId: user.id })
       await createSubmittedAttempt({ passageId: solvedAfter.passage.id, questionIds: solvedAfter.questionIds, studyDate: "2026-10-12", userId: user.id })
 
-      expect(await learningRecordRepository.summarizeFirstReadingSpeedByDate(user.id, range)).toEqual([
-        { elapsedSeconds: 100, studyDate: "2026-10-05", wordCount: 200 },
-        { elapsedSeconds: 150, studyDate: "2026-10-11", wordCount: 300 },
+      expect(await learningRecordRepository.findFirstReadingSpeedAttempts(user.id, range)).toEqual([
+        { elapsedSeconds: 100, studyDate: "2026-10-05", unansweredQuestionCount: 0, wordCount: 200 },
+        { elapsedSeconds: 150, studyDate: "2026-10-11", unansweredQuestionCount: 0, wordCount: 300 },
       ])
     })
   })
 
   describe("異常系", () => {
-    it("かかった時間が 0 秒の提出は数えない", async () => {
-      const user = await insertAttemptUser()
-      const passage = await insertTaggedPassage(["react"])
-      await createSubmittedAttempt({ elapsedSeconds: 0, passageId: passage.passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
-
-      expect(await learningRecordRepository.summarizeFirstReadingSpeedByDate(user.id, range)).toEqual([])
-    })
-
-    it("挑戦中・期限切れの挑戦と他のユーザーの挑戦は数えず、何も無ければ空", async () => {
+    it("挑戦中・期限切れの挑戦と他のユーザーの挑戦は返さず、何も無ければ空", async () => {
       const passage = await insertPassageWithQuestions()
       const user = await insertAttemptUser()
       await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-07")
 
-      expect(await learningRecordRepository.summarizeFirstReadingSpeedByDate(user.id, range)).toEqual([])
+      expect(await learningRecordRepository.findFirstReadingSpeedAttempts(user.id, range)).toEqual([])
     })
   })
 })

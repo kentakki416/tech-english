@@ -9,7 +9,7 @@ import type {
   PathCompletion,
   QuestionType,
   ReadingCount,
-  ReadingSpeedDay,
+  ReadingSpeedAttempt,
   SubmittedReadingAttempt,
   TagAccuracyCount,
   VocabularyReview,
@@ -142,6 +142,11 @@ export interface LearningRecordRepository {
    */
   countXpActivitiesByDate(userId: number, range: { from: string; to: string }): Promise<DailyXpActivityCounts[]>
   /**
+   * 問題ごとの初めての提出（countXpActivities と同じ順で決める）のうち、学習した日が range（from と to を含む）のものを 1 件ずつ、
+   * かかった秒数・本文の語数（`passages` テーブルの `word_count` カラム）・答えなかった設問の数（`attempt_answers` テーブルの `selected_choice_index` カラムが NULL の行の数）と一緒に、学習した日の昇順で返す
+   */
+  findFirstReadingSpeedAttempts(userId: number, range: { from: string; to: string }): Promise<ReadingSpeedAttempt[]>
+  /**
    * クライアントが付けた活動の ID の文法の活動の、種類・節・学習した日と、節を完了させた活動ならその節の 1 回目の正解の数を返す。
    * 他のユーザーの活動・存在しない ID なら null
    */
@@ -204,11 +209,6 @@ export interface LearningRecordRepository {
    * 期間内（from と to を含む）の日ごとの集計。学習した日（単語帳だけの日・文法だけの日を含む）だけを日付の昇順で返す
    */
   summarizeByDate(userId: number, range: { from: string; to: string }): Promise<DailyStudySummary[]>
-  /**
-   * 問題ごとの初めての提出（countXpActivities と同じ順で決める）のうち、学習した日が range（from と to を含む）で、かかった時間が 0 秒でないものを日ごとにまとめ、
-   * 本文の語数（passages.word_count）の合計とかかった秒数の合計を、学習した日だけ日付の昇順で返す
-   */
-  summarizeFirstReadingSpeedByDate(userId: number, range: { from: string; to: string }): Promise<ReadingSpeedDay[]>
   /**
    * 期間内（from と to を含む）の単語帳の答えを日ごとにまとめ（答えた枚数・覚えた数・見ていた秒数・その日の最後の答えの時刻）、答えた日だけを日付の昇順で返す
    */

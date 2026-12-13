@@ -9,10 +9,10 @@ import {
   eq,
   grammarActivities,
   grammarSectionProgress,
-  gt,
   gte,
   inArray,
   isNotNull,
+  isNull,
   learningPathCompletions,
   lt,
   lte,
@@ -35,7 +35,7 @@ import {
   type GrammarTestSubmissionRecord,
   type MissedQuestion,
   type PathCompletion,
-  type ReadingSpeedDay,
+  type ReadingSpeedAttempt,
   summarizeGrammarTestSubmissions,
   type TagAccuracyCount,
   type VocabularyStudyDay,
@@ -295,6 +295,31 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       findOrCreateDailyCounts(date).grammarTests = countGrammarTestXpSources(grammarTestSummaries, { from: date, to: date })
     }
     return [...countsByDate.values()].sort((left, right) => left.date.localeCompare(right.date))
+  }
+
+  public async findFirstReadingSpeedAttempts(userId: number, range: { from: string; to: string }): Promise<ReadingSpeedAttempt[]> {
+    const reader = this._resolveReader()
+    const ranked = buildRankedSubmissions(reader, userId)
+    const rows = await reader
+      .with(ranked)
+      .select({
+        elapsedSeconds: ranked.elapsedSeconds,
+        studyDate: ranked.studyDate,
+        unansweredQuestionCount: count(attemptAnswers.id),
+        wordCount: passages.wordCount,
+      })
+      .from(ranked)
+      .innerJoin(passages, eq(passages.id, ranked.passageId))
+      .leftJoin(attemptAnswers, and(eq(attemptAnswers.attemptId, ranked.id), isNull(attemptAnswers.selectedChoiceIndex)))
+      .where(and(
+        sql`${ranked.submissionRank} = 1`,
+        gte(ranked.studyDate, range.from),
+        lte(ranked.studyDate, range.to),
+      ))
+      .groupBy(ranked.id, ranked.elapsedSeconds, ranked.studyDate, passages.wordCount)
+      .orderBy(asc(ranked.studyDate), asc(ranked.id))
+    return rows.flatMap(({ elapsedSeconds, studyDate, ...counts }) =>
+      (elapsedSeconds === null || studyDate === null ? [] : [{ ...counts, elapsedSeconds, studyDate }]))
   }
 
   public async findGrammarActivityFacts(
@@ -716,29 +741,6 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       day.studySeconds += row.studySeconds
     }
     return [...dailySummaryByDate.values()].sort((left, right) => left.date.localeCompare(right.date))
-  }
-
-  public async summarizeFirstReadingSpeedByDate(userId: number, range: { from: string; to: string }): Promise<ReadingSpeedDay[]> {
-    const reader = this._resolveReader()
-    const ranked = buildRankedSubmissions(reader, userId)
-    const rows = await reader
-      .with(ranked)
-      .select({
-        elapsedSeconds: sql<number>`coalesce(sum(${ranked.elapsedSeconds}), 0)`.mapWith(Number),
-        studyDate: ranked.studyDate,
-        wordCount: sql<number>`coalesce(sum(${passages.wordCount}), 0)`.mapWith(Number),
-      })
-      .from(ranked)
-      .innerJoin(passages, eq(passages.id, ranked.passageId))
-      .where(and(
-        sql`${ranked.submissionRank} = 1`,
-        gt(ranked.elapsedSeconds, 0),
-        gte(ranked.studyDate, range.from),
-        lte(ranked.studyDate, range.to),
-      ))
-      .groupBy(ranked.studyDate)
-      .orderBy(asc(ranked.studyDate))
-    return rows.flatMap(({ elapsedSeconds, studyDate, wordCount }) => (studyDate === null ? [] : [{ elapsedSeconds, studyDate, wordCount }]))
   }
 
   public async summarizeNoAssistAccuracy(userId: number): Promise<AccuracyCount> {

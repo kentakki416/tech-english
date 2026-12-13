@@ -58,9 +58,9 @@ export const getDetailedAnalytics = async (
   const { canSeeDetailedAnalytics } = getEntitlements(plan)
   if (!canSeeDetailedAnalytics) return ok({ ...buildDetailedAnalyticsSample({ today, weeks }), canSeeDetailedAnalytics })
 
-  const [tagAccuracyCounts, readingSpeedDays, missedQuestions] = await Promise.all([
+  const [tagAccuracyCounts, readingSpeedAttempts, missedQuestions] = await Promise.all([
     repo.learningRecordRepository.summarizeAccuracyByTag(userId),
-    repo.learningRecordRepository.summarizeFirstReadingSpeedByDate(userId, { from: weeks[0].start, to: weeks[weeks.length - 1].end }),
+    repo.learningRecordRepository.findFirstReadingSpeedAttempts(userId, { from: weeks[0].start, to: weeks[weeks.length - 1].end }),
     repo.learningRecordRepository.findMissedQuestions(userId, MISSED_QUESTION_LIMIT),
   ])
   const tagAccuracy = listTagAccuracy(tagAccuracyCounts, TAG_ACCURACY_LIMIT)
@@ -68,7 +68,7 @@ export const getDetailedAnalytics = async (
     canSeeDetailedAnalytics,
     missedQuestionCount: missedQuestions.totalCount,
     missedQuestions: missedQuestions.items,
-    readingSpeedWeeks: summarizeWeeklyReadingSpeed({ days: readingSpeedDays, weeks }),
+    readingSpeedWeeks: summarizeWeeklyReadingSpeed({ attempts: readingSpeedAttempts, weeks }),
     tagAccuracy,
     weakestTagId: findWeakestTag(tagAccuracy)?.tag.id ?? null,
   })

@@ -3,7 +3,7 @@ import type {
   AccuracyCount,
   DetailedAnalytics,
   MissedQuestion,
-  ReadingSpeedDay,
+  ReadingSpeedAttempt,
   TagAccuracy,
   TagAccuracyCount,
   WeeklyReadingSpeed,
@@ -11,6 +11,11 @@ import type {
 
 import { calculateWordsPerMinute } from "./attempt-result"
 import { addDaysToDate, calculateAccuracyPercent } from "./learning-record"
+
+/**
+ * 読む速さの計算に入れる挑戦の、速さの上限（WPM）。英語の黙読は平均 238 WPM・多くの人が 175〜300 WPM（Brysbaert 2019）で、その上の端の 3 倍を超える速さでは本文を読んだとは言えないため
+ */
+const MAX_COUNTABLE_WORDS_PER_MINUTE = 1000
 
 /**
  * 一番低い正答率を決めるのに要る、設問のある項目の数（1 つだけでは他と比べられない）
@@ -86,22 +91,32 @@ export const listTagAccuracy = (counts: readonly TagAccuracyCount[], limit: numb
     .map((count) => ({ ...count, accuracyPercent: calculateAccuracyPercent(count) }))
 
 /**
- * 学習した日ごとの、初めて提出した問題の語数と秒数を週（weeks）ごとに合わせ、週の読む速さ（語数の合計 × 60 ÷ 秒数の合計を四捨五入した WPM）を weeks の順に返す。
- * 週に日が無い・秒数の合計が 0 の週は null。どの週にも入らない日は捨てる
+ * 初めての提出を読む速さの計算に入れるかを判定する。読まずに提出したとみなす挑戦（答えなかった設問がある・速さが MAX_COUNTABLE_WORDS_PER_MINUTE WPM を超える）と、かかった時間が 0 秒の挑戦は false
+ */
+const isReadingSpeedCountable = (attempt: ReadingSpeedAttempt): boolean =>
+  attempt.unansweredQuestionCount === 0
+  && attempt.elapsedSeconds > 0
+  && attempt.wordCount * 60 <= MAX_COUNTABLE_WORDS_PER_MINUTE * attempt.elapsedSeconds
+
+/**
+ * 問題ごとの初めての提出を週（weeks）ごとに合わせ、週の読む速さ（語数の合計 × 60 ÷ 秒数の合計を四捨五入した WPM）を weeks の順に返す。
+ * isReadingSpeedCountable で入れないとした提出と、どの週にも入らない提出は捨て、入れる提出が無い週は null
  */
 export const summarizeWeeklyReadingSpeed = ({
-  days,
+  attempts,
   weeks,
 }: {
-  days: readonly ReadingSpeedDay[]
+  attempts: readonly ReadingSpeedAttempt[]
   weeks: readonly WeekRange[]
-}): WeeklyReadingSpeed[] =>
-  weeks.map((week) => {
-    const weekDays = days.filter((day) => week.start <= day.studyDate && day.studyDate <= week.end)
-    const wordCount = weekDays.reduce((sum, day) => sum + day.wordCount, 0)
-    const elapsedSeconds = weekDays.reduce((sum, day) => sum + day.elapsedSeconds, 0)
+}): WeeklyReadingSpeed[] => {
+  const countableAttempts = attempts.filter(isReadingSpeedCountable)
+  return weeks.map((week) => {
+    const weekAttempts = countableAttempts.filter((attempt) => week.start <= attempt.studyDate && attempt.studyDate <= week.end)
+    const wordCount = weekAttempts.reduce((sum, attempt) => sum + attempt.wordCount, 0)
+    const elapsedSeconds = weekAttempts.reduce((sum, attempt) => sum + attempt.elapsedSeconds, 0)
     return { ...week, wordsPerMinute: calculateWordsPerMinute(wordCount, elapsedSeconds) }
   })
+}
 
 /**
  * 詳しい分析を見られない人（Free）に返す見本を作る。本人の記録は使わず、決まった値を weeks（古い順。最後が今週）と today（YYYY-MM-DD）の日付に当てる。

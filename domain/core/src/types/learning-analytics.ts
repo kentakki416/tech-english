@@ -20,12 +20,15 @@ export type TagAccuracyCount = AccuracyCount & { tag: Pick<Tag, "id" | "name"> }
 export type TagAccuracy = TagAccuracyCount & { accuracyPercent: number | null }
 
 /**
- * 学習した日（studyDate）に初めて提出した問題の、本文の語数の合計（wordCount）と、かかった秒数の合計（elapsedSeconds）
+ * 読む速さを求める元にする、問題ごとの初めての提出 1 件。wordCount は本文の語数、unansweredQuestionCount は答えなかった設問の数
  */
-export type ReadingSpeedDay = { elapsedSeconds: number; studyDate: string; wordCount: number }
+export type ReadingSpeedAttempt = Pick<SubmittedReadingAttempt, "elapsedSeconds" | "studyDate"> & {
+  unansweredQuestionCount: number
+  wordCount: Passage["wordCount"]
+}
 
 /**
- * 週の読む速さ（WPM）。その週に初めて提出した問題が無ければ null
+ * 週の読む速さ（WPM）。その週に、読む速さの計算に入れる初めての提出が無ければ null
  */
 export type WeeklyReadingSpeed = WeekRange & { wordsPerMinute: number | null }
 
