@@ -34,7 +34,7 @@ Postgres の ORM とマイグレーションツール（`drizzle-orm` / `drizzle
 
 最初は Prisma を使っていた。**スキーマを TypeScript で書き、`@repo/domain` の定数を DB の定義にも使うため**に Drizzle に移った。
 
-- 会員種別のような値の集合は `@repo/domain` が唯一の定義元。Drizzle のスキーマは TS なので、その定数から**列の型と `CHECK` 制約を作れる**（[後述](#enum-的な列は-const-から-check-制約を作る)）。Prisma のスキーマは独自の言語（`schema.prisma`）で、TS の定数を参照できず、値を書き写すことになる
+- プランのような値の集合は `@repo/domain` が唯一の定義元。Drizzle のスキーマは TS なので、その定数から**列の型と `CHECK` 制約を作れる**（[後述](#enum-的な列は-const-から-check-制約を作る)）。Prisma のスキーマは独自の言語（`schema.prisma`）で、TS の定数を参照できず、値を書き写すことになる
 - Prisma は `prisma generate` で client を生成してから使う。build・Docker・CI のそれぞれに生成のステップが要り、`@prisma/client` の peer 依存を消すための `.pnpmfile.cjs` も持っていた。Drizzle はスキーマの TS をそのまま import するので生成が無い
 
 移行は 2 段階で行った。Repository を interface で切ってあったので、Drizzle の実装を足して DI を切り替えるだけで済んだ。
@@ -119,26 +119,25 @@ drizzle-kit は `migration.sql` を 1 つのトランザクションで流すの
 
 ### enum 的な列は const から CHECK 制約を作る
 
-会員種別のような値の集合は `@repo/domain` が唯一の定義元（[`domain/core/README.md`](../../domain/core/README.md)）。domain の定数から **列の型と DB の `CHECK` 制約の両方**を作り、値を書き写さない。Postgres の `enum` 型（`pgEnum`）は値の削除・リネームが難しいので使わない。
+プランのような値の集合は `@repo/domain` が唯一の定義元（[`domain/core/README.md`](../../domain/core/README.md)）。domain の定数から **列の型と DB の `CHECK` 制約の両方**を作り、値を書き写さない。Postgres の `enum` 型（`pgEnum`）は値の削除・リネームが難しいので使わない。
 
 ```ts
-/** src/drizzle/schema/user.ts（@repo/db の dependencies に @repo/domain を足す） */
+/** src/drizzle/schema/user-subscription.ts（@repo/db の dependencies に @repo/domain を足す） */
 import { sql } from "drizzle-orm"
 import { check, pgTable, text } from "drizzle-orm/pg-core"
 
-import { MEMBERSHIP_TIERS } from "@repo/domain"
+import { PLANS } from "@repo/domain"
 
-export const users = pgTable(
-  "users",
+import { joinSqlValues } from "./sql-values"
+
+export const userSubscriptions = pgTable(
+  "user_subscriptions",
   {
-    /** select 結果の型は "bronze" | "silver" | "gold" になる */
-    membershipTier: text("membership_tier", { enum: MEMBERSHIP_TIERS }).notNull(),
+    /** select 結果の型は "free" | "pro" になる */
+    plan: text("plan", { enum: PLANS }).notNull(),
   },
   (table) => [
-    check(
-      "users_membership_tier_check",
-      sql`${table.membershipTier} IN (${sql.join(MEMBERSHIP_TIERS.map((tier) => sql`${tier}`), sql`, `)})`,
-    ),
+    check("user_subscriptions_plan_check", sql`${table.plan} IN (${joinSqlValues(PLANS)})`),
   ],
 )
 ```
@@ -146,12 +145,12 @@ export const users = pgTable(
 `db:generate` は次の SQL を生成する。
 
 ```sql
-CONSTRAINT "users_membership_tier_check" CHECK ("membership_tier" IN ('bronze', 'silver', 'gold'))
+CONSTRAINT "user_subscriptions_plan_check" CHECK ("plan" IN ('free', 'pro'))
 ```
 
 - **値を足したら `db:generate` する。** `CHECK` を差し替える SQL（`DROP CONSTRAINT ..., ADD CONSTRAINT ...`）が自動で生成される。差し替え時に既存の全行を検査するので、行数の多いテーブルでは [`NOT VALID` を使う書き方](#行数の多いテーブルで書き込みを止める変更)にする
 - 値を消すときは、その値を持つ行が残っているとマイグレーションが失敗する（不正な状態のまま進まない）
-- DB が値を保証するので、Repository で `isMembershipTier` による検証は不要
+- DB が値を保証するので、Repository で `isPlan` による検証は不要
 - **domain に値を足すと API 契約も変わる。** 値の追加は API 契約の変更としてレビューする（`domain/core/README.md`）
 
 ### リードレプリカ
