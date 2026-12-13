@@ -1,4 +1,5 @@
 import { buildGrammarCatalog, findGrammarIllustrationIssues } from "../src/builder/build-grammar-catalog"
+import { formatContentIssue } from "../src/builder/content-issue"
 import type { BookInput, TestInput } from "../src/schema/chapter"
 import type { ExerciseInput } from "../src/schema/exercise"
 import type { FigureInput } from "../src/schema/figure"
@@ -219,13 +220,33 @@ describe("buildGrammarCatalog", () => {
       expect(findErrorCodes(replaceInFile(readSampleFiles(), file, from, to))).toContain(code)
     })
 
-    it("エラーの場所に設問のキーが付く", () => {
+    it("エラーの場所にファイルの行と設問のキーが付く", () => {
       const files = replaceInFile(readSampleFiles(), BASICS, "    answer: 1\n", "    answer: 4\n")
 
       const { catalog, issues } = buildGrammarCatalog({ files })
 
       expect(catalog).toBeNull()
-      expect(issues).toEqual([expect.objectContaining({ code: "schema_invalid", level: "error", where: `${BASICS}#error-thrown` })])
+      expect(issues).toEqual([expect.objectContaining({ code: "schema_invalid", level: "error", where: `${BASICS}:50行#error-thrown` })])
+    })
+
+    it.each([
+      ["欄の抜け", BASICS, "    mistake_ja: \"「エラーを投げる」", "    # mistake_ja: \"「エラーを投げる」", `${BASICS}:44行#error-thrown: mistake_ja が無い（必ず書く）`],
+      ["型の違い", BASICS, "    answer: 1\n", "    answer: \"1\"\n", `${BASICS}:50行#error-thrown: answer は数で書く（文字が書かれている）`],
+      [
+        "選択肢の数の違い",
+        BASICS,
+        "[\"throws\", \"is thrown\", \"is throwing\", \"has thrown\"]",
+        "[\"throws\", \"is thrown\", \"is throwing\"]",
+        `${BASICS}:49行#error-thrown: choices は 4 個（今は 3 個）`,
+      ],
+      ["知らない項目", BASICS, "kind: read\n", "kind: read\nlevel: easy\n", `${BASICS}:6行: 知らない項目 level（書き間違いか、ここには書けない項目）`],
+      ["章末テストの範囲の外の数", TEST, "minutes: 10\n", "minutes: 30\n", `${TEST}:3行: minutes は 20 以下（今は 30）`],
+      ["文字の欄に数", TEST, "title: 章末テスト：受動態\n", "title: 404\n", `${TEST}:2行: title は文字で書く（数が書かれている。" で囲むと文字になる）`],
+      ["一覧から選ぶ欄に文字でない値", CHAPTER, "required_plan: free", "required_plan: 1", `${CHAPTER}:4行: required_plan は free / pro のどれか（数が書かれている）`],
+    ])("%s のエラーの文は日本語で、ファイル・行・欄が分かる", (_label, file, from, to, expected) => {
+      const { issues } = buildGrammarCatalog({ files: replaceInFile(readSampleFiles(), file, from, to) })
+
+      expect(issues.map(formatContentIssue)).toEqual([`[ERROR] ${expected}（schema_invalid）`])
     })
 
     it.each([
@@ -238,6 +259,15 @@ describe("buildGrammarCatalog", () => {
       const { issues } = buildGrammarCatalog({ files })
 
       expect(issues).toContainEqual(expect.objectContaining({ code, where: `${BASICS}:${fileLine}行` }))
+    })
+
+    it("挿絵の height が 0 なら、0 より大きい数で書くエラーになる（境界値）", () => {
+      const files = rewriteYaml<SectionFrontmatterInput>(addIllustration(readSampleFiles()), BASICS, (section) => ({
+        ...section,
+        figures: section.figures.map((figure) => (figure.kind === "illustration" ? { ...figure, height: 0 } : figure)),
+      }))
+
+      expect(buildGrammarCatalog({ files }).issues).toEqual([expect.objectContaining({ code: "schema_invalid", message: "height は 0 より大きい数（今は 0）" })])
     })
 
     it("読む節の確認問題が 2 問ならエラーになる（境界値）", () => {
