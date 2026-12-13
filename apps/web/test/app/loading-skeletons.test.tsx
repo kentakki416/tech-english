@@ -56,5 +56,14 @@ describe("loading.tsx の骨組み", () => {
 
       expect(container.querySelector("img")).toBeNull()
     })
+
+    /**
+     * jsdom は :has() のスタイルを計算しないので、フッターが消えることではなく、AppShell が見る印を確かめる
+     */
+    it("読解の一覧は、読み込む間は法務のフッターを隠す印を本文に付ける", () => {
+      const { container } = render(<PassagesLoading />)
+
+      expect(container.querySelector("main[data-hides-legal-footer]")).not.toBeNull()
+    })
   })
 })

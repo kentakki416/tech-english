@@ -3,13 +3,14 @@ import { defineClassNames } from "@/libs/class-names"
 /**
  * 角丸は className ではなく radius で選ぶ。className に rounded-* を足すと、部品の既定の角丸と同じ性質を 2 つのクラスで決め、どちらが効くか読めないため
  */
-type SkeletonRadius = "card" | "control" | "full" | "md" | "xl"
+type SkeletonRadius = "card" | "control" | "full" | "md" | "sm" | "xl"
 
 const RADIUS_CLASS: Record<SkeletonRadius, string> = defineClassNames({
   card: "rounded-card",
   control: "rounded-control",
   full: "rounded-full",
   md: "rounded-md",
+  sm: "rounded-sm",
   xl: "rounded-xl",
 })
 
