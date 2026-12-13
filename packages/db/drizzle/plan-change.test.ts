@@ -16,11 +16,16 @@ const ENDS_AT = new Date("2027-01-31T00:00:00.000Z")
  */
 const buildSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription => ({
   id: 1,
+  billingInterval: null,
+  cancelAtPeriodEnd: false,
   endsAt: null,
   note: null,
   plan: "pro",
   source: "manual",
   startsAt: new Date("2026-12-01T00:00:00.000Z"),
+  status: "active",
+  stripeSubscriptionId: null,
+  trialEndsAt: null,
   userId: 7,
   createdAt: new Date("2026-12-01T00:00:00.000Z"),
   updatedAt: new Date("2026-12-01T00:00:00.000Z"),

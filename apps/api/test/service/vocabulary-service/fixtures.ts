@@ -37,6 +37,7 @@ export const createMockUserRepository = () => ({
  */
 export const createMockUserSubscriptionRepository = () => ({
   findByUserId: vi.fn<UserSubscriptionRepository["findByUserId"]>().mockResolvedValue(null),
+  upsert: vi.fn<UserSubscriptionRepository["upsert"]>(),
 })
 
 /**

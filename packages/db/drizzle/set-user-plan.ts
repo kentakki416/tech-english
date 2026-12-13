@@ -65,7 +65,21 @@ const setUserPlan = async () => {
       if (decision.subscription === "delete") {
         await tx.delete(userSubscriptions).where(eq(userSubscriptions.userId, user.id))
       } else if (decision.subscription === "upsert") {
-        const subscription = { endsAt: to.endsAt, note: args.note, plan: to.plan, source: "manual" as const, startsAt: now }
+        /**
+         * Stripe の購読の行を手の Pro で上書きするときは、Stripe の状態を残さない（残すと、終わった購読の状態で Free になる）
+         */
+        const subscription = {
+          billingInterval: null,
+          cancelAtPeriodEnd: false,
+          endsAt: to.endsAt,
+          note: args.note,
+          plan: to.plan,
+          source: "manual" as const,
+          startsAt: now,
+          status: "active" as const,
+          stripeSubscriptionId: null,
+          trialEndsAt: null,
+        }
         await tx
           .insert(userSubscriptions)
           .values({ ...subscription, userId: user.id })

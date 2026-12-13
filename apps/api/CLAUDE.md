@@ -119,6 +119,8 @@ npx dotenvx set KEY "value" -f apps/api/.env.local
 
 `COLLECT_WEB_CONTACT_URL`（任意）は admin の URL の取り込みでサイトに送る User-Agent に入れるサービスのトップの URL（`TechEnglishBot/1.0 (+{url})`）。未設定なら `FRONTEND_URL`（web のトップ）を使うので、ふつうは設定しなくてよい。
 
+決済（Stripe）の env：`STRIPE_SECRET_KEY`・`STRIPE_WEBHOOK_SECRET`・`STRIPE_PRICE_ID_MONTHLY`・`STRIPE_PRICE_ID_YEARLY` は 4 つとも入れるか、4 つとも入れない（一部だけなら `src/env.ts` が起動を止める）。入れない環境（手元・CI）では決済の API（`/api/billing/*`）だけが 503 を返し、ほかは動く。production 以外ではテスト環境の鍵（`sk_test_` / `rk_test_`）だけを受ける。Stripe の API はテストでモックする（webhook の署名の検証だけは本物で、`test/fixture/stripe-billing.ts` が署名を作る）。
+
 読み上げの音声の env:
 
 | 変数 | 既定 | 説明 |

@@ -1,16 +1,16 @@
 import { sql } from "drizzle-orm"
-import { check, foreignKey, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core"
+import { check, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core"
 
 import { type Plan, PLAN_SOURCES, PLANS } from "@repo/domain"
 
 import { timestamps } from "./columns"
 import { joinSqlValues } from "./sql-values"
-import { users } from "./user"
 
 /**
  * プランの変更の履歴（追記だけ）。user_subscriptions は上書きするので、いつ Pro になり外れたかはここにしか残らない
  *
- * users の削除で cascade する（アカウント削除で履歴も消すため）。
+ * users に外部キーを張らず、アカウントを削除しても行を残す（削除と一緒に消してよいかは帳簿の保存の義務と合わせて確かめる）。
+ * 行を足すのは、同じトランザクションで users の行があることを確かめた後だけ。
  */
 export const userPlanChanges = pgTable(
   "user_plan_changes",
@@ -32,13 +32,6 @@ export const userPlanChanges = pgTable(
     ...timestamps,
   },
   (table) => [
-    foreignKey({
-      columns: [table.userId],
-      foreignColumns: [users.id],
-      name: "user_plan_changes_user_id_fkey",
-    })
-      .onDelete("cascade")
-      .onUpdate("cascade"),
     index("user_plan_changes_user_id_changed_at_idx").on(table.userId, table.changedAt),
     /**
      * Free に期限は無い

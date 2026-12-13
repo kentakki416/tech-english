@@ -15,8 +15,8 @@ import {
   sourceDocuments,
   sources,
   streakRescues,
+  stripeCustomers,
   userGoals,
-  userPlanChanges,
   userSubscriptions,
   vocabularyCards,
   vocabularyReviews,
@@ -283,18 +283,11 @@ export const USER_OWNED_TABLES: readonly UserOwnedTable[] = [
     tableName: "user_subscriptions",
   },
   {
-    countRows: async (userId) => testDb.$count(userPlanChanges, eq(userPlanChanges.userId, userId)),
+    countRows: async (userId) => testDb.$count(stripeCustomers, eq(stripeCustomers.userId, userId)),
     seed: async (userId) => {
-      await testDb.insert(userPlanChanges).values({
-        changedAt: new Date("2026-12-01T00:00:00.000Z"),
-        fromPlan: "free",
-        reason: "テスター",
-        source: "manual",
-        toPlan: "pro",
-        userId,
-      })
+      await testDb.insert(stripeCustomers).values({ stripeCustomerId: `cus_owned_${userId}`, userId })
     },
-    tableName: "user_plan_changes",
+    tableName: "stripe_customers",
   },
   {
     countRows: async (userId) => testDb.$count(streakRescues, eq(streakRescues.userId, userId)),

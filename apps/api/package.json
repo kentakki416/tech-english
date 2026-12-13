@@ -43,6 +43,7 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
     "robots-parser": "^3.0.1",
+    "stripe": "^23.2.0",
     "undici": "^7.16.0",
     "uuid": "^13.0.0",
     "wink-eng-lite-web-model": "^1.8.1",

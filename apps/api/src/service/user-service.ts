@@ -1,8 +1,10 @@
 import { User } from "@repo/domain"
-import { err, ok, Result, unauthorizedError } from "@repo/errors"
+import { err, ok, Result, serviceUnavailableError, unauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import { RefreshTokenRepository, UserRepository } from "../repository"
+import type { IStripeBillingClient } from "../client/stripe-billing"
+import { BILLING_USER_LOCK_TIMEOUT_MS } from "../const"
+import { RefreshTokenRepository, StripeCustomerRepository, TransactionRunner, UserRepository } from "../repository"
 
 type RefreshVerifier = (token: string) => { jti: string; userId: number } | null
 
@@ -59,13 +61,21 @@ export const updateUserTimezone = async (
 }
 
 /**
- * ユーザーを削除し、渡された refresh token が本人のものなら失効させる。既に無いユーザーでも成功を返す
+ * ユーザーを削除し、渡された refresh token が本人のものなら失効させる。既に無いユーザーでも成功を返す。
+ * ユーザーの行をロックした中で、Stripe の顧客があれば、削除の前に開いている申し込み（Checkout）を閉じ、終わっていない購読をすべて即時に解約する。
+ * Stripe の呼び出しに失敗したら throw して削除しない。顧客があるのに決済をつないでいない（解約できない）環境では 503 を返して削除しない
  */
 export const deleteUser = async (
   userId: number,
   input: { refreshToken?: string },
-  repo: { refreshTokenRepository: RefreshTokenRepository; userRepository: UserRepository },
-  verifier: RefreshVerifier
+  repo: {
+    refreshTokenRepository: RefreshTokenRepository
+    stripeCustomerRepository: StripeCustomerRepository
+    transactionRunner: TransactionRunner
+    userRepository: UserRepository
+  },
+  verifier: RefreshVerifier,
+  deps: { stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<void>> => {
   /**
    * 既に無いユーザーでも成功にする（二重送信・削除済みの端末から呼ばれても同じ結果になる）。
@@ -73,7 +83,27 @@ export const deleteUser = async (
    */
   const user = await repo.userRepository.findById(userId)
   if (user) {
-    await repo.userRepository.deleteById(userId)
+    const deleted = await repo.transactionRunner.run(async (tx): Promise<Result<void>> => {
+      /**
+       * 同じユーザーの申し込み（Checkout）と 1 つずつ進め、Checkout を閉じた後に新しい Checkout が開かないようにする
+       */
+      if (!(await repo.userRepository.lockUser(userId, tx))) return ok(undefined)
+      /**
+       * 先に消すと、Stripe の請求だけが続き、利用者は解約の画面にも入れなくなる
+       */
+      const customer = await repo.stripeCustomerRepository.findByUserId(userId, { tx })
+      if (customer !== null) {
+        if (deps.stripeBillingClient === null) return err(serviceUnavailableError("Billing is not configured"))
+        /**
+         * 先に閉じるのは、解約した後に開いていた Checkout が完了して、顧客の行の無い購読（請求だけが続く）ができないようにするため
+         */
+        await deps.stripeBillingClient.expireOpenCheckoutSessions(customer.stripeCustomerId)
+        await deps.stripeBillingClient.cancelUnfinishedSubscriptions(customer.stripeCustomerId)
+      }
+      await repo.userRepository.deleteById(userId, tx)
+      return ok(undefined)
+    }, { lockTimeoutMs: BILLING_USER_LOCK_TIMEOUT_MS })
+    if (!deleted.ok) return deleted
   }
 
   /**
