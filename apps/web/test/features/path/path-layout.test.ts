@@ -3,6 +3,7 @@ import {
   buildNextCardTrackMargin,
   buildTileLeft,
   buildTileX,
+  calculateCageRevealTarget,
   calculateCardBottomInset,
   calculateScrollTarget,
   calculateSwing,
@@ -261,6 +262,39 @@ describe("calculateScrollTarget", () => {
     it("帯が丸ごと隠れるか丸ごと見える位置なら、ずらさない", () => {
       expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 503, top: 300 }, viewportHeight: 812 })).toBe(575)
       expect(calculateScrollTarget({ actionBottom: 960, bottomInset: 72, cardBottom: 1000, elementTop: 900, scrollY: 0, stickyBand: STICKY_BAND, topInset: 60, unitHeader: { bottom: 903, top: 700 }, viewportHeight: 812 })).toBe(575)
+    })
+  })
+})
+
+describe("calculateCageRevealTarget", () => {
+  /**
+   * 812px の画面で、上のバーと縮めた帯（120px）と下のタブ（72px）を除いた範囲
+   */
+  const VISIBLE = { bottom: 740, top: 120 }
+
+  describe("正常系", () => {
+    it("籠が画面の上の外にあれば、籠の上に出る開く動きと跳び立つマスを合わせた範囲を、見える範囲の中ほどに置く位置を返す", () => {
+      expect(calculateCageRevealTarget({ cage: { bottom: -248, top: -300 }, fromTile: { bottom: -354, top: -420 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBe(436)
+    })
+
+    it("跳び立つマスと籠が見える範囲に入りきらなければ、籠の下端を見える範囲の下端にそろえる", () => {
+      expect(calculateCageRevealTarget({ cage: { bottom: -248, top: -300 }, fromTile: { bottom: -834, top: -900 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBe(212)
+    })
+  })
+
+  describe("境界値", () => {
+    it("籠が見える範囲にちょうど入っていれば動かさない", () => {
+      expect(calculateCageRevealTarget({ cage: { bottom: 740, top: 688 }, fromTile: { bottom: 500, top: 434 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBeNull()
+    })
+
+    it("ページの終わりより先へは送らない", () => {
+      expect(calculateCageRevealTarget({ cage: { bottom: 952, top: 900 }, fromTile: { bottom: 846, top: 780 }, maxScrollY: 1200, scrollY: 1000, visible: VISIBLE })).toBe(1200)
+    })
+  })
+
+  describe("異常系", () => {
+    it("ページの終わりにいて、それより先へしか送れないときは動かさない", () => {
+      expect(calculateCageRevealTarget({ cage: { bottom: 952, top: 900 }, fromTile: { bottom: 846, top: 780 }, maxScrollY: 1200, scrollY: 1200, visible: VISIBLE })).toBeNull()
     })
   })
 })

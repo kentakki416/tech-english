@@ -1,6 +1,7 @@
-import type { LearningPathCompletion } from "@repo/domain"
+import { filterVisibleGrammarCatalog, type LearningPathCompletion } from "@repo/domain"
 
 import { getGrammarPathActivityRewards } from "../../../src/service/learning-activity-service"
+import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 import { createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
@@ -15,6 +16,10 @@ const ACTIVITY_AT = new Date("2026-12-04T02:00:00.000Z")
 
 const EARLIER = new Date("2026-12-01T00:00:00.000Z")
 
+const EARLIER_ACTIVITY_AT = new Date("2026-12-03T02:00:00.000Z")
+
+const LATER = new Date("2026-12-05T02:00:00.000Z")
+
 const ACTIVITY_ID = 31
 
 const SECTION_XP = [
@@ -25,9 +30,15 @@ const SECTION_XP = [
 const UNIT_XP = { amount: 20, count: 1, kind: "unit_completed" }
 
 /**
- * 章 alpha の学習パスのマスを、キー・見出しと、そのマスでユニットを終えたかを指定して作る
+ * 章 alpha の学習パスのマスを、キー・見出しと、そのマスでユニットを終えたか・活動の前は取り残しだったかを指定して作る
  */
-const buildTile = (key: string, title: string, isUnitCompleted = false) => ({ isUnitCompleted, key, title, unitTitle: "alpha の章" })
+const buildTile = (key: string, title: string, { isUnitCompleted = false, wasStranded = false } = {}) => ({
+  isUnitCompleted,
+  key,
+  title,
+  unitTitle: "alpha の章",
+  wasStranded,
+})
 
 /**
  * 学習パスの埋まったマスを作る。キーが .test で終われば章末テストのマス、ほかは節のマスにする
@@ -128,7 +139,7 @@ describe("getGrammarPathActivityRewards", () => {
       expect(result).toEqual({
         ok: true,
         value: {
-          path: { completedTiles: [buildTile("alpha.test", "章末テスト：alpha", true)] },
+          path: { completedTiles: [buildTile("alpha.test", "章末テスト：alpha", { isUnitCompleted: true })] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
           xp: {
             breakdown: [
@@ -156,9 +167,72 @@ describe("getGrammarPathActivityRewards", () => {
           completedTiles: [
             buildTile("alpha.one", "alpha.one の名前"),
             buildTile("alpha.two", "alpha.two の名前"),
-            buildTile("alpha.test", "章末テスト：alpha", true),
+            buildTile("alpha.test", "章末テスト：alpha", { isUnitCompleted: true }),
           ],
         },
+        xp: { breakdown: [...SECTION_XP, UNIT_XP], earned: 31 },
+      })
+    })
+
+    it("活動の前に後ろのマスが埋まっていたマス（取り残し）は wasStranded", async () => {
+      const repo = setup([
+        buildCompletion("alpha.two", 10, EARLIER, 1),
+        buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 2),
+      ])
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles).toEqual([buildTile("alpha.one", "alpha.one の名前", { wasStranded: true })])
+    })
+
+    it("後の活動で後ろのマスが埋まっていても、この活動で現在地から埋めたマスは wasStranded にしない", async () => {
+      const repo = setup([
+        buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 1),
+        buildCompletion("alpha.two", 12, LATER, 2),
+      ])
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.path.completedTiles).toEqual([buildTile("alpha.one", "alpha.one の名前")])
+    })
+
+    it("飛ばした章の取り残しの章末テストのマスを先に埋めたときはユニットを終えず、後で最後の取り残しの節のマスを埋めたときにユニットを終える", async () => {
+      const repo = setup([
+        buildCompletion("beta.one", 10, EARLIER, 1),
+        buildCompletion("alpha.two", 11, EARLIER, 2),
+        buildCompletion("alpha.test", 41, EARLIER_ACTIVITY_AT, 3),
+        buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 4),
+      ])
+      /**
+       * 下書きの章 beta も出し、alpha を飛ばして beta を進めた後の学習パスにする
+       */
+      repo.grammarContentRepository.getCatalog.mockResolvedValue(filterVisibleGrammarCatalog(buildGrammarCatalogFixture(), { includeDrafts: true }))
+      repo.learningRecordRepository.findGrammarActivityFacts.mockResolvedValueOnce({
+        activityId: 41,
+        completedCorrectCount: null,
+        kind: "test",
+        sectionKey: "alpha.test",
+        studyDate: TODAY,
+        createdAt: EARLIER_ACTIVITY_AT,
+      })
+      repo.learningRecordRepository.findGrammarTestSubmissionFacts.mockResolvedValue({
+        activityId: 41,
+        correctCount: 3,
+        isFirstSubmission: true,
+        previousBestCorrectCount: null,
+        studyDate: TODAY,
+        createdAt: EARLIER_ACTIVITY_AT,
+      })
+
+      const testResult = await getGrammarPathActivityRewards(USER.id, TEST_SUBMISSION, repo, { now: FIXED_NOW })
+      const sectionResult = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(testResult.ok && testResult.value).toMatchObject({
+        path: { completedTiles: [buildTile("alpha.test", "章末テスト：alpha", { wasStranded: true })] },
+        xp: { breakdown: [{ kind: "grammar_test_completed" }, { kind: "grammar_test_correct_answers" }] },
+      })
+      expect(sectionResult.ok && sectionResult.value).toMatchObject({
+        path: { completedTiles: [buildTile("alpha.one", "alpha.one の名前", { isUnitCompleted: true, wasStranded: true })] },
         xp: { breakdown: [...SECTION_XP, UNIT_XP], earned: 31 },
       })
     })

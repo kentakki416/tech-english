@@ -154,6 +154,30 @@ describe("Pro の章の鍵", () => {
         tileStatesByUnit: { alpha: ["completed", "completed", "completed"], beta: ["completed", "current"], gamma: ["upcoming", "upcoming"] },
       })
     })
+
+    it("飛ばした章の章末テストを節より先に出すと、取り残しのマスを埋めてもユニットは終えず、最後の節でユニットを終える", async () => {
+      const { token, user } = await createTestUser()
+      await completeSectionWithCorrectAnswers(skipApp, token, "beta.one")
+      await insertProSubscription(user.id)
+
+      const testSubmission = await submitAlphaTest(token)
+      const alphaOne = await completeSectionWithCorrectAnswers(skipApp, token, "alpha.one")
+      const alphaTwo = await completeSectionWithCorrectAnswers(skipApp, token, "alpha.two")
+
+      expect(testSubmission.body.rewards.path.completed_tiles).toEqual([
+        { is_unit_completed: false, key: "alpha.test", title: "章末テスト：alpha", unit_title: "alpha の章", was_stranded: true },
+      ])
+      expect(alphaOne.body.rewards.path.completed_tiles).toEqual([
+        { is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章", was_stranded: true },
+      ])
+      expect(alphaTwo.body.rewards.path.completed_tiles).toEqual([
+        { is_unit_completed: true, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章", was_stranded: true },
+      ])
+      expect(await fetchPathTileStates(token)).toEqual({
+        currentTileKey: "beta.test",
+        tileStatesByUnit: { alpha: ["completed", "completed", "completed"], beta: ["completed", "current"], gamma: ["upcoming", "upcoming"] },
+      })
+    })
   })
 
   describe("異常系", () => {

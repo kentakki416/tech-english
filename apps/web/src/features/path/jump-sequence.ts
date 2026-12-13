@@ -30,31 +30,27 @@ export type PathDisplayState = {
  */
 export const MAX_SEQUENTIAL_JUMPS = 3
 
-type OrderedTile = {
-  isLastOfUnit: boolean
-  key: string
-  title: string
-  unitKey: string
-  unitOrder: number
-  unitTitle: string
-}
-
 /**
- * 学習パスのユニットのマスをパスの順に 1 列に並べ、各マスにユニットのキー・順・題と、ユニットの最後のマスかを付ける
+ * 演出待ちのマスのキー（埋まった順）から、api が完了とした（is_completed）ユニットごとに演出待ちで最後に埋まったマスを探し、マスのキーごとにそのユニットを返す
  */
-const flattenTiles = (units: LearningPathUnit[]): OrderedTile[] =>
-  units.flatMap(unit => unit.tiles.map((tile, tileIndex) => ({
-    isLastOfUnit: tileIndex === unit.tiles.length - 1,
-    key: tile.key,
-    title: tile.title,
-    unitKey: unit.key,
-    unitOrder: unit.order,
-    unitTitle: unit.title,
-  })))
+const findUnitCompletingTiles = ({
+  pendingTileKeys,
+  units,
+}: {
+  pendingTileKeys: string[]
+  units: LearningPathUnit[]
+}): Map<string, LearningPathUnit> =>
+  new Map(units.flatMap((unit) => {
+    if (!unit.is_completed) return []
+    const unitTileKeys = new Set(unit.tiles.map(tile => tile.key))
+    const lastPendingKey = pendingTileKeys.findLast(key => unitTileKeys.has(key))
+    return lastPendingKey === undefined ? [] : [[lastPendingKey, unit] as const]
+  }))
 
 /**
  * ボードの演出で、演出待ちのマスのキー（埋まった順）からルミが跳ぶ順を決める。MAX_SEQUENTIAL_JUMPS を超えたら最後の 1 マスだけ跳び、
- * ほかはまとめて色を変える。最後に跳ぶマスの行き先は api の現在地で、学習パスに無いキーは演出しない
+ * ほかはまとめて色を変える。最後に跳ぶマスの行き先は api の現在地で、学習パスに無いキーは演出しない。
+ * ユニットを終えるマス（findUnitCompletingTiles）を跳ぶ歩には、ユニットの完了の印を付ける
  */
 export const planJumpSequence = ({
   currentTileKey,
@@ -65,20 +61,18 @@ export const planJumpSequence = ({
   pendingTileKeys: string[]
   units: LearningPathUnit[]
 }): JumpPlan => {
-  const tilesByKey = new Map(flattenTiles(units).map(tile => [tile.key, tile]))
-  const knownPendingKeys = pendingTileKeys.filter(key => tilesByKey.has(key))
+  const pathTileKeys = new Set(units.flatMap(unit => unit.tiles.map(tile => tile.key)))
+  const knownPendingKeys = pendingTileKeys.filter(key => pathTileKeys.has(key))
+  const unitByCompletingTileKey = findUnitCompletingTiles({ pendingTileKeys: knownPendingKeys, units })
   const isCompressed = knownPendingKeys.length > MAX_SEQUENTIAL_JUMPS
   const jumpingKeys = isCompressed ? knownPendingKeys.slice(-1) : knownPendingKeys
   return {
     instantTileKeys: isCompressed ? knownPendingKeys.slice(0, -1) : [],
-    steps: jumpingKeys.map((key, index) => {
-      const tile = tilesByKey.get(key)
-      return {
-        completesUnitKey: tile?.isLastOfUnit ? tile.unitKey : null,
-        fromTileKey: key,
-        toTileKey: jumpingKeys[index + 1] ?? currentTileKey,
-      }
-    }),
+    steps: jumpingKeys.map((key, index) => ({
+      completesUnitKey: unitByCompletingTileKey.get(key)?.key ?? null,
+      fromTileKey: key,
+      toTileKey: jumpingKeys[index + 1] ?? currentTileKey,
+    })),
   }
 }
 
@@ -162,7 +156,7 @@ export const hasUnitCompletion = (plan: JumpPlan): boolean => plan.steps.some(st
 export const buildCelebrationAnnouncement = ({ plan, units }: { plan: JumpPlan, units: LearningPathUnit[] }): string => {
   const lastStep = plan.steps.at(-1)
   if (!lastStep) return ""
-  const tilesByKey = new Map(flattenTiles(units).map(tile => [tile.key, tile]))
+  const tilesByKey = new Map(units.flatMap(unit => unit.tiles.map(tile => [tile.key, tile] as const)))
   const completedCount = plan.instantTileKeys.length + plan.steps.length
   const completedText = completedCount === 1
     ? `『${tilesByKey.get(lastStep.fromTileKey)?.title}』を完了しました。`
@@ -170,9 +164,11 @@ export const buildCelebrationAnnouncement = ({ plan, units }: { plan: JumpPlan, 
   /**
    * まとめて色を変えたマスで終えたユニットも読み上げる
    */
-  const unitTexts = [...plan.instantTileKeys, ...plan.steps.map(step => step.fromTileKey)].flatMap((key) => {
-    const tile = tilesByKey.get(key)
-    return tile?.isLastOfUnit ? [`ユニット ${tile.unitOrder}『${tile.unitTitle}』を終えました。`] : []
+  const plannedTileKeys = [...plan.instantTileKeys, ...plan.steps.map(step => step.fromTileKey)]
+  const unitByCompletingTileKey = findUnitCompletingTiles({ pendingTileKeys: plannedTileKeys, units })
+  const unitTexts = plannedTileKeys.flatMap((key) => {
+    const unit = unitByCompletingTileKey.get(key)
+    return unit ? [`ユニット ${unit.order}『${unit.title}』を終えました。`] : []
   })
   const nextTile = lastStep.toTileKey === null ? undefined : tilesByKey.get(lastStep.toTileKey)
   const nextText = nextTile ? `次は『${nextTile.title}』です。` : "すべてのマスを終えました。"
@@ -180,19 +176,22 @@ export const buildCelebrationAnnouncement = ({ plan, units }: { plan: JumpPlan, 
 }
 
 /**
- * 学習パスの最後の蛍籠の状態を決める。開く演出の途中なら opening、最後のマスが完了していれば open、それ以外は closed
+ * ユニットの最後の蛍籠の状態を決める。開く演出の途中なら opening、api が完了としたユニットで、ボードの状態で全部のマスが完了なら open、それ以外は closed
  */
 export const resolveCageState = ({
   display,
   isOpening,
-  lastTileKey,
+  unit,
 }: {
   display: PathDisplayState
   isOpening: boolean
-  lastTileKey: string
+  unit: LearningPathUnit
 }): "closed" | "open" | "opening" => {
   if (isOpening) return "opening"
-  return display.completedTileKeys.has(lastTileKey) ? "open" : "closed"
+  /**
+   * 演出の途中は、ユニットの演出待ちのマスを巻き戻している間は閉じておく
+   */
+  return unit.is_completed && unit.tiles.every(tile => display.completedTileKeys.has(tile.key)) ? "open" : "closed"
 }
 
 /**

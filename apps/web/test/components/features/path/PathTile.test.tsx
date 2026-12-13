@@ -51,6 +51,24 @@ describe("PathTile", () => {
     })
   })
 
+  describe("角の印", () => {
+    it("取り残しのマスには、未到達と形でも見分けられるよう角の印を出す", () => {
+      const { container } = render(
+        <PathTile ariaLabel="ユニット 1 マス 4 解く節 練習 未完了 約 8 分" href="/grammar/passive-voice/practice" icon="practice" isLighting={false} isReward={false} offset={10} state="stranded" tileKey="passive-voice.practice" top={400} onUnavailablePress={vi.fn()} />,
+      )
+
+      expect(container.querySelector("[data-tile-badge=\"stranded\"]")).not.toBeNull()
+    })
+
+    it("未到達のマスには角の印を出さない", () => {
+      const { container } = render(
+        <PathTile ariaLabel="ユニット 1 マス 4 解く節 練習 未到達 約 8 分" href={null} icon="practice" isLighting={false} isReward={false} offset={10} state="upcoming" tileKey="passive-voice.practice" top={400} onUnavailablePress={vi.fn()} />,
+      )
+
+      expect(container.querySelector("[data-tile-badge]")).toBeNull()
+    })
+  })
+
   describe("異常系", () => {
     it("まだ終えていない報酬のマスには ✓ を出さない", () => {
       renderRewardTile({ state: "current" })

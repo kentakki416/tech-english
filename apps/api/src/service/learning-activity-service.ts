@@ -12,6 +12,7 @@ import {
   findUnitsCompletedByTiles,
   type GrammarActivity,
   type LearningPathCompletion,
+  listStrandedTiles,
   mergeXpAwards,
   type PathActivityFacts,
   type PathProgress,
@@ -52,6 +53,7 @@ export type CompletedTileView = {
   key: string
   title: string
   unitTitle: string
+  wasStranded: boolean
 }
 
 export type LearningActivityStreakView = {
@@ -380,8 +382,8 @@ const isAutoCompletedAt = (completion: LearningPathCompletion, completedAt: Date
   completion.grammarActivityId === null && completion.completedAt.getTime() === completedAt.getTime()
 
 /**
- * この文法の活動で埋めたマス（活動の ID を持つマスと、活動の created_at に活動なしで埋めたマス）を、そのマスでユニットを終えたかと合わせて、ユニットとマスの順に返す。
- * 今のユニットに無いキーのマスは返さない。活動が記録に無ければ空
+ * この文法の活動で埋めたマス（活動の ID を持つマスと、活動の created_at に活動なしで埋めたマス）を、そのマスでユニットを終えたか・活動の前は取り残しだったかと合わせて、
+ * ユニットとマスの順に返す。今のユニットに無いキーのマスは返さない。活動が記録に無ければ空
  */
 const findGrammarPathCompletedTiles = async (
   userId: number,
@@ -402,6 +404,14 @@ const findGrammarPathCompletedTiles = async (
 
   const progress = resolveLearningPathProgress({ completions, units })
   const completedUnitByTileKey = findUnitsCompletedByTiles({ progress, tileKeys: activityTileKeys })
+  /**
+   * 後の活動で埋まったマスを入れると、この活動で現在地から埋めたマスも取り残しに見えるので、活動より前に埋まったマスだけで求める
+   */
+  const progressBeforeActivity = resolveLearningPathProgress({
+    completions: completions.filter((completion) => completion.completedAt.getTime() < activityFacts.createdAt.getTime()),
+    units,
+  })
+  const strandedTileKeys = new Set(listStrandedTiles(progressBeforeActivity).map((tile) => tile.key))
   return progress.units.flatMap((unitProgress) =>
     unitProgress.tiles
       .filter((tileProgress) => activityTileKeys.has(tileProgress.tile.key))
@@ -410,6 +420,7 @@ const findGrammarPathCompletedTiles = async (
         key: tileProgress.tile.key,
         title: tileProgress.tile.title,
         unitTitle: unitProgress.unit.title,
+        wasStranded: strandedTileKeys.has(tileProgress.tile.key),
       })))
 }
 

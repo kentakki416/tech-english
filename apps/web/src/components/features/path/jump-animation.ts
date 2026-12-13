@@ -8,7 +8,7 @@ import {
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
 } from "@/features/path/lumi-jump-keyframes"
-import type { TilePoint } from "@/features/path/path-layout"
+import { calculateCageRevealTarget, type TilePoint } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 
 /**
@@ -41,6 +41,11 @@ const REDUCED_LIGHT_MS = 200
 const LANDING_SPARK_COUNT = 6
 
 const LANDING_SPARK_RADIUS = 34
+
+/**
+ * 滑らかに送るスクロールの終わり（scrollend）を待つ上限。scrollend の無いブラウザでも、ここで先へ進む
+ */
+const SCROLL_END_TIMEOUT_MS = 1000
 
 /**
  * 着地の光の粒は真上を中心にこの角度の扇に飛ばす
@@ -86,6 +91,12 @@ const isFiniteAnimation = (animation: Animation): boolean =>
  */
 const queryTile = (board: HTMLElement, tileKey: string): HTMLElement | null =>
   board.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)
+
+/**
+ * ボードの中から、tileKey のマスのユニットの蛍籠（ユニットの最後のマスに載る）の要素を探す。無ければ null
+ */
+const queryUnitCage = (board: HTMLElement, tileKey: string): Element | null =>
+  queryTile(board, tileKey)?.parentElement?.querySelector("[data-firefly-cage]") ?? null
 
 /**
  * ボードの中から、ルミの部品（data-lumi-part）の要素を探す。無ければ null
@@ -238,12 +249,48 @@ export const waitForJumpPose = async (board: HTMLElement): Promise<void> => {
 }
 
 /**
- * 報酬のマスの蛍籠の、CSS の開く動きが終わるのを待つ Promise を返す。動きを取れなければ null
+ * tileKey のマスのユニットの蛍籠の、CSS の開く動きが終わるのを待つ Promise を返す。動きを取れなければ null
  */
-export const waitForCageOpen = (board: HTMLElement, rewardTileKey: string): Promise<void> | null => {
-  const cage = queryTile(board, rewardTileKey)?.parentElement?.querySelector("[data-firefly-cage]")
+export const waitForCageOpen = (board: HTMLElement, tileKey: string): Promise<void> | null => {
+  const cage = queryUnitCage(board, tileKey)
   const animations = cage?.getAnimations({ subtree: true }).filter(isFiniteAnimation) ?? []
   return animations.length === 0 ? null : Promise.all(animations.map(waitForAnimation)).then(() => undefined)
+}
+
+/**
+ * 跳び立つマス（fromTileKey）と、そのユニットの籠が開くところを見せるスクロールの位置を、画面の要素から測って返す。
+ * 籠が画面（上下のバーと縮めた帯の scroll-margin を除く）に入っている・籠が無いときは null
+ */
+export const readCageRevealTarget = (board: HTMLElement, fromTileKey: string): number | null => {
+  const fromTile = queryTile(board, fromTileKey)
+  const cage = queryUnitCage(board, fromTileKey)
+  if (!fromTile || !cage) return null
+  const tileStyle = getComputedStyle(fromTile)
+  return calculateCageRevealTarget({
+    cage: cage.getBoundingClientRect(),
+    fromTile: fromTile.getBoundingClientRect(),
+    maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
+    scrollY: window.scrollY,
+    visible: {
+      bottom: window.innerHeight - (Number.parseFloat(tileStyle.scrollMarginBottom) || 0),
+      top: Number.parseFloat(tileStyle.scrollMarginTop) || 0,
+    },
+  })
+}
+
+/**
+ * 画面を top の位置へ送り、送り終わるまで待つ。isInstant ならすぐに送って戻る
+ */
+export const scrollWindowTo = async ({ isInstant, top }: { isInstant: boolean, top: number }): Promise<void> => {
+  if (isInstant) {
+    window.scrollTo({ behavior: "instant", top })
+    return
+  }
+  const listening = new AbortController()
+  const scrollEnded = new Promise<void>(resolve => window.addEventListener("scrollend", () => resolve(), { once: true, signal: listening.signal }))
+  window.scrollTo({ behavior: "smooth", top })
+  await Promise.race([scrollEnded, new Promise<void>(resolve => window.setTimeout(resolve, SCROLL_END_TIMEOUT_MS))])
+  listening.abort()
 }
 
 /**
