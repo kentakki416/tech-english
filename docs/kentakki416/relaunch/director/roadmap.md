@@ -1458,7 +1458,7 @@ O5 のとおり、web のサブスクを Stripe Checkout（申し込み）・Cus
   - Stripe の CLI でテスト環境の webhook を手元に流し、Free → Pro（月額）→ 解約の予約 → 期間の終わりに Free を通した記録（D5 のリクエストとレスポンスの例）
   - migration が空の DB と seed 済みの DB の両方で流れ、既存の行の `status` カラムに既定値がある（E5）
   - `GET /api/user/plan` は項目を足すだけで、mobile の型チェックが通る（B7）
-- 依存：M2-3（マージ済み）、Q22・Q23（O18 で決まった） ／ 並行：△（migration を作る PR と同時に開かない）
+- 依存：M2-3（マージ済み）、Q22・Q23（O18 で決まった） ／ 並行：△（migration を作る PR と同時に開かない）。**#319 の判定は合格（D175）。CodeRabbit の CHANGES_REQUESTED でマージ待ち**。M8-1 の完了は、Stripe のテスト環境の鍵を入れて D5（Stripe CLI で webhook を流した記録）を取った後
 
 ### M8-2 申し込みと解約の画面
 
