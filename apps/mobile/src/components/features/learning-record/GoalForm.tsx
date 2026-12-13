@@ -57,7 +57,7 @@ export function GoalForm({ goal }: { goal: Goal }) {
   const isSaving = saveState.kind === "saving"
 
   /**
-   * 入力を変えたときに、「目標を保存しました」とエラーの表示を消す。保存している間は何もしない
+   * 入力を変えたときに、「保存しました」とエラーの表示を消す。保存している間は何もしない
    */
   const markEdited = () => {
     if (!isSaving) setSaveState({ kind: "idle" })
