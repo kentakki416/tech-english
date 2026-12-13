@@ -119,10 +119,25 @@ describe("POST /api/billing/webhook", () => {
         stripeSubscriptionId: "sub_test",
       })
       /**
-       * 解約の予約はプランも期限も変えないので、履歴は Pro になったときと Free に戻ったときの 2 行
+       * 解約の予約はプランも期限も変えず、期間の終わりの削除の知らせが届く時刻には行の期限で Free になっているので、
+       * 履歴は Pro になったときの 1 行（期間の終わりまで Pro）だけ
        */
       expect(await listPlanChanges(user.id)).toEqual([
         expect.objectContaining({ endsAt: FIRST_PERIOD.currentPeriodEnd, fromPlan: "free", reason: "customer.subscription.created", source: "stripe", toPlan: "pro" }),
+      ])
+    })
+
+    it("期間の途中で購読が終わったら（即時の解約）、pro → free の履歴を足す", async () => {
+      const user = await createCustomerUser()
+      retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(FIRST_PERIOD))
+      await postSubscriptionEvent("evt_created", "customer.subscription.created")
+      retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...FIRST_PERIOD, status: "canceled" }))
+
+      const res = await postSubscriptionEvent("evt_deleted", "customer.subscription.deleted")
+
+      expect(res.status).toBe(200)
+      expect(await listPlanChanges(user.id)).toEqual([
+        expect.objectContaining({ fromPlan: "free", toPlan: "pro" }),
         expect.objectContaining({ endsAt: null, fromPlan: "pro", reason: "customer.subscription.deleted", source: "stripe", toPlan: "free" }),
       ])
     })
