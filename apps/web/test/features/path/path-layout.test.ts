@@ -3,7 +3,7 @@ import {
   buildNextCardTrackMargin,
   buildTileLeft,
   buildTileX,
-  calculateCageRevealTarget,
+  calculateStepRevealTarget,
   calculateCardBottomInset,
   calculateScrollTarget,
   calculateSwing,
@@ -266,35 +266,47 @@ describe("calculateScrollTarget", () => {
   })
 })
 
-describe("calculateCageRevealTarget", () => {
+describe("calculateStepRevealTarget", () => {
   /**
    * 812px の画面で、上のバーと縮めた帯（120px）と下のタブ（72px）を除いた範囲
    */
   const VISIBLE = { bottom: 740, top: 120 }
 
   describe("正常系", () => {
-    it("籠が画面の上の外にあれば、籠の上に出る開く動きと跳び立つマスを合わせた範囲を、見える範囲の中ほどに置く位置を返す", () => {
-      expect(calculateCageRevealTarget({ cage: { bottom: -248, top: -300 }, fromTile: { bottom: -354, top: -420 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBe(436)
+    it("籠が画面の上の外にあれば、籠の上に出る開く動きと塗るマスを合わせた範囲を、見える範囲の中ほどに置く位置を返す", () => {
+      expect(calculateStepRevealTarget({ cage: { bottom: -248, top: -300 }, tile: { bottom: -354, top: -420 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBe(436)
     })
 
-    it("跳び立つマスと籠が見える範囲に入りきらなければ、籠の下端を見える範囲の下端にそろえる", () => {
-      expect(calculateCageRevealTarget({ cage: { bottom: -248, top: -300 }, fromTile: { bottom: -834, top: -900 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBe(212)
+    it("塗るマスと籠が見える範囲に入りきらなければ、籠の下端を見える範囲の下端にそろえる", () => {
+      expect(calculateStepRevealTarget({ cage: { bottom: -248, top: -300 }, tile: { bottom: -834, top: -900 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBe(212)
+    })
+
+    it("籠が見えていても、塗るマスが見える範囲の外なら、マスと籠を合わせた範囲を見える範囲の中ほどに置く", () => {
+      expect(calculateStepRevealTarget({ cage: { bottom: 600, top: 548 }, tile: { bottom: 100, top: 34 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBe(1087)
+    })
+
+    it("籠の無い歩（その場で塗るだけ）なら、画面の外の塗るマスを見える範囲の中ほどに置く", () => {
+      expect(calculateStepRevealTarget({ cage: null, tile: { bottom: -354, top: -420 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBe(383)
     })
   })
 
   describe("境界値", () => {
-    it("籠が見える範囲にちょうど入っていれば動かさない", () => {
-      expect(calculateCageRevealTarget({ cage: { bottom: 740, top: 688 }, fromTile: { bottom: 500, top: 434 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBeNull()
+    it("塗るマスと籠が見える範囲にちょうど入っていれば動かさない", () => {
+      expect(calculateStepRevealTarget({ cage: { bottom: 740, top: 688 }, tile: { bottom: 500, top: 434 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBeNull()
+    })
+
+    it("籠の無い歩で、塗るマスが見える範囲にちょうど入っていれば動かさない", () => {
+      expect(calculateStepRevealTarget({ cage: null, tile: { bottom: 740, top: 674 }, maxScrollY: 3000, scrollY: 1200, visible: VISIBLE })).toBeNull()
     })
 
     it("ページの終わりより先へは送らない", () => {
-      expect(calculateCageRevealTarget({ cage: { bottom: 952, top: 900 }, fromTile: { bottom: 846, top: 780 }, maxScrollY: 1200, scrollY: 1000, visible: VISIBLE })).toBe(1200)
+      expect(calculateStepRevealTarget({ cage: { bottom: 952, top: 900 }, tile: { bottom: 846, top: 780 }, maxScrollY: 1200, scrollY: 1000, visible: VISIBLE })).toBe(1200)
     })
   })
 
   describe("異常系", () => {
     it("ページの終わりにいて、それより先へしか送れないときは動かさない", () => {
-      expect(calculateCageRevealTarget({ cage: { bottom: 952, top: 900 }, fromTile: { bottom: 846, top: 780 }, maxScrollY: 1200, scrollY: 1200, visible: VISIBLE })).toBeNull()
+      expect(calculateStepRevealTarget({ cage: { bottom: 952, top: 900 }, tile: { bottom: 846, top: 780 }, maxScrollY: 1200, scrollY: 1200, visible: VISIBLE })).toBeNull()
     })
   })
 })

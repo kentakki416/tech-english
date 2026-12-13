@@ -295,26 +295,31 @@ const snapToUnitHeader = ({
 const CAGE_OPEN_OVERFLOW = 48
 
 /**
- * 籠が開くところと跳び立つマスを見せるスクロールの位置を返す。籠（cage）が見える範囲（visible。上下のバーと縮めた帯を除いた画面）に入っていれば null。
- * 入っていなければ、籠の上に出る開く動きと跳び立つマス（fromTile）を合わせた範囲を見える範囲の中ほどに置き、入りきらなければ下端をそろえて籠の側を見せる。
+ * span が見える範囲（visible）に収まっているかを判定する
+ */
+const isSpanInside = (span: VerticalSpan, visible: VerticalSpan): boolean => span.top >= visible.top && span.bottom <= visible.bottom
+
+/**
+ * 1 歩で塗るマス（tile）と、ユニットを終える歩なら籠（cage）が開くところを見せるスクロールの位置を返す。マスと籠が見える範囲（visible。上下のバーと縮めた帯を除いた画面）に
+ * 入っていれば null。入っていなければ、マスと籠の上に出る開く動きを合わせた範囲を見える範囲の中ほどに置き、入りきらなければ下端をそろえて籠の側を見せる。
  * 位置は 0〜maxScrollY に収め、収めた結果が今の位置と同じなら null
  */
-export const calculateCageRevealTarget = ({
+export const calculateStepRevealTarget = ({
   cage,
-  fromTile,
   maxScrollY,
   scrollY,
+  tile,
   visible,
 }: {
-  cage: VerticalSpan
-  fromTile: VerticalSpan
+  cage: VerticalSpan | null
   maxScrollY: number
   scrollY: number
+  tile: VerticalSpan
   visible: VerticalSpan
 }): number | null => {
-  if (cage.top >= visible.top && cage.bottom <= visible.bottom) return null
-  const revealTop = Math.min(cage.top - CAGE_OPEN_OVERFLOW, fromTile.top)
-  const revealBottom = Math.max(cage.bottom, fromTile.bottom)
+  if (isSpanInside(tile, visible) && (cage === null || isSpanInside(cage, visible))) return null
+  const revealTop = cage === null ? tile.top : Math.min(cage.top - CAGE_OPEN_OVERFLOW, tile.top)
+  const revealBottom = cage === null ? tile.bottom : Math.max(cage.bottom, tile.bottom)
   const shift = revealBottom - revealTop <= visible.bottom - visible.top
     ? (revealTop + revealBottom - visible.top - visible.bottom) / 2
     : revealBottom - visible.bottom

@@ -1,11 +1,12 @@
 import type { LearningPathTile, LearningPathUnit } from "@/features/path/path-labels"
 
 /**
- * toTileKey が null なら次のマスが無い（パスの最後で、その場で跳ぶ）
+ * toTileKey が null なら次のマスが無い（パスの最後で、その場で跳ぶ）。isInPlace ならルミは跳ばずに toTileKey のマスに留まり、fromTileKey のマスだけを塗る
  */
 export type JumpStep = {
   completesUnitKey: string | null
   fromTileKey: string
+  isInPlace: boolean
   toTileKey: string | null
 }
 
@@ -18,15 +19,16 @@ export type JumpPlan = {
 }
 
 /**
- * 演出の途中でボードに描く状態。api の状態から演出待ちのマスを巻き戻し、1 マスずつ進める
+ * 演出の途中でボードに描く状態。api の状態から演出待ちのマスを巻き戻し、1 マスずつ進める。strandedTileKeys は、その場で塗るまで取り残しに見せるマス
  */
 export type PathDisplayState = {
   completedTileKeys: ReadonlySet<string>
   currentTileKey: string | null
+  strandedTileKeys: ReadonlySet<string>
 }
 
 /**
- * これを超えて溜まったら、最後の 1 マスだけ跳ぶ（1 マスずつ跳ぶと待たされるため）
+ * 前へ進むマスがこれを超えて溜まったら、最後の 1 マスだけ跳ぶ（1 マスずつ跳ぶと待たされるため）
  */
 export const MAX_SEQUENTIAL_JUMPS = 3
 
@@ -48,9 +50,32 @@ const findUnitCompletingTiles = ({
   }))
 
 /**
- * ボードの演出で、演出待ちのマスのキー（埋まった順）からルミが跳ぶ順を決める。MAX_SEQUENTIAL_JUMPS を超えたら最後の 1 マスだけ跳び、
- * ほかはまとめて色を変える。最後に跳ぶマスの行き先は api の現在地で、学習パスに無いキーは演出しない。
- * ユニットを終えるマス（findUnitCompletingTiles）を跳ぶ歩には、ユニットの完了の印を付ける
+ * 演出待ちのマスのキー（埋まった順）から、取り残しを埋めたマスを探す。パスでそれより後ろに、先に埋まったマス
+ * （演出待ちに無い完了のマスか、演出待ちでそれより前に並ぶマス）があるマス
+ */
+const findStrandedFillKeys = ({
+  pendingTileKeys,
+  units,
+}: {
+  pendingTileKeys: string[]
+  units: LearningPathUnit[]
+}): Set<string> => {
+  const pathTiles = units.flatMap(unit => unit.tiles)
+  const fillIndexByKey = new Map(pendingTileKeys.map((key, index) => [key, index]))
+  return new Set(pendingTileKeys.filter((key, fillIndex) => {
+    const laterTiles = pathTiles.slice(pathTiles.findIndex(tile => tile.key === key) + 1)
+    /**
+     * 埋めた時点でパスの後ろのマスが埋まっていたなら、そのマスは現在地より前の取り残しだった
+     */
+    return laterTiles.some(tile => tile.state === "completed" && (fillIndexByKey.get(tile.key) ?? -1) < fillIndex)
+  }))
+}
+
+/**
+ * ボードの演出で、演出待ちのマスのキー（埋まった順）から歩の順を決める。取り残しを埋めたマス（findStrandedFillKeys）は、ルミを跳ばさずに
+ * その場で塗る歩にする。前へ進むマスが MAX_SEQUENTIAL_JUMPS を超えたら最後の 1 マスだけ跳び、ほかはまとめて色を変える。
+ * 跳ぶ歩の行き先とその場で塗る歩でルミの留まるマスは、後ろの跳ぶマスか、無ければ api の現在地で、学習パスに無いキーは演出しない。
+ * ユニットを終えるマス（findUnitCompletingTiles）の歩には、ユニットの完了の印を付ける
  */
 export const planJumpSequence = ({
   currentTileKey,
@@ -64,14 +89,17 @@ export const planJumpSequence = ({
   const pathTileKeys = new Set(units.flatMap(unit => unit.tiles.map(tile => tile.key)))
   const knownPendingKeys = pendingTileKeys.filter(key => pathTileKeys.has(key))
   const unitByCompletingTileKey = findUnitCompletingTiles({ pendingTileKeys: knownPendingKeys, units })
-  const isCompressed = knownPendingKeys.length > MAX_SEQUENTIAL_JUMPS
-  const jumpingKeys = isCompressed ? knownPendingKeys.slice(-1) : knownPendingKeys
+  const strandedFillKeys = findStrandedFillKeys({ pendingTileKeys: knownPendingKeys, units })
+  const advancingKeys = knownPendingKeys.filter(key => !strandedFillKeys.has(key))
+  const instantTileKeys = advancingKeys.length > MAX_SEQUENTIAL_JUMPS ? advancingKeys.slice(0, -1) : []
+  const stepKeys = knownPendingKeys.filter(key => !instantTileKeys.includes(key))
   return {
-    instantTileKeys: isCompressed ? knownPendingKeys.slice(0, -1) : [],
-    steps: jumpingKeys.map((key, index) => ({
+    instantTileKeys,
+    steps: stepKeys.map((key, index) => ({
       completesUnitKey: unitByCompletingTileKey.get(key)?.key ?? null,
       fromTileKey: key,
-      toTileKey: jumpingKeys[index + 1] ?? currentTileKey,
+      isInPlace: strandedFillKeys.has(key),
+      toTileKey: stepKeys.slice(index + 1).find(nextKey => !strandedFillKeys.has(nextKey)) ?? currentTileKey,
     })),
   }
 }
@@ -88,10 +116,12 @@ export const buildSettledDisplay = ({
 }): PathDisplayState => ({
   completedTileKeys: new Set(units.flatMap(unit => unit.tiles.filter(tile => tile.state === "completed").map(tile => tile.key))),
   currentTileKey,
+  strandedTileKeys: new Set(),
 })
 
 /**
- * 演出を始める前のボードの状態を作る。演出待ちのマスを完了から外して「まだ」に戻し、最初に跳ぶマスを現在地にする。跳ぶマスが無ければ api の状態のまま
+ * 演出を始める前のボードの状態を作る。演出待ちのマスを完了から外して「まだ」（その場で塗るマスは取り残し）に戻し、最初に跳ぶマスを現在地にする。
+ * 跳ぶマスが無ければ現在地は api のまま、演出が無ければ api の状態のまま
  */
 export const rewindPendingTiles = ({
   currentTileKey,
@@ -103,12 +133,12 @@ export const rewindPendingTiles = ({
   units: LearningPathUnit[]
 }): PathDisplayState => {
   const settledDisplay = buildSettledDisplay({ currentTileKey, units })
-  const firstStep = plan.steps[0]
-  if (!firstStep) return settledDisplay
+  if (plan.steps.length === 0) return settledDisplay
   const pendingKeys = new Set([...plan.instantTileKeys, ...plan.steps.map(step => step.fromTileKey)])
   return {
     completedTileKeys: new Set([...settledDisplay.completedTileKeys].filter(key => !pendingKeys.has(key))),
-    currentTileKey: firstStep.fromTileKey,
+    currentTileKey: plan.steps.find(step => !step.isInPlace)?.fromTileKey ?? currentTileKey,
+    strandedTileKeys: new Set(plan.steps.filter(step => step.isInPlace).map(step => step.fromTileKey)),
   }
 }
 
@@ -124,17 +154,19 @@ export const applyInstantTiles = (display: PathDisplayState, tileKeys: string[])
  * ボードの状態を 1 回跳んだ後へ進める。跳び立ったマスを完了にし、行き先のマスを現在地にする
  */
 export const applyJumpStep = (display: PathDisplayState, step: JumpStep): PathDisplayState => ({
+  ...display,
   completedTileKeys: new Set([...display.completedTileKeys, step.fromTileKey]),
   currentTileKey: step.toTileKey,
 })
 
 /**
- * 演出の途中のボードで、マスに見せる状態を決める。ボードの状態で完了・現在地のマスはそのまま、巻き戻したマス（api では完了か現在地）は「未到達」、
- * 鍵・取り残しのマスは api の状態のまま
+ * 演出の途中のボードで、マスに見せる状態を決める。ボードの状態で完了・現在地のマスはそのまま、巻き戻したマス（api では完了か現在地）は、
+ * その場で塗るマス（strandedTileKeys）なら「取り残し」、ほかは「未到達」。鍵・取り残しのマスは api の状態のまま
  */
 export const resolveDisplayedTileState = (tile: LearningPathTile, display: PathDisplayState): LearningPathTile["state"] => {
   if (display.completedTileKeys.has(tile.key)) return "completed"
   if (tile.key === display.currentTileKey) return "current"
+  if (display.strandedTileKeys.has(tile.key)) return "stranded"
   if (tile.state === "completed" || tile.state === "current") return "upcoming"
   return tile.state
 }

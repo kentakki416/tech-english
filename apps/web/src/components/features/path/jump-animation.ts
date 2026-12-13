@@ -8,7 +8,7 @@ import {
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
 } from "@/features/path/lumi-jump-keyframes"
-import { calculateCageRevealTarget, type TilePoint } from "@/features/path/path-layout"
+import { calculateStepRevealTarget, type TilePoint } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 
 /**
@@ -258,19 +258,19 @@ export const waitForCageOpen = (board: HTMLElement, tileKey: string): Promise<vo
 }
 
 /**
- * 跳び立つマス（fromTileKey）と、そのユニットの籠が開くところを見せるスクロールの位置を、画面の要素から測って返す。
- * 籠が画面（上下のバーと縮めた帯の scroll-margin を除く）に入っている・籠が無いときは null
+ * 1 歩で塗るマス（tileKey）と、isCompletingUnit ならそのユニットの籠が開くところを見せるスクロールの位置を、画面の要素から測って返す。
+ * マスと籠が画面（上下のバーと縮めた帯の scroll-margin を除く）に入っている・マスが無いときは null
  */
-export const readCageRevealTarget = (board: HTMLElement, fromTileKey: string): number | null => {
-  const fromTile = queryTile(board, fromTileKey)
-  const cage = queryUnitCage(board, fromTileKey)
-  if (!fromTile || !cage) return null
-  const tileStyle = getComputedStyle(fromTile)
-  return calculateCageRevealTarget({
-    cage: cage.getBoundingClientRect(),
-    fromTile: fromTile.getBoundingClientRect(),
+export const readStepRevealTarget = ({ board, isCompletingUnit, tileKey }: { board: HTMLElement, isCompletingUnit: boolean, tileKey: string }): number | null => {
+  const tile = queryTile(board, tileKey)
+  if (!tile) return null
+  const cage = isCompletingUnit ? queryUnitCage(board, tileKey) : null
+  const tileStyle = getComputedStyle(tile)
+  return calculateStepRevealTarget({
+    cage: cage?.getBoundingClientRect() ?? null,
     maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
     scrollY: window.scrollY,
+    tile: tile.getBoundingClientRect(),
     visible: {
       bottom: window.innerHeight - (Number.parseFloat(tileStyle.scrollMarginBottom) || 0),
       top: Number.parseFloat(tileStyle.scrollMarginTop) || 0,
@@ -408,4 +408,31 @@ export const playReducedJumpStep = async ({
   const mover = queryLumiPart(board, "mover")
   cancelAnimations(mover)
   if (!isSkipped()) await waitForAnimation(mover?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: REDUCED_FADE_MS }))
+}
+
+/**
+ * ルミを動かさずに 1 歩を進める。step の元のマスに光の輪を広げて足元から黄緑に塗り（isReduced のときは輪を出さずに不透明度で現す）、
+ * 塗り始め（踏み切り）・塗り終わり（着地）・終わりの順に callbacks を呼ぶ。飛ばした後（isSkipped が true）は塗らずに最後の状態にする
+ */
+export const playInPlaceStep = async ({
+  board,
+  callbacks,
+  isReduced,
+  isSkipped,
+  step,
+}: {
+  board: HTMLElement
+  callbacks: JumpCallbacks
+  isReduced: boolean
+  isSkipped: () => boolean
+  step: JumpStep
+}): Promise<void> => {
+  const tile = queryTile(board, step.fromTileKey)
+  callbacks.onTakeoff()
+  if (tile && !isSkipped()) {
+    await Promise.all([isReduced ? undefined : animateBurst(tile), animateTileLight(tile, isReduced)].map(waitForAnimation))
+  }
+  callbacks.onLand()
+  clearTileLights(board, [step.fromTileKey])
+  callbacks.onSettle()
 }
