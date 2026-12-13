@@ -81,7 +81,7 @@ describe("GET /api/user/progress", () => {
       await insertPathCompletion(user.id, { completedAt: mondayStart, tileKey: "alpha.one", tileKind: "grammar_section" })
       await insertPathCompletion(user.id, { completedAt: mondayStart, tileKey: "alpha.two", tileKind: "grammar_section" })
       await insertPathCompletion(user.id, { completedAt: mondayStart, tileKey: "alpha.test", tileKind: "grammar_test" })
-      await insertUserGoal(user.id, { dailyMinutes: 10, studyWeekdays: [...EVERY_WEEKDAY], targetDate: addDaysToDate(today, 2), weeklyTarget: 70 })
+      await insertUserGoal(user.id, { dailyMinutes: 10, studyWeekdays: [...EVERY_WEEKDAY], targetDate: addDaysToDate(today, 2) })
 
       const res = await request(app).get("/api/user/progress").set("Authorization", `Bearer ${token}`)
 

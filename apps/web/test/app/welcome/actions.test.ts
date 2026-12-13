@@ -41,7 +41,7 @@ describe("saveWelcomeScheduleAction", () => {
     })
 
     it("目標を保存済みなら（別のタブで済ませた・戻るで開き直した）、上書きせずにホームへ移す", async () => {
-      getGoal.mockResolvedValue({ goal: { goal_text: "読めるようになる", study_schedule: null, target_date: null, weekly_metric: null, weekly_target: null } })
+      getGoal.mockResolvedValue({ goal: { goal_text: "読めるようになる", study_schedule: null, target_date: null } })
 
       await submitSchedule(["mon"], "10")
 

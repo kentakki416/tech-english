@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm"
 import { check, date, foreignKey, integer, pgTable, serial, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core"
 
-import { GOAL_METRICS, GOAL_TEXT_MAX_LENGTH, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS, type StudyDailyMinutes } from "@repo/domain"
+import { GOAL_TEXT_MAX_LENGTH, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS, type StudyDailyMinutes } from "@repo/domain"
 
 import { timestamps } from "./columns"
 import { joinSqlValues } from "./sql-values"
@@ -31,14 +31,6 @@ export const userGoals = pgTable(
      */
     targetDate: date("target_date", { mode: "string" }),
     userId: integer("user_id").notNull(),
-    /**
-     * 予定に置き換える前の週の目標。前の版の api がこの列だけを読み書きするので残す
-     */
-    weeklyMetric: text("weekly_metric", { enum: GOAL_METRICS }),
-    /**
-     * passages は問題数、minutes は分
-     */
-    weeklyTarget: integer("weekly_target"),
     ...timestamps,
   },
   (table) => [
@@ -62,11 +54,5 @@ export const userGoals = pgTable(
       "user_goals_study_weekdays_check",
       sql`cardinality(${table.studyWeekdays}) >= 1 AND ${table.studyWeekdays} <@ ARRAY[${joinSqlValues(STUDY_WEEKDAYS)}]::text[]`,
     ),
-    check("user_goals_weekly_metric_check", sql`${table.weeklyMetric} IN (${joinSqlValues(GOAL_METRICS)})`),
-    /**
-     * 週の目標の指標と値は両方あるか両方 NULL
-     */
-    check("user_goals_weekly_pair_check", sql`(${table.weeklyMetric} IS NULL) = (${table.weeklyTarget} IS NULL)`),
-    check("user_goals_weekly_target_check", sql`${table.weeklyTarget} >= 1`),
   ],
 )
