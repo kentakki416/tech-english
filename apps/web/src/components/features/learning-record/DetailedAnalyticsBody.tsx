@@ -69,7 +69,7 @@ function ReadingSpeedSection({ weeks }: { weeks: DetailedAnalytics["reading_spee
               </li>
             ))}
           </ol>
-          <p className="mt-1 text-[11px] text-fg-faint">1 本が 1 週。数字は 1 分あたりに読んだ語数（WPM）で、初めて解いた問題の語数を、設問を解く時間も含めた時間で割っています。</p>
+          <p className="mt-1 text-[11px] text-fg-faint">1 本が 1 週。数字は 1 分あたりに読んだ語数（WPM）で、初めて解き、設問に全部答えた問題の語数を、設問を解く時間も含めた時間で割っています（1 分に 1000 語を超えるものは除きます）。</p>
         </>
       ) : (
         <EmptyNote>初めての問題を解くと、週ごとの読む速さがここに並びます。</EmptyNote>

@@ -20,7 +20,7 @@ export type TagAccuracyCount = AccuracyCount & { tag: Pick<Tag, "id" | "name"> }
 export type TagAccuracy = TagAccuracyCount & { accuracyPercent: number | null }
 
 /**
- * 読む速さを求める元にする、問題ごとの初めての提出 1 件。wordCount は本文の語数、unansweredQuestionCount は答えなかった設問の数
+ * 読む速さを求める元にする、問題ごとの初めての提出 1 件。wordCount は本文の語数
  */
 export type ReadingSpeedAttempt = Pick<SubmittedReadingAttempt, "elapsedSeconds" | "studyDate"> & {
   unansweredQuestionCount: number
