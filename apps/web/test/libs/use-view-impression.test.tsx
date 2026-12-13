@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react"
 import { useRef } from "react"
 
-import { BOTTOM_NAV_ID } from "@/libs/bottom-nav"
+import { BOTTOM_NAV_BAR_ID, TOP_NAV_BAR_ID } from "@/libs/nav-bars"
 import { useViewImpression } from "@/libs/use-view-impression"
 
 import { findObserverRootMargins, stubIntersectionObserver } from "../helpers/fake-intersection-observer"
@@ -16,13 +16,13 @@ function ViewImpressionTarget() {
 }
 
 /**
- * 下のタブの要素を body に足す。height は下のタブが画面の下を覆っている高さ（640px 以上で出ていなければ 0）
+ * ナビのバー（id は TOP_NAV_BAR_ID か BOTTOM_NAV_BAR_ID）の要素を body に足す。height はバーが画面を覆っている高さ（640px 以上で出ていなければ 0）
  */
-const appendBottomNav = (height: number): void => {
-  const bottomNav = document.createElement("nav")
-  bottomNav.id = BOTTOM_NAV_ID
-  vi.spyOn(bottomNav, "getBoundingClientRect").mockReturnValue({ height } as DOMRect)
-  document.body.append(bottomNav)
+const appendNavBar = (id: string, height: number): void => {
+  const navBar = document.createElement("nav")
+  navBar.id = id
+  vi.spyOn(navBar, "getBoundingClientRect").mockReturnValue({ height } as DOMRect)
+  document.body.append(navBar)
 }
 
 beforeEach(() => {
@@ -31,7 +31,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  document.getElementById(BOTTOM_NAV_ID)?.remove()
+  document.getElementById(TOP_NAV_BAR_ID)?.remove()
+  document.getElementById(BOTTOM_NAV_BAR_ID)?.remove()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -39,22 +40,32 @@ afterEach(() => {
 describe("useViewImpression", () => {
   describe("正常系", () => {
     it("640px 未満で下のタブがあるときは、画面から下のタブの高さを下端で除いた範囲を見張る", () => {
-      appendBottomNav(57)
+      appendNavBar(BOTTOM_NAV_BAR_ID, 57)
 
       render(<ViewImpressionTarget />)
 
       expect(findObserverRootMargins()).toEqual(["0px 0px -57px 0px"])
     })
 
-    it("下のタブが出ていない（640px 以上）ときは、画面の下端まで見張る", () => {
-      appendBottomNav(0)
+    it("640px 未満で上のバーもあるときは、画面から上のバーの高さを上端で、下のタブの高さを下端で除いた範囲を見張る", () => {
+      appendNavBar(TOP_NAV_BAR_ID, 57)
+      appendNavBar(BOTTOM_NAV_BAR_ID, 91)
+
+      render(<ViewImpressionTarget />)
+
+      expect(findObserverRootMargins()).toEqual(["-57px 0px -91px 0px"])
+    })
+
+    it("バーが出ていない（640px 以上）ときは、画面の端まで見張る", () => {
+      appendNavBar(TOP_NAV_BAR_ID, 0)
+      appendNavBar(BOTTOM_NAV_BAR_ID, 0)
 
       render(<ViewImpressionTarget />)
 
       expect(findObserverRootMargins()).toEqual(["0px 0px 0px 0px"])
     })
 
-    it("下のタブの無い画面では、画面の下端まで見張る", () => {
+    it("バーの無い画面では、画面の端まで見張る", () => {
       render(<ViewImpressionTarget />)
 
       expect(findObserverRootMargins()).toEqual(["0px 0px 0px 0px"])

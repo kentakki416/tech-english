@@ -10,8 +10,14 @@ import type { PlanPageEntryPoint } from "./plan-page"
  */
 export type ProUpsell = {
   feature: string
-  surface: Extract<PlanPageEntryPoint, "locked_chapter" | "playback_rate">
+  surface: Extract<PlanPageEntryPoint, "daily_limit_wall" | "locked_chapter" | "playback_rate">
   text: string
+}
+
+export const DAILY_LIMIT_UPSELL: ProUpsell = {
+  feature: PLAN_LIMIT_ERROR_CODES.dailyNewPassages,
+  surface: "daily_limit_wall",
+  text: "Pro なら 1 日に何問でも解けます",
 }
 
 export const LOCKED_CHAPTER_UPSELL: ProUpsell = {

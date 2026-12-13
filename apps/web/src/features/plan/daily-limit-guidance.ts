@@ -2,10 +2,6 @@ import { errorResponseSchema, type StartAttemptLimitErrorDetail, startAttemptLim
 
 import type { LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 
-export const DAILY_LIMIT_UPSELL_SURFACE = "daily_limit_wall"
-
-export const DAILY_LIMIT_UPSELL_CTA = "plan_page"
-
 /**
  * 挑戦の開始の 403 の本文（body）から、Free の 1 日の上限に当たったことの details[0] を取り出す。上限でない 403 と、読めない本文は null
  */
