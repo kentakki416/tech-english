@@ -385,20 +385,20 @@ describe("shouldAutoCompleteGrammarTile", () => {
 
 describe("summarizePathReach", () => {
   describe("正常系", () => {
-    it("何も埋まっていなければ、最初のユニットが現在地で、終えたユニットは 0", () => {
-      expect(summarizePathReach(resolveProgress())).toEqual({ completedUnitCount: 0, currentUnitNumber: 1, unitStates: ["current", "upcoming"] })
+    it("何も埋まっていなければ、最初のユニットが現在地で、終えたユニットは 0・始めていない", () => {
+      expect(summarizePathReach(resolveProgress())).toEqual({ completedUnitCount: 0, currentUnitNumber: 1, hasStarted: false, unitStates: ["current", "upcoming"] })
     })
 
     it("最初のユニットを終えたら、次のユニットが現在地", () => {
       const progress = resolveProgress([buildCompletion("c1.basics", "2026-12-01T00:00:00Z"), buildCompletion("c1.test", "2026-12-02T00:00:00Z")])
 
-      expect(summarizePathReach(progress)).toEqual({ completedUnitCount: 1, currentUnitNumber: 2, unitStates: ["completed", "current"] })
+      expect(summarizePathReach(progress)).toEqual({ completedUnitCount: 1, currentUnitNumber: 2, hasStarted: true, unitStates: ["completed", "current"] })
     })
 
     it("後ろのマスを先に埋めて取り残しがあるユニットは stranded", () => {
       const progress = resolveProgress([buildCompletion("c2.basics", "2026-12-01T00:00:00Z")])
 
-      expect(summarizePathReach(progress)).toEqual({ completedUnitCount: 0, currentUnitNumber: 2, unitStates: ["stranded", "current"] })
+      expect(summarizePathReach(progress)).toEqual({ completedUnitCount: 0, currentUnitNumber: 2, hasStarted: true, unitStates: ["stranded", "current"] })
     })
   })
 
@@ -409,13 +409,13 @@ describe("summarizePathReach", () => {
         { lockedUnitKeys: new Set(["c2"]) },
       )
 
-      expect(summarizePathReach(progress)).toEqual({ completedUnitCount: 1, currentUnitNumber: null, unitStates: ["completed", "locked"] })
+      expect(summarizePathReach(progress)).toEqual({ completedUnitCount: 1, currentUnitNumber: null, hasStarted: true, unitStates: ["completed", "locked"] })
     })
 
     it("全部のユニットを終えたら、現在地のユニットは null", () => {
       const progress = resolveProgress(["c1.basics", "c1.test", "c2.basics", "c2.test"].map((key) => buildCompletion(key, "2026-12-01T00:00:00Z")))
 
-      expect(summarizePathReach(progress)).toEqual({ completedUnitCount: 2, currentUnitNumber: null, unitStates: ["completed", "completed"] })
+      expect(summarizePathReach(progress)).toEqual({ completedUnitCount: 2, currentUnitNumber: null, hasStarted: true, unitStates: ["completed", "completed"] })
     })
   })
 })

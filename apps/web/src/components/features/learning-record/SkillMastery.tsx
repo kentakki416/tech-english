@@ -8,13 +8,22 @@ import { formatAccuracyPercent } from "@/libs/format"
 
 type Mastery = LearningProgress["mastery"]
 
+/**
+ * ユニットの状態の点。色だけで見分けないよう、塗り・半分の塗り・輪・点線の形を変える
+ */
 const PATH_UNIT_DOT_CLASS: Record<PathUnitState, string> = {
   completed: "border-primary bg-primary",
   current: "border-primary bg-transparent ring-2 ring-primary/40",
   locked: "border-dashed border-line-control bg-transparent",
-  stranded: "border-primary/60 bg-primary/30",
+  stranded: "border-primary bg-linear-to-r from-primary from-50% to-transparent to-50%",
   upcoming: "border-line-control bg-transparent",
 }
+
+/**
+ * 凡例に出す状態の順。取り残しと鍵は、そのユニットがあるときだけ出す
+ */
+const PATH_UNIT_LEGEND_STATES: readonly PathUnitState[] = ["completed", "current", "stranded", "upcoming", "locked"]
+const OPTIONAL_LEGEND_STATES: ReadonlySet<PathUnitState> = new Set(["locked", "stranded"])
 
 /**
  * 到達度の 1 枚のカード。見出しの横に行き先のリンク、下に中身を並べる
@@ -104,12 +113,12 @@ export function SkillMastery({ mastery }: { mastery: Mastery }) {
             ))}
           </ol>
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-fg-faint">
-            <li className="flex items-center gap-1"><span aria-hidden className={`size-2.5 rounded-full border-2 ${PATH_UNIT_DOT_CLASS.completed}`} />終えた</li>
-            <li className="flex items-center gap-1"><span aria-hidden className={`size-2.5 rounded-full border-2 ${PATH_UNIT_DOT_CLASS.current}`} />学習中</li>
-            <li className="flex items-center gap-1"><span aria-hidden className={`size-2.5 rounded-full border-2 ${PATH_UNIT_DOT_CLASS.upcoming}`} />これから</li>
-            {path.unit_states.includes("locked") && (
-              <li className="flex items-center gap-1"><span aria-hidden className={`size-2.5 rounded-full border-2 ${PATH_UNIT_DOT_CLASS.locked}`} />Pro</li>
-            )}
+            {PATH_UNIT_LEGEND_STATES.filter(state => !OPTIONAL_LEGEND_STATES.has(state) || path.unit_states.includes(state)).map(state => (
+              <li key={state} className="flex items-center gap-1">
+                <span aria-hidden className={`size-2.5 rounded-full border-2 ${PATH_UNIT_DOT_CLASS[state]}`} />
+                {PATH_UNIT_STATE_LABELS[state]}
+              </li>
+            ))}
           </ul>
         </MasteryCard>
       </div>

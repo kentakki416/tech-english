@@ -32,16 +32,16 @@ export const getUserProgressResponseSchema = z.object({
     .object({
       daily_minutes: z.number().int(),
       /**
-       * 見通しを止めた、今のプランでは進めない（鍵の）ユニットの番号。止めていなければ null
+       * 見通しで飛ばした、今のプランでは進めない（鍵の）終えていないユニットの数
        */
-      locked_unit_number: z.number().int().nullable(),
+      locked_unit_count: z.number().int(),
       target_date: z.string().nullable(),
       /**
        * 目標日までに終わる見込みのユニットのうち、一番先のものの番号。目標日が無い・目標日までに終わるユニットが無ければ null
        */
       target_unit_number: z.number().int().nullable(),
       /**
-       * まだ終えていないユニット（鍵のユニットの手前まで）が終わる見込みの日（YYYY-MM-DD）。定義の順
+       * まだ終えていない、鍵の無いユニットが終わる見込みの日（YYYY-MM-DD）。定義の順
        */
       units: z.array(z.object({ completion_date: z.string(), title: z.string(), unit_number: z.number().int() })),
     })
@@ -57,6 +57,10 @@ export const getUserProgressResponseSchema = z.object({
        * 現在地のマスのあるユニットの番号（1 から）。パスを終えた・進めるマスが無ければ null
        */
       current_unit_number: z.number().int().nullable(),
+      /**
+       * マスを 1 つでも埋めたか
+       */
+      has_started: z.boolean(),
       /**
        * ユニットごとの状態（定義の順）。マスの状態と同じ名前で、全部のマスを終えたら completed、現在地があれば current、鍵のマスがあれば locked、取り残しがあれば stranded
        */

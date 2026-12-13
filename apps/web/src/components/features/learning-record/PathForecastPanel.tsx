@@ -1,7 +1,9 @@
+import { Fragment } from "react"
+
 import {
   buildForecastTimeline,
-  describeForecastHeadline,
   describeForecastTarget,
+  listForecastHeadlinePhrases,
   listForecastUnitsToShow,
   type PathForecast,
 } from "@/features/learning-record/learning-progress"
@@ -49,7 +51,7 @@ function ForecastTimelineBand({ forecast, today }: { forecast: PathForecast, tod
 }
 
 /**
- * 学習パスの見通しを出す。予定が無ければ予定を決めると出ることを伝える。予定があれば、1 行の文（「このペースなら ユニット 2 は 12/16 ごろ」）と目標日に対する見込み、
+ * 学習パスの見通しを出す。予定が無ければ予定を決めると出ることを伝える。予定があれば、1 行の文（「予定どおりに学ぶと ユニット 2 は 12/16 ごろ」）と目標日に対する見込み、
  * 今日から目標日までの帯にユニットが終わる日の目盛り、ユニットごとの終わる見込みの日の一覧を出す
  */
 export function PathForecastPanel({ forecast, today }: { forecast: PathForecast | null, today: string }) {
@@ -67,7 +69,17 @@ export function PathForecastPanel({ forecast, today }: { forecast: PathForecast 
   return (
     <section aria-labelledby="path-forecast-heading">
       <h2 className="text-base font-semibold text-fg" id="path-forecast-heading">パスの見通し</h2>
-      <p className="mt-3 font-display text-xl font-extrabold text-balance text-fg [word-break:auto-phrase]">{describeForecastHeadline(forecast)}</p>
+      {/**
+        * 「ユニット」と番号の間などで改行しないよう、文節の間でだけ改行する
+        */}
+      <p className="mt-3 font-display text-xl font-extrabold text-balance text-fg">
+        {listForecastHeadlinePhrases(forecast).map((phrase, index) => (
+          <Fragment key={phrase}>
+            {index > 0 && " "}
+            <span className="whitespace-nowrap">{phrase}</span>
+          </Fragment>
+        ))}
+      </p>
       {targetMessage && <p className="mt-1 text-sm text-fg-muted">{targetMessage}</p>}
       <ForecastTimelineBand forecast={forecast} today={today} />
       {units.length > 0 && (
@@ -88,7 +100,7 @@ export function PathForecastPanel({ forecast, today }: { forecast: PathForecast 
       )}
       <p className="mt-2 text-[11px] text-fg-faint">
         予定の 1 日 {forecast.daily_minutes} 分を、残りのマスの目安の時間に当てたときの見込みです。
-        {forecast.units.length > 0 && forecast.locked_unit_number !== null && ` ユニット ${forecast.locked_unit_number} からは Pro のプランで進めます。`}
+        {forecast.units.length > 0 && forecast.locked_unit_count > 0 && ` Pro のプランで進める ${forecast.locked_unit_count} ユニットは、見通しに入れていません。`}
       </p>
     </section>
   )

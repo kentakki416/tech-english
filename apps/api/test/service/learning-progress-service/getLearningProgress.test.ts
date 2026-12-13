@@ -92,18 +92,18 @@ describe("getLearningProgress", () => {
       if (!result.ok) return
       expect(result.value).toEqual({
         /**
-         * beta の残り 19 分を毎日 10 分で、明日（10-12）から 2 日。gamma は Free では鍵なので止める
+         * beta の残り 19 分を毎日 10 分で、明日（10-12）から 2 日。gamma は Free では鍵なので飛ばす
          */
         forecast: {
           dailyMinutes: 10,
-          lockedUnitNumber: 3,
+          lockedUnitCount: 1,
           targetDate: "2026-10-13",
           targetUnitNumber: 2,
           units: [{ completionDate: "2026-10-13", title: expect.any(String), unitNumber: 2 }],
         },
         mastery: {
           grammar: { chapterCount: 3, completedChapterCount: 1 },
-          path: { completedUnitCount: 1, currentUnitNumber: 2, unitStates: ["completed", "current", "locked"] },
+          path: { completedUnitCount: 1, currentUnitNumber: 2, hasStarted: true, unitStates: ["completed", "current", "locked"] },
           reading: {
             accuracyPercent: 67,
             byDifficulty: [
@@ -135,7 +135,7 @@ describe("getLearningProgress", () => {
       expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id)
     })
 
-    it("Pro（全員 Pro の期間の中）なら鍵で止めず、最後のユニットまで見通す", async () => {
+    it("Pro（全員 Pro の期間の中）なら鍵のユニットが無く、最後のユニットまで見通す", async () => {
       const repo = setup()
       repo.grammarContentRepository.getCatalog.mockResolvedValue(CATALOG_WITH_DRAFTS)
       repo.learningRecordRepository.findPathCompletions.mockResolvedValue(ALPHA_COMPLETIONS)
@@ -148,7 +148,7 @@ describe("getLearningProgress", () => {
 
       expect(result.ok && result.value.forecast).toEqual({
         dailyMinutes: 10,
-        lockedUnitNumber: null,
+        lockedUnitCount: 0,
         targetDate: null,
         targetUnitNumber: null,
         units: [
@@ -171,7 +171,7 @@ describe("getLearningProgress", () => {
       expect(result.value.xpWeeks.map((week) => week.xp)).toEqual(Array.from({ length: 12 }, () => 0))
       expect(result.value.mastery).toEqual({
         grammar: { chapterCount: 1, completedChapterCount: 0 },
-        path: { completedUnitCount: 0, currentUnitNumber: 1, unitStates: ["current"] },
+        path: { completedUnitCount: 0, currentUnitNumber: 1, hasStarted: false, unitStates: ["current"] },
         reading: {
           accuracyPercent: null,
           byDifficulty: [1, 2, 3].map((difficulty) => ({ accuracyPercent: null, correctCount: 0, difficulty, passageCount: 0, questionCount: 0 })),

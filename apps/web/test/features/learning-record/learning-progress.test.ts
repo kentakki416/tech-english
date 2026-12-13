@@ -1,10 +1,10 @@
 import {
   buildForecastTimeline,
   buildXpTrendBars,
-  describeForecastHeadline,
   describeForecastTarget,
   describePathReachFigure,
   hasAnyXp,
+  listForecastHeadlinePhrases,
   listForecastUnitsToShow,
   type PathForecast,
   type XpWeek,
@@ -17,7 +17,7 @@ const TODAY = "2026-12-13"
  */
 const buildForecast = (overrides: Partial<PathForecast> = {}): PathForecast => ({
   daily_minutes: 15,
-  locked_unit_number: null,
+  locked_unit_count: 0,
   target_date: null,
   target_unit_number: null,
   units: [2, 3, 4, 5].map((unitNumber, index) => ({
@@ -49,24 +49,25 @@ describe("listForecastUnitsToShow", () => {
   })
 })
 
-describe("describeForecastHeadline", () => {
+describe("listForecastHeadlinePhrases", () => {
   describe("正常系", () => {
-    it("目標日までに終わるユニットがあれば、そのユニットの見込みの日", () => {
-      expect(describeForecastHeadline(buildForecast({ target_date: "2026-12-25", target_unit_number: 4 }))).toBe("このペースなら ユニット 4 は 12/24 ごろ")
+    it("目標日までに終わるユニットがあれば、予定どおりに学んだときのそのユニットの見込みの日を文節ごとに", () => {
+      expect(listForecastHeadlinePhrases(buildForecast({ target_date: "2026-12-25", target_unit_number: 4 })))
+        .toEqual(["予定どおりに学ぶと", "ユニット 4 は", "12/24 ごろ"])
     })
 
     it("無ければ、次に終わるユニットの見込みの日", () => {
-      expect(describeForecastHeadline(buildForecast())).toBe("このペースなら ユニット 2 は 12/16 ごろ")
+      expect(listForecastHeadlinePhrases(buildForecast()).join(" ")).toBe("予定どおりに学ぶと ユニット 2 は 12/16 ごろ")
     })
   })
 
   describe("異常系", () => {
-    it("見通すユニットが無く鍵で止めたなら、そのユニットから Pro で進めること", () => {
-      expect(describeForecastHeadline(buildForecast({ locked_unit_number: 7, units: [] }))).toBe("ユニット 7 からは Pro のプランで進めます")
+    it("見通すユニットが無く鍵のユニットが残っていれば、Pro で進めること", () => {
+      expect(listForecastHeadlinePhrases(buildForecast({ locked_unit_count: 2, units: [] })).join(" ")).toBe("残りのユニットは Pro のプランで 進めます")
     })
 
     it("見通すユニットが無く鍵も無ければ、パスを終えたこと", () => {
-      expect(describeForecastHeadline(buildForecast({ units: [] }))).toBe("パスのユニットをすべて終えました")
+      expect(listForecastHeadlinePhrases(buildForecast({ units: [] })).join(" ")).toBe("パスのユニットを すべて終えました")
     })
   })
 })
@@ -184,19 +185,29 @@ describe("hasAnyXp", () => {
 describe("describePathReachFigure", () => {
   describe("正常系", () => {
     it("現在地のユニットがあれば、その番号を学習中", () => {
-      expect(describePathReachFigure({ completed_unit_count: 1, current_unit_number: 2, unit_states: ["completed", "current", "upcoming"] }))
+      expect(describePathReachFigure({ completed_unit_count: 1, current_unit_number: 2, has_started: true, unit_states: ["completed", "current", "upcoming"] }))
         .toEqual({ suffix: "を学習中", value: "ユニット 2" })
     })
 
+    it("マスを 1 つも埋めていなければ、現在地のユニットはこれから", () => {
+      expect(describePathReachFigure({ completed_unit_count: 0, current_unit_number: 1, has_started: false, unit_states: ["current", "upcoming"] }))
+        .toEqual({ suffix: "はこれから", value: "ユニット 1" })
+    })
+
     it("全部のユニットを終えていれば、すべて終えた", () => {
-      expect(describePathReachFigure({ completed_unit_count: 2, current_unit_number: null, unit_states: ["completed", "completed"] }))
+      expect(describePathReachFigure({ completed_unit_count: 2, current_unit_number: null, has_started: true, unit_states: ["completed", "completed"] }))
         .toEqual({ suffix: "終えました", value: "すべて" })
     })
   })
 
   describe("異常系", () => {
+    it("進めるマスが無く取り残しだけが残っていれば、取り残しのあるユニットの数", () => {
+      expect(describePathReachFigure({ completed_unit_count: 1, current_unit_number: null, has_started: true, unit_states: ["stranded", "completed", "stranded"] }))
+        .toEqual({ suffix: "ユニットに残りのマスあり", value: "2" })
+    })
+
     it("残りが鍵のユニットだけなら、数字を出さない", () => {
-      expect(describePathReachFigure({ completed_unit_count: 1, current_unit_number: null, unit_states: ["completed", "locked"] }))
+      expect(describePathReachFigure({ completed_unit_count: 1, current_unit_number: null, has_started: true, unit_states: ["completed", "locked"] }))
         .toEqual({ suffix: "", value: "—" })
     })
   })

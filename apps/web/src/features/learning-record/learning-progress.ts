@@ -58,14 +58,14 @@ export const listForecastUnitsToShow = (forecast: PathForecast): PathForecastUni
 }
 
 /**
- * 見通しの 1 行目の文を返す。目標日までに終わるユニットがあればそのユニット、無ければ次に終わるユニットの見込みの日（`このペースなら ユニット 2 は 12/16 ごろ`）。
- * 見通すユニットが無ければ、鍵で止めたときは Pro で進めること、そうでなければパスを終えたことを返す
+ * 見通しの 1 行目の文を、文節ごとに分けて返す。目標日までに終わるユニットがあればそのユニット、無ければ次に終わるユニットの見込みの日
+ * （`予定どおりに学ぶと` `ユニット 2 は` `12/16 ごろ`）。見通すユニットが無ければ、鍵のユニットが残っていれば Pro で進めること、そうでなければパスを終えたことを返す
  */
-export const describeForecastHeadline = (forecast: PathForecast): string => {
+export const listForecastHeadlinePhrases = (forecast: PathForecast): string[] => {
   const unit = forecast.units.find(candidate => candidate.unit_number === forecast.target_unit_number) ?? forecast.units[0]
-  if (unit) return `このペースなら ユニット ${unit.unit_number} は ${formatMonthSlashDay(unit.completion_date)} ごろ`
-  if (forecast.locked_unit_number !== null) return `ユニット ${forecast.locked_unit_number} からは Pro のプランで進めます`
-  return "パスのユニットをすべて終えました"
+  if (unit) return ["予定どおりに学ぶと", `ユニット ${unit.unit_number} は`, `${formatMonthSlashDay(unit.completion_date)} ごろ`]
+  if (forecast.locked_unit_count > 0) return ["残りのユニットは", "Pro のプランで", "進めます"]
+  return ["パスのユニットを", "すべて終えました"]
 }
 
 /**
@@ -154,11 +154,16 @@ export const buildXpTrendBars = (weeks: readonly XpWeek[]): XpTrendBar[] => {
 export const hasAnyXp = (weeks: readonly XpWeek[]): boolean => weeks.some(week => week.xp > 0)
 
 /**
- * 学習パスの到達度の大きな数字（value）と後ろの言葉（suffix）を返す。現在地のユニットがあれば `ユニット 2` と `を学習中`、
- * 全部のユニットを終えていれば `すべて` と `終えました`、進めるユニットが無ければ（残りが鍵だけ）`—` と空
+ * 学習パスの到達度の大きな数字（value）と後ろの言葉（suffix）を返す。現在地のユニットがあれば `ユニット 2` と `を学習中`（マスを 1 つも埋めていなければ `はこれから`）、
+ * 全部のユニットを終えていれば `すべて` と `終えました`、進めるマスが無く取り残しのあるユニットがあればその数と `ユニットに残りのマスあり`、
+ * それ以外（残りが鍵だけ）は `—` と空
  */
 export const describePathReachFigure = (path: LearningProgress["mastery"]["path"]): { suffix: string; value: string } => {
-  if (path.current_unit_number !== null) return { suffix: "を学習中", value: `ユニット ${path.current_unit_number}` }
+  if (path.current_unit_number !== null) {
+    return { suffix: path.has_started ? "を学習中" : "はこれから", value: `ユニット ${path.current_unit_number}` }
+  }
   if (path.unit_states.length > 0 && path.completed_unit_count === path.unit_states.length) return { suffix: "終えました", value: "すべて" }
+  const strandedUnitCount = path.unit_states.filter(state => state === "stranded").length
+  if (strandedUnitCount > 0) return { suffix: "ユニットに残りのマスあり", value: String(strandedUnitCount) }
   return { suffix: "", value: "—" }
 }

@@ -36,7 +36,7 @@ const convertLearningProgressToResponse = (progress: LearningProgress): GetUserP
     ? null
     : {
       daily_minutes: progress.forecast.dailyMinutes,
-      locked_unit_number: progress.forecast.lockedUnitNumber,
+      locked_unit_count: progress.forecast.lockedUnitCount,
       target_date: progress.forecast.targetDate,
       target_unit_number: progress.forecast.targetUnitNumber,
       units: progress.forecast.units.map((unit) => ({ completion_date: unit.completionDate, title: unit.title, unit_number: unit.unitNumber })),
@@ -49,6 +49,7 @@ const convertLearningProgressToResponse = (progress: LearningProgress): GetUserP
     path: {
       completed_unit_count: progress.mastery.path.completedUnitCount,
       current_unit_number: progress.mastery.path.currentUnitNumber,
+      has_started: progress.mastery.path.hasStarted,
       unit_states: progress.mastery.path.unitStates,
     },
     reading: {

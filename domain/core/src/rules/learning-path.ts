@@ -186,13 +186,14 @@ const resolveUnitState = (unit: PathUnitProgress): PathTileState => {
 }
 
 /**
- * 学習パスのどこまで来たか（終えたユニットの数・現在地のユニットの番号・ユニットごとの状態）を返す
+ * 学習パスのどこまで来たか（終えたユニットの数・現在地のユニットの番号・マスを 1 つでも埋めたか・ユニットごとの状態）を返す
  */
 export const summarizePathReach = (progress: PathProgress): PathReach => {
   const currentUnitIndex = progress.units.findIndex((unit) => unit.tiles.some((tile) => tile.state === "current"))
   return {
     completedUnitCount: progress.units.filter((unit) => unit.isCompleted).length,
     currentUnitNumber: currentUnitIndex === -1 ? null : currentUnitIndex + 1,
+    hasStarted: progress.units.some((unit) => unit.tiles.some((tile) => tile.completedAt !== null)),
     unitStates: progress.units.map(resolveUnitState),
   }
 }

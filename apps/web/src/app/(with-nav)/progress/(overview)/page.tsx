@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * 進捗の頁。アバターと名前、今週の予定と実績（予定が無ければ予定を決めるカード）、学習パスの見通し、学習カレンダー、XP の推移、読解・単語・文法・学習パスの到達度、
+ * 進捗の頁。アバターと名前、今週の予定と実績（予定が無ければ予定を決めるカード）、学習パスの見通し（予定を決めるカードを出していて見通しも無ければ出さない）、学習カレンダー、XP の推移、読解・単語・文法・学習パスの到達度、
  * 累計と問題の種類ごとの正答率、連続学習日数・目標・最近の挑戦のパネルを表示する。
  * まだ 1 問も提出していなければ、最初の一歩の案内を出し、累計・正答率・最近の挑戦と主要ボタンは出さない
  */
@@ -67,7 +67,12 @@ export default async function ProgressPage() {
             <StudyPlanPrompt href={resolveStudyPlanSetupHref(userStats.goal)} />
           )}
 
-          <PathForecastPanel forecast={learningProgress.forecast} today={learningProgress.today} />
+          {/**
+            * 予定を決めるカードが出ていて見通しも無いときは、見通しの空の案内がカードと同じことを繰り返すので出さない
+            */}
+          {(userStats.weekly_plan !== null || learningProgress.forecast !== null) && (
+            <PathForecastPanel forecast={learningProgress.forecast} today={learningProgress.today} />
+          )}
 
           <section>
             <StudyCalendar hasStudyPlan={userStats.weekly_plan !== null} initialCalendar={calendar} />

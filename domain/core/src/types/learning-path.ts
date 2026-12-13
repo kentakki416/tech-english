@@ -74,6 +74,10 @@ export type PathReach = {
    * 現在地のマスのあるユニットの番号（1 から）。パスを終えた・進めるマスが無ければ null
    */
   currentUnitNumber: number | null
+  /**
+   * マスを 1 つでも埋めたか
+   */
+  hasStarted: boolean
   unitStates: PathTileState[]
 }
 
@@ -87,15 +91,15 @@ export type PathUnitForecast = Pick<PathUnitDefinition, "title"> & {
 
 export type PathForecast = {
   /**
-   * 見通しを止めた、鍵のマスのあるユニットの番号。止めていなければ null
+   * 見通しで飛ばした、鍵のマスのある（終えていない）ユニットの数
    */
-  lockedUnitNumber: number | null
+  lockedUnitCount: number
   /**
    * 目標日までに終わる見込みのユニットのうち、一番先のものの番号。目標日が無い・目標日までに終わるユニットが無ければ null
    */
   targetUnitNumber: number | null
   /**
-   * まだ終えていないユニット（鍵のユニットの手前まで）を定義の順に
+   * まだ終えていない、鍵の無いユニットを定義の順に
    */
   units: PathUnitForecast[]
 }

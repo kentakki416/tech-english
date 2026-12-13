@@ -43,7 +43,7 @@ describe("forecastPathCompletion", () => {
   describe("正常系", () => {
     it("明日から予定した日ごとに 1 日の分数ずつ進め、ユニットが終わる日を定義の順に返す", () => {
       expect(forecastPathCompletion({ progress: resolveProgress(), schedule: SCHEDULE, targetDate: null, today: TODAY })).toEqual({
-        lockedUnitNumber: null,
+        lockedUnitCount: 0,
         targetUnitNumber: null,
         units: [
           { completionDate: "2026-12-16", title: "U1", unitNumber: 1 },
@@ -76,11 +76,11 @@ describe("forecastPathCompletion", () => {
         .toEqual(["2026-12-14", "2026-12-16"])
     })
 
-    it("鍵のマスのあるユニットで止め、その番号を返す", () => {
-      expect(forecastPathCompletion({ progress: resolveProgress([], new Set(["c2"])), schedule: SCHEDULE, targetDate: null, today: TODAY })).toEqual({
-        lockedUnitNumber: 2,
+    it("鍵のマスのあるユニットは飛ばして先のユニットを見通し、飛ばした数を返す", () => {
+      expect(forecastPathCompletion({ progress: resolveProgress([], new Set(["c1"])), schedule: SCHEDULE, targetDate: null, today: TODAY })).toEqual({
+        lockedUnitCount: 1,
         targetUnitNumber: null,
-        units: [{ completionDate: "2026-12-16", title: "U1", unitNumber: 1 }],
+        units: [{ completionDate: "2026-12-16", title: "U2", unitNumber: 2 }],
       })
     })
   })
@@ -112,7 +112,7 @@ describe("forecastPathCompletion", () => {
         schedule: SCHEDULE,
         targetDate: "2027-01-31",
         today: TODAY,
-      })).toEqual({ lockedUnitNumber: null, targetUnitNumber: null, units: [] })
+      })).toEqual({ lockedUnitCount: 0, targetUnitNumber: null, units: [] })
     })
   })
 })

@@ -81,25 +81,25 @@ describe("GET /api/user/progress", () => {
       await insertPathCompletion(user.id, { completedAt: mondayStart, tileKey: "alpha.one", tileKind: "grammar_section" })
       await insertPathCompletion(user.id, { completedAt: mondayStart, tileKey: "alpha.two", tileKind: "grammar_section" })
       await insertPathCompletion(user.id, { completedAt: mondayStart, tileKey: "alpha.test", tileKind: "grammar_test" })
-      await insertUserGoal(user.id, { dailyMinutes: 10, studyWeekdays: [...EVERY_WEEKDAY], targetDate: addDaysToDate(today, 2) })
+      await insertUserGoal(user.id, { dailyMinutes: 10, studyWeekdays: [...EVERY_WEEKDAY], targetDate: addDaysToDate(today, 2), weeklyTarget: 70 })
 
       const res = await request(app).get("/api/user/progress").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
         /**
-         * beta の残り 19 分を毎日 10 分で、明日から 2 日。gamma は Free では鍵なので止める
+         * beta の残り 19 分を毎日 10 分で、明日から 2 日。gamma は Free では鍵なので飛ばす
          */
         forecast: {
           daily_minutes: 10,
-          locked_unit_number: 3,
+          locked_unit_count: 1,
           target_date: addDaysToDate(today, 2),
           target_unit_number: 2,
           units: [{ completion_date: addDaysToDate(today, 2), title: expect.any(String), unit_number: 2 }],
         },
         mastery: {
           grammar: { chapter_count: 3, completed_chapter_count: 1 },
-          path: { completed_unit_count: 1, current_unit_number: 2, unit_states: ["completed", "current", "locked"] },
+          path: { completed_unit_count: 1, current_unit_number: 2, has_started: true, unit_states: ["completed", "current", "locked"] },
           reading: {
             accuracy_percent: 67,
             by_difficulty: [
@@ -133,7 +133,7 @@ describe("GET /api/user/progress", () => {
       expect(res.body.xp_weeks.map((week: { xp: number }) => week.xp)).toEqual(Array.from({ length: 12 }, () => 0))
       expect(res.body.mastery).toEqual({
         grammar: { chapter_count: 3, completed_chapter_count: 0 },
-        path: { completed_unit_count: 0, current_unit_number: 1, unit_states: ["current", "upcoming", "locked"] },
+        path: { completed_unit_count: 0, current_unit_number: 1, has_started: false, unit_states: ["current", "upcoming", "locked"] },
         reading: {
           accuracy_percent: null,
           by_difficulty: [1, 2, 3].map((difficulty) => ({ accuracy_percent: null, correct_count: 0, difficulty, passage_count: 0, question_count: 0 })),
