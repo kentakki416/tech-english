@@ -10,7 +10,7 @@ import { NavLinks } from "./NavLinks"
 import { NavStatus, NavStatusPlaceholder } from "./NavStatus"
 
 /**
- * アプリの枠として、ナビ（ロゴ・連続学習日数と XP・学習の入口のリンク・アバター）と本文（children）と、その下に法務のフッターを出す。
+ * アプリの枠として、ナビ（ロゴ・連続学習日数と XP・学習の入口のリンク・アバター）と本文（children）と、その下に法務のフッターを出す（本文に `data-hides-legal-footer` の印がある読み込み中は出さない）。
  * 1024px 以上は左のサイドバー、640〜1023px はアイコンだけのサイドバー、640px 未満は上の細いバーと下のタブにし、
  * 1024px 以上でも isCompactNavPath のページではアイコンだけのサイドバーにする。連続学習日数とアバターは、読み込む間は取得後と同じ大きさの空の場所を出す
  */
@@ -62,9 +62,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         * フォーカスを戻すたびにページが上に飛ぶ。
         * 下のタブの上に張り付いた主要ボタンの区画も同じく計算に入らないので、その区画の高さ（`--bottom-action-bar-h`。既定 0）も下の scroll-margin に足す。
         * 上のバーの下に張り付いた区画の高さ（`--top-sticky-bar-h`。既定 0）も上の scroll-margin に足す。
-        * 本文が短い頁でもフッターを画面の下に置くよう、640px 未満は上のバーを除いた高さを最小にする
+        * 本文が短い頁でもフッターを画面の下に置くよう、640px 未満は上のバーを除いた高さを最小にする。
+        * 読み込み中にフッターを隠すのは、骨組みと中身で本文の高さが違う（一覧の行の数や区画の有無は取得するまで分からない）と、中身に替わるときに
+        * 画面に入っているフッターが動き、位置のずれ（CLS）になるため
         */}
-      <div className={`flex min-h-[calc(100dvh-var(--nav-bar-h))] flex-col ${LEGAL_FOOTER_HEIGHT_CLASS} pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:min-h-dvh sm:pb-0`}>
+      <div className={`flex min-h-[calc(100dvh-var(--nav-bar-h))] flex-col [&:has([data-hides-legal-footer])>footer]:hidden ${LEGAL_FOOTER_HEIGHT_CLASS} pb-[calc(var(--nav-bar-h)+env(safe-area-inset-bottom))] max-sm:**:scroll-mt-[calc(var(--nav-bar-h)+var(--top-sticky-bar-h,0px)+4px)] max-sm:**:scroll-mb-[calc(var(--nav-bar-h)+var(--bottom-action-bar-h,0px)+5px+env(safe-area-inset-bottom))] sm:min-h-dvh sm:pb-0`}>
         {/**
           * 頁の `mx-auto` の幅を、flex の子として内容の幅に縮めないよう、ブロックの箱で包む
           */}

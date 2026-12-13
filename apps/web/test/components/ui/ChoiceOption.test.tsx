@@ -20,6 +20,13 @@ describe("ChoiceOption", () => {
       expect(screen.getByText("無効にされる").getAttribute("lang")).toBe("ja")
     })
 
+    it("translation を渡すと、選択肢の文の下に和訳を lang=\"ja\" で添える", () => {
+      render(<ChoiceOption index={0} lang="en" state="default" translation="エラーを記録する" onSelect={vi.fn()}>It logs the error.</ChoiceOption>)
+
+      expect(screen.getByText("エラーを記録する").getAttribute("lang")).toBe("ja")
+      expect(screen.getByText("It logs the error.").getAttribute("lang")).toBe("en")
+    })
+
     it("正解は「正解」、選んだ不正解は「あなたの回答」の文字を出す（色だけに頼らない）", () => {
       render(
         <>

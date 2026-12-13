@@ -3,12 +3,8 @@ import type { ReactNode } from "react"
 import { defineClassNames } from "@/libs/class-names"
 import { formatChoiceLetter } from "@/libs/format"
 
+import type { ChoiceOptionState } from "./choice-option-state"
 import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
-
-/**
- * muted は採点の後の、正解でも自分の答えでもない選択肢
- */
-export type ChoiceOptionState = "correct" | "default" | "muted" | "selected" | "wrong"
 
 const BASE_CLASS = defineClassNames(`relative mb-[3px] flex min-h-14 w-full items-start gap-3 rounded-control border-2 px-3.5 py-3 text-left shadow-[0_3px_0_var(--lip-color)] transition-colors motion-reduce:transition-none ${FOCUS_RING_CLASS}`)
 
@@ -88,7 +84,7 @@ function ChoiceMarks({ isUserChoice, state }: { isUserChoice: boolean, state: Ch
 }
 
 /**
- * 4 択の選択肢を、記号（index から A〜）・文・正誤の印と、state の色で描く。
+ * 4 択の選択肢を、記号（index から A〜）・文・正誤の印と、state の色で描く。translation を渡すと文の下に和訳を添える。
  * onSelect を渡すと押せるボタンになり、押すと onSelect を呼ぶ。渡さないと押せない表示（採点の後・結果）になる
  */
 export function ChoiceOption({
@@ -97,6 +93,7 @@ export function ChoiceOption({
   isUserChoice = false,
   lang,
   state,
+  translation,
   onSelect,
 }: {
   children: ReactNode
@@ -104,6 +101,7 @@ export function ChoiceOption({
   isUserChoice?: boolean
   lang: "en" | "ja"
   state: ChoiceOptionState
+  translation?: string
   onSelect?: () => void
 }) {
   const content = (
@@ -115,7 +113,10 @@ export function ChoiceOption({
         * flex の中の空白だけの文字は見た目に出ないが、読み上げの名前では記号と文の間を空ける
         */}
       {" "}
-      <span className={`flex-1 pt-0.5 ${TEXT_CLASS[lang]} ${state === "muted" ? "text-fg-muted" : "text-fg"}`} lang={lang}>{children}</span>
+      <span className="flex flex-1 flex-col pt-0.5">
+        <span className={`${TEXT_CLASS[lang]} ${state === "muted" ? "text-fg-muted" : "text-fg"}`} lang={lang}>{children}</span>
+        {translation !== undefined && <span className="mt-1 font-ui text-[13px] leading-snug text-fg-muted" lang="ja">{translation}</span>}
+      </span>
       <ChoiceMarks isUserChoice={isUserChoice} state={state} />
     </>
   )

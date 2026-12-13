@@ -132,3 +132,9 @@ export const formatDateTimeInTimeZone = (dateTime: string, timeZone: string): st
   const findPart = (type: "day" | "hour" | "minute" | "month" | "year") => dateParts.find(part => part.type === type)?.value ?? ""
   return `${findPart("year")}年${findPart("month")}月${findPart("day")}日 ${findPart("hour")}:${findPart("minute")}`
 }
+
+/**
+ * 時刻を、端末のタイムゾーンの `19:19:54` にする（24 時制で、時・分・秒は 2 桁）
+ */
+export const formatClockTime = (date: Date): string =>
+  [date.getHours(), date.getMinutes(), date.getSeconds()].map(part => String(part).padStart(2, "0")).join(":")
