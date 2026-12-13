@@ -1,6 +1,11 @@
 import { defineClassNames } from "@/libs/class-names"
 
 /**
+ * 前後の間で折り返さない、幅の無い文字（WORD JOINER）
+ */
+const WORD_JOINER = "\u2060"
+
+/**
  * 左右の余白は、まわりの文字の大きさ（xs・sm）に合わせる
  */
 const SPACING_CLASS: Record<"sm" | "xs", string> = defineClassNames({
@@ -15,9 +20,9 @@ export function InlineSeparator({ size }: { size: "sm" | "xs" }) {
   return (
     <>
       {/**
-        * 語をつなぐ文字（U+2060）で、前の語との間で折り返さないようにする
+        * 前の語との間で折り返さないよう、WORD_JOINER でつなぐ
         */}
-      <span aria-hidden className={`${SPACING_CLASS[size]} text-fg-faint`}>{"⁠·"}</span>
+      <span aria-hidden className={`${SPACING_CLASS[size]} text-fg-faint`}>{`${WORD_JOINER}·`}</span>
       <wbr />
     </>
   )

@@ -51,7 +51,10 @@ const CELEBRATE_AFTER_LANDING_MS = 900
  */
 const UNIT_CELEBRATION_MS = 1280
 
-const REDUCED_UNIT_CELEBRATION_HOLD_MS = 600
+/**
+ * 動きを減らす設定で、籠が開いた・マスを塗った状態を見せておく時間（画面がすぐに移るので、止めないと塗った状態が一瞬で消える）
+ */
+const REDUCED_HOLD_MS = 600
 
 /**
  * ユニットを終えて止まったとき、喜ぶ絵を着地からこの時間まで残してから、開き直したときと同じ待機の絵に替える。
@@ -163,17 +166,28 @@ export function useJumpCelebration({
      */
     let scrollYBeforeReveal: number | null = null
     /**
-     * その場で塗るマスや籠を見せるために送った画面を、送る前の位置（ルミのいるマスとカードが入る位置）へ戻す。動きを減らす設定と飛ばした後はすぐに戻し、画面を離れた後は戻さない
+     * その場で塗るマスや籠を見せるために送った画面を、送る前の位置（ルミのいるマスとカードが入る位置）へ戻す。動きを減らす設定では REDUCED_HOLD_MS 止めてからすぐに戻し、
+     * 飛ばした後はすぐに戻し、画面を離れた後は戻さない
      */
     const restoreScrollAfterReveal = async () => {
       if (scrollYBeforeReveal === null || isCancelled) return
       const top = scrollYBeforeReveal
       scrollYBeforeReveal = null
+      if (isReduced) await waitUnlessSkipped(REDUCED_HOLD_MS)
       await Promise.race([scrollWindowTo({ isInstant: isReduced || isSkipping, top }), skipped])
+    }
+    /**
+     * tileKeys のマスをいっせいに塗り（飛ばした後は塗らずに）、ボードの状態で完了にして塗りの層の動きを外す
+     */
+    const paintInstantTiles = async (tileKeys: string[]) => {
+      if (!isSkipping) await playInstantLights(board, tileKeys)
+      flushSync(() => setPlayingDisplay(current => applyInstantTiles(current, tileKeys)))
+      clearTileLights(board, tileKeys)
     }
 
     /**
-     * 演出を最初から最後まで進める。先に塗るだけのマスを塗り、1 歩ずつ跳ばすかその場で塗り、ユニットを終えた歩では籠が開くのを待つ。
+     * 演出を最初から最後まで進める。先に塗るだけの前へ進むマスを塗り、1 歩ずつ跳ばすかその場で塗り（溜まった取り残しのマスは、その場で塗る歩の前にまとめて塗り）、
+     * ユニットを終えた歩では籠が開くのを待つ。
      * その場で塗るマスと、ユニットを終える歩の籠が画面の外にあるときは、その歩の前に画面を送り、籠の演出の後・次に跳ぶ前・最後に戻す。
      * 終わったら最後の状態に描き直し、演出したマスを記録する（跳んでユニットを終えて止まったときは、喜ぶ絵をしばらく残してから待機の絵に替える）
      */
@@ -181,7 +195,7 @@ export function useJumpCelebration({
       /**
        * jump の絵は最初の HTML に入れず、ここで置いて読み始める（最初の表示の画像と取り合わない）
        */
-      if (!isReduced) setHasJumpPose(true)
+      if (!isReduced && plan.steps.some(step => !step.isInPlace)) setHasJumpPose(true)
       setIsPreloadingPoses(true)
       /**
        * 動きの途中で初めて AudioContext を作ると、作る間はコマが止まるので、跳び始める前に作っておく
@@ -189,11 +203,7 @@ export function useJumpCelebration({
       soundRef.current.prepareAudioContext()
       await waitUnlessSkipped(START_DELAY_MS)
       if (isCancelled) return
-      if (plan.instantTileKeys.length > 0) {
-        if (!isSkipping) await playInstantLights(board, plan.instantTileKeys)
-        flushSync(() => setPlayingDisplay(current => applyInstantTiles(current, plan.instantTileKeys)))
-        clearTileLights(board, plan.instantTileKeys)
-      }
+      if (plan.instantTileKeys.length > 0) await paintInstantTiles(plan.instantTileKeys)
       let landedAt = 0
       for (const step of plan.steps) {
         if (!step.isInPlace) {
@@ -207,10 +217,20 @@ export function useJumpCelebration({
          * その場で塗る歩ではルミは跳ばないので、ルミの絵は変えない
          */
         const isLumiCelebrating = completesUnit && !step.isInPlace
-        const revealTarget = step.isInPlace || completesUnit ? readStepRevealTarget({ board, isCompletingUnit: completesUnit, tileKey: step.fromTileKey }) : null
+        /**
+         * まとめて塗る取り残しのマスは、その場で塗る歩と同じ画面で塗る（取り残しが溜まったときは、その場で塗る歩は最後の 1 つだけ）
+         */
+        const instantStrandedTileKeys = step.isInPlace ? plan.instantStrandedTileKeys : []
+        const revealTarget = step.isInPlace || completesUnit
+          ? readStepRevealTarget({ board, instantTileKeys: instantStrandedTileKeys, isCompletingUnit: completesUnit, tileKey: step.fromTileKey })
+          : null
         if (revealTarget !== null) {
           scrollYBeforeReveal ??= window.scrollY
           await Promise.race([scrollWindowTo({ isInstant: isReduced, top: revealTarget }), skipped])
+          if (isCancelled || isSkipping) break
+        }
+        if (instantStrandedTileKeys.length > 0) {
+          await paintInstantTiles(instantStrandedTileKeys)
           if (isCancelled || isSkipping) break
         }
         let cageOpened = Promise.resolve()
@@ -246,8 +266,10 @@ export function useJumpCelebration({
         else await playJumpStep({ board, callbacks, step })
         if (!completesUnit || isCancelled || isSkipping) continue
         if (isReduced) {
-          await waitUnlessSkipped(REDUCED_UNIT_CELEBRATION_HOLD_MS)
-          await restoreScrollAfterReveal()
+          /**
+           * 画面を戻すときは、restoreScrollAfterReveal が戻す前に止まる
+           */
+          await (scrollYBeforeReveal === null ? waitUnlessSkipped(REDUCED_HOLD_MS) : restoreScrollAfterReveal())
           continue
         }
         /**

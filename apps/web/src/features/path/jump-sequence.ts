@@ -11,9 +11,10 @@ export type JumpStep = {
 }
 
 /**
- * instantTileKeys は跳ばずにまとめて色を変えるマス
+ * instantTileKeys は跳ばずにまとめて色を変える前へ進むマス、instantStrandedTileKeys はその場で塗る歩と一緒にまとめて色を変える取り残しのマス
  */
 export type JumpPlan = {
+  instantStrandedTileKeys: string[]
   instantTileKeys: string[]
   steps: JumpStep[]
 }
@@ -28,9 +29,14 @@ export type PathDisplayState = {
 }
 
 /**
- * 前へ進むマスがこれを超えて溜まったら、最後の 1 マスだけ跳ぶ（1 マスずつ跳ぶと待たされるため）
+ * 前へ進むマス・取り残しのマスがそれぞれこれを超えて溜まったら、最後の 1 マスだけを歩にする（1 マスずつだと待たされるため）
  */
 export const MAX_SEQUENTIAL_JUMPS = 3
+
+/**
+ * 歩にするマスのキーの並びが MAX_SEQUENTIAL_JUMPS を超えたら、最後の前までのキー（まとめて色を変えるマス）を返す。超えなければ空
+ */
+const listInstantTileKeys = (tileKeys: string[]): string[] => tileKeys.length > MAX_SEQUENTIAL_JUMPS ? tileKeys.slice(0, -1) : []
 
 /**
  * 演出待ちのマスのキー（埋まった順）から、api が完了とした（is_completed）ユニットごとに演出待ちで最後に埋まったマスを探し、マスのキーごとにそのユニットを返す
@@ -73,7 +79,7 @@ const findStrandedFillKeys = ({
 
 /**
  * ボードの演出で、演出待ちのマスのキー（埋まった順）から歩の順を決める。取り残しを埋めたマス（findStrandedFillKeys）は、ルミを跳ばさずに
- * その場で塗る歩にする。前へ進むマスが MAX_SEQUENTIAL_JUMPS を超えたら最後の 1 マスだけ跳び、ほかはまとめて色を変える。
+ * その場で塗る歩にする。前へ進むマスと取り残しのマスは、それぞれ MAX_SEQUENTIAL_JUMPS を超えたら最後の 1 マスだけを歩にし、ほかはまとめて色を変える。
  * 跳ぶ歩の行き先とその場で塗る歩でルミの留まるマスは、後ろの跳ぶマスか、無ければ api の現在地で、学習パスに無いキーは演出しない。
  * ユニットを終えるマス（findUnitCompletingTiles）の歩には、ユニットの完了の印を付ける
  */
@@ -90,10 +96,11 @@ export const planJumpSequence = ({
   const knownPendingKeys = pendingTileKeys.filter(key => pathTileKeys.has(key))
   const unitByCompletingTileKey = findUnitCompletingTiles({ pendingTileKeys: knownPendingKeys, units })
   const strandedFillKeys = findStrandedFillKeys({ pendingTileKeys: knownPendingKeys, units })
-  const advancingKeys = knownPendingKeys.filter(key => !strandedFillKeys.has(key))
-  const instantTileKeys = advancingKeys.length > MAX_SEQUENTIAL_JUMPS ? advancingKeys.slice(0, -1) : []
-  const stepKeys = knownPendingKeys.filter(key => !instantTileKeys.includes(key))
+  const instantTileKeys = listInstantTileKeys(knownPendingKeys.filter(key => !strandedFillKeys.has(key)))
+  const instantStrandedTileKeys = listInstantTileKeys(knownPendingKeys.filter(key => strandedFillKeys.has(key)))
+  const stepKeys = knownPendingKeys.filter(key => !instantTileKeys.includes(key) && !instantStrandedTileKeys.includes(key))
   return {
+    instantStrandedTileKeys,
     instantTileKeys,
     steps: stepKeys.map((key, index) => ({
       completesUnitKey: unitByCompletingTileKey.get(key)?.key ?? null,
@@ -134,11 +141,11 @@ export const rewindPendingTiles = ({
 }): PathDisplayState => {
   const settledDisplay = buildSettledDisplay({ currentTileKey, units })
   if (plan.steps.length === 0) return settledDisplay
-  const pendingKeys = new Set([...plan.instantTileKeys, ...plan.steps.map(step => step.fromTileKey)])
+  const pendingKeys = new Set([...plan.instantTileKeys, ...plan.instantStrandedTileKeys, ...plan.steps.map(step => step.fromTileKey)])
   return {
     completedTileKeys: new Set([...settledDisplay.completedTileKeys].filter(key => !pendingKeys.has(key))),
     currentTileKey: plan.steps.find(step => !step.isInPlace)?.fromTileKey ?? currentTileKey,
-    strandedTileKeys: new Set(plan.steps.filter(step => step.isInPlace).map(step => step.fromTileKey)),
+    strandedTileKeys: new Set([...plan.instantStrandedTileKeys, ...plan.steps.filter(step => step.isInPlace).map(step => step.fromTileKey)]),
   }
 }
 
@@ -189,14 +196,14 @@ export const buildCelebrationAnnouncement = ({ plan, units }: { plan: JumpPlan, 
   const lastStep = plan.steps.at(-1)
   if (!lastStep) return ""
   const tilesByKey = new Map(units.flatMap(unit => unit.tiles.map(tile => [tile.key, tile] as const)))
-  const completedCount = plan.instantTileKeys.length + plan.steps.length
+  const completedCount = plan.instantTileKeys.length + plan.instantStrandedTileKeys.length + plan.steps.length
   const completedText = completedCount === 1
     ? `『${tilesByKey.get(lastStep.fromTileKey)?.title}』を完了しました。`
     : `${completedCount} つのマスを完了しました。`
   /**
    * まとめて色を変えたマスで終えたユニットも読み上げる
    */
-  const plannedTileKeys = [...plan.instantTileKeys, ...plan.steps.map(step => step.fromTileKey)]
+  const plannedTileKeys = [...plan.instantTileKeys, ...plan.instantStrandedTileKeys, ...plan.steps.map(step => step.fromTileKey)]
   const unitByCompletingTileKey = findUnitCompletingTiles({ pendingTileKeys: plannedTileKeys, units })
   const unitTexts = plannedTileKeys.flatMap((key) => {
     const unit = unitByCompletingTileKey.get(key)

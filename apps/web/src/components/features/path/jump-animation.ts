@@ -258,19 +258,30 @@ export const waitForCageOpen = (board: HTMLElement, tileKey: string): Promise<vo
 }
 
 /**
- * 1 歩で塗るマス（tileKey）と、isCompletingUnit ならそのユニットの籠が開くところを見せるスクロールの位置を、画面の要素から測って返す。
- * マスと籠が画面（上下のバーと縮めた帯の scroll-margin を除く）に入っている・マスが無いときは null
+ * 1 歩で塗るマス（tileKey）とその前にまとめて塗るマス（instantTileKeys）と、isCompletingUnit なら tileKey のユニットの籠が開くところを見せるスクロールの位置を、
+ * 画面の要素から測って返す。マスと籠が画面（上下のバーと縮めた帯の scroll-margin を除く）に入っている・tileKey のマスが無いときは null
  */
-export const readStepRevealTarget = ({ board, isCompletingUnit, tileKey }: { board: HTMLElement, isCompletingUnit: boolean, tileKey: string }): number | null => {
+export const readStepRevealTarget = ({
+  board,
+  instantTileKeys,
+  isCompletingUnit,
+  tileKey,
+}: {
+  board: HTMLElement
+  instantTileKeys: string[]
+  isCompletingUnit: boolean
+  tileKey: string
+}): number | null => {
   const tile = queryTile(board, tileKey)
   if (!tile) return null
   const cage = isCompletingUnit ? queryUnitCage(board, tileKey) : null
+  const tileRects = [tile, ...instantTileKeys.flatMap(key => queryTile(board, key) ?? [])].map(element => element.getBoundingClientRect())
   const tileStyle = getComputedStyle(tile)
   return calculateStepRevealTarget({
     cage: cage?.getBoundingClientRect() ?? null,
     maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
     scrollY: window.scrollY,
-    tile: tile.getBoundingClientRect(),
+    tile: { bottom: Math.max(...tileRects.map(rect => rect.bottom)), top: Math.min(...tileRects.map(rect => rect.top)) },
     visible: {
       bottom: window.innerHeight - (Number.parseFloat(tileStyle.scrollMarginBottom) || 0),
       top: Number.parseFloat(tileStyle.scrollMarginTop) || 0,

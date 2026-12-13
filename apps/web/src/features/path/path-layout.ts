@@ -300,7 +300,7 @@ const CAGE_OPEN_OVERFLOW = 48
 const isSpanInside = (span: VerticalSpan, visible: VerticalSpan): boolean => span.top >= visible.top && span.bottom <= visible.bottom
 
 /**
- * 1 歩で塗るマス（tile）と、ユニットを終える歩なら籠（cage）が開くところを見せるスクロールの位置を返す。マスと籠が見える範囲（visible。上下のバーと縮めた帯を除いた画面）に
+ * 1 歩で塗るマス（tile。まとめて塗るマスを含めた範囲）と、ユニットを終える歩なら籠（cage）が開くところを見せるスクロールの位置を返す。マスと籠が見える範囲（visible。上下のバーと縮めた帯を除いた画面）に
  * 入っていれば null。入っていなければ、マスと籠の上に出る開く動きを合わせた範囲を見える範囲の中ほどに置き、入りきらなければ下端をそろえて籠の側を見せる。
  * 位置は 0〜maxScrollY に収め、収めた結果が今の位置と同じなら null
  */
