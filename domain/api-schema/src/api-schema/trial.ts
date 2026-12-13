@@ -51,17 +51,10 @@ export const gradeTrialPassageRequestSchema = z.object({
 })
 
 /**
- * 試した問題の設問ごとの採点の結果。読解の結果の設問と同じ形で、根拠は本文の引用（evidence_quote）だけにし、
- * 正解が直されたか（is_answer_key_changed）を除いたもの
+ * 試した問題の設問ごとの採点の結果。読解の結果の設問から、正解が直されたか（is_answer_key_changed）を除いたもの。
+ * 根拠の範囲（evidence）は GET /api/trial/passage が返す本文のブロック・セグメントの添字
  */
-export const trialResultQuestionSchema = resultQuestionSchema
-  .omit({ evidence: true, is_answer_key_changed: true })
-  .extend({
-    /**
-     * 正解の根拠になる本文の引用
-     */
-    evidence_quote: z.string(),
-  })
+export const trialResultQuestionSchema = resultQuestionSchema.omit({ is_answer_key_changed: true })
 
 /**
  * 試した問題の採点のレスポンススキーマ。回答は保存しない

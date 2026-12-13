@@ -4,6 +4,7 @@ import type { TrialGradingView, TrialPassageView, TrialResultQuestionView } from
 import {
   convertAttemptPassageToResponse,
   convertBlockToResponse,
+  convertEvidenceToResponse,
   convertGlossaryEntryToResponse,
   convertQuestionToResponse,
 } from "../attempt/mapper"
@@ -21,12 +22,12 @@ export const convertTrialPassageToResponse = (view: TrialPassageView): GetTrialP
 })
 
 /**
- * 試した問題の設問 1 つの採点の結果（設問・正解・解説・根拠の引用・送った回答・正誤）を API のレスポンスの形にする
+ * 試した問題の設問 1 つの採点の結果（設問・正解・解説・本文の根拠・送った回答・正誤）を API のレスポンスの形にする
  */
 const convertTrialResultQuestionToResponse = (question: TrialResultQuestionView): TrialResultQuestion => ({
   ...convertQuestionToResponse(question),
   correct_choice_index: question.correctChoiceIndex,
-  evidence_quote: question.evidenceQuote,
+  evidence: convertEvidenceToResponse(question.evidence),
   explanation_ja: question.explanationJa,
   is_correct: question.isCorrect,
   selected_choice_index: question.selectedChoiceIndex,

@@ -18,6 +18,15 @@ app.use("/api/trial", trialRouter({ grade: new TrialGradeController(passageRepos
 attachUnhandledExceptionHandler(app)
 
 /**
+ * 根拠のセグメントの範囲（語義設問の対象語句を用語集から外して分割したとき。test/service/trial-service/fixtures.ts の TRIAL_EVIDENCES と同じ）
+ */
+const EXPECTED_EVIDENCES = [
+  { block_index: 1, quote: "Effects are an escape hatch from the React paradigm.", segment_end: 33, segment_start: 15 },
+  { block_index: 2, quote: "it belongs in an event handler, not in an Effect", segment_end: 45, segment_start: 25 },
+  { block_index: 1, quote: "Effects are an escape hatch", segment_end: 24, segment_start: 15 },
+]
+
+/**
  * 難易度 difficulty の公開中の生成済みの問題（設問・用語集つき）を入れ、入れた行をまとめて返す
  */
 const insertPublishedPassageWithDifficulty = async (difficulty: PassageDifficulty) =>
@@ -57,7 +66,7 @@ describe("POST /api/trial/passage/:id/grade", () => {
           choices: question.choices,
           choices_ja: question.choicesJa,
           correct_choice_index: question.correctChoiceIndex,
-          evidence_quote: question.evidenceQuote,
+          evidence: EXPECTED_EVIDENCES[index],
           explanation_ja: question.explanationJa,
           is_correct: index === 0,
           order_index: question.orderIndex,
