@@ -15,6 +15,11 @@ const LCG_INCREMENT = 1013904223
 const UINT32_RANGE = 2 ** 32
 
 /**
+ * ログインしていない人に見本の 4 択を並べるときに、利用者の id の代わりに使う値（利用者の id は 1 から）
+ */
+export const GUEST_LEARNER_ID = 0
+
+/**
  * 文字列を FNV-1a（32 bit）でハッシュし、符号なし 32 bit の整数を返す
  */
 const hashText = (text: string): number => {

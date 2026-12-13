@@ -29,12 +29,13 @@ const loadSectionCompletePanel = async () => import("./SectionCompletePanel")
 const SectionCompletePanel = lazy(async () => ({ default: (await loadSectionCompletePanel()).SectionCompletePanel }))
 
 const HEADING_ID = "exercises-heading"
+const SECTION_ID = "exercises"
 const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
 
 /**
  * 節の確認問題の区画。問題を 1 問ずつ出し、全問に 1 回答えたら 1 回目に間違えた問題だけをもう一度出し、条件がそろったら「この節を完了する」で完了を記録して完了の区画に替える。
  * 完了済みの節は「もう一度解く」で解き直せる。答えている間はルミと XP の数を出さない（完了の区画だけに出す）。
- * 解いている最中か（節を完了するまでと、もう一度解いている間）を、囲んでいる GrammarSolvingScope に知らせる
+ * 解いている最中か（節を完了するまでと、もう一度解いている間）を、囲んでいる GrammarSolvingScope に知らせる。URL の # の先がこの区画なら、開いたときにこの区画までスクロールする
  */
 export function GrammarExerciseArea({
   completedDateLabel,
@@ -79,6 +80,7 @@ export function GrammarExerciseArea({
   const { flow } = session
   const completeButtonRef = useRef<HTMLButtonElement>(null)
   const nextLinkRef = useRef<HTMLAnchorElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
   useReportGrammarSolving(session.completedResult === null && (flow.kind === "answering" || flow.kind === "feedback" || flow.kind === "ready"))
 
   /**
@@ -87,6 +89,13 @@ export function GrammarExerciseArea({
   useEffect(() => {
     if (session.hasAdvanced && (flow.kind === "ready" || flow.kind === "review_done")) (completeButtonRef.current ?? nextLinkRef.current)?.focus()
   }, [flow.kind, session.hasAdvanced])
+
+  /**
+   * ログインの後に `#exercises` 付きの URL へ戻ったとき、ブラウザは後から流れてくるこの区画まではスクロールしないので、描いた後に送る
+   */
+  useEffect(() => {
+    if (window.location.hash === `#${SECTION_ID}`) sectionRef.current?.scrollIntoView()
+  }, [])
 
   /**
    * 完了できるようになった時点で完了の区画を読み始め、押したときには読み終えているようにする
@@ -121,7 +130,7 @@ export function GrammarExerciseArea({
   const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
 
   return (
-    <section aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id="exercises">
+    <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={SECTION_ID}>
       <Panel as="div">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-fg" id={HEADING_ID}>確認問題</h2>

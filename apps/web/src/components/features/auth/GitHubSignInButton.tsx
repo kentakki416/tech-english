@@ -5,10 +5,10 @@ import { useFormStatus } from "react-dom"
 import { buildButtonClassName } from "@/components/ui/button-class-name"
 
 /**
- * 「GitHub でログイン」のボタンを出す。押すと、端末のタイムゾーンを timezone に入れたフォームの値を action に送る。
+ * 「GitHub でログイン」のボタンを出す。押すと、端末のタイムゾーンを timezone に、ログインの後に戻るパス（redirectPath）を redirect に入れたフォームの値を action に送る。
  * className はフォームの外側の余白にだけ使う
  */
-export function GitHubSignInButton({ action, className = "" }: { action: (formData: FormData) => Promise<void>, className?: string }) {
+export function GitHubSignInButton({ action, className = "", redirectPath = null }: { action: (formData: FormData) => Promise<void>, className?: string, redirectPath?: string | null }) {
   return (
     <form
       action={async (formData) => {
@@ -17,6 +17,7 @@ export function GitHubSignInButton({ action, className = "" }: { action: (formDa
       }}
       className={className}
     >
+      {redirectPath !== null && <input name="redirect" type="hidden" value={redirectPath} />}
       <SubmitButton />
     </form>
   )

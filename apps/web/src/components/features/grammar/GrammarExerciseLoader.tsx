@@ -1,12 +1,15 @@
 import { unstable_rethrow } from "next/navigation"
 
+import type { GrammarPublicExercise } from "@repo/api-schema"
+
 import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
 import { Panel } from "@/components/ui/Panel"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
-import { formatGrammarSectionNumber, type GrammarSectionPosition } from "@/features/grammar/grammar-toc"
+import { buildGrammarSectionHref, formatGrammarSectionNumber, type GrammarSectionPosition } from "@/features/grammar/grammar-toc"
 import { loadSectionLearnerState } from "@/features/grammar/load-section-learner"
 import { resolveSectionNextStep } from "@/features/grammar/section-complete"
 import { formatMonthDayInTimeZone } from "@/libs/format"
+import { buildSignInHref } from "@/libs/sign-in-redirect"
 
 import { GrammarExerciseArea } from "./GrammarExerciseArea"
 import { GrammarExerciseSlot } from "./GrammarExerciseSlot"
@@ -25,12 +28,21 @@ const loadExercises = async (sectionKey: string) => {
 }
 
 /**
- * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠・読み込めない区画・鍵の案内（今のプランで問題に鍵のかかる章）のどれかを出す
+ * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠（最初の 4 択を見本に出し、ログインの後にこの区画へ戻す）・読み込めない区画・
+ * 鍵の案内（今のプランで問題に鍵のかかる章）のどれかを出す
  */
 export async function GrammarExerciseLoader({ position }: { position: GrammarSectionPosition }) {
   const { chapter, section } = position
   const [exercises, learner] = await Promise.all([loadExercises(section.key), loadSectionLearnerState(section.key)])
-  if (learner.status === "signed_out") return <GrammarExerciseSlot exerciseCount={section.exercise_count} />
+  if (learner.status === "signed_out") {
+    return (
+      <GrammarExerciseSlot
+        exerciseCount={section.exercise_count}
+        sampleExercise={exercises?.find((exercise): exercise is Extract<GrammarPublicExercise, { type: "choice" }> => exercise.type === "choice") ?? null}
+        signInHref={buildSignInHref(`${buildGrammarSectionHref(section.key)}#exercises`)}
+      />
+    )
+  }
   /**
    * 設問が取れなかったときは本文の側がエラーか 404 を出すので、ここは読み込み直しだけを出す
    */

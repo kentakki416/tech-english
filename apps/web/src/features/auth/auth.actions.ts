@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 
 import { clearAuthCookies, getRefreshToken, saveOAuthSession } from "@/libs/auth"
 import { buildGitHubAuthorizeUrl, buildGitHubCallbackUrl, createPkcePair } from "@/libs/github-oauth"
+import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 import { authApi } from "./auth.api"
 
@@ -30,7 +31,8 @@ export const logoutAction = async () => {
 }
 
 /**
- * GitHub のログインを始める。state と PKCE の組を作って、端末のタイムゾーン（フォームの値。64 文字まで）と一緒に cookie に保存し、GitHub の認可画面へ移す
+ * GitHub のログインを始める。state と PKCE の組を作って、端末のタイムゾーン（フォームの値。64 文字まで）とログインの後に戻るパス（フォームの redirect。同じオリジンのパスだけ）と一緒に cookie に保存し、
+ * GitHub の認可画面へ移す
  */
 export const startGitHubOAuthAction = async (formData: FormData) => {
   const timezone = formData.get("timezone")
@@ -38,6 +40,7 @@ export const startGitHubOAuthAction = async (formData: FormData) => {
   const { codeChallenge, codeVerifier } = createPkcePair()
   await saveOAuthSession({
     codeVerifier,
+    redirectPath: resolveSafeRedirectPath(formData.get("redirect")),
     state,
     /**
      * タイムゾーンの妥当性は api が検証する（通らなければ既定値で作られる）

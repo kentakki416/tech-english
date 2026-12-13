@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/Button"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Wordmark } from "@/components/ui/Wordmark"
 import { startGitHubOAuthAction } from "@/features/auth/auth.actions"
+import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
 const isProduction = process.env.NODE_ENV === "production"
 
@@ -52,16 +53,17 @@ export const metadata: Metadata = {
 }
 
 type Props = {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string, redirect?: string | string[] }>
 }
 
 /**
  * ランディングを兼ねるログインの頁。見出しと 4 つの機能（パス・文法・読解・単語帳）と学び方、ログインの失敗の理由（error クエリがあれば）、
  * GitHub でログインするボタン（startGitHubOAuthAction を呼ぶ）と規約への同意の文、ログインせずに 1 問試す頁へのリンク、ホームのボードの見本、読解の見本、法務のフッターを表示する。
- * 本番でなければ開発用のログインのリンクも出す
+ * 本番でなければ開発用のログインのリンクも出す。redirect クエリが同じオリジンのパスなら、どちらのログインもその後にそのパスへ戻す
  */
 export default async function SignInPage({ searchParams }: Props) {
-  const { error } = await searchParams
+  const { error, redirect } = await searchParams
+  const redirectPath = resolveSafeRedirectPath(redirect)
   const errorMessage = error
     ? Object.hasOwn(ERROR_MESSAGES, error) ? ERROR_MESSAGES[error] : "エラーが発生しました。"
     : null
@@ -102,7 +104,7 @@ export default async function SignInPage({ searchParams }: Props) {
                 {errorMessage}
               </p>
             )}
-            <GitHubSignInButton action={startGitHubOAuthAction} className="mt-6 sm:mt-8" />
+            <GitHubSignInButton action={startGitHubOAuthAction} className="mt-6 sm:mt-8" redirectPath={redirectPath} />
             <SignInConsentNote />
             <ButtonLink className="mt-5" href="/try" size="md" variant="secondary">ログインせずに 1 問試す</ButtonLink>
             {!isProduction && (
@@ -111,7 +113,7 @@ export default async function SignInPage({ searchParams }: Props) {
                 {DEV_LOGIN_USERS.map(user => (
                   <a
                     className="underline underline-offset-2 hover:text-fg-muted"
-                    href={`/api/dev/login?as=${user}`}
+                    href={`/api/dev/login?as=${user}${redirectPath === null ? "" : `&redirect=${encodeURIComponent(redirectPath)}`}`}
                     key={user}
                   >
                     Login as {user}
