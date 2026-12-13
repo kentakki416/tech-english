@@ -41,7 +41,7 @@ const SAMPLE_WEEKLY_WORDS_PER_MINUTE: readonly (number | null)[] = [88, 92, null
 /**
  * 見本の間違えたままの設問（新しい順）
  */
-const SAMPLE_MISSED_QUESTIONS: readonly Omit<MissedQuestion, "attempt">[] = [
+const SAMPLE_MISSED_QUESTIONS: readonly Omit<MissedQuestion, "attempt" | "isPassagePublished">[] = [
   { passageTitle: "Lifecycle of Reactive Effects", question: { id: 1, prompt: "Why does the author recommend keeping Effects idempotent?", type: "inference" } },
   { passageTitle: "Pod Lifecycle", question: { id: 2, prompt: "What does \"eviction\" most likely mean in this passage?", type: "vocabulary" } },
   { passageTitle: "Multi-stage builds", question: { id: 3, prompt: "What is the main point of the passage?", type: "main_idea" } },
@@ -115,6 +115,7 @@ export const buildDetailedAnalyticsSample = ({ today, weeks }: { today: string; 
     missedQuestions: SAMPLE_MISSED_QUESTIONS.map((item, index) => ({
       ...item,
       attempt: { id: index + 1, passageId: index + 1, studyDate: addDaysToDate(today, -2 * index) },
+      isPassagePublished: true,
     })),
     readingSpeedWeeks: weeks.map((week, index) => ({ ...week, wordsPerMinute: SAMPLE_WEEKLY_WORDS_PER_MINUTE[sampleWeekOffset + index] ?? null })),
     tagAccuracy,

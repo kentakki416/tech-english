@@ -13,6 +13,7 @@ const WEEKS = listRecentWeeks(TODAY, 12)
 
 const MISSED_QUESTION: MissedQuestion = {
   attempt: { id: 31, passageId: 4, studyDate: "2026-10-09" },
+  isPassagePublished: true,
   passageTitle: "Synchronizing with Effects",
   question: { id: 12, prompt: "What is the main purpose of this passage?", type: "main_idea" },
 }

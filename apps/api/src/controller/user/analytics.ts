@@ -15,8 +15,9 @@ import type { DetailedAnalyticsView } from "../../service/learning-analytics-ser
 const convertDetailedAnalyticsToResponse = (analytics: DetailedAnalyticsView): GetUserAnalyticsResponse => ({
   can_see_detailed_analytics: analytics.canSeeDetailedAnalytics,
   missed_question_count: analytics.missedQuestionCount,
-  missed_questions: analytics.missedQuestions.map(({ attempt, passageTitle, question }) => ({
+  missed_questions: analytics.missedQuestions.map(({ attempt, isPassagePublished, passageTitle, question }) => ({
     attempt_id: attempt.id,
+    is_passage_published: isPassagePublished,
     passage_id: attempt.passageId,
     passage_title: passageTitle,
     prompt: question.prompt,

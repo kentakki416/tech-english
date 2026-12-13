@@ -1,5 +1,6 @@
 import {
   buildMissedQuestionHref,
+  buildMissedQuestionRetryHref,
   buildReadingSpeedBars,
   describeShownMissedQuestions,
   describeWeakestTag,
@@ -76,6 +77,20 @@ describe("buildMissedQuestionHref", () => {
   describe("正常系", () => {
     it("挑戦の結果の頁の、その設問の位置を指す", () => {
       expect(buildMissedQuestionHref({ attempt_id: 31, question_id: 12 })).toBe("/attempts/31/result#question-12")
+    })
+  })
+})
+
+describe("buildMissedQuestionRetryHref", () => {
+  describe("正常系", () => {
+    it("公開中の問題は、その問題の頁を返す", () => {
+      expect(buildMissedQuestionRetryHref({ is_passage_published: true, passage_id: 4 })).toBe("/passages/4")
+    })
+  })
+
+  describe("異常系", () => {
+    it("公開を終えた問題は、新しく挑戦できないので null を返す", () => {
+      expect(buildMissedQuestionRetryHref({ is_passage_published: false, passage_id: 4 })).toBeNull()
     })
   })
 })

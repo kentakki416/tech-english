@@ -58,6 +58,7 @@ import type {
 import type { ReadOptions, TransactionReadOptions } from "../read-options"
 import type { TransactionContext } from "../transaction"
 
+import { buildPublishedPassageCondition } from "./published-passage-condition"
 import { resolveDrizzleClient, resolveDrizzleReader } from "./transaction-runner"
 import { convertUtcTimestampTextToDate } from "./utc-timestamp"
 
@@ -404,6 +405,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       .with(rankedAnswers)
       .select({
         attemptId: rankedAnswers.attemptId,
+        isPassagePublished: sql<boolean>`${buildPublishedPassageCondition()}`,
         passageId: rankedAnswers.passageId,
         passageTitle: passages.title,
         prompt: questions.prompt,
@@ -424,6 +426,7 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
     return {
       items: rows.map((row) => ({
         attempt: { id: row.attemptId, passageId: row.passageId, studyDate: requireSubmittedValue(row.studyDate, "study_date", row.attemptId) },
+        isPassagePublished: row.isPassagePublished,
         passageTitle: row.passageTitle,
         question: { id: row.questionId, prompt: row.prompt, type: row.questionType },
       })),

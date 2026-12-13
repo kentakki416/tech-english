@@ -39,6 +39,7 @@ const buildAnalytics = (canSee: boolean): DetailedAnalyticsData => ({
   missed_question_count: 1,
   missed_questions: [{
     attempt_id: 31,
+    is_passage_published: true,
     passage_id: 4,
     passage_title: "Synchronizing with Effects",
     prompt: "What is the main purpose of this passage?",
@@ -70,7 +71,7 @@ afterEach(() => {
 
 describe("DetailedAnalytics", () => {
   describe("正常系", () => {
-    it("見られる人には、設問の種類別の下に技術タグ別・読む速さ・間違えたままの設問を出し、設問から結果の頁のその設問の解説へ移れる", () => {
+    it("見られる人には、設問の種類別の下に技術タグ別・読む速さ・間違えたままの設問を出し、設問から結果の頁のその設問の解説へ、「もう一度解く」から問題の頁へ移れる", () => {
       render(<DetailedAnalytics analytics={buildAnalytics(true)} typeAccuracy={TYPE_ACCURACY} weakestQuestionType="inference" />)
 
       expect(screen.getAllByRole("heading").map(heading => heading.textContent)).toEqual([
@@ -81,7 +82,8 @@ describe("DetailedAnalytics", () => {
         "間違えたままの設問",
       ])
       expect(screen.getByText("Kubernetes の英文の正答率が一番低いです。")).toBeTruthy()
-      expect(screen.getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(["/attempts/31/result#question-12"])
+      expect(screen.getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(["/attempts/31/result#question-12", "/passages/4"])
+      expect(screen.getByRole("link", { name: "Synchronizing with Effects をもう一度解く" }).textContent).toBe("もう一度解く")
       expect(findObservedElements()).toEqual([])
     })
 
@@ -124,6 +126,18 @@ describe("DetailedAnalytics", () => {
   })
 
   describe("異常系", () => {
+    it("公開を終えた問題の設問には「もう一度解く」を出さず、解説へのリンクだけを出す", () => {
+      const analytics = buildAnalytics(true)
+      const unpublished: DetailedAnalyticsData = {
+        ...analytics,
+        missed_questions: analytics.missed_questions.map(item => ({ ...item, is_passage_published: false })),
+      }
+
+      render(<DetailedAnalytics analytics={unpublished} typeAccuracy={TYPE_ACCURACY} weakestQuestionType={null} />)
+
+      expect(screen.getAllByRole("link").map(link => link.getAttribute("href"))).toEqual(["/attempts/31/result#question-12"])
+    })
+
     it("分析を読めなかったら、設問の種類別の下にそのことを出し、Pro の案内は出さない", () => {
       render(<DetailedAnalytics analytics={null} typeAccuracy={TYPE_ACCURACY} weakestQuestionType={null} />)
 

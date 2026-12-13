@@ -1,3 +1,5 @@
+import { eq, passages } from "@repo/db"
+
 import { DrizzleGrammarProgressRepository } from "../../src/repository/drizzle/grammar-progress-repository"
 import { DrizzleLearningRecordRepository } from "../../src/repository/drizzle/learning-record-repository"
 import { DrizzleTransactionRunner } from "../../src/repository/drizzle/transaction-runner"
@@ -1382,16 +1384,19 @@ describe("LearningRecordRepository.findMissedQuestions", () => {
         items: [
           {
             attempt: { id: latest.id, passageId: second.passage.id, studyDate: "2026-10-07" },
+            isPassagePublished: true,
             passageTitle: "Second passage",
             question: { id: second.questions[0].id, prompt: second.questions[0].prompt, type: "main_idea" },
           },
           {
             attempt: { id: retry.id, passageId: first.passage.id, studyDate: "2026-10-06" },
+            isPassagePublished: true,
             passageTitle: "First passage",
             question: { id: first.questions[1].id, prompt: first.questions[1].prompt, type: "detail" },
           },
           {
             attempt: { id: retry.id, passageId: first.passage.id, studyDate: "2026-10-06" },
+            isPassagePublished: true,
             passageTitle: "First passage",
             question: { id: first.questions[2].id, prompt: first.questions[2].prompt, type: "vocabulary" },
           },
@@ -1409,6 +1414,22 @@ describe("LearningRecordRepository.findMissedQuestions", () => {
 
       expect(result.items.map((item) => item.question.id)).toEqual(passage.questionIds.slice(0, 2))
       expect(result.totalCount).toBe(3)
+    })
+
+    it("公開を終えた問題の設問も返し、公開中かを添える", async () => {
+      const user = await insertAttemptUser()
+      const published = await insertTaggedPassage(["react"])
+      const unpublished = await insertTaggedPassage(["react"])
+      await createSubmittedAttempt({ correctness: [false, true, true], passageId: published.passage.id, questionIds: published.questionIds, studyDate: "2026-10-05", userId: user.id })
+      await createSubmittedAttempt({ correctness: [false, true, true], passageId: unpublished.passage.id, questionIds: unpublished.questionIds, studyDate: "2026-10-06", userId: user.id })
+      await testDb.update(passages).set({ status: "draft" }).where(eq(passages.id, unpublished.passage.id))
+
+      const result = await learningRecordRepository.findMissedQuestions(user.id, 10)
+
+      expect(result.items.map((item) => [item.attempt.passageId, item.isPassagePublished])).toEqual([
+        [unpublished.passage.id, false],
+        [published.passage.id, true],
+      ])
     })
   })
 
