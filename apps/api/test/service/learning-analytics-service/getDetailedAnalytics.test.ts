@@ -46,8 +46,12 @@ describe("getDetailedAnalytics", () => {
           tag: { id: index + 1, name: `tag-${index + 1}` },
         })),
       )
-      repo.learningRecordRepository.summarizeFirstReadingSpeedByDate.mockResolvedValue([
-        { elapsedSeconds: 180, studyDate: "2026-10-06", wordCount: 300 },
+      /**
+       * 2 件目は設問に答えずに 5 秒で提出した挑戦（3120 WPM）で、週の速さに入らない
+       */
+      repo.learningRecordRepository.findFirstReadingSpeedAttempts.mockResolvedValue([
+        { elapsedSeconds: 180, studyDate: "2026-10-06", unansweredQuestionCount: 0, wordCount: 300 },
+        { elapsedSeconds: 5, studyDate: "2026-10-07", unansweredQuestionCount: 3, wordCount: 260 },
       ])
       repo.learningRecordRepository.findMissedQuestions.mockResolvedValue({ items: [MISSED_QUESTION], totalCount: 4 })
 
@@ -75,7 +79,7 @@ describe("getDetailedAnalytics", () => {
       ])
       expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id)
       expect(repo.learningRecordRepository.summarizeAccuracyByTag).toHaveBeenCalledWith(USER.id)
-      expect(repo.learningRecordRepository.summarizeFirstReadingSpeedByDate).toHaveBeenCalledWith(USER.id, { from: "2026-07-20", to: "2026-10-11" })
+      expect(repo.learningRecordRepository.findFirstReadingSpeedAttempts).toHaveBeenCalledWith(USER.id, { from: "2026-07-20", to: "2026-10-11" })
       expect(repo.learningRecordRepository.findMissedQuestions).toHaveBeenCalledWith(USER.id, 10)
     })
 
@@ -104,7 +108,7 @@ describe("getDetailedAnalytics", () => {
 
       expect(result).toEqual({ ok: true, value: { ...buildDetailedAnalyticsSample({ today: TODAY, weeks: WEEKS }), canSeeDetailedAnalytics: false } })
       expect(repo.learningRecordRepository.summarizeAccuracyByTag).not.toHaveBeenCalled()
-      expect(repo.learningRecordRepository.summarizeFirstReadingSpeedByDate).not.toHaveBeenCalled()
+      expect(repo.learningRecordRepository.findFirstReadingSpeedAttempts).not.toHaveBeenCalled()
       expect(repo.learningRecordRepository.findMissedQuestions).not.toHaveBeenCalled()
     })
   })

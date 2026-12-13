@@ -278,7 +278,7 @@ export type {
   AccuracyCount,
   DetailedAnalytics,
   MissedQuestion,
-  ReadingSpeedDay,
+  ReadingSpeedAttempt,
   TagAccuracy,
   TagAccuracyCount,
   WeeklyReadingSpeed,

@@ -137,47 +137,91 @@ describe("summarizeWeeklyReadingSpeed", () => {
     { end: "2026-10-11", start: "2026-10-05" },
   ]
 
+  /**
+   * 全部の設問に答えた初めての提出
+   */
+  const buildAttempt = (overrides: { elapsedSeconds: number; studyDate: string; unansweredQuestionCount?: number; wordCount: number }) => ({
+    unansweredQuestionCount: 0,
+    ...overrides,
+  })
+
   describe("正常系", () => {
     it("週の始まりと終わりの日を含めて、週ごとに語数と秒数を合わせてから WPM にする", () => {
-      const days = [
-        { elapsedSeconds: 120, studyDate: "2026-09-28", wordCount: 200 },
-        { elapsedSeconds: 180, studyDate: "2026-10-04", wordCount: 250 },
-        { elapsedSeconds: 200, studyDate: "2026-10-05", wordCount: 300 },
+      const attempts = [
+        buildAttempt({ elapsedSeconds: 120, studyDate: "2026-09-28", wordCount: 200 }),
+        buildAttempt({ elapsedSeconds: 180, studyDate: "2026-10-04", wordCount: 250 }),
+        buildAttempt({ elapsedSeconds: 200, studyDate: "2026-10-05", wordCount: 300 }),
       ]
 
-      expect(summarizeWeeklyReadingSpeed({ days, weeks })).toEqual([
+      expect(summarizeWeeklyReadingSpeed({ attempts, weeks })).toEqual([
         /**
-         * (200 + 250) × 60 ÷ (120 + 180) = 90（日ごとの WPM の平均 100 と 83 の 92 ではない）
+         * (200 + 250) × 60 ÷ (120 + 180) = 90（提出ごとの WPM の平均 100 と 83 の 92 ではない）
          */
         { ...weeks[0], wordsPerMinute: 90 },
         { ...weeks[1], wordsPerMinute: 90 },
       ])
     })
 
-    it("日の無い週は null", () => {
-      const days = [{ elapsedSeconds: 60, studyDate: "2026-10-11", wordCount: 100 }]
+    it("提出の無い週は null", () => {
+      const attempts = [buildAttempt({ elapsedSeconds: 60, studyDate: "2026-10-11", wordCount: 100 })]
 
-      expect(summarizeWeeklyReadingSpeed({ days, weeks })).toEqual([
+      expect(summarizeWeeklyReadingSpeed({ attempts, weeks })).toEqual([
         { ...weeks[0], wordsPerMinute: null },
         { ...weeks[1], wordsPerMinute: 100 },
       ])
     })
+
+    it("ちょうど 1000 WPM の提出は入れる", () => {
+      const attempts = [buildAttempt({ elapsedSeconds: 30, studyDate: "2026-10-05", wordCount: 500 })]
+
+      expect(summarizeWeeklyReadingSpeed({ attempts, weeks })[1].wordsPerMinute).toBe(1000)
+    })
   })
 
   describe("異常系", () => {
-    it("秒数の合計が 0 の週は null", () => {
-      const days = [{ elapsedSeconds: 0, studyDate: "2026-10-05", wordCount: 100 }]
-
-      expect(summarizeWeeklyReadingSpeed({ days, weeks })[1].wordsPerMinute).toBeNull()
-    })
-
-    it("どの週にも入らない日は捨てる", () => {
-      const days = [
-        { elapsedSeconds: 60, studyDate: "2026-09-27", wordCount: 100 },
-        { elapsedSeconds: 60, studyDate: "2026-10-12", wordCount: 100 },
+    it("設問に答えずに数秒で提出した挑戦は、週の速さに入れない", () => {
+      const attempts = [
+        buildAttempt({ elapsedSeconds: 120, studyDate: "2026-10-05", wordCount: 200 }),
+        /**
+         * 4 問中 3 問を答えずに 5 秒で提出（260 × 60 ÷ 5 = 3120 WPM）
+         */
+        buildAttempt({ elapsedSeconds: 5, studyDate: "2026-10-06", unansweredQuestionCount: 3, wordCount: 260 }),
       ]
 
-      expect(summarizeWeeklyReadingSpeed({ days, weeks }).map((week) => week.wordsPerMinute)).toEqual([null, null])
+      expect(summarizeWeeklyReadingSpeed({ attempts, weeks })[1].wordsPerMinute).toBe(100)
+    })
+
+    it("答えなかった設問がある提出は、速さがあり得る値でも入れない", () => {
+      const attempts = [buildAttempt({ elapsedSeconds: 120, studyDate: "2026-10-05", unansweredQuestionCount: 1, wordCount: 200 })]
+
+      expect(summarizeWeeklyReadingSpeed({ attempts, weeks })[1].wordsPerMinute).toBeNull()
+    })
+
+    it("全部の設問に答えていても、1000 WPM を超える提出は入れない", () => {
+      const attempts = [
+        buildAttempt({ elapsedSeconds: 120, studyDate: "2026-10-05", wordCount: 200 }),
+        /**
+         * 501 × 60 ÷ 30 = 1002 WPM
+         */
+        buildAttempt({ elapsedSeconds: 30, studyDate: "2026-10-06", wordCount: 501 }),
+      ]
+
+      expect(summarizeWeeklyReadingSpeed({ attempts, weeks })[1].wordsPerMinute).toBe(100)
+    })
+
+    it("かかった時間が 0 秒の提出は入れず、ほかに無ければ null", () => {
+      const attempts = [buildAttempt({ elapsedSeconds: 0, studyDate: "2026-10-05", wordCount: 100 })]
+
+      expect(summarizeWeeklyReadingSpeed({ attempts, weeks })[1].wordsPerMinute).toBeNull()
+    })
+
+    it("どの週にも入らない提出は捨てる", () => {
+      const attempts = [
+        buildAttempt({ elapsedSeconds: 60, studyDate: "2026-09-27", wordCount: 100 }),
+        buildAttempt({ elapsedSeconds: 60, studyDate: "2026-10-12", wordCount: 100 }),
+      ]
+
+      expect(summarizeWeeklyReadingSpeed({ attempts, weeks }).map((week) => week.wordsPerMinute)).toEqual([null, null])
     })
   })
 })
