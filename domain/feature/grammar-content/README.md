@@ -264,7 +264,7 @@ pnpm --filter @repo/grammar-content test    # 検査のテストと、content/ �
 pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を書く。挿絵は見ない
 ```
 
-エラーと注意は、ファイルと場所つきの日本語の文で出る。`:50行` はファイルの行（エディタの行番号。YAML の項目と節の本文のエラーに付く。欄が無いときは、その欄を書く設問・例文・図の始まりの行）、`#` の後ろは設問のキーか例文・図の `id`、文の始めの英字はどの欄か（`answer`・`choices` など）、行の最後の括弧はエラーの種類。
+エラーと注意は、ファイルと場所つきの日本語の文で出る。`:50行` はファイルの行（エディタの行番号。YAML の項目と節の本文のエラーに付く。欄が無いときは、その欄を書く設問・例文・図の始まりの行）、`#` の後ろは設問のキーか例文・図の `id`、文に出る英字の名前（`answer`・`choices` など）は YAML の欄の名前、行の最後の括弧はエラーの種類。
 
 ```text
 [ERROR] passive-voice/01-basics.md:44行#error-thrown: mistake_ja が無い（必ず書く）（schema_invalid）

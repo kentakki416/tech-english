@@ -241,6 +241,7 @@ describe("buildGrammarCatalog", () => {
       ],
       ["知らない項目", BASICS, "kind: read\n", "kind: read\nlevel: easy\n", `${BASICS}:6行: 知らない項目 level（書き間違いか、ここには書けない項目）`],
       ["章末テストの範囲の外の数", TEST, "minutes: 10\n", "minutes: 30\n", `${TEST}:3行: minutes は 20 以下（今は 30）`],
+      ["一覧から選ぶ欄に文字でない値", CHAPTER, "required_plan: free", "required_plan: 1", `${CHAPTER}:4行: required_plan は free / pro のどれか（数が書かれている）`],
     ])("%s のエラーの文は日本語で、ファイル・行・欄が分かる", (_label, file, from, to, expected) => {
       const { issues } = buildGrammarCatalog({ files: replaceInFile(readSampleFiles(), file, from, to) })
 
@@ -257,6 +258,15 @@ describe("buildGrammarCatalog", () => {
       const { issues } = buildGrammarCatalog({ files })
 
       expect(issues).toContainEqual(expect.objectContaining({ code, where: `${BASICS}:${fileLine}行` }))
+    })
+
+    it("挿絵の height が 0 なら、0 より大きい数で書くエラーになる（境界値）", () => {
+      const files = rewriteYaml<SectionFrontmatterInput>(addIllustration(readSampleFiles()), BASICS, (section) => ({
+        ...section,
+        figures: section.figures.map((figure) => (figure.kind === "illustration" ? { ...figure, height: 0 } : figure)),
+      }))
+
+      expect(buildGrammarCatalog({ files }).issues).toEqual([expect.objectContaining({ code: "schema_invalid", message: "height は 0 より大きい数（今は 0）" })])
     })
 
     it("読む節の確認問題が 2 問ならエラーになる（境界値）", () => {

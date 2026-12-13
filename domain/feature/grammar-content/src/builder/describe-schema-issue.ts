@@ -50,14 +50,22 @@ const describeField = (path: IssuePath): string =>
 const quoteValue = (value: unknown): string => `「${typeof value === "string" ? value : JSON.stringify(value)}」`
 
 /**
- * 型が違う（invalid_type）ときの文を作る。値が無ければ「無い」、空なら「空」、ほかは書くべき型と書かれている型を出す
+ * 型が違う（invalid_type）ときの文を作る。値が無ければ「無い」、空なら「空」、ほかは書くべき型（一覧から選ぶ欄なら選べる値）と書かれている型を出す
  */
 const describeInvalidType = (field: string, issue: z.ZodInvalidTypeIssue): string => {
   if (field === "") return "ファイルが空か、「項目: 値」の形になっていない"
   if (issue.received === "undefined") return joinField(field, "が無い（必ず書く）")
-  const expected = VALUE_TYPE_NAMES[issue.expected] ?? "決まりの形"
+  const expected = VALUE_TYPE_NAMES[issue.expected]
+  const received = VALUE_TYPE_NAMES[issue.received] ?? "ほかの形"
+  if (expected === undefined) {
+    /**
+     * 一覧から選ぶ欄（z.enum）に文字でない値を書くと、expected が `'free' | 'pro'` の形で来る
+     */
+    const options = issue.expected.replace(/'/g, "").replace(/ \| /g, " / ")
+    return joinField(field, issue.received === "null" ? `が空（${options} のどれか）` : `は ${options} のどれか（${received}が書かれている）`)
+  }
   if (issue.received === "null") return joinField(field, `が空（${expected}で書く）`)
-  return joinField(field, `は${expected}で書く（${VALUE_TYPE_NAMES[issue.received] ?? "ほかの形"}が書かれている）`)
+  return joinField(field, `は${expected}で書く（${received}が書かれている）`)
 }
 
 /**
@@ -75,8 +83,10 @@ const describeSizeIssue = (field: string, issue: z.ZodTooBigIssue | z.ZodTooSmal
   case "string":
     if (isTooSmall && limit === 1) return joinField(field, "が空")
     return joinField(field, `は ${limit} 文字${isTooSmall ? "以上" : "まで"}${typeof actual === "string" ? `（今は ${actual.length} 文字）` : ""}`)
-  default:
-    return joinField(field, `は ${limit} ${isTooSmall ? "以上" : "以下"}${typeof actual === "number" ? `（今は ${actual}）` : ""}`)
+  default: {
+    const bound = isTooSmall ? (issue.inclusive ? "以上" : "より大きい数") : (issue.inclusive ? "以下" : "より小さい数")
+    return joinField(field, `は ${limit} ${bound}${typeof actual === "number" ? `（今は ${actual}）` : ""}`)
+  }
   }
 }
 
