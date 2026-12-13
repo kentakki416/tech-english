@@ -87,7 +87,9 @@ describe("formatStudyTime", () => {
       [30, "1 分未満"],
       [60, "1 分"],
       [3599, "59 分"],
-      [3600, "1 時間 0 分"],
+      [3600, "1 時間"],
+      [3659, "1 時間"],
+      [3660, "1 時間 1 分"],
       [33_120, "9 時間 12 分"],
     ])("%d 秒は %s", (seconds, expected) => {
       expect(formatStudyTime(seconds)).toBe(expected)
