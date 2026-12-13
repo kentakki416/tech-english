@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
 
 import { buildGrammarCatalog, findGrammarIllustrationIssues } from "../src/builder/build-grammar-catalog"
+import { findChoiceAnswerSkewIssues } from "../src/builder/choice-answer-positions"
 import { formatContentIssue, hasContentError } from "../src/builder/content-issue"
 import { readContentFiles, readIllustrationSizes, WEB_PUBLIC_DIR } from "../src/builder/read-content-files"
 import { summarizeGrammarCatalog } from "../src/builder/summarize-grammar-catalog"
@@ -9,7 +10,7 @@ import { summarizeGrammarCatalog } from "../src/builder/summarize-grammar-catalo
 const PACKAGE_DIR = path.join(__dirname, "..")
 
 /**
- * 教材を検査してエラー・注意を出力し、エラーが無ければ集計を出して dist/catalog.json に書く。
+ * 教材を検査してエラー・注意（4 択の正解の位置の偏りを含む）を出力し、エラーが無ければ集計を出して dist/catalog.json に書く。
  * --check なら挿絵も検査し、ファイルは書かない。エラーがあれば終了コードを 1 にする
  */
 const buildCatalogJson = (): void => {
@@ -21,7 +22,7 @@ const buildCatalogJson = (): void => {
   const illustrationIssues = catalog && isCheckOnly
     ? findGrammarIllustrationIssues({ catalog, illustrationSizes: readIllustrationSizes(WEB_PUBLIC_DIR) })
     : []
-  const allIssues = [...issues, ...illustrationIssues]
+  const allIssues = [...issues, ...illustrationIssues, ...(catalog ? findChoiceAnswerSkewIssues(catalog) : [])]
   allIssues.forEach((issue) => (issue.level === "error" ? console.error : console.warn)(formatContentIssue(issue)))
   if (!catalog || hasContentError(illustrationIssues)) {
     process.exitCode = 1

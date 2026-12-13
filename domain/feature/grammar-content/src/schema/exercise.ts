@@ -100,7 +100,7 @@ const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => 
   case "reorder":
     exercise.answers.forEach((answer, index) => {
       if (!isPermutation(exercise.tokens, answer)) {
-        addContentIssue(ctx, "reorder_answer_not_permutation", `answers[${index}] が tokens の並べ替えになっていない`, ["answers", index])
+        addContentIssue(ctx, "reorder_answer_not_permutation", `answers の ${index + 1} つめが tokens の並べ替えになっていない`, ["answers", index])
       }
     })
     if (hasDuplicates(exercise.answers.map((answer) => answer.join(" ")))) {
@@ -122,7 +122,7 @@ const refineExercise = (exercise: ExerciseInput, ctx: z.RefinementCtx): void => 
        * web は入力の切り替え忘れを止めるため、かな・漢字・和文の記号を含む答えを送らないので、正解に書くと誰も正解できない
        */
       if (GRAMMAR_ANSWER_JAPANESE_CHARACTER_PATTERN.test(normalizeGrammarAnswerText(accepted))) {
-        addContentIssue(ctx, "accepted_japanese", `accepted[${index}] にかな・漢字・和文の記号がある（英字で書く）`, ["accepted", index])
+        addContentIssue(ctx, "accepted_japanese", `accepted の ${index + 1} つめにかな・漢字・和文の記号がある（英字で書く）`, ["accepted", index])
       }
     })
   }

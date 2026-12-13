@@ -2,6 +2,7 @@ import request from "supertest"
 
 import { readingAttempts } from "@repo/db"
 import type { PassageDifficulty } from "@repo/domain"
+import { LoggerFactory } from "@repo/logger"
 
 import { TrialGradeController } from "../../../src/controller/trial/grade"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
@@ -18,6 +19,15 @@ app.use("/api/trial", trialRouter({ grade: new TrialGradeController(passageRepos
 attachUnhandledExceptionHandler(app)
 
 /**
+ * 根拠のセグメントの範囲（語義設問の対象語句を用語集から外して分割したとき。test/service/trial-service/fixtures.ts の TRIAL_EVIDENCES と同じ）
+ */
+const EXPECTED_EVIDENCES = [
+  { block_index: 1, quote: "Effects are an escape hatch from the React paradigm.", segment_end: 33, segment_start: 15 },
+  { block_index: 2, quote: "it belongs in an event handler, not in an Effect", segment_end: 45, segment_start: 25 },
+  { block_index: 1, quote: "Effects are an escape hatch", segment_end: 24, segment_start: 15 },
+]
+
+/**
  * 難易度 difficulty の公開中の生成済みの問題（設問・用語集つき）を入れ、入れた行をまとめて返す
  */
 const insertPublishedPassageWithDifficulty = async (difficulty: PassageDifficulty) =>
@@ -25,6 +35,10 @@ const insertPublishedPassageWithDifficulty = async (difficulty: PassageDifficult
 
 beforeEach(async () => {
   await cleanupTestData()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 afterAll(async () => {
@@ -57,7 +71,7 @@ describe("POST /api/trial/passage/:id/grade", () => {
           choices: question.choices,
           choices_ja: question.choicesJa,
           correct_choice_index: question.correctChoiceIndex,
-          evidence_quote: question.evidenceQuote,
+          evidence: EXPECTED_EVIDENCES[index],
           explanation_ja: question.explanationJa,
           is_correct: index === 0,
           order_index: question.orderIndex,
@@ -103,6 +117,19 @@ describe("POST /api/trial/passage/:id/grade", () => {
       const res = await request(app).post(`/api/trial/passage/${passage.id}/grade`).send(body)
 
       expect(res.status).toBe(400)
+    })
+
+    it.each([
+      ["JSON として読めない", 400, "{\"answers\":"],
+      ["100KB を超える", 413, JSON.stringify({ answers: [], padding: "a".repeat(101 * 1024) })],
+    ])("body が %s なら %i を返し、error のログに出さない", async (_label, status, body) => {
+      const error = vi.spyOn(LoggerFactory.getLogger(), "error")
+
+      const res = await request(app).post("/api/trial/passage/1/grade").set("Content-Type", "application/json").send(body)
+
+      expect(res.status).toBe(status)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: status })
+      expect(error).not.toHaveBeenCalled()
     })
   })
 })

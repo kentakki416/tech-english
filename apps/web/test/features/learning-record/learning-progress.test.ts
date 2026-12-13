@@ -216,9 +216,9 @@ describe("describePathReachFigure", () => {
 
 describe("describeReadingMasteryCaptions", () => {
   describe("正常系", () => {
-    it("1 行目に挑戦した回数、2 行目に正答率とアシストなしの正答率を添える", () => {
+    it("1 行目に挑戦した回数、2 行目に正答率とアシストなしの正答率を、「·」が行の先頭に来ないようにつないで添える", () => {
       expect(describeReadingMasteryCaptions({ accuracyPercent: 72, attemptCount: 12, noAssistAccuracyPercent: 65 }))
-        .toEqual(["解いた問題（挑戦 12 回）", "正答率 72% · アシストなしでは 65%"])
+        .toEqual(["解いた問題（挑戦 12 回）", "正答率 72%\u00A0· アシストなしでは 65%"])
     })
   })
 
@@ -232,7 +232,7 @@ describe("describeReadingMasteryCaptions", () => {
   describe("異常系", () => {
     it("どの挑戦でもアシストを使っていれば、アシストなしの正答率は —", () => {
       expect(describeReadingMasteryCaptions({ accuracyPercent: 80, attemptCount: 3, noAssistAccuracyPercent: null }))
-        .toEqual(["解いた問題（挑戦 3 回）", "正答率 80% · アシストなしでは —"])
+        .toEqual(["解いた問題（挑戦 3 回）", "正答率 80%\u00A0· アシストなしでは —"])
     })
   })
 })

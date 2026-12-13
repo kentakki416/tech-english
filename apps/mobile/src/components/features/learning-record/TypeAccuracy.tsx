@@ -5,6 +5,7 @@ import type { GetUserStatsResponse } from "@repo/api-schema"
 import { QUESTION_TYPE_LABELS } from "@/components/features/passage/labels"
 import { appStyles } from "@/components/ui/app-styles"
 import { THEME_COLORS } from "@/const/design-theme"
+import { formatAccuracyPercent } from "@/libs/format"
 
 /**
  * この正答率未満の種類は淡い琥珀にする（苦手の目安。web と同じ）
@@ -40,7 +41,7 @@ export function TypeAccuracy({
               />
             )}
           </View>
-          <Text style={styles.value}>{item.accuracy_percent === null ? "—" : `${item.accuracy_percent}%`}</Text>
+          <Text style={styles.value}>{formatAccuracyPercent(item.accuracy_percent)}</Text>
         </View>
       ))}
       {weakestQuestionType !== null && (

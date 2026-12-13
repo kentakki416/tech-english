@@ -3,7 +3,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "r
 import { useReducedMotion } from "react-native-reanimated"
 import Svg, { Path } from "react-native-svg"
 
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 import type { PronunciationTarget } from "@/features/vocabulary/use-pronunciation"
 
 import { PAPER_MAX_FONT_SCALE } from "./SentenceText"
@@ -31,11 +31,6 @@ const WAVE_DELAY_MS = 200
  * ネイティブドライバは iOS / Android だけ（react-native-web は対応していない）
  */
 const USE_NATIVE_DRIVER = Platform.OS !== "web"
-
-/**
- * 押せる範囲の最小の大きさ（Apple の HIG の 44pt）
- */
-export const MIN_TOUCH_SIZE = 44
 
 export const PRESSED_BACKGROUND = "rgba(216, 201, 172, 0.6)"
 

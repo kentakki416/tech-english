@@ -1,3 +1,4 @@
+import { InlineSeparator } from "@/components/ui/InlineSeparator"
 import { buildXpTrendBars, hasAnyXp, type XpWeek } from "@/features/learning-record/learning-progress"
 
 /**
@@ -13,7 +14,7 @@ export function XpTrendChart({ thisWeekXp, totalXp, weeks }: { thisWeekXp: numbe
         <h2 className="text-base font-semibold text-fg" id="xp-trend-heading">XP の推移</h2>
         <p className="text-sm text-fg-muted">
           累計 <span className="font-display font-extrabold text-select tabular-nums">{totalXp} XP</span>
-          <span aria-hidden className="mx-2 text-fg-faint">·</span>
+          <InlineSeparator size="sm" />
           今週 <span className="font-display font-extrabold text-select tabular-nums">{thisWeekXp} XP</span>
         </p>
       </div>

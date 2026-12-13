@@ -15,3 +15,13 @@ export const YESTERDAY_PASSAGE_ID = 1
 export const TWO_DAYS_AGO_PASSAGE_ID = 9
 
 export const TRIAL_FILTER = { difficulties: [1], tags: [], unattemptedByUserId: null }
+
+/**
+ * 試せる問題の根拠のセグメントの範囲（語義設問 203 の対象語句 escape hatch を用語集から外して分割したとき）。
+ * escape hatch が 1 つでなく 3 つのセグメント（escape・空白・hatch）になるので、第 1 段落の範囲は結果の画面（用語集を全件使う）より 2 つ後ろで終わる
+ */
+export const TRIAL_EVIDENCES = [
+  { blockIndex: 1, quote: "Effects are an escape hatch from the React paradigm.", segmentEnd: 33, segmentStart: 15 },
+  { blockIndex: 2, quote: "it belongs in an event handler, not in an Effect", segmentEnd: 45, segmentStart: 25 },
+  { blockIndex: 1, quote: "Effects are an escape hatch", segmentEnd: 24, segmentStart: 15 },
+]

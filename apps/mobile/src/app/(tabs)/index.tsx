@@ -8,10 +8,10 @@ import { SafeAreaView } from "react-native-safe-area-context"
 import type { GetUserCalendarResponse, GetUserResponse, GetUserStatsResponse } from "@repo/api-schema"
 
 import { GoalPanel } from "@/components/features/learning-record/GoalPanel"
+import { MasterySummary } from "@/components/features/learning-record/MasterySummary"
 import { RecentAttempts } from "@/components/features/learning-record/RecentAttempts"
 import { StreakPanel } from "@/components/features/learning-record/StreakPanel"
 import { StudyCalendar } from "@/components/features/learning-record/StudyCalendar"
-import { StudyTotals } from "@/components/features/learning-record/StudyTotals"
 import { TypeAccuracy } from "@/components/features/learning-record/TypeAccuracy"
 import { appStyles } from "@/components/ui/app-styles"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
@@ -46,7 +46,7 @@ function UserAvatar({ user }: { user: GetUserResponse | null }) {
 
 /**
  * マイページ。名前・アバター、問題一覧とランダムに 1 問解くボタン（まだ解いていなければ最初の 1 問の案内）、連続学習日数・目標・直近の挑戦のパネル、
- * 学習カレンダー・累計・種類別の正答率を縦に並べて表示する。直近の挑戦・カレンダーの日を押すとその結果や単語帳を、目標の編集で設定を開き、引っ張ると取り直す
+ * 学習カレンダー・到達度（読解とこれまでの学習時間）・種類別の正答率を縦に並べて表示する。直近の挑戦・カレンダーの日を押すとその結果や単語帳を、目標の編集で設定を開き、引っ張ると取り直す
  */
 export default function HomeScreen() {
   const router = useRouter()
@@ -174,7 +174,7 @@ export default function HomeScreen() {
           )}
 
           {/**
-            * 続ける動機になる連続日数と目標のパネルを、カレンダー・累計・種類別より先に置く
+            * 続ける動機になる連続日数と目標のパネルを、カレンダー・到達度・種類別より先に置く
             */}
           <View style={[appStyles.card, styles.panel]}>
             <StreakPanel isEmpty={isEmpty} streak={homeData.stats.streak} />
@@ -196,15 +196,18 @@ export default function HomeScreen() {
             <StudyCalendar calendar={homeData.calendar} onPressAttempt={openAttemptResult} onPressVocabulary={() => router.navigate("/vocabulary")} />
           </View>
 
+          {/**
+            * 読解を解いていなくても、単語帳などで学習した人にはこれまでの学習時間を出す
+            */}
+          {(!isEmpty || homeData.stats.totals.study_seconds > 0) && (
+            <View style={styles.section}>
+              <MasterySummary noAssist={homeData.stats.no_assist} totals={homeData.stats.totals} />
+            </View>
+          )}
           {!isEmpty && (
-            <>
-              <View style={styles.section}>
-                <StudyTotals noAssist={homeData.stats.no_assist} totals={homeData.stats.totals} />
-              </View>
-              <View style={styles.section}>
-                <TypeAccuracy typeAccuracy={homeData.stats.type_accuracy} weakestQuestionType={homeData.stats.weakest_question_type} />
-              </View>
-            </>
+            <View style={styles.section}>
+              <TypeAccuracy typeAccuracy={homeData.stats.type_accuracy} weakestQuestionType={homeData.stats.weakest_question_type} />
+            </View>
           )}
         </ScrollView>
       )}
