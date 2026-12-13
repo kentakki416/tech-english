@@ -24,7 +24,10 @@ export const completedPathTileSchema = z.object({
   key: z.string(),
   title: z.string(),
   unit_title: z.string(),
-  was_stranded: z.boolean(),
+  /**
+   * web を api より先に出しても返事を読めるように、無ければ false にする
+   */
+  was_stranded: z.boolean().default(false),
 })
 
 /**
