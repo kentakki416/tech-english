@@ -30,7 +30,7 @@ import { convertAttributionToResponse } from "../passage/mapper"
 /**
  * 挑戦の画面に出す問題の概要（題名・難易度・語数・公開中か）を API のレスポンスの形にする
  */
-const convertAttemptPassageToResponse = (passage: AttemptPassageView): AttemptPassage => ({
+export const convertAttemptPassageToResponse = (passage: AttemptPassageView): AttemptPassage => ({
   id: passage.id,
   difficulty: passage.difficulty,
   is_published: passage.isPublished,
@@ -51,7 +51,7 @@ const convertSegmentToResponse = (segment: PassageSegment): PassageSegmentRespon
 /**
  * 本文の 1 段落（本文・和訳・切り分けた片）を API のレスポンスの形にする
  */
-const convertBlockToResponse = (block: AttemptBlockView): AttemptBlock => ({
+export const convertBlockToResponse = (block: AttemptBlockView): AttemptBlock => ({
   lang: block.lang,
   paragraph_number: block.paragraphNumber,
   segments: block.segments.map(convertSegmentToResponse),
@@ -63,7 +63,7 @@ const convertBlockToResponse = (block: AttemptBlockView): AttemptBlock => ({
 /**
  * 用語集の 1 語（本文での形・見出し語・意味・品詞・補足）を API のレスポンスの形にする
  */
-const convertGlossaryEntryToResponse = (entry: AttemptGlossaryEntryView): AttemptGlossaryEntry => ({
+export const convertGlossaryEntryToResponse = (entry: AttemptGlossaryEntryView): AttemptGlossaryEntry => ({
   id: entry.id,
   lemma: entry.lemma,
   meaning_ja: entry.meaningJa,
@@ -75,7 +75,7 @@ const convertGlossaryEntryToResponse = (entry: AttemptGlossaryEntryView): Attemp
 /**
  * 設問のうち、挑戦中にも出してよい項目（問い・選択肢とその和訳）だけを API のレスポンスの形にする。正解・解説・根拠は載せない
  */
-const convertQuestionToResponse = (question: AttemptQuestionView): AttemptQuestion => ({
+export const convertQuestionToResponse = (question: AttemptQuestionView): AttemptQuestion => ({
   id: question.id,
   choices: question.choices,
   choices_ja: question.choicesJa,

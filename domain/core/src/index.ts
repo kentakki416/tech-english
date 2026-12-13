@@ -71,6 +71,7 @@ export {
 export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } from "./const/streak-rescue"
 export { DEFAULT_STUDY_DAILY_MINUTES, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "./const/study-schedule"
 export { TAG_COLORS } from "./const/tag"
+export { TRIAL_PASSAGE_DIFFICULTY, TRIAL_PASSAGE_TIME_ZONE } from "./const/trial-passage"
 export { URL_IMPORT_CHUNK_STATUSES, URL_IMPORT_ERROR_CODES } from "./const/url-import"
 export {
   STARTER_VOCABULARY_SOURCES,
@@ -180,6 +181,7 @@ export {
   sortStudyWeekdays,
 } from "./rules/study-schedule"
 export { isTagColor, selectTagColor } from "./rules/tag"
+export { isTrialPassageGradable, pickTrialPassageId } from "./rules/trial-passage"
 export {
   calculateTodayNewVocabularyCount,
   filterVisibleStarterVocabulary,

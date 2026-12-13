@@ -84,6 +84,8 @@ import { PassageListController } from "./controller/passage/list"
 import { PassageRandomController } from "./controller/passage/random"
 import { PathCelebrateController } from "./controller/path/celebrate"
 import { PathGetController } from "./controller/path/get"
+import { TrialGradeController } from "./controller/trial/grade"
+import { TrialPassageController } from "./controller/trial/passage"
 import { UserAttemptsController } from "./controller/user/attempts"
 import { UserCalendarController } from "./controller/user/calendar"
 import { UserDeleteController } from "./controller/user/delete"
@@ -148,6 +150,7 @@ import { mediaRouter } from "./routes/media-router"
 import { memoRouter } from "./routes/memo-router"
 import { passageRouter } from "./routes/passage-router"
 import { pathRouter } from "./routes/path-router"
+import { trialRouter } from "./routes/trial-router"
 import { userRouter } from "./routes/user-router"
 import { vocabularyRouter } from "./routes/vocabulary-router"
 
@@ -438,6 +441,9 @@ const grammarCatalogController = new GrammarCatalogController(grammarContentRepo
 const grammarSectionController = new GrammarSectionController(grammarContentRepository)
 const grammarTestController = new GrammarTestController(grammarContentRepository)
 
+const trialGradeController = new TrialGradeController(passageRepository)
+const trialPassageController = new TrialPassageController(passageRepository)
+
 const grammarProgressListController = new GrammarProgressListController(
   grammarContentRepository,
   grammarProgressRepository,
@@ -712,6 +718,13 @@ app.use(
     session: vocabularySessionController,
     summary: vocabularySummaryController,
     words: vocabularyWordsController,
+  })
+)
+app.use(
+  "/api/trial",
+  trialRouter({
+    grade: trialGradeController,
+    passage: trialPassageController,
   })
 )
 

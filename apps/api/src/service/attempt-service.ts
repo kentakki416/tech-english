@@ -241,7 +241,7 @@ const buildGlossaryViews = (glossary: GlossaryEntry[]): AttemptGlossaryEntryView
 /**
  * 解答中に見せる設問の項目（問い・選択肢とその和訳・種類・順番）を作る。正解・解説・根拠は含めない
  */
-const buildQuestionView = (question: Question): AttemptQuestionView => ({
+export const buildQuestionView = (question: Question): AttemptQuestionView => ({
   id: question.id,
   choices: question.choices,
   choicesJa: question.choicesJa,
@@ -251,11 +251,13 @@ const buildQuestionView = (question: Question): AttemptQuestionView => ({
   type: question.type,
 })
 
+export type SolvingContentView = Pick<InProgressAttemptView, "attribution" | "blocks" | "glossary" | "passage" | "questions">
+
 /**
- * 挑戦中の解答画面に返す内容（本文・用語集・設問・期限）を作る。語義設問の対象語句と、それと表記が同じ別の項目を用語集から外してから
+ * 解答中の画面に出す問題の内容（出典・本文・用語集・問題の概要・正解を除いた設問）を作る。語義設問の対象語句と、それと表記が同じ別の項目を用語集から外してから
  * セグメントに分けるので、その語句はどの出現も普通の単語になる（押すと辞書を引く）
  */
-const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, now: Date): InProgressAttemptView => {
+export const buildSolvingContentView = (content: AttemptContent): SolvingContentView => {
   /**
    * 対象の語句を持つのは vocabulary の設問だけ
    */
@@ -270,19 +272,26 @@ const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, n
   const { blocks } = content.passage
 
   return {
-    id: attempt.id,
     attribution: buildAttribution(content.source, content.passage),
     blocks: buildBlockViews(blocks, segmentPassage(blocks, glossary)),
-    expiresAt: calculateExpiresAt(attempt.startedAt),
     glossary: buildGlossaryViews(glossary),
     passage: buildPassageView(content),
     questions: content.questions.map(buildQuestionView),
-    serverNow: now,
-    startedAt: attempt.startedAt,
-    status: "in_progress",
-    timeLimitSeconds: attempt.timeLimitSeconds,
   }
 }
+
+/**
+ * 挑戦中の解答画面に返す内容（本文・用語集・設問・期限）を作る
+ */
+const buildInProgressView = (attempt: ReadingAttempt, content: AttemptContent, now: Date): InProgressAttemptView => ({
+  id: attempt.id,
+  ...buildSolvingContentView(content),
+  expiresAt: calculateExpiresAt(attempt.startedAt),
+  serverNow: now,
+  startedAt: attempt.startedAt,
+  status: "in_progress",
+  timeLimitSeconds: attempt.timeLimitSeconds,
+})
 
 /**
  * 設問の根拠の引用が、本文のどのブロックのどのセグメントの範囲にあるかを求める。ブロックが無い・code のブロック・引用が見つからなければ null
@@ -581,7 +590,7 @@ export const getAttempt = async (
 /**
  * 送られた回答を問題の設問と照らし、問題に無い設問への回答と、同じ設問への 2 つ目以降の回答を、回答の位置（path）付きのエラーにして返す。空なら正しい
  */
-const validateAnswers = (answers: AnswerInput[], questions: Question[]): ApiErrorDetail[] => {
+export const validateAnswers = (answers: AnswerInput[], questions: Question[]): ApiErrorDetail[] => {
   const questionIds = new Set(questions.map((question) => question.id))
   const answeredIds = new Set<number>()
   return answers.flatMap((answer, index): ApiErrorDetail[] => {

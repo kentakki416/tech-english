@@ -198,6 +198,10 @@ export interface PassageRepository {
    */
   findPublishedById(id: number): Promise<PublishedPassageSummary | null>
   /**
+   * 公開中の問題のうち、filter に当てはまるものの id を昇順に返す
+   */
+  findPublishedIds(filter: PublishedPassageFilter): Promise<number[]>
+  /**
    * 公開中の問題を sort の順（newest は published_at DESC、easiest は difficulty ASC、shortest は word_count ASC。同じ値の中は published_at DESC, id DESC）に、
    * cursor の行より後ろから limit 件まで返す（次のページの有無は service が limit + 1 を渡して判定する）
    */
