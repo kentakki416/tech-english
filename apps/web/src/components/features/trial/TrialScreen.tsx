@@ -88,12 +88,10 @@ function TrialQuestion({
                 correctIndex: result?.correct_choice_index ?? null,
                 selectedIndex,
               })}
+              translation={isTranslated && question.choices_ja !== null ? question.choices_ja[choiceIndex] : undefined}
               onSelect={result ? undefined : () => onChoose(choiceIndex)}
             >
               {choice}
-              {isTranslated && question.choices_ja !== null && (
-                <span className="mt-1 block font-ui text-[13px] leading-snug text-fg-muted" lang="ja">{question.choices_ja[choiceIndex]}</span>
-              )}
             </ChoiceOption>
           </li>
         ))}
