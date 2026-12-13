@@ -53,12 +53,21 @@ const FIRST_PERIOD = { currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"), c
 const SECOND_PERIOD = { currentPeriodEnd: new Date("2027-02-01T00:00:00.000Z"), currentPeriodStart: new Date("2027-01-01T00:00:00.000Z") }
 
 /**
+ * 種類（type）のイベントの、顧客 cus_test の購読 sub_test を指す Stripe のオブジェクトを作る
+ */
+const buildSubscriptionEventObject = (id: string, type: string): Record<string, unknown> => {
+  if (type === "checkout.session.completed") return { id: `cs_${id}`, customer: "cus_test", object: "checkout.session", subscription: "sub_test" }
+  if (type.startsWith("invoice.")) {
+    return { id: `in_${id}`, customer: "cus_test", object: "invoice", parent: { subscription_details: { subscription: "sub_test" }, type: "subscription_details" } }
+  }
+  return { id: "sub_test", customer: "cus_test", object: "subscription" }
+}
+
+/**
  * 顧客 cus_test の購読 sub_test のイベント（種類は type）に署名を付けて webhook に送る
  */
 const postSubscriptionEvent = async (id: string, type: string) => {
-  const object = type.startsWith("invoice.")
-    ? { id: `in_${id}`, customer: "cus_test", object: "invoice", parent: { subscription_details: { subscription: "sub_test" }, type: "subscription_details" } }
-    : { id: "sub_test", customer: "cus_test", object: "subscription" }
+  const object = buildSubscriptionEventObject(id, type)
   const { payload, signature } = buildSignedStripeEvent({ id, object, type })
   return request(app).post(STRIPE_WEBHOOK_PATH).set("Content-Type", "application/json").set("stripe-signature", signature).send(payload)
 }
