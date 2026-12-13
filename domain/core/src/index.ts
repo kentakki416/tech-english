@@ -34,7 +34,6 @@ export {
 } from "./const/grammar"
 export { MAX_SERIAL_ID } from "./const/id"
 export { PATH_TILE_KINDS, PATH_TILE_STATES } from "./const/learning-path"
-export { MEMBERSHIP_TIERS } from "./const/membership-tier"
 export {
   CHUNK_REJECT_REASONS,
   PASSAGE_BLOCK_TYPES,
@@ -136,8 +135,6 @@ export {
   listRecentWeeks,
   summarizeReadingMastery,
 } from "./rules/learning-record"
-export { isMembershipTier } from "./rules/membership-tier"
-export { canShareMemo } from "./rules/memo"
 export {
   calculateQuestionCount,
   calculateTimeLimitSeconds,
@@ -290,7 +287,6 @@ export type {
   PathUnitForecast,
   PathUnitProgress,
 } from "./types/learning-path"
-export type { MembershipTier } from "./types/membership-tier"
 export type { Memo } from "./types/memo"
 export type {
   ChunkRejectReason,

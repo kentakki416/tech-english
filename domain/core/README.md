@@ -29,30 +29,27 @@ Repository 実装が「DB row → domain」を変換し、Controller が「domai
 
 ## 値の集合は domain が SSOT
 
-会員種別のような enum 的な値の集合は domain にだけ定義し、DB と API 契約はそれを参照する。オブジェクト型（`Memo` など）は層ごとに形が違うため層ごとに定義するが、文字列の集合はどの層でも同じ値なので 1 か所に寄せられる。
+プランのような enum 的な値の集合は domain にだけ定義し、DB と API 契約はそれを参照する。オブジェクト型（`Memo` など）は層ごとに形が違うため層ごとに定義するが、文字列の集合はどの層でも同じ値なので 1 か所に寄せられる。
 
-会員種別のサンプル（値・型・ルールを `const/` / `types/` / `rules/` に分ける。詳細は[ディレクトリ構成](#ディレクトリ構成)）:
+プランのサンプル（値・型・ルールを `const/` / `types/` / `rules/` に分ける。詳細は[ディレクトリ構成](#ディレクトリ構成)）:
 
 ```typescript
-/** src/const/membership-tier.ts ── 値だけを持つ */
-export const MEMBERSHIP_TIERS = ["bronze", "silver", "gold"] as const
+/** src/const/plan.ts ── 値だけを持つ */
+export const PLANS = ["free", "pro"] as const
 
-/** src/types/membership-tier.ts ── 型は定数から導出する（値を書き写さない） */
-export type MembershipTier = (typeof MEMBERSHIP_TIERS)[number]
+/** src/types/plan.ts ── 型は定数から導出する（値を書き写さない） */
+export type Plan = (typeof PLANS)[number]
 
-/** src/rules/membership-tier.ts ── 検証用の type guard */
-export const isMembershipTier = (value: string): value is MembershipTier =>
-  (MEMBERSHIP_TIERS as readonly string[]).includes(value)
-
-/** src/rules/memo.ts ── 業務ルール */
-export const canShareMemo = (tier: MembershipTier): boolean => tier === "silver" || tier === "gold"
+/** src/rules/plan.ts ── 検証用の type guard と業務ルール */
+export const isPlan = (value: string): value is Plan => (PLANS as readonly string[]).includes(value)
+export const isPlanAtLeast = (plan: Plan, required: Plan): boolean => PLANS.indexOf(plan) >= PLANS.indexOf(required)
 ```
 
 | 参照する側 | 参照方法 |
 | --- | --- |
-| API 契約（`@repo/api-schema`） | `z.enum(MEMBERSHIP_TIERS)` のように domain の定数から作る。値を直接書かない |
-| DB（`packages/db`） | Drizzle のスキーマで domain の定数から列の型と `CHECK` 制約を作る（`text(..., { enum: MEMBERSHIP_TIERS })` + `check()`。詳細は `docs/tech-stack/drizzle.md`） |
-| フロント | domain は import せず、api-schema のスキーマから取る（例: 選択肢一覧は `membershipTierSchema.options`） |
+| API 契約（`@repo/api-schema`） | `z.enum(PLANS)` のように domain の定数から作る。値を直接書かない |
+| DB（`packages/db`） | Drizzle のスキーマで domain の定数から列の型と `CHECK` 制約を作る（`text(..., { enum: PLANS })` + `check()`。詳細は `docs/tech-stack/drizzle.md`） |
+| フロント | domain は import せず、api-schema のスキーマから取る（例: 選択肢一覧は `planSchema.options`） |
 
 - TS の `enum` ではなく `as const` の配列 + union 型で定義する（`z.enum` にそのまま渡せる）
 - 値の追加・削除は `db:generate` で `CHECK` の差し替えマイグレーションを作る（drizzle-kit が自動生成する）
@@ -66,7 +63,7 @@ web / admin / mobile は DB を直接触らず、必ず Express API からデー
 
 domain の純粋関数や定数がフロントで必要になった場合も、domain を import せずに次のように対応する。
 
-- 純粋関数（例: `canShareMemo`）の結果: API が計算結果をレスポンスに含める（例: `can_share_memo: boolean`）。ルールが server 側の 1 か所に閉じる
+- 純粋関数（例: `listLockedGrammarChapterKeys`）の結果: API が計算結果をレスポンスに含める（例: `locked_chapter_keys`）。ルールが server 側の 1 か所に閉じる
 - 値の集合（例: 選択肢一覧）: api-schema のスキーマから取る。api-schema は domain の定数から作られているので値はずれない
 
 ## 型を domain に置くか
@@ -75,7 +72,7 @@ domain の純粋関数や定数がフロントで必要になった場合も、d
 
 | 形を決めているもの | 置き場所 | 例 |
 | --- | --- | --- |
-| 業務（どの app・どの操作から見ても同じ意味・同じ形） | `domain/core` | 業務の記録 1 件（`Memo`）、値の集合（`MembershipTier`）、業務の言葉で呼ぶ状態（例: 共有中のメモ） |
+| 業務（どの app・どの操作から見ても同じ意味・同じ形） | `domain/core` | 業務の記録 1 件（`Memo`）、値の集合（`Plan`）、業務の言葉で呼ぶ状態（例: 共有中のメモ） |
 | 使う場面（1 つの操作・画面・クエリでしか成り立たない形） | その操作を持つ app（package の関数の入力と結果はその package）。項目は domain の型から `Pick` / `Omit` で取り、足りない項目だけ `&` で足す | 1 つの操作の入力（`CreateMemoInput`）、API・画面に返す形（`MemoSummary`）、クエリの結果（ユーザーごとのメモの件数） |
 | 外部（DB・外部 API・Queue） | その外部につなぐ場所（`packages/`、app の client・repository の実装）。外部の仕様に合わせて書き、domain の型から `Pick` / `Omit` で作らない（列の値の集合・JSON の中身のように業務が決める部分は domain の型・定数を使う） | DB の Row（`typeof memos.$inferSelect`）、外部 API のレスポンス（`GoogleUserInfo`）、ジョブの payload、入力ファイル |
 
@@ -100,9 +97,9 @@ export type MemoSummary = Pick<Memo, "id" | "title">
 | 置く | 置かない |
 | --- | --- |
 | 業務が決める形の型（[型を domain に置くか](#型を-domain-に置くか)） | ❌ 使う場面・外部が決める形の型（[型を domain に置くか](#型を-domain-に置くか) の例外を除く） |
-| ドメインの不変条件を表す純粋関数（例: `canShareMemo(tier)`） | ❌ Repository interface |
+| ドメインの不変条件を表す純粋関数（例: `isPlanAtLeast(plan, required)`） | ❌ Repository interface |
 | ドメインエラー | ❌ Drizzle の型・client・テーブル定義 |
-| 値の集合を表す定数（例: `MEMBERSHIP_TIERS`） | ❌ logger / env / I/O / 外部通信 |
+| 値の集合を表す定数（例: `PLANS`） | ❌ logger / env / I/O / 外部通信 |
 | | ❌ Node 専用 API（`fs` / `Buffer` など） |
 
 **Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（api は CRUD 5 メソッド / cron は `deleteOlderThan` のみ / worker は `findById` のみ）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す（app の間で共通の処理の扱いは、ルートの `CLAUDE.md` の「置き場所の決め方」）。
@@ -115,9 +112,9 @@ export type MemoSummary = Pick<Memo, "id" | "title">
 
 | 場所 | 置くもの | 例 |
 | --- | --- | --- |
-| `src/const/` | 値の集合を表す定数。値だけを持ち、型や関数は置かない | `membership-tier.ts`（`MEMBERSHIP_TIERS`） |
-| `src/types/` | ドメイン型。**型だけ**を置き、実行時のコードを持たない | `membership-tier.ts`（`MembershipTier`） / `memo.ts` / `user.ts` |
-| `src/rules/` | 純粋関数。業務ルールと type guard | `memo.ts`（`canShareMemo`） / `membership-tier.ts`（`isMembershipTier`） |
+| `src/const/` | 値の集合を表す定数。値だけを持ち、型や関数は置かない | `plan.ts`（`PLANS`） |
+| `src/types/` | ドメイン型。**型だけ**を置き、実行時のコードを持たない | `plan.ts`（`Plan`） / `memo.ts` / `user.ts` |
+| `src/rules/` | 純粋関数。業務ルールと type guard | `plan.ts`（`isPlan`・`isPlanAtLeast`） |
 | `src/index.ts` | バレル。re-export はファイル名順に並べる | |
 | `test/` | `rules/` のユニットテスト（Vitest。`pnpm --filter @repo/domain test`）。vitest は devDependencies なので `dependencies` は空のまま | `rules/passage.test.ts` |
 
@@ -130,7 +127,7 @@ graph LR
 
 - 依存の向きは `rules/` → `types/` → `const/` の一方向。逆向きの import はしない
 - **`const/` から作れる型は `types/` で導出する。** 値を型に書き写さない（`"bronze" | "silver" | "gold"` と手書きしない）。値を足せば型も自動で追従する
-- `types/` の型が会員種別などを持つときは、導出済みの型を参照する（例: `user.ts` に `membershipTier: MembershipTier` を足す）
+- `types/` の型がプランなどを持つときは、導出済みの型を参照する（例: `UserSubscription` の `plan: Plan`）
 - 利用側は必ず `@repo/domain` から import し、`@repo/domain/dist/...` のようにファイルを直接参照しない
 
 ## DB の取得結果が絡むルール
@@ -166,6 +163,6 @@ if (!canCreateMemo(user.membershipTier, monthlyMemoCount)) {
 ## 使い方
 
 ```typescript
-import type { Memo, MembershipTier, User } from "@repo/domain"
-import { canShareMemo, isMembershipTier, MEMBERSHIP_TIERS } from "@repo/domain"
+import type { Plan, User } from "@repo/domain"
+import { isPlan, isPlanAtLeast, PLANS } from "@repo/domain"
 ```
