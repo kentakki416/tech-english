@@ -3,7 +3,7 @@ import { resolve } from "node:path"
 
 /**
  * キャラクターの案（ルミのほかの候補）の SVG を書き出す。案ごと・ポーズごとに、静止画と、静止画に動きの CSS を埋め込んだ動く版を同じ部品から作る。
- * Node 22.18 以上（.ts の型を外して実行できる版）で `node apps/web/scripts/write-character-proposal-svgs.ts` を手で流す
+ * `apps/web` で `pnpm character:proposals` を手で流す
  */
 
 type ProposalPose = "celebrate" | "encourage" | "idle" | "think"
