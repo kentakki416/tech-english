@@ -37,7 +37,10 @@ export function QuestionSheet({
       className={`fixed inset-x-0 bottom-0 z-30 flex flex-col rounded-t-2xl border-t border-line-strong bg-surface shadow-[0_-12px_40px_rgb(0_0_0/0.4)] transition-[height] duration-300 lg:hidden ${sheetHeightClass}`}
       inert={isInert}
     >
-      <span aria-hidden className="absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-line-strong" />
+      {/**
+        * 開いている間は取っ手を出さない。上の行の設問の番号のフォーカスの輪と重なるため
+        */}
+      {!isOpen && <span aria-hidden className="absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-line-strong" />}
       {/**
         * 開閉で同じボタンを残し、押した後もフォーカスがボタンに残るようにする
         */}

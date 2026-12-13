@@ -17,12 +17,12 @@ import { BottomActionBar } from "@/components/features/navigation/BottomActionBa
 import { DIFFICULTY_LABELS } from "@/components/features/passage/labels"
 import { PassageReader } from "@/components/features/passage/PassageReader"
 import { Button } from "@/components/ui/Button"
+import { resolveChoiceOptionState } from "@/components/ui/choice-option-state"
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { Panel } from "@/components/ui/Panel"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { startGitHubOAuthAction } from "@/features/auth/auth.actions"
-import { resolveChoiceDisplayState } from "@/features/grammar/exercise-text"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { buildTrialGradeRequest, countUnansweredTrialQuestions, type TrialAnswers } from "@/features/trial/trial-answers"
 
@@ -91,7 +91,7 @@ function TrialQuestion({
               index={choiceIndex}
               isUserChoice={result?.selected_choice_index === choiceIndex}
               lang="en"
-              state={resolveChoiceDisplayState({
+              state={resolveChoiceOptionState({
                 answeredIndex: result?.selected_choice_index ?? null,
                 choiceIndex,
                 correctIndex: result?.correct_choice_index ?? null,

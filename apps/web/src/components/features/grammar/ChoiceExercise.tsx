@@ -1,8 +1,9 @@
 import type { GrammarPublicExercise } from "@repo/api-schema"
 
+import { resolveChoiceOptionState } from "@/components/ui/choice-option-state"
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
-import { buildChoiceAnswerView, type ChoiceBlankTone, isJapaneseText, resolveChoiceDisplayState, splitSentenceAtBlank } from "@/features/grammar/exercise-text"
+import { buildChoiceAnswerView, type ChoiceBlankTone, isJapaneseText, splitSentenceAtBlank } from "@/features/grammar/exercise-text"
 import { defineClassNames } from "@/libs/class-names"
 
 import { GrammarInlineText } from "./GrammarInlineText"
@@ -62,7 +63,7 @@ export function ChoiceExercise({
                 index={position}
                 isUserChoice={answeredIndex === choiceIndex}
                 lang={isJapaneseText(choice) ? "ja" : "en"}
-                state={resolveChoiceDisplayState({ answeredIndex, choiceIndex, correctIndex, selectedIndex })}
+                state={resolveChoiceOptionState({ answeredIndex, choiceIndex, correctIndex, selectedIndex })}
                 onSelect={onSelect && (() => onSelect(choiceIndex))}
               >
                 <GrammarInlineText text={choice} />

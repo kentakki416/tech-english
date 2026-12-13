@@ -3,12 +3,8 @@ import type { ReactNode } from "react"
 import { defineClassNames } from "@/libs/class-names"
 import { formatChoiceLetter } from "@/libs/format"
 
+import type { ChoiceOptionState } from "./choice-option-state"
 import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
-
-/**
- * muted は採点の後の、正解でも自分の答えでもない選択肢
- */
-export type ChoiceOptionState = "correct" | "default" | "muted" | "selected" | "wrong"
 
 const BASE_CLASS = defineClassNames(`relative mb-[3px] flex min-h-14 w-full items-start gap-3 rounded-control border-2 px-3.5 py-3 text-left shadow-[0_3px_0_var(--lip-color)] transition-colors motion-reduce:transition-none ${FOCUS_RING_CLASS}`)
 

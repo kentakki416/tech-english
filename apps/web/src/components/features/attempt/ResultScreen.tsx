@@ -19,12 +19,12 @@ import { ReadAloudBar, ReturnToReadingButton } from "@/components/features/read-
 import { useReadAloud } from "@/components/features/read-aloud/use-read-aloud"
 import { useReadingAutoScroll } from "@/components/features/read-aloud/use-reading-auto-scroll"
 import { ButtonLink } from "@/components/ui/Button"
+import { resolveChoiceOptionState } from "@/components/ui/choice-option-state"
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import { buildRetryHref } from "@/features/attempt/attempt-retry"
-import { resolveChoiceDisplayState } from "@/features/grammar/exercise-text"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { describeTimeLimitNote } from "@/features/learning-reward/completion-stats"
 import { PARAGRAPH_PLAYBACK_UPSELL, type ProUpsell } from "@/features/plan/pro-upsell"
@@ -425,7 +425,7 @@ export function ResultScreen({
                               index={choiceIndex}
                               isUserChoice={choiceIndex === question.selected_choice_index}
                               lang="en"
-                              state={resolveChoiceDisplayState({
+                              state={resolveChoiceOptionState({
                                 answeredIndex: question.selected_choice_index,
                                 choiceIndex,
                                 correctIndex: question.correct_choice_index,

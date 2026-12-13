@@ -584,10 +584,12 @@ function SolvingSession({
         <div className="relative flex-1 overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_420px]">
           {/**
             * ミニプレーヤーは本文の列の下端に sticky で固定する。止まる位置はスクロール領域の padding の内側なので、
-            * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。一時停止中は main が inert なので押せない
+            * スマホ幅は閉じた設問シート（64px）の上、PC は下端から 20px。一時停止中は main が inert なので押せない。
+            * 1024px 未満で設問シートを開いている間は、シートの裏に隠れた本文に Tab と読み上げで移らないよう見えなくする。
+            * 見えなくするのはシートが開き切った後（300ms）にし、開く途中で本文が消えて見えないようにする
             */}
           <main
-            className="h-full overflow-y-auto pt-8 pr-5 pb-20 pl-1 sm:px-6 lg:px-10 lg:pb-5"
+            className={`h-full overflow-y-auto pt-8 pr-5 pb-20 pl-1 sm:px-6 lg:px-10 lg:pb-5 ${isSheetOpen ? "max-lg:invisible max-lg:transition-[visibility] max-lg:duration-300" : ""}`}
             inert={isPaused}
             {...autoScroll.scrollHandlers}
           >
