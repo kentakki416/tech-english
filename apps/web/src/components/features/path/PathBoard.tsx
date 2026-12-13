@@ -97,7 +97,8 @@ type PathBoardProps = {
 
 /**
  * 学習パスのボード（ユニットごとのマス・つなぎの点線・報酬の籠・ルミ・次の 1 マスのカードと、張り付く縮めた帯）を出し、開いたときに現在地へ送る。
- * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし、まだ届いていないマスを押すと、その理由を 2.5 秒出す。
+ * 演出待ちのマスがあれば巻き戻した状態から描き始めてルミを 1 マスずつ跳ばし（取り残しを埋めたマスはルミを動かさずにその場で塗り）、
+ * まだ届いていないマスを押すと、その理由を 2.5 秒出す。
  * 鍵のマスを押すと、閉じるまで Pro の案内のカードを出す
  */
 export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, pendingCelebrationTileKeys, primaryAction, units, acknowledgeAction }: PathBoardProps) {

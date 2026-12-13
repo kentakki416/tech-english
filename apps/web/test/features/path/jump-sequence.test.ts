@@ -5,7 +5,7 @@ import {
   buildSettledDisplay,
   chunkTileKeys,
   countDisplayedCompletedTiles,
-  hasUnitCompletion,
+  hasLumiCelebration,
   planJumpSequence,
   resolveCageState,
   resolveDisplayedTileState,
@@ -50,11 +50,12 @@ const buildUnit = (completedCount: number): LearningPathUnit => ({
 })
 
 /**
- * 受動態を飛ばして次のユニットへ進んだ後に、受動態のマスを completedKeys だけ埋めた学習パス（受動態の残りは取り残し、次のユニットのマス 2 が現在地）を作る
+ * 受動態を飛ばして次のユニットへ進んだ後に、受動態のマスを completedKeys だけ埋めた学習パス（受動態の残りは取り残し）を作る。
+ * 次のユニットは先頭から secondUnitCompletedCount マス（省けば 1 マス）を完了にし、その次のマスを現在地にする
  */
-const buildStrandedUnits = (completedKeys: string[]): LearningPathUnit[] => {
+const buildStrandedUnits = (completedKeys: string[], secondUnitCompletedCount = 1): LearningPathUnit[] => {
   const passiveVoice = buildUnit(0)
-  const secondUnit = buildUnit(1)
+  const secondUnit = buildUnit(secondUnitCompletedCount)
   return [
     {
       ...passiveVoice,
@@ -81,35 +82,37 @@ describe("planJumpSequence", () => {
   describe("正常系", () => {
     it("演出待ちが 1 つなら、そのマスから現在地へ 1 回跳ぶ", () => {
       expect(planJumpSequence({ currentTileKey: "passive-voice.tenses-and-modals", pendingTileKeys: ["passive-voice.basics"], units: [buildUnit(1)] })).toEqual({
+        instantStrandedTileKeys: [],
         instantTileKeys: [],
-        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", toTileKey: "passive-voice.tenses-and-modals" }],
+        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", isInPlace: false, toTileKey: "passive-voice.tenses-and-modals" }],
       })
     })
 
     it("3 つまでは 1 マスずつ順に跳び、最後は現在地へ", () => {
       expect(planJumpSequence({ currentTileKey: "passive-voice.practice", pendingTileKeys: TILE_KEYS.slice(0, 3), units: [buildUnit(3)] }).steps).toEqual([
-        { completesUnitKey: null, fromTileKey: "passive-voice.basics", toTileKey: "passive-voice.tenses-and-modals" },
-        { completesUnitKey: null, fromTileKey: "passive-voice.tenses-and-modals", toTileKey: "passive-voice.by-and-phrases" },
-        { completesUnitKey: null, fromTileKey: "passive-voice.by-and-phrases", toTileKey: "passive-voice.practice" },
+        { completesUnitKey: null, fromTileKey: "passive-voice.basics", isInPlace: false, toTileKey: "passive-voice.tenses-and-modals" },
+        { completesUnitKey: null, fromTileKey: "passive-voice.tenses-and-modals", isInPlace: false, toTileKey: "passive-voice.by-and-phrases" },
+        { completesUnitKey: null, fromTileKey: "passive-voice.by-and-phrases", isInPlace: false, toTileKey: "passive-voice.practice" },
       ])
     })
 
     it("3 つを超えたら、最後の前までをまとめて色を変え、最後の 1 マスだけ跳ぶ", () => {
       expect(planJumpSequence({ currentTileKey: "passive-voice.test", pendingTileKeys: TILE_KEYS.slice(0, 4), units: [buildUnit(4)] })).toEqual({
+        instantStrandedTileKeys: [],
         instantTileKeys: TILE_KEYS.slice(0, 3),
-        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.practice", toTileKey: "passive-voice.test" }],
+        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.practice", isInPlace: false, toTileKey: "passive-voice.test" }],
       })
     })
 
     it("ユニットの全部のマスを埋めた最後のマスはユニットの完了の印を付け、パスの最後なら行き先が無い", () => {
       expect(planJumpSequence({ currentTileKey: null, pendingTileKeys: ["passive-voice.test"], units: [buildUnit(5)] }).steps).toEqual([
-        { completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", toTileKey: null },
+        { completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", isInPlace: false, toTileKey: null },
       ])
     })
 
-    it("取り残しの節を最後に埋めてユニットの全部のマスが埋まったら、その節のマスにユニットの完了の印を付ける", () => {
+    it("取り残しの節を最後に埋めてユニットの全部のマスが埋まったら、その節のマスをその場で塗る歩にユニットの完了の印を付ける", () => {
       expect(planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: ["passive-voice.practice"], units: buildStrandedUnits(TILE_KEYS) }).steps).toEqual([
-        { completesUnitKey: "passive-voice", fromTileKey: "passive-voice.practice", toTileKey: STRANDED_CURRENT_TILE_KEY },
+        { completesUnitKey: "passive-voice", fromTileKey: "passive-voice.practice", isInPlace: true, toTileKey: STRANDED_CURRENT_TILE_KEY },
       ])
     })
 
@@ -120,6 +123,57 @@ describe("planJumpSequence", () => {
         units: buildStrandedUnits(TILE_KEYS),
       }).steps.map(step => step.completesUnitKey)).toEqual([null, "passive-voice"])
     })
+
+    it("取り残しのマスを埋めたら、ルミを跳ばさずに現在地に置いたまま、そのマスをその場で塗る", () => {
+      expect(planJumpSequence({
+        currentTileKey: STRANDED_CURRENT_TILE_KEY,
+        pendingTileKeys: ["passive-voice.basics"],
+        units: buildStrandedUnits(["passive-voice.basics"]),
+      })).toEqual({
+        instantStrandedTileKeys: [],
+        instantTileKeys: [],
+        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", isInPlace: true, toTileKey: STRANDED_CURRENT_TILE_KEY }],
+      })
+    })
+
+    it("取り残しのマスを 3 つより多く埋めたら、最後の前までをまとめて塗り、最後の 1 マスだけその場で塗る歩にする", () => {
+      expect(planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: TILE_KEYS, units: buildStrandedUnits(TILE_KEYS) })).toEqual({
+        instantStrandedTileKeys: TILE_KEYS.slice(0, 4),
+        instantTileKeys: [],
+        steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", isInPlace: true, toTileKey: STRANDED_CURRENT_TILE_KEY }],
+      })
+    })
+
+    it("前へ進むマスが 3 つより多く、取り残しのマスも混ざるときは、前へ進むマスだけをまとめて色を変える", () => {
+      expect(planJumpSequence({
+        currentTileKey: "relative-clauses.4",
+        pendingTileKeys: ["relative-clauses.0", "relative-clauses.1", "passive-voice.test", "relative-clauses.2", "relative-clauses.3"],
+        units: buildStrandedUnits(["passive-voice.test"], 4),
+      })).toEqual({
+        instantStrandedTileKeys: [],
+        instantTileKeys: ["relative-clauses.0", "relative-clauses.1", "relative-clauses.2"],
+        steps: [
+          { completesUnitKey: null, fromTileKey: "passive-voice.test", isInPlace: true, toTileKey: "relative-clauses.3" },
+          { completesUnitKey: null, fromTileKey: "relative-clauses.3", isInPlace: false, toTileKey: "relative-clauses.4" },
+        ],
+      })
+    })
+
+    it("現在地のマスを埋めた後に取り残しのマスを埋めたら、跳ぶ歩は現在地へ進み、その場で塗る歩はルミの着いたマスに留まる", () => {
+      const units = buildStrandedUnits(["passive-voice.test"])
+      expect(planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: ["relative-clauses.0", "passive-voice.test"], units }).steps).toEqual([
+        { completesUnitKey: null, fromTileKey: "relative-clauses.0", isInPlace: false, toTileKey: STRANDED_CURRENT_TILE_KEY },
+        { completesUnitKey: null, fromTileKey: "passive-voice.test", isInPlace: true, toTileKey: STRANDED_CURRENT_TILE_KEY },
+      ])
+    })
+
+    it("取り残しのマスを埋めた後に現在地のマスを埋めたら、その場で塗る歩は跳ぶ前のマスに留まり、そこから現在地へ跳ぶ", () => {
+      const units = buildStrandedUnits(["passive-voice.test"], 2)
+      expect(planJumpSequence({ currentTileKey: "relative-clauses.2", pendingTileKeys: ["passive-voice.test", "relative-clauses.1"], units }).steps).toEqual([
+        { completesUnitKey: null, fromTileKey: "passive-voice.test", isInPlace: true, toTileKey: "relative-clauses.1" },
+        { completesUnitKey: null, fromTileKey: "relative-clauses.1", isInPlace: false, toTileKey: "relative-clauses.2" },
+      ])
+    })
   })
 
   describe("異常系", () => {
@@ -129,13 +183,14 @@ describe("planJumpSequence", () => {
         pendingTileKeys: ["passive-voice.test"],
         units: buildStrandedUnits(["passive-voice.test"]),
       })).toEqual({
+        instantStrandedTileKeys: [],
         instantTileKeys: [],
-        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.test", toTileKey: STRANDED_CURRENT_TILE_KEY }],
+        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.test", isInPlace: true, toTileKey: STRANDED_CURRENT_TILE_KEY }],
       })
     })
 
     it("演出待ちが無ければ何もしない", () => {
-      expect(planJumpSequence({ currentTileKey: "passive-voice.basics", pendingTileKeys: [], units: [buildUnit(0)] })).toEqual({ instantTileKeys: [], steps: [] })
+      expect(planJumpSequence({ currentTileKey: "passive-voice.basics", pendingTileKeys: [], units: [buildUnit(0)] })).toEqual({ instantStrandedTileKeys: [], instantTileKeys: [], steps: [] })
     })
 
     it("定義に無いキー（消したマス）は演出しない", () => {
@@ -154,9 +209,27 @@ describe("rewindPendingTiles / buildSettledDisplay", () => {
       expect(display.currentTileKey).toBe("passive-voice.tenses-and-modals")
     })
 
+    it("その場で塗る歩だけなら、現在地は api のまま、塗るマスは取り残しに戻す", () => {
+      const units = buildStrandedUnits(["passive-voice.basics"])
+      const plan = planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: ["passive-voice.basics"], units })
+      const display = rewindPendingTiles({ currentTileKey: STRANDED_CURRENT_TILE_KEY, plan, units })
+      expect(display.currentTileKey).toBe(STRANDED_CURRENT_TILE_KEY)
+      expect(resolveDisplayedTileState(units[0].tiles[0], display)).toBe("stranded")
+      expect(resolveDisplayedTileState(units[0].tiles[0], applyJumpStep(display, plan.steps[0]))).toBe("completed")
+      expect(applyJumpStep(display, plan.steps[0]).currentTileKey).toBe(STRANDED_CURRENT_TILE_KEY)
+    })
+
+    it("まとめて塗る取り残しのマスも取り残しに戻す", () => {
+      const units = buildStrandedUnits(TILE_KEYS)
+      const plan = planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: TILE_KEYS, units })
+      const display = rewindPendingTiles({ currentTileKey: STRANDED_CURRENT_TILE_KEY, plan, units })
+      expect(units[0].tiles.map(tile => resolveDisplayedTileState(tile, display))).toEqual(TILE_KEYS.map(() => "stranded"))
+      expect(resolveDisplayedTileState(units[0].tiles[0], applyInstantTiles(display, plan.instantStrandedTileKeys))).toBe("completed")
+    })
+
     it("演出が無ければ api の状態のまま", () => {
       const units = [buildUnit(2)]
-      const display = rewindPendingTiles({ currentTileKey: "passive-voice.by-and-phrases", plan: { instantTileKeys: [], steps: [] }, units })
+      const display = rewindPendingTiles({ currentTileKey: "passive-voice.by-and-phrases", plan: { instantStrandedTileKeys: [], instantTileKeys: [], steps: [] }, units })
       expect(display).toEqual(buildSettledDisplay({ currentTileKey: "passive-voice.by-and-phrases", units }))
     })
   })
@@ -166,8 +239,8 @@ describe("applyInstantTiles / applyJumpStep / resolveDisplayedTileState / countD
   describe("正常系", () => {
     it("1 マス進めると、跳んだマスが完了になり、行き先が現在地になる", () => {
       const unit = buildUnit(1)
-      const before = { completedTileKeys: new Set<string>(), currentTileKey: "passive-voice.basics" }
-      const after = applyJumpStep(before, { completesUnitKey: null, fromTileKey: "passive-voice.basics", toTileKey: "passive-voice.tenses-and-modals" })
+      const before = { completedTileKeys: new Set<string>(), currentTileKey: "passive-voice.basics", strandedTileKeys: new Set<string>() }
+      const after = applyJumpStep(before, { completesUnitKey: null, fromTileKey: "passive-voice.basics", isInPlace: false, toTileKey: "passive-voice.tenses-and-modals" })
       expect(resolveDisplayedTileState(unit.tiles[0], before)).toBe("current")
       expect(resolveDisplayedTileState(unit.tiles[1], before)).toBe("upcoming")
       expect(resolveDisplayedTileState(unit.tiles[0], after)).toBe("completed")
@@ -176,7 +249,10 @@ describe("applyInstantTiles / applyJumpStep / resolveDisplayedTileState / countD
     })
 
     it("まとめて色を変えたマスを完了に足す", () => {
-      const display = applyInstantTiles({ completedTileKeys: new Set(["passive-voice.basics"]), currentTileKey: "passive-voice.practice" }, ["passive-voice.tenses-and-modals", "passive-voice.by-and-phrases"])
+      const display = applyInstantTiles(
+        { completedTileKeys: new Set(["passive-voice.basics"]), currentTileKey: "passive-voice.practice", strandedTileKeys: new Set() },
+        ["passive-voice.tenses-and-modals", "passive-voice.by-and-phrases"],
+      )
       expect([...display.completedTileKeys]).toEqual(["passive-voice.basics", "passive-voice.tenses-and-modals", "passive-voice.by-and-phrases"])
     })
   })
@@ -184,22 +260,26 @@ describe("applyInstantTiles / applyJumpStep / resolveDisplayedTileState / countD
   describe("異常系", () => {
     it("鍵・取り残しのマスは api の状態のまま", () => {
       const tile = { ...buildUnit(0).tiles[4], state: "locked" as const }
-      expect(resolveDisplayedTileState(tile, { completedTileKeys: new Set(), currentTileKey: "passive-voice.basics" })).toBe("locked")
+      expect(resolveDisplayedTileState(tile, { completedTileKeys: new Set(), currentTileKey: "passive-voice.basics", strandedTileKeys: new Set() })).toBe("locked")
     })
   })
 })
 
-describe("hasUnitCompletion", () => {
+describe("hasLumiCelebration", () => {
   describe("正常系", () => {
-    it("ユニットを終えるマスを跳ぶときだけ真", () => {
-      expect(hasUnitCompletion({ instantTileKeys: [], steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", toTileKey: null }] })).toBe(true)
-      expect(hasUnitCompletion({ instantTileKeys: [], steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", toTileKey: "passive-voice.tenses-and-modals" }] })).toBe(false)
+    it("跳んでユニットを終える歩があるときだけ真", () => {
+      expect(hasLumiCelebration({ instantStrandedTileKeys: [], instantTileKeys: [], steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", isInPlace: false, toTileKey: null }] })).toBe(true)
+      expect(hasLumiCelebration({ instantStrandedTileKeys: [], instantTileKeys: [], steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", isInPlace: false, toTileKey: "passive-voice.tenses-and-modals" }] })).toBe(false)
     })
   })
 
   describe("異常系", () => {
+    it("ユニットを終えるのがその場で塗る歩（ルミは跳ばない）なら偽", () => {
+      expect(hasLumiCelebration({ instantStrandedTileKeys: [], instantTileKeys: [], steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", isInPlace: true, toTileKey: "relative-clauses.1" }] })).toBe(false)
+    })
+
     it("演出が無ければ偽", () => {
-      expect(hasUnitCompletion({ instantTileKeys: [], steps: [] })).toBe(false)
+      expect(hasLumiCelebration({ instantStrandedTileKeys: [], instantTileKeys: [], steps: [] })).toBe(false)
     })
   })
 })
@@ -231,6 +311,12 @@ describe("buildCelebrationAnnouncement", () => {
       expect(buildCelebrationAnnouncement({ plan, units })).toBe("4 つのマスを完了しました。ユニット 1『受動態』を終えました。次は『関係詞 4』です。")
     })
 
+    it("取り残しのマスをまとめて塗ったときも数とユニットの完了を読み上げ、次は現在地のマス", () => {
+      const units = buildStrandedUnits(TILE_KEYS)
+      const plan = planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: TILE_KEYS, units })
+      expect(buildCelebrationAnnouncement({ plan, units })).toBe("5 つのマスを完了しました。ユニット 1『受動態』を終えました。次は『関係詞 2』です。")
+    })
+
     it("まとめて進んだときは数を、ユニットの完了とパスの最後も読み上げる", () => {
       const units = [buildUnit(5)]
       const plan = planJumpSequence({ currentTileKey: null, pendingTileKeys: TILE_KEYS.slice(1), units })
@@ -246,7 +332,7 @@ describe("buildCelebrationAnnouncement", () => {
     })
 
     it("演出が無ければ空", () => {
-      expect(buildCelebrationAnnouncement({ plan: { instantTileKeys: [], steps: [] }, units: [buildUnit(0)] })).toBe("")
+      expect(buildCelebrationAnnouncement({ plan: { instantStrandedTileKeys: [], instantTileKeys: [], steps: [] }, units: [buildUnit(0)] })).toBe("")
     })
   })
 })
