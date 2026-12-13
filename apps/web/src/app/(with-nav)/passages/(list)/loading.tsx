@@ -13,12 +13,11 @@ import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 const DIFFICULTY_CHIP_WIDTH_CLASSES = ["w-[52px]", "w-[68px]", "w-[54px]"]
 
 /**
- * 問題一覧を読み込む間に出す骨組み。見出しと説明・おすすめの 1 問のボタン・絞り込みの札・件数と並べ替え・問題の 6 行の形を灰色で並べ、待ちのルミを出す。
- * 読み込む間は法務のフッターを隠す
+ * 問題一覧を読み込む間に出す骨組み。見出しと説明・おすすめの 1 問のボタン・絞り込みの札・件数と並べ替え・問題の 6 行の形を灰色で並べ、待ちのルミを出す
  */
 export default function PassagesLoading() {
   return (
-    <main data-hides-legal-footer className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <main className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <LoadingStatus />
       <LoadingWait placement="card" position="upper" variant="lumi" />
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">

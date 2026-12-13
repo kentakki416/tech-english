@@ -60,10 +60,10 @@ describe("loading.tsx の骨組み", () => {
     /**
      * jsdom は :has() のスタイルを計算しないので、フッターが消えることではなく、AppShell が見る印を確かめる
      */
-    it("読解の一覧は、読み込む間は法務のフッターを隠す印を本文に付ける", () => {
-      const { container } = render(<PassagesLoading />)
+    it.each(LOADING_SCREENS)("%s は、読み込む間は法務のフッターを隠す印を付ける", (_, Loading) => {
+      const { container } = render(<Loading />)
 
-      expect(container.querySelector("main[data-hides-legal-footer]")).not.toBeNull()
+      expect(container.querySelector("[data-hides-legal-footer]")).not.toBeNull()
     })
   })
 })

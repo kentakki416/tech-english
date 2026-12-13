@@ -33,8 +33,8 @@ export function Skeleton({ className, isOnPaper = false, radius = "md" }: {
 }
 
 /**
- * 読み込み中であることを、見えない status の領域で「読み込んでいます」と読み上げる
+ * 読み込み中であることを、見えない status の領域で「読み込んでいます」と読み上げる。読み込み中の間、法務のフッターを隠させる印（`data-hides-legal-footer`）も付ける
  */
 export function LoadingStatus() {
-  return <p className="sr-only" role="status">読み込んでいます</p>
+  return <p data-hides-legal-footer className="sr-only" role="status">読み込んでいます</p>
 }
