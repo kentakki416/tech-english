@@ -23,16 +23,14 @@
 ### 成功と業務エラーを返す
 
 ```ts
+/** apps/api/src/service/tag-service.ts */
 import { err, notFoundError, ok, type Result } from "@repo/errors"
-import type { Memo } from "@repo/domain"
 
-export const getMemoById = async (
-  id: number,
-  { memoRepository }: { memoRepository: MemoRepository },
-): Promise<Result<Memo>> => {
-  const memo = await memoRepository.findById(id)
-  if (!memo) return err(notFoundError(`memo ${id} not found`))
-  return ok(memo)
+export const deleteTag = async (id: number, repo: TagRepo): Promise<Result<{ deleted: true }>> => {
+  if (!(await repo.tagRepository.delete(id))) {
+    return err(notFoundError("Tag not found"))
+  }
+  return ok({ deleted: true })
 }
 ```
 
@@ -49,12 +47,12 @@ export const getMemoById = async (
 ### 呼び出し側で分ける
 
 ```ts
-const result = await getMemoById(id, { memoRepository })
+const result = await deleteTag(id, { tagRepository })
 if (!result.ok) {
   /** result.error は ApiError。別の型の Result で返し直すときは err に渡す */
   return err(result.error)
 }
-const memo = result.value
+const { deleted } = result.value
 ```
 
 ### 投げられた値を文字列にする

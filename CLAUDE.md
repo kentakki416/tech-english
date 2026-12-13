@@ -101,7 +101,7 @@ flowchart LR
 ### 業務の処理は api に集める
 
 - web・admin・mobile は DB を直接触らず、必ず api を呼ぶ。業務の処理と判定を api（と domain）の 1 か所に置き、web と mobile で同じ処理を使うため
-- 画面で業務の判定の結果が要るときは、api がレスポンスに入れる（`can_share_memo: boolean` など）。画面に判定を書き写さない
+- 画面で業務の判定の結果が要るときは、api がレスポンスに入れる（`can_see_detailed_analytics: boolean` など）。画面に判定を書き写さない
 - 画面と api の契約は `@repo/api-schema`。web・admin・mobile が import してよい `@repo/*` はこれだけ（「依存の向き」）
 
 ### web・admin（Next.js）からの api の呼び方

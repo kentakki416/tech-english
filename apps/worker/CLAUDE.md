@@ -12,7 +12,6 @@ SQS / Cloud Tasks / pg-boss 等へ乗り換えるときは `packages/queue` に�
 
 | Queue 名 | ジョブ型 | 処理内容 |
 | --- | --- | --- |
-| `process-memo` | `ProcessMemoJobData = { memoId: number }` | memo を id で fetch してログ出力（メール送信 / 通知などに差し替える起点） |
 | `track-event` | `TrackEventJobData = { events: [...] }` | 行動イベントをデータウェアハウスへ一括 INSERT。1 ジョブに複数イベントが入る |
 | `collect-source` | `CollectSourceJobData = { runId: number }` | admin の今すぐ収集。api が作った収集の記録（`source_collection_runs`）を running にし、GitHub のソースを 1 つ収集して本文候補を作り、結果を記録に書く（下の「collect-source（英文の収集）」） |
 
@@ -25,7 +24,7 @@ pnpm test   # Vitest（DB / Redis を mock するので DB / Redis 不要）
 
 ## レイヤード設計のルール
 
-参考実装: `src/jobs/process-memo.ts` / `src/workers/process-memo-worker.ts` / `src/index.ts`。
+参考実装: `src/jobs/track-event.ts` / `src/workers/track-event-worker.ts` / `src/index.ts`。
 
 - **`jobs/<name>.ts`**: 純粋関数（`(deps) => JobProcessor<T>` の factory）。**BullMQ や ioredis を直接 import しない**
 - **`workers/<name>-worker.ts`**: Queue 実装とジョブハンドラを結線するだけ。Queue 実装を切り替えるときの唯一の差分対象
@@ -115,7 +114,7 @@ insert がスキップされる（ジョブは成功扱いで completed にな�
 
 ## 新 Queue の追加
 
-`process-memo` 一式（`packages/queue/src/jobs/process-memo.ts` / `src/jobs/process-memo.ts` / `src/workers/process-memo-worker.ts`）をコピーして名前を変えるのが早い。手順:
+`track-event` 一式（`packages/queue/src/jobs/track-event.ts` / `src/jobs/track-event.ts` / `src/workers/track-event-worker.ts`）をコピーして名前を変えるのが早い。手順:
 
 1. `packages/queue/src/jobs/<name>.ts` に queue 名と Job 型を定義し、`jobs/index.ts` で re-export
 2. `src/jobs/<name>.ts` に純粋ハンドラを書く（`@repo/queue` の型だけ import）

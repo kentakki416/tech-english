@@ -1,20 +1,19 @@
 import { createDataWarehouse } from "@repo/data-warehouse"
 import { createDrizzleClient } from "@repo/db"
 import { logger } from "@repo/logger"
-import { COLLECT_SOURCE_QUEUE_NAME, PROCESS_MEMO_QUEUE_NAME, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
+import { COLLECT_SOURCE_QUEUE_NAME, TRACK_EVENT_QUEUE_NAME } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
 import { env } from "./env"
 import { DataWarehouseEventRepository } from "./repository/data-warehouse"
-import { DrizzleMemoRepository, DrizzleSourceCollectionRunRepository } from "./repository/drizzle"
+import { DrizzleSourceCollectionRunRepository } from "./repository/drizzle"
 import { createCollectionRuntimeLoader } from "./runtime/collection"
 import { setupGracefulShutdown } from "./runtime/graceful-shutdown"
 import { startCollectSourceWorker } from "./workers/collect-source-worker"
-import { startProcessMemoWorker } from "./workers/process-memo-worker"
 import { startTrackEventWorker } from "./workers/track-event-worker"
 
 /**
- * DB・Redis・データウェアハウスにつなぎ、collect-source・process-memo・track-event の queue の worker を起動して、
+ * DB・Redis・データウェアハウスにつなぎ、collect-source・track-event の queue の worker を起動して、
  * 終了のシグナルで閉じるように登録する
  */
 const startWorkers = (): void => {
@@ -49,7 +48,6 @@ const startWorkers = (): void => {
       username: env.DATA_WAREHOUSE_USER,
     })
 
-  const memoRepository = new DrizzleMemoRepository(db)
   const eventRepository = new DataWarehouseEventRepository(dataWarehouse)
   const sourceCollectionRunRepository = new DrizzleSourceCollectionRunRepository(db)
 
@@ -70,11 +68,6 @@ const startWorkers = (): void => {
       redis,
       sourceCollectionRunRepository,
     }),
-    startProcessMemoWorker({
-      concurrency: env.WORKER_CONCURRENCY,
-      memoRepository,
-      redis,
-    }),
     startTrackEventWorker({
       concurrency: env.WORKER_CONCURRENCY,
       eventRepository,
@@ -87,7 +80,7 @@ const startWorkers = (): void => {
   logger.info("worker started", {
     concurrency: env.WORKER_CONCURRENCY,
     dataWarehouseType: env.DATA_WAREHOUSE_TYPE,
-    queues: [COLLECT_SOURCE_QUEUE_NAME, PROCESS_MEMO_QUEUE_NAME, TRACK_EVENT_QUEUE_NAME],
+    queues: [COLLECT_SOURCE_QUEUE_NAME, TRACK_EVENT_QUEUE_NAME],
   })
 }
 

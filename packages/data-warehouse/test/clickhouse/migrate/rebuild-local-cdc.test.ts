@@ -3,20 +3,20 @@ import { hasCdcDatabase, rebuildLocalCdc, verifyExistingCdcDatabaseIsOwn } from 
 import { createFakeClickHouseClient } from "./support/fake-clickhouse-client"
 
 const POSTGRES = { database: "tech-english_dev", host: "postgres:5432", password: "password", user: "postgres" }
-const OWN_ENGINE = "MaterializedPostgreSQL('postgres:5432', 'tech-english_dev', 'postgres', '[HIDDEN]') SETTINGS materialized_postgresql_tables_list = 'users,memos'"
-const OTHER_PROJECT_ENGINE = "MaterializedPostgreSQL('postgres:5432', 'project-template_dev', 'postgres', '[HIDDEN]') SETTINGS materialized_postgresql_tables_list = 'users,memos'"
+const OWN_ENGINE = "MaterializedPostgreSQL('postgres:5432', 'tech-english_dev', 'postgres', '[HIDDEN]') SETTINGS materialized_postgresql_tables_list = 'users,passages'"
+const OTHER_PROJECT_ENGINE = "MaterializedPostgreSQL('postgres:5432', 'project-template_dev', 'postgres', '[HIDDEN]') SETTINGS materialized_postgresql_tables_list = 'users,passages'"
 
 describe("rebuildLocalCdc", () => {
   describe("正常系", () => {
     it("このプロジェクトの pg_cdc を消して作り直す", async () => {
-      const { calls, client } = createFakeClickHouseClient({ cdcEngineFull: OWN_ENGINE, existingCdcTables: ["users", "memos"] })
+      const { calls, client } = createFakeClickHouseClient({ cdcEngineFull: OWN_ENGINE, existingCdcTables: ["users", "passages"] })
 
-      await rebuildLocalCdc(client, { postgres: POSTGRES, tables: ["users", "memos"], timeoutMs: 1000 })
+      await rebuildLocalCdc(client, { postgres: POSTGRES, tables: ["users", "passages"], timeoutMs: 1000 })
 
       const commands = calls.filter((call) => call.kind === "command").map((call) => call.query)
       expect(commands[0]).toBe("DROP DATABASE IF EXISTS pg_cdc SYNC")
       expect(commands[1]).toContain("MaterializedPostgreSQL('postgres:5432', 'tech-english_dev', 'postgres', 'password')")
-      expect(commands[1]).toContain("materialized_postgresql_tables_list = 'users,memos'")
+      expect(commands[1]).toContain("materialized_postgresql_tables_list = 'users,passages'")
     })
 
     it("pg_cdc が無ければ作る", async () => {
@@ -40,10 +40,10 @@ describe("rebuildLocalCdc", () => {
 
   describe("異常系", () => {
     it("既にある pg_cdc が別プロジェクトの Postgres を取り込んでいれば、何も消さずに throw する", async () => {
-      const { calls, client } = createFakeClickHouseClient({ cdcEngineFull: OTHER_PROJECT_ENGINE, existingCdcTables: ["users", "memos"] })
+      const { calls, client } = createFakeClickHouseClient({ cdcEngineFull: OTHER_PROJECT_ENGINE, existingCdcTables: ["users", "passages"] })
 
       await expect(
-        rebuildLocalCdc(client, { postgres: POSTGRES, tables: ["users", "memos"], timeoutMs: 1000 }),
+        rebuildLocalCdc(client, { postgres: POSTGRES, tables: ["users", "passages"], timeoutMs: 1000 }),
       ).rejects.toThrow("refusing to touch pg_cdc")
       expect(calls.filter((call) => call.kind === "command")).toEqual([])
     })
@@ -61,8 +61,8 @@ describe("rebuildLocalCdc", () => {
       const { client } = createFakeClickHouseClient({ existingCdcTables: ["users"] })
 
       await expect(
-        rebuildLocalCdc(client, { postgres: POSTGRES, tables: ["users", "memos"], timeoutMs: 0 }),
-      ).rejects.toThrow("memos")
+        rebuildLocalCdc(client, { postgres: POSTGRES, tables: ["users", "passages"], timeoutMs: 0 }),
+      ).rejects.toThrow("passages")
     })
   })
 })
@@ -70,7 +70,7 @@ describe("rebuildLocalCdc", () => {
 describe("hasCdcDatabase", () => {
   describe("正常系", () => {
     it("pg_cdc があれば true", async () => {
-      const { client } = createFakeClickHouseClient({ cdcEngineFull: OWN_ENGINE, existingCdcTables: ["users", "memos"] })
+      const { client } = createFakeClickHouseClient({ cdcEngineFull: OWN_ENGINE, existingCdcTables: ["users", "passages"] })
 
       await expect(hasCdcDatabase(client)).resolves.toBe(true)
     })
@@ -86,7 +86,7 @@ describe("hasCdcDatabase", () => {
 describe("verifyExistingCdcDatabaseIsOwn", () => {
   describe("正常系", () => {
     it("このプロジェクトの pg_cdc なら通る", async () => {
-      const { client } = createFakeClickHouseClient({ cdcEngineFull: OWN_ENGINE, existingCdcTables: ["users", "memos"] })
+      const { client } = createFakeClickHouseClient({ cdcEngineFull: OWN_ENGINE, existingCdcTables: ["users", "passages"] })
 
       await expect(verifyExistingCdcDatabaseIsOwn(client, POSTGRES)).resolves.toBeUndefined()
     })
@@ -100,7 +100,7 @@ describe("verifyExistingCdcDatabaseIsOwn", () => {
 
   describe("異常系", () => {
     it("pg_cdc が別プロジェクトの Postgres を取り込んでいれば、何も消さずに throw する（別プロジェクトの ClickHouse に繋いでいる）", async () => {
-      const { calls, client } = createFakeClickHouseClient({ cdcEngineFull: OTHER_PROJECT_ENGINE, existingCdcTables: ["users", "memos"] })
+      const { calls, client } = createFakeClickHouseClient({ cdcEngineFull: OTHER_PROJECT_ENGINE, existingCdcTables: ["users", "passages"] })
 
       await expect(verifyExistingCdcDatabaseIsOwn(client, POSTGRES)).rejects.toThrow("refusing to touch pg_cdc")
       expect(calls.filter((call) => call.kind === "command")).toEqual([])

@@ -338,7 +338,7 @@ module "ecs_worker" {
 # =============================================================================
 # ECS Workload: DB migration / ClickHouse migration / cron (one-shot task definition、Service なし)
 # =============================================================================
-# prd と同じ。起動時は public IP を付ける (migration は deploy workflow の run-task、cron は下の schedule)
+# prd と同じ。起動時は public IP を付ける (migration は deploy workflow の run-task、cron は RunTask で手で起動する)
 
 module "ecs_migration" {
   source = "../../modules/ecs-workload"
@@ -409,22 +409,4 @@ module "ecs_cron" {
   create_service        = false
   log_retention_in_days = var.log_retention_days
   tags                  = local.common_tags
-}
-
-module "cron_schedule" {
-  source = "../../modules/ecs-schedule-task"
-
-  name                   = "${local.name_prefix}-cron"
-  cluster_arn            = local.ecs_common.cluster_arn
-  task_definition_family = module.ecs_cron.task_definition_family
-  execution_role_arn     = local.ecs_common.execution_role_arn
-  subnets                = local.ecs_common.subnets
-  security_groups        = local.ecs_common.security_groups
-  assign_public_ip       = true
-
-  schedule_expression          = var.cron_schedule_expression
-  schedule_expression_timezone = var.cron_schedule_timezone
-  state                        = var.cron_schedule_state
-
-  tags = local.common_tags
 }

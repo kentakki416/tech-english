@@ -771,11 +771,11 @@ module "ecs_dwh_migration" {
 }
 
 # =============================================================================
-# ECS Workload: cron (定期実行タスク。one-shot task definition、Service なし)
+# ECS Workload: cron (one-shot task definition、Service なし)
 # =============================================================================
-# - task definition のみ作成し、起動は下の cron_schedule (EventBridge Scheduler) が行う
-# - Dockerfile の CMD (cleanup-old-memos) をそのまま使うので command override は不要
-# - deploy workflow が image を差し替えた新 revision を register し、schedule は最新を追従する
+# - task definition のみ作成する。スケジュールは無く、task は RunTask の command で指定して手で起動する
+#   (Dockerfile に既定の CMD は無い)
+# - deploy workflow が image を差し替えた新 revision を register する
 
 module "ecs_cron" {
   source = "../../modules/ecs-workload"
@@ -796,25 +796,4 @@ module "ecs_cron" {
   create_service        = false
   log_retention_in_days = var.log_retention_days
   tags                  = local.common_tags
-}
-
-# =============================================================================
-# EventBridge Scheduler: cron task の定期起動
-# =============================================================================
-
-module "cron_schedule" {
-  source = "../../modules/ecs-schedule-task"
-
-  name                   = "${local.name_prefix}-cron"
-  cluster_arn            = local.ecs_common.cluster_arn
-  task_definition_family = module.ecs_cron.task_definition_family
-  execution_role_arn     = local.ecs_common.execution_role_arn
-  subnets                = local.ecs_common.subnets
-  security_groups        = local.ecs_common.security_groups
-
-  schedule_expression          = var.cron_schedule_expression
-  schedule_expression_timezone = var.cron_schedule_timezone
-  state                        = var.cron_schedule_state
-
-  tags = local.common_tags
 }

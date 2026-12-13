@@ -37,8 +37,8 @@ describe("QueueEventTracker", () => {
       const tracker = new QueueEventTracker(buildQueue(enqueue))
 
       tracker.trackAll([
-        { name: "memo_viewed", properties: { memo_id: 1 }, source: "web", userId: 7 },
-        { name: "memo_viewed", properties: { memo_id: 2 }, source: "web", userId: 7 },
+        { name: "plan_page_viewed", properties: { from: "avatar_menu" }, source: "web", userId: 7 },
+        { name: "plan_page_viewed", properties: { from: "settings" }, source: "web", userId: 7 },
       ])
 
       expect(enqueue).toHaveBeenCalledTimes(1)
@@ -50,8 +50,8 @@ describe("QueueEventTracker", () => {
       const tracker = new QueueEventTracker(buildQueue(enqueue))
 
       tracker.trackAll([
-        { name: "memo_created", source: "api", userId: 1 },
-        { name: "memo_created", source: "api", userId: 1 },
+        { name: "path_tile_completed", source: "api", userId: 1 },
+        { name: "path_tile_completed", source: "api", userId: 1 },
       ])
 
       const events = enqueue.mock.calls[0]?.[0].events ?? []
@@ -64,7 +64,7 @@ describe("QueueEventTracker", () => {
       const enqueue = vi.fn<Enqueue>(async () => undefined)
       const tracker = new QueueEventTracker(buildQueue(enqueue))
 
-      tracker.track({ name: "memo_deleted", source: "api", userId: 3 })
+      tracker.track({ name: "plan_limit_reached", source: "api", userId: 3 })
 
       expect(enqueue.mock.calls[0]?.[0].events[0]?.properties).toEqual({})
     })
@@ -91,7 +91,7 @@ describe("QueueEventTracker", () => {
       const tracker = new QueueEventTracker(buildQueue(enqueue))
 
       expect(() => {
-        tracker.track({ name: "memo_viewed", source: "web", userId: 1 })
+        tracker.track({ name: "plan_page_viewed", source: "web", userId: 1 })
       }).not.toThrow()
 
       /**
@@ -109,7 +109,7 @@ describe("QueueEventTracker#flush", () => {
       const deferred = createDeferred()
       const enqueue = vi.fn(() => deferred.promise)
       const tracker = new QueueEventTracker(buildQueue(enqueue))
-      tracker.track({ name: "memo_created", source: "api", userId: 1 })
+      tracker.track({ name: "path_tile_completed", source: "api", userId: 1 })
 
       let flushed = false
       const flushing = tracker.flush().then(() => {
@@ -130,8 +130,8 @@ describe("QueueEventTracker#flush", () => {
         .mockImplementationOnce(() => first.promise)
         .mockImplementationOnce(() => second.promise)
       const tracker = new QueueEventTracker(buildQueue(enqueue))
-      tracker.track({ name: "memo_created", source: "api", userId: 1 })
-      tracker.track({ name: "memo_updated", source: "api", userId: 1 })
+      tracker.track({ name: "path_tile_completed", source: "api", userId: 1 })
+      tracker.track({ name: "path_unit_completed", source: "api", userId: 1 })
 
       let flushed = false
       const flushing = tracker.flush().then(() => {
@@ -159,7 +159,7 @@ describe("QueueEventTracker#flush", () => {
         throw new Error("redis down")
       })
       const tracker = new QueueEventTracker(buildQueue(enqueue))
-      tracker.track({ name: "memo_viewed", source: "web", userId: 1 })
+      tracker.track({ name: "plan_page_viewed", source: "web", userId: 1 })
 
       await expect(tracker.flush()).resolves.toBeUndefined()
     })

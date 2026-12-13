@@ -25,12 +25,12 @@ afterAll(async () => {
 })
 
 /**
- * POST /api/events に送る行動イベント（memo_viewed）を作る。overrides で項目を上書きする
+ * POST /api/events に送る行動イベント（plan_page_viewed）を作る。overrides で項目を上書きする
  */
 const buildEvent = (overrides: Record<string, unknown> = {}) => ({
-  name: "memo_viewed",
+  name: "plan_page_viewed",
   occurredAt: "2026-01-01T00:00:00.000Z",
-  properties: { memo_id: 1 },
+  properties: { from: "avatar_menu" },
   ...overrides,
 })
 
@@ -42,7 +42,7 @@ describe("POST /api/events", () => {
       const res = await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${token}`)
-        .send({ events: [buildEvent(), buildEvent({ name: "memo_created" })] })
+        .send({ events: [buildEvent(), buildEvent({ name: "upsell_click" })] })
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ accepted: 2 })

@@ -1,6 +1,6 @@
 # apps/cron
 
-定期実行タスク。**タスクを 1 回実行して exit する run-once モデル**で、常駐しない。本番は EventBridge Schedule → ECS Scheduled Task / Kubernetes CronJob から起動する。
+定期実行タスク。**タスクを 1 回実行して exit する run-once モデル**で、常駐しない。本番は ECS の RunTask（定期実行する task は EventBridge Scheduler → ECS Scheduled Task）/ Kubernetes CronJob から起動する。
 
 ## タスクの一覧
 
@@ -10,7 +10,6 @@
 
 ```bash
 pnpm dev               # tsx watch で起動
-pnpm cleanup:old-memos # タスクを 1 回実行
 pnpm generate:questions --passage-id=42        # 1 件だけ生成（ANTHROPIC_API_KEY が必要）
 pnpm generate:audio                            # 読み上げの音声を作る（production 以外は無音の mp3。リポジトリ直下の .storage/audio/ に保存）
 pnpm generate:word-audio                       # 単語の発音の音声を作る（同上。.storage/audio/words/ に保存）
@@ -20,7 +19,7 @@ pnpm test              # Vitest（DB client を mock するので DB 不要）
 
 ## レイヤード設計のルール
 
-参考実装: `src/task/cleanup-old-memos.ts` / `src/service/memo/cleanup-old-memos.ts` / `src/repository/drizzle/memo-repository.ts`。
+参考実装: `src/task/import-starter-vocabulary.ts` / `src/service/vocabulary/import-starter-vocabulary.ts` / `src/repository/drizzle/starter-vocabulary-repository.ts`。
 
 - **`task/<name>.ts`**: cron 1 本 = 1 ファイル。`runTask` で包み、受け取った DB client（Drizzle）で Repository を生成して service に DI するだけ。**閾値計算や件数集計などのドメインロジックを書かない**。サブディレクトリは切らない
 - **`service/<domain>/`**: 処理の流れ。業務の判定そのもの（依存ゼロの規則）は `@repo/domain` に置き、service はそれを呼んで Repository や client とつなぐ。`export const` のアロー関数で、Repository は単一でも `repo: { xxxRepository }` のオブジェクト引数で受ける（将来増えてもシグネチャを変えずに済む）。**Repository class を service の中に書かない**
@@ -142,7 +141,7 @@ Repository の interface は api / worker と意図的に分離する（api は 
 
 ## 中断は失敗として扱う
 
-run-once モデルなので、**処理の途中でシグナルを受けて終了した場合はタスクが未完了**を意味する。ここで exit 0 を返すとスケジューラが成功と誤認し、削除が途中で止まっても次回まで気付けない。
+run-once モデルなので、**処理の途中でシグナルを受けて終了した場合はタスクが未完了**を意味する。ここで exit 0 を返すと起動した側（RunTask・スケジューラ）が成功と誤認し、処理が途中で止まっても次回まで気付けない。
 
 task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包む。DB client の生成・切断、シグナルの受信、終了コードは `runTask` が持つので、task 側には書かない。
 
@@ -155,7 +154,6 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 中断時は task の完了を待たずに終了する（実行中のクエリ・トランザクションの完了を待ってから切断する）。**task / service の中でシグナルを見てループを break する処理は書かない**（JS は実行中の処理を外から止められず、チェックが回る前にプロセスが終わる）。代わりに、途中で止まっても次の実行で続きから拾い直せる処理にする。
 
 - `generate:questions` / `generate:audio` / `generate:word-audio`：確保した行は `generation_started_at` が 30 分を過ぎると、次の実行で回収・再確保される
-- `cleanup:old-memos`：1 回の `DELETE` なので途中の状態は残らない
 
 引数や env の検査（`generate:questions` の `ANTHROPIC_API_KEY` など）は task の先頭で throw すればよい。DB の Pool は最初のクエリで接続するので、それより前に throw すれば DB に接続しない。
 
@@ -166,7 +164,6 @@ task は `src/run-task.ts` の `runTask(name, async ({ db }) => { ... })` で包
 | 変数 | 必須 | デフォルト | 説明 |
 | --- | --- | --- | --- |
 | `DATABASE_URL` | `NODE_ENV !== "test"` で必須 | - | DB の接続文字列 |
-| `CLEANUP_MEMO_OLDER_THAN_DAYS` | no | `90` | 削除対象とする経過日数 |
 | `ANTHROPIC_API_KEY` | `generate:questions` で必須 | - | Claude API のキー。他のタスクでは不要なのでスキーマでは任意にし、`generate:questions` の起動時に検査する（空文字は未設定と同じ） |
 | `GENERATION_MODEL` | no | `claude-sonnet-5-5` | generate:questions の生成モデル。adaptive thinking と effort を受け付けるモデル（Claude 4.6 以降）にする（生成は両方を明示して送る） |
 | `VERIFICATION_MODEL` | no | `claude-haiku-4-5-20251001` | generate:questions の解答キーを見ない検証のモデル |
