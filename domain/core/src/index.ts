@@ -118,6 +118,7 @@ export {
   summarizeGrammarChapterCompletion,
 } from "./rules/grammar-catalog"
 export {
+  findGrammarTileToFill,
   findUnitCompletedByTile,
   findUnitsCompletedByTiles,
   listCompletedUnits,
@@ -281,6 +282,7 @@ export type {
   PathProgress,
   PathReach,
   PathTileDefinition,
+  PathTileFill,
   PathTileKind,
   PathTileProgress,
   PathTileState,

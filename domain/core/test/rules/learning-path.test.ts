@@ -1,4 +1,5 @@
 import {
+  findGrammarTileToFill,
   findUnitCompletedByTile,
   findUnitsCompletedByTiles,
   listCompletedUnits,
@@ -332,6 +333,89 @@ describe("listCompletedUnits", () => {
   describe("異常系", () => {
     it("何も埋まっていなければ空", () => {
       expect(listCompletedUnits({ progress: resolveProgress() })).toEqual([])
+    })
+  })
+})
+
+describe("findGrammarTileToFill", () => {
+  const TEST_2: PathTileDefinition = { chapterKey: "c2", key: "c2.test", kind: "grammar_test", minutes: 10, title: "T2" }
+  const NO_COMPLETED_GRAMMAR_KEYS: ReadonlySet<string> = new Set()
+
+  /**
+   * sectionKey の節を完了した活動（マスを埋めるかの判定に渡す形）を作る
+   */
+  const buildSectionCompletion = (sectionKey: string) => ({ kind: "grammar_section_completion", sectionKey }) as const
+
+  /**
+   * 鍵の章 c1 を飛ばして c2 の節を埋めた後に、鍵が外れた進み具合（c1 の 2 マスが取り残しで、現在地は c2 の章末テスト）を作る
+   */
+  const resolveUnlockedAfterSkip = () => resolveProgress([buildCompletion("c2.basics", "2026-12-04T01:00:00Z")])
+
+  describe("正常系", () => {
+    it("現在地のマスが活動の節なら、活動で埋めるマスとして返す", () => {
+      expect(findGrammarTileToFill({ activity: buildSectionCompletion("c1.basics"), completedGrammarKeys: NO_COMPLETED_GRAMMAR_KEYS, progress: resolveProgress() }))
+        .toEqual({ isActivityTile: true, tile: SECTION_1 })
+    })
+
+    it("現在地のマスの節を棚で終えていたら、活動なしで埋めるマスとして返す", () => {
+      expect(findGrammarTileToFill({ activity: buildSectionCompletion("c2.basics"), completedGrammarKeys: new Set(["c1.basics"]), progress: resolveProgress() }))
+        .toEqual({ isActivityTile: false, tile: SECTION_1 })
+    })
+
+    it("鍵の章を飛ばして先へ進んだ後に鍵が外れたら、飛ばした章のマス（取り残し）を活動で埋める", () => {
+      const progress = resolveUnlockedAfterSkip()
+
+      expect(listTileStates(progress)).toEqual(["stranded", "stranded", "completed", "current"])
+      expect(findGrammarTileToFill({ activity: buildSectionCompletion("c1.basics"), completedGrammarKeys: NO_COMPLETED_GRAMMAR_KEYS, progress }))
+        .toEqual({ isActivityTile: true, tile: SECTION_1 })
+    })
+
+    it("取り残しのマスは順を問わずに埋める（前の節がまだでも章末テストのマスを埋める）", () => {
+      expect(findGrammarTileToFill({
+        activity: { chapterKey: "c1", kind: "grammar_test_submission" },
+        completedGrammarKeys: NO_COMPLETED_GRAMMAR_KEYS,
+        progress: resolveUnlockedAfterSkip(),
+      })).toEqual({ isActivityTile: true, tile: TEST_1 })
+    })
+
+    it("棚で終えていた取り残しのマスは、現在地の活動のマスより先に、活動なしで埋めるマスとして返す", () => {
+      expect(findGrammarTileToFill({
+        activity: { chapterKey: "c2", kind: "grammar_test_submission" },
+        completedGrammarKeys: new Set(["c1.basics"]),
+        progress: resolveUnlockedAfterSkip(),
+      })).toEqual({ isActivityTile: false, tile: SECTION_1 })
+    })
+
+    it("埋める取り残しが無ければ、現在地の活動のマスを返す", () => {
+      expect(findGrammarTileToFill({
+        activity: { chapterKey: "c2", kind: "grammar_test_submission" },
+        completedGrammarKeys: NO_COMPLETED_GRAMMAR_KEYS,
+        progress: resolveUnlockedAfterSkip(),
+      })).toEqual({ isActivityTile: true, tile: TEST_2 })
+    })
+  })
+
+  describe("異常系", () => {
+    it("鍵のマスは、現在地より前でも、活動の節でも棚で終えていても埋めない", () => {
+      const progress = resolveProgress([buildCompletion("c2.basics", "2026-12-04T01:00:00Z")], { lockedUnitKeys: new Set(["c1"]) })
+
+      expect(findGrammarTileToFill({ activity: buildSectionCompletion("c1.basics"), completedGrammarKeys: new Set(["c1.basics", "c1.test"]), progress })).toBeNull()
+    })
+
+    it("現在地より後のまだのマスは、活動の節でも棚で終えていても埋めない", () => {
+      expect(findGrammarTileToFill({ activity: buildSectionCompletion("c2.basics"), completedGrammarKeys: new Set(["c2.basics"]), progress: resolveProgress() })).toBeNull()
+    })
+
+    it("埋まったマスは、活動の節でももう一度返さない", () => {
+      const progress = resolveProgress([buildCompletion("c1.basics", "2026-12-04T01:00:00Z")])
+
+      expect(findGrammarTileToFill({ activity: buildSectionCompletion("c1.basics"), completedGrammarKeys: new Set(["c1.basics"]), progress })).toBeNull()
+    })
+
+    it("全部のマスが埋まっていれば null", () => {
+      const progress = resolveProgress(["c1.basics", "c1.test", "c2.basics", "c2.test"].map((key) => buildCompletion(key, "2026-12-04T01:00:00Z")))
+
+      expect(findGrammarTileToFill({ activity: buildSectionCompletion("c1.basics"), completedGrammarKeys: new Set(["c1.basics"]), progress })).toBeNull()
     })
   })
 })
