@@ -44,14 +44,15 @@ const plexMono = IBM_Plex_Mono({
 })
 
 /**
- * 数字と見出しの英字の書体。Rubik を太さごとに静的にし、ASCII の字形だけを切り出したファイル（`pnpm font:rubik` で作る）。
+ * 数字と見出しの英字の書体。Rubik を太さごとに静的にし、ASCII と欧文の約物の字形だけを切り出したファイル（`pnpm font:rubik` で作る）。
  * 本文の書体と帯域を取り合って最初の描画を遅らせないよう preload しない
  */
 const rubik = localFont({
   /**
-   * 日本語だけの文で Rubik のファイルを読まないよう、切り出した ASCII の範囲だけに当てる
+   * 日本語だけの文で Rubik のファイルを読まないよう、切り出した字（`RUBIK_SUBSET_TEXT`）の範囲だけに当てる。
+   * next/font の設定には式を書けないので値を書き写し、切り出した字と同じかをテストで確かめる
    */
-  declarations: [{ prop: "unicode-range", value: "U+0020-007E" }],
+  declarations: [{ prop: "unicode-range", value: "U+0020-007E, U+00B7, U+00D7, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+2039-203A, U+2212" }],
   display: "swap",
   preload: false,
   src: [
