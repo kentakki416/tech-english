@@ -67,13 +67,17 @@ const NO_POSES: readonly LumiPose[] = []
 const acknowledgedTileKeys = new Set<string>()
 
 /**
- * 報酬のマスの籠の側（data-cage-side）から、ルミが籠を見上げる絵を選ぶ。右なら look-up-right、それ以外は look-up-left
+ * 報酬のマスの籠の側（data-cage-side）から、ルミが籠を見上げる絵を選ぶ。右なら look-up-right、左なら look-up-left、
+ * 籠の無いマス（取り残しの節のマスでユニットを終えたとき）なら celebrate
  */
-const resolveLookUpPose = (board: HTMLElement, tileKey: string): CelebrationLumiPose =>
+const resolveLookUpPose = (board: HTMLElement, tileKey: string): CelebrationLumiPose => {
+  const cageSide = board.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)?.dataset.cageSide
+  if (cageSide === undefined) return "celebrate"
   /**
    * 籠を見上げる絵は左右反転で作らず、籠の側で選ぶ
    */
-  board.querySelector<HTMLElement>(`[data-tile-key="${tileKey}"]`)?.dataset.cageSide === "right" ? "look-up-right" : "look-up-left"
+  return cageSide === "right" ? "look-up-right" : "look-up-left"
+}
 
 /**
  * ボードの跳ぶ演出を進め、ボードに描く状態（マスの状態・ルミのマスと絵・塗っているマス・開く籠・読み上げの文）を返す。
