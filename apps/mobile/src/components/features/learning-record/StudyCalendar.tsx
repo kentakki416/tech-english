@@ -6,7 +6,7 @@ import type { GetUserCalendarResponse, LearningRecordAttemptResponse } from "@re
 
 import { appStyles } from "@/components/ui/app-styles"
 import { Segment } from "@/components/ui/Segment"
-import { HEAT_COLORS, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { HEAT_COLORS, MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
 import { formatDayLabel, formatSeconds, formatStudyDaySummary } from "@/libs/format"
 
@@ -32,6 +32,11 @@ const LOAD_FAILED_MESSAGE = "読み込めませんでした。"
 
 const CELL = 11
 const GAP = 3
+
+/**
+ * 前の月・次の月のボタンが並びの中で占める大きさ
+ */
+const MONTH_NAV_SIZE = 28
 
 /**
  * `YYYY-MM-DD` の曜日を、月曜を 0、日曜を 6 にした番号で返す
@@ -284,7 +289,6 @@ export function StudyCalendar({
             <Pressable
               accessibilityLabel="前の月"
               accessibilityRole="button"
-              hitSlop={8}
               style={styles.monthNav}
               onPress={() => showMonth(shiftMonth(month, -1))}
             >
@@ -296,7 +300,6 @@ export function StudyCalendar({
               accessibilityRole="button"
               accessibilityState={{ disabled: isLatestMonth }}
               disabled={isLatestMonth}
-              hitSlop={8}
               style={[styles.monthNav, isLatestMonth && styles.disabled]}
               onPress={() => showMonth(shiftMonth(month, 1))}
             >
@@ -523,11 +526,15 @@ const styles = StyleSheet.create({
     height: 9,
     width: 9,
   },
+  /**
+   * 並びの中では MONTH_NAV_SIZE 四方を占め、押せる範囲のはみ出した分は周りに重ねる
+   */
   monthNav: {
     alignItems: "center",
-    height: 28,
+    height: MIN_TOUCH_SIZE,
     justifyContent: "center",
-    width: 28,
+    margin: -(MIN_TOUCH_SIZE - MONTH_NAV_SIZE) / 2,
+    width: MIN_TOUCH_SIZE,
   },
   monthStatus: {
     color: THEME_COLORS.fgFaint,
