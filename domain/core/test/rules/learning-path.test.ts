@@ -3,6 +3,7 @@ import {
   findUnitCompletedByTile,
   findUnitsCompletedByTiles,
   listCompletedUnits,
+  listStrandedTiles,
   resolvePathProgress,
   shouldAutoCompleteGrammarTile,
   shouldCompleteTile,
@@ -416,6 +417,23 @@ describe("findGrammarTileToFill", () => {
       const progress = resolveProgress(["c1.basics", "c1.test", "c2.basics", "c2.test"].map((key) => buildCompletion(key, "2026-12-04T01:00:00Z")))
 
       expect(findGrammarTileToFill({ activity: buildSectionCompletion("c1.basics"), completedGrammarKeys: new Set(["c1.basics"]), progress })).toBeNull()
+    })
+  })
+})
+
+describe("listStrandedTiles", () => {
+  describe("正常系", () => {
+    it("現在地より前のまだのマスを定義の順に返し、鍵・現在地・未到達のマスは返さない", () => {
+      const progress = resolveProgress([buildCompletion("c2.basics", "2026-12-04T01:00:00Z")])
+
+      expect(listStrandedTiles(progress)).toEqual([SECTION_1, TEST_1])
+      expect(listStrandedTiles(resolveProgress([buildCompletion("c2.basics", "2026-12-04T01:00:00Z")], { lockedUnitKeys: new Set(["c1"]) }))).toEqual([])
+    })
+  })
+
+  describe("異常系", () => {
+    it("取り残しが無ければ空", () => {
+      expect(listStrandedTiles(resolveProgress([buildCompletion("c1.basics", "2026-12-04T01:00:00Z")]))).toEqual([])
     })
   })
 })

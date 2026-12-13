@@ -159,6 +159,12 @@ export const shouldCompleteTile = ({ activity, tile }: { activity: PathActivityF
 }
 
 /**
+ * 学習パスの進み具合から、取り残しのマス（現在地より前のまだのマス）を定義の順に返す
+ */
+export const listStrandedTiles = (progress: PathProgress): PathTileDefinition[] =>
+  progress.units.flatMap((unit) => unit.tiles.filter((tile) => tile.state === "stranded").map((tile) => tile.tile))
+
+/**
  * 文法の活動で次に埋めるマスを決める。取り残しのマス（定義の順）と現在地のマスのうち、活動の節・章のマスか、
  * すでに完了した節・採点した章末テストのマス（completedGrammarKeys）の最初のものを、活動で埋めるかと合わせて返す。埋めるマスが無ければ null。
  * 取り残しは順を問わずに埋め、現在地より後のまだのマスと鍵のマスは埋めない
@@ -172,7 +178,7 @@ export const findGrammarTileToFill = ({
   completedGrammarKeys: ReadonlySet<string>
   progress: PathProgress
 }): PathTileFill | null => {
-  const strandedTiles = progress.units.flatMap((unit) => unit.tiles.filter((tile) => tile.state === "stranded").map((tile) => tile.tile))
+  const strandedTiles = listStrandedTiles(progress)
   const candidateTiles = progress.currentTile ? [...strandedTiles, progress.currentTile] : strandedTiles
   for (const tile of candidateTiles) {
     if (shouldCompleteTile({ activity, tile })) return { isActivityTile: true, tile }

@@ -122,6 +122,7 @@ export {
   findUnitCompletedByTile,
   findUnitsCompletedByTiles,
   listCompletedUnits,
+  listStrandedTiles,
   resolvePathProgress,
   shouldAutoCompleteGrammarTile,
   shouldCompleteTile,

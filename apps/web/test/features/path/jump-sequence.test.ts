@@ -49,6 +49,34 @@ const buildUnit = (completedCount: number): LearningPathUnit => ({
   title: "受動態",
 })
 
+/**
+ * 受動態を飛ばして次のユニットへ進んだ後に、受動態のマスを completedKeys だけ埋めた学習パス（受動態の残りは取り残し、次のユニットのマス 2 が現在地）を作る
+ */
+const buildStrandedUnits = (completedKeys: string[]): LearningPathUnit[] => {
+  const passiveVoice = buildUnit(0)
+  const secondUnit = buildUnit(1)
+  return [
+    {
+      ...passiveVoice,
+      completed_tile_count: completedKeys.length,
+      is_completed: completedKeys.length === TILE_KEYS.length,
+      tiles: passiveVoice.tiles.map(tile => completedKeys.includes(tile.key)
+        ? { ...tile, completed_at: "2026-12-04T09:00:00.000Z", state: "completed" }
+        : { ...tile, state: "stranded" }),
+    },
+    {
+      ...secondUnit,
+      chapter_key: "relative-clauses",
+      key: "relative-clauses",
+      order: 2,
+      tiles: secondUnit.tiles.map((tile, index) => ({ ...tile, key: `relative-clauses.${index}`, title: `関係詞 ${index + 1}` })),
+      title: "関係詞",
+    },
+  ]
+}
+
+const STRANDED_CURRENT_TILE_KEY = "relative-clauses.1"
+
 describe("planJumpSequence", () => {
   describe("正常系", () => {
     it("演出待ちが 1 つなら、そのマスから現在地へ 1 回跳ぶ", () => {
@@ -73,14 +101,39 @@ describe("planJumpSequence", () => {
       })
     })
 
-    it("ユニットの最後のマスはユニットの完了の印を付け、パスの最後なら行き先が無い", () => {
+    it("ユニットの全部のマスを埋めた最後のマスはユニットの完了の印を付け、パスの最後なら行き先が無い", () => {
       expect(planJumpSequence({ currentTileKey: null, pendingTileKeys: ["passive-voice.test"], units: [buildUnit(5)] }).steps).toEqual([
         { completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", toTileKey: null },
       ])
     })
+
+    it("取り残しの節を最後に埋めてユニットの全部のマスが埋まったら、その節のマスにユニットの完了の印を付ける", () => {
+      expect(planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: ["passive-voice.practice"], units: buildStrandedUnits(TILE_KEYS) }).steps).toEqual([
+        { completesUnitKey: "passive-voice", fromTileKey: "passive-voice.practice", toTileKey: STRANDED_CURRENT_TILE_KEY },
+      ])
+    })
+
+    it("取り残しの章末テストのマスの演出を見ないまま節で全部のマスを埋めたら、ユニットの完了の印は最後に埋めた節のマスにだけ付ける", () => {
+      expect(planJumpSequence({
+        currentTileKey: STRANDED_CURRENT_TILE_KEY,
+        pendingTileKeys: ["passive-voice.test", "passive-voice.practice"],
+        units: buildStrandedUnits(TILE_KEYS),
+      }).steps.map(step => step.completesUnitKey)).toEqual([null, "passive-voice"])
+    })
   })
 
   describe("異常系", () => {
+    it("取り残しの章末テストのマスを前の節より先に埋めても、ユニットのマスが残っていればユニットの完了の印を付けない", () => {
+      expect(planJumpSequence({
+        currentTileKey: STRANDED_CURRENT_TILE_KEY,
+        pendingTileKeys: ["passive-voice.test"],
+        units: buildStrandedUnits(["passive-voice.test"]),
+      })).toEqual({
+        instantTileKeys: [],
+        steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.test", toTileKey: STRANDED_CURRENT_TILE_KEY }],
+      })
+    })
+
     it("演出待ちが無ければ何もしない", () => {
       expect(planJumpSequence({ currentTileKey: "passive-voice.basics", pendingTileKeys: [], units: [buildUnit(0)] })).toEqual({ instantTileKeys: [], steps: [] })
     })
@@ -138,7 +191,7 @@ describe("applyInstantTiles / applyJumpStep / resolveDisplayedTileState / countD
 
 describe("hasUnitCompletion", () => {
   describe("正常系", () => {
-    it("ユニットの最後のマスを跳ぶときだけ真", () => {
+    it("ユニットを終えるマスを跳ぶときだけ真", () => {
       expect(hasUnitCompletion({ instantTileKeys: [], steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", toTileKey: null }] })).toBe(true)
       expect(hasUnitCompletion({ instantTileKeys: [], steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", toTileKey: "passive-voice.tenses-and-modals" }] })).toBe(false)
     })
@@ -186,6 +239,12 @@ describe("buildCelebrationAnnouncement", () => {
   })
 
   describe("異常系", () => {
+    it("取り残しの章末テストのマスを先に埋めただけなら、ユニットを終えたと読み上げない", () => {
+      const units = buildStrandedUnits(["passive-voice.test"])
+      const plan = planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: ["passive-voice.test"], units })
+      expect(buildCelebrationAnnouncement({ plan, units })).toBe("『章末テスト』を完了しました。次は『関係詞 2』です。")
+    })
+
     it("演出が無ければ空", () => {
       expect(buildCelebrationAnnouncement({ plan: { instantTileKeys: [], steps: [] }, units: [buildUnit(0)] })).toBe("")
     })
@@ -231,17 +290,32 @@ describe("chunkTileKeys", () => {
 })
 
 describe("resolveCageState", () => {
-  const lastTileKey = "passive-voice.test"
-
   describe("正常系", () => {
     it("ユニットの完了の演出中は opening", () => {
-      const display = { completedTileKeys: new Set([lastTileKey]), currentTileKey: null }
-      expect(resolveCageState({ display, isOpening: true, lastTileKey })).toBe("opening")
+      const unit = buildUnit(5)
+      expect(resolveCageState({ display: buildSettledDisplay({ currentTileKey: null, units: [unit] }), isOpening: true, unit })).toBe("opening")
     })
 
-    it("最後のマスが完了なら open、まだなら closed", () => {
-      expect(resolveCageState({ display: { completedTileKeys: new Set([lastTileKey]), currentTileKey: null }, isOpening: false, lastTileKey })).toBe("open")
-      expect(resolveCageState({ display: { completedTileKeys: new Set(), currentTileKey: lastTileKey }, isOpening: false, lastTileKey })).toBe("closed")
+    it("ユニットの全部のマスが完了なら open、マスが残っていれば closed", () => {
+      const completedUnit = buildUnit(5)
+      const ongoingUnit = buildUnit(4)
+      expect(resolveCageState({ display: buildSettledDisplay({ currentTileKey: null, units: [completedUnit] }), isOpening: false, unit: completedUnit })).toBe("open")
+      expect(resolveCageState({ display: buildSettledDisplay({ currentTileKey: "passive-voice.test", units: [ongoingUnit] }), isOpening: false, unit: ongoingUnit })).toBe("closed")
+    })
+  })
+
+  describe("異常系", () => {
+    it("取り残しの章末テストのマス（ユニットの最後のマス）だけが完了なら closed", () => {
+      const units = buildStrandedUnits(["passive-voice.test"])
+      expect(resolveCageState({ display: buildSettledDisplay({ currentTileKey: STRANDED_CURRENT_TILE_KEY, units }), isOpening: false, unit: units[0] })).toBe("closed")
+    })
+
+    it("ユニットを終えたマスを演出のために巻き戻している間は closed", () => {
+      const units = buildStrandedUnits(TILE_KEYS)
+      const plan = planJumpSequence({ currentTileKey: STRANDED_CURRENT_TILE_KEY, pendingTileKeys: ["passive-voice.practice"], units })
+      const display = rewindPendingTiles({ currentTileKey: STRANDED_CURRENT_TILE_KEY, plan, units })
+      expect(resolveCageState({ display, isOpening: false, unit: units[0] })).toBe("closed")
+      expect(resolveCageState({ display: applyJumpStep(display, plan.steps[0]), isOpening: false, unit: units[0] })).toBe("open")
     })
   })
 })

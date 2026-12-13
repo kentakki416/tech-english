@@ -27,7 +27,7 @@ const REWARD_DONE_BADGE_SIDE_CLASS: Record<CageSide, string> = defineClassNames(
 const TILE_BASE_CLASS = defineClassNames("absolute grid place-items-center rounded-tile transition-[translate,box-shadow] duration-[80ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-focus active:translate-y-[5px] active:shadow-tile-pressed motion-reduce:transition-none")
 
 /**
- * 取り残し（現在地より前のまだのマス）は未到達と同じ見た目で、押せば開く。
+ * 取り残し（現在地より前のまだのマス）は未到達と同じ地で、押せば開くことをアイコンの色（現在地と同じ）で見分ける。
  * 未到達・鍵・取り残しのマスは次の 1 マスのカード（z-20）に隠れることがあるので、キーボードで選んだときはカードより前に出す。
  * 完了と現在地のマスはルミ（z-10）が乗るので上げない
  */
@@ -35,7 +35,7 @@ export const TILE_STATE_CLASS: Record<LearningPathTile["state"], string> = defin
   completed: "bg-linear-to-b from-primary-bright from-0% to-primary to-55% text-on-primary shadow-tile-done [--wall:var(--color-primary-deep)]",
   current: "bg-tile-current-top text-primary shadow-tile [--wall:var(--color-tile-current-wall)] before:absolute before:inset-[-9px] before:rounded-[30px] before:shadow-[0_0_0_3px_var(--color-primary)] motion-safe:before:animate-ring-pulse",
   locked: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
-  stranded: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
+  stranded: "bg-tile-locked-top text-primary shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
   upcoming: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
 })
 

@@ -12,6 +12,7 @@ export const convertLearningActivityRewardsToResponse = (rewards: LearningActivi
       key: tile.key,
       title: tile.title,
       unit_title: tile.unitTitle,
+      was_stranded: tile.wasStranded,
     })),
   },
   streak: {
