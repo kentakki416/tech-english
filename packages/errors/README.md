@@ -43,6 +43,8 @@ export const deleteTag = async (id: number, repo: TagRepo): Promise<Result<{ del
 | `forbiddenError(message, details?)` | 403 | 本人だが、その操作を許されていない。画面が理由ごとに案内を出し分けるときは `details` で理由の `code` を渡し、案内に使う値を `meta` に入れる |
 | `notFoundError(message)` | 404 | 対象が無い |
 | `conflictError(message)` | 409 | 今の状態と食い違う（重複・同時の操作） |
+| `payloadTooLargeError(message)` | 413 | リクエストの body が上限より大きい |
+| `unsupportedMediaTypeError(message)` | 415 | リクエストの body の形式（charset・Content-Encoding など）に対応しない |
 
 ### 呼び出し側で分ける
 
