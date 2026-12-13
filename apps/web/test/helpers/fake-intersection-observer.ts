@@ -6,6 +6,8 @@ import { act } from "@testing-library/react"
 class FakeIntersectionObserver {
   public static instances: FakeIntersectionObserver[] = []
 
+  public readonly observedElements: Element[] = []
+
   private readonly _callback: IntersectionObserverCallback
 
   constructor(callback: IntersectionObserverCallback) {
@@ -28,12 +30,10 @@ class FakeIntersectionObserver {
   }
 
   /**
-   * 要素の見張りを始める。偽物なので何もしない
+   * 見張る要素を observedElements に足す。画面に入った割合は notify で知らせる
    */
-  public observe(): void {
-    /**
-     * 見張る要素は 1 つなので、どの要素かは覚えずに notify で知らせる
-     */
+  public observe(target: Element): void {
+    this.observedElements.push(target)
   }
 }
 
@@ -44,6 +44,11 @@ export const stubIntersectionObserver = (): void => {
   FakeIntersectionObserver.instances = []
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver)
 }
+
+/**
+ * 今ある見張りが見張っている要素を返す
+ */
+export const findObservedElements = (): Element[] => FakeIntersectionObserver.instances.flatMap(observer => observer.observedElements)
 
 /**
  * 見張っている要素が画面に入った割合を、今ある見張りすべてに知らせる。2 つ以上渡すと、溜まった知らせとして時刻の順に 1 回の呼び出しでまとめて渡す

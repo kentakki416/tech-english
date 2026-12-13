@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 
 import { DailyLimitGuidance } from "@/components/features/plan/DailyLimitGuidance"
 
-import { notifyVisibleRatios, stubIntersectionObserver } from "../../../helpers/fake-intersection-observer"
+import { findObservedElements, notifyVisibleRatios, stubIntersectionObserver } from "../../../helpers/fake-intersection-observer"
 
 const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }))
 
@@ -69,6 +69,12 @@ describe("DailyLimitGuidance", () => {
 
       expect(document.activeElement).toBe(document.body)
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it("見えたかを数えるのは、案内全体でなく Pro の案内の区画", () => {
+      render(<DailyLimitGuidance limit={2} shouldMoveFocus={false} />)
+
+      expect(findObservedElements().map(element => element.textContent)).toEqual(["Pro なら 1 日に何問でも解けますPro プランを見る"])
     })
 
     it("Pro の案内の区画が画面の外にある間や、半分に届かない間は、Pro の案内が見えたことを送らない", () => {
