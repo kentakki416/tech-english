@@ -3,8 +3,14 @@ import Link from "next/link"
 import { DIFFICULTY_LABELS } from "@/components/features/passage/labels"
 import { DifficultyBadge } from "@/components/ui/DifficultyBadge"
 import { ProgressBar } from "@/components/ui/ProgressBar"
-import { describePathReachFigure, type LearningProgress, PATH_UNIT_STATE_LABELS, type PathUnitState } from "@/features/learning-record/learning-progress"
-import { formatAccuracyPercent } from "@/libs/format"
+import {
+  describePathReachFigure,
+  describeReadingMasteryCaptions,
+  type LearningProgress,
+  PATH_UNIT_STATE_LABELS,
+  type PathUnitState,
+} from "@/features/learning-record/learning-progress"
+import { formatAccuracyPercent, formatStudyTime } from "@/libs/format"
 
 type Mastery = LearningProgress["mastery"]
 
@@ -42,32 +48,57 @@ function MasteryCard({ children, href, linkLabel, title }: { children: React.Rea
 }
 
 /**
- * 大きな数字と単位・その下の説明の 1 組を出す
+ * 大きな数字と単位・その下の説明（1 行ずつ）の 1 組を出す
  */
-function MasteryFigure({ caption, unit, value }: { caption: string, unit: string, value: string }) {
+function MasteryFigure({ captions, unit, value }: { captions: readonly string[], unit: string, value: string }) {
   return (
     <p className="mt-2">
       <span className="font-display text-3xl font-black text-fg tabular-nums">{value}</span>
       <span className="ml-1 text-sm text-fg-muted">{unit}</span>
-      <span className="block text-xs text-fg-faint">{caption}</span>
+      {captions.map(caption => (
+        <span key={caption} className="block text-xs text-fg-faint">{caption}</span>
+      ))}
     </p>
   )
 }
 
 /**
- * 読解・単語・文法・学習パスの到達度を 4 枚のカードで出す。読解は解いた問題の数と正答率に難易度ごとの内訳、単語は覚えた単語の数、
- * 文法は完了した章の数と全部の章の数、学習パスは今のユニットと、ユニットごとの状態を形の違う点で並べる
+ * 読解・単語・文法・学習パスの到達度を 4 枚のカードで出し、見出しの行に読解・単語・文法を合わせたこれまでの学習時間を添える（学習時間が 0 なら出さない）。
+ * 読解は解いた問題の数と挑戦した回数（readingAttemptCount）、正答率とアシストなしの正答率（readingNoAssistAccuracyPercent）、難易度ごとの内訳、
+ * 単語は覚えた単語の数、文法は完了した章の数と全部の章の数、学習パスは今のユニットと、ユニットごとの状態を形の違う点で並べる
  */
-export function SkillMastery({ mastery }: { mastery: Mastery }) {
+export function SkillMastery({
+  mastery,
+  readingAttemptCount,
+  readingNoAssistAccuracyPercent,
+  totalStudySeconds,
+}: {
+  mastery: Mastery
+  readingAttemptCount: number
+  readingNoAssistAccuracyPercent: number | null
+  totalStudySeconds: number
+}) {
   const { grammar, path, reading, vocabulary } = mastery
   const pathFigure = describePathReachFigure(path)
+  const readingCaptions = describeReadingMasteryCaptions({
+    accuracyPercent: reading.accuracy_percent,
+    attemptCount: readingAttemptCount,
+    noAssistAccuracyPercent: readingNoAssistAccuracyPercent,
+  })
 
   return (
     <section aria-labelledby="skill-mastery-heading">
-      <h2 className="text-base font-semibold text-fg" id="skill-mastery-heading">到達度</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-base font-semibold text-fg" id="skill-mastery-heading">到達度</h2>
+        {totalStudySeconds > 0 && (
+          <p className="text-sm text-fg-muted">
+            これまでの学習時間 <span className="text-fg tabular-nums">{formatStudyTime(totalStudySeconds)}</span>
+          </p>
+        )}
+      </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <MasteryCard href="/passages" linkLabel="問題一覧" title="読解">
-          <MasteryFigure caption={`解いた問題 · 正答率 ${formatAccuracyPercent(reading.accuracy_percent)}`} unit="問" value={String(reading.passage_count)} />
+          <MasteryFigure captions={readingCaptions} unit="問" value={String(reading.passage_count)} />
           {reading.passage_count === 0 ? (
             <p className="mt-3 text-xs text-fg-muted">まだ解いた問題はありません。</p>
           ) : (
@@ -84,14 +115,14 @@ export function SkillMastery({ mastery }: { mastery: Mastery }) {
         </MasteryCard>
 
         <MasteryCard href="/vocabulary/words?status=mastered" linkLabel="単語の一覧" title="単語">
-          <MasteryFigure caption="覚えた単語" unit="語" value={String(vocabulary.mastered_count)} />
+          <MasteryFigure captions={["覚えた単語"]} unit="語" value={String(vocabulary.mastered_count)} />
           {vocabulary.mastered_count === 0 && (
             <p className="mt-3 text-xs text-fg-muted">単語帳で復習を続けて覚えた単語が、ここに数えられます。</p>
           )}
         </MasteryCard>
 
         <MasteryCard href="/grammar" linkLabel="文法の目次" title="文法">
-          <MasteryFigure caption="完了した章（節を全部終えて章末テストを受けた章）" unit={`/ ${grammar.chapter_count} 章`} value={String(grammar.completed_chapter_count)} />
+          <MasteryFigure captions={["完了した章（節を全部終えて章末テストを受けた章）"]} unit={`/ ${grammar.chapter_count} 章`} value={String(grammar.completed_chapter_count)} />
           <ProgressBar
             className="mt-3"
             label="完了した章の割合"
@@ -102,7 +133,7 @@ export function SkillMastery({ mastery }: { mastery: Mastery }) {
 
         <MasteryCard href="/" linkLabel="ホームのパス" title="学習パス">
           <MasteryFigure
-            caption={`終えたユニット ${path.completed_unit_count} / ${path.unit_states.length}`}
+            captions={[`終えたユニット ${path.completed_unit_count} / ${path.unit_states.length}`]}
             unit={pathFigure.suffix}
             value={pathFigure.value}
           />

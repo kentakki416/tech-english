@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-labelledby="hex-encourage-title" class="cp cp--encourage">
+<title id="hex-encourage-title">ヘックス（励ます）</title>
+
+<defs><radialGradient id="hex-skin" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#e3f887"/><stop offset=".45" stop-color="#cbe954"/><stop offset="1" stop-color="#7d9d28"/></radialGradient>
+<linearGradient id="hex-hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#44465b"/><stop offset=".55" stop-color="#2b2d41"/><stop offset="1" stop-color="#191a2a"/></linearGradient>
+<clipPath id="hex-eye-clip-94"><circle cx="94" cy="114" r="14"/></clipPath><clipPath id="hex-eye-clip-146"><circle cx="146" cy="114" r="14"/></clipPath>
+<radialGradient id="hex-eye" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fbffe6"/><stop offset="1" stop-color="#e3f887"/></radialGradient></defs>
+<ellipse class="cp-shadow" cx="120" cy="211" rx="44" ry="6" fill="#000" opacity=".3"/>
+<g class="cp-body">
+<g class="hex-tail"><path d="M148 200C184 206 206 184 198 162C192 148 176 148 174 160" fill="none" stroke="#7d9d28" stroke-width="14" stroke-linecap="round"/><path d="M160 202C186 202 200 184 196 166" fill="none" stroke="#cbe954" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 9"/></g>
+<path d="M84 206C82 174 96 150 120 150C144 150 158 174 156 206Z" fill="url(#hex-hood)" stroke="#8b8da3" stroke-opacity=".5" stroke-width="2"/>
+<path d="M100 186Q120 180 140 186L142 202L98 202Z" fill="#191a2a" opacity=".7"/>
+<g fill="#7d9d28"><ellipse cx="103" cy="207" rx="13" ry="6"/><ellipse cx="137" cy="207" rx="13" ry="6"/></g>
+<g fill="#cbe954"><circle cx="93" cy="208" r="3.2"/><circle cx="103" cy="211" r="3.2"/><circle cx="113" cy="208" r="3.2"/><circle cx="127" cy="208" r="3.2"/><circle cx="137" cy="211" r="3.2"/><circle cx="147" cy="208" r="3.2"/></g>
+<path d="M96 164C84 172 80 184 84 194" fill="none" stroke="#8b8da3" stroke-opacity=".5" stroke-width="18" stroke-linecap="round"/><path d="M96 164C84 172 80 184 84 194" fill="none" stroke="#2b2d41" stroke-width="15" stroke-linecap="round"/><circle cx="85" cy="197" r="8" fill="#7d9d28"/>
+<path d="M56 142C46 86 80 46 120 46C160 46 194 86 184 142C168 156 72 156 56 142Z" fill="url(#hex-hood)" stroke="#8b8da3" stroke-opacity=".5" stroke-width="2"/>
+<ellipse cx="120" cy="120" rx="50" ry="36" fill="url(#hex-skin)"/>
+<ellipse cx="120" cy="98" rx="46" ry="14" fill="#111221" opacity=".3"/>
+<g class="cp-eye"><circle cx="94" cy="114" r="14" fill="url(#hex-eye)"/><g class="cp-pupil"><ellipse cx="94" cy="115" rx="3.4" ry="10" fill="#111221"/></g><circle cx="89" cy="110" r="3" fill="#ffffff"/><path clip-path="url(#hex-eye-clip-94)" d="M78 96H110V108L78 104Z" fill="#7d9d28"/><circle cx="94" cy="114" r="14" fill="none" stroke="#111221" stroke-width="3"/></g><path d="M135 117Q146 108 157 117" fill="none" stroke="#111221" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M64 120C64 82 90 62 120 62C150 62 176 82 176 120C164 98 146 88 120 88C94 88 76 98 64 120Z" fill="url(#hex-hood)"/>
+<path d="M64 120C76 98 94 88 120 88C146 88 164 98 176 120" fill="none" stroke="#cbe954" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="114" cy="128" r="1.8" fill="#516f05"/><circle cx="126" cy="128" r="1.8" fill="#516f05"/>
+<path d="M102 138Q122 146 142 132" fill="none" stroke="#111221" stroke-width="3" stroke-linecap="round"/><path d="M127 141L131 149L134 139Z" fill="#ffffff"/>
+<g stroke="#cbe954" stroke-width="2.5" stroke-linecap="round"><path d="M110 153L108 170"/><path d="M130 153L132 170"/></g><circle cx="108" cy="172" r="3.2" fill="#e3f887"/><circle cx="132" cy="172" r="3.2" fill="#e3f887"/>
+<g class="cp-pump" style="transform-origin:144px 164px"><path d="M144 164C164 164 182 156 190 146" fill="none" stroke="#8b8da3" stroke-opacity=".5" stroke-width="18" stroke-linecap="round"/><path d="M144 164C164 164 182 156 190 146" fill="none" stroke="#2b2d41" stroke-width="15" stroke-linecap="round"/><circle cx="192" cy="140" r="8" fill="#7d9d28"/><rect x="188" y="118" width="8" height="18" rx="4" fill="#7d9d28"/><circle cx="192" cy="140" r="9.5" fill="#7d9d28"/><path d="M185 138h10M185 143h10" stroke="#516f05" stroke-width="1.5" stroke-linecap="round"/></g>
+</g>
+<g><path class="cp-twinkle" d="M214 105Q214 112 221 112Q214 112 214 119Q214 112 207 112Q214 112 214 105Z" fill="#e3f887"/><path class="cp-twinkle" d="M208 87Q208 92 213 92Q208 92 208 97Q208 92 203 92Q208 92 208 87Z" fill="#e3f887"/></g>
+</svg>

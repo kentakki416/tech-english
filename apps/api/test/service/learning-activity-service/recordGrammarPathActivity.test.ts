@@ -1,6 +1,7 @@
-import type { GrammarActivity } from "@repo/domain"
+import { filterVisibleGrammarCatalog, type GrammarActivity } from "@repo/domain"
 
 import { recordGrammarPathActivity } from "../../../src/service/learning-activity-service"
+import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 import { buildGrammarActivity, buildProgress, createMockGrammarProgressRepository, TX } from "../grammar-progress-service/fixtures"
@@ -43,6 +44,15 @@ const setup = ({ completedKeys = [], filledKeys = [] }: { completedKeys?: string
     filledKeys.map((tileKey, index) => buildPathCompletion({ id: index + 1, completedAt: EARLIER, tileKey })),
   )
   return { grammarContentRepository: createMockGrammarContentRepository(), grammarProgressRepository, learningPathRepository }
+}
+
+/**
+ * setup のカタログを、下書きの章 beta（beta.one → beta.test）・gamma も出したものにする。
+ * 章 alpha を鍵で飛ばして beta のマスを埋めた後に鍵が外れると、alpha のマスが取り残しになる
+ */
+const showDraftChapters = (repo: ReturnType<typeof setup>) => {
+  repo.grammarContentRepository.getCatalog.mockResolvedValue(filterVisibleGrammarCatalog(buildGrammarCatalogFixture(), { includeDrafts: true }))
+  return repo
 }
 
 /**
@@ -114,6 +124,39 @@ describe("recordGrammarPathActivity", () => {
       ])
       expect(filled).toHaveLength(3)
     })
+
+    it("鍵の章 alpha を飛ばして beta.one を埋めた後に鍵が外れ、飛ばした alpha.one を完了すると、取り残しの alpha.one を活動で埋める", async () => {
+      const repo = showDraftChapters(setup({ completedKeys: ["beta.one", "alpha.one"], filledKeys: ["beta.one"] }))
+
+      const { completedTiles: filled } = await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, DEPS)
+
+      expect(listInsertedRows(repo)).toEqual([
+        { completedAt: FIXED_NOW, grammarActivityId: 900, tileKey: "alpha.one", tileKind: "grammar_section", userId: USER.id },
+      ])
+      expect(filled.map((completion) => completion.tileKey)).toEqual(["alpha.one"])
+    })
+
+    it("取り残しの節を棚で終えていたら、現在地の活動のマスの前に、活動なしで同じ時刻に埋める", async () => {
+      const repo = showDraftChapters(setup({ completedKeys: ["beta.one", "alpha.two", "beta.test"], filledKeys: ["beta.one"] }))
+      const betaTestActivity = buildGrammarActivity({
+        id: 904,
+        answer: null,
+        correctCount: 2,
+        exerciseCount: 2,
+        exerciseKey: null,
+        isCorrect: null,
+        kind: "test",
+        sectionKey: "beta.test",
+        createdAt: FIXED_NOW,
+      })
+
+      await recordGrammarPathActivity(betaTestActivity, repo, DEPS)
+
+      expect(listInsertedRows(repo)).toEqual([
+        { completedAt: FIXED_NOW, grammarActivityId: null, tileKey: "alpha.two", tileKind: "grammar_section", userId: USER.id },
+        { completedAt: FIXED_NOW, grammarActivityId: 904, tileKey: "beta.test", tileKind: "grammar_test", userId: USER.id },
+      ])
+    })
   })
 
   describe("異常系", () => {
@@ -128,6 +171,14 @@ describe("recordGrammarPathActivity", () => {
 
       expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
       expect(filled).toEqual([])
+    })
+
+    it("鍵の章を飛ばして先のマスを埋めた後も鍵がかかったままなら、飛ばした章の節を完了しても埋めない", async () => {
+      const repo = showDraftChapters(setup({ completedKeys: ["beta.one", "alpha.one"], filledKeys: ["beta.one"] }))
+
+      await recordGrammarPathActivity(buildCompleteActivity(900, "alpha.one"), repo, { ...DEPS, lockedUnitKeys: new Set(["alpha", "gamma"]) })
+
+      expect(repo.learningPathRepository.insertCompletions).not.toHaveBeenCalled()
     })
 
     it.each([
@@ -228,6 +279,17 @@ describe("recordGrammarPathActivity（行動イベント）", () => {
 
     it("章末テストでユニットの最後のマスを埋めたら、path_unit_completed も返す", async () => {
       const repo = setup({ completedKeys: ["alpha.one", "alpha.two", "alpha.test"], filledKeys: ["alpha.one", "alpha.two"] })
+
+      const { events } = await recordGrammarPathActivity(TEST_ACTIVITY, repo, DEPS)
+
+      expect(events).toEqual([buildTileEvent("grammar_test_submission", "alpha.test", "grammar_test"), UNIT_EVENT])
+    })
+
+    it("飛ばした章の取り残しのマスを最後まで埋めたら、その章の path_unit_completed も返す", async () => {
+      const repo = showDraftChapters(setup({
+        completedKeys: ["beta.one", "alpha.one", "alpha.two", "alpha.test"],
+        filledKeys: ["beta.one", "alpha.one", "alpha.two"],
+      }))
 
       const { events } = await recordGrammarPathActivity(TEST_ACTIVITY, repo, DEPS)
 

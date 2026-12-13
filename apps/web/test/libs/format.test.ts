@@ -83,12 +83,14 @@ describe("formatStudyDaySummary", () => {
 describe("formatStudyTime", () => {
   describe("正常系", () => {
     it.each([
-      [0, "0分"],
-      [30, "1分未満"],
-      [60, "1分"],
-      [3599, "59分"],
-      [3600, "1時間0分"],
-      [33_120, "9時間12分"],
+      [0, "0 分"],
+      [30, "1 分未満"],
+      [60, "1 分"],
+      [3599, "59 分"],
+      [3600, "1 時間"],
+      [3659, "1 時間"],
+      [3660, "1 時間 1 分"],
+      [33_120, "9 時間 12 分"],
     ])("%d 秒は %s", (seconds, expected) => {
       expect(formatStudyTime(seconds)).toBe(expected)
     })

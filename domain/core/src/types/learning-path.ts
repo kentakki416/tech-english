@@ -27,6 +27,14 @@ export type PathCompletion = {
   tileKey: string
 }
 
+/**
+ * isActivityTile はマスを活動で埋めるか（false なら、先に終えていた節・章末テストのマスを活動なしで埋める）
+ */
+export type PathTileFill = {
+  isActivityTile: boolean
+  tile: PathTileDefinition
+}
+
 export type PathTileProgress = {
   completedAt: Date | null
   state: PathTileState

@@ -81,12 +81,12 @@ export const convertDateToStudyWeekday = (date: string): StudyWeekday =>
   STUDY_WEEKDAYS[countDaysBetween(getWeekRange(date).start, date)]
 
 /**
- * date が予定した日か（今の予定の曜日で、予定を保存した週の月曜から後の日か）を返す。予定が無ければ false
+ * date が予定した日か（今の予定の曜日で、今の予定にした週の月曜から後の日か）を返す。予定が無ければ false
  */
 export const isPlannedStudyDate = (savedSchedule: SavedStudySchedule | null, date: string): boolean => {
   if (savedSchedule === null) return false
   /**
-   * 予定の履歴を持たないので、今の予定を昔の日に当てはめない。週の目標を今の予定から出すので、保存した週は月曜から今の予定で数える
+   * 予定の履歴を持たないので、今の予定を昔の日に当てはめない。週の目標を今の予定から出すので、今の予定にした週は月曜から今の予定で数える
    */
   if (date < getWeekRange(savedSchedule.savedDate).start) return false
   return savedSchedule.schedule.weekdays.includes(convertDateToStudyWeekday(date))

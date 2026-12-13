@@ -1,13 +1,17 @@
 import type {
+  AccuracyCount,
   DailyXpActivityCounts,
   GrammarActivityKind,
   GrammarStudyRecord,
   GrammarTestSubmissionSummary,
+  MissedQuestion,
   PassageDifficulty,
   PathCompletion,
   QuestionType,
   ReadingCount,
+  ReadingSpeedDay,
   SubmittedReadingAttempt,
+  TagAccuracyCount,
   VocabularyReview,
   VocabularyStudyDay,
   XpSourceCounts,
@@ -59,8 +63,6 @@ export type StudyTotals = {
   questionCount: number
   studySeconds: number
 }
-
-export type AccuracyCount = { correctCount: number; questionCount: number }
 
 export type QuestionTypeAccuracyCount = AccuracyCount & { type: QuestionType }
 
@@ -153,6 +155,11 @@ export interface LearningRecordRepository {
    */
   findGrammarStudyRecords(userId: number, range: { from: string; to: string }): Promise<GrammarStudyRecord[]>
   /**
+   * 間違えたままの設問（設問ごとに、提出した挑戦の回答のうち一番後の提出〈(submitted_at, id) の順〉の回答が不正解の設問）を、
+   * その提出の新しい順（submitted_at desc, 挑戦の id desc, 設問の順）に limit 件と、全部の数を返す
+   */
+  findMissedQuestions(userId: number, limit: number): Promise<{ items: MissedQuestion[]; totalCount: number }>
+  /**
    * ユーザーが学習パスで埋めたマス（マスのキーと埋めた日時）を全部返す。順は決めない
    */
   findPathCompletions(userId: number): Promise<PathCompletion[]>
@@ -189,9 +196,19 @@ export interface LearningRecordRepository {
    */
   summarizeAccuracyByQuestionType(userId: number): Promise<QuestionTypeAccuracyCount[]>
   /**
+   * ユーザーの提出した挑戦の回答（attempt_answers）の正答数と設問数を、問題のソースに付いた技術タグ（source_tags）ごとに数える。
+   * タグが 2 つ付いたソースの問題の回答は両方に数え、タグの無いソースの問題は数えない。設問の無いタグは返さない。順は決めない
+   */
+  summarizeAccuracyByTag(userId: number): Promise<TagAccuracyCount[]>
+  /**
    * 期間内（from と to を含む）の日ごとの集計。学習した日（単語帳だけの日・文法だけの日を含む）だけを日付の昇順で返す
    */
   summarizeByDate(userId: number, range: { from: string; to: string }): Promise<DailyStudySummary[]>
+  /**
+   * 問題ごとの初めての提出（countXpActivities と同じ順で決める）のうち、学習した日が range（from と to を含む）で、かかった時間が 0 秒でないものを日ごとにまとめ、
+   * 本文の語数（passages.word_count）の合計とかかった秒数の合計を、学習した日だけ日付の昇順で返す
+   */
+  summarizeFirstReadingSpeedByDate(userId: number, range: { from: string; to: string }): Promise<ReadingSpeedDay[]>
   /**
    * 期間内（from と to を含む）の単語帳の答えを日ごとにまとめ（答えた枚数・覚えた数・見ていた秒数・その日の最後の答えの時刻）、答えた日だけを日付の昇順で返す
    */

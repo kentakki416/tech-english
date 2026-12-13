@@ -46,6 +46,7 @@ export const createMockLearningRecordRepository = () => ({
   findGrammarActivityFacts: vi.fn<LearningRecordRepository["findGrammarActivityFacts"]>().mockResolvedValue(null),
   findGrammarStudyRecords: vi.fn<LearningRecordRepository["findGrammarStudyRecords"]>().mockResolvedValue([]),
   findGrammarTestSubmissionFacts: vi.fn<LearningRecordRepository["findGrammarTestSubmissionFacts"]>().mockResolvedValue(null),
+  findMissedQuestions: vi.fn<LearningRecordRepository["findMissedQuestions"]>().mockResolvedValue({ items: [], totalCount: 0 }),
   findPathCompletions: vi.fn<LearningRecordRepository["findPathCompletions"]>().mockResolvedValue([]),
   findReadingSubmissionFacts: vi.fn<LearningRecordRepository["findReadingSubmissionFacts"]>().mockResolvedValue(null),
   findStudyDates: vi.fn<LearningRecordRepository["findStudyDates"]>().mockResolvedValue([]),
@@ -54,7 +55,9 @@ export const createMockLearningRecordRepository = () => ({
   hasActivityBefore: vi.fn<LearningRecordRepository["hasActivityBefore"]>().mockResolvedValue(false),
   hasMultipleActivitiesOn: vi.fn<LearningRecordRepository["hasMultipleActivitiesOn"]>().mockResolvedValue(false),
   summarizeAccuracyByQuestionType: vi.fn<LearningRecordRepository["summarizeAccuracyByQuestionType"]>().mockResolvedValue([]),
+  summarizeAccuracyByTag: vi.fn<LearningRecordRepository["summarizeAccuracyByTag"]>().mockResolvedValue([]),
   summarizeByDate: vi.fn<LearningRecordRepository["summarizeByDate"]>().mockResolvedValue([]),
+  summarizeFirstReadingSpeedByDate: vi.fn<LearningRecordRepository["summarizeFirstReadingSpeedByDate"]>().mockResolvedValue([]),
   summarizeNoAssistAccuracy: vi
     .fn<LearningRecordRepository["summarizeNoAssistAccuracy"]>()
     .mockResolvedValue({ correctCount: 0, questionCount: 0 }),
@@ -104,6 +107,7 @@ export const buildUserGoal = (overrides: Partial<UserGoal> = {}): UserGoal => ({
   id: 1,
   goalText: "英語の公式ドキュメントを辞書なしで読めるようになる",
   studySchedule: { dailyMinutes: 30, weekdays: ["mon", "wed", "fri"] },
+  studyScheduleUpdatedAt: new Date("2026-10-01T00:00:00.000Z"),
   targetDate: "2027-03-31",
   userId: USER.id,
   createdAt: new Date("2026-10-01T00:00:00.000Z"),

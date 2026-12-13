@@ -6,7 +6,7 @@ Express.js API サーバー（port 8080）。
 
 ```bash
 pnpm dev           # ホットリロード起動
-pnpm test          # ローカル用（dotenvx で .env.local を復号して vitest run）。pnpm test test/controller/memo のように引数で絞り込める
+pnpm test          # ローカル用（dotenvx で .env.local を復号して vitest run）。pnpm test test/controller/passage のように引数で絞り込める
 pnpm test:ci       # CI 用（env は外部から渡す前提。migrate + vitest run）
 pnpm test:watch    # 変更ファイルだけ再実行
 pnpm test:coverage # カバレッジ計測（coverage/ に出力）
@@ -40,7 +40,7 @@ pnpm db:seed:sample-passages # 開発用のサンプル問題（公開 1・下�
 
 - **送出は `await` しない。** `EventTracker.track()` の戻り値は `void` で、失敗は実装側が catch する
 - **トランザクションを持つ service は、イベントをトランザクションの中で作って戻り値に入れ、`Result` が ok で戻った後（コミットの後）に送る。** トランザクションの中で送ると、後で巻き戻した活動のイベントが残るため。トランザクションの中で呼ぶ補助（`recordGrammarPathActivity`・`recordStreakRescue`）は、作ったイベントを戻り値の `events`（`PendingActivityEvents`）で返す
-- **`userId` は `findUserId(req)` で取り出す。** `/api/memo` のように `PUBLIC_PATHS` に含まれるパスは未ログインでも呼べるため `undefined` になりうる。**匿名ユーザーは追跡しない方針**なので、その場合は送出をスキップする
+- **`userId` は `findUserId(req)` で取り出す。** `PUBLIC_PATHS` に含まれるパスは未ログインでも呼べるため `undefined` になりうる。**匿名ユーザーは追跡しない方針**なので、その場合は送出をスキップする
 - **auth middleware は公開パスでも optional 認証を行う。** トークンがあれば `req.userId` を埋め、無くても 401 にしない。早期 return すると公開パスで有効なトークンを渡しても userId が入らず、イベントが永久に記録されない
 - `POST /api/events` は `PUBLIC_PATHS` に含めない（認証必須）。`userId` はボディから受け取らず server 側で解決する
 
@@ -63,7 +63,7 @@ try/catch を許容するのは次の 3 つだけ。
 
 ## テスト戦略
 
-参考にする実装: `test/service/memo-service/`（ユニット）/ `test/controller/memo/`（インテグレーション）。
+参考にする実装: `test/service/goal-service/`（ユニット）/ `test/controller/user/`（インテグレーション）。
 
 - **Service はユニットテスト**（`vi.fn()` で Repository をモック、DB 不要）、**Controller はインテグレーションテスト**（`supertest` で HTTP レイヤーから検証）
 - **`describe` を「正常系」「異常系」で必ず分類する**。トップレベルはテスト対象（関数名 / エンドポイント）にし、その直下に分類の `describe` を置く。異常系の抜け漏れに気付きやすくするため

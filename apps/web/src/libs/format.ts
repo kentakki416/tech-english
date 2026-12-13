@@ -53,13 +53,15 @@ export const formatStudyDaySummary = (day: {
 }
 
 /**
- * 学習秒数を `9時間12分` にする（1 時間未満は `12分`、0 秒より多く 60 秒未満は `1分未満`）
+ * 学習秒数を `9 時間 12 分` にする（ちょうどの時間は `9 時間`、1 時間未満は `12 分`、0 秒より多く 60 秒未満は `1 分未満`）
  */
 export const formatStudyTime = (studySeconds: number): string => {
-  if (isUnderOneMinute(studySeconds)) return "1分未満"
+  if (isUnderOneMinute(studySeconds)) return "1 分未満"
   const minutes = convertStudySecondsToMinutes(studySeconds)
   const hours = Math.floor(minutes / 60)
-  return hours > 0 ? `${hours}時間${minutes % 60}分` : `${minutes}分`
+  if (hours === 0) return `${minutes} 分`
+  const remainingMinutes = minutes % 60
+  return remainingMinutes === 0 ? `${hours} 時間` : `${hours} 時間 ${remainingMinutes} 分`
 }
 
 /**

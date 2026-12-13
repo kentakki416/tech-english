@@ -75,9 +75,9 @@ const completeAlphaTwo = async (token: string, body: Record<string, unknown>) =>
 const getXpTotal = async (token: string): Promise<number> =>
   (await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)).body.xp.total
 
-const ALPHA_TEST_TILE = { is_unit_completed: true, key: "alpha.test", title: "章末テスト：alpha", unit_title: "alpha の章" }
+const ALPHA_TEST_TILE = { is_unit_completed: true, key: "alpha.test", title: "章末テスト：alpha", unit_title: "alpha の章", was_stranded: false }
 
-const ALPHA_TWO_TILE = { is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章" }
+const ALPHA_TWO_TILE = { is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章", was_stranded: false }
 
 const UNIT_COMPLETED_XP = { amount: 20, count: 1, kind: "unit_completed" }
 
@@ -171,7 +171,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
       const res = await submitGrammarTest(token, buildSubmitRequestBody(7))
 
       expect(res.body.rewards.path).toEqual({
-        completed_tiles: [{ is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章" }],
+        completed_tiles: [{ is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章", was_stranded: false }],
       })
       expect(await testDb.select().from(learningPathCompletions).where(eq(learningPathCompletions.userId, user.id))).toMatchObject([
         { grammarActivityId: null, tileKey: "alpha.one" },
@@ -279,7 +279,7 @@ describe("POST /api/grammar-progress/tests/:chapter_key", () => {
 
       expect(early.body.rewards.path).toEqual({ completed_tiles: [] })
       expect(last.body.rewards).toMatchObject({
-        path: { completed_tiles: [{ is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章" }, ALPHA_TEST_TILE] },
+        path: { completed_tiles: [{ is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章", was_stranded: false }, ALPHA_TEST_TILE] },
         xp: { breakdown: [{ kind: "grammar_section_completed" }, { kind: "grammar_section_correct_answers" }, UNIT_COMPLETED_XP] },
       })
       expect(await countPathRows(user.id)).toBe(3)

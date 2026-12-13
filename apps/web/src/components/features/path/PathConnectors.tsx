@@ -7,9 +7,9 @@ import { defineClassNames } from "@/libs/class-names"
  */
 const CONNECTOR_BASE_CLASS = defineClassNames("fill-none [stroke-dasharray:0_13] [stroke-linecap:round]")
 
-const CONNECTOR_DONE_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-primary stroke-7 drop-shadow-[0_0_4px_var(--color-primary)]`)
+export const CONNECTOR_DONE_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-primary stroke-7 drop-shadow-[0_0_4px_var(--color-primary)]`)
 
-const CONNECTOR_TODO_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-line-strong stroke-5`)
+export const CONNECTOR_TODO_CLASS = defineClassNames(`${CONNECTOR_BASE_CLASS} stroke-line-strong stroke-5`)
 
 /**
  * 光る点線を手前から見せるマスク（pathLength を 1 にし、stroke-dashoffset を 1 から 0 にすると手前から現れる）。

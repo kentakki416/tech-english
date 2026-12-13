@@ -310,7 +310,7 @@ export function PathBoard({ cardFooter, currentTileKey, isCompleted, lumiPose, p
                   <PathRewardCage
                     isBursting={celebration.celebratingUnitKey === unit.key}
                     offset={resolveTileOffset(lastTileIndex, unitIndex)}
-                    state={resolveCageState({ display, isOpening: celebration.openingUnitKey === unit.key, lastTileKey: unit.tiles[lastTileIndex].key })}
+                    state={resolveCageState({ display, isOpening: celebration.openingUnitKey === unit.key, unit })}
                     top={calculateTileTop(lastTileIndex)}
                   />
                 )}

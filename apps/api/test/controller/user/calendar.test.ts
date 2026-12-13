@@ -1,8 +1,9 @@
 import request from "supertest"
 
-import { addDaysToDate, convertDateToStudyWeekday, countDaysBetween, getWeekRange } from "@repo/domain"
+import { addDaysToDate, convertDateToStudyWeekday, countDaysBetween, getWeekRange, type StudyWeekday } from "@repo/domain"
 
 import { UserCalendarController } from "../../../src/controller/user/calendar"
+import { UserPutGoalController } from "../../../src/controller/user/put-goal"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
@@ -25,6 +26,7 @@ app.use(
       new DrizzleUserGoalRepository(testDb),
       new DrizzleUserRepository(testDb),
     ),
+    putGoal: new UserPutGoalController(new DrizzleUserGoalRepository(testDb), new DrizzleUserRepository(testDb)),
   }),
 )
 attachUnhandledExceptionHandler(app)
@@ -42,6 +44,22 @@ const insertStudy = async (userId: number, studyDate: string, elapsedSeconds: nu
     studyDate,
     userId,
   })
+}
+
+/**
+ * from から to までの日のうち、startDate から後の weekdays の曜日の日を返す
+ */
+const listDatesOnWeekdays = (range: { from: string, to: string }, startDate: string, weekdays: StudyWeekday[]): string[] =>
+  Array.from({ length: countDaysBetween(range.from, range.to) + 1 }, (_, index) => addDaysToDate(range.from, index))
+    .filter((date) => date >= startDate && weekdays.includes(convertDateToStudyWeekday(date)))
+
+/**
+ * カレンダーの from から to までの日のうち、予定した日（is_planned）を返す
+ */
+const fetchPlannedDates = async (token: string, range: { from: string, to: string }): Promise<string[]> => {
+  const res = await request(app).get("/api/user/calendar").query(range).set("Authorization", `Bearer ${token}`)
+  expect(res.status).toBe(200)
+  return res.body.days.filter((day: { is_planned: boolean }) => day.is_planned).map((day: { date: string }) => day.date)
 }
 
 beforeEach(async () => {
@@ -174,7 +192,7 @@ describe("GET /api/user/calendar", () => {
       expect(res.body.days[30]).toMatchObject({ date: "2026-10-31", level: 2, study_seconds: 301 })
     })
 
-    it("予定があれば、目標を保存した週の月曜から先の予定の曜日を is_planned にし、それより前の日は予定の曜日でも false", async () => {
+    it("予定があれば、予定を最後に変えた週の月曜から先の予定の曜日を is_planned にし、それより前の日は予定の曜日でも false", async () => {
       const { token, user } = await createTestUser()
       /**
        * 月・水・金に 30 分ずつ（週の目標の列も 90 分でそろう）
@@ -193,6 +211,32 @@ describe("GET /api/user/calendar", () => {
           return [date, date >= weekStart && ["mon", "wed", "fri"].includes(convertDateToStudyWeekday(date))]
         }),
       )
+    })
+
+    it("目標の文だけを保存しても予定の枠の始まり（予定を最後に変えた週の月曜）は変わらず、予定を変えると今週の月曜からになる", async () => {
+      const { token, user } = await createTestUser()
+      const weekStart = getWeekRange(formatToday("Asia/Tokyo")).start
+      const range = { from: addDaysToDate(weekStart, -14), to: addDaysToDate(weekStart, 6) }
+      /**
+       * 月・水・金に 30 分ずつの予定を、2 週前の月曜（東京の 12 時）に決めた
+       */
+      await insertUserGoal(user.id, { studyScheduleUpdatedAt: new Date(`${range.from}T03:00:00.000Z`) })
+
+      const textOnlyRes = await request(app)
+        .put("/api/user/goal")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ goal_text: "辞書なしで読む", study_schedule: { daily_minutes: 30, weekdays: ["mon", "wed", "fri"] }, target_date: "2027-03-31" })
+
+      expect(textOnlyRes.status).toBe(200)
+      expect(await fetchPlannedDates(token, range)).toEqual(listDatesOnWeekdays(range, range.from, ["mon", "wed", "fri"]))
+
+      const scheduleRes = await request(app)
+        .put("/api/user/goal")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ goal_text: "辞書なしで読む", study_schedule: { daily_minutes: 30, weekdays: ["tue", "thu"] }, target_date: "2027-03-31" })
+
+      expect(scheduleRes.status).toBe(200)
+      expect(await fetchPlannedDates(token, range)).toEqual(listDatesOnWeekdays(range, weekStart, ["tue", "thu"]))
     })
 
     it("期間が 366 日（上限ちょうど）なら 200", async () => {

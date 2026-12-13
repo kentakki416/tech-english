@@ -1,6 +1,6 @@
 import type { GetUserProgressResponse } from "@repo/api-schema"
 
-import { formatDayLabel, formatMonthSlashDay } from "@/libs/format"
+import { formatAccuracyPercent, formatDayLabel, formatMonthSlashDay } from "@/libs/format"
 
 export type LearningProgress = GetUserProgressResponse
 
@@ -23,14 +23,14 @@ const DEFAULT_FORECAST_UNIT_COUNT = 3
 const MAX_FORECAST_UNIT_COUNT = 6
 
 /**
- * XP の推移の棒の、日付を添える間隔（週）
+ * 週ごとの推移の棒の、日付を添える間隔（週）
  */
-const XP_LABEL_INTERVAL_WEEKS = 4
+const TREND_LABEL_INTERVAL_WEEKS = 4
 
 /**
- * XP がある週の棒の一番低い高さ（%）。少ない週も 0 の週と見分けられるようにする
+ * 値がある週の棒の一番低い高さ（%）。少ない週も 0 の週と見分けられるようにする
  */
-const MIN_XP_BAR_PERCENT = 4
+const MIN_TREND_BAR_PERCENT = 4
 
 const MILLISECONDS_PER_DAY = 86_400_000
 
@@ -130,18 +130,31 @@ export type XpTrendBar = {
 }
 
 /**
+ * 週ごとの推移（古い順に weekCount 週。最後が今週）の index 番目の棒の下に添える文字を返す。今週は `今週`、4 週おきに週の始まりの日（`9/21`）、ほかは null
+ */
+export const formatTrendBarLabel = ({ index, start, weekCount }: { index: number, start: string, weekCount: number }): string | null => {
+  if (index === weekCount - 1) return "今週"
+  return index % TREND_LABEL_INTERVAL_WEEKS === 0 ? formatMonthSlashDay(start) : null
+}
+
+/**
+ * 推移の棒の高さ（%）を返す。一番大きい値（maxValue）を 100% にし、値が 0・null なら 0、値があれば低くても見える高さにする
+ */
+export const calculateTrendBarHeightPercent = (value: number | null, maxValue: number): number =>
+  value === null || value === 0 || maxValue === 0 ? 0 : Math.max((value / maxValue) * 100, MIN_TREND_BAR_PERCENT)
+
+/**
  * 週ごとの XP（古い順。最後が今週）を、XP の推移の棒にする。高さは一番多い週を 100% にし、XP のある週は低くても見えるようにする
  */
 export const buildXpTrendBars = (weeks: readonly XpWeek[]): XpTrendBar[] => {
   const maxXp = Math.max(...weeks.map(week => week.xp), 0)
   return weeks.map((week, index) => {
     const isThisWeek = index === weeks.length - 1
-    const label = isThisWeek ? "今週" : index % XP_LABEL_INTERVAL_WEEKS === 0 ? formatMonthSlashDay(week.start) : null
     return {
       description: `${formatDayLabel(week.start)}からの週${isThisWeek ? "（今週）" : ""} ${week.xp} XP`,
-      heightPercent: week.xp === 0 ? 0 : Math.max((week.xp / maxXp) * 100, MIN_XP_BAR_PERCENT),
+      heightPercent: calculateTrendBarHeightPercent(week.xp, maxXp),
       isThisWeek,
-      label,
+      label: formatTrendBarLabel({ index, start: week.start, weekCount: weeks.length }),
       start: week.start,
       xp: week.xp,
     }
@@ -166,4 +179,22 @@ export const describePathReachFigure = (path: LearningProgress["mastery"]["path"
   const strandedUnitCount = path.unit_states.filter(state => state === "stranded").length
   if (strandedUnitCount > 0) return { suffix: "ユニットに残りのマスあり", value: String(strandedUnitCount) }
   return { suffix: "", value: "—" }
+}
+
+/**
+ * 到達度の読解のカードの、数字の下の説明を 2 行で返す。1 行目は解いた問題と挑戦した回数（解き直しを含む。`解いた問題（挑戦 12 回）`）、
+ * 2 行目は正答率とアシストなしの正答率（`正答率 72% · アシストなしでは 65%`）。まだ挑戦していなければ、挑戦した回数とアシストなしの正答率を添えない
+ */
+export const describeReadingMasteryCaptions = ({
+  accuracyPercent,
+  attemptCount,
+  noAssistAccuracyPercent,
+}: {
+  accuracyPercent: number | null
+  attemptCount: number
+  noAssistAccuracyPercent: number | null
+}): [string, string] => {
+  const accuracy = `正答率 ${formatAccuracyPercent(accuracyPercent)}`
+  if (attemptCount === 0) return ["解いた問題", accuracy]
+  return [`解いた問題（挑戦 ${attemptCount} 回）`, `${accuracy} · アシストなしでは ${formatAccuracyPercent(noAssistAccuracyPercent)}`]
 }

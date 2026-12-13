@@ -5,6 +5,7 @@ import { IBM_Plex_Mono, IBM_Plex_Sans_JP, Literata, Rubik } from "next/font/goog
 
 import { ScrollToTopOnPathChange } from "@/components/features/navigation/ScrollToTopOnPathChange"
 import { EventFlushOnHide } from "@/components/ui/EventFlushOnHide"
+import { env } from "@/env"
 
 /**
  * 本文（英文）の書体
@@ -48,6 +49,10 @@ const rubik = Rubik({
 })
 
 export const metadata: Metadata = {
+  /**
+   * OGP の画像などの URL を、web の origin からの絶対 URL にする
+   */
+  metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
   title: "tech-english",
 }
 

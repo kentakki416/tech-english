@@ -9,7 +9,7 @@ vi.mock("@/libs/sound-effects", () => ({
   useSoundEffects: () => ({ isEnabled: true, playChime: vi.fn(), playChoice: vi.fn(), playFlip: vi.fn(), toggleSoundEnabled: vi.fn() }),
 }))
 
-const TILE: CompletedPathTile = { is_unit_completed: false, key: "passive-voice.basics", title: "受動態の基本", unit_title: "受動態" }
+const TILE: CompletedPathTile = { is_unit_completed: false, key: "passive-voice.basics", title: "受動態の基本", unit_title: "受動態", was_stranded: false }
 
 const NEXT_SECTION = { href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }
 

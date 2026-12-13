@@ -10,7 +10,7 @@ import type { PlanPageEntryPoint } from "./plan-page"
  */
 export type ProUpsell = {
   feature: string
-  surface: Extract<PlanPageEntryPoint, "daily_limit_wall" | "locked_chapter" | "playback_rate">
+  surface: Extract<PlanPageEntryPoint, "analytics_teaser" | "daily_limit_wall" | "locked_chapter" | "playback_rate">
   text: string
 }
 
@@ -39,6 +39,15 @@ export const PARAGRAPH_PLAYBACK_UPSELL: ProUpsell = {
   feature: "can_play_by_paragraph",
   surface: "playback_rate",
   text: "Pro なら、段落ごとに読み上げられます",
+}
+
+/**
+ * 進捗の詳しい分析のぼかした見本に重ねる案内。feature は api のできることの項目の名前
+ */
+export const DETAILED_ANALYTICS_UPSELL: ProUpsell = {
+  feature: "can_see_detailed_analytics",
+  surface: "analytics_teaser",
+  text: "Pro なら、技術タグ別の正答率・読む速さの推移・間違えたままの設問を見られます",
 }
 
 export const PRO_UPSELL_CTA = "plan_page"

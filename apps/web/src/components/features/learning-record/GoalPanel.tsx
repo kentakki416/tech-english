@@ -53,34 +53,35 @@ function WeeklyProgress({ goal }: { goal: GoalProgress }) {
 }
 
 /**
- * 目標の文、目標日と残りの日数、今週の目標の進みを出し、「編集」で設定画面へ進む。目標が無ければ、設定画面へ目標を設定するリンクを出す
+ * 目標の文、目標日と残りの日数、今週の目標の進みを出し、「編集」で設定画面へ進む。目標の文・目標日・週の目標のどれも無ければ、
+ * 予定を決めると今週の目標が出ることを伝える文だけを出し、リンクは出さない
  */
 export function GoalPanel({ goal }: { goal: GetUserStatsResponse["goal"] }) {
+  if (goal === null || !hasGoalContent(goal)) {
+    return (
+      <section className="p-5">
+        <h2 className="text-sm text-fg-muted">目標</h2>
+        <p className="mt-2 text-sm text-fg-faint">目標はまだありません。予定を決めると、ここに今週の目標が出ます。</p>
+      </section>
+    )
+  }
+
   return (
     <section className="p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm text-fg-muted">目標</h2>
         <Link className="text-xs text-fg-muted hover:text-fg" href="/settings">編集</Link>
       </div>
-      {goal === null || !hasGoalContent(goal) ? (
-        <div className="mt-2">
-          <p className="text-sm text-fg-faint">目標はまだありません。</p>
-          <Link className="mt-3 inline-block text-sm text-primary hover:text-primary-bright" href="/settings">目標を設定する</Link>
-        </div>
-      ) : (
-        <>
-          {goal.goal_text !== null && <p className="mt-2 text-[15px] leading-relaxed text-fg">{goal.goal_text}</p>}
-          {goal.target_date !== null && (
-            <p className="mt-1.5 text-xs text-fg-muted">
-              {goal.target_date.replaceAll("-", "/")} まで
-              <span className="ml-1 text-fg tabular-nums">
-                {goal.days_left !== null && goal.days_left >= 0 ? `あと ${goal.days_left} 日` : "目標日を過ぎています"}
-              </span>
-            </p>
-          )}
-          <WeeklyProgress goal={goal} />
-        </>
+      {goal.goal_text !== null && <p className="mt-2 text-[15px] leading-relaxed text-fg">{goal.goal_text}</p>}
+      {goal.target_date !== null && (
+        <p className="mt-1.5 text-xs text-fg-muted">
+          {goal.target_date.replaceAll("-", "/")} まで
+          <span className="ml-1 text-fg tabular-nums">
+            {goal.days_left !== null && goal.days_left >= 0 ? `あと ${goal.days_left} 日` : "目標日を過ぎています"}
+          </span>
+        </p>
       )}
+      <WeeklyProgress goal={goal} />
     </section>
   )
 }

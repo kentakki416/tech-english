@@ -1,13 +1,16 @@
 import {
+  type AccuracyCount,
   addDaysToDate,
   buildStudyHistoryDays,
   buildWeeklyStudyPlanDays,
+  calculateAccuracyPercent,
   calculateStreakWithRescues,
   calculateXpTotal,
   type CalendarLevel,
   calculateWeeklyStudyMinutes,
   convertStudySecondsToLevel,
   countDaysBetween,
+  findLowestAccuracy,
   getWeekRange,
   type GrammarCatalog,
   type GrammarSectionStudy,
@@ -34,7 +37,6 @@ import { badRequestError, err, ok, Result, unauthorizedError } from "@repo/error
 import { listLearningPathUnits, resolveLearningPathProgress } from "../lib/learning-path"
 import { formatDateInTimeZone, formatTimeInTimeZone } from "../lib/time-zone"
 import type {
-  AccuracyCount,
   DailyStudySummary,
   GrammarContentRepository,
   LearningRecordRepository,
@@ -50,11 +52,6 @@ const CALENDAR_MAX_DAYS = 366
  * 年表示の列数（1 列 = 月曜始まりの 1 週）
  */
 const CALENDAR_YEAR_WEEK_COUNT = 53
-
-/**
- * 一番苦手な種類を決めるのに要る、設問のある種類の数（1 種類だけでは他と比べられない）
- */
-const MIN_COMPARED_QUESTION_TYPE_COUNT = 2
 
 const RECENT_ATTEMPT_LIMIT = 5
 
@@ -195,16 +192,16 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
 }
 
 /**
- * 目標の予定に、目標を最後に保存した日（timeZone での日付）を添えて返す。目標か予定が無ければ null
+ * 目標の予定に、予定を最後に変えた日（timeZone での日付）を添えて返す。目標か予定が無ければ null
  */
 const resolveSavedStudySchedule = (goal: UserGoal | null, timeZone: string): SavedStudySchedule | null =>
-  goal?.studySchedule ? { savedDate: formatDateInTimeZone(goal.updatedAt, timeZone), schedule: goal.studySchedule } : null
+  goal?.studySchedule ? { savedDate: formatDateInTimeZone(goal.studyScheduleUpdatedAt, timeZone), schedule: goal.studySchedule } : null
 
 /**
  * 正答数と設問の数に、正答率（四捨五入した整数 %）を足して返す。設問が 0 問なら正答率は null
  */
 const calculateAccuracy = (count: AccuracyCount): Accuracy => ({
-  accuracyPercent: count.questionCount === 0 ? null : Math.round((count.correctCount / count.questionCount) * 100),
+  accuracyPercent: calculateAccuracyPercent(count),
   correctCount: count.correctCount,
   questionCount: count.questionCount,
 })
@@ -251,21 +248,6 @@ const calculateGoalProgress = (goal: UserGoal, weekDays: DailyStudySummary[], to
     weeklyProgress: Math.floor(studySeconds / SECONDS_PER_MINUTE),
     weeklyTarget: weeklyMinutes,
   }
-}
-
-/**
- * 正答率が一番低い設問の種類を返す。設問のある種類だけを丸める前の比で比べ、一番低い比の種類が複数あれば QUESTION_TYPES の順で先のもの。
- * 他の種類より低いと言えないときは null（設問のある種類が 2 つ未満・設問のある種類がすべて同率。すべて 100% もここに入る）
- */
-const findWeakestQuestionType = (counts: (AccuracyCount & { type: QuestionType })[]): QuestionType | null => {
-  const answeredTypeRatios = counts
-    .filter((count) => count.questionCount > 0)
-    .map((count) => ({ ratio: count.correctCount / count.questionCount, type: count.type }))
-  if (answeredTypeRatios.length < MIN_COMPARED_QUESTION_TYPE_COUNT) return null
-  const ratios = answeredTypeRatios.map((entry) => entry.ratio)
-  const lowestRatio = Math.min(...ratios)
-  if (lowestRatio === Math.max(...ratios)) return null
-  return answeredTypeRatios.find((entry) => entry.ratio === lowestRatio)?.type ?? null
 }
 
 /**
@@ -346,7 +328,10 @@ export const getUserStats = async (
       studySeconds: totals.studySeconds,
     },
     typeAccuracy: typeCounts.map((count) => ({ ...calculateAccuracy(count), type: count.type })),
-    weakestQuestionType: findWeakestQuestionType(typeCounts),
+    /**
+     * typeCounts は QUESTION_TYPES の順なので、同率なら QUESTION_TYPES の順で先の種類
+     */
+    weakestQuestionType: findLowestAccuracy(typeCounts)?.type ?? null,
     weeklyPlan: savedSchedule === null
       ? null
       : { dailyMinutes: savedSchedule.schedule.dailyMinutes, days: buildWeeklyStudyPlanDays(savedSchedule, week, weekDays) },

@@ -6,17 +6,17 @@ import {
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
   createEmptyXpAward,
+  findGrammarTileToFill,
   findRescuedDatesBefore,
   findStreakMilestone,
   findUnitsCompletedByTiles,
   type GrammarActivity,
   type LearningPathCompletion,
+  listStrandedTiles,
   mergeXpAwards,
   type PathActivityFacts,
   type PathProgress,
   planStreakRescue,
-  shouldAutoCompleteGrammarTile,
-  shouldCompleteTile,
   shouldEarnStreakRescue,
   splitGrammarSectionKey,
   type XpAward,
@@ -53,6 +53,7 @@ export type CompletedTileView = {
   key: string
   title: string
   unitTitle: string
+  wasStranded: boolean
 }
 
 export type LearningActivityStreakView = {
@@ -318,7 +319,7 @@ const buildPathCompletionEvents = ({
 
 /**
  * 文法の活動で学習パスのマスを埋め、埋めたマスを埋めた順に、コミットの後に送るイベントと合わせて返す。
- * 現在地が活動の節・章のマスなら活動で埋め、棚で先に終えていた節・章末テストのマスなら活動なしで埋める、を続ける（活動のマスの前でも後でも）。
+ * 取り残しのマスと現在地のマスのうち、活動の節・章のマスは活動で、棚で先に終えていた節・章末テストのマスは活動なしで、埋めるマスが無くなるまで続けて埋める（活動のマスの前でも後でも）。
  * 現在地は鍵のユニット（deps.lockedUnitKeys）を飛ばして決める
  */
 export const recordGrammarPathActivity = async (
@@ -341,15 +342,20 @@ export const recordGrammarPathActivity = async (
    * マスの数を上限にする（定義やデータが壊れていても止まるように、while (true) にしない）
    */
   for (let count = 0; count < tileCount; count += 1) {
-    const currentTile = resolveLearningPathProgress({ completions: [...completions, ...filledCompletions], lockedUnitKeys: deps.lockedUnitKeys, units }).currentTile
-    if (!currentTile) break
-    const isActivityTile = shouldCompleteTile({ activity: pathActivityFacts, tile: currentTile })
-    if (!isActivityTile && !shouldAutoCompleteGrammarTile({ completedGrammarKeys, tile: currentTile })) break
+    const progress = resolveLearningPathProgress({ completions: [...completions, ...filledCompletions], lockedUnitKeys: deps.lockedUnitKeys, units })
+    const tileToFill = findGrammarTileToFill({ activity: pathActivityFacts, completedGrammarKeys, progress })
+    if (!tileToFill) break
     /**
      * 活動なしで埋めるマスも、completed_at を活動の created_at にする（報酬で、活動のマスまで届かなかったときも活動の時刻で引けるように）
      */
     const [insertedCompletion] = await repo.learningPathRepository.insertCompletions(
-      [{ completedAt: activity.createdAt, grammarActivityId: isActivityTile ? activity.id : null, tileKey: currentTile.key, tileKind: currentTile.kind, userId: deps.userId }],
+      [{
+        completedAt: activity.createdAt,
+        grammarActivityId: tileToFill.isActivityTile ? activity.id : null,
+        tileKey: tileToFill.tile.key,
+        tileKind: tileToFill.tile.kind,
+        userId: deps.userId,
+      }],
       deps.tx,
     )
     /**
@@ -376,8 +382,8 @@ const isAutoCompletedAt = (completion: LearningPathCompletion, completedAt: Date
   completion.grammarActivityId === null && completion.completedAt.getTime() === completedAt.getTime()
 
 /**
- * この文法の活動で埋めたマス（活動の ID を持つマスと、活動の created_at に活動なしで埋めたマス）を、そのマスでユニットを終えたかと合わせて、ユニットとマスの順に返す。
- * 今のユニットに無いキーのマスは返さない。活動が記録に無ければ空
+ * この文法の活動で埋めたマス（活動の ID を持つマスと、活動の created_at に活動なしで埋めたマス）を、そのマスでユニットを終えたか・活動の前は取り残しだったかと合わせて、
+ * ユニットとマスの順に返す。今のユニットに無いキーのマスは返さない。活動が記録に無ければ空
  */
 const findGrammarPathCompletedTiles = async (
   userId: number,
@@ -398,6 +404,14 @@ const findGrammarPathCompletedTiles = async (
 
   const progress = resolveLearningPathProgress({ completions, units })
   const completedUnitByTileKey = findUnitsCompletedByTiles({ progress, tileKeys: activityTileKeys })
+  /**
+   * 後の活動で埋まったマスを入れると、この活動で現在地から埋めたマスも取り残しに見えるので、活動より前に埋まったマスだけで求める
+   */
+  const progressBeforeActivity = resolveLearningPathProgress({
+    completions: completions.filter((completion) => completion.completedAt.getTime() < activityFacts.createdAt.getTime()),
+    units,
+  })
+  const strandedTileKeys = new Set(listStrandedTiles(progressBeforeActivity).map((tile) => tile.key))
   return progress.units.flatMap((unitProgress) =>
     unitProgress.tiles
       .filter((tileProgress) => activityTileKeys.has(tileProgress.tile.key))
@@ -406,6 +420,7 @@ const findGrammarPathCompletedTiles = async (
         key: tileProgress.tile.key,
         title: tileProgress.tile.title,
         unitTitle: unitProgress.unit.title,
+        wasStranded: strandedTileKeys.has(tileProgress.tile.key),
       })))
 }
 

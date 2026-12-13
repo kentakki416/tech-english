@@ -4,11 +4,13 @@ import Link from "next/link"
 import { CharacterMotionSwitch } from "@/components/features/character-motion/CharacterMotionSwitch"
 import { GoalForm } from "@/components/features/learning-record/GoalForm"
 import { TimezoneSelect } from "@/components/features/learning-record/TimezoneSelect"
+import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { SubmitButton } from "@/components/ui/SubmitButton"
 import { logoutAction } from "@/features/auth/auth.actions"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
 import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
+import { buildPlanPageHref } from "@/features/plan/plan-page"
 import { getUser } from "@/features/user/get-user"
 import { groupTimezoneOptions } from "@/features/user/timezone-options"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
 
 /**
  * 設定の頁。目標のフォーム（保存で saveGoalAction）、タイムゾーンの選択（変えると updateTimezoneAction）、
- * キャラクターの動きを止めるスイッチ（切り替えると updateCharacterMotionAction）、リマインダーの案内、
+ * キャラクターの動きを止めるスイッチ（切り替えると updateCharacterMotionAction）、リマインダーの案内、プランの頁へのリンク、
  * ログアウトのボタン（logoutAction）、法務の文書へのリンク、アカウントの削除の頁へのリンクを表示する
  */
 export default async function SettingsPage() {
@@ -52,6 +54,12 @@ export default async function SettingsPage() {
         <section aria-labelledby="reminder-heading">
           <h2 className="text-base font-semibold text-fg" id="reminder-heading">リマインダー</h2>
           <p className="mt-1 text-sm text-fg-muted">学習のリマインダーはモバイルアプリの設定画面で設定できます。</p>
+        </section>
+
+        <section aria-labelledby="plan-heading">
+          <h2 className="text-base font-semibold text-fg" id="plan-heading">プラン</h2>
+          <p className="mt-1 text-sm text-fg-muted">今のプランと、Free と Pro のちがいを見られます。</p>
+          <ButtonLink className="mt-4" href={buildPlanPageHref("settings")} variant="secondary">プランを見る</ButtonLink>
         </section>
 
         <section aria-labelledby="account-heading">
