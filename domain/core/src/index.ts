@@ -174,10 +174,7 @@ export {
   buildWeeklyStudyPlanDays,
   calculateWeeklyStudyMinutes,
   convertDateToStudyWeekday,
-  convertStudyScheduleToWeeklyGoal,
-  convertWeeklyGoalToStudySchedule,
   isPlannedStudyDate,
-  resolveStudyScheduleFromWeeklyGoal,
   sortStudyWeekdays,
 } from "./rules/study-schedule"
 export { isTagColor, selectTagColor } from "./rules/tag"
@@ -357,7 +354,6 @@ export type {
   StudyPlanDay,
   StudySchedule,
   StudyWeekday,
-  WeeklyGoal,
 } from "./types/study-schedule"
 export type { Tag, TagColor } from "./types/tag"
 export type { UrlImportChunkStatus, UrlImportErrorCode } from "./types/url-import"

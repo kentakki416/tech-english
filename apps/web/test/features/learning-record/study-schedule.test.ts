@@ -52,8 +52,6 @@ describe("resolveStudySchedulePlan", () => {
         goal_text: null,
         study_schedule: { daily_minutes: 30, weekdays: ["sat", "sun"] },
         target_date: null,
-        weekly_metric: "minutes",
-        weekly_target: 60,
       }
 
       expect(resolveStudySchedulePlan(goal)).toEqual({ dailyMinutes: 30, weekdays: ["sat", "sun"] })
@@ -61,7 +59,7 @@ describe("resolveStudySchedulePlan", () => {
 
     it("目標が無い・予定が無いときは、曜日を選ばず（予定なし）、1 日の分数を既定の 10 分にする", () => {
       expect(resolveStudySchedulePlan(null)).toEqual({ dailyMinutes: 10, weekdays: [] })
-      expect(resolveStudySchedulePlan({ goal_text: "読めるようになる", study_schedule: null, target_date: null, weekly_metric: null, weekly_target: null }))
+      expect(resolveStudySchedulePlan({ goal_text: "読めるようになる", study_schedule: null, target_date: null }))
         .toEqual({ dailyMinutes: 10, weekdays: [] })
     })
   })
