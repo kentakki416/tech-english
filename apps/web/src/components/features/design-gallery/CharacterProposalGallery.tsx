@@ -3,7 +3,8 @@
 import Image, { getImageProps } from "next/image"
 import { useState } from "react"
 
-import { Lumi } from "@/components/ui/Lumi"
+import { useIsCharacterMotionStopped } from "@/components/ui/character-motion"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Panel } from "@/components/ui/Panel"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 
@@ -64,9 +65,10 @@ const buildProposalStillSrc = (id: ProposalId, pose: ProposalPose): string => `/
 const buildProposalMotionSrc = (id: ProposalId, pose: ProposalPose): string => `/characters/proposals/${id}/${id}-${pose}-motion.svg`
 
 /**
- * キャラクターの案 id の pose の絵を size の大きさで描く。isAnimated なら動く版を出し、動きを減らす設定では静止画に替える
+ * キャラクターの案 id の pose の絵を size の大きさで描く。isAnimated なら動く版を出し、OS の動きを減らす設定がオンなら静止画に替える。設定の「キャラクターの動きを止める」がオンなら、isAnimated に関わらず静止画にする
  */
 function ProposalImage({ id, isAnimated = true, pose, size }: { id: ProposalId, isAnimated?: boolean, pose: ProposalPose, size: number }) {
+  const isCharacterMotionStopped = useIsCharacterMotionStopped()
   const imageProps = {
     className: "shrink-0 select-none",
     draggable: false,
@@ -75,7 +77,7 @@ function ProposalImage({ id, isAnimated = true, pose, size }: { id: ProposalId, 
     width: size,
   } as const
 
-  if (!isAnimated) return <Image {...imageProps} alt="" src={buildProposalStillSrc(id, pose)} />
+  if (!isAnimated || isCharacterMotionStopped) return <Image {...imageProps} alt="" src={buildProposalStillSrc(id, pose)} />
 
   const { props: motionImgProps } = getImageProps({ ...imageProps, alt: "", src: buildProposalMotionSrc(id, pose) })
   return (
@@ -107,7 +109,7 @@ export function CharacterProposalGallery() {
         <h3 className="text-sm font-semibold text-fg">ルミと並べる</h3>
         <div className="mt-3 flex flex-wrap items-end gap-6">
           <figure className="flex flex-col items-center gap-2">
-            <Lumi pose="idle" size={size} />
+            <MotionSettingLumi pose="idle" size={size} />
             <figcaption className="text-xs text-fg-muted">ルミ</figcaption>
           </figure>
           {CHARACTER_PROPOSALS.map(proposal => (
@@ -118,7 +120,7 @@ export function CharacterProposalGallery() {
           ))}
         </div>
         <div className="mt-4 flex flex-wrap items-end gap-6 rounded-lg bg-primary p-4">
-          <Lumi isAnimated={false} pose="idle" size={size} />
+          <MotionSettingLumi isAnimated={false} pose="idle" size={size} />
           {CHARACTER_PROPOSALS.map(proposal => (
             <ProposalImage id={proposal.id} isAnimated={false} key={proposal.id} pose="idle" size={size} />
           ))}
