@@ -13,8 +13,8 @@ import { ChoiceExercise } from "./ChoiceExercise"
 import { ExercisePrompt } from "./ExercisePrompt"
 
 /**
- * ログインしていないときの確認問題の区画。見出しと問題の数、見本の 4 択の 1 問（sampleExercise。選べるが答えは送らない）と、
- * 「答える」の代わりに「ログインして答える」（signInHref）を出す。見本が null なら見本を出さない
+ * ログインしていないときの確認問題の区画。見出しと位置（「1 / n」）、見本の 1 問目の 4 択（sampleExercise。選べるが答えは送らない）と、
+ * 「答える」の代わりに「ログインして答える」（signInHref）を出す。見本が null なら、位置の代わりに問題の数を出し、見本を出さない
  */
 export function GrammarExerciseSlot({
   exerciseCount,
@@ -33,10 +33,13 @@ export function GrammarExerciseSlot({
     <Panel aria-labelledby="exercises-heading" className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-fg" id="exercises-heading">確認問題</h2>
-        <p className="text-sm text-fg-muted tabular-nums">{exerciseCount} 問</p>
+        {sampleExercise
+          ? <span className="font-display text-sm font-extrabold text-fg-muted tabular-nums">1 / {exerciseCount}</span>
+          : <span className="text-sm text-fg-muted tabular-nums">{exerciseCount} 問</span>}
       </div>
       {sampleExercise && (
         <>
+          <p className="mt-1 text-[13px] text-select">全問に答えて完了すると XP がもらえます</p>
           <ExercisePrompt
             exercise={sampleExercise}
             headingRef={headingRef}
@@ -56,7 +59,6 @@ export function GrammarExerciseSlot({
       )}
       <div className="mt-5">
         <ButtonLink className="w-full sm:w-auto" href={signInHref} size="md" variant="primary">ログインして答える</ButtonLink>
-        <p className="mt-2 text-[13px] text-fg-muted">確認問題に答えて節を完了すると、XP と連続学習日数に数えます</p>
       </div>
     </Panel>
   )

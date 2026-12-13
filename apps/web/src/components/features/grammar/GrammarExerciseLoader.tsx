@@ -1,7 +1,5 @@
 import { unstable_rethrow } from "next/navigation"
 
-import type { GrammarPublicExercise } from "@repo/api-schema"
-
 import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
 import { Panel } from "@/components/ui/Panel"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
@@ -28,17 +26,18 @@ const loadExercises = async (sectionKey: string) => {
 }
 
 /**
- * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠（最初の 4 択を見本に出し、ログインの後にこの区画へ戻す）・読み込めない区画・
+ * 設問と自分の進みを取得して、確認問題の区画・ログイン前の枠（1 問目が 4 択なら見本に出し、ログインの後にこの区画へ戻す）・読み込めない区画・
  * 鍵の案内（今のプランで問題に鍵のかかる章）のどれかを出す
  */
 export async function GrammarExerciseLoader({ position }: { position: GrammarSectionPosition }) {
   const { chapter, section } = position
   const [exercises, learner] = await Promise.all([loadExercises(section.key), loadSectionLearnerState(section.key)])
   if (learner.status === "signed_out") {
+    const firstExercise = exercises?.at(0)
     return (
       <GrammarExerciseSlot
         exerciseCount={section.exercise_count}
-        sampleExercise={exercises?.find((exercise): exercise is Extract<GrammarPublicExercise, { type: "choice" }> => exercise.type === "choice") ?? null}
+        sampleExercise={firstExercise?.type === "choice" ? firstExercise : null}
         signInHref={buildSignInHref(buildGrammarExercisesHref(section.key))}
       />
     )

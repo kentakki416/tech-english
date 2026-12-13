@@ -21,10 +21,12 @@ const SIGN_IN_HREF = "/sign-in?redirect=%2Fgrammar%2Fpassive-voice%2Fbasics%23ex
 
 describe("GrammarExerciseSlot", () => {
   describe("正常系", () => {
-    it("見本の 4 択を、ログインしていない人の並び（GUEST_LEARNER_ID）で出し、答える代わりにログインへ案内する", () => {
+    it("見出しの行を解答中と同じ形（1 / 問題の数と XP の案内）にし、見本の 4 択をログインしていない人の並び（GUEST_LEARNER_ID）で出して、答える代わりにログインへ案内する", () => {
       render(<GrammarExerciseSlot exerciseCount={3} sampleExercise={CHOICE} signInHref={SIGN_IN_HREF} />)
 
       const expectedChoices = orderChoices({ choiceCount: 4, exerciseKey: CHOICE.key, learnerId: GUEST_LEARNER_ID }).map(choiceIndex => CHOICE.choices[choiceIndex])
+      expect(screen.getByText("1 / 3")).toBeTruthy()
+      expect(screen.getByText("全問に答えて完了すると XP がもらえます")).toBeTruthy()
       expect(screen.getByRole("heading", { name: CHOICE.prompt_ja })).toBeTruthy()
       expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(expectedChoices.map((choice, position) => `${String.fromCharCode(65 + position)} ${choice}`))
       expect(screen.getByRole("link", { name: "ログインして答える" }).getAttribute("href")).toBe(SIGN_IN_HREF)
