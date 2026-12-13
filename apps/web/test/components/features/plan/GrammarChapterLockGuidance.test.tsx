@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 
 import { GrammarChapterLockGuidance } from "@/components/features/plan/GrammarChapterLockGuidance"
+
+import { findObservedElements, notifyVisibleRatios, stubIntersectionObserver } from "../../../helpers/fake-intersection-observer"
 
 const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }))
 
@@ -25,13 +27,21 @@ vi.mock("next/link", () => ({
 
 const UPSELL_PROPERTIES = { feature: "grammar_chapter_locked", surface: "locked_chapter" }
 
+beforeEach(() => {
+  stubIntersectionObserver()
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
+})
+
 afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   trackEvent.mockReset()
 })
 
 describe("GrammarChapterLockGuidance", () => {
   describe("正常系", () => {
-    it("解説を読む・ホームのボードへ・Pro の案内の順に出し、出したときに upsell_impression を送る", () => {
+    it("解説を読む・ホームのボードへ・Pro の案内の順に出す", () => {
       render(<GrammarChapterLockGuidance readHref="/grammar/relative-clauses/basics" />)
 
       expect(screen.getByRole("heading", { name: "この章の問題は Pro で解けます" })).toBeTruthy()
@@ -41,7 +51,29 @@ describe("GrammarChapterLockGuidance", () => {
         ["Pro プランを見る", "/settings/plan?from=locked_chapter"],
       ])
       expect(screen.getByText("Pro なら、この章の確認問題と章末テストを解けます")).toBeTruthy()
-      expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_impression", properties: UPSELL_PROPERTIES })
+    })
+
+    it("見えたかを数えるのは、案内全体でなく Pro の案内", () => {
+      render(<GrammarChapterLockGuidance readHref={null} />)
+
+      expect(findObservedElements().map(element => element.textContent)).toEqual(["Pro なら、この章の確認問題と章末テストを解けますPro プランを見る"])
+    })
+
+    it("Pro の案内が画面の外にある間は upsell_impression を送らず、半分以上が 1 秒以上画面に入ったら 1 回だけ送る", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      render(<GrammarChapterLockGuidance readHref={null} />)
+
+      notifyVisibleRatios(0)
+      act(() => vi.advanceTimersByTime(5000))
+      expect(trackEvent).not.toHaveBeenCalled()
+
+      notifyVisibleRatios(0.5)
+      act(() => vi.advanceTimersByTime(1000))
+      notifyVisibleRatios(0)
+      notifyVisibleRatios(1)
+      act(() => vi.advanceTimersByTime(5000))
+
+      expect(trackEvent.mock.calls).toEqual([[{ name: "upsell_impression", properties: UPSELL_PROPERTIES }]])
     })
 
     it("Pro の案内を押すと upsell_click を送る", () => {

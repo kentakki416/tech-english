@@ -98,7 +98,7 @@ describe("DetailedAnalytics", () => {
       ])
     })
 
-    it("見られない人に、Pro の案内のカードの半分以上が 1 秒以上画面に入ったら、見えたことを 1 回だけ送る", () => {
+    it("見られない人に、Pro の案内の半分以上が 1 秒以上画面に入ったら、見えたことを 1 回だけ送る", () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
       render(<DetailedAnalytics analytics={buildAnalytics(false)} typeAccuracy={TYPE_ACCURACY} weakestQuestionType={null} />)
 

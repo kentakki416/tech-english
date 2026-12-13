@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { type ComponentProps, useState } from "react"
 
 import { ReadAloudBar } from "@/components/features/read-aloud/ReadAloudBar"
 import { PARAGRAPH_PLAYBACK_UPSELL, type ProUpsell } from "@/features/plan/pro-upsell"
+
+import { notifyVisibleRatios, stubIntersectionObserver } from "../../../helpers/fake-intersection-observer"
 
 const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }))
 
@@ -32,7 +34,15 @@ function ReadAloudBarHarness({ initialUpsell = null, ...props }: Partial<Compone
   )
 }
 
+beforeEach(() => {
+  stubIntersectionObserver()
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
+})
+
 afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   trackEvent.mockReset()
 })
 
@@ -49,7 +59,7 @@ describe("ReadAloudBar", () => {
       expect(screen.queryByRole("link", { name: "Pro プランを見る" })).toBeNull()
     })
 
-    it("速さを変えられないときは、速度のボタンで Pro の案内を開き、upsell_impression を送る。閉じるで消す", () => {
+    it("速さを変えられないときは、速度のボタンで Pro の案内を開き、閉じるで消す", () => {
       render(<ReadAloudBarHarness />)
 
       fireEvent.click(screen.getByRole("button", { name: "再生速度 1 倍。速さの変更は Pro" }))
@@ -57,10 +67,27 @@ describe("ReadAloudBar", () => {
       expect(screen.queryByRole("menu")).toBeNull()
       expect(screen.getByText("Pro なら、読み上げの速さを変えられます")).toBeTruthy()
       expect(screen.getByRole("link", { name: "Pro プランを見る" }).getAttribute("href")).toBe("/settings/plan?from=playback_rate")
-      expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_impression", properties: { feature: "can_change_playback_rate", surface: "playback_rate" } })
 
       fireEvent.click(screen.getByRole("button", { name: "閉じる" }))
       expect(screen.queryByText("Pro なら、読み上げの速さを変えられます")).toBeNull()
+    })
+
+    it("吹き出しの Pro の案内が画面の外にある間は upsell_impression を送らず、半分以上が 1 秒以上画面に入ったら 1 回だけ送る", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      render(<ReadAloudBarHarness />)
+      fireEvent.click(screen.getByRole("button", { name: "再生速度 1 倍。速さの変更は Pro" }))
+
+      notifyVisibleRatios(0)
+      act(() => vi.advanceTimersByTime(5000))
+      expect(trackEvent).not.toHaveBeenCalled()
+
+      notifyVisibleRatios(0.5)
+      act(() => vi.advanceTimersByTime(1000))
+      notifyVisibleRatios(0)
+      notifyVisibleRatios(1)
+      act(() => vi.advanceTimersByTime(5000))
+
+      expect(trackEvent.mock.calls).toEqual([[{ name: "upsell_impression", properties: { feature: "can_change_playback_rate", surface: "playback_rate" } }]])
     })
 
     it("外から開いた案内（段落ごとの再生）も、バーの上に出す。Esc で消す", () => {

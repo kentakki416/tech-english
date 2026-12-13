@@ -6,6 +6,8 @@ import { PathBoard } from "@/components/features/path/PathBoard"
 import type { LearningPathTile, LearningPathUnit } from "@/features/path/path-labels"
 import { bottomNoticeStore } from "@/libs/bottom-notice"
 
+import { notifyVisibleRatios, stubIntersectionObserver } from "../../../helpers/fake-intersection-observer"
+
 const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn() }))
 
 vi.mock("@/libs/event-tracker", () => ({ trackEvent }))
@@ -168,6 +170,16 @@ describe("PathBoard", () => {
     })
 
     describe("鍵のマス", () => {
+      beforeEach(() => {
+        stubIntersectionObserver()
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
+        trackEvent.mockReset()
+      })
+
+      afterEach(() => {
+        vi.restoreAllMocks()
+      })
+
       /**
        * 受動態のユニットを、キーとユニットの番号を替えた別の章のユニットにする
        */
@@ -200,7 +212,7 @@ describe("PathBoard", () => {
         return screen.getByRole("button", { name: /ユニット 2 マス 1 .* 鍵/ })
       }
 
-      it("鍵のマスを押すと、閉じるまで解説へのリンクと Pro の案内のカードを出し、upsell_impression を送る（画面は移らない）", () => {
+      it("鍵のマスを押すと、閉じるまで解説へのリンクと Pro の案内のカードを出す（画面は移らない）", () => {
         const lockedTile = renderLockedBoard()
 
         fireEvent.click(lockedTile)
@@ -212,7 +224,23 @@ describe("PathBoard", () => {
           ["解説を読む", "/grammar/locked-chapter/basics"],
           ["Pro プランを見る", "/settings/plan?from=locked_chapter"],
         ])
-        expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_impression", properties: { feature: "grammar_chapter_locked", surface: "locked_chapter" } })
+      })
+
+      it("カードの Pro の案内が画面の外にある間は upsell_impression を送らず、半分以上が 1 秒以上画面に入ったら 1 回だけ送る", () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+        fireEvent.click(renderLockedBoard())
+
+        notifyVisibleRatios(0)
+        act(() => vi.advanceTimersByTime(5000))
+        expect(trackEvent).not.toHaveBeenCalled()
+
+        notifyVisibleRatios(0.5)
+        act(() => vi.advanceTimersByTime(1000))
+        notifyVisibleRatios(0)
+        notifyVisibleRatios(1)
+        act(() => vi.advanceTimersByTime(5000))
+
+        expect(trackEvent.mock.calls).toEqual([[{ name: "upsell_impression", properties: { feature: "grammar_chapter_locked", surface: "locked_chapter" } }]])
       })
 
       it.each([
