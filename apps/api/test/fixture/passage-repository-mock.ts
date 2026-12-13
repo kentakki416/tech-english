@@ -22,6 +22,7 @@ export const createMockPassageRepository = () => ({
   findAttemptContentById: vi.fn<PassageRepository["findAttemptContentById"]>(),
   findIncompletePublishedIds: vi.fn<PassageRepository["findIncompletePublishedIds"]>(),
   findPublishedById: vi.fn<PassageRepository["findPublishedById"]>(),
+  findPublishedIds: vi.fn<PassageRepository["findPublishedIds"]>(),
   findPublishedPage: vi.fn<PassageRepository["findPublishedPage"]>(),
   findPublishedTags: vi.fn<PassageRepository["findPublishedTags"]>(),
   findRandomPublishedId: vi.fn<PassageRepository["findRandomPublishedId"]>(),

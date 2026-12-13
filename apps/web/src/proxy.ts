@@ -37,6 +37,10 @@ const PUBLIC_PATHS = [
    * アカウント削除の完了。削除の Server Action が cookie を消してから redirect する
    */
   "/settings/delete-account/done",
+  /**
+   * ログインせずに 1 問試す頁
+   */
+  "/try",
   ...DEV_ONLY_PUBLIC_PATHS,
 ]
 

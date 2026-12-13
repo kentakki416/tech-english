@@ -11,6 +11,7 @@ export const PUBLIC_PATHS: readonly string[] = [
   "/api/auth/refresh",
   "/api/grammar",
   "/api/health",
+  "/api/trial",
   ...DEV_ONLY_PUBLIC_PATHS,
 ]
 
