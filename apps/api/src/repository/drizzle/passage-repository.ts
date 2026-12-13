@@ -448,6 +448,17 @@ export class DrizzlePassageRepository implements PassageRepository {
     return row ? convertPublishedSummaryRowToDomain(row) : null
   }
 
+  public async findPublishedIds(filter: PublishedPassageFilter): Promise<number[]> {
+    const rows = await this._db
+      .select({ id: passages.id })
+      .from(passages)
+      .innerJoin(sourceDocuments, eq(passages.sourceDocumentId, sourceDocuments.id))
+      .innerJoin(sources, eq(sourceDocuments.sourceId, sources.id))
+      .where(this._buildPublishedCondition(filter))
+      .orderBy(asc(passages.id))
+    return rows.map((row) => row.id)
+  }
+
   public async findPublishedPage(
     filter: PublishedPassageFilter,
     page: { cursor: PassageCursor | null; limit: number; sort: PassageListSort },

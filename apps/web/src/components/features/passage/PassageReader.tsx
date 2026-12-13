@@ -89,6 +89,11 @@ const WORD_CARD_WIDTH = 340
 const READING_WORD_CLASS = defineClassNames("bg-primary/15 shadow-[inset_0_-2px_0_var(--color-primary)]")
 
 /**
+ * 押せる単語は hover の色でしか分からず、hover の無いスマートフォンでは、どの語句で「この文での意味」が出るかが分からないので、用語集の語句に点線の下線を引く
+ */
+const GLOSSARY_WORD_CLASS = defineClassNames("underline decoration-primary/70 decoration-dotted decoration-2 underline-offset-4")
+
+/**
  * コードのブロックを、コメント・文字列・予約語・関数の呼び出しを色分けして表示する
  */
 function HighlightedCode({ code }: { code: string }) {
@@ -128,7 +133,7 @@ function InlineCode({ children, isReading = false }: { children: string, isReadi
 type ReadingRange = { end: number, start: number } | null
 
 /**
- * 英文のセグメントを、表示する要素の並びにして返す。押せる単語（can_look_up が false でない単語）だけ押せる（クリックは article で data-word を拾う）。
+ * 英文のセグメントを、表示する要素の並びにして返す。押せる単語（can_look_up が false でない単語）だけ押せ（クリックは article で data-word を拾う）、用語集の語句には点線の下線を引く。
  * can_look_up が無い（古い api）ときは押せる単語にする。key は添字を offset からの通し番号にする。
  * 読み上げの印は通しの添字が reading の範囲にある単語とインラインコードに付ける（根拠の <mark> で分けた中でも通しで判定する）
  */
@@ -145,8 +150,8 @@ const renderSegments = (segments: PassageSegmentResponse[], offset: number, read
       <span
         key={key}
         className={`cursor-pointer rounded-[3px] transition-colors hover:bg-primary-wash hover:text-primary-bright data-[active=true]:bg-primary/25 data-[active=true]:text-primary-bright ${
-          isReading ? READING_WORD_CLASS : ""
-        }`}
+          segment.glossary_entry_id === undefined ? "" : GLOSSARY_WORD_CLASS
+        } ${isReading ? READING_WORD_CLASS : ""}`}
         data-glossary-entry-id={segment.glossary_entry_id}
         data-word={segment.text}
       >

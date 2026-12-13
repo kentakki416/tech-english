@@ -79,6 +79,8 @@ import { PassageListController } from "./controller/passage/list"
 import { PassageRandomController } from "./controller/passage/random"
 import { PathCelebrateController } from "./controller/path/celebrate"
 import { PathGetController } from "./controller/path/get"
+import { TrialGradeController } from "./controller/trial/grade"
+import { TrialPassageController } from "./controller/trial/passage"
 import { UserAnalyticsController } from "./controller/user/analytics"
 import { UserAttemptsController } from "./controller/user/attempts"
 import { UserCalendarController } from "./controller/user/calendar"
@@ -142,6 +144,7 @@ import { healthRouter } from "./routes/health-router"
 import { mediaRouter } from "./routes/media-router"
 import { passageRouter } from "./routes/passage-router"
 import { pathRouter } from "./routes/path-router"
+import { mountTrialApi, trialRouter } from "./routes/trial-router"
 import { userRouter } from "./routes/user-router"
 import { vocabularyRouter } from "./routes/vocabulary-router"
 
@@ -432,6 +435,9 @@ const grammarCatalogController = new GrammarCatalogController(grammarContentRepo
 const grammarSectionController = new GrammarSectionController(grammarContentRepository)
 const grammarTestController = new GrammarTestController(grammarContentRepository)
 
+const trialGradeController = new TrialGradeController(passageRepository)
+const trialPassageController = new TrialPassageController(passageRepository)
+
 const grammarProgressListController = new GrammarProgressListController(
   grammarContentRepository,
   grammarProgressRepository,
@@ -544,6 +550,17 @@ app.use(
 if (env.NODE_ENV !== "production") {
   app.use("/media", mediaRouter({ audioDir: resolve(env.AUDIO_STORAGE_LOCAL_DIR) }))
 }
+/**
+ * ログインしていない人の採点は web サーバーの IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
+ * 同じ枠で数えると、採点を上限まで送られたときに、同じ IP で数えるログイン（/api/auth/github など）まで 429 になるため
+ */
+mountTrialApi(
+  app,
+  trialRouter({
+    grade: trialGradeController,
+    passage: trialPassageController,
+  }),
+)
 /**
  * refresh の body の refresh token でユーザーを見分けるため、express.json() より後に登録する。
  * ヘルスチェック（/api/health）はロードバランサの死活監視で高頻度に叩かれるため、本ミドル

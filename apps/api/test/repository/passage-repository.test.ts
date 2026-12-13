@@ -565,6 +565,25 @@ describe("PassageRepository", () => {
     })
   })
 
+  describe("findPublishedIds", () => {
+    describe("正常系", () => {
+      it("絞り込みに当てはまる公開中の問題の id を昇順に返す（下書き・却下は含めない）", async () => {
+        const { go, react, rust } = await insertPublishedSet()
+
+        expect(await passageRepository.findPublishedIds(NO_FILTER)).toEqual([react.id, rust.id, go.id])
+        expect(await passageRepository.findPublishedIds({ ...NO_FILTER, difficulties: [1, 2] })).toEqual([react.id, go.id])
+      })
+    })
+
+    describe("異常系", () => {
+      it("当てはまる問題が無ければ空の配列を返す", async () => {
+        await insertPublishedSet()
+
+        expect(await passageRepository.findPublishedIds({ ...NO_FILTER, tags: ["kubernetes"] })).toEqual([])
+      })
+    })
+  })
+
   describe("findPublishedPage", () => {
     describe("正常系", () => {
       it("公開中の問題だけを公開日時の新しい順に返し、ソース（取得方法ごとの列）と設問数を付ける", async () => {
