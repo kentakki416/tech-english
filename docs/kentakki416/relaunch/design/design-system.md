@@ -240,15 +240,15 @@ WCAG 2.x の式で計算した（[計算に使った値](#色のトークン)）
 | 役割 | 書体 | 変更 |
 |---|---|---|
 | 本文（英文） | Literata | 今のまま |
-| UI（日本語） | IBM Plex Sans JP 400 / 500 / 700 | 今のまま |
+| UI（日本語と英数字） | **端末の書体**（Mac・iPhone はヒラギノ角ゴシック、Windows は游ゴシック UI かメイリオ、Android は Noto Sans CJK） | 変える（M7-0。IBM Plex Sans JP をやめる。下の「UI の書体を端末の書体にする」） |
 | コード・キー | IBM Plex Mono 400 / 500 | 今のまま |
 | 数字・見出しの英字（新） | **Rubik 700 / 800 / 900** | 足す。連続日数・XP・% などの大きい数字、パスの「UNIT 1」「START」、祝う画面の英字。グローバルナビの数字には使わない（下の注） |
 
 - Rubik は角を少し丸めた幾何学的な書体で、角丸のキーキャップ（マス）とそろい、丸すぎず技術系の固さも残る。
 - 最初は Nunito を考えたが、Duolingo のブランドガイドが自社書体の代わりとして Nunito を挙げている（[visual-analysis.md](visual-analysis.md)）。使うと Duolingo の代替表示と同じ見た目に寄るのでやめた。
-- 日本語のグリフは Rubik に無いので、`--font-display` は Rubik → Plex Sans JP の順に並べる。日本語は Plex Sans JP で出る。
-- next/font/google の `Rubik` を latin だけ読み込む（日本語のフォントより小さい）。Rubik に表の数字をそろえる `tnum` があるかは確かめていない。無ければ表の数字は今の `tabular-nums` を Plex Sans JP / Plex Mono で使う。
-- グローバルナビの連続日数の数字は、Rubik ではなく UI の書体（Plex Sans JP 700・`tabular-nums`）で出す。ナビは全ページに出るので、Rubik を使うと Rubik を使わない画面でも字形（latin で約 35KB）を読み込み、最初の表示が遅れる（M1-5 で `/` の Lighthouse の Performance が 79 から 76 に下がった）。Rubik は、Rubik を使う画面（大きい数字・パスの英字・祝う画面）だけで読む（`decisions.md` の D33 (1)）。
+- 日本語のグリフは Rubik に無いので、`--font-display` は Rubik → UI の書体の順に並べる。日本語は UI の書体（端末の書体）で出る。
+- next/font/google の `Rubik` を latin だけ読み込む（日本語のフォントより小さい）。Rubik に表の数字をそろえる `tnum` があるかは確かめていない。無ければ表の数字は今の `tabular-nums` を UI の書体 / Plex Mono で使う。
+- グローバルナビの連続日数の数字は、Rubik ではなく UI の書体（700・`tabular-nums`）で出す。ナビは全ページに出るので、Rubik を使うと Rubik を使わない画面でも字形（latin で約 35KB）を読み込み、最初の表示が遅れる（M1-5 で `/` の Lighthouse の Performance が 79 から 76 に下がった）。Rubik は、Rubik を使う画面（大きい数字・パスの英字・祝う画面）だけで読む（`decisions.md` の D33 (1)）。
 
 | 段 | 大きさ / 行の高さ | 書体 | 例 |
 |---|---|---|---|
