@@ -46,7 +46,9 @@ export const THEME_COLORS = {
 } as const
 
 /**
- * 押せる範囲の最小の大きさ（Apple の HIG の 44pt）
+ * 押せる範囲の最小の大きさ（Apple の HIG の 44pt）。
+ * 見た目が小さい部品は hitSlop で広げず、Pressable 自体をこの大きさにして見た目は内側の View で描く（hitSlop の範囲は親の View の外では押せないため）。
+ * 広げた分が後ろに並ぶ要素と重なると、重なった所はその要素の側が押されるので、押せる範囲（重なる要素が親の兄弟なら、その親）に zIndex: 1 を付ける
  */
 export const MIN_TOUCH_SIZE = 44
 

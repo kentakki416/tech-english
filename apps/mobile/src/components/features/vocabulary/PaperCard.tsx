@@ -174,14 +174,17 @@ export function PaperCardBack({
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: isAllMeaningsShown }}
-            hitSlop={(MIN_TOUCH_SIZE - ALL_MEANINGS_BUTTON_HEIGHT) / 2}
-            style={({ pressed }) => [styles.allMeaningsButton, pressed && styles.allMeaningsButtonPressed]}
+            style={styles.allMeaningsTouchArea}
             onPress={onToggleAllMeanings}
           >
-            <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.allMeaningsLabel}>{isAllMeaningsShown ? "短い意味に戻す" : "全部の意味"}</Text>
-            <Svg fill="none" height={12} style={isAllMeaningsShown && styles.chevronUp} viewBox="0 0 24 24" width={12}>
-              <Path d="M6 9l6 6 6-6" stroke={THEME_COLORS.inkMuted} strokeWidth={2.5} />
-            </Svg>
+            {({ pressed }) => (
+              <View style={[styles.allMeaningsButton, pressed && styles.allMeaningsButtonPressed]}>
+                <Text maxFontSizeMultiplier={PAPER_MAX_FONT_SCALE} style={styles.allMeaningsLabel}>{isAllMeaningsShown ? "短い意味に戻す" : "全部の意味"}</Text>
+                <Svg fill="none" height={12} style={isAllMeaningsShown && styles.chevronUp} viewBox="0 0 24 24" width={12}>
+                  <Path d="M6 9l6 6 6-6" stroke={THEME_COLORS.inkMuted} strokeWidth={2.5} />
+                </Svg>
+              </View>
+            )}
           </Pressable>
         )}
       </View>
@@ -204,16 +207,12 @@ export function CardStackBehind({ count }: { count: number }) {
 }
 
 const styles = StyleSheet.create({
-  /**
-   * 右の余白の分だけ右へずらし、文字の右端を紙の余白にそろえる
-   */
   allMeaningsButton: {
     alignItems: "center",
     borderRadius: 999,
     flexDirection: "row",
     gap: 4,
     height: ALL_MEANINGS_BUTTON_HEIGHT,
-    marginRight: -10,
     paddingHorizontal: 10,
   },
   allMeaningsButtonPressed: {
@@ -222,6 +221,16 @@ const styles = StyleSheet.create({
   allMeaningsLabel: {
     color: THEME_COLORS.inkMuted,
     fontSize: 12,
+  },
+  /**
+   * 並びの中ではボタンの見た目の高さを占め、押せる範囲のはみ出した分は上下に重ねる。
+   * 右は余白の分だけ右へずらし、文字の右端を紙の余白にそろえる
+   */
+  allMeaningsTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginRight: -10,
+    marginVertical: -(MIN_TOUCH_SIZE - ALL_MEANINGS_BUTTON_HEIGHT) / 2,
   },
   backSentence: {
     color: THEME_COLORS.inkFaint,
@@ -275,11 +284,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   /**
-   * 発音のボタンと並べるときは縦の中央でそろえ、語句とボタンの間を詰める
+   * 発音のボタンと並べるときは縦の中央でそろえ、語句とボタンの間を詰める。
+   * 見出しを下の 1 文より前に出し、発音のボタンの押せる範囲が 1 文に重なる所も押せるようにする
    */
   headingSmallWithSound: {
     alignItems: "center",
     columnGap: 4,
+    zIndex: 1,
   },
   hole: {
     alignItems: "center",

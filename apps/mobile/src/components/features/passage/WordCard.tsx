@@ -1,9 +1,14 @@
 import { useCallback, useState } from "react"
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 
 import { splitDictionarySenses } from "./passage-text"
+
+/**
+ * 閉じる（×）の見た目の大きさ
+ */
+const CLOSE_SIZE = 22
 
 /**
  * 単語のカードの意味の部分。辞書は結果を待つ間 loading で、届いたら埋める
@@ -77,7 +82,7 @@ export function WordCard({ content, onClose }: { content: WordCardContent, onClo
             </Text>
           )}
         </View>
-        <Pressable accessibilityLabel="閉じる" accessibilityRole="button" hitSlop={12} onPress={onClose}>
+        <Pressable accessibilityLabel="閉じる" accessibilityRole="button" style={styles.closeTouchArea} onPress={onClose}>
           <Text style={styles.close}>×</Text>
         </Pressable>
       </View>
@@ -131,8 +136,18 @@ const styles = StyleSheet.create({
   },
   close: {
     color: THEME_COLORS.fgFaint,
-    fontSize: 22,
-    lineHeight: 22,
+    fontSize: CLOSE_SIZE,
+    lineHeight: CLOSE_SIZE,
+  },
+  /**
+   * 並びの中では CLOSE_SIZE 四方を占め、押せる範囲のはみ出した分は周りに重ねる
+   */
+  closeTouchArea: {
+    alignItems: "center",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    margin: -(MIN_TOUCH_SIZE - CLOSE_SIZE) / 2,
+    width: MIN_TOUCH_SIZE,
   },
   header: {
     flexDirection: "row",

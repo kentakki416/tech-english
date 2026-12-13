@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 import { formatSeconds } from "@/libs/format"
 
 /**
@@ -160,11 +160,11 @@ const styles = StyleSheet.create({
     backgroundColor: THEME_COLORS.line,
     height: 2,
   },
+  /**
+   * 並びの中では 32 の幅を占める
+   */
   soundButton: {
-    alignItems: "center",
-    height: 32,
-    justifyContent: "center",
-    width: 32,
+    marginHorizontal: -(MIN_TOUCH_SIZE - 32) / 2,
   },
   timer: {
     alignItems: "baseline",
