@@ -33,7 +33,6 @@ export function LandingBoardSample() {
   const unit = LANDING_BOARD_SAMPLE_UNIT
   const tiles = LANDING_BOARD_SAMPLE_TILES
   const layout = calculateLandingBoardLayout(tiles)
-  const currentIndex = tiles.findIndex(tile => tile.state === "current")
 
   return (
     <figure aria-labelledby={CAPTION_ID}>
@@ -45,8 +44,8 @@ export function LandingBoardSample() {
           <p className={EYEBROW_CLASS}>ユニット {unit.order}</p>
           <p className="text-[17px] leading-snug font-bold text-fg">{unit.title}</p>
           <div className="flex items-center gap-2.5 text-xs text-fg-muted">
-            <ProgressBar className="flex-1" label={`ユニット ${unit.order} の進み具合`} size="sm" value={unit.completedTileCount / unit.tileCount} />
-            <span className="tabular-nums">{unit.completedTileCount} / {unit.tileCount}</span>
+            <ProgressBar className="flex-1" label={`ユニット ${unit.order} の進み具合`} size="sm" value={layout.completedTileCount / unit.tileCount} />
+            <span className="tabular-nums">{layout.completedTileCount} / {unit.tileCount}</span>
           </div>
         </div>
         <div className="relative mt-4" style={{ height: layout.height }}>
@@ -66,9 +65,9 @@ export function LandingBoardSample() {
           ))}
           <div className={NEXT_CARD_CLASS} style={{ left: layout.nextCard.x, top: layout.nextCard.y, width: layout.nextCard.width }}>
             <p className={EYEBROW_CLASS}>
-              {buildNextCardEyebrow({ isPathCompleted: false, tileCount: unit.tileCount, tileIndex: currentIndex, unitOrder: unit.order })}
+              {buildNextCardEyebrow({ isPathCompleted: false, tileCount: unit.tileCount, tileIndex: layout.currentIndex, unitOrder: unit.order })}
             </p>
-            <p className="mt-1.5 text-sm leading-snug font-bold text-fg [word-break:auto-phrase]">{tiles[currentIndex].title}</p>
+            <p className="mt-1.5 text-sm leading-snug font-bold text-fg [word-break:auto-phrase]">{tiles[layout.currentIndex].title}</p>
           </div>
           <div className="absolute z-10" style={{ height: PATH_LUMI_SIZE, left: layout.lumi.x, top: layout.lumi.y, width: PATH_LUMI_SIZE }}>
             <span className="absolute mt-[-4.5px] -ml-5 h-[9px] w-10 rounded-full bg-lumi-shadow blur-[2.5px]" style={{ left: PATH_LUMI_SIZE / 2, top: PATH_LUMI_HEAD_HEIGHT + 2 }} />

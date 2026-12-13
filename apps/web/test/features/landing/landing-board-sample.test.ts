@@ -30,8 +30,7 @@ describe("calculateLandingBoardLayout", () => {
 
     it("ルミは現在地のマスの上に立ち、絵の上端は見本の上端より下にある", () => {
       const layout = calculateLandingBoardLayout(LANDING_BOARD_SAMPLE_TILES)
-      const currentIndex = LANDING_BOARD_SAMPLE_TILES.findIndex(tile => tile.state === "current")
-      const currentPoint = layout.points[currentIndex]
+      const currentPoint = layout.points[LANDING_BOARD_SAMPLE_TILES.findIndex(tile => tile.state === "current")]
 
       expect(layout.lumi.x + PATH_LUMI_SIZE / 2).toBe(currentPoint.x)
       expect(layout.lumi.y + PATH_LUMI_HEAD_HEIGHT).toBeLessThan(currentPoint.y)
@@ -56,10 +55,11 @@ describe("calculateLandingBoardLayout", () => {
       expect(lastPoint.y + 33 + 9).toBeLessThanOrEqual(layout.height)
     })
 
-    it("見本のユニットの終えたマスの数は、見本で完了にしたマスの数と同じ", () => {
-      const completedCount = LANDING_BOARD_SAMPLE_TILES.filter(tile => tile.state === "completed").length
+    it("終えたマスの数と現在地のマスの番号を、見本のマスの状態から数える", () => {
+      const layout = calculateLandingBoardLayout(LANDING_BOARD_SAMPLE_TILES)
 
-      expect(LANDING_BOARD_SAMPLE_UNIT.completedTileCount).toBe(completedCount)
+      expect(layout.completedTileCount).toBe(2)
+      expect(layout.currentIndex).toBe(2)
       expect(LANDING_BOARD_SAMPLE_TILES.length).toBeLessThanOrEqual(LANDING_BOARD_SAMPLE_UNIT.tileCount)
     })
   })
@@ -69,6 +69,7 @@ describe("calculateLandingBoardLayout", () => {
       const tiles = LANDING_BOARD_SAMPLE_TILES.map(tile => ({ ...tile, state: "completed" as const }))
       const layout = calculateLandingBoardLayout(tiles)
 
+      expect(layout.currentIndex).toBe(0)
       expect(layout.lumi.x + PATH_LUMI_SIZE / 2).toBe(layout.points[0].x)
     })
   })

@@ -26,7 +26,6 @@ export const LANDING_BOARD_WIDTH = 320
  * 見本のユニット。いま公開している文法の 1 章（受動態）を、ホームと同じ見た目で見せる
  */
 export const LANDING_BOARD_SAMPLE_UNIT = {
-  completedTileCount: 2,
   order: 1,
   tileCount: 5,
   title: "受動態",
@@ -61,7 +60,12 @@ const NEXT_CARD_GAP = 14
 const NEXT_CARD_RAISE = 52
 
 export type LandingBoardLayout = {
+  completedTileCount: number
   connectorPaths: string[]
+  /**
+   * 現在地のマスの番号（0 から）。現在地のマスが無ければ最初のマス
+   */
+  currentIndex: number
   height: number
   /**
    * ルミの絵の箱の左上
@@ -75,8 +79,8 @@ export type LandingBoardLayout = {
 }
 
 /**
- * ボードの見本の並びを、ホームのボードと同じずれ・間隔・点線の形で求める。マスの中心・点線の path・見本の高さと、
- * 現在地のマスに立つルミの箱と、その左に置く次の 1 マスのカードの位置を返す
+ * ボードの見本の並びを、ホームのボードと同じずれ・間隔・点線の形で求める。マスの中心・点線の path・見本の高さ・終えたマスの数と、
+ * 現在地のマスの番号・そこに立つルミの箱・その左に置く次の 1 マスのカードの位置を返す
  */
 export const calculateLandingBoardLayout = (tiles: readonly LandingBoardSampleTile[]): LandingBoardLayout => {
   const swing = calculateSwing(LANDING_BOARD_WIDTH)
@@ -90,7 +94,9 @@ export const calculateLandingBoardLayout = (tiles: readonly LandingBoardSampleTi
   const stand = resolveLumiStand({ isReward: false, offset: offsets[currentIndex] })
 
   return {
+    completedTileCount: tiles.filter(tile => tile.state === "completed").length,
     connectorPaths: points.slice(1).map((point, index) => buildConnectorPath(points[index], point)),
+    currentIndex,
     height: PADDING_TOP + (tiles.length - 1) * TILE_SPACING + PADDING_BOTTOM,
     lumi: {
       x: currentPoint.x + stand.x - PATH_LUMI_SIZE / 2,
