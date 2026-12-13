@@ -39,6 +39,7 @@ describe("buildPlanPageHref", () => {
       expect(buildPlanPageHref("daily_limit_wall")).toBe("/settings/plan?from=daily_limit_wall")
       expect(buildPlanPageHref("locked_chapter")).toBe("/settings/plan?from=locked_chapter")
       expect(buildPlanPageHref("playback_rate")).toBe("/settings/plan?from=playback_rate")
+      expect(buildPlanPageHref("settings")).toBe("/settings/plan?from=settings")
     })
   })
 })
@@ -50,6 +51,7 @@ describe("resolvePlanPageEntryPoint", () => {
       expect(resolvePlanPageEntryPoint("analytics_teaser")).toBe("analytics_teaser")
       expect(resolvePlanPageEntryPoint("avatar_menu")).toBe("avatar_menu")
       expect(resolvePlanPageEntryPoint("daily_limit_wall")).toBe("daily_limit_wall")
+      expect(resolvePlanPageEntryPoint("settings")).toBe("settings")
     })
 
     it("?from= が無ければ direct", () => {

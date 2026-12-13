@@ -26,28 +26,35 @@ const EYEBROW_CLASS = defineClassNames("text-xs leading-none font-bold tracking-
  */
 const NEXT_CARD_CLASS = defineClassNames("absolute z-20 rounded-card border border-line-strong bg-overlay p-3 shadow-float after:absolute after:top-[45px] after:right-[-7.5px] after:size-3.5 after:rotate-45 after:border-t after:border-r after:border-line-strong after:bg-overlay after:content-['']")
 
+type LandingBoardSampleProps = {
+  isBoardOnly?: boolean
+}
+
 /**
- * ホームのボードの見本（文法の 1 章のユニットの帯・マス・点線・現在地のルミ・次の 1 マスのカード）を、押せない絵として出し、下に説明を添える
+ * ホームのボードの見本（文法の 1 章のユニットの帯・マス・点線・現在地のルミ・次の 1 マスのカード）を、押せない絵として出し、下に説明を添える。
+ * isBoardOnly なら、ユニットの帯と下の説明を出さない
  */
-export function LandingBoardSample() {
+export function LandingBoardSample({ isBoardOnly = false }: LandingBoardSampleProps) {
   const unit = LANDING_BOARD_SAMPLE_UNIT
   const tiles = LANDING_BOARD_SAMPLE_TILES
   const layout = calculateLandingBoardLayout(tiles)
 
   return (
-    <figure aria-labelledby={CAPTION_ID}>
+    <figure aria-labelledby={isBoardOnly ? undefined : CAPTION_ID}>
       {/**
         * 見本の中身は押せず、意味は下の説明で伝えるので、読み上げない飾りにする
         */}
       <div aria-hidden className="mx-auto max-w-full" style={{ width: LANDING_BOARD_WIDTH }}>
-        <div className={`${UNIT_BAND_CLASS} ${UNIT_BAND_RESTING_CLASS}`}>
-          <p className={EYEBROW_CLASS}>ユニット {unit.order}</p>
-          <p className="text-[17px] leading-snug font-bold text-fg">{unit.title}</p>
-          <div className="flex items-center gap-2.5 text-xs text-fg-muted">
-            <ProgressBar className="flex-1" label={`ユニット ${unit.order} の進み具合`} size="sm" value={layout.completedTileCount / unit.tileCount} />
-            <span className="tabular-nums">{layout.completedTileCount} / {unit.tileCount}</span>
+        {!isBoardOnly && (
+          <div className={`${UNIT_BAND_CLASS} ${UNIT_BAND_RESTING_CLASS}`}>
+            <p className={EYEBROW_CLASS}>ユニット {unit.order}</p>
+            <p className="text-[17px] leading-snug font-bold text-fg">{unit.title}</p>
+            <div className="flex items-center gap-2.5 text-xs text-fg-muted">
+              <ProgressBar className="flex-1" label={`ユニット ${unit.order} の進み具合`} size="sm" value={layout.completedTileCount / unit.tileCount} />
+              <span className="tabular-nums">{layout.completedTileCount} / {unit.tileCount}</span>
+            </div>
           </div>
-        </div>
+        )}
         <div className="relative mt-4" style={{ height: layout.height }}>
           <svg className="pointer-events-none absolute inset-0 size-full overflow-visible">
             {layout.connectorPaths.map((d, index) => (
@@ -75,9 +82,11 @@ export function LandingBoardSample() {
           </div>
         </div>
       </div>
-      <figcaption className="mx-auto mt-2 max-w-sm text-center text-xs leading-relaxed text-fg-muted" id={CAPTION_ID}>
-        ホームのボードの見本。文法の 1 章が 1 つのユニットで、マスを終えてホームに戻ると、ルミが次のマスへジャンプします。
-      </figcaption>
+      {!isBoardOnly && (
+        <figcaption className="mx-auto mt-2 max-w-sm text-center text-xs leading-relaxed text-fg-muted" id={CAPTION_ID}>
+          ホームのボードの見本。文法の 1 章が 1 つのユニットで、マスを終えてホームに戻ると、ルミが次のマスへジャンプします。
+        </figcaption>
+      )}
     </figure>
   )
 }
