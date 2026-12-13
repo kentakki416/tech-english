@@ -535,6 +535,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     margin: -(MIN_TOUCH_SIZE - MONTH_NAV_SIZE) / 2,
     width: MIN_TOUCH_SIZE,
+    zIndex: 1,
   },
   monthStatus: {
     color: THEME_COLORS.fgFaint,

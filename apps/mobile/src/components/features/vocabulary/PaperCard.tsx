@@ -284,11 +284,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   /**
-   * 発音のボタンと並べるときは縦の中央でそろえ、語句とボタンの間を詰める
+   * 発音のボタンと並べるときは縦の中央でそろえ、語句とボタンの間を詰める。
+   * 見出しを下の 1 文より前に出し、発音のボタンの押せる範囲が 1 文に重なる所も押せるようにする
    */
   headingSmallWithSound: {
     alignItems: "center",
     columnGap: 4,
+    zIndex: 1,
   },
   hole: {
     alignItems: "center",

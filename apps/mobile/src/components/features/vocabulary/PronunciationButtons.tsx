@@ -222,5 +222,6 @@ const styles = StyleSheet.create({
     height: MIN_TOUCH_SIZE,
     justifyContent: "center",
     width: MIN_TOUCH_SIZE,
+    zIndex: 1,
   },
 })
