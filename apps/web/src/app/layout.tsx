@@ -1,7 +1,7 @@
 import "./globals.css"
 
 import type { Metadata } from "next"
-import { IBM_Plex_Mono, IBM_Plex_Sans_JP, Literata } from "next/font/google"
+import { IBM_Plex_Mono, Literata } from "next/font/google"
 import localFont from "next/font/local"
 
 import { ScrollToTopOnPathChange } from "@/components/features/navigation/ScrollToTopOnPathChange"
@@ -17,19 +17,6 @@ const literata = Literata({
   style: ["normal", "italic"],
   subsets: ["latin"],
   variable: "--font-literata",
-})
-
-/**
- * UI の書体。日本語のサブセットは大きいため preload しない。太さは 400 と 700 だけを持ち、500 は 400、600 は 700 で出る
- */
-const plexSansJp = IBM_Plex_Sans_JP({
-  display: "swap",
-  preload: false,
-  variable: "--font-plex-sans-jp",
-  /**
-   * `@font-face` の CSS は太さごとに約 120 個の分割を並べ、描画を止める CSS の大半を占めるので、太さを減らす
-   */
-  weight: ["400", "700"],
 })
 
 /**
@@ -72,7 +59,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * 全部の頁の共通の枠。本文・UI・コード・数字の書体を CSS 変数で渡した body の中に頁を表示し、タブが隠れたときに分析イベントを送る購読と、
+ * 全部の頁の共通の枠。本文・コード・数字の書体を CSS 変数で渡した body の中に頁を表示し、タブが隠れたときに分析イベントを送る購読と、
  * 頁を移ったら上から開く処理を置く
  */
 export default function RootLayout({
@@ -83,7 +70,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body
-        className={`${literata.variable} ${plexSansJp.variable} ${plexMono.variable} ${rubik.variable} app-backdrop min-h-dvh bg-canvas font-ui text-fg antialiased [color-scheme:dark] selection:bg-primary/30`}
+        className={`${literata.variable} ${plexMono.variable} ${rubik.variable} app-backdrop min-h-dvh bg-canvas font-ui text-fg antialiased [color-scheme:dark] selection:bg-primary/30`}
       >
         <EventFlushOnHide />
         {/**

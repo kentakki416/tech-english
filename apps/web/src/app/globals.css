@@ -17,12 +17,16 @@
  */
 @theme inline {
   --font-reading: var(--font-literata), Georgia, serif;
-  --font-ui: var(--font-plex-sans-jp), system-ui, sans-serif;
+  /**
+   * UI は日本語も英数字も端末の書体で出し、書体のファイルを読まない（日本語の書体のファイルは大きく、最初の描画を遅らせるため）。
+   * 英数字は system-ui、日本語は 2 番目からの並びで出る。`<html lang="ja">` が無いと漢字が中国語の字形で出る
+   */
+  --font-ui: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
   --font-code: var(--font-plex-mono), ui-monospace, monospace;
   /**
-   * Rubik は ASCII と欧文の約物の字形だけを持つので、日本語は Plex Sans JP で出す
+   * Rubik は ASCII と欧文の約物の字形だけを持つので、日本語は UI と同じ端末の書体で出す
    */
-  --font-display: var(--font-rubik), var(--font-plex-sans-jp), system-ui, sans-serif;
+  --font-display: var(--font-rubik), system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
 }
 
 /**
