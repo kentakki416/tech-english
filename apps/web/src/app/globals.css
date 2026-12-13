@@ -19,7 +19,7 @@
   --font-reading: var(--font-literata), Georgia, serif;
   /**
    * UI は日本語も英数字も端末の書体で出し、書体のファイルを読まない（日本語の書体のファイルは大きく、最初の描画を遅らせるため）。
-   * 英数字は system-ui、日本語は 2 番目からの並びで出る。`<html lang="ja">` が無いと漢字が中国語の字形で出る
+   * system-ui の書体は日本語の字形を持たないので、英数字は system-ui、日本語は 2 番目からの並びで出る
    */
   --font-ui: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
   --font-code: var(--font-plex-mono), ui-monospace, monospace;
