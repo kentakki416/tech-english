@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react"
 
+import { CharacterMotionProvider } from "@/components/ui/character-motion"
 import { LoadingWait } from "@/components/ui/LoadingWait"
 
 describe("LoadingWait", () => {
@@ -14,6 +15,17 @@ describe("LoadingWait", () => {
       expect(container.querySelector("img")?.getAttribute("src")).toBe("/characters/lumi/lumi-fly-motion.svg")
       expect(container.querySelector("picture > source")?.getAttribute("srcset")).toBe("/characters/lumi/lumi-fly.svg")
       expect(container.querySelector("img")?.closest("[aria-hidden]")).not.toBeNull()
+    })
+
+    it("動きを止める設定がオンなら、ルミは静止画だけを出す", () => {
+      const { container } = render(
+        <CharacterMotionProvider isStopped>
+          <LoadingWait placement="card" variant="lumi" />
+        </CharacterMotionProvider>,
+      )
+
+      expect(container.querySelector("picture")).toBeNull()
+      expect(container.querySelector("img")?.getAttribute("src")).toBe("/characters/lumi/lumi-fly.svg")
     })
 
     it("lights はルミを出さない", () => {

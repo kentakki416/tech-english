@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 
-import { Lumi } from "@/components/ui/Lumi"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import type { CompletionMotion, LumiReactionContent } from "@/features/learning-reward/completion-reaction"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -49,11 +49,11 @@ export function LumiReaction({
           */}
         {reaction.motion === "encourage" ? (
           <>
-            <Lumi isEager alt="" className="absolute inset-0 size-full opacity-0 motion-safe:animate-completion-swap-out" isAnimated={false} pose="oops" size={128} />
-            <Lumi isEager alt={reaction.alt} className="absolute inset-0 size-full motion-safe:animate-completion-swap-in" isAnimated={isAnimated} pose="encourage" size={128} />
+            <MotionSettingLumi isEager alt="" className="absolute inset-0 size-full opacity-0 motion-safe:animate-completion-swap-out" isAnimated={false} pose="oops" size={128} />
+            <MotionSettingLumi isEager alt={reaction.alt} className="absolute inset-0 size-full motion-safe:animate-completion-swap-in" isAnimated={isAnimated} pose="encourage" size={128} />
           </>
         ) : (
-          <Lumi isEager alt={reaction.alt} className="size-full" isAnimated={isAnimated} pose={reaction.motion} size={128} />
+          <MotionSettingLumi isEager alt={reaction.alt} className="size-full" isAnimated={isAnimated} pose={reaction.motion} size={128} />
         )}
       </div>
       {reaction.motion === "celebrate" && SPARKS.map(spark => (

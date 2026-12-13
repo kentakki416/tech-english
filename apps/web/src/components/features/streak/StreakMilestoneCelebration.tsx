@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent } from "react"
 import { createPortal } from "react-dom"
 
 import { LightBurst } from "@/components/features/path/LightBurst"
-import { Lumi } from "@/components/ui/Lumi"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { describeMilestone } from "@/features/streak/streak-rewards"
 import { useIsClient } from "@/libs/use-is-client"
 
@@ -51,7 +51,7 @@ export function StreakMilestoneCelebration({ milestone, onClose }: { milestone: 
           * 素材が読めなかったときも数と文の位置を変えないよう、ルミの場所の大きさを決めておく
           */}
         <div className="relative size-40 motion-safe:animate-milestone-rise">
-          <Lumi isEager pose="proud" size={160} />
+          <MotionSettingLumi isEager pose="proud" size={160} />
           <span className="absolute top-1/2 left-1/2">
             <LightBurst isPlaying delayMs={BURST_DELAY_MS} scale={1} />
           </span>

@@ -1,10 +1,15 @@
-import { saveGoalAction } from "@/app/(with-nav)/settings/actions"
+import { saveGoalAction, updateCharacterMotionAction } from "@/app/(with-nav)/settings/actions"
 
-const { saveGoal } = vi.hoisted(() => ({ saveGoal: vi.fn() }))
+const { revalidatePath, saveGoal, saveIsCharacterMotionStopped } = vi.hoisted(() => ({
+  revalidatePath: vi.fn(),
+  saveGoal: vi.fn(),
+  saveIsCharacterMotionStopped: vi.fn(async () => undefined),
+}))
 
+vi.mock("@/features/character-motion/character-motion-cookie", () => ({ saveIsCharacterMotionStopped }))
 vi.mock("@/features/learning-record/learning-record.api", () => ({ learningRecordApi: { saveGoal } }))
 vi.mock("@/features/user/user.api", () => ({ userApi: {} }))
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined }))
+vi.mock("next/cache", () => ({ revalidatePath }))
 
 /**
  * 目標の文・目標日・選んだ曜日・1 日の分数を入れたフォームで、設定の目標の保存の Server Action を呼ぶ
@@ -54,6 +59,28 @@ describe("saveGoalAction", () => {
     it("1 日の分数が選択肢に無い値なら、保存せずに失敗の文を返す", async () => {
       expect(await submitGoal({ dailyMinutes: "60", weekdays: ["mon"] })).toEqual({ message: "入力内容を確認してください。", status: "error" })
       expect(saveGoal).not.toHaveBeenCalled()
+    })
+  })
+})
+
+describe("updateCharacterMotionAction", () => {
+  afterEach(() => {
+    revalidatePath.mockClear()
+    saveIsCharacterMotionStopped.mockClear()
+  })
+
+  describe("正常系", () => {
+    it.each([true, false])("%s を cookie に保存し、全部の画面を layout ごと描き直させる", async (isStopped) => {
+      expect(await updateCharacterMotionAction(isStopped)).toEqual({ status: "saved" })
+      expect(saveIsCharacterMotionStopped).toHaveBeenCalledWith(isStopped)
+      expect(revalidatePath).toHaveBeenCalledWith("/", "layout")
+    })
+  })
+
+  describe("異常系", () => {
+    it("boolean でない値が届いたら、保存せずに error を返す", async () => {
+      expect(await updateCharacterMotionAction("true" as unknown as boolean)).toEqual({ status: "error" })
+      expect(saveIsCharacterMotionStopped).not.toHaveBeenCalled()
     })
   })
 })

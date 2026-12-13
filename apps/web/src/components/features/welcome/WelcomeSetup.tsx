@@ -8,8 +8,8 @@ import { StudyDailyMinutesPicker, StudyWeekdayPicker } from "@/components/featur
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 import { Button } from "@/components/ui/Button"
 import { IconButton } from "@/components/ui/IconButton"
-import { Lumi } from "@/components/ui/Lumi"
 import type { LumiPose } from "@/components/ui/lumi-poses"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import { SubmitButton } from "@/components/ui/SubmitButton"
 import { DEFAULT_STUDY_SCHEDULE_PLAN, formatWeeklyStudyPlan } from "@/features/learning-record/study-schedule"
@@ -29,7 +29,7 @@ function LumiQuestion({ children, headingId, headingRef, pose }: {
 }) {
   return (
     <div className="flex items-center gap-3 sm:gap-5">
-      <Lumi isEager className="size-18 sm:size-28" pose={pose} size={112} />
+      <MotionSettingLumi isEager className="size-18 sm:size-28" pose={pose} size={112} />
       <div className="relative min-w-0 flex-1 rounded-2xl border-2 border-line-strong bg-surface px-4 py-3 before:absolute before:top-1/2 before:left-[-7px] before:size-3 before:-translate-y-1/2 before:rotate-45 before:border-b-2 before:border-l-2 before:border-line-strong before:bg-surface sm:px-5 sm:py-4">
         <h1 ref={headingRef} className="text-[17px] leading-snug font-bold text-balance text-fg outline-none [word-break:auto-phrase] sm:text-xl" id={headingId} tabIndex={-1}>
           {children}
