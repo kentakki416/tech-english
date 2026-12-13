@@ -24,7 +24,7 @@ import {
   applyJumpStep,
   buildCelebrationAnnouncement,
   buildSettledDisplay,
-  hasUnitCompletion,
+  hasLumiCelebration,
   type PathDisplayState,
   planJumpSequence,
   rewindPendingTiles,
@@ -326,6 +326,6 @@ export function useJumpCelebration({
     lumiPose,
     lumiTileKey: isPlaying ? playingLumiTileKey : currentTileKey,
     openingUnitKey,
-    preloadPoses: isPreloadingPoses && hasUnitCompletion(plan) ? [...UNIT_CELEBRATION_POSES, settledLumiPose] : NO_POSES,
+    preloadPoses: isPreloadingPoses && hasLumiCelebration(plan) ? [...UNIT_CELEBRATION_POSES, settledLumiPose] : NO_POSES,
   }
 }

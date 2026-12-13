@@ -5,7 +5,7 @@ import {
   buildSettledDisplay,
   chunkTileKeys,
   countDisplayedCompletedTiles,
-  hasUnitCompletion,
+  hasLumiCelebration,
   planJumpSequence,
   resolveCageState,
   resolveDisplayedTileState,
@@ -242,17 +242,21 @@ describe("applyInstantTiles / applyJumpStep / resolveDisplayedTileState / countD
   })
 })
 
-describe("hasUnitCompletion", () => {
+describe("hasLumiCelebration", () => {
   describe("正常系", () => {
-    it("ユニットを終えるマスを跳ぶときだけ真", () => {
-      expect(hasUnitCompletion({ instantTileKeys: [], steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", isInPlace: false, toTileKey: null }] })).toBe(true)
-      expect(hasUnitCompletion({ instantTileKeys: [], steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", isInPlace: false, toTileKey: "passive-voice.tenses-and-modals" }] })).toBe(false)
+    it("跳んでユニットを終える歩があるときだけ真", () => {
+      expect(hasLumiCelebration({ instantTileKeys: [], steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", isInPlace: false, toTileKey: null }] })).toBe(true)
+      expect(hasLumiCelebration({ instantTileKeys: [], steps: [{ completesUnitKey: null, fromTileKey: "passive-voice.basics", isInPlace: false, toTileKey: "passive-voice.tenses-and-modals" }] })).toBe(false)
     })
   })
 
   describe("異常系", () => {
+    it("ユニットを終えるのがその場で塗る歩（ルミは跳ばない）なら偽", () => {
+      expect(hasLumiCelebration({ instantTileKeys: [], steps: [{ completesUnitKey: "passive-voice", fromTileKey: "passive-voice.test", isInPlace: true, toTileKey: "relative-clauses.1" }] })).toBe(false)
+    })
+
     it("演出が無ければ偽", () => {
-      expect(hasUnitCompletion({ instantTileKeys: [], steps: [] })).toBe(false)
+      expect(hasLumiCelebration({ instantTileKeys: [], steps: [] })).toBe(false)
     })
   })
 })

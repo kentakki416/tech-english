@@ -178,9 +178,9 @@ export const countDisplayedCompletedTiles = (unit: LearningPathUnit, display: Pa
   unit.tiles.filter(tile => display.completedTileKeys.has(tile.key)).length
 
 /**
- * 跳ぶ順の中に、ユニットを終えるマスがあるかを返す
+ * 歩の順の中に、ルミが跳んでユニットを終える歩（その場で塗る歩を除く）があるかを返す
  */
-export const hasUnitCompletion = (plan: JumpPlan): boolean => plan.steps.some(step => step.completesUnitKey !== null)
+export const hasLumiCelebration = (plan: JumpPlan): boolean => plan.steps.some(step => step.completesUnitKey !== null && !step.isInPlace)
 
 /**
  * 演出で終えたマス・ユニットと次のマスを伝える、読み上げの文を作る。演出が無ければ空文字
