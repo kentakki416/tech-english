@@ -126,7 +126,7 @@ function MissedQuestionsSection({ analytics, isLinked }: { analytics: DetailedAn
         <EmptyNote>間違えたままの設問はありません。解き直して正解した設問は、ここから外れます。</EmptyNote>
       ) : (
         <>
-          <p className="mt-1 text-xs text-fg-faint">最後に答えたときに間違えた設問です。押すと、結果の画面でその設問の解説を開きます。「もう一度解く」で問題を解き直し、正解するとここから外れます。</p>
+          <p className="mt-1 text-xs text-fg-faint">最後に答えたときに間違えた設問です。押すと、結果の画面でその設問の解説を開きます。公開中の問題は「もう一度解く」で解き直せ、正解するとここから外れます。</p>
           <ul className="mt-2 divide-y divide-line rounded-card border border-line bg-surface">
             {analytics.missed_questions.map(item => (
               <li key={`${item.attempt_id}-${item.question_id}`}>
