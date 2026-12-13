@@ -134,6 +134,19 @@ describe("PUT /api/user/goal", () => {
       expect(res.status).toBe(200)
       expect(res.body).toEqual({ goal: { ...VALID_BODY, ...overrides } })
     })
+
+    it("予定と一緒に送った週の目標（weekly_metric・weekly_target）は無視し、予定のまま保存する", async () => {
+      const { token, user } = await createTestUser()
+
+      const res = await request(app)
+        .put("/api/user/goal")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ ...VALID_BODY, weekly_metric: "minutes", weekly_target: 60 })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ goal: VALID_BODY })
+      expect((await selectGoalRows(user.id))[0]).toMatchObject({ dailyMinutes: 30, studyWeekdays: ["mon", "wed", "fri"] })
+    })
   })
 
   describe("異常系", () => {
