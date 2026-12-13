@@ -3,6 +3,7 @@ import {
   buildXpTrendBars,
   describeForecastTarget,
   describePathReachFigure,
+  describeReadingMasteryCaptions,
   hasAnyXp,
   listForecastHeadlinePhrases,
   listForecastUnitsToShow,
@@ -209,6 +210,29 @@ describe("describePathReachFigure", () => {
     it("残りが鍵のユニットだけなら、数字を出さない", () => {
       expect(describePathReachFigure({ completed_unit_count: 1, current_unit_number: null, has_started: true, unit_states: ["completed", "locked"] }))
         .toEqual({ suffix: "", value: "—" })
+    })
+  })
+})
+
+describe("describeReadingMasteryCaptions", () => {
+  describe("正常系", () => {
+    it("1 行目に挑戦した回数、2 行目に正答率とアシストなしの正答率を添える", () => {
+      expect(describeReadingMasteryCaptions({ accuracyPercent: 72, attemptCount: 12, noAssistAccuracyPercent: 65 }))
+        .toEqual(["解いた問題（挑戦 12 回）", "正答率 72% · アシストなしでは 65%"])
+    })
+  })
+
+  describe("境界値", () => {
+    it("まだ挑戦していなければ、挑戦した回数とアシストなしの正答率を添えない", () => {
+      expect(describeReadingMasteryCaptions({ accuracyPercent: null, attemptCount: 0, noAssistAccuracyPercent: null }))
+        .toEqual(["解いた問題", "正答率 —"])
+    })
+  })
+
+  describe("異常系", () => {
+    it("どの挑戦でもアシストを使っていれば、アシストなしの正答率は —", () => {
+      expect(describeReadingMasteryCaptions({ accuracyPercent: 80, attemptCount: 3, noAssistAccuracyPercent: null }))
+        .toEqual(["解いた問題（挑戦 3 回）", "正答率 80% · アシストなしでは —"])
     })
   })
 })
