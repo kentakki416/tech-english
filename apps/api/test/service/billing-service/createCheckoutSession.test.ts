@@ -30,7 +30,14 @@ const setup = () => {
   const stripeBillingClient = createMockStripeBillingClient()
   stripeBillingClient.createCustomer.mockResolvedValue("cus_new")
   stripeBillingClient.createCheckoutSessionUrl.mockResolvedValue(CHECKOUT_URL)
-  repo.stripeCustomerRepository.create.mockImplementation(async (input) => buildStripeCustomer(input))
+  /**
+   * 顧客を作ったら、その後の読み出しでその顧客を返す
+   */
+  repo.stripeCustomerRepository.create.mockImplementation(async (input) => {
+    const customer = buildStripeCustomer(input)
+    repo.stripeCustomerRepository.findByUserId.mockResolvedValue(customer)
+    return customer
+  })
   const deps = { frontendUrl: FRONTEND_URL, now: FIXED_NOW, promoProUntil: null, stripeBillingClient }
   return { deps, repo, stripeBillingClient }
 }
@@ -46,7 +53,10 @@ describe("createCheckoutSession", () => {
       expect(result).toEqual({ ok: true, value: { hasTrial: true, trialEndsAt, url: CHECKOUT_URL } })
       expect(repo.transactionRunner.run).toHaveBeenCalledWith(expect.any(Function), { lockTimeoutMs: 5_000 })
       expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
-      expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenCalledWith(USER.id, { tx: TX })
+      expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenCalledWith(USER.id, { fromPrimary: true })
+      expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenLastCalledWith(USER.id, { tx: TX })
+      expect(repo.stripeCustomerRepository.create.mock.invocationCallOrder[0])
+        .toBeLessThan(vi.mocked(repo.transactionRunner.run).mock.invocationCallOrder[0])
       expect(stripeBillingClient.createCustomer).toHaveBeenCalledWith(USER)
       expect(stripeBillingClient.expireOpenCheckoutSessions).toHaveBeenCalledWith("cus_new")
       expect(stripeBillingClient.listSubscriptions).toHaveBeenCalledWith("cus_new")
@@ -190,14 +200,15 @@ describe("createCheckoutSession", () => {
       expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
     })
 
-    it("ロックの中でユーザーが消えていたら（退会が先に終わった）401 で、Stripe を呼ばない", async () => {
+    it("ロックの中でユーザーが消えていたら（退会が先に終わった）401 で、Checkout を閉じも作りもしない", async () => {
       const { deps, repo, stripeBillingClient } = setup()
+      repo.stripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer())
       repo.userRepository.lockUser.mockResolvedValue(false)
 
       const result = await createCheckoutSession(USER.id, { interval: "month" }, repo, deps)
 
       expect(result).toEqual({ error: expect.objectContaining({ statusCode: 401 }), ok: false })
-      expect(stripeBillingClient.createCustomer).not.toHaveBeenCalled()
+      expect(stripeBillingClient.expireOpenCheckoutSessions).not.toHaveBeenCalled()
       expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
     })
 

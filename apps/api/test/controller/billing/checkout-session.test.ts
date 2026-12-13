@@ -158,8 +158,20 @@ describe("POST /api/billing/checkout-session", () => {
     it("同じ人の申し込みが同時に届いても 1 つずつ進み、後の方は先の方の Checkout を作り終えてから閉じる", async () => {
       const { token, user } = await createTestUser()
       await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_twice", userId: user.id })
+      /**
+       * Stripe の開いている Checkout を真似る。作り終えた時点で開き、閉じる処理で全部閉じる
+       */
+      const openSessionIds = new Set<string>()
+      const stripeSteps: string[] = []
+      stripeBillingClient.expireOpenCheckoutSessions.mockImplementation(async () => {
+        stripeSteps.push("expire")
+        openSessionIds.clear()
+      })
       stripeBillingClient.createCheckoutSessionUrl.mockImplementation(async () => {
         await new Promise((resolve) => setTimeout(resolve, 200))
+        const sessionId = `cs_test_${stripeSteps.length}`
+        openSessionIds.add(sessionId)
+        stripeSteps.push("created")
         return CHECKOUT_URL
       })
 
@@ -169,10 +181,8 @@ describe("POST /api/billing/checkout-session", () => {
       ])
 
       expect([first.status, second.status]).toEqual([200, 200])
-      const createOrders = stripeBillingClient.createCheckoutSessionUrl.mock.invocationCallOrder
-      const expireOrders = stripeBillingClient.expireOpenCheckoutSessions.mock.invocationCallOrder
-      expect(expireOrders).toHaveLength(2)
-      expect(expireOrders[1]).toBeGreaterThan(createOrders[0])
+      expect(stripeSteps).toEqual(["expire", "created", "expire", "created"])
+      expect(openSessionIds.size).toBe(1)
     })
 
     it("決済をつないでいない環境では 503", async () => {

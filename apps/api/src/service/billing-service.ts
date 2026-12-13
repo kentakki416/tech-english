@@ -76,15 +76,21 @@ export const createCheckoutSession = async (
   const blockReason = findCheckoutBlockReason({ isBillingEnabled: true, now: deps.now, promoProUntil: deps.promoProUntil, subscription })
   if (blockReason !== null) return err(checkoutBlockedError(blockReason))
 
+  /**
+   * 顧客はロックの前に作る。トランザクションの接続を持ったまま、顧客を書くための別の接続を待つと、同時の申し込みで pool が尽きて止まる
+   */
+  if (await repo.stripeCustomerRepository.findByUserId(userId, { fromPrimary: true }) === null) {
+    await repo.stripeCustomerRepository.create({ stripeCustomerId: await stripeBillingClient.createCustomer(user), userId })
+  }
+
   return repo.transactionRunner.run(async (tx): Promise<Result<{ hasTrial: boolean, trialEndsAt: Date | null, url: string }>> => {
     /**
      * 同じユーザーの申し込み同士と退会を 1 つずつ進める。同時に届いた申し込みも、後の方が先の方の Checkout を閉じてから作り、
      * 退会の後に Checkout が開くことも無い
      */
     if (!(await repo.userRepository.lockUser(userId, tx))) return err(unauthorizedError("User not found"))
-
     const customer = await repo.stripeCustomerRepository.findByUserId(userId, { tx })
-      ?? await repo.stripeCustomerRepository.create({ stripeCustomerId: await stripeBillingClient.createCustomer(user), userId })
+    if (customer === null) return err(unauthorizedError("User not found"))
     /**
      * 購読の行と体験の記録は webhook で書くので、webhook が遅れている間は古い。Stripe の購読も見て、二重の申し込みと 2 回目の体験を防ぐ。
      * 先に開いている Checkout を閉じるのは、数えた後にほかのタブの Checkout が完了して購読が増えないようにするため
