@@ -1,7 +1,9 @@
 import { User } from "@repo/domain"
 
+import type { IStripeBillingClient } from "../../../src/client/stripe-billing"
 import { RefreshTokenRepository, UserRepository } from "../../../src/repository"
 import { deleteUser } from "../../../src/service/user-service"
+import { buildStripeCustomer, createMockStripeCustomerRepository } from "../plan-service/fixtures"
 
 const mockDeleteById = vi.fn<(_0: number) => Promise<void>>()
 const mockFindById = vi.fn<(_0: number) => Promise<User | null>>()
@@ -25,7 +27,21 @@ const mockRefreshTokenRepository: RefreshTokenRepository = {
   saveRotatedTokens: vi.fn(),
 }
 
-const repo = { refreshTokenRepository: mockRefreshTokenRepository, userRepository: mockUserRepository }
+const mockStripeCustomerRepository = createMockStripeCustomerRepository()
+
+const repo = { refreshTokenRepository: mockRefreshTokenRepository, stripeCustomerRepository: mockStripeCustomerRepository, userRepository: mockUserRepository }
+
+const mockCancelUnfinishedSubscriptions = vi.fn<IStripeBillingClient["cancelUnfinishedSubscriptions"]>()
+const mockStripeBillingClient: IStripeBillingClient = {
+  cancelUnfinishedSubscriptions: mockCancelUnfinishedSubscriptions,
+  createCheckoutSessionUrl: vi.fn(),
+  createCustomer: vi.fn(),
+  createPortalSessionUrl: vi.fn(),
+  parseWebhookEvent: vi.fn(),
+  retrieveSubscription: vi.fn(),
+}
+
+const DEPS = { stripeBillingClient: mockStripeBillingClient }
 
 /**
  * "own.refresh" は本人（userId 1）、"other.refresh" は他人（userId 2）の token として検証できる。それ以外は検証失敗
@@ -55,13 +71,15 @@ describe("deleteUser", () => {
     vi.clearAllMocks()
     mockDeleteById.mockResolvedValue(undefined)
     mockRefreshTokenDelete.mockResolvedValue(undefined)
+    mockStripeCustomerRepository.findByUserId.mockResolvedValue(null)
+    mockCancelUnfinishedSubscriptions.mockResolvedValue(undefined)
   })
 
   describe("正常系", () => {
     it("ユーザーがいれば deleteById を呼び、本人の refresh token の jti を失効させる", async () => {
       mockFindById.mockResolvedValue(buildUser())
 
-      const result = await deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier)
+      const result = await deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier, DEPS)
 
       expect(result).toEqual({ ok: true, value: undefined })
       expect(mockDeleteById).toHaveBeenCalledWith(1)
@@ -71,7 +89,7 @@ describe("deleteUser", () => {
     it("ユーザーが既に無い場合、deleteById を呼ばずに成功し、jti は失効させる", async () => {
       mockFindById.mockResolvedValue(null)
 
-      const result = await deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier)
+      const result = await deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier, DEPS)
 
       expect(result).toEqual({ ok: true, value: undefined })
       expect(mockDeleteById).not.toHaveBeenCalled()
@@ -84,17 +102,40 @@ describe("deleteUser", () => {
     ])("%sは失効させずに成功する", async (_label, refreshToken) => {
       mockFindById.mockResolvedValue(buildUser())
 
-      const result = await deleteUser(1, { refreshToken }, repo, verifier)
+      const result = await deleteUser(1, { refreshToken }, repo, verifier, DEPS)
 
       expect(result).toEqual({ ok: true, value: undefined })
       expect(mockDeleteById).toHaveBeenCalledWith(1)
       expect(mockRefreshTokenDelete).not.toHaveBeenCalled()
     })
 
+    it("Stripe の顧客があれば、削除の前にその顧客の終わっていない購読を即時に解約する", async () => {
+      mockFindById.mockResolvedValue(buildUser())
+      mockStripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer({ stripeCustomerId: "cus_target", userId: 1 }))
+
+      const result = await deleteUser(1, {}, repo, verifier, DEPS)
+
+      expect(result).toEqual({ ok: true, value: undefined })
+      expect(mockStripeCustomerRepository.findByUserId).toHaveBeenCalledWith(1)
+      expect(mockCancelUnfinishedSubscriptions).toHaveBeenCalledWith("cus_target")
+      expect(mockCancelUnfinishedSubscriptions.mock.invocationCallOrder[0]).toBeLessThan(mockDeleteById.mock.invocationCallOrder[0])
+      expect(mockDeleteById).toHaveBeenCalledWith(1)
+    })
+
+    it("Stripe の顧客が無ければ、Stripe を呼ばずに削除する（決済をつないでいない環境でも）", async () => {
+      mockFindById.mockResolvedValue(buildUser())
+
+      const result = await deleteUser(1, {}, repo, verifier, { stripeBillingClient: null })
+
+      expect(result).toEqual({ ok: true, value: undefined })
+      expect(mockCancelUnfinishedSubscriptions).not.toHaveBeenCalled()
+      expect(mockDeleteById).toHaveBeenCalledWith(1)
+    })
+
     it("refreshToken を省略しても成功する", async () => {
       mockFindById.mockResolvedValue(buildUser())
 
-      const result = await deleteUser(1, {}, repo, verifier)
+      const result = await deleteUser(1, {}, repo, verifier, DEPS)
 
       expect(result).toEqual({ ok: true, value: undefined })
       expect(mockDeleteById).toHaveBeenCalledWith(1)
@@ -103,11 +144,31 @@ describe("deleteUser", () => {
   })
 
   describe("異常系", () => {
+    it("Stripe の解約に失敗した場合、例外が伝播し、ユーザーを削除せず jti も失効させない", async () => {
+      mockFindById.mockResolvedValue(buildUser())
+      mockStripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer({ userId: 1 }))
+      mockCancelUnfinishedSubscriptions.mockRejectedValue(new Error("Stripe is unavailable"))
+
+      await expect(deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier, DEPS)).rejects.toThrow()
+      expect(mockDeleteById).not.toHaveBeenCalled()
+      expect(mockRefreshTokenDelete).not.toHaveBeenCalled()
+    })
+
+    it("Stripe の顧客があるのに決済をつないでいない場合、503 を返しユーザーを削除しない", async () => {
+      mockFindById.mockResolvedValue(buildUser())
+      mockStripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer({ userId: 1 }))
+
+      const result = await deleteUser(1, {}, repo, verifier, { stripeBillingClient: null })
+
+      expect(result).toEqual({ error: expect.objectContaining({ statusCode: 503, type: "SERVICE_UNAVAILABLE" }), ok: false })
+      expect(mockDeleteById).not.toHaveBeenCalled()
+    })
+
     it("DB の削除に失敗した場合、例外が伝播し jti は失効させない", async () => {
       mockFindById.mockResolvedValue(buildUser())
       mockDeleteById.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier)).rejects.toThrow()
+      await expect(deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier, DEPS)).rejects.toThrow()
       expect(mockRefreshTokenDelete).not.toHaveBeenCalled()
     })
   })

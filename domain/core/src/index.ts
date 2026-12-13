@@ -46,7 +46,18 @@ export {
   TIME_LIMIT_ROUNDING_SECONDS,
 } from "./const/passage"
 export { PASSAGE_SEGMENT_KINDS } from "./const/passage-segment"
-export { PLAN_LIMIT_ERROR_CODES, PLAN_LIMITS, PLAN_SOURCES, PLANS } from "./const/plan"
+export {
+  BILLING_INTERVALS,
+  CHECKOUT_BLOCK_ERROR_CODES,
+  ONGOING_SUBSCRIPTION_STATUSES,
+  PAYMENT_FAILURE_GRACE_DAYS,
+  PLAN_LIMIT_ERROR_CODES,
+  PLAN_LIMITS,
+  PLAN_SOURCES,
+  PLANS,
+  SUBSCRIPTION_STATUSES,
+  YEARLY_TRIAL_DAYS,
+} from "./const/plan"
 export {
   MAX_QUESTIONS_PER_PASSAGE,
   MIN_QUESTIONS_PER_PASSAGE,
@@ -151,13 +162,19 @@ export { forecastPathCompletion } from "./rules/path-forecast"
 export {
   calculateRemainingDailyNewPassages,
   calculateTodayVocabularyCounts,
+  decideCheckoutTrialEndsAt,
+  findCheckoutBlockReason,
   findReachedVocabularyLimit,
   getEntitlements,
   isDailyNewPassageLimitReached,
   isPlan,
   isPlanAtLeast,
   isSamePlanPeriod,
+  isSubscriptionOngoing,
+  isSubscriptionStatus,
+  isYearlyTrialAvailable,
   resolvePlan,
+  shouldSyncStripeSubscription,
 } from "./rules/plan"
 export { isQuestionType, shuffleQuestionChoices } from "./rules/question"
 export { extractSentence } from "./rules/sentence"
@@ -314,6 +331,8 @@ export type {
 } from "./types/passage"
 export type { PassageSegmentKind } from "./types/passage-segment"
 export type {
+  BillingInterval,
+  CheckoutBlockReason,
   DailyNewPassageUsage,
   Entitlements,
   Plan,
@@ -321,6 +340,9 @@ export type {
   PlanSource,
   ReachedVocabularyLimit,
   ResolvedPlan,
+  StripeCustomer,
+  SubscriptionStatus,
+  UserPlanChange,
   UserSubscription,
   VocabularyUsage,
 } from "./types/plan"

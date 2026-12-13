@@ -30,7 +30,7 @@ export type ApiError = {
    */
   details?: ApiErrorDetail[]
   /**
-   * HTTP ステータスコード（4xx 系）
+   * HTTP ステータスコード（4xx 系と、機能を使えない環境の 503）
    */
   statusCode: number
   type: ApiErrorType
@@ -46,6 +46,7 @@ export type ApiErrorType =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "PAYLOAD_TOO_LARGE"
+  | "SERVICE_UNAVAILABLE"
   | "UNAUTHORIZED"
   | "UNSUPPORTED_MEDIA_TYPE"
 
@@ -86,9 +87,10 @@ export const notFoundError = (message: string): ApiError => ({
 })
 
 /**
- * 今の状態と食い違う業務エラー（409 CONFLICT）を作る
+ * 今の状態と食い違う業務エラー（409 CONFLICT）を作る。details を渡すとレスポンスにも含める（渡さなければキー自体を持たない）
  */
-export const conflictError = (message: string): ApiError => ({
+export const conflictError = (message: string, details?: ApiErrorDetail[]): ApiError => ({
+  ...(details === undefined ? {} : { details }),
   message,
   statusCode: 409,
   type: "CONFLICT",
@@ -101,6 +103,15 @@ export const payloadTooLargeError = (message: string): ApiError => ({
   message,
   statusCode: 413,
   type: "PAYLOAD_TOO_LARGE",
+})
+
+/**
+ * その環境では機能を使えない業務エラー（503 SERVICE_UNAVAILABLE）を作る（外部サービスの鍵を設定していない環境など）
+ */
+export const serviceUnavailableError = (message: string): ApiError => ({
+  message,
+  statusCode: 503,
+  type: "SERVICE_UNAVAILABLE",
 })
 
 /**

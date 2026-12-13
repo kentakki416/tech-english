@@ -1,6 +1,6 @@
 import request from "supertest"
 
-import { and, authAccounts, eq, users } from "@repo/db"
+import { and, authAccounts, eq, stripeCustomers, userPlanChanges, users } from "@repo/db"
 
 import { GetGitHubUserInfoInput, GitHubUserInfo, IGitHubOAuthClient } from "../../../src/client/github-oauth"
 import { AuthGitHubController } from "../../../src/controller/auth/github"
@@ -10,11 +10,13 @@ import { UserGetController } from "../../../src/controller/user/get"
 import { UserUpdateController } from "../../../src/controller/user/update"
 import { generateRefreshToken } from "../../../src/lib/jwt"
 import { DrizzleAuthAccountRepository } from "../../../src/repository/drizzle/auth-account-repository"
+import { DrizzleStripeCustomerRepository } from "../../../src/repository/drizzle/stripe-customer-repository"
 import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { IoRedisRefreshTokenRepository } from "../../../src/repository/redis"
 import { authRouter } from "../../../src/routes/auth-router"
 import { userRouter } from "../../../src/routes/user-router"
+import { createMockStripeBillingClient } from "../../fixture/stripe-billing"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import {
   cleanupTestData,
@@ -35,6 +37,7 @@ const authAccountRepository = new DrizzleAuthAccountRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
 const transactionRunner = new DrizzleTransactionRunner(testDb)
 const refreshTokenRepository = new IoRedisRefreshTokenRepository(testRedis)
+const stripeBillingClient = createMockStripeBillingClient()
 
 const app = createTestApp()
 
@@ -49,7 +52,7 @@ app.use("/api/auth", authRouter({
   refresh: new AuthRefreshController(refreshTokenRepository, userRepository),
 }))
 app.use("/api/user", userRouter({
-  delete: new UserDeleteController(userRepository, refreshTokenRepository),
+  delete: new UserDeleteController(userRepository, refreshTokenRepository, new DrizzleStripeCustomerRepository(testDb), stripeBillingClient),
   get: new UserGetController(userRepository),
   update: new UserUpdateController(userRepository),
 }))
@@ -85,6 +88,7 @@ beforeEach(async () => {
   await cleanupTestData()
   await cleanupTestRedis()
   vi.clearAllMocks()
+  stripeBillingClient.cancelUnfinishedSubscriptions.mockResolvedValue(undefined)
 })
 
 afterAll(async () => {
@@ -126,6 +130,43 @@ describe("DELETE /api/user", () => {
 
       expect(await hasUserRow(otherUser.id)).toBe(true)
       expect(await countUserOwnedRows(otherUser.id)).toEqual(otherRowsBefore)
+    })
+
+    it("Stripe の顧客があれば、その顧客の購読を解約してからユーザーを消す。プランの変更の履歴は消さずに残す", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_delete_target", userId: user.id })
+      await testDb.insert(userPlanChanges).values({
+        changedAt: new Date("2026-12-01T00:00:00.000Z"),
+        endsAt: new Date("2027-01-01T00:00:00.000Z"),
+        fromPlan: "free",
+        reason: "customer.subscription.created",
+        source: "stripe",
+        toPlan: "pro",
+        userId: user.id,
+      })
+
+      const res = await request(app)
+        .delete("/api/user")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ confirmation: CONFIRMATION })
+
+      expect(res.status).toBe(204)
+      expect(stripeBillingClient.cancelUnfinishedSubscriptions).toHaveBeenCalledWith("cus_delete_target")
+      expect(await hasUserRow(user.id)).toBe(false)
+      expect(await testDb.$count(stripeCustomers, eq(stripeCustomers.userId, user.id))).toBe(0)
+      expect(await testDb.$count(userPlanChanges, eq(userPlanChanges.userId, user.id))).toBe(1)
+    })
+
+    it("Stripe の顧客が無ければ、Stripe を呼ばない", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(app)
+        .delete("/api/user")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ confirmation: CONFIRMATION })
+
+      expect(res.status).toBe(204)
+      expect(stripeBillingClient.cancelUnfinishedSubscriptions).not.toHaveBeenCalled()
     })
 
     it("refresh_token を渡すと、Redis からその jti が消える", async () => {
@@ -238,6 +279,23 @@ describe("DELETE /api/user", () => {
       expect(await hasUserRow(user.id)).toBe(true)
       expect(await countUserOwnedRows(user.id)).toEqual(rowsBefore)
       expect(await refreshTokenRepository.findUserId(jti)).toBe(user.id)
+    })
+
+    it("Stripe の解約に失敗した場合、500 を返し、ユーザーと関連データを消さない", async () => {
+      const { token, user } = await createTestUser()
+      await seedUserOwnedData(user.id)
+      const rowsBefore = await countUserOwnedRows(user.id)
+      stripeBillingClient.cancelUnfinishedSubscriptions.mockRejectedValue(new Error("Stripe is unavailable"))
+
+      const res = await request(app)
+        .delete("/api/user")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ confirmation: CONFIRMATION })
+
+      expect(res.status).toBe(500)
+      expect(stripeBillingClient.cancelUnfinishedSubscriptions).toHaveBeenCalledWith(`cus_owned_${user.id}`)
+      expect(await hasUserRow(user.id)).toBe(true)
+      expect(await countUserOwnedRows(user.id)).toEqual(rowsBefore)
     })
 
     it("トークンがない場合、401 を返す", async () => {

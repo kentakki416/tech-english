@@ -6,7 +6,7 @@ import type { Entitlements } from "@repo/domain"
 import { parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
-import { ReadingAttemptRepository, UserRepository, UserSubscriptionRepository } from "../../repository"
+import { ReadingAttemptRepository, StripeCustomerRepository, UserRepository, UserSubscriptionRepository } from "../../repository"
 import * as service from "../../service"
 
 /**
@@ -27,23 +27,26 @@ const convertEntitlementsToResponse = (entitlements: Entitlements): GetUserPlanR
 export class UserGetPlanController {
   constructor(
     private _readingAttemptRepository: ReadingAttemptRepository,
+    private _stripeCustomerRepository: StripeCustomerRepository,
     private _userRepository: UserRepository,
     private _userSubscriptionRepository: UserSubscriptionRepository,
-    private _promoProUntil: Date | null,
+    private _deps: { isBillingEnabled: boolean, promoProUntil: Date | null },
   ) {}
 
   /**
-   * 自分の今のプラン・その終わりの日時・プランでできることと、今日始めた新しい問題の数と上限、すべてのプランのできることを返す
+   * 自分の今のプラン・その終わりの日時・プランでできることと、今日始めた新しい問題の数と上限、すべてのプランのできることを返す。
+   * 決済の購読と、申し込みを始められるか・年額の無料体験を使えるかも返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.plan.getUserPlan(
       req.userId!,
       {
         readingAttemptRepository: this._readingAttemptRepository,
+        stripeCustomerRepository: this._stripeCustomerRepository,
         userRepository: this._userRepository,
         userSubscriptionRepository: this._userSubscriptionRepository,
       },
-      { now: new Date(), promoProUntil: this._promoProUntil },
+      { isBillingEnabled: this._deps.isBillingEnabled, now: new Date(), promoProUntil: this._deps.promoProUntil },
     )
 
     if (!result.ok) {
@@ -52,10 +55,19 @@ export class UserGetPlanController {
 
     const plan = result.value
     const response = parseResponse(getUserPlanResponseSchema, {
+      checkout: { can_start: plan.checkout.canStart, is_yearly_trial_available: plan.checkout.isYearlyTrialAvailable },
       ends_at: plan.endsAt === null ? null : plan.endsAt.toISOString(),
       entitlements: convertEntitlementsToResponse(plan.entitlements),
       plan: plan.plan,
       plans: plan.plans.map(({ entitlements, plan: planName }) => ({ entitlements: convertEntitlementsToResponse(entitlements), plan: planName })),
+      subscription: plan.subscription === null
+        ? null
+        : {
+          cancel_at_period_end: plan.subscription.cancelAtPeriodEnd,
+          current_period_ends_at: plan.subscription.endsAt.toISOString(),
+          status: plan.subscription.status,
+          trial_ends_at: plan.subscription.trialEndsAt === null ? null : plan.subscription.trialEndsAt.toISOString(),
+        },
       usage: {
         daily_new_passages: {
           limit: plan.usage.dailyNewPassages.limit,

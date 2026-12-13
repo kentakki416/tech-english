@@ -7,6 +7,7 @@ export {
   notFoundError,
   ok,
   payloadTooLargeError,
+  serviceUnavailableError,
   unauthorizedError,
   unsupportedMediaTypeError,
 } from "./result"

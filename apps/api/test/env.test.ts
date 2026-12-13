@@ -12,6 +12,16 @@ const VALID_ENV = {
   JWT_REFRESH_SECRET: "refresh-secret-at-least-32-characters",
 }
 
+/**
+ * Stripe のテスト環境の env（値は形だけ）
+ */
+const VALID_STRIPE_ENV = {
+  STRIPE_PRICE_ID_MONTHLY: "price_monthly",
+  STRIPE_PRICE_ID_YEARLY: "price_yearly",
+  STRIPE_SECRET_KEY: "sk_test_xxx",
+  STRIPE_WEBHOOK_SECRET: "whsec_xxx",
+}
+
 describe("apiEnvSchema", () => {
   describe("正常系", () => {
     it("JWT の鍵 4 つがすべて別の値なら通る", () => {
@@ -27,6 +37,29 @@ describe("apiEnvSchema", () => {
 
       expect(result.success).toBe(true)
       expect(result.data?.PLAN_PROMO_PRO_UNTIL).toBeUndefined()
+    })
+
+    it("Stripe の env が 4 つとも無くても通る（決済の API だけが使えない）", () => {
+      const result = apiEnvSchema.safeParse(VALID_ENV)
+
+      expect(result.success).toBe(true)
+      expect(result.data?.STRIPE_SECRET_KEY).toBeUndefined()
+    })
+
+    it("Stripe の env が 4 つともテスト環境の値なら通る", () => {
+      expect(apiEnvSchema.safeParse({ ...VALID_ENV, ...VALID_STRIPE_ENV }).success).toBe(true)
+    })
+
+    it("Stripe の env の空文字は未設定と同じ", () => {
+      const emptyStripeEnv = Object.fromEntries(Object.keys(VALID_STRIPE_ENV).map((key) => [key, ""]))
+
+      expect(apiEnvSchema.safeParse({ ...VALID_ENV, ...emptyStripeEnv }).success).toBe(true)
+    })
+
+    it("production なら Stripe の本番の鍵を受ける", () => {
+      const env = { ...VALID_ENV, ...VALID_STRIPE_ENV, NODE_ENV: "production", PLAN_PROMO_PRO_UNTIL: "2020-01-01T00:00:00+09:00", STRIPE_SECRET_KEY: "sk_live_xxx" }
+
+      expect(apiEnvSchema.safeParse(env).success).toBe(true)
     })
 
     it("production でも PLAN_PROMO_PRO_UNTIL があれば通る（過去の日時も受ける）", () => {
@@ -48,6 +81,32 @@ describe("apiEnvSchema", () => {
       expect(result.success).toBe(false)
       expect(result.error?.issues).toHaveLength(1)
       expect(result.error?.issues[0].path).toEqual(["PLAN_PROMO_PRO_UNTIL"])
+    })
+
+    it.each(["STRIPE_PRICE_ID_MONTHLY", "STRIPE_PRICE_ID_YEARLY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] as const)("Stripe の env のうち %s だけが無ければ失敗する", (key) => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, ...VALID_STRIPE_ENV, [key]: undefined })
+
+      expect(result.success).toBe(false)
+      expect(result.error?.issues).toHaveLength(1)
+      expect(result.error?.issues[0].path).toEqual([key])
+    })
+
+    it("production 以外で Stripe の本番の鍵なら失敗する", () => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, ...VALID_STRIPE_ENV, STRIPE_SECRET_KEY: "sk_live_xxx" })
+
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].path).toEqual(["STRIPE_SECRET_KEY"])
+    })
+
+    it.each([
+      ["STRIPE_SECRET_KEY", "pk_test_xxx"],
+      ["STRIPE_WEBHOOK_SECRET", "secret"],
+      ["STRIPE_PRICE_ID_MONTHLY", "prod_xxx"],
+    ] as const)("%s が Stripe の値の形でない（%s）なら失敗する", (key, value) => {
+      const result = apiEnvSchema.safeParse({ ...VALID_ENV, ...VALID_STRIPE_ENV, [key]: value })
+
+      expect(result.success).toBe(false)
+      expect(result.error?.issues[0].path).toEqual([key])
     })
 
     it.each([

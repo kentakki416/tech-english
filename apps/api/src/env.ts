@@ -1,5 +1,12 @@
 import { z } from "zod"
 
+/**
+ * 空文字を未設定（undefined）として読む、任意の文字列の env のスキーマを作る
+ */
+const optionalNonEmptyString = (schema: z.ZodString) => z.preprocess((value) => (value === "" ? undefined : value), schema.optional())
+
+const STRIPE_ENV_KEYS = ["STRIPE_PRICE_ID_MONTHLY", "STRIPE_PRICE_ID_YEARLY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] as const
+
 const apiEnvSchema = z.object({
   /**
    * 読み上げの音声の URL の base（本番は CloudFront の URL）。
@@ -126,10 +133,23 @@ const apiEnvSchema = z.object({
    * 未設定時は @repo/redis が localhost デフォルトを使う
    */
   REDIS_URL: z.string().url().optional(),
+
+  /**
+   * Stripe の月額・年額の Price の ID、秘密の鍵（制限付きの鍵 rk_ も可）、webhook の署名の鍵。4 つとも入れるか、4 つとも入れない。
+   * 入れない環境では、決済の API（/api/billing/*）だけが 503 を返し、ほかの API は動く。production 以外ではテスト環境の鍵だけを受ける
+   */
+  STRIPE_PRICE_ID_MONTHLY: optionalNonEmptyString(z.string().startsWith("price_")),
+
+  STRIPE_PRICE_ID_YEARLY: optionalNonEmptyString(z.string().startsWith("price_")),
+
+  STRIPE_SECRET_KEY: optionalNonEmptyString(z.string().regex(/^(sk|rk)_(test|live)_/)),
+
+  STRIPE_WEBHOOK_SECRET: optionalNonEmptyString(z.string().startsWith("whsec_")),
 })
   /**
    * JWT の鍵 4 つのうち同じ値があれば起動を止める。写し間違えると、一般ユーザーのトークンが admin の API を通ったり、
-   * refresh token が access token として通ったりする。production で PLAN_PROMO_PRO_UNTIL が無くても起動を止める
+   * refresh token が access token として通ったりする。production で PLAN_PROMO_PRO_UNTIL が無いとき、
+   * Stripe の env が一部だけのとき、production 以外で Stripe の本番の鍵のときも起動を止める
    */
   .superRefine((env, ctx) => {
     const keys = ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET", "JWT_ADMIN_ACCESS_SECRET", "JWT_ADMIN_REFRESH_SECRET"] as const
@@ -148,6 +168,18 @@ const apiEnvSchema = z.object({
         message: "production では PLAN_PROMO_PRO_UNTIL を入れる（全員 Pro の期間を設けないときは過去の日時）",
         path: ["PLAN_PROMO_PRO_UNTIL"],
       })
+    }
+    /**
+     * 一部だけだと、申し込みはできても webhook を受けられない（Pro にならない）といった半端な状態で動いてしまう
+     */
+    const missingStripeKeys = STRIPE_ENV_KEYS.filter((key) => env[key] === undefined)
+    if (missingStripeKeys.length > 0 && missingStripeKeys.length < STRIPE_ENV_KEYS.length) {
+      missingStripeKeys.forEach((key) => {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Stripe の env は 4 つとも入れるか、4 つとも入れない", path: [key] })
+      })
+    }
+    if (env.NODE_ENV !== "production" && env.STRIPE_SECRET_KEY !== undefined && !/^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "production 以外では Stripe のテスト環境の鍵を使う", path: ["STRIPE_SECRET_KEY"] })
     }
   })
 

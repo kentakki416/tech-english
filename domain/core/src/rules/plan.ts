@@ -1,5 +1,30 @@
-import { PLAN_LIMITS, PLANS } from "../const/plan"
-import type { DailyNewPassageUsage, Entitlements, Plan, ReachedVocabularyLimit, ResolvedPlan, UserSubscription, VocabularyUsage } from "../types/plan"
+import {
+  ONGOING_SUBSCRIPTION_STATUSES,
+  PAYMENT_FAILURE_GRACE_DAYS,
+  PLAN_LIMITS,
+  PLANS,
+  SUBSCRIPTION_STATUSES,
+  YEARLY_TRIAL_DAYS,
+} from "../const/plan"
+import type {
+  BillingInterval,
+  CheckoutBlockReason,
+  DailyNewPassageUsage,
+  Entitlements,
+  Plan,
+  ReachedVocabularyLimit,
+  ResolvedPlan,
+  SubscriptionStatus,
+  UserSubscription,
+  VocabularyUsage,
+} from "../types/plan"
+
+const MILLISECONDS_PER_DAY = 86_400_000
+
+/**
+ * プランを決めるのに使う、購読の行の項目
+ */
+type PlanDeterminingSubscription = Pick<UserSubscription, "cancelAtPeriodEnd" | "endsAt" | "plan" | "startsAt" | "status">
 
 const FREE_ENTITLEMENTS: Entitlements = {
   canChangePlaybackRate: false,
@@ -42,8 +67,36 @@ const isPeriodActive = (period: { endsAt: Date | null, startsAt: Date }, now: Da
   period.startsAt <= now && (period.endsAt === null || now < period.endsAt)
 
 /**
- * 利用者の今のプランとその期限を決める。購読の行と全員 Pro の期間（promoProUntil の直前まで）のどちらかで Pro なら Pro、どちらでもなければ期限なしの free。
- * 両方で Pro なら、期限の遅い方（どちらかが期限なしなら期限なし）を endsAt にする
+ * 文字列が購読の状態（SUBSCRIPTION_STATUSES）のどれかかを判定し、SubscriptionStatus に絞り込む
+ */
+export const isSubscriptionStatus = (value: string): value is SubscriptionStatus =>
+  (SUBSCRIPTION_STATUSES as readonly string[]).includes(value)
+
+/**
+ * 購読の状態が、支払いの続いている（または払い直しを待っている）状態（ONGOING_SUBSCRIPTION_STATUSES）かを判定する
+ */
+export const isSubscriptionOngoing = (status: SubscriptionStatus): boolean =>
+  (ONGOING_SUBSCRIPTION_STATUSES as readonly SubscriptionStatus[]).includes(status)
+
+/**
+ * 購読の行で now に Pro になるなら、その Pro の終わり（null は期限なし）を返す。Pro にならなければ null を返す。
+ * 行の期間の中の plan が pro の行だけを見て、状態が active なら Pro、trialing なら解約を予約していなければ Pro（体験の途中の解約はその時点で Free）、
+ * past_due なら期間の始まりから PAYMENT_FAILURE_GRACE_DAYS 日の直前まで Pro、ほかの状態は Pro にしない
+ */
+const findSubscriptionProPeriod = (subscription: PlanDeterminingSubscription, now: Date): { endsAt: Date | null } | null => {
+  if (!isPlanAtLeast(subscription.plan, "pro") || !isPeriodActive(subscription, now)) return null
+  if (subscription.status === "active") return { endsAt: subscription.endsAt }
+  if (subscription.status === "trialing") return subscription.cancelAtPeriodEnd ? null : { endsAt: subscription.endsAt }
+  if (subscription.status !== "past_due") return null
+
+  const graceEndsAt = new Date(subscription.startsAt.getTime() + PAYMENT_FAILURE_GRACE_DAYS * MILLISECONDS_PER_DAY)
+  if (now >= graceEndsAt) return null
+  return { endsAt: subscription.endsAt !== null && subscription.endsAt < graceEndsAt ? subscription.endsAt : graceEndsAt }
+}
+
+/**
+ * 利用者の今のプランとその期限を決める。購読の行（状態の扱いは findSubscriptionProPeriod）と全員 Pro の期間（promoProUntil の直前まで）の
+ * どちらかで Pro なら Pro、どちらでもなければ期限なしの free。両方で Pro なら、期限の遅い方（どちらかが期限なしなら期限なし）を endsAt にする
  */
 export const resolvePlan = ({
   now,
@@ -52,19 +105,71 @@ export const resolvePlan = ({
 }: {
   now: Date
   promoProUntil: Date | null
-  subscription: UserSubscription | null
+  subscription: PlanDeterminingSubscription | null
 }): ResolvedPlan => {
   const proEnds: (Date | null)[] = []
   if (promoProUntil !== null && now < promoProUntil) proEnds.push(promoProUntil)
-  if (subscription !== null && isPlanAtLeast(subscription.plan, "pro") && isPeriodActive(subscription, now)) {
-    proEnds.push(subscription.endsAt)
-  }
+  const subscriptionProPeriod = subscription === null ? null : findSubscriptionProPeriod(subscription, now)
+  if (subscriptionProPeriod !== null) proEnds.push(subscriptionProPeriod.endsAt)
 
   if (proEnds.length === 0) return { endsAt: null, plan: "free" }
   if (proEnds.includes(null)) return { endsAt: null, plan: "pro" }
   const endTimes = proEnds.flatMap((endsAt) => (endsAt === null ? [] : [endsAt.getTime()]))
   return { endsAt: new Date(Math.max(...endTimes)), plan: "pro" }
 }
+
+/**
+ * 申し込み（Checkout）を始められない理由を返す。全員 Pro の期間の中なら promoPeriod、
+ * 決済の購読（source が stripe）が支払いの続いている状態なら subscriptionOngoing、始められるなら null
+ */
+export const findCheckoutBlockReason = ({
+  now,
+  promoProUntil,
+  subscription,
+}: {
+  now: Date
+  promoProUntil: Date | null
+  subscription: Pick<UserSubscription, "source" | "status"> | null
+}): CheckoutBlockReason | null => {
+  if (resolvePlan({ now, promoProUntil, subscription: null }).plan === "pro") return "promoPeriod"
+  if (subscription !== null && subscription.source === "stripe" && isSubscriptionOngoing(subscription.status)) return "subscriptionOngoing"
+  return null
+}
+
+/**
+ * 年額の無料体験を使えるかを判定する。体験は 1 人 1 回なので、体験を使った時刻（trialUsedAt）が無ければ使える
+ */
+export const isYearlyTrialAvailable = (trialUsedAt: Date | null): boolean => trialUsedAt === null
+
+/**
+ * 申し込み（Checkout）で付ける無料体験の終わりを返す。年額で体験をまだ使っていなければ now の YEARLY_TRIAL_DAYS 日後、それ以外は null（体験なし）
+ */
+export const decideCheckoutTrialEndsAt = ({
+  interval,
+  now,
+  trialUsedAt,
+}: {
+  interval: BillingInterval
+  now: Date
+  trialUsedAt: Date | null
+}): Date | null =>
+  interval === "year" && isYearlyTrialAvailable(trialUsedAt) ? new Date(now.getTime() + YEARLY_TRIAL_DAYS * MILLISECONDS_PER_DAY) : null
+
+/**
+ * Stripe から届いた購読（incoming）で、利用者の購読の行（current）を書き換えるかを判定する。
+ * 行が無い・行が同じ購読を指す・届いた購読が支払いの続いている状態なら書き換える
+ */
+export const shouldSyncStripeSubscription = ({
+  current,
+  incoming,
+}: {
+  current: Pick<UserSubscription, "stripeSubscriptionId"> | null
+  incoming: { id: string, status: SubscriptionStatus }
+}): boolean =>
+  /**
+   * 前に終わった別の購読の知らせが後から届いても、今の購読の行を書き換えないよう、別の購読は支払いの続いている状態のときだけ受ける
+   */
+  current === null || current.stripeSubscriptionId === incoming.id || isSubscriptionOngoing(incoming.status)
 
 /**
  * 2 つの決めたプランが、同じプランで同じ期限かを判定する。期限は時刻で比べる（別の Date でも同じ時刻なら同じ）

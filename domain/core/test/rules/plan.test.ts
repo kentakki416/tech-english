@@ -1,15 +1,19 @@
-import { PLAN_LIMITS, PLANS } from "../../src/const/plan"
+import { PAYMENT_FAILURE_GRACE_DAYS, PLAN_LIMITS, PLANS, YEARLY_TRIAL_DAYS } from "../../src/const/plan"
 import { VOCABULARY_DAILY_NEW_WORD_LIMIT } from "../../src/const/vocabulary"
 import {
   calculateRemainingDailyNewPassages,
   calculateTodayVocabularyCounts,
+  decideCheckoutTrialEndsAt,
+  findCheckoutBlockReason,
   findReachedVocabularyLimit,
   getEntitlements,
   isDailyNewPassageLimitReached,
   isPlan,
   isPlanAtLeast,
   isSamePlanPeriod,
+  isSubscriptionStatus,
   resolvePlan,
+  shouldSyncStripeSubscription,
 } from "../../src/rules/plan"
 import { calculateTodayNewVocabularyCount } from "../../src/rules/vocabulary"
 import type { UserSubscription } from "../../src/types/plan"
@@ -21,11 +25,15 @@ const NOW = new Date("2026-12-10T03:00:00.000Z")
  */
 const buildSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription => ({
   id: 1,
+  cancelAtPeriodEnd: false,
   endsAt: null,
   note: null,
   plan: "pro",
   source: "manual",
   startsAt: new Date("2026-12-01T00:00:00.000Z"),
+  status: "active",
+  stripeSubscriptionId: null,
+  trialEndsAt: null,
   userId: 7,
   createdAt: new Date("2026-12-01T00:00:00.000Z"),
   updatedAt: new Date("2026-12-01T00:00:00.000Z"),
@@ -121,6 +129,200 @@ describe("resolvePlan", () => {
 
     it("全員 Pro の期間の終わりちょうどの時刻は、行が無ければ Free", () => {
       expect(resolvePlan({ now: NOW, promoProUntil: NOW, subscription: null })).toEqual({ endsAt: null, plan: "free" })
+    })
+  })
+})
+
+describe("resolvePlan（Stripe の購読の状態）", () => {
+  const MILLISECONDS_PER_DAY = 86_400_000
+  const PERIOD_STARTS_AT = new Date("2026-12-05T00:00:00.000Z")
+  const PERIOD_ENDS_AT = new Date("2027-01-05T00:00:00.000Z")
+  const GRACE_ENDS_AT = new Date(PERIOD_STARTS_AT.getTime() + PAYMENT_FAILURE_GRACE_DAYS * MILLISECONDS_PER_DAY)
+
+  /**
+   * 2026-12-05 から 2027-01-05 までの請求の期間の、Stripe の購読の行を作り、overrides の項目で上書きする
+   */
+  const buildStripeSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription =>
+    buildSubscription({
+      endsAt: PERIOD_ENDS_AT,
+      source: "stripe",
+      startsAt: PERIOD_STARTS_AT,
+      stripeSubscriptionId: "sub_1",
+      ...overrides,
+    })
+
+  describe("正常系", () => {
+    it("active は請求の期間の終わりまで Pro", () => {
+      expect(resolvePlan({ now: NOW, promoProUntil: null, subscription: buildStripeSubscription() })).toEqual({ endsAt: PERIOD_ENDS_AT, plan: "pro" })
+    })
+
+    it("active で解約を予約していても、請求の期間の終わりまで Pro", () => {
+      const subscription = buildStripeSubscription({ cancelAtPeriodEnd: true })
+
+      expect(resolvePlan({ now: NOW, promoProUntil: null, subscription })).toEqual({ endsAt: PERIOD_ENDS_AT, plan: "pro" })
+    })
+
+    it("trialing は体験の終わりまで Pro", () => {
+      const subscription = buildStripeSubscription({ status: "trialing", trialEndsAt: PERIOD_ENDS_AT })
+
+      expect(resolvePlan({ now: NOW, promoProUntil: null, subscription })).toEqual({ endsAt: PERIOD_ENDS_AT, plan: "pro" })
+    })
+
+    it("past_due は、期間の始まりから猶予の日数の 1 ミリ秒前まで Pro で、終わりは猶予の終わり（境界値）", () => {
+      const subscription = buildStripeSubscription({ status: "past_due" })
+      const now = new Date(GRACE_ENDS_AT.getTime() - 1)
+
+      expect(resolvePlan({ now, promoProUntil: null, subscription })).toEqual({ endsAt: GRACE_ENDS_AT, plan: "pro" })
+    })
+
+    it("past_due で請求の期間の終わりが猶予の終わりより前なら、Pro の終わりは期間の終わり", () => {
+      const endsAt = new Date(GRACE_ENDS_AT.getTime() - MILLISECONDS_PER_DAY)
+      const subscription = buildStripeSubscription({ endsAt, status: "past_due" })
+
+      expect(resolvePlan({ now: NOW, promoProUntil: null, subscription })).toEqual({ endsAt, plan: "pro" })
+    })
+
+    it("全員 Pro の期間と active が重なれば、期限の遅い方まで Pro", () => {
+      const promoProUntil = new Date("2026-12-31T00:00:00.000Z")
+
+      expect(resolvePlan({ now: NOW, promoProUntil, subscription: buildStripeSubscription() })).toEqual({ endsAt: PERIOD_ENDS_AT, plan: "pro" })
+    })
+
+    it("全員 Pro の期間の中なら、canceled の行でも期間の終わりまで Pro", () => {
+      const promoProUntil = new Date("2026-12-31T00:00:00.000Z")
+      const subscription = buildStripeSubscription({ status: "canceled" })
+
+      expect(resolvePlan({ now: NOW, promoProUntil, subscription })).toEqual({ endsAt: promoProUntil, plan: "pro" })
+    })
+
+    it("全員 Pro の期間と猶予の中の past_due が重なれば、期限の遅い方（猶予の終わり）まで Pro", () => {
+      const promoProUntil = new Date(GRACE_ENDS_AT.getTime() - 1)
+      const subscription = buildStripeSubscription({ status: "past_due" })
+
+      expect(resolvePlan({ now: NOW, promoProUntil, subscription })).toEqual({ endsAt: GRACE_ENDS_AT, plan: "pro" })
+    })
+  })
+
+  describe("異常系", () => {
+    it("past_due は、猶予の終わりちょうどから Free（境界値）", () => {
+      const subscription = buildStripeSubscription({ status: "past_due" })
+
+      expect(resolvePlan({ now: GRACE_ENDS_AT, promoProUntil: null, subscription })).toEqual({ endsAt: null, plan: "free" })
+    })
+
+    it("trialing で解約を予約したら、体験の終わりの前でも Free", () => {
+      const subscription = buildStripeSubscription({ cancelAtPeriodEnd: true, status: "trialing", trialEndsAt: PERIOD_ENDS_AT })
+
+      expect(resolvePlan({ now: NOW, promoProUntil: null, subscription })).toEqual({ endsAt: null, plan: "free" })
+    })
+
+    it("active でも、請求の期間の終わりちょうどから Free（境界値）", () => {
+      expect(resolvePlan({ now: PERIOD_ENDS_AT, promoProUntil: null, subscription: buildStripeSubscription() }).plan).toBe("free")
+    })
+
+    it.each(["canceled", "incomplete", "incomplete_expired", "paused", "unpaid"] as const)("%s は請求の期間の中でも Free", (status) => {
+      const subscription = buildStripeSubscription({ status })
+
+      expect(resolvePlan({ now: NOW, promoProUntil: null, subscription })).toEqual({ endsAt: null, plan: "free" })
+    })
+
+    it("全員 Pro の期間の終わりちょうどの時刻は、canceled の行なら Free（境界値）", () => {
+      const subscription = buildStripeSubscription({ status: "canceled" })
+
+      expect(resolvePlan({ now: NOW, promoProUntil: NOW, subscription })).toEqual({ endsAt: null, plan: "free" })
+    })
+  })
+})
+
+describe("findCheckoutBlockReason", () => {
+  const ONGOING = buildSubscription({ source: "stripe", status: "active", stripeSubscriptionId: "sub_1" })
+
+  describe("正常系", () => {
+    it("購読が無く全員 Pro の期間も無ければ、始められる（null）", () => {
+      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: null, subscription: null })).toBeNull()
+    })
+
+    it("全員 Pro の期間の終わりちょうどなら、始められる（境界値）", () => {
+      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: NOW, subscription: null })).toBeNull()
+    })
+
+    it.each(["canceled", "incomplete", "incomplete_expired", "paused", "unpaid"] as const)("決済の購読が %s なら、始められる", (status) => {
+      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBeNull()
+    })
+
+    it("手で付けた Pro なら、始められる", () => {
+      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBeNull()
+    })
+  })
+
+  describe("異常系", () => {
+    it("全員 Pro の期間の終わりの 1 ミリ秒前なら promoPeriod（境界値）", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ now: NOW, promoProUntil, subscription: null })).toBe("promoPeriod")
+    })
+
+    it.each(["active", "past_due", "trialing"] as const)("決済の購読が %s なら subscriptionOngoing", (status) => {
+      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBe("subscriptionOngoing")
+    })
+  })
+})
+
+describe("decideCheckoutTrialEndsAt", () => {
+  describe("正常系", () => {
+    it("年額で体験をまだ使っていなければ、体験の日数の後に体験が終わる", () => {
+      expect(decideCheckoutTrialEndsAt({ interval: "year", now: NOW, trialUsedAt: null }))
+        .toEqual(new Date(NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000))
+    })
+  })
+
+  describe("異常系", () => {
+    it("年額でも、体験を使ったことがあれば体験なし（2 回目）", () => {
+      expect(decideCheckoutTrialEndsAt({ interval: "year", now: NOW, trialUsedAt: new Date("2026-11-01T00:00:00.000Z") })).toBeNull()
+    })
+
+    it("月額は体験なし", () => {
+      expect(decideCheckoutTrialEndsAt({ interval: "month", now: NOW, trialUsedAt: null })).toBeNull()
+    })
+  })
+})
+
+describe("shouldSyncStripeSubscription", () => {
+  describe("正常系", () => {
+    it("行が無ければ、どの状態でも書き換える", () => {
+      expect(shouldSyncStripeSubscription({ current: null, incoming: { id: "sub_1", status: "canceled" } })).toBe(true)
+    })
+
+    it("行が同じ購読を指すなら、終わった状態でも書き換える", () => {
+      expect(shouldSyncStripeSubscription({ current: { stripeSubscriptionId: "sub_1" }, incoming: { id: "sub_1", status: "canceled" } })).toBe(true)
+    })
+
+    it("別の購読でも、支払いの続いている状態なら書き換える", () => {
+      expect(shouldSyncStripeSubscription({ current: { stripeSubscriptionId: "sub_old" }, incoming: { id: "sub_new", status: "active" } })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("今の行と別の、終わった購読の知らせなら書き換えない", () => {
+      expect(shouldSyncStripeSubscription({ current: { stripeSubscriptionId: "sub_new" }, incoming: { id: "sub_old", status: "canceled" } })).toBe(false)
+    })
+
+    it("手で付けた行（Stripe の購読が無い）は、支払いの続いていない購読の知らせで書き換えない", () => {
+      expect(shouldSyncStripeSubscription({ current: { stripeSubscriptionId: null }, incoming: { id: "sub_1", status: "incomplete" } })).toBe(false)
+    })
+  })
+})
+
+describe("isSubscriptionStatus", () => {
+  describe("正常系", () => {
+    it.each(["active", "trialing", "past_due", "canceled"])("%s は購読の状態", (value) => {
+      expect(isSubscriptionStatus(value)).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("知らない値は購読の状態でない", () => {
+      expect(isSubscriptionStatus("expired")).toBe(false)
     })
   })
 })

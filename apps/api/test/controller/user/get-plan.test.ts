@@ -1,11 +1,12 @@
 import request from "supertest"
 
-import { userSubscriptions } from "@repo/db"
+import { stripeCustomers, userSubscriptions } from "@repo/db"
 import { PLAN_LIMITS } from "@repo/domain"
 
 import { UserGetPlanController } from "../../../src/controller/user/get-plan"
 import { generateAccessToken } from "../../../src/lib/jwt"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
+import { DrizzleStripeCustomerRepository } from "../../../src/repository/drizzle/stripe-customer-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { userRouter } from "../../../src/routes/user-router"
@@ -16,7 +17,7 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 const PROMO_PRO_UNTIL = new Date("2099-01-31T00:00:00.000Z")
 
 /**
- * プランの取得の API だけを登録したテスト用の app を作る。全員 Pro の期間の終わりを promoProUntil にする
+ * プランの取得の API だけを登録した、決済をつないだテスト用の app を作る。全員 Pro の期間の終わりを promoProUntil にする
  */
 const buildPlanApp = (promoProUntil: Date | null) => {
   const app = createTestApp()
@@ -25,9 +26,10 @@ const buildPlanApp = (promoProUntil: Date | null) => {
     userRouter({
       getPlan: new UserGetPlanController(
         new DrizzleReadingAttemptRepository(testDb),
+        new DrizzleStripeCustomerRepository(testDb),
         new DrizzleUserRepository(testDb),
         new DrizzleUserSubscriptionRepository(testDb),
-        promoProUntil,
+        { isBillingEnabled: true, promoProUntil },
       ),
     }),
   )
@@ -67,6 +69,11 @@ const PRO_ENTITLEMENTS = {
 }
 
 /**
+ * 申し込みを始められ、年額の体験も使える状態
+ */
+const CHECKOUT_AVAILABLE = { can_start: true, is_yearly_trial_available: true }
+
+/**
  * 今のプランに依らず同じ、すべてのプランとできること
  */
 const ALL_PLANS = [
@@ -97,10 +104,12 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
+        checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
         plan: "free",
         plans: ALL_PLANS,
+        subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
       })
     })
@@ -117,10 +126,12 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
+        checkout: CHECKOUT_AVAILABLE,
         ends_at: "2099-01-31T00:00:00.000Z",
         entitlements: PRO_ENTITLEMENTS,
         plan: "pro",
         plans: ALL_PLANS,
+        subscription: null,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
     })
@@ -140,10 +151,12 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
+        checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
         plan: "free",
         plans: ALL_PLANS,
+        subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
       })
     })
@@ -162,10 +175,12 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
+        checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
         plan: "free",
         plans: ALL_PLANS,
+        subscription: null,
         usage: { daily_new_passages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
       })
     })
@@ -177,12 +192,72 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
+        checkout: { can_start: false, is_yearly_trial_available: true },
         ends_at: PROMO_PRO_UNTIL.toISOString(),
         entitlements: PRO_ENTITLEMENTS,
         plan: "pro",
         plans: ALL_PLANS,
+        subscription: null,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
+    })
+  })
+
+  describe("正常系（決済の購読）", () => {
+    it("決済の購読があれば、状態・請求の期間の終わり・体験の終わり・解約の予約を返し、申し込みは始められない。体験を使っていれば体験は使えない", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-04T03:00:00.000Z"), toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_plan", trialUsedAt: new Date("2026-12-01T00:00:00.000Z"), userId: user.id })
+      await testDb.insert(userSubscriptions).values({
+        cancelAtPeriodEnd: false,
+        endsAt: new Date("2026-12-08T00:00:00.000Z"),
+        plan: "pro",
+        source: "stripe",
+        startsAt: new Date("2026-12-01T00:00:00.000Z"),
+        status: "trialing",
+        stripeSubscriptionId: "sub_plan",
+        trialEndsAt: new Date("2026-12-08T00:00:00.000Z"),
+        userId: user.id,
+      })
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({
+        checkout: { can_start: false, is_yearly_trial_available: false },
+        ends_at: "2026-12-08T00:00:00.000Z",
+        entitlements: PRO_ENTITLEMENTS,
+        plan: "pro",
+        plans: ALL_PLANS,
+        subscription: {
+          cancel_at_period_end: false,
+          current_period_ends_at: "2026-12-08T00:00:00.000Z",
+          status: "trialing",
+          trial_ends_at: "2026-12-08T00:00:00.000Z",
+        },
+        usage: { daily_new_passages: { limit: null, used: 0 } },
+      })
+    })
+
+    it("体験の途中で解約を予約した購読は、体験の終わりの前でも Free を返す", async () => {
+      vi.useFakeTimers({ now: new Date("2026-12-04T03:00:00.000Z"), toFake: ["Date"] })
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({
+        cancelAtPeriodEnd: true,
+        endsAt: new Date("2026-12-08T00:00:00.000Z"),
+        plan: "pro",
+        source: "stripe",
+        startsAt: new Date("2026-12-01T00:00:00.000Z"),
+        status: "trialing",
+        stripeSubscriptionId: "sub_plan",
+        trialEndsAt: new Date("2026-12-08T00:00:00.000Z"),
+        userId: user.id,
+      })
+
+      const res = await request(app).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ ends_at: null, plan: "free", subscription: { cancel_at_period_end: true, status: "trialing" } })
     })
   })
 

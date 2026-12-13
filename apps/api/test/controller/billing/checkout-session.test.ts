@@ -1,0 +1,161 @@
+import request from "supertest"
+
+import { eq, stripeCustomers, userSubscriptions } from "@repo/db"
+import { CHECKOUT_BLOCK_ERROR_CODES, YEARLY_TRIAL_DAYS } from "@repo/domain"
+
+import type { IStripeBillingClient } from "../../../src/client/stripe-billing"
+import { BillingCheckoutSessionController } from "../../../src/controller/billing/checkout-session"
+import { DrizzleStripeCustomerRepository } from "../../../src/repository/drizzle/stripe-customer-repository"
+import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { billingRouter } from "../../../src/routes/billing-router"
+import { createMockStripeBillingClient } from "../../fixture/stripe-billing"
+import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
+import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
+
+const FRONTEND_URL = "https://app.example.com"
+const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test"
+const NOW = new Date("2026-12-10T00:00:00.000Z")
+
+const stripeBillingClient = createMockStripeBillingClient()
+
+/**
+ * 申し込みの開始の API だけを登録した app を作る。全員 Pro の期間の終わりを promoProUntil、Stripe の client を client にする
+ */
+const buildCheckoutApp = (promoProUntil: Date | null, client: IStripeBillingClient | null) => {
+  const app = createTestApp()
+  app.use("/api/billing", billingRouter({
+    checkoutSession: new BillingCheckoutSessionController(
+      new DrizzleStripeCustomerRepository(testDb),
+      new DrizzleUserRepository(testDb),
+      new DrizzleUserSubscriptionRepository(testDb),
+      { frontendUrl: FRONTEND_URL, promoProUntil, stripeBillingClient: client },
+    ),
+  }))
+  attachUnhandledExceptionHandler(app)
+  return app
+}
+
+const app = buildCheckoutApp(null, stripeBillingClient)
+
+beforeEach(async () => {
+  await cleanupTestData()
+  vi.clearAllMocks()
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] })
+  stripeBillingClient.createCustomer.mockResolvedValue("cus_created")
+  stripeBillingClient.createCheckoutSessionUrl.mockResolvedValue(CHECKOUT_URL)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+afterAll(async () => {
+  await cleanupTestData()
+  await disconnectTestDb()
+  await disconnectTestRedis()
+})
+
+describe("POST /api/billing/checkout-session", () => {
+  describe("正常系", () => {
+    it("初めての年額は、顧客を作って覚え、体験つきの Session の URL を返す", async () => {
+      const { token, user } = await createTestUser()
+
+      const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "year" })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ has_trial: true, url: CHECKOUT_URL })
+      expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({
+        customerId: "cus_created",
+        interval: "year",
+        trialEndsAt: new Date(NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000),
+        userId: user.id,
+      }))
+      const [customer] = await testDb.select().from(stripeCustomers).where(eq(stripeCustomers.userId, user.id))
+      expect(customer).toMatchObject({ stripeCustomerId: "cus_created", trialUsedAt: null })
+    })
+
+    it("年額の体験を使ったことがあれば（2 回目）、体験なしの Session になる", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_used", trialUsedAt: new Date("2026-11-01T00:00:00.000Z"), userId: user.id })
+
+      const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "year" })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ has_trial: false, url: CHECKOUT_URL })
+      expect(stripeBillingClient.createCustomer).not.toHaveBeenCalled()
+      expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({ customerId: "cus_used", trialEndsAt: null }))
+    })
+
+    it("月額は体験なしの Session になる", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "month" })
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ has_trial: false, url: CHECKOUT_URL })
+      expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({ interval: "month", trialEndsAt: null }))
+    })
+  })
+
+  describe("異常系", () => {
+    it("全員 Pro の期間の中なら 409（promo_period）で、Stripe を呼ばない", async () => {
+      const { token } = await createTestUser()
+      const promoApp = buildCheckoutApp(new Date("2027-01-31T00:00:00.000Z"), stripeBillingClient)
+
+      const res = await request(promoApp).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "month" })
+
+      expect(res.status).toBe(409)
+      expect(res.body).toEqual({
+        details: [{ code: CHECKOUT_BLOCK_ERROR_CODES.promoPeriod, message: expect.any(String), path: [] }],
+        error: expect.any(String),
+        status_code: 409,
+      })
+      expect(stripeBillingClient.createCustomer).not.toHaveBeenCalled()
+      expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
+    })
+
+    it("支払いの続いている決済の購読があれば 409（subscription_ongoing）", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({
+        endsAt: new Date("2027-01-01T00:00:00.000Z"),
+        plan: "pro",
+        source: "stripe",
+        startsAt: new Date("2026-12-01T00:00:00.000Z"),
+        status: "active",
+        stripeSubscriptionId: "sub_ongoing",
+        userId: user.id,
+      })
+
+      const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "year" })
+
+      expect(res.status).toBe(409)
+      expect(res.body.details[0].code).toBe(CHECKOUT_BLOCK_ERROR_CODES.subscriptionOngoing)
+      expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
+    })
+
+    it("決済をつないでいない環境では 503", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(buildCheckoutApp(null, null)).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "month" })
+
+      expect(res.status).toBe(503)
+      expect(res.body).toEqual({ error: expect.any(String), status_code: 503 })
+    })
+
+    it.each([[{}], [{ interval: "week" }]])("interval が月額・年額でない %j なら 400", async (body) => {
+      const { token } = await createTestUser()
+
+      const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send(body)
+
+      expect(res.status).toBe(400)
+      expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
+    })
+
+    it("トークンがない場合、401 を返す", async () => {
+      const res = await request(app).post("/api/billing/checkout-session").send({ interval: "month" })
+
+      expect(res.status).toBe(401)
+    })
+  })
+})

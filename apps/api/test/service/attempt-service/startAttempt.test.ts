@@ -20,7 +20,10 @@ import {
 const passageRepository = createMockPassageRepository()
 const readingAttemptRepository = createMockReadingAttemptRepository()
 const userRepository = createMockUserRepository()
-const userSubscriptionRepository = { findByUserId: vi.fn<UserSubscriptionRepository["findByUserId"]>() }
+const userSubscriptionRepository = {
+  findByUserId: vi.fn<UserSubscriptionRepository["findByUserId"]>(),
+  upsert: vi.fn<UserSubscriptionRepository["upsert"]>(),
+}
 const repo = { passageRepository, readingAttemptRepository, userRepository, userSubscriptionRepository }
 
 const eventTracker = new FakeEventTracker()
@@ -35,11 +38,15 @@ const PRIMARY = { fromPrimary: true }
  */
 const PRO_SUBSCRIPTION: UserSubscription = {
   id: 1,
+  cancelAtPeriodEnd: false,
   endsAt: null,
   note: null,
   plan: "pro",
   source: "manual",
   startsAt: new Date("2026-10-01T00:00:00.000Z"),
+  status: "active",
+  stripeSubscriptionId: null,
+  trialEndsAt: null,
   userId: 7,
   createdAt: new Date("2026-10-01T00:00:00.000Z"),
   updatedAt: new Date("2026-10-01T00:00:00.000Z"),

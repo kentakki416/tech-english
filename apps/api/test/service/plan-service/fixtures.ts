@@ -1,6 +1,6 @@
-import type { User, UserSubscription } from "@repo/domain"
+import type { StripeCustomer, User, UserSubscription } from "@repo/domain"
 
-import type { UserRepository, UserSubscriptionRepository } from "../../../src/repository"
+import type { StripeCustomerRepository, UserRepository, UserSubscriptionRepository } from "../../../src/repository"
 import { createMockReadingAttemptRepository as createBaseMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
 
 export const FIXED_NOW = new Date("2026-10-10T15:30:00.000Z")
@@ -20,15 +20,42 @@ export const USER: User = {
  */
 export const buildUserSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription => ({
   id: 1,
+  cancelAtPeriodEnd: false,
   endsAt: null,
   note: "テスター",
   plan: "pro",
   source: "manual",
   startsAt: new Date("2026-10-01T00:00:00.000Z"),
+  status: "active",
+  stripeSubscriptionId: null,
+  trialEndsAt: null,
   userId: USER.id,
   createdAt: new Date("2026-10-01T00:00:00.000Z"),
   updatedAt: new Date("2026-10-01T00:00:00.000Z"),
   ...overrides,
+})
+
+/**
+ * USER の Stripe の顧客（体験をまだ使っていない）
+ */
+export const buildStripeCustomer = (overrides: Partial<StripeCustomer> = {}): StripeCustomer => ({
+  id: 1,
+  stripeCustomerId: "cus_test",
+  trialUsedAt: null,
+  userId: USER.id,
+  createdAt: new Date("2026-10-01T00:00:00.000Z"),
+  updatedAt: new Date("2026-10-01T00:00:00.000Z"),
+  ...overrides,
+})
+
+/**
+ * StripeCustomerRepository の mock を作る。既定は顧客が無い
+ */
+export const createMockStripeCustomerRepository = () => ({
+  create: vi.fn<StripeCustomerRepository["create"]>(),
+  findByStripeCustomerId: vi.fn<StripeCustomerRepository["findByStripeCustomerId"]>().mockResolvedValue(null),
+  findByUserId: vi.fn<StripeCustomerRepository["findByUserId"]>().mockResolvedValue(null),
+  markTrialUsed: vi.fn<StripeCustomerRepository["markTrialUsed"]>(),
 })
 
 /**
@@ -50,6 +77,7 @@ export const createMockUserRepository = () => ({
  */
 export const createMockUserSubscriptionRepository = () => ({
   findByUserId: vi.fn<UserSubscriptionRepository["findByUserId"]>().mockResolvedValue(null),
+  upsert: vi.fn<UserSubscriptionRepository["upsert"]>(),
 })
 
 /**

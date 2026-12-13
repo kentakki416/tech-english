@@ -5,9 +5,57 @@ export const PLANS = ["free", "pro"] as const
 
 /**
  * - manual: 開発者がコマンドで付けた
- * - stripe: 決済（まだつないでいない）
+ * - stripe: 決済（Stripe のサブスク）
  */
 export const PLAN_SOURCES = ["manual", "stripe"] as const
+
+/**
+ * 購読の状態。Stripe のサブスクの status と同じ値で、手で付けた行は active
+ */
+export const SUBSCRIPTION_STATUSES = [
+  "active",
+  "canceled",
+  "incomplete",
+  "incomplete_expired",
+  "past_due",
+  "paused",
+  "trialing",
+  "unpaid",
+] as const
+
+/**
+ * 支払いの続いている（または払い直しを待っている）購読の状態
+ */
+export const ONGOING_SUBSCRIPTION_STATUSES = ["active", "past_due", "trialing"] as const
+
+/**
+ * 支払いの期間の単位（月額・年額）
+ */
+export const BILLING_INTERVALS = ["month", "year"] as const
+
+/**
+ * 決済に失敗した（past_due）購読でも Pro を続ける日数。失敗した請求の期間の始まりから数える
+ */
+export const PAYMENT_FAILURE_GRACE_DAYS = 7
+
+/**
+ * 年額の無料体験の日数。体験は 1 人 1 回
+ */
+export const YEARLY_TRIAL_DAYS = 7
+
+/**
+ * 申し込み（Checkout）を始められないときの理由（エラーの details の code）
+ */
+export const CHECKOUT_BLOCK_ERROR_CODES = {
+  /**
+   * 全員 Pro の期間（公開記念）の中
+   */
+  promoPeriod: "promo_period",
+  /**
+   * 支払いの続いている購読がもうある
+   */
+  subscriptionOngoing: "subscription_ongoing",
+} as const
 
 /**
  * Free の上限（Pro は無制限）

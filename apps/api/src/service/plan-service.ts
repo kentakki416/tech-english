@@ -1,7 +1,9 @@
 import {
   type DailyNewPassageUsage,
   type Entitlements,
+  findCheckoutBlockReason,
   getEntitlements,
+  isYearlyTrialAvailable,
   listLockedGrammarChapterKeys,
   type Plan,
   PLAN_LIMIT_ERROR_CODES,
@@ -9,15 +11,28 @@ import {
   type ResolvedPlan,
   resolvePlan,
   type User,
+  type UserSubscription,
 } from "@repo/domain"
 import { err, forbiddenError, ok, Result, unauthorizedError } from "@repo/errors"
 import type { EventTracker } from "@repo/events"
 
-import type { GrammarContentRepository, ReadingAttemptRepository, ReadOptions, UserRepository, UserSubscriptionRepository } from "../repository"
+import type {
+  GrammarContentRepository,
+  ReadingAttemptRepository,
+  ReadOptions,
+  StripeCustomerRepository,
+  UserRepository,
+  UserSubscriptionRepository,
+} from "../repository"
 
 export type UserPlanView = ResolvedPlan & {
+  checkout: { canStart: boolean, isYearlyTrialAvailable: boolean }
   entitlements: Entitlements
   plans: { entitlements: Entitlements, plan: Plan }[]
+  /**
+   * 決済（Stripe）の購読。無ければ null
+   */
+  subscription: (Pick<UserSubscription, "cancelAtPeriodEnd" | "status" | "trialEndsAt"> & { endsAt: Date }) | null
   usage: {
     dailyNewPassages: { limit: number | null, used: number }
   }
@@ -31,12 +46,13 @@ type PlanRepo = {
 
 /**
  * ユーザーの今のプランと終わる日時、プランでできること、今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限、すべてのプラン（PLANS の順）のできることを返す。
+ * あわせて、決済（Stripe）の購読（無ければ null）と、申し込みを始められるか（決済をつないでいない環境〈isBillingEnabled が false〉では false）・年額の無料体験を使えるかを返す。
  * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める。ユーザーが居なければ 401
  */
 export const getUserPlan = async (
   userId: number,
-  repo: PlanRepo,
-  deps: { now: Date, promoProUntil: Date | null },
+  repo: PlanRepo & { stripeCustomerRepository: StripeCustomerRepository },
+  deps: { isBillingEnabled: boolean, now: Date, promoProUntil: Date | null },
 ): Promise<Result<UserPlanView>> => {
   /**
    * 「今日」を決めるのにタイムゾーンが要るので、先にユーザーを読む
@@ -44,18 +60,24 @@ export const getUserPlan = async (
   const user = await repo.userRepository.findById(userId)
   if (!user) return err(unauthorizedError("User not found"))
 
-  const [subscription, newPassageCountStartedToday] = await Promise.all([
+  const [subscription, newPassageCountStartedToday, stripeCustomer] = await Promise.all([
     repo.userSubscriptionRepository.findByUserId(userId),
     repo.readingAttemptRepository.countNewPassagesStartedOn(userId, { now: deps.now, timeZone: user.timezone }),
+    repo.stripeCustomerRepository.findByUserId(userId),
   ])
 
   const resolvedPlan = resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription })
   const entitlements = getEntitlements(resolvedPlan.plan)
+  const canStartCheckout = deps.isBillingEnabled && findCheckoutBlockReason({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }) === null
   return ok({
+    checkout: { canStart: canStartCheckout, isYearlyTrialAvailable: isYearlyTrialAvailable(stripeCustomer?.trialUsedAt ?? null) },
     endsAt: resolvedPlan.endsAt,
     entitlements,
     plan: resolvedPlan.plan,
     plans: PLANS.map(plan => ({ entitlements: getEntitlements(plan), plan })),
+    subscription: subscription !== null && subscription.source === "stripe" && subscription.endsAt !== null
+      ? { cancelAtPeriodEnd: subscription.cancelAtPeriodEnd, endsAt: subscription.endsAt, status: subscription.status, trialEndsAt: subscription.trialEndsAt }
+      : null,
     usage: { dailyNewPassages: { limit: entitlements.dailyNewPassageLimit, used: newPassageCountStartedToday } },
   })
 }

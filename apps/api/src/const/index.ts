@@ -5,10 +5,16 @@ const DEV_ONLY_PUBLIC_PATHS = process.env.NODE_ENV !== "production"
   ? ["/api/auth/dev-login", "/media"]
   : []
 
+/**
+ * Stripe の webhook の受け口（Stripe が呼ぶので認証の対象外）
+ */
+export const STRIPE_WEBHOOK_PATH = "/api/billing/webhook"
+
 export const PUBLIC_PATHS: readonly string[] = [
   "/api/auth/github",
   "/api/auth/google",
   "/api/auth/refresh",
+  STRIPE_WEBHOOK_PATH,
   "/api/grammar",
   "/api/health",
   "/api/trial",

@@ -1,4 +1,8 @@
-import type { PLAN_LIMIT_ERROR_CODES, PLAN_SOURCES, PLANS } from "../const/plan"
+import type { BILLING_INTERVALS, CHECKOUT_BLOCK_ERROR_CODES, PLAN_LIMIT_ERROR_CODES, PLAN_SOURCES, PLANS, SUBSCRIPTION_STATUSES } from "../const/plan"
+
+export type BillingInterval = (typeof BILLING_INTERVALS)[number]
+
+export type CheckoutBlockReason = keyof typeof CHECKOUT_BLOCK_ERROR_CODES
 
 export type Plan = (typeof PLANS)[number]
 
@@ -6,16 +10,62 @@ export type PlanLimitErrorCode = (typeof PLAN_LIMIT_ERROR_CODES)[keyof typeof PL
 
 export type PlanSource = (typeof PLAN_SOURCES)[number]
 
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
+
 export type UserSubscription = {
   id: number
   /**
-   * null は期限なし。この時刻ちょうどから Free
+   * 解約を予約したか（今の期間の終わりで止まる）
+   */
+  cancelAtPeriodEnd: boolean
+  /**
+   * null は期限なし。この時刻ちょうどから Free。Stripe の購読では今の請求の期間の終わり
    */
   endsAt: Date | null
   note: string | null
   plan: Plan
   source: PlanSource
+  /**
+   * Stripe の購読では今の請求の期間の始まり
+   */
   startsAt: Date
+  status: SubscriptionStatus
+  /**
+   * 手で付けた行は null
+   */
+  stripeSubscriptionId: string | null
+  /**
+   * 体験の無い購読は null
+   */
+  trialEndsAt: Date | null
+  userId: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+/**
+ * プランの変更の履歴の 1 行（user_plan_changes テーブル）。reason は手のときはメモ、Stripe のときはイベントの種類
+ */
+export type UserPlanChange = {
+  id: number
+  changedAt: Date
+  endsAt: Date | null
+  fromPlan: Plan
+  reason: string | null
+  source: PlanSource
+  toPlan: Plan
+  userId: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+/**
+ * ユーザーの Stripe の顧客（stripe_customers テーブルの 1 行）
+ */
+export type StripeCustomer = {
+  id: number
+  stripeCustomerId: string
+  trialUsedAt: Date | null
   userId: number
   createdAt: Date
   updatedAt: Date

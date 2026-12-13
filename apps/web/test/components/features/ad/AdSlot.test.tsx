@@ -55,10 +55,12 @@ const ENTITLEMENTS = {
  * shouldShowAds（広告を出すか）と、今日始めた新しい問題の数（dailyNewPassagesUsed。省くと 1）を api が返したときの、自分のプランのレスポンスを作る
  */
 const buildUserPlan = (shouldShowAds: boolean, dailyNewPassagesUsed = 1): GetUserPlanResponse => ({
+  checkout: { can_start: true, is_yearly_trial_available: true },
   ends_at: null,
   entitlements: { ...ENTITLEMENTS, should_show_ads: shouldShowAds },
   plan: shouldShowAds ? "free" : "pro",
   plans: [],
+  subscription: null,
   usage: { daily_new_passages: { limit: 2, used: dailyNewPassagesUsed } },
 })
 

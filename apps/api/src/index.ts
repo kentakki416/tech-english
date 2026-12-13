@@ -15,6 +15,8 @@ import { GitHubOAuthClient } from "./client/github-oauth"
 import { GitHubRepositoryClient } from "./client/github-repository"
 import { GoogleOAuthClient } from "./client/google-oauth"
 import { PageFetcher } from "./client/page-fetcher"
+import { StripeBillingClient } from "./client/stripe-billing"
+import { STRIPE_WEBHOOK_PATH } from "./const"
 import { AdminAuthDevLoginController } from "./controller/admin/auth/dev-login"
 import { AdminAuthGoogleController } from "./controller/admin/auth/google"
 import { AdminAuthLogoutController } from "./controller/admin/auth/logout"
@@ -61,6 +63,9 @@ import { AuthGitHubController } from "./controller/auth/github"
 import { AuthGoogleController } from "./controller/auth/google"
 import { AuthLogoutController } from "./controller/auth/logout"
 import { AuthRefreshController } from "./controller/auth/refresh"
+import { BillingCheckoutSessionController } from "./controller/billing/checkout-session"
+import { BillingPortalSessionController } from "./controller/billing/portal-session"
+import { BillingWebhookController } from "./controller/billing/webhook"
 import { DictionaryLookupController } from "./controller/dictionary/lookup"
 import { EventCreateController } from "./controller/event/create"
 import { GrammarCatalogController } from "./controller/grammar/catalog"
@@ -123,10 +128,13 @@ import {
   DrizzleSourceCollectionRunRepository,
   DrizzleSourceRepository,
   DrizzleStreakRescueRepository,
+  DrizzleStripeCustomerRepository,
+  DrizzleStripeWebhookEventRepository,
   DrizzleTagRepository,
   DrizzleTransactionRunner,
   DrizzleUrlImportRepository,
   DrizzleUserGoalRepository,
+  DrizzleUserPlanChangeRepository,
   DrizzleUserRepository,
   DrizzleUserSubscriptionRepository,
   DrizzleVocabularyRepository,
@@ -136,6 +144,7 @@ import { IoRedisHealthRepository, IoRedisRefreshTokenRepository, IoRedisUrlImpor
 import { adminRouter, mountAdminApi } from "./routes/admin-router"
 import { attemptRouter } from "./routes/attempt-router"
 import { authRouter } from "./routes/auth-router"
+import { billingRouter } from "./routes/billing-router"
 import { dictionaryRouter } from "./routes/dictionary-router"
 import { eventRouter } from "./routes/event-router"
 import { grammarProgressRouter } from "./routes/grammar-progress-router"
@@ -178,6 +187,9 @@ const grammarProgressRepository = new DrizzleGrammarProgressRepository(db)
 const learningPathRepository = new DrizzleLearningPathRepository(db)
 const userGoalRepository = new DrizzleUserGoalRepository(db)
 const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(db)
+const userPlanChangeRepository = new DrizzleUserPlanChangeRepository(db)
+const stripeCustomerRepository = new DrizzleStripeCustomerRepository(db)
+const stripeWebhookEventRepository = new DrizzleStripeWebhookEventRepository(db)
 const reminderSettingRepository = new DrizzleReminderSettingRepository(db)
 const vocabularyRepository = new DrizzleVocabularyRepository(db)
 const wordAudioRepository = new DrizzleWordAudioRepository(db)
@@ -209,6 +221,22 @@ const gitHubRepositoryClient = new GitHubRepositoryClient(env.GITHUB_LICENSE_TOK
  * 連絡先の URL は、未設定なら web のトップ（どの環境でも設定してある FRONTEND_URL）にする。api の実行環境に env を足さずに済ませるため
  */
 const pageFetcher = new PageFetcher(env.COLLECT_WEB_CONTACT_URL ?? env.FRONTEND_URL)
+/**
+ * Stripe の env が無い環境（手元・CI）でも起動し、決済の API だけが 503 を返す
+ */
+const stripeBillingClient = env.STRIPE_SECRET_KEY !== undefined
+  && env.STRIPE_WEBHOOK_SECRET !== undefined
+  && env.STRIPE_PRICE_ID_MONTHLY !== undefined
+  && env.STRIPE_PRICE_ID_YEARLY !== undefined
+  ? new StripeBillingClient({
+    priceIds: { month: env.STRIPE_PRICE_ID_MONTHLY, year: env.STRIPE_PRICE_ID_YEARLY },
+    secretKey: env.STRIPE_SECRET_KEY,
+    webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+  })
+  : null
+if (stripeBillingClient === null) {
+  logger.warn("Stripe is not configured; billing API returns 503")
+}
 
 const audioPublicUrlBase = resolveAudioPublicUrlBase({
   audioPublicUrlBase: env.AUDIO_PUBLIC_URL_BASE,
@@ -239,7 +267,7 @@ const authGoogleController = new AuthGoogleController(
 const authRefreshController = new AuthRefreshController(refreshTokenRepository, userRepository)
 const authLogoutController = new AuthLogoutController(refreshTokenRepository)
 
-const userDeleteController = new UserDeleteController(userRepository, refreshTokenRepository)
+const userDeleteController = new UserDeleteController(userRepository, refreshTokenRepository, stripeCustomerRepository, stripeBillingClient)
 const userGetController = new UserGetController(userRepository)
 const userUpdateController = new UserUpdateController(userRepository)
 
@@ -260,9 +288,32 @@ const userPutGoalController = new UserPutGoalController(userGoalRepository, user
 const planPromoProUntil = env.PLAN_PROMO_PRO_UNTIL === undefined ? null : new Date(env.PLAN_PROMO_PRO_UNTIL)
 const userGetPlanController = new UserGetPlanController(
   readingAttemptRepository,
+  stripeCustomerRepository,
   userRepository,
   userSubscriptionRepository,
-  planPromoProUntil,
+  { isBillingEnabled: stripeBillingClient !== null, promoProUntil: planPromoProUntil },
+)
+
+const billingCheckoutSessionController = new BillingCheckoutSessionController(
+  stripeCustomerRepository,
+  userRepository,
+  userSubscriptionRepository,
+  { frontendUrl: env.FRONTEND_URL, promoProUntil: planPromoProUntil, stripeBillingClient },
+)
+const billingPortalSessionController = new BillingPortalSessionController(
+  stripeCustomerRepository,
+  { frontendUrl: env.FRONTEND_URL, stripeBillingClient },
+)
+const billingWebhookController = new BillingWebhookController(
+  {
+    stripeCustomerRepository,
+    stripeWebhookEventRepository,
+    transactionRunner,
+    userPlanChangeRepository,
+    userRepository,
+    userSubscriptionRepository,
+  },
+  stripeBillingClient,
 )
 
 const userProgressController = new UserProgressController(
@@ -526,6 +577,11 @@ app.use(
   })
 )
 
+/**
+ * Stripe の webhook の署名は生の body で確かめるので、このパスだけ express.json() より前に Buffer で受ける
+ * （body を読んだ後の express.json() は何もしない）
+ */
+app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }))
 app.use(express.json())
 
 app.use(authMiddleware)
@@ -649,6 +705,14 @@ app.use(
     putReminder: userPutReminderController,
     stats: userStatsController,
     update: userUpdateController,
+  })
+)
+app.use(
+  "/api/billing",
+  billingRouter({
+    checkoutSession: billingCheckoutSessionController,
+    portalSession: billingPortalSessionController,
+    webhook: billingWebhookController,
   })
 )
 app.use(

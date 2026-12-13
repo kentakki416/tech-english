@@ -1,8 +1,9 @@
 import { User } from "@repo/domain"
-import { err, ok, Result, unauthorizedError } from "@repo/errors"
+import { err, ok, Result, serviceUnavailableError, unauthorizedError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import { RefreshTokenRepository, UserRepository } from "../repository"
+import type { IStripeBillingClient } from "../client/stripe-billing"
+import { RefreshTokenRepository, StripeCustomerRepository, UserRepository } from "../repository"
 
 type RefreshVerifier = (token: string) => { jti: string; userId: number } | null
 
@@ -59,13 +60,16 @@ export const updateUserTimezone = async (
 }
 
 /**
- * ユーザーを削除し、渡された refresh token が本人のものなら失効させる。既に無いユーザーでも成功を返す
+ * ユーザーを削除し、渡された refresh token が本人のものなら失効させる。既に無いユーザーでも成功を返す。
+ * Stripe の顧客があれば、削除の前に終わっていない購読をすべて即時に解約し、解約に失敗したら throw して削除しない。
+ * 顧客があるのに決済をつないでいない（解約できない）環境では 503 を返して削除しない
  */
 export const deleteUser = async (
   userId: number,
   input: { refreshToken?: string },
-  repo: { refreshTokenRepository: RefreshTokenRepository; userRepository: UserRepository },
-  verifier: RefreshVerifier
+  repo: { refreshTokenRepository: RefreshTokenRepository; stripeCustomerRepository: StripeCustomerRepository; userRepository: UserRepository },
+  verifier: RefreshVerifier,
+  deps: { stripeBillingClient: IStripeBillingClient | null },
 ): Promise<Result<void>> => {
   /**
    * 既に無いユーザーでも成功にする（二重送信・削除済みの端末から呼ばれても同じ結果になる）。
@@ -73,6 +77,14 @@ export const deleteUser = async (
    */
   const user = await repo.userRepository.findById(userId)
   if (user) {
+    /**
+     * 先に消すと、Stripe の請求だけが続き、利用者は解約の画面にも入れなくなる
+     */
+    const customer = await repo.stripeCustomerRepository.findByUserId(userId)
+    if (customer !== null) {
+      if (deps.stripeBillingClient === null) return err(serviceUnavailableError("Billing is not configured"))
+      await deps.stripeBillingClient.cancelUnfinishedSubscriptions(customer.stripeCustomerId)
+    }
     await repo.userRepository.deleteById(userId)
   }
 
