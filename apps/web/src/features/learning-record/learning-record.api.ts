@@ -1,12 +1,12 @@
 import "server-only"
 
 import {
-  type GetUserAttemptsResponse,
-  getUserAttemptsResponseSchema,
   type GetUserCalendarResponse,
   getUserCalendarResponseSchema,
   type GetUserGoalResponse,
   getUserGoalResponseSchema,
+  type GetUserHistoryResponse,
+  getUserHistoryResponseSchema,
   type GetUserStatsResponse,
   getUserStatsResponseSchema,
   type UpdateUserGoalRequest,
@@ -29,13 +29,6 @@ const buildSearchParams = (query: Record<string, number | string | undefined>): 
 
 export const learningRecordApi = {
   /**
-   * 自分が提出した挑戦の一覧を、新しい順に 20 件ずつ api から取得する。cursor で続きを、date でその日の挑戦だけを取る
-   */
-  getAttempts: async (query: { cursor?: number, date?: string } = {}): Promise<GetUserAttemptsResponse> => {
-    const raw = await apiClient.get<unknown>(`/api/user/attempts?${buildSearchParams(query)}`)
-    return getUserAttemptsResponseSchema.parse(raw)
-  },
-  /**
    * 自分の学習カレンダー（日ごとの学習の量）を、from〜to の範囲で api から取得する。範囲を省略すると年表示（直近 53 週）の範囲を api が決める
    */
   getCalendar: async (range?: { from: string, to: string }): Promise<GetUserCalendarResponse> => {
@@ -48,6 +41,13 @@ export const learningRecordApi = {
   getGoal: async (): Promise<GetUserGoalResponse> => {
     const raw = await apiClient.get<unknown>("/api/user/goal")
     return getUserGoalResponseSchema.parse(raw)
+  },
+  /**
+   * 自分の学習履歴（読解・文法・単語帳）を、学習した日の新しい順に 10 日ずつ api から取得する。before でその日より前の続きを、date でその日だけを取る
+   */
+  getHistory: async (query: { before?: string, date?: string } = {}): Promise<GetUserHistoryResponse> => {
+    const raw = await apiClient.get<unknown>(`/api/user/history?${buildSearchParams(query)}`)
+    return getUserHistoryResponseSchema.parse(raw)
   },
   /**
    * 自分の学習の統計（目標・XP の累計など。数えるのは提出した挑戦だけ）を api から取得する

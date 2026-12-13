@@ -1,5 +1,6 @@
 import {
   addDaysToDate,
+  buildStudyHistoryDays,
   buildWeeklyStudyPlanDays,
   calculateStreakWithRescues,
   calculateXpTotal,
@@ -8,6 +9,9 @@ import {
   convertStudySecondsToLevel,
   countDaysBetween,
   getWeekRange,
+  type GrammarCatalog,
+  type GrammarSectionStudy,
+  type GrammarTestStudy,
   isPlannedStudyDate,
   listCompletedUnits,
   type PathUnitProgress,
@@ -17,10 +21,12 @@ import {
   STREAK_RESCUE_EARN_INTERVAL,
   STREAK_RESCUE_MAX,
   type StudyPlanDay,
+  type StudyHistoryEntry,
   type StudySchedule,
   type SubmittedReadingAttempt,
   type User,
   type UserGoal,
+  type VocabularyStudyDay,
   type WeekRange,
 } from "@repo/domain"
 import { badRequestError, err, ok, Result, unauthorizedError } from "@repo/errors"
@@ -145,6 +151,26 @@ export type UserCalendar = {
 export type UserAttempts = {
   attempts: LearningRecordAttemptView[]
   nextCursor: number | null
+}
+
+/**
+ * 学習履歴の 1 行。time は文法・単語帳の行の最後の活動の時刻 HH:mm（リクエスト時点の users.timezone）。
+ * 文法の行の title は、今のカタログに無い（見えない章の）節・章末テストなら null
+ */
+export type StudyHistoryEntryView =
+  | (LearningRecordAttemptView & { kind: "reading" })
+  | (Omit<GrammarSectionStudy, "lastActivityAt"> & { time: string; title: string | null })
+  | (Omit<GrammarTestStudy, "lastActivityAt"> & { time: string; title: string | null })
+  | (Omit<VocabularyStudyDay, "lastReviewedAt"> & { kind: "vocabulary"; time: string })
+
+export type StudyHistoryDayView = { date: string; entries: StudyHistoryEntryView[]; studySeconds: number }
+
+export type UserStudyHistory = {
+  days: StudyHistoryDayView[]
+  /**
+   * 返した最後の日。続きが無ければ null
+   */
+  nextCursor: string | null
 }
 
 type LearningRecordRepo = {
@@ -390,6 +416,8 @@ export const getUserCalendar = async (
       cardCount: summary?.cardCount ?? 0,
       correctCount: summary?.correctCount ?? 0,
       date,
+      grammarSectionCount: summary?.grammarSectionCount ?? 0,
+      grammarTestCount: summary?.grammarTestCount ?? 0,
       isPlanned: isPlannedStudyDate(savedSchedule, date),
       level,
       questionCount: summary?.questionCount ?? 0,
@@ -424,5 +452,96 @@ export const getUserAttempts = async (
   return ok({
     attempts: page.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
     nextCursor: hasNext ? page[page.length - 1].id : null,
+  })
+}
+
+/**
+ * 文法の節と章末テストのキーから、その題名を引く Map を作る
+ */
+const buildGrammarTitleByKey = (catalog: GrammarCatalog): Map<string, string> =>
+  new Map(
+    catalog.parts.flatMap((part) => part.chapters).flatMap((chapter) => [
+      ...chapter.sections.map((section) => [section.key, section.title] as const),
+      [chapter.test.key, chapter.test.title] as const,
+    ]),
+  )
+
+/**
+ * 学習した日（昇順）から、before より前の日を新しい順に limit 日選ぶ。より前の日が残っていれば hasNext を true にする
+ */
+const selectStudyHistoryDates = (studyDates: readonly string[], query: { before?: string; limit: number }): { dates: string[]; hasNext: boolean } => {
+  const { before } = query
+  const candidates = before === undefined ? studyDates : studyDates.filter((date) => date < before)
+  return {
+    dates: candidates.slice(Math.max(candidates.length - query.limit, 0)).reverse(),
+    hasNext: candidates.length > query.limit,
+  }
+}
+
+/**
+ * 学習履歴の 1 行を、題名と時刻（timeZone の HH:mm）を付けた表示の形にする
+ */
+const convertStudyHistoryEntryToView = (
+  entry: StudyHistoryEntry<LearningRecordAttemptView>,
+  grammarTitleByKey: Map<string, string>,
+  timeZone: string,
+): StudyHistoryEntryView => {
+  switch (entry.kind) {
+  case "reading":
+    return { ...entry.attempt, kind: "reading" }
+  case "grammar_section":
+  case "grammar_test": {
+    const { lastActivityAt, ...study } = entry
+    return { ...study, time: formatTimeInTimeZone(lastActivityAt, timeZone), title: grammarTitleByKey.get(entry.sectionKey) ?? null }
+  }
+  case "vocabulary": {
+    const { lastReviewedAt, ...study } = entry
+    return { ...study, time: formatTimeInTimeZone(lastReviewedAt, timeZone) }
+  }
+  }
+}
+
+/**
+ * ユーザーの学習履歴（読解の提出・文法の活動・単語帳の答え）を、学習した日ごとに新しい順で返す。date を渡せばその日だけ、
+ * 渡さなければ before より前の学習した日を limit 日ずつ返し、続きがあれば次の cursor（返した最後の日）も返す。ユーザーが無ければ 401
+ */
+export const getUserStudyHistory = async (
+  userId: number,
+  query: { before?: string; date?: string; limit: number },
+  repo: { grammarContentRepository: GrammarContentRepository; learningRecordRepository: LearningRecordRepository; userRepository: UserRepository },
+): Promise<Result<UserStudyHistory>> => {
+  const userResult = await findUser(userId, repo)
+  if (!userResult.ok) return userResult
+  const user = userResult.value
+
+  const page = query.date === undefined
+    ? selectStudyHistoryDates(await repo.learningRecordRepository.findStudyDates(userId), { before: query.before, limit: query.limit })
+    : { dates: [query.date], hasNext: false }
+  if (page.dates.length === 0) return ok({ days: [], nextCursor: null })
+  /**
+   * 選んだ日は学習した日の連続した並びなので、最初と最後の日の範囲にある活動は選んだ日のものだけ
+   */
+  const range = { from: page.dates[page.dates.length - 1], to: page.dates[0] }
+
+  const [attempts, grammarRecords, vocabularyDays, catalog] = await Promise.all([
+    repo.learningRecordRepository.findSubmittedAttempts(userId, { range }),
+    repo.learningRecordRepository.findGrammarStudyRecords(userId, range),
+    repo.learningRecordRepository.summarizeVocabularyByDate(userId, range),
+    repo.grammarContentRepository.getCatalog(),
+  ])
+  const grammarTitleByKey = buildGrammarTitleByKey(catalog)
+  const days = buildStudyHistoryDays({
+    attempts: attempts.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
+    grammarRecords,
+    vocabularyDays,
+  })
+
+  return ok({
+    days: days.map((day) => ({
+      date: day.date,
+      entries: day.entries.map((entry) => convertStudyHistoryEntryToView(entry, grammarTitleByKey, user.timezone)),
+      studySeconds: day.studySeconds,
+    })),
+    nextCursor: page.hasNext ? range.from : null,
   })
 }
