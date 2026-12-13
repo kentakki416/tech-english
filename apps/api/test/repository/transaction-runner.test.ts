@@ -36,5 +36,30 @@ describe("TransactionRunner", () => {
 
       expect(await userRepository.findByEmail("rollback@example.com")).toBeNull()
     })
+
+    it("lockTimeoutMs を渡すと、ほかのトランザクションが持つ行のロックを待ち続けずに throw する（lock_not_available）", async () => {
+      const user = await userRepository.create({ email: "lock@example.com" })
+      let markLocked: () => void = () => undefined
+      const locked = new Promise<void>((resolve) => {
+        markLocked = resolve
+      })
+      let releaseLock: () => void = () => undefined
+      const released = new Promise<void>((resolve) => {
+        releaseLock = resolve
+      })
+      const holder = transactionRunner.run(async (tx) => {
+        await userRepository.lockUser(user.id, tx)
+        markLocked()
+        await released
+      })
+      await locked
+
+      await expect(
+        transactionRunner.run(async (tx) => userRepository.lockUser(user.id, tx), { lockTimeoutMs: 100 }),
+      ).rejects.toMatchObject({ cause: expect.objectContaining({ code: "55P03" }) })
+
+      releaseLock()
+      await holder
+    })
   })
 })

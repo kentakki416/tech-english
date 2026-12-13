@@ -20,6 +20,7 @@ export const USER: User = {
  */
 export const buildUserSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription => ({
   id: 1,
+  billingInterval: null,
   cancelAtPeriodEnd: false,
   endsAt: null,
   note: "テスター",

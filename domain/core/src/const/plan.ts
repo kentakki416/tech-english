@@ -39,14 +39,24 @@ export const BILLING_INTERVALS = ["month", "year"] as const
 export const PAYMENT_FAILURE_GRACE_DAYS = 7
 
 /**
+ * 更新する（解約を予約していない）active・trialing の決済の購読を、請求の期間の終わりの後も Pro にしておく日数。
+ * 更新を知らせる webhook が遅れたり届かなかったりしても、払っている人をすぐ Free にしないため
+ */
+export const SUBSCRIPTION_RENEWAL_GRACE_DAYS = 1
+
+/**
  * 年額の無料体験の日数。体験は 1 人 1 回
  */
 export const YEARLY_TRIAL_DAYS = 7
 
 /**
- * 申し込み（Checkout）を始められないときの理由（エラーの details の code）
+ * 申し込み（Checkout）を始められないときの理由の code（409 のエラーの details の code と、プランの API の checkout.block_reason）
  */
 export const CHECKOUT_BLOCK_ERROR_CODES = {
+  /**
+   * 決済をつないでいない（Stripe の env が無い）環境。申し込みの API は 409 でなく 503 を返す
+   */
+  billingUnavailable: "billing_unavailable",
   /**
    * 全員 Pro の期間（公開記念）の中
    */

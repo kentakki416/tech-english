@@ -89,6 +89,7 @@ beforeEach(async () => {
   await cleanupTestRedis()
   vi.clearAllMocks()
   stripeBillingClient.cancelUnfinishedSubscriptions.mockResolvedValue(undefined)
+  stripeBillingClient.expireOpenCheckoutSessions.mockResolvedValue(undefined)
 })
 
 afterAll(async () => {
@@ -132,7 +133,7 @@ describe("DELETE /api/user", () => {
       expect(await countUserOwnedRows(otherUser.id)).toEqual(otherRowsBefore)
     })
 
-    it("Stripe の顧客があれば、その顧客の購読を解約してからユーザーを消す。プランの変更の履歴は消さずに残す", async () => {
+    it("Stripe の顧客があれば、その顧客の開いている申し込みを閉じ、購読を解約してからユーザーを消す。プランの変更の履歴は消さずに残す", async () => {
       const { token, user } = await createTestUser()
       await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_delete_target", userId: user.id })
       await testDb.insert(userPlanChanges).values({
@@ -151,6 +152,7 @@ describe("DELETE /api/user", () => {
         .send({ confirmation: CONFIRMATION })
 
       expect(res.status).toBe(204)
+      expect(stripeBillingClient.expireOpenCheckoutSessions).toHaveBeenCalledWith("cus_delete_target")
       expect(stripeBillingClient.cancelUnfinishedSubscriptions).toHaveBeenCalledWith("cus_delete_target")
       expect(await hasUserRow(user.id)).toBe(false)
       expect(await testDb.$count(stripeCustomers, eq(stripeCustomers.userId, user.id))).toBe(0)
@@ -166,6 +168,7 @@ describe("DELETE /api/user", () => {
         .send({ confirmation: CONFIRMATION })
 
       expect(res.status).toBe(204)
+      expect(stripeBillingClient.expireOpenCheckoutSessions).not.toHaveBeenCalled()
       expect(stripeBillingClient.cancelUnfinishedSubscriptions).not.toHaveBeenCalled()
     })
 

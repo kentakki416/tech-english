@@ -1,6 +1,6 @@
 import Stripe from "stripe"
 
-import { type BillingInterval, isSubscriptionStatus, type SubscriptionStatus } from "@repo/domain"
+import { BILLING_INTERVALS, type BillingInterval, isSubscriptionStatus, type SubscriptionStatus } from "@repo/domain"
 
 /**
  * Stripe の購読の、tech-english が使う項目。期間は購読の項目（1 つだけ）の今の請求の期間
@@ -14,9 +14,19 @@ export type StripeSubscriptionSnapshot = {
   currentPeriodEnd: Date
   currentPeriodStart: Date
   customerId: string
+  interval: BillingInterval
   status: SubscriptionStatus
   trialEnd: Date | null
   trialStart: Date | null
+}
+
+/**
+ * 完了した Checkout Session の、tech-english が使う項目。subscription は Session でできた購読で、amount は次の請求の金額
+ * （Price の 1 つあたりの金額 × 数。通貨の最小の単位で、円なら円）
+ */
+export type StripeCompletedCheckoutSession = {
+  customerId: string | null
+  subscription: StripeSubscriptionSnapshot & { amount: number, currency: string }
 }
 
 /**
@@ -55,26 +65,47 @@ export interface IStripeBillingClient {
    */
   cancelUnfinishedSubscriptions(customerId: string): Promise<void>
   /**
-   * 購読の申し込みの Checkout Session を作り、その画面の URL を返す。規約への同意を必須にし、trialEndsAt があれば無料体験を付ける
+   * 購読の申し込みの Checkout Session を作り、その画面の URL を返す。規約への同意を必須にし、trialEndsAt があれば無料体験を付ける。
+   * Session は作ってから CHECKOUT_SESSION_LIFETIME_MINUTES 分で閉じる
    */
   createCheckoutSessionUrl(input: CreateCheckoutSessionInput): Promise<string>
   /**
-   * ユーザーの Stripe の顧客を作り、顧客 ID を返す。同じユーザーで続けて呼んでも（24 時間の中なら）同じ顧客を返す
+   * ユーザーの Stripe の顧客を作り、顧客 ID を返す。同じユーザー（ID と作った時刻が同じ）で続けて呼んでも（24 時間の中なら）同じ顧客を返す
    */
-  createCustomer(userId: number): Promise<string>
+  createCustomer(user: { createdAt: Date, id: number }): Promise<string>
   /**
    * 顧客の Customer Portal（解約・カードの変更）の Session を作り、その画面の URL を返す
    */
   createPortalSessionUrl(input: { customerId: string, returnUrl: string }): Promise<string>
   /**
+   * 顧客の開いている（open の）Checkout Session を、すべて閉じて完了できなくする。Stripe の呼び出しに失敗したら throw する
+   */
+  expireOpenCheckoutSessions(customerId: string): Promise<void>
+  /**
+   * 顧客のすべての購読（終わったものも含む）の状態を返す。tech-english の知らない状態があれば throw する
+   */
+  listSubscriptionStatuses(customerId: string): Promise<SubscriptionStatus[]>
+  /**
    * webhook の生の body と stripe-signature ヘッダの署名を確かめ、イベントを返す。署名が無い・違うときは null を返す
    */
   parseWebhookEvent(payload: Buffer, signature: string | undefined): StripeWebhookEvent | null
   /**
-   * 購読を Stripe から読み、今の状態を返す。tech-english の知らない状態のときは throw する
+   * 完了した Checkout Session とその購読を Stripe から読んで返す。Session が無い・完了していない・購読ができていないときは null
+   */
+  retrieveCompletedCheckoutSession(sessionId: string): Promise<StripeCompletedCheckoutSession | null>
+  /**
+   * 購読を Stripe から読み、今の状態を返す。再試行せず、SUBSCRIPTION_RETRIEVE_TIMEOUT_MS ミリ秒で打ち切って throw する。
+   * tech-english の知らない状態・支払いの期間の単位のときも throw する
    */
   retrieveSubscription(subscriptionId: string): Promise<StripeSubscriptionSnapshot>
 }
+
+/**
+ * 申し込みの Checkout Session を開いておける分数。Stripe が受けるのは 30 分から 24 時間で、時計のずれで 30 分を割らないよう余裕を持たせる
+ */
+const CHECKOUT_SESSION_LIFETIME_MINUTES = 60
+
+const SUBSCRIPTION_RETRIEVE_TIMEOUT_MS = 5_000
 
 /**
  * Stripe の返す ID か展開されたオブジェクトから ID を取り出す。無ければ null
@@ -108,6 +139,36 @@ const findEventSubscriptionReference = (event: Stripe.Event): Pick<StripeWebhook
  */
 const convertUnixSecondsToDate = (seconds: number | null): Date | null => (seconds === null ? null : new Date(seconds * 1000))
 
+/**
+ * 購読の項目（1 つだけ）を返す。項目が無ければ throw する
+ */
+const findSubscriptionItem = (subscription: Stripe.Subscription): Stripe.SubscriptionItem => {
+  const [item] = subscription.items.data
+  if (item === undefined) throw new Error(`Subscription has no item: ${subscription.id}`)
+  return item
+}
+
+/**
+ * Stripe の購読を、tech-english が使う項目（StripeSubscriptionSnapshot）に写す。知らない状態・支払いの期間の単位なら throw する
+ */
+const convertSubscriptionToSnapshot = (subscription: Stripe.Subscription): StripeSubscriptionSnapshot => {
+  if (!isSubscriptionStatus(subscription.status)) throw new Error(`Unknown subscription status: ${subscription.status}`)
+  const item = findSubscriptionItem(subscription)
+  const interval = BILLING_INTERVALS.find((value) => value === item.price.recurring?.interval)
+  if (interval === undefined) throw new Error(`Unsupported billing interval: ${subscription.id}`)
+  return {
+    id: subscription.id,
+    cancelAtPeriodEnd: subscription.cancel_at_period_end || subscription.cancel_at !== null,
+    currentPeriodEnd: new Date(item.current_period_end * 1000),
+    currentPeriodStart: new Date(item.current_period_start * 1000),
+    customerId: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
+    interval,
+    status: subscription.status,
+    trialEnd: convertUnixSecondsToDate(subscription.trial_end),
+    trialStart: convertUnixSecondsToDate(subscription.trial_start),
+  }
+}
+
 export class StripeBillingClient implements IStripeBillingClient {
   private _priceIds: Record<BillingInterval, string>
   private _stripe: Stripe
@@ -140,6 +201,7 @@ export class StripeBillingClient implements IStripeBillingClient {
         terms_of_service_acceptance: { message: input.termsOfServiceMessage },
       },
       customer: input.customerId,
+      expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_SESSION_LIFETIME_MINUTES * 60,
       line_items: [{ price: this._priceIds[input.interval], quantity: 1 }],
       locale: "ja",
       metadata,
@@ -157,13 +219,14 @@ export class StripeBillingClient implements IStripeBillingClient {
     return session.url
   }
 
-  public async createCustomer(userId: number): Promise<string> {
+  public async createCustomer(user: { createdAt: Date, id: number }): Promise<string> {
     const customer = await this._stripe.customers.create(
-      { metadata: { user_id: String(userId) } },
+      { metadata: { user_id: String(user.id) } },
       /**
-       * 申し込みのボタンを続けて押されても顧客を 2 つ作らない
+       * 申し込みのボタンを続けて押されても顧客を 2 つ作らない。ユーザー ID だけだと、同じ Stripe のアカウントを使うほかの環境
+       * （ほかの DB）の同じ ID のユーザーと鍵が重なり、その人の顧客を返してしまうので、ユーザーを作った時刻も入れる
        */
-      { idempotencyKey: `create-customer-user-${userId}` },
+      { idempotencyKey: `create-customer-user-${user.id}-${user.createdAt.getTime()}` },
     )
     return customer.id
   }
@@ -171,6 +234,21 @@ export class StripeBillingClient implements IStripeBillingClient {
   public async createPortalSessionUrl(input: { customerId: string, returnUrl: string }): Promise<string> {
     const session = await this._stripe.billingPortal.sessions.create({ customer: input.customerId, locale: "ja", return_url: input.returnUrl })
     return session.url
+  }
+
+  public async expireOpenCheckoutSessions(customerId: string): Promise<void> {
+    for await (const session of this._stripe.checkout.sessions.list({ customer: customerId, status: "open" })) {
+      await this._stripe.checkout.sessions.expire(session.id)
+    }
+  }
+
+  public async listSubscriptionStatuses(customerId: string): Promise<SubscriptionStatus[]> {
+    const statuses: SubscriptionStatus[] = []
+    for await (const subscription of this._stripe.subscriptions.list({ customer: customerId, status: "all" })) {
+      if (!isSubscriptionStatus(subscription.status)) throw new Error(`Unknown subscription status: ${subscription.status}`)
+      statuses.push(subscription.status)
+    }
+    return statuses
   }
 
   public parseWebhookEvent(payload: Buffer, signature: string | undefined): StripeWebhookEvent | null {
@@ -185,20 +263,33 @@ export class StripeBillingClient implements IStripeBillingClient {
     return { id: event.id, type: event.type, ...findEventSubscriptionReference(event) }
   }
 
-  public async retrieveSubscription(subscriptionId: string): Promise<StripeSubscriptionSnapshot> {
-    const subscription = await this._stripe.subscriptions.retrieve(subscriptionId)
-    if (!isSubscriptionStatus(subscription.status)) throw new Error(`Unknown subscription status: ${subscription.status}`)
-    const [item] = subscription.items.data
-    if (item === undefined) throw new Error(`Subscription has no item: ${subscription.id}`)
-    return {
-      id: subscription.id,
-      cancelAtPeriodEnd: subscription.cancel_at_period_end || subscription.cancel_at !== null,
-      currentPeriodEnd: new Date(item.current_period_end * 1000),
-      currentPeriodStart: new Date(item.current_period_start * 1000),
-      customerId: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
-      status: subscription.status,
-      trialEnd: convertUnixSecondsToDate(subscription.trial_end),
-      trialStart: convertUnixSecondsToDate(subscription.trial_start),
+  public async retrieveCompletedCheckoutSession(sessionId: string): Promise<StripeCompletedCheckoutSession | null> {
+    let session: Stripe.Checkout.Session
+    try {
+      session = await this._stripe.checkout.sessions.retrieve(sessionId, { expand: ["subscription"] })
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "resource_missing") return null
+      throw error
     }
+    if (session.status !== "complete" || session.subscription === null || typeof session.subscription === "string") return null
+    const { price, quantity } = findSubscriptionItem(session.subscription)
+    if (price.unit_amount === null) throw new Error(`Price has no unit amount: ${price.id}`)
+    return {
+      customerId: findStripeId(session.customer),
+      subscription: {
+        ...convertSubscriptionToSnapshot(session.subscription),
+        amount: price.unit_amount * (quantity ?? 1),
+        currency: price.currency,
+      },
+    }
+  }
+
+  public async retrieveSubscription(subscriptionId: string): Promise<StripeSubscriptionSnapshot> {
+    const subscription = await this._stripe.subscriptions.retrieve(
+      subscriptionId,
+      {},
+      { maxNetworkRetries: 0, timeout: SUBSCRIPTION_RETRIEVE_TIMEOUT_MS },
+    )
+    return convertSubscriptionToSnapshot(subscription)
   }
 }

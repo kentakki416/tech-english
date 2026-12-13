@@ -1,7 +1,7 @@
 import { Response } from "express"
 
 import { type GetUserPlanResponse, getUserPlanResponseSchema } from "@repo/api-schema"
-import type { Entitlements } from "@repo/domain"
+import { CHECKOUT_BLOCK_ERROR_CODES, type Entitlements } from "@repo/domain"
 
 import { parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
@@ -35,7 +35,7 @@ export class UserGetPlanController {
 
   /**
    * 自分の今のプラン・その終わりの日時・プランでできることと、今日始めた新しい問題の数と上限、すべてのプランのできることを返す。
-   * 決済の購読と、申し込みを始められるか・年額の無料体験を使えるかも返す
+   * 決済の購読と、申し込みを始められるか（始められない理由）・年額の無料体験を使えるか・全員 Pro の期間の終わりも返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const result = await service.plan.getUserPlan(
@@ -55,7 +55,12 @@ export class UserGetPlanController {
 
     const plan = result.value
     const response = parseResponse(getUserPlanResponseSchema, {
-      checkout: { can_start: plan.checkout.canStart, is_yearly_trial_available: plan.checkout.isYearlyTrialAvailable },
+      checkout: {
+        block_reason: plan.checkout.blockReason === null ? null : CHECKOUT_BLOCK_ERROR_CODES[plan.checkout.blockReason],
+        can_start: plan.checkout.blockReason === null,
+        is_yearly_trial_available: plan.checkout.isYearlyTrialAvailable,
+        promo_ends_at: plan.checkout.promoEndsAt === null ? null : plan.checkout.promoEndsAt.toISOString(),
+      },
       ends_at: plan.endsAt === null ? null : plan.endsAt.toISOString(),
       entitlements: convertEntitlementsToResponse(plan.entitlements),
       plan: plan.plan,
@@ -65,6 +70,7 @@ export class UserGetPlanController {
         : {
           cancel_at_period_end: plan.subscription.cancelAtPeriodEnd,
           current_period_ends_at: plan.subscription.endsAt.toISOString(),
+          interval: plan.subscription.billingInterval,
           status: plan.subscription.status,
           trial_ends_at: plan.subscription.trialEndsAt === null ? null : plan.subscription.trialEndsAt.toISOString(),
         },

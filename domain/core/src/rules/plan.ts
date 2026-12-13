@@ -3,6 +3,7 @@ import {
   PAYMENT_FAILURE_GRACE_DAYS,
   PLAN_LIMITS,
   PLANS,
+  SUBSCRIPTION_RENEWAL_GRACE_DAYS,
   SUBSCRIPTION_STATUSES,
   YEARLY_TRIAL_DAYS,
 } from "../const/plan"
@@ -24,7 +25,7 @@ const MILLISECONDS_PER_DAY = 86_400_000
 /**
  * プランを決めるのに使う、購読の行の項目
  */
-type PlanDeterminingSubscription = Pick<UserSubscription, "cancelAtPeriodEnd" | "endsAt" | "plan" | "startsAt" | "status">
+type PlanDeterminingSubscription = Pick<UserSubscription, "cancelAtPeriodEnd" | "endsAt" | "plan" | "source" | "startsAt" | "status">
 
 const FREE_ENTITLEMENTS: Entitlements = {
   canChangePlaybackRate: false,
@@ -79,14 +80,28 @@ export const isSubscriptionOngoing = (status: SubscriptionStatus): boolean =>
   (ONGOING_SUBSCRIPTION_STATUSES as readonly SubscriptionStatus[]).includes(status)
 
 /**
+ * 購読の行が Pro でいられる期間の終わりを返す（null は期限なし）。解約を予約していない active・trialing の決済の購読（更新する購読）は、
+ * 行の期限の SUBSCRIPTION_RENEWAL_GRACE_DAYS 日後、それ以外の行は行の期限
+ */
+const calculateSubscriptionProEndsAt = (subscription: PlanDeterminingSubscription): Date | null => {
+  const isRenewing = subscription.source === "stripe"
+    && !subscription.cancelAtPeriodEnd
+    && (subscription.status === "active" || subscription.status === "trialing")
+  if (!isRenewing || subscription.endsAt === null) return subscription.endsAt
+  return new Date(subscription.endsAt.getTime() + SUBSCRIPTION_RENEWAL_GRACE_DAYS * MILLISECONDS_PER_DAY)
+}
+
+/**
  * 購読の行で now に Pro になるなら、その Pro の終わり（null は期限なし）を返す。Pro にならなければ null を返す。
- * 行の期間の中の plan が pro の行だけを見て、状態が active なら Pro、trialing なら解約を予約していなければ Pro（体験の途中の解約はその時点で Free）、
+ * 行の期間（終わりは calculateSubscriptionProEndsAt）の中の plan が pro の行だけを見て、状態が active なら Pro、
+ * trialing なら解約を予約していなければ Pro（体験の途中の解約はその時点で Free）、
  * past_due なら期間の始まりから PAYMENT_FAILURE_GRACE_DAYS 日の直前まで Pro、ほかの状態は Pro にしない
  */
 const findSubscriptionProPeriod = (subscription: PlanDeterminingSubscription, now: Date): { endsAt: Date | null } | null => {
-  if (!isPlanAtLeast(subscription.plan, "pro") || !isPeriodActive(subscription, now)) return null
-  if (subscription.status === "active") return { endsAt: subscription.endsAt }
-  if (subscription.status === "trialing") return subscription.cancelAtPeriodEnd ? null : { endsAt: subscription.endsAt }
+  const proEndsAt = calculateSubscriptionProEndsAt(subscription)
+  if (!isPlanAtLeast(subscription.plan, "pro") || !isPeriodActive({ endsAt: proEndsAt, startsAt: subscription.startsAt }, now)) return null
+  if (subscription.status === "active") return { endsAt: proEndsAt }
+  if (subscription.status === "trialing") return subscription.cancelAtPeriodEnd ? null : { endsAt: proEndsAt }
   if (subscription.status !== "past_due") return null
 
   const graceEndsAt = new Date(subscription.startsAt.getTime() + PAYMENT_FAILURE_GRACE_DAYS * MILLISECONDS_PER_DAY)
@@ -119,20 +134,30 @@ export const resolvePlan = ({
 }
 
 /**
+ * 全員 Pro の期間（promoProUntil の直前まで）の中なら、その期間の終わりを返す。期間の外か期間が無ければ null
+ */
+export const findActivePromoEndsAt = ({ now, promoProUntil }: { now: Date, promoProUntil: Date | null }): Date | null =>
+  promoProUntil !== null && now < promoProUntil ? promoProUntil : null
+
+/**
  * 申し込み（Checkout）を始められない理由を返す。全員 Pro の期間の中なら promoPeriod、
- * 決済の購読（source が stripe）が支払いの続いている状態なら subscriptionOngoing、始められるなら null
+ * 決済の購読（source が stripe）が支払いの続いている状態なら subscriptionOngoing、決済をつないでいなければ billingUnavailable、
+ * 始められるなら null（理由が重なれば、この順で先のもの）
  */
 export const findCheckoutBlockReason = ({
+  isBillingEnabled,
   now,
   promoProUntil,
   subscription,
 }: {
+  isBillingEnabled: boolean
   now: Date
   promoProUntil: Date | null
   subscription: Pick<UserSubscription, "source" | "status"> | null
 }): CheckoutBlockReason | null => {
-  if (resolvePlan({ now, promoProUntil, subscription: null }).plan === "pro") return "promoPeriod"
+  if (findActivePromoEndsAt({ now, promoProUntil }) !== null) return "promoPeriod"
   if (subscription !== null && subscription.source === "stripe" && isSubscriptionOngoing(subscription.status)) return "subscriptionOngoing"
+  if (!isBillingEnabled) return "billingUnavailable"
   return null
 }
 

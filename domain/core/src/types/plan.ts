@@ -15,6 +15,10 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number]
 export type UserSubscription = {
   id: number
   /**
+   * 決済の購読の支払いの期間の単位（月額・年額）。手で付けた行は null
+   */
+  billingInterval: BillingInterval | null
+  /**
    * 解約を予約したか（今の期間の終わりで止まる）
    */
   cancelAtPeriodEnd: boolean

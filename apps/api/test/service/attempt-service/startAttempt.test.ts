@@ -38,6 +38,7 @@ const PRIMARY = { fromPrimary: true }
  */
 const PRO_SUBSCRIPTION: UserSubscription = {
   id: 1,
+  billingInterval: null,
   cancelAtPeriodEnd: false,
   endsAt: null,
   note: null,

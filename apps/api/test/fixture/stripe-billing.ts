@@ -8,14 +8,18 @@ import { type IStripeBillingClient, StripeBillingClient, type StripeSubscription
 export const TEST_STRIPE_WEBHOOK_SECRET = "whsec_test_secret"
 
 /**
- * IStripeBillingClient のメソッドを vi.fn にしたモックを作る。戻り値は決めていないので、テストごとに mockResolvedValue で決める
+ * IStripeBillingClient のメソッドを vi.fn にしたモックを作る。顧客の購読の状態は既定で空（購読が無い）で、
+ * ほかの戻り値は決めていないので、テストごとに mockResolvedValue で決める
  */
 export const createMockStripeBillingClient = () => ({
   cancelUnfinishedSubscriptions: vi.fn<IStripeBillingClient["cancelUnfinishedSubscriptions"]>(),
   createCheckoutSessionUrl: vi.fn<IStripeBillingClient["createCheckoutSessionUrl"]>(),
   createCustomer: vi.fn<IStripeBillingClient["createCustomer"]>(),
   createPortalSessionUrl: vi.fn<IStripeBillingClient["createPortalSessionUrl"]>(),
+  expireOpenCheckoutSessions: vi.fn<IStripeBillingClient["expireOpenCheckoutSessions"]>(),
+  listSubscriptionStatuses: vi.fn<IStripeBillingClient["listSubscriptionStatuses"]>().mockResolvedValue([]),
   parseWebhookEvent: vi.fn<IStripeBillingClient["parseWebhookEvent"]>(),
+  retrieveCompletedCheckoutSession: vi.fn<IStripeBillingClient["retrieveCompletedCheckoutSession"]>(),
   retrieveSubscription: vi.fn<IStripeBillingClient["retrieveSubscription"]>(),
 })
 
@@ -49,7 +53,7 @@ export const buildSignedStripeEvent = (event: { id: string, object: Record<strin
 }
 
 /**
- * 顧客 cus_test の購読 sub_test の Stripe の状態（2026-12-01 から 2027-01-01 の active）を作り、overrides の項目で上書きする
+ * 顧客 cus_test の購読 sub_test の Stripe の状態（2026-12-01 から 2027-01-01 の月額の active）を作り、overrides の項目で上書きする
  */
 export const buildStripeSubscriptionSnapshot = (overrides: Partial<StripeSubscriptionSnapshot> = {}): StripeSubscriptionSnapshot => ({
   id: "sub_test",
@@ -57,6 +61,7 @@ export const buildStripeSubscriptionSnapshot = (overrides: Partial<StripeSubscri
   currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"),
   currentPeriodStart: new Date("2026-12-01T00:00:00.000Z"),
   customerId: "cus_test",
+  interval: "month",
   status: "active",
   trialEnd: null,
   trialStart: null,

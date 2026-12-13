@@ -16,6 +16,7 @@ const ENDS_AT = new Date("2027-01-31T00:00:00.000Z")
  */
 const buildSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription => ({
   id: 1,
+  billingInterval: null,
   cancelAtPeriodEnd: false,
   endsAt: null,
   note: null,

@@ -54,10 +54,11 @@ describe("UserSubscriptionRepository", () => {
         const subscription = await userSubscriptionRepository.findByUserId(user.id)
 
         /**
-         * Stripe の項目を入れずに作った行（決済をつなぐ前からある行と同じ）は、active・解約の予約なし・Stripe の購読なしになる
+         * Stripe の項目を入れずに作った行（決済をつなぐ前からある行と同じ）は、active・解約の予約なし・Stripe の購読なし・支払いの期間の単位なしになる
          */
         expect(subscription).toEqual({
           id: expect.any(Number),
+          billingInterval: null,
           cancelAtPeriodEnd: false,
           endsAt: new Date("2027-01-31T00:00:00.000Z"),
           note: "テスター",
@@ -97,6 +98,7 @@ describe("UserSubscriptionRepository", () => {
      * ユーザーの Stripe の購読（trialing）の行の値を作る
      */
     const buildStripeInput = (userId: number, overrides: Partial<UpsertUserSubscriptionInput> = {}): UpsertUserSubscriptionInput => ({
+      billingInterval: "year",
       cancelAtPeriodEnd: false,
       endsAt: new Date("2026-12-08T00:00:00.000Z"),
       note: null,
@@ -153,6 +155,15 @@ describe("UserSubscriptionRepository", () => {
         await expect(
           testDb.insert(userSubscriptions).values({ plan: "pro", source: "stripe", startsAt: STARTS_AT, status: "expired" as never, userId: user.id }),
         ).rejects.toMatchObject(buildViolationMatcher(CHECK_VIOLATION, "user_subscriptions_status_check"))
+        expect(await countSubscriptions(user.id)).toBe(0)
+      })
+
+      it("月額・年額でない支払いの期間の単位の行は CHECK で入らない", async () => {
+        const user = await insertAttemptUser()
+
+        await expect(
+          testDb.insert(userSubscriptions).values({ billingInterval: "week" as never, plan: "pro", source: "stripe", startsAt: STARTS_AT, userId: user.id }),
+        ).rejects.toMatchObject(buildViolationMatcher(CHECK_VIOLATION, "user_subscriptions_billing_interval_check"))
         expect(await countSubscriptions(user.id)).toBe(0)
       })
 

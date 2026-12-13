@@ -32,12 +32,16 @@ const mockStripeCustomerRepository = createMockStripeCustomerRepository()
 const repo = { refreshTokenRepository: mockRefreshTokenRepository, stripeCustomerRepository: mockStripeCustomerRepository, userRepository: mockUserRepository }
 
 const mockCancelUnfinishedSubscriptions = vi.fn<IStripeBillingClient["cancelUnfinishedSubscriptions"]>()
+const mockExpireOpenCheckoutSessions = vi.fn<IStripeBillingClient["expireOpenCheckoutSessions"]>()
 const mockStripeBillingClient: IStripeBillingClient = {
   cancelUnfinishedSubscriptions: mockCancelUnfinishedSubscriptions,
   createCheckoutSessionUrl: vi.fn(),
   createCustomer: vi.fn(),
   createPortalSessionUrl: vi.fn(),
+  expireOpenCheckoutSessions: mockExpireOpenCheckoutSessions,
+  listSubscriptionStatuses: vi.fn(),
   parseWebhookEvent: vi.fn(),
+  retrieveCompletedCheckoutSession: vi.fn(),
   retrieveSubscription: vi.fn(),
 }
 
@@ -73,6 +77,7 @@ describe("deleteUser", () => {
     mockRefreshTokenDelete.mockResolvedValue(undefined)
     mockStripeCustomerRepository.findByUserId.mockResolvedValue(null)
     mockCancelUnfinishedSubscriptions.mockResolvedValue(undefined)
+    mockExpireOpenCheckoutSessions.mockResolvedValue(undefined)
   })
 
   describe("正常系", () => {
@@ -109,7 +114,7 @@ describe("deleteUser", () => {
       expect(mockRefreshTokenDelete).not.toHaveBeenCalled()
     })
 
-    it("Stripe の顧客があれば、削除の前にその顧客の終わっていない購読を即時に解約する", async () => {
+    it("Stripe の顧客があれば、削除の前に、開いている申し込みを閉じてから、その顧客の終わっていない購読を即時に解約する", async () => {
       mockFindById.mockResolvedValue(buildUser())
       mockStripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer({ stripeCustomerId: "cus_target", userId: 1 }))
 
@@ -117,7 +122,9 @@ describe("deleteUser", () => {
 
       expect(result).toEqual({ ok: true, value: undefined })
       expect(mockStripeCustomerRepository.findByUserId).toHaveBeenCalledWith(1)
+      expect(mockExpireOpenCheckoutSessions).toHaveBeenCalledWith("cus_target")
       expect(mockCancelUnfinishedSubscriptions).toHaveBeenCalledWith("cus_target")
+      expect(mockExpireOpenCheckoutSessions.mock.invocationCallOrder[0]).toBeLessThan(mockCancelUnfinishedSubscriptions.mock.invocationCallOrder[0])
       expect(mockCancelUnfinishedSubscriptions.mock.invocationCallOrder[0]).toBeLessThan(mockDeleteById.mock.invocationCallOrder[0])
       expect(mockDeleteById).toHaveBeenCalledWith(1)
     })
@@ -128,6 +135,7 @@ describe("deleteUser", () => {
       const result = await deleteUser(1, {}, repo, verifier, { stripeBillingClient: null })
 
       expect(result).toEqual({ ok: true, value: undefined })
+      expect(mockExpireOpenCheckoutSessions).not.toHaveBeenCalled()
       expect(mockCancelUnfinishedSubscriptions).not.toHaveBeenCalled()
       expect(mockDeleteById).toHaveBeenCalledWith(1)
     })
@@ -152,6 +160,16 @@ describe("deleteUser", () => {
       await expect(deleteUser(1, { refreshToken: "own.refresh" }, repo, verifier, DEPS)).rejects.toThrow()
       expect(mockDeleteById).not.toHaveBeenCalled()
       expect(mockRefreshTokenDelete).not.toHaveBeenCalled()
+    })
+
+    it("開いている申し込みを閉じられなかった場合、例外が伝播し、購読を解約せずユーザーも削除しない", async () => {
+      mockFindById.mockResolvedValue(buildUser())
+      mockStripeCustomerRepository.findByUserId.mockResolvedValue(buildStripeCustomer({ userId: 1 }))
+      mockExpireOpenCheckoutSessions.mockRejectedValue(new Error("Stripe is unavailable"))
+
+      await expect(deleteUser(1, {}, repo, verifier, DEPS)).rejects.toThrow()
+      expect(mockCancelUnfinishedSubscriptions).not.toHaveBeenCalled()
+      expect(mockDeleteById).not.toHaveBeenCalled()
     })
 
     it("Stripe の顧客があるのに決済をつないでいない場合、503 を返しユーザーを削除しない", async () => {

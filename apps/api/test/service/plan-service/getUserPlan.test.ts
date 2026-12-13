@@ -39,7 +39,7 @@ const DEPS = { isBillingEnabled: true, now: FIXED_NOW, promoProUntil: null }
 /**
  * 申し込みを始められ、年額の体験も使える状態
  */
-const CHECKOUT_AVAILABLE = { canStart: true, isYearlyTrialAvailable: true }
+const CHECKOUT_AVAILABLE = { blockReason: null, isYearlyTrialAvailable: true, promoEndsAt: null }
 
 describe("getUserPlan", () => {
   describe("正常系", () => {
@@ -118,24 +118,25 @@ describe("getUserPlan", () => {
       expect(result.ok && result.value).toMatchObject({ endsAt, plan: "pro" })
     })
 
-    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返し、申し込みは始められない", async () => {
+    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返し、申し込みは期間の終わりまで始められない（promoPeriod）", async () => {
       const repo = setup()
       const promoProUntil = new Date("2027-01-31T00:00:00.000Z")
 
       const result = await getUserPlan(USER.id, repo, { ...DEPS, promoProUntil })
 
       expect(result.ok && result.value).toMatchObject({
-        checkout: { canStart: false, isYearlyTrialAvailable: true },
+        checkout: { blockReason: "promoPeriod", isYearlyTrialAvailable: true, promoEndsAt: promoProUntil },
         endsAt: promoProUntil,
         plan: "pro",
         usage: { dailyNewPassages: { limit: null, used: 0 } },
       })
     })
 
-    it("決済の購読があれば、その状態・請求の期間の終わり・体験の終わり・解約の予約を返し、申し込みは始められない", async () => {
+    it("決済の購読があれば、その状態・支払いの期間の単位・請求の期間の終わり・体験の終わり・解約の予約を返し、申し込みは始められない（subscriptionOngoing）", async () => {
       const repo = setup()
       const endsAt = new Date("2026-10-17T00:00:00.000Z")
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: "year",
         cancelAtPeriodEnd: true,
         endsAt,
         source: "stripe",
@@ -148,8 +149,8 @@ describe("getUserPlan", () => {
       const result = await getUserPlan(USER.id, repo, DEPS)
 
       expect(result.ok && result.value).toMatchObject({
-        checkout: { canStart: false, isYearlyTrialAvailable: false },
-        subscription: { cancelAtPeriodEnd: true, endsAt, status: "trialing", trialEndsAt: endsAt },
+        checkout: { blockReason: "subscriptionOngoing", isYearlyTrialAvailable: false, promoEndsAt: null },
+        subscription: { billingInterval: "year", cancelAtPeriodEnd: true, endsAt, status: "trialing", trialEndsAt: endsAt },
       })
       expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenCalledWith(USER.id)
     })
@@ -190,12 +191,12 @@ describe("getUserPlan", () => {
       })
     })
 
-    it("決済をつないでいない環境では、申し込みを始められない", async () => {
+    it("決済をつないでいない環境では、申し込みを始められない（billingUnavailable）", async () => {
       const repo = setup()
 
       const result = await getUserPlan(USER.id, repo, { ...DEPS, isBillingEnabled: false })
 
-      expect(result.ok && result.value).toMatchObject({ checkout: { canStart: false, isYearlyTrialAvailable: true } })
+      expect(result.ok && result.value).toMatchObject({ checkout: { blockReason: "billingUnavailable", isYearlyTrialAvailable: true, promoEndsAt: null } })
     })
 
     it("データベースエラー時に例外が伝播する", async () => {

@@ -1,9 +1,10 @@
-import { PAYMENT_FAILURE_GRACE_DAYS, PLAN_LIMITS, PLANS, YEARLY_TRIAL_DAYS } from "../../src/const/plan"
+import { PAYMENT_FAILURE_GRACE_DAYS, PLAN_LIMITS, PLANS, SUBSCRIPTION_RENEWAL_GRACE_DAYS, YEARLY_TRIAL_DAYS } from "../../src/const/plan"
 import { VOCABULARY_DAILY_NEW_WORD_LIMIT } from "../../src/const/vocabulary"
 import {
   calculateRemainingDailyNewPassages,
   calculateTodayVocabularyCounts,
   decideCheckoutTrialEndsAt,
+  findActivePromoEndsAt,
   findCheckoutBlockReason,
   findReachedVocabularyLimit,
   getEntitlements,
@@ -25,6 +26,7 @@ const NOW = new Date("2026-12-10T03:00:00.000Z")
  */
 const buildSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription => ({
   id: 1,
+  billingInterval: null,
   cancelAtPeriodEnd: false,
   endsAt: null,
   note: null,
@@ -138,12 +140,14 @@ describe("resolvePlan（Stripe の購読の状態）", () => {
   const PERIOD_STARTS_AT = new Date("2026-12-05T00:00:00.000Z")
   const PERIOD_ENDS_AT = new Date("2027-01-05T00:00:00.000Z")
   const GRACE_ENDS_AT = new Date(PERIOD_STARTS_AT.getTime() + PAYMENT_FAILURE_GRACE_DAYS * MILLISECONDS_PER_DAY)
+  const RENEWAL_GRACE_ENDS_AT = new Date(PERIOD_ENDS_AT.getTime() + SUBSCRIPTION_RENEWAL_GRACE_DAYS * MILLISECONDS_PER_DAY)
 
   /**
    * 2026-12-05 から 2027-01-05 までの請求の期間の、Stripe の購読の行を作り、overrides の項目で上書きする
    */
   const buildStripeSubscription = (overrides: Partial<UserSubscription> = {}): UserSubscription =>
     buildSubscription({
+      billingInterval: "month",
       endsAt: PERIOD_ENDS_AT,
       source: "stripe",
       startsAt: PERIOD_STARTS_AT,
@@ -152,18 +156,27 @@ describe("resolvePlan（Stripe の購読の状態）", () => {
     })
 
   describe("正常系", () => {
-    it("active は請求の期間の終わりまで Pro", () => {
-      expect(resolvePlan({ now: NOW, promoProUntil: null, subscription: buildStripeSubscription() })).toEqual({ endsAt: PERIOD_ENDS_AT, plan: "pro" })
+    it("更新する active は、請求の期間の終わりの後も、更新の余裕の日数の 1 ミリ秒前まで Pro で、終わりは余裕の終わり（境界値）", () => {
+      const now = new Date(RENEWAL_GRACE_ENDS_AT.getTime() - 1)
+
+      expect(resolvePlan({ now, promoProUntil: null, subscription: buildStripeSubscription() })).toEqual({ endsAt: RENEWAL_GRACE_ENDS_AT, plan: "pro" })
     })
 
-    it("active で解約を予約していても、請求の期間の終わりまで Pro", () => {
+    it("active で解約を予約していれば、余裕を持たせず請求の期間の終わりまで Pro", () => {
       const subscription = buildStripeSubscription({ cancelAtPeriodEnd: true })
 
       expect(resolvePlan({ now: NOW, promoProUntil: null, subscription })).toEqual({ endsAt: PERIOD_ENDS_AT, plan: "pro" })
     })
 
-    it("trialing は体験の終わりまで Pro", () => {
+    it("trialing は体験の終わりの後も、更新の余裕の日数の 1 ミリ秒前まで Pro（境界値）", () => {
       const subscription = buildStripeSubscription({ status: "trialing", trialEndsAt: PERIOD_ENDS_AT })
+      const now = new Date(RENEWAL_GRACE_ENDS_AT.getTime() - 1)
+
+      expect(resolvePlan({ now, promoProUntil: null, subscription })).toEqual({ endsAt: RENEWAL_GRACE_ENDS_AT, plan: "pro" })
+    })
+
+    it("手で付けた期限つきの Pro には、更新の余裕を持たせない", () => {
+      const subscription = buildSubscription({ endsAt: PERIOD_ENDS_AT })
 
       expect(resolvePlan({ now: NOW, promoProUntil: null, subscription })).toEqual({ endsAt: PERIOD_ENDS_AT, plan: "pro" })
     })
@@ -185,7 +198,7 @@ describe("resolvePlan（Stripe の購読の状態）", () => {
     it("全員 Pro の期間と active が重なれば、期限の遅い方まで Pro", () => {
       const promoProUntil = new Date("2026-12-31T00:00:00.000Z")
 
-      expect(resolvePlan({ now: NOW, promoProUntil, subscription: buildStripeSubscription() })).toEqual({ endsAt: PERIOD_ENDS_AT, plan: "pro" })
+      expect(resolvePlan({ now: NOW, promoProUntil, subscription: buildStripeSubscription() })).toEqual({ endsAt: RENEWAL_GRACE_ENDS_AT, plan: "pro" })
     })
 
     it("全員 Pro の期間の中なら、canceled の行でも期間の終わりまで Pro", () => {
@@ -216,8 +229,21 @@ describe("resolvePlan（Stripe の購読の状態）", () => {
       expect(resolvePlan({ now: NOW, promoProUntil: null, subscription })).toEqual({ endsAt: null, plan: "free" })
     })
 
-    it("active でも、請求の期間の終わりちょうどから Free（境界値）", () => {
-      expect(resolvePlan({ now: PERIOD_ENDS_AT, promoProUntil: null, subscription: buildStripeSubscription() }).plan).toBe("free")
+    it("更新する active でも、更新の余裕の終わりちょうどから Free（境界値）", () => {
+      expect(resolvePlan({ now: RENEWAL_GRACE_ENDS_AT, promoProUntil: null, subscription: buildStripeSubscription() }).plan).toBe("free")
+    })
+
+    it("解約を予約した active は、請求の期間の終わりちょうどから Free（境界値）", () => {
+      const subscription = buildStripeSubscription({ cancelAtPeriodEnd: true })
+
+      expect(resolvePlan({ now: PERIOD_ENDS_AT, promoProUntil: null, subscription }).plan).toBe("free")
+    })
+
+    it("past_due には更新の余裕を持たせず、請求の期間の終わりちょうどから Free（境界値）", () => {
+      const endsAt = new Date(GRACE_ENDS_AT.getTime() - MILLISECONDS_PER_DAY)
+      const subscription = buildStripeSubscription({ endsAt, status: "past_due" })
+
+      expect(resolvePlan({ now: endsAt, promoProUntil: null, subscription }).plan).toBe("free")
     })
 
     it.each(["canceled", "incomplete", "incomplete_expired", "paused", "unpaid"] as const)("%s は請求の期間の中でも Free", (status) => {
@@ -239,19 +265,19 @@ describe("findCheckoutBlockReason", () => {
 
   describe("正常系", () => {
     it("購読が無く全員 Pro の期間も無ければ、始められる（null）", () => {
-      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: null, subscription: null })).toBeNull()
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: null })).toBeNull()
     })
 
     it("全員 Pro の期間の終わりちょうどなら、始められる（境界値）", () => {
-      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: NOW, subscription: null })).toBeNull()
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: NOW, subscription: null })).toBeNull()
     })
 
     it.each(["canceled", "incomplete", "incomplete_expired", "paused", "unpaid"] as const)("決済の購読が %s なら、始められる", (status) => {
-      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBeNull()
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBeNull()
     })
 
     it("手で付けた Pro なら、始められる", () => {
-      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBeNull()
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBeNull()
     })
   })
 
@@ -259,11 +285,41 @@ describe("findCheckoutBlockReason", () => {
     it("全員 Pro の期間の終わりの 1 ミリ秒前なら promoPeriod（境界値）", () => {
       const promoProUntil = new Date(NOW.getTime() + 1)
 
-      expect(findCheckoutBlockReason({ now: NOW, promoProUntil, subscription: null })).toBe("promoPeriod")
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: null })).toBe("promoPeriod")
+    })
+
+    it("決済をつないでいなければ billingUnavailable", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: false, now: NOW, promoProUntil: null, subscription: null })).toBe("billingUnavailable")
+    })
+
+    it("決済をつないでいなくても、全員 Pro の期間の中なら promoPeriod（理由が重なれば先のもの）", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: false, now: NOW, promoProUntil, subscription: null })).toBe("promoPeriod")
     })
 
     it.each(["active", "past_due", "trialing"] as const)("決済の購読が %s なら subscriptionOngoing", (status) => {
-      expect(findCheckoutBlockReason({ now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBe("subscriptionOngoing")
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBe("subscriptionOngoing")
+    })
+  })
+})
+
+describe("findActivePromoEndsAt", () => {
+  describe("正常系", () => {
+    it("全員 Pro の期間の終わりの 1 ミリ秒前なら、期間の終わりを返す（境界値）", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findActivePromoEndsAt({ now: NOW, promoProUntil })).toEqual(promoProUntil)
+    })
+  })
+
+  describe("異常系", () => {
+    it("全員 Pro の期間の終わりちょうどなら null（境界値）", () => {
+      expect(findActivePromoEndsAt({ now: NOW, promoProUntil: NOW })).toBeNull()
+    })
+
+    it("全員 Pro の期間が無ければ null", () => {
+      expect(findActivePromoEndsAt({ now: NOW, promoProUntil: null })).toBeNull()
     })
   })
 })

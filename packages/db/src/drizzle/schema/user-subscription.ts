@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm"
 import { boolean, check, foreignKey, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core"
 
-import { PLAN_SOURCES, PLANS, SUBSCRIPTION_STATUSES } from "@repo/domain"
+import { BILLING_INTERVALS, PLAN_SOURCES, PLANS, SUBSCRIPTION_STATUSES } from "@repo/domain"
 
 import { timestamps } from "./columns"
 import { joinSqlValues } from "./sql-values"
@@ -17,6 +17,7 @@ export const userSubscriptions = pgTable(
   "user_subscriptions",
   {
     id: serial("id").primaryKey(),
+    billingInterval: text("billing_interval", { enum: BILLING_INTERVALS }),
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
     endsAt: timestamp("ends_at", { mode: "date", precision: 3 }),
     note: text("note"),
@@ -39,6 +40,7 @@ export const userSubscriptions = pgTable(
       .onUpdate("cascade"),
     uniqueIndex("user_subscriptions_user_id_key").on(table.userId),
     uniqueIndex("user_subscriptions_stripe_subscription_id_key").on(table.stripeSubscriptionId),
+    check("user_subscriptions_billing_interval_check", sql`${table.billingInterval} IN (${joinSqlValues(BILLING_INTERVALS)})`),
     check("user_subscriptions_plan_check", sql`${table.plan} IN (${joinSqlValues(PLANS)})`),
     check("user_subscriptions_source_check", sql`${table.source} IN (${joinSqlValues(PLAN_SOURCES)})`),
     check("user_subscriptions_status_check", sql`${table.status} IN (${joinSqlValues(SUBSCRIPTION_STATUSES)})`),

@@ -64,6 +64,7 @@ import { AuthGoogleController } from "./controller/auth/google"
 import { AuthLogoutController } from "./controller/auth/logout"
 import { AuthRefreshController } from "./controller/auth/refresh"
 import { BillingCheckoutSessionController } from "./controller/billing/checkout-session"
+import { BillingGetCheckoutSessionController } from "./controller/billing/get-checkout-session"
 import { BillingPortalSessionController } from "./controller/billing/portal-session"
 import { BillingWebhookController } from "./controller/billing/webhook"
 import { DictionaryLookupController } from "./controller/dictionary/lookup"
@@ -144,7 +145,7 @@ import { IoRedisHealthRepository, IoRedisRefreshTokenRepository, IoRedisUrlImpor
 import { adminRouter, mountAdminApi } from "./routes/admin-router"
 import { attemptRouter } from "./routes/attempt-router"
 import { authRouter } from "./routes/auth-router"
-import { billingRouter } from "./routes/billing-router"
+import { billingRouter, mountStripeWebhook } from "./routes/billing-router"
 import { dictionaryRouter } from "./routes/dictionary-router"
 import { eventRouter } from "./routes/event-router"
 import { grammarProgressRouter } from "./routes/grammar-progress-router"
@@ -300,6 +301,7 @@ const billingCheckoutSessionController = new BillingCheckoutSessionController(
   userSubscriptionRepository,
   { frontendUrl: env.FRONTEND_URL, promoProUntil: planPromoProUntil, stripeBillingClient },
 )
+const billingGetCheckoutSessionController = new BillingGetCheckoutSessionController(stripeCustomerRepository, { stripeBillingClient })
 const billingPortalSessionController = new BillingPortalSessionController(
   stripeCustomerRepository,
   { frontendUrl: env.FRONTEND_URL, stripeBillingClient },
@@ -618,6 +620,11 @@ mountTrialApi(
   }),
 )
 /**
+ * Stripe の webhook は Stripe の IP から届くので、全体のレート制限より前に登録して数えない（同じ枠で数えると、
+ * 更新が重なったときに 429 で反映が遅れる）。別の上限も掛けないのは、署名の違うリクエストは DB を引く前に 400 で返るため
+ */
+mountStripeWebhook(app, billingWebhookController)
+/**
  * refresh の body の refresh token でユーザーを見分けるため、express.json() より後に登録する。
  * ヘルスチェック（/api/health）はロードバランサの死活監視で高頻度に叩かれるため、本ミドル
  * ウェアより前に登録して対象外にしている（制限に巻き込むと target が unhealthy 判定される恐れ）。
@@ -711,8 +718,8 @@ app.use(
   "/api/billing",
   billingRouter({
     checkoutSession: billingCheckoutSessionController,
+    getCheckoutSession: billingGetCheckoutSessionController,
     portalSession: billingPortalSessionController,
-    webhook: billingWebhookController,
   })
 )
 app.use(

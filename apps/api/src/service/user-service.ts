@@ -61,7 +61,7 @@ export const updateUserTimezone = async (
 
 /**
  * ユーザーを削除し、渡された refresh token が本人のものなら失効させる。既に無いユーザーでも成功を返す。
- * Stripe の顧客があれば、削除の前に終わっていない購読をすべて即時に解約し、解約に失敗したら throw して削除しない。
+ * Stripe の顧客があれば、削除の前に開いている申し込み（Checkout）を閉じ、終わっていない購読をすべて即時に解約する。Stripe の呼び出しに失敗したら throw して削除しない。
  * 顧客があるのに決済をつないでいない（解約できない）環境では 503 を返して削除しない
  */
 export const deleteUser = async (
@@ -83,6 +83,10 @@ export const deleteUser = async (
     const customer = await repo.stripeCustomerRepository.findByUserId(userId)
     if (customer !== null) {
       if (deps.stripeBillingClient === null) return err(serviceUnavailableError("Billing is not configured"))
+      /**
+       * 先に閉じるのは、解約した後に開いていた Checkout が完了して、顧客の行の無い購読（請求だけが続く）ができないようにするため
+       */
+      await deps.stripeBillingClient.expireOpenCheckoutSessions(customer.stripeCustomerId)
       await deps.stripeBillingClient.cancelUnfinishedSubscriptions(customer.stripeCustomerId)
     }
     await repo.userRepository.deleteById(userId)

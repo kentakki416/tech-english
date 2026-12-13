@@ -18,7 +18,7 @@ export class BillingCheckoutSessionController {
   ) {}
 
   /**
-   * 月額か年額の申し込み（Stripe Checkout）を始め、Checkout の画面の URL と、年額の無料体験を付けたかを返す
+   * 月額か年額の申し込み（Stripe Checkout）を始め、Checkout の画面の URL と、年額の無料体験を付けたか・その体験の終わりを返す
    */
   public async execute(req: AuthRequest, res: Response) {
     const body = parseRequest(createCheckoutSessionRequestSchema, req.body)
@@ -38,7 +38,12 @@ export class BillingCheckoutSessionController {
       return sendError(req, res, result.error)
     }
 
-    const response = parseResponse(createCheckoutSessionResponseSchema, { has_trial: result.value.hasTrial, url: result.value.url })
+    const { hasTrial, trialEndsAt, url } = result.value
+    const response = parseResponse(createCheckoutSessionResponseSchema, {
+      has_trial: hasTrial,
+      trial_ends_at: trialEndsAt === null ? null : trialEndsAt.toISOString(),
+      url,
+    })
     return res.status(200).json(response)
   }
 }

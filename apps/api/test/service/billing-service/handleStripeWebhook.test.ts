@@ -1,3 +1,6 @@
+import { SUBSCRIPTION_RENEWAL_GRACE_DAYS } from "@repo/domain"
+import { logger } from "@repo/logger"
+
 import type { StripeWebhookEvent } from "../../../src/client/stripe-billing"
 import type { StripeWebhookEventRepository, TransactionContext, TransactionRunner, UserPlanChangeRepository } from "../../../src/repository"
 import { handleStripeWebhook } from "../../../src/service/billing-service"
@@ -28,6 +31,11 @@ const SUBSCRIPTION_EVENT: StripeWebhookEvent = {
 const PERIOD = { currentPeriodEnd: new Date("2026-11-01T00:00:00.000Z"), currentPeriodStart: new Date("2026-10-01T00:00:00.000Z") }
 
 /**
+ * PERIOD を更新する購読が Pro でいられる終わり（請求の期間の終わりに、更新の余裕の日数を足した時刻）
+ */
+const RENEWING_PRO_ENDS_AT = new Date(PERIOD.currentPeriodEnd.getTime() + SUBSCRIPTION_RENEWAL_GRACE_DAYS * 86_400_000)
+
+/**
  * repo と Stripe の client のモックを作る。既定は、初めて届いたイベントで、顧客 cus_test が USER のもので、Stripe の購読は active
  */
 const setup = () => {
@@ -52,6 +60,10 @@ const setup = () => {
 }
 
 describe("handleStripeWebhook", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   describe("正常系", () => {
     it("初めての購読なら、Stripe の今の状態で行を作り、free → pro の履歴を 1 行足す", async () => {
       const { deps, repo, stripeBillingClient } = setup()
@@ -60,10 +72,12 @@ describe("handleStripeWebhook", () => {
 
       expect(result).toEqual({ ok: true, value: undefined })
       expect(stripeBillingClient.parseWebhookEvent).toHaveBeenCalledWith(INPUT.payload, INPUT.signature)
+      expect(repo.transactionRunner.run).toHaveBeenCalledWith(expect.any(Function), { lockTimeoutMs: 5_000 })
       expect(repo.stripeWebhookEventRepository.record).toHaveBeenCalledWith({ eventId: "evt_1", eventType: "customer.subscription.created" }, FIXED_NOW, TX)
       expect(repo.userRepository.lockUser).toHaveBeenCalledWith(USER.id, TX)
       expect(stripeBillingClient.retrieveSubscription).toHaveBeenCalledWith("sub_test")
       expect(repo.userSubscriptionRepository.upsert).toHaveBeenCalledWith({
+        billingInterval: "month",
         cancelAtPeriodEnd: false,
         endsAt: PERIOD.currentPeriodEnd,
         note: null,
@@ -77,7 +91,7 @@ describe("handleStripeWebhook", () => {
       }, TX)
       expect(repo.userPlanChangeRepository.create).toHaveBeenCalledWith({
         changedAt: FIXED_NOW,
-        endsAt: PERIOD.currentPeriodEnd,
+        endsAt: RENEWING_PRO_ENDS_AT,
         fromPlan: "free",
         reason: "customer.subscription.created",
         source: "stripe",
@@ -102,9 +116,26 @@ describe("handleStripeWebhook", () => {
       expect(repo.userSubscriptionRepository.upsert).toHaveBeenCalledWith(expect.objectContaining({ status: "trialing", trialEndsAt: PERIOD.currentPeriodEnd }), TX)
     })
 
-    it("プランも期限も変わらない（解約の予約だけ）なら、行は書き換えるが履歴は足さない", async () => {
+    it("プランも期限も変わらない（支払いの期間の単位の書き戻しだけ）なら、行は書き換えるが履歴は足さない", async () => {
+      const { deps, repo } = setup()
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: null,
+        endsAt: PERIOD.currentPeriodEnd,
+        source: "stripe",
+        startsAt: PERIOD.currentPeriodStart,
+        stripeSubscriptionId: "sub_test",
+      }))
+
+      await handleStripeWebhook(INPUT, repo, deps)
+
+      expect(repo.userSubscriptionRepository.upsert).toHaveBeenCalledWith(expect.objectContaining({ billingInterval: "month" }), TX)
+      expect(repo.userPlanChangeRepository.create).not.toHaveBeenCalled()
+    })
+
+    it("解約を予約したら、更新の余裕が無くなり Pro の終わりが請求の期間の終わりに縮むので、履歴を足す", async () => {
       const { deps, repo, stripeBillingClient } = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: "month",
         endsAt: PERIOD.currentPeriodEnd,
         source: "stripe",
         startsAt: PERIOD.currentPeriodStart,
@@ -115,7 +146,7 @@ describe("handleStripeWebhook", () => {
       await handleStripeWebhook(INPUT, repo, deps)
 
       expect(repo.userSubscriptionRepository.upsert).toHaveBeenCalledWith(expect.objectContaining({ cancelAtPeriodEnd: true }), TX)
-      expect(repo.userPlanChangeRepository.create).not.toHaveBeenCalled()
+      expect(repo.userPlanChangeRepository.create).toHaveBeenCalledWith(expect.objectContaining({ endsAt: PERIOD.currentPeriodEnd, fromPlan: "pro", toPlan: "pro" }), TX)
     })
 
     it("購読が終わったら、pro → free の履歴を足す（期限なし）", async () => {
@@ -167,15 +198,31 @@ describe("handleStripeWebhook", () => {
     it.each([
       ["顧客が無い", (repo: ReturnType<typeof setup>["repo"]) => repo.stripeCustomerRepository.findByStripeCustomerId.mockResolvedValue(null)],
       ["ユーザーを削除した", (repo: ReturnType<typeof setup>["repo"]) => repo.userRepository.lockUser.mockResolvedValue(false)],
-    ])("%sイベントは、書き換えずに成功にする（処理済みにはする）", async (_label, arrange) => {
+    ])("%sイベントは、書き換えずに成功にする（処理済みにはする）。購読が終わっていれば warn を出さない", async (_label, arrange) => {
       const { deps, repo, stripeBillingClient } = setup()
       arrange(repo)
+      stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...PERIOD, status: "canceled" }))
+      const warn = vi.spyOn(logger, "warn")
 
       const result = await handleStripeWebhook(INPUT, repo, deps)
 
       expect(result).toEqual({ ok: true, value: undefined })
       expect(repo.stripeWebhookEventRepository.record).toHaveBeenCalled()
-      expect(stripeBillingClient.retrieveSubscription).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
+      expect(repo.userSubscriptionRepository.upsert).not.toHaveBeenCalled()
+      expect(repo.userPlanChangeRepository.create).not.toHaveBeenCalled()
+    })
+
+    it.each(["active", "past_due", "trialing"] as const)("顧客が無いのに購読が %s（支払いが続いている）なら、書き換えずに成功にし、warn を出す", async (status) => {
+      const { deps, repo, stripeBillingClient } = setup()
+      repo.stripeCustomerRepository.findByStripeCustomerId.mockResolvedValue(null)
+      stripeBillingClient.retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...PERIOD, status }))
+      const warn = vi.spyOn(logger, "warn")
+
+      const result = await handleStripeWebhook(INPUT, repo, deps)
+
+      expect(result).toEqual({ ok: true, value: undefined })
+      expect(warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ subscriptionId: "sub_test", subscriptionStatus: status }))
       expect(repo.userSubscriptionRepository.upsert).not.toHaveBeenCalled()
     })
 

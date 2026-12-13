@@ -1,0 +1,2 @@
+ALTER TABLE "user_subscriptions" ADD COLUMN "billing_interval" text;--> statement-breakpoint
+ALTER TABLE "user_subscriptions" ADD CONSTRAINT "user_subscriptions_billing_interval_check" CHECK ("billing_interval" IN ('month', 'year'));

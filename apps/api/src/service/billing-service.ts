@@ -1,9 +1,11 @@
 import {
   type BillingInterval,
   CHECKOUT_BLOCK_ERROR_CODES,
+  type CheckoutBlockReason,
   decideCheckoutTrialEndsAt,
   findCheckoutBlockReason,
   isSamePlanPeriod,
+  isSubscriptionOngoing,
   resolvePlan,
   shouldSyncStripeSubscription,
 } from "@repo/domain"
@@ -19,7 +21,7 @@ import {
 } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import type { IStripeBillingClient } from "../client/stripe-billing"
+import type { IStripeBillingClient, StripeCompletedCheckoutSession } from "../client/stripe-billing"
 import { buildCheckoutText } from "../lib/checkout-text"
 import type {
   StripeCustomerRepository,
@@ -36,9 +38,22 @@ import type {
  */
 const billingUnavailableError = () => serviceUnavailableError("Billing is not configured")
 
+const STRIPE_WEBHOOK_LOCK_TIMEOUT_MS = 5_000
+
 /**
- * 申し込み（Stripe Checkout）を始める。Checkout の画面の URL と、年額の無料体験を付けたかを返す。
- * 顧客が無ければ Stripe に作って覚え、年額の体験は 1 人 1 回（2 回目は体験なし）。
+ * 申し込み（Checkout）を始められない理由の 409 のエラーを作る（details[0].code が理由）
+ */
+const checkoutBlockedError = (reason: CheckoutBlockReason) =>
+  conflictError("Checkout is not available", [{
+    code: CHECKOUT_BLOCK_ERROR_CODES[reason],
+    message: "A new subscription cannot be started now",
+    path: [],
+  }])
+
+/**
+ * 申し込み（Stripe Checkout）を始める。Checkout の画面の URL と、年額の無料体験を付けたか・その体験の終わり（無ければ null）を返す。
+ * 顧客が無ければ Stripe に作って覚え、年額の体験は 1 人 1 回（2 回目は体験なし）。顧客の開いている Checkout は閉じ、
+ * Stripe の購読も見る。完了の画面の URL には Session の ID が付く。
  * 決済をつないでいなければ 503、ユーザーが居なければ 401、全員 Pro の期間の中か支払いの続いている購読があれば 409（details[0].code が理由）
  */
 export const createCheckoutSession = async (
@@ -46,7 +61,7 @@ export const createCheckoutSession = async (
   input: { interval: BillingInterval },
   repo: { stripeCustomerRepository: StripeCustomerRepository, userRepository: UserRepository, userSubscriptionRepository: UserSubscriptionRepository },
   deps: { frontendUrl: string, now: Date, promoProUntil: Date | null, stripeBillingClient: IStripeBillingClient | null },
-): Promise<Result<{ hasTrial: boolean, url: string }>> => {
+): Promise<Result<{ hasTrial: boolean, trialEndsAt: Date | null, url: string }>> => {
   const { stripeBillingClient } = deps
   if (stripeBillingClient === null) return err(billingUnavailableError())
 
@@ -57,17 +72,19 @@ export const createCheckoutSession = async (
     repo.userSubscriptionRepository.findByUserId(userId),
     repo.stripeCustomerRepository.findByUserId(userId),
   ])
-  const blockReason = findCheckoutBlockReason({ now: deps.now, promoProUntil: deps.promoProUntil, subscription })
-  if (blockReason !== null) {
-    return err(conflictError("Checkout is not available", [{
-      code: CHECKOUT_BLOCK_ERROR_CODES[blockReason],
-      message: "A new subscription cannot be started now",
-      path: [],
-    }]))
-  }
+  const blockReason = findCheckoutBlockReason({ isBillingEnabled: true, now: deps.now, promoProUntil: deps.promoProUntil, subscription })
+  if (blockReason !== null) return err(checkoutBlockedError(blockReason))
 
   const customer = existingCustomer
-    ?? await repo.stripeCustomerRepository.create({ stripeCustomerId: await stripeBillingClient.createCustomer(userId), userId })
+    ?? await repo.stripeCustomerRepository.create({ stripeCustomerId: await stripeBillingClient.createCustomer(user), userId })
+  /**
+   * 購読の行は webhook で書き換えるので、webhook が遅れている間は古い。Stripe の購読も見て二重に申し込ませない。
+   * 先に開いている Checkout を閉じるのは、数えた後にほかのタブの Checkout が完了して購読が増えないようにするため。
+   * 顧客を今作ったときも見るのは、初めての申し込みが同時に届くと、同じ顧客で Checkout が 2 つ開くため
+   */
+  await stripeBillingClient.expireOpenCheckoutSessions(customer.stripeCustomerId)
+  const stripeSubscriptionStatuses = await stripeBillingClient.listSubscriptionStatuses(customer.stripeCustomerId)
+  if (stripeSubscriptionStatuses.some(isSubscriptionOngoing)) return err(checkoutBlockedError("subscriptionOngoing"))
   const trialEndsAt = decideCheckoutTrialEndsAt({ interval: input.interval, now: deps.now, trialUsedAt: customer.trialUsedAt })
   const checkoutText = buildCheckoutText({ frontendUrl: deps.frontendUrl, interval: input.interval, timeZone: user.timezone, trialEndsAt })
   const url = await stripeBillingClient.createCheckoutSessionUrl({
@@ -75,13 +92,40 @@ export const createCheckoutSession = async (
     customerId: customer.stripeCustomerId,
     interval: input.interval,
     submitMessage: checkoutText.submitMessage,
-    successUrl: `${deps.frontendUrl}/settings/plan/checkout/complete?interval=${input.interval}`,
+    /**
+     * {CHECKOUT_SESSION_ID} は Stripe が完了の後に Session の ID へ置き換える（URL エンコードしない）
+     */
+    successUrl: `${deps.frontendUrl}/settings/plan/checkout/complete?interval=${input.interval}&session_id={CHECKOUT_SESSION_ID}`,
     termsOfServiceMessage: checkoutText.termsOfServiceMessage,
     trialEndsAt,
     userId,
   })
   logger.info("BillingService: Checkout session created", { hasTrial: trialEndsAt !== null, interval: input.interval, userId })
-  return ok({ hasTrial: trialEndsAt !== null, url })
+  return ok({ hasTrial: trialEndsAt !== null, trialEndsAt, url })
+}
+
+/**
+ * 自分の完了した申し込み（Checkout Session）でできた購読と、次の請求の金額を Stripe から読んで返す。
+ * 決済をつないでいなければ 503、Stripe の顧客が無い・Session が無い・完了していない・自分の顧客の Session でないなら 404
+ */
+export const getCompletedCheckoutSession = async (
+  userId: number,
+  sessionId: string,
+  repo: { stripeCustomerRepository: StripeCustomerRepository },
+  deps: { stripeBillingClient: IStripeBillingClient | null },
+): Promise<Result<StripeCompletedCheckoutSession["subscription"]>> => {
+  const { stripeBillingClient } = deps
+  if (stripeBillingClient === null) return err(billingUnavailableError())
+
+  const customer = await repo.stripeCustomerRepository.findByUserId(userId)
+  if (!customer) return err(notFoundError("Stripe customer not found"))
+
+  const session = await stripeBillingClient.retrieveCompletedCheckoutSession(sessionId)
+  /**
+   * ほかの人の Session の ID を渡されても、無いときと同じ 404 にして、あることを知らせない
+   */
+  if (session === null || session.customerId !== customer.stripeCustomerId) return err(notFoundError("Checkout session not found"))
+  return ok(session.subscription)
 }
 
 /**
@@ -116,7 +160,8 @@ type StripeWebhookRepo = {
  * Stripe の webhook を受け、イベントの購読の今の状態を Stripe から読み直して、利用者の購読の行を書き換える。
  * プランか期限が変わったときだけ user_plan_changes に 1 行足し、無料体験のある購読なら体験を使ったことを覚える。
  * 処理を終えたイベントは覚え、同じイベントがまた届いたら何もしない。購読を書き換えないイベントの種類と、
- * 顧客かユーザーが居ない（削除した）イベントは、書き換えずに成功にする。
+ * 顧客かユーザーが居ない（削除した）イベントは、書き換えずに成功にする（その購読の支払いが続いていれば warn を出す）。
+ * ロックを STRIPE_WEBHOOK_LOCK_TIMEOUT_MS より長く待ったときと Stripe から読めないときは throw し、Stripe の再送に任せる。
  * 決済をつないでいなければ 503、署名が無い・違うなら 400
  */
 export const handleStripeWebhook = async (
@@ -147,7 +192,16 @@ export const handleStripeWebhook = async (
      * イベントが届く順番が入れ替わっても、最後に処理したものが Stripe の最新の状態になる
      */
     if (customer === null || !(await repo.userRepository.lockUser(customer.userId, tx))) {
-      logger.info("BillingService: Stripe event for unknown or deleted user was skipped", { eventId: event.id, eventType: event.type })
+      const orphanSubscription = await stripeBillingClient.retrieveSubscription(subscriptionId)
+      const logMetadata = { eventId: event.id, eventType: event.type, subscriptionId, subscriptionStatus: orphanSubscription.status }
+      /**
+       * 利用者が居ないのに請求が続く購読は、ダッシュボードで止める人が気づけるよう warn にする
+       */
+      if (isSubscriptionOngoing(orphanSubscription.status)) {
+        logger.warn("BillingService: Stripe subscription of unknown or deleted user is still billed", logMetadata)
+      } else {
+        logger.info("BillingService: Stripe event for unknown or deleted user was skipped", logMetadata)
+      }
       return
     }
 
@@ -161,6 +215,7 @@ export const handleStripeWebhook = async (
     }
 
     const nextSubscription: UpsertUserSubscriptionInput = {
+      billingInterval: incoming.interval,
       cancelAtPeriodEnd: incoming.cancelAtPeriodEnd,
       endsAt: incoming.currentPeriodEnd,
       note: null,
@@ -190,6 +245,12 @@ export const handleStripeWebhook = async (
       toPlan: to.plan,
       userId: customer.userId,
     }, tx)
+  }, {
+    /**
+     * Stripe からの読み直しと同じく、ロックも長く待たずに失敗させる。接続とロックを持ったまま待ち続けると、
+     * 同じユーザーのイベントが重なったときに pool の接続が尽き、ほかの API まで止まる
+     */
+    lockTimeoutMs: STRIPE_WEBHOOK_LOCK_TIMEOUT_MS,
   })
   return ok(undefined)
 }

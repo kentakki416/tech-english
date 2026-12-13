@@ -44,6 +44,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] })
   stripeBillingClient.createCustomer.mockResolvedValue("cus_created")
   stripeBillingClient.createCheckoutSessionUrl.mockResolvedValue(CHECKOUT_URL)
+  stripeBillingClient.listSubscriptionStatuses.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -63,12 +64,14 @@ describe("POST /api/billing/checkout-session", () => {
 
       const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "year" })
 
+      const trialEndsAt = new Date(NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000)
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ has_trial: true, url: CHECKOUT_URL })
+      expect(res.body).toEqual({ has_trial: true, trial_ends_at: trialEndsAt.toISOString(), url: CHECKOUT_URL })
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({
         customerId: "cus_created",
         interval: "year",
-        trialEndsAt: new Date(NOW.getTime() + YEARLY_TRIAL_DAYS * 86_400_000),
+        successUrl: "https://app.example.com/settings/plan/checkout/complete?interval=year&session_id={CHECKOUT_SESSION_ID}",
+        trialEndsAt,
         userId: user.id,
       }))
       const [customer] = await testDb.select().from(stripeCustomers).where(eq(stripeCustomers.userId, user.id))
@@ -82,8 +85,9 @@ describe("POST /api/billing/checkout-session", () => {
       const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "year" })
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ has_trial: false, url: CHECKOUT_URL })
+      expect(res.body).toEqual({ has_trial: false, trial_ends_at: null, url: CHECKOUT_URL })
       expect(stripeBillingClient.createCustomer).not.toHaveBeenCalled()
+      expect(stripeBillingClient.expireOpenCheckoutSessions).toHaveBeenCalledWith("cus_used")
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({ customerId: "cus_used", trialEndsAt: null }))
     })
 
@@ -93,7 +97,7 @@ describe("POST /api/billing/checkout-session", () => {
       const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "month" })
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ has_trial: false, url: CHECKOUT_URL })
+      expect(res.body).toEqual({ has_trial: false, trial_ends_at: null, url: CHECKOUT_URL })
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({ interval: "month", trialEndsAt: null }))
     })
   })
@@ -132,6 +136,21 @@ describe("POST /api/billing/checkout-session", () => {
       expect(res.status).toBe(409)
       expect(res.body.details[0].code).toBe(CHECKOUT_BLOCK_ERROR_CODES.subscriptionOngoing)
       expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
+    })
+
+    it("webhook が遅れて購読の行がまだ無い間の 2 回目の申し込みは、Stripe の購読を見て 409（subscription_ongoing）にし、開いている Checkout を閉じる", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_paid", userId: user.id })
+      stripeBillingClient.listSubscriptionStatuses.mockResolvedValue(["active"])
+
+      const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "month" })
+
+      expect(res.status).toBe(409)
+      expect(res.body.details[0].code).toBe(CHECKOUT_BLOCK_ERROR_CODES.subscriptionOngoing)
+      expect(stripeBillingClient.expireOpenCheckoutSessions).toHaveBeenCalledWith("cus_paid")
+      expect(stripeBillingClient.listSubscriptionStatuses).toHaveBeenCalledWith("cus_paid")
+      expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
+      expect(await testDb.$count(userSubscriptions, eq(userSubscriptions.userId, user.id))).toBe(0)
     })
 
     it("決済をつないでいない環境では 503", async () => {

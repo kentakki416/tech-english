@@ -69,6 +69,7 @@ const setUserPlan = async () => {
          * Stripe の購読の行を手の Pro で上書きするときは、Stripe の状態を残さない（残すと、終わった購読の状態で Free になる）
          */
         const subscription = {
+          billingInterval: null,
           cancelAtPeriodEnd: false,
           endsAt: to.endsAt,
           note: args.note,

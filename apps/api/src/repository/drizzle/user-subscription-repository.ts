@@ -35,6 +35,7 @@ export class DrizzleUserSubscriptionRepository implements UserSubscriptionReposi
   private _convertUserSubscriptionRowToDomain(row: UserSubscriptionRow): UserSubscription {
     return {
       id: row.id,
+      billingInterval: row.billingInterval,
       cancelAtPeriodEnd: row.cancelAtPeriodEnd,
       endsAt: row.endsAt,
       note: row.note,

@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { PLANS, SUBSCRIPTION_STATUSES } from "@repo/domain"
+import { BILLING_INTERVALS, CHECKOUT_BLOCK_ERROR_CODES, PLANS, SUBSCRIPTION_STATUSES } from "@repo/domain"
 
 export { PLAN_LIMIT_ERROR_CODES } from "@repo/domain"
 
@@ -40,13 +40,17 @@ const entitlementsSchema = z.object({
  * plans はすべてのプラン（PLANS の順）とそれぞれでできることで、今のプランに依らず同じ。
  * usage.daily_new_passages.used は今日（ユーザーのタイムゾーン）始めた新しい問題の数で、Pro でも数える。
  * subscription は決済（Stripe）の購読で、無ければ null。時刻は ISO 8601 で、current_period_ends_at は今の請求の期間の終わり
- * （更新するなら次の請求の時刻）。checkout.can_start は申し込みの画面へ進めるか（全員 Pro の期間の中・支払いの続いている購読がある・
- * 決済をつないでいない環境では false）、checkout.is_yearly_trial_available は年額の無料体験を使えるか
+ * （更新するなら次の請求の時刻）、interval は月額（month）か年額（year）。
+ * checkout.can_start は申し込みの画面へ進めるか（block_reason が null なら true）、checkout.block_reason は進めない理由
+ * （promo_period: 全員 Pro の期間の中、subscription_ongoing: 支払いの続いている購読がある、billing_unavailable: 決済をつないでいない環境）、
+ * checkout.promo_ends_at は全員 Pro の期間の中ならその終わりの時刻（期間の外は null）、checkout.is_yearly_trial_available は年額の無料体験を使えるか
  */
 export const getUserPlanResponseSchema = z.object({
   checkout: z.object({
+    block_reason: z.nativeEnum(CHECKOUT_BLOCK_ERROR_CODES).nullable(),
     can_start: z.boolean(),
     is_yearly_trial_available: z.boolean(),
+    promo_ends_at: z.string().nullable(),
   }),
   ends_at: z.string().nullable(),
   entitlements: entitlementsSchema,
@@ -58,6 +62,7 @@ export const getUserPlanResponseSchema = z.object({
   subscription: z.object({
     cancel_at_period_end: z.boolean(),
     current_period_ends_at: z.string(),
+    interval: z.enum(BILLING_INTERVALS),
     status: z.enum(SUBSCRIPTION_STATUSES),
     trial_ends_at: z.string().nullable(),
   }).nullable(),

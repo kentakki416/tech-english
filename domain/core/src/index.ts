@@ -55,6 +55,7 @@ export {
   PLAN_LIMITS,
   PLAN_SOURCES,
   PLANS,
+  SUBSCRIPTION_RENEWAL_GRACE_DAYS,
   SUBSCRIPTION_STATUSES,
   YEARLY_TRIAL_DAYS,
 } from "./const/plan"
@@ -163,6 +164,7 @@ export {
   calculateRemainingDailyNewPassages,
   calculateTodayVocabularyCounts,
   decideCheckoutTrialEndsAt,
+  findActivePromoEndsAt,
   findCheckoutBlockReason,
   findReachedVocabularyLimit,
   getEntitlements,

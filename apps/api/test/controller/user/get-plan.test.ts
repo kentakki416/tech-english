@@ -71,7 +71,7 @@ const PRO_ENTITLEMENTS = {
 /**
  * 申し込みを始められ、年額の体験も使える状態
  */
-const CHECKOUT_AVAILABLE = { can_start: true, is_yearly_trial_available: true }
+const CHECKOUT_AVAILABLE = { block_reason: null, can_start: true, is_yearly_trial_available: true, promo_ends_at: null }
 
 /**
  * 今のプランに依らず同じ、すべてのプランとできること
@@ -192,7 +192,7 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
-        checkout: { can_start: false, is_yearly_trial_available: true },
+        checkout: { block_reason: "promo_period", can_start: false, is_yearly_trial_available: true, promo_ends_at: PROMO_PRO_UNTIL.toISOString() },
         ends_at: PROMO_PRO_UNTIL.toISOString(),
         entitlements: PRO_ENTITLEMENTS,
         plan: "pro",
@@ -204,11 +204,12 @@ describe("GET /api/user/plan", () => {
   })
 
   describe("正常系（決済の購読）", () => {
-    it("決済の購読があれば、状態・請求の期間の終わり・体験の終わり・解約の予約を返し、申し込みは始められない。体験を使っていれば体験は使えない", async () => {
+    it("決済の購読があれば、状態・支払いの期間の単位・請求の期間の終わり・体験の終わり・解約の予約を返し、申し込みは始められない。体験を使っていれば体験は使えない", async () => {
       vi.useFakeTimers({ now: new Date("2026-12-04T03:00:00.000Z"), toFake: ["Date"] })
       const { token, user } = await createTestUser()
       await testDb.insert(stripeCustomers).values({ stripeCustomerId: "cus_plan", trialUsedAt: new Date("2026-12-01T00:00:00.000Z"), userId: user.id })
       await testDb.insert(userSubscriptions).values({
+        billingInterval: "year",
         cancelAtPeriodEnd: false,
         endsAt: new Date("2026-12-08T00:00:00.000Z"),
         plan: "pro",
@@ -224,14 +225,15 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
-        checkout: { can_start: false, is_yearly_trial_available: false },
-        ends_at: "2026-12-08T00:00:00.000Z",
+        checkout: { block_reason: "subscription_ongoing", can_start: false, is_yearly_trial_available: false, promo_ends_at: null },
+        ends_at: "2026-12-09T00:00:00.000Z",
         entitlements: PRO_ENTITLEMENTS,
         plan: "pro",
         plans: ALL_PLANS,
         subscription: {
           cancel_at_period_end: false,
           current_period_ends_at: "2026-12-08T00:00:00.000Z",
+          interval: "year",
           status: "trialing",
           trial_ends_at: "2026-12-08T00:00:00.000Z",
         },
@@ -243,6 +245,7 @@ describe("GET /api/user/plan", () => {
       vi.useFakeTimers({ now: new Date("2026-12-04T03:00:00.000Z"), toFake: ["Date"] })
       const { token, user } = await createTestUser()
       await testDb.insert(userSubscriptions).values({
+        billingInterval: "year",
         cancelAtPeriodEnd: true,
         endsAt: new Date("2026-12-08T00:00:00.000Z"),
         plan: "pro",
