@@ -63,7 +63,7 @@ export default async function ProgressPage() {
 
       {isEmpty && <FirstStepGuide recommendation={recommendation} />}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-10">
           {userStats.weekly_plan ? (
             <WeeklyPlanChart plan={userStats.weekly_plan} today={userStats.today} weeklyGoal={summarizeWeeklyGoal(userStats.goal)} />

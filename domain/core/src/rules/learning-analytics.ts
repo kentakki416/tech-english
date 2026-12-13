@@ -18,6 +18,11 @@ import { addDaysToDate, calculateAccuracyPercent } from "./learning-record"
 const MIN_COMPARED_ACCURACY_COUNT = 2
 
 /**
+ * 正答率が一番低いタグとして名指すのに要る、タグの設問の数の下限。1〜数問の正答率は 1 問の正誤で大きく動き、苦手とは言えないため
+ */
+const MIN_WEAKEST_TAG_QUESTION_COUNT = 5
+
+/**
  * 詳しい分析を見られない人に返す見本の、技術タグごとの数（設問の多い順）。本人の記録ではない
  */
 const SAMPLE_TAG_ACCURACY_COUNTS: readonly TagAccuracyCount[] = [
@@ -61,6 +66,12 @@ export const findLowestAccuracy = <T extends AccuracyCount>(items: readonly T[])
   if (lowestRatio === Math.max(...ratios)) return null
   return answeredItems[ratios.indexOf(lowestRatio)] ?? null
 }
+
+/**
+ * 正答率が一番低いと名指すタグを返す。設問が MIN_WEAKEST_TAG_QUESTION_COUNT 問以上のタグだけを findLowestAccuracy で比べ、他より低いと言えなければ null
+ */
+export const findWeakestTag = <T extends TagAccuracyCount>(items: readonly T[]): T | null =>
+  findLowestAccuracy(items.filter((item) => item.questionCount >= MIN_WEAKEST_TAG_QUESTION_COUNT))
 
 /**
  * 技術タグごとの数を、設問の多い順（同じ数ならタグの名前〈大文字・小文字を区別しない〉、さらに id の順）に並べて先頭の limit 個にし、正答率を足して返す
@@ -107,6 +118,6 @@ export const buildDetailedAnalyticsSample = ({ today, weeks }: { today: string; 
     })),
     readingSpeedWeeks: weeks.map((week, index) => ({ ...week, wordsPerMinute: SAMPLE_WEEKLY_WORDS_PER_MINUTE[sampleWeekOffset + index] ?? null })),
     tagAccuracy,
-    weakestTagId: findLowestAccuracy(tagAccuracy)?.tag.id ?? null,
+    weakestTagId: findWeakestTag(tagAccuracy)?.tag.id ?? null,
   }
 }

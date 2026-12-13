@@ -63,7 +63,7 @@ export const buildMissedQuestionHref = (item: Pick<MissedQuestionItem, "attempt_
   `/attempts/${item.attempt_id}/result#question-${item.question_id}`
 
 /**
- * 間違えたままの設問の一覧の、出している数の説明を返す。全部を出していれば null、一部なら `新しい順に 10 問を出しています（全部で 12 問）`
+ * 間違えたままの設問の一覧の、出している数の説明を返す。全部を出していれば null、一部なら `新しい順に 10 問を出しています`
  */
 export const describeShownMissedQuestions = ({ shownCount, totalCount }: { shownCount: number, totalCount: number }): string | null =>
-  totalCount > shownCount ? `新しい順に ${shownCount} 問を出しています（全部で ${totalCount} 問）` : null
+  totalCount > shownCount ? `新しい順に ${shownCount} 問を出しています` : null

@@ -82,8 +82,8 @@ describe("buildMissedQuestionHref", () => {
 
 describe("describeShownMissedQuestions", () => {
   describe("正常系", () => {
-    it("一部だけ出しているときは、出している数と全部の数を返す", () => {
-      expect(describeShownMissedQuestions({ shownCount: 10, totalCount: 12 })).toBe("新しい順に 10 問を出しています（全部で 12 問）")
+    it("一部だけ出しているときは、出している数を返す（全部の数は見出しの行に出す）", () => {
+      expect(describeShownMissedQuestions({ shownCount: 10, totalCount: 12 })).toBe("新しい順に 10 問を出しています")
     })
   })
 

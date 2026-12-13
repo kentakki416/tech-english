@@ -1,6 +1,7 @@
 import {
   buildDetailedAnalyticsSample,
   findLowestAccuracy,
+  findWeakestTag,
   listTagAccuracy,
   summarizeWeeklyReadingSpeed,
 } from "../../src/rules/learning-analytics"
@@ -63,6 +64,30 @@ describe("findLowestAccuracy", () => {
 
     it("空なら null", () => {
       expect(findLowestAccuracy([])).toBeNull()
+    })
+  })
+})
+
+describe("findWeakestTag", () => {
+  describe("正常系", () => {
+    it("設問が 5 問以上のタグだけで比べ、正答率が一番低いタグを返す（4 問のタグはもっと低くても名指さない）", () => {
+      const items = [
+        buildTagCount("React", 8, 10),
+        buildTagCount("Docker", 3, 5),
+        buildTagCount("Vue", 0, 4),
+      ]
+
+      expect(findWeakestTag(items)?.tag.name).toBe("Docker")
+    })
+  })
+
+  describe("異常系", () => {
+    it("設問が 5 問以上のタグが 1 つだけなら null", () => {
+      expect(findWeakestTag([buildTagCount("React", 8, 10), buildTagCount("Vue", 0, 4)])).toBeNull()
+    })
+
+    it("どのタグも設問が 5 問未満なら null", () => {
+      expect(findWeakestTag([buildTagCount("React", 1, 4), buildTagCount("Vue", 0, 3)])).toBeNull()
     })
   })
 })

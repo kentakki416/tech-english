@@ -36,11 +36,11 @@ describe("getDetailedAnalytics", () => {
     it("Pro なら、設問の多い順の先頭 8 個のタグの正答率・直近 12 週の読む速さ・間違えたままの設問を返し、依存を正しい引数で呼ぶ", async () => {
       const repo = setup("pro")
       /**
-       * 設問の数が 9〜1 の 9 個のタグ。一番設問の少ない tag-9（正答 0）は 8 個に入らないので、一番低いのは 8 個の中で比べる
+       * 設問の数が 9〜1 の 9 個のタグ。一番設問の少ない tag-9（正答 0）は 8 個に入らず、tag-8（2 問・正答 0）は設問が少なくて比べないので、一番低いのは tag-3
        */
       repo.learningRecordRepository.summarizeAccuracyByTag.mockResolvedValue(
         Array.from({ length: 9 }, (_, index) => ({
-          correctCount: index === 8 ? 0 : index === 2 ? 1 : 9 - index - 1,
+          correctCount: index >= 7 ? 0 : index === 2 ? 1 : 9 - index - 1,
           questionCount: 9 - index,
           tag: { id: index + 1, name: `tag-${index + 1}` },
         })),
@@ -70,7 +70,7 @@ describe("getDetailedAnalytics", () => {
         ["tag-5", 5, 80],
         ["tag-6", 4, 75],
         ["tag-7", 3, 67],
-        ["tag-8", 2, 50],
+        ["tag-8", 2, 0],
       ])
       expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id)
       expect(repo.learningRecordRepository.summarizeAccuracyByTag).toHaveBeenCalledWith(USER.id)

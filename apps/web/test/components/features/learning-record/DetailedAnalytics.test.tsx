@@ -85,11 +85,12 @@ describe("DetailedAnalytics", () => {
       expect(findObservedElements()).toEqual([])
     })
 
-    it("見られない人には、設問の種類別だけを読ませ、見本は読み上げにも Tab にも出さずに Pro の案内を重ねる", () => {
+    it("見られない人には、設問の種類別だけを読ませ、見本は読み上げにも Tab にも出さずに、見本であることを添えた Pro の案内を重ねる", () => {
       render(<DetailedAnalytics analytics={buildAnalytics(false)} typeAccuracy={TYPE_ACCURACY} weakestQuestionType="inference" />)
 
       expect(screen.getAllByRole("heading").map(heading => heading.textContent)).toEqual(["詳しい分析", "設問の種類別の正答率"])
       expect(screen.queryByText("Kubernetes の英文の正答率が一番低いです。", { ignore: "[aria-hidden] *" })).toBeNull()
+      expect(screen.queryByText("下は見本で、あなたの記録ではありません。")).not.toBeNull()
       expect(screen.getAllByRole("link").map(link => [link.textContent, link.getAttribute("href")])).toEqual([
         ["Pro プランを見る", "/settings/plan?from=analytics_teaser"],
       ])

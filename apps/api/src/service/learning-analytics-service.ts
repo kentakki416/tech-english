@@ -1,7 +1,7 @@
 import {
   buildDetailedAnalyticsSample,
   type DetailedAnalytics,
-  findLowestAccuracy,
+  findWeakestTag,
   getEntitlements,
   listRecentWeeks,
   listTagAccuracy,
@@ -70,6 +70,6 @@ export const getDetailedAnalytics = async (
     missedQuestions: missedQuestions.items,
     readingSpeedWeeks: summarizeWeeklyReadingSpeed({ days: readingSpeedDays, weeks }),
     tagAccuracy,
-    weakestTagId: findLowestAccuracy(tagAccuracy)?.tag.id ?? null,
+    weakestTagId: findWeakestTag(tagAccuracy)?.tag.id ?? null,
   })
 }

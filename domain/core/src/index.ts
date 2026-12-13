@@ -117,7 +117,7 @@ export {
   sumGrammarSectionMinutes,
   summarizeGrammarChapterCompletion,
 } from "./rules/grammar-catalog"
-export { buildDetailedAnalyticsSample, findLowestAccuracy, listTagAccuracy, summarizeWeeklyReadingSpeed } from "./rules/learning-analytics"
+export { buildDetailedAnalyticsSample, findLowestAccuracy, findWeakestTag, listTagAccuracy, summarizeWeeklyReadingSpeed } from "./rules/learning-analytics"
 export {
   findGrammarTileToFill,
   findUnitCompletedByTile,
