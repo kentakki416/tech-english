@@ -551,7 +551,7 @@ jobs:
           wait-for-service-stability: true
 
   # =========================================================================
-  # cron task definition (EventBridge Scheduler が最新 revision を起動)
+  # cron task definition (RunTask で family を指定すると最新 revision が起動する)
   # =========================================================================
   deploy-cron:
     name: Register cron task definition

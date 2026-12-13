@@ -49,14 +49,14 @@ describe("verifyMigrationFileNames", () => {
 describe("verifyViewsMatchCdcTables", () => {
   describe("正常系", () => {
     it("CDC の対象一覧と view のファイルが 1 対 1 なら問題なし", () => {
-      expect(verifyViewsMatchCdcTables(["users", "memos"], ["memos", "users"])).toEqual([])
+      expect(verifyViewsMatchCdcTables(["users", "passages"], ["passages", "users"])).toEqual([])
     })
   })
 
   describe("異常系", () => {
     it("一覧にあって view が無いテーブルを返す", () => {
-      expect(verifyViewsMatchCdcTables(["users", "memos"], ["users"])).toEqual([
-        "cdc table has no view (add views/memos.sql): memos",
+      expect(verifyViewsMatchCdcTables(["users", "passages"], ["users"])).toEqual([
+        "cdc table has no view (add views/passages.sql): passages",
       ])
     })
 
@@ -71,7 +71,7 @@ describe("verifyViewsMatchCdcTables", () => {
 describe("parseCdcTablesJson", () => {
   describe("正常系", () => {
     it("テーブル名の配列を返す", () => {
-      expect(parseCdcTablesJson("[\"users\", \"memos\"]")).toEqual(["users", "memos"])
+      expect(parseCdcTablesJson("[\"users\", \"passages\"]")).toEqual(["users", "passages"])
     })
   })
 
@@ -100,13 +100,13 @@ describe("verifyMigrationsDoNotReferenceCdc", () => {
 
     it("CDC のテーブルを消す DROP TABLE IF EXISTS pg_cdc.<table> は許す（CDC の無い環境でも通る）", () => {
       expect(verifyMigrationsDoNotReferenceCdc([
-        { fileName: "3_drop_cdc_memos.sql", sql: "DROP VIEW IF EXISTS v_memos;\ndrop table if exists PG_CDC.memos;" },
+        { fileName: "3_drop_cdc_passages.sql", sql: "DROP VIEW IF EXISTS v_passages;\ndrop table if exists PG_CDC.passages;" },
       ])).toEqual([])
     })
 
     it("コメントの中の pg_cdc は参照とみなさない", () => {
       expect(verifyMigrationsDoNotReferenceCdc([
-        { fileName: "2_add_index.sql", sql: "-- pg_cdc.users は参照しない\n/* pg_cdc.memos も */\nALTER TABLE events ADD INDEX idx_user user_id TYPE minmax;" },
+        { fileName: "2_add_index.sql", sql: "-- pg_cdc.users は参照しない\n/* pg_cdc.passages も */\nALTER TABLE events ADD INDEX idx_user user_id TYPE minmax;" },
       ])).toEqual([])
     })
   })
@@ -115,7 +115,7 @@ describe("verifyMigrationsDoNotReferenceCdc", () => {
     it("pg_cdc を参照する migration を返す（CDC の無い環境や初回の取り込みの前に失敗するため）", () => {
       expect(verifyMigrationsDoNotReferenceCdc([
         { fileName: "2_create_mv.sql", sql: "CREATE MATERIALIZED VIEW mv_users AS SELECT count() FROM pg_cdc.users;" },
-        { fileName: "3_drop_cdc_memos.sql", sql: "DROP TABLE IF EXISTS pg_cdc.memos;" },
+        { fileName: "3_drop_cdc_passages.sql", sql: "DROP TABLE IF EXISTS pg_cdc.passages;" },
       ])).toEqual([
         "migration must not reference pg_cdc (except DROP TABLE IF EXISTS pg_cdc.<table>): 2_create_mv.sql",
       ])

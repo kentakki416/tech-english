@@ -43,10 +43,10 @@ export const getCategoryListResponseSchema = z.object({ ... })
 
 | 種類 | 命名 | 例 |
 |---|---|---|
-| パスパラメータ（`/resource/:id`） | `{action}{Domain}PathParamSchema` | `deleteMemoPathParamSchema` |
-| クエリ文字列（`?foo=bar`） | `{action}{Domain}QueryStringSchema` | `getMemoQueryStringSchema` |
-| リクエストボディ（POST/PUT） | `{action}{Domain}RequestSchema` | `createMemoRequestSchema` |
-| レスポンス | `{action}{Domain}ResponseSchema` | `createMemoResponseSchema` |
+| パスパラメータ（`/resource/:id`） | `{action}{Domain}PathParamSchema` | `deleteTagPathParamSchema` |
+| クエリ文字列（`?foo=bar`） | `{action}{Domain}QueryStringSchema` | `getPassageListQueryStringSchema` |
+| リクエストボディ（POST/PUT） | `{action}{Domain}RequestSchema` | `createTagRequestSchema` |
+| レスポンス | `{action}{Domain}ResponseSchema` | `createTagResponseSchema` |
 
 - **型は `z.infer` で自動生成**し、手書きの interface は使わない
 - **パスパラメータの ID 検証は `z.coerce.number().int().positive().max(MAX_SERIAL_ID)`** で string → number の変換を Zod 側で行う（Controller で `Number()` しない）。上限の `MAX_SERIAL_ID` は `@repo/domain` の `const/id.ts`。クエリ・ボディの ID（`cursor`・`source_id`・`question_id` など）も同じ
@@ -73,7 +73,7 @@ import { PLANS } from "@repo/domain"
 export const planSchema = z.enum(PLANS)
 ```
 
-- domain から import してよいのは **定数だけ**。`Memo` などの型や関数は import しない（API 契約は `created_at: string` のように domain 型と形が違うので独立定義する）
+- domain から import してよいのは **定数だけ**。`User` などの型や関数は import しない（API 契約は `created_at: string` のように domain 型と形が違うので独立定義する）
 - web が送る前の検査に使う domain の定数は、名前を挙げて re-export してよい（web は lint で `@repo/domain` を import できないため。`export *` にしない）
 - API 契約にしか存在しない値（health の `"ok" | "degraded"` など）は domain に置かず、ここに直接書いてよい
 - 初めて domain を参照するときに `package.json` の `dependencies` へ `"@repo/domain": "workspace:^"` を追加する

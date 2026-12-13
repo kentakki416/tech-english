@@ -15,15 +15,15 @@ const buildMessage = (
 })
 
 /**
- * テスト用の行動イベント（web の memo_viewed）を作る。overrides で項目を上書きする
+ * テスト用の行動イベント（web の plan_page_viewed）を作る。overrides で項目を上書きする
  */
 const buildEvent = (
   overrides: Partial<TrackEventJobData["events"][number]> = {},
 ): TrackEventJobData["events"][number] => ({
   eventId: "11111111-1111-4111-8111-111111111111",
-  name: "memo_viewed",
+  name: "plan_page_viewed",
   occurredAt: "2026-01-01T00:00:00.000Z",
-  properties: { memo_id: 1 },
+  properties: { from: "avatar_menu" },
   source: "web",
   userId: 7,
   ...overrides,

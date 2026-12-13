@@ -38,7 +38,7 @@ pnpm --filter @repo/data-warehouse dwh:migrate    # ClickHouse
 | 種類 | 置き場所 | 適用のしかた |
 | --- | --- | --- |
 | 版管理する migration（`events`、将来のマテリアライズドビュー・集計テーブル） | `migrations/` | 各ファイルを 1 回だけ。適用済みは `<database>._migrations` に記録される |
-| CDC の view（`v_users` / `v_memos`） | `views/` | 毎回作り直す（`CREATE OR REPLACE VIEW`） |
+| CDC の view（`v_users`） | `views/` | 毎回作り直す（`CREATE OR REPLACE VIEW`） |
 | CDC の対象テーブルの一覧 | `infra/clickhouse/cdc-tables.json`（リポジトリのルートから） | ローカルはこのコマンドが、ClickHouse Cloud は Terraform が反映する |
 | CDC のテーブル本体（`pg_cdc.*`） | （取り込み側が作る） | ClickHouse Cloud ではこのコマンドから作らない・変えない。ローカルは `materialized_postgresql` のとき毎回作り直し、`none` のとき前に作ったものが残っていれば警告する |
 

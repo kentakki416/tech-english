@@ -20,7 +20,7 @@ flowchart LR
     T --> V[view v_*]
 ```
 
-同期対象は `infra/clickhouse/cdc-tables.json` に並べたテーブル（今は `users` / `memos`）。publication と
+同期対象は `infra/clickhouse/cdc-tables.json` に並べたテーブル（今は `users`）。publication と
 replication slot は取り込み側が自動作成する。取り込んだテーブルは `pg_cdc` database に入り、
 分析クエリは `tech_english.v_*` の view から読む（[view を経由する規約](./query.md#view-を経由する規約)）。
 ローカルの CDC（MaterializedPostgreSQL。`DATA_WAREHOUSE_CDC=materialized_postgresql` のときだけ）と、両方の環境の view は [migration コマンド](./migration.md)が作る。ClickHouse Cloud の CDC（ClickPipe）は Terraform が作る。
@@ -57,14 +57,14 @@ view 定義に閉じ込めている。
 DATA_WAREHOUSE_CDC=materialized_postgresql pnpm --filter @repo/data-warehouse dwh:migrate
 ```
 
-- 既定で作らないのは、止まった replication slot が Postgres を遅くするため。MaterializedPostgreSQL は、取り込むテーブル（`users` / `memos`）が変わらない間 slot を進めない（10 秒ごとに読みに来るが、`confirmed_flush_lsn` が止まったまま WAL だけが進むのを実機で確認）。止まった slot は WAL を手放さず、システムカタログの古い行も消させない（`catalog_xmin`。slot の DB だけでなく、同じサーバーの全 DB に効く）
+- 既定で作らないのは、止まった replication slot が Postgres を遅くするため。MaterializedPostgreSQL は、取り込むテーブル（`users`）が変わらない間 slot を進めない（10 秒ごとに読みに来るが、`confirmed_flush_lsn` が止まったまま WAL だけが進むのを実機で確認）。止まった slot は WAL を手放さず、システムカタログの古い行も消させない（`catalog_xmin`。slot の DB だけでなく、同じサーバーの全 DB に効く）
 - api のテストは毎回全テーブルを TRUNCATE し、そのたびにシステムカタログ（`pg_class`）の行を書き換える。古い行が消えずにたまり、このプロジェクトでは `pg_class` の古い行が約 141 万行になって、TRUNCATE 1 回が 40 ミリ秒から 2.6 秒以上になった
 - `DATA_WAREHOUSE_CDC` を付けずに（`none` で）ローカルの ClickHouse に migration コマンドを流したとき、前に作った `pg_cdc` が残っていれば、消すよう警告を出す（migration は何も消さない。同じ DB 名の別プロジェクトの CDC や、`pg_cdc` を読む手作りの view を巻き込まないため）。別プロジェクトの Postgres を取り込む `pg_cdc` があれば、CDC を作り直すときと同じく止まる（`DATA_WAREHOUSE_URL` が別プロジェクトの ClickHouse を指している可能性があるため）
 - 警告が出たら、CDC を使っていなければ次のコマンドで消す。CDC の view（`v_*`）は `pg_cdc` が無いと読めないので、一緒に消す。もうテストが遅くなっているときは、テスト用の DB も作り直す（[`packages/db/CLAUDE.md`](../../../packages/db/CLAUDE.md#ローカル-db-の作り直し)。slot を消した後も、膨らんだシステムカタログはすぐには小さくならない）
 
   ```bash
   docker exec tech-english-clickhouse clickhouse-client --query "DROP DATABASE IF EXISTS pg_cdc SYNC"
-  docker exec tech-english-clickhouse clickhouse-client --multiquery --query "DROP VIEW IF EXISTS tech_english.v_users; DROP VIEW IF EXISTS tech_english.v_memos"
+  docker exec tech-english-clickhouse clickhouse-client --query "DROP VIEW IF EXISTS tech_english.v_users"
   ```
 - AWS の環境も CDC を既定で作らない（[ClickHouse Cloud の CDC](#clickhouse-cloud-の-cdcclickpipes)）。ローカルにだけ CDC があると、本番に無い slot の不具合をローカルだけが抱える
 

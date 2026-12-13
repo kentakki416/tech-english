@@ -27,13 +27,13 @@
 producer（api・cron）は `JobQueue<T>` としてジョブを積む。
 
 ```ts
-import { BullMQJobQueue, buildProcessMemoJobId, type JobQueue, PROCESS_MEMO_QUEUE_NAME, type ProcessMemoJobData } from "@repo/queue"
+import { BullMQJobQueue, buildCollectSourceJobId, COLLECT_SOURCE_QUEUE_NAME, type CollectSourceJobData, type JobQueue } from "@repo/queue"
 import { createRedisClient } from "@repo/redis"
 
 const redis = createRedisClient({ options: { maxRetriesPerRequest: null } })
-const queue: JobQueue<ProcessMemoJobData> = new BullMQJobQueue(redis, PROCESS_MEMO_QUEUE_NAME)
+const queue: JobQueue<CollectSourceJobData> = new BullMQJobQueue(redis, COLLECT_SOURCE_QUEUE_NAME)
 
-await queue.enqueue({ memoId: 42 }, { jobId: buildProcessMemoJobId(42) })
+await queue.enqueue({ runId: 42 }, { jobId: buildCollectSourceJobId(42) })
 ```
 
 ジョブを処理する側（ハンドラの書き方・冪等性・新しい Queue の足し方）は [`apps/worker/CLAUDE.md`](../../apps/worker/CLAUDE.md)。

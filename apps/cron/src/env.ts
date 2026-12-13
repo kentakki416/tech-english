@@ -10,7 +10,6 @@ const cronEnvSchema = z
       .enum(["pino", "winston", "console", "silent"])
       .default("pino"),
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
-    CLEANUP_MEMO_OLDER_THAN_DAYS: z.coerce.number().int().positive().default(90),
     /**
      * generate-questions が Claude API に使うキー。他のタスクでは不要なので任意にし、必須かどうかは task の起動時に検査する。
      * 空文字は未設定と同じ扱いにする（`.env.local` に `ANTHROPIC_API_KEY=` だけ書かれていても他のタスクを止めない）

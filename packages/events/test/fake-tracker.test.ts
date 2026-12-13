@@ -5,16 +5,16 @@ describe("FakeEventTracker", () => {
     it("track したイベントを順に貯める", () => {
       const tracker = new FakeEventTracker()
 
-      tracker.track({ name: "memo_created", source: "api", userId: 1 })
+      tracker.track({ name: "path_tile_completed", source: "api", userId: 1 })
       tracker.trackAll([
-        { name: "memo_updated", source: "api", userId: 1 },
-        { name: "memo_deleted", source: "api", userId: 1 },
+        { name: "path_unit_completed", source: "api", userId: 1 },
+        { name: "plan_limit_reached", source: "api", userId: 1 },
       ])
 
       expect(tracker.inputs.map((i) => i.name)).toEqual([
-        "memo_created",
-        "memo_updated",
-        "memo_deleted",
+        "path_tile_completed",
+        "path_unit_completed",
+        "plan_limit_reached",
       ])
     })
   })

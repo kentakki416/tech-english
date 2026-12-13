@@ -4,13 +4,13 @@ import type { EventRow } from "../../src/repository"
 import { DataWarehouseEventRepository } from "../../src/repository/data-warehouse"
 
 /**
- * テスト用の行動イベント（api の memo_deleted）を作る。overrides で項目を上書きする
+ * テスト用の行動イベント（api の path_tile_completed）を作る。overrides で項目を上書きする
  */
 const buildRow = (overrides: Partial<EventRow> = {}): EventRow => ({
   eventId: "11111111-1111-4111-8111-111111111111",
-  name: "memo_deleted",
+  name: "path_tile_completed",
   occurredAt: "2026-01-01T12:34:56.789Z",
-  properties: { memo_id: 5 },
+  properties: { tile_key: "alpha.one" },
   source: "api",
   userId: 42,
   ...overrides,
@@ -37,7 +37,7 @@ describe("DataWarehouseEventRepository", () => {
 
       const row = insertAll.mock.calls[0]?.[1][0] ?? {}
       expect(row.schema_version).toBe(1)
-      expect(row.properties).toBe(JSON.stringify({ memo_id: 5 }))
+      expect(row.properties).toBe(JSON.stringify({ tile_key: "alpha.one" }))
       expect(row.received_at).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}$/)
     })
 

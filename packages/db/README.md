@@ -32,7 +32,7 @@ DB のテーブル定義・マイグレーション・client の factory をま�
 ## client の生成と DI
 
 - **factory だけを export し、singleton は持たない。** 接続は各 app の起動の入口（cron はタスクの実行の入口）で 1 回だけ生成し、Repository に DI する。
-- テーブル定義（`memos` / `users` …）とクエリ演算子（`eq` / `and` …）も `@repo/db` から import する。使ってよいのは各 app の `src/repository/**` だけ（`@repo/eslint-config/db-boundary` が lint で強制）。
+- テーブル定義（`users` / `passages` …）とクエリ演算子（`eq` / `and` …）も `@repo/db` から import する。使ってよいのは各 app の `src/repository/**` だけ（`@repo/eslint-config/db-boundary` が lint で強制）。
 - `onError` に各 app の logger を渡す。
 
 ```ts
@@ -44,7 +44,7 @@ const db = createDrizzleClient({
     logger.error("db idle client error", error)
   },
 })
-const memoRepository = new DrizzleMemoRepository(db)
+const userRepository = new DrizzleUserRepository(db)
 
 process.on("SIGTERM", async () => {
   await db.$disconnect()
@@ -53,9 +53,9 @@ process.on("SIGTERM", async () => {
 
 ```ts
 /** Repository 実装 (apps/*/src/repository/drizzle/): 行の型はテーブル定義から導出する */
-import { DrizzleClient, eq, memos } from "@repo/db"
+import { DrizzleClient, eq, users } from "@repo/db"
 
-type MemoRow = typeof memos.$inferSelect
+type UserRow = typeof users.$inferSelect
 
-const [row] = await this._db.select().from(memos).where(eq(memos.id, id))
+const [row] = await this._db.select().from(users).where(eq(users.id, id))
 ```

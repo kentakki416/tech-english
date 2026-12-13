@@ -446,11 +446,11 @@ jobs:
           wait-for-service-stability: true
 
   # =========================================================================
-  # cron task definition (EventBridge Scheduler が最新 revision を起動)
+  # cron task definition (RunTask で family を指定すると最新 revision が起動する)
   # =========================================================================
-  # cron は Service を持たず EventBridge Scheduler から RunTask される one-shot task。
+  # cron は Service を持たず、RunTask で command を指定して起動する one-shot task。
   # traffic を捌かないため Blue/Green 承認は不要で、新 image の task definition revision を
-  # register するだけでよい。schedule 側は family 参照なので次回起動時に最新 revision が使われる。
+  # register するだけでよい。RunTask は family を指定すれば最新 revision を使う。
   deploy-cron:
     name: Register cron task definition
     needs: [build, migrate]

@@ -13,7 +13,6 @@ describe("起動の経路の import", () => {
       "../../src/runtime/collection.js",
       "../../src/runtime/graceful-shutdown.js",
       "../../src/workers/collect-source-worker.js",
-      "../../src/workers/process-memo-worker.js",
       "../../src/workers/track-event-worker.js",
     ])("%s は @repo/passage-extractor を読まない", async (path) => {
       await expect(import(path)).resolves.toBeDefined()

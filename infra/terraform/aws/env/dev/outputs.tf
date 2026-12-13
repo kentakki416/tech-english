@@ -93,11 +93,6 @@ output "ecs_cron_task_definition_family" {
   value       = module.ecs_cron.task_definition_family
 }
 
-output "cron_schedule_name" {
-  description = "cron 起動用 EventBridge Scheduler スケジュール名"
-  value       = module.cron_schedule.schedule_name
-}
-
 # Secrets Manager
 output "app_secret_arn" {
   description = "Application secret の ARN (ECS task definition から参照)"

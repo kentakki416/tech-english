@@ -21,15 +21,15 @@
 ## domain型の変換
 Repository 実装が「DB row → domain」を変換し、Controller が「domain → API 契約」を変換する。
 
-| 層 | 定義場所 | 例（`Memo.createdAt`） |
+| 層 | 定義場所 | 例（`User.createdAt`） |
 | --- | --- | --- |
-| DB row | `@repo/db` のテーブル定義（`typeof memos.$inferSelect`） | `createdAt: Date`（列は `created_at`） |
+| DB row | `@repo/db` のテーブル定義（`typeof users.$inferSelect`） | `createdAt: Date`（列は `created_at`） |
 | **domain** | **`domain/core`（このパッケージ）** | `createdAt: Date` |
 | API 契約 | `@repo/api-schema` | `created_at: string`（JSON 直列化 + snake_case） |
 
 ## 値の集合は domain が SSOT
 
-プランのような enum 的な値の集合は domain にだけ定義し、DB と API 契約はそれを参照する。オブジェクト型（`Memo` など）は層ごとに形が違うため層ごとに定義するが、文字列の集合はどの層でも同じ値なので 1 か所に寄せられる。
+プランのような enum 的な値の集合は domain にだけ定義し、DB と API 契約はそれを参照する。オブジェクト型（`User` など）は層ごとに形が違うため層ごとに定義するが、文字列の集合はどの層でも同じ値なので 1 か所に寄せられる。
 
 プランのサンプル（値・型・ルールを `const/` / `types/` / `rules/` に分ける。詳細は[ディレクトリ構成](#ディレクトリ構成)）:
 
@@ -72,9 +72,9 @@ domain の純粋関数や定数がフロントで必要になった場合も、d
 
 | 形を決めているもの | 置き場所 | 例 |
 | --- | --- | --- |
-| 業務（どの app・どの操作から見ても同じ意味・同じ形） | `domain/core` | 業務の記録 1 件（`Memo`）、値の集合（`Plan`）、業務の言葉で呼ぶ状態（例: 共有中のメモ） |
-| 使う場面（1 つの操作・画面・クエリでしか成り立たない形） | その操作を持つ app（package の関数の入力と結果はその package）。項目は domain の型から `Pick` / `Omit` で取り、足りない項目だけ `&` で足す | 1 つの操作の入力（`CreateMemoInput`）、API・画面に返す形（`MemoSummary`）、クエリの結果（ユーザーごとのメモの件数） |
-| 外部（DB・外部 API・Queue） | その外部につなぐ場所（`packages/`、app の client・repository の実装）。外部の仕様に合わせて書き、domain の型から `Pick` / `Omit` で作らない（列の値の集合・JSON の中身のように業務が決める部分は domain の型・定数を使う） | DB の Row（`typeof memos.$inferSelect`）、外部 API のレスポンス（`GoogleUserInfo`）、ジョブの payload、入力ファイル |
+| 業務（どの app・どの操作から見ても同じ意味・同じ形） | `domain/core` | 業務の記録 1 件（`ReadingAttempt`）、値の集合（`Plan`）、業務の言葉で呼ぶ状態（提出済みの挑戦の `SubmittedReadingAttempt`） |
+| 使う場面（1 つの操作・画面・クエリでしか成り立たない形） | その操作を持つ app（package の関数の入力と結果はその package）。項目は domain の型から `Pick` / `Omit` で取り、足りない項目だけ `&` で足す | 1 つの操作の入力（`CreateReadingAttemptInput`）、API・画面に返す形（`VocabularyWordView`）、クエリの結果（問題の題名と設問の数を JOIN した `AliveInProgressAttempt`） |
+| 外部（DB・外部 API・Queue） | その外部につなぐ場所（`packages/`、app の client・repository の実装）。外部の仕様に合わせて書き、domain の型から `Pick` / `Omit` で作らない（列の値の集合・JSON の中身のように業務が決める部分は domain の型・定数を使う） | DB の Row（`typeof users.$inferSelect`）、外部 API のレスポンス（`GoogleUserInfo`）、ジョブの payload、入力ファイル |
 
 使う場面が決める形でも、次のものは domain に置く。依存の向き（`apps → packages → domain`）のため、domain と packages は app の型を import できない。
 
@@ -86,10 +86,10 @@ domain の純粋関数や定数がフロントで必要になった場合も、d
 使う場面が決める形は、domain の型から作る。項目を手で書き写すと、domain の型を直したときに写した側だけ古いまま残る。
 
 ```typescript
-import type { Memo } from "@repo/domain"
+import type { ReadingAttempt } from "@repo/domain"
 
-/** 一覧表示では id と title しか使わない */
-export type MemoSummary = Pick<Memo, "id" | "title">
+/** apps/api/src/repository/reading-attempt-repository.ts ── 挑戦を始めるときに使う項目だけを取る */
+export type CreateReadingAttemptInput = Pick<ReadingAttempt, "passageId" | "startedAt" | "timeLimitSeconds" | "userId">
 ```
 
 ## 置くもの / 置かないもの
@@ -102,7 +102,7 @@ export type MemoSummary = Pick<Memo, "id" | "title">
 | 値の集合を表す定数（例: `PLANS`） | ❌ logger / env / I/O / 外部通信 |
 | | ❌ Node 専用 API（`fs` / `Buffer` など） |
 
-**Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（api は CRUD 5 メソッド / cron は `deleteOlderThan` のみ / worker は `findById` のみ）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す（app の間で共通の処理の扱いは、ルートの `CLAUDE.md` の「置き場所の決め方」）。
+**Repository interface を置いてはいけない。** 必要な操作は app ごとに異なる（`passages` テーブルでも、api は一覧と管理画面の操作 / cron は問題の生成の `claimNextCollected`・`saveDraft` など / worker は収集の `insertIgnoringDuplicates`・`rejectCollected` など）ため、共有 interface を作ると不要なメソッドが各 app に漏れ出す。interface は各 app の `src/repository/` に残す（app の間で共通の処理の扱いは、ルートの `CLAUDE.md` の「置き場所の決め方」）。
 
 **依存ゼロを保つ。** `dependencies` は空のまま維持する。型・定数・純粋関数だけなので runtime 依存は不要で、これが「api / cron / worker のどこからでも安全に import できる」根拠になる。
 
@@ -113,7 +113,7 @@ export type MemoSummary = Pick<Memo, "id" | "title">
 | 場所 | 置くもの | 例 |
 | --- | --- | --- |
 | `src/const/` | 値の集合を表す定数。値だけを持ち、型や関数は置かない | `plan.ts`（`PLANS`） |
-| `src/types/` | ドメイン型。**型だけ**を置き、実行時のコードを持たない | `plan.ts`（`Plan`） / `memo.ts` / `user.ts` |
+| `src/types/` | ドメイン型。**型だけ**を置き、実行時のコードを持たない | `plan.ts`（`Plan`） / `attempt.ts` / `user.ts` |
 | `src/rules/` | 純粋関数。業務ルールと type guard | `plan.ts`（`isPlan`・`isPlanAtLeast`） |
 | `src/index.ts` | バレル。re-export はファイル名順に並べる | |
 | `test/` | `rules/` のユニットテスト（Vitest。`pnpm --filter @repo/domain test`）。vitest は devDependencies なので `dependencies` は空のまま | `rules/passage.test.ts` |
@@ -126,7 +126,7 @@ graph LR
 ```
 
 - 依存の向きは `rules/` → `types/` → `const/` の一方向。逆向きの import はしない
-- **`const/` から作れる型は `types/` で導出する。** 値を型に書き写さない（`"bronze" | "silver" | "gold"` と手書きしない）。値を足せば型も自動で追従する
+- **`const/` から作れる型は `types/` で導出する。** 値を型に書き写さない（`"free" | "pro"` と手書きしない）。値を足せば型も自動で追従する
 - `types/` の型がプランなどを持つときは、導出済みの型を参照する（例: `UserSubscription` の `plan: Plan`）
 - 利用側は必ず `@repo/domain` から import し、`@repo/domain/dist/...` のようにファイルを直接参照しない
 
@@ -134,17 +134,17 @@ graph LR
 
 **取得は各 app の service、判定は `rules/`** に分ける。rules は取得済みの値を引数で受け取る純粋関数にし、Repository は受け取らない。
 
-例: 「ブロンズは月 10 件までメモを作成できる」
+例: 「Free は 1 日に始められる新しい問題の数に上限がある（解き直しは数えない）」
 
 ```typescript
-/** domain/core/src/rules/memo.ts ── 判定だけ。件数は引数で受け取る */
-export const canCreateMemo = (tier: MembershipTier, monthlyMemoCount: number): boolean =>
-  tier !== "bronze" || monthlyMemoCount < BRONZE_MONTHLY_MEMO_LIMIT
+/** domain/core/src/rules/plan.ts ── 判定だけ。今日始めた数は引数で受け取る */
+export const isDailyNewPassageLimitReached = (usage: DailyNewPassageUsage): usage is DailyNewPassageUsage & { limit: number } =>
+  !usage.hasAttemptedPassage && usage.limit !== null && usage.usedCount >= usage.limit
 
-/** apps/api/src/service/memo-service.ts ── 取得して rules を呼ぶ */
-const monthlyMemoCount = await repo.memoRepository.countCreatedSince(userId, startOfMonth)
-if (!canCreateMemo(user.membershipTier, monthlyMemoCount)) {
-  return err(forbiddenError("Monthly memo limit exceeded"))
+/** apps/api/src/service/attempt-service.ts ── 取得して rules を呼ぶ */
+const usage = await findDailyNewPassageUsage({ now: input.now, passageId: input.passageId, user }, repo, { promoProUntil: deps.promoProUntil }, PRIMARY_READ)
+if (isDailyNewPassageLimitReached(usage)) {
+  return err(forbiddenError("Daily new passage limit reached", [...]))
 }
 ```
 
@@ -157,7 +157,7 @@ if (!canCreateMemo(user.membershipTier, monthlyMemoCount)) {
 
 ### 例外
 
-- **条件を DB の WHERE で評価する必要がある場合**（例: 共有できるメモの一覧）: 全件を取得してメモリ上で絞り込むわけにはいかない。条件の値を `const/` に置き（例: `MEMO_SHAREABLE_TIERS`）、rules の関数と Repository のクエリ（`where: { user: { membershipTier: { in: MEMO_SHAREABLE_TIERS } } }`）の両方がそれを参照する。ルールを 2 か所に書き写さない
+- **条件を DB の WHERE で評価する必要がある場合**（例: 覚えた単語の一覧）: 全件を取得してメモリ上で絞り込むわけにはいかない。条件の値を `const/` に置き（例: `VOCABULARY_MASTERED_STAGE`）、rules の関数（`scheduleVocabularyReview`）と Repository のクエリ（`c.stage = ${VOCABULARY_MASTERED_STAGE}`）の両方がそれを参照する。ルールを 2 か所に書き写さない
 - **判定から書き込みまでの間に競合しうる場合**（上限チェックの後、作成前に別のリクエストが作成するなど）: 判定は rules で行うが、正しさはトランザクション / ロック / ユニーク制約で保証する。これは service と Repository の責務
 
 ## 使い方

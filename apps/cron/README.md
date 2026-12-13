@@ -34,4 +34,4 @@ api・worker と同じく、手順と業務の判定とデータの出し入れ�
 
 ## 起動のしかた
 
-本番では、スケジューラがタスクを 1 つずつ起動する（AWS では EventBridge Schedule から ECS のタスクを起動する）。ローカルでは `pnpm --filter cron <タスク名>` で 1 回だけ動かせる。
+本番では、スケジューラか手でタスクを 1 つずつ起動する（AWS では ECS のタスクを、定期実行するものは EventBridge Scheduler から、それ以外は RunTask で起動する。どのタスクを動かすかは command で指定する）。ローカルでは `pnpm --filter cron <タスク名>` で 1 回だけ動かせる。

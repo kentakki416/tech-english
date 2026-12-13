@@ -180,7 +180,7 @@ cd infra/terraform/aws/env/prd && terraform init && terraform apply
 ```
 
 作成物: VPC / RDS(Multi-AZ) / ElastiCache(TLS) / ALB(HTTPS+Blue/Green) /
-ECS cluster + api/worker/migration/cron / EventBridge スケジュール / Secrets(箱+JWT) /
+ECS cluster + api/worker/migration/cron / Secrets(箱+JWT) /
 **ACM 証明書 `*.<your-domain>`（DNS 検証）+ HTTPS リスナー + `api.<your-domain>` の ALIAS Aレコード**。
 `enable_data_warehouse`（prd の既定は `true`）により、ClickHouse Cloud のサービスと ClickHouse の migration のタスク定義も作られる（ClickHouse Cloud の API キーが要る。[`docs/setup/infra.md`](../setup/infra.md) の手順 7）。Postgres からの CDC（`enable_cdc`）は既定で作らない。有効にするときは Phase 8 の deploy が終わってから（[`docs/tech-stack/clickhouse/cdc.md`](../tech-stack/clickhouse/cdc.md#clickhouse-cloud-の-cdcclickpipes)）。
 
@@ -363,7 +363,7 @@ aws route53 change-resource-record-sets --hosted-zone-id "$ZID" --change-batch '
 - 動作確認:
   - `https://api.<your-domain>/api/health` → 200
   - `https://<your-domain>` 表示 → 認証 → 主要フロー
-  - cron: 手動 `aws ecs run-task --task-definition <project>-prd-cron`、EventBridge スケジュールが ENABLED
+  - cron: 手動 `aws ecs run-task --task-definition <project>-prd-cron` に、起動する task を command（例: `["node", "dist/task/generate-audio.js"]`）で渡す
 
 ---
 

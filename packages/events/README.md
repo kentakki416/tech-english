@@ -64,24 +64,22 @@ web / mobile から `POST /api/events` で送るイベントは、同じファ�
 service 層は `EventTracker` を deps で受け取り、**操作が成功したときだけ**記録する。失敗も記録したい場合は別イベントにする（成功イベントに成否フラグを混ぜると集計時に事故る）。
 
 ```ts
-/** apps/api/src/service/memo-service.ts */
-type EventDeps = { eventTracker: EventTracker; userId: number | undefined }
-
-/** 未ログイン時は記録しない（匿名追跡をしない方針） */
-const trackIfSignedIn = (deps: EventDeps, event: { name: EventName; memoId: number }): void => {
-  if (deps.userId === undefined) return
-  deps.eventTracker.track({
-    name: event.name,
-    properties: { memo_id: event.memoId },
+/** apps/api/src/service/learning-path-service.ts */
+export const acknowledgePathCelebrations = async (
+  userId: number,
+  tileKeys: string[],
+  repo: { learningPathRepository: LearningPathRepository },
+  deps: { eventTracker: EventTracker; now: Date },
+): Promise<Result<LearningPathCompletion[]>> => {
+  const celebratedCompletions = await repo.learningPathRepository.markCelebrated(userId, [...new Set(tileKeys)], deps.now)
+  /** 記録が成功したあとで送出する。await しない */
+  deps.eventTracker.trackAll(celebratedCompletions.map((completion) => ({
+    name: "path_celebration_viewed",
+    properties: { tile_key: completion.tileKey },
     source: "api",
-    userId: deps.userId,
-  })
-}
-
-export const deleteMemo = async (id: number, repo: MemoRepo, deps: EventDeps) => {
-  // ... 削除が成功したあとで送出する。await しない
-  trackIfSignedIn(deps, { memoId: id, name: "memo_deleted" })
-  return ok({ deleted: true })
+    userId,
+  })))
+  return ok(celebratedCompletions)
 }
 ```
 
