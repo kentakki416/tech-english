@@ -1205,7 +1205,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：M6-1 で週の目標を予定（`study_weekdays`・`daily_minutes` カラム）から出すようにし、`weekly_metric`・`weekly_target` カラムは mobile のために残した。残すと予定と食い違う行ができる（D132 (1)）
 - 範囲：DB と api。予定と食い違う行を先に移してから、2 つのカラムとその CHECK を消す。mobile が旧い項目を読まなくなってから（M6-1b）
 - 完了条件：migration で食い違う行を移し、カラムと CHECK が無い。api のテスト
-- 依存：M6-1（#282）、M6-1b ／ 並行：△（migration）。**依存は解けた**（M6-1b は #312 でマージ済み。mobile は `weekly_metric`・`weekly_target` を読まず送らない。D164）
+- 依存：M6-1（#282）、M6-1b ／ 並行：△（migration）。**依存は解けた**（M6-1b は #312 でマージ済み。mobile は `weekly_metric`・`weekly_target` を読まず送らない。D164）。**1 本目（食い違う行を予定に移し、api・`@repo/api-schema`・domain・Drizzle のスキーマから週の目標を外す。DB のカラムと CHECK は残す）は #322 でマージ済み（2026-12-13 14:51。合格。D173）**。カラムと CHECK の DROP は M6-1d
 
 ### M6-1b mobile の予定の画面（#282 の follow-up）
 
@@ -1222,6 +1222,13 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 範囲：mobile。`hitSlop` で押せる範囲を広げている `Pressable` を洗い出し、親の外にはみ出すものは `Pressable` 自体を `MIN_TOUCH_SIZE` にする（見た目の大きさは変えない。#312 の `Segment`・`WeekdaySelector` の形）
 - 完了条件：洗い出した一覧と、直した部品の押せる範囲を 390px の Expo の web 表示で実測した値（44pt 以上）。端を押しても反応すること
 - 依存：M6-1b（#312） ／ 並行：✅
+
+### M6-1d `user_goals` テーブルの旧い週の目標のカラムと CHECK を消す（M6-1a の 2 本目。#322 の follow-up）
+
+- 目的：#322 で api は `weekly_metric`・`weekly_target` カラムを読み書きしなくなったが、デプロイの前に流す migration で消すと、替わるまでの古い api（prd の Blue/Green の承認と bake の間を含む）が消したカラムを名指しして 500 になるので、カラムと CHECK を DB に残した（D173）。#322 を全環境に出した後に消す
+- 範囲：DB。`db:generate --custom` で、CHECK 3 つ（`weekly_metric` の値・`weekly_metric` と `weekly_target` の NULL の組・`weekly_target` が 1 以上）と 2 カラムの DROP だけを入れる。UPDATE は入れない（#322 の後に保存した予定を、古い週の目標で上書きするため）。スキーマと `snapshot.json` は #322 で外し済み
+- 完了条件：migration の後にカラムと CHECK が無い。#322 の api のテストが通る。空の DB と今の DB のどちらでも migration が通る
+- 依存：#322 を dev・min・prd にデプロイした後（この migration の後は #322 より前の api に戻せない） ／ 並行：△（migration を作る PR と同時に開かない）
 ### M6-2 初回の設定と設定画面の予定
 
 - 範囲：web。`/welcome`（2 画面まで、飛ばせる）、設定画面の予定
