@@ -9,7 +9,6 @@ import { SkillMastery } from "@/components/features/learning-record/SkillMastery
 import { StreakPanel } from "@/components/features/learning-record/StreakPanel"
 import { StudyCalendar } from "@/components/features/learning-record/StudyCalendar"
 import { StudyPlanPrompt } from "@/components/features/learning-record/StudyPlanPrompt"
-import { StudyTotals } from "@/components/features/learning-record/StudyTotals"
 import { TypeAccuracy } from "@/components/features/learning-record/TypeAccuracy"
 import { WeeklyPlanChart } from "@/components/features/learning-record/WeeklyPlanChart"
 import { XpTrendChart } from "@/components/features/learning-record/XpTrendChart"
@@ -29,9 +28,9 @@ export const metadata: Metadata = {
 }
 
 /**
- * 進捗の頁。アバターと名前、今週の予定と実績（予定が無ければ予定を決めるカード）、学習パスの見通し（予定を決めるカードを出していて見通しも無ければ出さない）、学習カレンダー、XP の推移、読解・単語・文法・学習パスの到達度、
- * 累計と問題の種類ごとの正答率、連続学習日数・目標・最近の挑戦のパネルを表示する。
- * まだ 1 問も提出していなければ、最初の一歩の案内を出し、累計・正答率・最近の挑戦と主要ボタンは出さない
+ * 進捗の頁。アバターと名前、今週の予定と実績（予定が無ければ予定を決めるカード）、学習パスの見通し（予定を決めるカードを出していて見通しも無ければ出さない）、学習カレンダー、XP の推移、
+ * 読解・単語・文法・学習パスの到達度とこれまでの学習時間、問題の種類ごとの正答率、連続学習日数・目標・最近の挑戦のパネルを表示する。
+ * まだ 1 問も提出していなければ、最初の一歩の案内を出し、問題の種類ごとの正答率・最近の挑戦と主要ボタンは出さない
  */
 export default async function ProgressPage() {
   /**
@@ -80,11 +79,15 @@ export default async function ProgressPage() {
 
           <XpTrendChart thisWeekXp={userStats.xp.this_week} totalXp={userStats.xp.total} weeks={learningProgress.xp_weeks} />
 
-          <SkillMastery mastery={learningProgress.mastery} />
+          <SkillMastery
+            mastery={learningProgress.mastery}
+            readingAttemptCount={userStats.totals.attempt_count}
+            readingNoAssistAccuracyPercent={userStats.no_assist.accuracy_percent}
+            studySeconds={userStats.totals.study_seconds}
+          />
 
           {!isEmpty && (
-            <section className="grid gap-8 border-t border-line pt-8 sm:grid-cols-2">
-              <StudyTotals noAssist={userStats.no_assist} totals={userStats.totals} />
+            <section className="border-t border-line pt-8">
               <TypeAccuracy typeAccuracy={userStats.type_accuracy} weakestQuestionType={userStats.weakest_question_type} />
             </section>
           )}
@@ -95,6 +98,9 @@ export default async function ProgressPage() {
           */}
         <aside className="order-first divide-y divide-line self-start rounded-xl border border-line bg-surface lg:order-none">
           <StreakPanel isEmpty={isEmpty} streak={userStats.streak} />
+          {/**
+            * 目標のパネルが空のとき（週の目標が無い = 予定が無い）は予定を決めるカードが出ているので、予定と目標を決める導線はカードの 1 つにそろえ、パネルにはリンクを出さない
+            */}
           <GoalPanel goal={userStats.goal} />
           {!isEmpty && <RecentAttempts attempts={userStats.recent_attempts} />}
         </aside>

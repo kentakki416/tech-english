@@ -1,6 +1,6 @@
 import type { GetUserProgressResponse } from "@repo/api-schema"
 
-import { formatDayLabel, formatMonthSlashDay } from "@/libs/format"
+import { formatAccuracyPercent, formatDayLabel, formatMonthSlashDay } from "@/libs/format"
 
 export type LearningProgress = GetUserProgressResponse
 
@@ -166,4 +166,22 @@ export const describePathReachFigure = (path: LearningProgress["mastery"]["path"
   const strandedUnitCount = path.unit_states.filter(state => state === "stranded").length
   if (strandedUnitCount > 0) return { suffix: "ユニットに残りのマスあり", value: String(strandedUnitCount) }
   return { suffix: "", value: "—" }
+}
+
+/**
+ * 到達度の読解のカードの、数字の下の説明を 2 行で返す。1 行目は解いた問題と挑戦した回数（解き直しを含む。`解いた問題（挑戦 12 回）`）、
+ * 2 行目は正答率とアシストなしの正答率（`正答率 72% · アシストなしでは 65%`）。まだ挑戦していなければ、挑戦した回数とアシストなしの正答率を添えない
+ */
+export const describeReadingMasteryCaptions = ({
+  accuracyPercent,
+  attemptCount,
+  noAssistAccuracyPercent,
+}: {
+  accuracyPercent: number | null
+  attemptCount: number
+  noAssistAccuracyPercent: number | null
+}): [string, string] => {
+  const accuracy = `正答率 ${formatAccuracyPercent(accuracyPercent)}`
+  if (attemptCount === 0) return ["解いた問題", accuracy]
+  return [`解いた問題（挑戦 ${attemptCount} 回）`, `${accuracy} · アシストなしでは ${formatAccuracyPercent(noAssistAccuracyPercent)}`]
 }
