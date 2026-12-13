@@ -23,7 +23,6 @@ import { startGitHubOAuthAction } from "@/features/auth/auth.actions"
 import { resolveChoiceDisplayState } from "@/features/grammar/exercise-text"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import { buildTrialGradeRequest, countUnansweredTrialQuestions, type TrialAnswers } from "@/features/trial/trial-answers"
-import { defineClassNames } from "@/libs/class-names"
 
 const ERROR_MESSAGES: Record<GradeTrialPassageError, string> = {
   busy: "混み合っています。少し待ってから、もう一度押してください。",
@@ -35,12 +34,6 @@ const ERROR_MESSAGES: Record<GradeTrialPassageError, string> = {
  * 英和辞書を引かずに、いつも見つからない（null）を返す
  */
 const lookUpNothing = async () => null
-
-/**
- * 本文の用語集の語句（PassageReader が data-glossary-entry-id を付ける）に点線の下線を引く。
- * 押せる語句は hover の色でしか分からず、hover の無いスマートフォンでは、どこを押せば意味が出るかが分からないため
- */
-const GLOSSARY_MARK_CLASS = defineClassNames("[&_[data-glossary-entry-id]]:underline [&_[data-glossary-entry-id]]:decoration-primary/70 [&_[data-glossary-entry-id]]:decoration-dotted [&_[data-glossary-entry-id]]:decoration-2 [&_[data-glossary-entry-id]]:underline-offset-4")
 
 /**
  * 集合に value が無ければ足し、あれば除いた新しい集合を返す
@@ -215,7 +208,7 @@ export function TrialScreen({ trial }: { trial: GetTrialPassageResponse }) {
         英文を読んで、4 択の設問に答えてください。点線の下線の語句を押すと、この文での意味が出ます。段落番号の下の「訳」で和訳に切り替わります。
       </p>
 
-      <div className={`mt-6 ${GLOSSARY_MARK_CLASS}`}>
+      <div className="mt-6">
         <PassageReader
           blocks={trial.blocks}
           fontSize="sm"
