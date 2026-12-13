@@ -78,7 +78,8 @@ export interface IStripeBillingClient {
    */
   createPortalSessionUrl(input: { customerId: string, returnUrl: string }): Promise<string>
   /**
-   * 顧客の開いている（open の）Checkout Session を、すべて閉じて完了できなくする。Stripe の呼び出しに失敗したら throw する
+   * 顧客の開いている（open の）Checkout Session を、すべて閉じて完了できなくする。閉じる前に完了・期限切れになった Session は飛ばす。
+   * Stripe の呼び出しに失敗したら throw する
    */
   expireOpenCheckoutSessions(customerId: string): Promise<void>
   /**
@@ -239,7 +240,17 @@ export class StripeBillingClient implements IStripeBillingClient {
 
   public async expireOpenCheckoutSessions(customerId: string): Promise<void> {
     for await (const session of this._stripe.checkout.sessions.list({ customer: customerId, status: "open" })) {
-      await this._stripe.checkout.sessions.expire(session.id)
+      try {
+        await this._stripe.checkout.sessions.expire(session.id)
+      } catch (error) {
+        /**
+         * 一覧を取った後に完了・期限切れになった Session は閉じられずエラーになる。Stripe はこのエラーのコードを公開していないので、
+         * 読み直して open でなくなっていれば閉じる必要が無いとして先へ進み、まだ open ならエラーのまま返す
+         */
+        if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) throw error
+        const latestSession = await this._stripe.checkout.sessions.retrieve(session.id)
+        if (latestSession.status === "open") throw error
+      }
     }
   }
 
