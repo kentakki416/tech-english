@@ -10,11 +10,30 @@ describe("pickHouseAdCreative", () => {
     it("今日閉じたカードは飛ばす", () => {
       expect(pickHouseAdCreative({ dismissedIds: ["pro_unlimited_passages"], placement: "home_aside" })?.id).toBe("pro_unlimited_vocabulary")
     })
+
+    it("ホームの右列は、解いた問題が 10 問以上なら分析の案内を量・単語帳の案内より先に選ぶ", () => {
+      expect(pickHouseAdCreative({ dismissedIds: [], placement: "home_aside", solvedPassageCount: 10 })?.id).toBe("pro_detailed_analytics")
+      expect(pickHouseAdCreative({ dismissedIds: ["pro_detailed_analytics"], placement: "home_aside", solvedPassageCount: 10 })?.id).toBe("pro_unlimited_passages")
+    })
+  })
+
+  describe("境界値", () => {
+    it("解いた問題が 9 問なら、分析の案内を選ばない", () => {
+      expect(pickHouseAdCreative({ dismissedIds: [], placement: "home_aside", solvedPassageCount: 9 })?.id).toBe("pro_unlimited_passages")
+    })
   })
 
   describe("異常系", () => {
     it("位置に出せるカードをすべて閉じていたら null", () => {
       expect(pickHouseAdCreative({ dismissedIds: ["pro_unlimited_vocabulary"], placement: "grammar_chapter_end" })).toBeNull()
+    })
+
+    it("解いた問題の数を渡さない位置では、分析の案内を選ばない", () => {
+      expect(pickHouseAdCreative({ dismissedIds: [], placement: "home_aside" })?.id).toBe("pro_unlimited_passages")
+    })
+
+    it("分析の案内は、ホームの右列のほかの位置には出さない", () => {
+      expect(pickHouseAdCreative({ dismissedIds: [], placement: "result_footer", solvedPassageCount: 50 })?.id).toBe("pro_unlimited_passages")
     })
   })
 })
@@ -23,6 +42,7 @@ describe("parseDismissedHouseAdIds", () => {
   describe("正常系", () => {
     it("`.` でつないだカードの ID を取り出す", () => {
       expect(parseDismissedHouseAdIds("pro_unlimited_passages.pro_unlimited_vocabulary")).toEqual(["pro_unlimited_passages", "pro_unlimited_vocabulary"])
+      expect(parseDismissedHouseAdIds("pro_detailed_analytics")).toEqual(["pro_detailed_analytics"])
     })
 
     it("cookie が無ければ空", () => {

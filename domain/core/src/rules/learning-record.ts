@@ -1,5 +1,6 @@
 import { PASSAGE_DIFFICULTIES } from "../const/passage"
 import type { CalendarLevel, ReadingCount, ReadingMastery, ReadingMasterySummary, StreakSummary, WeekRange } from "../types/goal"
+import type { AccuracyCount } from "../types/learning-analytics"
 import type { PassageDifficulty } from "../types/passage"
 
 /**
@@ -102,12 +103,15 @@ export const listRecentWeeks = (today: string, weekCount: number): WeekRange[] =
 }
 
 /**
+ * 正答数と設問数から、正答率（四捨五入した整数 %）を返す。設問が 0 問なら null
+ */
+export const calculateAccuracyPercent = (count: AccuracyCount): number | null =>
+  count.questionCount === 0 ? null : Math.round((count.correctCount / count.questionCount) * 100)
+
+/**
  * 読解の数に、正答率（四捨五入した整数 %。設問が 0 問なら null）を足して返す
  */
-const addReadingAccuracy = (count: ReadingCount): ReadingMastery => ({
-  ...count,
-  accuracyPercent: count.questionCount === 0 ? null : Math.round((count.correctCount / count.questionCount) * 100),
-})
+const addReadingAccuracy = (count: ReadingCount): ReadingMastery => ({ ...count, accuracyPercent: calculateAccuracyPercent(count) })
 
 /**
  * 難易度ごとの読解の数から、読解の到達度（全部の合計と正答率、難易度ごと〈PASSAGE_DIFFICULTIES の順。挑戦の無い難易度は 0〉の数と正答率）を求める。

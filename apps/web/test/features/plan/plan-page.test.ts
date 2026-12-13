@@ -34,6 +34,7 @@ describe("buildPlanPageHref", () => {
   describe("正常系", () => {
     it("リンクを置いた場所を ?from= に付ける", () => {
       expect(buildPlanPageHref("ad_slot")).toBe("/settings/plan?from=ad_slot")
+      expect(buildPlanPageHref("analytics_teaser")).toBe("/settings/plan?from=analytics_teaser")
       expect(buildPlanPageHref("avatar_menu")).toBe("/settings/plan?from=avatar_menu")
       expect(buildPlanPageHref("daily_limit_wall")).toBe("/settings/plan?from=daily_limit_wall")
       expect(buildPlanPageHref("locked_chapter")).toBe("/settings/plan?from=locked_chapter")
@@ -47,6 +48,7 @@ describe("resolvePlanPageEntryPoint", () => {
   describe("正常系", () => {
     it("リンクを置いた場所の値は、そのまま返す", () => {
       expect(resolvePlanPageEntryPoint("ad_slot")).toBe("ad_slot")
+      expect(resolvePlanPageEntryPoint("analytics_teaser")).toBe("analytics_teaser")
       expect(resolvePlanPageEntryPoint("avatar_menu")).toBe("avatar_menu")
       expect(resolvePlanPageEntryPoint("daily_limit_wall")).toBe("daily_limit_wall")
       expect(resolvePlanPageEntryPoint("settings")).toBe("settings")
@@ -95,7 +97,7 @@ describe("describePlanPeriod", () => {
 
 describe("buildPlanComparisonRows", () => {
   describe("正常系", () => {
-    it("新しい問題の 1 日の上限・単語帳の上限・文法の問題を解ける章・読み上げの使い方・広告の有無を、api が返したプランの順に並べる", () => {
+    it("新しい問題の 1 日の上限・単語帳の上限・文法の問題を解ける章・読み上げの使い方・詳しい分析・広告の有無を、api が返したプランの順に並べる", () => {
       const rows = buildPlanComparisonRows([
         { entitlements: FREE_ENTITLEMENTS, plan: "free" },
         { entitlements: PRO_ENTITLEMENTS, plan: "pro" },
@@ -121,6 +123,11 @@ describe("buildPlanComparisonRows", () => {
           cells: [{ plan: "free", text: "等速で全文" }, { plan: "pro", text: "速さの変更・段落ごと・単語の追従" }],
           label: "読み上げ",
           note: "全文の再生はどちらも使えます",
+        },
+        {
+          cells: [{ plan: "free", text: "設問の種類別まで" }, { plan: "pro", text: "タグ別・読む速さ・間違えた設問" }],
+          label: "詳しい分析",
+          note: "進捗の画面。設問の種類別の正答率はどちらも見られます",
         },
         {
           cells: [{ plan: "free", text: "あり" }, { plan: "pro", text: "なし" }],

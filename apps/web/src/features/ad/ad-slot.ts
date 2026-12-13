@@ -26,7 +26,7 @@ export type NativeAdCreative = {
 }
 
 /**
- * 枠を埋める配信元を選ぶのに使う、利用者の端末の状態
+ * 枠を埋める配信元を選ぶのに使う、利用者の端末と学習の状態
  */
 type AdContext = {
   /**
@@ -34,6 +34,10 @@ type AdContext = {
    */
   dismissedHouseAdIds: readonly string[]
   placement: AdPlacement
+  /**
+   * 利用者の解いた問題の数（重複なし）。無ければ、解いた問題の数を求めるカードを選ばない
+   */
+  solvedPassageCount?: number
 }
 
 /**
@@ -47,7 +51,7 @@ const AD_SOURCE_ORDER: Record<AdPlacement, readonly AdSourceId[]> = {
 }
 
 const NATIVE_AD_PICKERS: Record<AdSourceId, (context: AdContext) => NativeAdCreative | null> = {
-  house: ({ dismissedHouseAdIds, placement }) => pickHouseAdCreative({ dismissedIds: dismissedHouseAdIds, placement }),
+  house: ({ dismissedHouseAdIds, placement, solvedPassageCount }) => pickHouseAdCreative({ dismissedIds: dismissedHouseAdIds, placement, solvedPassageCount }),
 }
 
 export type AdSlotFill =
