@@ -3,7 +3,7 @@ import request from "supertest"
 
 import { eq, stripeCustomers, stripeWebhookEvents, userPlanChanges, users, userSubscriptions } from "@repo/db"
 import { SUBSCRIPTION_RENEWAL_GRACE_DAYS } from "@repo/domain"
-import { logger } from "@repo/logger"
+import { LoggerFactory } from "@repo/logger"
 
 import type { IStripeBillingClient } from "../../../src/client/stripe-billing"
 import { STRIPE_WEBHOOK_PATH } from "../../../src/const"
@@ -223,7 +223,7 @@ describe("POST /api/billing/webhook", () => {
       const user = await createCustomerUser()
       await testDb.delete(users).where(eq(users.id, user.id))
       retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot({ ...FIRST_PERIOD, status: "canceled" }))
-      const warn = vi.spyOn(logger, "warn")
+      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
 
       const res = await postSubscriptionEvent("evt_after_delete", "customer.subscription.deleted")
 
@@ -235,7 +235,7 @@ describe("POST /api/billing/webhook", () => {
 
     it("顧客が無いのに支払いの続いている購読の知らせは、200 で何も書き換えず、warn を出す（請求だけが続くのに気づくため）", async () => {
       retrieveSubscription.mockResolvedValue(buildStripeSubscriptionSnapshot(FIRST_PERIOD))
-      const warn = vi.spyOn(logger, "warn")
+      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
 
       const res = await postSubscriptionEvent("evt_orphan", "invoice.paid")
 
