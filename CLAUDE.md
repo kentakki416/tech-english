@@ -143,7 +143,7 @@ ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し�
 - **関数名は動詞から始める**。boolean を返す判定関数は `is` / `should` / `can` / `has` で始める
   - 例外: 複数条件をまとめて検証するものは `check` / `verify` / `validate` 可（`checkOrderPreconditions`）
   - 例外: 処理を実行して成否を返すものは動作の動詞のまま（`tryRefresh`）
-  - 例外: router・middleware のように、作るもの・役割の種類を名前で表すものは名詞のまま（`memoRouter`・`authMiddleware`）
+  - 例外: router・middleware のように、作るもの・役割の種類を名前で表すものは名詞のまま（`passageRouter`・`authMiddleware`）
   - 抽象的すぎる名前を避ける（`parseAmount` ✗ → `convertCommaAmountToNumber` ✓）
 
 ### 並び順
@@ -154,7 +154,7 @@ ESLint v9 flat config。**ファイル変更後は `pnpm lint:fix` を実行し�
 
 ### 型
 
-- **server-side の app（api・cron・worker）と package で業務の概念を受け渡す型（関数の引数・戻り値、repository の入出力）は、`@repo/domain` の型から `Pick` / `Omit` で作る**（`apps/api/src/repository/memo-repository.ts`）。domain に無い項目だけを `&` で足し、項目を手で書き写さない。書き写すと、domain の型を直したときに写した側だけ古いまま残るため。外部が決める形（DB の Row・外部 API のレスポンス・ジョブの payload）は除く（「型の置き場所」）
+- **server-side の app（api・cron・worker）と package で業務の概念を受け渡す型（関数の引数・戻り値、repository の入出力）は、`@repo/domain` の型から `Pick` / `Omit` で作る**（`apps/api/src/repository/reminder-setting-repository.ts`）。domain に無い項目だけを `&` で足し、項目を手で書き写さない。書き写すと、domain の型を直したときに写した側だけ古いまま残るため。外部が決める形（DB の Row・外部 API のレスポンス・ジョブの payload）は除く（「型の置き場所」）
   - どの型を `@repo/domain` に置くかは「ディレクトリ戦略」の「型の置き場所」で決める。`@repo/domain` にある型を、ほかの app・package で定義し直さない
   - app・package で定義するのは、使う場面が決める形（domain の型に同じ項目があれば `Pick` で取る）、外部が決める形、repository の interface と DI の型（`repo: { xxxRepository }` など）、API の契約（`@repo/api-schema`）。web・admin・mobile は `@repo/domain` を import できないので、この決まりの外
 

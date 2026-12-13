@@ -62,15 +62,15 @@ export const getCategoryListResponseSchema = z.object({ ... })
 
 ## 値の集合（enum）は `@repo/domain` から作る
 
-会員種別のような enum 的な値の集合は `@repo/domain` が唯一の定義元。`z.enum([...])` に値を書き写さず、domain の定数から作る（方針は `domain/core/README.md`）。
+プランのような enum 的な値の集合は `@repo/domain` が唯一の定義元。`z.enum([...])` に値を書き写さず、domain の定数から作る（方針は `domain/core/README.md`）。
 
 ```typescript
-import { MEMBERSHIP_TIERS } from "@repo/domain"
+import { PLANS } from "@repo/domain"
 
 /**
- * 会員種別のスキーマ
+ * プランのスキーマ
  */
-export const membershipTierSchema = z.enum(MEMBERSHIP_TIERS)
+export const planSchema = z.enum(PLANS)
 ```
 
 - domain から import してよいのは **定数だけ**。`Memo` などの型や関数は import しない（API 契約は `created_at: string` のように domain 型と形が違うので独立定義する）
