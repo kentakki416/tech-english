@@ -1259,7 +1259,22 @@ M7 に入る前に、空きのある環境で一度 Docker の image を作り�
 - 順番：`memos` テーブルを消すのは、cron・worker・ClickHouse の取り込みと Terraform の既定の CMD を外した後（先に消すと本番の cron と CDC が落ちる）。api の `/api/memo` はログインなしで作成・更新・削除ができるので、本番にデプロイする前に必ず消す（mobile のメモが Authorization ヘッダを付けずに呼んでいるので、api だけ先に認証を求めると mobile が壊れる。mobile のメモと同時に消す）
 - 完了条件：`memo` を含む本番のコードが無く、mobile の型チェックとテストが通る
 - M1-16 の一時的なデザインのページ（`/design`・サイドメニューの「デザイン」・`SHOW_DESIGN_MENU`）も外す（O19 (3)。外すものと確かめ方は design-foundation の step16 の「外すとき」）
-- 依存：M1-10、M1-16
+- 依存：M1-10、M1-16。**1 本目（api の `/api/memo`・mobile のメモ・`MEMBERSHIP_TIERS`・`canShareMemo`・メモのスキーマ）は #304 でマージ済み（2026-12-13 12:30。合格。D155）**。残りは M7-2a
+
+### M7-2a テンプレートの後片付けの 2 本目（#304 の follow-up）
+
+- 目的：#304 で api の `/api/memo`・mobile のメモ・`MEMBERSHIP_TIERS`・`canShareMemo`・メモのスキーマを外した。残りのメモのコードと文書、一時的なデザインのページを外し、M7-2 の完了条件（`memo` を含む本番のコードが無い）を満たす
+- 範囲（#304 の本文の考慮外 1〜7）：
+  1. cron の `cleanup-old-memos`（task・service・repository・テスト・`package.json` の script・Dockerfile の既定の `CMD`）と、Terraform の dev / prd の既定の CMD・cron のスケジュール（EventBridge Scheduler）、cron のタスクの一覧の行
+  2. worker の `process-memo`（job・worker・repository・テスト）と `@repo/queue` の `process-memo`
+  3. ClickHouse の `infra/clickhouse/cdc-tables.json` の `memos` と `packages/data-warehouse/clickhouse/views/memos.sql`（とそのテスト）
+  4. 行動イベントの `memo_*`（`CLIENT_REPORTABLE_EVENT_NAMES`）と、それを例にしたテスト（api・worker・`@repo/events`）
+  5. `memos` テーブル（`packages/db` のスキーマと migration）と `@repo/domain` の `Memo` 型
+  6. メモを例にした文書：ルートの `CLAUDE.md` の `can_share_memo`、`apps/api/README.md`、`domain/core/README.md` の残りの仮の例（`memo-service.ts`）、`domain/api-schema/CLAUDE.md` の命名の表（`createMemoRequestSchema`）、`packages/{errors,db,eslint-config,queue,events}/README.md`、`apps/{cron,worker}/CLAUDE.md`（cron の参考実装が `cleanup-old-memos`）、`docs/tech-stack/clickhouse/`。例は今あるコードに向け、名前は `git grep` で確かめる
+  7. M1-16 の一時的なデザインのページ（`/design`・サイドメニューの「デザイン」・`SHOW_DESIGN_MENU`。外すものは design-foundation の step16 の「外すとき」）と M1-16b の目次・演出の見本。web
+- 切り方：5 は、1〜4 を本番に出して Terraform を apply した後の別の PR にする（migration はデプロイの前に流れるので、同じ PR だと旧 cron・worker・CDC が消したテーブルを読んで落ちる）。7 は web の PR に分けてよい。`/design` でオーナーがキャラクターの案を見比べている（O22）ので、7 は O22 が決まった後にし、M7-6 の (a) と同じ PR にしてよい
+- 完了条件：`git grep -i memo` が migration の履歴のほかで 0。cron・worker・api の型チェックとテストが通る。dev の Terraform の plan で `cleanup-old-memos` のスケジュールが消え、ほかの task のスケジュールは変わらない。本番のビルドで `/design` が 404 で、サイドメニューに「デザイン」が無い
+- 依存：M7-2（#304）、7 は O22 ／ 並行：✅。公開（M7-3）の前にマージする
 
 ### M7-0 表示の速さを Lighthouse の目標に届かせる
 
