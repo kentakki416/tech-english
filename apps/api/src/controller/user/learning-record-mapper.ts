@@ -1,16 +1,20 @@
 import type {
   GetUserAttemptsResponse,
   GetUserCalendarResponse,
+  GetUserHistoryResponse,
   GetUserStatsResponse,
   LearningRecordAttemptResponse,
+  StudyHistoryEntryResponse,
 } from "@repo/api-schema"
 
 import type {
   Accuracy,
   LearningRecordAttemptView,
+  StudyHistoryEntryView,
   UserAttempts,
   UserCalendar,
   UserStats,
+  UserStudyHistory,
 } from "../../service/learning-record-service"
 
 /**
@@ -92,7 +96,7 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
 })
 
 /**
- * 日ごとの学習の記録（挑戦・正解・単語の復習の数・学習時間・濃さ・予定した日か）と期間を API のレスポンスの形にする
+ * 日ごとの学習の記録（挑戦・正解・単語の復習・文法の節と章末テストの数・学習時間・濃さ・予定した日か）と期間を API のレスポンスの形にする
  */
 export const convertUserCalendarToResponse = (calendar: UserCalendar): GetUserCalendarResponse => ({
   days: calendar.days.map((day) => ({
@@ -100,6 +104,8 @@ export const convertUserCalendarToResponse = (calendar: UserCalendar): GetUserCa
     card_count: day.cardCount,
     correct_count: day.correctCount,
     date: day.date,
+    grammar_section_count: day.grammarSectionCount,
+    grammar_test_count: day.grammarTestCount,
     is_planned: day.isPlanned,
     level: day.level,
     question_count: day.questionCount,
@@ -117,4 +123,57 @@ export const convertUserCalendarToResponse = (calendar: UserCalendar): GetUserCa
 export const convertUserAttemptsToResponse = (page: UserAttempts): GetUserAttemptsResponse => ({
   attempts: page.attempts.map(convertLearningRecordAttemptToResponse),
   next_cursor: page.nextCursor,
+})
+
+/**
+ * 学習履歴の 1 行（読解の提出・文法の節・章末テストの採点・その日の単語帳）を API のレスポンスの形にする
+ */
+const convertStudyHistoryEntryToResponse = (entry: StudyHistoryEntryView): StudyHistoryEntryResponse => {
+  switch (entry.kind) {
+  case "reading":
+    return { ...convertLearningRecordAttemptToResponse(entry), kind: "reading" }
+  case "grammar_section":
+    return {
+      answer_count: entry.answerCount,
+      correct_answer_count: entry.correctAnswerCount,
+      is_completed: entry.isCompleted,
+      kind: "grammar_section",
+      section_key: entry.sectionKey,
+      study_seconds: entry.studySeconds,
+      time: entry.time,
+      title: entry.title,
+    }
+  case "grammar_test":
+    return {
+      id: entry.id,
+      correct_count: entry.correctCount,
+      exercise_count: entry.exerciseCount,
+      is_passed: entry.isPassed,
+      kind: "grammar_test",
+      section_key: entry.sectionKey,
+      study_seconds: entry.studySeconds,
+      time: entry.time,
+      title: entry.title,
+    }
+  case "vocabulary":
+    return {
+      card_count: entry.cardCount,
+      kind: "vocabulary",
+      remembered_count: entry.rememberedCount,
+      study_seconds: entry.studySeconds,
+      time: entry.time,
+    }
+  }
+}
+
+/**
+ * 学習履歴の 1 ページ（学習した日ごとの行と学習時間）と次の cursor を API のレスポンスの形にする
+ */
+export const convertUserStudyHistoryToResponse = (history: UserStudyHistory): GetUserHistoryResponse => ({
+  days: history.days.map((day) => ({
+    date: day.date,
+    entries: day.entries.map(convertStudyHistoryEntryToResponse),
+    study_seconds: day.studySeconds,
+  })),
+  next_cursor: history.nextCursor,
 })

@@ -167,6 +167,7 @@ export {
   planStreakRescue,
   shouldEarnStreakRescue,
 } from "./rules/streak-rescue"
+export { buildStudyHistoryDays } from "./rules/study-history"
 export {
   buildWeeklyStudyPlanDays,
   calculateWeeklyStudyMinutes,
@@ -329,6 +330,15 @@ export type {
 export type { SourceCollectionResultStatus, SourceCollectionRun, SourceCollectionRunStatus } from "./types/source-collection-run"
 export type { SourceDocument } from "./types/source-document"
 export type { RescuedStreakSummary, StreakRescue, StreakRescueUse } from "./types/streak-rescue"
+export type {
+  GrammarSectionStudy,
+  GrammarStudyRecord,
+  GrammarTestStudy,
+  ReadingStudyRecord,
+  StudyHistoryDay,
+  StudyHistoryEntry,
+  VocabularyStudyDay,
+} from "./types/study-history"
 export type {
   SavedStudySchedule,
   StudyDailyMinutes,

@@ -1,23 +1,24 @@
 "use client"
 
-import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
 
-import type { GetUserAttemptsResponse, GetUserCalendarResponse, LearningRecordAttemptResponse } from "@repo/api-schema"
+import type { GetUserCalendarResponse, GetUserHistoryResponse, StudyHistoryEntryResponse } from "@repo/api-schema"
 
+import { StudyHistoryEntryRow } from "@/components/features/learning-record/StudyHistoryEntryRow"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
+import { getStudyHistoryEntryKey } from "@/features/learning-record/study-history"
 import { defineClassNames } from "@/libs/class-names"
-import { formatDayLabel, formatSeconds, formatStudyDaySummary } from "@/libs/format"
+import { formatDayLabel, formatStudyDaySummary } from "@/libs/format"
 
 type CalendarDay = GetUserCalendarResponse["days"][number]
 
 type FetchedMonth = CalendarDay[] | "error"
 
 /**
- * 選んだ日の挑戦（取得に失敗したら attempts は null）
+ * 選んだ日の学習履歴の行（取得に失敗したら entries は null）
  */
-type DayAttempts = { attempts: LearningRecordAttemptResponse[] | null, date: string }
+type DayEntries = { date: string, entries: StudyHistoryEntryResponse[] | null }
 
 /**
  * 色の段階（0〜4。api が学習秒数から決める）の class
@@ -66,7 +67,7 @@ const getLevelClass = (level: number): string => LEVEL_CLASSES[level] ?? LEVEL_C
 const hasFirstOfMonth = (week: (CalendarDay | null)[]): boolean => week.some(day => day?.date.endsWith("-01"))
 
 /**
- * マスのツールチップ・読み上げのラベル（`10月10日（土）、予定した日：1 問、単語 12 枚、7 分`）。学習していない日は日付（と予定した日か）だけ
+ * マスのツールチップ・読み上げのラベル（`10月10日（土）、予定した日：読解 1 問、単語 12 枚、文法 2 節、7 分`）。学習していない日は日付（と予定した日か）だけ
  */
 const buildDayCellLabel = (date: string, day: CalendarDay | undefined, separator: string): string => {
   const dayLabel = day?.is_planned ? `${formatDayLabel(date)}、予定した日` : formatDayLabel(date)
@@ -76,8 +77,8 @@ const buildDayCellLabel = (date: string, day: CalendarDay | undefined, separator
 
 /**
  * 学習カレンダーを、1 年（日のマスを月曜始まりの週の列で並べる）と今月（日付のマスの月の表）の表示で切り替えて出す。予定した日のマスは枠で囲む。
- * マスを押すとその日の挑戦と単語帳の枚数を下に出し、今月の表示では前後の月へ送れる。hasStudyPlan なら凡例に予定した日の枠を足す。
- * 年表示のデータより前の月は `/api/user/calendar` から、選んだ日の挑戦は `/api/user/attempts` から取得する
+ * マスを押すとその日の読解・文法・単語帳の学習を下に出し、今月の表示では前後の月へ送れる。hasStudyPlan なら凡例に予定した日の枠を足す。
+ * 年表示のデータより前の月は `/api/user/calendar` から、選んだ日の学習は `/api/user/history` から取得する
  */
 export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasStudyPlan?: boolean, initialCalendar: GetUserCalendarResponse }) {
   const { today } = initialCalendar
@@ -86,7 +87,7 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
   const [month, setMonth] = useState(currentMonth)
   const [fetchedMonths, setFetchedMonths] = useState<Record<string, FetchedMonth>>({})
   const [selectedDate, setSelectedDate] = useState(today)
-  const [dayAttempts, setDayAttempts] = useState<DayAttempts | null>(null)
+  const [dayEntries, setDayEntries] = useState<DayEntries | null>(null)
   const yearScrollAreaRef = useRef<HTMLDivElement>(null)
   const pendingMonthsRef = useRef(new Set<string>())
 
@@ -161,24 +162,24 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
 
   const selectedDay = dayByDate.get(selectedDate)
   /**
-   * カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳だけの日）は取得しない
+   * カレンダーで学習していないと分かっている日は取得しない
    */
-  const isKnownNoAttemptDay = selectedDay?.attempt_count === 0
+  const isKnownNoStudyDay = selectedDay?.level === 0
 
   useEffect(() => {
-    if (isKnownNoAttemptDay) return
+    if (isKnownNoStudyDay) return
     const controller = new AbortController()
-    fetch(`/api/user/attempts?${new URLSearchParams({ date: selectedDate })}`, { signal: controller.signal })
+    fetch(`/api/user/history?${new URLSearchParams({ date: selectedDate })}`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(`status ${res.status}`)
-        return await res.json() as GetUserAttemptsResponse
+        return await res.json() as GetUserHistoryResponse
       })
-      .then(page => setDayAttempts({ attempts: page.attempts, date: selectedDate }))
+      .then(page => setDayEntries({ date: selectedDate, entries: page.days.flatMap(day => day.entries) }))
       .catch(() => {
-        if (!controller.signal.aborted) setDayAttempts({ attempts: null, date: selectedDate })
+        if (!controller.signal.aborted) setDayEntries({ date: selectedDate, entries: null })
       })
     return () => controller.abort()
-  }, [isKnownNoAttemptDay, selectedDate])
+  }, [isKnownNoStudyDay, selectedDate])
 
   useEffect(() => {
     if (yearScrollAreaRef.current) yearScrollAreaRef.current.scrollLeft = yearScrollAreaRef.current.scrollWidth
@@ -188,9 +189,8 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
   const monthLabel = month.slice(0, 4) === currentMonth.slice(0, 4)
     ? `${Number(month.slice(5, 7))}月`
     : `${month.slice(0, 4)}年${Number(month.slice(5, 7))}月`
-  const selectedAttempts = isKnownNoAttemptDay ? [] : dayAttempts?.date === selectedDate ? dayAttempts.attempts : undefined
+  const selectedEntries = isKnownNoStudyDay ? [] : dayEntries?.date === selectedDate ? dayEntries.entries : undefined
   const selectedSummary = selectedDay ? formatStudyDaySummary(selectedDay) : ""
-  const selectedCardCount = selectedDay?.card_count ?? 0
 
   return (
     <div>
@@ -339,48 +339,19 @@ export function StudyCalendar({ hasStudyPlan = false, initialCalendar }: { hasSt
       </div>
 
       <div className="mt-5 border-t border-line pt-4">
-        <div className="flex items-baseline justify-between">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-sm font-medium text-fg">{formatDayLabel(selectedDate)}</h3>
           {selectedSummary !== "" && <p className="text-xs text-fg-muted tabular-nums">{selectedSummary}</p>}
         </div>
-        {/**
-          * 挑戦の取得に失敗しても、カレンダーのデータで分かっている単語帳の行は出す
-          */}
-        {selectedAttempts === undefined ? (
+        {selectedEntries === undefined ? (
           <p className="mt-2 text-sm text-fg-faint">読み込み中…</p>
-        ) : selectedAttempts === null && selectedCardCount === 0 ? (
+        ) : selectedEntries === null ? (
           <p className="mt-2 text-sm text-wrong" role="alert">{LOAD_FAILED_MESSAGE}</p>
-        ) : selectedAttempts !== null && selectedAttempts.length === 0 && selectedCardCount === 0 ? (
+        ) : selectedEntries.length === 0 ? (
           <p className="mt-2 text-sm text-fg-faint">この日の学習はありません。</p>
         ) : (
           <ul className="mt-2 divide-y divide-line">
-            {selectedAttempts === null && (
-              <li className="py-2 text-sm text-wrong" role="alert">{LOAD_FAILED_MESSAGE}</li>
-            )}
-            {(selectedAttempts ?? []).map(attempt => (
-              <li key={attempt.id}>
-                <Link className="flex items-center gap-3 py-2 text-sm hover:text-primary-bright" href={`/attempts/${attempt.id}/result`}>
-                  <span className="w-11 shrink-0 text-xs text-fg-faint tabular-nums">{attempt.submitted_time}</span>
-                  <span className="min-w-0 flex-1 truncate font-reading text-[15px] text-fg">{attempt.title}</span>
-                  <span className="shrink-0 text-xs text-fg-muted tabular-nums">{attempt.correct_count} / {attempt.question_count}</span>
-                  <span className="w-10 shrink-0 text-right text-xs text-fg-faint tabular-nums">{formatSeconds(attempt.elapsed_seconds)}</span>
-                </Link>
-              </li>
-            ))}
-            {selectedDay !== undefined && selectedCardCount > 0 && (
-              <li>
-                <Link className="group flex items-center gap-3 py-2 text-sm" href="/vocabulary">
-                  <span aria-hidden className="grid w-11 shrink-0 place-items-start">
-                    <span className="block h-3 w-4 rounded-[2px] bg-paper shadow-[2px_2px_0_rgb(242_232_213/0.35)]" />
-                  </span>
-                  <span className="min-w-0 flex-1 text-fg group-hover:text-primary-bright">単語帳</span>
-                  <span className="shrink-0 text-xs text-fg-muted tabular-nums">
-                    {selectedCardCount} 枚（覚えた {selectedDay.remembered_count}）
-                  </span>
-                  <span className="w-10 shrink-0" />
-                </Link>
-              </li>
-            )}
+            {selectedEntries.map(entry => <StudyHistoryEntryRow key={getStudyHistoryEntryKey(entry)} entry={entry} />)}
           </ul>
         )}
       </div>
