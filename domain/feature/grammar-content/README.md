@@ -205,6 +205,7 @@ figures:
 | `reorder`（並べ替え） | `tokens`（3 つ以上）・`answers` | `answers` は正解の語の並びの一覧（1 つ以上・重複しない）。どれも `tokens` の並べ替えで、`tokens` の並びがそのまま正解になってはいけない |
 | `fill_blank`（穴埋め） | `sentence`（空所 `____` を 1 つ）・`accepted` | `accepted` に正解になる言い方をすべて書く。大文字小文字・全角と半角・`’` と `'`・`−`（U+2212）と `-`・空白・末尾のピリオドをならすと重複するものは書かない。かな・漢字・和文の記号（`ー`・`。` など）は書かない（web がその答えを送らないので、誰も正解できない） |
 
+- 4 択の正解の位置（`answer`）は 0〜3 に散らす。章の 4 択（節と章末テストを合わせて）の正解が 1 つの位置に 40% より多く寄ると注意（`WARN`）が出る（学ぶ人が位置で当てられないようにするため）。直すときは選択肢を並べ替えて `answer` を合わせる
 - 4 択の `sentence` に空所が無くてもよい（「この文の主語はどれ」「この文の意味として正しいもの」）。画面は文をそのまま出し、`prompt_ja` を問いにする
 - 並べ替えの語に句読点を付けてよい（`default,` / `production.`）。文の切れ目を示して、正解を 1 つに絞れる
 
@@ -263,17 +264,21 @@ pnpm --filter @repo/grammar-content test    # 検査のテストと、content/ �
 pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を書く。挿絵は見ない
 ```
 
-エラーと注意はファイルと場所つきで出る。`#` の後ろは設問のキーか例文・図の `id`、`:80行` はファイルの行（エディタの行番号。節の本文と frontmatter の YAML のエラーに付く）、行の最後の括弧はエラーの種類。
+エラーと注意は、ファイルと場所つきの日本語の文で出る。`:50行` はファイルの行（エディタの行番号。YAML の項目と節の本文のエラーに付く。欄が無いときは、その欄を書く設問・例文・図の始まりの行）、`#` の後ろは設問のキーか例文・図の `id`、文の始めの英字はどの欄か（`answer`・`choices` など）、行の最後の括弧はエラーの種類。
 
 ```text
-[ERROR] passive-voice/01-basics.md#error-thrown: exercises.0.answer: Number must be less than or equal to 3（schema_invalid）
-[WARN] passive-voice/01-basics.md#tokens-cleared: code の中に英文がそのまま入っていない（code_without_sentence）
+[ERROR] passive-voice/01-basics.md:44行#error-thrown: mistake_ja が無い（必ず書く）（schema_invalid）
+[ERROR] passive-voice/01-basics.md:50行#error-thrown: answer は数で書く（文字が書かれている）（schema_invalid）
+[ERROR] passive-voice/01-basics.md:49行#error-thrown: choices は 4 個（今は 3 個）（schema_invalid）
+[ERROR] passive-voice/01-basics.md:6行: 知らない項目 level（書き間違いか、ここには書けない項目）（schema_invalid）
 [ERROR] passive-voice/01-basics.md:80行: 使えない記法: 見出しと読めない # で始まる行（半角の ## か ### の後に半角の空白を入れる）（unsupported_syntax）
+[WARN] passive-voice/01-basics.md#tokens-cleared: code の中に英文がそのまま入っていない（code_without_sentence）
+[WARN] passive-voice: 4 択の正解が answer: 0 に寄っている（13 問中 8 問、62%）。どの位置も 40% までになるように選択肢を並べ替えて、answer を直す（choice_answer_skewed）
 ```
 
 - `ERROR` が 1 つでもあれば exit 1（build・テストも落ちる）
 - `WARN` は出すだけで、カタログは作られる
-- 通ると、章ごとの節の数と分、全体の数（章・節・確認問題・章末テスト・例文・図、4 択の空所なしの数）が出る
+- 通ると、章ごとの節の数と分・章末テストの問題数・4 択の正解の位置（`answer` の 0〜3）ごとの問題の数と、全体の数（章・節・確認問題・章末テスト・例文・図、4 択の空所なしの数）が出る
 
 ## package の作り
 

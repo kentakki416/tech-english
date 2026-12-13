@@ -1,4 +1,4 @@
-import { parseDocument } from "yaml"
+import { type Document, type ErrorCode, isMap, isNode, isScalar, isSeq, parseDocument } from "yaml"
 import type { z } from "zod"
 
 import {
@@ -30,6 +30,7 @@ import {
   hasContentError,
   isContentIssueCode,
 } from "./content-issue"
+import { describeSchemaIssue, pickValue } from "./describe-schema-issue"
 
 export type ContentFiles = ReadonlyMap<string, string>
 
@@ -40,6 +41,16 @@ type SectionFile = {
   path: string
 }
 
+type ParsedYaml = {
+  document: Document
+  /**
+   * YAML の 1 行目のファイルの行（節の frontmatter は先頭の `---` の次の 2 行目）
+   */
+  firstLine: number
+  text: string
+  value: unknown
+}
+
 const SECTION_FILE_PATTERN = /^(\d{2})-([a-z0-9-]+)\.md$/
 
 /**
@@ -48,29 +59,45 @@ const SECTION_FILE_PATTERN = /^(\d{2})-([a-z0-9-]+)\.md$/
 const ILLUSTRATION_MAX_BYTES = 150 * 1024
 
 /**
- * 教材の YAML を読む。読めなければ yaml_invalid のエラーを issues に足して null を返す。読めた値が null（空のファイル）のこともあるので、値は包んで返す。
- * firstLine は YAML の 1 行目のファイルの行（節の frontmatter は先頭の `---` の次の 2 行目）で、エラーの行をファイルの行に直すのに使う
+ * YAML の読み取りのエラーのうち、教材を書く人がよく起こすものの文。ほかは YAML_ERROR_FALLBACK にする
  */
-const parseYaml = (text: string, where: string, issues: ContentIssue[], firstLine: number): { value: unknown } | null => {
+const YAML_ERROR_MESSAGES: Partial<Record<ErrorCode, string>> = {
+  BAD_INDENT: "字下げ（行の始めの空白）がそろっていないか、[ と { の閉じ忘れがある",
+  DUPLICATE_KEY: "同じ項目が 2 回書かれている",
+  MISSING_CHAR: "閉じる記号（\" ' ] } など）が無い",
+  TAB_AS_INDENT: "字下げにタブを使っている（半角の空白にする）",
+}
+
+const YAML_ERROR_FALLBACK = "書き方が違う（字下げ・引用符の閉じ忘れ・: の後の半角の空白を確かめる）"
+
+/**
+ * 教材の YAML を読み、エラーの行をファイルの行に直すための firstLine と一緒に返す。読めなければ yaml_invalid のエラー（場所はファイルの行）を issues に足して null を返す
+ */
+const parseYaml = (text: string, where: string, issues: ContentIssue[], firstLine: number): ParsedYaml | null => {
   const document = parseDocument(text)
   const [error] = document.errors
   if (error) {
     const yamlLine = error.linePos?.[0].line
-    const fileLine = yamlLine === undefined ? undefined : yamlLine + firstLine - 1
-    /**
-     * yaml のエラーの文の「at line N」も YAML の中の行なので、ファイルの行に置き換える
-     */
-    const message = fileLine === undefined ? error.message : error.message.replace(`at line ${yamlLine},`, `at line ${fileLine},`)
-    issues.push(createContentError("yaml_invalid", fileLine === undefined ? where : `${where}:${fileLine}行`, `YAML として読めない: ${message}`))
+    const place = yamlLine === undefined ? where : `${where}:${yamlLine + firstLine - 1}行`
+    issues.push(createContentError("yaml_invalid", place, `YAML として読めない: ${YAML_ERROR_MESSAGES[error.code] ?? YAML_ERROR_FALLBACK}`))
     return null
   }
-  return { value: document.toJS() }
+  return { document, firstLine, text, value: document.toJS() }
 }
 
 /**
- * 値が null でないオブジェクトかを判定し、Record<string, unknown> に絞り込む
+ * YAML の中で path がたどる項目のうち、いちばん深くまである項目（無い欄なら、それを持つはずの項目）のファイルの行を返す。path が空なら undefined
  */
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null
+const findYamlLine = (parsedYaml: ParsedYaml, path: readonly (number | string)[]): number | undefined => {
+  const { offset } = path.reduce<{ node: unknown, offset: number | undefined }>((current, segment) => {
+    const pair = isMap(current.node) ? current.node.items.find((item) => isScalar(item.key) && item.key.value === segment) : undefined
+    if (pair && isNode(pair.key)) return { node: pair.value, offset: pair.key.range?.[0] ?? current.offset }
+    const item = isSeq(current.node) && typeof segment === "number" ? current.node.items[segment] : undefined
+    if (isNode(item)) return { node: item, offset: item.range?.[0] ?? current.offset }
+    return { node: undefined, offset: current.offset }
+  }, { node: parsedYaml.document.contents, offset: undefined })
+  return offset === undefined ? undefined : parsedYaml.text.slice(0, offset).split("\n").length - 1 + parsedYaml.firstLine
+}
 
 /**
  * エラーの場所を `01-basics.md#error-thrown` の形で示すため、Zod の issue の path がたどる最初の配列の要素の key か id を返す。
@@ -79,25 +106,26 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const findItemLabel = (value: unknown, path: readonly (number | string)[]): string | null => {
   const itemDepth = path.findIndex((segment) => typeof segment === "number") + 1
   if (itemDepth === 0) return null
-  const arrayItem = path.slice(0, itemDepth).reduce<unknown>((current, segment) => (isRecord(current) ? current[segment] : undefined), value)
-  if (!isRecord(arrayItem)) return null
-  const label = arrayItem.key ?? arrayItem.id
+  const label = pickValue(value, [...path.slice(0, itemDepth), "key"]) ?? pickValue(value, [...path.slice(0, itemDepth), "id"])
   return typeof label === "string" ? label : null
 }
 
 /**
- * Zod の検査のエラーを、教材の検査のエラーに変える。スキーマが params.code で付けたコードがあればそのコードを、無ければ schema_invalid にし、
- * 場所には配列の要素の key か id を付ける
+ * Zod の検査のエラーを、教材の検査のエラーに変える。スキーマが params.code で付けたコードがあればそのコードを、無ければ schema_invalid にする。
+ * 場所にはファイルの行と配列の要素の key か id を付け、文は教材を書く人に見せる日本語にする
  */
-const convertZodIssues = (error: z.ZodError, where: string, value: unknown): ContentIssue[] =>
+const convertZodIssues = (error: z.ZodError, where: string, parsedYaml: ParsedYaml): ContentIssue[] =>
   error.issues.map((issue) => {
     const customCode: unknown = issue.code === "custom" ? issue.params?.code : undefined
-    const label = findItemLabel(value, issue.path)
-    const issuePath = issue.path.join(".")
+    const label = findItemLabel(parsedYaml.value, issue.path)
+    /**
+     * 知らない項目は、項目を持つまとまりではなく、その項目の行を指す
+     */
+    const line = findYamlLine(parsedYaml, issue.code === "unrecognized_keys" ? [...issue.path, ...issue.keys.slice(0, 1)] : issue.path)
     return createContentError(
       isContentIssueCode(customCode) ? customCode : "schema_invalid",
-      label ? `${where}#${label}` : where,
-      issuePath ? `${issuePath}: ${issue.message}` : issue.message,
+      `${where}${line === undefined ? "" : `:${line}行`}${label ? `#${label}` : ""}`,
+      describeSchemaIssue(issue, parsedYaml.value),
     )
   })
 
@@ -106,14 +134,14 @@ const convertZodIssues = (error: z.ZodError, where: string, value: unknown): Con
  */
 const parseWithSchema = <T extends z.ZodTypeAny>(
   schema: T,
-  parsedYaml: { value: unknown } | null,
+  parsedYaml: ParsedYaml | null,
   where: string,
   issues: ContentIssue[],
 ): z.infer<T> | null => {
   if (!parsedYaml) return null
   const result = schema.safeParse(parsedYaml.value)
   if (result.success) return result.data
-  issues.push(...convertZodIssues(result.error, where, parsedYaml.value))
+  issues.push(...convertZodIssues(result.error, where, parsedYaml))
   return null
 }
 
