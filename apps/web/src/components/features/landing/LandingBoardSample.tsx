@@ -1,0 +1,84 @@
+import { CONNECTOR_DONE_CLASS, CONNECTOR_TODO_CLASS } from "@/components/features/path/PathConnectors"
+import { TILE_SIZE_CLASS, TILE_STATE_CLASS } from "@/components/features/path/PathTile"
+import { PathTileIcon } from "@/components/features/path/PathTileIcon"
+import { UNIT_BAND_CLASS, UNIT_BAND_RESTING_CLASS } from "@/components/features/path/PathUnitHeader"
+import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
+import { ProgressBar } from "@/components/ui/ProgressBar"
+import {
+  calculateLandingBoardLayout,
+  LANDING_BOARD_SAMPLE_TILES,
+  LANDING_BOARD_SAMPLE_UNIT,
+  LANDING_BOARD_WIDTH,
+} from "@/features/landing/landing-board-sample"
+import { buildNextCardEyebrow } from "@/features/path/path-labels"
+import { PATH_LUMI_HEAD_HEIGHT, PATH_LUMI_SIZE } from "@/features/path/path-layout"
+import { defineClassNames } from "@/libs/class-names"
+
+const CAPTION_ID = "landing-board-caption"
+
+/**
+ * ホームの帯とカードの小見出しは数字の書体（Rubik）だが、ここでは UI の書体にする。この小見出しのためだけに書体のファイルを 1 つ増やし、最初の描画を遅らせないため
+ */
+const EYEBROW_CLASS = defineClassNames("text-xs leading-none font-bold tracking-[0.08em] text-select tabular-nums")
+
+/**
+ * 三角はカードの右の縁から、現在地のマスの中心の高さを指す
+ */
+const NEXT_CARD_CLASS = defineClassNames("absolute z-20 rounded-card border border-line-strong bg-overlay p-3 shadow-float after:absolute after:top-[45px] after:right-[-7.5px] after:size-3.5 after:rotate-45 after:border-t after:border-r after:border-line-strong after:bg-overlay after:content-['']")
+
+/**
+ * ホームのボードの見本（文法の 1 章のユニットの帯・マス・点線・現在地のルミ・次の 1 マスのカード）を、押せない絵として出し、下に説明を添える
+ */
+export function LandingBoardSample() {
+  const unit = LANDING_BOARD_SAMPLE_UNIT
+  const tiles = LANDING_BOARD_SAMPLE_TILES
+  const layout = calculateLandingBoardLayout(tiles)
+  const currentIndex = tiles.findIndex(tile => tile.state === "current")
+
+  return (
+    <figure aria-labelledby={CAPTION_ID}>
+      {/**
+        * 見本の中身は押せず、意味は下の説明で伝えるので、読み上げない飾りにする
+        */}
+      <div aria-hidden className="mx-auto max-w-full" style={{ width: LANDING_BOARD_WIDTH }}>
+        <div className={`${UNIT_BAND_CLASS} ${UNIT_BAND_RESTING_CLASS}`}>
+          <p className={EYEBROW_CLASS}>ユニット {unit.order}</p>
+          <p className="text-[17px] leading-snug font-bold text-fg">{unit.title}</p>
+          <div className="flex items-center gap-2.5 text-xs text-fg-muted">
+            <ProgressBar className="flex-1" label={`ユニット ${unit.order} の進み具合`} size="sm" value={unit.completedTileCount / unit.tileCount} />
+            <span className="tabular-nums">{unit.completedTileCount} / {unit.tileCount}</span>
+          </div>
+        </div>
+        <div className="relative mt-4" style={{ height: layout.height }}>
+          <svg className="pointer-events-none absolute inset-0 size-full overflow-visible">
+            {layout.connectorPaths.map((d, index) => (
+              <path key={tiles[index].key} className={tiles[index].state === "completed" ? CONNECTOR_DONE_CLASS : CONNECTOR_TODO_CLASS} d={d} />
+            ))}
+          </svg>
+          {tiles.map((tile, index) => (
+            <span
+              key={tile.key}
+              className={`absolute grid place-items-center rounded-tile ${TILE_SIZE_CLASS} ${TILE_STATE_CLASS[tile.state]}`}
+              style={{ left: layout.points[index].x, top: layout.points[index].y }}
+            >
+              <PathTileIcon className={tile.state === "current" ? "-translate-y-1" : ""} name={tile.icon} />
+            </span>
+          ))}
+          <div className={NEXT_CARD_CLASS} style={{ left: layout.nextCard.x, top: layout.nextCard.y, width: layout.nextCard.width }}>
+            <p className={EYEBROW_CLASS}>
+              {buildNextCardEyebrow({ isPathCompleted: false, tileCount: unit.tileCount, tileIndex: currentIndex, unitOrder: unit.order })}
+            </p>
+            <p className="mt-1.5 text-sm leading-snug font-bold text-fg [word-break:auto-phrase]">{tiles[currentIndex].title}</p>
+          </div>
+          <div className="absolute z-10" style={{ height: PATH_LUMI_SIZE, left: layout.lumi.x, top: layout.lumi.y, width: PATH_LUMI_SIZE }}>
+            <span className="absolute mt-[-4.5px] -ml-5 h-[9px] w-10 rounded-full bg-lumi-shadow blur-[2.5px]" style={{ left: PATH_LUMI_SIZE / 2, top: PATH_LUMI_HEAD_HEIGHT + 2 }} />
+            <MotionSettingLumi className="absolute inset-0" pose="idle" size={PATH_LUMI_SIZE} />
+          </div>
+        </div>
+      </div>
+      <figcaption className="mx-auto mt-2 max-w-sm text-center text-xs leading-relaxed text-fg-muted" id={CAPTION_ID}>
+        ホームのボードの見本。文法の 1 章が 1 つのユニットで、マスを終えてホームに戻ると、ルミが次のマスへジャンプします。
+      </figcaption>
+    </figure>
+  )
+}

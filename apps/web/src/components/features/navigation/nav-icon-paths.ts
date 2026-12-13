@@ -17,3 +17,8 @@ export const NAV_ICON_PATHS: Record<NavIconName, string> = {
  * 文法の解く節（学習パスのマス・文法の目次・章のトップ）の鉛筆。ナビの項目ではないが、マスと文法で同じ形を使うのでここに置く
  */
 export const SECTION_PRACTICE_ICON_PATH = "M16.5 3.5a2.83 2.83 0 0 1 4 4L10 18l-6.5 2.5L6 14zM14.5 5.5l4 4M6 14l4 4"
+
+/**
+ * 学習パス（ボード）の印。2 つのマスを、ホタルが飛んだ跡のような弧で結ぶ。ナビの項目ではないが、ほかの線画の形と同じくここに置く
+ */
+export const LEARNING_PATH_ICON_PATH = "M5 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM16 3h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM10 17.5c4.5 0 7.5-3 7.5-7.5"

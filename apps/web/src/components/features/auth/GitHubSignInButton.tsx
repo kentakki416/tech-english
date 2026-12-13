@@ -2,19 +2,20 @@
 
 import { useFormStatus } from "react-dom"
 
-import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { buildButtonClassName } from "@/components/ui/button-class-name"
 
 /**
- * 「GitHub でログイン」のボタンを出す。押すと、端末のタイムゾーンを timezone に入れたフォームの値を action に送る
+ * 「GitHub でログイン」のボタンを出す。押すと、端末のタイムゾーンを timezone に入れたフォームの値を action に送る。
+ * className はフォームの外側の余白にだけ使う
  */
-export function GitHubSignInButton({ action }: { action: (formData: FormData) => Promise<void> }) {
+export function GitHubSignInButton({ action, className = "" }: { action: (formData: FormData) => Promise<void>, className?: string }) {
   return (
     <form
       action={async (formData) => {
         formData.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone)
         await action(formData)
       }}
-      className="mt-8"
+      className={className}
     >
       <SubmitButton />
     </form>
@@ -22,13 +23,13 @@ export function GitHubSignInButton({ action }: { action: (formData: FormData) =>
 }
 
 /**
- * 「GitHub でログイン」の送信ボタンを出す。フォームを送っている間は押せなくする
+ * 「GitHub でログイン」の送信ボタンを、主要ボタンの見た目（640px 未満は幅いっぱい）で出す。フォームを送っている間は押せなくする
  */
 function SubmitButton() {
   const { pending } = useFormStatus()
   return (
     <button
-      className={`inline-flex h-12 items-center gap-3 rounded-lg bg-fg px-5 text-[15px] font-semibold text-canvas transition-colors hover:bg-white disabled:opacity-70 ${FOCUS_RING_CLASS}`}
+      className={`${buildButtonClassName({ isBlock: true, isBusy: pending, size: "lg" })} sm:w-auto`}
       disabled={pending}
       type="submit"
     >
