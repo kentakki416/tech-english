@@ -17,15 +17,36 @@ export const DISMISSED_HOUSE_AD_COOKIE = "dismissed_house_ads"
 type HouseAd = {
   creative: NativeAdCreative
   /**
+   * 出すのに要る、解いた問題の数（重複なし）。無ければ数を問わない
+   */
+  minSolvedPassageCount?: number
+  /**
    * 出してよい位置。同じ位置に出せるカードが 2 つ以上あれば、この一覧の順に選ぶ
    */
   placements: readonly AdPlacement[]
 }
 
 /**
- * 自社の枠のカード。Pro の案内は、いま api が Free で止めている上限だけを伝える
+ * 自社の枠のカード。Pro の案内は、いま api が Free で止めている上限と鍵だけを伝える
  */
 const HOUSE_ADS: readonly HouseAd[] = [
+  {
+    creative: {
+      id: "pro_detailed_analytics",
+      body: "苦手な技術の分野、読む速さの推移、間違えたままの設問を、進捗の画面で確かめられます。",
+      cta: "Pro プランを見る",
+      href: buildPlanPageHref(AD_SLOT_UPSELL_SURFACE),
+      label: "notice",
+      sourceId: "house",
+      title: "技術タグ別の正答率を Pro で見る",
+      upsell: { cta: "plan_page", feature: "can_see_detailed_analytics" },
+    },
+    /**
+     * 解いた数が少ないうちは分析に出る数も少なく、見たいと思えないため
+     */
+    minSolvedPassageCount: 10,
+    placements: ["home_aside"],
+  },
   {
     creative: {
       id: "pro_unlimited_passages",
@@ -55,10 +76,22 @@ const HOUSE_ADS: readonly HouseAd[] = [
 ]
 
 /**
- * 位置（placement）に出せる自社の枠のカードのうち、今日閉じていない最初のカードを返す。無ければ null
+ * 位置（placement）に出せる自社の枠のカードのうち、今日閉じていない最初のカードを返す。無ければ null。
+ * 解いた問題の数を求めるカードは、その数（solvedPassageCount）に届いたときだけ選び、数が無ければ選ばない
  */
-export const pickHouseAdCreative = ({ dismissedIds, placement }: { dismissedIds: readonly string[], placement: AdPlacement }): NativeAdCreative | null =>
-  HOUSE_ADS.find(({ creative, placements }) => placements.includes(placement) && !dismissedIds.includes(creative.id))?.creative ?? null
+export const pickHouseAdCreative = ({
+  dismissedIds,
+  placement,
+  solvedPassageCount,
+}: {
+  dismissedIds: readonly string[]
+  placement: AdPlacement
+  solvedPassageCount?: number
+}): NativeAdCreative | null =>
+  HOUSE_ADS.find(({ creative, minSolvedPassageCount, placements }) =>
+    placements.includes(placement)
+    && !dismissedIds.includes(creative.id)
+    && (minSolvedPassageCount === undefined || (solvedPassageCount !== undefined && solvedPassageCount >= minSolvedPassageCount)))?.creative ?? null
 
 /**
  * 閉じた自社の枠の cookie の値から、カードの ID を取り出す。cookie が無ければ空で、知らない ID は捨てる

@@ -1,5 +1,6 @@
 import { Router } from "express"
 
+import { UserAnalyticsController } from "../controller/user/analytics"
 import { UserAttemptsController } from "../controller/user/attempts"
 import { UserCalendarController } from "../controller/user/calendar"
 import { UserDeleteController } from "../controller/user/delete"
@@ -15,6 +16,7 @@ import { UserStatsController } from "../controller/user/stats"
 import { UserUpdateController } from "../controller/user/update"
 
 type UserRouterControllers = {
+  analytics?: UserAnalyticsController
   attempts?: UserAttemptsController
   calendar?: UserCalendarController
   delete?: UserDeleteController
@@ -31,7 +33,7 @@ type UserRouterControllers = {
 }
 
 /**
- * ログイン中のユーザー自身の API（プロフィール・退会・学習の成績と記録・目標・プラン・リマインダー）の router を作る。渡された Controller のルートだけを登録する
+ * ログイン中のユーザー自身の API（プロフィール・退会・学習の成績と記録と分析・目標・プラン・リマインダー）の router を作る。渡された Controller のルートだけを登録する
  */
 export const userRouter = (controllers: UserRouterControllers): Router => {
   const router = Router()
@@ -59,6 +61,11 @@ export const userRouter = (controllers: UserRouterControllers): Router => {
   if (controllers.progress) {
     const controller = controllers.progress
     router.get("/progress", async (req, res) => controller.execute(req, res))
+  }
+
+  if (controllers.analytics) {
+    const controller = controllers.analytics
+    router.get("/analytics", async (req, res) => controller.execute(req, res))
   }
 
   if (controllers.calendar) {

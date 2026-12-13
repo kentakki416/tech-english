@@ -84,6 +84,7 @@ import { PassageListController } from "./controller/passage/list"
 import { PassageRandomController } from "./controller/passage/random"
 import { PathCelebrateController } from "./controller/path/celebrate"
 import { PathGetController } from "./controller/path/get"
+import { UserAnalyticsController } from "./controller/user/analytics"
 import { UserAttemptsController } from "./controller/user/attempts"
 import { UserCalendarController } from "./controller/user/calendar"
 import { UserDeleteController } from "./controller/user/delete"
@@ -277,6 +278,13 @@ const userProgressController = new UserProgressController(
   userRepository,
   userSubscriptionRepository,
   vocabularyRepository,
+  planPromoProUntil,
+)
+
+const userAnalyticsController = new UserAnalyticsController(
+  learningRecordRepository,
+  userRepository,
+  userSubscriptionRepository,
   planPromoProUntil,
 )
 
@@ -624,6 +632,7 @@ app.use(
 app.use(
   "/api/user",
   userRouter({
+    analytics: userAnalyticsController,
     attempts: userAttemptsController,
     calendar: userCalendarController,
     delete: userDeleteController,

@@ -1,6 +1,8 @@
 import "server-only"
 
 import {
+  type GetUserAnalyticsResponse,
+  getUserAnalyticsResponseSchema,
   type GetUserCalendarResponse,
   getUserCalendarResponseSchema,
   type GetUserGoalResponse,
@@ -30,6 +32,13 @@ const buildSearchParams = (query: Record<string, number | string | undefined>): 
 }
 
 export const learningRecordApi = {
+  /**
+   * 自分の詳しい分析（技術タグ別の正答率・直近 12 週の読む速さ・間違えたままの設問）を api から取得する。詳しい分析を見られないプランなら、api が決めた見本を返す
+   */
+  getAnalytics: async (): Promise<GetUserAnalyticsResponse> => {
+    const raw = await apiClient.get<unknown>("/api/user/analytics")
+    return getUserAnalyticsResponseSchema.parse(raw)
+  },
   /**
    * 自分の学習カレンダー（日ごとの学習の量）を、from〜to の範囲で api から取得する。範囲を省略すると年表示（直近 53 週）の範囲を api が決める
    */

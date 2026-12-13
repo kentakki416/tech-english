@@ -155,7 +155,7 @@ export default async function HomePage() {
           */}
         {(path?.pending_celebration_tile_keys.length ?? 0) === 0 && (
           <div className={`lg:col-start-2 lg:row-start-2 ${AD_SLOT_CONTAINER_CLASS}`}>
-            <AdSlot placement="home_aside" />
+            <AdSlot placement="home_aside" solvedPassageCount={userStats.totals.passage_count} />
           </div>
         )}
       </div>
