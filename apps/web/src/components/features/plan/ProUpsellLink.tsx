@@ -11,9 +11,9 @@ import { trackEvent } from "@/libs/event-tracker"
 import { useViewImpression } from "@/libs/use-view-impression"
 
 /**
- * Pro でできること（upsell.text）の 1 行と「Pro プランを見る」のリンクを出す。半分以上が 1 秒以上画面に入ったら upsell_impression を 1 回、リンクを押したら upsell_click を送る
+ * Pro でできること（upsell.text）の 1 行と「Pro プランを見る」のリンクを出し、その間に children を添える。半分以上が 1 秒以上画面に入ったら upsell_impression を 1 回、リンクを押したら upsell_click を送る
  */
-export function ProUpsellLink({ upsell }: { upsell: ProUpsell }) {
+export function ProUpsellLink({ children, upsell }: { children?: React.ReactNode, upsell: ProUpsell }) {
   const upsellRef = useRef<HTMLDivElement>(null)
   const properties = { feature: upsell.feature, surface: upsell.surface }
 
@@ -22,6 +22,7 @@ export function ProUpsellLink({ upsell }: { upsell: ProUpsell }) {
   return (
     <div ref={upsellRef}>
       <p className="text-sm text-pretty text-fg-muted">{upsell.text}</p>
+      {children}
       <Link
         className={`mt-2 inline-flex rounded-sm text-sm font-semibold text-primary underline-offset-2 hover:underline ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}
         href={buildPlanPageHref(upsell.surface)}
