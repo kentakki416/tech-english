@@ -3,6 +3,14 @@ import { ButtonLink } from "@/components/ui/Button"
 import { ProgressBar } from "@/components/ui/ProgressBar"
 import { buildGrammarChapterHref } from "@/features/grammar/grammar-toc"
 import type { LearningPathUnit } from "@/features/path/path-labels"
+import { defineClassNames } from "@/libs/class-names"
+
+export const UNIT_BAND_CLASS = defineClassNames("grid gap-2.5 rounded-card bg-linear-135 from-unit-band-from to-unit-band-to px-[18px] py-4 ring-1 ring-inset")
+
+/**
+ * 祝う演出をしていないときの、帯の下の厚みと藤色の細い縁
+ */
+export const UNIT_BAND_RESTING_CLASS = defineClassNames("shadow-[0_4px_0_var(--color-unit-band-lip)] ring-select/25")
 
 /**
  * ユニット（文法の 1 章）の見出しの帯。ユニットの番号（全部埋まれば ✓）・題・説明・埋まったマスの数と進みのバーと、その章の文法ガイドへのボタンを出す
@@ -30,7 +38,7 @@ export function PathUnitHeader({
   const tileCount = unit.tiles.length
 
   return (
-    <header className={`grid gap-2.5 rounded-card bg-linear-135 from-unit-band-from to-unit-band-to px-[18px] py-4 ring-1 ring-inset [transition:box-shadow_600ms_var(--ease-out-soft),opacity_160ms_var(--ease-out-soft)] motion-reduce:[transition:opacity_160ms_var(--ease-out-soft)] ${isCoveredByStickyBand ? "pointer-events-none opacity-0" : ""} ${isCelebrating ? "shadow-[0_4px_0_var(--color-unit-band-lip),var(--shadow-glow-primary)] ring-primary" : "shadow-[0_4px_0_var(--color-unit-band-lip)] ring-select/25"}`}>
+    <header className={`${UNIT_BAND_CLASS} [transition:box-shadow_600ms_var(--ease-out-soft),opacity_160ms_var(--ease-out-soft)] motion-reduce:[transition:opacity_160ms_var(--ease-out-soft)] ${isCoveredByStickyBand ? "pointer-events-none opacity-0" : ""} ${isCelebrating ? "shadow-[0_4px_0_var(--color-unit-band-lip),var(--shadow-glow-primary)] ring-primary" : UNIT_BAND_RESTING_CLASS}`}>
       <p className="font-display text-xs leading-none font-extrabold tracking-[0.12em] text-select">
         ユニット {unit.order}
         {completedTileCount === tileCount && <span className="ml-2 text-primary">✓<span className="sr-only">完了</span></span>}

@@ -31,7 +31,7 @@ const TILE_BASE_CLASS = defineClassNames("absolute grid place-items-center round
  * 未到達・鍵・取り残しのマスは次の 1 マスのカード（z-20）に隠れることがあるので、キーボードで選んだときはカードより前に出す。
  * 完了と現在地のマスはルミ（z-10）が乗るので上げない
  */
-const TILE_STATE_CLASS: Record<LearningPathTile["state"], string> = defineClassNames({
+export const TILE_STATE_CLASS: Record<LearningPathTile["state"], string> = defineClassNames({
   completed: "bg-linear-to-b from-primary-bright from-0% to-primary to-55% text-on-primary shadow-tile-done [--wall:var(--color-primary-deep)]",
   current: "bg-tile-current-top text-primary shadow-tile [--wall:var(--color-tile-current-wall)] before:absolute before:inset-[-9px] before:rounded-[30px] before:shadow-[0_0_0_3px_var(--color-primary)] motion-safe:before:animate-ring-pulse",
   locked: "bg-tile-locked-top text-fg-faint shadow-tile [--wall:var(--color-tile-locked-wall)] focus-visible:z-30",
