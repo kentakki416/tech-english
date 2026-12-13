@@ -1,9 +1,14 @@
 import { resolveAdSlotFill, shouldPlaceListInlineAdAfterRow } from "@/features/ad/ad-slot"
 
+/**
+ * 今日新しい問題を 1 問始め、閉じたカードも見えたカードも無い端末の状態
+ */
+const STARTED_TODAY_CONTEXT = { dailyNewPassagesUsed: 1, dismissedHouseAdIds: [], houseAdViewCounts: {} }
+
 describe("resolveAdSlotFill", () => {
   describe("正常系", () => {
     it("位置に出せる自社の枠のカードで埋める", () => {
-      const fill = resolveAdSlotFill({ dismissedHouseAdIds: [], placement: "list_inline" })
+      const fill = resolveAdSlotFill({ ...STARTED_TODAY_CONTEXT, placement: "list_inline" })
 
       expect(fill).toEqual({
         creative: {
@@ -21,13 +26,19 @@ describe("resolveAdSlotFill", () => {
     })
 
     it("今日閉じたカードは飛ばし、同じ位置に出せる次のカードで埋める", () => {
-      const fill = resolveAdSlotFill({ dismissedHouseAdIds: ["pro_unlimited_passages"], placement: "result_footer" })
+      const fill = resolveAdSlotFill({ ...STARTED_TODAY_CONTEXT, dismissedHouseAdIds: ["pro_unlimited_passages"], placement: "result_footer" })
+
+      expect(fill.kind === "filled" && fill.creative.id).toBe("pro_unlimited_vocabulary")
+    })
+
+    it("今日 3 回見えたカードは飛ばし、同じ位置に出せる次のカードで埋める", () => {
+      const fill = resolveAdSlotFill({ ...STARTED_TODAY_CONTEXT, houseAdViewCounts: { pro_unlimited_passages: 3 }, placement: "home_aside" })
 
       expect(fill.kind === "filled" && fill.creative.id).toBe("pro_unlimited_vocabulary")
     })
 
     it("解いた問題の数を自社の枠のカードの選び方に渡す", () => {
-      const fill = resolveAdSlotFill({ dismissedHouseAdIds: [], placement: "home_aside", solvedPassageCount: 10 })
+      const fill = resolveAdSlotFill({ ...STARTED_TODAY_CONTEXT, placement: "home_aside", solvedPassageCount: 10 })
 
       expect(fill.kind === "filled" && fill.creative.id).toBe("pro_detailed_analytics")
     })
@@ -35,7 +46,13 @@ describe("resolveAdSlotFill", () => {
 
   describe("異常系", () => {
     it("位置に出せるカードをすべて閉じていたら埋めず、試した配信元を返す", () => {
-      const fill = resolveAdSlotFill({ dismissedHouseAdIds: ["pro_unlimited_passages"], placement: "list_inline" })
+      const fill = resolveAdSlotFill({ ...STARTED_TODAY_CONTEXT, dismissedHouseAdIds: ["pro_unlimited_passages"], placement: "list_inline" })
+
+      expect(fill).toEqual({ kind: "unfilled", tried: ["house"] })
+    })
+
+    it("量の案内しか出せない位置で、今日まだ新しい問題を始めていなければ埋めない", () => {
+      const fill = resolveAdSlotFill({ ...STARTED_TODAY_CONTEXT, dailyNewPassagesUsed: 0, placement: "list_inline" })
 
       expect(fill).toEqual({ kind: "unfilled", tried: ["house"] })
     })

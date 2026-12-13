@@ -52,14 +52,14 @@ const ENTITLEMENTS = {
 }
 
 /**
- * shouldShowAds（広告を出すか）を api が返したときの、自分のプランのレスポンスを作る
+ * shouldShowAds（広告を出すか）と、今日始めた新しい問題の数（dailyNewPassagesUsed。省くと 1）を api が返したときの、自分のプランのレスポンスを作る
  */
-const buildUserPlan = (shouldShowAds: boolean): GetUserPlanResponse => ({
+const buildUserPlan = (shouldShowAds: boolean, dailyNewPassagesUsed = 1): GetUserPlanResponse => ({
   ends_at: null,
   entitlements: { ...ENTITLEMENTS, should_show_ads: shouldShowAds },
   plan: shouldShowAds ? "free" : "pro",
   plans: [],
-  usage: { daily_new_passages: { limit: 2, used: 0 } },
+  usage: { daily_new_passages: { limit: 2, used: dailyNewPassagesUsed } },
 })
 
 const LIST_INLINE_EVENT_PROPERTIES = { creative_id: "pro_unlimited_passages", page: "/passages", placement: "list_inline", source_id: "house" }
@@ -78,6 +78,7 @@ afterEach(() => {
   trackEvent.mockReset()
   requestCookies.clear()
   document.cookie = "dismissed_house_ads=; path=/; max-age=0"
+  document.cookie = "house_ad_views=; path=/; max-age=0"
 })
 
 describe("AdSlot", () => {
@@ -112,6 +113,18 @@ describe("AdSlot", () => {
         [{ name: "ad_impression", properties: LIST_INLINE_EVENT_PROPERTIES }],
         [{ name: "upsell_impression", properties: LIST_INLINE_UPSELL_PROPERTIES }],
       ])
+    })
+
+    it("見えたら、そのカードの今日見えた回数を今の cookie に 1 つ足す", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
+      render(await AdSlot({ placement: "list_inline" }))
+      document.cookie = "house_ad_views=pro_unlimited_passages:1.pro_unlimited_vocabulary:2; path=/"
+
+      notifyVisibleRatios(1)
+      act(() => vi.advanceTimersByTime(1000))
+
+      expect(document.cookie).toContain("house_ad_views=pro_unlimited_passages:2.pro_unlimited_vocabulary:2")
     })
 
     it("リンクを押すと、ad_click と Pro の案内の upsell_click を送る", async () => {
@@ -189,6 +202,23 @@ describe("AdSlot", () => {
 
       expect(screen.getByText("Pro なら単語帳のカードを何枚でも")).toBeTruthy()
     })
+
+    it("今日 3 回見せたカードは出さず、同じ位置に出せる次のカードを出す", async () => {
+      vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
+      requestCookies.set("house_ad_views", "pro_unlimited_passages:3")
+
+      render(await AdSlot({ placement: "home_aside" }))
+
+      expect(screen.getByText("Pro なら単語帳のカードを何枚でも")).toBeTruthy()
+    })
+
+    it("今日まだ新しい問題を始めていない人には、量の案内でなく次のカードを出す", async () => {
+      vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true, 0))
+
+      render(await AdSlot({ placement: "home_aside" }))
+
+      expect(screen.getByText("Pro なら単語帳のカードを何枚でも")).toBeTruthy()
+    })
   })
 
   describe("異常系", () => {
@@ -207,6 +237,16 @@ describe("AdSlot", () => {
       const { container } = render(await AdSlot({ placement: "home_aside" }))
 
       expect(container.innerHTML).toBe("")
+    })
+
+    it("位置に出せるカードがすべて今日 3 回見えていたら、何も描かずに ad_unfilled を送る", async () => {
+      vi.mocked(getUserPlan).mockResolvedValue(buildUserPlan(true))
+      requestCookies.set("house_ad_views", "pro_unlimited_passages:3")
+
+      const { container } = render(await AdSlot({ placement: "list_inline" }))
+
+      expect(container.innerHTML).toBe("")
+      expect(trackEvent).toHaveBeenCalledWith({ name: "ad_unfilled", properties: { placement: "list_inline", tried: "house" } })
     })
 
     it("位置に出せるカードをすべて今日閉じていたら、何も描かずに ad_unfilled を送る", async () => {
