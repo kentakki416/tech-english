@@ -194,7 +194,7 @@ resource "aws_ecr_lifecycle_policy" "migration" {
 }
 
 /**
- * cron (EventBridge Scheduler から定期実行する one-shot タスク用) のコンテナイメージ用 ECR
+ * cron (RunTask・EventBridge Scheduler で起動する one-shot タスク用) のコンテナイメージ用 ECR
  */
 resource "aws_ecr_repository" "cron" {
   name                 = "${var.project_name}-cron"
