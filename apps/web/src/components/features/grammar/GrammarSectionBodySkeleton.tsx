@@ -1,12 +1,14 @@
+import { LoadingWait } from "@/components/ui/LoadingWait"
 import { LoadingStatus, Skeleton } from "@/components/ui/Skeleton"
 
 /**
- * 文法の節の本文を取る間に出す骨組み。読み込み後の最初の見出し・段落・例文のカードと同じ間と行の高さで灰色の箱を並べ、読み込み中であることを読み上げる
+ * 文法の節の本文を取る間に出す骨組み。読み込み後の最初の見出し・段落・例文のカードと同じ間と行の高さで灰色の箱を並べ、読み込み中であることを読み上げ、待ちの明かりを出す
  */
 export function GrammarSectionBodySkeleton() {
   return (
-    <div>
+    <div className="relative">
       <LoadingStatus />
+      <LoadingWait placement="card" variant="lights" />
       <div className="mt-10 flex h-[30px] items-center">
         <Skeleton isOnPaper className="h-5 w-3/5" />
       </div>
