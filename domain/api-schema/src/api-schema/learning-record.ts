@@ -196,7 +196,7 @@ export const getUserCalendarResponseSchema = z.object({
        */
       grammar_test_count: z.number().int(),
       /**
-       * 今の予定の曜日の日。予定の履歴は持たないので、目標を最後に保存した週より前の日は false
+       * 今の予定の曜日の日。予定の履歴は持たないので、予定を最後に変えた週より前の日は false
        */
       is_planned: z.boolean(),
       /**

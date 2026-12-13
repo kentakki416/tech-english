@@ -1,8 +1,10 @@
-import { DrizzleClient, eq, userGoals } from "@repo/db"
+import { DrizzleClient, eq, sql, userGoals } from "@repo/db"
 import { convertStudyScheduleToWeeklyGoal, resolveStudyScheduleFromWeeklyGoal, type UserGoal } from "@repo/domain"
 
 import type { ReadOptions } from "../read-options"
 import type { UpsertUserGoalInput, UserGoalRepository } from "../user-goal-repository"
+
+import { convertInstantToUtcTimestamp } from "./utc-timestamp"
 
 type UserGoalRow = typeof userGoals.$inferSelect
 
@@ -32,13 +34,29 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
       weeklyMetric: weeklyGoal?.metric ?? null,
       weeklyTarget: weeklyGoal?.target ?? null,
     }
+    const now = new Date()
     const [row] = await this._db
       .insert(userGoals)
-      .values({ ...values, userId })
+      .values({ ...values, studyScheduleUpdatedAt: now, userId, updatedAt: now })
       /**
        * user_id の unique index を ON CONFLICT の対象にして 1 文で upsert する
        */
-      .onConflictDoUpdate({ set: { ...values, updatedAt: new Date() }, target: userGoals.userId })
+      .onConflictDoUpdate({
+        set: {
+          ...values,
+          /**
+           * 同時に保存されても書く直前の行と比べるよう、予定が変わったかは SQL の中で比べる
+           */
+          studyScheduleUpdatedAt: sql`CASE
+            WHEN ${userGoals.studyWeekdays} IS NOT DISTINCT FROM excluded.${sql.identifier(userGoals.studyWeekdays.name)}
+              AND ${userGoals.dailyMinutes} IS NOT DISTINCT FROM excluded.${sql.identifier(userGoals.dailyMinutes.name)}
+            THEN ${userGoals.studyScheduleUpdatedAt}
+            ELSE ${convertInstantToUtcTimestamp(now)}
+          END`,
+          updatedAt: now,
+        },
+        target: userGoals.userId,
+      })
       .returning()
     return this._convertUserGoalRowToDomain(row)
   }
@@ -66,6 +84,7 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
        * この版の api は週の目標の列を予定と合わせて書くので、食い違うのは migration の後に前の版の api が週の目標だけを書いた行
        */
       studySchedule: resolveStudyScheduleFromWeeklyGoal(storedStudySchedule, storedWeeklyGoal),
+      studyScheduleUpdatedAt: row.studyScheduleUpdatedAt,
       /**
        * target_date は mode: "string" なので YYYY-MM-DD のまま
        */

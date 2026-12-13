@@ -195,10 +195,10 @@ const findUser = async (userId: number, repo: { userRepository: UserRepository }
 }
 
 /**
- * 目標の予定に、目標を最後に保存した日（timeZone での日付）を添えて返す。目標か予定が無ければ null
+ * 目標の予定に、予定を最後に変えた日（timeZone での日付）を添えて返す。目標か予定が無ければ null
  */
 const resolveSavedStudySchedule = (goal: UserGoal | null, timeZone: string): SavedStudySchedule | null =>
-  goal?.studySchedule ? { savedDate: formatDateInTimeZone(goal.updatedAt, timeZone), schedule: goal.studySchedule } : null
+  goal?.studySchedule ? { savedDate: formatDateInTimeZone(goal.studyScheduleUpdatedAt, timeZone), schedule: goal.studySchedule } : null
 
 /**
  * 正答数と設問の数に、正答率（四捨五入した整数 %）を足して返す。設問が 0 問なら正答率は null

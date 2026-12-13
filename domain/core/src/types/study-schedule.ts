@@ -29,7 +29,7 @@ export type WeeklyGoal = {
 }
 
 /**
- * 今の予定と、それを最後に保存した日（ユーザーのタイムゾーンでの `YYYY-MM-DD`）。予定の履歴は持たない
+ * 今の予定と、今の予定にした日（ユーザーのタイムゾーンでの `YYYY-MM-DD`）。予定の履歴は持たない
  */
 export type SavedStudySchedule = {
   savedDate: string
