@@ -6,7 +6,7 @@ Express.js API サーバー（port 8080）。
 
 ```bash
 pnpm dev           # ホットリロード起動
-pnpm test          # ローカル用（dotenvx で .env.local を復号して vitest run）。pnpm test test/controller/memo のように引数で絞り込める
+pnpm test          # ローカル用（dotenvx で .env.local を復号して vitest run）。pnpm test test/controller/passage のように引数で絞り込める
 pnpm test:ci       # CI 用（env は外部から渡す前提。migrate + vitest run）
 pnpm test:watch    # 変更ファイルだけ再実行
 pnpm test:coverage # カバレッジ計測（coverage/ に出力）
