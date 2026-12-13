@@ -23,7 +23,7 @@ export type LandingBoardSampleTile = {
 export const LANDING_BOARD_WIDTH = 320
 
 /**
- * 見本のユニット。いま公開している文法の 1 章（受動態）を、ホームと同じ見た目で見せる
+ * 見本のユニット。文法の 1 章（受動態）を 1 つのユニットとして、ホームと同じ見た目で見せる
  */
 export const LANDING_BOARD_SAMPLE_UNIT = {
   order: 1,

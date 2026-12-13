@@ -5,7 +5,15 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 import { insertGrammarActivity, insertGrammarAnswer, insertGrammarProgress } from "../fixture/grammar-progress"
 import { insertPathCompletion } from "../fixture/learning-path"
 import { createSubmittedAttempt } from "../fixture/learning-record"
-import { insertAttemptUser, insertGeneratedPassage, insertReadingAttempt } from "../fixture/passage"
+import {
+  insertAttemptUser,
+  insertGeneratedPassage,
+  insertPassageContent,
+  insertPassageDocument,
+  insertPassageSource,
+  insertPublishedPassage,
+  insertReadingAttempt,
+} from "../fixture/passage"
 import { insertVocabularyCard, insertVocabularyReview } from "../fixture/vocabulary"
 
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
@@ -1255,6 +1263,173 @@ describe("LearningRecordRepository.summarizeReadingByDifficulty", () => {
       await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-07")
 
       expect(await learningRecordRepository.summarizeReadingByDifficulty(user.id)).toEqual([])
+    })
+  })
+})
+
+/**
+ * tagNames のタグを付けたソースの、設問 3 問（要旨・詳細・語義の順）つきの公開中の問題を入れ、問題の行と設問の行を返す
+ */
+const insertTaggedPassage = async (tagNames: string[], overrides: { title?: string; wordCount?: number } = {}) => {
+  const source = await insertPassageSource({ tags: tagNames })
+  const document = await insertPassageDocument(source.id)
+  const passage = await insertPublishedPassage(document.id, overrides)
+  const { questions } = await insertPassageContent(passage.id)
+  return { passage, questionIds: questions.map((question) => question.id), questions }
+}
+
+describe("LearningRecordRepository.summarizeAccuracyByTag", () => {
+  describe("正常系", () => {
+    it("提出した挑戦の回答の正答数と設問数を、問題のソースのタグごとに数え、タグが 2 つ付いたソースの問題は両方に数える", async () => {
+      const user = await insertAttemptUser()
+      const react = await insertTaggedPassage(["react", "frontend"])
+      const docker = await insertTaggedPassage(["Docker"])
+      await createSubmittedAttempt({ correctness: [true, false, false], passageId: react.passage.id, questionIds: react.questionIds, studyDate: "2026-10-05", userId: user.id })
+      await createSubmittedAttempt({ correctness: [true, true, false], passageId: react.passage.id, questionIds: react.questionIds, studyDate: "2026-10-06", userId: user.id })
+      await createSubmittedAttempt({ correctness: [false, false, true], passageId: docker.passage.id, questionIds: docker.questionIds, studyDate: "2026-10-06", userId: user.id })
+
+      const counts = await learningRecordRepository.summarizeAccuracyByTag(user.id)
+
+      expect([...counts].sort((left, right) => left.tag.name.localeCompare(right.tag.name))).toEqual([
+        { correctCount: 1, questionCount: 3, tag: { id: expect.any(Number), name: "Docker" } },
+        { correctCount: 3, questionCount: 6, tag: { id: expect.any(Number), name: "frontend" } },
+        { correctCount: 3, questionCount: 6, tag: { id: expect.any(Number), name: "react" } },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("タグの無いソースの問題と、挑戦中・期限切れの挑戦・他のユーザーの挑戦は数えず、何も無ければ空", async () => {
+      const user = await insertAttemptUser()
+      const untagged = await insertTaggedPassage([])
+      const tagged = await insertTaggedPassage(["react"])
+      await createSubmittedAttempt({ correctness: [true, false, true], passageId: untagged.passage.id, questionIds: untagged.questionIds, studyDate: "2026-10-05", userId: user.id })
+      await insertNoiseAttempts(tagged.passage.id, tagged.questionIds, user.id, "2026-10-05")
+
+      expect(await learningRecordRepository.summarizeAccuracyByTag(user.id)).toEqual([])
+    })
+  })
+})
+
+describe("LearningRecordRepository.summarizeFirstReadingSpeedByDate", () => {
+  const range = { from: "2026-10-05", to: "2026-10-11" }
+
+  describe("正常系", () => {
+    it("問題ごとの初めての提出を、学習した日ごとに語数と秒数を合わせて日付の昇順で返し、解き直しは数えない", async () => {
+      const user = await insertAttemptUser()
+      const short = await insertTaggedPassage(["react"], { wordCount: 200 })
+      const long = await insertTaggedPassage(["react"], { wordCount: 300 })
+      await createSubmittedAttempt({ elapsedSeconds: 180, passageId: long.passage.id, questionIds: long.questionIds, studyDate: "2026-10-07", userId: user.id })
+      await createSubmittedAttempt({ elapsedSeconds: 120, passageId: short.passage.id, questionIds: short.questionIds, studyDate: "2026-10-07", userId: user.id })
+      await createSubmittedAttempt({ elapsedSeconds: 60, passageId: short.passage.id, questionIds: short.questionIds, studyDate: "2026-10-08", userId: user.id })
+
+      expect(await learningRecordRepository.summarizeFirstReadingSpeedByDate(user.id, range)).toEqual([
+        { elapsedSeconds: 300, studyDate: "2026-10-07", wordCount: 500 },
+      ])
+    })
+
+    it("range の始まりと終わりの日を含み、range の前に初めて解いた問題の range の中の解き直しは数えない", async () => {
+      const user = await insertAttemptUser()
+      const solvedBefore = await insertTaggedPassage(["react"], { wordCount: 100 })
+      const solvedOnFrom = await insertTaggedPassage(["react"], { wordCount: 200 })
+      const solvedOnTo = await insertTaggedPassage(["react"], { wordCount: 300 })
+      const solvedAfter = await insertTaggedPassage(["react"], { wordCount: 400 })
+      await createSubmittedAttempt({ passageId: solvedBefore.passage.id, questionIds: solvedBefore.questionIds, studyDate: "2026-10-04", userId: user.id })
+      await createSubmittedAttempt({ passageId: solvedBefore.passage.id, questionIds: solvedBefore.questionIds, studyDate: "2026-10-05", userId: user.id })
+      await createSubmittedAttempt({ elapsedSeconds: 100, passageId: solvedOnFrom.passage.id, questionIds: solvedOnFrom.questionIds, studyDate: "2026-10-05", userId: user.id })
+      await createSubmittedAttempt({ elapsedSeconds: 150, passageId: solvedOnTo.passage.id, questionIds: solvedOnTo.questionIds, studyDate: "2026-10-11", userId: user.id })
+      await createSubmittedAttempt({ passageId: solvedAfter.passage.id, questionIds: solvedAfter.questionIds, studyDate: "2026-10-12", userId: user.id })
+
+      expect(await learningRecordRepository.summarizeFirstReadingSpeedByDate(user.id, range)).toEqual([
+        { elapsedSeconds: 100, studyDate: "2026-10-05", wordCount: 200 },
+        { elapsedSeconds: 150, studyDate: "2026-10-11", wordCount: 300 },
+      ])
+    })
+  })
+
+  describe("異常系", () => {
+    it("かかった時間が 0 秒の提出は数えない", async () => {
+      const user = await insertAttemptUser()
+      const passage = await insertTaggedPassage(["react"])
+      await createSubmittedAttempt({ elapsedSeconds: 0, passageId: passage.passage.id, questionIds: passage.questionIds, studyDate: "2026-10-07", userId: user.id })
+
+      expect(await learningRecordRepository.summarizeFirstReadingSpeedByDate(user.id, range)).toEqual([])
+    })
+
+    it("挑戦中・期限切れの挑戦と他のユーザーの挑戦は数えず、何も無ければ空", async () => {
+      const passage = await insertPassageWithQuestions()
+      const user = await insertAttemptUser()
+      await insertNoiseAttempts(passage.id, passage.questionIds, user.id, "2026-10-07")
+
+      expect(await learningRecordRepository.summarizeFirstReadingSpeedByDate(user.id, range)).toEqual([])
+    })
+  })
+})
+
+describe("LearningRecordRepository.findMissedQuestions", () => {
+  describe("正常系", () => {
+    it("設問ごとに最後に答えた回答が不正解の設問を、その提出の新しい順（同じ挑戦なら設問の順）に返し、後で正解した設問は返さない", async () => {
+      const user = await insertAttemptUser()
+      const first = await insertTaggedPassage(["react"], { title: "First passage" })
+      const second = await insertTaggedPassage(["react"], { title: "Second passage" })
+      await createSubmittedAttempt({ correctness: [false, false, true], passageId: first.passage.id, questionIds: first.questionIds, studyDate: "2026-10-05", userId: user.id })
+      const retry = await createSubmittedAttempt({ correctness: [true, false, false], passageId: first.passage.id, questionIds: first.questionIds, studyDate: "2026-10-06", userId: user.id })
+      const latest = await createSubmittedAttempt({ correctness: [false, true, true], passageId: second.passage.id, questionIds: second.questionIds, studyDate: "2026-10-07", userId: user.id })
+
+      const result = await learningRecordRepository.findMissedQuestions(user.id, 10)
+
+      expect(result).toEqual({
+        items: [
+          {
+            attempt: { id: latest.id, passageId: second.passage.id, studyDate: "2026-10-07" },
+            passageTitle: "Second passage",
+            question: { id: second.questions[0].id, prompt: second.questions[0].prompt, type: "main_idea" },
+          },
+          {
+            attempt: { id: retry.id, passageId: first.passage.id, studyDate: "2026-10-06" },
+            passageTitle: "First passage",
+            question: { id: first.questions[1].id, prompt: first.questions[1].prompt, type: "detail" },
+          },
+          {
+            attempt: { id: retry.id, passageId: first.passage.id, studyDate: "2026-10-06" },
+            passageTitle: "First passage",
+            question: { id: first.questions[2].id, prompt: first.questions[2].prompt, type: "vocabulary" },
+          },
+        ],
+        totalCount: 3,
+      })
+    })
+
+    it("先頭の limit 件だけを返し、全部の数は返さない分も数える", async () => {
+      const user = await insertAttemptUser()
+      const passage = await insertTaggedPassage(["react"])
+      await createSubmittedAttempt({ correctness: [false, false, false], passageId: passage.passage.id, questionIds: passage.questionIds, studyDate: "2026-10-05", userId: user.id })
+
+      const result = await learningRecordRepository.findMissedQuestions(user.id, 2)
+
+      expect(result.items.map((item) => item.question.id)).toEqual(passage.questionIds.slice(0, 2))
+      expect(result.totalCount).toBe(3)
+    })
+  })
+
+  describe("異常系", () => {
+    it("どの設問にも最後に正解していれば、空で全部の数は 0", async () => {
+      const user = await insertAttemptUser()
+      const passage = await insertTaggedPassage(["react"])
+      await createSubmittedAttempt({ correctness: [false, false, false], passageId: passage.passage.id, questionIds: passage.questionIds, studyDate: "2026-10-05", userId: user.id })
+      await createSubmittedAttempt({ passageId: passage.passage.id, questionIds: passage.questionIds, studyDate: "2026-10-06", userId: user.id })
+
+      expect(await learningRecordRepository.findMissedQuestions(user.id, 10)).toEqual({ items: [], totalCount: 0 })
+    })
+
+    it("他のユーザーの間違えた回答は数えない", async () => {
+      const user = await insertAttemptUser()
+      const otherUser = await insertAttemptUser()
+      const passage = await insertTaggedPassage(["react"])
+      await createSubmittedAttempt({ correctness: [false, false, false], passageId: passage.passage.id, questionIds: passage.questionIds, studyDate: "2026-10-05", userId: otherUser.id })
+      await insertReadingAttempt(passage.passage.id, { startedAt: parseIsoDate("2026-10-05T01:00:00.000Z"), userId: user.id })
+
+      expect(await learningRecordRepository.findMissedQuestions(user.id, 10)).toEqual({ items: [], totalCount: 0 })
     })
   })
 })

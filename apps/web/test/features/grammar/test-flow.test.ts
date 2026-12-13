@@ -42,7 +42,7 @@ const buildChoiceAnswer = (index: number) => ({ choice_index: index, type: "choi
 
 const CHAPTER = { number: 6, title: "受動態" }
 
-const UNIT_TILE: CompletedPathTile = { is_unit_completed: true, key: "passive-voice.test", title: "章末テスト：受動態", unit_title: "受動態" }
+const UNIT_TILE: CompletedPathTile = { is_unit_completed: true, key: "passive-voice.test", title: "章末テスト：受動態", unit_title: "受動態", was_stranded: false }
 
 /**
  * 埋まったマス（completedTiles）だけを変えた報酬を作る（連続日数と XP は固定）

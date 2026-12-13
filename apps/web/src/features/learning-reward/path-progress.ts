@@ -14,7 +14,7 @@ export const BOARD_HREF = "/"
 
 /**
  * 学習を終えて埋まった学習パスのマス（tiles。api の completed_tiles の順）から、結果の画面の知らせの見出しと本文を作る。
- * どれかのマスでユニットを終えたらユニットの完了を、そうでなければ進めたマスの数と最後のマスを伝え、マスが無ければ null を返す。
+ * どれかのマスでユニットを終えたらユニットの完了を、そうでなければ進めたマスの数と最後のマスを伝え（取り残しのマスだけなら、現在地が進まないことも）、マスが無ければ null を返す。
  * 章末テストに合格していない（isTestPassed が false）ときは「ユニットを完了しました」と言わず、合格の印は後から付けられることを書く
  */
 export const describeCompletedTiles = (
@@ -45,10 +45,11 @@ export const describeCompletedTiles = (
    */
   const lastTile = tiles.at(-1)
   if (!lastTile) return null
-  return {
-    detail: tiles.length === 1
-      ? `${lastTile.unit_title}の「${lastTile.title}」を終えました。ボードに戻ると、次のマスへ進みます`
-      : `${lastTile.unit_title}の「${lastTile.title}」まで終えました。ボードに戻ると、次のマスへ進みます`,
-    heading: `マスを ${tiles.length} つ進めました`,
+  const finishedText = tiles.length === 1
+    ? `${lastTile.unit_title}の「${lastTile.title}」を終えました。`
+    : `${lastTile.unit_title}の「${lastTile.title}」まで終えました。`
+  if (tiles.every(tile => tile.was_stranded)) {
+    return { detail: `${finishedText}ボードの現在地はそのままです`, heading: `未完了のマスを ${tiles.length} つ終えました` }
   }
+  return { detail: `${finishedText}ボードに戻ると、次のマスへ進みます`, heading: `マスを ${tiles.length} つ進めました` }
 }

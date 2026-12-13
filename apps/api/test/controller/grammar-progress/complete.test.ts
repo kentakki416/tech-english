@@ -48,9 +48,9 @@ const selectPathRows = async (userId: number) =>
  */
 const fetchLearningPath = async (token: string) => request(app).get("/api/path").set("Authorization", `Bearer ${token}`)
 
-const ALPHA_ONE_TILE = { is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章" }
+const ALPHA_ONE_TILE = { is_unit_completed: false, key: "alpha.one", title: "alpha.one の名前", unit_title: "alpha の章", was_stranded: false }
 
-const ALPHA_TWO_TILE = { is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章" }
+const ALPHA_TWO_TILE = { is_unit_completed: false, key: "alpha.two", title: "alpha.two の名前", unit_title: "alpha の章", was_stranded: false }
 
 beforeEach(async () => {
   await cleanupTestData()

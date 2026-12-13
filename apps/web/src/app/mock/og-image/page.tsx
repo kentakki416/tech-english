@@ -33,8 +33,8 @@ export default function MockOgImagePage() {
       {/**
         * ユニットの帯と説明は画像では小さくて読めないので外し、マスとルミを大きく見せる
         */}
-      <div className="absolute top-[22px] right-[100px] w-[400px] origin-top scale-[1.18] [&_figcaption]:hidden [&>figure>div>div:first-child]:hidden">
-        <LandingBoardSample />
+      <div className="absolute top-[22px] right-[100px] w-[400px] origin-top scale-[1.18]">
+        <LandingBoardSample isBoardOnly />
       </div>
     </div>
   )

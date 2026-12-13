@@ -16,13 +16,18 @@ export const xpBreakdownItemSchema = z.object({
 })
 
 /**
- * その活動で埋まった学習パスのマス。ユニットを終えたマスは is_unit_completed が true で、XP の内訳にユニットごとに unit_completed が入る
+ * その活動で埋まった学習パスのマス。ユニットを終えたマスは is_unit_completed が true で、XP の内訳にユニットごとに unit_completed が入る。
+ * was_stranded は、活動の前は取り残し（現在地より前のまだのマス）だったか。取り残しのマスを埋めても現在地は進まない
  */
 export const completedPathTileSchema = z.object({
   is_unit_completed: z.boolean(),
   key: z.string(),
   title: z.string(),
   unit_title: z.string(),
+  /**
+   * web を api より先に出しても返事を読めるように、無ければ false にする
+   */
+  was_stranded: z.boolean().default(false),
 })
 
 /**
