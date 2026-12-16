@@ -34,6 +34,14 @@ export const ONGOING_SUBSCRIPTION_STATUSES = ["active", "past_due", "trialing"] 
 export const BILLING_INTERVALS = ["month", "year"] as const
 
 /**
+ * 支払いの期間ごとの料金（税込み・円）。Stripe の Price の金額と合わせる
+ */
+export const BILLING_PRICES_YEN = {
+  month: 980,
+  year: 7800,
+} as const satisfies Record<(typeof BILLING_INTERVALS)[number], number>
+
+/**
  * 決済に失敗した（past_due）購読でも Pro を続ける日数。失敗した請求の期間の始まりから数える
  */
 export const PAYMENT_FAILURE_GRACE_DAYS = 7

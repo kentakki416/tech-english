@@ -1,9 +1,11 @@
 import type { Metadata } from "next"
 
+import { BillingPortalForm } from "@/components/features/billing/BillingPortalForm"
+import { PlanCheckoutSection } from "@/components/features/plan/PlanCheckoutSection"
 import { PlanComparisonTable } from "@/components/features/plan/PlanComparisonTable"
 import { Panel } from "@/components/ui/Panel"
 import { TrackEvent } from "@/components/ui/TrackEvent"
-import { describePlanPeriod, formatPlanName, resolvePlanPageEntryPoint } from "@/features/plan/plan-page"
+import { describeCurrentPlan, formatPlanName, resolvePlanPageEntryPoint } from "@/features/plan/plan-page"
 import { planApi } from "@/features/plan/plan.api"
 import { getUser } from "@/features/user/get-user"
 import { redirectIfSessionRejected } from "@/libs/session"
@@ -17,7 +19,7 @@ type Props = {
 }
 
 /**
- * プランの頁。今のプランとその期間、Free と Pro の比較の表、申し込みをまだ受け付けていないことを表示する。
+ * プランの頁。今のプランとその期間（決済の購読があればその状態と、支払いの管理を開くボタン）、Free と Pro の比較の表、申し込みの区画を表示する。
  * 開いたときに、どこから来たか（?from=）を付けて plan_page_viewed を送る
  */
 export default async function PlanPage({ searchParams }: Props) {
@@ -34,7 +36,8 @@ export default async function PlanPage({ searchParams }: Props) {
         <Panel aria-labelledby="current-plan-heading">
           <h2 className="text-sm text-fg-muted" id="current-plan-heading">今のプラン</h2>
           <p className={`mt-1 text-3xl font-bold ${userPlan.plan === "pro" ? "text-select" : "text-fg"}`}>{formatPlanName(userPlan.plan)}</p>
-          <p className="mt-2 text-sm text-fg-muted">{describePlanPeriod(userPlan, user.timezone)}</p>
+          <p className="mt-2 text-sm text-pretty text-fg-muted">{describeCurrentPlan(userPlan, user.timezone)}</p>
+          {userPlan.subscription !== null && <BillingPortalForm />}
         </Panel>
 
         <section aria-labelledby="comparison-heading">
@@ -43,10 +46,7 @@ export default async function PlanPage({ searchParams }: Props) {
           <PlanComparisonTable currentPlan={userPlan.plan} labelledBy="comparison-heading" plans={userPlan.plans} />
         </section>
 
-        <section aria-labelledby="payment-heading">
-          <h2 className="text-base font-semibold text-fg" id="payment-heading">申し込み</h2>
-          <p className="mt-1 text-sm text-pretty text-fg-muted">お支払いの受付は、まだ始めていません。いまは Pro を申し込めず、料金がかかることもありません。</p>
-        </section>
+        <PlanCheckoutSection checkout={userPlan.checkout} timeZone={user.timezone} />
       </div>
     </main>
   )

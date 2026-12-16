@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { BILLING_INTERVALS, SUBSCRIPTION_STATUSES } from "@repo/domain"
 
-export { CHECKOUT_BLOCK_ERROR_CODES } from "@repo/domain"
+export { BILLING_PRICES_YEN, CHECKOUT_BLOCK_ERROR_CODES, YEARLY_TRIAL_DAYS } from "@repo/domain"
 
 // ========================================================
 // POST /api/billing/checkout-session - 申し込み（Stripe Checkout）を始める

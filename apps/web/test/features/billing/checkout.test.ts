@@ -1,0 +1,180 @@
+import {
+  buildCheckoutCompleteRows,
+  buildCheckoutOptions,
+  buildCheckoutQuote,
+  buildCheckoutTermsRows,
+  buildCreatedCheckoutQuote,
+  isSameCheckoutQuote,
+  parseCheckoutInterval,
+} from "@/features/billing/checkout"
+
+const CANCELLATION_TEXT = "いつでも「設定」→「プラン」→「支払いの管理」から解約できます（メールでも受け付けます）。"
+  + "解約すると次の更新日からの請求が止まり、今の期間の終わりまでは Pro を使えます。解約の手数料はかかりません。支払い済みの期間の日割りの返金はありません"
+
+describe("parseCheckoutInterval", () => {
+  describe("正常系", () => {
+    it("month・year をそのまま返す", () => {
+      expect(parseCheckoutInterval("month")).toBe("month")
+      expect(parseCheckoutInterval("year")).toBe("year")
+    })
+  })
+
+  describe("異常系", () => {
+    it("ほかの値・複数・無いときは null", () => {
+      expect(parseCheckoutInterval("week")).toBeNull()
+      expect(parseCheckoutInterval(["month", "year"])).toBeNull()
+      expect(parseCheckoutInterval(undefined)).toBeNull()
+    })
+  })
+})
+
+describe("buildCheckoutQuote", () => {
+  describe("正常系", () => {
+    it("年額で体験を使えるなら、体験の終わりを 7 日後にする", () => {
+      expect(buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: true, now: new Date("2027-01-01T05:32:10.000Z") })).toEqual({
+        hasTrial: true,
+        quotedAt: "2027-01-01T05:32:10.000Z",
+        trialEndsAt: "2027-01-08T05:32:10.000Z",
+      })
+    })
+
+    it("体験を使ったことのある年額と月額は、体験なし", () => {
+      const now = new Date("2027-01-01T05:32:10.000Z")
+      expect(buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: false, now })).toEqual({ hasTrial: false, quotedAt: now.toISOString(), trialEndsAt: null })
+      expect(buildCheckoutQuote({ interval: "month", isYearlyTrialAvailable: true, now })).toEqual({ hasTrial: false, quotedAt: now.toISOString(), trialEndsAt: null })
+    })
+  })
+})
+
+describe("buildCheckoutTermsRows", () => {
+  describe("正常系", () => {
+    it("月額は、申し込みの内容を月額の文面で、更新の日を利用者のタイムゾーンで出す", () => {
+      const quote = buildCheckoutQuote({ interval: "month", isYearlyTrialAvailable: true, now: new Date("2026-12-16T03:00:00.000Z") })
+      expect(buildCheckoutTermsRows("month", quote, "Asia/Tokyo")).toEqual([
+        { label: "プラン", strongText: null, text: "tech-english Pro（月額）" },
+        { label: "契約の期間", strongText: null, text: "1 か月ごとの自動更新。解約するまで、毎月 16日に同じ条件で更新されます" },
+        { label: "料金", strongText: "月額 980\u00a0円（税込）", text: "1 年間続けた場合の合計の目安：11,760\u00a0円（税込）" },
+        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日の申し込みのときに 1 回目の 980\u00a0円を支払い、以後は毎月の更新日に自動で請求します" },
+        { label: "使い始め", strongText: null, text: "支払いが終わると、すぐに Pro を使えます" },
+        { label: "申し込みの期間", strongText: null, text: "定めはありません" },
+        { label: "解約", strongText: null, text: CANCELLATION_TEXT },
+      ])
+    })
+
+    it("月額の更新の日が 29〜31 日なら、その日が無い月は月末に更新することを足す（日はタイムゾーンで決める）", () => {
+      const quote = buildCheckoutQuote({ interval: "month", isYearlyTrialAvailable: false, now: new Date("2027-01-30T16:00:00.000Z") })
+      expect(buildCheckoutTermsRows("month", quote, "Asia/Tokyo")[1]?.text)
+        .toBe("1 か月ごとの自動更新。解約するまで、毎月 31日（31日が無い月は、その月の末日）に同じ条件で更新されます")
+      expect(buildCheckoutTermsRows("month", quote, "UTC")[1]?.text)
+        .toBe("1 か月ごとの自動更新。解約するまで、毎月 30日（30日が無い月は、その月の末日）に同じ条件で更新されます")
+    })
+
+    it("年額で体験ありは、体験の終わる日時に請求することを料金の行の初めに出し、日時を分まで出す", () => {
+      const quote = buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: true, now: new Date("2027-01-01T05:32:10.000Z") })
+      expect(buildCheckoutTermsRows("year", quote, "Asia/Tokyo")).toEqual([
+        { label: "プラン", strongText: null, text: "tech-english Pro（年額・7 日間の無料体験つき）" },
+        { label: "契約の期間", strongText: null, text: "7 日間の無料体験の後、1 年ごとの自動更新。解約するまで、毎年 1月8日 に同じ条件で更新されます" },
+        { label: "料金", strongText: "2027年1月8日 14:32 に 7,800\u00a0円（税込）を請求します", text: "無料体験の間（2027年1月1日〜2027年1月8日 14:32）は 0\u00a0円です。以後は 1 年ごとに 7,800\u00a0円（税込）" },
+        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日はカードを登録するだけで、請求はありません。2027年1月8日 14:32 に 1 回目の 7,800\u00a0円を支払い、以後は毎年の更新日に自動で請求します" },
+        { label: "使い始め", strongText: null, text: "申し込みが終わると、すぐに Pro を使えます" },
+        { label: "申し込みの期間", strongText: null, text: "定めはありません。無料体験は 1 人 1 回までです" },
+        {
+          label: "解約",
+          strongText: null,
+          text: "無料体験の間に解約すると、料金はかかりません（解約した時点で Free に戻ります）。2027年1月8日 14:32 までに「設定」→「プラン」→「支払いの管理」から解約してください（メールでも受け付けます）。"
+            + "体験の後に解約すると、次の更新日からの請求が止まり、今の期間の終わりまでは Pro を使えます。解約の手数料はかかりません。支払い済みの期間の日割りの返金はありません",
+        },
+      ])
+    })
+
+    it("年額で体験なしは、体験を使えない理由を料金の行に足し、1 年の目安の行を出さない", () => {
+      const quote = buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: false, now: new Date("2027-01-01T05:32:10.000Z") })
+      expect(buildCheckoutTermsRows("year", quote, "Asia/Tokyo")).toEqual([
+        { label: "プラン", strongText: null, text: "tech-english Pro（年額）" },
+        { label: "契約の期間", strongText: null, text: "1 年ごとの自動更新。解約するまで、毎年 1月1日 に同じ条件で更新されます" },
+        { label: "料金", strongText: "年額 7,800\u00a0円（税込）", text: "無料体験は 1 人 1 回までのため、今日のお申し込みから請求します" },
+        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日の申し込みのときに 1 回目の 7,800\u00a0円を支払い、以後は毎年の更新日に自動で請求します" },
+        { label: "使い始め", strongText: null, text: "支払いが終わると、すぐに Pro を使えます" },
+        { label: "申し込みの期間", strongText: null, text: "定めはありません" },
+        { label: "解約", strongText: null, text: CANCELLATION_TEXT },
+      ])
+    })
+  })
+})
+
+describe("isSameCheckoutQuote", () => {
+  describe("正常系", () => {
+    it("体験の終わりが同じ分なら同じ（秒の違いは見ない）", () => {
+      expect(isSameCheckoutQuote({ hasTrial: true, trialEndsAt: "2027-01-08T05:32:10.000Z" }, { has_trial: true, trial_ends_at: "2027-01-08T05:32:59.999Z" })).toBe(true)
+    })
+
+    it("体験なし同士は同じ", () => {
+      expect(isSameCheckoutQuote({ hasTrial: false, trialEndsAt: null }, { has_trial: false, trial_ends_at: null })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("体験の終わりの分が違えば違う", () => {
+      expect(isSameCheckoutQuote({ hasTrial: true, trialEndsAt: "2027-01-08T05:32:59.000Z" }, { has_trial: true, trial_ends_at: "2027-01-08T05:33:00.000Z" })).toBe(false)
+    })
+
+    it("画面は体験ありで、作った申し込みが体験なしなら違う", () => {
+      expect(isSameCheckoutQuote({ hasTrial: true, trialEndsAt: "2027-01-08T05:32:10.000Z" }, { has_trial: false, trial_ends_at: null })).toBe(false)
+    })
+  })
+})
+
+describe("buildCreatedCheckoutQuote", () => {
+  describe("正常系", () => {
+    it("作った申し込みの体験の終わりと、その 7 日前を内容を決めた時刻にする", () => {
+      const quote = buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: true, now: new Date("2027-01-01T05:32:10.000Z") })
+      expect(buildCreatedCheckoutQuote(quote, { has_trial: true, trial_ends_at: "2027-01-08T05:35:00.000Z" }))
+        .toEqual({ hasTrial: true, quotedAt: "2027-01-01T05:35:00.000Z", trialEndsAt: "2027-01-08T05:35:00.000Z" })
+    })
+
+    it("体験なしになったら、内容を決めた時刻は画面のまま", () => {
+      const quote = buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: true, now: new Date("2027-01-01T05:32:10.000Z") })
+      expect(buildCreatedCheckoutQuote(quote, { has_trial: false, trial_ends_at: null }))
+        .toEqual({ hasTrial: false, quotedAt: "2027-01-01T05:32:10.000Z", trialEndsAt: null })
+    })
+  })
+})
+
+describe("buildCheckoutCompleteRows", () => {
+  const session = {
+    amount: 7800,
+    cancel_at_period_end: false,
+    currency: "jpy",
+    current_period_ends_at: "2027-01-08T05:32:10.000Z",
+    interval: "year" as const,
+    status: "trialing" as const,
+    trial_ends_at: "2027-01-08T05:32:10.000Z",
+  }
+
+  describe("正常系", () => {
+    it("プラン・次の請求の日時と金額・解約の方法を出す", () => {
+      expect(buildCheckoutCompleteRows(session, "Asia/Tokyo")).toEqual([
+        { label: "プラン", strongText: null, text: "tech-english Pro（年額）" },
+        { label: "次の請求", strongText: "2027年1月8日 14:32 に 7,800\u00a0円（税込）", text: null },
+        { label: "解約", strongText: null, text: "「設定」→「プラン」→「支払いの管理」から、いつでも解約できます" },
+      ])
+    })
+
+    it("解約を予約していれば、次の請求は無く、期間の終わりに Free に戻ることを出す", () => {
+      expect(buildCheckoutCompleteRows({ ...session, cancel_at_period_end: true, interval: "month" }, "Asia/Tokyo")[1])
+        .toEqual({ label: "次の請求", strongText: null, text: "ありません（解約を予約しています。2027年1月8日 14:32 に Free に戻ります）" })
+    })
+  })
+})
+
+describe("buildCheckoutOptions", () => {
+  describe("正常系", () => {
+    it("月額・年額の順に、最終確認画面へのリンクと税込みの料金を返す。年額は体験を使えるときだけ体験つきと書く", () => {
+      expect(buildCheckoutOptions(true).map(({ href, note, price }) => ({ href, note, price }))).toEqual([
+        { href: "/settings/plan/checkout?interval=month", note: "毎月自動で更新します", price: "980\u00a0円" },
+        { href: "/settings/plan/checkout?interval=year", note: "初めての方は 7 日間の無料体験つき。体験の後に請求します", price: "7,800\u00a0円" },
+      ])
+      expect(buildCheckoutOptions(false)[1]?.note).toBe("毎年自動で更新します")
+    })
+  })
+})

@@ -302,6 +302,18 @@ describe("findCheckoutBlockReason", () => {
     it.each(["active", "past_due", "trialing"] as const)("決済の購読が %s なら subscriptionOngoing", (status) => {
       expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBe("subscriptionOngoing")
     })
+
+    it("全員 Pro の期間の中でも、決済の購読が支払いの続いている状態なら subscriptionOngoing（理由が重なれば先のもの）", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: ONGOING })).toBe("subscriptionOngoing")
+    })
+
+    it("全員 Pro の期間の中で、手で付けた Pro なら promoPeriod", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: buildSubscription() })).toBe("promoPeriod")
+    })
   })
 })
 

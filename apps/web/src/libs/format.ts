@@ -134,6 +134,19 @@ export const formatDateTimeInTimeZone = (dateTime: string, timeZone: string): st
 }
 
 /**
+ * 時刻（ISO 8601）を、利用者のタイムゾーンの日付の `2027年1月31日` にする
+ */
+export const formatDateInTimeZone = (dateTime: string, timeZone: string): string => {
+  const [datePart = ""] = formatDateTimeInTimeZone(dateTime, timeZone).split(" ")
+  return datePart
+}
+
+/**
+ * 金額（円）を、3 桁ごとに区切った `7,800 円` にする。数字と「円」の間は改行しない空白（U+00A0）
+ */
+export const formatYen = (amount: number): string => `${amount.toLocaleString("ja-JP")}\u00a0円`
+
+/**
  * 時刻を、端末のタイムゾーンの `19:19:54` にする（24 時制で、時・分・秒は 2 桁）
  */
 export const formatClockTime = (date: Date): string =>

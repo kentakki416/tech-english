@@ -158,6 +158,22 @@ describe("getUserPlan", () => {
       expect(repo.stripeCustomerRepository.findByUserId).toHaveBeenCalledWith(USER.id)
     })
 
+    it("全員 Pro の期間の中でも、決済の購読が支払い中なら、申し込めない理由は subscriptionOngoing（期間の終わりは返す）", async () => {
+      const repo = setup()
+      const promoProUntil = new Date("2027-01-31T00:00:00.000Z")
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: "month",
+        endsAt: new Date("2026-11-17T00:00:00.000Z"),
+        source: "stripe",
+        status: "active",
+        stripeSubscriptionId: "sub_1",
+      }))
+
+      const result = await getUserPlan(USER.id, repo, { ...DEPS, promoProUntil })
+
+      expect(result.ok && result.value).toMatchObject({ checkout: { blockReason: "subscriptionOngoing", promoEndsAt: promoProUntil }, isPromoOnlyPro: false })
+    })
+
     it("手で付けた Pro の行は、決済の購読として返さない", async () => {
       const repo = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt: new Date("2027-01-31T00:00:00.000Z") }))
