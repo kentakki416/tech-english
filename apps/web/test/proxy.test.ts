@@ -103,6 +103,16 @@ describe("proxy", () => {
   })
 
   describe("異常系", () => {
+    it.each([
+      ["ログインしていない人", {}],
+      ["ログインしている人", { app_access_token: buildAccessTokenExpiringIn(600) }],
+    ])("%sが法務のログインしている人の版のパスを直接開くと、同じ文書の頁へ移す", async (_, cookies) => {
+      const response = await proxy(buildRequest("/legal/signed-in/terms", cookies))
+
+      expect(response.status).toBe(307)
+      expect(readRedirectPath(response)).toBe("/legal/terms")
+    })
+
     it("refresh token が使えない人が法務の文書の頁を開くと、cookie を消してログインしていない人の版を返す", async () => {
       refreshAuthTokens.mockResolvedValue({ kind: "rejected" })
 

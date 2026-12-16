@@ -100,6 +100,11 @@ const redirectFromSignInToApp = (req: NextRequest): NextResponse => {
 }
 
 /**
+ * ログインしている人に見せる、法務の文書の頁の版のパスの頭。`/legal/{slug}` の文書の版は `/legal/signed-in/{slug}`
+ */
+const SIGNED_IN_LEGAL_PATH_PREFIX = "/legal/signed-in"
+
+/**
  * ログインしている人のリクエストを先へ通す。法務の文書の頁（`/legal/{slug}`）は、ログインしている人の版（`/legal/signed-in/{slug}`）を URL を変えずに返す
  */
 const forwardSignedInRequest = (req: NextRequest, init?: Parameters<typeof NextResponse.next>[0]): NextResponse => {
@@ -110,8 +115,17 @@ const forwardSignedInRequest = (req: NextRequest, init?: Parameters<typeof NextR
   const legalDocumentSlug = /^\/legal\/([^/]+)$/.exec(req.nextUrl.pathname)?.[1]
   if (legalDocumentSlug === undefined) return NextResponse.next(init)
   const signedInLegalUrl = req.nextUrl.clone()
-  signedInLegalUrl.pathname = `/legal/signed-in/${legalDocumentSlug}`
+  signedInLegalUrl.pathname = `${SIGNED_IN_LEGAL_PATH_PREFIX}/${legalDocumentSlug}`
   return NextResponse.rewrite(signedInLegalUrl, init)
+}
+
+/**
+ * ログインしている人の版のパス（`/legal/signed-in/{slug}`）から、同じ文書の頁（`/legal/{slug}`）へ移すレスポンスを作る
+ */
+const redirectSignedInLegalToDocument = (req: NextRequest): NextResponse => {
+  const legalDocumentUrl = req.nextUrl.clone()
+  legalDocumentUrl.pathname = req.nextUrl.pathname.replace(SIGNED_IN_LEGAL_PATH_PREFIX, "/legal")
+  return NextResponse.redirect(legalDocumentUrl)
 }
 
 /**
@@ -159,10 +173,15 @@ const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
  * access token が無い（ブラウザが期限で消した）か期限が近ければ refresh token で更新し、新しい cookie をこのリクエスト（Server Component / Server Action / Route Handler が読む）とブラウザの両方に渡す。
  * public なパス（`/api/events` など）でも、refresh token があれば更新だけは行う（ログインは求めない）。
  * refresh token が使えない（refresh API が 401 / 400）ときは cookie を消してログイン画面へ移す（Route Handler は 401、public なパスは cookie を消すだけで通す）。
- * ログインしている人（access token がそのまま使えるか、更新できた人）が /sign-in を開いたら、redirect のクエリの戻り先か `/` へ移し、法務の文書の頁を開いたら、ログインしている人の版を返す
+ * ログインしている人（access token がそのまま使えるか、更新できた人）が /sign-in を開いたら、redirect のクエリの戻り先か `/` へ移し、法務の文書の頁を開いたら、ログインしている人の版を返す。
+ * 法務の文書のログインしている人の版のパスを直接開いたら、ログインしているかに関わらず文書の頁へ移す
  */
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
+  /**
+   * ログインしている人の版は文書の頁からの rewrite の先としてだけ使い、直接開かれたらログインの状態で版を選び直す（ログインしていない人に「ホームへ」を出さない）
+   */
+  if (matchesPathPrefix(pathname, SIGNED_IN_LEGAL_PATH_PREFIX)) return redirectSignedInLegalToDocument(req)
   const isPublic = isPublicPath(pathname)
 
   if (isPublic && PUBLIC_TOKEN_REFRESH_SKIP_PATHS.some(skipPath => matchesPathPrefix(pathname, skipPath))) {
