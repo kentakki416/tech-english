@@ -3,6 +3,8 @@ import type { Server } from "node:http"
 import express, { Router } from "express"
 import request from "supertest"
 
+import { WEB_CLIENT_IP_HEADER, WEB_CLIENT_IP_SECRET_HEADER } from "@repo/api-schema"
+
 import { PUBLIC_PATHS } from "../../src/const"
 import { TrialGradeController } from "../../src/controller/trial/grade"
 import { TrialPassageController } from "../../src/controller/trial/passage"
@@ -20,6 +22,16 @@ const RATE_LIMIT_PER_MINUTE = 300
  */
 const AUTH_AFTER_GRADES_IP = "203.0.113.10"
 const OVER_TRIAL_LIMIT_IP = "203.0.113.11"
+const PER_CLIENT_WEB_SERVER_IP = "203.0.113.12"
+const IGNORED_HEADER_WEB_SERVER_IP = "203.0.113.13"
+const FIRST_WEB_CLIENT_IP = "198.51.100.10"
+const SECOND_WEB_CLIENT_IP = "198.51.100.11"
+const SPOOFED_WEB_CLIENT_IP = "198.51.100.12"
+
+/**
+ * api の WEB_CLIENT_IP_SECRET（test/vitest.setup.ts が入れる）
+ */
+const WEB_CLIENT_IP_SECRET = process.env.WEB_CLIENT_IP_SECRET as string
 
 /**
  * 数百回のリクエストを送るテストは既定の時間の上限（3 秒）に収まらないことがあるので、長くする
@@ -47,16 +59,24 @@ const startAppWithTrialAndAuth = (): Server => {
 }
 
 /**
- * ip から採点を count 回送り、ステータスを送った順に返す
+ * ip から採点を count 回送り、ステータスを送った順に返す。webClientIpHeaders があれば（web のサーバーが付ける利用者の IP と秘密の header）付ける
  */
-const sendGrades = async (server: Server, ip: string, count: number): Promise<number[]> => {
+const sendGrades = async (server: Server, ip: string, count: number, webClientIpHeaders: Record<string, string> = {}): Promise<number[]> => {
   const statuses: number[] = []
   for (let i = 0; i < count; i++) {
-    const res = await request(server).post("/api/trial/passage/1/grade").set("X-Forwarded-For", ip).send({ answers: [] })
+    const res = await request(server).post("/api/trial/passage/1/grade").set("X-Forwarded-For", ip).set(webClientIpHeaders).send({ answers: [] })
     statuses.push(res.status)
   }
   return statuses
 }
+
+/**
+ * web のサーバーが付ける、利用者の IP（webClientIp）と秘密（secret）の header を作る。secret が undefined なら秘密の header を付けない
+ */
+const buildWebClientIpHeaders = (webClientIp: string, secret: string | undefined): Record<string, string> => ({
+  [WEB_CLIENT_IP_HEADER]: webClientIp,
+  ...(secret === undefined ? {} : { [WEB_CLIENT_IP_SECRET_HEADER]: secret }),
+})
 
 describe("trialRouter", () => {
   describe("正常系", () => {
@@ -101,6 +121,20 @@ describe("mountTrialApi", () => {
       expect(statuses.every((status) => status === 200)).toBe(true)
       expect(res.status).toBe(200)
     }, MANY_REQUESTS_TIMEOUT_MS)
+
+    it("同じ web のサーバーから来ても、秘密と一緒に渡した利用者の IP ごとに数え、1 人が上限を超えても別の IP の人は採点できる", async () => {
+      const firstClientStatuses = await sendGrades(
+        server,
+        PER_CLIENT_WEB_SERVER_IP,
+        RATE_LIMIT_PER_MINUTE + 1,
+        buildWebClientIpHeaders(FIRST_WEB_CLIENT_IP, WEB_CLIENT_IP_SECRET),
+      )
+      const secondClientStatuses = await sendGrades(server, PER_CLIENT_WEB_SERVER_IP, 1, buildWebClientIpHeaders(SECOND_WEB_CLIENT_IP, WEB_CLIENT_IP_SECRET))
+
+      expect(firstClientStatuses.slice(0, RATE_LIMIT_PER_MINUTE).every((status) => status === 200)).toBe(true)
+      expect(firstClientStatuses[RATE_LIMIT_PER_MINUTE]).toBe(429)
+      expect(secondClientStatuses).toEqual([200])
+    }, MANY_REQUESTS_TIMEOUT_MS)
   })
 
   describe("異常系", () => {
@@ -109,6 +143,23 @@ describe("mountTrialApi", () => {
 
       expect(statuses.slice(0, RATE_LIMIT_PER_MINUTE).every((status) => status === 200)).toBe(true)
       expect(statuses[RATE_LIMIT_PER_MINUTE]).toBe(429)
+    }, MANY_REQUESTS_TIMEOUT_MS)
+
+    it("秘密の無い・違う header の利用者の IP は無視し、web のサーバーの IP の枠で数える", async () => {
+      await sendGrades(server, IGNORED_HEADER_WEB_SERVER_IP, RATE_LIMIT_PER_MINUTE)
+
+      const withoutSecret = await sendGrades(server, IGNORED_HEADER_WEB_SERVER_IP, 1, buildWebClientIpHeaders(SPOOFED_WEB_CLIENT_IP, undefined))
+      const wrongSecret = await sendGrades(
+        server,
+        IGNORED_HEADER_WEB_SERVER_IP,
+        1,
+        buildWebClientIpHeaders(SPOOFED_WEB_CLIENT_IP, "wrong-web-client-ip-secret-at-least-32-chars"),
+      )
+      const rightSecret = await sendGrades(server, IGNORED_HEADER_WEB_SERVER_IP, 1, buildWebClientIpHeaders(SPOOFED_WEB_CLIENT_IP, WEB_CLIENT_IP_SECRET))
+
+      expect(withoutSecret).toEqual([429])
+      expect(wrongSecret).toEqual([429])
+      expect(rightSecret).toEqual([200])
     }, MANY_REQUESTS_TIMEOUT_MS)
   })
 })

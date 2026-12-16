@@ -10,6 +10,9 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ delete: () => undefined, get: () => ({ value: "state-1" }) }),
 }))
 vi.mock("@/libs/auth", () => ({ OAUTH_STATE_COOKIE: "app_oauth_state", setAuthCookies }))
+vi.mock("@/libs/web-client-ip", () => ({
+  buildWebClientIpHeaders: async () => ({ "x-web-client-ip": "198.51.100.1", "x-web-client-ip-secret": "web-client-ip-secret" }),
+}))
 
 /**
  * Google から code と state を付けて戻ったときの、callback の Route Handler を呼ぶ
@@ -42,6 +45,21 @@ describe("GET /api/auth/callback/google", () => {
       expect(fetchMock.mock.calls[0]?.at(0)).toBe("http://localhost:8080/api/auth/google")
       expect(setAuthCookies).toHaveBeenCalledWith("access-1", "refresh-1")
       expect(res.headers.get("location")).toBe("http://localhost:3000/")
+    })
+
+    it("api に利用者の IP を渡す header を付けて code を検証する", async () => {
+      const fetchMock = vi.fn(async () => Response.json({
+        access_token: "access-1",
+        is_new_user: false,
+        refresh_token: "refresh-1",
+        user: { avatar_url: null, created_at: "2026-12-01T00:00:00.000Z", email: "bob@example.com", id: 2, name: "bob", timezone: "Asia/Tokyo" },
+      }))
+      vi.stubGlobal("fetch", fetchMock)
+
+      await requestCallback()
+
+      const init = fetchMock.mock.calls[0]?.at(1) as RequestInit | undefined
+      expect(init?.headers).toMatchObject({ "x-web-client-ip": "198.51.100.1", "x-web-client-ip-secret": "web-client-ip-secret" })
     })
 
     it("初めてのユーザー（api が is_new_user を返す）なら、ホームではなく初回の設定へ送る", async () => {

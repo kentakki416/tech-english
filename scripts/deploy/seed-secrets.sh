@@ -5,12 +5,15 @@
 # Application secret (/tech-english-<env>/app) に以下を投入する:
 #   1. RDS / ElastiCache の接続情報 (terraform output から自動構築)
 #   2. 外部サービスの secret (環境変数から)
-#   3. admin の JWT の鍵 (JWT_ADMIN_ACCESS_SECRET / JWT_ADMIN_REFRESH_SECRET)
+#   3. admin の JWT の鍵 (JWT_ADMIN_ACCESS_SECRET / JWT_ADMIN_REFRESH_SECRET) と、
+#      web と共有する秘密 (WEB_CLIENT_IP_SECRET)
 #
 # Terraform が管理する JWT_* / NODE_ENV / PORT 等は触らず、merge で追加する。
 # (modules/secrets の ignore_changes により Terraform は secret_string 更新を見ない)
-# admin の JWT の鍵は、Secrets Manager に無いときだけ生成して足す。既にあれば触らない
-# (作り直すと全 admin のセッションが切れる)。
+# 3. は Secrets Manager に無いときだけ生成して足す。既にあれば触らない
+# (admin の鍵を作り直すと全 admin のセッションが切れる。WEB_CLIENT_IP_SECRET を作り直すと、
+#  web (Vercel) の値を替えるまで web のサーバーの IP でレート制限を数える)。
+# WEB_CLIENT_IP_SECRET は web (Vercel) の env にも同じ値を入れる (このスクリプトは Vercel に触らない)。
 #
 # Usage:
 #   ./scripts/deploy/seed-secrets.sh <env>
@@ -126,10 +129,10 @@ add_kv "PLAN_PROMO_PRO_UNTIL"   "${PLAN_PROMO_PRO_UNTIL:-}"   "env"
 add_kv "DATABASE_URL"           "${EXTERNAL_DATABASE_URL:-}"  "env"
 add_kv "REDIS_URL"              "${EXTERNAL_REDIS_URL:-}"     "env"
 
-# admin の JWT の鍵。module.app_secrets は初回 apply でしか initial_values を書かないため、
+# admin の JWT の鍵と web と共有する秘密。module.app_secrets は初回 apply でしか initial_values を書かないため、
 # 鍵を足す前に作った環境にはここで入れる
-echo "==> Admin JWT secrets (generated if missing)"
-for key in JWT_ADMIN_ACCESS_SECRET JWT_ADMIN_REFRESH_SECRET; do
+echo "==> Generated secrets (only if missing)"
+for key in JWT_ADMIN_ACCESS_SECRET JWT_ADMIN_REFRESH_SECRET WEB_CLIENT_IP_SECRET; do
   if [ -z "$(echo "$CURRENT" | jq -r --arg k "$key" '.[$k] // empty')" ]; then
     add_kv "$key" "$(openssl rand -hex 32)" "generated"
   else

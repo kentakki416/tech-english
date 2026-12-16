@@ -10,6 +10,9 @@ const { setAuthCookies, takeOAuthSession } = vi.hoisted(() => ({
 }))
 
 vi.mock("@/libs/auth", () => ({ setAuthCookies, takeOAuthSession }))
+vi.mock("@/libs/web-client-ip", () => ({
+  buildWebClientIpHeaders: async () => ({ "x-web-client-ip": "198.51.100.1", "x-web-client-ip-secret": "web-client-ip-secret" }),
+}))
 
 /**
  * api の GitHub のログインが返す token の応答を作る。isNewUser で初めてのユーザーかを決める
@@ -47,6 +50,16 @@ describe("GET /api/auth/callback/github", () => {
       expect(fetchMock.mock.calls[0]?.at(0)).toBe("http://localhost:8080/api/auth/github")
       expect(setAuthCookies).toHaveBeenCalledWith("access-1", "refresh-1")
       expect(res.headers.get("location")).toBe("http://localhost:3000/")
+    })
+
+    it("api に利用者の IP を渡す header を付けて code を引き換える", async () => {
+      const fetchMock = vi.fn(async () => buildAuthResponse(false))
+      vi.stubGlobal("fetch", fetchMock)
+
+      await requestCallback()
+
+      const init = fetchMock.mock.calls[0]?.at(1) as RequestInit | undefined
+      expect(init?.headers).toMatchObject({ "x-web-client-ip": "198.51.100.1", "x-web-client-ip-secret": "web-client-ip-secret" })
     })
 
     it("初めてのユーザー（api が is_new_user を返す）なら、ホームではなく初回の設定へ送る", async () => {

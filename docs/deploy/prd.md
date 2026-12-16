@@ -209,13 +209,14 @@ export PLAN_PROMO_PRO_UNTIL='2027-01-31T23:59:59+09:00'  # 全員 Pro の期間�
   - ⚠️ `DATABASE_URL` は **`?sslmode=no-verify`** で構築する（`require` だと pg が TLS で落ちる。[落とし穴 9](#落とし穴-9-db-の-tls-が-pg-で-verify-full-扱いになり-rds-で落ちる)）
 - スクリプトは **merge 方式**（何度でも再実行可。値だけ上書き）
 - admin の JWT の鍵（`JWT_ADMIN_ACCESS_SECRET` / `JWT_ADMIN_REFRESH_SECRET`）は、Secrets Manager に無ければスクリプトが生成して足す（既にあれば触らない。作り直すと全 admin のセッションが切れる）。新しい環境では Terraform が初回 apply で入れるが、**鍵を足す前に作った環境は Terraform では入らない**（`module.app_secrets` は初回 apply でしか書かない）ので、このスクリプトで入れる
+- web と共有する秘密（`WEB_CLIENT_IP_SECRET`）も、Secrets Manager に無ければスクリプトが生成して足す（既にあれば触らない）。同じ値を Vercel にも入れる（[9-2](#9-2-環境変数production-スコープ)）
 - secret の読み込みに失敗したら、スクリプトは何も書かずに止まる（Phase 6 の apply 前・権限不足など）
 - 確認:
 
 ```bash
 aws secretsmanager get-secret-value --secret-id /<project>-prd/app \
   --query SecretString --output text | jq 'keys'
-# DATABASE_URL / REDIS_* / OAuth / FRONTEND_URL / JWT_*（JWT_ADMIN_* を含む）/ GITHUB_CONTENT_TOKEN / PLAN_PROMO_PRO_UNTIL が揃っていること
+# DATABASE_URL / REDIS_* / OAuth / FRONTEND_URL / JWT_*（JWT_ADMIN_* を含む）/ GITHUB_CONTENT_TOKEN / PLAN_PROMO_PRO_UNTIL / WEB_CLIENT_IP_SECRET が揃っていること
 ```
 
 ### 既存の環境に admin の認証を反映する順番
@@ -248,6 +249,17 @@ api の `secret_keys` に `PLAN_PROMO_PRO_UNTIL` を入れる前に作った環�
 3. deploy する
 
 1 を飛ばすと、dev / prd は api の新しいタスクが起動できず、min は deploy の検査（`missing keys`）で止まる。
+
+### 既存の環境に利用者の IP の秘密を反映する順番
+
+api の `secret_keys` に `WEB_CLIENT_IP_SECRET` を入れる前に作った環境も、同じ理由で seed を先に行う。
+
+1. `scripts/deploy/seed-secrets.sh <env>` を流す（`WEB_CLIENT_IP_SECRET` が無ければ生成される）
+2. Secrets Manager の値を、その api を呼ぶ web の Vercel のプロジェクトの `WEB_CLIENT_IP_SECRET` に入れる（[9-2](#9-2-環境変数production-スコープ)）
+3. Terraform を apply する（dev / prd は api の `secret_keys` に `WEB_CLIENT_IP_SECRET` が増える）
+4. api と web を deploy する
+
+1 を飛ばすと、dev / prd は api の新しいタスクが起動できず、min は deploy の検査（`missing keys`）で止まる。2 を飛ばしても止まらないが、web のサーバーの IP の 1 つの枠をログインしていない全員で分け合ったまま（今と同じ）になる。
 
 > api は OAuth 系の値が**非空**でないと起動に失敗する設計。`FRONTEND_URL` は有効な URL が必須。
 > どの key が必須かは `apps/api/src/env.ts`（Zod スキーマ）を参照。
@@ -324,6 +336,7 @@ web の `src/env.ts`（Zod スキーマ）が要求する値を Vercel に設定
 | `GITHUB_CLIENT_ID` | 本番 OAuth App の Client ID | API に seed したものと同一 |
 | `NEXT_PUBLIC_APP_URL` | `https://<your-domain>` | **ビルド時に焼き込まれる**ので初回デプロイ前に必須 |
 | `LEGAL_PLACEHOLDER_CHECK` | `true` | 本番のプロジェクトにだけ置く。法務のページの文面に【】（オーナーが埋めるところ）が残っているとビルドを落とす |
+| `WEB_CLIENT_IP_SECRET` | `API_URL` の api の Secrets Manager の `WEB_CLIENT_IP_SECRET` と同じ値 | api に利用者の IP を渡し、ログインしていない人のレート制限を IP ごとに数えるため。無ければ web のサーバーの IP で数える |
 
 > `NEXT_PUBLIC_*` はビルド時に焼き込まれる／それ以外はランタイム読み込み。`GITHUB_CLIENT_SECRET` は通常 web 側に不要（OAuth コード交換は API 側）。`NODE_ENV=production` は Vercel が自動付与。
 

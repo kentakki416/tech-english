@@ -3,6 +3,9 @@ import { apiClient, ApiClientError } from "@/libs/api-client"
 import { peek, PENDING, stubHangingFetch } from "../helpers/hanging-fetch"
 
 vi.mock("@/libs/auth", () => ({ getAccessToken: async () => "access-token" }))
+vi.mock("@/libs/web-client-ip", () => ({
+  buildWebClientIpHeaders: async () => ({ "x-web-client-ip": "198.51.100.1", "x-web-client-ip-secret": "web-client-ip-secret" }),
+}))
 
 describe("apiClient", () => {
   beforeEach(() => {
@@ -24,6 +27,20 @@ describe("apiClient", () => {
       await vi.advanceTimersByTimeAsync(20_000)
       const init = fetchMock.mock.calls[0]?.at(1) as RequestInit | undefined
       expect(init?.signal?.aborted ?? false).toBe(false)
+    })
+
+    it("access token と一緒に、利用者の IP を渡す header を付けて呼ぶ", async () => {
+      const fetchMock = vi.fn(async () => Response.json({ ok: true }))
+      vi.stubGlobal("fetch", fetchMock)
+
+      await apiClient.post("/api/trial/passage/1/grade", { answers: [] })
+
+      const init = fetchMock.mock.calls[0]?.at(1) as RequestInit | undefined
+      expect(init?.headers).toMatchObject({
+        "Authorization": "Bearer access-token",
+        "x-web-client-ip": "198.51.100.1",
+        "x-web-client-ip-secret": "web-client-ip-secret",
+      })
     })
   })
 
