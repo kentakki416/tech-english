@@ -1,20 +1,12 @@
-import { LegalFooter } from "@/components/features/legal/LegalFooter"
-import { Wordmark } from "@/components/ui/Wordmark"
+import { GuestShell } from "@/components/features/navigation/GuestShell"
 
 /**
- * 法務の頁の共通の枠。ロゴと本文と、法務のフッターを出す
+ * 法務の頁の共通の枠。ログインしていない頁と同じヘッダー（ロゴと「ログイン」）と、本文と、法務のフッターを出す
  */
 export default function LegalLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   /**
-   * ログインしていなくても開けるよう、ログインした人の情報を読むナビ（AppShell）は置かない
+   * 文書の頁は静的に作るのでログインの状態を読めず、ログインしている人にも同じ枠を出す。
+   * 文書を読んだ後のログインでこの頁へ戻す必要は無いので、「ログイン」はランディングへ移す
    */
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-2xl items-center px-4 sm:px-6">
-        <Wordmark />
-      </header>
-      <div className="flex-1">{children}</div>
-      <LegalFooter />
-    </div>
-  )
+  return <GuestShell signInHref="/sign-in">{children}</GuestShell>
 }
