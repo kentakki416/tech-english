@@ -6,9 +6,12 @@ import { createPortal } from "react-dom"
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scroll-content-class-name"
+import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import { defineClassNames } from "@/libs/class-names"
+import { formatScrollRegionLabel } from "@/libs/format"
 
 import { AllMeaningsToggle } from "./AllMeaningsToggle"
 import { splitDictionarySenses, splitInlineCode } from "./passage-text"
@@ -301,9 +304,16 @@ function ReaderBlock({
 
       <div className="min-w-0 max-w-[68ch]">
         {isCode ? (
-          <pre className="my-5 overflow-x-auto rounded-lg border border-line bg-surface p-4 font-code text-[13.5px] leading-[1.7] text-fg">
-            <code><HighlightedCode code={block.text} /></code>
-          </pre>
+          <HorizontalScrollArea
+            className="my-5"
+            frameClassName="rounded-lg border border-line bg-surface"
+            ground="surface"
+            label={formatScrollRegionLabel("コード", [block.lang ?? ""])}
+          >
+            <pre className={`p-4 font-code text-[13.5px] leading-[1.7] text-fg ${HORIZONTAL_SCROLL_CONTENT_CLASS}`}>
+              <code><HighlightedCode code={block.text} /></code>
+            </pre>
+          </HorizontalScrollArea>
         ) : isTranslated && translation !== null ? (
           <p
             className={`border-l-2 border-primary/50 pl-4 font-ui text-[0.92em] leading-[1.95] text-fg ${isHeading ? "mt-1 mb-5 font-semibold" : "mb-[1.15em]"}`}

@@ -1,3 +1,4 @@
+import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scroll-content-class-name"
 import { defineClassNames } from "@/libs/class-names"
 
 /**
@@ -6,6 +7,6 @@ import { defineClassNames } from "@/libs/class-names"
 export const CODE_FRAME_CLASS = defineClassNames("rounded-control bg-canvas")
 
 /**
- * 枠の中のコードの pre。枠の幅まで広げ、中身が広いときは中身の幅にして、右端まで動かしたときも右の余白を残す
+ * 枠の中のコードの pre。幅は横に動く枠の中身の幅にし、文字はコードの書体と大きさにする
  */
-export const FRAMED_CODE_CLASS = defineClassNames("w-max min-w-full font-code text-[13px] leading-[1.7] text-fg")
+export const FRAMED_CODE_CLASS = defineClassNames(`${HORIZONTAL_SCROLL_CONTENT_CLASS} font-code text-[13px] leading-[1.7] text-fg`)
