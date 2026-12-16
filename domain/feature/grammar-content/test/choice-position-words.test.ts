@@ -19,7 +19,7 @@ const SECTION_FILES = [
 
 const TEST = "passive-voice/test.yaml"
 
-type ExerciseTexts = Pick<ExerciseInput, "explanation_ja" | "mistake_ja">
+type ExerciseTexts = Pick<ExerciseInput, "explanation_ja" | "hint_ja" | "mistake_ja">
 
 /**
  * 位置の言葉を使わず、選択肢を「」で引いた解説とよくある間違い。見本の 4 択の解説は「2 つめは」のように位置で選択肢を指しているので、テストでは先にこれにそろえる
@@ -89,6 +89,14 @@ describe("findChoicePositionWordIssues", () => {
       expect(findChoicePositionWordIssues(catalog)).toEqual([
         expect.objectContaining({ message: expect.stringMatching(/^explanation_ja が選択肢を位置で指している（「3 つめ」「4 つめ」）。/), where: "passive-voice.basics#error-thrown" }),
         expect.objectContaining({ message: expect.stringMatching(/^mistake_ja が選択肢を位置で指している（「最初の選択肢」）。/), where: "passive-voice.basics#error-thrown" }),
+      ])
+    })
+
+    it("節の 4 択のヒントにあっても注意が出る", () => {
+      const catalog = buildSampleCatalogWithTexts({ "error-thrown": { hint_ja: "最後の選択肢の形を本文の表と比べる。" } })
+
+      expect(findChoicePositionWordIssues(catalog)).toEqual([
+        expect.objectContaining({ message: expect.stringMatching(/^hint_ja が選択肢を位置で指している（「最後の選択肢」）。/), where: "passive-voice.basics#error-thrown" }),
       ])
     })
   })

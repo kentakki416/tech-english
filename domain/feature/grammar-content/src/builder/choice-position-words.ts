@@ -15,7 +15,7 @@ const CHOICE_POSITION_WORD_PATTERN = /(?:[0-9０-９]+|[一二三四])\s*(?:つ|
 const findChoicePositionWords = (text: string): string[] => [...new Set(text.match(CHOICE_POSITION_WORD_PATTERN) ?? [])]
 
 /**
- * 設問のうち 4 択の解説（explanation_ja）とよくある間違い（mistake_ja）について、選択肢を位置で指す言葉がある欄ごとに choice_position_word の注意を作る。
+ * 設問のうち 4 択の解説（explanation_ja）・よくある間違い（mistake_ja）・ヒント（hint_ja）について、選択肢を位置で指す言葉がある欄ごとに choice_position_word の注意を作る。
  * where は設問を含む節か章末テストのキー
  */
 const findExercisePositionWordIssues = (exercises: readonly GrammarCatalogExercise[], where: string): ContentIssue[] =>
@@ -24,6 +24,7 @@ const findExercisePositionWordIssues = (exercises: readonly GrammarCatalogExerci
     .flatMap((exercise) => [
       { field: "explanation_ja", text: exercise.explanationJa },
       { field: "mistake_ja", text: exercise.mistakeJa },
+      { field: "hint_ja", text: exercise.hintJa ?? "" },
     ].flatMap(({ field, text }) => {
       const words = findChoicePositionWords(text)
       if (words.length === 0) return []
@@ -36,7 +37,7 @@ const findExercisePositionWordIssues = (exercises: readonly GrammarCatalogExerci
     }))
 
 /**
- * カタログの全部の節と章末テストの 4 択について、解説とよくある間違いで選択肢を位置で指している欄の注意を集める
+ * カタログの全部の節と章末テストの 4 択について、解説・よくある間違い・ヒントで選択肢を位置で指している欄の注意を集める
  */
 export const findChoicePositionWordIssues = (catalog: GrammarCatalog): ContentIssue[] =>
   catalog.parts
