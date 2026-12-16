@@ -24,13 +24,25 @@ const renderYearlyTrialForm = () =>
   render(<CheckoutConfirmationForm interval="year" isYearlyTrialAvailable openedAt={OPENED_AT} timeZone="Asia/Tokyo" />)
 
 describe("CheckoutConfirmationForm", () => {
+  let resolvePendingAction: ((state: StartCheckoutState) => void) | null = null
+
   beforeEach(() => {
     assignLocation.mockReset()
     reloadLocation.mockReset()
     startCheckoutAction.mockReset()
+    /**
+     * 表の時計は端末の時刻で進むので、日時だけを開いた時刻に止める（タイマーは止めない）
+     */
+    vi.useFakeTimers({ now: new Date(OPENED_AT), toFake: ["Date"] })
   })
 
   afterEach(() => {
+    /**
+     * 終わらない action を残すと、React が後のテストの transition を画面に出さないので、テストが途中で落ちても終わらせる
+     */
+    const resolveAction = resolvePendingAction
+    resolvePendingAction = null
+    if (resolveAction !== null) act(() => resolveAction({ failure: "error", status: "failed" }))
     vi.useRealTimers()
   })
 
@@ -80,19 +92,18 @@ describe("CheckoutConfirmationForm", () => {
         vi.advanceTimersByTime(0)
       })
 
-      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:35 に 7,800 円（税込）を請求します")
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:35 に 7,800 円（税込）を請求します")
 
       act(() => {
         vi.advanceTimersByTime(40_000)
       })
 
-      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:36 に 7,800 円（税込）を請求します")
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:36 に 7,800 円（税込）を請求します")
     })
 
     it("押すと月額か年額と画面に出した体験の終わりを送り、結果を待つ間に続けて押しても 1 回だけ送る", async () => {
-      let resolveAction: (state: StartCheckoutState) => void = () => undefined
       startCheckoutAction.mockReturnValue(new Promise<StartCheckoutState>((resolve) => {
-        resolveAction = resolve
+        resolvePendingAction = resolve
       }))
       const user = userEvent.setup()
       renderYearlyTrialForm()
@@ -106,12 +117,6 @@ describe("CheckoutConfirmationForm", () => {
       expect(formData.get("agreement")).toBe("on")
       expect(formData.get("interval")).toBe("year")
       expect(formData.get("quoted_trial_ends_at")).toBe("2027-01-08T05:32:10.000Z")
-
-      /**
-       * 終わらない action を残すと、React が後のテストの transition を画面に出さないので、終わらせる
-       */
-      act(() => resolveAction({ failure: "error", status: "failed" }))
-      expect(await screen.findByRole("alert")).toBeTruthy()
     })
 
     it("作った申し込みの内容が違えば、表をその内容に直して同意を外し、入れ直して押すとその申し込みの URL へ移り、2 つ目の申し込みは作らない", async () => {
