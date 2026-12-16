@@ -37,6 +37,17 @@ const captureConsoleJsonLines = (): LogLine[] => {
 }
 
 /**
+ * winston の Console の出し先を差し替え、出されたログの JSON を順に貯める配列を返す
+ */
+const captureWinstonJsonLines = (): LogLine[] => {
+  /**
+   * winston の Console の出し先は、console._stdout があればその write、無ければ console.log
+   */
+  const consoleStdout = (console as unknown as { _stdout?: { write: WriteFn } })._stdout
+  return consoleStdout ? captureJsonLines(consoleStdout) : captureConsoleJsonLines()
+}
+
+/**
  * 1 つのログのコンテキスト（requestId と userId）の中で、metadata を付けたログと付けないログを 1 行ずつ出す
  */
 const logTwiceInOneContext = (logger: ILogger) => {
@@ -48,6 +59,9 @@ const logTwiceInOneContext = (logger: ILogger) => {
 
 describe("ログのコンテキスト", () => {
   beforeEach(() => {
+    /**
+     * winston は production のときだけ JSON で出す。3 つのロガーの出力を同じく JSON として読むため
+     */
     vi.stubEnv("NODE_ENV", "production")
   })
 
@@ -57,44 +71,18 @@ describe("ログのコンテキスト", () => {
   })
 
   describe("正常系", () => {
-    it("pino: 前のログの metadata は後のログに付かず、requestId と userId は両方に付く", () => {
-      const lines = captureJsonLines(process.stdout)
+    it.each([
+      { captureLines: () => captureJsonLines(process.stdout), createLogger: () => new PinoLogger(), loggerType: "pino", messageKey: "msg" },
+      { captureLines: captureConsoleJsonLines, createLogger: () => new ConsoleLogger(), loggerType: "console", messageKey: "message" },
+      { captureLines: captureWinstonJsonLines, createLogger: () => new WinstonLogger(), loggerType: "winston", messageKey: "message" },
+    ])("$loggerType: 前のログの metadata は後のログに付かず、requestId と userId は両方に付く", ({ captureLines, createLogger, messageKey }) => {
+      const lines = captureLines()
 
-      logTwiceInOneContext(new PinoLogger())
-
-      expect(lines).toHaveLength(2)
-      expect(lines[0]).toMatchObject({ duration: 0, ip: "203.0.113.1", method: "GET", requestId: "request-1", userId: 42 })
-      expect(lines[1]).toMatchObject({ msg: "Web client IP secret mismatch", requestId: "request-1", userId: 42 })
-      expect(lines[1]).not.toHaveProperty("duration")
-      expect(lines[1]).not.toHaveProperty("ip")
-      expect(lines[1]).not.toHaveProperty("method")
-    })
-
-    it("console: 前のログの metadata は後のログに付かず、requestId と userId は両方に付く", () => {
-      const lines = captureConsoleJsonLines()
-
-      logTwiceInOneContext(new ConsoleLogger())
+      logTwiceInOneContext(createLogger())
 
       expect(lines).toHaveLength(2)
       expect(lines[0]).toMatchObject({ duration: 0, ip: "203.0.113.1", method: "GET", requestId: "request-1", userId: 42 })
-      expect(lines[1]).toMatchObject({ message: "Web client IP secret mismatch", requestId: "request-1", userId: 42 })
-      expect(lines[1]).not.toHaveProperty("duration")
-      expect(lines[1]).not.toHaveProperty("ip")
-      expect(lines[1]).not.toHaveProperty("method")
-    })
-
-    it("winston: 前のログの metadata は後のログに付かず、requestId と userId は両方に付く", () => {
-      /**
-       * winston の Console の出し先は、console._stdout があればその write、無ければ console.log
-       */
-      const consoleStdout = (console as unknown as { _stdout?: { write: WriteFn } })._stdout
-      const lines = consoleStdout ? captureJsonLines(consoleStdout) : captureConsoleJsonLines()
-
-      logTwiceInOneContext(new WinstonLogger())
-
-      expect(lines).toHaveLength(2)
-      expect(lines[0]).toMatchObject({ duration: 0, ip: "203.0.113.1", method: "GET", requestId: "request-1", userId: 42 })
-      expect(lines[1]).toMatchObject({ message: "Web client IP secret mismatch", requestId: "request-1", userId: 42 })
+      expect(lines[1]).toMatchObject({ [messageKey]: "Web client IP secret mismatch", requestId: "request-1", userId: 42 })
       expect(lines[1]).not.toHaveProperty("duration")
       expect(lines[1]).not.toHaveProperty("ip")
       expect(lines[1]).not.toHaveProperty("method")
