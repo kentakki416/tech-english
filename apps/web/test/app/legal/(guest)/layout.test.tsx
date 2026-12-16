@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react"
 
-import LegalLayout from "@/app/legal/layout"
+import LegalLayout from "@/app/legal/(guest)/layout"
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/legal/terms" }))
 

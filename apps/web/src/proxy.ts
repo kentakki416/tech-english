@@ -100,6 +100,21 @@ const redirectFromSignInToApp = (req: NextRequest): NextResponse => {
 }
 
 /**
+ * ログインしている人のリクエストを先へ通す。法務の文書の頁（`/legal/{slug}`）は、ログインしている人の版（`/legal/signed-in/{slug}`）を URL を変えずに返す
+ */
+const forwardSignedInRequest = (req: NextRequest, init?: Parameters<typeof NextResponse.next>[0]): NextResponse => {
+  /**
+   * 法務の頁はビルドのときに作る静的な頁でログインの状態を読めないので、ログインしている人の版も作っておき、ここで選ぶ。
+   * 画面でログインの状態を確かめて出し分けると、静的な HTML の「ログイン」が一度出てから替わる
+   */
+  const legalDocumentSlug = /^\/legal\/([^/]+)$/.exec(req.nextUrl.pathname)?.[1]
+  if (legalDocumentSlug === undefined) return NextResponse.next(init)
+  const signedInLegalUrl = req.nextUrl.clone()
+  signedInLegalUrl.pathname = `/legal/signed-in/${legalDocumentSlug}`
+  return NextResponse.rewrite(signedInLegalUrl, init)
+}
+
+/**
  * レスポンスに、access token と refresh token の cookie を消す指示を足して返す
  */
 const deleteAuthCookies = (response: NextResponse): NextResponse => {
@@ -118,15 +133,15 @@ const setRefreshedTokenCookies = (response: NextResponse, tokens: { accessToken:
 }
 
 /**
- * 更新した access token と refresh token を、このリクエストの cookie（以降の Server Component などが読む）と、レスポンスの cookie（ブラウザに保存させる）の両方に入れて先へ通す
+ * 更新した access token と refresh token を、このリクエストの cookie（以降の Server Component などが読む）と、レスポンスの cookie（ブラウザに保存させる）の両方に入れ、ログインしている人として先へ通す
  */
 const forwardRefreshedTokens = (req: NextRequest, tokens: { accessToken: string, refreshToken: string }): NextResponse => {
   /**
-   * req.cookies.set はリクエストの cookie ヘッダーも書き換えるので、それを next に渡す
+   * req.cookies.set はリクエストの cookie ヘッダーも書き換えるので、それを先へ渡す
    */
   req.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken)
   req.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken)
-  return setRefreshedTokenCookies(NextResponse.next({ request: { headers: req.headers } }), tokens)
+  return setRefreshedTokenCookies(forwardSignedInRequest(req, { request: { headers: req.headers } }), tokens)
 }
 
 /**
@@ -144,7 +159,7 @@ const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
  * access token が無い（ブラウザが期限で消した）か期限が近ければ refresh token で更新し、新しい cookie をこのリクエスト（Server Component / Server Action / Route Handler が読む）とブラウザの両方に渡す。
  * public なパス（`/api/events` など）でも、refresh token があれば更新だけは行う（ログインは求めない）。
  * refresh token が使えない（refresh API が 401 / 400）ときは cookie を消してログイン画面へ移す（Route Handler は 401、public なパスは cookie を消すだけで通す）。
- * ログインしている人（access token がそのまま使えるか、更新できた人）が /sign-in を開いたら、redirect のクエリの戻り先か `/` へ移す
+ * ログインしている人（access token がそのまま使えるか、更新できた人）が /sign-in を開いたら、redirect のクエリの戻り先か `/` へ移し、法務の文書の頁を開いたら、ログインしている人の版を返す
  */
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
@@ -165,7 +180,8 @@ export const proxy = async (req: NextRequest) => {
    */
   const isSignInPage = pathname === "/sign-in"
   if (isSignInPage && isAccessTokenUsable(accessToken, now)) return redirectFromSignInToApp(req)
-  if (!refreshToken || isAccessTokenUsable(accessToken, now)) return NextResponse.next()
+  if (isAccessTokenUsable(accessToken, now)) return forwardSignedInRequest(req)
+  if (!refreshToken) return NextResponse.next()
 
   /**
    * Server Component は cookie を書き換えられないので、描画より前のここで更新する
