@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
     marginVertical: -(MIN_TOUCH_SIZE - MONTH_NAV_SIZE) / 2,
   },
   /**
-   * 並びの間と合わせて次の月の押せる範囲のはみ出した分より広く空け、再読み込みの押せる範囲と重ねない
+   * 次の月の押せる範囲は右に (MIN_TOUCH_SIZE - MONTH_NAV_SIZE) / 2 はみ出すので、並びの間と合わせてそれより広く空け、再読み込みの押せる範囲と重ねない
    */
   monthStatus: {
     marginLeft: 6,
