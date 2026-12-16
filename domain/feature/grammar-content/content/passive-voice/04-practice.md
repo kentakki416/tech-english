@@ -36,12 +36,12 @@ exercises:
     prompt_ja: "Request rejected. の省かれた語を補った形として、正しいものはどれですか。"
     sentence: "Invalid token. Request rejected."
     choices:
-      - "The request was rejected."
       - "The request rejected something."
       - "Please reject the request."
+      - "The request was rejected."
       - "The request will reject."
-    answer: 0
-    explanation_ja: "短いメッセージでは、主語の冠詞（The）と be 動詞（was）が省かれる。rejected の後ろに「何を」が無いので、リクエストは拒否「された」側で、補うと The request was rejected.（リクエストは拒否された）。2 つめと 4 つめは「リクエストが何かを拒否する」能動態、3 つめは「拒否してください」という命令の文。"
+    answer: 2
+    explanation_ja: "短いメッセージでは、主語の冠詞（The）と be 動詞（was）が省かれる。rejected の後ろに「何を」が無いので、リクエストは拒否「された」側で、補うと The request was rejected.（リクエストは拒否された）。「The request rejected something.」と「The request will reject.」は「リクエストが何かを拒否する」能動態、「Please reject the request.」は「拒否してください」という命令の文。"
     mistake_ja: "Request が文の頭にあるので、リクエストがした動作（能動態）だと思いやすい。過去分詞の後ろに「何を」が無ければ、be 動詞が省かれた受動態を疑う。"
   - key: fixed-memory-leak
     type: choice
@@ -49,20 +49,20 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Fixed a memory leak in the image resizer."
     choices:
-      - "画像の縮小の処理にあったメモリリークを直した"
       - "画像の縮小の処理に、メモリリークが見つかった"
+      - "画像の縮小の処理にあったメモリリークを直した"
       - "画像の縮小の処理が、メモリリークを直すようになった"
       - "画像の縮小の処理のメモリリークを、これから直す予定"
-    answer: 0
-    explanation_ja: "Fixed の後ろに a memory leak（何を）があるので、これは受動態ではなく、We fixed ... の We を省いた能動態の過去形。リリースノートの項目でよく見る形。2 つめは直したことが書かれていない、3 つめは処理が直す側になっている、4 つめはこれからの予定（will fix）の意味。"
+    answer: 1
+    explanation_ja: "Fixed の後ろに a memory leak（何を）があるので、これは受動態ではなく、We fixed ... の We を省いた能動態の過去形。リリースノートの項目でよく見る形。「メモリリークが見つかった」は直したことが書かれていない、「メモリリークを直すようになった」は処理が直す側になっている、「これから直す予定」は will fix の意味。"
     mistake_ja: "-ed の形を見ると何でも受動態だと思いやすい。過去分詞（または過去形）の後ろに「何を」が続いていれば、主語を省いた能動態の文。"
   - key: error-occurred
     type: choice
     source: error_message
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "An unexpected error ____ while saving the file."
-    choices: ["occurred", "was occurred", "is occurred", "has been occurred"]
-    answer: 0
+    choices: ["was occurred", "is occurred", "has been occurred", "occurred"]
+    answer: 3
     explanation_ja: "occur（起きる）は「何を」を取らない動詞なので、受動態にできない。エラーは自分で「起きた」ので、過去形の occurred。was occurred・is occurred・has been occurred はどれも受動態の形で、誤り。"
     mistake_ja: "日本語の「エラーが発生した」を「発生させられた」と考えて、was occurred としやすい。occur / happen / exist / arrive のように「何を」を取らない動詞は、受動態にしない。"
   - key: option-will-be-removed

@@ -46,8 +46,8 @@ exercises:
     source: docs
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "If the file cannot be found, an error ____."
-    choices: ["throws", "is thrown", "is throwing", "has thrown"]
-    answer: 1
+    choices: ["is thrown", "throws", "is throwing", "has thrown"]
+    answer: 0
     explanation_ja: "エラーは何かを「投げる」側ではなく、プログラムに「投げられる」側なので、be 動詞 + 過去分詞の is thrown にする（throw の過去分詞は thrown）。throws・is throwing・has thrown はどれも能動態で、「エラーが何かを投げる」という意味になってしまう。前半の cannot be found も、助動詞 + be + 過去分詞の受動態。"
     mistake_ja: "「エラーを投げる」という言い方に慣れていると、エラーを主語にしたまま throws を選びやすい。主語のエラーは投げる側ではなく、投げられる側。has thrown は「（エラーが何かを）投げた」という能動態で、受動態にするなら has been thrown になる。"
   - key: setting-ignored

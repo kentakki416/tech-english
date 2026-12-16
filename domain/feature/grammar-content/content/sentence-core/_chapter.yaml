@@ -1,0 +1,14 @@
+key: sentence-core
+title: 文の骨組みを見つける
+description: 長い文でも先に「主語」と「動詞」を探し、SV / SVO / SVC の型に当てはめて読む
+required_plan: free
+goals_ja:
+  - 長い文の中から、主語と、時制を持つ動詞（文の動詞）を見つけられる
+  - 動詞の後ろが「何を」（SVO）か「主語 ＝ 何か」（SVC）か、何も無い（SV）かを見分けられる
+  - 前置詞のかたまり・副詞・カンマで挟んだ補足を外して、文の骨組みだけを取り出せる
+  - There is / There are の文で、動詞の後ろにある意味の上の主語を見つけられる
+sections:
+  - sentence-core.subject-verb
+  - sentence-core.three-patterns
+  - sentence-core.strip-modifiers
+  - sentence-core.practice
