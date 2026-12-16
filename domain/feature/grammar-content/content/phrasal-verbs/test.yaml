@@ -86,4 +86,4 @@ exercises:
     choices: ["自動的に参加させられる", "自分で選んで参加する", "参加をやめる", "登録を消す"]
     answer: 1
     explanation_ja: "opt は「選ぶ」、in は「中へ」で、opt in は「自分で選んで参加する」。自動的に参加させられるなら opt in とは言わない。参加をやめるのは opt out。前半の signed up（登録した）も句動詞。"
-    mistake_ja: "signed up と opt in の 2 つの句動詞が並ぶので、どちらも「登録」と読んで 「登録を消す」を選ぶ人がいる。opt in は「参加を選ぶ」、sign up は「登録する」で、消す意味はどちらにも無い。"
+    mistake_ja: "signed up と opt in の 2 つの句動詞が並ぶので、どちらも「登録」と読んで「登録を消す」を選ぶ人がいる。opt in は「参加を選ぶ」、sign up は「登録する」で、消す意味はどちらにも無い。"

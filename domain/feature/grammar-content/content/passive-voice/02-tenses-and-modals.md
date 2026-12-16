@@ -67,7 +67,7 @@ exercises:
       - "古い API キーは、3 月 1 日までは無効にできない"
     answer: 1
     explanation_ja: "will be + 過去分詞は「これから〜される」。revoke は「（権限や鍵を）取り消す・無効にする」で、古い API キーは無効に「される」側。「無効にされた」は過去（were revoked）の意味、「ほかのキーを無効にする」は能動態（The old keys will revoke ...）の意味、「3 月 1 日までは無効にできない」は cannot be revoked until ... の意味になる。"
-    mistake_ja: "revoked が -ed の形なので、過去のことだと思って 「無効にされた（もう終わったこと）」を選びやすい。時制は過去分詞ではなく、その前の will be が決める。"
+    mistake_ja: "revoked が -ed の形なので、過去のことだと思って「無効にされた（もう終わったこと）」を選びやすい。時制は過去分詞ではなく、その前の will be が決める。"
   - key: overridden-by-env
     type: reorder
     source: docs

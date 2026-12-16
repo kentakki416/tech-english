@@ -51,7 +51,7 @@ exercises:
       - "マイグレーションのスクリプトが、`orders` テーブルに新しい列を足す"
     answer: 3
     explanation_ja: "カンマで挟まれた which runs before the app starts（アプリが起動する前に動く）は補足。外すと The migration script adds the new column to the orders table（マイグレーションのスクリプトが orders テーブルに新しい列を足す）が残る。"
-    mistake_ja: "補足の中の the app starts を本体と取り違えると、「アプリが、起動する前に orders テーブルを作る」のように読んでしまう。カンマで挟まれた部分は、いったん外してから読む。"
+    mistake_ja: "補足の中の the app starts を本体と取り違えると、「アプリが、起動する前に `orders` テーブルを作る」のように読んでしまう。カンマで挟まれた部分は、いったん外してから読む。"
   - key: list-is-in-appendix
     type: fill_blank
     source: docs

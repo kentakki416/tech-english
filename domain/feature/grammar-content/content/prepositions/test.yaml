@@ -66,7 +66,7 @@ exercises:
       - "セッションは 30 分間だけ切れる"
     answer: 1
     explanation_ja: "will expire（これから切れる）のように、これから起きることに in + 時間の長さを付けると「今からその時間がたったら」、つまり「〜後に」。「30 分ごと」は every 30 minutes、「30 分前」は 30 minutes ago、「30 分間だけ」は for 30 minutes の意味。"
-    mistake_ja: "in を「〜の間」と読んで 「30 分間だけ切れる」を選びやすい。期間を表すのは for。"
+    mistake_ja: "in を「〜の間」と読んで「30 分間だけ切れる」を選びやすい。期間を表すのは for。"
   - key: runs-on-linux-macos
     type: reorder
     source: docs

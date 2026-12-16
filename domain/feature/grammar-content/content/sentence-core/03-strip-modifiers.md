@@ -63,7 +63,7 @@ exercises:
       - "Linux では、今のディレクトリにあるツールだけがファイルを調べる"
     answer: 2
     explanation_ja: "骨組みは the tool checks files（ツールがファイルを調べる）。On Linux（Linux では）、only（〜だけ）、in the current directory（今のディレクトリの）が飾り。ここでは only が、調べるファイルを今のディレクトリのものに絞っている。"
-    mistake_ja: "only のような 1 語の飾りを読み飛ばすと、「すべてのディレクトリのファイルを調べる」のように範囲を取り違える。in the current directory を tool に付けて読むと 「今のディレクトリにあるツールだけ」になるが、tool の後ろには動詞 checks が続くので、このかたまりは files を説明している。"
+    mistake_ja: "only のような 1 語の飾りを読み飛ばすと、「すべてのディレクトリのファイルを調べる」のように範囲を取り違える。in the current directory を tool に付けて読むと「今のディレクトリにあるツールだけ」になるが、tool の後ろには動詞 checks が続くので、このかたまりは files を説明している。"
   - key: flag-disabled
     type: reorder
     source: docs

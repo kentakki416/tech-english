@@ -25,7 +25,7 @@ exercises:
       - "生成されたファイルは、コミットできないかもしれない"
     answer: 1
     explanation_ja: "must not は「してはいけない」（禁止）。「コミットしなくてもよい」は do not have to の意味。「コミットしなければならない」は not を読み落としている。「コミットできないかもしれない」は might not be able to のような形の意味。"
-    mistake_ja: "must not と do not have to を取り違えて 「コミットしなくてもよい」を選びやすい。must not は禁止で、してしまうと決まりに反する。"
+    mistake_ja: "must not と do not have to を取り違えて「コミットしなくてもよい」を選びやすい。must not は禁止で、してしまうと決まりに反する。"
   - key: tests-should-pass
     type: choice
     source: pull_request
