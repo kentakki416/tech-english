@@ -6,6 +6,7 @@ import { createPortal } from "react-dom"
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scroll-content-class-name"
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
@@ -309,10 +310,7 @@ function ReaderBlock({
             ground="surface"
             label={formatScrollRegionLabel("コード", [block.lang ?? ""])}
           >
-            {/**
-              * 右端まで動かしたときも右の余白を残すよう、地と角丸は枠に置き、pre を中身の幅に広げる
-              */}
-            <pre className="w-max min-w-full p-4 font-code text-[13.5px] leading-[1.7] text-fg">
+            <pre className={`p-4 font-code text-[13.5px] leading-[1.7] text-fg ${HORIZONTAL_SCROLL_CONTENT_CLASS}`}>
               <code><HighlightedCode code={block.text} /></code>
             </pre>
           </HorizontalScrollArea>
