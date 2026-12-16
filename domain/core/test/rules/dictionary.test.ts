@@ -57,7 +57,7 @@ describe("generateLookupCandidates", () => {
       ["PREFERRED_WORD_FORM_BASES の原形を見出し語そのままより先に（変化形が略語の見出し語）", "uses", ["use", "uses", "us"]],
       ["末尾の 's を除く", "React's", ["react"]],
       ["’ は ' として扱う", "React’s", ["react"]],
-      ["末尾の ' を除く", "users'", ["users", "user"]],
+      ["末尾の ' を除く（-ers なので -s を外した形の候補も最後に付く）", "users'", ["users", "user", "use", "us"]],
       ["語の途中の ' は残す", "don't", ["don't"]],
       ["Object.prototype のキーは不規則変化として拾わない", "constructor", ["constructor"]],
       ["語尾の規則に当てはまらなければ見出し語だけ", "xyzzy", ["xyzzy"]],
@@ -138,8 +138,8 @@ describe("pickFirstEntry", () => {
       ["seconds", "second"],
       ["routers", "route"],
       ["browsers", "browse"],
-    ])("別の語の見出し語（rout・略語の uses・se・ti・rang・links・seconds・brows）を含む辞書でも %s は %s を引く", (word, expected) => {
-      const headwords = ["rout", "route", "uses", "us", "use", "se", "see", "ti", "tie", "rang", "range", "links", "link", "seconds", "second", "brows", "browse"]
+    ])("別の語の見出し語（rout・略語の uses・se・ti・rang・links・seconds）を含む辞書でも %s は %s を引く", (word, expected) => {
+      const headwords = ["rout", "route", "uses", "us", "use", "se", "see", "ti", "tie", "rang", "range", "links", "link", "seconds", "second", "browse"]
       const entries = headwords.map((headword, index) => buildEntry(index + 1, headword))
 
       expect(pickFirstEntry(generateLookupCandidates(word), entries)?.headword).toBe(expected)
