@@ -271,10 +271,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
   },
+  /**
+   * 「訳」の押せる範囲が下の選択肢にはみ出すので、選択肢より上に重ねる
+   */
   promptRow: {
     alignItems: "flex-start",
     flexDirection: "row",
     gap: 12,
+    zIndex: 1,
   },
   promptText: {
     flex: 1,

@@ -9,7 +9,7 @@ import { DELETE_ACCOUNT_CONFIRMATION_TEXT } from "@repo/api-schema"
 
 import { appStyles } from "@/components/ui/app-styles"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { deleteAccount, finishAccountDeletion } from "@/features/user/account-deletion"
 
 const DELETED_ITEMS = [
@@ -68,7 +68,7 @@ export default function DeleteAccountScreen() {
       <Stack.Screen options={{ gestureEnabled: !isDone }} />
       {!isDone && (
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()} style={styles.back}>
+          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
             <Ionicons color={THEME_COLORS.fgMuted} name="chevron-back" size={18} />
             <Text style={styles.backText}>設定</Text>
           </Pressable>
@@ -140,6 +140,7 @@ const styles = StyleSheet.create({
   back: {
     alignItems: "center",
     flexDirection: "row",
+    height: MIN_TOUCH_SIZE,
   },
   backText: {
     color: THEME_COLORS.fgMuted,

@@ -4,8 +4,13 @@ import type { LearningRecordAttemptResponse } from "@repo/api-schema"
 
 import { appStyles } from "@/components/ui/app-styles"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { formatSeconds } from "@/libs/format"
+
+/**
+ * 「すべて見る」の文字の行の高さ
+ */
+const SHOW_ALL_LINE_HEIGHT = 18
 
 /**
  * 最近の挑戦を、問題のタイトル・正答数の四角と「正答数 / 問題数」・かかった時間の行で表示する。
@@ -24,8 +29,8 @@ export function RecentAttempts({
     <View style={styles.section}>
       <View style={styles.rowBetween}>
         <Text style={appStyles.caption}>最近の挑戦</Text>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={onShowAll}>
-          <Text style={appStyles.caption}>すべて見る</Text>
+        <Pressable accessibilityRole="button" style={styles.showAllTouchArea} onPress={onShowAll}>
+          <Text style={[appStyles.caption, styles.showAllText]}>すべて見る</Text>
         </Pressable>
       </View>
       {attempts.map(attempt => (
@@ -63,16 +68,33 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
   },
+  /**
+   * 「すべて見る」の押せる範囲が下の挑戦の行にはみ出すので、挑戦の行より上に重ねる
+   */
   rowBetween: {
     alignItems: "baseline",
     flexDirection: "row",
     justifyContent: "space-between",
+    zIndex: 1,
   },
   rowPressed: {
     opacity: 0.7,
   },
   section: {
     padding: 16,
+  },
+  showAllText: {
+    lineHeight: SHOW_ALL_LINE_HEIGHT,
+  },
+  /**
+   * 並びの中では文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  showAllTouchArea: {
+    alignItems: "flex-end",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - SHOW_ALL_LINE_HEIGHT) / 2,
+    minWidth: MIN_TOUCH_SIZE,
   },
   title: {
     color: THEME_COLORS.fg,

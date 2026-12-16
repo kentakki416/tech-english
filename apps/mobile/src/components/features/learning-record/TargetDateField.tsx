@@ -2,7 +2,13 @@ import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/d
 import { useState } from "react"
 import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native"
 
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
+
+/**
+ * 「日付を消す」と、日付の選択の「キャンセル」「完了」の文字の行の高さ
+ */
+const CLEAR_LINE_HEIGHT = 20
+const SHEET_ACTION_LINE_HEIGHT = 20
 
 /**
  * `YYYY-MM-DD` を、端末のタイムゾーンでその日の 0 時の Date にする
@@ -82,7 +88,7 @@ export function TargetDateField({ value, onChange }: { value: string, onChange: 
         </Pressable>
       )}
       {value !== "" && (
-        <Pressable accessibilityRole="button" hitSlop={8} style={styles.clear} onPress={() => onChange("")}>
+        <Pressable accessibilityRole="button" style={styles.clearTouchArea} onPress={() => onChange("")}>
           <Text style={styles.clearText}>日付を消す</Text>
         </Pressable>
       )}
@@ -92,11 +98,11 @@ export function TargetDateField({ value, onChange }: { value: string, onChange: 
           <View style={styles.backdrop}>
             <View accessibilityViewIsModal style={styles.sheet}>
               <View style={styles.sheetHeader}>
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setIsIosPickerVisible(false)}>
+                <Pressable accessibilityRole="button" style={styles.sheetActionTouchArea} onPress={() => setIsIosPickerVisible(false)}>
                   <Text style={styles.sheetCancel}>キャンセル</Text>
                 </Pressable>
                 <Text accessibilityRole="header" style={styles.sheetTitle}>目標日</Text>
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={confirmIosPicker}>
+                <Pressable accessibilityRole="button" style={[styles.sheetActionTouchArea, styles.sheetDoneTouchArea]} onPress={confirmIosPicker}>
                   <Text style={styles.sheetDone}>完了</Text>
                 </Pressable>
               </View>
@@ -125,12 +131,18 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-end",
   },
-  clear: {
-    paddingVertical: 10,
-  },
   clearText: {
     color: THEME_COLORS.fgMuted,
     fontSize: 13,
+    lineHeight: CLEAR_LINE_HEIGHT,
+  },
+  /**
+   * 並びの中では文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  clearTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - CLEAR_LINE_HEIGHT) / 2,
   },
   input: {
     backgroundColor: THEME_COLORS.canvas,
@@ -162,14 +174,31 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     paddingHorizontal: 12,
   },
+  /**
+   * 並びの中では文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  sheetActionTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - SHEET_ACTION_LINE_HEIGHT) / 2,
+  },
   sheetCancel: {
     color: THEME_COLORS.fgMuted,
     fontSize: 15,
+    lineHeight: SHEET_ACTION_LINE_HEIGHT,
   },
   sheetDone: {
     color: THEME_COLORS.amber,
     fontSize: 15,
     fontWeight: "600",
+    lineHeight: SHEET_ACTION_LINE_HEIGHT,
+  },
+  /**
+   * 「完了」は 2 文字で幅が足りないので、押せる範囲を左へ広げる
+   */
+  sheetDoneTouchArea: {
+    alignItems: "flex-end",
+    minWidth: MIN_TOUCH_SIZE,
   },
   sheetHeader: {
     alignItems: "center",

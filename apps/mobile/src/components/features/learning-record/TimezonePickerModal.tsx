@@ -6,7 +6,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context"
 
 import { appStyles } from "@/components/ui/app-styles"
 import { AppBackdrop } from "@/components/ui/AppBackdrop"
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 
 /**
  * `Intl.supportedValuesOf` が無い環境（Hermes の版による）の候補。web のモックの設定画面の候補と同じ
@@ -76,7 +76,7 @@ export function TimezonePickerModal({
           <AppBackdrop />
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.title}>タイムゾーン</Text>
-            <Pressable accessibilityRole="button" disabled={isSaving} hitSlop={8} onPress={close}>
+            <Pressable accessibilityRole="button" disabled={isSaving} style={styles.closeTouchArea} onPress={close}>
               <Text style={[styles.close, isSaving && styles.disabled]}>閉じる</Text>
             </Pressable>
           </View>
@@ -125,6 +125,12 @@ const styles = StyleSheet.create({
   close: {
     color: THEME_COLORS.amber,
     fontSize: 15,
+  },
+  closeTouchArea: {
+    alignItems: "flex-end",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    minWidth: MIN_TOUCH_SIZE,
   },
   disabled: {
     opacity: 0.5,

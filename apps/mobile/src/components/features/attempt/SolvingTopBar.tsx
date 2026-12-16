@@ -31,6 +31,11 @@ const PROGRESS_COLORS: Record<TimerPhase, string> = {
 }
 
 /**
+ * 効果音・「全文訳」・一時停止のボタンが並びの中で占める大きさ（効果音と一時停止は四方、「全文訳」は高さ）
+ */
+const TOOL_BUTTON_SIZE = 32
+
+/**
  * 解答画面の上部バーに、残り時間（過ぎたら超過）とその割合のバー、「中断」・効果音・「全文訳」・一時停止のボタンを表示する。
  * ボタンはそれぞれ onInterrupt・onToggleSound・onToggleAllTranslations・onTogglePause を呼び、一時停止中は「全文訳」を押せない
  */
@@ -67,7 +72,6 @@ export function SolvingTopBar({
         <Pressable
           accessibilityHint="途中経過はこの端末に保存され、24 時間以内なら再開できます"
           accessibilityRole="button"
-          hitSlop={8}
           style={styles.back}
           onPress={onInterrupt}
         >
@@ -88,18 +92,22 @@ export function SolvingTopBar({
           accessibilityRole="button"
           accessibilityState={{ disabled: isPaused, selected: showAllTranslations }}
           disabled={isPaused}
-          style={[styles.toolButton, showAllTranslations && styles.toolButtonActive, isPaused && styles.disabled]}
+          style={[styles.toolTouchArea, isPaused && styles.disabled]}
           onPress={onToggleAllTranslations}
         >
-          <Text style={[styles.toolText, showAllTranslations && styles.toolTextActive]}>全文訳</Text>
+          <View style={[styles.toolButton, showAllTranslations && styles.toolButtonActive]}>
+            <Text style={[styles.toolText, showAllTranslations && styles.toolTextActive]}>全文訳</Text>
+          </View>
         </Pressable>
         <Pressable
           accessibilityLabel={isPaused ? "再開する" : "一時停止"}
           accessibilityRole="button"
-          style={[styles.iconButton, isPaused && styles.iconButtonActive]}
+          style={styles.iconTouchArea}
           onPress={onTogglePause}
         >
-          <Ionicons color={THEME_COLORS.fgMuted} name={isPaused ? "play" : "pause"} size={14} />
+          <View style={[styles.iconButton, isPaused && styles.iconButtonActive]}>
+            <Ionicons color={THEME_COLORS.fgMuted} name={isPaused ? "play" : "pause"} size={14} />
+          </View>
         </Pressable>
       </View>
       <View style={styles.progressTrack}>
@@ -121,7 +129,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 2,
-    paddingVertical: 6,
+    height: MIN_TOUCH_SIZE,
   },
   backText: {
     color: THEME_COLORS.fgMuted,
@@ -145,13 +153,23 @@ const styles = StyleSheet.create({
     borderColor: THEME_COLORS.line,
     borderRadius: 8,
     borderWidth: 1,
-    height: 32,
+    height: TOOL_BUTTON_SIZE,
     justifyContent: "center",
-    width: 32,
+    width: TOOL_BUTTON_SIZE,
   },
   iconButtonActive: {
     backgroundColor: THEME_COLORS.raised,
     borderColor: THEME_COLORS.lineStrong,
+  },
+  /**
+   * 並びの中では TOOL_BUTTON_SIZE 四方を占め、押せる範囲のはみ出した分は周りに重ねる
+   */
+  iconTouchArea: {
+    alignItems: "center",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    margin: -(MIN_TOUCH_SIZE - TOOL_BUTTON_SIZE) / 2,
+    width: MIN_TOUCH_SIZE,
   },
   progressFill: {
     height: 2,
@@ -161,10 +179,10 @@ const styles = StyleSheet.create({
     height: 2,
   },
   /**
-   * 並びの中では 32 の幅を占める
+   * 並びの中では TOOL_BUTTON_SIZE の幅を占める
    */
   soundButton: {
-    marginHorizontal: -(MIN_TOUCH_SIZE - 32) / 2,
+    marginHorizontal: -(MIN_TOUCH_SIZE - TOOL_BUTTON_SIZE) / 2,
   },
   timer: {
     alignItems: "baseline",
@@ -185,13 +203,21 @@ const styles = StyleSheet.create({
     borderColor: THEME_COLORS.line,
     borderRadius: 8,
     borderWidth: 1,
-    height: 32,
+    height: TOOL_BUTTON_SIZE,
     justifyContent: "center",
     paddingHorizontal: 10,
   },
   toolButtonActive: {
     backgroundColor: THEME_COLORS.amberWash,
     borderColor: "rgba(243, 178, 76, 0.6)",
+  },
+  /**
+   * 並びの中では TOOL_BUTTON_SIZE の高さを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  toolTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - TOOL_BUTTON_SIZE) / 2,
   },
   toolText: {
     color: THEME_COLORS.fgMuted,
