@@ -1276,7 +1276,14 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：`packages/logger` の pino の `mixin` は、要求ごとのログのコンテキスト（`logContext` のストア）をそのまま返す。pino はメタデータをそのオブジェクトに書き込むので、同じ要求の前のログに渡した項目（request-logger の `ip`・`method`・`userAgent`・`duration` など）が、後のログにも付く（#328 の秘密が違うときの warn に `duration: 0` と接続元の `ip` が付いていた。D187 (7)）。要求の間では混ざらないが、ある項目がどのログのものかを読み違える
 - 範囲：`packages/logger`（`pino-logger.ts` の `mixin` がストアの写しを返す、など）。console・winston のロガーにも同じことが起きないかを見る
 - 完了条件：1 つの要求の中で、前のログに渡した項目が後のログに付かないテスト。ストアの `requestId`・`userId` は今のまま付く
-- 依存：なし ／ 並行：✅
+- 依存：なし ／ 並行：✅。**#340 でマージ済み（2026-12-17 07:40。合格。follow-up は M5-7h。D189）**
+
+### M5-7h エラーのログと終わりのログの `path` を API の全体のパスにそろえる（#340 の follow-up）
+
+- 目的：`sendError` の `API business error`・unhandled-exception-handler のログ・`API Request Completed` の `path` は `req.path`（router からの相対）なので、辞書の 404 は `/`、挑戦の 404 は `/99999999` と出て、その行だけではどの API か分からない（#340 で、ほかのログに前の `path` が付かなくなったので目立つ。D189 (4)）
+- 範囲：api（`request-logger`・`sendError`・unhandled-exception-handler など、`req.path` をログに出す所）。`rate-limit`・`admin-auth` と同じく `${req.baseUrl}${req.path}` にそろえる。クエリは入れない（辞書の語など、利用者の入力を残さないため）
+- 完了条件：router の中の口（例：`GET /api/attempt/:id` の 404）で、エラーのログと `API Request Completed` の `path` が `/api/attempt/...` になるテスト
+- 依存：M5-7g（#340） ／ 並行：✅
 
 ## M6 進捗と予定
 
