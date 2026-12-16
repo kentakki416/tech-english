@@ -8,9 +8,9 @@ import { FOCUS_RING_CLASS } from "./focus-ring-class-name"
 import { resolveHorizontalScrollState } from "./horizontal-scroll-state"
 
 /**
- * 区画を置く地の色。paper：文法の解説の紙、canvas：ページの地とコードの枠
+ * 区画を置く地の色（枠に地の色を付けたときは、その色）。paper：生成りの紙、canvas：ページの地、surface：カード・パネルの地
  */
-export type HorizontalScrollGround = "canvas" | "paper"
+export type HorizontalScrollGround = "canvas" | "paper" | "surface"
 
 /**
  * 張り付く主要ボタンの区画の上端と同じく、影ではなく、置いた地と同じ色の淡い地で溶かす
@@ -18,6 +18,7 @@ export type HorizontalScrollGround = "canvas" | "paper"
 const FADE_GROUND_CLASS: Record<HorizontalScrollGround, string> = defineClassNames({
   canvas: "from-canvas/0 to-canvas/95",
   paper: "from-paper/0 to-paper/95",
+  surface: "from-surface/0 to-surface/95",
 })
 
 /**
