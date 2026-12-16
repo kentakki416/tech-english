@@ -57,6 +57,7 @@ exercises:
     sentence: "The configuration file in the project root overrides the default settings."
     choices: ["overrides", "file", "root", "settings"]
     answer: 0
+    hint_ja: "「見つけ方の 3 つの手がかり」の 1 と 2 を順に使う。文の頭の名詞のかたまりを、それを説明する `in` のかたまりまで含めて主語とし、その後ろで最初に出てくる時制を持つ動詞を探す。"
     explanation_ja: "主語は The configuration file（設定ファイル）で、in the project root（プロジェクトの一番上のフォルダーにある）は「どこの」を足す飾り。その後ろで最初に出てくる時制を持つ動詞が overrides（上書きする）。-s が付いているのは、主語の file が 1 つだから。root と settings は名詞。"
     mistake_ja: "file には「（書類を）提出する」という動詞の意味もあるので、動詞に見えることがある。ここでは The configuration の後ろに続く名詞で、主語のかたまりの一部。"
   - key: find-subject
@@ -66,6 +67,7 @@ exercises:
     sentence: "In most cases, the default timeout of 30 seconds is enough."
     choices: ["In most cases", "30 seconds", "the default timeout of 30 seconds", "enough"]
     answer: 2
+    hint_ja: "「見つけ方の 3 つの手がかり」の 1 を見る。文の頭の飾りをカンマまで外し、残りで先に動詞を見つけてから、その前の主語のかたまりがどこから始まるかを考える。"
     explanation_ja: "In most cases,（たいていの場合）はカンマまでの飾り。カンマの後ろの the default timeout of 30 seconds（30 秒という既定のタイムアウト）が主語で、is が動詞、enough（足りる）が主語の説明。of 30 seconds は timeout を説明しているので、主語のかたまりに含める。"
     mistake_ja: "is のすぐ前にある 30 seconds だけを主語だと思いやすい。of 30 seconds は「30 秒の」と timeout を説明する部分で、この文が言っているのは「既定のタイムアウトで足りる」こと。"
   - key: script-resets-db
@@ -75,6 +77,7 @@ exercises:
     tokens: ["the", "resets", "before", "script", "This", "test", "database", "each"]
     answers:
       - ["This", "script", "resets", "the", "database", "before", "each", "test"]
+    hint_ja: "「日本語と英語は、動詞の場所が違う」の図の `The installer checks your Node.js version first.` と同じ順に組む。主語のすぐ後ろに何を置くか、「いつ」をどこに置くかを考える。"
     explanation_ja: "主語 This script（このスクリプト）→ 動詞 resets（リセットする）→ 何を the database → いつ before each test（各テストの前に）の順。英語は主語のすぐ後ろに動詞を置く。"
     mistake_ja: "日本語の順に「このスクリプトは → 各テストの前に → データベースを → リセットする」と並べると、動詞が最後になってしまう。英語では動詞を主語のすぐ後ろに置き、「いつ」は文の最後に回すことが多い。"
   - key: requests-require
@@ -83,6 +86,7 @@ exercises:
     prompt_ja: "（ ）の動詞を現在形の正しい形にして、空所に入れてください（1 語）。"
     sentence: "Every request to the admin endpoints ____ (require) a valid token."
     accepted: ["requires"]
+    hint_ja: "「見つけ方の 3 つの手がかり」の 3 を見直す。動詞のすぐ前の名詞ではなく、`to` で始まる飾りの前にある主語が 1 つか複数かで、動詞の形を決める。"
     explanation_ja: "主語は Every request（どのリクエストも）。to the admin endpoints（管理用のエンドポイントへの）は「どこへの」を足す飾り。every + 単数の名詞は 1 つずつを見る言い方なので単数として扱い、現在形の動詞に -s を付けて requires にする。"
     mistake_ja: "動詞のすぐ前の endpoints（複数）につられて require としやすい。動詞の形は、すぐ前の名詞ではなく主語に合わせる。"
 ---

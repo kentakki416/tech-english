@@ -36,6 +36,7 @@ exercises:
     sentence: "If the token expires during the upload, the client requests a new one and continues."
     choices: ["the token expires", "the client requests", "the upload continues", "a new one continues"]
     answer: 1
+    hint_ja: "「If / When のかたまりにも主語と動詞がある」を見直す。`If` のかたまりがどこで終わるかを決めてから、カンマの後ろで主語と、それに続く動詞を探す。"
     explanation_ja: "If ... upload, までは「もし〜なら」の条件のかたまり。その中にも the token expires という主語と動詞があるが、文の本体はカンマの後ろ。the client が主語で、requests（求める）と continues（続ける）の 2 つの動詞が and でつながっている。"
     mistake_ja: "最初に出てくる動詞 expires を文の動詞だと思いやすい。If や When で始まるかたまりは条件の部分で、本体はカンマの後ろにある。"
   - key: migration-adds-column
@@ -50,6 +51,7 @@ exercises:
       - "`orders` テーブルが、マイグレーションのスクリプトを動かす"
       - "マイグレーションのスクリプトが、`orders` テーブルに新しい列を足す"
     answer: 3
+    hint_ja: "「手順のおさらい」の 2 のとおり、カンマで挟まれた補足をくくってから、残った主語・動詞・「何を」をつなげて読む。"
     explanation_ja: "カンマで挟まれた which runs before the app starts（アプリが起動する前に動く）は補足。外すと The migration script adds the new column to the orders table（マイグレーションのスクリプトが orders テーブルに新しい列を足す）が残る。"
     mistake_ja: "補足の中の the app starts を本体と取り違えると、「アプリが、起動する前に `orders` テーブルを作る」のように読んでしまう。カンマで挟まれた部分は、いったん外してから読む。"
   - key: list-is-in-appendix
@@ -58,6 +60,7 @@ exercises:
     prompt_ja: "空所に入る be 動詞を、現在形で入れてください（1 語）。"
     sentence: "The list of supported browsers ____ in the appendix."
     accepted: ["is"]
+    hint_ja: "「of のかたまりは、前の名詞の説明」を見直す。`of` のかたまりを外して主語の中心を決め、それが 1 つか複数かで be 動詞の形を選ぶ。"
     explanation_ja: "主語の中心は The list（一覧、1 つ）。of supported browsers（対応しているブラウザーの）は「何の一覧か」を説明する飾りなので、be 動詞は単数の is。"
     mistake_ja: "すぐ前の browsers（複数）につられて are にしやすい。of のかたまりを外してから主語を見る。"
   - key: writes-logs-of-branches
@@ -68,6 +71,7 @@ exercises:
     tokens: ["of", "writes", "one", "command", "the", "all", "to", "This", "file", "logs", "branches"]
     answers:
       - ["This", "command", "writes", "the", "logs", "of", "all", "branches", "to", "one", "file"]
+    hint_ja: "主語・動詞・「何を」の順に組んでから、「of のかたまりは、前の名詞の説明」を見直し、`of` と `to` のかたまりをどこに置くかを考える。"
     explanation_ja: "主語 This command → 動詞 writes（書き出す）→ 何を the logs of all branches（すべてのブランチのログ）→ どこへ to one file（1 つのファイルに）。of all branches は logs のすぐ後ろに置いて「どのログか」を説明する。"
     mistake_ja: "of all branches を文の最後に回すと、「すべてのブランチの 1 つのファイル」という別の意味になる。名詞を説明する of のかたまりは、説明する名詞のすぐ後ろに置く。"
   - key: dashboard-stays-empty
@@ -81,6 +85,7 @@ exercises:
       - "the restart がどんな状態かを表している"
       - "for a few minutes を説明している"
     answer: 0
+    hint_ja: "「手順のおさらい」の 4 のとおり、飾りをくくってから動詞の後ろの型を見る。SV・SVO・SVC の節の「ポイント」のとおり、動詞を「＝」に置き換えて意味が通るかを確かめる。"
     explanation_ja: "stay は be 動詞と同じく「〜のままである」の意味で SVC を作る。the dashboard ＝ empty（ダッシュボードが空のまま）。After the restart,（再起動の後）と for a few minutes（数分の間）は飾り。"
     mistake_ja: "stay を「滞在する」とだけ覚えていると、後ろの empty の役割が分からなくなる。stay / remain / become の後ろの形容詞は、主語の状態を表す。"
 ---
