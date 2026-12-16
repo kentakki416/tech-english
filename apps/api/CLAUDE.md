@@ -148,7 +148,8 @@ admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は 
 
 - **数え方**: Authorization の Bearer の access token を検証できれば `user:<userId>`、`POST /api/auth/refresh` は body の refresh token を検証できればそのユーザー、どちらも無い・検証できなければ `ip:<IP>`。検証は `lib/jwt.ts` で署名と期限を見るだけで、DB / Redis は引かない
 - **理由**: web の Server Component・Route Handler・proxy からの呼び出しはすべて web サーバーの IP から来るため、IP だけで数えると全ユーザーで上限を分け合ってしまう。token の無い・検証できないリクエストは IP で数え、総当たりへの備えは弱めない
-- **IP**: web のサーバーが `x-web-client-ip`（利用者の IP）と `x-web-client-ip-secret`（`WEB_CLIENT_IP_SECRET`）を付けて呼び、秘密が合えばその IP、無い・違う・IP として読めなければ接続元の `req.ip`（`trust proxy` 1。ALB・API Gateway が付け足した X-Forwarded-For の末尾）。web は Vercel が入れる `x-vercel-forwarded-for` を利用者の IP として渡す。`WEB_CLIENT_IP_SECRET` の無い環境（手元の開発）は header を見ず、ログインしていない人の web 経由の呼び出しは web のサーバーの IP の 1 つの枠で数える。mobile は api を直接呼ぶので `req.ip` が利用者の IP
+- **IP**: web のサーバーが `x-web-client-ip`（利用者の IP）と `x-web-client-ip-secret`（`WEB_CLIENT_IP_SECRET`）を付けて呼び、秘密が合えばその IP、無い・違う・IP として読めなければ接続元の `req.ip`（`trust proxy` 1 で X-Forwarded-For の末尾）。秘密が違うときは warn（`Web client IP secret mismatch`）を残す。web は Vercel が入れる `x-vercel-forwarded-for` が 1 つの IP のときだけ渡す。`WEB_CLIENT_IP_SECRET` の無い環境（手元の開発）は header を見ず、ログインしていない人の web 経由の呼び出しは web のサーバーの IP の 1 つの枠で数える。mobile は api を直接呼ぶので `req.ip` が利用者の IP
+- **`req.ip` の出所**: `dev`・`prd` は ALB が既定（`routing.http.xff_header_processing.mode` = append）で X-Forwarded-For の末尾に接続元を足すので、末尾は利用者が偽れない。`min` の API Gateway（HTTP API）も末尾に接続元を足すと見ているが、AWS の公式の説明には無く確かめていない（足していなければ、利用者が送った X-Forwarded-For の末尾になり偽れる）。確かめ方：`min` に `X-Forwarded-For: 192.0.2.1` を付けて api を 1 回呼び、CloudWatch で api の `API Request Received` の `ip` が 192.0.2.1 でなく、API Gateway のアクセスログの `ip`（`$context.identity.sourceIp`）と同じかを見る
 - admin の API（`/api/admin/*`）のトークンは一般ユーザーの鍵では検証できないので、admin のサーバーの IP で数える（管理者は 1〜2 人なので 1 分 300 回で足りる）
 - refresh の body を読むので **`express.json()` より後に登録する**
 - IPv6 はアドレスごとに数える（express-rate-limit 7.x の既定と同じ。サブネットでまとめる `ipKeyGenerator` は 8.x から）

@@ -5,6 +5,7 @@ import type { Request } from "express"
 import rateLimit, { type RateLimitRequestHandler } from "express-rate-limit"
 
 import { authRefreshRequestSchema, WEB_CLIENT_IP_HEADER, WEB_CLIENT_IP_SECRET_HEADER } from "@repo/api-schema"
+import { logger } from "@repo/logger"
 
 import { env } from "../env"
 import { verifyAccessToken, verifyRefreshToken } from "../lib/jwt"
@@ -52,7 +53,7 @@ const isSameSecret = (sentSecret: string, expectedSecret: string): boolean =>
 
 /**
  * web のサーバーが WEB_CLIENT_IP_HEADER で渡した利用者の IP を返す。api に秘密（webClientIpSecret）が無いとき、
- * WEB_CLIENT_IP_SECRET_HEADER の秘密が無い・違うとき、IP として読めないときは undefined
+ * WEB_CLIENT_IP_SECRET_HEADER の秘密が無い・違うとき、IP として読めないときは undefined。秘密が違うときは warn を残す
  */
 const findWebClientIp = (req: Request, webClientIpSecret: string | undefined): string | undefined => {
   if (webClientIpSecret === undefined) return undefined
@@ -62,7 +63,13 @@ const findWebClientIp = (req: Request, webClientIpSecret: string | undefined): s
   /**
    * 利用者の IP の header は誰でも付けられるので、秘密が合うときだけ使う（偽の IP を変えながら送って上限を逃れられないように）
    */
-  if (!isSameSecret(sentSecret, webClientIpSecret)) return undefined
+  if (!isSameSecret(sentSecret, webClientIpSecret)) {
+    /**
+     * web と api の秘密がずれると、ログインしていない全員が web のサーバーの IP の 1 つの枠を分け合うので、気づけるように残す
+     */
+    logger.warn("Web client IP secret mismatch", { path: req.path })
+    return undefined
+  }
   return isIP(clientIp) === 0 ? undefined : clientIp
 }
 

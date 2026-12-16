@@ -26,18 +26,18 @@ describe("buildWebClientIpHeaders", () => {
         "x-web-client-ip-secret": WEB_CLIENT_IP_SECRET,
       })
     })
-
-    it("利用者の IP が一覧で来たら先頭を使う", async () => {
-      mockEnv.WEB_CLIENT_IP_SECRET = WEB_CLIENT_IP_SECRET
-      requestHeaders.current = new Headers({ "x-vercel-forwarded-for": "198.51.100.1, 203.0.113.1" })
-
-      await expect(buildWebClientIpHeaders()).resolves.toMatchObject({ "x-web-client-ip": "198.51.100.1" })
-    })
   })
 
   describe("異常系", () => {
     it("秘密が無ければ（手元の開発）、利用者の IP があっても何も付けない", async () => {
       requestHeaders.current = new Headers({ "x-vercel-forwarded-for": "198.51.100.1" })
+
+      await expect(buildWebClientIpHeaders()).resolves.toEqual({})
+    })
+
+    it("利用者の IP が一覧で来たら、先頭は利用者が書ける値なので何も付けない", async () => {
+      mockEnv.WEB_CLIENT_IP_SECRET = WEB_CLIENT_IP_SECRET
+      requestHeaders.current = new Headers({ "x-vercel-forwarded-for": "198.51.100.1, 203.0.113.1" })
 
       await expect(buildWebClientIpHeaders()).resolves.toEqual({})
     })

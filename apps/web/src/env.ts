@@ -42,7 +42,8 @@ const webEnvSchema = z.object({
 
   /**
    * api と共有する秘密（api の `WEB_CLIENT_IP_SECRET` と同じ値）。あれば、api を呼ぶときに利用者の IP とこの秘密を header で渡し、
-   * api はその IP でレート制限を数える。無ければ渡さない（api は web のサーバーの IP で数える）。空文字は未設定と同じ
+   * api はその IP でレート制限を数える。無ければ渡さない（api は web のサーバーの IP で数える）。空文字は未設定と同じ。
+   * Vercel で動かすときだけ入れる。利用者の IP は Vercel が入れる `x-vercel-forwarded-for` から取るので、Vercel の外では利用者が偽れる
    */
   WEB_CLIENT_IP_SECRET: z.preprocess(value => (value === "" ? undefined : value), z.string().min(32).optional()),
 })

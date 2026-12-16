@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken"
 import request from "supertest"
 
 import { WEB_CLIENT_IP_HEADER, WEB_CLIENT_IP_SECRET_HEADER } from "@repo/api-schema"
+import { LoggerFactory } from "@repo/logger"
 
 import { generateAccessToken, generateRefreshToken } from "../../src/lib/jwt"
 import { forTesting } from "../../src/middleware/rate-limit"
@@ -105,6 +106,10 @@ const buildWebClientIpHeaders = (webClientIp: string, secret: string): Record<st
   [WEB_CLIENT_IP_SECRET_HEADER]: secret,
 })
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 describe("resolveRateLimitKey", () => {
   describe("正常系", () => {
     it("検証できる access token があれば user:<userId> を返す", () => {
@@ -128,6 +133,14 @@ describe("resolveRateLimitKey", () => {
       const key = resolveRateLimitKey(buildRequest({ headers: buildWebClientIpHeaders(webClientIp, WEB_CLIENT_IP_SECRET) }), WEB_CLIENT_IP_SECRET)
 
       expect(key).toBe(`ip:${webClientIp}`)
+    })
+
+    it("秘密が合えば warn を残さない", () => {
+      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+
+      resolveRateLimitKey(buildRequest({ headers: buildWebClientIpHeaders(WEB_CLIENT_IP, WEB_CLIENT_IP_SECRET) }), WEB_CLIENT_IP_SECRET)
+
+      expect(warn).not.toHaveBeenCalled()
     })
 
     it("利用者の IP の header があっても、検証できる access token があれば user:<userId> を返す", () => {
@@ -169,10 +182,13 @@ describe("resolveRateLimitKey", () => {
       expect(resolveRateLimitKey(buildRequest({ method: "POST", path: "/api/auth/refresh" }), WEB_CLIENT_IP_SECRET)).toBe(`ip:${CLIENT_IP}`)
     })
 
-    it("秘密の header が無ければ、利用者の IP の header を見ず接続元の IP を返す", () => {
+    it("秘密の header が無ければ、利用者の IP の header を見ず接続元の IP を返し、warn も残さない", () => {
+      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+
       const key = resolveRateLimitKey(buildRequest({ headers: { [WEB_CLIENT_IP_HEADER]: WEB_CLIENT_IP } }), WEB_CLIENT_IP_SECRET)
 
       expect(key).toBe(`ip:${CLIENT_IP}`)
+      expect(warn).not.toHaveBeenCalled()
     })
 
     it.each([
@@ -180,10 +196,14 @@ describe("resolveRateLimitKey", () => {
       ["1 文字だけ違う値", `${WEB_CLIENT_IP_SECRET.slice(0, -1)}x`],
       ["前の一部だけ", WEB_CLIENT_IP_SECRET.slice(0, 16)],
       ["空文字", ""],
-    ])("秘密の header が%sなら、利用者の IP の header を見ず接続元の IP を返す", (_label, sentSecret) => {
+    ])("秘密の header が%sなら、利用者の IP の header を見ず接続元の IP を返し、秘密の値を含まない warn を残す", (_label, sentSecret) => {
+      const warn = vi.spyOn(LoggerFactory.getLogger(), "warn")
+
       const key = resolveRateLimitKey(buildRequest({ headers: buildWebClientIpHeaders(WEB_CLIENT_IP, sentSecret) }), WEB_CLIENT_IP_SECRET)
 
       expect(key).toBe(`ip:${CLIENT_IP}`)
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenCalledWith("Web client IP secret mismatch", { path: "/api/test" })
     })
 
     it("api に秘密が無ければ（手元の開発）、header に何が来ても接続元の IP を返す", () => {

@@ -13,16 +13,16 @@ import { env } from "@/env"
 const VERCEL_CLIENT_IP_HEADER = "x-vercel-forwarded-for"
 
 /**
- * api に利用者の IP を渡す header（利用者の IP と、api と共有する秘密）を作る。秘密が無いとき・利用者の IP が分からないとき
- * （Vercel の外で動かしたとき）は空のオブジェクトを返す。今のリクエストの header を読むので、リクエストの中（Server Component・
+ * api に利用者の IP を渡す header（利用者の IP と、api と共有する秘密）を作る。秘密が無いとき・`x-vercel-forwarded-for` が無いとき・
+ * 1 つの IP でなく一覧のときは空のオブジェクトを返す。今のリクエストの header を読むので、リクエストの中（Server Component・
  * Server Action・Route Handler）で呼ぶ
  */
 export const buildWebClientIpHeaders = async (): Promise<Record<string, string>> => {
   if (env.WEB_CLIENT_IP_SECRET === undefined) return {}
+  const clientIp = (await headers()).get(VERCEL_CLIENT_IP_HEADER)?.trim()
   /**
-   * 一覧で来たときは先頭が利用者
+   * Vercel は上書きして 1 つの IP にする。一覧のときは先頭が利用者の書ける側なので、どれも信じずに渡さない
    */
-  const clientIp = (await headers()).get(VERCEL_CLIENT_IP_HEADER)?.split(",")[0]?.trim()
-  if (!clientIp) return {}
+  if (!clientIp || clientIp.includes(",")) return {}
   return { [WEB_CLIENT_IP_HEADER]: clientIp, [WEB_CLIENT_IP_SECRET_HEADER]: env.WEB_CLIENT_IP_SECRET }
 }
