@@ -1,13 +1,13 @@
-import { type BillingInterval, YEARLY_TRIAL_DAYS } from "@repo/domain"
+import { BILLING_PRICES_YEN, type BillingInterval, YEARLY_TRIAL_DAYS } from "@repo/domain"
 
 import { formatDateInTimeZone, formatTimeInTimeZone } from "./time-zone"
 
 /**
- * 税込みの料金の表記。Stripe の Price の金額と合わせる
+ * 税込みの料金の表記
  */
 const PRICE_LABELS: Record<BillingInterval, string> = {
-  month: "月額 980 円",
-  year: "年額 7,800 円",
+  month: `月額 ${BILLING_PRICES_YEN.month.toLocaleString("ja-JP")} 円`,
+  year: `年額 ${BILLING_PRICES_YEN.year.toLocaleString("ja-JP")} 円`,
 }
 
 /**

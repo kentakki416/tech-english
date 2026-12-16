@@ -1,0 +1,97 @@
+import { render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+
+import { CheckoutConfirmationForm } from "@/components/features/billing/CheckoutConfirmationForm"
+import { buildCheckoutQuote } from "@/features/billing/checkout"
+
+const { startCheckoutAction } = vi.hoisted(() => ({ startCheckoutAction: vi.fn() }))
+
+vi.mock("@/app/(with-nav)/settings/plan/checkout/actions", () => ({ startCheckoutAction }))
+
+/**
+ * 2027-01-01 14:32（東京）に開いた、年額で体験ありの最終確認画面を描く
+ */
+const renderYearlyTrialForm = () =>
+  render(
+    <CheckoutConfirmationForm
+      interval="year"
+      quote={buildCheckoutQuote({ interval: "year", isYearlyTrialAvailable: true, now: new Date("2027-01-01T05:32:10.000Z") })}
+      timeZone="Asia/Tokyo"
+    />,
+  )
+
+describe("CheckoutConfirmationForm", () => {
+  beforeEach(() => {
+    startCheckoutAction.mockReset()
+  })
+
+  describe("正常系", () => {
+    it("申し込みの内容の表を、同意とボタンより前に並べる", () => {
+      renderYearlyTrialForm()
+      const terms = screen.getByLabelText("お申し込みの内容")
+      const button = screen.getByRole("button", { name: "Stripe の支払い画面へ進む" })
+
+      expect(["プラン", "契約の期間", "料金", "支払いの時期と方法", "使い始め", "申し込みの期間", "解約"].every(label => terms.textContent?.includes(label))).toBe(true)
+      expect(terms.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(terms.compareDocumentPosition(screen.getByRole("checkbox")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it("同意は最初は外れていてボタンを押せず、キーボードで同意を入れると押せる", async () => {
+      const user = userEvent.setup()
+      renderYearlyTrialForm()
+      const checkbox = screen.getByRole<HTMLInputElement>("checkbox")
+      const button = screen.getByRole<HTMLButtonElement>("button", { name: "Stripe の支払い画面へ進む" })
+      expect(checkbox.checked).toBe(false)
+      expect(button.disabled).toBe(true)
+
+      checkbox.focus()
+      await user.keyboard(" ")
+
+      expect(checkbox.checked).toBe(true)
+      expect(button.disabled).toBe(false)
+    })
+
+    it("押すと月額か年額と画面に出した体験の終わりを送り、結果を待つ間に続けて押しても 1 回だけ送る", async () => {
+      startCheckoutAction.mockReturnValue(new Promise(() => undefined))
+      const user = userEvent.setup()
+      renderYearlyTrialForm()
+      await user.click(screen.getByRole("checkbox"))
+
+      await user.click(screen.getByRole("button", { name: "Stripe の支払い画面へ進む" }))
+      await user.click(screen.getByRole("button", { name: "移動しています…" }))
+
+      await waitFor(() => expect(startCheckoutAction).toHaveBeenCalledTimes(1))
+      const formData = startCheckoutAction.mock.calls[0]?.[1] as FormData
+      expect(formData.get("agreement")).toBe("on")
+      expect(formData.get("interval")).toBe("year")
+      expect(formData.get("quoted_trial_ends_at")).toBe("2027-01-08T05:32:10.000Z")
+    })
+
+    it("作った申し込みの内容が違えば、表をその内容に直して知らせる", async () => {
+      startCheckoutAction.mockResolvedValue({ hasTrial: false, status: "quote_changed", trialEndsAt: null, url: "https://checkout.stripe.com/c/pay/cs_test_a1" })
+      const user = userEvent.setup()
+      renderYearlyTrialForm()
+      await user.click(screen.getByRole("checkbox"))
+
+      await user.click(screen.getByRole("button", { name: "Stripe の支払い画面へ進む" }))
+
+      expect((await screen.findByRole("alert")).textContent).toContain("お申し込みの内容を、手続きを始めた時刻に合わせて直しました")
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("tech-english Pro（年額）")
+      expect(screen.getByLabelText("お申し込みの内容").textContent).not.toContain("無料体験つき")
+    })
+  })
+
+  describe("異常系", () => {
+    it("決済をつないでいなければ、受付をまだ始めていないことを出し、もう一度押せる", async () => {
+      startCheckoutAction.mockResolvedValue({ failure: "billing_unavailable", status: "failed" })
+      const user = userEvent.setup()
+      renderYearlyTrialForm()
+      await user.click(screen.getByRole("checkbox"))
+
+      await user.click(screen.getByRole("button", { name: "Stripe の支払い画面へ進む" }))
+
+      expect((await screen.findByRole("alert")).textContent).toBe("お支払いの受付は、まだ始めていません。料金はかかっていません。")
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "Stripe の支払い画面へ進む" }).disabled).toBe(false)
+    })
+  })
+})

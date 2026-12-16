@@ -1,6 +1,6 @@
-import type { GetUserPlanResponse, PlanResponse } from "@repo/api-schema"
+import { BILLING_PRICES_YEN, type GetUserPlanResponse, type PlanResponse } from "@repo/api-schema"
 
-import { formatDateTimeInTimeZone } from "@/libs/format"
+import { formatDateTimeInTimeZone, formatYen } from "@/libs/format"
 
 const PLAN_PAGE_PATH = "/settings/plan"
 
@@ -17,6 +17,13 @@ const PLAN_NAMES: Record<PlanResponse, string> = {
 }
 
 type Entitlements = GetUserPlanResponse["entitlements"]
+
+type Subscription = NonNullable<GetUserPlanResponse["subscription"]>
+
+const BILLING_INTERVAL_NAMES: Record<Subscription["interval"], string> = {
+  month: "月額",
+  year: "年額",
+}
 
 /**
  * 読み上げの、Pro だけの使い方（できることの項目）と、比較の表での名前
@@ -116,6 +123,38 @@ export const describePlanPeriod = ({ ends_at: endsAt, plan }: Pick<GetUserPlanRe
   if (endsAt === null) return "期限はありません"
   return `${formatDateTimeInTimeZone(endsAt, timeZone)} まで。過ぎると Free に戻ります`
 }
+
+/**
+ * 決済の購読（subscription）の状態の文を返す。体験中・支払い中・支払いの失敗のときだけ文を作り、ほかの状態は null。
+ * 日時は利用者のタイムゾーン（timeZone）で出す
+ */
+const describeSubscription = (subscription: Subscription, timeZone: string): string | null => {
+  const intervalName = BILLING_INTERVAL_NAMES[subscription.interval]
+  const periodEndsAt = formatDateTimeInTimeZone(subscription.current_period_ends_at, timeZone)
+  if (subscription.status === "trialing") {
+    /**
+     * 体験の途中の解約は、その時点で Free になる（Stripe の購読は体験の終わりまで trialing のまま）
+     */
+    if (subscription.cancel_at_period_end) return "無料体験を解約しました。料金はかかりません"
+    const trialEndsAt = formatDateTimeInTimeZone(subscription.trial_ends_at ?? subscription.current_period_ends_at, timeZone)
+    return `${intervalName}・無料体験中。${trialEndsAt} に ${formatYen(BILLING_PRICES_YEN[subscription.interval])}（税込）を請求します`
+  }
+  if (subscription.status === "active") {
+    return subscription.cancel_at_period_end
+      ? `${intervalName}。解約を予約しています。${periodEndsAt} に Free に戻ります`
+      : `${intervalName}。次の請求は ${periodEndsAt} です`
+  }
+  if (subscription.status === "past_due") return `${intervalName}。お支払いに失敗しました。「支払いの管理を開く」からカードを確かめてください`
+  return null
+}
+
+/**
+ * 今のプランの文を返す。決済の購読が体験中・支払い中・支払いの失敗なら購読の状態の文、ほかはプランの期間の文（describePlanPeriod）
+ */
+export const describeCurrentPlan = (
+  userPlan: Pick<GetUserPlanResponse, "ends_at" | "plan" | "subscription">,
+  timeZone: string,
+): string => (userPlan.subscription === null ? null : describeSubscription(userPlan.subscription, timeZone)) ?? describePlanPeriod(userPlan, timeZone)
 
 /**
  * Free と Pro の比較の表の行を、api が返したすべてのプランのできること（plans）から作る
