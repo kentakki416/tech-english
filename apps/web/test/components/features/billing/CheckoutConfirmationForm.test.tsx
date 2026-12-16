@@ -72,6 +72,23 @@ describe("CheckoutConfirmationForm", () => {
       expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:33 に 7,800 円（税込）を請求します")
     })
 
+    it("開いた時刻より端末の今の分が進んでいれば（戻るで古い頁を描き直したとき）、描いた後に今の分で出す", () => {
+      vi.useFakeTimers({ now: new Date("2027-01-01T05:35:20.000Z") })
+      renderYearlyTrialForm()
+
+      act(() => {
+        vi.advanceTimersByTime(0)
+      })
+
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:35 に 7,800 円（税込）を請求します")
+
+      act(() => {
+        vi.advanceTimersByTime(40_000)
+      })
+
+      expect(screen.getByLabelText("お申し込みの内容").textContent).toContain("2027年1月8日 14:36 に 7,800 円（税込）を請求します")
+    })
+
     it("押すと月額か年額と画面に出した体験の終わりを送り、結果を待つ間に続けて押しても 1 回だけ送る", async () => {
       let resolveAction: (state: StartCheckoutState) => void = () => undefined
       startCheckoutAction.mockReturnValue(new Promise<StartCheckoutState>((resolve) => {

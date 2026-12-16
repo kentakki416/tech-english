@@ -1,5 +1,5 @@
 /**
- * 頁を URL（url）へ移す。Stripe の支払い画面など、外の頁へ移るときに使う
+ * 頁を URL（url）へ移す
  */
 export const assignLocation = (url: string) => {
   window.location.assign(url)
