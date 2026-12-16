@@ -302,6 +302,26 @@ export const IRREGULAR_WORD_FORMS: Readonly<Record<string, string>> = {
   wrote: "write",
 }
 
+/**
+ * 技術の本文ではほぼ決まった原形の変化形として出るが、そのまま引くと別の語に当たる語の表（変化形 → 原形）。見出し語そのままより先に引く。
+ *
+ * - 変化形そのものが辞書で別の語の見出し語のもの（uses は略語の USES、links は =golf course、lists は闘技場）
+ * - 語尾を外した語幹が別の語で、語尾の規則では原形を決められないもの（routing は rout・route のどちらの -ing にもなる、ranging は ring の過去の rang）
+ */
+export const PREFERRED_WORD_FORM_BASES: Readonly<Record<string, string>> = {
+  acts: "act",
+  links: "link",
+  lists: "list",
+  numbers: "number",
+  ranging: "range",
+  routed: "route",
+  router: "route",
+  routers: "route",
+  routing: "route",
+  uses: "use",
+  waits: "wait",
+}
+
 export const SHORT_MEANING_MAX_GLOSSES = 3
 
 export const SHORT_MEANING_MAX_LENGTH = 20
