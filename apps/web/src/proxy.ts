@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { ACCESS_TOKEN_COOKIE, AUTH_COOKIE_OPTIONS, REFRESH_TOKEN_COOKIE } from "@/libs/auth"
+import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 import { isAccessTokenUsable, refreshAuthTokens } from "@/libs/token-refresh"
 
 /**
@@ -88,11 +89,31 @@ const redirectToSignIn = (req: NextRequest): NextResponse => {
 }
 
 /**
+ * ログインしている人を、ログイン画面からアプリへ移すレスポンスを作る。移る先は redirect のクエリが同じオリジンのパスならそのパス、そうでなければ `/`
+ */
+const redirectFromSignInToApp = (req: NextRequest): NextResponse => {
+  const appUrl = new URL(resolveSafeRedirectPath(req.nextUrl.searchParams.get("redirect")) ?? "/", req.url)
+  /**
+   * 戻り先がログイン画面だと、ここへ戻って移り続けるので `/` にする
+   */
+  return NextResponse.redirect(appUrl.pathname === "/sign-in" ? new URL("/", req.url) : appUrl)
+}
+
+/**
  * レスポンスに、access token と refresh token の cookie を消す指示を足して返す
  */
 const deleteAuthCookies = (response: NextResponse): NextResponse => {
   response.cookies.delete(ACCESS_TOKEN_COOKIE)
   response.cookies.delete(REFRESH_TOKEN_COOKIE)
+  return response
+}
+
+/**
+ * レスポンスに、更新した access token と refresh token をブラウザに保存させる cookie を足して返す
+ */
+const setRefreshedTokenCookies = (response: NextResponse, tokens: { accessToken: string, refreshToken: string }): NextResponse => {
+  response.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, AUTH_COOKIE_OPTIONS.access)
+  response.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, AUTH_COOKIE_OPTIONS.refresh)
   return response
 }
 
@@ -105,10 +126,7 @@ const forwardRefreshedTokens = (req: NextRequest, tokens: { accessToken: string,
    */
   req.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken)
   req.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken)
-  const response = NextResponse.next({ request: { headers: req.headers } })
-  response.cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, AUTH_COOKIE_OPTIONS.access)
-  response.cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, AUTH_COOKIE_OPTIONS.refresh)
-  return response
+  return setRefreshedTokenCookies(NextResponse.next({ request: { headers: req.headers } }), tokens)
 }
 
 /**
@@ -125,7 +143,8 @@ const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
  * ページと Route Handler の前に、ログインを確かめて access token を更新する。ログインが要るパスで cookie が無ければログイン画面へ移す。
  * access token が無い（ブラウザが期限で消した）か期限が近ければ refresh token で更新し、新しい cookie をこのリクエスト（Server Component / Server Action / Route Handler が読む）とブラウザの両方に渡す。
  * public なパス（`/api/events` など）でも、refresh token があれば更新だけは行う（ログインは求めない）。
- * refresh token が使えない（refresh API が 401 / 400）ときは cookie を消してログイン画面へ移す（Route Handler は 401、public なパスは cookie を消すだけで通す）
+ * refresh token が使えない（refresh API が 401 / 400）ときは cookie を消してログイン画面へ移す（Route Handler は 401、public なパスは cookie を消すだけで通す）。
+ * ログインしている人（access token がそのまま使えるか、更新できた人）が /sign-in を開いたら、redirect のクエリの戻り先か `/` へ移す
  */
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
@@ -141,6 +160,11 @@ export const proxy = async (req: NextRequest) => {
   if (!isPublic && !accessToken && !refreshToken) return redirectToSignIn(req)
 
   const now = Date.now()
+  /**
+   * ログインしていない頁の枠（GuestShell）はログインの状態を読まずにロゴと「ログイン」を /sign-in へ向けるので、ログインしている人はランディングで止めずにアプリへ戻す
+   */
+  const isSignInPage = pathname === "/sign-in"
+  if (isSignInPage && isAccessTokenUsable(accessToken, now)) return redirectFromSignInToApp(req)
   if (!refreshToken || isAccessTokenUsable(accessToken, now)) return NextResponse.next()
 
   /**
@@ -151,7 +175,11 @@ export const proxy = async (req: NextRequest) => {
    * api の障害・レート制限（429）・timeout のときは、更新せずに通す（ログアウトさせず、ページ側のエラー表示に任せる）
    */
   if (refreshResult.kind === "unavailable") return NextResponse.next()
-  if (refreshResult.kind === "refreshed") return forwardRefreshedTokens(req, refreshResult)
+  if (refreshResult.kind === "refreshed") {
+    return isSignInPage
+      ? setRefreshedTokenCookies(redirectFromSignInToApp(req), refreshResult)
+      : forwardRefreshedTokens(req, refreshResult)
+  }
 
   if (isPublic) return forwardWithoutAuthCookies(req)
   return deleteAuthCookies(
