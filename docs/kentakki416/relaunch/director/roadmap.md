@@ -1049,7 +1049,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：辞書は見出し語そのままを先に引き、語尾を外した候補は決まった順で引くので、本文によく出る変化形が別の語に当たって外れた意味が出る。routes・routing・router・routed が `rout`「大敗北、総崩れ、…を敗走させる」に、uses が略語の見出し語 `uses`「United States Employment Service」に当たる（自分の DB の `passages` テーブルの rejected 以外 953 件の本文〈コードのブロックを除く〉で 172 回・255 回。インラインコードの中の語も含めた数。D191 (4)）。M4-6c の表の route の行も効かない（D186 (4)）
 - 範囲：domain（`rules/dictionary.ts` の `generateLookupCandidates`・`pickFirstEntry`。要るなら `const/dictionary.ts`）。一般の規則で直すか（語尾を外した 2 つの候補がどちらも辞書にあるときの順、略語の項目を見出し語そのままでは選ばない、など）、`IRREGULAR_WORD_FORMS` のような語の表で直すかは作者が決め、ほかの語への影響と合わせて PR 本文に書く。api・web・mobile は変えない（引いた見出し語が変わるだけ）。記録済みの調べた単語の lemma は直さない
 - 完了条件：domain のテストで routes・routing・router・routed が route に、uses が use に当たる。今の候補の順のテスト（singing → sing・running → run など）は変わらない。自分の DB の本文の語のうち、引いた見出し語が変わる語の一覧（変更前 → 変更後と出現数）を PR 本文に載せ、悪くなる語が無いことを確かめる
-- 依存：M4-6c（#330） ／ 並行：✅
+- 依存：M4-6c（#330） ／ 並行：✅。**#339 でマージ済み（2026-12-17 08:06。合格。follow-up なし。D195）**
 
 ### M4-6e 技術の語の短い意味の表の 2 回目（#330 の follow-up）
 
