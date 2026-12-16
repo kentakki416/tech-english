@@ -1,5 +1,6 @@
 import { BILLING_PRICES_YEN, type GetUserPlanResponse, type PlanResponse } from "@repo/api-schema"
 
+import { BILLING_INTERVAL_NAMES } from "@/features/billing/checkout"
 import { formatDateTimeInTimeZone, formatYen } from "@/libs/format"
 
 const PLAN_PAGE_PATH = "/settings/plan"
@@ -19,11 +20,6 @@ const PLAN_NAMES: Record<PlanResponse, string> = {
 type Entitlements = GetUserPlanResponse["entitlements"]
 
 type Subscription = NonNullable<GetUserPlanResponse["subscription"]>
-
-const BILLING_INTERVAL_NAMES: Record<Subscription["interval"], string> = {
-  month: "月額",
-  year: "年額",
-}
 
 /**
  * 読み上げの、Pro だけの使い方（できることの項目）と、比較の表での名前

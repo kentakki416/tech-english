@@ -41,7 +41,7 @@ const CHECKOUT_PAGE_PATH = "/settings/plan/checkout"
  */
 const FIRST_DAY_MISSING_IN_SOME_MONTHS = 29
 
-const INTERVAL_NAMES: Record<CheckoutInterval, string> = {
+export const BILLING_INTERVAL_NAMES: Record<CheckoutInterval, string> = {
   month: "月額",
   year: "年額",
 }
@@ -133,7 +133,7 @@ const buildPaidCheckoutTermsRows = (interval: CheckoutInterval, quote: CheckoutQ
   const price = formatYen(BILLING_PRICES_YEN[interval])
   const isMonthly = interval === "month"
   return [
-    { label: "プラン", strongText: null, text: `tech-english Pro（${INTERVAL_NAMES[interval]}）` },
+    { label: "プラン", strongText: null, text: `tech-english Pro（${BILLING_INTERVAL_NAMES[interval]}）` },
     {
       label: "契約の期間",
       strongText: null,
@@ -143,7 +143,7 @@ const buildPaidCheckoutTermsRows = (interval: CheckoutInterval, quote: CheckoutQ
     },
     {
       label: "料金",
-      strongText: `${INTERVAL_NAMES[interval]} ${price}（税込）`,
+      strongText: `${BILLING_INTERVAL_NAMES[interval]} ${price}（税込）`,
       text: isMonthly
         ? `1 年間続けた場合の合計の目安：${formatYen(BILLING_PRICES_YEN.month * MONTHS_PER_YEAR)}（税込）`
         : "無料体験は 1 人 1 回までのため、今日のお申し込みから請求します",
@@ -203,24 +203,16 @@ export const buildCheckoutTermsRows = (interval: CheckoutInterval, quote: Checko
     : buildPaidCheckoutTermsRows(interval, quote, timeZone)
 
 /**
- * 次の請求の金額の文を返す。円は `980 円`、ほかの通貨は通貨の記号つきにする
- */
-const formatChargeAmount = (amount: number, currency: string): string =>
-  currency.toLowerCase() === "jpy"
-    ? formatYen(amount)
-    : new Intl.NumberFormat("ja-JP", { currency: currency.toUpperCase(), style: "currency" }).format(amount)
-
-/**
  * 完了画面に出す契約の内容の控え（プラン・次の請求・解約）の行を、完了した申し込みでできた購読（session）から作る。
  * 解約を予約していれば、次の請求は無いと出す
  */
 export const buildCheckoutCompleteRows = (session: GetCheckoutSessionResponse, timeZone: string): CheckoutTermsRow[] => {
   const periodEndsAt = formatDateTimeInTimeZone(session.current_period_ends_at, timeZone)
   return [
-    { label: "プラン", strongText: null, text: `tech-english Pro（${INTERVAL_NAMES[session.interval]}）` },
+    { label: "プラン", strongText: null, text: `tech-english Pro（${BILLING_INTERVAL_NAMES[session.interval]}）` },
     {
       label: "次の請求",
-      strongText: session.cancel_at_period_end ? null : `${periodEndsAt} に ${formatChargeAmount(session.amount, session.currency)}（税込）`,
+      strongText: session.cancel_at_period_end ? null : `${periodEndsAt} に ${formatYen(session.amount)}（税込）`,
       text: session.cancel_at_period_end ? `ありません（解約を予約しています。${periodEndsAt} に Free に戻ります）` : null,
     },
     { label: "解約", strongText: null, text: "「設定」→「プラン」→「支払いの管理」から、いつでも解約できます" },

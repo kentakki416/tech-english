@@ -11,6 +11,7 @@ import { LEGAL_DOCUMENT_BY_SLUG } from "@/features/legal/legal-documents"
 import { defineClassNames } from "@/libs/class-names"
 
 import { CheckoutTermsList } from "./CheckoutTermsList"
+import { useReloadOnBackForwardRestore } from "./use-reload-on-back-forward-restore"
 
 const LINK_CLASS = defineClassNames(`text-fg underline decoration-line-strong underline-offset-2 hover:decoration-primary ${FOCUS_RING_CLASS}`)
 
@@ -40,7 +41,7 @@ function LegalDocumentLink({ slug }: { slug: "commerce-disclosure" | "privacy" |
 /**
  * 最終確認画面の、申し込みの内容の表・規約への同意・「Stripe の支払い画面へ進む」と「戻る」。同意を入れるまで進めない。
  * 押すと api で申し込みを始めて Stripe の支払い画面へ移り、作った申し込みの内容が表と違えば、表をその内容に直して知らせ、
- * もう一度押すとその申し込みの Stripe の支払い画面へ移る。移るまでの間は押せない
+ * もう一度押すとその申し込みの Stripe の支払い画面へ移る。移るまでの間は押せず、戻るで bfcache から戻されたら頁を読み込み直す
  */
 export function CheckoutConfirmationForm({ interval, quote, timeZone }: { interval: CheckoutInterval, quote: CheckoutQuote, timeZone: string }) {
   const [state, formAction] = useActionState(startCheckoutAction, INITIAL_STATE)
@@ -51,6 +52,7 @@ export function CheckoutConfirmationForm({ interval, quote, timeZone }: { interv
   const [submittedState, setSubmittedState] = useState<StartCheckoutState | null>(null)
   const [isOpeningCreatedCheckout, setIsOpeningCreatedCheckout] = useState(false)
   const isLeaving = submittedState === state || isOpeningCreatedCheckout
+  useReloadOnBackForwardRestore()
 
   const shownQuote = state.status === "quote_changed"
     ? buildCreatedCheckoutQuote(quote, { has_trial: state.hasTrial, trial_ends_at: state.trialEndsAt })
