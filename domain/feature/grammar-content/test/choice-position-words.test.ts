@@ -100,6 +100,10 @@ describe("findChoicePositionWords", () => {
       expect(findChoicePositionWords(QUOTED_TEXTS.explanation_ja)).toEqual([])
     })
 
+    it("「選択肢 4 つ」のような数の言い方は位置の言葉としない", () => {
+      expect(findChoicePositionWords("選択肢 4 つのうち、受動態は「was deprecated」だけ。選択肢2個は能動態。")).toEqual([])
+    })
+
     it("同じ言葉は 1 つにまとめ、出てくる順に返す", () => {
       expect(findChoicePositionWords("3 つめは過去。2 つめは能動態。3 つめを選ぶ人が多い。")).toEqual(["3 つめ", "2 つめ"])
     })
