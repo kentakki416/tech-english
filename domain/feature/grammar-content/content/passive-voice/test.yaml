@@ -8,8 +8,8 @@ exercises:
     source: changelog
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "This endpoint ____ in v2 and will be removed in v3."
-    choices: ["deprecated", "was deprecated", "deprecates", "is deprecating"]
-    answer: 1
+    choices: ["was deprecated", "deprecated", "deprecates", "is deprecating"]
+    answer: 0
     explanation_ja: "エンドポイントは非推奨に「された」側で、in v2（v2 で）は過去のことなので、過去の受動態 was deprecated。後半の will be removed（v3 で削除される）も受動態。deprecated だけだと「エンドポイントが何かを非推奨にした」という能動態の過去形、deprecates と is deprecating も能動態になる。"
     mistake_ja: "deprecated を「非推奨の」という形容詞として覚えていると、be 動詞を付けずに選びやすい。主語の後ろに be 動詞が無ければ、deprecated は能動態の過去形として読まれる。"
   - key: can-be-uploaded
@@ -18,20 +18,20 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Large files can be uploaded in parts."
     choices:
-      - "大きなファイルは、分けてアップロードできる"
       - "大きなファイルは、分けてアップロードしなければならない"
       - "大きなファイルは、分けてアップロードされた"
+      - "大きなファイルは、分けてアップロードできる"
       - "大きなファイルが、ほかのファイルを分けてアップロードする"
-    answer: 0
-    explanation_ja: "can be + 過去分詞は「〜されることができる」、つまり「〜できる」。in parts は「いくつかに分けて」。2 つめは must be uploaded、3 つめは were uploaded の意味。4 つめはファイルがアップロードする側になっていて、受動態の読み方として誤り。"
-    mistake_ja: "can を「しなければならない」と強く読みすぎて 2 つめを選ぶことがある。can は「できる（してもよい）」で、義務ではない。"
+    answer: 2
+    explanation_ja: "can be + 過去分詞は「〜されることができる」、つまり「〜できる」。in parts は「いくつかに分けて」。「アップロードしなければならない」は must be uploaded、「アップロードされた」は were uploaded の意味。「ほかのファイルを分けてアップロードする」はファイルがアップロードする側になっていて、受動態の読み方として誤り。"
+    mistake_ja: "can を「しなければならない」と強く読みすぎて 「分けてアップロードしなければならない」を選ぶことがある。can は「できる（してもよい）」で、義務ではない。"
   - key: who-clears-cache
     type: choice
     source: docs
     prompt_ja: "この文で、キャッシュを消すのは何ですか。"
     sentence: "The cache is cleared by the cleanup job every night."
-    choices: ["毎晩動く片付けのジョブ", "キャッシュ自身", "利用者", "この文からは分からない"]
-    answer: 0
+    choices: ["キャッシュ自身", "毎晩動く片付けのジョブ", "利用者", "この文からは分からない"]
+    answer: 1
     explanation_ja: "受動態の by ~ は「する側」。by the cleanup job とあるので、消すのは片付けのジョブ（cleanup job）。キャッシュは消される側。by があるので「分からない」ではない。"
     mistake_ja: "主語の The cache を、動作をする側だと思いやすい。be 動詞 + 過去分詞の文の主語は、される側。"
   - key: team-used-to-json
@@ -40,21 +40,21 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Our team is used to working with JSON, so YAML might take some time."
     choices:
-      - "チームは JSON で作業するのに慣れているので、YAML には少し時間がかかるかもしれない"
       - "チームは以前 JSON で作業していたが、今は YAML を使っている"
       - "JSON はチームの作業に使われるので、YAML は時間がかかる"
       - "チームは JSON を使って作業する時間を、YAML に使った"
-    answer: 0
-    explanation_ja: "主語が人（Our team）で、to の後ろが -ing（working）なので、be used to + -ing の「〜に慣れている」。2 つめは used to + 原形（以前は〜していた）、3 つめは is used to + 原形（〜するのに使われる）と取り違えた読み方。"
-    mistake_ja: "used を「使われる」とだけ覚えていると、3 つめのように読みやすい。主語が人で、to の後ろが -ing なら「慣れている」。"
+      - "チームは JSON で作業するのに慣れているので、YAML には少し時間がかかるかもしれない"
+    answer: 3
+    explanation_ja: "主語が人（Our team）で、to の後ろが -ing（working）なので、be used to + -ing の「〜に慣れている」。「以前 JSON で作業していた」は used to + 原形（以前は〜していた）、「JSON はチームの作業に使われる」は is used to + 原形（〜するのに使われる）と取り違えた読み方。"
+    mistake_ja: "used を「使われる」とだけ覚えていると、「JSON はチームの作業に使われる」のように読みやすい。主語が人で、to の後ろが -ing なら「慣れている」。"
   - key: email-has-been-sent
     type: choice
     source: docs
     context_ja: 登録の画面のメッセージ
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "A verification email ____ to your address. Please check your inbox."
-    choices: ["has sent", "has been sent", "has been sending", "has send"]
-    answer: 1
+    choices: ["has been sent", "has sent", "has been sending", "has send"]
+    answer: 0
     explanation_ja: "メールは送られる側なので、受動態にする。「もう送られて、今受信箱にある」ことを伝えるので、has been + 過去分詞の has been sent。has sent は「メールが何かを送った」という能動態、has been sending は「メールがずっと送り続けている」、has send は has の後ろが過去分詞になっていない。"
     mistake_ja: "has を見て完了の形だと分かっても、been を入れ忘れて has sent を選びやすい。has sent は能動態で、メールが送る側になってしまう。"
   - key: error-returned-when

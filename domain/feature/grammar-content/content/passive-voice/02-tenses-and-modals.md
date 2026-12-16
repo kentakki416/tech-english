@@ -50,8 +50,8 @@ exercises:
     source: code_comment
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "This value ____ before the request is sent."
-    choices: ["must validate", "must be validated", "must validated", "must be validating"]
-    answer: 1
+    choices: ["must validate", "must validated", "must be validated", "must be validating"]
+    answer: 2
     explanation_ja: "値（value）は何かを検証する側ではなく、検証される側なので、助動詞 + be + 過去分詞の must be validated（検証されなければならない）にする。must validate は「値が何かを検証しなければならない」という能動態。must validated は、助動詞の後ろに原形が無いので文の形にならない。must be validating は「値が検証している最中でなければならない」という意味になる。"
     mistake_ja: "日本語の「検証しなければならない」につられて must validate を選びやすい。日本語では主語を書かずに言えるが、英語の主語は This value なので、値が「される」側の形にする。"
   - key: keys-will-be-revoked
@@ -61,13 +61,13 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "The old API keys will be revoked on March 1."
     choices:
-      - "古い API キーは、3 月 1 日に無効にされる（これからの予定）"
       - "古い API キーは、3 月 1 日に無効にされた（もう終わったこと）"
+      - "古い API キーは、3 月 1 日に無効にされる（これからの予定）"
       - "古い API キーが、3 月 1 日にほかのキーを無効にする"
       - "古い API キーは、3 月 1 日までは無効にできない"
-    answer: 0
-    explanation_ja: "will be + 過去分詞は「これから〜される」。revoke は「（権限や鍵を）取り消す・無効にする」で、古い API キーは無効に「される」側。2 つめは過去（were revoked）の意味、3 つめは能動態（The old keys will revoke ...）の意味、4 つめは cannot be revoked until ... の意味になる。"
-    mistake_ja: "revoked が -ed の形なので、過去のことだと思って 2 つめを選びやすい。時制は過去分詞ではなく、その前の will be が決める。"
+    answer: 1
+    explanation_ja: "will be + 過去分詞は「これから〜される」。revoke は「（権限や鍵を）取り消す・無効にする」で、古い API キーは無効に「される」側。「無効にされた」は過去（were revoked）の意味、「ほかのキーを無効にする」は能動態（The old keys will revoke ...）の意味、「3 月 1 日までは無効にできない」は cannot be revoked until ... の意味になる。"
+    mistake_ja: "revoked が -ed の形なので、過去のことだと思って 「無効にされた（もう終わったこと）」を選びやすい。時制は過去分詞ではなく、その前の will be が決める。"
   - key: overridden-by-env
     type: reorder
     source: docs
