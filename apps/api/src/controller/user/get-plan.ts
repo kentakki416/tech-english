@@ -63,7 +63,7 @@ export class UserGetPlanController {
       },
       ends_at: plan.endsAt === null ? null : plan.endsAt.toISOString(),
       entitlements: convertEntitlementsToResponse(plan.entitlements),
-      is_promo_pro: plan.isPromoPro,
+      is_promo_pro: plan.isPromoOnlyPro,
       plan: plan.plan,
       plans: plan.plans.map(({ entitlements, plan: planName }) => ({ entitlements: convertEntitlementsToResponse(entitlements), plan: planName })),
       subscription: plan.subscription === null

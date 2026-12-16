@@ -39,7 +39,7 @@ export type UserPlanView = ResolvedPlan & {
     promoEndsAt: Date | null
   }
   entitlements: Entitlements
-  isPromoPro: boolean
+  isPromoOnlyPro: boolean
   plans: { entitlements: Entitlements, plan: Plan }[]
   /**
    * 決済（Stripe）の購読。無ければ null
@@ -89,7 +89,7 @@ export const getUserPlan = async (
     },
     endsAt: resolvedPlan.endsAt,
     entitlements,
-    isPromoPro: isPromoOnlyPro({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }),
+    isPromoOnlyPro: isPromoOnlyPro({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }),
     plan: resolvedPlan.plan,
     plans: PLANS.map(plan => ({ entitlements: getEntitlements(plan), plan })),
     subscription: subscription !== null && subscription.source === "stripe" && subscription.endsAt !== null && subscription.billingInterval !== null
