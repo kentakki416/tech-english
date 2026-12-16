@@ -13,7 +13,7 @@ import {
   type SubmitAttemptRequest,
 } from "@repo/api-schema"
 
-import { PassageReader, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
+import { PASSAGE_GUTTER_WIDTH, PassageReader, type ReaderReadAloud } from "@/components/features/passage/PassageReader"
 import { useWordCard, WordCard } from "@/components/features/passage/WordCard"
 import {
   READ_ALOUD_BAR_GAP,
@@ -663,7 +663,7 @@ const styles = StyleSheet.create({
     borderColor: THEME_COLORS.line,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 6,
-    marginLeft: 40,
+    marginLeft: PASSAGE_GUTTER_WIDTH,
     marginTop: 16,
     paddingTop: 12,
   },

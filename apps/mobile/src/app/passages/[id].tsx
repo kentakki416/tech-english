@@ -13,12 +13,17 @@ import { appStyles } from "@/components/ui/app-styles"
 import { AppBackdrop } from "@/components/ui/AppBackdrop"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { readAttemptProgress } from "@/features/attempt/attempt-progress"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { useAttemptStore } from "@/features/attempt/attempt.store"
 import { passageApi } from "@/features/passage/passage.api"
 import { formatSeconds } from "@/libs/format"
+
+/**
+ * 「閉じる」の文字の行の高さ
+ */
+const CLOSE_LINE_HEIGHT = 22
 
 type ResumeSummary = {
   answeredCount: number
@@ -139,7 +144,7 @@ export default function PassageStartScreen() {
       <AppBackdrop />
       <View style={styles.grabber} />
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={closePassageStart}>
+        <Pressable accessibilityRole="button" style={styles.closeTouchArea} onPress={closePassageStart}>
           <Text style={styles.close}>閉じる</Text>
         </Pressable>
       </View>
@@ -247,6 +252,17 @@ const styles = StyleSheet.create({
   close: {
     color: THEME_COLORS.fgMuted,
     fontSize: 15,
+    lineHeight: CLOSE_LINE_HEIGHT,
+  },
+  /**
+   * 並びの中では文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  closeTouchArea: {
+    alignItems: "flex-end",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - CLOSE_LINE_HEIGHT) / 2,
+    minWidth: MIN_TOUCH_SIZE,
   },
   content: {
     padding: 20,
@@ -289,10 +305,14 @@ const styles = StyleSheet.create({
     marginTop: 8,
     width: 40,
   },
+  /**
+   * 「閉じる」の押せる範囲が下の本文にはみ出すので、本文より上に重ねる
+   */
   header: {
     alignItems: "flex-end",
     paddingHorizontal: 16,
     paddingTop: 8,
+    zIndex: 1,
   },
   message: {
     color: THEME_COLORS.fg,

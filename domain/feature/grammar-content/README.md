@@ -206,6 +206,7 @@ figures:
 | `fill_blank`（穴埋め） | `sentence`（空所 `____` を 1 つ）・`accepted` | `accepted` に正解になる言い方をすべて書く。大文字小文字・全角と半角・`’` と `'`・`−`（U+2212）と `-`・空白・末尾のピリオドをならすと重複するものは書かない。かな・漢字・和文の記号（`ー`・`。` など）は書かない（web がその答えを送らないので、誰も正解できない） |
 
 - 4 択の正解の位置（`answer`）は 0〜3 に散らす。章の 4 択（節と章末テストを合わせて）の正解が 1 つの位置に 40% より多く寄ると注意（`WARN`）が出る（学ぶ人が位置で当てられないようにするため）。直すときは選択肢を並べ替えて `answer` を合わせる。4 択が 2 問以下の章は見ない（どう並べても 50% 以上になるため）
+- 4 択の解説（`explanation_ja`）・よくある間違い（`mistake_ja`）・ヒント（`hint_ja`）では、選択肢を位置（「2 つめ」「3 番目」「選択肢 A」「最初の選択肢」など）で指さず、選択肢の文（またはその一部）を「」で引く（「2 つめは過去の意味」と書かず、`「were revoked」は過去の意味` と書く）。web は選択肢を人ごとに並べ替えて出すので、位置で指すと画面の並びと食い違い、誤った理由を読ませるため。空所・文・手順・引数の番号は「1 つめの空所」「2 つめの文」のように、後ろに何の番号かを書く。位置の言葉があると注意（`WARN`）が出る
 - 4 択の `sentence` に空所が無くてもよい（「この文の主語はどれ」「この文の意味として正しいもの」）。画面は文をそのまま出し、`prompt_ja` を問いにする
 - 並べ替えの語に句読点を付けてよい（`default,` / `production.`）。文の切れ目を示して、正解を 1 つに絞れる
 
@@ -264,7 +265,7 @@ pnpm --filter @repo/grammar-content test    # 検査のテストと、content/ �
 pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を書く。挿絵は見ない
 ```
 
-エラーと注意は、ファイルと場所つきの日本語の文で出る。`:50行` はファイルの行（エディタの行番号。YAML の項目と節の本文のエラーに付く。欄が無いときは、その欄を書く設問・例文・図の始まりの行）、`#` の後ろは設問のキーか例文・図の `id`、文に出る英字の名前（`answer`・`choices` など）は YAML の欄の名前、行の最後の括弧はエラーの種類。
+エラーと注意は、ファイルと場所つきの日本語の文で出る。`:50行` はファイルの行（エディタの行番号。YAML の項目と節の本文のエラーに付く。欄が無いときは、その欄を書く設問・例文・図の始まりの行）、`#` の前が `passive-voice.practice` の形なら節のキー（章末テストは `passive-voice.test`）、`#` の後ろは設問のキーか例文・図の `id`、文に出る英字の名前（`answer`・`choices` など）は YAML の欄の名前、行の最後の括弧はエラーの種類。
 
 ```text
 [ERROR] passive-voice/01-basics.md:44行#error-thrown: mistake_ja が無い（必ず書く）（schema_invalid）
@@ -274,6 +275,7 @@ pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を
 [ERROR] passive-voice/01-basics.md:80行: 使えない記法: 見出しと読めない # で始まる行（半角の ## か ### の後に半角の空白を入れる）（unsupported_syntax）
 [WARN] passive-voice/01-basics.md#tokens-cleared: code の中に英文がそのまま入っていない（code_without_sentence）
 [WARN] passive-voice: 4 択の正解が answer: 0 に寄っている（13 問中 8 問、62%）。どの位置も 40% までになるように選択肢を並べ替えて、answer を直す（choice_answer_skewed）
+[WARN] passive-voice.practice#request-rejected-full: explanation_ja が選択肢を位置で指している（「2 つめ」「4 つめ」）。画面は選択肢を並べ替えて出すので、選択肢の文（またはその一部）を「」で引いて指す（choice_position_word）
 ```
 
 - `ERROR` が 1 つでもあれば exit 1（build・テストも落ちる）

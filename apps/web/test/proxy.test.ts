@@ -70,9 +70,58 @@ describe("proxy", () => {
       expect(readRedirectPath(response)).toBeNull()
       expect(response.headers.get("x-middleware-next")).toBe("1")
     })
+
+    it("ログインしている人が法務の文書の頁を開くと、URL を変えずにログインしている人の版を返す", async () => {
+      const response = await proxy(buildRequest("/legal/terms", { app_access_token: buildAccessTokenExpiringIn(600) }))
+
+      expect(readRedirectPath(response)).toBeNull()
+      expect(response.headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/legal/signed-in/terms")
+    })
+
+    it("access token の期限が近く、refresh token で更新できた人が法務の文書の頁を開くと、新しい cookie を付けてログインしている人の版を返す", async () => {
+      refreshAuthTokens.mockResolvedValue({ accessToken: "new-access", kind: "refreshed", refreshToken: "new-refresh" })
+
+      const response = await proxy(buildRequest("/legal/privacy", { app_access_token: buildAccessTokenExpiringIn(30), app_refresh_token: "old-refresh" }))
+
+      expect(response.headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/legal/signed-in/privacy")
+      expect(response.headers.get("set-cookie")).toContain("app_access_token=new-access")
+    })
+
+    it("ログインしていない人が法務の文書の頁を開くと、そのまま通す", async () => {
+      const response = await proxy(buildRequest("/legal/terms"))
+
+      expect(response.headers.get("x-middleware-rewrite")).toBeNull()
+      expect(response.headers.get("x-middleware-next")).toBe("1")
+    })
+
+    it("ログインしている人が法務の文書の頁でないパスを開くと、そのまま通す", async () => {
+      const response = await proxy(buildRequest("/try", { app_access_token: buildAccessTokenExpiringIn(600) }))
+
+      expect(response.headers.get("x-middleware-rewrite")).toBeNull()
+      expect(response.headers.get("x-middleware-next")).toBe("1")
+    })
   })
 
   describe("異常系", () => {
+    it.each([
+      ["ログインしていない人", {}],
+      ["ログインしている人", { app_access_token: buildAccessTokenExpiringIn(600) }],
+    ])("%sが法務のログインしている人の版のパスを直接開くと、同じ文書の頁へ移す", async (_, cookies) => {
+      const response = await proxy(buildRequest("/legal/signed-in/terms", cookies))
+
+      expect(response.status).toBe(307)
+      expect(readRedirectPath(response)).toBe("/legal/terms")
+    })
+
+    it("refresh token が使えない人が法務の文書の頁を開くと、cookie を消してログインしていない人の版を返す", async () => {
+      refreshAuthTokens.mockResolvedValue({ kind: "rejected" })
+
+      const response = await proxy(buildRequest("/legal/terms", { app_refresh_token: "revoked-refresh" }))
+
+      expect(response.headers.get("x-middleware-rewrite")).toBeNull()
+      expect(response.headers.get("set-cookie")).toContain("app_refresh_token=;")
+    })
+
     it.each([
       ["ほかのサイト", "%2F%2Fevil.example"],
       ["ログイン画面（移り続けないため）", "%2Fsign-in%3Fredirect%3D%252Fsign-in"],

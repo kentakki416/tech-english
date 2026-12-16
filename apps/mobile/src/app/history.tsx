@@ -9,7 +9,7 @@ import type { LearningRecordAttemptResponse } from "@repo/api-schema"
 import { appStyles } from "@/components/ui/app-styles"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
 import { formatDateHeading, formatSeconds } from "@/libs/format"
 
@@ -110,7 +110,7 @@ export default function HistoryScreen() {
   return (
     <SafeAreaView edges={["top"]} style={appStyles.screen}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" hitSlop={8} style={styles.back} onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" style={styles.back} onPress={() => router.back()}>
           <Ionicons color={THEME_COLORS.fgMuted} name="chevron-back" size={18} />
           <Text style={styles.backText}>マイページ</Text>
         </Pressable>
@@ -174,6 +174,7 @@ const styles = StyleSheet.create({
   back: {
     alignItems: "center",
     flexDirection: "row",
+    height: MIN_TOUCH_SIZE,
     width: HEADER_SIDE_WIDTH,
   },
   backText: {
