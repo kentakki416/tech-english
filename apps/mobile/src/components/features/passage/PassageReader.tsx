@@ -151,10 +151,15 @@ type SegmentTextProps = {
 const DEFAULT_FONT_SIZE = 17
 
 /**
- * 左の欄（段落番号・「訳」・段落の再生ボタン）の幅と、本文との間
+ * 左の欄（段落番号・「訳」・段落の再生ボタン）の幅。「訳」と再生ボタンの押せる範囲を左の欄の中に収める
+ * （右の本文にはみ出すと行の先頭の単語が押せなくなり、左にはみ出すと本文の一覧の左に余白が無い画面で切れるため）
  */
-const GUTTER_WIDTH = 40
-const GUTTER_PADDING_RIGHT = 10
+export const PASSAGE_GUTTER_WIDTH = MIN_TOUCH_SIZE
+
+/**
+ * 左の欄の右の余白（本文との間）
+ */
+const GUTTER_PADDING_RIGHT = 14
 
 const GUTTER_GAP = 6
 
@@ -166,7 +171,7 @@ const GUTTER_BUTTON_SIZE = 20
 /**
  * 左の欄の左端から「訳」と段落の再生ボタンの見た目までの幅
  */
-const GUTTER_BUTTON_LEFT = GUTTER_WIDTH - GUTTER_PADDING_RIGHT - GUTTER_BUTTON_SIZE
+const GUTTER_BUTTON_LEFT = PASSAGE_GUTTER_WIDTH - GUTTER_PADDING_RIGHT - GUTTER_BUTTON_SIZE
 
 /**
  * scrollToIndex でブロックを出すときの上の余白（ブロックを画面の上端に貼り付けない）。
@@ -638,23 +643,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 12,
   },
-  /**
-   * 「訳」と段落の再生ボタンの押せる範囲が右の本文にはみ出すので、本文より上に重ねる
-   */
   gutter: {
     alignItems: "flex-end",
     gap: GUTTER_GAP,
     paddingRight: GUTTER_PADDING_RIGHT,
     paddingTop: 6,
-    width: GUTTER_WIDTH,
-    zIndex: 1,
+    width: PASSAGE_GUTTER_WIDTH,
   },
   gutterHeading: {
     paddingTop: 8,
   },
   /**
-   * 並びの中では GUTTER_BUTTON_SIZE 四方を占め、押せる範囲のはみ出した分は上下と右の本文に重ねる。
-   * 左には左の欄の左端までしか広げない（本文の一覧は範囲の外を切るので、一覧の左に余白が無いと、はみ出した分を押せないため）
+   * 並びの中では GUTTER_BUTTON_SIZE 四方を占め、押せる範囲は左の欄の幅いっぱいに広げ、上下のはみ出した分は重ねる
    */
   gutterTouchArea: {
     alignItems: "flex-start",

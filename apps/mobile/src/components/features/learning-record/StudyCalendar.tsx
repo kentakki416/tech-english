@@ -260,6 +260,9 @@ export function StudyCalendar({
             <View style={styles.weeks}>
               {weeks.map((week, weekIndex) => (
                 <View key={weekIndex} style={styles.week}>
+                  {/**
+                    * 1 年の日のマスは MIN_TOUCH_SIZE にしない。同じ日は「今月」の表示のマスと前の月・次の月で選べるため
+                    */}
                   {week.map((day, dayIndex) => day === null ? (
                     <View key={`blank-${dayIndex}`} style={styles.cell} />
                   ) : (
@@ -268,7 +271,6 @@ export function StudyCalendar({
                       accessibilityLabel={buildDayCellLabel(day.date, day)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: day.date === selectedDate }}
-                      hitSlop={2}
                       style={[
                         styles.cell,
                         { backgroundColor: getHeatColor(day.level) },

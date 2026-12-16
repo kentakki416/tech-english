@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 
 import type { PassageAttributionResponse, ResultQuestion, ResultWordLookup, SubmittedAttempt } from "@repo/api-schema"
 
+import { PASSAGE_GUTTER_WIDTH } from "@/components/features/passage/PassageReader"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { appStyles } from "@/components/ui/app-styles"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
@@ -320,7 +321,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   passageCaption: {
-    marginLeft: 40,
+    marginLeft: PASSAGE_GUTTER_WIDTH,
   },
   passageHeading: {
     borderColor: THEME_COLORS.line,
