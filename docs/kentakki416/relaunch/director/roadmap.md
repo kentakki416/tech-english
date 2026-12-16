@@ -1001,10 +1001,18 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 
 ### M4-6c 技術の語の短い意味に文脈に合う訳を入れる（#280 の follow-up）
 
-- 目的：短い意味は一般の英和辞書の前の語義から作るので、技術の文脈の訳が入らない語がある（`switch` の「スイッチ」は 4 つ目の語義、escape hatch の `hatch` は「…をかえす、…を企てる、かえる」。D130 (3)）
-- 範囲：デザイナ・教材の担当と決める（技術の語の訳を上書きで持つ、本文の用語集に足す、など）。domain の短くする関数・api・教材のどこで持つかも決める
-- 完了条件：`switch`・`hatch` など 5 語で、単語帳のカードの裏と読解の結果の「調べた単語」の短い意味に技術の文脈の訳が出る
-- 依存：M4-6b（#280） ／ 並行：✅
+- 目的：短い意味は一般の英和辞書（EJDict-hand）の前の語義から作るので、技術の訳が入らない語が多い（`switch`「しなやかな小枝、むち打つこと、変更」、escape hatch の `hatch`「…をかえす、…を企てる、かえる」、`commit`「…を犯す、…を委託する、…を収容する」、`queue`「弁髪、列、列を作って待つ」。D130 (3)・D177 (1)）
+- 範囲：domain と api（D177）
+  - domain：`const/dictionary.ts`（`IRREGULAR_WORD_FORMS` の隣）に、見出し語 → 技術の文脈の短い意味の表を置く。`shortenDictionaryMeaning` と `shortenWordLookupMeaning` に見出し語を渡し、表にあればその訳を返す（無ければ今のまま）
+  - api：見出し語を渡すだけ（辞書の引き〈`dictionary-service.ts`〉・単語帳のカード〈`build-vocabulary-card.ts`〉・挑戦の結果の調べた単語〈`attempt-service.ts`〉）。`meaning_ja`（全部の意味）・api の契約・web・mobile・札「英和辞書（一般的な意味）」は変えない。用語集と最初の束の語も今のまま
+  - 表の中身：60〜100 語。`dictionary_entries` テーブルにある語で、技術文書によく出て、今の短い意味に技術の訳が無いもの（候補の例：commit・merge・branch・fork・patch・deploy・release・bundle・compile・parse・render・mount・lint・mock・stub・hook・handle・switch・hatch・queue・stack・heap・thread・hash・cache・token・key・node・root・port・socket・pipe・shell・client・server・driver・payload・wrapper・layer・frame・field・array・string・instance・scope・state・trigger・lock・bug・library・module・package・framework・header・route・default・override・dispatch・fetch・dump・leak・boot・log・container・image・proxy・buffer・schema・migration・seed・fixture・legacy・revert・squash・stage・tag・bucket・chunk・canary・staging）
+  - 1 行の書き方：技術の訳を先に、`SHORT_MEANING_MAX_LENGTH`（20 文字）以内・3 つまで・「、」区切り・辞書の記号なし。技術文書でも使う一般の訳は後ろに残す（switch「切り替える、スイッチ」）。句でしか技術の意味にならない語は句での意味を入れる（hatch は escape hatch の「抜け道」）。最初の束にもある語（ship・flag・spawn・invoke・emit・flush・hang・issue）は束の `meaning_ja` と食い違わないようにする
+- 完了条件：
+  - domain のテスト：`switch`・`hatch`・`commit`・`queue`・`hash` で表の訳が出る。表に無い語は今と同じ。表のどの行も見出し語が小文字で前後の空白が無く、訳が 20 文字以内で辞書の記号（『』《》〈〉）を含まない
+  - api のテスト：辞書の引き・単語帳のカード・挑戦の結果の調べた単語で、`switch` の `short_meaning_ja` が表の訳になり、`meaning_ja` は辞書の全文のまま
+  - 375px で、単語帳のカードの裏と読解の結果の「調べた単語」に 5 語の技術の訳が出ているスクリーンショット（web だけ。mobile は api の値を出すだけで変えない）
+  - 表の全行を相互レビューとディレクタ A が読む（オーナーの確認は待たない。D177 (5)）
+- 依存：M4-6b（#280） ／ 並行：✅。**D177 で範囲を決めた（2026-12-16）**
 
 ### M4-9 単語帳の新しい単語の 1 日の上限（D84 (2) (b)）
 
@@ -1201,12 +1209,15 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 完了条件：`min` と `prd` の両方に #317 の後の api が出たことを確かめてから外す。`evidence` の無い応答がスキーマで落ちるテスト
 - 依存：M5-7c（#317）、#317 の api のデプロイ（`min`・`prd`） ／ 並行：✅
 
-### M5-7d 読めない body をレート制限の前で返す件（#315 の follow-up。候補）
+### M5-7d 読めない body をレート制限の前で返す件（#315 の follow-up。決定のみ）
 
 - 目的：api は `express.json()` をレート制限（`apiRateLimiter`）より前に登録している（refresh の body の refresh token でユーザーを見分けるため）。#315 で読めない body を 400・413・415 で返すようにしたが、これらはレート制限に数えられない。ログインせずに送れる口へ壊れた body を大量に送られても、api の中では止まらない
-- 範囲：infra。api の中の並びは変えず、api の前で数える（`min` は API Gateway のスロットリング、`dev`・`prd` は ALB に WAF のレート制限のルールを付けるか）。方式と費用（WAF の月額）は統括とオーナーが決める
-- 完了条件：どこで数えるかの決定を `decisions.md` に書く。作るなら、同じ IP から上限を超えて送ると api に届く前に 429 になることを dev で確かめる
-- 依存：M5-7a（#315）、M5-7b（利用者の IP） ／ 並行：✅。公開（M7-3）の前に要るかは統括が決める
+- 決定（D178）：**作らない。公開（M7-3）の前には要らない**
+  - 読めない body は DB・Redis を引く前に返り、数えて 429 にしても body を読んだ後なので重さはほぼ変わらない。壊れた body は api を直接呼ぶ人からしか来ない（web は自分で組み立てた JSON を送る）
+  - `min` は API Gateway のステージ全体のスロットリング（50 rps・バースト 100）と Lambda の予約同時実行数が、読めない body も含めて api の前で数えている。足すものは無い（IP ごとではない。HTTP API には WAF を付けられない）
+  - `dev`・`prd` の ALB に WAF は付けない（1 つの ALB で月 約 $6、2027-02 からは約 $7.30、ほかに検査 100 万件ごとに $0.60。web の要求を除く作りも要る）
+- 見直す条件：ログで 1 つの IP からの 400・413・415 が続く、`prd` で公開する、M5-7b が入った後。まず費用のかからない案（M5-7b の利用者の IP で数えるようにして、全体の制限を `express.json()` より前に移す）を見て、WAF はオーナーに諮る
+- 依存：M5-7a（#315）、M5-7b（利用者の IP） ／ 並行：✅。**D178 で決定（2026-12-16。作らない）**
 
 ## M6 進捗と予定
 
