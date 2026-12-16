@@ -23,7 +23,7 @@ const buildEntry = (id: number, headword: string): DictionaryEntry => ({
 describe("generateLookupCandidates", () => {
   describe("正常系", () => {
     it.each([
-      ["-ies → y（小文字にする）", "Libraries", ["libraries", "library", "librari", "librarie"]],
+      ["-ies → y（小文字にする。母音で終わる語幹 librari は e を補ったものを先に）", "Libraries", ["libraries", "library", "librarie", "librari"]],
       ["-ed → なし（render は子音 + 母音 + 子音で終わるので e を補ったものを先に）", "rendered", ["rendered", "rendere", "render"]],
       ["-ed → e（語頭の母音 + 子音で終わる us より use を先に）", "used", ["used", "use", "us"]],
       ["-ing → 子音の重なりを 1 つに", "running", ["running", "runn", "runne", "run"]],
@@ -31,22 +31,33 @@ describe("generateLookupCandidates", () => {
       ["-ing → なし（母音で終わる語幹は補わないものを先に: doe より do）", "doing", ["doing", "do", "doe"]],
       ["-ing → なし（子音が 2 つで終わる語幹は補わないものを先に: singe より sing）", "singing", ["singing", "sing", "singe"]],
       ["-ed → 子音の重なりを 1 つに", "stopped", ["stopped", "stopp", "stoppe", "stop"]],
-      ["-ied → y", "applied", ["applied", "apply", "appli", "applie"]],
+      ["-ed → e（母音で終わる語幹は e を補ったものを先に: ti より tie）", "tied", ["tied", "tie", "ti"]],
+      ["-ied → y", "applied", ["applied", "apply", "applie", "appli"]],
       ["-es → なし・e（-s を外したもの）", "codes", ["codes", "code", "cod"]],
       ["-es → なし（-ss の語は -es を外したものを先に）", "passes", ["passes", "pass", "passe"]],
+      ["-es → なし（x で終わる語幹は -es を外したものを先に）", "boxes", ["boxes", "box", "boxe"]],
+      ["-es → なし（ch で終わる語幹）", "watches", ["watches", "watch", "watche"]],
+      ["-es → なし（o で終わる語幹）", "goes", ["goes", "go", "goe"]],
+      ["-es → e（s・x・z・ch・sh・o 以外で終わる語幹は e を補ったものを先に: rout より route）", "routes", ["routes", "route", "rout"]],
+      ["-es → e（母音で終わる語幹: se より see）", "sees", ["sees", "see", "se"]],
       ["-s → なし", "effects", ["effects", "effect"]],
       ["-ss は -s を外さない", "class", ["class"]],
       ["-er → 子音の重なりを 1 つに", "bigger", ["bigger", "bigg", "bigge", "big"]],
-      ["-ier → y", "happier", ["happier", "happy", "happi", "happie"]],
-      ["-iest → y", "easiest", ["easiest", "easy", "easi", "easie"]],
+      ["-er → e（母音で終わる語幹は e を補ったものを先に）", "freer", ["freer", "free", "fre"]],
+      ["-ers → -s を外した形に語尾の規則を当てた候補を最後に", "browsers", ["browsers", "browser", "brows", "browse"]],
+      ["-ers → -s を外した形の -ier → y", "identifiers", ["identifiers", "identifier", "identify", "identifie", "identifi"]],
+      ["-ier → y", "happier", ["happier", "happy", "happie", "happi"]],
+      ["-iest → y", "easiest", ["easiest", "easy", "easie", "easi"]],
       ["-est → e", "latest", ["latest", "late", "lat"]],
       ["不規則変化（過去形）", "went", ["went", "go"]],
       ["不規則変化（複数形）", "children", ["children", "child"]],
       ["不規則変化（比較級）の後に語尾の規則", "better", ["better", "good", "bett", "bette", "bet"]],
       ["不規則変化 → 語尾の規則の順（is は -s を外すと 1 文字なので作らない）", "is", ["is", "be"]],
+      ["PREFERRED_WORD_FORM_BASES の原形を見出し語そのままより先に（語尾の規則では rout と route を決められない）", "routing", ["route", "routing", "rout"]],
+      ["PREFERRED_WORD_FORM_BASES の原形を見出し語そのままより先に（変化形が略語の見出し語）", "uses", ["use", "uses", "us"]],
       ["末尾の 's を除く", "React's", ["react"]],
       ["’ は ' として扱う", "React’s", ["react"]],
-      ["末尾の ' を除く", "users'", ["users", "user"]],
+      ["末尾の ' を除く（-ers なので -s を外した形の候補も最後に付く）", "users'", ["users", "user", "use", "us"]],
       ["語の途中の ' は残す", "don't", ["don't"]],
       ["Object.prototype のキーは不規則変化として拾わない", "constructor", ["constructor"]],
       ["語尾の規則に当てはまらなければ見出し語だけ", "xyzzy", ["xyzzy"]],
@@ -111,6 +122,31 @@ describe("pickFirstEntry", () => {
       const entries = headwords.map((headword, index) => buildEntry(index + 1, headword))
 
       expect(pickFirstEntry(generateLookupCandidates(word), entries)?.headword).toBe(expected)
+    })
+
+    it.each([
+      ["routes", "route"],
+      ["routing", "route"],
+      ["router", "route"],
+      ["routed", "route"],
+      ["Routing", "route"],
+      ["uses", "use"],
+      ["sees", "see"],
+      ["tied", "tie"],
+      ["ranges", "range"],
+      ["links", "link"],
+      ["seconds", "second"],
+      ["routers", "route"],
+      ["browsers", "browse"],
+    ])("別の語の見出し語（rout・略語の uses・se・ti・rang・links・seconds）を含む辞書でも %s は %s を引く", (word, expected) => {
+      const headwords = ["rout", "route", "uses", "us", "use", "se", "see", "ti", "tie", "rang", "range", "links", "link", "seconds", "second", "browse"]
+      const entries = headwords.map((headword, index) => buildEntry(index + 1, headword))
+
+      expect(pickFirstEntry(generateLookupCandidates(word), entries)?.headword).toBe(expected)
+    })
+
+    it("PREFERRED_WORD_FORM_BASES の語でも、原形が辞書に無ければ見出し語そのままを引く", () => {
+      expect(pickFirstEntry(generateLookupCandidates("uses"), [buildEntry(1, "uses")])?.headword).toBe("uses")
     })
   })
 

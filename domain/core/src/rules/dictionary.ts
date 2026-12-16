@@ -1,4 +1,10 @@
-import { IRREGULAR_WORD_FORMS, SHORT_MEANING_MAX_GLOSSES, SHORT_MEANING_MAX_LENGTH, TECH_SHORT_MEANINGS } from "../const/dictionary"
+import {
+  IRREGULAR_WORD_FORMS,
+  PREFERRED_WORD_FORM_BASES,
+  SHORT_MEANING_MAX_GLOSSES,
+  SHORT_MEANING_MAX_LENGTH,
+  TECH_SHORT_MEANINGS,
+} from "../const/dictionary"
 import type { AttemptWordLookup } from "../types/attempt"
 import type { DictionaryEntry } from "../types/dictionary"
 
@@ -18,6 +24,16 @@ const SHORT_VOWEL_ENDING_PATTERN = /(?:^|[^aeiou])[aeiou][^aeiouwxy]$/
  * 語幹の末尾で同じ子音が重なっているか（runn・stopp）
  */
 const DOUBLED_CONSONANT_PATTERN = /([^aeiou])\1$/
+
+/**
+ * -es が語尾として付く語幹の末尾（s・x・z・ch・sh・o）。ほかの文字で終わる語幹の -es は、e で終わる原形に -s が付いたもの（routes → route、sees → see）
+ */
+const ES_SUFFIX_STEM_ENDING_PATTERN = /(?:[sxzo]|[cs]h)$/
+
+/**
+ * 語幹が母音で終わるか。e で終わる原形に -ed・-er・-est を付けると e が 1 つになるので、母音で終わる語幹は e を補ったものが原形のことが多い（tied → tie）
+ */
+const VOWEL_ENDING_PATTERN = /[aeiou]$/
 
 /**
  * 辞書を引く語を見出し語の形にそろえる。前後の空白を除いて小文字にし、’ を ' に、末尾の 's と ' を除いた語を返す（React's → react、users' → users）
@@ -41,15 +57,25 @@ const findIrregularBase = (word: string): string | null => findInWordTable(IRREG
 
 /**
  * e で始まる語尾（-es / -ed / -er / -est）と -ing を外した語幹から、辞書を引く原形の候補を並べる。語幹が MIN_STEM_LENGTH より短ければ空。
- * 外したままの語幹と e を補った語幹のどちらを先にするかは語幹の形で決め（SHORT_VOWEL_ENDING_PATTERN なら e を先に。
- * それ以外は外したままを先に: singing → sing、doing → do）、undoubleConsonant なら重なった子音を 1 つにしたものを最後に足す（running → run）
+ * prefersE か語幹が SHORT_VOWEL_ENDING_PATTERN に当たるなら e を補った語幹を先に、それ以外は外したままを先にし（singing → sing、doing → do）、
+ * undoubleConsonant なら重なった子音を 1 つにしたものを最後に足す（running → run）
  */
-const generateStemCandidates = (stem: string, undoubleConsonant: boolean): string[] => {
+const generateStemCandidates = (stem: string, options: { prefersE: boolean; undoubleConsonant: boolean }): string[] => {
   if (stem.length < MIN_STEM_LENGTH) return []
   const withE = `${stem}e`
-  const stemWithAndWithoutE = SHORT_VOWEL_ENDING_PATTERN.test(stem) ? [withE, stem] : [stem, withE]
-  const undoubledStems = undoubleConsonant && DOUBLED_CONSONANT_PATTERN.test(stem) ? [stem.slice(0, -1)] : []
+  const stemWithAndWithoutE = options.prefersE || SHORT_VOWEL_ENDING_PATTERN.test(stem) ? [withE, stem] : [stem, withE]
+  const undoubledStems = options.undoubleConsonant && DOUBLED_CONSONANT_PATTERN.test(stem) ? [stem.slice(0, -1)] : []
   return [...stemWithAndWithoutE, ...undoubledStems]
+}
+
+/**
+ * word が suffix（-ed / -er / -est）で終わるとき、suffix を外した語幹から原形の候補を返す（母音で終わる語幹は e を補ったものを先に）。
+ * suffix で終わらなければ空
+ */
+const generateEdErEstCandidates = (word: string, suffix: string): string[] => {
+  if (!word.endsWith(suffix)) return []
+  const stem = word.slice(0, -suffix.length)
+  return generateStemCandidates(stem, { prefersE: VOWEL_ENDING_PATTERN.test(stem), undoubleConsonant: true })
 }
 
 /**
@@ -64,12 +90,14 @@ const generateYCandidates = (word: string, suffix: string): string[] => {
 
 /**
  * 変化した語を、語尾の規則で原形に戻した候補を、辞書を引く順に並べる。
- * -ies → y / -es → なし・e（= -s を外したもの）/ -s → なし（-ss は除く）/ -ied → y / -ed → なし・e・子音の重なりを 1 つに /
- * -ing → なし・e・子音の重なりを 1 つに / -ier・-iest → y / -er・-est → なし・e・子音の重なりを 1 つに
+ * -ies → y / -es → なし・e（= -s を外したもの。s・x・z・ch・sh・o 以外で終わる語幹は e を先に）/ -s → なし（-ss は除く）/ -ied → y /
+ * -ing → なし・e・子音の重なりを 1 つに / -ier・-iest → y / -ed・-er・-est → なし・e（母音で終わる語幹は e を先に）・子音の重なりを 1 つに /
+ * -ers → -s を外した形に語尾の規則を当てた候補を最後に（browsers → browse、identifiers → identify）
  */
 const generateSuffixCandidates = (word: string): string[] => {
+  const esStem = word.slice(0, -2)
   const pluralCandidates = word.endsWith("es")
-    ? generateStemCandidates(word.slice(0, -2), false)
+    ? generateStemCandidates(esStem, { prefersE: !ES_SUFFIX_STEM_ENDING_PATTERN.test(esStem), undoubleConsonant: false })
     : word.endsWith("s") && !word.endsWith("ss") && word.length - 1 >= MIN_STEM_LENGTH
       ? [word.slice(0, -1)]
       : []
@@ -77,21 +105,32 @@ const generateSuffixCandidates = (word: string): string[] => {
     ...generateYCandidates(word, "ies"),
     ...pluralCandidates,
     ...generateYCandidates(word, "ied"),
-    ...(word.endsWith("ed") ? generateStemCandidates(word.slice(0, -2), true) : []),
-    ...(word.endsWith("ing") ? generateStemCandidates(word.slice(0, -3), true) : []),
+    ...generateEdErEstCandidates(word, "ed"),
+    ...(word.endsWith("ing") ? generateStemCandidates(word.slice(0, -3), { prefersE: false, undoubleConsonant: true }) : []),
     ...generateYCandidates(word, "ier"),
     ...generateYCandidates(word, "iest"),
-    ...(word.endsWith("er") ? generateStemCandidates(word.slice(0, -2), true) : []),
-    ...(word.endsWith("est") ? generateStemCandidates(word.slice(0, -3), true) : []),
+    ...generateEdErEstCandidates(word, "er"),
+    ...generateEdErEstCandidates(word, "est"),
+    /**
+     * -er の名詞の複数形（browsers・identifiers）は、-er の形（browser）が辞書に無いことが多いので、-s を外した形にも語尾の規則を当てる。
+     * 最後に置くのは、-s を外した形などが辞書にある語の引く見出し語を変えないため
+     */
+    ...(word.endsWith("ers") ? generateSuffixCandidates(word.slice(0, -1)) : []),
   ]
 }
 
 /**
- * 1 語の辞書を引く候補を、見出し語そのまま → 不規則変化の表の原形 → 語尾の規則で戻した原形の順に並べる
+ * 1 語の辞書を引く候補を、PREFERRED_WORD_FORM_BASES の原形 → 見出し語そのまま → 不規則変化の表の原形 → 語尾の規則で戻した原形の順に並べる
  */
 const generateWordCandidates = (word: string): string[] => {
+  const preferredBase = findInWordTable(PREFERRED_WORD_FORM_BASES, word)
   const irregularBase = findIrregularBase(word)
-  return [word, ...(irregularBase === null ? [] : [irregularBase]), ...generateSuffixCandidates(word)]
+  return [
+    ...(preferredBase === null ? [] : [preferredBase]),
+    word,
+    ...(irregularBase === null ? [] : [irregularBase]),
+    ...generateSuffixCandidates(word),
+  ]
 }
 
 /**
