@@ -37,7 +37,7 @@ describe("GET /api/dictionary", () => {
   describe("正常系", () => {
     it.each([
       ["Rendering", "render", "…を(…の状態に)する", "描画する、レンダリングする、表示する"],
-      ["running", "run", "『走る』,駆ける / 逃げる", "走る、逃げる"],
+      ["running", "run", "『走る』,駆ける / 逃げる", "実行する、動く、走る"],
       ["re-render", "render", "…を(…の状態に)する", "描画する、レンダリングする、表示する"],
       ["Render’s", "render", "…を(…の状態に)する", "描画する、レンダリングする、表示する"],
     ])("%s は原形の %s の意味を、全文と短い意味で 200 で返す", async (word, headword, meaningJa, shortMeaningJa) => {
