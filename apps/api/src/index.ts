@@ -616,7 +616,7 @@ if (env.NODE_ENV !== "production") {
   app.use("/media", mediaRouter({ audioDir: resolve(env.AUDIO_STORAGE_LOCAL_DIR) }))
 }
 /**
- * ログインしていない人の採点は web サーバーの IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
+ * ログインしていない人の採点は IP で数えるので、全体のレート制限より前に登録して別の上限（trialRateLimiter）で数える。
  * 同じ枠で数えると、採点を上限まで送られたときに、同じ IP で数えるログイン（/api/auth/github など）まで 429 になるため
  */
 mountTrialApi(

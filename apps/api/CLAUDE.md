@@ -146,8 +146,9 @@ admin の URL の取り込み（`POST /api/admin/url-import`・`/preview`）は 
 
 `apiRateLimiter`（`src/middleware/rate-limit.ts`）が API 全体に 1 分 300 回の上限をかける（in-memory でインスタンス単位）。`/api/health` と開発用の `/media` は limiter より前に登録して対象外にする。
 
-- **数え方**: Authorization の Bearer の access token を検証できれば `user:<userId>`、`POST /api/auth/refresh` は body の refresh token を検証できればそのユーザー、どちらも無い・検証できなければ `ip:<IP>`（`trust proxy` を反映した `req.ip`）。検証は `lib/jwt.ts` で署名と期限を見るだけで、DB / Redis は引かない
+- **数え方**: Authorization の Bearer の access token を検証できれば `user:<userId>`、`POST /api/auth/refresh` は body の refresh token を検証できればそのユーザー、どちらも無い・検証できなければ `ip:<IP>`。検証は `lib/jwt.ts` で署名と期限を見るだけで、DB / Redis は引かない
 - **理由**: web の Server Component・Route Handler・proxy からの呼び出しはすべて web サーバーの IP から来るため、IP だけで数えると全ユーザーで上限を分け合ってしまう。token の無い・検証できないリクエストは IP で数え、総当たりへの備えは弱めない
+- **IP**: web のサーバーが `x-web-client-ip`（利用者の IP）と `x-web-client-ip-secret`（`WEB_CLIENT_IP_SECRET`）を付けて呼び、秘密が合えばその IP、無い・違う・IP として読めなければ接続元の `req.ip`（`trust proxy` 1。ALB・API Gateway が付け足した X-Forwarded-For の末尾）。web は Vercel が入れる `x-vercel-forwarded-for` を利用者の IP として渡す。`WEB_CLIENT_IP_SECRET` の無い環境（手元の開発）は header を見ず、ログインしていない人の web 経由の呼び出しは web のサーバーの IP の 1 つの枠で数える。mobile は api を直接呼ぶので `req.ip` が利用者の IP
 - admin の API（`/api/admin/*`）のトークンは一般ユーザーの鍵では検証できないので、admin のサーバーの IP で数える（管理者は 1〜2 人なので 1 分 300 回で足りる）
 - refresh の body を読むので **`express.json()` より後に登録する**
 - IPv6 はアドレスごとに数える（express-rate-limit 7.x の既定と同じ。サブネットでまとめる `ipKeyGenerator` は 8.x から）

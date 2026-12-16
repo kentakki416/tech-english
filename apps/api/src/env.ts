@@ -145,6 +145,12 @@ const apiEnvSchema = z.object({
   STRIPE_SECRET_KEY: optionalNonEmptyString(z.string().regex(/^(sk|rk)_(test|live)_/)),
 
   STRIPE_WEBHOOK_SECRET: optionalNonEmptyString(z.string().startsWith("whsec_")),
+
+  /**
+   * web と共有する秘密（web の `WEB_CLIENT_IP_SECRET` と同じ値）。あれば、web のサーバーが同じ秘密と一緒に header で渡した利用者の IP で
+   * レート制限を数える。無ければその header を見ず、接続元の IP（`req.ip`）で数える。空文字は未設定と同じ
+   */
+  WEB_CLIENT_IP_SECRET: optionalNonEmptyString(z.string().min(32)),
 })
   /**
    * JWT の鍵 4 つのうち同じ値があれば起動を止める。写し間違えると、一般ユーザーのトークンが admin の API を通ったり、

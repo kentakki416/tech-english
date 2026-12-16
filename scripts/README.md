@@ -48,6 +48,7 @@
 | `LIVEKIT_HOST` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` / `LIVEKIT_WEBHOOK_SECRET` | 環境変数 | **要 export** |
 | `FRONTEND_URL` | 環境変数 | **要 export** |
 | `PLAN_PROMO_PRO_UNTIL` | 環境変数 | **要 export**（全員 Pro の期間の終わり。時差の付いた ISO 8601。api の secret_keys が参照し、production の api は無いと起動しない。設けないときは過去の日時） |
+| `WEB_CLIENT_IP_SECRET` | 無ければ生成（あれば触らない） | **自動生成**（web と共有する秘密。api の secret_keys が参照する。web〈Vercel〉の env にも同じ値を入れる） |
 | `JWT_*` / `NODE_ENV` / `PORT` 等 | （Terraform 投入済み、触らない） | - |
 
 特徴:

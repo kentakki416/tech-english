@@ -169,6 +169,7 @@ export FRONTEND_URL=https://my-app.com
 ```
 
 - [ ] admin の JWT の鍵（`JWT_ADMIN_ACCESS_SECRET` / `JWT_ADMIN_REFRESH_SECRET`）は、Secrets Manager に無ければこのスクリプトが生成して足す（あれば触らない）。新しい環境なら Terraform が初回 apply で入れるが、鍵を足す前に作った環境では Terraform では入らないので、① このスクリプト → ② Terraform apply → ③ deploy の順に行う（理由は [`docs/deploy/prd.md`](../deploy/prd.md#既存の環境に-admin-の認証を反映する順番)）
+- [ ] web と共有する秘密（`WEB_CLIENT_IP_SECRET`）も、Secrets Manager に無ければこのスクリプトが生成して足す。同じ値を web の Vercel の env にも入れる（[`docs/deploy/prd.md`](../deploy/prd.md#既存の環境に利用者の-ip-の秘密を反映する順番)）
 - [ ] `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` は admin の Google のサインインが使う（[`docs/deploy/prd.md`](../deploy/prd.md#phase-5-2-google-oauth-クライアントadmin-用)）
 
 ### 10. deploy workflow で ECR にイメージを push

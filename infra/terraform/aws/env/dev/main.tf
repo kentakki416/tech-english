@@ -232,6 +232,17 @@ resource "random_password" "jwt_admin_refresh_secret" {
   }
 }
 
+# web と api で共有する秘密。web のサーバーが api を呼ぶときに利用者の IP と一緒に送り、api は合うときだけその IP でレート制限を数える。
+# web (Vercel) の env にも同じ値を入れる。作り直したら web の値も同時に替える (ずれている間は web のサーバーの IP で数える)
+resource "random_password" "web_client_ip_secret" {
+  length  = 64
+  special = false
+
+  lifecycle {
+    ignore_changes = [length, special, override_special, min_lower, min_upper, min_numeric, min_special]
+  }
+}
+
 # DB マスターパスワードの初期値。新規環境の初回 apply でのみ実際に使われる。
 # 以降の実値は app secret 側が正 (modules/secrets の ignore_changes のため、
 # secret 側でローテーションしても Terraform は上書きしない)。
@@ -253,7 +264,7 @@ resource "random_password" "db_master" {
 # - DATABASE_URL / REDIS_HOST / GOOGLE_* / LIVEKIT_* / FRONTEND_URL は scripts/deploy/seed-secrets.sh で投入
 # - JWT を rotate するときは `terraform taint random_password.jwt_xxx` 後、
 #   Secrets Manager Console で JWT_ACCESS_SECRET / JWT_REFRESH_SECRET を新値で上書き
-# - initial_values は新しく作る環境のため。JWT_ADMIN_* を足す前に作った環境には反映されないので、
+# - initial_values は新しく作る環境のため。JWT_ADMIN_* / WEB_CLIENT_IP_SECRET を足す前に作った環境には反映されないので、
 #   scripts/deploy/seed-secrets.sh で入れる (無ければ生成する)
 #
 # recovery_window_in_days = 0: dev は気軽に destroy/apply できるよう即時削除設定。
@@ -271,6 +282,8 @@ module "app_secrets" {
     JWT_ADMIN_REFRESH_SECRET = random_password.jwt_admin_refresh_secret.result
     JWT_ACCESS_EXPIRATION    = "15m"
     JWT_REFRESH_EXPIRATION   = "30d"
+
+    WEB_CLIENT_IP_SECRET = random_password.web_client_ip_secret.result
 
     /**
      * DB マスターパスワード。module.rds が ephemeral で読む唯一の情報源。
@@ -612,6 +625,8 @@ locals {
       "FRONTEND_URL", "NODE_ENV", "PORT",
       # production の api は無いと起動しない (apps/api/src/env.ts)
       "PLAN_PROMO_PRO_UNTIL",
+      # web と共有する秘密 (利用者の IP でレート制限を数える。apps/api/src/middleware/rate-limit.ts)
+      "WEB_CLIENT_IP_SECRET",
     ]
     # DATA_WAREHOUSE_* は app secret ではなく local.data_warehouse_secrets から渡す
     worker    = ["DATABASE_URL", "REDIS_URL", "NODE_ENV", "GITHUB_CONTENT_TOKEN"]
