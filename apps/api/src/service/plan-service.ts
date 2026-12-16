@@ -6,6 +6,7 @@ import {
   findActivePromoEndsAt,
   findCheckoutBlockReason,
   getEntitlements,
+  isPromoOnlyPro,
   isYearlyTrialAvailable,
   listLockedGrammarChapterKeys,
   type Plan,
@@ -38,6 +39,7 @@ export type UserPlanView = ResolvedPlan & {
     promoEndsAt: Date | null
   }
   entitlements: Entitlements
+  isPromoPro: boolean
   plans: { entitlements: Entitlements, plan: Plan }[]
   /**
    * 決済（Stripe）の購読。無ければ null
@@ -57,7 +59,7 @@ type PlanRepo = {
 /**
  * ユーザーの今のプランと終わる日時、プランでできること、今日（ユーザーのタイムゾーン）新しく始めた問題の数と 1 日の上限、すべてのプラン（PLANS の順）のできることを返す。
  * あわせて、決済（Stripe）の購読（無ければ null）と、申し込みを始められない理由（決済をつないでいない環境〈isBillingEnabled が false〉も含む。始められれば null）・
- * 年額の無料体験を使えるか・全員 Pro の期間の終わりを返す。
+ * 年額の無料体験を使えるか・全員 Pro の期間の終わり・全員 Pro の期間だけで Pro かを返す。
  * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める。ユーザーが居なければ 401
  */
 export const getUserPlan = async (
@@ -87,6 +89,7 @@ export const getUserPlan = async (
     },
     endsAt: resolvedPlan.endsAt,
     entitlements,
+    isPromoPro: isPromoOnlyPro({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }),
     plan: resolvedPlan.plan,
     plans: PLANS.map(plan => ({ entitlements: getEntitlements(plan), plan })),
     subscription: subscription !== null && subscription.source === "stripe" && subscription.endsAt !== null && subscription.billingInterval !== null

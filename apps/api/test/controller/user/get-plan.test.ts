@@ -107,6 +107,7 @@ describe("GET /api/user/plan", () => {
         checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "free",
         plans: ALL_PLANS,
         subscription: null,
@@ -129,6 +130,7 @@ describe("GET /api/user/plan", () => {
         checkout: CHECKOUT_AVAILABLE,
         ends_at: "2099-01-31T00:00:00.000Z",
         entitlements: PRO_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "pro",
         plans: ALL_PLANS,
         subscription: null,
@@ -154,6 +156,7 @@ describe("GET /api/user/plan", () => {
         checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "free",
         plans: ALL_PLANS,
         subscription: null,
@@ -178,6 +181,7 @@ describe("GET /api/user/plan", () => {
         checkout: CHECKOUT_AVAILABLE,
         ends_at: null,
         entitlements: FREE_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "free",
         plans: ALL_PLANS,
         subscription: null,
@@ -185,7 +189,7 @@ describe("GET /api/user/plan", () => {
       })
     })
 
-    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返す", async () => {
+    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返し、全員 Pro の期間だけで Pro とする", async () => {
       const { token } = await createTestUser()
 
       const res = await request(promoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
@@ -195,11 +199,40 @@ describe("GET /api/user/plan", () => {
         checkout: { block_reason: "promo_period", can_start: false, is_yearly_trial_available: true, promo_ends_at: PROMO_PRO_UNTIL.toISOString() },
         ends_at: PROMO_PRO_UNTIL.toISOString(),
         entitlements: PRO_ENTITLEMENTS,
+        is_promo_pro: true,
         plan: "pro",
         plans: ALL_PLANS,
         subscription: null,
         usage: { daily_new_passages: { limit: null, used: 0 } },
       })
+    })
+  })
+
+  describe("正常系（全員 Pro の期間だけで Pro か）", () => {
+    it("全員 Pro の期間の中でも、手で付けた期限なしの Pro の行があれば、全員 Pro の期間だけで Pro としない", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({ plan: "pro", source: "manual", startsAt: new Date("2026-12-01T00:00:00.000Z"), userId: user.id })
+
+      const res = await request(promoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ ends_at: null, is_promo_pro: false, plan: "pro" })
+    })
+
+    it("全員 Pro の期間の中で、期限を過ぎた行しか無ければ、全員 Pro の期間だけで Pro とする", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({
+        endsAt: new Date("2026-11-30T00:00:00.000Z"),
+        plan: "pro",
+        source: "manual",
+        startsAt: new Date("2026-11-01T00:00:00.000Z"),
+        userId: user.id,
+      })
+
+      const res = await request(promoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({ ends_at: PROMO_PRO_UNTIL.toISOString(), is_promo_pro: true, plan: "pro" })
     })
   })
 
@@ -228,6 +261,7 @@ describe("GET /api/user/plan", () => {
         checkout: { block_reason: "subscription_ongoing", can_start: false, is_yearly_trial_available: false, promo_ends_at: null },
         ends_at: "2026-12-09T00:00:00.000Z",
         entitlements: PRO_ENTITLEMENTS,
+        is_promo_pro: false,
         plan: "pro",
         plans: ALL_PLANS,
         subscription: {

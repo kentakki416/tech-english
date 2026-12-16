@@ -58,6 +58,7 @@ const buildUserPlan = (shouldShowAds: boolean, dailyNewPassagesUsed = 1): GetUse
   checkout: { block_reason: null, can_start: true, is_yearly_trial_available: true, promo_ends_at: null },
   ends_at: null,
   entitlements: { ...ENTITLEMENTS, should_show_ads: shouldShowAds },
+  is_promo_pro: false,
   plan: shouldShowAds ? "free" : "pro",
   plans: [],
   subscription: null,
