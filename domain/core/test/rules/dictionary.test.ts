@@ -35,7 +35,7 @@ describe("generateLookupCandidates", () => {
       ["-ied → y", "applied", ["applied", "apply", "applie", "appli"]],
       ["-es → なし・e（-s を外したもの）", "codes", ["codes", "code", "cod"]],
       ["-es → なし（-ss の語は -es を外したものを先に）", "passes", ["passes", "pass", "passe"]],
-      ["-es → なし（x・ch・o で終わる語幹は -es を外したものを先に）", "boxes", ["boxes", "box", "boxe"]],
+      ["-es → なし（x で終わる語幹は -es を外したものを先に）", "boxes", ["boxes", "box", "boxe"]],
       ["-es → なし（ch で終わる語幹）", "watches", ["watches", "watch", "watche"]],
       ["-es → なし（o で終わる語幹）", "goes", ["goes", "go", "goe"]],
       ["-es → e（s・x・z・ch・sh・o 以外で終わる語幹は e を補ったものを先に: rout より route）", "routes", ["routes", "route", "rout"]],
