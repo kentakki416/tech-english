@@ -327,7 +327,7 @@ const dedupeWordLookups = (lookups: WordLookupWithMeaning[]): ResultWordLookupVi
     return [{
       lemma: lookup.lemma,
       meaningJa: lookup.meaningJa,
-      shortMeaningJa: shortenWordLookupMeaning(lookup.source, lookup.meaningJa),
+      shortMeaningJa: shortenWordLookupMeaning(lookup),
       source: lookup.source,
       surface: lookup.surface,
     }]

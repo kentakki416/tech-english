@@ -153,6 +153,24 @@ describe("GET /api/vocabulary/session", () => {
       })
     })
 
+    it("辞書の語が技術の文脈の短い意味の表にある語（switch）なら、short_meaning_ja は表の訳、meaning_ja は辞書の全文のまま", async () => {
+      const { token, user } = await createTestUser()
+      const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      const switchMeaningJa = "(特にむち打ち用の)『しなやかな小枝』(棒) / (しなやかな小枝・棒などで)むち打つこと / (電気の)『スイッチ』,開閉器"
+      await insertDictionaryEntry("switch", switchMeaningJa)
+      await insertWordLookup(read.attempt, { lemma: "switch", source: "dictionary", surface: "switches" })
+
+      const res = await request(app).get("/api/vocabulary/session").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body.cards[0]).toMatchObject({
+        lemma: "switch",
+        meaning_ja: switchMeaningJa,
+        meaning_source: "dictionary",
+        short_meaning_ja: "切り替える、スイッチ",
+      })
+    })
+
     it("見出し語の発音が ready なら単語の URL、元の問題の読み上げの音声が ready なら 1 文の区間を返す（できていないカードは null）", async () => {
       const { token, user } = await createTestUser()
       const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
