@@ -142,7 +142,7 @@ export const formatClockTime = (date: Date): string =>
 /**
  * 横に動く区画の読み上げの名前を、種類（表・コード）と見分けるための語から「表：能動態・受動態」の形にする。空の語は飛ばし、語が無ければ種類だけにする
  */
-export const formatScrollRegionLabel = (kind: string, titles: string[]): string => {
+export const formatScrollRegionLabel = (kind: "コード" | "表", titles: string[]): string => {
   const trimmedTitles = titles.map(title => title.trim()).filter(title => title !== "")
   return trimmedTitles.length === 0 ? kind : `${kind}：${trimmedTitles.join("・")}`
 }
