@@ -73,7 +73,7 @@
 .lumi--read .lumi-pupil { animation: lumi-read 3.2s ease-in-out infinite; }
 @keyframes lumi-read { 0%, 100% { transform: translate(-2.5px, 0); } 70%, 80% { transform: translate(2.5px, 0.8px); } }
 
-.lumi--think .lumi-pupil, .lumi--look-up-left .lumi-pupil, .lumi--look-up-right .lumi-pupil, .lumi--encourage .lumi-pupil { animation: none; }
+.lumi--think .lumi-pupil, .lumi--look-up-left .lumi-pupil, .lumi--look-up-right .lumi-pupil, .lumi--encourage .lumi-pupil, .lumi--point .lumi-pupil { animation: none; }
 
 .lumi--fly .lumi-breath { animation: none; }
 .lumi--fly .lumi-wing-l { animation: lumi-flap-l 0.24s ease-in-out infinite; }
@@ -98,6 +98,8 @@
 
 .lumi-fx-rays { animation: lumi-rays 1.6s ease-in-out infinite; }
 @keyframes lumi-rays { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+.lumi-fx-point { transform-box: fill-box; transform-origin: 50% 50%; animation: lumi-twinkle 1.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .lumi *, .lumi { animation: none !important; }
