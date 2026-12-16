@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native"
 
 import type { AttemptBlock } from "@repo/api-schema"
 
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import type { ReadAloudRate } from "@/features/read-aloud/read-aloud-rate"
 import type { ReadAloudAvailability, ReadAloudPlayback } from "@/features/read-aloud/use-read-aloud"
 
@@ -19,6 +19,22 @@ export const READ_ALOUD_BAR_GAP = 12
  * ミニプレーヤーが本文の下端で占める高さ（下の間 + 高さ + 上の間）。本文の下の余白と単語のカードの位置に足す
  */
 export const READ_ALOUD_BAR_SPACE = READ_ALOUD_BAR_GAP + READ_ALOUD_BAR_HEIGHT + READ_ALOUD_BAR_GAP
+
+/**
+ * 再生ボタンの丸の大きさ
+ */
+const PLAY_BUTTON_SIZE = 36
+
+/**
+ * 停止のボタンが並びの中で占める幅と高さ
+ */
+const STOP_BUTTON_WIDTH = 28
+const STOP_BUTTON_HEIGHT = 32
+
+/**
+ * 再生速度のボタンの枠の高さ
+ */
+const RATE_BUTTON_HEIGHT = 30
 
 const UNAVAILABLE_MESSAGES: Record<Extract<ReadAloudAvailability, "failed" | "pending">, string> = {
   failed: "この問題の読み上げは利用できません",
@@ -80,10 +96,14 @@ export function ReadAloudBar({
         accessibilityRole="button"
         accessibilityState={{ disabled: isLoading }}
         disabled={isLoading}
-        style={({ pressed }) => [styles.playButton, pressed && styles.playButtonPressed, isLoading && styles.playButtonLoading]}
+        style={styles.playTouchArea}
         onPress={onToggle}
       >
-        <Ionicons color={THEME_COLORS.amberInk} name={isPlaying ? "pause" : "play"} size={14} style={isPlaying ? undefined : styles.playIcon} />
+        {({ pressed }) => (
+          <View style={[styles.playButton, pressed && styles.playButtonPressed, isLoading && styles.playButtonLoading]}>
+            <Ionicons color={THEME_COLORS.amberInk} name={isPlaying ? "pause" : "play"} size={14} style={isPlaying ? undefined : styles.playIcon} />
+          </View>
+        )}
       </Pressable>
 
       <View style={styles.labels}>
@@ -96,18 +116,19 @@ export function ReadAloudBar({
       </View>
 
       {isActive && (
-        <Pressable accessibilityLabel="読み上げを停止" accessibilityRole="button" hitSlop={6} style={styles.stopButton} onPress={onStop}>
+        <Pressable accessibilityLabel="読み上げを停止" accessibilityRole="button" style={styles.stopTouchArea} onPress={onStop}>
           <Ionicons color={THEME_COLORS.fgMuted} name="stop" size={13} />
         </Pressable>
       )}
       <Pressable
         accessibilityLabel={`再生速度 ${rate} 倍。押すと切り替え`}
         accessibilityRole="button"
-        hitSlop={6}
-        style={styles.rateButton}
+        style={styles.rateTouchArea}
         onPress={onRateCycle}
       >
-        <Text style={styles.rateText}>{rate}x</Text>
+        <View style={styles.rateButton}>
+          <Text style={styles.rateText}>{rate}x</Text>
+        </View>
       </Pressable>
     </View>
   )
@@ -156,10 +177,10 @@ const styles = StyleSheet.create({
   playButton: {
     alignItems: "center",
     backgroundColor: THEME_COLORS.amber,
-    borderRadius: 18,
-    height: 36,
+    borderRadius: PLAY_BUTTON_SIZE / 2,
+    height: PLAY_BUTTON_SIZE,
     justifyContent: "center",
-    width: 36,
+    width: PLAY_BUTTON_SIZE,
   },
   playButtonLoading: {
     opacity: 0.5,
@@ -176,12 +197,22 @@ const styles = StyleSheet.create({
   playIcon: {
     marginLeft: 2,
   },
+  /**
+   * 並びの中では PLAY_BUTTON_SIZE 四方を占め、押せる範囲のはみ出した分は周りに重ねる
+   */
+  playTouchArea: {
+    alignItems: "center",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    margin: -(MIN_TOUCH_SIZE - PLAY_BUTTON_SIZE) / 2,
+    width: MIN_TOUCH_SIZE,
+  },
   rateButton: {
     alignItems: "center",
     borderColor: THEME_COLORS.line,
     borderRadius: 8,
     borderWidth: 1,
-    height: 30,
+    height: RATE_BUTTON_HEIGHT,
     justifyContent: "center",
     minWidth: 46,
     paddingHorizontal: 6,
@@ -190,6 +221,14 @@ const styles = StyleSheet.create({
     color: THEME_COLORS.fgMuted,
     fontFamily: THEME_FONTS.code,
     fontSize: 12,
+  },
+  /**
+   * 並びの中では RATE_BUTTON_HEIGHT の高さを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  rateTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - RATE_BUTTON_HEIGHT) / 2,
   },
   returnButton: {
     alignItems: "center",
@@ -208,11 +247,16 @@ const styles = StyleSheet.create({
     color: THEME_COLORS.amber,
     fontSize: 12,
   },
-  stopButton: {
+  /**
+   * 並びの中では STOP_BUTTON_WIDTH × STOP_BUTTON_HEIGHT を占め、押せる範囲のはみ出した分は周りに重ねる
+   */
+  stopTouchArea: {
     alignItems: "center",
-    height: 32,
+    height: MIN_TOUCH_SIZE,
     justifyContent: "center",
-    width: 28,
+    marginHorizontal: -(MIN_TOUCH_SIZE - STOP_BUTTON_WIDTH) / 2,
+    marginVertical: -(MIN_TOUCH_SIZE - STOP_BUTTON_HEIGHT) / 2,
+    width: MIN_TOUCH_SIZE,
   },
   subLabel: {
     color: THEME_COLORS.fgFaint,

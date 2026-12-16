@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { AttemptQuestion } from "@repo/api-schema"
 
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 
 import { QuestionTranslationToggle } from "./QuestionTranslationToggle"
 
@@ -23,6 +23,11 @@ const SHEET_OPEN_RATIO = 0.78
 const SHEET_ANIMATION_MS = 300
 
 const CHOICE_LETTERS = ["A", "B", "C", "D"]
+
+/**
+ * 「前の設問」「次の設問」の文字の行の高さ
+ */
+const NAV_TEXT_LINE_HEIGHT = 21
 
 /**
  * 閉じた設問シートの高さ（バーの高さに下端の安全領域を足した値）を返す
@@ -157,10 +162,10 @@ function QuestionSheet({
               )
             })}
             <View style={styles.nav}>
-              <Pressable accessibilityRole="button" disabled={isFirstQuestion} hitSlop={8} style={isFirstQuestion && styles.navDisabled} onPress={() => onMove(currentIndex - 1)}>
+              <Pressable accessibilityRole="button" disabled={isFirstQuestion} style={[styles.navTouchArea, isFirstQuestion && styles.navDisabled]} onPress={() => onMove(currentIndex - 1)}>
                 <Text style={styles.navText}>前の設問</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" disabled={isLastQuestion} hitSlop={8} style={isLastQuestion && styles.navDisabled} onPress={() => onMove(currentIndex + 1)}>
+              <Pressable accessibilityRole="button" disabled={isLastQuestion} style={[styles.navTouchArea, isLastQuestion && styles.navDisabled]} onPress={() => onMove(currentIndex + 1)}>
                 <Text style={styles.navText}>次の設問</Text>
               </Pressable>
             </View>
@@ -290,6 +295,15 @@ const styles = StyleSheet.create({
   navText: {
     color: THEME_COLORS.fgMuted,
     fontSize: 14,
+    lineHeight: NAV_TEXT_LINE_HEIGHT,
+  },
+  /**
+   * 並びの中では文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  navTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - NAV_TEXT_LINE_HEIGHT) / 2,
   },
   prompt: {
     color: THEME_COLORS.fg,
@@ -307,10 +321,14 @@ const styles = StyleSheet.create({
   questionBody: {
     padding: 20,
   },
+  /**
+   * 「訳」の押せる範囲が下の設問の文にはみ出すので、設問の文より上に重ねる
+   */
   questionHeader: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
+    zIndex: 1,
   },
   questionLabel: {
     color: THEME_COLORS.fgMuted,

@@ -7,7 +7,7 @@ import type { PassageAttributionResponse, ResultQuestion, ResultWordLookup, Subm
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
 import { appStyles } from "@/components/ui/app-styles"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { formatSeconds } from "@/libs/format"
 
 import { SHORT_SHA_LENGTH } from "./AttributionNote"
@@ -18,6 +18,11 @@ import { ResultQuestionItem } from "./ResultQuestionItem"
  * 時間のバーの全幅は制限時間の 1.25 倍
  */
 const TIME_BAR_MAX_RATIO = 1.25
+
+/**
+ * 「単語帳で復習する」の文字の行の高さ
+ */
+const LOOKUP_LINK_LINE_HEIGHT = 20
 
 type ResultHeaderProps = {
   /**
@@ -95,7 +100,7 @@ function WordLookupSection({ lookups }: { lookups: ResultWordLookup[] }) {
           * 結果画面はタブの上に積んだスタックなので、dismissTo で単語帳のタブへ戻る
           */}
         {lookups.length > 0 && (
-          <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.dismissTo("/vocabulary")}>
+          <Pressable accessibilityRole="link" style={styles.lookupLinkTouchArea} onPress={() => router.dismissTo("/vocabulary")}>
             <Text style={styles.lookupLink}>単語帳で復習する</Text>
           </Pressable>
         )}
@@ -237,15 +242,28 @@ const styles = StyleSheet.create({
   link: {
     color: THEME_COLORS.fg,
   },
+  /**
+   * 「単語帳で復習する」の押せる範囲が下の単語の行にはみ出すので、単語の行より上に重ねる
+   */
   lookupHeader: {
     alignItems: "baseline",
     flexDirection: "row",
     justifyContent: "space-between",
+    zIndex: 1,
   },
   lookupLink: {
     color: THEME_COLORS.amber,
     fontSize: 13,
+    lineHeight: LOOKUP_LINK_LINE_HEIGHT,
     textDecorationLine: "underline",
+  },
+  /**
+   * 並びの中では文字の高さだけを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  lookupLinkTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - LOOKUP_LINK_LINE_HEIGHT) / 2,
   },
   lookupMeaning: {
     color: THEME_COLORS.fgMuted,

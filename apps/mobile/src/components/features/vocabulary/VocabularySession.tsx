@@ -10,7 +10,7 @@ import { appStyles } from "@/components/ui/app-styles"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 import { useSoundEffects } from "@/features/sound-effect/use-sound-effects"
 import { usePronunciation } from "@/features/vocabulary/use-pronunciation"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
@@ -42,7 +42,7 @@ export function SessionTopBar({
   const position = Math.min(answeredCount + 1, total)
   return (
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.back()} style={styles.back}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}>
         <Ionicons color={THEME_COLORS.fgMuted} name="chevron-back" size={18} />
         <Text style={styles.backText}>単語帳</Text>
       </Pressable>
@@ -189,6 +189,7 @@ const styles = StyleSheet.create({
   back: {
     alignItems: "center",
     flexDirection: "row",
+    height: MIN_TOUCH_SIZE,
     width: HEADER_SIDE_WIDTH,
   },
   backText: {

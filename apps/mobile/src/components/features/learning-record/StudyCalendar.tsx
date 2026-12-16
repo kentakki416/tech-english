@@ -305,10 +305,10 @@ export function StudyCalendar({
             >
               <Ionicons color={THEME_COLORS.fgMuted} name="chevron-forward" size={18} />
             </Pressable>
-            {monthState === "loading" && <Text style={styles.monthStatus}>読み込み中…</Text>}
+            {monthState === "loading" && <Text style={[styles.monthStatus, styles.monthStatusText]}>読み込み中…</Text>}
             {monthState === "error" && (
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => showMonth(month)}>
-                <Text style={[styles.monthStatus, styles.errorText]}>{LOAD_FAILED_MESSAGE}再読み込み</Text>
+              <Pressable accessibilityRole="button" style={[styles.monthStatus, styles.monthReloadTouchArea]} onPress={() => showMonth(month)}>
+                <Text style={[styles.monthStatusText, styles.errorText]}>{LOAD_FAILED_MESSAGE}再読み込み</Text>
               </Pressable>
             )}
           </View>
@@ -537,10 +537,23 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH_SIZE,
     zIndex: 1,
   },
+  /**
+   * 並びの中では MONTH_NAV_SIZE の高さを占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  monthReloadTouchArea: {
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginVertical: -(MIN_TOUCH_SIZE - MONTH_NAV_SIZE) / 2,
+  },
+  /**
+   * 並びの間と合わせて次の月の押せる範囲のはみ出した分より広く空け、再読み込みの押せる範囲と重ねない
+   */
   monthStatus: {
+    marginLeft: 6,
+  },
+  monthStatusText: {
     color: THEME_COLORS.fgFaint,
     fontSize: 12,
-    marginLeft: 6,
   },
   monthWeekday: {
     color: THEME_COLORS.fgFaint,

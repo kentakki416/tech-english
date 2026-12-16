@@ -16,7 +16,7 @@ import {
 
 import type { AttemptBlock, AttemptGlossaryEntry, PassageSegmentResponse } from "@repo/api-schema"
 
-import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
 import type { LookupDictionary } from "@/features/dictionary/use-dictionary-lookup"
 
@@ -151,6 +151,24 @@ type SegmentTextProps = {
 const DEFAULT_FONT_SIZE = 17
 
 /**
+ * 左の欄（段落番号・「訳」・段落の再生ボタン）の幅と、本文との間
+ */
+const GUTTER_WIDTH = 40
+const GUTTER_PADDING_RIGHT = 10
+
+const GUTTER_GAP = 6
+
+/**
+ * 左の欄の「訳」と段落の再生ボタンの見た目の大きさ（四方）
+ */
+const GUTTER_BUTTON_SIZE = 20
+
+/**
+ * 左の欄の左端から「訳」と段落の再生ボタンの見た目までの幅
+ */
+const GUTTER_BUTTON_LEFT = GUTTER_WIDTH - GUTTER_PADDING_RIGHT - GUTTER_BUTTON_SIZE
+
+/**
  * scrollToIndex でブロックを出すときの上の余白（ブロックを画面の上端に貼り付けない）。
  * まだ描画していないブロックへの scrollToIndex をやり直すときもこの値を使うので、呼び出し側も同じ値を渡す
  */
@@ -271,6 +289,7 @@ function BlockRow({
   const isCode = block.type === "code"
   const isHeading = block.type === "heading"
   const translation = isCode ? null : block.translation_ja
+  const hasTranslationToggle = translation !== null && onToggleTranslation !== undefined
   const isPeekVisible = isPeeking && !isTranslated && translation !== null
 
   /**
@@ -283,16 +302,17 @@ function BlockRow({
       <View style={[styles.gutter, isHeading ? styles.gutterHeading : null]}>
         {isHeading && <Text style={styles.gutterText}>#</Text>}
         {block.paragraph_number !== null && <Text style={styles.gutterText}>{block.paragraph_number}</Text>}
-        {translation !== null && onToggleTranslation && (
+        {hasTranslationToggle && (
           <Pressable
             accessibilityLabel={isTranslated ? "英文に戻す" : "この段落を和訳で表示"}
             accessibilityRole="button"
             accessibilityState={{ selected: isTranslated }}
-            hitSlop={8}
-            style={[styles.translateButton, isTranslated && styles.translateButtonActive]}
+            style={styles.gutterTouchArea}
             onPress={() => onToggleTranslation(blockIndex)}
           >
-            <Text style={[styles.translateButtonText, isTranslated && styles.translateButtonTextActive]}>訳</Text>
+            <View style={[styles.translateButton, isTranslated && styles.translateButtonActive]}>
+              <Text style={[styles.translateButtonText, isTranslated && styles.translateButtonTextActive]}>訳</Text>
+            </View>
           </Pressable>
         )}
         {!isCode && onPlayBlock && (
@@ -301,11 +321,12 @@ function BlockRow({
             accessibilityRole="button"
             accessibilityState={{ disabled: !isReadAloudAvailable, selected: isPlayingBlock }}
             disabled={!isReadAloudAvailable}
-            hitSlop={8}
-            style={[styles.playBlockButton, isReadingBlock && styles.translateButtonActive, !isReadAloudAvailable && styles.playBlockButtonDisabled]}
+            style={[styles.gutterTouchArea, hasTranslationToggle && styles.playBlockTouchAreaAfterTranslate]}
             onPress={() => onPlayBlock(blockIndex)}
           >
-            <Ionicons color={isReadingBlock ? THEME_COLORS.amber : THEME_COLORS.fgMuted} name={isPlayingBlock ? "pause" : "play"} size={10} />
+            <View style={[styles.playBlockButton, isReadingBlock && styles.translateButtonActive, !isReadAloudAvailable && styles.playBlockButtonDisabled]}>
+              <Ionicons color={isReadingBlock ? THEME_COLORS.amber : THEME_COLORS.fgMuted} name={isPlayingBlock ? "pause" : "play"} size={10} />
+            </View>
           </Pressable>
         )}
       </View>
@@ -617,15 +638,33 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 12,
   },
+  /**
+   * 「訳」と段落の再生ボタンの押せる範囲が右の本文にはみ出すので、本文より上に重ねる
+   */
   gutter: {
     alignItems: "flex-end",
-    gap: 6,
-    paddingRight: 10,
+    gap: GUTTER_GAP,
+    paddingRight: GUTTER_PADDING_RIGHT,
     paddingTop: 6,
-    width: 40,
+    width: GUTTER_WIDTH,
+    zIndex: 1,
   },
   gutterHeading: {
     paddingTop: 8,
+  },
+  /**
+   * 並びの中では GUTTER_BUTTON_SIZE 四方を占め、押せる範囲のはみ出した分は上下と右の本文に重ねる。
+   * 左には左の欄の左端までしか広げない（本文の一覧は範囲の外を切るので、一覧の左に余白が無いと、はみ出した分を押せないため）
+   */
+  gutterTouchArea: {
+    alignItems: "flex-start",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginLeft: -GUTTER_BUTTON_LEFT,
+    marginRight: -(MIN_TOUCH_SIZE - GUTTER_BUTTON_SIZE - GUTTER_BUTTON_LEFT),
+    marginVertical: -(MIN_TOUCH_SIZE - GUTTER_BUTTON_SIZE) / 2,
+    paddingLeft: GUTTER_BUTTON_LEFT,
+    width: MIN_TOUCH_SIZE,
   },
   gutterText: {
     color: THEME_COLORS.fgFaint,
@@ -663,13 +702,19 @@ const styles = StyleSheet.create({
     borderColor: THEME_COLORS.lineStrong,
     borderRadius: 4,
     borderWidth: 1,
-    height: 20,
+    height: GUTTER_BUTTON_SIZE,
     justifyContent: "center",
     opacity: 0.7,
-    width: 20,
+    width: GUTTER_BUTTON_SIZE,
   },
   playBlockButtonDisabled: {
     opacity: 0.3,
+  },
+  /**
+   * 「訳」の押せる範囲と重ならないよう、「訳」との間を押せる範囲のはみ出した分だけ広げる
+   */
+  playBlockTouchAreaAfterTranslate: {
+    marginTop: (MIN_TOUCH_SIZE - GUTTER_BUTTON_SIZE) / 2 - GUTTER_GAP,
   },
   /**
    * 読み上げ中の単語：琥珀の淡い背景と下線（単語のカードを開いた単語の表示とは別の見た目）
@@ -680,12 +725,14 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   translateButton: {
+    alignItems: "center",
     borderColor: THEME_COLORS.lineStrong,
     borderRadius: 4,
     borderWidth: 1,
+    height: GUTTER_BUTTON_SIZE,
+    justifyContent: "center",
     opacity: 0.7,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
+    width: GUTTER_BUTTON_SIZE,
   },
   translateButtonActive: {
     backgroundColor: THEME_COLORS.amberWash,
