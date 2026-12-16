@@ -91,7 +91,8 @@ const generateYCandidates = (word: string, suffix: string): string[] => {
 /**
  * 変化した語を、語尾の規則で原形に戻した候補を、辞書を引く順に並べる。
  * -ies → y / -es → なし・e（= -s を外したもの。s・x・z・ch・sh・o 以外で終わる語幹は e を先に）/ -s → なし（-ss は除く）/ -ied → y /
- * -ing → なし・e・子音の重なりを 1 つに / -ier・-iest → y / -ed・-er・-est → なし・e（母音で終わる語幹は e を先に）・子音の重なりを 1 つに
+ * -ing → なし・e・子音の重なりを 1 つに / -ier・-iest → y / -ed・-er・-est → なし・e（母音で終わる語幹は e を先に）・子音の重なりを 1 つに /
+ * -ers → -s を外した形に語尾の規則を当てた候補を最後に（browsers → browse、identifiers → identify）
  */
 const generateSuffixCandidates = (word: string): string[] => {
   const esStem = word.slice(0, -2)
@@ -110,6 +111,11 @@ const generateSuffixCandidates = (word: string): string[] => {
     ...generateYCandidates(word, "iest"),
     ...generateEdErEstCandidates(word, "er"),
     ...generateEdErEstCandidates(word, "est"),
+    /**
+     * -er の名詞の複数形（browsers・identifiers）は、-er の形（browser）が辞書に無いことが多いので、-s を外した形にも語尾の規則を当てる。
+     * 最後に置くのは、-s を外した形などが辞書にある語の引く見出し語を変えないため
+     */
+    ...(word.endsWith("ers") ? generateSuffixCandidates(word.slice(0, -1)) : []),
   ]
 }
 

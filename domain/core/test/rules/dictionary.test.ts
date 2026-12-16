@@ -44,6 +44,8 @@ describe("generateLookupCandidates", () => {
       ["-ss は -s を外さない", "class", ["class"]],
       ["-er → 子音の重なりを 1 つに", "bigger", ["bigger", "bigg", "bigge", "big"]],
       ["-er → e（母音で終わる語幹は e を補ったものを先に）", "freer", ["freer", "free", "fre"]],
+      ["-ers → -s を外した形に語尾の規則を当てた候補を最後に", "browsers", ["browsers", "browser", "brows", "browse"]],
+      ["-ers → -s を外した形の -ier → y", "identifiers", ["identifiers", "identifier", "identify", "identifie", "identifi"]],
       ["-ier → y", "happier", ["happier", "happy", "happie", "happi"]],
       ["-iest → y", "easiest", ["easiest", "easy", "easie", "easi"]],
       ["-est → e", "latest", ["latest", "late", "lat"]],
@@ -133,8 +135,11 @@ describe("pickFirstEntry", () => {
       ["tied", "tie"],
       ["ranges", "range"],
       ["links", "link"],
-    ])("別の語の見出し語（rout・略語の uses・se・ti・rang・links）を含む辞書でも %s は %s を引く", (word, expected) => {
-      const headwords = ["rout", "route", "uses", "us", "use", "se", "see", "ti", "tie", "rang", "range", "links", "link"]
+      ["seconds", "second"],
+      ["routers", "route"],
+      ["browsers", "browse"],
+    ])("別の語の見出し語（rout・略語の uses・se・ti・rang・links・seconds・brows）を含む辞書でも %s は %s を引く", (word, expected) => {
+      const headwords = ["rout", "route", "uses", "us", "use", "se", "see", "ti", "tie", "rang", "range", "links", "link", "seconds", "second", "brows", "browse"]
       const entries = headwords.map((headword, index) => buildEntry(index + 1, headword))
 
       expect(pickFirstEntry(generateLookupCandidates(word), entries)?.headword).toBe(expected)
