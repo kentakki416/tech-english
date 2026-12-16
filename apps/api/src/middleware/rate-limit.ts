@@ -67,7 +67,7 @@ const findWebClientIp = (req: Request, webClientIpSecret: string | undefined): s
     /**
      * web と api の秘密がずれると、ログインしていない全員が web のサーバーの IP の 1 つの枠を分け合うので、気づけるように残す
      */
-    logger.warn("Web client IP secret mismatch", { path: req.path })
+    logger.warn("Web client IP secret mismatch", { path: `${req.baseUrl}${req.path}` })
     return undefined
   }
   return isIP(clientIp) === 0 ? undefined : clientIp
