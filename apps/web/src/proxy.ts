@@ -179,7 +179,7 @@ const forwardWithoutAuthCookies = (req: NextRequest): NextResponse => {
 export const proxy = async (req: NextRequest) => {
   const { pathname } = req.nextUrl
   /**
-   * ログインしている人の版は文書の頁からの rewrite の先としてだけ使い、直接開かれたらログインの状態で版を選び直す（ログインしていない人に「ホームへ」を出さない）
+   * ログインしていない人に「ホームへ」を出さず、同じ文書を 2 つの URL で出さないため
    */
   if (matchesPathPrefix(pathname, SIGNED_IN_LEGAL_PATH_PREFIX)) return redirectSignedInLegalToDocument(req)
   const isPublic = isPublicPath(pathname)
