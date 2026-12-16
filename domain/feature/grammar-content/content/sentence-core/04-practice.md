@@ -85,7 +85,7 @@ exercises:
       - "the restart がどんな状態かを表している"
       - "for a few minutes を説明している"
     answer: 0
-    hint_ja: "「手順のおさらい」の 4 のとおり、飾りをくくってから動詞の後ろの型を見る。SV・SVO・SVC の節の「ポイント」のとおり、動詞を「＝」に置き換えて意味が通るかを確かめる。"
+    hint_ja: "「手順のおさらい」の 4 のとおり、飾りをくくってから、動詞の後ろが「何を」か「＝ 何か」かを見る。`stay` がどちらを作る動詞かは、「動詞の後ろを見る」の節で確かめる。"
     explanation_ja: "stay は be 動詞と同じく「〜のままである」の意味で SVC を作る。the dashboard ＝ empty（ダッシュボードが空のまま）。After the restart,（再起動の後）と for a few minutes（数分の間）は飾り。"
     mistake_ja: "stay を「滞在する」とだけ覚えていると、後ろの empty の役割が分からなくなる。stay / remain / become の後ろの形容詞は、主語の状態を表す。"
 ---

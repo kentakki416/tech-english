@@ -57,7 +57,7 @@ exercises:
     sentence: "The configuration file in the project root overrides the default settings."
     choices: ["overrides", "file", "root", "settings"]
     answer: 0
-    hint_ja: "「見つけ方の 3 つの手がかり」の 1 と 2 を順に使う。文の頭の名詞のかたまりを、それを説明する `in` のかたまりまで含めて主語とし、その後ろで最初に出てくる時制を持つ動詞を探す。"
+    hint_ja: "「見つけ方の 3 つの手がかり」の 1 と 2 を順に使う。文の頭の名詞のかたまりと、それを説明する `in` で始まる飾りの後ろで、最初に出てくる時制を持つ動詞を探す。"
     explanation_ja: "主語は The configuration file（設定ファイル）で、in the project root（プロジェクトの一番上のフォルダーにある）は「どこの」を足す飾り。その後ろで最初に出てくる時制を持つ動詞が overrides（上書きする）。-s が付いているのは、主語の file が 1 つだから。root と settings は名詞。"
     mistake_ja: "file には「（書類を）提出する」という動詞の意味もあるので、動詞に見えることがある。ここでは The configuration の後ろに続く名詞で、主語のかたまりの一部。"
   - key: find-subject
