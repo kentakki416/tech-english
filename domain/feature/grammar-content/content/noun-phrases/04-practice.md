@@ -40,7 +40,7 @@ exercises:
       - "This change removes unused an import."
       - "This change remove an unused import."
     answer: 1
-    explanation_ja: "ふつうの文では、数えられる名詞の単数形 import に冠詞を付ける。unused は「アン」と母音の音で始まるので an。冠詞は形容詞（unused）のさらに前に置く。主語 This change は 1 つなので、動詞は removes。「a unused import」は a と an の誤り、「unused an import」は語順の誤り、「This change remove an」は -s が無い。"
+    explanation_ja: "ふつうの文では、数えられる名詞の単数形 import に冠詞を付ける。unused は「アン」と母音の音で始まるので an。冠詞は形容詞（unused）のさらに前に置く。主語 This change は 1 つなので、動詞は removes。「a unused import」は a と an の誤り、「unused an import」は語順の誤り、「This change remove an unused import.」は -s が無い。"
     mistake_ja: "コミットメッセージの短い形のまま文にすると、冠詞を落とした removes unused import になりやすい。PR の説明や Issue のようなふつうの文では、冠詞を省かない。"
   - key: the-token-refers
     type: choice

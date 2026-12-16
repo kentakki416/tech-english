@@ -38,7 +38,7 @@ exercises:
     sentence: "I found ____ bug in the parser. ____ bug only happens with empty files."
     choices: ["the / A", "a / The", "a / A", "the / The"]
     answer: 1
-    explanation_ja: "最初の書き込みなので、バグは読む人にとって初めて出てくるもの。だから 1 つめは a。2 つめは「今言ったそのバグ」なので The。2 つめを A にすると別のバグの話に聞こえ、1 つめを the にすると、読む人がもう知っているバグのように聞こえる。"
+    explanation_ja: "最初の書き込みなので、バグは読む人にとって初めて出てくるもの。だから 1 つめの空所は a。2 つめの空所は「今言ったそのバグ」なので The。2 つめの空所を A にすると別のバグの話に聞こえ、1 つめの空所を the にすると、読む人がもう知っているバグのように聞こえる。"
     mistake_ja: "日本語には a と the の区別が無いので、どちらも a にしがち。2 回目に出てきたものは、どれのことか分かっているので the にする。"
   - key: an-api-key
     type: choice
