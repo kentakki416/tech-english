@@ -4,7 +4,7 @@
 
 仕様は README の [教材の作り方と公開の流れ](../README.md#教材の作り方と公開の流れ)、関係する判断は README の [未決 3・7・8・15・16](../README.md#未決事項)（読む節の問題の数と時間・空所なしの 4 択と句読点つきのチップ・ヒント・英語の確かめ方・下書きのディレクトリの扱い）。教材のファイルの形と検査の決まりは [step1](./step1-package-grammar-content.md) と package の README（手引き）が正本。
 
-**migration を作らない。コードを変えない。** 変えるのは `packages/features/grammar-content/content/**` だけ（スクリーンショットは `docs/screenshots/grammar/`）。
+**migration を作らない。コードを変えない。** 変えるのは `domain/feature/grammar-content/content/**` だけ（スクリーンショットは `docs/screenshots/grammar/`）。
 
 ## 目次
 
@@ -31,9 +31,9 @@ API・画面のコードは変えない。教材が出る画面は M3-3〜M3-6 �
 
 | PR | ファイル | 内容 |
 | --- | --- | --- |
-| M3-C0 | `packages/features/grammar-content/content/_book.yaml` | 第 1 部の 8 章を順に並べる（`level: basic`） |
-| M3-C0 | `packages/features/grammar-content/content/{sentence-core,noun-phrases,present-simple-specs,imperatives,modal-strength,prepositions,phrasal-verbs}/` | 下書きの 7 章を写す（各 `_chapter.yaml`・`01〜04-*.md`・`test.yaml`。`status: draft` のまま）。4 択の正解の位置だけをばらす（D73。下の「正解の位置をばらす」） |
-| M3-C1〜C8 | `packages/features/grammar-content/content/{章}/**` | オーナーの確認で直した所、ヒント（`hint_ja`）、`status: published` |
+| M3-C0 | `domain/feature/grammar-content/content/_book.yaml` | 第 1 部の 8 章を順に並べる（`level: basic`） |
+| M3-C0 | `domain/feature/grammar-content/content/{sentence-core,noun-phrases,present-simple-specs,imperatives,modal-strength,prepositions,phrasal-verbs}/` | 下書きの 7 章を写す（各 `_chapter.yaml`・`01〜04-*.md`・`test.yaml`。`status: draft` のまま）。4 択の正解の位置をばらし、解説で選択肢を位置で指す言葉を選択肢の引用に替える（D73。下の「正解の位置をばらす」） |
+| M3-C1〜C8 | `domain/feature/grammar-content/content/{章}/**` | オーナーの確認で直した所、ヒント（`hint_ja`）、`status: published` |
 | M3-C1〜C8 | `docs/screenshots/grammar/{章}/` | G9 の画面のスクリーンショット（節・確認問題の正誤・章末テストの結果、1280px と 375px） |
 
 公開の PR の番号と章の対応（公開の順 = パスの順）：
@@ -86,7 +86,7 @@ sequenceDiagram
 
 ### 処理の流れ
 
-1. **M3-C0**：下書きの 7 章を `content/` に写し、`_book.yaml` を 8 章にする。4 択の選択肢の並びを変えて正解の位置をばらす（D73）ほかは、中身を変えない。`check` と `test` が通ることだけを確かめてマージする（下書きは本番に出ないので、中身の確認は公開の PR で行う）
+1. **M3-C0**：下書きの 7 章を `content/` に写し、`_book.yaml` を 8 章にする。4 択の選択肢の並びを変えて正解の位置をばらし（D73）、解説で選択肢を位置で指す言葉を選択肢の引用に替えるほかは、中身を変えない。`check` と `test` が通ることだけを確かめてマージする（下書きは本番に出ないので、中身の確認は公開の PR で行う）
 2. 統括が、docs の下書きの章のディレクトリを片付ける（README の未決 16。正本は package）
 3. **M3-Cn**（n = 1〜8、パスの順）：Claude が章のブランチを切り、draft の PR を開く。最初のコミットで全部の確認問題に `hint_ja` を足す（章末テストには足さない）
 4. Claude が作者と別のモデルに章の全文（解説・例文・和訳・設問・解説）を見直してもらい、指摘と直す案を PR 本文の「別のモデルの見直し」の表に書く（直すかはオーナーが決める）
@@ -97,7 +97,7 @@ sequenceDiagram
 
 ## 設計方針
 
-- **下書きの取り込みと公開を分ける。** 取り込み（M3-C0）は中身を変えないので、レビューは「写しが正しいか」「検査が通るか」だけで済む。中身の確認は章ごとの公開の PR で、オーナーの記録と一緒に残す。取り込んだ後は、オーナーは本番と同じ画面（ローカル）で教材を確かめられる（G9）
+- **下書きの取り込みと公開を分ける。** 取り込み（M3-C0）は 4 択の並びと位置を指す解説のほかは中身を変えないので、レビューは「写しが正しいか」「検査が通るか」だけで済む。中身の確認は章ごとの公開の PR で、オーナーの記録と一緒に残す。取り込んだ後は、オーナーは本番と同じ画面（ローカル）で教材を確かめられる（G9）
 - **オーナーの確認は公開の PR の中で行う。** 下書きのディレクトリ（docs）を直接直す流れ（content の README の「オーナーの確認の進め方」）は M3-C0 で終わり、以後の直しは package の教材を PR で直す。確かめた記録（G2・G3・G8）が PR に残り、後から「誰がいつ何を確かめたか」が分かる
 - **公開は章ごとにそろえる。** 検査が「章の中の節と章末テストの `status` がそろう」ことを求める（step1）。章の一部だけを公開しない
 - **公開の順は本の順（第 1 章から）。** M3-7 のボードは、準備運動のユニットの後ろに、公開した章を本の順で先頭から続く分だけ足す（D34 (1)：定義は後ろに足すだけ）。途中の章が欠けると、その後ろの章を公開してもボードに出ない。並行して確認を進めてよいが、マージは章の番号の順にする
@@ -137,9 +137,9 @@ review-notes の「特に見てほしい箇所（上位 5 つ）」と章ごと�
 cd "$(git rev-parse --show-toplevel)"
 git fetch origin kentakki416
 for chapter in sentence-core noun-phrases present-simple-specs imperatives modal-strength prepositions phrasal-verbs; do
-  mkdir -p packages/features/grammar-content/content/$chapter
+  mkdir -p domain/feature/grammar-content/content/$chapter
   for file in $(git ls-tree --name-only origin/kentakki416 docs/kentakki416/relaunch/content/grammar/$chapter/); do
-    git show origin/kentakki416:$file > packages/features/grammar-content/content/$chapter/$(basename $file)
+    git show origin/kentakki416:$file > domain/feature/grammar-content/content/$chapter/$(basename $file)
   done
 done
 ```
@@ -172,7 +172,8 @@ done
 下書きの 4 択は 114 問のうち 95 問（83%）の正解が 1 番目（`answer: 0`）で、4 番目は 0 問。web は選択肢を利用者と設問で決まる順に並べて出す（M3-5・M3-6）が、ログインしていない人の見本・教材を読む人・後の mobile のために、元のデータも偏らせない。
 
 - 8 章（`passive-voice` を含む）の全部の 4 択（確認問題と章末テスト）で、選択肢の並びを変え、`answer` をその正解の新しい位置にする。章ごとに 4 つの位置がほぼ均等（どの位置も 15〜35%）になるようにし、決まった順で回す（たとえば設問の順に 0・2・1・3 を繰り返し、元の正解をその位置へ移す）。乱数は使わない（もう一度流して同じ結果になるように）
-- 選択肢の文・解説（`explanation_ja`）・よくある間違い（`mistake_ja`）は変えない。解説と選択肢に「1 番目」「選択肢 A」のような位置を指す言葉が無いことはディレクタが確かめた（D73）。並べ替えた後に、位置を指す言葉が無いことを grep で確かめ直す
+- 選択肢の文は変えない。解説（`explanation_ja`）・よくある間違い（`mistake_ja`）で選択肢を位置で指す言葉（「2 つめは〜」「3 つめのように」など）は、選択肢の文（またはその一部）を「」で引く書き方に替える。web は選択肢を利用者ごとに並べ替えて出す（D73 (1)）ので、データの並びに番号を合わせても画面の番号とは合わないため。引用は選択肢の文の字のまま（`` ` `` も残す）にし、英語の選択肢も「」で囲む。空所・文の番号を指す言葉は「1 つめの空所」「2 つめの文」と書き、選択肢の番号と読めないようにする。ほかの言葉は変えない。直した欄の数を PR 本文に書く
+- 並べ替えた後に、解説に位置を指す言葉（「N つめ」「N 番目」「選択肢 A」など）が残っていないことを grep で確かめ、残った「N つめ」が文・空所・手順を指すものだけであることを読んで確かめる
 - 並べ替えは小さなスクリプトで行い、PR にはスクリプトを入れず、並べ替えの前と後の正解の位置の分布（章ごと）を本文に載せる。M3-1b で `check` の要約に正解の位置の分布が出るようになったら、その出力で代える
 - 並べ替えた後に `check` が通る（正解が選択肢の中にある）
 
@@ -185,7 +186,7 @@ M3-C0 文法の教材の下書きを取り込む
 
 ## 変更の概要
 
-基礎編の下書き 7 章（第 1〜5・7・8 章）を、`status: draft` のまま `packages/features/grammar-content/content/` に入れ、`_book.yaml` を 8 章にした。中身は下書き（kentakki416 の `docs/.../content/grammar/` の <コミット>）から変えていない。下書きは本番の api では返らないので、この PR で利用者に見えるものは無い。中身の確認（G2・G3・G5〜G9）は章ごとの公開の PR（M3-C1〜C8）で行う。
+基礎編の下書き 7 章（第 1〜5・7・8 章）を、`status: draft` のまま `domain/feature/grammar-content/content/` に入れ、`_book.yaml` を 8 章にした。中身は下書き（kentakki416 の `docs/.../content/grammar/` の <コミット>）から、4 択の並び・`answer`・位置を指す解説（<N> 欄）のほかは変えていない。下書きは本番の api では返らないので、この PR で利用者に見えるものは無い。中身の確認（G2・G3・G5〜G9）は章ごとの公開の PR（M3-C1〜C8）で行う。
 
 ## 完了条件の確認
 
@@ -193,7 +194,7 @@ M3-C0 文法の教材の下書きを取り込む
 | --- | --- | --- |
 | G1 教材の検証が通る | ✅ | `pnpm --filter @repo/grammar-content check` の出力（errors 0、要約：章 8・節 32・確認問題 135・章末テスト 74） |
 | G4 写していない | ✅（下書きの段階） | 例文・設問は Claude の自作。短い定型のメッセージ 5 か所（review-notes の上位 #5）は公開の PR でオーナーが判断する |
-| 中身を変えていない（4 択の並びのほか） | ✅ | 下書きとの差分が `_book.yaml` と 4 択の `choices` の並び・`answer` だけ（選択肢の文の集合は同じ） |
+| 中身を変えていない（4 択の並び・位置を指す解説のほか） | ✅ | 下書きとの差分が `_book.yaml` と 4 択の `choices` の並び・`answer`・位置を指す解説の欄だけ（選択肢の文の集合と正解の文は同じ） |
 | 4 択の正解の位置がばらけている（D73） | ✅ | 章ごとの正解の位置の分布（並べ替えの前と後）。どの位置も 15〜35% |
 | 下書きは本番に出ない | ✅ | `GRAMMAR_SHOW_DRAFTS=false` の api で `/api/grammar` が空（M3-9 の後）。M3-9 の前なら api はまだ教材を読まない |
 
@@ -377,7 +378,7 @@ M3-C1 第 1 章「文の骨組みを見つける」を公開する
 
 ### テスト
 
-教材の PR にコードのテストは足さない。`packages/features/grammar-content/test/content.test.ts`（M3-1）が、本物の教材のすべてが検査を通ることを CI で確かめる（G1）。
+教材の PR にコードのテストは足さない。`domain/feature/grammar-content/test/content.test.ts`（M3-1）が、本物の教材のすべてが検査を通ることを CI で確かめる（G1）。
 
 ### コマンド
 
@@ -385,12 +386,12 @@ M3-C1 第 1 章「文の骨組みを見つける」を公開する
 pnpm --filter @repo/grammar-content check
 pnpm --filter @repo/grammar-content test
 pnpm --filter @repo/grammar-content build
-diff <(git show origin/kentakki416:docs/kentakki416/relaunch/content/grammar/sentence-core/01-subject-verb.md) packages/features/grammar-content/content/sentence-core/01-subject-verb.md
+diff <(git show origin/kentakki416:docs/kentakki416/relaunch/content/grammar/sentence-core/01-subject-verb.md) domain/feature/grammar-content/content/sentence-core/01-subject-verb.md
 GRAMMAR_SHOW_DRAFTS=false pnpm --filter api dev
 curl -s http://localhost:8080/api/grammar | jq '.parts[].chapters[] | {key, number}'
 ```
 
-- `diff` は M3-C0 で章のファイルごとに流す（全ファイル分はスクリプトにして、出力が空であることを PR に載せる）
+- `diff` は M3-C0 で章のファイルごとに流す（全ファイル分はスクリプトにして、差分の行が 4 択の `choices`・`answer` と位置を指す解説の `explanation_ja`・`mistake_ja` だけであることを PR に載せる）
 - `GRAMMAR_SHOW_DRAFTS=false` で api を起動すると、本番と同じく公開した章だけが返る（M3-9 の後。dotenvx は既に入っている環境変数を上書きしない）
 
 ### D3 のシナリオ
@@ -398,14 +399,14 @@ curl -s http://localhost:8080/api/grammar | jq '.parts[].chapters[] | {key, numb
 | シナリオ | ユーザーとデータ | 手順 | 結果 |
 | --- | --- | --- | --- |
 | 正常（M3-C0） | なし | `check` | errors 0、要約が下書きの README の数（章 8・節 32・確認問題 135・章末テスト 74）と一致 |
-| 写しが正しい（M3-C0） | なし | 下書きと `diff -r` | `_book.yaml` 以外で差分なし |
+| 写しが正しい（M3-C0） | なし | 下書きと `diff -r` | `_book.yaml`・4 択の並びと `answer`・位置を指す解説のほかは差分なし |
 | 下書きが隠れる（M3-C0、M3-9 の後） | ログインなし、`GRAMMAR_SHOW_DRAFTS=false` | `curl /api/grammar` | 章が 0（第 6 章の見本も draft） |
 | 正常（M3-Cn） | alice、ローカル（下書きも出る） | 章のトップ → 4 節を解いて完了 → 章末テスト | 全部の画面が崩れず、ヒント・正誤の帯・解説が出る |
 | 公開した章だけ（M3-Cn） | ログインなし、`GRAMMAR_SHOW_DRAFTS=false` | `/grammar` と `/grammar/{章}` | 公開した章（第 1〜n 章）だけが出る。まだの章の URL は 404 |
 | 境界：章の一部だけ published（M3-Cn） | なし | 1 節だけ `published` にして `check` | `chapter_status_mixed` で落ちる（戻す） |
 | 公開の後のボード（M3-7 の後） | alice、`GRAMMAR_SHOW_DRAFTS=false` | `/` を開く | 準備運動のユニットの後ろに第 1〜n 章のユニットが出る。公開した章が 0 なら準備運動のユニットだけ |
 
-データの戻し方：教材は `git checkout -- packages/features/grammar-content/content`。確認で答えた alice の記録は `pnpm --filter api db:seed` のやり直しで消える（seed のやり直しの手順は `packages/db` の README のとおり）。
+データの戻し方：教材は `git checkout -- domain/feature/grammar-content/content`。確認で答えた alice の記録は `pnpm --filter api db:seed` のやり直しで消える（seed のやり直しの手順は `packages/db` の README のとおり）。
 
 ## 完了条件
 
@@ -413,7 +414,7 @@ curl -s http://localhost:8080/api/grammar | jq '.parts[].chapters[] | {key, numb
 | --- | --- |
 | 検証のスクリプトが通る（ロードマップ、G1） | CI |
 | 品質ゲートの教材の節を満たす（ロードマップ）：M3-C0 は G1・G4、M3-Cn は G1〜G9 | PR 本文の表 |
-| ★ M3-C0 は中身を変えていない | 下書きとの `diff` |
+| ★ M3-C0 は 4 択の並び・`answer`・位置を指す解説のほかは中身を変えていない | 下書きとの `diff` |
 | ★ M3-Cn はオーナーの確認の記録（G2 の解いた記録、G3 の判断、G8 の時間）が PR にある | PR のコメント |
 | ★ 章の中の節と章末テストがすべて `published`。公開は章の番号の順 | `check`、マージの順 |
 | ★ 確認問題のすべてに `hint_ja` があり、答えを書いていない | オーナーの確認 |
