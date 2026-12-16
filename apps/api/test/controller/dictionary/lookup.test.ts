@@ -8,6 +8,11 @@ import { dictionaryRouter } from "../../../src/routes/dictionary-router"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+/**
+ * EJDict-hand の switch の意味（前の 4 つの語義）
+ */
+const SWITCH_MEANING_JA = "(特にむち打ち用の)『しなやかな小枝』(棒) / (しなやかな小枝・棒などで)むち打つこと / (…における)『変更』《+in+名》 / (電気の)『スイッチ』,開閉器"
+
 const app = createTestApp()
 
 app.use("/api/dictionary", dictionaryRouter({ lookup: new DictionaryLookupController(new DrizzleDictionaryRepository(testDb)) }))
@@ -18,6 +23,7 @@ beforeEach(async () => {
   await testDb.insert(dictionaryEntries).values([
     { headword: "render", meaningJa: "…を(…の状態に)する" },
     { headword: "run", meaningJa: "『走る』,駆ける / 逃げる" },
+    { headword: "switch", meaningJa: SWITCH_MEANING_JA },
   ])
 })
 
@@ -30,10 +36,10 @@ afterAll(async () => {
 describe("GET /api/dictionary", () => {
   describe("正常系", () => {
     it.each([
-      ["Rendering", "render", "…を(…の状態に)する", "…をする"],
+      ["Rendering", "render", "…を(…の状態に)する", "描画する、レンダリングする、表示する"],
       ["running", "run", "『走る』,駆ける / 逃げる", "走る、逃げる"],
-      ["re-render", "render", "…を(…の状態に)する", "…をする"],
-      ["Render’s", "render", "…を(…の状態に)する", "…をする"],
+      ["re-render", "render", "…を(…の状態に)する", "描画する、レンダリングする、表示する"],
+      ["Render’s", "render", "…を(…の状態に)する", "描画する、レンダリングする、表示する"],
     ])("%s は原形の %s の意味を、全文と短い意味で 200 で返す", async (word, headword, meaningJa, shortMeaningJa) => {
       const { token } = await createTestUser()
 
@@ -50,7 +56,16 @@ describe("GET /api/dictionary", () => {
       const res = await request(app).get("/api/dictionary").query({ word: "re-render" }).set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ headword: "render", meaning_ja: "…を(…の状態に)する", short_meaning_ja: "…をする" })
+      expect(res.body).toEqual({ headword: "render", meaning_ja: "…を(…の状態に)する", short_meaning_ja: "描画する、レンダリングする、表示する" })
+    })
+
+    it("技術の文脈の短い意味の表にある語（switch）は、short_meaning_ja を表の訳にし、meaning_ja は辞書の全文のまま返す", async () => {
+      const { token } = await createTestUser()
+
+      const res = await request(app).get("/api/dictionary").query({ word: "switches" }).set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ headword: "switch", meaning_ja: SWITCH_MEANING_JA, short_meaning_ja: "切り替える、スイッチ" })
     })
 
     it("64 文字の語は検索できる（境界値。見つからなければ 404）", async () => {

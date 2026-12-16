@@ -5,10 +5,9 @@ import { SignInConsentNote } from "@/components/features/auth/SignInConsentNote"
 import { LandingBoardSample } from "@/components/features/landing/LandingBoardSample"
 import { LandingFeatureList } from "@/components/features/landing/LandingFeatureList"
 import { LandingReadingDemo } from "@/components/features/landing/LandingReadingDemo"
-import { LegalFooter } from "@/components/features/legal/LegalFooter"
+import { GuestShell } from "@/components/features/navigation/GuestShell"
 import { ButtonLink } from "@/components/ui/Button"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
-import { Wordmark } from "@/components/ui/Wordmark"
 import { startGitHubOAuthAction } from "@/features/auth/auth.actions"
 import { resolveSafeRedirectPath } from "@/libs/sign-in-redirect"
 
@@ -52,13 +51,15 @@ export const metadata: Metadata = {
   },
 }
 
+const SIGN_IN_SECTION_ID = "sign-in"
+
 type Props = {
   searchParams: Promise<{ error?: string, redirect?: string | string[] }>
 }
 
 /**
- * ランディングを兼ねるログインの頁。見出しと 4 つの機能（パス・文法・読解・単語帳）と学び方、ログインの失敗の理由（error クエリがあれば）、
- * GitHub でログインするボタン（startGitHubOAuthAction を呼ぶ）と規約への同意の文、ログインせずに 1 問試す頁へのリンク、ホームのボードの見本、読解の見本、法務のフッターを表示する。
+ * ランディングを兼ねるログインの頁。ログインしていない頁の枠（GuestShell のヘッダーと法務のフッター）の中に、見出しと 4 つの機能（パス・文法・読解・単語帳）と学び方、ログインの失敗の理由（error クエリがあれば）、
+ * GitHub でログインするボタン（startGitHubOAuthAction を呼ぶ）と規約への同意の文、ログインせずに 1 問試す頁へのリンク、ホームのボードの見本、読解の見本を表示する。
  * 本番でなければ開発用のログインのリンクも出す。redirect クエリが同じオリジンのパスなら、どちらのログインもその後にそのパスへ戻す
  */
 export default async function SignInPage({ searchParams }: Props) {
@@ -68,12 +69,12 @@ export default async function SignInPage({ searchParams }: Props) {
     ? Object.hasOwn(ERROR_MESSAGES, error) ? ERROR_MESSAGES[error] : "エラーが発生しました。"
     : null
 
+  /**
+   * ログインのボタンはこの頁にあるので、ヘッダーの「ログイン」はボタンの区画へ移すだけにする。# だけのリンクなので、redirect のクエリもそのまま残る
+   */
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex h-14 w-full max-w-6xl items-center px-4 sm:h-16 sm:px-6">
-        <Wordmark href="/sign-in" />
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6">
+    <GuestShell signInHref={`#${SIGN_IN_SECTION_ID}`}>
+      <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
         <div className="grid items-center gap-12 pt-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-16 lg:pt-6">
           <div>
             <div className="flex items-start gap-3">
@@ -99,13 +100,15 @@ export default async function SignInPage({ searchParams }: Props) {
                 */}
               <p className="mt-2.5 text-xs leading-relaxed text-fg-muted">どの学習も、XP と連続学習日数に数えます。</p>
             </section>
-            {errorMessage && (
-              <p className="mt-6 text-sm text-wrong" role="alert">
-                {errorMessage}
-              </p>
-            )}
-            <GitHubSignInButton action={startGitHubOAuthAction} className="mt-6 sm:mt-8" redirectPath={redirectPath} />
-            <SignInConsentNote />
+            <div id={SIGN_IN_SECTION_ID}>
+              {errorMessage && (
+                <p className="mt-6 text-sm text-wrong" role="alert">
+                  {errorMessage}
+                </p>
+              )}
+              <GitHubSignInButton action={startGitHubOAuthAction} className="mt-6 sm:mt-8" redirectPath={redirectPath} />
+              <SignInConsentNote />
+            </div>
             <ButtonLink className="mt-5" href="/try" size="md" variant="secondary">ログインせずに 1 問試す</ButtonLink>
             {!isProduction && (
               <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-faint">
@@ -130,7 +133,6 @@ export default async function SignInPage({ searchParams }: Props) {
           <LandingReadingDemo className="mt-6" />
         </section>
       </main>
-      <LegalFooter />
-    </div>
+    </GuestShell>
   )
 }

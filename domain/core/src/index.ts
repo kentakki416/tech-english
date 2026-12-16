@@ -172,6 +172,7 @@ export {
   isDailyNewPassageLimitReached,
   isPlan,
   isPlanAtLeast,
+  isPromoOnlyPro,
   isSamePlanPeriod,
   isSubscriptionOngoing,
   isSubscriptionStatus,

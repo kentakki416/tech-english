@@ -113,7 +113,7 @@ export const buildVocabularyCard = (encounter: VocabularyEncounter, stage: numbe
     partOfSpeech: null,
     sentence: found?.sentence ?? null,
     sentenceBlockIndex: found?.blockIndex ?? null,
-    shortMeaningJa: shortenDictionaryMeaning(encounter.dictionaryMeaningJa),
+    shortMeaningJa: shortenDictionaryMeaning({ headword: encounter.lemma, meaningJa: encounter.dictionaryMeaningJa }),
     surface: encounter.surface,
   }
 }

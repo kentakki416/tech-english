@@ -140,6 +140,21 @@ export const findActivePromoEndsAt = ({ now, promoProUntil }: { now: Date, promo
   promoProUntil !== null && now < promoProUntil ? promoProUntil : null
 
 /**
+ * 全員 Pro の期間だけで Pro か（期間の中で、購読の行では Pro にならないか）を判定する。購読の行で Pro かは resolvePlan と同じに決める
+ */
+export const isPromoOnlyPro = ({
+  now,
+  promoProUntil,
+  subscription,
+}: {
+  now: Date
+  promoProUntil: Date | null
+  subscription: PlanDeterminingSubscription | null
+}): boolean =>
+  findActivePromoEndsAt({ now, promoProUntil }) !== null
+  && (subscription === null || findSubscriptionProPeriod(subscription, now) === null)
+
+/**
  * 申し込み（Checkout）を始められない理由を返す。全員 Pro の期間の中なら promoPeriod、
  * 決済の購読（source が stripe）が支払いの続いている状態なら subscriptionOngoing、決済をつないでいなければ billingUnavailable、
  * 始められるなら null（理由が重なれば、この順で先のもの）

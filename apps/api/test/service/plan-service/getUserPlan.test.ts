@@ -55,6 +55,7 @@ describe("getUserPlan", () => {
           checkout: CHECKOUT_AVAILABLE,
           endsAt: null,
           entitlements: getEntitlements("free"),
+          isPromoOnlyPro: false,
           plan: "free",
           plans: ALL_PLANS,
           subscription: null,
@@ -100,6 +101,7 @@ describe("getUserPlan", () => {
           checkout: CHECKOUT_AVAILABLE,
           endsAt: null,
           entitlements: getEntitlements("pro"),
+          isPromoOnlyPro: false,
           plan: "pro",
           plans: ALL_PLANS,
           subscription: null,
@@ -118,7 +120,7 @@ describe("getUserPlan", () => {
       expect(result.ok && result.value).toMatchObject({ endsAt, plan: "pro" })
     })
 
-    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返し、申し込みは期間の終わりまで始められない（promoPeriod）", async () => {
+    it("全員 Pro の期間の中なら、行が無くても Pro で期間の終わりを返し、全員 Pro の期間だけで Pro とし、申し込みは期間の終わりまで始められない（promoPeriod）", async () => {
       const repo = setup()
       const promoProUntil = new Date("2027-01-31T00:00:00.000Z")
 
@@ -127,6 +129,7 @@ describe("getUserPlan", () => {
       expect(result.ok && result.value).toMatchObject({
         checkout: { blockReason: "promoPeriod", isYearlyTrialAvailable: true, promoEndsAt: promoProUntil },
         endsAt: promoProUntil,
+        isPromoOnlyPro: true,
         plan: "pro",
         usage: { dailyNewPassages: { limit: null, used: 0 } },
       })

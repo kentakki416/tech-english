@@ -13,7 +13,7 @@ export function StudyPlanPrompt({ HeadingTag = "h2", href, isCompact = false }: 
       {/**
         * 小さな形のルミは 48px なので、48px 以下は動かさない決まりに従って静止画にする
         */}
-      <MotionSettingLumi className={isCompact ? "size-12" : "size-16 sm:size-20"} isAnimated={!isCompact} pose="encourage" size={80} />
+      <MotionSettingLumi className={isCompact ? "size-12" : "size-16 sm:size-20"} isAnimated={!isCompact} pose="point" size={80} />
       <div className="min-w-0 flex-1">
         <HeadingTag className={`font-bold text-balance text-fg [word-break:auto-phrase] ${isCompact ? "text-sm" : "text-base"}`}>1 日の分数と曜日を決めましょう</HeadingTag>
         <p className={`mt-1 text-fg-muted ${isCompact ? "text-xs leading-relaxed" : "text-sm"}`}>

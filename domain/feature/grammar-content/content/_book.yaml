@@ -1,6 +1,13 @@
 parts:
   - chapters:
+      - sentence-core
+      - noun-phrases
+      - present-simple-specs
+      - imperatives
+      - modal-strength
       - passive-voice
+      - prepositions
+      - phrasal-verbs
     key: basics
     level: basic
     title: 基礎編：文の骨組みとドキュメントの決まった形

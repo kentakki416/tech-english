@@ -1,5 +1,5 @@
-import { IRREGULAR_WORD_FORMS } from "../const/dictionary"
-import type { WordLookupSource } from "../types/attempt"
+import { IRREGULAR_WORD_FORMS, SHORT_MEANING_MAX_GLOSSES, SHORT_MEANING_MAX_LENGTH, TECH_SHORT_MEANINGS } from "../const/dictionary"
+import type { AttemptWordLookup } from "../types/attempt"
 import type { DictionaryEntry } from "../types/dictionary"
 
 /**
@@ -26,13 +26,18 @@ const normalizeWord = (word: string): string =>
   word.trim().toLowerCase().replace(/’/g, "'").replace(/'s$/, "").replace(/'+$/, "")
 
 /**
- * 変化した語の原形を、不規則変化の表（IRREGULAR_WORD_FORMS）から引く。表に無ければ null
+ * 語をキーにした表 table から key の値を引く。表に無ければ null
  */
-const findIrregularBase = (word: string): string | null =>
+const findInWordTable = (table: Readonly<Record<string, string>>, key: string): string | null =>
   /**
    * Object.prototype のキー（constructor など）を拾わないよう、自分のプロパティだけを見る
    */
-  Object.prototype.hasOwnProperty.call(IRREGULAR_WORD_FORMS, word) ? IRREGULAR_WORD_FORMS[word] ?? null : null
+  Object.prototype.hasOwnProperty.call(table, key) ? table[key] ?? null : null
+
+/**
+ * 変化した語の原形を、不規則変化の表（IRREGULAR_WORD_FORMS）から引く。表に無ければ null
+ */
+const findIrregularBase = (word: string): string | null => findInWordTable(IRREGULAR_WORD_FORMS, word)
 
 /**
  * e で始まる語尾（-es / -ed / -er / -est）と -ing を外した語幹から、辞書を引く原形の候補を並べる。語幹が MIN_STEM_LENGTH より短ければ空。
@@ -119,10 +124,6 @@ export const pickFirstEntry = (candidates: string[], entries: DictionaryEntry[])
   return null
 }
 
-const SHORT_MEANING_MAX_GLOSSES = 3
-
-const SHORT_MEANING_MAX_LENGTH = 20
-
 /**
  * 英和辞書（EJDict-hand）の意味の語義の区切り
  */
@@ -206,7 +207,7 @@ const truncateShortMeaning = (text: string): string =>
  * 「、」でつなげて SHORT_MEANING_MAX_LENGTH 文字に収まるところまで並べる。最初の訳語だけで超えるなら末尾を「…」にして切り、
  * どの語義にも訳語が残らなければ元の全文を切って返す
  */
-export const shortenDictionaryMeaning = (meaningJa: string): string => {
+const shortenGeneralMeaning = (meaningJa: string): string => {
   const headGlosses = [
     ...new Set(
       meaningJa
@@ -232,12 +233,20 @@ export const shortenDictionaryMeaning = (meaningJa: string): string => {
 }
 
 /**
- * 読解で調べた単語の短い意味を返す。英和辞書の意味は shortenDictionaryMeaning で短くし、用語集の意味はそのまま返す。意味が無ければ null
+ * 英和辞書の項目の短い意味を返す。見出し語が技術の文脈の短い意味の表（TECH_SHORT_MEANINGS）にあればその訳を、
+ * 無ければ意味の全文を shortenGeneralMeaning で短くしたものを返す
  */
-export const shortenWordLookupMeaning = (source: WordLookupSource, meaningJa: string | null): string | null => {
-  if (meaningJa === null) return null
+export const shortenDictionaryMeaning = (entry: Pick<DictionaryEntry, "headword" | "meaningJa">): string =>
+  findInWordTable(TECH_SHORT_MEANINGS, entry.headword) ?? shortenGeneralMeaning(entry.meaningJa)
+
+/**
+ * 読解で調べた単語の短い意味を返す。英和辞書の意味は見出し語（lemma）と合わせて shortenDictionaryMeaning で短くし、
+ * 用語集の意味はそのまま返す。意味が無ければ null
+ */
+export const shortenWordLookupMeaning = (lookup: Pick<AttemptWordLookup, "lemma" | "source"> & { meaningJa: string | null }): string | null => {
+  if (lookup.meaningJa === null) return null
   /**
    * 用語集の意味は、その文での意味を 1 つだけ短く書いたもの
    */
-  return source === "dictionary" ? shortenDictionaryMeaning(meaningJa) : meaningJa
+  return lookup.source === "dictionary" ? shortenDictionaryMeaning({ headword: lookup.lemma, meaningJa: lookup.meaningJa }) : lookup.meaningJa
 }

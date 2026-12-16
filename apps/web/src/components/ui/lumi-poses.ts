@@ -8,6 +8,7 @@ export const LUMI_POSES = [
   "look-up-left",
   "look-up-right",
   "oops",
+  "point",
   "proud",
   "read",
   "sleepy",

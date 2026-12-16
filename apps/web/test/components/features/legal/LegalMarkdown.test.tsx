@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react"
 
 import { LegalMarkdown } from "@/components/features/legal/LegalMarkdown"
 
+import { stubScrollAreaWidths } from "../../../helpers/stub-scroll-area-widths"
+
 const MARKDOWN = `# 特定商取引法に基づく表記
 
 | 項目 | 内容 |
@@ -13,6 +15,11 @@ const MARKDOWN = `# 特定商取引法に基づく表記
 `
 
 describe("LegalMarkdown", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
   describe("正常系", () => {
     it("見出しと表を描き、【】の印を mark で囲む", () => {
       const { container } = render(<LegalMarkdown markdown={MARKDOWN} />)
@@ -20,6 +27,13 @@ describe("LegalMarkdown", () => {
       expect(screen.getByRole("heading", { level: 1, name: "特定商取引法に基づく表記" })).toBeTruthy()
       expect(screen.getByRole("columnheader", { name: "内容" })).toBeTruthy()
       expect(Array.from(container.querySelectorAll("mark"), mark => mark.textContent)).toEqual(["【オーナーが記入：運営者の氏名】"])
+    })
+
+    it("表が枠より広いときは、見出しの行から作った名前の区画にして Tab で移れるようにする", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(<LegalMarkdown markdown={MARKDOWN} />)
+
+      expect(screen.getByRole("region", { name: "表：項目・内容" }).getAttribute("tabindex")).toBe("0")
     })
 
     it("表のセルの <br> を改行にする", () => {

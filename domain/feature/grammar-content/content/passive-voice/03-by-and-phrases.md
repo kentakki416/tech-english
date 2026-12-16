@@ -49,8 +49,8 @@ exercises:
     source: api_reference
     prompt_ja: "「このトークンは、API へのリクエストを認証するのに使われる。」という意味になるように、空所に入るものを選んでください。"
     sentence: "This token ____ to authenticate requests to the API."
-    choices: ["is used", "uses", "is using", "used"]
-    answer: 0
+    choices: ["uses", "is using", "used", "is used"]
+    answer: 3
     explanation_ja: "トークンは使われる側なので、受動態の is used + to + 動詞の原形（〜するのに使われる）。uses と is using は能動態で「トークンが何かを使う」になる。be 動詞の無い used to + 動詞の原形は「以前は〜していた」という別の言い方になり、「以前はリクエストを認証していた」という意味になってしまう。"
     mistake_ja: "used だけを選ぶと、文の形は成り立っても「以前は〜していた」の意味に変わる。「〜するのに使われる」には be 動詞（is）が要る。"
   - key: used-to-running
@@ -59,8 +59,8 @@ exercises:
     context_ja: チームのチャット
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "I'm not used to ____ Docker on Windows, so I might need some help."
-    choices: ["run", "running", "be run", "ran"]
-    answer: 1
+    choices: ["running", "run", "be run", "ran"]
+    answer: 0
     explanation_ja: "be used to は「〜に慣れている」。この to は「〜に」を表す前置詞なので、後ろには名詞か -ing の形が来る。だから running（動かすこと）。run（原形）・be run（受動態の原形）・ran（過去形）は、前置詞の後ろに置けない。"
     mistake_ja: "to の後ろはいつも動詞の原形だと覚えていると、run を選びやすい。be used to（慣れている）の to の後ろは -ing。is used to + 原形（〜するのに使われる）とは、主語が「使われる物」か「慣れている人」かで見分ける。"
   - key: file-generated-by

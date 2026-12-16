@@ -1,0 +1,15 @@
+key: modal-strength
+title: 助動詞で読む強さ
+description: "`must` / `should` / `may` / `can` / `might` の強さの違い。仕様書の MUST と SHOULD の感覚"
+required_plan: free
+goals_ja:
+  - can / could が「できる」「してよい」「ありうる」のどれかを、文脈で読み分けられる
+  - must（必須）と should（推奨・〜のはず）の強さの違いが分かる
+  - must not（してはいけない）と do not have to / do not need to（しなくてよい）を取り違えない
+  - may / might の「してよい」と「〜かもしれない」を読み分けられる
+  - 仕様書の大文字の MUST / SHOULD / MAY が、決まった強さを表すことが分かる
+sections:
+  - modal-strength.can-could
+  - modal-strength.must-should
+  - modal-strength.may-might
+  - modal-strength.practice

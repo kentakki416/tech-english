@@ -300,6 +300,27 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(await selectAttempt(attempt.id)).toMatchObject({ listenedBlockCount: expected, status: "submitted" })
     })
 
+    it("調べた単語の辞書の語が技術の文脈の短い意味の表にある語（switch）なら、short_meaning_ja は表の訳、meaning_ja は辞書の全文のまま", async () => {
+      const switchMeaningJa = "(特にむち打ち用の)『しなやかな小枝』(棒) / (しなやかな小枝・棒などで)むち打つこと / (電気の)『スイッチ』,開閉器"
+      await testDb.insert(dictionaryEntries).values({ headword: "switch", meaningJa: switchMeaningJa })
+      const { attempt, token } = await setupAttempt()
+
+      const res = await request(app)
+        .post(`/api/attempt/${attempt.id}/submit`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+          active_seconds: 10,
+          answers: [],
+          translated_block_count: 0,
+          word_lookups: [{ glossary_entry_id: null, lemma: "switch", source: "dictionary", surface: "switches" }],
+        })
+
+      expect(res.status).toBe(200)
+      expect(res.body.word_lookups).toEqual([
+        { lemma: "switch", meaning_ja: switchMeaningJa, short_meaning_ja: "切り替える、スイッチ", source: "dictionary", surface: "switches" },
+      ])
+    })
+
     it("listened_block_count を省略すると 0 として保存する（送ってこない古いアプリ）", async () => {
       const { attempt, token } = await setupAttempt()
 

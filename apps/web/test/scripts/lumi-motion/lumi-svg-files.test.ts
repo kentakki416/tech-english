@@ -132,6 +132,7 @@ describe("public/characters/lumi のルミの SVG", () => {
         "lumi-fx-confetti",
         "lumi-fx-drop",
         "lumi-fx-lines",
+        "lumi-fx-point",
         "lumi-fx-question",
         "lumi-halo",
         "lumi-head",

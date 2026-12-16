@@ -1,0 +1,24 @@
+import { render, screen, within } from "@testing-library/react"
+
+import SignInPage from "@/app/sign-in/page"
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/sign-in" }))
+vi.mock("@/features/auth/auth.actions", () => ({ startGitHubOAuthAction: vi.fn() }))
+vi.mock("@/components/features/landing/LandingBoardSample", () => ({ LandingBoardSample: () => null }))
+vi.mock("@/components/features/landing/LandingReadingDemo", () => ({ LandingReadingDemo: () => null }))
+vi.mock("@/components/ui/MotionSettingLumi", () => ({ MotionSettingLumi: () => null }))
+
+describe("SignInPage", () => {
+  describe("正常系", () => {
+    it("ヘッダーのロゴはランディングへ、「ログイン」は同じ頁の GitHub でログインするボタンの区画へ移る", async () => {
+      render(await SignInPage({ searchParams: Promise.resolve({}) }))
+      const header = screen.getByRole("banner")
+
+      expect(within(header).getByRole("link", { name: "tech-english" }).getAttribute("href")).toBe("/sign-in")
+      expect(within(header).getByRole("link", { name: "ログイン" }).getAttribute("href")).toBe("#sign-in")
+      const signInSection = document.getElementById("sign-in")
+      expect(signInSection).not.toBeNull()
+      expect(within(signInSection as HTMLElement).getByRole("button", { name: "GitHub でログイン" })).toBeTruthy()
+    })
+  })
+})

@@ -1,0 +1,15 @@
+key: noun-phrases
+title: 名詞のかたまりと冠詞
+description: "`a` / `the` / 無冠詞と複数形。`the` が「前に出てきた、あの」を指すことを使って文の流れを追う"
+required_plan: free
+goals_ja:
+  - 冠詞・数・形容詞・名詞が並んだかたまりを 1 つとして読み、中心の名詞を見つけられる
+  - a / an と the の違いから、その名詞が「初めて出てきたもの」か「どれか分かるもの」かを読み取れる
+  - the を手がかりに、前の文のどの名詞を指しているかを追える
+  - 複数形の作り方と、information や software のような数えない名詞を見分けられる
+  - 見出し・コミットメッセージ・ログで冠詞が省かれた形を、ふつうの文に直して読める
+sections:
+  - noun-phrases.noun-groups
+  - noun-phrases.a-and-the
+  - noun-phrases.plural-and-uncountable
+  - noun-phrases.practice
