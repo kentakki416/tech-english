@@ -79,18 +79,25 @@ describe("formatPlanName", () => {
 describe("describePlanPeriod", () => {
   describe("正常系", () => {
     it("Free は無料で使えることを返す", () => {
-      expect(describePlanPeriod({ ends_at: null, plan: "free" }, "Asia/Tokyo")).toBe("無料で使えます")
+      expect(describePlanPeriod({ ends_at: null, is_promo_pro: false, plan: "free" }, "Asia/Tokyo")).toBe("無料で使えます")
     })
 
     it("期限の無い Pro は、期限が無いことを返す", () => {
-      expect(describePlanPeriod({ ends_at: null, plan: "pro" }, "Asia/Tokyo")).toBe("期限はありません")
+      expect(describePlanPeriod({ ends_at: null, is_promo_pro: false, plan: "pro" }, "Asia/Tokyo")).toBe("期限はありません")
     })
 
     it("期限つきの Pro は、終わる日時を利用者のタイムゾーンで出し、過ぎると Free に戻ることを返す", () => {
-      expect(describePlanPeriod({ ends_at: "2027-01-31T14:59:59.000Z", plan: "pro" }, "Asia/Tokyo"))
+      expect(describePlanPeriod({ ends_at: "2027-01-31T14:59:59.000Z", is_promo_pro: false, plan: "pro" }, "Asia/Tokyo"))
         .toBe("2027年1月31日 23:59 まで。過ぎると Free に戻ります")
-      expect(describePlanPeriod({ ends_at: "2027-01-31T14:59:59.000Z", plan: "pro" }, "UTC"))
+      expect(describePlanPeriod({ ends_at: "2027-01-31T14:59:59.000Z", is_promo_pro: false, plan: "pro" }, "UTC"))
         .toBe("2027年1月31日 14:59 まで。過ぎると Free に戻ります")
+    })
+
+    it("全員 Pro の期間だけで Pro なら、公開記念の期間で全員が使えることと、終わる日時を利用者のタイムゾーンで出し、料金も手続きも要らずに Free に戻ることを返す", () => {
+      expect(describePlanPeriod({ ends_at: "2027-01-31T15:00:00.000Z", is_promo_pro: true, plan: "pro" }, "Asia/Tokyo"))
+        .toBe("公開記念の期間中は、全員が Pro を使えます（2027年2月1日 00:00 まで）。過ぎると自動で Free に戻ります。料金はかからず、手続きも要りません")
+      expect(describePlanPeriod({ ends_at: "2027-01-31T15:00:00.000Z", is_promo_pro: true, plan: "pro" }, "UTC"))
+        .toBe("公開記念の期間中は、全員が Pro を使えます（2027年1月31日 15:00 まで）。過ぎると自動で Free に戻ります。料金はかからず、手続きも要りません")
     })
   })
 })

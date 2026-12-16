@@ -11,6 +11,7 @@ import {
   isDailyNewPassageLimitReached,
   isPlan,
   isPlanAtLeast,
+  isPromoOnlyPro,
   isSamePlanPeriod,
   isSubscriptionStatus,
   resolvePlan,
@@ -320,6 +321,59 @@ describe("findActivePromoEndsAt", () => {
 
     it("全員 Pro の期間が無ければ null", () => {
       expect(findActivePromoEndsAt({ now: NOW, promoProUntil: null })).toBeNull()
+    })
+  })
+})
+
+describe("isPromoOnlyPro", () => {
+  const PROMO_PRO_UNTIL = new Date("2027-01-31T15:00:00.000Z")
+
+  describe("正常系", () => {
+    it("全員 Pro の期間の中で購読の行が無ければ true", () => {
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(true)
+    })
+
+    it("全員 Pro の期間の終わりの 1 ミリ秒前なら true（境界値）", () => {
+      expect(isPromoOnlyPro({ now: new Date(PROMO_PRO_UNTIL.getTime() - 1), promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(true)
+    })
+
+    it("全員 Pro の期間の中で、canceled の行・期限を過ぎた手の Pro の行は Pro にならないので true", () => {
+      const canceled = buildSubscription({ endsAt: new Date("2027-01-05T00:00:00.000Z"), source: "stripe", status: "canceled", stripeSubscriptionId: "sub_1" })
+      const expiredManual = buildSubscription({ endsAt: new Date("2026-12-05T00:00:00.000Z") })
+
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: canceled })).toBe(true)
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: expiredManual })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("全員 Pro の期間が無いか、期間を過ぎていれば、購読の行が無くても false", () => {
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: null, subscription: null })).toBe(false)
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: new Date("2026-12-01T00:00:00.000Z"), subscription: null })).toBe(false)
+    })
+
+    it("全員 Pro の期間の終わりちょうどなら false（境界値）", () => {
+      expect(isPromoOnlyPro({ now: PROMO_PRO_UNTIL, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+    })
+
+    it("全員 Pro の期間の中でも、手で付けた期限なしの Pro と、期間より先に終わる手の Pro は false", () => {
+      const unlimitedManual = buildSubscription()
+      const manualEndingBeforePromo = buildSubscription({ endsAt: new Date("2026-12-20T00:00:00.000Z") })
+
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: unlimitedManual })).toBe(false)
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: manualEndingBeforePromo })).toBe(false)
+    })
+
+    it.each(["active", "trialing"] as const)("全員 Pro の期間の中でも、決済の購読が %s なら false", (status) => {
+      const stripeSubscription = buildSubscription({
+        billingInterval: "month",
+        endsAt: new Date("2027-01-05T00:00:00.000Z"),
+        source: "stripe",
+        status,
+        stripeSubscriptionId: "sub_1",
+      })
+
+      expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: stripeSubscription })).toBe(false)
     })
   })
 })

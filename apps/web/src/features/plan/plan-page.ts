@@ -109,12 +109,18 @@ export const resolvePlanPageEntryPoint = (from: string | string[] | undefined): 
 export const formatPlanName = (plan: PlanResponse): string => PLAN_NAMES[plan]
 
 /**
- * 今のプランの期間の文を返す。期限つきの Pro は、終わる日時を利用者のタイムゾーン（timeZone）で出す
+ * 今のプランの期間の文を返す。期限つきの Pro は、終わる日時を利用者のタイムゾーン（timeZone）で出す。
+ * 全員 Pro の期間だけで Pro（is_promo_pro）なら、公開記念の期間で全員が使えることと、料金も手続きも要らずに Free に戻ることを出す
  */
-export const describePlanPeriod = ({ ends_at: endsAt, plan }: Pick<GetUserPlanResponse, "ends_at" | "plan">, timeZone: string): string => {
+export const describePlanPeriod = (
+  { ends_at: endsAt, is_promo_pro: isPromoPro, plan }: Pick<GetUserPlanResponse, "ends_at" | "is_promo_pro" | "plan">,
+  timeZone: string,
+): string => {
   if (plan === "free") return "無料で使えます"
   if (endsAt === null) return "期限はありません"
-  return `${formatDateTimeInTimeZone(endsAt, timeZone)} まで。過ぎると Free に戻ります`
+  const endsAtText = formatDateTimeInTimeZone(endsAt, timeZone)
+  if (isPromoPro) return `公開記念の期間中は、全員が Pro を使えます（${endsAtText} まで）。過ぎると自動で Free に戻ります。料金はかからず、手続きも要りません`
+  return `${endsAtText} まで。過ぎると Free に戻ります`
 }
 
 /**

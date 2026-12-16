@@ -37,6 +37,7 @@ const entitlementsSchema = z.object({
 /**
  * 今のプランとできることのレスポンススキーマ。上限の null は無制限。
  * ends_at は Pro が終わる時刻（ISO 8601）で、Free と期限なしの Pro は null。
+ * is_promo_pro は全員 Pro の期間だけで Pro か（期間の中で、購読の行〈手で付けた Pro・決済〉では Pro にならないなら true）。
  * plans はすべてのプラン（PLANS の順）とそれぞれでできることで、今のプランに依らず同じ。
  * usage.daily_new_passages.used は今日（ユーザーのタイムゾーン）始めた新しい問題の数で、Pro でも数える。
  * subscription は決済（Stripe）の購読で、無ければ null。時刻は ISO 8601 で、current_period_ends_at は今の請求の期間の終わり
@@ -54,6 +55,7 @@ export const getUserPlanResponseSchema = z.object({
   }),
   ends_at: z.string().nullable(),
   entitlements: entitlementsSchema,
+  is_promo_pro: z.boolean(),
   plan: planSchema,
   plans: z.array(z.object({
     entitlements: entitlementsSchema,
