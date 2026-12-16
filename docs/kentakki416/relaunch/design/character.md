@@ -182,7 +182,7 @@ flowchart TB
 | `lumi-eye-l` / `lumi-eye-r` | 白目・`lumi-pupil`（黒目と光）・動く版は `lumi-lid`（まぶた） | まばたき 7.3 秒・視線 9.1 秒（下の「動き」） |
 | `lumi-mouth` | 口 | 動かさない（表情はポーズで替える） |
 | `lumi-prop-book` / `lumi-prop-hat` | 本（read）・帽子（celebrate） | 本は呼吸に、帽子は首に乗る |
-| `lumi-fx` と `lumi-fx-*` | きらめき・`lumi-fx-question`（?）・`lumi-fx-drop`（汗）・`lumi-fx-z`（z）・`lumi-fx-lines`（cheer の線）・`lumi-fx-confetti`（紙吹雪）・`lumi-fx-rays`（proud の光の筋） | ポーズごとの小さな動き（下の「動き」） |
+| `lumi-fx` と `lumi-fx-*` | きらめき・`lumi-fx-question`（?）・`lumi-fx-drop`（汗）・`lumi-fx-z`（z）・`lumi-fx-lines`（cheer の線）・`lumi-fx-confetti`（紙吹雪）・`lumi-fx-rays`（proud の光の筋）・`lumi-fx-point`（point の光の粒） | ポーズごとの小さな動き（下の「動き」） |
 
 ### 決まり
 
@@ -195,7 +195,7 @@ flowchart TB
 
 ## ポーズと表情
 
-体のポーズと顔の表情を組み合わせる。今あるのは下の 13 ポーズ（[`poses.jpg`](prototypes/lumi-2d/screenshots/poses.jpg)）。M1-14 で入れるのは `idle`〜`look-up-right` の 11（D77 (1) の `LUMI_POSES`）で、`encourage` は完了の区画の step（M2-7）、`fly` は M1-9d（D77 (1)・D78 (1)）で足す。絵と動きはどちらも [`prototypes/lumi-2d/`](prototypes/lumi-2d/) にある。
+体のポーズと顔の表情を組み合わせる。今あるのは下の 14 ポーズ（[`poses.jpg`](prototypes/lumi-2d/screenshots/poses.jpg) は `point` を足す前の 13）。M1-14 で入れるのは `idle`〜`look-up-right` の 11（D77 (1) の `LUMI_POSES`）で、`encourage` は完了の区画の step（M2-7）、`fly` は M1-9d（D77 (1)・D78 (1)）、`point` は M6-3c で足した。`point` までの 13 の絵と動きは [`prototypes/lumi-2d/`](prototypes/lumi-2d/) にあり、`point` はアプリの静止画（`apps/web/public/characters/lumi/lumi-point.svg`）だけが正本（動く版は `pnpm --filter web character:lumi-motion` で作る）。
 
 ![ルミの 13 ポーズ](prototypes/lumi-2d/screenshots/poses.jpg)
 
@@ -214,6 +214,7 @@ flowchart TB
 | `look-up-right` | 見上げる（右） | 同上 | する | 同上 | 右の蛍籠 |
 | `encourage` | 励ます（片手を握って頭の横に上げ、手の先に黄緑の短い線。汗は無い） | `determined` | する | 視線は止める（見る人の方を向いたまま）、線が瞬く | 結果が半分未満のとき、`oops` からうなずきの途中で替える（下の「表情を替える（励ます）」）。M2-7 で足す |
 | `fly` | 飛ぶ（羽を上げ、腕を上げ、足を縮める） | `neutral` | する | 羽ばたき 0.24 秒・8° と −18° の間（左の羽。右の羽は向きが逆で −8° と 18° の間。`lumi-flap-l` / `lumi-flap-r`）、触角 0.48 秒、呼吸は止める（地面に立っていないため） | 読み込み中（96px）。上下の浮き沈み（1.2 秒・10px・`ease-in-out`）は置く側の要素で付ける（下の「飛ぶ（読み込み中）」）。M1-9d で足す |
+| `point` | 指さす（右腕を右上へ伸ばし、手の先に黄緑の光の粒。黒目も右上に寄せる） | `neutral` | する | 視線は止める（指す方を見たまま）、光の粒が 1.6 秒で瞬く。呼吸・首・触角・羽・明かりはほかのポーズと同じ | 予定を決めるカード（進捗は 80px で動く版、ホームの今日の記録は 48px で静止画）、文法の「ポイント」の囲み。指す先（文とボタン）をルミの右に置く。M6-3c で足す |
 
 ### これから足すポーズ
 
@@ -222,7 +223,6 @@ flowchart TB
 | ID | ポーズ | 優先 | メモ |
 |---|---|---|---|
 | `wave` | 手を振る | P0 | ホームでその日はじめて開いたとき |
-| `point` | 指さす | P1 | 文法の「ポイント」の囲み |
 | `listen` | 聞く（ヘッドホン） | P1 | 発音・読み上げ |
 | `surprised` | 驚く | P1 | |
 | `sleep`・`lost`・`fix` | 寝る・迷子・直す | P2 | 404・500・メンテナンス（今はエラーと 404 にキャラクターを出さない。#185） |
@@ -420,7 +420,7 @@ flowchart LR
 | ファイル名 | 静止画 `lumi-{ポーズ}.svg`、動く版 `lumi-{ポーズ}-motion.svg`。すべて英小文字のケバブケース。顔だけの版（32px 以下）は `lumi-face-{表情}.svg`（まだ作っていない） |
 | 正本 | 静止画。動く版は、静止画に「まぶた（白目の楕円から作る）」「明かりの芯（明かりの円から作る）」「`lumi-motion.css`」を足して作る。手で 2 つを直さない（1 つ直したら作り直す） |
 | 作る道具 | 見本では、ポーズの定義から両方を書き出す Python のスクリプト（[`source/generate.py`](prototypes/lumi-2d/source/generate.py)）で作った。本番でどう作るか（静止画を読んで動く版を作る小さなスクリプトと、作り直し忘れを見つけるテスト）は step で決める |
-| 重さ | 静止画 1 枚 gzip 後 2KB 以下（見本は 1.3〜1.95KB）、動く版 4KB 以下（見本は 3.0〜3.8KB。CSS の分だけ増える）。`encourage` は 1.7KB・3.5KB、`fly` は 1.6KB・3.4KB |
+| 重さ | 静止画 1 枚 gzip 後 2KB 以下（見本は 1.3〜1.95KB）、動く版 4KB 以下（見本は 3.0〜3.8KB。CSS の分だけ増える）。`encourage` は 1.7KB・3.5KB、`fly` は 1.6KB・3.4KB、`point` は 1.6KB・3.0KB |
 | 動きを減らす設定 | `<picture>` で静止画に替える（[動き](#動き)） |
 | 代替テキスト | 飾りのときは `alt=""`。意味を持つとき（結果画面の表情など）は「全問正解して喜ぶルミ」のように書く |
 | SNS・メール用 | 静止画を 1024px の透明 PNG に書き出す（リポジトリに置かず、Canva / Drive で持つ） |
