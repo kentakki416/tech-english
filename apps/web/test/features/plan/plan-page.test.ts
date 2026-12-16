@@ -114,39 +114,52 @@ describe("describeCurrentPlan", () => {
 
   describe("正常系", () => {
     it("支払い中は、月額か年額と次の請求の日時を返す", () => {
-      expect(describeCurrentPlan({ ends_at: "2027-02-02T03:00:00.000Z", plan: "pro", subscription }, "Asia/Tokyo"))
+      expect(describeCurrentPlan({ ends_at: "2027-02-02T03:00:00.000Z", is_promo_pro: false, plan: "pro", subscription }, "Asia/Tokyo"))
         .toBe("月額。次の請求は 2027年2月1日 12:00 です")
     })
 
     it("解約を予約していれば、期間の終わりに Free に戻ることを返す", () => {
-      expect(describeCurrentPlan({ ends_at: "2027-02-01T03:00:00.000Z", plan: "pro", subscription: { ...subscription, cancel_at_period_end: true, interval: "year" } }, "Asia/Tokyo"))
+      expect(describeCurrentPlan({ ends_at: "2027-02-01T03:00:00.000Z", is_promo_pro: false, plan: "pro", subscription: { ...subscription, cancel_at_period_end: true, interval: "year" } }, "Asia/Tokyo"))
         .toBe("年額。解約を予約しています。2027年2月1日 12:00 に Free に戻ります")
     })
 
     it("体験中は、体験の終わる日時と請求の金額を返す", () => {
       expect(describeCurrentPlan({
         ends_at: "2027-01-09T05:32:00.000Z",
+        is_promo_pro: false,
         plan: "pro",
         subscription: { ...subscription, current_period_ends_at: "2027-01-08T05:32:00.000Z", interval: "year", status: "trialing", trial_ends_at: "2027-01-08T05:32:00.000Z" },
-      }, "Asia/Tokyo")).toBe("年額・無料体験中。2027年1月8日 14:32 に 7,800 円（税込）を請求します")
+      }, "Asia/Tokyo")).toBe("年額・無料体験中。2027年1月8日 14:32 に 7,800\u00a0円（税込）を請求します")
     })
 
     it("体験の途中で解約したら、料金がかからないことを返す", () => {
       expect(describeCurrentPlan({
         ends_at: null,
+        is_promo_pro: false,
         plan: "free",
         subscription: { ...subscription, cancel_at_period_end: true, interval: "year", status: "trialing", trial_ends_at: "2027-01-08T05:32:00.000Z" },
       }, "Asia/Tokyo")).toBe("無料体験を解約しました。料金はかかりません")
     })
 
     it("支払いに失敗していれば、カードを確かめる場所を返す", () => {
-      expect(describeCurrentPlan({ ends_at: "2027-01-20T03:00:00.000Z", plan: "pro", subscription: { ...subscription, status: "past_due" } }, "Asia/Tokyo"))
+      expect(describeCurrentPlan({ ends_at: "2027-01-20T03:00:00.000Z", is_promo_pro: false, plan: "pro", subscription: { ...subscription, status: "past_due" } }, "Asia/Tokyo"))
         .toBe("月額。お支払いに失敗しました。「支払いの管理を開く」からカードを確かめてください")
     })
 
+    it("更新を続ける購読（支払い中・体験中）には、Pro の終わり（ends_at）で「過ぎると Free に戻ります」と出さない", () => {
+      const trialingSubscription = { ...subscription, interval: "year" as const, status: "trialing" as const, trial_ends_at: "2027-01-08T05:32:00.000Z" }
+      expect(describeCurrentPlan({ ends_at: "2027-02-02T03:00:00.000Z", is_promo_pro: false, plan: "pro", subscription }, "Asia/Tokyo")).not.toContain("Free に戻ります")
+      expect(describeCurrentPlan({ ends_at: "2027-01-09T05:32:00.000Z", is_promo_pro: false, plan: "pro", subscription: trialingSubscription }, "Asia/Tokyo")).not.toContain("Free に戻ります")
+    })
+
+    it("購読が無く全員 Pro の期間だけで Pro なら、公開記念の文を返す", () => {
+      expect(describeCurrentPlan({ ends_at: "2027-01-31T14:59:59.000Z", is_promo_pro: true, plan: "pro", subscription: null }, "Asia/Tokyo"))
+        .toBe("公開記念の期間中は、全員が Pro を使えます（2027年1月31日 23:59 まで）。過ぎると自動で Free に戻ります。料金はかからず、手続きも要りません")
+    })
+
     it("購読が無い・終わった購読なら、プランの期間の文を返す", () => {
-      expect(describeCurrentPlan({ ends_at: null, plan: "free", subscription: null }, "Asia/Tokyo")).toBe("無料で使えます")
-      expect(describeCurrentPlan({ ends_at: null, plan: "free", subscription: { ...subscription, status: "canceled" } }, "Asia/Tokyo")).toBe("無料で使えます")
+      expect(describeCurrentPlan({ ends_at: null, is_promo_pro: false, plan: "free", subscription: null }, "Asia/Tokyo")).toBe("無料で使えます")
+      expect(describeCurrentPlan({ ends_at: null, is_promo_pro: false, plan: "free", subscription: { ...subscription, status: "canceled" } }, "Asia/Tokyo")).toBe("無料で使えます")
     })
   })
 })

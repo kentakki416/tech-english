@@ -53,8 +53,8 @@ describe("buildCheckoutTermsRows", () => {
       expect(buildCheckoutTermsRows("month", quote, "Asia/Tokyo")).toEqual([
         { label: "プラン", strongText: null, text: "tech-english Pro（月額）" },
         { label: "契約の期間", strongText: null, text: "1 か月ごとの自動更新。解約するまで、毎月 16日に同じ条件で更新されます" },
-        { label: "料金", strongText: "月額 980 円（税込）", text: "1 年間続けた場合の合計の目安：11,760 円（税込）" },
-        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日の申し込みのときに 1 回目の 980 円を支払い、以後は毎月の更新日に自動で請求します" },
+        { label: "料金", strongText: "月額 980\u00a0円（税込）", text: "1 年間続けた場合の合計の目安：11,760\u00a0円（税込）" },
+        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日の申し込みのときに 1 回目の 980\u00a0円を支払い、以後は毎月の更新日に自動で請求します" },
         { label: "使い始め", strongText: null, text: "支払いが終わると、すぐに Pro を使えます" },
         { label: "申し込みの期間", strongText: null, text: "定めはありません" },
         { label: "解約", strongText: null, text: CANCELLATION_TEXT },
@@ -74,8 +74,8 @@ describe("buildCheckoutTermsRows", () => {
       expect(buildCheckoutTermsRows("year", quote, "Asia/Tokyo")).toEqual([
         { label: "プラン", strongText: null, text: "tech-english Pro（年額・7 日間の無料体験つき）" },
         { label: "契約の期間", strongText: null, text: "7 日間の無料体験の後、1 年ごとの自動更新。解約するまで、毎年 1月8日 に同じ条件で更新されます" },
-        { label: "料金", strongText: "2027年1月8日 14:32 に 7,800 円（税込）を請求します", text: "無料体験の間（2027年1月1日〜2027年1月8日 14:32）は 0 円です。以後は 1 年ごとに 7,800 円（税込）" },
-        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日はカードを登録するだけで、請求はありません。2027年1月8日 14:32 に 1 回目の 7,800 円を支払い、以後は毎年の更新日に自動で請求します" },
+        { label: "料金", strongText: "2027年1月8日 14:32 に 7,800\u00a0円（税込）を請求します", text: "無料体験の間（2027年1月1日〜2027年1月8日 14:32）は 0\u00a0円です。以後は 1 年ごとに 7,800\u00a0円（税込）" },
+        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日はカードを登録するだけで、請求はありません。2027年1月8日 14:32 に 1 回目の 7,800\u00a0円を支払い、以後は毎年の更新日に自動で請求します" },
         { label: "使い始め", strongText: null, text: "申し込みが終わると、すぐに Pro を使えます" },
         { label: "申し込みの期間", strongText: null, text: "定めはありません。無料体験は 1 人 1 回までです" },
         {
@@ -92,8 +92,8 @@ describe("buildCheckoutTermsRows", () => {
       expect(buildCheckoutTermsRows("year", quote, "Asia/Tokyo")).toEqual([
         { label: "プラン", strongText: null, text: "tech-english Pro（年額）" },
         { label: "契約の期間", strongText: null, text: "1 年ごとの自動更新。解約するまで、毎年 1月1日 に同じ条件で更新されます" },
-        { label: "料金", strongText: "年額 7,800 円（税込）", text: "無料体験は 1 人 1 回までのため、今日のお申し込みから請求します" },
-        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日の申し込みのときに 1 回目の 7,800 円を支払い、以後は毎年の更新日に自動で請求します" },
+        { label: "料金", strongText: "年額 7,800\u00a0円（税込）", text: "無料体験は 1 人 1 回までのため、今日のお申し込みから請求します" },
+        { label: "支払いの時期と方法", strongText: null, text: "クレジットカード。今日の申し込みのときに 1 回目の 7,800\u00a0円を支払い、以後は毎年の更新日に自動で請求します" },
         { label: "使い始め", strongText: null, text: "支払いが終わると、すぐに Pro を使えます" },
         { label: "申し込みの期間", strongText: null, text: "定めはありません" },
         { label: "解約", strongText: null, text: CANCELLATION_TEXT },
@@ -155,7 +155,7 @@ describe("buildCheckoutCompleteRows", () => {
     it("プラン・次の請求の日時と金額・解約の方法を出す", () => {
       expect(buildCheckoutCompleteRows(session, "Asia/Tokyo")).toEqual([
         { label: "プラン", strongText: null, text: "tech-english Pro（年額）" },
-        { label: "次の請求", strongText: "2027年1月8日 14:32 に 7,800 円（税込）", text: null },
+        { label: "次の請求", strongText: "2027年1月8日 14:32 に 7,800\u00a0円（税込）", text: null },
         { label: "解約", strongText: null, text: "「設定」→「プラン」→「支払いの管理」から、いつでも解約できます" },
       ])
     })
@@ -171,8 +171,8 @@ describe("buildCheckoutOptions", () => {
   describe("正常系", () => {
     it("月額・年額の順に、最終確認画面へのリンクと税込みの料金を返す。年額は体験を使えるときだけ体験つきと書く", () => {
       expect(buildCheckoutOptions(true).map(({ href, note, price }) => ({ href, note, price }))).toEqual([
-        { href: "/settings/plan/checkout?interval=month", note: "毎月自動で更新します", price: "980 円" },
-        { href: "/settings/plan/checkout?interval=year", note: "初めての方は 7 日間の無料体験つき。体験の後に請求します", price: "7,800 円" },
+        { href: "/settings/plan/checkout?interval=month", note: "毎月自動で更新します", price: "980\u00a0円" },
+        { href: "/settings/plan/checkout?interval=year", note: "初めての方は 7 日間の無料体験つき。体験の後に請求します", price: "7,800\u00a0円" },
       ])
       expect(buildCheckoutOptions(false)[1]?.note).toBe("毎年自動で更新します")
     })

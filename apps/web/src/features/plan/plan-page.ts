@@ -154,7 +154,7 @@ const describeSubscription = (subscription: Subscription, timeZone: string): str
  * 今のプランの文を返す。決済の購読が体験中・支払い中・支払いの失敗なら購読の状態の文、ほかはプランの期間の文（describePlanPeriod）
  */
 export const describeCurrentPlan = (
-  userPlan: Pick<GetUserPlanResponse, "ends_at" | "plan" | "subscription">,
+  userPlan: Pick<GetUserPlanResponse, "ends_at" | "is_promo_pro" | "plan" | "subscription">,
   timeZone: string,
 ): string => (userPlan.subscription === null ? null : describeSubscription(userPlan.subscription, timeZone)) ?? describePlanPeriod(userPlan, timeZone)
 

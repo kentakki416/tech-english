@@ -142,9 +142,9 @@ export const formatDateInTimeZone = (dateTime: string, timeZone: string): string
 }
 
 /**
- * 金額（円）を、3 桁ごとに区切った `7,800 円` にする
+ * 金額（円）を、3 桁ごとに区切った `7,800 円` にする。数字と「円」の間は改行しない空白（U+00A0）
  */
-export const formatYen = (amount: number): string => `${amount.toLocaleString("ja-JP")} 円`
+export const formatYen = (amount: number): string => `${amount.toLocaleString("ja-JP")}\u00a0円`
 
 /**
  * 時刻を、端末のタイムゾーンの `19:19:54` にする（24 時制で、時・分・秒は 2 桁）

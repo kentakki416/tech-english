@@ -175,7 +175,7 @@ const buildTrialCheckoutTermsRows = (quote: CheckoutQuote, trialEndsAt: string, 
     {
       label: "料金",
       strongText: `${trialEndsAtText} に ${price}（税込）を請求します`,
-      text: `無料体験の間（${formatDateInTimeZone(quote.quotedAt, timeZone)}〜${trialEndsAtText}）は 0 円です。以後は 1 年ごとに ${price}（税込）`,
+      text: `無料体験の間（${formatDateInTimeZone(quote.quotedAt, timeZone)}〜${trialEndsAtText}）は ${formatYen(0)}です。以後は 1 年ごとに ${price}（税込）`,
     },
     {
       label: "支払いの時期と方法",
