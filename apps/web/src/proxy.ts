@@ -161,7 +161,7 @@ export const proxy = async (req: NextRequest) => {
 
   const now = Date.now()
   /**
-   * ログインしていない頁の枠（GuestShell）はログインの状態を読まずにロゴと「ログイン」を /sign-in へ向けるので、ログインしている人はランディングで止めずにアプリへ戻す
+   * ログインしている人には、ログインのボタンのあるランディングを出さずにアプリへ戻す
    */
   const isSignInPage = pathname === "/sign-in"
   if (isSignInPage && isAccessTokenUsable(accessToken, now)) return redirectFromSignInToApp(req)
