@@ -31,10 +31,14 @@ export class PinoLogger implements ILogger {
         },
         level: logLevel,
         /**
-         * ログ 1 件ごとに、いまのログのコンテキスト（logContext）を足す
+         * ログ 1 件ごとに、いまのログのコンテキスト（logContext）の写しを返す
          */
         mixin: () => {
-          return logContext.getStore() || {}
+          /**
+           * pino は mixin が返したオブジェクトに、そのログの metadata を書き込む。ストアをそのまま返すと
+           * metadata がストアに残り、同じコンテキストで後に出すログにも付く
+           */
+          return { ...logContext.getStore() }
         },
         /**
          * accessToken / refreshToken / password 等を誤って metadata に含めても
