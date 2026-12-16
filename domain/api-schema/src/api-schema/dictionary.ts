@@ -23,7 +23,7 @@ export const lookupDictionaryResponseSchema = z.object({
   headword: z.string(),
   meaning_ja: z.string(),
   /**
-   * 記号を外し、前から数個の語義の訳語を並べた短い意味
+   * 記号を外し、前から数個の語義の訳語を並べた短い意味（技術の文脈の訳を決めた語はその訳）
    */
   short_meaning_ja: z.string(),
 })

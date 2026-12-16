@@ -20,5 +20,5 @@ export const lookupWord = async (
     logger.debug("DictionaryService: Word not found", { candidates, word: input.word })
     return err(notFoundError("Word not found in the dictionary"))
   }
-  return ok({ ...entry, shortMeaningJa: shortenDictionaryMeaning(entry.meaningJa) })
+  return ok({ ...entry, shortMeaningJa: shortenDictionaryMeaning(entry) })
 }
