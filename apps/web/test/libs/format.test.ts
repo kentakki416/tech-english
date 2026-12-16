@@ -7,6 +7,7 @@ import {
   formatDateTimeInTimeZone,
   formatDayLabel,
   formatMonthDayInTimeZone,
+  formatScrollRegionLabel,
   formatSeconds,
   formatStudyDaySummary,
   formatStudyMinutes,
@@ -184,6 +185,23 @@ describe("formatClockTime", () => {
       expect(formatClockTime(new Date(2026, 11, 13, 19, 19, 54))).toBe("19:19:54")
       expect(formatClockTime(new Date(2026, 11, 13, 9, 5, 7))).toBe("09:05:07")
       expect(formatClockTime(new Date(2026, 11, 13, 0, 0, 0))).toBe("00:00:00")
+    })
+  })
+})
+
+describe("formatScrollRegionLabel", () => {
+  describe("正常系", () => {
+    it("種類と、見分けるための語を・でつないだ名前にする。語の前後の空白は除く", () => {
+      expect(formatScrollRegionLabel("表", ["送る情報", "送り先", "目的"])).toBe("表：送る情報・送り先・目的")
+      expect(formatScrollRegionLabel("コード", [" コミットメッセージ "])).toBe("コード：コミットメッセージ")
+    })
+  })
+
+  describe("異常系", () => {
+    it("空の語は飛ばし、語が無ければ種類だけにする", () => {
+      expect(formatScrollRegionLabel("表", ["", "能動態", " "])).toBe("表：能動態")
+      expect(formatScrollRegionLabel("コード", [])).toBe("コード")
+      expect(formatScrollRegionLabel("表", ["", " "])).toBe("表")
     })
   })
 })

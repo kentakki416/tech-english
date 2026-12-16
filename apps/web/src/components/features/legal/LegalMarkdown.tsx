@@ -3,6 +3,8 @@ import Markdown, { type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
+import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
+import { buildLegalTableLabel } from "@/features/legal/legal-table"
 import { rehypeLegalText } from "@/features/legal/rehype-legal-text"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -22,13 +24,10 @@ const COMPONENTS: Components = {
   ol: ({ children }) => <ol className="mt-3 list-decimal space-y-2 pl-6">{children}</ol>,
   p: ({ children }) => <p className="mt-4">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-  /**
-   * 375px で頁を横にはみ出させないよう、表の枠の中だけを横にスクロールさせる
-   */
-  table: ({ children }) => (
-    <div className="mt-5 overflow-x-auto rounded-control border border-line">
+  table: ({ children, node }) => (
+    <HorizontalScrollArea className="mt-5" frameClassName="rounded-control border border-line" ground="canvas" label={buildLegalTableLabel(node)}>
       <table className="w-full border-collapse text-left text-sm leading-[1.8]">{children}</table>
-    </div>
+    </HorizontalScrollArea>
   ),
   /**
    * 375px で左の列（項目の名前）が 1 行 2 文字まで縮んで読みにくくならないよう、5 文字分の幅を残す
