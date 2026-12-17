@@ -51,6 +51,7 @@ exercises:
       - "動詞の is が「どのように」かを説明している"
       - "この文の主語になっている"
     answer: 1
+    hint_ja: "「SVC：主語と、動詞の後ろがイコール」の「ポイント」（O と C の見分け方）を当てはめて、`empty` が「何を」に当たるのか、主語の説明なのかを考える。"
     explanation_ja: "is は「＝」の働きをする動詞で、empty は主語の The response body（レスポンスの本体）がどんな状態か（空）を説明している。主語 ＝ empty なので、SVC の C（補語）。"
     mistake_ja: "動詞の後ろの語を、いつも「何を」（目的語）だと思いやすい。be 動詞の後ろは「何を」ではなく、主語の説明になる。"
   - key: remains-active
@@ -64,6 +65,7 @@ exercises:
       - "ジョブが動いている間は、ユーザーはタブを閉じられない"
       - "ユーザーがタブを閉じた後も、ジョブは動いたままになっている"
     answer: 3
+    hint_ja: "「SVC：主語と、動詞の後ろがイコール」で、be 動詞のほかに SVC を作る動詞を見直す。`The job` と `active` の関係を先に考えてから、タブを閉じた後にどうなるかを選ぶ。"
     explanation_ja: "remain は be 動詞と同じく SVC を作り、「〜のままである」という意味になる。The job ＝ active（ジョブ ＝ 動いている）の状態が、タブを閉じた後も続く。「ジョブは止まる」は反対の意味、「残りの処理を始める」と「タブを閉じられない」は文に書かれていない。"
     mistake_ja: "remain を「残る」とだけ覚えていると、「ジョブが残りの処理を始める」のように読みやすい。remain の後ろに形容詞（active）が来たら「〜のままである」。"
   - key: empty-array
@@ -73,6 +75,7 @@ exercises:
     tokens: ["array", "The", "is", "empty", "return", "an", "value"]
     answers:
       - ["The", "return", "value", "is", "an", "empty", "array"]
+    hint_ja: "「SVC：主語と、動詞の後ろがイコール」の図の `The default value is false.` と同じ形に組む。「空の配列」の語の順は、SVO の例文の `a new array` を参考にする。"
     explanation_ja: "主語 The return value（戻り値）→ 動詞 is → 補語 an empty array（空の配列）。主語 ＝ 空の配列 の SVC の文。"
     mistake_ja: "an empty array の並びを崩して an array empty としやすい。形容詞（empty）は名詞（array）の前に、冠詞（an）はそのさらに前に置く。"
   - key: output-becomes
@@ -81,6 +84,7 @@ exercises:
     prompt_ja: "（ ）の動詞を現在形の正しい形にして、空所に入れてください（1 語）。"
     sentence: "The output ____ (become) hard to read when the log level is set to debug."
     accepted: ["becomes"]
+    hint_ja: "主語の `The output` が 1 つか複数かを先に決め、前の節の「見つけ方の 3 つの手がかり」の 3 を当てはめる。"
     explanation_ja: "主語は The output（出力、1 つ）なので、現在形の動詞に -s を付けて becomes。become は SVC を作る動詞で、hard to read（読みにくい）が出力の状態を説明している。"
     mistake_ja: "become の意味（〜になる）は分かっていても、主語が 1 つであることを見落として become のままにしやすい。"
 ---
