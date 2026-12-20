@@ -14,6 +14,7 @@
   DB_NAME=tech-english_dev_<名前> pnpm --filter api db:migrate   # 自分の branch の migration があるときだけ
   ```
 - 起動：`DB_NAME=<自分の DB> PORT_API=<api> pnpm --filter api dev`、`API_URL=http://localhost:<api> PORT_WEB=<web> pnpm --filter web dev`。cron の task は `DB_NAME` を見ないので `DATABASE_URL` を自分の DB に向ける。web・admin が全部の route で 404・EMFILE になるときは `WATCHPACK_POLLING=true`
+- **api を作業ツリーから起動するときは、必ず `DB_NAME=<自分の DB>` を付ける**。`apps/api/.env.local` の `DB_NAME=tech-english_dev` が `DATABASE_URL` の DB 名を上書きするので、付け忘れるとオーナーの DB に書く（2026-12-20 に 1 行書いた事故）。起動のログの DB 名を確かめてから操作する
 - `tech-english_dev` に migration・seed・取り込みを流さない
 - **`git stash` を使わない**（stash は作業ツリーの間で共有され、ほかのエージェントの stash を取り出してしまう）。退避が要るときは作業中のコミットにする。件名は `wip` にせず、ふつうの件名（`feat(web): …（途中）` など）にする（D191。マージコミットで入るので件名がそのまま main に残る）
 - Playwright のブラウザは共用で、cookie はポートで分かれない。自分の context を作ってログインし直す（`/api/dev/login?as=alice`・`bob`）。**タブは番号で閉じない**（ほかのエージェントのタブが同じ一覧にある）。自分が開いたタブを URL で確かめてから閉じる
