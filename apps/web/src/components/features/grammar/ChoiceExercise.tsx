@@ -22,7 +22,7 @@ const BLANK_TONE_CLASS: Record<ChoiceBlankTone, string> = defineClassNames({
 })
 
 /**
- * 4 択の問題の文と選択肢を出す。文に空所があれば、選んだ（答えた）語を空所（2 つ以上ならそれぞれの空所）に入れ、採点の後は正誤の色にする。
+ * 4 択の問題の文と選択肢を出す。文に空所があれば、選んだ（答えた）語を空所（2 つ以上ならそれぞれの空所）に入れ、採点の後は空所ごとに正誤の色にする。
  * 選択肢は order（表示の位置ごとの元の番号）の順に出し、押すと元の番号で onSelect を呼ぶ。正誤を照らすのも元の番号で行い、onSelect を渡さないと押せない
  */
 export function ChoiceExercise({
@@ -39,7 +39,7 @@ export function ChoiceExercise({
   onSelect?: (choiceIndex: number) => void
 }) {
   const [firstSegment = "", ...segmentsAfterBlanks] = splitSentenceAtBlanks(exercise.sentence)
-  const { answeredIndex, blankTone, blankWords, correctIndex } = buildChoiceAnswerView({
+  const { answeredIndex, blankTones, blankWords, correctIndex } = buildChoiceAnswerView({
     blankCount: segmentsAfterBlanks.length,
     choices: exercise.choices,
     feedback,
@@ -55,7 +55,7 @@ export function ChoiceExercise({
             const blankWord = blankWords?.[blankIndex]
             return (
               <Fragment key={blankIndex}>
-                <span className={`mx-1 inline-block min-w-[5ch] border-b-2 px-1 text-center ${BLANK_TONE_CLASS[blankTone]}`}>
+                <span className={`mx-1 inline-block min-w-[5ch] border-b-2 px-1 text-center ${BLANK_TONE_CLASS[blankTones[blankIndex] ?? "open"]}`}>
                   {blankWord === undefined ? <span className="sr-only">空所</span> : <GrammarInlineText text={blankWord} />}
                 </span>
                 <GrammarInlineText text={segment} />

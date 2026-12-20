@@ -225,7 +225,10 @@ export type ChoiceBlankTone = "correct" | "open" | "wrong"
 
 export type ChoiceAnswerView = {
   answeredIndex: number | null
-  blankTone: ChoiceBlankTone
+  /**
+   * 空所ごとの色を空所の順に並べたもの（要素の数は空所の数）
+   */
+  blankTones: readonly ChoiceBlankTone[]
   /**
    * 空所に入れる語を空所の順に並べたもの。null なら空所をすべて空のまま出す
    */
@@ -247,8 +250,32 @@ const splitChoiceIntoBlankWords = (choice: string, blankCount: number): string[]
 }
 
 /**
- * 4 択の空所（blankCount 個）に入れる語とその色、答えた番号・正解の番号を決める（番号はどれも元の番号）。採点の前は選んだ選択肢を色なし（open）で空所に入れ、
- * 採点の後は答えた選択肢を正誤の色で入れる
+ * 採点の後の、空所ごとの色を空所の順に返す（要素の数は blankCount）。答えた選択肢が正解ならどれも correct。不正解なら、答えた選択肢と正解の選択肢を
+ * 空所ごとの語に分けて比べ、同じ語の空所を correct、違う語の空所を wrong にする。どちらかを空所ごとに分けられなければ、どれも wrong
+ */
+const listScoredBlankTones = ({
+  answeredIndex,
+  blankCount,
+  choices,
+  correctIndex,
+}: {
+  answeredIndex: number
+  blankCount: number
+  choices: readonly string[]
+  correctIndex: number | null
+}): ChoiceBlankTone[] => {
+  if (answeredIndex === correctIndex) return Array.from({ length: blankCount }, (): ChoiceBlankTone => "correct")
+  const answeredChoice = choices[answeredIndex]
+  const correctChoice = correctIndex === null ? undefined : choices[correctIndex]
+  const answeredWords = answeredChoice === undefined ? null : splitChoiceIntoBlankWords(answeredChoice, blankCount)
+  const correctWords = correctChoice === undefined ? null : splitChoiceIntoBlankWords(correctChoice, blankCount)
+  if (answeredWords === null || correctWords === null) return Array.from({ length: blankCount }, (): ChoiceBlankTone => "wrong")
+  return answeredWords.map((word, blankIndex) => (word === correctWords[blankIndex] ? "correct" : "wrong"))
+}
+
+/**
+ * 4 択の空所（blankCount 個）に入れる語と空所ごとの色、答えた番号・正解の番号を決める（番号はどれも元の番号）。採点の前は選んだ選択肢をどの空所も色なし（open）で入れ、
+ * 採点の後は答えた選択肢を入れ、空所ごとに正解の語と同じかで色を付ける
  */
 export const buildChoiceAnswerView = ({
   blankCount,
@@ -267,7 +294,9 @@ export const buildChoiceAnswerView = ({
   const shownChoice = shownIndex === null ? undefined : choices[shownIndex]
   return {
     answeredIndex,
-    blankTone: answeredIndex === null ? "open" : answeredIndex === correctIndex ? "correct" : "wrong",
+    blankTones: answeredIndex === null
+      ? Array.from({ length: blankCount }, (): ChoiceBlankTone => "open")
+      : listScoredBlankTones({ answeredIndex, blankCount, choices, correctIndex }),
     blankWords: shownChoice === undefined ? null : splitChoiceIntoBlankWords(shownChoice, blankCount),
     correctIndex,
   }
