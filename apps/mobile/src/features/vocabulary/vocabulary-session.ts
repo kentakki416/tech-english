@@ -1,4 +1,4 @@
-import type { GetVocabularySessionResponse } from "@repo/api-schema"
+import type { GetVocabularySessionResponse, GetVocabularySummaryResponse } from "@repo/api-schema"
 
 type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 
@@ -8,6 +8,12 @@ type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 export const VOCABULARY_SESSION_SIZE = 10
 
 export const VOCABULARY_INTERVAL_LABELS = ["3 日後", "7 日後", "30 日後"]
+
+/**
+ * api の summary から、今日まだ出せるカードの枚数（今日出す復習と新しい単語。どちらも上限の残りまでにした数）を返す
+ */
+export const countTodayVocabularyCards = (summary: Pick<GetVocabularySummaryResponse, "today_new_count" | "today_review_count">): number =>
+  summary.today_review_count + summary.today_new_count
 
 /**
  * 単語帳の今日の残りの枚数を文にする。0 なら「今日の単語はこれで終わりです」
