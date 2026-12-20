@@ -1,4 +1,16 @@
-import { describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
+import { countTodayVocabularyCards, describeCardSource, describeMeaningSource } from "@/features/vocabulary/vocabulary-session"
+
+describe("countTodayVocabularyCards", () => {
+  describe("正常系", () => {
+    it("今日出す復習と新しい単語の数を足す", () => {
+      expect(countTodayVocabularyCards({ today_new_count: 1, today_review_count: 12 })).toBe(13)
+    })
+
+    it("どちらも 0 なら 0", () => {
+      expect(countTodayVocabularyCards({ today_new_count: 0, today_review_count: 0 })).toBe(0)
+    })
+  })
+})
 
 describe("describeCardSource", () => {
   describe("正常系", () => {
