@@ -128,7 +128,7 @@ export default function VocabularyScreen() {
   const summary = vocabularyTopData?.summary
   const todayCount = summary ? Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE) : 0
   const hasAnyWord = summary !== undefined && (todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0)
-  const limitNotices = summary === undefined ? [] : buildVocabularyLimitNotices(summary.reached_limits)
+  const limitNotices = summary === undefined ? [] : buildVocabularyLimitNotices(summary.blocking_limits)
   const remainingSegments = summary === undefined ? [] : listVocabularyRemainingSegments(summary)
 
   return (
@@ -193,7 +193,7 @@ export default function VocabularyScreen() {
                   <>
                     <Text style={styles.doneTitle}>今日の分は終わりました</Text>
                     {summary.new_words_resume_tomorrow && <Text style={styles.todayNote}>新しい単語は明日また出ます。</Text>}
-                    {summary.next_due_date && shouldShowNextDueDate(summary.reached_limits) && (
+                    {summary.next_due_date && shouldShowNextDueDate(summary.blocking_limits) && (
                       <Text style={styles.todayNote}>次の復習は {formatDayLabel(summary.next_due_date)} です。</Text>
                     )}
                     {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
@@ -202,7 +202,7 @@ export default function VocabularyScreen() {
                       * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                       */}
                     <SecondaryButton
-                      label={summary.new_words_resume_tomorrow || summary.reached_limits.vocabulary_cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
+                      label={summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
                       onPress={() => router.navigate("/passages")}
                     />
                   </>

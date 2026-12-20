@@ -36,8 +36,8 @@ describe("getVocabularySummary", () => {
         ok: true,
         value: {
           ...counts,
+          blockingLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
           newWordsResumeTomorrow: false,
-          reachedLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
           todayNewCount: 6,
           todayReviewCount: 4,
           usage: {
@@ -92,7 +92,7 @@ describe("getVocabularySummary", () => {
       expect(result).toMatchObject({
         ok: true,
         value: {
-          reachedLimits: { vocabularyCards: null, vocabularyDailyReviews: { limit: PLAN_LIMITS.vocabularyDailyReviews } },
+          blockingLimits: { vocabularyCards: null, vocabularyDailyReviews: { limit: PLAN_LIMITS.vocabularyDailyReviews } },
           todayReviewCount: 0,
           usage: { vocabularyDailyReviews: { remaining: 0 } },
         },
@@ -109,8 +109,8 @@ describe("getVocabularySummary", () => {
       expect(result).toMatchObject({
         ok: true,
         value: {
+          blockingLimits: { vocabularyCards: { limit: PLAN_LIMITS.vocabularyCards }, vocabularyDailyReviews: null },
           newWordsResumeTomorrow: false,
-          reachedLimits: { vocabularyCards: { limit: PLAN_LIMITS.vocabularyCards }, vocabularyDailyReviews: null },
           usage: { vocabularyCards: { remaining: 0 } },
         },
       })
@@ -123,7 +123,7 @@ describe("getVocabularySummary", () => {
 
       const result = await getVocabularySummary(USER.id, repo, DEPS)
 
-      expect(result).toMatchObject({ ok: true, value: { newWordsResumeTomorrow: true, reachedLimits: { vocabularyCards: null }, todayNewCount: 0 } })
+      expect(result).toMatchObject({ ok: true, value: { blockingLimits: { vocabularyCards: null }, newWordsResumeTomorrow: true, todayNewCount: 0 } })
     })
 
     it("Pro は上限で切らず、上限を null にして使った数だけ返す", async () => {
@@ -137,7 +137,7 @@ describe("getVocabularySummary", () => {
       expect(result).toMatchObject({
         ok: true,
         value: {
-          reachedLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
+          blockingLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
           todayNewCount: VOCABULARY_DAILY_NEW_WORD_LIMIT,
           todayReviewCount: 50,
           usage: {

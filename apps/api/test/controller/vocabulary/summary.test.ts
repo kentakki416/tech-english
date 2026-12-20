@@ -49,9 +49,9 @@ const buildFreeUsage = (cardCount: number, reviewedTodayCount: number) => ({
 })
 
 /**
- * 上限で何も止めていないときの reached_limits
+ * 上限で何も止めていないときの blocking_limits
  */
-const NO_REACHED_LIMITS = { vocabulary_cards: null, vocabulary_daily_reviews: null }
+const NO_BLOCKING_LIMITS = { vocabulary_cards: null, vocabulary_daily_reviews: null }
 
 /**
  * テストのユーザーの timezone（Asia/Tokyo）では 2026-10-15、UTC では 2026-10-14
@@ -81,13 +81,13 @@ describe("GET /api/vocabulary/summary", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
+        blocking_limits: NO_BLOCKING_LIMITS,
         due_count: 0,
         learning_count: 0,
         mastered_count: 0,
         new_count: 0,
         new_words_resume_tomorrow: false,
         next_due_date: null,
-        reached_limits: NO_REACHED_LIMITS,
         today_new_count: 0,
         today_review_count: 0,
         usage: buildFreeUsage(0, 0),
@@ -115,13 +115,13 @@ describe("GET /api/vocabulary/summary", () => {
       const res = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
 
       expect(res.body).toEqual({
+        blocking_limits: NO_BLOCKING_LIMITS,
         due_count: 1,
         learning_count: 2,
         mastered_count: 1,
         new_count: 1,
         new_words_resume_tomorrow: false,
         next_due_date: "2999-12-31",
-        reached_limits: NO_REACHED_LIMITS,
         today_new_count: 1,
         today_review_count: 1,
         usage: buildFreeUsage(3, 0),
@@ -179,13 +179,13 @@ describe("GET /api/vocabulary/summary", () => {
 
       const res = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
 
-      expect(res.body.reached_limits).toEqual({ vocabulary_cards: null, vocabulary_daily_reviews: expected })
+      expect(res.body.blocking_limits).toEqual({ vocabulary_cards: null, vocabulary_daily_reviews: expected })
     })
 
     it.each([
       ["上限の 1 枚手前", PLAN_LIMITS.vocabularyCards - 1, 1, null],
       ["上限ちょうど", PLAN_LIMITS.vocabularyCards, 0, { limit: PLAN_LIMITS.vocabularyCards }],
-    ])("Free でカードが%s（%d 枚）なら、今日出す新しい単語は %d 語で、まだ出ていない単語の数は切らない。上限ちょうどならカードの数の上限で止める（境界値）", async (_label, cardCount, todayNewCount, reachedCardLimit) => {
+    ])("Free でカードが%s（%d 枚）なら、今日出す新しい単語は %d 語で、まだ出ていない単語の数は切らない。上限ちょうどならカードの数の上限で止める（境界値）", async (_label, cardCount, todayNewCount, blockingCardLimit) => {
       const { token, user } = await createTestUser()
       const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
       await insertLookedUpWords(read.attempt, 12)
@@ -195,8 +195,8 @@ describe("GET /api/vocabulary/summary", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toMatchObject({
+        blocking_limits: { vocabulary_cards: blockingCardLimit },
         new_count: 15,
-        reached_limits: { vocabulary_cards: reachedCardLimit },
         today_new_count: todayNewCount,
         usage: buildFreeUsage(cardCount, 0),
       })
@@ -209,9 +209,9 @@ describe("GET /api/vocabulary/summary", () => {
       const res = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
 
       expect(res.body).toMatchObject({
+        blocking_limits: { vocabulary_cards: { limit: PLAN_LIMITS.vocabularyCards }, vocabulary_daily_reviews: null },
         new_count: 0,
         new_words_resume_tomorrow: false,
-        reached_limits: { vocabulary_cards: { limit: PLAN_LIMITS.vocabularyCards }, vocabulary_daily_reviews: null },
       })
     })
 
@@ -224,7 +224,7 @@ describe("GET /api/vocabulary/summary", () => {
 
       const res = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
 
-      expect(res.body).toMatchObject({ new_count: 15, new_words_resume_tomorrow: true, reached_limits: NO_REACHED_LIMITS, today_new_count: 0 })
+      expect(res.body).toMatchObject({ blocking_limits: NO_BLOCKING_LIMITS, new_count: 15, new_words_resume_tomorrow: true, today_new_count: 0 })
     })
 
     it("Pro は上限で切らず、上限を null にして使った数を返す", async () => {
@@ -239,7 +239,7 @@ describe("GET /api/vocabulary/summary", () => {
       const res = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
 
       expect(res.body).toMatchObject({
-        reached_limits: NO_REACHED_LIMITS,
+        blocking_limits: NO_BLOCKING_LIMITS,
         today_new_count: 15,
         usage: {
           vocabulary_cards: { limit: null, remaining: null, used: PLAN_LIMITS.vocabularyCards + PLAN_LIMITS.vocabularyDailyReviews },

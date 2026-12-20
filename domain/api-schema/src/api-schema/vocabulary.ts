@@ -14,6 +14,15 @@ import { learningActivityRewardsSchema } from "./learning-activity"
  */
 export const getVocabularySummaryResponseSchema = z.object({
   /**
+   * Free の上限で今日の単語帳を止めているもの（止めていなければ null。limit はその上限）。
+   * vocabulary_cards はカードが上限に達し、新しい単語をカードにできない（まだ出ていない単語が無くても入る）。
+   * vocabulary_daily_reviews は今日答えた復習が上限に達し、残った今日の復習を明日に回した
+   */
+  blocking_limits: z.object({
+    vocabulary_cards: z.object({ limit: z.number().int() }).nullable(),
+    vocabulary_daily_reviews: z.object({ limit: z.number().int() }).nullable(),
+  }),
+  /**
    * 今日の復習（次に出す日が今日以前のカード）の全部の数。1 日の復習の上限で切らない
    */
   due_count: z.number().int().min(0),
@@ -29,15 +38,6 @@ export const getVocabularySummaryResponseSchema = z.object({
    */
   new_words_resume_tomorrow: z.boolean(),
   next_due_date: z.string().nullable(),
-  /**
-   * Free の上限で今日の単語帳を止めているもの（止めていなければ null。limit はその上限）。
-   * vocabulary_cards はカードが上限に達し、新しい単語をカードにできない（まだ出ていない単語が無くても入る）。
-   * vocabulary_daily_reviews は今日答えた復習が上限に達し、残った今日の復習を明日に回した
-   */
-  reached_limits: z.object({
-    vocabulary_cards: z.object({ limit: z.number().int() }).nullable(),
-    vocabulary_daily_reviews: z.object({ limit: z.number().int() }).nullable(),
-  }),
   /**
    * 今日出す新しい単語の数。new_count を、1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）の残りと、Free のカードの数の上限（PLAN_LIMITS.vocabularyCards）の残りまでにした数
    */

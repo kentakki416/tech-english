@@ -7,18 +7,18 @@ import { SessionTopBar, VocabularySession } from "@/components/features/vocabula
 import { appStyles } from "@/components/ui/app-styles"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS } from "@/const/design-theme"
-import { NO_REACHED_VOCABULARY_LIMITS, type VocabularyReachedLimits } from "@/features/vocabulary/vocabulary-limit"
+import { NO_BLOCKING_VOCABULARY_LIMITS, type VocabularyBlockingLimits } from "@/features/vocabulary/vocabulary-limit"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 
 type SessionState =
   | { kind: "error" }
   | { kind: "loading" }
   | {
+    blockingLimits: VocabularyBlockingLimits
     cards: VocabularyCard[]
     kind: "ready"
     newWordsResumeTomorrow: boolean
     nextDueDate: string | null
-    reachedLimits: VocabularyReachedLimits
     todayRemainingCount: number
   }
 
@@ -38,11 +38,11 @@ export default function VocabularySessionScreen() {
       const session = await vocabularyApi.getSession()
       const summary = session.cards.length === 0 ? await vocabularyApi.getSummary() : null
       setSessionState({
+        blockingLimits: summary?.blocking_limits ?? NO_BLOCKING_VOCABULARY_LIMITS,
         cards: session.cards,
         kind: "ready",
         newWordsResumeTomorrow: summary?.new_words_resume_tomorrow ?? false,
         nextDueDate: summary?.next_due_date ?? null,
-        reachedLimits: summary?.reached_limits ?? NO_REACHED_VOCABULARY_LIMITS,
         todayRemainingCount: session.remaining_count,
       })
     } catch (error) {
@@ -69,10 +69,10 @@ export default function VocabularySessionScreen() {
   if (sessionState.kind === "ready") {
     return (
       <VocabularySession
+        blockingLimits={sessionState.blockingLimits}
         cards={sessionState.cards}
         newWordsResumeTomorrow={sessionState.newWordsResumeTomorrow}
         nextDueDate={sessionState.nextDueDate}
-        reachedLimits={sessionState.reachedLimits}
         todayRemainingCount={sessionState.todayRemainingCount}
         onNextSession={reloadVocabularySession}
       />

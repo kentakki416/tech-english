@@ -7,16 +7,16 @@ import type { VocabularySummary } from "../../service/vocabulary-service"
  * 上限で今日止めているもの・新しい単語が明日また出るかを API のレスポンスの形にする
  */
 export const convertVocabularySummaryToResponse = (summary: VocabularySummary): GetVocabularySummaryResponse => ({
+  blocking_limits: {
+    vocabulary_cards: summary.blockingLimits.vocabularyCards,
+    vocabulary_daily_reviews: summary.blockingLimits.vocabularyDailyReviews,
+  },
   due_count: summary.dueCount,
   learning_count: summary.learningCount,
   mastered_count: summary.masteredCount,
   new_count: summary.newCount,
   new_words_resume_tomorrow: summary.newWordsResumeTomorrow,
   next_due_date: summary.nextDueDate,
-  reached_limits: {
-    vocabulary_cards: summary.reachedLimits.vocabularyCards,
-    vocabulary_daily_reviews: summary.reachedLimits.vocabularyDailyReviews,
-  },
   today_new_count: summary.todayNewCount,
   today_review_count: summary.todayReviewCount,
   usage: {

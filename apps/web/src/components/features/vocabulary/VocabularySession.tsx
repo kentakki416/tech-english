@@ -15,7 +15,7 @@ import {
   buildVocabularyLimitNotices,
   shouldShowNextDueDate,
   type VocabularyLimitNoticeContent,
-  type VocabularyReachedLimits,
+  type VocabularyBlockingLimits,
 } from "@/features/vocabulary/vocabulary-limit"
 import { formatDayLabel } from "@/libs/format"
 import { useSoundEffects } from "@/libs/sound-effects"
@@ -71,18 +71,18 @@ function SessionTopBar({
 
 /**
  * 今日の復習のカードが無いときの画面を出す。次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを伝え、
- * Free の上限で止めた日は上限の案内（reachedLimits から作る）を出して、問題一覧へ行くボタンと単語帳のトップへのボタンを並べる
+ * Free の上限で止めた日は上限の案内（blockingLimits から作る）を出して、問題一覧へ行くボタンと単語帳のトップへのボタンを並べる
  */
 function SessionDone({
+  blockingLimits,
   newWordsResumeTomorrow,
   nextDueDate,
-  reachedLimits,
 }: {
+  blockingLimits: VocabularyBlockingLimits
   newWordsResumeTomorrow: boolean
   nextDueDate: string | null
-  reachedLimits: VocabularyReachedLimits
 }) {
-  const isNewWordStopped = newWordsResumeTomorrow || reachedLimits.vocabulary_cards !== null
+  const isNewWordStopped = newWordsResumeTomorrow || blockingLimits.vocabulary_cards !== null
   return (
     <div className="mx-auto max-w-md text-center">
       <div aria-hidden className="relative mx-auto h-36 w-56">
@@ -93,11 +93,11 @@ function SessionDone({
       </div>
       <h1 className="mt-8 text-lg font-semibold text-fg">今日の分は終わりました</h1>
       <p className="mt-2 text-sm text-fg-muted">
-        {nextDueDate && shouldShowNextDueDate(reachedLimits) && <>次の復習は <span className="text-fg">{formatDayLabel(nextDueDate)}</span> です。</>}
+        {nextDueDate && shouldShowNextDueDate(blockingLimits) && <>次の復習は <span className="text-fg">{formatDayLabel(nextDueDate)}</span> です。</>}
         {newWordsResumeTomorrow && "新しい単語は明日また出ます。"}
         {!isNewWordStopped && "問題を解くと、新しい単語が増えます。"}
       </p>
-      {buildVocabularyLimitNotices(reachedLimits).map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-4" notice={notice} />)}
+      {buildVocabularyLimitNotices(blockingLimits).map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-4" notice={notice} />)}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <ButtonLink href="/passages">{isNewWordStopped ? "問題一覧へ" : "問題を解く"}</ButtonLink>
         <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
@@ -111,14 +111,18 @@ function SessionDone({
  * 答えは reviewAction で 1 枚ずつ保存し、保存できなかったカードはふりかえりで送り直せる。カードが無ければ、今日の分が終わったことを出す
  */
 export function VocabularySession({
+  blockingLimits,
   cards,
   initialXpTotal,
   newWordsResumeTomorrow,
   nextDueDate,
-  reachedLimits,
   reviewAction,
   todayRemainingCount,
 }: {
+  /**
+   * カードが無いときに、Free の上限で今日の単語帳を止めているもの（api の summary の blocking_limits）
+   */
+  blockingLimits: VocabularyBlockingLimits
   cards: VocabularyCard[]
   /**
    * 1 回分を始める前の XP の累計（統計を取れなかったら null）
@@ -129,10 +133,6 @@ export function VocabularySession({
    */
   newWordsResumeTomorrow: boolean
   nextDueDate: string | null
-  /**
-   * カードが無いときに、Free の上限で今日の単語帳を止めているもの（api の summary の reached_limits）
-   */
-  reachedLimits: VocabularyReachedLimits
   reviewAction: ReviewAction
   todayRemainingCount: number
 }) {
@@ -203,7 +203,7 @@ export function VocabularySession({
       <SessionTopBar answers={answers} isSoundEnabled={sound.isEnabled} total={cards.length} onToggleSound={sound.toggleSoundEnabled} />
       <main className="relative flex flex-1 flex-col justify-center overflow-x-clip px-4 py-8 sm:py-12">
         {cards.length === 0 ? (
-          <SessionDone newWordsResumeTomorrow={newWordsResumeTomorrow} nextDueDate={nextDueDate} reachedLimits={reachedLimits} />
+          <SessionDone blockingLimits={blockingLimits} newWordsResumeTomorrow={newWordsResumeTomorrow} nextDueDate={nextDueDate} />
         ) : currentCard ? (
           <FlashCard
             key={currentCard.lemma}

@@ -5,12 +5,12 @@ import {
   reviewVocabularyCardLimitErrorDetailSchema,
 } from "@repo/api-schema"
 
-export type VocabularyReachedLimits = GetVocabularySummaryResponse["reached_limits"]
+export type VocabularyBlockingLimits = GetVocabularySummaryResponse["blocking_limits"]
 
 /**
- * Free の上限で何も止めていないときの reached_limits
+ * Free の上限で何も止めていないときの blocking_limits
  */
-export const NO_REACHED_VOCABULARY_LIMITS: VocabularyReachedLimits = { vocabulary_cards: null, vocabulary_daily_reviews: null }
+export const NO_BLOCKING_VOCABULARY_LIMITS: VocabularyBlockingLimits = { vocabulary_cards: null, vocabulary_daily_reviews: null }
 
 /**
  * Free の単語帳の上限に当たったときの案内の見出しと文
@@ -37,21 +37,21 @@ const buildCardLimitNotice = (limit: number): VocabularyLimitNoticeContent => ({
 })
 
 /**
- * api が返した、Free の上限で今日の単語帳を止めているもの（reachedLimits）の案内を、出す順（1 日の復習の上限・カードの数の上限）に並べて返す
+ * api が返した、Free の上限で今日の単語帳を止めているもの（blockingLimits）の案内を、出す順（1 日の復習の上限・カードの数の上限）に並べて返す
  */
-export const buildVocabularyLimitNotices = (reachedLimits: VocabularyReachedLimits): VocabularyLimitNoticeContent[] => [
-  reachedLimits.vocabulary_daily_reviews && buildDailyReviewLimitNotice(reachedLimits.vocabulary_daily_reviews.limit),
-  reachedLimits.vocabulary_cards && buildCardLimitNotice(reachedLimits.vocabulary_cards.limit),
+export const buildVocabularyLimitNotices = (blockingLimits: VocabularyBlockingLimits): VocabularyLimitNoticeContent[] => [
+  blockingLimits.vocabulary_daily_reviews && buildDailyReviewLimitNotice(blockingLimits.vocabulary_daily_reviews.limit),
+  blockingLimits.vocabulary_cards && buildCardLimitNotice(blockingLimits.vocabulary_cards.limit),
 ].filter((notice): notice is VocabularyLimitNoticeContent => notice !== null)
 
 /**
  * 単語帳の今日の分が終わった画面に、次の復習の日（今日より後で一番近い日）を出すかを決める。1 日の復習の上限で今日の復習を明日に回した日は false
  */
-export const shouldShowNextDueDate = (reachedLimits: VocabularyReachedLimits): boolean =>
+export const shouldShowNextDueDate = (blockingLimits: VocabularyBlockingLimits): boolean =>
   /**
    * 回した復習は明日出る（上限の案内で伝える）ので、それより後の次の復習の日を出すと食い違う
    */
-  reachedLimits.vocabulary_daily_reviews === null
+  blockingLimits.vocabulary_daily_reviews === null
 
 /**
  * 上限までの残り（remaining。null は上限なし）から「{label} あと N 枚」を作る。上限が無い（Pro）か、残りが無ければ null

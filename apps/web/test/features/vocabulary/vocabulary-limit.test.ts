@@ -3,7 +3,7 @@ import {
   buildVocabularyLimitNotices,
   findReviewLimitDetail,
   listVocabularyRemainingSegments,
-  NO_REACHED_VOCABULARY_LIMITS,
+  NO_BLOCKING_VOCABULARY_LIMITS,
   shouldShowNextDueDate,
 } from "@/features/vocabulary/vocabulary-limit"
 
@@ -34,7 +34,7 @@ describe("buildVocabularyLimitNotices", () => {
     })
 
     it("何も止めていなければ（Pro を含む）空", () => {
-      expect(buildVocabularyLimitNotices(NO_REACHED_VOCABULARY_LIMITS)).toEqual([])
+      expect(buildVocabularyLimitNotices(NO_BLOCKING_VOCABULARY_LIMITS)).toEqual([])
     })
   })
 })

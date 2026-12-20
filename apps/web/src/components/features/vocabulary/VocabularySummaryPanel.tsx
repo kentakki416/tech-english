@@ -58,7 +58,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
   const todayCardCount = Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
   const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
-  const limitNotices = buildVocabularyLimitNotices(summary.reached_limits)
+  const limitNotices = buildVocabularyLimitNotices(summary.blocking_limits)
   const remainingSegments = listVocabularyRemainingSegments(summary)
 
   if (!hasAnyWord) {
@@ -109,7 +109,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
             <>
               <p className="mt-3 text-lg font-semibold text-fg">今日の分は終わりました</p>
               {summary.new_words_resume_tomorrow && <p className="mt-1 text-sm text-fg-muted">新しい単語は明日また出ます。</p>}
-              {summary.next_due_date && shouldShowNextDueDate(summary.reached_limits) && (
+              {summary.next_due_date && shouldShowNextDueDate(summary.blocking_limits) && (
                 <p className="mt-1 text-sm text-fg-muted">
                   次の復習は <span className="text-fg">{formatDayLabel(summary.next_due_date)}</span> です。
                 </p>
@@ -119,7 +119,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                 */}
               <ButtonLink className="mt-5" href="/passages" variant="secondary">
-                {summary.new_words_resume_tomorrow || summary.reached_limits.vocabulary_cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
+                {summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
               </ButtonLink>
             </>
           )}

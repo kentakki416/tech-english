@@ -59,7 +59,7 @@ export type VocabularySession = { cards: VocabularySessionCard[]; remainingCount
 /**
  * usage は単語帳の上限と使った数と上限までの残り（limit と remaining の null は上限なし）で、キーは PLAN_LIMITS のキー
  */
-export type VocabularySummary = VocabularyCounts & Pick<TodayVocabularyLimitStatus, "newWordsResumeTomorrow" | "reachedLimits"> & {
+export type VocabularySummary = VocabularyCounts & Pick<TodayVocabularyLimitStatus, "blockingLimits" | "newWordsResumeTomorrow"> & {
   todayNewCount: number
   todayReviewCount: number
   usage: {
@@ -119,8 +119,8 @@ const summarizeVocabularyToday = async (userId: number, today: string, repo: Voc
   return {
     ...vocabularyCounts,
     ...todayCounts,
+    blockingLimits: limitStatus.blockingLimits,
     newWordsResumeTomorrow: limitStatus.newWordsResumeTomorrow,
-    reachedLimits: limitStatus.reachedLimits,
     usage: {
       vocabularyCards: { limit: limits.vocabularyCardLimit, remaining: limitStatus.remaining.vocabularyCards, used: usage.cardCount },
       vocabularyDailyReviews: { limit: limits.vocabularyDailyReviewLimit, remaining: limitStatus.remaining.vocabularyDailyReviews, used: usage.reviewedTodayCount },

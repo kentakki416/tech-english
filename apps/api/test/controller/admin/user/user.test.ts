@@ -163,13 +163,13 @@ describe("GET /api/admin/user/:id", () => {
        */
       expect(res.body.stats.xp).toEqual({ this_week: expect.any(Number), total: 25 })
       expect(res.body.vocabulary).toEqual({
+        blocking_limits: { vocabulary_cards: null, vocabulary_daily_reviews: null },
         due_count: 0,
         learning_count: 0,
         mastered_count: 0,
         new_count: expect.any(Number),
         new_words_resume_tomorrow: false,
         next_due_date: null,
-        reached_limits: { vocabulary_cards: null, vocabulary_daily_reviews: null },
         today_new_count: expect.any(Number),
         today_review_count: 0,
         usage: {

@@ -341,14 +341,14 @@ export const judgeTodayVocabularyLimits = ({
   const { vocabularyCardLimit: cardLimit, vocabularyDailyReviewLimit: dailyReviewLimit } = entitlements
   const isCardLimitReached = hasReachedLimit(cardLimit, usage.cardCount)
   return {
-    newWordsResumeTomorrow: !isCardLimitReached && counts.newCount > 0 && calculateTodayNewVocabularyCount(counts) === 0,
-    reachedLimits: {
+    blockingLimits: {
       /**
        * まだ出ていない単語が無くても止めているとする。問題を解いて増えた単語も、カードにできないため
        */
       vocabularyCards: isCardLimitReached ? { limit: cardLimit } : null,
       vocabularyDailyReviews: counts.dueCount > 0 && hasReachedLimit(dailyReviewLimit, usage.reviewedTodayCount) ? { limit: dailyReviewLimit } : null,
     },
+    newWordsResumeTomorrow: !isCardLimitReached && counts.newCount > 0 && calculateTodayNewVocabularyCount(counts) === 0,
     remaining: {
       vocabularyCards: calculateRemaining(cardLimit, usage.cardCount),
       vocabularyDailyReviews: calculateRemaining(dailyReviewLimit, usage.reviewedTodayCount),
