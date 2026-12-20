@@ -5,7 +5,7 @@ import { formatScrollRegionLabel } from "@/libs/format"
 /**
  * 読解の本文のブロックごとに、コードの区画の読み上げの名前を blocks と同じ順に返す。コード以外のブロックは undefined にする。
  * 名前は「コード：いちばん近い前の見出し・言語」の形にし（最初の見出しより前のコードは言語だけ）、
- * 同じ名前のコードが本文に 2 つ以上あるときは、その名前の中で上から何番目かを「コード：Usage・ts・2 つ目」の形で足す
+ * 同じ名前のコードが本文に 2 つ以上あるときは、その名前の中で上から何番目かを「コード：Usage・ts・2 番目」の形で足す
  */
 export const listPassageCodeLabels = (blocks: AttemptBlock[]): (string | undefined)[] => {
   let sectionHeading = ""
@@ -29,6 +29,6 @@ export const listPassageCodeLabels = (blocks: AttemptBlock[]): (string | undefin
     if (codeCountByLabel.get(label) === 1) return label
     const ordinal = (lastOrdinalByLabel.get(label) ?? 0) + 1
     lastOrdinalByLabel.set(label, ordinal)
-    return formatScrollRegionLabel("コード", [...titles, `${ordinal} つ目`])
+    return formatScrollRegionLabel("コード", [...titles, `${ordinal} 番目`])
   })
 }

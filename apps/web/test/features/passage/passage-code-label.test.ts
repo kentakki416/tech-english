@@ -53,7 +53,7 @@ describe("listPassageCodeLabels", () => {
         buildCode("ts"),
         buildCode("bash"),
         buildCode("ts"),
-      ])).toEqual([undefined, "コード：Usage・ts・1 つ目", "コード：Usage・bash", "コード：Usage・ts・2 つ目"])
+      ])).toEqual([undefined, "コード：Usage・ts・1 番目", "コード：Usage・bash", "コード：Usage・ts・2 番目"])
     })
 
     it("見出しのインラインコードは、画面と同じくバッククォートを除いた文字で足す", () => {
@@ -75,7 +75,13 @@ describe("listPassageCodeLabels", () => {
         buildCode("js"),
         buildHeading("Example"),
         buildCode("js"),
-      ])).toEqual([undefined, "コード：Example・js・1 つ目", undefined, "コード：Example・js・2 つ目"])
+      ])).toEqual([undefined, "コード：Example・js・1 番目", undefined, "コード：Example・js・2 番目"])
+    })
+
+    it("同じ名前のコードが 10 個以上あっても、何番目かを「10 番目」の形で足す", () => {
+      const codeLabels = listPassageCodeLabels([buildHeading("Install"), ...Array.from({ length: 11 }, () => buildCode("bash"))])
+
+      expect(codeLabels.slice(-2)).toEqual(["コード：Install・bash・10 番目", "コード：Install・bash・11 番目"])
     })
   })
 })

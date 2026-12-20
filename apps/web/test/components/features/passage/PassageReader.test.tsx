@@ -144,8 +144,8 @@ describe("PassageReader", () => {
 
       expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
         "コード：Install・js",
-        "コード：Usage・js・1 つ目",
-        "コード：Usage・js・2 つ目",
+        "コード：Usage・js・1 番目",
+        "コード：Usage・js・2 番目",
       ])
     })
   })
