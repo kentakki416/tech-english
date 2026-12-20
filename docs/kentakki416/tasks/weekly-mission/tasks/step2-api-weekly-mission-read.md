@@ -87,7 +87,7 @@ weekly_mission: z.object({ rescue_earned: z.boolean() }).nullable(),
 ### stats
 
 1. 今の `Promise.all` に `weeklyMissionRepository.findByWeek(userId, week.start)` と `learningRecordRepository.countWeeklyMissionActivities(userId, week)` を足す
-2. 行があれば `mission.targets`、無ければ `resolveWeeklyMissionTargets(userId, repo, { completedGrammarCount: counts.grammar, now, promoProUntil })`。null なら `weeklyMission: null`
+2. 行があれば `mission.targets`、無ければ `resolveWeeklyMissionTargets(userId, repo, { completedGrammarCount: counts.grammar, now, promoProUntil, schedule: goal?.studySchedule ?? null })`（予定は stats が読む目標から渡す）。null なら `weeklyMission: null`
 3. `{ isCompleted: mission?.completedAt != null, missions: listWeeklyMissionItems(targets, counts), rescueEarned: mission?.rescueEarned ?? false }`
 
 行が無い週に予定・文法の残り・プランを読むのは、その週にまだ数える活動をしていない間だけ。
@@ -108,14 +108,14 @@ export type WeeklyMissionView = {
 }
 ```
 
-`UserStats` に `weeklyMission: WeeklyMissionView | null` を足す。`UserStatsRepo` に `grammarProgressRepository`・`userSubscriptionRepository`・`weeklyMissionRepository` を足す（`resolveWeeklyMissionTargets` の repo）。
+`UserStats` に `weeklyMission: WeeklyMissionView | null` を足す。`UserStatsRepo` に `grammarProgressRepository`・`userSubscriptionRepository`・`weeklyMissionRepository` を足す（`resolveWeeklyMissionTargets` の repo）。予定は `getUserStats` の `Promise.all` で読む目標（`goal`）から渡すので、ここでは読み直さない。
 
 ```ts
 const resolveWeeklyMissionView = async (
   userId: number,
   week: WeekRange,
   repo: UserStatsRepo,
-  deps: { now: Date; promoProUntil: Date | null },
+  deps: { now: Date; promoProUntil: Date | null; schedule: StudySchedule | null },
 ): Promise<WeeklyMissionView | null> => {
   const [mission, counts] = await Promise.all([
     repo.weeklyMissionRepository.findByWeek(userId, week.start),
@@ -131,7 +131,7 @@ const resolveWeeklyMissionView = async (
 }
 ```
 
-`getUserStats` の `Promise.all` に `resolveWeeklyMissionView(userId, week, repo, deps)` を並べる。
+`getUserStats` の `Promise.all` で目標を読んだ後に、`resolveWeeklyMissionView(userId, week, repo, { ...deps, schedule: goal?.studySchedule ?? null })` を呼ぶ。
 
 ### `apps/api/src/service/learning-activity-service.ts`（`getLearningActivityRewards`）
 

@@ -33,7 +33,9 @@
 | `apps/api/src/repository/weekly-mission-repository.ts`・`drizzle/weekly-mission-repository.ts`（新規） | `WeeklyMissionRepository` |
 | `apps/api/src/repository/streak-rescue-repository.ts`・`drizzle/streak-rescue-repository.ts` | `insertEarned` に理由、`findByUserId` が `reason` を返す |
 | `apps/api/src/repository/learning-record-repository.ts`・`drizzle/learning-record-repository.ts` | `countWeeklyMissionActivities` |
-| `apps/api/src/service/learning-activity-service.ts` | `buildLearningActivityKey`（活動を 1 つの文字列のキーにする）・`resolveWeeklyMissionTargets`（課題の数を予定・文法の残り・今週の数から決める。step2 の stats でも使う）・`recordWeeklyMission`。`getLearningActivityRewards` の `earnedRescue` は `reason` が `streak` の行だけを見る。`recordStreakRescue` の `insertEarned` に `streak` |
+| `apps/api/src/repository/user-goal-repository.ts`・`drizzle/user-goal-repository.ts` | `findByUserId` に `options?: TransactionReadOptions`（活動の tx の中で予定を読む） |
+| `apps/api/src/service/plan-service.ts` | `findCurrentPlan`・`findLockedGrammarChapterKeys` の deps に `tx?`（契約を tx の中で読む） |
+| `apps/api/src/service/learning-activity-service.ts` | `buildLearningActivityKey`（活動を 1 つの文字列のキーにする）・`resolveWeeklyMissionTargets`（課題の数を、渡された予定・文法の残り・今週の数から決める。step2 の stats でも使う）・`recordWeeklyMission`。`getLearningActivityRewards` の `earnedRescue` は `reason` が `streak` の行だけを見る。`recordStreakRescue` の `insertEarned` に `streak` |
 | `apps/api/src/service/attempt-service.ts`・`vocabulary-service.ts`・`grammar-progress-service.ts`（節の完了）・`grammar-test-service.ts` | `recordStreakRescue` の後に `recordWeeklyMission` を呼び、イベントを足す |
 | `apps/api/src/index.ts`（DI）・テストの組み立て | `weeklyMissionRepository` |
 
@@ -49,12 +51,15 @@
 1. `userRepository.lockUser(userId, tx)`。false（ユーザーが消えた）なら何もしない
 2. `week = getWeekRange(today)`。`weeklyMissionRepository.findByWeek(userId, week.start, tx)`
 3. 行があり `completedAt` があれば何もしない
-4. `counts = learningRecordRepository.countWeeklyMissionActivities(userId, week, { tx })`
-5. 行が無ければ `resolveWeeklyMissionTargets` で課題の数を決める。予定が無ければ（null）何もしない。あれば `insertIfAbsent` で作る（同じ週の行があれば何もせず、読み直した行を使う）
-6. `isWeeklyMissionCompleted(targets, counts)` が false なら何もしない
-7. `streakRescueRepository.findByUserId(userId, { tx })` の未使用の数で `canEarnStreakRescue` なら `insertEarned(userId, today, "weekly_mission", tx)`
-8. `markCompleted(mission.id, { completedActivityKey: buildLearningActivityKey(activity), completedAt: now, rescueEarned }, tx)`
-9. `weekly_mission_completed` のイベント（`rescue_earned`・`week_start`）を返す。呼び出し側がコミットの後に送る
+4. 行が無ければ `userGoalRepository.findByUserId(userId, { tx })` で予定を読む。予定が無ければ（今週の数も数えずに）何もしない
+5. `counts = learningRecordRepository.countWeeklyMissionActivities(userId, week, { tx })`
+6. 行が無ければ `resolveWeeklyMissionTargets` で、4 の予定から課題の数を決め、`insertIfAbsent` で作る（同じ週の行があれば何もせず、読み直した行を使う）
+7. `isWeeklyMissionCompleted(targets, counts)` が false なら何もしない
+8. `streakRescueRepository.findByUserId(userId, { tx })` の未使用の数で `canEarnStreakRescue` なら `insertEarned(userId, today, "weekly_mission", tx)`
+9. `markCompleted(mission.id, { completedActivityKey: buildLearningActivityKey(activity), completedAt: now, rescueEarned }, tx)`
+10. `weekly_mission_completed` のイベント（`rescue_earned`・`week_start`）を返す。呼び出し側がコミットの後に送る
+
+活動の tx は接続を 1 本と `users` テーブルの行のロックを持ったままなので、この中の読み取り（予定・文法の進み・契約を含む）はすべて `{ tx }` を渡す。tx の外で読むと Pool からもう 1 本の接続を取りに行き、同じユーザーの活動が Pool の本数（既定 10）を超えて並ぶと、ロックを持つ 1 件が接続を待ち、ほかがロックを待って api 全体が止まる
 
 `recordStreakRescue` の後に呼ぶので、その日に使う救済は使い終えている。未使用の数（`usedOn === null`）がそのまま持っている数になる。
 
@@ -339,13 +344,12 @@ export const resolveWeeklyMissionTargets = async (
   repo: {
     grammarContentRepository: GrammarContentRepository
     grammarProgressRepository: GrammarProgressRepository
-    userGoalRepository: UserGoalRepository
     userSubscriptionRepository: UserSubscriptionRepository
   },
-  deps: { completedGrammarCount: number; now: Date; promoProUntil: Date | null; tx?: TransactionContext },
+  deps: { completedGrammarCount: number; now: Date; promoProUntil: Date | null; schedule: StudySchedule | null; tx?: TransactionContext },
 ): Promise<WeeklyMissionCounts | null> => {
-  const goal = await repo.userGoalRepository.findByUserId(userId)
-  if (!goal?.studySchedule) return null
+  const { schedule } = deps
+  if (!schedule) return null
   const [units, progressList, lockedChapterKeys] = await Promise.all([
     listLearningPathUnits(repo.grammarContentRepository),
     repo.grammarProgressRepository.findProgressList(userId, { tx: deps.tx }),
@@ -355,10 +359,12 @@ export const resolveWeeklyMissionTargets = async (
   return buildWeeklyMissionTargets({
     completedGrammarCount: deps.completedGrammarCount,
     remainingGrammarCount: countRemainingGrammarItems({ completedProgressKeys, lockedChapterKeys, units }),
-    schedule: goal.studySchedule,
+    schedule,
   })
 }
 ```
+
+`findLockedGrammarChapterKeys` に渡す deps の `tx` は `findCurrentPlan` まで届き、契約を `userSubscriptionRepository.findByUserId(userId, { tx })` で読む（tx が無い呼び出しは今までどおり）。
 
 `findLockedGrammarChapterKeys` が `plan-service.ts` にあるので、lib ではなく `learning-activity-service.ts` に置く。step2 の `learning-record-service.ts` もここから import する（`recordStreakRescue` と同じ置き方）。
 
@@ -378,9 +384,16 @@ export const recordWeeklyMission = async (
   const week = getWeekRange(deps.today)
   const existingMission = await repo.weeklyMissionRepository.findByWeek(deps.userId, week.start, { tx: deps.tx })
   if (existingMission?.completedAt) return { events: [] }
+  const userGoal = existingMission ? null : await repo.userGoalRepository.findByUserId(deps.userId, { tx: deps.tx })
+  if (!existingMission && !userGoal?.studySchedule) return { events: [] }
 
   const counts = await repo.learningRecordRepository.countWeeklyMissionActivities(deps.userId, { from: week.start, to: week.end }, { tx: deps.tx })
-  const mission = existingMission ?? await createWeeklyMission(repo, { ...deps, completedGrammarCount: counts.grammar, weekStart: week.start })
+  const mission = existingMission ?? await createWeeklyMission(repo, {
+    ...deps,
+    completedGrammarCount: counts.grammar,
+    schedule: userGoal?.studySchedule ?? null,
+    weekStart: week.start,
+  })
   if (!mission || !isWeeklyMissionCompleted(mission.targets, counts)) return { events: [] }
 
   const rescues = await repo.streakRescueRepository.findByUserId(deps.userId, { tx: deps.tx })
