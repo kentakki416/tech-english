@@ -1317,7 +1317,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 
 - 範囲：domain（課題の段・数・文法の残り・達成の規則）・DB（`weekly_missions` テーブル、`streak_rescues` テーブルの `reason` カラム。一意は変えない）・api（読解の提出・単語帳の答え・文法の節の完了・章末テストの採点のトランザクションで `recordWeeklyMission`、イベント `weekly_mission_completed`）。画面は変わらない
 - 完了条件：設計書の step1 の完了条件（規則の分岐のテスト、同じ週に 2 回達成しない・救済を上限より多く増やさないテスト、7 日ごとの救済の今のテストが変えずに通る、migration が空の DB と今の DB で通る、D3 のシナリオ）
-- 依存：M6-1（#282）・M2-9・M2-8 ／ 並行：△（migration を作るほかの PR と同時に開かない）
+- 依存：M6-1（#282）・M2-9・M2-8 ／ 並行：△（migration を作るほかの PR と同時に開かない）。**#352 でマージ済み（2026-12-20 13:44。合格。D208）**
 
 ### M6-0b 週のミッションを stats と報酬の API で返す（設計書の step2）
 
@@ -1337,6 +1337,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 範囲：DB だけ（`streak_rescues_user_id_earned_on_key` を消し、(user_id, earned_on, reason) の一意を足す migration と Drizzle のスキーマ）。api のコードは変えない。テストの期待値を「同じ日に両方増える」に替える
 - 完了条件：同じ日に `streak` と `weekly_mission` の救済が 1 行ずつ入るテスト。migration が空の DB と今の DB のどちらでも通る
 - 依存：M6-0a を dev・min・prd にデプロイした後（この migration の後は M6-0a より前の api に戻せない） ／ 並行：△（migration を作る PR と同時に開かない）
+- 着手の前に見ること（D208 (4)）：M6-0a を dev に出した後、週のミッションを 1 回達成して、`weekly_mission_completed`（`rescue_earned`・`week_start`）が ClickHouse に届くかを見る（Queue に積まれるまでは D208 で確かめた）。届かなければ step を起こす
 
 ### M6-1 予定の保存
 
