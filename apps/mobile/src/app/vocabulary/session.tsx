@@ -7,13 +7,21 @@ import { SessionTopBar, VocabularySession } from "@/components/features/vocabula
 import { appStyles } from "@/components/ui/app-styles"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS } from "@/const/design-theme"
+import { buildVocabularyLimitNotices, type VocabularyLimitNotices } from "@/features/vocabulary/vocabulary-limit"
 import { hasReachedDailyNewWordLimit } from "@/features/vocabulary/vocabulary-session"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 
 type SessionState =
   | { kind: "error" }
   | { kind: "loading" }
-  | { cards: VocabularyCard[], isNewWordLimitReached: boolean, kind: "ready", nextDueDate: string | null }
+  | {
+    cards: VocabularyCard[]
+    isNewWordLimitReached: boolean
+    kind: "ready"
+    limitNotices: VocabularyLimitNotices
+    nextDueDate: string | null
+    todayRemainingCount: number
+  }
 
 /**
  * 単語帳の 1 回分の画面。取得したカードをめくって答える画面（VocabularySession）を表示し、読み込み中・読み込めないときは上部バーと、
@@ -23,8 +31,8 @@ export default function VocabularySessionScreen() {
   const [sessionState, setSessionState] = useState<SessionState>({ kind: "loading" })
 
   /**
-   * 1 回分のカードを取得して表示する。カードが 0 枚なら、次に復習のカードが出る日と、新しい単語を 1 日の上限まで出し終えたかも取得する。
-   * 失敗したらエラーの表示にする
+   * 1 回分のカードを取得して表示する。カードが 0 枚なら、次に復習のカードが出る日と、新しい単語を 1 日の上限まで出し終えたかと、
+   * Free の上限で今日出せないカードがあるかも取得する。失敗したらエラーの表示にする
    */
   const fetchVocabularySession = useCallback(async () => {
     try {
@@ -34,7 +42,9 @@ export default function VocabularySessionScreen() {
         cards: session.cards,
         isNewWordLimitReached: summary !== null && hasReachedDailyNewWordLimit(summary),
         kind: "ready",
+        limitNotices: summary === null ? { cards: null, dailyReviews: null } : buildVocabularyLimitNotices(summary),
         nextDueDate: summary?.next_due_date ?? null,
+        todayRemainingCount: session.remaining_count,
       })
     } catch (error) {
       console.warn("Failed to fetch vocabulary session:", error)
@@ -58,7 +68,16 @@ export default function VocabularySessionScreen() {
   }
 
   if (sessionState.kind === "ready") {
-    return <VocabularySession cards={sessionState.cards} isNewWordLimitReached={sessionState.isNewWordLimitReached} nextDueDate={sessionState.nextDueDate} onRestart={reloadVocabularySession} />
+    return (
+      <VocabularySession
+        cards={sessionState.cards}
+        isNewWordLimitReached={sessionState.isNewWordLimitReached}
+        limitNotices={sessionState.limitNotices}
+        nextDueDate={sessionState.nextDueDate}
+        todayRemainingCount={sessionState.todayRemainingCount}
+        onNextSession={reloadVocabularySession}
+      />
+    )
   }
 
   return (

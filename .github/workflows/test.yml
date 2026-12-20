@@ -23,9 +23,19 @@ concurrency:
   cancel-in-progress: true # 同一グループのワークフローが実行中ならキャンセル
 
 jobs:
-  test:
+  # テストのファイルを vitest の --shard で分けて、job ごとに流す。api のテストは実 DB を共有して
+  # 直列に流すので、1 つの job ではテストを足すたびに延びて上限に届く。job ごとに postgres・redis を
+  # 持つので、shard の間で DB を取り合わない。shard を増やすときは matrix の shard に番号を足す
+  # （shard の数は strategy.job-total から取るので、matrix にほかの軸を足さない）
+  test-shard:
+    name: test-shard (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    strategy:
+      # 片方が落ちても、もう片方を最後まで流して結果と時間を残す
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     services:
       postgres:
@@ -86,15 +96,43 @@ jobs:
       # 挿絵は package の外（apps/web/public）にあり、挿絵だけを変える PR は turbo-scope.sh の対象に
       # @repo/grammar-content が入らないので、対象を絞らずに毎回見る
       - name: Check grammar content
+        if: matrix.shard == 1
         run: pnpm --filter @repo/grammar-content check
 
       # api だけ `test` が dotenvx で .env.local を復号する（CI に復号鍵は無い）ため
       # test:ci に分けている。判定ロジックは scripts/ci/turbo-scope.sh 参照。
+      # --passWithNoTests：テストのファイルが shard の数より少ない package では、vitest が --shard を拒み、
+      # 0 件になった shard も失敗にするため。これでテストのファイルが 1 件も無い package も通るので、shard 1 の
+      # ログで見つけて落とす（vitest は 1 件以上ある package では、shard 1 に必ず 1 件以上を割り当てる）
       - name: Run tests
-        run: scripts/ci/turbo-scope.sh test:ci 'docker-compose\.yaml' 'infra/'
+        run: |
+          scripts/ci/turbo-scope.sh test:ci 'docker-compose\.yaml' 'infra/' \
+            -- --shard="${SHARD_INDEX}/${SHARD_COUNT}" --passWithNoTests 2>&1 | tee "${RUNNER_TEMP}/test.log"
+          if [ "${SHARD_INDEX}" = 1 ] && grep "No test files found" "${RUNNER_TEMP}/test.log"; then
+            echo "::error::テストのファイルが 1 件も無い package がある（上の No test files found の行）"
+            exit 1
+          fi
         env:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           DATABASE_URL: postgresql://postgres:password@localhost:5432/tech-english_test
           REDIS_URL: redis://localhost:6379/1
+          SHARD_COUNT: ${{ strategy.job-total }}
+          SHARD_INDEX: ${{ matrix.shard }}
           # 手元（JST）と同じタイムゾーンで流す。UTC では、列を通らない Date を SQL に渡したときの時差のずれがテストで見えないため
           TZ: Asia/Tokyo
+
+  # main の ruleset の必須の check はこの job の名前（test）なので、名前を変えない。
+  # always() で、shard が失敗・取り消しのときも走らせて失敗を返す（skip のままだと必須の check が通ってしまう）
+  test:
+    needs: test-shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check shard results
+        env:
+          SHARD_RESULT: ${{ needs.test-shard.result }}
+        run: |
+          echo "test-shard の結果: ${SHARD_RESULT}"
+          [ "${SHARD_RESULT}" = "success" ]
