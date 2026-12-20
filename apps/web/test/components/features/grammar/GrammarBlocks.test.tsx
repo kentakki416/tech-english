@@ -1,8 +1,24 @@
 import { render, screen } from "@testing-library/react"
 
+import type { GrammarBlock } from "@repo/api-schema"
+
 import { GrammarBlocks } from "@/components/features/grammar/GrammarBlocks"
 
 import { stubScrollAreaWidths } from "../../../helpers/stub-scroll-area-widths"
+
+/**
+ * level の見出しのブロックを、text を文字にして作る
+ */
+const buildHeading = (level: 2 | 3, text: string): GrammarBlock => ({ anchor: text, level, text, type: "heading" })
+
+/**
+ * 見出しの行が「意味・例・訳」の表のブロックを、例の文字（exampleText）を変えて作る
+ */
+const buildMeaningTable = (exampleText: string): GrammarBlock => ({
+  header: ["意味", "例", "訳"].map(text => [{ bold: false, code: false, text }]),
+  rows: [["推量", exampleText, "〜かもしれない"].map(text => [{ bold: false, code: false, text }])],
+  type: "table",
+})
 
 describe("GrammarBlocks", () => {
   afterEach(() => {
@@ -68,6 +84,39 @@ describe("GrammarBlocks", () => {
       expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
         "コード：コードのコメント・are cleared",
         "コード：コードのコメント・is retried",
+      ])
+    })
+
+    it("見出しの行が同じ表が別の見出しの下で 2 つはみ出しても、いちばん近い前の見出しを足して区画の名前を分ける", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(<GrammarBlocks blocks={[
+        buildHeading(2, "may の 2 つの意味"),
+        buildMeaningTable("It may rain."),
+        buildHeading(2, "may not も 2 通りに読める"),
+        buildMeaningTable("You may not leave."),
+      ]}
+      />)
+
+      expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
+        "表：may の 2 つの意味・意味・例・訳",
+        "表：may not も 2 通りに読める・意味・例・訳",
+      ])
+    })
+
+    it("同じ h2 の下を h3 で分けた表は、h3 を足して区画の名前を分ける", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(<GrammarBlocks blocks={[
+        buildHeading(2, "2 つの物差し"),
+        buildHeading(3, "しなければならない ↔ してよい"),
+        buildMeaningTable("You must log in."),
+        buildHeading(3, "確実 ↔ かもしれない"),
+        buildMeaningTable("It might fail."),
+      ]}
+      />)
+
+      expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
+        "表：しなければならない ↔ してよい・意味・例・訳",
+        "表：確実 ↔ かもしれない・意味・例・訳",
       ])
     })
   })
