@@ -1,19 +1,19 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import { StrictMode } from "react"
+import { type ComponentProps, StrictMode } from "react"
 
-import { StreakRescueNotice } from "@/components/features/streak/StreakRescueNotice"
+import { BottomNotice } from "@/components/features/home/BottomNotice"
 import { bottomNoticeStore } from "@/libs/bottom-notice"
 
-const STORAGE_KEY = "tech-english:streak-rescue-notice"
+const STORAGE_KEY = "tech-english:test-notice"
 
 const MESSAGE = "昨日はお休みにして、連続日数をつなぎました。救済は残り 1 つです"
 
 /**
- * 昨日を救済した知らせを、開発の Strict Mode で描く
+ * 値 2026-12-05 の知らせを、開発の Strict Mode で描く
  */
-const renderNotice = () => render(
+const renderNotice = (props: Pick<ComponentProps<typeof BottomNotice>, "action" | "marker"> = {}) => render(
   <StrictMode>
-    <StreakRescueNotice message={MESSAGE} rescuedDate="2026-12-05" />
+    <BottomNotice message={MESSAGE} seenStorageKey={STORAGE_KEY} seenValue="2026-12-05" {...props} />
   </StrictMode>,
 )
 
@@ -27,9 +27,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe("StreakRescueNotice", () => {
+describe("BottomNotice", () => {
   describe("正常系", () => {
-    it("まだ知らせていない救済の日なら、知らせを出し、開いている間は覚えない", () => {
+    it("まだ知らせていない値なら、知らせを出し、開いている間は覚えない", () => {
       renderNotice()
       act(() => vi.runAllTimers())
 
@@ -51,7 +51,24 @@ describe("StreakRescueNotice", () => {
       unsubscribe()
     })
 
-    it("閉じるとすぐ消え、救済の日を覚える", () => {
+    it("marker を文の前に、action を文の下に出す", () => {
+      renderNotice({
+        action: <a href="/settings/plan">プランを見る</a>,
+        marker: <span data-testid="notice-marker" />,
+      })
+
+      const message = screen.getByText(MESSAGE)
+      expect(screen.getByTestId("notice-marker").compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(message.compareDocumentPosition(screen.getByRole("link", { name: "プランを見る" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it("marker を渡さなければ、救済の印（◇）を出さない", () => {
+      renderNotice()
+
+      expect(screen.getByRole("status").querySelector(".rotate-45")).toBeNull()
+    })
+
+    it("閉じるとすぐ消え、値を覚える", () => {
       renderNotice()
 
       fireEvent.click(screen.getByRole("button", { name: "知らせを閉じる" }))
@@ -61,7 +78,7 @@ describe("StreakRescueNotice", () => {
       expect(window.localStorage.getItem(STORAGE_KEY)).toBe("2026-12-05")
     })
 
-    it("ページを離れる（アンマウント）と救済の日を覚える", () => {
+    it("ページを離れる（アンマウント）と値を覚える", () => {
       const { unmount } = renderNotice()
 
       unmount()
@@ -70,7 +87,7 @@ describe("StreakRescueNotice", () => {
       expect(window.localStorage.getItem(STORAGE_KEY)).toBe("2026-12-05")
     })
 
-    it("ページを閉じる（pagehide）と救済の日を覚える", () => {
+    it("ページを閉じる（pagehide）と値を覚える", () => {
       renderNotice()
 
       act(() => {
@@ -82,7 +99,7 @@ describe("StreakRescueNotice", () => {
   })
 
   describe("異常系", () => {
-    it("同じ救済の日を知らせた後なら出さない", () => {
+    it("同じ値を知らせた後なら出さない", () => {
       window.localStorage.setItem(STORAGE_KEY, "2026-12-05")
 
       renderNotice()
@@ -90,7 +107,7 @@ describe("StreakRescueNotice", () => {
       expect(screen.queryByRole("status")).toBeNull()
     })
 
-    it("前に知らせたのが別の日なら出す", () => {
+    it("前に知らせたのが別の値なら出す", () => {
       window.localStorage.setItem(STORAGE_KEY, "2026-11-20")
 
       renderNotice()

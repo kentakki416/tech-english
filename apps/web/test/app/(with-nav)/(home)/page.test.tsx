@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import { redirect } from "next/navigation"
 
 import type { GetLearningPathResponse, GetUserPlanResponse, GetUserResponse, GetUserStatsResponse } from "@repo/api-schema"
@@ -120,12 +120,15 @@ const PROMO_ONLY_PRO_PLAN = {
   usage: { daily_new_passages: { limit: null, used: 0 } },
 } satisfies GetUserPlanResponse
 
+const PROMO_ENDING_MESSAGE = "公開記念で全員が Pro を使える期間は、2027年2月1日 00:00 までです。過ぎると自動で Free に戻ります"
+
 describe("HomePage", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: TOKYO_NIGHT, toFake: ["Date"] })
     vi.mocked(getUserStats).mockResolvedValue(STATS)
     vi.mocked(pathApi.get).mockResolvedValue(PATH)
     vi.mocked(getUserPlan).mockResolvedValue(PROMO_ONLY_PRO_PLAN)
+    window.localStorage.clear()
   })
 
   afterEach(() => {
@@ -160,16 +163,49 @@ describe("HomePage", () => {
       expect(screen.queryByTestId("ad-slot")).toBeNull()
     })
 
-    it("api が全員 Pro の期間の終わりの知らせを出すとしたら、ボードより前に、終わる日時（ユーザーのタイムゾーン）の知らせとプランの画面へのリンクを出す", async () => {
+    it("api が全員 Pro の期間の終わりの知らせを出すとしたら、画面の下の知らせに、終わる日時（ユーザーのタイムゾーン）とプランの画面へのリンクを出す", async () => {
       vi.mocked(getUser).mockResolvedValue(USER)
       vi.mocked(getUserPlan).mockResolvedValue({ ...PROMO_ONLY_PRO_PLAN, should_show_promo_ending_notice: true })
 
       render(await HomePage())
 
-      const notice = screen.getByRole("region", { name: "公開記念の期間の終わり" })
-      expect(notice.textContent).toContain("公開記念で全員が Pro を使える期間は、2027年2月1日 00:00 までです。過ぎると自動で Free に戻ります")
-      expect(screen.getByRole("link", { name: "プランを見る" }).getAttribute("href")).toBe("/settings/plan?from=promo_ending_notice")
-      expect(notice.compareDocumentPosition(screen.getByTestId("path-board")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const notice = screen.getByRole("status")
+      expect(notice.textContent).toContain(PROMO_ENDING_MESSAGE)
+      expect(within(notice).getByRole("link", { name: "プランを見る" }).getAttribute("href")).toBe("/settings/plan?from=promo_ending_notice")
+      expect(screen.getByTestId("path-board").compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it("同じ期間の終わりを知らせた後なら、終わりの知らせを出さない", async () => {
+      window.localStorage.setItem("tech-english:promo-ending-notice", PROMO_ONLY_PRO_PLAN.ends_at)
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserPlan).mockResolvedValue({ ...PROMO_ONLY_PRO_PLAN, should_show_promo_ending_notice: true })
+
+      render(await HomePage())
+
+      expect(screen.queryByRole("status")).toBeNull()
+    })
+
+    it("救済が効いた後なら、終わりの知らせを出すとされても、救済の知らせだけを出す", async () => {
+      vi.mocked(getUser).mockResolvedValue(USER)
+      vi.mocked(getUserStats).mockResolvedValue({
+        ...STATS,
+        streak: {
+          ...STATS.streak,
+          current: 2,
+          recent_days: [
+            { date: "2026-12-05", has_studied: false, is_rescued: true },
+            { date: "2026-12-06", has_studied: true, is_rescued: false },
+          ],
+        },
+      })
+      vi.mocked(getUserPlan).mockResolvedValue({ ...PROMO_ONLY_PRO_PLAN, should_show_promo_ending_notice: true })
+
+      render(await HomePage())
+
+      const notice = screen.getByRole("status")
+      expect(notice.textContent).toContain("連続日数をつなぎました")
+      expect(notice.textContent).not.toContain(PROMO_ENDING_MESSAGE)
+      expect(screen.queryByRole("link", { name: "プランを見る" })).toBeNull()
     })
 
     it("api が終わりの知らせを出さないとしたら、全員 Pro の期間だけで Pro でも知らせを出さない", async () => {
@@ -177,7 +213,7 @@ describe("HomePage", () => {
 
       render(await HomePage())
 
-      expect(screen.queryByRole("region", { name: "公開記念の期間の終わり" })).toBeNull()
+      expect(screen.queryByRole("status")).toBeNull()
     })
   })
 
@@ -196,7 +232,7 @@ describe("HomePage", () => {
 
       render(await HomePage())
 
-      expect(screen.queryByRole("region", { name: "公開記念の期間の終わり" })).toBeNull()
+      expect(screen.queryByRole("status")).toBeNull()
       expect(screen.getByTestId("path-board")).toBeTruthy()
     })
 
@@ -206,7 +242,7 @@ describe("HomePage", () => {
 
       render(await HomePage())
 
-      expect(screen.queryByRole("region", { name: "公開記念の期間の終わり" })).toBeNull()
+      expect(screen.queryByRole("status")).toBeNull()
     })
 
     it("ユーザーの取得がセッション切れでログイン画面へ移そうとしたときは、その移動を止めない", async () => {
