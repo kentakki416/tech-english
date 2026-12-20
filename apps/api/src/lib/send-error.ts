@@ -4,13 +4,15 @@ import { ErrorResponse } from "@repo/api-schema"
 import { ApiError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
+import { buildFullRequestPath } from "./build-full-request-path"
+
 /**
  * 業務エラー（ApiError）を warn のログに残してから、そのステータスコードで、エラーのレスポンス（details があれば含める）を返す
  */
 export const sendError = (req: Request, res: Response, error: ApiError) => {
   logger.warn("API business error", {
     method: req.method,
-    path: req.path,
+    path: buildFullRequestPath(req),
     statusCode: error.statusCode,
     type: error.type,
   })
