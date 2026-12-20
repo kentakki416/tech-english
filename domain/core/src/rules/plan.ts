@@ -3,6 +3,7 @@ import {
   PAYMENT_FAILURE_GRACE_DAYS,
   PLAN_LIMITS,
   PLANS,
+  PROMO_ENDING_NOTICE_DAYS,
   SUBSCRIPTION_RENEWAL_GRACE_DAYS,
   SUBSCRIPTION_STATUSES,
   YEARLY_TRIAL_DAYS,
@@ -153,6 +154,22 @@ export const isPromoOnlyPro = ({
 }): boolean =>
   findActivePromoEndsAt({ now, promoProUntil }) !== null
   && (subscription === null || findSubscriptionProPeriod(subscription, now) === null)
+
+/**
+ * 全員 Pro の期間の終わりの知らせを出すかを判定する。全員 Pro の期間だけで Pro（isPromoOnlyPro）で、期間の終わりまでが PROMO_ENDING_NOTICE_DAYS 日以内なら true
+ */
+export const shouldShowPromoEndingNotice = ({
+  now,
+  promoProUntil,
+  subscription,
+}: {
+  now: Date
+  promoProUntil: Date | null
+  subscription: PlanDeterminingSubscription | null
+}): boolean =>
+  promoProUntil !== null
+  && isPromoOnlyPro({ now, promoProUntil, subscription })
+  && promoProUntil.getTime() - now.getTime() <= PROMO_ENDING_NOTICE_DAYS * MILLISECONDS_PER_DAY
 
 /**
  * 申し込み（Checkout）を始められない理由を返す。決済の購読（source が stripe）が支払いの続いている状態なら subscriptionOngoing、

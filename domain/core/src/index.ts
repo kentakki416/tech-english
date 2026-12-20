@@ -56,6 +56,7 @@ export {
   PLAN_LIMITS,
   PLAN_SOURCES,
   PLANS,
+  PROMO_ENDING_NOTICE_DAYS,
   SUBSCRIPTION_RENEWAL_GRACE_DAYS,
   SUBSCRIPTION_STATUSES,
   YEARLY_TRIAL_DAYS,
@@ -178,6 +179,7 @@ export {
   isSubscriptionStatus,
   isYearlyTrialAvailable,
   resolvePlan,
+  shouldShowPromoEndingNotice,
   shouldSyncStripeSubscription,
 } from "./rules/plan"
 export { isQuestionType, shuffleQuestionChoices } from "./rules/question"

@@ -47,6 +47,11 @@ export const BILLING_PRICES_YEN = {
 export const PAYMENT_FAILURE_GRACE_DAYS = 7
 
 /**
+ * 全員 Pro の期間（公開記念）の終わりの知らせを出し始める、終わる時刻からさかのぼった日数
+ */
+export const PROMO_ENDING_NOTICE_DAYS = 14
+
+/**
  * 更新する（解約を予約していない）active・trialing の決済の購読を、請求の期間の終わりの後も Pro にしておく日数。
  * 更新を知らせる webhook が遅れたり届かなかったりしても、払っている人をすぐ Free にしないため
  */

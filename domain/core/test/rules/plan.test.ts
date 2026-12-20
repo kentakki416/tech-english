@@ -1,4 +1,4 @@
-import { PAYMENT_FAILURE_GRACE_DAYS, PLAN_LIMITS, PLANS, SUBSCRIPTION_RENEWAL_GRACE_DAYS, YEARLY_TRIAL_DAYS } from "../../src/const/plan"
+import { PAYMENT_FAILURE_GRACE_DAYS, PLAN_LIMITS, PLANS, PROMO_ENDING_NOTICE_DAYS, SUBSCRIPTION_RENEWAL_GRACE_DAYS, YEARLY_TRIAL_DAYS } from "../../src/const/plan"
 import { VOCABULARY_DAILY_NEW_WORD_LIMIT } from "../../src/const/vocabulary"
 import {
   calculateRemainingDailyNewPassages,
@@ -15,6 +15,7 @@ import {
   isSamePlanPeriod,
   isSubscriptionStatus,
   resolvePlan,
+  shouldShowPromoEndingNotice,
   shouldSyncStripeSubscription,
 } from "../../src/rules/plan"
 import { calculateTodayNewVocabularyCount } from "../../src/rules/vocabulary"
@@ -420,6 +421,75 @@ describe("isPromoOnlyPro", () => {
       })
 
       expect(isPromoOnlyPro({ now: NOW, promoProUntil: PROMO_PRO_UNTIL, subscription: stripeSubscription })).toBe(false)
+    })
+  })
+})
+
+describe("shouldShowPromoEndingNotice", () => {
+  const MILLISECONDS_PER_DAY = 86_400_000
+  const PROMO_PRO_UNTIL = new Date("2027-01-31T15:00:00.000Z")
+  const NOTICE_STARTS_AT = new Date(PROMO_PRO_UNTIL.getTime() - PROMO_ENDING_NOTICE_DAYS * MILLISECONDS_PER_DAY)
+
+  describe("正常系", () => {
+    it("全員 Pro の期間だけで Pro の人に、終わる 14 日前ちょうどから知らせる（境界値）", () => {
+      expect(PROMO_ENDING_NOTICE_DAYS).toBe(14)
+      expect(shouldShowPromoEndingNotice({ now: NOTICE_STARTS_AT, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(true)
+    })
+
+    it("終わりの 1 ミリ秒前まで知らせる（境界値）", () => {
+      expect(shouldShowPromoEndingNotice({ now: new Date(PROMO_PRO_UNTIL.getTime() - 1), promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(true)
+    })
+
+    it("期間の中で、canceled の行・期限を過ぎた手の Pro の行は Pro にならないので知らせる", () => {
+      const now = new Date(PROMO_PRO_UNTIL.getTime() - 3 * MILLISECONDS_PER_DAY)
+      const canceled = buildSubscription({ endsAt: new Date("2027-01-05T00:00:00.000Z"), source: "stripe", status: "canceled", stripeSubscriptionId: "sub_1" })
+      const expiredManual = buildSubscription({ endsAt: new Date("2026-12-05T00:00:00.000Z") })
+
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: canceled })).toBe(true)
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: expiredManual })).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("終わる 14 日前の 1 ミリ秒前は知らせない（境界値）", () => {
+      expect(shouldShowPromoEndingNotice({ now: new Date(NOTICE_STARTS_AT.getTime() - 1), promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+    })
+
+    it("終わる 15 日前は知らせない", () => {
+      const now = new Date(PROMO_PRO_UNTIL.getTime() - 15 * MILLISECONDS_PER_DAY)
+
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+    })
+
+    it("終わりちょうどと、過ぎた後は知らせない（境界値）", () => {
+      expect(shouldShowPromoEndingNotice({ now: PROMO_PRO_UNTIL, promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+      expect(shouldShowPromoEndingNotice({ now: new Date(PROMO_PRO_UNTIL.getTime() + MILLISECONDS_PER_DAY), promoProUntil: PROMO_PRO_UNTIL, subscription: null })).toBe(false)
+    })
+
+    it("全員 Pro の期間が無ければ知らせない", () => {
+      expect(shouldShowPromoEndingNotice({ now: NOW, promoProUntil: null, subscription: null })).toBe(false)
+    })
+
+    it("終わる 14 日前からでも、手で付けた Pro（期限なし・期間より先に終わる）の人には知らせない", () => {
+      const now = new Date(PROMO_PRO_UNTIL.getTime() - 3 * MILLISECONDS_PER_DAY)
+      const unlimitedManual = buildSubscription()
+      const manualEndingBeforePromo = buildSubscription({ endsAt: new Date(PROMO_PRO_UNTIL.getTime() - MILLISECONDS_PER_DAY) })
+
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: unlimitedManual })).toBe(false)
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: manualEndingBeforePromo })).toBe(false)
+    })
+
+    it.each(["active", "trialing"] as const)("終わる 14 日前からでも、決済の購読が %s の人には知らせない", (status) => {
+      const now = new Date(PROMO_PRO_UNTIL.getTime() - 3 * MILLISECONDS_PER_DAY)
+      const stripeSubscription = buildSubscription({
+        billingInterval: "month",
+        endsAt: new Date("2027-02-25T00:00:00.000Z"),
+        source: "stripe",
+        status,
+        stripeSubscriptionId: "sub_1",
+      })
+
+      expect(shouldShowPromoEndingNotice({ now, promoProUntil: PROMO_PRO_UNTIL, subscription: stripeSubscription })).toBe(false)
     })
   })
 })
