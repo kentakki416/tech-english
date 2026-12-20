@@ -70,7 +70,8 @@ exercises:
     tokens: ["terminal", "Once", "restart", "finishes,", "your", "the", "installation"]
     answers:
       - ["Once", "the", "installation", "finishes,", "restart", "your", "terminal"]
-    explanation_ja: "Once the installation finishes,（インストールが終わったら）を前置きにし、カンマの後ろに命令形の restart your terminal（ターミナルを再起動する）を置く。前置きの中の finishes には、主語 the installation に合わせた -s が付いている。"
+      - ["Once", "your", "installation", "finishes,", "restart", "the", "terminal"]
+    explanation_ja: "Once the installation finishes,（インストールが終わったら）を前置きにし、カンマの後ろに命令形の restart your terminal（ターミナルを再起動する）を置く。前置きの中の finishes には、主語 the installation に合わせた -s が付いている。the と your を入れ替えた Once your installation finishes, restart the terminal も同じ意味で正解にする。"
     mistake_ja: "前置きとやることの区切りが分からなくなりやすい。カンマの付いた finishes, が前置きの終わりで、その後ろが命令形。"
   - key: do-not-print-secrets
     type: reorder
