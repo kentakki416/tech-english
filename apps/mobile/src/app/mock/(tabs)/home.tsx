@@ -24,7 +24,7 @@ const RECENT_DAYS = CALENDAR.slice(-14)
 const formatStudyTime = (minutes: number): string => `${Math.floor(minutes / 60)}時間${minutes % 60}分`
 
 /**
- * マイページのモックの画面。名前、問題一覧とランダムに 1 問解くボタン（まだ解いていなければ最初の 1 問の案内）、連続学習日数・目標・最近の挑戦、
+ * マイページのモックの画面。名前、読解の一覧とランダムに 1 問解くボタン（まだ解いていなければ最初の 1 問の案内）、連続学習日数・目標・最近の挑戦、
  * 学習カレンダー・累計・種類別の正答率をダミーデータで並べる。ボタン・行を押すと対応するモックの画面を開き、下のパネルで通常・未挑戦の状態を切り替える
  */
 export default function MockHomeScreen() {
@@ -51,7 +51,7 @@ export default function MockHomeScreen() {
           </View>
         ) : (
           <View style={styles.actions}>
-            <View style={{ flex: 1 }}><SecondaryButton label="問題一覧" onPress={() => router.navigate("/mock/passages")} /></View>
+            <View style={{ flex: 1 }}><SecondaryButton label="読解の一覧" onPress={() => router.navigate("/mock/passages")} /></View>
             <View style={{ flex: 1.4 }}><PrimaryButton label="ランダムに 1 問解く" onPress={() => router.push("/mock/passages/57")} /></View>
           </View>
         )}

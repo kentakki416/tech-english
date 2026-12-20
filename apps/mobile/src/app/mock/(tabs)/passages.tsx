@@ -13,7 +13,7 @@ type KindFilter = "all" | MockSourceKind
 const ALL_TAGS = Array.from(new Set(MOCK_PASSAGE_LIST.flatMap(passage => passage.tags))).sort()
 
 /**
- * 問題一覧のモックの画面。種類・未挑戦のみ・難易度・タグでダミーの問題を絞り込み、件数と一覧を表示する。行を押すと開始確認のモック
+ * 読解の一覧のモックの画面。種類・未挑戦のみ・難易度・タグでダミーの問題を絞り込み、件数と一覧を表示する。行を押すと開始確認のモック
  * （挑戦中なら再開の状態）を開き、下のパネルで通常・絞り込み結果が 0 件の状態を切り替える
  */
 export default function MockPassagesScreen() {
@@ -43,7 +43,7 @@ export default function MockPassagesScreen() {
   return (
     <SafeAreaView edges={["top"]} style={mockStyles.screen}>
       <View style={styles.header}>
-        <Text style={styles.title}>問題</Text>
+        <Text style={styles.title}>読解</Text>
         <Pressable onPress={() => router.push("/mock/passages/57")} style={styles.randomButton}>
           <Text style={styles.randomText}>ランダムに 1 問</Text>
         </Pressable>

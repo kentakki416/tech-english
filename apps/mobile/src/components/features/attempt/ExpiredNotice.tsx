@@ -5,7 +5,7 @@ import { THEME_COLORS } from "@/const/design-theme"
 
 /**
  * 期限（開始から 24 時間）を過ぎて提出できなくなった挑戦であることを知らせ、問題を開き直せば新しく挑戦できると案内する。
- * 「問題一覧へ」を押すと onBackToList を呼ぶ
+ * 「読解の一覧へ」を押すと onBackToList を呼ぶ
  */
 export function ExpiredNotice({ onBackToList }: { onBackToList: () => void }) {
   return (
@@ -13,7 +13,7 @@ export function ExpiredNotice({ onBackToList }: { onBackToList: () => void }) {
       <Text accessibilityRole="header" style={styles.title}>この挑戦は期限切れです</Text>
       <Text style={styles.text}>開始から 24 時間が過ぎたため、この挑戦は提出できません。問題を開くと、新しく挑戦できます。</Text>
       <View style={styles.action}>
-        <SecondaryButton label="問題一覧へ" onPress={onBackToList} />
+        <SecondaryButton label="読解の一覧へ" onPress={onBackToList} />
       </View>
     </View>
   )

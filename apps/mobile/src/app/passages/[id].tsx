@@ -103,12 +103,12 @@ export default function PassageStartScreen() {
   }, [passageId, reloadCount])
 
   /**
-   * 開始確認を閉じて前の画面に戻る。戻り先が無ければ問題タブに置き換える
+   * 開始確認を閉じて前の画面に戻る。戻り先が無ければ読解のタブに置き換える
    */
   const closePassageStart = () => {
     if (router.canGoBack()) router.back()
     /**
-     * 通知などから直接開いて戻り先が無いときは問題タブへ
+     * 通知などから直接開いて戻り先が無いときは読解のタブへ
      */
     else router.replace("/passages")
   }

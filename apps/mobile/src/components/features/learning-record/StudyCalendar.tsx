@@ -81,7 +81,7 @@ const buildMonthDate = (month: string, day: number): string => `${month}-${Strin
 const getHeatColor = (level: number): string => HEAT_COLORS[level] ?? HEAT_COLORS[0]
 
 /**
- * カレンダーのマスの読み上げのラベル（`10月10日（土） 1 問、単語 12 枚、7 分`）を作る。学習していない日は日付だけを返す
+ * カレンダーのマスの読み上げのラベル（`10月10日（土） 読解 1 問、単語 12 枚、文法 2 節、7 分`）を作る。学習していない日は日付だけを返す
  */
 const buildDayCellLabel = (date: string, day: CalendarDay | undefined): string => {
   const summary = day ? formatStudyDaySummary(day) : ""
@@ -89,7 +89,15 @@ const buildDayCellLabel = (date: string, day: CalendarDay | undefined): string =
 }
 
 /**
- * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数を出す（データの作り方は web と同じ）。
+ * 日の明細に出す文法の行（節の数・章末テストの回数）を、0 の項目を除いて返す
+ */
+const listGrammarDetailRows = (day: CalendarDay): { title: string, value: string }[] => [
+  day.grammar_section_count > 0 ? { title: "文法", value: `${day.grammar_section_count} 節` } : null,
+  day.grammar_test_count > 0 ? { title: "章末テスト", value: `${day.grammar_test_count} 回` } : null,
+].filter((row): row is { title: string, value: string } => row !== null)
+
+/**
+ * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数・文法の節と章末テストの数を出す（データの作り方は web と同じ）。
  * 年表示のデータは親（マイページ）が取得したものを受け取り、それより前の月と選んだ日の挑戦はここで取得する。
  * 挑戦の行を押すとその挑戦の ID で onPressAttempt を、単語帳の行を押すと onPressVocabulary を呼ぶ
  */
@@ -210,7 +218,7 @@ export function StudyCalendar({
 
   const selectedDay = dayByDate.get(selectedDate)
   /**
-   * カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳だけの日）は取得しない
+   * カレンダーで挑戦が無いと分かっている日（学習していない日・単語帳や文法だけの日）は取得しない
    */
   const isKnownNoAttemptDay = selectedDay?.attempt_count === 0
 
@@ -243,6 +251,7 @@ export function StudyCalendar({
   const selectedAttempts = isKnownNoAttemptDay ? [] : dayAttempts?.date === selectedDate ? dayAttempts.attempts : undefined
   const selectedSummary = selectedDay ? formatStudyDaySummary(selectedDay) : ""
   const selectedCardCount = selectedDay?.card_count ?? 0
+  const selectedGrammarRows = selectedDay ? listGrammarDetailRows(selectedDay) : []
 
   return (
     <View>
@@ -368,7 +377,7 @@ export function StudyCalendar({
           <Text style={styles.empty}>読み込み中…</Text>
         ) : selectedAttempts === null ? (
           <Text style={[styles.empty, styles.errorText]}>{LOAD_FAILED_MESSAGE}</Text>
-        ) : selectedAttempts.length === 0 && selectedCardCount === 0 ? (
+        ) : selectedAttempts.length === 0 && selectedCardCount === 0 && selectedGrammarRows.length === 0 ? (
           <Text style={styles.empty}>この日の学習はありません。</Text>
         ) : (
           selectedAttempts.map(attempt => (
@@ -395,13 +404,23 @@ export function StudyCalendar({
             style={({ pressed }) => [styles.attemptRow, pressed && styles.attemptRowPressed]}
             onPress={onPressVocabulary}
           >
-            <View style={styles.vocabularyIconColumn}>
+            <View style={styles.leadColumn}>
               <View style={styles.vocabularyIcon} />
             </View>
-            <Text numberOfLines={1} style={styles.vocabularyTitle}>単語帳</Text>
+            <Text numberOfLines={1} style={styles.countRowTitle}>単語帳</Text>
             <Text style={appStyles.caption}>{selectedCardCount} 枚（覚えた {selectedDay.remembered_count}）</Text>
           </Pressable>
         )}
+        {/**
+          * mobile に文法の画面は無いので、文法の行は押せない文字にする
+          */}
+        {selectedAttempts !== undefined && selectedGrammarRows.map(row => (
+          <View key={row.title} accessible accessibilityLabel={`${row.title} ${row.value}`} style={styles.attemptRow}>
+            <View style={styles.leadColumn} />
+            <Text numberOfLines={1} style={styles.countRowTitle}>{row.title}</Text>
+            <Text style={appStyles.caption}>{row.value}</Text>
+          </View>
+        ))}
       </View>
     </View>
   )
@@ -449,6 +468,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.9,
     shadowRadius: 6,
   },
+  countRowTitle: {
+    color: THEME_COLORS.fg,
+    flex: 1,
+    fontSize: 14,
+  },
   dayDetail: {
     borderColor: THEME_COLORS.line,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -481,6 +505,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
+  },
+  /**
+   * 挑戦の行の時刻の列と同じ幅
+   */
+  leadColumn: {
+    width: 40,
   },
   legend: {
     alignItems: "center",
@@ -587,14 +617,6 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     height: 12,
     width: 16,
-  },
-  vocabularyIconColumn: {
-    width: 40,
-  },
-  vocabularyTitle: {
-    color: THEME_COLORS.fg,
-    flex: 1,
-    fontSize: 14,
   },
   week: {
     gap: GAP,

@@ -63,7 +63,7 @@ export function SessionTopBar({
 
 /**
  * 今日の分を終えたことと、次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを表示し、
- * Free の上限で止めた日は上限の案内（blockingLimits から作る）を出す。「問題を解く」（上限の日は「問題一覧へ」）で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
+ * Free の上限で止めた日は上限の案内（blockingLimits から作る）を出す。「問題を解く」（上限の日は「読解の一覧へ」）で読解のタブへ、「単語帳のトップへ」で前の画面へ戻る
  */
 function SessionDone({
   blockingLimits,
@@ -94,9 +94,9 @@ function SessionDone({
       {buildVocabularyLimitNotices(blockingLimits).map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
       <View style={styles.doneActions}>
         {/**
-          * 1 回分はタブの上に積んだスタックなので、dismissTo で問題のタブへ戻る
+          * 1 回分はタブの上に積んだスタックなので、dismissTo で読解のタブへ戻る
           */}
-        <PrimaryButton label={isNewWordStopped ? "問題一覧へ" : "問題を解く"} onPress={() => router.dismissTo("/passages")} />
+        <PrimaryButton label={isNewWordStopped ? "読解の一覧へ" : "問題を解く"} onPress={() => router.dismissTo("/passages")} />
         <SecondaryButton label="単語帳のトップへ" onPress={() => router.back()} />
       </View>
     </View>

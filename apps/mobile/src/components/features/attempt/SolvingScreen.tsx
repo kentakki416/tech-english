@@ -337,7 +337,7 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   }, [attempt.expires_at, attempt.server_now, stopReadAloud])
 
   /**
-   * 挑戦を中断し、スタックにあるタブまで戻して問題一覧のタブを開く。挑戦は残り、24 時間以内なら再開できる（途中経過は画面を離れるときに保存する）
+   * 挑戦を中断し、スタックにあるタブまで戻して読解の一覧のタブを開く。挑戦は残り、24 時間以内なら再開できる（途中経過は画面を離れるときに保存する）
    */
   const interrupt = useCallback(() => router.dismissTo("/passages"), [router])
 
