@@ -52,7 +52,7 @@ exercises:
     choices: ["by", "for", "of", "with"]
     answer: 3
     hint_ja: "空所の後ろの `a timeout error` が、失敗の手段か、目的か、どんな結果で失敗したかを表すものかを考える。そのうえで、この節の 3 つの表の「意味」の列と見比べる。"
-    explanation_ja: "fail with ~ は「〜という結果で失敗する」。どんなエラーで失敗したかを with の後ろに置く。exit with code 1（コード 1 で終了する）も同じ形。by は手段やする側、for は目的や期間、of は「〜の」を表し、失敗の結果を表す形にならない。"
+    explanation_ja: "fail with ~ は「〜という結果で失敗する」。どんなエラーで失敗したかを with の後ろに置く。exit with code 1（コード 1 で終了する）も同じ形。by は手段やする側、for は目的や期間（理由を表す for security reasons は reasons と組んだ形で、エラーの名前をそのまま続けない）、of は「〜の」を表し、失敗の結果を表す形にならない。"
     mistake_ja: "「タイムアウトのエラーで」の「で」から by を選びやすい。by は「〜によって（手段・する側）」で、失敗の中身を表すときは with。"
   - key: only-for-testing
     type: reorder
