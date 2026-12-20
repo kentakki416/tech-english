@@ -50,7 +50,7 @@ const COMPLETED = {
 /**
  * 設問 1 問の答えの返事を、正誤と、答えた後の完了の条件で作る
  */
-const buildAnswered = (isCorrect: boolean, completion: GrammarSectionCompletionStateResponse) => ({
+const buildAnsweredResult = ({ completion, isCorrect }: { completion: GrammarSectionCompletionStateResponse, isCorrect: boolean }) => ({
   completion,
   result: { correct_answer: { choice_index: 1, type: "choice" }, explanation_ja: "エラーは投げられる側", is_correct: isCorrect, mistake_ja: "throws は能動態" },
   status: "answered",
@@ -100,7 +100,7 @@ describe("GrammarExerciseArea", () => {
 
   describe("正常系", () => {
     it("最後の問いに答えた直後（帯の「次へ」を押す前）から「この節を完了する」を押せ、押すと完了を記録する", async () => {
-      answerAction.mockResolvedValueOnce(buildAnswered(true, { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }))
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
       completeAction.mockResolvedValueOnce(COMPLETED)
       const user = userEvent.setup()
       renderArea()
@@ -120,7 +120,7 @@ describe("GrammarExerciseArea", () => {
     })
 
     it("間違えた問題が残るときは、帯が出ていても「この節を完了する」を押せず、理由の文を出す", async () => {
-      answerAction.mockResolvedValueOnce(buildAnswered(false, { can_complete: false, retry_exercise_keys: [CHOICE.key], unanswered_exercise_keys: [] }))
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: false, retry_exercise_keys: [CHOICE.key], unanswered_exercise_keys: [] }, isCorrect: false }))
       const user = userEvent.setup()
       renderArea()
 
