@@ -201,7 +201,7 @@ describe("TodayPanel", () => {
     })
 
     it("今週のミッションがあれば、今週の予定の次の行に札と課題を出し、1024px 未満は開閉の中に入れる", () => {
-      renderPanel({ weeklyMission: WEEKLY_MISSION, weeklyPlan: buildWeeklyPlan() })
+      renderPanel({ rescues: { available: 1, earnIntervalDays: 7, max: 2 }, weeklyMission: WEEKLY_MISSION, weeklyPlan: buildWeeklyPlan() })
 
       const details = screen.getByText("今週の予定・ミッション・単語の復習").closest("details")
       if (!details) throw new Error("開閉がありません")
