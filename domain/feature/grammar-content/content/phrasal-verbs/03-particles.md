@@ -100,7 +100,7 @@ exercises:
 | `up` | 上へ → 準備ができる・すっかり〜する | `set up`（用意する）、`back up`（控えを取る）、`clean up`（片付ける）、`spin up`（サーバーなどを立ち上げる） |
 | `out` | 外へ → 外に出す・最後まで行く | `roll out`（順に公開する）、`time out`（時間切れになる）、`figure out`（考えて分かる）、`opt out`（参加をやめる） |
 | `back` | 後ろへ → 元へ | `roll back`（元に戻す）、`fall back to`（代わりに〜を使う）、`get back to`（あとで返事をする） |
-| `off` | 離れる → 切れる・止まる | `turn off`（止める）、`log off`（ログオフする） |
+| `off` | 離れる → 切れる・止まる | `turn off`（止める）、`cut off`（接続などを切る） |
 | `down` | 下へ → 止まる・減る | `shut down`（停止する）、`scale down`（規模を小さくする）、`narrow down`（絞り込む） |
 | `in` / `on` | 中へ・くっつく → 入る・つながる | `opt in`（参加する）、`log in`（ログインする）、`turn on`（入れる） |
 
