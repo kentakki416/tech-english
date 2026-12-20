@@ -1283,7 +1283,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：`sendError` の `API business error`・unhandled-exception-handler のログ・`API Request Completed` の `path` は `req.path`（router からの相対）なので、辞書の 404 は `/`、挑戦の 404 は `/99999999` と出て、その行だけではどの API か分からない（#340 で、ほかのログに前の `path` が付かなくなったので目立つ。D189 (4)）
 - 範囲：api（`request-logger`・`sendError`・unhandled-exception-handler など、`req.path` をログに出す所）。`rate-limit`・`admin-auth` と同じく `${req.baseUrl}${req.path}` にそろえる。クエリは入れない（辞書の語など、利用者の入力を残さないため）
 - 完了条件：router の中の口（例：`GET /api/attempt/:id` の 404）で、エラーのログと `API Request Completed` の `path` が `/api/attempt/...` になるテスト
-- 依存：M5-7g（#340） ／ 並行：✅
+- 依存：M5-7g（#340） ／ 並行：✅。**#341 でマージ済み（2026-12-20 11:08。合格。follow-up なし。D196）**
 
 ## M6 進捗と予定
 
