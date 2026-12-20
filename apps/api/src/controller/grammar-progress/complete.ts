@@ -17,8 +17,10 @@ import {
   LearningRecordRepository,
   StreakRescueRepository,
   TransactionRunner,
+  UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
+  WeeklyMissionRepository,
 } from "../../repository"
 import * as service from "../../service"
 import { convertLearningActivityRewardsToResponse } from "../learning-activity/rewards-mapper"
@@ -31,8 +33,10 @@ export class GrammarCompleteController {
     private _learningRecordRepository: LearningRecordRepository,
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
+    private _userGoalRepository: UserGoalRepository,
     private _userRepository: UserRepository,
     private _userSubscriptionRepository: UserSubscriptionRepository,
+    private _weeklyMissionRepository: WeeklyMissionRepository,
     private _eventTracker: EventTracker,
     private _promoProUntil: Date | null,
   ) {}
@@ -90,8 +94,10 @@ export class GrammarCompleteController {
       learningRecordRepository: this._learningRecordRepository,
       streakRescueRepository: this._streakRescueRepository,
       transactionRunner: this._transactionRunner,
+      userGoalRepository: this._userGoalRepository,
       userRepository: this._userRepository,
       userSubscriptionRepository: this._userSubscriptionRepository,
+      weeklyMissionRepository: this._weeklyMissionRepository,
     }
   }
 }

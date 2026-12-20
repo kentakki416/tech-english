@@ -39,6 +39,7 @@ import {
   summarizeGrammarTestSubmissions,
   type TagAccuracyCount,
   type VocabularyStudyDay,
+  type WeeklyMissionCounts,
 } from "@repo/domain"
 
 import type {
@@ -226,6 +227,35 @@ export class DrizzleLearningRecordRepository implements LearningRecordRepository
       readingRepeatSubmissions: { correctCount: submissions.repeatCorrectCount, submissionCount: submissions.repeatSubmissionCount },
       vocabularyReviewCount: reviews.reviewCount,
     }
+  }
+
+  public async countWeeklyMissionActivities(
+    userId: number,
+    range: { from: string; to: string },
+    options?: TransactionReadOptions,
+  ): Promise<WeeklyMissionCounts> {
+    const reader = resolveDrizzleReader(this._db, options)
+    const [[submissions], [reviews], [grammarItems]] = await Promise.all([
+      reader
+        .select({ submissionCount: count() })
+        .from(readingAttempts)
+        .where(and(buildSubmittedCondition(userId), gte(readingAttempts.studyDate, range.from), lte(readingAttempts.studyDate, range.to))),
+      reader
+        .select({ reviewCount: count() })
+        .from(vocabularyReviews)
+        .where(buildReviewRangeCondition(userId, range)),
+      reader
+        .select({ completedCount: count() })
+        .from(grammarSectionProgress)
+        .where(
+          and(
+            eq(grammarSectionProgress.userId, userId),
+            gte(grammarSectionProgress.completedStudyDate, range.from),
+            lte(grammarSectionProgress.completedStudyDate, range.to),
+          ),
+        ),
+    ])
+    return { grammar: grammarItems.completedCount, reading: submissions.submissionCount, vocabulary: reviews.reviewCount }
   }
 
   public async countXpActivitiesByDate(userId: number, range: { from: string; to: string }): Promise<DailyXpActivityCounts[]> {

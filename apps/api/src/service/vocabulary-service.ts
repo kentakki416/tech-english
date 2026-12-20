@@ -27,19 +27,23 @@ import { buildAudioUrl } from "../lib/passage-audio"
 import { calculateNextDayStart, formatDateInTimeZone } from "../lib/time-zone"
 import type {
   FindVocabularyWordsQuery,
+  GrammarContentRepository,
+  GrammarProgressRepository,
   LearningRecordRepository,
   PassageAudioRepository,
   PassageAudioWithPassage,
   StreakRescueRepository,
   TransactionRunner,
+  UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
   VocabularyCounts,
   VocabularyRepository,
+  WeeklyMissionRepository,
   WordAudioRepository,
 } from "../repository"
 
-import { type PendingActivityEvents, recordStreakRescue } from "./learning-activity-service"
+import { type PendingActivityEvents, recordStreakRescue, recordWeeklyMission } from "./learning-activity-service"
 
 /**
  * wordUrl は見出し語の mp3、sentence は元の問題の読み上げの音声の 1 文の区間。
@@ -256,7 +260,7 @@ const buildVocabularyLimitErrorDetail = (reachedLimit: ReachedVocabularyLimit, r
 
 /**
  * 単語帳のカードへの答えを保存し、カードを次の段階と次に出す日に進めて、進めた後のカードを返す。
- * 次の段階と次に出す日は users.timezone での今日から求める。保存したときは連続学習の救済も記録する（recordStreakRescue）。
+ * 次の段階と次に出す日は users.timezone での今日から求める。保存したときは連続学習の救済と週のミッションも記録する（recordStreakRescue・recordWeeklyMission）。
  *
  * - 同じ client_review_id の答えが保存済みなら何もせず、そのカードの今の状態を返す（冪等）
  * - 今日の分ではないカード（次に出す日が今日より後・覚えた単語）への答えは保存せず、そのカードの今の状態を返す
@@ -268,12 +272,16 @@ export const reviewVocabularyCard = async (
   userId: number,
   input: { activeSeconds: number; clientReviewId: string; grade: VocabularyGrade; lemma: string },
   repo: {
+    grammarContentRepository: GrammarContentRepository
+    grammarProgressRepository: GrammarProgressRepository
     learningRecordRepository: LearningRecordRepository
     streakRescueRepository: StreakRescueRepository
     transactionRunner: TransactionRunner
+    userGoalRepository: UserGoalRepository
     userRepository: UserRepository
     userSubscriptionRepository: UserSubscriptionRepository
     vocabularyRepository: VocabularyRepository
+    weeklyMissionRepository: WeeklyMissionRepository
   },
   deps: PlanDeps & { eventTracker: EventTracker },
 ): Promise<Result<VocabularyReviewResult>> => {
@@ -341,7 +349,15 @@ export const reviewVocabularyCard = async (
       tx,
     )
     const streakRescue = await recordStreakRescue(repo, { today, tx, userId })
-    return { events: streakRescue.events, result: ok(convertCardToReviewResult(savedCard)) }
+    const weeklyMission = await recordWeeklyMission(repo, {
+      activity: { clientReviewId: input.clientReviewId, kind: "vocabulary_review" },
+      now: deps.now,
+      promoProUntil: deps.promoProUntil,
+      today,
+      tx,
+      userId,
+    })
+    return { events: [...streakRescue.events, ...weeklyMission.events], result: ok(convertCardToReviewResult(savedCard)) }
   })
   deps.eventTracker.trackAll(reviewOutcome.events)
   return reviewOutcome.result

@@ -14,6 +14,7 @@ import type {
   TagAccuracyCount,
   VocabularyReview,
   VocabularyStudyDay,
+  WeeklyMissionCounts,
   XpSourceCounts,
 } from "@repo/domain"
 
@@ -141,6 +142,11 @@ export interface LearningRecordRepository {
    * 日は、読解と単語帳と章末テストは study_date、文法の節は完了した日（completed_study_date）
    */
   countXpActivitiesByDate(userId: number, range: { from: string; to: string }): Promise<DailyXpActivityCounts[]>
+  /**
+   * 週のミッションで数える活動を range（from と to を含む）について数える。読解は study_date が range の提出（初めての提出と解き直しの両方）、
+   * 単語は study_date が range の単語帳の答え、文法は完了した日（completed_study_date）が range の節と章末テストの行（初めての完了と初めての採点）
+   */
+  countWeeklyMissionActivities(userId: number, range: { from: string; to: string }, options?: TransactionReadOptions): Promise<WeeklyMissionCounts>
   /**
    * 問題ごとの初めての提出（countXpActivities と同じ順で決める）のうち、学習した日が range（from と to を含む）のものを 1 件ずつ、
    * かかった秒数・本文の語数（`passages` テーブルの `word_count` カラム）・答えなかった設問の数（`attempt_answers` テーブルの `selected_choice_index` カラムが NULL の行の数）と一緒に、学習した日の昇順で返す

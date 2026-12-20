@@ -1,8 +1,13 @@
+import type { STREAK_RESCUE_REASONS } from "../const/streak-rescue"
+
 import type { StreakSummary } from "./goal"
+
+export type StreakRescueReason = (typeof STREAK_RESCUE_REASONS)[number]
 
 export type StreakRescue = {
   id: number
   earnedOn: string
+  reason: StreakRescueReason
   usedOn: string | null
   userId: number
   createdAt: Date

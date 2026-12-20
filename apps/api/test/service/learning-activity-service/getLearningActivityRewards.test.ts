@@ -395,6 +395,19 @@ describe("getLearningActivityRewards（連続日数の救済）", () => {
       })
     })
 
+    it("今日増えたのが週のミッションの救済だけなら、earnedRescue は false（連続日数のごほうびとして知らせない）", async () => {
+      const repo = setupReadingSubmission({ isFirstOfDay: true })
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-12-02", "2026-12-03", TODAY])
+      repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: TODAY, reason: "weekly_mission" })])
+
+      const result = await getLearningActivityRewards(USER.id, READING_SUBMISSION, repo, { now: FIXED_NOW })
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: { streak: { current: 3, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] } },
+      })
+    })
+
     it("昨日の活動の結果を今日開いたときも知らせない", async () => {
       const repo = setupReadingSubmission({ isFirstOfDay: true, studyDate: "2026-12-03" })
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(SEVEN_DAYS.slice(0, 6))

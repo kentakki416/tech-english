@@ -28,11 +28,13 @@ import type {
   ReadOptions,
   StreakRescueRepository,
   TransactionRunner,
+  UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
+  WeeklyMissionRepository,
 } from "../repository"
 
-import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue } from "./learning-activity-service"
+import { type PendingActivityEvents, recordGrammarPathActivity, recordStreakRescue, recordWeeklyMission } from "./learning-activity-service"
 import { findLockedGrammarChapterKeys, rejectLockedGrammarChapter } from "./plan-service"
 
 export type GrammarTestSubmissionView = Pick<GrammarTestSubmissionSummary, "correctCount" | "isFirstSubmission"> & {
@@ -62,8 +64,10 @@ type GrammarTestSubmitRepo = GrammarTestReadRepo & {
   learningRecordRepository: LearningRecordRepository
   streakRescueRepository: StreakRescueRepository
   transactionRunner: TransactionRunner
+  userGoalRepository: UserGoalRepository
   userRepository: UserRepository
   userSubscriptionRepository: UserSubscriptionRepository
+  weeklyMissionRepository: WeeklyMissionRepository
 }
 
 /**
@@ -98,7 +102,7 @@ const buildSubmissionView = (
 }
 
 /**
- * 文法の章末テストの答えを採点して、採点の活動と章末テストの最高点を記録し、正答数・最高点・合格したか・設問ごとの正誤を返す。学習パスのマスを埋め、連続学習日数の救済を処理して、コミットの後にイベントを送る。
+ * 文法の章末テストの答えを採点して、採点の活動と章末テストの最高点を記録し、正答数・最高点・合格したか・設問ごとの正誤を返す。学習パスのマスを埋め、連続学習日数の救済と週のミッションを処理して、コミットの後にイベントを送る。
  * 同じ要求の再送は記録せず、記録した答え・正誤・正答数と、その採点までの最高点から結果を作る（答えの検査より前に探すので、中身が更新されて答えが無効になっても 400 にならない）。正しい答え・解説は今の中身から出す。
  * 今のプランでは鍵のかかる章なら何も記録せず、plan_limit_reached を送って 403（details[0].code が grammar_chapter_locked）。再送は鍵のかかる章でも記録した結果を返す。
  * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
@@ -180,7 +184,18 @@ export const submitGrammarTest = async (
     )
     const pathActivity = await recordGrammarPathActivity(activity, repo, { lockedUnitKeys: lockedChapterKeys, tx, userId })
     const streakRescue = await recordStreakRescue(repo, { today: studyDate, tx, userId })
-    return ok({ events: [...pathActivity.events, ...streakRescue.events], view: buildSubmissionView(test, allSubmissions, insertedSubmission) })
+    const weeklyMission = await recordWeeklyMission(repo, {
+      activity: { clientActivityId: input.clientActivityId, kind: "grammar_test_submission" },
+      now: occurredAt,
+      promoProUntil: deps.promoProUntil,
+      today: studyDate,
+      tx,
+      userId,
+    })
+    return ok({
+      events: [...pathActivity.events, ...streakRescue.events, ...weeklyMission.events],
+      view: buildSubmissionView(test, allSubmissions, insertedSubmission),
+    })
   })
   if (!outcome.ok) return outcome
   if (outcome.value === "chapter_locked") return rejectLockedGrammarChapter({ chapterKey: test.chapterKey, userId }, deps)

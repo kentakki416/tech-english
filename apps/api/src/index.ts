@@ -139,6 +139,7 @@ import {
   DrizzleUserRepository,
   DrizzleUserSubscriptionRepository,
   DrizzleVocabularyRepository,
+  DrizzleWeeklyMissionRepository,
   DrizzleWordAudioRepository,
 } from "./repository/drizzle"
 import { IoRedisHealthRepository, IoRedisRefreshTokenRepository, IoRedisUrlImportPageCacheRepository } from "./repository/redis"
@@ -193,6 +194,7 @@ const stripeCustomerRepository = new DrizzleStripeCustomerRepository(db)
 const stripeWebhookEventRepository = new DrizzleStripeWebhookEventRepository(db)
 const reminderSettingRepository = new DrizzleReminderSettingRepository(db)
 const vocabularyRepository = new DrizzleVocabularyRepository(db)
+const weeklyMissionRepository = new DrizzleWeeklyMissionRepository(db)
 const wordAudioRepository = new DrizzleWordAudioRepository(db)
 const adminStatsRepository = new DrizzleAdminStatsRepository(db)
 const urlImportRepository = new DrizzleUrlImportRepository(db)
@@ -472,13 +474,19 @@ const attemptStartController = new AttemptStartController(
   planPromoProUntil,
 )
 const attemptSubmitController = new AttemptSubmitController(
+  grammarContentRepository,
+  grammarProgressRepository,
   learningRecordRepository,
   passageRepository,
   readingAttemptRepository,
   streakRescueRepository,
   transactionRunner,
+  userGoalRepository,
   userRepository,
+  userSubscriptionRepository,
+  weeklyMissionRepository,
   eventTracker,
+  planPromoProUntil,
 )
 
 const pathCelebrateController = new PathCelebrateController(learningPathRepository, eventTracker)
@@ -523,8 +531,10 @@ const grammarCompleteController = new GrammarCompleteController(
   learningRecordRepository,
   streakRescueRepository,
   transactionRunner,
+  userGoalRepository,
   userRepository,
   userSubscriptionRepository,
+  weeklyMissionRepository,
   eventTracker,
   planPromoProUntil,
 )
@@ -536,19 +546,25 @@ const grammarTestSubmitController = new GrammarTestSubmitController(
   learningRecordRepository,
   streakRescueRepository,
   transactionRunner,
+  userGoalRepository,
   userRepository,
   userSubscriptionRepository,
+  weeklyMissionRepository,
   eventTracker,
   planPromoProUntil,
 )
 
 const vocabularyReviewController = new VocabularyReviewController(
+  grammarContentRepository,
+  grammarProgressRepository,
   learningRecordRepository,
   streakRescueRepository,
   transactionRunner,
+  userGoalRepository,
   userRepository,
   vocabularyRepository,
   userSubscriptionRepository,
+  weeklyMissionRepository,
   eventTracker,
   planPromoProUntil,
 )

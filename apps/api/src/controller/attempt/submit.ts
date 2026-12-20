@@ -7,12 +7,17 @@ import { parseRequest, parseResponse } from "../../lib/parse-schema"
 import { sendError } from "../../lib/send-error"
 import { AuthRequest } from "../../middleware/auth"
 import {
+  GrammarContentRepository,
+  GrammarProgressRepository,
   LearningRecordRepository,
   PassageRepository,
   ReadingAttemptRepository,
   StreakRescueRepository,
   TransactionRunner,
+  UserGoalRepository,
   UserRepository,
+  UserSubscriptionRepository,
+  WeeklyMissionRepository,
 } from "../../repository"
 import * as service from "../../service"
 
@@ -20,13 +25,19 @@ import { convertSubmittedAttemptToResponse } from "./mapper"
 
 export class AttemptSubmitController {
   constructor(
+    private _grammarContentRepository: GrammarContentRepository,
+    private _grammarProgressRepository: GrammarProgressRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _passageRepository: PassageRepository,
     private _readingAttemptRepository: ReadingAttemptRepository,
     private _streakRescueRepository: StreakRescueRepository,
     private _transactionRunner: TransactionRunner,
+    private _userGoalRepository: UserGoalRepository,
     private _userRepository: UserRepository,
+    private _userSubscriptionRepository: UserSubscriptionRepository,
+    private _weeklyMissionRepository: WeeklyMissionRepository,
     private _eventTracker: EventTracker,
+    private _promoProUntil: Date | null,
   ) {}
 
   /**
@@ -58,14 +69,19 @@ export class AttemptSubmitController {
         })),
       },
       {
+        grammarContentRepository: this._grammarContentRepository,
+        grammarProgressRepository: this._grammarProgressRepository,
         learningRecordRepository: this._learningRecordRepository,
         passageRepository: this._passageRepository,
         readingAttemptRepository: this._readingAttemptRepository,
         streakRescueRepository: this._streakRescueRepository,
         transactionRunner: this._transactionRunner,
+        userGoalRepository: this._userGoalRepository,
         userRepository: this._userRepository,
+        userSubscriptionRepository: this._userSubscriptionRepository,
+        weeklyMissionRepository: this._weeklyMissionRepository,
       },
-      { eventTracker: this._eventTracker },
+      { eventTracker: this._eventTracker, promoProUntil: this._promoProUntil },
     )
 
     if (!submission.ok) {

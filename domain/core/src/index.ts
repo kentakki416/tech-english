@@ -81,7 +81,7 @@ export {
   SOURCE_COLLECTION_RESULT_STATUSES,
   SOURCE_COLLECTION_RUN_STATUSES,
 } from "./const/source-collection-run"
-export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX } from "./const/streak-rescue"
+export { STREAK_MILESTONES, STREAK_RESCUE_EARN_INTERVAL, STREAK_RESCUE_MAX, STREAK_RESCUE_REASONS } from "./const/streak-rescue"
 export { DEFAULT_STUDY_DAILY_MINUTES, STUDY_DAILY_MINUTES, STUDY_WEEKDAYS } from "./const/study-schedule"
 export { TAG_COLORS } from "./const/tag"
 export { TRIAL_PASSAGE_DIFFICULTY, TRIAL_PASSAGE_TIME_ZONE } from "./const/trial-passage"
@@ -99,6 +99,12 @@ export {
   VOCABULARY_SESSION_SIZE,
   VOCABULARY_WORD_STATUSES,
 } from "./const/vocabulary"
+export {
+  WEEKLY_MISSION_KINDS,
+  WEEKLY_MISSION_MAX_LEVEL,
+  WEEKLY_MISSION_MINUTES_PER_LEVEL,
+  WEEKLY_MISSION_VOCABULARY_CARDS_PER_LEVEL,
+} from "./const/weekly-mission"
 export { XP_BREAKDOWN_KINDS, XP_RULES } from "./const/xp"
 export { findMisleadingChoiceIndexes, isQuestionNeedingReview } from "./rules/admin-stats"
 export { isAttemptStatus, isWordLookupSource } from "./rules/attempt"
@@ -187,6 +193,7 @@ export { extractSentence } from "./rules/sentence"
 export { checkSourceCollectability, isAllowedLicense, isSourceFetchType, isSourceKind } from "./rules/source"
 export {
   calculateStreakWithRescues,
+  canEarnStreakRescue,
   findRescuedDatesBefore,
   findStreakMilestone,
   planStreakRescue,
@@ -210,6 +217,13 @@ export {
   normalizeVocabularyLemma,
   scheduleVocabularyReview,
 } from "./rules/vocabulary"
+export {
+  buildWeeklyMissionTargets,
+  calculateWeeklyMissionLevel,
+  countRemainingGrammarItems,
+  isWeeklyMissionCompleted,
+  listWeeklyMissionItems,
+} from "./rules/weekly-mission"
 export {
   calculateGrammarSectionXp,
   calculateGrammarTestSubmissionXp,
@@ -366,7 +380,7 @@ export type {
 } from "./types/source"
 export type { SourceCollectionResultStatus, SourceCollectionRun, SourceCollectionRunStatus } from "./types/source-collection-run"
 export type { SourceDocument } from "./types/source-document"
-export type { RescuedStreakSummary, StreakRescue, StreakRescueUse } from "./types/streak-rescue"
+export type { RescuedStreakSummary, StreakRescue, StreakRescueReason, StreakRescueUse } from "./types/streak-rescue"
 export type {
   GrammarSectionStudy,
   GrammarStudyRecord,
@@ -400,6 +414,7 @@ export type {
   VocabularySchedule,
   VocabularyWordStatus,
 } from "./types/vocabulary"
+export type { WeeklyMission, WeeklyMissionCounts, WeeklyMissionItem, WeeklyMissionKind } from "./types/weekly-mission"
 export type {
   DailyXpActivityCounts,
   GrammarSectionCounts,

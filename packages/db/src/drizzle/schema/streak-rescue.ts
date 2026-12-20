@@ -1,7 +1,10 @@
 import { sql } from "drizzle-orm"
-import { check, date, foreignKey, integer, pgTable, serial, uniqueIndex } from "drizzle-orm/pg-core"
+import { check, date, foreignKey, integer, pgTable, serial, text, uniqueIndex } from "drizzle-orm/pg-core"
+
+import { STREAK_RESCUE_REASONS } from "@repo/domain"
 
 import { timestamps } from "./columns"
+import { joinSqlValues } from "./sql-values"
 import { users } from "./user"
 
 /**
@@ -17,6 +20,10 @@ export const streakRescues = pgTable(
      * 増やした活動の study_date
      */
     earnedOn: date("earned_on", { mode: "string" }).notNull(),
+    /**
+     * 増えた理由（STREAK_RESCUE_REASONS）。DB の default は、この列を書かない前の版の api が行を作るときのため
+     */
+    reason: text("reason", { enum: STREAK_RESCUE_REASONS }).notNull().default("streak"),
     /**
      * 救済でお休みにした日（使った活動の日ではない）
      */
@@ -40,6 +47,7 @@ export const streakRescues = pgTable(
      * 同じ日に 2 つ使わない
      */
     uniqueIndex("streak_rescues_user_id_used_on_key").on(table.userId, table.usedOn).where(sql`${table.usedOn} IS NOT NULL`),
+    check("streak_rescues_reason_check", sql`${table.reason} IN (${joinSqlValues(STREAK_RESCUE_REASONS)})`),
     check("streak_rescues_used_on_check", sql`${table.usedOn} IS NULL OR ${table.usedOn} > ${table.earnedOn}`),
   ],
 )
