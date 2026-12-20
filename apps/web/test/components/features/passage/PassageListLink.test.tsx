@@ -14,15 +14,15 @@ describe("PassageListLink", () => {
       const { unmount } = render(<RememberPassageListCondition condition={{ ...DEFAULT_PASSAGE_LIST_CONDITION, difficulty: [1], sort: "easiest" }} />)
       unmount()
 
-      render(<PassageListLink className="">問題一覧に戻る</PassageListLink>)
+      render(<PassageListLink className="">読解の一覧に戻る</PassageListLink>)
 
-      expect(screen.getByRole("link", { name: "問題一覧に戻る" }).getAttribute("href")).toBe("/passages?difficulty=1&sort=easiest")
+      expect(screen.getByRole("link", { name: "読解の一覧に戻る" }).getAttribute("href")).toBe("/passages?difficulty=1&sort=easiest")
     })
 
     it("一覧を開かずに来たら、条件の無い一覧へのリンクを出す", () => {
-      render(<PassageListLink className="">問題一覧に戻る</PassageListLink>)
+      render(<PassageListLink className="">読解の一覧に戻る</PassageListLink>)
 
-      expect(screen.getByRole("link", { name: "問題一覧に戻る" }).getAttribute("href")).toBe("/passages")
+      expect(screen.getByRole("link", { name: "読解の一覧に戻る" }).getAttribute("href")).toBe("/passages")
     })
   })
 })

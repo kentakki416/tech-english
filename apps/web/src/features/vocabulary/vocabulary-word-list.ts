@@ -110,7 +110,7 @@ export const describeEmptyVocabularyWordList = (
   case "new":
     return {
       actionHref: "/passages",
-      actionLabel: "問題一覧へ",
+      actionLabel: "読解の一覧へ",
       body: "問題を解くと、読んだ本文の単語と調べた単語がここに並びます。",
       title: "まだ出ていない単語はありません",
     }
