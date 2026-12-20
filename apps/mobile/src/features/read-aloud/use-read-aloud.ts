@@ -56,7 +56,7 @@ type UseReadAloudOptions = {
   attemptId: number
   blocks: AttemptBlock[]
   /**
-   * false なら（api のできることの can_change_playback_rate が false）、保存した速度に関わらず 1 倍で鳴らし、速度を変えない
+   * false なら、保存した速度に関わらず 1 倍で鳴らし、速度を変えない
    */
   canChangeRate: boolean
   /**
