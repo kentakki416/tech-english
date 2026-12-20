@@ -117,9 +117,9 @@ describe("createCheckoutSession", () => {
       expect(stripeBillingClient.createCheckoutSessionUrl).toHaveBeenCalledWith(expect.objectContaining({ trialEndsAt: null }))
     })
 
-    it("手で付けた Pro でも申し込める", async () => {
+    it("手で付けた Pro の期限が過ぎていれば申し込める（期限ちょうどの境界値）", async () => {
       const { deps, repo } = setup()
-      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription())
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt: FIXED_NOW }))
 
       const result = await createCheckoutSession(USER.id, { interval: "month" }, repo, deps)
 
@@ -154,6 +154,23 @@ describe("createCheckoutSession", () => {
 
       expect(result).toEqual({
         error: expect.objectContaining({ details: [expect.objectContaining({ code: CHECKOUT_BLOCK_ERROR_CODES.promoPeriod, path: [] })], statusCode: 409 }),
+        ok: false,
+      })
+      expect(stripeBillingClient.createCustomer).not.toHaveBeenCalled()
+      expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ["期限なし", null],
+      ["期限の 1 ミリ秒前", new Date(FIXED_NOW.getTime() + 1)],
+    ])("手で付けた Pro の期間の中（%s）なら 409（manual_pro）で、Stripe を呼ばない", async (_label, endsAt) => {
+      const { deps, repo, stripeBillingClient } = setup()
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt }))
+
+      const result = await createCheckoutSession(USER.id, { interval: "year" }, repo, deps)
+
+      expect(result).toEqual({
+        error: expect.objectContaining({ details: [expect.objectContaining({ code: CHECKOUT_BLOCK_ERROR_CODES.manualPro, path: [] })], statusCode: 409 }),
         ok: false,
       })
       expect(stripeBillingClient.createCustomer).not.toHaveBeenCalled()

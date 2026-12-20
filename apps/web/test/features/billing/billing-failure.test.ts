@@ -14,6 +14,7 @@ describe("classifyBillingApiFailure", () => {
     })
 
     it("409 は details[0].code の理由", () => {
+      expect(classifyBillingApiFailure(new ApiClientError(409, buildConflictBody("manual_pro")))).toBe("manual_pro")
       expect(classifyBillingApiFailure(new ApiClientError(409, buildConflictBody("promo_period")))).toBe("promo_period")
       expect(classifyBillingApiFailure(new ApiClientError(409, buildConflictBody("subscription_ongoing")))).toBe("subscription_ongoing")
     })
