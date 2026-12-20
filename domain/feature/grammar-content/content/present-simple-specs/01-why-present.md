@@ -96,6 +96,7 @@ exercises:
 | 仕様・決まった動き | `The function returns a string.` |
 | くり返し起きること | `The job runs every night.` |
 | いつも成り立つ事実 | `JSON supports nested objects.` |
+| 今の状態（状態を表す動詞） | `The directory contains two files.` |
 
 ::example{#job-runs}
 
@@ -123,3 +124,5 @@ API リファレンスでは、主語を省いて動詞から書くことが多�
 ::example{#is-running}
 
 起動したときのログは「今こうなっている」を伝えるので進行形、README の説明は「こう動く」という仕様なので現在形、と使い分けられている。
+
+ただし、`exist`（ある）・`contain`（入っている）・`belong`（属する）のような状態を表す動詞は、今のことでもふつう進行形にせず、現在形で書く。`The file already exists.` は「そのファイルは（今）もうある」。
