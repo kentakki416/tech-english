@@ -360,7 +360,7 @@ describe("fillBlanksWithCorrectAnswer", () => {
         .toEqual({ blanks: [], firstSegment: "I found ____ bug in the parser. ____ bug only happens with empty files." })
     })
 
-    it("正しい選択肢の番号が選択肢に無い・答えの形式が問題と違う・穴埋めの正しい答えが空なら、文を ____ のまま出す", () => {
+    it("正しい選択肢の番号が選択肢に無い・答えの形式が問題と違う・穴埋めの正しい答えが空白だけなら、文を ____ のまま出す", () => {
       const unfilled = { blanks: [], firstSegment: "If the file cannot be found, an error ____." }
       expect(fillBlanksWithCorrectAnswer({ correctAnswer: { choice_index: 4, type: "choice" }, exercise: oneBlankChoice })).toEqual(unfilled)
       expect(fillBlanksWithCorrectAnswer({ correctAnswer: { text: "is thrown", type: "fill_blank" }, exercise: oneBlankChoice })).toEqual(unfilled)
