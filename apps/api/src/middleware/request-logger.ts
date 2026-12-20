@@ -5,6 +5,7 @@ import type { Request, Response, NextFunction } from "express"
 import { logger, logContext } from "@repo/logger"
 
 import { LOG_EXCLUDE_PATHS } from "../const"
+import { buildFullRequestPath } from "../lib/full-request-path"
 
 import type { AdminAuthRequest } from "./admin-auth"
 import type { AuthRequest } from "./auth"
@@ -29,7 +30,7 @@ export const logRequest = (req: Request, res: Response, next: NextFunction) => {
       duration: 0,
       ip: req.ip,
       method: req.method,
-      path: req.path,
+      path: buildFullRequestPath(req),
       userAgent: req.get("user-agent") || "unknown",
     })
 
@@ -45,7 +46,7 @@ export const logRequest = (req: Request, res: Response, next: NextFunction) => {
         adminId: (req as AdminAuthRequest).adminId,
         duration,
         method: req.method,
-        path: req.path,
+        path: buildFullRequestPath(req),
         statusCode: res.statusCode,
       })
     })
@@ -57,7 +58,7 @@ export const logRequest = (req: Request, res: Response, next: NextFunction) => {
         logger.warn("API Request Closed Unexpectedly", {
           duration,
           method: req.method,
-          path: req.path,
+          path: buildFullRequestPath(req),
         })
       }
     })
