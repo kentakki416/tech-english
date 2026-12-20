@@ -121,6 +121,18 @@ describe("POST /api/billing/checkout-session", () => {
       expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
     })
 
+    it("手で付けた期限なしの Pro の行があれば 409（manual_pro）で、Stripe を呼ばない", async () => {
+      const { token, user } = await createTestUser()
+      await testDb.insert(userSubscriptions).values({ plan: "pro", source: "manual", startsAt: new Date("2026-12-01T00:00:00.000Z"), userId: user.id })
+
+      const res = await request(app).post("/api/billing/checkout-session").set("Authorization", `Bearer ${token}`).send({ interval: "year" })
+
+      expect(res.status).toBe(409)
+      expect(res.body.details[0].code).toBe(CHECKOUT_BLOCK_ERROR_CODES.manualPro)
+      expect(stripeBillingClient.createCustomer).not.toHaveBeenCalled()
+      expect(stripeBillingClient.createCheckoutSessionUrl).not.toHaveBeenCalled()
+    })
+
     it("支払いの続いている決済の購読があれば 409（subscription_ongoing）", async () => {
       const { token, user } = await createTestUser()
       await testDb.insert(userSubscriptions).values({

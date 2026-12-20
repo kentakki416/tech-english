@@ -21,6 +21,7 @@ const FAILURE_MESSAGES: Record<CheckoutFailure, string> = {
   agreement_required: "利用規約とプライバシーポリシーへの同意を入れてから進んでください。",
   billing_unavailable: "お支払いの受付は、まだ始めていません。料金はかかっていません。",
   error: "Stripe の支払い画面を開けませんでした。料金はかかっていません。時間をおいて、もう一度お試しください。",
+  manual_pro: "いまは申し込まなくても Pro を使えます。プランの画面で今のプランを確かめてください。",
   promo_period: "公開記念の期間中は申し込めません。期間中は全員が Pro を使えます。",
   subscription_ongoing: "お申し込み済みのプランがあります。プランの画面で今のプランを確かめてください。",
 }

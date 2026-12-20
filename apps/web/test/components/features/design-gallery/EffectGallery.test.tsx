@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { EFFECT_SAMPLES } from "@/components/features/design-gallery/effect-samples"
@@ -42,6 +42,17 @@ describe("EffectGallery", () => {
         const isRebuilt = screen.getByRole("group", { name: sample.title }) !== samplesBefore[index]
         expect(isRebuilt).toBe(sample.title === title)
       }
+    })
+
+    it.each([
+      { heading: "全問正解", title: "完了の区画（全問正解）" },
+      { heading: "よく読めました", title: "完了の区画（半分以上）" },
+      { heading: "おつかれさまでした", title: "完了の区画（半分未満）" },
+    ])("$title は、正解の数に合った見出しの区画を、focus の移らない inert の中に出す", ({ heading, title }) => {
+      render(<EffectGallery />)
+
+      const completionHeading = within(screen.getByRole("group", { name: title })).getByRole("heading", { level: 2, name: heading })
+      expect(completionHeading.closest("[inert]")).not.toBeNull()
     })
   })
 })

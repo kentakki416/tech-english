@@ -44,7 +44,7 @@ const entitlementsSchema = z.object({
  * subscription は決済（Stripe）の購読で、無ければ null。時刻は ISO 8601 で、current_period_ends_at は今の請求の期間の終わり
  * （更新するなら次の請求の時刻）、interval は月額（month）か年額（year）。
  * checkout.can_start は申し込みの画面へ進めるか（block_reason が null なら true）、checkout.block_reason は進めない理由
- * （promo_period: 全員 Pro の期間の中、subscription_ongoing: 支払いの続いている購読がある、billing_unavailable: 決済をつないでいない環境）、
+ * （promo_period: 全員 Pro の期間の中、manual_pro: 手で付けた Pro の期間の中、subscription_ongoing: 支払いの続いている購読がある、billing_unavailable: 決済をつないでいない環境）、
  * checkout.promo_ends_at は全員 Pro の期間の中ならその終わりの時刻（期間の外は null）、checkout.is_yearly_trial_available は年額の無料体験を使えるか
  */
 export const getUserPlanResponseSchema = z.object({

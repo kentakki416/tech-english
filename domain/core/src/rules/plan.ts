@@ -173,7 +173,8 @@ export const shouldShowPromoEndingNotice = ({
 
 /**
  * 申し込み（Checkout）を始められない理由を返す。決済の購読（source が stripe）が支払いの続いている状態なら subscriptionOngoing、
- * 全員 Pro の期間の中なら promoPeriod、決済をつないでいなければ billingUnavailable、始められるなら null（理由が重なれば、この順で先のもの）
+ * 手で付けた購読（source が manual）で now に Pro なら manualPro（Pro かは resolvePlan と同じに決める）、全員 Pro の期間の中なら promoPeriod、
+ * 決済をつないでいなければ billingUnavailable、始められるなら null（理由が重なれば、この順で先のもの）
  */
 export const findCheckoutBlockReason = ({
   isBillingEnabled,
@@ -184,12 +185,13 @@ export const findCheckoutBlockReason = ({
   isBillingEnabled: boolean
   now: Date
   promoProUntil: Date | null
-  subscription: Pick<UserSubscription, "source" | "status"> | null
+  subscription: PlanDeterminingSubscription | null
 }): CheckoutBlockReason | null => {
   /**
-   * 支払いの続いている人には、全員 Pro の期間の中でも「期間が終わってから申し込める」と知らせないよう、購読を先に見る
+   * 支払いの続いている人と手の Pro の人（全員 Pro の期間の後も Pro が続くことがある）には、期間の中でも「期間が終わってから申し込める」と知らせないよう、購読を先に見る
    */
   if (subscription !== null && subscription.source === "stripe" && isSubscriptionOngoing(subscription.status)) return "subscriptionOngoing"
+  if (subscription !== null && subscription.source === "manual" && findSubscriptionProPeriod(subscription, now) !== null) return "manualPro"
   if (findActivePromoEndsAt({ now, promoProUntil }) !== null) return "promoPeriod"
   if (!isBillingEnabled) return "billingUnavailable"
   return null

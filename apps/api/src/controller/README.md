@@ -48,7 +48,7 @@
 
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
-| POST | `/api/billing/checkout-session` | ユーザー | 月額か年額の申し込み（Stripe Checkout）を始め、Checkout の URL と体験の終わりを返す。規約への同意を必須にし、年額の無料体験は 1 人 1 回（2 回目は体験なし）。同じ人の申し込み・退会は 1 つずつ進め、開いている Checkout は閉じ、新しい Checkout は 1 時間で閉じる。年額の体験は Stripe の購読の体験の記録も見る。全員 Pro の期間の中か、支払いの続いている購読（Stripe の購読も見る）があれば 409（`details[0].code`） |
+| POST | `/api/billing/checkout-session` | ユーザー | 月額か年額の申し込み（Stripe Checkout）を始め、Checkout の URL と体験の終わりを返す。規約への同意を必須にし、年額の無料体験は 1 人 1 回（2 回目は体験なし）。同じ人の申し込み・退会は 1 つずつ進め、開いている Checkout は閉じ、新しい Checkout は 1 時間で閉じる。年額の体験は Stripe の購読の体験の記録も見る。全員 Pro の期間の中か、手で付けた Pro の期間の中か、支払いの続いている購読（Stripe の購読も見る）があれば 409（`details[0].code`） |
 | GET | `/api/billing/checkout-session/:id` | ユーザー | 自分の完了した申し込み（完了の画面の URL の `session_id`）でできた購読と次の請求の金額を、webhook の反映を待たずに Stripe から読んで返す。ほかの人のものや完了していないものは 404 |
 | POST | `/api/billing/portal-session` | ユーザー | 支払いの管理（Stripe Customer Portal。解約・カードの変更）の URL を返す。申し込んだことが無ければ 404 |
 | POST | `/api/billing/webhook` | 不要（Stripe の署名） | Stripe の webhook を受け、購読を Stripe の今の状態に書き換え、プランか期限が変わったら履歴に 1 行足す。署名が無い・違うなら 400。同じイベントは 1 回だけ反映する。全体のレート制限で数えない。Stripe から読めない・ロックを待ちきれないときは 500（Stripe が再送する） |

@@ -2,9 +2,14 @@
 
 import { type ReactNode, useEffect, useState } from "react"
 
+import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { FIREFLY_CAGE_OPEN_MS, FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
+import { LoadingWait, type LoadingWaitVariant } from "@/components/ui/LoadingWait"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
+import { Skeleton } from "@/components/ui/Skeleton"
+import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
+import type { StreakRewardSummary } from "@/features/streak/streak-rewards"
 import { describeXpBreakdownSummary } from "@/features/xp/xp-labels"
 import { readPrefersReducedMotion } from "@/libs/prefers-reduced-motion"
 
@@ -17,6 +22,80 @@ export type EffectSample = {
 }
 
 const SAMPLE_RESULTS = [true, true, false, true, true]
+
+const SAMPLE_STREAK: StreakRewardSummary = { current: 4, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] }
+
+/**
+ * 読解の結果の得たもの 3 つの札（正解の数と問題ごとのランプ・得た XP・時間）と内訳の行を、5 問の正誤（results）で出す
+ */
+function ReadingCompletionStats({ results }: { results: boolean[] }) {
+  const correctCount = results.filter(Boolean).length
+  /**
+   * 1 問 5 XP と最初の提出の 10 XP。この回の前の累計は 1,210 XP とする
+   */
+  const earnedXp = correctCount * 5 + 10
+
+  return (
+    <CompletionStats
+      footnote={describeXpBreakdownSummary({
+        breakdown: [
+          { amount: correctCount * 5, count: correctCount, kind: "reading_correct_answers" },
+          { amount: 10, count: 1, kind: "reading_first_submission" },
+        ],
+        total: 1210 + earnedXp,
+      })}
+    >
+      <CompletionStatCard
+        format="count"
+        label="正解"
+        note={<ScoreSquares animate results={results} size="sm" />}
+        order={0}
+        suffix={` / ${results.length}`}
+        tone="correct"
+        value={correctCount}
+      />
+      <CompletionStatCard format="xp" label="得た XP" order={1} tone="xp" value={earnedXp} />
+      <CompletionStatCard format="duration" label="時間" note="制限 5:00" order={2} tone="muted" value={192} />
+    </CompletionStats>
+  )
+}
+
+/**
+ * 読解の結果の完了の区画（CompletionHero）を、5 問の正誤（results）で、中へ focus が移らず読み上げない見本として出す
+ */
+function ReadingCompletionHero({ results }: { results: boolean[] }) {
+  return (
+    /**
+      * 区画は出たときに見出しへ focus を移すので、そのままだとページを開いた直後の Tab の起点が下の見本へ飛ぶ。inert の中では focus が移らない
+      */
+    <div inert>
+      <CompletionHero
+        hasChime={false}
+        isAnimated
+        reaction={resolveReadingReaction({ correctCount: results.filter(Boolean).length, questionCount: results.length })}
+        streak={SAMPLE_STREAK}
+        wrongAnswers={null}
+      >
+        <ReadingCompletionStats results={results} />
+      </CompletionHero>
+    </div>
+  )
+}
+
+/**
+ * 骨組みの見本の箱（灰色の行 3 本とボタンの形）に、読み込み中の待ち（variant）を重ねて出す
+ */
+function LoadingWaitOverSkeleton({ variant }: { variant: LoadingWaitVariant }) {
+  return (
+    <div className="relative flex h-56 flex-col gap-3 rounded-xl border border-line bg-canvas p-4">
+      <Skeleton className="h-5 w-32" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-3/4" />
+      <Skeleton className="mt-auto h-11 w-36" radius="control" />
+      <LoadingWait placement="card" variant={variant} />
+    </div>
+  )
+}
 
 /**
  * FireflyCage は時計を持たないので、描いた次のフレームで開き始め、開き切ったら open にする。
@@ -51,32 +130,31 @@ function OpeningFireflyCages() {
 
 export const EFFECT_SAMPLES: readonly EffectSample[] = [
   {
+    id: "completion-hero-all",
+    description: "読解の結果の一番上（5 問中 5 問正解）。ルミ・見出し・一言・札・連続日数が 1.5 秒以内に順に出て、押すと最後の状態に飛ぶ。見本では効果音を鳴らさず、中へ focus が移らず読み上げない",
+    reducedMotionAppearance: "順に出さずに最後の状態で出す。ルミは静止画で、数えずに最後の数を出す",
+    render: () => <ReadingCompletionHero results={[true, true, true, true, true]} />,
+    title: "完了の区画（全問正解）",
+  },
+  {
+    id: "completion-hero-half",
+    description: "5 問中 3 問正解。ルミが cheer になり、間違えた問題の根拠を確かめるよう促す",
+    reducedMotionAppearance: "順に出さずに最後の状態で出す。ルミは静止画で、数えずに最後の数を出す",
+    render: () => <ReadingCompletionHero results={[true, false, true, true, false]} />,
+    title: "完了の区画（半分以上）",
+  },
+  {
+    id: "completion-hero-low",
+    description: "5 問中 1 問正解。ルミが oops から encourage に替わって励ます",
+    reducedMotionAppearance: "順に出さずに最後の状態で出す。oops は出さず、encourage の静止画で、数えずに最後の数を出す",
+    render: () => <ReadingCompletionHero results={[false, true, false, false, false]} />,
+    title: "完了の区画（半分未満）",
+  },
+  {
     id: "completion-stats-attempt",
     description: "読解の結果。数が 0 から増え、正解の札の下で問題ごとのランプが順に点く",
     reducedMotionAppearance: "数えずに最後の数を出し、ランプは最初から点いている",
-    render: () => (
-      <CompletionStats
-        footnote={describeXpBreakdownSummary({
-          breakdown: [
-            { amount: 20, count: 4, kind: "reading_correct_answers" },
-            { amount: 10, count: 1, kind: "reading_first_submission" },
-          ],
-          total: 1240,
-        })}
-      >
-        <CompletionStatCard
-          format="count"
-          label="正解"
-          note={<ScoreSquares animate results={SAMPLE_RESULTS} size="sm" />}
-          order={0}
-          suffix=" / 5"
-          tone="correct"
-          value={4}
-        />
-        <CompletionStatCard format="xp" label="得た XP" order={1} tone="xp" value={30} />
-        <CompletionStatCard format="duration" label="時間" note="制限 5:00" order={2} tone="muted" value={192} />
-      </CompletionStats>
-    ),
+    render: () => <ReadingCompletionStats results={SAMPLE_RESULTS} />,
     title: "完了の区画の札（読解）",
   },
   {
@@ -107,5 +185,20 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
     reducedMotionAppearance: "開く動きなしで、屋根と胴が消えて開いた形になる",
     render: () => <OpeningFireflyCages />,
     title: "蛍籠",
+  },
+  {
+    id: "loading-wait",
+    description: "読み込みが 1 秒を超えたときだけ骨組みの上に出し、5 秒で文を「時間がかかっています」に替え、10 秒で「もう一度読み込む」を足す。上がルミ、下が明かりの点（キャラクターを出さない画面）。見本の中は押せず、読み上げない",
+    reducedMotionAppearance: "ルミの浮き沈みと点の明滅を止め、点は灯ったままにする。出る・文が替わる時刻は同じ",
+    render: () => (
+      /**
+        * 何も読み込んでいないページで「時間がかかっています」を読み上げず、「もう一度読み込む」でこのページを開き直さない
+        */
+      <div inert className="grid gap-3">
+        <LoadingWaitOverSkeleton variant="lumi" />
+        <LoadingWaitOverSkeleton variant="lights" />
+      </div>
+    ),
+    title: "読み込み中の待ち",
   },
 ]

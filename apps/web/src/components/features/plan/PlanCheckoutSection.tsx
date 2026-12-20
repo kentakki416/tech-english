@@ -8,10 +8,10 @@ import { formatDateTimeInTimeZone } from "@/libs/format"
 /**
  * プランの画面の「申し込み」の区画。申し込みを始められるなら月額・年額の選択肢（同じ重さで並べ、どちらも選んだ状態にしない）、
  * 全員 Pro の期間の中なら申し込める日時（期間の終わり）だけ、決済をつないでいなければ受付をまだ始めていないことを出す。
- * 支払いの続いている購読があるときは何も出さない
+ * 支払いの続いている購読があるときと、手で付けた Pro の期間の中は何も出さない
  */
 export function PlanCheckoutSection({ checkout, timeZone }: { checkout: GetUserPlanResponse["checkout"], timeZone: string }) {
-  if (checkout.block_reason === "subscription_ongoing") return null
+  if (checkout.block_reason === "subscription_ongoing" || checkout.block_reason === "manual_pro") return null
 
   return (
     <section aria-labelledby="payment-heading">

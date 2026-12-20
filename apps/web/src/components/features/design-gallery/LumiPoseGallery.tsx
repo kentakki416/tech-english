@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { LUMI_POSES } from "@/components/ui/lumi-poses"
+import { LUMI_POSES, type LumiPose } from "@/components/ui/lumi-poses"
 import { MotionSettingLumi } from "@/components/ui/MotionSettingLumi"
 import { Panel } from "@/components/ui/Panel"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
@@ -16,6 +16,13 @@ const SIZE_OPTIONS = [
 
 type LumiSizeOption = (typeof SIZE_OPTIONS)[number]["value"]
 
+export const LUMI_POSE_GALLERY_ID = "lumi-poses"
+
+/**
+ * ルミのポーズの見本 1 つ（pose）の札の、ページ内リンクの行き先の id を返す
+ */
+export const buildLumiPoseAnchorId = (pose: LumiPose): string => `lumi-pose-${pose}`
+
 /**
  * ルミのポーズごとに、動く版と静止画を並べて出す。大きさを切り替えると、すべての絵の大きさを変える
  */
@@ -24,7 +31,7 @@ export function LumiPoseGallery() {
   const lumiSize = Number(sizeOption)
 
   return (
-    <section aria-labelledby="lumi-pose-gallery-heading" className="mt-8">
+    <section aria-labelledby="lumi-pose-gallery-heading" className="mt-8" id={LUMI_POSE_GALLERY_ID}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-base font-semibold text-fg" id="lumi-pose-gallery-heading">ルミのポーズ</h2>
@@ -36,7 +43,7 @@ export function LumiPoseGallery() {
       </div>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {LUMI_POSES.map(pose => (
-          <li key={pose}>
+          <li key={pose} id={buildLumiPoseAnchorId(pose)}>
             <Panel as="div">
               <h3 className="font-code text-sm text-fg">{pose}</h3>
               <div className="mt-3 flex flex-wrap justify-around gap-4">

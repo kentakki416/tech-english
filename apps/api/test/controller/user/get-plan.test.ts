@@ -128,7 +128,7 @@ describe("GET /api/user/plan", () => {
       })
     })
 
-    it("期限つきの Pro の行があるユーザーは Pro で、ends_at を ISO 8601 で返す（ほかのユーザーの行は見ない）", async () => {
+    it("期限つきの Pro の行があるユーザーは Pro で、ends_at を ISO 8601 で返し、手で付けた Pro の間は申し込みを始められない（ほかのユーザーの行は見ない）", async () => {
       const { token, user } = await createTestUser({ email: "pro@example.com" })
       const { user: otherUser } = await createTestUser({ email: "other@example.com" })
       await testDb.insert(userSubscriptions).values([
@@ -140,7 +140,7 @@ describe("GET /api/user/plan", () => {
 
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
-        checkout: CHECKOUT_AVAILABLE,
+        checkout: { ...CHECKOUT_AVAILABLE, block_reason: "manual_pro", can_start: false },
         ends_at: "2099-01-31T00:00:00.000Z",
         entitlements: PRO_ENTITLEMENTS,
         is_promo_pro: false,
@@ -226,14 +226,19 @@ describe("GET /api/user/plan", () => {
   })
 
   describe("正常系（全員 Pro の期間だけで Pro か）", () => {
-    it("全員 Pro の期間の中でも、手で付けた期限なしの Pro の行があれば、全員 Pro の期間だけで Pro としない", async () => {
+    it("全員 Pro の期間の中でも、手で付けた期限なしの Pro の行があれば、全員 Pro の期間だけで Pro とせず、申し込めない理由は manual_pro", async () => {
       const { token, user } = await createTestUser()
       await testDb.insert(userSubscriptions).values({ plan: "pro", source: "manual", startsAt: new Date("2026-12-01T00:00:00.000Z"), userId: user.id })
 
       const res = await request(promoApp).get("/api/user/plan").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body).toMatchObject({ ends_at: null, is_promo_pro: false, plan: "pro" })
+      expect(res.body).toMatchObject({
+        checkout: { block_reason: "manual_pro", can_start: false, promo_ends_at: PROMO_PRO_UNTIL.toISOString() },
+        ends_at: null,
+        is_promo_pro: false,
+        plan: "pro",
+      })
     })
 
     it("全員 Pro の期間の中で、期限を過ぎた行しか無ければ、全員 Pro の期間だけで Pro とする", async () => {

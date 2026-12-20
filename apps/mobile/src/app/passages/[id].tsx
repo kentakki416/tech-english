@@ -9,6 +9,7 @@ import { getPassagePathParamSchema, type GetPassageResponse } from "@repo/api-sc
 import { DifficultyMeter } from "@/components/features/passage/DifficultyMeter"
 import { ResumeNotice } from "@/components/features/passage/ResumeNotice"
 import { SourceMeta } from "@/components/features/passage/SourceMeta"
+import { DailyLimitGuidance } from "@/components/features/plan/DailyLimitGuidance"
 import { appStyles } from "@/components/ui/app-styles"
 import { AppBackdrop } from "@/components/ui/AppBackdrop"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
@@ -18,6 +19,7 @@ import { readAttemptProgress } from "@/features/attempt/attempt-progress"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { useAttemptStore } from "@/features/attempt/attempt.store"
 import { passageApi } from "@/features/passage/passage.api"
+import { findStartAttemptLimitDetail } from "@/features/plan/daily-limit-guidance"
 import { formatSeconds } from "@/libs/format"
 
 /**
@@ -58,7 +60,8 @@ const buildResumeSummary = async (passage: GetPassageResponse): Promise<ResumeSu
 /**
  * 問題の開始確認の画面。出典・題名・難易度・英単語数・制限時間・設問の数と、注意書きか挑戦中の再開の案内を表示し、本文はまだ見せない。
  * 「開始する」「再開する」で挑戦を始めて解答画面に置き換え、「閉じる」で閉じる。
- * 公開を終了した問題（can_start が false。API は自分の挑戦中があるときだけ返す）は「再開する」だけを出し、開始のボタンは出さない
+ * 公開を終了した問題（can_start が false。API は自分の挑戦中があるときだけ返す）は「再開する」だけを出し、開始のボタンは出さない。
+ * Free の 1 日の上限に開いた時点で当たっているか、「開始する」で当たったら、注意書きとボタンの代わりに上限の案内を出す
  */
 export default function PassageStartScreen() {
   const router = useRouter()
@@ -70,6 +73,7 @@ export default function PassageStartScreen() {
   const [loadState, setLoadState] = useState<LoadState>({ kind: "loading" })
   const [reloadCount, setReloadCount] = useState(0)
   const [isStarting, setIsStarting] = useState(false)
+  const [dailyLimitFromStartError, setDailyLimitFromStartError] = useState<number | null>(null)
 
   useEffect(() => {
     if (passageId === null) return
@@ -118,7 +122,8 @@ export default function PassageStartScreen() {
   }
 
   /**
-   * 問題の挑戦を始め（期限内の挑戦中があればそれを受け取り）、store に入れて解答画面に置き換える。失敗したらアラートを出す
+   * 問題の挑戦を始め（期限内の挑戦中があればそれを受け取り）、store に入れて解答画面に置き換える。
+   * Free の 1 日の上限に当たったら上限の案内に替え、ほかの失敗はアラートを出す
    */
   const startAttempt = async (id: number) => {
     setIsStarting(true)
@@ -127,6 +132,11 @@ export default function PassageStartScreen() {
       setStoreAttempt(attempt)
       router.replace(`/attempts/${attempt.id}`)
     } catch (error) {
+      const limitDetail = findStartAttemptLimitDetail(error)
+      if (limitDetail) {
+        setDailyLimitFromStartError(limitDetail.meta.limit)
+        return
+      }
       console.warn("Failed to start attempt:", error)
       Alert.alert("開始できませんでした", "時間をおいて再度お試しください。")
     } finally {
@@ -138,6 +148,8 @@ export default function PassageStartScreen() {
    * 不正な ID は API の 404 と同じ表示にする
    */
   const screenState: LoadState = passageId === null ? { kind: "notFound" } : loadState
+  const dailyLimitOnOpen = screenState.kind === "ready" ? screenState.passage.daily_new_passage_limit : null
+  const reachedDailyLimit = dailyLimitOnOpen?.is_reached ? dailyLimitOnOpen.limit : dailyLimitFromStartError
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={appStyles.screen}>
@@ -198,7 +210,12 @@ export default function PassageStartScreen() {
               </View>
             </View>
 
-            {screenState.resume ? (
+            {reachedDailyLimit !== null ? (
+              /**
+               * 開いた時点で出すときは題名から読めるよう読み上げの位置を動かさず、押した「開始する」が消えるときだけ見出しへ移す
+               */
+              <DailyLimitGuidance limit={reachedDailyLimit} shouldMoveFocus={!dailyLimitOnOpen?.is_reached} />
+            ) : screenState.resume ? (
               /**
                * 経過秒数と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので 0）
                */
@@ -221,7 +238,7 @@ export default function PassageStartScreen() {
               出典：{screenState.passage.attribution.source_name}（{screenState.passage.attribution.license_spdx}）。一部を抜粋・改変しています。
             </Text>
           </ScrollView>
-          {(screenState.passage.can_start || screenState.resume) && (
+          {reachedDailyLimit === null && (screenState.passage.can_start || screenState.resume) && (
             <View style={styles.footer}>
               <PrimaryButton
                 isDisabled={isStarting}

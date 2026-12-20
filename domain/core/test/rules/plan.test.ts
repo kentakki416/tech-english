@@ -278,8 +278,18 @@ describe("findCheckoutBlockReason", () => {
       expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: { ...ONGOING, status } })).toBeNull()
     })
 
-    it("手で付けた Pro なら、始められる", () => {
-      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBeNull()
+    it("手で付けた Pro の期限ちょうどなら、始められる（境界値）", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ endsAt: NOW }) })).toBeNull()
+    })
+
+    it("手で付けた Pro が始まる 1 ミリ秒前なら、始められる（境界値）", () => {
+      const startsAt = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ startsAt }) })).toBeNull()
+    })
+
+    it("手で付けた行が Free なら、始められる", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ plan: "free" }) })).toBeNull()
     })
   })
 
@@ -310,10 +320,34 @@ describe("findCheckoutBlockReason", () => {
       expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: ONGOING })).toBe("subscriptionOngoing")
     })
 
-    it("全員 Pro の期間の中で、手で付けた Pro なら promoPeriod", () => {
+    it("期限なしの手で付けた Pro なら manualPro", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBe("manualPro")
+    })
+
+    it("手で付けた Pro の期限の 1 ミリ秒前なら manualPro（境界値）", () => {
+      const endsAt = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ endsAt }) })).toBe("manualPro")
+    })
+
+    it("手で付けた Pro が始まった時刻ちょうどなら manualPro（境界値）", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil: null, subscription: buildSubscription({ startsAt: NOW }) })).toBe("manualPro")
+    })
+
+    it("全員 Pro の期間の中でも、手で付けた Pro なら manualPro（理由が重なれば先のもの）", () => {
       const promoProUntil = new Date(NOW.getTime() + 1)
 
-      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: buildSubscription() })).toBe("promoPeriod")
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: buildSubscription() })).toBe("manualPro")
+    })
+
+    it("決済をつないでいなくても、手で付けた Pro なら manualPro（理由が重なれば先のもの）", () => {
+      expect(findCheckoutBlockReason({ isBillingEnabled: false, now: NOW, promoProUntil: null, subscription: buildSubscription() })).toBe("manualPro")
+    })
+
+    it("全員 Pro の期間の中で、手で付けた Pro の期限が過ぎていれば promoPeriod", () => {
+      const promoProUntil = new Date(NOW.getTime() + 1)
+
+      expect(findCheckoutBlockReason({ isBillingEnabled: true, now: NOW, promoProUntil, subscription: buildSubscription({ endsAt: NOW }) })).toBe("promoPeriod")
     })
   })
 })
