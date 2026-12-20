@@ -82,7 +82,7 @@ exercises:
 | 1 つのとき | `a file` / `the file` | `information`（a を付けない） |
 | 2 つ以上 | `files` / `two files` | 形は変わらない（-s を付けない） |
 | いくつか・少し | `some files` / `a few files` | `some information` / `a little information` |
-| たくさん | `many files` | `much information` |
+| たくさん | `many files` | `much information`（主に否定・疑問の文で使う） |
 | どちらにも使える | `a lot of files` | `a lot of information` |
 
 ## 複数形の作り方
