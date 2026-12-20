@@ -24,7 +24,7 @@ export const LEGAL_DOCUMENT_BY_SLUG: Record<LegalDocumentSlug, LegalDocument> = 
 }
 
 /**
- * 文書を画面に並べるときの順の一覧（web の設定の頁と同じ順）
+ * 文書を画面に並べるときの順の一覧
  */
 export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   LEGAL_DOCUMENT_BY_SLUG.terms,

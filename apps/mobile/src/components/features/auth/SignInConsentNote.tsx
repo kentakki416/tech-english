@@ -16,7 +16,7 @@ function ConsentLink({ document }: { document: LegalDocument }) {
 }
 
 /**
- * ログインのボタンの下に置く注記。ログインすると利用規約とプライバシーポリシー（リンク）に同意したものとみなす文を表示する
+ * ログインすると利用規約とプライバシーポリシーに同意したものとみなす文を表示する。2 つの文書の名前は、押すとその web の頁をアプリの中のブラウザで開くリンクにする
  */
 export function SignInConsentNote() {
   /**
