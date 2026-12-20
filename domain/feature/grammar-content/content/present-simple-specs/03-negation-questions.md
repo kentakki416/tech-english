@@ -18,8 +18,8 @@ examples:
   - id: does-it-work
     source: issue
     context_ja: Issue の質問
-    en: "[[Does]] this library [[work]] with Node.js 18?"
-    ja: "このライブラリは Node.js 18 で動きますか。"
+    en: "[[Does]] this library [[work]] with Node.js 24?"
+    ja: "このライブラリは Node.js 24 で動きますか。"
   - id: users-do-not-need
     source: docs
     en: "Most users [[do not need]] to change these values."
