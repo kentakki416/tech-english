@@ -24,14 +24,14 @@ const listChapterExercises = (chapter: GrammarCatalogChapter): GrammarCatalogExe
  * 設問の正解（answer・answers・accepted）と解説（explanation_ja・mistake_ja）を、どれも元と違う値に替える
  */
 const replaceAnswerFields = (exercise: GrammarCatalogExercise): GrammarCatalogExercise => {
-  const replacedExplanations = { ...exercise, explanationJa: "替えた解説", mistakeJa: "替えたよくある間違い" }
-  switch (replacedExplanations.type) {
+  const exerciseWithReplacedExplanations = { ...exercise, explanationJa: "替えた解説", mistakeJa: "替えたよくある間違い" }
+  switch (exerciseWithReplacedExplanations.type) {
   case "choice":
-    return { ...replacedExplanations, answer: (replacedExplanations.answer + 1) % replacedExplanations.choices.length }
+    return { ...exerciseWithReplacedExplanations, answer: (exerciseWithReplacedExplanations.answer + 1) % exerciseWithReplacedExplanations.choices.length }
   case "fill_blank":
-    return { ...replacedExplanations, accepted: ["替えた正解"] }
+    return { ...exerciseWithReplacedExplanations, accepted: ["替えた正解"] }
   case "reorder":
-    return { ...replacedExplanations, answers: [["替えた", "正解"]] }
+    return { ...exerciseWithReplacedExplanations, answers: [["替えた", "正解"]] }
   }
 }
 

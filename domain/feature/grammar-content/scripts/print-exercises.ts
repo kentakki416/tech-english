@@ -24,7 +24,8 @@ const printExercises = (): void => {
   const chapters = catalog.parts.flatMap((part) => part.chapters)
   const chapter = chapters.find((candidate) => candidate.key === chapterKey)
   if (!chapter) {
-    console.error(`章のキーを 1 つ渡す（${chapters.map((candidate) => candidate.key).join(" / ")}）`)
+    const reason = chapterKey === undefined ? "章のキーが無い" : `章のキー ${chapterKey} の章が無い`
+    console.error(`${reason}。次のどれかを渡す: ${chapters.map((candidate) => candidate.key).join(" / ")}`)
     process.exitCode = 1
     return
   }
