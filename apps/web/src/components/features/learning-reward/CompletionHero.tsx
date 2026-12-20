@@ -54,7 +54,7 @@ export function CompletionHero({
   isAnimated: boolean
   reaction: LumiReactionContent
   /**
-   * isFirstOfDay のときだけ連続日数・救済・節目を出す
+   * isFirstOfDay のときだけ連続日数・救済・節目を出す。週のミッションの達成は、その日 2 回目からの活動でも出す
    */
   streak: StreakRewardSummary | null
   wrongAnswers: { count: number, onShow: () => void } | null
@@ -69,6 +69,7 @@ export function CompletionHero({
   const [isCelebrated, setIsCelebrated] = useState(false)
   const isMoving = isAnimated && !isFinished
   const streakDay = streak?.isFirstOfDay ? streak : null
+  const rewardLines = streak ? describeStreakRewardLines(streak) : []
   const lastRescuedDate = streakDay?.rescuedDates.at(-1) ?? null
 
   /**
@@ -125,14 +126,14 @@ export function CompletionHero({
         </h2>
         <p className="mt-1 text-sm text-fg-muted motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
         <div className="mt-5 text-left">{children}</div>
-        {streakDay !== null && (
+        {(streakDay !== null || rewardLines.length > 0) && (
           <div
             className="mt-3 flex flex-col items-center gap-1 motion-safe:animate-completion-rise"
             style={{ "--completion-delay": `${AFTER_STATS_DELAY_MS}ms`, animationDelay: `${AFTER_STATS_DELAY_MS}ms` } as CSSProperties}
           >
-            <StreakNote days={streakDay.current} />
-            {describeStreakRewardLines(streakDay).map(line => (
-              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted">
+            {streakDay !== null && <StreakNote days={streakDay.current} />}
+            {rewardLines.map(line => (
+              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted [word-break:auto-phrase]">
                 <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />
                 {line}
               </p>

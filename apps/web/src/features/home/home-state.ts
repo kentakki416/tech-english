@@ -221,6 +221,16 @@ export const summarizeWeeklyGoal = (goal: GetUserStatsResponse["goal"]): WeeklyG
 }
 
 /**
+ * 1024px 未満で今日の記録の週の目標から下の行を畳む開閉の見出しを、予定（hasPlan）と今週のミッション（hasMission）の有無から作る
+ */
+export const describeTodayDetailsLabel = ({ hasMission, hasPlan }: { hasMission: boolean, hasPlan: boolean }): string => {
+  if (hasPlan && hasMission) return "今週の予定・ミッション・単語の復習"
+  if (hasPlan) return "今週の予定と単語の復習"
+  if (hasMission) return "今週のミッションと単語の復習"
+  return "単語の復習"
+}
+
+/**
  * ホームで再開を案内する挑戦中の読解を選ぶ。先に期限が切れるもの（api の並びの先頭）を返し、残りは端末の時計ではなく api の server_now から測る。
  * 挑戦中が無ければ null
  */

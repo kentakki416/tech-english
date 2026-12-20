@@ -4,6 +4,7 @@ import type { ComponentProps } from "react"
 
 import { TodayPanel } from "@/components/features/home/TodayPanel"
 import type { WeeklyPlan, WeeklyPlanDay } from "@/features/learning-record/weekly-plan"
+import type { WeeklyMission } from "@/features/weekly-mission/weekly-mission"
 
 const TODAY = "2026-12-09"
 
@@ -36,7 +37,21 @@ const buildWeeklyPlan = (todayOverrides: Partial<WeeklyPlanDay> = {}): WeeklyPla
 })
 
 /**
- * 今日の記録の区画を、まだ学んでいない・連続 3 日・復習 0 枚・週の目標と予定なしで描く。overrides で props を差し替える
+ * 段 1（読解 1 問・単語 10 枚・文法 1 つ）の、読解だけ届いた週のミッション
+ */
+const WEEKLY_MISSION: WeeklyMission = {
+  is_completed: false,
+  is_reached: false,
+  missions: [
+    { kind: "reading", progress: 1, target: 1 },
+    { kind: "vocabulary", progress: 4, target: 10 },
+    { kind: "grammar", progress: 0, target: 1 },
+  ],
+  rescue_earned: false,
+}
+
+/**
+ * 今日の記録の区画を、まだ学んでいない・連続 3 日・復習 0 枚・週の目標と予定と週のミッションなしで描く。overrides で props を差し替える
  */
 const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {}) => render(
   <TodayPanel
@@ -47,6 +62,7 @@ const renderPanel = (overrides: Partial<ComponentProps<typeof TodayPanel>> = {})
     today={TODAY}
     vocabularyDueCount={0}
     weeklyGoal={null}
+    weeklyMission={null}
     weeklyPlan={null}
     {...overrides}
   />,
@@ -94,7 +110,7 @@ describe("TodayPanel", () => {
       expect(button.getAttribute("aria-expanded")).toBe("true")
       const explanation = screen.getByText(/自動でお休みにして/).parentElement
       expect(explanation?.id).toBe(button.getAttribute("aria-controls"))
-      expect(explanation?.textContent).toContain("連続 7 日ごとに 1 つ増え、2 つまで持てます")
+      expect(explanation?.textContent).toContain("連続 7 日ごとに 1 つ、週のミッションを達成した週にも 1 つ増え、2 つまで持てます")
 
       await user.click(button)
       expect(screen.queryByText(/自動でお休みにして/)).toBeNull()
@@ -185,6 +201,17 @@ describe("TodayPanel", () => {
       expect(within(details).getByRole("link", { name: "復習する" })).toBeTruthy()
     })
 
+    it("今週のミッションがあれば、今週の予定の次の行に札と課題を出し、1024px 未満は開閉の中に入れる", () => {
+      renderPanel({ rescues: { available: 1, earnIntervalDays: 7, max: 2 }, weeklyMission: WEEKLY_MISSION, weeklyPlan: buildWeeklyPlan() })
+
+      const details = screen.getByText("今週の予定・ミッション・単語の復習").closest("details")
+      if (!details) throw new Error("開閉がありません")
+      const rowNames = within(details).getAllByRole("term").map(term => term.textContent)
+      expect(rowNames.indexOf("今週のミッション")).toBe(rowNames.indexOf("今週の予定") + 1)
+      expect(findRowValue("今週のミッション").textContent).toContain("達成で救済 +1")
+      expect(within(details).getByRole("progressbar", { name: "単語カードに 10 枚答える" })).toBeTruthy()
+    })
+
     it("予定が無ければ、1024px 未満の開閉は単語の復習だけにする", () => {
       renderPanel({ vocabularyDueCount: 3, weeklyPlan: null })
 
@@ -207,6 +234,19 @@ describe("TodayPanel", () => {
 
       expect(findRowValue("連続学習日数").textContent).not.toContain("救済")
       expect(screen.queryByRole("button", { name: "救済とは" })).toBeNull()
+    })
+
+    it("今週のミッションが null なら、ミッションの行を出さず、開閉の見出しは予定と単語の復習のまま", () => {
+      renderPanel({ weeklyMission: null, weeklyPlan: buildWeeklyPlan() })
+
+      expect(screen.queryByText("今週のミッション", { selector: "dt" })).toBeNull()
+      expect(screen.getByText("今週の予定と単語の復習")).toBeTruthy()
+    })
+
+    it("予定を外した週でも今週の課題が決まっていれば、開閉をミッションと単語の復習にする", () => {
+      renderPanel({ vocabularyDueCount: null, weeklyMission: WEEKLY_MISSION, weeklyPlan: null })
+
+      expect(screen.getByText("今週のミッションと単語の復習").closest("details")).toBeTruthy()
     })
 
     it("予定が無く復習の枚数も取れなかったときは、中身の無い開閉を出さない", () => {

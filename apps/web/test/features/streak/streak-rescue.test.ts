@@ -113,8 +113,8 @@ describe("describeRescuesLeft", () => {
 
 describe("describeRescueRule", () => {
   describe("正常系", () => {
-    it("自動でお休みにすること・増える間隔と持てる数（api の値）を言う", () => {
-      expect(describeRescueRule({ earnIntervalDays: 5, max: 3 })).toBe("救済は、学習しなかった日を自動でお休みにして、連続日数を切らさないしくみです。連続 5 日ごとに 1 つ増え、3 つまで持てます")
+    it("自動でお休みにすること・増える間隔（api の値）と週のミッションの達成・持てる数（api の値）を言う", () => {
+      expect(describeRescueRule({ earnIntervalDays: 5, max: 3 })).toBe("救済は、学習しなかった日を自動でお休みにして、連続日数を切らさないしくみです。連続 5 日ごとに 1 つ、週のミッションを達成した週にも 1 つ増え、3 つまで持てます")
     })
   })
 })

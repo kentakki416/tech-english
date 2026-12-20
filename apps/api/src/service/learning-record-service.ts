@@ -16,6 +16,7 @@ import {
   type GrammarSectionStudy,
   type GrammarTestStudy,
   isPlannedStudyDate,
+  isWeeklyMissionCompleted,
   listCompletedUnits,
   listWeeklyMissionItems,
   type PathUnitProgress,
@@ -116,9 +117,9 @@ export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate"> & {
 export type WeeklyStudyPlanView = Pick<StudySchedule, "dailyMinutes"> & { days: StudyPlanDay[] }
 
 /**
- * 今週の週のミッション。missions は listWeeklyMissionItems で出した課題ごとの進みで、rescueEarned は達成で救済が増えたか（未達成なら false）
+ * 今週の週のミッション。missions は listWeeklyMissionItems で出した課題ごとの進み、isReached は今週の数が全部の課題の数に届いたか、rescueEarned は達成で救済が増えたか（未達成なら false）
  */
-export type WeeklyMissionView = Pick<WeeklyMission, "rescueEarned"> & { isCompleted: boolean; missions: WeeklyMissionItem[] }
+export type WeeklyMissionView = Pick<WeeklyMission, "rescueEarned"> & { isCompleted: boolean; isReached: boolean; missions: WeeklyMissionItem[] }
 
 export type UserStats = {
   goal: GoalProgressView | null
@@ -284,7 +285,7 @@ const countUnitsCompletedInWeek = (units: readonly PathUnitProgress[], timeZone:
   }).length
 
 /**
- * 今週（deps.week）の週のミッションの課題と進みを返す。課題の数は今週の行（mission）があればその数、無ければ今の予定（deps.schedule）から決めた数で、進みは今週の活動の数。
+ * 今週（deps.week）の週のミッションの課題と進み・全部の課題に届いたかを返す。課題の数は今週の行（mission）があればその数、無ければ今の予定（deps.schedule）から決めた数で、進みは今週の活動の数。
  * 行も予定も無ければ null。行は作らない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
  */
 const resolveWeeklyMissionView = async (
@@ -299,6 +300,7 @@ const resolveWeeklyMissionView = async (
   if (!targets) return null
   return {
     isCompleted: mission !== null && mission.completedAt !== null,
+    isReached: isWeeklyMissionCompleted(targets, counts),
     missions: listWeeklyMissionItems(targets, counts),
     rescueEarned: mission?.rescueEarned ?? false,
   }

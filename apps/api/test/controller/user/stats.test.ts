@@ -165,6 +165,7 @@ describe("GET /api/user/stats", () => {
          */
         weekly_mission: {
           is_completed: false,
+          is_reached: false,
           missions: [
             { kind: "reading", progress: yesterday >= weekStart ? 2 : 1, target: 2 },
             { kind: "vocabulary", progress: 0, target: 20 },

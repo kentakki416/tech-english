@@ -81,6 +81,7 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
     ? null
     : {
       is_completed: stats.weeklyMission.isCompleted,
+      is_reached: stats.weeklyMission.isReached,
       missions: stats.weeklyMission.missions.map((mission) => ({ kind: mission.kind, progress: mission.progress, target: mission.target })),
       rescue_earned: stats.weeklyMission.rescueEarned,
     },

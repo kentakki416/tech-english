@@ -140,7 +140,7 @@ export function ResultScreen({
   /**
    * 学習履歴から開いた古い結果では「今日の学習を記録しました」が開いた日のことに読めるので、提出の直後だけ出す（節目のお祝いも開き直しで 2 回出さない）
    */
-  const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards.streak]) : null
+  const streak = isFirstViewAfterSubmit ? summarizeStreakRewards([result.rewards]) : null
 
   const { highlight, highlightQuestionId, showEvidence } = useEvidenceHighlight(questions)
   const [openQuestionIds, setOpenQuestionIds] = useState<Set<number>>(

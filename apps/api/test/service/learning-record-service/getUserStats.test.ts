@@ -201,6 +201,7 @@ describe("getUserStats", () => {
            */
           weeklyMission: {
             isCompleted: false,
+            isReached: false,
             missions: [
               { kind: "reading", progress: 0, target: 2 },
               { kind: "vocabulary", progress: 0, target: 20 },
@@ -600,6 +601,7 @@ describe("getUserStats（週のミッション）", () => {
 
       expect(result.ok && result.value.weeklyMission).toEqual({
         isCompleted: false,
+        isReached: false,
         missions: [
           { kind: "reading", progress: 1, target: 2 },
           { kind: "vocabulary", progress: 20, target: 20 },
@@ -614,6 +616,26 @@ describe("getUserStats（週のミッション）", () => {
       expect(repo.weeklyMissionRepository.markCompleted).not.toHaveBeenCalled()
     })
 
+    it("今週の行が無い週に全部の課題に届いていれば、isCompleted は false のまま isReached を true で返す", async () => {
+      const repo = setup()
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studySchedule: EVERY_DAY_10_MINUTES }))
+      repo.learningRecordRepository.countWeeklyMissionActivities.mockResolvedValue({ grammar: 2, reading: 3, vocabulary: 20 })
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
+
+      expect(result.ok && result.value.weeklyMission).toEqual({
+        isCompleted: false,
+        isReached: true,
+        missions: [
+          { kind: "reading", progress: 2, target: 2 },
+          { kind: "vocabulary", progress: 20, target: 20 },
+          { kind: "grammar", progress: 2, target: 2 },
+        ],
+        rescueEarned: false,
+      })
+      expect(repo.weeklyMissionRepository.markCompleted).not.toHaveBeenCalled()
+    })
+
     it("今週の行があれば、予定を毎日 30 分（段 4）に変えていても行の課題の数で返し、予定・文法の残りから決め直さない", async () => {
       const repo = setup()
       repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studySchedule: { dailyMinutes: 30, weekdays: [...STUDY_WEEKDAYS] } }))
@@ -624,6 +646,7 @@ describe("getUserStats（週のミッション）", () => {
 
       expect(result.ok && result.value.weeklyMission).toEqual({
         isCompleted: false,
+        isReached: false,
         missions: [
           { kind: "reading", progress: 1, target: 1 },
           { kind: "vocabulary", progress: 5, target: 10 },
@@ -649,6 +672,7 @@ describe("getUserStats（週のミッション）", () => {
 
       expect(result.ok && result.value.weeklyMission).toEqual({
         isCompleted: true,
+        isReached: true,
         missions: [
           { kind: "reading", progress: 1, target: 1 },
           { kind: "vocabulary", progress: 10, target: 10 },
