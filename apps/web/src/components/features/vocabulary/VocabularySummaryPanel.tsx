@@ -2,10 +2,11 @@ import Link from "next/link"
 
 import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
+import { ProUpsellLink } from "@/components/features/plan/ProUpsellLink"
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
-import { buildVocabularyLimitNotices, listVocabularyRemainingSegments, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
+import { buildVocabularyLimitNotices, findVocabularyLimitUpsell, listVocabularyRemainingSegments, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
 import { countTodayVocabularyCards, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
@@ -52,13 +53,14 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 /**
  * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と問題一覧への案内）、
  * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
- * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す。
+ * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内と、区画の最後に Pro の案内を出す。
  * 単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
   const todayCardCount = Math.min(countTodayVocabularyCards(summary), VOCABULARY_SESSION_SIZE)
   const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
   const limitNotices = buildVocabularyLimitNotices(summary.blocking_limits)
+  const limitUpsell = findVocabularyLimitUpsell(summary.blocking_limits)
   const remainingSegments = listVocabularyRemainingSegments(summary)
 
   if (!hasAnyWord) {
@@ -122,6 +124,14 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 {summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
               </ButtonLink>
             </>
+          )}
+          {/**
+            * 読解の上限の案内と同じく、無料でできること（1 回分・問題一覧）の後に控えめに出す
+            */}
+          {limitUpsell && (
+            <div className="mt-6 border-t border-line pt-5">
+              <ProUpsellLink upsell={limitUpsell} />
+            </div>
           )}
         </div>
         <DeckPreview card={todayCardCount > 0 ? firstCard : undefined} isDimmed={todayCardCount === 0} />

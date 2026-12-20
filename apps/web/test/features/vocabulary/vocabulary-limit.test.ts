@@ -2,6 +2,7 @@ import {
   buildReviewLimitNotice,
   buildVocabularyLimitNotices,
   findReviewLimitDetail,
+  findVocabularyLimitUpsell,
   listVocabularyRemainingSegments,
   NO_BLOCKING_VOCABULARY_LIMITS,
   shouldShowNextDueDate,
@@ -22,9 +23,9 @@ describe("buildVocabularyLimitNotices", () => {
         .toEqual([{ heading: "今日の復習は 20 枚まで", message: "明日また 20 枚復習できます。" }])
     })
 
-    it("カードの数の上限で止めていれば、今あるカードの復習は続けられることを伝える", () => {
+    it("カードの数の上限で止めていれば、覚えた単語は数えず、復習を続けて覚えた単語になると新しい単語を増やせることを伝える", () => {
       expect(buildVocabularyLimitNotices({ vocabulary_cards: { limit: 200 }, vocabulary_daily_reviews: null }))
-        .toEqual([{ heading: "単語帳のカードは 200 枚まで", message: expect.stringContaining("今あるカードの復習は明日以降も続けられます") }])
+        .toEqual([{ heading: "単語帳のカードは 200 枚まで", message: "覚えた単語は数えません。復習を続けて覚えた単語になると、新しい単語を増やせます。" }])
     })
 
     it("両方で止めていれば、1 日の復習の上限 → カードの数の上限の順に並べる", () => {
@@ -35,6 +36,34 @@ describe("buildVocabularyLimitNotices", () => {
 
     it("何も止めていなければ（Pro を含む）空", () => {
       expect(buildVocabularyLimitNotices(NO_BLOCKING_VOCABULARY_LIMITS)).toEqual([])
+    })
+  })
+})
+
+describe("findVocabularyLimitUpsell", () => {
+  describe("正常系", () => {
+    it("カードの数の上限で止めていれば、カードの枚数に上限が無い Pro の案内を返す", () => {
+      expect(findVocabularyLimitUpsell({ vocabulary_cards: { limit: 200 }, vocabulary_daily_reviews: null })).toEqual({
+        feature: "vocabulary_card_limit",
+        surface: "vocabulary_limit",
+        text: "Pro ならカードの枚数に上限がありません",
+      })
+    })
+
+    it("1 日の復習の上限で止めていれば、1 日に何枚でも復習できる Pro の案内を返す", () => {
+      expect(findVocabularyLimitUpsell({ vocabulary_cards: null, vocabulary_daily_reviews: { limit: 20 } })).toEqual({
+        feature: "vocabulary_daily_review_limit",
+        surface: "vocabulary_limit",
+        text: "Pro なら 1 日に何枚でも復習できます",
+      })
+    })
+
+    it("両方で止めていれば、カードの数の上限の Pro の案内を 1 つだけ返す", () => {
+      expect(findVocabularyLimitUpsell({ vocabulary_cards: { limit: 200 }, vocabulary_daily_reviews: { limit: 20 } })?.feature).toBe("vocabulary_card_limit")
+    })
+
+    it("何も止めていなければ（Pro と公開記念の期間を含む）null", () => {
+      expect(findVocabularyLimitUpsell(NO_BLOCKING_VOCABULARY_LIMITS)).toBeNull()
     })
   })
 })
