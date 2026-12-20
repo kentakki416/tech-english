@@ -37,6 +37,7 @@ exercises:
     sentence: "When the upload ____, the progress bar disappears."
     choices: ["will finish", "finishes", "finished", "finish"]
     answer: 1
+    hint_ja: "空所は `When` で始まるかたまりの中にある。「時・条件のかたまりの中では will を使わない」と本体の `disappears` の時制を合わせて考え、主語の `the upload` に合う形を選ぶ。"
     explanation_ja: "When で始まる「〜したとき」のかたまりの中は、これから起きることでも現在形で書く。主語 the upload は 1 つなので finishes。will finish は when のかたまりの中では使わない。finished は過去のことで、本体の disappears（現在形）と合わない。finish は -s が足りない。"
     mistake_ja: "アップロードが終わるのは「これから」なので will finish を選びやすい。時や条件を表すかたまりの中では will を使わない。"
   - key: if-token-invalid
@@ -46,6 +47,7 @@ exercises:
     sentence: "If the token ____ invalid, the server returns 401."
     choices: ["will be", "was", "be", "is"]
     answer: 3
+    hint_ja: "`If` で始まるかたまりの中の時制を、「時・条件のかたまりの中では will を使わない」で確かめる。本体の `returns` が「いつもそうなる」仕様の形であることも手がかりになる。"
     explanation_ja: "If（もし〜なら）のかたまりの中は現在形。本体の returns も現在形で、「トークンが無効なら、いつも 401 を返す」という仕様の文になる。will be は if のかたまりの中では使わない。was は過去で、本体の現在形と合わない。be は時制を持たない形。"
     mistake_ja: "「無効になるだろう」と考えて will be にしやすい。仕様の「もし〜なら、〜する」は、両側とも現在形で書くのが基本。"
   - key: until-installation-completes
@@ -55,6 +57,7 @@ exercises:
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
     sentence: "Do not close the window until the installation ____ (complete)."
     accepted: ["completes"]
+    hint_ja: "空所が `until` で始まるかたまりの中にあることに目を付け、「時・条件のかたまりの中では will を使わない」を見直す。「1 語」の指定と、主語の `the installation` が 1 つか複数かも確かめる。"
     explanation_ja: "until（〜するまで）のかたまりの中なので、インストールが終わるのはこれからでも現在形。主語 the installation は 1 つなので completes。"
     mistake_ja: "「終わるまで」を未来と考えて will complete にしやすいが、until のかたまりの中では will を使わない。1 語という指定にも合わない。"
   - key: when-server-responds
@@ -64,6 +67,7 @@ exercises:
     tokens: ["closes", "the", "server", "connection", "When", "client", "the", "responds,", "the"]
     answers:
       - ["When", "the", "server", "responds,", "the", "client", "closes", "the", "connection"]
+    hint_ja: "「仕様の文の型：When X, Y.」の例文と同じ形に組む。日本語の「サーバー」と「クライアント」がそれぞれどちらのかたまりの主語かを先に決め、カンマの付いた語でかたまりを区切る。"
     explanation_ja: "When the server responds,（サーバーが応答したら）が条件のかたまりで、カンマの後ろが本体の the client closes the connection（クライアントが接続を閉じる）。どちらも現在形で、くり返し起きる決まった動きを表す。"
     mistake_ja: "server と client を入れ替えると、「クライアントが応答したら、サーバーが接続を閉じる」という別の意味になる。カンマの付いた responds, が、条件のかたまりの終わりのしるし。"
   - key: cache-cleared-when
@@ -75,9 +79,10 @@ exercises:
       - "ユーザーがサインアウトするたびに消される"
       - "ユーザーがサインアウトした後、次にサインインしたときに消される"
       - "次にユーザーがサインアウトする 1 回だけ消される"
-      - "ユーザーがサインアウトに失敗したときに消される"
+      - "ユーザーがサインアウトする前に消される"
     answer: 0
-    explanation_ja: "is cleared も signs out も現在形なので、「サインアウトすると、いつもキャッシュが消される」という決まった動き。だから「サインアウトするたびに」。次のサインインの話も、失敗の話も書かれていない。次の 1 回だけのことを言うなら、本体を will be cleared のように書くことが多い。"
+    hint_ja: "`is cleared` と `signs out` の時制を先に確かめる。そのうえで「仕様の文の型：When X, Y.」で、when のかたまりと本体が両方とも現在形のときの意味を見直す。"
+    explanation_ja: "is cleared も signs out も現在形なので、「サインアウトすると、いつもキャッシュが消される」という決まった動き。だから「サインアウトするたびに」。次のサインインの話も、サインアウトの前の話も書かれていない。次の 1 回だけのことを言うなら、本体を will be cleared のように書くことが多い。"
     mistake_ja: "when を「〜した後のいつか」とあいまいに読むと、「次にサインインしたときに消される」のように取りやすい。when のかたまりと本体が両方とも現在形なら、「〜すると、いつもそうなる」と読む。"
 ---
 
@@ -95,7 +100,7 @@ exercises:
 
 | 語 | 意味 | 例 |
 | --- | --- | --- |
-| `when` | 〜したとき | `when the upload finishes` |
+| `when` | 〜したとき | `when the page loads` |
 | `if` | もし〜なら | `if the file is missing` |
 | `until` | 〜するまで | `until the server responds` |
 | `before` / `after` | 〜の前に / 後に | `before it retries the request` |
@@ -112,5 +117,5 @@ exercises:
 `Once this PR is merged`（この PR がマージされたら）の中は現在形の `is` で、本体の「古いエンドポイントが動かなくなる」はこれから 1 回だけ起きることなので `will stop`。
 
 :::note{tone="pitfall"}
-`I don't know when the build will finish.`（ビルドがいつ終わるか分からない）のように、when が「いつ〜するか」という意味で文の目的語になっているときは、will を使う。この節の決まりが当てはまるのは、「〜したとき」「〜するまで」のように時や条件を表すかたまり。
+`I don't know when the build will finish.`（ビルドがいつ終わるか分からない）のように、when が「いつ〜するか」という意味で文の目的語になっているときは、will を使う。if が「〜かどうか」という意味で目的語になっているときも同じで、`I'm not sure if this change will break the build.`（この変更でビルドが壊れるかどうか分からない）のように will を使う。この節の決まりが当てはまるのは、「〜したとき」「もし〜なら」「〜するまで」のように時や条件を表すかたまり。
 :::
