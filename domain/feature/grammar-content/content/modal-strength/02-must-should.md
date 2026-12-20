@@ -84,7 +84,7 @@ exercises:
     accepted: ["must not", "mustn't"]
     hint_ja: "問いの日本語が「禁止」と「不要」のどちらかを先に決め、「must not と do not have to は、まったく違う」の表で、それに当たる形を探す。not を置く場所は、同じ見出しの図で確かめる。"
     explanation_ja: "「してはいけない」は must not（短くすると mustn't）。not は must のすぐ後ろに置き、その後ろに動詞の原形 enable を続ける。"
-    mistake_ja: "日本語の「〜しなくてはいけない」と混ざって、do not have to と書きたくなることがある。do not have to は「しなくてよい」で、禁止にはならない。"
+    mistake_ja: "must と have to はどちらも「しなければならない」なので、否定も同じだと思って do not have to と書きたくなることがある。do not have to は「しなくてよい」で、禁止にはならない。"
   - key: should-make-faster
     type: reorder
     source: pull_request
