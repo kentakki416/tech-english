@@ -47,7 +47,7 @@ export const BILLING_PRICES_YEN = {
 export const PAYMENT_FAILURE_GRACE_DAYS = 7
 
 /**
- * 全員 Pro の期間（公開記念）の終わりを、全員 Pro の期間だけで Pro の人に知らせ始める日数。終わる時刻のこの日数前から、終わるまで知らせる
+ * 全員 Pro の期間（公開記念）の終わりの知らせを出し始める、終わる時刻からさかのぼった日数
  */
 export const PROMO_ENDING_NOTICE_DAYS = 14
 
