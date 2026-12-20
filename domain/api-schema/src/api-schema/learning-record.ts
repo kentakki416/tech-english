@@ -125,6 +125,9 @@ export const getUserStatsResponseSchema = z.object({
    */
   weekly_mission: z
     .object({
+      /**
+       * 今週の課題を達成したか。今週の課題がまだ決まっていない週は、進みが全部の課題に届いていても false（達成は次の活動で書く）
+       */
       is_completed: z.boolean(),
       /**
        * WEEKLY_MISSION_KINDS の順。課題の数が 0 の種類（文法の残りが無い週の文法）は入れない
