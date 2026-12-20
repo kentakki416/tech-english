@@ -130,6 +130,11 @@ export const getUserStatsResponseSchema = z.object({
        */
       is_completed: z.boolean(),
       /**
+       * 今週の数が全部の課題の数に届いたか。今週の課題がまだ決まっていない週は、is_completed が false でも true になりうる。
+       * web・mobile を api より先に出しても読めるように、この項目の無い（古い api の）返事は false として読む
+       */
+      is_reached: z.boolean().default(false),
+      /**
        * WEEKLY_MISSION_KINDS の順。課題の数が 0 の種類（文法の残りが無い週の文法）は入れない
        */
       missions: z.array(
