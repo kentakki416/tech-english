@@ -79,7 +79,7 @@ exercises:
   - key: do-not-merge-until-green
     type: choice
     source: pull_request
-    context_ja: PR のコメント
+    context_ja: PR の説明の注意書き
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Please don't merge this until the CI is green."
     choices:
