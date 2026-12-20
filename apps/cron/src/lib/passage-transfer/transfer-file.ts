@@ -4,6 +4,7 @@ import {
   ALLOWED_LICENSES,
   isPassageDifficulty,
   PASSAGE_BLOCK_TYPES,
+  type Passage,
   QUESTION_TYPES,
   SOURCE_FETCH_TYPES,
   SOURCE_KINDS,
@@ -22,9 +23,22 @@ export const PASSAGE_TRANSFER_FORMAT_VERSION = 1
  */
 const dateTimeSchema = z.string().datetime().transform((value) => new Date(value))
 
+/**
+ * タグの名前の上限の長さ（`tags` テーブルの `tags_name_check` と同じ）
+ */
+const MAX_TAG_NAME_LENGTH = 30
+
+/**
+ * 名前は `tags` テーブルの `tags_name_check` と同じ条件（前後の空白なし・1〜30 文字・カンマなし）。書き込みの途中ではなく、計画を出す前に弾くため
+ */
 const transferTagSchema = z.object({
   color: z.enum(TAG_COLORS),
-  name: z.string().min(1),
+  name: z
+    .string()
+    .min(1)
+    .max(MAX_TAG_NAME_LENGTH)
+    .refine((name) => name === name.trim(), "tag name must not start or end with spaces")
+    .refine((name) => !name.includes(","), "tag name must not contain a comma"),
 }).strict()
 
 const transferBlockSchema = z.object({
@@ -171,8 +185,7 @@ export type StoredTransferPassage = {
 /**
  * 移す先にある、移す問題と `content_hash` カラムが同じ問題
  */
-export type ExistingTransferPassage = Pick<StoredTransferPassage, "id"> & {
-  contentHash: string
+export type ExistingTransferPassage = Pick<Passage, "id" | "contentHash" | "publishedAt" | "status"> & {
   /**
    * 挑戦（`reading_attempts` テーブルの行）が 1 件でもある
    */

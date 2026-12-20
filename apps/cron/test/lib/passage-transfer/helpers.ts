@@ -116,8 +116,17 @@ export const buildExistingPassage = (overrides: Partial<ExistingTransferPassage>
   contentHash: "hash-1",
   hasAttempts: false,
   published: { passage: buildTransferPassage(), source: buildStoredSource({ id: 20 }) },
+  publishedAt: new Date("2026-12-05T00:00:00.000Z"),
+  status: "published",
   ...overrides,
 })
+
+/**
+ * 移す先で公開中でない同じ問題の例（overrides で状態と公開日時を決める）
+ */
+export const buildUnpublishedExistingPassage = (
+  overrides: Pick<ExistingTransferPassage, "publishedAt" | "status"> & Partial<ExistingTransferPassage>,
+): ExistingTransferPassage => buildExistingPassage({ published: null, ...overrides })
 
 /**
  * 移す JSON の例（ソース 1 件・問題 1 件）

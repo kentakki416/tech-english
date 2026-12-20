@@ -1,11 +1,31 @@
 import type { BuiltPassageTransferFile } from "./build-transfer-file"
-import type { PassageImportAction, PassageImportPlan } from "./plan-import"
+import type { PassageImportAction, PassageImportPlan, PassageImportReason, SourceImportStep } from "./plan-import"
 import { buildSourceOrigin, type StoredTransferPassage, type TransferPassage } from "./transfer-file"
 
 /**
  * 表の 1 列目（操作の名前）をそろえる幅
  */
 const ACTION_COLUMN_WIDTH = 10
+
+/**
+ * 問題を置き換える・飛ばす理由ごとに、計画の行の末尾に出す説明
+ */
+const PASSAGE_REASON_TEXTS: Record<PassageImportReason, string> = {
+  content_differs: "content differs",
+  has_attempts: "has attempts, so not replaced; fix it in admin",
+  not_published: "not published in the target",
+  source_differs: "published under another source in the target",
+  unpublished_in_target: "unpublished in the target, so not published again; publish it in admin",
+}
+
+/**
+ * ソースの計画の 1 行の末尾（足すときは付けるタグ、違うときは違う項目と書かないこと）を作る
+ */
+const describeSourceStep = ({ action, differingFields, source }: SourceImportStep): string => {
+  if (action === "insert") return source.tags.length > 0 ? ` tags +${source.tags.map((tag) => tag.name).join(" +")}` : ""
+  if (action === "differs") return ` ${differingFields.join(", ")} — not updated; change it in admin`
+  return ""
+}
 
 /**
  * 問題 1 件を「[difficulty N] <タイトル> — N questions, N glossary entries」の 1 行の文字列にする
@@ -38,7 +58,7 @@ export const formatExportReport = (
 }
 
 /**
- * 取り込みの計画（接続先・ソース・タグ・問題ごとの操作・操作ごとの件数）を、表示する行にする。
+ * 取り込みの計画（接続先・ソース・タグ・問題ごとの操作と理由・操作ごとの件数）を、表示する行にする。
  * 確かめるだけの実行（apply が false）なら、書き込むときに付ける引数も出す
  */
 export const formatImportPlan = (
@@ -53,10 +73,8 @@ export const formatImportPlan = (
     `target database: ${context.target}`,
     `file: exported at ${context.exportedAt.toISOString()}, ${plan.sources.length} sources, ${passageSteps.length} passages`,
     "sources:",
-    ...plan.sources.map(({ action, newTagNames, source }) => {
-      const tagText = newTagNames.length > 0 ? ` tags +${newTagNames.join(" +")}` : ""
-      return `  ${action.padEnd(ACTION_COLUMN_WIDTH)} ${source.name} (${buildSourceOrigin(source)})${tagText}`
-    }),
+    ...plan.sources.map((step) =>
+      `  ${step.action.padEnd(ACTION_COLUMN_WIDTH)} ${step.source.name} (${buildSourceOrigin(step.source)})${describeSourceStep(step)}`),
     "tags:",
     ...(plan.newTags.length > 0
       ? plan.newTags.map((tag) => `  ${"insert".padEnd(ACTION_COLUMN_WIDTH)} ${tag.name} (${tag.color})`)
@@ -64,8 +82,8 @@ export const formatImportPlan = (
     "passages:",
     ...passageSteps.map(({ sourceName, step }) => {
       const idText = step.existingId === null ? "" : `#${step.existingId} `
-      const skipText = step.action === "skip" ? " — has attempts, so not replaced; fix it in admin" : ""
-      return `  ${step.action.padEnd(ACTION_COLUMN_WIDTH)} ${idText}${describePassage(step.passage)} (${sourceName})${skipText}`
+      const reasonText = step.reason === null ? "" : ` — ${PASSAGE_REASON_TEXTS[step.reason]}`
+      return `  ${step.action.padEnd(ACTION_COLUMN_WIDTH)} ${idText}${describePassage(step.passage)} (${sourceName})${reasonText}`
     }),
     `summary: ${(["insert", "replace", "unchanged", "skip"] as const).map((action) => `${action} ${countByAction.get(action) ?? 0}`).join(", ")}`,
   ]

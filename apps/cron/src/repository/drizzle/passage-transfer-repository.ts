@@ -20,15 +20,15 @@ import {
   tags,
 } from "@repo/db"
 
-import type {
-  ExistingTransferPassage,
-  PassageImportPlan,
-  PassageImportStep,
-  SourceImportStep,
-  StoredTransferPassage,
-  StoredTransferSource,
-  TransferPassage,
-  TransferTag,
+import {
+  buildSourceOrigin,
+  type ExistingTransferPassage,
+  type PassageImportPlan,
+  type PassageImportStep,
+  type StoredTransferPassage,
+  type StoredTransferSource,
+  type TransferPassage,
+  type TransferTag,
 } from "../../lib/passage-transfer"
 import type { PassageTransferRepository } from "../passage-transfer-repository"
 
@@ -102,6 +102,42 @@ const toTransferQuestion = (row: QuestionRow, glossaryIndexById: Map<number, num
 })
 
 /**
+ * 書く問題（insert・replace）1 件と、その問題を入れるソースの id
+ */
+type PassageWrite = {
+  passageStep: PassageImportStep
+  sourceId: number
+}
+
+/**
+ * 書いた（足した・置き換えた）問題と、その id
+ */
+type WrittenPassage = {
+  passage: TransferPassage
+  passageId: number
+}
+
+/**
+ * 取得文書を (ソース, パス) で引くキーの文字列にする
+ */
+const buildDocumentKey = (sourceId: number, path: string): string => `${sourceId}\n${path}`
+
+/**
+ * 書く問題の取得文書の id を引く。見つからなければ throw する
+ */
+const getDocumentId = (documentIdByKey: Map<string, number>, { passageStep, sourceId }: PassageWrite): number => {
+  const documentId = documentIdByKey.get(buildDocumentKey(sourceId, passageStep.passage.document.path))
+  if (documentId === undefined) throw new Error(`source document ${passageStep.passage.document.path} was not saved`)
+  return documentId
+}
+
+/**
+ * 用語集の項目を、問題と位置（ブロック・開始・終わり）で引くキーの文字列にする
+ */
+const buildPassageGlossaryKey = (passageId: number, entry: Parameters<typeof buildGlossaryPositionKey>[0]): string =>
+  `${passageId}:${buildGlossaryPositionKey(entry)}`
+
+/**
  * 行を key ごとの配列にまとめる（行の順は保つ）
  */
 const groupBy = <T>(rows: T[], getKey: (row: T) => number): Map<number, T[]> => {
@@ -123,22 +159,36 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
 
   public async applyImport(plan: PassageImportPlan, now: Date): Promise<void> {
     await this._db.transaction(async (tx) => {
-      const tagIdByLowerName = await this._saveTags(tx, plan)
-      for (const sourceStep of plan.sources) {
-        const sourceId = await this._saveSource(tx, sourceStep)
-        const tagIds = sourceStep.source.tags.flatMap((tag) => tagIdByLowerName.get(tag.name.toLowerCase()) ?? [])
-        if (tagIds.length > 0) {
-          await tx.insert(sourceTags).values(tagIds.map((tagId) => ({ sourceId, tagId }))).onConflictDoNothing()
-        }
-        for (const passageStep of sourceStep.passages) await this._savePassage(tx, sourceId, passageStep, now)
-      }
+      const insertedSourceIdByOrigin = await this._insertSources(tx, plan)
+      const passageWrites = plan.sources.flatMap((sourceStep): PassageWrite[] => {
+        const sourceId = sourceStep.existingId ?? insertedSourceIdByOrigin.get(buildSourceOrigin(sourceStep.source))
+        if (sourceId === undefined) throw new Error(`source ${sourceStep.source.name} was not saved`)
+        return sourceStep.passages
+          .filter((passageStep) => passageStep.action === "insert" || passageStep.action === "replace")
+          .map((passageStep) => ({ passageStep, sourceId }))
+      })
+      if (passageWrites.length === 0) return
+
+      const documentIdByKey = await this._saveDocuments(tx, passageWrites)
+      const insertedPassages = await this._insertPassages(
+        tx,
+        passageWrites.filter((write) => write.passageStep.action === "insert"),
+        documentIdByKey,
+      )
+      const replacedPassages = await this._replacePassages(
+        tx,
+        passageWrites.filter((write) => write.passageStep.action === "replace"),
+        documentIdByKey,
+        now,
+      )
+      await this._insertGlossaryAndQuestions(tx, [...insertedPassages, ...replacedPassages])
     })
   }
 
   public async findPassagesByContentHash(contentHashes: string[]): Promise<ExistingTransferPassage[]> {
     if (contentHashes.length === 0) return []
     const rows = await this._db.$primary
-      .select({ contentHash: passages.contentHash, id: passages.id })
+      .select({ contentHash: passages.contentHash, id: passages.id, publishedAt: passages.publishedAt, status: passages.status })
       .from(passages)
       .where(inArray(passages.contentHash, contentHashes))
     if (rows.length === 0) return []
@@ -159,6 +209,8 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
       contentHash: row.contentHash,
       hasAttempts: attemptedPassageIds.has(row.id),
       published: publishedById.get(row.id) ?? null,
+      publishedAt: row.publishedAt,
+      status: row.status,
     }))
   }
 
@@ -274,37 +326,111 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
   }
 
   /**
-   * 問題 1 件を書く。足すときは移す元の公開日時で公開中として足し、置き換えるときは中身・設問・用語集を入れ直して公開し直す。
-   * 取得文書は (ソース, パス) で探し、無ければ足す。そのまま・飛ばす問題は何もしない
+   * 書く問題の用語集と設問を、それぞれ 1 文で足す。語義の設問の対象は、足した用語集の id に引き直す
    */
-  private async _savePassage(tx: DrizzleTransaction, sourceId: number, step: PassageImportStep, now: Date): Promise<void> {
-    if (step.action === "skip" || step.action === "unchanged") return
-    const { document, glossary, publishedAt, questions: transferQuestions, ...passageColumns } = step.passage
+  private async _insertGlossaryAndQuestions(tx: DrizzleTransaction, writtenPassages: WrittenPassage[]): Promise<void> {
+    const glossaryValues = writtenPassages.flatMap(({ passage, passageId }) => passage.glossary.map((entry) => ({ ...entry, passageId })))
+    const glossaryRows = glossaryValues.length === 0
+      ? []
+      : await tx
+        .insert(passageGlossaryEntries)
+        .values(glossaryValues)
+        .returning({
+          id: passageGlossaryEntries.id,
+          blockIndex: passageGlossaryEntries.blockIndex,
+          endOffset: passageGlossaryEntries.endOffset,
+          passageId: passageGlossaryEntries.passageId,
+          startOffset: passageGlossaryEntries.startOffset,
+        })
+    const glossaryIdByKey = new Map(glossaryRows.map((row) => [buildPassageGlossaryKey(row.passageId, row), row.id]))
 
-    await tx
-      .insert(sourceDocuments)
-      .values({ path: document.path, sourceId, title: document.title })
-      .onConflictDoNothing({ target: [sourceDocuments.sourceId, sourceDocuments.path] })
-    const [documentRow] = await tx
-      .select({ id: sourceDocuments.id })
-      .from(sourceDocuments)
-      .where(and(eq(sourceDocuments.sourceId, sourceId), eq(sourceDocuments.path, document.path)))
-    const passageValues = { ...passageColumns, sourceDocumentId: documentRow.id, status: "published" as const }
+    const questionValues = writtenPassages.flatMap(({ passage, passageId }) =>
+      passage.questions.map(({ targetGlossaryIndex, ...question }) => {
+        const targetGlossaryEntry = targetGlossaryIndex === null ? undefined : passage.glossary[targetGlossaryIndex]
+        return {
+          ...question,
+          passageId,
+          targetGlossaryEntryId: targetGlossaryEntry === undefined
+            ? null
+            : glossaryIdByKey.get(buildPassageGlossaryKey(passageId, targetGlossaryEntry)) ?? null,
+        }
+      }))
+    if (questionValues.length > 0) await tx.insert(questions).values(questionValues)
+  }
 
-    let passageId: number
-    if (step.existingId === null) {
-      const [inserted] = await tx.insert(passages).values({ ...passageValues, publishedAt }).returning({ id: passages.id })
-      passageId = inserted.id
-    } else {
+  /**
+   * 足す問題（insert）を 1 文で、移す元の公開日時のまま公開中として足す。足した問題と、その id を返す
+   */
+  private async _insertPassages(
+    tx: DrizzleTransaction,
+    passageWrites: PassageWrite[],
+    documentIdByKey: Map<string, number>,
+  ): Promise<WrittenPassage[]> {
+    if (passageWrites.length === 0) return []
+    const insertedRows = await tx
+      .insert(passages)
+      .values(passageWrites.map((write) => {
+        const { document, glossary, questions: transferQuestions, ...passageColumns } = write.passageStep.passage
+        return { ...passageColumns, sourceDocumentId: getDocumentId(documentIdByKey, write), status: "published" as const }
+      }))
+      .returning({ contentHash: passages.contentHash, id: passages.id })
+    const insertedIdByHash = new Map(insertedRows.map((row) => [row.contentHash, row.id]))
+    return passageWrites.map(({ passageStep }) => {
+      const passageId = insertedIdByHash.get(passageStep.passage.contentHash)
+      if (passageId === undefined) throw new Error(`passage ${passageStep.passage.contentHash} was not inserted`)
+      return { passage: passageStep.passage, passageId }
+    })
+  }
+
+  /**
+   * 足すソース（insert）を無効のまま 1 文で足し、付けるタグ（移す先に無いものは足す）を付ける。足したソースの id を取得元ごとに返す
+   */
+  private async _insertSources(tx: DrizzleTransaction, plan: PassageImportPlan): Promise<Map<string, number>> {
+    const sourceSteps = plan.sources.filter((step) => step.action === "insert")
+    if (sourceSteps.length === 0) return new Map()
+    const insertedRows = await tx
+      .insert(sources)
+      .values(sourceSteps.map(({ source: { tags: sourceTagList, ...sourceColumns } }) => sourceColumns))
+      .returning({ id: sources.id, fetchType: sources.fetchType, repository: sources.repository, siteUrl: sources.siteUrl })
+    const insertedSourceIdByOrigin = new Map(insertedRows.map((row) => [buildSourceOrigin(row), row.id]))
+
+    const tagIdByLowerName = await this._saveTags(tx, plan.newTags, sourceSteps.flatMap((step) => step.source.tags))
+    const sourceTagValues = sourceSteps.flatMap((step) => step.source.tags.flatMap((tag) => {
+      const sourceId = insertedSourceIdByOrigin.get(buildSourceOrigin(step.source))
+      const tagId = tagIdByLowerName.get(tag.name.toLowerCase())
+      return sourceId === undefined || tagId === undefined ? [] : [{ sourceId, tagId }]
+    }))
+    if (sourceTagValues.length > 0) await tx.insert(sourceTags).values(sourceTagValues).onConflictDoNothing()
+    return insertedSourceIdByOrigin
+  }
+
+  /**
+   * 置き換える問題（replace）を、挑戦が無いことを確かめながら 1 件ずつ中身を入れ直し、公開日時を now にして公開し直す。
+   * 設問と用語集は消すだけで、入れ直さない。計画の後で挑戦が入っていたら throw する。置き換えた問題と、その id を返す
+   */
+  private async _replacePassages(
+    tx: DrizzleTransaction,
+    passageWrites: PassageWrite[],
+    documentIdByKey: Map<string, number>,
+    now: Date,
+  ): Promise<WrittenPassage[]> {
+    const replacedPassages: WrittenPassage[] = []
+    /**
+     * 行のロックと挑戦の確かめが 1 件ずつ要り、件数も少ない（直した問題だけ）ので、まとめずに 1 件ずつ書く
+     */
+    for (const write of passageWrites) {
+      const passageId = write.passageStep.existingId
+      if (passageId === null) throw new Error(`passage ${write.passageStep.passage.contentHash} has no row to replace`)
+      const { document, glossary, publishedAt, questions: transferQuestions, ...passageColumns } = write.passageStep.passage
       /**
        * 挑戦の insert は外部キーの確かめで問題の行を FOR KEY SHARE で読むので、FOR UPDATE で取ると、コミットまで新しい挑戦が入らない。
        * 取らないと、次の UPDATE で挑戦が無いと確かめた後に始まった挑戦が、消す設問に答えを書こうとして失敗する
        */
-      await tx.select({ id: passages.id }).from(passages).where(eq(passages.id, step.existingId)).for("update")
-      const updated = await tx
+      await tx.select({ id: passages.id }).from(passages).where(eq(passages.id, passageId)).for("update")
+      const updatedRows = await tx
         .update(passages)
         .set({
-          ...passageValues,
+          ...passageColumns,
           generationAttemptCount: 0,
           generationError: null,
           generationStartedAt: null,
@@ -313,64 +439,60 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
            */
           publishedAt: now,
           rejectReason: null,
+          sourceDocumentId: getDocumentId(documentIdByKey, write),
+          status: "published",
         })
         .where(and(
-          eq(passages.id, step.existingId),
+          eq(passages.id, passageId),
           notExists(tx.select({ id: readingAttempts.id }).from(readingAttempts).where(eq(readingAttempts.passageId, passages.id))),
         ))
         .returning({ id: passages.id })
-      if (updated.length === 0) {
-        throw new Error(`passage ${step.existingId} got an attempt after the plan was made. Nothing was written; run the import again`)
+      if (updatedRows.length === 0) {
+        throw new Error(`passage ${passageId} got an attempt after the plan was made. Nothing was written; run the import again`)
       }
-      passageId = step.existingId
-      await tx.delete(questions).where(eq(questions.passageId, passageId))
-      await tx.delete(passageGlossaryEntries).where(eq(passageGlossaryEntries.passageId, passageId))
+      replacedPassages.push({ passage: write.passageStep.passage, passageId })
     }
+    if (replacedPassages.length === 0) return []
 
-    const glossaryRows = glossary.length === 0
-      ? []
-      : await tx
-        .insert(passageGlossaryEntries)
-        .values(glossary.map((entry) => ({ ...entry, passageId })))
-        .returning({
-          id: passageGlossaryEntries.id,
-          blockIndex: passageGlossaryEntries.blockIndex,
-          endOffset: passageGlossaryEntries.endOffset,
-          startOffset: passageGlossaryEntries.startOffset,
-        })
-    const glossaryIdByPosition = new Map(glossaryRows.map((row) => [buildGlossaryPositionKey(row), row.id]))
-    await tx.insert(questions).values(transferQuestions.map(({ targetGlossaryIndex, ...question }) => {
-      const targetGlossaryEntry = targetGlossaryIndex === null ? undefined : glossary[targetGlossaryIndex]
-      return {
-        ...question,
-        passageId,
-        targetGlossaryEntryId: targetGlossaryEntry
-          ? glossaryIdByPosition.get(buildGlossaryPositionKey(targetGlossaryEntry)) ?? null
-          : null,
-      }
-    }))
+    const replacedIds = replacedPassages.map((replaced) => replaced.passageId)
+    await tx.delete(questions).where(inArray(questions.passageId, replacedIds))
+    await tx.delete(passageGlossaryEntries).where(inArray(passageGlossaryEntries.passageId, replacedIds))
+    return replacedPassages
   }
 
   /**
-   * ソース 1 件を書く。無ければ無効のまま足し、列が違えば書き換える。書いた（または前からある）ソースの id を返す
+   * 書く問題の取得文書を (ソース, パス) で探し、無ければ 1 文で足す。取得文書の id を buildDocumentKey のキーごとに返す
    */
-  private async _saveSource(tx: DrizzleTransaction, step: SourceImportStep): Promise<number> {
-    const { tags: sourceTagList, ...sourceColumns } = step.source
-    if (step.existingId === null) {
-      const [inserted] = await tx.insert(sources).values(sourceColumns).returning({ id: sources.id })
-      return inserted.id
-    }
-    if (step.action === "update") await tx.update(sources).set(sourceColumns).where(eq(sources.id, step.existingId))
-    return step.existingId
+  private async _saveDocuments(tx: DrizzleTransaction, passageWrites: PassageWrite[]): Promise<Map<string, number>> {
+    const documentValueByKey = new Map(passageWrites.map(({ passageStep: { passage }, sourceId }) => [
+      buildDocumentKey(sourceId, passage.document.path),
+      { path: passage.document.path, sourceId, title: passage.document.title },
+    ]))
+    const documentValues = [...documentValueByKey.values()]
+    await tx
+      .insert(sourceDocuments)
+      .values(documentValues)
+      .onConflictDoNothing({ target: [sourceDocuments.sourceId, sourceDocuments.path] })
+    /**
+     * (ソース, パス) の組で絞れないので、ソースとパスのそれぞれで絞り、余分に取れた組はキーで引かない
+     */
+    const documentRows = await tx
+      .select({ id: sourceDocuments.id, path: sourceDocuments.path, sourceId: sourceDocuments.sourceId })
+      .from(sourceDocuments)
+      .where(and(
+        inArray(sourceDocuments.sourceId, [...new Set(documentValues.map((document) => document.sourceId))]),
+        inArray(sourceDocuments.path, [...new Set(documentValues.map((document) => document.path))]),
+      ))
+    return new Map(documentRows.map((row) => [buildDocumentKey(row.sourceId, row.path), row.id]))
   }
 
   /**
-   * 移す先に無いタグを足し、移すソースに付けるタグの id を、小文字にした名前ごとに返す
+   * 移す先に無いタグ（newTags）を足し、linkedTags の id を、小文字にした名前ごとに返す
    */
-  private async _saveTags(tx: DrizzleTransaction, plan: PassageImportPlan): Promise<Map<string, number>> {
-    const lowerNames = [...new Set(plan.sources.flatMap((step) => step.source.tags.map((tag) => tag.name.toLowerCase())))]
+  private async _saveTags(tx: DrizzleTransaction, newTags: TransferTag[], linkedTags: TransferTag[]): Promise<Map<string, number>> {
+    const lowerNames = [...new Set(linkedTags.map((tag) => tag.name.toLowerCase()))]
     if (lowerNames.length === 0) return new Map()
-    if (plan.newTags.length > 0) await tx.insert(tags).values(plan.newTags).onConflictDoNothing()
+    if (newTags.length > 0) await tx.insert(tags).values(newTags).onConflictDoNothing()
     const rows = await tx.select({ id: tags.id, name: tags.name }).from(tags).where(inArray(sql`lower(${tags.name})`, lowerNames))
     return new Map(rows.map((row) => [row.name.toLowerCase(), row.id]))
   }

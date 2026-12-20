@@ -1,6 +1,14 @@
 import { buildPassageTransferFile, formatExportReport, formatImportPlan, planPassageImport } from "../../../src/lib/passage-transfer"
 
-import { buildExistingPassage, buildStoredPassage, buildStoredSource, buildTransferFile, buildTransferPassage } from "./helpers"
+import {
+  buildExistingPassage,
+  buildStoredPassage,
+  buildStoredSource,
+  buildTransferFile,
+  buildTransferPassage,
+  buildTransferSource,
+  buildUnpublishedExistingPassage,
+} from "./helpers"
 
 describe("formatExportReport", () => {
   it("接続先・件数・書き出した問題と、書き出さなかった問題を並べる", () => {
@@ -54,5 +62,31 @@ describe("formatImportPlan", () => {
     expect(lines).toContain("  (no new tags)")
     expect(lines).toContain("  skip       #200 [difficulty 1] Renamed — 2 questions, 1 glossary entries (Example Docs) — has attempts, so not replaced; fix it in admin")
     expect(lines[lines.length - 1]).toBe("applied to db.example.com:5432/app")
+  })
+
+  it("書かないソースには違う項目を、置き換える・飛ばす問題には理由を付ける", () => {
+    const plan = planPassageImport(
+      buildTransferFile({
+        sources: [{
+          ...buildTransferSource({ name: "Renamed Docs" }),
+          passages: [buildTransferPassage({ title: "Changed" }), buildTransferPassage({ contentHash: "hash-2", title: "Hidden" })],
+        }],
+      }),
+      {
+        passages: [
+          buildExistingPassage(),
+          buildUnpublishedExistingPassage({ id: 201, contentHash: "hash-2", publishedAt: new Date("2026-12-05T00:00:00.000Z"), status: "draft" }),
+        ],
+        sources: [buildStoredSource({ id: 20 })],
+        tagNames: ["Frontend"],
+      },
+    )
+    const lines = formatImportPlan(plan, { ...context, apply: false })
+
+    expect(lines).toContain("  differs    Renamed Docs (github:example/docs) name — not updated; change it in admin")
+    expect(lines).toContain("  replace    #200 [difficulty 1] Changed — 2 questions, 1 glossary entries (Renamed Docs) — content differs")
+    expect(lines).toContain(
+      "  skip       #201 [difficulty 1] Hidden — 2 questions, 1 glossary entries (Renamed Docs) — unpublished in the target, so not published again; publish it in admin",
+    )
   })
 })
