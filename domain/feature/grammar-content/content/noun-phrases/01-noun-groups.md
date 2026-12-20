@@ -49,6 +49,7 @@ exercises:
     sentence: "The new error messages in the admin panel are easier to read."
     choices: ["messages", "new", "error", "panel"]
     answer: 0
+    hint_ja: "かたまりの中の語を 1 つずつ見て、「どんな」「何の」を説明している語を外していく。残った語が、動詞 `are` の形と合うかも確かめる。"
     explanation_ja: "名詞のかたまりの中心は最後の名詞なので messages。error は「何のメッセージか」、new は「どんなメッセージか」を説明している。動詞が複数に合わせた are なのも、中心が messages（複数）だから。panel は in the admin panel（管理画面の）という飾りの中の名詞。"
     mistake_ja: "名詞が 2 つ並ぶと、前の error を中心と読んで「新しいエラー」と取りやすい。名詞が並んだら、最後の名詞が中心で、前の名詞はその説明。"
   - key: its-data
@@ -58,6 +59,7 @@ exercises:
     sentence: "The plugin stores ____ data in a local folder."
     choices: ["it's", "it", "its", "it is"]
     answer: 2
+    hint_ja: "空所の後ろの `data` が誰（何）の持ち物かを考える。この節の最後の見出しの箇条書きと「気をつけること」を見直し、空所に入れた語を短くする前の形に戻して意味が通るかを確かめる。"
     explanation_ja: "「プラグインの（持っている）データ」なので、持ち主を表す its（その）を data の前に置く。it's は it is か it has を短くした形で、名詞の前には置けない。it と it is も、名詞 data の前に置くと文にならない。"
     mistake_ja: "its と it's の取り違えは、英語を母語とする人もよく書いてしまう有名な誤り。アポストロフィの付いた it's は「it is」の短い形で、持ち主の意味は無い。"
   - key: default-connection-timeout
@@ -67,6 +69,7 @@ exercises:
     tokens: ["timeout", "10", "The", "seconds", "default", "is", "connection"]
     answers:
       - ["The", "default", "connection", "timeout", "is", "10", "seconds"]
+    hint_ja: "「名詞の前には、説明の語が積み重なる」の表の順に、主語のかたまりの語を積む。かたまりを組んでから、動詞と「何秒か」を後ろに続ける。"
     explanation_ja: "主語のかたまりは The default connection timeout（既定の、接続のタイムアウト）。冠詞 The → どんな default → 何の connection → 中心の timeout の順に積む。その後ろに is 10 seconds が続く。"
     mistake_ja: "日本語の「既定値」につられて default を timeout の後ろに置きたくなるが、英語では説明の語を中心の名詞の前に積む。中心の timeout は、かたまりの最後に来る。"
   - key: results-are-available
@@ -76,6 +79,7 @@ exercises:
     prompt_ja: "空所に入る be 動詞を、現在形で入れてください（1 語）。"
     sentence: "The test results for this branch ____ available in the CI logs."
     accepted: ["are"]
+    hint_ja: "「かたまりの中心は、最後の名詞」を見直す。`for` で始まる飾りを外し、主語のかたまりの中心の名詞が 1 つか複数かで be 動詞の形を決める。"
     explanation_ja: "主語のかたまり The test results の中心は results（結果、複数）。test は「何の結果か」の説明、for this branch（このブランチの）は飾り。中心が複数なので be 動詞は are。"
     mistake_ja: "test や branch（単数）につられて is にしやすい。動詞の形は、かたまりの中心の名詞に合わせる。"
 ---
