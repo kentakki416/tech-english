@@ -87,4 +87,4 @@ exercises:
     answers:
       - ["When", "the", "user", "logs", "out,", "the", "session", "ends"]
     explanation_ja: "When the user logs out,（ユーザーがログアウトすると）が時のかたまりで、カンマの後ろが本体の the session ends（セッションが終わる）。どちらも現在形で、主語が 1 つなので logs と ends に -s が付く。"
-    mistake_ja: "user と session を入れ替えると、「セッションが終わると、ユーザーがログアウトする」という順の逆の意味になる。カンマの付いた out, が、時のかたまりの終わりのしるし。"
+    mistake_ja: "user と session を入れ替えて When the session logs out, the user ends とすると、「セッションがログアウトすると、ユーザーが終わる」という意味の通らない文になる。ログアウトするのはユーザーで、終わるのはセッション。カンマの付いた out, が、時のかたまりの終わりのしるし。"
