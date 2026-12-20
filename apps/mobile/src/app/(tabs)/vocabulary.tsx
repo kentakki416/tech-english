@@ -14,7 +14,7 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
 import { buildVocabularyLimitNotices, listVocabularyRemainingSegments, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
-import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
+import { countTodayVocabularyCards, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { formatDayLabel } from "@/libs/format"
 
@@ -126,7 +126,7 @@ export default function VocabularyScreen() {
   }
 
   const summary = vocabularyTopData?.summary
-  const todayCount = summary ? Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE) : 0
+  const todayCount = summary ? Math.min(countTodayVocabularyCards(summary), VOCABULARY_SESSION_SIZE) : 0
   const hasAnyWord = summary !== undefined && (todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0)
   const limitNotices = summary === undefined ? [] : buildVocabularyLimitNotices(summary.blocking_limits)
   const remainingSegments = summary === undefined ? [] : listVocabularyRemainingSegments(summary)

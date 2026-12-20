@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "react-native"
 
 import type { ReviewVocabularyCardRequest } from "@repo/api-schema"
@@ -8,7 +8,8 @@ import { appStyles } from "@/components/ui/app-styles"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
-import { describeNextSessionLabel, describeRemainingCards } from "@/features/vocabulary/vocabulary-session"
+import { countTodayVocabularyCards, describeNextSessionLabel, describeRemainingCards } from "@/features/vocabulary/vocabulary-session"
+import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 
 import type { VocabularyCard } from "./PaperCard"
 
@@ -22,6 +23,11 @@ export type CardAnswer = {
   lemma: string
   saveStatus: "failed" | "saved" | "saving"
 }
+
+/**
+ * 答えの保存の状態が saveStatusKey のときに数え直した今日の残りの枚数。数え直せなければ count は null
+ */
+type CheckedTodayRemaining = { count: number | null, saveStatusKey: string }
 
 /**
  * 答えた結果を、total の数だけ並べた四角で表示する。覚えた・まだで色を分け、次に答えるカードの四角に印を付ける
@@ -50,7 +56,8 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
 /**
  * 単語帳の 1 回分のふりかえりに、覚えた・まだの数と四角、今日の残りの枚数、保存できなかったカードの数、まだの単語の一覧を表示する。
  * 「もう一度送る」で onRetrySave、「次の N 枚へ」で onNextSession を呼び、「単語帳のトップへ」で前の画面に戻る。
- * 今日の残りが 0 枚で保存も終わっていれば、「次の N 枚へ」の代わりにマイページのタブへ戻るボタンを出す。保存中のカードが残っている間は次へ進めない。
+ * 答えの保存が終わるたびに api の summary で今日の残りを数え直し、残りの文と次の行き先はその数で出す（数え直せなければ todayRemainingCount）。
+ * 今日の残りが 0 枚で保存と数え直しも終わっていれば、「次の N 枚へ」の代わりにマイページのタブへ戻るボタンを出す。保存中・数え直し中は次へ進めない。
  * 出たときに読み上げのフォーカスを見出しへ移し、保存できなかったカードが増えたら iOS でも読み上げる（Android は accessibilityLiveRegion）
  */
 export function SessionReview({
@@ -62,6 +69,9 @@ export function SessionReview({
 }: {
   answers: CardAnswer[]
   cards: VocabularyCard[]
+  /**
+   * 1 回分を始めた時点の今日の残りの枚数（この 1 回分のカードを除く）
+   */
   todayRemainingCount: number
   onNextSession: () => void
   onRetrySave: () => void
@@ -72,6 +82,38 @@ export function SessionReview({
   const failedCount = answers.filter(item => item.saveStatus === "failed").length
   const isSaving = answers.some(item => item.saveStatus === "saving")
   const titleRef = useRef<Text>(null)
+  const saveStatusKey = answers.map(item => item.saveStatus).join(",")
+  const [checkedTodayRemaining, setCheckedTodayRemaining] = useState<CheckedTodayRemaining | null>(null)
+
+  useEffect(() => {
+    if (isSaving) return
+    let isStale = false
+    /**
+     * api の summary で今日の残りを数え直して checkedTodayRemaining に入れる。読めなければ count を null にする
+     */
+    const recountTodayRemaining = async () => {
+      try {
+        const summary = await vocabularyApi.getSummary()
+        if (!isStale) setCheckedTodayRemaining({ count: countTodayVocabularyCards(summary), saveStatusKey })
+      } catch (error) {
+        console.warn("Failed to recount vocabulary cards for today:", error)
+        if (!isStale) setCheckedTodayRemaining({ count: null, saveStatusKey })
+      }
+    }
+    /**
+     * 1 回分の中で覚えた単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
+     * 保存が終わるたびに（送り直しの後も）数え直す
+     */
+    void recountTodayRemaining()
+    return () => {
+      isStale = true
+    }
+  }, [isSaving, saveStatusKey])
+
+  const checkedTodayRemainingCount = checkedTodayRemaining?.saveStatusKey === saveStatusKey ? checkedTodayRemaining.count : null
+  const isCheckingRemaining = !isSaving && checkedTodayRemaining?.saveStatusKey !== saveStatusKey
+  const latestTodayRemainingCount = checkedTodayRemainingCount ?? todayRemainingCount
+  const isRemainingPending = isSaving || isCheckingRemaining
 
   /**
    * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
@@ -95,7 +137,16 @@ export function SessionReview({
         <Text style={appStyles.caption}>  まだ</Text>
       </Text>
       <View style={styles.squaresRow}><ProgressSquares answers={answers} total={answers.length} /></View>
-      <Text style={[appStyles.caption, styles.remaining]}>{describeRemainingCards(todayRemainingCount)}</Text>
+      {/**
+        * 数え直す前の数で「これで終わりです」と出してから残りの枚数に変わらないよう、保存と数え直しが終わるまで見せない（高さは残す）
+        */}
+      <Text
+        accessibilityElementsHidden={isRemainingPending}
+        importantForAccessibility={isRemainingPending ? "no-hide-descendants" : "auto"}
+        style={[appStyles.caption, styles.remaining, isRemainingPending && styles.remainingPending]}
+      >
+        {describeRemainingCards(latestTodayRemainingCount)}
+      </Text>
 
       {failedCount > 0 && (
         <View accessibilityLiveRegion="polite" style={styles.failure}>
@@ -126,12 +177,17 @@ export function SessionReview({
       <View style={styles.actions}>
         {/**
           * 保存中は押せなくする（取り直した 1 回分に、保存前のカードがまた出ないように）。
-          * 残りが 0 枚でも、保存の途中で離れると最後の答えの保存の失敗を見ないまま終わるので、保存の後まで次の行き先を出さない
+          * 残りが 0 枚でも、保存の途中で離れると最後の答えの保存の失敗を見ないまま終わるので、保存の後まで次の行き先を出さない。
+          * 数え直し中も、始めた時点の数で行き先（マイページか次の 1 回分か）を決めないよう押せなくする
           */}
-        {todayRemainingCount === 0 && !isSaving ? (
+        {latestTodayRemainingCount === 0 && !isRemainingPending ? (
           <PrimaryButton label="マイページへ" onPress={() => router.dismissTo("/")} />
         ) : (
-          <PrimaryButton isDisabled={isSaving} label={isSaving ? "保存しています…" : describeNextSessionLabel(todayRemainingCount)} onPress={onNextSession} />
+          <PrimaryButton
+            isDisabled={isRemainingPending}
+            label={isSaving ? "保存しています…" : isCheckingRemaining ? "読み込んでいます…" : describeNextSessionLabel(latestTodayRemainingCount)}
+            onPress={onNextSession}
+          />
         )}
         <SecondaryButton label="単語帳のトップへ" onPress={() => router.back()} />
       </View>
@@ -213,6 +269,9 @@ const styles = StyleSheet.create({
   remaining: {
     marginTop: 8,
     textAlign: "center",
+  },
+  remainingPending: {
+    opacity: 0,
   },
   review: {
     paddingVertical: 16,
