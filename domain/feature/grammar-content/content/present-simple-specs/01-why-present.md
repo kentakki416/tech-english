@@ -60,7 +60,7 @@ exercises:
       - "バックアップのジョブは、もう動き終わった"
     answer: 2
     hint_ja: "この文の動詞が be 動詞 + -ing の形かどうかを先に見て、「進行形は『今だけ』」の表で、その形が表す意味を確かめる。"
-    explanation_ja: "is running は be 動詞 + -ing の進行形で、「今まさに〜している」こと。決まった時間に毎回動くなら現在形の The backup job runs ...、これから動き始めるなら will start や is about to start、動き終わったなら finished や has finished になる。"
+    explanation_ja: "is running は be 動詞 + -ing の進行形で、「今まさに〜している」こと。時を表す語の無いログの 1 行なので、今のことと読む。決まった時間に毎回動くなら現在形の The backup job runs ...、これから動き始めるなら will start や is about to start、動き終わったなら finished や has finished になる。"
     mistake_ja: "is running と runs を同じ意味だと思いやすい。runs は「いつもそう動く」という仕様、is running は「今動いている」という状態。"
   - key: returns-file-size
     type: reorder
