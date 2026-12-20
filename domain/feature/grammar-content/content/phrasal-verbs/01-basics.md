@@ -55,6 +55,7 @@ exercises:
       - "開発環境を止めるのに 10 分ほどかかる"
       - "開発環境を調べるのに 10 分ほどかかる"
     answer: 0
+    hint_ja: "set と up を別々に訳さず、2 語まとめて 1 つの意味として読む。その意味を「2 語で 1 つの動詞」の表で確かめ、開発環境に 10 分かけてすることとして文の流れに合うかも見る。"
     explanation_ja: "set up は「（環境やツールを）用意する・設定する」。「元に戻すのに」は roll back、「止めるのに」は shut down、「調べるのに」は look into の意味。"
     mistake_ja: "set（置く）と up（上へ）を別々に訳すと意味が通らない。動詞の後ろに up が続いたら、2 語まとめて 1 つの意味として読む。"
   - key: login-page
@@ -64,6 +65,7 @@ exercises:
     sentence: "Open the ____ page and enter your password."
     choices: ["log in", "logged in", "login", "logs in"]
     answer: 2
+    hint_ja: "空所が `the` と `page` の間にあることから、入る語が動詞か、page を説明する語かを先に決める。そのうえで「名詞・形容詞になると 1 語に」で、その働きのときに何語で書くかを確かめる。"
     explanation_ja: "the と page の間に入るのは、page を説明する語。句動詞の log in（ログインする）は、名詞や形容詞として使うときは 1 語の login にする。log in は動詞の形、logged in と logs in は動詞が変化した形なので、名詞の前には置けない。"
     mistake_ja: "日本語の「ログイン」は 1 語なので、動詞の場面でも名詞の場面でも login と書きやすい。動詞なら log in（2 語）、名詞・形容詞なら login（1 語）と書き分ける。"
   - key: roll-back-deploy
@@ -73,6 +75,7 @@ exercises:
     prompt_ja: "「元に戻す」という意味になるように、（ ）の動詞に小さな語を 1 つ足して、空所に入れてください（2 語）。"
     sentence: "The new version breaks the login flow, so we need to ____ (roll) the deployment."
     accepted: ["roll back"]
+    hint_ja: "「元に戻す」に当たる句動詞を「2 語で 1 つの動詞」の表で探す。`need to` の後ろに置くので、「名詞・形容詞になると 1 語に」の表の左右の列を見比べ、動詞として使うときの書き方にする。"
     explanation_ja: "roll back で「（リリースやデプロイを）前の状態に戻す」。need to の後ろなので、動詞は原形の roll のまま。"
     mistake_ja: "名詞の rollback（1 語）を動詞の場所に書きやすい。動詞として使うときは roll back の 2 語にする。"
   - key: server-shuts-down
@@ -82,6 +85,7 @@ exercises:
     tokens: ["minutes", "down", "inactivity", "The", "after", "shuts", "of", "ten", "server"]
     answers:
       - ["The", "server", "shuts", "down", "after", "ten", "minutes", "of", "inactivity"]
+    hint_ja: "大文字の語から始めて主語を決め、`shuts` のすぐ後ろに何を置くかを「小さな語まで含めて読む」の例文で確かめる。「〜の後で」に当たる語から始まるかたまりは、その後ろにまとめて置く。"
     explanation_ja: "主語 The server → 句動詞 shuts down（止まる）→ いつ after ten minutes of inactivity（操作の無い 10 分の後）。shuts と down は離さずに並べる。"
     mistake_ja: "down を文の最後に回して The server shuts after ten minutes of inactivity down としやすい。目的語の無い句動詞では、小さな語は動詞のすぐ後ろに置く。"
 ---
