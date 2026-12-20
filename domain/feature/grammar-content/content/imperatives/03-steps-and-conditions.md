@@ -135,7 +135,7 @@ exercises:
 
 ::example{#optionally-log-level}
 
-`Optionally,`（任意で）や `If needed,`（必要なら）で始まる手順は、やらなくても先に進める。
+`Optionally,`（任意で）で始まる手順は、やらなくても先に進める。`If needed,`（必要なら）で始まる手順は、必要なときだけやる。自分に必要かを先に判断し、必要ならやってから進む。
 
 ## チュートリアルの Let's
 
