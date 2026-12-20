@@ -254,14 +254,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   /**
-   * 並びの中では RETURN_BUTTON_HEIGHT の高さと下の RETURN_BUTTON_GAP を占め、押せる範囲のはみ出した分は上下に重ねる
+   * 見た目とミニプレーヤーの間を RETURN_BUTTON_GAP にし、押せる範囲の下のはみ出した分をその間に重ねる。
+   * 上は負の margin で打ち消さない（親の外に出た範囲は Android で押せないことがあるため。親は下端で位置を決めるので、見た目の位置は変わらない）
    */
   returnTouchArea: {
     alignSelf: "center",
     height: MIN_TOUCH_SIZE,
     justifyContent: "center",
     marginBottom: RETURN_BUTTON_GAP - (MIN_TOUCH_SIZE - RETURN_BUTTON_HEIGHT) / 2,
-    marginTop: -(MIN_TOUCH_SIZE - RETURN_BUTTON_HEIGHT) / 2,
   },
   /**
    * 並びの中では STOP_BUTTON_WIDTH × STOP_BUTTON_HEIGHT を占め、押せる範囲のはみ出した分は周りに重ねる
