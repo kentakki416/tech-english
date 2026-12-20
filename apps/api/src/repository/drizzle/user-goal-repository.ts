@@ -1,8 +1,10 @@
 import { DrizzleClient, eq, sql, userGoals } from "@repo/db"
 import type { UserGoal } from "@repo/domain"
 
+import type { TransactionReadOptions } from "../read-options"
 import type { UpsertUserGoalInput, UserGoalRepository } from "../user-goal-repository"
 
+import { resolveDrizzleReader } from "./transaction-runner"
 import { convertInstantToUtcTimestamp } from "./utc-timestamp"
 
 type UserGoalRow = typeof userGoals.$inferSelect
@@ -14,8 +16,8 @@ export class DrizzleUserGoalRepository implements UserGoalRepository {
     this._db = db
   }
 
-  public async findByUserId(userId: number): Promise<UserGoal | null> {
-    const [row] = await this._db.select().from(userGoals).where(eq(userGoals.userId, userId))
+  public async findByUserId(userId: number, options?: TransactionReadOptions): Promise<UserGoal | null> {
+    const [row] = await resolveDrizzleReader(this._db, options).select().from(userGoals).where(eq(userGoals.userId, userId))
     return row ? this._convertUserGoalRowToDomain(row) : null
   }
 

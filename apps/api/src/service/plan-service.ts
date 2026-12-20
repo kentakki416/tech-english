@@ -26,6 +26,7 @@ import type {
   ReadingAttemptRepository,
   ReadOptions,
   StripeCustomerRepository,
+  TransactionContext,
   UserRepository,
   UserSubscriptionRepository,
 } from "../repository"
@@ -128,14 +129,16 @@ export const findDailyNewPassageUsage = async (
 }
 
 /**
- * ユーザーの今のプランを、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めて返す
+ * ユーザーの今のプランを、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めて返す。tx を渡すと契約をそのトランザクションで読む
  */
 export const findCurrentPlan = async (
   userId: number,
   repo: { userSubscriptionRepository: UserSubscriptionRepository },
-  deps: { now: Date; promoProUntil: Date | null },
+  deps: { now: Date; promoProUntil: Date | null; tx?: TransactionContext },
 ): Promise<Plan> => {
-  const subscription = await repo.userSubscriptionRepository.findByUserId(userId)
+  const subscription = deps.tx
+    ? await repo.userSubscriptionRepository.findByUserId(userId, { tx: deps.tx })
+    : await repo.userSubscriptionRepository.findByUserId(userId)
   return resolvePlan({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }).plan
 }
 
@@ -145,7 +148,7 @@ export const findCurrentPlan = async (
 export const findLockedGrammarChapterKeys = async (
   userId: number,
   repo: { grammarContentRepository: GrammarContentRepository; userSubscriptionRepository: UserSubscriptionRepository },
-  deps: { now: Date; promoProUntil: Date | null },
+  deps: { now: Date; promoProUntil: Date | null; tx?: TransactionContext },
 ): Promise<Set<string>> => {
   const [catalog, plan] = await Promise.all([repo.grammarContentRepository.getCatalog(), findCurrentPlan(userId, repo, deps)])
   return listLockedGrammarChapterKeys(catalog, plan)

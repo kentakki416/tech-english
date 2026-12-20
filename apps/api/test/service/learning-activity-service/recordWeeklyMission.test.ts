@@ -98,7 +98,9 @@ describe("recordWeeklyMission", () => {
         { targets: { grammar: 2, reading: 2, vocabulary: 20 }, userId: USER.id, weekStart: WEEK_START },
         TX,
       )
+      expect(repo.userGoalRepository.findByUserId).toHaveBeenCalledWith(USER.id, { tx: TX })
       expect(repo.grammarProgressRepository.findProgressList).toHaveBeenCalledWith(USER.id, { tx: TX })
+      expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id, { tx: TX })
       expect(repo.weeklyMissionRepository.markCompleted).not.toHaveBeenCalled()
     })
 
@@ -141,7 +143,7 @@ describe("recordWeeklyMission", () => {
 
       await recordWeeklyMission(repo, DEPS)
 
-      expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id)
+      expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id, { tx: TX })
       expect(repo.weeklyMissionRepository.insertIfAbsent).toHaveBeenCalledWith(
         { targets: { grammar: 2, reading: 2, vocabulary: 20 }, userId: USER.id, weekStart: WEEK_START },
         TX,
@@ -223,23 +225,25 @@ describe("recordWeeklyMission", () => {
   })
 
   describe("異常系", () => {
-    it("予定が無ければ行を作らず、何も返さない", async () => {
+    it("行の無い週に予定が無ければ、今週の数を数えず行も作らず、何も返さない", async () => {
       const repo = setup({ counts: REACHED_COUNTS, schedule: null })
 
       const result = await recordWeeklyMission(repo, DEPS)
 
       expect(result).toEqual({ events: [] })
+      expect(repo.learningRecordRepository.countWeeklyMissionActivities).not.toHaveBeenCalled()
       expect(repo.weeklyMissionRepository.insertIfAbsent).not.toHaveBeenCalled()
       expect(repo.streakRescueRepository.insertEarned).not.toHaveBeenCalled()
     })
 
-    it("目標の行が無いユーザーも、行を作らない", async () => {
+    it("目標の行が無いユーザーも、今週の数を数えず行を作らない", async () => {
       const repo = setup({ counts: REACHED_COUNTS })
       repo.userGoalRepository.findByUserId.mockResolvedValue(null)
 
       const result = await recordWeeklyMission(repo, DEPS)
 
       expect(result).toEqual({ events: [] })
+      expect(repo.learningRecordRepository.countWeeklyMissionActivities).not.toHaveBeenCalled()
       expect(repo.weeklyMissionRepository.insertIfAbsent).not.toHaveBeenCalled()
     })
 
@@ -289,7 +293,7 @@ describe("recordWeeklyMission", () => {
       )
     })
 
-    it("同じ日に 7 日ごとの救済が増えていると、ミッションの救済は入らず rescue_earned は false（一意を付け替えるまで）", async () => {
+    it("同じ日に 7 日ごとの救済が増えていると、一意に当たってミッションの救済は入らず、rescue_earned は false", async () => {
       const repo = setup({ counts: REACHED_COUNTS })
       repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission())
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: TODAY })])

@@ -43,7 +43,7 @@ export class DrizzleStreakRescueRepository implements StreakRescueRepository {
       .insert(streakRescues)
       .values({ earnedOn, reason, userId })
       /**
-       * 一意を名指ししない。一意を理由まで含めたものに付け替える migration の前後で、同じコードが動くようにするため
+       * 一意の列を名指しせず、どの一意に当たっても入れずに false を返す。一意の列が変わってもこのコードを変えずに済むようにするため
        */
       .onConflictDoNothing()
       .returning({ id: streakRescues.id })

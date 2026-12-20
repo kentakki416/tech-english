@@ -107,7 +107,7 @@ describe("StreakRescueRepository", () => {
         expect(await selectRescues(user.id)).toHaveLength(1)
       })
 
-      it("同じ日に streak の行があると、weekly_mission も false で行は増えない（一意を理由まで含めたものに付け替えるまで）", async () => {
+      it("同じ日に streak の行があると、weekly_mission も一意に当たって false で、行は増えない", async () => {
         const user = await insertAttemptUser()
         await insertRescue(user.id, { earnedOn: "2026-10-14", reason: "streak" })
 

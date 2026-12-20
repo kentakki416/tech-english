@@ -9,7 +9,7 @@ export interface StreakRescueRepository {
    */
   findByUserId(userId: number, options?: TransactionReadOptions): Promise<StreakRescue[]>
   /**
-   * earnedOn の日に reason で増えた未使用の救済を 1 つ入れる。一意（同じユーザーの同じ日）に当たれば何もせず false
+   * earnedOn の日に reason で増えた未使用の救済を 1 つ入れる。一意に当たれば何もせず false
    */
   insertEarned(userId: number, earnedOn: string, reason: StreakRescueReason, tx: TransactionContext): Promise<boolean>
   /**

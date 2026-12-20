@@ -24,6 +24,7 @@ import {
   planStreakRescue,
   shouldEarnStreakRescue,
   splitGrammarSectionKey,
+  type StudySchedule,
   type WeeklyMission,
   type WeeklyMissionCounts,
   type XpAward,
@@ -113,13 +114,13 @@ export type RecordedGrammarPathActivity = {
 type WeeklyMissionTargetsRepo = {
   grammarContentRepository: GrammarContentRepository
   grammarProgressRepository: GrammarProgressRepository
-  userGoalRepository: UserGoalRepository
   userSubscriptionRepository: UserSubscriptionRepository
 }
 
 type WeeklyMissionRecordRepo = WeeklyMissionTargetsRepo & {
   learningRecordRepository: LearningRecordRepository
   streakRescueRepository: StreakRescueRepository
+  userGoalRepository: UserGoalRepository
   userRepository: UserRepository
   weeklyMissionRepository: WeeklyMissionRepository
 }
@@ -328,16 +329,16 @@ export const buildLearningActivityKey = (activity: LearningActivity): string => 
 }
 
 /**
- * 今の予定・文法の残り（今のプランで鍵のかかる章を除いた、まだ終えていない節と章末テスト）・今週終えた文法の数（deps.completedGrammarCount）から、
- * 週のミッションの課題の数を決める。予定が無ければ null
+ * 予定（deps.schedule）・文法の残り（今のプランで鍵のかかる章を除いた、まだ終えていない節と章末テスト）・今週終えた文法の数（deps.completedGrammarCount）から、
+ * 週のミッションの課題の数を決める。予定が null なら null。tx を渡すと、文法の進みと契約をそのトランザクションで読む
  */
 export const resolveWeeklyMissionTargets = async (
   userId: number,
   repo: WeeklyMissionTargetsRepo,
-  deps: { completedGrammarCount: number; now: Date; promoProUntil: Date | null; tx?: TransactionContext },
+  deps: { completedGrammarCount: number; now: Date; promoProUntil: Date | null; schedule: StudySchedule | null; tx?: TransactionContext },
 ): Promise<WeeklyMissionCounts | null> => {
-  const goal = await repo.userGoalRepository.findByUserId(userId)
-  if (!goal?.studySchedule) return null
+  const { schedule } = deps
+  if (!schedule) return null
   const [units, progressList, lockedChapterKeys] = await Promise.all([
     listLearningPathUnits(repo.grammarContentRepository),
     repo.grammarProgressRepository.findProgressList(userId, { tx: deps.tx }),
@@ -347,16 +348,16 @@ export const resolveWeeklyMissionTargets = async (
   return buildWeeklyMissionTargets({
     completedGrammarCount: deps.completedGrammarCount,
     remainingGrammarCount: countRemainingGrammarItems({ completedProgressKeys, lockedChapterKeys, units }),
-    schedule: goal.studySchedule,
+    schedule,
   })
 }
 
 /**
- * weekStart の週のミッションの行を、今の予定から決めた課題の数（resolveWeeklyMissionTargets）で作って返す。同じ週の行があればその行を返し、予定が無ければ作らずに null
+ * weekStart の週のミッションの行を、予定（deps.schedule）から決めた課題の数（resolveWeeklyMissionTargets）で作って返す。同じ週の行があればその行を返し、予定が null なら作らずに null
  */
 const createWeeklyMission = async (
   repo: WeeklyMissionRecordRepo,
-  deps: WeeklyMissionRecordDeps & { completedGrammarCount: number; weekStart: string },
+  deps: WeeklyMissionRecordDeps & { completedGrammarCount: number; schedule: StudySchedule | null; weekStart: string },
 ): Promise<WeeklyMission | null> => {
   const targets = await resolveWeeklyMissionTargets(deps.userId, repo, deps)
   if (!targets) return null
@@ -366,7 +367,7 @@ const createWeeklyMission = async (
 /**
  * 週のミッションを、活動を書いたトランザクション（deps.tx）の中で記録する。その週（today の月曜〜日曜）の行が無ければ今の予定から課題の数を決めて作り、
  * 今週の活動の数が全部の課題に届いたら達成を書いて、救済を持てる数の上限より少なければ 1 つ増やす（reason は weekly_mission）。
- * コミットの後に送るイベント（weekly_mission_completed）を返す。達成済みの週・予定の無いユーザー・消えたユーザーでは何もしない
+ * コミットの後に送るイベント（weekly_mission_completed）を返す。達成済みの週・行も予定も無いユーザー・消えたユーザーでは何もしない
  */
 export const recordWeeklyMission = async (
   repo: WeeklyMissionRecordRepo,
@@ -380,9 +381,19 @@ export const recordWeeklyMission = async (
   const week = getWeekRange(deps.today)
   const existingMission = await repo.weeklyMissionRepository.findByWeek(deps.userId, week.start, { tx: deps.tx })
   if (existingMission?.completedAt) return { events: [] }
+  const userGoal = existingMission ? null : await repo.userGoalRepository.findByUserId(deps.userId, { tx: deps.tx })
+  /**
+   * 行の無い週に予定も無ければ課題を決められないので、今週の数を数えずに返す
+   */
+  if (!existingMission && !userGoal?.studySchedule) return { events: [] }
 
   const counts = await repo.learningRecordRepository.countWeeklyMissionActivities(deps.userId, { from: week.start, to: week.end }, { tx: deps.tx })
-  const mission = existingMission ?? await createWeeklyMission(repo, { ...deps, completedGrammarCount: counts.grammar, weekStart: week.start })
+  const mission = existingMission ?? await createWeeklyMission(repo, {
+    ...deps,
+    completedGrammarCount: counts.grammar,
+    schedule: userGoal?.studySchedule ?? null,
+    weekStart: week.start,
+  })
   if (!mission || !isWeeklyMissionCompleted(mission.targets, counts)) return { events: [] }
 
   const rescues = await repo.streakRescueRepository.findByUserId(deps.userId, { tx: deps.tx })
