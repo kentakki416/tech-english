@@ -20,8 +20,8 @@ examples:
     ja: "戻り値の型は、`format` オプションの値によって決まる。"
   - id: compatible-with
     source: changelog
-    en: "This release is fully [[compatible with]] Node.js 20."
-    ja: "このリリースは、Node.js 20 と完全に互換性がある。"
+    en: "This release is fully [[compatible with]] Node.js 24."
+    ja: "このリリースは、Node.js 24 と完全に互換性がある。"
   - id: responsible-for
     source: code_comment
     code: "// This class is responsible for retrying failed jobs.\nexport class RetryScheduler {"
@@ -114,7 +114,7 @@ exercises:
 | `consist of` | 〜でできている | `consists of a key and a value` |
 | `refer to` | 〜を指す・〜を参照する | `refer to the docs` |
 | `based on` | 〜をもとにした | `based on the user's locale` |
-| `compatible with` | 〜と互換性がある | `compatible with Node.js 20` |
+| `compatible with` | 〜と互換性がある | `compatible with Node.js 24` |
 | `responsible for` | 〜を受け持つ | `responsible for routing` |
 | `specific to` | 〜に特有の | `specific to Windows` |
 | `different from` | 〜と違う | `different from the previous version` |
