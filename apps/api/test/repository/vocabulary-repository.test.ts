@@ -413,7 +413,7 @@ describe("VocabularyRepository", () => {
   })
 
   describe("countCardsAndTodayReviews", () => {
-    it("カードは意味が用意できないもの・覚えた単語も含めて全部数え、今日の答えは作ってあるカードへの答えだけを数える（新しい単語・前の日・ほかのユーザーの答えは数えない）", async () => {
+    it("カードは意味が用意できないものも数えて覚えた単語は数えず、今日の答えは作ってあるカードへの答えだけを数える（覚えた単語への答えも数え、新しい単語・前の日・ほかのユーザーの答えは数えない）", async () => {
       const user = await insertAttemptUser()
       const other = await insertAttemptUser()
       const learning = await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "opt out of", stage: 1 })
@@ -426,7 +426,7 @@ describe("VocabularyRepository", () => {
       await insertVocabularyReview(user.id, learning.id, { stageAfter: 1, stageBefore: 0, studyDate: "2026-10-13" })
       await insertVocabularyReview(other.id, otherCard.id, { stageAfter: 2, stageBefore: 1, studyDate: "2026-10-14" })
 
-      expect(await vocabularyRepository.countCardsAndTodayReviews(user.id, "2026-10-14")).toEqual({ cardCount: 3, reviewedTodayCount: 2 })
+      expect(await vocabularyRepository.countCardsAndTodayReviews(user.id, "2026-10-14")).toEqual({ cardCount: 2, reviewedTodayCount: 2 })
     })
 
     it("tx を渡すと、同じトランザクションで保存したばかりのカードと答えを数えに入れる", async () => {

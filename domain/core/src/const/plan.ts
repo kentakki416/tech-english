@@ -93,7 +93,8 @@ export const PLAN_LIMITS = {
    */
   dailyNewPassages: 2,
   /**
-   * 単語帳のカード（vocabulary_cards の行。覚えた単語も含む）の数。カードは新しい単語に初めて答えたときにできる
+   * 単語帳のカード（vocabulary_cards の行）のうち、覚えた単語（段階が VOCABULARY_MASTERED_STAGE）を除いた数。カードは新しい単語に初めて答えたときにできる。
+   * 覚えた単語を数えないので、カードが上限に達しても、覚えた分だけ新しい単語をまたカードにできる
    */
   vocabularyCards: 200,
   /**

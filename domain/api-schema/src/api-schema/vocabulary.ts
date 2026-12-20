@@ -48,7 +48,7 @@ export const getVocabularySummaryResponseSchema = z.object({
   today_review_count: z.number().int().min(0),
   /**
    * 単語帳の上限と使った数と上限までの残り（limit と remaining の null は上限なし。remaining は使った数が上限を超えていても 0）。
-   * vocabulary_cards の used はカードの数（覚えた単語も含む）、vocabulary_daily_reviews の used は今日（ユーザーのタイムゾーン）答えた復習の数
+   * vocabulary_cards の used はカードの数（覚えた単語は数えない）、vocabulary_daily_reviews の used は今日（ユーザーのタイムゾーン）答えた復習の数
    * （新しい単語への初めての答えは数えない）で、どちらも Pro でも数える
    */
   usage: z.object({

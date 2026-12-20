@@ -83,7 +83,7 @@ export type SaveVocabularyReviewInput = Pick<VocabularyReview, "activeSeconds" |
  */
 export interface VocabularyRepository {
   /**
-   * カードの数と今日答えた復習の数を返す。カードの数は、意味が用意できるかを問わず、覚えた単語も含めた全部の行。
+   * カードの数と今日答えた復習の数を返す。カードの数は、意味が用意できるかを問わず、覚えた単語（段階が VOCABULARY_MASTERED_STAGE）を除いた行。
    * 今日答えた復習の数は、study_date が today の答えのうち作ってあるカードへの答え（stage_before が NULL でない）。tx を渡すとそのトランザクションで数える
    */
   countCardsAndTodayReviews(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyUsage>

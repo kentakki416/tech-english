@@ -27,7 +27,7 @@ import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertGrammarAnswer } from "../../fixture/grammar-progress"
 import { insertUserGoal } from "../../fixture/learning-record"
-import { insertReadPassage, insertReviewsOn, insertStarterVocabularyEntry, insertVocabularyCard, insertVocabularyCards } from "../../fixture/vocabulary"
+import { insertMasteredVocabularyCards, insertReadPassage, insertReviewsOn, insertStarterVocabularyEntry, insertVocabularyCard, insertVocabularyCards } from "../../fixture/vocabulary"
 import { insertWeeklyMission, selectWeeklyMissions } from "../../fixture/weekly-mission"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
@@ -364,6 +364,18 @@ describe("POST /api/vocabulary/review（Free の単語帳の上限）", () => {
       expect(await testDb.$count(vocabularyCards)).toBe(PLAN_LIMITS.vocabularyCards)
     })
 
+    it("覚えた単語を含めるとカードが上限ちょうどでも、除くと 1 枚手前なら、新しい単語に答えて 200 でカードができる（覚えた単語は数えない。境界値）", async () => {
+      const { token, user } = await setupReader()
+      await insertVocabularyCards(user.id, PLAN_LIMITS.vocabularyCards - 1)
+      await insertMasteredVocabularyCards(user.id, 1)
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+
+      expect(res.status).toBe(200)
+      expect(await testDb.$count(vocabularyCards)).toBe(PLAN_LIMITS.vocabularyCards + 1)
+      expect(eventTracker.inputs.filter((input) => input.name === "plan_limit_reached")).toEqual([])
+    })
+
     it("users.timezone で前の日（UTC では今日）に復習を上限まで答えていても、今日の復習に答えて 200（日付の境目）", async () => {
       const { token, user } = await setupReader()
       await insertVocabularyCard(user.id, { dueDate: "2026-10-15", lemma: "opt out of", stage: 1 })
@@ -416,6 +428,26 @@ describe("POST /api/vocabulary/review（Free の単語帳の上限）", () => {
       expect(reviewVocabularyCardLimitErrorDetailSchema.safeParse(res.body.details[0]).success).toBe(true)
       expect(await testDb.$count(vocabularyCards)).toBe(PLAN_LIMITS.vocabularyCards)
       expect(await testDb.$count(vocabularyReviews)).toBe(0)
+      expect(eventTracker.inputs).toEqual([
+        {
+          name: "plan_limit_reached",
+          properties: { limit: "vocabulary_card_limit", max: PLAN_LIMITS.vocabularyCards, used: PLAN_LIMITS.vocabularyCards },
+          source: "api",
+          userId: user.id,
+        },
+      ])
+    })
+
+    it("覚えた単語を除いてもカードが上限ちょうどなら、覚えた単語があっても新しい単語の答えは 403 で、使った数に覚えた単語を数えない（境界値）", async () => {
+      const { token, user } = await setupReader()
+      await insertVocabularyCards(user.id, PLAN_LIMITS.vocabularyCards)
+      await insertMasteredVocabularyCards(user.id, 1)
+
+      const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
+
+      expect(res.status).toBe(403)
+      expect(res.body.details).toEqual([{ code: "vocabulary_card_limit", message: expect.any(String), meta: { limit: PLAN_LIMITS.vocabularyCards }, path: [] }])
+      expect(await testDb.$count(vocabularyCards)).toBe(PLAN_LIMITS.vocabularyCards + 1)
       expect(eventTracker.inputs).toEqual([
         {
           name: "plan_limit_reached",

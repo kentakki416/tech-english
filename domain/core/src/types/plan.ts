@@ -85,7 +85,7 @@ export type DailyNewPassageUsage = {
 }
 
 /**
- * 単語帳の Free の上限で数える、使った数。cardCount はカードの数、reviewedTodayCount は今日答えた復習の数（数え方は PLAN_LIMITS の vocabularyCards・vocabularyDailyReviews）
+ * 単語帳の Free の上限で数える、使った数。cardCount は覚えた単語を除いたカードの数、reviewedTodayCount は今日答えた復習の数（数え方は PLAN_LIMITS の vocabularyCards・vocabularyDailyReviews）
  */
 export type VocabularyUsage = {
   cardCount: number
