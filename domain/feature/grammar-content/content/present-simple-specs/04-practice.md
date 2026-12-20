@@ -117,5 +117,5 @@ exercises:
 `Once this PR is merged`（この PR がマージされたら）の中は現在形の `is` で、本体の「古いエンドポイントが動かなくなる」はこれから 1 回だけ起きることなので `will stop`。
 
 :::note{tone="pitfall"}
-`I don't know when the build will finish.`（ビルドがいつ終わるか分からない）のように、when が「いつ〜するか」という意味で文の目的語になっているときは、will を使う。この節の決まりが当てはまるのは、「〜したとき」「〜するまで」のように時や条件を表すかたまり。
+`I don't know when the build will finish.`（ビルドがいつ終わるか分からない）のように、when が「いつ〜するか」という意味で文の目的語になっているときは、will を使う。if が「〜かどうか」という意味で目的語になっているときも同じで、`I'm not sure if this change will break the build.`（この変更でビルドが壊れるかどうか分からない）のように will を使う。この節の決まりが当てはまるのは、「〜したとき」「もし〜なら」「〜するまで」のように時や条件を表すかたまり。
 :::
