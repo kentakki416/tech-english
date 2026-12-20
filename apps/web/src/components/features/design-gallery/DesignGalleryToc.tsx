@@ -46,7 +46,7 @@ export function DesignGalleryToc() {
             /**
               * 640px 未満は区画の名前の後ろに見本を続けて折り返し、375px でも「演出の部品」を最初の画面に入れる
               */
-            <li key={section.id} className="sm:grid sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-start sm:gap-4">
+            <li key={section.id} className="sm:grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-start sm:gap-4">
               <a className={`${LINK_CLASS} text-sm font-semibold text-fg max-sm:mr-4`} href={`#${section.id}`}>{section.title}</a>
               <ul className="max-sm:inline sm:flex sm:flex-wrap sm:gap-x-4">
                 {section.items.map(item => (

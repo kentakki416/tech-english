@@ -234,10 +234,13 @@ export const EFFECT_SAMPLES: readonly EffectSample[] = [
   },
   {
     id: "loading-wait",
-    description: "読み込みが 1 秒を超えたときだけ骨組みの上に出し、5 秒で文を「時間がかかっています」に替え、10 秒で「もう一度読み込む」を足す。上がルミ、下が明かりの点（キャラクターを出さない画面）",
+    description: "読み込みが 1 秒を超えたときだけ骨組みの上に出し、5 秒で文を「時間がかかっています」に替え、10 秒で「もう一度読み込む」を足す。上がルミ、下が明かりの点（キャラクターを出さない画面）。見本の中は押せず、読み上げない",
     reducedMotionAppearance: "ルミの浮き沈みと点の明滅を止め、点は灯ったままにする。出る・文が替わる時刻は同じ",
     render: () => (
-      <div className="grid gap-3">
+      /**
+        * 何も読み込んでいないページで「時間がかかっています」を読み上げず、「もう一度読み込む」でこのページを開き直さない
+        */
+      <div inert className="grid gap-3">
         <LoadingWaitOverSkeleton variant="lumi" />
         <LoadingWaitOverSkeleton variant="lights" />
       </div>
