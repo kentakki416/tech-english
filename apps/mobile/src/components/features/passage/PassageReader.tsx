@@ -33,7 +33,7 @@ export type ReaderHighlight = {
 }
 
 /**
- * 形は web の PassageReader と同じ
+ * 形は web の PassageReader と同じ（onPlayBlock に null を渡せることだけが違う）
  */
 export type ReaderReadAloud = {
   /**
@@ -53,9 +53,9 @@ export type ReaderReadAloud = {
    */
   reading: { blockIndex: number, segmentEnd: number, segmentStart: number } | null
   /**
-   * 親が useCallback で参照を固定する（memo した行に渡すため）
+   * 親が useCallback で参照を固定する（memo した行に渡すため）。null なら段落の再生ボタンを出さない
    */
-  onPlayBlock: (blockIndex: number) => void
+  onPlayBlock: ((blockIndex: number) => void) | null
 }
 
 type PassageReaderProps = {
@@ -546,7 +546,7 @@ export function PassageReader({
   const readingBlockIndex = readAloud?.reading?.blockIndex ?? null
   const readingSegmentEnd = readAloud?.reading?.segmentEnd ?? null
   const readingSegmentStart = readAloud?.reading?.segmentStart ?? null
-  const onPlayBlock = readAloud?.onPlayBlock
+  const onPlayBlock = readAloud?.onPlayBlock ?? undefined
 
   /**
    * 本文の 1 ブロックの行を描く。根拠・読み上げ・長押し・和訳の表示を、そのブロックの値に絞って渡す

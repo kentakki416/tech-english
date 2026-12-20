@@ -33,6 +33,7 @@ import { attemptApi } from "@/features/attempt/attempt.api"
 import { useAttemptStore } from "@/features/attempt/attempt.store"
 import { useDictionaryLookup } from "@/features/dictionary/use-dictionary-lookup"
 import { useReadAloud } from "@/features/read-aloud/use-read-aloud"
+import { useReadAloudEntitlements } from "@/features/read-aloud/use-read-aloud-entitlements"
 import { useReadingAutoScroll } from "@/features/read-aloud/use-reading-auto-scroll"
 import { useSoundEffects } from "@/features/sound-effect/use-sound-effects"
 import { useActiveSeconds } from "@/libs/use-active-seconds"
@@ -118,6 +119,7 @@ const restoreProgress = async (
  *   回答・アシストが変わったとき、経過秒数が 5 秒進むごと、アプリが前面でなくなったとき、画面を離れるときに書き、期限切れになったら消す
  * - 読み上げのミニプレーヤーは閉じた設問シートの上に浮かべる（設問シートを開いている間は出さない）。
  *   上部バーの一時停止・期限切れ・提出で読み上げも止める
+ * - 読み上げの Pro だけの使い方（速度の変更・段落ごとの再生・単語の追従）は、今のプランで使えるときだけ出す
  */
 export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
   const router = useRouter()
@@ -194,9 +196,15 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     setListenedBlocks(current => (current.has(blockIndex) ? current : new Set(current).add(blockIndex)))
   }, [])
 
-  const readAloud = useReadAloud({ attemptId: attempt.id, blocks: attempt.blocks, onBlockListened: recordListenedBlock })
+  const readAloudEntitlements = useReadAloudEntitlements()
+  const readAloud = useReadAloud({
+    attemptId: attempt.id,
+    blocks: attempt.blocks,
+    canChangeRate: readAloudEntitlements.can_change_playback_rate,
+    onBlockListened: recordListenedBlock,
+  })
   const { pause: pauseReadAloud, playBlock: playReadAloudBlock, stop: stopReadAloud } = readAloud
-  const autoScroll = useReadingAutoScroll(readerRef, readAloud.playback?.blockIndex ?? null)
+  const autoScroll = useReadingAutoScroll(readerRef, readAloudEntitlements.can_follow_highlight ? (readAloud.playback?.blockIndex ?? null) : null)
   const { resumeFollowing } = autoScroll
 
   const isRunning = isHydrated && !isPaused && !isExpired && !isSubmitting
@@ -546,8 +554,8 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
     activeBlockIndex: readAloud.playback?.blockIndex ?? null,
     isAvailable: readAloud.availability === "ready",
     playingBlockIndex: readAloud.playback?.mode === "block" && readAloud.playback.isPlaying ? readAloud.playback.blockIndex : null,
-    reading: readAloud.reading,
-    onPlayBlock: playBlock,
+    reading: readAloudEntitlements.can_follow_highlight ? readAloud.reading : null,
+    onPlayBlock: readAloudEntitlements.can_play_by_paragraph ? playBlock : null,
   }
 
   if (isExpired) {
@@ -599,10 +607,11 @@ export function SolvingScreen({ attempt }: { attempt: InProgressAttempt }) {
           */}
         {!isSheetOpen && (
           <View style={[styles.readAloudWrapper, { bottom: closedSheetHeight + READ_ALOUD_BAR_GAP }]}>
-            {readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onPress={resumeFollowing} />}
+            {readAloudEntitlements.can_follow_highlight && readAloud.playback !== null && !autoScroll.isFollowing && <ReturnToReadingButton onPress={resumeFollowing} />}
             <ReadAloudBar
               availability={readAloud.availability}
               blocks={attempt.blocks}
+              canChangeRate={readAloudEntitlements.can_change_playback_rate}
               playback={readAloud.playback}
               progress={readAloud.progress}
               rate={readAloud.rate}
