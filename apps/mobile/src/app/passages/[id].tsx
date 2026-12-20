@@ -211,7 +211,10 @@ export default function PassageStartScreen() {
             </View>
 
             {reachedDailyLimit !== null ? (
-              <DailyLimitGuidance limit={reachedDailyLimit} />
+              /**
+               * 開いた時点で出すときは題名から読めるよう読み上げの位置を動かさず、押した「開始する」が消えるときだけ見出しへ移す
+               */
+              <DailyLimitGuidance limit={reachedDailyLimit} shouldMoveFocus={!dailyLimitOnOpen?.is_reached} />
             ) : screenState.resume ? (
               /**
                * 経過秒数と回答数は端末に保存した途中経過から出す（別の端末で始めた挑戦は保存が無いので 0）

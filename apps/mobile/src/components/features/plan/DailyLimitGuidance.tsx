@@ -1,6 +1,7 @@
 import { Image } from "expo-image"
 import { useRouter } from "expo-router"
-import { StyleSheet, Text, View } from "react-native"
+import { useEffect, useRef } from "react"
+import { AccessibilityInfo, Platform, StyleSheet, Text, View } from "react-native"
 
 import { ExternalLinkText } from "@/components/features/attempt/ExternalLinkText"
 import { appStyles } from "@/components/ui/app-styles"
@@ -18,22 +19,36 @@ const LUMI_SIZE = 112
 
 /**
  * 開始確認で Free の 1 日の上限（limit 問）に当たったときの案内。励ますルミと、明日また解けること、無料でできる復習（解いた問題・単語帳）、Pro の案内の順に出す。
- * 復習の 2 つは開始確認を閉じてその画面へ移り、Pro は web のプランの画面を OS のブラウザで開く
+ * 復習の 2 つは開始確認を閉じてその画面へ移り、Pro は web のプランの画面を OS のブラウザで開く。shouldMoveFocus なら、出たときに読み上げの位置を見出しへ移す
  */
-export function DailyLimitGuidance({ limit }: { limit: number }) {
+export function DailyLimitGuidance({ limit, shouldMoveFocus }: { limit: number, shouldMoveFocus: boolean }) {
   const router = useRouter()
   const { heading, message } = buildDailyLimitGuidanceText(limit)
+  const headingRef = useRef<Text>(null)
+
+  /**
+   * react-native-web には sendAccessibilityEvent が無いので、iOS / Android だけ
+   */
+  useEffect(() => {
+    if (shouldMoveFocus && Platform.OS !== "web" && headingRef.current) AccessibilityInfo.sendAccessibilityEvent(headingRef.current, "focus")
+  }, [shouldMoveFocus])
 
   return (
     <View style={styles.guidance}>
       <Image accessibilityLabel="手を握って励ますルミ" accessible contentFit="contain" source={LUMI_ENCOURAGE_IMAGE} style={styles.lumi} />
-      <Text accessibilityRole="header" style={styles.heading}>{heading}</Text>
+      <Text ref={headingRef} accessibilityRole="header" style={styles.heading}>{heading}</Text>
       <Text style={styles.message}>{message}</Text>
       <View style={styles.actions}>
         {/**
-          * 開始確認（modal）を学習履歴に置き換え、学習履歴から戻るとタブに戻る
+          * 学習履歴の戻るは「マイページ」なので、マイページのタブに移してから学習履歴を積む
           */}
-        <PrimaryButton label="解いた問題を復習する" onPress={() => router.replace("/history")} />
+        <PrimaryButton
+          label="解いた問題を復習する"
+          onPress={() => {
+            router.dismissTo("/")
+            router.push("/history")
+          }}
+        />
         <SecondaryButton label="単語帳で復習する" onPress={() => router.dismissTo("/vocabulary")} />
       </View>
       <View style={[appStyles.divider, styles.divider]} />
