@@ -1153,7 +1153,8 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 目的：単語帳の上限の判定（カードの上限に達したか・今日の復習の上限で今日出せない復習があるか・新しい単語は明日また出るか・次の復習の日を出すか）が、web と mobile の `vocabulary-limit.ts`・`hasReachedDailyNewWordLimit` と domain の `findReachedVocabularyLimit` に重なっている（D205 (4)）。mobile にはテストの仕組みが無く、写しがずれても気づけない。ルートの CLAUDE.md の「画面で業務の判定の結果が要るときは api がレスポンスに入れる」の形にする
 - 範囲：domain（判定の純関数とテスト）・api-schema・api（`GET /api/vocabulary/summary` に判定の結果を足す。例：上限で止めているものの配列、新しい単語が明日また出るか）・web・mobile（判定を消し、api の値から文を組み立てるだけにする。文は画面の都合なので 2 か所に残ってよい）。あわせて (a) カード 200 枚かつまだ出ていない単語 0 語の日に「問題を解くと、新しい単語が増えます」「問題を解いて単語を増やす」と出るずれを直す（web も同じ。解いても上限でカードにならないので、カードの上限の案内を出す） (b) web の「Free プランの残り」の行が 375px で語の途中で折り返すかを見て、折り返すなら mobile（#350）と同じく区切りで折り返す
 - 完了条件：判定の分岐（境目ちょうど・Pro の null・カード 200 枚かつ未出 0 語）の domain のテストと、summary の値の api のテスト。web と mobile に上限の判定が残っていない（`git grep` で `used >= limit` など）。(a) の日の web（375px）と mobile（360）のスクリーンショット。(b) の web の 375px のスクリーンショット
-- 依存：M5-3a（#350） ／ 並行：✅（`GET /api/vocabulary/summary` を触るほかの PR とは同時に開かない）。Q33・Q34 が決まったら、この step の後の形で合わせる
+- 依存：M5-3a（#350） ／ 並行：✅（`GET /api/vocabulary/summary` を触るほかの PR とは同時に開かない）。Q33・Q34 が決まったら、この step の後の形で合わせる。**#353 は合格（2026-12-20 13:56。D209）。マージは CodeRabbit の古い CHANGES_REQUESTED（`68f4ada9`）を統括が取り下げてから**
+- デプロイの決まり（D209 (4)）：api を先に出す（新しい web・admin・mobile は summary の新しい項目を必須で読む）。api を戻すときは web・admin も一緒に戻す。mobile の新しい版をストアに出した後は、api を #353 より前に戻さない
 
 ### M5-4 Pro の範囲の鍵
 
