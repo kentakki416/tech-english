@@ -50,6 +50,11 @@ export const splitSentenceAtBlank = (sentence: string): SentenceAroundBlank | nu
 }
 
 /**
+ * 文を、空所（____）の前後の文字に分けて返す。要素の数は空所の数より 1 つ多く、空所が無ければ文だけの 1 要素
+ */
+export const splitSentenceAtBlanks = (sentence: string): string[] => sentence.split(BLANK_MARK)
+
+/**
  * 文字列が和文か（ひらがな・カタカナ・漢字を 1 字でも含むか）を返す。`orders` テーブル のように英語が混ざっても和文
  */
 export const isJapaneseText = (text: string): boolean => JAPANESE_PATTERN.test(text)
@@ -220,23 +225,38 @@ export type ChoiceBlankTone = "correct" | "open" | "wrong"
 
 export type ChoiceAnswerView = {
   answeredIndex: number | null
-  /**
-   * 空所に入れる語（未選択なら null）
-   */
-  blankChoice: string | null
   blankTone: ChoiceBlankTone
+  /**
+   * 空所に入れる語を空所の順に並べたもの。null なら空所をすべて空のまま出す
+   */
+  blankWords: readonly string[] | null
   correctIndex: number | null
 }
 
 /**
- * 4 択の空所に入れる選択肢とその色、答えた番号・正解の番号を決める（番号はどれも元の番号）。採点の前は選んだ選択肢を色なし（open）で空所に入れ、
+ * 選択肢の文を、空所ごとに入れる語に分けて返す。空所が 1 つなら選択肢の文のまま、2 つ以上なら `/` で区切って前後の空白を除いた語。
+ * 区切った数が空所の数と違うか、空の語があれば null
+ */
+const splitChoiceIntoBlankWords = (choice: string, blankCount: number): string[] | null => {
+  if (blankCount === 1) return [choice]
+  const words = choice.split("/").map(word => word.trim())
+  /**
+   * 数が合わない語をずれた空所に入れると誤った文を読ませるので、どの空所にも入れない（選んだことは選択肢の枠で分かる）
+   */
+  return words.length === blankCount && words.every(word => word !== "") ? words : null
+}
+
+/**
+ * 4 択の空所（blankCount 個）に入れる語とその色、答えた番号・正解の番号を決める（番号はどれも元の番号）。採点の前は選んだ選択肢を色なし（open）で空所に入れ、
  * 採点の後は答えた選択肢を正誤の色で入れる
  */
 export const buildChoiceAnswerView = ({
+  blankCount,
   choices,
   feedback,
   selectedIndex,
 }: {
+  blankCount: number
   choices: readonly string[]
   feedback: ExerciseFeedback | null
   selectedIndex: number | null
@@ -244,10 +264,11 @@ export const buildChoiceAnswerView = ({
   const answeredIndex = feedback?.answer.type === "choice" ? feedback.answer.choice_index : null
   const correctIndex = feedback?.result.correct_answer.type === "choice" ? feedback.result.correct_answer.choice_index : null
   const shownIndex = answeredIndex ?? selectedIndex
+  const shownChoice = shownIndex === null ? undefined : choices[shownIndex]
   return {
     answeredIndex,
-    blankChoice: shownIndex === null ? null : choices[shownIndex] ?? null,
     blankTone: answeredIndex === null ? "open" : answeredIndex === correctIndex ? "correct" : "wrong",
+    blankWords: shownChoice === undefined ? null : splitChoiceIntoBlankWords(shownChoice, blankCount),
     correctIndex,
   }
 }
