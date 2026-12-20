@@ -2,8 +2,7 @@ import type { Metadata } from "next"
 
 import { VocabularySession } from "@/components/features/vocabulary/VocabularySession"
 import { getUserStats } from "@/features/learning-record/get-user-stats"
-import { buildVocabularyLimitNotices } from "@/features/vocabulary/vocabulary-limit"
-import { hasReachedDailyNewWordLimit } from "@/features/vocabulary/vocabulary-session"
+import { NO_REACHED_VOCABULARY_LIMITS } from "@/features/vocabulary/vocabulary-limit"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { redirectIfSessionRejected } from "@/libs/session"
 
@@ -38,9 +37,9 @@ export default async function VocabularySessionPage() {
       key={crypto.randomUUID()}
       cards={vocabularySession.cards}
       initialXpTotal={userStats?.xp.total ?? null}
-      isNewWordLimitReached={summary !== null && hasReachedDailyNewWordLimit(summary)}
-      limitNotices={summary === null ? { cards: null, dailyReviews: null } : buildVocabularyLimitNotices(summary)}
+      newWordsResumeTomorrow={summary?.new_words_resume_tomorrow ?? false}
       nextDueDate={summary?.next_due_date ?? null}
+      reachedLimits={summary?.reached_limits ?? NO_REACHED_VOCABULARY_LIMITS}
       reviewAction={reviewVocabularyCardAction}
       todayRemainingCount={vocabularySession.remaining_count}
     />

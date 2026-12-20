@@ -29,10 +29,12 @@ vi.mock("@/features/vocabulary/vocabulary.api", () => ({
       learning_count: 0,
       mastered_count: 0,
       new_count: 0,
+      new_words_resume_tomorrow: false,
       next_due_date: null,
+      reached_limits: { vocabulary_cards: null, vocabulary_daily_reviews: null },
       today_new_count: 0,
       today_review_count: 0,
-      usage: { vocabulary_cards: { limit: 200, used: 0 }, vocabulary_daily_reviews: { limit: 20, used: 0 } },
+      usage: { vocabulary_cards: { limit: 200, remaining: 200, used: 0 }, vocabulary_daily_reviews: { limit: 20, remaining: 20, used: 0 } },
     })),
   },
 }))

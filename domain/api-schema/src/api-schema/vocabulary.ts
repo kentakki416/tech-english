@@ -23,7 +23,21 @@ export const getVocabularySummaryResponseSchema = z.object({
    * まだ出ていない（カードの無い）新しい単語の全部の数。1 日の上限で切らない
    */
   new_count: z.number().int().min(0),
+  /**
+   * 今日の新しい単語を 1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）まで出し終え、まだ出ていない単語が明日また出るか。
+   * Free のカードの数の上限で止めている日は、明日も出ないので false
+   */
+  new_words_resume_tomorrow: z.boolean(),
   next_due_date: z.string().nullable(),
+  /**
+   * Free の上限で今日の単語帳を止めているもの（止めていなければ null。limit はその上限）。
+   * vocabulary_cards はカードが上限に達し、新しい単語をカードにできない（まだ出ていない単語が無くても入る）。
+   * vocabulary_daily_reviews は今日答えた復習が上限に達し、残った今日の復習を明日に回した
+   */
+  reached_limits: z.object({
+    vocabulary_cards: z.object({ limit: z.number().int() }).nullable(),
+    vocabulary_daily_reviews: z.object({ limit: z.number().int() }).nullable(),
+  }),
   /**
    * 今日出す新しい単語の数。new_count を、1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）の残りと、Free のカードの数の上限（PLAN_LIMITS.vocabularyCards）の残りまでにした数
    */
@@ -33,12 +47,13 @@ export const getVocabularySummaryResponseSchema = z.object({
    */
   today_review_count: z.number().int().min(0),
   /**
-   * 単語帳の上限と使った数（limit の null は上限なし）。vocabulary_cards の used はカードの数（覚えた単語も含む）、
-   * vocabulary_daily_reviews の used は今日（ユーザーのタイムゾーン）答えた復習の数（新しい単語への初めての答えは数えない）で、どちらも Pro でも数える
+   * 単語帳の上限と使った数と上限までの残り（limit と remaining の null は上限なし。remaining は使った数が上限を超えていても 0）。
+   * vocabulary_cards の used はカードの数（覚えた単語も含む）、vocabulary_daily_reviews の used は今日（ユーザーのタイムゾーン）答えた復習の数
+   * （新しい単語への初めての答えは数えない）で、どちらも Pro でも数える
    */
   usage: z.object({
-    vocabulary_cards: z.object({ limit: z.number().int().nullable(), used: z.number().int().min(0) }),
-    vocabulary_daily_reviews: z.object({ limit: z.number().int().nullable(), used: z.number().int().min(0) }),
+    vocabulary_cards: z.object({ limit: z.number().int().nullable(), remaining: z.number().int().min(0).nullable(), used: z.number().int().min(0) }),
+    vocabulary_daily_reviews: z.object({ limit: z.number().int().nullable(), remaining: z.number().int().min(0).nullable(), used: z.number().int().min(0) }),
   }),
 })
 

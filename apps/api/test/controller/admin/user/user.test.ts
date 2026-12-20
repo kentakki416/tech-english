@@ -167,12 +167,14 @@ describe("GET /api/admin/user/:id", () => {
         learning_count: 0,
         mastered_count: 0,
         new_count: expect.any(Number),
+        new_words_resume_tomorrow: false,
         next_due_date: null,
+        reached_limits: { vocabulary_cards: null, vocabulary_daily_reviews: null },
         today_new_count: expect.any(Number),
         today_review_count: 0,
         usage: {
-          vocabulary_cards: { limit: PLAN_LIMITS.vocabularyCards, used: 0 },
-          vocabulary_daily_reviews: { limit: PLAN_LIMITS.vocabularyDailyReviews, used: 0 },
+          vocabulary_cards: { limit: PLAN_LIMITS.vocabularyCards, remaining: PLAN_LIMITS.vocabularyCards, used: 0 },
+          vocabulary_daily_reviews: { limit: PLAN_LIMITS.vocabularyDailyReviews, remaining: PLAN_LIMITS.vocabularyDailyReviews, used: 0 },
         },
       })
     })

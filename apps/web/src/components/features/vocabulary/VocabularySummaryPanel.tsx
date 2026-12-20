@@ -5,8 +5,8 @@ import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
-import { buildVocabularyLimitNotices, describeVocabularyRemaining, listVocabularyLimitNotices, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
-import { hasReachedDailyNewWordLimit, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
+import { buildVocabularyLimitNotices, listVocabularyRemainingSegments, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
+import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
 import { CardStackBehind, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
@@ -58,10 +58,8 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
   const todayCardCount = Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
   const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
-  const isNewWordLimitReached = hasReachedDailyNewWordLimit(summary)
-  const limitNotices = buildVocabularyLimitNotices(summary)
-  const remainingLabel = describeVocabularyRemaining(summary)
-  const limitNoticeList = listVocabularyLimitNotices(limitNotices)
+  const limitNotices = buildVocabularyLimitNotices(summary.reached_limits)
+  const remainingSegments = listVocabularyRemainingSegments(summary)
 
   if (!hasAnyWord) {
     return (
@@ -91,9 +89,16 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 <CountStat label="今日の復習" unit="枚" value={summary.today_review_count} />
                 <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
               </div>
-              {isNewWordLimitReached && <p className="mt-3 text-sm text-fg-muted">新しい単語は明日また出ます。今日は復習だけです。</p>}
-              {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
-              {remainingLabel && <p className="mt-3 text-xs text-fg-muted">{remainingLabel}</p>}
+              {summary.new_words_resume_tomorrow && <p className="mt-3 text-sm text-fg-muted">新しい単語は明日また出ます。今日は復習だけです。</p>}
+              {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
+              {/**
+                * 区切りごとに折り返さない塊にして、語の途中（「カー」「ド」など）で折り返さないようにする
+                */}
+              {remainingSegments.length > 0 && (
+                <p className="mt-3 text-xs text-fg-muted">
+                  {remainingSegments.map(segment => <span key={segment} className="inline-block">{segment}</span>)}
+                </p>
+              )}
               <ButtonLink className="mt-6" href="/vocabulary/session">
                 はじめる
                 <span className="font-normal opacity-80">（{todayCardCount} 枚）</span>
@@ -103,18 +108,18 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
           ) : (
             <>
               <p className="mt-3 text-lg font-semibold text-fg">今日の分は終わりました</p>
-              {isNewWordLimitReached && <p className="mt-1 text-sm text-fg-muted">新しい単語は明日また出ます。</p>}
-              {summary.next_due_date && shouldShowNextDueDate(limitNotices) && (
+              {summary.new_words_resume_tomorrow && <p className="mt-1 text-sm text-fg-muted">新しい単語は明日また出ます。</p>}
+              {summary.next_due_date && shouldShowNextDueDate(summary.reached_limits) && (
                 <p className="mt-1 text-sm text-fg-muted">
                   次の復習は <span className="text-fg">{formatDayLabel(summary.next_due_date)}</span> です。
                 </p>
               )}
-              {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
+              {limitNotices.map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-3" notice={notice} />)}
               {/**
                 * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                 */}
               <ButtonLink className="mt-5" href="/passages" variant="secondary">
-                {isNewWordLimitReached || limitNotices.cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
+                {summary.new_words_resume_tomorrow || summary.reached_limits.vocabulary_cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
               </ButtonLink>
             </>
           )}

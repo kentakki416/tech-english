@@ -17,9 +17,12 @@ import type {
   ReachedVocabularyLimit,
   ResolvedPlan,
   SubscriptionStatus,
+  TodayVocabularyLimitStatus,
   UserSubscription,
   VocabularyUsage,
 } from "../types/plan"
+
+import { calculateTodayNewVocabularyCount } from "./vocabulary"
 
 const MILLISECONDS_PER_DAY = 86_400_000
 
@@ -263,6 +266,11 @@ export const calculateRemainingDailyNewPassages = ({ limit, usedCount }: { limit
 type VocabularyLimits = Pick<Entitlements, "vocabularyCardLimit" | "vocabularyDailyReviewLimit">
 
 /**
+ * 使った数（used）が上限（limit）に達しているかを判定する。上限が無ければ（null）達しない
+ */
+const hasReachedLimit = (limit: number | null, used: number): limit is number => limit !== null && used >= limit
+
+/**
  * 単語帳の答えが Free の上限に当たるかを判定し、当たった上限を返す（当たらなければ null）。
  * 新しい単語への初めての答え（カードを作る）はカードの数の上限で、作ってあるカードへの答え（復習）は 1 日の復習の上限で見る。上限が無ければ（Pro）当たらない
  */
@@ -278,15 +286,23 @@ export const findReachedVocabularyLimit = ({
   const candidate = isNewCard
     ? { key: "vocabularyCards" as const, limit: entitlements.vocabularyCardLimit, used: usage.cardCount }
     : { key: "vocabularyDailyReviews" as const, limit: entitlements.vocabularyDailyReviewLimit, used: usage.reviewedTodayCount }
-  if (candidate.limit === null || candidate.used < candidate.limit) return null
+  if (!hasReachedLimit(candidate.limit, candidate.used)) return null
   return { key: candidate.key, limit: candidate.limit, used: candidate.used }
 }
 
 /**
- * count を、上限（limit。null は上限なし）から使った数（used）を引いた残りまでにする。使った数が上限を超えていても 0 にする
+ * 上限（limit。null は上限なし）までの残りを返す。使った数（used）が上限を超えていても 0 にし、上限が無ければ null
  */
-const capByRemaining = (count: number, limit: number | null, used: number): number =>
-  limit === null ? count : Math.min(count, Math.max(0, limit - used))
+const calculateRemaining = (limit: number | null, used: number): number | null =>
+  limit === null ? null : Math.max(0, limit - used)
+
+/**
+ * count を、上限（limit。null は上限なし）までの残りまでにする
+ */
+const capByRemaining = (count: number, limit: number | null, used: number): number => {
+  const remaining = calculateRemaining(limit, used)
+  return remaining === null ? count : Math.min(count, remaining)
+}
 
 /**
  * 今日の単語帳に出す復習と新しい単語の数を、Free の上限で切って返す。
@@ -307,3 +323,35 @@ export const calculateTodayVocabularyCounts = ({
   todayNewCount: capByRemaining(todayNewCount, entitlements.vocabularyCardLimit, usage.cardCount),
   todayReviewCount: capByRemaining(dueCount, entitlements.vocabularyDailyReviewLimit, usage.reviewedTodayCount),
 })
+
+/**
+ * 今日の単語帳を Free の上限が止めているか（止めている上限・上限までの残り・新しい単語が明日また出るか）を返す。
+ * カードの数の上限はカードが上限に達していれば、1 日の復習の上限は今日答えた復習が上限に達し、今日の復習（counts.dueCount）が残っていれば止めているとする。
+ * 新しい単語が明日また出るのは、今日の新しい単語を 1 日の上限（VOCABULARY_DAILY_NEW_WORD_LIMIT）まで出し終え、まだ出ていない単語が残り、カードの数の上限で止めていない日
+ */
+export const judgeTodayVocabularyLimits = ({
+  counts,
+  entitlements,
+  usage,
+}: {
+  counts: { dueCount: number; newCount: number; newStartedTodayCount: number }
+  entitlements: VocabularyLimits
+  usage: VocabularyUsage
+}): TodayVocabularyLimitStatus => {
+  const { vocabularyCardLimit: cardLimit, vocabularyDailyReviewLimit: dailyReviewLimit } = entitlements
+  const isCardLimitReached = hasReachedLimit(cardLimit, usage.cardCount)
+  return {
+    newWordsResumeTomorrow: !isCardLimitReached && counts.newCount > 0 && calculateTodayNewVocabularyCount(counts) === 0,
+    reachedLimits: {
+      /**
+       * まだ出ていない単語が無くても止めているとする。問題を解いて増えた単語も、カードにできないため
+       */
+      vocabularyCards: isCardLimitReached ? { limit: cardLimit } : null,
+      vocabularyDailyReviews: counts.dueCount > 0 && hasReachedLimit(dailyReviewLimit, usage.reviewedTodayCount) ? { limit: dailyReviewLimit } : null,
+    },
+    remaining: {
+      vocabularyCards: calculateRemaining(cardLimit, usage.cardCount),
+      vocabularyDailyReviews: calculateRemaining(dailyReviewLimit, usage.reviewedTodayCount),
+    },
+  }
+}

@@ -24,7 +24,7 @@ const COUNTS_OVER_FREE_LIMITS = { dueCount: 50, learningCount: 120, masteredCoun
 
 describe("getVocabularySummary", () => {
   describe("正常系", () => {
-    it("users.timezone の今日で数を集め、今日出す復習と新しい単語の数と、Free の上限と使った数を足して返す", async () => {
+    it("users.timezone の今日で数を集め、今日出す復習と新しい単語の数と、Free の上限と使った数と残り、上限で止めているものを足して返す", async () => {
       const { repo, vocabularyRepository } = setup()
       const counts = { dueCount: 4, learningCount: 23, masteredCount: 41, newCount: 6, newStartedTodayCount: 2, nextDueDate: "2026-10-16" }
       vocabularyRepository.summarize.mockResolvedValue(counts)
@@ -36,11 +36,13 @@ describe("getVocabularySummary", () => {
         ok: true,
         value: {
           ...counts,
+          newWordsResumeTomorrow: false,
+          reachedLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
           todayNewCount: 6,
           todayReviewCount: 4,
           usage: {
-            vocabularyCards: { limit: PLAN_LIMITS.vocabularyCards, used: 64 },
-            vocabularyDailyReviews: { limit: PLAN_LIMITS.vocabularyDailyReviews, used: 3 },
+            vocabularyCards: { limit: PLAN_LIMITS.vocabularyCards, remaining: PLAN_LIMITS.vocabularyCards - 64, used: 64 },
+            vocabularyDailyReviews: { limit: PLAN_LIMITS.vocabularyDailyReviews, remaining: PLAN_LIMITS.vocabularyDailyReviews - 3, used: 3 },
           },
         },
       })
@@ -80,6 +82,50 @@ describe("getVocabularySummary", () => {
       expect(result).toMatchObject({ ok: true, value: { newCount: 300, todayNewCount: 5 } })
     })
 
+    it("Free で今日の復習を上限まで答え、今日の復習が残っていれば、1 日の復習の上限で止めていると返す", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue(COUNTS_OVER_FREE_LIMITS)
+      vocabularyRepository.countCardsAndTodayReviews.mockResolvedValue({ cardCount: 180, reviewedTodayCount: PLAN_LIMITS.vocabularyDailyReviews })
+
+      const result = await getVocabularySummary(USER.id, repo, DEPS)
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: {
+          reachedLimits: { vocabularyCards: null, vocabularyDailyReviews: { limit: PLAN_LIMITS.vocabularyDailyReviews } },
+          todayReviewCount: 0,
+          usage: { vocabularyDailyReviews: { remaining: 0 } },
+        },
+      })
+    })
+
+    it("Free でカードが上限なら、まだ出ていない単語が 0 語でもカードの数の上限で止めていると返し、新しい単語は明日また出ない", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS_OVER_FREE_LIMITS, newCount: 0 })
+      vocabularyRepository.countCardsAndTodayReviews.mockResolvedValue({ cardCount: PLAN_LIMITS.vocabularyCards, reviewedTodayCount: 0 })
+
+      const result = await getVocabularySummary(USER.id, repo, DEPS)
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: {
+          newWordsResumeTomorrow: false,
+          reachedLimits: { vocabularyCards: { limit: PLAN_LIMITS.vocabularyCards }, vocabularyDailyReviews: null },
+          usage: { vocabularyCards: { remaining: 0 } },
+        },
+      })
+    })
+
+    it("Free で今日の新しい単語を 1 日の上限まで始め、まだ出ていない単語が残っていれば、新しい単語は明日また出る", async () => {
+      const { repo, vocabularyRepository } = setup()
+      vocabularyRepository.summarize.mockResolvedValue({ ...COUNTS_OVER_FREE_LIMITS, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT })
+      vocabularyRepository.countCardsAndTodayReviews.mockResolvedValue({ cardCount: 100, reviewedTodayCount: 0 })
+
+      const result = await getVocabularySummary(USER.id, repo, DEPS)
+
+      expect(result).toMatchObject({ ok: true, value: { newWordsResumeTomorrow: true, reachedLimits: { vocabularyCards: null }, todayNewCount: 0 } })
+    })
+
     it("Pro は上限で切らず、上限を null にして使った数だけ返す", async () => {
       const { repo, userSubscriptionRepository, vocabularyRepository } = setup()
       userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ userId: USER.id }))
@@ -91,11 +137,12 @@ describe("getVocabularySummary", () => {
       expect(result).toMatchObject({
         ok: true,
         value: {
+          reachedLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
           todayNewCount: VOCABULARY_DAILY_NEW_WORD_LIMIT,
           todayReviewCount: 50,
           usage: {
-            vocabularyCards: { limit: null, used: PLAN_LIMITS.vocabularyCards },
-            vocabularyDailyReviews: { limit: null, used: PLAN_LIMITS.vocabularyDailyReviews },
+            vocabularyCards: { limit: null, remaining: null, used: PLAN_LIMITS.vocabularyCards },
+            vocabularyDailyReviews: { limit: null, remaining: null, used: PLAN_LIMITS.vocabularyDailyReviews },
           },
         },
       })

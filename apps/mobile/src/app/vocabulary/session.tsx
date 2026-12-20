@@ -7,8 +7,7 @@ import { SessionTopBar, VocabularySession } from "@/components/features/vocabula
 import { appStyles } from "@/components/ui/app-styles"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS } from "@/const/design-theme"
-import { buildVocabularyLimitNotices, type VocabularyLimitNotices } from "@/features/vocabulary/vocabulary-limit"
-import { hasReachedDailyNewWordLimit } from "@/features/vocabulary/vocabulary-session"
+import { NO_REACHED_VOCABULARY_LIMITS, type VocabularyReachedLimits } from "@/features/vocabulary/vocabulary-limit"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 
 type SessionState =
@@ -16,10 +15,10 @@ type SessionState =
   | { kind: "loading" }
   | {
     cards: VocabularyCard[]
-    isNewWordLimitReached: boolean
     kind: "ready"
-    limitNotices: VocabularyLimitNotices
+    newWordsResumeTomorrow: boolean
     nextDueDate: string | null
+    reachedLimits: VocabularyReachedLimits
     todayRemainingCount: number
   }
 
@@ -31,8 +30,8 @@ export default function VocabularySessionScreen() {
   const [sessionState, setSessionState] = useState<SessionState>({ kind: "loading" })
 
   /**
-   * 1 回分のカードを取得して表示する。カードが 0 枚なら、次に復習のカードが出る日と、新しい単語を 1 日の上限まで出し終えたかと、
-   * Free の上限で今日出せないカードがあるかも取得する。失敗したらエラーの表示にする
+   * 1 回分のカードを取得して表示する。カードが 0 枚なら、次に復習のカードが出る日と、新しい単語が明日また出るかと、
+   * Free の上限で今日の単語帳を止めているものも取得する。失敗したらエラーの表示にする
    */
   const fetchVocabularySession = useCallback(async () => {
     try {
@@ -40,10 +39,10 @@ export default function VocabularySessionScreen() {
       const summary = session.cards.length === 0 ? await vocabularyApi.getSummary() : null
       setSessionState({
         cards: session.cards,
-        isNewWordLimitReached: summary !== null && hasReachedDailyNewWordLimit(summary),
         kind: "ready",
-        limitNotices: summary === null ? { cards: null, dailyReviews: null } : buildVocabularyLimitNotices(summary),
+        newWordsResumeTomorrow: summary?.new_words_resume_tomorrow ?? false,
         nextDueDate: summary?.next_due_date ?? null,
+        reachedLimits: summary?.reached_limits ?? NO_REACHED_VOCABULARY_LIMITS,
         todayRemainingCount: session.remaining_count,
       })
     } catch (error) {
@@ -71,9 +70,9 @@ export default function VocabularySessionScreen() {
     return (
       <VocabularySession
         cards={sessionState.cards}
-        isNewWordLimitReached={sessionState.isNewWordLimitReached}
-        limitNotices={sessionState.limitNotices}
+        newWordsResumeTomorrow={sessionState.newWordsResumeTomorrow}
         nextDueDate={sessionState.nextDueDate}
+        reachedLimits={sessionState.reachedLimits}
         todayRemainingCount={sessionState.todayRemainingCount}
         onNextSession={reloadVocabularySession}
       />

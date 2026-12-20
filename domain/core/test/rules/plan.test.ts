@@ -14,6 +14,7 @@ import {
   isPromoOnlyPro,
   isSamePlanPeriod,
   isSubscriptionStatus,
+  judgeTodayVocabularyLimits,
   resolvePlan,
   shouldShowPromoEndingNotice,
   shouldSyncStripeSubscription,
@@ -787,6 +788,75 @@ describe("calculateTodayVocabularyCounts", () => {
       const todayNewCount = calculateTodayNewVocabularyCount({ newCount: 300, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT })
       expect(calculateTodayVocabularyCounts({ dueCount: 30, entitlements: FREE, todayNewCount, usage: { cardCount: 100, reviewedTodayCount: 5 } }))
         .toEqual({ todayNewCount: 0, todayReviewCount: REVIEW_LIMIT - 5 })
+    })
+  })
+})
+
+describe("judgeTodayVocabularyLimits", () => {
+  const FREE = getEntitlements("free")
+  const PRO = getEntitlements("pro")
+  const CARD_LIMIT = PLAN_LIMITS.vocabularyCards
+  const REVIEW_LIMIT = PLAN_LIMITS.vocabularyDailyReviews
+  /**
+   * 今日の復習とまだ出ていない単語が残り、今日まだ新しい単語を始めていない
+   */
+  const COUNTS = { dueCount: 30, newCount: 40, newStartedTodayCount: 0 }
+
+  describe("正常系", () => {
+    it("Free で上限に達していなければ何も止めず、上限までの残りを返す", () => {
+      expect(judgeTodayVocabularyLimits({ counts: COUNTS, entitlements: FREE, usage: { cardCount: 150, reviewedTodayCount: 5 } })).toEqual({
+        newWordsResumeTomorrow: false,
+        reachedLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
+        remaining: { vocabularyCards: CARD_LIMIT - 150, vocabularyDailyReviews: REVIEW_LIMIT - 5 },
+      })
+    })
+
+    it.each([
+      ["上限の 1 枚手前なら止めない", CARD_LIMIT - 1, null, 1],
+      ["上限ちょうどなら止める", CARD_LIMIT, { limit: CARD_LIMIT }, 0],
+      ["Pro から Free に戻って上限を超えていても、残りは 0", CARD_LIMIT + 50, { limit: CARD_LIMIT }, 0],
+    ])("Free でカードが%s（%d 枚。境界値）", (_label, cardCount, expected, remaining) => {
+      const status = judgeTodayVocabularyLimits({ counts: COUNTS, entitlements: FREE, usage: { cardCount, reviewedTodayCount: 0 } })
+      expect(status.reachedLimits.vocabularyCards).toEqual(expected)
+      expect(status.remaining.vocabularyCards).toBe(remaining)
+    })
+
+    it("Free でカードが上限なら、まだ出ていない単語が 0 語でも止める（問題を解いて増えた単語もカードにできない）", () => {
+      const status = judgeTodayVocabularyLimits({ counts: { ...COUNTS, newCount: 0 }, entitlements: FREE, usage: { cardCount: CARD_LIMIT, reviewedTodayCount: 0 } })
+      expect(status.reachedLimits.vocabularyCards).toEqual({ limit: CARD_LIMIT })
+    })
+
+    it.each([
+      ["上限の 1 枚手前なら止めない", REVIEW_LIMIT - 1, null, 1],
+      ["上限ちょうどなら止める", REVIEW_LIMIT, { limit: REVIEW_LIMIT }, 0],
+    ])("Free で今日の復習が残り、今日答えた復習が%s（%d 枚。境界値）", (_label, reviewedTodayCount, expected, remaining) => {
+      const status = judgeTodayVocabularyLimits({ counts: COUNTS, entitlements: FREE, usage: { cardCount: 100, reviewedTodayCount } })
+      expect(status.reachedLimits.vocabularyDailyReviews).toEqual(expected)
+      expect(status.remaining.vocabularyDailyReviews).toBe(remaining)
+    })
+
+    it("Free で今日答えた復習が上限でも、今日の復習が残っていなければ止めない（明日に回すものが無い）", () => {
+      const status = judgeTodayVocabularyLimits({ counts: { ...COUNTS, dueCount: 0 }, entitlements: FREE, usage: { cardCount: 100, reviewedTodayCount: REVIEW_LIMIT } })
+      expect(status.reachedLimits.vocabularyDailyReviews).toBeNull()
+    })
+
+    it.each([
+      ["1 日の上限まで始め、まだ出ていない単語が残れば true", { newCount: 40, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT }, 100, true],
+      ["1 日の上限の 1 語手前なら、今日まだ出るので false", { newCount: 40, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT - 1 }, 100, false],
+      ["まだ出ていない単語が無ければ false", { newCount: 0, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT }, 100, false],
+      ["Free のカードの数の上限で止めている日は、明日も出ないので false", { newCount: 40, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT }, CARD_LIMIT, false],
+    ])("新しい単語が明日また出るか：%s", (_label, newCounts, cardCount, expected) => {
+      const status = judgeTodayVocabularyLimits({ counts: { dueCount: 0, ...newCounts }, entitlements: FREE, usage: { cardCount, reviewedTodayCount: 0 } })
+      expect(status.newWordsResumeTomorrow).toBe(expected)
+    })
+
+    it("Pro は上限が無いので何も止めず、残りは null。1 日の新しい単語の上限まで始めた日は、カードが何枚でも新しい単語が明日また出る", () => {
+      const usage = { cardCount: CARD_LIMIT * 10, reviewedTodayCount: REVIEW_LIMIT * 10 }
+      expect(judgeTodayVocabularyLimits({ counts: { ...COUNTS, newStartedTodayCount: VOCABULARY_DAILY_NEW_WORD_LIMIT }, entitlements: PRO, usage })).toEqual({
+        newWordsResumeTomorrow: true,
+        reachedLimits: { vocabularyCards: null, vocabularyDailyReviews: null },
+        remaining: { vocabularyCards: null, vocabularyDailyReviews: null },
+      })
     })
   })
 })
