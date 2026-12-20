@@ -302,4 +302,56 @@ export const buildChoiceAnswerView = ({
   }
 }
 
+export type CorrectAnswerSentence = {
+  /**
+   * 空所に入れる正しい答えの語と、その空所の後ろの文字を、空所の順に並べたもの。空なら firstSegment だけで文になる
+   */
+  blanks: readonly { segmentAfter: string, word: string }[]
+  firstSegment: string
+}
+
+/**
+ * 正しい答えを、空所（blankCount 個）ごとに入れる語に分けて返す。4 択は正しい選択肢を空所ごとの語に分け、穴埋めは正しい答えの文字を 1 つの空所に入れる。
+ * 空所が無い・正しい選択肢が無い・空所ごとに分けられない・答えの形式が問題と違うときは null
+ */
+const listCorrectBlankWords = ({
+  blankCount,
+  correctAnswer,
+  exercise,
+}: {
+  blankCount: number
+  correctAnswer: GrammarAnswerResponse
+  exercise: Exclude<GrammarPublicExercise, { type: "reorder" }>
+}): string[] | null => {
+  if (blankCount === 0) return null
+  if (exercise.type === "choice" && correctAnswer.type === "choice") {
+    const correctChoice = exercise.choices[correctAnswer.choice_index]
+    return correctChoice === undefined ? null : splitChoiceIntoBlankWords(correctChoice, blankCount)
+  }
+  if (exercise.type === "fill_blank" && correctAnswer.type === "fill_blank") {
+    return blankCount === 1 && correctAnswer.text.trim() !== "" ? [correctAnswer.text] : null
+  }
+  return null
+}
+
+/**
+ * 答えた問題の文を、正しい答えの語を空所に入れる形（firstSegment の後に、blanks の語とその後ろの文字を順に続ける）に分けて返す。
+ * 正しい答えを空所ごとに分けられないときは、文をそのまま（空所は ____ のまま）firstSegment に入れ、blanks を空にする
+ */
+export const fillBlanksWithCorrectAnswer = ({
+  correctAnswer,
+  exercise,
+}: {
+  correctAnswer: GrammarAnswerResponse
+  exercise: Exclude<GrammarPublicExercise, { type: "reorder" }>
+}): CorrectAnswerSentence => {
+  const [firstSegment = "", ...segmentsAfterBlanks] = splitSentenceAtBlanks(exercise.sentence)
+  const correctWords = listCorrectBlankWords({ blankCount: segmentsAfterBlanks.length, correctAnswer, exercise })
+  if (correctWords === null) return { blanks: [], firstSegment: exercise.sentence }
+  return {
+    blanks: segmentsAfterBlanks.map((segmentAfter, blankIndex) => ({ segmentAfter, word: correctWords[blankIndex] ?? "" })),
+    firstSegment,
+  }
+}
+
 export const forTesting = { hasFillBlankAnswerText, listJapaneseInputCharacters }

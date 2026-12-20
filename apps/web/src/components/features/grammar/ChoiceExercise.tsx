@@ -5,21 +5,12 @@ import type { GrammarPublicExercise } from "@repo/api-schema"
 import { resolveChoiceOptionState } from "@/components/ui/choice-option-state"
 import { ChoiceOption } from "@/components/ui/ChoiceOption"
 import type { ExerciseFeedback } from "@/features/grammar/exercise-flow"
-import { buildChoiceAnswerView, type ChoiceBlankTone, isJapaneseText, splitSentenceAtBlanks } from "@/features/grammar/exercise-text"
-import { defineClassNames } from "@/libs/class-names"
+import { buildChoiceAnswerView, isJapaneseText, splitSentenceAtBlanks } from "@/features/grammar/exercise-text"
 
+import { ExerciseBlank } from "./ExerciseBlank"
 import { GrammarInlineText } from "./GrammarInlineText"
 
 type ChoiceExerciseData = Extract<GrammarPublicExercise, { type: "choice" }>
-
-/**
- * 採点の後は、空所に入れた語を正誤の色にする
- */
-const BLANK_TONE_CLASS: Record<ChoiceBlankTone, string> = defineClassNames({
-  correct: "border-correct text-correct",
-  open: "border-select text-select",
-  wrong: "border-wrong text-wrong",
-})
 
 /**
  * 4 択の問題の文と選択肢を出す。文に空所があれば、選んだ（答えた）語を空所（2 つ以上ならそれぞれの空所）に入れ、採点の後は空所ごとに正誤の色にする。
@@ -51,17 +42,12 @@ export function ChoiceExercise({
       {segmentsAfterBlanks.length > 0 ? (
         <p className="font-reading text-[18px] leading-relaxed text-fg" lang="en">
           <GrammarInlineText text={firstSegment} />
-          {segmentsAfterBlanks.map((segment, blankIndex) => {
-            const blankWord = blankWords?.[blankIndex]
-            return (
-              <Fragment key={blankIndex}>
-                <span className={`mx-1 inline-block min-w-[5ch] border-b-2 px-1 text-center ${BLANK_TONE_CLASS[blankTones[blankIndex] ?? "open"]}`}>
-                  {blankWord === undefined ? <span className="sr-only">空所</span> : <GrammarInlineText text={blankWord} />}
-                </span>
-                <GrammarInlineText text={segment} />
-              </Fragment>
-            )
-          })}
+          {segmentsAfterBlanks.map((segment, blankIndex) => (
+            <Fragment key={blankIndex}>
+              <ExerciseBlank tone={blankTones[blankIndex] ?? "open"} word={blankWords?.[blankIndex]} />
+              <GrammarInlineText text={segment} />
+            </Fragment>
+          ))}
         </p>
       ) : (
         <blockquote className="border-l-2 border-line-strong pl-4 font-reading text-[18px] leading-relaxed text-fg" lang="en">
