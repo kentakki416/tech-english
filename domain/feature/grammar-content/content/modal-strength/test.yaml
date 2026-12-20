@@ -110,6 +110,6 @@ exercises:
     context_ja: push が拒否されたときのメッセージ
     prompt_ja: "「このリポジトリに push するには、先にサインインする必要がある。」という意味になるように、空所に 1 語を入れてください。"
     sentence: "You ____ to sign in before you can push to this repository."
-    accepted: ["need", "have"]
-    explanation_ja: "「〜する必要がある」は need to または have to。どちらも後ろに動詞の原形（sign in）が来る。"
-    mistake_ja: "must を入れたくなるが、must の後ろに to は付かない（must sign in）。空所の後ろに to があるので、need か have が入る。"
+    accepted: ["need", "have", "are"]
+    explanation_ja: "「〜する必要がある」は need to または have to。どちらも後ろに動詞の原形（sign in）が来る。硬い言い方の are to（〜することになっている）も「しなければならない」の意味で入る。ought to は should と同じくらいの「〜したほうがよい」で、「必要がある」より弱い。"
+    mistake_ja: "must を入れたくなるが、must の後ろに to は付かない（must sign in）。空所の後ろに to があるので、to の付く形（need to / have to）にする。"
