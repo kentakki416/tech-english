@@ -300,29 +300,44 @@ const CAGE_OPEN_OVERFLOW = 48
 const isSpanInside = (span: VerticalSpan, visible: VerticalSpan): boolean => span.top >= visible.top && span.bottom <= visible.bottom
 
 /**
- * 1 歩で塗るマス（tile。まとめて塗るマスを含めた範囲）と、ユニットを終える歩なら籠（cage）が開くところを見せるスクロールの位置を返す。マスと籠が見える範囲（visible。上下のバーと縮めた帯を除いた画面）に
- * 入っていれば null。入っていなければ、マスと籠の上に出る開く動きを合わせた範囲を見える範囲の中ほどに置き、入りきらなければ下端をそろえて籠の側を見せる。
- * 位置は 0〜maxScrollY に収め、収めた結果が今の位置と同じなら null
+ * 1 歩で塗るマス（tile。まとめて塗るマスを含めた範囲）と、ユニットを終える歩なら籠（cage）が開くところと、跳ぶ歩ならルミが着くマス（jump.landing）と跳ぶ間の頭の最高点（jump.apex）を
+ * 見せるスクロールの位置を返す。マスと籠と着くマスが見える範囲（visible。上下のバーと縮めた帯を除いた画面）に入り、頭が apex.visibleTop より下にあれば null。
+ * 入っていなければ、マスと籠の上に出る開く動きと跳ぶところを合わせた範囲を見える範囲の中ほどに置く。入りきらなければ、頭と塗るマスと籠を見せたまま着くマスをできるだけ見せ、
+ * それも入らなければ塗るマスと籠だけを中ほどに置き、それも入りきらなければ下端をそろえて籠の側を見せる。位置は 0〜maxScrollY に収め、収めた結果が今の位置と同じなら null
  */
 export const calculateStepRevealTarget = ({
   cage,
+  jump,
   maxScrollY,
   scrollY,
   tile,
   visible,
 }: {
   cage: VerticalSpan | null
+  jump?: { apex?: { top: number, visibleTop: number }, landing: VerticalSpan }
   maxScrollY: number
   scrollY: number
   tile: VerticalSpan
   visible: VerticalSpan
 }): number | null => {
-  if (isSpanInside(tile, visible) && (cage === null || isSpanInside(cage, visible))) return null
-  const revealTop = cage === null ? tile.top : Math.min(cage.top - CAGE_OPEN_OVERFLOW, tile.top)
-  const revealBottom = cage === null ? tile.bottom : Math.max(cage.bottom, tile.bottom)
-  const shift = revealBottom - revealTop <= visible.bottom - visible.top
-    ? (revealTop + revealBottom - visible.top - visible.bottom) / 2
-    : revealBottom - visible.bottom
+  const apex = jump?.apex
+  const isJumpInside = jump === undefined || (isSpanInside(jump.landing, visible) && (apex === undefined || apex.top >= apex.visibleTop))
+  if (isSpanInside(tile, visible) && (cage === null || isSpanInside(cage, visible)) && isJumpInside) return null
+  const stepTop = cage === null ? tile.top : Math.min(cage.top - CAGE_OPEN_OVERFLOW, tile.top)
+  const stepBottom = cage === null ? tile.bottom : Math.max(cage.bottom, tile.bottom)
+  /**
+   * それぞれの範囲の下端を見せるのに要る最小の送り（min）と、上端を見せたままにできる最大の送り（max）
+   */
+  const stepShiftRange = { max: stepTop - visible.top, min: stepBottom - visible.bottom }
+  const headShiftRange = { max: Math.min(stepShiftRange.max, apex === undefined ? Number.POSITIVE_INFINITY : apex.top - apex.visibleTop), min: stepShiftRange.min }
+  const jumpShiftRange = jump === undefined
+    ? null
+    : { max: Math.min(headShiftRange.max, jump.landing.top - visible.top), min: Math.max(headShiftRange.min, jump.landing.bottom - visible.bottom) }
+  const shift = jumpShiftRange !== null && jumpShiftRange.min <= jumpShiftRange.max
+    ? (jumpShiftRange.min + jumpShiftRange.max) / 2
+    : jumpShiftRange !== null && headShiftRange.min <= headShiftRange.max
+      ? Math.min(Math.max(jumpShiftRange.min, headShiftRange.min), headShiftRange.max)
+      : stepShiftRange.min <= stepShiftRange.max ? (stepShiftRange.min + stepShiftRange.max) / 2 : stepShiftRange.min
   const target = Math.round(Math.min(Math.max(scrollY + shift, 0), maxScrollY))
   return target === Math.round(scrollY) ? null : target
 }
