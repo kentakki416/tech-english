@@ -102,15 +102,22 @@ jobs:
       # api だけ `test` が dotenvx で .env.local を復号する（CI に復号鍵は無い）ため
       # test:ci に分けている。判定ロジックは scripts/ci/turbo-scope.sh 参照。
       # --passWithNoTests：テストのファイルが shard の数より少ない package では、vitest が --shard を拒み、
-      # 0 件になった shard も失敗にするため
+      # 0 件になった shard も失敗にするため。これでテストのファイルが 1 件も無い package も通るので、shard 1 の
+      # ログで見つけて落とす（vitest は 1 件以上ある package では、shard 1 に必ず 1 件以上を割り当てる）
       - name: Run tests
-        run: >-
-          scripts/ci/turbo-scope.sh test:ci 'docker-compose\.yaml' 'infra/'
-          -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --passWithNoTests
+        run: |
+          scripts/ci/turbo-scope.sh test:ci 'docker-compose\.yaml' 'infra/' \
+            -- --shard="${SHARD_INDEX}/${SHARD_COUNT}" --passWithNoTests 2>&1 | tee "${RUNNER_TEMP}/test.log"
+          if [ "${SHARD_INDEX}" = 1 ] && grep "No test files found" "${RUNNER_TEMP}/test.log"; then
+            echo "::error::テストのファイルが 1 件も無い package がある（上の No test files found の行）"
+            exit 1
+          fi
         env:
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           DATABASE_URL: postgresql://postgres:password@localhost:5432/tech-english_test
           REDIS_URL: redis://localhost:6379/1
+          SHARD_COUNT: ${{ strategy.job-total }}
+          SHARD_INDEX: ${{ matrix.shard }}
           # 手元（JST）と同じタイムゾーンで流す。UTC では、列を通らない Date を SQL に渡したときの時差のずれがテストで見えないため
           TZ: Asia/Tokyo
 
