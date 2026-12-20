@@ -64,7 +64,6 @@ const renderView = (props: Partial<Parameters<typeof ExerciseView>[0]> = {}) => 
       choiceOrder={ORDER}
       exercise={CHOICE}
       feedback={null}
-      isNextPrimary
       isRetry={false}
       nextLabel="次の問題へ"
       sendStatus="idle"

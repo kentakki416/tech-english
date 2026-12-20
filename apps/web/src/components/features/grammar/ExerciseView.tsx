@@ -32,7 +32,6 @@ export function ExerciseView({
   choiceOrder,
   exercise,
   feedback,
-  isNextPrimary,
   isRetry,
   nextLabel,
   sendStatus,
@@ -47,7 +46,6 @@ export function ExerciseView({
   choiceOrder: readonly number[]
   exercise: GrammarPublicExercise
   feedback: Feedback | null
-  isNextPrimary: boolean
   isRetry: boolean
   nextLabel: string
   sendStatus: SendStatus
@@ -207,7 +205,7 @@ export function ExerciseView({
         {feedback && `${feedback.result.is_correct ? "正解" : "不正解"}。正しい答えは ${describeGrammarAnswer({ answer: feedback.result.correct_answer, choiceOrder, exercise })} です`}
       </p>
       {feedback ? (
-        <ExerciseFeedback choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} isNextPrimary={isNextPrimary} nextLabel={nextLabel} onNext={onNext} />
+        <ExerciseFeedback choiceOrder={choiceOrder} exercise={exercise} feedback={feedback} nextLabel={nextLabel} onNext={onNext} />
       ) : sendStatus === "failed" ? (
         <div className="mt-5 flex flex-wrap items-center gap-3 rounded-control border border-wrong px-4 py-3" role="alert">
           <p className="text-sm text-fg">送れませんでした。通信を確かめてもう一度送ってください</p>

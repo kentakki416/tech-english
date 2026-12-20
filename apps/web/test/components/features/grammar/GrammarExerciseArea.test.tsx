@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
-import type { GrammarPublicExercise, GrammarSectionCompletionStateResponse } from "@repo/api-schema"
+import type { GetGrammarSectionProgressResponse, GrammarPublicExercise, GrammarSectionCompletionStateResponse } from "@repo/api-schema"
 
 import { GrammarExerciseArea } from "@/components/features/grammar/GrammarExerciseArea"
 
@@ -56,23 +56,25 @@ const buildAnsweredResult = ({ completion, isCorrect }: { completion: GrammarSec
   status: "answered",
 })
 
+const NOT_ANSWERED_PROGRESS: GetGrammarSectionProgressResponse = {
+  completed_at: null,
+  completion: { can_complete: false, retry_exercise_keys: [], unanswered_exercise_keys: [CHOICE.key] },
+  exercises: [],
+  section_key: SECTION_KEY,
+}
+
 /**
- * GrammarExerciseArea を、設問 1 問（CHOICE）にまだ答えていない未完了の節で描く
+ * GrammarExerciseArea を、設問 1 問（CHOICE）の節の自分の進み progress で描く
  */
-const renderArea = () => render(
+const renderArea = (progress: GetGrammarSectionProgressResponse) => render(
   <GrammarExerciseArea
-    completedDateLabel={null}
+    completedDateLabel={progress.completed_at === null ? null : "12月1日"}
     exercises={[CHOICE]}
     isNextGradedTest={false}
     learnerId={1}
     next={{ href: "/grammar/passive-voice/tenses-and-modals", label: "次の節へ" }}
     nextUp={{ label: "1-2 時制と助動詞の付いた受動態", minutes: 9 }}
-    progress={{
-      completed_at: null,
-      completion: { can_complete: false, retry_exercise_keys: [], unanswered_exercise_keys: [CHOICE.key] },
-      exercises: [],
-      section_key: SECTION_KEY,
-    }}
+    progress={progress}
     sectionLabel="1-1"
     sectionMinutes={9}
     xpTotal={null}
@@ -99,35 +101,57 @@ describe("GrammarExerciseArea", () => {
   })
 
   describe("正常系", () => {
-    it("最後の問いに答えた直後（帯の「次へ」を押す前）から「この節を完了する」を押せ、押すと完了を記録する", async () => {
+    it("最後の問いに答えた直後は、帯のボタンが「この節を完了する」になり、押すと完了を記録する", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
       completeAction.mockResolvedValueOnce(COMPLETED)
       const user = userEvent.setup()
-      renderArea()
+      renderArea(NOT_ANSWERED_PROGRESS)
 
       await answerOnlyExercise(user)
-      const completeButton = screen.getByRole<HTMLButtonElement>("button", { name: "この節を完了する" })
-      expect(completeButton.disabled).toBe(false)
       /**
-       * 押せる主要ボタンは「この節を完了する」の 1 つだけ
+       * 帯のボタンは出たときにフォーカスを受けるので、フォーカスがあれば帯の中のボタン。getByRole で、下の完了のボタンと 2 つ並んでいないことも見る
        */
-      expect(screen.getByRole("button", { name: /^次へ/ }).className).not.toContain("bg-primary")
+      const completeButton = screen.getByRole("button", { name: /この節を完了する/ })
+      expect(document.activeElement).toBe(completeButton)
+      expect(screen.queryByRole("button", { name: /^次へ/ })).toBeNull()
 
       await user.click(completeButton)
 
+      expect(completeAction).toHaveBeenCalledTimes(1)
       expect(completeAction).toHaveBeenCalledWith(SECTION_KEY, expect.objectContaining({ client_activity_id: expect.any(String) }))
       expect(await screen.findByText("完了の区画")).toBeTruthy()
     })
 
-    it("間違えた問題が残るときは、帯が出ていても「この節を完了する」を押せず、理由の文を出す", async () => {
+    it("1 回目の最後の答えが不正解で解き直しが残るときは、帯のボタンは解き直しへ進み、「この節を完了する」は押せず理由の文を出す", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: false, retry_exercise_keys: [CHOICE.key], unanswered_exercise_keys: [] }, isCorrect: false }))
       const user = userEvent.setup()
-      renderArea()
+      renderArea(NOT_ANSWERED_PROGRESS)
 
       await answerOnlyExercise(user)
 
+      expect(screen.getByRole("button", { name: /^間違えた問題を解き直す/ })).toBeTruthy()
       expect(screen.getByRole<HTMLButtonElement>("button", { name: "この節を完了する" }).disabled).toBe(true)
       expect(screen.getByText("間違えた 1 問をもう一度解くと完了できます")).toBeTruthy()
+    })
+
+    it("完了済みの節をもう一度解くときは、最後の帯のボタンは「解き終える」のままで、完了を送らない", async () => {
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
+      const user = userEvent.setup()
+      renderArea({
+        completed_at: "2026-12-01T00:00:00.000Z",
+        completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] },
+        exercises: [],
+        section_key: SECTION_KEY,
+      })
+
+      await user.click(screen.getByRole("button", { name: "もう一度解く" }))
+      await answerOnlyExercise(user)
+
+      expect(screen.queryByRole("button", { name: /この節を完了する/ })).toBeNull()
+      await user.click(screen.getByRole("button", { name: /^解き終える/ }))
+
+      expect(screen.getByText("解き終えました")).toBeTruthy()
+      expect(completeAction).not.toHaveBeenCalled()
     })
   })
 })

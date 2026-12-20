@@ -129,7 +129,16 @@ export function GrammarExerciseArea({
   const shownPhase = flow.kind === "answering" ? flow.phase : flow.kind === "feedback" ? flow.feedback.phase : null
   const completionBlocker = describeCompletionBlocker(session.completion)
   const listedRecords = listAnsweredRecords({ exerciseKeys, flow, records: session.records })
-  const isNextLinkPrimary = flow.kind === "completed" || flow.kind === "review_done"
+  const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
+  const isLastFeedback = flow.kind === "feedback" && canComplete
+
+  /**
+   * 最後の答えの帯を閉じて、節の完了を記録する
+   */
+  const closeLastFeedbackAndComplete = () => {
+    session.goNext()
+    void session.complete()
+  }
 
   return (
     <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
@@ -155,15 +164,14 @@ export function GrammarExerciseArea({
             choiceOrder={choiceOrders.get(shownExercise.key) ?? []}
             exercise={shownExercise}
             feedback={flow.kind === "feedback" ? flow.feedback : null}
-            /**
-             * 最後の帯では「この節を完了する」を主要ボタンにし、押せる主要ボタンを 1 つにする
-             */
-            isNextPrimary={!canComplete}
             isRetry={shownPhase === "retry"}
-            nextLabel={flow.kind === "feedback" ? flow.nextLabel : ""}
+            /**
+             * 最後の帯では、帯のボタンで完了する。375px では帯の下にある完了のボタンが答えた直後の画面に入らないため
+             */
+            nextLabel={isLastFeedback ? "この節を完了する" : flow.kind === "feedback" ? flow.nextLabel : ""}
             sendStatus={session.sendStatus}
             shouldFocusPrompt={session.hasAdvanced}
-            onNext={session.goNext}
+            onNext={isLastFeedback ? closeLastFeedbackAndComplete : session.goNext}
             onResend={session.resendAnswer}
             onSubmit={session.submitAnswer}
           />
@@ -182,21 +190,26 @@ export function GrammarExerciseArea({
 
       <div className="mt-6">
         {progress.completed_at !== null ? (
-          <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextLinkPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
+          <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
         ) : (
           <>
-            <Button
-              ref={completeButtonRef}
-              aria-describedby={completionBlocker ? COMPLETE_BLOCKER_ID : undefined}
-              className="w-full sm:w-auto"
-              disabled={!canComplete}
-              isBusy={session.completeStatus === "sending"}
-              size="lg"
-              variant="primary"
-              onClick={() => void session.complete()}
-            >
-              {session.completeStatus === "sending" ? "記録しています" : "この節を完了する"}
-            </Button>
+            {/**
+              * 帯の「この節を完了する」と主要ボタンが 2 つ並ばないよう、最後の帯が出ている間は出さない
+              */}
+            {!isLastFeedback && (
+              <Button
+                ref={completeButtonRef}
+                aria-describedby={completionBlocker ? COMPLETE_BLOCKER_ID : undefined}
+                className="w-full sm:w-auto"
+                disabled={!canComplete}
+                isBusy={session.completeStatus === "sending"}
+                size="lg"
+                variant="primary"
+                onClick={() => void session.complete()}
+              >
+                {session.completeStatus === "sending" ? "記録しています" : "この節を完了する"}
+              </Button>
+            )}
             {completionBlocker && <p className="mt-2 text-[13px] text-fg-muted" id={COMPLETE_BLOCKER_ID}>{completionBlocker}</p>}
             {session.completeStatus === "failed" && (
               <p className="mt-2 text-[13px] text-wrong" role="alert">完了を記録できませんでした。もう一度押してください</p>
