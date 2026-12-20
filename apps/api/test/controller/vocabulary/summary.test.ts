@@ -206,7 +206,7 @@ describe("GET /api/vocabulary/summary", () => {
     it.each([
       ["除くと上限の 1 枚手前", PLAN_LIMITS.vocabularyCards - 1, 1, null],
       ["除いても上限ちょうど", PLAN_LIMITS.vocabularyCards, 0, { limit: PLAN_LIMITS.vocabularyCards }],
-    ])("Free で覚えた単語が 1 枚あり、覚えた単語を%s（%d 枚）なら、カードの使った数に覚えた単語を数えず、今日出す新しい単語は %d 語（境界値）", async (_label, cardCount, todayNewCount, blockingCardLimit) => {
+    ])("Free で覚えた単語が 1 枚あり、覚えた単語を%s（%d 枚）なら、カードの使った数に覚えた単語を数えず、今日出す新しい単語は %d 語。上限ちょうどならカードの数の上限で止める（境界値）", async (_label, cardCount, todayNewCount, blockingCardLimit) => {
       const { token, user } = await createTestUser()
       const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
       await insertLookedUpWords(read.attempt, 12)

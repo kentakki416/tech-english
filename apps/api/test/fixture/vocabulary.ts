@@ -121,7 +121,7 @@ export const insertVocabularyCards = async (userId: number, count: number) => {
 }
 
 /**
- * 覚えた単語（段階が VOCABULARY_MASTERED_STAGE）のカードを count 枚まとめて入れる。見出し語は mastered{番号} で出題の候補に無い
+ * 覚えた単語のカードを count 枚まとめて入れる。見出し語は mastered{番号} で出題の候補に無い
  */
 export const insertMasteredVocabularyCards = async (userId: number, count: number) =>
   testDb
