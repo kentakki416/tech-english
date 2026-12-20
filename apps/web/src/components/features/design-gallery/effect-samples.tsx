@@ -61,7 +61,7 @@ function ReadingCompletionStats({ results }: { results: boolean[] }) {
 }
 
 /**
- * 読解の結果の完了の区画（CompletionHero）を、5 問の正誤（results）で、押せず読み上げない見本として出す
+ * 読解の結果の完了の区画（CompletionHero）を、5 問の正誤（results）で、中へ focus が移らず読み上げない見本として出す
  */
 function ReadingCompletionHero({ results }: { results: boolean[] }) {
   return (
@@ -131,7 +131,7 @@ function OpeningFireflyCages() {
 export const EFFECT_SAMPLES: readonly EffectSample[] = [
   {
     id: "completion-hero-all",
-    description: "読解の結果の一番上（5 問中 5 問正解）。ルミ・見出し・一言・札・連続日数が 1.5 秒以内に順に出て、押すと最後の状態に飛ぶ。見本では効果音を鳴らさず、中は押せず読み上げない",
+    description: "読解の結果の一番上（5 問中 5 問正解）。ルミ・見出し・一言・札・連続日数が 1.5 秒以内に順に出て、押すと最後の状態に飛ぶ。見本では効果音を鳴らさず、中へ focus が移らず読み上げない",
     reducedMotionAppearance: "順に出さずに最後の状態で出す。ルミは静止画で、数えずに最後の数を出す",
     render: () => <ReadingCompletionHero results={[true, true, true, true, true]} />,
     title: "完了の区画（全問正解）",
