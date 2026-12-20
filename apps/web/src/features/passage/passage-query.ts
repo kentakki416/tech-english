@@ -1,7 +1,7 @@
 import { type GetPassageListQueryString, getPassageListQueryStringSchema } from "@repo/api-schema"
 
 /**
- * 問題一覧の絞り込みと URL のクエリの変換。Client Component の絞り込みからも使うので `server-only` を付けない
+ * 読解の一覧の絞り込みと URL のクエリの変換。Client Component の絞り込みからも使うので `server-only` を付けない
  */
 
 /**
@@ -16,7 +16,7 @@ export type PassageFilterQuery = {
 export type PassageListSort = GetPassageListQueryString["sort"]
 
 /**
- * 問題一覧の頁の URL が持つ条件（絞り込みと並べ替え）
+ * 読解の一覧の頁の URL が持つ条件（絞り込みと並べ替え）
  */
 export type PassageListCondition = PassageFilterQuery & { sort: PassageListSort }
 
@@ -39,13 +39,13 @@ export const DEFAULT_PASSAGE_LIST_CONDITION: PassageListCondition = {
 }
 
 /**
- * 問題一覧の絞り込みの条件が、1 つでも付いているかを返す
+ * 読解の一覧の絞り込みの条件が、1 つでも付いているかを返す
  */
 export const isPassageFilterActive = (filter: PassageFilterQuery): boolean =>
   filter.unattemptedOnly || filter.difficulty.length > 0 || filter.tag.length > 0
 
 /**
- * 画面の URL のクエリを、問題一覧の絞り込みと並べ替えの条件にする。同じ名前のクエリが複数あれば最初の値を使い、
+ * 画面の URL のクエリを、読解の一覧の絞り込みと並べ替えの条件にする。同じ名前のクエリが複数あれば最初の値を使い、
  * 検証に失敗したら絞り込みなし・新しい順（DEFAULT_PASSAGE_LIST_CONDITION）にする
  */
 export const parsePassageSearchParams = (
@@ -85,7 +85,7 @@ export const buildPassageSearchParams = (query: PassageListQuery): URLSearchPara
 }
 
 /**
- * 問題一覧の頁の URL を、絞り込みと並べ替えの条件をクエリに付けて作る
+ * 読解の一覧の頁の URL を、絞り込みと並べ替えの条件をクエリに付けて作る
  */
 export const buildPassageListPath = (condition: PassageListCondition): string => {
   const queryString = buildPassageSearchParams(condition).toString()

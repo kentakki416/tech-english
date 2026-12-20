@@ -18,7 +18,7 @@ const toggleItem = <T,>(items: T[], item: T): T[] =>
   items.includes(item) ? items.filter(value => value !== item) : [...items, item]
 
 /**
- * 問題一覧の絞り込み（難易度・未挑戦のみ・技術タグ）の札と、件数・並べ替えを表示する。押したらすぐ URL のクエリを書き換えて一覧を取り直し（適用ボタンは無い）、
+ * 読解の一覧の絞り込み（難易度・未挑戦のみ・技術タグ）の札と、件数・並べ替えを表示する。押したらすぐ URL のクエリを書き換えて一覧を取り直し（適用ボタンは無い）、
  * 取り直している間は children（一覧）を薄くする
  */
 export function PassageFilters({
