@@ -116,7 +116,7 @@ export type GoalProgressView = Pick<UserGoal, "goalText" | "targetDate"> & {
 export type WeeklyStudyPlanView = Pick<StudySchedule, "dailyMinutes"> & { days: StudyPlanDay[] }
 
 /**
- * 今週の週のミッション。missions は課題ごとの進み（WEEKLY_MISSION_KINDS の順）で、rescueEarned は達成で救済が増えたか（未達成なら false）
+ * 今週の週のミッション。missions は listWeeklyMissionItems で出した課題ごとの進みで、rescueEarned は達成で救済が増えたか（未達成なら false）
  */
 export type WeeklyMissionView = Pick<WeeklyMission, "rescueEarned"> & { isCompleted: boolean; missions: WeeklyMissionItem[] }
 
