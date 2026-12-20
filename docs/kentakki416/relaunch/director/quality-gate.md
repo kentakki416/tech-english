@@ -98,6 +98,8 @@ flowchart TD
 
 ## C UI / UX
 
+対応するブラウザは、特商法の表記の「動作環境」と同じ（Q32）：パソコンは最新版の Chrome・Edge・Firefox・Safari、スマートフォンは最新版の Safari（iOS）・Chrome（Android）。
+
 ### C-1 すべての画面に共通
 
 | # | 対象 | 必須 / 推奨 | 合格の基準 | 確かめ方 |

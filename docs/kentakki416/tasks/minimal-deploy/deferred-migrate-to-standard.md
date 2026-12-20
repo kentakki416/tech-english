@@ -81,4 +81,5 @@ Queue の実装は minimal も prd も BullMQ なので、アプリの設定は�
 - [ ] `env/min` の destroy 前に、PlanetScale の最終バックアップを取得した
 - [ ] PlanetScale のデータベースを削除し、課金が止まったことを確認した
 - [ ] Upstash のデータベースを削除し、課金が止まったことを確認した
+- [ ] web のプライバシーポリシー（`apps/web/src/content/legal/privacy.md`）の委託先の表（PlanetScale・Upstash の行）・外的環境・安全管理措置の「技術の管理」を prd の構成に合わせて直した。prd の ElastiCache は TLS も認証も無い（`redis://`）ので、TLS と AUTH を入れるか、文面と合うかを確かめた（D227）
 - [ ] GitHub Environment `min` と `deploy-aws-min.yml` を残すかを決めた（再び minimal に戻す可能性が無ければ削除する）
