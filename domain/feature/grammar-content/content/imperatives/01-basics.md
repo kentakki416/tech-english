@@ -49,6 +49,7 @@ exercises:
       - "過去の出来事を表す動詞：イメージをビルドした"
       - "後ろの名詞を説明する語：ビルド用のイメージ"
     answer: 0
+    hint_ja: "「見分け方：文の頭の動詞に -s が付いていない」の「気をつけること」を当てはめる。`Build` に -s や -ed が付いているかと、すぐ後ろの `the image` が文の中で何に当たるかを順に考える。"
     explanation_ja: "Build には -s も -ed も付いておらず、文の頭にあり、すぐ後ろに the image（何を）が続く。主語の無い、動詞の原形で始まる文なので命令形で、「イメージをビルドする」という手順。主語になる名詞なら Build fails ... のように後ろに動詞が来るはず。過去なら Built になる。the image の前に the があるので、Build が image を説明しているのでもない。"
     mistake_ja: "Build を名詞の「ビルド」と読みやすい。文の頭の語のすぐ後ろに「何を」（the image）が続いていたら、命令形の動詞を疑う。"
   - key: restart-form
@@ -58,6 +59,7 @@ exercises:
     sentence: "____ the server after you change the port."
     choices: ["Restarts", "Restarted", "Restart", "Restarting"]
     answer: 2
+    hint_ja: "空所の前に主語があるかを先に確かめる。主語の無い文の頭に来る動詞の形を、「動詞から始まる文は『やること』」で見直す。"
     explanation_ja: "手順の文は、主語を書かずに動詞の原形で始める。Restarts は主語が 1 つのときの現在形なので、主語の無い文の頭には来ない。Restarted は過去の形。Restarting は -ing の形で、単独では文の動詞にならない。"
     mistake_ja: "日本語の「再起動します」につられて -s を付けやすい（Restarts）。主語の無い手順の文に -s は付かない。"
   - key: commit-remove-tests
@@ -67,6 +69,7 @@ exercises:
     tokens: ["the", "tests", "Remove", "parser", "old", "for"]
     answers:
       - ["Remove", "old", "tests", "for", "the", "parser"]
+    hint_ja: "「コミットメッセージも命令形」の例文 `Add retry logic to the upload client` と同じ順に組む。文の頭に来る語を決めてから、「何を」と、それを説明するかたまりの順を考える。"
     explanation_ja: "コミットメッセージの 1 行目は、動詞の原形から始める。Remove（消す）→ 何を old tests（古いテスト）→ for the parser（パーサー用の）の順。"
     mistake_ja: "日本語の「パーサーの」を先に置いて for the parser から始めたくなるが、英語では「何の」を表す for のかたまりを tests の後ろに置く。文の頭は大文字の Remove。"
   - key: open-terminal
@@ -76,6 +79,7 @@ exercises:
     prompt_ja: "（ ）の動詞を、手順の文として正しい形にして空所に入れてください（1 語）。"
     sentence: "____ (open) a terminal and go to the project folder."
     accepted: ["open"]
+    hint_ja: "「動詞から始まる文は『やること』」で、手順の文の頭に来る動詞の形を見直す。`and` の後ろの `go` の形も手がかりになる。"
     explanation_ja: "読む人にやることを伝える手順の文なので、主語を書かずに動詞の原形 Open で始める。and の後ろの go も同じ命令形。"
     mistake_ja: "opens や opened にしやすい。後ろの go が原形なのも手がかりで、and でつながる 2 つの動詞は同じ形にそろう。"
 ---

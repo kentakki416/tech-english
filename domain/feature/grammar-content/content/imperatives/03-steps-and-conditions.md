@@ -56,6 +56,7 @@ exercises:
       - "過去にしたことを表している（パスワードをリセットした）"
       - "文の主語になっている（パスワードをリセットすることが〜）"
     answer: 0
+    hint_ja: "「手順の文は『前置き + やること』」の「気をつけること」を見る。カンマの前と後ろのどちらに、手を動かす動詞があるかを考える。"
     explanation_ja: "To + 動詞の原形で始まり、カンマで区切られた前置きは「〜するには」という目的。やること（命令形）はカンマの後ろの click（押す）。過去を表す形はどこにも無く、カンマの後ろに続くのは主語のための動詞ではなく命令形の click なので、主語でもない。"
     mistake_ja: "文の頭の動詞を命令形だと思い、「リセットしなさい」と読みやすい。To が付いているか、カンマの後ろにもう 1 つ動詞の原形があるかを見る。"
   - key: once-migration
@@ -70,6 +71,7 @@ exercises:
       - "マイグレーションが終わったら、古いテーブルを消す"
       - "マイグレーションが失敗したら、古いテーブルを消す"
     answer: 2
+    hint_ja: "「順番を表す Once と then」で、文の頭の `Once` の意味を確かめる。そのうえで、`completes` と `drop` のどちらが先に起きるかを考える。"
     explanation_ja: "Once ...,（〜したら、〜し終えたら）が前置きで、やることは drop the old table（古いテーブルを消す。SQL の DROP と同じ言葉）。順番はマイグレーションの完了 → テーブルを消す。「一度だけ実行し」は once を「一度」と読んだ誤り、「古いテーブルを消してから」は順番が逆、「失敗したら」は completes（終わる）を失敗と取り違えている。"
     mistake_ja: "once を「一度」とだけ覚えていると、「マイグレーションを一度だけ実行し」のように読む。文の頭の Once の後ろに主語と動詞が続いていたら、「〜したら」。"
   - key: if-needed-timeout
@@ -79,6 +81,7 @@ exercises:
     tokens: ["the", "timeout", "If", "config", "increase", "file", "in", "needed,", "the"]
     answers:
       - ["If", "needed,", "increase", "the", "timeout", "in", "the", "config", "file"]
+    hint_ja: "図の `To install the dependencies, run npm install.` と同じく、カンマの付いた語で前置きを区切ってから、やること（動詞 + 何を）を組む。「設定ファイルで」に当たるかたまりの置き場所は、やることを組んでから考える。"
     explanation_ja: "If needed,（必要なら）を前置きにし、カンマの後ろに命令形の increase（増やす、長くする）を置く。何を the timeout、どこで in the config file の順。"
     mistake_ja: "日本語の「設定ファイルで」につられて in the config file を increase の前に置きやすい。英語では、やること（動詞 + 何を）を先に書き、場所は後ろに回す。"
   - key: if-port-in-use
@@ -88,6 +91,7 @@ exercises:
     prompt_ja: "（ ）の動詞を、手順の文として正しい形にして空所に入れてください（1 語）。"
     sentence: "If the port is already in use, ____ (change) `PORT` in your `.env` file."
     accepted: ["change"]
+    hint_ja: "カンマの前の `If` のかたまりと、カンマの後ろを分けて読む。カンマの後ろに主語があるかを確かめ、「手順の文は『前置き + やること』」の表の例と同じ形にする。"
     explanation_ja: "If ...,（〜なら）の後ろは、読む人がやること（命令形）なので動詞の原形 change。条件に当てはまる人だけがやる手順。"
     mistake_ja: "前半の is や、主語のある文の感覚につられて changes としやすい。カンマの後ろに主語が無ければ、動詞は原形。"
 ---
