@@ -160,6 +160,12 @@ describe("buildGrammarCatalog", () => {
       expect(findErrorCodes(files)).toEqual([])
     })
 
+    it("空所が 1 つの 4 択は、/ を含む選択肢（and/or）も区切らずに通る", () => {
+      const files = replaceInFile(readSampleFiles(), BASICS, ONE_BLANK_CHOICE, ONE_BLANK_CHOICE.replace("\"has thrown\"", "\"throws and/or is thrown\""))
+
+      expect(findErrorCodes(files)).toEqual([])
+    })
+
     it("空所が 2 つの 4 択で、どの選択肢も / で区切った語が 2 つなら通る", () => {
       const files = replaceInFile(readSampleFiles(), BASICS, ONE_BLANK_CHOICE, buildTwoBlankChoice(["cannot be / throws", "cannot be / is thrown", "can be / is thrown", "cannot be / has thrown"]))
 
