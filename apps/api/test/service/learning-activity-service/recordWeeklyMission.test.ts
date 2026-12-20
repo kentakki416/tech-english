@@ -1,4 +1,4 @@
-import { STUDY_WEEKDAYS, type StudySchedule } from "@repo/domain"
+import { filterVisibleGrammarCatalog, STUDY_WEEKDAYS, type StudySchedule } from "@repo/domain"
 
 import { recordWeeklyMission } from "../../../src/service/learning-activity-service"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
@@ -29,6 +29,11 @@ const DEPS = { activity: ACTIVITY, now: NOW, promoProUntil: null, today: TODAY, 
  * 毎日 10 分（週 70 分で段 2。課題は読解 2 問・単語 20 枚・文法 2 つ）
  */
 const EVERY_DAY_10_MINUTES: StudySchedule = { dailyMinutes: 10, weekdays: [...STUDY_WEEKDAYS] }
+
+/**
+ * 公開した章が Pro の章 alpha だけの目録（下書きの章は除く）
+ */
+const PRO_ALPHA_CATALOG = filterVisibleGrammarCatalog(buildGrammarCatalogFixture({ alphaRequiredPlan: "pro" }), { includeDrafts: false })
 
 /**
  * 段 2 の課題に届いた今週の数
@@ -131,7 +136,7 @@ describe("recordWeeklyMission", () => {
 
     it("Pro の購読があれば Pro の章を鍵にせず、文法の残りに数える", async () => {
       const repo = setup()
-      repo.grammarContentRepository.getCatalog.mockResolvedValue(buildGrammarCatalogFixture({ alphaRequiredPlan: "pro" }))
+      repo.grammarContentRepository.getCatalog.mockResolvedValue(PRO_ALPHA_CATALOG)
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription())
 
       await recordWeeklyMission(repo, DEPS)
@@ -145,7 +150,7 @@ describe("recordWeeklyMission", () => {
 
     it("文法の章が今のプランで鍵なら、文法の課題は 0（課題なし）", async () => {
       const repo = setup()
-      repo.grammarContentRepository.getCatalog.mockResolvedValue(buildGrammarCatalogFixture({ alphaRequiredPlan: "pro" }))
+      repo.grammarContentRepository.getCatalog.mockResolvedValue(PRO_ALPHA_CATALOG)
 
       await recordWeeklyMission(repo, DEPS)
 

@@ -642,7 +642,7 @@ const resolveWordLookups = (lookups: WordLookupInput[], glossary: GlossaryEntry[
 /**
  * 挑戦を提出し、結果画面に返す内容を返す。採点は提出時点の設問で行い、かかった時間を壁時計で切り詰め、study_date をユーザーのタイムゾーンで決めて、
  * 挑戦・回答（全設問）・調べた単語の保存と連続学習日数の救済・週のミッションを 1 トランザクションで行い、コミットの後にイベントを送る。提出済みなら保存済みの結果を返す。
- * プランは契約と、全員 Pro の期間の終わり（promoProUntil。無ければ null）から決める
+ * 週のミッションの文法の課題で鍵のかかる章は、契約と全員 Pro の期間の終わり（promoProUntil。無ければ null）から決めたプランで決める
  */
 export const submitAttempt = async (
   input: {
