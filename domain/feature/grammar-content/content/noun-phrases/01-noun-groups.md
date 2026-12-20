@@ -116,7 +116,7 @@ exercises:
 
 ::example{#two-helper-functions}
 
-`These two helper functions` の中心は `functions`（複数）なので、動詞は `look`（-s なし）。名詞がいくつも重なる長い形は、第 14 章でくわしく扱う。
+`These two helper functions` の中心は `functions`（複数）なので、動詞は `look`（-s なし）。名詞がいくつも重なる長い形は、後の章でくわしく扱う。
 
 ## 持ち主を表す形：'s と its
 
