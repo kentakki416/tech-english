@@ -40,6 +40,7 @@ exercises:
     sentence: "Please merge this PR ____ Friday so that it goes into the next release."
     choices: ["until", "by", "since", "with"]
     answer: 1
+    hint_ja: "マージが、金曜までずっと続く動作か、1 回で済ませる動作かを先に考える。この節の「気をつけること」で、2 つの「まで」の違いを確かめる。"
     explanation_ja: "マージは 1 回で終わる動作なので、期限の by（〜までに）を使う。until は「〜までずっと続ける」で、1 回で終わる動作とは合わない。since は「〜から（今まで）」、with は「〜を使って」で、どちらも期限を表さない。"
     mistake_ja: "日本語の「金曜までに」の「まで」から until を選びやすい。until は続く状態（金曜までずっと止まっている など）に使い、「〜までに済ませる」は by。"
   - key: fails-with-timeout
@@ -50,6 +51,7 @@ exercises:
     sentence: "The test fails ____ a timeout error when the network is slow."
     choices: ["by", "for", "of", "with"]
     answer: 3
+    hint_ja: "空所の後ろの `a timeout error` が、失敗の手段か、目的か、どんな結果で失敗したかを表すものかを考える。そのうえで、この節の 3 つの表の「意味」の列と見比べる。"
     explanation_ja: "fail with ~ は「〜という結果で失敗する」。どんなエラーで失敗したかを with の後ろに置く。exit with code 1（コード 1 で終了する）も同じ形。by は手段やする側、for は目的や期間、of は「〜の」を表し、失敗の結果を表す形にならない。"
     mistake_ja: "「タイムアウトのエラーで」の「で」から by を選びやすい。by は「〜によって（手段・する側）」で、失敗の中身を表すときは with。"
   - key: only-for-testing
@@ -61,6 +63,7 @@ exercises:
     answers:
       - ["This", "package", "is", "only", "for", "testing"]
       - ["This", "package", "is", "for", "testing", "only"]
+    hint_ja: "骨組みの「このパッケージは〜だ」を先に組み、「テスト用」に当たる 2 語のかたまりを作る。`only` は、どこに置くと「テストのためだけ」と範囲を絞れるかを考える。"
     explanation_ja: "for testing は「テストのために・テスト用に」。only（〜だけ）は for testing の前にも後ろにも置けて、どちらも「テストのためだけ」という意味になる。"
     mistake_ja: "only を is の前に置いて This package only is ... としやすい。only は、範囲を絞りたいかたまり（for testing）のすぐ前か後ろに置く。"
   - key: increase-by
@@ -69,6 +72,7 @@ exercises:
     prompt_ja: "「テストが不安定なら、タイムアウトを 10 秒延ばしてください（今の値に 10 秒足す）。」という意味になるように、空所に前置詞を 1 語入れてください。"
     sentence: "If the tests are flaky, increase the timeout ____ 10 seconds."
     accepted: ["by"]
+    hint_ja: "問いの「今の値に 10 秒足す」から、10 秒が変えた後の値か、変える量（差）かを先に決める。そのうえで、この節の最初の表の「意味」の列で確かめる。"
     explanation_ja: "増やす・減らす量（差）は by で表す。increase by 10 seconds は「10 秒延ばす」。to を使った increase the timeout to 10 seconds は「タイムアウトを 10 秒にする」という別の意味になる。"
     mistake_ja: "by と to を取り違えやすい。by は差（どれだけ変えるか）、to は変えた後の値（いくつにするか）。リリースノートの reduced by 40%（40% 減らした）も差を表す。"
 ---

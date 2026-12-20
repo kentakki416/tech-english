@@ -50,6 +50,7 @@ exercises:
     sentence: "The behavior of this function depends ____ the environment."
     choices: ["on", "in", "of", "at"]
     answer: 0
+    hint_ja: "空所の前の `depends` に注目する。日本語の「環境に」の「に」から選ばず、「組で覚える前置詞」で、動詞と組んで「〜による・〜で変わる」になる形を確かめる。"
     explanation_ja: "depend は on と組んで depend on ~（〜による・〜で変わる）になる。この組み合わせは決まっていて、in・of・at は depend の後ろに来ない。"
     mistake_ja: "日本語の「環境に依存する」の「に」から in や at を選びやすい。depend の後ろの前置詞は on と組で覚える。"
   - key: consists-of
@@ -59,6 +60,7 @@ exercises:
     sentence: "Each entry consists ____ a key and a value."
     choices: ["in", "with", "of", "from"]
     answer: 2
+    hint_ja: "「各項目はキーと値でできている」という意味の組を考える。日本語の「で」から選ばず、「組で覚える前置詞」の表で `consist` と組む語を確かめる。"
     explanation_ja: "consist of ~ は「〜でできている」。Each entry consists of a key and a value は「各項目はキーと値でできている」。consist with・consist from とは言わない。consist in は「（本質が）〜にある」という別の意味の硬い言い方で、ここには合わない。"
     mistake_ja: "「〜で」から with を選びやすい。「〜でできている」の consist は of と組で覚える。"
   - key: list-of-changed-files
@@ -69,6 +71,7 @@ exercises:
     tokens: ["changed", "shows", "of", "The", "list", "files", "command", "a"]
     answers:
       - ["The", "command", "shows", "a", "list", "of", "changed", "files"]
+    hint_ja: "和文の「変更されたファイルの一覧」の中心の名詞がどれかを先に決める。この節の最初の図と「of：後ろから前の名詞を説明する」の表で、中心の名詞と of の順を確かめる。"
     explanation_ja: "a list of changed files は「変更されたファイルの一覧」。A of B は「B の A」で、日本語とは順番が逆になる。中心の名詞（list）が先に来て、of 以下が中身を説明する。"
     mistake_ja: "日本語の「変更されたファイルの → 一覧」の順につられて、changed files of a list と並べやすい。of の前に「一覧」、後ろに「何の」を置く。"
   - key: specific-to
@@ -77,6 +80,7 @@ exercises:
     prompt_ja: "空所に前置詞を 1 語入れてください。"
     sentence: "This option is specific ____ Windows and is ignored on other platforms."
     accepted: ["to"]
+    hint_ja: "`specific` は、後ろに来る前置詞が決まっている形容詞。「Windows 向けの」の「向け」から選ばず、「組で覚える前置詞」の表で `specific` と組む語を確かめる。"
     explanation_ja: "specific to ~ は「〜に特有の・〜だけの」。This option is specific to Windows は「このオプションは Windows だけのもの」。後半の is ignored on other platforms（ほかの環境では無視される）とつながる。"
     mistake_ja: "「Windows 向けの」から for を入れやすい。specific は to と組で使う。"
 ---

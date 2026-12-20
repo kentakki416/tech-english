@@ -44,6 +44,7 @@ exercises:
       - "1 回のリクエストで、少なくとも 50 件を返す"
       - "50 回リクエストした後に、結果を返す"
     answer: 1
+    hint_ja: "`up to` の後ろが `date` か数かを先に見る。この節の最後の「気をつけること」で、その場合の読み方を確かめる。"
     explanation_ja: "up to + 数は「最大〜まで」。50 件より少ないこともある。「ちょうど 50 件」は exactly 50、「少なくとも 50 件」は at least 50 の意味。per request は「1 回のリクエストごとに」。"
     mistake_ja: "up to を「〜まで達する」と考えて、いつも 50 件返ると読みやすい。up to は上限を表すだけで、それより少ない場合も含む。"
   - key: job-on-failure
@@ -53,6 +54,7 @@ exercises:
     sentence: "The job is retried automatically ____ failure."
     choices: ["at", "in", "by", "on"]
     answer: 3
+    hint_ja: "`failure`（失敗）が、時刻のような 1 点か、起きる出来事かを考える。この節の最初の見出しの表で、出来事を表す名詞の前に付く前置詞を確かめる。"
     explanation_ja: "on + 出来事を表す名詞で「〜のとき（〜が起きたら）」。on failure は「失敗したときに」。onClick・onError のような、イベントの処理の名前と同じ考え方。at failure・in failure・by failure とは言わない。"
     mistake_ja: "「失敗のときに」の「とき」を時の 1 点と考えて at を選びやすい。出来事が起きたときの「〜のとき」は on。"
   - key: out-of-date
@@ -62,6 +64,7 @@ exercises:
     sentence: "Your local copy is ____ date. Run `git pull` to get the latest changes."
     choices: ["out of", "up to", "in case of", "instead of"]
     answer: 0
+    hint_ja: "後ろの文の `git pull` で何をしようとしているかから、手元のコピーが最新か古いかを先に決める。「そのほかの決まった言い方」の表で、`date` の前に付く言い方を見比べる。"
     explanation_ja: "後ろの文で「最新の変更を取ってくるために git pull を実行する」と言っているので、手元のコピーは古い。out of date は「古くなった・最新でない」。up to date は反対の「最新の」で、後ろの文と合わない。in case of・instead of は date の前に置いても意味を成さない。"
     mistake_ja: "date の前の言い方として up to date の方をよく見るので、そちらを選びやすい。前後の文から、最新か古いかを決める。"
   - key: in-case-of-error
@@ -71,6 +74,7 @@ exercises:
     tokens: ["retry", "case", "error,", "In", "the", "of", "an", "job"]
     answers:
       - ["In", "case", "of", "an", "error,", "retry", "the", "job"]
+    hint_ja: "カンマの付いた語までを「エラーの場合は」のかたまりにし、その後ろに命令の文を続ける。「そのほかの決まった言い方」の表で、「〜の場合は」に当たる 3 語の順を確かめる。"
     explanation_ja: "in case of ~ は「〜の場合は」。In case of an error, で条件を先に言い、カンマの後ろに命令の文 retry the job（ジョブをやり直す）を続ける。"
     mistake_ja: "in case of の of を落としたり、case と of の順を崩したりしやすい。in case of は 3 語で 1 つのかたまり。"
   - key: return-instead-of
@@ -79,6 +83,7 @@ exercises:
     prompt_ja: "「結果が無いときは、`null` の代わりに空のリストを返す」という意味になるように、空所に 1 語入れてください。"
     sentence: "Return an empty list ____ of `null` when there are no results."
     accepted: ["instead"]
+    hint_ja: "空所の後ろに `of` があることに注目する。「そのほかの決まった言い方」の表で、of と組んで「〜の代わりに」になる語を探す。"
     explanation_ja: "instead of ~ は「〜の代わりに」。instead of null は「null の代わりに」。空所の後ろに of があるので、入るのは instead。"
     mistake_ja: "日本語の「代わりに」から rather を入れたくなるが、rather of とは言わない。「〜の代わりに」は instead of で覚える。"
 ---

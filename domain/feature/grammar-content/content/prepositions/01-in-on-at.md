@@ -43,6 +43,7 @@ exercises:
     sentence: "Environment variables are read ____ runtime, so you don't need to rebuild the app."
     choices: ["at", "in", "on", "by"]
     answer: 0
+    hint_ja: "`runtime`（実行時）が、長さのある期間か、時の流れの中の 1 つの時かを先に考える。そのうえで「3 つの絵で覚える」の表の「時の例」の列で、その絵に当たる前置詞を確かめる。"
     explanation_ja: "runtime（実行時）は、プログラムの流れの中の「1 点」なので at runtime。同じ形に at compile time（コンパイル時に）、at build time（ビルド時に）がある。in runtime・on runtime・by runtime は、この意味では使わない。"
     mistake_ja: "日本語の「実行時に」の「に」から、in を選びやすい。runtime や startup のような「時の 1 点」には at を使う。"
   - key: start-in-10-seconds
@@ -57,6 +58,7 @@ exercises:
       - "ダウンロードは 10 秒後に始まる"
       - "ダウンロードは 10 秒前に始まった"
     answer: 2
+    hint_ja: "`will start` が、もう起きたことか、これから起きることかを先に決める。「in：箱の中」の「気をつけること」で、その場合の in + 時間の長さの読み方を確かめる。"
     explanation_ja: "will start（これから始まる）のように、これから起きることに in + 時間の長さを付けると「今からその時間がたったら」、つまり「〜後に」。「10 秒ごと」は every 10 seconds、「10 秒間だけ」は for 10 seconds、「10 秒前」は 10 seconds ago の意味。"
     mistake_ja: "in を「〜の中で」とだけ覚えていると、「10 秒間だけ続く」と取り違えやすい。期間の「〜の間」は for を使う。"
   - key: app-runs-on-port
@@ -67,6 +69,7 @@ exercises:
     answers:
       - ["The", "app", "runs", "on", "port", "8080", "in", "production"]
       - ["The", "app", "runs", "in", "production", "on", "port", "8080"]
+    hint_ja: "骨組みの「アプリが動く」を先に組む。残りの語で前置詞のかたまりを 2 つ作り、ポートと本番環境が、それぞれ「3 つの絵で覚える」の表のどの絵に当たるかを考える。"
     explanation_ja: "骨組みは The app runs（アプリが動く）。ポートは土台なので on port 8080、本番環境は環境の中なので in production。2 つの前置詞のかたまりは、どちらを先に置いても意味は同じ。"
     mistake_ja: "日本語の「ポート 8080 で」の「で」から、in port 8080 や at port 8080 としやすい。ソフトウェアがポートで待ち受ける・動くときは on を使う。"
   - key: imports-at-top
@@ -76,6 +79,7 @@ exercises:
     prompt_ja: "空所に前置詞を 1 語入れてください。"
     sentence: "Put all import statements ____ the top of the file."
     accepted: ["at"]
+    hint_ja: "`the top of the file` が、ファイル全体という箱か、乗る面か、ファイルの中の 1 か所かを考える。「3 つの絵で覚える」の表の「場所の例」の列で確かめる。"
     explanation_ja: "the top of the file（ファイルの先頭）は、ファイルの中の 1 か所（点）なので at。at the end of the line（行の終わりに）、at the bottom of the page（ページの下に）も同じ。"
     mistake_ja: "「上に」から on を入れやすいが、on the top of は「物の表面の上に乗っている」感じになる。文書やファイルの中の位置は at the top of を使う。"
 ---
