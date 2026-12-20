@@ -1,21 +1,13 @@
-import type {
-  GrammarCatalogBlock,
-  GrammarCatalogChapter,
-  GrammarCatalogExample,
-  GrammarCatalogExercise,
-  GrammarCatalogFigure,
-  GrammarCatalogRun,
-  GrammarCatalogSection,
-  GrammarNoteTone,
+import {
+  GRAMMAR_NOTE_TONE_TITLES,
+  type GrammarCatalogBlock,
+  type GrammarCatalogChapter,
+  type GrammarCatalogExample,
+  type GrammarCatalogExercise,
+  type GrammarCatalogFigure,
+  type GrammarCatalogRun,
+  type GrammarCatalogSection,
 } from "@repo/domain"
-
-/**
- * 確認問題のヒントが「気をつけること」のように注意書きの見出しで本文を指すので、web の注意書きの見出しと同じ名前で出す
- */
-const NOTE_TONE_LABELS: Record<GrammarNoteTone, string> = {
-  pitfall: "気をつけること",
-  tip: "ポイント",
-}
 
 /**
  * 穴埋めの正解に `and/or` のような半角の `/` が入りうるので、正解どうしは全角の ／ で区切る
@@ -88,7 +80,7 @@ const formatBlock = (block: GrammarCatalogBlock): string => {
   case "figure":
     return formatFigure(block.figure)
   case "note":
-    return [`**${NOTE_TONE_LABELS[block.tone]}**`, ...block.blocks.map(formatBlock)]
+    return [`**${GRAMMAR_NOTE_TONE_TITLES[block.tone]}**`, ...block.blocks.map(formatBlock)]
       .join("\n\n")
       .split("\n")
       .map((line) => (line === "" ? ">" : `> ${line}`))
@@ -98,9 +90,17 @@ const formatBlock = (block: GrammarCatalogBlock): string => {
 
 /**
  * 確認問題を、答える前に見てよい項目（問い・場面の説明・文・選択肢や並べ替える語・ヒント）だけの Markdown にする。
- * 正解（answer・answers・accepted）と解説（explanation_ja・mistake_ja）は出さない。見出しは headingLevel 段の `#` で、設問のキーを書く
+ * 正解（answer・answers・accepted）と解説（explanation_ja・mistake_ja）は出さない。見出しは headingLevel 段の `#` で「問 {exerciseNumber}」と書く
  */
-const formatExercise = (exercise: GrammarCatalogExercise, headingLevel: number): string => {
+const formatExercise = ({
+  exercise,
+  exerciseNumber,
+  headingLevel,
+}: {
+  exercise: GrammarCatalogExercise
+  exerciseNumber: number
+  headingLevel: number
+}): string => {
   const questionLines = ((): string[] => {
     switch (exercise.type) {
     case "choice":
@@ -112,7 +112,10 @@ const formatExercise = (exercise: GrammarCatalogExercise, headingLevel: number):
     }
   })()
   return [
-    `${"#".repeat(headingLevel)} ${exercise.key}`,
+    /**
+     * 設問のキーは正解の語で名付けたものが多い（`consists-of` など）ので、見出しにはキーを出さず、画面と同じ「問 N」にする
+     */
+    `${"#".repeat(headingLevel)} 問 ${exerciseNumber}`,
     "",
     ...(exercise.contextJa === null ? [] : [`場面：${exercise.contextJa}`]),
     `問い：${exercise.promptJa}`,
@@ -122,10 +125,10 @@ const formatExercise = (exercise: GrammarCatalogExercise, headingLevel: number):
 }
 
 /**
- * 確認問題の正解を、設問のキーと正解の 1 行にする。4 択は確認問題の出力と同じ 1 から数えた番号と選択肢、並べ替えは語を空白でつないだ文、
- * 穴埋めは正解になる言い方。正解が 2 つ以上なら ANSWER_SEPARATOR で区切る
+ * 確認問題の正解を、「問 {exerciseNumber}」・設問のキー・正解の 1 行にする。4 択は確認問題の出力と同じ 1 から数えた番号と選択肢、
+ * 並べ替えは語を空白でつないだ文、穴埋めは正解になる言い方。正解が 2 つ以上なら ANSWER_SEPARATOR で区切る
  */
-const formatExerciseAnswer = (exercise: GrammarCatalogExercise): string => {
+const formatExerciseAnswer = (exercise: GrammarCatalogExercise, exerciseNumber: number): string => {
   const answer = ((): string => {
     switch (exercise.type) {
     case "choice":
@@ -136,7 +139,7 @@ const formatExerciseAnswer = (exercise: GrammarCatalogExercise): string => {
       return exercise.answers.map((tokens) => tokens.join(" ")).join(ANSWER_SEPARATOR)
     }
   })()
-  return `- ${exercise.key}: ${answer}`
+  return `- 問 ${exerciseNumber}（${exercise.key}）: ${answer}`
 }
 
 /**
@@ -166,19 +169,19 @@ export const formatChapterExercises = (chapter: GrammarCatalogChapter): string =
       section.summary,
       ...section.blocks.map(formatBlock),
       "### 確認問題",
-      ...section.exercises.map((exercise) => formatExercise(exercise, 4)),
+      ...section.exercises.map((exercise, index) => formatExercise({ exercise, exerciseNumber: index + 1, headingLevel: 4 })),
     ]),
     formatTestHeading(chapter),
-    ...chapter.test.exercises.map((exercise) => formatExercise(exercise, 3)),
+    ...chapter.test.exercises.map((exercise, index) => formatExercise({ exercise, exerciseNumber: index + 1, headingLevel: 3 })),
   ].join("\n\n")}\n`
 
 /**
- * 章の確認問題と章末テストの正解だけを、節・章末テストごとに設問のキーと正解の行で並べた Markdown にする（解いた後に照らすため）
+ * 章の確認問題と章末テストの正解だけを、節・章末テストごとに「問 N」・設問のキー・正解の行で並べた Markdown にする（解いた後に照らすため）
  */
 export const formatChapterAnswers = (chapter: GrammarCatalogChapter): string =>
   `${[
     `${formatChapterHeading(chapter)}の正解`,
-    ...chapter.sections.flatMap((section) => [formatSectionHeading(chapter, section), section.exercises.map(formatExerciseAnswer).join("\n")]),
+    ...chapter.sections.flatMap((section) => [formatSectionHeading(chapter, section), section.exercises.map((exercise, index) => formatExerciseAnswer(exercise, index + 1)).join("\n")]),
     formatTestHeading(chapter),
-    chapter.test.exercises.map(formatExerciseAnswer).join("\n"),
+    chapter.test.exercises.map((exercise, index) => formatExerciseAnswer(exercise, index + 1)).join("\n"),
   ].join("\n\n")}\n`

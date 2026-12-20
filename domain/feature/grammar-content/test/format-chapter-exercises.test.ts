@@ -59,7 +59,7 @@ describe("formatChapterExercises", () => {
       expect(formatChapterExercises(replacedChapter)).toBe(formatChapterExercises(chapter))
     })
 
-    it("節の本文の例文と、すべての設問のキー・問い・ヒントが出る", () => {
+    it("節の本文の例文と、すべての設問の問い・ヒントが出る", () => {
       const chapter = buildSampleChapter()
 
       const output = formatChapterExercises(chapter)
@@ -68,31 +68,47 @@ describe("formatChapterExercises", () => {
         expect(output).toContain(`訳：${example.ja}`)
       })
       listChapterExercises(chapter).forEach((exercise) => {
-        expect(output).toContain(`# ${exercise.key}\n`)
         expect(output).toContain(`問い：${exercise.promptJa}`)
         if (exercise.hintJa !== null) expect(output).toContain(`ヒント：${exercise.hintJa}`)
       })
+    })
+
+    it("設問のキーを出さず、節・章末テストごとに 1 から数えた「問 N」の見出しを出す", () => {
+      const chapter = buildSampleChapter()
+
+      const output = formatChapterExercises(chapter)
+
+      listChapterExercises(chapter).forEach((exercise) => {
+        expect(output).not.toContain(exercise.key)
+      })
+      expect(output.split("\n").filter((line) => /^#+ 問 \d+$/.test(line))).toEqual([
+        ...chapter.sections.flatMap((section) => section.exercises.map((_, index) => `#### 問 ${index + 1}`)),
+        ...chapter.test.exercises.map((_, index) => `### 問 ${index + 1}`),
+      ])
     })
   })
 })
 
 describe("formatChapterAnswers", () => {
   describe("正常系", () => {
-    it("見本の章のすべての設問のキーを、正解の行として 1 回ずつ出す", () => {
+    it("見本の章のすべての設問を、節・章末テストごとの「問 N」と設問のキーの正解の行として 1 回ずつ出す", () => {
       const chapter = buildSampleChapter()
 
       const answerLines = formatChapterAnswers(chapter).split("\n").filter((line) => line.startsWith("- "))
 
-      expect(answerLines.map((line) => line.slice(2, line.indexOf(": ")))).toEqual(listChapterExercises(chapter).map((exercise) => exercise.key))
+      expect(answerLines.map((line) => line.slice(0, line.indexOf(": ")))).toEqual([
+        ...chapter.sections.flatMap((section) => section.exercises.map((exercise, index) => `- 問 ${index + 1}（${exercise.key}）`)),
+        ...chapter.test.exercises.map((exercise, index) => `- 問 ${index + 1}（${exercise.key}）`),
+      ])
     })
 
     it("4 択は 1 から数えた番号と選択肢、並べ替えは語をつないだ文（正解が 2 つ以上なら ／ で区切る）、穴埋めは正解になる言い方を出す", () => {
       const output = formatChapterAnswers(buildSampleChapter())
 
-      expect(output).toContain("- endpoint-was-deprecated: 2. was deprecated\n")
-      expect(output).toContain("- not-supported-on-windows: This feature is not supported on Windows yet"
+      expect(output).toContain("- 問 1（endpoint-was-deprecated）: 2. was deprecated\n")
+      expect(output).toContain("- 問 7（not-supported-on-windows）: This feature is not supported on Windows yet"
         + " ／ This feature is not yet supported on Windows ／ This feature is not supported yet on Windows\n")
-      expect(output).toContain("- logs-are-kept: are kept\n")
+      expect(output).toContain("- 問 8（logs-are-kept）: are kept\n")
     })
   })
 })
