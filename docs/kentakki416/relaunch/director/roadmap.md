@@ -975,7 +975,8 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 ### M3-C6 第 6 章「受動態」（`passive-voice`）を公開の手前まで進める（D212 (1)）
 
 - 範囲：`content/passive-voice/**`。判断の表は stepC の M3-C6（used to の見分け方・occur / happen / exist・got deleted が次の節より先に出る・`Fixed a crash.` と `Crash fixed.`）。G5 は `onChange` など
-- 完了条件：M3-C2 と同じ ／ 依存：M3-C0 ／ 並行：✅（マージは M3-C5 の後）
+- 完了条件：M3-C2 と同じ ／ 依存：M3-C0 ／ 並行：✅（`published` に替える PR のマージは M3-C5 の後）
+- **#368 で draft のままマージ済み（2026-12-20 08:20。合格。D223）**。公開は M3-C9 の返事の後
 
 ### M3-C7 第 7 章「前置詞の地図」（`prepositions`）を公開の手前まで進める（D212 (1)）
 
