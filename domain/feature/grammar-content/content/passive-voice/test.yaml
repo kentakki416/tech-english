@@ -64,7 +64,7 @@ exercises:
     tokens: ["the", "returned", "expires", "This", "when", "is", "token", "error"]
     answers:
       - ["This", "error", "is", "returned", "when", "the", "token", "expires"]
-    explanation_ja: "返される側の This error を主語にし、is returned（返される）を続ける。when the token expires（トークンの期限が切れたとき）は後ろに置く。expire（期限が切れる）は「何を」を取らない動詞なので、受動態にせず expires のまま使う。"
+    explanation_ja: "返される側の This error を主語にし、is returned（返される）を続ける。when the token expires（トークンの期限が切れたとき）は後ろに置く。expire（期限が切れる）は、ふつう「何を」を取らない動詞なので、ここでは受動態にせず expires のまま使う。"
     mistake_ja: "日本語の「返される」と「期限が切れた」をどちらも受け身のように感じて、is を token の後ろに置きたくなる。受動態にするのは「返される」の方だけで、is は error の後ろに置く。"
   - key: not-supported-on-windows
     type: reorder
