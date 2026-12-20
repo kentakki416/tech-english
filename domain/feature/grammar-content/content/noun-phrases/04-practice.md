@@ -40,7 +40,7 @@ exercises:
       - "This change removes unused an import."
       - "This change remove an unused import."
     answer: 1
-    hint_ja: "「冠詞を省く場所」の表の「ふつうの文にすると」の列のように、省かれた冠詞を戻す。a か an かは前の節の「a と an は、綴りではなく音で決まる」で、動詞の形は主語が 1 つかどうかで確かめる。"
+    hint_ja: "「冠詞を省く場所」の表の「ふつうの文にすると」の列のように、省かれた冠詞を戻す。a か an かは 2-2 の「a と an は、綴りではなく音で決まる」で、動詞の形は主語が 1 つかどうかで確かめる。"
     explanation_ja: "ふつうの文では、数えられる名詞の単数形 import に冠詞を付ける。unused は「アン」と母音の音で始まるので an。冠詞は形容詞（unused）のさらに前に置く。主語 This change は 1 つなので、動詞は removes。「a unused import」は a と an の誤り、「unused an import」は語順の誤り、「This change remove an unused import.」は -s が無い。"
     mistake_ja: "コミットメッセージの短い形のまま文にすると、冠詞を落とした removes unused import になりやすい。PR の説明や Issue のようなふつうの文では、冠詞を省かない。"
   - key: the-token-refers
@@ -55,7 +55,7 @@ exercises:
       - "前から使っていた古いトークン"
       - "1 つめの文で作った新しいトークン"
     answer: 3
-    hint_ja: "「読み分けのおさらい」の the の行を見直し、前の節の「文の流れを追う：a で出てきて、the で指す」と同じように、前の文から同じ名詞を探す。"
+    hint_ja: "「読み分けのおさらい」の the の行を見直し、2-2 の「文の流れを追う：a で出てきて、the で指す」と同じように、前の文から同じ名詞を探す。"
     explanation_ja: "1 つめの文の a new token で初めて出てきたトークンを、2 つめの文で the token と指している。the は「どれのことか分かる」しるしなので、前の文から同じものを探す。すべてのトークンなら all the tokens、どれでもよい 1 つなら a token になる。古いトークンの話は出てきていない。"
     mistake_ja: "the を読み飛ばすと、「トークンは閉じたら二度と見られない」という一般の話に読んでしまう。the token は、今作ったトークンのこと。"
   - key: work-on-the-branch
@@ -75,7 +75,7 @@ exercises:
     prompt_ja: "空所に a / an / the のどれかを入れてください。"
     sentence: "Open the settings page and click ____ Save button."
     accepted: ["the"]
-    hint_ja: "前の節の「the が付く 4 つの理由」を見直し、設定ページの Save ボタンが、読む人にとって「どれのことか分かる」ものかを考える。"
+    hint_ja: "2-2 の「the が付く 4 つの理由」を見直し、設定ページの Save ボタンが、読む人にとって「どれのことか分かる」ものかを考える。"
     explanation_ja: "設定ページの Save ボタンは、その画面に 1 つだけあるもので、どれのことか読む人にも分かる。場面で 1 つに決まるので the。"
     mistake_ja: "初めて出てくる語だから a、と考えやすい。初めて出てきても、その場面で 1 つに決まるもの（その画面のボタン、このアプリのデータベース）には the を付ける。"
   - key: more-information-needed
