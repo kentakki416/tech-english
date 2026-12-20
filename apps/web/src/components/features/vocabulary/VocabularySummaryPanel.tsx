@@ -52,7 +52,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 
 /**
  * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と読解の一覧への案内）、
- * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
+ * 最初のカードの見本、復習中・定着した単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
  * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内と、区画の最後に Pro の案内を出す。
  * 単語が 1 つも無ければ、単語の増やし方と読解の一覧への案内だけを出す
  */
@@ -141,7 +141,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
         <div>
           <div className="flex gap-8">
             <CountStat label="復習中" unit="語" value={summary.learning_count} />
-            <CountStat label="覚えた単語" unit="語" value={summary.mastered_count} />
+            <CountStat label="定着した単語" unit="語" value={summary.mastered_count} />
           </div>
           <Link
             className={`mt-1 inline-flex min-h-11 items-center text-sm font-medium text-fg underline decoration-line-strong underline-offset-4 hover:decoration-primary ${FOCUS_RING_CLASS}`}
@@ -161,7 +161,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
               </span>
             ))}
             <span aria-hidden className="text-fg-faint">→</span>
-            <span className="text-primary">覚えた単語</span>
+            <span className="text-primary">定着した単語</span>
           </p>
           <p className="mt-1 text-xs text-fg-faint">「まだ」を付けたカードは翌日にもう一度出ます。</p>
         </div>

@@ -4,7 +4,7 @@ import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { buildVocabularyWordListPath, VOCABULARY_WORD_STATUS_TABS, type VocabularyWordStatus } from "@/features/vocabulary/vocabulary-word-list"
 
 /**
- * 単語の一覧の区分（これから・復習中・覚えた単語）を、語数の付いた下線のタブで並べる。今の区分（current）は太字と下の黄緑の線で示し、
+ * 単語の一覧の区分（これから・復習中・定着した単語）を、語数の付いた下線のタブで並べる。今の区分（current）は太字と下の黄緑の線で示し、
  * ほかのタブはその区分の一覧へのリンクにする。searchQuery で探している間は、語数を出さず、区分を変えても同じ文字で探したままにする
  */
 export function VocabularyWordStatusTabs({ counts, current, searchQuery = null }: {
@@ -37,8 +37,8 @@ export function VocabularyWordStatusTabs({ counts, current, searchQuery = null }
                 scroll={false}
               >
                 {/**
-                  * 名前を 1 つの span に入れ、見えているときの続き（「単語」）との間に gap が入らないようにする。
-                  * 360px より狭いと語数によって 1 行に収まらないので、続きを外す（一覧の段階の表示の「覚えた」ともそろう）
+                  * 名前を 1 つの span に入れ、見えているときの続き（「した単語」）との間に gap が入らないようにする。
+                  * 360px より狭いと語数によって 1 行に収まらないので、続きを外す（一覧の段階の表示の「定着」ともそろう）
                   */}
                 <span>
                   {tab.label}
