@@ -131,4 +131,6 @@ exercises:
 
 :::note{tone="pitfall"}
 `occur`（起きる）・`happen`（起きる）・`exist`（ある）のように「何を」を取らない動詞は、受動態にしない。`An error was occurred.` は誤りで、`An error occurred.` が正しい。
+
+エラーメッセージの `The token is expired.` は、`expired` が「期限切れの」という状態を表す語で、受動態ではない（`The token has expired.` とも書く）。
 :::
