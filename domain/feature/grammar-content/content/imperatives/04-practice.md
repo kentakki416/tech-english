@@ -53,7 +53,7 @@ exercises:
     sentence: "____ the `--force` flag unless you know exactly what it does."
     choices: ["Make sure", "Be sure to use", "Avoid to use", "Do not use"]
     answer: 3
-    hint_ja: "「禁止と確認」の節の表と見出しで、それぞれの語の後ろに来る形（動詞の原形・-ing・文）を確かめ、形の合わないものを外す。残ったものは、`unless` の意味（「手順の並びと条件」の節の「条件に当てはまらなければ、その手順は飛ばす」）と合うかで決める。"
+    hint_ja: "4-2 の表と見出しで、それぞれの語の後ろに来る形（動詞の原形・-ing・文）を確かめ、形の合わないものを外す。残ったものは、`unless` の意味（4-3 の「条件に当てはまらなければ、その手順は飛ばす」）と合うかで決める。"
     explanation_ja: "unless は「〜でない限り」。「何をするかよく分かっていない限り、--force は使わない」という注意なので Do not use が入る。Be sure to use は「必ず使う」で、unless の条件と意味が合わない。Avoid の後ろは -ing（Avoid using）なので Avoid to use は誤り。Make sure の後ろには主語と動詞のある文が来るので、名詞の the --force flag だけでは続かない。"
     mistake_ja: "Avoid to use を選びやすい。意味は合っていても、Avoid の後ろは -ing の形にする。"
   - key: before-start-make-sure
@@ -73,7 +73,7 @@ exercises:
     prompt_ja: "「README のリンク切れを直す」というコミットメッセージの 1 行目です。（ ）の動詞を、コミットメッセージを命令形で書く決まりに合わせて入れてください（1 語）。"
     sentence: "____ (fix) broken links in the README"
     accepted: ["fix"]
-    hint_ja: "1 節の「コミットメッセージも命令形」を見直し、「このコミットを当てると、〜する」と読める形にする。"
+    hint_ja: "4-1 の「コミットメッセージも命令形」を見直し、「このコミットを当てると、〜する」と読める形にする。"
     explanation_ja: "コミットメッセージの 1 行目を命令形で書く決まりなら、動詞の原形 Fix で始める。「このコミットを当てると、リンク切れを直す」と読める。"
     mistake_ja: "日本語の「直しました」につられて Fixed や Fixes にしやすい。過去形で書くチームもあるが、この問題は命令形の決まりに合わせる。"
   - key: do-not-merge-until-green
