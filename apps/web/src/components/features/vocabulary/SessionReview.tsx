@@ -239,9 +239,10 @@ export function SessionReview({
       )}
 
       {/**
-        * 張り付いた区画の地がふりかえりの幅のままだと、左右に後ろの光が残り、暗い箱の縁が見えるので、画面の左右の端まで広げる
+        * 張り付いた区画の地を画面の左右の端まで広げ、ボタンはふりかえりの幅の中に置く（% はふりかえりの幅、vw は画面の幅）。
+        * ふりかえりの幅のままだと、左右に後ろの光が残り、暗い箱の縁が見えるため
         */}
-      <BottomActionBar isFullBleed className="mt-8 grid grid-cols-2 gap-2 sm:hidden" placement="page-bottom">
+      <BottomActionBar className="mx-[calc(50%-50vw)] mt-8 grid grid-cols-2 gap-2 px-[calc(50vw-50%)] sm:hidden" placement="page-bottom">
         {reviewActions}
       </BottomActionBar>
     </div>

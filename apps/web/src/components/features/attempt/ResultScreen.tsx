@@ -479,9 +479,9 @@ export function ResultScreen({
       </div>
 
       {/**
-        * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く。ボタンは文言にかかわらず等分にする
+        * 本文までスクロールしても下端に残るよう、2 カラムの外（ページの末尾）に置く。ボタンは文言にかかわらず等分にし、左右の端は結果の区画の余白にそろえる
         */}
-      <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-3 lg:hidden" placement="page-bottom" stickyBelow="lg">
+      <BottomActionBar className="grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-2 px-5 sm:px-6 lg:hidden" placement="page-bottom" stickyBelow="lg">
         {retryHref !== null && <ButtonLink isBlock href={retryHref} variant="secondary">もう一度解く</ButtonLink>}
         <ButtonLink isBlock href={passageListPath}>次の記事を選ぶ</ButtonLink>
       </BottomActionBar>
