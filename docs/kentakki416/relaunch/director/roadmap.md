@@ -967,7 +967,8 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 ### M3-C5 第 5 章「助動詞で読む強さ」（`modal-strength`）を公開の手前まで進める（D212 (1)）
 
 - 範囲：`content/modal-strength/**`。判断の表は stepC の M3-C5（may / might の読み分け・RFC 2119 / 8174 の言い換え・`can-throw-meaning`・shall・`You are to` / `You ought to`・定型のメッセージ 2 つ）。G5 は RFC 2119 と RFC 8174 の本文へのリンク
-- 完了条件：M3-C2 と同じ ／ 依存：M3-C0 ／ 並行：✅（マージは M3-C4 の後）
+- 完了条件：M3-C2 と同じ ／ 依存：M3-C0 ／ 並行：✅（`published` に替える PR のマージは M3-C4 の後）
+- **#367 で draft のままマージ済み（2026-12-20 08:08。合格。D218）**。G2 は別のモデルが正解を返さない api の出力で解いた。公開は M3-C9 の返事の後
 
 ### M3-C6 第 6 章「受動態」（`passive-voice`）を公開の手前まで進める（D212 (1)）
 
