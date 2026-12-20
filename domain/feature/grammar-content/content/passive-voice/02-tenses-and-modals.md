@@ -115,7 +115,7 @@ exercises:
 
 ::example{#has-been-deprecated}
 
-`has been` + 過去分詞は「〜された（その結果、今もそうなっている）」。リリースノートや API のリファレンスでよく見る（くわしくは後の章で扱う）。
+`has been` + 過去分詞は「〜された（その結果、今もそうなっている）」。リリースノートや API のリファレンスでよく見る。
 
 :::note{tone="tip"}
 Issue・チャット・PR のレビューのようなくだけた文では、be の代わりに get を使う受動態もある。`The callback gets called twice.`（コールバックが 2 回呼ばれる）、`My PR got merged.`（自分の PR がマージされた）。意味はほぼ同じで、「何かが起きて、そうなった」という変化が強く出る。
