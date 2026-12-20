@@ -13,6 +13,17 @@ const PRACTICE = "passive-voice/04-practice.md"
 
 const CHAPTER = "passive-voice/_chapter.yaml"
 
+/**
+ * 見本の 1 つめの節（BASICS）にある 4 択の、文（空所 1 つ）と選択肢の YAML の 2 行
+ */
+const ONE_BLANK_CHOICE = "sentence: \"If the file cannot be found, an error ____.\"\n    choices: [\"throws\", \"is thrown\", \"is throwing\", \"has thrown\"]"
+
+/**
+ * ONE_BLANK_CHOICE の文を空所 2 つにし、選択肢を choices に書き換えた YAML の 2 行を作る
+ */
+const buildTwoBlankChoice = (choices: readonly string[]): string =>
+  `sentence: "If the file ____ found, an error ____."\n    choices: ${JSON.stringify(choices)}`
+
 const TEST = "passive-voice/test.yaml"
 
 const SECTION_FILES = [
@@ -149,6 +160,18 @@ describe("buildGrammarCatalog", () => {
       expect(findErrorCodes(files)).toEqual([])
     })
 
+    it("空所が 1 つの 4 択は、/ を含む選択肢（and/or）も区切らずに通る", () => {
+      const files = replaceInFile(readSampleFiles(), BASICS, ONE_BLANK_CHOICE, ONE_BLANK_CHOICE.replace("\"has thrown\"", "\"throws and/or is thrown\""))
+
+      expect(findErrorCodes(files)).toEqual([])
+    })
+
+    it("空所が 2 つの 4 択で、どの選択肢も / で区切った語が 2 つなら通る", () => {
+      const files = replaceInFile(readSampleFiles(), BASICS, ONE_BLANK_CHOICE, buildTwoBlankChoice(["cannot be / throws", "cannot be / is thrown", "can be / is thrown", "cannot be / has thrown"]))
+
+      expect(findErrorCodes(files)).toEqual([])
+    })
+
     it("解く節の確認問題が 4 問なら通る（境界値）", () => {
       const files = rewriteYaml<SectionFrontmatterInput>(readSampleFiles(), PRACTICE, (section) => ({ ...section, exercises: section.exercises.slice(1) }))
 
@@ -164,6 +187,9 @@ describe("buildGrammarCatalog", () => {
       ["設問の type が一覧に無い", BASICS, "type: fill_blank", "type: fill_in", "schema_invalid"],
       ["4 択の選択肢がならすと重複する", BASICS, "[\"throws\", \"is thrown\", \"is throwing\", \"has thrown\"]", "[\"throws\", \"is thrown\", \"Throws\", \"has thrown\"]", "choices_duplicated"],
       ["4 択の選択肢が全角と半角だけ違う", BASICS, "[\"throws\", \"is thrown\", \"is throwing\", \"has thrown\"]", "[\"throws\", \"is thrown\", \"ｔｈｒｏｗｓ\", \"has thrown\"]", "choices_duplicated"],
+      ["空所が 2 つの 4 択で、選択肢を区切っていない", BASICS, ONE_BLANK_CHOICE, buildTwoBlankChoice(["cannot be / throws", "is thrown", "can be / is thrown", "cannot be / has thrown"]), "choice_blank_words_mismatch"],
+      ["空所が 2 つの 4 択で、選択肢を 3 つに区切った", BASICS, ONE_BLANK_CHOICE, buildTwoBlankChoice(["cannot be / throws", "cannot / be / is thrown", "can be / is thrown", "cannot be / has thrown"]), "choice_blank_words_mismatch"],
+      ["空所が 2 つの 4 択で、区切った語が空", BASICS, ONE_BLANK_CHOICE, buildTwoBlankChoice(["cannot be / throws", "cannot be /", "can be / is thrown", "cannot be / has thrown"]), "choice_blank_words_mismatch"],
       ["並べ替えの正解が語の並べ替えでない", BASICS, "\"ignored\", \"in\", \"production.\"]", "\"ignored\", \"on\", \"production.\"]", "reorder_answer_not_permutation"],
       [
         "並べ替えの正解の重複",
