@@ -177,7 +177,8 @@ export function SessionReview({
       <View style={styles.actions}>
         {/**
           * 保存中は押せなくする（取り直した 1 回分に、保存前のカードがまた出ないように）。
-          * 残りが 0 枚でも、保存の途中で離れると最後の答えの保存の失敗を見ないまま終わるので、保存の後まで次の行き先を出さない
+          * 残りが 0 枚でも、保存の途中で離れると最後の答えの保存の失敗を見ないまま終わるので、保存の後まで次の行き先を出さない。
+          * 数え直し中も、始めた時点の数で行き先（マイページか次の 1 回分か）を決めないよう押せなくする
           */}
         {latestTodayRemainingCount === 0 && !isRemainingPending ? (
           <PrimaryButton label="マイページへ" onPress={() => router.dismissTo("/")} />
