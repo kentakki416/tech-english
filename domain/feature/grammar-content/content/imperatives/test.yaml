@@ -34,7 +34,7 @@ exercises:
       - "`DEBUG=true` を設定してから、サーバーを起動する"
     answer: 3
     explanation_ja: "To enable debug logs,（デバッグのログを有効にするには）は目的。やることは set DEBUG=true で、before you start the server（サーバーを起動する前に）なので、設定 → 起動の順。「サーバーを起動してから」は順番が逆。「デバッグのログを有効にしてから」は目的を手順だと読んでいる。「自動で設定される」は書かれていない。"
-    mistake_ja: "文に出てくる順（目的 → 設定 → 起動）をそのまま手順の順だと思うと、「デバッグのログを有効にしてから」のように読む。To ..., は目的で、やることではない。"
+    mistake_ja: "文の頭の To ..., の目的を、最初にやる手順だと思うと、「デバッグのログを有効にしてから、`DEBUG=true` を設定する」のように読む。To ..., は「〜するには」という目的で、やることではない。手を動かすのは set と、before の後ろの start の 2 つ。"
   - key: make-sure-dist
     type: choice
     source: docs
@@ -70,7 +70,8 @@ exercises:
     tokens: ["terminal", "Once", "restart", "finishes,", "your", "the", "installation"]
     answers:
       - ["Once", "the", "installation", "finishes,", "restart", "your", "terminal"]
-    explanation_ja: "Once the installation finishes,（インストールが終わったら）を前置きにし、カンマの後ろに命令形の restart your terminal（ターミナルを再起動する）を置く。前置きの中の finishes には、主語 the installation に合わせた -s が付いている。"
+      - ["Once", "your", "installation", "finishes,", "restart", "the", "terminal"]
+    explanation_ja: "Once the installation finishes,（インストールが終わったら）を前置きにし、カンマの後ろに命令形の restart your terminal（ターミナルを再起動する）を置く。前置きの中の finishes には、主語 the installation に合わせた -s が付いている。the と your を入れ替えた Once your installation finishes, restart the terminal も同じ意味で正解にする。"
     mistake_ja: "前置きとやることの区切りが分からなくなりやすい。カンマの付いた finishes, が前置きの終わりで、その後ろが命令形。"
   - key: do-not-print-secrets
     type: reorder
