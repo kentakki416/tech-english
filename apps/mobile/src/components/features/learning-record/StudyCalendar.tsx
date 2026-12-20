@@ -39,6 +39,16 @@ const GAP = 3
 const MONTH_NAV_SIZE = 28
 
 /**
+ * 「今月」の 1 列の幅。7 列の幅の合計が丸めで欄の幅を超えると 7 列目が次の行に回るので、100 / 7 % より少し狭くする
+ */
+const MONTH_COLUMN_WIDTH = "14.28%"
+
+/**
+ * 「今月」の日のマスの、押せる範囲の縁から見た目のマスの縁までの幅
+ */
+const MONTH_CELL_INSET = 1
+
+/**
  * `YYYY-MM-DD` の曜日を、月曜を 0、日曜を 6 にした番号で返す
  */
 const getMondayBasedWeekday = (date: string): number => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7
@@ -328,11 +338,13 @@ export function StudyCalendar({
                   accessibilityRole="button"
                   accessibilityState={{ disabled: isFuture, selected: date === selectedDate }}
                   disabled={isFuture}
-                  style={[styles.monthCell, styles.monthCellBox, date === selectedDate && styles.monthCellSelected, isFuture && styles.disabled]}
+                  style={[styles.monthCell, isFuture && styles.disabled]}
                   onPress={() => selectDate(date)}
                 >
-                  <Text style={styles.monthDate}>{index + 1}</Text>
-                  {day && !isFuture && <View style={[styles.monthLamp, { backgroundColor: getHeatColor(day.level) }]} />}
+                  <View style={[styles.monthCellBox, date === selectedDate && styles.monthCellSelected]}>
+                    <Text style={styles.monthDate}>{index + 1}</Text>
+                    {day && !isFuture && <View style={[styles.monthLamp, { backgroundColor: getHeatColor(day.level) }]} />}
+                  </View>
                 </Pressable>
               )
             })}
@@ -486,15 +498,20 @@ const styles = StyleSheet.create({
   month: {
     marginTop: 14,
   },
+  /**
+   * 押せる範囲は 1 列の幅の正方形にし、見た目のマス（monthCellBox）は padding の分だけ内側に描く
+   */
   monthCell: {
-    width: "13.2%",
+    aspectRatio: 1,
+    padding: MONTH_CELL_INSET,
+    width: MONTH_COLUMN_WIDTH,
   },
   monthCellBox: {
     alignItems: "flex-start",
-    aspectRatio: 1,
     borderColor: THEME_COLORS.line,
     borderRadius: 6,
     borderWidth: 1,
+    flex: 1,
     justifyContent: "space-between",
     padding: 5,
   },
@@ -506,11 +523,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   monthGrid: {
-    columnGap: "1.2%",
     flexDirection: "row",
     flexWrap: "wrap",
     marginTop: 8,
-    rowGap: 6,
+    /**
+     * 見た目のマスの上下の間を 6 にする
+     */
+    rowGap: 6 - MONTH_CELL_INSET * 2,
   },
   monthHeader: {
     alignItems: "center",
@@ -561,7 +580,7 @@ const styles = StyleSheet.create({
     color: THEME_COLORS.fgFaint,
     fontSize: 11,
     textAlign: "center",
-    width: "13.2%",
+    width: MONTH_COLUMN_WIDTH,
   },
   vocabularyIcon: {
     backgroundColor: THEME_COLORS.paper,
