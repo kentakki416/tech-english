@@ -19,10 +19,10 @@ examples:
     en: "Error: The worker ran [[out of memory]] while processing the image."
     ja: "エラー：画像を処理している間に、ワーカーのメモリが足りなくなった。"
   - id: lockfile-up-to-date
-    source: cli
-    context_ja: インストールのコマンドの出力
-    en: "Lock file is [[up to date]]. Nothing to install."
-    ja: "ロックファイルは最新です。インストールするものはありません。"
+    source: docs
+    context_ja: 開発に加わる人向けの手順書
+    en: "Make sure the lock file is [[up to date]] before you open a pull request."
+    ja: "プルリクエストを出す前に、ロックファイルが最新になっていることを確かめてください。"
   - id: returns-up-to
     source: api_reference
     en: "Each page contains [[up to]] 100 items."
