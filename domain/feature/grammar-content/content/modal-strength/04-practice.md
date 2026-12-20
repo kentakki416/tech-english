@@ -134,7 +134,7 @@ exercises:
 
 ::example{#should-not-expose-ids}
 
-レビューの `We should not ...` は「〜すべきではない」という強めの指摘。`must not` ほどの決まりではないが、受けたら直すか、直さない理由を返す。
+レビューの `We should not ...` は「〜しないほうがよい」という推奨の指摘。`must not` ほどの決まりではないが、受けたら直すか、直さない理由を返す。
 
 ## 仕様書の MAY は、相手の自由
 
