@@ -32,6 +32,18 @@ const CODE_BLOCK: AttemptBlock = {
   type: "code",
 }
 
+/**
+ * 1 語の見出しのブロックを作る
+ */
+const buildHeading = (text: string): AttemptBlock => ({
+  lang: null,
+  paragraph_number: null,
+  segments: [{ kind: "word", text }],
+  text,
+  translation_ja: null,
+  type: "heading",
+})
+
 const DICTIONARY: Record<string, DictionaryLookupResult> = {
   gallery: {
     headword: "gallery",
@@ -118,6 +130,23 @@ describe("PassageReader", () => {
       renderReader([CODE_BLOCK])
 
       expect(screen.getByRole("region", { name: "コード：js" }).getAttribute("tabindex")).toBe("0")
+    })
+
+    it("同じ言語のコードが別の見出しの下と同じ見出しの下で並んではみ出しても、区画の名前が違う", () => {
+      stubScrollAreaWidths({ clientWidth: 285, scrollWidth: 420 })
+      renderReader([
+        buildHeading("Install"),
+        CODE_BLOCK,
+        buildHeading("Usage"),
+        CODE_BLOCK,
+        CODE_BLOCK,
+      ])
+
+      expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
+        "コード：Install・js",
+        "コード：Usage・js・1 つ目",
+        "コード：Usage・js・2 つ目",
+      ])
     })
   })
 
