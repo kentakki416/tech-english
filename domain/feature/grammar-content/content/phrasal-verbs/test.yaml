@@ -33,7 +33,7 @@ exercises:
     sentence: "The old logs take up a lot of space. Let's ____."
     choices: ["clean up them", "them clean up", "cleaning up them", "clean them up"]
     answer: 3
-    explanation_ja: "clean up（片付ける）の目的語が代名詞の them なので、clean と up の間に挟む。Let's の後ろは動詞の原形なので cleaning は置けない。前の文の take up（〈場所を〉取る）も句動詞。"
+    explanation_ja: "clean up（片付ける）の目的語が代名詞の them なので、clean と up の間に挟む。clean up them は代名詞の位置が誤り、them clean up は Let's のすぐ後ろに動詞が来ていない。Let's の後ろは動詞の原形なので、cleaning も置けない。前の文の take up（〈場所を〉取る）も句動詞。"
     mistake_ja: "名詞のときの語順（clean up the logs）のまま、clean up them としやすい。it / them は間に挟む。"
   - key: connection-timed-out
     type: choice
