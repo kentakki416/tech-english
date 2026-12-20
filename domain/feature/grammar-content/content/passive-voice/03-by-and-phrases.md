@@ -51,6 +51,7 @@ exercises:
     sentence: "This token ____ to authenticate requests to the API."
     choices: ["uses", "is using", "used", "is used"]
     answer: 3
+    hint_ja: "トークンが「使う」側か「使われる」側かを先に決める。「is used to と be used to は別もの」の表の 3 つの形を見比べ、和文の「使われる」に当たる形に be 動詞が要るかを確かめる。"
     explanation_ja: "トークンは使われる側なので、受動態の is used + to + 動詞の原形（〜するのに使われる）。uses と is using は能動態で「トークンが何かを使う」になる。be 動詞の無い used to + 動詞の原形は「以前は〜していた」という別の言い方になり、「以前はリクエストを認証していた」という意味になってしまう。"
     mistake_ja: "used だけを選ぶと、文の形は成り立っても「以前は〜していた」の意味に変わる。「〜するのに使われる」には be 動詞（is）が要る。"
   - key: used-to-running
@@ -61,6 +62,7 @@ exercises:
     sentence: "I'm not used to ____ Docker on Windows, so I might need some help."
     choices: ["running", "run", "be run", "ran"]
     answer: 0
+    hint_ja: "主語が人（`I`）であることと、後半の `so I might need some help` から、`I'm not used to` の意味を先に決める。「is used to と be used to は別もの」の表で、その意味のときに to の後ろに来る形を確かめる。"
     explanation_ja: "be used to は「〜に慣れている」。この to は「〜に」を表す前置詞なので、後ろには名詞か -ing の形が来る。だから running（動かすこと）。run（原形）・be run（受動態の原形）・ran（過去形）は、前置詞の後ろに置けない。"
     mistake_ja: "to の後ろはいつも動詞の原形だと覚えていると、run を選びやすい。be used to（慣れている）の to の後ろは -ing。is used to + 原形（〜するのに使われる）とは、主語が「使われる物」か「慣れている人」かで見分ける。"
   - key: file-generated-by
@@ -70,6 +72,7 @@ exercises:
     tokens: ["build", "is", "the", "This", "script", "generated", "file", "by"]
     answers:
       - ["This", "file", "is", "generated", "by", "the", "build", "script"]
+    hint_ja: "作られる側を主語にして、be 動詞と過去分詞を続ける。作る側を書く語を「by を書くのは、する側が大事なとき」で確かめ、「ビルドのスクリプト」に当たる 3 語は 1 つのかたまりにまとめる。"
     explanation_ja: "作られる側の This file を主語にし、is generated（作られる）を続ける。作る側は by の後ろに置く。the build script（ビルドのスクリプト）は、the → build → script の順で 1 つの名詞のかたまり。"
     mistake_ja: "by を文の頭に出して By the build script ... としたくなるが、大文字の This が文の頭に来る。する側の by ~ は、受動態の動詞の後ろに置く。"
   - key: no-longer-supported
@@ -78,6 +81,7 @@ exercises:
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
     sentence: "Node.js 16 is no longer ____ (support)."
     accepted: ["supported"]
+    hint_ja: "主語の Node.js の版が「対応する」側か「対応される」側かを先に決める。6-1 の「形：be 動詞 + 過去分詞」を思い出して、`is` の後ろの形を決める。"
     explanation_ja: "Node.js 16 は「対応される」側なので、is の後ろに過去分詞の supported を置く。is no longer supported は「もう対応していない（対応の対象から外れた）」。"
     mistake_ja: "is の後ろに原形の support や -ing の supporting を入れやすい。is supporting だと「Node.js 16 が何かに対応している」という能動態になってしまう。"
 ---

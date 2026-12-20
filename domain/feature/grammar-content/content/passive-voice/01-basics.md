@@ -48,6 +48,7 @@ exercises:
     sentence: "If the file cannot be found, an error ____."
     choices: ["is thrown", "throws", "is throwing", "has thrown"]
     answer: 0
+    hint_ja: "主語の `an error` が「投げる」側か「投げられる」側かを先に決める。そのうえで「形：be 動詞 + 過去分詞」の表で、その側が主語のときの形を確かめる。"
     explanation_ja: "エラーは何かを「投げる」側ではなく、プログラムに「投げられる」側なので、be 動詞 + 過去分詞の is thrown にする（throw の過去分詞は thrown）。throws・is throwing・has thrown はどれも能動態で、「エラーが何かを投げる」という意味になってしまう。前半の cannot be found も、助動詞 + be + 過去分詞の受動態。"
     mistake_ja: "「エラーを投げる」という言い方に慣れていると、エラーを主語にしたまま throws を選びやすい。主語のエラーは投げる側ではなく、投げられる側。has thrown は「（エラーが何かを）投げた」という能動態で、受動態にするなら has been thrown になる。"
   - key: setting-ignored
@@ -57,6 +58,7 @@ exercises:
     tokens: ["is", "in", "ignored", "This", "production.", "setting"]
     answers:
       - ["This", "setting", "is", "ignored", "in", "production."]
+    hint_ja: "無視される側を主語にし、「形：be 動詞 + 過去分詞」の表の順に動詞の部分を組む。「本番環境では」に当たる 2 語の置き場所は、ピリオドの付いた語を手がかりに決める。"
     explanation_ja: "無視される側の This setting を主語にし、be 動詞 is と過去分詞 ignored を続ける。in production（本番環境では）は文の最後に置く。ピリオドの付いた production. が文の最後の語になる。"
     mistake_ja: "日本語の「この設定は → 本番環境では → 無視されます」の順につられて、in production を主語のすぐ後ろに入れやすい。「どこで」を表すかたまりは、be 動詞 + 過去分詞の後ろ（文の最後）に回す。"
   - key: handler-called
@@ -65,6 +67,7 @@ exercises:
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（2 語）。"
     sentence: "The `onChange` handler ____ (call) every time the input value changes."
     accepted: ["is called", "gets called"]
+    hint_ja: "handler が「呼ぶ」側か「呼ばれる」側かを先に決め、「形：be 動詞 + 過去分詞」の表を見る。`every time` が表す時と、主語が 1 つか複数かで、be 動詞の形を決める。"
     explanation_ja: "handler（処理を書いた関数）は、入力が変わるたびに「呼ばれる」側。主語が単数で、毎回くり返し起きることなので、現在形の is + 過去分詞 called。gets called も同じ意味で使われるが、リファレンスでは is called が普通。"
     mistake_ja: "handler が何かを呼ぶと考えて calls と書きやすい。また、is call のように過去分詞にし忘れることも多い。受動態は be 動詞の後ろを必ず過去分詞（called）にする。"
 ---
