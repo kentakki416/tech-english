@@ -367,6 +367,12 @@ describe("fillBlanksWithCorrectAnswer", () => {
       expect(fillBlanksWithCorrectAnswer({ correctAnswer: { text: " ", type: "fill_blank" }, exercise: fillBlank }))
         .toEqual({ blanks: [], firstSegment: "The `onChange` handler ____ (call) every time." })
     })
+
+    it("穴埋めの文に空所が 2 つあれば、文を ____ のまま出す", () => {
+      const twoBlankFill: SentenceExercise = { ...fillBlank, sentence: "____ handler ____ (call) every time." }
+      expect(fillBlanksWithCorrectAnswer({ correctAnswer: { text: "is called", type: "fill_blank" }, exercise: twoBlankFill }))
+        .toEqual({ blanks: [], firstSegment: "____ handler ____ (call) every time." })
+    })
   })
 
   describe("境界値", () => {
