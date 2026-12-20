@@ -1,0 +1,78 @@
+import type { BuiltPassageTransferFile } from "./build-transfer-file"
+import type { PassageImportAction, PassageImportPlan } from "./plan-import"
+import { buildSourceOrigin, type StoredTransferPassage, type TransferPassage } from "./transfer-file"
+
+/**
+ * 表の 1 列目（操作の名前）をそろえる幅
+ */
+const ACTION_COLUMN_WIDTH = 10
+
+/**
+ * 問題 1 件を「[difficulty N] タイトル — 設問 N・用語集 N」の 1 行の文字列にする
+ */
+const describePassage = (passage: TransferPassage): string =>
+  `[difficulty ${passage.difficulty}] ${passage.title} — ${passage.questions.length} questions, ${passage.glossary.length} glossary entries`
+
+/**
+ * 書き出した問題の一覧（id・難易度・タイトル・設問と用語集の数・ソース）と、書き出さなかった問題を、表示する行にする
+ */
+export const formatExportReport = (
+  storedPassages: StoredTransferPassage[],
+  built: BuiltPassageTransferFile,
+  context: { outPath: string; sourceDatabase: string },
+): string[] => {
+  const excludedIds = new Set(built.excluded.map((passage) => passage.id))
+  const exported = storedPassages.filter((stored) => !excludedIds.has(stored.id))
+  const lines = [
+    `source database: ${context.sourceDatabase}`,
+    `wrote ${exported.length} passages from ${built.file.sources.length} sources to ${context.outPath}`,
+    ...exported.map((stored) => `  #${stored.id} ${describePassage(stored.passage)} (${stored.source.name})`),
+  ]
+  if (built.excluded.length > 0) {
+    lines.push(
+      "excluded (personal-use license; never put into a deployed environment):",
+      ...built.excluded.map((passage) => `  #${passage.id} ${passage.title}`),
+    )
+  }
+  return lines
+}
+
+/**
+ * 取り込みの計画（接続先・ソース・タグ・問題ごとの操作・操作ごとの件数）を、表示する行にする。
+ * 確かめるだけの実行（apply が false）なら、書き込むときに付ける引数も出す
+ */
+export const formatImportPlan = (
+  plan: PassageImportPlan,
+  context: { apply: boolean; exportedAt: Date; target: string },
+): string[] => {
+  const passageSteps = plan.sources.flatMap((source) => source.passages.map((step) => ({ sourceName: source.source.name, step })))
+  const countByAction = new Map<PassageImportAction, number>()
+  for (const { step } of passageSteps) countByAction.set(step.action, (countByAction.get(step.action) ?? 0) + 1)
+
+  const lines = [
+    `target database: ${context.target}`,
+    `file: exported at ${context.exportedAt.toISOString()}, ${plan.sources.length} sources, ${passageSteps.length} passages`,
+    "sources:",
+    ...plan.sources.map(({ action, newTagNames, source }) => {
+      const tagText = newTagNames.length > 0 ? ` tags +${newTagNames.join(" +")}` : ""
+      return `  ${action.padEnd(ACTION_COLUMN_WIDTH)} ${source.name} (${buildSourceOrigin(source)})${tagText}`
+    }),
+    "tags:",
+    ...(plan.newTags.length > 0
+      ? plan.newTags.map((tag) => `  ${"insert".padEnd(ACTION_COLUMN_WIDTH)} ${tag.name} (${tag.color})`)
+      : ["  (no new tags)"]),
+    "passages:",
+    ...passageSteps.map(({ sourceName, step }) => {
+      const idText = step.existingId === null ? "" : `#${step.existingId} `
+      const skipText = step.action === "skip" ? " — has attempts, so not replaced; fix it in admin" : ""
+      return `  ${step.action.padEnd(ACTION_COLUMN_WIDTH)} ${idText}${describePassage(step.passage)} (${sourceName})${skipText}`
+    }),
+    `summary: ${(["insert", "replace", "unchanged", "skip"] as const).map((action) => `${action} ${countByAction.get(action) ?? 0}`).join(", ")}`,
+  ]
+  lines.push(
+    context.apply
+      ? `applied to ${context.target}`
+      : `dry run: nothing was written. To write, run again with --apply --target=${context.target}`,
+  )
+  return lines
+}
