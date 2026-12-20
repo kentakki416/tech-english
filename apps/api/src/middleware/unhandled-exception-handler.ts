@@ -4,7 +4,7 @@ import { ErrorResponse } from "@repo/api-schema"
 import { ApiError, badRequestError, payloadTooLargeError, unsupportedMediaTypeError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import { buildFullRequestPath } from "../lib/full-request-path"
+import { buildFullRequestPath } from "../lib/build-full-request-path"
 import { RequestSchemaMismatchError, ResponseSchemaMismatchError } from "../lib/parse-schema"
 import { sendError } from "../lib/send-error"
 

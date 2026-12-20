@@ -4,7 +4,7 @@ import { ErrorResponse } from "@repo/api-schema"
 import { ApiError } from "@repo/errors"
 import { logger } from "@repo/logger"
 
-import { buildFullRequestPath } from "./full-request-path"
+import { buildFullRequestPath } from "./build-full-request-path"
 
 /**
  * 業務エラー（ApiError）を warn のログに残してから、そのステータスコードで、エラーのレスポンス（details があれば含める）を返す

@@ -5,7 +5,7 @@ import { logContext, logger } from "@repo/logger"
 
 import { ADMIN_PUBLIC_PATHS } from "../const"
 import { verifyAdminAccessToken } from "../lib/admin-jwt"
-import { buildFullRequestPath } from "../lib/full-request-path"
+import { buildFullRequestPath } from "../lib/build-full-request-path"
 
 export interface AdminAuthRequest extends Request {
   /**

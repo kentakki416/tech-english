@@ -8,7 +8,7 @@ import { authRefreshRequestSchema, WEB_CLIENT_IP_HEADER, WEB_CLIENT_IP_SECRET_HE
 import { logger } from "@repo/logger"
 
 import { env } from "../env"
-import { buildFullRequestPath } from "../lib/full-request-path"
+import { buildFullRequestPath } from "../lib/build-full-request-path"
 import { verifyAccessToken, verifyRefreshToken } from "../lib/jwt"
 
 /**

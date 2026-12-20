@@ -5,7 +5,7 @@ import type { Request, Response, NextFunction } from "express"
 import { logger, logContext } from "@repo/logger"
 
 import { LOG_EXCLUDE_PATHS } from "../const"
-import { buildFullRequestPath } from "../lib/full-request-path"
+import { buildFullRequestPath } from "../lib/build-full-request-path"
 
 import type { AdminAuthRequest } from "./admin-auth"
 import type { AuthRequest } from "./auth"

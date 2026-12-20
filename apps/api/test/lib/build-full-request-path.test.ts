@@ -1,4 +1,4 @@
-import { buildFullRequestPath } from "../../src/lib/full-request-path"
+import { buildFullRequestPath } from "../../src/lib/build-full-request-path"
 
 describe("buildFullRequestPath", () => {
   describe("正常系", () => {
