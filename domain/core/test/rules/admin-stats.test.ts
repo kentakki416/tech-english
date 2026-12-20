@@ -49,3 +49,9 @@ describe("findMisleadingChoiceIndexes", () => {
     })
   })
 })
+
+describe("一時の確かめ（M7-7。打ち消すコミットで消す）", () => {
+  it("1 つの shard のテストが落ちると test の check が失敗になる", () => {
+    expect(1).toBe(2)
+  })
+})
