@@ -241,7 +241,7 @@ const splitChoiceIntoBlankWords = (choice: string, blankCount: number): string[]
   if (blankCount === 1) return [choice]
   const words = choice.split("/").map(word => word.trim())
   /**
-   * 数が合わない語をずれた空所に入れると誤った文を読ませるので、どの空所にも入れない（選んだことは選択肢の枠で分かる）
+   * 数が合わない語をずれた空所に入れると誤った文を読ませるので、どの空所にも入れない
    */
   return words.length === blankCount && words.every(word => word !== "") ? words : null
 }
