@@ -83,6 +83,7 @@ describe("users の削除の cascade", () => {
         "users",
         "vocabulary_cards",
         "vocabulary_reviews",
+        "weekly_missions",
       ])
     })
 

@@ -21,6 +21,7 @@ import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transa
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/weekly-mission-repository"
 import { grammarProgressRouter } from "../../../src/routes/grammar-progress-router"
 import { pathRouter } from "../../../src/routes/path-router"
 import { userRouter } from "../../../src/routes/user-router"
@@ -48,8 +49,10 @@ export const createGrammarProgressTestApp = ({
   const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
   const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
   const transactionRunner = new DrizzleTransactionRunner(testDb)
+  const userGoalRepository = new DrizzleUserGoalRepository(testDb)
   const userRepository = new DrizzleUserRepository(testDb)
   const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
+  const weeklyMissionRepository = new DrizzleWeeklyMissionRepository(testDb)
 
   const app = createTestApp()
   app.use(
@@ -73,8 +76,10 @@ export const createGrammarProgressTestApp = ({
         learningRecordRepository,
         streakRescueRepository,
         transactionRunner,
+        userGoalRepository,
         userRepository,
         userSubscriptionRepository,
+        weeklyMissionRepository,
         eventTracker,
         null,
       ),
@@ -88,8 +93,10 @@ export const createGrammarProgressTestApp = ({
         learningRecordRepository,
         streakRescueRepository,
         transactionRunner,
+        userGoalRepository,
         userRepository,
         userSubscriptionRepository,
+        weeklyMissionRepository,
         eventTracker,
         null,
       ),
@@ -98,7 +105,7 @@ export const createGrammarProgressTestApp = ({
   app.use(
     "/api/user",
     userRouter({
-      stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, new DrizzleUserGoalRepository(testDb), userRepository),
+      stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository),
     }),
   )
   app.use(

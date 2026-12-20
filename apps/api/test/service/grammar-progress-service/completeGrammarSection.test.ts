@@ -3,6 +3,7 @@ import { FakeEventTracker, NoopEventTracker } from "@repo/events"
 import { completeGrammarSection } from "../../../src/service/grammar-progress-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
 import { buildStreakRescue } from "../../fixture/streak-rescue-repository-mock"
+import { buildWeeklyMission } from "../../fixture/weekly-mission-repository-mock"
 import { buildUserSubscription } from "../plan-service/fixtures"
 
 import {
@@ -230,7 +231,7 @@ describe("completeGrammarSection（連続日数の救済）", () => {
   })
 
   describe("異常系", () => {
-    it("同じ client_activity_id の再送は記録しないので、救済も処理しない", async () => {
+    it("同じ client_activity_id の再送は記録しないので、救済も週のミッションも処理しない", async () => {
       const repo = setupRescue()
       repo.grammarProgressRepository.findActivityByClientId.mockResolvedValue(
         buildGrammarActivity({ id: 100, answer: null, exerciseKey: null, isCorrect: null, kind: "complete" }),
@@ -239,6 +240,7 @@ describe("completeGrammarSection（連続日数の救済）", () => {
       await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, DEPS)
 
       expect(repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+      expect(repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
     })
   })
 })
@@ -281,6 +283,26 @@ describe("completeGrammarSection（行動イベント）", () => {
       expect(eventTracker.inputs).toEqual([
         TILE_EVENT,
         { name: "streak_rescue_used", properties: { rescued_date: "2026-10-10" }, source: "api", userId: USER.id },
+      ])
+    })
+
+    it("週のミッションを達成した完了は、活動のキーと完了の時刻で達成を書き、救済の後に weekly_mission_completed を送る", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({ targets: { grammar: 1, reading: 1, vocabulary: 1 }, weekStart: "2026-10-05" }))
+      repo.learningRecordRepository.countWeeklyMissionActivities.mockResolvedValue({ grammar: 1, reading: 1, vocabulary: 1 })
+
+      await completeGrammarSection(USER.id, "alpha.one", INPUT, repo, deps)
+
+      expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, "2026-10-05", { tx: TX })
+      expect(repo.weeklyMissionRepository.markCompleted).toHaveBeenCalledWith(
+        1,
+        { completedActivityKey: `grammar_section_completion:${CLIENT_ACTIVITY_ID}`, completedAt: FIXED_NOW, rescueEarned: true },
+        TX,
+      )
+      expect(repo.streakRescueRepository.insertEarned).toHaveBeenCalledWith(USER.id, TODAY, "weekly_mission", TX)
+      expect(eventTracker.inputs).toEqual([
+        TILE_EVENT,
+        { name: "weekly_mission_completed", properties: { rescue_earned: 1, week_start: "2026-10-05" }, source: "api", userId: USER.id },
       ])
     })
   })

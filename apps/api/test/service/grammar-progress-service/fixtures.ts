@@ -10,7 +10,13 @@ import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 import { createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
-import { createMockLearningRecordRepository, createMockUserRepository, USER } from "../learning-record-service/fixtures"
+import { createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
+import {
+  createMockLearningRecordRepository,
+  createMockUserGoalRepository,
+  createMockUserRepository,
+  USER,
+} from "../learning-record-service/fixtures"
 import { createMockUserSubscriptionRepository } from "../plan-service/fixtures"
 
 export { USER }
@@ -107,7 +113,7 @@ export const createMockGrammarProgressRepository = () => ({
 })
 
 /**
- * 文法の答え・完了の service に渡す Repository のモックをまとめて作る。節は alpha.one だけがあり、ユーザーは USER（プランの行が無いので Free）で、
+ * 文法の答え・完了の service に渡す Repository のモックをまとめて作る。節は alpha.one だけがあり、ユーザーは USER（プランの行が無いので Free・予定が無い）で、
  * トランザクションは TX を渡して callback を実行する
  */
 export const createGrammarProgressRepo = () => {
@@ -123,7 +129,9 @@ export const createGrammarProgressRepo = () => {
     learningRecordRepository: createMockLearningRecordRepository(),
     streakRescueRepository: createMockStreakRescueRepository(),
     transactionRunner,
+    userGoalRepository: createMockUserGoalRepository(),
     userRepository,
     userSubscriptionRepository: createMockUserSubscriptionRepository(),
+    weeklyMissionRepository: createMockWeeklyMissionRepository(),
   }
 }

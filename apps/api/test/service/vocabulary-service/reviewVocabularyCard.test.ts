@@ -4,8 +4,11 @@ import { FakeEventTracker, NoopEventTracker } from "@repo/events"
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { reviewVocabularyCard } from "../../../src/service/vocabulary-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
+import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
-import { createMockLearningRecordRepository } from "../learning-record-service/fixtures"
+import { buildWeeklyMission, createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
+import { createMockGrammarProgressRepository } from "../grammar-progress-service/fixtures"
+import { createMockLearningRecordRepository, createMockUserGoalRepository } from "../learning-record-service/fixtures"
 import { buildUserSubscription } from "../plan-service/fixtures"
 
 import { createMockUserRepository, createMockUserSubscriptionRepository, createMockVocabularyRepository, FIXED_NOW, USER } from "./fixtures"
@@ -39,7 +42,7 @@ const buildCard = (overrides: Partial<VocabularyCard> = {}): VocabularyCard => (
 const INPUT = { activeSeconds: 8, clientReviewId: "7f1c1f9e-3c1f-4b8a-9d55-0a4c1d2e3f40", grade: "remembered" as const, lemma: "opt out of" }
 
 /**
- * reviewVocabularyCard に渡す repo の mock を作る。saveReview は、答えた後の段階・次に出す日のカードを返す。既定は Free（購読の行が無い）
+ * reviewVocabularyCard に渡す repo の mock を作る。saveReview は、答えた後の段階・次に出す日のカードを返す。既定は Free（購読の行が無い）で、予定が無い
  */
 const setup = () => {
   const userRepository = createMockUserRepository()
@@ -48,12 +51,16 @@ const setup = () => {
     buildCard({ dueDate: input.dueDate, lemma: input.lemma, stage: input.stageAfter }))
   const transactionRunner = createTransactionRunner()
   const repo = {
+    grammarContentRepository: createMockGrammarContentRepository(),
+    grammarProgressRepository: createMockGrammarProgressRepository(),
     learningRecordRepository: createMockLearningRecordRepository(),
     streakRescueRepository: createMockStreakRescueRepository(),
     transactionRunner,
+    userGoalRepository: createMockUserGoalRepository(),
     userRepository,
     userSubscriptionRepository: createMockUserSubscriptionRepository(),
     vocabularyRepository,
+    weeklyMissionRepository: createMockWeeklyMissionRepository(),
   }
   return { repo, transactionRunner, userRepository, vocabularyRepository }
 }
@@ -230,7 +237,7 @@ describe("reviewVocabularyCard（連続日数の救済）", () => {
   })
 
   describe("異常系", () => {
-    it("保存しない答え（今日の分ではないカード・保存済みの client_review_id）では救済を処理しない", async () => {
+    it("保存しない答え（今日の分ではないカード・保存済みの client_review_id）では救済と週のミッションを処理しない", async () => {
       const notDue = setupRescue()
       notDue.vocabularyRepository.findCardByLemma.mockResolvedValue(buildCard({ dueDate: "2026-10-16" }))
       const reviewed = setupRescue()
@@ -241,6 +248,8 @@ describe("reviewVocabularyCard（連続日数の救済）", () => {
 
       expect(notDue.repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
       expect(reviewed.repo.streakRescueRepository.findByUserId).not.toHaveBeenCalled()
+      expect(notDue.repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
+      expect(reviewed.repo.weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
     })
   })
 })
@@ -267,6 +276,26 @@ describe("reviewVocabularyCard（行動イベント）", () => {
       expect(result.ok).toBe(true)
       expect(eventTracker.inputs).toEqual([
         { name: "streak_rescue_used", properties: { rescued_date: "2026-10-14" }, source: "api", userId: USER.id },
+      ])
+    })
+
+    it("週のミッションを達成した答えは、答えのキーで達成を書き、救済のイベントの後に weekly_mission_completed を送る", async () => {
+      const { deps, eventTracker, repo } = setupEvents()
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({ targets: { grammar: 0, reading: 1, vocabulary: 1 }, weekStart: "2026-10-12" }))
+      repo.learningRecordRepository.countWeeklyMissionActivities.mockResolvedValue({ grammar: 0, reading: 1, vocabulary: 1 })
+
+      const result = await reviewVocabularyCard(USER.id, INPUT, repo, deps)
+
+      expect(result.ok).toBe(true)
+      expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, "2026-10-12", { tx: TX })
+      expect(repo.weeklyMissionRepository.markCompleted).toHaveBeenCalledWith(
+        1,
+        { completedActivityKey: `vocabulary_review:${INPUT.clientReviewId}`, completedAt: FIXED_NOW, rescueEarned: true },
+        TX,
+      )
+      expect(eventTracker.inputs).toEqual([
+        { name: "streak_rescue_used", properties: { rescued_date: "2026-10-14" }, source: "api", userId: USER.id },
+        { name: "weekly_mission_completed", properties: { rescue_earned: 1, week_start: "2026-10-12" }, source: "api", userId: USER.id },
       ])
     })
   })

@@ -1,24 +1,17 @@
 import request from "supertest"
 
 import { eq, learningPathCompletions } from "@repo/db"
-import { NoopEventTracker } from "@repo/events"
 
-import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { PathGetController } from "../../../src/controller/path/get"
 import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
 import { DrizzleLearningPathRepository } from "../../../src/repository/drizzle/learning-path-repository"
-import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
-import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
-import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
-import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
-import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
-import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { pathRouter } from "../../../src/routes/path-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { insertPathCompletion } from "../../fixture/learning-path"
 import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/passage"
+import { createAttemptSubmitController } from "../attempt/submit-controller"
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
@@ -42,15 +35,7 @@ app.use("/api/path", pathRouter({ get: createPathController() }))
 app.use(
   "/api/attempt",
   attemptRouter({
-    submit: new AttemptSubmitController(
-      new DrizzleLearningRecordRepository(testDb),
-      new DrizzlePassageRepository(testDb),
-      new DrizzleReadingAttemptRepository(testDb),
-      new DrizzleStreakRescueRepository(testDb),
-      new DrizzleTransactionRunner(testDb),
-      new DrizzleUserRepository(testDb),
-      new NoopEventTracker(),
-    ),
+    submit: createAttemptSubmitController(),
   }),
 )
 attachUnhandledExceptionHandler(app)

@@ -12,11 +12,12 @@ export const createMockStreakRescueRepository = () => ({
 })
 
 /**
- * 連続学習の救済（StreakRescue）を作る。既定はユーザー 7 に 2026-11-20 に増えた未使用の救済で、overrides で項目を上書きする
+ * 連続学習の救済（StreakRescue）を作る。既定はユーザー 7 に 2026-11-20 に連続日数で増えた未使用の救済で、overrides で項目を上書きする
  */
 export const buildStreakRescue = (overrides: Partial<StreakRescue> = {}): StreakRescue => ({
   id: 1,
   earnedOn: "2026-11-20",
+  reason: "streak",
   usedOn: null,
   userId: 7,
   createdAt: new Date("2026-11-20T03:00:00.000Z"),

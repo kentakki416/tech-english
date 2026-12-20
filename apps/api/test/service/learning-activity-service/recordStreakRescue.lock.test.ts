@@ -6,6 +6,7 @@ import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transa
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { recordStreakRescue } from "../../../src/service/learning-activity-service"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../../controller/setup"
+import { createGate, WAIT_BEFORE_COMMIT_MS } from "../../fixture/gate"
 import { insertGrammarAnswer } from "../../fixture/grammar-progress"
 import { insertAttemptUser } from "../../fixture/passage"
 
@@ -20,22 +21,6 @@ const repo = {
 const transactionRunner = new DrizzleTransactionRunner(testDb)
 
 const TODAY = "2026-10-14"
-
-/**
- * 後のトランザクションがロックで待つ間に、先のトランザクションをコミットさせるまでの時間
- */
-const WAIT_BEFORE_COMMIT_MS = 200
-
-/**
- * テストの中で処理を待ち合わせる門を作る。opened は open を呼ぶまで解決しない
- */
-const createGate = () => {
-  let resolveOpened: () => void = () => undefined
-  const opened = new Promise<void>((resolve) => {
-    resolveOpened = resolve
-  })
-  return { open: () => resolveOpened(), opened }
-}
 
 beforeEach(async () => {
   await cleanupTestData()

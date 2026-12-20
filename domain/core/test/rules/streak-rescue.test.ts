@@ -1,5 +1,6 @@
 import {
   calculateStreakWithRescues,
+  canEarnStreakRescue,
   findRescuedDatesBefore,
   findStreakMilestone,
   planStreakRescue,
@@ -15,6 +16,7 @@ const TODAY = "2026-12-10"
 const buildRescue = (overrides: Partial<StreakRescue> = {}): StreakRescue => ({
   id: 1,
   earnedOn: "2026-12-01",
+  reason: "streak",
   usedOn: null,
   userId: 7,
   createdAt: new Date("2026-12-01T03:00:00.000Z"),
@@ -92,6 +94,20 @@ describe("planStreakRescue", () => {
     it("空きの最初の日かそれより後に増えた救済は使わない（学んだ日の行が消えたとき）", () => {
       const rescues = [buildRescue({ id: 1, earnedOn: "2026-12-01" }), buildRescue({ id: 2, earnedOn: "2026-12-08" })]
       expect(planStreakRescue({ rescues, studyDates: ["2026-12-07"], today: TODAY })).toEqual([])
+    })
+  })
+})
+
+describe("canEarnStreakRescue", () => {
+  describe("正常系", () => {
+    it.each([0, 1])("持っている数 %d ならもう 1 つ持てる", (availableCount) => {
+      expect(canEarnStreakRescue(availableCount)).toBe(true)
+    })
+  })
+
+  describe("異常系", () => {
+    it("持っている数 2（上限）なら持てない", () => {
+      expect(canEarnStreakRescue(2)).toBe(false)
     })
   })
 })

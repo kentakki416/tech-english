@@ -1,5 +1,5 @@
 import { and, asc, DrizzleClient, eq, isNull, streakRescues } from "@repo/db"
-import type { StreakRescue, StreakRescueUse } from "@repo/domain"
+import type { StreakRescue, StreakRescueReason, StreakRescueUse } from "@repo/domain"
 
 import type { TransactionReadOptions } from "../read-options"
 import type { StreakRescueRepository } from "../streak-rescue-repository"
@@ -15,6 +15,7 @@ type StreakRescueRow = typeof streakRescues.$inferSelect
 const convertStreakRescueRowToDomain = (row: StreakRescueRow): StreakRescue => ({
   id: row.id,
   earnedOn: row.earnedOn,
+  reason: row.reason,
   usedOn: row.usedOn,
   userId: row.userId,
   createdAt: row.createdAt,
@@ -37,11 +38,14 @@ export class DrizzleStreakRescueRepository implements StreakRescueRepository {
     return rows.map(convertStreakRescueRowToDomain)
   }
 
-  public async insertEarned(userId: number, earnedOn: string, tx: TransactionContext): Promise<boolean> {
+  public async insertEarned(userId: number, earnedOn: string, reason: StreakRescueReason, tx: TransactionContext): Promise<boolean> {
     const inserted = await resolveDrizzleClient(this._db, tx)
       .insert(streakRescues)
-      .values({ earnedOn, userId })
-      .onConflictDoNothing({ target: [streakRescues.userId, streakRescues.earnedOn] })
+      .values({ earnedOn, reason, userId })
+      /**
+       * 一意の列を名指しせず、どの一意に当たっても入れずに false を返す。一意の列が変わってもこのコードを変えずに済むようにするため
+       */
+      .onConflictDoNothing()
       .returning({ id: streakRescues.id })
     return inserted.length > 0
   }

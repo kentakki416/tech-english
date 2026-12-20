@@ -1,16 +1,21 @@
 import {
+  buildWeeklyMissionTargets,
   calculateGrammarSectionXp,
   calculateGrammarTestSubmissionXp,
   calculateReadingAttemptXp,
   calculateStreakWithRescues,
   calculateUnitCompletionXp,
   calculateVocabularyReviewXp,
+  canEarnStreakRescue,
+  countRemainingGrammarItems,
   createEmptyXpAward,
   findGrammarTileToFill,
   findRescuedDatesBefore,
   findStreakMilestone,
   findUnitsCompletedByTiles,
+  getWeekRange,
   type GrammarActivity,
+  isWeeklyMissionCompleted,
   type LearningPathCompletion,
   listStrandedTiles,
   mergeXpAwards,
@@ -19,6 +24,9 @@ import {
   planStreakRescue,
   shouldEarnStreakRescue,
   splitGrammarSectionKey,
+  type StudySchedule,
+  type WeeklyMission,
+  type WeeklyMissionCounts,
   type XpAward,
 } from "@repo/domain"
 import { err, notFoundError, ok, Result, unauthorizedError } from "@repo/errors"
@@ -35,8 +43,13 @@ import type {
   ReadOptions,
   StreakRescueRepository,
   TransactionContext,
+  UserGoalRepository,
   UserRepository,
+  UserSubscriptionRepository,
+  WeeklyMissionRepository,
 } from "../repository"
+
+import { findLockedGrammarChapterKeys } from "./plan-service"
 
 /**
  * 単語帳の答えはクライアントが作る ID で引く（保存されない答えがあり、保存した行の ID を答えの処理が返さないため）。
@@ -95,6 +108,36 @@ export type RecordedStreakRescue = {
 
 export type RecordedGrammarPathActivity = {
   completedTiles: LearningPathCompletion[]
+  events: PendingActivityEvents
+}
+
+type WeeklyMissionTargetsRepo = {
+  grammarContentRepository: GrammarContentRepository
+  grammarProgressRepository: GrammarProgressRepository
+  userSubscriptionRepository: UserSubscriptionRepository
+}
+
+type WeeklyMissionRecordRepo = WeeklyMissionTargetsRepo & {
+  learningRecordRepository: LearningRecordRepository
+  streakRescueRepository: StreakRescueRepository
+  userGoalRepository: UserGoalRepository
+  userRepository: UserRepository
+  weeklyMissionRepository: WeeklyMissionRepository
+}
+
+/**
+ * now は活動の時刻、today は活動の study_date、promoProUntil は全員 Pro の期間の終わり（無ければ null）
+ */
+type WeeklyMissionRecordDeps = {
+  activity: LearningActivity
+  now: Date
+  promoProUntil: Date | null
+  today: string
+  tx: TransactionContext
+  userId: number
+}
+
+export type RecordedWeeklyMission = {
   events: PendingActivityEvents
 }
 
@@ -218,7 +261,10 @@ export const getLearningActivityRewards = async (
   const streak: LearningActivityStreakView = isFirstOfDay
     ? {
       current: streakSummary.current,
-      earnedRescue: rescues.some((rescue) => rescue.earnedOn === today),
+      /**
+       * 週のミッションで増えた救済は、連続日数のごほうびとして知らせない
+       */
+      earnedRescue: rescues.some((rescue) => rescue.reason === "streak" && rescue.earnedOn === today),
       isFirstOfDay,
       milestone: findStreakMilestone(streakSummary.current),
       rescuedDates: findRescuedDatesBefore(today, streakSummary.rescuedDates),
@@ -261,7 +307,7 @@ export const recordStreakRescue = async (
   const studyDatesUntilToday = studyDates.filter((date) => date <= deps.today)
   const streakSummary = calculateStreakWithRescues({ rescues, studyDates: studyDatesUntilToday, today: deps.today })
   const earned = shouldEarnStreakRescue({ availableCount: streakSummary.availableRescueCount, current: streakSummary.current })
-    && await repo.streakRescueRepository.insertEarned(deps.userId, deps.today, deps.tx)
+    && await repo.streakRescueRepository.insertEarned(deps.userId, deps.today, "streak", deps.tx)
   const usedDates = rescueUses.map((use) => use.usedOn)
   const events = usedDates.map((usedOn): TrackEventInput => ({
     name: "streak_rescue_used",
@@ -271,6 +317,105 @@ export const recordStreakRescue = async (
   }))
   if (earned) events.push({ name: "streak_rescue_earned", properties: { streak: streakSummary.current }, source: "api", userId: deps.userId })
   return { earned, events, usedDates }
+}
+
+/**
+ * 活動を、種類と ID をつないだ 1 つの文字列のキー（`{種類}:{ID}`）にする
+ */
+export const buildLearningActivityKey = (activity: LearningActivity): string => {
+  if (activity.kind === "reading_submission") return `${activity.kind}:${activity.attemptId}`
+  if (activity.kind === "vocabulary_review") return `${activity.kind}:${activity.clientReviewId}`
+  return `${activity.kind}:${activity.clientActivityId}`
+}
+
+/**
+ * 予定（deps.schedule）・文法の残り（今のプランで鍵のかかる章を除いた、まだ終えていない節と章末テスト）・今週終えた文法の数（deps.completedGrammarCount）から、
+ * 週のミッションの課題の数を決める。予定が null なら null。tx を渡すと、文法の進みと契約をそのトランザクションで読む
+ */
+export const resolveWeeklyMissionTargets = async (
+  userId: number,
+  repo: WeeklyMissionTargetsRepo,
+  deps: { completedGrammarCount: number; now: Date; promoProUntil: Date | null; schedule: StudySchedule | null; tx?: TransactionContext },
+): Promise<WeeklyMissionCounts | null> => {
+  const { schedule } = deps
+  if (!schedule) return null
+  const [units, progressList, lockedChapterKeys] = await Promise.all([
+    listLearningPathUnits(repo.grammarContentRepository),
+    repo.grammarProgressRepository.findProgressList(userId, { tx: deps.tx }),
+    findLockedGrammarChapterKeys(userId, repo, deps),
+  ])
+  const completedProgressKeys = new Set(progressList.filter((progress) => progress.completedAt !== null).map((progress) => progress.sectionKey))
+  return buildWeeklyMissionTargets({
+    completedGrammarCount: deps.completedGrammarCount,
+    remainingGrammarCount: countRemainingGrammarItems({ completedProgressKeys, lockedChapterKeys, units }),
+    schedule,
+  })
+}
+
+/**
+ * weekStart の週のミッションの行を、予定（deps.schedule）から決めた課題の数（resolveWeeklyMissionTargets）で作って返す。同じ週の行があればその行を返し、予定が null なら作らずに null
+ */
+const createWeeklyMission = async (
+  repo: WeeklyMissionRecordRepo,
+  deps: WeeklyMissionRecordDeps & { completedGrammarCount: number; schedule: StudySchedule | null; weekStart: string },
+): Promise<WeeklyMission | null> => {
+  const targets = await resolveWeeklyMissionTargets(deps.userId, repo, deps)
+  if (!targets) return null
+  return repo.weeklyMissionRepository.insertIfAbsent({ targets, userId: deps.userId, weekStart: deps.weekStart }, deps.tx)
+}
+
+/**
+ * 週のミッションを、活動を書いたトランザクション（deps.tx）の中で記録する。その週（today の月曜〜日曜）の行が無ければ今の予定から課題の数を決めて作り、
+ * 今週の活動の数が全部の課題に届いたら達成を書いて、救済を持てる数の上限より少なければ 1 つ増やす（reason は weekly_mission）。
+ * コミットの後に送るイベント（weekly_mission_completed）を返す。達成済みの週・行も予定も無いユーザー・消えたユーザーでは何もしない
+ */
+export const recordWeeklyMission = async (
+  repo: WeeklyMissionRecordRepo,
+  deps: WeeklyMissionRecordDeps,
+): Promise<RecordedWeeklyMission> => {
+  /**
+   * users の行のロックで同じユーザーの活動を直列にするので、同じ週に 2 回達成せず、救済を上限より多く増やさない
+   */
+  const isLocked = await repo.userRepository.lockUser(deps.userId, deps.tx)
+  if (!isLocked) return { events: [] }
+  const week = getWeekRange(deps.today)
+  const existingMission = await repo.weeklyMissionRepository.findByWeek(deps.userId, week.start, { tx: deps.tx })
+  if (existingMission?.completedAt) return { events: [] }
+  const userGoal = existingMission ? null : await repo.userGoalRepository.findByUserId(deps.userId, { tx: deps.tx })
+  /**
+   * 行の無い週に予定も無ければ課題を決められないので、今週の数を数えずに返す
+   */
+  if (!existingMission && !userGoal?.studySchedule) return { events: [] }
+
+  const counts = await repo.learningRecordRepository.countWeeklyMissionActivities(deps.userId, { from: week.start, to: week.end }, { tx: deps.tx })
+  const mission = existingMission ?? await createWeeklyMission(repo, {
+    ...deps,
+    completedGrammarCount: counts.grammar,
+    schedule: userGoal?.studySchedule ?? null,
+    weekStart: week.start,
+  })
+  if (!mission || !isWeeklyMissionCompleted(mission.targets, counts)) return { events: [] }
+
+  const rescues = await repo.streakRescueRepository.findByUserId(deps.userId, { tx: deps.tx })
+  const availableCount = rescues.filter((rescue) => rescue.usedOn === null).length
+  const rescueEarned = canEarnStreakRescue(availableCount)
+    && await repo.streakRescueRepository.insertEarned(deps.userId, deps.today, "weekly_mission", deps.tx)
+  await repo.weeklyMissionRepository.markCompleted(
+    mission.id,
+    { completedActivityKey: buildLearningActivityKey(deps.activity), completedAt: deps.now, rescueEarned },
+    deps.tx,
+  )
+  return {
+    events: [{
+      name: "weekly_mission_completed",
+      /**
+       * イベントの値は数か文字列だけなので、救済が増えたかは 1 / 0 にする
+       */
+      properties: { rescue_earned: rescueEarned ? 1 : 0, week_start: week.start },
+      source: "api",
+      userId: deps.userId,
+    }],
+  }
 }
 
 /**

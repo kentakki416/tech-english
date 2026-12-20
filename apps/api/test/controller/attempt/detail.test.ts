@@ -6,12 +6,10 @@ import { NoopEventTracker } from "@repo/events"
 
 import { AttemptDetailController } from "../../../src/controller/attempt/detail"
 import { AttemptStartController } from "../../../src/controller/attempt/start"
-import { AttemptSubmitController } from "../../../src/controller/attempt/submit"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzlePassageRepository } from "../../../src/repository/drizzle/passage-repository"
 import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle/reading-attempt-repository"
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
-import { DrizzleTransactionRunner } from "../../../src/repository/drizzle/transaction-runner"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
@@ -21,12 +19,13 @@ import { insertGeneratedPassage, insertReadingAttempt } from "../../fixture/pass
 import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatToday } from "../helper"
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
+import { createAttemptSubmitController } from "./submit-controller"
+
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
 const passageRepository = new DrizzlePassageRepository(testDb)
 const readingAttemptRepository = new DrizzleReadingAttemptRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
-const transactionRunner = new DrizzleTransactionRunner(testDb)
 
 const app = createTestApp()
 
@@ -53,15 +52,7 @@ app.use(
       streakRescueRepository,
       userRepository,
     ),
-    submit: new AttemptSubmitController(
-      learningRecordRepository,
-      passageRepository,
-      readingAttemptRepository,
-      streakRescueRepository,
-      transactionRunner,
-      userRepository,
-      new NoopEventTracker(),
-    ),
+    submit: createAttemptSubmitController(),
   }),
 )
 attachUnhandledExceptionHandler(app)

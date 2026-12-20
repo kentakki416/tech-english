@@ -11,9 +11,9 @@ const transactionRunner = new DrizzleTransactionRunner(testDb)
 class RollbackForTest extends Error {}
 
 /**
- * ユーザーの救済の行を、増えた日（と使った日）を指定して 1 行入れて返す
+ * ユーザーの救済の行を、増えた日（と使った日・増えた理由）を指定して 1 行入れて返す。理由を省くと DB の default（streak）になる
  */
-const insertRescue = async (userId: number, values: { earnedOn: string; usedOn?: string | null }) => {
+const insertRescue = async (userId: number, values: { earnedOn: string; reason?: "streak" | "weekly_mission"; usedOn?: string | null }) => {
   const [row] = await testDb.insert(streakRescues).values({ userId, ...values }).returning()
   return row
 }
@@ -40,15 +40,31 @@ describe("StreakRescueRepository", () => {
       it("そのユーザーの行だけを earned_on・id の順に返す", async () => {
         const user = await insertAttemptUser()
         const other = await insertAttemptUser()
-        await insertRescue(user.id, { earnedOn: "2026-10-14" })
+        await insertRescue(user.id, { earnedOn: "2026-10-14", reason: "weekly_mission" })
         await insertRescue(user.id, { earnedOn: "2026-10-07", usedOn: "2026-10-09" })
         await insertRescue(other.id, { earnedOn: "2026-10-01" })
 
         const rescues = await streakRescueRepository.findByUserId(user.id)
 
         expect(rescues).toEqual([
-          { id: expect.any(Number), earnedOn: "2026-10-07", usedOn: "2026-10-09", userId: user.id, createdAt: expect.any(Date), updatedAt: expect.any(Date) },
-          { id: expect.any(Number), earnedOn: "2026-10-14", usedOn: null, userId: user.id, createdAt: expect.any(Date), updatedAt: expect.any(Date) },
+          {
+            id: expect.any(Number),
+            earnedOn: "2026-10-07",
+            reason: "streak",
+            usedOn: "2026-10-09",
+            userId: user.id,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
+          },
+          {
+            id: expect.any(Number),
+            earnedOn: "2026-10-14",
+            reason: "weekly_mission",
+            usedOn: null,
+            userId: user.id,
+            createdAt: expect.any(Date),
+            updatedAt: expect.any(Date),
+          },
         ])
       })
 
@@ -57,7 +73,7 @@ describe("StreakRescueRepository", () => {
         let seen: string[] = []
 
         await expect(transactionRunner.run(async (tx) => {
-          await streakRescueRepository.insertEarned(user.id, "2026-10-14", tx)
+          await streakRescueRepository.insertEarned(user.id, "2026-10-14", "streak", tx)
           seen = (await streakRescueRepository.findByUserId(user.id, { tx })).map((rescue) => rescue.earnedOn)
           throw new RollbackForTest()
         })).rejects.toThrow(RollbackForTest)
@@ -70,25 +86,35 @@ describe("StreakRescueRepository", () => {
 
   describe("insertEarned", () => {
     describe("正常系", () => {
-      it("未使用の行を入れて true を返す", async () => {
+      it.each(["streak", "weekly_mission"] as const)("理由 %s の未使用の行を入れて true を返す", async (reason) => {
         const user = await insertAttemptUser()
 
-        const inserted = await transactionRunner.run(async (tx) => streakRescueRepository.insertEarned(user.id, "2026-10-14", tx))
+        const inserted = await transactionRunner.run(async (tx) => streakRescueRepository.insertEarned(user.id, "2026-10-14", reason, tx))
 
         expect(inserted).toBe(true)
-        expect(await selectRescues(user.id)).toMatchObject([{ earnedOn: "2026-10-14", usedOn: null, userId: user.id }])
+        expect(await selectRescues(user.id)).toMatchObject([{ earnedOn: "2026-10-14", reason, usedOn: null, userId: user.id }])
       })
     })
 
     describe("異常系", () => {
-      it("同じ日の 2 回目は false で、行は増えない", async () => {
+      it("同じ日・同じ理由の 2 回目は false で、行は増えない", async () => {
         const user = await insertAttemptUser()
         await insertRescue(user.id, { earnedOn: "2026-10-14" })
 
-        const inserted = await transactionRunner.run(async (tx) => streakRescueRepository.insertEarned(user.id, "2026-10-14", tx))
+        const inserted = await transactionRunner.run(async (tx) => streakRescueRepository.insertEarned(user.id, "2026-10-14", "streak", tx))
 
         expect(inserted).toBe(false)
         expect(await selectRescues(user.id)).toHaveLength(1)
+      })
+
+      it("同じ日に streak の行があると、weekly_mission も一意に当たって false で、行は増えない", async () => {
+        const user = await insertAttemptUser()
+        await insertRescue(user.id, { earnedOn: "2026-10-14", reason: "streak" })
+
+        const inserted = await transactionRunner.run(async (tx) => streakRescueRepository.insertEarned(user.id, "2026-10-14", "weekly_mission", tx))
+
+        expect(inserted).toBe(false)
+        expect(await selectRescues(user.id)).toMatchObject([{ reason: "streak" }])
       })
     })
   })

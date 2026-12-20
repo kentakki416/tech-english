@@ -3,9 +3,13 @@ import { FakeEventTracker, NoopEventTracker } from "@repo/events"
 import type { TransactionContext, TransactionRunner } from "../../../src/repository"
 import { submitAttempt, type SubmittedAttemptView } from "../../../src/service/attempt-service"
 import { createTransactionRunnerExpectingNoEvents } from "../../fixture/event-tracker"
+import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { createMockPassageRepository, createMockReadingAttemptRepository } from "../../fixture/passage-repository-mock"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
-import { createMockLearningRecordRepository } from "../learning-record-service/fixtures"
+import { buildWeeklyMission, createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
+import { createMockGrammarProgressRepository } from "../grammar-progress-service/fixtures"
+import { createMockLearningRecordRepository, createMockUserGoalRepository } from "../learning-record-service/fixtures"
+import { createMockUserSubscriptionRepository } from "../plan-service/fixtures"
 
 import {
   ALIVE_SINCE,
@@ -32,9 +36,22 @@ const transactionRunner: TransactionRunner = { run: vi.fn(async (fn) => fn(TX)) 
 
 const learningRecordRepository = createMockLearningRecordRepository()
 const streakRescueRepository = createMockStreakRescueRepository()
-const repo = { learningRecordRepository, passageRepository, readingAttemptRepository, streakRescueRepository, transactionRunner, userRepository }
+const weeklyMissionRepository = createMockWeeklyMissionRepository()
+const repo = {
+  grammarContentRepository: createMockGrammarContentRepository(),
+  grammarProgressRepository: createMockGrammarProgressRepository(),
+  learningRecordRepository,
+  passageRepository,
+  readingAttemptRepository,
+  streakRescueRepository,
+  transactionRunner,
+  userGoalRepository: createMockUserGoalRepository(),
+  userRepository,
+  userSubscriptionRepository: createMockUserSubscriptionRepository(),
+  weeklyMissionRepository,
+}
 
-const DEPS = { eventTracker: new NoopEventTracker() }
+const DEPS = { eventTracker: new NoopEventTracker(), promoProUntil: null }
 
 const PRIMARY = { fromPrimary: true }
 
@@ -453,7 +470,7 @@ describe("submitAttempt（連続日数の救済）", () => {
   })
 
   describe("異常系", () => {
-    it("提出済み・同時に提出された（markSubmitted が null）なら救済を処理しない", async () => {
+    it("提出済み・同時に提出された（markSubmitted が null）なら救済と週のミッションを処理しない", async () => {
       readingAttemptRepository.findByIdForUser.mockResolvedValueOnce(buildSubmittedAttempt())
       await submitAttempt(buildInput(), repo, DEPS)
       readingAttemptRepository.markSubmitted.mockResolvedValueOnce(null)
@@ -462,6 +479,7 @@ describe("submitAttempt（連続日数の救済）", () => {
 
       expect(streakRescueRepository.findByUserId).not.toHaveBeenCalled()
       expect(streakRescueRepository.markUsed).not.toHaveBeenCalled()
+      expect(weeklyMissionRepository.findByWeek).not.toHaveBeenCalled()
     })
 
     it("ロックでユーザーが見つからなければ（その間に削除された）提出を保存せず、読み直して 404 を返す", async () => {
@@ -480,7 +498,7 @@ describe("submitAttempt（連続日数の救済）", () => {
 describe("submitAttempt（行動イベント）", () => {
   const eventTracker = new FakeEventTracker()
   const repoWithEvents = { ...repo, transactionRunner: createTransactionRunnerExpectingNoEvents(TX, eventTracker) }
-  const deps = { eventTracker }
+  const deps = { eventTracker, promoProUntil: null }
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -505,6 +523,25 @@ describe("submitAttempt（行動イベント）", () => {
       expect(result.ok).toBe(true)
       expect(eventTracker.inputs).toEqual([
         { name: "streak_rescue_used", properties: { rescued_date: "2026-10-12" }, source: "api", userId: INPUT.userId },
+      ])
+    })
+
+    it("週のミッションを達成した提出は、挑戦のキーと提出の時刻で達成を書き、救済のイベントの後に weekly_mission_completed を送る", async () => {
+      weeklyMissionRepository.findByWeek.mockResolvedValueOnce(buildWeeklyMission({ targets: { grammar: 0, reading: 1, vocabulary: 1 }, weekStart: "2026-10-12" }))
+      learningRecordRepository.countWeeklyMissionActivities.mockResolvedValueOnce({ grammar: 0, reading: 1, vocabulary: 1 })
+
+      const result = await submitAttempt(buildInput(), repoWithEvents, deps)
+
+      expect(result.ok).toBe(true)
+      expect(weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(INPUT.userId, "2026-10-12", { tx: TX })
+      expect(weeklyMissionRepository.markCompleted).toHaveBeenCalledWith(
+        1,
+        { completedActivityKey: `reading_submission:${INPUT.attemptId}`, completedAt: FIXED_NOW, rescueEarned: true },
+        TX,
+      )
+      expect(eventTracker.inputs).toEqual([
+        { name: "streak_rescue_used", properties: { rescued_date: "2026-10-12" }, source: "api", userId: INPUT.userId },
+        { name: "weekly_mission_completed", properties: { rescue_earned: 1, week_start: "2026-10-12" }, source: "api", userId: INPUT.userId },
       ])
     })
   })
