@@ -49,11 +49,13 @@ const UNAVAILABLE_MESSAGES: Record<Extract<ReadAloudAvailability, "failed" | "pe
 
 /**
  * 読み上げのミニプレーヤーを表示する。再生・一時停止（onToggle）・停止（onStop）・再生速度（onRateCycle）のボタンと、読み上げ中の段落・進み具合の線を出す。
- * 速度はメニューを開かず、押すたびに切り替わる。音声の準備中・利用できないときは、その案内だけを出す
+ * 速度はメニューを開かず、押すたびに切り替わる。速度を変えられない（canChangeRate が false）ときは速度のボタンを出さない。
+ * 音声の準備中・利用できないときは、その案内だけを出す
  */
 export function ReadAloudBar({
   availability,
   blocks,
+  canChangeRate,
   playback,
   progress,
   rate,
@@ -63,6 +65,7 @@ export function ReadAloudBar({
 }: {
   availability: ReadAloudAvailability
   blocks: AttemptBlock[]
+  canChangeRate: boolean
   playback: ReadAloudPlayback | null
   progress: number
   rate: ReadAloudRate
@@ -126,16 +129,18 @@ export function ReadAloudBar({
           <Ionicons color={THEME_COLORS.fgMuted} name="stop" size={13} />
         </Pressable>
       )}
-      <Pressable
-        accessibilityLabel={`再生速度 ${rate} 倍。押すと切り替え`}
-        accessibilityRole="button"
-        style={styles.rateTouchArea}
-        onPress={onRateCycle}
-      >
-        <View style={styles.rateButton}>
-          <Text style={styles.rateText}>{rate}x</Text>
-        </View>
-      </Pressable>
+      {canChangeRate && (
+        <Pressable
+          accessibilityLabel={`再生速度 ${rate} 倍。押すと切り替え`}
+          accessibilityRole="button"
+          style={styles.rateTouchArea}
+          onPress={onRateCycle}
+        >
+          <View style={styles.rateButton}>
+            <Text style={styles.rateText}>{rate}x</Text>
+          </View>
+        </Pressable>
+      )}
     </View>
   )
 }

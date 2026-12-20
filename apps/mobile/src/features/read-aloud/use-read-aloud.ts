@@ -56,6 +56,10 @@ type UseReadAloudOptions = {
   attemptId: number
   blocks: AttemptBlock[]
   /**
+   * false なら、保存した速度に関わらず 1 倍で鳴らし、速度を変えない
+   */
+  canChangeRate: boolean
+  /**
    * ブロックの中の再生位置が 1 秒を超えたとき、ブロックごとに 1 回呼ぶ
    */
   onBlockListened?: (blockIndex: number) => void
@@ -508,7 +512,7 @@ const createReadAloudController = (player: AudioPlayer, events: ControllerEvents
  * 挑戦の本文の読み上げを、音声の情報の取得から再生・一時停止・速度の切り替えまで扱い、状態（音声の状態・再生位置・進み・速度・読み上げ中の単語）と
  * 操作の関数を返す。返す関数はすべて参照が変わらない。アプリが前面でなくなったときと、画面の上に別の画面を積んだときは一時停止する
  */
-export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAloudOptions): {
+export function useReadAloud({ attemptId, blocks, canChangeRate, onBlockListened }: UseReadAloudOptions): {
   availability: ReadAloudAvailability
   /**
    * 待機中は null
@@ -538,14 +542,16 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
   /**
    * 保存した速度を読み終えるまでは 1 倍
    */
-  const [rate, setRate] = useState<ReadAloudRate>(DEFAULT_READ_ALOUD_RATE)
+  const [savedRate, setSavedRate] = useState<ReadAloudRate>(DEFAULT_READ_ALOUD_RATE)
+  const rate: ReadAloudRate = canChangeRate ? savedRate : DEFAULT_READ_ALOUD_RATE
 
   /**
    * 操作の関数の参照を変えないよう、最新の値を ref にも持つ（イベントハンドラーからだけ読む）
    */
   const availabilityRef = useRef<ReadAloudAvailability>("loading")
   const timelineRef = useRef<ReadAloudTimeline | null>(null)
-  const rateRef = useRef<ReadAloudRate>(DEFAULT_READ_ALOUD_RATE)
+  const rateRef = useRef<ReadAloudRate>(rate)
+  const canChangeRateRef = useRef(canChangeRate)
   /**
    * 保存した速度を読み終える前に速度を変えたら、後から届いた保存の値で上書きしない
    */
@@ -602,14 +608,21 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
     let isActive = true
     void readReadAloudRate().then((storedRate) => {
       if (!isActive || hasChosenRateRef.current) return
-      rateRef.current = storedRate
-      setRate(storedRate)
-      controllerRef.current?.setRate(storedRate)
+      setSavedRate(storedRate)
     })
     return () => {
       isActive = false
     }
   }, [])
+
+  /**
+   * 鳴らす速度が変わったら（保存した速度を読み終えた・canChangeRate が変わった）、鳴っている音声にもすぐ効かせる
+   */
+  useEffect(() => {
+    canChangeRateRef.current = canChangeRate
+    rateRef.current = rate
+    controllerRef.current?.setRate(rate)
+  }, [canChangeRate, rate])
 
   /**
    * 取得・再生に失敗したときに、時刻表を捨てて音声の情報の状態を error にする（次の再生ボタンでマニフェストを取り直す）
@@ -701,13 +714,15 @@ export function useReadAloud({ attemptId, blocks, onBlockListened }: UseReadAlou
   }, [])
 
   /**
-   * 押すたびに読み上げの速度を 0.75 → 1 → 1.25 → 0.75 と変えて端末に保存し、再生中なら速度も変える（再生は止めない）
+   * 押すたびに読み上げの速度を 0.75 → 1 → 1.25 → 0.75 と変えて端末に保存し、再生中なら速度も変える（再生は止めない）。
+   * 速度を変えられないときは何もしない
    */
   const cycleRate = useCallback(() => {
+    if (!canChangeRateRef.current) return
     const nextRate = findNextReadAloudRate(rateRef.current)
     hasChosenRateRef.current = true
     rateRef.current = nextRate
-    setRate(nextRate)
+    setSavedRate(nextRate)
     void writeReadAloudRate(nextRate)
     controllerRef.current?.setRate(nextRate)
   }, [])

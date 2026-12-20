@@ -33,7 +33,7 @@ export type ReaderHighlight = {
 }
 
 /**
- * 形は web の PassageReader と同じ
+ * 形は web の PassageReader と同じ（onPlayBlock に null を渡せることだけが違う）
  */
 export type ReaderReadAloud = {
   /**
@@ -53,9 +53,9 @@ export type ReaderReadAloud = {
    */
   reading: { blockIndex: number, segmentEnd: number, segmentStart: number } | null
   /**
-   * 親が useCallback で参照を固定する（memo した行に渡すため）
+   * 親が useCallback で参照を固定する（memo した行に渡すため）。null なら段落の再生ボタンを出さない
    */
-  onPlayBlock: (blockIndex: number) => void
+  onPlayBlock: ((blockIndex: number) => void) | null
 }
 
 type PassageReaderProps = {
@@ -266,7 +266,8 @@ const MemoizedSegmentText = memo(SegmentText)
 
 /**
  * 本文の 1 ブロック（段落・見出し・コード）を、左の欄（段落番号・訳のボタン・段落の再生ボタン）と本文に分けて表示する。
- * 訳のボタンで英文と和訳を切り替え（onToggleTranslation）、再生ボタンでその段落を読み上げ（onPlayBlock）、本文を長押ししている間は和訳を重ねる
+ * 訳のボタンで英文と和訳を切り替え（onToggleTranslation）、再生ボタンでその段落を読み上げ（onPlayBlock）、本文を長押ししている間は和訳を重ねる。
+ * 読み上げ中のブロックは、左の欄の段落番号（見出しは #）を amber にする
  */
 function BlockRow({
   block,
@@ -305,8 +306,8 @@ function BlockRow({
   return (
     <View style={styles.blockRow}>
       <View style={[styles.gutter, isHeading ? styles.gutterHeading : null]}>
-        {isHeading && <Text style={styles.gutterText}>#</Text>}
-        {block.paragraph_number !== null && <Text style={styles.gutterText}>{block.paragraph_number}</Text>}
+        {isHeading && <Text style={[styles.gutterText, isReadingBlock && styles.gutterTextReading]}>#</Text>}
+        {block.paragraph_number !== null && <Text style={[styles.gutterText, isReadingBlock && styles.gutterTextReading]}>{block.paragraph_number}</Text>}
         {hasTranslationToggle && (
           <Pressable
             accessibilityLabel={isTranslated ? "英文に戻す" : "この段落を和訳で表示"}
@@ -546,7 +547,7 @@ export function PassageReader({
   const readingBlockIndex = readAloud?.reading?.blockIndex ?? null
   const readingSegmentEnd = readAloud?.reading?.segmentEnd ?? null
   const readingSegmentStart = readAloud?.reading?.segmentStart ?? null
-  const onPlayBlock = readAloud?.onPlayBlock
+  const onPlayBlock = readAloud?.onPlayBlock ?? undefined
 
   /**
    * 本文の 1 ブロックの行を描く。根拠・読み上げ・長押し・和訳の表示を、そのブロックの値に絞って渡す
@@ -670,6 +671,9 @@ const styles = StyleSheet.create({
     color: THEME_COLORS.fgFaint,
     fontFamily: THEME_FONTS.code,
     fontSize: 11,
+  },
+  gutterTextReading: {
+    color: THEME_COLORS.amber,
   },
   heading: {
     color: THEME_COLORS.fg,
