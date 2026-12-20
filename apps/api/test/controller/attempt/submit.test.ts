@@ -690,6 +690,7 @@ describe("POST /api/attempt/:id/submit（週のミッション）", () => {
       const stats = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
       expect(stats.body.weekly_mission).toEqual({
         is_completed: true,
+        is_reached: true,
         missions: [{ kind: "reading", progress: 1, target: 1 }, { kind: "vocabulary", progress: 1, target: 1 }],
         rescue_earned: true,
       })
