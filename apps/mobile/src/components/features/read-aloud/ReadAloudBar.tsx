@@ -36,6 +36,12 @@ const STOP_BUTTON_HEIGHT = 32
  */
 const RATE_BUTTON_HEIGHT = 30
 
+/**
+ * 「読み上げ中の位置に戻る」の見た目の高さと、下のミニプレーヤーとの間
+ */
+const RETURN_BUTTON_HEIGHT = 32
+const RETURN_BUTTON_GAP = 8
+
 const UNAVAILABLE_MESSAGES: Record<Extract<ReadAloudAvailability, "failed" | "pending">, string> = {
   failed: "この問題の読み上げは利用できません",
   pending: "読み上げの音声を準備中です",
@@ -139,9 +145,11 @@ export function ReadAloudBar({
  */
 export function ReturnToReadingButton({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" style={styles.returnButton} onPress={onPress}>
-      <Ionicons color={THEME_COLORS.amber} name="arrow-down" size={13} />
-      <Text style={styles.returnText}>読み上げ中の位置に戻る</Text>
+    <Pressable accessibilityRole="button" style={styles.returnTouchArea} onPress={onPress}>
+      <View style={styles.returnButton}>
+        <Ionicons color={THEME_COLORS.amber} name="arrow-down" size={13} />
+        <Text style={styles.returnText}>読み上げ中の位置に戻る</Text>
+      </View>
     </Pressable>
   )
 }
@@ -232,20 +240,28 @@ const styles = StyleSheet.create({
   },
   returnButton: {
     alignItems: "center",
-    alignSelf: "center",
     backgroundColor: "rgba(32, 39, 54, 0.97)",
     borderColor: "rgba(243, 178, 76, 0.4)",
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: "row",
     gap: 6,
-    marginBottom: 8,
+    height: RETURN_BUTTON_HEIGHT,
     paddingHorizontal: 12,
-    paddingVertical: 7,
   },
   returnText: {
     color: THEME_COLORS.amber,
     fontSize: 12,
+  },
+  /**
+   * 並びの中では RETURN_BUTTON_HEIGHT の高さと下の RETURN_BUTTON_GAP を占め、押せる範囲のはみ出した分は上下に重ねる
+   */
+  returnTouchArea: {
+    alignSelf: "center",
+    height: MIN_TOUCH_SIZE,
+    justifyContent: "center",
+    marginBottom: RETURN_BUTTON_GAP - (MIN_TOUCH_SIZE - RETURN_BUTTON_HEIGHT) / 2,
+    marginTop: -(MIN_TOUCH_SIZE - RETURN_BUTTON_HEIGHT) / 2,
   },
   /**
    * 並びの中では STOP_BUTTON_WIDTH × STOP_BUTTON_HEIGHT を占め、押せる範囲のはみ出した分は周りに重ねる
