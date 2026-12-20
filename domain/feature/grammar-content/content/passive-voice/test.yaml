@@ -40,10 +40,10 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Our team is used to working with JSON, so YAML might take some time."
     choices:
-      - "チームは以前 JSON で作業していたが、今は YAML を使っている"
-      - "JSON はチームの作業に使われるので、YAML は時間がかかる"
-      - "チームは JSON を使って作業する時間を、YAML に使った"
-      - "チームは JSON で作業するのに慣れているので、YAML には少し時間がかかるかもしれない"
+      - "チームは以前 JSON で作業していたので、YAML には少し時間がかかるかもしれない"
+      - "JSON はチームの作業に使われるので、YAML には少し時間がかかるかもしれない"
+      - "チームは JSON を使って作業する時間を、YAML に使ったかもしれない"
+      - "チームは JSON での作業に慣れているので、YAML には少し時間がかかるかもしれない"
     answer: 3
     explanation_ja: "主語が人（Our team）で、to の後ろが -ing（working）なので、be used to + -ing の「〜に慣れている」。「以前 JSON で作業していた」は used to + 原形（以前は〜していた）、「JSON はチームの作業に使われる」は is used to + 原形（〜するのに使われる）と取り違えた読み方。「時間を、YAML に使った」は used を過去形の「使った」と読んだもので、is の後ろの used は過去形ではない。"
     mistake_ja: "used を「使われる」とだけ覚えていると、「JSON はチームの作業に使われる」のように読みやすい。主語が人で、to の後ろが -ing なら「慣れている」。"
