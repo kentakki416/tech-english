@@ -1819,3 +1819,4 @@ O5 のとおり、web のサブスクを Stripe Checkout（申し込み）・Cus
 - 範囲：api（`GET /api/admin/user/:id` に、`GET /api/user/plan` と同じ形のプランと購読〈状態・月額か年額か・期間の終わり・解約の予約〉と、`user_plan_changes` テーブルの新しい順の数件を足す）と admin（ユーザーの詳細にプランのカード）。プランを書き換える操作は作らない（手で切り替えるのは今の `user:set-plan` のまま）。API の一覧の行を直す
 - 完了条件：Free・手で付けた Pro・購読の Pro（seed か `user:set-plan` で作る）の 3 人の、admin のユーザーの詳細の 1280px のスクリーンショット。api の Controller のテスト。web・mobile の型チェックが通る（admin の schema だけを変える）
 - 依存：M8-1（#319） ／ 並行：✅。有料を始める前（M8-2a の頃）にマージする
+- **#357 でマージ済み（2026-12-20 07:59。合格。D217）**
