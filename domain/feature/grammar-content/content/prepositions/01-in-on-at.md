@@ -71,7 +71,7 @@ exercises:
       - ["The", "app", "runs", "in", "production", "on", "port", "8080"]
     hint_ja: "骨組みの「アプリが動く」を先に組む。残りの語で前置詞のかたまりを 2 つ作り、ポートと本番環境が、それぞれ「3 つの絵で覚える」の表のどの絵に当たるかを考える。"
     explanation_ja: "骨組みは The app runs（アプリが動く）。ポートは土台なので on port 8080、本番環境は環境の中なので in production。2 つの前置詞のかたまりは、どちらを先に置いても意味は同じ。"
-    mistake_ja: "日本語の「ポート 8080 で」の「で」から、in port 8080 や at port 8080 としやすい。ソフトウェアがポートで待ち受ける・動くときは on を使う。"
+    mistake_ja: "日本語の「ポート 8080 で」の「で」から、in port 8080 としやすい。ソフトウェアがポートで待ち受ける・動くときは on がふつう。"
   - key: imports-at-top
     type: fill_blank
     source: code_review
