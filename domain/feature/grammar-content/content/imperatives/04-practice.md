@@ -81,7 +81,7 @@ exercises:
     source: pull_request
     context_ja: PR の説明の注意書き
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "Please don't merge this until the CI is green."
+    sentence: "Please don't merge this until CI is green."
     choices:
       - "CI が成功するまで、この PR をマージしないでほしい"
       - "CI が成功したので、この PR をマージしてほしい"
@@ -89,7 +89,7 @@ exercises:
       - "CI が失敗しても、この PR をマージしてよい"
     answer: 0
     hint_ja: "`don't merge this` が「やること」と「やってはいけないこと」のどちらかを決めてから、`until` の意味を「通して読む」の `Do not close this window until ...` の説明で確かめる。"
-    explanation_ja: "don't merge this（これをマージしない）が禁止で、until the CI is green（CI が緑になるまで）がその期間。green は CI の結果の表示の色で、成功を表す。「CI が成功したので、この PR をマージしてほしい」は禁止を読み落としている。「この PR をマージすると、CI が成功する」は書かれていない因果。「CI が失敗しても、この PR をマージしてよい」は反対の意味。"
+    explanation_ja: "don't merge this（これをマージしない）が禁止で、until CI is green（CI が緑になるまで）がその期間。green は CI の結果の表示の色で、成功を表す。「CI が成功したので、この PR をマージしてほしい」は禁止を読み落としている。「この PR をマージすると、CI が成功する」は書かれていない因果。「CI が失敗しても、この PR をマージしてよい」は反対の意味。"
     mistake_ja: "until を「〜したら」と読むと、「CI が成功したので、この PR をマージしてほしい」のように「成功したらマージして」と読んでしまう。until は「〜するまで（ずっと）」で、それまでは禁止が続く。"
 ---
 
