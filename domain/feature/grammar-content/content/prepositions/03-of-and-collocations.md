@@ -82,7 +82,7 @@ exercises:
     accepted: ["to"]
     hint_ja: "`specific` は、後ろに来る前置詞が決まっている形容詞。「Windows 向けの」の「向け」から選ばず、「組で覚える前置詞」の表で `specific` と組む語を確かめる。"
     explanation_ja: "specific to ~ は「〜に特有の・〜だけの」。This option is specific to Windows は「このオプションは Windows だけのもの」。後半の is ignored on other platforms（ほかの環境では無視される）とつながる。"
-    mistake_ja: "「Windows 向けの」から for を入れやすい。specific は to と組で使う。"
+    mistake_ja: "「Windows 向けの」から for を入れやすい。「〜に特有の・〜だけの」の意味では、specific は to と組で使う（specific for と書いた文も見かけるが、技術文書では to がふつう）。"
 ---
 
 ## of：後ろから前の名詞を説明する
