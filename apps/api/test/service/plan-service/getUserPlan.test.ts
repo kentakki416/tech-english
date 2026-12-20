@@ -58,6 +58,7 @@ describe("getUserPlan", () => {
           isPromoOnlyPro: false,
           plan: "free",
           plans: ALL_PLANS,
+          shouldShowPromoEndingNotice: false,
           subscription: null,
           usage: { dailyNewPassages: { limit: PLAN_LIMITS.dailyNewPassages, used: 1 } },
         },
@@ -104,6 +105,7 @@ describe("getUserPlan", () => {
           isPromoOnlyPro: false,
           plan: "pro",
           plans: ALL_PLANS,
+          shouldShowPromoEndingNotice: false,
           subscription: null,
           usage: { dailyNewPassages: { limit: null, used: 3 } },
         },
@@ -131,8 +133,28 @@ describe("getUserPlan", () => {
         endsAt: promoProUntil,
         isPromoOnlyPro: true,
         plan: "pro",
+        shouldShowPromoEndingNotice: false,
         usage: { dailyNewPassages: { limit: null, used: 0 } },
       })
+    })
+
+    it("全員 Pro の期間だけで Pro で、期間の終わりまで 14 日以内なら、終わりの知らせを出す", async () => {
+      const repo = setup()
+      const promoProUntil = new Date("2026-10-24T15:30:00.000Z")
+
+      const result = await getUserPlan(USER.id, repo, { ...DEPS, promoProUntil })
+
+      expect(result.ok && result.value).toMatchObject({ isPromoOnlyPro: true, shouldShowPromoEndingNotice: true })
+    })
+
+    it("期間の終わりまで 14 日以内でも、手で付けた Pro の行で Pro なら、終わりの知らせを出さない", async () => {
+      const repo = setup()
+      const promoProUntil = new Date("2026-10-24T15:30:00.000Z")
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription())
+
+      const result = await getUserPlan(USER.id, repo, { ...DEPS, promoProUntil })
+
+      expect(result.ok && result.value).toMatchObject({ isPromoOnlyPro: false, shouldShowPromoEndingNotice: false })
     })
 
     it("決済の購読があれば、その状態・支払いの期間の単位・請求の期間の終わり・体験の終わり・解約の予約を返し、申し込みは始められない（subscriptionOngoing）", async () => {

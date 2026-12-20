@@ -3,6 +3,7 @@ import {
   buildPlanPageHref,
   describeCurrentPlan,
   describePlanPeriod,
+  describePromoEndingNotice,
   formatPlanName,
   resolvePlanPageEntryPoint,
 } from "@/features/plan/plan-page"
@@ -40,6 +41,7 @@ describe("buildPlanPageHref", () => {
       expect(buildPlanPageHref("daily_limit_wall")).toBe("/settings/plan?from=daily_limit_wall")
       expect(buildPlanPageHref("locked_chapter")).toBe("/settings/plan?from=locked_chapter")
       expect(buildPlanPageHref("playback_rate")).toBe("/settings/plan?from=playback_rate")
+      expect(buildPlanPageHref("promo_ending_notice")).toBe("/settings/plan?from=promo_ending_notice")
       expect(buildPlanPageHref("settings")).toBe("/settings/plan?from=settings")
     })
   })
@@ -52,6 +54,7 @@ describe("resolvePlanPageEntryPoint", () => {
       expect(resolvePlanPageEntryPoint("analytics_teaser")).toBe("analytics_teaser")
       expect(resolvePlanPageEntryPoint("avatar_menu")).toBe("avatar_menu")
       expect(resolvePlanPageEntryPoint("daily_limit_wall")).toBe("daily_limit_wall")
+      expect(resolvePlanPageEntryPoint("promo_ending_notice")).toBe("promo_ending_notice")
       expect(resolvePlanPageEntryPoint("settings")).toBe("settings")
     })
 
@@ -160,6 +163,27 @@ describe("describeCurrentPlan", () => {
     it("購読が無い・終わった購読なら、プランの期間の文を返す", () => {
       expect(describeCurrentPlan({ ends_at: null, is_promo_pro: false, plan: "free", subscription: null }, "Asia/Tokyo")).toBe("無料で使えます")
       expect(describeCurrentPlan({ ends_at: null, is_promo_pro: false, plan: "free", subscription: { ...subscription, status: "canceled" } }, "Asia/Tokyo")).toBe("無料で使えます")
+    })
+  })
+})
+
+describe("describePromoEndingNotice", () => {
+  describe("正常系", () => {
+    it("知らせを出すなら、終わる日時を利用者のタイムゾーンで入れた文を返す", () => {
+      expect(describePromoEndingNotice({ ends_at: "2027-01-31T15:00:00.000Z", should_show_promo_ending_notice: true }, "Asia/Tokyo"))
+        .toBe("公開記念で全員が Pro を使える期間は、2027年2月1日 00:00 までです。過ぎると自動で Free に戻ります")
+      expect(describePromoEndingNotice({ ends_at: "2027-01-31T15:00:00.000Z", should_show_promo_ending_notice: true }, "UTC"))
+        .toBe("公開記念で全員が Pro を使える期間は、2027年1月31日 15:00 までです。過ぎると自動で Free に戻ります")
+    })
+  })
+
+  describe("異常系", () => {
+    it("知らせを出さないなら、終わる日時があっても null", () => {
+      expect(describePromoEndingNotice({ ends_at: "2027-01-31T15:00:00.000Z", should_show_promo_ending_notice: false }, "Asia/Tokyo")).toBeNull()
+    })
+
+    it("終わる日時が無ければ、知らせを出すとされても null", () => {
+      expect(describePromoEndingNotice({ ends_at: null, should_show_promo_ending_notice: true }, "Asia/Tokyo")).toBeNull()
     })
   })
 })

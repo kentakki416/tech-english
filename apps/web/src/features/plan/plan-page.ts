@@ -8,7 +8,7 @@ const PLAN_PAGE_PATH = "/settings/plan"
 /**
  * プランの画面へのリンクを置いた場所。リンクの `?from=` に付け、開いたときの plan_page_viewed の from にする
  */
-const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "analytics_teaser", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate", "settings"] as const
+const PLAN_PAGE_ENTRY_POINTS = ["ad_slot", "analytics_teaser", "avatar_menu", "daily_limit_wall", "locked_chapter", "playback_rate", "promo_ending_notice", "settings"] as const
 
 export type PlanPageEntryPoint = (typeof PLAN_PAGE_ENTRY_POINTS)[number]
 
@@ -157,6 +157,18 @@ export const describeCurrentPlan = (
   userPlan: Pick<GetUserPlanResponse, "ends_at" | "is_promo_pro" | "plan" | "subscription">,
   timeZone: string,
 ): string => (userPlan.subscription === null ? null : describeSubscription(userPlan.subscription, timeZone)) ?? describePlanPeriod(userPlan, timeZone)
+
+/**
+ * 全員 Pro の期間の終わりの知らせの文を返す。api が知らせを出すとした（should_show_promo_ending_notice）ときだけ文を作り、
+ * 終わる日時（ends_at）を利用者のタイムゾーン（timeZone）で出す。出さないときと、終わる日時が無いときは null
+ */
+export const describePromoEndingNotice = (
+  { ends_at: endsAt, should_show_promo_ending_notice: shouldShow }: Pick<GetUserPlanResponse, "ends_at" | "should_show_promo_ending_notice">,
+  timeZone: string,
+): string | null => {
+  if (!shouldShow || endsAt === null) return null
+  return `公開記念で全員が Pro を使える期間は、${formatDateTimeInTimeZone(endsAt, timeZone)} までです。過ぎると自動で Free に戻ります`
+}
 
 /**
  * Free と Pro の比較の表の行を、api が返したすべてのプランのできること（plans）から作る

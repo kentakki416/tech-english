@@ -9,6 +9,7 @@ import { PathBoard } from "@/components/features/path/PathBoard"
 import { PathBoardEmpty } from "@/components/features/path/PathBoardEmpty"
 import { PathBoardUnavailable } from "@/components/features/path/PathBoardUnavailable"
 import { StreakRescueNotice } from "@/components/features/streak/StreakRescueNotice"
+import { ButtonLink } from "@/components/ui/Button"
 import { attemptApi } from "@/features/attempt/attempt.api"
 import { grammarContentApi } from "@/features/grammar/grammar-content.api"
 import { grammarProgressApi } from "@/features/grammar/grammar-progress.api"
@@ -30,6 +31,8 @@ import { EMPTY_PASSAGE_FILTER } from "@/features/passage/passage-query"
 import { passageApi } from "@/features/passage/passage.api"
 import { countCompletedTiles, findCurrentTile } from "@/features/path/path-labels"
 import { pathApi } from "@/features/path/path.api"
+import { getUserPlan } from "@/features/plan/get-user-plan"
+import { buildPlanPageHref, describePromoEndingNotice } from "@/features/plan/plan-page"
 import { buildRescueNoticeMessage, findRecentRescuedDates } from "@/features/streak/streak-rescue"
 import { getUser } from "@/features/user/get-user"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
@@ -51,19 +54,22 @@ const loadGrammarRetakeTest = async (): Promise<GrammarRetakeTest | null> => {
 
 /**
  * ホームの頁。今日の記録のパネル（連続学習日数・今日の目安・週の目標と今週の予定・単語の復習・挑戦中の読解の再開の知らせ。予定が無ければ予定を決めるカード）と、学習パスのボード（読み込めない・章が無いときはその案内）を表示する。
- * ボードの主要ボタンで次のマスへ進み、演出を見せたマスは acknowledgePathCelebrationsAction で api に記録する
+ * ボードの主要ボタンで次のマスへ進み、演出を見せたマスは acknowledgePathCelebrationsAction で api に記録する。
+ * api が全員 Pro の期間の終わりの知らせを出すとした人には、上に終わる日時の知らせとプランの画面へのリンクを出す
  */
 export default async function HomePage() {
   /**
    * 統計は状態の判定と連続学習日数に要るので、失敗はページのエラーにする。単語帳・挑戦中・パスの取得は、失敗してもその部分を出さないか、
-   * ボードの場所に読み込めなかったことを出すだけにする。ユーザーは夜のルミの姿勢を決めるタイムゾーンにだけ使うので、取れなければルミを `idle` にする
+   * ボードの場所に読み込めなかったことを出すだけにする。ユーザーはタイムゾーン（夜のルミの姿勢と、全員 Pro の期間の終わりの日時）にだけ使うので、
+   * 取れなければルミを `idle` にし、終わりの知らせを出さない。プランは終わりの知らせにだけ使うので、取れなければ知らせを出さない
    */
-  const [userStats, vocabularySummary, inProgressAttempts, path, user] = await Promise.all([
+  const [userStats, vocabularySummary, inProgressAttempts, path, user, userPlan] = await Promise.all([
     getUserStats(),
     vocabularyApi.getSummary().catch(() => null),
     attemptApi.getInProgressList().catch(() => null),
     pathApi.get().catch(() => null),
     getUser().catch(ignoreUnlessNavigation),
+    getUserPlan().catch(ignoreUnlessNavigation),
   ]).catch(redirectIfSessionRejected)
 
   /**
@@ -109,11 +115,18 @@ export default async function HomePage() {
    * どの活動で救済が効いても userStats に出る（文法の確認問題だけの日は活動の報酬に救済が出ない）ので、知らせは userStats から決める
    */
   const rescuedDates = findRecentRescuedDates(userStats.streak)
+  const promoEndingNotice = user && userPlan && describePromoEndingNotice(userPlan, user.timezone)
   const lumiPose = user && shouldLumiSleep({ hasStudiedToday: isTodayStudied, hour: getHourInTimeZone(new Date(), user.timezone) }) ? "sleepy" : "idle"
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <h1 className="sr-only">ホーム</h1>
+      {promoEndingNotice && (
+        <section aria-label="公開記念の期間の終わり" className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-line bg-raised px-4 py-3">
+          <p className="text-sm text-pretty text-fg">{promoEndingNotice}</p>
+          <ButtonLink href={buildPlanPageHref("promo_ending_notice")} size="sm" variant="secondary">プランを見る</ButtonLink>
+        </section>
+      )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
         {/**
           * 1024px 未満では今日の記録を畳んでボードの上に置く。主要ボタンはボードのカードにあり、開いたときに現在地へ送るので、ファーストビューから外れない
