@@ -99,7 +99,7 @@ const listGrammarDetailRows = (day: CalendarDay): GrammarDetailRow[] => [
 ].filter((row): row is GrammarDetailRow => row !== null)
 
 /**
- * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数・文法の節と章末テストの数を出す（データの作り方は web と同じ）。
+ * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数・文法の節と章末テストの数を出す（年表示と月表示のマスの作り方は web と同じ）。
  * 年表示のデータは親（マイページ）が取得したものを受け取り、それより前の月と選んだ日の挑戦はここで取得する。
  * 挑戦の行を押すとその挑戦の ID で onPressAttempt を、単語帳の行を押すと onPressVocabulary を呼ぶ
  */
@@ -373,7 +373,7 @@ export function StudyCalendar({
       <View style={styles.dayDetail}>
         <View style={styles.dayHeader}>
           <Text style={styles.dayTitle}>{formatDayLabel(selectedDate)}</Text>
-          {selectedSummary !== "" && <Text style={appStyles.caption}>{selectedSummary}</Text>}
+          {selectedSummary !== "" && <Text style={[appStyles.caption, styles.daySummary]}>{selectedSummary}</Text>}
         </View>
         {selectedAttempts === undefined ? (
           <Text style={styles.empty}>読み込み中…</Text>
@@ -481,11 +481,23 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 12,
   },
+  /**
+   * 要約が日付の横に入らないときは、日付を潰さずに要約を次の行へ下ろす
+   */
   dayHeader: {
     alignItems: "baseline",
+    columnGap: 12,
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     marginBottom: 6,
+    rowGap: 4,
+  },
+  /**
+   * 次の行に下ろしても幅に入らないときは、はみ出さずに折り返す
+   */
+  daySummary: {
+    flexShrink: 1,
   },
   dayTitle: {
     color: THEME_COLORS.fg,
