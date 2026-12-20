@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { ADMIN_USER_SORTS, MAX_SERIAL_ID } from "@repo/domain"
+import { ADMIN_USER_SORTS, MAX_SERIAL_ID, PLAN_SOURCES } from "@repo/domain"
 
 import {
   getUserAttemptsQueryStringSchema,
@@ -9,6 +9,7 @@ import {
   getUserCalendarResponseSchema,
   getUserStatsResponseSchema,
 } from "../learning-record"
+import { getUserPlanResponseSchema, planSchema } from "../plan"
 import { getVocabularySummaryResponseSchema } from "../vocabulary"
 
 // ========================================================
@@ -86,9 +87,22 @@ export const getAdminUserPathParamSchema = z.object({
 })
 
 /**
- * ユーザーの詳細のレスポンススキーマ。stats・vocabulary はマイページ（/api/user/stats・/api/vocabulary/summary）と同じ形
+ * ユーザーの詳細のレスポンススキーマ。stats・vocabulary はマイページ（/api/user/stats・/api/vocabulary/summary）と同じ形。
+ * plan は今のプランと決済の購読で、/api/user/plan の ends_at・is_promo_pro・plan・subscription と同じ形。
+ * plan_changes はプランの変更の履歴の、変えた時刻の新しい順の数件。時刻は ISO 8601 で、ends_at は変えた後の期限（null は期限なし）、
+ * from_plan は変える前の実際のプラン、source は手で変えた（manual）か決済（stripe）か、reason は手のときはメモ、決済のときは Stripe のイベントの種類
  */
 export const getAdminUserResponseSchema = z.object({
+  plan: getUserPlanResponseSchema.pick({ ends_at: true, is_promo_pro: true, plan: true, subscription: true }),
+  plan_changes: z.array(z.object({
+    id: z.number().int(),
+    changed_at: z.string(),
+    ends_at: z.string().nullable(),
+    from_plan: planSchema,
+    reason: z.string().nullable(),
+    source: z.enum(PLAN_SOURCES),
+    to_plan: planSchema,
+  })),
   stats: getUserStatsResponseSchema,
   user: adminUserBaseSchema.extend({
     timezone: z.string(),

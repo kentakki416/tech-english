@@ -444,6 +444,7 @@ const adminUserDetailController = new AdminUserDetailController(
   learningRecordRepository,
   streakRescueRepository,
   userGoalRepository,
+  userPlanChangeRepository,
   userRepository,
   vocabularyRepository,
   userSubscriptionRepository,

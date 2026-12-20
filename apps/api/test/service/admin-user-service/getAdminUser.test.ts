@@ -1,4 +1,7 @@
+import type { UserPlanChange } from "@repo/domain"
+
 import { getAdminUser } from "../../../src/service/admin-user-service"
+import { buildUserSubscription } from "../plan-service/fixtures"
 
 import { createMockAdminUserRepo, FIXED_NOW, USER } from "./fixtures"
 
@@ -32,6 +35,85 @@ describe("getAdminUser", () => {
       const result = await getAdminUser(USER.id, repo, DEPS)
 
       expect(result).toMatchObject({ ok: true, value: { user: { lastStudiedDate: null, providers: [] } } })
+    })
+
+    it("購読の行が無ければ Free で、決済の購読は null。プランの変更の履歴は新しい順の 10 件を読んでそのまま返す", async () => {
+      const repo = createMockAdminUserRepo()
+      repo.userRepository.findById.mockResolvedValue(USER)
+      const planChanges: UserPlanChange[] = [{
+        id: 3,
+        changedAt: new Date("2026-10-05T00:00:00.000Z"),
+        endsAt: null,
+        fromPlan: "pro",
+        reason: "customer.subscription.deleted",
+        source: "stripe",
+        toPlan: "free",
+        userId: USER.id,
+        createdAt: new Date("2026-10-05T00:00:00.000Z"),
+        updatedAt: new Date("2026-10-05T00:00:00.000Z"),
+      }]
+      repo.userPlanChangeRepository.findRecentByUserId.mockResolvedValue(planChanges)
+
+      const result = await getAdminUser(USER.id, repo, DEPS)
+
+      expect(repo.userPlanChangeRepository.findRecentByUserId).toHaveBeenCalledWith(USER.id, 10)
+      expect(result).toMatchObject({
+        ok: true,
+        value: { plan: { endsAt: null, isPromoOnlyPro: false, plan: "free", subscription: null }, planChanges },
+      })
+    })
+
+    it("決済の購読があれば、購読で決めたプランと、状態・月額か年額か・期間の終わり・体験の終わり・解約の予約を返す", async () => {
+      const repo = createMockAdminUserRepo()
+      repo.userRepository.findById.mockResolvedValue(USER)
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({
+        billingInterval: "month",
+        cancelAtPeriodEnd: true,
+        endsAt: new Date("2026-11-01T00:00:00.000Z"),
+        source: "stripe",
+        status: "active",
+        stripeSubscriptionId: "sub_admin",
+      }))
+
+      const result = await getAdminUser(USER.id, repo, DEPS)
+
+      expect(result).toMatchObject({
+        ok: true,
+        value: {
+          plan: {
+            endsAt: new Date("2026-11-01T00:00:00.000Z"),
+            isPromoOnlyPro: false,
+            plan: "pro",
+            subscription: {
+              billingInterval: "month",
+              cancelAtPeriodEnd: true,
+              endsAt: new Date("2026-11-01T00:00:00.000Z"),
+              status: "active",
+              trialEndsAt: null,
+            },
+          },
+        },
+      })
+    })
+
+    it("手で付けた Pro は、Pro で決済の購読は null", async () => {
+      const repo = createMockAdminUserRepo()
+      repo.userRepository.findById.mockResolvedValue(USER)
+      repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription())
+
+      const result = await getAdminUser(USER.id, repo, DEPS)
+
+      expect(result).toMatchObject({ ok: true, value: { plan: { endsAt: null, isPromoOnlyPro: false, plan: "pro", subscription: null } } })
+    })
+
+    it("全員 Pro の期間だけで Pro なら、その期間の終わりを返し、全員 Pro の期間だけで Pro とする", async () => {
+      const repo = createMockAdminUserRepo()
+      repo.userRepository.findById.mockResolvedValue(USER)
+      const promoProUntil = new Date("2026-10-31T15:00:00.000Z")
+
+      const result = await getAdminUser(USER.id, repo, { now: FIXED_NOW, promoProUntil })
+
+      expect(result).toMatchObject({ ok: true, value: { plan: { endsAt: promoProUntil, isPromoOnlyPro: true, plan: "pro", subscription: null } } })
     })
   })
 
