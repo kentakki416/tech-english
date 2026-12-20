@@ -113,7 +113,7 @@ relaunch の M6-0。学習の予定（曜日と 1 日の分数。M6-1）から�
 - **ミッションは週ごとに 1 行（`weekly_missions` テーブル）で持つ。** 課題の数（3 つの target）を、その週に初めて数える活動を記録したトランザクションで、その時の予定から決めて保存する。予定を変えても今週の数が動かないので、予定を下げて達成する・棒が満ちたのに達成にならない、が起きない。予定の履歴を持たない（M6-1）ので、後から「週の初めの予定」を求められないことも理由
 - 進み具合は保存せず、活動の記録から毎回数える（XP と同じ考え方。D4）。数えるのは `reading_attempts` テーブル（提出済み）・`vocabulary_reviews` テーブル・`grammar_section_progress` テーブル（`completed_study_date` カラム。節と章末テストの両方の行）の今週の行の数
 - 達成は同じ行に `completed_at` カラム・達成させた活動のキー（`completed_activity_key` カラム）・救済が増えたか（`rescue_earned` カラム）で書く。完了の画面の知らせは、報酬の API がこの活動のキーと比べて決める（活動の時刻で比べると、時刻を DB とアプリのどちらで決めたかに左右されるため）
-- **救済の行に増えた理由（`streak_rescues` テーブルの `reason` カラム。`streak` / `weekly_mission`）を足す。** 今の一意の制約「同じユーザーの同じ日に 1 行」（`streak_rescues_user_id_earned_on_key`）は、7 日ごとの救済とミッションの救済が同じ日に増えると当たるので、理由まで含めた一意にする。報酬の「今日の最初の活動で救済が増えた」（`earned_rescue`）も `streak` の行だけを見る
+- **救済の行に増えた理由（`streak_rescues` テーブルの `reason` カラム。`streak` / `weekly_mission`）を足す。** 今の一意の制約「同じユーザーの同じ日に 1 行」（`streak_rescues_user_id_earned_on_key`）は、7 日ごとの救済とミッションの救済が同じ日に増えると当たるので、理由まで含めた一意にする。**ただし付け替えは、step1 を全環境に出した後の別の PR（step4）にする**（D200）。旧い api の `insertEarned` は `ON CONFLICT (user_id, earned_on)` で今の一意を名指ししているので、step1 の migration で消すと、migration の後・デプロイの前と戻したときに、7 日ごとの救済を増やす活動が落ちる。step1 の api は救済の 2 つの挿入を target を付けない `ON CONFLICT DO NOTHING` にし、付け替えの前後でコードを変えない。付け替えまでは、7 日ごとの救済が増えた日に達成すると、ミッションの救済は入らず `rescue_earned` が false になる（「達成しました」と出る。まれで、失うのは付け替えまでの間だけ）。報酬の「今日の最初の活動で救済が増えた」（`earned_rescue`）も `streak` の行だけを見る
 - 文法の残りは、学習パスのユニット（見える章）の節と章末テストのうち、今のプランで鍵のかかる章を除き、`grammar_section_progress` テーブルで完了の時刻の無いものの数。課題の数は `min(段, 今週終えた数 + 残り)` にする（今週終えた分を足すので、週の初めの活動が文法の完了でも同じ数になる）
 
 ### 判定する場所
@@ -178,6 +178,7 @@ relaunch の M6-0。学習の予定（曜日と 1 日の分数。M6-1）から�
 | [step1](./tasks/step1-api-weekly-mission-record.md) | domain の規則、`weekly_missions` テーブルと `streak_rescues` テーブルの `reason` カラム、活動のトランザクションで課題を決めて達成を判定し救済を増やす、イベント | M6-1・M2-9・M2-8（マージ済み） | △（migration） |
 | [step2](./tasks/step2-api-weekly-mission-read.md) | stats の `weekly_mission` と報酬の `weekly_mission`、API の一覧 | step1 | ✅ |
 | [step3](./tasks/step3-web-weekly-mission.md) | ホームの今日の記録のミッションの行、完了の画面の達成の 1 行、救済のしくみの文 | step2 | ✅ |
+| step4（step1 の中に書く） | `streak_rescues` テーブルの一意を (user_id, earned_on, reason) に付け替える migration だけ（D200） | step1 を dev・min・prd に出した後 | △（migration） |
 
 ---
 
@@ -204,7 +205,7 @@ relaunch の M6-0。学習の予定（曜日と 1 日の分数。M6-1）から�
 | テーブル | 主なカラム | 説明 |
 | --- | --- | --- |
 | `weekly_missions`（新規） | `id`, `user_id`, `week_start`, `reading_target`, `vocabulary_target`, `grammar_target`, `completed_at`, `completed_activity_key`, `rescue_earned`, `created_at`, `updated_at` | 1 ユーザー 1 週 1 行。(user_id, week_start) で一意。`grammar_target` が 0 なら文法の課題なし。users の削除で cascade |
-| `streak_rescues`（カラムを足す） | `reason` | `streak`（連続 7 日ごと）か `weekly_mission`。既存の行は `streak`。一意を (user_id, earned_on, reason) にする |
+| `streak_rescues`（カラムを足す） | `reason` | `streak`（連続 7 日ごと）か `weekly_mission`。既存の行は `streak`。一意を (user_id, earned_on, reason) にするのは step4（step1 を全環境に出した後） |
 
 ```mermaid
 erDiagram

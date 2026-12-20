@@ -28,7 +28,7 @@
 | `domain/core/src/rules/streak-rescue.ts` | `canEarnStreakRescue` を足し、`shouldEarnStreakRescue` から使う |
 | `domain/core/src/index.ts` | 上の export |
 | `packages/db/src/drizzle/schema/weekly-mission.ts`（新規）・`index.ts` | `weekly_missions` テーブル |
-| `packages/db/src/drizzle/schema/streak-rescue.ts` | `reason` カラム、一意と CHECK |
+| `packages/db/src/drizzle/schema/streak-rescue.ts` | `reason` カラムと CHECK（一意の付け替えは step4） |
 | `packages/db/drizzle/migrations/<日時>_add_weekly_missions/` | migration |
 | `apps/api/src/repository/weekly-mission-repository.ts`・`drizzle/weekly-mission-repository.ts`（新規） | `WeeklyMissionRepository` |
 | `apps/api/src/repository/streak-rescue-repository.ts`・`drizzle/streak-rescue-repository.ts` | `insertEarned` に理由、`findByUserId` が `reason` を返す |
@@ -260,15 +260,18 @@ reason: text("reason", { enum: STREAK_RESCUE_REASONS }).notNull().default("strea
 ```
 
 ```ts
-uniqueIndex("streak_rescues_user_id_earned_on_reason_key").on(table.userId, table.earnedOn, table.reason),
 check("streak_rescues_reason_check", sql`${table.reason} IN (${joinSqlValues(STREAK_RESCUE_REASONS)})`),
 ```
 
-`streak_rescues_user_id_earned_on_key` は消す。DB の default（`streak`）は、migration の後・デプロイの前に旧い api が書く行のために残す。
+`streak_rescues_user_id_earned_on_key` はこの step では残す（D200）。旧い api の `insertEarned` が `ON CONFLICT (user_id, earned_on)` でこの一意を名指ししているので、消すと migration の後・デプロイの前と戻したときに、7 日ごとの救済を増やす活動が「ON CONFLICT に合う一意が無い」で落ちる。理由まで含めた一意への付け替えは step4（下）。DB の default（`streak`）は、migration の後・デプロイの前に旧い api が書く行のために残す。
 
 ### migration
 
-`pnpm --filter api db:generate --name=add_weekly_missions`。`migration.sql` が `weekly_missions` テーブルの作成、`streak_rescues` テーブルへの `reason` カラムの追加（既存の行は default で `streak`）、一意の付け替え、CHECK の追加を含むことを確かめる。`streak_rescues` テーブルは 1 ユーザー数行なので、一意の付け替えは `CONCURRENTLY` にしない。
+`pnpm --filter api db:generate --name=add_weekly_missions`。`migration.sql` が `weekly_missions` テーブルの作成、`streak_rescues` テーブルへの `reason` カラムの追加（既存の行は default で `streak`）、CHECK の追加を含み、`streak_rescues` テーブルの一意を変えないことを確かめる。
+
+### step4：一意の付け替え（別の PR。step1 を dev・min・prd に出した後）
+
+`streak_rescues_user_id_earned_on_key` を消し、`streak_rescues_user_id_earned_on_reason_key`（`uniqueIndex(...).on(table.userId, table.earnedOn, table.reason)`）を足す migration と、Drizzle のスキーマの直しだけ。api のコードは変えない（step1 の挿入は target を付けないので、どちらの一意でも動く）。`streak_rescues` テーブルは 1 ユーザー数行なので `CONCURRENTLY` にしない。完了条件：同じ日に `streak` と `weekly_mission` の救済が 1 行ずつ入る repository のテストと、`recordWeeklyMission` の「7 日ごとの救済と同じ日に達成すると両方増える」のテストに替える。migration が空の DB と今の DB のどちらでも通る
 
 ### `apps/api/src/repository/weekly-mission-repository.ts`（新規）
 
@@ -302,7 +305,7 @@ export interface WeeklyMissionRepository {
 insertEarned(userId: number, earnedOn: string, reason: StreakRescueReason, tx: TransactionContext): Promise<boolean>
 ```
 
-`onConflictDoNothing` の target を `[streakRescues.userId, streakRescues.earnedOn, streakRescues.reason]` にする。`recordStreakRescue` は `"streak"` を渡す。
+`onConflictDoNothing()` の target を外す（どの一意に当たっても入れずに false を返す。step4 で一意を付け替える前後で同じコードが動くように。D200）。`recordStreakRescue` は `"streak"` を渡す。
 
 ### `apps/api/src/repository/learning-record-repository.ts`（足す）
 
@@ -428,9 +431,9 @@ export const recordWeeklyMission = async (
 | `domain/core/test/rules/weekly-mission.test.ts`（新規） | 段の境目（50・51・100・101・150・151・210 分、5 分 × 1 日）、文法の残りが 0・課題より少ない・今週終えた分を足す、鍵の章を数えない・章末テストのキー、`listWeeklyMissionItems` が数で止めて 0 の課題を外す、`isWeeklyMissionCompleted` の届いた・届かない・文法 0 |
 | `domain/core/test/rules/streak-rescue.test.ts` | `canEarnStreakRescue` の 0・1・2。`shouldEarnStreakRescue` の今のテストが変えずに通る |
 | `apps/api/test/repository/weekly-mission-repository.test.ts`（新規） | `insertIfAbsent` を 2 回呼んでも 1 行、`markCompleted` が達成済みの行を書き換えない、CHECK（target 0 の読解、`completed_at` だけの行）に当たる、users の削除で消える |
-| `apps/api/test/repository/streak-rescue-repository.test.ts` | 同じ日に `streak` と `weekly_mission` が 1 行ずつ入る、同じ理由の 2 行目は false |
+| `apps/api/test/repository/streak-rescue-repository.test.ts` | 同じ日・同じ理由の 2 行目は false。同じ日に `streak` があると `weekly_mission` も false（step4 で「1 行ずつ入る」に替える） |
 | `apps/api/test/repository/learning-record-repository.test.ts` | `countWeeklyMissionActivities` が範囲の外・ほかのユーザー・未提出の挑戦を数えず、解き直しと章末テストの行を数える |
-| `apps/api/test/service/learning-activity-service/recordWeeklyMission.test.ts`（新規） | 予定が無ければ行を作らない、最初の活動で行を作る（その時の予定の数）、予定を変えても今週の数が変わらない、届いたら達成と救済（`reason` = `weekly_mission`）とイベント、救済 2 つなら増えず `rescue_earned` = false、達成した週の次の活動で何もしない、7 日ごとの救済と同じ日に両方増える、先週の行は見ない |
+| `apps/api/test/service/learning-activity-service/recordWeeklyMission.test.ts`（新規） | 予定が無ければ行を作らない、最初の活動で行を作る（その時の予定の数）、予定を変えても今週の数が変わらない、届いたら達成と救済（`reason` = `weekly_mission`）とイベント、救済 2 つなら増えず `rescue_earned` = false、達成した週の次の活動で何もしない、7 日ごとの救済と同じ日に達成すると、ミッションの救済は入らず `rescue_earned` = false（step4 で「両方増える」に替える）、先週の行は見ない |
 | `apps/api/test/service/learning-activity-service/getLearningActivityRewards.test.ts` | 今日増えたのがミッションの救済だけなら `earned_rescue` が false |
 | 4 つの service のテスト | 提出・答え・節の完了・章末テストの採点で `weekly_missions` テーブルの行ができ、達成でイベントが送られる |
 
