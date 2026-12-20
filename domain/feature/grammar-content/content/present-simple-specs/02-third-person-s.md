@@ -92,7 +92,7 @@ exercises:
 | `The functions` / `They` / `These options` | `return` |
 | `I` / `You` / `We` | `return` |
 
-この -s を「三単現の -s」と呼ぶ。三人称（話し手の I・聞き手の you 以外）・単数（1 つ）・現在形 の頭文字を取った呼び名。
+人称は 3 つある。一人称は話し手（`I`・`we`）、二人称は聞き手（`you`）、三人称はそれ以外のすべて（`he`・`she`・`it`・`they` と、`the function` のような名詞）。この -s を「三単現の -s」と呼ぶ。三人称・単数（1 つ）・現在形 の 3 つがそろったときだけ付く、という意味の呼び名で、一人称の複数の `we` にも、三人称の複数の `they` にも付かない。
 
 ::figure{#third-person-structure}
 
