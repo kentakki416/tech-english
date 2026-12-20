@@ -235,7 +235,7 @@ describe("TodayPanel", () => {
       expect(screen.queryByRole("button", { name: "救済とは" })).toBeNull()
     })
 
-    it("今週のミッションが無ければ（予定が無い）、ミッションの行を出さない", () => {
+    it("今週のミッションが null なら、ミッションの行を出さず、開閉の見出しは予定と単語の復習のまま", () => {
       renderPanel({ weeklyMission: null, weeklyPlan: buildWeeklyPlan() })
 
       expect(screen.queryByText("今週のミッション", { selector: "dt" })).toBeNull()
