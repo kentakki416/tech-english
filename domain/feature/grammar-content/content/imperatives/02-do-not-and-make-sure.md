@@ -96,10 +96,10 @@ exercises:
 | 形 | 意味 | 強さ |
 | --- | --- | --- |
 | `Do not commit ...` / `Don't commit ...` | 〜しない（でください） | 手順書のふつうの禁止 |
-| `Never share ...` | 決して〜しない | Do not より強い。「一度でも」してはいけない |
-| `Avoid calling ...` | 〜するのを避ける | できるだけしない、という強い勧め |
+| `Never share ...` | 決して〜しない | Do not より強い。どんなときも、一度もしない |
+| `Avoid calling ...` | 〜するのを避ける | 禁止より弱い。できるだけしない、という強い勧め |
 
-`Do not` と `Don't` は同じ意味。注意を目立たせたいときは、大文字で `DO NOT` と書くこともある。
+強さの順は `Never` ＞ `Do not` ＞ `Avoid`。`Do not` と `Don't` は同じ意味。注意を目立たせたいときは、大文字で `DO NOT` と書くこともある。
 
 ::example{#do-not-commit-env}
 
@@ -111,7 +111,7 @@ exercises:
 
 ::example{#avoid-calling-in-loop}
 
-`Avoid` は「禁止」というより、「しないほうがよい」という強い勧め。どうしても必要な場面で使うことまでは禁じていないことが多い。
+`Avoid` は「禁止」というより、「しないほうがよい」という強い勧め。どうしても必要な場面でそうすることまでは禁じていないことが多い。
 
 ## 確認：Make sure / Ensure / Be sure to
 
