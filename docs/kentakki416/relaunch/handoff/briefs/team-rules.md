@@ -15,6 +15,7 @@
   ```
 - 起動：`DB_NAME=<自分の DB> PORT_API=<api> pnpm --filter api dev`、`API_URL=http://localhost:<api> PORT_WEB=<web> pnpm --filter web dev`。cron の task は `DB_NAME` を見ないので `DATABASE_URL` を自分の DB に向ける。web・admin が全部の route で 404・EMFILE になるときは `WATCHPACK_POLLING=true`
 - **api を作業ツリーから起動するときは、必ず `DB_NAME=<自分の DB>` を付ける**。`apps/api/.env.local` の `DB_NAME=tech-english_dev` が `DATABASE_URL` の DB 名を上書きするので、付け忘れるとオーナーの DB に書く（2026-12-20 に 1 行書いた事故）。起動のログの DB 名を確かめてから操作する
+- web・admin の dev サーバがどのページも 404 を返し、ログに EMFILE（開けるファイルの数の上限）が出たら、`WATCHPACK_POLLING=true` を付けて起動し直す。dev サーバが多く動いているときに起きる
 - `tech-english_dev` に migration・seed・取り込みを流さない
 - **`git stash` を使わない**（stash は作業ツリーの間で共有され、ほかのエージェントの stash を取り出してしまう）。退避が要るときは作業中のコミットにする。件名は `wip` にせず、ふつうの件名（`feat(web): …（途中）` など）にする（D191。マージコミットで入るので件名がそのまま main に残る）
 - Playwright のブラウザは共用で、cookie はポートで分かれない。自分の context を作ってログインし直す（`/api/dev/login?as=alice`・`bob`）。**最初から開いている「current」のタブは使わない**（ほかのエージェントも同じタブを操作し、URL を書き換え合う。12-20 に 2 件）。**タブは番号で閉じない**（ほかのエージェントのタブが同じ一覧にある）。自分が開いたタブを URL で確かめてから閉じる
