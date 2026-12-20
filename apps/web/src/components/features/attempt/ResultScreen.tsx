@@ -111,7 +111,7 @@ function AttributionSection({ attribution }: { attribution: PassageAttributionRe
 
 /**
  * 提出した挑戦の結果画面。根拠をハイライトした本文（単語のカード・和訳・読み上げ付き）、正解数・得た XP・時間、設問ごとの正誤と解説、調べた単語、出典を表示する。
- * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の問題一覧）へのリンクも出す。
+ * 設問の行を押すと開閉し、「本文の根拠を見る」でその設問の根拠をハイライトして本文をスクロールする。もう一度解く・次の記事を選ぶ（最後に開いた条件の読解の一覧）へのリンクも出す。
  * URL の hash が設問（`#question-<id>`）を指していれば、開いたときにその設問までスクロールする。
  * footerAd（広告の枠）は最後の設問の解説の下に置く
  */
@@ -261,7 +261,7 @@ export function ResultScreen({
           <svg aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          問題一覧
+          読解の一覧
         </Link>
         <span className="hidden truncate font-reading text-[15px] text-fg md:block">{result.passage.title}</span>
         {/**

@@ -20,7 +20,7 @@ import {
 import { PASSAGE_TABLE_FRAME_CLASS, PASSAGE_TABLE_ROWS_CLASS, PassageListColumnHeader, PassageListRow } from "./PassageListRow"
 
 /**
- * 問題の一覧を、1024px 未満はカード、1024px 以上は列の名前の付いた表で表示する。「さらに表示」で 2 ページ目以降を取得して後ろに足し、
+ * 読解の一覧を、1024px 未満はカード、1024px 以上は列の名前の付いた表で表示する。「さらに表示」で 2 ページ目以降を取得して後ろに足し、
  * 1 件も無いときは空の案内（絞り込み中なら解除のボタン）を表示する。inlineAd（広告の枠）は行の間に 1 つだけ置く
  */
 export function PassageList({ condition, initialPage, inlineAd }: {

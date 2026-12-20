@@ -11,7 +11,7 @@ import { passageApi } from "@/features/passage/passage.api"
 import { ignoreUnlessNavigation, redirectIfSessionRejected } from "@/libs/session"
 
 export const metadata: Metadata = {
-  title: "問題",
+  title: "読解",
 }
 
 type Props = {
@@ -19,7 +19,7 @@ type Props = {
 }
 
 /**
- * 問題一覧の頁。URL のクエリの絞り込みと並べ替えで 1 ページ目の問題と、同じ絞り込みのおすすめの 1 問を取得し、見出し・おすすめの 1 問の副のボタン・
+ * 読解の一覧の頁。URL のクエリの絞り込みと並べ替えで 1 ページ目の問題と、同じ絞り込みのおすすめの 1 問を取得し、見出し・おすすめの 1 問の副のボタン・
  * 絞り込み・件数・並べ替え・問題の一覧を表示する。条件は URL のクエリで持ち、変わるたびに 1 ページ目を取り直す
  */
 export default async function PassagesPage({ searchParams }: Props) {
@@ -40,7 +40,7 @@ export default async function PassagesPage({ searchParams }: Props) {
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-fg">問題</h1>
+          <h1 className="text-xl font-semibold text-fg">読解</h1>
           <p className="mt-1 text-sm text-fg-muted">GitHub と公式ドキュメントの英文から作った長文読解の問題です。</p>
         </div>
         {/**

@@ -180,7 +180,7 @@ describe("resolveHomePrimaryAction", () => {
         .toEqual(expect.objectContaining({ heading, href: "/passages/42", label }))
     })
 
-    it("現在地のマスが見つからないときも、おすすめの 1 問にし、選べなかったら問題一覧へ向ける", () => {
+    it("現在地のマスが見つからないときも、おすすめの 1 問にし、選べなかったら読解の一覧へ向ける", () => {
       expect(resolveHomePrimaryAction({ currentTile: null, pathStatus: "available", state: "studying" })).toEqual(expect.objectContaining({ href: "/passages" }))
     })
   })

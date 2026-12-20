@@ -97,7 +97,7 @@ export function SkillMastery({
         )}
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <MasteryCard href="/passages" linkLabel="問題一覧" title="読解">
+        <MasteryCard href="/passages" linkLabel="読解の一覧" title="読解">
           <MasteryFigure captions={readingCaptions} unit="問" value={String(reading.passage_count)} />
           {reading.passage_count === 0 ? (
             <p className="mt-3 text-xs text-fg-muted">まだ解いた問題はありません。</p>

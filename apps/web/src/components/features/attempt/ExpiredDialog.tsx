@@ -28,7 +28,7 @@ export function ExpiredDialog({ passage }: { passage: Pick<AttemptPassage, "id" 
         * この挑戦はもう提出できないので閉じるボタンは置かない
         */}
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        {guide.canRetry && <ButtonLink href="/passages" variant="secondary">問題一覧に戻る</ButtonLink>}
+        {guide.canRetry && <ButtonLink href="/passages" variant="secondary">読解の一覧に戻る</ButtonLink>}
         <ButtonLink ref={nextLinkRef} href={guide.nextHref}>{guide.nextLabel}</ButtonLink>
       </div>
     </Dialog>
