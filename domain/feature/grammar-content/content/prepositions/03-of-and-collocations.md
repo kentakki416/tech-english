@@ -128,5 +128,5 @@ exercises:
 ::example{#rely-on-order}
 
 :::note{tone="tip"}
-`depend on` を「〜に依存する」と訳すと、日本語が硬くなりやすい。`It depends on the browser.` は「ブラウザーによる（ブラウザーで変わる）」と読むと自然。
+`depend on` を「〜に依存する」と訳すと、日本語が硬くなりやすい。`It depends on the browser.` は「ブラウザーによって変わる」と読むと自然。
 :::
