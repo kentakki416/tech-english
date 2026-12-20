@@ -91,7 +91,7 @@ exercises:
 - s / x / ch / sh で終わる語は -es：`processes`、`indexes`、`patches`、`hashes`
 - 子音 + y で終わる語は、y を i に変えて -es：`dependencies`、`queries`、`libraries`
 - 母音 + y で終わる語は -s だけ：`keys`、`arrays`、`delays`
-- 形が変わる語：`child` → `children`（子プロセスは child processes）、`index` → `indexes` または `indices`（どちらも使う）
+- 形が変わる語：`child` → `children`（子プロセスの `child processes` では、`child` は説明の語なので単数のまま）、`index` → `indexes` または `indices`（どちらも使う）
 
 ::example{#status-codes}
 
