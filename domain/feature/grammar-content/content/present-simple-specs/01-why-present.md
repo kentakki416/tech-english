@@ -102,7 +102,7 @@ exercises:
 
 ## API リファレンスの Returns / Accepts
 
-API リファレンスでは、主語を省いて動詞から書くことが多い。`Returns the number of items.` は、`This method returns the number of items.` の主語 `This method` を省いた形。動詞に -s が付いているのは、省いた主語が 1 つ（this method）だから。この書き方は第 26 章でくわしく扱う。
+API リファレンスでは、主語を省いて動詞から書くことが多い。`Returns the number of items.` は、`This method returns the number of items.` の主語 `This method` を省いた形。動詞に -s が付いているのは、省いた主語が 1 つ（this method）だから。この書き方は後の章でくわしく扱う。
 
 ::example{#returns-count}
 
