@@ -103,7 +103,7 @@ exercises:
     sentence: "Error: ____ not resolve host `api.example.com`."
     accepted: ["could"]
     explanation_ja: "「〜できなかった」は could not。エラーメッセージでは、主語（このプログラム）を書かずに Could not ... と始めることが多い。"
-    mistake_ja: "「できない」の can を入れて Can not resolve としやすい。can not は「（今）できない」で、起きた失敗を報告する「できなかった」は could not。"
+    mistake_ja: "「できない」の can を入れて Can not resolve としやすい。エラーメッセージには Cannot find ... のように can で書くものもあるが、和文が「できなかった」なので、過去の形の could にする。"
   - key: need-to-sign-in
     type: fill_blank
     source: error_message
