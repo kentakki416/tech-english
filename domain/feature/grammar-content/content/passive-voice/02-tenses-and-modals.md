@@ -88,7 +88,7 @@ exercises:
     sentence: "The file ____ (delete) yesterday by the cleanup job, but it still appears in the list."
     accepted: ["was deleted", "got deleted"]
     hint_ja: "`yesterday` が表す時を先に確かめ、「過去・これから・今もその状態」の例文から、その時に合う形を選ぶ。主語の `The file` が 1 つか複数かで be 動詞の形を決める。"
-    explanation_ja: "ファイルは消される側で、yesterday（昨日）とあるので過去の受動態 was deleted（消された）。Issue のようなくだけた文では got deleted も同じ意味で使える（get + 過去分詞は次の節で扱う）。"
+    explanation_ja: "ファイルは消される側で、yesterday（昨日）とあるので過去の受動態 was deleted（消された）。Issue のようなくだけた文では got deleted も同じ意味で使える（get + 過去分詞は、この節の「過去・これから・今もその状態」のポイント）。"
     mistake_ja: "「消された」を「もう消されている」と考えて has been deleted と書きやすいが、yesterday のような過去のはっきりした時を表す語とは、has been（現在完了）は一緒に使わない。"
 ---
 
@@ -116,6 +116,10 @@ exercises:
 ::example{#has-been-deprecated}
 
 `has been` + 過去分詞は「〜された（その結果、今もそうなっている）」。リリースノートや API のリファレンスでよく見る（くわしくは後の章で扱う）。
+
+:::note{tone="tip"}
+Issue・チャット・PR のレビューのようなくだけた文では、be の代わりに get を使う受動態もある。`The callback gets called twice.`（コールバックが 2 回呼ばれる）、`My PR got merged.`（自分の PR がマージされた）。意味はほぼ同じで、「何かが起きて、そうなった」という変化が強く出る。
+:::
 
 ## 処理の途中：is being + 過去分詞
 
