@@ -48,7 +48,7 @@ export default async function SettingsPage() {
 
         <section aria-labelledby="sound-effect-heading">
           <h2 className="text-base font-semibold text-fg" id="sound-effect-heading">効果音</h2>
-          <p className="mt-1 text-sm text-fg-muted">読解・単語帳・確認問題とホームのジャンプで音を鳴らします。各画面の上にある効果音のボタンと同じ設定で、この端末のブラウザに保存します。</p>
+          <p className="mt-1 text-sm text-fg-muted">答えたとき・学習を終えたとき・ホームでルミが跳ぶときの音です。学習中の画面の上のボタンと同じ設定で、この端末のブラウザに保存します。</p>
           <SoundEffectSwitch />
         </section>
 
