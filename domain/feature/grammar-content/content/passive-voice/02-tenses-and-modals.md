@@ -143,5 +143,5 @@ Issue・チャット・PR のレビューのようなくだけた文では、be 
 ::example{#cannot-be-undone}
 
 :::note{tone="pitfall"}
-否定の `not` は be 動詞の後ろ（`is not supported`）か、助動詞の後ろ（`cannot be undone`、`should not be used`）に入る。短い `not` を見落とすと、意味が反対になる。警告や注意書きでは特に気を付ける。
+否定の `not` は be 動詞の後ろ（`is not supported`）か、助動詞の後ろ（`should not be used`。`can` と `not` は 1 語の `cannot` につなげて `cannot be undone`）に入る。短い `not` を見落とすと、意味が反対になる。警告や注意書きでは特に気を付ける。
 :::
