@@ -42,7 +42,7 @@ const ROW_CLASS = defineClassNames(
 )
 
 /**
- * 問題の一覧の上に、1024px 以上でだけ列の名前の行を出す（読み上げには出さない）
+ * 読解の一覧の上に、1024px 以上でだけ列の名前の行を出す（読み上げには出さない）
  */
 export function PassageListColumnHeader() {
   /**
@@ -59,7 +59,7 @@ export function PassageListColumnHeader() {
 }
 
 /**
- * 問題の一覧の 1 行に、自分の挑戦の状態を札（挑戦中・未挑戦）か、最高の正解数のマスと「最高 3/4」で出す
+ * 読解の一覧の 1 行に、自分の挑戦の状態を札（挑戦中・未挑戦）か、最高の正解数のマスと「最高 3/4」で出す
  */
 function PassageStatus({ passage }: { passage: PassageListItemResponse }) {
   const status = resolvePassageListStatus(passage.my_status)
@@ -83,7 +83,7 @@ function PassageStatus({ passage }: { passage: PassageListItemResponse }) {
 }
 
 /**
- * 問題の一覧の 1 行（題名・取得元・技術タグ・難易度の札・語数・目安の時間・自分の状態）を、開始確認へのリンクとして描く。題名は 2 行まで出す
+ * 読解の一覧の 1 行（題名・取得元・技術タグ・難易度の札・語数・目安の時間・自分の状態）を、開始確認へのリンクとして描く。題名は 2 行まで出す
  */
 export function PassageListRow({ passage }: { passage: PassageListItemResponse }) {
   const estimatedTimeText = formatPassageEstimatedMinutes(passage.time_limit_seconds)
