@@ -11,6 +11,7 @@ import { DrizzleVocabularyRepository } from "../../../src/repository/drizzle/voc
 import { vocabularyRouter } from "../../../src/routes/vocabulary-router"
 import {
   insertLookedUpWords,
+  insertMasteredVocabularyCards,
   insertNewWordsStartedOn,
   insertReadPassage,
   insertReviewsOn,
@@ -124,7 +125,7 @@ describe("GET /api/vocabulary/summary", () => {
         next_due_date: "2999-12-31",
         today_new_count: 1,
         today_review_count: 1,
-        usage: buildFreeUsage(3, 0),
+        usage: buildFreeUsage(2, 0),
       })
     })
 
@@ -197,6 +198,26 @@ describe("GET /api/vocabulary/summary", () => {
       expect(res.body).toMatchObject({
         blocking_limits: { vocabulary_cards: blockingCardLimit },
         new_count: 15,
+        today_new_count: todayNewCount,
+        usage: buildFreeUsage(cardCount, 0),
+      })
+    })
+
+    it.each([
+      ["除くと上限の 1 枚手前", PLAN_LIMITS.vocabularyCards - 1, 1, null],
+      ["除いても上限ちょうど", PLAN_LIMITS.vocabularyCards, 0, { limit: PLAN_LIMITS.vocabularyCards }],
+    ])("Free で覚えた単語が 1 枚あり、覚えた単語を%s（%d 枚）なら、カードの使った数に覚えた単語を数えず、今日出す新しい単語は %d 語。上限ちょうどならカードの数の上限で止める（境界値）", async (_label, cardCount, todayNewCount, blockingCardLimit) => {
+      const { token, user } = await createTestUser()
+      const read = await insertReadPassage(user.id, "2026-10-10T03:00:00.000Z")
+      await insertLookedUpWords(read.attempt, 12)
+      await insertVocabularyCards(user.id, cardCount)
+      await insertMasteredVocabularyCards(user.id, 1)
+
+      const res = await request(app).get("/api/vocabulary/summary").set("Authorization", `Bearer ${token}`)
+
+      expect(res.status).toBe(200)
+      expect(res.body).toMatchObject({
+        blocking_limits: { vocabulary_cards: blockingCardLimit },
         today_new_count: todayNewCount,
         usage: buildFreeUsage(cardCount, 0),
       })

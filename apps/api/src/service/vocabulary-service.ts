@@ -270,7 +270,7 @@ const buildVocabularyLimitErrorDetail = (reachedLimit: ReachedVocabularyLimit, r
  * - 同じ client_review_id の答えが保存済みなら何もせず、そのカードの今の状態を返す（冪等）
  * - 今日の分ではないカード（次に出す日が今日より後・覚えた単語）への答えは保存せず、そのカードの今の状態を返す
  * - カードが無く、出題の候補にも無い（意味が用意できない）見出し語は 404
- * - Free で上限に当たる答え（カードが上限の枚数ある日の新しい単語・今日の復習が上限の数ある日の復習）は保存せず 403 にし、plan_limit_reached を送る
+ * - Free で上限に当たる答え（覚えた単語を除くカードが上限の枚数ある日の新しい単語・今日の復習が上限の数ある日の復習）は保存せず 403 にし、plan_limit_reached を送る
  * - ユーザーが居なければ 401
  */
 export const reviewVocabularyCard = async (

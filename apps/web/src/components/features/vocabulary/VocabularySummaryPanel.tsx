@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { EmptyStateLumi } from "@/components/ui/MotionSettingLumi"
 import { buildVocabularyLimitNotices, listVocabularyRemainingSegments, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
-import { VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
+import { countTodayVocabularyCards, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { formatDayLabel } from "@/libs/format"
 
 import { CardStackBehind, PaperCardFront, PaperSheet, type VocabularyCard } from "./PaperCard"
@@ -56,7 +56,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
  * 単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
-  const todayCardCount = Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE)
+  const todayCardCount = Math.min(countTodayVocabularyCards(summary), VOCABULARY_SESSION_SIZE)
   const hasAnyWord = todayCardCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0
   const limitNotices = buildVocabularyLimitNotices(summary.blocking_limits)
   const remainingSegments = listVocabularyRemainingSegments(summary)

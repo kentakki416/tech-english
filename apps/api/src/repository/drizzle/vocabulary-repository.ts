@@ -125,7 +125,7 @@ export class DrizzleVocabularyRepository implements VocabularyRepository {
   public async countCardsAndTodayReviews(userId: number, today: string, tx?: TransactionContext): Promise<VocabularyUsage> {
     const result = await resolveDrizzleClient(this._db, tx).execute<{ card_count: number; reviewed_today_count: number }>(sql`
       SELECT
-        (SELECT count(*)::int FROM vocabulary_cards WHERE user_id = ${userId}) AS card_count,
+        (SELECT count(*)::int FROM vocabulary_cards WHERE user_id = ${userId} AND stage < ${VOCABULARY_MASTERED_STAGE}) AS card_count,
         (SELECT count(*)::int FROM vocabulary_reviews
           WHERE user_id = ${userId} AND study_date = ${today} AND stage_before IS NOT NULL) AS reviewed_today_count
     `)
