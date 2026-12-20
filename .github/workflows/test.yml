@@ -26,6 +26,7 @@ jobs:
   # テストのファイルを vitest の --shard で分けて、job ごとに流す。api のテストは実 DB を共有して
   # 直列に流すので、1 つの job ではテストを足すたびに延びて上限に届く。job ごとに postgres・redis を
   # 持つので、shard の間で DB を取り合わない。shard を増やすときは matrix の shard に番号を足す
+  # （shard の数は strategy.job-total から取るので、matrix にほかの軸を足さない）
   test-shard:
     name: test-shard (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
