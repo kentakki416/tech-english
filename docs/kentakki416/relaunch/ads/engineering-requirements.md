@@ -261,7 +261,7 @@ interface ScriptAdSource {
 | `ad_click` | web | 枠を押した | 同上 |
 | `ad_dismissed` | web | 自社の枠を閉じた | 同上 |
 | `ad_unfilled` | web | どの配信元も埋められず枠を描かなかった | `placement`、`tried`（試した配信元をカンマでつないだ文字列） |
-| `upsell_impression` | web | Pro の案内が見えた | `surface`（`daily_limit_wall` / `locked_chapter` / `analytics_teaser` / `playback_rate` / `ad_slot` / `settings_plan`）、`feature` |
+| `upsell_impression` | web | Pro の案内が見えた | `surface`（`daily_limit_wall` / `locked_chapter` / `vocabulary_limit` / `analytics_teaser` / `playback_rate` / `ad_slot`）、`feature` |
 | `upsell_click` | web | Pro の案内を押した | 同上 + `cta` |
 | `plan_page_viewed` | web | Pro の説明・比較のページを開いた | `from`（どこから来たか） |
 | `plan_limit_reached` | api | 上限で 403 を返した | `limit`（`PLAN_LIMIT_ERROR_CODES` の値）、`used`、`max` |
