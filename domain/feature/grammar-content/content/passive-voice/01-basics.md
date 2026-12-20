@@ -90,7 +90,7 @@ API のリファレンスやエラーメッセージでは、関数・設定・�
 | 例 | `The framework calls the callback.` | `The callback is called (by the framework).` |
 | 意味 | フレームワークがコールバックを呼ぶ | コールバックは（フレームワークに）呼ばれる |
 
-- **時制は be 動詞が持つ。** `is called`（呼ばれる）、`was called`（呼ばれた）、`will be called`（呼ばれる予定）、`has been called`（もう呼ばれた）
+- **時制は be 動詞の側（be 動詞とその前の語）が表す。** `is called`（呼ばれる）、`was called`（呼ばれた）、`will be called`（呼ばれる予定）、`has been called`（もう呼ばれた）。過去分詞の `called` は形が変わらない
 - 過去分詞は、規則動詞なら -ed（`called`、`ignored`、`rejected`）。不規則動詞は形を覚える（`thrown`、`written`、`built`、`hidden`）
 
 ## 読み方：be 動詞の後ろの過去分詞を見たら「〜される」
