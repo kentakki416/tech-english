@@ -15,6 +15,14 @@ describe("buildFullRequestPath", () => {
       expect(buildFullRequestPath({ baseUrl: "/api/user", path: "/" })).toBe("/api/user")
     })
 
+    it("mount の口に末尾の / を付けた要求は、router に入る前も / を落として mount のパスを返す", () => {
+      expect(buildFullRequestPath({ baseUrl: "", path: "/api/user/" })).toBe("/api/user")
+    })
+
+    it("mount の下のパスの末尾の / も落とす", () => {
+      expect(buildFullRequestPath({ baseUrl: "/api/attempt", path: "/1/" })).toBe("/api/attempt/1")
+    })
+
     it("router に入る前の / は / のまま返す（境界値）", () => {
       expect(buildFullRequestPath({ baseUrl: "", path: "/" })).toBe("/")
     })
