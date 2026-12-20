@@ -20,7 +20,7 @@ exercises:
     sentence: "The schema is validated ____ build time, not when the app starts."
     choices: ["in", "at", "on", "with"]
     answer: 1
-    explanation_ja: "build time（ビルド時）は、作業の流れの中の 1 点なので at。at runtime・at compile time と同じ形。in・on・with は build time と組まない。"
+    explanation_ja: "build time（ビルド時）は、作業の流れの中の 1 点なので at。at runtime・at compile time と同じ形。「ビルド時に」の意味では at build time がふつうで、in・on・with を使った形はほとんど見かけない。"
     mistake_ja: "「ビルドの中で」と考えて in を選びやすい。build time・compile time のような、作業の流れの中の「〜時」には at を使う。"
   - key: one-of-levels
     type: choice
