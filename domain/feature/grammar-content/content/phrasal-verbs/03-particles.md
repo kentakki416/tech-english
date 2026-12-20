@@ -1,7 +1,7 @@
 ---
 key: phrasal-verbs.particles
 title: 小さな語の感覚 ── up / out / back / off / down
-summary: 句動詞は丸暗記だけに頼らなくてよい。up は「すっかり・用意ができる」、out は「外へ・最後まで」、back は「元へ」、off と down は「止まる・減る」の感覚で、初めて見る句動詞の見当がつく。
+summary: 句動詞は丸暗記だけに頼らなくてよい。up は「すっかり・用意ができる」、out は「外へ・最後まで」、back は「元へ」、off は「離れる・切れる」、down は「止まる・減る」の感覚で、初めて見る句動詞の見当がつくことが多い。
 kind: read
 minutes: 10
 status: draft
