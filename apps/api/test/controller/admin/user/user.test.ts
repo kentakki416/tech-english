@@ -1,7 +1,7 @@
 import request from "supertest"
 
 import { authAccounts, userPlanChanges, userSubscriptions } from "@repo/db"
-import { PLAN_LIMITS } from "@repo/domain"
+import { PLAN_LIMITS, SUBSCRIPTION_RENEWAL_GRACE_DAYS } from "@repo/domain"
 
 import { AdminUserAttemptsController } from "../../../../src/controller/admin/user/attempts"
 import { AdminUserCalendarController } from "../../../../src/controller/admin/user/calendar"
@@ -42,6 +42,8 @@ const userRepository = new DrizzleUserRepository(testDb)
 const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
 const weeklyMissionRepository = new DrizzleWeeklyMissionRepository(testDb)
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 const app = createTestApp()
 
@@ -270,12 +272,12 @@ describe("GET /api/admin/user/:id", () => {
       ])
     })
 
-    it("決済の購読は、マイページ（GET /api/user/plan）と同じプランと購読を返す。履歴は新しい順の 10 件まで", async () => {
+    it("更新を続ける決済の購読は、マイページ（GET /api/user/plan）と同じプランと購読を返し、Pro の期限は期間の終わりに更新の猶予を足した時刻。履歴は新しい順の 10 件まで", async () => {
       vi.useFakeTimers({ now: new Date("2026-12-04T03:00:00.000Z"), toFake: ["Date"] })
       const user = await insertAttemptUser()
       await testDb.insert(userSubscriptions).values({
         billingInterval: "month",
-        cancelAtPeriodEnd: true,
+        cancelAtPeriodEnd: false,
         endsAt: new Date("2027-01-01T00:00:00.000Z"),
         plan: "pro",
         source: "stripe",
@@ -304,11 +306,11 @@ describe("GET /api/admin/user/:id", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.plan).toEqual({
-        ends_at: "2027-01-01T00:00:00.000Z",
+        ends_at: new Date(Date.parse("2027-01-01T00:00:00.000Z") + SUBSCRIPTION_RENEWAL_GRACE_DAYS * DAY_MS).toISOString(),
         is_promo_pro: false,
         plan: "pro",
         subscription: {
-          cancel_at_period_end: true,
+          cancel_at_period_end: false,
           current_period_ends_at: "2027-01-01T00:00:00.000Z",
           interval: "month",
           status: "active",
