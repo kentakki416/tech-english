@@ -130,5 +130,5 @@ exercises:
 ::example{#falls-back-to}
 
 :::note{tone="tip"}
-どちらの型か迷ったら、学習者向けの英英辞典の書き方を見る。多くの辞書は、間に挟める句動詞を `set something up` のように、挟めないものを `look into something` のように書き分けている。
+どちらの型か迷ったら、学習者向けの英英辞典の書き方を見る。多くの辞書は、間に挟める句動詞を `set something up` のように、挟めないものを `look into something` のように書き分けている。印は辞書によって違い、`set something ↔ up` のように ↔ を付けて、目的語を後ろにも置けることを示す辞書もある。
 :::
