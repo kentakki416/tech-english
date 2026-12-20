@@ -52,6 +52,7 @@ exercises:
     sentence: "This value ____ before the request is sent."
     choices: ["must validate", "must validated", "must be validated", "must be validating"]
     answer: 2
+    hint_ja: "値が検証「する」側か「される」側かを先に決める。そのうえで「助動詞 + be + 過去分詞」で、`must` の後ろに続く語の順を確かめる。"
     explanation_ja: "値（value）は何かを検証する側ではなく、検証される側なので、助動詞 + be + 過去分詞の must be validated（検証されなければならない）にする。must validate は「値が何かを検証しなければならない」という能動態。must validated は、助動詞の後ろに原形が無いので文の形にならない。must be validating は「値が検証している最中でなければならない」という意味になる。"
     mistake_ja: "日本語の「検証しなければならない」につられて must validate を選びやすい。日本語では主語を書かずに言えるが、英語の主語は This value なので、値が「される」側の形にする。"
   - key: keys-will-be-revoked
@@ -66,6 +67,7 @@ exercises:
       - "古い API キーが、3 月 1 日にほかのキーを無効にする"
       - "古い API キーは、3 月 1 日までは無効にできない"
     answer: 1
+    hint_ja: "`revoked` の形だけで時を決めず、その前の 2 語が何を表すかを「時制と助動詞は、be の側に付く」の表で確かめる。主語のキーが「する」側か「される」側かも考える。"
     explanation_ja: "will be + 過去分詞は「これから〜される」。revoke は「（権限や鍵を）取り消す・無効にする」で、古い API キーは無効に「される」側。「無効にされた」は過去（were revoked）の意味、「ほかのキーを無効にする」は能動態（The old keys will revoke ...）の意味、「3 月 1 日までは無効にできない」は cannot be revoked until ... の意味になる。"
     mistake_ja: "revoked が -ed の形なので、過去のことだと思って「無効にされた（もう終わったこと）」を選びやすい。時制は過去分詞ではなく、その前の will be が決める。"
   - key: overridden-by-env
@@ -75,6 +77,7 @@ exercises:
     tokens: ["variable", "overridden", "This", "be", "an", "can", "by", "setting", "environment"]
     answers:
       - ["This", "setting", "can", "be", "overridden", "by", "an", "environment", "variable"]
+    hint_ja: "上書きされる側を主語にし、図の `The old endpoint will be removed ...` と同じ順に、助動詞・be・過去分詞を並べる。「環境変数で」に当たるかたまりは、その後で置き場所を考える。"
     explanation_ja: "上書きされる側の This setting を主語にし、助動詞 can → be → 過去分詞 overridden（override の過去分詞）の順に並べる。by an environment variable（環境変数によって）は最後に置く。"
     mistake_ja: "can と be の順を逆にして be can としたり、can overridden be のように be を後ろに回したりしやすい。助動詞の受動態はいつも「助動詞 → be → 過去分詞」の順。"
   - key: file-was-deleted
@@ -84,7 +87,8 @@ exercises:
     prompt_ja: "（ ）の動詞を受動態の正しい形にして、空所に入れてください（2 語）。"
     sentence: "The file ____ (delete) yesterday by the cleanup job, but it still appears in the list."
     accepted: ["was deleted", "got deleted"]
-    explanation_ja: "ファイルは消される側で、yesterday（昨日）とあるので過去の受動態 was deleted（消された）。Issue のようなくだけた文では got deleted も同じ意味で使える（get + 過去分詞は次の節で扱う）。"
+    hint_ja: "`yesterday` が表す時を先に確かめ、「過去・これから・今もその状態」の例文から、その時に合う形を選ぶ。主語の `The file` が 1 つか複数かで be 動詞の形を決める。"
+    explanation_ja: "ファイルは消される側で、yesterday（昨日）とあるので過去の受動態 was deleted（消された）。Issue のようなくだけた文では got deleted も同じ意味で使える（get + 過去分詞は、この節の「過去・これから・今もその状態」のポイント）。"
     mistake_ja: "「消された」を「もう消されている」と考えて has been deleted と書きやすいが、yesterday のような過去のはっきりした時を表す語とは、has been（現在完了）は一緒に使わない。"
 ---
 
@@ -111,7 +115,11 @@ exercises:
 
 ::example{#has-been-deprecated}
 
-`has been` + 過去分詞は「〜された（その結果、今もそうなっている）」。リリースノートや API のリファレンスでよく見る（くわしくは第 20 章で扱う）。
+`has been` + 過去分詞は「〜された（その結果、今もそうなっている）」。リリースノートや API のリファレンスでよく見る。
+
+:::note{tone="tip"}
+Issue・チャット・PR のレビューのようなくだけた文では、be の代わりに get を使う受動態もある。`The callback gets called twice.`（コールバックが 2 回呼ばれる）、`My PR got merged.`（自分の PR がマージされた）。意味はほぼ同じで、「何かが起きて、そうなった」という変化が強く出る。
+:::
 
 ## 処理の途中：is being + 過去分詞
 
@@ -135,5 +143,5 @@ exercises:
 ::example{#cannot-be-undone}
 
 :::note{tone="pitfall"}
-否定の `not` は be 動詞の後ろ（`is not supported`）か、助動詞の後ろ（`cannot be undone`、`should not be used`）に入る。短い `not` を見落とすと、意味が反対になる。警告や注意書きでは特に気を付ける。
+否定の `not` は be 動詞の後ろ（`is not supported`）か、助動詞の後ろ（`should not be used`。`can` と `not` は 1 語の `cannot` につなげて `cannot be undone`）に入る。短い `not` を見落とすと、意味が反対になる。警告や注意書きでは特に気を付ける。
 :::
