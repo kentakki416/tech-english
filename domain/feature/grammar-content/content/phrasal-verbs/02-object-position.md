@@ -81,10 +81,10 @@ exercises:
     context_ja: 不具合の報告への返事（その不具合は明日調べます）
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "Thanks for the details. I'll ____ tomorrow."
-    choices: ["look it into", "look into", "into look it", "look into it"]
+    choices: ["look it into", "look into", "looking into it", "look into it"]
     answer: 3
     hint_ja: "`into` が `up` や `off` のような小さな語か、前置詞かを先に考える。「間に入れない句動詞」の最初の段落で、前置詞と組む句動詞の目的語の置き場所を確かめ、`I'll` の後ろに来る動詞の形も見る。"
-    explanation_ja: "look into（調べる）は動詞 + 前置詞の句動詞で、目的語は前置詞の後ろに置く。目的語が代名詞の it でも look into it。look into だけでは何を調べるかが無く、ほかの 2 つは語順が誤り。"
+    explanation_ja: "look into（調べる）は動詞 + 前置詞の句動詞で、目的語は前置詞の後ろに置く。目的語が代名詞の it でも look into it。look into だけでは何を調べるかが無く、look it into は語順が誤り。I'll の後ろは動詞の原形なので、looking into it も置けない（今調べているところなら I'm looking into it）。"
     mistake_ja: "turn it off と同じだと思って look it into としやすい。into / on / with / for / to のような前置詞と組む句動詞は、目的語を間に入れない。"
 ---
 
