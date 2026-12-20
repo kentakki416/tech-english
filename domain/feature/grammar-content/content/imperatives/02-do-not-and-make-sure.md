@@ -60,13 +60,13 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "Make sure that the backup has finished before you delete the old volume."
     choices:
-      - "古いボリュームを消すと、バックアップが自動で終わる"
+      - "古いボリュームを消す前に、バックアップを始めておく"
       - "バックアップが終わったら、古いボリュームは自動で消える"
       - "バックアップが終わる前に、古いボリュームを消しておく"
       - "古いボリュームを消す前に、バックアップが終わっていることを確かめる"
     answer: 3
     hint_ja: "`Make sure that ...` の意味を「確認：Make sure / Ensure / Be sure to」の表で確かめてから、`before` のかたまりが何と何の順番を表しているかを考える。"
-    explanation_ja: "Make sure that ...（〜であることを確かめる）の中身は the backup has finished（バックアップが終わっている）。before you delete the old volume は「古いボリュームを消す前に」。自動で何かが起きるとは書いていないので「バックアップが自動で終わる」と「古いボリュームは自動で消える」は違う。「バックアップが終わる前に、古いボリュームを消しておく」は順番が逆。"
+    explanation_ja: "Make sure that ...（〜であることを確かめる）の中身は the backup has finished（バックアップが終わっている）。before you delete the old volume は「古いボリュームを消す前に」。「バックアップを始めておく」は has finished（終わっている）を読み落としている。自動で何かが起きるとは書いていないので「古いボリュームは自動で消える」は違う。「バックアップが終わる前に、古いボリュームを消しておく」は順番が逆。"
     mistake_ja: "before の後ろの delete を先にやることだと思うと、「バックアップが終わる前に、古いボリュームを消しておく」のように順番を取り違える。before ... は「〜する前に」で、文の本体（確かめること）が先。"
   - key: do-not-edit-generated
     type: fill_blank
