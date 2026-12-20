@@ -76,6 +76,11 @@ function SessionDone({
 }) {
   const router = useRouter()
   const isNewWordStopped = isNewWordLimitReached || limitNotices.cards !== null
+  const doneLead = [
+    nextDueDate && shouldShowNextDueDate(limitNotices) ? `次の復習は ${formatDayLabel(nextDueDate)} です。` : "",
+    isNewWordLimitReached ? "新しい単語は明日また出ます。" : "",
+    isNewWordStopped ? "" : "問題を解くと、新しい単語が増えます。",
+  ].join("")
   return (
     <View style={styles.done}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.doneDeck}>
@@ -85,11 +90,7 @@ function SessionDone({
         </PaperSheet>
       </View>
       <Text accessibilityRole="header" style={styles.doneTitle}>今日の分は終わりました</Text>
-      <Text style={styles.doneLead}>
-        {nextDueDate && shouldShowNextDueDate(limitNotices) && `次の復習は ${formatDayLabel(nextDueDate)} です。`}
-        {isNewWordLimitReached && "新しい単語は明日また出ます。"}
-        {!isNewWordStopped && "問題を解くと、新しい単語が増えます。"}
-      </Text>
+      {doneLead !== "" && <Text style={styles.doneLead}>{doneLead}</Text>}
       {listVocabularyLimitNotices(limitNotices).map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
       <View style={styles.doneActions}>
         {/**
