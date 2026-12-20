@@ -45,34 +45,14 @@ describe("EffectGallery", () => {
     })
 
     it.each([
-      { heading: "全問正解", score: "全問正解", scoreBefore: "半分未満" },
-      { heading: "よく読めました", score: "半分以上", scoreBefore: "全問正解" },
-      { heading: "おつかれさまでした", score: "半分未満", scoreBefore: "全問正解" },
-    ])("完了の区画で「$scoreBefore」から「$score」に切り替えると、その正解の数の見出しの区画に作り直す", async ({ heading, score, scoreBefore }) => {
-      const user = userEvent.setup()
+      { heading: "全問正解", title: "完了の区画（全問正解）" },
+      { heading: "よく読めました", title: "完了の区画（半分以上）" },
+      { heading: "おつかれさまでした", title: "完了の区画（半分未満）" },
+    ])("$title は、正解の数に合った見出しの区画を、focus の移らない inert の中に出す", ({ heading, title }) => {
       render(<EffectGallery />)
-      const completionSample = within(screen.getByRole("group", { name: "完了の区画（読解の結果）" }))
-      await user.click(completionSample.getByRole("button", { name: scoreBefore }))
-      const headingBefore = completionSample.getByRole("heading", { level: 2 })
 
-      await user.click(completionSample.getByRole("button", { name: score }))
-
-      const headingAfter = completionSample.getByRole("heading", { level: 2, name: heading })
-      expect(headingAfter !== headingBefore).toBe(true)
-    })
-
-    it("完了の区画は、描いたときも「もう一度」・正解の数を押したときも、focus を区画の見出しへ移さない", async () => {
-      const user = userEvent.setup()
-      render(<EffectGallery />)
-      expect(document.activeElement).toBe(document.body)
-
-      const replayButton = screen.getByRole("button", { name: "もう一度：完了の区画（読解の結果）" })
-      await user.click(replayButton)
-      expect(document.activeElement).toBe(replayButton)
-
-      const scoreButton = within(screen.getByRole("group", { name: "正解の数" })).getByRole("button", { name: "半分以上" })
-      await user.click(scoreButton)
-      expect(document.activeElement).toBe(scoreButton)
+      const completionHeading = within(screen.getByRole("group", { name: title })).getByRole("heading", { level: 2, name: heading })
+      expect(completionHeading.closest("[inert]")).not.toBeNull()
     })
   })
 })

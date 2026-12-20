@@ -1,13 +1,12 @@
 "use client"
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 
 import { CompletionHero } from "@/components/features/learning-reward/CompletionHero"
 import { CompletionStatCard, CompletionStats } from "@/components/features/learning-reward/CompletionStats"
 import { FIREFLY_CAGE_OPEN_MS, FireflyCage, type FireflyCageState } from "@/components/features/path/FireflyCage"
 import { LoadingWait, type LoadingWaitVariant } from "@/components/ui/LoadingWait"
 import { ScoreSquares } from "@/components/ui/ScoreSquares"
-import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { resolveReadingReaction } from "@/features/learning-reward/completion-reaction"
 import type { StreakRewardSummary } from "@/features/streak/streak-rewards"
@@ -24,99 +23,62 @@ export type EffectSample = {
 
 const SAMPLE_RESULTS = [true, true, false, true, true]
 
-const COMPLETION_SCORE_OPTIONS = [
-  { label: "全問正解", value: "all" },
-  { label: "半分以上", value: "half" },
-  { label: "半分未満", value: "low" },
-] as const
-
-type CompletionScoreOption = (typeof COMPLETION_SCORE_OPTIONS)[number]["value"]
-
-const COMPLETION_RESULTS: Record<CompletionScoreOption, boolean[]> = {
-  all: [true, true, true, true, true],
-  half: [true, false, true, true, false],
-  low: [false, true, false, false, false],
-}
-
 const SAMPLE_STREAK: StreakRewardSummary = { current: 4, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] }
 
 /**
- * 読解の結果の完了の区画（CompletionHero）を、5 問の正誤（results）で出す。区画が出たときに見出しへ移す focus は、描く前に focus があった場所へ戻す
+ * 読解の結果の得たもの 3 つの札（正解の数と問題ごとのランプ・得た XP・時間）と内訳の行を、5 問の正誤（results）で出す
  */
-function ReadingCompletionHero({ results }: { results: boolean[] }) {
-  const focusedBeforeHeroRef = useRef<Element | null>(null)
+function ReadingCompletionStats({ results }: { results: boolean[] }) {
   const correctCount = results.filter(Boolean).length
   /**
-   * 1 問 5 XP と最初の提出の 10 XP。この回の前の累計は 1,210 XP（どれも読解の札の見本と同じ数）
+   * 1 問 5 XP と最初の提出の 10 XP。この回の前の累計は 1,210 XP とする
    */
   const earnedXp = correctCount * 5 + 10
 
-  /**
-   * ページを開いたときに focus が下の見本の見出しへ飛ぶと、Tab が目次から始まらないため戻す。
-   * 区画の effect より先に動く layout effect で今の focus を覚え、子（区画）の effect の後に動く親の effect で戻す
-   */
-  useLayoutEffect(() => {
-    focusedBeforeHeroRef.current = document.activeElement
-  }, [])
-  useEffect(() => {
-    const focusedBeforeHero = focusedBeforeHeroRef.current
-    if (focusedBeforeHero instanceof HTMLElement && focusedBeforeHero.isConnected && focusedBeforeHero !== document.body) {
-      focusedBeforeHero.focus({ preventScroll: true })
-      return
-    }
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  }, [])
-
   return (
-    <CompletionHero
-      hasChime={false}
-      isAnimated
-      reaction={resolveReadingReaction({ correctCount, questionCount: results.length })}
-      streak={SAMPLE_STREAK}
-      wrongAnswers={null}
+    <CompletionStats
+      footnote={describeXpBreakdownSummary({
+        breakdown: [
+          { amount: correctCount * 5, count: correctCount, kind: "reading_correct_answers" },
+          { amount: 10, count: 1, kind: "reading_first_submission" },
+        ],
+        total: 1210 + earnedXp,
+      })}
     >
-      <CompletionStats
-        footnote={describeXpBreakdownSummary({
-          breakdown: [
-            { amount: correctCount * 5, count: correctCount, kind: "reading_correct_answers" },
-            { amount: 10, count: 1, kind: "reading_first_submission" },
-          ],
-          total: 1210 + earnedXp,
-        })}
-      >
-        <CompletionStatCard
-          format="count"
-          label="正解"
-          note={<ScoreSquares animate results={results} size="sm" />}
-          order={0}
-          suffix={` / ${results.length}`}
-          tone="correct"
-          value={correctCount}
-        />
-        <CompletionStatCard format="xp" label="得た XP" order={1} tone="xp" value={earnedXp} />
-        <CompletionStatCard format="duration" label="時間" note="制限 5:00" order={2} tone="muted" value={192} />
-      </CompletionStats>
-    </CompletionHero>
+      <CompletionStatCard
+        format="count"
+        label="正解"
+        note={<ScoreSquares animate results={results} size="sm" />}
+        order={0}
+        suffix={` / ${results.length}`}
+        tone="correct"
+        value={correctCount}
+      />
+      <CompletionStatCard format="xp" label="得た XP" order={1} tone="xp" value={earnedXp} />
+      <CompletionStatCard format="duration" label="時間" note="制限 5:00" order={2} tone="muted" value={192} />
+    </CompletionStats>
   )
 }
 
 /**
- * 正解の数（全問正解・半分以上・半分未満）を選ぶ切り替えと、選んだ数の読解の完了の区画を出す。選び直すと区画を作り直して最初から動かす
+ * 読解の結果の完了の区画（CompletionHero）を、5 問の正誤（results）で、押せず読み上げない見本として出す
  */
-function CompletionHeroSample() {
-  const [scoreOption, setScoreOption] = useState<CompletionScoreOption>("all")
-
+function ReadingCompletionHero({ results }: { results: boolean[] }) {
   return (
-    <>
-      <SegmentedControl label="正解の数" options={COMPLETION_SCORE_OPTIONS} value={scoreOption} onChange={setScoreOption} />
-      <div className="mt-5">
-        {/**
-          * key は区画ではなく、focus を戻す部品に付ける。開発の StrictMode は新しく描いた部品の effect だけをもう一度動かし、
-          * 区画だけを作り直すと、区画が見出しへ focus を移し直した後に戻せないため
-          */}
-        <ReadingCompletionHero key={scoreOption} results={COMPLETION_RESULTS[scoreOption]} />
-      </div>
-    </>
+    /**
+      * 区画は出たときに見出しへ focus を移すので、そのままだとページを開いた直後の Tab の起点が下の見本へ飛ぶ。inert の中では focus が移らない
+      */
+    <div inert>
+      <CompletionHero
+        hasChime={false}
+        isAnimated
+        reaction={resolveReadingReaction({ correctCount: results.filter(Boolean).length, questionCount: results.length })}
+        streak={SAMPLE_STREAK}
+        wrongAnswers={null}
+      >
+        <ReadingCompletionStats results={results} />
+      </CompletionHero>
+    </div>
   )
 }
 
@@ -168,39 +130,31 @@ function OpeningFireflyCages() {
 
 export const EFFECT_SAMPLES: readonly EffectSample[] = [
   {
-    id: "completion-hero",
-    description: "読解の結果の一番上。ルミ・見出し・一言・札・連続日数が 1.5 秒以内に順に出て、正解の数でルミと見出しが替わる。押すと最後の状態に飛ぶ。この見本では効果音を鳴らさない",
+    id: "completion-hero-all",
+    description: "読解の結果の一番上（5 問中 5 問正解）。ルミ・見出し・一言・札・連続日数が 1.5 秒以内に順に出て、押すと最後の状態に飛ぶ。見本では効果音を鳴らさず、中は押せず読み上げない",
     reducedMotionAppearance: "順に出さずに最後の状態で出す。ルミは静止画で、数えずに最後の数を出す",
-    render: () => <CompletionHeroSample />,
-    title: "完了の区画（読解の結果）",
+    render: () => <ReadingCompletionHero results={[true, true, true, true, true]} />,
+    title: "完了の区画（全問正解）",
+  },
+  {
+    id: "completion-hero-half",
+    description: "5 問中 3 問正解。ルミが cheer になり、間違えた問題の根拠を確かめるよう促す",
+    reducedMotionAppearance: "順に出さずに最後の状態で出す。ルミは静止画で、数えずに最後の数を出す",
+    render: () => <ReadingCompletionHero results={[true, false, true, true, false]} />,
+    title: "完了の区画（半分以上）",
+  },
+  {
+    id: "completion-hero-low",
+    description: "5 問中 1 問正解。ルミが oops から encourage に替わって励ます",
+    reducedMotionAppearance: "順に出さずに最後の状態で出す。oops は出さず、encourage の静止画で、数えずに最後の数を出す",
+    render: () => <ReadingCompletionHero results={[false, true, false, false, false]} />,
+    title: "完了の区画（半分未満）",
   },
   {
     id: "completion-stats-attempt",
     description: "読解の結果。数が 0 から増え、正解の札の下で問題ごとのランプが順に点く",
     reducedMotionAppearance: "数えずに最後の数を出し、ランプは最初から点いている",
-    render: () => (
-      <CompletionStats
-        footnote={describeXpBreakdownSummary({
-          breakdown: [
-            { amount: 20, count: 4, kind: "reading_correct_answers" },
-            { amount: 10, count: 1, kind: "reading_first_submission" },
-          ],
-          total: 1240,
-        })}
-      >
-        <CompletionStatCard
-          format="count"
-          label="正解"
-          note={<ScoreSquares animate results={SAMPLE_RESULTS} size="sm" />}
-          order={0}
-          suffix=" / 5"
-          tone="correct"
-          value={4}
-        />
-        <CompletionStatCard format="xp" label="得た XP" order={1} tone="xp" value={30} />
-        <CompletionStatCard format="duration" label="時間" note="制限 5:00" order={2} tone="muted" value={192} />
-      </CompletionStats>
-    ),
+    render: () => <ReadingCompletionStats results={SAMPLE_RESULTS} />,
     title: "完了の区画の札（読解）",
   },
   {
