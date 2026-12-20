@@ -21,7 +21,7 @@ export function ProUpsellLink({ children, upsell }: { children?: React.ReactNode
 
   return (
     <div ref={upsellRef}>
-      <p className="text-sm text-pretty text-fg-muted">{upsell.text}</p>
+      <p className="text-sm text-pretty text-fg-muted [word-break:auto-phrase]">{upsell.text}</p>
       {children}
       <Link
         className={`mt-2 inline-flex rounded-sm text-sm font-semibold text-primary underline-offset-2 hover:underline ${FOCUS_RING_CLASS} ${TAP_TARGET_CLASS}`}

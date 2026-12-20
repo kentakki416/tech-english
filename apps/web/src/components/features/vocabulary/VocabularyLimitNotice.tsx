@@ -7,7 +7,7 @@ export function VocabularyLimitNotice({ className = "", notice }: { className?: 
   return (
     <div className={`rounded-lg border border-line bg-raised px-4 py-3 text-left ${className}`}>
       <p className="text-sm font-semibold text-fg">{notice.heading}</p>
-      <p className="mt-1 text-sm text-fg-muted">{notice.message}</p>
+      <p className="mt-1 text-sm text-fg-muted [word-break:auto-phrase]">{notice.message}</p>
     </div>
   )
 }
