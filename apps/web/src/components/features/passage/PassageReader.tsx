@@ -10,8 +10,8 @@ import { HORIZONTAL_SCROLL_CONTENT_CLASS } from "@/components/ui/horizontal-scro
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
 import { HOVER_REVEALED_TAP_TARGET_CLASS, TAP_TARGET_CLASS } from "@/components/ui/tap-target-class-name"
 import type { WordLookupRecord } from "@/features/attempt/attempt-progress"
+import { listPassageCodeLabels } from "@/features/passage/passage-code-label"
 import { defineClassNames } from "@/libs/class-names"
-import { formatScrollRegionLabel } from "@/libs/format"
 
 import { AllMeaningsToggle } from "./AllMeaningsToggle"
 import { splitDictionarySenses, splitInlineCode } from "./passage-text"
@@ -214,6 +214,7 @@ function TranslationText({ text }: { text: string }) {
 function ReaderBlock({
   block,
   blockIndex,
+  codeLabel,
   highlightEnd,
   highlightStart,
   isPlayingBlock,
@@ -227,6 +228,10 @@ function ReaderBlock({
 }: {
   block: AttemptBlock
   blockIndex: number
+  /**
+   * code のブロックの区画の読み上げの名前。code 以外は undefined
+   */
+  codeLabel: string | undefined
   highlightEnd: number | null
   highlightStart: number | null
   /**
@@ -308,7 +313,7 @@ function ReaderBlock({
             className="my-5"
             frameClassName="rounded-lg border border-line bg-surface"
             ground="surface"
-            label={formatScrollRegionLabel("コード", [block.lang ?? ""])}
+            label={codeLabel ?? "コード"}
           >
             <pre className={`p-4 font-code text-[13.5px] leading-[1.7] text-fg ${HORIZONTAL_SCROLL_CONTENT_CLASS}`}>
               <code><HighlightedCode code={block.text} /></code>
@@ -505,6 +510,7 @@ export function PassageReader({
   const requestIdRef = useRef(0)
 
   const glossaryById = useMemo(() => new Map(glossary.map(entry => [entry.id, entry])), [glossary])
+  const codeLabels = useMemo(() => listPassageCodeLabels(blocks), [blocks])
 
   /**
    * 単語のカードを閉じ、待っている辞書の結果を捨てる（requestIdRef を進める）
@@ -625,6 +631,7 @@ export function PassageReader({
               key={blockIndex}
               block={block}
               blockIndex={blockIndex}
+              codeLabel={codeLabels[blockIndex]}
               highlightEnd={isHighlighted ? highlight.segmentEnd : null}
               highlightStart={isHighlighted ? highlight.segmentStart : null}
               isPlayingBlock={readAloud?.playingBlockIndex === blockIndex}
