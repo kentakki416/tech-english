@@ -97,12 +97,14 @@ export function GrammarExerciseArea({
     if (window.location.hash === `#${GRAMMAR_EXERCISES_ID}`) sectionRef.current?.scrollIntoView()
   }, [])
 
+  const canComplete = progress.completed_at === null && session.completion.can_complete
+
   /**
    * 完了できるようになった時点で完了の区画を読み始め、押したときには読み終えているようにする
    */
   useEffect(() => {
-    if (flow.kind === "ready") void loadSectionCompletePanel()
-  }, [flow.kind])
+    if (canComplete) void loadSectionCompletePanel()
+  }, [canComplete])
 
   if (session.completedResult) {
     return (
@@ -127,7 +129,7 @@ export function GrammarExerciseArea({
   const shownPhase = flow.kind === "answering" ? flow.phase : flow.kind === "feedback" ? flow.feedback.phase : null
   const completionBlocker = describeCompletionBlocker(session.completion)
   const listedRecords = listAnsweredRecords({ exerciseKeys, flow, records: session.records })
-  const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
+  const isNextLinkPrimary = flow.kind === "completed" || flow.kind === "review_done"
 
   return (
     <section ref={sectionRef} aria-labelledby={HEADING_ID} className="mt-8 scroll-mt-24" id={GRAMMAR_EXERCISES_ID}>
@@ -153,6 +155,10 @@ export function GrammarExerciseArea({
             choiceOrder={choiceOrders.get(shownExercise.key) ?? []}
             exercise={shownExercise}
             feedback={flow.kind === "feedback" ? flow.feedback : null}
+            /**
+             * 最後の帯では「この節を完了する」を主要ボタンにし、押せる主要ボタンを 1 つにする
+             */
+            isNextPrimary={!canComplete}
             isRetry={shownPhase === "retry"}
             nextLabel={flow.kind === "feedback" ? flow.nextLabel : ""}
             sendStatus={session.sendStatus}
@@ -176,14 +182,14 @@ export function GrammarExerciseArea({
 
       <div className="mt-6">
         {progress.completed_at !== null ? (
-          <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
+          <ButtonLink ref={nextLinkRef} className="w-full sm:w-auto" href={next.href} size="lg" variant={isNextLinkPrimary ? "primary" : "secondary"}>{next.label}</ButtonLink>
         ) : (
           <>
             <Button
               ref={completeButtonRef}
               aria-describedby={completionBlocker ? COMPLETE_BLOCKER_ID : undefined}
               className="w-full sm:w-auto"
-              disabled={!session.completion.can_complete || flow.kind !== "ready"}
+              disabled={!canComplete}
               isBusy={session.completeStatus === "sending"}
               size="lg"
               variant="primary"
