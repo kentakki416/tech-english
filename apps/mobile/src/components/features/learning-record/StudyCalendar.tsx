@@ -21,6 +21,8 @@ type FetchedMonth = CalendarDay[] | "error"
  */
 type DayAttempts = { attempts: LearningRecordAttemptResponse[] | null, date: string }
 
+type GrammarDetailRow = { title: string, value: string }
+
 const WEEKDAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"]
 
 const VIEW_OPTIONS: { key: CalendarView, label: string }[] = [
@@ -91,10 +93,10 @@ const buildDayCellLabel = (date: string, day: CalendarDay | undefined): string =
 /**
  * 日の明細に出す文法の行（節の数・章末テストの回数）を、0 の項目を除いて返す
  */
-const listGrammarDetailRows = (day: CalendarDay): { title: string, value: string }[] => [
+const listGrammarDetailRows = (day: CalendarDay): GrammarDetailRow[] => [
   day.grammar_section_count > 0 ? { title: "文法", value: `${day.grammar_section_count} 節` } : null,
   day.grammar_test_count > 0 ? { title: "章末テスト", value: `${day.grammar_test_count} 回` } : null,
-].filter((row): row is { title: string, value: string } => row !== null)
+].filter((row): row is GrammarDetailRow => row !== null)
 
 /**
  * 学習カレンダー。年表示（草）と月表示を切り替え、日付を選ぶとその日の挑戦と単語帳の枚数・文法の節と章末テストの数を出す（データの作り方は web と同じ）。
