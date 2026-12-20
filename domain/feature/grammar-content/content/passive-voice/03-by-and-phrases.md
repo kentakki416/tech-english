@@ -79,10 +79,10 @@ exercises:
     type: fill_blank
     source: changelog
     prompt_ja: "（ ）の動詞を正しい形にして、空所に入れてください（1 語）。"
-    sentence: "Node.js 16 is no longer ____ (support)."
+    sentence: "Node.js 20 is no longer ____ (support)."
     accepted: ["supported"]
     hint_ja: "主語の Node.js の版が「対応する」側か「対応される」側かを先に決める。6-1 の「形：be 動詞 + 過去分詞」を思い出して、`is` の後ろの形を決める。"
-    explanation_ja: "Node.js 16 は「対応される」側なので、is の後ろに過去分詞の supported を置く。is no longer supported は「もう対応していない（対応の対象から外れた）」。"
+    explanation_ja: "Node.js 20 は「対応される」側なので、is の後ろに過去分詞の supported を置く。is no longer supported は「もう対応していない（対応の対象から外れた）」。"
     mistake_ja: "is の後ろに原形の support や -ing の supporting を入れやすい。is supporting だと「Node.js 16 が何かに対応している」という能動態になってしまう。"
 ---
 
