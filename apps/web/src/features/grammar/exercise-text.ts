@@ -302,7 +302,12 @@ export const buildChoiceAnswerView = ({
   }
 }
 
-export type CorrectAnswerSentence = {
+/**
+ * 文（sentence）を持つ問題（4 択と穴埋め）
+ */
+export type SentenceExercise = Exclude<GrammarPublicExercise, { type: "reorder" }>
+
+export type CorrectAnswerSentenceParts = {
   /**
    * 空所に入れる正しい答えの語と、その空所の後ろの文字を、空所の順に並べたもの。空なら firstSegment だけで文になる
    */
@@ -312,7 +317,7 @@ export type CorrectAnswerSentence = {
 
 /**
  * 正しい答えを、空所（blankCount 個）ごとに入れる語に分けて返す。4 択は正しい選択肢を空所ごとの語に分け、穴埋めは正しい答えの文字を 1 つの空所に入れる。
- * 空所が無い・正しい選択肢が無い・空所ごとに分けられない・答えの形式が問題と違うときは null
+ * 空所が無い・正しい選択肢が無い・空所ごとに分けられない（穴埋めは空所が 1 つでないか、答えが空白だけ）・答えの形式が問題と違うときは null
  */
 const listCorrectBlankWords = ({
   blankCount,
@@ -321,7 +326,7 @@ const listCorrectBlankWords = ({
 }: {
   blankCount: number
   correctAnswer: GrammarAnswerResponse
-  exercise: Exclude<GrammarPublicExercise, { type: "reorder" }>
+  exercise: SentenceExercise
 }): string[] | null => {
   if (blankCount === 0) return null
   if (exercise.type === "choice" && correctAnswer.type === "choice") {
@@ -343,8 +348,8 @@ export const fillBlanksWithCorrectAnswer = ({
   exercise,
 }: {
   correctAnswer: GrammarAnswerResponse
-  exercise: Exclude<GrammarPublicExercise, { type: "reorder" }>
-}): CorrectAnswerSentence => {
+  exercise: SentenceExercise
+}): CorrectAnswerSentenceParts => {
   const [firstSegment = "", ...segmentsAfterBlanks] = splitSentenceAtBlanks(exercise.sentence)
   const correctWords = listCorrectBlankWords({ blankCount: segmentsAfterBlanks.length, correctAnswer, exercise })
   if (correctWords === null) return { blanks: [], firstSegment: exercise.sentence }

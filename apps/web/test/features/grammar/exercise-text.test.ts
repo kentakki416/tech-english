@@ -17,6 +17,7 @@ import {
   removeReorderToken,
   restoreExerciseDraft,
   restoreReorderPlacement,
+  type SentenceExercise,
   splitSentenceAtBlank,
   splitSentenceAtBlanks,
 } from "@/features/grammar/exercise-text"
@@ -323,7 +324,6 @@ describe("buildChoiceAnswerView", () => {
 })
 
 describe("fillBlanksWithCorrectAnswer", () => {
-  type SentenceExercise = Exclude<GrammarPublicExercise, { type: "reorder" }>
   const oneBlankChoice: SentenceExercise = { ...BASE, choices: ["throws", "is thrown", "is throwing", "has thrown"], key: "error-thrown", sentence: "If the file cannot be found, an error ____.", type: "choice" }
   const twoBlankChoice: SentenceExercise = {
     ...BASE,

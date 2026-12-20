@@ -3,7 +3,7 @@ import { Fragment } from "react"
 import type { GrammarAnswerResponse, GrammarPublicExercise } from "@repo/api-schema"
 
 import type { ExerciseRecord } from "@/features/grammar/exercise-flow"
-import { describeGrammarAnswer, fillBlanksWithCorrectAnswer } from "@/features/grammar/exercise-text"
+import { describeGrammarAnswer, fillBlanksWithCorrectAnswer, type SentenceExercise } from "@/features/grammar/exercise-text"
 
 import { ExerciseBlank } from "./ExerciseBlank"
 import { GrammarInlineText } from "./GrammarInlineText"
@@ -17,7 +17,7 @@ function CorrectAnswerSentence({
   exercise,
 }: {
   correctAnswer: GrammarAnswerResponse
-  exercise: Exclude<GrammarPublicExercise, { type: "reorder" }>
+  exercise: SentenceExercise
 }) {
   const { blanks, firstSegment } = fillBlanksWithCorrectAnswer({ correctAnswer, exercise })
   return (
