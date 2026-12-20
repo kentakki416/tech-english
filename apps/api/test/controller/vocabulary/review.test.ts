@@ -33,12 +33,14 @@ import { attachUnhandledExceptionHandler, createTestApp, createTestUser, formatT
 import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "../setup"
 
 const grammarContentRepository = new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false })
+const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
 const userGoalRepository = new DrizzleUserGoalRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
 const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
+const weeklyMissionRepository = new DrizzleWeeklyMissionRepository(testDb)
 const eventTracker = new FakeEventTracker()
 
 const app = createTestApp()
@@ -48,7 +50,7 @@ app.use(
   vocabularyRouter({
     review: new VocabularyReviewController(
       grammarContentRepository,
-      new DrizzleGrammarProgressRepository(testDb),
+      grammarProgressRepository,
       learningRecordRepository,
       streakRescueRepository,
       new DrizzleTransactionRunner(testDb),
@@ -56,7 +58,7 @@ app.use(
       userRepository,
       vocabularyRepository,
       userSubscriptionRepository,
-      new DrizzleWeeklyMissionRepository(testDb),
+      weeklyMissionRepository,
       eventTracker,
       null,
     ),
@@ -82,10 +84,14 @@ app.use(
   "/api/user",
   userRouter({ stats: new UserStatsController(
     grammarContentRepository,
+    grammarProgressRepository,
     learningRecordRepository,
     streakRescueRepository,
     userGoalRepository,
     userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+    null,
   ) }),
 )
 attachUnhandledExceptionHandler(app)
@@ -96,6 +102,7 @@ attachUnhandledExceptionHandler(app)
 const FIRST_REVIEW_REWARDS = {
   path: { completed_tiles: [] },
   streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+  weekly_mission: null,
   xp: { breakdown: [{ amount: 1, count: 1, kind: "vocabulary_review" }], earned: 1 },
 }
 
@@ -178,7 +185,12 @@ describe("POST /api/vocabulary/review", () => {
       expect(second.status).toBe(200)
       expect(second.body).toEqual({
         ...first.body,
-        rewards: { path: { completed_tiles: [] }, streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] }, xp: { breakdown: [], earned: 0 } },
+        rewards: {
+          path: { completed_tiles: [] },
+          streak: { current: 1, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
+          weekly_mission: null,
+          xp: { breakdown: [], earned: 0 },
+        },
       })
       expect(stats.body.xp).toMatchObject({ total: 25 + 1 })
       expect(await testDb.select().from(vocabularyCards)).toMatchObject([{ stage: 1 }])
@@ -539,7 +551,7 @@ describe("POST /api/vocabulary/review（週のミッション）", () => {
       }])
     })
 
-    it("課題の残りが単語 1 枚なら、その答えで達成を書き、`weekly_mission` の救済を 1 つ増やす。2 枚目では何も変えない", async () => {
+    it("課題の残りが単語 1 枚なら、その答えで達成を書き、`weekly_mission` の救済を 1 つ増やす。報酬の weekly_mission は達成させた答え（の再送）だけに出し、2 枚目では何も変えない", async () => {
       const { token, user } = await createTestUser()
       const today = formatToday(user.timezone)
       await insertReadPassage(user.id, `${today}T03:00:00.000Z`)
@@ -549,10 +561,14 @@ describe("POST /api/vocabulary/review（週のミッション）", () => {
 
       const first = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body)
       const second = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody({ lemma: "escape hatch" }))
+      const resent = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(body)
 
       expect(first.status).toBe(200)
       expect(second.status).toBe(200)
       expect(first.body.rewards.streak.earned_rescue).toBe(false)
+      expect(first.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
+      expect(second.body.rewards.weekly_mission).toBeNull()
+      expect(resent.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
       expect(await selectWeeklyMissions(user.id)).toMatchObject([{
         completedActivityKey: `vocabulary_review:${body.client_review_id}`,
         completedAt: expect.any(Date),
@@ -578,6 +594,7 @@ describe("POST /api/vocabulary/review（週のミッション）", () => {
       const res = await request(app).post("/api/vocabulary/review").set("Authorization", `Bearer ${token}`).send(buildReviewRequestBody())
 
       expect(res.status).toBe(200)
+      expect(res.body.rewards.weekly_mission).toEqual({ rescue_earned: false })
       expect(await selectWeeklyMissions(user.id)).toMatchObject([{ completedAt: expect.any(Date), rescueEarned: false }])
       expect(await testDb.select().from(streakRescues).where(eq(streakRescues.userId, user.id))).toHaveLength(2)
     })

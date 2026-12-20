@@ -32,7 +32,7 @@ export const completedPathTileSchema = z.object({
 
 /**
  * その活動で得たもの。保存されなかった単語帳の答え（今日の分でないカード）は xp.earned が 0・breakdown が空・is_first_of_day が false・
- * path.completed_tiles が空
+ * path.completed_tiles が空・weekly_mission が null
  */
 export const learningActivityRewardsSchema = z.object({
   path: z.object({
@@ -61,6 +61,11 @@ export const learningActivityRewardsSchema = z.object({
      */
     rescued_dates: z.array(z.string()),
   }),
+  /**
+   * この活動で今週の週のミッションを達成したときだけ値（rescue_earned は達成で救済が 1 つ増えたか）、ほかは null。
+   * 週は活動の学習日で決めるので、同じ活動の報酬は何度読んでも同じ。web・mobile を api より先に出しても読めるように、この項目の無い（古い api の）返事も null として読む
+   */
+  weekly_mission: z.object({ rescue_earned: z.boolean() }).nullable().default(null),
   xp: z.object({
     breakdown: z.array(xpBreakdownItemSchema),
     earned: z.number().int(),

@@ -44,7 +44,7 @@ export const convertLearningRecordAttemptToResponse = (attempt: LearningRecordAt
 })
 
 /**
- * ユーザーの学習の成績（今日と累計・連続学習日数と救済・目標の進み・今週の予定と実績・設問の形式ごとの正答率・XP・最近の挑戦）を API のレスポンスの形にする
+ * ユーザーの学習の成績（今日と累計・連続学習日数と救済・目標の進み・今週の予定と実績・週のミッション・設問の形式ごとの正答率・XP・最近の挑戦）を API のレスポンスの形にする
  */
 export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsResponse => ({
   goal: stats.goal === null
@@ -77,6 +77,13 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
   },
   type_accuracy: stats.typeAccuracy.map((accuracy) => ({ ...convertAccuracyToResponse(accuracy), type: accuracy.type })),
   weakest_question_type: stats.weakestQuestionType,
+  weekly_mission: stats.weeklyMission === null
+    ? null
+    : {
+      is_completed: stats.weeklyMission.isCompleted,
+      missions: stats.weeklyMission.missions.map((mission) => ({ kind: mission.kind, progress: mission.progress, target: mission.target })),
+      rescue_earned: stats.weeklyMission.rescueEarned,
+    },
   weekly_plan: stats.weeklyPlan === null
     ? null
     : {

@@ -5,6 +5,7 @@ import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildPathCompletion, createMockLearningPathRepository } from "../../fixture/learning-path-repository-mock"
 import { createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
+import { buildWeeklyMission, createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
 
 import { createMockLearningRecordRepository, createMockUserRepository, FIXED_NOW, TODAY, USER } from "./fixtures"
 
@@ -70,6 +71,7 @@ const setup = (completions: LearningPathCompletion[] = []) => {
     learningRecordRepository,
     streakRescueRepository: createMockStreakRescueRepository(),
     userRepository,
+    weeklyMissionRepository: createMockWeeklyMissionRepository(),
   }
 }
 
@@ -85,6 +87,7 @@ describe("getGrammarPathActivityRewards", () => {
         value: {
           path: { completedTiles: [buildTile("alpha.one", "alpha.one の名前")] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
+          weeklyMission: null,
           xp: { breakdown: SECTION_XP, earned: 11 },
         },
       })
@@ -141,6 +144,7 @@ describe("getGrammarPathActivityRewards", () => {
         value: {
           path: { completedTiles: [buildTile("alpha.test", "章末テスト：alpha", { isUnitCompleted: true })] },
           streak: { current: 1, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] },
+          weeklyMission: null,
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "grammar_test_completed" },
@@ -235,6 +239,19 @@ describe("getGrammarPathActivityRewards", () => {
         path: { completedTiles: [buildTile("alpha.one", "alpha.one の名前", { isUnitCompleted: true, wasStranded: true })] },
         xp: { breakdown: [...SECTION_XP, UNIT_XP], earned: 31 },
       })
+    })
+
+    it("この節の完了で週のミッションを達成していれば、weeklyMission を getLearningActivityRewards のまま返す", async () => {
+      const repo = setup([buildCompletion("alpha.one", ACTIVITY_ID, ACTIVITY_AT, 1)])
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({
+        completedActivityKey: `grammar_section_completion:${SECTION_COMPLETION.clientActivityId}`,
+        completedAt: ACTIVITY_AT,
+        rescueEarned: true,
+      }))
+
+      const result = await getGrammarPathActivityRewards(USER.id, SECTION_COMPLETION, repo, { now: FIXED_NOW })
+
+      expect(result.ok && result.value.weeklyMission).toEqual({ rescueEarned: true })
     })
   })
 

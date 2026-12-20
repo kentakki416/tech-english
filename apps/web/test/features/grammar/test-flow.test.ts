@@ -50,6 +50,7 @@ const UNIT_TILE: CompletedPathTile = { is_unit_completed: true, key: "passive-vo
 const buildRewardsWithCompletedTiles = (completedTiles: CompletedPathTile[]): LearningActivityRewards => ({
   path: { completed_tiles: completedTiles },
   streak: { current: 3, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
+  weekly_mission: null,
   xp: { breakdown: [], earned: 0 },
 })
 

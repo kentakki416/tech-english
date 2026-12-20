@@ -12,6 +12,7 @@ import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/weekly-mission-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
 import {
@@ -58,6 +59,7 @@ app.use(
       readingAttemptRepository,
       streakRescueRepository,
       userRepository,
+      new DrizzleWeeklyMissionRepository(testDb),
     ),
     inProgress: new AttemptInProgressListController(readingAttemptRepository),
     submit: createAttemptSubmitController(),

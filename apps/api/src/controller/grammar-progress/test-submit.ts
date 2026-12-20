@@ -87,6 +87,7 @@ export class GrammarTestSubmitController {
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
         userRepository: this._userRepository,
+        weeklyMissionRepository: this._weeklyMissionRepository,
       },
       { now },
     )

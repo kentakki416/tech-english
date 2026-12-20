@@ -283,18 +283,23 @@ const userUpdateController = new UserUpdateController(userRepository)
 const userAttemptsController = new UserAttemptsController(learningRecordRepository, userRepository)
 const userCalendarController = new UserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
 const userHistoryController = new UserHistoryController(grammarContentRepository, learningRecordRepository, userRepository)
+
+const planPromoProUntil = env.PLAN_PROMO_PRO_UNTIL === undefined ? null : new Date(env.PLAN_PROMO_PRO_UNTIL)
 const userStatsController = new UserStatsController(
   grammarContentRepository,
+  grammarProgressRepository,
   learningRecordRepository,
   streakRescueRepository,
   userGoalRepository,
   userRepository,
+  userSubscriptionRepository,
+  weeklyMissionRepository,
+  planPromoProUntil,
 )
 
 const userGetGoalController = new UserGetGoalController(userGoalRepository)
 const userPutGoalController = new UserPutGoalController(userGoalRepository, userRepository)
 
-const planPromoProUntil = env.PLAN_PROMO_PRO_UNTIL === undefined ? null : new Date(env.PLAN_PROMO_PRO_UNTIL)
 const userGetPlanController = new UserGetPlanController(
   readingAttemptRepository,
   stripeCustomerRepository,
@@ -435,12 +440,14 @@ const adminUserListController = new AdminUserListController(userRepository)
 const adminUserDetailController = new AdminUserDetailController(
   authAccountRepository,
   grammarContentRepository,
+  grammarProgressRepository,
   learningRecordRepository,
   streakRescueRepository,
   userGoalRepository,
   userRepository,
   vocabularyRepository,
   userSubscriptionRepository,
+  weeklyMissionRepository,
   planPromoProUntil,
 )
 const adminUserCalendarController = new AdminUserCalendarController(learningRecordRepository, userGoalRepository, userRepository)
@@ -463,6 +470,7 @@ const attemptDetailController = new AttemptDetailController(
   readingAttemptRepository,
   streakRescueRepository,
   userRepository,
+  weeklyMissionRepository,
 )
 const attemptInProgressListController = new AttemptInProgressListController(readingAttemptRepository)
 const attemptStartController = new AttemptStartController(

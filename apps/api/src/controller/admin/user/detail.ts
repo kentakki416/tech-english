@@ -7,12 +7,14 @@ import { sendError } from "../../../lib/send-error"
 import {
   AuthAccountRepository,
   GrammarContentRepository,
+  GrammarProgressRepository,
   LearningRecordRepository,
   StreakRescueRepository,
   UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
   VocabularyRepository,
+  WeeklyMissionRepository,
 } from "../../../repository"
 import * as service from "../../../service"
 import { convertUserStatsToResponse } from "../../user/learning-record-mapper"
@@ -24,12 +26,14 @@ export class AdminUserDetailController {
   constructor(
     private _authAccountRepository: AuthAccountRepository,
     private _grammarContentRepository: GrammarContentRepository,
+    private _grammarProgressRepository: GrammarProgressRepository,
     private _learningRecordRepository: LearningRecordRepository,
     private _streakRescueRepository: StreakRescueRepository,
     private _userGoalRepository: UserGoalRepository,
     private _userRepository: UserRepository,
     private _vocabularyRepository: VocabularyRepository,
     private _userSubscriptionRepository: UserSubscriptionRepository,
+    private _weeklyMissionRepository: WeeklyMissionRepository,
     private _promoProUntil: Date | null,
   ) {}
 
@@ -44,12 +48,14 @@ export class AdminUserDetailController {
       {
         authAccountRepository: this._authAccountRepository,
         grammarContentRepository: this._grammarContentRepository,
+        grammarProgressRepository: this._grammarProgressRepository,
         learningRecordRepository: this._learningRecordRepository,
         streakRescueRepository: this._streakRescueRepository,
         userGoalRepository: this._userGoalRepository,
         userRepository: this._userRepository,
         userSubscriptionRepository: this._userSubscriptionRepository,
         vocabularyRepository: this._vocabularyRepository,
+        weeklyMissionRepository: this._weeklyMissionRepository,
       },
       { now: new Date(), promoProUntil: this._promoProUntil },
     )

@@ -1,6 +1,12 @@
+import { filterVisibleGrammarCatalog, STUDY_WEEKDAYS, type StudySchedule } from "@repo/domain"
+
 import { getUserStats } from "../../../src/service/learning-record-service"
+import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { buildStreakRescue, createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
+import { buildWeeklyMission, createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
+import { buildProgress, createMockGrammarProgressRepository } from "../grammar-progress-service/fixtures"
+import { createMockUserSubscriptionRepository } from "../plan-service/fixtures"
 
 import {
   buildSubmittedAttempt,
@@ -22,10 +28,13 @@ const setup = () => {
   userRepository.findById.mockResolvedValue(USER)
   return {
     grammarContentRepository: createMockGrammarContentRepository(),
+    grammarProgressRepository: createMockGrammarProgressRepository(),
     learningRecordRepository,
     streakRescueRepository: createMockStreakRescueRepository(),
     userGoalRepository,
     userRepository,
+    userSubscriptionRepository: createMockUserSubscriptionRepository(),
+    weeklyMissionRepository: createMockWeeklyMissionRepository(),
   }
 }
 
@@ -49,7 +58,7 @@ describe("getUserStats", () => {
     it("now = 2026-10-10T15:30:00Z・Asia/Tokyo のとき今日は 2026-10-11（日曜）で、週は 2026-10-05〜2026-10-11 で集計する", async () => {
       const repo = setup()
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -64,7 +73,7 @@ describe("getUserStats", () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue({ ...USER, timezone: "UTC" })
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.today).toBe("2026-10-10")
       expect(repo.learningRecordRepository.summarizeByDate).toHaveBeenCalledWith(USER.id, { from: "2026-10-05", to: "2026-10-11" })
@@ -104,7 +113,7 @@ describe("getUserStats", () => {
       ])
       repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal())
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result).toEqual({
         ok: true,
@@ -188,6 +197,18 @@ describe("getUserStats", () => {
           ],
           weakestQuestionType: "inference",
           /**
+           * 今週の行は無いので、今の予定（週 90 分で段 2）から課題を出す。文法は残りが 3 つ（節 2 つと章末テスト）なので段の数
+           */
+          weeklyMission: {
+            isCompleted: false,
+            missions: [
+              { kind: "reading", progress: 0, target: 2 },
+              { kind: "vocabulary", progress: 0, target: 20 },
+              { kind: "grammar", progress: 0, target: 2 },
+            ],
+            rescueEarned: false,
+          },
+          /**
            * 予定は月・水・金に 30 分ずつ。土曜は予定していない日に学んだ日
            */
           weeklyPlan: {
@@ -210,7 +231,7 @@ describe("getUserStats", () => {
     it("挑戦が 0 件なら累計 0・正答率 null・一番苦手な種類 null・連続日数 0・目標と今週の予定 null", async () => {
       const repo = setup()
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -221,6 +242,7 @@ describe("getUserStats", () => {
           streak: { current: 0, longest: 0, rescueEarnIntervalDays: 7, rescuesAvailable: 0, rescuesMax: 2 },
           totals: { accuracyPercent: null, attemptCount: 0, correctCount: 0, passageCount: 0, questionCount: 0, studySeconds: 0 },
           weakestQuestionType: null,
+          weeklyMission: null,
           weeklyPlan: null,
           xp: { thisWeek: 0, total: 0 },
         })
@@ -242,7 +264,7 @@ describe("getUserStats", () => {
         buildUserGoal({ studySchedule: { dailyMinutes: 15, weekdays: ["mon", "tue", "wed", "thu"] } }),
       )
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.goal).toMatchObject({
         isWeeklyAchieved: achieved,
@@ -270,7 +292,7 @@ describe("getUserStats", () => {
           vocabularyReviewCount: 20,
         })
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.xp).toEqual({ thisWeek: 10 + 15 + 4 + 5 + 4 + 2, total: 30 + 45 + 5 + 4 + 20 + 10 + 10 + 10 + 16 })
       expect(repo.learningRecordRepository.countXpActivities).toHaveBeenCalledWith(USER.id)
@@ -288,7 +310,7 @@ describe("getUserStats", () => {
         { completedAt: new Date(lastCompletedAt), tileKey: "alpha.test" },
       ])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.xp).toEqual({ thisWeek, total: 20 })
       expect(repo.learningRecordRepository.findPathCompletions).toHaveBeenCalledWith(USER.id)
@@ -300,7 +322,7 @@ describe("getUserStats", () => {
       repo.learningRecordRepository.summarizeByDate.mockResolvedValue([buildWeekDay("2026-10-06", 1, 600), buildWeekDay("2026-10-07", 0, 180, 12)])
       repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal())
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.goal).toMatchObject({ weeklyProgress: 13 })
     })
@@ -310,7 +332,7 @@ describe("getUserStats", () => {
       repo.learningRecordRepository.summarizeByDate.mockResolvedValue([buildWeekDay("2026-10-05", 1, 1800), buildWeekDay("2026-10-07", 1, 1799)])
       repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal())
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.weeklyPlan?.days.slice(0, 3)).toEqual([
         { date: "2026-10-05", hasStudied: true, isPlanned: true, isReached: true, studyMinutes: 30 },
@@ -326,7 +348,7 @@ describe("getUserStats", () => {
         buildUserGoal({ goalText: "続ける", studySchedule: null, targetDate: null }),
       )
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.goal).toEqual({
         daysLeft: null,
@@ -348,7 +370,7 @@ describe("getUserStats", () => {
       const repo = setup()
       repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ targetDate }))
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.goal?.daysLeft).toBe(daysLeft)
     })
@@ -360,7 +382,7 @@ describe("getUserStats", () => {
         { correctCount: 2, questionCount: 3, type: "purpose" },
       ])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok).toBe(true)
       if (result.ok) {
@@ -377,7 +399,7 @@ describe("getUserStats", () => {
         { correctCount: 3, questionCount: 3, type: "detail" },
       ])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.weakestQuestionType).toBe("vocabulary")
     })
@@ -404,7 +426,7 @@ describe("getUserStats", () => {
       const repo = setup()
       repo.learningRecordRepository.summarizeAccuracyByQuestionType.mockResolvedValue([...counts])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.weakestQuestionType).toBeNull()
     })
@@ -419,7 +441,7 @@ describe("getUserStats", () => {
         { completedAt: new Date("2026-10-07T03:00:00.000Z"), tileKey: "removed.test" },
       ])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.xp).toEqual({ thisWeek: 0, total: 0 })
     })
@@ -433,7 +455,7 @@ describe("getUserStats", () => {
         { completedAt: new Date("2026-10-07T03:00:00.000Z"), tileKey: "alpha.test" },
       ])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok && result.value.xp).toEqual({ thisWeek: 0, total: 0 })
     })
@@ -442,7 +464,7 @@ describe("getUserStats", () => {
       const repo = setup()
       repo.userRepository.findById.mockResolvedValue(null)
 
-      const result = await getUserStats(999, repo, { now: FIXED_NOW })
+      const result = await getUserStats(999, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok).toBe(false)
       if (!result.ok) {
@@ -457,7 +479,7 @@ describe("getUserStats", () => {
       const repo = setup()
       repo.learningRecordRepository.summarizeTotals.mockRejectedValue(new Error("Database connection failed"))
 
-      await expect(getUserStats(USER.id, repo, { now: FIXED_NOW })).rejects.toThrow()
+      await expect(getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })).rejects.toThrow()
     })
   })
 })
@@ -478,7 +500,7 @@ describe("getUserStats（連続日数の救済）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-07", "2026-10-08", "2026-10-09"])
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-10-01" })])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok).toBe(true)
       if (!result.ok) return
@@ -495,7 +517,7 @@ describe("getUserStats（連続日数の救済）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-07", "2026-10-09", "2026-10-10", "2026-10-11"])
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-10-01", usedOn: "2026-10-08" })])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok).toBe(true)
       if (!result.ok) return
@@ -514,8 +536,8 @@ describe("getUserStats（連続日数の救済）", () => {
       utc.learningRecordRepository.findStudyDates.mockResolvedValue(studyDates)
       utc.streakRescueRepository.findByUserId.mockResolvedValue(rescues)
 
-      const tokyoResult = await getUserStats(USER.id, tokyo, { now: FIXED_NOW })
-      const utcResult = await getUserStats(USER.id, utc, { now: FIXED_NOW })
+      const tokyoResult = await getUserStats(USER.id, tokyo, { now: FIXED_NOW, promoProUntil: null })
+      const utcResult = await getUserStats(USER.id, utc, { now: FIXED_NOW, promoProUntil: null })
 
       expect(tokyoResult.ok && utcResult.ok).toBe(true)
       if (!tokyoResult.ok || !utcResult.ok) return
@@ -534,7 +556,7 @@ describe("getUserStats（連続日数の救済）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-07", "2026-10-08"])
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-10-01" })])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok).toBe(true)
       if (!result.ok) return
@@ -547,12 +569,136 @@ describe("getUserStats（連続日数の救済）", () => {
       repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-09", "2026-10-11"])
       repo.streakRescueRepository.findByUserId.mockResolvedValue([buildStreakRescue({ earnedOn: "2026-10-11" })])
 
-      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW })
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
       expect(result.ok).toBe(true)
       if (!result.ok) return
       expect(result.value.streak).toMatchObject({ current: 1, rescuesAvailable: 1 })
       expect(result.value.streak.recentDays.some((day) => day.isRescued)).toBe(false)
+    })
+  })
+})
+
+/**
+ * FIXED_NOW の今日は Asia/Tokyo で 2026-10-11（日曜）で、週は 2026-10-05（月）〜 2026-10-11
+ */
+describe("getUserStats（週のミッション）", () => {
+  const WEEK_START = "2026-10-05"
+
+  /**
+   * 毎日 10 分（週 70 分で段 2。課題は読解 2 問・単語 20 枚・文法 2 つ）
+   */
+  const EVERY_DAY_10_MINUTES: StudySchedule = { dailyMinutes: 10, weekdays: [...STUDY_WEEKDAYS] }
+
+  describe("正常系", () => {
+    it("今週の行が無ければ、今の予定と文法の残りから課題を出し、進みは今週の数（課題の数で止める）。行は作らない", async () => {
+      const repo = setup()
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studySchedule: EVERY_DAY_10_MINUTES }))
+      repo.learningRecordRepository.countWeeklyMissionActivities.mockResolvedValue({ grammar: 1, reading: 1, vocabulary: 25 })
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
+
+      expect(result.ok && result.value.weeklyMission).toEqual({
+        isCompleted: false,
+        missions: [
+          { kind: "reading", progress: 1, target: 2 },
+          { kind: "vocabulary", progress: 20, target: 20 },
+          { kind: "grammar", progress: 1, target: 2 },
+        ],
+        rescueEarned: false,
+      })
+      expect(repo.weeklyMissionRepository.findByWeek).toHaveBeenCalledWith(USER.id, WEEK_START)
+      expect(repo.learningRecordRepository.countWeeklyMissionActivities).toHaveBeenCalledWith(USER.id, { from: WEEK_START, to: "2026-10-11" })
+      expect(repo.userSubscriptionRepository.findByUserId).toHaveBeenCalledWith(USER.id)
+      expect(repo.weeklyMissionRepository.insertIfAbsent).not.toHaveBeenCalled()
+      expect(repo.weeklyMissionRepository.markCompleted).not.toHaveBeenCalled()
+    })
+
+    it("今週の行があれば、予定を毎日 30 分（段 4）に変えていても行の課題の数で返し、予定・文法の残りから決め直さない", async () => {
+      const repo = setup()
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studySchedule: { dailyMinutes: 30, weekdays: [...STUDY_WEEKDAYS] } }))
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({ targets: { grammar: 1, reading: 1, vocabulary: 10 }, weekStart: WEEK_START }))
+      repo.learningRecordRepository.countWeeklyMissionActivities.mockResolvedValue({ grammar: 0, reading: 1, vocabulary: 5 })
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
+
+      expect(result.ok && result.value.weeklyMission).toEqual({
+        isCompleted: false,
+        missions: [
+          { kind: "reading", progress: 1, target: 1 },
+          { kind: "vocabulary", progress: 5, target: 10 },
+          { kind: "grammar", progress: 0, target: 1 },
+        ],
+        rescueEarned: false,
+      })
+      expect(repo.grammarProgressRepository.findProgressList).not.toHaveBeenCalled()
+    })
+
+    it("達成した週は isCompleted と、達成で救済が増えたかを返す（予定を消していても今週の行で返す）", async () => {
+      const repo = setup()
+      repo.weeklyMissionRepository.findByWeek.mockResolvedValue(buildWeeklyMission({
+        completedActivityKey: "reading_submission:301",
+        completedAt: new Date("2026-10-09T03:00:00.000Z"),
+        rescueEarned: true,
+        targets: { grammar: 0, reading: 1, vocabulary: 10 },
+        weekStart: WEEK_START,
+      }))
+      repo.learningRecordRepository.countWeeklyMissionActivities.mockResolvedValue({ grammar: 0, reading: 1, vocabulary: 10 })
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
+
+      expect(result.ok && result.value.weeklyMission).toEqual({
+        isCompleted: true,
+        missions: [
+          { kind: "reading", progress: 1, target: 1 },
+          { kind: "vocabulary", progress: 10, target: 10 },
+        ],
+        rescueEarned: true,
+      })
+    })
+
+    it("文法の残りが無く今週も終えていなければ、文法の課題を入れない", async () => {
+      const repo = setup()
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studySchedule: EVERY_DAY_10_MINUTES }))
+      repo.grammarProgressRepository.findProgressList.mockResolvedValue([
+        buildProgress({ completedAt: FIXED_NOW, completedStudyDate: "2026-09-30", sectionKey: "alpha.one" }),
+        buildProgress({ completedAt: FIXED_NOW, completedStudyDate: "2026-09-30", sectionKey: "alpha.test" }),
+        buildProgress({ completedAt: FIXED_NOW, completedStudyDate: "2026-09-30", sectionKey: "alpha.two" }),
+      ])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
+
+      expect(result.ok && result.value.weeklyMission?.missions.map((mission) => mission.kind)).toEqual(["reading", "vocabulary"])
+    })
+
+    it.each([
+      ["全員 Pro の期間なら、Free でも Pro の章を文法の残りに数える", new Date("2026-12-31T00:00:00.000Z"), ["reading", "vocabulary", "grammar"]],
+      ["全員 Pro の期間でなければ、Free では Pro の章を数えない", null, ["reading", "vocabulary"]],
+    ])("%s", async (_label, promoProUntil, kinds) => {
+      const repo = setup()
+      repo.userGoalRepository.findByUserId.mockResolvedValue(buildUserGoal({ studySchedule: EVERY_DAY_10_MINUTES }))
+      repo.grammarContentRepository.getCatalog.mockResolvedValue(
+        filterVisibleGrammarCatalog(buildGrammarCatalogFixture({ alphaRequiredPlan: "pro" }), { includeDrafts: false }),
+      )
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil })
+
+      expect(result.ok && result.value.weeklyMission?.missions.map((mission) => mission.kind)).toEqual(kinds)
+    })
+  })
+
+  describe("異常系", () => {
+    it.each([
+      ["目標の行が無い", null],
+      ["目標はあるが予定が無い", buildUserGoal({ studySchedule: null })],
+    ])("今週の行が無く、%s なら null で、今週の数を数えない", async (_label, goal) => {
+      const repo = setup()
+      repo.userGoalRepository.findByUserId.mockResolvedValue(goal)
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
+
+      expect(result.ok && result.value.weeklyMission).toBeNull()
+      expect(repo.learningRecordRepository.countWeeklyMissionActivities).not.toHaveBeenCalled()
     })
   })
 })

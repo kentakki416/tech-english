@@ -105,7 +105,17 @@ export const createGrammarProgressTestApp = ({
   app.use(
     "/api/user",
     userRouter({
-      stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository),
+      stats: new UserStatsController(
+        grammarContentRepository,
+        grammarProgressRepository,
+        learningRecordRepository,
+        streakRescueRepository,
+        userGoalRepository,
+        userRepository,
+        userSubscriptionRepository,
+        weeklyMissionRepository,
+        null,
+      ),
     }),
   )
   app.use(

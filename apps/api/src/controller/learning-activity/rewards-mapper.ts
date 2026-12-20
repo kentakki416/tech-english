@@ -3,7 +3,7 @@ import type { LearningActivityRewards } from "@repo/api-schema"
 import type { LearningActivityRewardsView } from "../../service/learning-activity-service"
 
 /**
- * 学習の活動で得た報酬（XP の内訳・連続学習日数とその達成・学習パスで完了したタイル）を API のレスポンスの形にする
+ * 学習の活動で得た報酬（XP の内訳・連続学習日数とその達成・学習パスで完了したタイル・週のミッションの達成）を API のレスポンスの形にする
  */
 export const convertLearningActivityRewardsToResponse = (rewards: LearningActivityRewardsView): LearningActivityRewards => ({
   path: {
@@ -22,6 +22,7 @@ export const convertLearningActivityRewardsToResponse = (rewards: LearningActivi
     milestone: rewards.streak.milestone,
     rescued_dates: rewards.streak.rescuedDates,
   },
+  weekly_mission: rewards.weeklyMission === null ? null : { rescue_earned: rewards.weeklyMission.rescueEarned },
   xp: {
     breakdown: rewards.xp.breakdown.map((item) => ({ amount: item.amount, count: item.count, kind: item.kind })),
     earned: rewards.xp.earned,
