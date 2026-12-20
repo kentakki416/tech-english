@@ -1,6 +1,6 @@
 import { useFocusEffect } from "@react-navigation/native"
 import { useRouter } from "expo-router"
-import { Fragment, useCallback, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { ActivityIndicator, AppState, ScrollView, StyleSheet, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 
@@ -8,10 +8,12 @@ import type { GetVocabularySummaryResponse } from "@repo/api-schema"
 
 import { CardStackBehind, PaperSheet, type VocabularyCard } from "@/components/features/vocabulary/PaperCard"
 import { SentenceText } from "@/components/features/vocabulary/SentenceText"
+import { VocabularyLimitNotice } from "@/components/features/vocabulary/VocabularyLimitNotice"
 import { appStyles } from "@/components/ui/app-styles"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { buildVocabularyLimitNotices, describeVocabularyRemaining, listVocabularyLimitNotices, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
 import { hasReachedDailyNewWordLimit, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { formatDayLabel } from "@/libs/format"
@@ -60,7 +62,8 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 
 /**
  * 単語帳のタブ。今日の分（復習・新しい単語の数と束の見本）・復習中と覚えた単語の数・復習の間隔を表示する。
- * 「はじめる」で 1 回分の画面を開き、単語がまだ無ければ問題一覧への案内を出す。画面を開くたび・アプリが前面に戻るたびに取り直す
+ * 「はじめる」で 1 回分の画面を開き、単語がまだ無ければ問題一覧への案内を出す。画面を開くたび・アプリが前面に戻るたびに取り直す。
+ * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す
  */
 export default function VocabularyScreen() {
   const router = useRouter()
@@ -126,6 +129,9 @@ export default function VocabularyScreen() {
   const todayCount = summary ? Math.min(summary.today_review_count + summary.today_new_count, VOCABULARY_SESSION_SIZE) : 0
   const hasAnyWord = summary !== undefined && (todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0)
   const isNewWordLimitReached = summary !== undefined && hasReachedDailyNewWordLimit(summary)
+  const limitNotices = summary === undefined ? { cards: null, dailyReviews: null } : buildVocabularyLimitNotices(summary)
+  const remainingLabel = summary === undefined ? null : describeVocabularyRemaining(summary)
+  const limitNoticeList = listVocabularyLimitNotices(limitNotices)
 
   return (
     <SafeAreaView edges={["top"]} style={appStyles.screen}>
@@ -169,6 +175,8 @@ export default function VocabularyScreen() {
                       <CountStat label="新しい単語" unit="語" value={summary.today_new_count} />
                     </View>
                     {isNewWordLimitReached && <Text style={styles.todayNote}>新しい単語は明日また出ます。今日は復習だけです。</Text>}
+                    {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
+                    {remainingLabel && <Text style={appStyles.caption}>{remainingLabel}</Text>}
                     <DeckPreview card={vocabularyTopData.firstCard} isDimmed={false} />
                     {/**
                       * navigate にして、素早く 2 回押しても 1 回分の画面を 2 枚積まない
@@ -180,12 +188,18 @@ export default function VocabularyScreen() {
                   <>
                     <Text style={styles.doneTitle}>今日の分は終わりました</Text>
                     {isNewWordLimitReached && <Text style={styles.todayNote}>新しい単語は明日また出ます。</Text>}
-                    {summary.next_due_date && <Text style={styles.todayNote}>次の復習は {formatDayLabel(summary.next_due_date)} です。</Text>}
+                    {summary.next_due_date && shouldShowNextDueDate(limitNotices) && (
+                      <Text style={styles.todayNote}>次の復習は {formatDayLabel(summary.next_due_date)} です。</Text>
+                    )}
+                    {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
                     <DeckPreview card={undefined} isDimmed />
                     {/**
                       * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                       */}
-                    <SecondaryButton label={isNewWordLimitReached ? "問題一覧へ" : "問題を解いて単語を増やす"} onPress={() => router.navigate("/passages")} />
+                    <SecondaryButton
+                      label={isNewWordLimitReached || limitNotices.cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
+                      onPress={() => router.navigate("/passages")}
+                    />
                   </>
                 )}
               </View>
@@ -196,17 +210,22 @@ export default function VocabularyScreen() {
                   <CountStat label="覚えた単語" unit="語" value={summary.mastered_count} />
                 </View>
                 <Text style={[appStyles.caption, styles.intervalLabel]}>復習の間隔</Text>
-                <Text accessibilityLabel={`覚えた、${VOCABULARY_INTERVAL_LABELS.join("、")}、覚えた単語`} style={styles.interval}>
-                  覚えた
+                {/**
+                  * 段階ごとに Text を分けて折り返しを矢印の区切りにする（1 つの Text だと、幅 360 で「覚えた単語」が語の途中で折り返す）
+                  */}
+                <View accessibilityLabel={`覚えた、${VOCABULARY_INTERVAL_LABELS.join("、")}、覚えた単語`} accessible style={styles.interval}>
+                  <Text style={styles.intervalStep}>覚えた</Text>
                   {VOCABULARY_INTERVAL_LABELS.map(label => (
-                    <Fragment key={label}>
-                      <Text style={styles.arrow}> → </Text>
+                    <Text key={label} style={styles.intervalStep}>
+                      <Text style={styles.arrow}>→ </Text>
                       {label}
-                    </Fragment>
+                    </Text>
                   ))}
-                  <Text style={styles.arrow}> → </Text>
-                  <Text style={styles.mastered}>覚えた単語</Text>
-                </Text>
+                  <Text style={[styles.intervalStep, styles.mastered]}>
+                    <Text style={styles.arrow}>→ </Text>
+                    覚えた単語
+                  </Text>
+                </View>
                 <Text style={styles.intervalNote}>「まだ」を付けたカードは翌日にもう一度出ます。</Text>
               </View>
             </>
@@ -314,13 +333,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   interval: {
-    color: THEME_COLORS.fg,
-    fontSize: 14,
-    lineHeight: 22,
+    columnGap: 6,
+    flexDirection: "row",
+    flexWrap: "wrap",
     marginTop: 6,
   },
   intervalLabel: {
     marginTop: 18,
+  },
+  intervalStep: {
+    color: THEME_COLORS.fg,
+    fontSize: 14,
+    lineHeight: 22,
   },
   intervalNote: {
     color: THEME_COLORS.fgFaint,

@@ -1,5 +1,7 @@
 import type { GetVocabularySessionResponse, GetVocabularySummaryResponse } from "@repo/api-schema"
 
+import { hasReachedVocabularyCardLimit } from "./vocabulary-limit"
+
 type VocabularyCard = GetVocabularySessionResponse["cards"][number]
 
 /**
@@ -10,10 +12,27 @@ export const VOCABULARY_SESSION_SIZE = 10
 export const VOCABULARY_INTERVAL_LABELS = ["3 日後", "7 日後", "30 日後"]
 
 /**
- * 今日の新しい単語を 1 日の上限まで出し終え、まだ出ていない単語が残っているか（新しい単語は明日また出る。web と同じ）
+ * 今日の新しい単語を 1 日の上限まで出し終え、まだ出ていない単語が残っているか（新しい単語は明日また出る。web と同じ）。
+ * Free のカードの数の上限で止まっている日は、明日も出ないので false
  */
-export const hasReachedDailyNewWordLimit = (summary: Pick<GetVocabularySummaryResponse, "new_count" | "today_new_count">): boolean =>
-  summary.today_new_count === 0 && summary.new_count > 0
+export const hasReachedDailyNewWordLimit = (summary: Pick<GetVocabularySummaryResponse, "new_count" | "today_new_count" | "usage">): boolean =>
+  summary.today_new_count === 0 && summary.new_count > 0 && !hasReachedVocabularyCardLimit(summary)
+
+/**
+ * 単語帳の今日の残りの枚数を文にする。0 なら「今日の単語はこれで終わりです」
+ */
+export const describeRemainingCards = (remainingCount: number): string =>
+  remainingCount === 0 ? "今日の単語はこれで終わりです" : `今日の残り ${remainingCount} 枚`
+
+/**
+ * 単語帳の次の 1 回分を始めるボタンの文を「次の N 枚へ」にする。N は今日の残りと 1 回の最大枚数の小さいほう
+ */
+export const describeNextSessionLabel = (remainingCount: number): string => {
+  /**
+   * 押すと「まだ」の語ではなく次のカードが始まるので、「もう 1 回」と書かない
+   */
+  return `次の ${Math.min(remainingCount, VOCABULARY_SESSION_SIZE)} 枚へ`
+}
 
 /**
  * 最初の束の例文の出典のうち、この教材のために書いた例文を表す値
