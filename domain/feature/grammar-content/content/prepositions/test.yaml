@@ -21,7 +21,7 @@ exercises:
     choices: ["in", "at", "on", "with"]
     answer: 1
     explanation_ja: "build time（ビルド時）は、作業の流れの中の 1 点なので at。at runtime・at compile time と同じ形。in・on・with は build time と組まない。"
-    mistake_ja: "「ビルドの中で」と考えて in を選びやすい。〜 time（〜時）の形には at を使う。"
+    mistake_ja: "「ビルドの中で」と考えて in を選びやすい。build time・compile time のような、作業の流れの中の「〜時」には at を使う。"
   - key: one-of-levels
     type: choice
     source: error_message
