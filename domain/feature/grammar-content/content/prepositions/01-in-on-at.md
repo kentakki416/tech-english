@@ -44,7 +44,7 @@ exercises:
     sentence: "Environment variables are read ____ runtime, so you don't need to rebuild the app."
     choices: ["at", "in", "on", "by"]
     answer: 0
-    hint_ja: "`runtime`（実行時）が、長さのある期間か、時の流れの中の 1 つの時かを先に考える。そのうえで「3 つの絵で覚える」の表の「時の例」の列で、その絵に当たる前置詞を確かめる。"
+    hint_ja: "`runtime`（実行時）が、長さのある期間か、時の流れの中の 1 つの時かを先に考える。そのうえで「3 つの絵で覚える」の表の「絵」の列で、どの絵に当たるかを決める。"
     explanation_ja: "runtime（実行時）は、プログラムの流れの中の「1 点」なので at runtime。同じ形に at compile time（コンパイル時に）、at build time（ビルド時に）がある。in runtime・on runtime・by runtime は、この意味では使わない。"
     mistake_ja: "日本語の「実行時に」の「に」から、in を選びやすい。runtime や compile time のような「時の 1 点」には at を使う。"
   - key: start-in-10-seconds
@@ -80,7 +80,7 @@ exercises:
     prompt_ja: "空所に前置詞を 1 語入れてください。"
     sentence: "Put all import statements ____ the top of the file."
     accepted: ["at"]
-    hint_ja: "`the top of the file` が、ファイル全体という箱か、乗る面か、ファイルの中の 1 か所かを考える。「3 つの絵で覚える」の表の「場所の例」の列で確かめる。"
+    hint_ja: "`the top of the file` が、ファイル全体という箱か、乗る面か、ファイルの中の 1 か所かを考える。「3 つの絵で覚える」の表の「絵」の列で、どの絵に当たるかを決める。"
     explanation_ja: "the top of the file（ファイルの先頭）は、ファイルの中の 1 か所（点）なので at。at the end of the line（行の終わりに）、at the bottom of the page（ページの下に）も同じ。"
     mistake_ja: "「上に」から on を入れやすいが、on the top of は「物の表面の上に乗っている」感じになる。文書やファイルの中の位置は at the top of を使う。"
 ---
