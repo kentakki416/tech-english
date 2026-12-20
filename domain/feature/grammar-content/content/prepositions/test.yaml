@@ -11,7 +11,7 @@ exercises:
     sentence: "Do not store passwords ____ plain text."
     choices: ["on", "at", "in", "by"]
     answer: 2
-    explanation_ja: "in plain text は「平文で（暗号化しない形で）」。書く・保存するときの形式は、その形式の「中」に入れると考えて in を使う（in JSON、in UTF-8 も同じ）。as plain text（平文として）とも書くが、選択肢の中で形式を表すのは in だけ。on・at・by は形式を表さない。"
+    explanation_ja: "in plain text は「平文で（暗号化しない形で）」。書く・保存するときの形式は、その形式の「中」に入れると考えて in を使う（in JSON、in UTF-8 も同じ）。as plain text（平文として）とも書くが、選択肢の中で入るのは in だけ。on・at・by は形式を表さない。"
     mistake_ja: "「平文で」の「で」から by を選びやすい。by は手段やする側を表し、データの形式には in を使う。"
   - key: at-build-time
     type: choice
