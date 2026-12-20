@@ -13,7 +13,7 @@ import { SoundEffectToggle } from "@/components/ui/SoundEffectToggle"
 import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 import { useSoundEffects } from "@/features/sound-effect/use-sound-effects"
 import { usePronunciation } from "@/features/vocabulary/use-pronunciation"
-import { listVocabularyLimitNotices, shouldShowNextDueDate, type VocabularyLimitNotices } from "@/features/vocabulary/vocabulary-limit"
+import { buildVocabularyLimitNotices, shouldShowNextDueDate, type VocabularyBlockingLimits } from "@/features/vocabulary/vocabulary-limit"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { formatDayLabel } from "@/libs/format"
 
@@ -63,22 +63,22 @@ export function SessionTopBar({
 
 /**
  * 今日の分を終えたことと、次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを表示し、
- * Free の上限で止めた日は上限の案内（limitNotices）を出す。「問題を解く」（上限の日は「問題一覧へ」）で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
+ * Free の上限で止めた日は上限の案内（blockingLimits から作る）を出す。「問題を解く」（上限の日は「問題一覧へ」）で問題のタブへ、「単語帳のトップへ」で前の画面へ戻る
  */
 function SessionDone({
-  isNewWordLimitReached,
-  limitNotices,
+  blockingLimits,
+  newWordsResumeTomorrow,
   nextDueDate,
 }: {
-  isNewWordLimitReached: boolean
-  limitNotices: VocabularyLimitNotices
+  blockingLimits: VocabularyBlockingLimits
+  newWordsResumeTomorrow: boolean
   nextDueDate: string | null
 }) {
   const router = useRouter()
-  const isNewWordStopped = isNewWordLimitReached || limitNotices.cards !== null
+  const isNewWordStopped = newWordsResumeTomorrow || blockingLimits.vocabulary_cards !== null
   const doneLead = [
-    nextDueDate && shouldShowNextDueDate(limitNotices) ? `次の復習は ${formatDayLabel(nextDueDate)} です。` : "",
-    isNewWordLimitReached ? "新しい単語は明日また出ます。" : "",
+    nextDueDate && shouldShowNextDueDate(blockingLimits) ? `次の復習は ${formatDayLabel(nextDueDate)} です。` : "",
+    newWordsResumeTomorrow ? "新しい単語は明日また出ます。" : "",
     isNewWordStopped ? "" : "問題を解くと、新しい単語が増えます。",
   ].join("")
   return (
@@ -91,7 +91,7 @@ function SessionDone({
       </View>
       <Text accessibilityRole="header" style={styles.doneTitle}>今日の分は終わりました</Text>
       {doneLead !== "" && <Text style={styles.doneLead}>{doneLead}</Text>}
-      {listVocabularyLimitNotices(limitNotices).map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
+      {buildVocabularyLimitNotices(blockingLimits).map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
       <View style={styles.doneActions}>
         {/**
           * 1 回分はタブの上に積んだスタックなので、dismissTo で問題のタブへ戻る
@@ -108,22 +108,22 @@ function SessionDone({
  * 答えたら保存を待たずに次のカードへ進む。保存は 1 枚ずつ行い、失敗したカードはふりかえりで同じ clientReviewId で送り直せる
  */
 export function VocabularySession({
+  blockingLimits,
   cards,
-  isNewWordLimitReached,
-  limitNotices,
+  newWordsResumeTomorrow,
   nextDueDate,
   todayRemainingCount,
   onNextSession,
 }: {
+  /**
+   * カードが無いときに、Free の上限で今日の単語帳を止めているもの（api の summary の blocking_limits）
+   */
+  blockingLimits: VocabularyBlockingLimits
   cards: VocabularyCard[]
   /**
-   * カードが無いときに、新しい単語を 1 日の上限まで出し終えた日か（まだ出ていない単語は明日また出る）
+   * カードが無いときに、新しい単語を 1 日の上限まで出し終え、まだ出ていない単語が明日また出る日か
    */
-  isNewWordLimitReached: boolean
-  /**
-   * カードが無いときに、Free の上限で今日出せないカードがあることの案内
-   */
-  limitNotices: VocabularyLimitNotices
+  newWordsResumeTomorrow: boolean
   nextDueDate: string | null
   /**
    * この 1 回分を答え終えた後に、今日まだ出せる枚数
@@ -180,7 +180,7 @@ export function VocabularySession({
       <SessionTopBar answeredCount={answers.length} sound={soundEffects} total={cards.length} />
       {cards.length === 0 ? (
         <View style={styles.body}>
-          <SessionDone isNewWordLimitReached={isNewWordLimitReached} limitNotices={limitNotices} nextDueDate={nextDueDate} />
+          <SessionDone blockingLimits={blockingLimits} newWordsResumeTomorrow={newWordsResumeTomorrow} nextDueDate={nextDueDate} />
         </View>
       ) : currentCard ? (
         <>
