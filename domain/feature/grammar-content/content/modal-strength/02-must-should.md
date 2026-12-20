@@ -69,11 +69,11 @@ exercises:
     choices:
       - "単体テストを動かすときは、Docker を入れてはいけない"
       - "単体テストを動かすには、Docker を入れなければならない"
-      - "Docker を入れると、単体テストが動かなくなる"
+      - "単体テストを動かすなら、Docker を入れたほうがよい"
       - "単体テストを動かすのに、Docker を入れる必要はない"
     answer: 3
     hint_ja: "`don't` が `have to` を否定していることに目を付け、「must not と do not have to は、まったく違う」の注意書きで、`have to` を否定すると意味がどう変わるかを確かめる。"
-    explanation_ja: "don't have to（do not have to）は「〜しなくてよい（必要が無い）」。入れても入れなくても単体テストは動かせる、という意味。「Docker を入れてはいけない」は must not の意味。「Docker を入れなければならない」は have to（しなければならない）の意味で、not を読み落としている。「単体テストが動かなくなる」は書かれていない。"
+    explanation_ja: "don't have to（do not have to）は「〜しなくてよい（必要が無い）」。入れても入れなくても単体テストは動かせる、という意味。「Docker を入れてはいけない」は must not の意味。「Docker を入れなければならない」は have to（しなければならない）の意味で、not を読み落としている。「Docker を入れたほうがよい」は should（推奨）の読み方で、この文は入れることを勧めてもいない。"
     mistake_ja: "don't have to を「してはいけない」と読みやすい。禁止は must not、不要は don't have to / don't need to と分けて覚える。"
   - key: must-not-debug
     type: fill_blank
