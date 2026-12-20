@@ -103,7 +103,7 @@ describe("GET /api/user/stats", () => {
           weekly_progress: Math.floor(weeklySeconds / 60),
           weekly_target: 90,
         },
-        has_studied: true,
+        has_study_record: true,
         no_assist: { accuracy_percent: 100, correct_count: 3, question_count: 3 },
         recent_attempts: [
           {
@@ -226,7 +226,7 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body.has_studied).toBe(true)
+      expect(res.body.has_study_record).toBe(true)
       expect(res.body.streak).toMatchObject({ current: 2, longest: 2 })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 90 })
     })
@@ -245,7 +245,7 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
-      expect(res.body.has_studied).toBe(true)
+      expect(res.body.has_study_record).toBe(true)
       expect(res.body.streak.recent_days.at(-1)).toEqual({ date: today, has_studied: true, is_rescued: false })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 40 + 10 + 50 + 20 })
       expect(res.body.xp).toEqual({ this_week: 5 + 3 * 2, total: 5 + 3 * 2 + 5 + 1 * 2 })
@@ -321,7 +321,7 @@ describe("GET /api/user/stats", () => {
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
         goal: null,
-        has_studied: false,
+        has_study_record: false,
         no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
         recent_attempts: [],
         streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescue_earn_interval_days: 7, rescues_available: 0, rescues_max: 2 },

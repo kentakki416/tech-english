@@ -46,7 +46,7 @@ const TOKYO_NIGHT = new Date("2026-12-06T13:00:00.000Z")
 
 const STATS = {
   goal: null,
-  has_studied: false,
+  has_study_record: false,
   no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
   recent_attempts: [],
   streak: {

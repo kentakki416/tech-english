@@ -5,8 +5,8 @@ import { resolveProgressVisibility } from "@/features/learning-record/progress-v
 /**
  * 学習したことがあるかと読解の提出の数だけを持つ統計
  */
-const buildStats = (hasStudied: boolean, attemptCount: number): Pick<GetUserStatsResponse, "has_studied" | "totals"> => ({
-  has_studied: hasStudied,
+const buildStats = (hasStudyRecord: boolean, attemptCount: number): Pick<GetUserStatsResponse, "has_study_record" | "totals"> => ({
+  has_study_record: hasStudyRecord,
   totals: { accuracy_percent: null, attempt_count: attemptCount, correct_count: 0, passage_count: attemptCount, question_count: 0, study_seconds: 0 },
 })
 

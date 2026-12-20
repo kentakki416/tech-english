@@ -127,7 +127,7 @@ describe("getUserStats", () => {
             weeklyProgress: 15,
             weeklyTarget: 90,
           },
-          hasStudied: true,
+          hasStudyRecord: true,
           noAssist: { accuracyPercent: 71, correctCount: 71, questionCount: 100 },
           recentAttempts: [
             {
@@ -239,7 +239,7 @@ describe("getUserStats", () => {
       if (result.ok) {
         expect(result.value).toMatchObject({
           goal: null,
-          hasStudied: false,
+          hasStudyRecord: false,
           noAssist: { accuracyPercent: null, correctCount: 0, questionCount: 0 },
           recentAttempts: [],
           streak: { current: 0, longest: 0, rescueEarnIntervalDays: 7, rescuesAvailable: 0, rescuesMax: 2 },
@@ -261,7 +261,7 @@ describe("getUserStats", () => {
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
 
-      expect(result.ok && result.value).toMatchObject({ hasStudied: true, totals: { attemptCount: 0 } })
+      expect(result.ok && result.value).toMatchObject({ hasStudyRecord: true, totals: { attemptCount: 0 } })
     })
 
     it.each([

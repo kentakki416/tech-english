@@ -78,7 +78,7 @@ export const getUserStatsResponseSchema = z.object({
    * 学習した日が 1 日でもあるか（読解の提出・単語帳の答え・文法の活動のどれか）。
    * web・mobile を api より先に出しても読めるように、この項目の無い（古い api の）返事は、記録のある人に初めての人の案内を出さないよう true として読む
    */
-  has_studied: z.boolean().default(true),
+  has_study_record: z.boolean().default(true),
   /**
    * アシスト（訳・単語の意味・読み上げ）を一度も使わなかった挑戦だけの正答率
    */

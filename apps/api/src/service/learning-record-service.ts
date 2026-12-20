@@ -123,7 +123,7 @@ export type WeeklyMissionView = Pick<WeeklyMission, "rescueEarned"> & { isComple
 
 export type UserStats = {
   goal: GoalProgressView | null
-  hasStudied: boolean
+  hasStudyRecord: boolean
   noAssist: Accuracy
   recentAttempts: LearningRecordAttemptView[]
   streak: {
@@ -373,7 +373,7 @@ export const getUserStats = async (
 
   return ok({
     goal: goal === null ? null : calculateGoalProgress(goal, weekDays, today),
-    hasStudied: studyDates.length > 0,
+    hasStudyRecord: studyDates.length > 0,
     noAssist: calculateAccuracy(noAssist),
     recentAttempts: recentAttempts.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
     streak: {
