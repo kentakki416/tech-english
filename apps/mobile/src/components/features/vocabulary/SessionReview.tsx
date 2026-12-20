@@ -8,6 +8,7 @@ import { appStyles } from "@/components/ui/app-styles"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
+import { describeNextSessionLabel, describeRemainingCards } from "@/features/vocabulary/vocabulary-session"
 
 import type { VocabularyCard } from "./PaperCard"
 
@@ -47,19 +48,22 @@ export function ProgressSquares({ answers, total }: { answers: Pick<CardAnswer, 
 }
 
 /**
- * 単語帳の 1 回分のふりかえりに、覚えた・まだの数と四角、保存できなかったカードの数、まだの単語の一覧を表示する。
- * 「もう一度送る」で onRetrySave、「もう 1 回」で onRestart を呼び、「単語帳のトップへ」で前の画面に戻る。保存中のカードが残っている間は「もう 1 回」を押せない。
+ * 単語帳の 1 回分のふりかえりに、覚えた・まだの数と四角、今日の残りの枚数、保存できなかったカードの数、まだの単語の一覧を表示する。
+ * 「もう一度送る」で onRetrySave、「次の N 枚へ」で onNextSession を呼び、「単語帳のトップへ」で前の画面に戻る。
+ * 今日の残りが 0 枚で保存も終わっていれば、「次の N 枚へ」の代わりにマイページのタブへ戻るボタンを出す。保存中のカードが残っている間は次へ進めない。
  * 出たときに読み上げのフォーカスを見出しへ移し、保存できなかったカードが増えたら iOS でも読み上げる（Android は accessibilityLiveRegion）
  */
 export function SessionReview({
   answers,
   cards,
-  onRestart,
+  todayRemainingCount,
+  onNextSession,
   onRetrySave,
 }: {
   answers: CardAnswer[]
   cards: VocabularyCard[]
-  onRestart: () => void
+  todayRemainingCount: number
+  onNextSession: () => void
   onRetrySave: () => void
 }) {
   const router = useRouter()
@@ -91,6 +95,7 @@ export function SessionReview({
         <Text style={appStyles.caption}>  まだ</Text>
       </Text>
       <View style={styles.squaresRow}><ProgressSquares answers={answers} total={answers.length} /></View>
+      <Text style={[appStyles.caption, styles.remaining]}>{describeRemainingCards(todayRemainingCount)}</Text>
 
       {failedCount > 0 && (
         <View accessibilityLiveRegion="polite" style={styles.failure}>
@@ -120,9 +125,14 @@ export function SessionReview({
 
       <View style={styles.actions}>
         {/**
-          * 保存中は押せなくする（取り直した 1 回分に、保存前のカードがまた出ないように）
+          * 保存中は押せなくする（取り直した 1 回分に、保存前のカードがまた出ないように）。
+          * 残りが 0 枚でも、保存の途中で離れると最後の答えの保存の失敗を見ないまま終わるので、保存の後まで次の行き先を出さない
           */}
-        <PrimaryButton isDisabled={isSaving} label={isSaving ? "保存しています…" : "もう 1 回"} onPress={onRestart} />
+        {todayRemainingCount === 0 && !isSaving ? (
+          <PrimaryButton label="マイページへ" onPress={() => router.dismissTo("/")} />
+        ) : (
+          <PrimaryButton isDisabled={isSaving} label={isSaving ? "保存しています…" : describeNextSessionLabel(todayRemainingCount)} onPress={onNextSession} />
+        )}
         <SecondaryButton label="単語帳のトップへ" onPress={() => router.back()} />
       </View>
     </View>
@@ -199,6 +209,10 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontVariant: ["tabular-nums"],
     fontWeight: "700",
+  },
+  remaining: {
+    marginTop: 8,
+    textAlign: "center",
   },
   review: {
     paddingVertical: 16,
