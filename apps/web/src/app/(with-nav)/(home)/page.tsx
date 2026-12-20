@@ -174,11 +174,13 @@ export default async function HomePage() {
       </div>
       {/**
         * 知らせは下に張り付ける（sticky）ので、grid の外に置く。grid の中では自分の行の中でしか動けない。
-        * ボードが避ける下の知らせは 1 つだけなので、両方あるときは救済を出す。救済の知らせは救済の後の数日しか出せないが、全員 Pro の期間の終わりの知らせは終わる日まで出せる
+        * ボードが避ける下の知らせは 1 つだけなので、両方あるときは救済を出す。救済の知らせは救済の後の数日しか出せないが、全員 Pro の期間の終わりの知らせは終わる日まで出せる。
+        * 開いたまま切り替わったときに、前の知らせの閉じた状態を引き継がず、前の知らせを覚え損ねないよう、key で別の部品にする
         */}
       {rescuedDates.length > 0
         ? (
           <BottomNotice
+            key={RESCUE_NOTICE_STORAGE_KEY}
             marker={<span aria-hidden className="mt-2 size-2 shrink-0 rotate-45 rounded-[1px] bg-select" />}
             message={buildRescueNoticeMessage({ available: rescues.available, recentDays: userStats.streak.recent_days, rescuedDates })}
             seenStorageKey={RESCUE_NOTICE_STORAGE_KEY}
@@ -187,6 +189,7 @@ export default async function HomePage() {
         )
         : promoEndingNotice && (
           <BottomNotice
+            key={PROMO_ENDING_NOTICE_STORAGE_KEY}
             action={<ButtonLink href={buildPlanPageHref("promo_ending_notice")} size="sm" variant="secondary">プランを見る</ButtonLink>}
             message={promoEndingNotice}
             seenStorageKey={PROMO_ENDING_NOTICE_STORAGE_KEY}

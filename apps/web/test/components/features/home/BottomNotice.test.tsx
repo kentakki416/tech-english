@@ -62,10 +62,10 @@ describe("BottomNotice", () => {
       expect(message.compareDocumentPosition(screen.getByRole("link", { name: "プランを見る" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
-    it("marker を渡さなければ、救済の印（◇）を出さない", () => {
+    it("marker を渡さなければ、文の前に何も出さない", () => {
       renderNotice()
 
-      expect(screen.getByRole("status").querySelector(".rotate-45")).toBeNull()
+      expect(screen.getByText(MESSAGE).parentElement?.previousElementSibling).toBeNull()
     })
 
     it("閉じるとすぐ消え、値を覚える", () => {
