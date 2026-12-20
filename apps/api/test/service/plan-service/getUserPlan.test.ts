@@ -88,7 +88,7 @@ describe("getUserPlan", () => {
       })
     })
 
-    it("Pro の行があれば Pro で、上限は null。今日の新しい問題も数える", async () => {
+    it("Pro の行があれば Pro で、上限は null。今日の新しい問題も数える。手で付けた Pro の間は申し込みを始められない（manualPro）", async () => {
       const repo = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription())
       repo.readingAttemptRepository.countNewPassagesStartedOn.mockResolvedValue(3)
@@ -98,7 +98,7 @@ describe("getUserPlan", () => {
       expect(result).toEqual({
         ok: true,
         value: {
-          checkout: CHECKOUT_AVAILABLE,
+          checkout: { ...CHECKOUT_AVAILABLE, blockReason: "manualPro" },
           endsAt: null,
           entitlements: getEntitlements("pro"),
           isPromoOnlyPro: false,
@@ -174,13 +174,13 @@ describe("getUserPlan", () => {
       expect(result.ok && result.value).toMatchObject({ checkout: { blockReason: "subscriptionOngoing", promoEndsAt: promoProUntil }, isPromoOnlyPro: false })
     })
 
-    it("手で付けた Pro の行は、決済の購読として返さない", async () => {
+    it("手で付けた期限つきの Pro の行は、決済の購読として返さず、期限の前は申し込みを始められない（manualPro）", async () => {
       const repo = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt: new Date("2027-01-31T00:00:00.000Z") }))
 
       const result = await getUserPlan(USER.id, repo, DEPS)
 
-      expect(result.ok && result.value).toMatchObject({ checkout: CHECKOUT_AVAILABLE, subscription: null })
+      expect(result.ok && result.value).toMatchObject({ checkout: { ...CHECKOUT_AVAILABLE, blockReason: "manualPro" }, subscription: null })
     })
   })
 
@@ -197,13 +197,14 @@ describe("getUserPlan", () => {
       expect(repo.readingAttemptRepository.countNewPassagesStartedOn).not.toHaveBeenCalled()
     })
 
-    it("期限を過ぎた行は Free", async () => {
+    it("期限を過ぎた行は Free で、申し込みを始められる", async () => {
       const repo = setup()
       repo.userSubscriptionRepository.findByUserId.mockResolvedValue(buildUserSubscription({ endsAt: new Date("2026-10-10T15:30:00.000Z") }))
 
       const result = await getUserPlan(USER.id, repo, DEPS)
 
       expect(result.ok && result.value).toMatchObject({
+        checkout: CHECKOUT_AVAILABLE,
         endsAt: null,
         plan: "free",
         usage: { dailyNewPassages: { limit: PLAN_LIMITS.dailyNewPassages, used: 0 } },
