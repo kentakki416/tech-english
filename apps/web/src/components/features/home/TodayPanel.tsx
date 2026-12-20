@@ -144,10 +144,10 @@ export function TodayPanel({
 
   /**
    * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる。画面より高くなると下の行に届かないので、
-   * 上の top-10 と同じだけ下も空けた高さで止め、収まらない分はパネルの中で送る
+   * 画面の高さから top-10 の分を引いた高さで止め、収まらない分はパネルの中で送る
    */
   return (
-    <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto ${className}`}>
+    <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 lg:max-h-[calc(100dvh-2.5rem)] lg:overflow-y-auto ${className}`}>
       <h2 className="text-base font-bold text-fg" id="today-panel-heading">今日の記録</h2>
       {resumeNotice && <div className="mt-3 hidden lg:block">{resumeNotice}</div>}
 
