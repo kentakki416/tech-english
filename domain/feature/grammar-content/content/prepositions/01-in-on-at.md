@@ -45,7 +45,7 @@ exercises:
     choices: ["at", "in", "on", "by"]
     answer: 0
     hint_ja: "`runtime`（実行時）が、長さのある期間か、時の流れの中の 1 つの時かを先に考える。そのうえで「3 つの絵で覚える」の表の「絵」の列で、どの絵に当たるかを決める。"
-    explanation_ja: "runtime（実行時）は、プログラムの流れの中の「1 点」なので at runtime。同じ形に at compile time（コンパイル時に）、at build time（ビルド時に）がある。in runtime・on runtime・by runtime は、この意味では使わない。"
+    explanation_ja: "runtime（実行時）は、プログラムの流れの中の「1 点」なので at runtime。同じ形に at compile time（コンパイル時に）、at build time（ビルド時に）がある。「実行時に」の意味では at runtime がふつうで、in・on・by を使った形はほとんど見かけない。"
     mistake_ja: "日本語の「実行時に」の「に」から、in を選びやすい。runtime や compile time のような「時の 1 点」には at を使う。"
   - key: start-in-10-seconds
     type: choice
