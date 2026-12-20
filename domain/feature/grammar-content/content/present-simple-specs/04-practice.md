@@ -100,7 +100,7 @@ exercises:
 
 | 語 | 意味 | 例 |
 | --- | --- | --- |
-| `when` | 〜したとき | `when the upload finishes` |
+| `when` | 〜したとき | `when the page loads` |
 | `if` | もし〜なら | `if the file is missing` |
 | `until` | 〜するまで | `until the server responds` |
 | `before` / `after` | 〜の前に / 後に | `before it retries the request` |
