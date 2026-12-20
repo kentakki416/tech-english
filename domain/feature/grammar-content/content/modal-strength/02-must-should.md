@@ -57,6 +57,7 @@ exercises:
       - "パスワードは、ちょうど 12 文字にしなければならない"
       - "12 文字より長いパスワードは使えない"
     answer: 1
+    hint_ja: "「強さの違い：must は必須、should は推奨」の表で、`must` の行の読み方を見る。次に `at least 12` が「ちょうど」「以上」「以下」のどれに当たるかを考える。"
     explanation_ja: "must は必須なので、条件を満たさないパスワードは受け付けられない。at least 12 は「12 以上」。「勧められているが、短くても使える」は should のときの読み方。「ちょうど 12 文字」と「12 文字より長いパスワードは使えない」は at least（少なくとも）を読み違えている。"
     mistake_ja: "must と should の差を気にせず「〜したほうがよい」くらいに読むと、「勧められているが、短くても使える」を選んでしまう。must は守らないと通らない決まり。"
   - key: dont-have-to-docker
@@ -71,6 +72,7 @@ exercises:
       - "Docker を入れると、単体テストが動かなくなる"
       - "単体テストを動かすのに、Docker を入れる必要はない"
     answer: 3
+    hint_ja: "`don't` が `have to` を否定していることに目を付け、「must not と do not have to は、まったく違う」の注意書きで、`have to` を否定すると意味がどう変わるかを確かめる。"
     explanation_ja: "don't have to（do not have to）は「〜しなくてよい（必要が無い）」。入れても入れなくても単体テストは動かせる、という意味。「Docker を入れてはいけない」は must not の意味。「Docker を入れなければならない」は have to（しなければならない）の意味で、not を読み落としている。「単体テストが動かなくなる」は書かれていない。"
     mistake_ja: "don't have to を「してはいけない」と読みやすい。禁止は must not、不要は don't have to / don't need to と分けて覚える。"
   - key: must-not-debug
@@ -80,6 +82,7 @@ exercises:
     prompt_ja: "must と not を使って、「本番環境では、デバッグモードを有効にしてはいけない。」という意味になるように空所を埋めてください。"
     sentence: "You ____ enable debug mode in production."
     accepted: ["must not", "mustn't"]
+    hint_ja: "問いの日本語が「禁止」と「不要」のどちらかを先に決め、「must not と do not have to は、まったく違う」の表で、それに当たる形を探す。not を置く場所は、同じ見出しの図で確かめる。"
     explanation_ja: "「してはいけない」は must not（短くすると mustn't）。not は must のすぐ後ろに置き、その後ろに動詞の原形 enable を続ける。"
     mistake_ja: "日本語の「〜しなくてはいけない」と混ざって、do not have to と書きたくなることがある。do not have to は「しなくてよい」で、禁止にはならない。"
   - key: should-make-faster
@@ -90,6 +93,7 @@ exercises:
     tokens: ["build", "should", "This", "faster", "fix", "the", "make"]
     answers:
       - ["This", "fix", "should", "make", "the", "build", "faster"]
+    hint_ja: "「should のもう 1 つの意味：『〜のはず』」の例文のように、主語 → 助動詞 → 動詞の原形 の順に組む。「ビルドを速く」は、「何を」の後ろに「どうなるか」を置く。"
     explanation_ja: "主語 This fix（この修正）→ should（〜のはず）→ 動詞の原形 make → the build faster（ビルドを速く）。should はここでは「〜すべき」ではなく、「そうなると見込んでいる」の意味。"
     mistake_ja: "should を「〜すべき」とだけ覚えていると、「この修正はビルドを速くすべき」と読んでしまう。PR やチャットで、結果を見込んで言うときの should は「〜のはず」。"
 ---

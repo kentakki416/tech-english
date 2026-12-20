@@ -56,6 +56,7 @@ exercises:
       - "〜しなければならない（必須）"
       - "〜できた（過去）"
     answer: 0
+    hint_ja: "主語が読む人（you）か、メソッドのような物かを先に確かめる。そのうえで「can の 3 つの意味」の表の下の段落で、主語が物のときにどの意味になりやすいかを見て、`if the file is locked` がいつも起きることか条件しだいのことかも考える。"
     explanation_ja: "主語はメソッドで、if the file is locked（ファイルがロックされていると）のときに起きうることを書いているので、「エラーを投げることがある」。メソッドに許可を与える文ではないので「してよい」ではない。can に「しなければならない」の意味は無い。過去なら could になる。"
     mistake_ja: "can を「できる」とだけ覚えていると、「エラーを投げられる（能力）」と読んでしまう。関数や値が主語のときは「〜することがある」と読むと自然なことが多い。"
   - key: could-not-open
@@ -69,6 +70,7 @@ exercises:
       - "権限が無いため、`data.csv` を開けなかった"
       - "`data.csv` を開くには、権限を足さなければならない"
     answer: 2
+    hint_ja: "エラーメッセージが、起きたことの報告か、これからのことの予想かを先に考える。そのうえで「could の 3 つの使い方」の表で、`Could not ...` の例がどの行にあるかを見る。"
     explanation_ja: "エラーメッセージの Could not ... は「〜できなかった」。主語（このプログラム）は書かれていない。permission denied（権限が拒否された）が理由。起きたことの報告なので「かもしれない」ではない。「権限を確かめてほしい」と「権限を足さなければならない」は、メッセージに書かれていない頼みごとや指示。"
     mistake_ja: "could を「〜かもしれない」と覚えていると、「開けないかもしれない」のように読んでしまう。エラーメッセージやログの Could not ... は、実際に失敗したという報告。"
   - key: could-you-split
@@ -79,6 +81,7 @@ exercises:
     tokens: ["function", "split", "two", "you", "into", "Could", "this"]
     answers:
       - ["Could", "you", "split", "this", "function", "into", "two"]
+    hint_ja: "「could の 3 つの使い方」の表の、丁寧な依頼の例と同じ形に組む。文の頭の 2 語を決めてから、動詞・「何を」・「どうなるように」の順に続ける。"
     explanation_ja: "丁寧な依頼は Could you + 動詞の原形 ...?（〜していただけますか）。動詞は split（分ける）、何を this function、どうなるように into two（2 つに）。"
     mistake_ja: "日本語の順につられて this function を先に置きやすい。依頼の文は Could you で始め、すぐ後ろに動詞の原形を置く。"
   - key: cannot-recover
@@ -87,6 +90,7 @@ exercises:
     prompt_ja: "can を使って、「削除したブランチは、30 日を過ぎると元に戻せない。」という意味になるように空所を埋めてください。"
     sentence: "Deleted branches ____ be recovered after 30 days."
     accepted: ["cannot", "can't", "can not"]
+    hint_ja: "can を否定の形にするとき、not をどこに付けてどう書くかを、削除の確認の例文（`Deleted projects ... be restored.`）で確かめる。空所の後ろが `be` で始まることも見る。"
     explanation_ja: "「できない」は can の否定の cannot（または短くした can't）。後ろの be recovered（元に戻される）は原形の be から始まる。cannot は 1 語でつなげて書くことが多いが、can not と離して書いても誤りではない。"
     mistake_ja: "日本語の「戻され・ない」の順につられて、not を be の後ろに置いて can be not recovered としやすい。not は can のすぐ後ろに付けて cannot / can't にする。"
 ---
