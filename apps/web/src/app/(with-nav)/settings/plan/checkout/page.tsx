@@ -18,7 +18,7 @@ type Props = {
 /**
  * 申し込みの最終確認画面。選んだ月額か年額（?interval=）の申し込みの内容・規約への同意・Stripe の支払い画面へ進むボタンを出す。
  * 年額は無料体験を使えるなら体験つきの内容にし、体験の終わりは開いた時刻から決める（開いた後は画面が分ごとに作り直す）。
- * interval が無効なとき・全員 Pro の期間の中・支払いの続いている購読があるときは、プランの画面へ移す
+ * interval が無効なとき・全員 Pro の期間の中・手で付けた Pro の期間の中・支払いの続いている購読があるときは、プランの画面へ移す
  */
 export default async function CheckoutPage({ searchParams }: Props) {
   const [[user, userPlan], { interval: intervalParam }] = await Promise.all([
@@ -30,7 +30,7 @@ export default async function CheckoutPage({ searchParams }: Props) {
   /**
    * 決済をつないでいない環境（billing_unavailable）は移さない。押したときに受付をまだ始めていないことを伝える
    */
-  if (interval === null || blockReason === "promo_period" || blockReason === "subscription_ongoing") redirect("/settings/plan")
+  if (interval === null || (blockReason !== null && blockReason !== "billing_unavailable")) redirect("/settings/plan")
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">

@@ -66,6 +66,10 @@ export const CHECKOUT_BLOCK_ERROR_CODES = {
    */
   billingUnavailable: "billing_unavailable",
   /**
+   * 手で付けた Pro（期限なしを含む）の期間の中
+   */
+  manualPro: "manual_pro",
+  /**
    * 全員 Pro の期間（公開記念）の中
    */
   promoPeriod: "promo_period",
