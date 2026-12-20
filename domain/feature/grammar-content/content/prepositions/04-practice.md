@@ -55,7 +55,7 @@ exercises:
     choices: ["at", "in", "by", "on"]
     answer: 3
     hint_ja: "`failure`（失敗）が、時刻のような 1 点か、起きる出来事かを考える。この節の最初の見出しの表で、出来事を表す名詞の前に付く前置詞を確かめる。"
-    explanation_ja: "on + 出来事を表す名詞で「〜のとき（〜が起きたら）」。on failure は「失敗したときに」。onClick・onError のような、イベントの処理の名前と同じ考え方。at failure・in failure・by failure とは言わない。"
+    explanation_ja: "on + 出来事を表す名詞で「〜のとき（〜が起きたら）」。on failure は「失敗したときに」。onClick・onError のような、イベントの処理の名前と同じ考え方。「失敗したときに」の意味では on failure がふつうで、at・in・by を使った形はほとんど見かけない。"
     mistake_ja: "「失敗のときに」の「とき」を時の 1 点と考えて at を選びやすい。出来事が起きたときの「〜のとき」は on。"
   - key: out-of-date
     type: choice
