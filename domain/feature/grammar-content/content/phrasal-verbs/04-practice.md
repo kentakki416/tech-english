@@ -8,8 +8,8 @@ status: draft
 examples:
   - id: phase-out
     source: changelog
-    en: "We will [[phase out]] support for Node.js 16 over the next two releases."
-    ja: "Node.js 16 への対応は、次の 2 回のリリースで段階的に終える。"
+    en: "We will [[phase out]] support for Node.js 20 over the next two releases."
+    ja: "Node.js 20 への対応は、次の 2 回のリリースで段階的に終える。"
   - id: fallback-url
     source: api_reference
     en: "If the primary server is unavailable, the client uses the [[fallback]] URL."
