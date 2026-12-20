@@ -1582,7 +1582,8 @@ M7 に入る前に、空きのある環境で一度 Docker の image を作り�
 - 目的：CI の test は直近で 7〜9 分かかり、上限（`timeout-minutes: 10`）で一度打ち切られた（D185）。`Run tests` のうち api のテスト（実 DB を共有するので直列）が約 7 分で、テストを足すたびに延びる。打ち切りで PR が止まらないようにし、待ち時間も縮める
 - 範囲：`.github/workflows/test.yml`（要れば `scripts/ci/turbo-scope.sh` と各 package の `test:ci`）。テストを vitest の `--shard` で 2 つの job（matrix）に分ける。job ごとに postgres・redis の service を持つので、api のテストは DB を取り合わない。テストのファイルが少ない package で片方の shard が 0 件になっても落ちないようにする。`timeout-minutes` は 20 に上げる。main の ruleset の必須の check は `test` の名前なので、shard の結果をまとめて成否を返す `test` の job を残す（shard が失敗・取り消しなら `test` も失敗）
 - 完了条件：全部の package を流す PR（`.github/` を変えるので全実行になる）で、2 つの shard の `Run tests` がそれぞれ 5 分以内、`test` の check が緑。一時のコミットで 1 つの shard のテストを 1 件落とし、`test` が失敗になることを確かめて PR に書く
-- 依存：なし ／ 並行：✅。いつでも入れてよい（早めに）
+- 依存：なし ／ 並行：✅。いつでも入れてよい（早めに）。**#348 でマージ済み（2026-12-20 13:12。合格。D206）**
+- その後に見ること（D206 (4)）：shard 1 の `Run tests` が 5 分を超えてきたら、`.github/workflows/test.yml` の matrix の shard に 3 を足す（shard の数は `strategy.job-total` から取るので、ほかは直さなくてよい）
 
 ### M7-3 全画面の通しの確認
 
