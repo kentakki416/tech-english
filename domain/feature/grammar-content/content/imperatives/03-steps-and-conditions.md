@@ -121,6 +121,8 @@ exercises:
 
 `If` の条件に当てはまらない人（macOS や Linux を使っている人）は、この手順をしなくてよい。手順書を読むときは、前置きの条件が自分に当てはまるかを先に判断する。
 
+`unless`（〜でない限り）も条件を表し、`if ... not` と同じ意味になる。`Leave this field empty unless you use a proxy.`（プロキシを使わないなら、この欄は空のままにする）のように、やることの後ろに付くことが多い。
+
 ## 順番を表す Once と then
 
 ::example{#once-build-finishes}

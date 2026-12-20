@@ -53,7 +53,7 @@ exercises:
     sentence: "____ the `--force` flag unless you know exactly what it does."
     choices: ["Make sure", "Be sure to use", "Avoid to use", "Do not use"]
     answer: 3
-    hint_ja: "2 節の表で、4 つの語のそれぞれの後ろに来る形（動詞の原形・-ing・文）を確かめ、空所の後ろの `the --force flag` に続けられないものを外す。残ったものは、`unless` のかたまりの意味と合うかで決める。"
+    hint_ja: "「禁止と確認」の節の表と見出しで、それぞれの語の後ろに来る形（動詞の原形・-ing・文）を確かめ、形の合わないものを外す。残ったものは、`unless` の意味（「手順の並びと条件」の節の「条件に当てはまらなければ、その手順は飛ばす」）と合うかで決める。"
     explanation_ja: "unless は「〜でない限り」。「何をするかよく分かっていない限り、--force は使わない」という注意なので Do not use が入る。Be sure to use は「必ず使う」で、unless の条件と意味が合わない。Avoid の後ろは -ing（Avoid using）なので Avoid to use は誤り。Make sure の後ろには主語と動詞のある文が来るので、名詞の the --force flag だけでは続かない。"
     mistake_ja: "Avoid to use を選びやすい。意味は合っていても、Avoid の後ろは -ing の形にする。"
   - key: before-start-make-sure
