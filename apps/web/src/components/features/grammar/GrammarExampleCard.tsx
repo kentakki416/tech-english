@@ -3,10 +3,9 @@ import { Fragment } from "react"
 import type { GrammarExample } from "@repo/api-schema"
 
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
-import { buildExampleCodeLines, buildExampleTextSegments, isExampleTextInCode } from "@/features/grammar/grammar-example"
+import { buildExampleCodeLabel, buildExampleCodeLines, buildExampleTextSegments, isExampleTextInCode } from "@/features/grammar/grammar-example"
 import { GRAMMAR_SOURCE_LABELS, isMonospaceSource } from "@/features/grammar/grammar-labels"
 import { defineClassNames } from "@/libs/class-names"
-import { formatScrollRegionLabel } from "@/libs/format"
 
 import { CODE_FRAME_CLASS, FRAMED_CODE_CLASS } from "./code-frame-class-name"
 import { GrammarInlineText } from "./GrammarInlineText"
@@ -68,7 +67,7 @@ export function GrammarExampleCard({ example }: { example: GrammarExample }) {
         {example.context_ja && <span className="text-xs text-ink-muted">{example.context_ja}</span>}
       </p>
       {codeLines.length > 0 && (
-        <HorizontalScrollArea className="mt-3" frameClassName={CODE_FRAME_CLASS} ground="canvas" label={formatScrollRegionLabel("コード", [GRAMMAR_SOURCE_LABELS[example.source]])}>
+        <HorizontalScrollArea className="mt-3" frameClassName={CODE_FRAME_CLASS} ground="canvas" label={buildExampleCodeLabel(example)}>
           <pre className={`p-3 ${FRAMED_CODE_CLASS}`} lang="en">
             {/**
               * 行を block の要素にすると空の行の高さが 0 になって空行が消えるので、pre の中で改行の文字で区切る

@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm"
 
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
-import { buildLegalTableLabel } from "@/features/legal/legal-table"
+import { buildLegalTableLabel, rehypeLegalTableHeading } from "@/features/legal/legal-table"
 import { rehypeLegalText } from "@/features/legal/rehype-legal-text"
 import { defineClassNames } from "@/libs/class-names"
 
@@ -47,7 +47,7 @@ export function LegalMarkdown({ markdown }: { markdown: string }) {
    */
   return (
     <div className="text-[15px] leading-[1.9] text-fg">
-      <Markdown skipHtml components={COMPONENTS} rehypePlugins={[rehypeLegalText]} remarkPlugins={[remarkGfm]}>
+      <Markdown skipHtml components={COMPONENTS} rehypePlugins={[rehypeLegalText, rehypeLegalTableHeading]} remarkPlugins={[remarkGfm]}>
         {markdown}
       </Markdown>
     </div>
