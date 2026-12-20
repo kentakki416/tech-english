@@ -52,6 +52,7 @@ exercises:
     sentence: "We don't need the old logs anymore. Can you ____?"
     choices: ["clean up them", "clean them up", "cleaning them up", "clean up of them"]
     answer: 1
+    hint_ja: "空所の目的語が `the old logs` を指す代名詞になっていることに目を付ける。「代名詞（it / them）は間に挟む」の図で代名詞の置き場所を確かめ、`Can you` の後ろに来る動詞の形も考える。"
     explanation_ja: "clean up（片付ける）の目的語が代名詞の them（the old logs を指す）なので、clean と up の間に挟んで clean them up にする。clean up them は代名詞の位置が誤り、cleaning は Can you の後ろに置けない形、of は不要。"
     mistake_ja: "clean up the old logs のように名詞なら後ろに置けるので、代名詞でも clean up them としやすい。it / them のときだけは、必ず間に挟む。"
   - key: them-up
@@ -60,6 +61,7 @@ exercises:
     prompt_ja: "空所に、the old feature flags を指す代名詞と、小さな語の 2 語を入れてください（clean up：片付ける）。"
     sentence: "The old feature flags are not used anymore, so let's clean ____."
     accepted: ["them up"]
+    hint_ja: "`the old feature flags` が 1 つか複数かで代名詞を決める。「代名詞（it / them）は間に挟む」で、代名詞と小さな語をどの順に並べるかを確かめる。"
     explanation_ja: "the old feature flags は複数なので代名詞は them。代名詞は clean と up の間に挟むので、clean them up になる。"
     mistake_ja: "flags を it で受けたり、up them の順にしたりしやすい。複数のものは them、代名詞は動詞と小さな語の間。"
   - key: roll-it-back
@@ -70,6 +72,7 @@ exercises:
     tokens: ["check", "back", "logs", "Roll", "and", "the", "it"]
     answers:
       - ["Roll", "it", "back", "and", "check", "the", "logs"]
+    hint_ja: "「それ」に当たる代名詞と、`Roll`・`back` の並べ方を「代名詞（it / them）は間に挟む」で確かめる。ログを確かめる手順は、`and` でつないだ後ろに組む。"
     explanation_ja: "roll back（元に戻す）の目的語が it なので、Roll it back の順。and の後ろに 2 つめの手順 check the logs（ログを確かめる）が続く。"
     mistake_ja: "Roll back it としやすい。目的語が名詞なら Roll back the release も言えるが、it / them のときは間に挟む。"
   - key: look-into-it
@@ -78,9 +81,10 @@ exercises:
     context_ja: 不具合の報告への返事（その不具合は明日調べます）
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "Thanks for the details. I'll ____ tomorrow."
-    choices: ["look it into", "look into", "into look it", "look into it"]
+    choices: ["look it into", "look into", "looking into it", "look into it"]
     answer: 3
-    explanation_ja: "look into（調べる）は動詞 + 前置詞の句動詞で、目的語は前置詞の後ろに置く。目的語が代名詞の it でも look into it。look into だけでは何を調べるかが無く、ほかの 2 つは語順が誤り。"
+    hint_ja: "`into` が `up` や `off` のような小さな語か、前置詞かを先に考える。「間に入れない句動詞」の最初の段落で、前置詞と組む句動詞の目的語の置き場所を確かめ、`I'll` の後ろに来る動詞の形も見る。"
+    explanation_ja: "look into（調べる）は動詞 + 前置詞の句動詞で、目的語は前置詞の後ろに置く。目的語が代名詞の it でも look into it。look into だけでは何を調べるかが無く、look it into は語順が誤り。I'll の後ろは動詞の原形なので、looking into it も置けない（今調べているところなら I'm looking into it）。"
     mistake_ja: "turn it off と同じだと思って look it into としやすい。into / on / with / for / to のような前置詞と組む句動詞は、目的語を間に入れない。"
 ---
 
@@ -112,7 +116,7 @@ exercises:
 
 ## 間に入れない句動詞
 
-**動詞 + 前置詞**（into / on / with / for / to など）で 1 つの意味になる句動詞は、目的語を前置詞の後ろに置く。代名詞でも同じ。
+**動詞 + 前置詞**（into / on / with / for / to など）で 1 つの意味になる句動詞は、目的語を前置詞の後ろに置く。代名詞でも同じ。`fall back to` のように、小さな語の後ろに前置詞が続く句動詞も同じ。
 
 | 句動詞 | 例 | 誤り |
 | --- | --- | --- |
@@ -126,5 +130,5 @@ exercises:
 ::example{#falls-back-to}
 
 :::note{tone="tip"}
-どちらの型か迷ったら、学習者向けの英英辞典の書き方を見る。多くの辞書は、間に挟める句動詞を `set something up` のように、挟めないものを `look into something` のように書き分けている。
+どちらの型か迷ったら、学習者向けの英英辞典の書き方を見る。多くの辞書は、間に挟める句動詞を `set something up` のように、挟めないものを `look into something` のように書き分けている。印は辞書によって違い、`set something ↔ up` のように ↔ を付けて、目的語を後ろにも置けることを示す辞書もある。
 :::
