@@ -128,7 +128,7 @@ exercises:
 ::example{#ensure-node-version}
 
 :::note{tone="pitfall"}
-`Make sure` は「確かめる」だけではなく、「そうなっているようにしておく」まで含む。`Make sure Docker is running.` は、動いていなければ起動しておく、という意味まで含む。確かめて終わりにしない。
+手順書の `Make sure` は、「確かめる」だけでなく「そうなっているようにしておく」まで含むことが多い。`Make sure Docker is running.` は、動いていなければ起動しておく、という意味で読む。確かめて終わりにしない。
 :::
 
 ## Note that：読み流さない合図
