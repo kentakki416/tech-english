@@ -12,10 +12,12 @@ import { TimezonePickerModal } from "@/components/features/learning-record/Timez
 import { ReminderSection } from "@/components/features/study-reminder/ReminderSection"
 import { appStyles } from "@/components/ui/app-styles"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
-import { THEME_COLORS } from "@/const/design-theme"
+import { MIN_TOUCH_SIZE, THEME_COLORS } from "@/const/design-theme"
 import { signOut } from "@/features/auth/auth.session"
 import { learningRecordApi } from "@/features/learning-record/learning-record.api"
+import { LEGAL_DOCUMENTS } from "@/features/legal/legal-documents"
 import { userApi } from "@/features/user/user.api"
+import { openInAppBrowser } from "@/libs/in-app-browser"
 
 type SettingsData = {
   goal: GetUserGoalResponse["goal"]
@@ -30,8 +32,9 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 /**
- * 設定のタブ。目標・リマインダー・タイムゾーンの設定と、ログアウト・アカウントの削除のボタンを表示する。タイムゾーンを押すと選ぶモーダルを開いて保存し、
- * ログアウトを押すとログアウトし、アカウントを削除を押すと削除の確認の画面を開く。画面を開くたびに目標とタイムゾーンを取り直す
+ * 設定のタブ。目標・リマインダー・タイムゾーンの設定と、ログアウトのボタン、規約とポリシーの 4 つの文書へのリンク、アカウントの削除のボタンを表示する。
+ * タイムゾーンを押すと選ぶモーダルを開いて保存し、ログアウトを押すとログアウトし、文書を押すとその web の頁をアプリの中のブラウザで開き、
+ * アカウントを削除を押すと削除の確認の画面を開く。画面を開くたびに目標とタイムゾーンを取り直す
  */
 export default function SettingsScreen() {
   const router = useRouter()
@@ -180,6 +183,23 @@ export default function SettingsScreen() {
           <Text style={styles.rowTitle}>{isSigningOut ? "ログアウトしています…" : "ログアウト"}</Text>
         </Pressable>
 
+        <SectionTitle>規約とポリシー</SectionTitle>
+        <View style={[appStyles.card, styles.legalCard]}>
+          {LEGAL_DOCUMENTS.map((document, index) => (
+            <View key={document.slug}>
+              {index > 0 && <View style={appStyles.divider} />}
+              <Pressable
+                accessibilityRole="link"
+                style={({ pressed }) => [styles.legalRow, styles.rowBetween, pressed && styles.cardPressed]}
+                onPress={() => openInAppBrowser(document.url)}
+              >
+                <Text style={styles.rowTitle}>{document.title}</Text>
+                <Ionicons color={THEME_COLORS.fgFaint} name="open-outline" size={16} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+
         <View style={styles.danger}>
           <Text accessibilityRole="header" style={styles.dangerTitle}>危険な操作</Text>
           <View style={styles.dangerBody}>
@@ -261,6 +281,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     marginTop: 3,
+  },
+  /**
+   * 押した行の塗りがカードの角丸からはみ出さないように切る
+   */
+  legalCard: {
+    overflow: "hidden",
+  },
+  legalRow: {
+    minHeight: MIN_TOUCH_SIZE,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
   },
   message: {
     color: THEME_COLORS.fg,

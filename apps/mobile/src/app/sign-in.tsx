@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 
 import { DEMO_BLOCKS, DEMO_GLOSSARY, lookUpDemoDictionary } from "@/components/features/auth/sign-in-demo-data"
+import { SignInConsentNote } from "@/components/features/auth/SignInConsentNote"
 import { PassageReader } from "@/components/features/passage/PassageReader"
 import { useWordCard, WordCard } from "@/components/features/passage/WordCard"
 import { appStyles } from "@/components/ui/app-styles"
@@ -22,7 +23,8 @@ const DEV_LOGIN_USERS = [
 
 /**
  * ログイン画面。見出し・説明と、単語をタップすると意味が出て段落を長押しすると和訳になる本文を表示し、最初の画面でその体験を試せるようにする。
- * 「GitHub でログイン」でログインし、失敗したらその知らせを出す。開発中は dev ユーザーでログインするリンクも出す
+ * 「GitHub でログイン」でログインし、失敗したらその知らせを出す。ボタンの下に、ログインすると利用規約とプライバシーポリシーに同意したとみなす文を出す。
+ * 開発中は dev ユーザーでログインするリンクも出す
  */
 export default function SignInScreen() {
   const [translatedBlocks, setTranslatedBlocks] = useState<Set<number>>(new Set())
@@ -124,6 +126,7 @@ export default function SignInScreen() {
         {isFailed && (
           <Text accessibilityRole="alert" style={styles.error}>ログインに失敗しました。もう一度お試しください。</Text>
         )}
+        <SignInConsentNote />
         <Text style={styles.footnote}>初回はアカウントが自動で作られます。GitHub のリポジトリにはアクセスしません。</Text>
         {__DEV__ && (
           <Text style={styles.devLogin}>
