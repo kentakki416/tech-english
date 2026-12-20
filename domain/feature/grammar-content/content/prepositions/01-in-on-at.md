@@ -39,6 +39,7 @@ exercises:
   - key: read-at-runtime
     type: choice
     source: docs
+    context_ja: あるアプリの README の「環境変数」の節
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "Environment variables are read ____ runtime, so you don't need to rebuild the app."
     choices: ["at", "in", "on", "by"]
