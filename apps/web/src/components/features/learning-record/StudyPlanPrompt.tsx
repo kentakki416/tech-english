@@ -17,7 +17,7 @@ export function StudyPlanPrompt({ HeadingTag = "h2", href, isCompact = false }: 
       <div className="min-w-0 flex-1">
         <HeadingTag className={`font-bold text-balance text-fg [word-break:auto-phrase] ${isCompact ? "text-sm" : "text-base"}`}>1 日の分数と曜日を決めましょう</HeadingTag>
         <p className={`mt-1 text-fg-muted ${isCompact ? "text-xs leading-relaxed" : "text-sm"}`}>
-          予定を決めると、今週の予定と実績と、今日の目安が出ます。1 分ほどで決められます。
+          予定を決めると、今週の予定と実績・今日の目安・週のミッションが出ます。1 分ほどで決められます。
         </p>
         <Link className={`${buildButtonClassName({ size: "sm", variant: "secondary" })} mt-3`} href={href}>予定を決める</Link>
       </div>

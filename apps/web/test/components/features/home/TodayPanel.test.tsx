@@ -41,6 +41,7 @@ const buildWeeklyPlan = (todayOverrides: Partial<WeeklyPlanDay> = {}): WeeklyPla
  */
 const WEEKLY_MISSION: WeeklyMission = {
   is_completed: false,
+  is_reached: false,
   missions: [
     { kind: "reading", progress: 1, target: 1 },
     { kind: "vocabulary", progress: 4, target: 10 },
@@ -109,7 +110,7 @@ describe("TodayPanel", () => {
       expect(button.getAttribute("aria-expanded")).toBe("true")
       const explanation = screen.getByText(/自動でお休みにして/).parentElement
       expect(explanation?.id).toBe(button.getAttribute("aria-controls"))
-      expect(explanation?.textContent).toContain("連続 7 日ごとと、週のミッションを達成した週に 1 つ増え、2 つまで持てます")
+      expect(explanation?.textContent).toContain("連続 7 日ごとに 1 つ、週のミッションを達成した週にも 1 つ増え、2 つまで持てます")
 
       await user.click(button)
       expect(screen.queryByText(/自動でお休みにして/)).toBeNull()

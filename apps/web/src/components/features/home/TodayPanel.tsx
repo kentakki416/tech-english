@@ -7,7 +7,7 @@ import type { StreakRescueCount } from "@/components/features/streak/RescuePips"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { Panel } from "@/components/ui/Panel"
 import { ProgressBar } from "@/components/ui/ProgressBar"
-import type { WeeklyGoalSummary } from "@/features/home/home-state"
+import { describeTodayDetailsLabel, type WeeklyGoalSummary } from "@/features/home/home-state"
 import { findTodayPlanDay, type WeeklyPlan } from "@/features/learning-record/weekly-plan"
 import type { StreakRescueRule } from "@/features/streak/streak-rescue"
 import type { WeeklyMission } from "@/features/weekly-mission/weekly-mission"
@@ -130,11 +130,7 @@ export function TodayPanel({
   weeklyPlan,
 }: TodayPanelProps) {
   const todayPlanDay = weeklyPlan && findTodayPlanDay(weeklyPlan, today)
-  const detailsLabel = weeklyPlan && weeklyMission
-    ? "今週の予定・ミッション・単語の復習"
-    : weeklyPlan
-      ? "今週の予定と単語の復習"
-      : weeklyMission ? "今週のミッションと単語の復習" : "単語の復習"
+  const detailsLabel = describeTodayDetailsLabel({ hasMission: weeklyMission !== null, hasPlan: weeklyPlan !== null })
   const detailRows = (
     <TodayDetailRows
       rescues={rescues}
@@ -147,10 +143,11 @@ export function TodayPanel({
   )
 
   /**
-   * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる
+   * 1024px 以上は右の列に置くので、ボードを送っても見えるよう張り付かせる。画面より高くなると下の行に届かないので、
+   * 上の top-10 と同じだけ下も空けた高さで止め、収まらない分はパネルの中で送る
    */
   return (
-    <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 ${className}`}>
+    <Panel aria-labelledby="today-panel-heading" className={`self-start lg:sticky lg:top-10 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto ${className}`}>
       <h2 className="text-base font-bold text-fg" id="today-panel-heading">今日の記録</h2>
       {resumeNotice && <div className="mt-3 hidden lg:block">{resumeNotice}</div>}
 

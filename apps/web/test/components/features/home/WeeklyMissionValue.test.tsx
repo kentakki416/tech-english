@@ -20,6 +20,7 @@ describe("WeeklyMissionValue", () => {
     it("課題ごとに、課題の文を名前にした進みの棒と「1 / 2」を出す", () => {
       renderValue({
         is_completed: false,
+        is_reached: false,
         missions: [
           { kind: "reading", progress: 1, target: 2 },
           { kind: "vocabulary", progress: 5, target: 20 },
@@ -41,6 +42,7 @@ describe("WeeklyMissionValue", () => {
     it("届いた課題の行は、読み上げに「（達成）」を足す", () => {
       renderValue({
         is_completed: false,
+        is_reached: false,
         missions: [
           { kind: "reading", progress: 2, target: 2 },
           { kind: "vocabulary", progress: 5, target: 20 },
@@ -58,6 +60,7 @@ describe("WeeklyMissionValue", () => {
     it("文法の残りが無い週（課題 2 つ）は 2 行だけ出す", () => {
       renderValue({
         is_completed: false,
+        is_reached: false,
         missions: [
           { kind: "reading", progress: 0, target: 1 },
           { kind: "vocabulary", progress: 0, target: 10 },

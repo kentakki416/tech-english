@@ -21,7 +21,7 @@ export const describeRescuesLeft = (available: number): string =>
  * 救済のしくみ（学習しなかった日を自動でお休みにすること・増える間隔 earnIntervalDays と週のミッションの達成・持てる数 max）を説明する文を作る
  */
 export const describeRescueRule = ({ earnIntervalDays, max }: StreakRescueRule): string =>
-  `救済は、学習しなかった日を自動でお休みにして、連続日数を切らさないしくみです。連続 ${earnIntervalDays} 日ごとと、週のミッションを達成した週に 1 つ増え、${max} つまで持てます`
+  `救済は、学習しなかった日を自動でお休みにして、連続日数を切らさないしくみです。連続 ${earnIntervalDays} 日ごとに 1 つ、週のミッションを達成した週にも 1 つ増え、${max} つまで持てます`
 
 /**
  * 今日（recent_days の末尾）より前の直近の日のうち、救済でお休みにした日を古い順に返す。見るのは救済の上限の日数だけ。

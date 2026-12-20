@@ -47,7 +47,7 @@ export function WeeklyMissionValue({ mission, rescues }: { mission: WeeklyMissio
         {describeWeeklyMissionReward({ mission, rescuesAvailable: rescues.available, rescuesMax: rescues.max })}
       </dd>
       <dd className="basis-full">
-        <ul className="flex flex-col gap-2 pb-1">
+        <ul className="flex flex-col gap-3 pb-1">
           {mission.missions.map(item => <WeeklyMissionItemRow key={item.kind} item={item} />)}
         </ul>
       </dd>

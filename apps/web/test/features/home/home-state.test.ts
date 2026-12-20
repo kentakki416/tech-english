@@ -2,6 +2,7 @@ import type { GetInProgressAttemptsResponse, GetLearningPathResponse, GetUserSta
 
 import {
   describeResumableAttempt,
+  describeTodayDetailsLabel,
   determineHomeState,
   findResumableAttempt,
   getHourInTimeZone,
@@ -284,6 +285,28 @@ describe("summarizeWeeklyGoal", () => {
         weekly_progress: null,
         weekly_target: null,
       }))).toBeNull()
+    })
+  })
+})
+
+describe("describeTodayDetailsLabel", () => {
+  describe("正常系", () => {
+    it("予定と今週のミッションがあれば、両方と単語の復習を見出しにする", () => {
+      expect(describeTodayDetailsLabel({ hasMission: true, hasPlan: true })).toBe("今週の予定・ミッション・単語の復習")
+    })
+
+    it("今週のミッションが無ければ、予定と単語の復習を見出しにする", () => {
+      expect(describeTodayDetailsLabel({ hasMission: false, hasPlan: true })).toBe("今週の予定と単語の復習")
+    })
+  })
+
+  describe("異常系", () => {
+    it("予定を外した週でも今週の課題が決まっていれば、ミッションと単語の復習を見出しにする", () => {
+      expect(describeTodayDetailsLabel({ hasMission: true, hasPlan: false })).toBe("今週のミッションと単語の復習")
+    })
+
+    it("予定も今週のミッションも無ければ、単語の復習だけを見出しにする", () => {
+      expect(describeTodayDetailsLabel({ hasMission: false, hasPlan: false })).toBe("単語の復習")
     })
   })
 })

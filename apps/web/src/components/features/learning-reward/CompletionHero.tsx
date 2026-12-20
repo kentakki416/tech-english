@@ -133,7 +133,7 @@ export function CompletionHero({
           >
             {streakDay !== null && <StreakNote days={streakDay.current} />}
             {rewardLines.map(line => (
-              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted">
+              <p key={line} className="flex items-start gap-2 text-left text-[13px] leading-relaxed text-fg-muted [word-break:auto-phrase]">
                 <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rotate-45 rounded-[1px] bg-select" />
                 {line}
               </p>
