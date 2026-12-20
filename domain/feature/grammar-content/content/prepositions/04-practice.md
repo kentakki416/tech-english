@@ -62,10 +62,10 @@ exercises:
     source: cli
     prompt_ja: "空所に入る最も適切なものを選んでください。"
     sentence: "Your local copy is ____ date. Run `git pull` to get the latest changes."
-    choices: ["out of", "up to", "in case of", "instead of"]
+    choices: ["out of", "up to", "behind", "over"]
     answer: 0
     hint_ja: "後ろの文の `git pull` で何をしようとしているかから、手元のコピーが最新か古いかを先に決める。「そのほかの決まった言い方」の表で、`date` の前に付く言い方を見比べる。"
-    explanation_ja: "後ろの文で「最新の変更を取ってくるために git pull を実行する」と言っているので、手元のコピーは古い。out of date は「古くなった・最新でない」。up to date は反対の「最新の」で、後ろの文と合わない。in case of・instead of は date の前に置いても意味を成さない。"
+    explanation_ja: "後ろの文で「最新の変更を取ってくるために git pull を実行する」と言っているので、手元のコピーは古い。out of date は「古くなった・最新でない」。up to date は反対の「最新の」で、後ろの文と合わない。behind は Your branch is behind 'origin/main'（origin/main より遅れている）のように、何より遅れているかを後ろに置く語で、date とは組まない。over date という言い方も無い。"
     mistake_ja: "date の前の言い方として up to date の方をよく見るので、そちらを選びやすい。前後の文から、最新か古いかを決める。"
   - key: in-case-of-error
     type: reorder
