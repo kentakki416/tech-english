@@ -4,6 +4,7 @@ import Link from "next/link"
 import { CharacterMotionSwitch } from "@/components/features/character-motion/CharacterMotionSwitch"
 import { GoalForm } from "@/components/features/learning-record/GoalForm"
 import { TimezoneSelect } from "@/components/features/learning-record/TimezoneSelect"
+import { SoundEffectSwitch } from "@/components/features/sound-effect/SoundEffectSwitch"
 import { ButtonLink } from "@/components/ui/Button"
 import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import { SubmitButton } from "@/components/ui/SubmitButton"
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 }
 
 /**
- * 設定の頁。目標のフォーム（保存で saveGoalAction）、タイムゾーンの選択（変えると updateTimezoneAction）、
+ * 設定の頁。目標のフォーム（保存で saveGoalAction）、タイムゾーンの選択（変えると updateTimezoneAction）、効果音のスイッチ、
  * キャラクターの動きを止めるスイッチ（切り替えると updateCharacterMotionAction）、リマインダーの案内、プランの頁へのリンク、
  * ログアウトのボタン（logoutAction）、法務の文書へのリンク、アカウントの削除の頁へのリンクを表示する
  */
@@ -43,6 +44,12 @@ export default async function SettingsPage() {
           <h2 className="text-base font-semibold text-fg" id="timezone-heading">タイムゾーン</h2>
           <p className="mt-1 text-sm text-fg-muted">学習した日付はこのタイムゾーンで決まります。変えても、記録済みの日付は動きません。</p>
           <TimezoneSelect action={updateTimezoneAction} initialTimezone={user.timezone} timezoneGroups={groupTimezoneOptions(user.timezone, Intl.supportedValuesOf("timeZone"))} />
+        </section>
+
+        <section aria-labelledby="sound-effect-heading">
+          <h2 className="text-base font-semibold text-fg" id="sound-effect-heading">効果音</h2>
+          <p className="mt-1 text-sm text-fg-muted">解答・単語帳・確認問題とホームのジャンプで音を鳴らします。各画面の上にある効果音のボタンと同じ設定で、この端末のブラウザに保存します。</p>
+          <SoundEffectSwitch />
         </section>
 
         <section aria-labelledby="character-motion-heading">
