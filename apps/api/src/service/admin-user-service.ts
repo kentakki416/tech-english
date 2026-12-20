@@ -1,4 +1,4 @@
-import type { AdminUserSort, User } from "@repo/domain"
+import { type AdminUserSort, isPromoOnlyPro, type ResolvedPlan, resolvePlan, type User, type UserPlanChange } from "@repo/domain"
 import { err, notFoundError, ok, Result } from "@repo/errors"
 
 import type {
@@ -9,6 +9,7 @@ import type {
   LearningRecordRepository,
   StreakRescueRepository,
   UserGoalRepository,
+  UserPlanChangeRepository,
   UserRepository,
   UserSubscriptionRepository,
   VocabularyRepository,
@@ -16,7 +17,10 @@ import type {
 } from "../repository"
 
 import { getUserAttempts, getUserCalendar, getUserStats, type UserAttempts, type UserCalendar, type UserStats } from "./learning-record-service"
+import { type BillingSubscriptionView, convertToBillingSubscriptionView } from "./plan-service"
 import { getVocabularySummary, type VocabularySummary } from "./vocabulary-service"
+
+const ADMIN_USER_PLAN_CHANGE_LIMIT = 10
 
 type AdminUserRepo = {
   authAccountRepository: AuthAccountRepository
@@ -25,6 +29,7 @@ type AdminUserRepo = {
   learningRecordRepository: LearningRecordRepository
   streakRescueRepository: StreakRescueRepository
   userGoalRepository: UserGoalRepository
+  userPlanChangeRepository: UserPlanChangeRepository
   userRepository: UserRepository
   userSubscriptionRepository: UserSubscriptionRepository
   vocabularyRepository: VocabularyRepository
@@ -36,6 +41,11 @@ type AdminUserLearningRecordRepo = { learningRecordRepository: LearningRecordRep
 export type AdminUserList = { items: AdminUserListItem[]; limit: number; page: number; total: number }
 
 export type AdminUserDetail = {
+  plan: ResolvedPlan & { isPromoOnlyPro: boolean, subscription: BillingSubscriptionView | null }
+  /**
+   * 変えた時刻の新しい順に ADMIN_USER_PLAN_CHANGE_LIMIT 件まで
+   */
+  planChanges: UserPlanChange[]
   stats: UserStats
   user: User & { lastStudiedDate: string | null; providers: string[] }
   vocabulary: VocabularySummary
@@ -79,8 +89,8 @@ export const getAdminUserList = async (
 }
 
 /**
- * ユーザーの詳細（プロフィール・ログイン方法・最後に学習した日・学習の成績・単語帳の件数と上限）を返す。単語帳の上限は、契約と全員 Pro の期間の終わり（promoProUntil）から決めたプランで出す。
- * ユーザーが居なければ 404
+ * ユーザーの詳細（プロフィール・ログイン方法・最後に学習した日・学習の成績・単語帳の件数と上限・今のプランと決済の購読・プランの変更の履歴の新しい順の数件）を返す。
+ * プラン（単語帳の上限も）は、契約と全員 Pro の期間の終わり（promoProUntil）から決める。ユーザーが居なければ 404
  */
 export const getAdminUser = async (
   userId: number,
@@ -90,16 +100,25 @@ export const getAdminUser = async (
   const userResult = await findUserForAdmin(userId, repo)
   if (!userResult.ok) return userResult
 
-  const [statsResult, vocabularyResult, providers, studyDates] = await Promise.all([
+  const [statsResult, vocabularyResult, providers, studyDates, subscription, planChanges] = await Promise.all([
     getUserStats(userId, repo, deps),
     getVocabularySummary(userId, repo, deps),
     repo.authAccountRepository.findProvidersByUserId(userId),
     repo.learningRecordRepository.findStudyDates(userId),
+    repo.userSubscriptionRepository.findByUserId(userId),
+    repo.userPlanChangeRepository.findRecentByUserId(userId, ADMIN_USER_PLAN_CHANGE_LIMIT),
   ])
   if (!statsResult.ok) return convertMissingUserToNotFound(statsResult)
   if (!vocabularyResult.ok) return convertMissingUserToNotFound(vocabularyResult)
 
+  const planInput = { now: deps.now, promoProUntil: deps.promoProUntil, subscription }
   return ok({
+    plan: {
+      ...resolvePlan(planInput),
+      isPromoOnlyPro: isPromoOnlyPro(planInput),
+      subscription: convertToBillingSubscriptionView(subscription),
+    },
+    planChanges,
     stats: statsResult.value,
     user: { ...userResult.value, lastStudiedDate: studyDates[studyDates.length - 1] ?? null, providers },
     vocabulary: vocabularyResult.value,

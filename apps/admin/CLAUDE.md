@@ -109,7 +109,7 @@ admin は DB を直接触らず、必ず Express API を経由する。tech-engl
 | `/` | ダッシュボード（`?period=&sort=&order=&page=&q=`） | `app/(dashboard)/page.tsx` + `components/features/stats/`（`PeriodTabs`・`OverviewCards`・`OverviewChart`〈ApexCharts。Client〉・`AssistCard`・`PassageStatsTable`）。API は `features/stats/stats.api.ts`、URL のクエリは `stats.params.ts` |
 | `/analytics/passages/[id]` | 問題の分析（`?period=`） | `app/(dashboard)/analytics/passages/[id]/page.tsx` + `QuestionStatsCard`。サイドバーでは「ダッシュボード」を選択中にする |
 | `/users` | ユーザー一覧（`?sort=&order=&page=&q=`） | `app/(dashboard)/users/page.tsx` + `components/features/user/UserTable.tsx`。API は `features/user/user.api.ts`、URL のクエリは `user.params.ts` |
-| `/users/[id]` | ユーザーの詳細 | `UserProfileCard`・`UserLearningCards`・`UserCalendar`・`UserAttemptList`（「さらに読み込む」は `app/(dashboard)/users/[id]/actions.ts` の Server Action） |
+| `/users/[id]` | ユーザーの詳細 | `UserProfileCard`・`UserPlanCard`（プランと決済の購読・プランの変更の履歴）・`UserLearningCards`・`UserCalendar`・`UserAttemptList`（「さらに読み込む」は `app/(dashboard)/users/[id]/actions.ts` の Server Action） |
 | `/profile` | マイページ（サインイン中の admin） | `app/(dashboard)/profile/page.tsx` + `components/features/profile/AdminProfileCards.tsx`。API は `features/admin/admin.api.ts` |
 
 問題の画面のメモ：

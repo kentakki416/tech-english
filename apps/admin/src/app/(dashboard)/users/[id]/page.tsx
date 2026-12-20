@@ -8,6 +8,7 @@ import { getAdminUserPathParamSchema } from "@repo/api-schema"
 import { UserAttemptList } from "@/components/features/user/UserAttemptList"
 import { UserCalendar } from "@/components/features/user/UserCalendar"
 import { UserGoalCard, UserStatCards, UserTypeAccuracyCard, UserVocabularyCard } from "@/components/features/user/UserLearningCards"
+import { UserPlanCard } from "@/components/features/user/UserPlanCard"
 import { UserProfileCard } from "@/components/features/user/UserProfileCard"
 import PageBreadcrumb from "@/components/layout/PageBreadCrumb"
 import { USER_ATTEMPTS_PAGE_SIZE, userApi } from "@/features/user/user.api"
@@ -30,7 +31,7 @@ const convertPathIdToUserId = (id: string): number | null => {
 }
 
 /**
- * ユーザーの詳細を表示する。基本の情報・学習のまとめ・学習カレンダー・設問の種類ごとの正答率・週の目標・単語帳と、
+ * ユーザーの詳細を表示する。基本の情報・プランと購読（プランの変更の履歴を含む）・学習のまとめ・学習カレンダー・設問の種類ごとの正答率・週の目標・単語帳と、
  * 学習履歴の最初の 10 件（「さらに読み込む」で続き）を出す。数字はユーザーのマイページと同じ。ユーザーが居なければ 404
  */
 export default async function UserDetailPage({ params }: Props) {
@@ -50,6 +51,7 @@ export default async function UserDetailPage({ params }: Props) {
       <div className="space-y-6">
         <Link className="inline-block text-theme-sm font-medium text-brand-500 hover:text-brand-600" href="/users">← ユーザー一覧に戻る</Link>
         <UserProfileCard user={detail.user} />
+        <UserPlanCard plan={detail.plan} planChanges={detail.plan_changes} />
         <UserStatCards stats={detail.stats} />
         <div className="grid grid-cols-12 gap-4 md:gap-6">
           <div className="col-span-12 space-y-4 md:space-y-6 xl:col-span-8">

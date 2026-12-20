@@ -47,11 +47,31 @@ export type UserPlanView = ResolvedPlan & {
   /**
    * 決済（Stripe）の購読。無ければ null
    */
-  subscription: (Pick<UserSubscription, "cancelAtPeriodEnd" | "status" | "trialEndsAt"> & { billingInterval: BillingInterval, endsAt: Date }) | null
+  subscription: BillingSubscriptionView | null
   usage: {
     dailyNewPassages: { limit: number | null, used: number }
   }
 }
+
+/**
+ * 決済（Stripe）の購読のうち、画面に出す項目
+ */
+export type BillingSubscriptionView = Pick<UserSubscription, "cancelAtPeriodEnd" | "status" | "trialEndsAt"> & { billingInterval: BillingInterval, endsAt: Date }
+
+/**
+ * 購読の行が決済（Stripe）の購読なら、画面に出す項目（状態・月額か年額か・今の請求の期間の終わり・体験の終わり・解約の予約）を返す。
+ * 行が無い・手で付けた行・期間の終わりか支払いの期間の単位が無い行は null
+ */
+export const convertToBillingSubscriptionView = (subscription: UserSubscription | null): BillingSubscriptionView | null =>
+  subscription !== null && subscription.source === "stripe" && subscription.endsAt !== null && subscription.billingInterval !== null
+    ? {
+      billingInterval: subscription.billingInterval,
+      cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+      endsAt: subscription.endsAt,
+      status: subscription.status,
+      trialEndsAt: subscription.trialEndsAt,
+    }
+    : null
 
 type PlanRepo = {
   readingAttemptRepository: ReadingAttemptRepository
@@ -96,15 +116,7 @@ export const getUserPlan = async (
     plan: resolvedPlan.plan,
     plans: PLANS.map(plan => ({ entitlements: getEntitlements(plan), plan })),
     shouldShowPromoEndingNotice: shouldShowPromoEndingNotice({ now: deps.now, promoProUntil: deps.promoProUntil, subscription }),
-    subscription: subscription !== null && subscription.source === "stripe" && subscription.endsAt !== null && subscription.billingInterval !== null
-      ? {
-        billingInterval: subscription.billingInterval,
-        cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-        endsAt: subscription.endsAt,
-        status: subscription.status,
-        trialEndsAt: subscription.trialEndsAt,
-      }
-      : null,
+    subscription: convertToBillingSubscriptionView(subscription),
     usage: { dailyNewPassages: { limit: entitlements.dailyNewPassageLimit, used: newPassageCountStartedToday } },
   })
 }

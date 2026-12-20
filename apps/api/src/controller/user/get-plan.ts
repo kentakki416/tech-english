@@ -9,6 +9,8 @@ import { AuthRequest } from "../../middleware/auth"
 import { ReadingAttemptRepository, StripeCustomerRepository, UserRepository, UserSubscriptionRepository } from "../../repository"
 import * as service from "../../service"
 
+import { convertBillingSubscriptionToResponse } from "./plan-mapper"
+
 /**
  * プランでできることを、レスポンスの形（snake_case）にする
  */
@@ -68,15 +70,7 @@ export class UserGetPlanController {
       plan: plan.plan,
       plans: plan.plans.map(({ entitlements, plan: planName }) => ({ entitlements: convertEntitlementsToResponse(entitlements), plan: planName })),
       should_show_promo_ending_notice: plan.shouldShowPromoEndingNotice,
-      subscription: plan.subscription === null
-        ? null
-        : {
-          cancel_at_period_end: plan.subscription.cancelAtPeriodEnd,
-          current_period_ends_at: plan.subscription.endsAt.toISOString(),
-          interval: plan.subscription.billingInterval,
-          status: plan.subscription.status,
-          trial_ends_at: plan.subscription.trialEndsAt === null ? null : plan.subscription.trialEndsAt.toISOString(),
-        },
+      subscription: convertBillingSubscriptionToResponse(plan.subscription),
       usage: {
         daily_new_passages: {
           limit: plan.usage.dailyNewPassages.limit,

@@ -198,6 +198,6 @@
 | メソッド | パス | 認証 | 何をするか |
 | --- | --- | --- | --- |
 | GET | `/api/admin/user` | admin | ユーザーの一覧を返す |
-| GET | `/api/admin/user/:id` | admin | ユーザーの詳細（プロフィール・学習の成績・単語帳の数〈`/api/vocabulary/summary` と同じ形。上限と使った数も〉）を返す |
+| GET | `/api/admin/user/:id` | admin | ユーザーの詳細（プロフィール・学習の成績・単語帳の数〈`/api/vocabulary/summary` と同じ形。上限と使った数も〉・今のプランと決済の購読〈`/api/user/plan` と同じ形〉・プランの変更の履歴の新しい順の数件）を返す |
 | GET | `/api/admin/user/:id/calendar` | admin | ユーザーの日ごとの学習の記録と、予定した日かを返す（`/api/user/calendar` と同じ形） |
 | GET | `/api/admin/user/:id/attempts` | admin | ユーザーの挑戦の記録を返す |
