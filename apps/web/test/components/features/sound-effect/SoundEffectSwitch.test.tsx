@@ -25,7 +25,7 @@ describe("SoundEffectSwitch", () => {
       expect(screen.getByRole<HTMLInputElement>("switch", { name: "効果音を鳴らす" }).checked).toBe(true)
     })
 
-    it("上部バーで効果音を切ってあれば、スイッチをオフで出す", () => {
+    it("効果音を切ってあれば、スイッチをオフで出す", () => {
       window.localStorage.setItem("tech-english:vocabulary-sound", "off")
 
       render(<SoundEffectSwitch />)
