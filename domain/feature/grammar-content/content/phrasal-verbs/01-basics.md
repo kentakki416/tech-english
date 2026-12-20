@@ -137,5 +137,5 @@ exercises:
 ::example{#setup-guide}
 
 :::note{tone="pitfall"}
-動詞の場面で 1 語の形を書く誤りが多い。`Please login again.` や `setup the project` は、決まりどおりなら `log in` / `set up`（2 語）。実際の画面やドキュメントでも 1 語の動詞を見かけることはあるが、自分で書くときは、動詞は 2 語、名詞・形容詞は 1 語と書き分ける。
+動詞の場面で 1 語の形を書く誤りが多い。`Please login again.` や `setup the project` は、書き言葉の決まり（多くのスタイルガイド）では `log in` / `set up`（2 語）。実際の画面やドキュメントでも 1 語の動詞を見かけることはあるが、自分で書くときは、動詞は 2 語、名詞・形容詞は 1 語と書き分ける。
 :::

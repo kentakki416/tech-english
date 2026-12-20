@@ -51,7 +51,7 @@ exercises:
     sentence: "You need to ____ again after you change your password."
     choices: ["login", "logging in", "log in", "logged in"]
     answer: 2
-    explanation_ja: "need to の後ろには動詞の原形が来る。「ログインする」という動詞は 2 語の log in。login（1 語）は名詞・形容詞の形、logging in と logged in は to の後ろに置けない形。"
+    explanation_ja: "need to の後ろには動詞の原形が来る。書き言葉の決まり（多くのスタイルガイド）では、「ログインする」という動詞は 2 語の log in と書く。login（1 語）は名詞・形容詞の形、logging in と logged in は to の後ろに置けない形。"
     mistake_ja: "画面の文言で login を動詞のように使っている例を見かけるので、login を選びやすい。自分で書くときは、動詞は log in と書く。"
   - key: fell-back-fill
     type: fill_blank
