@@ -83,11 +83,11 @@ exercises:
     source: issue
     context_ja: Issue への返信
     prompt_ja: "空所に入る最も適切なものを選んでください。"
-    sentence: "We need more ____ about the error. Can you share the full log?"
-    choices: ["information", "informations", "an information", "many information"]
+    sentence: "We need ____ about the error. Can you share the full log?"
+    choices: ["more information", "more informations", "an information", "many information"]
     answer: 0
     hint_ja: "前の節の「数えられる名詞と、数えない名詞」の表と「気をつけること」を見直す。`information` がどちらの名詞かを確かめ、その名詞に付けられない語と形を外していく。"
-    explanation_ja: "information は数えない名詞なので、-s も a も付けない。more（もっと多くの）は数えない名詞にもそのまま使える。many は数えられる名詞の複数形に使う語なので、many information は誤り。"
+    explanation_ja: "information は数えない名詞なので、-s も a も付けない。more（もっと多くの）は数えない名詞にもそのまま使えるので「more information」が正しい。「more informations」は -s を、「an information」は an を付けている。many は数えられる名詞の複数形に使う語なので、「many information」も誤り。"
     mistake_ja: "日本語の「情報をいくつか」の感覚で informations と書きやすい。数えたいときは a piece of information や some details のように言い換える。"
 ---
 
