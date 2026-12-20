@@ -23,7 +23,7 @@ export type EffectSample = {
 
 const SAMPLE_RESULTS = [true, true, false, true, true]
 
-const SAMPLE_STREAK: StreakRewardSummary = { current: 4, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [] }
+const SAMPLE_STREAK: StreakRewardSummary = { current: 4, earnedRescue: false, isFirstOfDay: true, milestone: null, rescuedDates: [], weeklyMission: null }
 
 /**
  * 読解の結果の得たもの 3 つの札（正解の数と問題ごとのランプ・得た XP・時間）と内訳の行を、5 問の正誤（results）で出す

@@ -34,7 +34,7 @@ describe("StreakPanel", () => {
     it("救済のしくみの説明を、開かなくても読める形で出す", () => {
       renderPanel({ available: 1, max: 2 })
 
-      expect(screen.getByText(/自動でお休みにして/).textContent).toContain("連続 7 日ごとに 1 つ増え、2 つまで持てます")
+      expect(screen.getByText(/自動でお休みにして/).textContent).toContain("連続 7 日ごとと、週のミッションを達成した週に 1 つ増え、2 つまで持てます")
     })
   })
 

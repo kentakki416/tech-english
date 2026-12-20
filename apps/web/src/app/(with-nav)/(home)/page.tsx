@@ -141,6 +141,7 @@ export default async function HomePage() {
           today={userStats.today}
           vocabularyDueCount={vocabularyDueCount}
           weeklyGoal={summarizeWeeklyGoal(userStats.goal)}
+          weeklyMission={userStats.weekly_mission}
           weeklyPlan={userStats.weekly_plan}
         />
         {/**
