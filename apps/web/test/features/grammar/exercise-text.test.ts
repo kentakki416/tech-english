@@ -17,6 +17,7 @@ import {
   restoreExerciseDraft,
   restoreReorderPlacement,
   splitSentenceAtBlank,
+  splitSentenceAtBlanks,
 } from "@/features/grammar/exercise-text"
 
 const { hasFillBlankAnswerText, listJapaneseInputCharacters } = forTesting
@@ -57,6 +58,21 @@ describe("splitSentenceAtBlank", () => {
   describe("異常系", () => {
     it("空所が無ければ null", () => {
       expect(splitSentenceAtBlank("The old API keys will be revoked on March 1.")).toBeNull()
+    })
+  })
+})
+
+describe("splitSentenceAtBlanks", () => {
+  describe("正常系", () => {
+    it("空所の前後の文字に分け、要素は空所の数より 1 つ多い", () => {
+      expect(splitSentenceAtBlanks("I found ____ bug. ____ bug only happens.")).toEqual(["I found ", " bug. ", " bug only happens."])
+      expect(splitSentenceAtBlanks("an error ____.")).toEqual(["an error ", "."])
+    })
+  })
+
+  describe("境界値", () => {
+    it("空所が無ければ文だけの 1 要素", () => {
+      expect(splitSentenceAtBlanks("The old API keys will be revoked on March 1.")).toEqual(["The old API keys will be revoked on March 1."])
     })
   })
 })
@@ -252,18 +268,39 @@ describe("buildChoiceAnswerView", () => {
 
   describe("正常系", () => {
     it("採点の前は選んだ選択肢（元の 0 番目も）を空所に入れる", () => {
-      expect(buildChoiceAnswerView({ choices, feedback: null, selectedIndex: 0 })).toEqual({ answeredIndex: null, blankChoice: "throws", blankTone: "open", correctIndex: null })
+      expect(buildChoiceAnswerView({ blankCount: 1, choices, feedback: null, selectedIndex: 0 })).toEqual({ answeredIndex: null, blankTone: "open", blankWords: ["throws"], correctIndex: null })
     })
 
     it("採点の後は答えた選択肢を空所に入れ、正解なら correct、不正解なら wrong", () => {
-      expect(buildChoiceAnswerView({ choices, feedback: buildFeedback(1), selectedIndex: 1 })).toEqual({ answeredIndex: 1, blankChoice: "is thrown", blankTone: "correct", correctIndex: 1 })
-      expect(buildChoiceAnswerView({ choices, feedback: buildFeedback(0), selectedIndex: 0 })).toEqual({ answeredIndex: 0, blankChoice: "throws", blankTone: "wrong", correctIndex: 1 })
+      expect(buildChoiceAnswerView({ blankCount: 1, choices, feedback: buildFeedback(1), selectedIndex: 1 })).toEqual({ answeredIndex: 1, blankTone: "correct", blankWords: ["is thrown"], correctIndex: 1 })
+      expect(buildChoiceAnswerView({ blankCount: 1, choices, feedback: buildFeedback(0), selectedIndex: 0 })).toEqual({ answeredIndex: 0, blankTone: "wrong", blankWords: ["throws"], correctIndex: 1 })
+    })
+
+    it("空所が 2 つなら、選択肢を / で区切った語を空所の順に入れる", () => {
+      const pairedChoices = ["the / A", "a / The", "a / A", "the / The"]
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: null, selectedIndex: 1 }).blankWords).toEqual(["a", "The"])
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: pairedChoices, feedback: buildFeedback(0), selectedIndex: 0 }).blankWords).toEqual(["the", "A"])
+    })
+
+    it("空所が 1 つなら、/ を含む選択肢も区切らずに入れる", () => {
+      expect(buildChoiceAnswerView({ blankCount: 1, choices: ["and/or"], feedback: null, selectedIndex: 0 }).blankWords).toEqual(["and/or"])
     })
   })
 
   describe("異常系", () => {
     it("未選択なら空所は空", () => {
-      expect(buildChoiceAnswerView({ choices, feedback: null, selectedIndex: null }).blankChoice).toBeNull()
+      expect(buildChoiceAnswerView({ blankCount: 1, choices, feedback: null, selectedIndex: null }).blankWords).toBeNull()
+    })
+
+    it("空所が 2 つ以上で、区切った数が空所の数と違うか空の語があれば、どの空所にも入れない", () => {
+      const mismatchedChoices = ["a", "a / an / the", "a / ", "the / The"]
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: mismatchedChoices, feedback: null, selectedIndex: 0 }).blankWords).toBeNull()
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: mismatchedChoices, feedback: null, selectedIndex: 1 }).blankWords).toBeNull()
+      expect(buildChoiceAnswerView({ blankCount: 2, choices: mismatchedChoices, feedback: null, selectedIndex: 2 }).blankWords).toBeNull()
+    })
+
+    it("空所が無ければ、選んでも空所に入れる語は無い", () => {
+      expect(buildChoiceAnswerView({ blankCount: 0, choices, feedback: null, selectedIndex: 0 }).blankWords).toBeNull()
     })
   })
 })
