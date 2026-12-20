@@ -42,7 +42,7 @@ exercises:
       - "The request will reject."
     answer: 2
     hint_ja: "`rejected` の後ろに「何を」があるかを見る。「短いメッセージは be 動詞を省く」の表で、省かれた語を補うとどうなるかを確かめる。"
-    explanation_ja: "短いメッセージでは、主語の冠詞（The）と be 動詞（was）が省かれる。rejected の後ろに「何を」が無いので、リクエストは拒否「された」側で、補うと The request was rejected.（リクエストは拒否された）。「The request rejected something.」と「The request will reject.」は「リクエストが何かを拒否する」能動態、「Please reject the request.」は「拒否してください」という命令の文。"
+    explanation_ja: "短いメッセージでは、主語の冠詞（The）と be 動詞（was）が省かれる。rejected の後ろに「何を」が無いので、リクエストは拒否「された」側で、補うと The request was rejected.（リクエストは拒否された）。「The request rejected something.」は「リクエストが何かを拒否した」、「The request will reject.」は「リクエストが（これから）拒否する」という能動態、「Please reject the request.」は「拒否してください」という命令の文。"
     mistake_ja: "Request が文の頭にあるので、リクエストがした動作（能動態）だと思いやすい。過去分詞の後ろに「何を」が無ければ、be 動詞が省かれた受動態を疑う。"
   - key: fixed-memory-leak
     type: choice
