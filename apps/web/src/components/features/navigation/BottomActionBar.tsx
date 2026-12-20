@@ -151,9 +151,6 @@ export function BottomActionBar({
      */
     const remeasureAfterResize = () => {
       parent.style.setProperty("--bottom-action-bar-h", `${bar.offsetHeight}px`)
-      /**
-       * 頁が伸びて縦のスクロールバーが出たときは、window の resize は起きず、親の要素の幅だけが変わる
-       */
       updateViewportWidth()
       scheduleRestingUpdate()
     }
@@ -168,11 +165,16 @@ export function BottomActionBar({
     window.addEventListener("scroll", scheduleRestingUpdate, { passive: true })
     window.addEventListener("resize", scheduleRestingUpdate)
     /**
-     * ResizeObserver の無い環境（テストの jsdom など）では測らず、変数は既定の 0 のままにする
+     * ResizeObserver の無い環境（テストの jsdom など）では測り直さず、`--bottom-action-bar-h` は既定の 0 のままにする
      */
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(remeasureAfterResize)
     observer?.observe(bar)
     observer?.observe(parent)
+    /**
+     * 画面の幅は、親の要素の幅が変わらなくても変わる（親の要素が max-width で止まっている幅で、窓を狭めたときや縦のスクロールバーが出たとき）。
+     * ルートの要素の幅はスクロールバーを除いた画面の幅なので、ルートの要素も見る
+     */
+    observer?.observe(document.documentElement)
     return () => {
       if (frame !== 0) cancelAnimationFrame(frame)
       window.removeEventListener("scroll", scheduleRestingUpdate)
