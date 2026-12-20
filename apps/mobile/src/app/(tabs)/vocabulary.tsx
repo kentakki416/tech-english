@@ -13,7 +13,7 @@ import { appStyles } from "@/components/ui/app-styles"
 import { PrimaryButton } from "@/components/ui/PrimaryButton"
 import { SecondaryButton } from "@/components/ui/SecondaryButton"
 import { THEME_COLORS, THEME_FONTS } from "@/const/design-theme"
-import { buildVocabularyLimitNotices, describeVocabularyRemaining, listVocabularyLimitNotices, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
+import { buildVocabularyLimitNotices, listVocabularyLimitNotices, listVocabularyRemainingSegments, shouldShowNextDueDate } from "@/features/vocabulary/vocabulary-limit"
 import { hasReachedDailyNewWordLimit, VOCABULARY_INTERVAL_LABELS, VOCABULARY_SESSION_SIZE } from "@/features/vocabulary/vocabulary-session"
 import { vocabularyApi } from "@/features/vocabulary/vocabulary.api"
 import { formatDayLabel } from "@/libs/format"
@@ -130,7 +130,7 @@ export default function VocabularyScreen() {
   const hasAnyWord = summary !== undefined && (todayCount > 0 || summary.learning_count > 0 || summary.mastered_count > 0)
   const isNewWordLimitReached = summary !== undefined && hasReachedDailyNewWordLimit(summary)
   const limitNotices = summary === undefined ? { cards: null, dailyReviews: null } : buildVocabularyLimitNotices(summary)
-  const remainingLabel = summary === undefined ? null : describeVocabularyRemaining(summary)
+  const remainingSegments = summary === undefined ? [] : listVocabularyRemainingSegments(summary)
   const limitNoticeList = listVocabularyLimitNotices(limitNotices)
 
   return (
@@ -176,7 +176,14 @@ export default function VocabularyScreen() {
                     </View>
                     {isNewWordLimitReached && <Text style={styles.todayNote}>新しい単語は明日また出ます。今日は復習だけです。</Text>}
                     {limitNoticeList.map(notice => <VocabularyLimitNotice key={notice.heading} notice={notice} />)}
-                    {remainingLabel && <Text style={appStyles.caption}>{remainingLabel}</Text>}
+                    {/**
+                      * 区切りごとに Text を分けて、語の途中（「カー」「ド」など）で折り返さないようにする
+                      */}
+                    {remainingSegments.length > 0 && (
+                      <View accessibilityLabel={remainingSegments.join("")} accessible style={styles.remaining}>
+                        {remainingSegments.map(segment => <Text key={segment} style={appStyles.caption}>{segment}</Text>)}
+                      </View>
+                    )}
                     <DeckPreview card={vocabularyTopData.firstCard} isDimmed={false} />
                     {/**
                       * navigate にして、素早く 2 回押しても 1 回分の画面を 2 枚積まない
@@ -378,6 +385,10 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
     marginTop: 2,
+  },
+  remaining: {
+    flexDirection: "row",
+    flexWrap: "wrap",
   },
   stats: {
     flexDirection: "row",

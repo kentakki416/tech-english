@@ -77,13 +77,18 @@ const formatRemaining = (label: string, { limit, used }: { limit: number | null,
 }
 
 /**
- * Free の残りの数（今日まだ答えられる復習と、まだ作れるカード）を 1 行にして返す。
- * 上限の無い Pro と、残りが無いもの（上限に当たったことは案内で伝える）は出さず、どちらも出さなければ null
+ * Free の残りの数（今日まだ答えられる復習と、まだ作れるカード）の 1 行（「Free プランの残り：今日の復習 あと N 枚・カード あと N 枚」）を、
+ * 折り返してよい区切りごとに分けて返す。つなぐと 1 行の文になる。上限の無い Pro と、残りが無いもの（上限に当たったことは案内で伝える）は出さず、
+ * どちらも出さなければ空の配列
  */
-export const describeVocabularyRemaining = ({ usage }: { usage: VocabularyUsage }): string | null => {
+export const listVocabularyRemainingSegments = ({ usage }: { usage: VocabularyUsage }): string[] => {
   const parts = [
     formatRemaining("今日の復習", usage.vocabulary_daily_reviews),
     formatRemaining("カード", usage.vocabulary_cards),
   ].filter((part): part is string => part !== null)
-  return parts.length === 0 ? null : `Free プランの残り：${parts.join("・")}`
+  if (parts.length === 0) return []
+  /**
+   * 「・」が行頭に来ないよう、区切りの「・」は前の部分の末尾に付ける
+   */
+  return ["Free プランの残り：", ...parts.map((part, index) => (index < parts.length - 1 ? `${part}・` : part))]
 }
