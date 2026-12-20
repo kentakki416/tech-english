@@ -61,7 +61,7 @@ exercises:
     choices: ["in", "with", "of", "from"]
     answer: 2
     hint_ja: "「各項目はキーと値でできている」という意味の組を考える。日本語の「で」から選ばず、「組で覚える前置詞」の表で `consist` と組む語を確かめる。"
-    explanation_ja: "consist of ~ は「〜でできている」。Each entry consists of a key and a value は「各項目はキーと値でできている」。consist with・consist from とは言わない。consist in は「（本質が）〜にある」という別の意味の硬い言い方で、ここには合わない。"
+    explanation_ja: "consist of ~ は「〜でできている」。Each entry consists of a key and a value は「各項目はキーと値でできている」。「〜でできている」の意味で使うのは consist of だけ。consist in は「（本質が）〜にある」という別の意味の硬い言い方で、ここには合わない。"
     mistake_ja: "「〜で」から with を選びやすい。「〜でできている」の consist は of と組で覚える。"
   - key: list-of-changed-files
     type: reorder
