@@ -123,6 +123,7 @@ export type WeeklyMissionView = Pick<WeeklyMission, "rescueEarned"> & { isComple
 
 export type UserStats = {
   goal: GoalProgressView | null
+  hasStudyRecord: boolean
   noAssist: Accuracy
   recentAttempts: LearningRecordAttemptView[]
   streak: {
@@ -307,7 +308,7 @@ const resolveWeeklyMissionView = async (
 }
 
 /**
- * マイページの学習の統計（連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・今週の予定と実績・今週の週のミッション・XP）を返す。ユーザーが無ければ 401。
+ * マイページの学習の統計（学習したことがあるか・連続学習日数と直近 14 日の学習・救済・合計と支援なしの正答率・設問の種類ごとの正答率と一番苦手な種類・直近の提出・目標の進み具合・今週の予定と実績・今週の週のミッション・XP）を返す。ユーザーが無ければ 401。
  * 「今日」「今週」はリクエスト時点の users.timezone で求める。集計そのものは study_date だけで決まり、タイムゾーン変換はしない。promoProUntil は全員 Pro の期間の終わり（無ければ null）
  */
 export const getUserStats = async (
@@ -372,6 +373,7 @@ export const getUserStats = async (
 
   return ok({
     goal: goal === null ? null : calculateGoalProgress(goal, weekDays, today),
+    hasStudyRecord: studyDates.length > 0,
     noAssist: calculateAccuracy(noAssist),
     recentAttempts: recentAttempts.map((attempt) => convertSubmittedAttemptToView(attempt, user.timezone)),
     streak: {

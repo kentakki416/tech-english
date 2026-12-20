@@ -127,6 +127,7 @@ describe("getUserStats", () => {
             weeklyProgress: 15,
             weeklyTarget: 90,
           },
+          hasStudyRecord: true,
           noAssist: { accuracyPercent: 71, correctCount: 71, questionCount: 100 },
           recentAttempts: [
             {
@@ -229,7 +230,7 @@ describe("getUserStats", () => {
       })
     })
 
-    it("挑戦が 0 件なら累計 0・正答率 null・一番苦手な種類 null・連続日数 0・目標と今週の予定 null", async () => {
+    it("学習した日が無ければ学習したことが無く、累計 0・正答率 null・一番苦手な種類 null・連続日数 0・目標と今週の予定 null", async () => {
       const repo = setup()
 
       const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
@@ -238,6 +239,7 @@ describe("getUserStats", () => {
       if (result.ok) {
         expect(result.value).toMatchObject({
           goal: null,
+          hasStudyRecord: false,
           noAssist: { accuracyPercent: null, correctCount: 0, questionCount: 0 },
           recentAttempts: [],
           streak: { current: 0, longest: 0, rescueEarnIntervalDays: 7, rescuesAvailable: 0, rescuesMax: 2 },
@@ -251,6 +253,15 @@ describe("getUserStats", () => {
         expect(result.value.streak.recentDays.every((day) => !day.hasStudied)).toBe(true)
         expect(result.value.typeAccuracy.every((accuracy) => accuracy.accuracyPercent === null)).toBe(true)
       }
+    })
+
+    it("挑戦が 0 件でも、単語帳・文法で学習した日があれば学習したことがある", async () => {
+      const repo = setup()
+      repo.learningRecordRepository.findStudyDates.mockResolvedValue(["2026-10-11"])
+
+      const result = await getUserStats(USER.id, repo, { now: FIXED_NOW, promoProUntil: null })
+
+      expect(result.ok && result.value).toMatchObject({ hasStudyRecord: true, totals: { attemptCount: 0 } })
     })
 
     it.each([
