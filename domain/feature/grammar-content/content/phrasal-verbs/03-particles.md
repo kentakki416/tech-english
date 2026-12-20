@@ -68,7 +68,7 @@ exercises:
     answer: 2
     hint_ja: "`off by default` が既定の状態をどう言っているかを先に読む。「対になる句動詞」の表で `opt` の後ろの小さな語が表す向きを確かめ、選択肢の前半と後半の両方を文と照らす。"
     explanation_ja: "off by default は「既定では無効」。opt in は「自分で選んで参加する（有効にする）」。「既定で有効で、要らない人は設定画面で無効にする」は opt out（参加をやめる）の場面で、ほかの 2 つは文に書かれていない。"
-    mistake_ja: "on the settings page の on につられて「有効にする」を on の意味だと思う人がいるが、ここの on は「（画面）の上で」。有効にするの意味は opt in の in が持っている。"
+    mistake_ja: "off by default を読み飛ばすと、よく見る「既定で有効で、要らなければ無効にする」設定だと思い込みやすい。opt in は、既定では参加していない（無効の）状態から、自分で選んで参加する（有効にする）。"
   - key: session-timed-out
     type: fill_blank
     source: error_message
