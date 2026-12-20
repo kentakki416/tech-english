@@ -10,7 +10,7 @@ import type { PlanPageEntryPoint } from "./plan-page"
  */
 export type ProUpsell = {
   feature: string
-  surface: Extract<PlanPageEntryPoint, "analytics_teaser" | "daily_limit_wall" | "locked_chapter" | "playback_rate">
+  surface: Extract<PlanPageEntryPoint, "analytics_teaser" | "daily_limit_wall" | "locked_chapter" | "playback_rate" | "vocabulary_limit">
   text: string
 }
 
@@ -24,6 +24,21 @@ export const LOCKED_CHAPTER_UPSELL: ProUpsell = {
   feature: PLAN_LIMIT_ERROR_CODES.grammarChapter,
   surface: "locked_chapter",
   text: "Pro なら、この章の確認問題と章末テストを解けます",
+}
+
+/**
+ * 単語帳のトップの上限の案内は、どの上限もその場所（vocabulary_limit）に出し、feature を止めている上限のコードで分ける
+ */
+export const VOCABULARY_CARD_LIMIT_UPSELL: ProUpsell = {
+  feature: PLAN_LIMIT_ERROR_CODES.vocabularyCards,
+  surface: "vocabulary_limit",
+  text: "Pro なら単語帳のカードを何枚でも増やせます",
+}
+
+export const VOCABULARY_DAILY_REVIEW_LIMIT_UPSELL: ProUpsell = {
+  feature: PLAN_LIMIT_ERROR_CODES.vocabularyDailyReviews,
+  surface: "vocabulary_limit",
+  text: "Pro なら 1 日に何枚でも復習できます",
 }
 
 /**

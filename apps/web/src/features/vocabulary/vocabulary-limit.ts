@@ -5,6 +5,8 @@ import {
   reviewVocabularyCardLimitErrorDetailSchema,
 } from "@repo/api-schema"
 
+import { type ProUpsell, VOCABULARY_CARD_LIMIT_UPSELL, VOCABULARY_DAILY_REVIEW_LIMIT_UPSELL } from "@/features/plan/pro-upsell"
+
 export type VocabularyBlockingLimits = GetVocabularySummaryResponse["blocking_limits"]
 
 /**
@@ -31,9 +33,9 @@ const buildDailyReviewLimitNotice = (limit: number): VocabularyLimitNoticeConten
 const buildCardLimitNotice = (limit: number): VocabularyLimitNoticeContent => ({
   heading: `単語帳のカードは ${limit} 枚まで`,
   /**
-   * 行き止まりに読めないよう、今あるカードの復習は続けられることを伝える。1 日の復習の上限と同じ日にも出るので「今日」とは言わない
+   * 行き止まりに読めないよう、覚えた単語は数えず、復習で覚えると空きができることを伝える。1 日の復習の上限と同じ日にも出るので「今日」とは言わない
    */
-  message: "新しい単語は増やせませんが、今あるカードの復習は明日以降も続けられます。",
+  message: "覚えた単語は数えません。復習して覚えると、新しい単語を増やせます。",
 })
 
 /**
@@ -43,6 +45,19 @@ export const buildVocabularyLimitNotices = (blockingLimits: VocabularyBlockingLi
   blockingLimits.vocabulary_daily_reviews && buildDailyReviewLimitNotice(blockingLimits.vocabulary_daily_reviews.limit),
   blockingLimits.vocabulary_cards && buildCardLimitNotice(blockingLimits.vocabulary_cards.limit),
 ].filter((notice): notice is VocabularyLimitNoticeContent => notice !== null)
+
+/**
+ * 単語帳の上限の案内に添える Pro の案内を、api が返した Free の上限で止めているもの（blockingLimits）から選ぶ。何も止めていなければ null。
+ * 両方で止めていればカードの数の上限を選ぶ
+ */
+export const findVocabularyLimitUpsell = (blockingLimits: VocabularyBlockingLimits): ProUpsell | null => {
+  /**
+   * 1 日の復習の上限は明日に戻るが、カードの数の上限は覚えるまで続くので、こちらを伝える
+   */
+  if (blockingLimits.vocabulary_cards) return VOCABULARY_CARD_LIMIT_UPSELL
+  if (blockingLimits.vocabulary_daily_reviews) return VOCABULARY_DAILY_REVIEW_LIMIT_UPSELL
+  return null
+}
 
 /**
  * 単語帳の今日の分が終わった画面に、次の復習の日（今日より後で一番近い日）を出すかを決める。1 日の復習の上限で今日の復習を明日に回した日は false
