@@ -137,5 +137,23 @@ describe("VocabularySummaryPanel", () => {
       expect(screen.queryByRole("link", { name: "Pro プランを見る" })).toBeNull()
       expect(findObservedElements()).toEqual([])
     })
+
+    it("Free でも上限の前（残りがある）ときは、残りの数だけを出し、Pro の案内は出さない", () => {
+      const summary = buildSummary({
+        blocking_limits: { vocabulary_cards: null, vocabulary_daily_reviews: null },
+        learning_count: 150,
+        today_new_count: 5,
+        usage: {
+          vocabulary_cards: { limit: 200, remaining: 50, used: 150 },
+          vocabulary_daily_reviews: { limit: 20, remaining: 20, used: 0 },
+        },
+      })
+
+      render(<VocabularySummaryPanel firstCard={undefined} summary={summary} />)
+
+      expect(screen.getByText("カード あと 50 枚")).toBeTruthy()
+      expect(screen.queryByRole("link", { name: "Pro プランを見る" })).toBeNull()
+      expect(findObservedElements()).toEqual([])
+    })
   })
 })

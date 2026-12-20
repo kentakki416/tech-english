@@ -33,9 +33,10 @@ const buildDailyReviewLimitNotice = (limit: number): VocabularyLimitNoticeConten
 const buildCardLimitNotice = (limit: number): VocabularyLimitNoticeContent => ({
   heading: `単語帳のカードは ${limit} 枚まで`,
   /**
-   * 行き止まりに読めないよう、覚えた単語は数えず、復習で覚えると空きができることを伝える。1 日の復習の上限と同じ日にも出るので「今日」とは言わない
+   * 行き止まりに読めないよう、覚えた単語は数えず、復習の間隔の終わりまで覚えると空きができることを伝える。
+   * 1 回分の「覚えた」を押すだけで空くと読めないよう「続けて」と言い、1 日の復習の上限と同じ日にも出るので「今日」とは言わない
    */
-  message: "覚えた単語は数えません。復習して覚えると、新しい単語を増やせます。",
+  message: "覚えた単語は数えません。復習を続けて覚えた単語になると、新しい単語を増やせます。",
 })
 
 /**
