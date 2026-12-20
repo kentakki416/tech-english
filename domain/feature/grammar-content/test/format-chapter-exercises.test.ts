@@ -1,0 +1,98 @@
+import type { GrammarCatalogChapter, GrammarCatalogExercise } from "@repo/domain"
+
+import { buildGrammarCatalog } from "../src/builder/build-grammar-catalog"
+import { formatChapterAnswers, formatChapterExercises } from "../src/builder/format-chapter-exercises"
+
+import { readSampleFiles } from "./helpers/content-files"
+
+/**
+ * 見本の教材の章（受動態）を作る。作れなければ throw する
+ */
+const buildSampleChapter = (): GrammarCatalogChapter => {
+  const chapter = buildGrammarCatalog({ files: readSampleFiles() }).catalog?.parts[0]?.chapters[0]
+  if (!chapter) throw new Error("見本の章を作れない")
+  return chapter
+}
+
+/**
+ * 章の節の確認問題と章末テストの設問を、節の順、最後に章末テストの順で並べる
+ */
+const listChapterExercises = (chapter: GrammarCatalogChapter): GrammarCatalogExercise[] =>
+  [...chapter.sections.flatMap((section) => section.exercises), ...chapter.test.exercises]
+
+/**
+ * 設問の正解（answer・answers・accepted）と解説（explanation_ja・mistake_ja）を、どれも元と違う値に替える
+ */
+const replaceAnswerFields = (exercise: GrammarCatalogExercise): GrammarCatalogExercise => {
+  const replacedExplanations = { ...exercise, explanationJa: "替えた解説", mistakeJa: "替えたよくある間違い" }
+  switch (replacedExplanations.type) {
+  case "choice":
+    return { ...replacedExplanations, answer: (replacedExplanations.answer + 1) % replacedExplanations.choices.length }
+  case "fill_blank":
+    return { ...replacedExplanations, accepted: ["替えた正解"] }
+  case "reorder":
+    return { ...replacedExplanations, answers: [["替えた", "正解"]] }
+  }
+}
+
+describe("formatChapterExercises", () => {
+  describe("正常系", () => {
+    it("見本の章の出力に、どの設問の解説とよくある間違いも出ない", () => {
+      const chapter = buildSampleChapter()
+
+      const output = formatChapterExercises(chapter)
+
+      listChapterExercises(chapter).forEach((exercise) => {
+        expect(output).not.toContain(exercise.explanationJa)
+        expect(output).not.toContain(exercise.mistakeJa)
+      })
+    })
+
+    it("正解と解説の欄を替えても出力が変わらない（正解と解説を読んでいない）", () => {
+      const chapter = buildSampleChapter()
+      const replacedChapter: GrammarCatalogChapter = {
+        ...chapter,
+        sections: chapter.sections.map((section) => ({ ...section, exercises: section.exercises.map(replaceAnswerFields) })),
+        test: { ...chapter.test, exercises: chapter.test.exercises.map(replaceAnswerFields) },
+      }
+
+      expect(formatChapterExercises(replacedChapter)).toBe(formatChapterExercises(chapter))
+    })
+
+    it("節の本文の例文と、すべての設問のキー・問い・ヒントが出る", () => {
+      const chapter = buildSampleChapter()
+
+      const output = formatChapterExercises(chapter)
+
+      chapter.sections.flatMap((section) => section.examples).forEach((example) => {
+        expect(output).toContain(`訳：${example.ja}`)
+      })
+      listChapterExercises(chapter).forEach((exercise) => {
+        expect(output).toContain(`# ${exercise.key}\n`)
+        expect(output).toContain(`問い：${exercise.promptJa}`)
+        if (exercise.hintJa !== null) expect(output).toContain(`ヒント：${exercise.hintJa}`)
+      })
+    })
+  })
+})
+
+describe("formatChapterAnswers", () => {
+  describe("正常系", () => {
+    it("見本の章のすべての設問のキーを、正解の行として 1 回ずつ出す", () => {
+      const chapter = buildSampleChapter()
+
+      const answerLines = formatChapterAnswers(chapter).split("\n").filter((line) => line.startsWith("- "))
+
+      expect(answerLines.map((line) => line.slice(2, line.indexOf(": ")))).toEqual(listChapterExercises(chapter).map((exercise) => exercise.key))
+    })
+
+    it("4 択は 1 から数えた番号と選択肢、並べ替えは語をつないだ文（正解が 2 つ以上なら ／ で区切る）、穴埋めは正解になる言い方を出す", () => {
+      const output = formatChapterAnswers(buildSampleChapter())
+
+      expect(output).toContain("- endpoint-was-deprecated: 2. was deprecated\n")
+      expect(output).toContain("- not-supported-on-windows: This feature is not supported on Windows yet"
+        + " ／ This feature is not yet supported on Windows ／ This feature is not supported yet on Windows\n")
+      expect(output).toContain("- logs-are-kept: are kept\n")
+    })
+  })
+})
