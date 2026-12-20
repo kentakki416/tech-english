@@ -23,7 +23,7 @@ export type ImportPassagesArgs = {
    */
   filePath: string
   /**
-   * 書き込む先として指定した接続先（host:port/db）。apply のときは必ずある
+   * 書き込む先として指定した接続先（user@host:port/db）。apply のときは必ずある
    */
   target: string | null
 }
@@ -54,7 +54,7 @@ export const parseExportPassagesArgs = (argv: string[]): ExportPassagesArgs => {
 }
 
 /**
- * import:passages の引数（`--file=<path>`、書き込むときの `--apply` と `--target=<host:port/db>`）を読む。
+ * import:passages の引数（`--file=<path>`、書き込むときの `--apply` と `--target=<user@host:port/db>`）を読む。
  * `--file` が無い・`--target` の無い `--apply`・未知のフラグ・位置引数は throw する
  */
 export const parseImportPassagesArgs = (argv: string[]): ImportPassagesArgs => {
@@ -71,7 +71,7 @@ export const parseImportPassagesArgs = (argv: string[]): ImportPassagesArgs => {
   if (!values.file) throw new Error("--file=<path> is required")
   const apply = values.apply ?? false
   if (apply && !values.target) {
-    throw new Error("--apply needs --target=<host:port/db>. Run without --apply first; the dry run prints the value to pass")
+    throw new Error("--apply needs --target=<user@host:port/db>. Run without --apply first; the dry run prints the value to pass")
   }
   return { apply, filePath: values.file, target: values.target || null }
 }

@@ -296,6 +296,11 @@ export class DrizzlePassageTransferRepository implements PassageTransferReposito
       const [inserted] = await tx.insert(passages).values({ ...passageValues, publishedAt }).returning({ id: passages.id })
       passageId = inserted.id
     } else {
+      /**
+       * 挑戦の insert は外部キーの確かめで問題の行を FOR KEY SHARE で読むので、FOR UPDATE で取ると、コミットまで新しい挑戦が入らない。
+       * 取らないと、次の UPDATE で挑戦が無いと確かめた後に始まった挑戦が、消す設問に答えを書こうとして失敗する
+       */
+      await tx.select({ id: passages.id }).from(passages).where(eq(passages.id, step.existingId)).for("update")
       const updated = await tx
         .update(passages)
         .set({

@@ -38,6 +38,15 @@ describe("parsePassageTransferFile", () => {
       expect(() => parsePassageTransferFile(json)).toThrow("targetGlossaryIndex is out of the glossary range")
     })
 
+    it("知らないキー（本文のブロックに増えた項目など）があれば、捨てずに throw する", () => {
+      const json = toJson(buildTransferFile()) as {
+        sources: Array<{ passages: Array<{ blocks: Array<Record<string, unknown>> }> }>
+      }
+      json.sources[0].passages[0].blocks[0].level = 2
+
+      expect(() => parsePassageTransferFile(json)).toThrow("sources.0.passages.0.blocks.0")
+    })
+
     it("GitHub のソースに repository が無ければ throw する", () => {
       const json = toJson(buildTransferFile({ sources: [{ ...buildTransferSource({ repository: null }), passages: [buildTransferPassage()] }] }))
 

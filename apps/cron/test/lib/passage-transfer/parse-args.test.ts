@@ -45,7 +45,7 @@ describe("parseImportPassagesArgs", () => {
     })
 
     it("--target の無い --apply は throw する", () => {
-      expect(() => parseImportPassagesArgs(["--file=a.json", "--apply"])).toThrow("--apply needs --target=<host:port/db>")
+      expect(() => parseImportPassagesArgs(["--file=a.json", "--apply"])).toThrow("--apply needs --target=<user@host:port/db>")
     })
 
     it("未知のフラグ・位置引数は throw する", () => {

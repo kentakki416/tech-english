@@ -15,7 +15,7 @@ pnpm generate:audio                            # 読み上げの音声を作る�
 pnpm generate:word-audio                       # 単語の発音の音声を作る（同上。.storage/audio/words/ に保存）
 pnpm import:starter-vocabulary                 # 単語帳の最初の束を DB に取り込む（@repo/starter-vocabulary を build してから）
 pnpm export:passages --out=/abs/passages.json  # 公開中の読解の問題を JSON に書き出す（--passage-ids=1,2 で絞る）
-pnpm import:passages --file=/abs/passages.json # 取り込みの計画を出す（書き込むのは --apply --target=<host:port/db> を足したときだけ）
+pnpm import:passages --file=/abs/passages.json # 取り込みの計画を出す（書き込むのは --apply --target=<user@host:port/db> を足したときだけ）
 pnpm test              # Vitest（DB client を mock するので DB 不要）
 ```
 
@@ -150,10 +150,10 @@ Repository の interface は api / worker と意図的に分離する（api は 
 | `lib/passage-transfer/transfer-file.ts` | 移す JSON の形（`passageTransferFileSchema`。ソースごとに問題・取得文書・設問・用語集を持つ。ソースの id・収集の状態・有効かどうか、挑戦・ユーザー・読み上げの音声は持たない）と `parsePassageTransferFile`。語義の設問の対象は用語集の配列の位置で指す。ライセンスは `ALLOWED_LICENSES` だけを受け付ける |
 | `lib/passage-transfer/build-transfer-file.ts` | `buildPassageTransferFile`：公開中の問題をソースごとにまとめる。個人の学習用のライセンス（`LicenseRef-personal-use`）の問題は書き出さない（デプロイした環境に入れないため） |
 | `lib/passage-transfer/plan-import.ts` | `planPassageImport`：移す先の今の中身と比べて、ソース（取得元で探す）・タグ（名前を大文字・小文字を区別せずに探す）・問題（`content_hash` カラムで探す）をどう書くかを決める |
-| `lib/passage-transfer/database-target.ts` | `describeDatabaseTarget`（`DATABASE_URL` を `host:port/db` にする。パスワードを出さない）・`verifyDatabaseTarget` |
+| `lib/passage-transfer/database-target.ts` | `describeDatabaseTarget`（`DATABASE_URL` を `user@host:port/db` にする。パスワードを出さない）・`verifyDatabaseTarget` |
 | `repository/drizzle/passage-transfer-repository.ts` | 読むのは primary。`applyImport` は計画の全部を 1 つのトランザクションで書く |
 
-- **書き込みは 2 回に分けて流す**：`--apply` の無い実行は、接続先（`host:port/db`）と、ソース・タグ・問題ごとの操作（`insert` / `update` / `replace` / `unchanged` / `skip`）を出すだけで書かない。書くのは `--apply --target=<host:port/db>` を付けたときだけで、`--target` が `DATABASE_URL` の接続先と違えば何も書かずに exit 1。確かめるだけの実行が、付ける値を最後の行に出す
+- **書き込みは 2 回に分けて流す**：`--apply` の無い実行は、接続先（`user@host:port/db`）と、ソース・タグ・問題ごとの操作（`insert` / `update` / `replace` / `unchanged` / `skip`）を出すだけで書かない。書くのは `--apply --target=<user@host:port/db>` を付けたときだけで、`--target` が `DATABASE_URL` の接続先と違えば何も書かずに exit 1。確かめるだけの実行が、付ける値を最後の行に出す
 - **何度流しても同じ**：ソースは取得元（`repository` カラム・`site_url` カラム）で、問題は `content_hash` カラムで同じものを探す。中身が同じなら書かない（`unchanged`）。比べるのは公開日時を除く全部の列と、設問・用語集・取得文書・ソース
 - **問題の書き方**：無ければ移す元の公開日時のまま公開中として足す（`insert`）。あって中身・状態・ソースのどれかが違い、挑戦が無ければ中身・設問・用語集を入れ直して公開日時を今にする（`replace`。`generate:audio` が公開し直した問題として本文の変化を確かめる）。挑戦がある問題は置き換えない（`skip`。答えの記録が設問を指すため。admin で直す）
 - **ソースとタグ**：ソースは無ければ無効のまま足し、列が違えば書き換える（`update`。有効かどうかと収集の状態は変えない）。タグは無いものだけ足し、ソースに付いていないタグを付ける（外しはしない）。取得文書は (ソース, パス) で探し、無ければ足す（変更の検出の列は空のままなので、移す先で収集すると文書を読み直す）

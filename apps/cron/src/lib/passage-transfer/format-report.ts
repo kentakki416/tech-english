@@ -8,7 +8,7 @@ import { buildSourceOrigin, type StoredTransferPassage, type TransferPassage } f
 const ACTION_COLUMN_WIDTH = 10
 
 /**
- * 問題 1 件を「[difficulty N] タイトル — 設問 N・用語集 N」の 1 行の文字列にする
+ * 問題 1 件を「[difficulty N] <タイトル> — N questions, N glossary entries」の 1 行の文字列にする
  */
 const describePassage = (passage: TransferPassage): string =>
   `[difficulty ${passage.difficulty}] ${passage.title} — ${passage.questions.length} questions, ${passage.glossary.length} glossary entries`

@@ -25,14 +25,14 @@ const dateTimeSchema = z.string().datetime().transform((value) => new Date(value
 const transferTagSchema = z.object({
   color: z.enum(TAG_COLORS),
   name: z.string().min(1),
-})
+}).strict()
 
 const transferBlockSchema = z.object({
   lang: z.string().optional(),
   text: z.string(),
   translationJa: z.string().optional(),
   type: z.enum(PASSAGE_BLOCK_TYPES),
-})
+}).strict()
 
 const transferGlossaryEntrySchema = z.object({
   blockIndex: z.number().int().nonnegative(),
@@ -43,7 +43,7 @@ const transferGlossaryEntrySchema = z.object({
   partOfSpeech: z.string().nullable(),
   startOffset: z.number().int().nonnegative(),
   surface: z.string(),
-})
+}).strict()
 
 const transferQuestionSchema = z.object({
   choices: z.array(z.string()),
@@ -61,7 +61,7 @@ const transferQuestionSchema = z.object({
   targetGlossaryIndex: z.number().int().nonnegative().nullable(),
   type: z.enum(QUESTION_TYPES),
   verificationChoiceIndex: z.number().int().nonnegative().nullable(),
-})
+}).strict()
 
 const transferPassageSchema = z
   .object({
@@ -72,7 +72,7 @@ const transferPassageSchema = z
     document: z.object({
       path: z.string().min(1),
       title: z.string().nullable(),
-    }),
+    }).strict(),
     generatedAt: dateTimeSchema.nullable(),
     generationModel: z.string().nullable(),
     generationPromptVersion: z.string().nullable(),
@@ -88,6 +88,7 @@ const transferPassageSchema = z
     title: z.string().min(1),
     wordCount: z.number().int().nonnegative(),
   })
+  .strict()
   .superRefine((passage, ctx) => {
     passage.questions.forEach((question, index) => {
       if (question.targetGlossaryIndex !== null && question.targetGlossaryIndex >= passage.glossary.length) {
@@ -119,7 +120,7 @@ const transferSourceSchema = z.object({
   repository: z.string().nullable(),
   siteUrl: z.string().nullable(),
   tags: z.array(transferTagSchema),
-})
+}).strict()
 
 const transferSourceWithPassagesSchema = transferSourceSchema
   .extend({ passages: z.array(transferPassageSchema).min(1) })
@@ -134,13 +135,14 @@ const transferSourceWithPassagesSchema = transferSourceSchema
 
 /**
  * export:passages が書き出し、import:passages が読む JSON。公開中の問題を、ソースごとに設問・用語集・取得文書と一緒に持つ。
- * 挑戦・ユーザーの行と読み上げの音声は持たない
+ * 挑戦・ユーザーの行と読み上げの音声は持たない。
+ * どの object も知らないキーがあれば読まない（.strict()）。黙って捨てると、移す先では項目が欠け、比べるたびに違うとして置き換え続けるため
  */
 export const passageTransferFileSchema = z.object({
   exportedAt: dateTimeSchema,
   formatVersion: z.literal(PASSAGE_TRANSFER_FORMAT_VERSION),
   sources: z.array(transferSourceWithPassagesSchema),
-})
+}).strict()
 
 export type PassageTransferFile = z.output<typeof passageTransferFileSchema>
 
