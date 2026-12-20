@@ -222,6 +222,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 範囲：cron のタスク 2 つ。`export:passages`（公開中の問題を、ソース・取得文書・タグ・設問・用語集ごと JSON に書き出す。`--passage-ids` で絞れる）と `import:passages`（JSON を読み、ソースは取得元〈`repository`・`site_url`〉で、問題は `content_hash` で upsert し、公開のまま入れる。何度流しても同じ）。挑戦・ユーザーの行は書き出さない。読み上げの音声は移さず、取り込みの後に `generate:audio` を流す。`apps/cron/src/task/README.md` に 2 行足す
 - 完了条件：自分の DB から書き出し、migration だけを流した空の DB に取り込むと、api の `GET /api/passage` に同じ件数・同じ設問が出る。2 回取り込んでも行が増えない。JSON に利用者の情報が無い。export と import の手順の純関数のテスト
 - 依存：なし ／ 並行：✅（migration なし）。本番に流すのはデプロイの後（オーナーか統括。手順は PR 本文に書く）
+- **#363 でマージ済み（2026-12-20 08:19。合格。D222）**。既定は計画を出すだけで、書くのは `--apply --target=<user@host:port/db>` が `DATABASE_URL` と合うときだけ。移す先にある出典は書かず（`differs`。admin で直す）、移す先で公開をやめた問題は `skip`。個人の学習用のライセンスの問題は書き出さない。本番で流す手順は PR 本文と `apps/cron/CLAUDE.md`。手元から PlanetScale への接続はまだ試していないので、初回は計画だけを流して接続先と件数を確かめてから apply する
 
 ### M0-6 学習パスの設計書を O16 に合わせて書き直す（D71 (9)）
 
