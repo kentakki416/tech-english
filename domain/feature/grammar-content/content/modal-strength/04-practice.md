@@ -61,15 +61,15 @@ exercises:
     source: pull_request
     context_ja: PR の説明
     prompt_ja: "この文の意味として正しいものはどれですか。"
-    sentence: "We don't need to support Node.js 22 anymore."
+    sentence: "We don't need to support Node.js 20 anymore."
     choices:
-      - "もう Node.js 22 に対応する必要はない"
-      - "もう Node.js 22 に対応してはいけない"
-      - "まだ Node.js 22 に対応しなければならない"
-      - "Node.js 22 には、もう対応できない"
+      - "もう Node.js 20 に対応する必要はない"
+      - "もう Node.js 20 に対応してはいけない"
+      - "まだ Node.js 20 に対応しなければならない"
+      - "Node.js 20 には、もう対応できない"
     answer: 0
     hint_ja: "「しなければならない ↔ してよい」の表で `do not need to` がある行を探し、`must not` の行とどう違うかを確かめる。次に `not ... anymore` の意味を足して読む。"
-    explanation_ja: "don't need to は「〜する必要が無い」。not ... anymore は「もう〜ない」。対応を続けても止めてもよいが、続ける必要は無い、という意味。「対応してはいけない」は must not（禁止）、「まだ Node.js 22 に対応しなければならない」は反対の意味、「もう対応できない」は cannot（できない）の読み方。"
+    explanation_ja: "don't need to は「〜する必要が無い」。not ... anymore は「もう〜ない」。対応を続けても止めてもよいが、続ける必要は無い、という意味。「対応してはいけない」は must not（禁止）、「まだ Node.js 20 に対応しなければならない」は反対の意味、「もう対応できない」は cannot（できない）の読み方。"
     mistake_ja: "don't need to を「してはいけない」と読みやすい。「必要が無い」と「禁止」は別。"
   - key: value-must-range
     type: fill_blank
