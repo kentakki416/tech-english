@@ -7,17 +7,24 @@ import { Panel } from "@/components/ui/Panel"
 
 import { EFFECT_SAMPLES, type EffectSample } from "./effect-samples"
 
+export const EFFECT_GALLERY_ID = "effects"
+
+/**
+ * 演出の部品の見本 1 つ（EffectSample の id）の札の、ページ内リンクの行き先の id を返す
+ */
+export const buildEffectAnchorId = (sampleId: string): string => `effect-${sampleId}`
+
 /**
  * 演出の部品の見本を、1 つずつカードにして並べる
  */
 export function EffectGallery() {
   return (
-    <section aria-labelledby="effect-gallery-heading" className="mt-12">
+    <section aria-labelledby="effect-gallery-heading" className="mt-12" id={EFFECT_GALLERY_ID}>
       <h2 className="text-base font-semibold text-fg" id="effect-gallery-heading">演出の部品</h2>
       <p className="mt-1 text-sm text-fg-muted">「もう一度」で最初から動かします。</p>
       <ul className="mt-5 grid gap-4 lg:grid-cols-2">
         {EFFECT_SAMPLES.map(sample => (
-          <li key={sample.id}>
+          <li key={sample.id} id={buildEffectAnchorId(sample.id)}>
             <EffectSampleCard sample={sample} />
           </li>
         ))}
