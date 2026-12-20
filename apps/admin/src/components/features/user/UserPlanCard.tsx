@@ -10,6 +10,11 @@ import { EMPTY_VALUE } from "@/libs/format-stats"
 type UserPlan = GetAdminUserResponse["plan"]
 
 /**
+ * 更新を続ける購読の Pro の期限が、今の期間の終わりより後になることの説明。猶予の日数は、api の定数を変えたときに文が古くならないよう書かない
+ */
+const RENEWAL_GRACE_NOTE = "更新を続ける決済の購読では、今の期間の終わりに更新を待つ猶予を足した日時（更新されると延びる）"
+
+/**
  * プラン（plan）の期限（endsAt）の表示を返す。Free は値が無い印（EMPTY_VALUE）、期限の無い Pro は「期限なし」
  */
 const formatPlanEndsAt = (plan: UserPlan["plan"], endsAt: string | null): string => {
@@ -47,7 +52,10 @@ export function UserPlanCard({ plan, planChanges }: { plan: UserPlan, planChange
               {plan.is_promo_pro && <span className="text-theme-xs font-normal text-gray-500 dark:text-gray-400">公開記念の期間だけで Pro</span>}
             </span>
           </PlanItem>
-          <PlanItem label="Pro の期限">{formatPlanEndsAt(plan.plan, plan.ends_at)}</PlanItem>
+          <PlanItem label="Pro の期限">
+            {formatPlanEndsAt(plan.plan, plan.ends_at)}
+            {subscription !== null && <p className="mt-1 text-theme-xs font-normal text-gray-500 dark:text-gray-400">{RENEWAL_GRACE_NOTE}</p>}
+          </PlanItem>
         </dl>
         <div className="mt-5 border-t border-gray-100 pt-5 dark:border-gray-800">
           <h4 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">決済の購読</h4>
@@ -64,11 +72,12 @@ export function UserPlanCard({ plan, planChanges }: { plan: UserPlan, planChange
                 <PlanItem label="支払いの単位">{BILLING_INTERVAL_LABELS[subscription.interval]}</PlanItem>
                 <PlanItem label="今の期間の終わり">{formatDateTime(subscription.current_period_ends_at)}</PlanItem>
                 <PlanItem label="体験の終わり">{subscription.trial_ends_at === null ? EMPTY_VALUE : formatDateTime(subscription.trial_ends_at)}</PlanItem>
-                <PlanItem label="解約の予約">{subscription.cancel_at_period_end ? "あり（期間の終わりで止まる）" : "なし"}</PlanItem>
+                <PlanItem label="解約の予約">{subscription.cancel_at_period_end ? "あり（期間の終わりで購読が止まる）" : "なし"}</PlanItem>
               </dl>
             )}
         </div>
         <h4 className="mt-5 border-t border-gray-100 pt-5 text-theme-sm font-semibold text-gray-800 dark:border-gray-800 dark:text-white/90">プランの変更の履歴（新しい順）</h4>
+        {planChanges.some(change => change.source === "stripe") && <p className="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">変えた後の期限は、その時点の Pro の期限。{RENEWAL_GRACE_NOTE}</p>}
       </div>
       {planChanges.length === 0
         ? <p className="px-5 py-6 text-sm text-gray-500 sm:px-6 dark:text-gray-400">プランの変更はありません</p>
