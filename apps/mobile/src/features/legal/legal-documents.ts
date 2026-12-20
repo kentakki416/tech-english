@@ -16,6 +16,9 @@ export type LegalDocument = {
  */
 const buildLegalDocumentUrl = (slug: LegalDocumentSlug): string => `${env.EXPO_PUBLIC_WEB_URL}/legal/${slug}`
 
+/**
+ * slug は web の `/legal/{slug}` の頁を指すので、slug と名前は web の `legal-documents.ts` と同じにする
+ */
 export const LEGAL_DOCUMENT_BY_SLUG: Record<LegalDocumentSlug, LegalDocument> = {
   "commerce-disclosure": { slug: "commerce-disclosure", title: "特定商取引法に基づく表記", url: buildLegalDocumentUrl("commerce-disclosure") },
   "external-transmission": { slug: "external-transmission", title: "外部送信について", url: buildLegalDocumentUrl("external-transmission") },
@@ -24,7 +27,7 @@ export const LEGAL_DOCUMENT_BY_SLUG: Record<LegalDocumentSlug, LegalDocument> = 
 }
 
 /**
- * 文書を画面に並べるときの順の一覧
+ * 文書を画面に並べるときの順の一覧。web の `legal-documents.ts` と同じ順にする
  */
 export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   LEGAL_DOCUMENT_BY_SLUG.terms,

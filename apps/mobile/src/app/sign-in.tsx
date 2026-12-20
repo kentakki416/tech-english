@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     color: THEME_COLORS.fgFaint,
     fontSize: 11,
     lineHeight: 17,
-    marginTop: 10,
+    marginTop: 16,
     textAlign: "center",
   },
   githubButton: {

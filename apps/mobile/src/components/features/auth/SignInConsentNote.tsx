@@ -28,7 +28,8 @@ export function SignInConsentNote() {
       <ConsentLink document={LEGAL_DOCUMENT_BY_SLUG.terms} />
       <Text style={styles.text}>と</Text>
       <ConsentLink document={LEGAL_DOCUMENT_BY_SLUG.privacy} />
-      <Text style={styles.text}>に同意したものとみなします。</Text>
+      <Text style={styles.text}>に</Text>
+      <Text style={styles.text}>同意したものとみなします。</Text>
     </View>
   )
 }
