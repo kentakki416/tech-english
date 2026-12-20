@@ -29,7 +29,7 @@
 - CI の TFLint が AWS の OIDC の認証の段で落ちている（main でも同じ）。直すのは AWS の操作（D187）
 - #332（M3-C1 第 1 章の下書き）の確認。確認用の画面は統括の作業ツリー（`/private/tmp/claude-501/s/891452563884/scratchpad/eng-10/wt`、DB `tech-english_dev_e10`）で web 5300・api 10380（セッションを閉じると止まる。再開したら立て直す）
 - Q35（上）
-- 公開の前に mobile を Android の実機で 1 回確かめる（#331・M6-1e）。M4-8 は API の費用のため保留
+- 公開の前に mobile を Android の実機で 1 回確かめる（#331・M6-1e）。M4-8 は後回し（O23。アプリの完成を優先）
 
 ## 開いている PR
 
