@@ -6,9 +6,11 @@
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "dev": "dotenvx run -f .env.local -- tsx watch src/index.ts",
+    "export:passages": "dotenvx run -f .env.local -- tsx src/task/export-passages.ts",
     "generate:audio": "dotenvx run -f .env.local -- tsx src/task/generate-audio.ts",
     "generate:questions": "dotenvx run -f .env.local -- tsx src/task/generate-questions.ts",
     "generate:word-audio": "dotenvx run -f .env.local -- tsx src/task/generate-word-audio.ts",
+    "import:passages": "dotenvx run -f .env.local -- tsx src/task/import-passages.ts",
     "import:starter-vocabulary": "dotenvx run -f .env.local -- tsx src/task/import-starter-vocabulary.ts",
     "lint": "eslint 'src/**/*.ts' 'test/**/*.ts'",
     "lint:fix": "eslint 'src/**/*.ts' 'test/**/*.ts' --fix",

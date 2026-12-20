@@ -16,16 +16,11 @@ import { isPassageStatus, type PassageStatus } from "@repo/domain"
 import type {
   ClaimedPassage,
   DraftContent,
-  DraftGlossaryEntry,
   PassageClaim,
   PassageRepository,
 } from "../passage-repository"
 
-/**
- * 用語集の項目の位置（ブロック・開始・終わり）を、insert した項目の id を引くキーの文字列にする（RETURNING の順序に頼らず id を引くため）
- */
-const buildGlossaryPositionKey = (entry: Pick<DraftGlossaryEntry, "blockIndex" | "endOffset" | "startOffset">): string =>
-  `${entry.blockIndex}:${entry.startOffset}:${entry.endOffset}`
+import { buildGlossaryPositionKey } from "./glossary-position-key"
 
 export class DrizzlePassageRepository implements PassageRepository {
   private _db: DrizzleClient

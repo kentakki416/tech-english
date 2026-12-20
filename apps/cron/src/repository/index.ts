@@ -1,5 +1,6 @@
 export * from "./audio-synthesis-usage-repository"
 export * from "./passage-audio-repository"
 export * from "./passage-repository"
+export * from "./passage-transfer-repository"
 export * from "./starter-vocabulary-repository"
 export * from "./word-audio-repository"
