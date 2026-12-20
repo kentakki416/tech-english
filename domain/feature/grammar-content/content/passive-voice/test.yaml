@@ -10,7 +10,7 @@ exercises:
     sentence: "This endpoint ____ in v2 and will be removed in v3."
     choices: ["was deprecated", "deprecated", "deprecates", "is deprecating"]
     answer: 0
-    explanation_ja: "エンドポイントは非推奨に「された」側で、in v2（v2 で）は過去のことなので、過去の受動態 was deprecated。後半の will be removed（v3 で削除される）も受動態。deprecated だけだと「エンドポイントが何かを非推奨にした」という能動態の過去形、deprecates と is deprecating も能動態になる。`Crash fixed.` のように be 動詞を省くのは短いメッセージだけで、`This endpoint` で始まり `and will be removed` と続くふつうの文では省かない。"
+    explanation_ja: "エンドポイントは非推奨に「された」側で、in v2（v2 で）は過去のことなので、過去の受動態 was deprecated。後半の will be removed（v3 で削除される）も受動態。deprecated だけだと「エンドポイントが何かを非推奨にした」という能動態の過去形、deprecates と is deprecating も能動態になる。Crash fixed. のように be 動詞を省くのは短いメッセージだけで、This endpoint で始まり and will be removed と続くふつうの文では省かない。"
     mistake_ja: "deprecated を「非推奨の」という形容詞として覚えていると、be 動詞を付けずに選びやすい。主語の後ろに be 動詞が無ければ、deprecated は能動態の過去形として読まれる。"
   - key: can-be-uploaded
     type: choice
