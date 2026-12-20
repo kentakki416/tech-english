@@ -1280,6 +1280,7 @@ main に入れる PR ではない。設計書は `kentakki416` ブランチの `
 - 範囲：mobile（解答と結果の読み上げの操作。`features/read-aloud/`）。api の `entitlements` を読み、Free は等速の全文だけにする（web の `read-aloud-entitlements.ts` と同じ出し分け。判定は書き写さず api の値で分ける）。Pro の案内のリンクは Q35 まで出さない（M8-4 で決める）
 - 完了条件：Expo の web 表示（幅 390）で、Free（alice）と Pro（`user:set-plan` で付けた bob）の解答の画面のスクリーンショット。公開記念の期間（`PLAN_PROMO_PRO_UNTIL`）では Free の人も全部使える。mobile の typecheck
 - 依存：M5-4（#289） ／ 並行：✅。mobile をストアに出す前にマージする
+- **#358 でマージ済み（2026-12-20 07:52。合格。D216）**。Free の本文の印は読み上げ中の段落の番号の色だけ。Free に錠前のボタンと Pro の案内を出すのは M8-4（Q35 の後）
 
 ### M5-5 プランの画面
 
