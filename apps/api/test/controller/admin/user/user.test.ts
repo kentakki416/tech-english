@@ -11,12 +11,14 @@ import { UserStatsController } from "../../../../src/controller/user/stats"
 import { generateAccessToken } from "../../../../src/lib/jwt"
 import { PackageGrammarContentRepository } from "../../../../src/repository/content/grammar-content-repository"
 import { DrizzleAuthAccountRepository } from "../../../../src/repository/drizzle/auth-account-repository"
+import { DrizzleGrammarProgressRepository } from "../../../../src/repository/drizzle/grammar-progress-repository"
 import { DrizzleLearningRecordRepository } from "../../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleStreakRescueRepository } from "../../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserGoalRepository } from "../../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../../src/repository/drizzle/user-subscription-repository"
 import { DrizzleVocabularyRepository } from "../../../../src/repository/drizzle/vocabulary-repository"
+import { DrizzleWeeklyMissionRepository } from "../../../../src/repository/drizzle/weekly-mission-repository"
 import { adminRouter, mountAdminApi } from "../../../../src/routes/admin-router"
 import { userRouter } from "../../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../../fixture/grammar-catalog"
@@ -27,11 +29,14 @@ import { cleanupTestData, disconnectTestDb, disconnectTestRedis, testDb } from "
 
 const authAccountRepository = new DrizzleAuthAccountRepository(testDb)
 const grammarContentRepository = new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false })
+const grammarProgressRepository = new DrizzleGrammarProgressRepository(testDb)
 const learningRecordRepository = new DrizzleLearningRecordRepository(testDb)
 const streakRescueRepository = new DrizzleStreakRescueRepository(testDb)
 const userGoalRepository = new DrizzleUserGoalRepository(testDb)
 const userRepository = new DrizzleUserRepository(testDb)
+const userSubscriptionRepository = new DrizzleUserSubscriptionRepository(testDb)
 const vocabularyRepository = new DrizzleVocabularyRepository(testDb)
+const weeklyMissionRepository = new DrizzleWeeklyMissionRepository(testDb)
 
 const app = createTestApp()
 
@@ -44,12 +49,14 @@ mountAdminApi(
       detail: new AdminUserDetailController(
         authAccountRepository,
         grammarContentRepository,
+        grammarProgressRepository,
         learningRecordRepository,
         streakRescueRepository,
         userGoalRepository,
         userRepository,
         vocabularyRepository,
-        new DrizzleUserSubscriptionRepository(testDb),
+        userSubscriptionRepository,
+        weeklyMissionRepository,
         null,
       ),
       list: new AdminUserListController(userRepository),
@@ -64,7 +71,19 @@ let adminToken: string
  * 比べる相手のマイページの API（GET /api/user/stats）
  */
 const userApp = createTestApp()
-userApp.use("/api/user", userRouter({ stats: new UserStatsController(grammarContentRepository, learningRecordRepository, streakRescueRepository, userGoalRepository, userRepository) }))
+userApp.use("/api/user", userRouter({
+  stats: new UserStatsController(
+    grammarContentRepository,
+    grammarProgressRepository,
+    learningRecordRepository,
+    streakRescueRepository,
+    userGoalRepository,
+    userRepository,
+    userSubscriptionRepository,
+    weeklyMissionRepository,
+    null,
+  ),
+}))
 attachUnhandledExceptionHandler(userApp)
 
 /**

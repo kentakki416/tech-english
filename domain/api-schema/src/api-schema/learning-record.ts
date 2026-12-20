@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { GOAL_METRICS, MAX_SERIAL_ID, QUESTION_TYPES } from "@repo/domain"
+import { GOAL_METRICS, MAX_SERIAL_ID, QUESTION_TYPES, WEEKLY_MISSION_KINDS } from "@repo/domain"
 
 // ========================================================
 // 共通: 学習記録の部品
@@ -119,6 +119,36 @@ export const getUserStatsResponseSchema = z.object({
    * 正答率が一番低い種類（設問のある種類だけで比べる。設問のある種類が 2 つ未満・すべて同率〈すべて 100% を含む〉なら null）
    */
   weakest_question_type: z.enum(QUESTION_TYPES).nullable(),
+  /**
+   * 今週の週のミッション。今週の課題が決まっていればその数、まだなら今の予定から出した数。予定も今週の課題も無ければ null。
+   * web・mobile を api より先に出しても読めるように、この項目の無い（古い api の）返事も null として読む
+   */
+  weekly_mission: z
+    .object({
+      /**
+       * 今週の課題を達成したか。今週の課題がまだ決まっていない週は、進みが全部の課題に届いていても false（達成は次の活動で書く）
+       */
+      is_completed: z.boolean(),
+      /**
+       * WEEKLY_MISSION_KINDS の順。課題の数が 0 の種類（文法の残りが無い週の文法）は入れない
+       */
+      missions: z.array(
+        z.object({
+          kind: z.enum(WEEKLY_MISSION_KINDS),
+          /**
+           * 今週の数。target で止める
+           */
+          progress: z.number().int(),
+          target: z.number().int(),
+        }),
+      ),
+      /**
+       * 達成で救済が 1 つ増えたか。未達成なら false
+       */
+      rescue_earned: z.boolean(),
+    })
+    .nullable()
+    .default(null),
   /**
    * 今週（月曜〜日曜）の予定と実績。予定が無ければ null
    */

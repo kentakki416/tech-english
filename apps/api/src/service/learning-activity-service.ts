@@ -80,6 +80,10 @@ export type LearningActivityStreakView = {
 export type LearningActivityRewardsView = {
   path: { completedTiles: CompletedTileView[] }
   streak: LearningActivityStreakView
+  /**
+   * この活動で週のミッションを達成したときだけ値（rescueEarned は達成で救済が増えたか）、ほかは null
+   */
+  weeklyMission: Pick<WeeklyMission, "rescueEarned"> | null
   xp: XpAward
 }
 
@@ -87,6 +91,7 @@ type LearningActivityRewardsRepo = {
   learningRecordRepository: LearningRecordRepository
   streakRescueRepository: StreakRescueRepository
   userRepository: UserRepository
+  weeklyMissionRepository: WeeklyMissionRepository
 }
 
 type StreakRescueRecordRepo = {
@@ -221,7 +226,30 @@ const findActivityOccurrence = async (
 }
 
 /**
+ * 活動を、種類と ID をつないだ 1 つの文字列のキー（`{種類}:{ID}`）にする
+ */
+export const buildLearningActivityKey = (activity: LearningActivity): string => {
+  if (activity.kind === "reading_submission") return `${activity.kind}:${activity.attemptId}`
+  if (activity.kind === "vocabulary_review") return `${activity.kind}:${activity.clientReviewId}`
+  return `${activity.kind}:${activity.clientActivityId}`
+}
+
+/**
+ * 活動（activity）が、その学習日（studyDate）の週の週のミッションを達成させたなら、達成で救済が増えたかを返す。行の無い週・未達成の週・ほかの活動で達成した週は null
+ */
+const findWeeklyMissionCompletedBy = async (
+  userId: number,
+  activity: LearningActivity,
+  studyDate: string,
+  repo: LearningActivityRewardsRepo,
+): Promise<Pick<WeeklyMission, "rescueEarned"> | null> => {
+  const mission = await repo.weeklyMissionRepository.findByWeek(userId, getWeekRange(studyDate).start, PRIMARY_READ)
+  return mission?.completedActivityKey === buildLearningActivityKey(activity) ? { rescueEarned: mission.rescueEarned } : null
+}
+
+/**
  * 活動 1 つの報酬（XP と連続学習日数）を返す。今日の最初の活動なら、連続日数の節目・今日増えた救済か・昨日まで続く救済で埋めた日も返す。
+ * この活動で週のミッションを達成したなら、達成で救済が増えたかも返す（週は活動の学習日で決める）。
  * 長文の提出・文法の活動が記録に無ければ 404、単語帳の答えが無ければ XP 0 で返す。ユーザーが無ければ 401。
  * XP は保存せず記録から求めるので、同じ活動について何度呼んでも同じ値を返す。連続日数とその日の最初の学習かは、呼んだ時点の今日（users.timezone）で決まる。
  * 学習パスを読まないので、path.completedTiles はいつも空
@@ -249,7 +277,7 @@ export const getLearningActivityRewards = async (
   const streakSummary = calculateStreakWithRescues({ rescues, studyDates, today })
   const streakWithoutNotice: LearningActivityStreakView = { current: streakSummary.current, earnedRescue: false, isFirstOfDay: false, milestone: null, rescuedDates: [] }
   if (!occurrence) {
-    return ok({ path: { completedTiles: [] }, streak: streakWithoutNotice, xp: createEmptyXpAward() })
+    return ok({ path: { completedTiles: [] }, streak: streakWithoutNotice, weeklyMission: null, xp: createEmptyXpAward() })
   }
 
   const isFirstOfDay = occurrence.studyDate === today
@@ -270,7 +298,8 @@ export const getLearningActivityRewards = async (
       rescuedDates: findRescuedDatesBefore(today, streakSummary.rescuedDates),
     }
     : streakWithoutNotice
-  return ok({ path: { completedTiles: [] }, streak, xp: occurrence.xp })
+  const weeklyMission = await findWeeklyMissionCompletedBy(userId, activity, occurrence.studyDate, repo)
+  return ok({ path: { completedTiles: [] }, streak, weeklyMission, xp: occurrence.xp })
 }
 
 /**
@@ -317,15 +346,6 @@ export const recordStreakRescue = async (
   }))
   if (earned) events.push({ name: "streak_rescue_earned", properties: { streak: streakSummary.current }, source: "api", userId: deps.userId })
   return { earned, events, usedDates }
-}
-
-/**
- * 活動を、種類と ID をつないだ 1 つの文字列のキー（`{種類}:{ID}`）にする
- */
-export const buildLearningActivityKey = (activity: LearningActivity): string => {
-  if (activity.kind === "reading_submission") return `${activity.kind}:${activity.attemptId}`
-  if (activity.kind === "vocabulary_review") return `${activity.kind}:${activity.clientReviewId}`
-  return `${activity.kind}:${activity.clientActivityId}`
 }
 
 /**

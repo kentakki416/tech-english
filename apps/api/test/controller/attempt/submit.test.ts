@@ -6,10 +6,13 @@ import { addDaysToDate, getWeekRange, MAX_QUESTIONS_PER_PASSAGE } from "@repo/do
 
 import { UserStatsController } from "../../../src/controller/user/stats"
 import { PackageGrammarContentRepository } from "../../../src/repository/content/grammar-content-repository"
+import { DrizzleGrammarProgressRepository } from "../../../src/repository/drizzle/grammar-progress-repository"
 import { DrizzleLearningRecordRepository } from "../../../src/repository/drizzle/learning-record-repository"
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserGoalRepository } from "../../../src/repository/drizzle/user-goal-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
+import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/weekly-mission-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { userRouter } from "../../../src/routes/user-router"
 import { buildGrammarCatalogFixture } from "../../fixture/grammar-catalog"
@@ -42,10 +45,14 @@ app.use(
   "/api/user",
   userRouter({ stats: new UserStatsController(
     new PackageGrammarContentRepository({ catalog: buildGrammarCatalogFixture(), includeDrafts: false }),
+    new DrizzleGrammarProgressRepository(testDb),
     learningRecordRepository,
     streakRescueRepository,
     new DrizzleUserGoalRepository(testDb),
     userRepository,
+    new DrizzleUserSubscriptionRepository(testDb),
+    new DrizzleWeeklyMissionRepository(testDb),
+    null,
   ) }),
 )
 attachUnhandledExceptionHandler(app)
@@ -198,6 +205,7 @@ describe("POST /api/attempt/:id/submit", () => {
         rewards: {
           path: { completed_tiles: [] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+          weekly_mission: null,
           xp: {
             breakdown: [
               { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -485,6 +493,7 @@ describe("POST /api/attempt/:id/submit", () => {
       expect(res.body.rewards).toEqual({
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: {
           breakdown: [
             { amount: 5, count: 1, kind: "reading_repeat_submission" },
@@ -637,7 +646,7 @@ describe("POST /api/attempt/:id/submit", () => {
 
 describe("POST /api/attempt/:id/submit（週のミッション）", () => {
   describe("正常系", () => {
-    it("予定のあるユーザーの今週の最初の提出で、その時の予定から課題の数を決めて週のミッションの行を作る（未達成のまま）", async () => {
+    it("予定のあるユーザーの今週の最初の提出で、その時の予定から課題の数を決めて週のミッションの行を作る（未達成のまま。報酬の weekly_mission は null）", async () => {
       const { attempt, glossary, questions, token, user } = await setupAttempt()
       await insertUserGoal(user.id)
 
@@ -647,6 +656,7 @@ describe("POST /api/attempt/:id/submit（週のミッション）", () => {
         .send(buildRequestBody(questions.map((question) => question.id), glossary[0].id))
 
       expect(res.status).toBe(200)
+      expect(res.body.rewards.weekly_mission).toBeNull()
       /**
        * 月・水・金に 30 分（週 90 分）で段 2。文法の残りは fixture の節 2 つと章末テストの 3 つ
        */
@@ -661,7 +671,7 @@ describe("POST /api/attempt/:id/submit（週のミッション）", () => {
       }])
     })
 
-    it("課題の残りが読解 1 つなら、その提出で達成を書き、`weekly_mission` の救済を 1 つ増やす（連続日数の報酬には出さない）", async () => {
+    it("課題の残りが読解 1 つなら、その提出で達成を書き、`weekly_mission` の救済を 1 つ増やす（連続日数の報酬には出さず、報酬と統計の weekly_mission で知らせる）", async () => {
       const { attempt, glossary, questions, token, user } = await setupAttempt()
       await insertUserGoal(user.id)
       const today = formatToday(user.timezone)
@@ -676,6 +686,13 @@ describe("POST /api/attempt/:id/submit（週のミッション）", () => {
 
       expect(res.status).toBe(200)
       expect(res.body.rewards.streak.earned_rescue).toBe(false)
+      expect(res.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
+      const stats = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
+      expect(stats.body.weekly_mission).toEqual({
+        is_completed: true,
+        missions: [{ kind: "reading", progress: 1, target: 1 }, { kind: "vocabulary", progress: 1, target: 1 }],
+        rescue_earned: true,
+      })
       expect(await selectWeeklyMissions(user.id)).toMatchObject([{
         completedActivityKey: `reading_submission:${attempt.id}`,
         completedAt: expect.any(Date),

@@ -12,6 +12,7 @@ import { DrizzleReadingAttemptRepository } from "../../../src/repository/drizzle
 import { DrizzleStreakRescueRepository } from "../../../src/repository/drizzle/streak-rescue-repository"
 import { DrizzleUserRepository } from "../../../src/repository/drizzle/user-repository"
 import { DrizzleUserSubscriptionRepository } from "../../../src/repository/drizzle/user-subscription-repository"
+import { DrizzleWeeklyMissionRepository } from "../../../src/repository/drizzle/weekly-mission-repository"
 import { attemptRouter } from "../../../src/routes/attempt-router"
 import { passageRouter } from "../../../src/routes/passage-router"
 import { createSubmittedAttempt } from "../../fixture/learning-record"
@@ -51,6 +52,7 @@ app.use(
       readingAttemptRepository,
       streakRescueRepository,
       userRepository,
+      new DrizzleWeeklyMissionRepository(testDb),
     ),
     submit: createAttemptSubmitController(),
   }),
@@ -160,6 +162,7 @@ describe("GET /api/attempt/:id", () => {
       expect(res.body.rewards).toEqual({
         path: { completed_tiles: [] },
         streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: {
           breakdown: [
             { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -228,6 +231,7 @@ describe("GET /api/attempt/:id", () => {
       expect(yesterdayRes.body.rewards).toEqual({
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: {
           breakdown: [
             { amount: 10, count: 1, kind: "reading_first_submission" },
@@ -240,6 +244,7 @@ describe("GET /api/attempt/:id", () => {
       expect(todayRes.body.rewards).toEqual({
         path: { completed_tiles: [] },
         streak: { current: 2, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+        weekly_mission: null,
         xp: {
           breakdown: [
             { amount: 5, count: 1, kind: "reading_repeat_submission" },

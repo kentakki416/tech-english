@@ -8,6 +8,7 @@ import { summarizeSessionStreak, summarizeSessionXp } from "@/features/vocabular
 const buildRewards = (xp: LearningActivityRewards["xp"]): LearningActivityRewards => ({
   path: { completed_tiles: [] },
   streak: { current: 3, earned_rescue: false, is_first_of_day: false, milestone: null, rescued_dates: [] },
+  weekly_mission: null,
   xp,
 })
 

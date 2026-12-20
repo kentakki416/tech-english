@@ -80,6 +80,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete", () => {
         rewards: {
           path: { completed_tiles: [ALPHA_ONE_TILE] },
           streak: { current: 1, earned_rescue: false, is_first_of_day: true, milestone: null, rescued_dates: [] },
+          weekly_mission: null,
           xp: {
             breakdown: [
               { amount: 5, count: 1, kind: "grammar_section_completed" },
@@ -257,6 +258,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete（週のミ�
 
       expect(res.status).toBe(200)
       expect(res.body.rewards.streak.earned_rescue).toBe(false)
+      expect(res.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
       expect(await selectWeeklyMissions(user.id)).toMatchObject([{
         completedActivityKey: `grammar_section_completion:${clientActivityId}`,
         completedAt: expect.any(Date),
@@ -268,7 +270,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete（週のミ�
   })
 
   describe("異常系", () => {
-    it("同じ client_activity_id の再送では、達成をもう一度書かず救済も増やさない", async () => {
+    it("同じ client_activity_id の再送では、達成をもう一度書かず救済も増やさない（報酬の weekly_mission は 1 回目と同じ）", async () => {
       const { token, user } = await createTestUser()
       const today = formatToday(user.timezone)
       await insertUserGoal(user.id)
@@ -284,6 +286,7 @@ describe("POST /api/grammar-progress/sections/:section_key/complete（週のミ�
       const res = await completeAlphaOneSection(token, clientActivityId)
 
       expect(res.status).toBe(200)
+      expect(res.body.rewards.weekly_mission).toEqual({ rescue_earned: true })
       expect(await selectWeeklyMissions(user.id)).toEqual([completed])
       expect(await testDb.select().from(streakRescues).where(eq(streakRescues.userId, user.id))).toHaveLength(1)
     })

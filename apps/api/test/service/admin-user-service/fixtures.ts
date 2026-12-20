@@ -1,6 +1,8 @@
 import type { AuthAccountRepository } from "../../../src/repository"
 import { createMockGrammarContentRepository } from "../../fixture/grammar-content-repository-mock"
 import { createMockStreakRescueRepository } from "../../fixture/streak-rescue-repository-mock"
+import { createMockWeeklyMissionRepository } from "../../fixture/weekly-mission-repository-mock"
+import { createMockGrammarProgressRepository } from "../grammar-progress-service/fixtures"
 import {
   createMockLearningRecordRepository,
   createMockUserGoalRepository,
@@ -29,10 +31,12 @@ export const createMockAuthAccountRepository = () => ({
 export const createMockAdminUserRepo = () => ({
   authAccountRepository: createMockAuthAccountRepository(),
   grammarContentRepository: createMockGrammarContentRepository(),
+  grammarProgressRepository: createMockGrammarProgressRepository(),
   learningRecordRepository: createMockLearningRecordRepository(),
   streakRescueRepository: createMockStreakRescueRepository(),
   userGoalRepository: createMockUserGoalRepository(),
   userRepository: createMockUserRepository(),
   userSubscriptionRepository: createMockUserSubscriptionRepository(),
   vocabularyRepository: createMockVocabularyRepository(),
+  weeklyMissionRepository: createMockWeeklyMissionRepository(),
 })

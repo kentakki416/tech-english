@@ -5,12 +5,14 @@ import type {
   AdminUserListItem,
   AuthAccountRepository,
   GrammarContentRepository,
+  GrammarProgressRepository,
   LearningRecordRepository,
   StreakRescueRepository,
   UserGoalRepository,
   UserRepository,
   UserSubscriptionRepository,
   VocabularyRepository,
+  WeeklyMissionRepository,
 } from "../repository"
 
 import { getUserAttempts, getUserCalendar, getUserStats, type UserAttempts, type UserCalendar, type UserStats } from "./learning-record-service"
@@ -19,12 +21,14 @@ import { getVocabularySummary, type VocabularySummary } from "./vocabulary-servi
 type AdminUserRepo = {
   authAccountRepository: AuthAccountRepository
   grammarContentRepository: GrammarContentRepository
+  grammarProgressRepository: GrammarProgressRepository
   learningRecordRepository: LearningRecordRepository
   streakRescueRepository: StreakRescueRepository
   userGoalRepository: UserGoalRepository
   userRepository: UserRepository
   userSubscriptionRepository: UserSubscriptionRepository
   vocabularyRepository: VocabularyRepository
+  weeklyMissionRepository: WeeklyMissionRepository
 }
 
 type AdminUserLearningRecordRepo = { learningRecordRepository: LearningRecordRepository; userRepository: UserRepository }
