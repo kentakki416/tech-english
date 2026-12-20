@@ -67,7 +67,7 @@ describe("VocabularySummaryPanel", () => {
       render(<VocabularySummaryPanel firstCard={undefined} summary={buildSummary()} />)
 
       expect(screen.getByText("単語帳のカードは 200 枚まで")).toBeTruthy()
-      expect(screen.getByText("Pro なら単語帳のカードを何枚でも増やせます")).toBeTruthy()
+      expect(screen.getByText("Pro ならカードの枚数に上限がありません")).toBeTruthy()
       expect(screen.getAllByRole("link").map(link => [link.textContent, link.getAttribute("href")]).slice(0, 2)).toEqual([
         ["はじめる（3 枚）", "/vocabulary/session"],
         ["Pro プランを見る", "/settings/plan?from=vocabulary_limit"],
@@ -93,7 +93,7 @@ describe("VocabularySummaryPanel", () => {
     it("見えたかを数えるのは、区画全体でなく Pro の案内", () => {
       render(<VocabularySummaryPanel firstCard={undefined} summary={buildSummary()} />)
 
-      expect(findObservedElements().map(element => element.textContent)).toEqual(["Pro なら単語帳のカードを何枚でも増やせますPro プランを見る"])
+      expect(findObservedElements().map(element => element.textContent)).toEqual(["Pro ならカードの枚数に上限がありませんPro プランを見る"])
     })
 
     it("Pro の案内が画面の外にある間は upsell_impression を送らず、半分以上が 1 秒以上画面に入ったら 1 回だけ送る", () => {

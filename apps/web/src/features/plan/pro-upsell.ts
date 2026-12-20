@@ -32,7 +32,7 @@ export const LOCKED_CHAPTER_UPSELL: ProUpsell = {
 export const VOCABULARY_CARD_LIMIT_UPSELL: ProUpsell = {
   feature: PLAN_LIMIT_ERROR_CODES.vocabularyCards,
   surface: "vocabulary_limit",
-  text: "Pro なら単語帳のカードを何枚でも増やせます",
+  text: "Pro ならカードの枚数に上限がありません",
 }
 
 export const VOCABULARY_DAILY_REVIEW_LIMIT_UPSELL: ProUpsell = {

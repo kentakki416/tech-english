@@ -42,11 +42,11 @@ describe("buildVocabularyLimitNotices", () => {
 
 describe("findVocabularyLimitUpsell", () => {
   describe("正常系", () => {
-    it("カードの数の上限で止めていれば、カードを何枚でも増やせる Pro の案内を返す", () => {
+    it("カードの数の上限で止めていれば、カードの枚数に上限が無い Pro の案内を返す", () => {
       expect(findVocabularyLimitUpsell({ vocabulary_cards: { limit: 200 }, vocabulary_daily_reviews: null })).toEqual({
         feature: "vocabulary_card_limit",
         surface: "vocabulary_limit",
-        text: "Pro なら単語帳のカードを何枚でも増やせます",
+        text: "Pro ならカードの枚数に上限がありません",
       })
     })
 
