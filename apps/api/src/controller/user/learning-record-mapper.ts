@@ -58,6 +58,7 @@ export const convertUserStatsToResponse = (stats: UserStats): GetUserStatsRespon
       weekly_progress: stats.goal.weeklyProgress,
       weekly_target: stats.goal.weeklyTarget,
     },
+  has_studied: stats.hasStudied,
   no_assist: convertAccuracyToResponse(stats.noAssist),
   recent_attempts: stats.recentAttempts.map(convertLearningRecordAttemptToResponse),
   streak: {

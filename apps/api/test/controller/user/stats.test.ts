@@ -103,6 +103,7 @@ describe("GET /api/user/stats", () => {
           weekly_progress: Math.floor(weeklySeconds / 60),
           weekly_target: 90,
         },
+        has_studied: true,
         no_assist: { accuracy_percent: 100, correct_count: 3, question_count: 3 },
         recent_attempts: [
           {
@@ -215,7 +216,7 @@ describe("GET /api/user/stats", () => {
         .toEqual(expect.arrayContaining([[3, true], [1, false]]))
     })
 
-    it("単語帳だけで続けた日も連続学習日数に入り、累計の学習時間に単語帳の秒数が入る", async () => {
+    it("単語帳だけで続けた日も学習したことに数え、連続学習日数に入り、累計の学習時間に単語帳の秒数が入る", async () => {
       const { token, user } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
       const card = await insertVocabularyCard(user.id, { lemma: "opt out of" })
@@ -225,11 +226,12 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
+      expect(res.body.has_studied).toBe(true)
       expect(res.body.streak).toMatchObject({ current: 2, longest: 2 })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 90 })
     })
 
-    it("文法の節を完了した日も連続学習日数に入り、累計の学習時間に文法の秒数、XP に節の完了と 1 回目の正解が入る（完了した日で今週か決める）", async () => {
+    it("文法の節を完了した日も学習したことに数え、連続学習日数に入り、累計の学習時間に文法の秒数、XP に節の完了と 1 回目の正解が入る（完了した日で今週か決める）", async () => {
       const { token, user } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
       const lastSunday = addDaysToDate(getWeekRange(today).start, -1)
@@ -243,6 +245,7 @@ describe("GET /api/user/stats", () => {
       const res = await request(app).get("/api/user/stats").set("Authorization", `Bearer ${token}`)
 
       expect(res.status).toBe(200)
+      expect(res.body.has_studied).toBe(true)
       expect(res.body.streak.recent_days.at(-1)).toEqual({ date: today, has_studied: true, is_rescued: false })
       expect(res.body.totals).toMatchObject({ attempt_count: 0, study_seconds: 40 + 10 + 50 + 20 })
       expect(res.body.xp).toEqual({ this_week: 5 + 3 * 2, total: 5 + 3 * 2 + 5 + 1 * 2 })
@@ -309,7 +312,7 @@ describe("GET /api/user/stats", () => {
       expect(res.body.xp).toEqual({ this_week: 0, total: 0 })
     })
 
-    it("まだ 1 問も解いていなければ、累計 0・正答率 null・目標 null・最近の挑戦なしで 200", async () => {
+    it("まだ何も学んでいなければ、学習したことが無く、累計 0・正答率 null・目標 null・最近の挑戦なしで 200", async () => {
       const { token } = await createTestUser()
       const today = formatToday("Asia/Tokyo")
 
@@ -318,6 +321,7 @@ describe("GET /api/user/stats", () => {
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
         goal: null,
+        has_studied: false,
         no_assist: { accuracy_percent: null, correct_count: 0, question_count: 0 },
         recent_attempts: [],
         streak: { current: 0, longest: 0, recent_days: expect.any(Array), rescue_earn_interval_days: 7, rescues_available: 0, rescues_max: 2 },
