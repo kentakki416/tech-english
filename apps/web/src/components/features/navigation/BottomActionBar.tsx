@@ -38,6 +38,16 @@ const PLACEMENT_CLASS: Record<BottomActionBarPlacement, string> = defineClassNam
 const PAGE_BOTTOM_BELOW_LG_CLASS = defineClassNames("max-lg:bottom-0 max-lg:bg-canvas/95 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:data-resting:bg-transparent max-lg:data-resting:backdrop-blur-none")
 
 /**
+ * 親の要素が画面の真ん中にある前提で、親の要素の左右の隙間の分だけ外に広げ、同じ分の余白で中身を親の要素の幅にそろえる。
+ * 画面の幅は `100vw` でなく、測った `--bottom-action-bar-viewport-w`（縦のスクロールバーを除いた幅）にする。`100vw` はスクロールバーの幅を含み、
+ * スクロールバーのある窓では区画がその半分だけ右にはみ出して、頁が横にずれるため。`100vw` は測る前（hydration の前）の値
+ */
+const FULL_BLEED_CLASS: Record<StickyBreakpoint, string> = defineClassNames({
+  lg: "max-lg:mx-[calc(50%-var(--bottom-action-bar-viewport-w,100vw)/2)] max-lg:px-[calc(var(--bottom-action-bar-viewport-w,100vw)/2-50%)]",
+  sm: "max-sm:mx-[calc(50%-var(--bottom-action-bar-viewport-w,100vw)/2)] max-sm:px-[calc(var(--bottom-action-bar-viewport-w,100vw)/2-50%)]",
+})
+
+/**
  * 区画が本来の位置にないとき（張り付いている間と hydration の前）だけ、区画の上に後ろの本文を溶かす淡い地を重ねる。24px は本文の 1 行（22.75px）が丸ごと淡くなる高さ
  */
 const FADE_CLASS = defineClassNames("pointer-events-none absolute inset-x-0 bottom-full h-6 bg-linear-to-b opacity-100 group-data-resting:opacity-0 group-data-ready:motion-safe:transition-opacity group-data-ready:motion-safe:duration-[160ms] group-data-ready:motion-safe:ease-out")
@@ -76,6 +86,7 @@ const isInsideFixedLayer = (element: Element): boolean => {
 export function BottomActionBar({
   children,
   className = "",
+  isFullBleed = false,
   placement = "card-above-tab",
   stickyBelow = "sm",
 }: {
@@ -83,10 +94,17 @@ export function BottomActionBar({
   className?: string
 } & (
   /**
-   * card-above-tab が止まる下のタブは 640px 未満にしか無い
+   * card-above-tab が止まる下のタブは 640px 未満にしか無い。カードの中に置くので、画面の端まで広げない
    */
-  | { placement?: "card-above-tab", stickyBelow?: "sm" }
-  | { placement: "page-bottom", stickyBelow?: StickyBreakpoint }
+  | { isFullBleed?: false, placement?: "card-above-tab", stickyBelow?: "sm" }
+  | {
+    /**
+     * 張り付く幅で、区画を画面の左右の端まで広げる（中身は親の要素の幅のまま）
+     */
+    isFullBleed?: boolean
+    placement: "page-bottom"
+    stickyBelow?: StickyBreakpoint
+  }
 )) {
   const barRef = useRef<HTMLDivElement>(null)
 
@@ -122,13 +140,24 @@ export function BottomActionBar({
       if (frame === 0) frame = requestAnimationFrame(updateRestingAttribute)
     }
     /**
+     * 縦のスクロールバーを除いた画面の幅を、区画に `--bottom-action-bar-viewport-w` で書く
+     */
+    const updateViewportWidth = () => {
+      bar.style.setProperty("--bottom-action-bar-viewport-w", `${document.documentElement.clientWidth}px`)
+    }
+    /**
      * 区画の高さを `--bottom-action-bar-h` で親の要素に渡す。中身（エラーの文など）が折り返すと区画の高さが変わるので、固定の値にせず測り直す。
-     * 区画や親の要素の高さが変わると本来の位置も変わるので、張り付いているかも測り直す
+     * 区画や親の要素の高さが変わると本来の位置も変わるので、張り付いているかも測り直す。画面の幅も測り直す
      */
     const remeasureAfterResize = () => {
       parent.style.setProperty("--bottom-action-bar-h", `${bar.offsetHeight}px`)
+      /**
+       * 頁が伸びて縦のスクロールバーが出たときは、window の resize は起きず、親の要素の幅だけが変わる
+       */
+      updateViewportWidth()
       scheduleRestingUpdate()
     }
+    updateViewportWidth()
     updateRestingAttribute()
     /**
      * 最初の判定の見た目を、動きを付ける前に確定させる（レイアウトを読むと確定する）。確定させずに `data-ready` を付けると、
@@ -190,7 +219,7 @@ export function BottomActionBar({
   }, [])
 
   return (
-    <div ref={barRef} className={`${BAR_CLASS[stickyBelow]} ${stickyBelow === "lg" ? PAGE_BOTTOM_BELOW_LG_CLASS : PLACEMENT_CLASS[placement]} ${className}`}>
+    <div ref={barRef} className={`${BAR_CLASS[stickyBelow]} ${stickyBelow === "lg" ? PAGE_BOTTOM_BELOW_LG_CLASS : PLACEMENT_CLASS[placement]} ${isFullBleed ? FULL_BLEED_CLASS[stickyBelow] : ""} ${className}`}>
       <span aria-hidden className={`${FADE_CLASS} ${FADE_HIDDEN_CLASS[stickyBelow]} ${FADE_PLACEMENT_CLASS[placement]}`} />
       {children}
     </div>

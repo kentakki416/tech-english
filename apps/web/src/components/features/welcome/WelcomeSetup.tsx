@@ -107,7 +107,7 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
             </p>
           </section>
         </div>
-        <BottomActionBar className="mx-[calc(50%-50vw)] px-[calc(50vw-50%)] sm:mx-0 sm:flex sm:flex-col sm:items-end sm:px-0 sm:pb-10" placement="page-bottom">
+        <BottomActionBar isFullBleed className="sm:flex sm:flex-col sm:items-end sm:pb-10" placement="page-bottom">
           {errorMessage !== null && <p className="mb-3 text-sm text-wrong" role="alert">{errorMessage}</p>}
           {/**
             * key を分ける。同じ button を type だけ変えて使い回すと、「続ける」を押した同じクリックで送信まで進むため

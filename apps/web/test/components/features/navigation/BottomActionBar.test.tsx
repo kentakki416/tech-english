@@ -2,6 +2,10 @@ import { render, screen } from "@testing-library/react"
 
 import { BottomActionBar } from "@/components/features/navigation/BottomActionBar"
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 describe("BottomActionBar", () => {
   describe("正常系", () => {
     it("mount の後に、張り付いているかの最初の判定（data-resting）と、動きを付ける印（data-ready）を付ける", () => {
@@ -54,6 +58,32 @@ describe("BottomActionBar", () => {
       expect(bar?.className).not.toContain("max-sm:sticky")
       expect(bar?.querySelector("span[aria-hidden]")?.className).toContain("lg:hidden")
     })
+
+    it("isFullBleed の page-bottom は、張り付く幅でだけ、スクロールバーを除いた画面の幅（測った値）で左右の端まで広げる", () => {
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(360)
+
+      render(
+        <>
+          <BottomActionBar isFullBleed placement="page-bottom">
+            <button type="button">もう一度受ける</button>
+          </BottomActionBar>
+          <BottomActionBar isFullBleed placement="page-bottom" stickyBelow="lg">
+            <button type="button">次の問題を解く</button>
+          </BottomActionBar>
+        </>,
+      )
+
+      /**
+       * jsdom はスタイルを計算しないので、幅を決めるクラスと、そのクラスが読む変数で確かめる
+       */
+      const smBar = screen.getByRole("button", { name: "もう一度受ける" }).parentElement
+      const lgBar = screen.getByRole("button", { name: "次の問題を解く" }).parentElement
+      expect(smBar?.style.getPropertyValue("--bottom-action-bar-viewport-w")).toBe("360px")
+      expect(smBar?.className).toContain("max-sm:mx-[calc(50%-var(--bottom-action-bar-viewport-w,100vw)/2)]")
+      expect(smBar?.className).toContain("max-sm:px-[calc(var(--bottom-action-bar-viewport-w,100vw)/2-50%)]")
+      expect(lgBar?.className).toContain("max-lg:mx-[calc(50%-var(--bottom-action-bar-viewport-w,100vw)/2)]")
+      expect(lgBar?.className).not.toContain("max-sm:mx-")
+    })
   })
 
   describe("異常系", () => {
@@ -70,6 +100,22 @@ describe("BottomActionBar", () => {
 
       expect(screen.getByRole("button", { name: "目標を保存" })).toBeTruthy()
       expect(screen.getByRole("form", { name: "目標" }).style.getPropertyValue("--bottom-action-bar-h")).toBe("")
+    })
+
+    it("isFullBleed を付けない区画は、親の要素の外に広げない", () => {
+      render(
+        <>
+          <BottomActionBar placement="page-bottom">
+            <button type="button">もう 1 回</button>
+          </BottomActionBar>
+          <BottomActionBar>
+            <button type="button">開始する</button>
+          </BottomActionBar>
+        </>,
+      )
+
+      expect(screen.getByRole("button", { name: "もう 1 回" }).parentElement?.className).not.toContain("mx-[calc(")
+      expect(screen.getByRole("button", { name: "開始する" }).parentElement?.className).not.toContain("mx-[calc(")
     })
   })
 })

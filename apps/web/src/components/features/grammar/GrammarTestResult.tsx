@@ -142,7 +142,7 @@ export function GrammarTestResult({
       {/**
         * 640px 未満は区画が縦に長く、区画の中のボタンが最初の画面に入らないので、主要ボタンともう一度受けるを画面の下端に張り付かせる
         */}
-      <BottomActionBar className="mx-[calc(50%-50vw)] mt-8 grid grid-cols-2 gap-2 px-[calc(50vw-50%)] sm:hidden" placement="page-bottom">
+      <BottomActionBar isFullBleed className="mt-8 grid grid-cols-2 gap-2 sm:hidden" placement="page-bottom">
         <Button isBlock variant="secondary" onClick={onRetake}>もう一度受ける</Button>
         <ButtonLink isBlock href={actions.primary.href} variant="primary">{actions.primary.label}</ButtonLink>
       </BottomActionBar>

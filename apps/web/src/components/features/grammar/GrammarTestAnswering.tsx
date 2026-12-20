@@ -395,7 +395,7 @@ export function GrammarTestAnswering({
         {/**
           * 640px 未満は 4 択の長い選択肢で下のボタンが画面の外に出るので、画面の下端に張り付かせる
           */}
-        <BottomActionBar className="mx-[calc(50%-50vw)] mt-6 px-[calc(50vw-50%)] sm:mx-0 sm:px-0" placement="page-bottom">
+        <BottomActionBar isFullBleed className="mt-6" placement="page-bottom">
           <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-between">
             <Button disabled={currentIndex === 0 || isSending} size="md" variant="secondary" onClick={() => moveToExercise(currentIndex - 1)}>
               前の問題
