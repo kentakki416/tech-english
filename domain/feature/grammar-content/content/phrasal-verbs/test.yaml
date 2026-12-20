@@ -19,13 +19,13 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "We had to roll back the migration because it locked the `orders` table."
     choices:
-      - "マイグレーションを公開したので、`orders` テーブルがロックされた"
-      - "マイグレーションが `orders` テーブルをロックしたので、マイグレーションを元に戻さなければならなかった"
-      - "`orders` テーブルをロックするために、マイグレーションを元に戻した"
-      - "マイグレーションがロックしたので、`orders` テーブルを消した"
+      - "マイグレーションを公開したので、`orders` テーブルがロックされてしまった"
+      - "マイグレーションが `orders` テーブルをロックしたので、元に戻すしかなかった"
+      - "`orders` テーブルをロックするために、マイグレーションを元に戻すしかなかった"
+      - "マイグレーションがロックしたので、`orders` テーブルを消すしかなかった"
     answer: 1
-    explanation_ja: "roll back は「元に戻す」、had to は「〜しなければならなかった」。because 以下が理由で、it（＝ the migration）が orders テーブルをロックした。「マイグレーションを公開したので」は roll out と取り違えた読み、「ロックするために」は理由と目的が逆、「テーブルを消した」は書かれていない。"
-    mistake_ja: "because の後ろは「理由」。「ロックするために、マイグレーションを元に戻した」のように「〜するために（目的）」と読み違えやすい。"
+    explanation_ja: "roll back は「元に戻す」、had to は「〜しなければならなかった（〜するしかなかった）」。because 以下が理由で、it（＝ the migration）が orders テーブルをロックした。「マイグレーションを公開したので」は roll out と取り違えた読み、「ロックするために」は理由と目的が逆、「テーブルを消すしかなかった」は書かれていない。"
+    mistake_ja: "because の後ろは「理由」。「ロックするために、マイグレーションを元に戻すしかなかった」のように「〜するために（目的）」と読み違えやすい。"
   - key: clean-them-up-test
     type: choice
     source: chat
