@@ -1,5 +1,9 @@
 import type { GrammarExample } from "@repo/api-schema"
 
+import { formatScrollRegionLabel } from "@/libs/format"
+
+import { GRAMMAR_SOURCE_LABELS } from "./grammar-labels"
+
 type ExampleSegments = GrammarExample["en_segments"]
 
 export type ExampleCodeLine = {
@@ -96,3 +100,12 @@ export const buildExampleTextSegments = (segments: ExampleSegments): ExampleText
  * 例文のコードの行のどれかに、英文がそのまま入っているかを返す
  */
 export const isExampleTextInCode = (codeLines: ExampleCodeLine[]): boolean => codeLines.some(line => line.segments !== null)
+
+/**
+ * 例文のコードの箱を読み上げで見分ける名前を、出典の名前と学ぶ部分（en_segments の highlight）の語から「コード：コードのコメント・are cleared」の形で作る
+ */
+export const buildExampleCodeLabel = (example: Pick<GrammarExample, "en_segments" | "source">): string =>
+  formatScrollRegionLabel("コード", [
+    GRAMMAR_SOURCE_LABELS[example.source],
+    ...example.en_segments.filter(segment => segment.highlight).map(segment => segment.text),
+  ])

@@ -1,4 +1,4 @@
-import { buildExampleCodeLines, buildExampleTextSegments, isExampleTextInCode } from "@/features/grammar/grammar-example"
+import { buildExampleCodeLabel, buildExampleCodeLines, buildExampleTextSegments, isExampleTextInCode } from "@/features/grammar/grammar-example"
 
 const SEGMENTS = [
   { highlight: false, text: "Cached tokens " },
@@ -82,5 +82,32 @@ describe("isExampleTextInCode", () => {
   it("英文の入った行が 1 つでもあれば true、無ければ false（コードの後に英文を別に出す）", () => {
     expect(isExampleTextInCode(buildExampleCodeLines({ code: "// Cached tokens are cleared when the user signs out.", en_segments: SEGMENTS }))).toBe(true)
     expect(isExampleTextInCode(buildExampleCodeLines({ code: "clearCache()", en_segments: SEGMENTS }))).toBe(false)
+  })
+})
+
+describe("buildExampleCodeLabel", () => {
+  describe("正常系", () => {
+    it("出典の名前の後に学ぶ部分の語を足し、同じ出典の例文でも名前を分ける", () => {
+      const cachedTokensLabel = buildExampleCodeLabel({ en_segments: SEGMENTS, source: "code_comment" })
+      const retryLabel = buildExampleCodeLabel({
+        en_segments: [{ highlight: false, text: "The request " }, { highlight: true, text: "is retried" }, { highlight: false, text: " three times." }],
+        source: "code_comment",
+      })
+
+      expect(cachedTokensLabel).toBe("コード：コードのコメント・are cleared")
+      expect(retryLabel).toBe("コード：コードのコメント・is retried")
+    })
+
+    it("学ぶ部分が 2 つあれば、どちらも英文の順に足す", () => {
+      const segments = [
+        { highlight: false, text: "Each client needs " },
+        { highlight: true, text: "an API key" },
+        { highlight: false, text: " and " },
+        { highlight: true, text: "a URL" },
+        { highlight: false, text: " for callbacks." },
+      ]
+
+      expect(buildExampleCodeLabel({ en_segments: segments, source: "api_reference" })).toBe("コード：API リファレンス・an API key・a URL")
+    })
   })
 })

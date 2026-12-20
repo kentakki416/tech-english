@@ -36,6 +36,30 @@ describe("LegalMarkdown", () => {
       expect(screen.getByRole("region", { name: "表：項目・内容" }).getAttribute("tabindex")).toBe("0")
     })
 
+    it("見出しの行が同じ表が 2 つはみ出しても、直前の見出しを名前に足して区画を見分けられるようにする", () => {
+      stubScrollAreaWidths({ clientWidth: 300, scrollWidth: 480 })
+      render(<LegalMarkdown markdown={`# プライバシーポリシー
+
+## 1. 運営者
+
+| 項目 | 内容 |
+| --- | --- |
+| 名称 | tech-english |
+
+## 6. 安全管理措置
+
+| 項目 | 内容 |
+| --- | --- |
+| 通信 | TLS で暗号化する |
+`}
+      />)
+
+      expect(screen.getAllByRole("region").map(region => region.getAttribute("aria-label"))).toEqual([
+        "表：1. 運営者・項目・内容",
+        "表：6. 安全管理措置・項目・内容",
+      ])
+    })
+
     it("表のセルの <br> を改行にする", () => {
       render(<LegalMarkdown markdown={MARKDOWN} />)
 

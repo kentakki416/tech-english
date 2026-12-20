@@ -3,6 +3,7 @@ import Image from "next/image"
 import type { GrammarBlock } from "@repo/api-schema"
 
 import { HorizontalScrollArea } from "@/components/ui/HorizontalScrollArea"
+import { listSectionHeadings } from "@/features/grammar/grammar-table"
 import { formatScrollRegionLabel } from "@/libs/format"
 
 import { CODE_FRAME_CLASS, FRAMED_CODE_CLASS } from "./code-frame-class-name"
@@ -16,7 +17,7 @@ import { SentenceDiagram } from "./SentenceDiagram"
 /**
  * 文法の教材のブロック 1 つを、種類（見出し・段落・リスト・表・コード・例文・図・注記）ごとの部品で描く。教材の HTML は差し込まない
  */
-function GrammarBlockView({ block }: { block: GrammarBlock }) {
+function GrammarBlockView({ block, sectionHeading }: { block: GrammarBlock, sectionHeading: string | undefined }) {
   /**
    * default を書かないので、ブロックの種類が増えると型エラーで気付ける
    */
@@ -30,7 +31,7 @@ function GrammarBlockView({ block }: { block: GrammarBlock }) {
   case "list":
     return <GrammarList className="mt-4 space-y-1.5 pl-6 text-base leading-[1.9] text-ink" items={block.items} ordered={block.ordered} />
   case "table":
-    return <GrammarTable header={block.header} rows={block.rows} />
+    return <GrammarTable header={block.header} rows={block.rows} sectionHeading={sectionHeading} />
   case "code":
     return (
       <div className="relative mt-5">
@@ -66,5 +67,6 @@ function GrammarBlockView({ block }: { block: GrammarBlock }) {
  * 文法の節の本文を、教材のブロックの順に上から描く
  */
 export function GrammarBlocks({ blocks }: { blocks: GrammarBlock[] }) {
-  return blocks.map((block, index) => <GrammarBlockView key={index} block={block} />)
+  const sectionHeadings = listSectionHeadings(blocks)
+  return blocks.map((block, index) => <GrammarBlockView key={index} block={block} sectionHeading={sectionHeadings[index]} />)
 }
