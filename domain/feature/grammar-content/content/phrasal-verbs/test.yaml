@@ -19,13 +19,13 @@ exercises:
     prompt_ja: "この文の意味として正しいものはどれですか。"
     sentence: "We had to roll back the migration because it locked the `orders` table."
     choices:
-      - "マイグレーションを公開したので、`orders` テーブルがロックされた"
-      - "マイグレーションが `orders` テーブルをロックしたので、マイグレーションを元に戻さなければならなかった"
-      - "`orders` テーブルをロックするために、マイグレーションを元に戻した"
-      - "マイグレーションがロックしたので、`orders` テーブルを消した"
+      - "マイグレーションを公開したので、`orders` テーブルがロックされてしまった"
+      - "マイグレーションが `orders` テーブルをロックしたので、元に戻すしかなかった"
+      - "`orders` テーブルをロックするために、マイグレーションを元に戻すしかなかった"
+      - "マイグレーションがロックしたので、`orders` テーブルを消すしかなかった"
     answer: 1
-    explanation_ja: "roll back は「元に戻す」、had to は「〜しなければならなかった」。because 以下が理由で、it（＝ the migration）が orders テーブルをロックした。「マイグレーションを公開したので」は roll out と取り違えた読み、「ロックするために」は理由と目的が逆、「テーブルを消した」は書かれていない。"
-    mistake_ja: "because の後ろは「理由」。「ロックするために、マイグレーションを元に戻した」のように「〜するために（目的）」と読み違えやすい。"
+    explanation_ja: "roll back は「元に戻す」、had to は「〜しなければならなかった（〜するしかなかった）」。because 以下が理由で、it（＝ the migration）が orders テーブルをロックした。「マイグレーションを公開したので」は roll out と取り違えた読み、「ロックするために」は理由と目的が逆、「テーブルを消すしかなかった」は書かれていない。"
+    mistake_ja: "because の後ろは「理由」。「ロックするために、マイグレーションを元に戻すしかなかった」のように「〜するために（目的）」と読み違えやすい。"
   - key: clean-them-up-test
     type: choice
     source: chat
@@ -33,7 +33,7 @@ exercises:
     sentence: "The old logs take up a lot of space. Let's ____."
     choices: ["clean up them", "them clean up", "cleaning up them", "clean them up"]
     answer: 3
-    explanation_ja: "clean up（片付ける）の目的語が代名詞の them なので、clean と up の間に挟む。Let's の後ろは動詞の原形なので cleaning は置けない。前の文の take up（〈場所を〉取る）も句動詞。"
+    explanation_ja: "clean up（片付ける）の目的語が代名詞の them なので、clean と up の間に挟む。clean up them は代名詞の位置が誤り、them clean up は Let's のすぐ後ろに動詞が来ていない。Let's の後ろは動詞の原形なので、cleaning も置けない。前の文の take up（〈場所を〉取る）も句動詞。"
     mistake_ja: "名詞のときの語順（clean up the logs）のまま、clean up them としやすい。it / them は間に挟む。"
   - key: connection-timed-out
     type: choice
@@ -51,7 +51,7 @@ exercises:
     sentence: "You need to ____ again after you change your password."
     choices: ["login", "logging in", "log in", "logged in"]
     answer: 2
-    explanation_ja: "need to の後ろには動詞の原形が来る。「ログインする」という動詞は 2 語の log in。login（1 語）は名詞・形容詞の形、logging in と logged in は to の後ろに置けない形。"
+    explanation_ja: "need to の後ろには動詞の原形が来る。書き言葉の決まり（多くのスタイルガイド）では、「ログインする」という動詞は 2 語の log in と書く。login（1 語）は名詞・形容詞の形、logging in と logged in は to の後ろに置けない形。"
     mistake_ja: "画面の文言で login を動詞のように使っている例を見かけるので、login を選びやすい。自分で書くときは、動詞は log in と書く。"
   - key: fell-back-fill
     type: fill_blank

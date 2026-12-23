@@ -51,10 +51,10 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 }
 
 /**
- * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と問題一覧への案内）、
+ * 単語帳のトップの区画を出す。今日の復習と新しい単語の数と、1 回分を始めるボタン（今日の分が終わっていれば次の復習の日と読解の一覧への案内）、
  * 最初のカードの見本、復習中・覚えた単語の数と単語の一覧へのリンク、復習の間隔を並べる。新しい単語を 1 日の上限まで出し終えた日は、明日また出ることを添える。
  * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内と、区画の最後に Pro の案内を出す。
- * 単語が 1 つも無ければ、単語の増やし方と問題一覧への案内だけを出す
+ * 単語が 1 つも無ければ、単語の増やし方と読解の一覧への案内だけを出す
  */
 export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: VocabularyCard | undefined, summary: GetVocabularySummaryResponse }) {
   const todayCardCount = Math.min(countTodayVocabularyCards(summary), VOCABULARY_SESSION_SIZE)
@@ -74,7 +74,7 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
             <br />
             解答中に単語をタップして意味を調べると、その単語から先に出ます。
           </p>
-          <ButtonLink className="mt-5" href="/passages">問題一覧へ</ButtonLink>
+          <ButtonLink className="mt-5" href="/passages">読解の一覧へ</ButtonLink>
         </div>
       </section>
     )
@@ -121,12 +121,12 @@ export function VocabularySummaryPanel({ firstCard, summary }: { firstCard: Voca
                 * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                 */}
               <ButtonLink className="mt-5" href="/passages" variant="secondary">
-                {summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
+                {summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "読解の一覧へ" : "問題を解いて単語を増やす"}
               </ButtonLink>
             </>
           )}
           {/**
-            * 読解の上限の案内と同じく、無料でできること（1 回分・問題一覧）の後に控えめに出す
+            * 読解の上限の案内と同じく、無料でできること（1 回分・読解の一覧）の後に控えめに出す
             */}
           {limitUpsell && (
             <div className="mt-6 border-t border-line pt-5">

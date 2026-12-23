@@ -143,7 +143,7 @@ describe("describeEmptyVocabularyWordList", () => {
     it("まだ出ていない単語が無ければ、問題を解いて単語を増やす案内", () => {
       expect(describeEmptyVocabularyWordList("new")).toEqual({
         actionHref: "/passages",
-        actionLabel: "問題一覧へ",
+        actionLabel: "読解の一覧へ",
         body: "問題を解くと、読んだ本文の単語と調べた単語がここに並びます。",
         title: "まだ出ていない単語はありません",
       })

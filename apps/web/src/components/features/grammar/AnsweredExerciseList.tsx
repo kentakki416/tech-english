@@ -1,14 +1,41 @@
-import type { GrammarPublicExercise } from "@repo/api-schema"
+import { Fragment } from "react"
+
+import type { GrammarAnswerResponse, GrammarPublicExercise } from "@repo/api-schema"
 
 import type { ExerciseRecord } from "@/features/grammar/exercise-flow"
-import { describeGrammarAnswer } from "@/features/grammar/exercise-text"
+import { describeGrammarAnswer, fillBlanksWithCorrectAnswer, type SentenceExercise } from "@/features/grammar/exercise-text"
 
+import { ExerciseBlank } from "./ExerciseBlank"
 import { GrammarInlineText } from "./GrammarInlineText"
 import { ResultMark } from "./ResultMark"
 
 /**
- * 答えた問題の一覧を、開閉（「答えた問題 n」）の中に records の順（節の順）で出す。問題ごとに 1 回目の正誤（2 回以上答えたら最後の正誤も）・問い・自分の答え・正しい答え・解説を、
- * 答えたときに受けた結果から描き、新しく取得しない。records が空なら何も出さない
+ * 問題の文を、正しい答えの語を正解の色の空所に入れて描く。正しい答えを空所ごとに分けられなければ、文をそのまま（空所は ____ のまま）描く
+ */
+function CorrectAnswerSentence({
+  correctAnswer,
+  exercise,
+}: {
+  correctAnswer: GrammarAnswerResponse
+  exercise: SentenceExercise
+}) {
+  const { blanks, firstSegment } = fillBlanksWithCorrectAnswer({ correctAnswer, exercise })
+  return (
+    <p className="font-reading text-[15px]" lang="en">
+      <GrammarInlineText text={firstSegment} />
+      {blanks.map(({ segmentAfter, word }, blankIndex) => (
+        <Fragment key={blankIndex}>
+          <ExerciseBlank isCompact tone="correct" word={word} />
+          <GrammarInlineText text={segmentAfter} />
+        </Fragment>
+      ))}
+    </p>
+  )
+}
+
+/**
+ * 答えた問題の一覧を、開閉（「答えた問題 n」）の中に records の順（節の順）で出す。問題ごとに 1 回目の正誤（2 回以上答えたら最後の正誤も）・問い・
+ * 正しい答えを空所に入れた文・自分の答え・正しい答え・解説を、答えたときに受けた結果から描き、新しく取得しない。records が空なら何も出さない
  */
 export function AnsweredExerciseList({
   choiceOrders,
@@ -42,9 +69,7 @@ export function AnsweredExerciseList({
                 )}
               </p>
               <p className="font-bold"><GrammarInlineText text={exercise.prompt_ja} /></p>
-              {exercise.type !== "reorder" && (
-                <p className="font-reading text-[15px]" lang="en"><GrammarInlineText text={exercise.sentence} /></p>
-              )}
+              {exercise.type !== "reorder" && <CorrectAnswerSentence correctAnswer={record.last_result.correct_answer} exercise={exercise} />}
               <p>
                 <span className="text-fg-muted">あなたの答え：</span>
                 <GrammarInlineText text={describeGrammarAnswer({ answer: record.last_answer, choiceOrder, exercise })} />

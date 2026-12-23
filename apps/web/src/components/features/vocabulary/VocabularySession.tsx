@@ -71,7 +71,7 @@ function SessionTopBar({
 
 /**
  * 今日の復習のカードが無いときの画面を出す。次の復習の日（あれば）と、新しい単語が明日また出るか問題を解くと増えるかを伝え、
- * Free の上限で止めた日は上限の案内（blockingLimits から作る）を出して、問題一覧へ行くボタンと単語帳のトップへのボタンを並べる
+ * Free の上限で止めた日は上限の案内（blockingLimits から作る）を出して、読解の一覧へ行くボタンと単語帳のトップへのボタンを並べる
  */
 function SessionDone({
   blockingLimits,
@@ -99,7 +99,7 @@ function SessionDone({
       </p>
       {buildVocabularyLimitNotices(blockingLimits).map(notice => <VocabularyLimitNotice key={notice.heading} className="mt-4" notice={notice} />)}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <ButtonLink href="/passages">{isNewWordStopped ? "問題一覧へ" : "問題を解く"}</ButtonLink>
+        <ButtonLink href="/passages">{isNewWordStopped ? "読解の一覧へ" : "問題を解く"}</ButtonLink>
         <ButtonLink href="/vocabulary" variant="secondary">単語帳のトップへ</ButtonLink>
       </div>
     </div>
