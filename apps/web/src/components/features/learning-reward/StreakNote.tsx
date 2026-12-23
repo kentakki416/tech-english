@@ -6,7 +6,7 @@ import { describeStreakDay } from "@/features/learning-reward/completion-reactio
  */
 export function StreakNote({ days }: { days: number }) {
   return (
-    <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-fg">
+    <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-fg">
       <span aria-hidden className="size-2.5 rounded-full bg-primary shadow-glow-primary-sm motion-safe:animate-lamp-on" style={{ animationDelay: "var(--completion-delay, 0ms)" }} />
       <span className="font-display text-base font-extrabold whitespace-nowrap tabular-nums">{describeStreakDay(days)}</span>
       <span className="text-xs text-fg-muted [word-break:auto-phrase]">今日の学習を記録しました</span>
