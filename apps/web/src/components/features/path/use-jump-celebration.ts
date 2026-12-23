@@ -188,7 +188,8 @@ export function useJumpCelebration({
     /**
      * 演出を最初から最後まで進める。先に塗るだけの前へ進むマスを塗り、1 歩ずつ跳ばすかその場で塗り（溜まった取り残しのマスは、その場で塗る歩の前にまとめて塗り）、
      * ユニットを終えた歩では籠が開くのを待つ。
-     * 塗るマス・ルミが着くマスと跳ぶ間の頭・ユニットを終える歩の籠が画面に入らないときは、その歩の前に画面を送り、籠の演出の後と最後に戻す。
+     * 塗るマス・ルミが着くマスと跳ぶ間の頭・ユニットを終える歩の籠が画面に入らないときは、その歩の前に画面を送り（動きを減らす設定で送り直すときは REDUCED_HOLD_MS 止めてから）、
+     * 籠の演出の後と最後に戻す。
      * 終わったら最後の状態に描き直し、演出したマスを記録する（跳んでユニットを終えて止まったときは、喜ぶ絵をしばらく残してから待機の絵に替える）
      */
     const playCelebration = async () => {
@@ -222,10 +223,15 @@ export function useJumpCelebration({
           board,
           instantTileKeys: instantStrandedTileKeys,
           isCompletingUnit: completesUnit,
-          jump: step.isInPlace ? null : { hasArc: !isReduced, toTileKey: step.toTileKey },
+          isReduced,
+          jump: step.isInPlace ? null : { toTileKey: step.toTileKey },
           tileKey: step.fromTileKey,
         })
         if (revealTarget !== null) {
+          /**
+           * 動きを減らす設定では画面がすぐに移るので、前の歩のために送った画面を送り直す前に止め、前の歩で塗ったマスを見せる
+           */
+          if (isReduced && scrollYBeforeReveal !== null) await waitUnlessSkipped(REDUCED_HOLD_MS)
           scrollYBeforeReveal ??= window.scrollY
           await Promise.race([scrollWindowTo({ isInstant: isReduced, top: revealTarget }), skipped])
           if (isCancelled || isSkipping) break

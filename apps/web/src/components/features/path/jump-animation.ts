@@ -267,16 +267,22 @@ export const waitForCageOpen = (board: HTMLElement, tileKey: string): Promise<vo
 }
 
 /**
+ * ボードのルミが from から to へ跳ぶ間に、絵の上端が始点から最も上がる高さ（px）を返す
+ */
+export const calculatePathLumiJumpRise = ({ from, to }: { from: TilePoint, to: TilePoint }): number =>
+  calculateLumiJumpRise({
+    headHeight: LUMI_GROUND_RATIO * PATH_LUMI_SIZE,
+    keyframes: buildLumiJumpKeyframes(calculateJumpVector({ from, to })),
+  })
+
+/**
  * ルミが fromTile から toTile へ跳ぶ間の頭の最高点（画面の上からの px。top）と、頭を見せてよい上端（allowedTop。上のバーの下端から LUMI_APEX_TOP_GAP 下）を、
  * 画面の要素から測って返す。ルミが無ければ undefined
  */
 const readLumiApex = ({ board, fromTile, toTile }: { board: HTMLElement, fromTile: HTMLElement, toTile: HTMLElement }): { allowedTop: number, top: number } | undefined => {
   const mover = queryLumiPart(board, "mover")
   if (!mover) return undefined
-  const rise = calculateLumiJumpRise({
-    headHeight: LUMI_GROUND_RATIO * PATH_LUMI_SIZE,
-    keyframes: buildLumiJumpKeyframes(calculateJumpVector({ from: readStandPoint(fromTile), to: readStandPoint(toTile) })),
-  })
+  const rise = calculatePathLumiJumpRise({ from: readStandPoint(fromTile), to: readStandPoint(toTile) })
   /**
    * 上のバーは 640px 以上では出さず（display: none）、大きさが 0 になる
    */
@@ -289,23 +295,25 @@ const readLumiApex = ({ board, fromTile, toTile }: { board: HTMLElement, fromTil
 
 /**
  * 1 歩で塗るマス（tileKey）とその前にまとめて塗るマス（instantTileKeys）と、isCompletingUnit なら tileKey のユニットの籠が開くところと、
- * ルミが跳ぶ歩（jump）なら着くマスと跳ぶ間の頭の最高点を見せるスクロールの位置を、画面の要素から測って返す。
+ * ルミが跳ぶ歩（jump）なら着くマスと跳ぶ間の頭の最高点（動きを減らす設定では弧を描かないので数えない）を見せるスクロールの位置を、画面の要素から測って返す。
  * それらが画面（上下のバーと縮めた帯の scroll-margin を除く。ルミの頭は上のバーの下まで）に入っている・tileKey のマスが無いときは null
  */
 export const readStepRevealTarget = ({
   board,
   instantTileKeys,
   isCompletingUnit,
+  isReduced,
   jump,
   tileKey,
 }: {
   board: HTMLElement
   instantTileKeys: string[]
   isCompletingUnit: boolean
+  isReduced: boolean
   /**
-   * ルミが跳ぶ歩なら、着くマス（toTileKey。その場で跳ぶときは null）と、弧を描いて跳ぶか（hasArc。動きを減らす設定では描かない）
+   * ルミが跳ぶ歩なら、着くマス（toTileKey。その場で跳ぶときは null）
    */
-  jump: { hasArc: boolean, toTileKey: string | null } | null
+  jump: { toTileKey: string | null } | null
   tileKey: string
 }): number | null => {
   const tile = queryTile(board, tileKey)
@@ -316,10 +324,11 @@ export const readStepRevealTarget = ({
   const tileStyle = getComputedStyle(tile)
   return calculateStepRevealTarget({
     cage: cage?.getBoundingClientRect() ?? null,
+    isCageOpening: !isReduced,
     jump: jump === null
       ? undefined
       : {
-        apex: jump.hasArc ? readLumiApex({ board, fromTile: tile, toTile: landingTile }) : undefined,
+        apex: isReduced ? undefined : readLumiApex({ board, fromTile: tile, toTile: landingTile }),
         landing: landingTile.getBoundingClientRect(),
       },
     maxScrollY: document.documentElement.scrollHeight - window.innerHeight,

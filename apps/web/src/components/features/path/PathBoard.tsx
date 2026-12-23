@@ -2,6 +2,7 @@
 
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
+import { calculatePathLumiJumpRise } from "@/components/features/path/jump-animation"
 import { PathConnectors } from "@/components/features/path/PathConnectors"
 import { PathLockedTileCard } from "@/components/features/path/PathLockedTileCard"
 import { PathLumi } from "@/components/features/path/PathLumi"
@@ -12,10 +13,9 @@ import { PathUnitHeader } from "@/components/features/path/PathUnitHeader"
 import { PathUnitStickyBand } from "@/components/features/path/PathUnitStickyBand"
 import { useElementWidth } from "@/components/features/path/use-element-width"
 import { type AcknowledgeCelebrationsAction, useJumpCelebration } from "@/components/features/path/use-jump-celebration"
-import { LUMI_GROUND_RATIO, type LumiPose } from "@/components/ui/lumi-poses"
+import type { LumiPose } from "@/components/ui/lumi-poses"
 import type { HomePrimaryAction } from "@/features/home/home-state"
 import { countDisplayedCompletedTiles, resolveCageState, resolveDisplayedTileState } from "@/features/path/jump-sequence"
-import { buildLumiJumpKeyframes, calculateJumpVector, calculateLumiJumpRise } from "@/features/path/lumi-jump-keyframes"
 import {
   buildNextCardEyebrow,
   buildTileAriaLabel,
@@ -35,15 +35,14 @@ import {
   calculateTrackHeight,
   buildNextCardTrackMargin,
   findStuckUnitKey,
+  HIGHEST_JUMP_DY,
   isCardCoveredByNotice,
   LUMI_APEX_TOP_GAP,
   NEXT_CARD_BELOW_SPACE,
   NEXT_CARD_FOOTER_SPACE,
   NEXT_CARD_SIDE_SPACE,
-  PATH_LUMI_SIZE,
   resolveLumiStand,
   resolveTileOffset,
-  TILE_SPACING,
   type VerticalSpan,
 } from "@/features/path/path-layout"
 import { bottomNoticeStore } from "@/libs/bottom-notice"
@@ -54,17 +53,9 @@ const HINT_DURATION_MS = 2500
 const CARD_BOTTOM_GAP = 16
 
 /**
- * ユニットの中でいちばん高く上がるのは、足の位置がほかのマスより下にある報酬のマスへの跳び
- */
-const HIGHEST_JUMP_DY = TILE_SPACING + resolveLumiStand({ isReward: true, offset: 0 }).y - resolveLumiStand({ isReward: false, offset: 0 }).y
-
-/**
  * 跳ぶと頭が始点より上がるので、その最高点の上にも LUMI_APEX_TOP_GAP 空けて上のバーに隠さない
  */
-const LUMI_TOP_GAP = Math.ceil(calculateLumiJumpRise({
-  headHeight: LUMI_GROUND_RATIO * PATH_LUMI_SIZE,
-  keyframes: buildLumiJumpKeyframes(calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: HIGHEST_JUMP_DY } })),
-})) + LUMI_APEX_TOP_GAP
+const LUMI_TOP_GAP = Math.ceil(calculatePathLumiJumpRise({ from: { x: 0, y: 0 }, to: { x: 0, y: HIGHEST_JUMP_DY } })) + LUMI_APEX_TOP_GAP
 
 /**
  * カードの置き場所（ボードの列の幅で横か下か）と下の段の有無（1024px 以上では出さない）で、トラックの下に足す空きを CSS で選ぶ

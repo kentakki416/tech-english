@@ -45,12 +45,12 @@ export const LUMI_LIFT = 20
  */
 export const PATH_LUMI_SIZE = 84
 
+export const PATH_LUMI_HEAD_HEIGHT = 77
+
 /**
- * 跳ぶ間のルミの頭の最高点を、上のバーの下端からこれだけ離す
+ * 跳ぶ間のルミの頭の最高点の上に空ける高さ
  */
 export const LUMI_APEX_TOP_GAP = 8
-
-export const PATH_LUMI_HEAD_HEIGHT = 77
 
 /**
  * 次の 1 マスのカードが最後のマスに付いたとき、トラックの下端からはみ出す分。マスの下に出すとき（BELOW）とマスの横に出すとき（SIDE）、
@@ -162,6 +162,11 @@ export const resolveLumiStand = ({ isReward, offset }: { isReward: boolean, offs
   if (!isReward) return { x: 0, y: -LUMI_LIFT }
   return { x: resolveCageSide(offset) === "left" ? REWARD_LUMI_STAND.x : -REWARD_LUMI_STAND.x, y: REWARD_LUMI_STAND.y }
 }
+
+/**
+ * ユニットの中で最も大きい下への跳びの縦の移動。足の位置がほかのマスより下にある報酬のマスへの跳び
+ */
+export const HIGHEST_JUMP_DY = TILE_SPACING + resolveLumiStand({ isReward: true, offset: 0 }).y - resolveLumiStand({ isReward: false, offset: 0 }).y
 
 /**
  * 報酬のマスの中心から、蛍籠を置く位置へのずれを返す。籠を置く側（resolveCageSide）で左右を変える
@@ -307,11 +312,12 @@ const isSpanInside = (span: VerticalSpan, visible: VerticalSpan): boolean => spa
 /**
  * 1 歩で塗るマス（tile。まとめて塗るマスを含めた範囲）と、ユニットを終える歩なら籠（cage）が開くところと、跳ぶ歩ならルミが着くマス（jump.landing）と跳ぶ間の頭の最高点（jump.apex）を
  * 見せるスクロールの位置を返す。マスと籠と着くマスが見える範囲（visible。上下のバーと縮めた帯を除いた画面）に入り、頭が apex.allowedTop より下にあれば null。
- * 入っていなければ、マスと籠の上に出る開く動きと跳ぶところを合わせた範囲を見える範囲の中ほどに置く。入りきらなければ、頭と塗るマスと籠を見せたまま着くマスをできるだけ見せ、
+ * 入っていなければ、マスと籠（isCageOpening なら籠の上に出る開く動きも）と跳ぶところを合わせた範囲を見える範囲の中ほどに置く。入りきらなければ、頭と塗るマスと籠を見せたまま着くマスをできるだけ見せ、
  * それも入らなければ塗るマスと籠だけを中ほどに置き、それも入りきらなければ下端をそろえて籠の側を見せる。位置は 0〜maxScrollY に収め、収めた結果が今の位置と同じなら null
  */
 export const calculateStepRevealTarget = ({
   cage,
+  isCageOpening,
   jump,
   maxScrollY,
   scrollY,
@@ -319,6 +325,10 @@ export const calculateStepRevealTarget = ({
   visible,
 }: {
   cage: VerticalSpan | null
+  /**
+   * 籠が開く動きをするか（動きを減らす設定では開く動きをしない）
+   */
+  isCageOpening: boolean
   jump?: { apex?: { allowedTop: number, top: number }, landing: VerticalSpan }
   maxScrollY: number
   scrollY: number
@@ -328,7 +338,7 @@ export const calculateStepRevealTarget = ({
   const apex = jump?.apex
   const isJumpInside = jump === undefined || (isSpanInside(jump.landing, visible) && (apex === undefined || apex.top >= apex.allowedTop))
   if (isSpanInside(tile, visible) && (cage === null || isSpanInside(cage, visible)) && isJumpInside) return null
-  const stepTop = cage === null ? tile.top : Math.min(cage.top - CAGE_OPEN_OVERFLOW, tile.top)
+  const stepTop = cage === null ? tile.top : Math.min(cage.top - (isCageOpening ? CAGE_OPEN_OVERFLOW : 0), tile.top)
   const stepBottom = cage === null ? tile.bottom : Math.max(cage.bottom, tile.bottom)
   /**
    * それぞれの範囲の下端を見せるのに要る最小の送り（min）と、上端を見せたままにできる最大の送り（max）
