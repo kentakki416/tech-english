@@ -51,7 +51,7 @@ const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, lab
     formatCell: ({ vocabulary_card_limit: cardLimit, vocabulary_daily_review_limit: dailyReviewLimit }) => {
       const limitLabels = [
         cardLimit === null ? null : `カード ${cardLimit}\u00a0枚`,
-        dailyReviewLimit === null ? null : `復習 1\u00a0日 ${dailyReviewLimit}\u00a0枚`,
+        dailyReviewLimit === null ? null : `復習\u00a01\u00a0日 ${dailyReviewLimit}\u00a0枚`,
       ].filter((limitLabel): limitLabel is string => limitLabel !== null)
       return limitLabels.length === 0 ? "無制限" : `${limitLabels.join("・")}まで`
     },

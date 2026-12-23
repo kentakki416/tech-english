@@ -203,7 +203,7 @@ describe("buildPlanComparisonRows", () => {
           note: "解き直しと再開は数えません",
         },
         {
-          cells: [{ plan: "free", text: "カード 200\u00a0枚・復習 1\u00a0日 20\u00a0枚まで" }, { plan: "pro", text: "無制限" }],
+          cells: [{ plan: "free", text: "カード 200\u00a0枚・復習\u00a01\u00a0日 20\u00a0枚まで" }, { plan: "pro", text: "無制限" }],
           label: "単語帳",
           note: "定着した単語は数えません。新しい単語が 1\u00a0日に出る数は、Free と Pro で同じです",
         },
@@ -233,7 +233,7 @@ describe("buildPlanComparisonRows", () => {
     it("単語帳の上限が片方だけなら、その上限だけを出す", () => {
       const rows = buildPlanComparisonRows([{ entitlements: { ...FREE_ENTITLEMENTS, vocabulary_card_limit: null }, plan: "free" }])
 
-      expect(rows.find((row) => row.label === "単語帳")?.cells).toEqual([{ plan: "free", text: "復習 1\u00a0日 20\u00a0枚まで" }])
+      expect(rows.find((row) => row.label === "単語帳")?.cells).toEqual([{ plan: "free", text: "復習\u00a01\u00a0日 20\u00a0枚まで" }])
     })
 
     it("読み上げは、api が使えると返した使い方だけを並べる", () => {
