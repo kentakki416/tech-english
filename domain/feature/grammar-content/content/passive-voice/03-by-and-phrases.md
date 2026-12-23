@@ -51,7 +51,7 @@ exercises:
     sentence: "This token ____ to authenticate requests to the API."
     choices: ["uses", "is using", "used", "is used"]
     answer: 3
-    hint_ja: "トークンが「使う」側か「使われる」側かを先に決める。「is used to と be used to は別もの」の表の 3 つの形を見比べ、和文の「使われる」に当たる形に be 動詞が要るかを確かめる。"
+    hint_ja: "トークンが「使う」側か「使われる」側かを先に決める。この節の最後の見出しの表の 3 つの形を見比べ、和文の「使われる」に当たる形に be 動詞が要るかを確かめる。"
     explanation_ja: "トークンは使われる側なので、受動態の is used + to + 動詞の原形（〜するのに使われる）。uses と is using は能動態で「トークンが何かを使う」になる。be 動詞の無い used to + 動詞の原形は「以前は〜していた」という別の言い方になり、「以前はリクエストを認証していた」という意味になってしまう。"
     mistake_ja: "used だけを選ぶと、文の形は成り立っても「以前は〜していた」の意味に変わる。「〜するのに使われる」には be 動詞（is）が要る。"
   - key: used-to-running

@@ -75,7 +75,7 @@ exercises:
     prompt_ja: "空所に a / an / the のどれかを入れてください。"
     sentence: "Open the settings page and click ____ Save button."
     accepted: ["the"]
-    hint_ja: "2-2 の「the が付く 4 つの理由」を見直し、設定ページの Save ボタンが、読む人にとって「どれのことか分かる」ものかを考える。"
+    hint_ja: "2-2 の最初の表の「意味」の行を見直す。設定ページに Save ボタンがいくつあり、読む人がどのボタンのことか分かるかを考えて、表のどちらの列に当たるかを決める。"
     explanation_ja: "設定ページの Save ボタンは、その画面に 1 つだけあるもので、どれのことか読む人にも分かる。場面で 1 つに決まるので the。"
     mistake_ja: "初めて出てくる語だから a、と考えやすい。初めて出てきても、その場面で 1 つに決まるもの（その画面のボタン、このアプリのデータベース）には the を付ける。"
   - key: more-information-needed
