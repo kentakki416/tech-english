@@ -1,4 +1,4 @@
-import type { TilePoint } from "@/features/path/path-layout"
+import { HIGHEST_JUMP_DY, type TilePoint } from "@/features/path/path-layout"
 
 /**
  * lift は外側の箱（直線）からの持ち上げの最大
@@ -29,7 +29,7 @@ export const LUMI_TAKEOFF_MS = 160
 export const LUMI_LANDING_MS = 680
 
 /**
- * 弧の頂点の時刻（APEX_RATIO）に、高いほうのマスの足の位置からどれだけ上にいるか。跳ぶ間の最高点ではない（calculateLumiJumpRise）
+ * 弧の頂点の時刻（APEX_RATIO）に、高いほうのマスの足の位置からどれだけ上にいるか（HIGHEST_JUMP_DY より大きく下りる跳びを除く）。跳ぶ間の最高点ではない（calculateLumiJumpRise）
  */
 const JUMP_APEX_MARGIN = 40
 
@@ -90,14 +90,18 @@ const buildPoseOpacity = (isJumpPose: boolean): Keyframe[] => {
 
 /**
  * ルミがマスからマスへ跳ぶときの、横と縦の移動（dx・dy）と弧の持ち上げ（lift）を求める。弧の頂点は高いほうのマスの足の位置から JUMP_APEX_MARGIN 上にし、
- * 下のマスへ跳ぶときも頂点が始点より下にならない
+ * 下のマスへ跳ぶときも頂点が始点より下にならない。ただし HIGHEST_JUMP_DY より大きく下りる跳び（ユニットをまたぐ跳び）は、持ち上げを HIGHEST_JUMP_DY の跳びと同じにし、頂点の時刻には始点より下にいる
  */
 export const calculateJumpVector = ({ from, to }: { from: TilePoint, to: TilePoint }): JumpVector => {
   const dy = to.y - from.y
   /**
    * 弧の箱は直線からの持ち上げなので、頂点と、直線の上で頂点の時刻にいる点との差を持ち上げる
    */
-  return { dx: to.x - from.x, dy, lift: dy * APEX_RATIO + Math.max(0, -dy) + JUMP_APEX_MARGIN }
+  /**
+   * 見出しの分だけ遠い跳びで持ち上げを距離に比例して増やすと、頂点が 1 つ前のマスの横まで戻って見えるので、下りの長さは直線の縦の移動で受け持つ
+   */
+  const liftDy = Math.min(dy, HIGHEST_JUMP_DY)
+  return { dx: to.x - from.x, dy, lift: liftDy * APEX_RATIO + Math.max(0, -dy) + JUMP_APEX_MARGIN }
 }
 
 /**

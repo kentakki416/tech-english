@@ -23,6 +23,12 @@ describe("calculateJumpVector", () => {
     it("上のマスへ跳ぶときは、終点（高いほう）より 40px 上が頂点", () => {
       expect(calculateJumpVector({ from: { x: 280, y: 225 }, to: { x: 210, y: 100 } })).toEqual({ dx: -70, dy: -125, lift: 105 })
     })
+
+    it("ユニットをまたいで HIGHEST_JUMP_DY（151px）より大きく下りる（dy 366）ときは、持ち上げを 151px の跳びと同じ 112.48px にする", () => {
+      const vector = calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: 366 } })
+      expect(vector.dy).toBe(366)
+      expect(vector.lift).toBeCloseTo(112.48, 2)
+    })
   })
 
   describe("境界値", () => {
@@ -131,6 +137,11 @@ describe("calculateLumiJumpRise", () => {
     it("報酬のマス（足の位置が 26px 下）へ跳ぶ（dy 151）と 89.2px", () => {
       const toReward = calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: 151 } })
       expect(calculateLumiJumpRise({ headHeight: HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(toReward) })).toBeCloseTo(89.2, 1)
+    })
+
+    it("ユニットをまたぐ跳び（dy 366）は、ユニットの中で最も高い報酬のマスへの跳び（89.2px）より上がらない", () => {
+      const acrossUnits = calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: 366 } })
+      expect(calculateLumiJumpRise({ headHeight: HEAD_HEIGHT, keyframes: buildLumiJumpKeyframes(acrossUnits) })).toBeLessThan(89.2)
     })
   })
 
