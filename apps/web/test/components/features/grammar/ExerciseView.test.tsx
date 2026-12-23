@@ -114,7 +114,7 @@ describe("ExerciseView", () => {
       expect(document.activeElement).toBe(screen.getByRole("button", { name: /次の問題へ/ }))
     })
 
-    it("正誤の帯が出たら、「次へ」だけでなく帯の下の余白まで（「次へ」を囲む帯の下端の区画を）画面に入れる", () => {
+    it("正誤の帯が出たら、「次へ」ではなく、「次へ」から帯の下端までの区画をスクロールで入れる", () => {
       renderView({ feedback: FEEDBACK })
 
       const nextButton = screen.getByRole("button", { name: /次の問題へ/ })
