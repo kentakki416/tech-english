@@ -31,9 +31,10 @@ const SectionCompletePanel = lazy(async () => ({ default: (await loadSectionComp
 
 const HEADING_ID = "exercises-heading"
 const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
+const COMPLETE_FAILED_ID = "grammar-complete-failed"
 
 /**
- * 節の確認問題の区画。問題を 1 問ずつ出し、全問に 1 回答えたら 1 回目に間違えた問題だけをもう一度出し、条件がそろったら「この節を完了する」で完了を記録して完了の区画に替える。
+ * 節の確認問題の区画。問題を 1 問ずつ出し、全問に 1 回答えたら 1 回目に間違えた問題だけをもう一度出し、条件がそろったら「この節を完了する」で完了を記録して完了の区画に替える（答えた問題の一覧は完了の区画の下に残す）。
  * 完了済みの節は「もう一度解く」で解き直せる。答えている間はルミと XP の数を出さない（完了の区画だけに出す）。
  * 解いている最中か（節を完了するまでと、もう一度解いている間）を、囲んでいる GrammarSolvingScope に知らせる。URL の # の先がこの区画なら、開いたときにこの区画までスクロールする
  */
@@ -80,6 +81,7 @@ export function GrammarExerciseArea({
   const { flow } = session
   const completeButtonRef = useRef<HTMLButtonElement>(null)
   const nextLinkRef = useRef<HTMLAnchorElement>(null)
+  const reloadButtonRef = useRef<HTMLButtonElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
   useReportGrammarSolving(session.completedResult === null && (flow.kind === "answering" || flow.kind === "feedback" || flow.kind === "ready"))
 
@@ -97,6 +99,16 @@ export function GrammarExerciseArea({
     if (window.location.hash === `#${GRAMMAR_EXERCISES_ID}`) sectionRef.current?.scrollIntoView()
   }, [])
 
+  /**
+   * 送信中は完了のボタンが押せなくなり、押した人のフォーカスが body に落ちるので、記録できなかった文を出すときに次に押すボタン
+   * （記録できなかったときは「この節を完了する」、答えた記録が変わったときは「読み込み直す」）へ移す。送信中にほかへ移ったフォーカスは奪わない
+   */
+  useEffect(() => {
+    if (document.activeElement !== document.body) return
+    if (session.completeStatus === "failed") completeButtonRef.current?.focus()
+    if (session.completeStatus === "not_ready") reloadButtonRef.current?.focus()
+  }, [session.completeStatus])
+
   const canComplete = progress.completed_at === null && session.completion.can_complete
 
   /**
@@ -106,21 +118,26 @@ export function GrammarExerciseArea({
     if (canComplete) void loadSectionCompletePanel()
   }, [canComplete])
 
+  const listedRecords = listAnsweredRecords({ exerciseKeys, flow, records: session.records })
+
   if (session.completedResult) {
     return (
-      <Suspense>
-        <SectionCompletePanel
-          exerciseKeys={exerciseKeys}
-          isNextGradedTest={isNextGradedTest}
-          next={next}
-          nextUp={nextUp}
-          records={session.records}
-          result={session.completedResult}
-          sectionLabel={sectionLabel}
-          sectionMinutes={sectionMinutes}
-          xpTotalAfterCompletion={resolveXpTotalAfterCompletion({ earned: session.completedResult.rewards.xp.earned, latestTotal: xpTotal, totalAtOpen: xpTotalAtOpen })}
-        />
-      </Suspense>
+      <>
+        <Suspense>
+          <SectionCompletePanel
+            exerciseKeys={exerciseKeys}
+            isNextGradedTest={isNextGradedTest}
+            next={next}
+            nextUp={nextUp}
+            records={session.records}
+            result={session.completedResult}
+            sectionLabel={sectionLabel}
+            sectionMinutes={sectionMinutes}
+            xpTotalAfterCompletion={resolveXpTotalAfterCompletion({ earned: session.completedResult.rewards.xp.earned, latestTotal: xpTotal, totalAtOpen: xpTotalAtOpen })}
+          />
+        </Suspense>
+        <AnsweredExerciseList choiceOrders={choiceOrders} exercises={exercises} records={listedRecords} />
+      </>
     )
   }
 
@@ -128,7 +145,10 @@ export function GrammarExerciseArea({
   const shownExercise = exercises.find(exercise => exercise.key === shownExerciseKey)
   const shownPhase = flow.kind === "answering" ? flow.phase : flow.kind === "feedback" ? flow.feedback.phase : null
   const completionBlocker = describeCompletionBlocker(session.completion)
-  const listedRecords = listAnsweredRecords({ exerciseKeys, flow, records: session.records })
+  /**
+   * フォーカスを戻したときの読み上げが alert を遮っても、失敗したことがボタンの説明として伝わるようにする
+   */
+  const completeButtonDescriptionIds = [completionBlocker ? COMPLETE_BLOCKER_ID : null, session.completeStatus === "failed" ? COMPLETE_FAILED_ID : null].filter(id => id !== null)
   const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
   const isLastFeedback = flow.kind === "feedback" && canComplete
 
@@ -199,7 +219,7 @@ export function GrammarExerciseArea({
             {!isLastFeedback && (
               <Button
                 ref={completeButtonRef}
-                aria-describedby={completionBlocker ? COMPLETE_BLOCKER_ID : undefined}
+                aria-describedby={completeButtonDescriptionIds.length > 0 ? completeButtonDescriptionIds.join(" ") : undefined}
                 className="w-full sm:w-auto"
                 disabled={!canComplete}
                 isBusy={session.completeStatus === "sending"}
@@ -212,12 +232,12 @@ export function GrammarExerciseArea({
             )}
             {completionBlocker && <p className="mt-2 text-[13px] text-fg-muted" id={COMPLETE_BLOCKER_ID}>{completionBlocker}</p>}
             {session.completeStatus === "failed" && (
-              <p className="mt-2 text-[13px] text-wrong" role="alert">完了を記録できませんでした。もう一度押してください</p>
+              <p className="mt-2 text-[13px] text-wrong" id={COMPLETE_FAILED_ID} role="alert">完了を記録できませんでした。もう一度押してください</p>
             )}
             {session.completeStatus === "not_ready" && (
               <div className="mt-2 flex flex-wrap items-center gap-3" role="alert">
                 <p className="text-[13px] text-wrong">答えた記録が変わりました。ページを読み込み直してください</p>
-                <Button size="sm" variant="secondary" onClick={() => window.location.reload()}>読み込み直す</Button>
+                <Button ref={reloadButtonRef} size="sm" variant="secondary" onClick={() => window.location.reload()}>読み込み直す</Button>
               </div>
             )}
           </>
