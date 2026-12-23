@@ -37,7 +37,7 @@ export function PlanComparisonTable({ currentPlan, labelledBy, plans }: {
                 <span className="mt-1 block text-xs text-fg-muted [word-break:auto-phrase]">{row.note}</span>
               </th>
               {row.cells.map(cell => (
-                <td key={cell.plan} className={`px-2 py-4 text-center align-top font-semibold text-fg sm:px-3 ${cell.plan === currentPlan ? "bg-select-wash" : ""}`}>
+                <td key={cell.plan} className={`px-2 py-4 text-center align-top font-semibold text-fg [word-break:auto-phrase] sm:px-3 ${cell.plan === currentPlan ? "bg-select-wash" : ""}`}>
                   {cell.text}
                 </td>
               ))}
