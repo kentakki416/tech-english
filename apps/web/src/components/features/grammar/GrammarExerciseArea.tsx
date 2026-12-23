@@ -31,6 +31,7 @@ const SectionCompletePanel = lazy(async () => ({ default: (await loadSectionComp
 
 const HEADING_ID = "exercises-heading"
 const COMPLETE_BLOCKER_ID = "grammar-complete-blocker"
+const COMPLETE_FAILED_ID = "grammar-complete-failed"
 
 /**
  * 節の確認問題の区画。問題を 1 問ずつ出し、全問に 1 回答えたら 1 回目に間違えた問題だけをもう一度出し、条件がそろったら「この節を完了する」で完了を記録して完了の区画に替える（答えた問題の一覧は完了の区画の下に残す）。
@@ -99,8 +100,8 @@ export function GrammarExerciseArea({
   }, [])
 
   /**
-   * 送信中は完了のボタンが押せなくなり、押した人のフォーカスが body に落ちるので、記録できなかった文を出すときに押し直すボタンへ戻す。
-   * 送信中にほかへ移ったフォーカスは奪わない
+   * 送信中は完了のボタンが押せなくなり、押した人のフォーカスが body に落ちるので、記録できなかった文を出すときに次に押すボタン
+   * （記録できなかったときは「この節を完了する」、答えた記録が変わったときは「読み込み直す」）へ移す。送信中にほかへ移ったフォーカスは奪わない
    */
   useEffect(() => {
     if (document.activeElement !== document.body) return
@@ -144,6 +145,10 @@ export function GrammarExerciseArea({
   const shownExercise = exercises.find(exercise => exercise.key === shownExerciseKey)
   const shownPhase = flow.kind === "answering" ? flow.phase : flow.kind === "feedback" ? flow.feedback.phase : null
   const completionBlocker = describeCompletionBlocker(session.completion)
+  /**
+   * フォーカスを戻したときの読み上げが alert を遮っても、失敗したことがボタンの説明として伝わるようにする
+   */
+  const completeButtonDescriptionIds = [completionBlocker ? COMPLETE_BLOCKER_ID : null, session.completeStatus === "failed" ? COMPLETE_FAILED_ID : null].filter(id => id !== null)
   const isNextPrimary = flow.kind === "completed" || flow.kind === "review_done"
   const isLastFeedback = flow.kind === "feedback" && canComplete
 
@@ -214,7 +219,7 @@ export function GrammarExerciseArea({
             {!isLastFeedback && (
               <Button
                 ref={completeButtonRef}
-                aria-describedby={completionBlocker ? COMPLETE_BLOCKER_ID : undefined}
+                aria-describedby={completeButtonDescriptionIds.length > 0 ? completeButtonDescriptionIds.join(" ") : undefined}
                 className="w-full sm:w-auto"
                 disabled={!canComplete}
                 isBusy={session.completeStatus === "sending"}
@@ -227,7 +232,7 @@ export function GrammarExerciseArea({
             )}
             {completionBlocker && <p className="mt-2 text-[13px] text-fg-muted" id={COMPLETE_BLOCKER_ID}>{completionBlocker}</p>}
             {session.completeStatus === "failed" && (
-              <p className="mt-2 text-[13px] text-wrong" role="alert">完了を記録できませんでした。もう一度押してください</p>
+              <p className="mt-2 text-[13px] text-wrong" id={COMPLETE_FAILED_ID} role="alert">完了を記録できませんでした。もう一度押してください</p>
             )}
             {session.completeStatus === "not_ready" && (
               <div className="mt-2 flex flex-wrap items-center gap-3" role="alert">

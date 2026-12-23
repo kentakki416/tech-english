@@ -2,6 +2,7 @@ import { Fragment } from "react"
 
 import type { GrammarAnswerResponse, GrammarPublicExercise } from "@repo/api-schema"
 
+import { FOCUS_RING_CLASS } from "@/components/ui/focus-ring-class-name"
 import type { ExerciseRecord } from "@/features/grammar/exercise-flow"
 import { describeGrammarAnswer, fillBlanksWithCorrectAnswer, type SentenceExercise } from "@/features/grammar/exercise-text"
 
@@ -49,9 +50,12 @@ export function AnsweredExerciseList({
   if (records.length === 0) return null
 
   return (
-    <details className="mt-4 rounded-card border border-line bg-surface px-4 sm:px-6">
-      <summary className="flex min-h-12 cursor-pointer items-center text-sm font-bold text-fg">
+    <details className="group mt-4 rounded-card border border-line bg-surface px-4 sm:px-6">
+      <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-between rounded-md text-sm font-bold text-fg ${FOCUS_RING_CLASS} [&::-webkit-details-marker]:hidden`}>
         答えた問題 {records.length}
+        <svg aria-hidden className="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </summary>
       <ol className="divide-y divide-line pb-2">
         {records.map(record => {

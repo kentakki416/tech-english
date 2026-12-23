@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import type { GetGrammarSectionProgressResponse, GrammarPublicExercise, GrammarSectionCompletionStateResponse } from "@repo/api-schema"
@@ -132,7 +132,7 @@ describe("GrammarExerciseArea", () => {
       await user.click(screen.getByRole("button", { name: /この節を完了する/ }))
 
       expect(await screen.findByText("完了の区画")).toBeTruthy()
-      expect(screen.getByText("答えた問題 1")).toBeTruthy()
+      expect(screen.getByText("答えた問題 1").closest("details")?.open).toBe(false)
     })
 
     it("1 回目の最後の答えが不正解で解き直しが残るときは、帯のボタンは解き直しへ進み、「この節を完了する」は押せず理由の文を出す", async () => {
@@ -179,12 +179,29 @@ describe("GrammarExerciseArea", () => {
       await user.keyboard("{Enter}")
 
       expect((await screen.findByRole("alert")).textContent).toBe("完了を記録できませんでした。もう一度押してください")
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "この節を完了する" }))
+      expect(document.activeElement).toBe(screen.getByRole("button", { description: "完了を記録できませんでした。もう一度押してください", name: "この節を完了する" }))
 
       await user.keyboard("{Enter}")
 
       expect(completeAction).toHaveBeenCalledTimes(2)
       expect(await screen.findByText("完了の区画")).toBeTruthy()
+    })
+
+    it("完了の送信中にほかへ移したフォーカスは、記録できなかったときも奪わない", async () => {
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
+      const failCompletion = vi.fn<(value: { status: "failed" }) => void>()
+      completeAction.mockReturnValueOnce(new Promise(resolve => failCompletion.mockImplementation(resolve)))
+      const user = userEvent.setup()
+      renderArea(NOT_ANSWERED_PROGRESS)
+
+      await answerOnlyExercise(user)
+      await user.keyboard("{Enter}")
+      const soundToggle = screen.getByRole("button", { name: "効果音" })
+      act(() => soundToggle.focus())
+      await act(async () => failCompletion({ status: "failed" }))
+
+      expect(await screen.findByRole("alert")).toBeTruthy()
+      expect(document.activeElement).toBe(soundToggle)
     })
 
     it("答えた記録が変わって完了できなかったら、フォーカスを「読み込み直す」に移す", async () => {
