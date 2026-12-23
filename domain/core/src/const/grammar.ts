@@ -70,6 +70,14 @@ export const GRAMMAR_MAX_ACTIVITY_SECONDS = 1800
 export const GRAMMAR_NOTE_TONES = ["pitfall", "tip"] as const
 
 /**
+ * 注意書きの見出しに出す名前。教材のヒントが「「気をつけること」を見直し」のようにこの名前で本文を指すので、教材の言葉として 1 か所に置く
+ */
+export const GRAMMAR_NOTE_TONE_TITLES = {
+  pitfall: "気をつけること",
+  tip: "ポイント",
+} as const satisfies Record<(typeof GRAMMAR_NOTE_TONES)[number], string>
+
+/**
  * 節のキーは `{章のキー}.{節の名前}`。章末テストは `{章のキー}.test`。
  * 一度公開したら変えない（進捗の記録と学習パスのマスがキーで引く）
  */

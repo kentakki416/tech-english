@@ -264,6 +264,8 @@ figures:
 pnpm --filter @repo/grammar-content check   # 検査だけ（dist を書かない）。挿絵のファイルの有無と大きさも見る
 pnpm --filter @repo/grammar-content test    # 検査のテストと、content/ の全部の検査（挿絵を含む）
 pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を書く。挿絵は見ない
+pnpm --filter @repo/grammar-content exercises passive-voice            # 章の節の要約・本文と確認問題・章末テストを、正解と解説を除いて Markdown で出す（下書きの章も出す）
+pnpm --filter @repo/grammar-content exercises passive-voice --answers  # 「問 N」と設問のキーごとの正解だけを出す
 ```
 
 エラーと注意は、ファイルと場所つきの日本語の文で出る。`:50行` はファイルの行（エディタの行番号。YAML の項目と節の本文のエラーに付く。欄が無いときは、その欄を書く設問・例文・図の始まりの行）、`#` の前が `passive-voice.practice` の形なら節のキー（章末テストは `passive-voice.test`）、`#` の後ろは設問のキーか例文・図の `id`、文に出る英字の名前（`answer`・`choices` など）は YAML の欄の名前、行の最後の括弧はエラーの種類。
@@ -283,10 +285,12 @@ pnpm --filter @repo/grammar-content build   # 検査して dist/catalog.json を
 - `WARN` は出すだけで、カタログは作られる
 - 通ると、章ごとの節の数と分・章末テストの問題数・4 択の正解の位置（`answer` の 0〜3）ごとの問題の数と、全体の数（章・節・確認問題・章末テスト・例文・図、4 択の空所なしの数）が出る
 
+作者以外の人が確認問題と章末テストを解いて確かめるときは、節の md を開かずに（frontmatter に正解と解説が並んでいるため）`exercises` の出力で全問を解き、「問 N」ごとに答えを書き留めてから `--answers` で照らす。設問は節・章末テストごとに 1 から数えた「問 N」で出し、設問のキーは出さない（キーに正解の語が入っていることが多いため）。4 択の番号は出力の選択肢の並びで 1 から数える（YAML の `answer` は 0 から数える）。DB と api は使わない。教材にエラーがあると出せないので、先に `check` を通す。
+
 ## package の作り
 
 - build は `tsc` の後に `scripts/build-catalog.ts` が `content/` を検査し、`dist/catalog.json` を書く。`tsc` は `dist/catalog.json` を消さないので、両方が残る
-- **dist に入れるのは実行時のファイル（`src/index.ts`・`src/catalog.ts`）だけ**（`tsconfig.build.json`）。Markdown の解析と検査（`src/schema`・`src/markdown`・`src/builder`）は build のときにだけ動かす。そのため remark・unified・yaml・zod は `devDependencies` にあり、api の本番のイメージに入らない
+- **dist に入れるのは実行時のファイル（`src/index.ts`・`src/catalog.ts`）だけ**（`tsconfig.build.json`）。Markdown の解析と検査（`src/schema`・`src/markdown`・`src/builder`）は build・`check`・`exercises` のときにだけ動かす。そのため remark・unified・yaml・zod は `devDependencies` にあり、api の本番のイメージに入らない
 - 検査のコードのディレクトリを `src/build` にしない。ルートの `.gitignore`（`build/`）と `.dockerignore`（`**/build/`）に当たり、コミットからも api のイメージの build からも外れるため
 - `catalog.json` は `main` から辿れないので、`package.json` の `files` に `dist` を書いて `pnpm deploy` で写るようにしている
 - api は起動時にカタログを 1 回読む。**教材を変えたら build し直して api を起動し直す**

@@ -13,6 +13,7 @@
     "check": "tsx scripts/build-catalog.ts --check",
     "clean": "rm -rf dist",
     "dev": "tsc --project tsconfig.build.json && tsx watch --include \"content/**/*\" scripts/build-catalog.ts",
+    "exercises": "tsx scripts/print-exercises.ts",
     "lint": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts' vitest.config.ts",
     "lint:fix": "eslint 'src/**/*.ts' 'test/**/*.ts' 'scripts/**/*.ts' vitest.config.ts --fix",
     "test": "vitest run",
