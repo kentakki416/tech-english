@@ -43,15 +43,15 @@ const formatReadAloudCell = (entitlements: Entitlements): string => {
  */
 const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, label: string, note: string }[] = [
   {
-    formatCell: ({ daily_new_passage_limit: limit }) => (limit === null ? "無制限" : `1 日 ${limit} 問まで`),
+    formatCell: ({ daily_new_passage_limit: limit }) => (limit === null ? "無制限" : `1\u00a0日 ${limit}\u00a0問まで`),
     label: "新しい問題",
     note: "解き直しと再開は数えません",
   },
   {
     formatCell: ({ vocabulary_card_limit: cardLimit, vocabulary_daily_review_limit: dailyReviewLimit }) => {
       const limitLabels = [
-        cardLimit === null ? null : `カード ${cardLimit} 枚`,
-        dailyReviewLimit === null ? null : `復習 1 日 ${dailyReviewLimit} 枚`,
+        cardLimit === null ? null : `カード ${cardLimit}\u00a0枚`,
+        dailyReviewLimit === null ? null : `復習\u00a01\u00a0日 ${dailyReviewLimit}\u00a0枚`,
       ].filter((limitLabel): limitLabel is string => limitLabel !== null)
       return limitLabels.length === 0 ? "無制限" : `${limitLabels.join("・")}まで`
     },
