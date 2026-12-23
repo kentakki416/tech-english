@@ -84,7 +84,10 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
           <SubmitButton pendingLabel="保存しています…" size="sm" variant="ghost">スキップ</SubmitButton>
         </form>
       </header>
-      <form action={saveFormAction} className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pt-4 sm:pt-10">
+      {/**
+        * 640px 未満は幅を絞らず、張り付く区画が頁の左右の余白（px-4）の分だけ広がって画面の端まで届くようにする
+        */}
+      <form action={saveFormAction} className="mx-auto flex w-full flex-1 flex-col px-4 pt-4 sm:max-w-xl sm:pt-10">
         {/**
           * 画面に出ていない方の選択も送るので、描かずに外すのではなく hidden で隠す
           */}
@@ -107,7 +110,7 @@ export function WelcomeSetup({ saveAction, skipAction }: { saveAction: WelcomeAc
             </p>
           </section>
         </div>
-        <BottomActionBar className="mx-[calc(50%-50vw)] px-[calc(50vw-50%)] sm:mx-0 sm:flex sm:flex-col sm:items-end sm:px-0 sm:pb-10" placement="page-bottom">
+        <BottomActionBar className="max-sm:-mx-4 max-sm:px-4 sm:flex sm:flex-col sm:items-end sm:pb-10" placement="page-bottom">
           {errorMessage !== null && <p className="mb-3 text-sm text-wrong" role="alert">{errorMessage}</p>}
           {/**
             * key を分ける。同じ button を type だけ変えて使い回すと、「続ける」を押した同じクリックで送信まで進むため
