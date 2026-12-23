@@ -86,6 +86,30 @@ describe("formatChapterExercises", () => {
         ...chapter.test.exercises.map((_, index) => `### 問 ${index + 1}`),
       ])
     })
+
+    it("本文のインラインコードとコード・例文のコード・並べ替えの語にバッククォートがあっても、区切りを中の並びより長くして出す", () => {
+      const chapter = buildSampleChapter()
+      const codeWithFence = "```ts\nconst a = 1\n```"
+      const chapterWithBackticks: GrammarCatalogChapter = {
+        ...chapter,
+        sections: chapter.sections.map((section) => ({
+          ...section,
+          blocks: [
+            { runs: [{ bold: false, code: true, text: "`a`" }], type: "paragraph" },
+            { lang: "md", text: codeWithFence, type: "code" },
+            ...section.examples.map((example) => ({ example: { ...example, code: "````" }, type: "example" as const })),
+          ],
+          exercises: section.exercises.map((exercise) => (exercise.type === "reorder" ? { ...exercise, tokens: ["a``b"] } : exercise)),
+        })),
+      }
+
+      const output = formatChapterExercises(chapterWithBackticks)
+
+      expect(output).toContain("`` `a` ``")
+      expect(output).toContain(`\`\`\`\`md\n${codeWithFence}\n\`\`\`\``)
+      expect(output).toContain("`````\n````\n`````")
+      expect(output).toContain("語：```a``b```")
+    })
   })
 })
 

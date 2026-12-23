@@ -15,12 +15,38 @@ import {
 const ANSWER_SEPARATOR = " ／ "
 
 /**
- * 段落・箇条書き・表のセルの文字の並びを、強調を `**`、コードを `` ` `` で囲んだ Markdown の 1 行にする
+ * 文の中で続くバッククォートのうち、いちばん長い並びの数を返す（無ければ 0）
+ */
+const countLongestBacktickRun = (text: string): number =>
+  Math.max(0, ...(text.match(/`+/g) ?? []).map((backticks) => backticks.length))
+
+/**
+ * 文を、中のバッククォートの並びより 1 つ多いバッククォートで囲んだインラインコードにする
+ */
+const formatInlineCode = (text: string): string => {
+  const delimiter = "`".repeat(countLongestBacktickRun(text) + 1)
+  /**
+   * 端のバッククォートは区切りとつながるので、空白を挟む。Markdown は中身の両端が空白なら 1 つずつ削るので、挟んだ空白は残らず、端の空白も消えない
+   */
+  const padding = /^[ `]|[ `]$/.test(text) ? " " : ""
+  return `${delimiter}${padding}${text}${padding}${delimiter}`
+}
+
+/**
+ * コードを、中のバッククォートの並びより長い（3 つ以上の）バッククォートで囲んだコードブロックにする
+ */
+const formatCodeBlock = (code: string, lang: string | null): string => {
+  const fence = "`".repeat(Math.max(3, countLongestBacktickRun(code) + 1))
+  return [`${fence}${lang ?? ""}`, code, fence].join("\n")
+}
+
+/**
+ * 段落・箇条書き・表のセルの文字の並びを、強調を `**` で囲み、コードをインラインコードにした Markdown の 1 行にする
  */
 const formatRuns = (runs: readonly GrammarCatalogRun[]): string =>
   runs
     .map((run) => {
-      const text = run.code ? `\`${run.text}\`` : run.text
+      const text = run.code ? formatInlineCode(run.text) : run.text
       return run.bold ? `**${text}**` : text
     })
     .join("")
@@ -37,7 +63,7 @@ const formatTableRow = (cells: readonly GrammarCatalogRun[][]): string =>
 const formatExample = (example: GrammarCatalogExample): string =>
   [
     `例文${example.contextJa ? `（${example.contextJa}）` : ""}：${example.enSegments.map((segment) => (segment.highlight ? `**${segment.text}**` : segment.text)).join("")}`,
-    ...(example.code === null ? [] : ["```", example.code, "```"]),
+    ...(example.code === null ? [] : [formatCodeBlock(example.code, null)]),
     `訳：${example.ja}`,
   ].join("\n")
 
@@ -74,7 +100,7 @@ const formatBlock = (block: GrammarCatalogBlock): string => {
   case "table":
     return [formatTableRow(block.header), `|${" --- |".repeat(block.header.length)}`, ...block.rows.map(formatTableRow)].join("\n")
   case "code":
-    return [`\`\`\`${block.lang ?? ""}`, block.text, "```"].join("\n")
+    return formatCodeBlock(block.text, block.lang)
   case "example":
     return formatExample(block.example)
   case "figure":
@@ -108,7 +134,7 @@ const formatExercise = ({
     case "fill_blank":
       return [`文：${exercise.sentence}`]
     case "reorder":
-      return [`語：${exercise.tokens.map((token) => `\`${token}\``).join(" ")}`]
+      return [`語：${exercise.tokens.map((token) => formatInlineCode(token)).join(" ")}`]
     }
   })()
   return [
