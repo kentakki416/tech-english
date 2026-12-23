@@ -430,7 +430,7 @@ Tailwind の既定（4px 刻み）を使い、使う段を絞る：4 / 8 / 12 / 
 | 部分 | 見た目 |
 |---|---|
 | ルミ | 112px（640px 以上 128px）。足元に `primary` の 22% の楕円 |
-| 見出し | Rubik 800 26px `fg`。一言は 14px `fg-muted` |
+| 見出し | Rubik 800 26px（360px 未満は 24px） `fg`。一言は 14px `fg-muted` |
 | 得たもの | 3 つの札を等しい幅で横に並べる（間 8px / 12px）。地 `raised` の 60%、枠 1px `line`、角丸 `rounded-card`。名前 11px 700（正解 `correct`・覚えた `primary`・XP `select`・時間とまだ `fg-muted`）、数 Rubik 800 26px（XP だけ `select`）、補足 11px `fg-faint` |
 | XP の内訳 | 札の下に 1 行、12px `fg-muted`。読点でつなぐ |
 | 動き | ルミ 0ms → 見出し 120ms → 一言 200ms → 札 240 / 360 / 480ms（数え上げ 600ms）→ 内訳 760ms → 連続日数 1000ms。1.5 秒以内、押せば飛ぶ |
