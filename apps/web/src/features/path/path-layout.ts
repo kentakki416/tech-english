@@ -45,6 +45,11 @@ export const LUMI_LIFT = 20
  */
 export const PATH_LUMI_SIZE = 84
 
+/**
+ * 跳ぶ間のルミの頭の最高点を、上のバーの下端からこれだけ離す
+ */
+export const LUMI_APEX_TOP_GAP = 8
+
 export const PATH_LUMI_HEAD_HEIGHT = 77
 
 /**
@@ -301,7 +306,7 @@ const isSpanInside = (span: VerticalSpan, visible: VerticalSpan): boolean => spa
 
 /**
  * 1 歩で塗るマス（tile。まとめて塗るマスを含めた範囲）と、ユニットを終える歩なら籠（cage）が開くところと、跳ぶ歩ならルミが着くマス（jump.landing）と跳ぶ間の頭の最高点（jump.apex）を
- * 見せるスクロールの位置を返す。マスと籠と着くマスが見える範囲（visible。上下のバーと縮めた帯を除いた画面）に入り、頭が apex.visibleTop より下にあれば null。
+ * 見せるスクロールの位置を返す。マスと籠と着くマスが見える範囲（visible。上下のバーと縮めた帯を除いた画面）に入り、頭が apex.allowedTop より下にあれば null。
  * 入っていなければ、マスと籠の上に出る開く動きと跳ぶところを合わせた範囲を見える範囲の中ほどに置く。入りきらなければ、頭と塗るマスと籠を見せたまま着くマスをできるだけ見せ、
  * それも入らなければ塗るマスと籠だけを中ほどに置き、それも入りきらなければ下端をそろえて籠の側を見せる。位置は 0〜maxScrollY に収め、収めた結果が今の位置と同じなら null
  */
@@ -314,14 +319,14 @@ export const calculateStepRevealTarget = ({
   visible,
 }: {
   cage: VerticalSpan | null
-  jump?: { apex?: { top: number, visibleTop: number }, landing: VerticalSpan }
+  jump?: { apex?: { allowedTop: number, top: number }, landing: VerticalSpan }
   maxScrollY: number
   scrollY: number
   tile: VerticalSpan
   visible: VerticalSpan
 }): number | null => {
   const apex = jump?.apex
-  const isJumpInside = jump === undefined || (isSpanInside(jump.landing, visible) && (apex === undefined || apex.top >= apex.visibleTop))
+  const isJumpInside = jump === undefined || (isSpanInside(jump.landing, visible) && (apex === undefined || apex.top >= apex.allowedTop))
   if (isSpanInside(tile, visible) && (cage === null || isSpanInside(cage, visible)) && isJumpInside) return null
   const stepTop = cage === null ? tile.top : Math.min(cage.top - CAGE_OPEN_OVERFLOW, tile.top)
   const stepBottom = cage === null ? tile.bottom : Math.max(cage.bottom, tile.bottom)
@@ -329,7 +334,7 @@ export const calculateStepRevealTarget = ({
    * それぞれの範囲の下端を見せるのに要る最小の送り（min）と、上端を見せたままにできる最大の送り（max）
    */
   const stepShiftRange = { max: stepTop - visible.top, min: stepBottom - visible.bottom }
-  const headShiftRange = { max: Math.min(stepShiftRange.max, apex === undefined ? Number.POSITIVE_INFINITY : apex.top - apex.visibleTop), min: stepShiftRange.min }
+  const headShiftRange = { max: Math.min(stepShiftRange.max, apex === undefined ? Number.POSITIVE_INFINITY : apex.top - apex.allowedTop), min: stepShiftRange.min }
   const jumpShiftRange = jump === undefined
     ? null
     : { max: Math.min(headShiftRange.max, jump.landing.top - visible.top), min: Math.max(headShiftRange.min, jump.landing.bottom - visible.bottom) }

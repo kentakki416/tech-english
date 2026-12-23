@@ -290,15 +290,15 @@ describe("calculateStepRevealTarget", () => {
     })
 
     it("跳ぶ間のルミの頭が上のバーの下より上に出るなら、頭と塗るマスと着くマスを合わせた範囲を中ほどに置く（頭は上のバーの下まで、マスは見える範囲で数える）", () => {
-      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { top: 40, visibleTop: 64 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBe(1151)
+      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { allowedTop: 64, top: 40 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBe(1151)
     })
 
     it("ユニットをまたぐ跳びでは、籠の上に出る開く動きと、ルミの頭と、着くマスを合わせて見せる", () => {
-      expect(calculateStepRevealTarget({ cage: { bottom: 152, top: 100 }, jump: { apex: { top: 40, visibleTop: 64 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBe(1129)
+      expect(calculateStepRevealTarget({ cage: { bottom: 152, top: 100 }, jump: { apex: { allowedTop: 64, top: 40 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBe(1129)
     })
 
     it("跳ぶ間の頭と着くマスが入りきらなければ、頭を上のバーの下に置き、着くマスをできるだけ見せる", () => {
-      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { top: 40, visibleTop: 64 }, landing: { bottom: 866, top: 800 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBe(1176)
+      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { allowedTop: 64, top: 40 }, landing: { bottom: 866, top: 800 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBe(1176)
     })
 
     it("動きを減らす設定で弧を描かない（頭の最高点が無い）跳びでは、塗るマスと着くマスを見せる", () => {
@@ -316,11 +316,11 @@ describe("calculateStepRevealTarget", () => {
     })
 
     it("跳ぶ間のルミの頭がちょうど上のバーの下にあり、塗るマスと着くマスが見える範囲に入っていれば動かさない", () => {
-      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { top: 64, visibleTop: 64 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBeNull()
+      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { allowedTop: 64, top: 64 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBeNull()
     })
 
     it("跳ぶ間のルミの頭は縮めた帯に重なってよく、見える範囲の上端より上でも上のバーの下なら動かさない", () => {
-      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { top: 80, visibleTop: 64 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBeNull()
+      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { allowedTop: 64, top: 80 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBeNull()
     })
 
     it("ページの終わりより先へは送らない", () => {
@@ -330,7 +330,7 @@ describe("calculateStepRevealTarget", () => {
 
   describe("異常系", () => {
     it("頭と塗るマスまで入らないほど高く跳ぶなら、塗るマスだけを見える範囲の中ほどに置く", () => {
-      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { top: -400, visibleTop: 64 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBe(1103)
+      expect(calculateStepRevealTarget({ cage: null, jump: { apex: { allowedTop: 64, top: -400 }, landing: { bottom: 666, top: 600 } }, maxScrollY: 3000, scrollY: 1200, tile: { bottom: 366, top: 300 }, visible: VISIBLE })).toBe(1103)
     })
 
     it("ページの終わりにいて、それより先へしか送れないときは動かさない", () => {

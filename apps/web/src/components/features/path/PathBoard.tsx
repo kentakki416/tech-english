@@ -36,6 +36,7 @@ import {
   buildNextCardTrackMargin,
   findStuckUnitKey,
   isCardCoveredByNotice,
+  LUMI_APEX_TOP_GAP,
   NEXT_CARD_BELOW_SPACE,
   NEXT_CARD_FOOTER_SPACE,
   NEXT_CARD_SIDE_SPACE,
@@ -58,12 +59,12 @@ const CARD_BOTTOM_GAP = 16
 const HIGHEST_JUMP_DY = TILE_SPACING + resolveLumiStand({ isReward: true, offset: 0 }).y - resolveLumiStand({ isReward: false, offset: 0 }).y
 
 /**
- * 跳ぶと頭が始点より上がるので、その最高点の上にも 8px 空けて上のバーに隠さない
+ * 跳ぶと頭が始点より上がるので、その最高点の上にも LUMI_APEX_TOP_GAP 空けて上のバーに隠さない
  */
 const LUMI_TOP_GAP = Math.ceil(calculateLumiJumpRise({
   headHeight: LUMI_GROUND_RATIO * PATH_LUMI_SIZE,
   keyframes: buildLumiJumpKeyframes(calculateJumpVector({ from: { x: 0, y: 0 }, to: { x: 0, y: HIGHEST_JUMP_DY } })),
-})) + 8
+})) + LUMI_APEX_TOP_GAP
 
 /**
  * カードの置き場所（ボードの列の幅で横か下か）と下の段の有無（1024px 以上では出さない）で、トラックの下に足す空きを CSS で選ぶ

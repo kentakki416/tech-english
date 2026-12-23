@@ -10,7 +10,7 @@ import {
   LUMI_LANDING_MS,
   LUMI_TAKEOFF_MS,
 } from "@/features/path/lumi-jump-keyframes"
-import { calculateStepRevealTarget, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
+import { calculateStepRevealTarget, LUMI_APEX_TOP_GAP, PATH_LUMI_SIZE, type TilePoint } from "@/features/path/path-layout"
 import { defineClassNames } from "@/libs/class-names"
 import { TOP_NAV_BAR_ID } from "@/libs/nav-bars"
 
@@ -45,11 +45,6 @@ const REDUCED_LIGHT_MS = 200
  * 跳ぶ間のルミの重なりの順。縮めた帯（z-25）より前、上のバー（z-30）より後ろ
  */
 const JUMPING_LUMI_Z_INDEX = 26
-
-/**
- * 跳ぶ間のルミの頭の最高点を、上のバーの下端からこれだけ離す
- */
-const LUMI_APEX_TOP_GAP = 8
 
 const LANDING_SPARK_COUNT = 6
 
@@ -272,10 +267,10 @@ export const waitForCageOpen = (board: HTMLElement, tileKey: string): Promise<vo
 }
 
 /**
- * ルミが fromTile から toTile へ跳ぶ間の頭の最高点（画面の上からの px。top）と、そこまで見せてよい上端（visibleTop。上のバーの下端から LUMI_APEX_TOP_GAP 下）を、
+ * ルミが fromTile から toTile へ跳ぶ間の頭の最高点（画面の上からの px。top）と、頭を見せてよい上端（allowedTop。上のバーの下端から LUMI_APEX_TOP_GAP 下）を、
  * 画面の要素から測って返す。ルミが無ければ undefined
  */
-const readLumiApex = ({ board, fromTile, toTile }: { board: HTMLElement, fromTile: HTMLElement, toTile: HTMLElement }): { top: number, visibleTop: number } | undefined => {
+const readLumiApex = ({ board, fromTile, toTile }: { board: HTMLElement, fromTile: HTMLElement, toTile: HTMLElement }): { allowedTop: number, top: number } | undefined => {
   const mover = queryLumiPart(board, "mover")
   if (!mover) return undefined
   const rise = calculateLumiJumpRise({
@@ -289,7 +284,7 @@ const readLumiApex = ({ board, fromTile, toTile }: { board: HTMLElement, fromTil
   /**
    * 跳ぶ間のルミは縮めた帯より前に出るので、頭は縮めた帯に重なってよく、上のバーの下まで見せればよい
    */
-  return { top: mover.getBoundingClientRect().top - rise, visibleTop: Math.max(0, topBarBottom) + LUMI_APEX_TOP_GAP }
+  return { allowedTop: Math.max(0, topBarBottom) + LUMI_APEX_TOP_GAP, top: mover.getBoundingClientRect().top - rise }
 }
 
 /**
@@ -386,7 +381,7 @@ export const playJumpStep = async ({
   const lumiAnimations = [
     moverAnimation,
     /**
-     * ユニットをまたぐ跳びは高く上がり、弧の頂点で頭が縮めた帯の裏に入るため
+     * 跳ぶ前に送る位置は、頭が縮めた帯に重なるところまで許すので、どの跳びでも頭を帯の裏に入れないため
      */
     lumiParts.layer.animate([{ zIndex: JUMPING_LUMI_Z_INDEX }, { zIndex: JUMPING_LUMI_Z_INDEX }], timing),
     lumiParts.hop.animate(keyframes.hop, timing),
