@@ -205,7 +205,7 @@ describe("buildPlanComparisonRows", () => {
         {
           cells: [{ plan: "free", text: "カード 200 枚・復習 1 日 20 枚まで" }, { plan: "pro", text: "無制限" }],
           label: "単語帳",
-          note: "定着した単語は数えません。新しい単語が 1 日に出る数は、Free と Pro で同じです",
+          note: "定着した単語は数えません。新しい単語が 1\u00a0日に出る数は、Free と Pro で同じです",
         },
         {
           cells: [{ plan: "free", text: "Pro の印が無い章" }, { plan: "pro", text: "すべての章" }],

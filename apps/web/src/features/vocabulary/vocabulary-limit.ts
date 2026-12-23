@@ -53,7 +53,7 @@ export const buildVocabularyLimitNotices = (blockingLimits: VocabularyBlockingLi
  */
 export const findVocabularyLimitUpsell = (blockingLimits: VocabularyBlockingLimits): ProUpsell | null => {
   /**
-   * 1 日の復習の上限は明日に戻るが、カードの数の上限は覚えるまで続くので、こちらを伝える
+   * 1 日の復習の上限は明日に戻るが、カードの数の上限は単語が定着するまで続くので、こちらを伝える
    */
   if (blockingLimits.vocabulary_cards) return VOCABULARY_CARD_LIMIT_UPSELL
   if (blockingLimits.vocabulary_daily_reviews) return VOCABULARY_DAILY_REVIEW_LIMIT_UPSELL

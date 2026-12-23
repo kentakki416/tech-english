@@ -25,7 +25,7 @@ export const vocabularyApi = {
     return getVocabularySessionResponseSchema.parse(raw)
   },
   /**
-   * 単語帳のトップに出す数（今日の復習・覚えている途中・覚えた・新しい単語の枚数と、次に復習が出る日）を api から取得する
+   * 単語帳のトップに出す数（今日の復習・復習中・定着した単語・新しい単語の枚数と、次に復習が出る日）を api から取得する
    */
   getSummary: async (): Promise<GetVocabularySummaryResponse> => {
     const raw = await apiClient.get<unknown>("/api/vocabulary/summary")
