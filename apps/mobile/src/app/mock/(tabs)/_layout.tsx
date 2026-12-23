@@ -4,7 +4,7 @@ import { Tabs } from "expo-router"
 import { MOCK_COLORS } from "@/const/mock-theme"
 
 /**
- * デザインモックの下部のタブ（マイページ・問題・単語帳・設定）を表示し、押したタブの画面に切り替える
+ * デザインモックの下部のタブ（マイページ・読解・単語帳・設定）を表示し、押したタブの画面に切り替える
  */
 export default function MockTabLayout() {
   return (
@@ -23,7 +23,7 @@ export default function MockTabLayout() {
       />
       <Tabs.Screen
         name="passages"
-        options={{ tabBarIcon: ({ color, size }) => <Ionicons color={color} name="book-outline" size={size} />, title: "問題" }}
+        options={{ tabBarIcon: ({ color, size }) => <Ionicons color={color} name="book-outline" size={size} />, title: "読解" }}
       />
       <Tabs.Screen
         name="vocabulary"

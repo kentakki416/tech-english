@@ -13,7 +13,7 @@ import { THEME_COLORS } from "@/const/design-theme"
 const TAB_ANIMATION = Platform.OS === "web" ? "fade" : "none"
 
 /**
- * 下部のタブ（マイページ・問題・単語帳・設定）を表示し、押したタブの画面に切り替える
+ * 下部のタブ（マイページ・読解・単語帳・設定）を表示し、押したタブの画面に切り替える
  */
 export default function TabLayout() {
   return (
@@ -38,7 +38,7 @@ export default function TabLayout() {
         />
         <Tabs.Screen
           name="passages"
-          options={{ tabBarIcon: ({ color, size }) => <Ionicons color={color} name="book-outline" size={size} />, title: "問題" }}
+          options={{ tabBarIcon: ({ color, size }) => <Ionicons color={color} name="book-outline" size={size} />, title: "読解" }}
         />
         <Tabs.Screen
           name="vocabulary"

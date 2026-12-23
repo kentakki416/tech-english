@@ -62,7 +62,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 
 /**
  * 単語帳のタブ。今日の分（復習・新しい単語の数と束の見本）・復習中と覚えた単語の数・復習の間隔を表示する。
- * 「はじめる」で 1 回分の画面を開き、単語がまだ無ければ問題一覧への案内を出す。画面を開くたび・アプリが前面に戻るたびに取り直す。
+ * 「はじめる」で 1 回分の画面を開き、単語がまだ無ければ読解の一覧への案内を出す。画面を開くたび・アプリが前面に戻るたびに取り直す。
  * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す
  */
 export default function VocabularyScreen() {
@@ -160,7 +160,7 @@ export default function VocabularyScreen() {
               <Text style={styles.emptyText}>
                 問題を解くと、読んだ本文の単語と調べた単語がここに並びます。解答中に単語をタップして意味を調べると、その単語から先に出ます。
               </Text>
-              <PrimaryButton label="問題一覧へ" onPress={() => router.navigate("/passages")} />
+              <PrimaryButton label="読解の一覧へ" onPress={() => router.navigate("/passages")} />
             </View>
           ) : (
             <>
@@ -202,7 +202,7 @@ export default function VocabularyScreen() {
                       * 上限で止まっている日に「単語を増やす」と書くと、単語が足りないように読める
                       */}
                     <SecondaryButton
-                      label={summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "問題一覧へ" : "問題を解いて単語を増やす"}
+                      label={summary.new_words_resume_tomorrow || summary.blocking_limits.vocabulary_cards ? "読解の一覧へ" : "問題を解いて単語を増やす"}
                       onPress={() => router.navigate("/passages")}
                     />
                   </>

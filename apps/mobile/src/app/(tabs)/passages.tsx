@@ -19,14 +19,14 @@ import { usePassageList } from "@/features/passage/use-passage-list"
 const toggleItem = <T, >(list: T[], item: T): T[] => (list.includes(item) ? list.filter(value => value !== item) : [...list, item])
 
 /**
- * 問題一覧の行の間に区切り線を表示する
+ * 読解の一覧の行の間に区切り線を表示する
  */
 function ItemSeparator() {
   return <View style={appStyles.divider} />
 }
 
 /**
- * 問題一覧のタブ。未挑戦のみ・難易度・タグの絞り込みと、絞り込み後の件数・問題の一覧を表示する。行を押すとその問題の開始確認を、
+ * 読解の一覧のタブ。未挑戦のみ・難易度・タグの絞り込みと、絞り込み後の件数・問題の一覧を表示する。行を押すとその問題の開始確認を、
  * 「ランダムに 1 問」で条件に合う問題から選んだ 1 問の開始確認を開く。下端までスクロールすると続きを読み、引っ張ると取り直す
  */
 export default function PassagesScreen() {
@@ -104,7 +104,7 @@ export default function PassagesScreen() {
   return (
     <SafeAreaView edges={["top"]} style={appStyles.screen}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>問題</Text>
+        <Text accessibilityRole="header" style={styles.title}>読解</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ busy: isPickingRandom, disabled: isRandomDisabled }}

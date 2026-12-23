@@ -80,7 +80,7 @@ export default function MockResultScreen() {
       <View style={styles.topBar}>
         <Pressable hitSlop={8} onPress={() => router.replace("/mock/passages")} style={styles.backButton}>
           <Ionicons color={MOCK_COLORS.fgMuted} name="chevron-back" size={18} />
-          <Text style={styles.backText}>問題一覧</Text>
+          <Text style={styles.backText}>読解の一覧</Text>
         </Pressable>
         <Pressable onPress={() => router.replace("/mock/home")}>
           <Text style={styles.backText}>マイページへ</Text>

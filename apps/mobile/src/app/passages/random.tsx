@@ -15,7 +15,7 @@ import { useStudyReminderStore } from "@/features/study-reminder/study-reminder.
  */
 
 /**
- * 公開中の問題からランダムに選んだ 1 問の開始確認に置き換える画面。選ぶ間は読み込み中を表示し、公開中の問題が無い・取得に失敗したときは問題タブへ戻る。
+ * 公開中の問題からランダムに選んだ 1 問の開始確認に置き換える画面。選ぶ間は読み込み中を表示し、公開中の問題が無い・取得に失敗したときは読解のタブへ戻る。
  * 取得の間に強制ログアウトになったら、ログイン後にもう一度開くよう遷移先を残す
  */
 export default function RandomPassageScreen() {
@@ -24,7 +24,7 @@ export default function RandomPassageScreen() {
   useEffect(() => {
     let isActive = true
     /**
-     * 公開中の問題からランダムに 1 問選んで、その開始確認に置き換える。無い・選べないときは問題タブへ戻る（強制ログアウトでは遷移先を残すだけにする）
+     * 公開中の問題からランダムに 1 問選んで、その開始確認に置き換える。無い・選べないときは読解のタブへ戻る（強制ログアウトでは遷移先を残すだけにする）
      */
     const openRandomPassage = async () => {
       try {

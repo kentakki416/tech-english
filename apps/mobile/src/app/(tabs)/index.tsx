@@ -45,7 +45,7 @@ function UserAvatar({ user }: { user: GetUserResponse | null }) {
 }
 
 /**
- * マイページ。名前・アバター、問題一覧とランダムに 1 問解くボタン（まだ何も学んでいなければ、代わりに単語帳から始める案内）、連続学習日数・目標・直近の挑戦のパネル、
+ * マイページ。名前・アバター、読解の一覧とランダムに 1 問解くボタン（まだ何も学んでいなければ、代わりに単語帳から始める案内）、連続学習日数・目標・直近の挑戦のパネル、
  * 学習カレンダー・到達度（読解とこれまでの学習時間）・種類別の正答率を縦に並べて表示する。直近の挑戦と種類別の正答率は読解を提出した人だけに出す。
  * 直近の挑戦・カレンダーの日を押すとその結果や単語帳を、目標の編集で設定を開き、引っ張ると取り直す
  */
@@ -172,7 +172,7 @@ export default function HomeScreen() {
           ) : (
             <View style={styles.actions}>
               <View style={styles.listAction}>
-                <SecondaryButton label="問題一覧" onPress={() => router.navigate("/passages")} />
+                <SecondaryButton label="読解の一覧" onPress={() => router.navigate("/passages")} />
               </View>
               <View style={styles.randomAction}>
                 <PrimaryButton label="ランダムに 1 問解く" onPress={openRandomPassage} />
