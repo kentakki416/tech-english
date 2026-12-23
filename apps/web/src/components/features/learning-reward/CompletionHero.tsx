@@ -115,16 +115,19 @@ export function CompletionHero({
     <CompletionMotionContext value={isMoving}>
       <section aria-labelledby={headingId} className="text-center" data-completion-still={isMoving ? undefined : ""}>
         <LumiReaction isAnimated={isAnimated} reaction={reaction} />
+        {/**
+          * 9 字の「おつかれさまでした」は 1 つの句で折り返せる所が無く、26px では幅が 234px 要り、320px の窓では区画がそれより狭くなって 1 字だけ次の行に落ちるので、360px より狭いと 24px にする
+          */}
         <h2
           ref={headingRef}
-          className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none motion-safe:animate-completion-rise"
+          className="mt-3 font-display text-[26px] leading-tight font-extrabold text-fg outline-none [word-break:auto-phrase] motion-safe:animate-completion-rise max-[360px]:text-[24px]"
           id={headingId}
           style={{ animationDelay: "120ms" }}
           tabIndex={-1}
         >
           {reaction.heading}
         </h2>
-        <p className="mt-1 text-sm text-fg-muted motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
+        <p className="mt-1 text-sm text-fg-muted [word-break:auto-phrase] motion-safe:animate-completion-rise" style={{ animationDelay: "200ms" }}>{reaction.message}</p>
         <div className="mt-5 text-left">{children}</div>
         {(streakDay !== null || rewardLines.length > 0) && (
           <div
