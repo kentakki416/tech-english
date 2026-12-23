@@ -216,7 +216,7 @@ export default function VocabularyScreen() {
                 </View>
                 <Text style={[appStyles.caption, styles.intervalLabel]}>復習の間隔</Text>
                 {/**
-                  * 段階ごとに Text を分けて折り返しを矢印の区切りにする（1 つの Text だと、幅 360 で「定着した単語」が語の途中で折り返す）
+                  * 段階ごとに Text を分けて折り返しを矢印の区切りにする（1 つの Text だと、幅 320 で「定着した単語」が語の途中で折り返す）
                   */}
                 <View accessibilityLabel={`覚えた、${VOCABULARY_INTERVAL_LABELS.join("、")}、定着した単語`} accessible style={styles.interval}>
                   <Text style={styles.intervalStep}>覚えた</Text>
