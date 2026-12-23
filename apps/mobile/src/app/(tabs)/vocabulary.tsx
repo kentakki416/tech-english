@@ -61,7 +61,7 @@ function CountStat({ label, unit, value }: { label: string, unit: string, value:
 }
 
 /**
- * 単語帳のタブ。今日の分（復習・新しい単語の数と束の見本）・復習中と覚えた単語の数・復習の間隔を表示する。
+ * 単語帳のタブ。今日の分（復習・新しい単語の数と束の見本）・復習中と定着した単語の数・復習の間隔を表示する。
  * 「はじめる」で 1 回分の画面を開き、単語がまだ無ければ読解の一覧への案内を出す。画面を開くたび・アプリが前面に戻るたびに取り直す。
  * Free は 1 回分を始められるときに単語帳の上限の残りの数を出し、上限で今日出せないカードがあれば上限の案内を出す
  */
@@ -212,13 +212,13 @@ export default function VocabularyScreen() {
               <View style={styles.counts}>
                 <View style={styles.stats}>
                   <CountStat label="復習中" unit="語" value={summary.learning_count} />
-                  <CountStat label="覚えた単語" unit="語" value={summary.mastered_count} />
+                  <CountStat label="定着した単語" unit="語" value={summary.mastered_count} />
                 </View>
                 <Text style={[appStyles.caption, styles.intervalLabel]}>復習の間隔</Text>
                 {/**
-                  * 段階ごとに Text を分けて折り返しを矢印の区切りにする（1 つの Text だと、幅 360 で「覚えた単語」が語の途中で折り返す）
+                  * 段階ごとに Text を分けて折り返しを矢印の区切りにする（1 つの Text だと、幅 320 で「定着した単語」が語の途中で折り返す）
                   */}
-                <View accessibilityLabel={`覚えた、${VOCABULARY_INTERVAL_LABELS.join("、")}、覚えた単語`} accessible style={styles.interval}>
+                <View accessibilityLabel={`覚えた、${VOCABULARY_INTERVAL_LABELS.join("、")}、定着した単語`} accessible style={styles.interval}>
                   <Text style={styles.intervalStep}>覚えた</Text>
                   {VOCABULARY_INTERVAL_LABELS.map(label => (
                     <Text key={label} style={styles.intervalStep}>
@@ -228,7 +228,7 @@ export default function VocabularyScreen() {
                   ))}
                   <Text style={[styles.intervalStep, styles.mastered]}>
                     <Text style={styles.arrow}>→ </Text>
-                    覚えた単語
+                    定着した単語
                   </Text>
                 </View>
                 <Text style={styles.intervalNote}>「まだ」を付けたカードは翌日にもう一度出ます。</Text>
