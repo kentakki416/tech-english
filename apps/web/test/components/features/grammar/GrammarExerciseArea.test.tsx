@@ -122,6 +122,19 @@ describe("GrammarExerciseArea", () => {
       expect(await screen.findByText("完了の区画")).toBeTruthy()
     })
 
+    it("完了した後も、完了の区画の下に答えた問題の一覧を残す", async () => {
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
+      completeAction.mockResolvedValueOnce(COMPLETED)
+      const user = userEvent.setup()
+      renderArea(NOT_ANSWERED_PROGRESS)
+
+      await answerOnlyExercise(user)
+      await user.click(screen.getByRole("button", { name: /この節を完了する/ }))
+
+      expect(await screen.findByText("完了の区画")).toBeTruthy()
+      expect(screen.getByText("答えた問題 1")).toBeTruthy()
+    })
+
     it("1 回目の最後の答えが不正解で解き直しが残るときは、帯のボタンは解き直しへ進み、「この節を完了する」は押せず理由の文を出す", async () => {
       answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: false, retry_exercise_keys: [CHOICE.key], unanswered_exercise_keys: [] }, isCorrect: false }))
       const user = userEvent.setup()
@@ -152,6 +165,39 @@ describe("GrammarExerciseArea", () => {
 
       expect(screen.getByText("解き終えました")).toBeTruthy()
       expect(completeAction).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("異常系", () => {
+    it("帯のボタンから Enter で完了を送って記録できなかったら、失敗の文を出してフォーカスを「この節を完了する」に戻し、Enter で押し直せる", async () => {
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
+      completeAction.mockResolvedValueOnce({ status: "failed" }).mockResolvedValueOnce(COMPLETED)
+      const user = userEvent.setup()
+      renderArea(NOT_ANSWERED_PROGRESS)
+
+      await answerOnlyExercise(user)
+      await user.keyboard("{Enter}")
+
+      expect((await screen.findByRole("alert")).textContent).toBe("完了を記録できませんでした。もう一度押してください")
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "この節を完了する" }))
+
+      await user.keyboard("{Enter}")
+
+      expect(completeAction).toHaveBeenCalledTimes(2)
+      expect(await screen.findByText("完了の区画")).toBeTruthy()
+    })
+
+    it("答えた記録が変わって完了できなかったら、フォーカスを「読み込み直す」に移す", async () => {
+      answerAction.mockResolvedValueOnce(buildAnsweredResult({ completion: { can_complete: true, retry_exercise_keys: [], unanswered_exercise_keys: [] }, isCorrect: true }))
+      completeAction.mockResolvedValueOnce({ status: "not_ready" })
+      const user = userEvent.setup()
+      renderArea(NOT_ANSWERED_PROGRESS)
+
+      await answerOnlyExercise(user)
+      await user.keyboard("{Enter}")
+
+      expect(await screen.findByText("答えた記録が変わりました。ページを読み込み直してください")).toBeTruthy()
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "読み込み直す" }))
     })
   })
 })
