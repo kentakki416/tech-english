@@ -141,7 +141,7 @@ export function SessionReview({
   useEffect(() => {
     if (isSaving) return
     /**
-     * 1 回分の中で覚えた単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
+     * 1 回分の中で定着した単語の分だけ Free のカードの上限に空きができると、今日の残りが 1 回分を始めた時点より増えるので、
      * 保存が終わるたびに（送り直しの後も）api の summary で数え直す
      */
     const controller = new AbortController()

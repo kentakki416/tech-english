@@ -73,7 +73,7 @@ export const getUserProgressResponseSchema = z.object({
       by_difficulty: z.array(readingAccuracySchema.extend({ difficulty: passageDifficultySchema })),
     }),
     /**
-     * 覚えた単語は単語帳の最後の段階まで進んだカード（単語の一覧の「覚えた単語」と同じ数）
+     * mastered_count は単語帳の最後の段階まで進んだカードの数（GET /api/vocabulary/words の status=mastered で返る単語の数と同じ）
      */
     vocabulary: z.object({ mastered_count: z.number().int() }),
   }),

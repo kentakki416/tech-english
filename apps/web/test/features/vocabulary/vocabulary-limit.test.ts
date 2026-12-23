@@ -23,9 +23,9 @@ describe("buildVocabularyLimitNotices", () => {
         .toEqual([{ heading: "今日の復習は 20 枚まで", message: "明日また 20 枚復習できます。" }])
     })
 
-    it("カードの数の上限で止めていれば、覚えた単語は数えず、復習を続けて覚えた単語になると新しい単語を増やせることを伝える", () => {
+    it("カードの数の上限で止めていれば、定着した単語は数えず、復習を続けて単語が定着すると新しい単語を増やせることを伝える", () => {
       expect(buildVocabularyLimitNotices({ vocabulary_cards: { limit: 200 }, vocabulary_daily_reviews: null }))
-        .toEqual([{ heading: "単語帳のカードは 200 枚まで", message: "覚えた単語は数えません。復習を続けて覚えた単語になると、新しい単語を増やせます。" }])
+        .toEqual([{ heading: "単語帳のカードは 200 枚まで", message: "定着した単語は数えません。復習を続けて単語が定着すると、新しい単語を増やせます。" }])
     })
 
     it("両方で止めていれば、1 日の復習の上限 → カードの数の上限の順に並べる", () => {

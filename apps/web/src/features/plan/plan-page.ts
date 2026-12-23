@@ -56,7 +56,7 @@ const COMPARISON_ROWS: { formatCell: (entitlements: Entitlements) => string, lab
       return limitLabels.length === 0 ? "無制限" : `${limitLabels.join("・")}まで`
     },
     label: "単語帳",
-    note: "覚えた単語は数えません。新しい単語が 1 日に出る数は、Free と Pro で同じです",
+    note: "定着した単語は数えません。新しい単語が 1\u00a0日に出る数は、Free と Pro で同じです",
   },
   {
     /**

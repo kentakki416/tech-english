@@ -120,6 +120,13 @@ describe("VocabularySummaryPanel", () => {
 
       expect(trackEvent).toHaveBeenCalledWith({ name: "upsell_click", properties: { ...CARD_LIMIT_UPSELL_PROPERTIES, cta: "plan_page" } })
     })
+
+    it("最後の段階まで進んだ単語の数と復習の間隔の最後を、答えのボタンの「覚えた」を使った「覚えた単語」と呼ばず、「定着した単語」と呼ぶ", () => {
+      render(<VocabularySummaryPanel firstCard={undefined} summary={buildSummary()} />)
+
+      expect(screen.getAllByText("定着した単語")).toHaveLength(2)
+      expect(screen.queryByText(/覚えた単語/)).toBeNull()
+    })
   })
 
   describe("異常系", () => {

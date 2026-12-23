@@ -33,10 +33,10 @@ const buildDailyReviewLimitNotice = (limit: number): VocabularyLimitNoticeConten
 const buildCardLimitNotice = (limit: number): VocabularyLimitNoticeContent => ({
   heading: `単語帳のカードは ${limit} 枚まで`,
   /**
-   * 行き止まりに読めないよう、覚えた単語は数えず、復習の間隔の終わりまで覚えると空きができることを伝える。
+   * 行き止まりに読めないよう、定着した単語は数えず、復習の間隔の終わりまで覚えると空きができることを伝える。
    * 1 回分の「覚えた」を押すだけで空くと読めないよう「続けて」と言い、1 日の復習の上限と同じ日にも出るので「今日」とは言わない
    */
-  message: "覚えた単語は数えません。復習を続けて覚えた単語になると、新しい単語を増やせます。",
+  message: "定着した単語は数えません。復習を続けて単語が定着すると、新しい単語を増やせます。",
 })
 
 /**
@@ -53,7 +53,7 @@ export const buildVocabularyLimitNotices = (blockingLimits: VocabularyBlockingLi
  */
 export const findVocabularyLimitUpsell = (blockingLimits: VocabularyBlockingLimits): ProUpsell | null => {
   /**
-   * 1 日の復習の上限は明日に戻るが、カードの数の上限は覚えるまで続くので、こちらを伝える
+   * 1 日の復習の上限は明日に戻るが、カードの数の上限は単語が定着するまで続くので、こちらを伝える
    */
   if (blockingLimits.vocabulary_cards) return VOCABULARY_CARD_LIMIT_UPSELL
   if (blockingLimits.vocabulary_daily_reviews) return VOCABULARY_DAILY_REVIEW_LIMIT_UPSELL
