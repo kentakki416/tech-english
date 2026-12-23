@@ -123,9 +123,9 @@ exercises:
 
 | 能動態（する側が主語） | 受動態（される側が主語） |
 | --- | --- |
-| `The server rejected the request.` | `The request was rejected (by the server).` |
+| `The admin disabled the account.` | `The account was disabled (by the admin).` |
 | `You can change this value.` | `This value can be changed.` |
-| `We will remove this option in v3.` | `This option will be removed in v3.` |
+| `We will rename this flag in v4.` | `This flag will be renamed in v4.` |
 
 能動態の「何を」が、受動態の主語になる。時制と助動詞はそのまま be の側に移す。
 

@@ -30,11 +30,11 @@ examples:
     context_ja: 型の仕組みの説明
     en: "Type errors are caught [[at compile time]], not [[at runtime]]."
     ja: "型のエラーは、実行時ではなくコンパイル時に見つかる。"
-  - id: header-at-top
+  - id: newline-at-end
     source: code_review
     context_ja: PR のレビューのコメント
-    en: "Please put the license header [[at the top of]] each file."
-    ja: "各ファイルの先頭に、ライセンスのヘッダーを置いてください。"
+    en: "Please add a newline [[at the end of]] each file."
+    ja: "各ファイルの末尾に、改行を 1 つ入れてください。"
 exercises:
   - key: read-at-runtime
     type: choice
@@ -95,7 +95,7 @@ exercises:
 | --- | --- | --- | --- |
 | `in` | 箱の中 | `in the file`、`in the config`、`in production` | `in v2`、`in 2025`、`in 5 seconds` |
 | `on` | 面や土台の上 | `on Windows`、`on the server`、`on port 8080`、`on the main branch` | `on Monday`、`on March 1` |
-| `at` | 1 つの点 | `at the top of the file`、`at the end of the line` | `at runtime`、`at startup`、`at 3 a.m.` |
+| `at` | 1 つの点 | `at the end of the line`、`at the bottom of the page` | `at runtime`、`at startup`、`at 3 a.m.` |
 
 ## in：箱の中
 
@@ -127,7 +127,7 @@ OS・サーバー・ポート・ブランチは、ソフトウェアが「乗っ
 
 ::example{#compile-time}
 
-::example{#header-at-top}
+::example{#newline-at-end}
 
 :::note{tone="tip"}
 実際の英文では、2 つの前置詞がどちらも使われる組み合わせもある。エラーの場所の `at line 42` と `on line 42`、起動時の `at startup` と `on startup` は、どちらも同じ意味で読めばよい。迷ったら、上の絵に近い方を選ぶ。

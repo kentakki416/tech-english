@@ -16,9 +16,9 @@ examples:
     ja: "メインのサーバーが使えなければ、クライアントは予備の URL を使う。"
   - id: turn-feature-off
     source: chat
-    context_ja: 障害対応のチャット
-    en: "Can someone [[turn]] the new search feature [[off]] until we find the cause?"
-    ja: "原因が分かるまで、だれか新しい検索機能を止めてもらえますか。"
+    context_ja: リリース直後のチャット
+    en: "Can someone [[turn]] the new search feature [[off]] for now?"
+    ja: "ひとまず、だれか新しい検索機能を止めてもらえますか。"
   - id: set-up-ci
     source: commit_message
     en: "[[Set up]] CI for the documentation site"
@@ -93,7 +93,7 @@ exercises:
 ## 読み方のおさらい
 
 1. 動詞の後ろの `up` / `out` / `back` / `off` / `down` / `in` は、動詞とまとめて 1 つの意味にならないかを先に考える
-2. 目的語が間に挟まっていることがある（`roll it back`、`turn the feature off`）。動詞から少し離れた小さな語も、動詞の仲間として拾う
+2. 目的語が間に挟まっていることがある（`roll it back`、`shut the old server down`）。動詞から少し離れた小さな語も、動詞の仲間として拾う
 3. 名詞・形容詞の形（`rollback`、`setup`、`fallback`、`opt-in`）は 1 語かハイフンつき
 4. 小さな語の向きで見当をつけ、文の流れと合わなければ辞書を 2 語で引く
 
