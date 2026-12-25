@@ -78,7 +78,7 @@ export default async function SignInPage({ searchParams }: Props) {
         <div className="grid items-center gap-12 pt-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-16 lg:pt-6">
           <div>
             {/**
-              * 一番長い句「公式ドキュメントの」（27px で幅 244px）の横にルミ（64px）を並べると、左右の余白を含めて幅が 352px 要るので、360px より狭いとルミを見出しの上に回す
+              * 一番長い句「公式ドキュメントの」の横にルミを並べると、左右の余白を含めて幅が 352px 要るので、360px より狭いとルミを見出しの上に回す
               */}
             <div className="flex items-start gap-3 max-[360px]:flex-col-reverse">
               <h1 className="flex-1 text-[27px] leading-[1.35] font-bold tracking-tight text-fg sm:text-[38px]">
