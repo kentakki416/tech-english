@@ -97,8 +97,8 @@ describe("test-flow", () => {
       expect(resolveGrammarTestReaction({ chapter: CHAPTER, correctCount: 8, exerciseCount: 9, isPassed: false }).motion).toBe("encourage")
     })
 
-    it("次の章があれば「次は」の文、無ければ null", () => {
-      expect(describeNextChapterUp({ number: 7, title: "分詞" })).toBe("次は 7 章 分詞 の 7-1 から")
+    it("次の章があれば「次は」の文（「7-1 から」は途中で折り返さないようにつなぐ）、無ければ null", () => {
+      expect(describeNextChapterUp({ number: 7, title: "分詞" })).toBe("次は 7 章 分詞 の 7\u2060-\u20601\u00a0から")
       expect(describeNextChapterUp(null)).toBeNull()
     })
 
