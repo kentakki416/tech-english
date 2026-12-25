@@ -36,6 +36,8 @@
 
 ## オーナーの確認の進め方
 
+**今は [`owner-review.md`](./owner-review.md) の 1 枚と、ローカルの確認の画面で 8 章をまとめて確かめる（O24）。** 下の流れは、ファイルを直接読むときの手順です。
+
 ```mermaid
 flowchart LR
     notes["review-notes.md の<br/>「特に見てほしい箇所」を読む"] --> chapter["章ごとに読む<br/>_chapter.yaml → 01〜04 の節 → test.yaml"]
@@ -72,6 +74,7 @@ flowchart LR
 | `{章のキー}/{番号}-{節}.md` | 節。前半の frontmatter に例文・構文図・確認問題、後半に本文 |
 | `{章のキー}/test.yaml` | 章末テスト（8〜10 問） |
 | `review-notes.md` | 見直しで直したことと、オーナーに特に見てほしい箇所 |
+| `owner-review.md` | 8 章の公開の前のオーナーの確認の 1 枚（章ごとの判断の表と返事の欄） |
 | `validate.py` | 形の検査。package の検査（Zod とテスト）ができるまでのつなぎ |
 
 ## 下書きの決まり
