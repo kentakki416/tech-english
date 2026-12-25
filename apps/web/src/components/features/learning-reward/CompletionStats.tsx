@@ -36,7 +36,7 @@ export function CompletionStats({ children, footnote }: { children: ReactNode, f
   return (
     <div>
       <dl className="grid auto-cols-fr grid-flow-col gap-2 sm:gap-3">{children}</dl>
-      <p className={`mt-3 text-center text-xs text-fg-muted motion-safe:animate-completion-rise ${RESERVED_LINE_CLASS}`} style={{ animationDelay: `${FOOTNOTE_DELAY_MS}ms` }}>{footnote}</p>
+      <p className={`mt-3 text-center text-xs text-fg-muted [word-break:auto-phrase] motion-safe:animate-completion-rise ${RESERVED_LINE_CLASS}`} style={{ animationDelay: `${FOOTNOTE_DELAY_MS}ms` }}>{footnote}</p>
     </div>
   )
 }

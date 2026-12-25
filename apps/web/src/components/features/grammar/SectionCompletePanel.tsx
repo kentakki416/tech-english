@@ -69,7 +69,7 @@ export function SectionCompletePanel({
           <div className="mt-5 space-y-4">
             <PathProgressNote completedTiles={rewards.path.completed_tiles} />
             {actions.nextUp && (
-              <p className="text-[13px] text-fg-muted">
+              <p className="text-[13px] text-fg-muted [word-break:auto-phrase]">
                 次は <strong className="font-bold text-fg">{actions.nextUp.label}</strong>（{formatGrammarMinutes(actions.nextUp.minutes)}）
               </p>
             )}

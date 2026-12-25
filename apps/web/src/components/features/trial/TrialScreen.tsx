@@ -131,8 +131,8 @@ function TrialResult({ grading }: { grading: GradeTrialPassageResponse }) {
         extra={(
           <div className="mt-6 border-t border-line pt-5">
             <h3 className="text-base font-bold text-fg">続きはログインして</h3>
-            <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-              ログインすると、毎日新しい問題を解けます。解いた記録・連続学習日数・出会った単語が残り、単語帳で復習できます。この 1 問の結果は保存されません。
+            <p className="mt-2 text-sm leading-relaxed text-fg-muted [word-break:auto-phrase]">
+              ログインすると、毎日新しい問題を解けます。解いた記録・連続学習日数・出会った単語が残り、単語帳で復習できます。この 1{"\u00a0"}問の結果は保存されません。
             </p>
             <GitHubSignInButton action={startGitHubOAuthAction} className="mt-5" />
             <SignInConsentNote />

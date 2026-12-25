@@ -74,8 +74,8 @@ describe("describeXpBreakdownSummary", () => {
   ]
 
   describe("正常系", () => {
-    it("内訳を読点でつなぎ、累計を括弧で足す", () => {
-      expect(describeXpBreakdownSummary({ breakdown, total: 1240 })).toBe("初めての問題 +10、正解 3 問 +15（累計 1,240 XP）")
+    it("内訳を読点でつなぎ、累計を括弧で足す（括弧の中は改行しない空白でつなぐ）", () => {
+      expect(describeXpBreakdownSummary({ breakdown, total: 1240 })).toBe("初めての問題 +10、正解 3 問 +15（累計\u00a01,240\u00a0XP）")
     })
   })
 
@@ -85,7 +85,7 @@ describe("describeXpBreakdownSummary", () => {
     })
 
     it("得た XP が無いときはそう書き、累計は足す", () => {
-      expect(describeXpBreakdownSummary({ breakdown: [], total: 1240 })).toBe("この回で得た XP はありません（累計 1,240 XP）")
+      expect(describeXpBreakdownSummary({ breakdown: [], total: 1240 })).toBe("この回で得た XP はありません（累計\u00a01,240\u00a0XP）")
     })
 
     it("0 XP の項目（正解 0 問）はつながない", () => {

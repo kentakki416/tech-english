@@ -143,8 +143,14 @@ export const resolveGrammarTestReaction = ({
 /**
  * 次の章の案内の文（「次は 3 章 {題} の 3-1 から」）を作る。次の章が無ければ null
  */
-export const describeNextChapterUp = (nextChapter: GrammarTestChapter | null): string | null =>
-  nextChapter === null ? null : `次は ${nextChapter.number} 章 ${nextChapter.title} の ${nextChapter.number}-1 から`
+export const describeNextChapterUp = (nextChapter: GrammarTestChapter | null): string | null => {
+  if (nextChapter === null) return null
+  /**
+   * 「3-1 から」を途中で折り返さないよう、「から」の前は改行しない空白にし、「-」の前後には幅の無い WORD JOINER（U+2060）を挟む。
+   * Chrome は数の間の「-」の後ろでも折り返し、狭い幅で「3- / 1 から」になるため
+   */
+  return `次は ${nextChapter.number} 章 ${nextChapter.title} の ${nextChapter.number}\u2060-\u20601\u00a0から`
+}
 
 /**
  * 章末テストの結果の画面のリンクを決める。学習パスのマスが埋まったらボードに戻るのを主にして、次の章（無ければ章のトップ）を補助に回し、
