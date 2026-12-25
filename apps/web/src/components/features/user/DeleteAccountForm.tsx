@@ -34,7 +34,8 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
   const deleteButtonRef = useRef<HTMLButtonElement>(null)
 
   /**
-   * 送信中は削除のボタンが押せなくなり、押した人のフォーカスが body に落ちるので戻す。送信中にほかへ移ったフォーカスは奪わない
+   * 送信中は削除のボタンが押せなくなり、押した人のフォーカスが body に落ちるので戻す。送信中にほかへ移ったフォーカスは奪わない。
+   * 送信中も前の失敗の state が残るので、failure の文字列ではなく action が毎回返す新しい state に依存させ、同じ失敗が続いたときも戻す
    */
   useEffect(() => {
     if (deleteAccountState.failure === null || document.activeElement !== document.body) return

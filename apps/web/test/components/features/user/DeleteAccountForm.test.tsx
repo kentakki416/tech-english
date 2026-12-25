@@ -33,6 +33,19 @@ const submitAndKeepPending = async () => {
   return { action, deleteButton, finishDeletion, user }
 }
 
+/**
+ * 送信中に押せなくなったボタンからフォーカスが body に落ちる、ブラウザの動きを再現する。確認の入力欄にフォーカスを移してから外し、body に落ちたことを確かめる
+ */
+const dropFocusToBody = () => {
+  const confirmationInput = screen.getByRole("textbox")
+  /**
+   * jsdom は押せなくなったボタンからフォーカスを外さず、押せないボタンの blur() も何もしないので、入力欄を経由する
+   */
+  act(() => confirmationInput.focus())
+  act(() => confirmationInput.blur())
+  expect(document.activeElement).toBe(document.body)
+}
+
 describe("DeleteAccountForm", () => {
   describe("異常系", () => {
     it("削除できたか確かめられなかったときは、もう一度押せば完了の画面に進むことを伝える", async () => {
@@ -47,12 +60,9 @@ describe("DeleteAccountForm", () => {
       expect(alert.textContent).toBe("削除できませんでした。時間をおいてもう一度お試しください。")
     })
 
-    it("削除できなかったら、押せなくなったボタンから外れたフォーカスを削除のボタンへ戻し、失敗の文をボタンの説明にして、Enter で押し直せる", async () => {
+    it("削除できなかったら、押せなくなったボタンから外れたフォーカスを削除のボタンへ戻し、失敗の文をボタンの説明にして、Enter で押し直せる。押し直してまた同じ失敗をしても戻す", async () => {
       const { action, deleteButton, finishDeletion, user } = await submitAndKeepPending()
-      /**
-       * ブラウザは押せなくなったボタンからフォーカスを外して body に落とすが、jsdom は外さないので、ここで外す
-       */
-      act(() => deleteButton.blur())
+      dropFocusToBody()
       await act(async () => finishDeletion({ failure: "failed" }))
 
       expect((await screen.findByRole("alert")).textContent).toBe("削除できませんでした。時間をおいてもう一度お試しください。")
@@ -61,10 +71,10 @@ describe("DeleteAccountForm", () => {
       await user.keyboard("{Enter}")
 
       expect(action).toHaveBeenCalledTimes(2)
-      /**
-       * React は終わっていない action があると、後の描画の更新もそれが終わるまで待たせ、次のテストの失敗の文が出なくなるので、終わらせる
-       */
+      dropFocusToBody()
       await act(async () => finishDeletion({ failure: "failed" }))
+
+      expect(document.activeElement).toBe(deleteButton)
     })
 
     it("削除の送信中にほかへ移したフォーカスは、削除できなかったときも奪わない", async () => {
