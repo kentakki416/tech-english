@@ -77,14 +77,17 @@ export default async function SignInPage({ searchParams }: Props) {
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
         <div className="grid items-center gap-12 pt-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:gap-16 lg:pt-6">
           <div>
-            <div className="flex items-start gap-3">
+            {/**
+              * 一番長い句「公式ドキュメントの」の横にルミを並べると、左右の余白を含めて幅が 352px 要るので、360px より狭いとルミを見出しの上に回す
+              */}
+            <div className="flex items-start gap-3 max-[360px]:flex-col-reverse">
               <h1 className="flex-1 text-[27px] leading-[1.35] font-bold tracking-tight text-fg sm:text-[38px]">
                 <span className="inline-block">公式ドキュメントの</span>
                 <span className="inline-block">英語を、</span>
                 <span className="inline-block">1 マスずつ。</span>
               </h1>
               {/**
-                * 1024px 未満はボードの見本が 1 画面目の外に出るので、見出しの横にルミを出す。
+                * 1024px 未満はボードの見本が 1 画面目の外に出るので、見出しに添えてルミを出す。
                 * 動くルミは 1 画面に 1 体（ボードの見本）にするため、こちらは静止画にする
                 */}
               <MotionSettingLumi className="size-16 lg:hidden" isAnimated={false} pose="cheer" size={64} />

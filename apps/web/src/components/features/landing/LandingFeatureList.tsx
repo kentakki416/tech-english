@@ -63,7 +63,7 @@ export function LandingFeatureList({ className = "" }: { className?: string }) {
             </svg>
             <h3 className="text-[15px] leading-none font-bold text-fg">{feature.name}</h3>
           </div>
-          <p className="mt-1.5 text-[11px] leading-snug text-select sm:text-xs">{feature.role}</p>
+          <p className="mt-1.5 text-[11px] leading-snug text-select [word-break:auto-phrase] sm:text-xs">{feature.role}</p>
           <p className="mt-1 text-xs leading-relaxed text-fg-muted [word-break:auto-phrase] sm:text-[13px]">{feature.description}</p>
         </li>
       ))}
