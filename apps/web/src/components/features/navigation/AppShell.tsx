@@ -49,7 +49,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <header className="sticky top-0 z-30 flex h-(--nav-bar-h) items-center gap-3 border-b border-line bg-canvas/70 px-4 backdrop-blur-md sm:hidden" id={TOP_NAV_BAR_ID}>
-        <Wordmark />
+        {/**
+          * 360px より狭いと、ロゴの文字・連続学習日数・XP・アバターが 1 行に収まらず「tech- / english」と折れるので、ロゴは印だけにする。
+          * 改行させない形にすると、305px で右の連続学習日数とアバターがバーからはみ出す
+          */}
+        <Wordmark isTextHiddenWhenNarrow />
         <div className="ml-auto">
           <Suspense fallback={<NavStatusPlaceholder layout="top" />}>
             <NavStatus layout="top" />

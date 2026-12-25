@@ -78,9 +78,9 @@ export const formatGrammarSectionNumber = (chapterNumber: number, sectionNumber:
   `${chapterNumber}-${sectionNumber}`
 
 /**
- * 所要時間を「約 N 分」にする
+ * 所要時間を「約 N 分」にする。「約」・数・「分」の間は改行しない空白で、途中で折り返さない
  */
-export const formatGrammarMinutes = (minutes: number): string => `約 ${minutes} 分`
+export const formatGrammarMinutes = (minutes: number): string => `約\u00a0${minutes}\u00a0分`
 
 /**
  * 節の名前を「6-2 {題}」にする

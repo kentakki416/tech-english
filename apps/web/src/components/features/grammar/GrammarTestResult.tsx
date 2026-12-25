@@ -91,7 +91,7 @@ export function GrammarTestResult({
                 </p>
               )}
               <PathProgressNote completedTiles={result.rewards.path.completed_tiles} isTestPassed={result.is_best_passed} />
-              {nextChapterUpText !== null && <p className="text-[13px] text-fg-muted">{nextChapterUpText}</p>}
+              {nextChapterUpText !== null && <p className="text-[13px] text-fg-muted [word-break:auto-phrase]">{nextChapterUpText}</p>}
             </div>
           )}
           hasChime={result.is_passed}
