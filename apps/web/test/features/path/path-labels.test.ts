@@ -123,7 +123,7 @@ describe("resolveTileIcon", () => {
 describe("formatTileCaption / buildUnavailableTileHint", () => {
   describe("正常系", () => {
     it("名前と時間を中黒を使わずに並べる", () => {
-      expect(formatTileCaption(buildTile())).toBe("受動態の基本（約 9 分）")
+      expect(formatTileCaption(buildTile())).toBe("受動態の基本（約\u00a09\u00a0分）")
     })
 
     it("未到達は前のマスを終えると開くことを伝える", () => {

@@ -120,7 +120,7 @@ describe("resolveHomePrimaryAction", () => {
   describe("正常系", () => {
     it("現在地の文法のマスへ向け、補足はマスの名前と時間にする", () => {
       expect(resolveHomePrimaryAction({ currentTile: SECTION_TILE, pathStatus: "available", state: "first_time" })).toEqual({
-        caption: "受動態の基本（約 9 分）",
+        caption: "受動態の基本（約\u00a09\u00a0分）",
         heading: "最初のマスから始めましょう",
         href: "/grammar/passive-voice/basics",
         label: "始める",
