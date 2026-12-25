@@ -25,7 +25,7 @@ const DELETED_ITEMS: { description: string, label: string }[] = [
 
 /**
  * アカウントの削除のフォーム。消えるデータの一覧と確認の入力欄を出し、確認の文字と一致すると削除のボタンが押せるようになり、押すと action を呼ぶ。
- * 失敗したときは、その理由を出す
+ * 失敗したときは、その理由を出して削除のボタンへフォーカスを戻す
  */
 export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
   const [deleteAccountState, formAction, isPending] = useActionState(action, { failure: null })
@@ -34,8 +34,7 @@ export function DeleteAccountForm({ action }: { action: DeleteAccountAction }) {
   const deleteButtonRef = useRef<HTMLButtonElement>(null)
 
   /**
-   * 送信中は削除のボタンが押せなくなり、押した人のフォーカスが body に落ちるので、失敗の文を出すときに削除のボタンへ戻す。
-   * 送信中にほかへ移ったフォーカスは奪わない
+   * 送信中は削除のボタンが押せなくなり、押した人のフォーカスが body に落ちるので戻す。送信中にほかへ移ったフォーカスは奪わない
    */
   useEffect(() => {
     if (deleteAccountState.failure === null || document.activeElement !== document.body) return
