@@ -61,6 +61,10 @@ describe("DeleteAccountForm", () => {
       await user.keyboard("{Enter}")
 
       expect(action).toHaveBeenCalledTimes(2)
+      /**
+       * React は終わっていない action があると、後の描画の更新もそれが終わるまで待たせ、次のテストの失敗の文が出なくなるので、終わらせる
+       */
+      await act(async () => finishDeletion({ failure: "failed" }))
     })
 
     it("削除の送信中にほかへ移したフォーカスは、削除できなかったときも奪わない", async () => {
