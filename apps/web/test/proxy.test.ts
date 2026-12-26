@@ -94,6 +94,13 @@ describe("proxy", () => {
       expect(response.headers.get("x-middleware-next")).toBe("1")
     })
 
+    it("ログインしている人がアプリから開く版の法務の頁（/legal/app/{slug}）を開くと、ログインしている人の版に替えずに通す", async () => {
+      const response = await proxy(buildRequest("/legal/app/terms", { app_access_token: buildAccessTokenExpiringIn(600) }))
+
+      expect(response.headers.get("x-middleware-rewrite")).toBeNull()
+      expect(response.headers.get("x-middleware-next")).toBe("1")
+    })
+
     it("ログインしている人が法務の文書の頁でないパスを開くと、そのまま通す", async () => {
       const response = await proxy(buildRequest("/try", { app_access_token: buildAccessTokenExpiringIn(600) }))
 
