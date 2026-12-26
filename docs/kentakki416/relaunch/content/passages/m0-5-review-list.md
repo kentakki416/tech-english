@@ -1,5 +1,15 @@
 # M0-5 公開する問題の確認の一覧
 
+> **公開済み（2026-12-26、ディレクタ A。オーナーの「チームが推奨どおり公開してよい」を受けて。D252）**
+>
+> - オーナーの DB（`tech-english_dev`）で、候補の 47 件を admin の API（公開の条件の検査を通る `POST /api/admin/passage/:id/publish`）で公開した。公開中は **48 問（Easy 10・Normal 37・Hard 1）**。ユーザーの `GET /api/passage` で 48 件・Easy 10 件を確かめた
+> - **Easy に直した 5 件**：1927・1966・2011（下の「利用者として解いてみた結果」で易しかったもの）、994（Running on Startup。213 語、993 と同じ FastAPI の配備の話で、語が平易）、162（Before you use context。203 語、文が短い）。制限時間は「計算式で再計算」と同じ式で直した
+> - **1063**：用語集の「enables」に意味（〜を可能にする）を入れた。あわせて、Q3 の根拠が段落 11 を指し、解説が途中で切れた別の話だったので、根拠を段落 3 の「enables clean patterns …」に、解説を書き直してから、要確認を外して公開した
+> - **設問の和訳に残っていた「paragraph N」を「段落 N」に直した**：993（D76 (1)）のほか、983・1013・1030・1103・1632・189・503 の計 8 件 12 か所
+> - **1745 は公開していない**（下書きのまま。個人の学習用のライセンス）
+> - 退避：公開の前の `pg_dump` を `/private/tmp/claude-501/s/636899376328/scratchpad/da/backup-tech-english_dev-before-m0-5.sql` に置いた（scratchpad なので、要るなら別の場所へ写す）。戻すときは `DROP DATABASE "tech-english_dev" WITH (FORCE)` → `CREATE DATABASE` → `docker exec -i tech-english-postgres psql -q -U postgres -d tech-english_dev < <退避のファイル>`
+> - 確かめ用の写し `tech-english_dev_k_m05` は DROP した。以下は 2026-12-05 の時点の記録
+
 M0-5（公開中の問題を 30 問以上〈Easy 10 問以上〉にする）で作った下書きを、オーナーが確かめて公開するための一覧。O18 のとおり、チーム（エンジニア K）が下書きまで作り、公開はオーナーが最後に確かめて行う。
 
 最終更新：2026-12-05（エンジニア K）。数と状態は main の開発の DB（`tech-english_dev`）のもの。
