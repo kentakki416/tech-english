@@ -4,7 +4,7 @@ title: by / with / for ── 手段・道具・目的
 summary: by は「〜によって・〜までに・〜だけ（差）」、with は「〜を使って・〜が付いた・〜という結果で」、for は「〜のために・〜に向けた・〜の間」。by default、sorted by date、run with --verbose、support for ARM のように、決まった形で何度も出てくる。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: sorted-by-date
     source: api_reference

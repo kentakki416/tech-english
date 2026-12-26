@@ -4,7 +4,7 @@ title: 練習：長い文の骨組みを取り出す
 summary: 飾りをくくる → 主語と動詞を見つける → 動詞の後ろの型を見る、の手順を、ドキュメント・エラーメッセージ・Issue の長い文で練習する。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: worker-checks-id
     source: pull_request

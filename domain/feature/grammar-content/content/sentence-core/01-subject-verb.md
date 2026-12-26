@@ -4,7 +4,7 @@ title: 主語と動詞を先に探す
 summary: 英語の文は「主語（何が）」のすぐ後ろに「動詞（どうする）」が来る。長い文でも、まずこの 2 つを見つけてから残りを読む。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: installer-checks
     source: docs

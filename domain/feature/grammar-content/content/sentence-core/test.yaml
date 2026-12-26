@@ -1,7 +1,7 @@
 key: sentence-core.test
 title: 章末テスト：文の骨組みを見つける
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: response-subject
     type: choice

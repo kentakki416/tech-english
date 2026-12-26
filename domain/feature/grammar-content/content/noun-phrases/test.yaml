@@ -1,7 +1,7 @@
 key: noun-phrases.test
 title: 章末テスト：名詞のかたまりと冠詞
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: cache-settings-head
     type: choice

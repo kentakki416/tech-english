@@ -4,7 +4,7 @@ title: 動詞の後ろを見る ── SV・SVO・SVC の 3 つの型
 summary: 動詞の後ろに何も無い（SV）、「何を」が来る（SVO）、「主語 ＝ 何か」が来る（SVC）。3 つの型に当てはめると、動詞の後ろの名詞の役割が分かる。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: connection-closed
     source: log

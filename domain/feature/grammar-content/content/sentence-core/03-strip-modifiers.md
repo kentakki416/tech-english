@@ -4,7 +4,7 @@ title: 飾りを外して、骨組みだけを残す
 summary: 前置詞のかたまり（in ... / for ...）・副詞・カンマで挟んだ補足は、文の骨組みに付いた飾り。かっこでくくって外すと、主語と動詞がすぐ見つかる。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: reads-settings
     source: docs

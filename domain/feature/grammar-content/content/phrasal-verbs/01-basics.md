@@ -4,7 +4,7 @@ title: 句動詞とは ── 動詞 + 小さな語で 1 つの意味
 summary: set up（用意する）や roll back（元に戻す）のように、動詞と up / out / back などの小さな語が組んで、1 つの動詞として別の意味になる。名詞や形容詞として使うときは、1 語（setup / rollback）で書くことが多い。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: set-up-env
     source: docs

@@ -4,7 +4,7 @@ title: 目的語はどこに置くか ── set up the server と set it up
 summary: 多くの句動詞は、目的語を後ろにも間にも置ける（roll back the release / roll the release back）。目的語が it / them なら、動詞と小さな語の間に挟む（roll it back）。look into のように前置詞と組む句動詞は、目的語を間に入れない。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: roll-back-release
     source: docs

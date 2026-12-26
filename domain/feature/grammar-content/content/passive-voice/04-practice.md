@@ -4,7 +4,7 @@ title: 練習：be 動詞を省いた受動態と、能動・受動の読み替�
 summary: エラーメッセージや通知では、File not found.（ファイルが見つからなかった）のように be 動詞を省いた受動態が多い。省かれた語を補って読む練習と、受動態のまとめの練習をする。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: config-not-found
     source: error_message

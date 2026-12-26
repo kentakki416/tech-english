@@ -4,7 +4,7 @@ title: 命令形の基本 ── 動詞から始まる文は「やること」
 summary: 主語を書かず、動詞の原形（-s も -ed も付かない形）から始まる文が命令形。ドキュメントの手順やコミットメッセージで「やること」を伝えるときの決まった形。
 kind: read
 minutes: 9
-status: draft
+status: published
 examples:
   - id: run-npm-install
     source: docs

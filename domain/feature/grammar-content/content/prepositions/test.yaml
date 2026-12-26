@@ -1,7 +1,7 @@
 key: prepositions.test
 title: 章末テスト：前置詞の地図
 minutes: 10
-status: draft
+status: published
 exercises:
   - key: in-plain-text
     type: choice

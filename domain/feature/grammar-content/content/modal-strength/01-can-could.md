@@ -4,7 +4,7 @@ title: can と could ── できる・してよい・ありうる
 summary: can は「できる」「してよい」「〜することがある」の 3 つの意味を持つ。could は can の過去の形で、「できた」のほかに「〜かもしれない」「〜していただけますか」にも使う。エラーメッセージの Could not ... は「〜できなかった」。
 kind: read
 minutes: 10
-status: draft
+status: published
 examples:
   - id: can-skip
     source: docs

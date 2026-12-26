@@ -4,7 +4,7 @@ title: 練習：when / if の中は、これからのことでも現在形
 summary: 仕様の文は「〜したら、〜する」の形が多い。when / if / until / before / after / once で始まるかたまりの中は、これから起きることでも will を使わず現在形で書く。
 kind: practice
 minutes: 10
-status: draft
+status: published
 examples:
   - id: dialog-closes
     source: docs
