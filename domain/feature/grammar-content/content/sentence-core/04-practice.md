@@ -122,3 +122,5 @@ exercises:
 ::example{#default-retries}
 
 `of the lock file` や `of maxRetries` は「何の」を説明する飾り。主語の中心は、`of` の前の `The version` と `the default value`。
+
+ただし、`some of` / `all of` / `most of` のように量を表す語の後ろの `of` では、動詞を `of` の後ろの名詞に合わせる（上の `some of the snapshots become`）。`each of` / `one of` は、後ろの名詞が複数でも単数として扱う。
