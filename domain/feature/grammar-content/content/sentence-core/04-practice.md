@@ -71,8 +71,9 @@ exercises:
     tokens: ["of", "writes", "one", "command", "the", "all", "to", "This", "file", "logs", "branches"]
     answers:
       - ["This", "command", "writes", "the", "logs", "of", "all", "branches", "to", "one", "file"]
+      - ["This", "command", "writes", "all", "the", "logs", "of", "branches", "to", "one", "file"]
     hint_ja: "主語・動詞・「何を」の順に組んでから、「of のかたまりは、前の名詞の説明」を見直し、`of` と `to` のかたまりをどこに置くかを考える。"
-    explanation_ja: "主語 This command → 動詞 writes（書き出す）→ 何を the logs of all branches（すべてのブランチのログ）→ どこへ to one file（1 つのファイルに）。of all branches は logs のすぐ後ろに置いて「どのログか」を説明する。"
+    explanation_ja: "主語 This command → 動詞 writes（書き出す）→ 何を the logs of all branches（すべてのブランチのログ）→ どこへ to one file（1 つのファイルに）。of all branches は logs のすぐ後ろに置いて「どのログか」を説明する。all the logs of branches（ブランチのログの全部）と並べても、of のかたまりが logs のすぐ後ろにあるので同じ意味になる。"
     mistake_ja: "of all branches を文の最後に回すと、「すべてのブランチの 1 つのファイル」という別の意味になる。名詞を説明する of のかたまりは、説明する名詞のすぐ後ろに置く。"
   - key: dashboard-stays-empty
     type: choice
