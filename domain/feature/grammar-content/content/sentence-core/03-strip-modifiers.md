@@ -32,13 +32,13 @@ examples:
 figures:
   - id: strip-structure
     kind: sentence_diagram
-    sentence: "By default, the CLI writes logs to the standard output."
+    sentence: "By default, the CLI writes logs to standard output."
     segments:
       - { text: "By default,", role: modifier, label_ja: "飾り（特に設定しなければ）" }
       - { text: "the CLI", role: subject, label_ja: "主語" }
       - { text: "writes", role: verb, label_ja: "動詞" }
       - { text: "logs", role: object, label_ja: "何を" }
-      - { text: "to the standard output", role: modifier, label_ja: "飾り（どこへ）" }
+      - { text: "to standard output", role: modifier, label_ja: "飾り（どこへ）" }
     caption_ja: "飾りを外すと the CLI writes logs（CLI がログを書く）が残る。"
 exercises:
   - key: pipeline-subject
